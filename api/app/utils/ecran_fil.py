@@ -180,6 +180,9 @@ def affaires_masquees(session: Session) -> set[int]:
     sa suite : `tk_com_<n>`, `tk_rep_<n>` (`<n>` : l'évolution). Les préfixes se lisent au
     collecteur qui les écrit (`routers/flux/tickets._MISES_A_JOUR`), jamais recopiés ici.
     Une carte masquée retire l'affaire entière du hall : l'écran n'en montre qu'une.
+    ⚠️ Le sens fermé est voulu : une suite PLUS RÉCENTE fait revenir l'affaire au Fil sous un
+    nouvel identifiant, jamais au hall — un lieu lu par tous ne rouvre pas seul ce que
+    l'administrateur a retiré.
     """
     from app.routers.flux.tickets import _MISES_A_JOUR  # le paquet du routeur importe utils
 
