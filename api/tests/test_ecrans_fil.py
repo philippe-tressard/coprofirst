@@ -23,6 +23,7 @@ from sqlmodel import Session
 from app.main import app
 from app.models.communaute import FluxMasque
 from app.models.core import RoleUtilisateur, Ticket
+from app.models.tickets import TicketEvolution
 from app.models.ecrans import Ecran
 from app.routers.flux import _FENETRE_JOURS
 from app.utils import ecran_fil, horloge
@@ -144,6 +145,32 @@ def test_l_ecran_ne_recoit_que_ce_que_tout_resident_de_son_perimetre_lit(moteur,
         assert interdit not in r.text, f"« {interdit} » servi à l'écran du hall"
 
 
+@pytest.mark.parametrize("type_suite", ["commentaire", "reponse"])
+def test_une_carte_de_suite_masquee_au_fil_ne_parait_pas_au_hall(moteur, type_suite):
+    """#3173 : la carte d'une affaire SUIVIE porte au Fil l'identifiant de sa suite
+    (`tk_com_<n>`, `tk_rep_<n>`) ; l'administrateur qui la masque retire l'affaire du hall."""
+    suivie = _affaire(moteur, "Panne suivie", ["résidence"], categorie="panne")
+    visible = _affaire(moteur, "Panne visible", ["résidence"], categorie="panne")
+    with Session(moteur) as s:
+        suite = TicketEvolution(ticket_id=suivie, type=type_suite, contenu="Demain.")
+        s.add(suite)
+        s.commit()
+        s.refresh(suite)
+    conseil, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+    (carte,) = [
+        i for i in conseil.get("/flux").json()["items"] if i["meta"].get("ticket_id") == suivie
+    ]
+    assert carte["id"] != f"tk_{suivie}", (
+        "la carte d'une affaire suivie porte l'identifiant de sa suite"
+    )
+    with Session(moteur) as s:
+        s.add(FluxMasque(item_id=carte["id"]))
+        s.commit()
+    assert carte["id"] not in {i["id"] for i in conseil.get("/flux").json()["items"]}
+    recus = {e["id"] for e in _ecran(jeton_d_ecran(moteur)).get("/ecrans/moi/fil").json()}
+    assert recus == {f"tk_{visible}"}, recus
+
+
 def test_les_identifiants_sont_ceux_du_fil(moteur, bat):
     """L'app connaît les cartes par leur identifiant du Fil : le même, pour le même objet."""
     tid = _affaire(moteur, "Coupure d'eau", ["résidence"])
@@ -168,6 +195,43 @@ def test_le_registre_est_servi_et_le_plus_grave_l_emporte(moteur):
     }
     #  L'ordre servi : urgences, épinglés, puis le reste.
     assert [e["registre"] for e in recus] == ["urgent", "epingle", "fil", "fil"]
+
+
+def test_le_fil_et_l_ecran_rendent_le_meme_registre_pour_le_meme_objet(moteur):
+    """Une règle, deux lecteurs (#3169) : la carte du Fil et l'élément de l'écran d'un même
+    objet ont le même registre — dont les deux cas où l'écran divergeait (v3.129.0)."""
+    panne = {"categorie": "panne"}
+    actualite_urgente = _affaire(
+        moteur, "Actu urgente", ["résidence"], priorite="haute", epingle=True
+    )
+    actualite_epinglee = _affaire(moteur, "Actu épinglée", ["résidence"], epingle=True)
+    panne_urgente = _affaire(moteur, "Panne urgente", ["résidence"], priorite="haute", **panne)
+    panne_suivie = _affaire(moteur, "Panne suivie", ["résidence"], priorite="haute", **panne)
+    panne_epinglee = _affaire(moteur, "Panne épinglée", ["résidence"], epingle=True, **panne)
+    with Session(moteur) as s:
+        s.add(TicketEvolution(ticket_id=panne_suivie, type="commentaire", contenu="Demain."))
+        s.commit()
+    attendus = {
+        f"tk_{actualite_urgente}": "urgent",
+        f"tk_{actualite_epinglee}": "epingle",
+        f"tk_{panne_urgente}": "urgent",
+        #  Les deux cas où l'écran divergeait du site : une suite sort une affaire du
+        #  bandeau des urgences ; une affaire suivie épinglée reste au fil.
+        f"tk_{panne_suivie}": "fil",
+        f"tk_{panne_epinglee}": "fil",
+    }
+    conseil, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+    #  Au Fil, la carte d'une affaire SUIVIE porte l'identifiant de sa suite (`tk_com_<n>`) :
+    #  la carte se retrouve par l'affaire qu'elle raconte.
+    au_fil = {
+        f"tk_{i['meta']['ticket_id']}": i["registre"]
+        for i in conseil.get("/flux").json()["items"]
+        if i["meta"].get("ticket_id")
+    }
+    ecran = _ecran(jeton_d_ecran(moteur)).get("/ecrans/moi/fil").json()
+    a_l_ecran = {e["id"]: e["registre"] for e in ecran}
+    assert {k: au_fil.get(k) for k in attendus} == attendus, au_fil
+    assert {k: a_l_ecran.get(k) for k in attendus} == attendus, a_l_ecran
 
 
 def test_au_dela_de_trois_urgences_les_plus_anciennes_retombent(moteur):

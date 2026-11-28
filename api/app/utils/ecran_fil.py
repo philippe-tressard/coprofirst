@@ -32,10 +32,11 @@ les objets et construit leur forme servie, en liste blanche (`ElementFilEcran`,
 
 ## Le registre, servi (« Les trois registres du fil »)
 
-`registre_de` : `urgent` (priorité haute, affaire non close — `ticket_urgent`,
-`affaire_close`), sinon `epingle`, sinon `fil`. Le plus grave l'emporte : urgent ET
-épinglé n'est qu'urgent. Au-delà de `URGENCES_MAX` urgences, les plus anciennes
-retombent dans leur registre suivant. Aucun écran ne recompose cette règle.
+La règle est celle du Fil du site, écrite une fois : `utils/registre_fil.registre_de`
+(#3169). L'écran ne lui fournit que ce qu'il sait de l'affaire — dont « sans suite »,
+par `registre_fil.affaires_avec_suite`. Le plafond du bandeau est propre à l'écran :
+au-delà de `URGENCES_MAX` urgences, les plus anciennes retombent dans le registre
+qu'elles auraient sans leur urgence.
 """
 
 from __future__ import annotations
@@ -49,6 +50,7 @@ from sqlmodel import Session, or_, select
 
 from app.models.communaute import FluxMasque
 from app.models.core import Ticket
+from app.models.tickets import TicketEvolution
 from app.models.ecrans import Ecran
 from app.utils import horloge
 from app.utils.archivage import est_archivable, seuil_archivage_jours
@@ -62,6 +64,7 @@ from app.utils.liens import lien_ticket
 from app.utils.nature_affaire import est_actualite
 from app.utils.perimetres.libelles import perimetre_badge
 from app.utils.photos import parse_photos
+from app.utils.registre_fil import Registre, affaires_avec_suite, registre_de
 from app.utils.visibility import hors_du_hall
 
 #: Les rubriques que l'écran sert — une liste BLANCHE (voir l'en-tête).
@@ -78,8 +81,6 @@ FENETRE_JOURS = 377
 #: masquage de l'administrateur s'écrit sur cet identifiant, et l'app le connaît du Fil.
 #: 🔒 `test_ecrans_fil.py` compare les identifiants servis à ceux de `GET /flux`.
 PREFIXE_AFFAIRE = "tk_"
-
-Registre = Literal["urgent", "epingle", "fil"]
 
 
 class EcheanceEcran(BaseModel):
@@ -102,7 +103,8 @@ class ElementFilEcran(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    #: L'identifiant de la carte au Fil (`tk_15`).
+    #: L'identifiant de l'affaire au Fil (`tk_15`). La carte d'une affaire SUIVIE y porte celui
+    #: de sa suite (`tk_com_<n>`) : l'app la retrouve par `meta.ticket_id`.
     id: str
     rubrique: Literal["affaire", "actualite"]
     #: Le libellé de la catégorie — « Actualité », « Panne »…
@@ -130,11 +132,15 @@ def lue_de_tous(ticket: Ticket, ecran: Ecran) -> bool:
     return couvre_l_ecran(codes_cibles(ticket.perimetre_cible), ecran)
 
 
-def registre_de(ticket: Ticket) -> Registre:
-    """Le registre d'une affaire — le plus grave l'emporte."""
-    if ticket_urgent(ticket) and not affaire_close(ticket.statut):
-        return "urgent"
-    return "epingle" if ticket.epingle else "fil"
+def _registre(ticket: Ticket, avec_suite: set[int], *, urgence: bool = True) -> Registre:
+    """Le registre de l'affaire, par la règle du Fil ; `urgence=False` : sans son urgence."""
+    return registre_de(
+        actualite=est_actualite(ticket),
+        priorite_haute=urgence and ticket_urgent(ticket),
+        close=affaire_close(ticket.statut),
+        epingle=bool(ticket.epingle),
+        sans_suite=ticket.id not in avec_suite,
+    )
 
 
 def _photos(ticket: Ticket) -> list[str]:
@@ -172,18 +178,53 @@ def _servi(ticket: Ticket, registre: Registre) -> ElementFilEcran:
     )
 
 
+def affaires_masquees(session: Session) -> set[int]:
+    """Les affaires dont l'administrateur a retiré UNE carte du Fil (#3173). Défaut fermé.
+
+    Au Fil, la carte d'une affaire porte `tk_<id>`, ou, pour une affaire SUIVIE, celui de
+    sa suite : `tk_com_<n>`, `tk_rep_<n>` (`<n>` : l'évolution). Les préfixes se lisent au
+    collecteur qui les écrit (`routers/flux/tickets._MISES_A_JOUR`), jamais recopiés ici.
+    Une carte masquée retire l'affaire entière du hall : l'écran n'en montre qu'une.
+    ⚠️ Le sens fermé est voulu : une suite PLUS RÉCENTE fait revenir l'affaire au Fil sous un
+    nouvel identifiant, jamais au hall — un lieu lu par tous ne rouvre pas seul ce que
+    l'administrateur a retiré.
+    """
+    from app.routers.flux.tickets import _MISES_A_JOUR  # le paquet du routeur importe utils
+
+    masques = set(session.exec(select(FluxMasque.item_id)).all())
+    affaires: set[int] = set()
+    suites: set[int] = set()
+    prefixes_de_suite = tuple(f"{prefixe}_" for _, prefixe, *_ in _MISES_A_JOUR)
+    for item in masques:
+        reste = next((item.removeprefix(p) for p in prefixes_de_suite if item.startswith(p)), None)
+        if reste is not None:
+            if reste.isascii() and reste.isdigit():
+                suites.add(int(reste))
+        elif item.startswith(PREFIXE_AFFAIRE):
+            numero = item.removeprefix(PREFIXE_AFFAIRE)
+            if numero.isascii() and numero.isdigit():
+                affaires.add(int(numero))
+    if suites:
+        affaires |= set(
+            session.exec(
+                select(TicketEvolution.ticket_id).where(TicketEvolution.id.in_(suites))  # type: ignore[union-attr]
+            ).all()
+        )
+    return affaires
+
+
 def _juge(session: Session, ecran: Ecran):
     """Le prédicat « cette affaire paraît-elle sur l'écran ? », avec ce qu'il lit UNE fois
     par requête : la fenêtre, le seuil d'archivage, les cartes masquées. Défaut fermé."""
     maintenant = horloge.maintenant()
     depuis = maintenant - timedelta(days=FENETRE_JOURS)
     seuil = seuil_archivage_jours(session)
-    masques = set(session.exec(select(FluxMasque.item_id)).all())
+    masquees = affaires_masquees(session)
 
     def sur_l_ecran(t: Ticket) -> bool:
         return (
             (t.cree_le >= depuis or bool(t.epingle))
-            and f"{PREFIXE_AFFAIRE}{t.id}" not in masques
+            and t.id not in masquees
             and not est_archivable("ticket", t, seuil_jours=seuil, maintenant=maintenant)
             and lue_de_tous(t, ecran)
         )
@@ -191,25 +232,28 @@ def _juge(session: Session, ecran: Ecran):
     return sur_l_ecran, depuis
 
 
-def _affaires_de_l_ecran(session: Session, ecran: Ecran) -> list[Ticket]:
-    """Les affaires que l'écran montre, les plus récentes d'abord."""
+def _affaires_et_fenetre(session: Session, ecran: Ecran) -> tuple[list[Ticket], datetime]:
+    """Les affaires que l'écran montre, les plus récentes d'abord, et le début de la
+    fenêtre qui les a choisies — un seul instant pour toute la requête."""
     sur_l_ecran, depuis = _juge(session, ecran)
     candidates = session.exec(
         select(Ticket)
         .where(or_(Ticket.cree_le >= depuis, Ticket.epingle))  # type: ignore[arg-type]
         .order_by(Ticket.cree_le.desc(), Ticket.id.desc())  # type: ignore[union-attr]
     ).all()
-    return [t for t in candidates if sur_l_ecran(t)]
+    return [t for t in candidates if sur_l_ecran(t)], depuis
 
 
 def fil_de_l_ecran(session: Session, ecran: Ecran) -> list[ElementFilEcran]:
     """Le Fil public de l'écran : urgences, épinglés, puis le reste, du plus récent au
     plus ancien dans chaque registre. L'ordre de la liste est l'ordre servi."""
+    affaires, depuis = _affaires_et_fenetre(session, ecran)
+    avec_suite = affaires_avec_suite(session, {t.id for t in affaires}, depuis)
     registres: dict[str, list[ElementFilEcran]] = {"urgent": [], "epingle": [], "fil": []}
-    for ticket in _affaires_de_l_ecran(session, ecran):
-        registre = registre_de(ticket)
+    for ticket in affaires:
+        registre = _registre(ticket, avec_suite)
         if registre == "urgent" and len(registres["urgent"]) >= URGENCES_MAX:
-            registre = "epingle" if ticket.epingle else "fil"
+            registre = _registre(ticket, avec_suite, urgence=False)
         registres[registre].append(_servi(ticket, registre))
     return registres["urgent"] + registres["epingle"] + registres["fil"]
 
