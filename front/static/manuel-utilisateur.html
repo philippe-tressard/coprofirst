@@ -47,9 +47,12 @@
     /* ═══════════════════════════════════════════
        LAYOUT
     ═══════════════════════════════════════════ */
+    /*  `minmax(0, 1fr)`, jamais `1fr` seul (#3178) : une piste `1fr` ne descend
+        pas sous la largeur minimale de son contenu — les tableaux de « Ouvrir
+        une affaire » élargissaient la page à 608 px sur un téléphone de 320. */
     .layout {
       display: grid;
-      grid-template-columns: 260px 1fr;
+      grid-template-columns: 260px minmax(0, 1fr);
       grid-template-rows: auto 1fr;
       min-height: 100vh;
     }
@@ -811,6 +814,11 @@
 
     tr:last-child td { border: none; }
 
+    /*  Un tableau plus large que sa carte défile dans sa boîte, jamais la page
+        (#3178). Rien n'est coupé à l'impression. */
+    .table-defile { overflow-x: auto; margin: 1rem 0; }
+    .table-defile > table { margin: 0; }
+
     /* ═══════════════════════════════════════════
        DIVIDER
     ═══════════════════════════════════════════ */
@@ -842,9 +850,19 @@
     ═══════════════════════════════════════════ */
     @media (max-width: 768px) {
       .layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         grid-template-rows: auto auto 1fr auto;
       }
+      /*  Sur téléphone, chaque rangée d'un tableau est un bloc : le libellé (et
+          le rang, le badge), puis l'explication dessous — deux colonnes de front
+          ne tenaient pas en 320 px (#3178). */
+      .affaire-table thead { display: none; }
+      .affaire-table, .affaire-table tbody, .affaire-table tr { display: block; }
+      .affaire-table tr { padding: .6rem 0; border-bottom: 1px solid var(--border); }
+      .affaire-table tr:last-child { border-bottom: none; }
+      .affaire-table td { display: block; padding: .15rem 0; border: none; }
+      .affaire-table td:not(:last-child) { display: inline-block; margin-right: .5rem; }
+      .affaire-table td:first-child { white-space: normal; }
 
       .sidebar {
         grid-column: 1;
@@ -930,6 +948,7 @@
       .layout { display: block; }
       .main { padding: 0; max-width: 100%; }
       .chapter { page-break-inside: avoid; }
+      .table-defile { overflow: visible; }
     }
 
     .chapter[data-section="connexion"]  .card { border-top: 3px solid var(--c-login);    }
@@ -1415,6 +1434,7 @@
 
       <div class="card">
         <h3>La catégorie&nbsp;: qui va traiter</h3>
+        <div class="table-defile">
         <table class="affaire-table">
           <thead><tr><th>Catégorie</th><th>Pour quoi</th></tr></thead>
           <tbody>
@@ -1426,7 +1446,7 @@
             <tr data-categorie="question"><td>❓ Question</td><td>Une information, une procédure.</td></tr>
             <tr data-categorie="bug"><td>🐛 Bug</td><td>Un problème sur ce site&nbsp;: il ne va qu’au gestionnaire du site.</td></tr>
           </tbody>
-        </table>
+        </table></div>
         <p><strong>Saisie essentielle ou complète.</strong> En saisie essentielle — au départ —, le formulaire ne montre que l’essentiel&nbsp;; le reste se déplie sous <strong>Plus de détails</strong>, en bas. En saisie complète, toutes les sections sont à leur rang. Le choix se fait dans votre profil, rubrique <em>Saisie d’une affaire</em>.</p>
         <p class="ecran-note">Trois autres catégories sont posées par le conseil syndical seul&nbsp;: <em>Étude &amp; travaux</em>, <em>Entretien</em> et <em>Actualité</em>. L’urgence n’est pas une catégorie&nbsp;: c’est une case à cocher.</p>
       </div>
@@ -1441,6 +1461,7 @@
       <div class="card" id="qui-la-lit">
         <h3>Qui la lit&nbsp;: la pastille bleue</h3>
         <p>Sur une carte, à côté du lieu 🔹, une <strong>pastille bleue</strong> — comme <span class="pastille-lecture-ex" data-lecture="occ" tabindex="0" title="Copropriétaires occupants — Lue par les copropriétaires occupants, dans toute la copropriété. Pas les copropriétaires bailleurs, ni les bailleurs (mandataires), ni les locataires."><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Occupants</span></span> — dit qui d’autre la lit. Touchez-la, ou survolez-la à la souris&nbsp;: la phrase complète s’affiche. Quand tout le monde la lit, il n’y a rien sur la carte.</p>
+        <div class="table-defile">
         <table class="affaire-table">
           <thead><tr><th>Pastille</th><th>Ce qu’elle veut dire</th></tr></thead>
           <tbody>
@@ -1451,13 +1472,14 @@
             <tr><td><span class="pastille-lecture-ex" data-lecture="cs" tabindex="0" title="Conseil syndical seul — Personne d’autre que le conseil syndical ne la lit, à part son auteur."><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg><span>CS</span></span></td><td>Le conseil syndical seul, en plus de son auteur&nbsp;: une actualité confidentielle, des travaux en préparation, ou une affaire adressée au seul conseil.</td></tr>
             <tr><td><span class="pastille-lecture-ex" data-lecture="concerne" tabindex="0" title="Résident concerné — Lue par la personne concernée — son auteur, ou celle pour qui elle a été saisie — et par le conseil syndical, personne d’autre."><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Concerné</span></span></td><td>Une affaire qui regarde une personne&nbsp;: son auteur, ou celle pour qui elle a été saisie, et le conseil syndical. C’est le cas, au départ, d’une nuisance — qui nomme souvent un voisin — ou d’une question personnelle.</td></tr>
           </tbody>
-        </table>
+        </table></div>
         <p class="ecran-note">Pour le conseil syndical&nbsp;: la section <em>Destinataires</em> du formulaire choisit qui lit l’affaire, présélectionnée selon la catégorie. Qui lit une affaire en lit tout le fil&nbsp;; changer ses lecteurs se confirme avant d’enregistrer.</p>
       </div>
 
       <div class="card">
         <h3>Les quatorze sections du formulaire</h3>
         <p>Toutes restent à leur place, dans le même ordre sur tout le site. Celles que le conseil syndical remplit apparaissent <strong>grisées</strong> pour vous, avec leur motif.</p>
+        <div class="table-defile">
         <table class="affaire-table">
           <thead><tr><th>#</th><th>Section</th><th>Pour vous</th><th>Ce qu’on y met</th></tr></thead>
           <tbody>
@@ -1476,7 +1498,7 @@
             <tr data-section-affaire="mise_en_avant" data-resident="facultatif"><td>13</td><td>Mise en avant</td><td><span class="pour-vous pour-vous-facultatif">Facultatif</span></td><td>Pour vous, la case ⚡ <em>Urgente</em>.</td></tr>
             <tr data-section-affaire="diffusion" data-resident="conseil"><td>14</td><td>Diffusion</td><td><span class="pour-vous pour-vous-conseil">Conseil syndical</span></td><td>WhatsApp, syndic, conseil&nbsp;: le conseil choisit qui prévenir. Une affaire réservée à quelques-uns ne part sur le groupe qu’avec son titre et son lien.</td></tr>
           </tbody>
-        </table>
+        </table></div>
         <div class="callout info">
           <strong><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span> Répondre à votre affaire&nbsp;: le bouton «&nbsp;Ajouter une suite&nbsp;»</strong>
           <p>C’est <strong>le</strong> geste pour réagir&nbsp;: répondre au conseil syndical, apporter une précision, ajouter une photo. Cliquez sur le bouton <strong><span class="ic" role="img" aria-label="Ajouter une suite"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></strong> en haut de la carte de l’affaire&nbsp;: votre suite rejoint son fil, à tout moment.</p>
