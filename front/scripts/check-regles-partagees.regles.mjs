@@ -42,7 +42,7 @@ export const REGLES_PARTAGEES = {
 		//  écrite au site, dans les deux apps et à l'écran de hall.
 	},
 	estEpingle: {
-		quoi: 'une ligne du Fil au registre « épinglé » : une actualité épinglée qui n\'est pas urgente',
+		quoi: "une ligne du Fil au registre « épinglé » : une actualité épinglée qui n'est pas urgente",
 		api: 'api/app/utils/registre_fil.py#registre_de',
 	},
 

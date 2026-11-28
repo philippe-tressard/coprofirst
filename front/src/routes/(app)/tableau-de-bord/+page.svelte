@@ -41,12 +41,7 @@
 	import { OPTIONS_PORTEE, offrirLaPastille, selonPortee } from '#lib/me-concerne.ts';
 	// Les règles du fil (apparence, liens, jours) vivent dans ce module — cf. `#lib/flux.ts` ;
 	// le registre de chaque ligne est servi (`item.registre`, #3169).
-	import {
-		dateDeReference,
-		estNonResolu,
-		grouperParJour,
-		TITRE_FIL,
-	} from '#lib/flux.ts';
+	import { dateDeReference, estNonResolu, grouperParJour, TITRE_FIL } from '#lib/flux.ts';
 
 	$: _pc = getPageConfig($configStore, 'tableau-de-bord', defautsDePage('tableau-de-bord'));
 	$: _siteNom = $siteNomStore;
