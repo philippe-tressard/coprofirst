@@ -19,7 +19,7 @@ Ajouter une rubrique au fil sans son apparence échoue désormais en CI.
 import pathlib
 import re
 
-from tests.aides_jetons import jetons_du_theme_clair, resoudre
+from tests.aides_jetons import contraste, jetons_du_theme_clair, resoudre
 from tests.aides_sources import modules_app
 
 _RACINE = pathlib.Path(__file__).resolve().parents[2]
@@ -118,17 +118,6 @@ def test_aucune_apparence_orpheline():
         )
 
 
-def _contraste(avant_plan: str, arriere_plan: str) -> float:
-    def luminance(hexa: str) -> float:
-        hexa = hexa.lstrip("#")
-        canaux = [int(hexa[i : i + 2], 16) / 255 for i in (0, 2, 4)]
-        lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in canaux]
-        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
-
-    a, b = luminance(avant_plan), luminance(arriere_plan)
-    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
-
-
 def _valeurs(nom: str) -> dict[str, str]:
     """La valeur d'un attribut pour chaque rubrique."""
     return {t: a[nom] for t, a in _apparences().items() if nom in a}
@@ -155,7 +144,7 @@ def test_chaque_pastille_est_lisible():
         assert fond, f"{type_} : pas de fond déclaré"
         couleur, fond = resoudre(couleur, jetons), resoudre(fond, jetons)
         assert couleur.startswith("#") and fond.startswith("#"), (type_, couleur, fond)
-        rapport = _contraste(couleur, fond)
+        rapport = contraste(couleur, fond)
         if rapport < 4.5:
             trop_pales.append(f"{type_} : {couleur} sur {fond} = {rapport:.2f}:1")
 
