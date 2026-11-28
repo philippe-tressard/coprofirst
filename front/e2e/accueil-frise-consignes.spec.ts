@@ -39,6 +39,7 @@ const ITEMS = [
 		badges: [],
 		icon: '📰',
 		meta: { epingle: true },
+		registre: 'epingle',
 	},
 	{
 		id: 'pub-3',

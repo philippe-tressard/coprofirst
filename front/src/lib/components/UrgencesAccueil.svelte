@@ -7,7 +7,7 @@
   propre responsabilité — signaler ce qui brûle —, son propre calcul (la
   progression d'une coupure en cours) et ses propres styles, et qui ne partage
   avec la page que la liste qu'elle lui passe. La page garde le choix des
-  éléments (`estUrgent`) et l'entrée en fondu.
+  éléments (le registre `urgent`, servi : `FluxItem.registre`) et l'entrée en fondu.
 
   ## 🔴 Un lien, pas un `<fieldset role="link">`
 

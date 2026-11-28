@@ -197,6 +197,43 @@ def test_le_registre_est_servi_et_le_plus_grave_l_emporte(moteur):
     assert [e["registre"] for e in recus] == ["urgent", "epingle", "fil", "fil"]
 
 
+def test_le_fil_et_l_ecran_rendent_le_meme_registre_pour_le_meme_objet(moteur):
+    """Une règle, deux lecteurs (#3169) : la carte du Fil et l'élément de l'écran d'un même
+    objet ont le même registre — dont les deux cas où l'écran divergeait (v3.129.0)."""
+    panne = {"categorie": "panne"}
+    actualite_urgente = _affaire(
+        moteur, "Actu urgente", ["résidence"], priorite="haute", epingle=True
+    )
+    actualite_epinglee = _affaire(moteur, "Actu épinglée", ["résidence"], epingle=True)
+    panne_urgente = _affaire(moteur, "Panne urgente", ["résidence"], priorite="haute", **panne)
+    panne_suivie = _affaire(moteur, "Panne suivie", ["résidence"], priorite="haute", **panne)
+    panne_epinglee = _affaire(moteur, "Panne épinglée", ["résidence"], epingle=True, **panne)
+    with Session(moteur) as s:
+        s.add(TicketEvolution(ticket_id=panne_suivie, type="commentaire", contenu="Demain."))
+        s.commit()
+    attendus = {
+        f"tk_{actualite_urgente}": "urgent",
+        f"tk_{actualite_epinglee}": "epingle",
+        f"tk_{panne_urgente}": "urgent",
+        #  Les deux cas où l'écran divergeait du site : une suite sort une affaire du
+        #  bandeau des urgences ; une affaire suivie épinglée reste au fil.
+        f"tk_{panne_suivie}": "fil",
+        f"tk_{panne_epinglee}": "fil",
+    }
+    conseil, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+    #  Au Fil, la carte d'une affaire SUIVIE porte l'identifiant de sa suite (`tk_com_<n>`) :
+    #  la carte se retrouve par l'affaire qu'elle raconte.
+    au_fil = {
+        f"tk_{i['meta']['ticket_id']}": i["registre"]
+        for i in conseil.get("/flux").json()["items"]
+        if i["meta"].get("ticket_id")
+    }
+    ecran = _ecran(jeton_d_ecran(moteur)).get("/ecrans/moi/fil").json()
+    a_l_ecran = {e["id"]: e["registre"] for e in ecran}
+    assert {k: au_fil.get(k) for k in attendus} == attendus, au_fil
+    assert {k: a_l_ecran.get(k) for k in attendus} == attendus, a_l_ecran
+
+
 def test_au_dela_de_trois_urgences_les_plus_anciennes_retombent(moteur):
     maintenant = horloge.maintenant()
     ids = [

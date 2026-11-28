@@ -41,13 +41,15 @@
 		badgeClass,
 		badgesDuFlux,
 		classeDuFlux,
-		estTicketUrgent,
 		isNew,
 		typeCouleur,
 		typeLink,
 	} from '#lib/flux.ts';
 
 	export let item: FluxItem;
+	//  Le liseré rouge : la carte d'une affaire au registre urgent (servi, #3169). Une
+	//  actualité urgente porte son marqueur « 🔴 Urgent » et garde sa carte ordinaire.
+	$: urgente = item.registre === 'urgent' && item.type === 'ticket_ouvert';
 	export let expanded = false;
 	/** Rendue aux Archives du fil : l'allure de toute carte archivée (`CarteListe`). */
 	export let archive = false;
@@ -132,7 +134,7 @@
 	{heure}
 	classe={classeDuFlux(item)}
 	{expanded}
-	urgent={estTicketUrgent(item)}
+	urgent={urgente}
 	{archive}
 	onDeplier={basculer}
 	onApprocher={affaire ? chargerCorpsAffaire : null}

@@ -39,16 +39,9 @@
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
 	import ReglagesListe from '#lib/components/ReglagesListe.svelte';
 	import { OPTIONS_PORTEE, offrirLaPastille, selonPortee } from '#lib/me-concerne.ts';
-	// Toutes les règles du fil (apparence, liens, appartenance aux trois
-	// registres) vivent dans ce module — cf. `#lib/flux.ts`.
-	import {
-		dateDeReference,
-		estEpingle,
-		estNonResolu,
-		estUrgent,
-		grouperParJour,
-		TITRE_FIL,
-	} from '#lib/flux.ts';
+	// Les règles du fil (apparence, liens, jours) vivent dans ce module — cf. `#lib/flux.ts` ;
+	// le registre de chaque ligne est servi (`item.registre`, #3169).
+	import { dateDeReference, estNonResolu, grouperParJour, TITRE_FIL } from '#lib/flux.ts';
 
 	$: _pc = getPageConfig($configStore, 'tableau-de-bord', defautsDePage('tableau-de-bord'));
 	$: _siteNom = $siteNomStore;
@@ -168,7 +161,7 @@
 			// chronologie le ferait lire deux fois. C'est également ce qui le rend
 			// insensible au vieillissement — un élément qu'on a explicitement voulu
 			// garder en vue ne doit pas s'effacer au bout de 30 jours.
-			if (estEpingle(item)) continue;
+			if (item.registre === 'epingle') continue;
 			const age = now - dateDeReference(item);
 			if (estNonResolu(item)) {
 				_recent.push(item);
@@ -203,10 +196,10 @@
 	// 1. 🔴 Urgences  — « qu'est-ce qui brûle ? »        (plafonné à 3, s'auto-périme)
 	// 2. 📌 Épinglé   — « qu'est-ce qu'il ne faut pas perdre de vue ? »
 	// 3. Chronologie  — « quoi de neuf ? »               (recentItems / olderItems)
-	// Les filtres sont dans `#lib/flux.ts` et sont mutuellement exclusifs : un
+	// Le registre est SERVI (`FluxItem.registre`, #3169), mutuellement exclusif : un
 	// élément urgent ET épinglé ne paraît qu'en urgence, la gravité primant.
-	$: urgentItems = filteredItems.filter(estUrgent);
-	$: pinnedItems = filteredItems.filter(estEpingle);
+	$: urgentItems = filteredItems.filter((i) => i.registre === 'urgent');
+	$: pinnedItems = filteredItems.filter((i) => i.registre === 'epingle');
 
 	//  `countByType` vivait ici et n'alimentait qu'une chose : la pastille
 	//  Tickets. Elle comptait donc les tickets ouverts **du fil affiché**, après

@@ -57,6 +57,8 @@ const FLUX = {
 			badges: ['#TK-109008', 'Panne', 'urgent'],
 			icon: '🛠️',
 			meta: { ticket_id: 7, perimetre_codes: ['bat:1'], auteur: AUTEUR, affaire: LIGNE },
+			//  Le registre est SERVI par l'API (`FluxItem.registre`, #3169) : l'écran ne le recalcule pas.
+			registre: 'urgent',
 		},
 	],
 	sante: {},

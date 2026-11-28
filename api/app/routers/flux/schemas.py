@@ -15,6 +15,8 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel
 
+from app.utils.registre_fil import Registre
+
 
 class FluxItem(BaseModel):
     id: str = ""  # e.g. "ev_42", "tk_15", "pub_7", "dv_3", "sond_1"
@@ -34,6 +36,10 @@ class FluxItem(BaseModel):
     #: se range, et pourquoi — son échéance, ou sa publication. `None` hors période.
     jour: Optional[date] = None
     rattachement: Optional[Literal["echeance", "publication"]] = None
+    #: Le registre de la carte — `urgent`, `epingle` ou `fil` (#3169), posé au point
+    #: d'assemblage par la règle unique (`utils/registre_fil`). Le site la lit ; les apps
+    #: iOS et Android la recomposent encore, leurs tickets portent la lecture du champ.
+    registre: Registre = "fil"
 
 
 class RendezVous(BaseModel):

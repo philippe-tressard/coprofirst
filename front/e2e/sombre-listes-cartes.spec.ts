@@ -137,6 +137,7 @@ const FLUX = {
 			detail: 'Cabine arrêtée au 3ᵉ.',
 			badges: ['#TK-43', 'Panne', 'urgent'],
 			meta: { ticket_id: 43, auteur: 'CS Témoin', affaire: ligne(AFFAIRES[1]) },
+			registre: 'urgent',
 		},
 		{
 			id: 'tk_42',
@@ -170,6 +171,7 @@ const FLUX = {
 			detail: 'À relire.',
 			badges: [],
 			meta: { auteur: 'CS Témoin', epingle: true },
+			registre: 'epingle',
 		},
 	],
 	sante: { tickets_ouverts: 3 },
