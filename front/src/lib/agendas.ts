@@ -42,10 +42,26 @@ export function agendaParDefaut(nav: LectureNavigateur): Agenda {
 		const sous = /iPad/.test(nav.userAgent) || /Macintosh/.test(nav.userAgent) ? 'iPad' : 'iPhone';
 		return { cle: 'ics', libelle: 'Calendrier', sous };
 	}
-	if (/Macintosh/.test(nav.userAgent)) return { cle: 'ics', libelle: 'Calendrier', sous: 'Mac' };
+	//  Safari seul ouvre le fichier dans Calendrier ; Chrome et Firefox le TÉLÉCHARGENT,
+	//  comme sous Windows : le libellé ne promet alors rien de plus.
+	if (/Macintosh/.test(nav.userAgent) && estSafari(nav.userAgent))
+		return { cle: 'ics', libelle: 'Calendrier', sous: 'Mac' };
 	if (/Android/.test(nav.userAgent))
 		return { cle: 'google', libelle: 'Google Agenda', sous: 'ce téléphone' };
 	return { cle: 'ics', libelle: 'mon agenda', sous: 'fichier .ics' };
+}
+
+function estSafari(agent: string): boolean {
+	return /Safari\//.test(agent) && !/Chrome|Chromium|CriOS|Firefox|FxiOS|Edg\//.test(agent);
+}
+
+/**  Comment ouvrir l'adresse : le fichier dans la page — `rel="external"`, sinon le
+ *   routeur de SvelteKit prendrait ce lien de même origine pour une page du site —,
+ *   un agenda en ligne dans un nouvel onglet. */
+export function attributsLien(cle: CleAgenda): { target: string | null; rel: string } {
+	return cle === 'ics'
+		? { target: null, rel: 'external' }
+		: { target: '_blank', rel: 'noopener noreferrer' };
 }
 
 /** Les autres : tous, moins celui qui sert déjà par défaut. */

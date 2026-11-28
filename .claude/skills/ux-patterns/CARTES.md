@@ -131,7 +131,7 @@ elle sauterait d'un cran selon les droits du lecteur, et deux personnes ne
 verraient pas la même rangée au même endroit. Les trois autres sont conditionnelles,
 elle non — donc elle est l'ancre.
 
-🔴 **Sauf sur la carte d'AFFAIRE** (28/11/2026, n° 89) : « Partager » (`MenuPartage`)
+🔴 **Sauf sur la carte d'AFFAIRE et d'ACTUALITÉ** (28/11/2026, n° 89) : « Partager » (`MenuPartage`)
 y tient sa place — copier le lien, l'envoyer par courriel, l'ajouter à son agenda.
 
 **Il se rend par `BoutonLien.svelte`**, jamais à la main : il copie l'adresse

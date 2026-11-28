@@ -199,3 +199,19 @@ def test_affaire_sans_fin_ou_fin_avant_debut_dure_une_heure():
     debut = horloge.maintenant() + timedelta(days=1)
     assert _fin(SimpleNamespace(debut=debut, fin=None)) == debut + DUREE_PAR_DEFAUT
     assert _fin(SimpleNamespace(debut=debut, fin=debut)) == debut + DUREE_PAR_DEFAUT
+
+
+def test_les_dates_servies_disent_leur_fuseau(session):
+    """Les apps remettent `debut` et `fin` à leur agenda natif : sans `Z`, une date UTC
+    naïve se lirait comme une heure locale. `UTCJSONResponse`, la réponse par défaut."""
+    import json
+
+    from fastapi.encoders import jsonable_encoder
+
+    from app.utils.reponse_utc import UTCJSONResponse
+
+    auteur = _conseil(session)
+    lu = _datee(session, auteur)
+    servi = agenda.agenda_de_l_affaire(lu.id, session=session, user=auteur)
+    corps = json.loads(UTCJSONResponse(jsonable_encoder(servi)).body)
+    assert corps["debut"].endswith("Z") and corps["fin"].endswith("Z")

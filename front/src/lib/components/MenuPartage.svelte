@@ -32,7 +32,13 @@
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import PartageCourriel from '#lib/components/PartageCourriel.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
-	import { adresseAgenda, agendaParDefaut, autresAgendas, type Agenda } from '#lib/agendas.ts';
+	import {
+		adresseAgenda,
+		agendaParDefaut,
+		attributsLien,
+		autresAgendas,
+		type Agenda,
+	} from '#lib/agendas.ts';
 	import { retournee, sousLIcone, type PositionBulle } from '#lib/bulle-ancree.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { portail } from '#lib/portail.ts';
@@ -173,13 +179,7 @@
 			<hr class="separation" />
 			{@const href = adresseAgenda(defaut.cle, ics, agenda)}
 			{#if href}
-				<a
-					class="ligne principale"
-					{href}
-					target={defaut.cle === 'ics' ? null : '_blank'}
-					rel="noopener noreferrer"
-					on:click={apresAgenda}
-				>
+				<a class="ligne principale" {href} {...attributsLien(defaut.cle)} on:click={apresAgenda}>
 					<IconeAction icone="calendar-plus" />
 					<span class="libelle">Ajouter à {defaut.libelle}</span>
 					{#if defaut.sous}<span class="sous">{defaut.sous}</span>{/if}
@@ -201,8 +201,7 @@
 								<a
 									class="ligne retrait"
 									href={lien}
-									target={a.cle === 'ics' ? null : '_blank'}
-									rel="noopener noreferrer"
+									{...attributsLien(a.cle)}
 									on:click={apresAgenda}
 								>
 									<span class="libelle">{a.libelle}</span>

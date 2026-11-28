@@ -92,3 +92,25 @@ test('affaire que le serveur ne propose pas : ni « Ajouter à », ni « Autre a
 	await expect(menu.getByRole('link', { name: /^Ajouter à / })).toHaveCount(0);
 	await expect(menu.getByRole('button', { name: 'Autre agenda…' })).toHaveCount(0);
 });
+
+/*  Le CLIC, pas seulement l'adresse : le fichier est un lien de même origine, que le
+ *  routeur de SvelteKit prendrait pour une page du site sans `rel="external"`. */
+test('le fichier .ics se demande au serveur, hors du routeur du site', async ({ page }) => {
+	const menu = await ouvrirLeMenu(page, DATEE);
+	await page.route('**/api/tickets/8/agenda.ics', (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'text/calendar; charset=utf-8',
+			body: 'BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n',
+		}),
+	);
+	//  Il est l'agenda par défaut, ou dans « Autre agenda… » (Android : Google d'abord) —
+	//  jamais aux deux : la liste dépliée, il y en a exactement un.
+	await menu.getByRole('button', { name: 'Autre agenda…' }).click();
+	const fichier = menu.locator('a[href$="/agenda.ics"]');
+	await expect(fichier).toHaveCount(1);
+	await expect(fichier).toHaveAttribute('rel', 'external');
+	const demande = page.waitForRequest('**/api/tickets/8/agenda.ics');
+	await fichier.click();
+	expect((await demande).isNavigationRequest()).toBe(true);
+});
