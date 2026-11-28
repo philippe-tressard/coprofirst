@@ -392,10 +392,9 @@ refuse la copie.
   défaut fermé (route ou portée inconnue → 403). Empreinte, échéance (fixe pour la montre,
   glissante pour l'écran), rotation, lecture notée et purge y sont communes. Une montre tombe
   avec l'empreinte du compte, `revoquer_sessions` et le compte ; un écran, quand le conseil le
-  retire. Ce qu'un écran montre se décide à la porte de sortie `utils/ecran_affiches` (lieu lu
-  par tous : liste blanche, ni auteur ni destinataires). Ouvrir une route à un appareil = une
+  retire. Ce qu'un écran montre se décide à ses portes de sortie — `utils/ecran_affiches`, `utils/ecran_fil` (#3159), `utils/ecran_communaute` (#3160) : lieu lu par tous, liste blanche des champs (`extra="forbid"`), ni auteur, ni contact, ni destinataires ; un objet n'y sort que si TOUT résident du périmètre de l'écran le lit (`hors_du_hall` ET la pastille `lecture_du_ticket(...).par_defaut`, `ciblage_hors_du_hall`, `sondage_hors_du_groupe`) et que son périmètre couvre celui de l'écran (`couvre_l_ecran`, défaut fermé) ; une photo se lit par son rang (`image_par_rang`), jamais par une adresse `/uploads/…`. `hors_du_hall` seul ne suffit pas : il laisse passer une affaire au défaut « copropriétaires ». Ouvrir une route à un appareil = une
   ligne de la table. 🔒 `test_jetons_appareil.py` (toutes les routes × chaque portée, les deux
-  sens du câblage, la porte relue), `test_ecrans.py` (ce qui est reçu), `test_jetons_montre.py`.
+  sens du câblage, la porte relue), `test_ecrans.py`, `test_ecrans_fil.py`, `test_ecrans_communaute.py` (ce qui est reçu, et la règle « lu de tous » jugée sur le corpus de la pastille de lecture), `test_jetons_montre.py`.
 - **La signature d'une INSTALLATION** (registre, #2953) : ni session ni jeton d'appareil — les
   envois qu'une installation signe (inscription, bail, rapport, notification relayée) passent
   par `registre/gardes` : `lire_contrat` (taille, contrat, version) puis `exiger_signature`, dans
