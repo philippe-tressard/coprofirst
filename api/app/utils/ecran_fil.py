@@ -196,22 +196,22 @@ def _juge(session: Session, ecran: Ecran):
     return sur_l_ecran, depuis
 
 
-def _affaires_de_l_ecran(session: Session, ecran: Ecran) -> list[Ticket]:
-    """Les affaires que l'écran montre, les plus récentes d'abord."""
+def _affaires_et_fenetre(session: Session, ecran: Ecran) -> tuple[list[Ticket], datetime]:
+    """Les affaires que l'écran montre, les plus récentes d'abord, et le début de la
+    fenêtre qui les a choisies — un seul instant pour toute la requête."""
     sur_l_ecran, depuis = _juge(session, ecran)
     candidates = session.exec(
         select(Ticket)
         .where(or_(Ticket.cree_le >= depuis, Ticket.epingle))  # type: ignore[arg-type]
         .order_by(Ticket.cree_le.desc(), Ticket.id.desc())  # type: ignore[union-attr]
     ).all()
-    return [t for t in candidates if sur_l_ecran(t)]
+    return [t for t in candidates if sur_l_ecran(t)], depuis
 
 
 def fil_de_l_ecran(session: Session, ecran: Ecran) -> list[ElementFilEcran]:
     """Le Fil public de l'écran : urgences, épinglés, puis le reste, du plus récent au
     plus ancien dans chaque registre. L'ordre de la liste est l'ordre servi."""
-    affaires = _affaires_de_l_ecran(session, ecran)
-    depuis = horloge.maintenant() - timedelta(days=FENETRE_JOURS)
+    affaires, depuis = _affaires_et_fenetre(session, ecran)
     avec_suite = affaires_avec_suite(session, {t.id for t in affaires}, depuis)
     registres: dict[str, list[ElementFilEcran]] = {"urgent": [], "epingle": [], "fil": []}
     for ticket in affaires:
