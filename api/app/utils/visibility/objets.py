@@ -393,11 +393,27 @@ def sondage_hors_du_groupe(sondage: Sondage) -> bool:
       lu de tous et se trouve pourtant amputé ici : l'erreur se fait du côté sûr ;
     - des **Destinataires** choisis qui ne sont pas « Tous » (`résidents`).
     """
-    codes = _codes_json_pour_acces(sondage.perimetre_cible)
-    return (
-        codes is None
-        or not est_perimetre_par_defaut(codes)
-        or _diffusion_ciblee(sondage.public_cible)
+    if ciblage_hors_du_hall(sondage):
+        return True
+    return not est_perimetre_par_defaut(_codes_json_pour_acces(sondage.perimetre_cible))
+
+
+def ciblage_hors_du_hall(objet: Sondage | PetiteAnnonce | Idee) -> bool:
+    """Un objet CIBLÉ (sondage, annonce, idée) est-il fermé à un lieu lu par tous ?
+
+    Oui si son périmètre est illisible — une donnée abîmée ne peut que restreindre
+    (#789) — ou si ses Destinataires choisis ne sont pas « Tous » (`résidents`) :
+    l'écran du hall est lu par des résidents qu'ils ne visent pas. LE périmètre
+    lisible, lui, ne ferme pas : l'écran ne montre que ce qui couvre le sien
+    (`ecran_affiches.couvre_l_ecran`), donc à qui y habite. Le sondage y ajoute sa
+    propre réserve, le périmètre par défaut (`sondage_hors_du_groupe`).
+
+    Écrite pour l'écran de hall (#3160) ; la portée « tout résident du périmètre
+    lit » est prouvée contre `annonce_visible`, `idee_visible` et
+    `sondage_accessible`, profil par profil, par `test_ecrans_communaute.py`.
+    """
+    return _codes_json_pour_acces(objet.perimetre_cible) is None or _diffusion_ciblee(
+        objet.public_cible
     )
 
 

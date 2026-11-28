@@ -30,9 +30,9 @@ from app.models.core import RoleUtilisateur
 from app.models.tickets import MessageTicket, TicketEvolution
 from app.utils import masquage
 from app.utils.limiter import LIMITE_PREFERENCE
-from tests.aides_base import compte
-from tests.aides_sources import modules_app
+from tests.aides_base import compte, poser
 from tests.aides_http import base_http, client_http
+from tests.aides_sources import modules_app
 from tests.aides_suivi import affaire_ouverte
 
 
@@ -50,16 +50,8 @@ def _voisin(moteur, **champs) -> int:
 def _voisin_lu(moteur, **champs) -> int:
     """Un voisin dont une annonce se lit de toute la résidence : son nom s'y affiche."""
     voisin = _voisin(moteur, **champs)
-    _poser(moteur, PetiteAnnonce(titre="Annonce lue", description="…", auteur_id=voisin))
+    poser(moteur, PetiteAnnonce(titre="Annonce lue", description="…", auteur_id=voisin))
     return voisin
-
-
-def _poser(moteur, *objets) -> list[int]:
-    with Session(moteur) as s:
-        for o in objets:
-            s.add(o)
-        s.commit()
-        return [o.id for o in objets]
 
 
 def _titres(http, chemin: str, cle: str = "titre") -> set[str]:
@@ -105,8 +97,8 @@ def test_ce_que_signe_le_masque_disparait_pour_moi_seul(moteur):
     autre, _ = client_http(moteur, RoleUtilisateur.propriétaire)
     cs, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
     voisin = _voisin(moteur)
-    (idee,) = _poser(moteur, Idee(titre="Idée neutre", description="…"))
-    _poser(
+    (idee,) = poser(moteur, Idee(titre="Idée neutre", description="…"))
+    poser(
         moteur,
         PetiteAnnonce(titre="Annonce du voisin", description="…", auteur_id=voisin),
         PetiteAnnonce(titre="Annonce neutre", description="…", auteur_id=_voisin(moteur)),
@@ -130,7 +122,7 @@ def test_une_idee_dont_l_auteur_ne_se_dit_pas_reste(moteur):
     qui l'a écrite. Elle reste, au fil comme dans sa liste."""
     http, _ = client_http(moteur, RoleUtilisateur.propriétaire)
     voisin = _voisin_lu(moteur)
-    _poser(moteur, Idee(titre="Idée du voisin", description="…", auteur_id=voisin))
+    poser(moteur, Idee(titre="Idée du voisin", description="…", auteur_id=voisin))
     http.post("/masquages", json={"auteur_id": voisin})
     assert _titres(http, "/idees") == {"Idée du voisin"}
     assert "Idée du voisin" in {i["titre"] for i in http.get("/flux").json()["items"]}
@@ -140,7 +132,7 @@ def test_les_suites_et_messages_du_masque_quittent_l_affaire_qui_reste(moteur):
     http, _ = client_http(moteur, RoleUtilisateur.propriétaire)
     voisin = _voisin(moteur)
     affaire = affaire_ouverte(moteur, "Fuite au 3e")
-    _poser(
+    poser(
         moteur,
         TicketEvolution(
             ticket_id=affaire, type="commentaire", contenu="Du voisin", auteur_id=voisin
@@ -161,7 +153,7 @@ def test_un_masque_devenu_conseiller_redevient_visible(moteur):
     l'information de la copropriété, qui ne se masque pas."""
     http, _ = client_http(moteur, RoleUtilisateur.propriétaire)
     voisin = _voisin(moteur)
-    _poser(moteur, PetiteAnnonce(titre="Annonce du voisin", description="…", auteur_id=voisin))
+    poser(moteur, PetiteAnnonce(titre="Annonce du voisin", description="…", auteur_id=voisin))
     http.post("/masquages", json={"auteur_id": voisin})
     assert _titres(http, "/annonces") == set()
     with Session(moteur) as s:
@@ -191,10 +183,10 @@ def test_un_compte_dont_je_ne_lis_rien_repond_comme_un_compte_absent(moteur):
     attendu = _absent(http)
     muet = _voisin(moteur)
     anonyme = _voisin(moteur)
-    _poser(moteur, Idee(titre="Idée", description="…", auteur_id=anonyme))
+    poser(moteur, Idee(titre="Idée", description="…", auteur_id=anonyme))
     hors_de_vue = _voisin(moteur)
     secrete = affaire_ouverte(moteur, "Litige privé", confidentiel=True)
-    _poser(
+    poser(
         moteur,
         TicketEvolution(
             ticket_id=secrete, type="commentaire", contenu="Secret", auteur_id=hors_de_vue
@@ -210,25 +202,25 @@ def test_un_compte_dont_je_ne_lis_rien_repond_comme_un_compte_absent(moteur):
 
 def _publication_signee(moteur, quoi: str, auteur: int) -> None:
     if quoi == "annonce":
-        _poser(moteur, PetiteAnnonce(titre="Vélo", description="…", auteur_id=auteur))
+        poser(moteur, PetiteAnnonce(titre="Vélo", description="…", auteur_id=auteur))
     elif quoi == "reponse":
-        (idee,) = _poser(moteur, Idee(titre="Bancs", description="…"))
-        _poser(
+        (idee,) = poser(moteur, Idee(titre="Bancs", description="…"))
+        poser(
             moteur,
             ReponseCommunaute(rubrique="idee", cible_id=idee, contenu="Oui", auteur_id=auteur),
         )
     elif quoi == "commentaire":
-        (sondage,) = _poser(moteur, Sondage(question="Peinture ?"))
-        _poser(moteur, CommentaireSondage(sondage_id=sondage, contenu="Non", auteur_id=auteur))
+        (sondage,) = poser(moteur, Sondage(question="Peinture ?"))
+        poser(moteur, CommentaireSondage(sondage_id=sondage, contenu="Non", auteur_id=auteur))
     elif quoi == "suite":
         affaire = affaire_ouverte(moteur)
-        _poser(
+        poser(
             moteur,
             TicketEvolution(ticket_id=affaire, type="commentaire", contenu="Vu", auteur_id=auteur),
         )
     else:
         affaire = affaire_ouverte(moteur)
-        _poser(moteur, MessageTicket(ticket_id=affaire, contenu="Bonjour", auteur_id=auteur))
+        poser(moteur, MessageTicket(ticket_id=affaire, contenu="Bonjour", auteur_id=auteur))
 
 
 @pytest.mark.parametrize("quoi", ["annonce", "reponse", "commentaire", "suite", "message"])
@@ -271,7 +263,7 @@ def test_l_auteur_d_une_idee_ne_se_sert_qu_a_lui_et_a_qui_modere(moteur):
     auteur, auteur_id = client_http(moteur, RoleUtilisateur.propriétaire)
     autre, _ = client_http(moteur, RoleUtilisateur.propriétaire)
     cs, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
-    _poser(moteur, Idee(titre="Bancs", description="…", auteur_id=auteur_id))
+    poser(moteur, Idee(titre="Bancs", description="…", auteur_id=auteur_id))
     assert [i["auteur_id"] for i in autre.get("/idees").json()] == [None]
     assert [i["auteur_id"] for i in auteur.get("/idees").json()] == [auteur_id]
     assert [i["auteur_id"] for i in cs.get("/idees").json()] == [auteur_id]
@@ -287,7 +279,7 @@ def test_l_auteur_d_un_sondage_ne_se_sert_qu_a_lui_et_a_qui_modere(moteur):
     auteur, auteur_id = client_http(moteur, RoleUtilisateur.propriétaire)
     autre, _ = client_http(moteur, RoleUtilisateur.propriétaire)
     cs, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
-    (sondage,) = _poser(moteur, Sondage(question="Peinture ?", auteur_id=auteur_id))
+    (sondage,) = poser(moteur, Sondage(question="Peinture ?", auteur_id=auteur_id))
     for http, attendu in ((autre, None), (auteur, auteur_id), (cs, auteur_id)):
         assert [s["auteur_id"] for s in http.get("/sondages").json()] == [attendu]
         fiche = http.get(f"/sondages/{sondage}").json()

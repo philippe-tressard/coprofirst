@@ -7,9 +7,11 @@ Trois publics, trois portes :
   l'installation (`auth/appairage_ecran`) ;
 - **le conseil syndical** — `GET`, `POST`, `DELETE /ecrans` (`require_cs_or_admin`) :
   la liste avec la dernière lecture, la confirmation d'un code court, le retrait ;
-- **l'écran appairé** — `GET /ecrans/moi/affiches` et leurs images (`ecran_appaire`) :
-  ce que sa portée ouvre (`auth/jetons_appareil.PORTEES["ecran"]`), et rien d'autre.
-  Ce qui sort se décide dans `utils/ecran_affiches`, la porte de sortie vers le hall.
+- **l'écran appairé** — `GET /ecrans/moi/affiches`, `/fil` (#3159), `/communaute`
+  (#3160) et leurs images (`ecran_appaire`) : ce que sa portée ouvre
+  (`auth/jetons_appareil.PORTEES["ecran"]`), et rien d'autre. Ce qui sort se décide dans
+  les portes de sortie vers le hall — `utils/ecran_affiches`, `utils/ecran_fil`,
+  `utils/ecran_communaute` —, jamais ici.
 
 Le client TypeScript (`#lib/api/ecrans.ts`) ne connaît que les routes du conseil ;
 l'app Apple TV génère le sien du contrat publié (#2456).
@@ -38,6 +40,8 @@ from app.utils.ecran_affiches import (
     ce_que_montre_l_ecran,
     image_de_l_ecran,
 )
+from app.utils.ecran_communaute import CommunauteEcran, communaute_de_l_ecran, photo_d_annonce
+from app.utils.ecran_fil import ElementFilEcran, fil_de_l_ecran, photo_du_fil
 from app.utils.journal_securite import journaliser_securite
 from app.utils.lecture import lire_objet
 from app.utils.limiter import (
@@ -245,5 +249,69 @@ def image_d_une_affiche(
     """Une image d'une affiche que l'écran montre — 404 pour toute autre."""
     fichier, type_mime = present_ou_404(
         image_de_l_ecran(session, ecran, affiche_id, rang), "Image introuvable"
+    )
+    return FileResponse(fichier, media_type=type_mime)
+
+
+@router.get("/moi/fil", response_model=list[ElementFilEcran])
+@limiter.limit(LIMITE_LECTURE_AUTHENTIFIEE)
+def fil_de_mon_ecran(
+    request: Request,
+    session: Session = Depends(get_session),
+    ecran: Ecran = Depends(ecran_appaire),
+):
+    """Le Fil public de son périmètre (#3159) : ce que tout résident y lit, dans l'ordre
+    servi — urgences, épinglés, puis le reste —, sans auteur, destinataires ni gestes."""
+    return fil_de_l_ecran(session, ecran)
+
+
+@router.get(
+    "/moi/fil/{element_id}/photos/{rang}",
+    response_class=FileResponse,
+    responses=REPONSE_FICHIER,
+)
+@limiter.limit(LIMITE_CONTROLE_FICHIER)
+def photo_d_un_element_du_fil(
+    request: Request,
+    element_id: str,
+    rang: int,
+    session: Session = Depends(get_session),
+    ecran: Ecran = Depends(ecran_appaire),
+):
+    """Une photo d'un élément que le Fil de l'écran sert — 404 pour toute autre."""
+    fichier, type_mime = present_ou_404(
+        photo_du_fil(session, ecran, element_id, rang), "Photo introuvable"
+    )
+    return FileResponse(fichier, media_type=type_mime)
+
+
+@router.get("/moi/communaute", response_model=CommunauteEcran)
+@limiter.limit(LIMITE_LECTURE_AUTHENTIFIEE)
+def communaute_de_mon_ecran(
+    request: Request,
+    session: Session = Depends(get_session),
+    ecran: Ecran = Depends(ecran_appaire),
+):
+    """La communauté à la une (#3160) : un sondage, une idée, une petite annonce — sans
+    auteur, contact ni réponse. Une tuile sans contenu est `null`."""
+    return communaute_de_l_ecran(session, ecran)
+
+
+@router.get(
+    "/moi/communaute/annonces/{annonce_id}/photos/{rang}",
+    response_class=FileResponse,
+    responses=REPONSE_FICHIER,
+)
+@limiter.limit(LIMITE_CONTROLE_FICHIER)
+def photo_de_l_annonce_a_la_une(
+    request: Request,
+    annonce_id: int,
+    rang: int,
+    session: Session = Depends(get_session),
+    ecran: Ecran = Depends(ecran_appaire),
+):
+    """Une photo de l'annonce que l'écran met à la une — 404 pour toute autre."""
+    fichier, type_mime = present_ou_404(
+        photo_d_annonce(session, ecran, annonce_id, rang), "Photo introuvable"
     )
     return FileResponse(fichier, media_type=type_mime)

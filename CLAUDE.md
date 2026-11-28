@@ -184,7 +184,7 @@ Chaque notion a **une** porte ; le détail, les pièges et les exceptions sont d
 | `require_proprietaire` | Fonctions propriétaires |
 | `require_questions_reglement` | Questions au règlement : `require_proprietaire`, puis la case de l'admin qui ouvre l'usage aux copropriétaires (le CS passe toujours) |
 | `lecteur_de_la_cloche` | `GET /notifications` : la session, ou le jeton d'une montre (portée « montre », #2771) |
-| `ecran_appaire` | Ce que lit un écran de hall appairé : ses affiches et leurs images (portée « écran », #2770) |
+| `ecran_appaire` | Ce que lit un écran de hall appairé : ses affiches, le Fil public (#3159), la communauté à la une (#3160) et leurs images (portée « écran », #2770) |
 
 Ces huit-là refusent (401 ou 403). Les deux dernières lisent un **jeton d'appareil** par UNE
 porte, `deps._appareil_autorise`, qui relit à chaque requête la table des routes ouvertes par
