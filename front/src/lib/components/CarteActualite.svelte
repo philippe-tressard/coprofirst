@@ -31,7 +31,7 @@
 	import ExtraitRecherche from '#lib/components/ExtraitRecherche.svelte';
 	import EnteteCarte from '#lib/components/EnteteCarte.svelte';
 	import PastillesAffaire from '#lib/components/PastillesAffaire.svelte';
-	import BoutonLien from '#lib/components/BoutonLien.svelte';
+	import MenuPartage from '#lib/components/MenuPartage.svelte';
 	import PiecesJointes from '#lib/components/PiecesJointes.svelte';
 	import {
 		documents as docsApi,
@@ -40,7 +40,7 @@
 		type Ticket,
 	} from '#lib/api/index.ts';
 	import { safeHtml } from '#lib/sanitize.ts';
-	import { attributsNature, gouttiereAffaire, lienTicket } from '#lib/tickets.ts';
+	import { attributsNature, gouttiereAffaire } from '#lib/tickets.ts';
 	//  Glyphes et intitulés des quatre options : source unique. Ils étaient
 	//  écrits ici ET dans les cases du formulaire, et avaient divergé.
 	import { optionPublication } from '#lib/options-publication.ts';
@@ -123,7 +123,8 @@
 			<PastillesAffaire affaire={pub} auteur={proprietaireNom} />
 		</svelte:fragment>
 		<svelte:fragment slot="actions">
-			<BoutonLien chemin={lienTicket(pub.id)} quoi="l'actualité" />
+			<!--  « Partager » comme la carte d'affaire (#3164, n° 89) : même liste, même rangée. -->
+			<MenuPartage id={pub.id} nom="actualité" agendaPropose={pub.agenda_propose ?? false} />
 			<slot name="actions" />
 		</svelte:fragment>
 		<!--  🔴 L'aperçu passe par l'EN-TÊTE (18/09/2026) : c'est ce qui permet aux

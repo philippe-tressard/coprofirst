@@ -11,7 +11,7 @@
   valide l'adresse que pour dire tout de suite ce qui manque.
 -->
 <script lang="ts">
-	import { createEventDispatcher, tick } from 'svelte';
+	import { createEventDispatcher, onMount, tick } from 'svelte';
 	import { partage as partageApi } from '#lib/api/index.ts';
 	import type { CiblePartage } from '#lib/partage.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
@@ -20,9 +20,12 @@
 	export let cible: CiblePartage;
 	/** Le bouton 🔗 qui a ouvert le message : Échap lui rend le focus. */
 	export let retour: HTMLElement | null = null;
+	/**  Le champ d'emblée, sans le bouton « L'envoyer par courriel » : le menu
+	 *   « Partager » d'une affaire (#3164) a déjà fait choisir l'envoi. */
+	export let direct = false;
 
 	const dispatch = createEventDispatcher<{ fermer: void }>();
-	let ouvert = false;
+	let ouvert = direct;
 	let email = '';
 	let erreur = '';
 	let envoye = '';
@@ -30,6 +33,10 @@
 	let champ: HTMLInputElement;
 
 	const complete = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
+
+	onMount(() => {
+		if (direct) champ?.focus();
+	});
 
 	async function ouvrir() {
 		ouvert = true;

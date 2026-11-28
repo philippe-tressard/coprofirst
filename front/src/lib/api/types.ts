@@ -300,6 +300,8 @@ export interface Ticket extends PorteSaisiPourLu {
 	peut_corriger?: boolean;
 	/** 🛠️ Désigner les prestataires (`gestes_affaire.peut_changer_prestataires`, #2704). */
 	peut_changer_prestataires?: boolean;
+	/** 📅 « Ajouter à mon agenda » : datée, ni close ni annulée, pas finie (`rendez_vous.agenda_propose`, #3164). */
+	agenda_propose?: boolean;
 	/**  Le ticket paraît-il au KANBAN ? Coché d'office pour « Étude & travaux »,
 	 *   décochable par le conseil (#833).
 	 *

@@ -66,6 +66,9 @@ class AffaireServie(BaseModel):
     #: 🛠️ Désigner les prestataires (`gestes_affaire.peut_changer_prestataires`,
     #: #2704) : le conseil, sur une affaire du bâti ouverte.
     peut_changer_prestataires: bool = False
+    #: 📅 « Ajouter à mon agenda » : datée, ni close ni annulée, pas finie
+    #: (`rendez_vous.agenda_propose`, #3164).
+    agenda_propose: bool = False
 
     @computed_field  # type: ignore[prop-decorator]
     @property
