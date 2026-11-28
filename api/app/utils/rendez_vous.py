@@ -19,7 +19,7 @@ Le rendez-vous se COMPOSE ici une fois (`rendez_vous_de`), puis se rend :
   leur agenda natif.
 
 Trois écritures du titre, du lieu ou de la règle de confidentialité auraient divergé à la
-première correction : chacune lit `RendezVous`.
+première correction : chacune lit `RendezVousAgenda`.
 
 ## Les arbitrages de l'utilisateur (28/11/2026)
 
@@ -81,7 +81,7 @@ class LiensAgenda(BaseModel):
     yahoo: str
 
 
-class RendezVous(BaseModel):
+class RendezVousAgenda(BaseModel):
     """Ce qui part dans l'agenda. `debut` et `fin` en UTC naïf, comme en base."""
 
     uid: str
@@ -95,7 +95,7 @@ class RendezVous(BaseModel):
     lien: str
 
 
-class AgendaServi(RendezVous):
+class AgendaServi(RendezVousAgenda):
     """`GET /tickets/{id}/agenda` : le rendez-vous, et ses liens en ligne."""
 
     liens: LiensAgenda
@@ -122,7 +122,7 @@ def _adresse_residence(session: Session) -> str:
     return (copro.adresse or "").strip() if copro else ""
 
 
-def rendez_vous_de(session: Session, ticket: Ticket) -> RendezVous | None:
+def rendez_vous_de(session: Session, ticket: Ticket) -> RendezVousAgenda | None:
     """Le rendez-vous de l'affaire, ou `None` s'il n'y a rien à ajouter.
 
     Ne décide pas de la LECTURE : la route l'a fait avant (`ticket_visible`).
@@ -134,7 +134,7 @@ def rendez_vous_de(session: Session, ticket: Ticket) -> RendezVous | None:
         _adresse_residence(session),
         perimetre_badge(parse_json_perimetres(ticket.perimetre_cible)),
     ]
-    return RendezVous(
+    return RendezVousAgenda(
         uid=f"affaire-{ticket.id}@{urlsplit(lien).hostname or 'coprofirst'}",
         titre=(ticket.titre or "").strip() or f"Affaire n° {ticket.numero}",
         debut=ticket.debut,
@@ -176,11 +176,11 @@ def _plier(ligne: str) -> str:
     return "\r\n".join(morceaux)
 
 
-def _description_complete(rdv: RendezVous) -> str:
+def _description_complete(rdv: RendezVousAgenda) -> str:
     return f"{rdv.description}\n\n{rdv.lien}" if rdv.description else rdv.lien
 
 
-def en_ics(rdv: RendezVous) -> str:
+def en_ics(rdv: RendezVousAgenda) -> str:
     """Le fichier `.ics` d'un rendez-vous : un VEVENT, en CRLF."""
     lignes = [
         "BEGIN:VCALENDAR",
@@ -210,7 +210,7 @@ def en_ics(rdv: RendezVous) -> str:
 # ── Les agendas en ligne ──────────────────────────────────────────────────────
 
 
-def _description_en_ligne(rdv: RendezVous) -> str:
+def _description_en_ligne(rdv: RendezVousAgenda) -> str:
     texte = rdv.description
     if len(texte) > DESCRIPTION_EN_LIGNE_MAX:
         texte = texte[:DESCRIPTION_EN_LIGNE_MAX].rstrip() + "…"
@@ -221,7 +221,7 @@ def _adresse(base: str, champs: dict[str, str]) -> str:
     return f"{base}?{urlencode(champs, quote_via=quote)}"
 
 
-def _outlook(base: str, rdv: RendezVous, texte: str) -> str:
+def _outlook(base: str, rdv: RendezVousAgenda, texte: str) -> str:
     iso = "%Y-%m-%dT%H:%M:%SZ"  # clé machine
     return _adresse(
         base,
@@ -237,7 +237,7 @@ def _outlook(base: str, rdv: RendezVous, texte: str) -> str:
     )
 
 
-def liens_en_ligne(rdv: RendezVous) -> LiensAgenda:
+def liens_en_ligne(rdv: RendezVousAgenda) -> LiensAgenda:
     """Les pages de saisie préremplies — titre, dates, lieu, description tronquée, lien."""
     texte = _description_en_ligne(rdv)
     periode = f"{_instant(rdv.debut)}/{_instant(rdv.fin)}"
@@ -268,7 +268,7 @@ def liens_en_ligne(rdv: RendezVous) -> LiensAgenda:
     )
 
 
-def agenda_servi(rdv: RendezVous) -> AgendaServi:
+def agenda_servi(rdv: RendezVousAgenda) -> AgendaServi:
     return AgendaServi(**rdv.model_dump(), liens=liens_en_ligne(rdv))
 
 
@@ -277,7 +277,7 @@ __all__ = [
     "DESCRIPTION_EN_LIGNE_MAX",
     "DUREE_PAR_DEFAUT",
     "LiensAgenda",
-    "RendezVous",
+    "RendezVousAgenda",
     "agenda_propose",
     "agenda_servi",
     "en_ics",

@@ -24,7 +24,13 @@ from app.database import get_session
 from app.models.core import Ticket, Utilisateur
 from app.utils.en_tete_fichier import en_tete_fichier
 from app.utils.recuperer import present_ou_404
-from app.utils.rendez_vous import AgendaServi, RendezVous, agenda_servi, en_ics, rendez_vous_de
+from app.utils.rendez_vous import (
+    AgendaServi,
+    RendezVousAgenda,
+    agenda_servi,
+    en_ics,
+    rendez_vous_de,
+)
 from app.utils.visibility import ticket_visible
 
 router = APIRouter()
@@ -33,8 +39,7 @@ router = APIRouter()
 SANS_RENDEZ_VOUS = "Cette affaire n'a pas de rendez-vous à venir"
 
 
-def _rendez_vous(ticket_id: int, session: Session, user: Utilisateur) -> RendezVous:
-    ticket = exiger_objet_autorise(session, Ticket, ticket_id, "Ticket", user, ticket_visible)
+def _rendez_vous(session: Session, ticket: Ticket) -> RendezVousAgenda:
     return present_ou_404(rendez_vous_de(session, ticket), SANS_RENDEZ_VOUS)
 
 
@@ -44,7 +49,9 @@ def agenda_de_l_affaire(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
 ):
-    return agenda_servi(_rendez_vous(ticket_id, session, user))
+    #  La lecture, écrite DANS la route : `test_diffusion_reservee_cs` la cherche là (#1164).
+    ticket = exiger_objet_autorise(session, Ticket, ticket_id, "Ticket", user, ticket_visible)
+    return agenda_servi(_rendez_vous(session, ticket))
 
 
 @router.get("/{ticket_id}/agenda.ics", response_class=Response)
@@ -53,7 +60,8 @@ def agenda_ics_de_l_affaire(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
 ):
-    rdv = _rendez_vous(ticket_id, session, user)
+    ticket = exiger_objet_autorise(session, Ticket, ticket_id, "Ticket", user, ticket_visible)
+    rdv = _rendez_vous(session, ticket)
     return Response(
         content=en_ics(rdv),
         media_type="text/calendar; charset=utf-8",

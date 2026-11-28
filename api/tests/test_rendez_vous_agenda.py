@@ -24,7 +24,7 @@ from app.utils.rendez_vous import (
     DESCRIPTION_EN_LIGNE_MAX,
     DUREE_PAR_DEFAUT,
     LARGEUR_LIGNE,
-    RendezVous,
+    RendezVousAgenda,
     agenda_propose,
     en_ics,
     liens_en_ligne,
@@ -32,7 +32,7 @@ from app.utils.rendez_vous import (
 from tests.aides_affaire import _compte, _creer, session  # noqa: F401
 
 
-def _rdv(**champs) -> RendezVous:
+def _rdv(**champs) -> RendezVousAgenda:
     debut = horloge.maintenant() + timedelta(days=3)
     defaut = dict(
         uid="affaire-1@exemple.test",
@@ -43,7 +43,7 @@ def _rdv(**champs) -> RendezVous:
         description="Ordre du jour : comptes, budget.",
         lien="https://exemple.test/tickets/1",
     )
-    return RendezVous(**{**defaut, **champs})
+    return RendezVousAgenda(**{**defaut, **champs})
 
 
 def _lignes(ics: str) -> list[str]:
@@ -110,6 +110,7 @@ def _ticket(**champs) -> Ticket:
 
 def test_agenda_propose_datee_a_venir_seulement():
     demain = horloge.maintenant() + timedelta(days=1)
+    #  Un INSTANT, pas un jour civil : `agenda_propose` compare la fin à maintenant.
     hier = horloge.maintenant() - timedelta(days=1)
     assert agenda_propose(_ticket()) is False
     assert agenda_propose(_ticket(debut=demain)) is True
