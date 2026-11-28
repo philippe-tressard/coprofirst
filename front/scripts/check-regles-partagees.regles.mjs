@@ -34,6 +34,18 @@ export const REGLES_PARTAGEES = {
 		//  Servie par `UserRead.libelle_logement` depuis v3.61.0 (#2500).
 	},
 
+	//  ── Les trois registres du Fil (#3169) ──────────────────────────────────
+	estUrgent: {
+		quoi: 'une ligne du Fil au registre « urgent » : priorité haute, actualité ou affaire sans suite',
+		api: 'api/app/utils/registre_fil.py#registre_de',
+		//  Servie par `FluxItem.registre` (et l'écran de hall) depuis #3169 ; elle était
+		//  écrite au site, dans les deux apps et à l'écran de hall.
+	},
+	estEpingle: {
+		quoi: 'une ligne du Fil au registre « épinglé » : une actualité épinglée qui n\'est pas urgente',
+		api: 'api/app/utils/registre_fil.py#registre_de',
+	},
+
 	//  ── Agenda (#3164) ───────────────────────────────────────────────────────
 	proposerAgenda: {
 		quoi: 'proposer « Ajouter à mon agenda » : affaire datée, ni close ni annulée, pas finie',

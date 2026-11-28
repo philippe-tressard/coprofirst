@@ -32,10 +32,11 @@ les objets et construit leur forme servie, en liste blanche (`ElementFilEcran`,
 
 ## Le registre, servi (« Les trois registres du fil »)
 
-`registre_de` : `urgent` (priorité haute, affaire non close — `ticket_urgent`,
-`affaire_close`), sinon `epingle`, sinon `fil`. Le plus grave l'emporte : urgent ET
-épinglé n'est qu'urgent. Au-delà de `URGENCES_MAX` urgences, les plus anciennes
-retombent dans leur registre suivant. Aucun écran ne recompose cette règle.
+La règle est celle du Fil du site, écrite une fois : `utils/registre_fil.registre_de`
+(#3169). L'écran ne lui fournit que ce qu'il sait de l'affaire — dont « sans suite »,
+par `registre_fil.affaires_avec_suite`. Le plafond du bandeau est propre à l'écran :
+au-delà de `URGENCES_MAX` urgences, les plus anciennes retombent dans le registre
+qu'elles auraient sans leur urgence.
 """
 
 from __future__ import annotations
@@ -62,6 +63,7 @@ from app.utils.liens import lien_ticket
 from app.utils.nature_affaire import est_actualite
 from app.utils.perimetres.libelles import perimetre_badge
 from app.utils.photos import parse_photos
+from app.utils.registre_fil import Registre, affaires_avec_suite, registre_de
 from app.utils.visibility import hors_du_hall
 
 #: Les rubriques que l'écran sert — une liste BLANCHE (voir l'en-tête).
@@ -78,8 +80,6 @@ FENETRE_JOURS = 377
 #: masquage de l'administrateur s'écrit sur cet identifiant, et l'app le connaît du Fil.
 #: 🔒 `test_ecrans_fil.py` compare les identifiants servis à ceux de `GET /flux`.
 PREFIXE_AFFAIRE = "tk_"
-
-Registre = Literal["urgent", "epingle", "fil"]
 
 
 class EcheanceEcran(BaseModel):
@@ -102,7 +102,8 @@ class ElementFilEcran(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    #: L'identifiant de la carte au Fil (`tk_15`).
+    #: L'identifiant de l'affaire au Fil (`tk_15`). La carte d'une affaire SUIVIE y porte celui
+    #: de sa suite (`tk_com_<n>`) : l'app la retrouve par `meta.ticket_id`.
     id: str
     rubrique: Literal["affaire", "actualite"]
     #: Le libellé de la catégorie — « Actualité », « Panne »…
@@ -130,11 +131,15 @@ def lue_de_tous(ticket: Ticket, ecran: Ecran) -> bool:
     return couvre_l_ecran(codes_cibles(ticket.perimetre_cible), ecran)
 
 
-def registre_de(ticket: Ticket) -> Registre:
-    """Le registre d'une affaire — le plus grave l'emporte."""
-    if ticket_urgent(ticket) and not affaire_close(ticket.statut):
-        return "urgent"
-    return "epingle" if ticket.epingle else "fil"
+def _registre(ticket: Ticket, avec_suite: set[int], *, urgence: bool = True) -> Registre:
+    """Le registre de l'affaire, par la règle du Fil ; `urgence=False` : sans son urgence."""
+    return registre_de(
+        actualite=est_actualite(ticket),
+        priorite_haute=urgence and ticket_urgent(ticket),
+        close=affaire_close(ticket.statut),
+        epingle=bool(ticket.epingle),
+        sans_suite=ticket.id not in avec_suite,
+    )
 
 
 def _photos(ticket: Ticket) -> list[str]:
@@ -205,11 +210,14 @@ def _affaires_de_l_ecran(session: Session, ecran: Ecran) -> list[Ticket]:
 def fil_de_l_ecran(session: Session, ecran: Ecran) -> list[ElementFilEcran]:
     """Le Fil public de l'écran : urgences, épinglés, puis le reste, du plus récent au
     plus ancien dans chaque registre. L'ordre de la liste est l'ordre servi."""
+    affaires = _affaires_de_l_ecran(session, ecran)
+    depuis = horloge.maintenant() - timedelta(days=FENETRE_JOURS)
+    avec_suite = affaires_avec_suite(session, {t.id for t in affaires}, depuis)
     registres: dict[str, list[ElementFilEcran]] = {"urgent": [], "epingle": [], "fil": []}
-    for ticket in _affaires_de_l_ecran(session, ecran):
-        registre = registre_de(ticket)
+    for ticket in affaires:
+        registre = _registre(ticket, avec_suite)
         if registre == "urgent" and len(registres["urgent"]) >= URGENCES_MAX:
-            registre = "epingle" if ticket.epingle else "fil"
+            registre = _registre(ticket, avec_suite, urgence=False)
         registres[registre].append(_servi(ticket, registre))
     return registres["urgent"] + registres["epingle"] + registres["fil"]
 

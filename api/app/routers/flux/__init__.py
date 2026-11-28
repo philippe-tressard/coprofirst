@@ -96,7 +96,7 @@ from . import (
     sante,
     tickets,
 )
-from .commun import ContexteFlux
+from .commun import ContexteFlux, registre_de_la_carte
 from .schemas import EpinglesCompte, FluxItem, FluxResponse, FluxSante
 
 #: Fenêtre glissante du fil, en jours — valeur reprise telle quelle du fichier
@@ -171,6 +171,9 @@ def get_flux(
     #  élément qui porte un lieu. Ceux qui n'en portent pas restent `None` : ils
     #  s'adressent à toute la copropriété, et la pastille les garde.
     for item in items:
+        #  🔴 Le REGISTRE (urgent, épinglé, fil), servi au même point (#3169) : le site et
+        #  les apps le recomposaient chacun, l'écran de hall aussi.
+        item.registre = registre_de_la_carte(item.type, item.meta)
         if codes := item.meta.get("perimetre_codes"):
             item.me_concerne = concerne(user, codes)
             #  Le badge 🔹 de la ligne, servi (#2633) : le front ne nomme plus le lieu.

@@ -20,6 +20,8 @@ const URGENCE = {
 	badges: ['#TK-109008', 'Panne', 'urgent'],
 	icon: '🛠️',
 	meta: { ticket_id: 7, numero: 'TK-109008', perimetre_codes: ['bat:1'] },
+	//  Le registre est SERVI par l'API (`FluxItem.registre`, #3169) : l'écran ne le recalcule pas.
+	registre: 'urgent',
 };
 
 async function accueil(page: Page) {
@@ -63,6 +65,7 @@ const ACTUALITE_URGENTE = {
 		urgente: true,
 		full_html: '<p>Le code est <strong>0000</strong>.</p><script>window.__xss = 1</script>',
 	},
+	registre: 'urgent',
 };
 
 test('une actualité urgente garde sa mise en forme, assainie', async ({ page }) => {

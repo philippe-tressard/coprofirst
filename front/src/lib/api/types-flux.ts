@@ -24,7 +24,12 @@ export interface FluxItem {
 	jour?: string | null;
 	/** Pourquoi ce jour : l'échéance de l'affaire, ou la publication de la carte. */
 	rattachement?: 'echeance' | 'publication' | null;
+	/** Le registre de la carte, SERVI (#3169) : `urgent`, `epingle` ou `fil` — la règle vit
+	 *  au serveur (`utils/registre_fil`), aucun écran ne la refait. */
+	registre: RegistreFil;
 }
+/** Les trois registres du fil : urgences, épinglés, chronologie. */
+export type RegistreFil = 'urgent' | 'epingle' | 'fil';
 export interface FluxProchain {
 	id: string;
 	date: string;
