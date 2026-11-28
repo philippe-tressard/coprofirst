@@ -27,6 +27,7 @@ import pathlib
 import re
 
 import pytest
+
 from tests.aides_sources import modules_app
 from tests.conftest import scripts_shell_versionnes
 
@@ -53,6 +54,10 @@ SANS_CONSOMMATEUR_FRONT = {
     "/ecrans/appairage/jeton": "idem : l'écran échange son code d'appareil contre son jeton (#2770)",
     "/ecrans/moi/affiches": "idem : ce que lit l'écran de hall appairé, par son jeton (#2770)",
     "/ecrans/moi/affiches/{affiche_id}/images/{rang}": "idem : les images de ses affiches (#2770)",
+    "/ecrans/moi/fil": "idem : le Fil public de son périmètre (#3159)",
+    "/ecrans/moi/fil/{element_id}/photos/{rang}": "idem : les photos d'un élément de ce Fil (#3159)",
+    "/ecrans/moi/communaute": "idem : la communauté à la une (#3160)",
+    "/ecrans/moi/communaute/annonces/{annonce_id}/photos/{rang}": "idem : les photos de l'annonce à la une (#3160)",
     "/notifications/supprimer-selection": "la sélection de l'application iOS (« Supprimer (n) », "
     "#2535) ; le site n'offre que « Supprimer les lues » et la corbeille d'une ligne",
     "/prestataires/releves/{r_id}/photo/{nom}": "idem, pour `releve_compteur.photo_url` — le GET passait auparavant par "

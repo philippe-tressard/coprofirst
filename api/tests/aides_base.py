@@ -147,3 +147,14 @@ def auteur_partage(session: Session) -> int:
     session.add(u)
     session.commit()
     return u.id
+
+
+def poser(moteur, *objets) -> list[int]:
+    """Écrit ces objets dans la base de ce moteur, dans une session à part, et rend leurs
+    identifiants dans l'ordre. `test_masquages.py` et `test_ecrans_communaute.py` le
+    portaient chacun."""
+    with Session(moteur) as s:
+        for o in objets:
+            s.add(o)
+        s.commit()
+        return [o.id for o in objets]
