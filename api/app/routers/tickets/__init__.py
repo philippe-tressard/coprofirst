@@ -60,6 +60,7 @@ caractère près à ceux d'avant le découpage, vérifié par comparaison d'inve
 from fastapi import APIRouter
 
 from . import (
+    agenda,
     apercu,
     crud,
     depuis_annonce,
@@ -98,6 +99,7 @@ for _sous_router in (
     synthese.router,  # la synthèse d'une affaire close (#1643)
     fusion.router,  # les affaires liées à absorber en clôturant (#1704)
     lot.router,
+    agenda.router,  # ajouter l'affaire à son agenda (#3164)
 ):
     _a_prefixer.include_router(_sous_router)
 

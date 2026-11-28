@@ -36,6 +36,7 @@ export type { Equipement } from '#lib/equipements.ts';
 //  `from '#lib/api/index.ts'` du front n'ont pas à changer, et ne changent pas.
 export * from './client';
 export * from './types';
+export { agenda, type AgendaAffaire } from './agenda';
 //  La conciliation d'une fusion refusée (27/10/2026) : ses types vivent avec les
 //  affaires liées, et `types.ts` est au plafond de modularité.
 export type {

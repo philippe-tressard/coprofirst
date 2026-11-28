@@ -94,6 +94,11 @@ _PAR_RAISON: dict[str, tuple[str, ...]] = {
         "playwright.azureedge.net",
         "playwright.download.prss.microsoft.com",
         "golang.org",
+        #  Les agendas en ligne, préremplis par l'adresse de leur page (#3164).
+        "calendar.google.com",
+        "outlook.live.com",
+        "outlook.office.com",
+        "calendar.yahoo.com",
     ),
     "une messagerie que le code reconnaît (authenticité, alertes, hygiène)": (
         "mail.ovh.net",

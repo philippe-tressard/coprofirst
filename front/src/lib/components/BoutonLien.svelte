@@ -26,6 +26,12 @@
   reste à un clic ; l'envoi est un second geste, choisi. Cette phrase disait
   « ni WhatsApp ni e-mail » : elle est réécrite dans le lot qui change la décision.
 
+  🔴 SAUF L'AFFAIRE depuis le 28/11/2026 (#3164, maquette H, arbitrage n° 5 révisé) :
+  sa carte porte un menu « Partager » (`MenuPartage`) — copier le lien, l'envoyer par
+  courriel, l'ajouter à son agenda. Copier y coûte deux clics, choisi par l'utilisateur.
+  Les autres publications gardent ce bouton. La copie et la bulle ancrée sont
+  partagées : `#lib/presse-papiers`, `#lib/bulle-ancree`.
+
   ## Le droit
 
   Aucun. Tout ce qui est affiché à quelqu'un peut lui être copié : l'adresse ne
@@ -47,6 +53,8 @@
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import { cibleDuLien } from '#lib/partage.ts';
 	import { portail } from '#lib/portail.ts';
+	import { adresseAbsolue, copierTexte } from '#lib/presse-papiers.ts';
+	import { retournee, sousLIcone, type PositionBulle } from '#lib/bulle-ancree.ts';
 
 	/**  L'ancre de l'élément, sans le `#` — `annonce-42`. C'est l'`id` que la carte
 	 *   pose déjà sur son conteneur pour les liens profonds : les deux ne peuvent
@@ -70,21 +78,14 @@
 	//  courriel » s'affichait en bas à droite, loin de l'icône : la main
 	//  traversait l'écran pour atteindre un champ lié au 🔗.
 	/** La position de la bulle, sous le 🔗 (au-dessus s'il le faut) — `null` : fermée. */
-	let bulle: { haut: number; droite: number; dessus?: boolean } | null = null;
+	let bulle: PositionBulle | null = null;
 	let minuterie: ReturnType<typeof setTimeout> | undefined;
 
 	async function ouvrirBulle() {
-		const r = bouton.getBoundingClientRect();
-		bulle = { haut: r.bottom + 6, droite: Math.max(8, window.innerWidth - r.right) };
+		bulle = sousLIcone(bouton);
 		relancer();
-		//  🔴 Elle se RETOURNE au-dessus du 🔗 quand elle sortirait par le bas : fixée
-		//  à l'écran et fermée au défilement, elle était alors hors d'atteinte. Une
-		//  carte au bas d'un téléphone suffisait (trouvé avec #2165, le texte
-		//  grandissant). 🔒 `e2e/partage-courriel-champ.spec.ts`, profil mobile.
 		await tick();
-		const h = zone?.getBoundingClientRect().height ?? 0;
-		if (bulle && bulle.haut + h > window.innerHeight - 8)
-			bulle = { ...bulle, haut: Math.max(8, r.top - 6 - h), dessus: true };
+		if (bulle) bulle = retournee(bulle, bouton, zone?.getBoundingClientRect().height ?? 0);
 	}
 	function fermer() {
 		clearTimeout(minuterie);
@@ -119,27 +120,7 @@
 	$: lien = ancre ? `${base}#${ancre}` : base;
 
 	async function copier() {
-		//  Absolue : un lien relatif collé dans un SMS ou un e-mail ne mène nulle part.
-		const url = new URL(lien, window.location.origin).href;
-		try {
-			await navigator.clipboard.writeText(url);
-			annoncerCopie(true);
-		} catch {
-			//  Le presse-papiers est refusé hors contexte sécurisé et par certains
-			//  navigateurs embarqués (celui d'une application de messagerie, par
-			//  exemple — exactement là où l'on veut coller un lien). Le repli n'est pas
-			//  décoratif : sans lui, le geste échoue en silence là où il sert le plus.
-			const zone = document.createElement('textarea');
-			zone.value = url;
-			zone.setAttribute('readonly', '');
-			zone.style.position = 'fixed';
-			zone.style.opacity = '0';
-			document.body.appendChild(zone);
-			zone.select();
-			const copie = document.execCommand('copy');
-			document.body.removeChild(zone);
-			annoncerCopie(copie);
-		}
+		annoncerCopie(await copierTexte(adresseAbsolue(lien)));
 	}
 </script>
 

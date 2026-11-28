@@ -30,6 +30,7 @@ from app.utils.fusion_affaires import principale_lue
 from app.utils.nature_affaire import natures
 from app.utils.batiments import libelle_batiment_ou
 from app.utils.perimetres import parse_json_perimetres, perimetre_badge
+from app.utils.rendez_vous import agenda_propose
 from app.utils.visibility import concerne
 from app.models.core import (
     Batiment,
@@ -306,6 +307,7 @@ def ticket_read(
         perimetre_libelle=perimetre_badge(perimetres),
         lecture=lecture_du_ticket(ticket),
         destinataires_par_etat=destinataires_par_etat(ticket),
+        agenda_propose=agenda_propose(ticket),
         **gestes_servis(ticket, lecteur),
     )
 

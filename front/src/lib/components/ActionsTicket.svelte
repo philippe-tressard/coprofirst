@@ -14,7 +14,9 @@
   les recalculer ici en ferait une seconde lecture de la même règle.
 
   🔴 L'ORDRE des icônes est celui de tout le site — 🔗 · 🔄 · ✏️ · options · 🗑️ —
-  arbitré le 18/08/2026 sur cette carte précisément. 💬 Répondre n'y est plus
+  arbitré le 18/08/2026 sur cette carte précisément. Sur l'affaire, « Partager »
+  (`MenuPartage`) tient la place du 🔗 depuis le 28/11/2026 (#3164, maquette H) : copier
+  le lien, l'envoyer par courriel, l'ajouter à son agenda. 💬 Répondre n'y est plus
   (15/11/2026, #2733) : posé le 23/10 à côté de 🔄, il se confondait avec la Suite,
   et une réponse est partie à la place d'une suite. Il vit sous le fil des messages
   de la page de l'affaire (`FilMessagesTicket`), et seulement là.
@@ -22,7 +24,7 @@
 <script lang="ts">
 	import { SUITE } from '#lib/gestes.ts';
 	import { createEventDispatcher } from 'svelte';
-	import BoutonLien from './BoutonLien.svelte';
+	import MenuPartage from './MenuPartage.svelte';
 	import BoutonOptions from './BoutonOptions.svelte';
 	import IconeAction from './IconeAction.svelte';
 	import { signaler } from '#lib/signalements.ts';
@@ -53,10 +55,10 @@
 <!--  `aria-pressed` : le MODE se lit sur l'icône qui l'a ouvert, pas sur un
 	      titre au-dessus du formulaire (18/08/2026). Elle s'inverse et grossit —
 	      style dans `app.css`, une seule fois pour tout le site. -->
-<!--  Un ticket a sa PAGE : c'est elle qu'on envoie, pas l'ancre d'une carte
+<!--  Un ticket a sa PAGE : c'est elle qu'on partage, pas l'ancre d'une carte
 	      dans une liste que le destinataire n'a peut-être pas le droit de voir
-	      en entier. Même adresse que `lien_ticket()` côté API. -->
-<BoutonLien chemin="/tickets/{ticket.id}" quoi="l'affaire" />
+	      en entier. L'agenda, s'il est proposé, est SERVI (`agenda_propose`, #3164). -->
+<MenuPartage id={ticket.id} agendaPropose={ticket.agenda_propose ?? false} />
 <!--  🚩 Signaler l'affaire au conseil (#2861) — à qui la lit sans pouvoir la
       corriger : son auteur, le conseil et l'administration ont d'autres gestes. Comme
       🔗, le geste est complet ici (`#lib/signalements`), rien ne remonte à la page. -->
