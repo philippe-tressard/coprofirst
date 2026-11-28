@@ -34,6 +34,13 @@ export const REGLES_PARTAGEES = {
 		//  Servie par `UserRead.libelle_logement` depuis v3.61.0 (#2500).
 	},
 
+	//  ── Agenda (#3164) ───────────────────────────────────────────────────────
+	proposerAgenda: {
+		quoi: 'proposer « Ajouter à mon agenda » : affaire datée, ni close ni annulée, pas finie',
+		api: 'api/app/utils/rendez_vous.py#agenda_propose',
+		//  Servie par `TicketRead.agenda_propose` depuis #3164.
+	},
+
 	//  ── Sondages (#3060) ────────────────────────────────────────────────────
 	//  Le nom est celui de la fonction que `ResultatsSondage` portait : le front
 	//  ne doit plus en définir une — elle recalculerait la part avec son arrondi.

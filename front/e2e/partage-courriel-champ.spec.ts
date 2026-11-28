@@ -28,11 +28,52 @@ const AFFAIRE = {
 	mis_a_jour_le: '2026-09-21T10:00:00',
 };
 
+const ANNONCE = {
+	id: 3,
+	titre: 'Vélo enfant',
+	description: 'Bon état',
+	type_annonce: 'don',
+	statut: 'en_cours',
+	categorie: 'divers',
+	prix: null,
+	negotiable: false,
+	photos: [],
+	perimetre_cible: [],
+	public_cible: [],
+	auteur_prenom: 'Jeanne',
+	auteur_nom: 'MARTIN',
+	auteur_affiche: 'Jeanne MARTIN',
+	gratuit: true,
+	auteur_email: null,
+	est_auteur: false,
+	archivee: false,
+	cree_le: '2026-09-26T10:00:00',
+};
+
+/*  Le 🔗 d'une publication (ici une annonce) : depuis #3164, l'affaire a son menu
+ *  « Partager », et le piège du `composedPath` vit dans les DEUX. */
 test('« L’envoyer par courriel » ouvre le champ adresse et le garde ouvert', async ({
 	page,
 	context,
 }) => {
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
+	await simulerApi(page, (chemin) => {
+		if (chemin === '/api/annonces') return [ANNONCE];
+	});
+	await page.goto('/annonces');
+	await attendreHydratation(page);
+	await page
+		.getByRole('button', { name: /Copier le lien/ })
+		.first()
+		.click();
+	await page.getByRole('button', { name: /L’envoyer par courriel/ }).click();
+	await expect(page.getByRole('textbox', { name: 'Adresse du destinataire' })).toBeVisible();
+	await expect(page.getByRole('textbox', { name: 'Adresse du destinataire' })).toBeFocused();
+});
+
+test('menu « Partager » d’une affaire : « Envoyer par courriel » ouvre le champ', async ({
+	page,
+}) => {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/tickets') return [AFFAIRE];
 		if (chemin === '/api/tickets/8') return AFFAIRE;
@@ -40,11 +81,8 @@ test('« L’envoyer par courriel » ouvre le champ adresse et le garde ouvert',
 	await page.goto('/tickets');
 	await attendreHydratation(page);
 	await page.locator('.carte-liste').first().getByText(AFFAIRE.titre).click();
-	await page
-		.getByRole('button', { name: /Copier le lien/ })
-		.first()
-		.click();
-	await page.getByRole('button', { name: /L’envoyer par courriel/ }).click();
+	await page.getByRole('button', { name: 'Partager l’affaire' }).first().click();
+	await page.getByRole('button', { name: 'Envoyer par courriel' }).click();
 	await expect(page.getByRole('textbox', { name: 'Adresse du destinataire' })).toBeVisible();
 	await expect(page.getByRole('textbox', { name: 'Adresse du destinataire' })).toBeFocused();
 });
