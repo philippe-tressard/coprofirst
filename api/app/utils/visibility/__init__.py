@@ -51,6 +51,7 @@ from .socle import (
 from .objets import (
     adresse_de_contact,
     annonce_visible,
+    ciblage_hors_du_hall,
     contenu_hors_du_groupe,
     sondage_hors_du_groupe,
     evenement_visible,
@@ -126,6 +127,8 @@ __all__ = [
     "lus_dans_toute_la_residence",
     "reservee_au_conseil",
     "hors_du_hall",
+    #  Un objet ciblé (sondage, annonce, idée) fermé à l'écran du hall (#3160).
+    "ciblage_hors_du_hall",
     "contenu_hors_du_groupe",
     "sondage_hors_du_groupe",
     "CATEGORIES_ADMIN_SEUL",

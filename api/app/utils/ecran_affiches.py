@@ -24,6 +24,11 @@ passer : la route (`routers/ecrans.py`) n'a rien à transmettre que l'écran lui
   leur rang, et seulement des images — jamais une adresse `/uploads/…` que l'écran irait
   lire avec une session qu'il n'a pas.
 
+Deux règles de ce module valent pour TOUT ce qu'un écran montre — le Fil public
+(`utils/ecran_fil`, #3159) et la communauté à la une (`utils/ecran_communaute`, #3160)
+les appellent, jamais ne les recopient : `couvre_l_ecran` (le périmètre, défaut fermé)
+et `image_par_rang` (une image par son rang, jamais une adresse).
+
 🔒 `tests/test_ecrans.py` lit ce qui est reçu (`standards/04` §14), pas le seul 200.
 """
 
@@ -65,11 +70,11 @@ class AfficheEcran(BaseModel):
     creee_le: datetime
 
 
-def _codes_cibles(affiche: AnnonceHall) -> list[str]:
-    """Le périmètre cible, lu sans repli : illisible → aucun code, donc aucune sortie.
+def codes_cibles(perimetre_cible: Optional[str]) -> list[str]:
+    """Un périmètre cible, lu sans repli : illisible → aucun code, donc aucune sortie.
     Une liste vide vaut la racine, comme partout ailleurs (`perimetre_cible_json`)."""
     try:
-        codes = json.loads(affiche.perimetre_cible or "[]")
+        codes = json.loads(perimetre_cible or "[]")
     except (TypeError, ValueError):
         return []
     if not isinstance(codes, list) or not all(isinstance(c, str) for c in codes):
@@ -77,15 +82,23 @@ def _codes_cibles(affiche: AnnonceHall) -> list[str]:
     return [c for c in codes if c.strip()] or perimetre_defaut_liste()
 
 
+def couvre_l_ecran(codes: list[str], ecran: Ecran) -> bool:
+    """Ce périmètre cible couvre-t-il celui de l'écran ? Défaut FERMÉ.
+
+    Les trois cas où `couvre` répond « oui » faute de pouvoir décider — aucun code,
+    l'arbre vide, le code de l'écran inconnu — rendent « non » ici : la question
+    décide d'une sortie vers un lieu lu par tous.
+    """
+    if not codes or ecran.perimetre.strip().lower() not in arbre():
+        return False
+    return couvre(codes, ecran.perimetre)
+
+
 def sur_l_ecran(affiche: AnnonceHall, ecran: Ecran, seuil_jours: int, maintenant: datetime) -> bool:
     """Cette affiche paraît-elle sur cet écran ? Défaut fermé."""
     if est_archivable("annonce_hall", affiche, seuil_jours=seuil_jours, maintenant=maintenant):
         return False
-    codes = _codes_cibles(affiche)
-    #  Les trois cas où `couvre` répond « oui » faute de pouvoir décider : fermés ici.
-    if not codes or ecran.perimetre.strip().lower() not in arbre():
-        return False
-    return couvre(codes, ecran.perimetre)
+    return couvre_l_ecran(codes_cibles(affiche.perimetre_cible), ecran)
 
 
 def affiches_de_l_ecran(session: Session, ecran: Ecran) -> list[AnnonceHall]:
@@ -124,8 +137,13 @@ def image_de_l_ecran(
         return None
     if not sur_l_ecran(affiche, ecran, seuil_archivage_jours(session), horloge.maintenant()):
         return None
-    urls = parse_photos(affiche.images_json)
-    if rang >= len(urls):
+    return image_par_rang(parse_photos(affiche.images_json), rang)
+
+
+def image_par_rang(urls: list[str], rang: int) -> Optional[tuple[Path, str]]:
+    """Le fichier et le type de l'image `rang` de ces pièces, ou `None` : hors liste,
+    absent du stockage, ou qui n'est pas une image. L'appelant a déjà jugé l'objet."""
+    if rang < 0 or rang >= len(urls):
         return None
     fichier = stockage().fichier_de_url(urls[rang])
     type_mime = mimetypes.guess_type(fichier.name)[0] if fichier else None

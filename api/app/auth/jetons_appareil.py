@@ -10,7 +10,7 @@ qu'UN, et ce qui distingue les deux appareils tient dans une ligne de `PORTEES`.
 | Portée | Sujet | Routes ouvertes | Émis par | Échéance |
 |---|---|---|---|---|
 | `montre` | un compte (et son installation) | `GET /notifications` | le téléphone connecté (`POST /montres`) | fixe, renouvelée par le téléphone |
-| `ecran` | un écran de hall, sans personne | `GET /ecrans/moi/affiches` et leurs images | l'appairage RFC 8628, confirmé par le conseil | glissante : chaque lecture la repousse |
+| `ecran` | un écran de hall, sans personne | `GET /ecrans/moi/affiches`, `/fil` (#3159), `/communaute` (#3160) et leurs images | l'appairage RFC 8628, confirmé par le conseil | glissante : chaque lecture la repousse |
 
 ## 🔴 La table EST la règle — défaut fermé
 
@@ -101,13 +101,19 @@ PORTEES: dict[str, Portee] = {
         sujet=_sujet_montre,
         purge=True,
     ),
-    #  Les affiches de son périmètre, et leurs images (#2770) : un lieu lu par tous, la
-    #  sortie ne porte aucune donnée personnelle (`utils/ecran_affiches`).
+    #  Les affiches de son périmètre et leurs images (#2770), le Fil public (#3159) et la
+    #  communauté à la une (#3160), avec leurs photos : un lieu lu par tous, chaque
+    #  sortie a sa porte et ne porte aucune donnée personnelle (`utils/ecran_affiches`,
+    #  `utils/ecran_fil`, `utils/ecran_communaute`).
     "ecran": Portee(
         routes=frozenset(
             {
                 ("GET", "/ecrans/moi/affiches"),
                 ("GET", "/ecrans/moi/affiches/{affiche_id}/images/{rang}"),
+                ("GET", "/ecrans/moi/fil"),
+                ("GET", "/ecrans/moi/fil/{element_id}/photos/{rang}"),
+                ("GET", "/ecrans/moi/communaute"),
+                ("GET", "/ecrans/moi/communaute/annonces/{annonce_id}/photos/{rang}"),
             }
         ),
         duree=timedelta(days=30),
