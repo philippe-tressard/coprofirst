@@ -221,6 +221,7 @@ def test_l_ecran_lit_les_photos_d_un_element_servi_et_aucune_autre(moteur, bat, 
         f"/ecrans/moi/fil/tk_{confidentielle}/photos/0",
         f"/ecrans/moi/fil/ann_{visible}/photos/0",
         "/ecrans/moi/fil/tk_abc/photos/0",
+        "/ecrans/moi/fil/tk_²/photos/0",
     ):
         assert ecran.get(refuse).status_code == 404, refuse
 

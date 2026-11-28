@@ -172,24 +172,34 @@ def _servi(ticket: Ticket, registre: Registre) -> ElementFilEcran:
     )
 
 
-def _affaires_de_l_ecran(session: Session, ecran: Ecran) -> list[Ticket]:
-    """Les affaires que l'écran montre, les plus récentes d'abord."""
+def _juge(session: Session, ecran: Ecran):
+    """Le prédicat « cette affaire paraît-elle sur l'écran ? », avec ce qu'il lit UNE fois
+    par requête : la fenêtre, le seuil d'archivage, les cartes masquées. Défaut fermé."""
     maintenant = horloge.maintenant()
     depuis = maintenant - timedelta(days=FENETRE_JOURS)
     seuil = seuil_archivage_jours(session)
     masques = set(session.exec(select(FluxMasque.item_id)).all())
+
+    def sur_l_ecran(t: Ticket) -> bool:
+        return (
+            (t.cree_le >= depuis or bool(t.epingle))
+            and f"{PREFIXE_AFFAIRE}{t.id}" not in masques
+            and not est_archivable("ticket", t, seuil_jours=seuil, maintenant=maintenant)
+            and lue_de_tous(t, ecran)
+        )
+
+    return sur_l_ecran, depuis
+
+
+def _affaires_de_l_ecran(session: Session, ecran: Ecran) -> list[Ticket]:
+    """Les affaires que l'écran montre, les plus récentes d'abord."""
+    sur_l_ecran, depuis = _juge(session, ecran)
     candidates = session.exec(
         select(Ticket)
         .where(or_(Ticket.cree_le >= depuis, Ticket.epingle))  # type: ignore[arg-type]
         .order_by(Ticket.cree_le.desc(), Ticket.id.desc())  # type: ignore[union-attr]
     ).all()
-    return [
-        t
-        for t in candidates
-        if f"{PREFIXE_AFFAIRE}{t.id}" not in masques
-        and not est_archivable("ticket", t, seuil_jours=seuil, maintenant=maintenant)
-        and lue_de_tous(t, ecran)
-    ]
+    return [t for t in candidates if sur_l_ecran(t)]
 
 
 def fil_de_l_ecran(session: Session, ecran: Ecran) -> list[ElementFilEcran]:
@@ -209,7 +219,10 @@ def photo_du_fil(
 ) -> Optional[tuple[Path, str]]:
     """Le fichier et le type de la photo `rang` d'un élément que l'écran SERT, ou `None`."""
     numero = element_id.removeprefix(PREFIXE_AFFAIRE)
-    if numero == element_id or not numero.isdigit():
+    #  `isdigit` seul admet « ² », que `int` refuse : ASCII exigé (404, jamais 500).
+    if numero == element_id or not (numero.isascii() and numero.isdigit()):
         return None
-    ticket = next((t for t in _affaires_de_l_ecran(session, ecran) if t.id == int(numero)), None)
-    return image_par_rang(_photos(ticket), rang) if ticket else None
+    ticket = session.get(Ticket, int(numero))
+    if ticket is None or not _juge(session, ecran)[0](ticket):
+        return None
+    return image_par_rang(_photos(ticket), rang)
