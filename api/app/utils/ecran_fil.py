@@ -49,6 +49,7 @@ from sqlmodel import Session, or_, select
 
 from app.models.communaute import FluxMasque
 from app.models.core import Ticket
+from app.models.tickets import TicketEvolution
 from app.models.ecrans import Ecran
 from app.utils import horloge
 from app.utils.archivage import est_archivable, seuil_archivage_jours
@@ -172,18 +173,50 @@ def _servi(ticket: Ticket, registre: Registre) -> ElementFilEcran:
     )
 
 
+def affaires_masquees(session: Session) -> set[int]:
+    """Les affaires dont l'administrateur a retiré UNE carte du Fil (#3173). Défaut fermé.
+
+    Au Fil, la carte d'une affaire porte `tk_<id>`, ou, pour une affaire SUIVIE, celui de
+    sa suite : `tk_com_<n>`, `tk_rep_<n>` (`<n>` : l'évolution). Les préfixes se lisent au
+    collecteur qui les écrit (`routers/flux/tickets._MISES_A_JOUR`), jamais recopiés ici.
+    Une carte masquée retire l'affaire entière du hall : l'écran n'en montre qu'une.
+    """
+    from app.routers.flux.tickets import _MISES_A_JOUR  # le paquet du routeur importe utils
+
+    masques = set(session.exec(select(FluxMasque.item_id)).all())
+    affaires: set[int] = set()
+    suites: set[int] = set()
+    prefixes_de_suite = tuple(f"{prefixe}_" for _, prefixe, *_ in _MISES_A_JOUR)
+    for item in masques:
+        reste = next((item.removeprefix(p) for p in prefixes_de_suite if item.startswith(p)), None)
+        if reste is not None:
+            if reste.isascii() and reste.isdigit():
+                suites.add(int(reste))
+        elif item.startswith(PREFIXE_AFFAIRE):
+            numero = item.removeprefix(PREFIXE_AFFAIRE)
+            if numero.isascii() and numero.isdigit():
+                affaires.add(int(numero))
+    if suites:
+        affaires |= set(
+            session.exec(
+                select(TicketEvolution.ticket_id).where(TicketEvolution.id.in_(suites))  # type: ignore[union-attr]
+            ).all()
+        )
+    return affaires
+
+
 def _juge(session: Session, ecran: Ecran):
     """Le prédicat « cette affaire paraît-elle sur l'écran ? », avec ce qu'il lit UNE fois
     par requête : la fenêtre, le seuil d'archivage, les cartes masquées. Défaut fermé."""
     maintenant = horloge.maintenant()
     depuis = maintenant - timedelta(days=FENETRE_JOURS)
     seuil = seuil_archivage_jours(session)
-    masques = set(session.exec(select(FluxMasque.item_id)).all())
+    masquees = affaires_masquees(session)
 
     def sur_l_ecran(t: Ticket) -> bool:
         return (
             (t.cree_le >= depuis or bool(t.epingle))
-            and f"{PREFIXE_AFFAIRE}{t.id}" not in masques
+            and t.id not in masquees
             and not est_archivable("ticket", t, seuil_jours=seuil, maintenant=maintenant)
             and lue_de_tous(t, ecran)
         )

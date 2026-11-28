@@ -23,6 +23,7 @@ from sqlmodel import Session
 from app.main import app
 from app.models.communaute import FluxMasque
 from app.models.core import RoleUtilisateur, Ticket
+from app.models.tickets import TicketEvolution
 from app.models.ecrans import Ecran
 from app.routers.flux import _FENETRE_JOURS
 from app.utils import ecran_fil, horloge
@@ -142,6 +143,32 @@ def test_l_ecran_ne_recoit_que_ce_que_tout_resident_de_son_perimetre_lit(moteur,
         assert e["rubrique"] == "actualite" and e["lien"] == f"/tickets/{e['id'][3:]}"
     for interdit in (AUTEUR, ADRESSE, "auteur", "me_concerne", "public_cible", "peut_"):
         assert interdit not in r.text, f"« {interdit} » servi à l'écran du hall"
+
+
+@pytest.mark.parametrize("type_suite", ["commentaire", "reponse"])
+def test_une_carte_de_suite_masquee_au_fil_ne_parait_pas_au_hall(moteur, type_suite):
+    """#3173 : la carte d'une affaire SUIVIE porte au Fil l'identifiant de sa suite
+    (`tk_com_<n>`, `tk_rep_<n>`) ; l'administrateur qui la masque retire l'affaire du hall."""
+    suivie = _affaire(moteur, "Panne suivie", ["résidence"], categorie="panne")
+    visible = _affaire(moteur, "Panne visible", ["résidence"], categorie="panne")
+    with Session(moteur) as s:
+        suite = TicketEvolution(ticket_id=suivie, type=type_suite, contenu="Demain.")
+        s.add(suite)
+        s.commit()
+        s.refresh(suite)
+    conseil, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+    (carte,) = [
+        i for i in conseil.get("/flux").json()["items"] if i["meta"].get("ticket_id") == suivie
+    ]
+    assert carte["id"] != f"tk_{suivie}", (
+        "la carte d'une affaire suivie porte l'identifiant de sa suite"
+    )
+    with Session(moteur) as s:
+        s.add(FluxMasque(item_id=carte["id"]))
+        s.commit()
+    assert carte["id"] not in {i["id"] for i in conseil.get("/flux").json()["items"]}
+    recus = {e["id"] for e in _ecran(jeton_d_ecran(moteur)).get("/ecrans/moi/fil").json()}
+    assert recus == {f"tk_{visible}"}, recus
 
 
 def test_les_identifiants_sont_ceux_du_fil(moteur, bat):
