@@ -15,19 +15,12 @@ réserves, genres) — aucun écart, libellés et phrases compris.
 
 from __future__ import annotations
 
-import json
-import pathlib
-
 import pytest
 
 from app.utils.lecture_pastille.regle import lecture_ciblee, lecture_de
 from app.utils.lecture_pastille.vocabulaire import PROFILS
+from tests.aides_lecture_pastille import CAS
 
-CAS = json.loads(
-    (pathlib.Path(__file__).parent / "donnees" / "lecture_pastille.json").read_text(
-        encoding="utf-8"
-    )
-)["cas"]
 STATUT = {p.code: p.statut for p in PROFILS}
 
 

@@ -29,7 +29,7 @@ from app.utils import ecran_fil, horloge
 from tests.aides_appareils import jeton_d_ecran
 from tests.aides_base import compte
 from tests.aides_http import base_http, client_http
-from tests.test_lecture_pastille import CAS, STATUTS, _ticket
+from tests.aides_lecture_pastille import CAS, STATUTS, ticket_du_cas
 
 #: Ce qui ne doit JAMAIS paraître dans le hall : l'auteur, son adresse (son début :
 #: `compte` la complète d'un suffixe unique).
@@ -99,7 +99,7 @@ def test_une_affaire_servie_est_lue_de_chaque_profil_du_perimetre(batiments):
     )
     servis, refuses = [], []
     for cas in (c for c in CAS if "objet" not in c):
-        ticket = _ticket(cas, batiments[0], auteur_id=-1)
+        ticket = ticket_du_cas(cas, batiments[0], auteur_id=-1)
         (servis if ecran_fil.lue_de_tous(ticket, ecran) else refuses).append(cas)
     #  Cas zéro (`standards/04` §2) : une règle qui refuse tout passerait sans rien prouver.
     assert len(servis) >= 3 and len(refuses) >= 10, (len(servis), len(refuses))

@@ -157,7 +157,8 @@ def _sondage(session: Session, ecran: Ecran, masques: set[str]) -> Optional[Sond
         )
     ).one()
     options = None
-    if resultats_sondage_visibles(choisi.resultats_publics, cloture=False):
+    #  Le sondage à la une est ouvert : la clôture vaut « non ».
+    if resultats_sondage_visibles(choisi.resultats_publics, False):
         decomptes = dict(
             session.exec(
                 select(VoteSondage.option_id, func.count(VoteSondage.id))

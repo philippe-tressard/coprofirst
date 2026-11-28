@@ -27,38 +27,16 @@ règle qui les juge (`annonce_visible`, `idee_visible`, `sondage_accessible`).
 
 from __future__ import annotations
 
-import json
-import pathlib
-import uuid
-from datetime import datetime
-
 import pytest
 from sqlmodel import Session, SQLModel
 
 from app.database import engine
-from app.models.communaute import Idee, PetiteAnnonce, Sondage
-from app.models.core import StatutTicket, StatutUtilisateur, Ticket, Utilisateur
+from app.models.core import Utilisateur
 from app.utils import mes_batiments
 from app.utils import perimetres as P
-from app.utils.visibility import ticket_visible
-from app.utils.visibility.objets import annonce_visible, idee_visible, sondage_accessible
 from tests.aides_base import compte
+from tests.aides_lecture_pastille import CAS, CIBLES, STATUTS, objet_et_regle_du_cas
 from tests.aides_purge import purger_ligne
-
-CAS = json.loads(
-    (pathlib.Path(__file__).parent / "donnees" / "lecture_pastille.json").read_text(
-        encoding="utf-8"
-    )
-)["cas"]
-
-#  Les statuts que la pastille nomme — dans l'ordre de `PROFILS` côté écran.
-#  Le conseil syndical et l'admin lisent toujours : ils ne sont pas un profil.
-STATUTS = (
-    StatutUtilisateur.copropriétaire_résident,
-    StatutUtilisateur.copropriétaire_bailleur,
-    StatutUtilisateur.mandataire,
-    StatutUtilisateur.locataire,
-)
 
 
 @pytest.fixture()
@@ -89,66 +67,6 @@ def lecteurs(batiments):
         mes_batiments.invalider_cache()
 
 
-def _ticket(cas: dict, batiment: int, auteur_id: int) -> Ticket:
-    """L'objet tel que la règle le lit — jamais enregistré : seul le verdict compte."""
-    perimetre = ["résidence"] if cas["perimetre"] == "global" else [f"bat:{batiment}"]
-    return Ticket(
-        numero=f"L-{uuid.uuid4().hex[:6]}",
-        titre="Lecture",
-        description="…",
-        categorie="actualite" if cas["actualite"] else cas["categorie"],
-        auteur_id=auteur_id,
-        perimetre_cible=json.dumps(perimetre, ensure_ascii=False),
-        public_cible=json.dumps(cas["public_cible"], ensure_ascii=False),
-        reserve_perimetre=cas["reserve_perimetre"],
-        confidentiel=cas["confidentiel"],
-        debut=datetime(2026, 10, 1, 9, 0) if cas.get("datee") else None,
-        statut=StatutTicket(cas["statut"])
-        if cas.get("statut")
-        else StatutTicket.en_ag
-        if cas.get("en_ag")
-        else StatutTicket.ouvert,
-    )
-
-
-#  Un objet CIBLÉ (#1373) : sa fabrique et SA règle — jamais `ticket_visible`,
-#  qui ne dit rien de lui.
-CIBLES = {
-    "annonce": (
-        lambda per, pub, a: PetiteAnnonce(
-            titre="L", description="…", auteur_id=a, perimetre_cible=per, public_cible=pub
-        ),
-        annonce_visible,
-    ),
-    "idee": (
-        lambda per, pub, a: Idee(
-            titre="L", description="…", auteur_id=a, perimetre_cible=per, public_cible=pub
-        ),
-        idee_visible,
-    ),
-    "sondage": (
-        lambda per, pub, a: Sondage(
-            question="L", auteur_id=a, perimetre_cible=per, public_cible=pub
-        ),
-        sondage_accessible,
-    ),
-}
-
-
-def _objet_et_regle(cas: dict, batiment: int):
-    """L'objet du cas et la règle du serveur qui en décide."""
-    if "objet" not in cas:
-        return _ticket(cas, batiment, auteur_id=-1), ticket_visible
-    fabrique, regle = CIBLES[cas["objet"]]
-    perimetre = ["résidence"] if cas["perimetre"] == "global" else [f"bat:{batiment}"]
-    objet = fabrique(
-        json.dumps(perimetre, ensure_ascii=False),
-        json.dumps(cas["public_cible"], ensure_ascii=False),
-        -1,
-    )
-    return objet, regle
-
-
 def test_le_fichier_d_attentes_n_est_pas_vide():
     """Cas zéro : un fichier vide ferait passer le test paramétré sans rien mesurer."""
     assert len(CAS) >= 10
@@ -160,7 +78,7 @@ def test_le_fichier_d_attentes_n_est_pas_vide():
 def test_la_regle_du_serveur_dit_ce_que_la_pastille_resume(lecteurs, cas):
     _session, batiment, comptes = lecteurs
     #  Un auteur hors du jeu : l'auteur lit toujours, et fausserait le relevé.
-    objet, regle = _objet_et_regle(cas, batiment)
+    objet, regle = objet_et_regle_du_cas(cas, batiment)
 
     lisent = [s.value for s in STATUTS if regle(objet, comptes[(s.value, "dedans")])]
     assert lisent == cas["lecteurs"], (

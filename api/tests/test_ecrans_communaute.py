@@ -20,9 +20,9 @@ from app.models.core import Idee, OptionSondage, PetiteAnnonce, Sondage, VoteIde
 from app.models.ecrans import Ecran
 from app.utils import ecran_communaute, horloge
 from tests.aides_appareils import jeton_d_ecran
-from tests.aides_base import compte
+from tests.aides_base import compte, poser
 from tests.aides_http import base_http
-from tests.test_lecture_pastille import CAS, STATUTS, _objet_et_regle
+from tests.aides_lecture_pastille import CAS, STATUTS, objet_et_regle_du_cas
 
 AUTEUR = "Zorglubienne"
 #: Le début de l'adresse de l'auteur (`compte` la complète d'un suffixe unique).
@@ -51,21 +51,13 @@ def _ecran(brut: str) -> TestClient:
     return TestClient(app, headers={"Authorization": f"Bearer {brut}"})
 
 
-def _ajouter(moteur, *objets) -> list[int]:
-    with Session(moteur) as s:
-        for o in objets:
-            s.add(o)
-        s.commit()
-        return [o.id for o in objets]
-
-
 def _auteur(moteur) -> int:
     with Session(moteur) as s:
         return compte(s, prefixe=ADRESSE, nom=AUTEUR, prenom="Test").id
 
 
 def _sondage(moteur, auteur: int, perimetres: list[str], votes: int = 0, **champs) -> int:
-    (sid,) = _ajouter(
+    (sid,) = poser(
         moteur,
         Sondage(
             question=champs.pop("question", "Fête des voisins ?"),
@@ -74,7 +66,7 @@ def _sondage(moteur, auteur: int, perimetres: list[str], votes: int = 0, **champ
             **champs,
         ),
     )
-    oui, libre = _ajouter(
+    oui, libre = poser(
         moteur,
         OptionSondage(sondage_id=sid, libelle="Oui", ordre=0),
         OptionSondage(sondage_id=sid, libelle="Autre", ordre=1, champ_libre=True),
@@ -96,7 +88,7 @@ def _sondage(moteur, auteur: int, perimetres: list[str], votes: int = 0, **champ
 
 
 def _idee(moteur, auteur: int, perimetres: list[str], votes: int = 0, **champs) -> int:
-    (iid,) = _ajouter(
+    (iid,) = poser(
         moteur,
         Idee(
             titre=champs.pop("titre", "Composteur partagé"),
@@ -116,7 +108,7 @@ def _idee(moteur, auteur: int, perimetres: list[str], votes: int = 0, **champs) 
 def _annonce(moteur, auteur: int, perimetres: list[str], **champs) -> int:
     valeurs = {"titre": "Lave-linge presque neuf", "description": "<p>Contactez-moi</p>"}
     valeurs.update(champs)
-    (aid,) = _ajouter(
+    (aid,) = poser(
         moteur,
         PetiteAnnonce(
             auteur_id=auteur,
@@ -137,7 +129,7 @@ def test_un_objet_servi_est_lu_de_chaque_profil_du_perimetre(batiments):
     )
     servis, refuses = [], []
     for cas in (c for c in CAS if "objet" in c):
-        objet, _regle = _objet_et_regle(cas, batiments[0])
+        objet, _regle = objet_et_regle_du_cas(cas, batiments[0])
         (servis if ecran_communaute.lu_de_tous(objet, ecran) else refuses).append(cas)
     #  Le corpus n'a pas de sondage « à tous, copropriété entière » : ses trois sondages
     #  sont ciblés, et aucun ne doit sortir. Celui qui sort est éprouvé plus bas, en HTTP.
