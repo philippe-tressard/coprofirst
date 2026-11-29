@@ -33,20 +33,29 @@ ce qui est propre à la TV : le plafond par compte et son retrait.
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from sqlmodel import Session, delete, func, select
 
-from app.models.ecrans import Television
+from app.models.ecrans import AppairageEcran, Television
 
 #: Combien de TV par compte, au plus : au-delà, l'appairage est refusé jusqu'à un retrait.
 TELEVISIONS_PAR_COMPTE = 8
 
 
-def place_pour_une_television(session: Session, user_id: int) -> bool:
-    """Le compte peut-il appairer une TV de plus ?"""
-    nombre = session.exec(
+def place_pour_une_television(session: Session, user_id: int, maintenant: datetime) -> bool:
+    """Le compte peut-il appairer une TV de plus ? Les codes qu'il a confirmés et qu'aucune
+    TV n'a encore échangés comptent aussi : sinon, confirmer plusieurs codes d'affilée
+    passerait le plafond."""
+    nees = session.exec(
         select(func.count()).select_from(Television).where(Television.utilisateur_id == user_id)
     ).one()
-    return nombre < TELEVISIONS_PAR_COMPTE
+    en_attente = session.exec(
+        select(func.count())
+        .select_from(AppairageEcran)
+        .where(AppairageEcran.utilisateur_id == user_id, AppairageEcran.expire_le > maintenant)
+    ).one()
+    return nees + en_attente < TELEVISIONS_PAR_COMPTE
 
 
 def retirer_televisions(session: Session, user_id: int) -> int:

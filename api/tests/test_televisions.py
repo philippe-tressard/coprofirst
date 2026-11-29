@@ -229,8 +229,16 @@ def test_le_plafond_par_compte(moteur):
                 empreinte=uuid.uuid4().hex,
                 expire_le=horloge.maintenant() + timedelta(days=1),
             )
-            for n in range(TELEVISIONS_PAR_COMPTE)
+            for n in range(TELEVISIONS_PAR_COMPTE - 1)
         ),
+    )
+    #  La huitième : un code confirmé qu'aucune TV n'a encore échangé compte aussi.
+    attente = TestClient(app).post("/ecrans/appairage").json()
+    assert (
+        personne.post(
+            "/televisions", json={"code_court": attente["code_court"], "nom": "salon"}
+        ).status_code
+        == 201
     )
     demande = TestClient(app).post("/ecrans/appairage").json()
     r = personne.post(
@@ -312,6 +320,20 @@ def test_un_compte_desactive_ferme_sa_tv(moteur):
         u.actif = False
         s.add(u)
         s.commit()
+    assert tv.get("/notifications").status_code == 401
+
+
+def test_un_mot_de_passe_temporaire_ferme_sa_tv(moteur):
+    """Tant que le compte n'a pas changé son mot de passe temporaire, sa session ne lit
+    rien d'autre (#3019) : sa TV pas davantage."""
+    personne, ident = client_http(moteur, RoleUtilisateur.résident)
+    tv = _tv(jeton_de_tv(moteur, personne))
+    with Session(moteur) as s:
+        u = s.get(Utilisateur, ident)
+        u.mot_de_passe_a_changer = True
+        s.add(u)
+        s.commit()
+    assert personne.get("/notifications").status_code == 403
     assert tv.get("/notifications").status_code == 401
 
 

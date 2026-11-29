@@ -81,7 +81,8 @@ def appairer_television(
 ):
     """La personne saisit le code court affiché par sa TV, et la nomme. La TV lira ensuite
     ce que ce compte voit — la cloche, le Fil, la Communauté —, sans rien écrire."""
-    if not place_pour_une_television(session, user.id):
+    maintenant = horloge.maintenant()
+    if not place_pour_une_television(session, user.id, maintenant):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"{TELEVISIONS_PAR_COMPTE} TV au plus — retirez-en une avant d'en appairer "
@@ -89,7 +90,7 @@ def appairer_television(
         )
     demande = present_ou_404(
         appairage_ecran.confirmer(
-            session, body.code_court, body.nom.strip(), horloge.maintenant(), utilisateur_id=user.id
+            session, body.code_court, body.nom.strip(), maintenant, utilisateur_id=user.id
         ),
         "Code inconnu ou expiré — affichez un nouveau code sur la TV.",
     )

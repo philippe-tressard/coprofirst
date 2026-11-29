@@ -99,10 +99,14 @@ def _sujet_ecran(_session: Session, ecran: Ecran) -> Ecran:
 
 
 def _sujet_tv(session: Session, tv: Television) -> Optional[Utilisateur]:
-    """Le compte d'une TV — `None` s'il est inactif. La TV ne suit pas l'empreinte du
-    compte : un mot de passe posé la RETIRE (`revoquer_sessions`), et la ligne disparaît."""
+    """Le compte d'une TV — `None` s'il est inactif, ou si son mot de passe est encore
+    temporaire : sa session ne lit alors rien d'autre que le changement (#3019), la TV pas
+    davantage. La TV ne suit pas l'empreinte du compte : un mot de passe posé la RETIRE
+    (`revoquer_sessions`), et la ligne disparaît."""
     user = session.get(Utilisateur, tv.utilisateur_id)
-    return user if user is not None and user.actif else None
+    if user is None or not user.actif or user.mot_de_passe_a_changer:
+        return None
+    return user
 
 
 #: 🔴 LA table des routes ouvertes par portée. Ajouter une ligne ici ouvre une route à
@@ -232,8 +236,16 @@ def jeton_lu(session: Session, brut: str, maintenant: datetime) -> Optional[Jeto
     return None
 
 
+#: Une lecture plus proche que cela de la précédente n'écrit rien : une TV lit chaque photo
+#: par la porte des fichiers, et chaque lecture était une écriture en base (#3182).
+ECART_ENTRE_DEUX_NOTES = timedelta(minutes=1)
+
+
 def noter_lecture(session: Session, lu: JetonLu, maintenant: datetime) -> None:
-    """La dernière lecture (`vu_le`) ; l'échéance repoussée si la portée est glissante."""
+    """La dernière lecture (`vu_le`) ; l'échéance repoussée si la portée est glissante. Au
+    plus une écriture par `ECART_ENTRE_DEUX_NOTES` : `vu_le` dit la minute, pas la seconde."""
+    if lu.ligne.vu_le is not None and maintenant - lu.ligne.vu_le < ECART_ENTRE_DEUX_NOTES:
+        return
     lu.ligne.vu_le = maintenant
     if PORTEES[lu.portee].glissante:
         lu.ligne.expire_le = echeance(lu.portee, maintenant)
