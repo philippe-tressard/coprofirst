@@ -71,12 +71,15 @@ def test_la_montre_lit_la_cloche_et_rien_d_autre(moteur, plateforme):
 def test_seules_les_routes_d_une_portee_de_compte_prennent_la_dependance():
     """La portée tient à ce que SEULES les routes ouvertes à un appareil de compte — la
     montre, la TV (#3182) — acceptent le jeton : toute autre le refuse. Le jeton d'une
-    montre n'y lit que la cloche : la table le borne (`test_jetons_appareil.py`)."""
-    from app.auth.deps import lecteur_du_compte
+    montre n'y lit que la cloche, et n'écrit que ses pages vues (`utilisateur_ou_anonyme`,
+    #3195) : la table le borne (`test_jetons_appareil.py`)."""
+    from app.auth.deps import lecteur_du_compte, utilisateur_ou_anonyme
     from app.auth.jetons_appareil import PORTEES
 
+    dependances_de_compte = (lecteur_du_compte, utilisateur_ou_anonyme)
+
     def prend(dependant) -> bool:
-        return any(d.call is lecteur_du_compte or prend(d) for d in dependant.dependencies)
+        return any(d.call in dependances_de_compte or prend(d) for d in dependant.dependencies)
 
     from app.main import app
     from tests.aides_sources import operations_montees

@@ -187,7 +187,8 @@ Chaque notion a **une** porte ; le détail, les pièges et les exceptions sont d
 | `ecran_appaire` | Ce que lit un écran de hall appairé : ses affiches, le Fil public (#3159), la communauté à la une (#3160) et leurs images (portée « écran », #2770) |
 
 Ces huit-là refusent (401 ou 403). Les deux dernières lisent un **jeton d'appareil** par UNE
-porte, `deps._appareil_autorise`, qui relit à chaque requête la table des routes ouvertes par
+porte, `deps._appareil_autorise` — comme `utilisateur_ou_anonyme`, qui rattache la mesure
+d'audience de la TV et de la montre à leur compte (#3195) —, qui relit à chaque requête la table des routes ouvertes par
 portée, `auth/jetons_appareil.PORTEES` — défaut fermé ; ouvrir une route à un appareil est une
 ligne de cette table (🔒 `test_jetons_appareil.py` balaie toutes les routes, chaque portée). La délégation n'en a pas : elle est en **lecture seule**
 (#1534) — l'aidant lit ce que lit la personne aidée, par `utils/delegations_actives`.
