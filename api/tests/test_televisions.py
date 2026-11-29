@@ -165,9 +165,9 @@ def test_la_reponse_d_appairage_dit_la_portee(moteur):
     demande = tv.post("/ecrans/appairage").json()
     personne, _ = client_http(moteur, RoleUtilisateur.propriétaire)
     confirme = personne.post(
-        "/televisions", json={"code_court": demande["code_court"], "nom": " Salon "}
+        "/televisions", json={"code_court": demande["code_court"], "nom": " salon "}
     )
-    assert confirme.status_code == 201 and confirme.json() == {"nom": "Salon"}, confirme.text
+    assert confirme.status_code == 201 and confirme.json() == {"nom": "salon"}, confirme.text
     r = tv.post("/ecrans/appairage/jeton", json={"code_appareil": demande["code_appareil"]})
     assert r.status_code == 200 and r.json()["portee"] == "tv" and r.json()["jeton"]
 
@@ -200,12 +200,12 @@ def test_seule_la_personne_voit_et_retire_ses_tv(moteur):
     personne, ident = client_http(moteur, RoleUtilisateur.résident)
     voisin, _ = client_http(moteur, RoleUtilisateur.résident)
     conseil, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
-    brut = jeton_de_tv(moteur, personne, nom="Salon")
+    brut = jeton_de_tv(moteur, personne, nom="salon")
     tv = _tv(brut)
     assert tv.get("/flux").status_code == 200
 
     (lue,) = personne.get("/televisions").json()
-    assert set(lue) == {"id", "nom", "cree_le", "vu_le", "expire_le"} and lue["nom"] == "Salon"
+    assert set(lue) == {"id", "nom", "cree_le", "vu_le", "expire_le"} and lue["nom"] == "salon"
     assert lue["vu_le"] is not None, "la dernière lecture n'est pas notée"
     assert brut not in json.dumps(lue)
     assert voisin.get("/televisions").json() == []
@@ -241,7 +241,7 @@ def test_le_plafond_par_compte(moteur):
 
 def test_un_code_faux_ne_dit_rien(moteur):
     personne, _ = client_http(moteur, RoleUtilisateur.résident)
-    r = personne.post("/televisions", json={"code_court": "BCDF-GHJK", "nom": "Salon"})
+    r = personne.post("/televisions", json={"code_court": "BCDF-GHJK", "nom": "salon"})
     assert r.status_code == 404 and "Code inconnu" in r.json()["detail"]
 
 
@@ -291,7 +291,7 @@ def test_un_compte_supprime_avant_l_echange_ne_fait_naitre_ni_tv_ni_ecran(moteur
     personne, ident = client_http(moteur, RoleUtilisateur.résident)
     assert (
         personne.post(
-            "/televisions", json={"code_court": demande["code_court"], "nom": "Salon"}
+            "/televisions", json={"code_court": demande["code_court"], "nom": "salon"}
         ).status_code
         == 201
     )

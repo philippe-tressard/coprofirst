@@ -33,6 +33,7 @@
 	import { essayer, messagePartiel } from '#lib/chargement.ts';
 	import DroitsRgpd from '#lib/components/DroitsRgpd.svelte';
 	import PersonnesMasquees from '#lib/components/PersonnesMasquees.svelte';
+	import MesTelevisions from '#lib/components/MesTelevisions.svelte';
 	import InformationsCompte from '#lib/components/InformationsCompte.svelte';
 	import ChampsEtage from '#lib/components/ChampsEtage.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
@@ -412,6 +413,9 @@
 
 	<!-- ── Le thème de cet appareil (#2174, S5) ───────────────────────────── -->
 	<ChoixTheme />
+
+	<!-- ── Mes TV : appairer, voir, retirer (#3182) ───────────────────────── -->
+	<MesTelevisions />
 
 	<!-- ── Ce que j'affiche, ce que je reçois ──────────────────────────────── -->
 	<PreferencesAffichageNotifs

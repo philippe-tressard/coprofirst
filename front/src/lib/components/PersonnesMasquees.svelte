@@ -49,7 +49,7 @@
 		messageVide="Le geste « Masquer ce que publie… » se trouve sur une annonce, une réponse ou un message."
 		compact
 	>
-		<ul class="liste-masquees">
+		<ul class="liste-lignes">
 			{#each masques as m (m.auteur_id)}
 				<li>
 					<span class="nom">{m.auteur}</span>
@@ -69,27 +69,9 @@
 </section>
 
 <style>
-	/*  `.section-title`, `.aide`, `.btn` : la charte porte tout (composants.css). */
+	/*  `.section-title`, `.aide`, `.btn` : la charte (composants.css) ; la liste :
+	    `.liste-lignes` (styles/lignes.css). */
 	.carte-masquees {
 		margin-bottom: 1.5rem;
-	}
-	.liste-masquees {
-		list-style: none;
-		margin: 0.5rem 0 0;
-		padding: 0;
-	}
-	.liste-masquees li {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.35rem 0.75rem;
-		padding: 0.5rem 0;
-		border-top: 1px solid var(--color-border);
-	}
-	.liste-masquees .nom {
-		font-weight: 600;
-	}
-	.liste-masquees .btn {
-		margin-left: auto;
 	}
 </style>
