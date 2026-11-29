@@ -70,7 +70,7 @@ def get_current_user(
 _JETON_APPAREIL = HTTPBearer(
     auto_error=False,
     scheme_name="JetonAppareil",
-    description="Le jeton d'un appareil appairé (montre, écran de hall) : une portée, "
+    description="Le jeton d'un appareil appairé (montre, écran de hall, TV) : une portée, "
     "et seulement les routes qu'elle ouvre.",
 )
 
@@ -100,17 +100,20 @@ def _appareil_autorise(
     return lu
 
 
-def lecteur_de_la_cloche(
+def lecteur_du_compte(
     request: Request,
     access_token: str | None = Cookie(default=None),
     identifiants: HTTPAuthorizationCredentials | None = Depends(_JETON_APPAREIL),
     session: Session = Depends(get_session),
 ) -> Utilisateur:
-    """La session par cookie, ou le jeton d'une MONTRE (#2771) — pour `GET /notifications`.
+    """La session par cookie, ou le jeton d'un appareil dont le SUJET est un compte — la
+    montre (#2771) ou la TV (#3182) —, pour une route de lecture qu'une portée ouvre.
 
     Un cookie présent l'emporte et se juge comme partout (`_get_current_user`). Sinon le
-    jeton passe par `_appareil_autorise` : seule la portée « montre » ouvre cette route,
-    et son sujet est le compte.
+    jeton passe par `_appareil_autorise`, qui relit la table des portées sur le chemin
+    demandé : la route rend alors à l'appareil exactement ce qu'elle rend à la session du
+    même compte. Une route ne la prend que si une portée l'ouvre (🔒 `test_jetons_appareil`,
+    les deux sens du câblage).
     """
     if access_token:
         return exiger_mot_de_passe_change(_get_current_user(access_token, session), request)

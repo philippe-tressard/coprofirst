@@ -1,16 +1,23 @@
-"""Le jeton d'un APPAREIL appairé : une portée, et rien d'autre (#2770, #2771).
+"""Le jeton d'un APPAREIL appairé : une portée, et rien d'autre (#2770, #2771, #3182).
 
-## Un seul mécanisme, deux portées
+## Un seul mécanisme, trois portées
 
-Une montre et un écran de hall lisent l'API sans session de personne : chacun porte un
-jeton propre, présenté en `Authorization: Bearer`. Deux mécanismes auraient fini avec
-deux règles d'accès divergentes (`standards/03` §1, capacité dupliquée) : il n'y en a
-qu'UN, et ce qui distingue les deux appareils tient dans une ligne de `PORTEES`.
+Une montre, un écran de hall et la TV d'un compte lisent l'API sans session : chacun
+porte un jeton propre, présenté en `Authorization: Bearer`. Plusieurs mécanismes
+auraient fini avec des règles d'accès divergentes (`standards/03` §1, capacité
+dupliquée) : il n'y en a qu'UN, et ce qui distingue les appareils tient dans une ligne
+de `PORTEES`.
 
 | Portée | Sujet | Routes ouvertes | Émis par | Échéance |
 |---|---|---|---|---|
 | `montre` | un compte (et son installation) | `GET /notifications` | le téléphone connecté (`POST /montres`) | fixe, renouvelée par le téléphone |
 | `ecran` | un écran de hall, sans personne | `GET /ecrans/moi/affiches`, `/fil` (#3159), `/communaute` (#3160) et leurs images | l'appairage RFC 8628, confirmé par le conseil | glissante : chaque lecture la repousse |
+| `tv` | un compte (et son installation) | les routes de LECTURE du compte que la TV montre : la cloche, le Fil, la Communauté, et les fichiers qu'ils citent (#3182) | l'appairage RFC 8628, confirmé par la personne depuis son profil (`POST /televisions`) | glissante |
+
+La portée « tv » ouvre les routes que le compte lit déjà, telles quelles : la TV reçoit
+exactement ce que reçoit son téléphone — aucune route parallèle à tenir en accord.
+Ces routes prennent `deps.lecteur_du_compte` (la session, ou le jeton d'un appareil
+dont le sujet est un compte), jamais `get_current_user`, qui ne lit pas de jeton.
 
 ## 🔴 La table EST la règle — défaut fermé
 
@@ -28,13 +35,16 @@ refus. Aucun routeur ne décide ; une route ne lit un jeton d'appareil que par
   repoussée pour une portée glissante).
 - **Rotation** (`renouveler`) : un brut neuf, l'ancien cesse aussitôt de servir.
 - **Révocation** : supprimer la ligne. Le jeton d'une montre tombe aussi quand le compte
-  change d'empreinte (`_sujet_montre`) ; celui d'un écran, quand le conseil le retire.
+  change d'empreinte (`_sujet_montre`) ; celui d'un écran, quand le conseil le retire ;
+  celui d'une TV, quand la personne la retire, quand les sessions du compte se ferment
+  sur un mot de passe posé ou un vol détecté (`revoquer_sessions`), ou avec le compte —
+  jamais à la déconnexion d'un téléphone (`auth/jetons_tv`).
 - **Purge** des échus (`purger_echus`), au démarrage et par la maintenance — sauf pour
   une portée dont la ligne EST l'objet que l'on voit (`purge=False` : un écran échu
   reste dans la liste du conseil, marqué comme tel, jusqu'à ce qu'il le retire).
 
 🔒 `tests/test_jetons_appareil.py` balaie TOUTES les routes de l'application pour
-CHAQUE portée ; `test_jetons_montre.py`, `test_ecrans.py`.
+CHAQUE portée ; `test_jetons_montre.py`, `test_ecrans.py`, `test_televisions.py` (ce que la TV reçoit).
 """
 
 from __future__ import annotations
@@ -50,7 +60,7 @@ from sqlmodel import Session, delete, select
 from app.auth.empreinte_jeton import empreinte
 from app.auth.jwt import empreinte_du_compte
 from app.models.core import Utilisateur
-from app.models.ecrans import Ecran
+from app.models.ecrans import Ecran, Television
 from app.models.jetons import JetonMontre
 
 
@@ -88,6 +98,13 @@ def _sujet_ecran(_session: Session, ecran: Ecran) -> Ecran:
     return ecran
 
 
+def _sujet_tv(session: Session, tv: Television) -> Optional[Utilisateur]:
+    """Le compte d'une TV — `None` s'il est inactif. La TV ne suit pas l'empreinte du
+    compte : un mot de passe posé la RETIRE (`revoquer_sessions`), et la ligne disparaît."""
+    user = session.get(Utilisateur, tv.utilisateur_id)
+    return user if user is not None and user.actif else None
+
+
 #: 🔴 LA table des routes ouvertes par portée. Ajouter une ligne ici ouvre une route à
 #: un appareil : c'est une décision de sécurité, tenue par `test_jetons_appareil.py`.
 PORTEES: dict[str, Portee] = {
@@ -122,15 +139,49 @@ PORTEES: dict[str, Portee] = {
         sujet=_sujet_ecran,
         purge=False,
     ),
+    #  Ce que le compte voit, en LECTURE (#3182, décision du 28/11/2026) : la cloche, le Fil
+    #  du compte, la Communauté (sondages, idées, petites annonces), et les fichiers qu'ils
+    #  citent — `/uploads/…`, jugés par la règle du porteur (`exiger_fichier_lisible`) :
+    #  par `forward_auth` sur une installation propre, par la route de l'installation
+    #  commune ailleurs. Ni `/auth/me` (le profil, ses coordonnées), ni gestes, ni écriture.
+    #  Un visiteur du salon voit ce qui s'affiche : risque accepté (`standards/03` §2 bis).
+    "tv": Portee(
+        routes=frozenset(
+            {
+                ("GET", "/notifications"),
+                ("GET", "/flux"),
+                ("GET", "/sondages"),
+                ("GET", "/sondages/{sondage_id}"),
+                ("GET", "/idees"),
+                ("GET", "/annonces"),
+                ("GET", "/auth/verifier-acces"),
+                ("GET", "/uploads/{cle:path}"),
+            }
+        ),
+        duree=timedelta(days=30),
+        glissante=True,
+        modele=Television,
+        sujet=_sujet_tv,
+        purge=True,
+    ),
 }
 
 
+#: Un paramètre de chemin : `{x}` vaut UN segment ; `{x:path}` (FastAPI) un ou plusieurs,
+#: aucun vide, ni `.` ni `..` — la clé d'un fichier se juge ensuite par `utils/stockage`.
+_PARAMETRE = re.compile(r"\{[^}/:]+(:path)?\}")
+_SEGMENT = "[^/]+"
+_SANS_POINTS = r"(?!\.{1,2}(?:/|$))[^/]+"
+_CHEMIN = _SANS_POINTS + "(?:/" + _SANS_POINTS + ")*"
+
+
 def _motif(gabarit: str) -> re.Pattern[str]:
-    """`/a/{x}/b` → `^/a/[^/]+/b$` : un paramètre de chemin vaut UN segment, jamais `/`."""
-    morceaux = re.split(r"\{[^}/]+\}", gabarit)
-    return re.compile(
-        "".join(re.escape(m) + "[^/]+" for m in morceaux[:-1]) + re.escape(morceaux[-1])
-    )
+    """`/a/{x}/b` → `^/a/[^/]+/b$` ; `/u/{c:path}` → un ou plusieurs segments non vides."""
+    morceaux, fin = [], 0
+    for m in _PARAMETRE.finditer(gabarit):
+        morceaux.append(re.escape(gabarit[fin : m.start()]) + (_CHEMIN if m.group(1) else _SEGMENT))
+        fin = m.end()
+    return re.compile("".join(morceaux) + re.escape(gabarit[fin:]))
 
 
 def route_ouverte(portee: str, methode: str, chemin: str) -> bool:
@@ -139,6 +190,11 @@ def route_ouverte(portee: str, methode: str, chemin: str) -> bool:
     if p is None:
         return False
     return any(m == methode and _motif(g).fullmatch(chemin) for m, g in p.routes)
+
+
+def portee_de(ligne: Any) -> str:
+    """La portée d'une ligne de jeton — par sa table, la seule chose qui la dit."""
+    return next(nom for nom, p in PORTEES.items() if isinstance(ligne, p.modele))
 
 
 def echeance(portee: str, maintenant: datetime) -> datetime:

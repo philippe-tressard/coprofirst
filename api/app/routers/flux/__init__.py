@@ -76,7 +76,7 @@ from app.utils import horloge
 from fastapi import APIRouter, Depends, Query
 from sqlmodel import Session, select
 
-from app.auth.deps import get_current_user, require_admin
+from app.auth.deps import lecteur_du_compte, require_admin
 from app.database import get_session
 from app.models.core import FluxMasque, Utilisateur
 from app.utils.archivage import seuil_archivage_jours
@@ -132,7 +132,7 @@ def get_flux(
         Optional[date], Query(description="Dernier jour, inclus — 31 jours au plus")
     ] = None,
     session: Session = Depends(get_session),
-    user: Utilisateur = Depends(get_current_user),
+    user: Utilisateur = Depends(lecteur_du_compte),
 ):
     """Le fil — ou, avec `du` et `au`, celui d'une période, chaque carte à son jour (#2834)."""
     bornes = periode.valider(du, au)

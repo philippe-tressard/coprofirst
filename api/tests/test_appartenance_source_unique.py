@@ -201,7 +201,7 @@ def test_chaque_garde_declaree_leve_encore():
 def test_le_compte_courant_se_lit_dans_les_dependances_d_auth():
     """Cas zéro : un relevé vide ne reconnaîtrait plus que le nom historique."""
     dependances = _dependances_d_auth()
-    attendues = {"get_current_user", "require_admin", "require_cs_or_admin", "lecteur_de_la_cloche"}
+    attendues = {"get_current_user", "require_admin", "require_cs_or_admin", "lecteur_du_compte"}
     assert attendues <= dependances, (
         f"les dépendances d'auth qui rendent un compte ne sont plus lues : {sorted(dependances)}"
     )

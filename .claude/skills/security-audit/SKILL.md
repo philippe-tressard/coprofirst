@@ -383,16 +383,20 @@ refuse la copie.
   `ia_courriel_corpus.CORPUS`. 🔒 `test_ia_courriel.py`. Le **canari** (`utils/canari_ia`, 05:40)
   passe un cas du corpus par la porte de la relève (`reponse_courriel.lire_et_juger`) ; le
   contrôle de 06:00 dit modèle qui obéit, porte percée, ou INCONNU. 🔒 `test_canari_ia.py`.
-- **Les jetons d'APPAREIL** (#2770, #2771) : UN mécanisme, deux portées — « montre » (le compte,
-  `GET /notifications` seul, émis par le téléphone connecté, `POST /montres`) et « écran » (un
+- **Les jetons d'APPAREIL** (#2770, #2771, #3182) : UN mécanisme, trois portées — « montre » (le
+  compte, `GET /notifications` seul, émis par le téléphone connecté, `POST /montres`), « écran » (un
   écran de hall sans personne, ses affiches et leurs images, appairé par RFC 8628 et confirmé par
-  le conseil, `POST /ecrans`). La table des routes ouvertes vit dans
+  le conseil, `POST /ecrans`, déprécié) et « tv » (le compte : les routes de LECTURE qu'il lit
+  déjà, telles quelles, par `deps.lecteur_du_compte` ; appairée par RFC 8628 et confirmée par
+  la personne depuis son profil, `POST /televisions` ; la TV reçoit ce que reçoit le téléphone,
+  🔒 `test_televisions.py`). La table des routes ouvertes vit dans
   `auth/jetons_appareil.PORTEES` ; `deps._appareil_autorise` est la seule porte qui lit
   `Authorization: Bearer` (schéma `JetonAppareil` du contrat) et la relit sur le chemin DEMANDÉ,
   défaut fermé (route ou portée inconnue → 403). Empreinte, échéance (fixe pour la montre,
-  glissante pour l'écran), rotation, lecture notée et purge y sont communes. Une montre tombe
+  glissante pour l'écran et la TV), rotation, lecture notée et purge y sont communes. Une montre tombe
   avec l'empreinte du compte, `revoquer_sessions` et le compte ; un écran, quand le conseil le
-  retire. Ce qu'un écran montre se décide à ses portes de sortie — `utils/ecran_affiches`, `utils/ecran_fil` (#3159), `utils/ecran_communaute` (#3160) : lieu lu par tous, liste blanche des champs (`extra="forbid"`), ni auteur, ni contact, ni destinataires ; un objet n'y sort que si TOUT résident du périmètre de l'écran le lit (`hors_du_hall` ET la pastille `lecture_du_ticket(...).par_defaut`, `ciblage_hors_du_hall`, `sondage_hors_du_groupe`) et que son périmètre couvre celui de l'écran (`couvre_l_ecran`, défaut fermé) ; une photo se lit par son rang (`image_par_rang`), jamais par une adresse `/uploads/…`. `hors_du_hall` seul ne suffit pas : il laisse passer une affaire au défaut « copropriétaires ». Ouvrir une route à un appareil = une
+  retire ; une TV, quand la personne la retire, par `revoquer_sessions` et avec le compte — jamais
+  à la déconnexion (`auth/jetons_tv`). Ce qu'un écran montre se décide à ses portes de sortie — `utils/ecran_affiches`, `utils/ecran_fil` (#3159), `utils/ecran_communaute` (#3160) : lieu lu par tous, liste blanche des champs (`extra="forbid"`), ni auteur, ni contact, ni destinataires ; un objet n'y sort que si TOUT résident du périmètre de l'écran le lit (`hors_du_hall` ET la pastille `lecture_du_ticket(...).par_defaut`, `ciblage_hors_du_hall`, `sondage_hors_du_groupe`) et que son périmètre couvre celui de l'écran (`couvre_l_ecran`, défaut fermé) ; une photo se lit par son rang (`image_par_rang`), jamais par une adresse `/uploads/…`. `hors_du_hall` seul ne suffit pas : il laisse passer une affaire au défaut « copropriétaires ». Ouvrir une route à un appareil = une
   ligne de la table. 🔒 `test_jetons_appareil.py` (toutes les routes × chaque portée, les deux
   sens du câblage, la porte relue), `test_ecrans.py`, `test_ecrans_fil.py`, `test_ecrans_communaute.py` (ce qui est reçu, et la règle « lu de tous » jugée sur le corpus de la pastille de lecture), `test_jetons_montre.py`.
 - **La signature d'une INSTALLATION** (registre, #2953) : ni session ni jeton d'appareil — les

@@ -96,6 +96,7 @@ CONTENUS_PERSONNELS: dict[tuple[str, str], str] = {
     ("notification", "destinataire_id"): "une notification adressée à la personne",
     ("appareil", "utilisateur_id"): "un téléphone qui sonne pour la personne (#2493)",
     ("jeton_montre", "utilisateur_id"): "une montre qui lit la cloche de la personne (#2771)",
+    ("television", "utilisateur_id"): "une TV qui lit ce que voit la personne (#3182)",
     ("commande_acces", "user_id"): "une demande de badge de la personne",
     ("demande_modification_profil", "utilisateur_id"): "une demande sur son propre profil",
     ("demande_suppression_compte", "utilisateur_id"): (

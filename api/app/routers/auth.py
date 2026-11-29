@@ -29,7 +29,7 @@ from app.auth.jwt import (
 )
 from app.auth.adresse_compte import compte_par_adresse
 from app.auth.session_ouverte import ouvrir_session
-from app.auth.deps import get_current_user
+from app.auth.deps import lecteur_du_compte
 from app.auth.empreinte_jeton import empreinte
 from app.auth.jetons_rafraichissement import (
     est_rejoue,
@@ -315,7 +315,7 @@ def logout(
 def verifier_acces(
     request: Request,
     session: Session = Depends(get_session),
-    user: Utilisateur = Depends(get_current_user),
+    user: Utilisateur = Depends(lecteur_du_compte),
 ) -> Response:
     """Réservé au `forward_auth` de Caddy : 204 si CE fichier se lit, 401 ou 404 sinon.
 
@@ -329,8 +329,10 @@ def verifier_acces(
     jusque-là la pièce jointe d'une affaire qu'elle ne voyait pas. Sans adresse
     (un appel direct), la réponse est 404 : il n'y a rien à autoriser.
 
-    Il s'appuie volontairement sur `get_current_user`, la dépendance d'authentification
-    commune, et non sur une vérification allégée maison. Une seconde façon de valider
+    Il s'appuie volontairement sur la dépendance d'authentification commune
+    (`lecteur_du_compte` : la session, ou le jeton d'une TV, #3182 — Caddy transmet
+    l'en-tête `Authorization` de la requête d'origine), et non sur une vérification
+    allégée maison. Une seconde façon de valider
     une session serait une seconde sémantique à maintenir — et à faire diverger. Le
     coût dominant est le trajet HTTP interne, pas la lecture en base qu'elle effectue :
     l'économiser ne rapporterait presque rien et laisserait un compte désactivé
