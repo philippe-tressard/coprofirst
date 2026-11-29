@@ -1,4 +1,4 @@
-"""Un vrai jeton d'appareil, émis par son vrai parcours (#2770, #2771).
+"""Un vrai jeton d'appareil, émis par son vrai parcours (#2770, #2771, #3182).
 
 `test_jetons_appareil.py` balaie toutes les routes avec un jeton de chaque portée, et
 `test_ecrans.py` lit ce qu'un écran reçoit : les deux émettent par les routes de
@@ -38,4 +38,23 @@ def jeton_d_ecran(moteur, perimetre: str = "résidence", nom: str = "Hall bât. 
         "/ecrans/appairage/jeton", json={"code_appareil": demande.json()["code_appareil"]}
     )
     assert r.status_code == 200, r.text
+    return r.json()["jeton"]
+
+
+def jeton_de_tv(moteur, personne: TestClient | None = None, nom: str = "Salon") -> str:
+    """La TV demande un appairage, la personne le confirme DEPUIS SON PROFIL
+    (`POST /televisions`), la TV échange son code. `personne` : un client connecté —
+    à défaut, un résident, que rien ne distingue du conseil pour appairer sa TV."""
+    tv = TestClient(app)
+    demande = tv.post("/ecrans/appairage")
+    assert demande.status_code == 200, demande.text
+    if personne is None:
+        personne, _ = client_http(moteur, RoleUtilisateur.résident)
+    confirme = personne.post(
+        "/televisions", json={"code_court": demande.json()["code_court"], "nom": nom}
+    )
+    assert confirme.status_code == 201, confirme.text
+    r = tv.post("/ecrans/appairage/jeton", json={"code_appareil": demande.json()["code_appareil"]})
+    assert r.status_code == 200, r.text
+    assert r.json()["portee"] == "tv", r.json()
     return r.json()["jeton"]

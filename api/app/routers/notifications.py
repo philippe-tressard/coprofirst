@@ -18,7 +18,7 @@ from sqlmodel import Session, delete, select
 
 from app.auth.deps import (
     get_current_user,
-    lecteur_de_la_cloche,
+    lecteur_du_compte,
     ma_notification,
     mes_notifications,
 )
@@ -38,7 +38,7 @@ router = APIRouter(prefix="/notifications", tags=["notifications"])
 def list_notifications(
     session: Session = Depends(get_session),
     #  La seule route qu'une montre lit (#2771) : session par cookie, ou jeton de montre.
-    user: Utilisateur = Depends(lecteur_de_la_cloche),
+    user: Utilisateur = Depends(lecteur_du_compte),
 ):
     return session.exec(
         select(Notification).where(mes_notifications(user)).order_by(Notification.cree_le.desc())

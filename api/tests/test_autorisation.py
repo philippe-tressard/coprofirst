@@ -80,7 +80,7 @@ _DEPS_AUTORISATION = {
     "ma_notification",
     #  La cloche seule : la session, ou le jeton d'une montre (#2771) —
     #  `test_jetons_montre.py` refuse qu'une autre route la prenne.
-    "lecteur_de_la_cloche",
+    "lecteur_du_compte",
     #  L'écran de hall appairé (#2770) : son jeton, sa portée — `test_jetons_appareil.py`
     #  balaie toutes les routes et refuse qu'une route hors de la table le prenne.
     "ecran_appaire",

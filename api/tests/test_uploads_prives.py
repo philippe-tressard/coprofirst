@@ -198,7 +198,8 @@ def test_le_controle_des_blocs_uploads_voit_et_refuse():
 
 
 def test_l_endpoint_de_verification_existe_et_reste_authentifie():
-    """Un endpoint qui cesserait d'exiger une session rendrait forward_auth inerte."""
+    """Un endpoint qui cesserait d'exiger une session (ou le jeton d'une TV) rendrait
+    forward_auth inerte."""
     source = (RACINE / "api" / "app" / "routers" / "auth.py").read_text(encoding="utf-8")
     #  Jusqu'à la flèche du retour : depuis #2154 la signature porte `Depends(get_session)`,
     #  et la première parenthèse fermante n'est plus celle de la signature.
@@ -206,8 +207,10 @@ def test_l_endpoint_de_verification_existe_et_reste_authentifie():
         r'@router\.get\("/verifier-acces".*?\ndef verifier_acces\((.*?)\)\s*->', source, re.S
     )
     assert bloc, "l'endpoint /auth/verifier-acces a disparu — forward_auth pointe dans le vide"
-    assert "get_current_user" in bloc.group(1), (
-        "verifier_acces ne dépend plus de get_current_user : il répondrait 204 "
+    #  `lecteur_du_compte` (#3182) : la session, ou le jeton d'une TV — `get_current_user`
+    #  et une porte de jetons d'appareil qui refusent l'une et l'autre (401/403).
+    assert "Depends(lecteur_du_compte)" in bloc.group(1), (
+        "verifier_acces ne dépend plus de lecteur_du_compte : il répondrait 204 "
         "à tout le monde, et forward_auth n'empêcherait plus rien."
     )
 

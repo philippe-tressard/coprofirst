@@ -139,6 +139,12 @@ _NIVEAUX: dict[str, int] = {
     "ecran_appaire": logging.WARNING,
     "ecran_relie": logging.INFO,
     "ecran_retire": logging.INFO,
+    #  La TV d'un compte (#3182) : appairée depuis le profil (le code court saisi), reliée
+    #  quand elle retire son jeton, retirée par la personne. Un appareil de plus qui lit
+    #  ce que le compte voit, sans biométrie, devant qui passe dans la pièce.
+    "television_appairee": logging.WARNING,
+    "television_reliee": logging.INFO,
+    "television_retiree": logging.INFO,
     "connexion_leurre": logging.WARNING,
     "cle_maintenance_leurre": logging.WARNING,
     #  Une clé partagée présentée et fausse : compté par l'audit de la nuit (S6).

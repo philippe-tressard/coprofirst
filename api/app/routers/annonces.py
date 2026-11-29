@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field, NaiveDatetime
 from sqlmodel import Session, select
 
 from app.auth.appartenance import exiger_objet_autorise
-from app.auth.deps import est_auteur, get_current_user, peut_commenter
+from app.auth.deps import est_auteur, get_current_user, lecteur_du_compte, peut_commenter
 from app.utils.limiter import LIMITE_TELEVERSEMENT, limiter
 from app.database import get_session
 from app.models.core import (
@@ -251,7 +251,7 @@ def list_annonces(
     type_annonce: Optional[str] = None,
     categorie: Optional[str] = None,
     session: Session = Depends(get_session),
-    user: Utilisateur = Depends(get_current_user),
+    user: Utilisateur = Depends(lecteur_du_compte),
 ):
     exiger_acces(user)
     #  ⚠️ Plus aucun filtre sur l'état : les annonces archivées sont RENDUES,

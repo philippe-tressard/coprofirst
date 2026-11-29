@@ -28,6 +28,7 @@ DIT_EFFACE: dict[tuple[str, str], str] = {
     ("notification", "destinataire_id"): "notifications",
     ("appareil", "utilisateur_id"): "appareils",
     ("jeton_montre", "utilisateur_id"): "appareils",
+    ("television", "utilisateur_id"): "appareils",
     ("commande_acces", "user_id"): "demandes de badge",
     ("demande_modification_profil", "utilisateur_id"): "de modification",
     ("delegation", "mandant_id"): "délégations",

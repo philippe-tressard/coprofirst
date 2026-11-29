@@ -11,6 +11,7 @@ from sqlmodel import Session, select
 from app.auth.deps import (
     exiger_non_externe,
     get_current_user,
+    lecteur_du_compte,
     peut_editer,
     require_cs_or_admin,
 )
@@ -202,7 +203,7 @@ def _enrich(idees: list, user: Utilisateur, session: Session) -> list[dict]:
 @router.get("", response_model=list[IdeeRead])
 def list_idees(
     session: Session = Depends(get_session),
-    user: Utilisateur = Depends(get_current_user),
+    user: Utilisateur = Depends(lecteur_du_compte),
 ):
     exiger_acces(user)
     idees = session.exec(select(Idee).order_by(Idee.cree_le.desc())).all()
