@@ -251,7 +251,12 @@ n'écrit **jamais** la trace qui autorise un push.
 🔴 **Un point qui n'est pas OK se lit dans [`VERDICTS.md`](VERDICTS.md) avant tout geste** :
 ce que le point mesure, ce qu'il écarte, et la **déclaration** prévue quand son rouge est
 attendu — `.git/erreur-corrigee` (6), `.git/reecriture-dev` (0a, 0c), `exceptions-precheck`
-(9). Une déclaration se vérifie : elle est datée par le commit et ne survit pas à son objet.
+(9). Une déclaration se vérifie : elle est datée — par le commit, ou par une borne et une
+échéance — et ne survit pas à son objet.
+
+**Les gestes du rejeu se lisent au point 16 de la même annexe**, avant même un verdict :
+`--reprendre` après une correction, un seul job en cours de correction (sans trace), la
+file `--attendre`, et le lancement en tâche de fond, jamais détaché.
 
 ### Avant même le script — l'étape 0 bis
 
