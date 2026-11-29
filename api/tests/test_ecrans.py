@@ -47,7 +47,7 @@ def _ecran_d_avant(moteur) -> str:
     with Session(moteur) as s:
         s.add(
             Ecran(
-                nom="Hall bât. 2",
+                nom="Hall 2",
                 perimetre="résidence",
                 empreinte=empreinte(brut),
                 expire_le=horloge.maintenant() + timedelta(days=20),
