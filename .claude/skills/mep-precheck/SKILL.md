@@ -25,12 +25,9 @@ les trois règles ci-dessous priment sur la liste des contrôles.
 
 ## ⚠️ Se resynchroniser AVANT de committer (obligatoire)
 
-La commande, le hook `pre-commit` qui le refuse, son armement par clone et la
-frontière de `main` : `CLAUDE.md` → « Git & MEP — l'essentiel », déjà en contexte.
-Le pourquoi : `standards/08` §2–3. Cette section en portait une troisième copie,
-avec une ligne fausse — « MEP : `MaJ-Hostachy.sh` sur le RPi actif », alors que la
-MEP est faite par `auto-deploy.sh` et que `MaJ-Hostachy.sh` est la **reprise en
-main** (claude-config#122, 23/09/2026).
+La commande, le hook `pre-commit` qui le refuse, son armement par clone et la frontière de
+`main` : `CLAUDE.md` → « Git & MEP — l'essentiel », déjà en contexte. Le pourquoi :
+`standards/08` §2–3.
 
 ## Trois règles qui priment sur la liste des contrôles — ce qu'elles valent ici
 
@@ -68,13 +65,11 @@ Remédiation : `git update-index --chmod=+x <fichier>`.
 
 ## Étape 0 bis — exigences sans exception (avant le pré-check)
 
-**Trois** exigences de même rang que la sécurité, à contrôler **avant** de
-dérouler le pré-check technique — autant que le tableau ci-dessous en compte, et
-que `standards/09` §2 en énonce. Cette ligne disait « deux » au-dessus d'un
-tableau de trois, et le renvoi de l'en-tête de cette skill disait « trois » :
-trois comptes pour une liste (#122). Elles ne portent pas sur l'état des machines mais sur celui du
-code et de la documentation livrée : un pré-check vert sur une base qui viole ces
-règles reste un mauvais déploiement.
+**Trois** exigences de même rang que la sécurité, à contrôler **avant** de dérouler le
+pré-check technique — autant que le tableau ci-dessous en compte, et que `standards/09` §2
+en énonce. Elles ne portent pas sur l'état des machines mais sur celui du code et de la
+documentation livrée : un pré-check vert sur une base qui viole ces règles reste un mauvais
+déploiement.
 
 | # | Exigence | Vérification | Automatisé par |
 |---|---|---|---|
@@ -82,35 +77,8 @@ règles reste un mauvais déploiement.
 | E2 | **Factorisation** | Aucun code spécifique ne réimplémente une bibliothèque partagée (dates, montants, alertes, thème PDF, destinataires) | `test_dates_fr.py` · `npm run lint:dates` · `npm run lint:notifications` — le reste par relecture |
 | E3 | **Documentation à jour** | README (et ses badges) · manuel utilisateur · `specs/` reflètent l'état livré | `api/tests/test_documentation.py` pour la partie mécanique ; le fond reste à relire |
 
-**E1 — pourquoi cette exigence a besoin d'un test et non d'une consigne** (principe :
-`standards/03-securite.md` §1 ; ici, son instanciation). L'audit du
-26/07/2026 a trouvé l'exigence globalement respectée — 276 endpoints, aucun contrôle
-sur `user.role`, tout par `has_role()` — et pourtant **trois dérives installées sans
-que rien ne les signale** :
-1. `GET /config` filtrait par liste **noire** : 31 clés exposées sans authentification,
-   dont toute la configuration SMTP, l'URL interne du bridge WhatsApp, l'identifiant
-   du groupe privé et un **lien d'invitation fonctionnel** au groupe WhatsApp des
-   résidents. Le motif était correct à cinq clés de configuration ; il est devenu une
-   fuite à mesure qu'elles s'accumulaient, sans que personne ne rouvre le fichier.
-2. `_require_bailleur` dans `routers/bailleur.py`, doublon exact de
-   `require_proprietaire`, hors du module central — 17 endpoints dessus. Un
-   durcissement de la règle centrale ne les aurait pas atteints. **Aggravant :
-   `specs/architecture/api.md` le documentait comme une dépendance officielle** — la
-   spec légitimait la dérive au lieu de la signaler.
-3. Deux contrôles par chaîne littérale (`has_role("admin")`) au lieu de l'enum.
-
-Le point commun : **aucune n'était visible sans rouvrir le fichier concerné**. Une
-exigence, même « critique et prioritaire », ne se maintient pas par la consigne — la
-consigne était là. Elle se maintient par un contrôle qui échoue.
-
-**E3 — pourquoi.** La synchronisation du manuel entre `docs/` et `front/static/`
-n'était qu'une case à cocher : elle a tenu, mais une case ne résiste pas à une
-session pressée, et les résidents auraient lu une version périmée. Les badges du
-README avaient connu la dérive inverse, réelle : Python annoncé « 3.10+ » pour une
-image en 3.12. Ce qui est mécanique est désormais testé (synchronisation des manuels,
-badges Python/Node/CI alignés sur `Dockerfile` et `ci.yml`) ; le fond — le manuel
-décrit-il encore l'application, les specs l'état livré — reste une relecture, à faire
-ici et pas après.
+**Pourquoi E1 et E3 se tiennent par un test et non par une consigne** — les trois dérives
+que l'audit du 26/07/2026 a trouvées installées, les badges du README : `HISTORIQUE.md`.
 
 ## Pré-check obligatoire avant MEP — il s'exécute
 
@@ -228,10 +196,6 @@ son conteneur API tourne sur le manifeste de l'image étiquetée — le fait du
 point 12, plus deux dates depuis #1684) et **P3** (la version servie est
 celle de `origin/main`). Il conclut « MEP VÉRIFIÉE » ou « MEP NON VÉRIFIÉE », et
 n'écrit **jamais** la trace qui autorise un push.
-⚠️ Cette ligne disait « lire les points 1 à 18 » : lancé sans option après la
-fusion, le script concluait « MEP NON AUTORISÉE » sur une MEP réussie, et il
-fallait savoir lesquels de ses échecs ne comptaient pas. Une consigne pour lire
-AUTOUR d'un verdict faux est un contrôle qu'on finit par ne plus lire.
 
 ### Ce que le script couvre
 
@@ -273,96 +237,9 @@ AUTOUR d'un verdict faux est un contrôle qu'on finit par ne plus lire.
 ### Lire le verdict
 
 - **FAIL** → MEP non autorisée. Diagnostiquer, corriger, **relancer le script**.
-- **19** → il compose les liens des modèles d'e-mail avec le `site_url` que la
-  PRODUCTION sert, et refuse un 404. Ajouté le 11/09/2026 après un lien
-  `https://5hostachy.fr//tickets/34` reçu par le syndic : aucun test de CI ne
-  pouvait le voir, la valeur fautive étant **en base**. La CI vérifie le code,
-  ce point vérifie la donnée — deux sondes indépendantes (`standards/04` §10).
-
-  Une barre finale sur `site_url` rend **ÉCART** et non FAIL : le produit la
-  neutralise à la lecture (`utils/liens.base_site`), donc bloquer une MEP dessus
-  serait un faux rouge. Elle reste à nettoyer en administration — c'est la
-  donnée sale dont onze lecteurs ont hérité.
-
-- **ÉCART** (points 10, 0d et 0g) → toléré, mais à lire. Point 10 : le standby se
-  aligne seul sous 5 minutes (`auto-deploy.sh`, #448 — depuis le 19/08/2026 ;
-  avant, la bascule de 02:00 n'alignait que le nœud ENTRANT, donc le standby
-  accumulait le retard après chaque déploiement). Point 0d, sur `dev` : un train
-  **sans** bump se déploie quand même — c'est P3 qui devient incapable de prouver
-  que le déploiement a eu lieu, la version servie étant identique avant et après.
-- **0c** → il ne compte que les échecs de CI que ce lot **ne corrige pas**. Un
-  échec est dépassé s'il est suivi d'un succès plus récent, **ou** si HEAD
-  descend du commit fautif. Sans cette nuance, le push qui corrige une CI rouge
-  était refusé par le contrôle même qui constatait le rouge — et la seule issue
-  était `SKIP_PRECHECK=1`, donc désarmer tous les points pour en contourner un
-  (#318, corrigé le 12/08/2026). Les **deux** conditions sont nécessaires : les
-  PR étant fusionnées en squash puis `dev` réaligné, l'ascendance seule disparaît
-  au premier réalignement. Une **troisième** depuis #2337 (30/10/2026) : le
-  commit en échec a été **retiré** et déclaré dans `.git/reecriture-dev`, et 0a
-  a validé la déclaration — le bump rejoué derrière un commit neuf n'est plus un
-  ancêtre de HEAD, et son échec bloquait le lot qui le remplace. Une déclaration
-  refusée par 0a ne dépasse rien (`ascendance_0c`, `lib-reecriture.sh`).
-
-- **6** → il compte les `ERROR`/`CRITICAL` de la dernière heure sur l'API de
-  production. Depuis le 19/08/2026 (#502), un lot peut **déclarer la signature de
-  l'erreur qu'il corrige**, dans `.git/erreur-corrigee` — même forme datée que le
-  brief de PR :
-
-  ```
-  commit: 6055161
-  auth/refresh
-  ```
-
-  Le point écarte alors les lignes qui correspondent, et **échoue si la signature
-  ne correspond plus à rien** : la dérogation ne survit pas à son objet. Elle
-  échoue aussi si le commit déclaré n'est pas HEAD (déclaration d'un lot
-  précédent), ou si le motif n'ancre rien (`.*`, `ERROR` — on ne désarme pas le
-  point en le déclarant). Le détail affiché dit toujours combien de lignes ont
-  été écartées et par quel motif : un contrôle qui tait ce qu'il ignore ment par
-  omission.
-
-  ⚠️ **Sans déclaration, rien ne change** — le point reste intransigeant, et
-  c'est le cas nominal. La déclaration est un geste explicite pour un lot qui
-  répare, pas une commodité.
-
-  Pourquoi ce mécanisme plutôt qu'une fenêtre glissante depuis le dernier
-  déploiement, qui semblait plus simple : `docker compose up -d` ne recrée un
-  conteneur que si son image a changé. Un lot qui touche `api/` purge donc déjà
-  les logs, et un lot qui ne touche que `front/` aurait vu ses erreurs API
-  réelles passer sous silence. La piste écartée échouait du côté dangereux.
-
-- **0a en FAIL après avoir corrigé 0d** → c'est le cas prévu depuis le
-  29/08/2026 (#616), et il a une déclaration, pas un contournement.
-
-  Retirer un bump surnuméraire (ce que 0d prescrit) laisse sur `origin/dev` un
-  commit que HEAD n'a plus : 0a le comptait comme un retard, et les deux points ne
-  pouvaient pas être verts en même temps avant le push. La seule issue était
-  `SKIP_PRECHECK=1` — désarmer vingt-quatre contrôles pour en contourner un
-  (socle 04 §25, et deuxième occurrence après #318 sur le point 0c).
-
-  Déclarer la réécriture dans `.git/reecriture-dev`, même forme datée que le
-  brief de PR et que `.git/erreur-corrigee` :
-
-  ```
-  commit: 601477b
-  137cab0
-  ```
-
-  La ligne `commit:` porte le sha de HEAD, court ou complet : 0a et 0f le
-  comparent par PRÉFIXE (`lib-parite.memes_hachages`, 7 caractères au moins — en
-  deçà, INCONNU), et 0a nomme la cause de son refus (#2967).
-
-  🔴 **Déclarer ne suffit pas** — sinon ce serait une case à cocher pour écraser
-  le travail d'une autre session. Le point vérifie que les commits déclarés sont
-  **exactement** ceux qui manquent, et surtout que **chaque fichier qu'ils
-  touchent a été réécrit par HEAD**. Un seul fichier non recouvert, et il refuse
-  en le nommant : c'est ce recouvrement, et lui seul, qui prouve qu'aucun contenu
-  n'est perdu.
-
-  Comme les autres dérogations : elle est **datée par le commit** (une
-  déclaration du lot précédent est refusée), et elle **ne survit pas à son
-  objet** (déclarer un commit qui ne manque pas, ou en oublier un, refuse aussi).
-
+- **ÉCART** → toléré, mais à lire.
+- **INCONNU** → le contrôle n'a **pas pu** mesurer. Ce n'est jamais un vert. Le
+  script sort en 2 au-delà d'un seul INCONNU.
 - **0f** → le lot doit porter son titre et son descriptif de PR dans
   `.git/pr-brief.md`, rédigés avant d'ouvrir la PR : première ligne `commit: <sha de HEAD>` (court ou complet), deuxième
   ligne le titre en `# …`, puis le corps (5 lignes minimum). Un brief rédigé pour
@@ -370,86 +247,16 @@ AUTOUR d'un verdict faux est un contrôle qu'on finit par ne plus lire.
   11/08/2026 après deux oublis dans la même journée, le second juste après
   s'être fait reprendre sur le premier : la consigne de la skill `avant-commit`
   ne tenait pas seule.
-- **0d en FAIL sur la branche d'un lot** → le lot porte un bump : le retirer, la
-  version se pose par `conduire-mep.sh` à la MEP (#2631).
-- **0d en FAIL sur `dev`** → le train porte **deux bumps ou plus**. N'en garder qu'un, posé
-  en dernier : `git reset --soft <avant le 1er bump>` puis recommit et
-  `push --force-with-lease` — `dev` n'est pas protégée et le force-push y est
-  déjà le geste normal après chaque squash. Ne **jamais** empiler un second bump
-  quand le lot repart : la version intermédiaire n'atteindra jamais la
-  production et l'historique annoncera un déploiement qui n'a pas eu lieu
-  (PR #297, 11/08/2026 — v2.49.1 jamais servie).
-- **16** → il ne mesure rien lui-même : il **lit la trace** que `scripts/poste/rejouer-ci.sh`
-  écrit dans `.git/rejeu-ci.ok`, et qui porte le commit couvert. Une trace d'un
-  autre commit rend INCONNU — sinon un lot hériterait du vert du lot précédent. Elle porte aussi
-  l'**arbre** git : un autre sha à arbre identique (reword, squash) reste valide, le détail le dit
-  (« même arbre », #2245) ; une trace sans arbre, ou un contenu modifié, rend INCONNU.
-  Il reprend aussi le nombre de tests **sautés** sur le poste (`SAUTS=`, #1734) :
-  ceux-là — le rendu PDF, faute de WeasyPrint — seule la CI de la PR les joue.
-  🔴 **Depuis #2571, le rejeu ordinaire s'arrête à la phase rapide** : les étapes lentes
-  (pytest, tests de navigateur) sont **confiées à la CI de la PR**, et la trace le dit
-  (`MODE=rapide`). Sur une telle trace, le point lit par `gh` les checks de la PR ouverte
-  pour la branche : même arbre et tous verts → OK ; un check rouge → FAIL ; en cours, PR
-  absente, autre arbre ou `gh` muet → INCONNU. C'est pourquoi le pré-check vient **après**
-  la CI de la PR (l'ordre : `CLAUDE.md`, « Ordre d'un lot »). `--complet` joue tout au poste.
 
-  ```bash
-  bash scripts/poste/rejouer-ci.sh
-  ```
-
-  Le script **extrait** les commandes de `.github/workflows/ci.yml` ; il n'en
-  tient aucune liste, parce qu'une seconde liste divergerait au premier job
-  ajouté — et c'est le job ajouté qu'on oublie de rejouer. Il commence par un
-  **pré-vol** (dépendances, base des tests, Playwright, versions, venv) qui refuse
-  en quelques secondes au lieu de finir INCONNU, puis joue les étapes **rapides**
-  de tous les jobs, en couloirs parallèles — et, avec `--complet` seulement, les
-  **lentes** (qui démarrent sur les créneaux libres) ; un rouge l'arrête à la fin
-  de sa phase, sans trace (#2224). Après une correction :
-  `bash scripts/poste/rejouer-ci.sh --reprendre` rejoue d'abord ce qui était rouge.
-  Dépendances du poste en écart : `--venv` (venv aligné sur le lot, réutilisé).
-  Où passe le temps des rejeux : `python scripts/poste/mesurer-rejeux.py`.
-  Il rend compte de trois genres d'étapes : les **contrôles** (exécutés), les
-  **installations** (affichées, jamais exécutées — elles écraseraient
-  l'environnement du poste), et les **non rejouables** (INCONNU). Une étape dont
-  l'outil manque sur le poste est requalifiée en INCONNU, jamais en échec.
-
-  Pourquoi ce point existe : le 12/08/2026, pytest, svelte-check, le build, les
-  six lints du front et les self-tests avaient tous été rejoués à la main — le
-  seul job non lancé, Ruff, est le seul qui a échoué (#319). La consigne de tout
-  rejouer existait déjà, avec sa commande d'extraction ; rien ne forçait à
-  l'exécuter, rien ne constatait qu'on l'avait fait.
-
-  Un seul job : `bash scripts/poste/rejouer-ci.sh build-frontend` — utile en cours de
-  correction, mais **aucune trace n'est écrite** et le point 16 reste INCONNU.
-  **Un seul rejeu à la fois, à son tour** (#2225) : sur un poste partagé,
-  `REJEU_PROPRIETAIRE="<lot> #<ticket>" bash scripts/poste/rejouer-ci.sh --attendre`
-  — sans `--attendre`, il est refusé tant qu'un rejeu tourne ou qu'un autre attend.
-  Qui tient le verrou, à quelle étape, qui attend : `bash scripts/poste/etat-rejeu.sh`.
-  Le lancer en tâche de fond de l'outil, jamais détaché : un rejeu dont le shell
-  lanceur disparaît s'arrête de lui-même et libère le verrou.
-- **INCONNU** → le contrôle n'a **pas pu** mesurer. Ce n'est jamais un vert. Le
-  script sort en 2 au-delà d'un seul INCONNU.
-- **Point 9 — un incident clos se DÉCLARE, daté** (#2631). Le point lit les échecs
-  par le canal machine (`GET /admin/emails/echecs-recents`, total, codes et date du
-  `dernier`) ; un échec connu et clos ne se redéclare plus à la main dans chaque PR :
-  une ligne dans `exceptions-precheck`, au répertoire git **commun** (tous les
-  worktrees du poste la lisent) —
-
-      # point|ticket|borne : aucun fait après|échéance|motif
-      9|#2528|2026-11-04 21:30 +0100|2026-11-11 21:00 +0100|26 courriels de l'incident clos
-
-  Le point la vérifie lui-même : OK « déclaré » tant que le `dernier` échec n'est
-  pas postérieur à la borne et que l'échéance n'est pas passée ; **FAIL** au premier
-  échec plus récent ou passé l'échéance ; INCONNU si la date est illisible ; ÉCART
-  « à retirer » quand le point est redevenu vert. Règle et cas : `juger_exception`
-  (`scripts/lib/lib-precheck-exception.sh`, `--selftest`) — tout point qui mesure un
-  fait daté peut l'appeler ; seul le 9 le fait aujourd'hui.
+🔴 **Un point qui n'est pas OK se lit dans [`VERDICTS.md`](VERDICTS.md) avant tout geste** :
+ce que le point mesure, ce qu'il écarte, et la **déclaration** prévue quand son rouge est
+attendu — `.git/erreur-corrigee` (6), `.git/reecriture-dev` (0a, 0c), `exceptions-precheck`
+(9). Une déclaration se vérifie : elle est datée par le commit et ne survit pas à son objet.
 
 ### Avant même le script — l'étape 0 bis
 
-Les exigences E1 à E3, hors machines, sont au tableau de l'**étape 0 bis** plus
-haut, et nulle part ailleurs : ce fichier en portait une seconde copie, qui avait
-recompté « deux » au-dessus de trois lignes (#122).
+Les exigences E1 à E3, hors machines, sont au tableau de l'**étape 0 bis** plus haut, et
+nulle part ailleurs.
 
 **Protocole si anomalie** : diagnostiquer → proposer un plan → corriger après
 validation → relancer le script → livrer seulement si tout est vert.
@@ -460,5 +267,6 @@ Cette skill passait 800 lignes (#2910). L'ordre, l'étape 0 et le pré-check res
 
 | Annexe | Ce qu'elle porte |
 |---|---|
+| `VERDICTS.md` | Lire un point qui n'est pas OK : ce que mesurent 0a, 0c, 0d, 6, 9, 10, 16 et 19, leurs déclarations (`.git/erreur-corrigee`, `.git/reecriture-dev`, `exceptions-precheck`) |
 | `POSTCHECK.md` | Post-check P1 à P12 après la MEP : déploiement constaté, version servie, clôture des tickets, retour arrière |
 | `REJEU-ET-VERSION.md` | Le rejeu de la CI en détail, version, images publiées, réplique et bail |

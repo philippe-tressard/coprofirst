@@ -363,3 +363,61 @@ Reste ouvert :
 *Fait :* la migration de `health-watch.sh` vers `lib-alert.sh` est **terminée** (le
 script source le module, avec un repli qui journalise si le fichier manque — le
 failover reste opérationnel sans lui, contrainte du chemin critique).
+
+## Ce que `SKILL.md` racontait — sorti le 29/11/2026 (#3189)
+
+La procédure ne garde que ce qui se fait ; le pourquoi de ces cinq passages vit ici,
+mot pour mot.
+
+### « Se resynchroniser avant de committer »
+
+Cette section en portait une troisième copie, avec une ligne fausse — « MEP :
+`MaJ-Hostachy.sh` sur le RPi actif », alors que la MEP est faite par `auto-deploy.sh` et que
+`MaJ-Hostachy.sh` est la **reprise en main** (claude-config#122, 23/09/2026).
+
+### Étape 0 bis — le compte des exigences
+
+Cette ligne disait « deux » au-dessus d'un tableau de trois, et le renvoi de l'en-tête de
+cette skill disait « trois » : trois comptes pour une liste (#122).
+
+Et, en fin de fichier, sous « Avant même le script — l'étape 0 bis » : ce fichier en portait une seconde copie, qui avait recompté « deux » au-dessus de trois
+lignes (#122).
+
+### Étape 0 bis — pourquoi E1 et E3 se tiennent par un test
+
+**E1 — pourquoi cette exigence a besoin d'un test et non d'une consigne** (principe :
+`standards/03-securite.md` §1 ; ici, son instanciation). L'audit du
+26/07/2026 a trouvé l'exigence globalement respectée — 276 endpoints, aucun contrôle
+sur `user.role`, tout par `has_role()` — et pourtant **trois dérives installées sans
+que rien ne les signale** :
+1. `GET /config` filtrait par liste **noire** : 31 clés exposées sans authentification,
+   dont toute la configuration SMTP, l'URL interne du bridge WhatsApp, l'identifiant
+   du groupe privé et un **lien d'invitation fonctionnel** au groupe WhatsApp des
+   résidents. Le motif était correct à cinq clés de configuration ; il est devenu une
+   fuite à mesure qu'elles s'accumulaient, sans que personne ne rouvre le fichier.
+2. `_require_bailleur` dans `routers/bailleur.py`, doublon exact de
+   `require_proprietaire`, hors du module central — 17 endpoints dessus. Un
+   durcissement de la règle centrale ne les aurait pas atteints. **Aggravant :
+   `specs/architecture/api.md` le documentait comme une dépendance officielle** — la
+   spec légitimait la dérive au lieu de la signaler.
+3. Deux contrôles par chaîne littérale (`has_role("admin")`) au lieu de l'enum.
+
+Le point commun : **aucune n'était visible sans rouvrir le fichier concerné**. Une
+exigence, même « critique et prioritaire », ne se maintient pas par la consigne — la
+consigne était là. Elle se maintient par un contrôle qui échoue.
+
+**E3 — pourquoi.** La synchronisation du manuel entre `docs/` et `front/static/`
+n'était qu'une case à cocher : elle a tenu, mais une case ne résiste pas à une
+session pressée, et les résidents auraient lu une version périmée. Les badges du
+README avaient connu la dérive inverse, réelle : Python annoncé « 3.10+ » pour une
+image en 3.12. Ce qui est mécanique est désormais testé (synchronisation des manuels,
+badges Python/Node/CI alignés sur `Dockerfile` et `ci.yml`) ; le fond — le manuel
+décrit-il encore l'application, les specs l'état livré — reste une relecture, à faire
+ici et pas après.
+
+### Après la MEP — `--post-mep`
+
+⚠️ Cette ligne disait « lire les points 1 à 18 » : lancé sans option après la
+fusion, le script concluait « MEP NON AUTORISÉE » sur une MEP réussie, et il
+fallait savoir lesquels de ses échecs ne comptaient pas. Une consigne pour lire
+AUTOUR d'un verdict faux est un contrôle qu'on finit par ne plus lire.
