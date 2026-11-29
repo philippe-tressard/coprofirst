@@ -119,6 +119,8 @@ def test_la_table_est_fermee_par_defaut():
     assert route_ouverte("tv", "GET", "/notifications")
     assert route_ouverte("tv", "GET", "/uploads/tickets/a.jpg")
     assert route_ouverte("tv", "GET", "/uploads/prive/2026/a.pdf")
+    assert route_ouverte("tv", "POST", "/telemetry/collect")
+    assert route_ouverte("montre", "POST", "/telemetry/collect")
     refusees = [
         ("inconnue", "GET", "/notifications"),
         ("", "GET", "/notifications"),
@@ -141,13 +143,25 @@ def test_la_table_est_fermee_par_defaut():
         ("tv", "GET", "/uploads/./tickets/a.jpg"),
         ("tv", "GET", "/uploads//a.jpg"),
         ("tv", "GET", "/ecrans/moi/fil"),
+        #  La mesure d'audience : la TV et la montre d'un compte, jamais l'écran de hall (#3195).
+        ("ecran", "POST", "/telemetry/collect"),
+        ("tv", "GET", "/telemetry/collect"),
+        ("montre", "POST", "/telemetry/dashboard"),
     ]
     for portee, methode, chemin in refusees:
         assert not route_ouverte(portee, methode, chemin), (portee, methode, chemin)
 
 
 def _lit_un_jeton_d_appareil(dependant) -> bool:
-    return resout(dependant, (deps.lecteur_du_compte, deps.ecran_appaire, deps._JETON_APPAREIL))
+    return resout(
+        dependant,
+        (
+            deps.lecteur_du_compte,
+            deps.ecran_appaire,
+            deps.utilisateur_ou_anonyme,
+            deps._JETON_APPAREIL,
+        ),
+    )
 
 
 def test_les_deux_sens_du_cablage():

@@ -10,14 +10,24 @@ de `PORTEES`.
 
 | Portée | Sujet | Routes ouvertes | Émis par | Échéance |
 |---|---|---|---|---|
-| `montre` | un compte (et son installation) | `GET /notifications` | le téléphone connecté (`POST /montres`) | fixe, renouvelée par le téléphone |
+| `montre` | un compte (et son installation) | `GET /notifications` ; la mesure d'audience (#3195) | le téléphone connecté (`POST /montres`) | fixe, renouvelée par le téléphone |
 | `ecran` | un écran de hall, sans personne | `GET /ecrans/moi/affiches`, `/fil` (#3159), `/communaute` (#3160) et leurs images | l'appairage RFC 8628, confirmé par le conseil | glissante : chaque lecture la repousse |
-| `tv` | un compte (et son installation) | les routes de LECTURE du compte que la TV montre : la cloche, le Fil, la Communauté, et les fichiers qu'ils citent (#3182) | l'appairage RFC 8628, confirmé par la personne depuis son profil (`POST /televisions`) | glissante |
+| `tv` | un compte (et son installation) | les routes de LECTURE du compte que la TV montre : la cloche, le Fil, la Communauté, et les fichiers qu'ils citent (#3182) ; la mesure d'audience (#3195) | l'appairage RFC 8628, confirmé par la personne depuis son profil (`POST /televisions`) | glissante |
 
 La portée « tv » ouvre les routes que le compte lit déjà, telles quelles : la TV reçoit
 exactement ce que reçoit son téléphone — aucune route parallèle à tenir en accord.
 Ces routes prennent `deps.lecteur_du_compte` (la session, ou le jeton d'un appareil
 dont le sujet est un compte), jamais `get_current_user`, qui ne lit pas de jeton.
+
+## Une seule écriture : la mesure d'audience (#3195)
+
+La montre et la TV d'un compte comptent leurs pages vues (`POST /telemetry/collect`),
+pour que « App Apple » se répartisse aussi sur Apple TV et Apple Watch — et
+« App Android » sur la TV et la montre. La route est publique (un visiteur y écrit
+déjà) ; le jeton ne fait que RATTACHER le lot à son compte, par
+`deps.utilisateur_ou_anonyme` : le refus de la mesure, posé au profil, vaut alors pour
+l'appareil comme pour le téléphone. L'écran de hall ne l'a pas : il n'a personne
+derrière lui, et ses vues ne seraient pas des consultations.
 
 ## 🔴 La table EST la règle — défaut fermé
 
@@ -113,9 +123,10 @@ def _sujet_tv(session: Session, tv: Television) -> Optional[Utilisateur]:
 #: un appareil : c'est une décision de sécurité, tenue par `test_jetons_appareil.py`.
 PORTEES: dict[str, Portee] = {
     #  La cloche de la personne, en lecture (#2771, arrêté le 16/11/2026) : ni `/auth/me`,
-    #  ni marquage comme lu. La même pour Apple Watch et Wear OS.
+    #  ni marquage comme lu. La même pour Apple Watch et Wear OS. Et ses pages vues, à la
+    #  mesure d'audience (#3195), rattachées au compte.
     "montre": Portee(
-        routes=frozenset({("GET", "/notifications")}),
+        routes=frozenset({("GET", "/notifications"), ("POST", "/telemetry/collect")}),
         duree=timedelta(days=30),
         glissante=False,
         modele=JetonMontre,
@@ -149,6 +160,7 @@ PORTEES: dict[str, Portee] = {
     #  par `forward_auth` sur une installation propre, par la route de l'installation
     #  commune ailleurs. Ni `/auth/me` (le profil, ses coordonnées), ni gestes, ni écriture.
     #  Un visiteur du salon voit ce qui s'affiche : risque accepté (`standards/03` §2 bis).
+    #  Seule écriture : ses pages vues, à la mesure d'audience (#3195), rattachées au compte.
     "tv": Portee(
         routes=frozenset(
             {
@@ -160,6 +172,7 @@ PORTEES: dict[str, Portee] = {
                 ("GET", "/annonces"),
                 ("GET", "/auth/verifier-acces"),
                 ("GET", "/uploads/{cle:path}"),
+                ("POST", "/telemetry/collect"),
             }
         ),
         duree=timedelta(days=30),

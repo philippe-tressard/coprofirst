@@ -18,7 +18,9 @@ profil est honoré ICI comme dans le navigateur.
 Avant #1595, cette route décodait le cookie elle-même — sans `actif` ni
 l'empreinte du mot de passe : une session invalidée restait reconnue. Elle
 prend `utilisateur_ou_anonyme`, la même chaîne que toute route authentifiée,
-qui rend `None` au lieu d'un 401 pour un visiteur.
+qui rend `None` au lieu d'un 401 pour un visiteur. Elle lit aussi le jeton de la TV
+d'un compte et de la montre (#3195) : leurs pages vues sont rattachées à leur compte,
+et le refus du profil vaut pour elles ; l'écran de hall est refusé.
 
 ## Le volume est borné (#1597)
 

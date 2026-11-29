@@ -7,6 +7,9 @@ Par opération (`GET /tickets/{ticket_id}`) :
 - `deprecie` — l'opération est annoncée au retrait (`deprecated=True` sur la route) ;
 - `entree` — ce que le client DOIT envoyer : paramètres requis (`query:nom`,
   `path:nom`…) et champs requis du corps (`corps.nom`) ;
+- `jeton_appareil` — présent (vrai) seulement si l'opération admet le jeton d'un appareil
+  appairé (schéma de sécurité `JetonAppareil`) : une app ne fait envoyer sa montre ou sa
+  TV qu'à un serveur qui l'admet (#3195) ;
 - `reponse` — chaque champ des réponses 2xx, par son chemin (`$.auteur.nom`,
   `$[].id`, `$.{}` pour les valeurs d'un dictionnaire) et son type ; `?` quand il
   peut manquer ou valoir `null`, ` déprécié` quand il est annoncé au retrait
@@ -153,13 +156,26 @@ def _entree(op: dict, defs: dict) -> list[str]:
     return sorted(requises)
 
 
+#: Le schéma de sécurité du jeton d'appareil (`auth/deps_appareil._JETON_APPAREIL`).
+SCHEMA_JETON_APPAREIL = "JetonAppareil"
+
+
+def _jeton_appareil(op: dict) -> dict[str, bool]:
+    """`{"jeton_appareil": True}` si l'opération admet le jeton d'un appareil, sinon rien :
+    la clé n'apparaît que là où elle dit quelque chose, et l'inventaire d'avant reste lu."""
+    admis = any(SCHEMA_JETON_APPAREIL in exigence for exigence in op.get("security", []))
+    return {"jeton_appareil": True} if admis else {}
+
+
 def inventaire(schema: dict) -> dict[str, dict]:
-    """L'inventaire d'un schéma OpenAPI : `{"GET /chemin": {deprecie, entree, reponse}}`."""
+    """L'inventaire d'un schéma OpenAPI :
+    `{"GET /chemin": {deprecie, entree, [jeton_appareil], reponse}}`."""
     defs = schema.get("components", {}).get("schemas", {})
     return {
         f"{methode.upper()} {chemin}": {
             "deprecie": bool(op.get("deprecated")),
             "entree": _entree(op, defs),
+            **_jeton_appareil(op),
             "reponse": _reponse(op, defs),
         }
         for chemin, methodes in sorted(schema.get("paths", {}).items())
@@ -218,6 +234,9 @@ def comparer(reference: dict[str, dict], courant: dict[str, dict]) -> Ecarts:
         for chemin, type_ in avant["reponse"].items():
             if chemin not in apres["reponse"] or not _compatible(type_, apres["reponse"][chemin]):
                 ecarts.retraits.append(f"{cle} → {chemin}")
+        #  Une app qui présente le jeton de sa montre ou de sa TV serait refusée.
+        if avant.get("jeton_appareil") and not apres.get("jeton_appareil"):
+            ecarts.retraits.append(f"{cle} → jeton_appareil")
         neuves = set(apres["entree"]) - set(avant["entree"])
         ecarts.exigences += [f"{cle} ← {e}" for e in sorted(neuves)]
     return ecarts

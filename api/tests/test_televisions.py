@@ -108,13 +108,16 @@ def _contenu(moteur, lecteur_id: int) -> dict:
 
 
 def _chemins(sondage_id: int) -> list[str]:
-    """Le chemin concret de chaque route JSON que la portée « tv » ouvre — les fichiers à
-    part (ils se jugent par l'adresse demandée, `test_les_fichiers_suivent_la_regle…`)."""
+    """Le chemin concret de chaque route JSON de LECTURE que la portée « tv » ouvre — les
+    fichiers à part (ils se jugent par l'adresse demandée, `test_les_fichiers_suivent_la_regle…`),
+    et sa seule écriture aussi, la mesure d'audience (`test_telemetrie_appareil_appaire.py`)."""
     concrets = {
         "/sondages/{sondage_id}": f"/sondages/{sondage_id}",
     }
     fichiers = {"/auth/verifier-acces", "/uploads/{cle:path}"}
-    return sorted(concrets.get(g, g) for _m, g in PORTEES["tv"].routes if g not in fichiers)
+    return sorted(
+        concrets.get(g, g) for m, g in PORTEES["tv"].routes if m == "GET" and g not in fichiers
+    )
 
 
 # ── Ce que la TV reçoit ─────────────────────────────────────────────────────

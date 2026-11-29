@@ -387,7 +387,7 @@ refuse la copie.
   compte, `GET /notifications` seul, émis par le téléphone connecté, `POST /montres`), « écran » (un
   écran de hall sans personne, ses affiches et leurs images, appairé par RFC 8628 et confirmé par
   le conseil, `POST /ecrans`, déprécié) et « tv » (le compte, ses routes de LECTURE telles
-  quelles par `deps.lecteur_du_compte`, confirmée depuis le profil, `POST /televisions`). La table des routes ouvertes vit dans
+  quelles par `deps.lecteur_du_compte`, confirmée depuis le profil, `POST /televisions`) ; montre et TV écrivent leur mesure d'audience, rattachée au compte (`deps.utilisateur_ou_anonyme`, #3195). La table des routes ouvertes vit dans
   `auth/jetons_appareil.PORTEES` ; `deps._appareil_autorise` est la seule porte qui lit
   `Authorization: Bearer` (schéma `JetonAppareil` du contrat) et la relit sur le chemin DEMANDÉ,
   défaut fermé (route ou portée inconnue → 403). Empreinte, échéance (fixe pour la montre,
