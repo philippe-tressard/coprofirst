@@ -41,9 +41,13 @@ ACCES_CADDY_PERIME_S="${ACCES_CADDY_PERIME_S:-3600}"
 #   - `tail -n 50000` borne la lecture (un fichier roulé à 10 Mo en tient ~50 000) ;
 #   - la fenêtre de 24 h se juge sur le `ts` de chaque ligne, jamais sur sa
 #     position : le fichier roule par taille, pas par jour.
+#   - l'âge est borné à 0 : l'heure `m` est lue AVANT que `tail` ait fini, et
+#     une requête servie pendant la lecture porte un `ts` postérieur à `m`. Le
+#     29/11/2026 à 05:51, un âge de -1 s a rendu C36 INCONNU sur un journal
+#     frais (`ok:-1:269:0:0`, que `acces_champs` refuse à raison).
 COLLECT_ACCES='
 if [ -n "$(docker ps -q -f name=hostachy_caddy 2>/dev/null)" ]; then
-echo "acces_caddy=$(docker exec hostachy_caddy tail -n 50000 /var/log/caddy/access.log 2>/dev/null | awk -v m=$(date +%s) "BEGIN{n=0;a=0;b=0;t=0} { if (match(\$0, /\"ts\":[0-9]+/)) { ts=substr(\$0, RSTART+5, RLENGTH-5)+0; if (ts>t) t=ts; if (ts>=m-86400) { n++; if (match(\$0, /\"status\":[0-9]+/)) { s=substr(\$0, RSTART+9, RLENGTH-9)+0; if (s==500||s==504) a++; else if (s>=500) b++ } } } } END{ if (t==0) print \"\"; else print \"ok:\" (m-t) \":\" n \":\" a \":\" b }")"
+echo "acces_caddy=$(docker exec hostachy_caddy tail -n 50000 /var/log/caddy/access.log 2>/dev/null | awk -v m=$(date +%s) "BEGIN{n=0;a=0;b=0;t=0} { if (match(\$0, /\"ts\":[0-9]+/)) { ts=substr(\$0, RSTART+5, RLENGTH-5)+0; if (ts>t) t=ts; if (ts>=m-86400) { n++; if (match(\$0, /\"status\":[0-9]+/)) { s=substr(\$0, RSTART+9, RLENGTH-9)+0; if (s==500||s==504) a++; else if (s>=500) b++ } } } } END{ if (t==0) print \"\"; else { d=m-t; if (d<0) d=0; print \"ok:\" d \":\" n \":\" a \":\" b } }")"
 else
 echo "acces_caddy="
 fi
@@ -130,6 +134,10 @@ X
     #  L'âge est celui de la dernière ligne (100 s) ; la ligne de 1791200000 (500) est HORS fenêtre ;
     #  500 + 504 = 2 erreurs ; un 503 ; cinq requêtes dans la fenêtre.
     t "collecte : âge, requêtes, 500/504, autres 5xx" "ok:100:5:2:1" champ acces_caddy
+    #  L'heure lue précède de 100 s la dernière ligne : âge -100 sans la borne (29/11/2026).
+    date() { echo 1791299800; }
+    t "collecte : ligne servie pendant la lecture (ts > heure lue) → âge 0, jamais négatif" "ok:0:5:2:1" champ acces_caddy
+    date() { echo 1791300000; }
     docker() { case "$1" in ps) echo abc123 ;; exec) printf '' ;; esac; }
     t "collecte : fichier vide ou absent → VIDE (INCONNU)" "" champ acces_caddy
     docker() { case "$1" in ps) : ;; esac; }
