@@ -78,12 +78,13 @@ _DEPS_AUTORISATION = {
     #  L'opérateur de la plateforme (#1750) : supervision technique et base.
     "require_operateur",
     "ma_notification",
-    #  La cloche seule : la session, ou le jeton d'une montre (#2771) —
-    #  `test_jetons_montre.py` refuse qu'une autre route la prenne.
+    #  Une route de lecture du compte qu'une portée ouvre : la session, ou le jeton d'une
+    #  montre ou d'une TV (#2771, #3182) — `test_jetons_montre.py` refuse qu'une route hors
+    #  de la table la prenne.
     "lecteur_du_compte",
-    #  L'écran de hall appairé (#2770) : son jeton, sa portée — `test_jetons_appareil.py`
-    #  balaie toutes les routes et refuse qu'une route hors de la table le prenne.
-    "ecran_appaire",
+    #  L'écran de hall, coupé (#3183) : 401 à tout appelant, sur les lectures que le contrat
+    #  garde pour la 1.2 — `test_ecrans.py`.
+    "ecran_de_hall_coupe",
 }
 
 _VERBES = {"get", "post", "put", "patch", "delete"}
@@ -144,12 +145,11 @@ _PUBLICS_ASSUMES = {
     ("routers/points_conseil_validation.py", "lire_par_lien"),
     ("routers/points_conseil_validation.py", "valider_par_lien"),
     ("routers/points_conseil_validation.py", "commenter_par_lien"),
-    #  L'appairage d'un écran de hall (#2770, RFC 8628) : l'écran n'a encore AUCUN
-    #  jeton, c'est ce qu'il vient chercher. La demande ne rend que deux codes, rien de
-    #  l'installation ; le jeton n'est rendu qu'après la confirmation par un membre du
-    #  conseil CONNECTÉ (`POST /ecrans`, `require_cs_or_admin`), à qui détient le code
-    #  d'appareil (256 bits). Débit plafonné, demandes en attente bornées — tenu par
-    #  `test_ecrans.py`.
+    #  L'appairage d'une TV (RFC 8628, #3182) : la TV n'a encore AUCUN jeton, c'est ce
+    #  qu'elle vient chercher. La demande ne rend que deux codes, rien de l'installation ;
+    #  le jeton n'est rendu qu'après la confirmation par une personne CONNECTÉE, depuis
+    #  son profil (`POST /televisions`), à qui détient le code d'appareil (256 bits).
+    #  Débit plafonné, demandes en attente bornées — tenu par `test_ecrans.py`.
     ("routers/ecrans.py", "demander_appairage"),
     ("routers/ecrans.py", "interroger_appairage"),
     #  ── Hors de `app/routers/` (#2911) : la portée lisait ce seul dossier, et ces

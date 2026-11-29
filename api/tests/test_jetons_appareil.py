@@ -24,7 +24,7 @@ from fastapi.testclient import TestClient
 from app.auth import deps
 from app.auth.jetons_appareil import PORTEES, route_ouverte
 from app.main import app
-from tests.aides_appareils import jeton_d_ecran, jeton_de_montre, jeton_de_tv
+from tests.aides_appareils import jeton_de_montre, jeton_de_tv
 from tests.aides_http import base_http
 from tests.aides_sources import chemin_concret, operations_montees, resout
 
@@ -41,7 +41,7 @@ def moteur(batiments):
 
 
 #: L'émission réelle de chaque portée.
-EMISSIONS = {"montre": jeton_de_montre, "ecran": jeton_d_ecran, "tv": jeton_de_tv}
+EMISSIONS = {"montre": jeton_de_montre, "tv": jeton_de_tv}
 
 
 def _operations() -> list[tuple[str, str]]:
@@ -86,18 +86,15 @@ def test_un_jeton_d_appareil_n_ouvre_que_les_routes_de_sa_portee(moteur, portee)
 
 
 def test_une_route_d_ecriture_refuse_le_jeton_d_appareil(moteur):
-    ecran = TestClient(app, headers={"Authorization": f"Bearer {jeton_d_ecran(moteur)}"})
     montre = TestClient(app, headers={"Authorization": f"Bearer {jeton_de_montre(moteur)}"})
     tv = TestClient(app, headers={"Authorization": f"Bearer {jeton_de_tv(moteur)}"})
-    for appareil in (ecran, montre, tv):
+    for appareil in (montre, tv):
         assert appareil.delete("/ecrans/1").status_code in REFUS
         assert appareil.post("/annonces-hall", json={}).status_code in REFUS
         assert appareil.post("/notifications/tout-marquer-lu").status_code in REFUS
         assert appareil.post("/montres", json={"plateforme": "watchos"}).status_code in REFUS
     #  Une portée ne lit pas les routes de l'autre.
-    assert ecran.get("/notifications").status_code == 403
-    assert montre.get("/ecrans/moi/affiches").status_code == 403
-    assert tv.get("/ecrans/moi/affiches").status_code == 403
+    assert montre.get("/flux").status_code == 403
     #  La TV lit le compte, sans un geste : ni voter, ni répondre, ni marquer comme lu, ni
     #  appairer une autre TV, ni lire le profil.
     for methode, chemin in (
@@ -113,8 +110,7 @@ def test_une_route_d_ecriture_refuse_le_jeton_d_appareil(moteur):
 
 
 def test_la_table_est_fermee_par_defaut():
-    assert route_ouverte("ecran", "GET", "/ecrans/moi/affiches")
-    assert route_ouverte("ecran", "GET", "/ecrans/moi/affiches/3/images/0")
+    assert route_ouverte("tv", "GET", "/sondages/3")
     assert route_ouverte("montre", "GET", "/notifications")
     assert route_ouverte("tv", "GET", "/notifications")
     assert route_ouverte("tv", "GET", "/uploads/tickets/a.jpg")
@@ -124,12 +120,12 @@ def test_la_table_est_fermee_par_defaut():
     refusees = [
         ("inconnue", "GET", "/notifications"),
         ("", "GET", "/notifications"),
-        ("ecran", "POST", "/ecrans/moi/affiches"),
-        ("ecran", "HEAD", "/ecrans/moi/affiches"),
-        ("ecran", "GET", "/ecrans/moi/affiches/"),
-        ("ecran", "GET", "/ecrans/moi/affiches/3/images/0/autre"),
-        ("ecran", "GET", "/ecrans/moi/affiches/3/images/a/b"),
-        ("ecran", "GET", "/ecrans"),
+        #  L'écran de hall, coupé (#3183) : sa portée n'existe plus.
+        ("ecran", "GET", "/ecrans/moi/affiches"),
+        ("tv", "HEAD", "/flux"),
+        ("tv", "GET", "/flux/"),
+        ("tv", "GET", "/sondages/3/autre"),
+        ("tv", "GET", "/ecrans"),
         ("montre", "GET", "/notifications/1"),
         ("montre", "PATCH", "/notifications"),
         ("montre", "GET", "/auth/me"),
@@ -155,12 +151,7 @@ def test_la_table_est_fermee_par_defaut():
 def _lit_un_jeton_d_appareil(dependant) -> bool:
     return resout(
         dependant,
-        (
-            deps.lecteur_du_compte,
-            deps.ecran_appaire,
-            deps.utilisateur_ou_anonyme,
-            deps._JETON_APPAREIL,
-        ),
+        (deps.lecteur_du_compte, deps.utilisateur_ou_anonyme, deps._JETON_APPAREIL),
     )
 
 
@@ -179,33 +170,37 @@ def test_les_deux_sens_du_cablage():
 
 
 def test_la_porte_relit_la_table_meme_sur_une_route_qui_prend_la_dependance(moteur):
-    """Défense en profondeur : une route qui prendrait `ecran_appaire` HORS de la table — un
-    câblage que le test précédent refuse — est refusée quand même, à la requête : la porte
-    relit la table sur le chemin DEMANDÉ, pas sur celui que déclare un sous-routeur."""
+    """Défense en profondeur : une route qui prendrait `lecteur_du_compte` HORS de la table
+    — un câblage que le test précédent refuse — est refusée quand même au jeton, à la
+    requête : la porte relit la table sur le chemin DEMANDÉ, pas sur celui que déclare un
+    sous-routeur."""
     from fastapi import APIRouter, Depends, FastAPI
 
     from app.database import get_session
 
     essai = FastAPI()
-    routeur = APIRouter(prefix="/ecrans")
-    sous = APIRouter(prefix="/moi")
+    routeur = APIRouter(prefix="/sondages")
+    sous = APIRouter(prefix="/{sondage_id}")
 
     @sous.get("/hors-table")
-    def hors_table(_=Depends(deps.ecran_appaire)):
+    def hors_table(_=Depends(deps.lecteur_du_compte)):
         return {"ouvert": True}
 
-    @sous.post("/affiches")
-    def ecriture(_=Depends(deps.ecran_appaire)):
+    @sous.post("/ecrire")
+    def ecriture(_=Depends(deps.lecteur_du_compte)):
         return {"ouvert": True}
 
-    @sous.get("/affiches")
-    def dans_la_table(_=Depends(deps.ecran_appaire)):
+    @sous.get("/lire")
+    def lecture_hors_table(_=Depends(deps.lecteur_du_compte)):
         return {"ouvert": True}
 
     routeur.include_router(sous)
     essai.include_router(routeur)
     essai.dependency_overrides[get_session] = app.dependency_overrides[get_session]
-    http = TestClient(essai, headers={"Authorization": f"Bearer {jeton_d_ecran(moteur)}"})
-    assert http.get("/ecrans/moi/hors-table").status_code == 403
-    assert http.post("/ecrans/moi/affiches").status_code == 403
-    assert http.get("/ecrans/moi/affiches").json() == {"ouvert": True}
+    http = TestClient(essai, headers={"Authorization": f"Bearer {jeton_de_tv(moteur)}"})
+    assert http.get("/sondages/3/hors-table").status_code == 403
+    assert http.post("/sondages/3/ecrire").status_code == 403
+    assert http.get("/sondages/3/lire").status_code == 403
+    #  La même dépendance, sur un chemin que la table ouvre : elle passe.
+    essai.get("/sondages/{sondage_id}")(lambda _=Depends(deps.lecteur_du_compte): {"ouvert": True})
+    assert http.get("/sondages/3").json() == {"ouvert": True}

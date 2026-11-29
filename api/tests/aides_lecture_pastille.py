@@ -1,9 +1,7 @@
 """Le corpus de la pastille de lecture et ses fabriques — lus par plusieurs tests.
 
 `donnees/lecture_pastille.json` dit, cas par cas, QUI lit un objet dans son périmètre et
-hors de lui. `test_lecture_pastille.py` le tient contre les règles du serveur ;
-`test_ecrans_fil.py` et `test_ecrans_communaute.py` y jugent ce qu'un écran de hall peut
-montrer (#3159, #3160). Les fabriques vivent ici, jamais dans un test (`test_aides_de_tests_source_unique.py`).
+hors de lui. `test_lecture_pastille.py` le tient contre les règles du serveur. Les fabriques vivent ici, jamais dans un test (`test_aides_de_tests_source_unique.py`).
 """
 
 from __future__ import annotations

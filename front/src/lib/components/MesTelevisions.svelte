@@ -10,8 +10,7 @@
   La forme est celle des cartes du profil (`PersonnesMasquees`) : la liste en lignes
   (`styles/lignes.css`) et ses trois états (`EtatListe`) ; le geste primaire et la
   boîte de création sont ceux de toute liste (`BoutonNouveau`, `FormulaireCreation`,
-  `ux-patterns` §14) ; le code se saisit par le champ commun aux appairages
-  (`ChampCodeAppairage`), le retrait se confirme en rouge.
+  `ux-patterns` §14) ; le code se saisit par `ChampCodeAppairage`, le retrait se confirme en rouge.
 -->
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';

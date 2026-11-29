@@ -15,7 +15,7 @@ pas fondu dans les urgences : l'urgence s'auto-périme, l'épinglage non.
 
 Elle était écrite QUATRE fois : le site (`estUrgent`, `estEpingle` de `#lib/flux.ts`),
 l'app iOS (`ElementDuFil.urgent`), l'app Android (`ElementDuFil.kt`), et l'écran de hall
-(`ecran_fil.registre_de`, v3.129.0), qui divergeait sur deux points. La plus déployée
+(v3.129.0, coupé depuis #3183), qui divergeait sur deux points. La plus déployée
 prévaut (`standards/02` §4 bis), enrichie d'un cas :
 
 - **urgent** : priorité haute, et soit une actualité, soit une affaire SANS SUITE — la
@@ -28,13 +28,11 @@ prévaut (`standards/02` §4 bis), enrichie d'un cas :
 - **épinglé** : une actualité épinglée. Une affaire suivie épinglée reste au fil, comme sur
   le site, où seule l'actualité porte `meta.epingle`.
 
-`registre_de` est PURE ; ses deux lecteurs lui fournissent ce qu'ils savent :
-`routers/flux.get_flux` depuis la carte (`registre_de_la_carte`), l'écran de hall depuis
-l'affaire (`utils/ecran_fil`). Le plafond (3 urgences) n'est PAS la règle : c'est la taille
-d'un bandeau, propre à chaque écran (l'accueil du site, le hall).
+`registre_de` est PURE ; `routers/flux.get_flux` lui fournit ce que dit la carte
+(`registre_de_la_carte`). Le plafond (3 urgences) n'est PAS la règle : c'est la taille d'un
+bandeau, propre à chaque écran (l'accueil du site, la TV).
 
-🔒 `test_registre_fil.py` : la table de vérité, l'écran de hall et le Fil d'un même objet
-rendent le même registre, et `TYPES_DE_SUITE` est ce que le Fil compte comme une suite.
+🔒 `test_registre_fil.py` : la table de vérité, et `TYPES_DE_SUITE` est ce que le Fil compte comme une suite.
 """
 
 from __future__ import annotations

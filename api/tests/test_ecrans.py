@@ -1,14 +1,15 @@
-"""L'écran de hall : appairage RFC 8628, ce qu'il montre, son retrait (#2770).
+"""L'appairage RFC 8628 de la TV, et la COUPURE des écrans de hall (#3182, #3183).
 
-Les routes passent par la VRAIE authentification (`aides_http`) : le conseil confirme
-par sa session, l'écran lit par `Authorization: Bearer`. Ce qui est servi à l'écran se
-LIT — clés, valeurs, absences (`standards/04` §14) —, jamais le seul 200 : c'est un lieu
-lu par tous (`standards/03` §2 bis).
+L'écran de hall (#2770) est coupé : ses jetons sont révoqués par la 0357 (lignes gardées,
+archivées), sa portée a quitté la table, et les routes que le contrat garde pour la 1.2
+ne servent plus rien. Ce qui se lit ici est ce qui est REÇU (`standards/04` §14) : un
+ancien jeton d'écran reçoit 401 partout, la confirmation du conseil reçoit 410.
+
+La confirmation par le profil, ce que la TV lit et son cycle de vie : `test_televisions.py`.
 """
 
 from __future__ import annotations
 
-import json
 from datetime import timedelta
 
 import pytest
@@ -16,23 +17,18 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.auth.appairage_ecran import DEMANDES_EN_COURS_MAX, INTERVALLE, purger_demandes
-from app.auth.empreinte_jeton import est_empreinte
-from app.auth.jetons_appareil import PORTEES
+from app.auth.empreinte_jeton import empreinte, est_empreinte
+from app.auth.jetons_appareil import PORTEES, nouveau_brut
 from app.main import app
-from app.models.annonce_hall import AnnonceHall
 from app.models.core import RoleUtilisateur
-from app.models.ecrans import AppairageEcran, Ecran
+from app.models.ecrans import AppairageEcran, Ecran, Television
 from app.utils import horloge
-from tests.aides_appareils import jeton_d_ecran
-from tests.aides_base import compte
+from tests import aides_migrations
+from tests.aides_base import moteur_de_test
 from tests.aides_http import base_http, client_http
 
 CS = RoleUtilisateur.conseil_syndical
-#: Ce qui ne doit JAMAIS paraître dans le hall : l'auteur, les destinataires, la trace.
-AUTEUR = "Zorglubienne"
-DESTINATAIRE = "destinataire@example.com"
-#: La liste blanche de ce qu'un écran reçoit d'une affiche — exacte.
-CHAMPS_ECRAN = {"id", "titre", "message", "format", "images", "envoyee_le", "creee_le"}
+_0357 = aides_migrations.charger_migration("0357")
 
 
 @pytest.fixture()
@@ -41,100 +37,157 @@ def moteur(batiments):
         yield m
 
 
-@pytest.fixture()
-def bat(batiments):
-    """Les codes de périmètre des deux premiers bâtiments."""
-    return f"bat:{batiments[0]}", f"bat:{batiments[1]}"
-
-
-def _ecran(moteur, brut: str) -> TestClient:
+def _porteur(brut: str) -> TestClient:
     return TestClient(app, headers={"Authorization": f"Bearer {brut}"})
 
 
-def _affiche(moteur, titre: str, perimetres: list[str] | str, **champs) -> int:
+def _ecran_d_avant(moteur) -> str:
+    """Un écran de hall appairé AVANT la coupure, son jeton encore dans les délais."""
+    brut = nouveau_brut()
     with Session(moteur) as s:
-        auteur = compte(s, prefixe="auteur", nom=AUTEUR, prenom="Test")
-        a = AnnonceHall(
-            titre=titre,
-            message='<p>Coupure <b>d\'eau</b></p><script>alert(1)</script><img src=x onerror="alert(2)">',
-            perimetre_cible=perimetres if isinstance(perimetres, str) else json.dumps(perimetres),
-            destinataires=json.dumps([DESTINATAIRE]),
-            auteur_id=auteur.id,
-            envoye_le=horloge.maintenant(),
-            **champs,
+        s.add(
+            Ecran(
+                nom="Hall bât. 2",
+                perimetre="résidence",
+                empreinte=empreinte(brut),
+                expire_le=horloge.maintenant() + timedelta(days=20),
+            )
         )
-        s.add(a)
         s.commit()
-        return a.id
+    return brut
 
 
-# ── L'appairage ─────────────────────────────────────────────────────────────
+# ── La coupure ──────────────────────────────────────────────────────────────
 
 
-def test_l_appairage_rfc_8628_de_bout_en_bout(moteur, bat):
-    ecran = TestClient(app)
-    demande = ecran.post("/ecrans/appairage")
+def test_un_ancien_jeton_d_ecran_recoit_401_partout(moteur):
+    assert "ecran" not in PORTEES, "la portée de l'écran de hall est encore dans la table"
+    ecran = _porteur(_ecran_d_avant(moteur))
+    for chemin in ("/ecrans/moi/affiches", "/ecrans/moi/affiches/1/images/0", "/notifications"):
+        assert ecran.get(chemin).status_code == 401, chemin
+    #  Les lectures d'écran que le contrat garde : 401 à tout appelant, même connecté.
+    conseil, _ = client_http(moteur, CS)
+    assert conseil.get("/ecrans/moi/affiches").status_code == 401
+
+
+def test_le_conseil_n_appaire_plus_ni_ne_voit_d_ecran(moteur):
+    _ecran_d_avant(moteur)
+    code = TestClient(app).post("/ecrans/appairage").json()["code_court"]
+    conseil, _ = client_http(moteur, CS)
+    assert conseil.get("/ecrans").json() == []
+    r = conseil.post("/ecrans", json={"code_court": code, "nom": "Hall", "perimetre": "résidence"})
+    assert r.status_code == 410 and "profil" in r.json()["detail"]
+    assert conseil.delete("/ecrans/1").status_code == 404
+    #  Le code est intact : seule la personne, depuis son profil, le confirme.
+    with Session(moteur) as s:
+        assert s.exec(select(AppairageEcran)).one().confirme_le is None
+    resident, _ = client_http(moteur, RoleUtilisateur.résident)
+    assert resident.get("/ecrans").status_code == 403
+
+
+def test_la_migration_archive_les_ecrans_et_se_defait():
+    moteur = moteur_de_test()
+    with Session(moteur) as s:
+        for n in range(2):
+            s.add(
+                Ecran(
+                    nom=f"Hall {n}",
+                    perimetre="résidence",
+                    empreinte=f"e{n}",
+                    expire_le=horloge.maintenant() + timedelta(days=1),
+                )
+            )
+        s.commit()
+
+    aides_migrations.jouer_pas(moteur, _0357.upgrade)
+    with Session(moteur) as s:
+        coupes = s.exec(select(Ecran)).all()
+        assert len(coupes) == 2, "une ligne d'écran a été supprimée"
+        assert all(e.coupe_le is not None for e in coupes)
+        premiere = coupes[0].coupe_le
+    aides_migrations.jouer_pas(moteur, _0357.upgrade)  # rejouée : rien ne bouge
+    with Session(moteur) as s:
+        assert s.exec(select(Ecran)).first().coupe_le == premiere
+
+    aides_migrations.jouer_pas(moteur, _0357.downgrade)
+    with Session(moteur) as s:
+        assert [e.coupe_le for e in s.exec(select(Ecran)).all()] == [None, None]
+    moteur.dispose()
+
+
+# ── L'appairage RFC 8628, au service de la TV ───────────────────────────────
+
+
+def test_l_appairage_rfc_8628_de_bout_en_bout(moteur):
+    tv = TestClient(app)
+    demande = tv.post("/ecrans/appairage")
     assert demande.status_code == 200
     corps = demande.json()
     #  Rien sur l'installation : les deux codes, la durée, l'intervalle — et rien d'autre.
     assert set(corps) == {"code_appareil", "code_court", "expire_dans", "intervalle"}
     assert corps["intervalle"] == INTERVALLE and corps["expire_dans"] == 600
     interroger = {"code_appareil": corps["code_appareil"]}
-    #  Avant le geste du conseil : en attente ; trop tôt ensuite : ralentir.
-    r = ecran.post("/ecrans/appairage/jeton", json=interroger)
+    #  Avant le geste du profil : en attente ; trop tôt ensuite : ralentir.
+    r = tv.post("/ecrans/appairage/jeton", json=interroger)
     assert (r.status_code, r.json()["detail"]) == (400, "en_attente")
-    r = ecran.post("/ecrans/appairage/jeton", json=interroger)
+    r = tv.post("/ecrans/appairage/jeton", json=interroger)
     assert (r.status_code, r.json()["detail"]) == (400, "ralentir")
-    #  Le conseil confirme — le code court se saisit sans tiret, en minuscules.
-    conseil, _ = client_http(moteur, CS)
+    #  La personne confirme — le code court se saisit sans tiret, en minuscules.
+    personne, _ = client_http(moteur, RoleUtilisateur.résident)
     saisi = corps["code_court"].replace("-", "").lower()
-    r = conseil.post(
-        "/ecrans", json={"code_court": saisi, "nom": "Hall bât. 2", "perimetre": bat[1]}
+    assert (
+        personne.post("/televisions", json={"code_court": saisi, "nom": "salon"}).status_code == 201
     )
-    assert r.status_code == 201 and r.json()["nom"] == "Hall bât. 2"
     #  Une seconde confirmation du même code ne vaut rien.
-    r = conseil.post("/ecrans", json={"code_court": saisi, "nom": "Autre", "perimetre": bat[0]})
+    r = personne.post("/televisions", json={"code_court": saisi, "nom": "autre"})
     assert r.status_code == 404
     with Session(moteur) as s:
         d = s.exec(select(AppairageEcran)).one()
         d.interroge_le = horloge.maintenant() - timedelta(minutes=1)
         s.add(d)
         s.commit()
-    r = ecran.post("/ecrans/appairage/jeton", json=interroger)
-    assert r.status_code == 200, r.text
+    r = tv.post("/ecrans/appairage/jeton", json=interroger)
+    assert r.status_code == 200 and r.json()["portee"] == "tv", r.text
     jeton = r.json()["jeton"]
-    assert _ecran(moteur, jeton).get("/ecrans/moi/affiches").status_code == 200
+    assert _porteur(jeton).get("/notifications").status_code == 200
     #  Le jeton n'est rendu qu'une fois : la demande a disparu.
-    r = ecran.post("/ecrans/appairage/jeton", json=interroger)
+    r = tv.post("/ecrans/appairage/jeton", json=interroger)
     assert (r.status_code, r.json()["detail"]) == (400, "inconnu")
     #  Rien en clair : les codes et le jeton ne vivent que par leur empreinte.
     with Session(moteur) as s:
-        (e,) = s.exec(select(Ecran)).all()
-        assert est_empreinte(e.empreinte) and e.empreinte != jeton
+        (t,) = s.exec(select(Television)).all()
+        assert est_empreinte(t.empreinte) and t.empreinte != jeton
         assert s.exec(select(AppairageEcran)).all() == []
+        assert s.exec(select(Ecran)).all() == [], "l'appairage a fait naître un écran de hall"
 
 
-def test_seul_le_conseil_confirme_un_code_et_un_code_faux_ne_dit_rien(moteur, bat):
-    code = TestClient(app).post("/ecrans/appairage").json()["code_court"]
-    resident, _ = client_http(moteur, RoleUtilisateur.propriétaire)
-    corps = {"code_court": code, "nom": "Hall", "perimetre": bat[0]}
-    assert resident.post("/ecrans", json=corps).status_code == 403
-    assert TestClient(app).post("/ecrans", json=corps).status_code == 401
-    conseil, _ = client_http(moteur, CS)
-    assert conseil.post("/ecrans", json={**corps, "code_court": "BBBB-BBBB"}).status_code == 404
-    assert conseil.post("/ecrans", json={**corps, "perimetre": "nulle-part"}).status_code == 422
+def test_une_demande_confirmee_par_le_conseil_avant_la_coupure_ne_rend_rien(moteur):
+    """Une demande que le conseil a confirmée juste avant la MEP (un périmètre, aucun
+    compte) ne fait plus naître d'écran : elle se perd, et la TV recommence."""
+    tv = TestClient(app)
+    corps = tv.post("/ecrans/appairage").json()
+    with Session(moteur) as s:
+        d = s.exec(select(AppairageEcran)).one()
+        d.nom, d.perimetre, d.confirme_le = "Hall", "résidence", horloge.maintenant()
+        s.add(d)
+        s.commit()
+    r = tv.post("/ecrans/appairage/jeton", json={"code_appareil": corps["code_appareil"]})
+    assert (r.status_code, r.json()["detail"]) == (400, "inconnu")
+    with Session(moteur) as s:
+        assert s.exec(select(Ecran)).all() == []
 
 
-def test_une_demande_echue_ne_se_confirme_plus_et_se_purge(moteur, bat):
+def test_une_demande_echue_ne_se_confirme_plus_et_se_purge(moteur):
     code = TestClient(app).post("/ecrans/appairage").json()["code_court"]
     with Session(moteur) as s:
         d = s.exec(select(AppairageEcran)).one()
         d.expire_le = horloge.maintenant() - timedelta(seconds=1)
         s.add(d)
         s.commit()
-    conseil, _ = client_http(moteur, CS)
-    corps = {"code_court": code, "nom": "Hall", "perimetre": bat[0]}
-    assert conseil.post("/ecrans", json=corps).status_code == 404
+    personne, _ = client_http(moteur, RoleUtilisateur.résident)
+    assert (
+        personne.post("/televisions", json={"code_court": code, "nom": "salon"}).status_code == 404
+    )
     with Session(moteur) as s:
         assert purger_demandes(s, horloge.maintenant()) == 1
 
@@ -151,91 +204,3 @@ def test_les_demandes_anonymes_sont_plafonnees(moteur):
             )
         s.commit()
     assert TestClient(app).post("/ecrans/appairage").status_code == 429
-
-
-# ── Ce que l'écran montre — lu, pas supposé ─────────────────────────────────
-
-
-def test_l_ecran_ne_recoit_que_les_affiches_de_son_perimetre_et_rien_de_personnel(moteur, bat):
-    pour_tous = _affiche(moteur, "Coupure d'eau", ["résidence"])
-    pour_son_bat = _affiche(moteur, "Ascenseur", [bat[1]])
-    _affiche(moteur, "Autre bâtiment", [bat[0]])
-    _affiche(moteur, "Sous son bâtiment", [f"{bat[1]}/toit"])
-    _affiche(moteur, "Archivée", ["résidence"], archivee=True)
-    _affiche(moteur, "Illisible", "pas du json")
-    ecran = _ecran(moteur, jeton_d_ecran(moteur, perimetre=bat[1]))
-    r = ecran.get("/ecrans/moi/affiches")
-    assert r.status_code == 200
-    recues = r.json()
-    assert sorted(a["id"] for a in recues) == sorted([pour_tous, pour_son_bat]), recues
-    for a in recues:
-        assert set(a) == CHAMPS_ECRAN, a
-        #  Le message est assaini par le serveur ; le texte reste.
-        assert "<script" not in a["message"] and "onerror" not in a["message"]
-        assert "Coupure" in a["message"] and "<b>" in a["message"]
-    brut = r.text
-    for interdit in (AUTEUR, DESTINATAIRE, "destinataires", "auteur", "peut_"):
-        assert interdit not in brut, f"« {interdit} » servi à l'écran du hall"
-
-
-def test_l_ecran_lit_les_images_de_ses_affiches_et_aucune_autre(moteur, bat, disque_jetable):
-    (disque_jetable / "annonces").mkdir()
-    (disque_jetable / "annonces" / "photo.jpg").write_bytes(b"\xff\xd8\xff\xe0jpeg")
-    (disque_jetable / "annonces" / "note.txt").write_text("secret")
-    images = json.dumps(["/uploads/annonces/photo.jpg", "/uploads/annonces/note.txt"])
-    visible = _affiche(moteur, "Visible", [bat[1]], images_json=images)
-    cachee = _affiche(moteur, "Ailleurs", [bat[0]], images_json=images)
-    ecran = _ecran(moteur, jeton_d_ecran(moteur, perimetre=bat[1]))
-    (lue,) = ecran.get("/ecrans/moi/affiches").json()
-    assert lue["images"] == [
-        f"/ecrans/moi/affiches/{visible}/images/0",
-        f"/ecrans/moi/affiches/{visible}/images/1",
-    ]
-    r = ecran.get(lue["images"][0])
-    assert r.status_code == 200 and r.content == b"\xff\xd8\xff\xe0jpeg"
-    assert r.headers["content-type"].startswith("image/")
-    #  Un fichier qui n'est pas une image, une affiche d'ailleurs, un rang hors liste : 404.
-    assert ecran.get(lue["images"][1]).status_code == 404
-    assert ecran.get(f"/ecrans/moi/affiches/{cachee}/images/0").status_code == 404
-    assert ecran.get(f"/ecrans/moi/affiches/{visible}/images/7").status_code == 404
-
-
-# ── Le conseil voit, retire ; le jeton suit ─────────────────────────────────
-
-
-def test_le_conseil_voit_la_derniere_lecture_et_retire_l_ecran(moteur, bat):
-    brut = jeton_d_ecran(moteur, perimetre=bat[1], nom="Hall B")
-    conseil, _ = client_http(moteur, CS)
-    (avant,) = conseil.get("/ecrans").json()
-    assert avant["vu_le"] is None and avant["nom"] == "Hall B" and "jeton" not in avant
-    assert "empreinte" not in avant and avant["echu"] is False
-    assert _ecran(moteur, brut).get("/ecrans/moi/affiches").status_code == 200
-    (apres,) = conseil.get("/ecrans").json()
-    assert apres["vu_le"] is not None
-    resident, _ = client_http(moteur, RoleUtilisateur.propriétaire)
-    assert resident.get("/ecrans").status_code == 403
-    assert resident.delete(f"/ecrans/{apres['id']}").status_code == 403
-    assert conseil.delete(f"/ecrans/{apres['id']}").status_code == 204
-    assert _ecran(moteur, brut).get("/ecrans/moi/affiches").status_code == 401
-    assert conseil.get("/ecrans").json() == []
-
-
-def test_l_echeance_est_glissante_et_un_ecran_echu_ne_lit_plus(moteur, bat):
-    brut = jeton_d_ecran(moteur, perimetre=bat[1])
-    with Session(moteur) as s:
-        e = s.exec(select(Ecran)).one()
-        e.expire_le = horloge.maintenant() + timedelta(days=1)
-        s.add(e)
-        s.commit()
-    assert _ecran(moteur, brut).get("/ecrans/moi/affiches").status_code == 200
-    duree = PORTEES["ecran"].duree
-    with Session(moteur) as s:
-        e = s.exec(select(Ecran)).one()
-        assert duree - timedelta(minutes=1) < e.expire_le - horloge.maintenant() <= duree
-        e.expire_le = horloge.maintenant() - timedelta(seconds=1)
-        s.add(e)
-        s.commit()
-    assert _ecran(moteur, brut).get("/ecrans/moi/affiches").status_code == 401
-    conseil, _ = client_http(moteur, CS)
-    (lu,) = conseil.get("/ecrans").json()
-    assert lu["echu"] is True
