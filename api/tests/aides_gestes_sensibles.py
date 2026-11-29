@@ -80,14 +80,19 @@ GESTES_SENSIBLES = {
     "présentée (#2365) — qui la présente l'a prise dans le faux `.env.bak` ; S6 en fait un FAIL",
     ("routers/ecrans.py", "confirmer_appairage"): "un écran de hall appairé (#2770) : un "
     "appareil sans personne derrière lui lira les affiches, et la ligne nomme qui l'a admis",
-    ("routers/ecrans.py", "interroger_appairage"): "l'écran qui retire son jeton — "
-    "l'instant où l'appareil commence à lire, sans acteur humain (#2770)",
+    ("routers/ecrans.py", "interroger_appairage"): "l'écran ou la TV qui retire son jeton — "
+    "l'instant où l'appareil commence à lire, sans acteur humain (#2770, #3182)",
     ("routers/ecrans.py", "retirer_ecran"): "un écran retiré : son jeton cesse de servir, "
     "et la ligne dit qui l'a coupé et quand",
     ("routers/montres.py", "emettre_montre"): "une montre reliée au compte (#2771) : un "
     "jeton de plus qui lit la cloche hors du téléphone, sans biométrie",
     ("routers/montres.py", "retirer_montre"): "une montre retirée par son porteur — la "
     "fin de la fenêtre qu'ouvrait la ligne `montre_reliee`",
+    ("routers/televisions.py", "appairer_television"): "la TV d'un compte appairée depuis "
+    "son profil (#3182) : un appareil de plus lira ce que le compte voit, devant qui passe "
+    "dans la pièce — la ligne nomme le compte qui l'a admise",
+    ("routers/televisions.py", "retirer_television"): "une TV retirée par son compte — la "
+    "fin de la fenêtre qu'ouvrait la ligne `television_appairee`",
     ("utils/demande_suppression.py", "deposer_demande"): "la suppression de son compte "
     "demandée (#2699), ou refusée sur un mot de passe faux — sur un compte volé, le premier "
     "geste pour effacer ses traces",

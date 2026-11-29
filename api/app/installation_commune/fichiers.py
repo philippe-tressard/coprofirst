@@ -16,8 +16,8 @@ copropriété ».
 
 Ce que la route garantit, à l'image du `Caddyfile` :
 
-- une SESSION valide de la copropriété servie (`get_current_user`) — le jeton d'une
-  autre est refusé, son secret diffère (§5.3) ;
+- une SESSION valide de la copropriété servie, ou le jeton d'une de ses TV
+  (`lecteur_du_compte`, #3182) — le jeton d'une autre est refusé, son secret diffère (§5.3) ;
 - la clé ne sort jamais de la racine de la copropriété (`stockage.cle_valide`, puis
   `chemin`, borné même à travers un lien) ;
 - les dossiers qui ne se servent JAMAIS en direct (`stockage.JAMAIS_SERVIS` : la
@@ -42,7 +42,7 @@ from fastapi.responses import FileResponse
 from sqlmodel import Session
 
 from app import contexte
-from app.auth.deps import get_current_user
+from app.auth.deps import lecteur_du_compte
 from app.database import get_session
 from app.models.core import Utilisateur
 from app.utils.limiter import LIMITE_CONTROLE_FICHIER, limiter
@@ -62,7 +62,7 @@ def servir_fichier(
     request: Request,
     cle: str,
     session: Session = Depends(get_session),
-    user: Utilisateur = Depends(get_current_user),
+    user: Utilisateur = Depends(lecteur_du_compte),
 ) -> FileResponse:
     """Le fichier `cle` de la copropriété servie, à une session de CETTE copropriété."""
     chemin = present_ou_404(_chemin_servi(cle), "Fichier introuvable sur le serveur")

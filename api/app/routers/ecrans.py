@@ -15,12 +15,19 @@ Trois publics, trois portes :
 
 Le client TypeScript (`#lib/api/ecrans.ts`) ne connaît que les routes du conseil ;
 l'app Apple TV génère le sien du contrat publié (#2456).
+
+🔴 **Dépréciées au contrat depuis #3182** : les routes du conseil et celles de l'écran
+appairé. L'Apple TV devient celle d'un compte, appairée depuis son profil
+(`routers/televisions`), et lit les routes de lecture du compte (portée « tv »). Elles
+restent servies tant que l'app TV qui lit « tv » n'est pas publiée ; leur retrait, et la
+coupure des écrans appairés, viennent ensuite. La demande et l'interrogation
+d'appairage restent : elles servent aussi la TV.
 """
 
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import FileResponse
@@ -29,6 +36,7 @@ from sqlmodel import Session, delete, select
 
 from app.auth import appairage_ecran
 from app.auth.deps import ecran_appaire, require_cs_or_admin
+from app.auth.jetons_appareil import portee_de
 from app.contrat import REPONSE_FICHIER
 from app.database import get_session
 from app.models.core import Utilisateur
@@ -75,10 +83,13 @@ class Interrogation(BaseModel):
 
 
 class JetonEcran(BaseModel):
-    """Le jeton de l'écran, rendu UNE fois ; à présenter en `Authorization: Bearer`."""
+    """Le jeton de l'appareil, rendu UNE fois ; à présenter en `Authorization: Bearer`."""
 
     jeton: str
     expire_le: datetime
+    #  Ce que le jeton ouvre (#3182) : `ecran` (le hall, `/ecrans/moi/*`) ou `tv` (les
+    #  routes de lecture du compte qui l'a confirmé) — `auth/jetons_appareil.PORTEES`.
+    portee: Literal["ecran", "tv"]
 
 
 class Confirmation(BaseModel):
@@ -143,24 +154,34 @@ def demander_appairage(request: Request, session: Session = Depends(get_session)
 def interroger_appairage(
     request: Request, body: Interrogation, session: Session = Depends(get_session)
 ):
-    """L'écran échange son code d'appareil contre son jeton, une fois le code confirmé.
+    """L'appareil échange son code d'appareil contre son jeton, une fois le code confirmé —
+    par le conseil (un écran de hall) ou depuis un profil (une TV, #3182) : `portee` le dit.
 
     Sinon 400, et `detail` dit quoi faire : `en_attente` (réinterroger après
     l'intervalle), `ralentir` (l'intervalle a grandi de 5 s), `inconnu` (recommencer).
     """
-    ecran, brut, raison = appairage_ecran.echanger(
+    appareil, brut, raison = appairage_ecran.echanger(
         session, body.code_appareil, horloge.maintenant()
     )
-    if ecran is None or brut is None:
+    if appareil is None or brut is None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=raison)
-    journaliser_securite("ecran_relie", cible_id=ecran.id, detail=f"écran {ecran.id}")
-    return JetonEcran(jeton=brut, expire_le=ecran.expire_le)
+    portee = portee_de(appareil)
+    if portee == "tv":
+        journaliser_securite(
+            "television_reliee",
+            acteur_id=appareil.utilisateur_id,
+            cible_id=appareil.id,
+            detail=f"tv {appareil.id}",
+        )
+    else:
+        journaliser_securite("ecran_relie", cible_id=appareil.id, detail=f"écran {appareil.id}")
+    return JetonEcran(jeton=brut, expire_le=appareil.expire_le, portee=portee)
 
 
 # ── Le conseil syndical ─────────────────────────────────────────────────────
 
 
-@router.get("", response_model=list[EcranLu])
+@router.get("", response_model=list[EcranLu], deprecated=True)
 @limiter.limit(LIMITE_LECTURE_AUTHENTIFIEE)
 def lister_ecrans(
     request: Request,
@@ -173,7 +194,7 @@ def lister_ecrans(
     return [_lu(e, maintenant) for e in ecrans]
 
 
-@router.post("", response_model=AppairageConfirme, status_code=201)
+@router.post("", response_model=AppairageConfirme, status_code=201, deprecated=True)
 @limiter.limit(LIMITE_SECRET_EPROUVE)
 def confirmer_appairage(
     request: Request,
@@ -187,7 +208,7 @@ def confirmer_appairage(
         raise HTTPException(status_code=422, detail="Périmètre inconnu")
     demande = present_ou_404(
         appairage_ecran.confirmer(
-            session, body.code_court, body.nom.strip(), noeud.code, horloge.maintenant()
+            session, body.code_court, body.nom.strip(), horloge.maintenant(), perimetre=noeud.code
         ),
         "Code inconnu ou expiré — affichez un nouveau code sur l'écran.",
     )
@@ -201,7 +222,7 @@ def confirmer_appairage(
     )
 
 
-@router.delete("/{ecran_id}", status_code=204, response_class=Response)
+@router.delete("/{ecran_id}", status_code=204, response_class=Response, deprecated=True)
 @limiter.limit(LIMITE_SESSION)
 def retirer_ecran(
     request: Request,
@@ -222,7 +243,7 @@ def retirer_ecran(
 # ── L'écran appairé : sa portée, et rien d'autre ────────────────────────────
 
 
-@router.get("/moi/affiches", response_model=list[AfficheEcran])
+@router.get("/moi/affiches", response_model=list[AfficheEcran], deprecated=True)
 @limiter.limit(LIMITE_LECTURE_AUTHENTIFIEE)
 def affiches_de_mon_ecran(
     request: Request,
@@ -237,6 +258,7 @@ def affiches_de_mon_ecran(
     "/moi/affiches/{affiche_id}/images/{rang}",
     response_class=FileResponse,
     responses=REPONSE_FICHIER,
+    deprecated=True,
 )
 @limiter.limit(LIMITE_CONTROLE_FICHIER)
 def image_d_une_affiche(
@@ -253,7 +275,7 @@ def image_d_une_affiche(
     return FileResponse(fichier, media_type=type_mime)
 
 
-@router.get("/moi/fil", response_model=list[ElementFilEcran])
+@router.get("/moi/fil", response_model=list[ElementFilEcran], deprecated=True)
 @limiter.limit(LIMITE_LECTURE_AUTHENTIFIEE)
 def fil_de_mon_ecran(
     request: Request,
@@ -269,6 +291,7 @@ def fil_de_mon_ecran(
     "/moi/fil/{element_id}/photos/{rang}",
     response_class=FileResponse,
     responses=REPONSE_FICHIER,
+    deprecated=True,
 )
 @limiter.limit(LIMITE_CONTROLE_FICHIER)
 def photo_d_un_element_du_fil(
@@ -285,7 +308,7 @@ def photo_d_un_element_du_fil(
     return FileResponse(fichier, media_type=type_mime)
 
 
-@router.get("/moi/communaute", response_model=CommunauteEcran)
+@router.get("/moi/communaute", response_model=CommunauteEcran, deprecated=True)
 @limiter.limit(LIMITE_LECTURE_AUTHENTIFIEE)
 def communaute_de_mon_ecran(
     request: Request,
@@ -301,6 +324,7 @@ def communaute_de_mon_ecran(
     "/moi/communaute/annonces/{annonce_id}/photos/{rang}",
     response_class=FileResponse,
     responses=REPONSE_FICHIER,
+    deprecated=True,
 )
 @limiter.limit(LIMITE_CONTROLE_FICHIER)
 def photo_de_l_annonce_a_la_une(

@@ -22,10 +22,28 @@ qui l'annonce, et une annonce dont la cible servie n'est pas dépréciée.
 from __future__ import annotations
 
 #: cible → (version de l'application qui l'annonce, pourquoi)
+#: L'écran de hall cède la place à la TV d'un compte (#3182, décision du 28/11/2026) :
+#: l'appairage par le conseil et la lecture `/ecrans/moi/*` se retirent quand l'app TV
+#: qui lit la portée « tv » est publiée (coprofirst-ios#443) et que le plancher des
+#: apps a quitté la 1.2 (`circulation.EN_CIRCULATION`).
+_ECRAN_DE_HALL = (
+    "remplacé par la TV d'un compte, appairée depuis son profil (POST /televisions), qui "
+    "lit les routes de lecture du compte (portée « tv », #3182)"
+)
+
 RETRAITS: dict[str, tuple[str, str]] = {
     "GET /prestataires/{p_id}/affaires": (
         "3.100.0",
         "remplacée par GET /prestataires/affaires-a-noter, qui propose toutes les affaires "
         "(noter une affaire où le prestataire n'intervient pas encore)",
     ),
+    "GET /ecrans": ("3.131.0", _ECRAN_DE_HALL),
+    "POST /ecrans": ("3.131.0", _ECRAN_DE_HALL),
+    "DELETE /ecrans/{ecran_id}": ("3.131.0", _ECRAN_DE_HALL),
+    "GET /ecrans/moi/affiches": ("3.131.0", _ECRAN_DE_HALL),
+    "GET /ecrans/moi/affiches/{affiche_id}/images/{rang}": ("3.131.0", _ECRAN_DE_HALL),
+    "GET /ecrans/moi/fil": ("3.131.0", _ECRAN_DE_HALL),
+    "GET /ecrans/moi/fil/{element_id}/photos/{rang}": ("3.131.0", _ECRAN_DE_HALL),
+    "GET /ecrans/moi/communaute": ("3.131.0", _ECRAN_DE_HALL),
+    "GET /ecrans/moi/communaute/annonces/{annonce_id}/photos/{rang}": ("3.131.0", _ECRAN_DE_HALL),
 }

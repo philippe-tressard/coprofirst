@@ -21,7 +21,7 @@ from app.models.jetons import JetonMontre
 from app.utils import horloge
 from app.utils.suppression_compte import supprimer_compte
 from tests.aides_http import base_http, client_http
-from tests.aides_sources import routes_declarees
+
 
 PROPRIO = RoleUtilisateur.propriétaire
 #: La durée de vie du jeton d'une montre — une ligne de la table commune (#2770).
@@ -68,17 +68,27 @@ def test_la_montre_lit_la_cloche_et_rien_d_autre(moteur, plateforme):
     assert montre.post("/montres", json={"plateforme": plateforme}).status_code == 401
 
 
-def test_aucune_autre_route_ne_prend_la_dependance_de_la_cloche():
-    """La portée tient à ce qu'UNE route accepte le jeton : toute autre le refuse."""
-    from app.auth.deps import lecteur_de_la_cloche
+def test_seules_les_routes_d_une_portee_de_compte_prennent_la_dependance():
+    """La portée tient à ce que SEULES les routes ouvertes à un appareil de compte — la
+    montre, la TV (#3182) — acceptent le jeton : toute autre le refuse. Le jeton d'une
+    montre n'y lit que la cloche : la table le borne (`test_jetons_appareil.py`)."""
+    from app.auth.deps import lecteur_du_compte
+    from app.auth.jetons_appareil import PORTEES
 
     def prend(dependant) -> bool:
-        return any(d.call is lecteur_de_la_cloche or prend(d) for d in dependant.dependencies)
+        return any(d.call is lecteur_du_compte or prend(d) for d in dependant.dependencies)
 
-    routes = routes_declarees()
-    assert len(routes) > 300, f"{len(routes)} routes lues — cas zéro, la lecture a échoué"
-    preneuses = sorted((sorted(r.methods), r.path) for r in routes if prend(r.dependant))
-    assert preneuses == [(["GET"], "/notifications")], preneuses
+    from app.main import app
+    from tests.aides_sources import operations_montees
+
+    #  Les routes MONTÉES, celles hors du contrat comprises (`/uploads/…` de l'installation
+    #  commune, `include_in_schema=False`).
+    operations = list(operations_montees(app))
+    assert len(operations) > 300, f"{len(operations)} routes lues — cas zéro"
+    preneuses = {(m, c) for m, c, r in operations if m != "HEAD" and prend(r.dependant)}
+    attendues = PORTEES["montre"].routes | PORTEES["tv"].routes
+    assert ("GET", "/notifications") in PORTEES["montre"].routes
+    assert preneuses == attendues, (preneuses - attendues, attendues - preneuses)
 
 
 def test_le_jeton_n_est_rendu_qu_a_l_emission_et_se_stocke_par_son_empreinte(moteur):

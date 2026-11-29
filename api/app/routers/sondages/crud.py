@@ -13,7 +13,13 @@ from sqlalchemy import func
 from sqlmodel import Session, select
 
 from app.auth.appartenance import exiger_objet_autorise
-from app.auth.deps import est_moderateur, get_current_user, peut_editer, require_cs_or_admin
+from app.auth.deps import (
+    est_moderateur,
+    get_current_user,
+    lecteur_du_compte,
+    peut_editer,
+    require_cs_or_admin,
+)
 from app.database import get_session
 from app.models.core import (
     CommentaireSondage,
@@ -53,7 +59,7 @@ router = APIRouter(prefix="/sondages", tags=["sondages"])
 @router.get("", response_model=list[SondageRead])
 def list_sondages(
     session: Session = Depends(get_session),
-    user: Utilisateur = Depends(get_current_user),
+    user: Utilisateur = Depends(lecteur_du_compte),
 ):
     exiger_acces(user)
     all_s = session.exec(select(Sondage).order_by(Sondage.cree_le.desc())).all()
@@ -110,7 +116,7 @@ def gestes_sondages(user: Utilisateur = Depends(get_current_user)):
 def get_sondage(
     sondage_id: int,
     session: Session = Depends(get_session),
-    user: Utilisateur = Depends(get_current_user),
+    user: Utilisateur = Depends(lecteur_du_compte),
 ):
     exiger_acces(user)
     s = exiger_objet_autorise(

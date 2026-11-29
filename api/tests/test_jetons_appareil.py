@@ -5,7 +5,7 @@ portée, les routes qu'un appareil appairé — montre, écran de hall — peut 
 fichier tient la table de trois façons :
 
 1. **Le balayage** : pour CHAQUE portée, un vrai jeton est émis par son vrai parcours
-   (le téléphone connecté pour la montre, l'appairage RFC 8628 pour l'écran), puis
+   (le téléphone connecté pour la montre, l'appairage RFC 8628 pour l'écran et la TV), puis
    CHAQUE opération montée de l'application est appelée avec lui seul. Hors de la table,
    le jeton ne doit rien changer à ce qu'un anonyme obtient : refusé là où l'anonyme est
    refusé, rien de plus là où la route est publique. Dans la table, il doit passer.
@@ -24,7 +24,7 @@ from fastapi.testclient import TestClient
 from app.auth import deps
 from app.auth.jetons_appareil import PORTEES, route_ouverte
 from app.main import app
-from tests.aides_appareils import jeton_d_ecran, jeton_de_montre
+from tests.aides_appareils import jeton_d_ecran, jeton_de_montre, jeton_de_tv
 from tests.aides_http import base_http
 from tests.aides_sources import chemin_concret, operations_montees, resout
 
@@ -41,7 +41,7 @@ def moteur(batiments):
 
 
 #: L'émission réelle de chaque portée.
-EMISSIONS = {"montre": jeton_de_montre, "ecran": jeton_d_ecran}
+EMISSIONS = {"montre": jeton_de_montre, "ecran": jeton_d_ecran, "tv": jeton_de_tv}
 
 
 def _operations() -> list[tuple[str, str]]:
@@ -65,7 +65,10 @@ def test_un_jeton_d_appareil_n_ouvre_que_les_routes_de_sa_portee(moteur, portee)
     for methode, gabarit in operations:
         chemin = chemin_concret(gabarit)
         avec = appareil.request(methode, chemin)
-        if route_ouverte(portee, methode, chemin):
+        #  Le GABARIT de la table, pas le chemin : `/sondages/gestes` répond au gabarit
+        #  `/sondages/{sondage_id}` mais c'est une autre route, qui ne lit pas le jeton —
+        #  elle doit le refuser comme un anonyme (#3182).
+        if (methode, gabarit) in PORTEES[portee].routes:
             ouvertes.add((methode, gabarit))
             if avec.status_code in REFUS:
                 ecarts.append(f"{methode} {gabarit} : {avec.status_code} DANS la portée")
@@ -85,7 +88,8 @@ def test_un_jeton_d_appareil_n_ouvre_que_les_routes_de_sa_portee(moteur, portee)
 def test_une_route_d_ecriture_refuse_le_jeton_d_appareil(moteur):
     ecran = TestClient(app, headers={"Authorization": f"Bearer {jeton_d_ecran(moteur)}"})
     montre = TestClient(app, headers={"Authorization": f"Bearer {jeton_de_montre(moteur)}"})
-    for appareil in (ecran, montre):
+    tv = TestClient(app, headers={"Authorization": f"Bearer {jeton_de_tv(moteur)}"})
+    for appareil in (ecran, montre, tv):
         assert appareil.delete("/ecrans/1").status_code in REFUS
         assert appareil.post("/annonces-hall", json={}).status_code in REFUS
         assert appareil.post("/notifications/tout-marquer-lu").status_code in REFUS
@@ -93,12 +97,28 @@ def test_une_route_d_ecriture_refuse_le_jeton_d_appareil(moteur):
     #  Une portée ne lit pas les routes de l'autre.
     assert ecran.get("/notifications").status_code == 403
     assert montre.get("/ecrans/moi/affiches").status_code == 403
+    assert tv.get("/ecrans/moi/affiches").status_code == 403
+    #  La TV lit le compte, sans un geste : ni voter, ni répondre, ni marquer comme lu, ni
+    #  appairer une autre TV, ni lire le profil.
+    for methode, chemin in (
+        ("POST", "/sondages/1/voter"),
+        ("POST", "/idees/1/voter"),
+        ("POST", "/annonces/1/reponses"),
+        ("PATCH", "/notifications/1/lue"),
+        ("POST", "/televisions"),
+        ("GET", "/televisions"),
+        ("GET", "/auth/me"),
+    ):
+        assert tv.request(methode, chemin).status_code in REFUS, (methode, chemin)
 
 
 def test_la_table_est_fermee_par_defaut():
     assert route_ouverte("ecran", "GET", "/ecrans/moi/affiches")
     assert route_ouverte("ecran", "GET", "/ecrans/moi/affiches/3/images/0")
     assert route_ouverte("montre", "GET", "/notifications")
+    assert route_ouverte("tv", "GET", "/notifications")
+    assert route_ouverte("tv", "GET", "/uploads/tickets/a.jpg")
+    assert route_ouverte("tv", "GET", "/uploads/prive/2026/a.pdf")
     refusees = [
         ("inconnue", "GET", "/notifications"),
         ("", "GET", "/notifications"),
@@ -111,13 +131,23 @@ def test_la_table_est_fermee_par_defaut():
         ("montre", "GET", "/notifications/1"),
         ("montre", "PATCH", "/notifications"),
         ("montre", "GET", "/auth/me"),
+        ("montre", "GET", "/flux"),
+        ("tv", "GET", "/auth/me"),
+        ("tv", "POST", "/flux"),
+        ("tv", "GET", "/sondages/1/resultats"),
+        ("tv", "GET", "/uploads/"),
+        ("tv", "GET", "/uploads/../.env"),
+        ("tv", "GET", "/uploads/tickets/../../.env"),
+        ("tv", "GET", "/uploads/./tickets/a.jpg"),
+        ("tv", "GET", "/uploads//a.jpg"),
+        ("tv", "GET", "/ecrans/moi/fil"),
     ]
     for portee, methode, chemin in refusees:
         assert not route_ouverte(portee, methode, chemin), (portee, methode, chemin)
 
 
 def _lit_un_jeton_d_appareil(dependant) -> bool:
-    return resout(dependant, (deps.lecteur_de_la_cloche, deps.ecran_appaire, deps._JETON_APPAREIL))
+    return resout(dependant, (deps.lecteur_du_compte, deps.ecran_appaire, deps._JETON_APPAREIL))
 
 
 def test_les_deux_sens_du_cablage():

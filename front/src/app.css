@@ -36,6 +36,9 @@
     ailleurs, donc l'ordre ne peut rien changer aux quatre autres fragments. */
 @import './styles/legal.css';
 @import './styles/graphiques.css';
+/*  La liste en lignes d'une carte du profil (#3182) : sélecteurs préfixés par
+    `.liste-lignes`, l'ordre n'y change rien. */
+@import './styles/lignes.css';
 /*  Les aperçus de supports imprimés ou envoyés, clairs sous le thème sombre
     (#2174, S4d). Après `socle.css`, dont il reprend la règle `:root` : son
     fond l'emporte sur celui de la page à poids égal. */
