@@ -182,6 +182,27 @@ def test_un_ajout_prend_une_mineure_rien_ne_garde_la_version():
     assert inv.version_suivante("1.4.0", inv.comparer(_REF, dict(_REF))) == "1.4.0"
 
 
+def test_le_jeton_d_appareil_admis_est_une_mineure_et_son_retrait_un_retrait():
+    """Une app ne fait envoyer sa montre ou sa TV qu'à un serveur qui admet leur jeton
+    (#3195) : l'admettre prend une mineure, ne plus l'admettre casse l'app qui le présente."""
+    admis = {**_REF, "POST /y": {**_REF["POST /y"], "jeton_appareil": True}}
+    assert inv.version_suivante("2.18.0", inv.comparer(_REF, admis)) == "2.19.0"
+    assert inv.comparer(admis, _REF).retraits == ["POST /y → jeton_appareil"]
+    schema = {
+        "paths": {
+            "/a": {"post": {"security": [{"JetonAppareil": []}, {}], "responses": {}}},
+            "/b": {"get": {"responses": {}}},
+        }
+    }
+    assert inv.inventaire(schema)["POST /a"]["jeton_appareil"] is True
+    assert "jeton_appareil" not in inv.inventaire(schema)["GET /b"]
+
+
+def test_la_mesure_d_audience_admet_le_jeton_d_appareil(courant):
+    """La porte que lisent les apps avant d'envoyer la mesure de leur TV ou de leur montre."""
+    assert courant["POST /telemetry/collect"].get("jeton_appareil") is True
+
+
 def test_une_annonce_dont_la_cible_est_servie_doit_la_deprecier():
     annonces = {"GET /x": ("2.9.0", "essai"), "POST /y → $.id": ("2.9.0", "déjà retiré")}
     assert inv.annonces_non_marquees(_REF, annonces) == ["GET /x"]
