@@ -1,16 +1,21 @@
 from collections.abc import Iterable
-from typing import TypeVar
 
 from fastapi import Depends, HTTPException, Cookie, Request, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security import HTTPAuthorizationCredentials
 from sqlmodel import Session
 
-from app.auth.jetons_appareil import JetonLu, jeton_lu, noter_lecture, route_ouverte
+#  La porte des jetons d'appareil vit à côté (`deps_appareil`, #3195) ; ses noms restent lus
+#  ici (`deps._JETON_APPAREIL`, `deps.ecran_appaire`…), par les routeurs comme par les tests.
+from app.auth.deps_appareil import (  # noqa: F401 — réexportés
+    _JETON_APPAREIL,
+    _appareil_autorise,
+    _sujet_de_l_appareil,
+    ecran_appaire,
+)
 from app.auth.jetons_rafraichissement import session_encore_ouverte
 from app.auth.jwt import decode_token, empreinte_du_compte
-from app.auth.mot_de_passe_a_changer import chemin_demande, exiger_mot_de_passe_change
+from app.auth.mot_de_passe_a_changer import exiger_mot_de_passe_change
 from app.database import get_session
-from app.utils import horloge
 from app.utils.nature_affaire import est_actualite
 from app.utils.recuperer import ou_404
 from app.utils.valeurs import valeur
@@ -19,7 +24,6 @@ from app.models.core import (
     RoleUtilisateur,
     Utilisateur,
 )
-from app.models.ecrans import Ecran
 from app.auth.operateur import est_operateur
 
 
@@ -65,62 +69,6 @@ def get_current_user(
     return exiger_mot_de_passe_change(user, request)
 
 
-#: Le jeton d'un APPAREIL appairé — montre, écran de hall (#2770, #2771) —, présenté en
-#: `Authorization: Bearer`. Déclaré au contrat comme schéma de sécurité `JetonAppareil` ;
-#: `auto_error=False` : son absence se refuse ici, par le même 401 que le reste.
-_JETON_APPAREIL = HTTPBearer(
-    auto_error=False,
-    scheme_name="JetonAppareil",
-    description="Le jeton d'un appareil appairé (montre, écran de hall, TV) : une portée, "
-    "et seulement les routes qu'elle ouvre.",
-)
-
-
-def _appareil_autorise(
-    request: Request,
-    identifiants: HTTPAuthorizationCredentials | None,
-    session: Session,
-) -> JetonLu:
-    """🔴 LA porte des jetons d'appareil : la seule fonction qui en accepte un.
-
-    Jeton absent, inconnu, échu, retiré, ou sujet qui ne doit plus rien ouvrir → 401.
-    Jeton valide sur une route que sa portée n'ouvre pas → 403 : la table
-    (`auth/jetons_appareil.PORTEES`) est relue à chaque requête, sur le chemin demandé,
-    défaut fermé. La dernière lecture n'est notée qu'après.
-    🔒 `test_jetons_appareil.py` (toutes les routes, chaque portée).
-    """
-    maintenant = horloge.maintenant()
-    lu = jeton_lu(session, identifiants.credentials, maintenant) if identifiants else None
-    if lu is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Non authentifié")
-    if not route_ouverte(lu.portee, request.method, chemin_demande(request)):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="Hors de la portée de cet appareil"
-        )
-    noter_lecture(session, lu, maintenant)
-    return lu
-
-
-#: La sorte de sujet qu'attend une dépendance d'appareil : un compte, ou un écran.
-T = TypeVar("T", Utilisateur, Ecran)
-
-
-def _sujet_de_l_appareil(
-    request: Request,
-    identifiants: HTTPAuthorizationCredentials | None,
-    session: Session,
-    attendu: type[T],
-) -> T:
-    """Le sujet du jeton d'appareil, s'il est de la sorte qu'attend la dépendance — un
-    compte ou un écran ; sinon 403 : défaut fermé, si la table s'égarait."""
-    sujet = _appareil_autorise(request, identifiants, session).sujet
-    if not isinstance(sujet, attendu):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="Hors de la portée de cet appareil"
-        )
-    return sujet
-
-
 def lecteur_du_compte(
     request: Request,
     access_token: str | None = Cookie(default=None),
@@ -139,19 +87,6 @@ def lecteur_du_compte(
     if access_token:
         return exiger_mot_de_passe_change(_get_current_user(access_token, session), request)
     return _sujet_de_l_appareil(request, identifiants, session, Utilisateur)
-
-
-def ecran_appaire(
-    request: Request,
-    identifiants: HTTPAuthorizationCredentials | None = Depends(_JETON_APPAREIL),
-    session: Session = Depends(get_session),
-) -> Ecran:
-    """L'écran de hall qui présente son jeton (#2770) — aucune personne derrière lui.
-
-    Aucune session par cookie ici : un écran n'a pas de compte, et une personne connectée
-    lit les affiches par l'Espace CS, avec ce qu'il montre de plus.
-    """
-    return _sujet_de_l_appareil(request, identifiants, session, Ecran)
 
 
 def utilisateur_ou_anonyme(
