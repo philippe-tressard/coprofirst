@@ -1,4 +1,5 @@
 from collections.abc import Iterable
+from typing import TypeVar
 
 from fastapi import Depends, HTTPException, Cookie, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -100,6 +101,26 @@ def _appareil_autorise(
     return lu
 
 
+#: La sorte de sujet qu'attend une dépendance d'appareil : un compte, ou un écran.
+T = TypeVar("T", Utilisateur, Ecran)
+
+
+def _sujet_de_l_appareil(
+    request: Request,
+    identifiants: HTTPAuthorizationCredentials | None,
+    session: Session,
+    attendu: type[T],
+) -> T:
+    """Le sujet du jeton d'appareil, s'il est de la sorte qu'attend la dépendance — un
+    compte ou un écran ; sinon 403 : défaut fermé, si la table s'égarait."""
+    sujet = _appareil_autorise(request, identifiants, session).sujet
+    if not isinstance(sujet, attendu):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Hors de la portée de cet appareil"
+        )
+    return sujet
+
+
 def lecteur_du_compte(
     request: Request,
     access_token: str | None = Cookie(default=None),
@@ -117,12 +138,7 @@ def lecteur_du_compte(
     """
     if access_token:
         return exiger_mot_de_passe_change(_get_current_user(access_token, session), request)
-    sujet = _appareil_autorise(request, identifiants, session).sujet
-    if not isinstance(sujet, Utilisateur):  # défaut fermé, si la table s'égarait
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="Hors de la portée de cet appareil"
-        )
-    return sujet
+    return _sujet_de_l_appareil(request, identifiants, session, Utilisateur)
 
 
 def ecran_appaire(
@@ -135,31 +151,37 @@ def ecran_appaire(
     Aucune session par cookie ici : un écran n'a pas de compte, et une personne connectée
     lit les affiches par l'Espace CS, avec ce qu'il montre de plus.
     """
-    sujet = _appareil_autorise(request, identifiants, session).sujet
-    if not isinstance(sujet, Ecran):  # défaut fermé, si la table s'égarait
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="Hors de la portée de cet appareil"
-        )
-    return sujet
+    return _sujet_de_l_appareil(request, identifiants, session, Ecran)
 
 
 def utilisateur_ou_anonyme(
+    request: Request,
     access_token: str | None = Cookie(default=None),
+    identifiants: HTTPAuthorizationCredentials | None = Depends(_JETON_APPAREIL),
     session: Session = Depends(get_session),
 ) -> Utilisateur | None:
-    """Le compte de la session, ou `None` pour un visiteur — sans jamais refuser.
+    """Le compte de la session, celui d'un appareil appairé, ou `None` pour un visiteur.
 
     Pour une route publique qui RATTACHE ce qu'elle reçoit au compte s'il y en a
     un (la mesure d'audience). Même chaîne que `get_current_user` — `actif`,
     empreinte du mot de passe — : un second lecteur du cookie ne suivrait pas
-    ses durcissements (#1595).
+    ses durcissements (#1595). Un cookie présent l'emporte, et ne fait jamais refuser :
+    `sendBeacon` ne lit pas la réponse.
+
+    Sans cookie, un jeton d'appareil présenté (la TV d'un compte, la montre, #3195) passe
+    par la porte unique `_appareil_autorise`, comme pour `lecteur_du_compte` : la route doit
+    être dans sa portée, et son sujet un compte — un écran de hall n'a personne derrière
+    lui, il est refusé (403) plutôt que compté en visiteur. Un jeton inconnu ou échu : 401,
+    que l'app lit. Sans l'un ni l'autre : le visiteur anonyme.
     """
-    if not access_token:
+    if access_token:
+        try:
+            return _get_current_user(access_token, session)
+        except HTTPException:
+            return None
+    if identifiants is None:
         return None
-    try:
-        return _get_current_user(access_token, session)
-    except HTTPException:
-        return None
+    return _sujet_de_l_appareil(request, identifiants, session, Utilisateur)
 
 
 #  🔴 `get_acting_user` A ÉTÉ RETIRÉE le 02/10/2026 (#1534). Elle lisait

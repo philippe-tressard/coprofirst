@@ -387,7 +387,10 @@ refuse la copie.
   compte, `GET /notifications` seul, émis par le téléphone connecté, `POST /montres`), « écran » (un
   écran de hall sans personne, ses affiches et leurs images, appairé par RFC 8628 et confirmé par
   le conseil, `POST /ecrans`, déprécié) et « tv » (le compte, ses routes de LECTURE telles
-  quelles par `deps.lecteur_du_compte`, confirmée depuis le profil, `POST /televisions`). La table des routes ouvertes vit dans
+  quelles par `deps.lecteur_du_compte`, confirmée depuis le profil, `POST /televisions`). Une
+  seule écriture, pour la montre et la TV : la mesure d'audience (`POST /telemetry/collect`,
+  #3195), rattachée au compte par `deps.utilisateur_ou_anonyme` — le refus du profil s'y
+  applique ; l'écran de hall y est refusé (403). La table des routes ouvertes vit dans
   `auth/jetons_appareil.PORTEES` ; `deps._appareil_autorise` est la seule porte qui lit
   `Authorization: Bearer` (schéma `JetonAppareil` du contrat) et la relit sur le chemin DEMANDÉ,
   défaut fermé (route ou portée inconnue → 403). Empreinte, échéance (fixe pour la montre,
