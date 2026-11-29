@@ -14,7 +14,7 @@ au texte du commentaire près (#1495).
 
 from __future__ import annotations
 
-import uuid
+import itertools
 
 import pytest
 from fastapi import BackgroundTasks
@@ -60,9 +60,20 @@ def _compte(session, *, role=None):
     )
 
 
+#: Le numéro du prochain prestataire sans nom donné : unique dans la session de tests.
+_NUMEROS_PRESTATAIRE = itertools.count(1)
+
+
+def nom_de_prestataire() -> str:
+    """Un nom neuf, UNIQUE par construction — jamais tiré au sort (#3198) : quatre
+    caractères hexadécimaux au hasard donnaient deux fois le même nom une fois sur 65 536.
+    À largeur fixe, aucun nom n'en contient un autre (les tests cherchent par `in`)."""
+    return f"Ascenseurs {next(_NUMEROS_PRESTATAIRE):06d}"
+
+
 def _prestataire(session, nom: str | None = None) -> Prestataire:
-    """Un prestataire de l'annuaire — nom tiré au sort sauf s'il est donné."""
-    p = Prestataire(nom=nom or f"Ascenseurs {uuid.uuid4().hex[:4]}", specialite="ascenseur")
+    """Un prestataire de l'annuaire — nom neuf (`nom_de_prestataire`) sauf s'il est donné."""
+    p = Prestataire(nom=nom or nom_de_prestataire(), specialite="ascenseur")
     session.add(p)
     session.commit()
     session.refresh(p)
