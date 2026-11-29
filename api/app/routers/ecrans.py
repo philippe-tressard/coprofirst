@@ -12,7 +12,7 @@ l'installation (`auth/appairage_ecran`). La personne confirme le code depuis son
 L'écran de hall — appairé par le conseil, lisant les affiches de son périmètre (#2770) —
 est COUPÉ depuis #3183 (décision du 29/11/2026) : la TV d'un compte l'a remplacé
 (#3182). Ses jetons sont révoqués (migration 0357, lignes gardées), sa portée a quitté
-`auth/jetons_appareil.PORTEES`, et la page Espace CS › Écrans a disparu du site.
+`auth/jetons_appareil.PORTEES`, et sa page de l'Espace CS a disparu du site.
 
 Ses routes restent au CONTRAT tant qu'une app publiée les compile
 (`app/contrat/circulation`, la 1.2 de l'app iOS) — le retrait est annoncé
