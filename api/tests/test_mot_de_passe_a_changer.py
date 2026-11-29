@@ -100,7 +100,7 @@ def test_un_compte_marque_n_ouvre_que_les_routes_admises(moteur, caplog):
     adresse = module_seed.ADRESSE_OPERATEUR_INITIAL  # administrateur ET opérateur : il voit tout
     http = _connecter(adresse, comptes[adresse])
     anonyme = TestClient(app, base_url=ADRESSE, raise_server_exceptions=False)
-    gardees = (deps.get_current_user, deps.lecteur_de_la_cloche)
+    gardees = (deps.get_current_user, deps.lecteur_du_compte)
     refusees, admises, ecarts = 0, set(), []
     for methode, gabarit, route in sorted(operations_montees(app), key=lambda o: o[:2]):
         cle = (methode, gabarit)

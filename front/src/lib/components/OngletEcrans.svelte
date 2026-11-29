@@ -17,22 +17,20 @@
 	import BadgePerimetre from '#lib/components/BadgePerimetre.svelte';
 	import BoutonNouveau from '#lib/components/BoutonNouveau.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import ChampCodeAppairage from '#lib/components/ChampCodeAppairage.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import FormulaireCreation from '#lib/components/FormulaireCreation.svelte';
 	import PerimetrePicker from '#lib/components/PerimetrePicker.svelte';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { ecrans as ecransApi, type EcranHall } from '#lib/api/index.ts';
+	import { LONGUEUR_CODE, RELECTURE_APRES_APPAIRAGE_MS, lettresDuCode } from '#lib/appairage.ts';
 	import { confirmer } from '#lib/confirmation.ts';
 	import { fmtDateShort, fmtDatetime } from '#lib/date.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { perimetreDefautListe } from '#lib/utils.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { marquerDonneesAffichees } from '#lib/telemetry.ts';
-
-	/**  Le temps qu'un écran met à venir chercher son accès : il interroge toutes les
-	 *   5 secondes (`appairage_ecran.INTERVALLE`). La liste se relit une fois après. */
-	const RELECTURE_APRES_APPAIRAGE_MS = 8000;
 
 	let liste: EcranHall[] = [];
 	let chargement = true;
@@ -45,9 +43,8 @@
 	let enCours = false;
 	let relecture: ReturnType<typeof setTimeout> | undefined;
 
-	/**  Le code tel que l'écran l'affiche (`BCDF-GHJK`) : huit lettres, tiret et casse libres. */
-	$: lettres = code.toUpperCase().replace(/[^A-Z]/g, '');
-	$: complet = lettres.length === 8 && nom.trim() !== '' && perimetre.length === 1;
+	$: lettres = lettresDuCode(code);
+	$: complet = lettres.length === LONGUEUR_CODE && nom.trim() !== '' && perimetre.length === 1;
 
 	async function charger() {
 		try {
@@ -122,22 +119,7 @@
 				Sur l'écran du hall, ouvrez l'application CoproFirst : elle affiche un code de huit lettres,
 				valable dix minutes. Saisissez-le ici.
 			</p>
-			<div class="field">
-				<label for="ecran-code">
-					Code affiché par l'écran<EtoileRequis vide={lettres.length !== 8} />
-				</label>
-				<input
-					id="ecran-code"
-					class="champ-code"
-					type="text"
-					bind:value={code}
-					autocomplete="off"
-					autocapitalize="characters"
-					spellcheck="false"
-					maxlength="12"
-					placeholder="BCDF-GHJK"
-				/>
-			</div>
+			<ChampCodeAppairage id="ecran-code" libelle="Code affiché par l'écran" bind:value={code} />
 			<div class="field">
 				<label for="ecran-nom">Nom de l'écran<EtoileRequis vide={!nom.trim()} /></label>
 				<input
@@ -230,12 +212,5 @@
 	}
 	.ecran-titre strong {
 		overflow-wrap: anywhere;
-	}
-	/*  Le code se lit lettre à lettre, comme l'écran l'affiche. */
-	.champ-code {
-		font-family: monospace;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
-		max-width: 14rem;
 	}
 </style>
