@@ -7,8 +7,13 @@
 # pas ce pré-flight (constaté le 31/07/2026).
 #
 # Les répertoires du projet sont la liste ATTENDUS (poste Windows et poste Mac).
-# Chaque chemin porte sa banque de mémoire : `case` ci-dessous. Un répertoire
-# hors liste n'est pas une erreur en soi : il déclenche l'alerte.
+# Un répertoire hors liste n'est pas une erreur en soi : il déclenche l'alerte.
+#
+# Sur le poste, il n'affiche que l'état VIVANT : répertoire, dépôt et branche,
+# l'alerte de répertoire (#3209). Le projet, l'étiquette et la banque de mémoire
+# viennent du hook global (`~/.claude/projets.json`) : recopiés ici, ils
+# divergeaient au premier changement (skill `nouveau-projet` §2). En session
+# CLOUD, ce hook global ne tourne pas : le bloc cloud reste leur seul porteur.
 # Garde-fou : `bash .claude/env-report.sh --selftest` (#2746).
 set -uo pipefail
 
@@ -20,15 +25,6 @@ ATTENDUS=(
 # En minuscules, sans `${x,,}` : le bash d'Apple est un 3.2, qui ne le connaît pas
 # — l'autotest y sortait en 0 sans avoir jugé un seul cas (#2935).
 minuscules() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
-
-# Banque de mémoire du poste pour un répertoire donné (les deux noms sont constatés).
-memoire_pour() {
-  case "$(minuscules "$1")" in
-    /c/dev/5hostachy)            echo "C--Dev-5hostachy" ;;
-    /volumes/data/dev/5hostachy) echo "-Volumes-Data-Dev-5hostachy" ;;
-    *)                           echo "" ;;
-  esac
-}
 
 # Vrai si le répertoire donné est l'un des répertoires attendus du projet.
 dans_le_projet() {
@@ -53,10 +49,20 @@ if [ "${1:-}" = "--selftest" ]; then
   verifier faux  "/Volumes/Data/Dev/List-dons"
   verifier faux  "/home/user/coprofirst"
   verifier faux  "/c/Dev/5hostachy-test"
-  [ "$(memoire_pour /Volumes/Data/Dev/5hostachy)" = "-Volumes-Data-Dev-5hostachy" ] \
-    || { echo_ko=$((echo_ko+1)); echo "KO : banque Mac" >&2; }
-  [ "$(memoire_pour /c/Dev/5hostachy)" = "C--Dev-5hostachy" ] \
-    || { echo_ko=$((echo_ko+1)); echo "KO : banque Windows" >&2; }
+  #  #3209 : le rapport du POSTE ne recopie ni l'étiquette ni la banque ; le
+  #  rapport CLOUD les porte, seul. Le script est EXÉCUTÉ, pas relu.
+  rapport() { (cd /Volumes/Data/Dev/5hostachy 2>/dev/null || cd /; CLAUDE_CODE_REMOTE="$1" bash "$ICI_ENV/env-report.sh"); }
+  ICI_ENV=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+  cas_rapport() { # cas_rapport <libellé> <remote> <motif> <attendu : 0 ou 1+>
+    local n; n=$(rapport "$2" | grep -cE "$3")
+    if { [ "$4" = 0 ] && [ "$n" -eq 0 ]; } || { [ "$4" != 0 ] && [ "$n" -gt 0 ]; }; then echo_ok=$((echo_ok+1))
+    else echo_ko=$((echo_ko+1)); echo "KO : $1 ($n ligne(s))" >&2; fi
+  }
+  cas_rapport "poste : pas d'étiquette"        ""   '^  (Étiquette|Projet) +:' 0
+  cas_rapport "poste : pas de banque"          ""   '^  Mémoire +:' 0
+  cas_rapport "poste : le dépôt et la branche" ""   '^  Dépôt/branche +:' 1
+  cas_rapport "cloud : l'étiquette"            true '^  Étiquette +:' 1
+  cas_rapport "cloud : la banque ABSENTE"      true '^  Mémoire +: banque du poste ABSENTE' 1
   echo "env-report --selftest : $echo_ok OK, $echo_ko KO"
   #  Aucun cas jugé n'est pas un succès (`standards/04` §2) : c'est l'autotest qui
   #  n'a pas tourné.
@@ -67,18 +73,12 @@ fi
 
 COURANT=$(pwd)
 echo "═══════════════ ENVIRONNEMENT DE TRAVAIL ═══════════════"
-echo "  Projet        : 5Hostachy (copropriété — prod HA sur 2 RPi)"
-echo "  Étiquette     : 5Hostachy — <sujet>"
+if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ]; then
+  echo "  Projet        : 5Hostachy (copropriété — prod HA sur 2 RPi)"
+  echo "  Étiquette     : 5Hostachy — <sujet>"
+fi
 echo "  Répertoire    : $COURANT"
 echo "  Dépôt/branche : $(git config --get remote.origin.url 2>/dev/null) [$(git branch --show-current 2>/dev/null)]"
-if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
-  MEMOIRE=$(memoire_pour "$COURANT")
-  if [ -n "$MEMOIRE" ]; then
-    echo "  Mémoire       : ~/.claude/projects/$MEMOIRE/memory/"
-  else
-    echo "  Mémoire       : 🔴 répertoire hors projet — la banque ne se devine pas"
-  fi
-fi
 if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ]; then
   # Session CLOUD (claude.ai/code) — le répertoire attendu n'y a pas de sens.
   # Ce bloc est le contrôle de `.claude/cloud/setup.sh` : il relit à CHAQUE

@@ -682,6 +682,8 @@ jobs:
           bash scripts/exploitation/restaurer-copie-hors-site.sh --selftest
           bash scripts/lib/lib-restauration.sh --selftest
           bash .claude/env-report.sh --selftest
+          # La skill d'un domaine se charge avant d'y écrire (#3191).
+          python .claude/hooks/skill-avant-ecriture.py --selftest
           # La commande SSH entre les nœuds et le diagnostic d'une clé d'hôte
           # non épinglée (#1598) — fichier absent, vide, entrée hachée.
           bash scripts/lib/lib-ssh-noeuds.sh        --selftest
