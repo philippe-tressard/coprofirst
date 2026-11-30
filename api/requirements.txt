@@ -58,7 +58,9 @@ Pillow==13.0.0
 #  paquet est compilé contre la libheif de Debian (`api/Dockerfile`, étape
 #  « heif ») : ses roues PyPI embarquent libx265 (GPLv2) et n'y entrent jamais.
 #  La CI et le poste prennent la roue pour les tests, qui ne se distribuent pas.
-pillow-heif==1.9.0
+#  Retenu à 1.8.1 : 1.9 exige libheif ≥ 1.23.7, que trixie n'a pas encore (#3204) —
+#  règle `ignore` et condition de levée dans `.github/dependabot.yml`.
+pillow-heif==1.8.1
 qrcode[pil]==8.2
 jinja2==3.1.6
 #  `Markup` : un champ riche entre marqué sûr dans un courriel qui s'échappe
