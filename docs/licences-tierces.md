@@ -50,7 +50,7 @@ Compilés dans l'image, jamais pris en roue PyPI — `pillow-heif` : ses roues P
 
 Icônes de `front/src/lib/icones-svg.json` qui ne viennent pas de Lucide — `balcony` : absente de Lucide — dessinée pour le projet le 10/11/2026; `stairs` : absente de Lucide — présumée dessinée pour le projet, à confirmer par l'auteur; `whatsapp` : Simple Icons.
 
-## Dépendances — `front` (578 paquets)
+## Dépendances — `front` (580 paquets)
 
 | Paquet | Licence | Déclaré | Admise |
 |---|---|---|---|
@@ -213,6 +213,7 @@ Icônes de `front/src/lib/icones-svg.json` qui ne viennent pas de Lucide — `ba
 | `@rolldown/binding-linux-x64-gnu` | `MIT` | devDependencies (optionnel) | oui |
 | `@rolldown/binding-linux-x64-musl` | `MIT` | devDependencies (optionnel) | oui |
 | `@rolldown/binding-openharmony-arm64` | `MIT` | devDependencies (optionnel) | oui |
+| `@rolldown/binding-wasm32-wasi` | `MIT` | devDependencies (optionnel) | oui |
 | `@rolldown/binding-win32-arm64-msvc` | `MIT` | devDependencies (optionnel) | oui |
 | `@rolldown/binding-win32-x64-msvc` | `MIT` | devDependencies (optionnel) | oui |
 | `@rolldown/pluginutils` | `MIT` | devDependencies | oui |
@@ -487,6 +488,7 @@ Icônes de `front/src/lib/icones-svg.json` qui ne viennent pas de Lucide — `ba
 | `mrmime` | `MIT` | devDependencies | oui |
 | `ms` | `MIT` | devDependencies | oui |
 | `nanoid` | `MIT` | devDependencies | oui |
+| `napi-windows-process-start-time` | `MIT` | devDependencies (optionnel) | oui |
 | `natural-compare` | `MIT` | devDependencies | oui |
 | `node-releases` | `MIT` | devDependencies | oui |
 | `object-inspect` | `MIT` | devDependencies | oui |
