@@ -26,6 +26,16 @@
 #     jamais un vert. Un échec qui n'est PAS une panne de résolution (un paquet
 #     qui n'existe pas) reste rouge tel quel, sans repli.
 #
+#  ## Un miroir SUSPENDU (#3193, 29/11/2026)
+#
+#  `apt-get` peut aussi attendre sans fin un miroir qui ne répond plus : le job
+#  pytest de PostgreSQL est resté figé 31 min sur cette étape, et le train de la
+#  MEP avec lui (son plafond de 60 min porte sur le job entier). Chaque tentative
+#  est donc bornée par `APT_CI_DELAI_S` ; au-delà, elle est tuée et rejouée UNE
+#  fois — un miroir suspendu se reprend souvent au second appel. Deux délais
+#  dépassés : rouge, en disant « miroir suspendu ». Les étapes qui passent par
+#  cette porte portent en plus leur propre `timeout-minutes` (l'autotest l'exige).
+#
 #  🔒 Le repli n'affaiblit rien : apt vérifie la signature d'`InRelease` et
 #  l'empreinte de chaque paquet, quelle que soit l'adresse qui les a servis.
 #
@@ -47,6 +57,9 @@ APT_CI_ETIQUETTE="repli-apt-ci-2694"
 APT_CI_MARQUE="# $APT_CI_ETIQUETTE"
 #  DNS-sur-HTTPS, format JSON, joint par IP (le certificat porte l'IP).
 APT_CI_RESOLVEURS="https://1.1.1.1/dns-query https://8.8.8.8/resolve"
+#  Le délai d'UNE tentative (#3193) : une installation saine prend moins d'une
+#  minute (Playwright : 24 à 47 s mesurées sur six runs, 30/11/2026).
+APT_CI_DELAI_S="${APT_CI_DELAI_S:-300}"
 
 # ── Fonctions PURES ─────────────────────────────────────────────────────────
 
@@ -69,18 +82,38 @@ apt_ci_panne_de_resolution() {
     if grep -qE "Temporary failure resolving|Could not resolve" <<<"$1"; then echo oui; else echo non; fi
 }
 
-#  La décision après une exécution : <code> <panne de résolution oui|non> <repli posé oui|non>
-#    fini         la commande a réussi
-#    echec        elle a échoué pour une autre raison : rouge tel quel
-#    repli        panne de résolution, pas encore de repli : le poser et rejouer
-#    panne-miroir panne de résolution malgré le repli : rouge, en le disant
+#  La décision après une exécution : <code> <panne de résolution oui|non> <repli posé oui|non> [<essai>]
+#    fini           la commande a réussi
+#    echec          elle a échoué pour une autre raison : rouge tel quel
+#    repli          panne de résolution, pas encore de repli : le poser et rejouer
+#    panne-miroir   panne de résolution malgré le repli : rouge, en le disant
+#    delai          tuée au bout d'APT_CI_DELAI_S (code 124/137), premier essai : rejouer
+#    delai-depasse  tuée deux fois : rouge, « miroir suspendu »
 apt_ci_decider() {
-    local code=$1 panne=$2 repli=$3
+    local code=$1 panne=$2 repli=$3 essai=${4:-1}
     if [ "$code" -eq 0 ]; then echo fini
+    elif [ "$code" -eq 124 ] || [ "$code" -eq 137 ]; then
+        if [ "$essai" -lt 2 ]; then echo delai; else echo delai-depasse; fi
     elif [ "$panne" != oui ]; then echo echec
     elif [ "$repli" != oui ]; then echo repli
     else echo panne-miroir
     fi
+}
+
+#  Les étapes de workflow qui appellent apt (cette porte, ou
+#  `bibliotheques-pdf.sh` qui y mène) sans `timeout-minutes` à elles :
+#  « fichier:ligne nom », une par ligne. Une étape commence à `- name:` ou `- uses:`.
+apt_ci_etapes_sans_plafond() {
+    awk '
+        function juger() { if (apt && !plafond) print FILENAME ":" debut " " nom }
+        FNR == 1 { if (debut) juger(); debut = 0; apt = 0; plafond = 0 }
+        /^ *- (name|uses):/ { if (debut) juger(); debut = FNR; nom = $0; sub(/^ *- (name|uses): */, "", nom); apt = 0; plafond = 0; next }
+        /^ *#/ { next }
+        debut && /(apt-ci\.sh (installer|executer)|bibliotheques-pdf\.sh)/ { apt = 1 }
+        debut && /^ +timeout-minutes:/ { plafond = 1 }
+        /^ {0,4}[a-z_-]+:/ { if (debut) juger(); debut = 0 }
+        END { if (debut) juger() }
+    ' "$@"
 }
 
 # ── Gestes (remplacés par l'autotest) ───────────────────────────────────────
@@ -146,6 +179,14 @@ apt_ci_sonder() {
     fi
 }
 
+#  La commande, bornée par APT_CI_DELAI_S (code 124 au-delà). `timeout` ne lance
+#  qu'un exécutable : une fonction (les doublures de l'autotest) passe telle quelle,
+#  et le cas « miroir suspendu » de l'autotest emploie un vrai exécutable.
+apt_ci_borner() {
+    if declare -F "$1" >/dev/null || ! command -v timeout >/dev/null 2>&1; then "$@"
+    else timeout --kill-after=15 "$APT_CI_DELAI_S" "$@"; fi
+}
+
 #  Exécute la commande ; sur une panne de résolution, pose le repli et rejoue une fois.
 apt_ci_executer() {
     local journal code decision
@@ -153,12 +194,19 @@ apt_ci_executer() {
     apt_ci_sonder
     for _essai in 1 2; do
         set +e
-        "$@" 2>&1 | tee "$journal"
+        apt_ci_borner "$@" 2>&1 | tee "$journal"
         code=${PIPESTATUS[0]}
         set -e
-        decision=$(apt_ci_decider "$code" "$(apt_ci_panne_de_resolution "$(cat "$journal")")" "$APT_CI_REPLI")
+        decision=$(apt_ci_decider "$code" "$(apt_ci_panne_de_resolution "$(cat "$journal")")" "$APT_CI_REPLI" "$_essai")
         case "$decision" in
             fini) break ;;
+            delai)
+                echo "⚠ apt n'a pas fini en ${APT_CI_DELAI_S} s : miroir suspendu (#3193) — tué, nouvelle tentative."
+                ;;
+            delai-depasse)
+                echo "✗ MIROIR SUSPENDU : deux tentatives de ${APT_CI_DELAI_S} s sans réponse."
+                echo "  Ce n'est pas le lot : relancer le job (#3193)."
+                break ;;
             repli)
                 echo "⚠ apt n'a pas résolu un miroir (#2694) : repli DNS, puis nouvelle tentative."
                 apt_ci_poser_repli || true
@@ -230,6 +278,27 @@ apt_ci_autotest() {
     _v "panne de résolution → repli" "$(apt_ci_decider 100 oui non)" repli
     _v "panne malgré le repli → panne-miroir" "$(apt_ci_decider 100 oui oui)" panne-miroir
     _v "autre échec : rouge tel quel" "$(apt_ci_decider 100 non non)" echec
+    _v "délai dépassé, premier essai → rejouer (#3193)" "$(apt_ci_decider 124 non non 1)" delai
+    _v "délai dépassé deux fois → miroir suspendu" "$(apt_ci_decider 124 non non 2)" delai-depasse
+    _v "tuée par KILL → comme un délai" "$(apt_ci_decider 137 non non 1)" delai
+
+    #  🔴 Le miroir SUSPENDU de bout en bout (#3193) : la première tentative pend,
+    #  la seconde passe.
+    (
+        APT_CI_DELAI_S=1
+        dossier_d=$(mktemp -d)
+        apt_ci_sources() { :; }
+        printf '#!/bin/bash\nif [ -e "%s/vu" ]; then echo "Setting up libcairo2"; exit 0; fi\n: > "%s/vu"; sleep 30\n' \
+            "$dossier_d" "$dossier_d" > "$dossier_d/apt-suspendu"
+        chmod +x "$dossier_d/apt-suspendu"
+        apt_ci_executer "$dossier_d/apt-suspendu" >"$dossier_d/sortie" 2>&1
+        echo "code=$?" >>"$dossier_d/sortie"
+        cat "$dossier_d/sortie" > "${TMPDIR:-/tmp}/apt-ci-suspendu.$$"
+        rm -rf "$dossier_d"
+    ) || true
+    _v "miroir suspendu : la seconde tentative passe" "$(tail -1 "${TMPDIR:-/tmp}/apt-ci-suspendu.$$")" "code=0"
+    _v "miroir suspendu : dit" "$(grep -c 'miroir suspendu (#3193)' "${TMPDIR:-/tmp}/apt-ci-suspendu.$$")" 1
+    rm -f "${TMPDIR:-/tmp}/apt-ci-suspendu.$$"
 
     #  🔴 La panne SIMULÉE de bout en bout : le runner ne résout rien, le résolveur
     #  public répond, apt échoue tant que le repli n'est pas posé.
@@ -287,6 +356,11 @@ apt_ci_autotest() {
     contournements=$(grep -nE 'apt-get|--with-deps' "$racine"/.github/workflows/*.yml "$racine"/scripts/ci/*.sh 2>/dev/null \
         | grep -vE '^[^:]+:[0-9]+:\s*#' | grep -v '/scripts/ci/apt-ci.sh:' || true)
     _v "aucun apt hors de la porte" "${contournements:-aucun}" aucun
+    #  🔒 Chaque étape de workflow qui passe par apt porte son propre plafond
+    #  (#3193) : celui du job ne retient pas le train à sa place.
+    local sans_plafond
+    sans_plafond=$(apt_ci_etapes_sans_plafond "$racine"/.github/workflows/*.yml)
+    _v "toute étape apt a son timeout-minutes" "${sans_plafond:-aucune}" aucune
     local nb_workflows
     nb_workflows=$(find "$racine/.github/workflows" -name '*.yml' 2>/dev/null | wc -l | tr -d ' ')
     _v "la porte lit des workflows (cas zéro)" "$([ "${nb_workflows:-0}" -gt 0 ] && echo oui || echo non)" oui

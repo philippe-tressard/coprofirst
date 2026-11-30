@@ -385,6 +385,8 @@ jobs:
       # jour où l'image change, elle rend la dépendance explicite (`standards/04`)
       # au lieu d'un échec de rendu que personne ne relierait à la CI.
       - name: Bibliothèques système pour le rendu PDF
+        #  Son propre plafond (#3193) : deux tentatives d'apt de 5 min (`apt-ci.sh`).
+        timeout-minutes: 12
         run: bash scripts/ci/bibliotheques-pdf.sh
 
       - name: Installer les dépendances
@@ -3003,6 +3005,8 @@ jobs:
           key: apt-playwright-${{ runner.os }}-${{ matrix.tranche.navigateurs }}-${{ hashFiles('front/node_modules/playwright-core/package.json') }}
 
       - name: Installer les navigateurs de Playwright
+        #  Son propre plafond (#3193) : 24 à 47 s mesurées, deux tentatives d'apt de 5 min.
+        timeout-minutes: 12
         working-directory: front
         run: |
           #  🔴 Le dépôt Google Chrome de l'image GitHub sert par moments un index
