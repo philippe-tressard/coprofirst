@@ -275,6 +275,32 @@ ${N_VERT%%$'
   v "refuser : constat incomplet" REFUS "$(durcissement_sortant_peut_refuser "CONSTAT:manquantes=[x];" "" 3 rpi1 rpi2)"
   v "refuser : rôle illisible" REFUS "$(durcissement_sortant_peut_refuser "CONSTAT:" "" 3 "" rpi2)"
   v "refuser : déjà en refus, réparer" OUI "$(durcissement_sortant_peut_refuser CONFORME "x" 0 rpi2 rpi2)"
+  #  #3167 : après un retour arrière, un nœud qui a servi le refus le repose,
+  #  actif compris ; sans cette référence, la règle des nuits tient.
+  v "refuser : retour arrière, référence refus (#3167)" OUI \
+    "$(durcissement_sortant_peut_refuser "OUVERT:x" "" 0 rpi2 rpi2 ouvert refus)"
+  v "refuser : référence constat seulement" REFUS \
+    "$(durcissement_sortant_peut_refuser "OUVERT:x" "" 0 rpi1 rpi2 ouvert constat)"
+
+  echo "== sonde continue de la sortie (#3167) =="
+  #  Les deux gestes du 27/11/2026 (#3147), sur les témoins RÉELS : ensemble, puis
+  #  `iptables -F DOCKER-USER` seul, que le mode d'ufw ne voit pas.
+  local V_INCIDENT V_DU_SEUL
+  V_INCIDENT=$(durcissement_sortant_verdict "$S_OUVERT" "$A_REFUS" "$DU_VIDE" "$FW" "$A6")
+  V_DU_SEUL=$(durcissement_sortant_verdict "$S_REFUS" "$A_REFUS" "$DU_VIDE" "$FW" "$A6")
+  v "sonde : incident du 27/11 → alerte" "ALERTE refus ouvert" "$(durcissement_sortant_sonde refus refus "$V_INCIDENT")"
+  v "sonde : DOCKER-USER vidé seul → alerte" "ALERTE refus ecart" "$(durcissement_sortant_sonde refus refus "$V_DU_SEUL")"
+  v "sonde : l'alerte ne se répète pas" "RIEN refus ouvert" "$(durcissement_sortant_sonde refus ouvert "$V_INCIDENT")"
+  v "sonde : remis en refus → rétabli" "RETABLI refus refus" "$(durcissement_sortant_sonde refus ouvert CONFORME)"
+  v "sonde : refus tenu → rien" "RIEN refus refus" "$(durcissement_sortant_sonde refus refus CONFORME)"
+  v "sonde : retour arrière voulu au constat → alerte" "ALERTE refus constat" "$(durcissement_sortant_sonde refus refus "CONSTAT:")"
+  v "sonde : nœud en constat légitime → rien" "RIEN constat constat" "$(durcissement_sortant_sonde constat constat "CONSTAT:")"
+  v "sonde : constat posé puis refus → relevé, sans alerte" "RELEVE refus refus" "$(durcissement_sortant_sonde constat constat CONFORME)"
+  v "sonde : première lecture → référence" "REFERENCE refus refus" "$(durcissement_sortant_sonde "" "" CONFORME)"
+  v "sonde : zéro, ni référence ni lecture → ni vert ni alerte" "RIEN - inconnu" "$(durcissement_sortant_sonde "" "" "")"
+  v "sonde : illisible avec référence → alerte" "ALERTE refus inconnu" \
+    "$(durcissement_sortant_sonde refus refus "$(durcissement_sortant_verdict "" "" "" "")")"
+  v "sonde : relisible → rétabli" "RETABLI refus refus" "$(durcissement_sortant_sonde refus inconnu CONFORME)"
 
   [ "$st" -eq 0 ] && echo "lib-durcissement-sortant : tous les cas passent."
   return "$st"
