@@ -343,15 +343,21 @@ durcissement_sortant_nuits_vertes() {
 
 #  Passer en refus. $1 = verdict servi · $2 = résumé du journal (24 h) · $3 = nuits
 #  vertes · $4 = le nœud actif (.active) · $5 = ce nœud · $6 = le mode servi
-#  (`durcissement_sortant_mode`) → OUI ou REFUS:<pourquoi>
+#  (`durcissement_sortant_mode`) · $7 = la référence de la sonde → OUI ou REFUS:<pourquoi>
 #  Un nœud qui SERT déjà le refus le repose toujours, écart compris : c'est la
 #  réparation (une règle déclarée depuis, comme MLDv2 le 11/11/2026), elle ne
 #  ferme rien de plus. Sans cela, le geste qui pose la règle manquante serait
 #  refusé à cause d'elle.
+#  De même un nœud dont la sonde a pour référence le refus : il l'a SERVI, donc
+#  passé ses nuits de constat ; le reposer après un retour arrière est le remède
+#  que l'alerte donne (#3167).
 durcissement_sortant_peut_refuser() {
-  local verdict=${1:-} resume=${2:-} nuits=${3:-0} actif=${4:-} soi=${5:-} servi=${6:-}
+  local verdict=${1:-} resume=${2:-} nuits=${3:-0} actif=${4:-} soi=${5:-} servi=${6:-} ref=${7:-}
   [ "$verdict" = CONFORME ] && { echo OUI; return 0; }   # déjà en refus : réparer
   [ "$servi" = refus ] && { echo OUI; return 0; }
+  #  …après un retour ARRIÈRE seulement (hôte rouvert ou DOCKER-USER vidé) : un
+  #  constat servi garde ses gardes, hors-liste comprise.
+  [ "$ref" = refus ] && case "$verdict" in OUVERT:*|ECART:*) echo OUI; return 0 ;; esac
   case "$verdict" in
     CONSTAT:) ;;
     CONSTAT:*) echo "REFUS:constat incomplet (${verdict#CONSTAT:})"; return 0 ;;
@@ -365,6 +371,64 @@ durcissement_sortant_peut_refuser() {
   [ "$actif" != "$soi" ] || { echo "REFUS:ce nœud est l'actif — le refus se pose sur le standby d'abord"; return 0; }
   echo OUI
 }
+
+# ── La sonde continue (#3167) ────────────────────────────────────────────────
+#  S5 ne juge la sortie qu'à l'audit de 04:06 : rouverte à la main juste après,
+#  elle restait ouverte près de 24 h sans alerte (#3147, 27/11/2026). health-watch
+#  relit donc le verdict SERVI à chaque passage, contre une RÉFÉRENCE : la classe
+#  la plus fermée vue sur ce nœud. Elle ne fait que monter — un retour arrière,
+#  même voulu, alerte (`standards/07` §8). La redescendre exprès : effacer le
+#  fichier d'état (skill infra-rpi, SECURITE.md). Il vit chez root, hors de
+#  l'arbre déployé, comme la référence de S3.
+#  Surchargeable pour l'autotest seulement (lib-health-watch.sh --selftest).
+DURCISSEMENT_SORTANT_SONDE_ETAT=${DURCISSEMENT_SORTANT_SONDE_ETAT:-/var/lib/hostachy/sortie-sonde}
+
+#  Un verdict de `durcissement_sortant_verdict` → sa classe.
+durcissement_sortant_classe() {
+  case "${1:-}" in
+    CONFORME)  echo refus ;;
+    CONSTAT:)  echo constat ;;
+    CONSTAT:*) echo constat-incomplet ;;
+    OUVERT:*)  echo ouvert ;;
+    ECART:*)   echo ecart ;;
+    *)         echo inconnu ;;
+  esac
+}
+#  Du plus fermé au plus ouvert ; INCONNU n'a pas de rang, et n'en donne jamais.
+durcissement_sortant_rang() {
+  case "${1:-}" in refus) echo 4 ;; constat) echo 3 ;; constat-incomplet) echo 2 ;;
+    ouvert) echo 1 ;; ecart) echo 0 ;; *) echo -1 ;; esac
+}
+
+#  PURE. $1 = la référence (vide : jamais posée) · $2 = la classe du passage
+#  précédent · $3 = le verdict servi → « GESTE RÉFÉRENCE COURANTE », la référence
+#  `-` si elle reste absente. GESTE :
+#    RIEN       rien de changé (ou, sans référence, rien de lisible ou un écart :
+#               ni vert ni alerte — S5 dit l'écart chaque nuit) ;
+#    REFERENCE  première lecture : la classe servie devient la référence ;
+#    RELEVE     plus fermé que la référence : elle monte (une pose, sans alerte) ;
+#    ALERTE     moins fermé que la référence, ou illisible — au CHANGEMENT seul (un
+#               `ufw reload` lu en plein vol en donne une, puis RETABLI : assumé) ;
+#    RETABLI    revenu à la référence après une alerte.
+durcissement_sortant_sonde() {
+  local ref=${1:-} der=${2:-} cour rc rr
+  cour=$(durcissement_sortant_classe "${3:-}")
+  rc=$(durcissement_sortant_rang "$cour")
+  if [ -z "$ref" ]; then
+    #  Un écart n'est jamais une référence : tout ce qui suivrait serait un « relevé ».
+    case "$cour" in inconnu|ecart) echo "RIEN - $cour" ;; *) echo "REFERENCE $cour $cour" ;; esac
+    return 0
+  fi
+  rr=$(durcissement_sortant_rang "$ref")
+  if [ "$rc" -gt "$rr" ]; then echo "RELEVE $cour $cour"
+  elif [ "$cour" = "$der" ]; then echo "RIEN $ref $cour"
+  elif [ "$rc" -lt "$rr" ]; then echo "ALERTE $ref $cour"
+  elif [ -n "$der" ]; then echo "RETABLI $ref $cour"
+  else echo "RIEN $ref $cour"; fi
+}
+
+#  La référence lue dans le fichier d'état (vide s'il manque).
+durcissement_lire_sonde_ref() { sed -n 's/^reference=//p' "$DURCISSEMENT_SORTANT_SONDE_ETAT" 2>/dev/null | head -1; }
 
 # ── Les lectures de l'état EFFECTIF (lecture seule, root) ────────────────────
 durcissement_lire_docker_user() { command -v iptables >/dev/null && iptables -S DOCKER-USER 2>/dev/null; }
