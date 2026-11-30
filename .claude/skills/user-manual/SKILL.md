@@ -155,6 +155,7 @@ syndical tient en une phrase.
 | `npm run lint:manuel-volume` | un manuel, une section ou une carte d'écran au-dessus de son plafond de mots (`check-manuel-volume.regles.mjs`, qui ne fait que baisser : un texte qui maigrit baisse son plafond dans le même lot), une carte neuve sans plafond, un bloc dépliable `<details>` (plafond `blocs: 0`, 26/11/2026) — arbitrage du 07/09/2026, #3008. Ajouter une phrase à une carte, c'est en retirer une autre |
 | `npm run lint:pictogrammes` | 🚨 dans le manuel : l'urgence se dit ⚡ |
 | `test_documentation.py` | les deux copies qui diffèrent, un numéro de version du manuel, un logo dessiné, les badges du README (Python, Node, CI) qui ne suivent plus l'image ni la CI |
+| `test_manuel_pdf.py` | la mise en forme du PDF, et les phrases que le manuel partage avec sa page de garde (« Version à venir » d'Android, l'adresse de l'App Store) : une retouche de l'une sans l'autre |
 | `test_manuel_ne_recopie_rien.py` | une valeur dont le code est la source : taille de fichier, nombre de pièces jointes, extensions, délai en jours, énumération de catégories |
 | `test_liens_api_du_manuel.py` | un lien `/api/…` vers une route qui n'est pas montée |
 | `test_manuel_pastilles_lecture.py` | une pastille dont la phrase n'est plus celle du site |
@@ -216,6 +217,6 @@ l'écran. Le manuel n'a aucun bloc dépliable (`lint:manuel-volume`).
 - [ ] README : la puce du module, si un module est ajouté, retiré ou renommé
 - [ ] Copié : `cp docs/manuel-utilisateur.html front/static/manuel-utilisateur.html`
 - [ ] `cd front && npm run lint:manuel-menus && npm run lint:manuel-profils && npm run lint:manuels`
-- [ ] `cd api && pytest tests/test_documentation.py tests/test_manuel_ne_recopie_rien.py tests/test_liens_api_du_manuel.py tests/test_carte_reglages.py -q`
+- [ ] `cd api && pytest tests/test_documentation.py tests/test_manuel_pdf.py tests/test_manuel_ne_recopie_rien.py tests/test_liens_api_du_manuel.py tests/test_carte_reglages.py -q`
 - [ ] `git diff --stat` : aucun fichier réécrit en entier
 - [ ] Inclus dans le même commit que la fonctionnalité
