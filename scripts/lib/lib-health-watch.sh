@@ -259,8 +259,10 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     t "passage sans root : non lancé" 1 "$(id() { echo 1000; }; sonde_sortie_passage "$ICI/.." rpi1 | grep -c 'root requis')"
     t "passage sans référence, illisible : rien d'écrit" non \
       "$(id() { echo 0; }; sonde_sortie_passage "$ICI/.." rpi1 >/dev/null; [ -e "$DURCISSEMENT_SORTANT_SONDE_ETAT" ] && echo oui || echo non)"
-    printf 'reference=refus\ndernier=refus\n' > "$DURCISSEMENT_SORTANT_SONDE_ETAT"; : > "$tmp/.env"
-    x=$(id() { echo 0; }; ALERT_REPO="$tmp" sonde_sortie_passage "$ICI/.." rpi1)
+    printf 'reference=refus\ndernier=refus\n' > "$DURCISSEMENT_SORTANT_SONDE_ETAT"
+    #  Sans `.env` dans ALERT_REPO : lib-alert dit « SMTP non configuré » (ses `grep`
+    #  muets en erreur) — jamais un `.env` fabriqué ici (test_env_exemple_coherent).
+    x=$(id() { echo 0; }; ALERT_REPO="$tmp" sonde_sortie_passage "$ICI/.." rpi1 2>/dev/null)
     t "passage illisible avec référence : alerte tentée" 1 "$(grep -c 'Sortie réseau de rpi1 : refus → inconnu' <<< "$x")"
     t "…non envoyée : l'état ne bouge pas (renvoi)" "dernier=refus" "$(grep '^dernier=' "$DURCISSEMENT_SORTANT_SONDE_ETAT")"
     unset DURCISSEMENT_SORTANT_SONDE_ETAT
