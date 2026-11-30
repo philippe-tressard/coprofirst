@@ -919,19 +919,22 @@
     .appli-mobile-badge-img { display: block; width: 126px; height: 40px; }
     .appli-mobile-avenir { opacity: .65; border-style: dashed; }
     /*  Les appareils de l'app iOS (#3176) : pictogrammes Lucide 1.83.0 (ISC) —
-        smartphone, tablet, watch — et l'iPhone Duo, dessiné pour le projet
+        smartphone, tablet, watch, tv — et l'iPhone Duo, dessiné pour le projet
         (deux volets et leur charnière). Jamais les glyphes d'Apple (SF Symbols),
         que leur licence réserve aux apps d'Apple. Le nom reste du texte.
         Trois par ligne, sous le badge : la colonne est trop étroite pour
-        quatre de front, et un cinquième appareil (l'Apple TV) tiendra sans
-        ligne de plus. Trois colonnes égales, et la dernière ligne centrée. */
+        quatre de front ; les cinq appareils (l'Apple TV, tvOS 1.3) tiennent
+        en deux lignes. Trois colonnes égales, et la dernière ligne centrée.
+        Une vignette est aussi large que le plus long nom (« Apple Watch »,
+        80 px) : deux noms voisins ne se touchent jamais, et une colonne
+        étroite (fenêtre juste au-dessus de 768 px) en met moins par ligne. */
     .appli-mobile-appareils {
       display: flex; flex-wrap: wrap; justify-content: center;
-      gap: .55rem .45rem; max-width: 12.65rem;
+      gap: .55rem .4rem; max-width: calc(3 * 5.1rem + 2 * .4rem);
       list-style: none; margin: 1.25rem auto 0; padding: 0;
     }
     .appli-mobile-appareils li {
-      flex: 0 0 calc((100% - .9rem) / 3); min-width: 0;
+      flex: 0 0 5.1rem;
       display: flex; flex-direction: column; align-items: center; gap: .35rem;
       color: var(--muted); font-size: .85rem; line-height: 1.25; white-space: nowrap;
     }
@@ -1643,11 +1646,12 @@
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><path d="M12 3v18" stroke-dasharray="1.5 2.5"/></svg>iPhone Duo</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><line x1="12" x2="12.01" y1="18" y2="18"/></svg>iPad</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10v2.2l1.6 1"/><path d="m16.13 7.66-.81-4.05a2 2 0 0 0-2-1.61h-2.68a2 2 0 0 0-2 1.61l-.78 4.05"/><path d="m7.88 16.36.8 4a2 2 0 0 0 2 1.61h2.72a2 2 0 0 0 2-1.61l.81-4.05"/><circle cx="12" cy="12" r="6"/></svg>Apple Watch</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2-5 5-5-5"/><rect width="20" height="15" x="2" y="7" rx="2"/></svg>Apple&nbsp;TV</li>
           </ul>
         </div>
         <div class="appli-mobile-col appli-mobile-avenir">
           <p class="appli-mobile-os">Android</p>
-          <p>Version à venir.</p>
+          <p>À venir.</p>
         </div>
       </div>
     </section>
