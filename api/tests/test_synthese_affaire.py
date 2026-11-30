@@ -38,6 +38,8 @@ from app.utils.synthese_affaire.file import DELAI_DE_GRACE, inscrire_si_eligible
 from app.utils.synthese_affaire.production import produire
 from tests.aides_base import compte
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 
 @pytest.fixture()
 def envois(monkeypatch):

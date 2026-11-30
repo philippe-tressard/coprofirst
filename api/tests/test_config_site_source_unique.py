@@ -47,6 +47,9 @@ import ast
 
 from tests.aides_adresse import poser_adresse_du_site
 from tests.aides_sources import module_app, modules_app
+import pytest
+
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
 SOURCE = "utils/config_site.py"
 

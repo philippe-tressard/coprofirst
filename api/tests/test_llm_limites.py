@@ -32,6 +32,8 @@ from app.utils.llm import RefusLimite, config_llm, demander
 from app.utils.llm_limites import FENETRE_HEURE_S, prendre_place, premier_essai, suivi
 from tests.aides_sources import modules_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 USAGE = "synthese_contrat"
 
 OK = {

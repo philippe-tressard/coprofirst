@@ -31,6 +31,8 @@ from tests.aides_base import compte
 from tests.aides_http import base_http, client_http
 from tests.aides_sources import modules_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 DESCRIPTION = "<p>Coupure d'eau générale ce matin, à partir de 9 h.</p>"
 
 

@@ -414,6 +414,13 @@ jobs:
           python scripts/ci/licences_tierces.py --selftest
           python scripts/ci/licences_tierces.py
 
+      #  Les balayages du dépôt (#3172) : les tests qui lisent le dépôt sans base,
+      #  marqués par le conftest. Lancés par un script — une commande pytest ici,
+      #  le rejeu la confierait à la CI —, ils sont joués AU POSTE avec la phase
+      #  rapide, au lieu d'attendre 13 min de CI pour refuser une copie.
+      - name: Balayages du dépôt, sans base
+        run: bash scripts/ci/balayages.sh
+
       #  Vers `main` (PR et push), la suite tourne dans « Suite pytest sur
       #  PostgreSQL » (`postgresql.yml`), check requis lui aussi : la jouer ici
       #  la jouerait deux fois. Ici : les PR vers `dev`, et le lancement à la main.

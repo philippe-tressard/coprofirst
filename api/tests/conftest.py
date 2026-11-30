@@ -407,6 +407,19 @@ def _retirer_schemas_du_test():
     retirer_schemas_du_test()
 
 
+def pytest_collection_modifyitems(config, items):
+    """Les balayages du dépôt reçoivent le marqueur `balayage` (#3172).
+
+    Décidé par ce qu'ils lisent (`aides_sources.est_un_balayage`), jamais par une
+    liste : `scripts/ci/balayages.sh` les joue sans base, au poste et en CI.
+    """
+    from tests.aides_sources import est_un_balayage
+
+    for item in items:
+        if str(item.path).endswith(".py") and est_un_balayage(str(item.path)):
+            item.add_marker(pytest.mark.balayage)
+
+
 def pytest_sessionfinish(session, exitstatus):
     """Le schéma du moteur de l'application part avec la session."""
     import sys

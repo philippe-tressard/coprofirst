@@ -19,6 +19,8 @@ from app.utils.perimetres.lots import rederiver
 from app.utils.visibility import perimetre_visible
 from tests.aides_base import compte
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 PORTAIL = "parking/portail"
 
 

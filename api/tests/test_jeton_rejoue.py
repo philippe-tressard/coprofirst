@@ -40,6 +40,8 @@ from tests.aides_rafraichissement import sessions_ouvertes, vieillir_l_echange
 from tests.aides_sources import modules_app
 from tests.conftest import requete_de_test
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 RACINE = pathlib.Path(__file__).resolve().parents[1] / "app"
 MODULE = RACINE / "auth" / "jetons_rafraichissement.py"
 

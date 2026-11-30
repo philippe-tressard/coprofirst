@@ -17,6 +17,8 @@ from app.models.core import GenreCivilite, MembreSyndic
 from app.utils.destinataires import formule_appel, interlocuteurs_syndic
 from tests.aides_sources import modules_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 
 def _membre(nom, fonction, *, prenom="X", genre=GenreCivilite.mme, ordre=0, principal=False):
     return MembreSyndic(

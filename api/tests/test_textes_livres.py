@@ -27,6 +27,9 @@ from app.utils.colonnes_presentes import colonnes_presentes
 from app.utils.textes_livres import remplacer_passage, remplacer_si_intact
 from tests.aides_base import moteur_de_test
 from tests.aides_sources import empreinte_du_corps
+import pytest
+
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
 _VERSIONS = pathlib.Path(__file__).resolve().parents[1] / "alembic" / "versions"
 

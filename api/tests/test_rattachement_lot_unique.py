@@ -41,6 +41,8 @@ from app.utils.auto_match_service import rattacher_lot_unique
 from tests.aides_base import compte
 from tests.aides_sources import modules_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 _APP = Path(__file__).resolve().parents[1] / "app"
 
 #: 🔴 CE MOTIF A ÉTÉ RESSERRÉ, et c'est une leçon sur la portée d'un contrôle.

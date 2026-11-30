@@ -38,6 +38,8 @@ from app.utils.services import (
 from tests.aides_http import base_http, client_http
 from tests.aides_sources import chaines_du_code, module_app, modules_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 REGISTRE = "utils/services.py"
 FRONT = pathlib.Path(__file__).resolve().parents[2] / "front/src/lib"
 PAGES_ROLES = FRONT / "pages-roles.ts"

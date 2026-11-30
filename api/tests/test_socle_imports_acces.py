@@ -53,6 +53,8 @@ from app.routers.acces.socle_imports import PatchImportBody
 from tests.aides_base import compte
 from tests.aides_sources import modules_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 #: Les deux chaînes, avec de quoi fabriquer un import de staging pour chacune.
 #: ⚠️ Le paramétrage porte le CHAMP de référence, pas une valeur codée en dur :
 #: c'est justement ce champ qui diffère, et l'écrire ici le rendrait faux le jour
