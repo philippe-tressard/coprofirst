@@ -69,10 +69,11 @@ def test_les_etiquettes_reelles_concordent_avec_les_declarations():
 
 def test_une_etiquette_non_declaree_est_refusee():
     lues = _lues(
-        coprofirst_ios=["v1.0.0", "v1.1.0", "v1.2.0", "v1.3.0"], coprofirst_android=["v0.8.173"]
+        coprofirst_ios=["v1.0.0", "v1.1.0", "v1.2.0", "v1.3.0", "v1.4.0"],
+        coprofirst_android=["v0.8.173"],
     )
     assert circ.etiquettes_non_declarees(lues) == [
-        "coprofirst-ios v1.3.0 : étiquette d'une version distribuée, sans entrée dans "
+        "coprofirst-ios v1.4.0 : étiquette d'une version distribuée, sans entrée dans "
         "EN_CIRCULATION ni SORTIES (app/contrat/circulation.py)"
     ]
 
