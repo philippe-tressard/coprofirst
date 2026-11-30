@@ -279,6 +279,8 @@ ${N_VERT%%$'
   #  actif compris ; sans cette référence, la règle des nuits tient.
   v "refuser : retour arrière, référence refus (#3167)" OUI \
     "$(durcissement_sortant_peut_refuser "OUVERT:x" "" 0 rpi2 rpi2 ouvert refus)"
+  v "refuser : référence refus, mais constat servi → gardes tenues" REFUS \
+    "$(durcissement_sortant_peut_refuser "CONSTAT:" "2 203.0.113.9 4444/tcp hôte" 3 rpi1 rpi2 constat refus)"
   v "refuser : référence constat seulement" REFUS \
     "$(durcissement_sortant_peut_refuser "OUVERT:x" "" 0 rpi1 rpi2 ouvert constat)"
 
@@ -297,6 +299,8 @@ ${N_VERT%%$'
   v "sonde : nœud en constat légitime → rien" "RIEN constat constat" "$(durcissement_sortant_sonde constat constat "CONSTAT:")"
   v "sonde : constat posé puis refus → relevé, sans alerte" "RELEVE refus refus" "$(durcissement_sortant_sonde constat constat CONFORME)"
   v "sonde : première lecture → référence" "REFERENCE refus refus" "$(durcissement_sortant_sonde "" "" CONFORME)"
+  v "sonde : premier passage en écart → pas de référence" "RIEN - ecart" "$(durcissement_sortant_sonde "" "" "$V_DU_SEUL")"
+  v "sonde : référence ouverte, puis écart → alerte" "ALERTE ouvert ecart" "$(durcissement_sortant_sonde ouvert ouvert "$V_DU_SEUL")"
   v "sonde : zéro, ni référence ni lecture → ni vert ni alerte" "RIEN - inconnu" "$(durcissement_sortant_sonde "" "" "")"
   v "sonde : illisible avec référence → alerte" "ALERTE refus inconnu" \
     "$(durcissement_sortant_sonde refus refus "$(durcissement_sortant_verdict "" "" "" "")")"

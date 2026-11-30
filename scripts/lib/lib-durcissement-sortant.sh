@@ -355,7 +355,9 @@ durcissement_sortant_peut_refuser() {
   local verdict=${1:-} resume=${2:-} nuits=${3:-0} actif=${4:-} soi=${5:-} servi=${6:-} ref=${7:-}
   [ "$verdict" = CONFORME ] && { echo OUI; return 0; }   # déjà en refus : réparer
   [ "$servi" = refus ] && { echo OUI; return 0; }
-  [ "$ref" = refus ] && { echo OUI; return 0; }
+  #  …après un retour ARRIÈRE seulement (hôte rouvert ou DOCKER-USER vidé) : un
+  #  constat servi garde ses gardes, hors-liste comprise.
+  [ "$ref" = refus ] && case "$verdict" in OUVERT:*|ECART:*) echo OUI; return 0 ;; esac
   case "$verdict" in
     CONSTAT:) ;;
     CONSTAT:*) echo "REFUS:constat incomplet (${verdict#CONSTAT:})"; return 0 ;;
@@ -401,17 +403,20 @@ durcissement_sortant_rang() {
 #  PURE. $1 = la référence (vide : jamais posée) · $2 = la classe du passage
 #  précédent · $3 = le verdict servi → « GESTE RÉFÉRENCE COURANTE », la référence
 #  `-` si elle reste absente. GESTE :
-#    RIEN       rien de changé (ou rien de lisible sans référence : ni vert ni alerte) ;
+#    RIEN       rien de changé (ou, sans référence, rien de lisible ou un écart :
+#               ni vert ni alerte — S5 dit l'écart chaque nuit) ;
 #    REFERENCE  première lecture : la classe servie devient la référence ;
 #    RELEVE     plus fermé que la référence : elle monte (une pose, sans alerte) ;
-#    ALERTE     moins fermé que la référence, ou illisible — au CHANGEMENT seul ;
+#    ALERTE     moins fermé que la référence, ou illisible — au CHANGEMENT seul (un
+#               `ufw reload` lu en plein vol en donne une, puis RETABLI : assumé) ;
 #    RETABLI    revenu à la référence après une alerte.
 durcissement_sortant_sonde() {
   local ref=${1:-} der=${2:-} cour rc rr
   cour=$(durcissement_sortant_classe "${3:-}")
   rc=$(durcissement_sortant_rang "$cour")
   if [ -z "$ref" ]; then
-    if [ "$cour" = inconnu ]; then echo "RIEN - $cour"; else echo "REFERENCE $cour $cour"; fi
+    #  Un écart n'est jamais une référence : tout ce qui suivrait serait un « relevé ».
+    case "$cour" in inconnu|ecart) echo "RIEN - $cour" ;; *) echo "REFERENCE $cour $cour" ;; esac
     return 0
   fi
   rr=$(durcissement_sortant_rang "$ref")

@@ -117,8 +117,9 @@ nœud (refus, constat…), qui ne fait que monter. Il alerte une fois à la chut
 dit « rétablie » au retour. Décision : `durcissement_sortant_sonde`
 (`lib-durcissement-sortant.sh`) ; passage : `sonde_sortie_passage`
 (`lib-health-watch.sh`) ; état chez root, `DURCISSEMENT_SORTANT_SONDE_ETAT`. Pour
-refermer, `--sortant refus` est accepté sur un nœud dont la référence est le refus,
-actif compris : il a déjà passé ses nuits de constat. Redescendre la référence
+refermer après un retour arrière (hôte rouvert ou DOCKER-USER vidé), `--sortant refus`
+est accepté sur un nœud dont la référence est le refus, actif compris : il a déjà passé
+ses nuits de constat ; un nœud remis en constat garde ses gardes. Redescendre la référence
 exprès (un nœud laissé en constat durablement) : effacer ce fichier d'état, en root.
 
 ⚠️ Ce qu'il faut savoir :
