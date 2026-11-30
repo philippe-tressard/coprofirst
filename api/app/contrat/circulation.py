@@ -40,7 +40,7 @@ Une version ne sort que par une entrée de `SORTIES`, datée, avec sa preuve —
   mise à jour). Tranché le 24/11/2026 par délégation, l'option la plus sûre : aucune
   donnée nouvelle n'est collectée (ni version d'app dans la télémétrie, ni chaîne
   User-Agent, `utils/canaux_audience`). Une version qui ne lit pas la version
-  minimale — l'iOS 1.0, 1.1 et 1.2, l'Android 0.8.173 — ne sort donc jamais.
+  minimale — l'iOS 1.0 à 1.3, l'Android 0.8.173 — ne sort donc jamais.
 
 Une dérogation se DÉCLARE, datée, avec sa raison et son échéance — jamais à la main
 dans une PR. Une dérogation qui ne sert plus, ou échue, fait échouer le contrôle.
@@ -126,6 +126,16 @@ EN_CIRCULATION: tuple[VersionPubliee, ...] = (
         "revue de l'App Store le 28/11/2026, iPhone, iPad et Apple Watch, sans "
         "l'Apple TV (coprofirst-ios#427)",
         "v1.2.0",
+        "App Store",
+    ),
+    VersionPubliee(
+        "coprofirst-ios",
+        "1.3",
+        "v3.126.10",
+        "`scripts/generateurs/_plancher.py` à l'étiquette v1.3.0 de coprofirst-ios "
+        '(`VERSION = "v3.126.10"`, contrat 2.14.0, commit 0418e48) ; build 4 soumise '
+        "à la revue de l'App Store le 30/11/2026, Apple TV seule (#3208)",
+        "v1.3.0",
         "App Store",
     ),
     VersionPubliee(

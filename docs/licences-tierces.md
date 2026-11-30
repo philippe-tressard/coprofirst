@@ -830,7 +830,7 @@ Icônes de `front/src/lib/icones-svg.json` qui ne viennent pas de Lucide — `ba
 | `yargs` | `MIT` | dependencies | oui |
 | `yargs-parser` | `ISC` | dependencies | oui |
 
-## Dépendances — `api` (32 dépendances directes)
+## Dépendances — `api` (33 dépendances directes)
 
 Seules les dépendances **directes** de l'API sont figées ici : les transitives ne sont pas épinglées dans `api/requirements.txt`, et leur métadonnée de licence changerait ce document sans que le dépôt bouge. Elles sont jugées par la liste blanche à chaque passage de la CI, comme les directes.
 
@@ -860,6 +860,7 @@ Seules les dépendances **directes** de l'API sont figées ici : les transitives
 | `pydantic-settings` | `MIT` | directe | oui |
 | `pyjwt` | `MIT` | directe | oui |
 | `pypdf` | `BSD-3-Clause` | directe | oui |
+| `pyphen` | `GPL-2.0-or-later \| LGPL-2.0-or-later \| MPL-1.1 (classifieurs multiples)` | directe | **exception** |
 | `python-dotenv` | `BSD-3-Clause` | directe | oui |
 | `python-multipart` | `Apache-2.0` | directe | oui |
 | `qrcode` | `BSD` | directe | oui |
