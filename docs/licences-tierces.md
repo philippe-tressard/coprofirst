@@ -850,7 +850,7 @@ Seules les dépendances **directes** de l'API sont figées ici : les transitives
 | `markupsafe` | `BSD-3-Clause` | directe | oui |
 | `nh3` | `MIT` | directe | oui |
 | `openpyxl` | `MIT` | directe | oui |
-| `passlib` | `BSD` | directe | oui |
+| `passlib` | `BSD-3-Clause` | directe | oui |
 | `pillow` | `MIT-CMU` | directe | oui |
 | `pillow-heif` | `BSD-3-Clause` | directe | oui |
 | `psycopg` | `LGPL-3.0-only` | directe | **exception** |
