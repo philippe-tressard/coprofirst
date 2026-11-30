@@ -46,11 +46,20 @@ REGLES: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 OUTILS_ECRITURE = frozenset({"Edit", "MultiEdit", "Write", "NotebookEdit"})
 _ECHAPPATOIRE = re.compile(r"écriture sans skill ([a-z0-9-]+)\s*:\s*\S")
+_DOSSIER = re.compile(r"\.claude/skills/([a-z0-9-]+)/")
+_LECTURE_BASH = re.compile(r"\b(?:cat|sed|head|tail|less|grep|awk|bat)\b[^|;&]*?\.claude/skills/([a-z0-9-]+)/")
+#  Une skill lancée par l'utilisateur (`/api-scaffold`) arrive en message, pas en outil.
+_LANCEE = re.compile(r"Base directory for this skill: \S*?/skills/([a-z0-9-]+)")
 
 
-def skills_exigees(chemin: str) -> tuple[str, ...]:
-    """Les skills qu'exige une écriture sous `chemin` (vide : aucune)."""
+def skills_exigees(chemin: str, projet: str = "") -> tuple[str, ...]:
+    """Les skills qu'exige une écriture sous `chemin` (vide : aucune), dans `projet` s'il est connu."""
     chemin = chemin.replace("\\", "/")
+    if projet and chemin.startswith("/"):
+        racine = projet.replace("\\", "/").rstrip("/") + "/"
+        if not chemin.startswith(racine):
+            return ()  # hors du dépôt : ses règles ne s'appliquent pas
+        chemin = chemin[len(racine):]
     for domaine, skills in REGLES:
         if f"/{domaine}" in chemin or chemin.startswith(domaine):
             return skills
@@ -68,7 +77,8 @@ def skills_chargees(lignes) -> tuple[set[str], set[str]]:
     ecartees: set[str] = set()
     for ligne in lignes:
         #  Filtre grossier avant le décodage : une transcription pèse jusqu'à 40 Mo.
-        if "Skill" not in ligne and "skills/" not in ligne and "sans skill" not in ligne:
+        if "Skill" not in ligne and "skills/" not in ligne and "sans skill" not in ligne \
+                and "this skill" not in ligne:
             continue
         try:
             entree = json.loads(ligne)
@@ -76,6 +86,8 @@ def skills_chargees(lignes) -> tuple[set[str], set[str]]:
             continue
         message = entree.get("message") if isinstance(entree, dict) else None
         contenu = message.get("content") if isinstance(message, dict) else None
+        if isinstance(contenu, str):
+            contenu = [{"type": "text", "text": contenu}]
         if not isinstance(contenu, list):
             continue
         for bloc in contenu:
@@ -87,11 +99,18 @@ def skills_chargees(lignes) -> tuple[set[str], set[str]]:
                     chargees.add(_nom_court(entrees["skill"]))
                 #  Une LECTURE seulement : le chemin cité dans le brief d'un
                 #  sous-agent ou dans un message ne charge rien.
-                lu = {"Read": "file_path", "Bash": "command"}.get(bloc.get("name"))
-                if lu and isinstance(entrees.get(lu), str):
-                    chargees.update(re.findall(r"\.claude/skills/([a-z0-9-]+)/", entrees[lu]))
+                if bloc.get("name") == "Read" and isinstance(entrees.get("file_path"), str):
+                    chargees.update(_DOSSIER.findall(entrees["file_path"]))
+                elif bloc.get("name") == "Bash" and isinstance(entrees.get("command"), str):
+                    #  La PREMIÈRE ligne, et un verbe de lecture : un heredoc qui cite le
+                    #  chemin (une édition, un test) ne lit rien.
+                    tete = entrees["command"].splitlines()[0] if entrees["command"] else ""
+                    chargees.update(_LECTURE_BASH.findall(tete))
             elif bloc.get("type") == "text" and entree.get("type") == "assistant":
+                #  Déclarative : elle vaut pour la suite de la session, et se relit après coup.
                 ecartees.update(_ECHAPPATOIRE.findall(bloc.get("text") or ""))
+            elif bloc.get("type") == "text" and entree.get("type") == "user":
+                chargees.update(_LANCEE.findall(bloc.get("text") or ""))
     return chargees, ecartees
 
 
@@ -101,7 +120,7 @@ def decider(evenement: dict) -> str | None:
         return None
     entrees = evenement.get("tool_input") or {}
     chemin = entrees.get("file_path") or entrees.get("notebook_path") or ""
-    exigees = skills_exigees(chemin)
+    exigees = skills_exigees(chemin, os.environ.get("CLAUDE_PROJECT_DIR", ""))
     if not exigees:
         return None
     transcription = evenement.get("transcript_path") or ""
@@ -152,6 +171,11 @@ def _autotest() -> int:
     v("hors domaine : api/tests", skills_exigees("/x/api/tests/test_a.py"), ())
     v("hors domaine : front/e2e", skills_exigees("/x/front/e2e/a.spec.ts"), ())
     v("chemin relatif", skills_exigees("api/app/main.py"), ("api-scaffold",))
+    v("hors du dépôt → aucune", skills_exigees("/autre/api/app/x.py", "/Volumes/Data/Dev/5hostachy"), ())
+    v("dans le dépôt → exigée", skills_exigees("/Volumes/Data/Dev/5hostachy/api/app/x.py", "/Volumes/Data/Dev/5hostachy/"), ("api-scaffold",))
+    lancee = json.dumps({"type": "user", "message": {"role": "user", "content":
+                         "Base directory for this skill: /r/.claude/skills/api-scaffold\n\n# API"}})
+    v("skill lancée par l'utilisateur (/api-scaffold) → permis", cas([lancee], api), None)
     v("session vide → refus", cas([], api) is not None, True)
     v("le refus nomme la skill", "`api-scaffold`" in (cas([], api) or ""), True)
     v("Skill appelée → permis", cas([outil("Skill", {"skill": "api-scaffold"})], api), None)
@@ -160,6 +184,8 @@ def _autotest() -> int:
     v("annexe lue par Bash → permis", cas([outil("Bash", {"command": "sed -n 1,40p .claude/skills/api-scaffold/TESTS.md"})], api), None)
     v("chemin cité dans le brief d'un sous-agent → ne vaut pas",
       cas([outil("Agent", {"prompt": "lis .claude/skills/api-scaffold/SKILL.md"})], api) is not None, True)
+    v("heredoc qui cite le chemin → ne vaut pas",
+      cas([outil("Bash", {"command": "python3 - <<'X'\nt = 'sed -n 1p .claude/skills/api-scaffold/A.md'\nX"})], api) is not None, True)
     v("une autre skill ne vaut pas", cas([outil("Skill", {"skill": "security-audit"})], api) is not None, True)
     v("front : une des deux seulement → refus", cas([outil("Skill", {"skill": "ux-patterns"})], front) is not None, True)
     v("front : la refus nomme celle qui manque", "`svelte-patterns`" in (cas([outil("Skill", {"skill": "ux-patterns"})], front) or ""), True)
