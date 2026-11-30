@@ -38,6 +38,8 @@ from app.utils.llm_usages import USAGES, decrire
 from app.utils.services import SERVICES
 from app.utils.textes_legaux.identite import CLE_CONTACT
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 _FRONT_SRC = pathlib.Path(__file__).resolve().parents[2] / "front" / "src"
 
 

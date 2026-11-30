@@ -35,6 +35,9 @@ from tests.aides_courriel import (  # noqa: F401 — `scene` est une fixture
     scene,
 )
 from tests.aides_purge import purger_ligne
+import pytest
+
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
 _PDF = b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
 _RECU = datetime(2026, 10, 31, 9, 0)

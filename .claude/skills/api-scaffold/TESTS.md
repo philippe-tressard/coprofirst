@@ -22,6 +22,11 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   qui embarque un binaire interdit — `pillow-heif` porte x265, GPLv2, #2389) :
   `BIBLIOTHEQUES_SYSTEME`, `INTERDITS_DANS_LES_IMAGES`, `ROUES_A_COMPILER`, confrontés aux
   Dockerfile par `licences_image.py` ; l'image construite : `api/scripts/verifier_heif.py`.
+- **Un test qui lit le dépôt est un balayage** (#3172) : le conftest le marque `balayage`
+  d'après ce qu'il lit (`aides_sources.est_un_balayage` : une aide de lecture, `ast.parse`,
+  `glob`, directement ou par une fonction ou fixture du module), et `scripts/ci/balayages.sh`
+  le joue SANS base, au poste, dans la phase rapide du rejeu. S'il exige aussi la base, son
+  fichier le déclare : `pytestmark = pytest.mark.avec_base` (🔒 `test_balayages.py`).
 - **Le code de test ne se recopie pas** (#1495) : les aides et ce qu'elles remplacent dans
   `MOTIFS` de `test_aides_de_tests_source_unique.py`. Une aide partagée vit dans un
   `tests/aides_*.py`, jamais dans un fichier de tests ; seuls `test_*.py`, `aides_*.py` et

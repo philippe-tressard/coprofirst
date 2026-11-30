@@ -32,6 +32,8 @@ from app.utils import horloge
 from app.utils.liens import lien_ticket
 from tests.aides_base import compte
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 SITE = "https://residence.exemple.test"
 ROUTEURS = pathlib.Path(__file__).resolve().parents[1] / "app" / "routers" / "tickets"
 

@@ -44,6 +44,8 @@ from tests.aides_http import base_http
 from tests.aides_rafraichissement import sessions_ouvertes, vieillir_l_echange
 from tests.aides_sources import chaines_du_code, modules_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 MOT_DE_PASSE = "Appli-Mobile-1"
 
 #: Ce que l'app enverra, et rien d'un navigateur. L'hôte est celui que le registre

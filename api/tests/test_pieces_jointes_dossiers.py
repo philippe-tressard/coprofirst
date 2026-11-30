@@ -31,6 +31,8 @@ from app.utils.photos import DOSSIERS_DES_PIECES_JOINTES, cles_citees, photos_in
 from app.utils.services import SERVICE_CONSERVATION, cle_actif
 from tests.aides_sources import modules_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 ECHUE = date(2036, 1, 2)
 MAINTENANT = datetime(2036, 1, 2, 4, 45)
 

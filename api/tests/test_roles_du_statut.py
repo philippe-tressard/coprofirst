@@ -26,6 +26,8 @@ from tests.aides_base import compte
 from tests.aides_sources import modules_app
 from tests.conftest import requete_de_test
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 
 def _changer(session, user, statut, cs):
     demande = DemandeModificationProfil(

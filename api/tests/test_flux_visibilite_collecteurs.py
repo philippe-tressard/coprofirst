@@ -33,6 +33,8 @@ from app.routers.flux.communaute import collecter
 from app.utils import horloge
 from tests.aides_base import compte
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 FLUX = Path(__file__).resolve().parents[1] / "app" / "routers" / "flux"
 
 #: Modèle ciblé → le prédicat qui dit qui le lit (`utils/visibility`, `auth/deps`).

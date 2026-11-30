@@ -26,6 +26,8 @@ from tests.aides_base import adresse_de_test, moteur_de_test
 from tests.aides_export import ajouter_table
 from tests.aides_registre import registre_allume
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 
 @pytest.fixture
 def registre(monkeypatch, tmp_path):

@@ -65,6 +65,9 @@ from app.routers import uploads  # noqa: E402
 from app.utils import images  # noqa: E402
 from sqlmodel import Session  # noqa: E402
 from tests.aides_base import compte, moteur_de_test  # noqa: E402
+import pytest
+
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
 
 def _image_couchee() -> bytes:

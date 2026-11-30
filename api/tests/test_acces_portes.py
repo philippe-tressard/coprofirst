@@ -26,6 +26,8 @@ from app.utils.acces_portes import Porte, fusionner, portes_du_lot
 from app.utils.constats import AVERTISSEMENT, INCONNU, applicable
 from tests.aides_badges import _compte, _lier
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 L, C, P = NatureLot.logement, NatureLot.cave, NatureLot.parking
 
 

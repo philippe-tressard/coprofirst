@@ -44,6 +44,9 @@ import pathlib
 import re
 
 from tests.aides_sources import modules_app
+import pytest
+
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
 _APP = pathlib.Path(__file__).resolve().parents[1] / "app"
 

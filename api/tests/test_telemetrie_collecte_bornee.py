@@ -34,6 +34,8 @@ from app.utils import limiter as module_limiter
 from tests.aides_http import base_http
 from tests.aides_sources import module_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 ROUTE = "/telemetry/collect"
 
 

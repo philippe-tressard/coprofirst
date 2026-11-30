@@ -31,6 +31,8 @@ from app.models.core import TicketEvolution
 from app.utils.evolutions import TYPES_EFFACABLES, evolution_modifiable
 from tests.aides_base import compte
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 RACINE = pathlib.Path(__file__).resolve().parents[1] / "app"
 
 #: (modèle, colonne du parent, fichier de la route)
