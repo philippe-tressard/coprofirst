@@ -39,6 +39,8 @@ from tests import aides_base
 from tests.aides_sources import modules_app
 from tests.aides_purge import purger_ligne
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 _APP = pathlib.Path(__file__).resolve().parents[1] / "app"
 
 

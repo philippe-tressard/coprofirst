@@ -41,6 +41,8 @@ from tests.aides_courriel import (  # noqa: F401 — `scene` est une fixture
 )
 from tests.aides_sources import module_app, modules_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 _PROMPT_ADMIN = "Mets en forme la réponse du syndic."
 
 

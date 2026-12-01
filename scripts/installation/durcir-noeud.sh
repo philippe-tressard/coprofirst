@@ -212,7 +212,7 @@ appliquer_sortant() {
     actif=$(tr -d '[:space:]' < "$REPO/.active" 2>/dev/null)
     decision=$(durcissement_sortant_peut_refuser "$(verdict_sortant)" "$(durcissement_sortant_resume)" \
       "$(durcissement_sortant_nuits_vertes "$(cat "$DURCISSEMENT_SORTANT_JOURNAL_AUDIT" 2>/dev/null)")" \
-      "$actif" "$soi" "$servi")
+      "$actif" "$soi" "$servi" "$(durcissement_lire_sonde_ref)")
     [ "$decision" = OUI ] || { log "   ${decision#REFUS:} → sortie NON fermée."; return 1; }
   fi
 

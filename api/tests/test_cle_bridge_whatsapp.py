@@ -34,6 +34,8 @@ from app.utils import whatsapp as W
 from tests.aides_base import compte
 from tests.aides_sources import modules_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 CLE = "cle-de-test-assez-longue-0123456789"
 
 

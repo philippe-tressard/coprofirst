@@ -375,3 +375,81 @@ def routes_qui_atteignent(cibles: set[str], *, modules=None) -> list[tuple[str, 
         and _est_une_route(noeud)
         and atteint(module.rel, noeud.name, cibles, modules=index)
     )
+
+
+# ── Les balayages du dépôt (#3172) ───────────────────────────────────────────
+#  Un BALAYAGE lit le dépôt (le code de `app/`, ou les tests eux-mêmes) et ne
+#  touche aucune base : il tourne en secondes, et c'est lui qui refuse une copie
+#  ou une route non déclarée. Le rejeu au poste ne joue plus pytest (#2571) : ces
+#  refus ne se voyaient qu'après 13 min de CI. Le conftest les MARQUE donc
+#  `balayage` d'après ce qu'ils lisent — aucune liste de fichiers à recopier —,
+#  et `scripts/ci/balayages.sh` les joue sans base, au poste comme en CI.
+#  Un fichier qui lit le dépôt ET exige la base le déclare :
+#  `pytestmark = pytest.mark.avec_base` (🔒 test_balayages.py refuse une
+#  déclaration qui ne sert plus).
+
+#: Les aides qui lisent le dépôt. S'y ajoutent `ast.parse` et `glob`/`rglob`.
+LECTEURS_DU_DEPOT = frozenset(
+    {
+        "modules_app",
+        "module_app",
+        "sources_api",
+        "routeurs_declares",
+        "routes_declarees",
+        "routes_qui_atteignent",
+        "atteint",
+    }
+)
+
+
+def _lit_le_depot(fonction: ast.AST, lecteurs_du_module: set[str]) -> bool:
+    for noeud in ast.walk(fonction):
+        if not isinstance(noeud, ast.Call):
+            continue
+        f = noeud.func
+        if isinstance(f, ast.Name) and (f.id in LECTEURS_DU_DEPOT or f.id in lecteurs_du_module):
+            return True
+        if isinstance(f, ast.Attribute):
+            if f.attr == "parse" and isinstance(f.value, ast.Name) and f.value.id == "ast":
+                return True
+            if f.attr in ("glob", "rglob"):
+                return True
+    return False
+
+
+def fonctions_qui_balaient(arbre: ast.Module) -> set[str]:
+    """Les tests du module qui lisent le dépôt — directement, ou par une fonction
+    ou une fixture du même module (fermeture)."""
+    fonctions = {
+        n.name: n for n in arbre.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+    }
+    lecteurs: set[str] = set()
+    change = True
+    while change:
+        change = False
+        for nom, f in fonctions.items():
+            if nom in lecteurs:
+                continue
+            fixtures = {a.arg for a in f.args.args}
+            if _lit_le_depot(f, lecteurs) or fixtures & lecteurs:
+                lecteurs.add(nom)
+                change = True
+    return {nom for nom in lecteurs if nom.startswith("test")}
+
+
+def declare_avec_base(arbre: ast.Module) -> bool:
+    """Le module déclare-t-il `pytestmark = pytest.mark.avec_base` ?"""
+    for n in arbre.body:
+        if isinstance(n, ast.Assign) and any(
+            isinstance(c, ast.Name) and c.id == "pytestmark" for c in n.targets
+        ):
+            if "avec_base" in ast.unparse(n.value):
+                return True
+    return False
+
+
+@functools.lru_cache(maxsize=None)
+def est_un_balayage(chemin: str) -> bool:
+    """Un fichier de tests qui lit le dépôt sans se déclarer `avec_base`."""
+    arbre = ast.parse(pathlib.Path(chemin).read_text(encoding="utf-8"))
+    return bool(fonctions_qui_balaient(arbre)) and not declare_avec_base(arbre)

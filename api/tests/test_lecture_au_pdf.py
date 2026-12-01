@@ -34,6 +34,8 @@ from tests.aides_http import base_http, client_http
 from tests.aides_points_conseil import intercepter_envois, point_termine
 from tests.aides_sources import modules_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 PASTILLE = "utils/lecture_pastille"
 
 #: Destinataires : aucun choix (la nature décide), le conseil seul, des profils, tous.

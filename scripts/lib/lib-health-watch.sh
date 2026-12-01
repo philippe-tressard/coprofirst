@@ -32,6 +32,10 @@
 #  — ou par l'autre s'il est muet (#1402). Comme C15 : battement absent ou
 #  illisible = FAIL, jamais OK. Le failover est la seule reprise automatique.
 #
+#  Il porte aussi le PASSAGE de la sonde continue de la sortie (#3167), que
+#  health-watch appelle à chaque passage où le site répond : sa décision vit dans
+#  `lib-durcissement-sortant.sh`.
+#
 #  SOURCÉ (mode 100644) par `health-watch.sh` (la ligne) et `lib-collecte.sh`
 #  (la collecte, puis les verdicts appelés par `check-reliability.sh`).
 #  ⚠️ `healthwatch_verdicts` emploie `ok`, `fail`, `$SELF`, `$PEER`, `$PEER_OK`
@@ -75,6 +79,75 @@ battement_avant_decision() { # $1 = fichier
         !b && /ligne_sonde_publique "\$HTTP_CODE"/ { b = NR }
         !d && /"\$HTTP_CODE" = "200"/             { d = NR }
         END { if (!b) print "ABSENT"; else if (d && b > d) print "APRES"; else print "OK" }
+    ' "$1"
+}
+
+# ── La sonde continue de la sortie (#3167) ───────────────────────────────────
+#  Appelée dans la branche 200 de health-watch, avant sa sortie : placée plus
+#  bas, elle ne tournerait presque jamais (`sonde_sortie_dans_branche_200`). Un
+#  passage où le site est HS la saute : la décision du failover passe d'abord.
+#  ISOLÉE du script qui décide du failover : un sous-shell, et le verdict lu dans
+#  un processus borné par `timeout` — un ufw qui pend, une variable non liée ou un
+#  module absent ne retiennent ni ne tuent health-watch. La décision est
+#  `durcissement_sortant_sonde` (lib-durcissement-sortant.sh), sans copie.
+#  $1 = le dossier des scripts (`$_ICI`) · $2 = ce nœud
+SONDE_SORTIE_DELAI_S=90
+sonde_sortie_passage() {
+    (
+        [ "$(id -u)" -eq 0 ] || { log "  Sortie : sonde non lancée (root requis, ufw illisible)"; exit 0; }
+        # shellcheck source=lib-durcissement.sh
+        . "$1/lib/lib-durcissement.sh" 2>/dev/null \
+            || { log "  Sortie : lib-durcissement.sh illisible — sonde INCONNUE"; exit 0; }
+        local etat=$DURCISSEMENT_SORTANT_SONDE_ETAT verdict ref der geste ref2 cour sujet corps
+        # shellcheck disable=SC2016  # $1 est celui du bash fils
+        verdict=$(timeout "$SONDE_SORTIE_DELAI_S" bash -c \
+            '. "$1/lib/lib-durcissement.sh" && durcissement_etat_sortant' _ "$1" 2>/dev/null)
+        ref=$(durcissement_lire_sonde_ref)
+        der=$(sed -n 's/^dernier=//p' "$etat" 2>/dev/null | head -1)
+        read -r geste ref2 cour <<< "$(durcissement_sortant_sonde "$ref" "$der" "$verdict")"
+        case "$geste" in
+            RIEN) exit 0 ;;
+            REFERENCE|RELEVE) log "  Sortie : référence de la sonde → $cour (${verdict:-INCONNU})" ;;
+            ALERTE|RETABLI)
+                IFS=$'\t' read -r sujet corps < <(sonde_sortie_message "$geste" "$2" "$ref2" "$cour")
+                corps=$(printf '%b\nVerdict servi : %s\n' "$corps" "${verdict:-illisible}")
+                log "  Sortie : $sujet"
+                [ -r "$1/lib/lib-alert.sh" ] && . "$1/lib/lib-alert.sh" \
+                    && alert_send_email "$sujet" "$corps" \
+                    || { log "  ⚠ alerte de sortie non envoyée — renvoyée au prochain passage"; exit 0; } ;;
+        esac
+        mkdir -p "$(dirname "$etat")" \
+            && printf 'reference=%s\ndernier=%s\n' "$ref2" "$cour" > "$etat.tmp" && mv -f "$etat.tmp" "$etat" \
+            || log "  ⚠ Sortie : état de la sonde non écrit ($etat)"
+    )
+}
+
+#  PURE. $1 = ALERTE | RETABLI · $2 = ce nœud · $3 = la référence · $4 = la classe
+#  lue → une ligne : le sujet, une tabulation, le corps (`\n` à développer).
+sonde_sortie_message() {
+    local geste=$1 noeud=$2 ref=$3 cour=$4 mode
+    case "$ref" in refus) mode=refus ;; constat|constat-incomplet) mode=constat ;; *) mode="" ;; esac
+    if [ "$geste" = RETABLI ]; then
+        printf '[5Hostachy] Sortie réseau de %s rétablie (%s)\tLa sortie filtrée de %s sert de nouveau sa référence (« %s »).\\n' \
+            "$noeud" "$cour" "$noeud" "$ref"
+        return 0
+    fi
+    printf '[5Hostachy] 🔴 Sortie réseau de %s : %s → %s\t' "$noeud" "$ref" "$cour"
+    printf 'La sortie filtrée de %s ne sert plus sa référence (« %s ») : health-watch lit « %s ».\\n' "$noeud" "$ref" "$cour"
+    printf '%s\\n' "Un retour arrière voulu alerte aussi, une fois (standards/07 §8). Un geste que personne n'a fait : isoler le nœud (skill infra-rpi, SECURITE.md)."
+    printf 'Lire, sur %s : sudo bash /opt/5hostachy/scripts/installation/durcir-noeud.sh --etat\\n' "$noeud"
+    [ -z "$mode" ] || printf 'Refermer, sur %s : sudo bash /opt/5hostachy/scripts/installation/durcir-noeud.sh --sortant %s\\n' "$noeud" "$mode"
+}
+
+#  Le contrôle statique : la sonde est appelée DANS la branche 200, avant son
+#  `exit 0`. PURE (lit un texte) → OK | ABSENT | HORS
+sonde_sortie_dans_branche_200() { # $1 = fichier
+    awk '
+        /^[[:space:]]*#/ { next }
+        !d && /"\$HTTP_CODE" = "200"/ { d = NR; next }
+        /sonde_sortie_passage "/ { vu = 1; if (d && !sortie) ok = 1 }
+        d && !sortie && /exit 0/ { sortie = NR }
+        END { if (!vu) print "ABSENT"; else if (ok) print "OK"; else print "HORS" }
     ' "$1"
 }
 
@@ -165,6 +238,34 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     printf '%s\n' 'if [ "$HTTP_CODE" = "200" ]; then exit 0; fi' \
         'log "$(ligne_sonde_publique "$HTTP_CODE" "$SELF")"' > "$tmp/apres.sh"
     t "faute injectée : battement écrit APRÈS la sortie 200 → refusé" APRES "$(battement_avant_decision "$tmp/apres.sh")"
+
+    echo "== #3167 : la sonde de sortie tourne dans la branche 200 =="
+    t "health-watch.sh : sonde dans la branche 200, avant exit 0" OK \
+      "$(sonde_sortie_dans_branche_200 "$ICI/../exploitation/health-watch.sh")"
+    printf '%s\n' 'if [ "$HTTP_CODE" = "200" ]; then' '    exit 0' 'fi' 'sonde_sortie_passage "$_ICI" "$SELF"' > "$tmp/s.sh"
+    t "faute injectée : sonde après la sortie 200 → refusée" HORS "$(sonde_sortie_dans_branche_200 "$tmp/s.sh")"
+    printf '%s\n' 'if [ "$HTTP_CODE" = "200" ]; then' '    exit 0' 'fi' > "$tmp/s.sh"
+    t "faute injectée : sonde absente → refusée" ABSENT "$(sonde_sortie_dans_branche_200 "$tmp/s.sh")"
+    IFS=$'\t' read -r x y < <(sonde_sortie_message ALERTE rpi1 refus ouvert)
+    t "message : le sujet nomme le nœud et la chute" "[5Hostachy] 🔴 Sortie réseau de rpi1 : refus → ouvert" "$x"
+    t "message : le remède referme au mode de la référence" 1 "$(grep -c -- '--sortant refus' <<< "$y")"
+    IFS=$'\t' read -r x y < <(sonde_sortie_message ALERTE rpi1 ecart inconnu)
+    t "message : sans mode de référence, aucun geste de fermeture" 0 "$(grep -c -- '--sortant' <<< "$y")"
+    #  Le passage, sur un faux nœud : ufw absent (verdict INCONNU) et état témoin.
+    #  Sans root, rien n'est lu ni écrit ; avec root et une référence, l'alerte part
+    #  — ici sans SMTP : non envoyée, l'état reste, elle repartira au passage suivant.
+    log() { echo "$*"; }
+    export DURCISSEMENT_SORTANT_SONDE_ETAT="$tmp/sortie-sonde"
+    t "passage sans root : non lancé" 1 "$(id() { echo 1000; }; sonde_sortie_passage "$ICI/.." rpi1 | grep -c 'root requis')"
+    t "passage sans référence, illisible : rien d'écrit" non \
+      "$(id() { echo 0; }; sonde_sortie_passage "$ICI/.." rpi1 >/dev/null; [ -e "$DURCISSEMENT_SORTANT_SONDE_ETAT" ] && echo oui || echo non)"
+    printf 'reference=refus\ndernier=refus\n' > "$DURCISSEMENT_SORTANT_SONDE_ETAT"
+    #  Sans `.env` dans ALERT_REPO : lib-alert dit « SMTP non configuré » (ses `grep`
+    #  muets en erreur) — jamais un `.env` fabriqué ici (test_env_exemple_coherent).
+    x=$(id() { echo 0; }; ALERT_REPO="$tmp" sonde_sortie_passage "$ICI/.." rpi1 2>/dev/null)
+    t "passage illisible avec référence : alerte tentée" 1 "$(grep -c 'Sortie réseau de rpi1 : refus → inconnu' <<< "$x")"
+    t "…non envoyée : l'état ne bouge pas (renvoi)" "dernier=refus" "$(grep '^dernier=' "$DURCISSEMENT_SORTANT_SONDE_ETAT")"
+    unset DURCISSEMENT_SORTANT_SONDE_ETAT
 
     rm -rf "$tmp"
     [ "$st" -eq 0 ] && echo "lib-health-watch : tous les cas passent."

@@ -43,6 +43,8 @@ from app import contexte
 from app.utils.liens import DEFAUT_SITE, adresse_du_site, base_site
 from tests.aides_sources import modules_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 RACINE = Path(__file__).resolve().parents[1] / "app"
 
 #: Les fichiers autorisés à lire `site_url` en base.

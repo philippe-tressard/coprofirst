@@ -24,6 +24,10 @@ une action concrète, et non à une intention.
 │ fonctionnalité visible livrée        .claude/skills/user-manual            │
 │ avant tout commit                    skill globale `avant-commit`          │
 └───────────────────────────────────────────────────────────────────────────┘
+🔒 Les deux lignes « écrire dans … » ne sont plus une consigne : le hook
+`.claude/hooks/skill-avant-ecriture.py` refuse l'écriture tant que la skill
+n'est pas chargée (#3191). Une retouche triviale se déclare dans la réponse :
+« écriture sans skill <nom> : <raison> ».
 
 UNE SEULE RÈGLE RAPPELÉE ICI — la seule dont la violation est IRRÉVERSIBLE :
   • la « Règle d'or des données » de CLAUDE.md, en tête (déjà en contexte). Ses

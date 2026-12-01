@@ -385,6 +385,8 @@ jobs:
       # jour où l'image change, elle rend la dépendance explicite (`standards/04`)
       # au lieu d'un échec de rendu que personne ne relierait à la CI.
       - name: Bibliothèques système pour le rendu PDF
+        #  Son propre plafond (#3193) : deux tentatives d'apt de 5 min (`apt-ci.sh`).
+        timeout-minutes: 12
         run: bash scripts/ci/bibliotheques-pdf.sh
 
       - name: Installer les dépendances
@@ -411,6 +413,13 @@ jobs:
         run: |
           python scripts/ci/licences_tierces.py --selftest
           python scripts/ci/licences_tierces.py
+
+      #  Les balayages du dépôt (#3172) : les tests qui lisent le dépôt sans base,
+      #  marqués par le conftest. Lancés par un script — une commande pytest ici,
+      #  le rejeu la confierait à la CI —, ils sont joués AU POSTE avec la phase
+      #  rapide, au lieu d'attendre 13 min de CI pour refuser une copie.
+      - name: Balayages du dépôt, sans base
+        run: bash scripts/ci/balayages.sh
 
       #  Vers `main` (PR et push), la suite tourne dans « Suite pytest sur
       #  PostgreSQL » (`postgresql.yml`), check requis lui aussi : la jouer ici
@@ -682,6 +691,8 @@ jobs:
           bash scripts/exploitation/restaurer-copie-hors-site.sh --selftest
           bash scripts/lib/lib-restauration.sh --selftest
           bash .claude/env-report.sh --selftest
+          # La skill d'un domaine se charge avant d'y écrire (#3191).
+          python .claude/hooks/skill-avant-ecriture.py --selftest
           # La commande SSH entre les nœuds et le diagnostic d'une clé d'hôte
           # non épinglée (#1598) — fichier absent, vide, entrée hachée.
           bash scripts/lib/lib-ssh-noeuds.sh        --selftest
@@ -3003,6 +3014,8 @@ jobs:
           key: apt-playwright-${{ runner.os }}-${{ matrix.tranche.navigateurs }}-${{ hashFiles('front/node_modules/playwright-core/package.json') }}
 
       - name: Installer les navigateurs de Playwright
+        #  Son propre plafond (#3193) : 24 à 47 s mesurées, deux tentatives d'apt de 5 min.
+        timeout-minutes: 12
         working-directory: front
         run: |
           #  🔴 Le dépôt Google Chrome de l'image GitHub sert par moments un index

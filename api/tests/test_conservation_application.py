@@ -41,6 +41,8 @@ from app.utils.services import cle_actif, SERVICE_CONSERVATION
 from tests.aides_base import compte
 from tests.aides_http import base_http, client_http
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 #: Une affaire du bâti close en 2025 échoit au 1er janvier 2036 (10 exercices).
 ECHUE = date(2036, 1, 2)
 MAINTENANT = datetime(2036, 1, 2, 4, 45)

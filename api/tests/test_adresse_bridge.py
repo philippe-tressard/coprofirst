@@ -33,6 +33,8 @@ from app.models.core import ConfigSite
 from app.routers.config import save_config, whatsapp_qr
 from tests.aides_sources import modules_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 ETRANGERES = [
     "http://tiers.example",
     "https://tiers.example:8090",

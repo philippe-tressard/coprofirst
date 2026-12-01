@@ -37,6 +37,8 @@ from app.utils.llm_journal import (
 )
 from tests.aides_sources import modules_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 USAGE = "synthese_contrat"
 
 

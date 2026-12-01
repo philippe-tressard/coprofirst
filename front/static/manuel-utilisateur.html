@@ -762,22 +762,19 @@
     /* ═══════════════════════════════════════════
        CALLOUTS
     ═══════════════════════════════════════════ */
-    /* 🔴 UNE GRILLE, ET NON UN `flex` (30/08/2026).
-       En `display:flex`, CHAQUE enfant direct devient une colonne : l'icône,
-       puis un paragraphe par colonne. Les encadrés à un seul `<p>` s'affichaient
-       donc correctement, et les DIX qui en portent plusieurs se rendaient en
-       colonnes verticales d'un ou deux mots de large — illisibles.
-       Signalé à l'écran, capture à l'appui. Le défaut était visible depuis que
-       le deuxième paragraphe existe : la règle `.callout p + p { margin-top }`
-       juste en dessous prouve que l'empilement était l'intention, et qu'elle
-       n'a jamais été obtenue.
-       La grille place l'icône en colonne 1 et TOUT le reste en colonne 2, quel
-       que soit le nombre de blocs et leur nature (`<p>`, `<ul>`, `<div>`) —
-       c'est ce qui la rend préférable à l'enveloppement des dix encadrés dans
-       un `<div>` : elle vaut aussi pour le onzième. */
-    /* Tout ce qui n'est pas l'icône va en colonne 2, donc chaque bloc sur sa
-       propre ligne. Sans cette règle, le placement automatique renverrait le
-       deuxième paragraphe sous l'icône, en colonne 1. */
+    /* Un titre (`<strong>`, son pictogramme compris), puis un ou plusieurs blocs
+       empilés (`<p>`, `<ul>`). Le titre passe en bloc : en ligne, il collait au
+       paragraphe. La marge intérieure écarte le texte du filet coloré — la règle
+       avait disparu, texte à 0 px du filet (#3179) ; mesurée par
+       `e2e/manuel-encadres.spec.ts`. */
+    .callout {
+      padding: 1rem 1.25rem;
+      border-radius: 10px;
+      margin: 1.25rem 0;
+      font-size: .9rem;
+    }
+    .callout > strong:first-child { display: block; }
+    .callout > * + * { margin-top: .5rem; }
     .callout.info    { background: #eff6ff; border-left: 4px solid #3b82f6; }
     .callout.tip     { background: #e6f4ee; border-left: 4px solid #2e7d52; }
     .callout.warning { background: #fdf3e0; border-left: 4px solid #b07d1e; }

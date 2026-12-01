@@ -72,6 +72,8 @@ jobs:
       #  Le même rendu PDF que le job pytest de la CI : sans elles, les tests de
       #  rendu échouent ici et nulle part ailleurs (`scripts/ci/bibliotheques-pdf.sh`).
       - name: Bibliothèques système pour le rendu PDF
+        #  Son propre plafond (#3193) : deux tentatives d'apt de 5 min (`apt-ci.sh`).
+        timeout-minutes: 12
         run: bash scripts/ci/bibliotheques-pdf.sh
 
       - name: Installer les dépendances

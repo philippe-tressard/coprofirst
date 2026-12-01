@@ -33,6 +33,8 @@ from app.utils.purge_comptes import regles
 from app.utils.purge_comptes.tache import purger_comptes_inactifs
 from tests.aides_base import compte
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 T = horloge.maintenant()
 
 

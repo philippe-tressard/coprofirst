@@ -24,6 +24,9 @@ from __future__ import annotations
 
 import ast
 import pathlib
+import pytest
+
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
 FLUX = pathlib.Path(__file__).resolve().parents[1] / "app" / "routers" / "flux"
 

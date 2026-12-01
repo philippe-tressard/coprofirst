@@ -32,6 +32,8 @@ from alembic.script import ScriptDirectory
 from tests import aides_migrations
 from tests.aides_base import moteur_de_test
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 
 def _tete() -> str:
     """La révision de tête du graphe — lue à l'appel, pour qu'un test puisse la forger."""

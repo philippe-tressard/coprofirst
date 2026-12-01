@@ -37,6 +37,8 @@ from app.utils.visibility import ticket_visible
 from tests.aides_affaire import _compte, _corriger, _creer, _suite, session  # noqa: F401
 from tests.aides_sources import module_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 
 def _clore(session, user, ticket_id, fusionner=None, statut="résolu"):
     corps = TicketEvolutionCreate(
