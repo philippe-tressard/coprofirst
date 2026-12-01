@@ -27,6 +27,10 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   `glob`, directement ou par une fonction ou fixture du module), et `scripts/ci/balayages.sh`
   le joue SANS base, au poste, dans la phase rapide du rejeu. S'il exige aussi la base, son
   fichier le déclare : `pytestmark = pytest.mark.avec_base` (🔒 `test_balayages.py`).
+  Un balayage qui descend dans tout un arbre (consignes, documents, scripts) lit la portée de
+  git, `conftest.fichiers_versionnes` — jamais un `rglob` qui part de la racine ou de
+  `.claude/` : au poste, `.claude/worktrees/` porte les copies des autres sessions (#2939,
+  #3241). Le dépôt d'essai qui le prouve : `conftest.depot_avec_une_copie_de_session`.
 - **Le code de test ne se recopie pas** (#1495) : les aides et ce qu'elles remplacent dans
   `MOTIFS` de `test_aides_de_tests_source_unique.py`. Une aide partagée vit dans un
   `tests/aides_*.py`, jamais dans un fichier de tests ; seuls `test_*.py`, `aides_*.py` et
