@@ -21,7 +21,11 @@ from pathlib import Path
 
 import yaml
 
-from tests.conftest import fichiers_versionnes, scripts_shell_versionnes
+from tests.conftest import (
+    depot_avec_une_copie_de_session,
+    fichiers_versionnes,
+    scripts_shell_versionnes,
+)
 
 RACINE = Path(__file__).resolve().parents[2]
 MODULE = RACINE / "scripts" / "lib" / "lib-applicatifs.sh"
@@ -253,22 +257,10 @@ def test_chaque_demarrage_garde_porte_sa_raison():
 def test_les_documents_se_lisent_par_git_pas_par_le_disque(tmp_path):
     """Cas zéro (#2939) : la copie de travail d'une autre session n'est pas lue,
     un document neuf pas encore committé l'est."""
-    import subprocess
-
-    def git(*args):
-        subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
-
-    git("init", "-q")
-    for i in range(8):
-        (tmp_path / f"doc{i}.md").write_text("x", encoding="utf-8")
-    (tmp_path / "CLAUDE.md").write_text("x", encoding="utf-8")
-    git("add", "-A")
-    git("-c", "user.name=essai", "-c", "user.email=essai@exemple.test", "commit", "-q", "-m", "x")
+    suivis = {f"doc{i}.md": "x" for i in range(8)} | {"CLAUDE.md": "x"}
+    copie = depot_avec_une_copie_de_session(tmp_path, suivis)
     (tmp_path / "neuf.md").write_text("x", encoding="utf-8")
-    #  Une copie de travail rangée comme celles des sessions, et un document que
-    #  cette autre session n'a pas encore committé.
-    git("worktree", "add", "-q", ".claude/worktrees/autre-session")
-    copie = tmp_path / ".claude" / "worktrees" / "autre-session"
+    #  Un document que l'autre session n'a pas encore committé.
     (copie / "CLAUDE.md").write_text("docker compose up -d", encoding="utf-8")
     (copie / "brouillon.md").write_text("docker compose up -d", encoding="utf-8")
 

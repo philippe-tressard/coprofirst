@@ -126,6 +126,18 @@ MOTIFS = (
         "conftest.py",
         "`conftest.scripts_shell_versionnes()`",
     ),
+    Motif(
+        "portée des consignes lue sur le disque",
+        #  Au poste, `.claude/worktrees/` porte les copies des autres sessions,
+        #  `node_modules` compris : un parcours RÉCURSIF du disque les juge (#3241).
+        #  Un `glob("*.md")` dans le dossier d'une skill n'y descend pas.
+        re.compile(
+            r"[\"']\.claude[\"'](?:\s*/\s*[\"'][^\"']*[\"'])*\s*\)\s*"
+            r"\.(?:rglob\(|glob\(\s*[\"'][^\"']*\*\*)"
+        ),
+        None,
+        '`conftest.fichiers_versionnes(".claude/*.md", racine)` — ce que git suit',
+    ),
 )
 
 #: (motif, fichier) → pourquoi ce fichier a le droit d'écrire le motif.
@@ -197,6 +209,7 @@ def test_le_controle_sait_REFUSER():
         ),
         "session de test jamais fermée": "session = Session(moteur_de_test())",
         "portée des scripts shell": 'racine.rglob("*.sh")',
+        "portée des consignes lue sur le disque": '(_RACINE / ".claude" / "skills").rglob("*.md")',
     }
     assert set(forges) == {m.nom for m in MOTIFS}, "un motif n'a pas son extrait forgé"
     muets = [m.nom for m in MOTIFS if not _ecarts(m, [("test_forge.py", forges[m.nom])])]
