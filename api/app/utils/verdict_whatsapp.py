@@ -13,6 +13,12 @@ en commun :
   Un redémarrage n'y change rien, et la conduite à tenir n'est pas la même
   (`.claude/skills/infra-rpi`, « Blocage du compte WhatsApp »).
 
+Un troisième cas ne relève ni de l'un ni de l'autre : le **405**. WhatsApp refuse
+la VERSION que le client annonce, avant toute authentification — le compte n'y
+est pour rien, et un QR rescanné non plus (01/12/2026, #3230 : la version venait
+d'un fichier de Baileys resté périmé). Le correctif est dans le bridge
+(`whatsapp-bridge/version.js`), pas dans Admin → WhatsApp.
+
 Une déconnexion qui DURE au-delà de quelques heures relève du second cas tant
 qu'on ne sait pas mieux : la boucle ordinaire ne dure jamais aussi longtemps.
 
@@ -27,6 +33,9 @@ SEUIL_DURABLE_H = 6
 #: Les codes par lesquels WhatsApp ferme lui-même la session (Baileys
 #: `DisconnectReason.loggedOut` = 401, `forbidden` = 403).
 CODES_COMPTE_FERME = frozenset({401, 403})
+
+#: WhatsApp refuse la version du client annoncée par le bridge (#3230).
+CODE_VERSION_REFUSEE = 405
 
 CONDUITE = (
     "Conduite à tenir : ne pas ré-appairer en boucle ; vérifier le téléphone du "
@@ -43,6 +52,13 @@ def verdict_whatsapp(etat: str, hors_ligne_h: float | None, dernier_code: int | 
         return (
             f"WhatsApp a fermé la session du bridge (code {dernier_code}) : appairage perdu "
             f"ou numéro BLOQUÉ. Un redémarrage n'y changera rien. {CONDUITE}"
+        )
+    if dernier_code == CODE_VERSION_REFUSEE:
+        return (
+            "WhatsApp refuse la version annoncée par le bridge (code 405) : ni le compte ni "
+            "l'appairage ne sont en cause, ne pas ré-appairer. Le journal du bridge dit la "
+            "version et sa source (« Version WhatsApp annoncée ») ; le correctif est dans "
+            "whatsapp-bridge/version.js."
         )
     if hors_ligne_h is not None and hors_ligne_h >= SEUIL_DURABLE_H:
         return (
