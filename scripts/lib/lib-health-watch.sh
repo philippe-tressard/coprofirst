@@ -106,7 +106,10 @@ sonde_sortie_passage() {
         der=$(sed -n 's/^dernier=//p' "$etat" 2>/dev/null | head -1)
         read -r geste ref2 cour <<< "$(durcissement_sortant_sonde "$ref" "$der" "$verdict")"
         case "$geste" in
-            RIEN) exit 0 ;;
+            #  Illisible et sans référence : rien à comparer, mais le dire — une
+            #  sonde muette ressemblait à une sortie conforme (#3167, 01/12/2026).
+            RIEN) [ "$cour" != inconnu ] || log "  Sortie : verdict illisible — sonde INCONNUE, aucune référence posée"
+                  exit 0 ;;
             REFERENCE|RELEVE) log "  Sortie : référence de la sonde → $cour (${verdict:-INCONNU})" ;;
             ALERTE|RETABLI)
                 IFS=$'\t' read -r sujet corps < <(sonde_sortie_message "$geste" "$2" "$ref2" "$cour")
@@ -257,6 +260,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     log() { echo "$*"; }
     export DURCISSEMENT_SORTANT_SONDE_ETAT="$tmp/sortie-sonde"
     t "passage sans root : non lancé" 1 "$(id() { echo 1000; }; sonde_sortie_passage "$ICI/.." rpi1 | grep -c 'root requis')"
+    t "passage sans référence, illisible : dit INCONNU" 1 \
+      "$(id() { echo 0; }; sonde_sortie_passage "$ICI/.." rpi1 | grep -c 'sonde INCONNUE')"
     t "passage sans référence, illisible : rien d'écrit" non \
       "$(id() { echo 0; }; sonde_sortie_passage "$ICI/.." rpi1 >/dev/null; [ -e "$DURCISSEMENT_SORTANT_SONDE_ETAT" ] && echo oui || echo non)"
     printf 'reference=refus\ndernier=refus\n' > "$DURCISSEMENT_SORTANT_SONDE_ETAT"

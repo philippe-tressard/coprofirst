@@ -25,6 +25,15 @@ def test_un_401_ou_403_dit_le_blocage_possible():
         assert "BLOQUÉ" in v and f"code {code}" in v and "courriel" in v
 
 
+def test_un_405_dit_la_version_refusee_et_jamais_le_reappairage():
+    # 01/12/2026 (#3230) : l'alerte disait « Reconnexion requise via Statut » pour
+    # une panne qu'aucun QR ne répare — WhatsApp refusait la version du client.
+    for duree in (0.1, SEUIL_DURABLE_H + 1):
+        v = verdict_whatsapp("disconnected", duree, 405)
+        assert "version" in v and "code 405" in v and "ne pas ré-appairer" in v
+        assert "Reconnexion requise" not in v and "BLOQUÉ" not in v
+
+
 def test_une_deconnexion_qui_dure_n_est_plus_ordinaire():
     v = verdict_whatsapp("connecting", SEUIL_DURABLE_H + 1, 428)
     assert "hors ligne depuis" in v and "Conduite à tenir" in v

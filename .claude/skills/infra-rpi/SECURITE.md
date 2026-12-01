@@ -121,6 +121,11 @@ refermer après un retour arrière (hôte rouvert ou DOCKER-USER vidé), `--sort
 est accepté sur un nœud dont la référence est le refus, actif compris : il a déjà passé
 ses nuits de constat ; un nœud remis en constat garde ses gardes. Redescendre la référence
 exprès (un nœud laissé en constat durablement) : effacer ce fichier d'état, en root.
+Un verdict illisible sans référence s'écrit « sonde INCONNUE » dans
+`/var/log/hostachy-health-watch.log` : c'est ce qui a révélé, au premier passage en
+production, le `PATH` d'un cron sans `/usr/sbin` (`ufw` introuvable). Tout script
+root qui lit l'état d'un nœud passe par `lib-durcissement.sh`, qui complète le
+`PATH` au chargement (`lib-chemin-administration.sh`, seule écriture).
 
 ⚠️ Ce qu'il faut savoir :
 - **ufw ne nomme pas un hôte** : la liste est faite de ports, 443 et 53 restent
