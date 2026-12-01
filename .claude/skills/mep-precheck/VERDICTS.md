@@ -171,4 +171,11 @@
   échec plus récent ou passé l'échéance ; INCONNU si la date est illisible ; ÉCART
   « à retirer » quand le point est redevenu vert. Règle et cas : `juger_exception`
   (`scripts/lib/lib-precheck-exception.sh`, `--selftest`) — tout point qui mesure un
-  fait daté peut l'appeler ; seul le 9 le fait aujourd'hui.
+  fait daté peut l'appeler : le 9, et le 5 (#3230).
+
+- **Point 5 — une déconnexion qui dure se déclare de même** (#3230). Seule la
+  fermeture (« Connection closed ») se déclare ; un conteneur arrêté ou un hôte muet
+  gardent leur verdict. Le fait est la dernière **connexion** du conteneur actif
+  (`docker logs -t`) : une reconnexion après la borne suivie d'une fermeture est un
+  autre incident, FAIL. Aucune connexion dans un journal **lu** (`fait_lu`, marque
+  `lu|`) vaut « rien depuis la borne » ; un journal illisible, INCONNU.
