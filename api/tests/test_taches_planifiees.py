@@ -19,8 +19,12 @@ où elle vit (`utils/sante_taches.py`) : `test_sante_taches_periodes.py`.
 
 import re
 
+import pytest
+
 from app.models.core import HistoriqueMaintenance, PorteeExecution, TachePlanifiee
 from tests.conftest import scripts_shell_versionnes
+
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172, #3241)
 
 
 def test_defauts_retrocompatibles():
