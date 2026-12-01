@@ -201,7 +201,16 @@ else
   case "$WA" in
     "WhatsApp connected") V5=OK ;;
     "") V5=INCONNU ;;
-    *) V5=FAIL ;;
+    *) #  Une déconnexion qui DURE se déclare, datée, dans `$EXCEPTIONS_PRECHECK` (#3230).
+       #  Son fait est la dernière CONNEXION du conteneur qui tourne (`docker logs -t`) :
+       #  « Connection closed » se répète sans cesse, et toute fermeture serait postérieure
+       #  à la borne. Reconnecté après la borne puis refermé = un autre incident (FAIL).
+       #  Seule la fermeture se déclare : un conteneur arrêté ou un hôte muet, plus haut,
+       #  gardent leur verdict brut. `lu|` prouve que le journal a été lu (`fait_lu`).
+       LU5=$(sur "$ACTIF" 'J=$(docker logs -t hostachy_whatsapp 2>&1) && printf "lu|%s" "$(printf "%s\n" "$J" | grep "WhatsApp connected" | tail -1 | cut -d" " -f1)"')
+       juger_exception "$EXCEPTIONS_PRECHECK" 5 FAIL \
+         "$(fait_lu "${LU5:-}" "$(ligne_exception "$EXCEPTIONS_PRECHECK" 5 | cut -d'|' -f2)")"
+       V5=$EXC_V; WA="$WA$EXC_D" ;;
   esac
 fi
 rapporter 5 "$V5" "Bridge WhatsApp connecté" "dernier état : ${WA:-?}"

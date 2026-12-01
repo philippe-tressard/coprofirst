@@ -60,6 +60,20 @@ verdict_exception() {
   esac
 }
 
+# fait_lu lecture borne → le fait daté qu'une lecture DISTANTE a rendu, sous la forme
+#  « lu|<instant> » : l'instant ; « lu| » sans instant — la lecture a réussi et n'a
+#  trouvé aucun fait — → la borne : rien depuis elle ; toute autre sortie (hôte muet,
+#  commande en échec, sortie vide) → vide, que `verdict_exception` rend INCONNU. Une
+#  absence ne se lit jamais comme « rien depuis » sans la preuve que la lecture a eu
+#  lieu (point 5, #3230).
+fait_lu() {
+  case "${1:-}" in
+    "lu|") echo "${2:-}" ;;
+    lu\|*) echo "${1#lu|}" ;;
+    *)     echo "" ;;
+  esac
+}
+
 # juger_exception fichier point brut fait_lisible → pose EXC_V (verdict) et EXC_D (à ajouter au détail)
 #  L'instant présent s'injecte (`MAINTENANT_EPOCH`) : un autotest ne lit pas l'horloge (#2261).
 juger_exception() {
@@ -118,6 +132,25 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   t "bout à bout : échéance passée"             FAIL                   echo "$EXC_V"
   juger_exception "$TMPX/exc" 6 FAIL "2026-11-04T20:00:00"
   t "bout à bout : point sans exception"        "FAIL|"                echo "$EXC_V|$EXC_D"
+  #  Point 5 (#3230) : le fait est la dernière CONNEXION du bridge ; « lu| » sans instant
+  #  = aucune connexion dans le journal lu, donc aucune depuis la borne.
+  t "lecture : une connexion datée"             "2026-12-01T00:14:03Z" fait_lu "lu|2026-12-01T00:14:03Z" "B"
+  t "lecture réussie, aucune connexion : la borne" "2026-12-01 12:58 +0100" fait_lu "lu|" "2026-12-01 12:58 +0100"
+  t "🔴 hôte muet : rien n'est lu comme « rien depuis »" "" fait_lu "" "2026-12-01 12:58 +0100"
+  t "🔴 sortie sans la marque de lecture"        ""                     fait_lu "2026-12-01T00:14:03Z" "B"
+  printf '5|#3230|2026-12-01 12:58 +0100|2026-12-02 12:00 +0100|bridge déconnecté\n' > "$TMPX/exc5"
+  MAINTENANT_EPOCH=$(epoch_de "2026-12-01 15:00 +0100")
+  juger_exception "$TMPX/exc5" 5 FAIL "$(fait_lu "lu|" "2026-12-01 12:58 +0100")"
+  t "point 5 : jamais reconnecté depuis la borne" OK                    echo "$EXC_V"
+  juger_exception "$TMPX/exc5" 5 FAIL "$(fait_lu "lu|2026-12-01T00:14:03.123456789Z" "2026-12-01 12:58 +0100")"
+  t "point 5 : dernière connexion avant la borne (docker -t)" OK        echo "$EXC_V"
+  juger_exception "$TMPX/exc5" 5 FAIL "$(fait_lu "lu|2026-12-01T13:30:00.5Z" "2026-12-01 12:58 +0100")"
+  t "🔴 point 5 : reconnecté après la borne, puis refermé" FAIL          echo "$EXC_V"
+  juger_exception "$TMPX/exc5" 5 FAIL "$(fait_lu "" "2026-12-01 12:58 +0100")"
+  t "🔴 point 5 : journal illisible"             INCONNU                echo "$EXC_V"
+  MAINTENANT_EPOCH=$(epoch_de "2026-12-02 12:01 +0100")
+  juger_exception "$TMPX/exc5" 5 FAIL "$(fait_lu "lu|" "2026-12-01 12:58 +0100")"
+  t "🔴 point 5 : échéance passée"               FAIL                   echo "$EXC_V"
   if [ "$echecs" -eq 0 ]; then
     echo "✓ exception datée : déclarée, échue, dépassée, sans objet, et les cas zéro."
     exit 0
