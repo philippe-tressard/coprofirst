@@ -20,25 +20,37 @@ function delaiBridgeMs() {
   return Number(m[1]);
 }
 
-// Chaque module local qu'`index.js` requiert, lu dans index.js : un module
-// oublié dans le Dockerfile, et le bridge plante au démarrage en production —
-// alors que tous les tests, lancés depuis le dépôt, le trouvent (accuses.js,
-// 12/10/2026 : ce test ne nommait qu'arret.js).
-const modulesRequis = () =>
-  [...lire(BRIDGE, "index.js").matchAll(/require\("\.\/([\w-]+)"\)/g)].map((m) => `${m[1]}.js`);
+// Chaque module local que le bridge charge, de proche en proche depuis index.js :
+// un module oublié dans le Dockerfile, et le bridge plante au démarrage en
+// production — alors que tous les tests, lancés depuis le dépôt, le trouvent
+// (accuses.js, 12/10/2026 : ce test ne nommait qu'arret.js). Un seul exemplaire :
+// #3230 l'avait recopié dans version.test.js, réuni ici (#3242).
+function modulesRequis() {
+  const vus = new Set();
+  const aVoir = ["index.js"];
+  while (aVoir.length) {
+    const fichier = aVoir.pop();
+    if (vus.has(fichier)) continue;
+    vus.add(fichier);
+    for (const [, local] of lire(BRIDGE, fichier).matchAll(/require\(\s*["']\.\/([^"']+)["']\s*\)/g)) {
+      aVoir.push(local.endsWith(".js") ? local : `${local}.js`);
+    }
+  }
+  return [...vus];
+}
 
 test("l'image du bridge embarque chaque module local requis par index.js", () => {
-  const dockerfile = lire(BRIDGE, "Dockerfile");
-  const copies = dockerfile.split(/\r?\n/).filter((l) => /^COPY\s/.test(l) && !l.includes("package"));
+  const copies = new Set(
+    lire(BRIDGE, "Dockerfile")
+      .split(/\r?\n/)
+      .filter((l) => /^COPY\s/.test(l))
+      .flatMap((l) => l.trim().split(/\s+/).slice(1, -1))
+  );
   const requis = modulesRequis();
   // Témoin : la lecture des `require` doit trouver au moins le module d'arrêt.
   assert.ok(requis.includes("arret.js"), `modules requis lus dans index.js : ${requis.join(", ")}`);
-  for (const module of requis) {
-    assert.ok(
-      copies.some((l) => l.split(/\s+/).includes(module)),
-      `${module} n'est copié par aucune ligne COPY : ${copies.join(" | ")}`
-    );
-  }
+  const manquants = requis.filter((f) => !copies.has(f));
+  assert.deepEqual(manquants, [], `absents du COPY du Dockerfile : ${manquants.join(", ")}`);
 });
 
 test("docker-compose : stop_grace_period du bridge, strictement au-dessus du minuteur du bridge", () => {

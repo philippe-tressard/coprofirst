@@ -99,29 +99,3 @@ test("index.js tire sa version de choisirVersion, WhatsApp Web en tête", () => 
   assert.ok(web >= 0 && (master < 0 || web < master), "WhatsApp Web doit être la première source");
   assert.doesNotMatch(source, /await fetchLatestBaileysVersion\(/, "la version ne se lit plus seule sur master Baileys");
 });
-
-// Les tests tournent depuis le dossier source : un module requis mais absent du
-// `COPY` du Dockerfile y passerait, et l'image planterait au démarrage.
-test("tout module local requis par le bridge est copié dans l'image", () => {
-  const racine = path.join(__dirname, "..");
-  const dockerfile = fs.readFileSync(path.join(racine, "Dockerfile"), "utf8");
-  const copies = new Set(
-    dockerfile
-      .split("\n")
-      .filter((l) => /^COPY\s/.test(l))
-      .flatMap((l) => l.trim().split(/\s+/).slice(1, -1))
-  );
-  const vus = new Set();
-  const aVoir = ["index.js"];
-  while (aVoir.length) {
-    const fichier = aVoir.pop();
-    if (vus.has(fichier)) continue;
-    vus.add(fichier);
-    const texte = fs.readFileSync(path.join(racine, fichier), "utf8");
-    for (const [, local] of texte.matchAll(/require\(\s*["']\.\/([^"']+)["']\s*\)/g)) {
-      aVoir.push(local.endsWith(".js") ? local : `${local}.js`);
-    }
-  }
-  const manquants = [...vus].filter((f) => !copies.has(f));
-  assert.deepEqual(manquants, [], `absents du COPY du Dockerfile : ${manquants.join(", ")}`);
-});

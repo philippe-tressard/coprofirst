@@ -23,6 +23,8 @@ Une déconnexion qui DURE au-delà de quelques heures relève du second cas tant
 qu'on ne sait pas mieux : la boucle ordinaire ne dure jamais aussi longtemps.
 
 PURE : l'état, la durée et le code viennent de l'appelant (`/status` du bridge).
+La durée est celle de la panne, pas celle du processus : le bridge garde son
+horodatage dans `auth_state`, à travers les recréations (`hors_ligne.js`, #3242).
 """
 
 from __future__ import annotations

@@ -15,6 +15,13 @@ const Module = require("module");
 const { EventEmitter } = require("events");
 const fs = require("fs");
 
+// L'état du bridge — dont l'horodatage hors ligne qu'il écrit lui-même
+// (`hors_ligne.js`, #3242) — dans un dossier jetable, jamais dans
+// `whatsapp-bridge/auth_state` du dépôt : chaque banc qui lance `index.js` passe ici.
+if (!process.env.WA_AUTH_DIR) {
+  process.env.WA_AUTH_DIR = fs.mkdtempSync(require("path").join(require("os").tmpdir(), "bridge-etat-"));
+}
+
 // ── Scénario d'ARRÊT (#1590) — inerte tant que SIMULE_TRACE n'est pas posée ──
 // Rejoue ce que fait Baileys au moment où `docker compose stop` arrive : une
 // écriture d'état d'authentification EN COURS (creds + clé, lentes), puis le
