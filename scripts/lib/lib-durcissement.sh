@@ -285,6 +285,12 @@ durcissement_lire_f2b_bannies()  {
     | sed -n 's/.*Currently banned:[[:space:]]*\([0-9]*\).*/\1/p'
 }
 
+#  Les lecteurs ci-dessous appellent ufw, iptables, sshd : sous cron, ils ne
+#  se trouvent que si le PATH a `/usr/sbin` (#3167). Le module le complète au
+#  chargement, pour tout script qui le source.
+# shellcheck source=lib-chemin-administration.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib-chemin-administration.sh"
+
 #  La sortie (#2367) : ses décisions et ses lectures vivent à part — ce module
 #  passerait sinon les 500 lignes.
 # shellcheck source=lib-durcissement-sortant.sh
@@ -414,6 +420,15 @@ APT::Install-Recommends "0";'
 
   #  La lecture du compte des bannies, sur la sortie réelle de fail2ban-client.
   v "fail2ban : adresses bannies lues" 3 "$(fail2ban-client() { printf 'Status for the jail: sshd\n|- Filter\n|  |- Currently failed:\t1\n`- Actions\n   |- Currently banned:\t3\n   |- Total banned:\t42\n'; }; durcissement_lire_f2b_bannies; unset -f fail2ban-client)"
+
+  #  #3167 : sous le PATH d'un cron, charger le module y met `/usr/sbin` — éprouvé
+  #  dans un shell vierge, par l'interpréteur courant (le bash du système peut
+  #  être trop ancien pour le module, sur le poste).
+  v "PATH : un PATH de cron est complété" OUI "$(case ":$(chemin_administration /usr/bin:/bin):" in *:/usr/sbin:*) echo OUI ;; *) echo NON ;; esac)"
+  v "PATH : un PATH complet est rendu tel quel" OUI "$([ "$(chemin_administration /usr/sbin:/bin)" = /usr/sbin:/bin ] && echo OUI || echo NON)"
+  # shellcheck disable=SC2016  # $1 et $PATH sont ceux du shell fils
+  v "PATH : charger lib-durcissement sous cron donne /usr/sbin" OUI "$(env -i PATH=/usr/bin:/bin "$BASH" -c \
+      '. "$1" >/dev/null 2>&1; case ":$PATH:" in *:/usr/sbin:*) echo OUI ;; *) echo NON ;; esac' _ "${BASH_SOURCE[0]}")"
 
   # shellcheck source=lib-durcissement-sortant.selftest.sh
   . "$(dirname "${BASH_SOURCE[0]}")/lib-durcissement-sortant.selftest.sh"

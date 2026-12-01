@@ -75,6 +75,7 @@ un nouveau QR ne le lèvent.
 | `dernier_code` 428, hors ligne quelques minutes | la boucle ordinaire (~4 h 45) | rien : il se rétablit seul |
 | `dernier_code` **401** ou **403** | WhatsApp a fermé la session : appairage perdu, ou **numéro bloqué** | ci-dessous |
 | hors ligne depuis **≥ 6 h** (`hors_ligne_depuis`) | au-delà de toute coupure ordinaire | ci-dessous |
+| `dernier_code` **405**, à chaque tentative | WhatsApp refuse la **version** annoncée, avant l'authentification : ni le compte ni l'appairage | **ne pas ré-appairer** ; lire `Version WhatsApp annoncée` dans `docker logs hostachy_whatsapp` (version et source). Le 01/12/2026 (#3230), le fichier de master Baileys était périmé : le bridge préfère depuis la révision servie par WhatsApp Web (`whatsapp-bridge/version.js`). Si elle aussi est refusée, monter Baileys |
 
 Le contrôle de 06:00 (`utils/health_monitor` → `utils/verdict_whatsapp`) porte
 ce verdict distinct dans l'alerte e-mail — le seul canal qui reste quand
