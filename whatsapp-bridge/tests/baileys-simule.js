@@ -104,6 +104,7 @@ const simule = {
   }),
   DisconnectReason: { loggedOut: 401 },
   fetchLatestBaileysVersion: async () => ({ version: [2, 3000, 0] }),
+  fetchLatestWaWebVersion: async () => ({ version: [2, 3000, 1], isLatest: true }),
   makeCacheableSignalKeyStore: (cles) => cles,
 };
 

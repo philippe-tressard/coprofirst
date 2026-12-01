@@ -17,6 +17,7 @@ const {
   useMultiFileAuthState,
   DisconnectReason,
   fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
   makeCacheableSignalKeyStore,
 } = require("baileys");
 const express = require("express");
@@ -28,6 +29,7 @@ const fs = require("fs");
 const { creerArret, creerSuiviEcritures } = require("./arret");
 const { AccuseRefuse, brancherAccuses, creerSuiviAccuses } = require("./accuses");
 const { COMPTE_NODE, descendreDeRoot } = require("./privileges");
+const { choisirVersion } = require("./version");
 
 const PORT = parseInt(process.env.WA_PORT || "8090", 10);
 const API_KEY = process.env.WA_API_KEY || "";
@@ -122,6 +124,7 @@ let connectionState = "disconnected"; // disconnected | connecting | open
 // (`utils/verdict_whatsapp`) lit les deux pour ne pas confondre les pannes.
 let horsLigneDepuis = new Date().toISOString();
 let dernierCode = null;
+let derniereVersionAnnoncee = null; // « source [version] », pour ne journaliser qu'un changement
 function marquerHorsLigne() {
   connectionState = "disconnected";
   if (horsLigneDepuis === null) horsLigneDepuis = new Date().toISOString();
@@ -223,10 +226,22 @@ async function startBaileysInner() {
   qrCode = null;
 
   const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
-  const { version } = await fetchLatestBaileysVersion();
+  // La révision que WhatsApp Web sert d'abord : celle de master Baileys était
+  // périmée et WhatsApp la refusait (405), le 01/12/2026 (#3230, `version.js`).
+  // Relue à chaque connexion : une révision qui change se prend à la suivante.
+  const { version, source, echecs } = await choisirVersion([
+    { nom: "WhatsApp Web", lire: fetchLatestWaWebVersion },
+    { nom: "Baileys (master)", lire: fetchLatestBaileysVersion },
+  ]);
+  const annonce = `${source} ${JSON.stringify(version)}`;
+  if (annonce !== derniereVersionAnnoncee) {
+    // Une ligne quand la version ou sa source change, pas une par reconnexion.
+    logger.warn({ version, source, echecs }, "Version WhatsApp annoncée");
+    derniereVersionAnnoncee = annonce;
+  }
 
   sock = makeWASocket({
-    version,
+    ...(version ? { version } : {}),
     auth: {
       creds: state.creds,
       // Les écritures de clés sont suivies, pour que l'arrêt les attende
