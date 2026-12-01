@@ -148,6 +148,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   t "🔴 point 5 : reconnecté après la borne, puis refermé" FAIL          echo "$EXC_V"
   juger_exception "$TMPX/exc5" 5 FAIL "$(fait_lu "" "2026-12-01 12:58 +0100")"
   t "🔴 point 5 : journal illisible"             INCONNU                echo "$EXC_V"
+  juger_exception "$TMPX/exc5" 5 OK ""
+  t "point 5 reconnecté, exception encore là : à retirer" ECART         echo "$EXC_V"
   MAINTENANT_EPOCH=$(epoch_de "2026-12-02 12:01 +0100")
   juger_exception "$TMPX/exc5" 5 FAIL "$(fait_lu "lu|" "2026-12-01 12:58 +0100")"
   t "🔴 point 5 : échéance passée"               FAIL                   echo "$EXC_V"
