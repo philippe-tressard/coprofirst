@@ -30,6 +30,7 @@ const { creerArret, creerSuiviEcritures } = require("./arret");
 const { AccuseRefuse, brancherAccuses, creerSuiviAccuses } = require("./accuses");
 const { COMPTE_NODE, descendreDeRoot } = require("./privileges");
 const { choisirVersion } = require("./version");
+const { creerSuiviHorsLigne } = require("./hors_ligne");
 
 const PORT = parseInt(process.env.WA_PORT || "8090", 10);
 const API_KEY = process.env.WA_API_KEY || "";
@@ -121,13 +122,14 @@ let connectionState = "disconnected"; // disconnected | connecting | open
 // Depuis QUAND le bridge est hors ligne, et le DERNIER code de fermeture (#1061).
 // Une coupure ordinaire (428) se rétablit en minutes ; un 401 ou un 403 venus de
 // WhatsApp disent un compte déconnecté d'office — possiblement bloqué. L'API
-// (`utils/verdict_whatsapp`) lit les deux pour ne pas confondre les pannes.
-let horsLigneDepuis = new Date().toISOString();
+// (`utils/verdict_whatsapp`) lit les deux pour ne pas confondre les pannes. La
+// durée est gardée dans `auth_state` : elle survit à la recréation (#3242).
+const horsLigne = creerSuiviHorsLigne(AUTH_DIR, { journal: logger });
 let dernierCode = null;
 let derniereVersionAnnoncee = null; // « source [version] », pour ne journaliser qu'un changement
 function marquerHorsLigne() {
   connectionState = "disconnected";
-  if (horsLigneDepuis === null) horsLigneDepuis = new Date().toISOString();
+  horsLigne.marquer();
 }
 
 // ── Reconnect supervision ────────────────────────────────────────────
@@ -222,7 +224,7 @@ async function startBaileysInner() {
   if (arret.enCours()) return;
 
   connectionState = "connecting";
-  if (horsLigneDepuis === null) horsLigneDepuis = new Date().toISOString();
+  horsLigne.marquer();
   qrCode = null;
 
   const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
@@ -276,7 +278,7 @@ async function startBaileysInner() {
 
     if (connection === "open") {
       connectionState = "open";
-      horsLigneDepuis = null;
+      horsLigne.effacer();
       qrCode = null;
       reconnectAttempt = 0; // reset du backoff après une connexion réussie
       logger.warn("WhatsApp connected ✓");
@@ -316,7 +318,7 @@ app.get("/status", (_req, res) => {
   res.json({
     state: connectionState,
     hasQR: !!qrCode,
-    hors_ligne_depuis: horsLigneDepuis,
+    hors_ligne_depuis: horsLigne.depuis(),
     dernier_code: dernierCode,
   });
 });
