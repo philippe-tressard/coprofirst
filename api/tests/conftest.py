@@ -271,6 +271,26 @@ def fichiers_versionnes(motif: str, racine=None) -> list:
     return sorted({racine / s for s in suivis if (racine / s).is_file()})
 
 
+def depot_avec_une_copie_de_session(racine, suivis: dict[str, str]):
+    """Un dépôt git d'essai : `suivis` ({chemin: texte}) committés dans `racine`, et
+    la copie de travail d'une autre session rangée comme au poste, sous
+    `.claude/worktrees/autre-session` (un `git worktree`, qui porte son `.git`).
+    Rend la copie, où le test pose ce que le balayage ne doit PAS lire (#2939, #3241)."""
+    import subprocess
+
+    def git(*args):
+        subprocess.run(["git", *args], cwd=racine, check=True, capture_output=True)
+
+    git("init", "-q")
+    for chemin, texte in suivis.items():
+        (racine / chemin).parent.mkdir(parents=True, exist_ok=True)
+        (racine / chemin).write_text(texte, encoding="utf-8")
+    git("add", "-A")
+    git("-c", "user.name=essai", "-c", "user.email=essai@exemple.test", "commit", "-q", "-m", "x")
+    git("worktree", "add", "-q", ".claude/worktrees/autre-session")
+    return racine / ".claude" / "worktrees" / "autre-session"
+
+
 def scripts_shell_versionnes() -> list:
     """Tous les `.sh` du dépôt, où qu'ils soient rangés — plus les hooks git.
 
