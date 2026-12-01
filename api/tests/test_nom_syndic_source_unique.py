@@ -29,6 +29,9 @@ import pathlib
 import types
 
 from tests.aides_sources import modules_app
+import pytest
+
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
 APP = pathlib.Path(__file__).resolve().parents[1] / "app"
 SOURCE = APP / "utils" / "syndic.py"

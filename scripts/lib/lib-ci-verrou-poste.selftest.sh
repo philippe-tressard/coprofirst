@@ -66,7 +66,9 @@ YML
            -c commit.gpgsign=false commit -qm essai
   }
   _rejeu() {               # $1 = dépôt · $2 = témoin · $3 = verrou_poste.py [· $4 = répertoire commun : --attendre] → code
-    ( cd "$vd/$1" && env -u REJEU_SOUS_VERROU_POSTE -u REJEU_DOSSIER_COMMUN -u MARQUEUR_CI -u CI_FICHIER \
+    #  REJEU_PROPRIETAIRE aussi : celui du rejeu qui joue cet autotest changerait le
+    #  libellé attendu au contrat (« rejeu de la CI — <lot> », #3220).
+    ( cd "$vd/$1" && env -u REJEU_SOUS_VERROU_POSTE -u REJEU_DOSSIER_COMMUN -u MARQUEUR_CI -u CI_FICHIER -u REJEU_PROPRIETAIRE \
         ${4:+REJEU_DOSSIER_COMMUN="$4"} VERROU_POSTE_PY="$3" VERROU_POSTE_DIR="$vd/poste" TEMOIN="$2" \
         JOURNAL="$journal" bash scripts/poste/rejouer-ci.sh ${4:+--attendre} > "$vd/$2.sortie" 2>&1 )
   }

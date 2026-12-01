@@ -282,7 +282,9 @@ Le détail de chacune : `security-audit` §11.
 - **Rejouer la CI en local** : `REJEU_PROPRIETAIRE="<lot> #<ticket>" bash
   scripts/poste/rejouer-ci.sh --attendre` (sur le Mac, `--venv` et `TESTS_BASE_URL`). Le
   rejeu s'arrête à la phase rapide ; pytest et Playwright sont confiés à la CI de la PR
-  (#2571). Un seul rejeu à la fois ; son verrou ne s'efface jamais à la main. Détail :
+  (#2571), sauf les **balayages du dépôt** (marqueur `balayage`, sans base,
+  `scripts/ci/balayages.sh`, #3172). Un seul rejeu à la fois ; son verrou ne s'efface
+  jamais à la main. Détail :
   `mep-precheck`.
 - Pendant le développement : `cd api && pytest tests/<fichier> -q`, `cd front && npx
   playwright test e2e/<spec>`.

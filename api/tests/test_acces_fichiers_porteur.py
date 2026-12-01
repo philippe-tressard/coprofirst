@@ -27,6 +27,8 @@ from app.utils.visibility import fichiers as regle
 from tests.aides_base import compte
 from tests.aides_http import base_http, client_http
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 
 def _cle(dossier: str = "fichiers") -> str:
     return f"{dossier}/{uuid.uuid4().hex}_photo.jpg"

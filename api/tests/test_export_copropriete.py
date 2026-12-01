@@ -29,6 +29,8 @@ from tests.aides_export import (
     copropriete_et_batiment,
 )
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 
 def test_l_aller_retour_rend_le_meme_contenu(tmp_path):
     source = base_peuplee()

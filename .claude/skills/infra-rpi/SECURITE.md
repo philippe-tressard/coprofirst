@@ -96,7 +96,8 @@ sudo bash /opt/5hostachy/scripts/installation/durcir-noeud.sh --sortant ouvert  
 nuits de constat vertes de suite (lues dans le journal de l'audit), qu'une sortie
 hors liste reste dans les 24 h, ou que le nœud est l'actif — sauf sur un nœud qui
 **sert déjà** le refus : il le repose toujours, actif compris, pour réparer un écart
-(une règle déclarée depuis : MLDv2, 11/11/2026). Après le refus, et avant
+(une règle déclarée depuis : MLDv2, 11/11/2026), ou dont la sonde continue a le refus
+pour référence (après un retour arrière, #3167). Après le refus, et avant
 le second nœud : un passage de C30 (`apt`), d'`auto-deploy` (tirage des images), de
 la bascule et un courriel d'alerte reçu.
 
@@ -108,6 +109,18 @@ sudo ufw default allow outgoing && sudo iptables -F DOCKER-USER
 
 Il rouvre l'hôte et les conteneurs jusqu'au prochain rechargement d'ufw ;
 `--sortant ouvert` le rend durable (retire le bloc d'after.rules).
+
+🔔 **Sonde continue (#3167)** : un retour arrière, voulu ou non, se dit par
+courriel dans les 5 min. `health-watch.sh` relit le verdict servi à chaque passage
+où le site répond, contre une **référence** — la classe la plus fermée vue sur ce
+nœud (refus, constat…), qui ne fait que monter. Il alerte une fois à la chute, puis
+dit « rétablie » au retour. Décision : `durcissement_sortant_sonde`
+(`lib-durcissement-sortant.sh`) ; passage : `sonde_sortie_passage`
+(`lib-health-watch.sh`) ; état chez root, `DURCISSEMENT_SORTANT_SONDE_ETAT`. Pour
+refermer après un retour arrière (hôte rouvert ou DOCKER-USER vidé), `--sortant refus`
+est accepté sur un nœud dont la référence est le refus, actif compris : il a déjà passé
+ses nuits de constat ; un nœud remis en constat garde ses gardes. Redescendre la référence
+exprès (un nœud laissé en constat durablement) : effacer ce fichier d'état, en root.
 
 ⚠️ Ce qu'il faut savoir :
 - **ufw ne nomme pas un hôte** : la liste est faite de ports, 443 et 53 restent

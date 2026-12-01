@@ -37,6 +37,8 @@ from app.utils.services import SERVICE_PUSH, cle_actif, service_actif
 from tests.aides_base import compte
 from tests.aides_sources import modules_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 PORTE = "utils/push/porte.py"
 CLOCHE = "utils/cloche.py"
 

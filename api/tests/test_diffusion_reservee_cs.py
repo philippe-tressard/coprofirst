@@ -32,6 +32,8 @@ from app.schemas_tickets import TicketEvolutionCreate
 from app.utils.horloge import maintenant
 from tests.aides_base import compte
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 
 def _affaire(session, auteur, *, confidentiel=False):
     t = Ticket(

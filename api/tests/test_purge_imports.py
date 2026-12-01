@@ -39,6 +39,8 @@ from app.models.core import (
 from app.utils import import_lots, import_telecommandes, import_vigiks
 from tests.aides_xlsx import classeur
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 
 #:  Les trois imports, avec de quoi les exercer : (nom, module, modèle,
 #:  classeur, fabrique d'une ligne ABSENTE du classeur, statut « en attente »).

@@ -50,6 +50,8 @@ from app.utils import horloge
 from app.utils.mots_de_passe import verifier_robustesse
 from tests.conftest import requete_de_test
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 #: Une requête réelle, fabriquée par `tests/conftest.py` : la fabrique vivait
 #: ici, et un second fichier de tests en a eu besoin le 19/09/2026 (#1027).
 _Requete = requete_de_test

@@ -46,6 +46,8 @@ from app.routers.auth_schemas import LoginRequest
 from tests.aides_sources import Module, modules_app
 from tests.conftest import requete_de_test
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 #: Les colonnes d'« empreinte » qui ne gardent PAS un jeton : rien ne s'y présente pour
 #: ouvrir un accès. Vérifiée dans les deux sens — une entrée sortie du schéma échoue.
 EMPREINTES_NON_JETONS = {

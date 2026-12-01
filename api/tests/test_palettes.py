@@ -25,6 +25,8 @@ from tests.aides_compose import RACINE
 from tests.aides_http import base_http, client_http
 from tests.aides_sources import modules_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 FEUILLE = RACINE / "front" / "src" / "styles" / "palettes.css"
 
 #: Les jetons de la feuille et le champ du registre qui porte la même couleur.

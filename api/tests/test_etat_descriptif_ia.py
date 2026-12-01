@@ -31,6 +31,8 @@ from app.utils.etat_descriptif_ia import en_tableau, lire_reponse
 from tests.aides_reglement import client_admin, client_cs, joindre
 from tests.aides_reglement import moteur_fixture  # noqa: F401
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 ROUTE = "/lots/admin/etat-descriptif/lire-reglement"
 
 

@@ -29,6 +29,9 @@ from app.utils import smtp
 from app.utils.email import envoi_actif
 from tests.aides_installation_commune import installation_commune
 from tests.aides_sources import modules_app
+import pytest
+
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
 #: Réglage de `Settings` → (son jumeau en base, {lecteur autorisé: raison}).
 #: Un lecteur s'écrit `module` ou `module::fonction`.

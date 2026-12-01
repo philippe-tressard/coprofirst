@@ -51,6 +51,8 @@ from tests.aides_base import compte
 from tests.aides_sources import modules_app
 from tests.conftest import requete_de_test
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 MDP = "Mdp-Actuel-1"
 NOUVELLE = "nouvelle.adresse@exemple.test"
 

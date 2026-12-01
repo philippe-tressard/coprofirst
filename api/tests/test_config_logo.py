@@ -22,6 +22,8 @@ from app.utils.pdf_theme import logo_html, logo_svg
 from tests.aides_http import base_http, client_http
 from tests.aides_sources import modules_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 
 def _png(couleur=(200, 30, 30, 255), taille=(40, 20)) -> bytes:
     sortie = io.BytesIO()

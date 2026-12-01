@@ -43,6 +43,8 @@ from app.utils.stockage import StockageDisque
 from app.utils.visibility import document_visible
 from tests.aides_base import compte
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 
 @dataclass(frozen=True)
 class _Stockage(StockageDisque):

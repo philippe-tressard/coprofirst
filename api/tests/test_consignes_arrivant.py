@@ -38,6 +38,8 @@ from app.utils.fiche_arrivant import generer_fiche_arrivant
 from tests.aides_http import base_http, client_http
 from tests.aides_sources import modules_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 
 #: Les rues de CETTE résidence : des données de l'instance, pas du produit.
 RUES_INSTANCE = ("Boulevard Hostachy", "Maurice Berteaux")

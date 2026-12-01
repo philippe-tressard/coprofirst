@@ -25,6 +25,8 @@ from app.utils import demo, fichiers
 from tests.aides_http import base_http, client_http
 from tests.aides_sources import modules_app, operations_montees
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 #: Le cas zéro : 70 routes du périmètre au 13/10/2026.
 MINIMUM_PERIMETRE = 60
 

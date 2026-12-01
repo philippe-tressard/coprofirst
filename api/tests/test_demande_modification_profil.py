@@ -25,6 +25,8 @@ from app.models.core import RoleUtilisateur
 from tests.aides_http import base_http, client_http
 from tests.aides_sources import modules_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 
 @pytest.fixture(name="moteur")
 def moteur_fixture():

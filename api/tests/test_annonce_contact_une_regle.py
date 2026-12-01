@@ -39,6 +39,8 @@ from app.utils import horloge
 from tests.aides_base import compte
 from tests.aides_sources import modules_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 #: La seule fonction qui lit le drapeau sur une annonce.
 REGLE = ("utils/visibility/objets.py", "adresse_de_contact")
 
