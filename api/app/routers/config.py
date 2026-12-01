@@ -363,7 +363,7 @@ def whatsapp_qr(
         return Response(content=qr_du_bridge(config), media_type="image/png")
     except AdresseBridgeRefusee as e:
         raise HTTPException(400, str(e))
-    except Exception:  # noqa: BLE001 — toute panne du bridge vaut 502, journalisée
+    except Exception:  # toute panne du bridge vaut 502, journalisée (exc_info)
         logging.getLogger("app").warning("QR du bridge WhatsApp indisponible", exc_info=True)
         raise HTTPException(502, "Impossible d'obtenir le QR code du bridge WhatsApp.")
 
