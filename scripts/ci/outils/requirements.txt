@@ -11,6 +11,6 @@
 # - pip-audit : relire le rapport de `api/scripts/check_audit_python.py` ;
 # - reuse : la CI lit `reuse lint --json`, dont le format suit la version.
 # 🔒 `api/tests/test_ci_installations_epinglees.py`.
-ruff==0.15.8
+ruff==0.17.6
 pip-audit==2.10.1
 reuse==6.3.0
