@@ -176,7 +176,7 @@ services:
   #  BORNÉ, plutôt qu'un emplacement de réplication qui le retiendrait sans limite
   #  sur la carte SD si la réplique s'arrêtait.
   postgres:
-    image: postgres:17.11
+    image: postgres:17.12
     container_name: hostachy_postgres
     restart: unless-stopped
     <<: *conteneur_durci
