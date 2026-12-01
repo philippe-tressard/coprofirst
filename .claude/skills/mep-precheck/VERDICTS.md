@@ -178,4 +178,5 @@
   gardent leur verdict. Le fait est la dernière **connexion** du conteneur actif
   (`docker logs -t`) : une reconnexion après la borne suivie d'une fermeture est un
   autre incident, FAIL. Aucune connexion dans un journal **lu** (`fait_lu`, marque
-  `lu|`) vaut « rien depuis la borne » ; un journal illisible, INCONNU.
+  `lu|`) vaut « rien depuis la borne » ; un journal illisible, INCONNU. Redevenu vert,
+  le point dit l'exception « à retirer » (ÉCART), comme le 9.

@@ -199,7 +199,9 @@ elif [ "$WA_UP" != "true" ]; then
   V5=FAIL; WA="le conteneur ne tourne pas — aucun message ne peut partir"
 else
   case "$WA" in
-    "WhatsApp connected") V5=OK ;;
+    #  Vert : une exception restée déclarée se dit « à retirer » (ÉCART), comme au point 9.
+    "WhatsApp connected") juger_exception "$EXCEPTIONS_PRECHECK" 5 OK ""
+                          V5=$EXC_V; WA="$WA$EXC_D" ;;
     "") V5=INCONNU ;;
     *) #  Une déconnexion qui DURE se déclare, datée, dans `$EXCEPTIONS_PRECHECK` (#3230).
        #  Son fait est la dernière CONNEXION du conteneur qui tourne (`docker logs -t`) :
