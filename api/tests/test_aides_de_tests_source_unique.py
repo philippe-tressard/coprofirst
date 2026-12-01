@@ -131,6 +131,8 @@ MOTIFS = (
         #  Au poste, `.claude/worktrees/` porte les copies des autres sessions,
         #  `node_modules` compris : un parcours RÉCURSIF du disque les juge (#3241).
         #  Un `glob("*.md")` dans le dossier d'une skill n'y descend pas.
+        #  Limite assumée : il lit l'écriture en ligne, pas une constante qui
+        #  nommerait `.claude` plus haut — la règle est dans api-scaffold/TESTS.md.
         re.compile(
             r"[\"']\.claude[\"'](?:\s*/\s*[\"'][^\"']*[\"'])*\s*\)\s*"
             r"\.(?:rglob\(|glob\(\s*[\"'][^\"']*\*\*)"
