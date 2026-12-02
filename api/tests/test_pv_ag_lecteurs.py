@@ -13,8 +13,8 @@ lisaient. Aucune des deux valeurs ne disait la règle.
 ## Ce que ces tests fixent
 - le profil de `pv_ag` dans le SEED, ce qu'une base neuve reçoit : les quatre
   rôles, dans les deux sens ;
-- la migration 0356 se teste à part (`test_migration_0356_pv_ag.py`) : ce fichier-ci
-  reste, celui-là part après la MEP qui l'applique.
+- la migration 0356, appliquée en v3.133.11, n'a plus de test : son test de
+  transition est parti après la MEP (décision du 30/09/2026).
 """
 
 from __future__ import annotations
