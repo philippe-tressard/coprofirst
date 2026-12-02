@@ -1,6 +1,6 @@
 ---
 name: api-scaffold
-description: "Code de l'API de 5Hostachy (FastAPI + SQLModel + Alembic) : modèle, schéma, routeur, migration, utilitaire, client API du front, et les tests pytest — un point d'entrée complet, ou toute écriture sous api/app ou api/tests. §8 porte les conventions du backend (les portes uniques), §9 ce que la suite pytest impose. À charger : avant de créer une entité, une ressource ou une route, d'écrire une migration ou un utilitaire, ou un test pytest."
+description: "Code de l'API de 5Hostachy (FastAPI + SQLModel + Alembic) : modèle, schéma, routeur, migration, utilitaire, client API du front, et les tests pytest — un point d'entrée complet, ou toute écriture sous api/app ou api/tests. §0 porte la liste courte des portes uniques (backend, dépendances d'auth, sécurité du code) et §3 les règles des migrations, chargés d'office avant d'écrire sous api/app ou api/alembic ; §8 porte les conventions du backend (le détail des portes uniques), §9 ce que la suite pytest impose. À charger : avant de créer une entité, une ressource ou une route, d'écrire une migration ou un utilitaire, ou un test pytest."
 argument-hint: "Describe the entity to create (e.g. 'Fournisseur with nom, siret, email')"
 ---
 
@@ -100,8 +100,8 @@ fonction, et c'est voulu (`security-audit` §11). 🔒 `test_appartenance_source
 
 ### 0.3 Sécurité — les portes du code
 
-Le détail de chacune : `security-audit` §11. Ce qui vaut hors du code de l'API (conteneurs
-durcis, dépôt public, hôtes fictifs) reste dans `CLAUDE.md`.
+Pour chaque porte, le détail est à `security-audit` §11. Conteneurs durcis, dépôt public et
+hôtes fictifs valent hors du code de l'API : ils restent dans `CLAUDE.md`.
 
 - JWT HS256 en cookies `httponly=True`, `secure=settings.cookie_secure`,
   `samesite="strict"` ; CORS en liste explicite, jamais `["*"]` avec `credentials=True` ;
@@ -172,7 +172,7 @@ toutes les dates en base — `now(timezone.utc)` rendrait une date consciente,
 qui lève à la première comparaison avec une date lue en base. Et **par son
 module**, jamais importée seule : des variables locales s'appellent déjà `maintenant`.
 Un champ `date` (jour civil) : `Field(default_factory=horloge.aujourd_hui)`,
-le jour de Paris — jamais `date.today` (#1565, règle dans `CLAUDE.md`).
+le jour de Paris — jamais `date.today` (#1565, règle au §0.1).
 
 Puis **l'enregistrer** dans `app/models/__init__.py` — c'est cet import qui
 déclare la table à SQLModel. Oublié, elle manque à `create_all` sans un mot.
@@ -309,9 +309,8 @@ Inclure le plus spécifique d'abord ; `test_routes_masquees.py` le tient pour
 intervalle de lignes, avec le même préfixe : les URL publiques ne bougent pas
 (`copropriete_patrimoine`, `prestataires_archivage`, `auth_profil`).
 
-**Dépendances d'auth :** le tableau fait foi dans `CLAUDE.md` (« Dépendances
-d'auth ») — avec les **prédicats** (`est_moderateur`, `peut_editer`…), qui
-s'appellent et ne se redérivent jamais.
+**Dépendances d'auth :** le tableau fait foi au §0.2 — avec les **prédicats**
+(`est_moderateur`, `peut_editer`…), qui s'appellent et ne se redérivent jamais.
 
 ### 5. Client API frontend — `front/src/lib/api/<domaine>.ts`
 

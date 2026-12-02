@@ -1,6 +1,6 @@
 ---
 name: ux-patterns
-description: "Motifs d'interface de 5Hostachy, et le registre de leurs arbitrages : écran, composant, libellé — carte de liste, onglets, pastilles, badges, périmètre, destinataires, champs et sections de formulaire, en-tête de page, galerie, kanban, droits à l'écran, charte, mouvement — et la checklist front avant commit. À charger : avant d'écrire ou de revoir un écran, un composant ou un libellé, et avant tout commit qui touche front/src. SKILL.md porte le sommaire et la checklist ; chaque § vit dans une annexe chargée à la demande."
+description: "Motifs d'interface de 5Hostachy, et le registre de leurs arbitrages : écran, composant, libellé — carte de liste, onglets, pastilles, badges, périmètre, destinataires, champs et sections de formulaire, en-tête de page, galerie, kanban, droits à l'écran, charte, mouvement — et la checklist front avant commit, avec les quatre règles du front qui la précèdent (XSS, formats, accessibilité, icônes de contexte). À charger : avant d'écrire ou de revoir un écran, un composant ou un libellé, et avant tout commit qui touche front/src. SKILL.md porte les quatre règles, le sommaire et la checklist ; chaque § vit dans une annexe chargée à la demande."
 argument-hint: "Describe the UX element to implement or review (e.g. 'add tabs to page fournisseurs', 'review badge consistency')"
 ---
 
@@ -112,10 +112,10 @@ motifs : cette skill (et sa checklist avant commit) et `svelte-patterns`.
 
 
 1. **XSS** : jamais `{@html contenu}`, toujours `{@html <assainisseur>(contenu)}`. Les
-   trois assainisseurs, exportés par `#lib/sanitize.ts` et adossés à DOMPurify : `safeHtml`
-   (HTML riche), `safeRichContent` (riche ou texte, sans enveloppe — dans un `<p>`),
-   `safeDescription` (idem, avec enveloppe `<p>`). 🔒 `npm run lint:html` lit leur liste
-   dans `sanitize.ts` et exige que le nom vienne de l'import.
+   trois assainisseurs, exportés par `#lib/sanitize.ts` et adossés à DOMPurify — `safeHtml`,
+   `safeRichContent`, `safeDescription` ; lequel prendre : le tableau de la section XSS de
+   `svelte-patterns`. 🔒 `npm run lint:html` lit leur liste dans `sanitize.ts` et exige que le
+   nom vienne de l'import.
 
    Deux exceptions, déclarées dans `EXCEPTIONS` du contrôle, qui échoue si l'une cesse de
    servir : `Icon.svelte` (SVG codé en dur) et `QRCode.svelte` (SVG produit localement par
@@ -144,8 +144,8 @@ motifs : cette skill (et sa checklist avant commit) et `svelte-patterns`.
 
 ## Checklist UX (à vérifier avant commit)
 
-**La seule liste**, venue de `CLAUDE.md` le 12/11/2026 (#2709) : `CLAUDE.md` n'en garde que
-les quatre règles du front. Presque chaque ligne est tenue par un `npm run lint:*` ; le
+**La seule liste**, venue de `CLAUDE.md` le 12/11/2026 (#2709) ; les quatre règles du front, qui
+la précèdent, l'ont rejointe le 02/12/2026 (#3191). Presque chaque ligne est tenue par un `npm run lint:*` ; le
 détail de chaque motif est plus haut dans cette skill.
 
 - [ ] Import d'un module de `src/lib` : `#lib/<fichier>.<extension>`, extension obligatoire

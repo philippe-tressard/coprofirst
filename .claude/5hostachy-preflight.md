@@ -2,7 +2,8 @@
 (injecté par le hook SessionStart — non négociable)
 
 Ce bloc ne RECOPIE plus les règles : elles vivent dans `CLAUDE.md` (déjà en
-contexte) et dans le socle `~/.claude/standards/`. Sept notions permanentes sur
+contexte), dans les skills que le hook impose avant d'écrire sous `api/` ou
+`front/src/` (#3191), et dans le socle `~/.claude/standards/`. Sept notions permanentes sur
 huit y étaient écrites deux ou trois fois — et je les ai enfreintes quand même
 (09/08/2026). Répéter n'augmente pas l'observance ; seuls un déclencheur
 observable et un contrôle qui échoue le font.

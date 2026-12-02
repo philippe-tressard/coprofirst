@@ -34,7 +34,7 @@ git grep -nE "text\(f[\"']|\.format\(|%\s" -- 'api/app/*.py' | grep -E "SELECT|I
 git grep -n "@html" -- 'front/src/*.svelte'
 ```
 
-**Règle** : Tout `{@html}` DOIT passer par une fonction de `#lib/sanitize.ts` — elles sont **trois** (`safeHtml`, `safeRichContent`, `safeDescription`), toutes adossées à DOMPurify. Vérifié en CI par `npm run lint:html` (`CLAUDE.md`, règle front n° 1), qui exige que le nom vienne de l'**import** : une fonction locale homonyme ne prouve rien (#429).
+**Règle** : Tout `{@html}` DOIT passer par une fonction de `#lib/sanitize.ts` — elles sont **trois** (`safeHtml`, `safeRichContent`, `safeDescription`), toutes adossées à DOMPurify. Vérifié en CI par `npm run lint:html` (`ux-patterns`, « Les quatre règles du front », règle 1), qui exige que le nom vienne de l'**import** : une fonction locale homonyme ne prouve rien (#429).
 **Exceptions** : déclarées dans `front/scripts/check-html.mjs` (`EXCEPTIONS`), avec leur raison — et le contrôle **échoue** si l'une cesse de servir. Ne pas les recopier ici : cette ligne n'en nommait qu'une sur deux, et un audit qui la suivait signalait la seconde comme un écart qui n'en était pas un (#1051).
 **Fix** : `import { safeDescription } from '#lib/sanitize.ts'` → `{@html safeDescription(contenu)}` — et jamais un helper local, fût-il correct : c'est ainsi que trois copies de `safeDescription` ont coexisté.
 **Aperçu fidèle** : un HTML complet montré tel qu'il partira (aperçu d'un courriel, d'une affiche) ne passe pas par `{@html}` mais par un `<iframe srcdoc>` au bac à sable **VIDE** (`sandbox=""`) — sans `allow-scripts` ni `allow-same-origin` : le cadre n'exécute rien et ne lit rien de l'application, ce qui rend tenable de ne pas l'assainir (l'aperçu doit rester fidèle). 🔒 `npm run lint:ilots-clairs` refuse un cadre sans `sandbox` vide — absent, ouvert par un jeton ou calculé (#2945).
@@ -94,7 +94,7 @@ première bascule, sans aucun signal.
 
 Une règle d'accès vit dans `auth/deps.py` (dépendances et prédicats),
 `auth/appartenance.py` (« est-ce le vôtre ? ») ou `utils/visibility/` (« qui
-voit quoi ») — la règle d'emplacement est dans `CLAUDE.md`, « Dépendances d'auth ».
+voit quoi ») — la règle d'emplacement est dans `api-scaffold` §0.2.
 
 🔴 **Ce que l'audit doit chercher, c'est la règle recopiée qui ne LÈVE pas.**
 Une visibilité rend `False`, une liste fait `continue` : ni l'une ni l'autre ne
@@ -323,7 +323,7 @@ Les deux portes que la CI joue, chacune avec ses exceptions déclarées (`audit-
 - `Strict-Transport-Security` (HSTS)
 - `Content-Security-Policy`
 
-### 11. Les portes uniques de sécurité — le détail (`CLAUDE.md` en garde la liste courte)
+### 11. Les portes uniques de sécurité — le détail (`api-scaffold` §0.3 en garde la liste courte)
 
 Venu de `CLAUDE.md` (#2709). Une règle de sécurité s'appelle par sa porte ; le test nommé
 refuse la copie.

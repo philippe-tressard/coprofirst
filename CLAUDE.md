@@ -24,9 +24,9 @@ demander confirmation.
 |---|---|
 | MEP, rejeu, pré-check, post-check, retour arrière, version et images | `mep-precheck` |
 | Infra, bascule, RPi, base, crons, WhatsApp, incident, scripts d'infra en CI | `infra-rpi` |
-| Écran, composant, libellé, checklist front avant commit | `ux-patterns` |
+| Écran, composant, libellé, les quatre règles du front, checklist front avant commit | `ux-patterns` |
 | Page ou composant SvelteKit, store, appel API côté front, tests Playwright | `svelte-patterns` |
-| Code de l'API : modèle, schéma, routeur, migration, utilitaire, tests pytest | `api-scaffold` |
+| Code de l'API : portes uniques, dépendances d'auth, modèle, schéma, routeur, migration, utilitaire, tests pytest | `api-scaffold` |
 | Auth, droits, secrets, téléversement, fichiers servis, exposition publique | `security-audit` |
 | Documentation utilisateur — manuel **et** `README.md` | `user-manual` |
 
