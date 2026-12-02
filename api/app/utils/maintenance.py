@@ -1,6 +1,7 @@
 """Tâches de maintenance exécutables directement depuis l'API."""
 
 import json
+import logging
 from datetime import timedelta
 from app.utils import horloge
 
@@ -21,6 +22,8 @@ from app.models.core import (
     HistoriqueMaintenance,
     WhatsAppLog,
 )
+
+logger = logging.getLogger("hostachy.maintenance")
 
 #: Durée de conservation de l'historique des envois (#1073). La politique de
 #: confidentialité l'annonce : `test_politique_confidentialite_couvre_le_code`
@@ -220,8 +223,9 @@ def run_maintenance(history_id: int | None = None) -> None:
         try:
             with contexte.moteur().connect() as conn:
                 taille_db = taille_base(conn)
-        except Exception:  # noqa: BLE001 — taille illisible : inconnue, la maintenance continue
-            pass
+        except Exception as exc:  # noqa: BLE001 — taille illisible : inconnue, la maintenance continue
+            #  Inconnue, pas une erreur de la maintenance — mais jamais tue (#3254).
+            logger.warning("Taille de la base illisible après compactage : %s", exc)
 
         end = horloge.maintenant()
         entry.statut = "erreur" if erreurs else "succes"
