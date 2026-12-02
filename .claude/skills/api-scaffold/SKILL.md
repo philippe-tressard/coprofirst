@@ -8,6 +8,135 @@ argument-hint: "Describe the entity to create (e.g. 'Fournisseur with nom, siret
 
 Génère un endpoint complet (backend + frontend client) en respectant toutes les conventions du projet.
 
+## 0. Les portes uniques — avant toute écriture sous `api/`
+
+Venues de `CLAUDE.md` le 02/12/2026 (#3191) : le hook `.claude/hooks/skill-avant-ecriture.py`
+charge cette skill avant toute écriture sous `api/app/` ou `api/alembic*/`, et ce § est la
+liste courte de chaque porte ; le détail, les pièges et les exceptions sont aux §8–9
+(annexes), et pour la sécurité à `security-audit` §11. Un test refuse la copie.
+
+### 0.1 Backend
+
+- **Modèle** dans le module de son domaine (`app/models/<domaine>.py`), importé par
+  `models/__init__.py` — jamais dans `core.py` (🔒 `test_core_sans_modele_neuf.py`,
+  `test_modeles_enregistres.py`). Champs et tables en français ; noms anglais existants
+  figés (`test_nommage_francais.py`).
+- **Horloge** : `horloge.maintenant()` (UTC naïf, champ `NaiveDatetime`), le jour du résident
+  `horloge.aujourd_hui()` — jamais `datetime.utcnow()`, `date.today()` ni `datetime.now()`
+  sans fuseau (🔒 `test_horloge.py`).
+- **Une copropriété** : `app/contexte.py` (`nouvelle_session`, `moteur`, `courante`,
+  `etat`) — jamais `engine`, `SessionLocal` ni `settings.database_url|secret_key|…`
+  (🔒 `test_contexte_source_unique.py`, `test_etancheite_coproprietes.py`).
+- **Lire ou 404** : `utils/recuperer.ou_404` ; **lire puis 403** :
+  `auth/appartenance.exiger_objet_autorise` ; **rendre** : `Schema.model_validate` ou
+  `utils/lecture.lire_objet`.
+- **Énumération** : `utils/valeurs.valeur(x)` ; écrite pour une personne, son `libelle_*`.
+- **Archiver**, pas de colonne `actif` par réflexe : `utils/archivage.REGLES`.
+- **Lot** : `utils/designation_lot` (nature), `utils/perimetres/lots` (périmètres).
+- **Destinataires** : `app/utils/destinataires.py` ; **diffusion** vers le groupe :
+  `utils/diffusion` ; **service activé ?** : `utils/services.service_actif`.
+- **PDF** : `app/utils/pdf_theme.py`, rendu hors du process par `app/utils/pdf_rendu.py`
+  (enfant `spawn`, jamais `fork`).
+- **Tâches planifiées** : `app/utils/taches.TACHES_PERMANENTES`, enregistrées par copropriété.
+- **Contrat de l'API** (`api/app/contrat/reference.json`), tables publiées pour les apps
+  (`front/tables-clients.json`) et constantes de l'API publiées pour elles
+  (`api/app/contrat/constantes-clients.json`) : générés, jamais édités ; un retrait s'annonce dans
+  `RETRAITS` — et jamais tant qu'une version publiée d'une app s'en sert : son contrat est
+  figé dans `app/contrat/circulation/` ; une version publiée — piste de test comprise — porte
+  une étiquette `vX.Y.Z` dans son dépôt, et la CI refuse celle qui n'est pas déclarée
+  (🔒 `test_contrat_versions_en_circulation.py`, `check_versions_en_circulation.py`, #2744, #2919).
+- **Périmètre par défaut** : `app/utils/perimetres/arbre.py` —
+  `est_perimetre_par_defaut(codes)`, `perimetre_cible_json(codes)`,
+  `perimetre_defaut_liste()`, qui lisent la racine dans l'arbre (`code_par_defaut`) ; le code
+  « résidence » n'est écrit que par le seed (🔒 `test_perimetre_racine_source_unique.py`,
+  exception déclarée : `Document.perimetre`, autre axe — *qui lit* un fichier).
+
+### 0.2 Dépendances d'auth, prédicats, appartenance
+
+| Dependency | Usage |
+|-----------|-------|
+| `get_current_user` | Tout utilisateur connecté |
+| `require_cs_or_admin` | Création/modification de contenu |
+| `require_admin` | Suppression définitive, config système |
+| `require_operateur` | Supervision technique et base (`/admin/maintenance/sante`, `/admin/db/*`…) — l'opérateur de la plateforme, pas l'administrateur de la copropriété (#1750). Sur une instance commune, désigné par l'exploitant (`operateurs` de la déclaration) : `auth/operateur.roles_effectifs` |
+| `require_proprietaire` | Fonctions propriétaires |
+| `require_questions_reglement` | Questions au règlement : `require_proprietaire`, puis la case de l'admin qui ouvre l'usage aux copropriétaires (le CS passe toujours) |
+| `lecteur_du_compte` | Une route de LECTURE du compte qu'une portée ouvre : la session, ou le jeton d'un appareil dont le sujet est un compte — la montre (`GET /notifications`, #2771), la TV (cloche, Fil, Communauté et leurs fichiers, #3182) |
+| `ecran_appaire` | Ce que lit un écran de hall appairé : ses affiches, le Fil public (#3159), la communauté à la une (#3160) et leurs images (portée « écran », #2770) |
+
+Ces huit-là refusent (401 ou 403). Les deux dernières lisent un **jeton d'appareil** par UNE
+porte, `deps._appareil_autorise` — comme `utilisateur_ou_anonyme`, qui rattache la mesure
+d'audience de la TV et de la montre à leur compte (#3195) —, qui relit à chaque requête la table des routes ouvertes par
+portée, `auth/jetons_appareil.PORTEES` — défaut fermé ; ouvrir une route à un appareil est une
+ligne de cette table (🔒 `test_jetons_appareil.py` balaie toutes les routes, chaque portée). La délégation n'en a pas : elle est en **lecture seule**
+(#1534) — l'aidant lit ce que lit la personne aidée, par `utils/delegations_actives`.
+🔒 `test_autorisation.py` refuse une dépendance qu'aucune route ne prend.
+
+Deux portes authentifient sans session : la **clé partagée** des tâches planifiées
+(`auth/cle_maintenance.exiger_cle_maintenance`) et la **signature d'une installation**
+(`registre/gardes.exiger_signature`). Une route montée sans dépendance est publique, à clé ou
+signée — chaque dispense est déclarée dans `test_autorisation.py`. Le refus « réservé au
+conseil » s'écrit `deps.exiger_moderateur(user, motif)` ; tout autre refus hors d'`auth/` se
+déclare (🔒 `test_autorisation_regles_locales.py`, #2911 #2942). Les
+**prédicats** disent sans refuser ; ils s'appellent, jamais ne se redérivent :
+
+| Prédicat | La question |
+|---|---|
+| `est_moderateur(user)` | conseil syndical **ou** admin — « qui modère » (🔒 `test_moderateur_source_unique.py` refuse `has_role(conseil_syndical, admin)` en ligne) |
+| `est_rattache_au_lot(user, lot_id, comme=…)` | « ce lot est le mien » (lien actif exigé) ; `comme` en restreint la nature — donner à bail exige un lien copropriétaire (#1535) |
+| `peut_commenter` / `peut_editer` | l'auteur, le « saisi pour », l'admin (+ le CS pour commenter) ; une actualité : le CS et son auteur (#1091) |
+
+Les règles d'**appartenance** — « cet objet est-il le mien ? » — vivent dans
+`auth/appartenance.py`, jamais chez un routeur ; elles ne sont pas fondues en une
+fonction, et c'est voulu (`security-audit` §11). 🔒 `test_appartenance_source_unique.py`.
+
+- **Une route qui reçoit un `lot_id`** (chemin, requête, formulaire ou corps) pose la
+  question — `est_rattache_au_lot` ou `exiger_lot_du_bailleur` —, ou se réserve au
+  CS/admin, ou se déclare dans `ROUTES_SANS_QUESTION` avec sa raison (#1535).
+  🔒 `test_appartenance_lot_source_unique.py`.
+- **Une liste qui FILTRE appelle le prédicat du geste qui REFUSE**, jamais sa copie : une
+  règle qui rend `False` ou fait `continue` ne lève rien (#1551). Les trois contrôles
+  ci-dessus lisent le contenu sur l'AST (`security-audit` §3 bis).
+
+### 0.3 Sécurité — les portes du code
+
+Le détail de chacune : `security-audit` §11. Ce qui vaut hors du code de l'API (conteneurs
+durcis, dépôt public, hôtes fictifs) reste dans `CLAUDE.md`.
+
+- JWT HS256 en cookies `httponly=True`, `secure=settings.cookie_secure`,
+  `samesite="strict"` ; CORS en liste explicite, jamais `["*"]` avec `credentials=True` ;
+  limitation de débit (slowapi) sur `/auth/*` et sur toute route qui éprouve un secret — mot
+  de passe ou clé partagée —, une constante par intention (`utils/limiter`) ; 🔒
+  `test_limites_debit_auth.py` relève ces routes par ce qu'elles appellent.
+- **Réglages** : `PUT /config` n'écrit qu'une clé déclarée dans `utils/reglages`, une clé
+  n'appartient qu'à un onglet, un réglage écrivable est lu ; qui règle quoi :
+  `docs/carte-reglages.md`, générée (🔒 `test_reglages_liste_blanche.py`,
+  `test_carte_reglages.py`, `test_reglages_lus.py`).
+- **Jetons** stockés par leur empreinte (`auth/empreinte_jeton.empreinte`), jamais en clair
+  (🔒 `test_jetons_empreinte.py`).
+- **Le compte d'une adresse** : `auth/adresse_compte` (🔒
+  `test_adresse_compte_source_unique.py`, qui refuse une comparaison sur `Utilisateur.email`). **Changer d'adresse est une demande** :
+  `utils/verification_adresse.demander_changement_adresse` (🔒 `test_changement_adresse.py`).
+- **Journal de sécurité** : `utils/journal_securite.journaliser_securite`, jamais un `logger`
+  local ; toute fonction qui y écrit est déclarée, avec sa raison, dans `GESTES_SENSIBLES`
+  (`api/tests/aides_gestes_sensibles.py` : la table vit dans les tests), et toute entrée y
+  écrit (#2941) ; **jamais de donnée personnelle dans une
+  ligne de journal** (un identifiant, jamais une adresse, un mot de passe ou un jeton) ;
+  niveau `WARNING`, jamais `ERROR` (🔒 `test_journal_securite.py`).
+- **HTML d'un utilisateur côté serveur** : `utils/html_sur` (🔒 `test_html_sur.py`).
+  **Courriel reçu lu par le modèle** : `utils/ia_courriel.lire_un_courriel`, qui ne rend
+  que du texte (🔒 `test_ia_courriel.py`, `test_canari_ia.py`).
+- **Leurres** : registre `utils/leurres`, valeurs dans le `.env` du nœud seulement
+  (🔒 `test_leurres.py`). **Clé du bridge** : vers `whatsapp.adresse_du_bridge` seulement
+  (🔒 `test_adresse_bridge.py`).
+- **Téléversement** : `utils/fichiers.enregistrer_fichier_recu` et nulle part ailleurs ; un
+  routeur nomme une famille de `FAMILLES` (🔒 `test_televersement_source_unique.py`,
+  `test_signature_fichiers.py`). **Aucune image décodée dans le process de l'API**
+  (`utils/images`, 🔒 `test_images_hors_process.py`). **Un fichier servi se lit par son
+  porteur** (`utils/visibility/fichiers.exiger_fichier_lisible`, 🔒
+  `test_acces_fichiers_porteur.py`). **Un fichier se situe par `utils/stockage`**
+  (🔒 `test_stockage_source_unique.py`).
+
 ## Procédure
 
 > 🔴 **Réécrite le 23/09/2026 (#1046).** Cette skill enseignait un backend disparu :
@@ -28,23 +157,7 @@ module. **Jamais `core.py`** : `test_core_sans_modele_neuf.py` y refuse toute
 classe de plus (#779 l'a ramené sous 500 lignes ; le contrôle de modularité ne
 juge que sa longueur, pas ce qu'on y range).
 
-```python
-from typing import Optional
-
-from pydantic import NaiveDatetime
-from sqlmodel import Field, SQLModel
-
-from app.utils import horloge
-
-
-class NouvelleEntite(SQLModel, table=True):
-    __tablename__ = "nouvelle_entite"
-    id: Optional[int] = Field(default=None, primary_key=True)
-    nom: str                                           # français, snake_case
-    batiment_id: Optional[int] = Field(default=None, foreign_key="batiment.id")
-    cree_le: NaiveDatetime = Field(default_factory=horloge.maintenant)
-    mis_a_jour_le: Optional[NaiveDatetime] = None
-```
+Le code de départ : `GABARIT.md`, §1.
 
 ⚠️ **Une date de modèle s'annote `NaiveDatetime`** (`from pydantic import
 NaiveDatetime`), jamais `datetime` : depuis sqlmodel 0.0.45, `datetime` donne
@@ -91,27 +204,7 @@ ne charge pas.
 
 Trois formes par entité exposée :
 
-```python
-from datetime import datetime
-from typing import Optional
-
-from pydantic import BaseModel
-
-
-class EntiteCreate(BaseModel):      # entrée : ni id, ni horodatage
-    nom: str
-
-class EntiteRead(BaseModel):        # sortie
-    id: int
-    nom: str
-    cree_le: datetime
-
-    class Config:                   # `from_attributes` s'écrit ainsi dans le dépôt
-        from_attributes = True
-
-class EntiteUpdate(BaseModel):      # PATCH partiel : tout Optional
-    nom: Optional[str] = None
-```
+Le code de départ : `GABARIT.md`, §2.
 
 `model_config = ConfigDict(extra="forbid")` n'existe que là où un schéma d'entrée
 doit **refuser** les champs inconnus (`routers/tickets/lot.py`) : c'est une autre
@@ -133,40 +226,33 @@ décision que `from_attributes`, pas une seconde manière de l'écrire.
 Le numéro suit le plus élevé présent dans `alembic/versions/` (le lire, ne pas le
 deviner) ; le fichier porte un **slug** qui dit ce qu'il fait.
 
-```python
-"""Ce que la migration fait, et pourquoi — en français."""
-import sqlalchemy as sa
-from alembic import op
+Le code de départ : `GABARIT.md`, §3.
 
-revision = "NNNN"
-down_revision = "NNNN-1"
-branch_labels = None
-depends_on = None
+**Règles migration** (venues de `CLAUDE.md`, #3191 ; le générique :
+`standards/06-donnees-et-integrite.md` §3) :
 
-TABLE = "nouvelle_entite"   # un IDENTIFIANT s'interpole depuis une constante
+- **Deux chaînes, deux bases** : `alembic/` migre la base d'une copropriété ;
+  `alembic_plateforme/` migre la base `plateforme` du registre des installations, par
+  `python -m app.registre.migrer` — jamais `alembic upgrade head`. Ses tables ont leurs
+  métadonnées (`registre/modeles.registre_plateforme`), jamais sous `app/models/`
+  (🔒 `test_registre_inscription.py`).
+- ID séquentiel à 4 chiffres (`0087`, `0088`…). **Jamais** modifier une migration
+  existante : en créer une nouvelle.
+- **Jamais de f-string dans `op.execute()` pour une valeur** → `text(...).bindparams(...)`.
+  Un identifiant s'interpole depuis une constante du fichier, dit en commentaire.
+  🔒 `test_migrations.py`, qui lit les deux chaînes (`aides_migrations.CHAINES`) ; Ruff `S608`
+  sur `api/app/` et sur les deux chaînes de migrations (`api/ruff.toml`, #2948).
+- `start.sh` a `set -e` : une migration qui plante bloque le conteneur.
+- **Une migration reste compatible avec la version précédente du code** (#1757) : revenir
+  en arrière n'est qu'un changement d'image, sans restaurer la base. **Ajouter, puis
+  retirer — jamais dans la même version** : une colonne neuve est nullable ou porte un
+  `server_default` ; retirer, renommer, passer à `nullable=False` est un second temps,
+  annoncé dans `CONTRACTIONS` (`tests/aides_contractions.py`) par le lot où le code cesse
+  d'en dépendre ; une TABLE retirée se déclare aussi dans `import_copropriete.TABLES_RETIREES`,
+  sans quoi ses sauvegardes d'avant ne se restaurent plus (#3098). Pas de SQL brut qui
+  retire ou renomme. 🔒 `test_migrations_compatibles.py`, sur les deux chaînes.
 
-
-def upgrade():
-    op.create_table(
-        TABLE,
-        sa.Column("id", sa.Integer, primary_key=True),
-        sa.Column("nom", sa.String, nullable=False),
-        sa.Column("batiment_id", sa.Integer, sa.ForeignKey("batiment.id"), nullable=True),
-        sa.Column("cree_le", sa.DateTime, nullable=False),
-        sa.Column("mis_a_jour_le", sa.DateTime, nullable=True),
-    )
-
-
-def downgrade():
-    op.drop_table(TABLE)
-```
-
-**Règles migration :** `CLAUDE.md` → « Migrations Alembic » (liaison des
-valeurs, identifiants depuis une constante, ajouter puis retirer) et
-`standards/06-donnees-et-integrite.md` §3 pour le générique — seules copies
-(claude-config#122) : ne jamais modifier une migration existante, une colonne neuve
-nullable ou avec `server_default`, retirer en deux versions, n'y sont plus recopiés
-ici. Ce qui n'est écrit que là :
+Et :
 - tester l'existence d'une colonne avant `add_column` par
   `utils/colonnes_presentes.colonnes_presentes(op.get_bind(), TABLE)`, jamais par une requête
   en f-string ; lire un texte servi par `utils/textes_livres.lire_texte`. Seize migrations
@@ -185,56 +271,7 @@ ici. Ce qui n'est écrit que là :
 
 ### 4. Routeur FastAPI — `api/app/routers/`
 
-```python
-"""Ce que ce routeur sert, à qui, et pourquoi il est à part."""
-from fastapi import APIRouter, Depends
-from sqlmodel import Session, select
-
-from app.auth.deps import get_current_user, require_cs_or_admin
-from app.database import get_session
-from app.models.<domaine> import NouvelleEntite
-from app.models.core import Utilisateur
-from app.schemas_<domaine> import EntiteCreate, EntiteRead, EntiteUpdate
-from app.utils import horloge
-from app.utils.recuperer import ou_404
-
-#  Préfixe au pluriel, tag en minuscules à tirets (§8, « Nommage, contrat »).
-router = APIRouter(prefix="/nouvelles-entites", tags=["nouvelles-entites"])
-
-
-@router.get("", response_model=list[EntiteRead])
-def lister(session: Session = Depends(get_session), _: Utilisateur = Depends(get_current_user)):
-    return session.exec(select(NouvelleEntite).order_by(NouvelleEntite.cree_le.desc())).all()
-
-
-@router.get("/{entite_id}", response_model=EntiteRead)
-def lire(entite_id: int, session: Session = Depends(get_session),
-         _: Utilisateur = Depends(get_current_user)):
-    return ou_404(session, NouvelleEntite, entite_id, "entité")
-
-
-@router.post("", response_model=EntiteRead, status_code=201)
-def creer(body: EntiteCreate, session: Session = Depends(get_session),
-          _: Utilisateur = Depends(require_cs_or_admin)):
-    obj = NouvelleEntite(**body.model_dump())
-    session.add(obj)
-    session.commit()
-    session.refresh(obj)
-    return obj
-
-
-@router.patch("/{entite_id}", response_model=EntiteRead)
-def modifier(entite_id: int, body: EntiteUpdate, session: Session = Depends(get_session),
-             _: Utilisateur = Depends(require_cs_or_admin)):
-    obj = ou_404(session, NouvelleEntite, entite_id, "entité")
-    for k, v in body.model_dump(exclude_unset=True).items():
-        setattr(obj, k, v)
-    obj.mis_a_jour_le = horloge.maintenant()
-    session.add(obj)
-    session.commit()
-    session.refresh(obj)
-    return obj
-```
+Le code de départ : `GABARIT.md`, §4.
 
 - **`ou_404(session, Modele, id, "libellé")`**, jamais `session.get` + `raise
   HTTPException(404)` : le 404 nomme ce qui manque, et c'est écrit une fois.
@@ -283,15 +320,7 @@ Le client s'ajoute dans le **module de son domaine** du paquet
 `api.ts` ressuscité à la racine, et jamais recopié dans un écran (38 routes
 l'étaient avant le 06/09).
 
-```typescript
-export const nouvelleEntite = {
-    list: () => api.get<NouvelleEntite[]>('/nouvelles-entites'),
-    get: (id: number) => api.get<NouvelleEntite>(`/nouvelles-entites/${id}`),
-    create: (body: Partial<NouvelleEntite>) => api.post<NouvelleEntite>('/nouvelles-entites', body),
-    update: (id: number, body: Partial<NouvelleEntite>) =>
-        api.patch<NouvelleEntite>(`/nouvelles-entites/${id}`, body),
-};
-```
+Le code de départ : `GABARIT.md`, §5.
 
 Le type va dans `front/src/lib/api/types.ts`.
 
@@ -379,9 +408,10 @@ Côté front, les familles équivalentes (composants `Section*`, `Onglet*`,
 
 ## Sommaire — les annexes
 
-Cette skill passait 590 lignes (#2910). Le gabarit (§1 à §7) reste ici ; §8 et §9, que CLAUDE.md cite par leur numéro, sont en annexe.
+Cette skill passait 590 lignes (#2910). Les portes uniques (§0) et les règles du gabarit (§1 à §7) restent ici ; le code de départ du gabarit, §8 et §9 sont en annexe (#3191).
 
 | Annexe | Ce qu'elle porte |
 |---|---|
-| `CONVENTIONS.md` | §8 — conventions du backend : les portes uniques, le détail (CLAUDE.md en garde la liste courte) |
+| `GABARIT.md` | le code de départ des §1 à §5 (modèle, schémas, migration, routeur, client) |
+| `CONVENTIONS.md` | §8 — conventions du backend : les portes uniques, le détail (§0 en garde la liste courte) |
 | `TESTS.md` | §9 — tests de l'API : ce que la suite pytest tient |

@@ -76,191 +76,37 @@ dans `_ARITE`.
 
 ## Front — les quatre règles
 
-Le détail des motifs : `ux-patterns` (et sa checklist avant commit) et `svelte-patterns`.
-Les arbitrages d'interface sont numérotés dans `.claude/skills/ux-patterns/ARBITRAGES.md`
-(exemple : arbitrage n° 21, ✨ ne se dit que de l'IA).
-
-1. **XSS** : jamais `{@html contenu}`, toujours `{@html <assainisseur>(contenu)}`. Les
-   trois assainisseurs, exportés par `#lib/sanitize.ts` et adossés à DOMPurify : `safeHtml`
-   (HTML riche), `safeRichContent` (riche ou texte, sans enveloppe — dans un `<p>`),
-   `safeDescription` (idem, avec enveloppe `<p>`). 🔒 `npm run lint:html` lit leur liste
-   dans `sanitize.ts` et exige que le nom vienne de l'import.
-
-   Deux exceptions, déclarées dans `EXCEPTIONS` du contrôle, qui échoue si l'une cesse de
-   servir : `Icon.svelte` (SVG codé en dur) et `QRCode.svelte` (SVG produit localement par
-   `qrcode-generator`, jamais interpolé). Toute nouvelle exception s'ajoute ici avec sa
-   raison.
-
-   Un HTML complet montré tel qu'il partira (aperçu d'un courriel, d'une affiche) passe par un
-   `<iframe srcdoc>` au bac à sable VIDE (`sandbox=""`, aucun jeton d'ouverture), jamais par
-   `{@html}` (🔒 `npm run lint:ilots-clairs`, #2945).
-2. **Dates, montants, nombres** : jamais un format réimplémenté dans une page. `#lib/date.ts`
-   (`fmtDate`, `fmtDatetime`, `fmtMonthYear`…), `#lib/utils.ts` (`fmtMontant`, `fmtOctets`,
-   `fmtNombre`) ; le lieu d'un contenu est SERVI (`perimetre_libelle`), côté API `app/utils/dates_fr.py`. Un nombre ou un mois que
-   l'API envoie ne se rend pas brut (une clé `AAAA-MM` se type `MoisIso`, `api/valeurs.ts`,
-   #2358). 🔒 `api/tests/test_dates_fr.py`, `npm run lint:dates` (`check-nombres-bruts.mjs`,
-   écarts déclarés : `NON_QUANTITES`, `HOMONYMES`).
-3. **Accessibilité** : la règle est `standards/11` §2, seule écriture — `role="button"`
-   seulement quand le clic est le seul chemin vers le geste, `role="presentation"` sans
-   `tabindex` pour les trois cas qui n'en sont pas. Le cas du projet : le conteneur d'une
-   carte de liste (`CarteListe`) est `role="presentation"`, le geste appartient au chevron
-   d'`EnteteCarte`. 🔒 `npm run lint:a11y`, `npm run lint:bouton-icone`.
-4. **Icônes de contexte** : 📍 = lieu physique, 🔹 = périmètre logique, jamais mélangés. Le
-   périmètre par défaut ne s'affiche pas : la question se pose à `estPerimetreParDefaut`
-   (`#lib/perimetres`), jamais par un `=== 'résidence'` (le nom de la racine est
-   administrable). Le badge 🔹 ne se rend que par `BadgePerimetre` (🔒 `npm run
-   lint:pictogrammes`). Côté API : `app/utils/perimetres/arbre.py` —
-   `est_perimetre_par_defaut(codes)`, `perimetre_cible_json(codes)`,
-   `perimetre_defaut_liste()`, qui lisent la racine dans l'arbre (`code_par_defaut`) ; le code
-   « résidence » n'est écrit que par le seed (🔒 `test_perimetre_racine_source_unique.py`,
-   exception déclarée : `Document.perimetre`, autre axe — *qui lit* un fichier).
+Elles vivent dans `ux-patterns`, « Les quatre règles du front », que le hook charge avant
+toute écriture sous `front/src/` (#3191) : 1. XSS, 2. dates, montants, nombres,
+3. accessibilité, 4. icônes de contexte. Les arbitrages d'interface sont numérotés dans
+`.claude/skills/ux-patterns/ARBITRAGES.md` (exemple : arbitrage n° 21, ✨ ne se dit que de l'IA).
 
 ---
 
 ## Backend — les portes uniques
 
-Chaque notion a **une** porte ; le détail, les pièges et les exceptions sont dans
-`api-scaffold` §8–9. Un test refuse la copie.
-
-- **Modèle** dans le module de son domaine (`app/models/<domaine>.py`), importé par
-  `models/__init__.py` — jamais dans `core.py` (🔒 `test_core_sans_modele_neuf.py`,
-  `test_modeles_enregistres.py`). Champs et tables en français ; noms anglais existants
-  figés (`test_nommage_francais.py`).
-- **Horloge** : `horloge.maintenant()` (UTC naïf, champ `NaiveDatetime`), le jour du résident
-  `horloge.aujourd_hui()` — jamais `datetime.utcnow()`, `date.today()` ni `datetime.now()`
-  sans fuseau (🔒 `test_horloge.py`).
-- **Une copropriété** : `app/contexte.py` (`nouvelle_session`, `moteur`, `courante`,
-  `etat`) — jamais `engine`, `SessionLocal` ni `settings.database_url|secret_key|…`
-  (🔒 `test_contexte_source_unique.py`, `test_etancheite_coproprietes.py`).
-- **Lire ou 404** : `utils/recuperer.ou_404` ; **lire puis 403** :
-  `auth/appartenance.exiger_objet_autorise` ; **rendre** : `Schema.model_validate` ou
-  `utils/lecture.lire_objet`.
-- **Énumération** : `utils/valeurs.valeur(x)` ; écrite pour une personne, son `libelle_*`.
-- **Archiver**, pas de colonne `actif` par réflexe : `utils/archivage.REGLES`.
-- **Lot** : `utils/designation_lot` (nature), `utils/perimetres/lots` (périmètres).
-- **Destinataires** : `app/utils/destinataires.py` ; **diffusion** vers le groupe :
-  `utils/diffusion` ; **service activé ?** : `utils/services.service_actif`.
-- **PDF** : `app/utils/pdf_theme.py`, rendu hors du process par `app/utils/pdf_rendu.py`
-  (enfant `spawn`, jamais `fork`).
-- **Tâches planifiées** : `app/utils/taches.TACHES_PERMANENTES`, enregistrées par copropriété.
-- **Contrat de l'API** (`api/app/contrat/reference.json`), tables publiées pour les apps
-  (`front/tables-clients.json`) et constantes de l'API publiées pour elles
-  (`api/app/contrat/constantes-clients.json`) : générés, jamais édités ; un retrait s'annonce dans
-  `RETRAITS` — et jamais tant qu'une version publiée d'une app s'en sert : son contrat est
-  figé dans `app/contrat/circulation/` ; une version publiée — piste de test comprise — porte
-  une étiquette `vX.Y.Z` dans son dépôt, et la CI refuse celle qui n'est pas déclarée
-  (🔒 `test_contrat_versions_en_circulation.py`, `check_versions_en_circulation.py`, #2744, #2919).
-  Une règle d'affichage que le site et l'app montrent se calcule dans l'API.
+Chaque notion a **une** porte, et un test refuse la copie. La liste courte vit dans
+`api-scaffold` §0, que le hook charge avant toute écriture sous `api/app/` ou `api/alembic*/`
+(#3191) ; le détail, les pièges et les exceptions, §8–9.
+Une règle d'affichage que le site et l'app montrent se calcule dans l'API.
 
 ### Migrations Alembic
-- **Deux chaînes, deux bases** : `alembic/` migre la base d'une copropriété ;
-  `alembic_plateforme/` migre la base `plateforme` du registre des installations, par
-  `python -m app.registre.migrer` — jamais `alembic upgrade head`. Ses tables ont leurs
-  métadonnées (`registre/modeles.registre_plateforme`), jamais sous `app/models/`
-  (🔒 `test_registre_inscription.py`).
-- ID séquentiel à 4 chiffres (`0087`, `0088`…). **Jamais** modifier une migration
-  existante : en créer une nouvelle.
-- **Jamais de f-string dans `op.execute()` pour une valeur** → `text(...).bindparams(...)`.
-  Un identifiant s'interpole depuis une constante du fichier, dit en commentaire.
-  🔒 `test_migrations.py`, qui lit les deux chaînes (`aides_migrations.CHAINES`) ; Ruff `S608`
-  sur `api/app/` et sur les deux chaînes de migrations (`api/ruff.toml`, #2948).
-- `start.sh` a `set -e` : une migration qui plante bloque le conteneur.
-- **Une migration reste compatible avec la version précédente du code** (#1757) : revenir
-  en arrière n'est qu'un changement d'image, sans restaurer la base. **Ajouter, puis
-  retirer — jamais dans la même version** : une colonne neuve est nullable ou porte un
-  `server_default` ; retirer, renommer, passer à `nullable=False` est un second temps,
-  annoncé dans `CONTRACTIONS` (`tests/aides_contractions.py`) par le lot où le code cesse
-  d'en dépendre ; une TABLE retirée se déclare aussi dans `import_copropriete.TABLES_RETIREES`,
-  sans quoi ses sauvegardes d'avant ne se restaurent plus (#3098). Pas de SQL brut qui
-  retire ou renomme. 🔒 `test_migrations_compatibles.py`, sur les deux chaînes.
+
+Rangées dans `api-scaffold` §3 (#3191).
 
 ### Dépendances d'auth
-| Dependency | Usage |
-|-----------|-------|
-| `get_current_user` | Tout utilisateur connecté |
-| `require_cs_or_admin` | Création/modification de contenu |
-| `require_admin` | Suppression définitive, config système |
-| `require_operateur` | Supervision technique et base (`/admin/maintenance/sante`, `/admin/db/*`…) — l'opérateur de la plateforme, pas l'administrateur de la copropriété (#1750). Sur une instance commune, désigné par l'exploitant (`operateurs` de la déclaration) : `auth/operateur.roles_effectifs` |
-| `require_proprietaire` | Fonctions propriétaires |
-| `require_questions_reglement` | Questions au règlement : `require_proprietaire`, puis la case de l'admin qui ouvre l'usage aux copropriétaires (le CS passe toujours) |
-| `lecteur_du_compte` | Une route de LECTURE du compte qu'une portée ouvre : la session, ou le jeton d'un appareil dont le sujet est un compte — la montre (`GET /notifications`, #2771), la TV (cloche, Fil, Communauté et leurs fichiers, #3182) |
-| `ecran_appaire` | Ce que lit un écran de hall appairé : ses affiches, le Fil public (#3159), la communauté à la une (#3160) et leurs images (portée « écran », #2770) |
 
-Ces huit-là refusent (401 ou 403). Les deux dernières lisent un **jeton d'appareil** par UNE
-porte, `deps._appareil_autorise` — comme `utilisateur_ou_anonyme`, qui rattache la mesure
-d'audience de la TV et de la montre à leur compte (#3195) —, qui relit à chaque requête la table des routes ouvertes par
-portée, `auth/jetons_appareil.PORTEES` — défaut fermé ; ouvrir une route à un appareil est une
-ligne de cette table (🔒 `test_jetons_appareil.py` balaie toutes les routes, chaque portée). La délégation n'en a pas : elle est en **lecture seule**
-(#1534) — l'aidant lit ce que lit la personne aidée, par `utils/delegations_actives`.
-🔒 `test_autorisation.py` refuse une dépendance qu'aucune route ne prend.
-
-Deux portes authentifient sans session : la **clé partagée** des tâches planifiées
-(`auth/cle_maintenance.exiger_cle_maintenance`) et la **signature d'une installation**
-(`registre/gardes.exiger_signature`). Une route montée sans dépendance est publique, à clé ou
-signée — chaque dispense est déclarée dans `test_autorisation.py`. Le refus « réservé au
-conseil » s'écrit `deps.exiger_moderateur(user, motif)` ; tout autre refus hors d'`auth/` se
-déclare (🔒 `test_autorisation_regles_locales.py`, #2911 #2942). Les
-**prédicats** disent sans refuser ; ils s'appellent, jamais ne se redérivent :
-
-| Prédicat | La question |
-|---|---|
-| `est_moderateur(user)` | conseil syndical **ou** admin — « qui modère » (🔒 `test_moderateur_source_unique.py` refuse `has_role(conseil_syndical, admin)` en ligne) |
-| `est_rattache_au_lot(user, lot_id, comme=…)` | « ce lot est le mien » (lien actif exigé) ; `comme` en restreint la nature — donner à bail exige un lien copropriétaire (#1535) |
-| `peut_commenter` / `peut_editer` | l'auteur, le « saisi pour », l'admin (+ le CS pour commenter) ; une actualité : le CS et son auteur (#1091) |
-
-Les règles d'**appartenance** — « cet objet est-il le mien ? » — vivent dans
-`auth/appartenance.py`, jamais chez un routeur ; elles ne sont pas fondues en une
-fonction, et c'est voulu (`security-audit` §11). 🔒 `test_appartenance_source_unique.py`.
-
-- **Une route qui reçoit un `lot_id`** (chemin, requête, formulaire ou corps) pose la
-  question — `est_rattache_au_lot` ou `exiger_lot_du_bailleur` —, ou se réserve au
-  CS/admin, ou se déclare dans `ROUTES_SANS_QUESTION` avec sa raison (#1535).
-  🔒 `test_appartenance_lot_source_unique.py`.
-- **Une liste qui FILTRE appelle le prédicat du geste qui REFUSE**, jamais sa copie : une
-  règle qui rend `False` ou fait `continue` ne lève rien (#1551). Les trois contrôles
-  ci-dessus lisent le contenu sur l'AST (`security-audit` §3 bis).
+La table, les prédicats et les règles d'appartenance : `api-scaffold` §0.2 (#3191).
 
 ---
 
 ## Sécurité — les portes uniques
 
-Le détail de chacune : `security-audit` §11.
+Les portes du code : `api-scaffold` §0.3, que le hook charge avant d'écrire sous `api/app/`
+(#3191) ; le détail de chacune : `security-audit` §11. Ce qui vaut partout :
 
-- JWT HS256 en cookies `httponly=True`, `secure=settings.cookie_secure`,
-  `samesite="strict"` ; CORS en liste explicite, jamais `["*"]` avec `credentials=True` ;
-  limitation de débit (slowapi) sur `/auth/*` et sur toute route qui éprouve un secret — mot
-  de passe ou clé partagée —, une constante par intention (`utils/limiter`) ; 🔒
-  `test_limites_debit_auth.py` relève ces routes par ce qu'elles appellent.
-- **Réglages** : `PUT /config` n'écrit qu'une clé déclarée dans `utils/reglages`, une clé
-  n'appartient qu'à un onglet, un réglage écrivable est lu ; qui règle quoi :
-  `docs/carte-reglages.md`, générée (🔒 `test_reglages_liste_blanche.py`,
-  `test_carte_reglages.py`, `test_reglages_lus.py`).
-- **Jetons** stockés par leur empreinte (`auth/empreinte_jeton.empreinte`), jamais en clair
-  (🔒 `test_jetons_empreinte.py`).
-- **Le compte d'une adresse** : `auth/adresse_compte` (🔒
-  `test_adresse_compte_source_unique.py`, qui refuse une comparaison sur `Utilisateur.email`). **Changer d'adresse est une demande** :
-  `utils/verification_adresse.demander_changement_adresse` (🔒 `test_changement_adresse.py`).
-- **Journal de sécurité** : `utils/journal_securite.journaliser_securite`, jamais un `logger`
-  local ; toute fonction qui y écrit est déclarée, avec sa raison, dans `GESTES_SENSIBLES`
-  (`api/tests/aides_gestes_sensibles.py` : la table vit dans les tests), et toute entrée y
-  écrit (#2941) ; **jamais de donnée personnelle dans une
-  ligne de journal** (un identifiant, jamais une adresse, un mot de passe ou un jeton) ;
-  niveau `WARNING`, jamais `ERROR` (🔒 `test_journal_securite.py`).
-- **HTML d'un utilisateur côté serveur** : `utils/html_sur` (🔒 `test_html_sur.py`).
-  **Courriel reçu lu par le modèle** : `utils/ia_courriel.lire_un_courriel`, qui ne rend
-  que du texte (🔒 `test_ia_courriel.py`, `test_canari_ia.py`).
-- **Leurres** : registre `utils/leurres`, valeurs dans le `.env` du nœud seulement
-  (🔒 `test_leurres.py`). **Clé du bridge** : vers `whatsapp.adresse_du_bridge` seulement
-  (🔒 `test_adresse_bridge.py`).
 - **Conteneurs durcis** : `<<: *conteneur_durci` dans `docker-compose.yml` ; une commande
   dans l'API prend `-u app` (🔒 `test_conteneurs_non_root.py`, autotest de S4).
-- **Téléversement** : `utils/fichiers.enregistrer_fichier_recu` et nulle part ailleurs ; un
-  routeur nomme une famille de `FAMILLES` (🔒 `test_televersement_source_unique.py`,
-  `test_signature_fichiers.py`). **Aucune image décodée dans le process de l'API**
-  (`utils/images`, 🔒 `test_images_hors_process.py`). **Un fichier servi se lit par son
-  porteur** (`utils/visibility/fichiers.exiger_fichier_lisible`, 🔒
-  `test_acces_fichiers_porteur.py`). **Un fichier se situe par `utils/stockage`**
-  (🔒 `test_stockage_source_unique.py`).
 - **Le dépôt est PUBLIC : aucun nom de personne réelle** — ni test, ni commentaire, ni
   commit, ni ticket ; un nom inventé de même forme (🔒 `test_identites_fictives.py`).
   Exception assumée (#1581) : l'identifiant SSH d'exploitation et les IP du LAN restent dans
