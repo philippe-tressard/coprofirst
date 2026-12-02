@@ -1,5 +1,4 @@
 import logging
-from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 from sqlmodel import create_engine, Session, SQLModel
 from app.contexte import de_la_configuration
@@ -49,52 +48,8 @@ def get_session():
         raise
 
 
-def _run_category_migrations():
-    """Met à jour les catégories de documents existantes pour aligner les droits."""
-    from app import contexte
-
-    with contexte.moteur().connect() as conn:
-        try:
-            # Supprimer la catégorie Budget / Comptes annuels
-            conn.execute(text("DELETE FROM categorie_document WHERE code = 'budget_comptes'"))
-            # PV AG : copropriétaires_et_cs + bâtiment
-            conn.execute(
-                text("""
-                UPDATE categorie_document
-                SET profil_acces_id = (SELECT id FROM profil_acces_document WHERE code = 'copropriétaires_et_cs'),
-                    perimetre_defaut = 'bâtiment',
-                    surcharge_autorisee = 1
-                WHERE code = 'pv_ag'
-            """)
-            )
-            # Diagnostic : copropriétaires_et_cs + bâtiment (était lot_occupants + lot)
-            conn.execute(
-                text("""
-                UPDATE categorie_document
-                SET libelle = 'Diagnostic',
-                    profil_acces_id = (SELECT id FROM profil_acces_document WHERE code = 'copropriétaires_et_cs'),
-                    perimetre_defaut = 'bâtiment',
-                    surcharge_autorisee = 1
-                WHERE code = 'diagnostic_lot'
-            """)
-            )
-            # Contrat fournisseur : périmètre bâtiment (était résidence)
-            conn.execute(
-                text("""
-                UPDATE categorie_document
-                SET perimetre_defaut = 'bâtiment',
-                    surcharge_autorisee = 1
-                WHERE code = 'contrat_fournisseur'
-            """)
-            )
-            conn.commit()
-        except Exception:  # noqa: BLE001 — un alignement de catégories raté ne bloque pas la base
-            pass
-
-
 def create_db_and_tables():
     #  Dans la base de la copropriété servie (#1746), jamais dans celle par défaut.
     from app import contexte
 
     SQLModel.metadata.create_all(contexte.moteur())
-    _run_category_migrations()
