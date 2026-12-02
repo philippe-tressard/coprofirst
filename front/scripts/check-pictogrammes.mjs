@@ -202,7 +202,7 @@ if (p.fautifs.length) {
 	for (const f of p.fautifs) console.error(`  ${f}`);
 	console.error(
 		'\n  📍 désigne un LIEU physique ; un périmètre (un bâtiment visé, un parking)\n' +
-			'  se dit 🔹 (CLAUDE.md, règle 4). Un vrai lieu se déclare dans `LIEUX`.\n',
+			'  se dit 🔹 (ux-patterns, « Les quatre règles du front », règle 4). Un vrai lieu se déclare dans `LIEUX`.\n',
 	);
 }
 const sirenesManuel = compter(readFileSync(MANUEL, 'utf8'), SIRENE);

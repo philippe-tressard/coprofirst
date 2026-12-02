@@ -408,7 +408,7 @@ conformes comme autant d'écarts (#429) :
 ```
 
 🔒 **`npm run lint:html` le vérifie en CI.** Ce qu'il exige et ses exceptions :
-`CLAUDE.md`, règle front n° 1 — la seule copie. Celle-ci en recopiait la date et
+`ux-patterns`, « Les quatre règles du front », règle 1 — la seule copie. Celle-ci en recopiait la date et
 la liste, et la date divergeait déjà (claude-config#122).
 
 ## Emojis (y compris hors du plan de base, U+10000 et au-delà)
@@ -431,11 +431,9 @@ test du dépôt (#1557).
 
 ## Accessibilité
 
-La règle : `standards/11-interface-et-ux.md` §2, seule écriture — `role="button"` quand le
-clic est le seul chemin vers le geste, `role="presentation"` sans `tabindex` pour les trois cas
-qui n'en sont pas. Son instanciation : `CLAUDE.md`, « Front », règle 3 (le cas de
-`CarteListe`, ci-dessus) ; ce qu'en vérifie la CI : `npm run lint:a11y`,
-`npm run lint:bouton-icone`.
+La règle (`standards/11-interface-et-ux.md` §2), son instanciation (le cas de `CarteListe`,
+ci-dessus) et ce qu'en vérifie la CI : `ux-patterns`, « Les quatre règles du front », règle 3 —
+seule écriture (#3191).
 
 🔴 Cette section en portait une septième copie, avec une ligne **fausse** depuis
 le 22/09/2026 — « Labels : `Titre *` (astérisque pour les champs requis) », là

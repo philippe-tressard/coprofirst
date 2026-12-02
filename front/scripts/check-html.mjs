@@ -226,7 +226,7 @@ if (erreurs.length) {
 		'\n🔴 Règle : {@html X} où X est un appel à une fonction de `#lib/sanitize`\n' +
 			`   (${[...assainisseurs].join(', ')}), et rien d'autre.\n` +
 			'   Une exception se DÉCLARE dans `EXCEPTIONS` avec sa raison, et se répercute\n' +
-			"   dans `CLAUDE.md` — sinon ce n'est pas une exception, c'est un oubli.\n",
+			"   dans `ux-patterns` (« Les quatre règles du front », règle 1) — sinon ce n'est pas une exception, c'est un oubli.\n",
 	);
 	process.exit(1);
 }
