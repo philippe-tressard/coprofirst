@@ -1,6 +1,6 @@
 ---
 name: ux-patterns
-description: "Motifs d'interface de 5Hostachy, et le registre de leurs arbitrages : écran, composant, libellé — carte de liste, onglets, pastilles, badges, périmètre, destinataires, champs et sections de formulaire, en-tête de page, galerie, kanban, droits à l'écran, charte, mouvement — et la checklist front avant commit. À charger : avant d'écrire ou de revoir un écran, un composant ou un libellé, et avant tout commit qui touche front/src. SKILL.md porte le sommaire et la checklist ; chaque § vit dans une annexe chargée à la demande."
+description: "Motifs d'interface de 5Hostachy, et le registre de leurs arbitrages : écran, composant, libellé — carte de liste, onglets, pastilles, badges, périmètre, destinataires, champs et sections de formulaire, en-tête de page, galerie, kanban, droits à l'écran, charte, mouvement — et la checklist front avant commit, avec les quatre règles du front qui la précèdent (XSS, formats, accessibilité, icônes de contexte). À charger : avant d'écrire ou de revoir un écran, un composant ou un libellé, et avant tout commit qui touche front/src. SKILL.md porte les quatre règles, le sommaire et la checklist ; chaque § vit dans une annexe chargée à la demande."
 argument-hint: "Describe the UX element to implement or review (e.g. 'add tabs to page fournisseurs', 'review badge consistency')"
 ---
 
@@ -104,10 +104,48 @@ juste en dessous.
 | §15 à §18 | Droits, workflow et archivage, mouvement, charte | `DROITS-ET-CHARTE.md` |
 | — | Le registre des décisions (qui a tranché quoi, quand) | `ARBITRAGES.md` |
 
+## Les quatre règles du front
+
+Venues de `CLAUDE.md` le 02/12/2026 (#3191) : le hook `.claude/hooks/skill-avant-ecriture.py`
+charge cette skill et `svelte-patterns` avant toute écriture sous `front/src/`. Le détail des
+motifs : cette skill (et sa checklist avant commit) et `svelte-patterns`.
+
+
+1. **XSS** : jamais `{@html contenu}`, toujours `{@html <assainisseur>(contenu)}`. Les
+   trois assainisseurs, exportés par `#lib/sanitize.ts` et adossés à DOMPurify — `safeHtml`,
+   `safeRichContent`, `safeDescription` ; lequel prendre : le tableau de la section XSS de
+   `svelte-patterns`. 🔒 `npm run lint:html` lit leur liste dans `sanitize.ts` et exige que le
+   nom vienne de l'import.
+
+   Deux exceptions, déclarées dans `EXCEPTIONS` du contrôle, qui échoue si l'une cesse de
+   servir : `Icon.svelte` (SVG codé en dur) et `QRCode.svelte` (SVG produit localement par
+   `qrcode-generator`, jamais interpolé). Toute nouvelle exception s'ajoute ici avec sa
+   raison.
+
+   Un HTML complet montré tel qu'il partira (aperçu d'un courriel, d'une affiche) passe par un
+   `<iframe srcdoc>` au bac à sable VIDE (`sandbox=""`, aucun jeton d'ouverture), jamais par
+   `{@html}` (🔒 `npm run lint:ilots-clairs`, #2945).
+2. **Dates, montants, nombres** : jamais un format réimplémenté dans une page. `#lib/date.ts`
+   (`fmtDate`, `fmtDatetime`, `fmtMonthYear`…), `#lib/utils.ts` (`fmtMontant`, `fmtOctets`,
+   `fmtNombre`) ; le lieu d'un contenu est SERVI (`perimetre_libelle`), côté API `app/utils/dates_fr.py`. Un nombre ou un mois que
+   l'API envoie ne se rend pas brut (une clé `AAAA-MM` se type `MoisIso`, `api/valeurs.ts`,
+   #2358). 🔒 `api/tests/test_dates_fr.py`, `npm run lint:dates` (`check-nombres-bruts.mjs`,
+   écarts déclarés : `NON_QUANTITES`, `HOMONYMES`).
+3. **Accessibilité** : la règle est `standards/11` §2, seule écriture — `role="button"`
+   seulement quand le clic est le seul chemin vers le geste, `role="presentation"` sans
+   `tabindex` pour les trois cas qui n'en sont pas. Le cas du projet : le conteneur d'une
+   carte de liste (`CarteListe`) est `role="presentation"`, le geste appartient au chevron
+   d'`EnteteCarte`. 🔒 `npm run lint:a11y`, `npm run lint:bouton-icone`.
+4. **Icônes de contexte** : 📍 = lieu physique, 🔹 = périmètre logique, jamais mélangés. Le
+   périmètre par défaut ne s'affiche pas : la question se pose à `estPerimetreParDefaut`
+   (`#lib/perimetres`), jamais par un `=== 'résidence'` (le nom de la racine est
+   administrable). Le badge 🔹 ne se rend que par `BadgePerimetre` (🔒 `npm run
+   lint:pictogrammes`). Côté API : `api-scaffold` §0.1, « Périmètre par défaut ».
+
 ## Checklist UX (à vérifier avant commit)
 
-**La seule liste**, venue de `CLAUDE.md` le 12/11/2026 (#2709) : `CLAUDE.md` n'en garde que
-les quatre règles du front. Presque chaque ligne est tenue par un `npm run lint:*` ; le
+**La seule liste**, venue de `CLAUDE.md` le 12/11/2026 (#2709) ; les quatre règles du front, qui
+la précèdent, l'ont rejointe le 02/12/2026 (#3191). Presque chaque ligne est tenue par un `npm run lint:*` ; le
 détail de chaque motif est plus haut dans cette skill.
 
 - [ ] Import d'un module de `src/lib` : `#lib/<fichier>.<extension>`, extension obligatoire

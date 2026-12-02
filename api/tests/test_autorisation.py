@@ -325,7 +325,7 @@ def test_chaque_dependance_d_autorisation_est_prise_par_une_route():
 
     🔴 Le défaut qu'il attrape (#1534, audit du 02/10/2026). `get_acting_user`
     figurait dans `_DEPS_AUTORISATION` et dans la table des dépendances de
-    `CLAUDE.md` ; aucune route ne l'a jamais prise : l'aidant écrivait sous sa
+    `CLAUDE.md` (aujourd'hui `api-scaffold` §0.2) ; aucune route ne l'a jamais prise : l'aidant écrivait sous sa
     propre identité. Une dépendance qu'on retire de toutes les routes se retire
     donc aussi d'ici et de `deps.py`, et la documentation qui la promet avec elle.
     """
@@ -334,7 +334,7 @@ def test_chaque_dependance_d_autorisation_est_prise_par_une_route():
     assert not orphelines, (
         "Dépendance(s) d'autorisation qu'aucune route ne prend — la règle qu'elles "
         "portent ne s'applique nulle part, et ce qui la promet (écran, manuel, "
-        "`CLAUDE.md`) ment :\n" + "\n".join(f"  {d}" for d in orphelines)
+        "`api-scaffold` §0.2) ment :\n" + "\n".join(f"  {d}" for d in orphelines)
     )
 
 
