@@ -24,7 +24,7 @@ se relit ici. La politique — liste blanche, exceptions et leurs motifs — vit
 | front | `lightningcss`, `lightningcss-*` | `MPL-2.0` | Minifieur CSS de Vite 8 (#2205), dépendance directe de `vite` : il n'est pas substituable sans quitter la chaîne de construction. Copyleft faible au niveau du fichier ; utilisé sans modification. Les binaires de plateforme (un par système) sont des paquets optionnels, dont un seul est installé. | compatible avec l'AGPL-3.0-or-later (la MPL-2.0 admet la GPL et l'AGPL comme « Secondary Licenses » ; outil de construction, utilisé sans modification et retiré de l'image servie (#3061)) — analyse du 24/11/2026, validée par l'auteur |
 | api | `psycopg`, `psycopg-binary` | `LGPL-3.0-only` | Pilote PostgreSQL (DI-7, #1759 ; tests depuis P2-5, #1747), employé tel quel par SQLAlchemy. Copyleft faible ; les roues binaires embarquent libpq (licence PostgreSQL) et ses dépendances. Seul pilote qui rend une clé violée en `IntegrityError` — pg8000, sous BSD, ne le faisait pas. | compatible avec l'AGPL-3.0-or-later (la LGPL-3.0 permet l'usage d'une bibliothèque par une œuvre sous GPLv3 ou AGPLv3 (§4 et §5 de la LGPL), qui la distribue avec sa licence et son source) — analyse du 24/11/2026, validée par l'auteur |
 | api | `certifi` | `MPL-2.0` | Magasin de certificats racine (tiré par httpx). Copyleft faible au niveau du fichier ; utilisé sans modification. | compatible avec l'AGPL-3.0-or-later (la MPL-2.0 admet la GPL et l'AGPL comme « Secondary Licenses ») — analyse du 08/10/2026, validée par l'auteur |
-| api | `pyphen` | `GPL-2.0-or-later \| LGPL-2.0-or-later \| MPL-1.1 (classifieurs multiples)` | Césure des mots, tirée par WeasyPrint (documents PDF). Le paquet se dit « GPL 2.0+/LGPL 2.1+/MPL 1.1 tri-license » (fichier LICENSE installé) ; ses dictionnaires viennent de LibreOffice sous GPL, LGPL et/ou MPL. | compatible avec l'AGPL-3.0-or-later (par son option GPL-2.0-or-later ou LGPL-2.1-or-later) — analyse du 08/10/2026, validée par l'auteur |
+| api | `pyphen` | `GPL-2.0-or-later OR LGPL-2.1-or-later OR MPL-1.1` | Césure des mots, tirée par WeasyPrint (documents PDF). Le paquet se dit « GPL 2.0+/LGPL 2.1+/MPL 1.1 tri-license » (fichier LICENSE installé) ; ses dictionnaires viennent de LibreOffice sous GPL, LGPL et/ou MPL. | compatible avec l'AGPL-3.0-or-later (par son option GPL-2.0-or-later ou LGPL-2.1-or-later) — analyse du 08/10/2026, validée par l'auteur, reconduite par l'auteur le 02/12/2026 |
 | api | `dkimpy` | `BSD-like` | Vérification DKIM des réponses par courriel. Les métadonnées disent « BSD-like » ; le fichier LICENSE installé porte le texte de la licence zlib, qui est permissive. | métadonnées imprécises — le texte installé est celui de la licence zlib |
 
 ## Bibliothèques système des images
@@ -860,7 +860,7 @@ Seules les dépendances **directes** de l'API sont figées ici : les transitives
 | `pydantic-settings` | `MIT` | directe | oui |
 | `pyjwt` | `MIT` | directe | oui |
 | `pypdf` | `BSD-3-Clause` | directe | oui |
-| `pyphen` | `GPL-2.0-or-later \| LGPL-2.0-or-later \| MPL-1.1 (classifieurs multiples)` | directe | **exception** |
+| `pyphen` | `GPL-2.0-or-later OR LGPL-2.1-or-later OR MPL-1.1` | directe | **exception** |
 | `python-dotenv` | `BSD-3-Clause` | directe | oui |
 | `python-multipart` | `Apache-2.0` | directe | oui |
 | `qrcode` | `BSD` | directe | oui |
