@@ -140,7 +140,8 @@ en root, sans sudo, et :
    28/09/2026 — « tu peux arrêter List-dons, mais vérifie qu'il redémarre ». Le
    premier passage réel s'était abstenu pour lui, et l'aurait fait une nuit sur deux ;
 2. pose la dernière **révision** de sa série (6.18.50 → 6.18.5x), avec le
-   micrologiciel : `NOYAU_PAQUETS` dans `lib-mises-a-jour.sh`, la seule liste ;
+   micrologiciel et les méta-paquets `linux-base-rpi-*` (#3256) : `NOYAU_PAQUETS` dans
+   `lib-mises-a-jour.sh`, la seule liste — l'étape 2 bis ne pose rien qui y figure ;
 2 bis. pose **toutes les autres mises à jour** en attente (#2198) — Docker,
    containerd, cloudflared, Node.js, Raspberry Pi, qu'`unattended-upgrades` ignore.
    Une mise à jour qui **tirerait un paquet proscrit** (la pile de bureau retirée le
