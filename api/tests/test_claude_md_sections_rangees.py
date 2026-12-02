@@ -153,9 +153,11 @@ def test_le_controle_sait_refuser():
     regle = section(arrivees[r.fichier], r.titre).strip().split("\n\n")[1]
     #  1. Une règle recopiée sous un autre titre est vue.
     recopie = claude.replace("## Versioning", "## Rappel\n\n" + regle + "\n\n## Versioning")
+    assert recopie != claude, "le point d'injection a disparu : l'auto-test ne prouverait rien"
     assert any("recopie" in f for f in fautes(recopie, arrivees))
     #  2. Une souche qui regrandit, même reformulée, est vue.
     grossie = claude.replace("### Dépendances d'auth\n", "### Dépendances d'auth\n\n" + "mot " * 40)
+    assert grossie != claude, "la souche a disparu : l'auto-test ne prouverait rien"
     assert any("mots pour" in f for f in fautes(grossie, arrivees))
     #  3. Cas zéro : une arrivée introuvable n'est pas un succès.
     assert any("cas zéro" in f for f in fautes(claude, {}))
