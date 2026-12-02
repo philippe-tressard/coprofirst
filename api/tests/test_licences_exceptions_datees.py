@@ -74,3 +74,19 @@ def test_la_date_d_analyse_n_a_pas_de_defaut():
         raise AssertionError("`_compatible` accepte une exception sans date d'analyse")
     assert "non tracée" in politique._compatible("m", analyse="09/10/2026")
     assert "validée par l'auteur" in politique._compatible("m", analyse="08/10/2026")
+
+
+def test_une_reconduction_n_est_dite_que_tracee():
+    """#3218 : « reconduite par l'auteur » (une notation qui change, la licence non) se trace.
+
+    Cas témoin : une reconduction datée hors de `VALIDATIONS_DE_L_AUTEUR` lève, et la
+    politique ne se charge plus ; tracée, elle s'écrit à la suite de la validation.
+    """
+    try:
+        politique._compatible("m", analyse="08/10/2026", reconduite="01/01/2030")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("`_compatible` dit une reconduction que rien ne trace")
+    statut = politique._compatible("m", analyse="08/10/2026", reconduite="02/12/2026")
+    assert statut.endswith("validée par l'auteur, reconduite par l'auteur le 02/12/2026")
