@@ -136,6 +136,23 @@ verdict_retenus() {
     [ -n "$u" ] && echo RETENUS || echo OK
 }
 
+#  $1 le relevé · $2 les exclus · $3 le rôle du nœud (actif | standby | vide)
+#  → OK | ATTEND_BASCULE | RETENUS | INCONNU (#3256)
+#  Depuis #2198, le standby pose après chaque bascule tout ce qui attend, retenu
+#  compris (`noyau-standby.sh`, étape 2 bis) ; l'actif ne pose rien. Retenu sur
+#  l'ACTIF, un paquet attend donc sa nuit de standby : le 02/12/2026, rpi2 actif
+#  portait raspi-utils-core (dépendance neuve) que rpi1 avait posé à 02:04, et
+#  C30 l'a dit en WARN 22 fois. Retenu sur le STANDBY, c'est un geste qui n'a
+#  pas abouti (écarté, pose en échec) : WARN. Un rôle illisible (`.active`
+#  incohérent, pair muet) ne dispense de rien. Faux positif déclaré : un paquet
+#  publié APRÈS le passage du standby y reste retenu jusqu'à la bascule.
+verdict_retenus_roles() {
+    local v
+    v=$(verdict_retenus "${1:-}" "${2:-}")
+    [ "$v" = RETENUS ] && [ "${3:-}" = actif ] && { echo ATTEND_BASCULE; return; }
+    echo "$v"
+}
+
 #  $1 et $2 : la version d'un paquet sur les deux nœuds → OK | DIVERGENCE | INCONNU
 #  « absent » des deux côtés est un fait mesuré, identique (OK) ; une version vide
 #  (dpkg-query illisible) n'est jamais une égalité — cas zéro.
@@ -178,9 +195,12 @@ cote_actif() {
 #  un passage d'installation (verrou) n'est pas une panne : dit en `ok`, comme
 #  C30 le fait pour `EN_COURS` (#1610) — un `warn` partirait au digest.
 paquets_verdicts() {
-    local n p hs rt enc k a b v act='' ecarts='' inconnus='' avances=''
+    local n p hs rt enc k a b v r ecarts='' inconnus='' avances='' act
+    #  Le rôle ne compte que si les deux `.active` le disent (vide sinon).
+    act=$(cote_actif "${S_active:-}" "${P_active:-}" "$SELF" "$PEER")
     for n in "$SELF" "$PEER"; do
         if [ "$n" = "$SELF" ]; then p=S; else [ "$PEER_OK" -eq 0 ] || continue; p=P; fi
+        case "$act" in '') r='' ;; "$p") r=actif ;; *) r=standby ;; esac
         eval "hs=\${${p}_apt_hors_secu:-} rt=\${${p}_apt_retenus:-} enc=\${${p}_apt_en_cours:-}"
         case "$(verdict_hors_secu "$hs")" in
             OK)   ok   "Paquets hors sécurité en attente sur $n : $hs (seuil ${APT_HORS_SECU_MAX})" ;;
@@ -188,17 +208,18 @@ paquets_verdicts() {
             *)    if [ "$enc" = oui ]; then ok "Paquets hors sécurité sur $n : un passage d'installation est EN COURS — INCONNU, revérifié au prochain passage (#1591)"
                   else warn "Paquets hors sécurité en attente sur $n INCONNUS (valeur='${hs:-vide}') — ni vert ni rouge"; fi ;;
         esac
-        case "$(verdict_retenus "$rt" "${NOYAU_PAQUETS:-}")" in
+        case "$(verdict_retenus_roles "$rt" "${NOYAU_PAQUETS:-}" "$r")" in
             OK)      ok   "Aucun paquet retenu (kept back) sur $n" ;;
+            ATTEND_BASCULE) k=$(retenus_utiles "$rt" "${NOYAU_PAQUETS:-}")
+                     ok   "Paquet(s) retenu(s) sur $n, l'actif : ${k//,/, } — le standby les pose après la bascule (noyau-standby.sh, #2198), $n à sa prochaine nuit de standby (#3256)" ;;
             RETENUS) k=$(retenus_utiles "$rt" "${NOYAU_PAQUETS:-}")
-                     warn "Paquet(s) retenu(s) (kept back) sur $n : ${k//,/, } — ni 'apt upgrade' ni unattended-upgrades ne les installent (nouvelles dépendances, fichier de configuration modifié) : 'apt-get -s upgrade' dit pourquoi (#1591)" ;;
+                     warn "Paquet(s) retenu(s) (kept back) sur $n${r:+ ($r)} : ${k//,/, } — le standby pose ce qui attend après chaque bascule (noyau-standby.sh, #2198) : un reste dit un paquet ÉCARTÉ, une pose en échec, ou publié depuis le dernier passage ; lignes [noyau] de /var/log/hostachy-bascule.log, puis 'apt-get -s upgrade' dit pourquoi il est retenu (#1591)" ;;
             *)       if [ "$enc" = oui ]; then ok "Paquets retenus sur $n : un passage d'installation est EN COURS — INCONNU, revérifié au prochain passage (#1591)"
                      else warn "Paquets retenus (kept back) de $n INCONNUS (simulation apt impossible : '${rt:-vide}') — ni vert ni rouge"; fi ;;
         esac
     done
     [ "$PEER_OK" -eq 0 ] || return 0
     #  Un constat COMMUN (il nomme les deux nœuds) : l'actif le porte, une fois.
-    act=$(cote_actif "${S_active:-}" "${P_active:-}" "$SELF" "$PEER")
     for k in $PAQUETS_PARITE; do
         eval "a=\${S_$(cle_version "$k"):-} b=\${P_$(cle_version "$k"):-}"
         case "$act" in
@@ -263,6 +284,18 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     t "simulation impossible (vide) → INCONNU"      INCONNU  verdict_retenus "" "$NOY"
     t "sans marqueur « ok: » → INCONNU, jamais OK"  INCONNU  verdict_retenus "bluez" "$NOY"
     t "un nom qui CONTIENT un exclu n'est pas exclu" RETENUS verdict_retenus "ok:raspi-firmware-extra" "$NOY"
+    echo "== (2 bis) retenus selon le rôle : le standby pose, l'actif attend (#3256) =="
+    #  Le relevé de rpi2 (actif) le 02/12/2026, tel quel, avec la VRAIE liste.
+    R0212="ok:linux-base-rpi-2712,linux-base-rpi-v8,linux-headers-rpi-2712,linux-headers-rpi-v8,linux-image-rpi-2712,linux-image-rpi-v8,raspi-utils-core"
+    #  Lue dans sa définition, sans sourcer `lib-mises-a-jour.sh` (qui source ce module).
+    NOYV=$(sed -n 's/^NOYAU_PAQUETS="\(.*\)"$/\1/p' "$(dirname "${BASH_SOURCE[0]}")/lib-mises-a-jour.sh")
+    t "liste du noyau lue (lib-mises-a-jour.sh)"   oui  eval 'case " $NOYV " in *" linux-base-rpi-2712 "*) case " $NOYV " in *" linux-base-rpi-v8 "*) echo oui ;; esac ;; esac'
+    t "02/12 : linux-base-* comptent pour le noyau" "raspi-utils-core" retenus_utiles "$R0212" "$NOYV"
+    t "02/12 sur l'actif → ATTEND_BASCULE"         ATTEND_BASCULE verdict_retenus_roles "$R0212" "$NOYV" actif
+    t "02/12 sur le standby → RETENUS"             RETENUS  verdict_retenus_roles "$R0212" "$NOYV" standby
+    t "02/12, rôle illisible → RETENUS"            RETENUS  verdict_retenus_roles "$R0212" "$NOYV" ""
+    t "actif, seul le noyau → OK"                  OK       verdict_retenus_roles "ok:linux-base-rpi-v8" "$NOYV" actif
+    t "actif, simulation impossible → INCONNU"     INCONNU  verdict_retenus_roles "" "$NOYV" actif
 
     echo "== (3) parité des versions =="
     t "identiques"                               OK          verdict_versions_parite 5:29.2.1-1 5:29.2.1-1
@@ -370,10 +403,18 @@ X
     plein; S_apt_hors_secu=222 P_apt_hors_secu=191; sortie=$(paquets_verdicts)
     t "222 / 191 en attente → un WARN par nœud, chacun nommé" "1|1" \
       eval 'echo "$(grep -c "^WARN 222 paquets hors sécurité en attente sur rpi1" <<< "$sortie")|$(grep -c "^WARN 191 paquets hors sécurité en attente sur rpi2" <<< "$sortie")"'
-    plein; S_apt_retenus="ok:initramfs-tools-core"; sortie=$(paquets_verdicts)
-    t "initramfs-tools-core retenu sur rpi1 seul → WARN qui nomme rpi1" 1 \
-      eval 'grep -c "^WARN Paquet(s) retenu(s) (kept back) sur rpi1 : initramfs-tools-core" <<< "$sortie"'
-    t "…et rien sur rpi2" 0 eval 'grep -c "Paquet(s) retenu(s) (kept back) sur rpi2" <<< "$sortie"'
+    #  rpi1 est l'actif dans `plein` : retenu sur le STANDBY (rpi2), c'est un WARN.
+    plein; P_apt_retenus="ok:initramfs-tools-core"; sortie=$(paquets_verdicts)
+    t "initramfs-tools-core retenu sur le standby → WARN qui nomme rpi2" 1 \
+      eval 'grep -c "^WARN Paquet(s) retenu(s) (kept back) sur rpi2 (standby) : initramfs-tools-core" <<< "$sortie"'
+    t "…et rien sur rpi1" 0 eval 'grep -c "Paquet(s) retenu(s) (kept back) sur rpi1" <<< "$sortie"'
+    #  #3256 — 02/12/2026 : retenu sur l'ACTIF, posé par le standby à la bascule.
+    plein; S_apt_retenus="ok:linux-base-rpi-2712,raspi-utils-core"; NOYAU_PAQUETS="$NOYV"; sortie=$(paquets_verdicts)
+    t "02/12 : retenu sur l'actif → aucun WARN" 0 eval 'grep -c "^WARN" <<< "$sortie"'
+    t "…un OK qui nomme le paquet et le geste" 1 eval 'grep -c "^OK Paquet(s) retenu(s) sur rpi1, l.actif : raspi-utils-core — le standby les pose" <<< "$sortie"'
+    plein; S_active=rpi1 P_active=rpi2 S_apt_retenus="ok:raspi-utils-core"; sortie=$(paquets_verdicts)
+    t "rôle incohérent → le retenu reste WARN, sans rôle" 1 eval 'grep -c "^WARN Paquet(s) retenu(s) (kept back) sur rpi1 : raspi-utils-core" <<< "$sortie"'
+    NOYAU_PAQUETS="$NOY"
     #  02/10/2026 : l'ACTIF en retard ne s'admet plus (#2198) — ici rpi2 actif, en avance.
     plein; S_active=rpi2 P_active=rpi2 S_ver_docker_ce=5:29.2.1-1 P_ver_docker_ce=5:29.4.0-1 S_ver_containerd_io=2.2.1 P_ver_containerd_io=2.2.3; sortie=$(paquets_verdicts)
     t "docker ET containerd divergents → UN WARN commun qui nomme les deux paquets et les deux nœuds" 1 \
