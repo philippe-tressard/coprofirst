@@ -15,6 +15,9 @@ déjà ce qu'elle tolère.
 Une exception se déclare dans `EXCEPTIONS`, avec sa raison ; le test échoue si l'une
 cesse de servir. Le balayage lit tout `app/`, pas seulement le démarrage : un SQL avalé
 dans une tâche planifiée se tait de la même façon.
+
+Limite connue : `contextlib.suppress(Exception)` et une clause qui ne fait que
+`return` ne sont pas lus — aucun site n'en porte autour d'un SQL au 02/12/2026.
 """
 
 import ast
