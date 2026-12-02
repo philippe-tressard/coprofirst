@@ -138,8 +138,12 @@ verdict_noyaux_parite_roles() {
 
 #: Les paquets d'une montée de noyau : le méta-paquet des deux saveurs, leurs
 #: en-têtes, et le micrologiciel qui copie le noyau dans /boot/firmware. Une
-#: seule liste, pour le geste automatique ET pour la commande que C30 affiche.
-NOYAU_PAQUETS="linux-image-rpi-2712 linux-image-rpi-v8 linux-headers-rpi-2712 linux-headers-rpi-v8 raspi-firmware"
+#: seule liste, pour le geste automatique ET pour la commande que C30 affiche —
+#: et pour ce que l'étape 2 bis de `noyau-standby.sh` ne pose pas.
+#: `linux-base-rpi-*` (#3256, 02/12/2026) : `linux-image-rpi-*` en dépend en
+#: « = » ; hors de la liste, C30 les disait « retenus » et le 2 bis les aurait
+#: posés seuls, même pour une nouvelle SÉRIE, qui reste un geste manuel.
+NOYAU_PAQUETS="linux-image-rpi-2712 linux-image-rpi-v8 linux-headers-rpi-2712 linux-headers-rpi-v8 raspi-firmware linux-base-rpi-2712 linux-base-rpi-v8"
 
 #: La marque que le standby pose sur l'ACTIF juste avant de redémarrer
 #: (« <epoch> <noyau visé> »). Tant qu'elle a moins de REDEMARRAGE_PAIR_MAX_S,
