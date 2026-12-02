@@ -32,7 +32,7 @@ def profil_admet(user: Utilisateur, profil: ProfilAccesDocument | None) -> bool:
 
     Comparée aux rôles **et** au statut du lecteur : le syndic n'a aucun rôle de
     copropriétaire, son statut vaut `syndic`, et c'est ainsi qu'il lit les PV
-    d'AG (migration 0159). Pas de profil → non : « aucune règle » n'est jamais
+    d'AG (profil `copropriétaires_cs_et_syndic`, #3255). Pas de profil → non : « aucune règle » n'est jamais
     une autorisation (`standards/04`).
 
     🔴 Écrite deux fois avant #1551, mot pour mot : ici et dans
