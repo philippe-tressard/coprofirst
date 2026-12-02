@@ -61,10 +61,15 @@ VALIDATIONS_DE_L_AUTEUR = {
         "puis réponse de l'auteur à la recommandation de valider les deux exceptions : "
         "« Fait ce que tu préconises »"
     ),
+    "02/12/2026": (
+        "pyphen 0.19.0 (#3218) : la même triple licence, déclarée désormais en SPDX "
+        "(`License-Expression`) au lieu des classifieurs — réponse de l'auteur à la question "
+        "écrite au ticket, « l'analyse du 08/10/2026 vaut-elle pour la notation SPDX ? » : oui"
+    ),
 }
 
 
-def _compatible(pourquoi: str, *, analyse: str) -> str:
+def _compatible(pourquoi: str, *, analyse: str, reconduite: str | None = None) -> str:
     """Le statut d'une exception dont la compatibilité est analysée.
 
     🔴 #2992 (audit du 23/11/2026) : la date « 08/10/2026, validée par l'auteur »
@@ -73,11 +78,23 @@ def _compatible(pourquoi: str, *, analyse: str) -> str:
     désormais SA date d'analyse (`analyse`, sans défaut), et la validation n'est dite
     que si elle est tracée dans `VALIDATIONS_DE_L_AUTEUR`. Ce n'est pas un avis
     juridique : le motif est écrit pour être relu.
+
+    `reconduite` (#3218) : la date où l'auteur a dit qu'une analyse validée vaut encore
+    pour une licence dont seule la NOTATION a changé. Elle ne se dit que tracée : une date
+    absente de `VALIDATIONS_DE_L_AUTEUR` lève, et la politique ne se charge plus.
     """
+    if reconduite is not None and (
+        reconduite not in VALIDATIONS_DE_L_AUTEUR or analyse not in VALIDATIONS_DE_L_AUTEUR
+    ):
+        raise ValueError(
+            f"reconduction du {reconduite} d'une analyse du {analyse} : l'une des deux "
+            "n'est pas tracée dans VALIDATIONS_DE_L_AUTEUR"
+        )
     if analyse in VALIDATIONS_DE_L_AUTEUR:
+        suite = f", reconduite par l'auteur le {reconduite}" if reconduite else ""
         return (
             f"compatible avec l'AGPL-3.0-or-later ({pourquoi}) — analyse du {analyse}, "
-            "validée par l'auteur"
+            f"validée par l'auteur{suite}"
         )
     return (
         f"jugée compatible avec l'AGPL-3.0-or-later ({pourquoi}) — analyse du {analyse}, "
@@ -193,9 +210,10 @@ EXCEPTIONS = (
         "source": "api",
         "paquets": ("pyphen",),
         "entree": "2026-10-02",
-        "licences": (
-            "GPL-2.0-or-later | LGPL-2.0-or-later | MPL-1.1 (classifieurs multiples)",
-        ),
+        #  La notation EXACTE de `License-Expression` depuis la 0.19.0 (#3218) ; la 0.18.1
+        #  disait « GPL-2.0-or-later | LGPL-2.0-or-later | MPL-1.1 (classifieurs
+        #  multiples) », que cette entrée ne couvre plus.
+        "licences": ("GPL-2.0-or-later OR LGPL-2.1-or-later OR MPL-1.1",),
         "motif": (
             "Césure des mots, tirée par WeasyPrint (documents PDF). Le paquet se dit "
             "« GPL 2.0+/LGPL 2.1+/MPL 1.1 tri-license » (fichier LICENSE installé) ; "
@@ -203,6 +221,7 @@ EXCEPTIONS = (
         ),
         "statut": _compatible(
             analyse="08/10/2026",
+            reconduite="02/12/2026",
             pourquoi="par son option GPL-2.0-or-later ou LGPL-2.1-or-later",
         ),
     },
