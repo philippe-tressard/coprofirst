@@ -40,8 +40,12 @@ import tempfile
 
 #  Le domaine (un segment de chemin) → les skills à charger avant d'y écrire.
 #  Source : le tableau « AVANT CETTE ACTION » de `.claude/5hostachy-preflight.md`.
+#  `api/alembic` (sans barre) couvre les deux chaînes de migrations, `alembic/` et
+#  `alembic_plateforme/` : leurs règles vivent dans `api-scaffold` §3 depuis que
+#  `CLAUDE.md` les y a rangées (#3191).
 REGLES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("api/app/", ("api-scaffold",)),
+    ("api/alembic", ("api-scaffold",)),
     ("front/src/", ("ux-patterns", "svelte-patterns")),
 )
 OUTILS_ECRITURE = frozenset({"Edit", "MultiEdit", "Write", "NotebookEdit"})
@@ -168,6 +172,8 @@ def _autotest() -> int:
     front = "/Volumes/Data/Dev/5hostachy/front/src/routes/+page.svelte"
     v("domaine api/app", skills_exigees(api), ("api-scaffold",))
     v("domaine front/src", skills_exigees(front), ("ux-patterns", "svelte-patterns"))
+    v("domaine api/alembic (migrations d'une copropriété)", skills_exigees("/x/api/alembic/versions/0300_a.py"), ("api-scaffold",))
+    v("domaine api/alembic_plateforme", skills_exigees("/x/api/alembic_plateforme/versions/0006_a.py"), ("api-scaffold",))
     v("hors domaine : api/tests", skills_exigees("/x/api/tests/test_a.py"), ())
     v("hors domaine : front/e2e", skills_exigees("/x/front/e2e/a.spec.ts"), ())
     v("chemin relatif", skills_exigees("api/app/main.py"), ("api-scaffold",))
