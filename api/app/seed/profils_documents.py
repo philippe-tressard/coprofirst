@@ -13,6 +13,10 @@ import json
 LIBELLE_TOUS = "Tous"
 LIBELLE_TOUS_ANCIEN = "Tous les résidents"
 
+#: Le profil des PV d'AG (#3255) : lu par la catégorie `pv_ag` ci-dessous et par la
+#: migration 0356, jamais recopié.
+PROFIL_PV_AG = "copropriétaires_cs_et_syndic"
+
 PROFILS = [
     {
         "code": "résidence_tous",
@@ -23,15 +27,14 @@ PROFILS = [
         #  syndic ne porte aucun rôle de copropriétaire. C'est déjà ainsi que
         #  fonctionne `cs_syndic_uniquement` plus bas.
         #
-        #  🔴 Il manquait, et le syndic ne voyait donc RIEN des quatre catégories
-        #  qui s'appuient sur ce profil — règlement de copropriété, PV d'AG, fiche
-        #  synthétique, plan. Pas même le PV de l'assemblée de toute la
-        #  copropriété, **qu'il rédige lui-même** : c'est la raison qui a tranché
-        #  la question, posée puis reposée le 29/08/2026. Un syndic qui ne peut
-        #  pas relire le document qu'il produit est un défaut, pas une règle.
+        #  🔴 Il manquait, et le syndic ne voyait donc RIEN des catégories qui
+        #  s'appuient sur ce profil — règlement de copropriété, fiche synthétique,
+        #  plan. Un syndic qui ne peut pas relire ce qu'il produit est un défaut,
+        #  pas une règle (29/08/2026). Les PV d'AG ont depuis leur profil propre,
+        #  `PROFIL_PV_AG`, sans les locataires (#3255).
         #
-        #  Migration 0159 pour les bases existantes : `_poser_les_absents` ne met
-        #  à jour aucun profil déjà en place.
+        #  `_poser_les_absents` ne met à jour aucun profil déjà en place : un
+        #  changement de profil existant passe par une migration.
         "roles_autorises": json.dumps(["propriétaire", "résident", "syndic"]),
         "require_cs": True,
     },
@@ -40,6 +43,18 @@ PROFILS = [
         "libelle": "Copropriétaires et CS",
         "description": "Propriétaires uniquement — exclut les locataires",
         "roles_autorises": json.dumps(["propriétaire"]),
+        "require_cs": True,
+    },
+    {
+        #  Les PV d'AG (#3255, décision de Philippe du 02/12/2026) : l'arbitrage du
+        #  29/08/2026 (`document_visible`) — « une AG doit être visible par tous les
+        #  copropriétaires, syndic et CS » —, sans les locataires. Le syndic relit le
+        #  PV qu'il rédige ; un PV nomme qui a voté contre, et le locataire n'est pas
+        #  de l'assemblée. Posé sur les bases existantes par la migration 0356.
+        "code": PROFIL_PV_AG,
+        "libelle": "Copropriétaires, CS et syndic",
+        "description": "Propriétaires et syndic + CS — exclut les locataires",
+        "roles_autorises": json.dumps(["propriétaire", "syndic"]),
         "require_cs": True,
     },
     {
@@ -67,7 +82,7 @@ PROFILS = [
 
 CATEGORIES = [
     ("reglement_copropriete", "Règlement de copropriété", "résidence_tous", "résidence", False),
-    ("pv_ag", "PV d'Assemblée Générale", "résidence_tous", "bâtiment", True),
+    ("pv_ag", "PV d'Assemblée Générale", PROFIL_PV_AG, "bâtiment", True),
     ("fiche_synthetique", "Fiche synthétique annuelle", "résidence_tous", "résidence", False),
     ("plan_residence", "Plan de la résidence", "résidence_tous", "résidence", False),
     ("attestation_lot", "Attestation (lot)", "lot_occupants", "lot", True),

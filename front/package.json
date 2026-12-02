@@ -1,6 +1,6 @@
 {
 	"name": "hostachy-front",
-	"version": "3.133.10",
+	"version": "3.133.11",
 	"private": true,
 	"imports": {
 		"#lib": "./src/lib/index.js",
