@@ -47,6 +47,30 @@ depot_distant_commande() {
   printf "export GIT_TERMINAL_PROMPT=0 && git remote set-url origin '%s'" "$DEPOT_DISTANT_URL"
 }
 
+#  Tire `main` dans le dépôt $1 (défaut : le courant), et se reprend UNE fois
+#  après $2 s (défaut 45) — même geste que `page_html` (`lib-sonde.sh`).
+#  Le premier passage du cron qui suit un démarrage peut précéder le réseau :
+#  rpi2, 03/12/2026, démarré à 02:02:52 pour un noyau neuf, fetch à 02:03:03
+#  (`Could not resolve host`), eth0 monté à 02:03:08 ; même chose le 26/11 après
+#  un gel. Ce passage devenait la dernière ligne du journal, et C27 la lisait :
+#  un WARN par redémarrage, sans rien à faire (#3268). C27 reste strict, et deux
+#  échecs à la suite restent un REPORTE.
+#  Sorties, posées dans le shell appelant (jamais dans un `$(…)`, qui les perdrait) :
+#    DEPOT_TIRAGE_ERREUR  l'erreur de git au dernier essai manqué (vide si aucun) ;
+#    DEPOT_TIRAGE_REPRIS  `oui` si le premier essai a manqué et le second réussi.
+#  → 0 tiré · 1 deux essais manqués
+depot_distant_tirer() {
+  local d=${1:-.} reprise=${2:-45}
+  DEPOT_TIRAGE_REPRIS=non
+  DEPOT_TIRAGE_ERREUR=$(git -C "$d" fetch origin main --quiet 2>&1) && { DEPOT_TIRAGE_ERREUR=; return 0; }
+  sleep "$reprise"
+  local premiere=$DEPOT_TIRAGE_ERREUR
+  if DEPOT_TIRAGE_ERREUR=$(git -C "$d" fetch origin main --quiet 2>&1); then
+    DEPOT_TIRAGE_REPRIS=oui; DEPOT_TIRAGE_ERREUR=$premiere; return 0
+  fi
+  return 1
+}
+
 depot_distant_selftest() {
   local st=0 t d
   v() {  # $1 libellé · $2 attendu · $3 obtenu
@@ -77,6 +101,30 @@ depot_distant_selftest() {
   (cd "$d" && eval "$(depot_distant_commande)")
   v "la commande du pair réécrit le remote" "$DEPOT_DISTANT_URL" "$(git -C "$d" remote get-url origin)"
   v "la commande du pair ne dépend d'aucune fonction" 0 "$(depot_distant_commande | grep -c 'depot_distant_')"
+
+  #  Le tirage (#3268), joué par un vrai git contre une origine locale. `sleep`
+  #  est simulé : il compte, et peut « faire revenir le réseau » en posant la
+  #  bonne adresse — le cas du premier passage après un démarrage.
+  local o="$t/origine" absent="$t/absent" rc dormi
+  git init -q -b main "$o" && git -C "$o" -c user.name=x -c user.email=x@exemple.test commit -q --allow-empty -m init
+  sleep() { dormi=$((dormi + 1)); [ -n "${RESEAU_REVIENT:-}" ] && git -C "$d" remote set-url origin "$o"; return 0; }
+
+  git -C "$d" remote set-url origin "$o"; dormi=0
+  depot_distant_tirer "$d" 45; rc=$?
+  v "tirage : réussi du premier coup → 0" 0 "$rc"
+  v "tirage : réussi du premier coup → sans attente ni reprise" "0|non|" "$dormi|$DEPOT_TIRAGE_REPRIS|$DEPOT_TIRAGE_ERREUR"
+  v "tirage : main est bien tiré" "$(git -C "$o" rev-parse main)" "$(git -C "$d" rev-parse FETCH_HEAD)"
+
+  git -C "$d" remote set-url origin "$absent"; dormi=0; RESEAU_REVIENT=oui
+  depot_distant_tirer "$d" 45; rc=$?
+  v "tirage : manqué puis réussi → 0, une seule attente" "0|1|oui" "$rc|$dormi|$DEPOT_TIRAGE_REPRIS"
+  v "tirage : la reprise garde l'erreur du premier essai" 1 "$(printf '%s' "$DEPOT_TIRAGE_ERREUR" | grep -c "$absent")"
+
+  git -C "$d" remote set-url origin "$absent"; dormi=0; RESEAU_REVIENT=
+  depot_distant_tirer "$d" 45; rc=$?
+  v "tirage : deux essais manqués → 1, jamais plus de deux" "1|1|non" "$rc|$dormi|$DEPOT_TIRAGE_REPRIS"
+  v "tirage : l'erreur de git est rendue" 1 "$([ -n "$DEPOT_TIRAGE_ERREUR" ] && echo 1 || echo 0)"
+  unset -f sleep
 
   rm -rf "$t"
   [ "$st" -eq 0 ] && echo "lib-depot-distant : tous les cas passent."
