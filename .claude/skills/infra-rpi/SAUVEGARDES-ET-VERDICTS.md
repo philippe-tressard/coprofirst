@@ -334,6 +334,12 @@ injoignable » le disent.
 impossible (…) — déploiement reporté` (C27 : WARN), toute autre sortie imprévue
 `⚠ ÉCHEC inattendu (code N, dernière commande : …)` (C27 : FAIL). Toutes deux
 font battre C14 — le script tourne — et c'est C27 qui dit qu'il n'a rien déployé.
+Le fetch se reprend **une fois, 45 s après** (`depot_distant_tirer`,
+`lib-depot-distant.sh`, #3268) : le premier passage du cron qui suit un démarrage
+(noyau neuf à la bascule, gel) précède le réseau — rpi2, le 03/12/2026, démarré à
+02:02:52, a échoué son fetch à 02:03:03 (`Could not resolve host`), et eth0 n'est monté
+qu'à 02:03:08. Une reprise réussie écrit `↻ fetch repris au second essai` (C27 : OK).
+Un REPORTE, c'est donc deux essais manqués à 45 s d'écart.
 
 ### C1 — « site public KO » demande DEUX sondes, pas une (01/09/2026)
 
