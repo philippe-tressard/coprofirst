@@ -1,9 +1,9 @@
-# api-scaffold — §8 — conventions du backend : les portes uniques, le détail (CLAUDE.md en garde la liste courte)
+# api-scaffold — §8 — conventions du backend : les portes uniques, le détail (§0 de `SKILL.md` en garde la liste courte)
 
 Annexe de `SKILL.md`, chargée à la demande (#2910) : le sommaire est dans `SKILL.md`.
 Les titres et numéros de section sont ceux de toujours : un renvoi se lit au sommaire.
 
-## 8. Conventions du backend — le détail (`CLAUDE.md` en garde la liste courte)
+## 8. Conventions du backend — le détail (§0 de `SKILL.md` en garde la liste courte)
 
 Venu de `CLAUDE.md` (#2709). Chaque règle nomme sa porte et le test qui la tient.
 

@@ -13,6 +13,8 @@ import tempfile
 
 from licences_image import etapes, juger
 from licences_inventaire import Inconnu, decider_hors_poste, paquets_npm
+from licences_politique import ADMISES as ADMISES_REELLES
+from licences_politique import EXCEPTIONS as EXCEPTIONS_REELLES
 from licences_spdx import admise, identifiants, licence_python
 
 ADMISES = frozenset({"MIT", "Apache-2.0", "BSD-3-Clause"})
@@ -93,6 +95,42 @@ def _hors_poste(t) -> None:
         (len(e), reste),
         (1, {"uvloop"}),
     )
+
+
+#: Les deux notations de pyphen (#3218) : celle que la 0.19.0 déclare, et celle des
+#: classifieurs de la 0.18.1, que l'exception ne couvre plus.
+_PYPHEN_SPDX = "GPL-2.0-or-later OR LGPL-2.1-or-later OR MPL-1.1"
+_PYPHEN_CLASSIFIEURS = "GPL-2.0-or-later | LGPL-2.0-or-later | MPL-1.1 (classifieurs multiples)"
+
+
+def _pyphen(t, confronter, exceptions_inutiles) -> None:
+    """L'exception RÉELLE de pyphen (#3218) : elle couvre la notation déclarée, et elle seule.
+
+    Les cas synthétiques plus haut éprouvent le mécanisme ; ceux-ci, la déclaration de la
+    politique — une notation reformulée à la main, ou une ancienne laissée à côté de la
+    nouvelle, ferait mentir l'un d'eux.
+    """
+    exc = tuple(e for e in EXCEPTIONS_REELLES if "pyphen" in e["paquets"])
+    t("pyphen — une exception, une seule notation", [e["licences"] for e in exc], [(_PYPHEN_SPDX,)])
+
+    def lire(licence: str):
+        return confronter("api", [{"nom": "pyphen", "licence": licence}], exc, ADMISES_REELLES)
+
+    e, _, s = lire(_PYPHEN_SPDX)
+    t(
+        "pyphen — 0.19.0, notation SPDX : couverte",
+        (len(e), exceptions_inutiles(exc, s, {"api"})),
+        (0, []),
+    )
+    e, _, s = lire(_PYPHEN_CLASSIFIEURS)
+    t("pyphen — notation non déclarée (classifieurs) : ÉCHOUE", len(e), 1)
+    t(
+        "pyphen — l'exception qui ne sert plus : ÉCHOUE",
+        len(exceptions_inutiles(exc, s, {"api"})),
+        1,
+    )
+    e, _, _ = lire("GPL-2.0-or-later OR LGPL-2.1-or-later")
+    t("pyphen — licence changée (MPL retirée) : ÉCHOUE", len(e), 1)
 
 
 def lancer(confronter, exceptions_inutiles) -> int:
@@ -193,6 +231,7 @@ def lancer(confronter, exceptions_inutiles) -> int:
 
     _hors_poste(t)
     _images(t)
+    _pyphen(t, confronter, exceptions_inutiles)
     ko = [(n, o, a) for n, o, a in cas if o != a]
     for n, o, a in ko:
         print(f"✗ {n} : obtenu {o!r}, attendu {a!r}")

@@ -349,7 +349,7 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: postgres:17.11 # celle de la production (test_images_compose_suivies.py)
+        image: postgres:17.12 # celle de la production (test_images_compose_suivies.py)
         env:
           POSTGRES_USER: essai
           POSTGRES_PASSWORD: essai

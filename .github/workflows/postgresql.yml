@@ -46,7 +46,7 @@ jobs:
         #  la suite juge le serveur que les nœuds font tourner. Dependabot
         #  (`docker-compose`) monte le compose ; cette ligne suit dans la même PR,
         #  🔒 test_images_compose_suivies.py (#1872).
-        image: postgres:17.11
+        image: postgres:17.12
         env:
           POSTGRES_USER: essai
           POSTGRES_PASSWORD: essai

@@ -72,12 +72,11 @@ markupsafe==3.0.4
 #  régulières. Roues abi3 (aarch64 compris), aucune bibliothèque système. MIT.
 nh3==0.3.8
 weasyprint==70.0
-#  `pyphen` : la césure de WeasyPrint ; le code ne l'importe pas. Épinglé à la
-#  version que l'image de production installe (0.18.1, v3.132.4) : aucun changement.
-#  La 0.19.0 dit sa licence en SPDX, que l'exception de
-#  `scripts/ci/licences_politique.py` ne couvre pas encore (#3211) : monter = réécrire
-#  cette exception, validée par l'auteur.
-pyphen==0.18.1
+#  `pyphen` : la césure de WeasyPrint ; le code ne l'importe pas. Épinglé (le
+#  verrouillage du projet), sa licence couverte par une exception NOMMÉE de
+#  `scripts/ci/licences_politique.py`, qui porte la notation exacte qu'il déclare :
+#  depuis la 0.19.0, du SPDX (#3218). Une notation qui change fait échouer le contrôle.
+pyphen==0.19.0
 #  Mesurer un nom dans la police embarquée avant de le poser sur la fiche d'accueil
 #  (`utils/fiche_arrivant_noms`, #3144) : il doit tenir sur UNE ligne. Arrivait déjà
 #  par `weasyprint`, à la même version : épinglé ici parce que le code l'importe

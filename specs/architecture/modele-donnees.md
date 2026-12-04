@@ -409,7 +409,8 @@ Les deux axes restent distincts.
 | code | Qui peut lire |
 |------|---------------|
 | `résidence_tous` | Tous les résidents actifs (copropriétaire résident, bailleur, locataire, mandataire) + syndic + CS |
-| `copropriétaires_et_cs` | Copropriétaires seulement (résidents + bailleurs) + CS + syndic — **exclut locataires et mandataires** |
+| `copropriétaires_et_cs` | Copropriétaires seulement (résidents + bailleurs) + CS — **exclut locataires, mandataires et syndic** |
+| `copropriétaires_cs_et_syndic` | Copropriétaires (résidents + bailleurs) + CS + syndic — **exclut les locataires** ; le profil des PV d'AG (#3255) |
 | `cs_syndic_uniquement` | Conseil syndical + syndic + admin uniquement |
 | `lot_occupants` | Propriétaire(s) du lot + locataire actif du lot + mandataire du lot + CS + syndic |
 | `lot_propriétaires` | Propriétaire(s) du lot + mandataire du lot + CS + syndic — **exclut le locataire** |
@@ -430,21 +431,7 @@ Les deux axes restent distincts.
 | surcharge_autorisee | boolean | Si `false`, le profil ne peut pas être modifié au niveau du document individuel |
 | actif | boolean | Catégorie disponible au dépôt |
 
-**Catalogue initial :**
-
-| code | Libellé | Profil par défaut | Périmètre défaut | Surcharge |
-|------|---------|-------------------|------------------|-----------|
-| `reglement_copropriete` | Règlement de copropriété | `résidence_tous` | résidence | non |
-| `pv_ag` | PV d'Assemblée Générale | `résidence_tous` | résidence | non |
-| `fiche_synthetique` | Fiche synthétique annuelle | `résidence_tous` | résidence | non |
-| `plan_residence` | Plan de la résidence | `résidence_tous` | résidence | non |
-| `attestation_lot` | Attestation (lot) | `lot_occupants` | lot | oui |
-| `diagnostic_lot` | Diagnostic (lot) | `lot_occupants` | lot | oui |
-| `contrat_fournisseur` | Contrat fournisseur | `copropriétaires_et_cs` | résidence | oui |
-| `contrat_assurance` | Contrat assurance | `copropriétaires_et_cs` | résidence | oui |
-| `budget_comptes` | Budget / Comptes annuels | `copropriétaires_et_cs` | résidence | non |
-| `devis_travaux` | Devis travaux | `cs_syndic_uniquement` | bâtiment | oui |
-| `document_interne_cs` | Document interne CS | `cs_syndic_uniquement` | résidence | non |
+**Catalogue initial :** `CATEGORIES` dans `api/app/seed/profils_documents.py`, seule écriture — code, libellé, profil, périmètre et surcharge de chaque catégorie. Une base existante ne reçoit pas un changement du seed (`_poser_les_absents`) : il passe par une migration (0356 pour `pv_ag`, #3255). Cette table recopiait le seed et avait divergé sur cinq lignes.
 
 ---
 
