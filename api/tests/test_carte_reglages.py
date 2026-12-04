@@ -189,7 +189,7 @@ def test_chaque_ecran_declare_est_un_ecran_que_le_front_range():
     #  Cas zéro : le relevé lit les onglets d'Admin ET des autres pages, pictogrammes
     #  décodés (`\u{1F4A7}`) — sans quoi aucun écran hors Admin ne correspondrait.
     assert sum(e.startswith("Admin › ") for e in ranges) >= 18
-    assert sum(e.startswith("Espace CS › ") for e in ranges) >= 7
+    assert sum(e.startswith("Espace CS › ") for e in ranges) >= 6
     assert "Prestataires › 💧 Consommations" in ranges
     inconnus = ecrans_inconnus(NOTIONS, ranges)
     assert not inconnus, "\n".join(inconnus)
@@ -398,7 +398,7 @@ def test_le_controle_de_l_espace_cs_voit_un_onglet_renomme():
     assert chemins_espace_cs_inconnus("le conseil (Espace CS › Écrans)", onglets)
     for juste in (
         '<a href="/espace-cs/courriels">Espace CS › Courriels affaires</a>',
-        "<em>Espace CS › 📺 Écrans du hall</em>",
+        "<em>Espace CS › 📄 Annonces Hall</em>",
         "Espace CS › Reporting › Point conseil",
     ):
         assert chemins_espace_cs_inconnus(juste, onglets) == [], juste

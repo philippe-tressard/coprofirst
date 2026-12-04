@@ -1,16 +1,15 @@
-"""L'appairage d'un écran de hall ou d'une TV, sans saisie sur la télévision (RFC 8628).
+"""L'appairage d'une TV, sans saisie sur la télévision (RFC 8628).
 
 ## Le parcours
 
 1. L'appareil demande, SANS être authentifié, un code d'appareil (secret, 256 bits) et un
    code court à afficher (`nouvelle_demande`). Les deux expirent au bout de `VALIDITE`.
-2. Une personne CONNECTÉE saisit le code court et nomme l'appareil (`confirmer`) : un
-   membre du conseil pour un écran de hall, avec son périmètre (#2770) ; toute personne,
-   depuis son profil, pour SA TV (#3182) — la demande retient alors son compte.
+2. Une personne CONNECTÉE saisit le code court depuis son profil et nomme SA TV
+   (`confirmer`, #3182) — la demande retient son compte. L'appairage d'un écran de hall
+   par le conseil (#2770) est coupé depuis #3183.
 3. L'appareil échange son code d'appareil contre son jeton (`echanger`), en interrogeant
    au plus toutes les `intervalle` secondes ; trop tôt, l'intervalle grandit (`ralentir`).
-   L'écran ou la TV naît à cet instant, avec l'empreinte de son jeton, et la demande
-   disparaît. La portée du jeton se lit sur la ligne née (`jetons_appareil.portee_de`).
+   La TV naît à cet instant, avec l'empreinte de son jeton, et la demande disparaît.
 
 ## Ce qui protège
 
@@ -34,13 +33,13 @@ from __future__ import annotations
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Optional, Union
+from typing import Optional
 
 from sqlmodel import Session, delete, func, select
 
 from app.auth.empreinte_jeton import empreinte
 from app.auth.jetons_appareil import echeance, nouveau_brut
-from app.models.ecrans import AppairageEcran, Ecran, Television
+from app.models.ecrans import AppairageEcran, Television
 
 #: La vie d'une demande : le temps de prendre son téléphone et d'ouvrir le site.
 VALIDITE = timedelta(minutes=10)
@@ -117,20 +116,11 @@ def nouvelle_demande(session: Session, maintenant: datetime) -> Optional[Demande
 
 
 def confirmer(
-    session: Session,
-    code_court: str,
-    nom: str,
-    maintenant: datetime,
-    *,
-    perimetre: Optional[str] = None,
-    utilisateur_id: Optional[int] = None,
+    session: Session, code_court: str, nom: str, maintenant: datetime, *, utilisateur_id: int
 ) -> Optional[AppairageEcran]:
-    """Le geste qui confirme : la demande de ce code court deviendra l'appareil `nom` —
-    l'écran de hall de `perimetre` (le conseil), ou la TV du compte `utilisateur_id` (son
-    profil). Exactement l'un des deux. `None` si le code est inconnu, échu ou déjà
-    confirmé — sans dire lequel. Valide la transaction."""
-    if (perimetre is None) == (utilisateur_id is None):
-        raise ValueError("un écran (perimetre) ou une TV (utilisateur_id), exactement l'un")
+    """Le geste du profil : la demande de ce code court deviendra la TV `nom` du compte
+    `utilisateur_id`. `None` si le code est inconnu, échu ou déjà confirmé — sans dire
+    lequel. Valide la transaction."""
     code = normaliser_code_court(code_court)
     if len(code) != LONGUEUR_CODE:
         return None
@@ -140,7 +130,6 @@ def confirmer(
     if demande is None or demande.expire_le <= maintenant or demande.confirme_le is not None:
         return None
     demande.nom = nom
-    demande.perimetre = perimetre
     demande.utilisateur_id = utilisateur_id
     demande.confirme_le = maintenant
     session.add(demande)
@@ -149,25 +138,18 @@ def confirmer(
     return demande
 
 
-def _appareil_de(demande: AppairageEcran, brut: str, maintenant: datetime):
-    """L'appareil que la demande confirmée fait naître — `None` si elle ne désigne plus
-    rien : une TV dont le compte a été supprimé entre-temps (la référence est déliée)."""
-    if demande.utilisateur_id is not None:
-        return Television(
-            utilisateur_id=demande.utilisateur_id,
-            nom=demande.nom or "",
-            cree_le=maintenant,
-            empreinte=empreinte(brut),
-            expire_le=echeance("tv", maintenant),
-        )
-    if not demande.perimetre:
+def _television_de(demande: AppairageEcran, brut: str, maintenant: datetime):
+    """La TV que la demande confirmée fait naître — `None` si elle ne désigne plus
+    personne : un compte supprimé entre-temps (la référence est déliée), ou une demande
+    confirmée par le conseil avant la coupure des écrans de hall (#3183)."""
+    if demande.utilisateur_id is None:
         return None
-    return Ecran(
+    return Television(
+        utilisateur_id=demande.utilisateur_id,
         nom=demande.nom or "",
-        perimetre=demande.perimetre,
         cree_le=maintenant,
         empreinte=empreinte(brut),
-        expire_le=echeance("ecran", maintenant),
+        expire_le=echeance("tv", maintenant),
     )
 
 
@@ -179,8 +161,8 @@ INCONNU = "inconnu"  # code inconnu ou échu : recommencer l'appairage
 
 def echanger(
     session: Session, code_appareil: str, maintenant: datetime
-) -> tuple[Optional[Union[Ecran, Television]], Optional[str], Optional[str]]:
-    """L'appareil échange son code d'appareil. Rend `(appareil, jeton brut, None)` une fois
+) -> tuple[Optional[Television], Optional[str], Optional[str]]:
+    """La TV échange son code d'appareil. Rend `(tv, jeton brut, None)` une fois
     la demande confirmée — le brut n'est rendu qu'ici —, sinon `(None, None, raison)`.
     Valide la transaction."""
     if not code_appareil:
@@ -203,7 +185,7 @@ def echanger(
         session.commit()
         return None, None, RALENTIR if trop_tot else EN_ATTENTE
     brut = nouveau_brut()
-    appareil = _appareil_de(demande, brut, maintenant)
+    appareil = _television_de(demande, brut, maintenant)
     session.delete(demande)
     if appareil is None:
         session.commit()

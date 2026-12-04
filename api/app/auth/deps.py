@@ -5,12 +5,12 @@ from fastapi.security import HTTPAuthorizationCredentials
 from sqlmodel import Session
 
 #  La porte des jetons d'appareil vit à côté (`deps_appareil`, #3195) ; ses noms restent lus
-#  ici (`deps._JETON_APPAREIL`, `deps.ecran_appaire`…), par les routeurs comme par les tests.
+#  ici (`deps._JETON_APPAREIL`, `deps.ecran_de_hall_coupe`…), par les routeurs comme par les tests.
 from app.auth.deps_appareil import (  # noqa: F401 — réexportés
     _JETON_APPAREIL,
     _appareil_autorise,
     _sujet_de_l_appareil,
-    ecran_appaire,
+    ecran_de_hall_coupe,
 )
 from app.auth.jetons_rafraichissement import session_encore_ouverte
 from app.auth.jwt import decode_token, empreinte_du_compte
@@ -86,7 +86,7 @@ def lecteur_du_compte(
     """
     if access_token:
         return exiger_mot_de_passe_change(_get_current_user(access_token, session), request)
-    return _sujet_de_l_appareil(request, identifiants, session, Utilisateur)
+    return _sujet_de_l_appareil(request, identifiants, session)
 
 
 def utilisateur_ou_anonyme(
@@ -116,7 +116,7 @@ def utilisateur_ou_anonyme(
             return None
     if identifiants is None:
         return None
-    return _sujet_de_l_appareil(request, identifiants, session, Utilisateur)
+    return _sujet_de_l_appareil(request, identifiants, session)
 
 
 #  🔴 `get_acting_user` A ÉTÉ RETIRÉE le 02/10/2026 (#1534). Elle lisait

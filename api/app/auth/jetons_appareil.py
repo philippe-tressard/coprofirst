@@ -1,8 +1,8 @@
-"""Le jeton d'un APPAREIL appairé : une portée, et rien d'autre (#2770, #2771, #3182).
+"""Le jeton d'un APPAREIL appairé : une portée, et rien d'autre (#2770, #2771, #3182, #3183).
 
-## Un seul mécanisme, trois portées
+## Un seul mécanisme, deux portées
 
-Une montre, un écran de hall et la TV d'un compte lisent l'API sans session : chacun
+Une montre et la TV d'un compte lisent l'API sans session : chacune
 porte un jeton propre, présenté en `Authorization: Bearer`. Plusieurs mécanismes
 auraient fini avec des règles d'accès divergentes (`standards/03` §1, capacité
 dupliquée) : il n'y en a qu'UN, et ce qui distingue les appareils tient dans une ligne
@@ -11,8 +11,11 @@ de `PORTEES`.
 | Portée | Sujet | Routes ouvertes | Émis par | Échéance |
 |---|---|---|---|---|
 | `montre` | un compte (et son installation) | `GET /notifications` ; la mesure d'audience (#3195) | le téléphone connecté (`POST /montres`) | fixe, renouvelée par le téléphone |
-| `ecran` | un écran de hall, sans personne | `GET /ecrans/moi/affiches`, `/fil` (#3159), `/communaute` (#3160) et leurs images | l'appairage RFC 8628, confirmé par le conseil | glissante : chaque lecture la repousse |
-| `tv` | un compte (et son installation) | les routes de LECTURE du compte que la TV montre : la cloche, le Fil, la Communauté, et les fichiers qu'ils citent (#3182) ; la mesure d'audience (#3195) | l'appairage RFC 8628, confirmé par la personne depuis son profil (`POST /televisions`) | glissante |
+| `tv` | un compte (et son installation) | les routes de LECTURE du compte que la TV montre : la cloche, le Fil, la Communauté, et les fichiers qu'ils citent (#3182) ; la mesure d'audience (#3195) | l'appairage RFC 8628, confirmé par la personne depuis son profil (`POST /televisions`) | glissante : chaque lecture la repousse |
+
+La portée « écran » (l'écran de hall, sans personne, #2770) est COUPÉE depuis #3183 : la
+TV d'un compte l'a remplacée. Ses lignes sont gardées, archivées (`Ecran.coupe_le`) ; son
+jeton ne trouve plus de portée, et le défaut fermé le refuse (401).
 
 La portée « tv » ouvre les routes que le compte lit déjà, telles quelles : la TV reçoit
 exactement ce que reçoit son téléphone — aucune route parallèle à tenir en accord.
@@ -45,16 +48,14 @@ refus. Aucun routeur ne décide ; une route ne lit un jeton d'appareil que par
   repoussée pour une portée glissante).
 - **Rotation** (`renouveler`) : un brut neuf, l'ancien cesse aussitôt de servir.
 - **Révocation** : supprimer la ligne. Le jeton d'une montre tombe aussi quand le compte
-  change d'empreinte (`_sujet_montre`) ; celui d'un écran, quand le conseil le retire ;
-  celui d'une TV, quand la personne la retire, quand les sessions du compte se ferment
+  change d'empreinte (`_sujet_montre`) ; celui d'une TV, quand la personne la retire, quand les sessions du compte se ferment
   sur un mot de passe posé ou un vol détecté (`revoquer_sessions`), ou avec le compte —
   jamais à la déconnexion d'un téléphone (`auth/jetons_tv`).
 - **Purge** des échus (`purger_echus`), au démarrage et par la maintenance — sauf pour
-  une portée dont la ligne EST l'objet que l'on voit (`purge=False` : un écran échu
-  reste dans la liste du conseil, marqué comme tel, jusqu'à ce qu'il le retire).
+  une portée dont la ligne EST l'objet que l'on voit (`purge=False`).
 
 🔒 `tests/test_jetons_appareil.py` balaie TOUTES les routes de l'application pour
-CHAQUE portée ; `test_jetons_montre.py`, `test_ecrans.py`, `test_televisions.py` (ce que la TV reçoit).
+CHAQUE portée ; `test_jetons_montre.py`, `test_televisions.py` (ce que la TV reçoit), `test_ecrans.py` (la coupure).
 """
 
 from __future__ import annotations
@@ -70,7 +71,7 @@ from sqlmodel import Session, delete, select
 from app.auth.empreinte_jeton import empreinte
 from app.auth.jwt import empreinte_du_compte
 from app.models.core import Utilisateur
-from app.models.ecrans import Ecran, Television
+from app.models.ecrans import Television
 from app.models.jetons import JetonMontre
 
 
@@ -103,11 +104,6 @@ def _sujet_montre(session: Session, jeton: JetonMontre) -> Optional[Utilisateur]
     return user
 
 
-def _sujet_ecran(_session: Session, ecran: Ecran) -> Ecran:
-    """Un écran est son propre sujet : aucune personne derrière lui."""
-    return ecran
-
-
 def _sujet_tv(session: Session, tv: Television) -> Optional[Utilisateur]:
     """Le compte d'une TV — `None` s'il est inactif, ou si son mot de passe est encore
     temporaire : sa session ne lit alors rien d'autre que le changement (#3019), la TV pas
@@ -132,27 +128,6 @@ PORTEES: dict[str, Portee] = {
         modele=JetonMontre,
         sujet=_sujet_montre,
         purge=True,
-    ),
-    #  Les affiches de son périmètre et leurs images (#2770), le Fil public (#3159) et la
-    #  communauté à la une (#3160), avec leurs photos : un lieu lu par tous, chaque
-    #  sortie a sa porte et ne porte aucune donnée personnelle (`utils/ecran_affiches`,
-    #  `utils/ecran_fil`, `utils/ecran_communaute`).
-    "ecran": Portee(
-        routes=frozenset(
-            {
-                ("GET", "/ecrans/moi/affiches"),
-                ("GET", "/ecrans/moi/affiches/{affiche_id}/images/{rang}"),
-                ("GET", "/ecrans/moi/fil"),
-                ("GET", "/ecrans/moi/fil/{element_id}/photos/{rang}"),
-                ("GET", "/ecrans/moi/communaute"),
-                ("GET", "/ecrans/moi/communaute/annonces/{annonce_id}/photos/{rang}"),
-            }
-        ),
-        duree=timedelta(days=30),
-        glissante=True,
-        modele=Ecran,
-        sujet=_sujet_ecran,
-        purge=False,
     ),
     #  Ce que le compte voit, en LECTURE (#3182, décision du 28/11/2026) : la cloche, le Fil
     #  du compte, la Communauté (sondages, idées, petites annonces), et les fichiers qu'ils
@@ -207,11 +182,6 @@ def route_ouverte(portee: str, methode: str, chemin: str) -> bool:
     if p is None:
         return False
     return any(m == methode and _motif(g).fullmatch(chemin) for m, g in p.routes)
-
-
-def portee_de(ligne: Any) -> str:
-    """La portée d'une ligne de jeton — par sa table, la seule chose qui la dit."""
-    return next(nom for nom, p in PORTEES.items() if isinstance(ligne, p.modele))
 
 
 def echeance(portee: str, maintenant: datetime) -> datetime:

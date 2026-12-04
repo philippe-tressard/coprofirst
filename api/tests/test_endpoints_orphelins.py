@@ -49,15 +49,13 @@ SANS_CONSOMMATEUR_FRONT = {
     "contrat publié (#2456) — la PWA n'a pas de montre (#2771)",
     "/montres/{montre_id}": "idem : le retrait d'une montre, à la déconnexion du téléphone (#2771)",
     "/montres/{montre_id}/renouveler": "idem : le renouvellement du jeton avant échéance (#2771)",
-    "/ecrans/appairage": "appelée par l'écran de hall (app Apple TV) qui demande son appairage, "
+    "/ecrans/appairage": "appelée par l'app Apple TV qui demande son appairage, "
     "client généré du contrat publié (#2456) — la PWA n'est pas un écran (#2770)",
     "/ecrans/appairage/jeton": "idem : l'écran échange son code d'appareil contre son jeton (#2770)",
-    "/ecrans/moi/affiches": "idem : ce que lit l'écran de hall appairé, par son jeton (#2770)",
+    "/ecrans/{ecran_id}": "le retrait d'un écran de hall, coupé (#3183) : la page du site est "
+    "partie, la route reste au contrat tant que la 1.2 de l'app iOS la compile",
+    "/ecrans/moi/affiches": "ce que lisait l'écran de hall, coupé (#3183) : la 1.2 le compile",
     "/ecrans/moi/affiches/{affiche_id}/images/{rang}": "idem : les images de ses affiches (#2770)",
-    "/ecrans/moi/fil": "idem : le Fil public de son périmètre (#3159)",
-    "/ecrans/moi/fil/{element_id}/photos/{rang}": "idem : les photos d'un élément de ce Fil (#3159)",
-    "/ecrans/moi/communaute": "idem : la communauté à la une (#3160)",
-    "/ecrans/moi/communaute/annonces/{annonce_id}/photos/{rang}": "idem : les photos de l'annonce à la une (#3160)",
     "/notifications/supprimer-selection": "la sélection de l'application iOS (« Supprimer (n) », "
     "#2535) ; le site n'offre que « Supprimer les lues » et la corbeille d'une ligne",
     "/prestataires/releves/{r_id}/photo/{nom}": "idem, pour `releve_compteur.photo_url` — le GET passait auparavant par "
