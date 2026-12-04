@@ -17,13 +17,14 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.auth.appairage_ecran import DEMANDES_EN_COURS_MAX, INTERVALLE, purger_demandes
-from app.auth.empreinte_jeton import empreinte, est_empreinte
-from app.auth.jetons_appareil import PORTEES, nouveau_brut
+from app.auth.empreinte_jeton import est_empreinte
+from app.auth.jetons_appareil import PORTEES
 from app.main import app
 from app.models.core import RoleUtilisateur
 from app.models.ecrans import AppairageEcran, Ecran, Television
 from app.utils import horloge
 from tests import aides_migrations
+from tests.aides_appareils import jeton_d_ecran_d_avant
 from tests.aides_base import moteur_de_test
 from tests.aides_http import base_http, client_http
 
@@ -41,28 +42,12 @@ def _porteur(brut: str) -> TestClient:
     return TestClient(app, headers={"Authorization": f"Bearer {brut}"})
 
 
-def _ecran_d_avant(moteur) -> str:
-    """Un écran de hall appairé AVANT la coupure, son jeton encore dans les délais."""
-    brut = nouveau_brut()
-    with Session(moteur) as s:
-        s.add(
-            Ecran(
-                nom="Hall 2",
-                perimetre="résidence",
-                empreinte=empreinte(brut),
-                expire_le=horloge.maintenant() + timedelta(days=20),
-            )
-        )
-        s.commit()
-    return brut
-
-
 # ── La coupure ──────────────────────────────────────────────────────────────
 
 
 def test_un_ancien_jeton_d_ecran_recoit_401_partout(moteur):
     assert "ecran" not in PORTEES, "la portée de l'écran de hall est encore dans la table"
-    ecran = _porteur(_ecran_d_avant(moteur))
+    ecran = _porteur(jeton_d_ecran_d_avant(moteur))
     for chemin in ("/ecrans/moi/affiches", "/ecrans/moi/affiches/1/images/0", "/notifications"):
         assert ecran.get(chemin).status_code == 401, chemin
     #  Les lectures d'écran que le contrat garde : 401 à tout appelant, même connecté.
@@ -71,7 +56,7 @@ def test_un_ancien_jeton_d_ecran_recoit_401_partout(moteur):
 
 
 def test_le_conseil_n_appaire_plus_ni_ne_voit_d_ecran(moteur):
-    _ecran_d_avant(moteur)
+    jeton_d_ecran_d_avant(moteur)
     code = TestClient(app).post("/ecrans/appairage").json()["code_court"]
     conseil, _ = client_http(moteur, CS)
     assert conseil.get("/ecrans").json() == []

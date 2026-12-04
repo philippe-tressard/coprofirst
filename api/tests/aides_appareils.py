@@ -3,15 +3,23 @@
 `test_jetons_appareil.py` balaie toutes les routes avec un jeton de chaque portée, et
 `test_televisions.py` lit ce qu'une TV reçoit : les deux émettent par les routes de
 l'application, jamais en écrivant la ligne à la main — un jeton fabriqué ne dirait
-rien du parcours qui le délivre.
+rien du parcours qui le délivre. Une exception : l'écran de hall, coupé (#3183), n'a plus de
+parcours — son jeton d'AVANT la coupure s'écrit à la main (`jeton_d_ecran_d_avant`).
 """
 
 from __future__ import annotations
 
-from fastapi.testclient import TestClient
+from datetime import timedelta
 
+from fastapi.testclient import TestClient
+from sqlmodel import Session
+
+from app.auth.empreinte_jeton import empreinte
+from app.auth.jetons_appareil import nouveau_brut
 from app.main import app
 from app.models.core import RoleUtilisateur
+from app.models.ecrans import Ecran
+from app.utils import horloge
 from tests.aides_http import client_http
 
 
@@ -40,3 +48,20 @@ def jeton_de_tv(moteur, personne: TestClient | None = None, nom: str = "Salon") 
     assert r.status_code == 200, r.text
     assert r.json()["portee"] == "tv", r.json()
     return r.json()["jeton"]
+
+
+def jeton_d_ecran_d_avant(moteur) -> str:
+    """Un écran de hall appairé AVANT la coupure (#3183), son jeton encore dans les délais.
+    Écrit à la main : l'appairage d'un écran n'existe plus (`POST /ecrans` → 410)."""
+    brut = nouveau_brut()
+    with Session(moteur) as s:
+        s.add(
+            Ecran(
+                nom="Hall 2",
+                perimetre="résidence",
+                empreinte=empreinte(brut),
+                expire_le=horloge.maintenant() + timedelta(days=20),
+            )
+        )
+        s.commit()
+    return brut
