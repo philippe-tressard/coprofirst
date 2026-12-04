@@ -1,5 +1,4 @@
-//  L'appairage d'un appareil par son code court (RFC 8628) — l'écran de hall (#2770) et
-//  la TV d'un compte (#3182) affichent le même code, qui se saisit de la même façon.
+//  L'appairage d'une TV par son code court (RFC 8628, #3182) — la règle de saisie du code.
 //  La règle du serveur est `auth/appairage_ecran.normaliser_code_court` : huit lettres,
 //  tiret, espaces et casse libres.
 

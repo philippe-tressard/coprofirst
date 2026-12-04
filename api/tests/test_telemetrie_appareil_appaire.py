@@ -8,7 +8,8 @@ anonyme aurait ignoré le refus de la mesure posé au profil. Ce que ces tests f
 - le jeton de la TV ou de la montre RATTACHE le lot à son compte, avec la classe
   d'appareil déclarée ;
 - le refus de la mesure, posé au profil, vaut pour l'appareil comme pour le téléphone ;
-- l'écran de hall, sans personne derrière lui, est refusé (403) — jamais compté ;
+- l'écran de hall, coupé (#3183), n'a plus de portée : son ancien jeton est refusé (401)
+  — jamais compté ;
 - un jeton inconnu est refusé (401), sans rien écrire ;
 - sans jeton ni cookie, le visiteur anonyme reste enregistré, comme avant.
 """
@@ -22,7 +23,7 @@ from sqlmodel import Session, select
 from app.main import app
 from app.models.core import RoleUtilisateur, TelemetryEvent
 from app.utils.limiter import limiter
-from tests.aides_appareils import jeton_d_ecran, jeton_de_tv
+from tests.aides_appareils import jeton_d_ecran_d_avant, jeton_de_tv
 from tests.aides_http import base_http, client_http
 
 ROUTE = "/telemetry/collect"
@@ -79,9 +80,9 @@ def test_le_refus_du_profil_vaut_pour_l_appareil(moteur):
 
 
 def test_l_ecran_de_hall_n_est_jamais_compte(moteur):
-    ecran = _appareil(jeton_d_ecran(moteur))
+    ecran = _appareil(jeton_d_ecran_d_avant(moteur))
     limiter.reset()
-    assert ecran.post(ROUTE, json=_lot("apple_tv", "/ecrans/moi/fil")).status_code == 403
+    assert ecran.post(ROUTE, json=_lot("apple_tv", "/ecrans/moi/affiches")).status_code == 401
     assert _evenements(moteur) == []
 
 

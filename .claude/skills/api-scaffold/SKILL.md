@@ -62,9 +62,9 @@ liste courte de chaque porte ; le détail, les pièges et les exceptions sont au
 | `require_proprietaire` | Fonctions propriétaires |
 | `require_questions_reglement` | Questions au règlement : `require_proprietaire`, puis la case de l'admin qui ouvre l'usage aux copropriétaires (le CS passe toujours) |
 | `lecteur_du_compte` | Une route de LECTURE du compte qu'une portée ouvre : la session, ou le jeton d'un appareil dont le sujet est un compte — la montre (`GET /notifications`, #2771), la TV (cloche, Fil, Communauté et leurs fichiers, #3182) |
-| `ecran_appaire` | Ce que lit un écran de hall appairé : ses affiches, le Fil public (#3159), la communauté à la une (#3160) et leurs images (portée « écran », #2770) |
+| `ecran_de_hall_coupe` | L'écran de hall, coupé (#3183) : 401 à tout appelant, sur les lectures que le contrat garde tant que la 1.2 de l'app iOS circule |
 
-Ces huit-là refusent (401 ou 403). Les deux dernières lisent un **jeton d'appareil** par UNE
+Ces huit-là refusent (401 ou 403). `lecteur_du_compte` lit un **jeton d'appareil** par UNE
 porte, `deps._appareil_autorise` — comme `utilisateur_ou_anonyme`, qui rattache la mesure
 d'audience de la TV et de la montre à leur compte (#3195) —, qui relit à chaque requête la table des routes ouvertes par
 portée, `auth/jetons_appareil.PORTEES` — défaut fermé ; ouvrir une route à un appareil est une

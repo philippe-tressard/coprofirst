@@ -78,12 +78,8 @@ GESTES_SENSIBLES = {
     #  par l'audit du 23/11/2026 (#2941), quand la liste s'est dérivée du code.
     ("auth/cle_maintenance.py", "exiger_cle_maintenance"): "la fausse clé de maintenance "
     "présentée (#2365) — qui la présente l'a prise dans le faux `.env.bak` ; S6 en fait un FAIL",
-    ("routers/ecrans.py", "confirmer_appairage"): "un écran de hall appairé (#2770) : un "
-    "appareil sans personne derrière lui lira les affiches, et la ligne nomme qui l'a admis",
-    ("routers/ecrans.py", "interroger_appairage"): "l'écran ou la TV qui retire son jeton — "
-    "l'instant où l'appareil commence à lire, sans acteur humain (#2770, #3182)",
-    ("routers/ecrans.py", "retirer_ecran"): "un écran retiré : son jeton cesse de servir, "
-    "et la ligne dit qui l'a coupé et quand",
+    ("routers/ecrans.py", "interroger_appairage"): "la TV qui retire son jeton — l'instant "
+    "où l'appareil commence à lire ce que voit le compte (#3182)",
     ("routers/montres.py", "emettre_montre"): "une montre reliée au compte (#2771) : un "
     "jeton de plus qui lit la cloche hors du téléphone, sans biométrie",
     ("routers/montres.py", "retirer_montre"): "une montre retirée par son porteur — la "

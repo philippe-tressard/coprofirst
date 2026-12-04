@@ -1,6 +1,6 @@
 <!--
-  Le code court qu'affiche un appareil à appairer (#2770, #3182) — l'écran de hall de
-  l'Espace CS et la TV du profil le saisissent par ce champ, et nulle part ailleurs.
+  Le code court qu'affiche une TV à appairer (#3182) — le profil le saisit par ce champ, et
+  nulle part ailleurs (l'écran de hall de l'Espace CS l'employait aussi, coupé par #3183).
   Il se lit lettre à lettre, comme l'appareil l'affiche (`BCDF-GHJK`) ; la règle des
   lettres vit dans `#lib/appairage`.
 -->

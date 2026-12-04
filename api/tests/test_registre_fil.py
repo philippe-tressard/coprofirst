@@ -3,8 +3,7 @@
 Elle était écrite quatre fois : le site (`estUrgent`, `estEpingle`), les apps iOS et
 Android, et l'écran de hall (v3.129.0), qui divergeait sur deux points. La table de
 vérité ci-dessous est celle des trois clients (règle majoritaire), enrichie d'un cas :
-une affaire close n'est jamais urgente. La concordance du Fil et de l'écran de hall pour
-un même objet vit dans `test_ecrans_fil.py`, qui fabrique ces objets.
+une affaire close n'est jamais urgente.
 """
 
 from __future__ import annotations

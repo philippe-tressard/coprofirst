@@ -403,14 +403,11 @@ def ciblage_hors_du_hall(objet: Sondage | PetiteAnnonce | Idee) -> bool:
 
     Oui si son périmètre est illisible — une donnée abîmée ne peut que restreindre
     (#789) — ou si ses Destinataires choisis ne sont pas « Tous » (`résidents`) :
-    l'écran du hall est lu par des résidents qu'ils ne visent pas. LE périmètre
-    lisible, lui, ne ferme pas : l'écran ne montre que ce qui couvre le sien
-    (`ecran_affiches.couvre_l_ecran`), donc à qui y habite. Le sondage y ajoute sa
-    propre réserve, le périmètre par défaut (`sondage_hors_du_groupe`).
+    un lieu lu par tous l'est par des résidents qu'ils ne visent pas. Le sondage y
+    ajoute sa propre réserve, le périmètre par défaut (`sondage_hors_du_groupe`, le
+    groupe de la résidence).
 
-    Écrite pour l'écran de hall (#3160) ; la portée « tout résident du périmètre
-    lit » est prouvée contre `annonce_visible`, `idee_visible` et
-    `sondage_accessible`, profil par profil, par `test_ecrans_communaute.py`.
+    Écrite pour l'écran de hall (#3160), coupé depuis #3183 ; le groupe la garde.
     """
     return _codes_json_pour_acces(objet.perimetre_cible) is None or _diffusion_ciblee(
         objet.public_cible
