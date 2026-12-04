@@ -10,7 +10,7 @@
 - `Ecran` : l'écran de hall d'avant (#2770), appairé par le conseil, sans personne
   derrière lui. COUPÉ par #3183 : ses lignes sont gardées, archivées (`coupe_le`), et son
   jeton ne trouve plus de portée. La table se retirera dans un second temps
-  (`CONTRACTIONS`), avec `AppairageEcran.perimetre`.
+  (`CONTRACTIONS`), avec `AppairageEcran.perimetre` : #3271.
 
 Les règles — portée, échéance, révocation — vivent dans `auth/jetons_appareil.py` (le
 mécanisme commun aux montres et aux TV) et `auth/appairage_ecran.py` (l'appairage). Une TV
