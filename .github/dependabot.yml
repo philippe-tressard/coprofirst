@@ -86,6 +86,17 @@ updates:
       #  montée se construire sur les deux architectures (`verifier_heif.py`).
       - dependency-name: pillow-heif
         versions: [">=1.9.0"]
+      #  ── cryptography 51 : IMPOSSIBLE tant que fastapi-mail l'exclut (#3280) ──
+      #  Mesuré le 07/12/2026 (#3277) : fastapi-mail 1.6.8, dernière publiée,
+      #  exige « cryptography<51.0.0,>=50.0.0 » — pip refuse de résoudre, et les
+      #  deux images comme pytest et Ruff tombent à l'installation. Aucun avis de
+      #  sécurité sur la 50.x ce jour-là. Condition de levée, par commande :
+      #    pip download --no-deps -d /tmp/fm fastapi-mail
+      #    unzip -p /tmp/fm/fastapi_mail-*.whl '*/METADATA' | grep cryptography
+      #  → dès que la borne haute admet 51, monter fastapi-mail, retirer cette
+      #  règle et laisser la montée de cryptography se construire.
+      - dependency-name: cryptography
+        versions: [">=51.0.0"]
 
   # ── Les outils Python de la CI — ajouté le 24/11/2026 (#2962) ───────────────
   # `ruff`, `pip-audit`, `reuse` : épinglés une fois, dans ce dossier. Avant, dans
@@ -221,6 +232,15 @@ updates:
       #  LEVÉE : quand `npm view baileys@latest dependencies.pino` admet ^10.
       - dependency-name: "pino"
         update-types: ["version-update:semver-major"]
+      #  ── Baileys 7 : majeure, ESM, état d'authentification LID (#3281) ─────
+      #  Écartée le 07/12/2026 (#3275) : elle ne se prouve que par un envoi réel
+      #  en production, et son état d'authentification n'est pas garanti lisible
+      #  par la 6 — un retour arrière pourrait exiger un ré-appairage par QR.
+      #  LEVÉE : par le lot de #3281 (sauvegarde de l'état, MEP seule, envoi réel
+      #  constaté), qui retire cette règle ; plus tôt si WhatsApp refuse la
+      #  version annoncée par la 6 (code 405 répété, `infra-rpi`).
+      - dependency-name: "baileys"
+        versions: [">=7.0.0"]
 
   # ── Images de base Docker — ajouté le 25/09/2026 (#1050) ──────────────────
   # Les quatre images (`api`, `front`, `whatsapp-bridge`, Caddy à la racine)
