@@ -91,8 +91,8 @@ updates:
       #  exige « cryptography<51.0.0,>=50.0.0 » — pip refuse de résoudre, et les
       #  deux images comme pytest et Ruff tombent à l'installation. Aucun avis de
       #  sécurité sur la 50.x ce jour-là. Condition de levée, par commande :
-      #    curl -s https://pypi.org/pypi/fastapi-mail/json | python3 -c \
-      #      "import json,sys; print(json.load(sys.stdin)['info']['requires_dist'])"
+      #    pip download --no-deps -d /tmp/fm fastapi-mail
+      #    unzip -p /tmp/fm/fastapi_mail-*.whl '*/METADATA' | grep cryptography
       #  → dès que la borne haute admet 51, monter fastapi-mail, retirer cette
       #  règle et laisser la montée de cryptography se construire.
       - dependency-name: cryptography
