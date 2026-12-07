@@ -73,11 +73,14 @@ os.environ.setdefault("UPLOADS_DIR", os.path.join(tempfile.gettempdir(), "hostac
 
 import pytest  # noqa: E402  (après les variables d'environnement, par construction)
 
+
 # ── Intégrité référentielle : la règle est celle de l'APPLICATION ────────────
 #
 #  Les clés étrangères sont vérifiées sur le moteur de l'application comme en
 #  production ; une base de test les suspend sauf `cles_etrangeres=True`
 #  (`aides_base.moteur_de_test`). Ce fichier n'en garde aucune autre règle (#1496).
+
+
 # ── Patrimoine de test ────────────────────────────────────────────────────────
 #
 #  Monter une copropriété de quatre bâtiments et semer l'arbre des périmètres :
@@ -90,6 +93,8 @@ import pytest  # noqa: E402  (après les variables d'environnement, par construc
 #  Les imports sont **différés dans le corps** et non en tête de ce fichier :
 #  `conftest.py` est chargé avant tous les tests, y compris ceux qui ne touchent
 #  jamais la base, et importer l'application ici changerait leur ordre d'import.
+
+
 #  Les helpers de purge vivent dans `tests/aides_purge.py` : un conftest n'est pas
 #  importable par un test, et un fichier qui en avait besoin en gardait une COPIE
 #  divergente (#546, 28/08/2026). Réexportés ici pour les fixtures ci-dessous.
