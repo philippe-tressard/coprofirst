@@ -17,20 +17,39 @@ settings = get_settings()
 # sur Raspberry Pi (auto-hébergé, <100 utilisateurs)
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto", bcrypt__rounds=10)
 
+#: bcrypt ne lit que les 72 premiers OCTETS d'un mot de passe.
+BCRYPT_OCTETS = 72
+
+
+def _octets_bcrypt(plain: str) -> bytes:
+    """Ce que bcrypt hache d'un mot de passe : ses 72 premiers octets UTF-8.
+
+    `bcrypt` 4 coupait là en silence ; `bcrypt` 5 lève `ValueError` au-delà
+    (#3278), ce qui mettait en 500 la connexion d'une phrase de passe longue.
+    Couper ICI, en octets, reproduit exactement l'ancienne coupe : toutes les
+    empreintes déjà en base se vérifient sous les deux versions, dans les deux
+    sens (témoins figés de `test_mots_de_passe.py`). Rien n'est affaibli : ce
+    qui dépasse 72 octets n'a jamais compté.
+
+    Les trois fonctions ci-dessous passent par elle — la connexion appelle
+    `verify_and_rehash`, pas `verify_password`.
+    """
+    return plain.encode("utf-8")[:BCRYPT_OCTETS]
+
 
 def verify_password(plain: str, hashed: str) -> bool:
-    return pwd_context.verify(plain, hashed)
+    return pwd_context.verify(_octets_bcrypt(plain), hashed)
 
 
 def verify_and_rehash(plain: str, hashed: str) -> tuple[bool, str | None]:
     """Vérifie le mot de passe et retourne (valide, nouveau_hash_si_upgrade_nécessaire).
     Permet de migrer silencieusement les hashes 12-rounds vers 10-rounds au login.
     """
-    return pwd_context.verify_and_update(plain, hashed)
+    return pwd_context.verify_and_update(_octets_bcrypt(plain), hashed)
 
 
 def hash_password(plain: str) -> str:
-    return pwd_context.hash(plain)
+    return pwd_context.hash(_octets_bcrypt(plain))
 
 
 def empreinte_secret(secret: str) -> str:
