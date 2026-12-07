@@ -57,9 +57,10 @@ from __future__ import annotations
 
 import pathlib
 import re
-import subprocess
 import unicodedata
 from collections import defaultdict
+
+from tests.conftest import fichiers_versionnes
 
 RACINE = pathlib.Path(__file__).resolve().parents[2]
 CE_FICHIER = "api/tests/test_identites_fictives.py"
@@ -178,17 +179,10 @@ def noms_dans(source: str, *, donnees: bool) -> list[str]:
     ]
 
 
-def _git_ls_files() -> list[str]:
-    sortie = subprocess.run(
-        ["git", "ls-files", "-z"], cwd=RACINE, capture_output=True, text=True, check=True
-    ).stdout
-    return [f for f in sortie.split("\0") if f]
-
-
 def _sources() -> list[tuple[str, str, bool]]:
     """(chemin relatif, texte, est-ce un jeu de données) pour tout fichier texte suivi."""
     lus = []
-    for rel in _git_ls_files():
+    for rel in fichiers_versionnes(relatifs=True):
         if rel == CE_FICHIER or NON_LUS.search(rel):
             continue
         try:
@@ -263,7 +257,7 @@ def test_aucun_nom_reel_dans_le_code_ni_les_tests():
 def test_chaque_dossier_suivi_est_lu_ou_exclu():
     """Un dossier de premier niveau suivi par git est lu, ou exclu nommément (#2961)."""
     sources = _sources()
-    suivis = {_premier_niveau(f) for f in _git_ls_files()} - {""}
+    suivis = {_premier_niveau(f) for f in fichiers_versionnes(relatifs=True)} - {""}
     lus = {_premier_niveau(rel) for rel, _, _ in sources} - {""}
     muets = sorted(suivis - lus - DOSSIERS_NON_LUS)
     assert not muets, (

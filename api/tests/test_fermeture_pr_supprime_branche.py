@@ -14,7 +14,8 @@ from __future__ import annotations
 
 import pathlib
 import re
-import subprocess
+
+from tests.conftest import fichiers_versionnes
 
 RACINE = pathlib.Path(__file__).resolve().parents[2]
 PORTEE = ("scripts", ".githooks", ".github")
@@ -40,14 +41,9 @@ def fermetures_sans_suppression(texte: str) -> list[int]:
 
 
 def _scripts() -> list[pathlib.Path]:
-    sortie = subprocess.run(
-        ["git", "ls-files", "-z", "--", *PORTEE],
-        cwd=RACINE,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
-    return [RACINE / f for f in sortie.split("\0") if f.endswith((".py", ".sh", ".yml", ".yaml"))]
+    return [
+        p for p in fichiers_versionnes(*PORTEE) if p.name.endswith((".py", ".sh", ".yml", ".yaml"))
+    ]
 
 
 def test_le_controle_sait_REFUSER():

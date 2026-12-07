@@ -37,8 +37,9 @@ from __future__ import annotations
 
 import pathlib
 import re
-import subprocess
 from collections import defaultdict
+
+from tests.conftest import fichiers_versionnes
 
 RACINE = pathlib.Path(__file__).resolve().parents[2]
 CE_FICHIER = "api/tests/test_hotes_fictifs.py"
@@ -198,10 +199,7 @@ def hotes_dans(texte: str) -> set[str]:
 
 
 def _suivis() -> list[str]:
-    sortie = subprocess.run(
-        ["git", "ls-files", "-z"], cwd=RACINE, capture_output=True, text=True, check=True
-    ).stdout
-    return [f for f in sortie.split("\0") if f and not NON_LUS.search(f)]
+    return [f for f in fichiers_versionnes(relatifs=True) if not NON_LUS.search(f)]
 
 
 def _releve() -> dict[str, set[str]]:

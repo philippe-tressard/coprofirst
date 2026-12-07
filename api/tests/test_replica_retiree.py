@@ -21,11 +21,11 @@ from __future__ import annotations
 
 import pathlib
 import re
-import subprocess
 
 import pytest
 
 from app.utils import installation
+from tests.conftest import fichiers_versionnes
 
 RACINE = pathlib.Path(__file__).resolve().parents[2]
 
@@ -45,9 +45,7 @@ LECTURE_DE_LA_BRANCHE = re.compile(
 
 
 def _suivis() -> list[str]:
-    sortie = subprocess.run(
-        ["git", "ls-files"], cwd=RACINE, capture_output=True, text=True, check=True
-    ).stdout.split()
+    sortie = fichiers_versionnes(relatifs=True)
     assert len(sortie) > 500, "le dépôt n'est pas lu en entier"  # cas zéro
     return sortie
 

@@ -30,7 +30,7 @@ EXCEPTIONS: dict[str, str] = {}
 def _consignes(racine: pathlib.Path = _RACINE) -> list[pathlib.Path]:
     """`CLAUDE.md` et les `.md` de `.claude/`, lus par git, jamais par le disque :
     au poste, `.claude/worktrees/` porte les copies des autres sessions (#3241)."""
-    trouves = [racine / "CLAUDE.md", *fichiers_versionnes(".claude/*.md", racine)]
+    trouves = [racine / "CLAUDE.md", *fichiers_versionnes(".claude/*.md", racine=racine)]
     assert len(trouves) >= 8, "la portée des consignes a changé : le contrôle ne mesure plus rien"
     return trouves
 
