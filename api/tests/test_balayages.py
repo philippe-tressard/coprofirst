@@ -29,6 +29,12 @@ def test_une_aide_de_lecture_appelee_directement():
     assert _tests("def test_a():\n    modules_app('routers')\n") == {"test_a"}
 
 
+def test_la_porte_de_git_lit_le_depot():
+    """`git ls-files` ne s'écrit que dans `conftest` (#3284) : y passer, c'est être lu."""
+    assert _tests("def test_a():\n    fichiers_versionnes(relatifs=True)\n") == {"test_a"}
+    assert _tests("def test_b():\n    index_versionne('*.sh')\n") == {"test_b"}
+
+
 def test_ast_parse_et_glob_lisent_le_depot():
     assert _tests("import ast\ndef test_a(x):\n    ast.parse(x)\n") == {"test_a"}
     assert _tests("def test_b(p):\n    list(p.glob('*.md'))\n") == {"test_b"}
@@ -63,11 +69,12 @@ def test_les_balayages_du_depot_sont_reconnus():
         f"{len(marques)} fichier(s) de balayage reconnus (plancher {PLANCHER_BALAYAGES}) : "
         "le détecteur d'`aides_sources` ne lit plus ce que lisent les tests."
     )
-    #  Les trois balayages qui ont coûté un tour de CI à #3170.
+    #  Les balayages qui ont coûté un tour de CI : trois à #3170, un à #3278 (#3284).
     for nom in (
         "test_aides_de_tests_source_unique",
         "test_appels_visibilite",
         "test_endpoints_orphelins",
+        "test_hotes_fictifs",
     ):
         assert est_un_balayage(str(TESTS / f"{nom}.py")), f"{nom} n'est plus reconnu comme balayage"
 

@@ -14,9 +14,8 @@ lisait déjà sans écho. La lecture vit désormais une fois, `lire_jeton_saisi`
 """
 
 import re
-import subprocess
 
-from tests.conftest import racine_depot, scripts_shell_versionnes
+from tests.conftest import fichiers_versionnes, racine_depot, scripts_shell_versionnes
 
 RACINE = racine_depot()
 MODULE = "scripts/lib/lib-jeton-tunnel.sh"
@@ -41,14 +40,7 @@ def _scripts_du_module() -> list:
 
 
 def _textes() -> list:
-    sortie = subprocess.run(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.md", "*.sh"],
-        cwd=RACINE,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.split()
-    return [RACINE / p for p in sortie if (RACINE / p).is_file()]
+    return fichiers_versionnes("*.md", "*.sh")
 
 
 def test_les_scripts_du_jeton_sont_lus():

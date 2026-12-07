@@ -16,8 +16,9 @@ contrôle à part, sur tout producteur : `scripts/ci/pipe_grep_quiet.py` (#2298)
 from __future__ import annotations
 
 import re
-import subprocess
 from pathlib import Path
+
+from tests.conftest import fichiers_versionnes
 
 RACINE = Path(__file__).resolve().parents[2]
 
@@ -44,17 +45,14 @@ def fautes_grep_vide(texte: str) -> list[str]:
 
 
 def _scripts_sous_pipefail(avec_set_e: bool = False) -> list[Path]:
-    noms = subprocess.run(
-        ["git", "ls-files", "--", "*.sh"], cwd=RACINE, capture_output=True, text=True, check=True
-    ).stdout.split()
     retenus = []
-    for nom in noms:
-        texte = (RACINE / nom).read_text(encoding="utf-8", errors="replace")
+    for chemin in fichiers_versionnes("*.sh"):
+        texte = chemin.read_text(encoding="utf-8", errors="replace")
         if not re.search(r"^\s*set\s+-[a-z]*o\s+pipefail|^\s*set\s+-o\s+pipefail", texte, re.M):
             continue
         if avec_set_e and not re.search(r"^\s*set\s+-[a-z]*e", texte, re.M):
             continue
-        retenus.append(RACINE / nom)
+        retenus.append(chemin)
     return retenus
 
 

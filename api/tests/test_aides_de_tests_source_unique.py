@@ -138,7 +138,18 @@ MOTIFS = (
             r"\.(?:rglob\(|glob\(\s*[\"'][^\"']*\*\*)"
         ),
         None,
-        '`conftest.fichiers_versionnes(".claude/*.md", racine)` — ce que git suit',
+        '`conftest.fichiers_versionnes(".claude/*.md", racine=racine)` — ce que git suit',
+    ),
+    Motif(
+        "portée de git lue à la main",
+        #  Un `git ls-files` écrit dans un test échappait au marqueur `balayage` :
+        #  le rejeu au poste ne jouait pas `test_hotes_fictifs`, et un vrai domaine
+        #  en commentaire a coûté un tour de CI de 20 min (#3284). Par la porte,
+        #  le test est reconnu (`aides_sources.LECTEURS_DU_DEPOT`).
+        re.compile(r"[\"'](?:git\s+)?ls-files\b"),
+        "conftest.py",
+        "`conftest.fichiers_versionnes(*motifs, relatifs=True)` ; le mode suivi : "
+        "`conftest.index_versionne(*motifs)`",
     ),
 )
 
@@ -155,6 +166,10 @@ EXCEPTIONS: dict[tuple[str, str], str] = {
     ("balayage de app/", "test_python_sans_avertissement_de_syntaxe.py"): (
         "il COMPILE chaque fichier de `app/`, `tests/`, `alembic/` et `scripts/` : "
         "`aides_sources` ne lit que `app/`, et ne compile rien"
+    ),
+    ("portée de git lue à la main", "test_releve_scripts_complet.py"): (
+        "il est le TÉMOIN de la porte : il confronte `scripts_shell_versionnes` à ce "
+        "que git rend, lu à part — par la porte, il se comparerait à elle-même (#3284)"
     ),
 }
 
@@ -212,6 +227,7 @@ def test_le_controle_sait_REFUSER():
         "session de test jamais fermée": "session = Session(moteur_de_test())",
         "portée des scripts shell": 'racine.rglob("*.sh")',
         "portée des consignes lue sur le disque": '(_RACINE / ".claude" / "skills").rglob("*.md")',
+        "portée de git lue à la main": 'subprocess.run(["git", "ls-files", "-z"], cwd=RACINE)',
     }
     assert set(forges) == {m.nom for m in MOTIFS}, "un motif n'a pas son extrait forgé"
     muets = [m.nom for m in MOTIFS if not _ecarts(m, [("test_forge.py", forges[m.nom])])]

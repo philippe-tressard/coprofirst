@@ -73,14 +73,11 @@ os.environ.setdefault("UPLOADS_DIR", os.path.join(tempfile.gettempdir(), "hostac
 
 import pytest  # noqa: E402  (après les variables d'environnement, par construction)
 
-
 # ── Intégrité référentielle : la règle est celle de l'APPLICATION ────────────
 #
 #  Les clés étrangères sont vérifiées sur le moteur de l'application comme en
 #  production ; une base de test les suspend sauf `cles_etrangeres=True`
 #  (`aides_base.moteur_de_test`). Ce fichier n'en garde aucune autre règle (#1496).
-
-
 # ── Patrimoine de test ────────────────────────────────────────────────────────
 #
 #  Monter une copropriété de quatre bâtiments et semer l'arbre des périmètres :
@@ -93,8 +90,6 @@ import pytest  # noqa: E402  (après les variables d'environnement, par construc
 #  Les imports sont **différés dans le corps** et non en tête de ce fichier :
 #  `conftest.py` est chargé avant tous les tests, y compris ceux qui ne touchent
 #  jamais la base, et importer l'application ici changerait leur ordre d'import.
-
-
 #  Les helpers de purge vivent dans `tests/aides_purge.py` : un conftest n'est pas
 #  importable par un test, et un fichier qui en avait besoin en gardait une COPIE
 #  divergente (#546, 28/08/2026). Réexportés ici pour les fixtures ci-dessous.
@@ -248,8 +243,25 @@ def racine_depot():
     return Path(__file__).resolve().parents[2]
 
 
-def fichiers_versionnes(motif: str, racine=None) -> list:
-    """Les fichiers du dépôt qui répondent à `motif`, tels que git les voit.
+def _ls_files(racine, *arguments: str) -> list[str]:
+    """`git ls-files -z` : le seul appel à git ls-files des tests (🔒 « portée de git lue
+    à la main », `test_aides_de_tests_source_unique`, #3284). `-z` : un chemin que git
+    citerait (accent, espace) n'est pas perdu."""
+    import subprocess
+
+    sortie = subprocess.run(
+        ["git", "ls-files", "-z", *arguments],
+        cwd=racine,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    return [c for c in sortie.split("\0") if c]
+
+
+def fichiers_versionnes(*motifs: str, racine=None, relatifs: bool = False) -> list:
+    """Les fichiers du dépôt qui répondent à `motifs` (tout le dépôt sans motif), tels
+    que git les voit : des `Path`, ou des chemins relatifs (`relatifs=True`).
 
     Ce que git suit ou suivrait (`--others --exclude-standard` : un fichier neuf
     est contrôlé avant son premier commit), donc ni `node_modules`, ni un fichier
@@ -257,18 +269,20 @@ def fichiers_versionnes(motif: str, racine=None) -> list:
     `.claude/worktrees/` (git ne descend pas dans un dossier qui porte son propre
     `.git`). 🔴 Un parcours du système de fichiers les lit, lui : le contrôle des
     consignes jugeait 3 264 fichiers au poste pour 12 en CI (#2939).
+    Un test qui y passe est reconnu comme balayage, et le rejeu au poste le joue ;
+    écrit à la main, `git ls-files` lui échappait (#3284).
     """
-    import subprocess
-
     racine = racine or racine_depot()
-    suivis = subprocess.run(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard", motif],
-        cwd=racine,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.splitlines()
-    return sorted({racine / s for s in suivis if (racine / s).is_file()})
+    suivis = _ls_files(racine, "--cached", "--others", "--exclude-standard", "--", *motifs)
+    chemins = sorted({s for s in suivis if (racine / s).is_file()})
+    return chemins if relatifs else [racine / s for s in chemins]
+
+
+def index_versionne(*motifs: str, racine=None) -> list[tuple[str, str]]:
+    """(mode, chemin relatif) des fichiers SUIVIS — l'index, pas le disque du poste :
+    le bit d'exécution que git publiera, quel que soit le système de fichiers."""
+    lignes = _ls_files(racine or racine_depot(), "-s", "--", *motifs)
+    return [(ligne.split()[0], ligne.split("\t", 1)[1]) for ligne in lignes]
 
 
 def depot_avec_une_copie_de_session(racine, suivis: dict[str, str]):
