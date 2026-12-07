@@ -1,5 +1,5 @@
-fastapi==0.165.0
-uvicorn[standard]==0.54.0
+fastapi==0.165.1
+uvicorn[standard]==0.55.0
 slowapi==0.1.10
 #  `limits` : le moteur de slowapi, importé directement par `utils/limiter`
 #  (`compter_tentative_secret`, 23/11/2026). Épinglé à la version que slowapi
@@ -12,7 +12,7 @@ sqlmodel==0.0.50
 #  changeait donc leur version sans que ce fichier bouge (#1048, 24/09/2026).
 #  Épinglés à la version que ce fichier résolvait ce jour-là : aucun changement.
 pydantic==2.14.4
-pydantic-settings==2.16.3
+pydantic-settings==2.16.4
 #  `EmailStr` (routers/config, routers/partage) charge `email_validator` à
 #  l'exécution, sans `import` qu'un contrôle verrait : il n'arrivait que par
 #  `fastapi-mail`. Épinglé à la version que l'image installait déjà (2.3.0,
@@ -26,7 +26,7 @@ sqlalchemy==2.0.58
 psycopg[binary]==3.3.9
 alembic==1.20.1
 PyJWT==2.15.1
-passlib[bcrypt]==1.9.5
+passlib[bcrypt]==1.9.6
 bcrypt==4.0.1
 python-multipart==0.0.34
 fastapi-mail==1.6.8
