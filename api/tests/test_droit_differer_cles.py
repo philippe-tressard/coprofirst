@@ -48,6 +48,9 @@ from app.utils import import_copropriete as im
 from tests.aides_base import url_des_tests
 from tests.aides_compose import RACINE
 from tests.aides_export import base_peuplee, copropriete_et_batiment
+from tests.conftest import fichiers_versionnes
+
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172, #3284)
 
 LIB_BASES = RACINE / "deploiement" / "standard" / "lib-bases.sh"
 CREER = RACINE / "deploiement" / "standard" / "commune" / "creer-copropriete.sh"
@@ -151,14 +154,7 @@ PORTEE_DDL = ("api/alembic", "api/alembic_plateforme", "api/app")
 
 
 def test_aucun_declencheur_que_le_droit_suspendrait():
-    sortie = subprocess.run(
-        ["git", "ls-files", "--", *PORTEE_DDL],
-        cwd=RACINE,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.split()
-    fichiers = [f for f in sortie if f.endswith(".py")]
+    fichiers = [f for f in fichiers_versionnes(*PORTEE_DDL, relatifs=True) if f.endswith(".py")]
     assert len(fichiers) > 300, "la portée n'est pas lue en entier"  # cas zéro
     fautes = [
         f"{rel} : {m.group(0)}"

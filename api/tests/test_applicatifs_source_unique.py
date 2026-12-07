@@ -199,7 +199,7 @@ DOCUMENTS_SANS_LISTE = {
 
 
 def _consignes(racine: Path = RACINE) -> list[Path]:
-    trouves = fichiers_versionnes(MOTIF_DES_DOCUMENTS, racine)
+    trouves = fichiers_versionnes(MOTIF_DES_DOCUMENTS, racine=racine)
     assert len(trouves) >= 8, "la portée des consignes a changé : le contrôle ne mesure plus rien"
     return trouves
 

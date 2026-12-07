@@ -18,10 +18,10 @@ CE QUE CE TEST TIENT :
 from __future__ import annotations
 
 import re
-import subprocess
 
 from app.utils.pourcentages import part_en_pourcent
 from tests.aides_compose import RACINE
+from tests.conftest import fichiers_versionnes
 
 #: Un pourcentage arrondi à la main.
 ARRONDI_A_LA_MAIN = re.compile(r"round\(\s*100\s*\*")
@@ -45,13 +45,7 @@ def test_la_valeur_vide_se_choisit():
 
 
 def _occurrences() -> dict[str, list[str]]:
-    fichiers = subprocess.run(
-        ["git", "ls-files", "--", "api/app/*.py"],
-        cwd=RACINE,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.split()
+    fichiers = fichiers_versionnes("api/app/*.py", relatifs=True)
     assert len(fichiers) > 300, "la portée n'est pas lue en entier"  # cas zéro
     trouves: dict[str, list[str]] = {}
     for rel in fichiers:

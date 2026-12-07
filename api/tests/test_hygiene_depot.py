@@ -22,7 +22,7 @@ import json
 import re
 import subprocess
 
-from tests.conftest import racine_depot
+from tests.conftest import index_versionne, racine_depot
 
 RACINE = racine_depot()
 
@@ -38,18 +38,6 @@ SANS_SET_U = {
 }
 
 
-def _index(*motifs: str) -> list[tuple[str, str]]:
-    """(mode, chemin) des fichiers SUIVIS — l'index, pas le disque du poste."""
-    sortie = subprocess.run(
-        ["git", "ls-files", "-s", "--", *motifs],
-        cwd=RACINE,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
-    return [(ligne.split()[0], ligne.split("\t")[1]) for ligne in sortie.splitlines()]
-
-
 def test_security_md_ne_cite_que_la_majeure_servie():
     version = json.loads((RACINE / "front" / "package.json").read_text(encoding="utf-8"))
     majeure = version["version"].split(".")[0]
@@ -63,7 +51,7 @@ def test_security_md_ne_cite_que_la_majeure_servie():
 
 
 def test_aucune_sortie_d_outil_versionnee_a_la_racine_du_front():
-    fichiers = [c for _, c in _index("front/*.txt", "front/*.log") if c.count("/") == 1]
+    fichiers = [c for _, c in index_versionne("front/*.txt", "front/*.log") if c.count("/") == 1]
     assert not fichiers, (
         f"Sortie d'outil versionnée à la racine de front/ : {fichiers} — la retirer "
         "et l'ajouter au .gitignore"
@@ -75,8 +63,10 @@ def test_les_py_de_poste_ne_sont_pas_executables():
     #  appelés par `python scripts/ci/…` — la récidive de #1607 dans le dossier
     #  voisin, que ce test ne lisait pas.
     for motif in ("scripts/poste/*.py", "scripts/ci/*.py"):
-        assert len(_index(motif)) >= 3, f"`{motif}` ne rend aucun .py — le motif ne voit plus rien"
-    fichiers = _index("scripts/poste/*.py", "scripts/ci/*.py")
+        assert len(index_versionne(motif)) >= 3, (
+            f"`{motif}` ne rend aucun .py — le motif ne voit plus rien"
+        )
+    fichiers = index_versionne("scripts/poste/*.py", "scripts/ci/*.py")
     executables = [c for mode, c in fichiers if mode != "100644"]
     assert not executables, (
         f"{executables} : un .py de scripts/poste ou scripts/ci s'appelle par `python …` — "
@@ -85,7 +75,7 @@ def test_les_py_de_poste_ne_sont_pas_executables():
 
 
 def test_tout_executable_porte_set_u_ou_se_declare():
-    executables = [c for mode, c in _index("*.sh") if mode == "100755"]
+    executables = [c for mode, c in index_versionne("*.sh") if mode == "100755"]
     assert len(executables) >= 10, "trop peu d'exécutables lus — cas zéro"
     sans = {
         c
@@ -126,7 +116,9 @@ def test_une_copie_du_env_ne_se_versionne_pas_mais_le_gabarit_si():
     assert not _ignore(".env.example"), (
         "`.env.example` est ignoré : le gabarit d'installation ne serait plus versionné"
     )
-    assert ".env.example" in _index(".env.example")[0][1], "`.env.example` n'est plus suivi"
+    assert ".env.example" in index_versionne(".env.example")[0][1], (
+        "`.env.example` n'est plus suivi"
+    )
 
 
 #: Fournisseurs de messagerie publics : une adresse de test sur l'un d'eux peut
@@ -166,7 +158,7 @@ def test_la_sonde_de_boites_reelles_distingue_le_reel_du_fictif():
 def test_aucune_adresse_de_test_sur_un_fournisseur_reel():
     fichiers = [
         chemin
-        for _, chemin in _index("api/tests", "front/e2e")
+        for _, chemin in index_versionne("api/tests", "front/e2e")
         if chemin.endswith((".py", ".ts", ".mjs", ".json", ".html", ".txt", ".eml"))
         and chemin != CE_FICHIER
     ]
@@ -212,7 +204,7 @@ FICHIERS_EXPLOITATION_ATTENDUS = 47
 
 def _fichiers_avec_identifiants_exploitation() -> list[str]:
     chemins = []
-    for _, chemin in _index():
+    for _, chemin in index_versionne():
         if chemin == CE_FICHIER:
             continue
         contenu = (RACINE / chemin).read_text(encoding="utf-8", errors="replace")

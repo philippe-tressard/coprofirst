@@ -399,8 +399,10 @@ LECTEURS_DU_DEPOT = frozenset(
         "routes_qui_atteignent",
         "atteint",
         #  La portée vue par git (`conftest`, #2939) : un balayage qui y passe pour
-        #  ne plus lire `.claude/worktrees/` reste un balayage (#3241).
+        #  ne plus lire `.claude/worktrees/` reste un balayage (#3241). C'est la
+        #  seule lecture de git ls-files des tests (#3284).
         "fichiers_versionnes",
+        "index_versionne",
         "scripts_shell_versionnes",
     }
 )

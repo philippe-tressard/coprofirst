@@ -31,6 +31,7 @@ import subprocess
 import pytest
 
 from tests.aides_compose import RACINE, lire_yaml
+from tests.conftest import fichiers_versionnes
 
 DOCKERFILE = RACINE / "infra" / "Dockerfile.utilitaire"
 LIB = RACINE / "scripts" / "lib" / "lib-image-utilitaire.sh"
@@ -102,9 +103,7 @@ def test_dependabot_lit_son_dossier():
 
 
 def _fichiers_suivis() -> list[str]:
-    sortie = subprocess.run(
-        ["git", "ls-files", "--", *PORTEE], cwd=RACINE, capture_output=True, text=True, check=True
-    ).stdout.split()
+    sortie = fichiers_versionnes(*PORTEE, relatifs=True)
     assert len(sortie) > 100, "la portée n'est pas lue en entier"  # cas zéro
     return sortie
 
