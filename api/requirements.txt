@@ -51,7 +51,7 @@ dkimpy==1.1.8
 #  Les signatures Ed25519 du registre des installations (`app/registre/signature`,
 #  #1877). Déjà dans l'image par `fastapi-mail`, à la même version : épinglé ici
 #  parce que le code l'importe désormais directement (#1048). Apache-2.0 ou BSD.
-cryptography==50.0.2
+cryptography==51.0.0
 dnspython==2.9.2
 Pillow==13.0.0
 #  Les photos HEIC/HEIF d'iPhone (#2389), DÉCODÉES seulement. 🔴 Dans l'image, ce
