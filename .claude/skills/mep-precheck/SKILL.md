@@ -134,10 +134,16 @@ relance la veille. ⚠️ GitHub supprime `dev` **après** la fusion, de façon
 asynchrone : lue une seconde après, elle est encore là — le conducteur attend le
 fait (`attendre_dev_supprimee`, délai borné), relit chaque PR reciblée et s'arrête
 en la nommant si elle n'est pas sur `dev` (#2676, vécu à la v3.86.0).
+⚠️ GitHub peut ne lancer **aucun** workflow `pull_request` sur une PR (#3289, 07/12) :
+restée sans check au-delà de `SEUIL_SANS_RUN_MIN`, et sans aucun run pour sa tête, la PR
+est fermée puis rouverte **une** fois, journalisé et consigné dans l'état ; toujours sans
+run ensuite, le conducteur s'arrête en le disant (`attendre_checks`, #3290). Une lecture
+des runs en échec ne vaut jamais « zéro run ».
 **Tué, il se relance avec les mêmes arguments** : son état
 (`conduite-mep.etat`) et son verrou vivent dans le répertoire git commun, et chaque
 étape vérifie son fait avant d'agir. Ses décisions sont des fonctions pures de
-`scripts/lib/lib-mep-conduite.sh` (`--selftest`, job `test-scripts`).
+`scripts/lib/lib-mep-conduite.sh` et, pour l'attente des checks,
+`scripts/lib/lib-mep-attente.sh` (`--selftest`, job `test-scripts`).
 
 🔴 **La version se pose À LA MEP, plus dans le lot** (#2631) : `conduire-mep.sh` la
 calcule de `main` et des préfixes des commits du train (`feat` → mineure, `!` →

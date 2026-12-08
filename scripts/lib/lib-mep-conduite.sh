@@ -26,6 +26,11 @@ if ! declare -F rang_attendu >/dev/null 2>&1; then
   # shellcheck source=lib-verdicts-mep.sh
   . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-verdicts-mep.sh"
 fi
+#  `verdict_fusion` et l'attente des checks d'une PR (#3290) : leur module.
+if ! declare -F verdict_fusion >/dev/null 2>&1; then
+  # shellcheck source=lib-mep-attente.sh
+  . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-mep-attente.sh"
+fi
 #  `verdict_trace_precheck` (#2908) : la règle du pré-check, partagée avec le hook.
 if ! declare -F verdict_trace_precheck >/dev/null 2>&1; then
   # shellcheck source=lib-depot.sh
@@ -114,22 +119,6 @@ verdict_titre_train() {
   case "${1:-}:${2:-}" in
     *inconnu*|:*|*:) echo INCONNU ;;
     *) [ "$1" = "$2" ] && echo OK || echo FAIL ;;
-  esac
-}
-
-# verdict_fusion nb_checks en_cours rouges etat_github → FUSIONNER | ATTENDRE | STOP
-#  🔴 `UNKNOWN` n'est pas un état : c'est GitHub qui calcule encore. Le conducteur du
-#  10/11 fusionnait sur la seule fin des checks ; la fusion ne se décide plus que sur
-#  `CLEAN`. Une mesure vide fait attendre — le délai de l'appelant tranche.
-verdict_fusion() {
-  local nb="${1:-}" cours="${2:-}" rouges="${3:-}" etat="${4:-}"
-  case "$nb$cours$rouges" in ""|*[!0-9]*) echo ATTENDRE; return ;; esac
-  [ "$rouges" -gt 0 ] && { echo STOP; return; }
-  { [ "$nb" -eq 0 ] || [ "$cours" -gt 0 ]; } && { echo ATTENDRE; return; }
-  case "$etat" in
-    CLEAN)                   echo FUSIONNER ;;
-    UNKNOWN|"")              echo ATTENDRE ;;
-    *)                       echo STOP ;;   # BLOCKED, DIRTY, BEHIND, UNSTABLE, DRAFT…
   esac
 }
 
@@ -330,14 +319,6 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   t "titre du rang du train"                   OK      verdict_titre_train minor minor
   t "titre fix sur un train feat"              FAIL    verdict_titre_train patch minor
   t "rang du titre inconnu"                    INCONNU verdict_titre_train inconnu minor
-  t "verts et CLEAN : fusionner"               FUSIONNER verdict_fusion 24 0 0 CLEAN
-  t "🔴 verts mais UNKNOWN (10/11) : attendre"  ATTENDRE  verdict_fusion 24 0 0 UNKNOWN
-  t "un check en cours"                        ATTENDRE  verdict_fusion 24 1 0 CLEAN
-  t "aucun check encore"                       ATTENDRE  verdict_fusion 0 0 0 CLEAN
-  t "un rouge : stop"                          STOP      verdict_fusion 24 0 1 UNSTABLE
-  t "conflit : stop"                           STOP      verdict_fusion 24 0 0 DIRTY
-  t "brouillon : stop"                         STOP      verdict_fusion 24 0 0 DRAFT
-  t "mesure vide : attendre, jamais fusionner" ATTENDRE  verdict_fusion "" "" "" ""
   t "02:00 dans la fenêtre"                    oui     dans_fenetre 02:00
   t "01:30 inclus"                             oui     dans_fenetre 01:30
   t "04:30 exclu"                              non     dans_fenetre 04:30
@@ -430,7 +411,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   t "tête du lot illisible"                   REFUS   premier_mot "$(verdict_trace_precheck "$H 1000" "" 1600 "")"
   t "la raison nomme les deux commits"        "REFUS: pré-check passé sur bbbbbbb…, or c'est aaaaaaa… qui part" verdict_trace_precheck "$AUTRE 1000" "$H" 1600 non
   if [ "$echecs" -eq 0 ]; then
-    echo "✓ conducteur de MEP : fusion sur CLEAN seulement, fenêtre de bascule, version du train, reprise, PR fermée à la main jamais rouverte."
+    echo "✓ conducteur de MEP : fenêtre de bascule, version du train, reprise, PR fermée à la main jamais rouverte."
     exit 0
   fi
   echo "✗ $echecs décision(s) du conducteur en défaut."
