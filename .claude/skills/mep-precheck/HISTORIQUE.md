@@ -421,3 +421,20 @@ ici et pas après.
 fusion, le script concluait « MEP NON AUTORISÉE » sur une MEP réussie, et il
 fallait savoir lesquels de ses échecs ne comptaient pas. Une consigne pour lire
 AUTOUR d'un verdict faux est un contrôle qu'on finit par ne plus lire.
+
+## Le conducteur — une PR sans aucun run (07/12/2026, #3290)
+
+`conduire-mep.sh` a créé la PR `dev → main` #3289 (v3.134.4) à 20:27, puis attendu
+**90 minutes** une PR à zéro check (`UNKNOWN`, puis `BLOCKED`) avant de s'arrêter sur le
+délai. GitHub n'avait déclenché aucun workflow `pull_request` sur la tête `6abd069` ;
+seul CodeQL (configuration par défaut, événement `dynamic`) avait tenté de partir, en
+`startup_failure`. La page d'état de GitHub : tout opérationnel. `gh pr close 3289 && gh pr reopen
+3289` a lancé les trois workflows en moins de 45 s.
+
+Le défaut : « zéro check » rendait `ATTENDRE` sans autre borne que le délai global, si
+bien qu'une PR dont aucun run n'existe était indiscernable d'une PR dont les checks
+arrivent. D'ordinaire le premier run part 3 à 6 s après la création de la PR (sept PR
+vers `main` relues le 08/12) : le seuil de quelques minutes laisse une large marge.
+Le conducteur lit désormais les runs de la tête, relance une fois, puis s'arrête en
+nommant le remède. Le banc d'essai a trouvé au passage qu'un seuil nul faisait relancer
+sur une lecture illisible : la relance exige une lecture « 0 check ».

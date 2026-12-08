@@ -725,6 +725,9 @@ jobs:
           # Le conducteur de MEP (#2631) : fusion sur CLEAN seulement (jamais UNKNOWN),
           # fenêtre de bascule confrontée à la crontab, version du train, reprise.
           bash scripts/lib/lib-mep-conduite.sh      --selftest
+          # L'attente des checks (#3290) : une PR sans aucun run, rouverte une fois,
+          # puis stop ; une lecture des runs en échec ne déclenche jamais la relance.
+          bash scripts/lib/lib-mep-attente.sh       --selftest
           # …et le relais du script, qui doit charger la même bibliothèque.
           bash scripts/poste/conduire-mep.sh        --selftest
           # L'exception DATÉE d'un point du pré-check : vérifiée par le point, FAIL

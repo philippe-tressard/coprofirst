@@ -7,7 +7,13 @@ l'étaient le 23/11/2026, et faisaient croire des montées encore en attente.
 
 Le contrôle lit chaque script suivi par git (`scripts/`, `.githooks/`,
 `.github/`) : une ligne qui ferme une PR par `gh pr close` — commande shell ou
-liste d'arguments Python — porte `--delete-branch` sur la même instruction.
+liste d'arguments Python, ou par l'enveloppe `g` du conducteur de MEP — porte
+`--delete-branch` sur la même instruction.
+
+Exception de FORME, pas de fichier : une fermeture suivie d'une réouverture
+(`pr reopen` dans les lignes qui suivent) relance les workflows d'une PR dont
+GitHub a perdu l'événement (#3290). La PR survit : sa branche — `dev` pour la PR
+vers `main` — doit survivre aussi.
 """
 
 from __future__ import annotations
@@ -20,8 +26,11 @@ from tests.conftest import fichiers_versionnes
 RACINE = pathlib.Path(__file__).resolve().parents[2]
 PORTEE = ("scripts", ".githooks", ".github")
 
-#: `gh pr close`, écrit en shell (`gh pr close 12`) ou en liste (`['gh', 'pr', 'close', …]`).
-FERMETURE = re.compile(r"""\bgh['"]?\s*,?\s*['"]?pr['"]?\s*,?\s*['"]?close\b""")
+#: `gh pr close`, écrit en shell (`gh pr close 12`), par l'enveloppe `g` de
+#: `conduire-mep.sh` (`g pr close 12`) ou en liste (`['gh', 'pr', 'close', …]`).
+FERMETURE = re.compile(r"""\bgh?['"]?\s*,?\s*['"]?pr['"]?\s*,?\s*['"]?close\b""")
+#: La réouverture qui fait d'une fermeture une RELANCE (#3290).
+REOUVERTURE = re.compile(r"""\bpr['"]?\s*,?\s*['"]?reopen\b""")
 
 
 def fermetures_sans_suppression(texte: str) -> list[int]:
@@ -37,6 +46,7 @@ def fermetures_sans_suppression(texte: str) -> list[int]:
         if FERMETURE.search(ligne)
         and not ligne.lstrip().startswith("#")
         and "--delete-branch" not in " ".join(lignes[i : i + 3])
+        and not REOUVERTURE.search(" ".join(lignes[i : i + 3]))
     ]
 
 
@@ -54,6 +64,11 @@ def test_le_controle_sait_REFUSER():
     assert fermetures_sans_suppression("gh pr close 12 --delete-branch") == []
     assert fermetures_sans_suppression("run(['gh', 'pr', 'close', n,\n '--delete-branch'])") == []
     assert fermetures_sans_suppression("# gh pr close : à la main") == []
+    #  #3290 : l'enveloppe `g` du conducteur est lue ; la relance (fermer, ROUVRIR) garde sa branche.
+    assert fermetures_sans_suppression('agir "x" g pr close "$n" >/dev/null') == [1]
+    assert fermetures_sans_suppression('g pr close "$n"\ng pr reopen "$n"') == []
+    assert fermetures_sans_suppression("gh pr close 7 && gh pr reopen 7") == []
+    assert fermetures_sans_suppression("g pr close 7\n:\n:\ng pr reopen 7") == [1]
 
 
 def test_toute_fermeture_de_pr_emporte_sa_branche():
