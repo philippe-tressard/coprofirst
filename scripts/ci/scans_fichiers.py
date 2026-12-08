@@ -69,7 +69,17 @@ def verdict(mode, donnees, consigne_bom='autre'):
     return None
 
 
+#  Les scripts shell du dépôt, hooks git compris : la portée des contrôles de scripts (#3287).
+SCRIPTS_SHELL = ['*.sh', '.githooks/*']
+
+
 def fichiers_versionnes(globs, racine='.'):
+    """Les fichiers SUIVIS par git qui répondent à `globs` — `[]` : tout le dépôt.
+
+    La porte des outils de `scripts/ci` vers `git ls-files` (#3287) : un `ls-files`
+    écrit ailleurs dans `scripts/ci/*.py` est refusé (🔒 `test_aides_de_tests_source_unique`).
+    `-z` : un chemin que git citerait (accent, espace) n'est pas perdu. Un échec de git
+    lève `CalledProcessError` : à l'appelant d'en faire un INCONNU s'il en a un."""
     sortie = subprocess.run(['git', '-C', racine, 'ls-files', '-z', '--', *globs],
                             capture_output=True, check=True).stdout
     return [os.fsdecode(p) for p in sortie.split(b'\0') if p]
