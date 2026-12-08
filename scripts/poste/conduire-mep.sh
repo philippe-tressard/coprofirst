@@ -21,8 +21,10 @@
 #  là où il en était en le relançant avec les mêmes arguments. Un verrou empêche
 #  deux conducteurs ; celui d'un conducteur mort se reprend seul.
 #
-#  Les DÉCISIONS sont des fonctions pures de `scripts/lib/lib-mep-conduite.sh`,
-#  éprouvées par `--selftest` dans le job `test-scripts`. Ce script mesure et agit.
+#  Les DÉCISIONS sont des fonctions pures de `scripts/lib/lib-mep-conduite.sh` et,
+#  pour l'attente des checks (dont la PR sans aucun run, rouverte une fois : #3290),
+#  de `scripts/lib/lib-mep-attente.sh` — éprouvées par leur `--selftest` dans le job
+#  `test-scripts`. Ce script mesure et agit.
 #
 #  Usage :
 #    bash scripts/poste/conduire-mep.sh --lot <n°|-> --titre "<préfixe>: {version} — …" \
@@ -45,6 +47,7 @@ poste_gnu_poser "$@"   # macOS : les outils GNU en tête du PATH, comme Git Bash
 
 RACINE_DEPOT="$(cd "$(dirname "$0")/../.." && pwd)"
 if [ "${1:-}" = "--selftest" ]; then
+  bash "$RACINE_DEPOT/scripts/lib/lib-mep-attente.sh" --selftest || exit 1
   exec bash "$RACINE_DEPOT/scripts/lib/lib-mep-conduite.sh" --selftest
 fi
 cd "$RACINE_DEPOT" || exit 1
@@ -58,6 +61,9 @@ RPI2="${RPI2:-$(noeud_ssh rpi2)}"
 DELAI_CHECKS_MIN=${DELAI_CHECKS_MIN:-90}     # la CI d'une PR : ~20 min, « Images » comprise
 DELAI_DEPLOYE_MIN=${DELAI_DEPLOYE_MIN:-60}   # images de la CI ~15 min, secours local à 30 min
 PAUSE_S=${PAUSE_S:-60}
+#  Une PR sans AUCUN check au-delà de ce délai : ses runs se lisent, et aucun → relance
+#  (#3290). D'ordinaire le premier run part 3 à 6 s après la création de la PR.
+SEUIL_SANS_RUN_MIN=${SEUIL_SANS_RUN_MIN:-5}
 ESSAIS_DEV=${ESSAIS_DEV:-24}; PAUSE_DEV_S=${PAUSE_DEV_S:-5}   # suppression asynchrone de dev : 2 min au plus (#2676)
 
 LOT=""; TITRE=""; CORPS=""; A_BLANC=""
@@ -104,21 +110,58 @@ checks_pr()    { g pr view "$1" --json statusCheckRollup,mergeStateStatus \
                    --jq "[$COMPTES_CHECKS_JQ, .mergeStateStatus] | map(tostring) | join(\" \")" 2>/dev/null; }
 synchroniser() { timeout -k 5 60 git fetch -q origin --prune 2>/dev/null || dire "fetch en échec — la suite lit l'état d'avant"; }
 
-# attendre_fusionnable n° [une] → 0 quand FUSIONNER ; STOP sur un rouge ou un état bloquant
+# consigne clé n° → oui | non : l'état du conducteur consigne-t-il `clé` pour la PR n° ?
+consigne() { local _s; _s=$(sed -n "s/^$1=//p" "$ETAT" 2>/dev/null || true)
+             grep -qE "^$2( |\$)" <<<"$_s" && echo oui || echo non; }
+
+#  Les lecteurs et le geste de `attendre_checks` (lib-mep-attente.sh), sur la PR `$CIBLE`.
+#  Elle les appelle dans une substitution : tout ce qu'ils disent part sur stderr — pour
+#  garder la trace d'une conduite, rediriger les deux (`… > conduite.log 2>&1`).
+lire_checks_cible() { checks_pr "$CIBLE"; }
+lire_runs_cible() {   # le nombre de runs `pull_request` de la tête ; vide si illisible
+  local tete; tete=$(g pr view "$CIBLE" --json headRefOid --jq .headRefOid 2>/dev/null)
+  [ -n "$tete" ] && g run list --commit "$tete" --event pull_request --limit 50 \
+                      --json databaseId --jq length 2>/dev/null
+}
+journal_cible() { dire "PR #$CIBLE : $*" >&2; }
+#  🔴 Fermer puis rouvrir : l'événement `reopened` relance les workflows (#3290). Consigné
+#  AVANT de fermer — une seule relance par PR, même si le conducteur est tué et relancé.
+relancer_cible() {
+  { local tete; tete=$(g pr view "$CIBLE" --json headRefOid --jq .headRefOid 2>/dev/null)
+    etat_ecrire relance "$CIBLE ${tete:-?}"
+    agir "PR #$CIBLE fermée : aucun run pull_request pour ${tete:0:8} (#3290)" g pr close "$CIBLE" >/dev/null || return 1
+    agir "PR #$CIBLE rouverte : l'événement reopened relance ses workflows" g pr reopen "$CIBLE" >/dev/null || return 1
+    [ -n "$A_BLANC" ] && return 0
+    [ "$(etat_pr "$CIBLE" | cut -d' ' -f1)" = OPEN ] || return 1
+    etat_ecrire rouverte "$CIBLE"; } >&2
+}
+
+# reprendre_relance n° etat — un conducteur tué entre la fermeture et la réouverture
+#  laisse une PR fermée par lui : elle se rouvre. Toute autre PR fermée reste fermée.
+reprendre_relance() {
+  local n=$1
+  [ "$(reprise_relance "${2:-}" "$(consigne relance "$n")" "$(consigne rouverte "$n")")" = ROUVRIR ] || return 0
+  agir "PR #$n fermée par une relance interrompue (#3290) : rouverte" g pr reopen "$n" >/dev/null \
+    || stop "PR #$n : réouverture refusée — \`gh pr reopen $n\`, puis relancer le conducteur"
+  [ -n "$A_BLANC" ] && return 0
+  [ "$(etat_pr "$n" | cut -d' ' -f1)" = OPEN ] || stop "PR #$n non relue ouverte après sa réouverture"
+  etat_ecrire rouverte "$n"
+}
+
+# attendre_fusionnable n° [une] → 0 quand FUSIONNER ; STOP sur un rouge, un état
+#  bloquant, une PR dont aucun run ne part même après sa relance, ou le délai
 attendre_fusionnable() {
-  local n=$1 une=${2:-} i v mesure precedent=""
-  for ((i = 0; i < DELAI_CHECKS_MIN * 60 / PAUSE_S; i++)); do
-    mesure=$(checks_pr "$n"); read -r NB COURS ROUGES ETAT_GH <<<"$mesure"
-    v=$(verdict_fusion "${NB:-}" "${COURS:-}" "${ROUGES:-}" "${ETAT_GH:-}")
-    [ "$v $mesure" != "$precedent" ] && dire "PR #$n : ${NB:-?} check(s), ${COURS:-?} en cours, ${ROUGES:-?} rouge(s), état ${ETAT_GH:-?} → $v"
-    precedent="$v $mesure"
-    case "$v" in
-      FUSIONNER) return 0 ;;
-      STOP)      stop "PR #$n non fusionnable (${ROUGES:-?} rouge(s), état ${ETAT_GH:-?})" ;;
-    esac
-    [ -n "$une" ] && return 1
-    sleep "$PAUSE_S"
-  done
+  local n=$1 une=${2:-} essais v
+  CIBLE=$n; essais=$((DELAI_CHECKS_MIN * 60 / PAUSE_S)); [ -n "$une" ] && essais=1
+  v=$(attendre_checks lire_checks_cible lire_runs_cible relancer_cible journal_cible "$essais" "$PAUSE_S" \
+        "$(( (SEUIL_SANS_RUN_MIN * 60 + PAUSE_S - 1) / PAUSE_S ))" "$(consigne relance "$n")")
+  case "$v" in
+    FUSIONNER)          return 0 ;;
+    "STOP relance"*)    stop "PR #$n : ${v#STOP } — \`gh pr reopen $n\`, puis relancer le conducteur" ;;
+    "STOP aucun run"*)  stop "PR #$n : ${v#STOP } — voir la page d'état de GitHub et l'onglet Actions (workflows actifs ?), puis \`gh pr close $n && gh pr reopen $n\` et relancer le conducteur" ;;
+    STOP*)              stop "PR #$n non fusionnable (${v#STOP })" ;;
+  esac
+  [ -n "$une" ] && return 1
   stop "PR #$n : délai de $DELAI_CHECKS_MIN min dépassé"
 }
 
@@ -258,6 +301,9 @@ dire "═══ Conduite de MEP$([ -n "$A_BLANC" ] && echo " — À BLANC (rien 
 synchroniser
 PR_MAIN=$(etat_lire pr_main)
 ETAT_MEMO=""; [ -n "$PR_MAIN" ] && ETAT_MEMO=$(etat_pr "$PR_MAIN" | cut -d' ' -f1)
+if [ "$ETAT_MEMO" = CLOSED ]; then
+  reprendre_relance "$PR_MAIN" CLOSED; ETAT_MEMO=$(etat_pr "$PR_MAIN" | cut -d' ' -f1)
+fi
 ETAPE=$(etape_reprise "$ETAT_MEMO")
 [ -n "$PR_MAIN" ] && dire "état mémorisé : PR dev → main #$PR_MAIN ${ETAT_MEMO:-?} → reprise : $ETAPE"
 
@@ -267,6 +313,7 @@ if [ "$ETAPE" = TRAIN ]; then
   TITRE_LOT=""; CORPS_LOT=""
   if [ "$LOT" != "-" ]; then
     read -r ST BASE <<<"$(etat_pr "$LOT")"
+    if [ "${ST:-}" = CLOSED ]; then reprendre_relance "$LOT" CLOSED; read -r ST BASE <<<"$(etat_pr "$LOT")"; fi
     [ "${BASE:-}" = dev ] || stop "la PR #$LOT vise « ${BASE:-?} », pas dev"
     case "${ST:-}" in
       MERGED) dire "lot #$LOT déjà fusionné dans dev" ;;
