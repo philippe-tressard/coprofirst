@@ -8,7 +8,7 @@ bombe à retardement : son verdict change sans qu'aucun code change. Le 26/10/20
 toute session, tombait sur le job `test-scripts` sans lien avec son lot
 (`standards/04` : une décision se teste sur une date INJECTÉE).
 
-Trois formes sont refusées, dans les `*.sh` versionnés (commentaires exclus) :
+Trois formes sont refusées, dans les `*.sh` versionnés et les hooks git (commentaires exclus) :
   A. une CONSTANTE datée (`NOM=2026-10-25`) dans un fichier qui lit aussi l'horloge
      réelle — c'est la forme exacte du 26/10 ;
   B. un littéral daté et une lecture de l'horloge réelle sur la MÊME ligne ;
@@ -29,7 +29,12 @@ Usage : horloge_autotests.py
 import os
 import re
 import subprocess
+import pathlib
 import sys
+
+#  `python -I` ne met pas le dossier du script dans le chemin : la porte s'y importe.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from scans_fichiers import SCRIPTS_SHELL, fichiers_versionnes  # noqa: E402
 
 #  « chemin » → raison. Vide : aucun script ne mêle constante datée et horloge réelle.
 EXCEPTIONS = {}
@@ -66,14 +71,8 @@ def juger(chemin, texte):
     return fautes
 
 
-def fichiers(racine='.'):
-    sortie = subprocess.run(['git', '-C', racine, 'ls-files', '-z', '--', '*.sh'],
-                            capture_output=True, check=True).stdout
-    return [os.fsdecode(p) for p in sortie.split(b'\0') if p]
-
-
 def verifier(racine='.', ecrire=print):
-    chemins = fichiers(racine)
+    chemins = fichiers_versionnes(SCRIPTS_SHELL, racine)
     if len(chemins) < MINIMUM:
         ecrire(f"::error::{len(chemins)} script(s) lu(s) (minimum {MINIMUM}) — le motif git est cassé,"
                " un contrôle qui ne lit presque rien ne prouve rien")

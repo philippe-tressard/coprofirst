@@ -12,8 +12,9 @@ qui ne voyait pas les hooks git, `__pycache__` exclu ou non.
 ## Ce que ce fichier refuse
 
 Chaque motif de `MOTIFS` ne s'écrit que dans son aide. Ailleurs, il est une
-copie. Une exception se DÉCLARE (`EXCEPTIONS`, avec sa raison) et le contrôle
-échoue si elle cesse de servir.
+copie. Un motif balaie les `*.py` de son dossier : `api/tests/`, ou `scripts/ci/`
+pour les outils de la CI, qui ont leur propre porte (#3287). Une exception se
+DÉCLARE (`EXCEPTIONS`, avec sa raison) et le contrôle échoue si elle cesse de servir.
 """
 
 from __future__ import annotations
@@ -25,8 +26,10 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from tests.aides_sources import empreinte_du_corps
+from tests.conftest import racine_depot
 
 TESTS = pathlib.Path(__file__).resolve().parent
+SCRIPTS_CI = racine_depot() / "scripts" / "ci"
 CE_FICHIER = pathlib.Path(__file__).name
 
 
@@ -36,6 +39,12 @@ class Motif:
     regex: re.Pattern
     aide: str | None  #: le seul fichier où il s'écrit — None : nulle part
     remede: str
+    dossier: pathlib.Path = TESTS  #: ce qu'il balaie : les `*.py` de ce dossier
+
+
+#  `git ls-files` écrit à la main : un appel en liste (`'ls-files'`) ou en ligne
+#  (`"git ls-files …"`). Les deux dossiers ont chacun leur porte (#3284, #3287).
+_LS_FILES = re.compile(r"[\"'](?:git\s+)?ls-files\b")
 
 
 MOTIFS = (
@@ -146,10 +155,20 @@ MOTIFS = (
         #  le rejeu au poste ne jouait pas `test_hotes_fictifs`, et un vrai domaine
         #  en commentaire a coûté un tour de CI de 20 min (#3284). Par la porte,
         #  le test est reconnu (`aides_sources.LECTEURS_DU_DEPOT`).
-        re.compile(r"[\"'](?:git\s+)?ls-files\b"),
+        _LS_FILES,
         "conftest.py",
         "`conftest.fichiers_versionnes(*motifs, relatifs=True)` ; le mode suivi : "
         "`conftest.index_versionne(*motifs)`",
+    ),
+    Motif(
+        "portée de git lue à la main dans scripts/ci",
+        #  Quatre outils de la CI l'écrivaient chacun à sa façon : l'un levait, l'autre
+        #  rendait INCONNU, les portées divergeaient (#3287). `api/tests` et
+        #  `scripts/ci` ne partagent aucun module : chacun a sa porte.
+        _LS_FILES,
+        "scans_fichiers.py",
+        "`scans_fichiers.fichiers_versionnes(globs, racine)` — `[]` : tout le dépôt",
+        SCRIPTS_CI,
     ),
 )
 
@@ -174,8 +193,8 @@ EXCEPTIONS: dict[tuple[str, str], str] = {
 }
 
 
-def _fichiers() -> list[pathlib.Path]:
-    return sorted(p for p in TESTS.glob("*.py") if p.name != CE_FICHIER)
+def _fichiers(dossier: pathlib.Path = TESTS) -> list[pathlib.Path]:
+    return sorted(p for p in dossier.glob("*.py") if p.name != CE_FICHIER)
 
 
 def _ecarts(motif: Motif, fichiers) -> list[str]:
@@ -189,23 +208,28 @@ def _ecarts(motif: Motif, fichiers) -> list[str]:
     return ecarts
 
 
-def _textes():
-    return [(p.name, p.read_text(encoding="utf-8")) for p in _fichiers()]
+def _textes(dossier: pathlib.Path = TESTS):
+    return [(p.name, p.read_text(encoding="utf-8")) for p in _fichiers(dossier)]
 
 
 def test_aucune_aide_n_est_recopiee():
-    textes = _textes()
+    textes = {d: _textes(d) for d in {m.dossier for m in MOTIFS}}
     fautes = [
-        f"• {m.nom} — {', '.join(e)}\n    → {m.remede}" for m in MOTIFS if (e := _ecarts(m, textes))
+        f"• {m.nom} — {', '.join(e)}\n    → {m.remede}"
+        for m in MOTIFS
+        if (e := _ecarts(m, textes[m.dossier]))
     ]
     assert not fautes, "Aides de test recopiées hors de leur module :\n" + "\n".join(fautes)
 
 
 def test_le_controle_voit_ses_motifs():
     """Cas zéro : chaque aide porte bien son propre motif, et la portée lit des fichiers."""
-    textes = dict(_textes())
-    assert len(textes) > 200, "la portée ne lit presque rien : le dossier des tests a bougé"
-    muets = [m.nom for m in MOTIFS if m.aide and not m.regex.search(textes.get(m.aide, ""))]
+    textes = {d: dict(_textes(d)) for d in {m.dossier for m in MOTIFS}}
+    assert len(textes[TESTS]) > 200, "la portée ne lit presque rien : le dossier des tests a bougé"
+    assert len(textes[SCRIPTS_CI]) > 10, "la portée ne lit presque rien : scripts/ci a bougé"
+    muets = [
+        m.nom for m in MOTIFS if m.aide and not m.regex.search(textes[m.dossier].get(m.aide, ""))
+    ]
     assert not muets, f"motif(s) qui ne reconnaissent plus leur propre aide : {muets}"
 
 
@@ -228,6 +252,9 @@ def test_le_controle_sait_REFUSER():
         "portée des scripts shell": 'racine.rglob("*.sh")',
         "portée des consignes lue sur le disque": '(_RACINE / ".claude" / "skills").rglob("*.md")',
         "portée de git lue à la main": 'subprocess.run(["git", "ls-files", "-z"], cwd=RACINE)',
+        "portée de git lue à la main dans scripts/ci": (
+            "subprocess.run(['git', '-C', racine, 'ls-files', '-z', '--', '*.sh'], check=True)"
+        ),
     }
     assert set(forges) == {m.nom for m in MOTIFS}, "un motif n'a pas son extrait forgé"
     muets = [m.nom for m in MOTIFS if not _ecarts(m, [("test_forge.py", forges[m.nom])])]
@@ -235,12 +262,11 @@ def test_le_controle_sait_REFUSER():
 
 
 def test_chaque_exception_sert_encore():
-    textes = dict(_textes())
     par_nom = {m.nom: m for m in MOTIFS}
     mortes = [
         f"{nom} / {fichier}"
         for (nom, fichier) in EXCEPTIONS
-        if not par_nom[nom].regex.search(textes.get(fichier, ""))
+        if not par_nom[nom].regex.search(dict(_textes(par_nom[nom].dossier)).get(fichier, ""))
     ]
     assert not mortes, f"exception(s) qui ne servent plus — à retirer : {mortes}"
 

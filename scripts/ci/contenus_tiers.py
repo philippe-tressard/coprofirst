@@ -47,6 +47,7 @@ sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 import licences_politique as politique  # noqa: E402
 from licences_spdx import identifiants  # noqa: E402
+from scans_fichiers import fichiers_versionnes  # noqa: E402
 
 RACINE = pathlib.Path(__file__).resolve().parents[2]
 #: Un tracé plus court (« M12 5v14 ») se retrouve dans des dessins sans lien.
@@ -143,13 +144,12 @@ def verifier_presence(contenu: dict, traces: set[str], textes: dict[str, str]) -
 
 
 def textes_versionnes() -> dict[str, str]:
-    sortie = subprocess.run(["git", "ls-files", "-z"], cwd=RACINE, capture_output=True, check=False)
-    if sortie.returncode != 0:
-        raise Inconnu("`git ls-files` a échoué")
+    try:
+        chemins = fichiers_versionnes([], RACINE)
+    except subprocess.CalledProcessError as e:
+        raise Inconnu("`git ls-files` a échoué") from e
     textes = {}
-    for chemin in sortie.stdout.decode("utf-8").split("\0"):
-        if not chemin:
-            continue
+    for chemin in chemins:
         try:
             textes[chemin] = (RACINE / chemin).read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):

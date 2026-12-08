@@ -174,6 +174,9 @@ le seul moyen de tester une décision de bascule sans les deux RPi. Lancer : `ba
   écrite dans `ci.yml`, une commande par ligne — c'est elle que lit
   `verifier-selftests-branches.sh`). Un self-test est donc pur et indépendant : il n'écrit que
   dans son dossier jetable.
+- **Un outil Python de `scripts/ci` lit la portée de git par `scans_fichiers.fichiers_versionnes`**
+  (#3287) — jamais un `git ls-files` à lui : chaque copie avait sa portée et sa façon d'échouer
+  (🔒 « portée de git lue à la main dans scripts/ci », `test_aides_de_tests_source_unique.py`).
 - **Un autotest ne lit pas l'horloge réelle contre une date posée** (#2261, #2232) :
   `scripts/ci/horloge_autotests.py` refuse une constante datée dans un script qui lit `date +%F`
   (la date s'injecte : `${AUJOURDHUI:-$(date +%F)}`) et un âge calculé à la main ; l'âge se
