@@ -111,7 +111,8 @@ checks_pr()    { g pr view "$1" --json statusCheckRollup,mergeStateStatus \
 synchroniser() { timeout -k 5 60 git fetch -q origin --prune 2>/dev/null || dire "fetch en échec — la suite lit l'état d'avant"; }
 
 # consigne clé n° → oui | non : l'état du conducteur consigne-t-il `clé` pour la PR n° ?
-consigne() { sed -n "s/^$1=//p" "$ETAT" 2>/dev/null | grep -qE "^$2( |\$)" && echo oui || echo non; }
+consigne() { local _s; _s=$(sed -n "s/^$1=//p" "$ETAT" 2>/dev/null || true)
+             grep -qE "^$2( |\$)" <<<"$_s" && echo oui || echo non; }
 
 #  Les lecteurs et le geste de `attendre_checks` (lib-mep-attente.sh), sur la PR `$CIBLE`.
 #  Elle les appelle dans une substitution : tout ce qu'ils disent part sur stderr — pour
