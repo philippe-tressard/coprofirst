@@ -36,7 +36,12 @@ Usage : pipe_grep_quiet.py
 import os
 import re
 import subprocess
+import pathlib
 import sys
+
+#  `python -I` ne met pas le dossier du script dans le chemin : la porte s'y importe.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from scans_fichiers import SCRIPTS_SHELL, fichiers_versionnes  # noqa: E402
 
 #  « chemin » → raison. Vide : plus aucun script ne décide sur un tube vers `grep -q`.
 EXCEPTIONS = {}
@@ -80,14 +85,8 @@ def juger(texte):
     return sorted(fautes)
 
 
-def fichiers(racine='.'):
-    sortie = subprocess.run(['git', '-C', racine, 'ls-files', '-z', '--', '*.sh', '.githooks/*'],
-                            capture_output=True, check=True).stdout
-    return [os.fsdecode(p) for p in sortie.split(b'\0') if p]
-
-
 def verifier(racine='.', ecrire=print):
-    chemins = fichiers(racine)
+    chemins = fichiers_versionnes(SCRIPTS_SHELL, racine)
     if len(chemins) < MINIMUM:
         ecrire(f"::error::{len(chemins)} script(s) lu(s) (minimum {MINIMUM}) — le motif git est cassé,"
                " un contrôle qui ne lit presque rien ne prouve rien")
