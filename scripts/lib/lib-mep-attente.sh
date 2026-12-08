@@ -61,6 +61,8 @@ reprise_relance() {
 #  chaque changement. Après `seuil` lectures consécutives à ZÉRO check, les runs se
 #  lisent : aucun → une relance, une seule (`deja=oui` si l'état du conducteur en
 #  consigne une) ; encore aucun `seuil` lectures après elle → STOP qui le dit.
+#  Des runs qui existent sans qu'aucun check ne paraisse (exécuteurs en panne, run en
+#  `startup_failure`) ne se relancent pas : rouvrir n'y changerait rien, le délai tranche.
 attendre_checks() {
   local lc=$1 lr=$2 relancer=$3 journal=$4 essais=$5 pause=$6 seuil=$7 deja=${8:-non}
   local i mesure nb cours rouges etat v precedent="" zero=0 runs

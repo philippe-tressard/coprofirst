@@ -428,7 +428,7 @@ AUTOUR d'un verdict faux est un contrôle qu'on finit par ne plus lire.
 **90 minutes** une PR à zéro check (`UNKNOWN`, puis `BLOCKED`) avant de s'arrêter sur le
 délai. GitHub n'avait déclenché aucun workflow `pull_request` sur la tête `6abd069` ;
 seul CodeQL (configuration par défaut, événement `dynamic`) avait tenté de partir, en
-`startup_failure`. githubstatus : tout opérationnel. `gh pr close 3289 && gh pr reopen
+`startup_failure`. La page d'état de GitHub : tout opérationnel. `gh pr close 3289 && gh pr reopen
 3289` a lancé les trois workflows en moins de 45 s.
 
 Le défaut : « zéro check » rendait `ATTENDRE` sans autre borne que le délai global, si

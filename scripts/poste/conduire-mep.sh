@@ -114,7 +114,8 @@ synchroniser() { timeout -k 5 60 git fetch -q origin --prune 2>/dev/null || dire
 consigne() { sed -n "s/^$1=//p" "$ETAT" 2>/dev/null | grep -qE "^$2( |\$)" && echo oui || echo non; }
 
 #  Les lecteurs et le geste de `attendre_checks` (lib-mep-attente.sh), sur la PR `$CIBLE`.
-#  Elle les appelle dans une substitution : tout ce qu'ils disent part sur stderr.
+#  Elle les appelle dans une substitution : tout ce qu'ils disent part sur stderr — pour
+#  garder la trace d'une conduite, rediriger les deux (`… > conduite.log 2>&1`).
 lire_checks_cible() { checks_pr "$CIBLE"; }
 lire_runs_cible() {   # le nombre de runs `pull_request` de la tête ; vide si illisible
   local tete; tete=$(g pr view "$CIBLE" --json headRefOid --jq .headRefOid 2>/dev/null)
@@ -156,7 +157,7 @@ attendre_fusionnable() {
   case "$v" in
     FUSIONNER)          return 0 ;;
     "STOP relance"*)    stop "PR #$n : ${v#STOP } — \`gh pr reopen $n\`, puis relancer le conducteur" ;;
-    "STOP aucun run"*)  stop "PR #$n : ${v#STOP } — voir githubstatus.com et l'onglet Actions (workflows actifs ?), puis \`gh pr close $n && gh pr reopen $n\` et relancer le conducteur" ;;
+    "STOP aucun run"*)  stop "PR #$n : ${v#STOP } — voir la page d'état de GitHub et l'onglet Actions (workflows actifs ?), puis \`gh pr close $n && gh pr reopen $n\` et relancer le conducteur" ;;
     STOP*)              stop "PR #$n non fusionnable (${v#STOP })" ;;
   esac
   [ -n "$une" ] && return 1
