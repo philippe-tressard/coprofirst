@@ -71,6 +71,9 @@ class UserRead(NomServi):
     #  qui s'applique, calculé par `utils/saisie_affaire` — le front lit, ne dérive pas.
     saisie_affaire: Optional[str] = None
     saisie_affaire_effective: str = "essentielle"
+    #  La langue CHOISIE (`None` = suivre l'appareil, #3296). Celle qui s'applique dépend
+    #  de la requête : `GET /langue` la sert (`utils/langue.langue_effective`).
+    langue: Optional[str] = None
     demarche_arrivant: Optional[str] = None
     batiment_id: Optional[int] = None
     batiment_nom: Optional[str] = None  # ex. "Bât. A"

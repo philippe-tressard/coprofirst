@@ -10,8 +10,8 @@ de `PORTEES`.
 
 | Portée | Sujet | Routes ouvertes | Émis par | Échéance |
 |---|---|---|---|---|
-| `montre` | un compte (et son installation) | `GET /notifications` ; la mesure d'audience (#3195) | le téléphone connecté (`POST /montres`) | fixe, renouvelée par le téléphone |
-| `tv` | un compte (et son installation) | les routes de LECTURE du compte que la TV montre : la cloche, le Fil, la Communauté, et les fichiers qu'ils citent (#3182) ; la mesure d'audience (#3195) | l'appairage RFC 8628, confirmé par la personne depuis son profil (`POST /televisions`) | glissante : chaque lecture la repousse |
+| `montre` | un compte (et son installation) | `GET /notifications` ; la mesure d'audience (#3195) ; la langue (#3296) | le téléphone connecté (`POST /montres`) | fixe, renouvelée par le téléphone |
+| `tv` | un compte (et son installation) | les routes de LECTURE du compte que la TV montre : la cloche, le Fil, la Communauté, et les fichiers qu'ils citent (#3182) ; la mesure d'audience (#3195) ; la langue (#3296) | l'appairage RFC 8628, confirmé par la personne depuis son profil (`POST /televisions`) | glissante : chaque lecture la repousse |
 
 La portée « écran » (l'écran de hall, sans personne, #2770) est COUPÉE depuis #3183 : la
 TV d'un compte l'a remplacée. Ses lignes sont gardées, archivées (`Ecran.coupe_le`) ; son
@@ -120,9 +120,12 @@ def _sujet_tv(session: Session, tv: Television) -> Optional[Utilisateur]:
 PORTEES: dict[str, Portee] = {
     #  La cloche de la personne, en lecture (#2771, arrêté le 16/11/2026) : ni `/auth/me`,
     #  ni marquage comme lu. La même pour Apple Watch et Wear OS. Et ses pages vues, à la
-    #  mesure d'audience (#3195), rattachées au compte.
+    #  mesure d'audience (#3195), rattachées au compte. Et la langue de son interface
+    #  (#3296) : le choix du compte, rien d'autre de lui (`GET /langue`).
     "montre": Portee(
-        routes=frozenset({("GET", "/notifications"), ("POST", "/telemetry/collect")}),
+        routes=frozenset(
+            {("GET", "/notifications"), ("POST", "/telemetry/collect"), ("GET", "/langue")}
+        ),
         duree=timedelta(days=30),
         glissante=False,
         modele=JetonMontre,
@@ -136,6 +139,7 @@ PORTEES: dict[str, Portee] = {
     #  commune ailleurs. Ni `/auth/me` (le profil, ses coordonnées), ni gestes, ni écriture.
     #  Un visiteur du salon voit ce qui s'affiche : risque accepté (`standards/03` §2 bis).
     #  Seule écriture : ses pages vues, à la mesure d'audience (#3195), rattachées au compte.
+    #  Et la langue de son interface (#3296), comme la montre.
     "tv": Portee(
         routes=frozenset(
             {
@@ -148,6 +152,7 @@ PORTEES: dict[str, Portee] = {
                 ("GET", "/auth/verifier-acces"),
                 ("GET", "/uploads/{cle:path}"),
                 ("POST", "/telemetry/collect"),
+                ("GET", "/langue"),
             }
         ),
         duree=timedelta(days=30),

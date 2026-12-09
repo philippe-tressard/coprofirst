@@ -22,6 +22,9 @@
 #    · constantes-clients.json — les constantes de l'API que l'app génère (notes,
 #                           défauts, longueur d'un mot de passe, schémas de lien),
 #                           produites par `api/app/contrat/constantes_clients.py` (#2686).
+#    · glossaire.json      — le vocabulaire de copropriété en français et en anglais, un
+#                           terme anglais par terme français (`api/app/contrat/glossaire.py`,
+#                           #3296) ; servi aussi par `GET /glossaire`.
 #    · icones-svg.json     — le catalogue des tracés des pictogrammes (Lucide, le logo
 #                           WhatsApp de Simple Icons, `stairs`), que les apps dessinent
 #                           au lieu d'équivalents (#2792) ; sa provenance et ses licences
@@ -40,6 +43,7 @@
 FICHIERS_CONTRAT_DEPUIS=(
     front/tables-clients.json   # #2634
     api/app/contrat/constantes-clients.json   # #2686
+    api/app/contrat/glossaire.json   # #3296
     front/src/lib/icones-svg.json   # #2792 : le catalogue, et de quoi le déclarer
     REUSE.toml
     LICENSES/ISC.txt
@@ -107,6 +111,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
         git add -A && git commit -q -m contrat
         echo '{"tables": {}}' > front/tables-clients.json
         echo '{"constantes": {}}' > api/app/contrat/constantes-clients.json
+        echo '{"termes": {}}' > api/app/contrat/glossaire.json
         mkdir -p LICENSES && echo '{}' > front/src/lib/icones-svg.json && echo 'version = 1' > REUSE.toml
         for l in ISC MIT CC0-1.0; do echo "$l" > "LICENSES/$l.txt"; done
         git add -A && git commit -q -m tables
@@ -124,7 +129,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
         rm -rf "$s"
     }
     echo "== self-test : le contrat d'API joint à une version =="
-    essai "contrat complet : huit fichiers"                  ok    "$(commit 1)"
+    essai "contrat complet : neuf fichiers"                  ok    "$(commit 1)"
     essai "d'avant les tables et constantes : le schéma seul" ok    "$(commit 2)"
     essai "l'exportateur manque au commit : refusé"         refus "$(commit 0)"
     essai "commit d'avant le contrat : rien à joindre"        ok    "$(commit 3)"
@@ -148,7 +153,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     (cd "$DEPOT" && preparer_contrat "$(commit 1)" image "$s") >/dev/null
     #  #2686 : ni les feuilles brutes de la charte ni pages.ts ne partent (tables-clients.json
     #  les publie) — un retour de l'un d'eux dans la liste fait échouer cette ligne.
-    if [ "$(cd "$s" && ls | LC_ALL=C sort | tr '\n' ' ')" = "CC0-1.0.txt ISC.txt MIT.txt REUSE.toml constantes-clients.json icones-svg.json openapi.json tables-clients.json " ]; then
+    if [ "$(cd "$s" && ls | LC_ALL=C sort | tr '\n' ' ')" = "CC0-1.0.txt ISC.txt MIT.txt REUSE.toml constantes-clients.json glossaire.json icones-svg.json openapi.json tables-clients.json " ]; then
         echo "PASS  les noms joints : $(cd "$s" && ls | tr '\n' ' ')"
     else echo "FAIL  noms joints : $(ls "$s")"; fail=1; fi
     rm -rf "$DEPOT" "$s"

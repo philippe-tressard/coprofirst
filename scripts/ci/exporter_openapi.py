@@ -10,7 +10,8 @@
         annoncé ou une entrée requise neuve.
     python scripts/ci/exporter_openapi.py --ecrire-constantes
         régénère `api/app/contrat/constantes-clients.json`, les constantes de l'API
-        que les apps génèrent (`app/contrat/constantes_clients.py`, #2686).
+        que les apps génèrent (`app/contrat/constantes_clients.py`, #2686), et
+        `api/app/contrat/glossaire.json`, le glossaire de la copropriété (#3296).
 
 Le schéma se génère DANS le processus : importer l'application ne se connecte à
 rien (le moteur SQLAlchemy est paresseux, le démarrage — `lifespan` — ne tourne
@@ -111,9 +112,10 @@ def main() -> int:
     if args.ecrire_constantes:
         #  Les constantes publiées aux apps (#2686) : leurs modules lisent les réglages,
         #  posés ici comme pour le schéma.
-        from app.contrat.constantes_clients import juger
+        #  Le glossaire (#3296) se publie avec elles, par la même porte.
+        from app.contrat import constantes_clients, glossaire
 
-        echecs = juger(ecrire=True)
+        echecs = constantes_clients.juger(ecrire=True) + glossaire.juger(ecrire=True)
         for m in echecs:
             print(f"✗ {m}", file=sys.stderr)
         return 1 if echecs else 0

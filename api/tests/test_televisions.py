@@ -129,7 +129,7 @@ def test_la_tv_recoit_ce_que_recoit_le_telephone_du_meme_compte(moteur, role):
     contenu = _contenu(moteur, ident)
     tv = _tv(jeton_de_tv(moteur, telephone))
     chemins = _chemins(contenu["sondage"])
-    assert len(chemins) == 6, chemins
+    assert len(chemins) == 7, chemins  # dont `/langue`, la langue du compte (#3296)
     for chemin in chemins:
         attendu, recu = telephone.get(chemin), tv.get(chemin)
         assert attendu.status_code == 200, (chemin, attendu.text)
