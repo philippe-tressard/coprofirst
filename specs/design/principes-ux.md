@@ -15,7 +15,7 @@ Intégrer des médias-queries modernes (prefers-color-scheme, prefers-reduced-mo
 **Navigation mobile :**
 - Topbar hamburger fixe (hauteur 3.25 rem)
 - Menu overlay plein écran
-- Sélecteur de langue **absent** du menu mobile (interface exclusivement en français — la fonctionnalité i18n est réservée à une version ultérieure)
+- Sélecteur de langue **absent** du menu mobile : le choix FR/EN se fait au Profil (chantier bilingue #3291, langue de l'appareil par défaut)
 - Pas de sidebar latérale sur mobile
 
 **Bouton d'action page (`.page-header-btn`) sur mobile :**
@@ -49,7 +49,7 @@ Gérer les formats locaux (dates, nombres, devises).
 Générer un design compatible avec des textes longs.
 Prévoir le support RTL (right‑to‑left) si pertinent.
 
-> **État actuel :** l'application est déployée exclusivement en français. Le sélecteur FR/EN a été retiré de l'interface (menu mobile et sidebar). L'infrastructure i18n (store `locale`, labels `NAV_LABELS`) est conservée dans le code pour une activation ultérieure.
+> **État actuel :** chantier bilingue FR/EN en cours (#3291). Le français est la langue source et par défaut ; l'anglais, la seconde langue de l'interface seule (`standards/11` §8). Le serveur tient la langue de chacun (`Utilisateur.langue`, `GET /langue`) et le glossaire unique du vocabulaire de copropriété (`GET /glossaire`) ; le catalogue du navigateur vient au lot 4 (#3299). Le store `locale` et ses `NAV_LABELS` en sont l'ébauche.
 
 5. Performance
 

@@ -190,11 +190,14 @@ def compatible(ancienne, nouvelle) -> bool:
 
 
 def _rompues(ancien: dict, nouveau: dict) -> set[str]:
-    """Les constantes retirées, ou qu'une app générée avant ne lirait plus."""
+    """Les entrées retirées, ou qu'une app générée avant ne lirait plus.
+
+    L'entrée ENTIÈRE se compare : une constante (`source`, `quoi`, `valeur`) comme un
+    terme du glossaire (`fr`, `en`, `quoi`, `contrat/glossaire`, #3296) — un texte qui
+    reste un texte est lisible, seule la forme compte.
+    """
     return {
-        nom
-        for nom, t in ancien.items()
-        if nom not in nouveau or not compatible(t["valeur"], nouveau[nom]["valeur"])
+        nom for nom, t in ancien.items() if nom not in nouveau or not compatible(t, nouveau[nom])
     }
 
 
@@ -218,10 +221,10 @@ def version_suivante(version: str, ancien: dict, nouveau: dict) -> str:
     return version
 
 
-def texte(version: str, constantes: dict) -> str:
+def texte(version: str, entrees: dict, cle: str = "constantes", format_: int = FORMAT) -> str:
     return (
         json.dumps(
-            {"format": FORMAT, "version": version, "constantes": constantes},
+            {"format": format_, "version": version, cle: entrees},
             ensure_ascii=False,
             indent=2,
         )
@@ -229,21 +232,43 @@ def texte(version: str, constantes: dict) -> str:
     )
 
 
-def juger(ecrire: bool = False) -> list[str]:
-    """Le contrôle et l'écriture : rend les messages d'échec (vide = conforme)."""
-    lue = json.loads(REFERENCE.read_text(encoding="utf-8")) if REFERENCE.exists() else None
+def juger_reference(
+    reference: Path,
+    courant: dict,
+    *,
+    cle: str,
+    annonces: dict,
+    commande: str,
+    format_: int,
+    ecrire: bool = False,
+) -> list[str]:
+    """Le contrôle et l'écriture d'une référence publiée aux apps : rend les messages
+    d'échec (vide = conforme). Une pour les constantes, une pour le glossaire (#3296)."""
+    lue = json.loads(reference.read_text(encoding="utf-8")) if reference.exists() else None
     if lue is None and not ecrire:
-        return [f"{REFERENCE.name} absente : {ECRIRE}"]
-    ancien = (lue or {}).get("constantes", {})
-    courant = lire()
-    messages = refus(ancien, courant)
+        return [f"{reference.name} absente : {commande}"]
+    ancien = (lue or {}).get(cle, {})
+    messages = refus(ancien, courant, annonces)
     if messages:
         return messages
     version = version_suivante(lue["version"], ancien, courant) if lue else "1.0.0"
-    attendu = texte(version, courant)
+    attendu = texte(version, courant, cle, format_)
     if ecrire:
-        REFERENCE.write_text(attendu, encoding="utf-8")
+        reference.write_text(attendu, encoding="utf-8")
         return []
-    if REFERENCE.read_text(encoding="utf-8") != attendu:
-        return [f"{REFERENCE.name} n'est pas ce que le code produit : {ECRIRE}"]
+    if reference.read_text(encoding="utf-8") != attendu:
+        return [f"{reference.name} n'est pas ce que le code produit : {commande}"]
     return []
+
+
+def juger(ecrire: bool = False) -> list[str]:
+    """Les constantes : le contrôle et l'écriture de `constantes-clients.json`."""
+    return juger_reference(
+        REFERENCE,
+        lire(),
+        cle="constantes",
+        annonces=RETRAITS_CONSTANTES,
+        commande=ECRIRE,
+        format_=FORMAT,
+        ecrire=ecrire,
+    )

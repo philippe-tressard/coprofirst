@@ -107,6 +107,12 @@ l'app iOS génère (`app__schemas_communaute__MessageRead`) : un schéma neuf pr
   `test_nommage_francais.py`, décision du 30/10/2026, #2314 ; colonnes depuis #2954) ; un nom
   figé renommé sort de la liste. Tag OpenAPI en minuscules à
   tirets (`carnet-entretien`), préfixe de routeur au pluriel (#1056).
+- **Seconde langue d'interface, l'anglais** (#3291, `standards/11` §8) : le code reste en
+  français. La langue d'une personne se lit par `utils/langue` (`langue_effective` : son
+  choix, `Utilisateur.langue`, sinon `Accept-Language`, sinon `fr`) ; jamais l'en-tête lu à
+  la main. Un terme de copropriété traduit vient de `utils/glossaire.TERMES`, publié dans
+  `contrat/glossaire.json` (joint à la release) et servi par `GET /glossaire` ; un terme
+  retiré s'annonce dans `contrat/glossaire.RETRAITS_TERMES`.
 - **Le contrat de l'API ne recule pas sans annonce** (#2456) : l'app iOS génère son client
   depuis `openapi.json`, joint à chaque release (`scripts/ci/lib-contrat-version.sh`), jamais
   servi par le site. `api/app/contrat/reference.json` est GÉNÉRÉE par `python

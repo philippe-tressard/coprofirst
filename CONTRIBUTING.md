@@ -125,8 +125,11 @@ docs: procédure de restauration après bascule
   montant, champs de formulaire, client d'API).
 - **Migrations** : Alembic, identifiant séquentiel à quatre chiffres. Une
   migration déjà appliquée **ne se modifie jamais** — on en crée une nouvelle.
-- **Français exclusif** : interface, nommage des champs, messages de commit,
-  commentaires. Seuls les identifiants techniques imposés restent en anglais.
+- **Français** : langue source et par défaut de l'interface, nommage des champs,
+  messages de commit, commentaires. Seuls les identifiants techniques imposés restent
+  en anglais. L'**anglais** est la seconde langue de l'interface seule, en catalogue
+  de traduction aux clés françaises ; les termes de copropriété viennent du glossaire
+  unique (`api/app/utils/glossaire.py`, servi par `GET /glossaire`, #3291).
 - **Fins de ligne** : `.editorconfig` décide. Les scripts shell sont en LF sans
   marque d'ordre d'octets, et l'intégration continue le refuse autrement.
 

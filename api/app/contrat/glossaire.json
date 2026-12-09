@@ -1,0 +1,191 @@
+{
+  "format": 1,
+  "version": "1.0.0",
+  "termes": {
+    "affaire": {
+      "fr": "affaire",
+      "en": "case",
+      "quoi": "un sujet suivi de bout en bout : panne, sinistre, dossier"
+    },
+    "affiche_de_hall": {
+      "fr": "affiche de hall",
+      "en": "lobby notice",
+      "quoi": "l'avis imprimé pour le hall"
+    },
+    "ag": {
+      "fr": "AG",
+      "en": "general meeting",
+      "quoi": "l'abréviation d'« assemblée générale »"
+    },
+    "aidant": {
+      "fr": "aidant",
+      "en": "carer",
+      "quoi": "qui lit ce que reçoit une personne qu'il aide"
+    },
+    "appel_de_fonds": {
+      "fr": "appel de fonds",
+      "en": "call for funds",
+      "quoi": "la demande de paiement que le syndic adresse"
+    },
+    "assemblee_generale": {
+      "fr": "assemblée générale",
+      "en": "general meeting",
+      "quoi": "la réunion des copropriétaires qui décide"
+    },
+    "badge": {
+      "fr": "badge",
+      "en": "fob",
+      "quoi": "un badge ou une télécommande d'accès"
+    },
+    "bailleur": {
+      "fr": "bailleur",
+      "en": "landlord",
+      "quoi": "le copropriétaire qui loue son lot"
+    },
+    "batiment": {
+      "fr": "bâtiment",
+      "en": "block",
+      "quoi": "un bâtiment de la résidence (« Bât. A »)"
+    },
+    "budget_previsionnel": {
+      "fr": "budget prévisionnel",
+      "en": "forecast budget",
+      "quoi": "le budget voté pour l'exercice à venir"
+    },
+    "carnet_d_entretien": {
+      "fr": "carnet d'entretien",
+      "en": "maintenance log",
+      "quoi": "le registre des contrats et travaux de l'immeuble"
+    },
+    "charges": {
+      "fr": "charges",
+      "en": "service charges",
+      "quoi": "les dépenses communes réparties par lot"
+    },
+    "compte_rendu": {
+      "fr": "compte rendu",
+      "en": "minutes",
+      "quoi": "le relevé d'un point entre le conseil syndical et le syndic"
+    },
+    "conseil_syndical": {
+      "fr": "conseil syndical",
+      "en": "co-owners' council",
+      "quoi": "les copropriétaires élus qui assistent et contrôlent le syndic"
+    },
+    "convocation": {
+      "fr": "convocation",
+      "en": "notice of meeting",
+      "quoi": "l'avis qui convoque à l'assemblée générale"
+    },
+    "coproprietaire": {
+      "fr": "copropriétaire",
+      "en": "co-owner",
+      "quoi": "le propriétaire d'un lot"
+    },
+    "coproprietaire_occupant": {
+      "fr": "copropriétaire occupant",
+      "en": "owner-occupier",
+      "quoi": "le copropriétaire qui habite son lot"
+    },
+    "copropriete": {
+      "fr": "copropriété",
+      "en": "co-owned building",
+      "quoi": "l'immeuble divisé en lots, et ses copropriétaires"
+    },
+    "cs": {
+      "fr": "CS",
+      "en": "council",
+      "quoi": "l'abréviation de « conseil syndical »"
+    },
+    "diagnostics": {
+      "fr": "diagnostics",
+      "en": "surveys",
+      "quoi": "les diagnostics techniques obligatoires de l'immeuble"
+    },
+    "exercice": {
+      "fr": "exercice",
+      "en": "financial year",
+      "quoi": "l'année comptable de la copropriété"
+    },
+    "fonds_de_travaux": {
+      "fr": "fonds de travaux",
+      "en": "works fund",
+      "quoi": "la réserve obligatoire pour les travaux futurs"
+    },
+    "locataire": {
+      "fr": "locataire",
+      "en": "tenant",
+      "quoi": "qui habite un lot sous bail"
+    },
+    "lot": {
+      "fr": "lot",
+      "en": "unit",
+      "quoi": "une partie privative et sa quote-part des parties communes"
+    },
+    "mandataire": {
+      "fr": "mandataire",
+      "en": "letting agent",
+      "quoi": "l'agence ou le gestionnaire qui loue pour un bailleur"
+    },
+    "ordre_du_jour": {
+      "fr": "ordre du jour",
+      "en": "agenda",
+      "quoi": "les questions soumises à l'assemblée"
+    },
+    "parties_communes": {
+      "fr": "parties communes",
+      "en": "common parts",
+      "quoi": "ce qui appartient à tous : hall, toiture, escaliers"
+    },
+    "parties_privatives": {
+      "fr": "parties privatives",
+      "en": "private parts",
+      "quoi": "ce qui appartient à un seul copropriétaire"
+    },
+    "prestataire": {
+      "fr": "prestataire",
+      "en": "contractor",
+      "quoi": "l'entreprise qui intervient dans l'immeuble"
+    },
+    "proces_verbal": {
+      "fr": "procès-verbal",
+      "en": "minutes",
+      "quoi": "le compte rendu officiel d'une assemblée générale"
+    },
+    "pv": {
+      "fr": "PV",
+      "en": "minutes",
+      "quoi": "l'abréviation de « procès-verbal »"
+    },
+    "reglement_de_copropriete": {
+      "fr": "règlement de copropriété",
+      "en": "co-ownership rules",
+      "quoi": "l'acte qui fixe l'usage des parties et la répartition des charges"
+    },
+    "residence": {
+      "fr": "résidence",
+      "en": "residence",
+      "quoi": "la copropriété telle que ses habitants la nomment"
+    },
+    "resident": {
+      "fr": "résident",
+      "en": "resident",
+      "quoi": "qui habite la résidence, propriétaire ou non"
+    },
+    "resolution": {
+      "fr": "résolution",
+      "en": "resolution",
+      "quoi": "une décision soumise au vote de l'assemblée"
+    },
+    "syndic": {
+      "fr": "syndic",
+      "en": "managing agent",
+      "quoi": "le gestionnaire mandaté par la copropriété"
+    },
+    "tantiemes": {
+      "fr": "tantièmes",
+      "en": "unit entitlement",
+      "quoi": "la quote-part d'un lot, qui répartit charges et voix"
+    }
+  }
+}

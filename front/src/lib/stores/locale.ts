@@ -12,6 +12,8 @@ if (browser) {
 	locale.subscribe((v) => localStorage.setItem('hostachy_locale', v));
 }
 
+//  Les termes de copropriété suivent le glossaire unique du serveur (#3296) :
+//  conseil syndical → « council », résidence → « residence ».
 export const NAV_LABELS: Record<Locale, Record<string, string>> = {
 	fr: {
 		'/tableau-de-bord': 'Accueil',
@@ -32,7 +34,7 @@ export const NAV_LABELS: Record<Locale, Record<string, string>> = {
 	},
 	en: {
 		'/tableau-de-bord': 'Home',
-		'/residence': 'Building',
+		'/residence': 'Residence',
 		'/calendrier': 'Calendar',
 		'/tickets': 'Requests',
 		'/mon-lot': 'My units & access',
@@ -42,7 +44,7 @@ export const NAV_LABELS: Record<Locale, Record<string, string>> = {
 		'/prestataires': 'Contractors',
 		'/annuaire': 'Directory',
 		'/faq': 'FAQ',
-		'/espace-cs': 'Board space',
+		'/espace-cs': 'Council space',
 		'/admin': 'Settings',
 		'/profil': 'Profile',
 		deconnexion: 'Sign out',
