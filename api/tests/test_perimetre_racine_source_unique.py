@@ -63,6 +63,9 @@ EXCEPTIONS: dict[str, tuple[int, str]] = {
     "models/documents.py": (2, "granularité documentaire, autre axe que l'arbre"),
     "routers/documents.py": (1, "granularité documentaire, autre axe que l'arbre"),
     "seed/profils_documents.py": (7, "granularité documentaire, autre axe que l'arbre"),
+    #  Le MOT « résidence » du glossaire et sa traduction (#3296) : du vocabulaire, pas
+    #  le code d'un nœud de l'arbre.
+    "utils/glossaire.py": (1, "le terme du glossaire, pas le périmètre racine"),
 }
 
 

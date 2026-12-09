@@ -45,6 +45,7 @@ from app.utils.limiter import (
 from app.utils.etages import ETAGE_HORS_BORNES, etage_hors_bornes
 from app.utils.demandes_profil import DemandeModifRead, lire_demande
 from app.utils.lecture_utilisateur import construire_user_read
+from app.utils import langue
 from app.utils.saisie_affaire import choix_a_enregistrer
 from app.utils.verification_adresse import demander_changement_adresse
 
@@ -81,6 +82,8 @@ class MeUpdate(BaseModel):
     decor_fetes: bool | None = None
     #  « essentielle » ou « complete » — #2595.
     saisie_affaire: str | None = None
+    #  « fr », « en », ou « » pour suivre l'appareil — #3296.
+    langue: str | None = None
     demarche_arrivant: str | None = None
 
     @field_validator("nom", mode="before")
@@ -171,6 +174,9 @@ def update_me(
         #  Une préférence pour soi : elle ne change que ce que SON formulaire montre,
         #  jamais ce que le serveur accepte (#2595).
         user.saisie_affaire = choix_a_enregistrer(body.saisie_affaire)
+    if body.langue is not None:
+        #  Une préférence pour soi, lue par l'interface seule (#3296).
+        user.langue = langue.choix_a_enregistrer(body.langue)
     if body.demarche_arrivant is not None:
         if body.demarche_arrivant not in ("nouvel_arrivant", "deja_resident"):
             raise HTTPException(400, "Valeur invalide pour demarche_arrivant")

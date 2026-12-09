@@ -126,6 +126,13 @@ _PUBLICS_ASSUMES = {
     #  Les pages légales, lisibles sans compte (LCEN) : le texte rendu de la
     #  copropriété servie ; leur source et leur relecture restent à l'admin (#2065).
     ("routers/textes_legaux.py", "textes_publics"),
+    #  La langue de l'interface et le glossaire (#3296) : l'écran de connexion se rend
+    #  avant tout compte, dans la langue du navigateur. `GET /langue` rattache au compte
+    #  par `utilisateur_ou_anonyme` sans jamais refuser un visiteur, et ne rend que la
+    #  langue et le choix du demandeur ; `GET /glossaire`, le vocabulaire publié avec la
+    #  release. Ni l'une ni l'autre ne dit rien de la copropriété servie ni d'un résident.
+    ("routers/langue.py", "langue_servie"),
+    ("routers/langue.py", "glossaire_servi"),
     #  Le logo de la résidence (#1728) : il s'affiche AVANT toute connexion —
     #  écran de connexion, onglet du navigateur, icône de l'application
     #  installée, courriels. Une image, aucune donnée de résident, des tailles

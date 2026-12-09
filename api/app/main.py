@@ -87,6 +87,7 @@ from app.routers import masquages
 from app.routers import patrimoine_branche
 from app.routers import equipements
 from app.routers import lectures, manuel, noms
+from app.routers import langue  # langue de l'interface et glossaire (#3296)
 from app.registre import routeur as registre  # le registre des installations (§4.11)
 from app.registre import relais as relais_push  # le relais des notifications push (#2494)
 from app.installation_commune import routeur as aiguillage  # l'hôte commun (#1894)
@@ -386,7 +387,7 @@ app.include_router(prestataires_archivage.router)
 #  Les métriques des affaires d'un prestataire (#1646), même préfixe.
 app.include_router(prestataires_metriques.router)
 #  Les routeurs sans particularité de montage (aucun chemin commun) : un `include_router` chacun.
-_SANS_PARTICULARITE = (sondages, idees, avis, annonces, annonces_hall, courriels_affaires)
+_SANS_PARTICULARITE = (sondages, idees, avis, annonces, annonces_hall, courriels_affaires, langue)
 for _routeur in (*_SANS_PARTICULARITE, manuel, noms, auth_suppression, uploads, faq, bailleur):
     app.include_router(_routeur.router)
 app.include_router(copropriete.router)
