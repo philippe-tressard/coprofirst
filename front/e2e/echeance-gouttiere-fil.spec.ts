@@ -75,6 +75,13 @@ const FLUX = {
 	sante: {},
 };
 
+//  L'horloge est fixée le jour des cartes : passé trente jours, le fil range
+//  l'affaire sans échéance (« Porte du hall ») aux Archives, repliées, et le
+//  test échouait de lui-même à partir du 09/12/2026.
+test.beforeEach(async ({ page }) => {
+	await page.clock.setFixedTime(new Date('2026-11-09T17:00:00+01:00'));
+});
+
 const ouvrir = async (page: Page) => {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/flux') return FLUX;
