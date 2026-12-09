@@ -24,7 +24,7 @@
 #                           produites par `api/app/contrat/constantes_clients.py` (#2686).
 #    · glossaire.json      — le vocabulaire de copropriété en français et en anglais, un
 #                           terme anglais par terme français (`api/app/contrat/glossaire.py`,
-#                           #3296) ; servi aussi par `GET /glossaire`.
+#                           #3296) ; que l’API sert aussi.
 #    · icones-svg.json     — le catalogue des tracés des pictogrammes (Lucide, le logo
 #                           WhatsApp de Simple Icons, `stairs`), que les apps dessinent
 #                           au lieu d'équivalents (#2792) ; sa provenance et ses licences

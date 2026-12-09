@@ -12,7 +12,7 @@ if (browser) {
 	locale.subscribe((v) => localStorage.setItem('hostachy_locale', v));
 }
 
-//  Les termes de copropriété suivent le glossaire unique (`GET /glossaire`, #3296) :
+//  Les termes de copropriété suivent le glossaire unique du serveur (#3296) :
 //  conseil syndical → « council », résidence → « residence ».
 export const NAV_LABELS: Record<Locale, Record<string, string>> = {
 	fr: {
