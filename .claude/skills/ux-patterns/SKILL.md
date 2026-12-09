@@ -218,7 +218,10 @@ détail de chaque motif est plus haut dans cette skill.
       servi se déclare dans `EXCEPTIONS` (`npm run lint:categorie-brute`)
 - [ ] Libellés en français — les mots d'interface anglais sont refusés par `npm run
       lint:vocabulaire-ecran` (`lib-mots-anglais.mjs`) ; le reste de la langue n'est pas
-      mesuré
+      mesuré. L'anglais n'entre que comme **seconde langue** d'interface, en catalogue aux
+      clés françaises (`standards/11` §8, chantier #3291) ; un terme de copropriété
+      (syndic, conseil syndical, AG, tantièmes…) se traduit par le glossaire unique
+      (`api/app/utils/glossaire.py`, `GET /glossaire`), jamais à la main
 - [ ] Teinte choisie par donnée : `'var(--fil-rouge)'`, `--teinte-N`, `--kanban-…` — jamais
       un `#rrggbb` dans un `.ts` ou un script de composant (`npm run lint:couleurs-ts`) ; la
       valeur vit dans `socle.css`

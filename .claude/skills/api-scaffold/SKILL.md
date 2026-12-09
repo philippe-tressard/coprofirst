@@ -31,6 +31,8 @@ liste courte de chaque porte ; le détail, les pièges et les exceptions sont au
   `auth/appartenance.exiger_objet_autorise` ; **rendre** : `Schema.model_validate` ou
   `utils/lecture.lire_objet`.
 - **Énumération** : `utils/valeurs.valeur(x)` ; écrite pour une personne, son `libelle_*`.
+- **Langue d'une personne** (FR, ou EN seconde langue d'interface, #3291) : `utils/langue` ;
+  **terme de copropriété traduit** : `utils/glossaire` — détail §8 (`CONVENTIONS.md`).
 - **Archiver**, pas de colonne `actif` par réflexe : `utils/archivage.REGLES`.
 - **Lot** : `utils/designation_lot` (nature), `utils/perimetres/lots` (périmètres).
 - **Destinataires** : `app/utils/destinataires.py` ; **diffusion** vers le groupe :
@@ -40,7 +42,8 @@ liste courte de chaque porte ; le détail, les pièges et les exceptions sont au
 - **Tâches planifiées** : `app/utils/taches.TACHES_PERMANENTES`, enregistrées par copropriété.
 - **Contrat de l'API** (`api/app/contrat/reference.json`), tables publiées pour les apps
   (`front/tables-clients.json`) et constantes de l'API publiées pour elles
-  (`api/app/contrat/constantes-clients.json`) : générés, jamais édités ; un retrait s'annonce dans
+  (`api/app/contrat/constantes-clients.json`), et le glossaire (`api/app/contrat/glossaire.json`) :
+  générés, jamais édités ; un retrait s'annonce dans
   `RETRAITS` — et jamais tant qu'une version publiée d'une app s'en sert : son contrat est
   figé dans `app/contrat/circulation/` ; une version publiée — piste de test comprise — porte
   une étiquette `vX.Y.Z` dans son dépôt, et la CI refuse celle qui n'est pas déclarée

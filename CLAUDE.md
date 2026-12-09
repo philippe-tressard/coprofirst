@@ -16,7 +16,10 @@ demander confirmation.
 - **Documents imprimables** : HTML/CSS → PDF via WeasyPrint (libs système dans `api/Dockerfile`)
 - **Frontend** : SvelteKit v3 + TypeScript strict + Vite 8 + PWA (`front/`)
 - **Infra** : Docker Compose + Caddy + 2 Raspberry Pi 5
-- **Langue** : français exclusif (interface et nommage des champs)
+- **Langue** : français, langue source et par défaut, nommage des champs compris ; l'anglais est
+  la seconde langue d'**interface** seule — catalogue aux clés françaises, `standards/11` §8,
+  chantier #3291 —, choisie par chacun (`utils/langue`), ses termes de copropriété pris au
+  glossaire unique (`utils/glossaire`, `GET /glossaire`)
 
 ## Skills du projet
 
