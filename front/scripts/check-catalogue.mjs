@@ -35,7 +35,6 @@ import { join, posix, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
 	appelsDeTraduction,
-	casCatalogue,
 	codesDeRefusInconnus,
 	estCatalogueTraduit,
 	fautesDuCatalogue,
@@ -45,6 +44,7 @@ import {
 	texteEnDur,
 	toastsEnDur,
 } from './lib-catalogue.mjs';
+import { casCatalogue } from './lib-catalogue-cas.mjs';
 import { lecteur } from './tables-clients.lecture.mjs';
 
 const FRONT = fileURLToPath(new URL('../', import.meta.url));
