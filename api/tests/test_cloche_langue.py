@@ -91,10 +91,27 @@ def test_l_extraction_voit_la_cloche(textes):
     assert any(t.texte == "Votre compte a été activé" for t in textes)
 
 
+#: Les gabarits du code qui restent en français : trop courts pour être reconnus sans
+#: risquer de traduire un contenu saisi (`test_la_section_est_saine`). Un corps de quelques
+#: mots, dont les valeurs sont des données (un nom, un numéro, un code de badge).
+TROP_COURTS: dict[str, str] = {
+    "{nom_affiche} — lot {lot_numero}": "le demandeur et son lot, des données",
+    "{code} — accès : {portee}.": "le code du badge et ses portes, des données",
+}
+
+
+def test_les_gabarits_trop_courts_servent_encore(textes):
+    assert set(TROP_COURTS) <= {t.texte for t in textes}
+
+
 def test_chaque_texte_ecrit_par_le_code_est_au_catalogue(textes):
     connus = messages_api.catalogue("notifications").par_phrase
     absents = sorted(
-        {f"{t.rel}:{t.ligne} « {t.texte} »" for t in textes if t.nature != "dynamique"}
+        {
+            f"{t.rel}:{t.ligne} « {t.texte} »"
+            for t in textes
+            if t.nature != "dynamique" and t.texte not in TROP_COURTS
+        }
         - {f"{t.rel}:{t.ligne} « {t.texte} »" for t in textes if t.texte in connus}
     )
     assert not absents, (
@@ -132,12 +149,20 @@ def test_la_section_est_saine():
             fautifs.append(f"{m.code} : valeurs {{…}} différentes entre fr et en")
         if not set(m.traduits) <= set(_PARAMETRE.findall(m.francais)):
             fautifs.append(f"{m.code} : valeur traduite hors du gabarit")
-        if not _MOT.search(_PARAMETRE.sub("", m.francais)):
-            fautifs.append(f"{m.code} : un gabarit sans mot reconnaîtrait tout contenu saisi")
+        if _PARAMETRE.search(m.francais) and not _assez_ancre(m.francais):
+            fautifs.append(f"{m.code} : un gabarit si court reconnaîtrait un contenu saisi")
     assert not fautifs, "\n".join(fautifs)
 
 
-_MOT = re.compile(r"[A-Za-zÀ-ÿ]{3,}")
+#: Un gabarit garde assez de lettres à lui : « {nom} — lot {numero} » reconnaîtrait
+#: une description saisie (« Fuite — lot 12 ») et la traduirait (#3298).
+_LETTRE = re.compile(r"[A-Za-zÀ-ÿ]")
+
+
+def _assez_ancre(gabarit: str) -> bool:
+    """Douze lettres à lui ; ou huit, s'il COMMENCE par un mot (« Commande {type} : … »)."""
+    lettres = len(_LETTRE.findall(_PARAMETRE.sub("", gabarit)))
+    return lettres >= 12 or (lettres >= 8 and bool(_LETTRE.match(gabarit)))
 
 
 # ── 3. Le comportement ──────────────────────────────────────────────────────────
@@ -146,6 +171,12 @@ _MOT = re.compile(r"[A-Za-zÀ-ÿ]{3,}")
 def test_en_francais_rien_ne_se_recompose():
     champs = {"titre": "Rôle ajouté", "corps": "Le rôle Admin vous a été attribué.", "type": "x"}
     assert cloche.rediger(champs, "fr") is champs
+
+
+def test_un_contenu_saisi_ne_se_reconnait_pas_dans_un_gabarit():
+    """Une description qui ressemble à un corps du code reste telle qu'écrite."""
+    for saisi in ("Fuite — lot 12", "Porte — accès : hall.", "Rôle ajouté au planning"):
+        assert cloche.rediger({"corps": saisi}, "en") == {"corps": saisi}
 
 
 def test_en_anglais_le_code_se_traduit_et_le_saisi_reste():

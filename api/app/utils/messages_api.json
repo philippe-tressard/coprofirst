@@ -1664,13 +1664,6 @@
       "fr": "Bogue signalé : {titre}",
       "en": "Bug reported: {titre}"
     },
-    "code_acces_portee": {
-      "fr": "{code} — accès : {portee}.",
-      "en": "{code} — access: {portee}.",
-      "traduits": [
-        "portee"
-      ]
-    },
     "commande_libelle_type_acces_libelle_statut_commande": {
       "fr": "Commande {libelle_type_acces} : {libelle_statut_commande}",
       "en": "{libelle_type_acces} order: {libelle_statut_commande}",
@@ -1763,10 +1756,6 @@
     "nom_affiche_a_ete_rattache_au_quoi_de_nom_affiche_2_d_apres": {
       "fr": "{nom_affiche} a été rattaché au {quoi} de {nom_affiche_2}, d'après le nom de propriétaire déclaré. À défaire s'il s'agit d'un homonyme.",
       "en": "{nom_affiche} was linked to the {quoi} of {nom_affiche_2}, based on the declared owner's name. Undo it if it is a namesake."
-    },
-    "nom_affiche_lot_lot_numero": {
-      "fr": "{nom_affiche} — lot {lot_numero}",
-      "en": "{nom_affiche} — unit {lot_numero}"
     },
     "nom_present_a_commente_le_compte_rendu_du_point_du_date_long": {
       "fr": "{nom_present} a commenté le compte rendu du point du {date_longue} : la validation automatique est suspendue.",
