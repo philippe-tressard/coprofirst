@@ -55,6 +55,8 @@ libellé manquant doit se voir, pas disparaître.
 from app.models.core import RoleUtilisateur, StatutUtilisateur
 from app.models.roles import ROLE_OPERATEUR
 from app.utils.valeurs import valeur
+from app.utils import messages_api
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 #  Les RÔLES — ce qu'un compte a le droit de faire.
 LIBELLES_ROLE: dict[str, str] = {
@@ -104,23 +106,23 @@ LIBELLES_STATUT_COURT: dict[str, str] = {
 }
 
 
-def libelle_statut_court(statut) -> str:
+def libelle_statut_court(statut, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """La signature d'un auteur dans un fil — voir `LIBELLES_STATUT_COURT`."""
     cle = str(valeur(statut))
-    return LIBELLES_STATUT_COURT.get(cle, cle)
+    return messages_api.texte(LIBELLES_STATUT_COURT.get(cle, cle), langue)
 
 
-def libelle_role(role) -> str:
+def libelle_role(role, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """« conseil_syndical » → « Conseil syndical ».
 
     Accepte l'enum ou la chaîne. Une clé inconnue est rendue **telle quelle** :
     un libellé manquant doit se voir dans l'interface, pas s'effacer.
     """
     cle = str(valeur(role))
-    return LIBELLES_ROLE.get(cle, cle)
+    return messages_api.texte(LIBELLES_ROLE.get(cle, cle), langue)
 
 
-def libelle_statut(statut) -> str:
+def libelle_statut(statut, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """« copropriétaire_résident » → « Copropriétaire résident »."""
     cle = str(valeur(statut))
-    return LIBELLES_STATUT.get(cle, cle)
+    return messages_api.texte(LIBELLES_STATUT.get(cle, cle), langue)

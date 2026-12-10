@@ -108,7 +108,9 @@ def test_une_correspondance_exacte_renvoie_a_la_copropriete(commune, corps, dest
 )
 def test_tout_echec_recoit_la_meme_reponse(commune, corps):
     reponse = _aiguiller(commune, corps)
-    assert (reponse.status_code, reponse.json()) == (404, {"detail": ECHEC})
+    #  Le corps entier, `code` compris (#3297) : le même pour tout échec.
+    attendu = {"detail": ECHEC, "code": "aucune_copropriete_ne_correspond_a_ce_code_postal"}
+    assert (reponse.status_code, reponse.json()) == (404, attendu)
 
 
 def test_les_tentatives_sont_limitees(commune):

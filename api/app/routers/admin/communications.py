@@ -217,8 +217,8 @@ def update_modele_email(
             if value and value not in INTENTIONS:
                 raise HTTPException(
                     422,
-                    f"Intention inconnue : {value!r}. Valeurs admises : "
-                    + ", ".join(sorted(INTENTIONS)),
+                    f"Intention inconnue : {value!r}. "
+                    f"Valeurs admises : {', '.join(sorted(INTENTIONS))}",
                 )
         setattr(modele, key, value)
 

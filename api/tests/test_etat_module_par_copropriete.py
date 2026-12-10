@@ -106,6 +106,10 @@ DU_PROCESSUS = {
         "les chasses de la police embarquée dans l'image, lues pour mesurer un nom "
         "(#3144) : un fichier du produit, aucune donnée de copropriété"
     ),
+    ("utils/messages_api.py", "catalogue()"): (
+        "le catalogue des refus et libellés en deux langues, lu d'un fichier versionné "
+        "avec le code (#3297) : aucune donnée de copropriété"
+    ),
     ("utils/pdf_theme.py", "_icones_cache"): (
         "le catalogue d'icônes, lu d'un fichier versionné avec le code"
     ),

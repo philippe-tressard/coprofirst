@@ -28,6 +28,8 @@ l'ancien.
 
 from __future__ import annotations
 from app.utils.valeurs import valeur
+from app.utils import messages_api
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 #  ⚠️ Les VALEURS sont celles de `CategorieTicket` (`models/tickets.py`), les
 #  libellés ceux de `CATEGORIES` (`front/src/lib/tickets.ts`). Les deux sont
@@ -69,7 +71,7 @@ GRILLE_CATEGORIES: tuple[tuple[str, str, str], ...] = (
 CATEGORIES_EN_TETE: tuple[str, ...] = ("actualite",)
 
 
-def libelle_categorie(categorie) -> str:
+def libelle_categorie(categorie, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """« panne » → « Panne ». Rend la valeur telle quelle si elle est inconnue.
 
     ⚠️ Accepte l'énumération ET la chaîne : le ticket porte l'une ou l'autre
@@ -83,7 +85,7 @@ def libelle_categorie(categorie) -> str:
     if not categorie:
         return ""
     brute = str(valeur(categorie))
-    return LIBELLES_CATEGORIE.get(brute, brute)
+    return messages_api.texte(LIBELLES_CATEGORIE.get(brute, brute), langue)
 
 
 #  ══════════════════════════════════════════════════════════════════════════
@@ -113,10 +115,10 @@ def libelle_categorie(categorie) -> str:
 LIBELLES_PRIORITE: dict[str, str] = {"basse": "Basse", "normale": "Normale", "haute": "Haute"}
 
 
-def libelle_priorite(priorite) -> str:
+def libelle_priorite(priorite, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """« haute » → « Haute ». Une valeur inconnue est rendue telle quelle : elle se voit."""
     cle = str(valeur(priorite) or "")
-    return LIBELLES_PRIORITE.get(cle, cle)
+    return messages_api.texte(LIBELLES_PRIORITE.get(cle, cle), langue)
 
 
 def ticket_urgent(ticket) -> bool:

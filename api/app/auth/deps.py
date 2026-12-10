@@ -17,6 +17,7 @@ from app.auth.jwt import decode_token, empreinte_du_compte
 from app.auth.mot_de_passe_a_changer import exiger_mot_de_passe_change
 from app.database import get_session
 from app.utils.nature_affaire import est_actualite
+from app.utils import langue
 from app.utils.recuperer import ou_404
 from app.utils.valeurs import valeur
 from app.models.core import (
@@ -65,6 +66,8 @@ def _get_current_user(
 def get_current_user(
     request: Request, user: Utilisateur = Depends(_get_current_user)
 ) -> Utilisateur:
+    #  La langue des refus de cette requête : celle du compte (#3297).
+    langue.retenir_le_compte(request, user)
     #  Un mot de passe temporaire ne sert qu'à en changer (#3019) : la règle vit à côté.
     return exiger_mot_de_passe_change(user, request)
 
@@ -85,8 +88,10 @@ def lecteur_du_compte(
     les deux sens du câblage).
     """
     if access_token:
-        return exiger_mot_de_passe_change(_get_current_user(access_token, session), request)
-    return _sujet_de_l_appareil(request, identifiants, session)
+        return get_current_user(request, _get_current_user(access_token, session))
+    sujet = _sujet_de_l_appareil(request, identifiants, session)
+    langue.retenir_le_compte(request, sujet)
+    return sujet
 
 
 def utilisateur_ou_anonyme(
@@ -111,12 +116,16 @@ def utilisateur_ou_anonyme(
     """
     if access_token:
         try:
-            return _get_current_user(access_token, session)
+            user = _get_current_user(access_token, session)
         except HTTPException:
             return None
-    if identifiants is None:
+    elif identifiants is None:
         return None
-    return _sujet_de_l_appareil(request, identifiants, session)
+    else:
+        user = _sujet_de_l_appareil(request, identifiants, session)
+    if user is not None:
+        langue.retenir_le_compte(request, user)
+    return user
 
 
 #  🔴 `get_acting_user` A ÉTÉ RETIRÉE le 02/10/2026 (#1534). Elle lisait
