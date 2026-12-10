@@ -28,9 +28,10 @@
   Svelte ne pose sa marque de portée que sur les éléments du fichier où ils sont
   écrits. Viser directement l'élément du complément.
 
-  🇫🇷 Un texte juridique reste en français, quelle que soit la langue de l'interface
-  (décision 3 du chantier bilingue, #3291, #3303) : la page le DIT par `lang="fr"`, pour
-  qu'un lecteur d'écran réglé en anglais le prononce en français (#3299).
+  🇫🇷 Le cadre de la page (titre, retour, texte par défaut, pied) reste en français (décision
+  3 du chantier bilingue, #3291) : il le DIT par `lang="fr"`, pour qu'un lecteur d'écran
+  réglé en anglais le prononce en français (#3299). Le texte servi et son avis portent
+  leur propre langue (`servi.langue`, `servi.langue_interface`, #3303), qui l'emporte.
 -->
 <script lang="ts">
 	import { SEPARATEUR } from '#lib/separateurs.ts';
