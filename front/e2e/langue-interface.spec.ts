@@ -54,6 +54,39 @@ test.describe('Sans choix, tout reste en français', () => {
 	});
 });
 
+//  La GARDE de l'option A (#3299, arbitrée dans #3291) : un appareil en anglais, sans
+//  choix du compte, garde le français jusqu'au lot 6 (#3301), qui allumera
+//  `SUIVRE_L_APPAREIL` (`#lib/i18n`) et retournera ce test. Le serveur répond déjà
+//  « en » d'après `Accept-Language` : c'est le front qui ne le suit pas encore.
+test.describe('Un appareil en anglais, sans choix du compte', () => {
+	test.use({ locale: 'en-GB' });
+
+	async function simulerAppareilAnglais(page: Page) {
+		await simulerApi(page, (chemin) => {
+			if (chemin === '/api/langue') return { ...LANGUE_ANGLAISE, choix: null };
+			if (chemin === '/api/auth/me') return { ...MEMBRE_CS, langue: null };
+			return undefined;
+		});
+	}
+
+	test('la connexion reste en français', async ({ page }) => {
+		await simulerAppareilAnglais(page);
+		await page.goto('/auth/connexion');
+		await attendreHydratation(page);
+		await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible();
+		await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+	});
+
+	test('le Profil reste en français, « Français » retenu', async ({ page }) => {
+		await simulerAppareilAnglais(page);
+		await page.goto('/profil');
+		await attendreHydratation(page);
+		await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+		await expect(page.getByRole('heading', { name: 'Langue', exact: true })).toBeVisible();
+		await expect(page.getByRole('radio', { name: 'Français' })).toBeChecked();
+	});
+});
+
 test.describe('Un compte qui a choisi l’anglais', () => {
 	test('voit la connexion en anglais', async ({ page }) => {
 		await simulerAnglais(page);
