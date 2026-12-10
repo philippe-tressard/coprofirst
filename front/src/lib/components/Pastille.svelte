@@ -34,6 +34,7 @@
 <script lang="ts">
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import Icon from '#lib/components/Icon.svelte';
+	import Drapeau from '#lib/components/Drapeau.svelte';
 	import Compte from '#lib/components/Compte.svelte';
 
 	/** Pastille retenue — fond plein. */
@@ -80,6 +81,10 @@
 
 	/** Icône Lucide facultative, affichée avant le libellé. */
 	export let icone = '';
+
+	/** Drapeau facultatif, affiché avant le libellé à la place de l'icône — le choix de
+	 *  la langue (`ChoixLangue`, #3301). Décoratif : le libellé reste le nom lu. */
+	export let drapeau: 'fr' | 'gb' | '' = '';
 
 	/** Chevron « › » : annonce qu'un second niveau existe derrière cette pastille.
 	    Sans lui, rien n'indiquait qu'un bâtiment cachait neuf espaces, et personne
@@ -163,7 +168,7 @@
 			checked={active}
 			on:change
 		/>
-		{#if icone}<Icon name={icone} size={15} />{/if}
+		{#if drapeau}<Drapeau pays={drapeau} />{:else if icone}<Icon name={icone} size={15} />{/if}
 		<span class="pastille-corps">
 			<span class="pastille-libelle"><slot /></span>
 			{#if $$slots.detail}<span class="pastille-detail clamp-3"><slot name="detail" /></span>{/if}
@@ -183,7 +188,7 @@
 		aria-pressed={bascule ? active : undefined}
 		on:click
 	>
-		{#if icone}<Icon name={icone} size={15} />{/if}
+		{#if drapeau}<Drapeau pays={drapeau} />{:else if icone}<Icon name={icone} size={15} />{/if}
 		<span class="pastille-corps">
 			<span class="pastille-libelle"><slot /></span>
 			{#if $$slots.detail}<span class="pastille-detail clamp-3"><slot name="detail" /></span>{/if}

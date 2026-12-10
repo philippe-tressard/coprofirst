@@ -19,6 +19,8 @@
  *   rencontre rien est refusée ;
  * - `quoi` — ce que la table dit, en une ligne ;
  * - `lecteur` — le générateur de coprofirst-ios qui la lit.
+ * - `catalogue` (facultatif) — ses clés sont des DONNÉES, pas des champs : seule compte la
+ *   forme de ses valeurs, et une clé retirée n'est pas un retrait (#3326).
  *
  * - `derivee: true` (à la place de `source`) — une table CALCULÉE depuis d'autres
  *   tables publiées, par la dérivation de même nom (`tables-clients.derivees.mjs`).
@@ -462,6 +464,9 @@ export const TABLES = {
 			'le catalogue anglais du site : libellé français → anglais, termes de copropriété ' +
 			'pris au glossaire (`GET /glossaire`) — repris par le catalogue de l’app (ios#540)',
 		lecteur: 'scripts/generateurs/langue.py',
+		//  Ses clés sont des libellés : en retirer une n'est pas un retrait de contrat, le
+		//  client retombe sur le français (`formeCatalogue`, #3326).
+		catalogue: true,
 	},
 };
 

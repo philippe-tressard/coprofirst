@@ -238,6 +238,13 @@ body {
 	--color-sur-plein-discret: rgba(255, 255, 255, 0.55);
 	/* Le voile sous une fenêtre modale — plus dense au sombre. */
 	--color-voile-modale: rgba(0, 0, 0, 0.45);
+	/*  Les DRAPEAUX du choix de la langue (`Drapeau.svelte`, #3301) : les couleurs
+	    officielles, qui ne suivent pas le thème. */
+	--color-drapeau-bleu-fr: #0055a4;
+	--color-drapeau-rouge-fr: #ef4135;
+	--color-drapeau-bleu-gb: #012169;
+	--color-drapeau-rouge-gb: #c8102e;
+	--color-drapeau-blanc: #ffffff;
 	/*  Les voiles et les teintes translucides d'un USAGE (#2946, 24/11/2026) : ils
 	    s'écrivaient en `rgba()` dans leur composant, hors du relevé de la charte.
 	    Valeurs reprises telles quelles — aucun rendu n'a changé — et identiques aux

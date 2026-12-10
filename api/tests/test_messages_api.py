@@ -337,10 +337,14 @@ def test_un_refus_hors_catalogue_garde_sa_forme():
     }
 
 
-def test_la_langue_des_reponses_ne_lit_que_le_choix():
-    assert langue.langue_des_reponses(None) == "fr"
-    assert langue.langue_des_reponses("en") == "en"
-    assert langue.langue_des_reponses("de") == "fr"
+def test_la_langue_des_reponses_suit_le_choix_puis_l_appareil():
+    """Le choix du compte prime ; sans choix admis, l'appareil ; sans appareil, le français
+    (#3301)."""
+    assert langue.langue_des_reponses(None, None) == "fr"
+    assert langue.langue_des_reponses(None, "en-GB,en;q=0.9") == "en"
+    assert langue.langue_des_reponses("fr", "en-GB,en;q=0.9") == "fr"
+    assert langue.langue_des_reponses("en", "fr") == "en"
+    assert langue.langue_des_reponses("de", "de-DE") == "fr"
 
 
 def test_chaque_gabarit_formule_est_au_catalogue():

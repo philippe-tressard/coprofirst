@@ -470,8 +470,11 @@ export async function boiteStable(cible: Locator) {
  * il sortait de la fenêtre du profil bureau depuis la v2.131.0 (#1810). Écrite
  * ici : deux specs la prennent (correction d'une actualité en affaire).
  */
-export async function choisirPastille(page: Page, nom: RegExp | string) {
+export async function choisirPastille(page: Page | Locator, nom: RegExp | string) {
+	//  `page` peut être un groupe (`getByRole('radiogroup', …)`) : deux rangées d'un même
+	//  écran partagent un libellé — « Automatique » du thème et de la langue, au Profil.
 	const radio = page.getByRole('radio', { name: nom });
-	await page.locator('label.pastille', { has: radio }).click();
+	//  L'étiquette par l'ancêtre : un `has` se lit depuis la racine, pas depuis le groupe.
+	await radio.locator('xpath=ancestor::label[contains(@class, "pastille")][1]').click();
 	await expect(radio).toBeChecked();
 }

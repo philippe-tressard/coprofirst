@@ -118,7 +118,8 @@ l'app iOS génère (`app__schemas_communaute__MessageRead`) : un schéma neuf pr
   anglais, un `code` stable) ; le gestionnaire d'`HTTPException` (`erreurs_globales`) rend
   `{"detail": <phrase>, "code"}` — le `detail` reste une phrase, les apps en circulation ne
   lisent qu'elle. La langue des RÉPONSES est `langue.langue_des_reponses` : le choix du
-  compte seul, jamais l'en-tête, tant que les clients ne rendent pas l'anglais. Un libellé
+  compte, sinon la langue de l'appareil (`Accept-Language`, #3301) ; celle d'un ENVOI
+  (cloche, courriel, PDF) reste le choix du compte seul (`langue_des_envois`). Un libellé
   du serveur (`LIBELLES_*`) a son anglais dans `textes` du même catalogue, et son
   accesseur prend `langue` (défaut `fr`) ; une date lue, `dates_fr` avec `langue`.
   🔒 `test_messages_api.py` : chaque `detail` levé est au catalogue, un `detail` calculé
