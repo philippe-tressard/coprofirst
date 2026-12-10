@@ -13,7 +13,10 @@ from sqlmodel import Session
 from app.models.core import Ticket, Utilisateur
 from app.schemas import TicketEvolutionCreate
 from app.utils.cloche import sonner
+from app.utils.email.langue_envoi import selon_langue
+from app.utils.etat_affaire import libelle_etat
 from app.utils.html_sur import html_riche
+from app.utils.messages_api import texte
 from app.utils.liens import lien_ticket
 from app.utils.noms import contexte_personne
 from app.utils.recuperer import ou_rien
@@ -46,8 +49,13 @@ def _notifier_auteur(
                 context={
                     "ticket": {
                         **base_ticket,
-                        "statut": STATUT_LABELS.get(body.nouveau_statut, body.nouveau_statut),
-                        "ancien_statut": STATUT_LABELS.get(ancien_statut or "", "Aucun"),
+                        #  Dans la langue du destinataire (#3298), calculés au rendu.
+                        "statut": selon_langue(libelle_etat, body.nouveau_statut),
+                        "ancien_statut": (
+                            selon_langue(libelle_etat, ancien_statut)
+                            if ancien_statut in STATUT_LABELS
+                            else selon_langue(texte, "Aucun")
+                        ),
                     },
                     "destinataire": {"prenom": auteur.prenom, "nom": auteur.nom},
                     "auteur_action": contexte_personne(user),

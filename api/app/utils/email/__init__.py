@@ -20,6 +20,7 @@ from typing import Any
 from sqlmodel import Session, select
 
 from app.utils.config_site import config_site
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.demo import est_demo
 from app.utils.preferences_mail import mail_autorise, trier_destinataires
 from app.models.core import HistoriqueEmail, ModeleEmail, Utilisateur
@@ -34,6 +35,7 @@ from app.utils.smtp import (  # ré-export : config.py l'importe d'ici
     entete_reponse,
 )
 
+from .langue_envoi import langue_des_destinataires
 from .gabarit import INTENTIONS, _wrap_email  # noqa: F401  (ré-export : admin/communications l'importe d'ici)
 from .pieces_jointes import _preparer_pieces_jointes
 
@@ -118,6 +120,7 @@ async def _envoyer_modele(
     bcc: list[str] | None = None,
     attachments: list[str] | None = None,
     jeton_reponse: str | None = None,
+    langue: str = LANGUE_PAR_DEFAUT,
 ) -> bool:
     """Le tronc commun des deux envois : modèle, rendu, SMTP, journal, nettoyage.
 
@@ -175,6 +178,7 @@ async def _envoyer_modele(
             site_url=site_url,
             email_footer=email_footer,
             attachments=attachments,
+            langue=langue,
         )
         msg_kwargs: dict[str, Any] = dict(
             subject=rendered_subject,
@@ -288,6 +292,10 @@ async def send_email(
             _tracer_demo(session, code, to)
             return False
 
+        #  La langue du destinataire (#3298) ; ses copies la partagent, sinon le français.
+        langue = langue_des_destinataires(
+            session, [(destinataire_id, to)] + [(None, a) for a in (cc or []) + (bcc or [])]
+        )
         return await _envoyer_modele(
             code,
             context,
@@ -297,6 +305,7 @@ async def send_email(
             bcc=bcc,
             attachments=attachments,
             jeton_reponse=jeton_reponse,
+            langue=langue,
         )
     finally:
         if close_session:
@@ -338,6 +347,14 @@ async def send_email_group(
         if not to_emails and not cc_emails:
             return
 
+        #  Un message que tous lisent ensemble : leur langue s'ils l'ont tous, sinon le
+        #  français (#3298). Les destinataires RETENUS seulement — l'avis de chacun écarté.
+        retenus = set(to_emails) | set(cc_emails)
+        langue = langue_des_destinataires(
+            session,
+            [(uid, a) for uid, a in to_recipients + (cc_recipients or []) if a in retenus]
+            + [(None, a) for a in bcc or []],
+        )
         await _envoyer_modele(
             code,
             context,
@@ -347,6 +364,7 @@ async def send_email_group(
             bcc=bcc,
             attachments=attachments,
             jeton_reponse=jeton_reponse,
+            langue=langue,
         )
     finally:
         if close_session:

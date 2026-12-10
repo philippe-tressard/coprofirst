@@ -48,6 +48,26 @@ from __future__ import annotations
 
 from typing import Optional
 
+# ── Les mots des fragments, par langue (#3298) ────────────────────────────────
+#  Le français est celui d'aujourd'hui, à l'octet (`test_fragments_identiques.py`) ;
+#  l'anglais sert les modèles de `seed/emails/en`. Les termes suivent le glossaire.
+MOTS: dict[str, dict[str, str]] = {
+    "fr": {
+        "voir_pj": "📎 Voir les pièces jointes ci-dessous.",
+        "pj_dispo": "📎 Pièces jointes disponibles ci-dessous.",
+        "historique": "Historique",
+        "bonjour": "Bonjour",
+        "signature_cs": "Ce message vous a été transmis par le Conseil Syndical de la copropriété ",
+    },
+    "en": {
+        "voir_pj": "📎 See the attachments below.",
+        "pj_dispo": "📎 Attachments available below.",
+        "historique": "History",
+        "bonjour": "Hello",
+        "signature_cs": "This message was sent to you by the co-owners' council of the co-owned building ",
+    },
+}
+
 # ── La palette de la charte, telle que les gabarits l'emploient ───────────────
 #  Elle n'est PAS une seconde définition de `utils/pdf_theme` : les documents
 #  imprimables et les courriels ne partagent ni moteur, ni contexte de rendu
@@ -184,18 +204,14 @@ def contenu_riche(variable: str) -> str:
     return f'<div style="font-size:14px;color:{TEXTE}">{{{{ {variable} | safe }}}}</div>'
 
 
-def mention_pieces_jointes(*, voir: bool = False) -> str:
+def mention_pieces_jointes(*, voir: bool = False, langue: str = "fr") -> str:
     """« Il y a des pièces jointes » — sous garde, car il n'y en a pas toujours.
 
     Les deux formulations existaient (« disponibles ci-dessous » et « Voir les
     pièces jointes ci-dessous ») ; elles sont conservées telles quelles, le
     texte d'un modèle en base ne pouvant pas changer sans migration.
     """
-    phrase = (
-        "📎 Voir les pièces jointes ci-dessous."
-        if voir
-        else "📎 Pièces jointes disponibles ci-dessous."
-    )
+    phrase = MOTS[langue]["voir_pj" if voir else "pj_dispo"]
     return (
         "{% if fichiers %}"
         f'<p style="margin:8px 0 0;font-size:13px;color:{GRIS}">{phrase}</p>'
@@ -203,7 +219,9 @@ def mention_pieces_jointes(*, voir: bool = False) -> str:
     )
 
 
-def cadre_commentaire(*, perimetre: Optional[str] = None, voir_pj: bool = False) -> str:
+def cadre_commentaire(
+    *, perimetre: Optional[str] = None, voir_pj: bool = False, langue: str = "fr"
+) -> str:
     """Le commentaire qui MOTIVE l'envoi — encart accentué, en tête du message.
 
     C'est le bloc qui était recopié à l'identique entre `tickets.py` et
@@ -212,7 +230,7 @@ def cadre_commentaire(*, perimetre: Optional[str] = None, voir_pj: bool = False)
     return encart(
         ligne_auteur(perimetre=perimetre)
         + contenu_riche("commentaire")
-        + mention_pieces_jointes(voir=voir_pj),
+        + mention_pieces_jointes(voir=voir_pj, langue=langue),
         bordure=BORDURE_ACCENT,
         fond=BLEU_CLAIR,
     )
@@ -238,27 +256,49 @@ def entree_historique(prefixe: str, *, perimetre: Optional[str] = None) -> str:
 #: le texte de modèles déjà en base, donc exigerait une migration — et ce lot
 #: s'interdit de toucher au rendu. Les nommer rend au moins le choix conscient,
 #: et la prochaine correction de style saura qu'il y en a deux à traiter.
-HISTORIQUE_DISCRET = (
-    f'<h3 style="margin:0 0 12px;font-size:13px;font-weight:600;color:{GRIS_CLAIR};'
-    'text-transform:uppercase;letter-spacing:.5px">Historique</h3>'
-)
-HISTORIQUE_SOBRE = (
-    f'<h3 style="margin:0 0 12px;font-size:14px;font-weight:600;color:{GRIS};'
-    'text-transform:uppercase;letter-spacing:.5px">Historique</h3>'
-)
-HISTORIQUE_TITRE = f'<h3 style="margin:0 0 8px;font-size:15px;color:{BLEU}">Historique</h3>'
+def historique_discret(langue: str = "fr") -> str:
+    return (
+        f'<h3 style="margin:0 0 12px;font-size:13px;font-weight:600;color:{GRIS_CLAIR};'
+        f'text-transform:uppercase;letter-spacing:.5px">{MOTS[langue]["historique"]}</h3>'
+    )
+
+
+def historique_sobre(langue: str = "fr") -> str:
+    return (
+        f'<h3 style="margin:0 0 12px;font-size:14px;font-weight:600;color:{GRIS};'
+        f'text-transform:uppercase;letter-spacing:.5px">{MOTS[langue]["historique"]}</h3>'
+    )
+
+
+def historique_titre(langue: str = "fr") -> str:
+    return (
+        f'<h3 style="margin:0 0 8px;font-size:15px;color:{BLEU}">{MOTS[langue]["historique"]}</h3>'
+    )
+
+
+HISTORIQUE_DISCRET = historique_discret()
+HISTORIQUE_SOBRE = historique_sobre()
+HISTORIQUE_TITRE = historique_titre()
+
 
 #: L'adresse au destinataire. ⚠️ Le PRÉNOM seul, jamais `nom_affiche` : ici on
 #: s'adresse à quelqu'un, on ne l'identifie pas — « Bonjour DUPONT » crierait.
 #: C'est la distinction posée par `utils/noms` (#959).
-BONJOUR = '<p style="margin:0 0 12px">Bonjour {{ destinataire.prenom }},</p>'
-BONJOUR_LARGE = '<p style="margin:0 0 16px">Bonjour {{ destinataire.prenom }},</p>'
+def bonjour(langue: str = "fr", *, marge: int = 12) -> str:
+    return f'<p style="margin:0 0 {marge}px">{MOTS[langue]["bonjour"]} {{{{ destinataire.prenom }}}},</p>'
+
+
+BONJOUR = bonjour()
+BONJOUR_LARGE = bonjour(marge=16)
 
 SEPARATEUR = f'<hr style="border:none;border-top:1px solid {BORD};margin:20px 0 16px">'
 
 #: Le pied de message, en petit et centré.
 PIED_OUVRE = f'<p style="margin:0;font-size:13px;color:{GRIS};text-align:center">'
-SIGNATURE_CS = (
-    "Ce message vous a été transmis par le Conseil Syndical de la copropriété "
-    "<strong>{{ residence.nom }}</strong>.</p>"
-)
+
+
+def signature_cs(langue: str = "fr") -> str:
+    return MOTS[langue]["signature_cs"] + "<strong>{{ residence.nom }}</strong>.</p>"
+
+
+SIGNATURE_CS = signature_cs()

@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import ast
 import collections
+import re
 
 from tests.aides_sources import chaines_du_code, empreinte_du_corps, modules_app
 
@@ -50,9 +51,6 @@ HOMONYMES = {
     '<p style="margin:0 0 4px;font-size:13px;color:': "mise en forme des gabarits de courriel",
     '<p style="margin:0;font-size:13px;color:': "mise en forme des gabarits de courriel",
     '<p style="margin:0 0 20px;font-size:13px;color:': "mise en forme des gabarits de courriel",
-    '<p style="margin:0 0 12px">Bonjour {{ destinataire.prenom }},</p>': (
-        "mise en forme des gabarits de courriel"
-    ),
     ';border-radius:8px;overflow:hidden"><tr><td style="background:': (
         "mise en forme des gabarits de courriel"
     ),
@@ -65,6 +63,48 @@ HOMONYMES = {
         "mise en forme des gabarits de courriel (le sujet commun aux deux familles d'affaires)"
     ),
 }
+
+#: La traduction d'un module et son original partagent leur squelette HTML et Jinja : ce
+#: n'est pas une notion recopiée, c'est le même rendu dans une autre langue, et
+#: `test_courriels_anglais.py` exige que ce squelette reste IDENTIQUE (#3298). Une phrase
+#: relevée seulement entre un module et son miroir n'est donc pas une copie ; ailleurs, elle
+#: le reste. Le miroir qui ne filtre plus rien échoue (`test_les_miroirs_servent`).
+MIROIRS = {"seed/emails/en/": "seed/emails/"}
+
+
+def sans_miroir(lieu: str) -> str:
+    """« seed/emails/en/tickets.py:12 » → « seed/emails/tickets.py:12 ». PURE."""
+    for traduction, original in MIROIRS.items():
+        if lieu.startswith(traduction):
+            return original + lieu[len(traduction) :]
+    return lieu
+
+
+def hors_miroirs(recopiees: dict[str, set[str]]) -> dict[str, set[str]]:
+    """Les phrases encore écrites dans deux modules une fois chaque traduction ramenée à son
+    original. PURE."""
+    return {
+        texte: lieux
+        for texte, lieux in recopiees.items()
+        if len({sans_miroir(lieu).rsplit(":", 1)[0] for lieu in lieux}) >= 2
+    }
+
+
+#: Les mots qu'une traduction garde tels quels, parce que les deux langues les écrivent pareil.
+MOTS_DES_DEUX_LANGUES = {"URGENT"}
+
+
+def prose(texte: str) -> list[str]:
+    """Les mots qu'un destinataire LIT dans un fragment de gabarit — sans Jinja, balises
+    (même coupées), attributs, déclarations CSS ni chemins d'URL. PURE."""
+    texte = re.sub(r"\{\{.*?\}\}|\{%.*?%\}", " ", texte)
+    #  Un fragment coupé au milieu d'une balise commence par sa fin (`;color:#fff">`) :
+    #  ce début ne se retire que s'il ne porte aucune espace, donc aucune phrase.
+    texte = re.sub(r"<[^<>]*>?|^[^<>\s]*>", " ", texte)
+    texte = re.sub(r'[\w-]+\s*=\s*"[^"]*"?', " ", texte)
+    texte = re.sub(r'[\w-]+\s*:\s*[^;"<>]*|/[\w/-]+', " ", texte)
+    return [m for m in re.findall(r"[A-Za-zÀ-ÿ]{3,}", texte) if m not in MOTS_DES_DEUX_LANGUES]
+
 
 #: Fonctions au corps identique admises dans deux modules, avec leur raison. Vide.
 COPIES_ADMISES: dict[frozenset[str], str] = {}
@@ -130,7 +170,7 @@ def test_le_releve_sait_REFUSER_et_laisse_les_noms():
 
 
 def test_aucune_phrase_recopiee_hors_homonymie_declaree():
-    recopiees = phrases_recopiees(modules_app(minimum=100))
+    recopiees = hors_miroirs(phrases_recopiees(modules_app(minimum=100)))
     neuves = {t: sorted(lieux) for t, lieux in recopiees.items() if t not in HOMONYMES}
     assert not neuves, (
         "Phrase écrite dans plusieurs modules — si c'est la même règle, une constante dans le "
@@ -140,6 +180,31 @@ def test_aucune_phrase_recopiee_hors_homonymie_declaree():
     )
     perimees = sorted(set(HOMONYMES) - set(recopiees))
     assert not perimees, f"homonymie déclarée qui ne se répète plus — la retirer : {perimees}"
+
+
+def test_les_miroirs_servent():
+    """Un miroir déclaré filtre au moins une phrase ; une copie hors miroir reste vue."""
+    recopiees = phrases_recopiees(modules_app(minimum=100))
+    for traduction in MIROIRS:
+        filtrees = {
+            t
+            for t, lieux in recopiees.items()
+            if t not in hors_miroirs(recopiees) and any(x.startswith(traduction) for x in lieux)
+        }
+        assert filtrees, f"miroir {traduction} déclaré qui ne filtre plus rien — le retirer"
+        #  Une phrase NON traduite est identique à son original, donc filtrée : le miroir
+        #  n'excuse que le squelette, jamais un texte que le destinataire lit.
+        lues = {t[:80]: mots for t in filtrees if (mots := prose(t))}
+        assert not lues, f"texte resté dans la langue d'origine sous {traduction} : {lues}"
+    phrase = "Cette phrase dit une règle, et elle est recopiée"
+    a = _Faux("seed/emails/en/a.py", f'MSG = "{phrase}"\n')
+    b = _Faux("seed/emails/a.py", f'MSG = "{phrase}"\n')
+    c = _Faux("routers/c.py", f'MSG = "{phrase}"\n')
+    assert hors_miroirs(phrases_recopiees([a, b])) == {}
+    assert prose('<p style="margin:0">{{ x }}</p>') == []
+    assert prose('<p style="margin:0">Bonjour {{ x }},</p>') == ["Bonjour"]
+    assert prose('Bonjour madame">{{ x }}</p>') == ["Bonjour", "madame"]
+    assert set(hors_miroirs(phrases_recopiees([a, c]))) == {phrase}
 
 
 def test_aucune_fonction_recopiee_d_un_module_a_l_autre():

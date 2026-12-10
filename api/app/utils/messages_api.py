@@ -86,12 +86,19 @@ def _litteral(gabarit: str) -> int:
     return len(_PARAMETRE.sub("", gabarit))
 
 
+#: Les sections de phrases du catalogue : les refus de l'API (#3297) ; les textes de la
+#: cloche, traduits à la pose pour le destinataire, et l'habillage des courriels (#3298).
+#: Séparées pour qu'une valeur saisie (le corps d'une notification) ne se reconnaisse que
+#: parmi les phrases de son canal.
+SECTIONS: tuple[str, ...] = ("messages", "notifications", "courriels")
+
+
 @cache
-def catalogue() -> Catalogue:
+def catalogue(section: str = "messages") -> Catalogue:
     brut = lire_catalogue()
     messages = tuple(
         Message(code, entree["fr"], entree["en"], tuple(entree.get("traduits", ())))
-        for code, entree in brut["messages"].items()
+        for code, entree in brut[section].items()
     )
     #  Le gabarit le plus précis d'abord : « Visite {i} : titre vide. » avant
     #  « Visite {i} : {detail}. », qui le reconnaîtrait aussi.
@@ -106,14 +113,14 @@ def catalogue() -> Catalogue:
     )
 
 
-def reconnaitre(phrase: str) -> tuple[Message, dict[str, str]] | None:
+def reconnaitre(phrase: str, section: str = "messages") -> tuple[Message, dict[str, str]] | None:
     """Le message que cette phrase française réalise, et les valeurs de son gabarit."""
-    connu = catalogue().par_phrase.get(phrase)
+    connu = catalogue(section).par_phrase.get(phrase)
     if connu is not None:
         return connu, {}
     if len(phrase) > LONGUEUR_MAX_GABARIT:
         return None
-    for motif, message in catalogue().gabarits:
+    for motif, message in catalogue(section).gabarits:
         trouve = motif.fullmatch(phrase)
         if trouve:
             return message, trouve.groupdict()
@@ -127,12 +134,26 @@ def texte(fr: str, langue: str = LANGUE_PAR_DEFAUT) -> str:
     return catalogue().textes.get(fr, fr)
 
 
-def traduire(phrase: str, langue: str) -> tuple[str, str | None]:
+def formuler(gabarit: str, langue: str, section: str = "courriels", **valeurs: str) -> str:
+    """Un gabarit DU CODE, connu par sa phrase française, dans la langue, valeurs placées.
+
+    Le pendant de `traduire` pour un texte que le code compose lui-même (l'habillage d'un
+    courriel) : pas de reconnaissance, le gabarit est nommé. En français, et pour un gabarit
+    absent du catalogue, `gabarit.format(**valeurs)` — le texte d'aujourd'hui : un envoi ne
+    tombe jamais pour une traduction manquante. 🔒 `test_messages_api.py` exige que
+    chaque gabarit appelé y soit.
+    """
+    message = catalogue(section).par_phrase.get(gabarit)
+    modele = gabarit if message is None or langue == LANGUE_PAR_DEFAUT else message.anglais
+    return modele.format(**valeurs) if valeurs else modele
+
+
+def traduire(phrase: str, langue: str, section: str = "messages") -> tuple[str, str | None]:
     """La phrase dans la langue, et son code ; une phrase inconnue passe telle quelle.
 
     En français, la phrase rendue EST celle reçue : rien ne se recompose.
     """
-    trouve = reconnaitre(phrase)
+    trouve = reconnaitre(phrase, section)
     if trouve is None:
         return phrase, None
     message, valeurs = trouve

@@ -194,7 +194,12 @@ def test_chaque_terme_de_copropriete_suit_le_glossaire():
     Les termes longs se lisent d'abord : « copropriétaire occupant » masque
     « copropriétaire » dans la même phrase.
     """
-    paires = [(m.francais, m.anglais) for m in messages_api.catalogue().messages]
+    #  Toutes les sections : les refus, et la cloche (#3298).
+    paires = [
+        (m.francais, m.anglais)
+        for section in messages_api.SECTIONS
+        for m in messages_api.catalogue(section).messages
+    ]
     paires += list(messages_api.catalogue().textes.items())
     #  Lu par la forme publiée (`contrat/glossaire.SERVI`) : la même table que `TERMES`.
     termes = sorted(glossaire.SERVI["termes"].values(), key=lambda t: -len(t["fr"]))
@@ -336,3 +341,23 @@ def test_la_langue_des_reponses_ne_lit_que_le_choix():
     assert langue.langue_des_reponses(None) == "fr"
     assert langue.langue_des_reponses("en") == "en"
     assert langue.langue_des_reponses("de") == "fr"
+
+
+def test_chaque_gabarit_formule_est_au_catalogue():
+    """`formuler` retombe sur le français sans un mot (#3298) : ce test dit ce qui manquerait
+    à la section `courriels` — chaque appel à gabarit littéral, et les libellés d'intention."""
+    from app.utils.email.gabarit import INTENTIONS
+
+    appeles = {libelle for libelle, _fond, _couleur in INTENTIONS.values()}
+    for module in modules_app(minimum=100):
+        for noeud in ast.walk(module.arbre):
+            if (
+                isinstance(noeud, ast.Call)
+                and getattr(noeud.func, "id", None) == "formuler"
+                and noeud.args
+                and isinstance(noeud.args[0], ast.Constant)
+            ):
+                appeles.add(noeud.args[0].value)
+    assert len(appeles) >= 10, f"relevé trop maigre : {sorted(appeles)}"
+    manquants = sorted(appeles - set(messages_api.catalogue("courriels").par_phrase))
+    assert not manquants, f"gabarits absents de la section « courriels » : {manquants}"

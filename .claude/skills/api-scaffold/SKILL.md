@@ -35,7 +35,12 @@ liste courte de chaque porte ; le détail, les pièges et les exceptions sont au
   **terme de copropriété traduit** : `utils/glossaire` ; **un refus** se lève en français et
   sa phrase va au catalogue `utils/messages_api.json` (🔒 `test_messages_api.py`) — détail §8
   (`CONVENTIONS.md`) ; **texte juridique traduit** : servi seulement relu par un juriste, le
-  français faisant foi — `utils/textes_legaux/traductions` (#3303).
+  français faisant foi — `utils/textes_legaux/traductions` (#3303) ; **la langue d'un
+  envoi** (cloche, courriel) : `langue.langue_des_envois` — un courriel par
+  `utils/email/langue_envoi` (sa version anglaise dans `seed/emails/en`, une valeur du
+  contexte qui se dit selon la langue par `selon_langue`), une cloche par `cloche.rediger`
+  et la section `notifications` du catalogue (🔒 `test_courriels_anglais.py`,
+  `test_cloche_langue.py`, #3298).
 - **Archiver**, pas de colonne `actif` par réflexe : `utils/archivage.REGLES`.
 - **Lot** : `utils/designation_lot` (nature), `utils/perimetres/lots` (périmètres).
 - **Destinataires** : `app/utils/destinataires.py` ; **diffusion** vers le groupe :

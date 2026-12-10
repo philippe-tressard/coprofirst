@@ -115,6 +115,20 @@ def langue_des_reponses(choix: str | None) -> str:
     return choix if choix in LANGUES else LANGUE_PAR_DEFAUT
 
 
+def langue_des_envois(destinataire: Utilisateur | None) -> str:
+    """La langue de ce qui PART vers quelqu'un hors de toute requête (#3298) : courriel,
+    cloche, document — le CHOIX de son compte, sinon le français.
+
+    Pas l'appareil : à l'envoi il n'y a pas de requête, donc pas d'`Accept-Language`, et
+    l'en-tête ne se stocke pas (en tête de ce module). Un compte qui n'a rien choisi reçoit
+    donc ce qu'il reçoit aujourd'hui (décision du lot 2, option A, #3297). Distinct de
+    `langue_des_reponses`, que le lot 6 (#3301) rend à l'appareil : ici, aucun appareil.
+    Un destinataire sans compte (le syndic, un prestataire) : le français.
+    """
+    choix = getattr(destinataire, "langue", None)
+    return choix if choix in LANGUES else LANGUE_PAR_DEFAUT
+
+
 def langue_de_la_requete(request: Request) -> str:
     """La langue des réponses à cette requête : celle du compte retenu, s'il y en a un."""
     return langue_des_reponses(getattr(request.state, "langue_du_compte", None))
