@@ -47,18 +47,21 @@ def texte_public(
     cle: str,
     request: Request,
     response: Response,
-    demande: Optional[str] = Query(
-        None, alias="langue", pattern="^(" + "|".join(langue.LANGUES) + ")$"
-    ),
+    demande: Optional[str] = Query(None, alias="langue"),
     session: Session = Depends(get_session),
 ):
     """Une page légale dans la langue de son lecteur — si sa traduction est publiée — et
     ce que l'interface en dit. `?langue=` porte la langue de l'interface, que le client
     connaît (`GET /langue`) ; sans elle, celle du navigateur. `?langue=fr` demande donc
-    la version qui fait foi. Aucun compte n'est lu : la page est la même pour tous."""
+    la version qui fait foi. Une langue non admise est ignorée, jamais refusée : un lien
+    mal formé ne doit pas vider une page légale. Aucun compte n'est lu."""
     if cle not in relecture.TEXTES:
         raise HTTPException(404, "Texte légal introuvable")
-    lue = demande or langue.langue_de_l_appareil(request.headers.get("accept-language"))
+    lue = (
+        demande
+        if demande in langue.LANGUES
+        else langue.langue_de_l_appareil(request.headers.get("accept-language"))
+    )
     servi = texte_servi(session, cle, lue)
     #  La réponse change avec l'en-tête : aucun cache partagé ne la garde.
     response.headers["Vary"] = "Accept-Language"

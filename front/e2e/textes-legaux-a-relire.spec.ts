@@ -19,6 +19,7 @@ const A_RELIRE = {
 	textes: [
 		{
 			cle: 'mentions_legales',
+			langue: 'fr',
 			titre: 'Mentions légales',
 			participe_relu: 'relues',
 			relu: false,
@@ -29,6 +30,7 @@ const A_RELIRE = {
 		},
 		{
 			cle: 'politique_confidentialite',
+			langue: 'fr',
 			titre: 'Politique de confidentialité',
 			participe_relu: 'relue',
 			relu: false,
@@ -51,7 +53,20 @@ const RELUS = {
 	})),
 };
 
-async function ouvrir(page: Page): Promise<string[]> {
+//  Une traduction publiée (#3303) : le même texte, une seconde fois, dans une autre langue.
+const AVEC_TRADUCTION = {
+	...A_RELIRE,
+	textes: [
+		...A_RELIRE.textes,
+		{
+			...A_RELIRE.textes[0],
+			langue: 'en',
+			titre: 'Mentions légales — version anglaise',
+		},
+	],
+};
+
+async function ouvrir(page: Page, etat: unknown = A_RELIRE): Promise<string[]> {
 	const envois: string[] = [];
 	page.on('request', (r) => {
 		const url = new URL(r.url());
@@ -76,7 +91,7 @@ async function ouvrir(page: Page): Promise<string[]> {
 					{ nom: 'syndic', libelle: 'le nom du syndic', ou: 'Annuaire › Syndic', valeur: null },
 				],
 				contact: '',
-				etat: A_RELIRE,
+				etat,
 			};
 		if (chemin === '/api/config/textes-legaux/relecture') return RELUS;
 	});
@@ -106,4 +121,12 @@ test('« J’ai relu ces textes » part au serveur, et l’onglet suit son const
 	await expect(page.getByText('Mentions légales relues', { exact: true })).toBeVisible();
 	await expect(page.getByText('Politique de confidentialité relue', { exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'J’ai relu ces textes' })).toHaveCount(0);
+});
+
+test('une traduction publiée se relit à part, sans figer l’onglet (#3303)', async ({ page }) => {
+	await ouvrir(page, AVEC_TRADUCTION);
+	await expect(page.getByText('Mentions légales à relire', { exact: true })).toBeVisible();
+	await expect(
+		page.getByText('Mentions légales — version anglaise à relire', { exact: true }),
+	).toBeVisible();
 });

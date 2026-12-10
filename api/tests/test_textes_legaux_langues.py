@@ -33,8 +33,9 @@ from app.models.core import ConfigSite, RoleUtilisateur
 from app.seed.contenus_legaux import DEFAULT_LEGAL
 from app.seed.contenus_legaux_en import DEFAULT_LEGAL_EN
 from app.utils.textes_legaux import relecture, traductions
-from app.utils.textes_legaux.champs import inconnus
+from app.utils.textes_legaux.champs import inconnus, rendre
 from app.utils.textes_legaux.empreinte import empreinte
+from app.utils.textes_legaux.identite import identite_legale
 from tests.aides_base import compte
 from tests.aides_http import base_http, client_http
 
@@ -67,12 +68,11 @@ def test_config_legal_reste_en_francais_quelle_que_soit_la_langue(entetes, monke
     with base_http() as moteur:
         http, _ = client_http(moteur, RoleUtilisateur.résident, langue="en")
         anonyme, _ = client_http(moteur, None)
+        with Session(moteur) as s:
+            francais = {cle: rendre(DEFAULT_LEGAL[cle], identite_legale(s)) for cle in CLES}
         for client in (http, anonyme):
-            textes = client.get("/config/legal", headers=entetes).json()
-            assert set(textes) == set(CLES)
-            for cle in CLES:
-                assert "Responsable du traitement" in textes["politique_confidentialite"]
-                assert "Data controller" not in textes[cle]
+            #  Porte OUVERTE, interface anglaise : la route des apps rend le français, à l'octet.
+            assert client.get("/config/legal", headers=entetes).json() == francais
 
 
 @pytest.mark.parametrize("cle", CLES)
@@ -147,7 +147,9 @@ def test_porte_ouverte_la_traduction_est_servie_et_le_francais_reste_a_portee(cl
         francais = http.get(f"/config/legal/{cle}?langue=fr", headers=ANGLAIS).json()
         assert francais["html"] == http.get("/config/legal").json()[cle]
         assert francais["avis"] is None
-        assert http.get(f"/config/legal/{cle}?langue=de").status_code == 422
+        #  Une langue non admise est ignorée : la page reste lisible, dans celle du navigateur.
+        mal_forme = http.get(f"/config/legal/{cle}?langue=de", headers=ANGLAIS)
+        assert mal_forme.status_code == 200 and mal_forme.json()["langue"] == "en"
 
 
 def test_une_traduction_retouchee_apres_relecture_n_est_plus_servie(monkeypatch):
