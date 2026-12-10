@@ -1485,6 +1485,7 @@
     "Aidant (proche)": "Carer (relative)",
     "Annonce": "Listing",
     "Annonce de hall": "Lobby notice",
+    "Annulé": "Cancelled",
     "App Android": "Android app",
     "App Apple": "Apple app",
     "Appartement": "Flat",
@@ -1502,6 +1503,8 @@
     "Bâtiment": "Block",
     "Calendrier": "Calendar",
     "Cave": "Cellar",
+    "Chez le prestataire": "With the contractor",
+    "Chez le syndic": "With the managing agent",
     "Clé de charges": "Service charge key",
     "Commande": "Order",
     "Commentaire": "Comment",
@@ -1528,6 +1531,7 @@
     "Espaces verts": "Green spaces",
     "Exploitant du serveur (`.env`)": "Server operator (`.env`)",
     "Externe": "External",
+    "Fermé": "Closed",
     "Fichier": "File",
     "Haute": "High",
     "Idée": "Idea",
@@ -1556,6 +1560,7 @@
     "Opérateur": "Operator",
     "Opérateur de la plateforme": "Platform operator",
     "Ordinateur": "Computer",
+    "Ouvert": "Open",
     "PDF": "PDF",
     "Panne": "Breakdown",
     "Parking": "Parking space",
@@ -1569,6 +1574,7 @@
     "Proposition": "Proposal",
     "Propriétaire": "Owner",
     "Présent": "Attendee",
+    "Publiée": "Published",
     "Périmètre": "Area",
     "Question": "Question",
     "Rapport": "Report",
@@ -1577,6 +1583,7 @@
     "Règle": "Rule",
     "Réponse": "Reply",
     "Résident": "Resident",
+    "Résolu": "Resolved",
     "Signalement": "Report",
     "Sinistre": "Insurance claim",
     "Sondage": "Poll",
@@ -1586,9 +1593,11 @@
     "Transcription": "Transcription",
     "Transfert": "Transfer",
     "Type de diagnostic": "Survey type",
+    "Télécommande": "Remote control",
     "Téléphone": "Phone",
     "Télévision": "Television",
     "Utilisateur": "User",
+    "Vigik": "Vigik fob",
     "Voiture": "Car",
     "Web": "Web",
     "acceptée": "accepted",
@@ -1598,14 +1607,346 @@
     "en attente": "pending",
     "iPad": "iPad",
     "iPhone": "iPhone",
+    "non précisé": "not specified",
     "refusée": "refused",
     "répondre": "reply",
     "soumettre d'idées": "submit ideas",
     "voter": "vote",
+    "À l’AG": "At the general meeting",
     "Élargir à l'union des deux": "Widen to the union of both",
     "Équipement": "Equipment",
     "Étude & travaux": "Study & works",
     "Évolution": "Change",
     "Événement": "Event"
+  },
+  "notifications": {
+    "a_traiter_sous_delai_traitement_jours_jours_au_plus": {
+      "fr": "À traiter sous {delai_traitement_jours} jours au plus.",
+      "en": "To be handled within {delai_traitement_jours} days at most."
+    },
+    "acces_a_la_communaute_suspendu_1_mois": {
+      "fr": "Accès à la Communauté suspendu (1 mois)",
+      "en": "Access to the Community suspended (1 month)"
+    },
+    "acces_a_la_communaute_suspendu_definitivement": {
+      "fr": "Accès à la Communauté suspendu définitivement",
+      "en": "Access to the Community permanently suspended"
+    },
+    "acces_communaute_suspendu_definitivement_corps": {
+      "fr": "Votre accès à la rubrique Communauté a été définitivement suspendu. Cette décision fait suite à une 2ᵉ infraction.",
+      "en": "Your access to the Community section has been permanently suspended. This decision follows a 2nd offence."
+    },
+    "acces_communaute_suspendu_probatoire_corps": {
+      "fr": "Votre accès à la rubrique Communauté est suspendu pour une période probatoire d’un mois. À la 2ᵉ infraction, vous serez banni définitivement.",
+      "en": "Your access to the Community section is suspended for a one-month probation period. At the 2nd offence, you will be banned permanently."
+    },
+    "accueil_demande_d_ajout_sur_l_interphone": {
+      "fr": "Accueil — Demande d'ajout sur l'interphone",
+      "en": "Welcome — Request to add a name to the intercom"
+    },
+    "actualite_urgente_de_la_residence": {
+      "fr": "Actualité urgente de la résidence.",
+      "en": "Urgent news from the residence."
+    },
+    "affaire_numero_creee": {
+      "fr": "Affaire #{numero} créée",
+      "en": "Case #{numero} created"
+    },
+    "bienvenue_dans_la_residence": {
+      "fr": "Bienvenue dans la résidence !",
+      "en": "Welcome to the residence!"
+    },
+    "bienvenue_sur_l_application_de_la_residence": {
+      "fr": "Bienvenue sur l'application de la résidence.",
+      "en": "Welcome to the residence's app."
+    },
+    "bogue_signale_titre": {
+      "fr": "Bogue signalé : {titre}",
+      "en": "Bug reported: {titre}"
+    },
+    "code_acces_portee": {
+      "fr": "{code} — accès : {portee}.",
+      "en": "{code} — access: {portee}.",
+      "traduits": [
+        "portee"
+      ]
+    },
+    "commande_libelle_type_acces_libelle_statut_commande": {
+      "fr": "Commande {libelle_type_acces} : {libelle_statut_commande}",
+      "en": "{libelle_type_acces} order: {libelle_statut_commande}",
+      "traduits": [
+        "libelle_type_acces",
+        "libelle_statut_commande"
+      ]
+    },
+    "commentaire_sur_le_compte_rendu_d_un_point_cs_syndic": {
+      "fr": "Commentaire sur le compte rendu d'un point CS / Syndic",
+      "en": "Comment on the minutes of a council / managing agent meeting"
+    },
+    "contactez_le_conseil_syndical_pour_plus_d_informations": {
+      "fr": "Contactez le conseil syndical pour plus d'informations.",
+      "en": "Contact the co-owners' council for more information."
+    },
+    "decisions_d_ag_a_relire": {
+      "fr": "Décisions d'AG à relire",
+      "en": "General meeting decisions to review"
+    },
+    "demande_de_suppression_de_compte": {
+      "fr": "Demande de suppression de compte",
+      "en": "Account deletion request"
+    },
+    "expediteur_a_repondu_a_la_relance_portant_sur_liste_valeur_c": {
+      "fr": "« {expediteur} » a répondu à la relance portant sur {liste}.\n\n{valeur}\n\nCette réponse n'a été ajoutée à aucun fil : elle parle de plusieurs dossiers à la fois. À reporter là où elle s'applique.",
+      "en": "“{expediteur}” replied to the reminder about {liste}.\n\n{valeur}\n\nThis reply was not added to any thread: it covers several matters at once. To be copied where it applies."
+    },
+    "l_affaire_numero_est_close_elle_ne_recoit_plus_rien": {
+      "fr": "l'affaire #{numero} est close : elle ne reçoit plus rien",
+      "en": "case #{numero} is closed: it no longer receives anything"
+    },
+    "la_transcription_du_proces_verbal_titre_attend_votre_relectu": {
+      "fr": "La transcription du procès-verbal « {titre} » attend votre relecture.",
+      "en": "The transcription of the minutes “{titre}” is awaiting your review."
+    },
+    "le_role_libelle_role_vous_a_ete_attribue": {
+      "fr": "Le rôle {libelle_role} vous a été attribué.",
+      "en": "You have been given the {libelle_role} role.",
+      "traduits": [
+        "libelle_role"
+      ]
+    },
+    "le_role_libelle_role_vous_a_ete_retire": {
+      "fr": "Le rôle {libelle_role} vous a été retiré.",
+      "en": "The {libelle_role} role has been removed from you.",
+      "traduits": [
+        "libelle_role"
+      ]
+    },
+    "le_suivi_de_votre_affaire_se_poursuit_dans_l_affaire_qui_l_a": {
+      "fr": "Le suivi de votre affaire se poursuit dans l'affaire qui l'a absorbée.",
+      "en": "Your case continues in the case that absorbed it."
+    },
+    "libelle_enregistre_a_votre_nom": {
+      "fr": "{libelle} enregistré à votre nom",
+      "en": "{libelle} registered in your name",
+      "traduits": [
+        "libelle"
+      ]
+    },
+    "locataire_rattache_a_la_validation_de_son_compte": {
+      "fr": "Locataire rattaché à la validation de son compte",
+      "en": "Tenant linked when their account was approved"
+    },
+    "locataire_rattache_automatiquement": {
+      "fr": "Locataire rattaché automatiquement",
+      "en": "Tenant linked automatically"
+    },
+    "locataire_rattache_sur_sa_declaration": {
+      "fr": "Locataire rattaché sur sa déclaration",
+      "en": "Tenant linked on their own declaration"
+    },
+    "merci_d_ajouter_le_nom_nom_complet_bat_str_ancien_str_sur_l": {
+      "fr": "Merci d'ajouter le nom **{nom_complet}**{bat_str}{ancien_str} sur l'interphone du bâtiment concerné.",
+      "en": "Please add the name **{nom_complet}**{bat_str}{ancien_str} to the intercom of the block concerned."
+    },
+    "modification_de_profil_approuvee": {
+      "fr": "Modification de profil approuvée",
+      "en": "Profile change approved"
+    },
+    "modification_de_profil_refusee": {
+      "fr": "Modification de profil refusée",
+      "en": "Profile change declined"
+    },
+    "motif_une_erreur_le_transfert_s_annule_ou_se_deplace_depuis": {
+      "fr": "{motif}. Une erreur ? Le transfert s'annule ou se déplace depuis l'affaire.",
+      "en": "{motif}. A mistake? The forward can be cancelled or moved from the case."
+    },
+    "nom_affiche_a_ete_rattache_au_quoi_de_nom_affiche_2_d_apres": {
+      "fr": "{nom_affiche} a été rattaché au {quoi} de {nom_affiche_2}, d'après le nom de propriétaire déclaré. À défaire s'il s'agit d'un homonyme.",
+      "en": "{nom_affiche} was linked to the {quoi} of {nom_affiche_2}, based on the declared owner's name. Undo it if it is a namesake."
+    },
+    "nom_affiche_lot_lot_numero": {
+      "fr": "{nom_affiche} — lot {lot_numero}",
+      "en": "{nom_affiche} — unit {lot_numero}"
+    },
+    "nom_present_a_commente_le_compte_rendu_du_point_du_date_long": {
+      "fr": "{nom_present} a commenté le compte rendu du point du {date_longue} : la validation automatique est suspendue.",
+      "en": "{nom_present} commented on the minutes of the meeting of {date_longue}: automatic approval is suspended."
+    },
+    "nouveau_commentaire_sur_le_ticket_numero": {
+      "fr": "Nouveau commentaire sur le ticket #{numero}",
+      "en": "New comment on case #{numero}"
+    },
+    "nouveau_document_titre": {
+      "fr": "Nouveau document : {titre}",
+      "en": "New document: {titre}"
+    },
+    "nouveau_message_sur_le_ticket_numero": {
+      "fr": "Nouveau message sur le ticket #{numero}",
+      "en": "New message on case #{numero}"
+    },
+    "nouveau_signalement_a_moderer": {
+      "fr": "Nouveau signalement à modérer",
+      "en": "New report to moderate"
+    },
+    "nouveau_sondage_question": {
+      "fr": "📊 Nouveau sondage : {question}",
+      "en": "📊 New poll: {question}"
+    },
+    "nouveau_statut_get": {
+      "fr": "Nouveau statut : {get}",
+      "en": "New status: {get}",
+      "traduits": [
+        "get"
+      ]
+    },
+    "nouveau_ticket_titre": {
+      "fr": "Nouveau ticket : {titre}",
+      "en": "New case: {titre}"
+    },
+    "nouvelle_demande_de_libelle_type_acces": {
+      "fr": "Nouvelle demande de {libelle_type_acces}",
+      "en": "New {libelle_type_acces} request",
+      "traduits": [
+        "libelle_type_acces"
+      ]
+    },
+    "nouvelle_reponse_sur_le_ticket_numero": {
+      "fr": "Nouvelle réponse sur le ticket #{numero}",
+      "en": "New reply on case #{numero}"
+    },
+    "nouvelle_reponse_sur_rubrique_label": {
+      "fr": "Nouvelle réponse sur {rubrique_label}",
+      "en": "New reply on {rubrique_label}"
+    },
+    "nouvelle_reponse_sur_votre_annonce": {
+      "fr": "Nouvelle réponse sur votre annonce",
+      "en": "New reply on your listing"
+    },
+    "nouvelle_reponse_sur_votre_idee": {
+      "fr": "Nouvelle réponse sur votre idée",
+      "en": "New reply on your idea"
+    },
+    "nouvelle_reponse_sur_votre_sondage": {
+      "fr": "Nouvelle réponse sur votre sondage",
+      "en": "New reply on your poll"
+    },
+    "phrase_d_apres_le_fichier_des_lots_et_en_a_recu_les_badges_a": {
+      "fr": "{phrase}, d'après le fichier des lots, et en a reçu les badges. À défaire si c'est faux.",
+      "en": "{phrase}, based on the unit file, and received its fobs. Undo it if it is wrong."
+    },
+    "pieces_jointes_non_reprises_sur_le_ticket_numero": {
+      "fr": "Pièces jointes non reprises sur le ticket #{numero}",
+      "en": "Attachments not added to case #{numero}"
+    },
+    "reponse_a_votre_avis": {
+      "fr": "Réponse à votre avis",
+      "en": "Reply to your review"
+    },
+    "reponse_du_syndic_a_la_relance_groupee": {
+      "fr": "Réponse du syndic à la relance groupée",
+      "en": "Managing agent's reply to the grouped reminder"
+    },
+    "reponse_par_courriel_non_prise_en_compte_sur_ou": {
+      "fr": "Réponse par courriel non prise en compte sur {ou}",
+      "en": "Email reply not taken into account on {ou}"
+    },
+    "rien_a_verser_le_fil_ne_porte_que_des_messages_du_site": {
+      "fr": "rien à verser : le fil ne porte que des messages du site",
+      "en": "nothing to add: the thread only holds messages from the site"
+    },
+    "rien_de_nouveau_les_deja_message_s_du_fil_sont_deja_dans_l_a": {
+      "fr": "rien de nouveau : les {deja} message(s) du fil sont déjà dans l'affaire",
+      "en": "nothing new: the {deja} message(s) in the thread are already in the case"
+    },
+    "role_ajoute": {
+      "fr": "Rôle ajouté",
+      "en": "Role added"
+    },
+    "role_retire": {
+      "fr": "Rôle retiré",
+      "en": "Role removed"
+    },
+    "ticket_numero_mis_a_jour": {
+      "fr": "Ticket #{numero} mis à jour",
+      "en": "Case #{numero} updated"
+    },
+    "ticket_numero_statut_get": {
+      "fr": "Ticket #{numero} — statut : {get}",
+      "en": "Case #{numero} — status: {get}",
+      "traduits": [
+        "get"
+      ]
+    },
+    "ticket_numero_statut_libelle_fusionnee": {
+      "fr": "Ticket #{numero} — statut : {libelle} (fusionnée)",
+      "en": "Case #{numero} — status: {libelle} (merged)",
+      "traduits": [
+        "libelle"
+      ]
+    },
+    "transfert_deja_verse_numero": {
+      "fr": "Transfert déjà versé — #{numero}",
+      "en": "Forward already added — #{numero}"
+    },
+    "transfert_non_verse": {
+      "fr": "Transfert non versé",
+      "en": "Forward not added"
+    },
+    "transfert_sans_message_a_verser": {
+      "fr": "Transfert sans message à verser",
+      "en": "Forward with no message to add"
+    },
+    "transfert_verse_numero": {
+      "fr": "Transfert versé — #{numero}",
+      "en": "Forward added — #{numero}"
+    },
+    "un_courriel_attend_d_etre_classe": {
+      "fr": "Un courriel attend d'être classé",
+      "en": "An email is waiting to be filed"
+    },
+    "un_message_de_expediteur_est_arrive_en_reponse_a_ou_mais_il": {
+      "fr": "Un message de « {expediteur} » est arrivé en réponse à {ou}, mais il n'a pas été ajouté au fil : {motif}. Le message reste consultable dans la boîte de réception.",
+      "en": "A message from “{expediteur}” arrived in reply to {ou}, but it was not added to the thread: {motif}. The message can still be read in the inbox."
+    },
+    "un_message_de_expediteur_portait_plus_de_max_pieces_pieces_j": {
+      "fr": "Un message de « {expediteur} » portait plus de {max_pieces} pièces jointes : les {max_pieces_2} premières sont dans le fil, {combien} autre(s) restent consultables dans la boîte de réception.",
+      "en": "A message from “{expediteur}” had more than {max_pieces} attachments: the first {max_pieces_2} are in the thread, {combien} other(s) can still be read in the inbox."
+    },
+    "une_idee_que_vous_avez_soutenue_est_realisee": {
+      "fr": "Une idée que vous avez soutenue est réalisée",
+      "en": "An idea you supported has been carried out"
+    },
+    "une_idee_que_vous_avez_soutenue_est_retenue": {
+      "fr": "Une idée que vous avez soutenue est retenue",
+      "en": "An idea you supported has been adopted"
+    },
+    "une_idee_que_vous_avez_soutenue_est_statut_label": {
+      "fr": "Une idée que vous avez soutenue est {statut_label}",
+      "en": "An idea you supported is {statut_label}"
+    },
+    "votre_avis_compte_participez_au_sondage": {
+      "fr": "Votre avis compte — participez au sondage.",
+      "en": "Your opinion counts — take part in the poll."
+    },
+    "votre_compte_a_ete_active": {
+      "fr": "Votre compte a été activé",
+      "en": "Your account has been activated"
+    },
+    "votre_compte_n_a_pas_pu_etre_active": {
+      "fr": "Votre compte n'a pas pu être activé",
+      "en": "Your account could not be activated"
+    },
+    "votre_demande_a_ete_traitee": {
+      "fr": "Votre demande a été traitée.",
+      "en": "Your request has been processed."
+    },
+    "votre_demande_de_modification_de_profil_a_ete_approuvee": {
+      "fr": "Votre demande de modification de profil a été approuvée.",
+      "en": "Your profile change request has been approved."
+    },
+    "votre_demande_de_modification_de_profil_a_ete_refusee": {
+      "fr": "Votre demande de modification de profil a été refusée.",
+      "en": "Your profile change request has been declined."
+    }
   }
 }

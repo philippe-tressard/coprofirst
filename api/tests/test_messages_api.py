@@ -194,7 +194,12 @@ def test_chaque_terme_de_copropriete_suit_le_glossaire():
     Les termes longs se lisent d'abord : « copropriétaire occupant » masque
     « copropriétaire » dans la même phrase.
     """
-    paires = [(m.francais, m.anglais) for m in messages_api.catalogue().messages]
+    #  Toutes les sections : les refus, et la cloche (#3298).
+    paires = [
+        (m.francais, m.anglais)
+        for section in messages_api.SECTIONS
+        for m in messages_api.catalogue(section).messages
+    ]
     paires += list(messages_api.catalogue().textes.items())
     #  Lu par la forme publiée (`contrat/glossaire.SERVI`) : la même table que `TERMES`.
     termes = sorted(glossaire.SERVI["termes"].values(), key=lambda t: -len(t["fr"]))

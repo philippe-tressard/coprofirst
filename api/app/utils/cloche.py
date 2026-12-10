@@ -21,6 +21,17 @@ sans un geste du résident.
 
 🔒 `tests/test_cloche_porte_unique.py` refuse un `Notification(` construit
 ailleurs qu'ici, et un motif système qui ne serait pas déclaré.
+
+## Dans la langue du destinataire (#3298)
+
+Décision de Philippe du 09/12/2026 (#3291) : une notification se RÉDIGE dans la langue
+de qui la reçoit, au moment où elle part — elle se stocke ainsi. Les appelants écrivent
+leur titre et leur corps en français, tels qu'aujourd'hui ; `_poser` les reconnaît dans
+la section `notifications` du catalogue (`utils/messages_api`) et les rend dans la langue
+du compte (`langue.langue_des_envois`). Ce qui n'y est pas — un corps saisi, une
+description — passe tel qu'écrit : le contenu de la copropriété reste dans sa langue.
+🔒 `tests/test_cloche_langue.py` refuse un titre ou un corps écrit par le code qui
+manque au catalogue.
 """
 
 from __future__ import annotations
@@ -30,6 +41,8 @@ from typing import Iterable, Optional
 from sqlmodel import Session
 
 from app.models.core import Notification, Utilisateur
+from app.utils.langue import LANGUE_PAR_DEFAUT, LANGUES, langue_des_envois
+from app.utils.messages_api import traduire
 from app.utils.preferences_mail import cloche_autorisee
 from app.utils.push.porte import noter
 
@@ -52,7 +65,33 @@ MOTIFS_SYSTEME: dict[str, str] = {
 }
 
 
-def _poser(session: Session, destinataire_id: int, champs: dict) -> None:
+#: Les champs d'une notification qui se lisent : rédigés dans la langue du destinataire.
+CHAMPS_REDIGES: tuple[str, ...] = ("titre", "corps")
+
+
+def rediger(champs: dict, langue: str) -> dict:
+    """PURE. Les champs, le titre et le corps rendus dans la langue (#3298).
+
+    En français, rien ne se recompose : la notification est celle d'aujourd'hui, à l'octet.
+    """
+    if langue == LANGUE_PAR_DEFAUT:
+        return champs
+    return {
+        cle: traduire(valeur, langue, "notifications")[0]
+        if cle in CHAMPS_REDIGES and isinstance(valeur, str)
+        else valeur
+        for cle, valeur in champs.items()
+    }
+
+
+def redactions(titre: str) -> set[str]:
+    """Le titre tel qu'il a pu être STOCKÉ, dans chaque langue : une notification se
+    rédige pour son destinataire, et qui la recherche par son titre la cherche dans toutes."""
+    return {rediger({"titre": titre}, langue)["titre"] for langue in LANGUES}
+
+
+def _poser(session: Session, destinataire: Utilisateur | None, destinataire_id: int, champs: dict) -> None:
+    champs = rediger(champs, langue_des_envois(destinataire))
     session.add(Notification(destinataire_id=destinataire_id, **champs))
     #  La seule porte des notifications push (#2493) : une cloche qui sonne
     #  avertit les téléphones du destinataire, après le commit, si le service est
@@ -84,7 +123,7 @@ def sonner(
     destinataire = session.get(Utilisateur, destinataire_id)
     if destinataire is None or not cloche_autorisee(destinataire, batiments):
         return False
-    _poser(session, destinataire_id, champs)
+    _poser(session, destinataire, destinataire_id, champs)
     return True
 
 
@@ -92,7 +131,7 @@ def sonner_systeme(session: Session, motif: str, *, destinataire_id: int, **cham
     """Ce qui concerne le compte ou une tâche du conseil — hors profil, motif déclaré."""
     if motif not in MOTIFS_SYSTEME:
         raise ValueError(f"motif système non déclaré : {motif!r} (utils/cloche.MOTIFS_SYSTEME)")
-    _poser(session, destinataire_id, champs)
+    _poser(session, session.get(Utilisateur, destinataire_id), destinataire_id, champs)
 
 
-__all__ = ["MOTIFS_SYSTEME", "sonner", "sonner_systeme"]
+__all__ = ["MOTIFS_SYSTEME", "redactions", "rediger", "sonner", "sonner_systeme"]
