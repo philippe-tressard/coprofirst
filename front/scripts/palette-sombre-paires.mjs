@@ -150,6 +150,12 @@ export const IDENTIQUES = {
 	'--color-sur-plein': 'texte sur un aplat, qui reste foncé au sombre',
 	'--color-sur-voile': 'texte sur un voile noir, sombre dans les deux thèmes',
 	'--color-sur-accent': 'texte sur l’or, qui ne change pas',
+	//  Les couleurs officielles d'un drapeau ne suivent pas le thème (#3301).
+	'--color-drapeau-bleu-fr': 'couleur officielle du drapeau français',
+	'--color-drapeau-rouge-fr': 'couleur officielle du drapeau français',
+	'--color-drapeau-bleu-gb': 'couleur officielle du drapeau du Royaume-Uni',
+	'--color-drapeau-rouge-gb': 'couleur officielle du drapeau du Royaume-Uni',
+	'--color-drapeau-blanc': 'le blanc des deux drapeaux',
 	//  Les jetons d'usage de #2946 (24/11/2026) : des valeurs sorties telles quelles de
 	//  leur composant, qui ne suivaient pas le thème — elles ne le suivent toujours pas.
 	'--color-voile-menu':

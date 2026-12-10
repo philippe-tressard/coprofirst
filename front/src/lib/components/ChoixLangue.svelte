@@ -26,10 +26,11 @@
 	const AUTOMATIQUE = 'auto';
 
 	//  « Automatique » se dit dans la langue de la page ; une langue, dans la sienne.
+	//  Un drapeau devant chaque langue, le globe devant « Automatique » (Philippe, 10/12/2026).
 	$: options = [
-		{ val: AUTOMATIQUE, label: $t('Automatique') },
-		{ val: 'fr', label: 'Français' },
-		{ val: 'en', label: 'English' },
+		{ val: AUTOMATIQUE, label: $t('Automatique'), icone: 'globe' },
+		{ val: 'fr', label: 'Français', drapeau: 'fr' as const },
+		{ val: 'en', label: 'English', drapeau: 'gb' as const },
 	];
 
 	//  Le choix du compte, sinon « Automatique » : rien de choisi, l'appareil décide.
