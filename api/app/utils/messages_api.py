@@ -1,0 +1,133 @@
+"""Les refus de l'API et les libellés du serveur, en français et en anglais (#3297).
+
+## Pourquoi un catalogue à clés françaises
+
+Lot 2 du chantier bilingue (#3291). Le français est la langue source : le code lève ses
+refus en français, tels qu'aujourd'hui (`raise HTTPException(404, f"{libelle} introuvable")`),
+et `utils/messages_api.json` tient, pour chaque phrase, son anglais et un `code` stable —
+un identifiant français (`standards/11` §8). Réécrire les quelque 400 points de levée en
+appels à un catalogue aurait fait 400 occasions de changer une phrase par mégarde ; ici,
+le code ne bouge pas, et le catalogue RECONNAÎT ce qu'il lève : une phrase exacte, ou un
+gabarit dont les valeurs se relisent (`{libelle} introuvable` ← « Lot introuvable »).
+
+🔒 `tests/test_messages_api.py` lit chaque `detail` levé dans `app/` (et chaque texte passé
+aux portes qui en lèvent, `ou_404`, `exiger_moderateur`…) et refuse celui qui manque au
+catalogue ; ce que le code calcule ailleurs (`str(exc)`) se déclare sous un plafond.
+
+## Ce que la réponse devient
+
+`erreurs_globales.corps_du_refus` : `{"detail": <phrase dans la langue>, "code": <code>}`.
+Le `detail` reste une PHRASE — les apps iOS 1.0 et 1.1 en circulation ne lisent que
+cette forme (`standards/09` §8, règle 4) — et le `code` s'y ajoute, champ que les clients
+ignorent jusqu'à ce qu'ils s'en servent. En français, le `detail` est celui d'aujourd'hui,
+à l'octet. La langue : `utils/langue.langue_des_reponses`.
+
+## Les textes
+
+Une valeur placée dans un gabarit (« Lot » dans « Lot introuvable ») se traduit si c'est
+un texte du code : la table `textes` du catalogue, à clés françaises, qui porte aussi les
+libellés des tables du serveur (`LIBELLES_ROLE`, `LIBELLES_CATEGORIE`…). Une valeur
+saisie (le nom d'un prestataire, un numéro) n'y est pas : elle reste telle qu'écrite.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
+
+from app.utils.langue import LANGUE_PAR_DEFAUT
+
+CATALOGUE = Path(__file__).with_name("messages_api.json")
+
+_PARAMETRE = re.compile(r"\{([a-z_][a-z0-9_]*)\}")
+
+
+@dataclass(frozen=True)
+class Message:
+    code: str  #: identifiant stable, en français — ce que la réponse porte
+    fr: str  #: la phrase telle que le code la lève, gabarit compris
+    en: str
+
+
+@dataclass(frozen=True)
+class Catalogue:
+    messages: tuple[Message, ...]
+    par_phrase: dict[str, Message]  #: la phrase française (ou le gabarit) → son message
+    gabarits: tuple[tuple[re.Pattern[str], Message], ...]
+    textes: dict[str, str]  #: un texte du code, en français → son anglais
+
+
+def lire_catalogue() -> dict:
+    """Le fichier tel qu'il est écrit (les contrôles y relèvent les doublons)."""
+    return json.loads(CATALOGUE.read_text(encoding="utf-8"))
+
+
+def _motif(gabarit: str) -> re.Pattern[str]:
+    """`{libelle} introuvable` → l'expression qui reconnaît « Lot introuvable »."""
+    morceaux = _PARAMETRE.split(gabarit)
+    corps = "".join(
+        re.escape(m) if rang % 2 == 0 else f"(?P<{m}>.+?)" for rang, m in enumerate(morceaux)
+    )
+    return re.compile(corps, re.DOTALL)
+
+
+def _litteral(gabarit: str) -> int:
+    return len(_PARAMETRE.sub("", gabarit))
+
+
+@cache
+def catalogue() -> Catalogue:
+    brut = lire_catalogue()
+    messages = tuple(
+        Message(code, entree["fr"], entree["en"]) for code, entree in brut["messages"].items()
+    )
+    #  Le gabarit le plus précis d'abord : « Visite {i} : titre vide. » avant
+    #  « Visite {i} : {detail}. », qui le reconnaîtrait aussi.
+    gabarits = sorted(
+        (m for m in messages if _PARAMETRE.search(m.fr)), key=lambda m: -_litteral(m.fr)
+    )
+    return Catalogue(
+        messages=messages,
+        par_phrase={m.fr: m for m in messages},
+        gabarits=tuple((_motif(m.fr), m) for m in gabarits),
+        textes=dict(brut["textes"]),
+    )
+
+
+def reconnaitre(phrase: str) -> tuple[Message, dict[str, str]] | None:
+    """Le message que cette phrase française réalise, et les valeurs de son gabarit."""
+    connu = catalogue().par_phrase.get(phrase)
+    if connu is not None:
+        return connu, {}
+    for motif, message in catalogue().gabarits:
+        trouve = motif.fullmatch(phrase)
+        if trouve:
+            return message, trouve.groupdict()
+    return None
+
+
+def texte(fr: str, langue: str = LANGUE_PAR_DEFAUT) -> str:
+    """Un texte du code (un libellé, un nom) dans la langue ; le français s'il n'en a pas."""
+    if langue == LANGUE_PAR_DEFAUT:
+        return fr
+    return catalogue().textes.get(fr, fr)
+
+
+def traduire(phrase: str, langue: str) -> tuple[str, str | None]:
+    """La phrase dans la langue, et son code ; une phrase inconnue passe telle quelle.
+
+    En français, la phrase rendue EST celle reçue : rien ne se recompose.
+    """
+    trouve = reconnaitre(phrase)
+    if trouve is None:
+        return phrase, None
+    message, valeurs = trouve
+    if langue == LANGUE_PAR_DEFAUT:
+        return phrase, message.code
+    rendu = _PARAMETRE.sub(
+        lambda m: texte(valeurs[m[1]], langue) if m[1] in valeurs else m[0], message.en
+    )
+    return rendu, message.code

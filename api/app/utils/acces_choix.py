@@ -197,5 +197,5 @@ def valider_acces(session: Session, type_acces: TypeAcces, codes: Optional[list[
     if intrus:
         raise HTTPException(
             422,
-            f"Accès impossible pour un(e) {type_acces.libelle} : " + ", ".join(intrus),
+            f"Accès impossible pour un(e) {type_acces.libelle} : {', '.join(intrus)}",
         )

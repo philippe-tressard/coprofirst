@@ -458,7 +458,7 @@ def imap_test(
     cfg = config_imap(session)
     manquants = [c for c in ("imap_server", "imap_username", "imap_password") if not cfg.get(c)]
     if manquants:
-        raise HTTPException(400, "Paramètre(s) manquant(s) : " + ", ".join(manquants))
+        raise HTTPException(400, f"Paramètre(s) manquant(s) : {', '.join(manquants)}")
 
     dossier = cfg.get("imap_dossier") or "INBOX"
     demo.exiger_hors_demo("Boîte de réception")  # doublé par la garde du lot D1 (#1902)

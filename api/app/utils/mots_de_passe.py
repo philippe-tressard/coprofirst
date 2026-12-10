@@ -35,7 +35,7 @@ def verifier_robustesse(password: str) -> None:
     if not re.search(r"[@$!%*?&#._\-+]", password):
         errors.append("un caractère spécial (@$!%*?&#._-+)")
     if errors:
-        raise HTTPException(400, "Le mot de passe doit contenir : " + ", ".join(errors) + ".")
+        raise HTTPException(400, f"Le mot de passe doit contenir : {', '.join(errors)}.")
 
 
 def _est_le_mot_de_passe(saisi: str, condense: str | None) -> bool:

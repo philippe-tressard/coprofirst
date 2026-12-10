@@ -20,6 +20,8 @@ from __future__ import annotations
 from typing import Optional
 
 from app.utils.valeurs import valeur
+from app.utils import messages_api
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 #: Les types que le règlement nomme autrement que par leur code.
 _LIBELLES = {"appartement": "Appartement", "parking": "Parking", "cave": "Cave"}
@@ -28,13 +30,13 @@ _LIBELLES = {"appartement": "Appartement", "parking": "Parking", "cave": "Cave"}
 SANS_TYPE = "—"
 
 
-def libelle_type_lot(code) -> str:
+def libelle_type_lot(code, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """« Appartement », « Parking », « Local commercial » — le type d'un lot en clair."""
     brut = str(valeur(code) or "")
     if not brut:
         return SANS_TYPE
     if brut in _LIBELLES:
-        return _LIBELLES[brut]
+        return messages_api.texte(_LIBELLES[brut], langue)
     lisible = brut.replace("_", " ")
     return lisible[:1].upper() + lisible[1:]
 

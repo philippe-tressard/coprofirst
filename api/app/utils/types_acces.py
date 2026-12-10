@@ -43,6 +43,8 @@ from app.models.core import (
     Vigik,
     VigikImport,
 )
+from app.utils import messages_api
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 
 @dataclass(frozen=True)
@@ -153,7 +155,7 @@ LIBELLES_STATUT_COMMANDE: dict[str, str] = {
 }
 
 
-def libelle_statut_commande(statut) -> str:
+def libelle_statut_commande(statut, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """« acceptee » → « acceptée ». Une clé inconnue est rendue telle quelle."""
     cle = str(valeur(statut))
-    return LIBELLES_STATUT_COMMANDE.get(cle, cle)
+    return messages_api.texte(LIBELLES_STATUT_COMMANDE.get(cle, cle), langue)

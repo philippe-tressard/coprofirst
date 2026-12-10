@@ -92,7 +92,7 @@ def type_acces_demande(type_cle: str) -> TypeAcces:
     """
     type_acces = TYPES_ACCES.get(type_cle)
     if type_acces is None:
-        raise HTTPException(422, "Type invalide : " + " ou ".join(TYPES_ACCES))
+        raise HTTPException(422, f"Type invalide : {' ou '.join(TYPES_ACCES)}")
     return type_acces
 
 

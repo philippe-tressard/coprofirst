@@ -14,14 +14,16 @@ Ce test verrouille les deux bouts :
 
 import locale as _locale
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from app.utils.dates_fr import (
     date_courte,
     date_longue,
     datetime_longue,
     datetime_longue_paris,
+    duree_jhm,
     jour_longue,
+    libelle_exercice,
 )
 from tests.aides_sources import modules_app
 
@@ -215,3 +217,37 @@ def test_les_deux_balayages_VOIENT_leur_motif():
     )
     forge = Faux(rel="forge.py", lignes=["h = round((fin - debut).total_seconds() / 3600, 1)"])
     assert _lignes(_DUREE_DECIMALE, [forge])
+
+
+# ── L'anglais, seconde langue d'interface (#3297) ──────────────────────────────
+
+
+def test_le_francais_reste_la_langue_par_defaut():
+    """Un appel d'aujourd'hui, sans langue, rend exactement ce qu'il rendait."""
+    d = datetime(2026, 7, 25, 9, 5)
+    assert date_longue(d) == date_longue(d, "fr") == "25 juillet 2026"
+    assert jour_longue(d) == jour_longue(d, "fr") == "samedi 25 juillet 2026"
+    assert datetime_longue(d) == datetime_longue(d, "fr") == "25 juillet 2026 à 09:05"
+    assert libelle_exercice(7) == libelle_exercice(7, "fr") == "de juillet à juin"
+
+
+def test_les_dates_en_anglais():
+    d = datetime(2026, 7, 25, 9, 5)
+    assert date_longue(d, "en") == "25 July 2026"
+    assert jour_longue(d, "en") == "Saturday 25 July 2026"
+    assert datetime_longue(d, "en") == "25 July 2026 at 09:05"
+    assert datetime_longue_paris(datetime(2026, 1, 15, 8, 5), "en") == "15 January 2026 at 09:05"
+    assert date_courte(d) == "25/07/2026"
+
+
+def test_l_exercice_et_la_duree_en_anglais():
+    assert libelle_exercice(1, "en") == "calendar year"
+    assert libelle_exercice(7, "en") == "from July to June"
+    assert duree_jhm(timedelta(days=2, hours=3, minutes=15), "en") == "02d03h15'"
+
+
+def test_chaque_mois_et_chaque_jour_ont_leur_anglais():
+    for mois in range(1, 13):
+        assert date_longue(date(2026, mois, 1), "en").split()[1].istitle()
+    for jour in range(7):
+        assert jour_longue(date(2026, 6, 1 + jour), "en").split()[0].endswith("day")

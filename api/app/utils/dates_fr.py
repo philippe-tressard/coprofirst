@@ -1,4 +1,4 @@
-"""Formatage des dates en français, indépendant de la locale du système.
+"""Formatage des dates en français — et en anglais —, indépendant de la locale du système.
 
 `strftime('%B')` (mois) et `%A` (jour) traduisent selon `LC_TIME`. L'image
 `python:3.12-slim` ne génère **aucune** locale au-delà de C/POSIX : en production
@@ -14,12 +14,22 @@ dépend plus de l'environnement d'exécution.
 **Ne jamais utiliser `%B`, `%b`, `%A` ni `%a` dans ce projet** : passer par
 `date_longue()` / `datetime_longue()`. `tests/test_dates_fr.py` échoue si un
 format dépendant de la locale réapparaît dans `app/`.
+
+## L'anglais (#3297)
+
+L'anglais est la seconde langue d'interface (#3291) : les fonctions qu'une personne lit
+prennent `langue` (`utils/langue`), le français par défaut — un appel d'aujourd'hui rend
+exactement ce qu'il rendait. L'anglais suit l'usage britannique du glossaire : le jour
+avant le mois (« 25 July 2026 »), et `date_courte` reste `25/07/2026` dans les deux
+langues. Restent en français, hors de ce lot : `formule_anciennete` (le courrier au
+syndic) et `duree_conservation` (les textes légaux, dont le français fait foi, #3303).
 """
 
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 from app.utils import horloge
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 MOIS = (
     "janvier",
@@ -38,8 +48,31 @@ MOIS = (
 
 JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
 
+#: Les mois et les jours de chaque langue, dans l'ordre du calendrier.
+_MOIS = {
+    "fr": MOIS,
+    "en": (
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ),
+}
+_JOURS = {
+    "fr": JOURS,
+    "en": ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"),
+}
 
-def libelle_exercice(mois_debut: int | None) -> str:
+
+def libelle_exercice(mois_debut: int | None, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """L'exercice comptable d'une copropriété, d'après son mois de début (#1643).
 
     « année civile », « de juillet à juin ». `None` (ou un mois hors de 1 à 12)
@@ -49,28 +82,32 @@ def libelle_exercice(mois_debut: int | None) -> str:
     celle de l'app iOS le LISENT — le front le composait seul (`libelleExercice`).
     """
     m = mois_debut if mois_debut and 1 <= mois_debut <= 12 else 1
+    mois = _MOIS[langue]
+    if langue == "en":
+        return "calendar year" if m == 1 else f"from {mois[m - 1]} to {mois[(m - 2) % 12]}"
     if m == 1:
         return "année civile"
-    return f"de {MOIS[m - 1]} à {MOIS[(m - 2) % 12]}"
+    return f"de {mois[m - 1]} à {mois[(m - 2) % 12]}"
 
 
-def date_longue(d: date | datetime) -> str:
-    """`date(2026, 7, 25)` → `25 juillet 2026`."""
-    return f"{d.day} {MOIS[d.month - 1]} {d.year}"
+def date_longue(d: date | datetime, langue: str = LANGUE_PAR_DEFAUT) -> str:
+    """`date(2026, 7, 25)` → `25 juillet 2026` (`25 July 2026` en anglais)."""
+    return f"{d.day} {_MOIS[langue][d.month - 1]} {d.year}"
 
 
-def datetime_longue(dt: datetime) -> str:
-    """`datetime(2026, 7, 25, 9, 5)` → `25 juillet 2026 à 09:05`.
+def datetime_longue(dt: datetime, langue: str = LANGUE_PAR_DEFAUT) -> str:
+    """`datetime(2026, 7, 25, 9, 5)` → `25 juillet 2026 à 09:05` (`… at 09:05`).
 
     Remplace `strftime('%-d %B %Y à %H:%M')` (mois anglais hors locale fr, et
     `%-d` est une extension glibc absente sous Windows).
     """
-    return f"{date_longue(dt)} à {dt:%H:%M}"
+    liaison = "at" if langue == "en" else "à"
+    return f"{date_longue(dt, langue)} {liaison} {dt:%H:%M}"
 
 
-def jour_longue(d: date | datetime) -> str:
-    """`date(2026, 7, 25)` → `samedi 25 juillet 2026`."""
-    return f"{JOURS[d.weekday()]} {date_longue(d)}"
+def jour_longue(d: date | datetime, langue: str = LANGUE_PAR_DEFAUT) -> str:
+    """`date(2026, 7, 25)` → `samedi 25 juillet 2026` (`Saturday 25 July 2026`)."""
+    return f"{_JOURS[langue][d.weekday()]} {date_longue(d, langue)}"
 
 
 def date_courte(d: date | datetime) -> str:
@@ -83,7 +120,7 @@ def date_courte(d: date | datetime) -> str:
     return f"{d.day:02d}/{d.month:02d}/{d.year}"
 
 
-def datetime_longue_paris(dt: datetime) -> str:
+def datetime_longue_paris(dt: datetime, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """Horodatage **naïf UTC** (tel que stocké en base) → texte français heure de Paris.
 
     `datetime(2026, 7, 25, 8, 5)` → `25 juillet 2026 à 10:05`.
@@ -93,7 +130,7 @@ def datetime_longue_paris(dt: datetime) -> str:
     sont naïfs et en UTC : la conversion vit dans `horloge.a_paris` (#1565), pour
     que le décalage ne soit pas réécrit à chaque point d'appel.
     """
-    return datetime_longue(horloge.a_paris(dt))
+    return datetime_longue(horloge.a_paris(dt), langue)
 
 
 def mois_ecoules(depuis: datetime, maintenant: datetime | None = None) -> int:
@@ -156,7 +193,7 @@ def duree_conservation(jours: int, espace: str = " ") -> str:
     return f"{jours}{espace}jour{'s' if jours > 1 else ''}"
 
 
-def duree_jhm(ecart: timedelta) -> str | None:
+def duree_jhm(ecart: timedelta, langue: str = LANGUE_PAR_DEFAUT) -> str | None:
     """Une durée écoulée, en `00j23h54'`. `None` si elle n'a pas de sens.
 
     >>> duree_jhm(timedelta(hours=23, minutes=54))
@@ -200,4 +237,5 @@ def duree_jhm(ecart: timedelta) -> str | None:
     jours, reste = divmod(secondes, 86400)
     heures, reste = divmod(reste, 3600)
     minutes = reste // 60
-    return f"{jours:02d}j{heures:02d}h{minutes:02d}'"
+    jour = "d" if langue == "en" else "j"
+    return f"{jours:02d}{jour}{heures:02d}h{minutes:02d}'"
