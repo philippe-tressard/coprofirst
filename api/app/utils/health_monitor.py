@@ -7,6 +7,7 @@ import json
 import logging
 import os
 from datetime import datetime, timedelta
+from app.utils.email.langue_envoi import selon_langue
 from app.utils import horloge
 
 from sqlmodel import Session, select
@@ -411,7 +412,7 @@ def _send_alert(to: str, issues: list[str], session: Session) -> None:
         # Heure de Paris : ce message est lu par une personne, pas par une
         # machine. `datetime_longue` et non `datetime_longue_paris` — la
         # conversion de fuseau est faite ici, sur un instant réellement daté.
-        "date_controle": datetime_longue(horloge.a_paris(horloge.maintenant())),
+        "date_controle": selon_langue(datetime_longue, horloge.a_paris(horloge.maintenant())),
         "residence": {"nom": site_nom},
         "app": {"url": site_url},
     }

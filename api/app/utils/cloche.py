@@ -90,7 +90,9 @@ def redactions(titre: str) -> set[str]:
     return {rediger({"titre": titre}, langue)["titre"] for langue in LANGUES}
 
 
-def _poser(session: Session, destinataire: Utilisateur | None, destinataire_id: int, champs: dict) -> None:
+def _poser(
+    session: Session, destinataire: Utilisateur | None, destinataire_id: int, champs: dict
+) -> None:
     champs = rediger(champs, langue_des_envois(destinataire))
     session.add(Notification(destinataire_id=destinataire_id, **champs))
     #  La seule porte des notifications push (#2493) : une cloche qui sonne

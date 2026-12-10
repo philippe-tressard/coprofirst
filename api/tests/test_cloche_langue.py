@@ -67,7 +67,7 @@ DYNAMIQUES: dict[str, str] = {
     "pratiques : actualités, documents, contacts et services.</p><p><strong>Consignes de "
     "la copropriété</strong><br>Règlement intérieur, consignes de tri, modalités d'accès, "
     "stationnement et contacts utiles sont réunis dans votre fiche d'accueil : <a "
-    "href=\"{FICHE_URL}\" target=\"_blank\" rel=\"noopener\">consulter les consignes de la "
+    'href="{FICHE_URL}" target="_blank" rel="noopener">consulter les consignes de la '
     "copropriété</a>.</p>''' + demarches_html": (
         "dette : l'accueil en HTML, composé avec les démarches — reste en français"
     ),
@@ -214,7 +214,9 @@ def test_la_notification_posee_suit_le_choix_du_compte(session, choix, attendu):
     """Un compte qui n'a rien choisi reçoit la notification d'aujourd'hui (#3291)."""
     from sqlmodel import select
 
-    user = Utilisateur(nom="Ito", prenom="Reine", email=f"cloche-{choix}@exemple.test", langue=choix)
+    user = Utilisateur(
+        nom="Ito", prenom="Reine", email=f"cloche-{choix}@exemple.test", langue=choix
+    )
     session.add(user)
     session.commit()
     cloche.sonner_systeme(

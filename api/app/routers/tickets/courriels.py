@@ -26,6 +26,7 @@ from app.utils.photos import parse_photos
 from app.utils.categories_ticket import libelle_categorie, ticket_urgent
 from app.utils.copie_auteur import destinataires_et_copie
 from app.utils.perimetres import perimetre_label_json
+from app.utils.email.langue_envoi import selon_langue
 from app.utils.dates_fr import date_courte, datetime_longue_paris as fmt_paris
 from app.utils.fichiers import chemins_locaux
 from app.utils.html_sur import html_riche
@@ -58,7 +59,7 @@ def _contexte_ticket(ticket) -> dict:
         #  « CategorieTicket.panne » : `CategorieTicket` est une `(str, Enum)`, et
         #  depuis Python 3.11 son `__str__` rend le nom qualifié. Le destinataire
         #  lisait un identifiant de code Python. Signalé à l'écran le 31/08/2026.
-        "categorie": libelle_categorie(ticket.categorie),
+        "categorie": selon_langue(libelle_categorie, ticket.categorie),
         #  🔴 LE PÉRIMÈTRE, absent jusqu'au 31/08/2026 — et c'est celui des deux
         #  ajouts qui compte le plus :
         #
@@ -183,7 +184,7 @@ def contexte_ticket_syndic(
             messages_ctx.append(
                 {
                     "auteur_nom": nom_auteur(auteur_e, ev.auteur_qualite),
-                    "date": fmt_paris(ev.cree_le),
+                    "date": selon_langue(fmt_paris, ev.cree_le),
                     "contenu": ev.contenu,
                     #  🔴 Le périmètre de CETTE entrée, demandé le 31/08/2026 :
                     #  *« il faut signaler l'auteur et le périmètre de chaque
@@ -207,7 +208,7 @@ def contexte_ticket_syndic(
         **contexte_site(cfg),
         "is_commentaire": bool(commentaire and commentaire.strip()),
         "commentaire": commentaire or "",
-        "date_commentaire": fmt_paris(horloge.maintenant()),
+        "date_commentaire": selon_langue(fmt_paris, horloge.maintenant()),
         #  Le périmètre que le COMMENTAIRE en cours précise, s'il en précise
         #  un. Vide sinon, et le gabarit n'affiche alors rien : reprendre celui
         #  du ticket ferait croire que ce commentaire l'a redit, donc confirmé.
@@ -272,7 +273,7 @@ def envoyer_email_externe(
         msgs_ctx.append(
             {
                 "auteur_nom": nom_auteur(auteur_m, m.auteur_qualite),
-                "date": fmt_paris(m.cree_le),
+                "date": selon_langue(fmt_paris, m.cree_le),
                 "contenu": m.contenu,
             }
         )
@@ -282,8 +283,8 @@ def envoyer_email_externe(
     ctx = {
         "ticket": _contexte_ticket(ticket),
         "auteur": contexte_personne(user),
-        "date_ticket": fmt_paris(ticket.cree_le),
-        "date_commentaire": fmt_paris(horloge.maintenant()),
+        "date_ticket": selon_langue(fmt_paris, ticket.cree_le),
+        "date_commentaire": selon_langue(fmt_paris, horloge.maintenant()),
         **contexte_site(cfg),
         "app": {"url": adresse_du_site()},
         "is_commentaire": is_commentaire,
@@ -352,7 +353,7 @@ def _alerter_bug(
                 "numero": ticket.numero,
                 "titre": ticket.titre,
                 "description": html_riche(ticket.description),
-                "categorie": libelle_categorie(ticket.categorie),
+                "categorie": selon_langue(libelle_categorie, ticket.categorie),
             },
             "auteur": contexte_personne(user, email=user.email),
             "residence": {"nom": nom_site(site_cfg.get("site_nom"), cfg.get("site_nom"))},

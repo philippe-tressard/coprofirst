@@ -86,10 +86,11 @@ def _litteral(gabarit: str) -> int:
     return len(_PARAMETRE.sub("", gabarit))
 
 
-#: Les sections de phrases du catalogue : les refus de l'API (#3297), et les textes de la
-#: cloche, traduits à la pose pour le destinataire (#3298). Séparées pour qu'une valeur
-#: saisie (le corps d'une notification) ne se reconnaisse que parmi les phrases de son canal.
-SECTIONS: tuple[str, ...] = ("messages", "notifications")
+#: Les sections de phrases du catalogue : les refus de l'API (#3297) ; les textes de la
+#: cloche, traduits à la pose pour le destinataire, et l'habillage des courriels (#3298).
+#: Séparées pour qu'une valeur saisie (le corps d'une notification) ne se reconnaisse que
+#: parmi les phrases de son canal.
+SECTIONS: tuple[str, ...] = ("messages", "notifications", "courriels")
 
 
 @cache
@@ -131,6 +132,18 @@ def texte(fr: str, langue: str = LANGUE_PAR_DEFAUT) -> str:
     if langue == LANGUE_PAR_DEFAUT:
         return fr
     return catalogue().textes.get(fr, fr)
+
+
+def formuler(gabarit: str, langue: str, section: str = "courriels", **valeurs: str) -> str:
+    """Un gabarit DU CODE, connu par sa phrase française, dans la langue, valeurs placées.
+
+    Le pendant de `traduire` pour un texte que le code compose lui-même (l'habillage d'un
+    courriel) : pas de reconnaissance, le gabarit est nommé. Absent du catalogue : `KeyError`,
+    que les tests voient. En français, `gabarit.format(**valeurs)` — le texte d'aujourd'hui.
+    """
+    message = catalogue(section).par_phrase[gabarit]
+    modele = message.francais if langue == LANGUE_PAR_DEFAUT else message.anglais
+    return modele.format(**valeurs) if valeurs else modele
 
 
 def traduire(phrase: str, langue: str, section: str = "messages") -> tuple[str, str | None]:

@@ -31,6 +31,7 @@ from sqlmodel import select
 from app.auth.empreinte_jeton import empreinte
 from app.auth.jwt import create_refresh_token, hash_password
 from app.models.core import ConfigSite, RefreshToken, Utilisateur
+from app.utils.email.langue_envoi import resoudre
 from app.routers.auth import login, refresh
 from app.routers.auth_schemas import LoginRequest
 from app.utils import horloge
@@ -107,7 +108,9 @@ def test_inactif_depuis_deux_ans_il_est_averti_et_rien_n_est_supprime(session, j
     assert destinataire == vieux.id
     #  Le courriel dit QUAND, et ce qu'il suffit de faire : le contexte porte la date.
     assert set(contexte) == {"destinataire", "date_suppression", "derniere_activite"}
-    assert str((T + regles.DELAI_AVANT_SUPPRESSION).year) in contexte["date_suppression"]
+    #  La date se calcule au rendu, dans la langue du destinataire (#3298).
+    assert str((T + regles.DELAI_AVANT_SUPPRESSION).year) in str(contexte["date_suppression"])
+    assert resoudre(contexte, "fr")["date_suppression"] == str(contexte["date_suppression"])
     assert journal() == [f"securite compte_purge_averti acteur=- cible={vieux.id}"]
 
 

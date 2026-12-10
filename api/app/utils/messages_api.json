@@ -1617,7 +1617,8 @@
     "Équipement": "Equipment",
     "Étude & travaux": "Study & works",
     "Évolution": "Change",
-    "Événement": "Event"
+    "Événement": "Event",
+    "Aucun": "None"
   },
   "notifications": {
     "a_traiter_sous_delai_traitement_jours_jours_au_plus": {
@@ -1936,6 +1937,56 @@
     "votre_demande_de_modification_de_profil_a_ete_refusee": {
       "fr": "Votre demande de modification de profil a été refusée.",
       "en": "Your profile change request has been declined."
+    }
+  },
+  "courriels": {
+    "a_conserver": {
+      "fr": "À conserver",
+      "en": "To keep"
+    },
+    "action_requise": {
+      "fr": "Action requise",
+      "en": "Action required"
+    },
+    "espace_numerique": {
+      "fr": "Espace numérique de résidence",
+      "en": "Residence digital space"
+    },
+    "pj_comporte": {
+      "fr": "📎 Ce message comporte <strong>{libelle}</strong> :",
+      "en": "📎 This message contains <strong>{libelle}</strong>:"
+    },
+    "pj_filtree": {
+      "fr": "Si l'une d'elles n'apparaît pas, votre messagerie a pu la filtrer.",
+      "en": "If one of them does not appear, your email client may have filtered it out."
+    },
+    "pj_photos_et_documents": {
+      "fr": "{photos} et {documents}",
+      "en": "{photos} and {documents}"
+    },
+    "pj_plusieurs": {
+      "fr": "{nombre} pièces jointes",
+      "en": "{nombre} attachments"
+    },
+    "pj_une": {
+      "fr": "1 pièce jointe",
+      "en": "1 attachment"
+    },
+    "pour_information": {
+      "fr": "Pour information",
+      "en": "For information"
+    },
+    "preferences_avant": {
+      "fr": "Pour gérer vos préférences de notification, rendez-vous dans votre",
+      "en": "To manage your notification preferences, go to your"
+    },
+    "preferences_lien": {
+      "fr": "profil",
+      "en": "profile"
+    },
+    "reponse_attendue": {
+      "fr": "Réponse attendue",
+      "en": "Reply expected"
     }
   }
 }

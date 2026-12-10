@@ -128,7 +128,7 @@ def est_image(chemin_ou_url: str | None) -> bool:
     return bool(_EXTENSIONS_IMAGE.search(chemin_ou_url or ""))
 
 
-def libelle_pieces_jointes(noms: list[str]) -> str:
+def libelle_pieces_jointes(noms: list[str], langue: str = "fr") -> str:
     """« 1 photo », « 2 documents », « 1 photo et 2 documents »…
 
     Le décompte seul (« 3 pièces jointes ») oblige à ouvrir pour savoir de quoi
@@ -143,7 +143,12 @@ def libelle_pieces_jointes(noms: list[str]) -> str:
         morceaux.append(f"{docs} document" + ("s" if docs > 1 else ""))
     if not morceaux:
         return ""
-    return " et ".join(morceaux)
+    if len(morceaux) == 1:
+        return morceaux[0]
+    #  « photo » et « document » s'écrivent de même en anglais ; seul « et » change (#3298).
+    from app.utils.messages_api import formuler
+
+    return formuler("{photos} et {documents}", langue, photos=morceaux[0], documents=morceaux[1])
 
 
 #  Les signatures de fichier vivent dans `signatures_fichiers` (31/10/2026, #2388) :

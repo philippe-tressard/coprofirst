@@ -209,7 +209,6 @@ def arguments_des_portes() -> list[Detail]:
     return trouves
 
 
-
 #: Les portes de la cloche (`utils/cloche`) et les arguments qu'elles rédigent dans la langue
 #: du destinataire (#3298) ; `titre_notif` est le titre qu'un module passe à son aide d'envoi.
 PORTES_DE_LA_CLOCHE: frozenset[str] = frozenset({"sonner", "sonner_systeme"})
@@ -234,7 +233,9 @@ def _affectations(fonction: ast.AST) -> dict[str, list[ast.expr]]:
     return valeurs
 
 
-def _branches(expr: ast.expr, valeurs: dict[str, list[ast.expr]], vus=frozenset()) -> list[ast.expr]:
+def _branches(
+    expr: ast.expr, valeurs: dict[str, list[ast.expr]], vus=frozenset()
+) -> list[ast.expr]:
     """Les valeurs possibles d'une expression : `a or b`, `a if c else b`, et un nom local
     suivi jusqu'à ce qu'on lui a affecté dans la fonction."""
     if isinstance(expr, ast.BoolOp):
@@ -242,7 +243,9 @@ def _branches(expr: ast.expr, valeurs: dict[str, list[ast.expr]], vus=frozenset(
     if isinstance(expr, ast.IfExp):
         return _branches(expr.body, valeurs, vus) + _branches(expr.orelse, valeurs, vus)
     if isinstance(expr, ast.Name) and expr.id in valeurs and expr.id not in vus:
-        return [v for valeur in valeurs[expr.id] for v in _branches(valeur, valeurs, vus | {expr.id})]
+        return [
+            v for valeur in valeurs[expr.id] for v in _branches(valeur, valeurs, vus | {expr.id})
+        ]
     return [expr]
 
 
@@ -304,8 +307,10 @@ def textes_de_la_cloche() -> list[Detail]:
                 if nom in relais:
                     exprs += [appel.args[r] for r in relais[nom].values() if r < len(appel.args)]
                 for expr in exprs:
-                    if nom in relais and isinstance(expr, ast.Name) and expr.id in _parametres(
-                        fonction
+                    if (
+                        nom in relais
+                        and isinstance(expr, ast.Name)
+                        and expr.id in _parametres(fonction)
                     ):
                         continue  #  un relais qui relaie : ses appelants sont lus
                     for branche in _branches(expr, valeurs):

@@ -118,7 +118,10 @@ def nouveau_jeton() -> str:
 #: déjà envoyés le portent. `test_le_repli_reconnait_chaque_sujet_que_nous_
 #: envoyons` rend les sujets des modèles semés, pour qu'un prochain renommage
 #: échoue en CI et non en silence.
-_SUJET_NUMERO = re.compile(r"(?:affaire|ticket)\s*#?\s*(TK-[0-9A-Za-z]{4,12})", re.IGNORECASE)
+#:
+#: « Case » (#3298) : un compte réglé en anglais reçoit « Case #TK-… » ; le test
+#: ci-dessus rend aussi les sujets anglais (`MODELES_EN`).
+_SUJET_NUMERO = re.compile(r"(?:affaire|ticket|case)\s*#?\s*(TK-[0-9A-Za-z]{4,12})", re.IGNORECASE)
 
 
 def numero_dans_sujet(sujet: str | None) -> str | None:
