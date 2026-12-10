@@ -22,9 +22,15 @@ L'en-tête ne se stocke ni ne se journalise : il ne sert qu'à la réponse.
 
 from __future__ import annotations
 
-from fastapi import HTTPException
+from typing import TYPE_CHECKING
 
-from app.models.core import Utilisateur
+from fastapi import HTTPException, Request
+
+if TYPE_CHECKING:
+    #  Une annotation seulement : `utils/messages_api` lit ce module, et les tables de
+    #  libellés qu'importent les modèles lisent `messages_api` — l'import du modèle ici
+    #  bouclerait (#3297).
+    from app.models.core import Utilisateur
 
 #: Les langues de l'interface, la langue source en tête.
 LANGUES: tuple[str, ...] = ("fr", "en")
@@ -86,3 +92,29 @@ def choix_a_enregistrer(demande: str) -> str | None:
     if demande in LANGUES:
         return demande
     raise HTTPException(400, "Valeur invalide pour langue")
+
+
+def retenir_le_compte(request: Request, user: Utilisateur) -> None:
+    """Retient, pour la réponse à cette requête, le choix de langue du compte qui la fait.
+
+    Posé par les dépendances qui authentifient (`auth/deps`) : le gestionnaire d'erreurs
+    (`erreurs_globales`) ne connaît que la requête, et rend le refus dans cette langue.
+    """
+    request.state.langue_du_compte = user.langue
+
+
+def langue_des_reponses(choix: str | None) -> str:
+    """La langue des refus de l'API (#3297) : le CHOIX du compte, sinon le français.
+
+    Pas l'en-tête de l'appareil, à la différence de `langue_effective` : le site et les
+    apps ne rendent pas encore l'anglais (lots 4, 5 et 7 de #3291), et un navigateur réglé
+    en anglais recevrait des refus anglais dans une interface française — le cadre du
+    chantier veut que qui n'a rien choisi voie l'application d'aujourd'hui. Le lot qui
+    fait rendre l'anglais aux clients rend ici la main à `langue_de_l_appareil`.
+    """
+    return choix if choix in LANGUES else LANGUE_PAR_DEFAUT
+
+
+def langue_de_la_requete(request: Request) -> str:
+    """La langue des réponses à cette requête : celle du compte retenu, s'il y en a un."""
+    return langue_des_reponses(getattr(request.state, "langue_du_compte", None))

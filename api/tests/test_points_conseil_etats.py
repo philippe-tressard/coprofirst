@@ -171,12 +171,25 @@ def test_le_suivi_porte_ce_que_lit_la_pastille_de_lecture(moteur):
 def test_cs_et_presents_se_lit_d_un_compte_du_syndic_pas_d_un_resident(moteur, envois):
     cs, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
     point, t, _ = point_termine(moteur, cs, conseil_seul=True)
-    cs.post(f"/points-conseil/{point}/valider")
+    assert cs.post(f"/points-conseil/{point}/valider").status_code == 204
+    #  L'affaire est lue de tous — sans périmètre (cette base n'a pas d'arbre, et
+    #  « résidence » n'y accorde rien), Destinataires « Résidents » : seul le CR se
+    #  décide ici. Sans cela le compte du syndic ne lisait pas l'affaire, et
+    #  `len()` comptait les clés du refus 403 — le test passait à vide jusqu'à ce
+    #  que le refus porte son `code` (#3297).
+    with Session(moteur) as s:
+        affaire = s.get(Ticket, t)
+        affaire.perimetre_cible, affaire.public_cible = "[]", '["résidents"]'
+        s.commit()
     syndic, _ = client_http(moteur, RoleUtilisateur.résident, statut=StatutUtilisateur.syndic)
-    assert len(syndic.get(f"/points-conseil/affaires/{t}").json()) == 1
+    lu = syndic.get(f"/points-conseil/affaires/{t}")
+    assert lu.status_code == 200, lu.text
+    (cr,) = lu.json()
+    assert cr["conseil_seul"] is True
     resident, _ = client_http(moteur, RoleUtilisateur.résident)
     lu = resident.get(f"/points-conseil/affaires/{t}")
-    assert lu.status_code in (200, 403) and (lu.status_code == 403 or lu.json() == [])
+    assert lu.status_code == 200, lu.text
+    assert lu.json() == []
 
 
 # ── Les affaires ouvertes en séance (#2084) ─────────────────────────────────

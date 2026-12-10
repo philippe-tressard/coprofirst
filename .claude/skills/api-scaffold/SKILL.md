@@ -32,9 +32,10 @@ liste courte de chaque porte ; le détail, les pièges et les exceptions sont au
   `utils/lecture.lire_objet`.
 - **Énumération** : `utils/valeurs.valeur(x)` ; écrite pour une personne, son `libelle_*`.
 - **Langue d'une personne** (FR, ou EN seconde langue d'interface, #3291) : `utils/langue` ;
-  **terme de copropriété traduit** : `utils/glossaire` — détail §8 (`CONVENTIONS.md`) ;
-  **texte juridique traduit** : servi seulement relu par un juriste, le français faisant foi
-  — `utils/textes_legaux/traductions` (#3303).
+  **terme de copropriété traduit** : `utils/glossaire` ; **un refus** se lève en français et
+  sa phrase va au catalogue `utils/messages_api.json` (🔒 `test_messages_api.py`) — détail §8
+  (`CONVENTIONS.md`) ; **texte juridique traduit** : servi seulement relu par un juriste, le
+  français faisant foi — `utils/textes_legaux/traductions` (#3303).
 - **Archiver**, pas de colonne `actif` par réflexe : `utils/archivage.REGLES`.
 - **Lot** : `utils/designation_lot` (nature), `utils/perimetres/lots` (périmètres).
 - **Destinataires** : `app/utils/destinataires.py` ; **diffusion** vers le groupe :

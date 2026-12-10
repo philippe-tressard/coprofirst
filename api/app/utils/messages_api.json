@@ -1,0 +1,1611 @@
+{
+  "format": 1,
+  "messages": {
+    "acces_impossible_pour_un_e_libelle_intrus": {
+      "fr": "Accès impossible pour un(e) {libelle} : {intrus}",
+      "en": "Access not possible for a {libelle}: {intrus}"
+    },
+    "acces_interdit": {
+      "fr": "Accès interdit",
+      "en": "Access forbidden"
+    },
+    "acces_refuse": {
+      "fr": "Accès refusé",
+      "en": "Access denied"
+    },
+    "action_invalide_approuver_rejeter": {
+      "fr": "Action invalide (approuver | rejeter)",
+      "en": "Invalid action (approve | reject)"
+    },
+    "action_invalide_valider_refuser": {
+      "fr": "Action invalide (valider | refuser)",
+      "en": "Invalid action (approve | refuse)"
+    },
+    "adresse_e_mail_invalide": {
+      "fr": "Adresse e-mail invalide.",
+      "en": "Invalid email address."
+    },
+    "affaire_a_fusionner_introuvable_i": {
+      "fr": "Affaire à fusionner introuvable (#{i})",
+      "en": "Case to merge not found (#{i})"
+    },
+    "affaire_absente_de_ce_rapport": {
+      "fr": "Affaire absente de ce rapport",
+      "en": "Case not in this report"
+    },
+    "affaire_liee_introuvable_i": {
+      "fr": "Affaire liée introuvable (#{i})",
+      "en": "Linked case not found (#{i})"
+    },
+    "appareil_introuvable": {
+      "fr": "Appareil introuvable",
+      "en": "Device not found"
+    },
+    "au_moins_un_champ_a_modifier_statut_ou": {
+      "fr": "Au moins un champ à modifier (statut ou bâtiment) est requis.",
+      "en": "At least one field to change (status or block) is required."
+    },
+    "au_moins_un_lot_est_requis": {
+      "fr": "Au moins un lot est requis",
+      "en": "At least one unit is required"
+    },
+    "au_moins_un_telephone_requis_pour_nom_affiche": {
+      "fr": "Au moins un téléphone requis pour {nom_affiche}",
+      "en": "At least one phone number required for {nom_affiche}"
+    },
+    "aucun_fichier_markdown_du_reglement_n_est_joint": {
+      "fr": "Aucun fichier Markdown du règlement n'est joint.",
+      "en": "No Markdown file of the co-ownership rules is attached."
+    },
+    "aucun_gestionnaire_syndic_principal_avec_email_configure": {
+      "fr": "Aucun gestionnaire syndic principal avec email configuré",
+      "en": "No main managing agent contact with an email address is set up"
+    },
+    "aucun_membre_du_cs_rattache_a_ce_perimetre": {
+      "fr": "Aucun membre du CS rattaché à ce périmètre ne dispose d'un compte avec e-mail",
+      "en": "No council member attached to this area has an account with an email address"
+    },
+    "aucun_rapport_a_prolonger_pour_ce_nud": {
+      "fr": "Aucun rapport à prolonger pour ce nœud",
+      "en": "No report to extend for this node"
+    },
+    "aucun_reglement_n_est_verse_ma_residence_reglement": {
+      "fr": "Aucun règlement n'est versé (Ma résidence › Règlement).",
+      "en": "No co-ownership rules have been uploaded (My residence › Co-ownership rules)."
+    },
+    "aucun_ticket_ne_porte_le_numero_numero": {
+      "fr": "Aucun ticket ne porte le numéro {numero}",
+      "en": "No case has the number {numero}"
+    },
+    "aucun_ticket_selectionne": {
+      "fr": "Aucun ticket sélectionné",
+      "en": "No case selected"
+    },
+    "aucune_affaire_numero": {
+      "fr": "Aucune affaire « {numero} ».",
+      "en": "No case “{numero}”."
+    },
+    "aucune_copropriete_ne_correspond_a_ce_code_postal": {
+      "fr": "Aucune copropriété ne correspond à ce code postal et ce nom.",
+      "en": "No co-owned building matches this postcode and name."
+    },
+    "aucune_demande_de_suppression_en_cours": {
+      "fr": "Aucune demande de suppression en cours.",
+      "en": "No deletion request pending."
+    },
+    "aucune_visite_a_creer": {
+      "fr": "Aucune visite à créer.",
+      "en": "No visit to create."
+    },
+    "bail_non_admis_raison": {
+      "fr": "Bail non admis : {raison}.",
+      "en": "Lease not accepted: {raison}."
+    },
+    "bail_termine_impossible_de_transferer_des_acces": {
+      "fr": "Bail terminé — impossible de transférer des accès",
+      "en": "Lease ended — access cannot be transferred"
+    },
+    "base_de_donnees_temporairement_indisponible_veuillez_reessayer": {
+      "fr": "Base de données temporairement indisponible. Veuillez réessayer.",
+      "en": "Database temporarily unavailable. Please try again."
+    },
+    "batiment_inconnu": {
+      "fr": "Bâtiment inconnu.",
+      "en": "Unknown block."
+    },
+    "categorie_id_contrat_id_ticket_id_evenement_id": {
+      "fr": "categorie_id, contrat_id, ticket_id, evenement_id ou une fiche obligatoire",
+      "en": "categorie_id, contrat_id, ticket_id, evenement_id or a record is required"
+    },
+    "categorie_inconnue_pour_une_affaire_ouverte_en_seance": {
+      "fr": "Catégorie inconnue pour une affaire ouverte en séance",
+      "en": "Unknown category for a case opened during a meeting"
+    },
+    "categorie_introuvable": {
+      "fr": "Catégorie introuvable",
+      "en": "Category not found"
+    },
+    "categorie_invalide": {
+      "fr": "Catégorie invalide",
+      "en": "Invalid category"
+    },
+    "ce_batiment_a_deja_son_perimetre_libelle": {
+      "fr": "Ce bâtiment a déjà son périmètre : « {libelle} ».",
+      "en": "This block already has its area: “{libelle}”."
+    },
+    "ce_code_figure_au_fichier_du_syndic_pour": {
+      "fr": "Ce code figure au fichier du syndic pour un autre lot : le conseil syndical peut le corriger",
+      "en": "This code is in the managing agent's file for another unit: the co-owners' council can correct it"
+    },
+    "ce_compte_n_attend_plus_de_decision": {
+      "fr": "Ce compte n'attend plus de décision.",
+      "en": "This account is no longer awaiting a decision."
+    },
+    "ce_compte_rendu_est_valide_il_ne_se": {
+      "fr": "Ce compte rendu est validé : il ne se modifie plus",
+      "en": "These minutes are approved: they can no longer be edited"
+    },
+    "ce_compte_rendu_n_attend_plus_de_reponse": {
+      "fr": "Ce compte rendu n'attend plus de réponse",
+      "en": "These minutes are no longer awaiting a reply"
+    },
+    "ce_compte_rendu_n_est_pas_en_attente": {
+      "fr": "Ce compte rendu n'est pas en attente de validation",
+      "en": "These minutes are not awaiting approval"
+    },
+    "ce_contrat_n_est_pas_celui_d_un": {
+      "fr": "Ce contrat n'est pas celui d'un intervenant désigné",
+      "en": "This contract does not belong to an assigned contractor"
+    },
+    "ce_contrat_n_est_plus_en_cours": {
+      "fr": "Ce contrat n'est plus en cours",
+      "en": "This contract is no longer current"
+    },
+    "ce_contrat_ne_cadre_pas_une_intervention": {
+      "fr": "Ce contrat ne cadre pas une intervention",
+      "en": "This contract does not cover a call-out"
+    },
+    "ce_deplacement_ferait_d_un_perimetre_son_propre": {
+      "fr": "Ce déplacement ferait d'un périmètre son propre ancêtre.",
+      "en": "This move would make an area its own ancestor."
+    },
+    "ce_document_n_est_pas_un_pv_d": {
+      "fr": "Ce document n'est pas un PV d'assemblée générale.",
+      "en": "This document is not the minutes of a general meeting."
+    },
+    "ce_perimetre_n_est_pas_pose_sur_ce": {
+      "fr": "Ce périmètre n'est pas posé sur ce lot",
+      "en": "This area is not set on this unit"
+    },
+    "ce_perimetre_n_est_pas_un_batiment_sa": {
+      "fr": "Ce périmètre n'est pas un bâtiment : sa copie non plus.",
+      "en": "This area is not a block: neither is its copy."
+    },
+    "ce_point_est_termine_il_ne_se_modifie": {
+      "fr": "Ce point est terminé : il ne se modifie plus",
+      "en": "This item is closed: it can no longer be edited"
+    },
+    "ce_point_est_termine_seuls_ses_comptes_rendus": {
+      "fr": "Ce point est terminé : seuls ses comptes rendus se corrigent",
+      "en": "This item is closed: only its minutes can be corrected"
+    },
+    "ce_present_a_deja_valide": {
+      "fr": "Ce présent a déjà validé",
+      "en": "This attendee has already approved"
+    },
+    "ce_present_n_a_pas_recu_le_compte": {
+      "fr": "Ce présent n'a pas reçu le compte rendu",
+      "en": "This attendee did not receive the minutes"
+    },
+    "ce_prestataire_n_est_pas_intervenant_de_cette": {
+      "fr": "Ce prestataire n'est pas intervenant de cette affaire : confirmez, il y sera ajouté.",
+      "en": "This contractor is not working on this case: confirm, and they will be added."
+    },
+    "ce_que_publient_le_conseil_syndical_et_l": {
+      "fr": "Ce que publient le conseil syndical et l'administration ne se masque pas : c'est l'information de la copropriété.",
+      "en": "What the co-owners' council and the administration publish cannot be hidden: it is the co-owned building's information."
+    },
+    "ce_remplacement_boucle_le_remplacant_est_deja_remplace": {
+      "fr": "Ce remplacement boucle : le remplaçant est déjà remplacé par ce contrat.",
+      "en": "This replacement loops: the replacing contract is already replaced by this one."
+    },
+    "ce_serveur_est_mal_configure": {
+      "fr": "Ce serveur est mal configuré.",
+      "en": "This server is misconfigured."
+    },
+    "ce_sondage_est_cloture": {
+      "fr": "Ce sondage est clôturé",
+      "en": "This poll is closed"
+    },
+    "ce_sondage_est_cloture_et_ne_peut_plus": {
+      "fr": "Ce sondage est clôturé et ne peut plus être modifié",
+      "en": "This poll is closed and can no longer be edited"
+    },
+    "ce_texte_est_trop_court_pour_etre_un": {
+      "fr": "Ce texte est trop court pour être un règlement de copropriété.",
+      "en": "This text is too short to be co-ownership rules."
+    },
+    "ce_transfert_a_deja_cree_son_affaire": {
+      "fr": "Ce transfert a déjà créé son affaire.",
+      "en": "This transfer has already created its case."
+    },
+    "ce_transfert_a_deja_ete_annule": {
+      "fr": "Ce transfert a déjà été annulé.",
+      "en": "This transfer has already been cancelled."
+    },
+    "ce_transfert_n_a_ecrit_aucune_suite": {
+      "fr": "Ce transfert n'a écrit aucune suite.",
+      "en": "This transfer has not written any follow-up."
+    },
+    "ce_transfert_ne_peut_plus_etre_defait_motif": {
+      "fr": "Ce transfert ne peut plus être défait : {motif}.",
+      "en": "This transfer can no longer be undone: {motif}."
+    },
+    "ce_type_d_evolution_ne_peut_pas_etre": {
+      "fr": "Ce type d'évolution ne peut pas être modifié",
+      "en": "This type of change cannot be edited"
+    },
+    "ce_type_de_compteur_existe_deja": {
+      "fr": "Ce type de compteur existe déjà",
+      "en": "This type of meter already exists"
+    },
+    "ces_affaires_ne_sont_pas_liees_entre_elles": {
+      "fr": "Ces affaires ne sont pas liées entre elles",
+      "en": "These cases are not linked to each other"
+    },
+    "ces_lots_ne_vous_sont_pas_proposes": {
+      "fr": "Ces lots ne vous sont pas proposés",
+      "en": "These units are not offered to you"
+    },
+    "cet_avis_a_ete_retire_par_le_gestionnaire": {
+      "fr": "Cet avis a été retiré par le gestionnaire du site",
+      "en": "This review was withdrawn by the site manager"
+    },
+    "cet_avis_est_retire_ressortez_le_des_archives": {
+      "fr": "Cet avis est retiré : ressortez-le des Archives pour le modifier",
+      "en": "This review is withdrawn: take it out of the Archives to edit it"
+    },
+    "cet_evenement_est_desormais_une_affaire": {
+      "fr": "Cet événement est désormais une affaire.",
+      "en": "This event is now a case."
+    },
+    "cet_identifiant_appartient_a_une_autre_cle": {
+      "fr": "Cet identifiant appartient à une autre clé.",
+      "en": "This identifier belongs to another key."
+    },
+    "cet_import_est_ignore": {
+      "fr": "Cet import est ignoré",
+      "en": "This import is ignored"
+    },
+    "cet_import_n_a_pas_de_reference_libelle": {
+      "fr": "Cet import n'a pas de référence ({libelle})",
+      "en": "This import has no reference ({libelle})"
+    },
+    "cet_objet_ne_se_transmet_pas_par_courriel": {
+      "fr": "Cet objet ne se transmet pas par courriel.",
+      "en": "This item cannot be sent by email."
+    },
+    "cette_actualite_est_desormais_une_affaire": {
+      "fr": "Cette actualité est désormais une affaire.",
+      "en": "This news item is now a case."
+    },
+    "cette_actualite_n_est_pas_suivie_le_conseil": {
+      "fr": "Cette actualité n'est pas suivie : le conseil syndical active son suivi",
+      "en": "This news item is not followed up: the co-owners' council turns on its follow-up"
+    },
+    "cette_adresse_e_mail_est_deja_utilisee": {
+      "fr": "Cette adresse e-mail est déjà utilisée.",
+      "en": "This email address is already in use."
+    },
+    "cette_adresse_e_mail_est_desormais_utilisee_par": {
+      "fr": "Cette adresse e-mail est désormais utilisée par un autre compte.",
+      "en": "This email address is now used by another account."
+    },
+    "cette_affaire_a_deja_une_synthese": {
+      "fr": "Cette affaire a déjà une synthèse",
+      "en": "This case already has a summary"
+    },
+    "cette_affaire_a_ete_fusionnee_son_suivi_se": {
+      "fr": "Cette affaire a été fusionnée : son suivi se poursuit dans l'affaire principale",
+      "en": "This case was merged: its follow-up continues in the main case"
+    },
+    "cette_affaire_est_close_sa_discussion_ne_se": {
+      "fr": "Cette affaire est close : sa discussion ne se modifie plus",
+      "en": "This case is closed: its discussion can no longer be edited"
+    },
+    "cette_affaire_n_a_pas_de_rendez_vous": {
+      "fr": "Cette affaire n'a pas de rendez-vous à venir",
+      "en": "This case has no upcoming appointment"
+    },
+    "cette_affaire_n_a_pas_de_synthese_a": {
+      "fr": "Cette affaire n'a pas de synthèse à modifier",
+      "en": "This case has no summary to edit"
+    },
+    "cette_categorie_est_reservee_au_conseil_syndical": {
+      "fr": "Cette catégorie est réservée au conseil syndical",
+      "en": "This category is reserved for the co-owners' council"
+    },
+    "cette_demande_a_deja_ete_traitee": {
+      "fr": "Cette demande a déjà été traitée.",
+      "en": "This request has already been handled."
+    },
+    "cette_demande_n_est_plus_en_cours": {
+      "fr": "Cette demande n'est plus en cours.",
+      "en": "This request is no longer pending."
+    },
+    "cette_demarche_est_reservee_aux_profils_residentiels": {
+      "fr": "Cette démarche est réservée aux profils résidentiels",
+      "en": "This procedure is reserved for resident profiles"
+    },
+    "cette_entree_ne_peut_pas_etre_supprimee_une": {
+      "fr": "Cette entrée ne peut pas être supprimée : une réponse appartient à son auteur.",
+      "en": "This entry cannot be deleted: a reply belongs to its author."
+    },
+    "cette_idee_est_archivee_et_ne_peut_plus": {
+      "fr": "Cette idée est archivée et ne peut plus être modifiée",
+      "en": "This idea is archived and can no longer be edited"
+    },
+    "cette_reponse_est_deja_publiee_dans_la_faq": {
+      "fr": "Cette réponse est déjà publiée dans la FAQ.",
+      "en": "This reply is already published in the FAQ."
+    },
+    "cette_synthese_est_validee_elle_n_est_plus": {
+      "fr": "Cette synthèse est validée : elle n'est plus à relire",
+      "en": "This summary is approved: it no longer needs reviewing"
+    },
+    "cette_tentative_n_a_pas_rendu_de_redaction": {
+      "fr": "Cette tentative n'a pas rendu de rédaction",
+      "en": "This attempt did not produce a draft"
+    },
+    "cette_transcription_n_attend_pas_de_relecture": {
+      "fr": "Cette transcription n'attend pas de relecture.",
+      "en": "This transcription is not awaiting review."
+    },
+    "choisissez_au_moins_un_perimetre_ou_poser_la": {
+      "fr": "Choisissez au moins un périmètre où poser la copie.",
+      "en": "Choose at least one area to place the copy in."
+    },
+    "choisissez_le_batiment_que_represente_la_copie": {
+      "fr": "Choisissez le bâtiment que représente la copie.",
+      "en": "Choose the block the copy represents."
+    },
+    "choisissez_le_lot_avant_de_rattacher": {
+      "fr": "Choisissez le lot avant de rattacher",
+      "en": "Choose the unit before attaching"
+    },
+    "choisissez_un_mot_de_passe_different_du_mot": {
+      "fr": "Choisissez un mot de passe différent du mot de passe temporaire.",
+      "en": "Choose a password different from the temporary password."
+    },
+    "cle_maintenance_invalide": {
+      "fr": "Clé maintenance invalide",
+      "en": "Invalid maintenance key"
+    },
+    "code_inconnu_ou_expire_affichez_un_nouveau_code": {
+      "fr": "Code inconnu ou expiré — affichez un nouveau code sur la TV.",
+      "en": "Unknown or expired code — show a new code on the TV."
+    },
+    "code_vide": {
+      "fr": "Code vide",
+      "en": "Empty code"
+    },
+    "compte_en_attente_de_validation": {
+      "fr": "Compte en attente de validation.",
+      "en": "Account awaiting approval."
+    },
+    "conciliation_impossible_pour_numero_pourquoi": {
+      "fr": "Conciliation impossible pour {numero} : {pourquoi}",
+      "en": "Reconciliation not possible for {numero}: {pourquoi}"
+    },
+    "conciliation_inconnue_option": {
+      "fr": "Conciliation inconnue : {option}",
+      "en": "Unknown reconciliation: {option}"
+    },
+    "connexion_au_serveur_impossible_e": {
+      "fr": "Connexion au serveur impossible : {e}",
+      "en": "Could not connect to the server: {e}"
+    },
+    "contenu_introuvable": {
+      "fr": "Contenu introuvable",
+      "en": "Content not found"
+    },
+    "copropriete_non_configuree": {
+      "fr": "Copropriété non configurée",
+      "en": "Co-owned building not set up"
+    },
+    "date_invalide": {
+      "fr": "Date invalide",
+      "en": "Invalid date"
+    },
+    "deja_resolu": {
+      "fr": "Déjà résolu",
+      "en": "Already resolved"
+    },
+    "delegation_deja_terminee": {
+      "fr": "Délégation déjà terminée",
+      "en": "Delegation already ended"
+    },
+    "des_votes_ont_deja_ete_exprimes_la_date": {
+      "fr": "Des votes ont déjà été exprimés : la date de clôture peut être reculée, jamais avancée.",
+      "en": "Votes have already been cast: the closing date can be pushed back, never brought forward."
+    },
+    "deux_affaires_liees_au_moins_toutes_existantes": {
+      "fr": "Deux affaires liées au moins, toutes existantes",
+      "en": "At least two linked cases, all existing"
+    },
+    "dossier_dossier_introuvable_sur_ce_compte": {
+      "fr": "Dossier « {dossier} » introuvable sur ce compte.",
+      "en": "Folder “{dossier}” not found on this account."
+    },
+    "echec_de_l_envoi_depuis_adresses_deja_e": {
+      "fr": "Échec de l'envoi depuis {adresses}{deja} : {e}",
+      "en": "Sending failed from {adresses}{deja}: {e}"
+    },
+    "echec_de_l_envoi_erreur": {
+      "fr": "Échec de l'envoi : {erreur}",
+      "en": "Sending failed: {erreur}"
+    },
+    "ecran_introuvable": {
+      "fr": "Écran introuvable",
+      "en": "Screen not found"
+    },
+    "element_introuvable_ou_non_reprenable": {
+      "fr": "Élément introuvable ou non reprenable",
+      "en": "Item not found or cannot be taken back"
+    },
+    "email_deja_utilise": {
+      "fr": "Email déjà utilisé.",
+      "en": "Email already in use."
+    },
+    "email_ou_mot_de_passe_incorrect": {
+      "fr": "Email ou mot de passe incorrect.",
+      "en": "Incorrect email or password."
+    },
+    "envoi_deja_recu": {
+      "fr": "Envoi déjà reçu.",
+      "en": "Submission already received."
+    },
+    "envoi_hors_de_la_fenetre_de_fraicheur": {
+      "fr": "Envoi hors de la fenêtre de fraîcheur.",
+      "en": "Submission outside the freshness window."
+    },
+    "equipement_inconnu": {
+      "fr": "Équipement inconnu",
+      "en": "Unknown equipment"
+    },
+    "erreur_interne_du_serveur": {
+      "fr": "Erreur interne du serveur.",
+      "en": "Internal server error."
+    },
+    "etage_attendu_entre_2_et_50": {
+      "fr": "Étage attendu entre -2 et 50.",
+      "en": "Floor expected between -2 and 50."
+    },
+    "etat_inconnu_pour_la_validation_du_compte_rendu": {
+      "fr": "État inconnu pour la validation du compte rendu",
+      "en": "Unknown state for approving the minutes"
+    },
+    "fiche_inconnue": {
+      "fr": "Fiche inconnue",
+      "en": "Unknown record"
+    },
+    "fichier_introuvable": {
+      "fr": "Fichier introuvable",
+      "en": "File not found"
+    },
+    "fichier_introuvable_sur_le_serveur": {
+      "fr": "Fichier introuvable sur le serveur",
+      "en": "File not found on the server"
+    },
+    "fichier_refuse_motif": {
+      "fr": "Fichier refusé : {motif}.",
+      "en": "File refused: {motif}."
+    },
+    "fichier_trop_volumineux_max_plafond_mo_mo": {
+      "fr": "Fichier trop volumineux (max {plafond_mo} Mo).",
+      "en": "File too large (max {plafond_mo} MB)."
+    },
+    "format_invalide_auto_a4_ou_a5": {
+      "fr": "Format invalide (auto, a4 ou a5)",
+      "en": "Invalid format (auto, a4 or a5)"
+    },
+    "fusion_refusee_numero_deviendrait_lisible_par_des_personnes": {
+      "fr": "Fusion refusée : {numero} deviendrait lisible par des personnes que la conciliation n'a pas confirmées",
+      "en": "Merge refused: {numero} would become readable by people the reconciliation did not confirm"
+    },
+    "fusion_refusee_numero_est_lue_par_moins_de": {
+      "fr": "Fusion refusée : {numero} est lue par moins de monde que l'affaire qui l'absorberait",
+      "en": "Merge refused: {numero} is read by fewer people than the case that would absorb it"
+    },
+    "generation_du_pdf_impossible_exc": {
+      "fr": "Génération du PDF impossible : {exc}",
+      "en": "Could not generate the PDF: {exc}"
+    },
+    "hors_de_la_portee_de_cet_appareil": {
+      "fr": "Hors de la portée de cet appareil",
+      "en": "Outside this device's scope"
+    },
+    "identifiants_refuses_par_le_serveur_e": {
+      "fr": "Identifiants refusés par le serveur : {e}",
+      "en": "Credentials refused by the server: {e}"
+    },
+    "il_ne_resterait_plus_aucun_compte_libelle_role": {
+      "fr": "Il ne resterait plus aucun compte {libelle_role} : accordez d'abord ce rôle à un autre compte.",
+      "en": "No {libelle_role} account would remain: first grant this role to another account.",
+      "traduits": [
+        "libelle_role"
+      ]
+    },
+    "image_introuvable": {
+      "fr": "Image introuvable",
+      "en": "Image not found"
+    },
+    "import_deja_resolu": {
+      "fr": "Import déjà résolu",
+      "en": "Import already resolved"
+    },
+    "import_deja_resolu_ne_peut_etre_ignore": {
+      "fr": "Import déjà résolu — ne peut être ignoré",
+      "en": "Import already resolved — it cannot be ignored"
+    },
+    "impossible_d_accepter_cette_delegation_n_est_plus": {
+      "fr": "Impossible d'accepter : cette délégation n'est plus en attente.",
+      "en": "Cannot accept: this delegation is no longer pending."
+    },
+    "impossible_d_obtenir_le_qr_code_du_bridge": {
+      "fr": "Impossible d'obtenir le QR code du bridge WhatsApp.",
+      "en": "Could not get the QR code from the WhatsApp bridge."
+    },
+    "impossible_de_joindre_le_bridge_e": {
+      "fr": "Impossible de joindre le bridge : {e}",
+      "en": "Could not reach the bridge: {e}"
+    },
+    "impossible_de_lire_l_image": {
+      "fr": "Impossible de lire l'image.",
+      "en": "Could not read the image."
+    },
+    "impossible_de_modifier_un_compte_inactif": {
+      "fr": "Impossible de modifier un compte inactif.",
+      "en": "An inactive account cannot be edited."
+    },
+    "indisponible_en_demonstration_raison": {
+      "fr": "Indisponible en démonstration. {raison}",
+      "en": "Unavailable in the demo. {raison}"
+    },
+    "installation_inconnue": {
+      "fr": "Installation inconnue",
+      "en": "Unknown installation"
+    },
+    "installation_inconnue_du_registre": {
+      "fr": "Installation inconnue du registre.",
+      "en": "Installation unknown to the register."
+    },
+    "intention_inconnue_value_valeurs_admises_intentions": {
+      "fr": "Intention inconnue : {value}. Valeurs admises : {intentions}",
+      "en": "Unknown intent: {value}. Accepted values: {intentions}"
+    },
+    "l_abreviation_tient_en_abreviation_max_caracteres_au": {
+      "fr": "L'abréviation tient en {abreviation_max} caractères au plus.",
+      "en": "The abbreviation is at most {abreviation_max} characters long."
+    },
+    "l_assistant_n_est_pas_active_pour_cette": {
+      "fr": "L'assistant n'est pas activé pour cette lecture (Admin › Assistant IA).",
+      "en": "The assistant is not enabled for this reading (Admin › AI assistant)."
+    },
+    "l_assistant_n_est_pas_active_pour_cette_2": {
+      "fr": "L'assistant n'est pas activé pour cette transcription (Admin › Assistant IA).",
+      "en": "The assistant is not enabled for this transcription (Admin › AI assistant)."
+    },
+    "l_assistant_n_est_pas_configure_ou_ce": {
+      "fr": "L'assistant n'est pas configuré, ou ce contrat n'a pas de document joint.",
+      "en": "The assistant is not set up, or this contract has no attached document."
+    },
+    "l_ecran_de_hall_n_est_plus_servi": {
+      "fr": "L'écran de hall n'est plus servi — appairez la TV depuis votre profil.",
+      "en": "The lobby screen is no longer served — pair the TV from your profile."
+    },
+    "l_envoi_d_e_mails_est_desactive_activez": {
+      "fr": "L'envoi d'e-mails est désactivé. Activez-le avant de tester.",
+      "en": "Sending emails is turned off. Turn it on before testing."
+    },
+    "l_inscription_suppose_d_accepter_les_conditions": {
+      "fr": "L'inscription suppose d'accepter les conditions.",
+      "en": "Signing up requires accepting the terms."
+    },
+    "la_categorie_des_decisions_d_ag_manque": {
+      "fr": "La catégorie des décisions d'AG manque.",
+      "en": "The general meeting decisions category is missing."
+    },
+    "la_demarche_nouvel_arrivant_a_deja_ete_declaree": {
+      "fr": "La démarche Nouvel Arrivant a déjà été déclarée pour ce compte",
+      "en": "The New Arrival procedure has already been declared for this account"
+    },
+    "la_fin_de_la_periode_au_precede_son": {
+      "fr": "La fin de la période (au) précède son début (du).",
+      "en": "The end of the period (to) is before its start (from)."
+    },
+    "la_liste_des_personnes_concernees_a_change_relisez": {
+      "fr": "La liste des personnes concernées a changé : relisez-la avant de confirmer.",
+      "en": "The list of people concerned has changed: review it before confirming."
+    },
+    "la_note_va_de_note_min_a_note": {
+      "fr": "La note va de {note_min} à {note_max} étoiles",
+      "en": "The rating goes from {note_min} to {note_max} stars"
+    },
+    "la_principale_choisie_n_est_pas_dans_ce": {
+      "fr": "La principale choisie n'est pas dans ce groupe",
+      "en": "The chosen main case is not in this group"
+    },
+    "la_question_depasse_max_caracteres_question_caracteres_resserrez": {
+      "fr": "La question dépasse {max_caracteres_question} caractères : resserrez-la.",
+      "en": "The question is longer than {max_caracteres_question} characters: tighten it."
+    },
+    "la_question_est_vide": {
+      "fr": "La question est vide.",
+      "en": "The question is empty."
+    },
+    "la_reponse_ne_peut_pas_etre_vide": {
+      "fr": "La réponse ne peut pas être vide",
+      "en": "The reply cannot be empty"
+    },
+    "la_resiliation_ne_peut_pas_preceder_le_debut": {
+      "fr": "La résiliation ne peut pas précéder le début du contrat.",
+      "en": "The termination cannot come before the start of the contract."
+    },
+    "la_synthese_est_vide_redigez_la_avant_de": {
+      "fr": "La synthèse est vide : rédigez-la avant de la valider",
+      "en": "The summary is empty: write it before approving it"
+    },
+    "la_synthese_validee_ne_peut_pas_etre_vide": {
+      "fr": "La synthèse validée ne peut pas être vide : supprimez-la plutôt",
+      "en": "An approved summary cannot be empty: delete it instead"
+    },
+    "la_transcription_relue_est_trop_courte": {
+      "fr": "La transcription relue est trop courte.",
+      "en": "The reviewed transcription is too short."
+    },
+    "le_bail_n_accorde_pas_les_notifications_sur": {
+      "fr": "Le bail n'accorde pas les notifications sur téléphone.",
+      "en": "The lease does not grant phone notifications."
+    },
+    "le_batiment_du_perimetre_copie_n_existe_plus": {
+      "fr": "Le bâtiment du périmètre copié n'existe plus.",
+      "en": "The block of the copied area no longer exists."
+    },
+    "le_batiment_numero_existe_deja": {
+      "fr": "Le bâtiment « {numero} » existe déjà.",
+      "en": "Block “{numero}” already exists."
+    },
+    "le_bridge_n_a_pas_repondu_a_temps": {
+      "fr": "Le bridge n'a pas répondu à temps : le message est peut-être arrivé. Vérifiez le groupe WhatsApp avant de renvoyer.",
+      "en": "The bridge did not answer in time: the message may have arrived. Check the WhatsApp group before sending again."
+    },
+    "le_champ_champ_contient_du_jinja_invalide_cause": {
+      "fr": "Le champ « {champ} » contient du Jinja invalide : {cause}. Le modèle n'est pas enregistré — il ne pourrait plus être envoyé, et l'échec ne se verrait que dans l'historique.",
+      "en": "The field “{champ}” contains invalid Jinja: {cause}. The template is not saved — it could no longer be sent, and the failure would only show in the history."
+    },
+    "le_champ_champ_ne_peut_pas_etre_vide": {
+      "fr": "Le champ « {champ} » ne peut pas être vide",
+      "en": "The field “{champ}” cannot be empty"
+    },
+    "le_code_code_est_deja_utilise": {
+      "fr": "Le code « {code} » est déjà utilisé.",
+      "en": "The code “{code}” is already in use."
+    },
+    "le_code_est_obligatoire": {
+      "fr": "Le code est obligatoire.",
+      "en": "The code is required."
+    },
+    "le_code_ne_porte_plus_de_version_par": {
+      "fr": "Le code ne porte plus de version par défaut pour « {code} » : ce modèle n'existe qu'en base, il n'y a rien à quoi le ramener.",
+      "en": "The code no longer has a default version for “{code}”: this template only exists in the database, there is nothing to reset it to."
+    },
+    "le_code_pris_est_deja_utilise": {
+      "fr": "Le code « {pris} » est déjà utilisé.",
+      "en": "The code “{pris}” is already in use."
+    },
+    "le_code_s_ecrit_en_minuscules_chiffres_et": {
+      "fr": "Le code s'écrit en minuscules, chiffres et tirets bas : « porte_garage ».",
+      "en": "The code is written in lowercase letters, digits and underscores: “porte_garage”."
+    },
+    "le_commentaire_ne_peut_pas_etre_vide": {
+      "fr": "Le commentaire ne peut pas être vide",
+      "en": "The comment cannot be empty"
+    },
+    "le_compte_doit_etre_actif_pour_declarer_un": {
+      "fr": "Le compte doit être actif pour déclarer un nouvel arrivant",
+      "en": "The account must be active to declare a new arrival"
+    },
+    "le_conseil_syndical_peut_commenter_et_faire_avancer": {
+      "fr": "Le conseil syndical peut commenter et faire avancer le suivi, mais seul l'auteur (ou un administrateur) modifie le contenu",
+      "en": "The co-owners' council can comment and move the follow-up forward, but only the author (or an administrator) edits the content"
+    },
+    "le_consentement_rgpd_est_obligatoire": {
+      "fr": "Le consentement RGPD est obligatoire.",
+      "en": "GDPR consent is required."
+    },
+    "le_contrat_remplacant_doit_etre_celui_de_la": {
+      "fr": "Le contrat remplaçant doit être celui de la même copropriété.",
+      "en": "The replacing contract must belong to the same co-owned building."
+    },
+    "le_fichier_titre_est_introuvable_sur_le_disque": {
+      "fr": "Le fichier « {titre} » est introuvable sur le disque.",
+      "en": "The file “{titre}” cannot be found on the disk."
+    },
+    "le_gestionnaire_du_site_doit_etre_un_administrateur": {
+      "fr": "Le gestionnaire du site doit être un administrateur.",
+      "en": "The site manager must be an administrator."
+    },
+    "le_libelle_d_une_option_ne_peut_pas": {
+      "fr": "Le libellé d'une option ne peut pas être vide",
+      "en": "An option's label cannot be empty"
+    },
+    "le_libelle_est_obligatoire": {
+      "fr": "Le libellé est obligatoire.",
+      "en": "The label is required."
+    },
+    "le_libelle_et_le_code_sont_obligatoires": {
+      "fr": "Le libellé et le code sont obligatoires.",
+      "en": "The label and the code are required."
+    },
+    "le_lot_numero_a_deja_un_bail_en": {
+      "fr": "Le lot {numero} a déjà un bail en cours",
+      "en": "Unit {numero} already has a current lease"
+    },
+    "le_lot_numero_n_est_pas_le_votre": {
+      "fr": "Le lot {numero} n'est pas le vôtre",
+      "en": "Unit {numero} is not yours"
+    },
+    "le_mandant_et_l_aidant_doivent_etre_differents": {
+      "fr": "Le mandant et l'aidant doivent être différents",
+      "en": "The person helped and the carer must be different"
+    },
+    "le_message_est_obligatoire_sauf_pour_une_affiche": {
+      "fr": "Le message est obligatoire, sauf pour une affiche faite d'une photo",
+      "en": "The message is required, except for a notice made of a photo"
+    },
+    "le_message_ne_peut_pas_etre_vide": {
+      "fr": "Le message ne peut pas être vide.",
+      "en": "The message cannot be empty."
+    },
+    "le_mot_de_passe_doit_contenir_errors": {
+      "fr": "Le mot de passe doit contenir : {errors}.",
+      "en": "The password must contain: {errors}."
+    },
+    "le_motif_du_signalement_est_obligatoire": {
+      "fr": "Le motif du signalement est obligatoire",
+      "en": "The reason for the report is required"
+    },
+    "le_nom_de_l_ancien_resident_est_requis": {
+      "fr": "Le nom de l'ancien résident est requis (ou cochez 'Je ne sais pas').",
+      "en": "The former resident's name is required (or tick 'I don't know')."
+    },
+    "le_nom_du_proprietaire_est_obligatoire_pour_un": {
+      "fr": "Le nom du propriétaire est obligatoire pour un locataire.",
+      "en": "The owner's name is required for a tenant."
+    },
+    "le_nom_et_prenom_du_coproprietaire_aide_sont": {
+      "fr": "Le nom et prénom du copropriétaire aidé sont obligatoires.",
+      "en": "The surname and first name of the co-owner being helped are required."
+    },
+    "le_nouveau_nom_de_categorie_ne_peut_pas": {
+      "fr": "Le nouveau nom de catégorie ne peut pas être vide",
+      "en": "The new category name cannot be empty"
+    },
+    "le_pdf_n_existe_qu_une_fois_le": {
+      "fr": "Le PDF n'existe qu'une fois le compte rendu validé",
+      "en": "The PDF only exists once the minutes are approved"
+    },
+    "le_prestataire_nom_est_archive": {
+      "fr": "Le prestataire « {nom} » est archivé",
+      "en": "The contractor “{nom}” is archived"
+    },
+    "le_proces_verbal_a_ete_retire_de_la": {
+      "fr": "Le procès-verbal a été retiré de la Fiche.",
+      "en": "The minutes were removed from the Record."
+    },
+    "le_registre_est_indisponible": {
+      "fr": "Le registre est indisponible.",
+      "en": "The register is unavailable."
+    },
+    "le_registre_n_accepte_pas_de_nouvelle_inscription": {
+      "fr": "Le registre n'accepte pas de nouvelle inscription pour l'instant.",
+      "en": "The register is not accepting new registrations for now."
+    },
+    "le_registre_ne_delivre_pas_encore_de_bail": {
+      "fr": "Le registre ne délivre pas encore de bail.",
+      "en": "The register does not issue leases yet."
+    },
+    "le_reglement_et_les_decisions_d_ag_depassent": {
+      "fr": "Le règlement et les décisions d'AG dépassent un million de caractères.",
+      "en": "The co-ownership rules and the general meeting decisions exceed one million characters."
+    },
+    "le_role_resident_est_le_role_de_base": {
+      "fr": "Le rôle 'Résident' est le rôle de base, il ne peut pas être retiré.",
+      "en": "The 'Resident' role is the base role, it cannot be removed."
+    },
+    "le_suivi_d_une_actualite_est_ouvert_resolu": {
+      "fr": "Le suivi d'une actualité est Ouvert, Résolu ou Annulé",
+      "en": "A news item's follow-up is Open, Resolved or Cancelled"
+    },
+    "le_texte_des_conditions_accepte_n_est_pas": {
+      "fr": "Le texte des conditions accepté n'est pas celui de la référence.",
+      "en": "The accepted terms text is not the reference one."
+    },
+    "le_texte_du_reglement_depasse_un_million_de": {
+      "fr": "Le texte du règlement dépasse un million de caractères.",
+      "en": "The text of the co-ownership rules exceeds one million characters."
+    },
+    "le_titre_est_obligatoire": {
+      "fr": "Le titre est obligatoire",
+      "en": "The title is required"
+    },
+    "le_titre_et_la_description_sont_obligatoires": {
+      "fr": "Le titre et la description sont obligatoires",
+      "en": "The title and the description are required"
+    },
+    "le_transfert_est_deja_dans_cette_affaire": {
+      "fr": "Le transfert est déjà dans cette affaire.",
+      "en": "The transfer is already in this case."
+    },
+    "les_conditions_en_vigueur_sont_celles_de_la": {
+      "fr": "Les conditions en vigueur sont celles de la version {en_vigueur}.",
+      "en": "The terms in force are those of version {en_vigueur}."
+    },
+    "les_conditions_ont_change_relisez_la_version_en": {
+      "fr": "Les conditions ont changé : relisez la version en vigueur.",
+      "en": "The terms have changed: review the current version."
+    },
+    "les_ecrans_de_hall_ne_sont_plus_servis": {
+      "fr": "Les écrans de hall ne sont plus servis — chacun appaire sa TV depuis son profil.",
+      "en": "Lobby screens are no longer served — everyone pairs their TV from their profile."
+    },
+    "les_questions_au_reglement_sont_reservees_au_conseil": {
+      "fr": "Les questions au règlement sont réservées au conseil syndical pour le moment.",
+      "en": "Questions about the co-ownership rules are reserved for the co-owners' council for now."
+    },
+    "les_utilisateurs_externes_ne_peuvent_pas_geste": {
+      "fr": "Les utilisateurs externes ne peuvent pas {geste}",
+      "en": "External users cannot {geste}",
+      "traduits": [
+        "geste"
+      ]
+    },
+    "libelle_code_deja_enregistre": {
+      "fr": "{libelle} {code} déjà enregistré",
+      "en": "{libelle} {code} already registered"
+    },
+    "libelle_contient_branche_sous_perimetre_s_confirmez_leur": {
+      "fr": "« {libelle} » contient {branche} sous-périmètre(s). Confirmez leur suppression, ou déplacez-les d'abord.",
+      "en": "“{libelle}” contains {branche} sub-area(s). Confirm their deletion, or move them first."
+    },
+    "libelle_contient_deja_le_code_deja_rien_n": {
+      "fr": "« {libelle} » contient déjà le code « {deja} » : rien n'a été copié.",
+      "en": "“{libelle}” already contains the code “{deja}”: nothing was copied."
+    },
+    "libelle_deja_enregistre_sur_votre_compte": {
+      "fr": "{libelle} déjà enregistré sur votre compte",
+      "en": "{libelle} already registered on your account"
+    },
+    "libelle_est_cite_par_contrats_contrat_s_affaires": {
+      "fr": "« {libelle} » est cité par {contrats} contrat(s), {affaires} affaire(s) et {prestataires} prestataire(s). Retirez-le de la saisie : ce qui le cite gardera son libellé.",
+      "en": "“{libelle}” is cited by {contrats} contract(s), {affaires} case(s) and {prestataires} contractor(s). Remove it from data entry: what cites it will keep its label."
+    },
+    "libelle_est_un_equipement_systeme_il_ne_se": {
+      "fr": "« {libelle} » est un équipement système : il ne se retire pas.",
+      "en": "“{libelle}” is system equipment: it cannot be removed."
+    },
+    "libelle_est_un_equipement_systeme_il_ne_se_2": {
+      "fr": "« {libelle} » est un équipement système : il ne se supprime pas.",
+      "en": "“{libelle}” is system equipment: it cannot be deleted."
+    },
+    "libelle_est_utilise_par_des_contenus_deja_publies": {
+      "fr": "« {libelle} » est utilisé par des contenus déjà publiés. Désactivez-le : il disparaîtra de la saisie, et ces contenus garderont leur libellé et leur visibilité.",
+      "en": "“{libelle}” is used by content already published. Deactivate it: it will disappear from data entry, and that content will keep its label and its visibility."
+    },
+    "libelle_introuvable": {
+      "fr": "{libelle} introuvable",
+      "en": "{libelle} not found",
+      "traduits": [
+        "libelle"
+      ]
+    },
+    "libelle_introuvable_sur_le_serveur": {
+      "fr": "{libelle} introuvable sur le serveur",
+      "en": "{libelle} not found on the server",
+      "traduits": [
+        "libelle"
+      ]
+    },
+    "libelle_ne_peut_pas_recevoir_une_copie_de": {
+      "fr": "« {libelle} » ne peut pas recevoir une copie de ce périmètre.",
+      "en": "“{libelle}” cannot receive a copy of this area."
+    },
+    "libelle_ne_se_desactive_pas_c_est_un": {
+      "fr": "« {libelle} » ne se désactive pas : c'est un courriel que l'application doit toujours pouvoir envoyer (sécurité d'un compte, message au syndic, préavis avant effacement).",
+      "en": "“{libelle}” cannot be deactivated: it is an email the application must always be able to send (account security, message to the managing agent, notice before erasure)."
+    },
+    "lien_de_reinitialisation_invalide_ou_expire": {
+      "fr": "Lien de réinitialisation invalide ou expiré.",
+      "en": "Invalid or expired reset link."
+    },
+    "lien_de_verification_invalide_ou_expire": {
+      "fr": "Lien de vérification invalide ou expiré.",
+      "en": "Invalid or expired verification link."
+    },
+    "lien_inconnu_ou_remplace_par_un_envoi_plus": {
+      "fr": "Lien inconnu ou remplacé par un envoi plus récent",
+      "en": "Unknown link, or replaced by a more recent sending"
+    },
+    "locataire_introuvable": {
+      "fr": "Locataire introuvable",
+      "en": "Tenant not found"
+    },
+    "lot_ou_porteur_requis": {
+      "fr": "Lot ou porteur requis",
+      "en": "Unit or holder required"
+    },
+    "lot_trop_grand_affaires_lot_max": {
+      "fr": "Lot trop grand : {affaires} > {lot_max}.",
+      "en": "Batch too large: {affaires} > {lot_max}."
+    },
+    "maintenance_reporting_non_configure_maintenance_key_vide": {
+      "fr": "Maintenance reporting non configuré (MAINTENANCE_KEY vide)",
+      "en": "Maintenance reporting not set up (MAINTENANCE_KEY empty)"
+    },
+    "manuel_indisponible_exc": {
+      "fr": "Manuel indisponible : {exc}",
+      "en": "Manual unavailable: {exc}"
+    },
+    "max_photos_photos_au_maximum": {
+      "fr": "{max_photos} photos au maximum",
+      "en": "{max_photos} photos at most"
+    },
+    "maximum_max_photos_photos_par_annonce": {
+      "fr": "Maximum {max_photos} photos par annonce",
+      "en": "Maximum {max_photos} photos per listing"
+    },
+    "messages_internes_reserves_au_cs": {
+      "fr": "Messages internes réservés au CS",
+      "en": "Internal messages are reserved for the council"
+    },
+    "mode_du_rapport_inconnu": {
+      "fr": "Mode du rapport inconnu",
+      "en": "Unknown report mode"
+    },
+    "modification_impossible_le_ticket_n_est_plus_ouvert": {
+      "fr": "Modification impossible : le ticket n'est plus ouvert",
+      "en": "Cannot edit: the case is no longer open"
+    },
+    "montre_introuvable": {
+      "fr": "Montre introuvable",
+      "en": "Watch not found"
+    },
+    "mot_de_passe_actuel_incorrect": {
+      "fr": "Mot de passe actuel incorrect.",
+      "en": "Current password is incorrect."
+    },
+    "mot_de_passe_incorrect": {
+      "fr": "Mot de passe incorrect.",
+      "en": "Incorrect password."
+    },
+    "moyen_de_reunion_inconnu": {
+      "fr": "Moyen de réunion inconnu",
+      "en": "Unknown meeting method"
+    },
+    "nature_de_present_inconnue": {
+      "fr": "Nature de présent inconnue",
+      "en": "Unknown attendee type"
+    },
+    "non_authentifie": {
+      "fr": "Non authentifié",
+      "en": "Not authenticated"
+    },
+    "non_autorise": {
+      "fr": "Non autorisé",
+      "en": "Not authorised"
+    },
+    "not_found": {
+      "fr": "Not Found",
+      "en": "Not found"
+    },
+    "nouveau_statut_requis_pour_un_changement_d_etat": {
+      "fr": "nouveau_statut requis pour un changement d'état",
+      "en": "nouveau_statut is required for a state change"
+    },
+    "option_inconnue_pour_ce_sondage": {
+      "fr": "Option inconnue pour ce sondage",
+      "en": "Unknown option for this poll"
+    },
+    "option_invalide": {
+      "fr": "Option invalide",
+      "en": "Invalid option"
+    },
+    "palette_inconnue": {
+      "fr": "Palette inconnue.",
+      "en": "Unknown palette."
+    },
+    "parametre_s_manquant_s_manquants": {
+      "fr": "Paramètre(s) manquant(s) : {manquants}",
+      "en": "Missing parameter(s): {manquants}"
+    },
+    "perimetre_inconnu_inconnus": {
+      "fr": "Périmètre inconnu : {inconnus}",
+      "en": "Unknown area: {inconnus}"
+    },
+    "perimetre_introuvable_apres_ecriture": {
+      "fr": "Périmètre introuvable après écriture.",
+      "en": "Area not found after saving."
+    },
+    "perimetre_parent_inconnu_code": {
+      "fr": "Périmètre parent inconnu : {code}",
+      "en": "Unknown parent area: {code}"
+    },
+    "perimetre_parent_inconnu_code_parent": {
+      "fr": "Périmètre parent inconnu : {code_parent}",
+      "en": "Unknown parent area: {code_parent}"
+    },
+    "photo_introuvable": {
+      "fr": "Photo introuvable",
+      "en": "Photo not found"
+    },
+    "photo_invalide": {
+      "fr": "Photo invalide",
+      "en": "Invalid photo"
+    },
+    "plus_a_relancer_refuses_resolue_annulee_archivee_ou": {
+      "fr": "Plus à relancer : {refuses} (résolue, annulée, archivée ou fusionnée). Rafraîchissez la liste.",
+      "en": "No longer to chase: {refuses} (resolved, cancelled, archived or merged). Refresh the list."
+    },
+    "pour_un_profil_syndic_ou_mandataire_la_societe": {
+      "fr": "Pour un profil syndic ou mandataire, la société et la fonction sont obligatoires.",
+      "en": "For a managing agent or letting agent profile, the company and the job title are required."
+    },
+    "precisez_la_date_de_resiliation_un_contrat_remplace": {
+      "fr": "Précisez la date de résiliation : un contrat remplacé s'arrête un jour donné.",
+      "en": "Give the termination date: a replaced contract ends on a given day."
+    },
+    "prestataire_id_doit_etre_le_premier_de_prestataire": {
+      "fr": "prestataire_id doit être le premier de prestataire_ids, ou absent",
+      "en": "prestataire_id must be the first of prestataire_ids, or absent"
+    },
+    "recurrence_invalide_une_unite_connue_et_un_nombre": {
+      "fr": "Récurrence invalide : une unité connue et un nombre positif",
+      "en": "Invalid recurrence: a known unit of time and a positive number"
+    },
+    "refresh_token_invalide": {
+      "fr": "Refresh token invalide.",
+      "en": "Invalid refresh token."
+    },
+    "refresh_token_manquant": {
+      "fr": "Refresh token manquant.",
+      "en": "Missing refresh token."
+    },
+    "registre_des_installations_eteint": {
+      "fr": "Registre des installations éteint",
+      "en": "Installation register switched off"
+    },
+    "repondez_par_oui_ou_par_non_a_la": {
+      "fr": "Répondez par Oui ou par Non à la question de publication",
+      "en": "Answer Yes or No to the publication question"
+    },
+    "reponse_de_l_assistant_illisible_exc": {
+      "fr": "Réponse de l'assistant illisible : {exc}",
+      "en": "Unreadable answer from the assistant: {exc}"
+    },
+    "reserve_a_l_admin": {
+      "fr": "Réservé à l'admin",
+      "en": "Reserved for the admin"
+    },
+    "reserve_a_l_operateur_de_la_plateforme": {
+      "fr": "Réservé à l'opérateur de la plateforme",
+      "en": "Reserved for the platform operator"
+    },
+    "reserve_au_conseil_syndical_et_a_l_admin": {
+      "fr": "Réservé au conseil syndical et à l'admin",
+      "en": "Reserved for the co-owners' council and the admin"
+    },
+    "reserve_au_conseil_syndical_et_a_l_administration": {
+      "fr": "Réservé au conseil syndical et à l'administration",
+      "en": "Reserved for the co-owners' council and the administration"
+    },
+    "reserve_au_gestionnaire_du_site": {
+      "fr": "Réservé au gestionnaire du site",
+      "en": "Reserved for the site manager"
+    },
+    "reserve_aux_proprietaires": {
+      "fr": "Réservé aux propriétaires",
+      "en": "Reserved for owners"
+    },
+    "retirez_d_abord_l_avis_la_suppression_se": {
+      "fr": "Retirez d'abord l'avis : la suppression se fait aux Archives",
+      "en": "Withdraw the review first: deletion happens in the Archives"
+    },
+    "role_invalide_nom": {
+      "fr": "Rôle invalide : {nom}",
+      "en": "Invalid role: {nom}"
+    },
+    "section_inconnue": {
+      "fr": "Section inconnue",
+      "en": "Unknown section"
+    },
+    "session_expiree_reconnectez_vous": {
+      "fr": "Session expirée. Reconnectez-vous.",
+      "en": "Session expired. Sign in again."
+    },
+    "session_invalidee_reconnectez_vous": {
+      "fr": "Session invalidée — reconnectez-vous.",
+      "en": "Session invalidated — sign in again."
+    },
+    "seul_celui_qui_a_transfere_ou_l_administrateur": {
+      "fr": "Seul celui qui a transféré, ou l'administrateur, peut le défaire",
+      "en": "Only the person who transferred it, or the administrator, can undo it"
+    },
+    "seul_l_aidant_designe_peut_accepter": {
+      "fr": "Seul l'aidant désigné peut accepter",
+      "en": "Only the designated carer can accept"
+    },
+    "seul_l_auteur_d_un_message_peut_le": {
+      "fr": "Seul l'auteur d'un message peut le modifier ou le supprimer",
+      "en": "Only a message's author can edit or delete it"
+    },
+    "seul_l_auteur_de_l_avis_peut_le": {
+      "fr": "Seul l'auteur de l'avis peut le modifier",
+      "en": "Only the review's author can edit it"
+    },
+    "seul_l_auteur_ou_un_admin_peut_cloturer": {
+      "fr": "Seul l'auteur ou un admin peut clôturer ce sondage",
+      "en": "Only the author or an admin can close this poll"
+    },
+    "seul_l_auteur_ou_un_admin_peut_modifier": {
+      "fr": "Seul l'auteur ou un admin peut modifier ce sondage",
+      "en": "Only the author or an admin can edit this poll"
+    },
+    "seul_l_auteur_ou_un_admin_peut_modifier_2": {
+      "fr": "Seul l'auteur ou un admin peut modifier cette idée",
+      "en": "Only the author or an admin can edit this idea"
+    },
+    "seul_l_auteur_ou_un_admin_peut_supprimer": {
+      "fr": "Seul l'auteur ou un admin peut supprimer ce sondage",
+      "en": "Only the author or an admin can delete this poll"
+    },
+    "seul_l_auteur_peut_ajouter_des_photos": {
+      "fr": "Seul l'auteur peut ajouter des photos",
+      "en": "Only the author can add photos"
+    },
+    "seul_l_auteur_peut_supprimer_ses_photos": {
+      "fr": "Seul l'auteur peut supprimer ses photos",
+      "en": "Only the author can delete their photos"
+    },
+    "seul_le_conseil_syndical_fait_avancer_le_suivi": {
+      "fr": "Seul le conseil syndical fait avancer le suivi d'une actualité",
+      "en": "Only the co-owners' council moves a news item's follow-up forward"
+    },
+    "seul_le_conseil_syndical_fait_d_une_affaire": {
+      "fr": "Seul le conseil syndical fait d'une affaire une actualité, ou l'inverse",
+      "en": "Only the co-owners' council turns a case into a news item, or the reverse"
+    },
+    "seul_le_conseil_syndical_fusionne_des_affaires": {
+      "fr": "Seul le conseil syndical fusionne des affaires",
+      "en": "Only the co-owners' council merges cases"
+    },
+    "seul_le_conseil_syndical_relie_des_affaires_entre": {
+      "fr": "Seul le conseil syndical relie des affaires entre elles",
+      "en": "Only the co-owners' council links cases together"
+    },
+    "seul_le_cs_ou_un_administrateur_peut_modifier": {
+      "fr": "Seul le CS ou un administrateur peut modifier ces champs",
+      "en": "Only the council or an administrator can edit these fields"
+    },
+    "seul_le_cs_ou_un_administrateur_peut_modifier_2": {
+      "fr": "Seul le CS ou un administrateur peut modifier le statut ou la priorité",
+      "en": "Only the council or an administrator can change the status or the priority"
+    },
+    "seul_le_cs_ou_un_administrateur_peut_rendre": {
+      "fr": "Seul le CS ou un administrateur peut rendre un ticket confidentiel",
+      "en": "Only the council or an administrator can make a case confidential"
+    },
+    "seul_le_fichier_d_un_document_de_ma": {
+      "fr": "Seul le fichier d'un document de Ma résidence se retire ainsi",
+      "en": "Only the file of a My residence document can be removed this way"
+    },
+    "seul_un_avis_de_4_etoiles_ou_plus": {
+      "fr": "Seul un avis de 4 étoiles ou plus, dont l'auteur a accepté la publication, se retient",
+      "en": "Only a review of 4 stars or more, whose author accepted publication, can be featured"
+    },
+    "seul_un_document_de_ma_residence_porte_des": {
+      "fr": "Seul un document de Ma résidence porte des annexes",
+      "en": "Only a My residence document has attachments"
+    },
+    "seule_une_affaire_close_du_carnet_d_entretien": {
+      "fr": "Seule une affaire close du carnet d'entretien a une synthèse",
+      "en": "Only a closed case in the maintenance log has a summary"
+    },
+    "seule_une_transcription_a_relire_ou_en_echec": {
+      "fr": "Seule une transcription à relire ou en échec se rejette.",
+      "en": "Only a transcription awaiting review or failed can be rejected."
+    },
+    "seuls_les_imports_ignores_peuvent_etre_remis_en": {
+      "fr": "Seuls les imports ignorés peuvent être remis en attente",
+      "en": "Only ignored imports can be put back on hold"
+    },
+    "seuls_son_auteur_et_le_gestionnaire_du_site": {
+      "fr": "Seuls son auteur et le gestionnaire du site peuvent retirer un avis",
+      "en": "Only its author and the site manager can withdraw a review"
+    },
+    "signature_de_l_installation_absente_ou_invalide": {
+      "fr": "Signature de l'installation absente ou invalide.",
+      "en": "Installation signature missing or invalid."
+    },
+    "sous_3_etoiles_dites_nous_ce_qui_vous": {
+      "fr": "Sous 3 étoiles, dites-nous ce qui vous a manqué : c'est ce qui fait progresser le site",
+      "en": "Below 3 stars, tell us what you missed: that is what makes the site better"
+    },
+    "sous_libelle_trop_bas": {
+      "fr": "Sous « {libelle} » : {trop_bas}",
+      "en": "Under “{libelle}”: {trop_bas}"
+    },
+    "statut_invalide": {
+      "fr": "Statut invalide",
+      "en": "Invalid status"
+    },
+    "statut_invalide_statut_souhaite": {
+      "fr": "Statut invalide : {statut_souhaite}",
+      "en": "Invalid status: {statut_souhaite}"
+    },
+    "televersez_d_abord_le_logo_de_la_residence": {
+      "fr": "Téléversez d'abord le logo de la résidence.",
+      "en": "Upload the residence logo first."
+    },
+    "televisions_par_compte_tv_au_plus_retirez_en": {
+      "fr": "{televisions_par_compte} TV au plus — retirez-en une avant d'en appairer une autre.",
+      "en": "{televisions_par_compte} TVs at most — remove one before pairing another."
+    },
+    "texte_legal_introuvable": {
+      "fr": "Texte légal introuvable",
+      "en": "Legal text not found"
+    },
+    "token_invalide": {
+      "fr": "Token invalide",
+      "en": "Invalid token"
+    },
+    "trop_d_appairages_en_attente_reessayez_dans_quelques": {
+      "fr": "Trop d'appairages en attente — réessayez dans quelques minutes.",
+      "en": "Too many pairings pending — try again in a few minutes."
+    },
+    "trop_d_envois_de_cette_installation_reessayer_plus": {
+      "fr": "Trop d'envois de cette installation : réessayer plus tard.",
+      "en": "Too many submissions from this installation: try again later."
+    },
+    "trop_de_tentatives_reessayez_dans_une_minute": {
+      "fr": "Trop de tentatives : réessayez dans une minute.",
+      "en": "Too many attempts: try again in a minute."
+    },
+    "tv_introuvable": {
+      "fr": "TV introuvable",
+      "en": "TV not found"
+    },
+    "type_d_acces_inconnu_inconnus": {
+      "fr": "Type d'accès inconnu : {inconnus}.",
+      "en": "Unknown access type: {inconnus}."
+    },
+    "type_d_element_inconnu": {
+      "fr": "Type d'élément inconnu",
+      "en": "Unknown item type"
+    },
+    "type_de_contenu_invalide": {
+      "fr": "Type de contenu invalide",
+      "en": "Invalid content type"
+    },
+    "type_invalide_commentaire_ou_etat": {
+      "fr": "Type invalide (commentaire ou etat)",
+      "en": "Invalid type (commentaire or etat)"
+    },
+    "type_invalide_types_acces": {
+      "fr": "Type invalide : {types_acces}",
+      "en": "Invalid type: {types_acces}"
+    },
+    "un_administrateur_ne_peut_pas_etre_exclu_de": {
+      "fr": "Un administrateur ne peut pas être exclu de la communauté",
+      "en": "An administrator cannot be excluded from the community"
+    },
+    "un_avis_mauvais_doit_etre_justifie_par_un": {
+      "fr": "Un avis « Mauvais » doit être justifié par un commentaire",
+      "en": "A “Poor” review must be explained with a comment"
+    },
+    "un_batiment_existant_ou_un_nouveau_l_un": {
+      "fr": "Un bâtiment existant ou un nouveau : l'un ou l'autre.",
+      "en": "An existing block or a new one: one or the other."
+    },
+    "un_contrat_ne_peut_pas_se_remplacer_lui": {
+      "fr": "Un contrat ne peut pas se remplacer lui-même.",
+      "en": "A contract cannot replace itself."
+    },
+    "un_fichier_du_reglement_n_est_pas_un": {
+      "fr": "Un fichier du règlement n'est pas un texte.",
+      "en": "A file of the co-ownership rules is not text."
+    },
+    "un_perimetre_derive_se_recalcule_il_ne_se": {
+      "fr": "Un périmètre dérivé se recalcule : il ne se retire pas à la main",
+      "en": "A derived area is recalculated: it is not removed by hand"
+    },
+    "un_point_est_deja_en_cours_pour_ce": {
+      "fr": "Un point est déjà en cours pour ce rapport",
+      "en": "An item is already in progress for this report"
+    },
+    "un_prestataire_figure_deux_fois_dans_la_liste": {
+      "fr": "Un prestataire figure deux fois dans la liste",
+      "en": "A contractor appears twice in the list"
+    },
+    "une_actualite_n_a_pas_d_etat_de": {
+      "fr": "Une actualité n'a pas d'état de suivi",
+      "en": "A news item has no follow-up state"
+    },
+    "une_actualite_n_a_pas_d_etat_de_2": {
+      "fr": "Une actualité n'a pas d'état de suivi : c'est sa catégorie qui en décide",
+      "en": "A news item has no follow-up state: its category decides"
+    },
+    "une_annexe_se_rattache_a_une_seule_fiche": {
+      "fr": "Une annexe se rattache à une seule fiche",
+      "en": "An attachment belongs to a single record"
+    },
+    "une_delegation_active_existe_deja_entre_ces_deux": {
+      "fr": "Une délégation active existe déjà entre ces deux personnes",
+      "en": "An active delegation already exists between these two people"
+    },
+    "une_demande_de_suppression_est_deja_en_cours": {
+      "fr": "Une demande de suppression est déjà en cours.",
+      "en": "A deletion request is already pending."
+    },
+    "une_demande_est_deja_en_cours_attendez_qu": {
+      "fr": "Une demande est déjà en cours. Attendez qu'elle soit traitée.",
+      "en": "A request is already pending. Wait until it has been handled."
+    },
+    "une_description_est_attendue": {
+      "fr": "Une description est attendue.",
+      "en": "A description is expected."
+    },
+    "une_fiche_garde_au_moins_un_fichier_deposez": {
+      "fr": "Une fiche garde au moins un fichier : déposez le nouveau avant de retirer celui-ci",
+      "en": "A record keeps at least one file: upload the new one before removing this one"
+    },
+    "une_fiche_porte_au_plus_max_fichiers_fiche": {
+      "fr": "Une fiche porte au plus {max_fichiers_fiche} pièces jointes",
+      "en": "A record has at most {max_fichiers_fiche} attachments"
+    },
+    "une_periode_compte_jours_max_jours_au_plus": {
+      "fr": "Une période compte {jours_max} jours au plus.",
+      "en": "A period is at most {jours_max} days long."
+    },
+    "une_periode_se_donne_par_ses_deux_bornes": {
+      "fr": "Une période se donne par ses deux bornes : du et au.",
+      "en": "A period is given by its two bounds: from and to."
+    },
+    "une_transcription_de_ce_pv_est_en_cours": {
+      "fr": "Une transcription de ce PV est en cours ou attend sa relecture.",
+      "en": "A transcription of these minutes is in progress or awaiting review."
+    },
+    "usage_inconnu_usage": {
+      "fr": "Usage inconnu : « {usage} ».",
+      "en": "Unknown use: “{usage}”."
+    },
+    "utilisateur_introuvable_ou_inactif": {
+      "fr": "Utilisateur introuvable ou inactif",
+      "en": "User not found or inactive"
+    },
+    "utilisateur_invalide": {
+      "fr": "Utilisateur invalide.",
+      "en": "Invalid user."
+    },
+    "valeur_invalide_pour_demarche_arrivant": {
+      "fr": "Valeur invalide pour demarche_arrivant",
+      "en": "Invalid value for demarche_arrivant"
+    },
+    "valeur_invalide_pour_langue": {
+      "fr": "Valeur invalide pour langue",
+      "en": "Invalid value for langue"
+    },
+    "valeur_invalide_pour_saisie_affaire": {
+      "fr": "Valeur invalide pour saisie_affaire",
+      "en": "Invalid value for saisie_affaire"
+    },
+    "version_du_contrat_de_donnees_attendue_version_contrat": {
+      "fr": "Version du contrat de données attendue : {version_contrat}.",
+      "en": "Expected data contract version: {version_contrat}."
+    },
+    "veuillez_verifier_votre_adresse_e_mail_consultez_votre": {
+      "fr": "Veuillez vérifier votre adresse e-mail. Consultez votre boîte de réception.",
+      "en": "Please verify your email address. Check your inbox."
+    },
+    "visite_i_detail": {
+      "fr": "Visite {i} : {detail}.",
+      "en": "Visit {i}: {detail}."
+    },
+    "visite_i_frequence_inconnue": {
+      "fr": "Visite {i} : fréquence inconnue.",
+      "en": "Visit {i}: unknown frequency."
+    },
+    "visite_i_prestataire_introuvable": {
+      "fr": "Visite {i} : prestataire introuvable.",
+      "en": "Visit {i}: contractor not found."
+    },
+    "visite_i_titre_vide": {
+      "fr": "Visite {i} : titre vide.",
+      "en": "Visit {i}: empty title."
+    },
+    "votre_mot_de_passe_est_temporaire_choisissez_en": {
+      "fr": "Votre mot de passe est temporaire : choisissez-en un nouveau pour continuer.",
+      "en": "Your password is temporary: choose a new one to continue."
+    },
+    "votre_propre_demande_se_traite_par_un_autre": {
+      "fr": "Votre propre demande se traite par un autre administrateur.",
+      "en": "Your own request is handled by another administrator."
+    },
+    "vous_avez_deja_donne_votre_avis_modifiez_le": {
+      "fr": "Vous avez déjà donné votre avis : modifiez-le plutôt",
+      "en": "You have already given your review: edit it instead"
+    },
+    "vous_avez_deja_signale_ce_contenu": {
+      "fr": "Vous avez déjà signalé ce contenu",
+      "en": "You have already reported this content"
+    },
+    "vous_avez_deja_vote": {
+      "fr": "Vous avez déjà voté",
+      "en": "You have already voted"
+    },
+    "vous_n_etes_pas_associe_a_ce_lot": {
+      "fr": "Vous n'êtes pas associé à ce lot",
+      "en": "You are not linked to this unit"
+    },
+    "vous_n_etes_pas_autorise_a_participer_a": {
+      "fr": "Vous n'êtes pas autorisé à participer à ce sondage",
+      "en": "You are not allowed to take part in this poll"
+    },
+    "vous_ne_pouvez_pas_supprimer_votre_propre_compte": {
+      "fr": "Vous ne pouvez pas supprimer votre propre compte.",
+      "en": "You cannot delete your own account."
+    },
+    "vous_ne_pouvez_supprimer_que_vos_propres_reponses": {
+      "fr": "Vous ne pouvez supprimer que vos propres réponses",
+      "en": "You can only delete your own replies"
+    },
+    "whatsapp_api_url_non_configure": {
+      "fr": "whatsapp_api_url non configuré.",
+      "en": "whatsapp_api_url not set up."
+    }
+  },
+  "textes": {
+    "Accès & accueil": "Access & reception",
+    "Actualité": "News item",
+    "Admin": "Admin",
+    "Admin technique": "Technical admin",
+    "Administrateur de la copropriété": "Administrator of the co-owned building",
+    "Affaire": "Case",
+    "Aidant": "Carer",
+    "Aidant (proche)": "Carer (relative)",
+    "Annonce": "Listing",
+    "Annonce de hall": "Lobby notice",
+    "App Android": "Android app",
+    "App Apple": "Apple app",
+    "Appartement": "Flat",
+    "Apple TV": "Apple TV",
+    "Apple Vision": "Apple Vision",
+    "Apple Watch": "Apple Watch",
+    "Archive": "Archive",
+    "Archive retirée du serveur": "Archive removed from the server",
+    "Association user-lot": "User-unit link",
+    "Avis": "Review",
+    "Bail": "Lease",
+    "Bailleurs": "Landlords",
+    "Basse": "Low",
+    "Bug": "Bug",
+    "Bâtiment": "Block",
+    "Calendrier": "Calendar",
+    "Cave": "Cellar",
+    "Clé de charges": "Service charge key",
+    "Commande": "Order",
+    "Commentaire": "Comment",
+    "Compte": "Account",
+    "Compte rendu": "Minutes",
+    "Compte technique": "Technical account",
+    "Compteur": "Meter",
+    "Conseil syndical": "Co-owners' council",
+    "Conseil syndical (ou administrateur)": "Co-owners' council (or administrator)",
+    "Contrat": "Contract",
+    "Contrat remplaçant": "Replacing contract",
+    "Copropriétaire": "Co-owner",
+    "Copropriétaire bailleur": "Landlord co-owner",
+    "Copropriétaire résident": "Resident co-owner",
+    "Copropriétaires bailleurs": "Landlord co-owners",
+    "Copropriétaires occupants": "Owner-occupiers",
+    "Demande": "Request",
+    "Document": "Document",
+    "Délégation": "Delegation",
+    "En cours": "In progress",
+    "Entretien": "Maintenance",
+    "Entrée": "Entry",
+    "Entrée FAQ": "FAQ entry",
+    "Espaces verts": "Green spaces",
+    "Exploitant du serveur (`.env`)": "Server operator (`.env`)",
+    "Externe": "External",
+    "Fichier": "File",
+    "Haute": "High",
+    "Idée": "Idea",
+    "Import": "Import",
+    "Inverser : l'autre affaire absorbe": "Reverse: the other case absorbs",
+    "Jour J": "Today",
+    "Locataire": "Tenant",
+    "Locataires": "Tenants",
+    "Lot": "Unit",
+    "Mac": "Mac",
+    "Mandant": "Person helped",
+    "Mandataire": "Letting agent",
+    "Membre du conseil syndical": "Co-owners' council member",
+    "Membre du syndic": "Managing agent staff member",
+    "Message": "Message",
+    "Message planifié": "Scheduled message",
+    "Message à classer": "Message to file",
+    "Modèle": "Template",
+    "Montre": "Watch",
+    "Non précisé": "Not specified",
+    "Normale": "Normal",
+    "Notation": "Rating",
+    "Notification": "Notification",
+    "Nuisance & propreté": "Nuisance & cleanliness",
+    "Objet": "Item",
+    "Opérateur": "Operator",
+    "Opérateur de la plateforme": "Platform operator",
+    "Ordinateur": "Computer",
+    "PDF": "PDF",
+    "Panne": "Breakdown",
+    "Parking": "Parking space",
+    "Passé": "Past",
+    "Personne (constante du code)": "Nobody (code constant)",
+    "Photo": "Photo",
+    "Point": "Item",
+    "Porteur": "Holder",
+    "Prestataire": "Contractor",
+    "Procès-verbal": "Minutes",
+    "Proposition": "Proposal",
+    "Propriétaire": "Owner",
+    "Présent": "Attendee",
+    "Périmètre": "Area",
+    "Question": "Question",
+    "Rapport": "Report",
+    "Relevé": "Reading",
+    "Restreindre à ce que les deux affaires avaient en commun": "Restrict to what both cases had in common",
+    "Règle": "Rule",
+    "Réponse": "Reply",
+    "Résident": "Resident",
+    "Signalement": "Report",
+    "Sinistre": "Insurance claim",
+    "Sondage": "Poll",
+    "Syndic": "Managing agent",
+    "Tablette": "Tablet",
+    "Ticket": "Case",
+    "Transcription": "Transcription",
+    "Transfert": "Transfer",
+    "Type de diagnostic": "Survey type",
+    "Téléphone": "Phone",
+    "Télévision": "Television",
+    "Utilisateur": "User",
+    "Voiture": "Car",
+    "Web": "Web",
+    "acceptée": "accepted",
+    "année civile": "calendar year",
+    "créer de tickets": "create cases",
+    "donner un avis": "give a review",
+    "en attente": "pending",
+    "iPad": "iPad",
+    "iPhone": "iPhone",
+    "refusée": "refused",
+    "répondre": "reply",
+    "soumettre d'idées": "submit ideas",
+    "voter": "vote",
+    "Élargir à l'union des deux": "Widen to the union of both",
+    "Équipement": "Equipment",
+    "Étude & travaux": "Study & works",
+    "Évolution": "Change",
+    "Événement": "Event"
+  }
+}

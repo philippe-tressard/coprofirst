@@ -113,6 +113,16 @@ l'app iOS génère (`app__schemas_communaute__MessageRead`) : un schéma neuf pr
   la main. Un terme de copropriété traduit vient de `utils/glossaire.TERMES`, publié dans
   `contrat/glossaire.json` (joint à la release) et servi par `GET /glossaire` ; un terme
   retiré s'annonce dans `contrat/glossaire.RETRAITS_TERMES`.
+- **Un refus se lève en français, sa phrase va au catalogue** (#3297) :
+  `utils/messages_api.json` (clés françaises : la phrase, gabarit `{valeur}` compris, son
+  anglais, un `code` stable) ; le gestionnaire d'`HTTPException` (`erreurs_globales`) rend
+  `{"detail": <phrase>, "code"}` — le `detail` reste une phrase, les apps en circulation ne
+  lisent qu'elle. La langue des RÉPONSES est `langue.langue_des_reponses` : le choix du
+  compte seul, jamais l'en-tête, tant que les clients ne rendent pas l'anglais. Un libellé
+  du serveur (`LIBELLES_*`) a son anglais dans `textes` du même catalogue, et son
+  accesseur prend `langue` (défaut `fr`) ; une date lue, `dates_fr` avec `langue`.
+  🔒 `test_messages_api.py` : chaque `detail` levé est au catalogue, un `detail` calculé
+  ailleurs se déclare sous plafond, chaque terme suit le glossaire.
 - **Le contrat de l'API ne recule pas sans annonce** (#2456) : l'app iOS génère son client
   depuis `openapi.json`, joint à chaque release (`scripts/ci/lib-contrat-version.sh`), jamais
   servi par le site. `api/app/contrat/reference.json` est GÉNÉRÉE par `python

@@ -27,6 +27,8 @@ est publiée aux apps (`app/contrat/constantes_clients`), qui la génèrent.
 from __future__ import annotations
 
 from typing import Literal
+from app.utils import messages_api
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 #: Les canaux, dans l'ordre où l'écran les range. `android` est celui de l'app
 #: Android, qui l'envoie ; il n'apparaît à l'écran qu'avec ses premières vues.
@@ -47,9 +49,9 @@ _LIBELLES = {
 }
 
 
-def libelle_canal(canal: str) -> str:
+def libelle_canal(canal: str, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """Le libellé d'un canal pour une personne — le code lui-même s'il est inconnu."""
-    return _LIBELLES.get(canal, canal)
+    return messages_api.texte(_LIBELLES.get(canal, canal), langue)
 
 
 def rang_canal(canal: str) -> int:
@@ -89,10 +91,10 @@ def appareil_admis(canal: str, appareil: str | None) -> bool:
     return appareil is None or appareil in APPAREILS_PAR_CANAL.get(canal, ())
 
 
-def libelle_appareil(appareil: str | None) -> str:
+def libelle_appareil(appareil: str | None, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """Le libellé d'une classe d'appareil — le code lui-même s'il est inconnu."""
     code = appareil or APPAREIL_NON_PRECISE
-    return _LIBELLES_APPAREIL.get(code, code)
+    return messages_api.texte(_LIBELLES_APPAREIL.get(code, code), langue)
 
 
 def rang_appareil(canal: str, appareil: str | None) -> int:
