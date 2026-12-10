@@ -4,6 +4,8 @@ import garde from './garde-demarrage.js?raw';
 import { COOKIE_THEME, lireChoix, remplirGabarit } from '#lib/theme.ts';
 import { CLE_PALETTE, remplirPalette } from '#lib/palettes.ts';
 import { lireConfigServeur } from '#lib/server/config-site.ts';
+import { lireLangueDeLaRequete } from '#lib/server/langue.ts';
+import { LANGUE_SOURCE } from '#lib/i18n/index.ts';
 
 //  Le garde de démarrage (#1993) prend la place de son repère dans `app.html` :
 //  premier script de la page, avant les feuilles de style. Injecté TEL QUEL — la
@@ -45,14 +47,21 @@ export const handle: Handle = async ({ event, resolve }) => {
 	//  repeint rien — l'attribut est déjà posé.
 	const page =
 		!event.isDataRequest && (event.request.headers.get('accept') ?? '').includes('text/html');
-	if (page) event.locals.siteConfig = await lireConfigServeur(event.url.host);
+	//  La langue de l'interface (#3299), lue avec la configuration : `<html lang>` et le
+	//  layout racine (`locals.langue`) la reçoivent d'ici. `null` — l'API n'a pas
+	//  répondu — part en français, et le navigateur relit.
+	if (page)
+		[event.locals.siteConfig, event.locals.langue] = await Promise.all([
+			lireConfigServeur(event.url.host),
+			lireLangueDeLaRequete(event),
+		]);
+	const lang = event.locals.langue ?? LANGUE_SOURCE;
 	const palette = event.locals.siteConfig?.[CLE_PALETTE];
 	const reponse = await resolve(event, {
 		transformPageChunk: ({ html }) =>
-			remplirPalette(remplirGabarit(html, theme), palette).replace(
-				REPERE_GARDE,
-				() => SCRIPT_GARDE,
-			),
+			remplirPalette(remplirGabarit(html, theme), palette)
+				.replace('%langue%', lang)
+				.replace(REPERE_GARDE, () => SCRIPT_GARDE),
 	});
 	return sansCopieConservee(reponse);
 };

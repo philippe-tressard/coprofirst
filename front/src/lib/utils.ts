@@ -1,3 +1,5 @@
+import { localeCourante } from '#lib/i18n/index.ts';
+
 /**
  * Supprime toutes les balises HTML d'une chaîne.
  * Utilisé pour générer des aperçus texte depuis un contenu HTML riche (TipTap).
@@ -58,7 +60,7 @@ export function fmtMontant(
 	decimales: 2 | 4 = 2,
 ): string {
 	if (v == null) return '—';
-	return new Intl.NumberFormat('fr-FR', {
+	return new Intl.NumberFormat(localeCourante(), {
 		style: 'currency',
 		currency: devise,
 		minimumFractionDigits: 0,
@@ -67,7 +69,7 @@ export function fmtMontant(
 }
 
 /**
- * Nombre groupé à la française — format unique de tout nombre affiché.
+ * Nombre groupé dans la langue de l'interface — format unique de tout nombre affiché.
  *
  * `1234567` → `1 234 567` · `0.5` → `0,5` · `null` → `—`
  *
@@ -76,20 +78,31 @@ export function fmtMontant(
  * aucune raison de ne pas suivre (#1576). Le `—` pour une valeur absente suit
  * `fmtMontant` et `lib/date.ts`. 🔒 `npm run lint:dates` refuse la forme à la main.
  */
-const NOMBRE = new Intl.NumberFormat('fr-FR');
-export function fmtNombre(v: number | null | undefined): string {
-	if (v == null) return '—';
-	return NOMBRE.format(v);
+const OPTIONS_NOMBRE = {
+	entier: {},
+	une: { minimumFractionDigits: 1, maximumFractionDigits: 1 },
+	deux: { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+} satisfies Record<string, Intl.NumberFormatOptions>;
+const formatsNombre = new Map<string, Intl.NumberFormat>();
+
+/**
+ *  Le format de nombre de la langue appliquée (`#lib/i18n`, #3299) — lu à chaque appel,
+ *  construit une fois par locale : `1 234,5` en français, `1,234.5` en anglais.
+ */
+function nombre(forme: keyof typeof OPTIONS_NOMBRE): Intl.NumberFormat {
+	const cle = `${localeCourante()}:${forme}`;
+	let format = formatsNombre.get(cle);
+	if (!format) {
+		format = new Intl.NumberFormat(localeCourante(), OPTIONS_NOMBRE[forme]);
+		formatsNombre.set(cle, format);
+	}
+	return format;
 }
 
-const UNE_DECIMALE = new Intl.NumberFormat('fr-FR', {
-	minimumFractionDigits: 1,
-	maximumFractionDigits: 1,
-});
-const DEUX_DECIMALES = new Intl.NumberFormat('fr-FR', {
-	minimumFractionDigits: 2,
-	maximumFractionDigits: 2,
-});
+export function fmtNombre(v: number | null | undefined): string {
+	if (v == null) return '—';
+	return nombre('entier').format(v);
+}
 
 /**
  * Une part d'un tout, en pourcentage — `34 / 10 000` → `0,34 %` · `0` ou dénominateur nul → `—`.
@@ -118,7 +131,7 @@ export function fmtPartEnPourcent(
  */
 export function fmtPourcent(taux: number | null | undefined, decimales?: 1 | 2): string {
 	if (taux == null) return '—';
-	const format = decimales === 1 ? UNE_DECIMALE : decimales === 2 ? DEUX_DECIMALES : NOMBRE;
+	const format = nombre(decimales === 1 ? 'une' : decimales === 2 ? 'deux' : 'entier');
 	return `${format.format(taux)}\u00a0%`;
 }
 
@@ -161,8 +174,8 @@ export function fmtOctets(n: number | null | undefined): string {
 	const ko = n / 1024;
 	if (ko < 1023.5) return `${fmtNombre(Math.round(ko))} Ko`;
 	const mo = ko / 1024;
-	if (mo < 1023.95) return `${UNE_DECIMALE.format(mo)} Mo`;
-	return `${DEUX_DECIMALES.format(mo / 1024)} Go`;
+	if (mo < 1023.95) return `${nombre('une').format(mo)} Mo`;
+	return `${nombre('deux').format(mo / 1024)} Go`;
 }
 
 /**
@@ -176,7 +189,7 @@ export function fmtOctets(n: number | null | undefined): string {
 export function fmtDuree(ms: number | null | undefined): string {
 	if (ms == null) return '—';
 	if (ms < 999.5) return `${fmtNombre(Math.round(ms))} ms`;
-	return `${UNE_DECIMALE.format(ms / 1000)} s`;
+	return `${nombre('une').format(ms / 1000)} s`;
 }
 
 /**

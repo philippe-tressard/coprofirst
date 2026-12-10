@@ -455,6 +455,14 @@ export const TABLES = {
 		quoi: 'les attributs du <svg> autour de chaque pictogramme (le trait du site)',
 		lecteur: 'scripts/generateurs/pictogrammes.py',
 	},
+	//  ── La seconde langue d'interface (#3299, chantier #3291) ──────────────────
+	catalogueAnglais: {
+		source: 'src/lib/i18n/en/index.ts#CATALOGUE_EN',
+		quoi:
+			'le catalogue anglais du site : libellé français → anglais, termes de copropriété ' +
+			'pris au glossaire (`GET /glossaire`) — repris par le catalogue de l’app (ios#540)',
+		lecteur: 'scripts/generateurs/langue.py',
+	},
 };
 
 export const RETRAITS = {};
