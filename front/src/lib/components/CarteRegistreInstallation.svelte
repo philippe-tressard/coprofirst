@@ -33,6 +33,7 @@
 		resumeAlertes,
 		servicesAccordes,
 	} from '#lib/registre-installations.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let installation: ResumeInstallation;
 	export let ouvert = false;
@@ -50,13 +51,13 @@
 	$: i = installation;
 	$: vagueDe = vagues.find((v) => v.code === i.vague);
 	$: titre = i.administrateur ? `${i.identifiant} · ${i.administrateur}` : i.identifiant;
-	$: alertes = resumeAlertes(i.alertes);
+	$: alertes = resumeAlertes(i.alertes, $tn);
 </script>
 
 <CarteListe
 	id="installation-{i.identifiant}"
 	quand={i.vue_le ?? i.cree_le}
-	classe={classeInstallation(i.canal)}
+	classe={classeInstallation(i.canal, $t)}
 	expanded={ouvert}
 	onDeplier={() => dispatch('basculer')}
 >
@@ -64,10 +65,13 @@
 		<svelte:fragment slot="apercu">
 			{#if !ouvert}
 				<p class="apercu">
-					{#if i.vue_le}Dernier contact le {fmtDatetime(i.vue_le)}{:else}Jamais revenue depuis son
-						inscription{/if}{#if i.dernier_rapport_le}{SEPARATEUR.point}dernier rapport le {fmtDatetime(
-							i.dernier_rapport_le,
-						)}{/if}.
+					{#if i.vue_le}{$t('Dernier contact le {date}', {
+							date: fmtDatetime(i.vue_le),
+						})}{:else}{$t(
+							'Jamais revenue depuis son inscription',
+						)}{/if}{#if i.dernier_rapport_le}{SEPARATEUR.point}{$t('dernier rapport le {date}', {
+							date: fmtDatetime(i.dernier_rapport_le),
+						})}{/if}.
 				</p>
 				{#if i.alertes.length}
 					<p class="apercu-alertes" class:grave={alertes.grave}>
@@ -84,21 +88,26 @@
 				class:badge-red={i.etat === 'suspendue'}
 				class:badge-gray={i.etat === 'resiliee'}
 			>
-				{LIBELLE_ETAT_REGISTRE[i.etat]}
+				{$t(LIBELLE_ETAT_REGISTRE[i.etat])}
 			</span>
 			{#if i.alertes.length}
 				<span class="badge" class:badge-red={alertes.grave} class:badge-orange={!alertes.grave}>
 					{alertes.texte}
 				</span>
 			{/if}
-			{#if i.version_logicielle}<span class="badge badge-gray">v{i.version_logicielle}</span>{/if}
-			{#if i.canal !== 'main'}<span title="Version cible du prochain bail">
+			{#if i.version_logicielle}<span class="badge badge-gray">
+					{`v${i.version_logicielle}`}
+				</span>{/if}
+			{#if i.canal !== 'main'}<span title={$t('Version cible du prochain bail')}>
 					{SEPARATEUR.fleche}{libelleVersionCible(
 						i.version_cible,
+						$t,
 					)}{#if vagueDe}&nbsp;({vagueDe.libelle}){/if}
 				</span>{/if}
-			{#if i.conditions_acceptees}<span>Contrat v{i.conditions_acceptees}</span>{/if}
-			<span>{servicesAccordes(i.services_autorises.length)}</span>
+			{#if i.conditions_acceptees}<span>
+					{$t('Contrat v{version}', { version: i.conditions_acceptees })}
+				</span>{/if}
+			<span>{servicesAccordes(i.services_autorises.length, $t, $tn)}</span>
 		</svelte:fragment>
 	</EnteteCarte>
 
@@ -120,7 +129,7 @@
 				<EtatListe
 					chargement={!erreurFiche}
 					erreur={erreurFiche}
-					titreErreur="Impossible d’afficher cette fiche"
+					titreErreur={$t('Impossible d’afficher cette fiche')}
 					compact
 				/>
 			{/if}

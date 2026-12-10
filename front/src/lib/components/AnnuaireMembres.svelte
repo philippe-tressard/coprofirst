@@ -48,6 +48,7 @@
 	import { type Geste } from '#lib/components/ActionsMembre.svelte';
 	import CarteMembre, { type MembreBase } from '#lib/components/CarteMembre.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Les membres — liés (`bind:membres`) : l'appelant les lit pour ses rapprochements. */
 	export let membres: T[] = [];
@@ -88,7 +89,7 @@
 		try {
 			membres = await charger();
 		} catch {
-			toast('error', 'Erreur chargement annuaire');
+			toast('error', $t('Erreur chargement annuaire'));
 		} finally {
 			chargement = false;
 		}
@@ -129,13 +130,13 @@
 		if (i > 0)
 			ordre.push({
 				variante: 'deplacer',
-				libelle: 'Monter',
+				libelle: $t('Monter'),
 				icone: 'arrow-up',
 				onClic: () => deplacer(i, -1),
 			});
 		ordre.push({
 			variante: 'deplacer',
-			libelle: 'Descendre',
+			libelle: $t('Descendre'),
 			icone: 'arrow-down',
 			desactive: i === membres.length - 1,
 			onClic: () => deplacer(i, 1),
@@ -147,7 +148,13 @@
 	async function enregistrerEnTete(succes: string): Promise<boolean> {
 		const fautif = membres.find((m) => refus(m));
 		if (fautif) {
-			toast('error', `${refus(fautif)} pour ${(await nomSaisiImmediat(fautif)) || '…'}`);
+			toast(
+				'error',
+				$t('{motif} pour {nom}', {
+					motif: refus(fautif) ?? '',
+					nom: (await nomSaisiImmediat(fautif)) || '…',
+				}),
+			);
 			return false;
 		}
 		enregistrement = true;
@@ -164,7 +171,7 @@
 		}
 		enregistrementIdx = i;
 		const nom = await nomSaisiImmediat(membres[i]);
-		if (await tenter(() => envoyer(membres), `${nom} enregistré`)) etat = REPLIE;
+		if (await tenter(() => envoyer(membres), $t('{nom} enregistré', { nom }))) etat = REPLIE;
 		enregistrementIdx = null;
 	}
 </script>

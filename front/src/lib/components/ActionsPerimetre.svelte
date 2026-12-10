@@ -15,6 +15,7 @@
 	import { createEventDispatcher } from 'svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import type { Perimetre, SensDeplacement } from '#lib/perimetres/index.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let noeud: Perimetre;
 
@@ -27,14 +28,19 @@
 		supprimer: void;
 	}>();
 
-	const FLECHES: { sens: SensDeplacement; icone: string; libelle: string }[] = [
-		{ sens: 'haut', icone: 'arrow-up', libelle: 'Monter' },
-		{ sens: 'bas', icone: 'arrow-down', libelle: 'Descendre' },
-		{ sens: 'gauche', icone: 'arrow-left', libelle: 'Remonter d’un niveau, hors de son parent' },
+	let FLECHES: { sens: SensDeplacement; icone: string; libelle: string }[];
+	$: FLECHES = [
+		{ sens: 'haut', icone: 'arrow-up', libelle: $t('Monter') },
+		{ sens: 'bas', icone: 'arrow-down', libelle: $t('Descendre') },
+		{
+			sens: 'gauche',
+			icone: 'arrow-left',
+			libelle: $t('Remonter d’un niveau, hors de son parent'),
+		},
 		{
 			sens: 'droite',
 			icone: 'arrow-right',
-			libelle: 'Descendre d’un niveau, sous le périmètre au-dessus',
+			libelle: $t('Descendre d’un niveau, sous le périmètre au-dessus'),
 		},
 	];
 </script>
@@ -42,8 +48,8 @@
 <div class="ref-actions">
 	<button
 		class="btn-icon-edit"
-		aria-label="Modifier"
-		title="Modifier"
+		aria-label={$t('Modifier')}
+		title={$t('Modifier')}
 		on:click={() => dispatch('editer')}
 	>
 		<IconeAction icone="pencil" />
@@ -53,8 +59,8 @@
 	{#if noeud.niveaux_libres > 0}
 		<button
 			class="btn-icon"
-			aria-label="Ajouter un sous-périmètre"
-			title="Ajouter un sous-périmètre"
+			aria-label={$t('Ajouter un sous-périmètre')}
+			title={$t('Ajouter un sous-périmètre')}
 			on:click={() => dispatch('creer')}
 		>
 			<IconeAction icone="plus" />
@@ -63,8 +69,8 @@
 	{#if noeud.dupliquable}
 		<button
 			class="btn-icon"
-			aria-label="Dupliquer avec ses sous-périmètres"
-			title="Dupliquer avec ses sous-périmètres"
+			aria-label={$t('Dupliquer avec ses sous-périmètres')}
+			title={$t('Dupliquer avec ses sous-périmètres')}
 			on:click={() => dispatch('dupliquer')}
 		>
 			<IconeAction icone="copy" />
@@ -73,8 +79,8 @@
 	{#if noeud.copiable}
 		<button
 			class="btn-icon"
-			aria-label="Copier sous d’autres périmètres"
-			title="Copier sous d’autres périmètres"
+			aria-label={$t('Copier sous d’autres périmètres')}
+			title={$t('Copier sous d’autres périmètres')}
 			on:click={() => dispatch('copier')}
 		>
 			<IconeAction icone="copy-plus" />
@@ -93,8 +99,8 @@
 	{/each}
 	<button
 		class="btn-icon-danger"
-		aria-label="Supprimer"
-		title="Supprimer"
+		aria-label={$t('Supprimer')}
+		title={$t('Supprimer')}
 		on:click={() => dispatch('supprimer')}
 	>
 		<IconeAction icone="trash-2" />

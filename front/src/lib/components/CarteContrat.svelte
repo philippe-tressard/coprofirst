@@ -42,6 +42,7 @@
 	import { safeHtml } from '#lib/sanitize.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { CONTRAT } from '#lib/entites/contrat.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import CarteModifiable from './CarteModifiable.svelte';
 	import ListeDocuments from './ListeDocuments.svelte';
 	import FormulaireContrat from './FormulaireContrat.svelte';
@@ -116,8 +117,19 @@
 	/**  « Résilié le 12/03/2026 », en UNE valeur : prettier couperait `{a} {b}` en deux
 	 *   lignes, et le texte du DOM garderait le saut et les tabulations (#2900). */
 	$: resiliation = contrat.resilie_le
-		? `${contrat.resilie ? 'Résilié le' : 'Résilié au'} ${fmtDateShort(contrat.resilie_le)}`
+		? contrat.resilie
+			? $t('Résilié le {date}', { date: fmtDateShort(contrat.resilie_le) })
+			: $t('Résilié au {date}', { date: fmtDateShort(contrat.resilie_le) })
 		: '';
+
+	/**  L'unité de la durée initiale (`mois`, `ans` — la valeur saisie), dite dans la
+	 *   langue de l'écran ; une valeur inconnue reste telle quelle (#3301). */
+	$: uniteDuree =
+		contrat.duree_initiale_unite === 'ans'
+			? $t('ans')
+			: contrat.duree_initiale_unite === 'mois'
+				? $t('mois')
+				: contrat.duree_initiale_unite;
 </script>
 
 <!--  L'ancre `contrat-{id}` : le carnet d'entretien y renvoie (#870 → carnet,
@@ -137,7 +149,7 @@
 <CarteModifiable
 	entite={CONTRAT}
 	ancreId="contrat-{contrat.id}"
-	quoi="le contrat"
+	quoi={$t('le contrat')}
 	titre={contrat.libelle}
 	quand={contrat.prochaine_visite ?? contrat.date_debut}
 	{classe}
@@ -146,7 +158,7 @@
 	urgent={enRetard}
 	{peutModifier}
 	{archive}
-	titreRestaurer="Restaurer — le contrat revient dans la liste"
+	titreRestaurer={$t('Restaurer — le contrat revient dans la liste')}
 	teinte
 	onBasculer={() => onBasculer(contrat.id)}
 	onModifier={() => onModifier(contrat)}
@@ -161,7 +173,7 @@
 			      une SECONDE fois : le groupement par équipement retombe déjà sur
 			      `type_equipement` quand le prestataire manque. Le fait se dit ici,
 			      sur la ligne (#603). -->
-			<span class="badge badge-gray">sans intervenant</span>
+			<span class="badge badge-gray">{$t('sans intervenant')}</span>
 		{/if}
 		{#if contrat.numero_contrat}<span class="contrat-meta">🔖 {contrat.numero_contrat}</span>{/if}
 		<!--  L'échéance est montée dans la GOUTTIÈRE (10/10/2026) : une seule date
@@ -174,9 +186,11 @@
 		      (`utils/remplacement_contrat`) — les deux pastilles ne peuvent pas diverger. -->
 		{#if contrat.remplace_par}
 			<span class="badge badge-gray">
-				🔁 Remplacé par {contrat.remplace_par.prestataire_nom}{SEPARATEUR.point}dès le {fmtDateShort(
-					contrat.remplace_par.date_debut,
-				)}
+				🔁 {$t('Remplacé par {nom}', {
+					nom: contrat.remplace_par.prestataire_nom,
+				})}{SEPARATEUR.point}{$t('dès le {date}', {
+					date: fmtDateShort(contrat.remplace_par.date_debut),
+				})}
 			</span>
 		{:else if contrat.resilie_le}
 			<span class="badge badge-gray">
@@ -185,15 +199,18 @@
 		{/if}
 		{#each contrat.remplace as ancien (ancien.id)}
 			<span class="badge badge-gray">
-				🔁 Remplace {ancien.prestataire_nom}{ancien.resilie_le
-					? ` (résilié au ${fmtDateShort(ancien.resilie_le)})`
-					: ''}
+				🔁 {ancien.resilie_le
+					? $t('Remplace {nom} (résilié au {date})', {
+							nom: ancien.prestataire_nom,
+							date: fmtDateShort(ancien.resilie_le),
+						})
+					: $t('Remplace {nom}', { nom: ancien.prestataire_nom })}
 			</span>
 		{/each}
 		{#if contrat.prochaine_visite && enRetard}
-			<span class="badge badge-red">⚠️ Visite en retard</span>
+			<span class="badge badge-red">{$t('⚠️ Visite en retard')}</span>
 		{:else if !contrat.prochaine_visite && !contrat.resilie_le}
-			<span class="badge badge-gray">Sans échéance</span>
+			<span class="badge badge-gray">{$t('Sans échéance')}</span>
 		{/if}
 		{#if contrat.frequence_libelle}
 			<span class="badge badge-gray">{contrat.frequence_libelle}</span>
@@ -207,8 +224,10 @@
 			      l'est moins qu'ouvrir la correction, qui l'est moins qu'archiver. -->
 			<button
 				class="btn-icon"
-				aria-label="Proposer une synthèse de ce contrat"
-				title={syntheseEnCoursId === contrat.id ? 'Rédaction en cours…' : 'Proposer une synthèse'}
+				aria-label={$t('Proposer une synthèse de ce contrat')}
+				title={syntheseEnCoursId === contrat.id
+					? $t('Rédaction en cours…')
+					: $t('Proposer une synthèse')}
 				disabled={syntheseEnCoursId !== null}
 				aria-busy={syntheseEnCoursId === contrat.id}
 				on:click|stopPropagation={() => onSynthetiser(contrat)}
@@ -241,38 +260,44 @@
 				      RENDUS du même objet : un champ garde son libellé qu'on le lise
 				      ou qu'on le corrige. L'intitulé vient de la déclaration
 				      (`entites/contrat`, `titreEcran`), pas d'un choix local. -->
-			<div class="contrat-section-title">Le contrat</div>
+			<div class="contrat-section-title">{$t('Le contrat')}</div>
 			<div class="detail-grid">
 				<div>
-					<span class="detail-label">Début</span>📅 {fmtDateShort(contrat.date_debut)}
+					<span class="detail-label">{$t('Début')}</span>📅 {fmtDateShort(contrat.date_debut)}
 				</div>
 				{#if contrat.duree_initiale_valeur}<div>
-						<span class="detail-label">Durée initiale</span>{fmtNombre(
+						<span class="detail-label">{$t('Durée initiale')}</span>{fmtNombre(
 							contrat.duree_initiale_valeur,
 						)}
-						{contrat.duree_initiale_unite}
+						{uniteDuree}
 					</div>{/if}
 				{#if contrat.frequence_type}
-					<div><span class="detail-label">Fréquence</span>{contrat.frequence_libelle}</div>
+					<div>
+						<span class="detail-label">{$t('Fréquence')}</span>{contrat.frequence_libelle}
+					</div>
 				{/if}
 				{#if contrat.prochaine_visite}<div>
-						<span class="detail-label">Prochaine visite</span><span class="prochaine-visite">
+						<span class="detail-label">{$t('Prochaine visite')}</span><span
+							class="prochaine-visite"
+						>
 							🗓 {fmtDateShort(contrat.prochaine_visite)}
 						</span>
 					</div>{/if}
 				{#if contrat.resilie_le}
-					<div><span class="detail-label">Résilié le</span>{fmtDateShort(contrat.resilie_le)}</div>
+					<div>
+						<span class="detail-label">{$t('Résilié le')}</span>{fmtDateShort(contrat.resilie_le)}
+					</div>
 				{/if}
 				{#if contrat.remplace_par}
 					<div>
-						<span class="detail-label">Remplacé par</span>{contrat.remplace_par
+						<span class="detail-label">{$t('Remplacé par')}</span>{contrat.remplace_par
 							.libelle}{SEPARATEUR.tiret}{contrat.remplace_par.prestataire_nom}
 					</div>
 				{/if}
 				{#each contrat.remplace as ancien (ancien.id)}
 					<div>
 						<span class="detail-label">
-							Remplace
+							{$t('Remplace')}
 						</span>{ancien.libelle}{SEPARATEUR.tiret}{ancien.prestataire_nom}
 					</div>
 				{/each}
@@ -294,7 +319,8 @@
 					on:keydown|stopPropagation={(e) =>
 						(e.key === 'Enter' || e.key === ' ') && (notesOuvertes = !notesOuvertes)}
 				>
-					Description {notesOuvertes ? '▲' : '▼'}
+					{$t('Description')}
+					{notesOuvertes ? '▲' : '▼'}
 				</div>
 				{#if notesOuvertes}
 					<div class="rich-content notes-contrat">
@@ -313,7 +339,9 @@
 		      exactement ce qui est arrivé au titre, présent deux fois à
 		      l'écran en édition. -->
 		<div class="contrat-section">
-			<div class="contrat-section-title">Documents ({documents?.length ?? 0})</div>
+			<div class="contrat-section-title">
+				{$t('Documents ({n})', { n: documents?.length ?? 0 })}
+			</div>
 			<ListeDocuments
 				{documents}
 				peutSupprimer={peutModifier}

@@ -26,6 +26,8 @@
     constaté à l'écran le 17/09/2026) : c'est l'onglet qui tient l'accordéon,
     ce bloc reçoit `ouvert` et signale `basculer`. À l'arrivée sur l'écran,
     **tous** sont repliés — la page ne choisit pas ce qu'on vient lire.
+  - Le test de connexion vit dans `TestUsageIA` (#3301), comme le coût dans
+    `CoutUsageIA` : ce bloc franchissait 500 lignes (modularité, rang 1).
   - Le ✨ à côté du modèle (30/09/2026) cherche le prix du modèle ENREGISTRÉ
     de cet usage dans la grille de son fournisseur, le convertit au taux BCE
     et l'ENREGISTRE — c'est l'exception au « un seul Enregistrer » ci-dessus,
@@ -42,16 +44,13 @@
 	import SectionFormulaire from '#lib/components/SectionFormulaire.svelte';
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
 	import CoutUsageIA, { PRIX } from '#lib/components/CoutUsageIA.svelte';
+	import TestUsageIA from '#lib/components/TestUsageIA.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
-	import {
-		assistant as assistantApi,
-		config as configApi,
-		type LimitesUsageIA,
-		type UsageIA,
-	} from '#lib/api/index.ts';
+	import { assistant as assistantApi, type LimitesUsageIA, type UsageIA } from '#lib/api/index.ts';
 	import { memePrompt } from '#lib/promptOrigine.ts';
 	import { fmtNombre } from '#lib/utils.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let usage: UsageIA;
 	/** Toutes les valeurs de configuration, liées : le bloc écrit les siennes. */
@@ -117,7 +116,7 @@
 	//  simple Enregistrer changerait le modèle sans que personne l'ait demandé.
 	$: choixModeles =
 		catalogue.etat === 'pret' && modele && !catalogue.modeles.some((m) => m.id === modele)
-			? [{ id: modele, libelle: `${modele} (enregistré)` }, ...catalogue.modeles]
+			? [{ id: modele, libelle: $t('{modele} (enregistré)', { modele }) }, ...catalogue.modeles]
 			: catalogue.modeles;
 
 	function poser(cle: string, valeur: string) {
@@ -148,25 +147,7 @@
 			tarif = { etat: 'ok', message: r.remarque };
 			relireLimites();
 		} catch (e) {
-			tarif = { etat: 'ko', message: messageErreur(e, 'La recherche du tarif a échoué') };
-		}
-	}
-
-	let test: { etat: 'aucun' | 'encours' | 'ok' | 'ko'; message: string } = {
-		etat: 'aucun',
-		message: '',
-	};
-
-	async function tester() {
-		test = { etat: 'encours', message: '' };
-		try {
-			const r = await configApi.llmTest(usage.code);
-			test = {
-				etat: 'ok',
-				message: `${r.fournisseur} · ${r.modele} — réponse « ${r.reponse} » en ${r.duree_ms} ms`,
-			};
-		} catch (e) {
-			test = { etat: 'ko', message: messageErreur(e, 'Le test a échoué') };
+			tarif = { etat: 'ko', message: messageErreur(e, $t('La recherche du tarif a échoué')) };
 		}
 	}
 </script>
@@ -180,23 +161,25 @@
 		<Icon name="zap" size={16} />
 		<span class="bloc-usage-titre">{usage.libelle}</span>
 		<span class="badge" class:badge-green={actif} class:badge-gray={!actif}>
-			{actif ? 'Activé' : 'Désactivé'}
+			{actif ? $t('Activé') : $t('Désactivé')}
 		</span>
 	</summary>
 	<p class="aide bloc-usage-description">{usage.description}</p>
 
-	<SectionFormulaire premiere titre="Activation">
+	<SectionFormulaire premiere titre={$t('Activation')}>
 		<label class="field case">
 			<input
 				type="checkbox"
 				checked={actif}
 				on:change={(e) => poser(cles.actif, e.currentTarget.checked ? '1' : '0')}
 			/>
-			Activer cet usage
+			{$t('Activer cet usage')}
 			<span class="aide">
-				Désactivé, cet usage ne sert nulle part{SEPARATEUR.tiret}ni icône ✨, ni traitement
-				automatique{SEPARATEUR.tiret}et aucun appel n’est facturé. L’activation globale, dans le
-				bloc Commun, coupe tous les usages d’un geste.
+				{$t('Désactivé, cet usage ne sert nulle part')}{SEPARATEUR.tiret}{$t(
+					'ni icône ✨, ni traitement automatique',
+				)}{SEPARATEUR.tiret}{$t(
+					'et aucun appel n’est facturé. L’activation globale, dans le bloc Commun, coupe tous les usages d’un geste.',
+				)}
 			</span>
 		</label>
 		{#if cleCoproprietaires}
@@ -206,12 +189,13 @@
 					checked={valeurs[cleCoproprietaires] === '1'}
 					on:change={(e) => poser(cleCoproprietaires, e.currentTarget.checked ? '1' : '0')}
 				/>
-				Ouvert aux copropriétaires
+				{$t('Ouvert aux copropriétaires')}
 				<span class="aide">
-					Décochée, seuls le conseil syndical et l’administration s’en servent. Cochée, tous les
-					copropriétaires aussi{SEPARATEUR.tiret}ni les locataires, ni les mandataires, ni le
-					syndic. Les limites d’appels ci-dessous valent pour chacun. À décocher en cas d’abus : le
-					conseil syndical garde l’accès.
+					{$t(
+						'Décochée, seuls le conseil syndical et l’administration s’en servent. Cochée, tous les copropriétaires aussi',
+					)}{SEPARATEUR.tiret}{$t(
+						'ni les locataires, ni les mandataires, ni le syndic. Les limites d’appels ci-dessous valent pour chacun. À décocher en cas d’abus : le conseil syndical garde l’accès.',
+					)}
 				</span>
 			</label>
 		{/if}
@@ -221,14 +205,14 @@
 		<slot name="option" />
 	</SectionFormulaire>
 
-	<SectionFormulaire titre="Modèle">
+	<SectionFormulaire titre={$t('Modèle')}>
 		<div class="form-grid">
 			<label class="field">
-				<span>Modèle<EtoileRequis vide={!modele} /></span>
+				<span>{$t('Modèle')}<EtoileRequis vide={!modele} /></span>
 				<div class="ligne-choix">
 					{#if catalogue.etat === 'pret'}
 						<select value={modele} on:change={(e) => poser(cles.modele, e.currentTarget.value)}>
-							<option value="">— choisir un modèle —</option>
+							<option value="">{$t('— choisir un modèle —')}</option>
 							{#each choixModeles as m (m.id)}
 								<option value={m.id}>{m.libelle}</option>
 							{/each}
@@ -245,8 +229,8 @@
 						<button
 							class="btn-icon"
 							type="button"
-							aria-label="Chercher et enregistrer le tarif de ce modèle"
-							title="Chercher et enregistrer le tarif de ce modèle"
+							aria-label={$t('Chercher et enregistrer le tarif de ce modèle')}
+							title={$t('Chercher et enregistrer le tarif de ce modèle')}
 							aria-busy={tarif.etat === 'encours'}
 							disabled={!modele || tarif.etat === 'encours'}
 							on:click={demanderTarif}
@@ -268,28 +252,35 @@
 							disabled={catalogue.etat === 'encours' || !clePosee}
 							on:click={chargerModeles}
 						>
-							{catalogue.etat === 'encours' ? 'Lecture…' : 'Voir les modèles disponibles'}
+							{catalogue.etat === 'encours' ? $t('Lecture…') : $t('Voir les modèles disponibles')}
 						</button>
 					{/if}
 				</div>
 				<span class="aide">
 					{#if catalogue.etat === 'pret'}
-						{choixModeles.length} modèle{choixModeles.length > 1 ? 's' : ''} accessible{choixModeles.length >
-						1
-							? 's'
-							: ''} avec cette clé, du plus récent au plus ancien. Chaque usage a SON modèle : un modèle
-						plus capable rend un texte plus fidèle, et coûte plus cher par appel.
+						{$tn(
+							'{n} modèle accessible avec cette clé, du plus récent au plus ancien.',
+							'{n} modèles accessibles avec cette clé, du plus récent au plus ancien.',
+							choixModeles.length,
+						)}
+						{$t(
+							'Chaque usage a SON modèle : un modèle plus capable rend un texte plus fidèle, et coûte plus cher par appel.',
+						)}
 					{:else if catalogue.etat === 'indisponible'}
-						{catalogue.motif} Saisissez l’<strong>identifiant d’API</strong> à la main{SEPARATEUR.tiret}pas
-						le nom commercial.
+						{catalogue.motif}
+						{$t('Saisissez l’')}<strong>{$t('identifiant d’API')}</strong>
+						{$t('à la main')}{SEPARATEUR.tiret}{$t('pas le nom commercial.')}
 					{:else if !clePosee}
-						Enregistrez d’abord une clé dans le bloc Commun : la liste des modèles se lit avec elle.
+						{$t(
+							'Enregistrez d’abord une clé dans le bloc Commun : la liste des modèles se lit avec elle.',
+						)}
 					{:else}
-						L’<strong>identifiant d’API</strong>, pas le nom commercial. Obligatoire : un usage sans
-						modèle ne peut pas appeler.
+						{$t('L’')}<strong>{$t('identifiant d’API')}</strong>{$t(
+							', pas le nom commercial. Obligatoire : un usage sans modèle ne peut pas appeler.',
+						)}
 						{azure
-							? 'Sur Azure, indiquez le nom de votre déploiement.'
-							: 'Le bouton ci-dessus demande au fournisseur ce que votre clé peut appeler.'}
+							? $t('Sur Azure, indiquez le nom de votre déploiement.')
+							: $t('Le bouton ci-dessus demande au fournisseur ce que votre clé peut appeler.')}
 					{/if}
 				</span>
 			</label>
@@ -300,19 +291,19 @@
 				<ChoixPastilles
 					options={usage.efforts}
 					bind:valeur={valeurs[cles.effort]}
-					tous="Par défaut du modèle"
-					libelle="Effort de raisonnement"
+					tous={$t('Par défaut du modèle')}
+					libelle={$t('Effort de raisonnement')}
 					libelleVisible
 					defilante={false}
 				/>
 				<span class="aide">
-					Un modèle qui raisonne pense avant d’écrire, et ces jetons se paient comme la réponse.
-					Faible suffit pour mettre en forme ou reformuler ; moyen ou élevé pour lire et résumer un
-					document. Un modèle qui ne raisonne pas ignore ce réglage.
+					{$t(
+						'Un modèle qui raisonne pense avant d’écrire, et ces jetons se paient comme la réponse. Faible suffit pour mettre en forme ou reformuler ; moyen ou élevé pour lire et résumer un document. Un modèle qui ne raisonne pas ignore ce réglage.',
+					)}
 				</span>
 			</div>
 			<label class="field">
-				Longueur maximale de la réponse
+				{$t('Longueur maximale de la réponse')}
 				<input
 					type="number"
 					value={maxJetons}
@@ -322,10 +313,13 @@
 					on:input={(e) => poser(cles.max_jetons, e.currentTarget.value)}
 				/>
 				<span class="aide">
-					En jetons, et c’est un plafond de <strong>coût</strong> autant que de longueur : seuls les
-					jetons réellement produits sont facturés. Un modèle récent raisonne avant d’écrire, et ce
-					raisonnement compte dans le plafond{SEPARATEUR.tiret}une réponse coupée vient de ce champ,
-					pas du modèle. Valeur d’origine : {fmtNombre(usage.max_jetons_defaut)}.
+					{$t('En jetons, et c’est un plafond de')} <strong>{$t('coût')}</strong>
+					{$t(
+						'autant que de longueur : seuls les jetons réellement produits sont facturés. Un modèle récent raisonne avant d’écrire, et ce raisonnement compte dans le plafond',
+					)}{SEPARATEUR.tiret}{$t(
+						'une réponse coupée vient de ce champ, pas du modèle. Valeur d’origine : {n}.',
+						{ n: fmtNombre(usage.max_jetons_defaut) },
+					)}
 				</span>
 			</label>
 		</div>
@@ -342,9 +336,9 @@
 		tarifEnregistre={tarif.etat === 'ok' ? tarif.message : ''}
 	/>
 
-	<SectionFormulaire titre="Prompt">
+	<SectionFormulaire titre={$t('Prompt')}>
 		<div class="field champ-large">
-			<label for="prompt-{usage.code}">Consigne donnée au modèle</label>
+			<label for="prompt-{usage.code}">{$t('Consigne donnée au modèle')}</label>
 			<textarea
 				id="prompt-{usage.code}"
 				rows="14"
@@ -357,62 +351,49 @@
 					disabled={promptOrigine}
 					on:click={retablirPrompt}
 				>
-					Rétablir le prompt d’origine
+					{$t('Rétablir le prompt d’origine')}
 				</button>
 				{#if promptOrigine}
-					<span class="badge badge-gray">Prompt d’origine</span>
+					<span class="badge badge-gray">{$t('Prompt d’origine')}</span>
 				{:else if copieDeLOrigine}
-					<span class="badge badge-gray">Copie de l’origine</span>
+					<span class="badge badge-gray">{$t('Copie de l’origine')}</span>
 				{:else}
-					<span class="badge badge-orange">Prompt modifié</span>
+					<span class="badge badge-orange">{$t('Prompt modifié')}</span>
 				{/if}
 			</div>
 			{#if copieDeLOrigine}
 				<p class="aide">
-					Ce texte est identique au prompt d’origine, mais il en est une <strong>copie</strong>
-					: il ne suivra pas ses évolutions. « Rétablir le prompt d’origine » vide le champ, et c’est
-					alors la version livrée par l’application qui sert{SEPARATEUR.tiret}celle-là se met à jour
-					avec elle.
+					{$t('Ce texte est identique au prompt d’origine, mais il en est une')}
+					<strong>{$t('copie')}</strong>
+					{$t(
+						': il ne suivra pas ses évolutions. « Rétablir le prompt d’origine » vide le champ, et c’est alors la version livrée par l’application qui sert',
+					)}{SEPARATEUR.tiret}{$t('celle-là se met à jour avec elle.')}
 				</p>
 			{:else if promptDivergent}
 				<p class="aide">
-					Ce texte <strong>diffère</strong> du prompt d’origine livré par cette version de l’application.
-					C’est normal si vous l’avez adapté ; si vous attendiez une consigne plus récente, « Rétablir
-					le prompt d’origine » la reprend.
+					{$t('Ce texte')} <strong>{$t('diffère')}</strong>
+					{$t(
+						'du prompt d’origine livré par cette version de l’application. C’est normal si vous l’avez adapté ; si vous attendiez une consigne plus récente, « Rétablir le prompt d’origine » la reprend.',
+					)}
 				</p>
 			{/if}
 			<span class="aide">
-				C’est le contexte que reçoit le modèle avant le texte à traiter : le ton, les interdits, la
-				structure attendue. Vous pouvez y ajouter des consignes ou modifier le gabarit. La matière{SEPARATEUR.tiret}la
-				fiche, les documents, la description saisie{SEPARATEUR.tiret}est ajoutée par l’application,
-				et le <strong>format de réponse</strong> que l’application sait relire est imposé par elle : un
-				prompt réécrit ne peut pas le casser.
+				{$t(
+					'C’est le contexte que reçoit le modèle avant le texte à traiter : le ton, les interdits, la structure attendue. Vous pouvez y ajouter des consignes ou modifier le gabarit. La matière',
+				)}{SEPARATEUR.tiret}{$t(
+					'la fiche, les documents, la description saisie',
+				)}{SEPARATEUR.tiret}{$t('est ajoutée par l’application, et le')}
+				<strong>{$t('format de réponse')}</strong>
+				{$t(
+					'que l’application sait relire est imposé par elle : un prompt réécrit ne peut pas le casser.',
+				)}
 			</span>
 		</div>
 	</SectionFormulaire>
 
-	<SectionFormulaire titre="Vérification">
-		<p class="aide explication-test">
-			Ce test pose une vraie question au modèle de <strong>cet usage</strong> et attend sa réponse.
-			⚠️ Il porte sur la configuration <strong>enregistrée</strong> : cliquez d’abord sur « Enregistrer
-			» si vous venez de modifier un champ. L’usage n’a pas besoin d’être activé.
-		</p>
-		<div class="ligne-test">
-			<button
-				class="btn btn-outline"
-				type="button"
-				on:click={tester}
-				disabled={test.etat === 'encours' || !clePosee}
-			>
-				{test.etat === 'encours' ? 'Test en cours…' : '🔌 Tester la connexion'}
-			</button>
-			{#if test.etat === 'ok'}
-				<span class="verdict ok">✅ {test.message}</span>
-			{:else if test.etat === 'ko'}
-				<span class="verdict ko">⚠️ {test.message}</span>
-			{/if}
-		</div>
-	</SectionFormulaire>
+	<!--  Le test de connexion : `TestUsageIA` (#3301) — ce bloc franchissait 500
+	      lignes en recevant sa traduction. -->
+	<TestUsageIA code={usage.code} {clePosee} />
 </details>
 
 <style>
@@ -475,22 +456,10 @@
 		min-width: 2.75rem;
 		min-height: 2.75rem;
 	}
-	.ligne-test {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		flex-wrap: wrap;
-	}
 	.verdict {
 		font-size: var(--fs-base);
 	}
-	.verdict.ok {
-		color: var(--color-success);
-	}
 	.verdict.ko {
 		color: var(--color-danger);
-	}
-	.explication-test {
-		margin-bottom: 0.6rem;
 	}
 </style>

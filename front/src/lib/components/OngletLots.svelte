@@ -52,11 +52,12 @@
 	let ajoutRelation: string = 'desservi_par';
 	let ajout = false;
 
-	const OPTIONS_RELATION = [
-		{ val: 'desservi_par', label: 'Desservi par' },
-		{ val: 'situe_dans', label: 'Situé dans' },
+	let OPTIONS_RELATION: { val: string; label: string }[];
+	$: OPTIONS_RELATION = [
+		{ val: 'desservi_par', label: $t('Desservi par') },
+		{ val: 'situe_dans', label: $t('Situé dans') },
 	];
-	const RELATIONS = Object.fromEntries(OPTIONS_RELATION.map((o) => [o.val, o.label]));
+	$: RELATIONS = Object.fromEntries(OPTIONS_RELATION.map((o) => [o.val, o.label]));
 
 	async function charger() {
 		try {
@@ -67,7 +68,7 @@
 			]);
 			erreur = '';
 		} catch (e) {
-			erreur = messageErreur(e, 'Impossible de lire les lots');
+			erreur = messageErreur(e, $t('Impossible de lire les lots'));
 		} finally {
 			chargement = false;
 		}
@@ -80,7 +81,9 @@
 			const { modifies } = await lotsAdmin.rederiver();
 			toast(
 				'success',
-				`${modifies} périmètre(s) recalculé(s) — les périmètres posés à la main restent`,
+				$t('{n} périmètre(s) recalculé(s) — les périmètres posés à la main restent', {
+					n: modifies,
+				}),
 			);
 			await charger();
 		} catch (e) {
@@ -144,10 +147,11 @@
 <section class="card config-section">
 	<div class="config-section-entete">
 		<div>
-			<h2 class="config-section-title"><Icon name="shield-check" size={17} />Constats</h2>
+			<h2 class="config-section-title"><Icon name="shield-check" size={17} />{$t('Constats')}</h2>
 			<p class="config-section-intro muted">
-				Ce qui ne tombe pas juste dans le patrimoine : un lot sans propriétaire, une place sans
-				circulation, une clé de charges dont la somme diffère de son dénominateur…
+				{$t(
+					'Ce qui ne tombe pas juste dans le patrimoine : un lot sans propriétaire, une place sans circulation, une clé de charges dont la somme diffère de son dénominateur…',
+				)}
 			</p>
 		</div>
 		<button
@@ -157,7 +161,7 @@
 			aria-busy={recalcul}
 		>
 			<IconeAction icone="refresh-cw" />
-			{recalcul ? 'Recalcul…' : 'Recalculer les périmètres'}
+			{recalcul ? $t('Recalcul…') : $t('Recalculer les périmètres')}
 		</button>
 	</div>
 	<ConstatsLots {constats} videTexte={$t('Aucun constat : le patrimoine tombe juste.')} />
@@ -169,31 +173,33 @@
 	<ChampRecherche
 		id="lots-recherche"
 		bind:valeur={recherche}
-		placeholder="N° de lot, porte ou place, bâtiment…"
-		dans="n° de lot, n° de porte ou de place, et bâtiment"
+		placeholder={$t('N° de lot, porte ou place, bâtiment…')}
+		dans={$t('n° de lot, n° de porte ou de place, et bâtiment')}
 	/>
 	{#if natures.length > 1}
 		<ChoixPastilles
 			options={natures}
 			bind:valeur={nature}
-			tous="Toutes"
+			tous={$t('Toutes')}
 			compte={affiches.length}
-			libelle="Nature"
+			libelle={$t('Nature')}
 			libelleDevant
 		/>
 	{/if}
 </ReglagesListe>
 
-<EtatListe {chargement} {erreur} titreErreur="Impossible d’afficher les lots">
+<EtatListe {chargement} {erreur} titreErreur={$t('Impossible d’afficher les lots')}>
 	{#if affiches.length === 0}
-		<p class="muted">Aucun lot pour cette recherche.</p>
+		<p class="muted">{$t('Aucun lot pour cette recherche.')}</p>
 	{:else}
 		<div class="card carte-lots">
 			<table class="table imp-table-dense">
 				<thead>
 					<tr>
-						<th>Lot</th><th>Bât.</th><th>Nature</th><th>Porte ou place</th><th>Niveau</th>
-						<th>Desservi par</th><th><span class="sr-only">Détail</span></th>
+						<th>{$t('Lot')}</th><th>{$t('Bât.')}</th><th>{$t('Nature')}</th><th>
+							{$t('Porte ou place')}
+						</th><th>{$t('Niveau')}</th>
+						<th>{$t('Desservi par')}</th><th><span class="sr-only">{$t('Détail')}</span></th>
 					</tr>
 				</thead>
 				<tbody>
@@ -209,8 +215,8 @@
 								<button
 									class="btn-icon"
 									aria-expanded={deplie === l.id}
-									aria-label="Périmètres du lot {l.numero}"
-									title="Périmètres du lot"
+									aria-label={$t('Périmètres du lot {numero}', { numero: l.numero })}
+									title={$t('Périmètres du lot')}
 									on:click={() => (deplie = basculer(deplie, l.id))}
 								>
 									<IconeAction icone="chevron-down" />
@@ -227,13 +233,13 @@
 													<span class="relation">{RELATIONS[p.relation] ?? p.relation}</span>
 													<span>{p.libelle}</span>
 													<Badge teinte={p.derive ? 'badge-gray' : 'badge-blue'} compact>
-														{p.derive ? 'dérivé' : 'posé à la main'}
+														{p.derive ? $t('dérivé') : $t('posé à la main')}
 													</Badge>
 													{#if !p.derive}
 														<button
 															class="btn-icon-danger"
-															aria-label="Retirer {p.libelle}"
-															title="Retirer"
+															aria-label={$t('Retirer {libelle}', { libelle: p.libelle })}
+															title={$t('Retirer')}
 															on:click={() => retirer(l, p.code, p.relation)}
 														>
 															<IconeAction icone="x" />
@@ -241,19 +247,20 @@
 													{/if}
 												</li>
 											{:else}
-												<li class="muted">Aucun périmètre : recalculer les périmètres.</li>
+												<li class="muted">{$t('Aucun périmètre : recalculer les périmètres.')}</li>
 											{/each}
 										</ul>
 										{#if l.quotes_parts?.length}
 											<p class="aide">
-												Tantièmes : {l.quotes_parts
+												{$t('Tantièmes :')}
+												{l.quotes_parts
 													.map((q) => `${q.libelle} ${q.numerateur}/${q.denominateur}`)
 													.join(' · ')}
 											</p>
 										{/if}
 										<div class="ajout">
 											<label class="field">
-												Périmètre à poser
+												{$t('Périmètre à poser')}
 												<select bind:value={ajoutPerimetre}>
 													<option value="">—</option>
 													{#each selectionnables as p (p.id)}
@@ -266,7 +273,7 @@
 												bind:valeur={ajoutRelation}
 												tous={false}
 												radio="relation-{l.id}"
-												libelle="Relation"
+												libelle={$t('Relation')}
 												libelleVisible
 												defilante={false}
 											/>
@@ -276,7 +283,8 @@
 												disabled={!ajoutPerimetre || ajout}
 												aria-busy={ajout}
 											>
-												<IconeAction icone="plus" /> Poser
+												<IconeAction icone="plus" />
+												{$t('Poser')}
 											</button>
 										</div>
 									</div>

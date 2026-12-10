@@ -18,6 +18,7 @@
 	import ChampRecherche from '#lib/components/ChampRecherche.svelte';
 	import ReglagesListe from '#lib/components/ReglagesListe.svelte';
 	import { LIBELLES_STATUT_ABREGE } from '#lib/roles.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let recherche = '';
 	export let statut = '';
@@ -27,13 +28,14 @@
 	export let total = 0;
 	export let nbCS = 0;
 
-	const OPTIONS_STATUT = Object.entries(LIBELLES_STATUT_ABREGE).map(([val, label]) => ({
+	//  La table de `#lib/roles` garde son français : elle se traduit ici, au rendu.
+	$: OPTIONS_STATUT = Object.entries(LIBELLES_STATUT_ABREGE).map(([val, label]) => ({
 		val,
-		label,
+		label: $t(label),
 	}));
-	const OPTIONS_COMPTE = [
-		{ val: 'actif', label: 'Actifs' },
-		{ val: 'inactif', label: 'En attente' },
+	$: OPTIONS_COMPTE = [
+		{ val: 'actif', label: $t('Actifs') },
+		{ val: 'inactif', label: $t('En attente') },
 	];
 </script>
 
@@ -50,29 +52,29 @@
 	<ChampRecherche
 		id="admin-recherche-utilisateur"
 		bind:valeur={recherche}
-		placeholder="Dupont, dupont@…"
-		dans="prénom, nom et adresse e-mail"
+		placeholder={$t('Dupont, dupont@…')}
+		dans={$t('prénom, nom et adresse e-mail')}
 	/>
-	<span class="libelle-groupe libelle-devant" aria-hidden="true">Type</span>
+	<span class="libelle-groupe libelle-devant" aria-hidden="true">{$t('Type')}</span>
 	<div>
 		<PastilleDeroulante
 			options={OPTIONS_STATUT}
 			bind:valeur={statut}
-			tous="Tous les types"
-			libelle="Filtrer par type d’utilisateur"
+			tous={$t('Tous les types')}
+			libelle={$t('Filtrer par type d’utilisateur')}
 		/>
 	</div>
 	<ChoixPastilles
 		options={OPTIONS_COMPTE}
 		bind:valeur={compte}
-		tous="Tous comptes"
+		tous={$t('Tous comptes')}
 		compte={affiches}
-		libelle="Compte"
+		libelle={$t('Compte')}
 		libelleDevant
 	/>
 	<p class="aide">
-		{affiches} / {total} utilisateur{total > 1 ? 's' : ''}{SEPARATEUR.point}{nbCS} membre{nbCS > 1
-			? 's'
-			: ''} CS
+		{$tn('{affiches} / {n} utilisateur', '{affiches} / {n} utilisateurs', total, {
+			affiches,
+		})}{SEPARATEUR.point}{$tn('{n} membre CS', '{n} membres CS', nbCS)}
 	</p>
 </ReglagesListe>

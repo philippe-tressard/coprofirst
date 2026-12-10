@@ -14,6 +14,7 @@
 	import { onMount } from 'svelte';
 	import ConstatsLots from '#lib/components/ConstatsLots.svelte';
 	import { acces, type ConstatPatrimoine } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	let constats: ConstatPatrimoine[] | null = null;
 
@@ -28,7 +29,7 @@
 
 {#if constats && constats.length}
 	<div class="constats-badges">
-		<p class="constats-badges-titre">Écarts entre les badges et leurs lots</p>
+		<p class="constats-badges-titre">{$t('Écarts entre les badges et leurs lots')}</p>
 		<ConstatsLots {constats} />
 	</div>
 {/if}

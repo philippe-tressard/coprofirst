@@ -13,6 +13,7 @@
  */
 import { classeDe, type ClasseGouttiere, type MarqueGouttiere } from '#lib/gouttiere.ts';
 import { TYPES_PRESTATAIRE } from '#lib/prestataires.ts';
+import type { Traduire } from '#lib/i18n/index.ts';
 
 const MARQUES_PRESTATAIRE: Record<string, MarqueGouttiere> = {
 	maintenance_depannage: ['wrench', 'MAINT.'],
@@ -23,7 +24,14 @@ const MARQUES_PRESTATAIRE: Record<string, MarqueGouttiere> = {
 };
 
 /**  Le classement d'un PRESTATAIRE : sa catégorie, la clé qui range déjà
- *   l'annuaire en groupes (`OngletPrestataires`). */
-export function classeTypePrestataire(val: string | null | undefined): ClasseGouttiere | null {
-	return classeDe(TYPES_PRESTATAIRE, MARQUES_PRESTATAIRE, val);
+ *   l'annuaire en groupes (`OngletPrestataires`). Dit dans la langue de l'écran
+ *   (`t`, #3301) : la catégorie se traduit AVANT que `classeDe` n'en retire
+ *   l'émoji, l'abrégé après — comme `classementAnnonce` (`#lib/annonces`). */
+export function classeTypePrestataire(
+	val: string | null | undefined,
+	t: Traduire,
+): ClasseGouttiere | null {
+	const types = TYPES_PRESTATAIRE.map((o) => ({ ...o, label: t(o.label) }));
+	const classe = classeDe(types, MARQUES_PRESTATAIRE, val);
+	return classe && { ...classe, abrege: t(classe.abrege) };
 }

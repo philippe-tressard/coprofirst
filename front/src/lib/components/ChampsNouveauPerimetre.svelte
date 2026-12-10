@@ -14,23 +14,25 @@
 -->
 <script lang="ts">
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
+	import { t } from '#lib/i18n/index.ts';
 	export let nouveau: { code: string; libelle: string; description: string };
 	export let codePropose = '';
 </script>
 
 <label class="field">
-	<span>Libellé<EtoileRequis vide={!nouveau.libelle.trim()} /></span>
+	<span>{$t('Libellé')}<EtoileRequis vide={!nouveau.libelle.trim()} /></span>
 	<input bind:value={nouveau.libelle} required />
 </label>
 <label class="field">
-	<span>Code<EtoileRequis vide={!nouveau.code.trim() && !codePropose} /></span>
+	<span>{$t('Code')}<EtoileRequis vide={!nouveau.code.trim() && !codePropose} /></span>
 	<input bind:value={nouveau.code} placeholder={codePropose} />
 	<span class="aide">
-		Laissé vide, il vaudra <code>{codePropose || '…'}</code>. Il ne pourra plus être modifié : c’est
-		lui qui sera enregistré dans les contenus.
+		{$t('Laissé vide, il vaudra')} <code>{codePropose || '…'}</code>. {$t(
+			'Il ne pourra plus être modifié : c’est lui qui sera enregistré dans les contenus.',
+		)}
 	</span>
 </label>
 <label class="field">
-	Description
+	{$t('Description')}
 	<textarea bind:value={nouveau.description} rows="3"></textarea>
 </label>

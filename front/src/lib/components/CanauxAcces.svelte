@@ -18,6 +18,7 @@
 	import type { PartCanal } from '#lib/api/index.ts';
 	import { basculer } from '#lib/accordeon.ts';
 	import { fmtNombre, fmtPourcent } from '#lib/utils.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let canaux: PartCanal[] = [];
 
@@ -31,15 +32,15 @@
 </script>
 
 {#if canaux.length > 0}
-	<PanneauTelemetrie titre="📱 Accès : web ou application, par appareil" niveau="bloc">
+	<PanneauTelemetrie titre={$t('📱 Accès : web ou application, par appareil')} niveau="bloc">
 		<div class="table-wrap">
 			<table class="table">
 				<thead>
 					<tr>
-						<th>Accès</th>
-						<th class="nombre">Vues</th>
+						<th>{$t('Accès')}</th>
+						<th class="nombre">{$t('Vues')}</th>
 						<th class="nombre">%</th>
-						{#if avecVisiteurs}<th class="nombre">Utilisateurs</th>{/if}
+						{#if avecVisiteurs}<th class="nombre">{$t('Utilisateurs')}</th>{/if}
 					</tr>
 				</thead>
 				<tbody>
@@ -75,7 +76,7 @@
 								>
 									<td>{a.libelle}</td>
 									<td class="nombre">{fmtNombre(a.vues)}</td>
-									<td class="nombre">{fmtPourcent(a.part)} du canal</td>
+									<td class="nombre">{$t('{part} du canal', { part: fmtPourcent(a.part) })}</td>
 									{#if avecVisiteurs}<td class="nombre"></td>{/if}
 								</tr>
 							{/each}
@@ -87,13 +88,16 @@
 		<svelte:fragment slot="pied">
 			{#if unSeul}
 				<p>
-					Toutes les vues de la période viennent de : {unSeul.libelle}. L’application ne compte ses
-					pages vues que depuis la version qui les envoie.
+					{$t(
+						'Toutes les vues de la période viennent de : {canal}. L’application ne compte ses pages vues que depuis la version qui les envoie.',
+						{ canal: unSeul.libelle },
+					)}
 				</p>
 			{:else if avecVisiteurs}
 				<p>
-					Un utilisateur qui passe par le site et par l’application compte dans les deux lignes : la
-					colonne « Utilisateurs » ne s’additionne pas.
+					{$t(
+						'Un utilisateur qui passe par le site et par l’application compte dans les deux lignes : la colonne « Utilisateurs » ne s’additionne pas.',
+					)}
 				</p>
 			{/if}
 		</svelte:fragment>

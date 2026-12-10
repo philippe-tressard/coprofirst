@@ -15,23 +15,28 @@
 	import { admin as adminApi, type ExecutionTache, type SanteMaintenance } from '#lib/api/index.ts';
 	import { fmtDatetime } from '#lib/date.ts';
 	import { toast } from '#lib/components/Toast.svelte';
-	import { LIBELLE_TACHE, LIBELLE_ACTION } from '#lib/taches.ts';
+	import {
+		AIDE_TACHE,
+		aideStatutTache,
+		libelleBoutonTache,
+		libelleStatutTache,
+		nomTache,
+	} from '#lib/taches.ts';
 	//  🔴 Les trois tables de STATUT vivent dans `#lib/taches.ts`, à côté des
 	//  libellés de tâches — c'est la même notion, et les libellés y étaient déjà
 	//  pour la raison qui vaut ici : les redéfinir dans un écran est ce qui les
 	//  fait diverger. Le garde-fou de modularité a refusé leur croissance dans ce
 	//  fichier (#488) ; la bonne réponse n'était pas de raboter mais de remonter.
-	import { LIBELLE_STATUT, AIDE_STATUT, CLASSE_STATUT } from '#lib/taches.ts';
+	import { CLASSE_STATUT } from '#lib/taches.ts';
 	import ConfigSauvegarde from '#lib/components/ConfigSauvegarde.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import TableExecutionsTache from '#lib/components/TableExecutionsTache.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	//  Le bouton dit ce qu'il FAIT, pas le nom de la tâche — voir LIBELLE_ACTION.
 	//  Défaut : « Lancer <nom de la tâche> », qui reste juste là où le bouton
 	//  déclenche bien la tâche entière (sauvegarde, agrégation).
-	const libelleBouton = (t: string) =>
-		LIBELLE_ACTION[t] ?? `Lancer ${LIBELLE_TACHE[t].toLowerCase()}`;
 
 	let sante: SanteMaintenance | null = null;
 	let santeLoading = true;
@@ -75,13 +80,13 @@
 			sante = await adminApi.santeMaintenance();
 		} catch (e) {
 			sante = null;
-			erreur = messageErreur(e, 'Chargement impossible');
+			erreur = messageErreur(e, $t('Chargement impossible'));
 		} finally {
 			santeLoading = false;
 		}
 		//  Les historiques déjà dépliés sont rechargés : après un déclenchement
 		//  manuel, la ligne ouverte doit montrer le passage qu'on vient de causer.
-		for (const t of Object.keys(historiques)) await chargerHistorique(t, true);
+		for (const tache of Object.keys(historiques)) await chargerHistorique(tache, true);
 	}
 
 	//  Chaque tâche a SA source. Le tableau unique « Journal des exécutions »
@@ -103,23 +108,6 @@
 	//  montraient l'historique complet (#299) : les retirer sans compenser aurait
 	//  réduit en silence ce qu'un administrateur peut voir.
 	const PROFONDEUR = 10;
-
-	//  Ce que fait une tâche, quand sa ligne seule ne le dit pas. Repris des deux
-	//  cartes supprimées avec #299 : elles faisaient double emploi pour
-	//  l'historique, mais portaient ces informations-là, et rien d'autre ne les
-	//  donnait. Les supprimer sans les déplacer aurait perdu la seule mention du
-	//  lieu de stockage des archives.
-	const AIDE_TACHE: Record<string, string> = {
-		backup: 'Stockage des archives : /backups, dans le conteneur de l’API',
-		telemetrie:
-			'Automatique chaque nuit à 2 h. Agrège les événements bruts en données ' +
-			'journalières puis mensuelles, et purge les données expirées.',
-		//  Pas de sous-ligne par nœud : le poste l'exécute, et le nœud nommé est
-		//  celui d'où vient l'archive du jour (`_TACHES_HORS_DES_NOEUDS`).
-		export_hors_site:
-			'Lancée depuis le poste, pas par un nœud. Le nœud affiché est celui d’où vient ' +
-			'l’archive du jour ; les archives de l’autre nœud sont rattrapées au même passage.',
-	};
 
 	let historiques: Record<string, ExecutionTache[]> = {};
 	let enChargement: Record<string, boolean> = {};
@@ -148,7 +136,7 @@
 			historiques = { ...historiques, [tache]: [] };
 			erreursTache = {
 				...erreursTache,
-				[tache]: messageErreur(e, 'Historique illisible'),
+				[tache]: messageErreur(e, $t('Historique illisible')),
 			};
 		} finally {
 			enChargement = { ...enChargement, [tache]: false };
@@ -183,13 +171,16 @@
 		enCours = tache;
 		try {
 			await adminApi.lancerTache(tache);
-			toast('success', `${LIBELLE_TACHE[tache]} lancée en arrière-plan.`);
+			toast('success', $t('{tache} lancée en arrière-plan.', { tache: nomTache(tache, $t) }));
 			//  La tâche part en arrière-plan (202) : le succès annoncé est celui de
 			//  la PRISE EN COMPTE. C'est l'historique rechargé qui dira ce qui s'est
 			//  réellement passé — d'où le rechargement différé.
 			setTimeout(charger, 4000);
 		} catch (e) {
-			toast('error', messageErreur(e, `Impossible de lancer ${LIBELLE_TACHE[tache]}`));
+			toast(
+				'error',
+				messageErreur(e, $t('Impossible de lancer {tache}', { tache: nomTache(tache, $t) })),
+			);
 		} finally {
 			enCours = null;
 		}
@@ -200,53 +191,61 @@
 
 <section class="card config-section">
 	<h2 class="config-section-title">
-		<Icon name="clipboard-list" size={17} />Santé des tâches planifiées
+		<Icon name="clipboard-list" size={17} />{$t('Santé des tâches planifiées')}
 	</h2>
 	<p class="muted texte-md">
-		Synthèse : <strong>une ligne par tâche</strong>, portant la
-		<strong>dernière exécution réelle</strong>{SEPARATEUR.tiret}quel que soit le nœud qui l'a faite.
-		En dessous,
-		<strong>une sous-ligne par nœud ayant rendu compte</strong> : un nœud sain ne compense pas un
-		nœud muet, et l'on voit lequel décroche sans avoir à cliquer. La copie hors site n'en a pas :
-		c'est le poste qui l'exécute, pas un nœud. Sans ce contrôle, une absence de ligne se lirait
-		comme « tout va bien ».
+		{$t('Synthèse :')} <strong>{$t('une ligne par tâche')}</strong>{$t(', portant la')}
+		<strong>{$t('dernière exécution réelle')}</strong>{SEPARATEUR.tiret}{$t(
+			"quel que soit le nœud qui l'a faite. En dessous,",
+		)}
+		<strong>{$t('une sous-ligne par nœud ayant rendu compte')}</strong>
+		{$t(
+			": un nœud sain ne compense pas un nœud muet, et l'on voit lequel décroche sans avoir à cliquer. La copie hors site n'en a pas : c'est le poste qui l'exécute, pas un nœud. Sans ce contrôle, une absence de ligne se lirait comme « tout va bien ».",
+		)}
 		<br />
-		⚠️ Une tâche qui n'affiche <strong>qu'une seule</strong> sous-ligne n'a été rapportée que par ce nœud-là.
-		Selon la tâche, c'est normal (elle ne tourne que sur l'actif) ou c'est le signe que l'autre nœud ne
-		rend pas compte.
+		⚠️ {$t("Une tâche qui n'affiche")} <strong>{$t("qu'une seule")}</strong>
+		{$t(
+			"sous-ligne n'a été rapportée que par ce nœud-là. Selon la tâche, c'est normal (elle ne tourne que sur l'actif) ou c'est le signe que l'autre nœud ne rend pas compte.",
+		)}
 	</p>
 	{#if santeLoading || erreur || !sante || sante.taches.length === 0}
 		<EtatListe
 			chargement={santeLoading}
 			{erreur}
 			vide={!sante || sante.taches.length === 0}
-			titreErreur="Impossible d’afficher l’état des tâches"
-			titreVide="Aucune donnée"
-			messageVide="Aucune exécution n'a encore été enregistrée."
+			titreErreur={$t('Impossible d’afficher l’état des tâches')}
+			titreVide={$t('Aucune donnée')}
+			messageVide={$t("Aucune exécution n'a encore été enregistrée.")}
 		/>
 	{:else}
 		<div class="card carte-taches">
 			<table class="table texte-md">
-				<thead><tr><th>Tâche</th><th>Nœud</th><th>État</th><th>Dernier rapport</th></tr></thead>
+				<thead>
+					<tr>
+						<th>{$t('Tâche')}</th><th>{$t('Nœud')}</th><th>{$t('État')}</th><th>
+							{$t('Dernier rapport')}
+						</th>
+					</tr>
+				</thead>
 				<tbody>
-					{#each sante.taches as t (t.tache)}
+					{#each sante.taches as ta (ta.tache)}
 						<tr
 							class="cliquable"
 							role="button"
 							tabindex="0"
-							aria-expanded={ouverte === t.tache}
-							on:click={() => basculer(t.tache)}
+							aria-expanded={ouverte === ta.tache}
+							on:click={() => basculer(ta.tache)}
 							on:keydown={(e) =>
-								(e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), basculer(t.tache))}
+								(e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), basculer(ta.tache))}
 						>
 							<td>
 								<!--  Affordance de dépliement DEVANT le libellé, pas au bout de la
 								      ligne : à droite, gris et petit, il n'était pas vu — l'utilisateur
 								      ignorait que les lignes s'ouvraient (11/08/2026). -->
-								<span class="chevron" class:open={ouverte === t.tache} aria-hidden="true">
+								<span class="chevron" class:open={ouverte === ta.tache} aria-hidden="true">
 									&#x25B8;
 								</span>
-								{LIBELLE_TACHE[t.tache] ?? t.tache}
+								{nomTache(ta.tache, $t)}
 							</td>
 							<td class="muted">
 								<!--  ⚠️ « Aucune exécution » se teste EN PREMIER (#542).
@@ -261,49 +260,55 @@
 								      la v2.53.0 » / « avant la v2.32.0 ») — la seconde était
 								      inatteignable. Une explication fausse mais jamais lue reste
 								      fausse le jour où on la lit. -->
-								{#if t.statut === 'aucune_execution'}
+								{#if ta.statut === 'aucune_execution'}
 									—
-								{:else if !t.noeud_enregistre}
+								{:else if !ta.noeud_enregistre}
 									<span
 										class="non-enregistre"
-										title="Aucun nœud n'est enregistré pour cette exécution : soit elle précède la migration 0137, qui a ajouté la colonne, soit l'installation ne déclare pas de nœud (un seul serveur, sans INSTANCE_ID). Afficher le serveur qui répond aujourd'hui serait faux."
+										title={$t(
+											"Aucun nœud n'est enregistré pour cette exécution : soit elle précède la migration 0137, qui a ajouté la colonne, soit l'installation ne déclare pas de nœud (un seul serveur, sans INSTANCE_ID). Afficher le serveur qui répond aujourd'hui serait faux.",
+										)}
 									>
-										non enregistré
+										{$t('non enregistré')}
 									</span>
 								{:else}
 									<!-- Le nœud de la DERNIÈRE exécution. Les autres ont leur propre
 									     sous-ligne ci-dessous : plus rien n'est élu ni masqué (#331). -->
 									<span
-										title={t.noeuds?.length
-											? `Nœud de la dernière exécution. L'état de chaque nœud est détaillé sous cette ligne.`
+										title={ta.noeuds?.length
+											? $t(
+													"Nœud de la dernière exécution. L'état de chaque nœud est détaillé sous cette ligne.",
+												)
 											: ''}
 									>
-										{t.noeud?.toUpperCase()}
+										{ta.noeud?.toUpperCase()}
 									</span>
 								{/if}
 							</td>
 							<td>
 								<Badge
-									teinte={CLASSE_STATUT[t.statut] ?? 'badge-red'}
-									title={AIDE_STATUT[t.statut] ?? ''}
+									teinte={CLASSE_STATUT[ta.statut] ?? 'badge-red'}
+									title={aideStatutTache(ta.statut, $t)}
 								>
-									{LIBELLE_STATUT[t.statut] ?? t.statut}
+									{libelleStatutTache(ta.statut, $t)}
 								</Badge>
-								{#if t.noeud_en_retard}
+								{#if ta.noeud_en_retard}
 									<!-- La dernière exécution est saine, mais un nœud décroche. L'ancien
 									     écran le disait en remplaçant l'état ET la date par ceux du
 									     retardataire — ce qui faisait mentir « Dernier rapport ». -->
 									<span
 										class="badge badge-orange retard-noeud"
-										title="Ce nœud n'a pas exécuté la tâche dans le délai attendu. La dernière exécution, elle, s'est bien passée sur l'autre nœud."
+										title={$t(
+											"Ce nœud n'a pas exécuté la tâche dans le délai attendu. La dernière exécution, elle, s'est bien passée sur l'autre nœud.",
+										)}
 									>
-										{t.noeud_en_retard.toUpperCase()} en retard
+										{$t('{noeud} en retard', { noeud: ta.noeud_en_retard.toUpperCase() })}
 									</span>
 								{/if}
 							</td>
-							<td class="muted">{t.derniere ? fmtDatetime(t.derniere) : '—'}</td>
+							<td class="muted">{ta.derniere ? fmtDatetime(ta.derniere) : '—'}</td>
 						</tr>
-						{#if t.noeuds?.length}
+						{#if ta.noeuds?.length}
 							<!--  UNE SOUS-LIGNE PAR NŒUD, toujours visible (#331).
 							      C'est elle, et non l'état de synthèse, qui garantit qu'un nœud sain
 							      ne compense pas un nœud muet. Toujours visible et non dépliable : ce
@@ -325,45 +330,45 @@
 							      rien ne le déclare. Un nœud qui n'a jamais écrit reste donc absent
 							      du tableau plutôt qu'affiché en creux. C'est #488, et c'est ce qui
 							      reste à faire. -->
-							{#each t.noeuds as n (n.noeud)}
+							{#each ta.noeuds as n (n.noeud)}
 								<tr class="par-noeud">
 									<td></td>
 									<td class="muted">↳ {n.noeud.toUpperCase()}</td>
 									<td>
 										<Badge
 											teinte={CLASSE_STATUT[n.statut] ?? 'badge-red'}
-											title={AIDE_STATUT[n.statut] ?? ''}
+											title={aideStatutTache(n.statut, $t)}
 										>
-											{LIBELLE_STATUT[n.statut] ?? n.statut}
+											{libelleStatutTache(n.statut, $t)}
 										</Badge>
 									</td>
 									<td class="muted">{n.derniere ? fmtDatetime(n.derniere) : '—'}</td>
 								</tr>
 							{/each}
 						{/if}
-						{#if ouverte === t.tache}
-							{@const lignes = historiques[t.tache] ?? []}
+						{#if ouverte === ta.tache}
+							{@const lignes = historiques[ta.tache] ?? []}
 							<tr class="detail">
 								<td colspan="4">
-									{#if AIDE_TACHE[t.tache]}
-										<p class="aide">{AIDE_TACHE[t.tache]}</p>
+									{#if AIDE_TACHE[ta.tache]}
+										<p class="aide">{$t(AIDE_TACHE[ta.tache])}</p>
 									{/if}
-									{#if enChargement[t.tache] || erreursTache[t.tache] || lignes.length === 0}
+									{#if enChargement[ta.tache] || erreursTache[ta.tache] || lignes.length === 0}
 										<!--  `compact` : ce vide vit DANS une ligne de tableau dépliée, un
 										      bloc `.empty-state` y prendrait toute la place. L'échec y
 										      reste visuellement distinct du vide — c'est toute la raison
 										      d'être du composant. -->
 										<EtatListe
 											compact
-											chargement={enChargement[t.tache]}
-											erreur={erreursTache[t.tache] ?? ''}
+											chargement={enChargement[ta.tache]}
+											erreur={erreursTache[ta.tache] ?? ''}
 											vide={lignes.length === 0}
-											messageVide="Aucune exécution enregistrée pour cette tâche."
+											messageVide={$t('Aucune exécution enregistrée pour cette tâche.')}
 										/>
 									{:else}
 										<TableExecutionsTache {lignes} />
 									{/if}
-									{#if adminApi.tacheLancable(t.tache)}
+									{#if adminApi.tacheLancable(ta.tache)}
 										<!--  Bouton à DROITE, comme dans les deux cartes supprimées avec #299
 										      et comme partout ailleurs dans le projet : action primaire à
 										      droite (`ux-patterns` §9). Collé à gauche sous le tableau, il se
@@ -371,21 +376,26 @@
 										      11/08/2026. La note de la maintenance reste à gauche : elle se lit
 										      AVANT le geste qu'elle nuance, pas après. -->
 										<div class="lancement">
-											{#if t.tache === 'maintenance'}
+											{#if ta.tache === 'maintenance'}
 												<span class="muted note-lancement">
-													part applicative seulement{SEPARATEUR.tiret}l'hygiène du nœud en veille
-													reste au script hebdomadaire
+													{$t('part applicative seulement')}{SEPARATEUR.tiret}{$t(
+														"l'hygiène du nœud en veille reste au script hebdomadaire",
+													)}
 												</span>
 											{/if}
 											<button
 												class="btn btn-primary btn-lancer"
-												on:click|stopPropagation={() => declencher(t.tache)}
-												disabled={enCours === t.tache}
-												title={t.tache === 'maintenance'
-													? "Purges et VACUUM, sur ce nœud uniquement. Ne remplace pas le script hebdomadaire, qui fait en plus l'hygiène du nœud en veille."
+												on:click|stopPropagation={() => declencher(ta.tache)}
+												disabled={enCours === ta.tache}
+												title={ta.tache === 'maintenance'
+													? $t(
+															"Purges et VACUUM, sur ce nœud uniquement. Ne remplace pas le script hebdomadaire, qui fait en plus l'hygiène du nœud en veille.",
+														)
 													: ''}
 											>
-												{enCours === t.tache ? 'En cours...' : libelleBouton(t.tache)}
+												{enCours === ta.tache
+													? $t('En cours...')
+													: libelleBoutonTache(ta.tache, $t)}
 											</button>
 										</div>
 									{/if}
@@ -398,8 +408,10 @@
 		</div>
 		{#if sante.anomalies_recentes.length > 0}
 			<p class="muted bilan-anomalies">
-				<strong>{sante.anomalies_recentes.length}</strong> exécution(s) en échec ces
-				{fmtNombre(sante.anomalies_fenetre_jours)} derniers jours.
+				<strong>{sante.anomalies_recentes.length}</strong>
+				{$t('exécution(s) en échec ces {n} derniers jours.', {
+					n: fmtNombre(sante.anomalies_fenetre_jours),
+				})}
 			</p>
 		{/if}
 	{/if}

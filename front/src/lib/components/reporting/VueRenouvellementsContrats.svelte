@@ -21,6 +21,7 @@
 	import NoteEtoiles from '#lib/components/NoteEtoiles.svelte';
 	import type { ReleveRenouvellements } from '#lib/api/index.ts';
 	import { MOIS_LABELS, contratsDuReleve } from '#lib/reporting.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/**  Le relevé SERVI (`GET /reporting/renouvellements`, #2525) : l'année de
 	 *   référence (le jour de Paris), le préavis, l'échéance, l'ordre — la pire note
@@ -42,18 +43,26 @@
 
 <!-- Section 1 : Frise contrats -->
 <section class="report-card carte-espacee">
-	<h3>📋 Contrats prestataires{SEPARATEUR.tiret}échéances {ANNEE_COURANTE}</h3>
+	<h3>
+		{$t('📋 Contrats prestataires')}{SEPARATEUR.tiret}{$t('échéances {annee}', {
+			annee: ANNEE_COURANTE,
+		})}
+	</h3>
 	<p class="report-intro">
-		Contrats dont la fin ou le préavis tombe en {ANNEE_COURANTE}. La zone hachurée indique la
-		période de préavis ({PREAVIS_MOIS} mois).
+		{$t(
+			'Contrats dont la fin ou le préavis tombe en {annee}. La zone hachurée indique la période de préavis ({mois} mois).',
+			{ annee: ANNEE_COURANTE, mois: PREAVIS_MOIS },
+		)}
 	</p>
 
 	{#if contratsAnneeCourante.length === 0}
-		<div class="empty-state"><h3>Aucune échéance de contrat en {ANNEE_COURANTE}</h3></div>
+		<div class="empty-state">
+			<h3>{$t('Aucune échéance de contrat en {annee}', { annee: ANNEE_COURANTE })}</h3>
+		</div>
 	{:else}
 		<div class="frise-container">
 			<div class="frise-months">
-				{#each MOIS_LABELS as m (m)}<div class="frise-month-label">{m}</div>{/each}
+				{#each MOIS_LABELS as m (m)}<div class="frise-month-label">{$t(m)}</div>{/each}
 			</div>
 			{#each contratsAnneeCourante.filter((x): x is typeof x & { dateFin: Date } => !!x.dateFin) as c (c.id)}
 				{@const finDansAnnee = anneeDe(c.dateFin) === ANNEE_COURANTE}
@@ -84,20 +93,22 @@
 								{SEPARATEUR.point}{$libelleEquipement(c.type_equipement)}
 							</span>
 							{#if c.numero_contrat}<span class="text-muted-sm">
-									{SEPARATEUR.point}N° {c.numero_contrat}
+									{SEPARATEUR.point}{$t('N° {numero}', { numero: c.numero_contrat })}
 								</span>{/if}
 							<NoteEtoiles note={c.note_moyenne} nbAvis={c.nb_notations} />
 						</div>
 						<div class="frise-row-badges">
-							{#if c.urgence === 'preavis'}<span class="badge badge-orange">Préavis en cours</span>
-							{:else}<span class="badge badge-blue">Actif</span>
+							{#if c.urgence === 'preavis'}<span class="badge badge-orange">
+									{$t('Préavis en cours')}
+								</span>
+							{:else}<span class="badge badge-blue">{$t('Actif')}</span>
 							{/if}
-							{#if c.reconduit}<span class="badge badge-purple">♻ Reconduit</span>{/if}
+							{#if c.reconduit}<span class="badge badge-purple">♻ {$t('Reconduit')}</span>{/if}
 							<span class="frise-row-dates">
 								{fmtDate(c.date_debut)}{SEPARATEUR.fleche}{fmtDate(c.dateFin.toISOString())}
-								{#if c.datePreavis}{SEPARATEUR.point}préavis dès {fmtDate(
-										c.datePreavis.toISOString(),
-									)}{/if}
+								{#if c.datePreavis}{SEPARATEUR.point}{$t('préavis dès {date}', {
+										date: fmtDate(c.datePreavis.toISOString()),
+									})}{/if}
 							</span>
 						</div>
 					</div>
@@ -122,7 +133,7 @@
 								class:frise-marker-futur={friseStyle === 'futur'}
 								class:frise-marker-reconduit={friseStyle === 'reconduit'}
 								style="left:{finPos}%"
-								title="Fin : {fmtDate(c.dateFin.toISOString())}"
+								title={$t('Fin : {date}', { date: fmtDate(c.dateFin.toISOString()) })}
 							>
 								<span class="frise-marker-label">
 									{fmtJourMoisChiffres(c.dateFin)}
@@ -136,7 +147,10 @@
 								class:frise-marker-annee={friseStyle === 'annee'}
 								class:frise-marker-futur={friseStyle === 'futur'}
 								class:frise-marker-reconduit={friseStyle === 'reconduit'}
-								title="Fin : {fmtDate(c.dateFin.toISOString())} ({anneeDe(c.dateFin)})"
+								title={$t('Fin : {date} ({annee})', {
+									date: fmtDate(c.dateFin.toISOString()),
+									annee: anneeDe(c.dateFin),
+								})}
 							>
 								<span class="frise-marker-label">{SEPARATEUR.fleche}{anneeDe(c.dateFin)}</span>
 							</div>
@@ -145,11 +159,16 @@
 				</div>
 			{/each}
 			<div class="frise-legend">
-				<span><span class="frise-legend-dot point-preavis"></span> Préavis en cours</span>
-				<span><span class="frise-legend-dot point-annee"></span> Expire cette année</span>
-				<span><span class="frise-legend-dot point-reconduit"></span> Reconduit tacitement</span>
-				<span class="frise-legend-hatch">▧ Zone de préavis</span>
-				<span class="legende-fin">{SEPARATEUR.fleche}Fin en {ANNEE_COURANTE + 1}</span>
+				<span><span class="frise-legend-dot point-preavis"></span> {$t('Préavis en cours')}</span>
+				<span><span class="frise-legend-dot point-annee"></span> {$t('Expire cette année')}</span>
+				<span>
+					<span class="frise-legend-dot point-reconduit"></span>
+					{$t('Reconduit tacitement')}
+				</span>
+				<span class="frise-legend-hatch">▧ {$t('Zone de préavis')}</span>
+				<span class="legende-fin">
+					{SEPARATEUR.fleche}{$t('Fin en {annee}', { annee: ANNEE_COURANTE + 1 })}
+				</span>
 			</div>
 		</div>
 	{/if}
@@ -158,7 +177,7 @@
 	{#if contratsFuturs.length > 0}
 		<div class="bloc-suivant">
 			<h4 class="titre-bloc">
-				📅 Échéances futures ({contratsFuturs.length})
+				{$t('📅 Échéances futures ({n})', { n: contratsFuturs.length })}
 			</h4>
 			<div class="frise-compact-list">
 				{#each contratsFuturs as c (c.id)}
@@ -171,9 +190,15 @@
 						</div>
 						<div class="frise-compact-meta">
 							<NoteEtoiles note={c.note_moyenne} />
-							<span>Fin : {c.dateFin ? fmtDate(c.dateFin.toISOString()) : '—'}</span>
-							<span>Préavis : {c.datePreavis ? fmtDate(c.datePreavis.toISOString()) : '—'}</span>
-							{#if c.reconduit}<span class="badge badge-purple">♻ Reconduit</span>{/if}
+							<span>
+								{$t('Fin : {date}', { date: c.dateFin ? fmtDate(c.dateFin.toISOString()) : '—' })}
+							</span>
+							<span>
+								{$t('Préavis : {date}', {
+									date: c.datePreavis ? fmtDate(c.datePreavis.toISOString()) : '—',
+								})}
+							</span>
+							{#if c.reconduit}<span class="badge badge-purple">♻ {$t('Reconduit')}</span>{/if}
 						</div>
 					</div>
 				{/each}
@@ -185,7 +210,7 @@
 	{#if contratsInconnus.length > 0}
 		<div class="bloc-suivant">
 			<h4 class="titre-bloc">
-				⚠️ Dates manquantes ({contratsInconnus.length})
+				{$t('⚠️ Dates manquantes ({n})', { n: contratsInconnus.length })}
 			</h4>
 			<div class="frise-compact-list">
 				{#each contratsInconnus as c (c.id)}
@@ -195,13 +220,17 @@
 							<span class="text-muted-sm">
 								{c.prestataire_nom}{SEPARATEUR.point}{$libelleEquipement(
 									c.type_equipement,
-								)}{#if c.numero_contrat}{SEPARATEUR.point}N° {c.numero_contrat}{/if}
+								)}{#if c.numero_contrat}{SEPARATEUR.point}{$t('N° {numero}', {
+										numero: c.numero_contrat,
+									})}{/if}
 							</span>
 						</div>
 						<div class="frise-compact-meta">
 							<NoteEtoiles note={c.note_moyenne} />
-							<span>Début : {c.date_debut ? fmtDate(c.date_debut) : '—'}</span>
-							<span class="badge badge-gray">Durée non renseignée</span>
+							<span>
+								{$t('Début : {date}', { date: c.date_debut ? fmtDate(c.date_debut) : '—' })}
+							</span>
+							<span class="badge badge-gray">{$t('Durée non renseignée')}</span>
 						</div>
 					</div>
 				{/each}

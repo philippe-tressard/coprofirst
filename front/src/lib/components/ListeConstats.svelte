@@ -6,6 +6,10 @@
   il s'écrit une fois.
 -->
 <script lang="ts">
+	import { t } from '#lib/i18n/index.ts';
+
+	//  Le TEXTE d'un constat est écrit par le script d'exploitation (une donnée) :
+	//  seul son niveau se traduit.
 	export let constats: string[] = [];
 
 	//  « [WARN] Disque rpi1 à 81 % » → le niveau et le texte. Le préfixe est celui
@@ -31,7 +35,7 @@
 					class:badge-red={c.niveau === 'fail'}
 					class:badge-orange={c.niveau === 'warn'}
 				>
-					{c.niveau === 'fail' ? 'Échec' : 'Vigilance'}
+					{c.niveau === 'fail' ? $t('Échec') : $t('Vigilance')}
 				</span>
 				<span>{c.texte}</span>
 			</li>

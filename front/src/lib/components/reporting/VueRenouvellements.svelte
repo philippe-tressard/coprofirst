@@ -22,6 +22,7 @@
 	import VueRenouvellementsContrats from './VueRenouvellementsContrats.svelte';
 	import VueRenouvellementsAudits from './VueRenouvellementsAudits.svelte';
 	import type { ReleveRenouvellements } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let releve: ReleveRenouvellements | null = null;
 
@@ -35,15 +36,17 @@
 <div class="kpi-row kpi-espaces">
 	<div class="kpi-card" class:kpi-alert={renKpiPreavis > 0}>
 		<div class="kpi-value">{renKpiPreavis}</div>
-		<div class="kpi-label">Contrats en préavis</div>
+		<div class="kpi-label">{$t('Contrats en préavis')}</div>
 	</div>
 	<div class="kpi-card">
 		<div class="kpi-value">{renKpiContrats}</div>
-		<div class="kpi-label">Échéances contrats en {releve?.annee ?? ''}</div>
+		<div class="kpi-label">
+			{$t('Échéances contrats en {annee}', { annee: releve?.annee ?? '' })}
+		</div>
 	</div>
 	<div class="kpi-card" class:kpi-alert={renKpiDiags > 0}>
 		<div class="kpi-value">{renKpiDiags}</div>
-		<div class="kpi-label">Audits à (re)planifier</div>
+		<div class="kpi-label">{$t('Audits à (re)planifier')}</div>
 	</div>
 </div>
 

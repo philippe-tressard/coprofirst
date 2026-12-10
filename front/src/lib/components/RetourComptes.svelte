@@ -13,32 +13,32 @@
 	import PanneauTelemetrie from '#lib/components/PanneauTelemetrie.svelte';
 	import { fmtDate } from '#lib/date.ts';
 	import type { RetourComptes } from '#lib/api/index.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let retour: RetourComptes;
 	/** Section dépliée ? L'onglet décide, et reçoit `basculer` (`PanneauTelemetrie`). */
 	export let ouvert = false;
 
 	$: arrivants = retour.arrivants;
-	const pluriel = (n: number) => (n > 1 ? 's' : '');
 </script>
 
 <PanneauTelemetrie
-	titre="💤 Comptes dormants et arrivants"
+	titre={$t('💤 Comptes dormants et arrivants')}
 	{ouvert}
 	vide={retour.comptes_mesures === 0}
-	videLibelle="aucun compte mesuré"
+	videLibelle={$t('aucun compte mesuré')}
 	on:basculer
 >
-	<PanneauTelemetrie titre="Comptes dormants" niveau="bloc">
+	<PanneauTelemetrie titre={$t('Comptes dormants')} niveau="bloc">
 		<div class="table-wrap">
 			<table class="table">
 				<thead>
-					<tr><th>Sans visite depuis</th><th class="nombre">Comptes</th></tr>
+					<tr><th>{$t('Sans visite depuis')}</th><th class="nombre">{$t('Comptes')}</th></tr>
 				</thead>
 				<tbody>
 					{#each retour.dormants as d (d.seuil)}
 						<tr>
-							<td>{fmtNombre(d.seuil)} jours ou plus</td>
+							<td>{$t('{n} jours ou plus', { n: fmtNombre(d.seuil) })}</td>
 							<td class="nombre">{fmtNombre(d.nombre)} / {fmtNombre(retour.comptes_mesures)}</td>
 						</tr>
 					{/each}
@@ -50,7 +50,8 @@
 				<table class="table">
 					<thead>
 						<tr>
-							<th>Compte</th><th>Type</th><th>Dernière visite</th><th class="nombre">Jours</th>
+							<th>{$t('Compte')}</th><th>{$t('Type')}</th><th>{$t('Dernière visite')}</th>
+							<th class="nombre">{$t('Jours')}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -59,7 +60,9 @@
 								<td>{c.nom}</td>
 								<td class="text-muted-sm">{c.type}</td>
 								<td class="text-muted-sm">
-									{c.derniere_visite ? fmtDate(c.derniere_visite) : 'aucune depuis la validation'}
+									{c.derniere_visite
+										? fmtDate(c.derniere_visite)
+										: $t('aucune depuis la validation')}
 								</td>
 								<td class="nombre">{fmtNombre(c.jours)}</td>
 							</tr>
@@ -70,28 +73,28 @@
 		{/if}
 	</PanneauTelemetrie>
 
-	<PanneauTelemetrie titre="Retour des arrivants" periode={arrivants.periode} niveau="bloc">
+	<PanneauTelemetrie titre={$t('Retour des arrivants')} periode={arrivants.periode} niveau="bloc">
 		<div class="table-wrap">
 			<table class="table">
 				<tbody>
 					<tr>
-						<td>Comptes validés</td>
+						<td>{$t('Comptes validés')}</td>
 						<td class="nombre">{fmtNombre(arrivants.valides)}</td>
 					</tr>
 					<tr>
-						<td>Revenus sous {fmtNombre(arrivants.fenetre_jours)} jours</td>
+						<td>{$t('Revenus sous {n} jours', { n: fmtNombre(arrivants.fenetre_jours) })}</td>
 						<td class="nombre">{fmtNombre(arrivants.revenus)}</td>
 					</tr>
 					<tr>
-						<td>Jamais revenus</td>
+						<td>{$t('Jamais revenus')}</td>
 						<td class="nombre">{fmtNombre(arrivants.jamais_revenus)}</td>
 					</tr>
 					<tr>
-						<td>Délai pas encore écoulé</td>
+						<td>{$t('Délai pas encore écoulé')}</td>
 						<td class="nombre">{fmtNombre(arrivants.en_attente)}</td>
 					</tr>
 					<tr class="taux">
-						<td>Taux de retour</td>
+						<td>{$t('Taux de retour')}</td>
 						<td class="nombre">
 							{fmtPourcent(arrivants.taux)}
 						</td>
@@ -103,14 +106,17 @@
 
 	<svelte:fragment slot="pied">
 		<p>
-			Un compte est dormant quand ni sa dernière visite ni sa validation n’ont moins de 60 (ou 90)
-			jours : un arrivant de la semaine ne l’est pas. Un arrivant est revenu s’il a ouvert une page
-			dans les {fmtNombre(arrivants.fenetre_jours)} jours suivant sa validation ; le taux ne compte que
-			ceux dont le délai est écoulé ou qui sont déjà revenus.
+			{$t(
+				'Un compte est dormant quand ni sa dernière visite ni sa validation n’ont moins de 60 (ou 90) jours : un arrivant de la semaine ne l’est pas. Un arrivant est revenu s’il a ouvert une page dans les {n} jours suivant sa validation ; le taux ne compte que ceux dont le délai est écoulé ou qui sont déjà revenus.',
+				{ n: fmtNombre(arrivants.fenetre_jours) },
+			)}
 			{#if retour.refus}
-				{fmtNombre(retour.refus)} compte{pluriel(retour.refus)}
-				{retour.refus > 1 ? 'ont' : 'a'} refusé la mesure d’audience : exclu{pluriel(retour.refus)} du
-				calcul.
+				{$tn(
+					'{n} compte a refusé la mesure d’audience : exclu du calcul.',
+					'{n} comptes ont refusé la mesure d’audience : exclus du calcul.',
+					retour.refus,
+					{ n: fmtNombre(retour.refus) },
+				)}
 			{/if}
 		</p>
 	</svelte:fragment>

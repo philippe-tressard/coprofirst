@@ -16,6 +16,9 @@
     adjectif : on ne sait pas.
   - **La phrase change avec l'état** (`PointConformite`, `#lib/registre-installations`) :
     la coche confirme le fait, elle ne le porte pas.
+  - **Le point arrive dans la langue de l'écran** (#3301) : l'appelant le traduit
+    (`pointTraduit`, `#lib/registre-installations` ; `OngletLegal` compose le sien).
+    La coche ne traduit que son verdict et sa précision.
   - **L'explication s'ouvre au toucher, au clic et au clavier** (`Infobulle`) ; à
     la souris, elle est aussi au survol.
 -->
@@ -23,6 +26,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Infobulle from '#lib/components/Infobulle.svelte';
 	import type { PointConformite } from '#lib/registre-installations.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let point: PointConformite;
 	/** `true` conforme, `false` à corriger, `null` : la mesure n'a pas pu se faire. */
@@ -30,10 +34,10 @@
 
 	$: etat = conforme === null ? 'inconnu' : conforme ? 'conforme' : 'a-corriger';
 	$: fait = conforme === null ? point.inconnu : conforme ? point.conforme : point.aCorriger;
-	$: verdict = conforme === null ? 'Inconnu' : conforme ? 'Conforme' : 'À corriger';
+	$: verdict = conforme === null ? $t('Inconnu') : conforme ? $t('Conforme') : $t('À corriger');
 	$: precision =
 		conforme === null
-			? 'La mesure n’a pas pu se faire au dernier rapport : rien n’atteste ce point.'
+			? $t('La mesure n’a pas pu se faire au dernier rapport : rien n’atteste ce point.')
 			: '';
 </script>
 

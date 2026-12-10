@@ -16,15 +16,18 @@
 <dl class="legende-roles aide">
 	<div>
 		<dt>{libelleRole('admin', $t)}</dt>
-		<dd>gère {$siteNomStore} : ses comptes, ses réglages, ses données.</dd>
+		<dd>{$t('gère {site} : ses comptes, ses réglages, ses données.', { site: $siteNomStore })}</dd>
 	</div>
 	<div>
 		<dt>{libelleRole('operateur', $t)}</dt>
 		<dd>
-			supervise l’instance{SEPARATEUR.tiret}santé, tâches planifiées, base, inscription{SEPARATEUR.tiret}sans
-			lire les données des résidents.{parExploitant
-				? ' Sur cette instance commune, l’exploitant du serveur le désigne.'
-				: ''}
+			{$t(
+				'supervise l’instance{tiret}santé, tâches planifiées, base, inscription{tiret}sans lire les données des résidents.',
+				{ tiret: SEPARATEUR.tiret },
+			)}
+			{#if parExploitant}{$t(
+					'Sur cette instance commune, l’exploitant du serveur le désigne.',
+				)}{/if}
 		</dd>
 	</div>
 </dl>

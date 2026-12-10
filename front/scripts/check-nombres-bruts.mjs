@@ -59,6 +59,7 @@ const NON_QUANTITES = {
 	version: 'un numéro de version',
 	revision: 'un numéro de révision d’un compte rendu',
 	annee: 'une année : « 2 026 » serait faux',
+	ag_annee: 'l’année de l’assemblée qui a élu le conseil',
 	exercice: 'une année d’exercice comptable',
 };
 
@@ -75,9 +76,6 @@ const HOMONYMES = {
 	},
 	'src/lib/components/OngletServices.svelte': {
 		refus: '`s.refus` est la phrase qui dit ce qu’on perd en coupant le service',
-	},
-	'src/lib/components/OngletUtilisateurs.svelte': {
-		ok: '`t.ok` est le texte d’aide d’une étiquette de compte',
 	},
 	'src/lib/components/OngletConsommations.svelte': {
 		note: '`r.note` est la note TEXTE d’un relevé de compteur',
@@ -162,6 +160,25 @@ export function rendusBruts(source, { nombres, mois }, homonymes = {}, ecartes =
 				return examiner(e.right);
 			case 'ChainExpression':
 				return examiner(e.expression);
+			case 'CallExpression': {
+				//  `$t('{n} vues', { n: kpi.vues })` rend sa valeur par `String()` : brute.
+				//  `$tn(sing, plur, n, valeurs)` aussi, `n` compris (#3301).
+				const nom = e.callee.type === 'Identifier' ? e.callee.name : '';
+				const args = e.arguments;
+				const valeurs = nom === '$t' ? args[1] : nom === '$tn' ? args[3] : null;
+				const proprietes =
+					valeurs?.type === 'ObjectExpression'
+						? valeurs.properties.filter((p) => p.type === 'Property')
+						: [];
+				//  Le `n` de `$tn` ne s'écrit que si une forme dit `{n}` et qu'aucune valeur
+				//  `n` (déjà formatée) ne le remplace : sinon il ne fait que choisir la forme.
+				const ecritN =
+					args.slice(0, 2).some((a) => a?.type === 'Literal' && /\{n\}/.test(a.value)) &&
+					!proprietes.some((p) => p.key?.name === 'n' || p.key?.value === 'n');
+				if (nom === '$tn' && ecritN) examiner(args[2]);
+				proprietes.forEach((p) => examiner(p.value));
+				return;
+			}
 			case 'MemberExpression': {
 				if (e.computed || e.property.type !== 'Identifier') return;
 				const champ = e.property.name;
@@ -233,6 +250,14 @@ let ko = controler({
 		['<div title="{b.d.label} — {b.d.total} vues"></div>', 1],
 		['<span>{x ? r.uniques : "—"}</span>', 1],
 		['<span>{`${r?.uniques} uniques`}</span>', 1],
+		//  Une valeur passée au catalogue : `$t` et `$tn` la rendent par `String()`.
+		["<p>{$t('{n} vues', { n: kpi.vues })}</p>", 1],
+		["<p>{$tn('{n} vue', '{n} vues', kpi.vues)}</p>", 1],
+		["<p>{$tn('{n} vue', '{n} vues', n, { total: p.total })}</p>", 1],
+		["<p>{$t('{n} vues', { n: fmtNombre(kpi.vues) })}</p>", 0],
+		["<p>{$tn('{n} vue', '{n} vues', kpi.vues, { n: fmtNombre(kpi.vues) })}</p>", 0],
+		["<p>{$tn('a voté', 'ont voté', kpi.vues)}</p>", 0],
+		["<p>{$t('Compte n° {id}', { id: u.id })}</p>", 0],
 		//  Les formes voulues, jamais signalées.
 		['<div class="tl-kpi-value">{fmtNombre(kpi.vues)}</div>', 0],
 		['<div>🏆 Record mois — {fmtMonthYear(kpi.record_mois.mois)}</div>', 0],

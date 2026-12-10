@@ -14,6 +14,7 @@
 	import AnnuaireSyndic from '#lib/components/AnnuaireSyndic.svelte';
 	import ConsignesArrivant from '#lib/components/ConsignesArrivant.svelte';
 	import LienConsignes from '#lib/components/LienConsignes.svelte';
+	import { t } from '#lib/i18n/index.ts';
 </script>
 
 <LienConsignes />
@@ -21,21 +22,21 @@
 <!--  Ce que la fiche imprime sous « Consignes de la copropriété » (#1727). -->
 <section class="annuaire-section">
 	<div class="annuaire-section-header">
-		<h2 class="section-title">Consignes de la fiche arrivant</h2>
+		<h2 class="section-title">{$t('Consignes de la fiche arrivant')}</h2>
 	</div>
 	<ConsignesArrivant />
 </section>
 
 <section class="annuaire-section">
 	<div class="annuaire-section-header">
-		<h2 class="section-title">Conseil Syndical</h2>
+		<h2 class="section-title">{$t('Conseil Syndical')}</h2>
 	</div>
 	<AnnuaireConseil />
 </section>
 
 <section class="annuaire-section">
 	<div class="annuaire-section-header">
-		<h2 class="section-title">Syndic</h2>
+		<h2 class="section-title">{$t('Syndic')}</h2>
 	</div>
 	<AnnuaireSyndic />
 </section>

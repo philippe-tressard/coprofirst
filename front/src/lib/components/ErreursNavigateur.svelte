@@ -10,6 +10,7 @@
 	import PanneauTelemetrie from '#lib/components/PanneauTelemetrie.svelte';
 	import { fmtDatetimeShort } from '#lib/date.ts';
 	import type { ErreurNavigateur } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let erreurs: ErreurNavigateur[] = [];
 	export let periode: string;
@@ -18,18 +19,22 @@
 </script>
 
 <PanneauTelemetrie
-	titre="⚠️ Erreurs vues par les résidents"
+	titre={$t('⚠️ Erreurs vues par les résidents')}
 	{periode}
 	{ouvert}
 	vide={!erreurs.length}
-	videLibelle="✅ aucune erreur signalée"
+	videLibelle={$t('✅ aucune erreur signalée')}
 	on:basculer
 >
 	{#if erreurs.length}
 		<div class="table-wrap">
 			<table class="table">
 				<thead>
-					<tr><th>Page et erreur</th><th class="nombre">Onglets</th><th>Dernière</th></tr>
+					<tr>
+						<th>{$t('Page et erreur')}</th><th class="nombre">{$t('Onglets')}</th><th>
+							{$t('Dernière')}
+						</th>
+					</tr>
 				</thead>
 				<tbody>
 					{#each erreurs as e (`${e.page}|${e.code}`)}
@@ -48,8 +53,9 @@
 	{/if}
 	<svelte:fragment slot="pied">
 		<p>
-			Chaque onglet ouvert signale une même erreur une seule fois. Les comptes qui ont refusé la
-			mesure d’audience n’envoient rien. Conservation : 30 jours.
+			{$t(
+				'Chaque onglet ouvert signale une même erreur une seule fois. Les comptes qui ont refusé la mesure d’audience n’envoient rien. Conservation : 30 jours.',
+			)}
 		</p>
 	</svelte:fragment>
 </PanneauTelemetrie>

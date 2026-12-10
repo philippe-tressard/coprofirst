@@ -12,6 +12,7 @@
 	import type { EtatDescriptif, LigneEtatDescriptif } from '#lib/api/index.ts';
 	import { abregerCle, libelleEcart, sommeDeCle } from '#lib/etat-descriptif.ts';
 	import { fmtNombre } from '#lib/utils.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Les lignes à montrer (la recherche en écarte). */
 	export let lignes: LigneEtatDescriptif[];
@@ -24,15 +25,23 @@
 	class="table-wrap defilement"
 	tabindex="0"
 	role="region"
-	aria-label="Lignes lues — défiler pour voir toutes les clés"
+	aria-label={$t('Lignes lues — défiler pour voir toutes les clés')}
 >
 	<table class="table imp-table-dense">
 		<thead>
 			<tr>
-				<th class="lot">Lot</th><th>Bât.</th><th>Nature</th><th>Porte / place</th>
-				<th>Niv.</th><th>Desserte</th>
+				<th class="lot">{$t('Lot')}</th><th>{$t('Bât.')}</th><th>{$t('Nature')}</th><th>
+					{$t('Porte / place')}
+				</th>
+				<th>{$t('Niv.')}</th><th>{$t('Desserte')}</th>
 				{#each cles as cle (cle.code)}
-					<th class="nombre" title="{cle.libelle} — sur {fmtNombre(cle.denominateur)}">
+					<th
+						class="nombre"
+						title={$t('{libelle} — sur {denominateur}', {
+							libelle: cle.libelle,
+							denominateur: fmtNombre(cle.denominateur),
+						})}
+					>
 						<span class="sr-only">{cle.libelle}</span>
 						<span aria-hidden="true">{abregerCle(cle.libelle)}</span>
 						<span class="denominateur" aria-hidden="true">/{fmtNombre(cle.denominateur)}</span>
@@ -45,7 +54,9 @@
 				<tr>
 					<td class="lot numero-lot">
 						{l.lot}
-						{#if l.lot_origine}<span class="aide-ligne">divisé de {l.lot_origine}</span>{/if}
+						{#if l.lot_origine}<span class="aide-ligne">
+								{$t('divisé de {origine}', { origine: l.lot_origine })}
+							</span>{/if}
 					</td>
 					<td>{l.batiment ?? '—'}</td>
 					<td class:illisible={!l.nature_lue}>
@@ -53,7 +64,7 @@
 					</td>
 					<td>{l.numero_usage ?? '—'}</td>
 					<td>{l.niveau ?? '—'}</td>
-					<td>{l.circulation ?? 'Direct'}</td>
+					<td>{l.circulation ?? $t('Direct')}</td>
 					{#each cles as cle (cle.code)}
 						<td class="nombre">{l.quotes[cle.code] ?? ''}</td>
 					{/each}
@@ -63,14 +74,14 @@
 		{#if cles.length}
 			<tfoot>
 				<tr>
-					<th class="lot" scope="row">Somme</th>
+					<th class="lot" scope="row">{$t('Somme')}</th>
 					<td colspan="5"></td>
 					{#each cles as cle (cle.code)}
 						{@const somme = sommeDeCle(toutes, cle.code)}
 						<td
 							class="nombre"
 							class:ecart={somme !== cle.denominateur}
-							title={libelleEcart(cle.denominateur, somme)}
+							title={libelleEcart(cle.denominateur, somme, $t)}
 						>
 							{somme}
 						</td>

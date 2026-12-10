@@ -43,6 +43,8 @@
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import HistoriqueEnvoisEmail from '#lib/components/HistoriqueEnvoisEmail.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
+	import { variablesDeModele } from '#lib/modeles-email.ts';
 
 	let emailTemplates: ModeleEmail[] = [];
 	let emailsLoading = true;
@@ -57,44 +59,14 @@
 	//  bandeau au-dessus du corps par le gabarit commun. Les valeurs sont celles
 	//  d’`app/utils/email.INTENTIONS`, que le serveur vérifie en liste blanche et
 	//  refuse en 422 si elles divergent : c’est lui qui fait foi, pas cette liste.
-	const INTENTIONS = [
-		{ valeur: '', label: 'Aucun bandeau' },
-		{ valeur: 'information', label: 'Pour information' },
-		{ valeur: 'action_requise', label: 'Action requise' },
-		{ valeur: 'reponse_attendue', label: 'Réponse attendue' },
-		{ valeur: 'archive', label: 'À conserver' },
+	$: INTENTIONS = [
+		{ valeur: '', label: $t('Aucun bandeau') },
+		{ valeur: 'information', label: $t('Pour information') },
+		{ valeur: 'action_requise', label: $t('Action requise') },
+		{ valeur: 'reponse_attendue', label: $t('Réponse attendue') },
+		{ valeur: 'archive', label: $t('À conserver') },
 	];
-	//  `variables_disponibles` est un tableau JSON en base — `'["civilite", "nom"]'`.
-	//  L’écran « Designs » le découpait sur les VIRGULES et affichait donc
-	//  `{{ ["civilite" }}`, crochets et guillemets compris. Le défaut est corrigé
-	//  en le fusionnant ici (19/08/2026) plutôt que recopié : on analyse le JSON, et
-	//  on ne retombe sur la virgule que pour une valeur ancienne écrite à plat.
-	//  🔴 Le dédoublonnage n'est PAS un artifice pour satisfaire `svelte/require-each-key`.
-	//  Annoncer deux fois la même variable disponible est un défaut d'affichage à
-	//  part entière — et c'est ce qui rendait la clé impossible : `variables_disponibles`
-	//  est du texte libre en base (JSON, ou liste à plat pour les valeurs héritées),
-	//  donc rien n'y garantissait l'unicité. Le corriger à la source rend la clé
-	//  sûre en même temps, au lieu de choisir entre les deux.
-	const unique = (v: string[]): string[] => [...new Set(v)];
-
-	function variablesDeModele(brut: string | null | undefined): string[] {
-		const texte = (brut ?? '').trim();
-		if (!texte) return [];
-		try {
-			const lu = JSON.parse(texte);
-			if (Array.isArray(lu)) return unique(lu.map((v) => String(v).trim()).filter(Boolean));
-		} catch {
-			/* valeur héritée, écrite à plat */
-		}
-		return unique(
-			texte
-				.split(',')
-				.map((v) => v.trim())
-				.filter(Boolean),
-		);
-	}
-
-	const labelIntention = (v: string | null | undefined) =>
+	$: labelIntention = (v: string | null | undefined) =>
 		INTENTIONS.find((i) => i.valeur === (v ?? ''))?.label ?? '';
 	let emailSaving = false;
 	let emailHistory: EnvoiEmail[] = [];
@@ -121,9 +93,9 @@
 			adminApi.emailsHistorique(),
 		]);
 		if (modeles.status === 'fulfilled') emailTemplates = modeles.value;
-		else erreurModeles = messageErreur(modeles.reason, 'Chargement impossible');
+		else erreurModeles = messageErreur(modeles.reason, $t('Chargement impossible'));
 		if (historique.status === 'fulfilled') emailHistory = historique.value;
-		else erreurHistorique = messageErreur(historique.reason, 'Chargement impossible');
+		else erreurHistorique = messageErreur(historique.reason, $t('Chargement impossible'));
 		emailsLoading = false;
 		emailHistoryLoading = false;
 	}
@@ -152,7 +124,7 @@
 				...(emailEdit.desactivable ? { actif: emailActif } : {}),
 			});
 			emailTemplates = emailTemplates.map((t) => (t.id === id ? updated : t));
-			toast('success', 'Modèle mis à jour.');
+			toast('success', $t('Modèle mis à jour.'));
 			emailEdit = null;
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -169,8 +141,11 @@
 	async function resetCeModele() {
 		if (!emailEdit) return;
 		const ok = await confirmer({
-			message: `Remettre « ${emailEdit.code} » au texte livré avec l’application ? Les modifications faites sur CE modèle seront perdues.`,
-			libelleConfirmer: 'Remettre par défaut',
+			message: $t(
+				'Remettre « {code} » au texte livré avec l’application ? Les modifications faites sur CE modèle seront perdues.',
+				{ code: emailEdit.code },
+			),
+			libelleConfirmer: $t('Remettre par défaut'),
 			danger: true,
 		});
 		if (!ok) return;
@@ -180,7 +155,7 @@
 			const updated = await adminApi.resetEmailTemplate(id);
 			emailTemplates = emailTemplates.map((t) => (t.id === id ? updated : t));
 			openEmailEdit(updated);
-			toast('success', 'Modèle remis par défaut.');
+			toast('success', $t('Modèle remis par défaut.'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		} finally {
@@ -198,16 +173,17 @@
 		//  bouton d’à côté : la boîte native donne le même aspect à « remettre un
 		//  modèle » et à « écraser les vingt-quatre ».
 		const ok = await confirmer({
-			message:
+			message: $t(
 				'Remettre TOUS les modèles à leur design par défaut ? Les textes personnalisés seront perdus.',
-			libelleConfirmer: 'Tout remettre par défaut',
+			),
+			libelleConfirmer: $t('Tout remettre par défaut'),
 			danger: true,
 		});
 		if (!ok) return;
 		emailResetting = true;
 		try {
 			const res = await adminApi.resetEmailTemplates();
-			toast('success', res?.message ?? 'Designs réinitialisés.');
+			toast('success', res?.message ?? $t('Designs réinitialisés.'));
 			await loadEmails();
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -219,14 +195,14 @@
 	onMount(loadEmails);
 </script>
 
-<p class="muted intro-modeles">Modeles utilises pour les notifications automatiques.</p>
+<p class="muted intro-modeles">{$t('Modeles utilises pour les notifications automatiques.')}</p>
 {#if emailsLoading || erreurModeles || emailTemplates.length === 0}
 	<EtatListe
 		chargement={emailsLoading}
 		erreur={erreurModeles}
 		vide={emailTemplates.length === 0}
-		titreErreur="Impossible d’afficher les modèles d’e-mail"
-		titreVide="Aucun modèle trouvé"
+		titreErreur={$t('Impossible d’afficher les modèles d’e-mail')}
+		titreVide={$t('Aucun modèle trouvé')}
 	/>
 {:else}
 	<div class="card">
@@ -235,15 +211,17 @@
 				class="btn btn-outline btn-sm"
 				on:click={resetEmailTemplates}
 				disabled={emailResetting}
-				title="Remet tous les modèles au design par défaut"
+				title={$t('Remet tous les modèles au design par défaut')}
 			>
-				{emailResetting ? 'Réinitialisation…' : '🔄 Réinitialiser les designs'}
+				{emailResetting ? $t('Réinitialisation…') : $t('🔄 Réinitialiser les designs')}
 			</button>
 		</div>
 		<table class="table">
 			<thead>
 				<tr>
-					<th>Code</th><th>Nom</th><th>Sujet</th><th>Intention</th><th>Actif</th><th>Action</th>
+					<th>{$t('Code')}</th><th>{$t('Nom')}</th><th>{$t('Sujet')}</th><th>
+						{$t('Intention')}
+					</th><th>{$t('Actif')}</th><th>{$t('Action')}</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -251,7 +229,8 @@
 					<tr>
 						<td><code class="texte-sm">{tpl.code}</code></td>
 						<td class="libelle-modele">{tpl.libelle ?? '—'}</td>
-						<td class="text-muted-sm">{tpl.sujet}</td>
+						<!--  L'objet est le CONTENU du modèle : il reste dans sa langue (#3301). -->
+						<td class="text-muted-sm" lang="fr">{tpl.sujet}</td>
 						<td>
 							{#if tpl.intention}<span class="badge badge-blue">
 									{labelIntention(tpl.intention)}
@@ -263,20 +242,20 @@
 							      dit ni « Oui » ni « Non », elle dit qu'il n'y a pas de case. -->
 							{#if !tpl.desactivable}<span
 									class="badge badge-green"
-									title="Ce courriel ne se désactive pas"
+									title={$t('Ce courriel ne se désactive pas')}
 								>
-									Toujours
+									{$t('Toujours')}
 								</span>
-							{:else if tpl.actif}<span class="badge badge-green">Oui</span>
-							{:else}<span class="badge badge-gray">Non</span>{/if}
+							{:else if tpl.actif}<span class="badge badge-green">{$t('Oui')}</span>
+							{:else}<span class="badge badge-gray">{$t('Non')}</span>{/if}
 						</td>
 						<td>
 							<!--  Le mode se lit sur l'icône qui a ouvert la boîte
 							      (`ux-patterns` §13 bis), et le second clic la referme. -->
 							<button
 								class="btn-icon-edit"
-								aria-label="Modifier ce modèle"
-								title="Modifier"
+								aria-label={$t('Modifier ce modèle')}
+								title={$t('Modifier')}
 								aria-pressed={emailEdit?.code === tpl.code}
 								on:click={() =>
 									emailEdit?.code === tpl.code ? (emailEdit = null) : openEmailEdit(tpl)}
@@ -300,12 +279,16 @@
 						      des rangées. -->
 						<tr class="ligne-edition">
 							<td colspan="6">
-								<FormulaireCreation titre="Modifier le modèle {tpl.code}" encadre={false}>
+								<FormulaireCreation
+									titre={$t('Modifier le modèle {code}', { code: tpl.code })}
+									encadre={false}
+								>
 									<div class="champs-modele">
 										<div class="field">
-											<label for="email-sujet">Sujet</label>
+											<label for="email-sujet">{$t('Sujet')}</label>
 											<input
 												id="email-sujet"
+												lang="fr"
 												type="text"
 												bind:value={emailSujet}
 												class="texte-code"
@@ -313,7 +296,9 @@
 										</div>
 										<div class="field">
 											<label for="email-intention">
-												Intention{SEPARATEUR.tiret}ce que le message attend du destinataire
+												{$t('Intention')}{SEPARATEUR.tiret}{$t(
+													'ce que le message attend du destinataire',
+												)}
 											</label>
 											<select id="email-intention" bind:value={emailIntention}>
 												{#each INTENTIONS as i (i.valeur)}<option value={i.valeur}>
@@ -321,26 +306,31 @@
 													</option>{/each}
 											</select>
 											<span class="aide">
-												Affichée en bandeau au-dessus du corps, pour que le lecteur sache d'emblée
-												s'il doit agir. « Aucun bandeau » n'affiche rien.
+												{$t(
+													"Affichée en bandeau au-dessus du corps, pour que le lecteur sache d'emblée s'il doit agir. « Aucun bandeau » n'affiche rien.",
+												)}
 											</span>
 										</div>
 										<div class="field">
 											<div class="entete-corps">
-												<label for="email-corps-html">Corps HTML</label>
+												<label for="email-corps-html">{$t('Corps HTML')}</label>
 												<button
 													class="btn btn-outline btn-sm"
 													type="button"
 													on:click={() => (emailApercu = !emailApercu)}
 												>
-													{emailApercu ? '✏️ Code' : '👁️ Aperçu'}
+													{emailApercu ? $t('✏️ Code') : $t('👁️ Aperçu')}
 												</button>
 											</div>
 											{#if emailApercu}
-												<div class="apercu-email ilot-clair">{@html safeHtml(emailCorpsHtml)}</div>
+												<!--  Le corps est le CONTENU du modèle : il reste dans sa langue (#3301). -->
+												<div class="apercu-email ilot-clair" lang="fr">
+													{@html safeHtml(emailCorpsHtml)}
+												</div>
 											{:else}
 												<textarea
 													id="email-corps-html"
+													lang="fr"
 													rows="10"
 													bind:value={emailCorpsHtml}
 													class="saisie-corps"></textarea>
@@ -360,17 +350,18 @@
 										{#if tpl.desactivable}
 											<label class="case">
 												<input type="checkbox" bind:checked={emailActif} />
-												Actif
+												{$t('Actif')}
 											</label>
 										{:else}
 											<p class="aide-modele">
-												Toujours envoyé : ce courriel ne se désactive pas (sécurité d’un compte,
-												message au syndic ou préavis avant effacement).
+												{$t(
+													'Toujours envoyé : ce courriel ne se désactive pas (sécurité d’un compte, message au syndic ou préavis avant effacement).',
+												)}
 											</p>
 										{/if}
 										{#if tpl.variables_disponibles}
 											<p class="variables-modele">
-												<strong>Variables disponibles :</strong>
+												<strong>{$t('Variables disponibles :')}</strong>
 												{#each variablesDeModele(tpl.variables_disponibles) as v (v)}
 													<code>{`{{ ${v} }}`}</code>
 												{/each}
@@ -387,9 +378,9 @@
 											type="button"
 											on:click={resetCeModele}
 											disabled={emailSaving || emailResetOne}
-											title="Remettre ce modèle au texte livré avec l’application"
+											title={$t('Remettre ce modèle au texte livré avec l’application')}
 										>
-											{emailResetOne ? 'Remise par défaut…' : '↩️ Par défaut'}
+											{emailResetOne ? $t('Remise par défaut…') : $t('↩️ Par défaut')}
 										</button>
 									</div>
 									<PiedFormulaire

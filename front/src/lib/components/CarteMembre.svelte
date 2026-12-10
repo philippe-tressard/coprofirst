@@ -89,6 +89,7 @@
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import { CIVILITES } from '#lib/annuaire.ts';
 	import { nomSaisi } from '#lib/apercu-nom.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Le membre édité — lié par `bind:membre` pour que la saisie remonte. */
 	export let membre: MembreBase;
@@ -183,21 +184,21 @@
 						options={CIVILITES.map((c) => ({ val: c, label: c }))}
 						bind:valeur={membre.genre}
 						tous={false}
-						libelle="Civilité"
+						libelle={$t('Civilité')}
 						libelleVisible
 						radio={idCivilite}
 						defilante={false}
 					/>
 					<label class="field">
-						Prénom
-						<input type="text" bind:value={membre.prenom} placeholder="Prénom" />
+						{$t('Prénom')}
+						<input type="text" bind:value={membre.prenom} placeholder={$t('Prénom')} />
 					</label>
 					<label class="field">
-						NOM
+						{$t('NOM')}
 						<input
 							type="text"
 							bind:value={membre.nom}
-							placeholder="NOM"
+							placeholder={$t('NOM')}
 							class="input-nom"
 							on:input={() => dispatch('nom')}
 						/>
@@ -214,13 +215,13 @@
 				<div class="user-link-indicator">
 					{#if membre.user_id}
 						<span class="user-linked">
-							<span>&#x1F517; Inscrit lié</span>
+							<span>&#x1F517; {$t('Inscrit lié')}</span>
 							<button type="button" class="btn-unlink" on:click={() => dispatch('delier')}>
-								Délier
+								{$t('Délier')}
 							</button>
 						</span>
 					{:else if sansCorrespondance}
-						<span class="user-no-match">Aucun inscrit avec ce NOM</span>
+						<span class="user-no-match">{$t('Aucun inscrit avec ce NOM')}</span>
 					{/if}
 				</div>
 
@@ -252,7 +253,7 @@
 				      les deux copies l'affichaient, chacune avec son balisage. -->
 				{#if membre.user_id}
 					<div class="user-link-indicator">
-						<span class="user-linked">&#x1F517; Inscrit lié</span>
+						<span class="user-linked">&#x1F517; {$t('Inscrit lié')}</span>
 					</div>
 				{/if}
 			{/if}

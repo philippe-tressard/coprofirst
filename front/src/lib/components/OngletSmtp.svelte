@@ -180,7 +180,7 @@
 			</label>
 			<label class="field">
 				{$t('Serveur SMTP')}
-				<input type="text" bind:value={smtpConfig.server} placeholder="smtp.example.com" />
+				<input type="text" bind:value={smtpConfig.server} placeholder={$t('smtp.example.com')} />
 			</label>
 			<label class="field champ-court">
 				{$t('Port')}
@@ -188,7 +188,7 @@
 			</label>
 			<label class="field">
 				{$t('Adresse expéditeur{tiret}messages SANS réponse attendue', { tiret: SEPARATEUR.tiret })}
-				<input type="email" bind:value={smtpConfig.from} placeholder="noreply@example.com" />
+				<input type="email" bind:value={smtpConfig.from} placeholder={$t('noreply@example.com')} />
 				<span class="aide">
 					{$t(
 						"Employée pour ce qui informe seulement : compte activé, changement d'état, nouveau document. C'est la seule adresse qui peut s'appeler « noreply ».",
@@ -202,7 +202,7 @@
 				<input
 					type="email"
 					bind:value={smtpConfig.from_reponse}
-					placeholder="contact@example.com"
+					placeholder={$t('contact@example.com')}
 				/>
 				<span class="aide">
 					{$t(
@@ -216,7 +216,7 @@
 				<input
 					type="email"
 					bind:value={smtpConfig.from_affaires}
-					placeholder="affaire@example.com"
+					placeholder={$t('affaire@example.com')}
 				/>
 				<span class="aide">
 					{$t(
@@ -229,11 +229,15 @@
 			</label>
 			<label class="field">
 				{$t('Nom expéditeur')}
-				<input type="text" bind:value={smtpConfig.from_name} placeholder="Résidence du Parc" />
+				<input
+					type="text"
+					bind:value={smtpConfig.from_name}
+					placeholder={$t('Résidence du Parc')}
+				/>
 			</label>
 			<label class="field">
 				{$t("Nom d'utilisateur SMTP")}
-				<input type="text" bind:value={smtpConfig.username} placeholder="user@example.com" />
+				<input type="text" bind:value={smtpConfig.username} placeholder={$t('user@example.com')} />
 				<span class="aide">
 					{$t("Laisser vide si le serveur ne requiert pas d'authentification.")}
 				</span>
@@ -253,11 +257,11 @@
 				<span>
 					<span>
 						<input type="checkbox" bind:checked={smtpConfig.starttls} class="case-chiffrement" />
-						STARTTLS (port 587)
+						{$t('STARTTLS (port 587)')}
 					</span>
 					<span>
 						<input type="checkbox" bind:checked={smtpConfig.ssl_tls} class="case-chiffrement" />
-						SSL/TLS (port 465)
+						{$t('SSL/TLS (port 465)')}
 					</span>
 				</span>
 				<span class="aide">
@@ -278,7 +282,11 @@
 		<div class="largeur-saisie">
 			<div class="ligne-test">
 				<div class="field champ-en-ligne champ-essai">
-					<input type="email" bind:value={smtpTestEmail} placeholder="destinataire@example.com" />
+					<input
+						type="email"
+						bind:value={smtpTestEmail}
+						placeholder={$t('destinataire@example.com')}
+					/>
 				</div>
 				<button
 					class="btn btn-outline"

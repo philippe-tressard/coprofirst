@@ -27,6 +27,7 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
 	import icones from '#lib/icones-svg.json';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Le nom de l'icône, lié à l'appelant. */
 	export let valeur: string;
@@ -38,11 +39,11 @@
 </script>
 
 <div class="field">
-	<label for={id}>Icône</label>
+	<label for={id}>{$t('Icône')}</label>
 	<div class="champ-icone">
 		<select {id} bind:value={valeur}>
 			{#if inconnue}
-				<option value={inconnue}>{inconnue} (absente du catalogue)</option>
+				<option value={inconnue}>{$t('{nom} (absente du catalogue)', { nom: inconnue })}</option>
 			{/if}
 			{#each NOMS as nom (nom)}
 				<option value={nom}>{nom}</option>
@@ -51,9 +52,11 @@
 		<span class="apercu"><Icon name={valeur || 'help-circle'} size={20} /></span>
 	</div>
 	<span class="aide">
-		Affichée dans le menu <strong>et</strong> avant le titre en haut de la page (c'est la même). Les
-		{NOMS.length} icônes proposées sont celles que le site embarque : elles fonctionnent aussi dans les
-		documents imprimés, qui partagent le même catalogue.
+		{$t('Affichée dans le menu')} <strong>{$t('et')}</strong>
+		{$t(
+			"avant le titre en haut de la page (c'est la même). Les {n} icônes proposées sont celles que le site embarque : elles fonctionnent aussi dans les documents imprimés, qui partagent le même catalogue.",
+			{ n: NOMS.length },
+		)}
 	</span>
 </div>
 

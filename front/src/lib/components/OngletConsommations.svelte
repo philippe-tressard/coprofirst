@@ -34,6 +34,7 @@
 	} from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { estModerateur } from '#lib/stores/auth.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import CarteListe from '#lib/components/CarteListe.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { SUPPRESSION, confirmerPuis } from '#lib/confirmation.ts';
@@ -65,7 +66,7 @@
 	 *   la minorité. */
 	export let showReleveForm = false;
 	/** Le libellé que le bouton de page affiche — il nomme le compteur choisi. */
-	export let libelleBouton = 'Nouveau relevé';
+	export let libelleBouton = '';
 	let editReleveId: number | null = null;
 	let releveForm = { date_releve: jourIso(), index: '', note: '' };
 	let relevePhotoFichiers: File[] = [];
@@ -77,8 +78,8 @@
 
 	$: currentCompteur = compteurConfigs.find((c) => c.type_compteur === typeCompteur) ?? null;
 	$: libelleBouton = currentCompteur
-		? `Nouveau relevé — ${currentCompteur.label}`
-		: 'Nouveau relevé';
+		? $t('Nouveau relevé — {compteur}', { compteur: currentCompteur.label })
+		: $t('Nouveau relevé');
 
 	$: relevesByYear = (() => {
 		const map = new Map<number, ReleveCompteur[]>();
@@ -102,7 +103,7 @@
 			if (compteurConfigs.length > 0 && !typeCompteur)
 				typeCompteur = compteurConfigs[0].type_compteur;
 		} catch {
-			toast('error', 'Erreur chargement compteurs');
+			toast('error', $t('Erreur chargement compteurs'));
 		}
 	}
 
@@ -112,7 +113,7 @@
 		try {
 			releves = await prestApi.releves(typeCompteur);
 		} catch {
-			toast('error', 'Erreur chargement relevés');
+			toast('error', $t('Erreur chargement relevés'));
 		} finally {
 			releveLoading = false;
 		}
@@ -171,10 +172,10 @@
 					const updated = await prestApi.uploadRelevePhoto(saved.id, relevePhotoFile);
 					releves = releves.map((r) => (r.id === saved.id ? updated : r));
 				} catch {
-					toast('error', 'Photo non enregistrée');
+					toast('error', $t('Photo non enregistrée'));
 				}
 			}
-			toast('success', editReleveId ? 'Relevé modifié' : 'Relevé ajouté');
+			toast('success', editReleveId ? $t('Relevé modifié') : $t('Relevé ajouté'));
 			resetReleveForm();
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -184,7 +185,7 @@
 	}
 
 	async function deleteReleve(id: number) {
-		await confirmerPuis(SUPPRESSION('Ce relevé'), 'Relevé supprimé', async () => {
+		await confirmerPuis(SUPPRESSION($t('Ce relevé')), $t('Relevé supprimé'), async () => {
 			await prestApi.deleteReleve(id);
 			releves = releves.filter((r) => r.id !== id);
 		});
@@ -193,7 +194,9 @@
 	/**  Le titre d'une carte de relevé : ce qu'on est venu lire, l'index. Sa date
 	 *   est dans la gouttière ; un relevé sans index (une note seule) le dit. */
 	function titreReleve(r: ReleveCompteur): string {
-		return r.index != null ? `Index ${fmtNombre(r.index)}` : 'Relevé sans index';
+		return r.index != null
+			? $t('Index {index}', { index: fmtNombre(r.index) })
+			: $t('Relevé sans index');
 	}
 </script>
 
@@ -210,43 +213,39 @@
 {#if showReleveForm && $estModerateur}
 	<FormulaireCreation
 		cle={editReleveId}
-		titre={editReleveId
-			? 'Modifier le relevé'
-			: currentCompteur
-				? `Nouveau relevé — ${currentCompteur.label}`
-				: 'Nouveau relevé'}
+		titre={editReleveId ? $t('Modifier le relevé') : libelleBouton}
 	>
 		<form on:submit|preventDefault={saveReleve}>
 			<div>
 				<div class="form-grid">
 					<label class="field">
-						<span>Date du relevé<EtoileRequis vide={!releveForm.date_releve} /></span><input
+						<span>{$t('Date du relevé')}<EtoileRequis vide={!releveForm.date_releve} /></span><input
 							type="date"
 							bind:value={releveForm.date_releve}
 							required
 						/>
 					</label>
 					<label class="field">
-						Index (m³)<input
+						{$t('Index (m³)')}<input
 							type="number"
 							min="0"
 							bind:value={releveForm.index}
-							placeholder="Ex. 47047"
+							placeholder={$t('Ex. 47047')}
 						/>
 					</label>
 				</div>
 				<div class="field champ-suivant">
-					<label for="releve-note">Note</label>
+					<label for="releve-note">{$t('Remarque')}</label>
 					<input
 						id="releve-note"
 						type="text"
 						bind:value={releveForm.note}
-						placeholder="Ex. Changement compteur"
+						placeholder={$t('Ex. Changement compteur')}
 						class="note-releve"
 					/>
 				</div>
 				<div class="field champ-suivant">
-					<span class="libelle-groupe">Photo du relevé</span>
+					<span class="libelle-groupe">{$t('Photo du relevé')}</span>
 					<!--  Différé : la photo part par `prestApi.uploadRelevePhoto`,
 						      une fois le relevé créé. -->
 					<FichiersUpload
@@ -254,7 +253,7 @@
 						mode="photos"
 						differe
 						max={1}
-						label="Choisir une photo"
+						label={$t('Choisir une photo')}
 						bind:fichiers={relevePhotoFichiers}
 					/>
 				</div>
@@ -268,8 +267,8 @@
 	<EtatListe chargement />
 {:else if releves.length === 0}
 	<div class="empty-state card">
-		<h3>Aucun relevé</h3>
-		<p>Ajoutez le premier relevé via le bouton ci-dessus.</p>
+		<h3>{$t('Aucun relevé')}</h3>
+		<p>{$t('Ajoutez le premier relevé via le bouton ci-dessus.')}</p>
 	</div>
 {:else}
 	{#each relevesByYear as [year, yearReleves] (year)}
@@ -281,16 +280,16 @@
 						{#if $estModerateur}
 							<button
 								class="btn-icon-edit"
-								aria-label="Modifier"
-								title="Modifier"
+								aria-label={$t('Modifier')}
+								title={$t('Modifier')}
 								on:click={() => startEditReleve(r)}
 							>
 								<IconeAction icone="pencil" />
 							</button>
 							<button
 								class="btn-icon-danger"
-								aria-label="Supprimer"
-								title="Supprimer"
+								aria-label={$t('Supprimer')}
+								title={$t('Supprimer')}
 								on:click={() => deleteReleve(r.id)}
 							>
 								<IconeAction icone="trash-2" />
@@ -306,7 +305,7 @@
 					      relevé ne se déplie pas. -->
 					<div class="carte-corps releve-corps">
 						<a href={r.photo_url} target="_blank" rel="noopener">
-							<img src={r.photo_url} alt="Relevé de compteur" class="releve-photo-thumb" />
+							<img src={r.photo_url} alt={$t('Relevé de compteur')} class="releve-photo-thumb" />
 						</a>
 					</div>
 				{/if}

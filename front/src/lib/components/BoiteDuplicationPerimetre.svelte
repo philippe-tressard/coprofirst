@@ -33,6 +33,7 @@
 	import { tenter } from '#lib/erreurs.ts';
 	import { codeSousParent, noeudDuBatiment, type Perimetre } from '#lib/perimetres/index.ts';
 	import { rechargerPerimetres } from '#lib/stores/perimetres.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Le nœud dont on copie la branche. */
 	export let source: Perimetre;
@@ -71,15 +72,18 @@
 				await rechargerPerimetres();
 				dispatch('fini');
 			},
-			'Périmètre dupliqué',
-			'Duplication impossible',
+			$t('Périmètre dupliqué'),
+			$t('Duplication impossible'),
 		);
 		enregistrement = false;
 	}
 </script>
 
 <BoiteNouveauPerimetre
-	titre="Copie de {source.libelle} et de ses {source.nb_descendants} sous-périmètre(s)"
+	titre={$t('Copie de {libelle} et de ses {n} sous-périmètre(s)', {
+		libelle: source.libelle,
+		n: source.nb_descendants,
+	})}
 	encadre={false}
 	bind:nouveau
 	{codePropose}
@@ -91,27 +95,30 @@
 	{#if estBatiment}
 		{#if libres.length}
 			<label class="field">
-				<span>Bâtiment<EtoileRequis /></span>
+				<span>{$t('Bâtiment')}<EtoileRequis /></span>
 				<select bind:value={choix}>
-					<option value="nouveau">Nouveau bâtiment</option>
+					<option value="nouveau">{$t('Nouveau bâtiment')}</option>
 					{#each libres as b (b.id)}
-						<option value={b.id}>Bât. {b.numero}</option>
+						<option value={b.id}>{$t('Bât. {numero}', { numero: b.numero })}</option>
 					{/each}
 				</select>
 				{#if !neuf}
 					<span class="aide">
-						Celui que représente la copie : ses résidents liront ce qui la cible.
+						{$t('Celui que représente la copie : ses résidents liront ce qui la cible.')}
 					</span>
 				{/if}
 			</label>
 		{/if}
 		{#if neuf}
 			<label class="field">
-				<span>Numéro du nouveau bâtiment<EtoileRequis vide={!numero.trim()} /></span>
+				<span>{$t('Numéro du nouveau bâtiment')}<EtoileRequis vide={!numero.trim()} /></span>
 				<input bind:value={numero} autocomplete="off" />
 				<span class="aide">
 					{erreurBatiments ||
-						`Créé dans la fiche de la copropriété avec les caractéristiques de « ${source.libelle} » (étages, appartements…), sans aucun lot. Ses résidents liront ce qui cible la copie.`}
+						$t(
+							'Créé dans la fiche de la copropriété avec les caractéristiques de « {libelle} » (étages, appartements…), sans aucun lot. Ses résidents liront ce qui cible la copie.',
+							{ libelle: source.libelle },
+						)}
 				</span>
 			</label>
 		{/if}

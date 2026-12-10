@@ -13,6 +13,7 @@
 <script lang="ts">
 	import type { MessagePlanifieWhatsApp } from '#lib/api/index.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let messages: MessagePlanifieWhatsApp[] = [];
 	/** Non vide = la liste n'a pas pu être lue : elle ne se dit pas « vide » (#1459). */
@@ -21,21 +22,21 @@
 	export let enregistrement: Record<number, boolean> = {};
 	export let enregistrer: (m: MessagePlanifieWhatsApp) => unknown = () => {};
 
-	const REGLES: Record<string, string> = {
-		'3eme_samedi': 'Vendredi avant le 3ᵉ samedi',
-		'4eme_samedi': 'Vendredi avant le 4ᵉ samedi',
-	};
+	$: REGLES = {
+		'3eme_samedi': $t('Vendredi avant le 3ᵉ samedi'),
+		'4eme_samedi': $t('Vendredi avant le 4ᵉ samedi'),
+	} as Record<string, string>;
 </script>
 
 <div class="largeur-saisie">
 	<p class="wa-aide">
-		&#x1F4A1; Markdown WhatsApp : <strong>*gras*</strong> | <em>_italique_</em> | <s>~barré~</s> | Sauts
-		de ligne (Enter)
+		💡 {$t('Markdown WhatsApp :')} <strong>{$t('*gras*')}</strong> | <em>{$t('_italique_')}</em> |
+		<s>{$t('~barré~')}</s> | {$t('Sauts de ligne (Enter)')}
 	</p>
 	{#if erreur}
 		<EtatListe compact {erreur} />
 	{:else if messages.length === 0}
-		<p class="wa-vide">Aucun message planifié.</p>
+		<p class="wa-vide">{$t('Aucun message planifié.')}</p>
 	{/if}
 	{#each messages as item (item.id)}
 		<div class="wa-message">
@@ -46,7 +47,7 @@
 						type="text"
 						bind:value={item.label}
 						class="wa-titre-champ"
-						placeholder="Titre du message"
+						placeholder={$t('Titre du message')}
 					/>
 				</div>
 				<span class="wa-regle">{REGLES[item.cron_rule] ?? item.cron_rule}</span>
@@ -56,10 +57,12 @@
 					bind:value={item.message}
 					rows="4"
 					class="wa-contenu"
-					placeholder="Contenu du message (markdown WhatsApp autorisé)"></textarea>
+					placeholder={$t('Contenu du message (markdown WhatsApp autorisé)')}></textarea>
 			</div>
-			<div class="wa-apercu">
-				{item.message || '— Aperçu du message'}
+			<!--  Le message part au groupe tel qu'il est écrit : son aperçu reste dans sa
+			      langue (#3301) ; seul le libellé d'attente se traduit. -->
+			<div class="wa-apercu" lang={item.message ? 'fr' : undefined}>
+				{item.message || $t('— Aperçu du message')}
 			</div>
 			<div class="form-actions">
 				<button
@@ -67,7 +70,7 @@
 					on:click={() => enregistrer(item)}
 					disabled={enregistrement[item.id]}
 				>
-					{enregistrement[item.id] ? 'Enregistrement…' : 'Enregistrer'}
+					{enregistrement[item.id] ? $t('Enregistrement…') : $t('Enregistrer')}
 				</button>
 			</div>
 		</div>

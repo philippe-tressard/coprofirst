@@ -27,6 +27,7 @@
 		type Prestataire,
 	} from '#lib/api/index.ts';
 	import { estModerateur } from '#lib/stores/auth.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import {
 		getPageConfig,
 		configStore,
@@ -46,7 +47,7 @@
 	import OngletPrestataires from '#lib/components/OngletPrestataires.svelte';
 	import ChargementDiffere from '#lib/components/ChargementDiffere.svelte';
 
-	$: _pc = getPageConfig($configStore, 'prestataires', defautsDePage('prestataires'));
+	$: _pc = getPageConfig($configStore, 'prestataires', defautsDePage('prestataires'), $t);
 	$: _siteNom = $siteNomStore;
 
 	let prestataires: Prestataire[] = [];
@@ -76,7 +77,9 @@
 	let creationContrat = false;
 	let creationPrestataire = false;
 	let showReleveForm = false;
-	let libelleReleve = 'Nouveau relevé';
+	//  Vide tant que l'onglet Consommations n'est pas monté : le bouton dit alors
+	//  « Nouveau relevé », dans la langue de l'écran (#3301).
+	let libelleReleve = '';
 
 	onMount(async () => {
 		//  Sans message de succès : un chargement réussi n'annonce rien.
@@ -127,13 +130,13 @@
 		{#if onglet === 'prestataires'}
 			<BoutonNouveau
 				ouvert={creationPrestataire}
-				libelle="Nouveau prestataire"
+				libelle={$t('Nouveau prestataire')}
 				on:basculer={() => ongletPrestataires?.basculerCreation()}
 			/>
 		{:else if onglet === 'contrats'}
 			<BoutonNouveau
 				ouvert={creationContrat}
-				libelle="Nouveau contrat"
+				libelle={$t('Nouveau contrat')}
 				on:basculer={() =>
 					//  L'onglet se charge au geste (#1844) : pas encore monté, il lira
 					//  `creationOuverte` à son montage, formulaire vierge — ce que fait
@@ -143,7 +146,7 @@
 		{:else if onglet === 'consommations'}
 			<BoutonNouveau
 				ouvert={showReleveForm}
-				libelle={libelleReleve}
+				libelle={libelleReleve || $t('Nouveau relevé')}
 				on:basculer={() => (showReleveForm = !showReleveForm)}
 			/>
 		{/if}

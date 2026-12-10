@@ -25,6 +25,7 @@
 	import ApercuRelance from './ApercuRelance.svelte';
 	import ReponsesSyndic from './ReponsesSyndic.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let suivi: SuiviAffaires;
 	/** Appelé après un envoi réussi : le parent recharge la liste. */
@@ -44,14 +45,19 @@
 	async function envoyer() {
 		const ids = cochees.map((a) => a.id);
 		if (!ids.length) return;
-		if (!(await confirmer(`Envoyer la relance au syndic pour ${ids.length} affaire(s) ?`))) return;
+		if (
+			!(await confirmer(
+				$t('Envoyer la relance au syndic pour {n} affaire(s) ?', { n: ids.length }),
+			))
+		)
+			return;
 		envoi = true;
 		try {
 			const res = await ticketsApi.envoiRelance(ids);
-			toast('success', `✅ Relance envoyée à ${res.relance_to}`);
+			toast('success', $t('✅ Relance envoyée à {destinataire}', { destinataire: res.relance_to }));
 			onEnvoyee();
 		} catch (e) {
-			toast('error', messageErreur(e, 'Erreur envoi relance'));
+			toast('error', messageErreur(e, $t('Erreur envoi relance')));
 			//  Le serveur refuse une affaire close, archivée ou fusionnée depuis
 			//  l'ouverture de l'écran : la liste rechargée ne la propose plus.
 			onEnvoyee();
@@ -66,19 +72,28 @@
 
 	<section class="report-card groupe" aria-labelledby="titre-a-relancer">
 		<h3 id="titre-a-relancer" class="groupe-titre">
-			À relancer{SEPARATEUR.tiret}{aRelancer.length} affaire{aRelancer.length > 1 ? 's' : ''} sans avancée
-			depuis
-			{delai} jours ou plus
+			{$t('À relancer')}{SEPARATEUR.tiret}{$tn(
+				'{n} affaire sans avancée depuis {delai} jours ou plus',
+				'{n} affaires sans avancée depuis {delai} jours ou plus',
+				aRelancer.length,
+				{ delai },
+			)}
 		</h3>
 		{#if aRelancer.length}
 			<TableauAffaires affaires={aRelancer} relance bind:choisies />
 		{:else}
-			<p class="vide">Aucune affaire ne dépasse le délai de {delai} jours pour l’instant.</p>
+			<p class="vide">
+				{$t('Aucune affaire ne dépasse le délai de {delai} jours pour l’instant.', { delai })}
+			</p>
 		{/if}
 	</section>
 
 	{#if enAttente.length}
-		<SectionRepliee titre="Moins de {delai} jours sans avancée" compte={enAttente.length} enSerie>
+		<SectionRepliee
+			titre={$t('Moins de {delai} jours sans avancée', { delai })}
+			compte={enAttente.length}
+			enSerie
+		>
 			<TableauAffaires affaires={enAttente} relance bind:choisies />
 		</SectionRepliee>
 	{/if}

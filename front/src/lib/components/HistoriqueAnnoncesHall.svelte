@@ -29,6 +29,7 @@
 	import FichiersUpload from '#lib/components/FichiersUpload.svelte';
 	import ApercuCarte from '#lib/components/ApercuCarte.svelte';
 	import AuteurCarte from '#lib/components/AuteurCarte.svelte';
+	import { t, tn } from '#lib/i18n/index.ts';
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { fmtDatetimeShort as fmtDatetime } from '#lib/date.ts';
@@ -84,7 +85,7 @@
 			ahList = [...actives, ...archivees];
 			ahLoaded = true;
 		} catch (e) {
-			erreur = messageErreur(e, 'Erreur de chargement des annonces');
+			erreur = messageErreur(e, $t('Erreur de chargement des annonces'));
 			//  Le toast PRÉVIENT, l'état d'erreur RESTE. L'un ne remplace pas
 			//  l'autre : le toast disparaît, l'écran doit continuer de le dire.
 			toast('error', erreur);
@@ -99,8 +100,8 @@
 				await annoncesHallApi.archiver(annonce.id, !annonce.archivee);
 				await loadAnnoncesHall(true);
 			},
-			annonce.archivee ? 'Annonce restaurée' : 'Annonce archivée',
-			"Erreur lors de l'archivage",
+			annonce.archivee ? $t('Annonce restaurée') : $t('Annonce archivée'),
+			$t("Erreur lors de l'archivage"),
 		);
 	}
 
@@ -110,8 +111,8 @@
 				await annoncesHallApi.renvoyerEmail(annonce.id);
 				await loadAnnoncesHall(true);
 			},
-			'Annonce renvoyée au CS du périmètre',
-			'Erreur lors du renvoi',
+			$t('Annonce renvoyée au CS du périmètre'),
+			$t('Erreur lors du renvoi'),
 		);
 	}
 
@@ -122,14 +123,15 @@
 		//  rappelle l'envoi : une annonce déjà partie par courriel reste dans les
 		//  boîtes des destinataires, que la supprimer ici ne rattrape pas.
 		const envoyee = annonce.destinataires.length > 0;
-		const avertissement = envoyee
-			? ' Elle a déjà été envoyée par courriel : les destinataires la gardent.'
-			: '';
+		const effacement = $t("Son PDF sera effacé ; les photos qu'elle reprend restent.");
+		const avertissement = $t(
+			'Elle a déjà été envoyée par courriel : les destinataires la gardent.',
+		);
 		if (
 			!(await confirmer({
-				titre: `Supprimer « ${annonce.titre} » ?`,
-				message: `Son PDF sera effacé ; les photos qu'elle reprend restent.${avertissement}`,
-				libelleConfirmer: 'Supprimer',
+				titre: $t('Supprimer « {titre} » ?', { titre: annonce.titre }),
+				message: envoyee ? `${effacement} ${avertissement}` : effacement,
+				libelleConfirmer: $t('Supprimer'),
 				danger: true,
 			}))
 		)
@@ -139,8 +141,8 @@
 				await annoncesHallApi.delete(annonce.id);
 				await loadAnnoncesHall(true);
 			},
-			'Annonce supprimée',
-			'Erreur lors de la suppression',
+			$t('Annonce supprimée'),
+			$t('Erreur lors de la suppression'),
 		);
 	}
 
@@ -149,7 +151,7 @@
 	 *   réécrit. */
 	const classeFormat = (annonce: AnnonceHall) => ({
 		icone: 'file-text',
-		libelle: `Format ${annonce.format_label}`,
+		libelle: $t('Format {format}', { format: annonce.format_label }),
 		abrege: annonce.format_label,
 	});
 
@@ -162,9 +164,9 @@
 		chargement={ahLoading}
 		{erreur}
 		vide={ahList.length === 0}
-		titreErreur="Impossible d’afficher les annonces de hall"
-		titreVide="Aucune annonce"
-		messageVide="Créez la première annonce depuis l'onglet « Nouvelle annonce »."
+		titreErreur={$t('Impossible d’afficher les annonces de hall')}
+		titreVide={$t('Aucune annonce')}
+		messageVide={$t("Créez la première annonce depuis l'onglet « Nouvelle annonce ».")}
 	/>
 {:else}
 	{#each ahList as annonce (annonce.id)}
@@ -206,14 +208,16 @@
 						rel="noopener"
 						on:click|stopPropagation
 					>
-						<IconeAction icone="file-text" /> PDF {#if annonce.taille_octets}<span class="ah-poids">
+						<IconeAction icone="file-text" />
+						{$t('PDF')}
+						{#if annonce.taille_octets}<span class="ah-poids">
 								{ahPoids(annonce.taille_octets)}
 							</span>{/if}
 					</a>
 					<button
 						class="btn-icon"
-						title="Renvoyer au CS du périmètre"
-						aria-label="Renvoyer cette annonce au CS"
+						title={$t('Renvoyer au CS du périmètre')}
+						aria-label={$t('Renvoyer cette annonce au CS')}
 						on:click|stopPropagation={() => ahRenvoyer(annonce)}
 					>
 						<IconeAction icone="mail" />
@@ -224,8 +228,10 @@
 					{#if annonce.peut_archiver || annonce.peut_restaurer}
 						<button
 							class="btn-icon"
-							title={annonce.archivee ? 'Restaurer' : 'Archiver'}
-							aria-label={annonce.archivee ? 'Restaurer cette annonce' : 'Archiver cette annonce'}
+							title={annonce.archivee ? $t('Restaurer') : $t('Archiver')}
+							aria-label={annonce.archivee
+								? $t('Restaurer cette annonce')
+								: $t('Archiver cette annonce')}
 							on:click|stopPropagation={() => ahArchiver(annonce)}
 						>
 							<IconeAction icone={annonce.archivee ? 'undo-2' : 'archive'} />
@@ -234,8 +240,8 @@
 					{#if annonce.peut_supprimer}
 						<button
 							class="btn-icon-danger"
-							title="Supprimer définitivement"
-							aria-label="Supprimer définitivement cette annonce"
+							title={$t('Supprimer définitivement')}
+							aria-label={$t('Supprimer définitivement cette annonce')}
 							on:click|stopPropagation={() => ahSupprimer(annonce)}
 						>
 							<IconeAction icone="trash-2" />
@@ -253,22 +259,20 @@
 				      état · 🔹 · marqueurs · ce qui est propre à l'objet (l'envoi) ·
 				      ✍️ auteur · ✨ en fin de ligne. -->
 				<svelte:fragment slot="tags">
-					{#if annonce.archivee}<span class="badge badge-gray">Archivée</span>{/if}
+					{#if annonce.archivee}<span class="badge badge-gray">{$t('Archivée')}</span>{/if}
 					<BadgePerimetre libelle={annonce.perimetre_libelle} />
 					{#if annonce.ticket_id}<span
 							class="badge badge-gray"
-							title="Générée depuis une actualité"
+							title={$t('Générée depuis une actualité')}
 						>
-							&#x1F4F0; Actualité
+							&#x1F4F0; {$t('Actualité')}
 						</span>{/if}
 					{#if annonce.destinataires.length}
 						<span class="badge badge-gray">
-							&#x2709; {annonce.destinataires.length} destinataire{annonce.destinataires.length > 1
-								? 's'
-								: ''}
+							&#x2709; {$tn('{n} destinataire', '{n} destinataires', annonce.destinataires.length)}
 						</span>
 					{:else}
-						<span class="badge badge-orange">Non envoyée</span>
+						<span class="badge badge-orange">{$t('Non envoyée')}</span>
 					{/if}
 					<AuteurCarte nom={annonce.auteur_nom} />
 					<MarqueIA assiste={annonce.assiste_ia} />
@@ -278,7 +282,9 @@
 			{#if ahExpandedId === annonce.id}
 				<!--  Le corps ne replie pas la carte : on y lit, on y sélectionne. -->
 				<div class="carte-corps ah-corps" role="presentation" on:click|stopPropagation>
-					<div class="rich-content message-annonce">
+					<!--  Le texte de l'affiche, tel qu'il est parti vers le hall (canal collectif) :
+					      il reste en français, quelle que soit la langue de l'écran (#3301). -->
+					<div class="rich-content message-annonce" lang="fr">
 						{@html safeHtml(annonce.message)}
 					</div>
 					{#if annonce.images?.length}
@@ -288,8 +294,10 @@
 					{/if}
 					{#if annonce.destinataires.length}
 						<p class="ah-card-meta bloc-suite">
-							Envoyée le {fmtDatetime(annonce.envoye_le ?? annonce.cree_le)} à
-							{annonce.destinataires.join(', ')}
+							{$t('Envoyée le {date} à {destinataires}', {
+								date: fmtDatetime(annonce.envoye_le ?? annonce.cree_le),
+								destinataires: annonce.destinataires.join(', '),
+							})}
 						</p>
 					{/if}
 				</div>

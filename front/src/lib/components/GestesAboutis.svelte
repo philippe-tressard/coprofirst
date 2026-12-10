@@ -13,6 +13,7 @@
 	import PanneauTelemetrie from '#lib/components/PanneauTelemetrie.svelte';
 	import { GESTES_MESURES, type GesteMesure } from '#lib/aboutissement.ts';
 	import type { GesteAbouti } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let gestes: GesteAbouti[] = [];
 	export let periode: string;
@@ -33,25 +34,27 @@
 </script>
 
 <PanneauTelemetrie
-	titre="✅ Gestes aboutis"
+	titre={$t('✅ Gestes aboutis')}
 	{periode}
 	{ouvert}
 	{vide}
-	videLibelle="aucun formulaire ouvert"
+	videLibelle={$t('aucun formulaire ouvert')}
 	on:basculer
 >
 	<div class="table-wrap">
 		<table class="table">
 			<thead>
 				<tr>
-					<th>Geste</th><th class="nombre">Ouvertures</th><th class="nombre">Envois</th>
-					<th class="nombre">Aboutis</th>
+					<th>{$t('Geste')}</th><th class="nombre">{$t('Ouvertures')}</th><th class="nombre">
+						{$t('Envois')}
+					</th>
+					<th class="nombre">{$t('Aboutis')}</th>
 				</tr>
 			</thead>
 			<tbody>
 				{#each lignes as l (l.code)}
 					<tr>
-						<td>{l.libelle}</td>
+						<td>{$t(l.libelle)}</td>
 						<td class="nombre">{fmtNombre(l.ouvertures)}</td>
 						<td class="nombre">{fmtNombre(l.envois)}</td>
 						<td class="nombre">{fmtPourcent(l.taux)}</td>
@@ -62,9 +65,9 @@
 	</div>
 	<svelte:fragment slot="pied">
 		<p>
-			Une ouverture est comptée quand le formulaire s’affiche, un envoi quand l’enregistrement a
-			réussi. Rien de ce qui est saisi n’est transmis. Les comptes qui ont refusé la mesure
-			d’audience n’envoient rien. Conservation : 30 jours.
+			{$t(
+				'Une ouverture est comptée quand le formulaire s’affiche, un envoi quand l’enregistrement a réussi. Rien de ce qui est saisi n’est transmis. Les comptes qui ont refusé la mesure d’audience n’envoient rien. Conservation : 30 jours.',
+			)}
 		</p>
 	</svelte:fragment>
 </PanneauTelemetrie>

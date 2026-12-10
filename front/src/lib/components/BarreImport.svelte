@@ -53,6 +53,7 @@
 	import ChampRecherche from '#lib/components/ChampRecherche.svelte';
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
 	import ReglagesListe from '#lib/components/ReglagesListe.svelte';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/**
 	 * Les tuiles du bandeau de statistiques. `couleur` est absente pour le total,
@@ -68,20 +69,20 @@
 	export let colonnesAttendues: string;
 	/** Le libellé de la case de remplacement — il diffère d'un import à l'autre.
 	 *  Vide : pas de case — l'import remplace toujours ce qui attend (l'état
-	 *  descriptif, #2213). */
-	export let libelleRemplacer = 'Remplacer les imports en attente existants';
+	 *  descriptif, #2213). Absent : le libellé commun, traduit au rendu (#3301). */
+	export let libelleRemplacer: string | undefined = undefined;
 	/** Un import est en cours : le bouton se verrouille. */
 	export let enCours = false;
 	/** Les statuts proposés au filtre, dans l'ordre. `''` = tous. */
 	export let statuts: string[] = [];
-	/** Libellé de chaque statut. */
+	/** Libellé de chaque statut, en français : traduit au rendu (#3301). */
 	export let libellesStatuts: Record<string, string> = {};
 	/** Le statut retenu (lié bidirectionnellement). */
 	export let filtre = '';
 	/** La recherche saisie (liée) — l'écran filtre ses lignes avec. */
 	export let recherche = '';
-	/** Ce que la recherche lit, dit en exemple dans le champ. */
-	export let exempleRecherche = 'Un nom, un lot, un code…';
+	/** Ce que la recherche lit, dit en exemple dans le champ. Absent : l'exemple commun. */
+	export let exempleRecherche: string | undefined = undefined;
 	/** Ce que la recherche fouille — la phrase d'aide de `ChampRecherche` le dit. */
 	export let rechercheDans: string;
 	/** Le nombre de lignes que le tableau AFFICHE, recherche et statut appliqués. */
@@ -100,7 +101,8 @@
 	//  Le statut est un filtre du SERVEUR : chaque changement relit la liste.
 	$: options = statuts
 		.filter((s) => s !== '')
-		.map((s) => ({ val: s, label: libellesStatuts[s] ?? s }));
+		.map((s) => ({ val: s, label: $t(libellesStatuts[s] ?? s) }));
+	$: caseRemplacer = libelleRemplacer ?? $t('Remplacer les imports en attente existants');
 	let filtreLu = filtre;
 	$: if (filtre !== filtreLu) {
 		filtreLu = filtre;
@@ -116,33 +118,35 @@
 
 {#if tuiles.length > 0}
 	<div class="imp-stats-bar card">
-		{#each tuiles as t (t.libelle)}
+		{#each tuiles as tuile (tuile.libelle)}
 			<div class="imp-stat">
-				<span class="imp-stat-val" style={t.couleur ? `color:${t.couleur}` : ''}>{t.valeur}</span>
-				<span class="imp-stat-lbl">{t.libelle}</span>
+				<span class="imp-stat-val" style={tuile.couleur ? `color:${tuile.couleur}` : ''}>
+					{tuile.valeur}
+				</span>
+				<span class="imp-stat-lbl">{tuile.libelle}</span>
 			</div>
 		{/each}
 	</div>
 {/if}
 
 <div class="card imp-upload-section">
-	<h2 class="section-title">Importer un fichier Excel</h2>
+	<h2 class="section-title">{$t('Importer un fichier Excel')}</h2>
 	<p class="muted colonnes">
-		Colonnes attendues : <code>{colonnesAttendues}</code>
+		{$t('Colonnes attendues :')} <code>{colonnesAttendues}</code>
 	</p>
 	<!--  Ce qui aide à PRÉPARER le fichier (un gabarit à télécharger) se pose ici,
 	      à côté de ce qu'il prépare — pas parmi les actions sur les lignes. -->
 	<slot name="preparer" />
 	<div class="imp-upload-row">
 		<input type="file" accept=".xlsx,.xls" bind:files={fichier} class="imp-file-input" />
-		{#if libelleRemplacer}
+		{#if caseRemplacer}
 			<label class="imp-checkbox-label">
 				<input type="checkbox" bind:checked={remplacer} />
-				{libelleRemplacer}
+				{caseRemplacer}
 			</label>
 		{/if}
 		<button class="btn btn-primary" on:click={importer} disabled={enCours || !fichier?.length}>
-			{enCours ? 'Import…' : 'Importer'}
+			{enCours ? $t('Import…') : $t('Importer')}
 		</button>
 	</div>
 	<!--  Une AUTRE façon de remplir l'import — l'assistant qui lit le règlement
@@ -154,16 +158,16 @@
 	<ChampRecherche
 		id={idRecherche}
 		bind:valeur={recherche}
-		placeholder={exempleRecherche}
+		placeholder={exempleRecherche ?? $t('Un nom, un lot, un code…')}
 		dans={rechercheDans}
 	/>
 	{#if options.length > 0}
 		<ChoixPastilles
 			{options}
 			bind:valeur={filtre}
-			tous="Tous"
+			tous={$t('Tous')}
 			{compte}
-			libelle="Statut"
+			libelle={$t('Statut')}
 			libelleDevant
 		/>
 	{/if}
@@ -171,7 +175,10 @@
 
 {#if recherche.trim()}
 	<BilanRecherche bind:recherche>
-		<span><strong>{compte} ligne{compte > 1 ? 's' : ''}</strong> pour « {recherche.trim()} »</span>
+		<span>
+			<strong>{$tn('{n} ligne', '{n} lignes', compte)}</strong>
+			{$t('pour « {terme} »', { terme: recherche.trim() })}
+		</span>
 	</BilanRecherche>
 {/if}
 

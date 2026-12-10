@@ -132,7 +132,7 @@
 
 	async function savePrest() {
 		if (!prestForm.nom || !prestForm.specialite) {
-			toast('error', 'Nom et équipement obligatoires');
+			toast('error', $t('Nom et équipement obligatoires'));
 			return;
 		}
 		const { contacts, telephone } = contactsAEnvoyer(prestContacts);
@@ -147,7 +147,7 @@
 				prestataires = await prestApi.list();
 				fermerCreation();
 			},
-			editPrestId ? 'Prestataire modifié' : 'Prestataire ajouté',
+			editPrestId ? $t('Prestataire modifié') : $t('Prestataire ajouté'),
 		);
 		submitting = false;
 	}
@@ -175,7 +175,7 @@
       carte, la boîte s'ouvrait en tête de liste.
       Aucune `cle` : rien n'a bougé, il n'y a rien à ramener à l'écran. -->
 {#if $estModerateur && creationOuverte}
-	<FormulaireCreation titre="Nouveau prestataire">
+	<FormulaireCreation titre={$t('Nouveau prestataire')}>
 		<form on:submit|preventDefault={savePrest}>
 			<ChampsPrestataire bind:prestForm bind:prestContacts {typesPrestataire} etat="creation" />
 			<PiedFormulaire enCours={submitting} on:annule={fermerCreation} />
@@ -185,20 +185,24 @@
 
 {#if filteredPrests.length === 0 && archivesFiltrees.length === 0}
 	<div class="empty-state card">
-		<h3>Aucun prestataire{filtresActifs(filtres) ? ' pour ces critères' : ''}</h3>
+		<h3>
+			{filtresActifs(filtres) ? $t('Aucun prestataire pour ces critères') : $t('Aucun prestataire')}
+		</h3>
 	</div>
 {:else}
 	<!--  Le même rendu, deux fois : les fiches courantes, puis les Archives
 	      repliées sous la liste — `items` est la seule différence. -->
 	<ListeEtArchives
 		liste={[...filteredPrests, ...archivesFiltrees]}
-		titreVideCourant="Aucun prestataire actif{filtresActifs(filtres) ? ' pour ces critères' : ''}"
-		messageVideCourant="Les fiches archivées sont rangées dans les Archives, ci-dessous."
+		titreVideCourant={filtresActifs(filtres)
+			? $t('Aucun prestataire actif pour ces critères')
+			: $t('Aucun prestataire actif')}
+		messageVideCourant={$t('Les fiches archivées sont rangées dans les Archives, ci-dessous.')}
 		let:items
 	>
 		{#each typesPrestataire.filter( (t) => items.some((p) => p.type_prestataire === t.val) ) as typeGroup (typeGroup.val)}
 			{#if !filtres.type}
-				<IntertitreGroupe libelle={typeGroup.label} descriptif={typeGroup.desc} />
+				<IntertitreGroupe libelle={$t(typeGroup.label)} descriptif={$t(typeGroup.desc)} />
 			{/if}
 			{#each items.filter((p) => p.type_prestataire === typeGroup.val) as p (p.id)}
 				<CartePrestataire

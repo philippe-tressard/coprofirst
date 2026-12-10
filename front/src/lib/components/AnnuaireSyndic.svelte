@@ -19,6 +19,7 @@
 	import { type Geste } from '#lib/components/ActionsMembre.svelte';
 	import AnnuaireMembres from '#lib/components/AnnuaireMembres.svelte';
 	import { type MembreBase } from '#lib/components/CarteMembre.svelte';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	//  L'identifiant, comme `AnnuaireConseil` : absent pour un membre ajouté à
 	//  l'écran ; présent, il fait mettre à jour le membre EN PLACE. Sans lui, le
@@ -118,7 +119,7 @@
 	 *  juge (`utils/annuaire.exiger_un_telephone`, #2522) : ce refus-ci ne fait
 	 *  qu'épargner l'aller-retour, et garder la fiche ouverte. */
 	const refus = (m: MembreSyndicForm) =>
-		m.telephones.some((t) => t.trim()) ? null : 'Au moins un téléphone requis';
+		m.telephones.some((t) => t.trim()) ? null : $t('Au moins un téléphone requis');
 
 	/*
 	 *  Le geste que la liste du syndic a de plus que celle du CS, avec l'ordre
@@ -130,7 +131,7 @@
 		return [
 			{
 				variante: 'designer',
-				libelle: 'Définir interlocuteur principal',
+				libelle: $t('Définir interlocuteur principal'),
 				icone: 'star',
 				onClic: () =>
 					(membresSyndic = membresSyndic.map((x, j) => ({ ...x, est_principal: j === i }))),
@@ -158,7 +159,7 @@
 	ordonnable
 	gestes={designer}
 	accent={(m) => (m.est_principal ? 'principal' : null)}
-	libelleAjout="+ Nouveau membre Syndic"
+	libelleAjout={$t('+ Nouveau membre Syndic')}
 >
 	<!--  L'en-tête vit dans son composant (#535) : c'est lui qui porte la règle
 	      « le contrat fait foi », et le champ désactivé qui la montre. -->
@@ -170,7 +171,7 @@
 			bind:edition={enTeteEdite}
 			source={nomSyndicSource}
 			{enregistrement}
-			onEnregistrer={async () => (enTeteEdite = !(await enregistrer('Syndic enregistré')))}
+			onEnregistrer={async () => (enTeteEdite = !(await enregistrer($t('Syndic enregistré'))))}
 		/>
 	</svelte:fragment>
 
@@ -178,32 +179,32 @@
 		{#if m.est_principal}
 			<span
 				class="summary-role-badge summary-role-badge-principal"
-				title="Interlocuteur principal du syndic"
+				title={$t('Interlocuteur principal du syndic')}
 			>
-				&#x2B50; Interlocuteur principal
+				{$t('⭐ Interlocuteur principal')}
 			</span>
 		{/if}
 	</svelte:fragment>
 
 	<svelte:fragment slot="champs" let:index={i}>
 		<label class="field">
-			Fonction
+			{$t('Fonction')}
 			<input
 				type="text"
 				bind:value={membresSyndic[i].fonction}
-				placeholder="ex. Directeur de gérance"
+				placeholder={$t('ex. Directeur de gérance')}
 			/>
 		</label>
 		<label class="field">
-			Email
-			<input type="email" bind:value={membresSyndic[i].email} placeholder="Email" />
+			{$t('Email')}
+			<input type="email" bind:value={membresSyndic[i].email} placeholder={$t('Email')} />
 		</label>
 	</svelte:fragment>
 
 	<svelte:fragment slot="edition" let:membre={m} let:index={i}>
 		<div class="syndic-telephones">
 			<div class="syndic-telephones-titre">
-				Téléphone{m.telephones.length > 1 ? 's' : ''}
+				{$tn('Téléphone', 'Téléphones', m.telephones.length)}
 			</div>
 			<!--  Clé = l'INDEX, et c'est la seule honnête : le champ écrit dans le tableau par
 			    sa position (`bind:value={…telephones[ti]}`), et une clé tirée de la valeur
@@ -211,12 +212,15 @@
 			    perdrait le focus (`svelte/require-each-key`, #1571). -->
 			{#each m.telephones as _tel, ti (ti)}
 				<div class="syndic-telephone">
-					<input bind:value={membresSyndic[i].telephones[ti]} placeholder="ex. 01 23 45 67 89" />
+					<input
+						bind:value={membresSyndic[i].telephones[ti]}
+						placeholder={$t('ex. 01 23 45 67 89')}
+					/>
 					{#if m.telephones.length > 1}
 						<button
 							type="button"
 							class="btn btn-sm btn-outline btn-retirer-tel"
-							aria-label="Retirer ce numéro"
+							aria-label={$t('Retirer ce numéro')}
 							on:click={() => retirerTelephone(i, ti)}
 						>
 							-
@@ -225,7 +229,7 @@
 				</div>
 			{/each}
 			<button type="button" class="btn btn-sm btn-outline" on:click={() => ajouterTelephone(i)}>
-				+ N° de téléphone
+				{$t('+ N° de téléphone')}
 			</button>
 		</div>
 	</svelte:fragment>
@@ -237,7 +241,7 @@
 			<span class="summary-loc">{m.telephones.filter((t) => t.trim()).join(' · ')}</span>
 		{/if}
 		{#if m.user_id}
-			<span class="summary-lien">&#x1F517; Inscrit lié</span>
+			<span class="summary-lien">&#x1F517; {$t('Inscrit lié')}</span>
 		{/if}
 	</svelte:fragment>
 </AnnuaireMembres>

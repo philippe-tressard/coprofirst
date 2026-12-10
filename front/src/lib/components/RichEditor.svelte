@@ -78,6 +78,11 @@
 	/**  Le bouton `</>` : corriger le HTML à la main. Réservé à l'administration,
 	 *   qui colle parfois un texte juridique déjà mis en forme. */
 	export let sourceHtml = false;
+	/**  La langue du CONTENU, quand elle n'est pas celle de l'écran : un texte
+	 *   juridique ou un descriptif de page saisis en français dans un écran en
+	 *   anglais (#3301). Posée sur la zone éditable seule — la barre d'outils
+	 *   reste dans la langue de l'écran. */
+	export let langue: string | undefined = undefined;
 
 	const dispatch = createEventDispatcher<{ change: string }>();
 
@@ -319,6 +324,7 @@
 	     attaché et reprend la valeur corrigée au retour. -->
 	<div
 		class="rich-content-editable"
+		lang={langue}
 		hidden={modeSource}
 		style="min-height:{minHeight}"
 		bind:this={editorEl}
@@ -327,6 +333,7 @@
 	{#if modeSource}
 		<textarea
 			class="rich-source"
+			lang={langue}
 			style="min-height:{minHeight}"
 			bind:value
 			aria-label={$t('Source HTML')}

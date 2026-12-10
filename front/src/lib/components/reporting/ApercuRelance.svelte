@@ -17,6 +17,7 @@
 	import PastillesRelances from './PastillesRelances.svelte';
 	import type { AffaireOuverte } from '#lib/api/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/** Les affaires cochées, dans l'ordre du tableau. */
 	export let affaires: AffaireOuverte[];
@@ -27,39 +28,43 @@
 	$: dejaRelancees = affaires.filter((a) => a.relances.length > 0);
 	$: premieres = affaires.filter((a) => a.relances.length === 0);
 	$: groupes = [
-		{ titre: 'Déjà relancées', liste: dejaRelancees },
-		{ titre: 'Première relance', liste: premieres },
+		{ titre: $t('Déjà relancées'), liste: dejaRelancees },
+		{ titre: $t('Première relance'), liste: premieres },
 	].filter((g) => g.liste.length);
 
+	/**  Le rang de la relance, tel que le COURRIEL le dit (`seed/emails/tickets.py`) : il
+	 *   part en français, son aperçu aussi (`lang="fr"`, #3301). */
 	function numero(a: AffaireOuverte): string {
 		return a.relances.length ? `Relance n°${a.relances.length + 1}` : '1ʳᵉ relance';
 	}
 </script>
 
 <section class="apercu" aria-labelledby="titre-apercu-relance">
-	<h3 id="titre-apercu-relance" class="intitule">Aperçu de la relance</h3>
+	<h3 id="titre-apercu-relance" class="intitule">{$t('Aperçu de la relance')}</h3>
 	<dl class="entete">
-		<dt>À</dt>
-		<dd>le syndic principal</dd>
-		<dt>Copie</dt>
-		<dd>les membres du conseil syndical</dd>
+		<dt>{$t('À')}</dt>
+		<dd>{$t('le syndic principal')}</dd>
+		<dt>{$t('Copie')}</dt>
+		<dd>{$t('les membres du conseil syndical')}</dd>
 	</dl>
 
 	{#if affaires.length === 0}
-		<p class="vide">Cochez au moins une affaire pour composer la relance.</p>
+		<p class="vide">{$t('Cochez au moins une affaire pour composer la relance.')}</p>
 	{:else}
 		{#each groupes as g (g.titre)}
 			<p class="groupe">{g.titre}{SEPARATEUR.tiret}{g.liste.length}</p>
 			<ul class="liste">
 				{#each g.liste as a (a.id)}
 					<li class="item" class:deja={a.relances.length > 0}>
-						<div class="item-tete">
+						<!--  🌐 Ce que le courriel dira de l'affaire — il part en français, son
+						      aperçu le dit (`lang="fr"`, #3301) ; l'habillage autour se traduit. -->
+						<div class="item-tete" lang="fr">
 							<strong>{a.numero}{SEPARATEUR.tiret}{a.titre}</strong>
 							<Badge teinte={a.relances.length ? 'badge-red' : 'badge-orange'}>{numero(a)}</Badge>
 							<BadgePerimetre libelle={a.perimetre_libelle} />
 						</div>
 						{#if a.relances.length}<PastillesRelances relances={a.relances} />{/if}
-						{#if a.apercu}<p class="texte clamp-rapport">{a.apercu}</p>{/if}
+						{#if a.apercu}<p class="texte clamp-rapport" lang="fr">{a.apercu}</p>{/if}
 					</li>
 				{/each}
 			</ul>
@@ -74,8 +79,12 @@
 			on:click={onEnvoyer}
 		>
 			{envoi
-				? 'Envoi…'
-				: `Envoyer la relance (${affaires.length} affaire${affaires.length > 1 ? 's' : ''})`}
+				? $t('Envoi…')
+				: $tn(
+						'Envoyer la relance ({n} affaire)',
+						'Envoyer la relance ({n} affaires)',
+						affaires.length,
+					)}
 		</button>
 	</div>
 </section>

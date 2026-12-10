@@ -15,6 +15,7 @@
 	import { aRole } from '#lib/stores/auth.ts';
 	import { configStore } from '#lib/stores/pageConfig.ts';
 	import { CLE_OPERATEUR_PAR_EXPLOITANT } from '#lib/portee.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let u: UtilisateurAdmin;
 	export let demander: (u: UtilisateurAdmin, role: string, action: 'ajouter' | 'retirer') => void;
@@ -27,7 +28,7 @@
 </script>
 
 {#if !u.actif}
-	<span class="muted inactif">Compte inactif</span>
+	<span class="muted inactif">{$t('Compte inactif')}</span>
 {:else}
 	<div class="action-row">
 		{#if g.conseil_syndical === 'ajouter'}
@@ -35,14 +36,14 @@
 				class="btn btn-outline btn-sm ajouter-cs"
 				on:click={() => demander(u, 'conseil_syndical', 'ajouter')}
 			>
-				+ CS
+				{$t('+ CS')}
 			</button>
 		{:else if g.conseil_syndical === 'retirer'}
 			<button
 				class="btn btn-outline btn-sm retirer"
 				on:click={() => demander(u, 'conseil_syndical', 'retirer')}
 			>
-				– CS
+				{$t('– CS')}
 			</button>
 		{/if}
 		{#if g.admin === 'ajouter'}
@@ -50,14 +51,14 @@
 				class="btn btn-outline btn-sm ajouter-admin"
 				on:click={() => demander(u, 'admin', 'ajouter')}
 			>
-				+ Admin
+				{$t('+ Admin')}
 			</button>
 		{:else if g.admin === 'retirer'}
 			<button
 				class="btn btn-outline btn-sm retirer"
 				on:click={() => demander(u, 'admin', 'retirer')}
 			>
-				– Admin
+				{$t('– Admin')}
 			</button>
 		{/if}
 		{#if g.operateur === 'ajouter'}
@@ -65,17 +66,17 @@
 				class="btn btn-outline btn-sm ajouter-operateur"
 				on:click={() => demander(u, 'operateur', 'ajouter')}
 			>
-				+ Opérateur
+				{$t('+ Opérateur')}
 			</button>
 		{:else if g.operateur === 'retirer'}
 			<button
 				class="btn btn-outline btn-sm retirer"
 				on:click={() => demander(u, 'operateur', 'retirer')}
 			>
-				– Opérateur
+				{$t('– Opérateur')}
 			</button>
 		{:else if parExploitant && aRole(u, 'operateur')}
-			<span class="muted">Opérateur désigné par l’exploitant</span>
+			<span class="muted">{$t('Opérateur désigné par l’exploitant')}</span>
 		{/if}
 	</div>
 {/if}

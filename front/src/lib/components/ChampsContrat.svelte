@@ -59,6 +59,7 @@
 	import { CONTRAT } from '#lib/entites/contrat.ts';
 	import { sectionPresente, type Etat } from '#lib/entites/types.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Le formulaire lié — l'écran porte l'état et l'enregistre. */
 	export let contratForm: FormulaireContratData;
@@ -80,9 +81,11 @@
 	//  et deux `id` identiques feraient pointer les deux `aria-labelledby` sur le
 	//  premier — un défaut qui ne se voit qu'au lecteur d'écran.
 	const idNotes = `contrat-notes-${++compteur}`;
-	const UNITES_DUREE = [
-		{ val: 'mois', label: 'mois' },
-		{ val: 'ans', label: 'ans' },
+	//  Les unités de la durée, dites dans la langue de l'écran (#3301) : la valeur reste
+	//  celle que le serveur attend (`mois`, `ans`).
+	$: UNITES_DUREE = [
+		{ val: 'mois', label: $t('mois') },
+		{ val: 'ans', label: $t('ans') },
 	];
 </script>
 
@@ -108,10 +111,10 @@
 <!--  ══ 2. RÉFÉRENCE ══ Le numéro du contrat, facultatif : plié. -->
 {#if sectionPresente(CONTRAT, etat, 'nature')}
 	<SectionFormulaire
-		titre="Référence"
+		titre={$t('Référence')}
 		pliable={pliageDe(CONTRAT, 'nature')}
 		valeurModifiee={!!contratForm.numero_contrat}
-		resume={contratForm.numero_contrat || 'aucune'}
+		resume={contratForm.numero_contrat || $t('aucune')}
 		pour="{idNotes}-numero"
 	>
 		<div class="field">
@@ -119,7 +122,7 @@
 				id="{idNotes}-numero"
 				type="text"
 				bind:value={contratForm.numero_contrat}
-				placeholder="N° du contrat"
+				placeholder={$t('N° du contrat')}
 			/>
 		</div>
 	</SectionFormulaire>
@@ -148,7 +151,7 @@
 	>
 		<div class="form-grid">
 			<label class="field">
-				<span>Début<EtoileRequis vide={!contratForm.date_debut} /></span><input
+				<span>{$t('Début')}<EtoileRequis vide={!contratForm.date_debut} /></span><input
 					type="date"
 					bind:value={contratForm.date_debut}
 					required
@@ -157,27 +160,27 @@
 			<!--  Un `<div>` et non un `<label>` : l'unité est un groupe de pastilles,
 			      et des boutons dans un label lui voleraient son clic (#1329). -->
 			<div class="field">
-				<label for="{idNotes}-duree">Durée initiale</label>
+				<label for="{idNotes}-duree">{$t('Durée initiale')}</label>
 				<div class="duo">
 					<input
 						id="{idNotes}-duree"
 						type="number"
 						min="1"
-						placeholder="Ex. 12"
+						placeholder={$t('Ex. 12')}
 						bind:value={contratForm.duree_initiale_valeur}
 					/>
 					<ChoixPastilles
 						options={UNITES_DUREE}
 						bind:valeur={contratForm.duree_initiale_unite}
 						tous={false}
-						libelle="Unité de la durée"
+						libelle={$t('Unité de la durée')}
 						radio="{idNotes}-unite"
 						defilante={false}
 					/>
 				</div>
 			</div>
 			<label class="field">
-				Prochaine visite<input type="date" bind:value={contratForm.prochaine_visite} />
+				{$t('Prochaine visite')}<input type="date" bind:value={contratForm.prochaine_visite} />
 			</label>
 		</div>
 		<!--  La fréquence SOUS la rangée des dates, comme sur une affaire d'entretien
@@ -195,25 +198,27 @@
 		      sur la carte du nouveau contrat, il ne se saisit pas (`utils/remplacement_contrat`). -->
 		<div class="form-grid">
 			<label class="field">
-				Résilié le<input
+				{$t('Résilié le')}<input
 					type="date"
 					min={contratForm.date_debut}
 					bind:value={contratForm.resilie_le}
 					aria-describedby="{idNotes}-resilie-aide"
 				/><span id="{idNotes}-resilie-aide" class="aide">
-					Le dernier jour du contrat. Il ne se reconduit plus, et le contrat qui le remplace peut
-					commencer le lendemain.
+					{$t(
+						'Le dernier jour du contrat. Il ne se reconduit plus, et le contrat qui le remplace peut commencer le lendemain.',
+					)}
 				</span>
 			</label>
 			{#if contratForm.resilie_le}
 				<label class="field">
-					Remplacé par<select bind:value={contratForm.remplace_par_id}>
-						<option value="">— Aucun —</option>
+					{$t('Remplacé par')}<select bind:value={contratForm.remplace_par_id}>
+						<option value="">{$t('— Aucun —')}</option>
 						{#each suites as c (c.id)}
 							<option value={String(c.id)}>
 								{c.libelle}{nomPrestataire(c.prestataire_id)
 									? ` — ${nomPrestataire(c.prestataire_id)}`
-									: ''} (dès le {fmtDateShort(c.date_debut)})
+									: ''}
+								{$t('(dès le {date})', { date: fmtDateShort(c.date_debut) })}
 							</option>
 						{/each}
 					</select>
@@ -235,7 +240,7 @@
 	>
 		<div class="field">
 			<select id="{idNotes}-prestataire" bind:value={contratForm.prestataire_id} required>
-				<option value="">— Sélectionner —</option>
+				<option value="">{$t('— Sélectionner —')}</option>
 				{#each prestataires as pr (pr.id)}<option value={String(pr.id)}>{pr.nom}</option>{/each}
 			</select>
 		</div>
@@ -257,8 +262,9 @@
 		bind:perimetre={contratForm.perimetre_cible}
 	>
 		<p class="aide" slot="aidePerimetre">
-			Ce que ce contrat entretient. Il apparaîtra dans le carnet d’entretien de ce périmètre{SEPARATEUR.tiret}et
-			dans celui de chacun des espaces qu’il contient.
+			{$t(
+				'Ce que ce contrat entretient. Il apparaîtra dans le carnet d’entretien de ce périmètre',
+			)}{SEPARATEUR.tiret}{$t('et dans celui de chacun des espaces qu’il contient.')}
 		</p>
 	</SectionPerimetre>
 {/if}
@@ -271,7 +277,7 @@
 	<SectionDescription
 		idPrefixe={idNotes}
 		pliable={pliageDe(CONTRAT, 'description')}
-		placeholder="Ce que couvre le contrat, ses points d’attention…"
+		placeholder={$t('Ce que couvre le contrat, ses points d’attention…')}
 		bind:valeur={contratForm.notes}
 	/>
 {/if}

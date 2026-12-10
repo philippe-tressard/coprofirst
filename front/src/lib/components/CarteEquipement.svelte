@@ -26,6 +26,7 @@
 	import { fmtNombre } from '#lib/utils.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import type { UsagesEquipement } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let equipement: Equipement;
 	export let expanded = false;
@@ -58,7 +59,7 @@
 <CarteModifiable
 	entite={EQUIPEMENT}
 	ancreId="equipement-{equipement.code}"
-	quoi="l’équipement"
+	quoi={$t('l’équipement')}
 	titre={equipement.libelle}
 	{classe}
 	{expanded}
@@ -67,7 +68,7 @@
 	peutArchiver={!equipement.systeme}
 	peutRestaurer
 	archive={retire}
-	titreRestaurer="Rendre à la saisie — l’équipement revient dans les sélecteurs"
+	titreRestaurer={$t('Rendre à la saisie — l’équipement revient dans les sélecteurs')}
 	{onBasculer}
 	{onModifier}
 	{onAnnuler}
@@ -75,12 +76,13 @@
 >
 	<svelte:fragment slot="tags">
 		{#if equipement.systeme}
-			<span class="badge badge-gray" title="Le code s’en sert : il ne se retire pas">
-				<Icon name="lock" size={12} /> Système
+			<span class="badge badge-gray" title={$t('Le code s’en sert : il ne se retire pas')}>
+				<Icon name="lock" size={12} />
+				{$t('Système')}
 			</span>
 		{/if}
 		{#if !equipement.pour_affaires}
-			<span class="badge badge-gray">Contrats seulement</span>
+			<span class="badge badge-gray">{$t('Contrats seulement')}</span>
 		{/if}
 		{#if lieux}<span class="badge badge-gray">{lieux}</span>{/if}
 	</svelte:fragment>
@@ -89,8 +91,8 @@
 		{#if total === 0}
 			<button
 				class="btn-icon-danger"
-				aria-label="Supprimer l’équipement"
-				title="Supprimer — plus rien ne le cite"
+				aria-label={$t('Supprimer l’équipement')}
+				title={$t('Supprimer — plus rien ne le cite')}
 				on:click|stopPropagation={onSupprimer}
 			>
 				<IconeAction icone="trash-2" />
@@ -105,11 +107,13 @@
 					<!--  La ligne est RÉSERVÉE pendant la lecture : la fiche ne saute pas
 					      quand le compte arrive, et l'attente se dit. -->
 					{#if !usages}
-						Recherche de ce qui le cite…
+						{$t('Recherche de ce qui le cite…')}
 					{:else}
-						<strong>Utilisé par</strong>
-						{fmtNombre(usages.contrats)} contrat(s){SEPARATEUR.point}{fmtNombre(usages.affaires)}
-						affaire(s){SEPARATEUR.point}{fmtNombre(usages.prestataires)} prestataire(s)
+						<strong>{$t('Utilisé par')}</strong>
+						{$t('{n} contrat(s)', { n: fmtNombre(usages.contrats) })}{SEPARATEUR.point}{$t(
+							'{n} affaire(s)',
+							{ n: fmtNombre(usages.affaires) },
+						)}{SEPARATEUR.point}{$t('{n} prestataire(s)', { n: fmtNombre(usages.prestataires) })}
 					{/if}
 				</p>
 			</ChampsEquipement>
@@ -120,9 +124,14 @@
 	<svelte:fragment slot="detail">
 		{#if equipement.description}<p class="description">{equipement.description}</p>{/if}
 		<p class="usages">
-			Code <code>{equipement.code}</code>{#if usages}{SEPARATEUR.tiret}utilisé par
-				{fmtNombre(usages.contrats)} contrat(s), {fmtNombre(usages.affaires)} affaire(s) et
-				{fmtNombre(usages.prestataires)} prestataire(s).{/if}
+			{$t('Code')} <code>{equipement.code}</code>{#if usages}{SEPARATEUR.tiret}{$t(
+					'utilisé par {contrats} contrat(s), {affaires} affaire(s) et {prestataires} prestataire(s).',
+					{
+						contrats: fmtNombre(usages.contrats),
+						affaires: fmtNombre(usages.affaires),
+						prestataires: fmtNombre(usages.prestataires),
+					},
+				)}{/if}
 		</p>
 	</svelte:fragment>
 </CarteModifiable>

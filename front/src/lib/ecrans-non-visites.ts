@@ -70,10 +70,14 @@ function sansPictogramme(libelle: string): string {
  * et le premier nom rencontré fait foi (un onglet de l'administration se replie sur `/admin`).
  *
  * @param idsReservees les pages que seul un rôle ouvre (`pages-roles.ts`).
+ * @param t la traduction de l'écran (`$t`, #3301) : le nom par défaut d'une page et
+ *   d'un onglet se traduit AVANT que le pictogramme en soit retiré ; sans elle, le
+ *   français de la table (l'auto-test). Structurelle, pour ne rien importer.
  */
 export function ecransDeclares(
 	pages: readonly PageLue[],
 	idsReservees: ReadonlySet<string> = new Set(),
+	t: (cle: string) => string = (cle) => cle,
 ): EcranDeclare[] {
 	const vus = new Map<string, EcranDeclare>();
 	const poser = (route: string, libelle: string, reserve: boolean) => {
@@ -82,9 +86,10 @@ export function ecransDeclares(
 	};
 	for (const p of pages) {
 		const reservee = idsReservees.has(p.id);
-		if (p.href) poser(p.href, p.navLabel, reservee);
+		const nom = t(p.navLabel);
+		if (p.href) poser(p.href, nom, reservee);
 		for (const o of p.onglets ?? []) {
-			const libelle = `${p.navLabel} › ${sansPictogramme(o.label)}`;
+			const libelle = `${nom} › ${sansPictogramme(t(o.label))}`;
 			const reserve = reservee || o.reserve !== undefined;
 			poser(o.route, libelle, reserve);
 			//  Un sous-onglet n'a pas de libellé dans la table : son dernier segment d'adresse le nomme.

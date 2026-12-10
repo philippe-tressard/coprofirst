@@ -41,11 +41,14 @@
   synchroniser.
 -->
 <script lang="ts">
+	import { t } from '#lib/i18n/index.ts';
+	//  Sans valeur, le libellé par défaut se traduit AU RENDU (`$t`), jamais à
+	//  l'initialisation : la langue peut changer après le montage (#3301).
 	/** Le bouton d'acceptation — « Accepter », « Valider → », « ✓ Approuver »… */
-	export let libelleAccepter = 'Accepter';
+	export let libelleAccepter: string | undefined = undefined;
 	/** Le bouton qui ouvre le motif — « Refuser », « ✗ Rejeter »… */
-	export let libelleRefuser = 'Refuser';
-	export let placeholderMotif = 'Motif du refus';
+	export let libelleRefuser: string | undefined = undefined;
+	export let placeholderMotif: string | undefined = undefined;
 	export let onAccepter: () => void;
 	/** Reçoit le motif saisi, vide si l'administrateur n'en a pas donné. */
 	export let onRefuser: (motif: string) => void;
@@ -59,14 +62,25 @@
 	}
 </script>
 
-<button class="btn btn-primary btn-sm" on:click={onAccepter}>{libelleAccepter}</button>
+<button class="btn btn-primary btn-sm" on:click={onAccepter}>
+	{libelleAccepter ?? $t('Accepter')}
+</button>
 {#if !ouvert}
-	<button class="btn btn-danger btn-sm" on:click={() => (ouvert = true)}>{libelleRefuser}</button>
+	<button class="btn btn-danger btn-sm" on:click={() => (ouvert = true)}>
+		{libelleRefuser ?? $t('Refuser')}
+	</button>
 {:else}
 	<div class="refus-inline">
-		<input type="text" class="input-sm" placeholder={placeholderMotif} bind:value={motif} />
-		<button class="btn btn-outline btn-sm" on:click={annuler}>Annuler</button>
-		<button class="btn btn-danger btn-sm" on:click={() => onRefuser(motif)}>Confirmer</button>
+		<input
+			type="text"
+			class="input-sm"
+			placeholder={placeholderMotif ?? $t('Motif du refus')}
+			bind:value={motif}
+		/>
+		<button class="btn btn-outline btn-sm" on:click={annuler}>{$t('Annuler')}</button>
+		<button class="btn btn-danger btn-sm" on:click={() => onRefuser(motif)}>
+			{$t('Confirmer')}
+		</button>
 	</div>
 {/if}
 

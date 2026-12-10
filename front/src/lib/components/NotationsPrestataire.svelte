@@ -59,6 +59,7 @@
 	import Badge from './Badge.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import IconeAction from './IconeAction.svelte';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/** Les notations de CE prestataire, déjà filtrées par l'appelant. */
 	export let notations: Notation[] = [];
@@ -103,7 +104,7 @@
 				cle: 'generaux',
 				date: null,
 				ticketId: null,
-				titre: 'Avis sans affaire',
+				titre: $t('Avis sans affaire'),
 				avis: ex.avis_generaux,
 			});
 		return l;
@@ -117,22 +118,26 @@
 
 	async function supprimer(n: Notation) {
 		const ok = await confirmer({
-			titre: 'Retirer cet avis',
+			titre: $t('Retirer cet avis'),
 			message:
-				`État « ${LIBELLE_ETAT[n.etat]} » de ${n.auteur_nom ?? 'un membre du CS'}` +
+				$t('État « {etat} » de {auteur}', {
+					etat: $t(LIBELLE_ETAT[n.etat]),
+					auteur: n.auteur_nom ?? $t('un membre du CS'),
+				}) +
 				(n.commentaire ? ` — « ${n.commentaire} »` : '') +
-				'\n\nLa suppression est définitive, et la moyenne du prestataire sera recalculée.',
-			libelleConfirmer: 'Retirer l’avis',
+				'\n\n' +
+				$t('La suppression est définitive, et la moyenne du prestataire sera recalculée.'),
+			libelleConfirmer: $t('Retirer l’avis'),
 			danger: true,
 		});
 		if (!ok) return;
 		try {
 			await prestApi.deleteNotation(n.id);
-			toast('success', 'Avis retiré.');
+			toast('success', $t('Avis retiré.'));
 			ouvert = null;
 			dispatch('supprimee', n.id);
 		} catch (e) {
-			toast('error', messageErreur(e, 'Suppression impossible'));
+			toast('error', messageErreur(e, $t('Suppression impossible')));
 		}
 	}
 </script>
@@ -143,13 +148,18 @@
 	      composent au même endroit : c'est la même notion, vue de deux
 	      distances. -->
 	{#if moyenne !== null}
-		<span class="not-badge badge" title="{fmtNombre(moyenne)}/5 ({nbAvis} avis)">
-			{LIBELLE_ETAT[etatDeMoyenne(moyenne)]}{SEPARATEUR.point}{fmtNombre(moyenne)}/5
+		<span
+			class="not-badge badge"
+			title={$t('{note}/5 ({n} avis)', { note: fmtNombre(moyenne), n: nbAvis })}
+		>
+			{$t(LIBELLE_ETAT[etatDeMoyenne(moyenne)])}{SEPARATEUR.point}{fmtNombre(moyenne)}/5
 		</span>
 	{/if}
 {:else if exercices.length}
 	<div class="not-liste">
-		<span class="detail-label">Avis du conseil syndical ({notations.length})</span>
+		<span class="detail-label">
+			{$t('Avis du conseil syndical ({n})', { n: notations.length })}
+		</span>
 		{#each exercices as ex (ex.annee)}
 			<div class="not-exercice">
 				<button
@@ -160,18 +170,21 @@
 						(exerciceOuvert = basculerUn(exerciceOuvert ?? null, ex.annee))}
 				>
 					<span class="chevron" aria-hidden="true">{exerciceOuvert === ex.annee ? '▾' : '▸'}</span>
-					<strong>Exercice {ex.libelle}</strong>
+					<strong>{$t('Exercice {libelle}', { libelle: ex.libelle })}</strong>
 					<span class="not-exercice-nombre">
-						{fmtNombre(ex.nb_interventions)}
-						{ex.nb_interventions > 1
-							? 'interventions'
-							: 'intervention'}{SEPARATEUR.point}{fmtNombre(ex.nb_notees)}
-						{ex.nb_notees > 1 ? 'notées' : 'notée'}
+						{$tn('{n} intervention', '{n} interventions', ex.nb_interventions, {
+							n: fmtNombre(ex.nb_interventions),
+						})}{SEPARATEUR.point}{$tn('{n} notée', '{n} notées', ex.nb_notees, {
+							n: fmtNombre(ex.nb_notees),
+						})}
 					</span>
 					<span class="not-exercice-compte">
 						{#each ETATS as e (e)}
 							{#if ex.compte[e]}
-								<Badge teinte={TEINTE_ETAT[e]}>{fmtNombre(ex.compte[e])} {LIBELLE_ETAT[e]}</Badge>
+								<Badge teinte={TEINTE_ETAT[e]}>
+									{fmtNombre(ex.compte[e])}
+									{$t(LIBELLE_ETAT[e])}
+								</Badge>
 							{/if}
 						{/each}
 					</span>
@@ -194,19 +207,28 @@
 											type="button"
 											class="not-etat-bouton"
 											aria-expanded={ouvert === n.id}
-											aria-label="{LIBELLE_ETAT[n.etat]} — {ouvert === n.id
-												? 'masquer'
-												: 'afficher'} l’avis de {n.auteur_nom ?? 'un membre du CS'}"
+											aria-label={ouvert === n.id
+												? $t('{etat} — masquer l’avis de {auteur}', {
+														etat: $t(LIBELLE_ETAT[n.etat]),
+														auteur: n.auteur_nom ?? $t('un membre du CS'),
+													})
+												: $t('{etat} — afficher l’avis de {auteur}', {
+														etat: $t(LIBELLE_ETAT[n.etat]),
+														auteur: n.auteur_nom ?? $t('un membre du CS'),
+													})}
 											on:click|stopPropagation={() => (ouvert = basculerUn(ouvert, n.id))}
 										>
 											<Badge teinte={TEINTE_ETAT[n.etat]}>
-												{LIBELLE_ETAT[n.etat]}<span class="chevron not-chevron" aria-hidden="true">
+												{$t(LIBELLE_ETAT[n.etat])}<span
+													class="chevron not-chevron"
+													aria-hidden="true"
+												>
 													{ouvert === n.id ? '▾' : '▸'}
 												</span>
 											</Badge>
 										</button>
 									{:else}
-										<span class="not-non-notee">non notée</span>
+										<span class="not-non-notee">{$t('non notée')}</span>
 									{/each}
 								</span>
 							</div>
@@ -220,8 +242,10 @@
 												<button
 													type="button"
 													class="btn-icon-danger"
-													title="Retirer cet avis"
-													aria-label="Retirer l’avis de {n.auteur_nom ?? 'ce membre'}"
+													title={$t('Retirer cet avis')}
+													aria-label={$t('Retirer l’avis de {auteur}', {
+														auteur: n.auteur_nom ?? $t('ce membre'),
+													})}
 													on:click|stopPropagation={() => supprimer(n)}
 												>
 													<IconeAction icone="trash-2" />

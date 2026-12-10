@@ -15,7 +15,12 @@
  */
 import type { ExecutionTache, ExecutionTelemetrie } from '#lib/api/index.ts';
 import { fmtDatetime } from '#lib/date.ts';
-import { champDe, fmtOctets } from '#lib/utils.ts';
+import { champDe, fmtNombre, fmtOctets } from '#lib/utils.ts';
+import type { Traduire, TraduirePluriel } from '#lib/i18n/index.ts';
+
+/** La traduction de l'écran (`$t`, `$tn`, #3301) : les titres restent en français ici et
+ *  se traduisent au rendu ; une valeur composée la reçoit. */
+export type Traducteurs = { t: Traduire; tn: TraduirePluriel };
 
 //  Taille DB et Détail ne sont renseignés que par la maintenance applicative.
 //  Ils ne sont PAS structurellement vides : ils l'étaient parce qu'aucun
@@ -54,8 +59,8 @@ export const totalPurges = (l: ExecutionTache): number =>
 
 //  « 1 jour · 0 mois » — le pluriel suit le nombre de JOURS, comme dans la
 //  carte d'origine ; les mois gardent leur forme courte.
-export const fmtAgrege = (l: ExecutionTelemetrie): string =>
-	`${l.jours_agreges} jour${l.jours_agreges > 1 ? 's' : ''} · ${l.mois_agreges} mois`;
+export const fmtAgrege = (l: ExecutionTelemetrie, { t, tn }: Traducteurs): string =>
+	`${tn('{n} jour', '{n} jours', l.jours_agreges, { n: fmtNombre(l.jours_agreges) })} · ${t('{n} mois', { n: fmtNombre(l.mois_agreges) })}`;
 
 /**
  *  Les clés du « Détail » que l'écran sait dire en français — celles des
@@ -73,8 +78,14 @@ const LIBELLES_DETAIL: Record<string, string> = {
 };
 
 /** Une liste se compte (ses lignes se lisent dans leur propre carte), un booléen se dit. */
-const valeurDetail = (v: unknown): string =>
-	Array.isArray(v) ? String(v.length) : typeof v === 'boolean' ? (v ? 'oui' : 'non') : String(v);
+const valeurDetail = (v: unknown, t: Traduire): string =>
+	Array.isArray(v)
+		? String(v.length)
+		: typeof v === 'boolean'
+			? v
+				? t('oui')
+				: t('non')
+			: String(v);
 
 /**
  *  Les colonnes de l'historique d'une tâche — **une seule écriture**.
@@ -93,7 +104,7 @@ const valeurDetail = (v: unknown): string =>
 export const COLONNES: {
 	titre: string;
 	visible?: (lignes: ExecutionTache[]) => boolean;
-	valeur?: (l: ExecutionTache) => string;
+	valeur?: (l: ExecutionTache, tr: Traducteurs) => string;
 	style?: string;
 }[] = [
 	{ titre: 'Date', valeur: (l) => fmtDatetime(l.cree_le) },
@@ -112,13 +123,13 @@ export const COLONNES: {
 	{
 		titre: 'Événements agrégés',
 		visible: (lg) => aValeur(lg, 'jours_agreges'),
-		valeur: (l) => ('jours_agreges' in l ? fmtAgrege(l) : '—'),
+		valeur: (l, tr) => ('jours_agreges' in l ? fmtAgrege(l, tr) : '—'),
 		style: 'color:var(--color-text-muted)',
 	},
 	{
 		titre: 'Purges',
 		visible: (lg) => aPurges(lg),
-		valeur: (l) => `${totalPurges(l)} lignes`,
+		valeur: (l, { tn }) => tn('{n} ligne', '{n} lignes', totalPurges(l)),
 		style: 'color:var(--color-text-muted)',
 	},
 	{
@@ -140,12 +151,15 @@ export const COLONNES: {
 	{
 		titre: 'Détail',
 		visible: (lg) => aValeur(lg, 'details'),
-		valeur: (l) =>
+		valeur: (l, { t }) =>
 			'details' in l && l.details
 				? Object.entries(l.details)
 						//  Une LISTE se compte ici : les constats des contrôles de
 						//  fiabilité se lisent en entier dans leur propre carte.
-						.map(([k, v]) => `${LIBELLES_DETAIL[k] ?? k} : ${valeurDetail(v)}`)
+						.map(
+							([k, v]) =>
+								`${Object.hasOwn(LIBELLES_DETAIL, k) ? t(LIBELLES_DETAIL[k]) : k} : ${valeurDetail(v, t)}`,
+						)
 						.join(' · ')
 				: '—',
 		style: 'font-size:.72rem;color:var(--color-text-muted)',
@@ -182,8 +196,8 @@ const LIBELLES_RESULTAT: Record<string, string> = {
 	en_cours: 'En cours',
 };
 
-export const libelleResultat = (statut: string | null | undefined): string =>
-	statut ? (LIBELLES_RESULTAT[statut] ?? statut) : '—';
+export const libelleResultat = (statut: string | null | undefined, t: Traduire): string =>
+	statut ? (Object.hasOwn(LIBELLES_RESULTAT, statut) ? t(LIBELLES_RESULTAT[statut]) : statut) : '—';
 
 /** Celles qui ont quelque chose à montrer pour ce jeu de lignes. */
 export const colonnesVisibles = (lignes: ExecutionTache[]) =>

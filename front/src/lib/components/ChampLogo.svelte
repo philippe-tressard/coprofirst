@@ -30,6 +30,7 @@
 	import { tenter } from '#lib/erreurs.ts';
 	import { confirmer } from '#lib/confirmation.ts';
 	import { NOM_PLATEFORME } from '#lib/plateforme.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	const CLES: Record<VarianteLogo, CleLogo> = { clair: 'site_logo', sombre: 'site_logo_sombre' };
 
@@ -56,8 +57,8 @@
 					variante,
 					(await configApi.televerserLogo(fichier, variante))[CLES[variante]] ?? null,
 				),
-			'Logo enregistré',
-			'Logo refusé',
+			$t('Logo enregistré'),
+			$t('Logo refusé'),
 		);
 		envoi = null;
 	}
@@ -66,15 +67,19 @@
 		const oui = await confirmer(
 			variante === 'clair'
 				? {
-						titre: 'Retirer le logo',
-						message: `Le logo de la résidence sera supprimé, et celui de ${NOM_PLATEFORME} reprendra sa place partout.`,
-						libelleConfirmer: 'Retirer',
+						titre: $t('Retirer le logo'),
+						message: $t(
+							'Le logo de la résidence sera supprimé, et celui de {plateforme} reprendra sa place partout.',
+							{ plateforme: NOM_PLATEFORME },
+						),
+						libelleConfirmer: $t('Retirer'),
 					}
 				: {
-						titre: 'Retirer le logo sur fond sombre',
-						message:
+						titre: $t('Retirer le logo sur fond sombre'),
+						message: $t(
 							'Ce dessin sera supprimé : sur un fond sombre, le logo de la résidence s’affichera de nouveau tel quel.',
-						libelleConfirmer: 'Retirer',
+						),
+						libelleConfirmer: $t('Retirer'),
 					},
 		);
 		if (!oui) return;
@@ -83,7 +88,7 @@
 				await configApi.supprimerLogo(variante);
 				poser(variante, null);
 			},
-			variante === 'clair' ? 'Logo neutre rétabli' : 'Logo sur fond sombre retiré',
+			variante === 'clair' ? $t('Logo neutre rétabli') : $t('Logo sur fond sombre retiré'),
 		);
 	}
 </script>
@@ -91,7 +96,9 @@
 <div class="champ-large logos">
 	<div class="field">
 		<!--  Seul, c'est « le logo » ; à côté de sa variante, on dit sur quel fond. -->
-		<label for="logo-residence">{logo ? 'Logo sur fond normal' : 'Logo de la résidence'}</label>
+		<label for="logo-residence">
+			{logo ? $t('Logo sur fond normal') : $t('Logo de la résidence')}
+		</label>
 		<!--  Une RANGÉE, alignée à gauche : `.field` empile et étire ses enfants, et
 	      le bouton s'étalait sur toute la largeur comme un champ. -->
 		<div class="logo-gestes">
@@ -101,7 +108,7 @@
 				<ImageUpload
 					id="logo-residence"
 					currentUrl={configApi.logoUrl(256, logo)}
-					label="Changer le logo"
+					label={$t('Changer le logo')}
 					accept="image/png,image/jpeg"
 					previewSize="96px"
 					uploading={envoi === 'clair'}
@@ -110,26 +117,27 @@
 			{/key}
 			{#if logo}
 				<button type="button" class="btn btn-outline btn-sm" on:click={() => retirer('clair')}>
-					Revenir au logo neutre
+					{$t('Revenir au logo neutre')}
 				</button>
 			{/if}
 		</div>
 		<span class="aide">
-			PNG ou JPEG, 2 Mo au plus, carré de préférence (512 px). Il remplace l’icône du menu et de
-			l’écran de connexion, devient l’icône de l’onglet et de l’application installée, et figure sur
-			les documents et en tête des courriels. Sans logo, celui de {NOM_PLATEFORME}.
+			{$t(
+				'PNG ou JPEG, 2 Mo au plus, carré de préférence (512 px). Il remplace l’icône du menu et de l’écran de connexion, devient l’icône de l’onglet et de l’application installée, et figure sur les documents et en tête des courriels. Sans logo, celui de {plateforme}.',
+				{ plateforme: NOM_PLATEFORME },
+			)}
 		</span>
 	</div>
 
 	{#if logo}
 		<div class="field">
-			<label for="logo-residence-sombre">Logo sur fond sombre</label>
+			<label for="logo-residence-sombre">{$t('Logo sur fond sombre')}</label>
 			<div class="logo-gestes">
 				{#key `${logo}/${logoSombre}`}
 					<ImageUpload
 						id="logo-residence-sombre"
 						currentUrl={configApi.logoUrl(256, logoSombre || logo, 'sombre')}
-						label={logoSombre ? 'Changer le logo' : 'Ajouter un logo'}
+						label={logoSombre ? $t('Changer le logo') : $t('Ajouter un logo')}
 						accept="image/png"
 						previewSize="96px"
 						fondSombre
@@ -139,16 +147,17 @@
 				{/key}
 				{#if logoSombre}
 					<button type="button" class="btn btn-outline btn-sm" on:click={() => retirer('sombre')}>
-						Retirer
+						{$t('Retirer')}
 					</button>
 				{/if}
 			</div>
 			<span class="aide">
-				Facultatif. Le même dessin en traits clairs, sur fond transparent (PNG, 2 Mo au plus). Il
-				remplace le logo partout où le fond est sombre : le site au thème sombre, l’en-tête des
-				courriels, de la fiche arrivant et des affiches de hall, le manuel.
-				{#if !logoSombre}L’aperçu montre ce qui s’y affiche aujourd’hui : le logo tel quel, avec son
-					fond.{/if}
+				{$t(
+					'Facultatif. Le même dessin en traits clairs, sur fond transparent (PNG, 2 Mo au plus). Il remplace le logo partout où le fond est sombre : le site au thème sombre, l’en-tête des courriels, de la fiche arrivant et des affiches de hall, le manuel.',
+				)}
+				{#if !logoSombre}{$t(
+						'L’aperçu montre ce qui s’y affiche aujourd’hui : le logo tel quel, avec son fond.',
+					)}{/if}
 			</span>
 		</div>
 	{/if}

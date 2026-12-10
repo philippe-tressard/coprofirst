@@ -10,25 +10,26 @@
 	import PanneauTelemetrie from '#lib/components/PanneauTelemetrie.svelte';
 	import { fmtDuree, fmtNombre } from '#lib/utils.ts';
 	import type { SyntheseDurees } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let durees: SyntheseDurees;
 	export let periode: string;
 	/** Section dépliée ? L'onglet décide, et reçoit `basculer` (`PanneauTelemetrie`). */
 	export let ouvert = false;
 
-	const LIBELLES = {
-		chargement: 'Ouverture du site',
-		navigation: 'Passage d’un écran à l’autre',
-		donnees: 'Données affichées',
+	$: LIBELLES = {
+		chargement: $t('Ouverture du site'),
+		navigation: $t('Passage d’un écran à l’autre'),
+		donnees: $t('Données affichées'),
 	} as const;
 </script>
 
 <PanneauTelemetrie
-	titre="⏱️ Durées d’affichage"
+	titre={$t('⏱️ Durées d’affichage')}
 	{periode}
 	{ouvert}
 	vide={!durees.indicateurs.length}
-	videLibelle="aucune mesure"
+	videLibelle={$t('aucune mesure')}
 	on:basculer
 >
 	{#if durees.indicateurs.length}
@@ -36,9 +37,9 @@
 			<table class="table">
 				<thead>
 					<tr>
-						<th>Mesure</th><th class="nombre">Médiane</th><th class="nombre">
-							3 sur 4 en moins de
-						</th><th class="nombre">Mesures</th>
+						<th>{$t('Mesure')}</th><th class="nombre">{$t('Médiane')}</th>
+						<th class="nombre">{$t('3 sur 4 en moins de')}</th>
+						<th class="nombre">{$t('Mesures')}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -53,12 +54,13 @@
 				</tbody>
 			</table>
 		</div>
-		<h4 class="sous-titre">Les écrans les plus lents</h4>
+		<h4 class="sous-titre">{$t('Les écrans les plus lents')}</h4>
 		<div class="table-wrap">
 			<table class="table">
 				<thead>
 					<tr>
-						<th>Page</th><th class="nombre">3 sur 4 en moins de</th><th class="nombre">Mesures</th>
+						<th>{$t('Page')}</th><th class="nombre">{$t('3 sur 4 en moins de')}</th>
+						<th class="nombre">{$t('Mesures')}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -78,10 +80,10 @@
 	{/if}
 	<svelte:fragment slot="pied">
 		<p>
-			Mesuré dans le navigateur de chacun. « Ouverture » et « passage » s’arrêtent à l’écran prêt ;
-			« Données affichées » part du même instant et va jusqu’à ses données principales posées, sur
-			les écrans de premier niveau. Les comptes qui ont refusé la mesure d’audience n’envoient rien.
-			Conservation : 30 jours.
+			{$t(
+				'Mesuré dans le navigateur de chacun. « Ouverture » et « passage » s’arrêtent à l’écran prêt ; « Données affichées » part du même instant et va jusqu’à ses données principales posées, sur les écrans de premier niveau. Les comptes qui ont refusé la mesure d’audience n’envoient rien.',
+			)}
+			{$t('Conservation : 30 jours.')}
 		</p>
 	</svelte:fragment>
 </PanneauTelemetrie>

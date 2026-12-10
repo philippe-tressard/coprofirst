@@ -17,6 +17,7 @@
 	import { fmtNombre, fmtPartEnPourcent } from '#lib/utils.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import type { PageTelemetrie } from '#lib/api/index.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let pages: PageTelemetrie[] = [];
 
@@ -42,16 +43,16 @@
 </script>
 
 {#if pages.length > 0}
-	<PanneauTelemetrie titre="🏆 Top pages" niveau="bloc">
+	<PanneauTelemetrie titre={$t('🏆 Top pages')} niveau="bloc">
 		<div class="table-wrap">
 			<table class="table">
 				<thead>
 					<tr>
-						<th>Page</th>
-						<th class="num">Vues</th>
-						<th class="num">Utilisateurs</th>
+						<th>{$t('Page')}</th>
+						<th class="num">{$t('Vues')}</th>
+						<th class="num">{$t('Utilisateurs')}</th>
 						<th class="num">%</th>
-						{#if plusieursCanaux}<th>Accès</th>{/if}
+						{#if plusieursCanaux}<th>{$t('Accès')}</th>{/if}
 					</tr>
 				</thead>
 				<tbody>
@@ -70,7 +71,9 @@
 				<tfoot>
 					<tr class="total">
 						<td>
-							Total{SEPARATEUR.tiret}{fmtNombre(pages.length)} page{pages.length > 1 ? 's' : ''}
+							{$t('Total')}{SEPARATEUR.tiret}{$tn('{n} page', '{n} pages', pages.length, {
+								n: fmtNombre(pages.length),
+							})}
 						</td>
 						<td class="num">{fmtNombre(totalVues)}</td>
 						<td class="num-attenue">
@@ -79,7 +82,9 @@
 						      là où il n'y en a qu'une. Le nombre réel d'utilisateurs distincts
 						      est celui de l'indicateur en tête d'écran. -->
 							<span
-								title="La somme des utilisateurs par page compterait plusieurs fois la même personne. Le nombre d'utilisateurs distincts est donné par l'indicateur « Utilisateurs » en haut de cette page."
+								title={$t(
+									"La somme des utilisateurs par page compterait plusieurs fois la même personne. Le nombre d'utilisateurs distincts est donné par l'indicateur « Utilisateurs » en haut de cette page.",
+								)}
 							>
 								—
 							</span>
@@ -95,17 +100,22 @@
 		<svelte:fragment slot="pied">
 			{#if vuesNonAttribuees > 0}
 				<p>
-					Dont <strong>{fmtNombre(vuesNonAttribuees)}</strong> vue{vuesNonAttribuees > 1 ? 's' : ''}
-					non rattachée{vuesNonAttribuees > 1 ? 's' : ''} à un utilisateur{SEPARATEUR.tiret}enregistrée{vuesNonAttribuees >
-					1
-						? 's'
-						: ''}
-					avant l'ouverture de la session ou après son expiration. C'est ce qui explique l'écart avec
-					le tableau « Utilisateurs les plus actifs ».
+					{$t('Dont')} <strong>{fmtNombre(vuesNonAttribuees)}</strong>
+					{$tn(
+						'vue non rattachée à un utilisateur',
+						'vues non rattachées à un utilisateur',
+						vuesNonAttribuees,
+					)}{SEPARATEUR.tiret}{$tn(
+						"enregistrée avant l'ouverture de la session ou après son expiration. C'est ce qui explique l'écart avec le tableau « Utilisateurs les plus actifs ».",
+						"enregistrées avant l'ouverture de la session ou après son expiration. C'est ce qui explique l'écart avec le tableau « Utilisateurs les plus actifs ».",
+						vuesNonAttribuees,
+					)}
 				</p>
 			{/if}
 			<p>
-				Les pourcentages se rapportent aux vues des pages listées ci-dessus, pas au total du site.
+				{$t(
+					'Les pourcentages se rapportent aux vues des pages listées ci-dessus, pas au total du site.',
+				)}
 			</p>
 		</svelte:fragment>
 	</PanneauTelemetrie>

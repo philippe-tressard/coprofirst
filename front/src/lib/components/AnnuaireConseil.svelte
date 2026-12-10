@@ -124,15 +124,20 @@
 		const remplacer =
 			actuel === -1 ||
 			(await confirmer({
-				titre: 'Remplacer le président',
-				message: `Un président existe déjà (${await nomSaisiImmediat(membresCS[actuel])}).\n\nVoulez-vous remplacer par ${nouveau} ?`,
-				libelleConfirmer: 'Remplacer',
+				titre: $t('Remplacer le président'),
+				message:
+					$t('Un président existe déjà ({actuel}).', {
+						actuel: await nomSaisiImmediat(membresCS[actuel]),
+					}) +
+					'\n\n' +
+					$t('Voulez-vous remplacer par {nouveau} ?', { nouveau }),
+				libelleConfirmer: $t('Remplacer'),
 			}));
 		if (remplacer && actuel !== -1)
 			membresCS[actuel] = { ...membresCS[actuel], est_president: false };
 		membresCS[i] = { ...membresCS[i], est_president: remplacer };
 		membresCS = [...membresCS];
-		if (remplacer) toast('info', `${nouveau} est maintenant président du CS`);
+		if (remplacer) toast('info', $t('{nom} est maintenant président du CS', { nom: nouveau }));
 	}
 
 	/**
@@ -156,22 +161,32 @@
 	{envoyer}
 	{surNom}
 	accent={(m) => (m.est_president ? 'president' : null)}
-	libelleAjout="+ Nouveau membre CS"
+	libelleAjout={$t('+ Nouveau membre CS')}
 >
 	<svelte:fragment slot="entete" let:enregistrement let:enregistrer>
 		{#if enTeteEdite}
 			<div class="form-grid largeur-saisie entete-conseil">
 				<label class="field">
-					Voté en AG
-					<input type="number" min="2000" max="2099" placeholder="ex. 2024" bind:value={agAnnee} />
+					{$t('Voté en AG')}
+					<input
+						type="number"
+						min="2000"
+						max="2099"
+						placeholder={$t('ex. 2024')}
+						bind:value={agAnnee}
+					/>
 				</label>
 				<label class="field">
-					Date de l'AG
+					{$t("Date de l'AG")}
 					<input type="date" bind:value={agDate} />
 				</label>
 				<label class="field">
-					URL communauté WhatsApp
-					<input type="url" placeholder="https://chat.whatsapp.com/..." bind:value={whatsappUrl} />
+					{$t('URL communauté WhatsApp')}
+					<input
+						type="url"
+						placeholder={$t('https://chat.whatsapp.com/...')}
+						bind:value={whatsappUrl}
+					/>
 				</label>
 				<!--  🔴 `PiedFormulaire` (12/09/2026) — cf. `EnteteSyndic` : cette rangée
 				      était une copie du pied commun sous une autre classe, divergente
@@ -181,19 +196,21 @@
 					soumission={false}
 					petit
 					on:enregistre={async () =>
-						(enTeteEdite = !(await enregistrer('Conseil Syndical enregistré')))}
+						(enTeteEdite = !(await enregistrer($t('Conseil Syndical enregistré'))))}
 					on:annule={() => (enTeteEdite = false)}
 				/>
 			</div>
 		{:else}
 			<div class="header-summary">
 				<span>
-					{agAnnee ? `AG ${agAnnee}` : 'Année AG non renseignée'}{agDate
+					{agAnnee ? $t('AG {annee}', { annee: agAnnee }) : $t('Année AG non renseignée')}{agDate
 						? ` · ${fmtDateShort(agDate)}`
 						: ''}
 				</span>
 				{#if whatsappUrl}<span class="lien-whatsapp">
-						{SEPARATEUR.point}<a href={whatsappUrl} target="_blank" rel="noopener">WhatsApp</a>
+						{SEPARATEUR.point}<a href={whatsappUrl} target="_blank" rel="noopener">
+							{$t('WhatsApp')}
+						</a>
 					</span>{/if}
 				<ActionsMembre barre={false} onModifier={() => (enTeteEdite = true)} />
 			</div>
@@ -205,16 +222,16 @@
 		      Site » (23/09/2026, signalé à l'écran) — et une seule fois : le
 		      Président paraissait deux fois, ici et dans le résumé. -->
 		{#if m.est_gestionnaire_site}
-			<span class="summary-role-badge" title="Gestionnaire du Site">
-				&#x1F3E2; Gestionnaire du Site
+			<span class="summary-role-badge" title={$t('Gestionnaire du Site')}>
+				{$t('🏢 Gestionnaire du Site')}
 			</span>
 		{/if}
 		{#if m.est_president}
 			<span
 				class="summary-role-badge summary-role-badge-president"
-				title="Président du Conseil Syndical"
+				title={$t('Président du Conseil Syndical')}
 			>
-				&#x1F451; Président
+				{$t('👑 Président')}
 			</span>
 		{/if}
 	</svelte:fragment>
@@ -230,7 +247,7 @@
 					checked={membresCS[i].est_president}
 					on:change={() => surPresident(i)}
 				/>
-				<span>Président du Conseil Syndical</span>
+				<span>{$t('Président du Conseil Syndical')}</span>
 			</label>
 		</div>
 	</svelte:fragment>
@@ -246,7 +263,7 @@
 			<span class="summary-loc">&#x1F4CD; {localisationMembre(m, $t)}</span>
 		{/if}
 		{#if m.user_id}
-			<span class="summary-lien">&#x1F517; Inscrit lié</span>
+			<span class="summary-lien">&#x1F517; {$t('Inscrit lié')}</span>
 		{/if}
 	</svelte:fragment>
 </AnnuaireMembres>

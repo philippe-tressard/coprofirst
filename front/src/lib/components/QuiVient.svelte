@@ -12,6 +12,7 @@
 	import { fmtNombre, fmtPourcent } from '#lib/utils.ts';
 	import PanneauTelemetrie from '#lib/components/PanneauTelemetrie.svelte';
 	import type { Adoption, LigneAdoption } from '#lib/api/index.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/** `null` : la vue ne sait pas qui est venu (Total) — la section, vide, ne se déplie pas. */
 	export let adoption: Adoption | null;
@@ -23,9 +24,9 @@
 	$: groupes = (
 		adoption
 			? [
-					{ titre: 'Par profil', lignes: adoption.par_profil },
-					{ titre: 'Par type de résident', lignes: adoption.par_type },
-					{ titre: 'Par bâtiment', lignes: adoption.par_batiment },
+					{ titre: $t('Par profil'), lignes: adoption.par_profil },
+					{ titre: $t('Par type de résident'), lignes: adoption.par_type },
+					{ titre: $t('Par bâtiment'), lignes: adoption.par_batiment },
 				]
 			: []
 	) satisfies { titre: string; lignes: LigneAdoption[] }[];
@@ -34,19 +35,19 @@
 </script>
 
 <PanneauTelemetrie
-	titre="👥 Qui vient"
+	titre={$t('👥 Qui vient')}
 	periode={adoption?.periode ?? ''}
 	{ouvert}
 	{vide}
 	videLibelle={adoption
-		? 'aucun compte mesuré'
-		: 'au-delà de 12 mois, on ne sait plus qui est venu'}
+		? $t('aucun compte mesuré')
+		: $t('au-delà de 12 mois, on ne sait plus qui est venu')}
 	on:basculer
 >
 	<div class="table-wrap">
 		<table class="table">
 			<thead>
-				<tr><th></th><th class="nombre">Venus / comptes</th><th class="nombre">%</th></tr>
+				<tr><th></th><th class="nombre">{$t('Venus / comptes')}</th><th class="nombre">%</th></tr>
 			</thead>
 			{#if adoption}
 				<tbody>
@@ -77,11 +78,16 @@
 	</div>
 	<svelte:fragment slot="pied">
 		<p>
-			Un compte est « venu » s’il a ouvert au moins une page sur la période. Un compte peut avoir
-			plusieurs profils : leurs lignes ne s’additionnent pas.
+			{$t(
+				'Un compte est « venu » s’il a ouvert au moins une page sur la période. Un compte peut avoir plusieurs profils : leurs lignes ne s’additionnent pas.',
+			)}
 			{#if adoption?.refus}
-				{fmtNombre(adoption.refus)} compte{adoption.refus > 1 ? 's ont' : ' a'} refusé la mesure d’audience
-				: exclu{adoption.refus > 1 ? 's' : ''} du calcul.
+				{$tn(
+					'{n} compte a refusé la mesure d’audience : exclu du calcul.',
+					'{n} comptes ont refusé la mesure d’audience : exclus du calcul.',
+					adoption.refus,
+					{ n: fmtNombre(adoption.refus) },
+				)}
 			{/if}
 		</p>
 	</svelte:fragment>

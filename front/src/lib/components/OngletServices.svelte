@@ -31,6 +31,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import BadgeEtatService from '#lib/components/BadgeEtatService.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/**  La page tient la configuration lue au chargement : elle y reporte la bascule. */
 	export let apresBascule: (cle: string, valeur: string) => void = () => {};
@@ -59,7 +60,12 @@
 		try {
 			await configApi.save({ [s.cle_actif]: valeur });
 			apresBascule(s.cle_actif, valeur);
-			toast('success', `${s.libelle} : ${active ? 'activé' : 'coupé'}.`);
+			toast(
+				'success',
+				active
+					? $t('{service} : activé.', { service: s.libelle })
+					: $t('{service} : coupé.', { service: s.libelle }),
+			);
 		} catch (e) {
 			toast('error', messageErreur(e));
 		} finally {
@@ -82,14 +88,16 @@
 			<p class="config-section-intro">{s.description}</p>
 			{#if s.manque.length}
 				<p class="manque">
-					Il manque {s.manque.join(', ')} : le service est activé mais ne peut pas fonctionner.
+					{$t('Il manque {manque} : le service est activé mais ne peut pas fonctionner.', {
+						manque: s.manque.join(', '),
+					})}
 				</p>
 			{/if}
 			<dl class="faits">
-				<dt>Si on le coupe</dt>
+				<dt>{$t('Si on le coupe')}</dt>
 				<dd>{s.perte}</dd>
 				{#if s.plafond}
-					<dt>Plafond</dt>
+					<dt>{$t('Plafond')}</dt>
 					<dd>{s.plafond}</dd>
 				{/if}
 			</dl>
@@ -102,19 +110,20 @@
 							disabled={enCours === s.code || (!s.autorise && s.etat === 'coupe')}
 							on:change={(e) => basculer(s, e.currentTarget.checked)}
 						/>
-						Activé
+						{$t('Activé')}
 					</label>
 					{#if !s.autorise}
 						<p class="aide refus">{s.refus}</p>
 					{/if}
 				{:else}
-					<p class="aide">Ne se coupe pas d'ici.</p>
+					<p class="aide">{$t("Ne se coupe pas d'ici.")}</p>
 				{/if}
 				<!--  Un service sans autre réglage que sa case (le décor des fêtes, #2312)
 				      se règle ici même : un lien vers cet onglet ne mènerait nulle part. -->
 				{#if s.onglet !== 'services'}
 					<a class="reglages" href="/admin?onglet={s.onglet}">
-						Réglages <Icon name="chevron-right" size={15} />
+						{$t('Réglages')}
+						<Icon name="chevron-right" size={15} />
 					</a>
 				{/if}
 			</div>

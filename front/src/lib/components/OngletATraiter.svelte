@@ -33,6 +33,7 @@
 		type User,
 	} from '#lib/api/index.ts';
 	import DemandesSuppressionATraiter from '#lib/components/DemandesSuppressionATraiter.svelte';
+	import DemandesProfilATraiter from '#lib/components/DemandesProfilATraiter.svelte';
 	import { badgeRole, badgeStatut, libelleRole, LIBELLES_STATUT_ABREGE } from '#lib/roles.ts';
 	import { typeAccesLabel } from '#lib/types-acces.ts';
 	import { basculer } from '#lib/accordeon.ts';
@@ -96,7 +97,7 @@
 	async function refuserCompte(id: number, motif: string) {
 		try {
 			await adminApi.traiterCompte(id, { action: 'refuser', motif });
-			toast('info', 'Compte refusé.');
+			toast('info', $t('Compte refusé.'));
 			comptes = comptes.filter((c) => c.user.id !== id);
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -146,7 +147,7 @@
 	async function accepterCommande(id: number) {
 		try {
 			if (!(await accepterCommandeAcces(id))) return;
-			toast('success', 'Commande acceptée.');
+			toast('success', $t('Commande acceptée.'));
 			commandes = commandes.filter((c) => c.id !== id);
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -156,32 +157,8 @@
 	async function refuserCommande(id: number, motif: string) {
 		try {
 			await refuserCommandeAcces(id, motif);
-			toast('info', 'Commande refusée.');
+			toast('info', $t('Commande refusée.'));
 			commandes = commandes.filter((c) => c.id !== id);
-		} catch (e) {
-			toast('error', messageErreur(e));
-		}
-	}
-
-	//  Demandes de modification de profil
-	async function approuverDemande(id: number) {
-		try {
-			const { annonce } = await adminApi.traiterDemandeProfil(id, { action: 'approuver' });
-			toast(annonce.ton, annonce.texte);
-			demandesProfil = demandesProfil.filter((d) => d.id !== id);
-		} catch (e) {
-			toast('error', messageErreur(e));
-		}
-	}
-
-	async function rejeterDemande(id: number, motif: string) {
-		try {
-			const { annonce } = await adminApi.traiterDemandeProfil(id, {
-				action: 'rejeter',
-				motif_refus: motif || null,
-			});
-			toast(annonce.ton, annonce.texte);
-			demandesProfil = demandesProfil.filter((d) => d.id !== id);
 		} catch (e) {
 			toast('error', messageErreur(e));
 		}
@@ -189,7 +166,7 @@
 </script>
 
 <SectionRepliee
-	titre="Comptes en attente"
+	titre={$t('Comptes en attente')}
 	compte={compteDe(comptes, comptesLoading, erreurComptes)}
 	ouvert={ouverte === 'comptes'}
 	surBascule={() => (ouverte = basculer(ouverte, 'comptes'))}
@@ -200,18 +177,17 @@
 			chargement={comptesLoading}
 			erreur={erreurComptes}
 			vide={comptes.length === 0}
-			titreErreur="Impossible d’afficher les comptes en attente"
-			titreVide="Aucun compte en attente"
-			messageVide="Tous les comptes ont été traités."
+			titreErreur={$t('Impossible d’afficher les comptes en attente')}
+			titreVide={$t('Aucun compte en attente')}
+			messageVide={$t('Tous les comptes ont été traités.')}
 		/>
 	{:else}
 		<div class="card">
 			<table class="table">
 				<thead>
 					<tr>
-						<th>Nom</th><th>Statut</th><th>Rôle(s)</th><th>Bât.</th><th>Lots import</th><th>
-							Inscription
-						</th><th>Actions</th>
+						<th>{$t('Nom')}</th><th>{$t('Statut')}</th><th>{$t('Rôle(s)')}</th><th>{$t('Bât.')}</th>
+						<th>{$t('Lots import')}</th><th>{$t('Inscription')}</th><th>{$t('Actions')}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -222,19 +198,18 @@
 								{u.nom_affiche}
 								{#if u.statut === 'locataire' && u.nom_proprietaire}
 									<div class="precision">
-										&#x1F464; Prop. : {u.nom_proprietaire}
+										{$t('👤 Prop. : {nom}', { nom: u.nom_proprietaire })}
 									</div>
 								{/if}
-								{#if (u.statut === 'aidant' || u.statut === 'mandataire') && u.nom_aide}
+								{#if (u.statut === 'aidant' || u.statut === 'mandataire') && u.nom_aide_affiche}
 									<div class="precision">
-										&#x1F464; Aidé : {u.prenom_aide}
-										{u.nom_aide}
+										{$t('👤 Aidé : {nom}', { nom: u.nom_aide_affiche })}
 									</div>
 								{/if}
 							</td>
 							<td>
 								<Badge teinte={badgeStatut(u.statut)}>
-									{LIBELLES_STATUT_ABREGE[u.statut] ?? u.statut}
+									{$t(LIBELLES_STATUT_ABREGE[u.statut] ?? u.statut)}
 								</Badge>
 							</td>
 							<td>
@@ -251,12 +226,16 @@
 								{#if item.lots_prevus > 0}
 									<span
 										class="badge badge-green"
-										title="{fmtNombre(item.lots_prevus)} lot(s) trouvé(s) dans l'import"
+										title={$t("{n} lot(s) trouvé(s) dans l'import", {
+											n: fmtNombre(item.lots_prevus),
+										})}
 									>
 										✓ {fmtNombre(item.lots_prevus)}
 									</span>
 								{:else if u.statut?.startsWith('copropriétaire')}
-									<span class="badge badge-orange" title="Pas trouvé dans l'import Lots">⚠ 0</span>
+									<span class="badge badge-orange" title={$t("Pas trouvé dans l'import Lots")}>
+										⚠ 0
+									</span>
 								{:else}
 									<span class="muted">—</span>
 								{/if}
@@ -265,7 +244,7 @@
 							<td>
 								<div class="action-row">
 									<AccepterRefuser
-										libelleAccepter="Valider →"
+										libelleAccepter={$t('Valider →')}
 										onAccepter={() => openCompteValidation(item)}
 										onRefuser={(motif) => refuserCompte(u.id, motif)}
 									/>
@@ -290,7 +269,9 @@
 											<ValidationCompte
 												utilisateur={u}
 												precision={(cvModal?.lotsPrevus ?? 0) > 0
-													? `${cvModal?.lotsPrevus} lot(s) détecté(s) dans l'import`
+													? $t("{n} lot(s) détecté(s) dans l'import", {
+															n: cvModal?.lotsPrevus ?? 0,
+														})
 													: ''}
 												enCours={cvSubmitting}
 												bind:nouvelArrivant={cvNewArrivant}
@@ -312,7 +293,7 @@
 </SectionRepliee>
 
 <SectionRepliee
-	titre="Commandes d'accès"
+	titre={$t("Commandes d'accès")}
 	compte={compteDe(commandes, commandesLoading, erreurCommandes)}
 	ouvert={ouverte === 'acces'}
 	surBascule={() => (ouverte = basculer(ouverte, 'acces'))}
@@ -323,21 +304,24 @@
 			chargement={commandesLoading}
 			erreur={erreurCommandes}
 			vide={commandes.length === 0}
-			titreErreur="Impossible d’afficher les commandes d’accès"
-			titreVide="Aucune commande en attente"
-			messageVide="Toutes les demandes d’accès ont été traitées."
+			titreErreur={$t('Impossible d’afficher les commandes d’accès')}
+			titreVide={$t('Aucune commande en attente')}
+			messageVide={$t('Toutes les demandes d’accès ont été traitées.')}
 		/>
 	{:else}
 		<div class="card">
 			<table class="table">
 				<thead>
-					<tr><th>Utilisateur</th><th>Type</th><th>Lot</th><th>Date</th><th>Actions</th></tr>
+					<tr>
+						<th>{$t('Utilisateur')}</th><th>{$t('Type')}</th><th>{$t('Lot')}</th>
+						<th>{$t('Date')}</th><th>{$t('Actions')}</th>
+					</tr>
 				</thead>
 				<tbody>
 					{#each commandes as cmd (cmd.id)}
 						<tr>
 							<td class="nom-compte">#{cmd.user_id}</td>
-							<td><span class="badge badge-blue">{typeAccesLabel(cmd.type)}</span></td>
+							<td><span class="badge badge-blue">{$t(typeAccesLabel(cmd.type))}</span></td>
 							<td class="muted">{cmd.lot_id ?? ''}</td>
 							<td class="text-muted-sm">{fmt(cmd.cree_le)}</td>
 							<td>
@@ -357,7 +341,7 @@
 </SectionRepliee>
 
 <SectionRepliee
-	titre="Demandes de profil"
+	titre={$t('Demandes de profil')}
 	compte={compteDe(demandesProfil, demandesProfilLoading, erreurDemandesProfil)}
 	ouvert={ouverte === 'demandes_profil'}
 	surBascule={() => (ouverte = basculer(ouverte, 'demandes_profil'))}
@@ -368,74 +352,18 @@
 			chargement={demandesProfilLoading}
 			erreur={erreurDemandesProfil}
 			vide={demandesProfil.length === 0}
-			titreErreur="Impossible d’afficher les demandes de profil"
-			titreVide="Aucune demande en attente"
-			messageVide="Toutes les demandes de modification de profil ont été traitées."
+			titreErreur={$t('Impossible d’afficher les demandes de profil')}
+			titreVide={$t('Aucune demande en attente')}
+			messageVide={$t('Toutes les demandes de modification de profil ont été traitées.')}
 		/>
 	{:else}
-		<div class="card">
-			<table class="table">
-				<thead>
-					<tr>
-						<th>Résident</th><th>Statut actuel</th><th>Bâtiment actuel</th><th>
-							Changement souhaité
-						</th><th>Motif</th><th>Date</th><th>Actions</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each demandesProfil as d (d.id)}
-						<tr>
-							<td>
-								<div class="demandeur">{d.utilisateur_nom}</div>
-								<div class="text-muted-sm">
-									{d.utilisateur_email}
-								</div>
-							</td>
-							<td>
-								<span class="valeur">
-									{(d.statut_actuel && LIBELLES_STATUT_ABREGE[d.statut_actuel]) ??
-										d.statut_actuel ??
-										'—'}
-								</span>
-							</td>
-							<td><span class="valeur">{d.batiment_actuel ?? '—'}</span></td>
-							<td>
-								{#if d.statut_souhaite}
-									<div class="valeur">
-										Type : <strong>
-											{LIBELLES_STATUT_ABREGE[d.statut_souhaite] ?? d.statut_souhaite}
-										</strong>
-									</div>
-								{/if}
-								{#if d.batiment_nom_souhaite}
-									<div class="valeur">
-										Bât. : <strong>{d.batiment_nom_souhaite}</strong>
-									</div>
-								{/if}
-							</td>
-							<td class="motif-demande">{d.motif ?? '—'}</td>
-							<td class="text-muted-md">{fmt(d.cree_le)}</td>
-							<td>
-								<div class="action-row">
-									<AccepterRefuser
-										libelleAccepter="✓ Approuver"
-										libelleRefuser="✗ Rejeter"
-										onAccepter={() => approuverDemande(d.id)}
-										onRefuser={(motif) => rejeterDemande(d.id, motif)}
-									/>
-								</div>
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+		<DemandesProfilATraiter bind:demandes={demandesProfil} />
 	{/if}
 </SectionRepliee>
 
 <!-- La quatrième file (#2699) : une personne demande l'effacement de son compte. -->
 <SectionRepliee
-	titre="Suppressions de compte"
+	titre={$t('Suppressions de compte')}
 	compte={compteDe(demandesSuppression, demandesSuppressionLoading, erreurDemandesSuppression)}
 	ouvert={ouverte === 'suppressions'}
 	surBascule={() => (ouverte = basculer(ouverte, 'suppressions'))}
@@ -446,9 +374,9 @@
 			chargement={demandesSuppressionLoading}
 			erreur={erreurDemandesSuppression}
 			vide={demandesSuppression.length === 0}
-			titreErreur="Impossible d’afficher les demandes de suppression"
-			titreVide="Aucune demande en attente"
-			messageVide="Toutes les demandes de suppression de compte ont été traitées."
+			titreErreur={$t('Impossible d’afficher les demandes de suppression')}
+			titreVide={$t('Aucune demande en attente')}
+			messageVide={$t('Toutes les demandes de suppression de compte ont été traitées.')}
 		/>
 	{:else}
 		<DemandesSuppressionATraiter bind:demandes={demandesSuppression} />
@@ -477,17 +405,5 @@
 		display: flex;
 		gap: 0.25rem;
 		flex-wrap: wrap;
-	}
-	.demandeur {
-		font-weight: 600;
-	}
-	.valeur {
-		font-size: var(--fs-md);
-	}
-	.motif-demande {
-		font-size: var(--fs-md);
-		color: var(--color-text-muted);
-		max-width: 140px;
-		white-space: pre-wrap;
 	}
 </style>

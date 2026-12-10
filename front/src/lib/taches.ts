@@ -1,4 +1,5 @@
 import { parAttribut } from '#lib/table-statuts.ts';
+import type { Traduire } from '#lib/i18n/index.ts';
 
 //  Nom de chaque tâche planifiée — SOURCE UNIQUE.
 //
@@ -138,3 +139,46 @@ const { libelle, aide, classe } = parAttribut(STATUTS_TACHE);
 export const LIBELLE_STATUT: Record<string, string> = libelle;
 export const AIDE_STATUT: Record<string, string> = aide;
 export const CLASSE_STATUT: Record<string, string> = classe;
+
+//  Ce que fait une tâche, quand sa ligne seule ne le dit pas. Repris des deux
+//  cartes supprimées avec #299 : elles faisaient double emploi pour
+//  l'historique, mais portaient ces informations-là, et rien d'autre ne les
+//  donnait. Les supprimer sans les déplacer aurait perdu la seule mention du
+//  lieu de stockage des archives. Sorti de `TachesPlanifiees` le 10/12/2026
+//  (#3301) : il se traduit au rendu, et l'écran passait le plafond de modularité.
+export const AIDE_TACHE: Record<string, string> = {
+	backup: 'Stockage des archives : /backups, dans le conteneur de l’API',
+	telemetrie:
+		'Automatique chaque nuit à 2 h. Agrège les événements bruts en données ' +
+		'journalières puis mensuelles, et purge les données expirées.',
+	//  Pas de sous-ligne par nœud : le poste l'exécute, et le nœud nommé est
+	//  celui d'où vient l'archive du jour (`_TACHES_HORS_DES_NOEUDS`).
+	export_hors_site:
+		'Lancée depuis le poste, pas par un nœud. Le nœud affiché est celui d’où vient ' +
+		'l’archive du jour ; les archives de l’autre nœud sont rattrapées au même passage.',
+};
+
+/*  ── Ce que l'écran en DIT, traduit au rendu (#3301) ──────────────────────────
+    Les tables restent en français : elles sont publiées aux clients
+    (`tables-clients.json`), et une table de module ne se traduit jamais à sa
+    portée. `t` est la traduction de l'écran (`$t`) ; un code inconnu de la table
+    reste tel quel — il se voit. `Object.hasOwn`, jamais `in` : « constructor » est
+    « dans » tout objet, et `t()` recevrait une fonction. */
+
+/** Le nom d'une tâche planifiée. */
+export const nomTache = (tache: string, t: Traduire): string =>
+	Object.hasOwn(LIBELLE_TACHE, tache) ? t(LIBELLE_TACHE[tache]) : tache;
+
+/** Le bouton qui la lance : ce qu'il FAIT (`LIBELLE_ACTION`), sinon « Lancer <nom> ». */
+export const libelleBoutonTache = (tache: string, t: Traduire): string =>
+	Object.hasOwn(LIBELLE_ACTION, tache)
+		? t(LIBELLE_ACTION[tache])
+		: t('Lancer {tache}', { tache: nomTache(tache, t).toLowerCase() });
+
+/** Le libellé d'un statut de tâche. */
+export const libelleStatutTache = (statut: string, t: Traduire): string =>
+	Object.hasOwn(LIBELLE_STATUT, statut) ? t(LIBELLE_STATUT[statut]) : statut;
+
+/** L'aide d'un statut de tâche — vide pour un statut inconnu. */
+export const aideStatutTache = (statut: string, t: Traduire): string =>
+	Object.hasOwn(AIDE_STATUT, statut) ? t(AIDE_STATUT[statut]) : '';

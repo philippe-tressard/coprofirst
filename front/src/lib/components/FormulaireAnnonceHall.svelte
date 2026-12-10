@@ -44,6 +44,7 @@
 	import type { SourceAffiche } from '#lib/api/index.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import type { AhFormat } from '#lib/annonces-hall.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	//  Liés en deux sens : la page porte leur cycle de vie.
 	export let titre = '';
@@ -176,13 +177,13 @@
 	<EtatListe compact erreur={erreurPubs} />
 {:else if pubs.length}
 	<div class="field">
-		<label for="ah-source">Pré-remplir depuis le fil d'actualité</label>
+		<label for="ah-source">{$t("Pré-remplir depuis le fil d'actualité")}</label>
 		<select
 			id="ah-source"
 			value={sourceId}
 			on:change={(e) => onPrefill((e.currentTarget as HTMLSelectElement).value)}
 		>
-			<option value="">— Saisie libre —</option>
+			<option value="">{$t('— Saisie libre —')}</option>
 			<!--  📌 sur les épinglées : sans lui, une actualité vieille de trois mois
 			      apparaîtrait au milieu des récentes sans qu'on comprenne pourquoi —
 			      elle est là PARCE QU'elle est épinglée, et ça se dit (10/09/2026). -->
@@ -199,11 +200,13 @@
 		</select>
 	</div>
 	<p class="aide">
-		Reprend le titre, le contenu et le périmètre de l'élément{SEPARATEUR.tiret}et ses images s'il
-		s'agit d'une actualité. Tout reste modifiable ci-dessous : l'affiche est indépendante de son
-		origine. Toutes les <strong>actualités, affaires et événements</strong> encore au fil sont
-		proposées, les
-		<strong>épinglés</strong> (📌) en tête ; les archivés et les contenus confidentiels ne le sont pas.
+		{$t("Reprend le titre, le contenu et le périmètre de l'élément")}{SEPARATEUR.tiret}{$t(
+			"et ses images s'il s'agit d'une actualité. Tout reste modifiable ci-dessous : l'affiche est indépendante de son origine. Toutes les",
+		)}
+		<strong>{$t('actualités, affaires et événements')}</strong>
+		{$t('encore au fil sont proposées, les')}
+		<strong>{$t('épinglés')}</strong>
+		{$t('(📌) en tête ; les archivés et les contenus confidentiels ne le sont pas.')}
 	</p>
 	<hr class="separateur-prefill" />
 {/if}
@@ -211,20 +214,20 @@
 <!--  1. Titre. `SectionFormulaire` porte le filet discret qui sépare les
       sections — celui de Tickets, demandé à l'écran le 18/08/2026. La section
       n'ayant qu'UN champ, son titre EST le libellé du champ (R3). -->
-<SectionFormulaire premiere titre="Titre" requis rempli={!!titre?.trim()} pour="ah-titre">
+<SectionFormulaire premiere titre={$t('Titre')} requis rempli={!!titre?.trim()} pour="ah-titre">
 	<div class="field champ-large">
 		<input
 			id="ah-titre"
 			type="text"
 			bind:value={titre}
 			maxlength="120"
-			placeholder="Ex : Coupure d'eau — mardi 4 août"
+			placeholder={$t("Ex : Coupure d'eau — mardi 4 août")}
 		/>
 	</div>
 </SectionFormulaire>
 
 <!--  2. Champs spécifiques : le format de l'affiche. -->
-<SectionFormulaire titre="Format">
+<SectionFormulaire titre={$t('Format')}>
 	<!--  🔴 `Pastille`, PAS `<button class="pill">` (18/08/2026, signalé à l'écran :
 	      « le format est illisible »). En sortant ce balisage de la page, j'y ai laissé
 	      `.pill` et `.pill-active` : les pastilles sont parties NUES en production —
@@ -243,16 +246,18 @@
 	</div>
 	<p class="aide">
 		{#if format === 'auto'}
-			Le plus petit format qui accueille le texte et les photos est retenu, pour occuper le moins de
-			place possible dans l'afficheur du hall. Sous l'A4, des pointillés de découpe sont tracés sur
-			l'affiche.
+			{$t(
+				"Le plus petit format qui accueille le texte et les photos est retenu, pour occuper le moins de place possible dans l'afficheur du hall. Sous l'A4, des pointillés de découpe sont tracés sur l'affiche.",
+			)}
 		{:else}
-			Format imposé{SEPARATEUR.tiret}le message sera mis en page en {format.toUpperCase()}.
+			{$t('Format imposé')}{SEPARATEUR.tiret}{$t('le message sera mis en page en {format}.', {
+				format: format.toUpperCase(),
+			})}
 		{/if}
-		<strong>Prévu : {formatPrevu}</strong>
-		{#if imageSeule}{SEPARATEUR.tiret}photo seule, ajustée à la zone sous le titre.
+		<strong>{$t('Prévu : {format}', { format: formatPrevu })}</strong>
+		{#if imageSeule}{SEPARATEUR.tiret}{$t('photo seule, ajustée à la zone sous le titre.')}
 		{:else}
-			({longueur} caractère{longueur > 1 ? 's' : ''}{SEPARATEUR.tiret}titre et message)
+			({$tn('{n} caractère', '{n} caractères', longueur)}{SEPARATEUR.tiret}{$t('titre et message')})
 		{/if}
 	</p>
 </SectionFormulaire>
@@ -271,7 +276,9 @@
 	      que ce champ bouge, sans que rien ne le signale. Elle ne dit donc plus que ce
 	      dont elle répond : à quoi sert le périmètre. L'envoi se lit là où il se
 	      décide — dans la section Diffusion, qui porte sa propre aide. -->
-	<p class="aide" slot="aidePerimetre">Imprimé sur l'affiche : il dit où elle doit être posée.</p>
+	<p class="aide" slot="aidePerimetre">
+		{$t("Imprimé sur l'affiche : il dit où elle doit être posée.")}
+	</p>
 </SectionPerimetre>
 
 <!--  6. Description — le texte affiché sur l'affiche (#1089, arbitré le 20/09/2026).
@@ -281,7 +288,7 @@
 <SectionDescription
 	idPrefixe="ah"
 	requis={photos.length === 0}
-	placeholder="Rédigez l'annonce telle qu'elle sera affichée…"
+	placeholder={$t("Rédigez l'annonce telle qu'elle sera affichée…")}
 	bind:valeur={message}
 	assistant={contexteAssistant('annonce de hall', { Périmètre: $perimetreContexte(perimetre) })}
 	bind:titreObjet={titre}
@@ -292,7 +299,7 @@
       n'accepte que des photos, et l'aide le dit. Écrit en clair, et non lu dans
       `SECTIONS_LIBELLE` : l'affiche est HORS cadre (`lint:intitules-section`),
       et lire la table la ferait juger comme une entité déclarée. -->
-<SectionFormulaire titre="Pièces jointes" pour="ah-photos">
+<SectionFormulaire titre={$t('Pièces jointes')} pour="ah-photos">
 	<!--  7. Photos. Le champ n'écrit PAS son intitulé : la section le porte déjà,
 	     et `FichiersUpload` en pose un par défaut (« Photos ») — on lisait donc le
 	     mot deux fois, en deux typographies. C'est la règle que `SectionFormulaire`
@@ -308,9 +315,10 @@
 		on:change={onPhotosChange}
 	/>
 	<p class="aide">
-		Des photos, {maxPhotos} au maximum, entières (jamais rognées). Avec une description, elles se placent
-		en pied d'affiche et le texte reste l'élément central ; sans description, elles occupent toute la
-		zone sous le titre. Une affiche avec photo ne descend jamais sous l'{formatMinPhotos}.
+		{$t(
+			"Des photos, {max} au maximum, entières (jamais rognées). Avec une description, elles se placent en pied d'affiche et le texte reste l'élément central ; sans description, elles occupent toute la zone sous le titre. Une affiche avec photo ne descend jamais sous l'{format}.",
+			{ max: maxPhotos, format: formatMinPhotos },
+		)}
 	</p>
 </SectionFormulaire>
 
@@ -342,15 +350,17 @@
 	bind:cs={envoyerCs}
 	bind:auteur={envoyerAuteur}
 	{auteurNom}
-	aideWhatsapp="Le groupe reçoit le titre, le message et un lien vers l'actualité d'origine — jamais le PDF."
+	aideWhatsapp={$t(
+		"Le groupe reçoit le titre, le message et un lien vers l'actualité d'origine — jamais le PDF.",
+	)}
 	demanderApercu={brouillonApercu}
 	envoiEnCours={saving}
 	on:envoyer={() => onCreer()}
 />
 <p class="aide">
-	L'affiche est générée dans tous les cas et reste téléchargeable depuis l'historique. Le conseil
-	syndical reçoit le PDF en pièce jointe, pour impression{SEPARATEUR.tiret}et seuls les conseillers
-	du périmètre visé sont prévenus.
+	{$t(
+		"L'affiche est générée dans tous les cas et reste téléchargeable depuis l'historique. Le conseil syndical reçoit le PDF en pièce jointe, pour impression",
+	)}{SEPARATEUR.tiret}{$t('et seuls les conseillers du périmètre visé sont prévenus.')}
 </p>
 
 <div class="form-actions">
@@ -360,7 +370,7 @@
 		disabled={!valide || apercuLoading}
 		on:click={onApercu}
 	>
-		{apercuLoading ? 'Génération…' : 'Aperçu'}
+		{apercuLoading ? $t('Génération…') : $t('Aperçu')}
 	</button>
 	<!--  🔴 « Générer une affiche » (18/08/2026, demandé à l'écran : « Créer et
 	      envoyer au CS me semble bizarre »). Le bouton nommait le DESTINATAIRE et le
@@ -372,7 +382,7 @@
 	      retrouvera dans une liste, il FABRIQUE un document à imprimer. Même
 	      famille que les imports, déjà hors périmètre de la règle. -->
 	<button type="button" class="btn btn-primary" disabled={!valide || saving} on:click={soumettre}>
-		{saving ? 'Génération…' : 'Générer une affiche'}
+		{saving ? $t('Génération…') : $t('Générer une affiche')}
 	</button>
 </div>
 

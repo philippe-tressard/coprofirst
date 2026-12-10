@@ -34,6 +34,7 @@
 		TYPES_PRESTATAIRE,
 		type FiltresPrestataires,
 	} from '#lib/prestataires.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let filtres: FiltresPrestataires;
 	/** Combien l'annuaire en montre — porté par la pastille retenue de chaque rangée. */
@@ -44,23 +45,23 @@
 	<ChampRecherche
 		id="recherche-prestataires"
 		bind:valeur={filtres.recherche}
-		placeholder="Nom, métier, équipement, contact, téléphone…"
-		dans="nom, métier, catégorie, téléphone, e-mail, adresse, description et contacts"
+		placeholder={$t('Nom, métier, équipement, contact, téléphone…')}
+		dans={$t('nom, métier, catégorie, téléphone, e-mail, adresse, description et contacts')}
 	/>
 	<ChoixPastilles
-		options={TYPES_PRESTATAIRE}
+		options={TYPES_PRESTATAIRE.map((o) => ({ ...o, label: $t(o.label), desc: $t(o.desc) }))}
 		bind:valeur={filtres.type}
 		avecDetail
 		compte={affiches}
-		libelle="Catégorie"
+		libelle={$t('Catégorie')}
 		libelleDevant
 	/>
 	<!--  Le CADRE, séparé du métier (#1444) : il se lit sur les contrats actifs. -->
 	<ChoixPastilles
-		options={FILTRES_CONTRAT}
+		options={FILTRES_CONTRAT.map((o) => ({ ...o, label: $t(o.label) }))}
 		bind:valeur={filtres.contrat}
 		compte={affiches}
-		libelle="Contrat"
+		libelle={$t('Contrat')}
 		libelleDevant
 	/>
 </ReglagesListe>

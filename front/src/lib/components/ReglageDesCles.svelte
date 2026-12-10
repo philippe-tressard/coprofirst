@@ -17,6 +17,7 @@
 	import { lotsAdmin, type CleDeChargesReglee } from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { fmtNombre } from '#lib/utils.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	let cles: CleDeChargesReglee[] = [];
 	let chargement = true;
@@ -27,7 +28,7 @@
 		try {
 			cles = await lotsAdmin.cles();
 		} catch (e) {
-			erreur = messageErreur(e, 'Impossible de lire les clés de charges');
+			erreur = messageErreur(e, $t('Impossible de lire les clés de charges'));
 		} finally {
 			chargement = false;
 		}
@@ -38,7 +39,7 @@
 		try {
 			const reglee = await lotsAdmin.reglerCle(cle.id, champs);
 			cles = cles.map((c) => (c.id === reglee.id ? reglee : c));
-			toast('success', `« ${reglee.libelle} » enregistrée`);
+			toast('success', $t('« {cle} » enregistrée', { cle: reglee.libelle }));
 		} catch (e) {
 			toast('error', messageErreur(e));
 			cles = [...cles];
@@ -49,14 +50,17 @@
 </script>
 
 <section class="card config-section">
-	<h2 class="config-section-title"><Icon name="file-text" size={17} />Clés de charges</h2>
+	<h2 class="config-section-title"><Icon name="file-text" size={17} />{$t('Clés de charges')}</h2>
 	<p class="config-section-intro muted">
-		Ce que le règlement ne dit pas : si le syndic appelle la clé en ce moment, et son libellé sur
-		l’appel de fonds. « Mes lots » s’aligne ainsi sur ce que le copropriétaire reçoit.
+		{$t(
+			'Ce que le règlement ne dit pas : si le syndic appelle la clé en ce moment, et son libellé sur l’appel de fonds. « Mes lots » s’aligne ainsi sur ce que le copropriétaire reçoit.',
+		)}
 	</p>
-	<EtatListe {chargement} {erreur} titreErreur="Impossible d’afficher les clés de charges">
+	<EtatListe {chargement} {erreur} titreErreur={$t('Impossible d’afficher les clés de charges')}>
 		{#if cles.length === 0}
-			<p class="muted">Aucune clé : elles entrent avec l’état descriptif (Admin › Imports).</p>
+			<p class="muted">
+				{$t('Aucune clé : elles entrent avec l’état descriptif (Admin › Imports).')}
+			</p>
 		{:else}
 			<ul class="cles">
 				{#each cles as c (c.id)}
@@ -73,15 +77,15 @@
 								disabled={enCours === c.id}
 								on:change={(e) => regler(c, { appelee: e.currentTarget.checked })}
 							/>
-							Appelée par le syndic
+							{$t('Appelée par le syndic')}
 						</label>
 						<div class="field">
-							<label for="cle-syndic-{c.id}">Sur l’appel de fonds</label>
+							<label for="cle-syndic-{c.id}">{$t('Sur l’appel de fonds')}</label>
 							<input
 								id="cle-syndic-{c.id}"
 								type="text"
 								value={c.libelle_syndic ?? ''}
-								placeholder="Libellé de la ligne chez le syndic"
+								placeholder={$t('Libellé de la ligne chez le syndic')}
 								disabled={enCours === c.id}
 								on:change={(e) => regler(c, { libelle_syndic: e.currentTarget.value })}
 							/>
