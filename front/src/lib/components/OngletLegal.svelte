@@ -174,10 +174,15 @@
 	<p class="muted intro-texte">
 		{$t('Contenu affiché sur')} <code lang="fr">/mentions-legales</code>.
 	</p>
-	<!--  Le texte juridique lui-même reste en français, et le dit (#3303). -->
-	<div lang="fr">
-		<RichEditor bind:value={siteConfig.mentions_legales} minHeight="380px" titres sourceHtml />
-	</div>
+	<!--  Le texte juridique lui-même reste en français, et le dit (#3303) ; la barre
+	      de l'éditeur suit la langue de l'écran. -->
+	<RichEditor
+		bind:value={siteConfig.mentions_legales}
+		minHeight="380px"
+		titres
+		sourceHtml
+		langue="fr"
+	/>
 </section>
 <hr class="separateur-section" />
 <section class="card config-section">
@@ -187,14 +192,13 @@
 	<p class="muted intro-texte">
 		{$t('Contenu affiché sur')} <code lang="fr">/politique-de-confidentialite</code>.
 	</p>
-	<div lang="fr">
-		<RichEditor
-			bind:value={siteConfig.politique_confidentialite}
-			minHeight="380px"
-			titres
-			sourceHtml
-		/>
-	</div>
+	<RichEditor
+		bind:value={siteConfig.politique_confidentialite}
+		minHeight="380px"
+		titres
+		sourceHtml
+		langue="fr"
+	/>
 </section>
 <div class="form-actions">
 	<button class="btn btn-primary" on:click={enregistrer} disabled={siteSaving}>

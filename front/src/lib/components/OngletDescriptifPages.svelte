@@ -195,7 +195,7 @@
 				<button class="page-row-btn" on:click={() => togglePage(pg.id)} type="button">
 					<span class="page-row-icon"><Icon name={pg.icone || 'help-circle'} size={16} /></span>
 					<span class="page-nom">{$t(pg.nom)}</span>
-					<span class="ref-desc muted">{stripHtml(pg.descriptif)}</span>
+					<span class="ref-desc muted" lang="fr">{stripHtml(pg.descriptif)}</span>
 					<span class="chevron" class:open={pageOuverte === pg.id}>›</span>
 				</button>
 			</div>
@@ -222,7 +222,7 @@
 							</label>
 							<label class="field">
 								{$t('Description')}
-								<RichEditor bind:value={pg.descriptif} minHeight="80px" />
+								<RichEditor bind:value={pg.descriptif} minHeight="80px" langue="fr" />
 								<span class="aide">
 									{$t(
 										'Sous-titre affiché sous le titre de page. Mise en forme riche supportée (gras, italique, listes, liens).',
@@ -242,7 +242,7 @@
 											</label>
 											<label class="field">
 												{$t('Descriptif')}
-												<RichEditor bind:value={o.descriptif} minHeight="56px" />
+												<RichEditor bind:value={o.descriptif} minHeight="56px" langue="fr" />
 											</label>
 										</div>
 									{/each}

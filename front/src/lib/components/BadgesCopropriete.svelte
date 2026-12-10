@@ -348,7 +348,6 @@
 		<ChoixPastilles
 			options={TYPES.map((o) => ({ ...o, label: $t(o.label) }))}
 			bind:valeur={filtreType}
-			tous="Tous"
 			compte={filtrees.length}
 			libelle={$t('Type')}
 			libelleDevant
