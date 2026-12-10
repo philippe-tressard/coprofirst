@@ -24,7 +24,11 @@
 	//  La langue de l'interface (#3299) : activée en TÊTE de rendu, avant tout enfant,
 	//  avec le catalogue que le `load` universel a joint — le serveur et le navigateur
 	//  rendent la même page. Le seul lieu qui l'active d'après le serveur (`#lib/i18n`).
-	$: activerLangue(data.langue ?? LANGUE_SOURCE, data.catalogue);
+	//  Dans le navigateur, un `null` (serveur sans réponse) ne réactive rien : la langue
+	//  que le repli ci-dessous ou le compte a posée survit aux navigations suivantes. Sur
+	//  le serveur, il remet la langue source — l'état du module est partagé entre requêtes.
+	$: if (!browser || data.langue !== null)
+		activerLangue(data.langue ?? LANGUE_SOURCE, data.catalogue);
 
 	//  Le serveur n'a pas pu la lire (`null` : poste sans API, panne) : le navigateur la
 	//  demande lui-même. Un échec laisse le français, la langue source.
