@@ -67,33 +67,95 @@ function collecter(dir, acc = []) {
 	return acc;
 }
 
+/**
+ * 🔴 Une LOCALE écrite en dur (#3299, chantier bilingue) : la langue de l'interface se
+ * choisit (`#lib/i18n`), et `#lib/date.ts` la lit à chaque appel. Un
+ * `toLocaleDateString('fr-FR', { timeZone })` dans un écran épinglait le fuseau — ce
+ * contrôle le laissait passer — et resterait français dans l'interface anglaise.
+ */
+const LOCALE_ECRITE = /\(\s*['"][a-z]{2}(?:-[A-Z]{2})?['"]/;
+
+/** Une locale écrite, voulue — sa raison ; une entrée qui ne sert plus fait échouer. */
+const LOCALES_ADMISES = {
+	'vite.config.ts':
+		'horodatage du build, recomposé par `formatToParts` en AAAA/MM/JJ-HH:MM : ' +
+		'la locale n’y paraît pas, et le build n’a pas de langue',
+};
+const localesVues = new Set();
+
+/** Les fautes d'un fichier, ligne par ligne. PURE. */
+function fautesDe(lignes, rel) {
+	const fautifs = [];
+	lignes.forEach((ligne, i) => {
+		if (estCommentaire(ligne)) return;
+		if (!MOTIFS.some((m) => m.test(ligne))) return;
+		const ou = `  ${rel}:${i + 1}\n      ${ligne.trim()}`;
+		if (LOCALE_ECRITE.test(ligne)) {
+			if (!(rel in LOCALES_ADMISES)) return fautifs.push(`${ou}\n      (locale écrite en dur)`);
+			localesVues.add(rel);
+		}
+		// Options parfois écrites sur plusieurs lignes : on regarde en avant.
+		const contexte = ligne + (lignes[i + 1] ?? '') + (lignes[i + 2] ?? '');
+		if (/timeZone\s*:/.test(contexte)) return;
+		fautifs.push(ou);
+	});
+	return fautifs;
+}
+
 function analyser(chemins) {
 	const fautifs = [];
 	for (const p of chemins) {
 		const rel = relative(RACINE, p).replace(/\\/g, '/');
 		if (EXEMPTS.has(rel)) continue;
-		const lignes = readFileSync(p, 'utf-8').split('\n');
-		lignes.forEach((ligne, i) => {
-			if (estCommentaire(ligne)) return;
-			if (!MOTIFS.some((m) => m.test(ligne))) return;
-			// Options parfois écrites sur plusieurs lignes : on regarde en avant.
-			const contexte = ligne + (lignes[i + 1] ?? '') + (lignes[i + 2] ?? '');
-			if (/timeZone\s*:/.test(contexte)) return;
-			fautifs.push(`  ${rel}:${i + 1}\n      ${ligne.trim()}`);
-		});
+		fautifs.push(...fautesDe(readFileSync(p, 'utf-8').split('\n'), rel));
 	}
 	return fautifs;
 }
 
+if (process.argv.includes('--selftest')) {
+	const n = (ligne) => fautesDe([ligne], 'x.svelte').length;
+	const cas = [
+		['sans fuseau, refusé', n("\t{new Date(d).toLocaleDateString('fr-FR')}"), 1],
+		[
+			'locale en dur, même épinglée, refusée',
+			n("\td.toLocaleTimeString('fr-FR', { timeZone: TZ })"),
+			1,
+		],
+		[
+			'locale anglaise en dur, refusée',
+			n("\tnew Intl.DateTimeFormat('en-GB', { timeZone: TZ })"),
+			1,
+		],
+		[
+			'la locale de la langue et le fuseau, admis',
+			n('\td.toLocaleDateString(LOCALE, { timeZone: TZ })'),
+			0,
+		],
+		['un commentaire ne compte pas', n("\t// toLocaleDateString('fr-FR')"), 0],
+	];
+	let ko = 0;
+	for (const [titre, obtenu, attendu] of cas) {
+		const ok = obtenu === attendu;
+		if (!ok) ko = 1;
+		console.log(
+			`  ${ok ? '✓' : '✗'} ${titre}${ok ? '' : ` (obtenu ${obtenu}, attendu ${attendu})`}`,
+		);
+	}
+	process.exit(ko);
+}
+
 const cibles = [...collecter(join(RACINE, 'src')), join(RACINE, 'vite.config.ts')];
 const fautifs = analyser(cibles);
+for (const rel of Object.keys(LOCALES_ADMISES))
+	if (!localesVues.has(rel))
+		fautifs.push(`  ${rel}\n      (LOCALES_ADMISES : l'entrée ne sert plus — la retirer)`);
 
 if (fautifs.length > 0) {
 	console.error(
-		`\n✗ ${fautifs.length} formatage(s) de date sans fuseau épinglé :\n\n` +
+		`\n✗ ${fautifs.length} formatage(s) de date sans fuseau épinglé ou à locale écrite :\n\n` +
 			fautifs.join('\n') +
 			`\n\n  Utiliser les helpers de #lib/date.ts (fmtDate, fmtDateLong, fmtTime,` +
-			`\n  fmtDatetime, fmtMonthYear…), qui figent fr-FR + Europe/Paris.` +
+			`\n  fmtDatetime, fmtMonthYear…), qui lisent la langue de l'interface et figent Europe/Paris.` +
 			`\n  Si le formatage est légitimement spécifique, épingler` +
 			`\n  \`timeZone: 'Europe/Paris'\` explicitement dans les options.\n`,
 	);

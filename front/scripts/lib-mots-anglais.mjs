@@ -126,6 +126,11 @@ export function casAnglais(verifier) {
 	verifier('le texte affiché « Loading… » est refusé', n('<p>Loading…</p>'), 1);
 	verifier('une notification « Error » est refusée', n("toast('error', 'Error saving')", false), 1);
 	verifier('un mot en minuscules est refusé aussi', n('<span>please wait</span>'), 1);
+	//  🔴 Le texte passé à la traduction (#3299) EST le libellé français : `{$t('…')}`
+	//  est une expression, que le blanchiment du balisage efface — sans cette porte,
+	//  le contrôle devenait aveugle à tout écran traduit.
+	verifier('une clé de traduction « Submit » est refusée', n("<p>{$t('Submit')}</p>"), 1);
+	verifier('une clé de traduction en script aussi', n("toast('info', t('Loading'))", false), 1);
 	verifier('un mot composé « Sign in » est refusé', n('<a aria-label="Sign in">x</a>'), 1);
 	//  « confirmé » : le `\b` de JavaScript y voyait « confirm ».
 	verifier('« confirmé » n’est pas « confirm »', n('<p>Adresse confirmée !</p>'), 0);

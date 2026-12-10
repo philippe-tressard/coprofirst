@@ -13,6 +13,14 @@
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
 
 /**
+ * Un appel de traduction à clé LITTÉRALE — `t('…')`, `$t("…")` — dont la clé est le
+ * groupe 1 (guillemets simples) ou 2 (doubles). Lu ici et par `lib-catalogue.mjs` :
+ * une seule écriture du motif (#3299).
+ */
+export const MOTIF_CLE_TRADUCTION =
+	/(?<![\w$.])\$?t\(\s*(?:'((?:[^'\\\n]|\\.)+)'|"((?:[^"\\\n]|\\.)+)")/g;
+
+/**
  * Les **portes** par lesquelles un texte devient visible.
  *
  * ⚠️ On ne cherche pas le mot dans tout le fichier : `{#each tickets as ticket}`
@@ -45,6 +53,11 @@ const PORTES = [
 		re: /(?:libelle|navLabel|nom|titre|descriptif|label)\s*:\s*'([^']+)'/g,
 	},
 	{ nom: 'confirmation', re: /confirm\(\s*['"`]([^'"`]+)/g },
+	//  🔴 Le texte confié à la traduction (`#lib/i18n`, #3299) : la clé EST le libellé
+	//  français. Dans le balisage, `{$t('…')}` est une expression que `blanchir` efface ;
+	//  sans cette porte, chaque libellé traduit sortait de tous les contrôles de langue.
+	//  Les deux guillemets : une clé qui porte une apostrophe s'écrit entre doubles.
+	{ nom: 'clé de traduction', re: MOTIF_CLE_TRADUCTION },
 ];
 
 /**
@@ -224,7 +237,7 @@ export function libellesFautifs(source, motsDeCode, exceptions = [], motifPropre
 			re.lastIndex = 0;
 			let m;
 			while ((m = re.exec(ligne))) {
-				const texte = (m[1] ?? '').trim();
+				const texte = (m[1] ?? m[2] ?? '').trim();
 				if (!motif.test(blanchir(texte))) continue;
 				if (exceptions.some((e) => texte.includes(e.texte ?? e))) continue;
 				fautes.push({ ligne: i + 1, porte: nom, texte: texte.slice(0, 80) });
