@@ -120,16 +120,31 @@ export function forme(valeur, chemin = '$', sortie = {}) {
 	return sortie;
 }
 
-/** Les tables RETIRÉES ou dont la forme a reculé, de `ancien` à `nouveau`. PURE. */
-export function retraits(ancien, nouveau) {
+/**
+ *  La forme d'un CATALOGUE — une table dont les clés sont des DONNÉES (le catalogue anglais :
+ *  libellé français → anglais) : un objet, et le type de ses valeurs, sans ses clés. Une clé
+ *  retirée n'y est pas un retrait de contrat : le client retombe sur le texte français, et
+ *  corriger un libellé retire sa clé (#3326). PURE.
+ */
+export function formeCatalogue(valeur) {
+	if (valeur === null || typeof valeur !== 'object' || Array.isArray(valeur)) return forme(valeur);
+	const sortie = { $: 'objet' };
+	for (const v of Object.values(valeur)) forme(v, '$.*', sortie);
+	return sortie;
+}
+
+/** Les tables RETIRÉES ou dont la forme a reculé, de `ancien` à `nouveau` ; `catalogues` :
+ *  les noms des tables déclarées `catalogue` au registre (`formeCatalogue`). PURE. */
+export function retraits(ancien, nouveau, catalogues = new Set()) {
 	const sortie = {};
 	for (const [nom, table] of Object.entries(ancien)) {
 		if (!(nom in nouveau)) {
 			sortie[nom] = ['table retirée'];
 			continue;
 		}
-		const avant = forme(table.valeur);
-		const apres = forme(nouveau[nom].valeur);
+		const formeDe = catalogues.has(nom) ? formeCatalogue : forme;
+		const avant = formeDe(table.valeur);
+		const apres = formeDe(nouveau[nom].valeur);
 		const perdus = Object.entries(avant)
 			.filter(([c, t]) => apres[c] !== t)
 			.map(([c, t]) => (c in apres ? `${c} : ${t} → ${apres[c]}` : `${c} retiré`));
@@ -186,7 +201,8 @@ export function juger({ ecrire = false, tables = TABLES, annonces = RETRAITS } =
 	//  La première publication part de 1.0.0, comme le contrat.
 	const reference = lue ?? { format: FORMAT, version: '1.0.0', tables: {} };
 	const courant = lireTables(tables, (chemin) => readFileSync(`${FRONT}${chemin}`, 'utf8'));
-	const ecarts = retraits(reference.tables, courant);
+	const catalogues = new Set(Object.keys(tables).filter((nom) => tables[nom].catalogue));
+	const ecarts = retraits(reference.tables, courant, catalogues);
 	const messages = refus(ecarts, annonces, reference.tables);
 	if (messages.length) return messages;
 	const version = lue ? versionSuivante(lue.version, lue.tables, courant, ecarts) : '1.0.0';
@@ -378,6 +394,22 @@ function selftest() {
 	cas(
 		'clé retirée : retrait',
 		sansA.t?.some((m) => m.includes('$.a')),
+	);
+	const catalogue = { c: { valeur: { Oui: 'Yes', Non: 'No' } } };
+	cas(
+		'catalogue : clé retirée, pas un retrait (#3326)',
+		Object.keys(retraits(catalogue, { c: { valeur: { Oui: 'Yes' } } }, new Set(['c']))).length ===
+			0,
+	);
+	cas(
+		'catalogue : valeur qui n’est plus un texte, retrait',
+		retraits(catalogue, { c: { valeur: { Oui: 1 } } }, new Set(['c'])).c?.[0]?.includes(
+			'string → number',
+		) ?? false,
+	);
+	cas(
+		'même table hors catalogue : clé retirée, retrait',
+		retraits(catalogue, { c: { valeur: { Oui: 'Yes' } } }).c?.some((m) => m.includes('$.Non')),
 	);
 	const typeChange = retraits(ancien, { ...ancien, t: { valeur: { a: { libelle: 3 } } } });
 	cas('type changé : retrait', typeChange.t?.[0]?.includes('string → number'));

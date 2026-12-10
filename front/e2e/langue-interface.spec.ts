@@ -1,11 +1,12 @@
 /**
  *  La LANGUE de l'interface (#3299, chantier bilingue #3291).
  *
- *  Le français reste la langue de qui n'a rien choisi : c'est l'application d'avant le
- *  chantier, et tous les autres specs la jouent (`locale: 'fr-FR'`).
- *  Ce spec juge ce que le chantier ajoute : un compte qui a choisi l'anglais voit
- *  l'habillage et les écrans sans session en anglais, `<html lang>` compris, et le
- *  réglage du Profil enregistre le choix puis recharge la page.
+ *  La langue suit le compte, sinon l'appareil (#3301) : tous les autres specs jouent un
+ *  appareil français (`locale: 'fr-FR'`). Ce spec juge ce que le chantier ajoute : un
+ *  appareil en anglais sans choix du compte, et un compte qui a choisi l'anglais, voient
+ *  l'habillage et les écrans sans session en anglais, `<html lang>` compris ; un compte qui
+ *  a choisi le français le garde ; le réglage du Profil (« Automatique », « Français »,
+ *  « English ») enregistre le choix puis recharge la page.
  *
  *  Le serveur de développement n'a pas d'API (`PUBLIC_API_URL` absent) : la page part en
  *  français, et le navigateur relit `GET /langue` au montage — le repli du rendu serveur
@@ -18,6 +19,9 @@ import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aide
 //  qui n'en est pas une, que `langueAAppliquer` lit comme le français. Les autres specs
 //  passent par là ; ce spec simule la réponse d'un compte qui a choisi l'anglais.
 const LANGUE_ANGLAISE = { langue: 'en', choix: 'en', langues: ['fr', 'en'], par_defaut: 'fr' };
+
+/** Le réglage de la langue au Profil : le thème y a aussi sa pastille « Automatique ». */
+const reglage = (page: Page) => page.locator('section.carte-langue');
 
 /** L'API simulée, pour un compte qui a choisi l'anglais. */
 async function simulerAnglais(page: Page) {
@@ -45,19 +49,18 @@ test.describe('Sans choix, tout reste en français', () => {
 		await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
 	});
 
-	test('le Profil montre « Français » retenu', async ({ page }) => {
+	test('le Profil montre « Automatique » retenu, et la langue qu’il suit', async ({ page }) => {
 		await simulerApi(page);
 		await page.goto('/profil');
 		await attendreHydratation(page);
 		await expect(page.getByRole('heading', { name: 'Langue', exact: true })).toBeVisible();
-		await expect(page.getByRole('radio', { name: 'Français' })).toBeChecked();
+		await expect(reglage(page).getByRole('radio', { name: 'Automatique' })).toBeChecked();
+		await expect(page.getByText('(actuellement : Français)')).toBeVisible();
 	});
 });
 
-//  La GARDE de l'option A (#3299, arbitrée dans #3291) : un appareil en anglais, sans
-//  choix du compte, garde le français jusqu'au lot 6 (#3301), qui allumera
-//  `SUIVRE_L_APPAREIL` (`#lib/i18n`) et retournera ce test. Le serveur répond déjà
-//  « en » d'après `Accept-Language` : c'est le front qui ne le suit pas encore.
+//  L'option A est levée (#3301) : tous les écrans sont traduits, et un appareil en anglais,
+//  sans choix du compte, reçoit l'anglais que le serveur lui sert d'après `Accept-Language`.
 test.describe('Un appareil en anglais, sans choix du compte', () => {
 	test.use({ locale: 'en-GB' });
 
@@ -69,20 +72,33 @@ test.describe('Un appareil en anglais, sans choix du compte', () => {
 		});
 	}
 
-	test('la connexion reste en français', async ({ page }) => {
+	test('voit la connexion en anglais', async ({ page }) => {
 		await simulerAppareilAnglais(page);
 		await page.goto('/auth/connexion');
 		await attendreHydratation(page);
-		await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible();
-		await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+		await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+		await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 	});
 
-	test('le Profil reste en français, « Français » retenu', async ({ page }) => {
+	test('voit le Profil en anglais, « Automatic » retenu', async ({ page }) => {
 		await simulerAppareilAnglais(page);
 		await page.goto('/profil');
 		await attendreHydratation(page);
+		await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+		await expect(page.getByRole('heading', { name: 'Language', exact: true })).toBeVisible();
+		await expect(reglage(page).getByRole('radio', { name: 'Automatic' })).toBeChecked();
+		await expect(page.getByText('(currently: English)')).toBeVisible();
+	});
+
+	test('un compte qui a choisi le français le garde', async ({ page }) => {
+		await simulerApi(page, (chemin) => {
+			if (chemin === '/api/langue') return { ...LANGUE_ANGLAISE, langue: 'fr', choix: 'fr' };
+			if (chemin === '/api/auth/me') return { ...MEMBRE_CS, langue: 'fr' };
+			return undefined;
+		});
+		await page.goto('/profil');
+		await attendreHydratation(page);
 		await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-		await expect(page.getByRole('heading', { name: 'Langue', exact: true })).toBeVisible();
 		await expect(page.getByRole('radio', { name: 'Français' })).toBeChecked();
 	});
 });
@@ -122,7 +138,7 @@ test.describe('Le réglage du Profil', () => {
 		);
 		const rechargement = page.waitForEvent('framenavigated', (f) => f === page.mainFrame());
 		const radio = page.getByRole('radio', { name: 'English' });
-		await page.locator('label.pastille', { has: radio }).click();
+		await reglage(page).locator('label.pastille', { has: radio }).click();
 		expect((await envoi).postDataJSON()).toEqual({ langue: 'en' });
 		await rechargement;
 		await page.waitForLoadState();
@@ -130,6 +146,21 @@ test.describe('Le réglage du Profil', () => {
 		expect(
 			await page.evaluate(() => (window as unknown as { temoin?: number }).temoin ?? null),
 		).toBeNull();
+	});
+
+	test('« Automatique » rend le choix à l’appareil : la langue part vide', async ({ page }) => {
+		await simulerApi(page, (chemin) =>
+			chemin === '/api/auth/me' ? { ...MEMBRE_CS, langue: 'fr' } : undefined,
+		);
+		await page.goto('/profil');
+		await attendreHydratation(page);
+		await expect(page.getByRole('radio', { name: 'Français' })).toBeChecked();
+		const envoi = page.waitForRequest(
+			(r) => r.method() === 'PATCH' && r.url().endsWith('/api/auth/me'),
+		);
+		const radio = page.getByRole('radio', { name: 'Automatique', exact: true });
+		await reglage(page).locator('label.pastille', { has: radio }).click();
+		expect((await envoi).postDataJSON()).toEqual({ langue: '' });
 	});
 
 	test('un refus remet la pastille, le dit, et ne recharge pas', async ({ page }) => {
@@ -145,8 +176,8 @@ test.describe('Le réglage du Profil', () => {
 		await attendreHydratation(page);
 		await page.evaluate(() => ((window as unknown as { temoin: number }).temoin = 1));
 		const radio = page.getByRole('radio', { name: 'English' });
-		await page.locator('label.pastille', { has: radio }).click();
-		await expect(page.getByRole('radio', { name: 'Français' })).toBeChecked();
+		await reglage(page).locator('label.pastille', { has: radio }).click();
+		await expect(reglage(page).getByRole('radio', { name: 'Automatique' })).toBeChecked();
 		await expect(page.getByRole('alert')).toBeVisible();
 		expect(await page.evaluate(() => (window as unknown as { temoin?: number }).temoin)).toBe(1);
 	});

@@ -11,9 +11,9 @@
   l'ancienne langue serait pire qu'un rechargement, que le geste rare rend acceptable.
   Aucune animation. Un refus remet la pastille où elle était, et le dit.
 
-  « Suivre l'appareil » ne s'offre pas encore : tant que l'interrupteur `SUIVRE_L_APPAREIL`
-  de `#lib/i18n` est éteint, qui n'a rien choisi voit le français, et la pastille
-  « Français » le dit. Le lot qui l'allume (#3301) ajoute ici l'option « Automatique ».
+  « Automatique » rend le choix à l'appareil (#3301) : le compte ne retient aucune langue
+  (`langue` vide, `NULL` en base), et la page prend celle du navigateur ou de l'appareil
+  — le français s'il ne dit rien d'admis. C'est l'état de qui n'a jamais rien choisi.
 -->
 <script lang="ts">
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
@@ -22,14 +22,19 @@
 	import { tenter } from '#lib/erreurs.ts';
 	import { estLangue, langue, t } from '#lib/i18n/index.ts';
 
-	const OPTIONS = [
+	/** La pastille de qui laisse l'appareil décider : le compte n'enregistre aucune langue. */
+	const AUTOMATIQUE = 'auto';
+
+	//  « Automatique » se dit dans la langue de la page ; une langue, dans la sienne.
+	$: options = [
+		{ val: AUTOMATIQUE, label: $t('Automatique') },
 		{ val: 'fr', label: 'Français' },
 		{ val: 'en', label: 'English' },
-	] as const;
+	];
 
-	//  Ce que la page affiche réellement : le choix du compte, sinon la langue appliquée.
+	//  Le choix du compte, sinon « Automatique » : rien de choisi, l'appareil décide.
 	$: choix = $currentUser?.langue;
-	$: enCompte = estLangue(choix) ? choix : $langue;
+	$: enCompte = estLangue(choix) ? choix : AUTOMATIQUE;
 	let valeur = '';
 	let applique = '';
 	let suivie = '';
@@ -47,7 +52,8 @@
 		if (enCours || voulue === applique) return;
 		enCours = true;
 		const ok = await tenter(
-			() => authApi.updateMe({ langue: voulue }),
+			//  `''` rend le choix à l'appareil (`utils/langue.choix_a_enregistrer`).
+			() => authApi.updateMe({ langue: voulue === AUTOMATIQUE ? '' : voulue }),
 			undefined,
 			$t("La langue n'a pas pu être enregistrée"),
 		);
@@ -64,7 +70,7 @@
 	<h2 class="section-title">{$t('Langue')}</h2>
 	<div on:change={choisir}>
 		<ChoixPastilles
-			options={OPTIONS}
+			{options}
 			bind:valeur
 			tous={false}
 			radio="langue"
@@ -77,11 +83,11 @@
 			'Ce choix vaut pour votre compte, sur tous vos appareils. Les textes rédigés par la copropriété restent dans leur langue.',
 		)}
 	</p>
-	{#if valeur === 'en'}
+	{#if valeur === AUTOMATIQUE}
 		<p class="aide">
-			{$t(
-				'La traduction anglaise couvre pour l’instant le menu, le pied de page et les écrans de connexion ; les autres écrans suivront.',
-			)}
+			{$t('« Automatique » suit la langue de votre appareil (actuellement : {langue}).', {
+				langue: $langue === 'en' ? 'English' : 'Français',
+			})}
 		</p>
 	{/if}
 </section>

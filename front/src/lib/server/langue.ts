@@ -8,7 +8,7 @@ const COOKIE_ACCES = 'access_token';
  * La langue d'une page, lue CÔTÉ SERVEUR (#3299) — `GET /langue` pour la requête du
  * visiteur : son hôte (la copropriété), son jeton d'accès (son choix au Profil) et son
  * `Accept-Language` (son appareil). La règle reste celle du serveur (`utils/langue`) ;
- * `langueAAppliquer` n'y ajoute que l'interrupteur du chantier (`SUIVRE_L_APPAREIL`).
+ * `langueAAppliquer` ne fait que la lire.
  *
  * Seul le jeton d'accès accompagne la requête, jamais les autres cookies : l'API n'a
  * besoin que de lui pour reconnaître le compte. Expiré, l'API répond comme à un visiteur ;
