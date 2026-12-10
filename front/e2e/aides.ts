@@ -1,7 +1,8 @@
 /*
  *  Aides partagées des tests de navigateur.
  */
-import { test as base, expect, type Locator, type Page, type Route } from '@playwright/test';
+import { expect, type Locator, type Page, type Route } from '@playwright/test';
+import { testAvecHorloge as base } from './horloge';
 import { REFERENTIELS_TEMOINS, compteServi, reponseApercu } from './referentiels-temoins';
 
 /**
@@ -473,28 +474,4 @@ export async function choisirPastille(page: Page, nom: RegExp | string) {
 	const radio = page.getByRole('radio', { name: nom });
 	await page.locator('label.pastille', { has: radio }).click();
 	await expect(radio).toBeChecked();
-}
-
-export type Evenement = { page: string; action: string; detail?: string };
-
-/**
- * **Les événements que le navigateur poste à la mesure d'audience** — route
- * enregistrée APRÈS `simulerApi`, donc essayée d'abord. Écrite ici : deux specs
- * la lisent (erreurs, durées d'affichage).
- */
-export async function lotsEnvoyes(page: Page): Promise<Evenement[]> {
-	const recus: Evenement[] = [];
-	await page.route(
-		(url) => url.pathname === '/api/telemetry/collect',
-		(route) => {
-			recus.push(...(JSON.parse(route.request().postData() ?? '{}').events ?? []));
-			return route.fulfill({ status: 204 });
-		},
-	);
-	return recus;
-}
-
-/** La file part au déchargement de la page — sans attendre ses 30 secondes. */
-export async function viderLaFile(page: Page) {
-	await page.evaluate(() => window.dispatchEvent(new Event('beforeunload')));
 }

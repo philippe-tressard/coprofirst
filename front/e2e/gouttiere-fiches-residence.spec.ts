@@ -16,6 +16,7 @@
  */
 import type { Locator, Page, Request } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { maintenant } from './horloge';
 
 const CATEGORIES = [
 	{ id: 11, code: 'plan_residence', nom: 'Plans' },
@@ -139,7 +140,7 @@ test('la date d’un règlement est demandée, proposée et envoyée', async ({ 
 	const enregistrer = formulaire.getByRole('button', { name: /Enregistrer/ });
 	//  PROPOSÉE : le jour de Paris.
 	const aujourdHui = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(
-		new Date(),
+		maintenant(),
 	);
 	await expect(date).toHaveValue(aujourdHui);
 	//  DEMANDÉE : vidée, rien ne part.
