@@ -121,7 +121,8 @@ for (const f of fichiers(RACINE)) {
 		.replace(/^src\//, '');
 	const source = readFileSync(f, 'utf8');
 	if (rel === SOURCE) {
-		ancre = /messageChargement\s*=\s*'Chargement…'/.test(source);
+		//  Le défaut se traduit au rendu depuis #3300 : `messageChargement ?? $t('Chargement…')`.
+		ancre = /messageChargement\s*\?\?\s*\$t\(\s*'Chargement…'\s*\)/.test(source);
 		continue;
 	}
 	if (EMPLOI.test(neutraliserCommentaires(source))) emplois++;

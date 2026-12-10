@@ -236,7 +236,12 @@ const rangees = [
 	'src/lib/components/ActionsActualite.svelte',
 ];
 const gestesCode = new Set(
-	rangees.flatMap((f) => [...lire(f).matchAll(/aria-label="([^"{]+)"/g)].map((m) => m[1])),
+	//  Écrit en clair ou traduit (`aria-label={$t('…')}`, #3300) : la clé est le libellé français.
+	rangees.flatMap((f) =>
+		[...lire(f).matchAll(/aria-label=(?:"([^"{]+)"|\{\s*\$t\(\s*'([^']+)'\s*\)\s*\})/g)].map(
+			(m) => m[1] ?? m[2],
+		),
+	),
 );
 if (gestesCode.size < 3) {
 	console.error(

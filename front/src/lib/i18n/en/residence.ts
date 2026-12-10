@@ -7,12 +7,8 @@
 export const RESIDENCE: Record<string, string> = {
 	'La résidence': 'The residence',
 	'Aucune photo': 'No photo',
-	'Changer la photo': 'Change the photo',
 	'Photo mise à jour': 'Photo updated',
-	'Erreur upload': 'Upload error',
-	Type: 'Type',
 	Superficie: 'Floor area',
-	'{superficie} m²': '{superficie} m²',
 	'Porte ou place': 'Door or space',
 	'Situé dans': 'Located in',
 	'Desservi par': 'Served by',
@@ -20,7 +16,6 @@ export const RESIDENCE: Record<string, string> = {
 	'Situé dans {lieux}': 'Located in {lieux}',
 	'Desservi par {lieux}': 'Served by {lieux}',
 	'Voir sa colonne dans le tableau des charges ↑': 'See its column in the service charges table ↑',
-	'la question': 'the question',
 	"Signaler la réponse de l'assistant au conseil syndical":
 		"Report the assistant's answer to the co-owners' council",
 	"Signaler la réponse de l'assistant": "Report the assistant's answer",
@@ -42,8 +37,6 @@ export const RESIDENCE: Record<string, string> = {
 	'Extraits du règlement': 'Excerpts from the rules',
 	"D'après les assemblées générales": 'According to the general meetings',
 	"Extraits des décisions d'AG": 'Excerpts from general meeting decisions',
-	Synthèse: 'Summary',
-	Réserves: 'Caveats',
 	'⚠️ Non retrouvé mot pour mot dans le texte': '⚠️ Not found word for word in the text',
 	'à vérifier': 'to be checked',
 	'(référence donnée : {reference})': '(reference given: {reference})',
@@ -54,7 +47,6 @@ export const RESIDENCE: Record<string, string> = {
 		'. This is the value shown in the directory. Your entry is kept and the site manager is notified to check.',
 	'Étage de mon logement': 'Floor of my home',
 	'Étages de chacun de mes logements': 'Floors of each of my homes',
-	'N° {numero}': 'No. {numero}',
 	'Nom de la résidence': 'Residence name',
 	'Affiché sur la page de connexion, dans le menu, en tête des courriels et sous l’icône de l’application installée sur le téléphone.':
 		'Shown on the sign-in page, in the menu, at the top of emails and under the icon of the app installed on the phone.',
@@ -108,7 +100,6 @@ export const RESIDENCE: Record<string, string> = {
 	Caves: 'Cellars',
 	Appartements: 'Flats',
 	'Loc. commerciaux': 'Comm. premises',
-	'Bât. {numero}': 'Block {numero}',
 	'Bât. {batiment}': 'Block {batiment}',
 	'Bât. ?': 'Block ?',
 	Communs: 'Common areas',
@@ -117,7 +108,6 @@ export const RESIDENCE: Record<string, string> = {
 	'Supprimer la question « {question} » ?': 'Delete the question ‘{question}’?',
 	"La question et sa réponse sont effacées de l'historique, et une nouvelle question identique sera refacturée.":
 		'The question and its answer are erased from the history, and a new identical question will be charged again.',
-	Supprimer: 'Delete',
 	'Question supprimée.': 'Question deleted.',
 	'Question, catégorie et réponse sont obligatoires.':
 		'Question, category and answer are required.',
@@ -131,7 +121,6 @@ export const RESIDENCE: Record<string, string> = {
 	' : seuls les actes authentiques font foi. En cas de doute, interrogez un juriste ou le syndic.':
 		': only the authentic deeds are binding. If in doubt, ask a lawyer or the managing agent.',
 	'Votre question': 'Your question',
-	Question: 'Question',
 	'Ex. : Un copropriétaire peut-il installer une climatisation sur son balcon ?':
 		'E.g. Can a co-owner install air conditioning on their balcony?',
 	"L'assistant n'est pas activé pour cet usage : Admin › Assistant IA › « Question au règlement de copropriété ».":
@@ -168,7 +157,6 @@ export const RESIDENCE: Record<string, string> = {
 	'Détail / valeur': 'Detail / value',
 	'Ex : Façade extérieure RAL 6021 vert clair': 'E.g. Exterior façade RAL 6021 light green',
 	'Aucune règle ajoutée.': 'No rules added.',
-	Modifier: 'Edit',
 	'La provenance du texte est obligatoire.': 'The source of the text is required.',
 	'Texte du règlement enregistré.': 'Text of the rules saved.',
 	'Texte du règlement': 'Text of the rules',
@@ -179,7 +167,6 @@ export const RESIDENCE: Record<string, string> = {
 		'the scan of the rules and their amendments',
 	"Complète « d'après … » sous chaque réponse de l'assistant.":
 		"Completes ‘based on …’ under each of the assistant's answers.",
-	'Pièces jointes': 'Attachments',
 	'ce fichier du règlement': 'this file of the rules',
 	"L'assistant lit tous les fichiers Markdown joints, mis bout à bout dans l'ordre d'ajout. Un fichier part dès qu'on le choisit, et se retire d'une croix.":
 		'The assistant reads all attached Markdown files, joined end to end in the order they were added. A file is sent as soon as it is chosen, and is removed with a cross.',
@@ -192,7 +179,6 @@ export const RESIDENCE: Record<string, string> = {
 	'Non renseignée — à saisir par le crayon.': 'Not provided — enter it with the pencil.',
 	"Fichiers lus par l'assistant": 'Files read by the assistant',
 	"Décisions d'AG lues par l'assistant": 'General meeting decisions read by the assistant',
-	Aucune: 'None',
 	"les PV transcrits et validés s'y ajoutent.": 'transcribed and approved minutes are added here.',
 	"Section visible de l'administration seule.": 'Section visible to administrators only.',
 	'Le règlement de copropriété est disponible sur le site :':
@@ -200,7 +186,6 @@ export const RESIDENCE: Record<string, string> = {
 	'consulter le règlement de copropriété': 'view the co-ownership rules',
 	'Le règlement de copropriété est disponible sur le site, dans la Fiche.':
 		'The co-ownership rules are available on the site, in the Overview.',
-	'PDF, Word, Excel, texte': 'PDF, Word, Excel, text',
 	'Le tableau de vos charges n’a pas pu être chargé : {erreur}':
 		'Your service charges table could not be loaded: {erreur}',
 	'Mes charges selon le règlement': 'My service charges under the rules',
@@ -208,7 +193,6 @@ export const RESIDENCE: Record<string, string> = {
 		'Your share of each service charges key, unit by unit, and the total for all your units.',
 	'Votre part de chaque clé de charges.': 'Your share of each service charges key.',
 	'Clé de charges': 'Service charges key',
-	'Sur l’appel de fonds : {libelle}': 'On the call for funds: {libelle}',
 	'{n} lots y contribuent': '{n} units contribute',
 	'Prévues au règlement, non appelées actuellement ({n})':
 		'Provided for in the rules, not currently called ({n})',
@@ -221,7 +205,6 @@ export const RESIDENCE: Record<string, string> = {
 	'Gestionnaire {site}': '{site} manager',
 	'Président du Conseil Syndical': "Chair of the Co-owners' Council",
 	'Gestionnaire principal': 'Principal manager',
-	'Erreur de chargement': 'Loading error',
 	'Conseil Syndical': "Co-owners' Council",
 	'Voté en AG {annee}': 'Elected at the {annee} general meeting',
 	'Groupe WhatsApp copropriété': 'Co-owned building WhatsApp group',

@@ -41,14 +41,25 @@ import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
 
+/**
+ * Un catalogue de traduction (`src/lib/i18n/<langue>/`, #3300) : il porte les
+ * phrases d'une autre langue face à leur clé française, il ne rend rien. Sans
+ * cette exclusion, chaque clé d'une forme gardée y passait pour une copie.
+ */
+const CATALOGUE = /(^|\/)lib\/i18n\/[a-z]{2}(\/|$)/;
+
+/** Vrai si le chemin (en `/`) est un catalogue de traduction ou l'un de ses fichiers. */
+export const estCatalogue = (chemin) => CATALOGUE.test(chemin);
+
 /** Les fichiers de `racine` dont l'extension est retenue, chemins en `/`. */
 export function fichiersSources(racine, extensions) {
 	const acc = [];
 	const parcourir = (dir) => {
 		for (const e of readdirSync(dir)) {
 			const p = join(dir, e);
-			if (statSync(p).isDirectory()) parcourir(p);
-			else if (extensions.some((x) => e.endsWith(x))) acc.push(p.split(sep).join('/'));
+			if (statSync(p).isDirectory()) {
+				if (!estCatalogue(p.split(sep).join('/'))) parcourir(p);
+			} else if (extensions.some((x) => e.endsWith(x))) acc.push(p.split(sep).join('/'));
 		}
 	};
 	parcourir(racine);
@@ -196,6 +207,9 @@ function selftest() {
 			['e.ts'],
 		],
 		['aucun fichier lu se compte zéro', releve({}, { fautes }).lus, 0],
+		['un catalogue traduit est écarté', estCatalogue('src/lib/i18n/en/lots.ts'), true],
+		['son dossier aussi', estCatalogue('/racine/src/lib/i18n/en'), true],
+		['le mécanisme, lui, reste lu', estCatalogue('src/lib/i18n/index.ts'), false],
 	];
 	return rejouerAttendus(cas);
 }

@@ -29,7 +29,7 @@
 				copropriete = { ...copropriete, photo_url: url };
 			},
 			$t('Photo mise à jour'),
-			$t('Erreur upload'),
+			$t('Erreur lors de l’envoi du fichier'),
 		);
 		envoi = false;
 		champ.value = '';

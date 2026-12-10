@@ -104,6 +104,11 @@ const MUETS_DECLARES = [
 		raison: 'le même corps en échec, gardé pour son motif (#3019) ; absent, aucun motif ne se lit',
 	},
 	{
+		fichier: 'src/lib/api/client.ts',
+		affecte: 'code',
+		raison: 'le code du même refus (#3297, #3300) ; absent, aucun écran ne le reconnaît',
+	},
+	{
 		fichier: 'src/lib/components/Reponses.svelte',
 		affecte: 'content',
 		raison:

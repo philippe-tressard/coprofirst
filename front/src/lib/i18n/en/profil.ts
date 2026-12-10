@@ -10,7 +10,6 @@ export const PROFIL: Record<string, string> = {
 	'Un lien de confirmation partira à la nouvelle adresse et un avis à l’actuelle, qui reste celle de votre compte{tiret}connexion comprise{tiret}jusqu’à ce que vous cliquiez sur le lien.':
 		'A confirmation link will be sent to the new address and a notice to the current one, which remains your account’s address{tiret}sign-in included{tiret}until you click the link.',
 	'Valeur masquée': 'Hidden value',
-	Changer: 'Change',
 	'Saisissez la nouvelle valeur puis cliquez sur Enregistrer.':
 		'Enter the new value, then click Save.',
 	'Déjà enregistrée. Cliquez sur « Changer » pour la remplacer.':
@@ -42,14 +41,8 @@ export const PROFIL: Record<string, string> = {
 	'Ce service est coupé : ses réglages restent enregistrés et peuvent se tester.':
 		'This service is off: its settings remain saved and can be tested.',
 	'Il s’active et se coupe dans': 'It is turned on and off in',
-	Services: 'Services',
-	Lot: 'Unit',
-	Lots: 'Units',
-	'N° {numero}': 'No. {numero}',
-	'{superficie} m²': '{superficie} m²',
 	'Rôle(s)': 'Role(s)',
 	'Statut du compte': 'Account status',
-	Actif: 'Active',
 	Inactif: 'Inactive',
 	'Membre depuis': 'Member since',
 	'Dernière connexion': 'Last sign-in',
@@ -85,7 +78,6 @@ export const PROFIL: Record<string, string> = {
 	'Si activé, les notifications (réinitialisation de mot de passe, etc.) seront envoyées par e-mail.':
 		'If enabled, notifications (password reset, etc.) will be sent by email.',
 	'Serveur SMTP': 'SMTP server',
-	Port: 'Port',
 	'Adresse expéditeur{tiret}messages SANS réponse attendue':
 		'Sender address{tiret}messages that expect NO reply',
 	"Employée pour ce qui informe seulement : compte activé, changement d'état, nouveau document. C'est la seule adresse qui peut s'appeler « noreply ».":
@@ -193,7 +185,6 @@ export const PROFIL: Record<string, string> = {
 	'Masquer ce que publie {nom} ?': 'Hide what {nom} posts?',
 	'Vous ne verrez plus ses annonces, ses réponses ni ses messages dans les affaires. Rien n’est supprimé, et cette personne n’en est pas avertie. Vous pourrez revenir sur ce choix dans votre profil.':
 		'You will no longer see their ads, replies or messages in cases. Nothing is deleted, and this person is not told. You can undo this choice in your profile.',
-	Masquer: 'Hide',
 	'Ce que publie {nom} est masqué pour vous': 'What {nom} posts is now hidden for you',
 	Erreur: 'Error',
 	'Toutes les notifications marquées comme lues': 'All notifications marked as read',
@@ -201,10 +192,7 @@ export const PROFIL: Record<string, string> = {
 	'Les {n} notifications lues': 'The {n} read notifications',
 	'Notifications lues supprimées': 'Read notifications deleted',
 	'Cette notification': 'This notification',
-	'Erreur lors de la suppression': 'Error while deleting',
-	"Aujourd'hui": 'Today',
 	'Plus anciennes': 'Older',
-	'Tableau de bord': 'Dashboard',
 	'{n} non lue': '{n} unread',
 	'{n} non lues': '{n} unread',
 	'Tout marquer lu': 'Mark all as read',
@@ -212,22 +200,17 @@ export const PROFIL: Record<string, string> = {
 	'Impossible d’afficher vos notifications': 'Unable to show your notifications',
 	'Aucune notification': 'No notifications',
 	'Vous êtes à jour !': 'You’re all caught up!',
-	Urgent: 'Urgent',
 	'Marquer lu': 'Mark as read',
 	'Supprimer cette notification': 'Delete this notification',
 	'Profil mis à jour': 'Profile updated',
 	'Photo de profil mise à jour': 'Profile photo updated',
-	'Erreur upload': 'Upload error',
 	'Préférences enregistrées': 'Preferences saved',
 	"Erreur lors de l'enregistrement": 'Error while saving',
 	"Sélectionnez au moins un changement (profil d'utilisateur ou bâtiment)":
 		'Select at least one change (user profile or block)',
-	'Demande envoyée au conseil syndical': "Request sent to the co-owners' council",
 	"Vos lots, la liste des bâtiments et l'historique de vos demandes peuvent être absents de cet écran.":
 		'Your units, the list of blocks and the history of your requests may be missing from this screen.',
 	'Informations personnelles': 'Personal information',
-	'Changer la photo': 'Change photo',
-	Nom: 'Surname',
 	'Ex : Agence Dupont, Cabinet ABC…': 'E.g. Dupont Agency, ABC Firm…',
 	'Ex : Gestionnaire, Mandataire…': 'E.g. Property manager, letting agent…',
 	'Résidence & statut': 'Residence & status',
@@ -240,14 +223,9 @@ export const PROFIL: Record<string, string> = {
 	Inchangé: 'Unchanged',
 	"Nouveau profil d'utilisateur": 'New user profile',
 	'Bâtiment souhaité': 'Requested block',
-	'Bât. {numero}': 'Block {numero}',
 	'Motif / justification': 'Reason / justification',
 	'Expliquez brièvement…': 'Explain briefly…',
 	'Envoyer la demande': 'Send the request',
-	'Compte technique': 'Technical account',
-	'En attente': 'Pending',
-	Approuvée: 'Approved',
-	Rejetée: 'Rejected',
 	Automatique: 'Automatic',
 	'Suit le réglage de l’appareil': 'Follows the device setting',
 	Clair: 'Light',

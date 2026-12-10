@@ -218,6 +218,8 @@
 			submitting = false;
 		}
 	}
+	//  Hors de la balise : `lint:workflow` lit ses attributs jusqu'au premier `>`.
+	$: optionsStatut = OPTIONS_STATUT_ANNONCE.map((o) => ({ ...o, label: $t(o.label) }));
 </script>
 
 <!--
@@ -296,7 +298,7 @@
 		{#if sectionPresente(ANNONCE, etat, 'suivi')}
 			<SectionWorkflow
 				idTitre="annonce-{annonce?.id ?? 'new'}-suivi"
-				options={OPTIONS_STATUT_ANNONCE.map((o) => ({ ...o, label: $t(o.label) }))}
+				options={optionsStatut}
 				valeur={statut}
 				pliable={pliageDe(ANNONCE, 'suivi')}
 				requis={requisDe(ANNONCE, 'suivi')}

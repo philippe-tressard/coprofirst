@@ -5,7 +5,6 @@
  * est gardé à l’identique. Contrôle : `npm run lint:catalogue`.
  */
 export const INTERFACE_2: Record<string, string> = {
-	'Tableau de bord': 'Dashboard',
 	'Votre espace numérique de résidence : actualités, demandes, accès et gouvernance de votre copropriété en un seul endroit.':
 		"Your residence's digital space: news, requests, access and governance of your co-owned building in one place.",
 	'Ma résidence': 'My residence',
@@ -25,7 +24,6 @@ export const INTERFACE_2: Record<string, string> = {
 	'Les actualités et les affaires en cours.': 'News and open cases.',
 	'🗃️ Kanban': '🗃️ Kanban',
 	'Les affaires suivies, par état.': 'Cases being followed, by status.',
-	'📁 Archives': '📁 Archives',
 	'Les affaires closes et les actualités passées.': 'Closed cases and past news.',
 	'Vos lots (appartement, cave & parkings), vos badges Vigik et télécommandes de parking, et la gestion locative des lots que vous donnez en location.':
 		'Your units (flat, cellar & parking spaces), your Vigik fobs and parking remotes, and the letting management of the units you let.',
@@ -121,7 +119,6 @@ export const INTERFACE_2: Record<string, string> = {
 	Équipements: 'Equipment',
 	'Ce sur quoi l’on intervient — ascenseur, chauffage, plomberie… : leur nom, leur icône, et les périmètres où ils se trouvent.':
 		'What work is done on — lift, heating, plumbing…: their name, their icon, and the scopes where they are.',
-	Lots: 'Units',
 	'Les lots selon le règlement — ce qui les dessert, leurs périmètres, et ce qui ne tombe pas juste.':
 		'The units according to the rules — what serves them, their scopes, and what does not add up.',
 	Fonctionnement: 'General',
@@ -130,7 +127,6 @@ export const INTERFACE_2: Record<string, string> = {
 	'Pages légales': 'Legal pages',
 	'Les mentions légales et la politique de confidentialité.':
 		'The legal notice and the privacy policy.',
-	Services: 'Services',
 	"Les services de la copropriété sur un seul écran : ce qui est activé, ce qu'on perd en le coupant, et le lien vers ses réglages.":
 		"The co-owned building's services on a single screen: what is switched on, what you lose by switching it off, and the link to its settings.",
 	'🔌 Services': '🔌 Services',
@@ -163,7 +159,6 @@ export const INTERFACE_2: Record<string, string> = {
 	Installations: 'Installations',
 	'Les installations CoproFirst inscrites au registre de la référence : leur état, leur contrat, leurs services.':
 		'The CoproFirst installations registered with the reference installation: their status, their contract, their services.',
-	'Délégations aidant': 'Carer delegations',
 	"Gestion des accès délégués pour les proches aidants : un proche peut consulter à votre place ce qui vous est adressé, sans pouvoir agir en votre nom ni que cela constitue une procuration d'assemblée générale.":
 		'Management of delegated access for carers: a relative can view what is addressed to you in your place, without being able to act on your behalf, and without this being a proxy for the general meeting.',
 	'Mon profil': 'My profile',

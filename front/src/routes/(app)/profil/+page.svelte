@@ -199,7 +199,7 @@
 				setUser(updated);
 			},
 			$t('Photo de profil mise à jour'),
-			$t('Erreur upload'),
+			$t('Erreur lors de l’envoi du fichier'),
 		);
 		uploadingAvatar = false;
 	}

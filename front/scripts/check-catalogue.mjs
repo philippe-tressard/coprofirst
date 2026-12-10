@@ -118,9 +118,10 @@ if (process.argv.includes('--selftest')) {
 		console.error(
 			`\n✗ ${c.titre}\n  attendu : ${JSON.stringify(c.attendu)}\n  obtenu  : ${JSON.stringify(c.obtenu)}`,
 		);
-	if (echecs.length) process.exit(1);
-	console.log(`\n✓ selftest : ${cas.length} cas, tous vérifiés.`);
-	process.exit(0);
+	if (!echecs.length) console.log(`\n✓ selftest : ${cas.length} cas, tous vérifiés.`);
+	//  Quitter après l'écriture : `process.exit` seul couperait une sortie envoyée dans un tube.
+	await new Promise((fin) => process.stdout.write('', () => process.stderr.write('', fin)));
+	process.exit(echecs.length ? 1 : 0);
 }
 
 function fichiers(dir) {
@@ -220,7 +221,7 @@ for (const rel of [...fichiersAtteints(racines, dependances)].sort()) {
 		readFileSync(join(FRONT, '..', 'api', 'app', 'utils', 'messages_api.json'), 'utf8'),
 	);
 	const reconnus = valeur('src/lib/api/refus.ts', 'REFUS', true);
-	for (const f of codesDeRefusInconnus(reconnus, servis)) fautes.push(f);
+	for (const f of codesDeRefusInconnus(reconnus, servis.messages ?? {})) fautes.push(f);
 	if (!Object.keys(reconnus).length) fautes.push('cas zéro : aucun code lu dans `#lib/api/refus`');
 }
 
@@ -251,11 +252,13 @@ if (fautes.length) {
 			'\n  ses termes de copropriété viennent du glossaire (`GET /glossaire`). Voir l’en-tête' +
 			'\n  de `scripts/check-catalogue.mjs`.\n',
 	);
-	process.exit(1);
-}
-console.log(
-	`✓ Catalogue : ${utilisees.length} emploi(s) de ${new Set(utilisees.map((u) => u.cle)).size} clé(s) ` +
-		`dans ${lus} fichier(s), ${Object.keys(fusion).length} traduction(s) en ${Object.keys(domaines).length} ` +
-		`domaine(s), ${zonesLues} fichier(s) de zone traduite sans texte en dur, glossaire de ` +
-		`${Object.keys(glossaire).length} terme(s) respecté.`,
-);
+	//  `process.exitCode`, jamais `process.exit(1)` : une sortie envoyée dans un tube
+	//  s'écrit de façon asynchrone, et `exit` la coupait — 95 fautes lues sur 195 (#3300).
+	process.exitCode = 1;
+} else
+	console.log(
+		`✓ Catalogue : ${utilisees.length} emploi(s) de ${new Set(utilisees.map((u) => u.cle)).size} clé(s) ` +
+			`dans ${lus} fichier(s), ${Object.keys(fusion).length} traduction(s) en ${Object.keys(domaines).length} ` +
+			`domaine(s), ${zonesLues} fichier(s) de zone traduite sans texte en dur, glossaire de ` +
+			`${Object.keys(glossaire).length} terme(s) respecté.`,
+	);

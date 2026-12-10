@@ -7,6 +7,7 @@ import { AUTH } from './auth.ts';
 import { HABILLAGE } from './habillage.ts';
 import { REGLAGES } from './reglages.ts';
 import { API } from './api.ts';
+import { COMMUN } from './commun.ts';
 import { AFFAIRES } from './affaires.ts';
 import { AFFAIRES_2 } from './affaires-2.ts';
 import { SYNTHESE } from './synthese.ts';
@@ -23,6 +24,7 @@ export const CATALOGUE_EN: Record<string, string> = {
 	...AUTH,
 	...REGLAGES,
 	...API,
+	...COMMUN,
 	...AFFAIRES,
 	...AFFAIRES_2,
 	...SYNTHESE,
