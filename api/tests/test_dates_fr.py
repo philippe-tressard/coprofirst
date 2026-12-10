@@ -251,3 +251,8 @@ def test_chaque_mois_et_chaque_jour_ont_leur_anglais():
         assert date_longue(date(2026, mois, 1), "en").split()[1].istitle()
     for jour in range(7):
         assert jour_longue(date(2026, 6, 1 + jour), "en").split()[0].endswith("day")
+
+
+def test_une_langue_inconnue_retombe_sur_le_francais():
+    assert date_longue(date(2026, 7, 25), None) == "25 juillet 2026"
+    assert libelle_exercice(7, "de") == "de juillet à juin"

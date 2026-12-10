@@ -157,6 +157,16 @@ def test_chaque_message_a_son_anglais_et_ses_valeurs():
     assert not fautifs, "\n".join(fautifs)
 
 
+def test_les_valeurs_traduites_sont_des_valeurs_du_gabarit():
+    for message in messages_api.catalogue().messages:
+        assert set(message.traduits) <= set(_PARAMETRE.findall(message.fr)), message.code
+
+
+def test_une_longue_phrase_ne_passe_pas_par_les_gabarits():
+    longue = "x" * (messages_api.LONGUEUR_MAX_GABARIT + 1) + " introuvable"
+    assert messages_api.traduire(longue, "en") == (longue, None)
+
+
 def test_aucune_phrase_ni_aucun_code_en_double():
     brut = messages_api.lire_catalogue()
     phrases = [m["fr"] for m in brut["messages"].values()]
@@ -300,9 +310,10 @@ def test_une_phrase_inconnue_passe_telle_quelle():
 
 
 def test_une_valeur_saisie_ne_se_traduit_pas():
-    """Une valeur placée dans un gabarit ne se traduit que si c'est un texte du code."""
-    texte, _ = messages_api.traduire("Le prestataire « Lot » est archivé", "en")
-    assert texte == "The contractor “Unit” is archived"
+    """Seule une valeur que le message déclare texte du code (`traduits`) se traduit :
+    un prestataire nommé « Cave » reste « Cave » (#3291, les contenus saisis)."""
+    texte, _ = messages_api.traduire("Le prestataire « Cave » est archivé", "en")
+    assert texte == "The contractor “Cave” is archived"
     texte, _ = messages_api.traduire("Le prestataire « Plomberie Exemple » est archivé", "en")
     assert texte == "The contractor “Plomberie Exemple” is archived"
 

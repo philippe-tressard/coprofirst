@@ -139,10 +139,11 @@ def _classer(rel: str, expr: ast.expr) -> tuple[str, str]:
         for cle, valeur in zip(expr.keys, expr.values):
             if isinstance(cle, ast.Constant) and cle.value == "message":
                 return _classer(rel, valeur)
-    if isinstance(expr, ast.Name):
-        valeur = getattr(_module_importe(rel), expr.id, None)
-        if isinstance(valeur, str):
-            return "phrase", valeur
+    #  Une CONSTANTE de module seulement : une variable locale peut porter le nom d'une
+    #  globale, et le contrôle se croirait couvert par la mauvaise phrase.
+    constante = _constante(_module_importe(rel), expr)
+    if constante is not None:
+        return "phrase", constante
     return "dynamique", ast.unparse(expr)
 
 

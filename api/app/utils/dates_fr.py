@@ -48,7 +48,8 @@ MOIS = (
 
 JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
 
-#: Les mois et les jours de chaque langue, dans l'ordre du calendrier.
+#: Les mois et les jours de chaque langue, dans l'ordre du calendrier. Une langue
+#: inconnue (un choix vide, `None`) retombe sur le français, langue par défaut.
 _MOIS = {
     "fr": MOIS,
     "en": (
@@ -82,7 +83,7 @@ def libelle_exercice(mois_debut: int | None, langue: str = LANGUE_PAR_DEFAUT) ->
     celle de l'app iOS le LISENT — le front le composait seul (`libelleExercice`).
     """
     m = mois_debut if mois_debut and 1 <= mois_debut <= 12 else 1
-    mois = _MOIS[langue]
+    mois = _MOIS.get(langue, MOIS)
     if langue == "en":
         return "calendar year" if m == 1 else f"from {mois[m - 1]} to {mois[(m - 2) % 12]}"
     if m == 1:
@@ -92,7 +93,7 @@ def libelle_exercice(mois_debut: int | None, langue: str = LANGUE_PAR_DEFAUT) ->
 
 def date_longue(d: date | datetime, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """`date(2026, 7, 25)` → `25 juillet 2026` (`25 July 2026` en anglais)."""
-    return f"{d.day} {_MOIS[langue][d.month - 1]} {d.year}"
+    return f"{d.day} {_MOIS.get(langue, MOIS)[d.month - 1]} {d.year}"
 
 
 def datetime_longue(dt: datetime, langue: str = LANGUE_PAR_DEFAUT) -> str:
@@ -107,7 +108,7 @@ def datetime_longue(dt: datetime, langue: str = LANGUE_PAR_DEFAUT) -> str:
 
 def jour_longue(d: date | datetime, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """`date(2026, 7, 25)` → `samedi 25 juillet 2026` (`Saturday 25 July 2026`)."""
-    return f"{_JOURS[langue][d.weekday()]} {date_longue(d, langue)}"
+    return f"{_JOURS.get(langue, JOURS)[d.weekday()]} {date_longue(d, langue)}"
 
 
 def date_courte(d: date | datetime) -> str:

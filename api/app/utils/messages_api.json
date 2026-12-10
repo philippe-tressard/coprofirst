@@ -531,7 +531,10 @@
     },
     "il_ne_resterait_plus_aucun_compte_libelle_role": {
       "fr": "Il ne resterait plus aucun compte {libelle_role} : accordez d'abord ce rôle à un autre compte.",
-      "en": "No {libelle_role} account would remain: first grant this role to another account."
+      "en": "No {libelle_role} account would remain: first grant this role to another account.",
+      "traduits": [
+        "libelle_role"
+      ]
     },
     "image_introuvable": {
       "fr": "Image introuvable",
@@ -863,7 +866,10 @@
     },
     "les_utilisateurs_externes_ne_peuvent_pas_geste": {
       "fr": "Les utilisateurs externes ne peuvent pas {geste}",
-      "en": "External users cannot {geste}"
+      "en": "External users cannot {geste}",
+      "traduits": [
+        "geste"
+      ]
     },
     "libelle_code_deja_enregistre": {
       "fr": "{libelle} {code} déjà enregistré",
@@ -899,11 +905,17 @@
     },
     "libelle_introuvable": {
       "fr": "{libelle} introuvable",
-      "en": "{libelle} not found"
+      "en": "{libelle} not found",
+      "traduits": [
+        "libelle"
+      ]
     },
     "libelle_introuvable_sur_le_serveur": {
       "fr": "{libelle} introuvable sur le serveur",
-      "en": "{libelle} not found on the server"
+      "en": "{libelle} not found on the server",
+      "traduits": [
+        "libelle"
+      ]
     },
     "libelle_ne_peut_pas_recevoir_une_copie_de": {
       "fr": "« {libelle} » ne peut pas recevoir une copie de ce périmètre.",

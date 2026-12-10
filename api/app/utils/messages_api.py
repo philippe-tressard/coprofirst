@@ -24,10 +24,11 @@ ignorent jusqu'à ce qu'ils s'en servent. En français, le `detail` est celui d'
 
 ## Les textes
 
-Une valeur placée dans un gabarit (« Lot » dans « Lot introuvable ») se traduit si c'est
-un texte du code : la table `textes` du catalogue, à clés françaises, qui porte aussi les
-libellés des tables du serveur (`LIBELLES_ROLE`, `LIBELLES_CATEGORIE`…). Une valeur
-saisie (le nom d'un prestataire, un numéro) n'y est pas : elle reste telle qu'écrite.
+Une valeur placée dans un gabarit (« Lot » dans « Lot introuvable ») se traduit quand le
+message la déclare texte du code (`traduits`) : la table `textes` du catalogue, à clés
+françaises, qui porte aussi les libellés des tables du serveur (`LIBELLES_ROLE`,
+`LIBELLES_CATEGORIE`…). Toute autre valeur — le nom d'un prestataire, un numéro, un motif —
+reste telle qu'écrite, même si elle ressemble à un texte du code (« Cave »).
 """
 
 from __future__ import annotations
@@ -44,12 +45,19 @@ CATALOGUE = Path(__file__).with_name("messages_api.json")
 
 _PARAMETRE = re.compile(r"\{([a-z_][a-z0-9_]*)\}")
 
+#: Au-delà, une phrase n'est pas un refus écrit par le code (un `str(exc)` qui recopie un
+#: texte importé) : on ne lui essaie pas les gabarits, dont le coût croît avec la longueur.
+LONGUEUR_MAX_GABARIT = 2000
+
 
 @dataclass(frozen=True)
 class Message:
     code: str  #: identifiant stable, en français — ce que la réponse porte
     fr: str  #: la phrase telle que le code la lève, gabarit compris
     en: str
+    #: les valeurs du gabarit qui sont des textes du code (un libellé passé à `ou_404`),
+    #: traduites ; toute autre valeur — un nom, un numéro, un motif saisi — reste telle quelle
+    traduits: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -82,7 +90,8 @@ def _litteral(gabarit: str) -> int:
 def catalogue() -> Catalogue:
     brut = lire_catalogue()
     messages = tuple(
-        Message(code, entree["fr"], entree["en"]) for code, entree in brut["messages"].items()
+        Message(code, entree["fr"], entree["en"], tuple(entree.get("traduits", ())))
+        for code, entree in brut["messages"].items()
     )
     #  Le gabarit le plus précis d'abord : « Visite {i} : titre vide. » avant
     #  « Visite {i} : {detail}. », qui le reconnaîtrait aussi.
@@ -102,6 +111,8 @@ def reconnaitre(phrase: str) -> tuple[Message, dict[str, str]] | None:
     connu = catalogue().par_phrase.get(phrase)
     if connu is not None:
         return connu, {}
+    if len(phrase) > LONGUEUR_MAX_GABARIT:
+        return None
     for motif, message in catalogue().gabarits:
         trouve = motif.fullmatch(phrase)
         if trouve:
@@ -127,7 +138,11 @@ def traduire(phrase: str, langue: str) -> tuple[str, str | None]:
     message, valeurs = trouve
     if langue == LANGUE_PAR_DEFAUT:
         return phrase, message.code
-    rendu = _PARAMETRE.sub(
-        lambda m: texte(valeurs[m[1]], langue) if m[1] in valeurs else m[0], message.en
-    )
+
+    def valeur(m: re.Match[str]) -> str:
+        if m[1] not in valeurs:
+            return m[0]
+        return texte(valeurs[m[1]], langue) if m[1] in message.traduits else valeurs[m[1]]
+
+    rendu = _PARAMETRE.sub(valeur, message.en)
     return rendu, message.code
