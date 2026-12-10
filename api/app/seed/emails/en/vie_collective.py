@@ -6,6 +6,7 @@ variables Jinja, même mise en forme : seul le texte lisible change. Les termes 
 suivent le glossaire (`utils/glossaire`).
 """
 
+from app.seed.emails.en.briques import ouverture_transmise
 from app.seed.emails.fragments import (
     BLEU,
     CREME,
@@ -20,7 +21,6 @@ from app.seed.emails.fragments import (
     cadre_commentaire,
     contenu_riche,
     encart,
-    historique_discret,
     historique_sobre,
     signature_cs,
     titre,
@@ -57,18 +57,9 @@ def _publication_transmise(
 ) -> tuple[str, str]:
     return (
         objet,
-        titre("{% if is_commentaire %}💬 New comment{% else %}" + titre_creation + "{% endif %}")
-        + '<p style="margin:0 0 16px">'
-        + "{% if is_commentaire %}"
-        + phrase_commentaire
-        + "{% else %}"
-        + phrase_creation
-        + "{% endif %}"
-        + "</p>"
-        + "{% if is_commentaire %}"
-        + cadre_commentaire(langue="en")
-        + historique_discret("en")
-        + "{% endif %}"
+        ouverture_transmise(
+            titre_creation, phrase_creation, phrase_commentaire, cadre_commentaire(langue="en")
+        )
         + _encart_publication(initiale_conditionnelle=True)
         + _FIL_EVOLUTIONS
         + bouton(

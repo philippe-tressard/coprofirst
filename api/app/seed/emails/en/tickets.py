@@ -5,6 +5,7 @@ affaire ou d'un lien. Mêmes codes, mêmes variables Jinja, même mise en forme 
 lisible change. Les termes de copropriété suivent le glossaire (`utils/glossaire`).
 """
 
+from app.seed.emails.en.briques import ouverture_transmise
 from app.seed.emails.fragments import (
     BLEU,
     BORD,
@@ -20,7 +21,6 @@ from app.seed.emails.fragments import (
     cadre_commentaire,
     contenu_riche,
     encart,
-    historique_discret,
     historique_sobre,
     historique_titre,
     signature_cs,
@@ -71,18 +71,12 @@ def _modele_ticket_transmis(
 ) -> tuple[str, str]:
     return (
         objet,
-        titre("{% if is_commentaire %}💬 New comment{% else %}" + titre_creation + "{% endif %}")
-        + '<p style="margin:0 0 16px">'
-        + "{% if is_commentaire %}"
-        + phrase_commentaire
-        + "{% else %}"
-        + phrase_creation
-        + "{% endif %}"
-        + "</p>"
-        + "{% if is_commentaire %}"
-        + cadre_commentaire(perimetre="commentaire_perimetre", langue="en")
-        + historique_discret("en")
-        + "{% endif %}"
+        ouverture_transmise(
+            titre_creation,
+            phrase_creation,
+            phrase_commentaire,
+            cadre_commentaire(perimetre="commentaire_perimetre", langue="en"),
+        )
         + encart(
             _meta_ticket(
                 "{% if ticket.perimetre %} · 🔹 {{ ticket.perimetre }}{% endif %}"

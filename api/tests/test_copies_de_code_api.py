@@ -62,9 +62,6 @@ HOMONYMES = {
     "{% if is_commentaire %}💬 Nouveau commentaire{% else %}": (
         "mise en forme des gabarits de courriel (le sujet commun aux deux familles d'affaires)"
     ),
-    "{% if is_commentaire %}💬 New comment{% else %}": (
-        "le même sujet, dans sa traduction anglaise (#3298)"
-    ),
 }
 
 #: La traduction d'un module et son original partagent leur squelette HTML et Jinja : ce

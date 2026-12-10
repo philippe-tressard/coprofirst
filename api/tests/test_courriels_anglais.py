@@ -159,30 +159,6 @@ def test_l_apercu_se_compose_dans_la_langue_de_l_envoi(session):
     assert sujet([a], copie=muet.email) == francais
 
 
-def test_chaque_gabarit_formule_est_au_catalogue():
-    """`formuler` retombe sur le français sans un mot : ce test dit ce qui manquerait."""
-    import ast
-    from pathlib import Path
-
-    from app.utils.email.gabarit import INTENTIONS
-    from app.utils.messages_api import catalogue
-
-    app = Path(__file__).resolve().parents[1] / "app"
-    appeles = {libelle for libelle, _fond, _couleur in INTENTIONS.values()}
-    for chemin in app.rglob("*.py"):
-        for noeud in ast.walk(ast.parse(chemin.read_text(encoding="utf-8"))):
-            if (
-                isinstance(noeud, ast.Call)
-                and getattr(noeud.func, "id", None) == "formuler"
-                and noeud.args
-                and isinstance(noeud.args[0], ast.Constant)
-            ):
-                appeles.add(noeud.args[0].value)
-    assert len(appeles) >= 10, f"relevé trop maigre : {sorted(appeles)}"
-    manquants = sorted(appeles - set(catalogue("courriels").par_phrase))
-    assert not manquants, f"gabarits absents de la section « courriels » : {manquants}"
-
-
 # ── 4. La version servie ────────────────────────────────────────────────────────
 
 

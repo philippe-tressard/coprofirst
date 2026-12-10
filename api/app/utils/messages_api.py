@@ -140,7 +140,7 @@ def formuler(gabarit: str, langue: str, section: str = "courriels", **valeurs: s
     Le pendant de `traduire` pour un texte que le code compose lui-même (l'habillage d'un
     courriel) : pas de reconnaissance, le gabarit est nommé. En français, et pour un gabarit
     absent du catalogue, `gabarit.format(**valeurs)` — le texte d'aujourd'hui : un envoi ne
-    tombe jamais pour une traduction manquante. 🔒 `test_courriels_anglais.py` exige que
+    tombe jamais pour une traduction manquante. 🔒 `test_messages_api.py` exige que
     chaque gabarit appelé y soit.
     """
     message = catalogue(section).par_phrase.get(gabarit)
