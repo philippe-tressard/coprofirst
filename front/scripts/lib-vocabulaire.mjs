@@ -164,8 +164,9 @@ function blanchir(t) {
 export function texteVisible(source) {
 	const espaces = (m) => m.replace(/[^\n]/g, ' ');
 	const sansBlocs = source
-		.replace(/<script[\s\S]*?<\/script>/gi, espaces)
-		.replace(/<style[\s\S]*?<\/style>/gi, espaces)
+		//  Une fin de balise admet espaces et attributs (`</script >`, CodeQL js/bad-tag-filter).
+		.replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, espaces)
+		.replace(/<style\b[^>]*>[\s\S]*?<\/style\b[^>]*>/gi, espaces)
 		.replace(/<!--[\s\S]*?-->/g, espaces);
 
 	//  🔴 Les balises ne se retirent PAS par `/<[^>]*>/`. Une balise de composant

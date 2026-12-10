@@ -230,7 +230,9 @@ export function texteEnDur(brut) {
 			if (/\p{L}/u.test(texte)) fautes.push({ ligne: i + 1, texte: texte.slice(0, 80) });
 		});
 	const balisage = source
-		.replace(/<script[\s\S]*?<\/script>/gi, (m) => m.replace(/[^\n]/g, ' '))
+		//  La fin de balise admet des espaces et des attributs (`</script >`) : même motif que
+		//  `check-imports-rattrapes` et `check-vocabulaire-recopie` (CodeQL js/bad-tag-filter).
+		.replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, (m) => m.replace(/[^\n]/g, ' '))
 		.replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ' '));
 	for (const m of balisage.matchAll(ATTRIBUTS_LUS))
 		fautes.push({ ligne: ligneDe(balisage, m.index), texte: `${m[1]}="${m[2]}"` });
@@ -374,6 +376,11 @@ export function casCatalogue(verifier) {
 		[4],
 	);
 	verifier('un attribut traduit passe', texteEnDur("<a title={$t('Ouvrir')}>{nom}</a>").length, 0);
+	verifier(
+		'un script fermé par `</script >` est masqué en entier',
+		texteEnDur('<script>\nconst gabarit = \'<a title="Fermer">\';\n</script >\n<p>{x}</p>').length,
+		0,
+	);
 	verifier('un catalogue traduit se reconnaît', estCatalogueTraduit('lib/i18n/en/auth.ts'), true);
 	verifier('le module de langue n’en est pas un', estCatalogueTraduit('lib/i18n/index.ts'), false);
 	verifier(
