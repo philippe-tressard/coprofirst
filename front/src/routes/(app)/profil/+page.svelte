@@ -334,7 +334,7 @@
 		{#if demandePending}
 			<div class="bloc-demande">
 				<EncartAvertissement>
-					<strong>{$t('Demande en attente')}</strong> :
+					<strong>{$t('Demande en attente')}</strong>{$t(' :')}
 					{#if demandePending.statut_souhaite}
 						{$t('changement de type vers « {type} »', {
 							type: $t(

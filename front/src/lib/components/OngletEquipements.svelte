@@ -16,6 +16,7 @@
 	import { onMount } from 'svelte';
 	import { equipements as equipementsApi, type UsagesEquipement } from '#lib/api/index.ts';
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import { archiverPuis, confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
 	import { basculer } from '#lib/accordeon.ts';
 	import { contientTousLesMots } from '#lib/texte.ts';
@@ -138,10 +139,15 @@
 	}
 
 	async function archiver(e: Equipement, retire: boolean) {
-		await archiverPuis(`L’équipement « ${e.libelle} »`, 'les Archives', retire, async () => {
-			await equipementsApi.update(e.id, { actif: !retire });
-			await rechargerEquipements();
-		});
+		await archiverPuis(
+			$t('L’équipement « {libelle} »', { libelle: e.libelle }),
+			$t('les Archives'),
+			retire,
+			async () => {
+				await equipementsApi.update(e.id, { actif: !retire });
+				await rechargerEquipements();
+			},
+		);
 	}
 
 	async function supprimer(e: Equipement) {

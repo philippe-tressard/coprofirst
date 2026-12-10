@@ -156,6 +156,11 @@ export const PUBLICATIONS: Record<string, string> = {
 		'Concluded ads are filed in the Archives, below.',
 	"L'avis": 'The feedback',
 	'les Archives, en bas de la liste': 'the Archives, at the bottom of the list',
+	//  L'objet d'une confirmation d'archivage (`archiverPuis`) : la phrase entière se traduit.
+	'les Archives': 'the Archives',
+	'Le prestataire « {nom} »': 'The contractor “{nom}”',
+	'Le contrat « {libelle} »': 'The contract “{libelle}”',
+	'L’équipement « {libelle} »': 'The equipment “{libelle}”',
 	'Cet avis': 'This feedback',
 	Supprimé: 'Deleted',
 	"Retiré de l'export {vitrine}": 'Removed from the {vitrine} export',

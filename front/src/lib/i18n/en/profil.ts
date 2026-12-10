@@ -215,6 +215,8 @@ export const PROFIL: Record<string, string> = {
 	'Ex : Gestionnaire, Mandataire…': 'E.g. Property manager, letting agent…',
 	'Résidence & statut': 'Residence & status',
 	'Demande en attente': 'Pending request',
+	//  La ponctuation qui suit : le français met une espace avant « : », l'anglais non.
+	' :': ':',
 	'changement de type vers « {type} »': 'change of type to “{type}”',
 	'déménagement vers {batiment}': 'move to {batiment}',
 	'✏️ Demander une modification (profil / bâtiment)': '✏️ Request a change (profile / block)',

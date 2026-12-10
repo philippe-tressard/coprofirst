@@ -14,6 +14,7 @@
 	import { onMount } from 'svelte';
 	import { perimetreDefautListe } from '#lib/perimetres/index.ts';
 	import { archiverPuis } from '#lib/confirmation.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import { supprimerDocument } from '#lib/gestes-document.ts';
 	import { attacherApres } from '#lib/fichiers.ts';
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
@@ -227,10 +228,18 @@
 	/** 📦 Ranger (`true`) ou ressortir (`false`) un contrat — un geste, un mot. */
 	async function archiver(id: number, archivee: boolean) {
 		const libelle = [...contrats, ...rangees].find((c) => c.id === id)?.libelle ?? '';
-		await archiverPuis(`Le contrat « ${libelle} »`, 'les Archives', archivee, async () => {
-			await prestApi.archiverContrat(id, archivee);
-			[contrats, archives] = await Promise.all([prestApi.contrats(), prestApi.contratsArchives()]);
-		});
+		await archiverPuis(
+			$t('Le contrat « {libelle} »', { libelle }),
+			$t('les Archives'),
+			archivee,
+			async () => {
+				await prestApi.archiverContrat(id, archivee);
+				[contrats, archives] = await Promise.all([
+					prestApi.contrats(),
+					prestApi.contratsArchives(),
+				]);
+			},
+		);
 	}
 </script>
 
