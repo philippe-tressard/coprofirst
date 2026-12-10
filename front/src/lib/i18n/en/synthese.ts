@@ -181,4 +181,16 @@ export const SYNTHESE: Record<string, string> = {
 	'Suites par semaine : {muettes}': 'Follow-ups per week: {muettes}',
 	'Semaine {semaine} : {n} suite': 'Week {semaine}: {n} follow-up',
 	'Semaine {semaine} : {n} suites': 'Week {semaine}: {n} follow-ups',
+	//  Les abrégés de la gouttière : même largeur que le français, la bande est étroite.
+	'ACTU.': 'NEWS',
+	'AFF.': 'CASE',
+	'ANN.': 'ADS',
+	'ANNU.': 'DIR.',
+	'CS/SYN.': 'COUNCIL',
+	'DIAG.': 'SURV.',
+	'DOC.': 'DOC.',
+	IDÉE: 'IDEA',
+	'PREST.': 'CONTR.',
+	'SOND.': 'POLL',
+	'CAL.': 'CAL.',
 };

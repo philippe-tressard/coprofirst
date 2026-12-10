@@ -12,6 +12,7 @@ export const HABILLAGE: Record<string, string> = {
 	Prestataires: 'Contractors',
 	Communauté: 'Community',
 	FAQ: 'FAQ',
+	Délégations: 'Delegations',
 	Notifications: 'Notifications',
 	Profil: 'Profile',
 	Déconnexion: 'Sign out',

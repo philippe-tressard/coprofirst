@@ -177,9 +177,10 @@ export const TYPE_LABELS: Record<string, string> = L;
  *   fil, choisie à l'écran) : le pictogramme et l'abrégé de sa rubrique, le
  *   libellé entier en infobulle. Écrits dans la table des rubriques, avec le
  *   libellé et la teinte — une rubrique neuve sans marque ne compile pas.
- *   Le libellé (l'infobulle) se traduit ; l'abrégé reste celui de la table. */
+ *   Le libellé (l'infobulle) et l'abrégé se traduisent (#3300) : « AFF. » ne dit
+ *   rien à qui lit l'anglais. */
 export function classeFlux(type: string, t: Traduire): ClasseGouttiere | null {
-	return I[type] ? { icone: I[type], abrege: A[type], libelle: t(typeLibelle(type)) } : null;
+	return I[type] ? { icone: I[type], abrege: t(A[type]), libelle: t(typeLibelle(type)) } : null;
 }
 /**  Ce qui classe une CARTE du fil. Une affaire se classe par sa NATURE — celle que
  *   le serveur dérive (`meta.affaire.natures`, la même que la liste des affaires) —
@@ -190,7 +191,7 @@ export function classeDuFlux(item: FluxItem, t: Traduire): ClasseGouttiere | nul
 	const affaire = item.meta?.affaire as { natures?: string[] } | undefined;
 	if (!affaire?.natures?.length) return classeFlux(item.type, t);
 	const { icone, abrege, libelle } = natureDe(affaire);
-	return { icone, abrege, libelle: t(libelle) };
+	return { icone, abrege: t(abrege), libelle: t(libelle) };
 }
 export const TYPE_COLORS: Record<string, string> = C;
 export const TYPE_BG: Record<string, string> = F;

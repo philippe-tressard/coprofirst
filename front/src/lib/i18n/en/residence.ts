@@ -185,7 +185,7 @@ export const RESIDENCE: Record<string, string> = {
 		'The co-ownership rules are available on the site:',
 	'consulter le règlement de copropriété': 'view the co-ownership rules',
 	'Le règlement de copropriété est disponible sur le site, dans la Fiche.':
-		'The co-ownership rules are available on the site, in the Overview.',
+		'The co-ownership rules are available on the site, in the Details tab.',
 	'Le tableau de vos charges n’a pas pu être chargé : {erreur}':
 		'Your service charges table could not be loaded: {erreur}',
 	'Mes charges selon le règlement': 'My service charges under the rules',

@@ -351,8 +351,8 @@ export function natureDe(t: { natures?: string[] }): (typeof NATURES)[number] {
  *  d'actualité le lisent ici, jamais chacune chez elle. Il remplace le composant
  *  `GouttiereAffaire`, devenu inutile quand le conteneur a porté la gouttière.
  *
- *  🌐 `traduire` : le `$t` de l'écran (#3300) — le libellé entier (l'infobulle) se
- *  traduit, l'abrégé reste celui de la table, comme au fil (`classeFlux`).
+ *  🌐 `traduire` : le `$t` de l'écran (#3300) — le libellé entier (l'infobulle) et
+ *  l'abrégé se traduisent, comme au fil (`classeFlux`).
  */
 export function gouttiereAffaire(
 	t: {
@@ -365,7 +365,7 @@ export function gouttiereAffaire(
 	const classe = natureDe(t);
 	return {
 		quand: t.mis_a_jour_le ?? t.cree_le,
-		classe: { ...classe, libelle: traduire(classe.libelle) },
+		classe: { ...classe, abrege: traduire(classe.abrege), libelle: traduire(classe.libelle) },
 	};
 }
 

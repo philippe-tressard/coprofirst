@@ -7,9 +7,14 @@ export function declarations({ lire, valeur }) {
 		{
 			fichier: 'lib/components/Nav.svelte',
 			raison:
-				'le libellé de menu par défaut d’une page (`navLabel` de `#lib/pages`) ; ' +
+				'le libellé de menu par défaut d’une page (`navLabel` de `#lib/pages` et `#lib/pages-roles`) ; ' +
 				'celui qu’une copropriété a réécrit reste dans sa langue',
-			cles: () => [...lire('src/lib/pages.ts').matchAll(/navLabel:\s*'([^']+)'/g)].map((m) => m[1]),
+			cles: () =>
+				//  Les deux fichiers de `PAGES` (#3300) : lire `pages.ts` seul laissait
+				//  « Délégations » (`pages-roles.ts`) en français au menu.
+				['src/lib/pages.ts', 'src/lib/pages-roles.ts'].flatMap((f) =>
+					[...lire(f).matchAll(/navLabel:\s*'([^']+)'/g)].map((m) => m[1]),
+				),
 		},
 		{
 			fichier: 'lib/components/PiedDePage.svelte',

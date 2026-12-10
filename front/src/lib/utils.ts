@@ -166,16 +166,24 @@ export function fmtPourcent(taux: number | null | undefined, decimales?: 1 | 2):
 export const champDe = (objet: object | null | undefined, cle: string): unknown =>
 	objet == null ? undefined : (objet as Record<string, unknown>)[cle];
 
+/**  Les unités d'une taille de fichier, par langue (#3300) : « Ko » se dit « KB ». La
+ *   langue se lit par la locale, comme le format du nombre qui les précède. */
+const UNITES_OCTETS = {
+	fr: ['o', 'Ko', 'Mo', 'Go'],
+	en: ['B', 'KB', 'MB', 'GB'],
+} as const;
+
 export function fmtOctets(n: number | null | undefined): string {
 	if (n == null) return '—';
-	if (n < 1024) return `${fmtNombre(Math.round(n))} o`;
+	const [o, ko_, mo_, go] = UNITES_OCTETS[localeCourante().startsWith('en') ? 'en' : 'fr'];
+	if (n < 1024) return `${fmtNombre(Math.round(n))} ${o}`;
 	//  Les seuils sont ceux de l'ARRONDI : 1 048 000 octets s'écrivent « 1 023 Ko »
 	//  et 1 048 500 « 1,0 Mo », jamais « 1 024 Ko » ni « 1 024,0 Mo ».
 	const ko = n / 1024;
-	if (ko < 1023.5) return `${fmtNombre(Math.round(ko))} Ko`;
+	if (ko < 1023.5) return `${fmtNombre(Math.round(ko))} ${ko_}`;
 	const mo = ko / 1024;
-	if (mo < 1023.95) return `${nombre('une').format(mo)} Mo`;
-	return `${nombre('deux').format(mo / 1024)} Go`;
+	if (mo < 1023.95) return `${nombre('une').format(mo)} ${mo_}`;
+	return `${nombre('deux').format(mo / 1024)} ${go}`;
 }
 
 /**

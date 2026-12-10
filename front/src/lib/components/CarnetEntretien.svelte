@@ -126,7 +126,7 @@
 		},
 		affaire: {
 			classe: affaire
-				? { icone: affaire.icone, libelle: $t(affaire.libelle), abrege: affaire.abrege }
+				? { icone: affaire.icone, libelle: $t(affaire.libelle), abrege: $t(affaire.abrege) }
 				: null,
 			vers: $t("l'affaire"),
 		},

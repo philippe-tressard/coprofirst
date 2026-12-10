@@ -99,6 +99,11 @@ const CAS_COMPORTEMENT = [
 	['fmtOctets', [1073700000], '1,00 Go'],
 	['fmtOctets', [1073741824], '1,00 Go'],
 	['fmtOctets', [3435973837], '3,20 Go'],
+	//  Les unités suivent la langue comme le nombre (#3300) : « Ko » se dit « KB ».
+	['fmtOctets', [512], '512 B', 'en-GB'],
+	['fmtOctets', [1258291], '1.2 MB', 'en-GB'],
+	['fmtOctets', [3435973837], '3.20 GB', 'en-GB'],
+	['fmtOctets', [51200], '50 Ko'],
 ];
 
 async function comportement() {

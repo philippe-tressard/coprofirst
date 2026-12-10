@@ -30,19 +30,23 @@ export function declarations({ lire, valeur }) {
 			fichier: 'lib/flux.ts',
 			raison:
 				'le libellé d’une rubrique du fil (`NATURES_DU_FIL`) et la nature d’une affaire ' +
-				'(`NATURES`, #lib/tickets-categories), en infobulle de la gouttière',
+				'(`NATURES`, #lib/tickets-categories), en infobulle de la gouttière, et leur abrégé',
 			cles: () => [
-				...Object.values(valeur('src/lib/flux.ts', 'NATURES_DU_FIL', true)).map((n) => n.libelle),
-				...natures().map((n) => n.libelle),
+				...Object.values(valeur('src/lib/flux.ts', 'NATURES_DU_FIL', true)).flatMap((n) => [
+					n.libelle,
+					n.abrege,
+				]),
+				...natures().flatMap((n) => [n.libelle, n.abrege]),
 			],
 		},
 		{
 			fichier: 'lib/components/CarnetEntretien.svelte',
-			raison: 'la nature « Affaire » de la gouttière (`NATURES`, #lib/tickets-categories)',
+			raison:
+				'la nature « Affaire » de la gouttière et son abrégé (`NATURES`, #lib/tickets-categories)',
 			cles: () =>
 				natures()
 					.filter((n) => n.val === 'activite')
-					.map((n) => n.libelle),
+					.flatMap((n) => [n.libelle, n.abrege]),
 		},
 		{
 			fichier: 'lib/components/ConstatsLots.svelte',
@@ -97,4 +101,6 @@ export const IDENTIQUES = {
 	Plan: 'même mot dans les deux langues (un plan de la résidence)',
 	Information: 'même mot dans les deux langues (la gravité la plus faible d’un constat)',
 	Bug: 'même mot dans les deux langues (une catégorie d’affaire)',
+	'DOC.': 'même abrégé dans les deux langues (la rubrique Document du fil)',
+	'CAL.': 'même abrégé dans les deux langues (la nature Calendrier, « Calendar »)',
 };

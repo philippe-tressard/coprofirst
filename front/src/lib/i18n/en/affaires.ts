@@ -58,7 +58,7 @@ export const AFFAIRES: Record<string, string> = {
 	Appliquer: 'Apply',
 	'Avertissement affaires urgentes': 'Urgent cases notice',
 	'Affaires urgentes': 'Urgent cases',
-	'Avertissement légal': 'Legal notice',
+	'Avertissement légal': 'Legal disclaimer',
 	Fusionnée: 'Merged',
 	'Fermer l’assistant': 'Close the assistant',
 	'Retravailler le titre et la description avec l’assistant':
