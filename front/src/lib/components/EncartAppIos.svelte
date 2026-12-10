@@ -11,6 +11,7 @@
   s'affiche alors et se ferme pour la page seulement.
 -->
 <script lang="ts">
+	import { t } from '#lib/i18n/index.ts';
 	import { onMount } from 'svelte';
 	import { proposerAppliIos } from '#lib/appareil.ts';
 	import { APPLI_IOS, NOM_PLATEFORME } from '#lib/plateforme.ts';
@@ -45,16 +46,18 @@
 </script>
 
 {#if visible}
-	<aside class="encart-appli-ios" aria-label="Application iPhone">
+	<aside class="encart-appli-ios" aria-label={$t('Application iPhone')}>
 		<p>
-			<strong>L'application {NOM_PLATEFORME} existe sur iPhone.</strong>
-			Installez-la depuis l'App Store.
+			<strong>{$t("L'application {nom} existe sur iPhone.", { nom: NOM_PLATEFORME })}</strong>
+			{$t("Installez-la depuis l'App Store.")}
 		</p>
 		<div class="actions">
 			<a class="btn btn-primary btn-sm" href={APPLI_IOS} rel="noopener">
-				Télécharger sur l'App Store
+				{$t("Télécharger sur l'App Store")}
 			</a>
-			<button type="button" class="btn btn-outline btn-sm" on:click={plusTard}>Plus tard</button>
+			<button type="button" class="btn btn-outline btn-sm" on:click={plusTard}>
+				{$t('Plus tard')}
+			</button>
 		</div>
 	</aside>
 {/if}

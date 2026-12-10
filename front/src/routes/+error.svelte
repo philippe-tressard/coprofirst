@@ -21,29 +21,32 @@
 	import { loadSiteConfig, siteNomStore } from '#lib/stores/pageConfig.ts';
 	import { erreurDePage, erreurDuServeur } from '#lib/erreur-page.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	//  Le nom et le logo, si le rendu serveur ne les a pas apportés — comme
 	//  à la connexion : la configuration est publique.
 	onMount(loadSiteConfig);
 </script>
 
-<svelte:head><title>{erreurDePage(page.status).titre} — {$siteNomStore}</title></svelte:head>
+<svelte:head><title>{$t(erreurDePage(page.status).titre)} — {$siteNomStore}</title></svelte:head>
 
 <div class="auth-page">
 	<div class="auth-card card">
 		<EnteteAuthentification
-			titre={erreurDePage(page.status).titre}
-			sousTitre={page.error?.message || erreurDePage(page.status).phrase}
+			titre={$t(erreurDePage(page.status).titre)}
+			sousTitre={$t(page.error?.message || erreurDePage(page.status).phrase)}
 		/>
 		<div class="btn-wrapper">
-			<a href="/" class="btn btn-primary">Retour à l’accueil</a>
+			<a href="/" class="btn btn-primary">{$t('Retour à l’accueil')}</a>
 			{#if erreurDuServeur(page.status)}
 				<button type="button" class="btn btn-outline" on:click={() => location.reload()}>
-					Réessayer
+					{$t('Réessayer')}
 				</button>
 			{/if}
 		</div>
-		<p class="code-erreur">{$siteNomStore}{SEPARATEUR.point}erreur {page.status}</p>
+		<p class="code-erreur">
+			{$siteNomStore}{SEPARATEUR.point}{$t('erreur {code}', { code: page.status })}
+		</p>
 	</div>
 </div>
 

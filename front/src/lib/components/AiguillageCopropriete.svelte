@@ -18,6 +18,7 @@
 	import { aiguillage } from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let echec = '';
 
@@ -39,7 +40,7 @@
 </script>
 
 <p class="aiguillage-consigne">
-	Ce serveur héberge plusieurs copropriétés. Indiquez la vôtre pour rejoindre son espace.
+	{$t('Ce serveur héberge plusieurs copropriétés. Indiquez la vôtre pour rejoindre son espace.')}
 </p>
 
 {#if echec}
@@ -48,7 +49,7 @@
 
 <form on:submit|preventDefault={aller}>
 	<div class="field">
-		<label for="aiguillage-cp">Code postal<EtoileRequis vide={!codePostal} /></label>
+		<label for="aiguillage-cp">{$t('Code postal')}<EtoileRequis vide={!codePostal} /></label>
 		<input
 			id="aiguillage-cp"
 			type="text"
@@ -62,7 +63,7 @@
 	</div>
 
 	<div class="field">
-		<label for="aiguillage-nom">Nom de la copropriété<EtoileRequis vide={!nom} /></label>
+		<label for="aiguillage-nom">{$t('Nom de la copropriété')}<EtoileRequis vide={!nom} /></label>
 		<input
 			id="aiguillage-nom"
 			type="text"
@@ -76,7 +77,7 @@
 
 	<div class="btn-wrapper">
 		<button class="btn btn-primary" type="submit" disabled={envoi}>
-			{envoi ? 'Recherche…' : 'Continuer'}
+			{envoi ? $t('Recherche…') : $t('Continuer')}
 		</button>
 	</div>
 </form>

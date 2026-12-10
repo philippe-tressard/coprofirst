@@ -19,6 +19,7 @@
 	import AiguillageCopropriete from '#lib/components/AiguillageCopropriete.svelte';
 	import EncartAppIos from '#lib/components/EncartAppIos.svelte';
 	import { NOM_PLATEFORME } from '#lib/plateforme.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	//  L'hôte COMMUN d'une installation à plusieurs copropriétés (#1894) : l'écran
 	//  demande d'abord laquelle, puis y renvoie. Partout ailleurs la route répond
@@ -39,7 +40,7 @@
 	$: _siteNom = hoteCommun ? NOM_PLATEFORME : $siteNomStore;
 	$: loginSousTitre = hoteCommun
 		? ''
-		: ($configStore['login_sous_titre'] ?? 'Votre espace numérique de résidence');
+		: ($configStore['login_sous_titre'] ?? $t('Votre espace numérique de résidence'));
 
 	let email = '';
 	let password = '';
@@ -62,7 +63,7 @@
 			if (user.mot_de_passe_a_changer) menerAuChangement();
 			else goto(destinationApresConnexion());
 		} catch (e) {
-			const msg = messageErreur(e, 'Erreur de connexion');
+			const msg = messageErreur(e, $t('Erreur de connexion'));
 			if (msg.includes('rifier votre adresse') || msg.includes('email')) {
 				emailNotVerified = true;
 			}
@@ -85,7 +86,7 @@
 	}
 </script>
 
-<svelte:head><title>Connexion — {_siteNom}</title></svelte:head>
+<svelte:head><title>{$t('Connexion')} — {_siteNom}</title></svelte:head>
 
 <div class="auth-page">
 	<div class="auth-card card">
@@ -107,7 +108,9 @@
 						<div class="renvoi">
 							{#if resendDone}
 								<span class="text-muted-md">
-									Un nouveau lien a été envoyé si un compte non vérifié existe pour cette adresse.
+									{$t(
+										'Un nouveau lien a été envoyé si un compte non vérifié existe pour cette adresse.',
+									)}
 								</span>
 							{:else}
 								<button
@@ -116,7 +119,7 @@
 									disabled={resendLoading}
 									on:click={resendVerification}
 								>
-									{resendLoading ? 'Envoi…' : 'Renvoyer le lien de vérification'}
+									{resendLoading ? $t('Envoi…') : $t('Renvoyer le lien de vérification')}
 								</button>
 							{/if}
 						</div>
@@ -126,29 +129,29 @@
 
 			<form on:submit|preventDefault={submit}>
 				<div class="field">
-					<label for="email">Email<EtoileRequis vide={!email} /></label>
+					<label for="email">{$t('Email')}<EtoileRequis vide={!email} /></label>
 					<input id="email" type="email" bind:value={email} required autocomplete="email" />
 				</div>
 
 				<ChampMotDePasse
 					id="password"
-					libelle="Mot de passe"
+					libelle={$t('Mot de passe')}
 					bind:valeur={password}
 					autocomplete="current-password"
 				/>
 
 				<div class="btn-wrapper">
 					<button class="btn btn-primary" type="submit" disabled={loading}>
-						{loading ? 'Connexion…' : 'Se connecter'}
+						{loading ? $t('Connexion…') : $t('Se connecter')}
 					</button>
 				</div>
 			</form>
 
 			{#if !$modeDemoStore}
 				<div class="auth-links">
-					<a href="/auth/mot-de-passe-oublie">Mot de passe oublié ?</a>
+					<a href="/auth/mot-de-passe-oublie">{$t('Mot de passe oublié ?')}</a>
 					<span>·</span>
-					<a href="/auth/inscription">Créer un compte</a>
+					<a href="/auth/inscription">{$t('Créer un compte')}</a>
 				</div>
 			{/if}
 		{/if}
@@ -156,9 +159,9 @@
 		<EncartAppIos />
 
 		<div class="auth-legal">
-			<a href="/mentions-legales">Mentions légales</a>
+			<a href="/mentions-legales">{$t('Mentions légales')}</a>
 			<span>·</span>
-			<a href="/politique-de-confidentialite">Politique de confidentialité</a>
+			<a href="/politique-de-confidentialite">{$t('Politique de confidentialité')}</a>
 		</div>
 	</div>
 </div>

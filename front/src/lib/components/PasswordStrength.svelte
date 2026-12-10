@@ -13,6 +13,7 @@
 -->
 <script lang="ts">
 	import { LONGUEUR_MIN_MOT_DE_PASSE } from '#lib/mots-de-passe.ts';
+	import { t } from '#lib/i18n/index.ts';
 	export let password: string = '';
 
 	$: hasLength = password.length >= LONGUEUR_MIN_MOT_DE_PASSE;
@@ -46,14 +47,15 @@
 					? 'var(--color-danger)'
 					: 'inherit';
 
-	$: gaugeLabel = score === 4 ? 'Fort' : score === 3 ? 'Moyen' : score >= 1 ? 'Faible' : '';
+	$: gaugeLabel =
+		score === 4 ? $t('Fort') : score === 3 ? $t('Moyen') : score >= 1 ? $t('Faible') : '';
 
 	// La seule et unique liste des critères.
 	$: criteres = [
-		{ label: `${LONGUEUR_MIN_MOT_DE_PASSE} caractères minimum`, ok: hasLength },
-		{ label: 'Une lettre majuscule', ok: hasUpper },
-		{ label: 'Un chiffre', ok: hasDigit },
-		{ label: 'Un caractère spécial (@$!%*?&#._-+)', ok: hasSpecial },
+		{ label: $t('{n} caractères minimum', { n: LONGUEUR_MIN_MOT_DE_PASSE }), ok: hasLength },
+		{ label: $t('Une lettre majuscule'), ok: hasUpper },
+		{ label: $t('Un chiffre'), ok: hasDigit },
+		{ label: $t('Un caractère spécial (@$!%*?&#._-+)'), ok: hasSpecial },
 	];
 </script>
 
@@ -64,7 +66,7 @@
 		class="pwd-inner"
 		role="status"
 		aria-live="polite"
-		aria-label="Force du mot de passe : {gaugeLabel}"
+		aria-label={$t('Force du mot de passe : {niveau}', { niveau: gaugeLabel })}
 	>
 		{#if password.length > 0}
 			<div class="pwd-carte">

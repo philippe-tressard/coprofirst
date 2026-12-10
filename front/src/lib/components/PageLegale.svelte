@@ -27,6 +27,10 @@
   un sélecteur `.legal-page … ` écrit dans la page ne correspondrait à rien —
   Svelte ne pose sa marque de portée que sur les éléments du fichier où ils sont
   écrits. Viser directement l'élément du complément.
+
+  🇫🇷 Un texte juridique reste en français, quelle que soit la langue de l'interface
+  (décision 3 du chantier bilingue, #3291, #3303) : la page le DIT par `lang="fr"`, pour
+  qu'un lecteur d'écran réglé en anglais le prononce en français (#3299).
 -->
 <script lang="ts">
 	import { SEPARATEUR } from '#lib/separateurs.ts';
@@ -62,7 +66,7 @@
 
 <svelte:head><title>{titre} — {_siteNom}</title></svelte:head>
 
-<main class="legal-page">
+<main class="legal-page" lang="fr">
 	<a href="/" class="back-link">← Retour</a>
 	<h1>{titre}</h1>
 
@@ -86,7 +90,7 @@
 	<slot />
 </main>
 
-<footer class="legal-footer">
+<footer class="legal-footer" lang="fr">
 	© {year}{SEPARATEUR.point}<a href={siteUrl} target="_blank" rel="noopener noreferrer">
 		{siteNom}
 	</a>
