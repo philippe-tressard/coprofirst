@@ -38,6 +38,7 @@ from app.utils.liens import nom_site
 from app.utils.llm import ErreurLLM
 from app.utils.logo import logo_televerse_png
 from app.utils.suivi_affaires import resumes as assistant
+from app.utils.langue import langue_des_envois
 from app.utils.suivi_affaires.pdf import generer_pdf
 from app.utils.suivi_affaires.releve import MODE_AFFAIRES, MODE_ENTRETIEN, releve
 from app.utils.points_conseil import point_courant, releve_du_point
@@ -220,6 +221,8 @@ def exporter_pdf(
         site_nom=nom_site(site.get("site_nom")),
         logo_png=logo_televerse_png(session),
         palette=site.get(CLE_PALETTE),
+        #  Dans la langue du compte qui le demande (décision du 10/12/2026, #3298).
+        langue=langue_des_envois(user),
     )
     nom = f"suivi-des-affaires-{horloge.aujourd_hui():%Y-%m-%d}.pdf"
     return Response(

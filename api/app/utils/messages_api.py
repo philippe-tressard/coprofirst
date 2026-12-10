@@ -87,10 +87,11 @@ def _litteral(gabarit: str) -> int:
 
 
 #: Les sections de phrases du catalogue : les refus de l'API (#3297) ; les textes de la
-#: cloche, traduits à la pose pour le destinataire, et l'habillage des courriels (#3298).
+#: cloche, traduits à la pose pour le destinataire, l'habillage des courriels et les textes
+#: fixes des documents imprimables (#3298).
 #: Séparées pour qu'une valeur saisie (le corps d'une notification) ne se reconnaisse que
 #: parmi les phrases de son canal.
-SECTIONS: tuple[str, ...] = ("messages", "notifications", "courriels")
+SECTIONS: tuple[str, ...] = ("messages", "notifications", "courriels", "documents")
 
 
 @cache
