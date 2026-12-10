@@ -15,7 +15,7 @@
  */
 import type { ExecutionTache, ExecutionTelemetrie } from '#lib/api/index.ts';
 import { fmtDatetime } from '#lib/date.ts';
-import { champDe, fmtOctets } from '#lib/utils.ts';
+import { champDe, fmtNombre, fmtOctets } from '#lib/utils.ts';
 import type { Traduire, TraduirePluriel } from '#lib/i18n/index.ts';
 
 /** La traduction de l'écran (`$t`, `$tn`, #3301) : les titres restent en français ici et
@@ -60,7 +60,7 @@ export const totalPurges = (l: ExecutionTache): number =>
 //  « 1 jour · 0 mois » — le pluriel suit le nombre de JOURS, comme dans la
 //  carte d'origine ; les mois gardent leur forme courte.
 export const fmtAgrege = (l: ExecutionTelemetrie, { t, tn }: Traducteurs): string =>
-	`${tn('{n} jour', '{n} jours', l.jours_agreges)} · ${t('{n} mois', { n: l.mois_agreges })}`;
+	`${tn('{n} jour', '{n} jours', l.jours_agreges, { n: fmtNombre(l.jours_agreges) })} · ${t('{n} mois', { n: fmtNombre(l.mois_agreges) })}`;
 
 /**
  *  Les clés du « Détail » que l'écran sait dire en français — celles des
@@ -158,7 +158,7 @@ export const COLONNES: {
 						//  fiabilité se lisent en entier dans leur propre carte.
 						.map(
 							([k, v]) =>
-								`${k in LIBELLES_DETAIL ? t(LIBELLES_DETAIL[k]) : k} : ${valeurDetail(v, t)}`,
+								`${Object.hasOwn(LIBELLES_DETAIL, k) ? t(LIBELLES_DETAIL[k]) : k} : ${valeurDetail(v, t)}`,
 						)
 						.join(' · ')
 				: '—',
@@ -197,7 +197,7 @@ const LIBELLES_RESULTAT: Record<string, string> = {
 };
 
 export const libelleResultat = (statut: string | null | undefined, t: Traduire): string =>
-	statut ? (statut in LIBELLES_RESULTAT ? t(LIBELLES_RESULTAT[statut]) : statut) : '—';
+	statut ? (Object.hasOwn(LIBELLES_RESULTAT, statut) ? t(LIBELLES_RESULTAT[statut]) : statut) : '—';
 
 /** Celles qui ont quelque chose à montrer pour ce jeu de lignes. */
 export const colonnesVisibles = (lignes: ExecutionTache[]) =>

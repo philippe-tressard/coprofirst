@@ -162,22 +162,23 @@ export const AIDE_TACHE: Record<string, string> = {
     Les tables restent en français : elles sont publiées aux clients
     (`tables-clients.json`), et une table de module ne se traduit jamais à sa
     portée. `t` est la traduction de l'écran (`$t`) ; un code inconnu de la table
-    reste tel quel — il se voit. */
+    reste tel quel — il se voit. `Object.hasOwn`, jamais `in` : « constructor » est
+    « dans » tout objet, et `t()` recevrait une fonction. */
 
 /** Le nom d'une tâche planifiée. */
 export const nomTache = (tache: string, t: Traduire): string =>
-	tache in LIBELLE_TACHE ? t(LIBELLE_TACHE[tache]) : tache;
+	Object.hasOwn(LIBELLE_TACHE, tache) ? t(LIBELLE_TACHE[tache]) : tache;
 
 /** Le bouton qui la lance : ce qu'il FAIT (`LIBELLE_ACTION`), sinon « Lancer <nom> ». */
 export const libelleBoutonTache = (tache: string, t: Traduire): string =>
-	tache in LIBELLE_ACTION
+	Object.hasOwn(LIBELLE_ACTION, tache)
 		? t(LIBELLE_ACTION[tache])
 		: t('Lancer {tache}', { tache: nomTache(tache, t).toLowerCase() });
 
 /** Le libellé d'un statut de tâche. */
 export const libelleStatutTache = (statut: string, t: Traduire): string =>
-	statut in LIBELLE_STATUT ? t(LIBELLE_STATUT[statut]) : statut;
+	Object.hasOwn(LIBELLE_STATUT, statut) ? t(LIBELLE_STATUT[statut]) : statut;
 
 /** L'aide d'un statut de tâche — vide pour un statut inconnu. */
 export const aideStatutTache = (statut: string, t: Traduire): string =>
-	statut in AIDE_STATUT ? t(AIDE_STATUT[statut]) : '';
+	Object.hasOwn(AIDE_STATUT, statut) ? t(AIDE_STATUT[statut]) : '';

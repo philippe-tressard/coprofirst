@@ -9,6 +9,7 @@
  */
 import type { LigneEtatDescriptif } from '#lib/api/index.ts';
 import { sansAccents } from '#lib/texte.ts';
+import { fmtNombre } from '#lib/utils.ts';
 import type { Traduire } from '#lib/i18n/index.ts';
 
 /** Mot du règlement → son abréviation d'en-tête. Un mot inconnu reste tel quel. */
@@ -45,6 +46,12 @@ export function libelleEcart(denominateur: number, somme: number, t: Traduire): 
 	const ecart = denominateur - somme;
 	if (ecart === 0) return t('La somme tombe juste');
 	return ecart > 0
-		? t('Il manque {ecart} sur {denominateur}', { ecart, denominateur })
-		: t('{ecart} de trop sur {denominateur}', { ecart: -ecart, denominateur });
+		? t('Il manque {ecart} sur {denominateur}', {
+				ecart: fmtNombre(ecart),
+				denominateur: fmtNombre(denominateur),
+			})
+		: t('{ecart} de trop sur {denominateur}', {
+				ecart: fmtNombre(-ecart),
+				denominateur: fmtNombre(denominateur),
+			});
 }
