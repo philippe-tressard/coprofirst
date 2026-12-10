@@ -73,6 +73,9 @@
 		marqueAide?: string;
 		/** En tête, pleine ligne, suivie d'un filet — voir `Pastille.enTete`. */
 		enTete?: boolean;
+		/** Devant le libellé : une icône (`Pastille.icone`) ou un drapeau (`Pastille.drapeau`). */
+		icone?: string;
+		drapeau?: 'fr' | 'gb';
 	}[] = [];
 
 	//  Les entrées EN TÊTE d'abord, puis un filet, puis les autres : l'ordre
@@ -247,6 +250,8 @@
 					marquee={!!o.marquee}
 					marqueAide={o.marqueAide}
 					enTete={!!o.enTete}
+					icone={o.icone ?? ''}
+					drapeau={o.drapeau ?? ''}
 					{compte}
 					radio={radio ? { nom: radio, valeur: o.val } : null}
 					on:click={() => (valeur = o.val)}
@@ -260,6 +265,8 @@
 					marquee={!!o.marquee}
 					marqueAide={o.marqueAide}
 					enTete={!!o.enTete}
+					icone={o.icone ?? ''}
+					drapeau={o.drapeau ?? ''}
 					{compte}
 					radio={radio ? { nom: radio, valeur: o.val } : null}
 					on:click={() => (valeur = o.val)}

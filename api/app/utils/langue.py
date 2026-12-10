@@ -103,16 +103,15 @@ def retenir_le_compte(request: Request, user: Utilisateur) -> None:
     request.state.langue_du_compte = user.langue
 
 
-def langue_des_reponses(choix: str | None) -> str:
-    """La langue des refus de l'API (#3297) : le CHOIX du compte, sinon le français.
+def langue_des_reponses(choix: str | None, entete: str | None) -> str:
+    """La langue des refus de l'API (#3297) : le CHOIX du compte, sinon celle de l'appareil.
 
-    Pas l'en-tête de l'appareil, à la différence de `langue_effective` : le site et les
-    apps ne rendent pas encore l'anglais (lots 4, 5 et 7 de #3291), et un navigateur réglé
-    en anglais recevrait des refus anglais dans une interface française — le cadre du
-    chantier veut que qui n'a rien choisi voie l'application d'aujourd'hui. Le lot qui
-    fait rendre l'anglais aux clients rend ici la main à `langue_de_l_appareil`.
+    La règle de `langue_effective`, appliquée au choix retenu par la requête : le site
+    rend l'anglais à qui n'a rien choisi et dont l'appareil le demande (#3301), ses refus
+    aussi. Jusqu'au lot 6, l'appareil était ignoré ici : un navigateur réglé en anglais
+    aurait reçu des refus anglais dans une interface encore française.
     """
-    return choix if choix in LANGUES else LANGUE_PAR_DEFAUT
+    return choix if choix in LANGUES else langue_de_l_appareil(entete)
 
 
 def langue_des_envois(destinataire: Utilisateur | None) -> str:
@@ -122,7 +121,7 @@ def langue_des_envois(destinataire: Utilisateur | None) -> str:
     Pas l'appareil : à l'envoi il n'y a pas de requête, donc pas d'`Accept-Language`, et
     l'en-tête ne se stocke pas (en tête de ce module). Un compte qui n'a rien choisi reçoit
     donc ce qu'il reçoit aujourd'hui (décision du lot 2, option A, #3297). Distinct de
-    `langue_des_reponses`, que le lot 6 (#3301) rend à l'appareil : ici, aucun appareil.
+    `langue_des_reponses`, qui suit l'appareil depuis le lot 6 (#3301) : ici, aucun appareil.
     Un destinataire sans compte (le syndic, un prestataire) : le français.
     """
     choix = getattr(destinataire, "langue", None)
@@ -130,5 +129,8 @@ def langue_des_envois(destinataire: Utilisateur | None) -> str:
 
 
 def langue_de_la_requete(request: Request) -> str:
-    """La langue des réponses à cette requête : celle du compte retenu, s'il y en a un."""
-    return langue_des_reponses(getattr(request.state, "langue_du_compte", None))
+    """La langue des réponses à cette requête : celle du compte retenu, sinon de l'appareil."""
+    return langue_des_reponses(
+        getattr(request.state, "langue_du_compte", None),
+        request.headers.get("accept-language"),
+    )

@@ -64,6 +64,8 @@ const DESSINS = {
 		'le décor d’une fête : une illustration composée, pas un pictogramme du catalogue',
 	'src/lib/components/DecorFeteMouvement.svelte':
 		'les décors animés des fêtes : des dessins en mouvement, pas des pictogrammes',
+	'src/lib/components/Drapeau.svelte':
+		'le drapeau d’une langue : des aplats en couleurs officielles, pas un pictogramme au trait (#3301)',
 };
 
 /** Les lignes d'un source qui ouvrent un `<svg>`, hors commentaires. PURE. */

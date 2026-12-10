@@ -37,15 +37,6 @@ export type Langue = (typeof LANGUES)[number];
 /** La langue source : celle des clés, et de qui n'a rien d'admis. */
 export const LANGUE_SOURCE: Langue = 'fr';
 
-/**
- *  🔀 **L'interrupteur du chantier** : la langue de l'APPAREIL s'applique-t-elle déjà à qui
- *  n'a rien choisi ? Tant que les écrans des lots 5 et 6 (#3300, #3301) ne sont pas
- *  traduits, non : seul un choix EXPLICITE au Profil passe en anglais, et un utilisateur
- *  qui n'a rien choisi voit l'application d'aujourd'hui (#3299). Le lot qui achève la
- *  traduction le bascule — une ligne.
- */
-export const SUIVRE_L_APPAREIL = false;
-
 /** La locale des formats (dates, nombres, montants) de chaque langue. L'anglais est
  *  celui du Royaume-Uni : jour/mois/année et 24 h, comme le lit une copropriété
  *  française ; le fuseau reste Europe/Paris (`#lib/date`). */
@@ -63,13 +54,13 @@ export function estLangue(x: unknown): x is Langue {
 /**
  *  La langue à appliquer, d'après la réponse de `GET /langue` — `null` si la réponse
  *  n'en est pas une (corps vide, liste, langue inconnue) : l'appelant garde le français.
+ *  Le serveur y a déjà appliqué la règle — le choix du compte, sinon l'appareil — : le
+ *  front la suit telle quelle depuis que tous les écrans sont traduits (#3301).
  */
 export function langueAAppliquer(servie: unknown): Langue | null {
 	if (!servie || typeof servie !== 'object') return null;
-	const { langue, choix } = servie as { langue?: unknown; choix?: unknown };
-	if (!estLangue(langue)) return null;
-	if (SUIVRE_L_APPAREIL) return langue;
-	return estLangue(choix) ? choix : LANGUE_SOURCE;
+	const { langue } = servie as { langue?: unknown };
+	return estLangue(langue) ? langue : null;
 }
 
 /** Le catalogue d'une langue, chargé à la demande — le français n'en a pas. */
