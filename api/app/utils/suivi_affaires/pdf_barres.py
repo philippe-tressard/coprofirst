@@ -19,6 +19,9 @@ from __future__ import annotations
 from html import escape
 from urllib.parse import quote
 
+from app.utils.categories_ticket import LIBELLES_CATEGORIE
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.messages_api import texte
 from app.utils.suivi_affaires.repartition import Barre, CLE_PLUSIEURS
 
 #: Les couleurs des teintes — celles de `socle.css` (écran), recopiées pour le papier.
@@ -74,24 +77,33 @@ def _fond(teinte: str) -> str:
     return f"background:{TEINTES.get(teinte, TEINTES['autre'])}"
 
 
-def _barre(b: Barre, plus_grand: int) -> str:
+def _nom(cle: str, libelle: str, langue: str) -> str:
+    """Le libellé dans la langue — une catégorie ou « Plusieurs bâtiments » seulement,
+    reconnus à leur CLÉ : un nom de bâtiment, écrit par la copropriété, passe tel quel
+    même s'il ressemble à un texte du catalogue (#3298)."""
+    if cle in LIBELLES_CATEGORIE or cle == CLE_PLUSIEURS:
+        return texte(libelle, langue)
+    return libelle
+
+
+def _barre(b: Barre, plus_grand: int, langue: str) -> str:
     parts = "".join(
         f'<td style="width:{round(100 * t.nombre / b.nombre, 2)}%;{_fond(t.teinte)}"'
-        f' title="{escape(t.libelle)} : {t.nombre}"></td>'
+        f' title="{escape(_nom(t.cle, t.libelle, langue))} : {t.nombre}"></td>'
         for t in b.tranches
     )
     largeur = round(100 * b.nombre / plus_grand, 2)
     return (
-        f'<tr><td class="nom">{escape(b.libelle)}</td><td><div class="piste">'
+        f'<tr><td class="nom">{escape(_nom(b.cle, b.libelle, langue))}</td><td><div class="piste">'
         f'<table class="tranches" style="width:{largeur}%"><tr>{parts}</tr></table>'
         f'</div></td><td class="nb">{b.nombre}</td></tr>'
     )
 
 
-def _legende(barres: list[Barre]) -> str:
+def _legende(barres: list[Barre], langue: str) -> str:
     vues: dict[str, tuple[str, str]] = {}
     for t in (t for b in barres for t in b.tranches):
-        vues.setdefault(t.cle, (t.libelle, t.teinte))
+        vues.setdefault(t.cle, (_nom(t.cle, t.libelle, langue), t.teinte))
     return "".join(
         f'<span class="item"><span class="pastille" style="{_fond(teinte)}"></span>'
         f"{escape(libelle)}</span>"
@@ -99,14 +111,18 @@ def _legende(barres: list[Barre]) -> str:
     )
 
 
-def repartition_html(titre: str, barres: list[Barre]) -> str:
-    """PURE. Une répartition : chaque barre découpée en tranches colorées, et sa légende."""
+def repartition_html(titre: str, barres: list[Barre], langue: str = LANGUE_PAR_DEFAUT) -> str:
+    """PURE. Une répartition : chaque barre découpée en tranches colorées, et sa légende.
+
+    Les libellés — catégories, « Plusieurs bâtiments » — se disent dans la langue par la
+    table `textes` du catalogue ; un nom de bâtiment, que la copropriété a écrit, y passe
+    tel quel (#3298)."""
     if not barres:
         return ""
     plus_grand = max(b.nombre for b in barres) or 1
-    lignes = "".join(_barre(b, plus_grand) for b in barres)
+    lignes = "".join(_barre(b, plus_grand, langue) for b in barres)
     return (
         f'<div class="repartition"><h2>{escape(titre)}</h2>'
         f'<table class="barres">{lignes}</table>'
-        f'<p class="legende">{_legende(barres)}</p></div>'
+        f'<p class="legende">{_legende(barres, langue)}</p></div>'
     )
