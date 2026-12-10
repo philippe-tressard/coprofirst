@@ -101,7 +101,9 @@ def prose(texte: str) -> list[str]:
     """Les mots qu'un destinataire LIT dans un fragment de gabarit — sans Jinja, balises
     (même coupées), attributs, déclarations CSS ni chemins d'URL. PURE."""
     texte = re.sub(r"\{\{.*?\}\}|\{%.*?%\}", " ", texte)
-    texte = re.sub(r"<[^<>]*>?|^[^<>]*>", " ", texte)
+    #  Un fragment coupé au milieu d'une balise commence par sa fin (`;color:#fff">`) :
+    #  ce début ne se retire que s'il ne porte aucune espace, donc aucune phrase.
+    texte = re.sub(r"<[^<>]*>?|^[^<>\s]*>", " ", texte)
     texte = re.sub(r'[\w-]+\s*=\s*"[^"]*"?', " ", texte)
     texte = re.sub(r'[\w-]+\s*:\s*[^;"<>]*|/[\w/-]+', " ", texte)
     return [m for m in re.findall(r"[A-Za-zÀ-ÿ]{3,}", texte) if m not in MOTS_DES_DEUX_LANGUES]
@@ -204,6 +206,7 @@ def test_les_miroirs_servent():
     assert hors_miroirs(phrases_recopiees([a, b])) == {}
     assert prose('<p style="margin:0">{{ x }}</p>') == []
     assert prose('<p style="margin:0">Bonjour {{ x }},</p>') == ["Bonjour"]
+    assert prose('Bonjour madame">{{ x }}</p>') == ["Bonjour", "madame"]
     assert set(hors_miroirs(phrases_recopiees([a, c]))) == {phrase}
 
 
