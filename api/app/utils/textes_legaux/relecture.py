@@ -15,12 +15,16 @@ de se croire :
 « À relire » = pas relu, ou pas complet. La relecture d'un texte incomplet est
 refusée : déclarer relu ce qui dit encore « À RENSEIGNER » ferait mentir le constat.
 
+**Par langue** (#3303) : une traduction que la copropriété sert (`traductions`, relue
+par un juriste) se relit à part, sous la clé `<texte>:<langue>` ; le français garde la
+clé du texte, l'ancien format stocké se relit donc tel quel. Tant qu'aucune traduction
+n'est publiée, le constat ne porte que le français.
+
 🔒 `tests/test_textes_legaux_par_copropriete.py`.
 """
 
 from __future__ import annotations
 
-import hashlib
 import json
 from dataclasses import asdict, dataclass, field
 from typing import NamedTuple
@@ -31,12 +35,15 @@ from app.models.core import ConfigSite, Utilisateur
 from app.seed.contenus_legaux import DEFAULT_LEGAL
 from app.utils import horloge
 from app.utils.config_site import ecrire_cle
+from app.utils.langue import LANGUES
 from app.utils.textes_legaux.champs import (
     champs_vides,
     inconnus,
     mentions_a_renseigner,
 )
+from app.utils.textes_legaux.empreinte import empreinte
 from app.utils.textes_legaux.identite import IdentiteLegale, identite_legale
+from app.utils.textes_legaux.traductions import LANGUE_QUI_FAIT_FOI, traduction_publiee
 
 
 class Titre(NamedTuple):
@@ -51,6 +58,9 @@ TEXTES = {
     "politique_confidentialite": Titre("Politique de confidentialité", "relue"),
 }
 
+#: Le nom d'une langue traduite, pour le titre de sa relecture.
+NOMS_DE_LANGUE = {"en": "anglaise"}
+
 #: La relecture déclarée, par texte : `{clé: {empreinte, le, par}}`. Écrite par le
 #: seul geste de relecture — `PUT /config` la refuse (`routers/config.py`).
 CLE_RELECTURE = "textes_legaux_relus"
@@ -59,6 +69,8 @@ CLE_RELECTURE = "textes_legaux_relus"
 @dataclass
 class EtatTexte:
     cle: str
+    #: La langue du texte relu : `fr`, ou celle d'une traduction publiée.
+    langue: str
     titre: str
     #: « relue » ou « relues » — l'accord se déclare avec le titre, jamais ne se devine.
     participe_relu: str
@@ -81,8 +93,26 @@ def textes_sources(session: Session) -> dict[str, str]:
     return textes
 
 
-def empreinte(texte: str) -> str:
-    return hashlib.sha256(texte.encode("utf-8")).hexdigest()
+def sources_par_langue(session: Session) -> dict[tuple[str, str], str]:
+    """Chaque texte que la copropriété sert, par (clé, langue) : le français, puis les
+    traductions publiées pour elle — dans l'ordre de l'écran."""
+    francais = textes_sources(session)
+    sources = {(cle, LANGUE_QUI_FAIT_FOI): texte for cle, texte in francais.items()}
+    for cle, texte in francais.items():
+        for langue in LANGUES:
+            traduction = traduction_publiee(cle, langue, texte)
+            if traduction is not None:
+                sources[(cle, langue)] = traduction
+    return sources
+
+
+def _cle_stockee(cle: str, langue: str) -> str:
+    return cle if langue == LANGUE_QUI_FAIT_FOI else f"{cle}:{langue}"
+
+
+def _titre(cle: str, langue: str) -> str:
+    nom = TEXTES[cle].nom
+    return nom if langue == LANGUE_QUI_FAIT_FOI else f"{nom} — version {NOMS_DE_LANGUE[langue]}"
 
 
 def _relectures(session: Session) -> dict[str, dict]:
@@ -108,13 +138,14 @@ def etat(session: Session) -> list[EtatTexte]:
     identite = identite_legale(session)
     relectures = _relectures(session)
     rendus = []
-    for cle, texte in textes_sources(session).items():
-        relecture = relectures.get(cle) or {}
+    for (cle, langue), texte in sources_par_langue(session).items():
+        relecture = relectures.get(_cle_stockee(cle, langue)) or {}
         manques = _manques(texte, identite)
         rendus.append(
             EtatTexte(
                 cle=cle,
-                titre=TEXTES[cle].nom,
+                langue=langue,
+                titre=_titre(cle, langue),
                 participe_relu=TEXTES[cle].relu,
                 relu=relecture.get("empreinte") == empreinte(texte),
                 relu_le=relecture.get("le"),
@@ -152,8 +183,8 @@ def declarer_relus(session: Session, user: Utilisateur) -> list[EtatTexte]:
         )
     le = horloge.maintenant().isoformat(timespec="seconds")
     relectures = {
-        cle: {"empreinte": empreinte(texte), "le": le, "par": user.id}
-        for cle, texte in textes_sources(session).items()
+        _cle_stockee(cle, langue): {"empreinte": empreinte(texte), "le": le, "par": user.id}
+        for (cle, langue), texte in sources_par_langue(session).items()
     }
     ecrire_cle(session, CLE_RELECTURE, json.dumps(relectures))
     session.commit()

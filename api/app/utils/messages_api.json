@@ -1261,6 +1261,10 @@
       "fr": "{televisions_par_compte} TV au plus — retirez-en une avant d'en appairer une autre.",
       "en": "{televisions_par_compte} TVs at most — remove one before pairing another."
     },
+    "texte_legal_introuvable": {
+      "fr": "Texte légal introuvable",
+      "en": "Legal text not found"
+    },
     "token_invalide": {
       "fr": "Token invalide",
       "en": "Invalid token"

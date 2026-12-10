@@ -92,13 +92,15 @@ def test_chaque_puce_de_duree_est_servie_par_le_gabarit():
         assert puce in _politique()
 
 
-#: Une durée écrite en clair dans une chaîne du gabarit : un nombre suivi d'une unité.
-_DUREE_EN_CLAIR = re.compile(r"\b\d+(?:\\xa0|\xa0| )(?:jours?|mois|ans)\b")
+#: Une durée écrite en clair dans une chaîne du gabarit : un nombre suivi d'une unité —
+#: française, ou anglaise pour le brouillon de traduction (`contenus_legaux_en`, #3303).
+_DUREE_EN_CLAIR = re.compile(r"\b\d+(?:\\xa0|\xa0| )(?:jours?|mois|ans|days?|months?|years?)\b")
 
 #: Les durées qui ne sont PAS des conservations, et n'ont donc pas de purge à lire.
 _PAS_DES_CONSERVATIONS = {
     #  La fenêtre de détection d'une récidive (#1647), dite à l'assistant.
     "24 mois",
+    "24 months",
     #  L'ancre d'une phrase d'avant, que `CONSERVATION_COMPTES_ANCIEN` garde pour le test
     #  de la politique : elle ne doit plus figurer dans le texte, elle y est cherchée.
     "2 ans",
