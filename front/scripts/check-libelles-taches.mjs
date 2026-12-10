@@ -29,6 +29,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
 import { corpsDesTables, valeursDeclarees } from './lib-lecture-source.mjs';
+import { estCatalogueTraduit } from './lib-catalogue.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const SOURCE = join('lib', 'taches.ts');
@@ -99,6 +100,10 @@ const fautes = [];
 for (const chemin of tous) {
 	const rel = relative(RACINE, chemin);
 	if (rel === SOURCE) continue;
+	//  Le catalogue anglais (#3301) : ses CLÉS sont les libellés français, par
+	//  construction. Une clé qui diverge de la table n'est plus employée, et
+	//  `lint:catalogue` la refuse (« traduite, mais employée nulle part »).
+	if (estCatalogueTraduit(rel.split(sep).join('/'))) continue;
 	//  🔴 Les commentaires sont NEUTRALISÉS avant l'analyse, et non détectés
 	//  ligne par ligne.
 	//
