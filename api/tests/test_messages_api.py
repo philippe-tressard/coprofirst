@@ -1,0 +1,366 @@
+"""Les refus de l'API en deux langues, par un catalogue à clés françaises (#3297).
+
+Lot 2 du chantier bilingue (#3291). Chaque refus que l'API lève se lit dans
+`utils/messages_api.json` : sa phrase française — telle que le code l'écrit, gabarit
+compris (`{libelle} introuvable`) —, son anglais, et un `code` stable que la réponse
+porte à côté du `detail`. Le gestionnaire d'`HTTPException` (`erreurs_globales`)
+reconnaît la phrase levée et la rend dans la langue de la réponse.
+
+Ce que ce fichier tient :
+
+1. chaque `detail` levé dans `app/` — et chaque texte passé aux portes qui en lèvent
+   (`ou_404`, `exiger_moderateur`…) — est au catalogue, avec son anglais ; le reste
+   (`str(exc)`, une variable) est déclaré, sous un plafond qui ne fait que baisser ;
+2. le catalogue est sain : codes uniques, mêmes valeurs `{…}` dans les deux langues,
+   et chaque terme de copropriété traduit comme le glossaire le dit (`utils/glossaire`) ;
+3. chaque table de libellés a son anglais (une table neuve se déclare ici) ;
+4. aucune régression : en français, le `detail` est celui d'aujourd'hui, à l'octet ;
+   l'anglais ne vient que du CHOIX du compte, jamais de l'en-tête de l'appareil tant que
+   les clients ne rendent pas l'anglais (`utils/langue.langue_des_reponses`).
+"""
+
+from __future__ import annotations
+
+import ast
+import importlib
+import re
+
+import pytest
+from fastapi import HTTPException
+
+from app.models.core import RoleUtilisateur
+from app.utils import glossaire, langue, messages_api
+from tests.aides_http import base_http, client_http
+from tests.aides_messages_api import arguments_des_portes, details_leves
+from tests.aides_sources import modules_app
+
+# ── 1. Chaque refus levé est au catalogue ──────────────────────────────────────
+
+#: Les `detail` que le code calcule ailleurs : le texte ne se lit qu'à l'exécution.
+#: Chacun est une dette du chantier (#3291) : le message vient d'une exception levée
+#: plus loin (`str(exc)`), d'une variable, ou d'une valeur saisie. Le gestionnaire le
+#: traduit quand même s'il le reconnaît au catalogue. Une entrée qui ne sert plus fait
+#: échouer le test ; le plafond ne fait que baisser (`standards/05` §2).
+DYNAMIQUES: dict[str, str] = {
+    "auth/appartenance.py:libelle": "libellé passé par l'appelant de exiger_cible_visible",
+    "auth/appartenance.py:refus": "motif calculé par la règle d'appartenance",
+    "auth/cle_maintenance.py:trop_faible": "message de la vérification de la clé",
+    "auth/deps.py:motif": "motif passé à exiger_moderateur (ses littéraux sont lus)",
+    "registre/gardes.py:illisible": "message de la garde du registre",
+    "registre/gardes.py:trop_gros": "message de la garde du registre",
+    "routers/acces/parc.py:type_acces.libelle": "libellé d'un type d'accès, donnée",
+    "routers/admin/inscription.py:str(exc)": "erreur du registre",
+    "routers/admin/installations.py:str(exc)": "erreur du registre",
+    "routers/assistant.py:str(exc)": "erreur de l'assistant IA",
+    "routers/bailleur/acces.py:motif": "motif calculé par la règle du bail",
+    "routers/config.py:refus": "motif calculé par la validation des réglages",
+    "routers/config.py:str(e)": "erreur du bridge WhatsApp",
+    "routers/config_llm.py:str(exc)": "erreur de la configuration de l'assistant",
+    "routers/courriels_affaires.py:str(exc).capitalize() + '.'": "erreur du transfert",
+    "routers/ecrans.py:raison": "motif de l'appairage d'un écran",
+    "routers/lots_etat_descriptif.py:refus[1]": "motif de l'état descriptif",
+    "routers/lots_etat_descriptif.py:str(exc)": "erreur de l'import de l'état descriptif",
+    "routers/masquages.py:motif": "motif calculé par la règle de masquage",
+    "routers/patrimoine.py:trop_bas": "motif de la profondeur de l'arbre",
+    "routers/patrimoine_branche.py:refus": "motif de la copie d'une branche",
+    "routers/patrimoine_branche.py:refus_deplacement(noeud, tous, body.sens, racine)": (
+        "motif du déplacement d'un périmètre"
+    ),
+    "routers/prestataires.py:str(exc)": "erreur de la fiche prestataire",
+    "routers/reglement_transcriptions.py:refus[1]": "motif de la transcription",
+    "routers/reponses_communaute.py:libelle": "libellé passé par l'appelant",
+    "routers/suivi_affaires.py:str(exc)": "erreur du suivi des affaires",
+    "routers/suivi_affaires_fusions.py:str(exc)": "erreur de la fusion",
+    "routers/textes_legaux.py:str(e)": "erreur des textes légaux",
+    "routers/tickets/relance.py:f'Ticket {tid}'": "nom d'une affaire, composé",
+    "routers/tickets/synthese.py:resultat.motif or \"L'assistant n'a pas rendu de synthèse\"": (
+        "motif rendu par l'assistant"
+    ),
+    "routers/uploads.py:message_format_refuse(file.content_type, file.filename, attendus)": (
+        "message composé du format refusé"
+    ),
+    "utils/annuaire.py:message": "message de validation de l'annuaire",
+    "utils/communaute.py:motif": "motif calculé par la règle de la communauté",
+    "utils/fichiers.py:message_format_refuse(annonce, nom_origine, regles.extensions)": (
+        "message composé du format refusé"
+    ),
+    "utils/fusion_affaires.py:FUSIONNER": "motif importé d'un autre module",
+    "utils/question_reglement/production.py:str(exc)": "erreur de l'assistant IA",
+    "utils/recuperer.py:detail": "detail passé aux portes (leurs littéraux sont lus)",
+    "utils/versement_transfert.py:f'{motif[0].upper()}{motif[1:]}.'": "motif capitalisé",
+}
+
+PLAFOND_DYNAMIQUES = 38
+
+
+@pytest.fixture(scope="module")
+def leves():
+    return details_leves() + arguments_des_portes()
+
+
+def test_l_extraction_voit_les_refus(leves):
+    """Le cas zéro : une portée cassée ne verrait rien, et tout serait « au catalogue »."""
+    natures = {d.nature for d in leves}
+    assert {"phrase", "gabarit", "nom", "dynamique"} <= natures
+    assert sum(d.nature == "phrase" for d in leves) > 250
+
+
+def test_chaque_phrase_levee_est_au_catalogue(leves):
+    absentes = sorted(
+        {
+            f"{d.rel}:{d.ligne} « {d.texte} »"
+            for d in leves
+            if d.nature in {"phrase", "gabarit"}
+            and d.texte not in messages_api.catalogue().par_phrase
+        }
+    )
+    assert not absentes, (
+        "Refus absents de `utils/messages_api.json` — ajouter la phrase française "
+        "(gabarit compris), son anglais et un code :\n  " + "\n  ".join(absentes)
+    )
+
+
+def test_chaque_nom_passe_aux_portes_a_son_anglais(leves):
+    absents = sorted(
+        {d.texte for d in leves if d.nature == "nom"} - set(messages_api.catalogue().textes)
+    )
+    assert not absents, f"Noms sans anglais dans `textes` du catalogue : {absents}"
+
+
+def test_les_details_dynamiques_sont_declares_sous_plafond(leves):
+    trouves = {d.cle for d in leves if d.nature == "dynamique"}
+    nouveaux = sorted(trouves - set(DYNAMIQUES))
+    assert not nouveaux, (
+        "`detail` calculé ailleurs : écrire la phrase (ou une f-string) au point de levée, "
+        f"pour que le catalogue la tienne — sinon la déclarer dans DYNAMIQUES : {nouveaux}"
+    )
+    perimes = sorted(set(DYNAMIQUES) - trouves)
+    assert not perimes, f"Entrées de DYNAMIQUES qui ne servent plus, à retirer : {perimes}"
+    assert len(DYNAMIQUES) <= PLAFOND_DYNAMIQUES, "le plafond ne monte pas"
+    assert len(DYNAMIQUES) == PLAFOND_DYNAMIQUES, "plafond à baisser à " + str(len(DYNAMIQUES))
+
+
+# ── 2. Le catalogue est sain ────────────────────────────────────────────────────
+
+_PARAMETRE = re.compile(r"\{([a-z_][a-z0-9_]*)\}")
+
+
+def test_chaque_message_a_son_anglais_et_ses_valeurs():
+    fautifs = []
+    for message in messages_api.catalogue().messages:
+        if not re.fullmatch(r"[a-z][a-z0-9_]*", message.code):
+            fautifs.append(f"{message.code} : code en minuscules, chiffres et _")
+        if not message.en.strip():
+            fautifs.append(f"{message.code} : anglais vide")
+        if sorted(_PARAMETRE.findall(message.fr)) != sorted(_PARAMETRE.findall(message.en)):
+            fautifs.append(f"{message.code} : valeurs {{…}} différentes entre fr et en")
+    assert not fautifs, "\n".join(fautifs)
+
+
+def test_aucune_phrase_ni_aucun_code_en_double():
+    brut = messages_api.lire_catalogue()
+    phrases = [m["fr"] for m in brut["messages"].values()]
+    assert len(phrases) == len(set(phrases)), "une phrase française a deux codes"
+    assert all(texte.strip() for texte in brut["textes"].values())
+
+
+def _occurrences(terme: str) -> re.Pattern:
+    """Le terme, mots entiers, chacun au singulier ou au pluriel ; un sigle garde sa casse."""
+    drapeaux = 0 if terme.isupper() else re.IGNORECASE
+    mots = r"\s+".join(re.escape(mot) + "[sx]?" for mot in terme.split())
+    return re.compile(rf"(?<![\w-]){mots}(?![\w-])", drapeaux)
+
+
+#: Les phrases où un mot du glossaire ne désigne pas sa notion — tranché ici, daté.
+GLOSSAIRE_HORS_NOTION: dict[str, str] = {
+    "Lot trop grand : {affaires} > {lot_max}.": "un lot de visites (batch), pas un lot (#3297)",
+}
+
+
+def test_chaque_terme_de_copropriete_suit_le_glossaire():
+    """Un terme du glossaire se traduit par SA traduction, et par aucune autre (#3291).
+
+    Les termes longs se lisent d'abord : « copropriétaire occupant » masque
+    « copropriétaire » dans la même phrase.
+    """
+    paires = [(m.fr, m.en) for m in messages_api.catalogue().messages]
+    paires += list(messages_api.catalogue().textes.items())
+    termes = sorted(glossaire.TERMES.values(), key=lambda t: -len(t.fr))
+    fautifs = []
+    for fr, en in paires:
+        if fr in GLOSSAIRE_HORS_NOTION:
+            continue
+        reste = fr
+        for terme in termes:
+            motif = _occurrences(terme.fr)
+            if not motif.search(reste):
+                continue
+            reste = motif.sub(" ", reste)
+            anglais = terme.en.removesuffix("s")
+            if anglais.lower() not in en.lower():
+                fautifs.append(f"« {fr} » → « {en} » : {terme.fr} se dit « {terme.en} »")
+    assert not fautifs, "\n".join(fautifs)
+
+
+def test_les_exceptions_au_glossaire_servent_encore():
+    phrases = {m.fr for m in messages_api.catalogue().messages}
+    assert set(GLOSSAIRE_HORS_NOTION) <= phrases
+
+
+# ── 3. Les tables de libellés ──────────────────────────────────────────────────
+
+#: Les tables de libellés du serveur : `(module, nom)`. Les ÉNUMÉRATIONS gardent leurs
+#: valeurs françaises, identifiants ; seuls les libellés ont un anglais.
+TABLES_DE_LIBELLES: tuple[tuple[str, str], ...] = (
+    ("app.utils.types_acces", "LIBELLES_STATUT_COMMANDE"),
+    ("app.utils.echeance_affaire", "LIBELLES_ETAT"),
+    ("app.utils.canaux_audience", "_LIBELLES"),
+    ("app.utils.canaux_audience", "_LIBELLES_APPAREIL"),
+    ("app.utils.reglages_carte", "LIBELLE_ACCES"),
+    ("app.utils.fusion_conciliation", "_LIBELLES"),
+    ("app.utils.roles_libelles", "LIBELLES_ROLE"),
+    ("app.utils.roles_libelles", "LIBELLES_STATUT"),
+    ("app.utils.roles_libelles", "LIBELLES_STATUT_COURT"),
+    ("app.utils.libelles_lot", "_LIBELLES"),
+    ("app.utils.categories_ticket", "LIBELLES_CATEGORIE"),
+    ("app.utils.categories_ticket", "LIBELLES_PRIORITE"),
+    ("app.utils.visibility.socle", "LIBELLES_PUBLIC_CIBLE"),
+    ("app.utils.nature_affaire", "LIBELLES_NATURE"),
+)
+
+_NOM_DE_TABLE = re.compile(r"^_?[A-Z_]*LIBELLES?(_[A-Z_]+)?$")
+
+
+def test_chaque_libelle_a_son_anglais():
+    textes = messages_api.catalogue().textes
+    absents = sorted(
+        {
+            f"{module}.{nom} : « {valeur} »"
+            for module, nom in TABLES_DE_LIBELLES
+            for valeur in getattr(importlib.import_module(module), nom).values()
+            if valeur is not None and valeur not in textes
+        }
+    )
+    assert not absents, "Libellés sans anglais (`textes` du catalogue) :\n  " + "\n  ".join(absents)
+
+
+def test_une_table_de_libelles_neuve_se_declare():
+    """Toute table `LIBELLES_*` au niveau d'un module de `app/` est dans TABLES_DE_LIBELLES."""
+    declarees = {(m.removeprefix("app."), n) for m, n in TABLES_DE_LIBELLES}
+    trouvees = set()
+    for module in modules_app():
+        for noeud in module.arbre.body:
+            cible = (
+                noeud.target
+                if isinstance(noeud, ast.AnnAssign)
+                else (noeud.targets[0] if isinstance(noeud, ast.Assign) else None)
+            )
+            if (
+                isinstance(cible, ast.Name)
+                and _NOM_DE_TABLE.match(cible.id)
+                and isinstance(noeud.value, ast.Dict)
+            ):
+                nom_module = module.rel.removesuffix(".py").replace("/", ".")
+                trouvees.add((nom_module, cible.id))
+    assert len(trouvees) >= 10, "la portée ne voit plus les tables"
+    assert trouvees == declarees, (
+        f"à déclarer : {sorted(trouvees - declarees)} ; disparues : {sorted(declarees - trouvees)}"
+    )
+
+
+def test_les_libelles_se_lisent_dans_les_deux_langues():
+    from app.utils.categories_ticket import libelle_categorie, libelle_priorite
+    from app.utils.roles_libelles import libelle_role, libelle_statut
+
+    assert libelle_categorie("panne") == "Panne"
+    assert libelle_categorie("panne", "en") == "Breakdown"
+    assert libelle_priorite("haute", "en") == "High"
+    assert libelle_role("conseil_syndical", "en") == "Co-owners' council"
+    assert libelle_statut("locataire") == "Locataire"
+    assert libelle_statut("locataire", "en") == "Tenant"
+
+
+# ── 4. La réponse : français à l'octet, anglais au choix du compte ──────────────
+
+
+def test_traduire_une_phrase_et_un_gabarit():
+    assert messages_api.traduire("Accès refusé", "fr") == ("Accès refusé", "acces_refuse")
+    assert messages_api.traduire("Accès refusé", "en") == ("Access denied", "acces_refuse")
+    texte, code = messages_api.traduire("Lot introuvable", "en")
+    assert (texte, code) == ("Unit not found", "libelle_introuvable")
+    texte, _ = messages_api.traduire("Le lot B-12 n'est pas le vôtre", "en")
+    assert texte == "Unit B-12 is not yours"
+
+
+def test_une_phrase_inconnue_passe_telle_quelle():
+    assert messages_api.traduire("Une phrase que personne n'a écrite", "en") == (
+        "Une phrase que personne n'a écrite",
+        None,
+    )
+
+
+def test_une_valeur_saisie_ne_se_traduit_pas():
+    """Une valeur placée dans un gabarit ne se traduit que si c'est un texte du code."""
+    texte, _ = messages_api.traduire("Le prestataire « Lot » est archivé", "en")
+    assert texte == "The contractor “Unit” is archived"
+    texte, _ = messages_api.traduire("Le prestataire « Plomberie Exemple » est archivé", "en")
+    assert texte == "The contractor “Plomberie Exemple” is archived"
+
+
+def test_les_reponses_ne_suivent_pas_encore_l_appareil():
+    """Sans choix du compte, le français : un navigateur anglais voit l'application
+    d'aujourd'hui tant que le site et les apps ne rendent pas l'anglais (#3291, cadre)."""
+    with base_http():
+        from fastapi.testclient import TestClient
+
+        from app.main import app
+
+        r = TestClient(app).post(
+            "/auth/login",
+            json={"email": "personne@exemple.test", "password": "mauvais"},
+            headers={"Accept-Language": "en-GB,en;q=0.9"},
+        )
+    assert r.status_code == 401
+    assert r.json()["detail"] == "Email ou mot de passe incorrect."
+    assert r.json()["code"] == messages_api.catalogue().par_phrase[r.json()["detail"]].code
+
+
+def test_en_francais_le_detail_est_celui_d_aujourd_hui():
+    with base_http() as moteur:
+        http, _ = client_http(moteur, RoleUtilisateur.résident)
+        r = http.get("/admin/utilisateurs")
+    assert r.status_code == 403
+    assert r.json()["detail"] == "Réservé au conseil syndical et à l'admin"
+    assert set(r.json()) == {"detail", "code"}
+
+
+def test_le_choix_anglais_du_compte_traduit_le_refus():
+    with base_http() as moteur:
+        http, _ = client_http(moteur, RoleUtilisateur.résident, langue="en")
+        r = http.get("/admin/utilisateurs", headers={"Accept-Language": "fr"})
+        introuvable = http.get("/sondages/987654")
+    assert r.status_code == 403
+    assert r.json() == {
+        "detail": "Reserved for the co-owners' council and the admin",
+        "code": "reserve_au_conseil_syndical_et_a_l_admin",
+    }
+    assert introuvable.status_code == 404
+    assert introuvable.json()["detail"] == "Poll not found"
+
+
+def test_un_refus_hors_catalogue_garde_sa_forme():
+    """Une phrase inconnue — ou un `detail` qui n'est pas une phrase — n'a pas de `code`."""
+    from app.erreurs_globales import corps_du_refus
+
+    assert corps_du_refus(HTTPException(400, "Inconnue"), "en") == {"detail": "Inconnue"}
+    assert corps_du_refus(HTTPException(422, [{"msg": "x"}]), "en") == {"detail": [{"msg": "x"}]}
+    objet = {"code": "ajout_intervenant", "message": "Accès refusé"}
+    assert corps_du_refus(HTTPException(409, objet), "en") == {
+        "detail": {"code": "ajout_intervenant", "message": "Access denied"}
+    }
+
+
+def test_la_langue_des_reponses_ne_lit_que_le_choix():
+    assert langue.langue_des_reponses(None) == "fr"
+    assert langue.langue_des_reponses("en") == "en"
+    assert langue.langue_des_reponses("de") == "fr"
