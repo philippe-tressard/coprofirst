@@ -13,7 +13,7 @@
  * Ce module ne connaît ni le dépôt ni ses fichiers : il reçoit des sources et des
  * tables, il rend des fautes. `check-catalogue.mjs` lit, et porte l'autotest.
  */
-import { MOTIF_CLE_TRADUCTION, texteVisible } from './lib-vocabulaire.mjs';
+import { MOTIF_CLE_PLURIEL, MOTIF_CLE_TRADUCTION, texteVisible } from './lib-vocabulaire.mjs';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
 
 /** Un catalogue de langue traduite : `src/lib/i18n/<langue>/…` (le français n'en a pas). */
@@ -42,10 +42,12 @@ function ligneDe(source, index) {
 export function appelsDeTraduction(source) {
 	const propre = neutraliserCommentaires(source);
 	const cles = [];
-	for (const m of propre.matchAll(new RegExp(MOTIF_CLE_TRADUCTION.source, 'g')))
-		cles.push({ cle: sansEchappement(m[1] ?? m[2]), ligne: ligneDe(propre, m.index) });
+	for (const motif of [MOTIF_CLE_TRADUCTION, MOTIF_CLE_PLURIEL])
+		for (const m of propre.matchAll(new RegExp(motif.source, 'g')))
+			cles.push({ cle: sansEchappement(m[1] ?? m[2]), ligne: ligneDe(propre, m.index) });
+	cles.sort((a, b) => a.ligne - b.ligne);
 	const dynamiques = [];
-	for (const m of propre.matchAll(/(?<![\w$.])\$?t\(\s*(?!['"\s])([^)\n]{0,60})/g))
+	for (const m of propre.matchAll(/(?<![\w$.])\$?tn?\(\s*(?!['"\s])([^)\n]{0,60})/g))
 		dynamiques.push({ ligne: ligneDe(propre, m.index), extrait: m[0] });
 	return { cles, dynamiques };
 }
@@ -240,6 +242,56 @@ export function texteEnDur(brut) {
 }
 
 /**
+ * Les modules qu'une source importe — `from '…'` et `import('…')` —, tels qu'écrits. PURE.
+ */
+export function modulesImportes(source) {
+	return [
+		...neutraliserCommentaires(source).matchAll(
+			/\bfrom\s+['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]\s*\)/g,
+		),
+	].map((m) => m[1] ?? m[2]);
+}
+
+/**
+ * Les fichiers ATTEINTS depuis des racines en suivant les imports : une page, et chaque
+ * composant ou module qu'elle rend, de proche en proche (#3300). Une zone traduite se
+ * déclare par ses ROUTES ; ce qu'elles affichent en hérite, sans liste à tenir — un
+ * composant neuf posé dans un écran traduit l'est d'office.
+ *
+ * @param racines `[chemin]` ; @param dependances `(chemin) => [chemin]` (résolus).
+ * @returns `Set<chemin>`, racines comprises. PURE.
+ */
+export function fichiersAtteints(racines, dependances) {
+	const vus = new Set();
+	const pile = [...racines];
+	while (pile.length) {
+		const f = pile.pop();
+		if (vus.has(f)) continue;
+		vus.add(f);
+		pile.push(...dependances(f));
+	}
+	return vus;
+}
+
+/**
+ * Un toast dont le message est écrit en dur — `toast('error', 'Échec')`, un gabarit
+ * `` `…` `` compris : il échappe à `texteEnDur`, qui ne lit pas le `<script>`, et c'est
+ * la phrase qu'un écran affiche le plus souvent (#3300). `toast('error', messageErreur(e))`
+ * et `toast('success', $t('…'))` passent.
+ *
+ * @returns `[{ ligne, texte }]` PURE.
+ */
+export function toastsEnDur(source) {
+	const propre = neutraliserCommentaires(source);
+	const fautes = [];
+	const motif = /\btoast\(\s*['"]\w+['"]\s*,\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g;
+	for (const m of propre.matchAll(motif))
+		if (/\p{L}/u.test(m[2].replace(/\$\{[^}]*\}/g, '')))
+			fautes.push({ ligne: ligneDe(propre, m.index), texte: m[2].slice(0, 80) });
+	return fautes;
+}
+
+/**
  * Le rendu serveur ne doit pas devenir asynchrone : la langue de la page vit dans l'état
  * du module `#lib/i18n`, posé par le layout racine au début d'un rendu SYNCHRONE — deux
  * requêtes ne s'y entrelacent pas. Un rendu asynchrone (`experimental.async` du
@@ -376,6 +428,36 @@ export function casCatalogue(verifier) {
 		[4],
 	);
 	verifier('un attribut traduit passe', texteEnDur("<a title={$t('Ouvrir')}>{nom}</a>").length, 0);
+	verifier(
+		'la seconde clé d’un accord en nombre est lue',
+		appelsDeTraduction("{$tn('{n} affaire', '{n} affaires', n)}").cles.map((c) => c.cle),
+		['{n} affaire', '{n} affaires'],
+	);
+	verifier(
+		'… et un accord à clé non littérale est refusé',
+		appelsDeTraduction('{$tn(sing, plur, n)}').dynamiques.length,
+		1,
+	);
+	verifier(
+		'les modules importés, statiques et différés',
+		modulesImportes(
+			"import A from '#lib/components/A.svelte';\n// import X from 'x';\nconst B = () => import('./B.svelte');",
+		),
+		['#lib/components/A.svelte', './B.svelte'],
+	);
+	verifier(
+		'les fichiers atteints de proche en proche, sans boucler',
+		[...fichiersAtteints(['p'], (f) => ({ p: ['a'], a: ['b', 'p'], b: [] })[f] ?? [])].sort(),
+		['a', 'b', 'p'],
+	);
+	verifier(
+		'un toast écrit en dur est relevé, gabarit compris',
+		toastsEnDur(
+			"toast('error', 'Échec');\ntoast('success', `${n} envoyés`);\ntoast('error', messageErreur(e));\ntoast('success', $t('Envoyé'));\ntoast('info', `${nom}`);",
+		).map((f) => f.ligne),
+		[1, 2],
+	);
+
 	verifier(
 		'un script fermé par `</script >` est masqué en entier',
 		texteEnDur('<script>\nconst gabarit = \'<a title="Fermer">\';\n</script >\n<p>{x}</p>').length,

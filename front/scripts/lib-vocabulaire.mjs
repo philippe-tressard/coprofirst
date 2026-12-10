@@ -18,7 +18,14 @@ import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.
  * une seule écriture du motif (#3299).
  */
 export const MOTIF_CLE_TRADUCTION =
-	/(?<![\w$.])\$?t\(\s*(?:'((?:[^'\\\n]|\\.)+)'|"((?:[^"\\\n]|\\.)+)")/g;
+	/(?<![\w$.])\$?tn?\(\s*(?:'((?:[^'\\\n]|\\.)+)'|"((?:[^"\\\n]|\\.)+)")/g;
+
+/**
+ * La SECONDE clé d'un accord en nombre — `$tn('{n} affaire', '{n} affaires', n)`, #3300 —,
+ * au groupe 1 ou 2 comme la première : le pluriel français est une clé à part entière.
+ */
+export const MOTIF_CLE_PLURIEL =
+	/(?<![\w$.])\$?tn\(\s*(?:'(?:[^'\\\n]|\\.)+'|"(?:[^"\\\n]|\\.)+")\s*,\s*(?:'((?:[^'\\\n]|\\.)+)'|"((?:[^"\\\n]|\\.)+)")/g;
 
 /**
  * Les **portes** par lesquelles un texte devient visible.
@@ -58,6 +65,7 @@ const PORTES = [
 	//  sans cette porte, chaque libellé traduit sortait de tous les contrôles de langue.
 	//  Les deux guillemets : une clé qui porte une apostrophe s'écrit entre doubles.
 	{ nom: 'clé de traduction', re: MOTIF_CLE_TRADUCTION },
+	{ nom: 'clé plurielle', re: MOTIF_CLE_PLURIEL },
 ];
 
 /**
