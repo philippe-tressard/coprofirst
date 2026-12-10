@@ -328,7 +328,7 @@
 				<textarea
 					bind:value={emailFooter}
 					rows="2"
-					placeholder="— Le conseil syndical de la résidence"
+					placeholder={$t('— Le conseil syndical de la résidence')}
 					class="saisie-gabarit"></textarea>
 				<span class="aide">
 					{$t('Texte ajouté automatiquement en bas de chaque e-mail envoyé par la plateforme.')}

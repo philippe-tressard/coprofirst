@@ -32,6 +32,7 @@
 	import { optionsActives, libelleOptionsActives } from '#lib/options-publication.ts';
 	import type { CleOptionPublication } from '#lib/options-publication.ts';
 	import IconeAction from '#lib/components/IconeAction.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** L'objet dont on lit les options — n'importe quel porteur des quatre clés. */
 	export let objet: Partial<Record<CleOptionPublication, boolean | undefined>>;
@@ -40,7 +41,7 @@
 	export let onOuvrir: () => void;
 
 	$: actives = optionsActives(objet);
-	$: libelle = libelleOptionsActives(objet);
+	$: libelle = libelleOptionsActives(objet, $t);
 </script>
 
 {#if actives.length > 0}
@@ -48,7 +49,7 @@
 		class="btn-icon btn-icon-options"
 		aria-pressed={ouvert}
 		aria-label={libelle}
-		title="{libelle} — cliquer pour les modifier"
+		title={$t('{libelle} — cliquer pour les modifier', { libelle })}
 		on:click|stopPropagation={onOuvrir}
 	>
 		{#each actives as o (o.cle)}<span class="opt-glyphe">

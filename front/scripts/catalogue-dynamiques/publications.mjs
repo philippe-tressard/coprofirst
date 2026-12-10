@@ -30,6 +30,29 @@ export function declarations({ lire, valeur }) {
 	const entite = (nom, champs) => () => libellesEntite(lire, `src/lib/entites/${nom}.ts`, champs);
 	return [
 		{
+			fichier: 'lib/components/DecorFeteMessage.svelte',
+			raison: 'le message d’une fête (`FETES`, #lib/fetes) : un texte, ou une liste datée',
+			cles: () =>
+				Object.values(valeur('src/lib/fetes.ts', 'FETES', true)).flatMap(({ message }) =>
+					typeof message === 'string' ? [message] : message.map(([, texte]) => texte),
+				),
+		},
+		{
+			fichier: 'lib/options-publication.ts',
+			raison:
+				'l’état d’une option active (`OPTIONS_PUBLICATION`) et l’objet que nomme le motif ' +
+				'du groupe WhatsApp (`ObjetMotif`)',
+			cles: () => [
+				...valeur('src/lib/options-publication.ts', 'OPTIONS_PUBLICATION', true).map((o) => o.etat),
+				...[
+					...(
+						/export type ObjetMotif =([^;]+);/.exec(lire('src/lib/options-publication.ts'))?.[1] ??
+						''
+					).matchAll(/'([^']+)'/g),
+				].map((m) => m[1]),
+			],
+		},
+		{
 			fichier: 'lib/components/ListeIdees.svelte',
 			raison: 'le libellé d’un état d’idée (`STATUTS_IDEE`, #lib/idees)',
 			cles: statutsIdee,

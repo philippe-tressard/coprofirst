@@ -65,7 +65,9 @@ export async function validerCompte(
 			batiment: demande.batiment || null,
 			ancien_resident: demande.ancienResident || null,
 		});
-		annonces.push({ ton: 'success', texte: ANNONCE_ACCUEIL });
+		//  Au geste : la langue est posée (#3300).
+		const t = get(traduction);
+		annonces.push({ ton: 'success', texte: t(ANNONCE_ACCUEIL) });
 	}
 	return annonces;
 }

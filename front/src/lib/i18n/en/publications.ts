@@ -346,4 +346,20 @@ export const PUBLICATIONS: Record<string, string> = {
 	DON: 'FREE',
 	'RECH.': 'WANT.',
 	'Paramétrage illisible — rien n’a été modifié': 'Settings unreadable — nothing has been changed',
+	'Options : {liste}': 'Options: {liste}',
+	'{libelle} — cliquer pour les modifier': '{libelle} — click to change them',
+	'Le groupe WhatsApp rassemble tous les résidents : impossible d’y partager un {objet} réservé au conseil syndical.':
+		"The WhatsApp group gathers all residents: a {objet} reserved for the co-owners' council cannot be shared there.",
+	ticket: 'case',
+	'Bon réveillon': "Happy New Year's Eve",
+	'Bonne année': 'Happy New Year',
+	'Joyeuse Saint-Valentin': "Happy Valentine's Day",
+	'Poisson d’avril': "April Fool's!",
+	'Joyeuses Pâques': 'Happy Easter',
+	'Bonne fête de la musique': 'Happy Music Day',
+	'Bonne fête nationale': 'Happy Bastille Day',
+	'Joyeux Halloween': 'Happy Halloween',
+	'Joyeux Noël': 'Merry Christmas',
+	"Le périmètre en vigueur est repris tel quel : le corriger ici corrige l'actualité entière.":
+		'The current scope is kept as is: correcting it here corrects the whole news item.',
 };

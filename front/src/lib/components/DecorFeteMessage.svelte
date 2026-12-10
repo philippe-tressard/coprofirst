@@ -7,7 +7,7 @@
   visible, un éclat à la couleur de la fête (`REFLETS`, `#lib/decor-fetes`)
   traverse le texte, de droite à gauche.
 
-  - Le texte : `messageDeFete` (`#lib/fetes`), au jour de Paris.
+  - Le texte : `messageDeFete` (`#lib/fetes`), au jour de Paris, traduit au rendu (#3300).
   - Rien en mouvement réduit ni sur mobile ; le cycle s'arrête quand l'onglet est
     masqué. Service coupé : `DecorFete` n'est pas rendu, ce composant non plus.
   - L'opacité, l'`aria-hidden` et le `pointer-events` sont ceux du décor, qui
@@ -18,6 +18,7 @@
 	import { messageDeFete, type CodeFete } from '#lib/fetes.ts';
 	import { degradeReflet } from '#lib/decor-fetes.ts';
 	import { mouvementReduit } from '#lib/mouvement.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let fete: CodeFete;
 	export let jour: string;
@@ -68,6 +69,6 @@
 
 {#if actif}
 	<span class="message-fete" class:visible style:--reflet={degradeReflet(fete)}>
-		{messageDeFete(fete, jour)}
+		{$t(messageDeFete(fete, jour))}
 	</span>
 {/if}

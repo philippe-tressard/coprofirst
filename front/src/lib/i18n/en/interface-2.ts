@@ -165,4 +165,8 @@ export const INTERFACE_2: Record<string, string> = {
 	'Vos informations personnelles (mot de passe, lots...), sécurité du compte et préférences de notifications.':
 		'Your personal information (password, units...), account security and notification preferences.',
 	'Vos alertes et messages.': 'Your alerts and messages.',
+	'Mon profil — ajouter une photo': 'My profile — add a photo',
+	'Cette adresse ne correspond à aucun onglet de cette page.':
+		'This address does not match any tab on this page.',
+	'Mon profil — ajouter une photo de profil': 'My profile — add a profile photo',
 };

@@ -52,10 +52,25 @@ export function declarations({ lire, valeur, SOURCE }) {
 				[...lire('src/lib/raccourcis.ts').matchAll(/^\t\tlibelle: '([^']+)'/gm)].map((m) => m[1]),
 		},
 		{
+			fichier: 'routes/+error.svelte',
+			raison:
+				'le message d’une adresse sans onglet (`resoudreOnglet`, #lib/deepLink), que la page ' +
+				'd’erreur rend par `page.error.message`',
+			cles: () =>
+				[...lire('src/lib/deepLink.ts').matchAll(/throw error\(\d+, '([^']+)'\)/g)].map(
+					(m) => m[1],
+				),
+		},
+		{
+			fichier: 'lib/components/ChargementDiffere.svelte',
+			raison: 'le message d’un morceau d’écran non chargé (`MORCEAU_NON_CHARGE`, #lib/chargement)',
+			cles: () => Object.values(valeur('src/lib/chargement.ts', 'MORCEAU_NON_CHARGE', true)),
+		},
+		{
 			fichier: 'lib/roles.ts',
 			raison:
 				'le libellé d’un rôle ou d’un statut (`ATTRIBUTS_ROLE`, `ATTRIBUTS_STATUT`, ' +
-				'`LIBELLES_HERITES`), traduit quand l’appelant passe `t`',
+				'`LIBELLES_HERITES`), traduit par le `t` que chaque appelant passe',
 			cles: () => [
 				...Object.values(valeur('src/lib/roles.ts', 'ATTRIBUTS_ROLE', true)).map((a) => a.libelle),
 				...Object.values(valeur('src/lib/roles.ts', 'ATTRIBUTS_STATUT', true)).map(

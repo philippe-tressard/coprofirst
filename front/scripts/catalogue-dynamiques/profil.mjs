@@ -19,6 +19,11 @@ export function declarations({ lire, valeur }) {
 			],
 		},
 		{
+			fichier: 'lib/comptes.ts',
+			raison: 'l’annonce d’un accueil envoyé à la validation d’un compte (`ANNONCE_ACCUEIL`)',
+			cles: () => [valeur('src/lib/comptes.ts', 'ANNONCE_ACCUEIL', true)],
+		},
+		{
 			fichier: 'lib/components/ChoixTheme.svelte',
 			raison: 'le libellé et le détail des trois thèmes (`OPTIONS_THEME`, #lib/theme)',
 			cles: () =>

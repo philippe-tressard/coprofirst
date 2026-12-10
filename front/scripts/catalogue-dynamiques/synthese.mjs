@@ -58,6 +58,11 @@ export function declarations({ lire, valeur }) {
 			cles: etapes,
 		},
 		{
+			fichier: 'lib/components/SyntheseFrise.svelte',
+			raison: 'l’étape d’un segment de la frise (`libelleEtape`, #lib/synthese)',
+			cles: etapes,
+		},
+		{
 			fichier: 'lib/components/SyntheseChronologie.svelte',
 			raison: 'l’étape d’un jalon de la chronologie (`libelleEtape`, #lib/synthese)',
 			cles: etapes,

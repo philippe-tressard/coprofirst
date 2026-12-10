@@ -375,12 +375,11 @@ export function localisationMembre(
 		/** « RDC », « 2ème étage » — SERVI (`etage_libelle`, #2633), vide sans étage. */
 		etage_libelle?: string | null;
 	},
-	/** La traduction de l'interface (`$t`, #3300) ; sans elle, le français. */
-	t?: Traduire,
+	/** La traduction de l'interface (`$t`, #3300). */
+	t: Traduire,
 ): string {
 	const parts = [];
-	if (m.batiment_nom)
-		parts.push(t ? t('Bât. {nom}', { nom: m.batiment_nom }) : `Bât. ${m.batiment_nom}`);
+	if (m.batiment_nom) parts.push(t('Bât. {nom}', { nom: m.batiment_nom }));
 	//  Vide sans étage, jamais pour le rez-de-chaussée (« RDC ») : le serveur lit
 	//  `0` comme un étage (`etage_label`).
 	if (m.etage_libelle) parts.push(m.etage_libelle);

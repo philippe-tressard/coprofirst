@@ -200,6 +200,7 @@
 							whatsappInterdit={motifWhatsappInterdit(
 								!!ticket && ticketLuDuSeulConseil(ticket),
 								'ticket',
+								$t,
 							)}
 							showEmail={$estModerateur && !newInterne}
 							avecInterne={$estModerateur}

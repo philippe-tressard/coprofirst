@@ -210,4 +210,18 @@ export const FORMULAIRES: Record<string, string> = {
 	'Cette partie de l’écran n’a pas pu se charger': 'This part of the screen could not load',
 	'Rechargez la page : une nouvelle version du site a peut-être été publiée entre-temps.':
 		'Reload the page: a new version of the site may have been published in the meantime.',
+	'Copropriétaires occupants': 'Owner-occupiers',
+	'Copropriétaires bailleurs': 'Landlord co-owners',
+	Bailleurs: 'Landlords',
+	Locataires: 'Tenants',
+	'Résident concerné : {nom}': 'Resident concerned: {nom}',
+	renseignée: 'filled in',
+	'Retirer ce document': 'Remove this document',
+	TEXTE: 'TEXT',
+	FICHIER: 'FILE',
+	JPG: 'JPG',
+	EXCEL: 'EXCEL',
+	WORD: 'WORD',
+	POWERPOINT: 'POWERPOINT',
+	Filtres: 'Filters',
 };

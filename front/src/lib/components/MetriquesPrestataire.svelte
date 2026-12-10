@@ -30,6 +30,7 @@
 	import EtatListe from './EtatListe.svelte';
 	import MoyennesAffaires from './MoyennesAffaires.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let prestataireId: number;
 
@@ -67,10 +68,10 @@
 	>
 		{#if ensemble}
 			<p class="metriques-resume">
-				{libelleAffaires(ensemble)}.
+				{libelleAffaires(ensemble, $tn)}.
 				{#if chez}
-					Étape « Chez le prestataire » : <strong>{fmtJours(chez.jours)}</strong> en moyenne (jours
-					ouvrés), {surAffaires(chez.nombre)}.
+					Étape « Chez le prestataire » : <strong>{fmtJours(chez.jours, $t)}</strong> en moyenne
+					(jours ouvrés), {surAffaires(chez.nombre, $tn)}.
 				{:else}
 					Aucune n'est passée par l'étape « Chez le prestataire ».
 				{/if}
@@ -89,10 +90,12 @@
 							<span class="chevron" aria-hidden="true">{ouvert === e.annee ? '▾' : '▸'}</span>
 							<strong>{e.libelle}</strong>
 							<span class="resume-exercice">
-								{surAffaires(e.nombre)}{SEPARATEUR.point}chez le prestataire {fmtJours(
+								{surAffaires(e.nombre, $tn)}{SEPARATEUR.point}chez le prestataire {fmtJours(
 									etapeMoyenne(e, CHEZ_PRESTATAIRE)?.jours,
+									$t,
 								)}{SEPARATEUR.point}durée totale {fmtJours(
 									e.duree_totale,
+									$t,
 								)}{SEPARATEUR.point}{fmtNombre(e.relances)} relance{e.relances > 1 ? 's' : ''}
 							</span>
 						</button>
@@ -102,7 +105,7 @@
 									<li class="affaire">
 										<span class="affaire-titre">{a.titre}</span>
 										<span class="affaire-date">{a.cloture ? fmtDate(a.cloture) : '—'}</span>
-										<span class="affaire-issue">{libelleIssue(a.issue)}</span>
+										<span class="affaire-issue">{libelleIssue(a.issue, $t)}</span>
 									</li>
 								{:else}
 									<li class="affaire">Aucune affaire.</li>

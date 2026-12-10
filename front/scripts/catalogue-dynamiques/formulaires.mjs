@@ -18,6 +18,10 @@ export const IDENTIQUES = {
 	Mac: 'nom d’un appareil',
 	iPad: 'nom d’un appareil',
 	iPhone: 'nom d’un appareil',
+	JPG: 'nom d’un format de fichier (`FAMILLES_AFFICHAGE`, #lib/fichiers)',
+	EXCEL: 'nom d’un format de fichier (`FAMILLES_AFFICHAGE`, #lib/fichiers)',
+	WORD: 'nom d’un format de fichier (`FAMILLES_AFFICHAGE`, #lib/fichiers)',
+	POWERPOINT: 'nom d’un format de fichier (`FAMILLES_AFFICHAGE`, #lib/fichiers)',
 };
 
 export function declarations({ lire, valeur }) {
@@ -83,6 +87,32 @@ export function declarations({ lire, valeur }) {
 			cles: () => Object.values(valeur('src/lib/chargement.ts', 'MORCEAU_NON_CHARGE', true)),
 		},
 		{
+			fichier: 'lib/components/DestinatairePicker.svelte',
+			raison:
+				'le libellé d’un profil destinataire (`DESTINATAIRES`) et celui de « tous » ' +
+				'(`LIBELLE_TOUS`, #lib/destinataires)',
+			cles: () => [tous(valeur), ...destinataires(valeur).map((d) => d.libelle)],
+		},
+		{
+			fichier: 'lib/components/SectionDestinataires.svelte',
+			raison: 'le badge « tous » de la section (`LIBELLE_TOUS`, #lib/destinataires)',
+			cles: () => [tous(valeur)],
+		},
+		{
+			fichier: 'lib/components/PastilleFichier.svelte',
+			raison:
+				'le type d’un fichier (`typeFichier`, #lib/fichiers) : une famille de ' +
+				'`FAMILLES_AFFICHAGE`, ou le repli d’un nom sans extension',
+			cles: () => [
+				...new Set(Object.values(valeur('src/lib/fichiers.ts', 'FAMILLES_AFFICHAGE', true))),
+				...[
+					...lire('src/lib/fichiers.ts').matchAll(
+						/export function typeFichier[\s\S]*?return '([^']+)'/g,
+					),
+				].map((m) => m[1]),
+			],
+		},
+		{
 			fichier: 'lib/entites/types.ts',
 			raison: 'le libellé d’une section du cadre (`SECTIONS_LIBELLE`), traduit au rendu',
 			cles: () => Object.values(valeur('src/lib/entites/types.ts', 'SECTIONS_LIBELLE', true)),
@@ -100,6 +130,14 @@ function motifsInactifs(valeur) {
 			if (d.motif === 'categorie' || d.motif === 'api') motifs.add(d.explication);
 	}
 	return [...motifs];
+}
+
+/** Le libellé de « tous les destinataires » et la table des profils (#lib/destinataires). */
+function tous(valeur) {
+	return valeur('src/lib/destinataires.ts', 'LIBELLE_TOUS', true);
+}
+function destinataires(valeur) {
+	return valeur('src/lib/destinataires.ts', 'DESTINATAIRES', true);
 }
 
 /** Les options de publication, lues dans leur table. */

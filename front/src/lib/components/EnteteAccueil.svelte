@@ -13,6 +13,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { libelleRole, libelleStatut, LIBELLES_STATUT, ROLES_MIS_EN_AVANT } from '#lib/roles.ts';
 	import { currentUser } from '#lib/stores/auth.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/**  Calculée par la page, qui la relit au chargement des données
 	 *   (`relire`) : ici, elle serait figée au montage. */
@@ -37,10 +38,10 @@
 	$: roleLabels = (() => {
 		const labels: string[] = [];
 		const statut = $currentUser?.statut ?? '';
-		if (LIBELLES_STATUT[statut]) labels.push(libelleStatut(statut));
+		if (LIBELLES_STATUT[statut]) labels.push(libelleStatut(statut, $t));
 		const allRoles = new Set([...($currentUser?.roles ?? []), $currentUser?.role ?? '']);
 		for (const r of ROLES_MIS_EN_AVANT) {
-			if (allRoles.has(r)) labels.push(libelleRole(r));
+			if (allRoles.has(r)) labels.push(libelleRole(r, $t));
 		}
 		return labels.join(SEPARATEUR.point);
 	})();
@@ -68,10 +69,10 @@
 			<a
 				class="hero-avatar"
 				href="/profil"
-				title={$currentUser?.photo_url ? 'Mon profil' : 'Mon profil — ajouter une photo'}
+				title={$currentUser?.photo_url ? $t('Mon profil') : $t('Mon profil — ajouter une photo')}
 				aria-label={$currentUser?.photo_url
-					? 'Mon profil'
-					: 'Mon profil — ajouter une photo de profil'}
+					? $t('Mon profil')
+					: $t('Mon profil — ajouter une photo de profil')}
 			>
 				<Avatar
 					photoUrl={$currentUser?.photo_url}

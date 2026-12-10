@@ -74,8 +74,12 @@ export function termesEmployes(cle, glossaire) {
 	for (const [code, terme] of termes) {
 		const { fr: francais } = terme;
 		const sigle = francais === francais.toUpperCase();
-		const corps = francais.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’]");
-		//  Le pluriel français (« lots », « bâtiments », « bureaux ») est le même terme.
+		//  Le pluriel français (« lots », « bâtiments », « bureaux ») est le même terme — y
+		//  compris d'un terme composé, chaque mot accordé (« copropriétaires occupants »).
+		const corps = francais
+			.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+			.replace(/'/g, "['’]")
+			.replace(/ /g, '[sx]? ');
 		const motif = new RegExp(
 			`(?<![\\p{L}\\p{N}])${corps}[sx]?(?![\\p{L}\\p{N}])`,
 			sigle ? 'u' : 'iu',
@@ -325,6 +329,7 @@ export function casCatalogue(verifier) {
 		copropriete: { fr: 'copropriété', en: 'co-owned building' },
 		reglement: { fr: 'règlement de copropriété', en: 'co-ownership rules' },
 		cs: { fr: 'CS', en: 'council' },
+		coproprietaire_occupant: { fr: 'copropriétaire occupant', en: 'owner-occupier' },
 	};
 	const base = (sur = {}) => ({
 		utilisees: [{ fichier: 'a.svelte', ligne: 1, cle: 'Mes lots' }],
@@ -362,6 +367,11 @@ export function casCatalogue(verifier) {
 		'le terme le plus long retire le plus court',
 		termesEmployes('Le règlement de copropriété', glossaire).map((t) => t.code),
 		['reglement'],
+	);
+	verifier(
+		'le pluriel d’un terme composé est le même terme',
+		termesEmployes('Copropriétaires occupants', glossaire).map((t) => t.code),
+		['coproprietaire_occupant'],
 	);
 	verifier('un sigle se lit à la casse près', termesEmployes('le cs du mois', glossaire).length, 0);
 	verifier(

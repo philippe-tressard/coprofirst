@@ -49,6 +49,7 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { contientTousLesMots } from '#lib/texte.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	let etat: EtatDescriptif | null = null;
 	let chargement = true;
@@ -313,7 +314,10 @@
 	{:else}
 		<section class="card config-section">
 			<h2 class="config-section-title"><Icon name="shield-check" size={17} />Contrôles</h2>
-			<ConstatsLots constats={etat.constats} videTexte="Aucun constat : le fichier tombe juste." />
+			<ConstatsLots
+				constats={etat.constats}
+				videTexte={$t('Aucun constat : le fichier tombe juste.')}
+			/>
 		</section>
 
 		<section class="card config-section">

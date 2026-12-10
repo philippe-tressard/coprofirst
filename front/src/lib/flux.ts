@@ -386,16 +386,14 @@ export const TITRE_FIL = "Fil d'activité";
 export const PLAFOND_EPINGLES = 5;
 
 /** `totalApresEpinglage` = ce que deviendrait le total si l'on validait la case
- *  cochée, toutes rubriques confondues. `null` = rien à signaler. `t` : facultatif tant
- *  que `AlerteEpinglage` ne le passe pas (#3300) ; sans lui, la phrase française. */
-export function avertissementEpinglage(totalApresEpinglage: number, t?: Traduire): string | null {
+ *  cochée, toutes rubriques confondues. `null` = rien à signaler. `t` : la traduction,
+ *  passée au rendu (#3300). */
+export function avertissementEpinglage(totalApresEpinglage: number, t: Traduire): string | null {
 	if (totalApresEpinglage <= PLAFOND_EPINGLES) return null;
-	if (t)
-		return t(
-			"Cela porterait à {total} le nombre d'éléments épinglés. Au-delà de {plafond}, le bandeau « Épinglé » cesse d'attirer l'œil : épingler dix éléments revient à n'en épingler aucun.",
-			{ total: totalApresEpinglage, plafond: PLAFOND_EPINGLES },
-		);
-	return `Cela porterait à ${totalApresEpinglage} le nombre d'éléments épinglés. Au-delà de ${PLAFOND_EPINGLES}, le bandeau « Épinglé » cesse d'attirer l'œil : épingler dix éléments revient à n'en épingler aucun.`;
+	return t(
+		"Cela porterait à {total} le nombre d'éléments épinglés. Au-delà de {plafond}, le bandeau « Épinglé » cesse d'attirer l'œil : épingler dix éléments revient à n'en épingler aucun.",
+		{ total: totalApresEpinglage, plafond: PLAFOND_EPINGLES },
+	);
 }
 
 /**

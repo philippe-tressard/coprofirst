@@ -25,6 +25,12 @@ export function declarations({ valeur }) {
 	const ticket = () => valeur('src/lib/entites/ticket.ts', 'TICKET', true);
 	return [
 		{
+			fichier: 'lib/components/BadgeStatutBail.svelte',
+			raison: 'l’état d’un bail (`LIBELLE_STATUT_BAIL` : `ETATS_BAIL`, #lib/bail)',
+			cles: () =>
+				Object.values(valeur('src/lib/bail.ts', 'ETATS_BAIL', true)).map((e) => e.libelle),
+		},
+		{
 			fichier: 'lib/components/AccesConnexes.svelte',
 			raison:
 				'le type et le statut d’un accès reçu (`typeAccesLabel`, `statutAccesLabel`, ' +

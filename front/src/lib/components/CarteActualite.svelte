@@ -91,7 +91,7 @@
       date n'est donc plus passée à l'en-tête — un seul fait, une place. -->
 <CarteListe
 	id="ticket-{pub.id}"
-	{...gouttiereAffaire(pub)}
+	{...gouttiereAffaire(pub, $t)}
 	{expanded}
 	urgent={pub.urgente}
 	archive={!estFil}

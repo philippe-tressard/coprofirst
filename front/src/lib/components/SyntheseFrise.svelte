@@ -10,18 +10,24 @@
 	import type { MetriquesSynthese } from '#lib/api/index.ts';
 	import { fmtJours, libelleEtape, libelleIssue, segmentsFrise } from '#lib/synthese.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let metriques: MetriquesSynthese;
 
 	$: segments = segmentsFrise(metriques);
-	$: resume = segments.map((s) => `${libelleEtape(s.statut)} ${fmtJours(s.jours)}`).join(', ');
+	$: resume = segments
+		.map((s) => `${$t(libelleEtape(s.statut))} ${fmtJours(s.jours, $t)}`)
+		.join(', ');
 </script>
 
 <figure class="frise">
 	<div
 		class="barre"
 		role="img"
-		aria-label="Temps par étape : {resume}, puis affaire {libelleIssue(metriques.issue)}"
+		aria-label={$t('Temps par étape : {resume}, puis affaire {issue}', {
+			resume,
+			issue: libelleIssue(metriques.issue, $t),
+		})}
 	>
 		{#each segments as s (s.statut)}
 			<span
@@ -36,12 +42,12 @@
 		{#each segments as s (s.statut)}
 			<span class="graphique-cle" class:longue={s.statut === metriques.etape_plus_longue}>
 				<span class="graphique-pastille" aria-hidden="true"></span>
-				{libelleEtape(s.statut)}{SEPARATEUR.point}{fmtJours(s.jours)}
+				{$t(libelleEtape(s.statut))}{SEPARATEUR.point}{fmtJours(s.jours, $t)}
 			</span>
 		{/each}
 		<span class="graphique-cle issue" class:annulee={metriques.issue === 'annulé'}>
 			<span class="graphique-pastille" aria-hidden="true"></span>
-			{libelleIssue(metriques.issue)}
+			{libelleIssue(metriques.issue, $t)}
 		</span>
 	</figcaption>
 </figure>

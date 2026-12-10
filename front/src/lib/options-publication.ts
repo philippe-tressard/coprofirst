@@ -37,6 +37,7 @@
  * dans les badges et dans le bouton d'options. Deux écrans qui énuméreraient les
  * mêmes options dans deux ordres se liraient comme deux listes différentes.
  */
+import type { Traduire } from '#lib/i18n/index.ts';
 
 /** Les clés sont celles du modèle serveur (`api/app/models/core.py`). */
 export type CleOptionPublication = 'epingle' | 'urgente' | 'brouillon';
@@ -159,14 +160,22 @@ export function optionsActives(
  *
  * Rend une chaîne vide quand rien n'est actif : l'appelant n'affiche alors pas le
  * bouton, et un `aria-label` vide vaudrait mieux qu'un « Options : » orphelin.
+ *
+ * 🌐 `t` : le `$t` de l'écran (#3300) — la phrase et chaque état se traduisent au rendu.
  */
 export function libelleOptionsActives(
 	pub: Partial<Record<CleOptionPublication, boolean | undefined>>,
+	t: Traduire,
 ): string {
 	const actives = optionsActives(pub);
 	if (actives.length === 0) return '';
-	return `Options : ${actives.map((o) => o.etat.toLocaleLowerCase('fr')).join(', ')}`;
+	return t('Options : {liste}', {
+		liste: actives.map((o) => t(o.etat).toLocaleLowerCase('fr')).join(', '),
+	});
 }
+
+/** Ce que le motif du groupe WhatsApp nomme — le mot d'écran de l'objet réservé. */
+export type ObjetMotif = 'actualité' | 'ticket';
 
 /**
  * 🔴 Le motif qui INTERDIT le groupe WhatsApp — vide quand rien ne l'interdit.
@@ -187,11 +196,17 @@ export function libelleOptionsActives(
  * (`api/tests/test_canaux_notification.py`) : `partager_whatsapp` est un champ
  * du corps de la requête, qui se poste sans passer par l'écran.
  */
-export function motifWhatsappInterdit(reserveAuConseil: boolean, objet = 'actualité'): string {
+export function motifWhatsappInterdit(
+	reserveAuConseil: boolean,
+	objet: ObjetMotif,
+	//  🌐 Le `$t` de l'écran (#3300).
+	t: Traduire,
+): string {
 	if (!reserveAuConseil) return '';
 	const option = optionPublication('brouillon');
-	return (
-		`${option?.glyphe ?? ''} Le groupe WhatsApp rassemble tous les résidents : ` +
-		`impossible d’y partager un ${objet} réservé au conseil syndical.`
+	const phrase = t(
+		'Le groupe WhatsApp rassemble tous les résidents : impossible d’y partager un {objet} réservé au conseil syndical.',
+		{ objet: t(objet) },
 	);
+	return `${option?.glyphe ?? ''} ${phrase}`;
 }

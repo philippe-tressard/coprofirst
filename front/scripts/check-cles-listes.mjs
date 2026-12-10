@@ -161,7 +161,9 @@ try {
 	//  Le cas zéro : si plus aucun couple de rôles ne partageait un libellé, les
 	//  assertions ci-dessous porteraient sur des listes déjà distinctes et ne
 	//  refuseraient plus rien (standards/04 §2).
-	if (libelleRole('bailleur') !== libelleRole('copropriétaire_bailleur')) {
+	//  `t` est requis (#3300) : l'identité garde le libellé français de la table.
+	const t = (c) => c;
+	if (libelleRole('bailleur', t) !== libelleRole('copropriétaire_bailleur', t)) {
 		echecs.push(
 			'rôles : « bailleur » et « copropriétaire_bailleur » ne rendent plus le même libellé — ' +
 				'ce contrôle exerçait ce couple précis ; en trouver un autre, ou le retirer en le disant',
@@ -169,7 +171,7 @@ try {
 	}
 
 	for (const cas of CAS_ROLES) {
-		const repetes = doublons(badgesDeRoles(cas.roles).map((b) => b.label));
+		const repetes = doublons(badgesDeRoles(cas.roles, t).map((b) => b.label));
 		if (repetes.length) {
 			echecs.push(
 				`rôles : « ${cas.nom} » rend ${repetes.length} badge(s) au même libellé (${repetes.join(', ')}) ` +

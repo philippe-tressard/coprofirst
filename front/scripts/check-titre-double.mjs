@@ -42,6 +42,7 @@
  * reste possible quand la section n'en a pas (`titre=""` sur la section), ce que
  * ce contrôle laisse passer.
  */
+import { attributsEnClair } from './lib-vocabulaire.mjs';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
@@ -79,11 +80,15 @@ function porteursDIntitule(fichiers) {
 			.split('/')
 			.pop()
 			.replace(/\.svelte$/, '');
-		const source = readFileSync(chemin, 'utf8');
+		//  Un intitulé traduit (`titre={$t('…')}`, #3300) se lit comme en clair.
+		const source = attributsEnClair(readFileSync(chemin, 'utf8'));
 		const titres = new Set();
 		for (const m of source.matchAll(/<SectionFormulaire[^>]*\stitre\s*=\s*"([^"]+)"/g))
 			titres.add(m[1].trim().toLowerCase());
 		for (const m of source.matchAll(/export let titre\s*=\s*'([^']+)'/g))
+			titres.add(m[1].trim().toLowerCase());
+		//  Le défaut d'un composant traduit vit au rendu : `titre ?? $t('…')` (#3300).
+		for (const m of source.matchAll(/\btitre \?\? \$t\('([^']+)'\)/g))
 			titres.add(m[1].trim().toLowerCase());
 		if (titres.size > 0) porteurs.set(nom, titres);
 	}

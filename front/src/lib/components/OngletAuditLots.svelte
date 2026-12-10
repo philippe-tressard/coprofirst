@@ -14,6 +14,7 @@
 	import { contientTousLesMots } from '#lib/texte.ts';
 	import { libelleStatut } from '#lib/roles.ts';
 	import { typeLienAbrege } from '#lib/liens-lot.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	$: _siteNom = $siteNomStore;
 
@@ -147,7 +148,7 @@
 		<div class="card carte-compte">
 			<div class="entete-compte">
 				<strong>{g.user_nom}</strong>
-				<span class="badge badge-gray statut-compte">{libelleStatut(g.user_statut)}</span>
+				<span class="badge badge-gray statut-compte">{libelleStatut(g.user_statut, $t)}</span>
 				<span class="nb-lots">
 					{SEPARATEUR.tiret}{g.lots.length} lot{g.lots.length > 1 ? 's' : ''}
 				</span>

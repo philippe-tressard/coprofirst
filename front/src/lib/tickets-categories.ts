@@ -352,8 +352,7 @@ export function natureDe(t: { natures?: string[] }): (typeof NATURES)[number] {
  *  `GouttiereAffaire`, devenu inutile quand le conteneur a porté la gouttière.
  *
  *  🌐 `traduire` : le `$t` de l'écran (#3300) — le libellé entier (l'infobulle) se
- *  traduit, l'abrégé reste celui de la table, comme au fil (`classeFlux`). Facultatif
- *  tant que la carte d'actualité ne le passe pas : sans lui, le libellé français.
+ *  traduit, l'abrégé reste celui de la table, comme au fil (`classeFlux`).
  */
 export function gouttiereAffaire(
 	t: {
@@ -361,12 +360,12 @@ export function gouttiereAffaire(
 		cree_le: string;
 		mis_a_jour_le?: string | null;
 	},
-	traduire?: Traduire,
+	traduire: Traduire,
 ): { quand: string; classe: { val: string; icone: string; abrege: string; libelle: string } } {
 	const classe = natureDe(t);
 	return {
 		quand: t.mis_a_jour_le ?? t.cree_le,
-		classe: traduire ? { ...classe, libelle: traduire(classe.libelle) } : classe,
+		classe: { ...classe, libelle: traduire(classe.libelle) },
 	};
 }
 

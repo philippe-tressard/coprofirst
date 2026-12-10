@@ -330,4 +330,5 @@ export const LOTS: Record<string, string> = {
 	Active: 'Active',
 	Révoquée: 'Revoked',
 	Expirée: 'Expired',
+	'En cours de sortie': 'Moving out',
 };

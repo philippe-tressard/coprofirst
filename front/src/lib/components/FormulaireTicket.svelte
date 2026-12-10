@@ -435,7 +435,7 @@
 			bind:auteur={envoyerAuteur}
 			auteurNom={nomCopie(ticket)}
 			aideWhatsapp={aidesDeSaisie(actualite, reservePerimetre, $t).whatsapp}
-			whatsappInterdit={motifWhatsappInterdit(reservee, actualite ? 'actualité' : 'ticket')}
+			whatsappInterdit={motifWhatsappInterdit(reservee, actualite ? 'actualité' : 'ticket', $t)}
 		>
 			<!--  L'affiche de hall n'est pas un canal : c'est l'option d'une ACTUALITÉ,
 			      rendue dans le créneau de la Diffusion (#498). -->

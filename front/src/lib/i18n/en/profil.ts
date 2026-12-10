@@ -242,4 +242,7 @@ export const PROFIL: Record<string, string> = {
 	Noël: 'Christmas',
 	'Notifications par e-mail': 'Email notifications',
 	"Notifications dans l'application": 'In-app notifications',
+	'— Le conseil syndical de la résidence': "— The residence's co-owners' council",
+	"Actions d'accueil envoyées (bienvenue, consignes, demandes syndic/CS).":
+		'Welcome actions sent (welcome, instructions, managing agent/council requests).',
 };

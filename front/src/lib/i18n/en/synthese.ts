@@ -36,6 +36,8 @@ export const SYNTHESE: Record<string, string> = {
 	'Ouvrir {vers} : {libelle}': 'Open {vers}: {libelle}',
 	"Voir l'affaire →": 'View case →',
 	'Aucun constat.': 'No findings.',
+	'Aucun constat : le patrimoine tombe juste.': 'No findings: the property records add up.',
+	'Aucun constat : le fichier tombe juste.': 'No findings: the file adds up.',
 	'et {n} autre(s)': 'and {n} other(s)',
 	'Modifier le commentaire…': 'Edit the comment…',
 	'Précisions sur ce changement…': 'Details about this change…',
@@ -175,4 +177,8 @@ export const SYNTHESE: Record<string, string> = {
 	Entretien: 'Maintenance',
 	Bug: 'Bug',
 	'Modifier la suite': 'Edit the follow-up',
+	'Temps par étape : {resume}, puis affaire {issue}': 'Time per stage: {resume}, then case {issue}',
+	'Suites par semaine : {muettes}': 'Follow-ups per week: {muettes}',
+	'Semaine {semaine} : {n} suite': 'Week {semaine}: {n} follow-up',
+	'Semaine {semaine} : {n} suites': 'Week {semaine}: {n} follow-ups',
 };
