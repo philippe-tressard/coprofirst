@@ -68,6 +68,7 @@ import {
 } from './lib-etats-evolution.mjs';
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
 import { extraire, preludePartage } from './lib-lecture-source.mjs';
+import { attributsEnClair } from './lib-vocabulaire.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const DOSSIER_ENTITES = join(RACINE, 'lib', 'entites');
@@ -271,7 +272,8 @@ for (const chemin of tousSvelte) {
 	if (importe.length === 0) continue;
 	consommateurs += 1;
 	const court = relative(RACINE, chemin);
-	const texte = sansCommentaires(brut);
+	//  Un intitulé traduit (`titre={$t('…')}`, #3300) se lit comme en clair.
+	const texte = sansCommentaires(attributsEnClair(brut));
 
 	for (const m of importe) {
 		for (const nom of m[1].split(',').map((s) => s.trim())) {

@@ -97,7 +97,9 @@ def test_aucune_corbeille_hors_des_archives(fichier):
 def test_la_liste_offre_l_archivage(fichier):
     """Le bouton « Archiver » existe, et son icône est 📦 — jamais 🗑️ (#1538)."""
     source = _sans_commentaires((_COMPOSANTS / fichier).read_text(encoding="utf-8"))
-    i = source.find('aria-label="Archiver"')
+    #  En clair, ou par sa clé de traduction (`{$t('Archiver')}`, #3300) : sans la
+    #  seconde forme, le contrôle cessait de voir le bouton dès qu'il était traduit.
+    i = max(source.find('aria-label="Archiver"'), source.find("aria-label={$t('Archiver')}"))
     assert i > 0, f"{fichier} : plus de 📦 dans la liste"
     bouton = source[source.rfind("<button", 0, i) : source.find("</button", i)]
     assert _CARTON.search(bouton) and not _CORBEILLE.search(bouton), (

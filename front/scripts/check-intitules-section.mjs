@@ -17,6 +17,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { relative, join, sep } from 'node:path';
 
 import { extraire } from './lib-lecture-source.mjs';
+import { attributsEnClair } from './lib-vocabulaire.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const TYPES = join(RACINE, 'lib', 'entites', 'types.ts');
@@ -73,7 +74,8 @@ const ENDUR = [];
 for (const chemin of svelte(RACINE)) {
 	const relatif = relative(RACINE, chemin).split(sep).join('/');
 	if (Object.keys(HORS_CADRE).some((f) => relatif.endsWith(f))) continue;
-	const source = readFileSync(chemin, 'utf8');
+	//  Un intitulé traduit (`titre={$t('…')}`, #3300) se lit comme en clair.
+	const source = attributsEnClair(readFileSync(chemin, 'utf8'));
 	source.split('\n').forEach((ligne, i) => {
 		const m =
 			ligne.match(/<SectionFormulaire[^>]*\btitre="([^"]+)"/) ?? ligne.match(/^\s*titre="([^"]+)"/);

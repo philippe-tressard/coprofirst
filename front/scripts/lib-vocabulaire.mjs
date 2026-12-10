@@ -28,6 +28,29 @@ export const MOTIF_CLE_PLURIEL =
 	/(?<![\w$.])\$?tn\(\s*(?:'(?:[^'\\\n]|\\.)+'|"(?:[^"\\\n]|\\.)+")\s*,\s*(?:'((?:[^'\\\n]|\\.)+)'|"((?:[^"\\\n]|\\.)+)")/g;
 
 /**
+ * Un attribut dont la valeur est une clé de traduction littérale —
+ * `titre={$t('Description')}` — RÉÉCRIT en clair, `titre="Description"`, à
+ * LONGUEUR ÉGALE (des espaces comblent l'écart) : les positions et les numéros de
+ * ligne restent justes. PURE.
+ *
+ * 🔴 Les contrôles qui lisent un intitulé en clair (`titre="…"`, `libelle="…"`)
+ * devenaient aveugles dès que l'écran passait par le catalogue (#3300) : un
+ * intitulé falsifié traduit passait au vert. Ils lisent la source par ici.
+ * Une clé qui porte un guillemet double reste telle quelle.
+ */
+export function attributsEnClair(source) {
+	return source.replace(
+		/=\{\$t\(\s*(?:'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)")\s*\)\}/g,
+		(tout, simple, double) => {
+			const cle = (simple ?? double).replace(/\\(.)/g, '$1');
+			if (cle.includes('"')) return tout;
+			const clair = `="${cle}"`;
+			return clair + ' '.repeat(tout.length - clair.length);
+		},
+	);
+}
+
+/**
  * Les **portes** par lesquelles un texte devient visible.
  *
  * ⚠️ On ne cherche pas le mot dans tout le fichier : `{#each tickets as ticket}`
