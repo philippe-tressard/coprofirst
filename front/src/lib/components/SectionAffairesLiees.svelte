@@ -54,6 +54,7 @@
 		type AffaireCorrigee,
 	} from '#lib/fusion-affaires.ts';
 	import { estModerateur } from '#lib/stores/auth.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Les affaires retenues — lié : l'appelant en envoie les `id`. */
 	export let liees: AffaireLiee[] = [];
@@ -84,7 +85,7 @@
 		liees = liees.filter((l) => l.id !== id);
 	}
 
-	$: resume = liees.length === 0 ? 'aucune' : liees.map((l) => l.numero).join(', ');
+	$: resume = liees.length === 0 ? $t('aucune') : liees.map((l) => l.numero).join(', ');
 
 	$: fusionOfferte = $estModerateur && fusionPossible(affaire);
 	let fusionEnCours = false;
@@ -112,7 +113,7 @@
 	pour="{idPrefixe}-affaires-liees"
 >
 	{#if liees.length > 0}
-		<ul class="liees" aria-label="Affaires retenues">
+		<ul class="liees" aria-label={$t('Affaires retenues')}>
 			{#each liees as l (l.id)}
 				<li class="liee" class:entree={ajoutees.includes(l.id)}>
 					<span class="liee-numero">{l.numero}</span>
@@ -126,13 +127,16 @@
 								compact
 							/>
 						</span>
-						<span class="liee-date">créée le {fmtDate(l.cree_le)}</span>
+						<span class="liee-date">{$t('créée le {date}', { date: fmtDate(l.cree_le) })}</span>
 					</span>
 					<button
 						type="button"
 						class="btn-icon liee-retirer"
-						title="Retirer ce lien"
-						aria-label="Retirer le lien avec {l.numero} — {l.titre}"
+						title={$t('Retirer ce lien')}
+						aria-label={$t('Retirer le lien avec {numero} — {titre}', {
+							numero: l.numero,
+							titre: l.titre,
+						})}
 						on:click={() => retirer(l.id)}
 					>
 						<IconeAction icone="x" />
@@ -150,10 +154,10 @@
 				aria-busy={fusionEnCours}
 				on:click={fusionner}
 			>
-				Fusionner
+				{$t('Fusionner')}
 			</button>
 			<p class="aide">
-				Celle-ci et ses affaires liées enregistrées, si elles portent le même besoin.
+				{$t('Celle-ci et ses affaires liées enregistrées, si elles portent le même besoin.')}
 			</p>
 		</div>
 	{/if}
@@ -162,7 +166,7 @@
 		exclure={ecartees}
 		on:choisir={(e) => retenir(e.detail)}
 	/>
-	<p class="aide">Le lien vaut dans les deux sens : l’autre affaire citera celle-ci.</p>
+	<p class="aide">{$t('Le lien vaut dans les deux sens : l’autre affaire citera celle-ci.')}</p>
 </SectionFormulaire>
 
 <style>

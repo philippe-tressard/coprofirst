@@ -11,34 +11,42 @@
 	import type { MetriquesSynthese } from '#lib/api/index.ts';
 	import { fmtJours, libelleEtape } from '#lib/synthese.ts';
 	import TuilesChiffres from './TuilesChiffres.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let metriques: MetriquesSynthese;
 
 	$: plusLongue = metriques.etapes.find((e) => e.statut === metriques.etape_plus_longue);
 	$: tuiles = [
-		{ libelle: 'Durée totale', valeur: fmtJours(metriques.duree_totale), detail: 'jours ouvrés' },
 		{
-			libelle: 'Étape la plus longue',
-			valeur: plusLongue ? fmtJours(plusLongue.jours) : '—',
-			detail: plusLongue ? libelleEtape(plusLongue.statut) : '',
+			libelle: $t('Durée totale'),
+			valeur: fmtJours(metriques.duree_totale, $t),
+			detail: $t('jours ouvrés'),
 		},
-		{ libelle: 'Suites', valeur: String(metriques.suites), detail: '' },
 		{
-			libelle: 'Relances',
+			libelle: $t('Étape la plus longue'),
+			valeur: plusLongue ? fmtJours(plusLongue.jours, $t) : '—',
+			detail: plusLongue ? $t(libelleEtape(plusLongue.statut)) : '',
+		},
+		{ libelle: $t('Suites'), valeur: String(metriques.suites), detail: '' },
+		{
+			libelle: $t('Relances'),
 			valeur: String(metriques.relances),
-			detail: metriques.relances > 0 ? `réaction : ${fmtJours(metriques.reaction_relance)}` : '',
+			detail:
+				metriques.relances > 0
+					? $t('réaction : {duree}', { duree: fmtJours(metriques.reaction_relance, $t) })
+					: '',
 		},
 		{
-			libelle: '1ʳᵉ réponse du syndic',
-			valeur: fmtJours(metriques.premiere_reponse_syndic),
-			detail: "après l'ouverture",
+			libelle: $t('1ʳᵉ réponse du syndic'),
+			valeur: fmtJours(metriques.premiere_reponse_syndic, $t),
+			detail: $t("après l'ouverture"),
 		},
 		{
-			libelle: 'Semaines muettes',
+			libelle: $t('Semaines muettes'),
 			valeur: String(metriques.semaines_muettes),
-			detail: `sur ${metriques.semaines.length}`,
+			detail: $t('sur {n}', { n: metriques.semaines.length }),
 		},
 	];
 </script>
 
-<TuilesChiffres {tuiles} libelle="Chiffres de l'affaire" />
+<TuilesChiffres {tuiles} libelle={$t("Chiffres de l'affaire")} />

@@ -27,6 +27,7 @@
 	import ActionsMembre from '#lib/components/ActionsMembre.svelte';
 	import AnnuaireMembres from '#lib/components/AnnuaireMembres.svelte';
 	import { type MembreBase } from '#lib/components/CarteMembre.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	//  🔴 La forme DÉRIVE de `MembreBase` (civilité, prénom, NOM, inscrit lié),
 	//  qui vit dans `CarteMembre` — le composant qui la rend. L'identifiant vient
@@ -220,7 +221,7 @@
 
 	<svelte:fragment slot="edition" let:membre={m} let:index={i}>
 		{#if m.batiment_nom || m.etage != null}
-			<div class="localisation-info">&#x1F4CD; {localisationMembre(m)}</div>
+			<div class="localisation-info">&#x1F4CD; {localisationMembre(m, $t)}</div>
 		{/if}
 		<div class="cs-role-flags">
 			<label class="cs-role-flag">
@@ -236,13 +237,13 @@
 
 	<svelte:fragment slot="detail" let:membre={m}>
 		{#if m.batiment_nom || m.etage != null}
-			<div class="localisation-info">&#x1F4CD; {localisationMembre(m)}</div>
+			<div class="localisation-info">&#x1F4CD; {localisationMembre(m, $t)}</div>
 		{/if}
 	</svelte:fragment>
 
 	<svelte:fragment slot="resume" let:membre={m}>
 		{#if m.batiment_nom || m.etage != null}
-			<span class="summary-loc">&#x1F4CD; {localisationMembre(m)}</span>
+			<span class="summary-loc">&#x1F4CD; {localisationMembre(m, $t)}</span>
 		{/if}
 		{#if m.user_id}
 			<span class="summary-lien">&#x1F517; Inscrit lié</span>

@@ -28,6 +28,7 @@
 <script lang="ts">
 	import PastilleRetirable from '#lib/components/PastilleRetirable.svelte';
 	import { typeFichier, nomSansExtension } from '#lib/fichiers.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/**  Le nom du fichier, ou son URL — `typeFichier` accepte les deux. */
 	export let nom: string;
@@ -36,7 +37,9 @@
 	export let libelle: string | null = null;
 	export let readonly = false;
 
-	$: type = typeFichier(nom);
+	//  Le type se traduit au rendu (#3300) : « TEXTE », « FICHIER » ; une extension
+	//  inconnue du catalogue se rend telle quelle.
+	$: type = $t(typeFichier(nom));
 	$: affiche = libelle?.trim() || nomSansExtension(nom);
 </script>
 
@@ -46,6 +49,6 @@
 	prefixe={type}
 	nom={affiche}
 	{readonly}
-	aideRetirer="Retirer ce document"
+	aideRetirer={$t('Retirer ce document')}
 	on:click
 />

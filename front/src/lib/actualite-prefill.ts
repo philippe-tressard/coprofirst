@@ -30,6 +30,7 @@ import type { AnnonceHall } from '#lib/api/index.ts';
 //  🔴 Le plafond vient de `#lib/publications`, où il vivait déjà : le
 //  redéclarer ici en aurait fait une seconde valeur, libre de diverger.
 import { MAX_SOURCES_PREREMPLISSAGE } from '#lib/publications.ts';
+import type { Traduire } from '#lib/i18n/index.ts';
 
 /**
  * Les annonces proposables — les plus récentes, et jamais une erreur.
@@ -66,11 +67,14 @@ export interface PrefillActualite {
  * ⚠️ Il NOMME le nombre d'images reprises : sans lui, le rédacteur découvre en
  * publiant que l'affiche en portait cinq. Le pluriel est accordé — un « 1
  * images » se remarque plus qu'on ne croit.
+ *
+ * `t` : la traduction de l'écran (`$t`, #3300) — deux clés, l'accord français `n > 1`.
  */
-export function messagePrefill(nbPhotos: number): string {
-	return nbPhotos > 0
-		? `Actualité pré-remplie (${nbPhotos} image${nbPhotos > 1 ? 's' : ''}) — ajustez avant de publier`
-		: 'Actualité pré-remplie — ajustez le texte avant de publier';
+export function messagePrefill(nbPhotos: number, t: Traduire): string {
+	if (nbPhotos === 0) return t('Actualité pré-remplie — ajustez le texte avant de publier');
+	return nbPhotos > 1
+		? t('Actualité pré-remplie ({n} images) — ajustez avant de publier', { n: nbPhotos })
+		: t('Actualité pré-remplie ({n} image) — ajustez avant de publier', { n: nbPhotos });
 }
 
 /**
@@ -93,6 +97,7 @@ export async function reprendreAnnonce(
 		photos_urls?: string[] | null;
 	}>,
 	perimetreDefaut: () => string[],
+	t: Traduire,
 ): Promise<PrefillActualite> {
 	const src = await charger();
 	const photos = [...(src.photos_urls ?? [])];
@@ -101,6 +106,6 @@ export async function reprendreAnnonce(
 		description: src.description,
 		perimetreCible: src.perimetre_cible?.length ? [...src.perimetre_cible] : perimetreDefaut(),
 		photos,
-		message: messagePrefill(photos.length),
+		message: messagePrefill(photos.length, t),
 	};
 }

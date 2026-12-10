@@ -15,6 +15,7 @@
 	import { badgesDeRoles, libelleStatut } from '#lib/roles.ts';
 	import { fmtDateShort as fmtDate, fmtDatetimeShort as fmtDatetime } from '#lib/date.ts';
 	import { fmtNombre } from '#lib/utils.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/** Les lots du compte (`lots.mesList()`), chargés par la page. */
 	export let lots: MonLot[] = [];
@@ -23,47 +24,49 @@
 </script>
 
 <dl class="info-grid">
-	<dt>Profil d'utilisateur</dt>
-	<dd>{libelleStatut($currentUser?.statut) || '—'}</dd>
+	<dt>{$t("Profil d'utilisateur")}</dt>
+	<dd>{libelleStatut($currentUser?.statut, $t) || '—'}</dd>
 
-	<dt>Bâtiment</dt>
+	<dt>{$t('Bâtiment')}</dt>
 	<dd>{$currentUser?.batiment_nom ?? '—'}</dd>
 
 	{#if lots.length > 0}
-		<dt>Lot{lots.length > 1 ? 's' : ''}</dt>
+		<dt>{$tn('Lot', 'Lots', lots.length)}</dt>
 		<dd>
 			{#each lots as lot (lot.id)}
 				<span class="ligne-lot">
 					{#if lot.batiment_nom}{lot.batiment_nom} —
 					{/if}
-					N° {lot.numero}{SEPARATEUR.point}{lot.libelle_type_complet}
+					{$t('N° {numero}', { numero: lot.numero })}{SEPARATEUR.point}{lot.libelle_type_complet}
 					{#if lot.etage != null}{SEPARATEUR.point}{lot.etage_libelle_complet}{/if}
-					{#if lot.superficie}{SEPARATEUR.point}{fmtNombre(lot.superficie)} m²{/if}
+					{#if lot.superficie}{SEPARATEUR.point}{$t('{superficie} m²', {
+							superficie: fmtNombre(lot.superficie),
+						})}{/if}
 				</span>
 			{/each}
 		</dd>
 	{/if}
 
-	<dt>Rôle(s)</dt>
+	<dt>{$t('Rôle(s)')}</dt>
 	<dd class="roles-compte">
-		{#each badgesDeRoles($currentUser?.roles?.length ? $currentUser.roles : [$currentUser?.role ?? 'résident']) as b (b.label)}
+		{#each badgesDeRoles($currentUser?.roles?.length ? $currentUser.roles : [$currentUser?.role ?? 'résident'], $t) as b (b.label)}
 			<Badge teinte={b.cls}>{b.label}</Badge>
 		{/each}
 	</dd>
 
-	<dt>Statut du compte</dt>
+	<dt>{$t('Statut du compte')}</dt>
 	<dd>
 		{#if $currentUser?.actif}
-			<span class="badge badge-green">Actif</span>
+			<span class="badge badge-green">{$t('Actif')}</span>
 		{:else}
-			<span class="badge badge-red">Inactif</span>
+			<span class="badge badge-red">{$t('Inactif')}</span>
 		{/if}
 	</dd>
 
-	<dt>Membre depuis</dt>
+	<dt>{$t('Membre depuis')}</dt>
 	<dd>{fmtDate($currentUser?.cree_le)}</dd>
 
-	<dt>Dernière connexion</dt>
+	<dt>{$t('Dernière connexion')}</dt>
 	<dd>{fmtDatetime(derniereConnexion)}</dd>
 </dl>
 

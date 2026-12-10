@@ -16,6 +16,7 @@
 	import ConstatsLots from '#lib/components/ConstatsLots.svelte';
 	import { lotSurligne } from '#lib/charges-lots.ts';
 	import type { MonLot } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let lot: Pick<MonLot, 'id' | 'quotes_parts' | 'alertes'>;
 </script>
@@ -23,7 +24,7 @@
 {#if lot.quotes_parts?.length}
 	<p class="vers-charges">
 		<a href="#mes-charges" on:click={() => lotSurligne.set(lot.id)}>
-			Voir sa colonne dans le tableau des charges ↑
+			{$t('Voir sa colonne dans le tableau des charges ↑')}
 		</a>
 	</p>
 {/if}

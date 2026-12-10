@@ -39,6 +39,7 @@
 	import { browser } from '$app/env';
 	import { goto } from '$app/navigation';
 	import { droitsOnglet, authResolue } from '#lib/stores/auth.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** L'identifiant de configuration de la page — celui de `PAGES`. */
 	export let pageId: string;
@@ -55,7 +56,7 @@
 	export let eteints: readonly string[] = [];
 
 	$: defauts = defautsDePage(pageId);
-	$: _pc = getPageConfig($configStore, pageId, defauts);
+	$: _pc = getPageConfig($configStore, pageId, defauts, $t);
 	//  Deux raisons de ne pas voir un onglet, et elles ne se confondent pas :
 	//    • le RÔLE — `reserve` sur l'onglet, `reserveeAdmin` sur la page
 	//      (`pages.ts`), jugés par `ongletsOuverts` ;
@@ -84,9 +85,9 @@
 	$: compteDe = (g: { onglets: { id: string }[] }) =>
 		g.onglets.reduce((n, o) => n + (comptes[o.id] ?? 0), 0);
 	$: libelle = (o: { id: string; label: string }) =>
-		_pc.onglets?.[o.id]?.label ?? defauts.onglets?.[o.id]?.label ?? o.label;
+		_pc.onglets?.[o.id]?.label ?? $t(defauts.onglets?.[o.id]?.label ?? o.label);
 	$: descriptifOnglet =
-		_pc.onglets?.[actif]?.descriptif ?? defauts.onglets?.[actif]?.descriptif ?? '';
+		_pc.onglets?.[actif]?.descriptif ?? $t(defauts.onglets?.[actif]?.descriptif ?? '');
 	//  Une phrase ne se lit pas deux fois (#1369) : quand l'onglet dit mot pour mot
 	//  ce que la page dit déjà au-dessus (`EntetePage`), sa ligne se tait. C'est le
 	//  cas de l'onglet ouvert par défaut, qui porte souvent le nom de l'écran —
@@ -124,7 +125,7 @@
 {#if groupes.length > 1}
 	<!--  Un groupe est un LIEN vers son premier onglet ouvert : il se copie, et le
 	      bouton Précédent le rejoue, comme un onglet. -->
-	<nav class="groupes" aria-label="Rubriques">
+	<nav class="groupes" aria-label={$t('Rubriques')}>
 		{#each groupes as g (g.nom)}
 			{@const n = compteDe(g)}
 			<a
@@ -132,7 +133,7 @@
 				class="groupe"
 				aria-current={g === groupeActif ? 'true' : undefined}
 			>
-				{g.nom}<SignalATraiter {n} />
+				{$t(g.nom)}<SignalATraiter {n} />
 			</a>
 		{/each}
 	</nav>
@@ -141,7 +142,7 @@
       sans un seul `role="tab"`, et l'onglet actif ne se disait que par sa couleur.
       Le `<nav>` est nommé — le groupe ouvert, sinon « Onglets » — pour ne pas se
       confondre avec le menu, et c'est `Onglet` qui pose `aria-current="page"`. -->
-<nav class="tabs" aria-label={groupes.length > 1 ? groupeActif?.nom : 'Onglets'}>
+<nav class="tabs" aria-label={groupes.length > 1 ? $t(groupeActif?.nom ?? '') : $t('Onglets')}>
 	{#each rangee as o (o.id)}
 		<Onglet
 			href={o.route}

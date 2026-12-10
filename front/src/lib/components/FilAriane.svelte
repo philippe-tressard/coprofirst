@@ -42,6 +42,7 @@
 -->
 <script lang="ts">
 	import { siteNomStore } from '#lib/stores/pageConfig.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/**
 	 * Les étapes AVANT la page courante, de la plus générale à la plus proche.
@@ -53,7 +54,7 @@
 	export let courant: string;
 </script>
 
-<nav class="fil" aria-label="Fil d'Ariane">
+<nav class="fil" aria-label={$t("Fil d'Ariane")}>
 	<a class="fil-lien fil-site" href="/tableau-de-bord">{$siteNomStore}</a>
 	{#each segments as s (s.href)}
 		<span class="fil-sep" aria-hidden="true">›</span>

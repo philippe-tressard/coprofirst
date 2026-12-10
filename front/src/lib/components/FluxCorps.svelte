@@ -19,6 +19,7 @@
 	import type { FluxItem } from '#lib/api/index.ts';
 	import { fmtDatetimeShort } from '#lib/date.ts';
 	import { typeVoirLabel } from '#lib/flux.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import { safeHtml } from '#lib/sanitize.ts';
 	import PiecesJointes from './PiecesJointes.svelte';
 	import FluxAffaireEtapes from './FluxAffaireEtapes.svelte';
@@ -66,7 +67,7 @@
 	      dépliée : « État : Résolu » le redisait juste dessous (TK-109008). -->
 	{#if item.meta?.statut && !estAffaire}
 		<p class="flux-meta-line">
-			État :
+			{$t('État :')}
 			<BadgeEtatAffaire
 				statut={String(item.meta.statut)}
 				libelle={String(item.meta.statut_libelle ?? '')}
@@ -125,7 +126,7 @@
 		{/if}
 	{/if}
 	{#if lien}
-		<a href={lien} class="flux-link">{typeVoirLabel(item)}</a>
+		<a href={lien} class="flux-link">{typeVoirLabel(item, $t)}</a>
 	{/if}
 </div>
 

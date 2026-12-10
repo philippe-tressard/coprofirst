@@ -29,6 +29,7 @@
 	import SectionFormulaire from '#lib/components/SectionFormulaire.svelte';
 	import OptionsPublication from '#lib/components/OptionsPublication.svelte';
 	import type { CleOptionPublication } from '#lib/options-publication.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Le nom de l'objet décrit, pour les libellés qui le nomment. */
 	export let objet = 'actualité';
@@ -55,8 +56,13 @@
 	 *   que les cases affichent. */
 	$: actives = options.filter((c) => ({ epingle, urgente, brouillon })[c as 'epingle']);
 	$: resume = actives.length
-		? actives.map((c) => optionPublication(c)?.etat ?? c).join(' · ')
-		: 'ni épinglée ni urgente';
+		? actives
+				.map((c) => {
+					const o = optionPublication(c);
+					return o ? $t(o.etat) : c;
+				})
+				.join(' · ')
+		: $t('ni épinglée ni urgente');
 	/** Le motif d'extinction de la section, ou `''` (`inactivePour`, #1191). */
 	export let inactive = '';
 </script>

@@ -14,7 +14,9 @@
  * alignées — `api/tests/test_pieces_jointes.py` le vérifie.
  */
 
+import { get } from 'svelte/store';
 import type { CibleDocument } from '#lib/api/documents.ts';
+import { t as traduction } from '#lib/i18n/index.ts';
 
 /** Formats d'image de la famille « image » (`utils/fichiers.FAMILLES`), par type
  *  ET par extension : Windows ne connaît pas toujours de type pour `.heic`,
@@ -288,7 +290,9 @@ export async function attacherApres(
 		await attacherA(cible, id, fichiers);
 	} catch {
 		const { toast } = await import('#lib/components/Toast.svelte');
-		toast('error', `${objet} — mais un document n’a pas pu être joint.`);
+		//  Lue au geste (après l'envoi), jamais à la portée du module : la langue y est posée.
+		const t = get(traduction);
+		toast('error', t('{objet} — mais un document n’a pas pu être joint.', { objet }));
 	}
 }
 

@@ -22,6 +22,8 @@
  * **la plus disante**. C'est elle qui est ici, et les deux écrans l'obtiennent.
  */
 import { admin as adminApi, type Annonce, type User } from '#lib/api/index.ts';
+import { t as traduction } from '#lib/i18n/index.ts';
+import { get } from 'svelte/store';
 
 //  🔴 `annonceValidation` et `annonceLocataire` ont QUITTÉ ce module le 05/11/2026
 //  (#2522) : la phrase que rend une validation — « 3 lot(s) résolu(s)
@@ -63,7 +65,9 @@ export async function validerCompte(
 			batiment: demande.batiment || null,
 			ancien_resident: demande.ancienResident || null,
 		});
-		annonces.push({ ton: 'success', texte: ANNONCE_ACCUEIL });
+		//  Au geste : la langue est posée (#3300).
+		const t = get(traduction);
+		annonces.push({ ton: 'success', texte: t(ANNONCE_ACCUEIL) });
 	}
 	return annonces;
 }
@@ -209,10 +213,19 @@ function formeAdresse(adresse: string | null | undefined): string {
  *
  * `parUnTiers` : l'administrateur change l'adresse d'un autre compte ; c'est
  * alors le titulaire qui confirmera, pas celui qui lit l'annonce.
+ *
+ * Appelée au geste (l'enregistrement) : la langue s'y lit à l'instant (`get`, #3300).
  */
 export function annonceLienEnvoye(nouvelle: string, parUnTiers = false): string {
+	const t = get(traduction);
 	const adresse = formeAdresse(nouvelle);
 	return parUnTiers
-		? `Un lien de confirmation a été envoyé à ${adresse}. L’adresse actuelle reste celle du compte jusqu’à ce que son titulaire clique dessus.`
-		: `Un lien de confirmation a été envoyé à ${adresse}. Votre adresse actuelle reste celle du compte jusqu’à ce que vous cliquiez dessus.`;
+		? t(
+				'Un lien de confirmation a été envoyé à {adresse}. L’adresse actuelle reste celle du compte jusqu’à ce que son titulaire clique dessus.',
+				{ adresse },
+			)
+		: t(
+				'Un lien de confirmation a été envoyé à {adresse}. Votre adresse actuelle reste celle du compte jusqu’à ce que vous cliquiez dessus.',
+				{ adresse },
+			);
 }

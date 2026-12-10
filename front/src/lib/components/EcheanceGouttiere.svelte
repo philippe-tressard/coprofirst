@@ -26,6 +26,7 @@
 	import type { EcheanceAffaire } from '#lib/api/index.ts';
 	import { fmtDateLong, fmtJourCourt } from '#lib/date.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** L'échéance servie par le fil — sans elle, rien n'est rendu. */
 	export let echeance: EcheanceAffaire | null | undefined = null;
@@ -35,13 +36,13 @@
 
 	$: plage = !!(echeance?.plusieurs_jours && fin);
 	$: enClair = plage
-		? `Du ${fmtDateLong(debut)} au ${fmtDateLong(fin)}`
-		: `Le ${fmtDateLong(debut)}`;
+		? $t('Du {debut} au {fin}', { debut: fmtDateLong(debut), fin: fmtDateLong(fin) })
+		: $t('Le {date}', { date: fmtDateLong(debut) });
 </script>
 
 {#if echeance && debut}
 	<span class="echeance" data-etat={echeance.etat} title={enClair}>
-		<span class="sr-only">Prévu : </span>
+		<span class="sr-only">{$t('Prévu :')} </span>
 		{#if echeance.libelle}<strong class="e-delai">{echeance.libelle}</strong>{/if}
 		<span class="e-dates">
 			<time datetime={debut}>{fmtJourCourt(debut)}</time>

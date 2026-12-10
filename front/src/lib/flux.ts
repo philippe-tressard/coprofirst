@@ -10,8 +10,12 @@
  * Le partage compte surtout pour les TROIS REGISTRES du fil (urgences /
  * épinglé / chronologie) : leurs filtres doivent rester mutuellement exclusifs.
  * Une seule fonction décide donc de chaque appartenance.
+ *
+ * 🌐 La langue (#3300) : les tables restent en français (publiées aux apps) ; ce qui
+ * s'affiche se traduit par le `t` que l'écran passe (`$t`), jamais à la portée du module.
  */
 import type { FluxItem } from '#lib/api/index.ts';
+import type { Traduire } from '#lib/i18n/index.ts';
 import { equipLabel } from '#lib/equipements.ts';
 import { parAttribut } from '#lib/table-statuts.ts';
 import { fmtDateLong } from '#lib/date.ts';
@@ -172,20 +176,22 @@ export const TYPE_LABELS: Record<string, string> = L;
 /**  Ce qui CLASSE une carte du fil dans sa gouttière (10/10/2026, maquette B du
  *   fil, choisie à l'écran) : le pictogramme et l'abrégé de sa rubrique, le
  *   libellé entier en infobulle. Écrits dans la table des rubriques, avec le
- *   libellé et la teinte — une rubrique neuve sans marque ne compile pas. */
-export function classeFlux(type: string): ClasseGouttiere | null {
-	return I[type] ? { icone: I[type], abrege: A[type], libelle: typeLibelle(type) } : null;
+ *   libellé et la teinte — une rubrique neuve sans marque ne compile pas.
+ *   Le libellé (l'infobulle) et l'abrégé se traduisent (#3300) : « AFF. » ne dit
+ *   rien à qui lit l'anglais. */
+export function classeFlux(type: string, t: Traduire): ClasseGouttiere | null {
+	return I[type] ? { icone: I[type], abrege: t(A[type]), libelle: t(typeLibelle(type)) } : null;
 }
 /**  Ce qui classe une CARTE du fil. Une affaire se classe par sa NATURE — celle que
  *   le serveur dérive (`meta.affaire.natures`, la même que la liste des affaires) —
  *   et non par le type de l'événement : une affaire à laquelle on ajoute une date
  *   devient « CAL. » au fil comme aux Affaires, au lieu de rester « AFF. ». Les
  *   autres rubriques gardent leur table (`classeFlux`). */
-export function classeDuFlux(item: FluxItem): ClasseGouttiere | null {
+export function classeDuFlux(item: FluxItem, t: Traduire): ClasseGouttiere | null {
 	const affaire = item.meta?.affaire as { natures?: string[] } | undefined;
-	if (!affaire?.natures?.length) return classeFlux(item.type);
+	if (!affaire?.natures?.length) return classeFlux(item.type, t);
 	const { icone, abrege, libelle } = natureDe(affaire);
-	return { icone, abrege, libelle };
+	return { icone, abrege: t(abrege), libelle: t(libelle) };
 }
 export const TYPE_COLORS: Record<string, string> = C;
 export const TYPE_BG: Record<string, string> = F;
@@ -254,14 +260,14 @@ export function typeLink(item: FluxItem): string | null {
 	return item.lien ?? null;
 }
 
-export function typeVoirLabel(item: FluxItem): string {
+export function typeVoirLabel(item: FluxItem, t: Traduire): string {
 	if (['ticket_ouvert', 'ticket_resolu', 'ticket_mis_a_jour'].includes(item.type))
-		return "Voir l'affaire →";
-	if (item.type === 'publication') return "Voir l'actualité →";
-	if (item.type === 'sondage_ouvert' || item.type === 'sondage_clos') return 'Voir le sondage →';
-	if (item.type === 'annonce') return "Voir l'annonce →";
-	if (item.type === 'idee') return "Voir l'idée →";
-	return 'Voir →';
+		return t("Voir l'affaire →");
+	if (item.type === 'publication') return t("Voir l'actualité →");
+	if (item.type === 'sondage_ouvert' || item.type === 'sondage_clos') return t('Voir le sondage →');
+	if (item.type === 'annonce') return t("Voir l'annonce →");
+	if (item.type === 'idee') return t("Voir l'idée →");
+	return t('Voir →');
 }
 
 // ── Nouveauté ─────────────────────────────────────────────────────────────
@@ -381,10 +387,14 @@ export const TITRE_FIL = "Fil d'activité";
 export const PLAFOND_EPINGLES = 5;
 
 /** `totalApresEpinglage` = ce que deviendrait le total si l'on validait la case
- *  cochée, toutes rubriques confondues. `null` = rien à signaler. */
-export function avertissementEpinglage(totalApresEpinglage: number): string | null {
+ *  cochée, toutes rubriques confondues. `null` = rien à signaler. `t` : la traduction,
+ *  passée au rendu (#3300). */
+export function avertissementEpinglage(totalApresEpinglage: number, t: Traduire): string | null {
 	if (totalApresEpinglage <= PLAFOND_EPINGLES) return null;
-	return `Cela porterait à ${totalApresEpinglage} le nombre d'éléments épinglés. Au-delà de ${PLAFOND_EPINGLES}, le bandeau « Épinglé » cesse d'attirer l'œil : épingler dix éléments revient à n'en épingler aucun.`;
+	return t(
+		"Cela porterait à {total} le nombre d'éléments épinglés. Au-delà de {plafond}, le bandeau « Épinglé » cesse d'attirer l'œil : épingler dix éléments revient à n'en épingler aucun.",
+		{ total: totalApresEpinglage, plafond: PLAFOND_EPINGLES },
+	);
 }
 
 /**
@@ -413,6 +423,9 @@ export interface GroupeDuFil {
  * Elle vivait dans la page d'accueil, qui l'appliquait au fil récent et aux
  * Archives : c'est une règle du fil, pas de l'écran (#779).
  */
+const AUJOURDHUI = "Aujourd'hui";
+const HIER = 'Hier';
+
 export function grouperParJour(items: FluxItem[]): GroupeDuFil[] {
 	const groupes = new Map<string, FluxItem[]>();
 	const aujourdhui = new Date();
@@ -424,12 +437,22 @@ export function grouperParJour(items: FluxItem[]): GroupeDuFil[] {
 		jour.setHours(0, 0, 0, 0);
 		const label =
 			jour.getTime() === aujourdhui.getTime()
-				? "Aujourd'hui"
+				? AUJOURDHUI
 				: jour.getTime() === hier.getTime()
-					? 'Hier'
+					? HIER
 					: fmtDateLong(item.date);
 		if (!groupes.has(label)) groupes.set(label, []);
 		groupes.get(label)!.push(item);
 	}
 	return Array.from(groupes, ([label, items]) => ({ label, items }));
+}
+
+/**
+ * L'intitulé d'un groupe du fil, dans la langue de l'écran (#3300). Le `label` de
+ * `grouperParJour` reste français : il est aussi la clé du groupe (`Map`, `{#each}`).
+ */
+export function intituleDuJour(label: string, t: Traduire): string {
+	if (label === AUJOURDHUI) return t("Aujourd'hui");
+	if (label === HIER) return t('Hier');
+	return label;
 }

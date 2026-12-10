@@ -9,11 +9,13 @@
  */
 import { writable } from 'svelte/store';
 import type { LigneDeCle, MonLot } from '#lib/api/index.ts';
+import type { Traduire } from '#lib/i18n/index.ts';
 
 /** Ce que vaut un tableau de charges : une lecture du règlement, jamais un décompte. */
 /** La fiche du syndic dans l'annuaire — ses coordonnées, déjà dans l'application. */
 export const FICHE_DU_SYNDIC = '/annuaire#syndic';
 
+//  Traduit AU RENDU (`$t(AVIS_CHARGES)`, #3300) : rien ne se traduit à la portée du module.
 export const AVIS_CHARGES =
 	'À titre d’information : ces parts sont lues dans le règlement de copropriété. Ce que ' +
 	'vous payez, seuls les appels de fonds et les comptes tenus par le syndic le disent.';
@@ -27,16 +29,20 @@ export function partDuLot(ligne: Pick<LigneDeCle, 'parts'>, lotId: number): numb
  *   des charges ») : le tableau la surligne un instant. */
 export const lotSurligne = writable<number | null>(null);
 
-/** « Porte ou place 5 & 6 · Situé dans Bât. 1 · Desservi par Bât. 3 › Ascenseur » — une ligne. */
-export function designationDuLot(lot: Pick<MonLot, 'numero_usage' | 'perimetres'>): string {
+/** « Porte ou place 5 & 6 · Situé dans Bât. 1 · Desservi par Bât. 3 › Ascenseur » — une ligne.
+ *  `t` : la traduction de l'écran (`$t`, #3300). */
+export function designationDuLot(
+	lot: Pick<MonLot, 'numero_usage' | 'perimetres'>,
+	t: Traduire,
+): string {
 	const lieux = (relation: 'situe_dans' | 'desservi_par') =>
 		lot.perimetres.filter((p) => p.relation === relation).map((p) => p.libelle);
 	const situe = lieux('situe_dans');
 	const dessert = lieux('desservi_par');
 	return [
-		lot.numero_usage ? `Porte ou place ${lot.numero_usage}` : null,
-		situe.length ? `Situé dans ${situe.join(', ')}` : null,
-		dessert.length ? `Desservi par ${dessert.join(', ')}` : null,
+		lot.numero_usage ? t('Porte ou place {numero}', { numero: lot.numero_usage }) : null,
+		situe.length ? t('Situé dans {lieux}', { lieux: situe.join(', ') }) : null,
+		dessert.length ? t('Desservi par {lieux}', { lieux: dessert.join(', ') }) : null,
 	]
 		.filter(Boolean)
 		.join(' · ');

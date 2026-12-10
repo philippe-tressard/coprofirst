@@ -42,6 +42,7 @@
 		type KanbanCtx,
 	} from '#lib/kanban.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/** Les affaires — la page les charge, ce composant les trie. */
 	export let affaires: Ticket[] = [];
@@ -112,17 +113,17 @@
 <svelte:window bind:innerWidth={largeurFenetre} />
 
 <div class="kb-header">
-	<h2 class="section-title titre-kanban">&#x1F4CB; Kanban</h2>
+	<h2 class="section-title titre-kanban">📋 {$t('Kanban')}</h2>
 	<!--  La couleur des pastilles de bâtiment, rappelée dans l'en-tête (variante B,
 	      arbitrée le 16/11/2026) — sans ligne de plus, et seulement s'il y a des briques. -->
 	{#if dashKanbanEvs.length > 0}
 		<LegendeBatiments />
 	{/if}
-	<a href={lienKanban} class="kb-voir-lien">Voir le Kanban complet →</a>
+	<a href={lienKanban} class="kb-voir-lien">{$t('Voir le Kanban complet →')}</a>
 </div>
 
 {#if dashKanbanEvs.length === 0 && !loading}
-	<p class="kb-vide">Aucun dossier actif.</p>
+	<p class="kb-vide">{$t('Aucun dossier actif.')}</p>
 {:else}
 	{#if !vueEtroite}
 		<div class="kb-grid">
@@ -146,17 +147,21 @@
 						class:kb-col-head--inerte={!vide}
 						style="border-top-color:{col.color}"
 						aria-expanded={vide ? !repliee : undefined}
-						title={vide ? (repliee ? 'Déplier cette étape' : 'Replier cette étape') : undefined}
+						title={vide
+							? repliee
+								? $t('Déplier cette étape')
+								: $t('Replier cette étape')
+							: undefined}
 						on:click={() => vide && (videDepliee = basculer(videDepliee, col.id))}
 					>
-						<span class="kb-col-label" style="color:{col.color}">{col.label}</span>
+						<span class="kb-col-label" style="color:{col.color}">{$t(col.label)}</span>
 						<!--  🔴 Le mot est lisible DANS le pli (20/09/2026, demandé à
 						      l'écran) : une colonne repliée disait son titre, et il
 						      fallait la déplier pour apprendre qu'elle est vide — donc
 						      cliquer pour lire ce que le pli pouvait dire. Le
 						      `writing-mode` de l'en-tête l'oriente avec le titre. -->
 						{#if repliee}
-							<span class="kb-col-vide-mot">{MOT_COLONNE_VIDE}</span>
+							<span class="kb-col-vide-mot">{$t(MOT_COLONNE_VIDE)}</span>
 						{/if}
 						{#if col.total > 0}
 							<span class="kb-col-count" style="--kb-teinte:{col.color}">
@@ -167,7 +172,7 @@
 						{/if}
 					</button>
 					{#if vide && !repliee}
-						<p class="kanban-empty">{MOT_COLONNE_VIDE}</p>
+						<p class="kanban-empty">{$t(MOT_COLONNE_VIDE)}</p>
 					{/if}
 					<!--  🔴 Une colonne VIDE n'a plus de corps (18/09/2026, demandé à
 					      l'écran) : elle se réduit à son titre, tourné à la verticale,
@@ -190,13 +195,13 @@
 					class="kb-nav-btn"
 					disabled={mobileKanbanIdx === 0}
 					on:click={() => mobileKanbanIdx--}
-					aria-label="Colonne précédente"
+					aria-label={$t('Colonne précédente')}
 				>
 					‹
 				</button>
 				<div class="kb-mobile-nav-center">
 					<span class="kb-mobile-col-label" style="color:{mobileKanbanCurrent?.color}">
-						{mobileKanbanCurrent?.label}
+						{mobileKanbanCurrent ? $t(mobileKanbanCurrent.label) : ''}
 					</span>
 					<span class="kb-mobile-pos">{mobileKanbanIdx + 1} / {mobileKanbanCols.length}</span>
 				</div>
@@ -204,7 +209,7 @@
 					class="kb-nav-btn"
 					disabled={mobileKanbanIdx >= mobileKanbanCols.length - 1}
 					on:click={() => mobileKanbanIdx++}
-					aria-label="Colonne suivante"
+					aria-label={$t('Colonne suivante')}
 				>
 					›
 				</button>
@@ -216,16 +221,18 @@
 					{/each}
 					{#if mobileKanbanCurrent.total > 5}
 						<p class="kb-mobile-plus">
-							+{mobileKanbanCurrent.total - 5} élément{mobileKanbanCurrent.total - 5 > 1
-								? 's'
-								: ''}{SEPARATEUR.tiret}<a href={lienKanban} class="kb-mobile-plus-lien">
-								voir tout
+							{$tn(
+								'+{n} élément',
+								'+{n} éléments',
+								mobileKanbanCurrent.total - 5,
+							)}{SEPARATEUR.tiret}<a href={lienKanban} class="kb-mobile-plus-lien">
+								{$t('voir tout')}
 							</a>
 						</p>
 					{/if}
 				</div>
 			{/if}
-			<a href={lienKanban} class="kb-mobile-lien">Voir le Kanban complet →</a>
+			<a href={lienKanban} class="kb-mobile-lien">{$t('Voir le Kanban complet →')}</a>
 		</div>
 	{/if}
 {/if}

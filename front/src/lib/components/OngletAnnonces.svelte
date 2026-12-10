@@ -52,6 +52,7 @@
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** La liste, tenue par la page — elle la charge avec les deux autres rubriques. */
 	export let annonces: PetiteAnnonce[] = [];
@@ -121,7 +122,7 @@
 			//  main laisserait une annonce annulée dans la liste courante jusqu'au
 			//  prochain rechargement de page.
 			annonces = await annoncesApi.list();
-		}, 'Statut mis à jour');
+		}, $t('Statut mis à jour'));
 	}
 
 	//  La boîte de la charte, en rouge, et plus le `confirm()` natif (#605) : la
@@ -130,8 +131,8 @@
 	async function supprimer(id: number) {
 		const titre = annonces.find((a) => a.id === id)?.titre;
 		await confirmerPuis(
-			SUPPRESSION(titre ? `L'annonce « ${titre} »` : 'Cette annonce'),
-			'Annonce supprimée',
+			SUPPRESSION(titre ? $t("L'annonce « {titre} »", { titre }) : $t('Cette annonce')),
+			$t('Annonce supprimée'),
 			async () => {
 				await annoncesApi.supprimer(id);
 				annonces = annonces.filter((a) => a.id !== id);
@@ -143,7 +144,7 @@
 		try {
 			await annoncesApi.repondre(id, contenu);
 			annonces = await annoncesApi.list();
-			toast('success', 'Réponse publiée');
+			toast('success', $t('Réponse publiée'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 			throw e;
@@ -154,7 +155,7 @@
 		try {
 			await annoncesApi.supprimerReponse(annonceId, repId);
 			annonces = await annoncesApi.list();
-			toast('success', 'Réponse supprimée');
+			toast('success', $t('Réponse supprimée'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		}
@@ -207,29 +208,29 @@
       défilante réserve 4 px sous elle pour sa barre de défilement. -->
 <ReglagesListe>
 	<ChoixPastilles
-		options={TYPES_ANNONCE}
+		options={TYPES_ANNONCE.map((o) => ({ ...o, label: $t(o.label) }))}
 		bind:valeur={filtreType}
-		tous="Tous"
+		tous={$t('Tous')}
 		compte={enCours(filtrees).length}
-		libelle="Type"
+		libelle={$t('Type')}
 		libelleDevant
 		defilante={false}
 	/>
 	<!--  Le libellé est celui de la rangée, posé dans la colonne de la gouttière ;
 	      chaque liste garde son nom accessible (`libelle`), la pastille n'en
 	      montrant que la valeur. -->
-	<span class="libelle-groupe libelle-devant" id="annonces-categorie">Catégorie</span>
+	<span class="libelle-groupe libelle-devant" id="annonces-categorie">{$t('Catégorie')}</span>
 	<div class="annonces-listes" role="group" aria-labelledby="annonces-categorie">
 		<PastilleDeroulante
-			options={CATEGORIES_ANNONCE}
+			options={CATEGORIES_ANNONCE.map((o) => ({ ...o, label: $t(o.label) }))}
 			bind:valeur={filtreCategorie}
-			tous="Toutes catégories"
-			libelle="Filtrer par catégorie"
+			tous={$t('Toutes catégories')}
+			libelle={$t('Filtrer par catégorie')}
 		/>
 		<PastilleDeroulante
-			options={TRIS_ANNONCE}
+			options={TRIS_ANNONCE.map((o) => ({ ...o, label: $t(o.label) }))}
 			bind:valeur={filtreTri}
-			libelle="Trier les annonces"
+			libelle={$t('Trier les annonces')}
 			tri
 		/>
 	</div>
@@ -270,14 +271,14 @@
 	{chargement}
 	{erreur}
 	vide={triees.length === 0}
-	titreErreur="Impossible d'afficher les annonces"
-	titreVide="Aucune annonce"
-	messageVide="Déposez la première annonce en cliquant sur « Déposer une annonce »."
+	titreErreur={$t("Impossible d'afficher les annonces")}
+	titreVide={$t('Aucune annonce')}
+	messageVide={$t('Déposez la première annonce en cliquant sur « Déposer une annonce ».')}
 >
 	<ListeEtArchives
 		liste={triees}
-		titreVideCourant="Aucune annonce en cours"
-		messageVideCourant="Les annonces conclues sont rangées dans les Archives, ci-dessous."
+		titreVideCourant={$t('Aucune annonce en cours')}
+		messageVideCourant={$t('Les annonces conclues sont rangées dans les Archives, ci-dessous.')}
 	>
 		<svelte:fragment let:items>
 			<ListeAnnonces

@@ -1,4 +1,4 @@
-import { localeCourante } from '#lib/i18n/index.ts';
+import { localeCourante, type Traduire } from '#lib/i18n/index.ts';
 
 /**
  * Supprime toutes les balises HTML d'une chaîne.
@@ -166,16 +166,24 @@ export function fmtPourcent(taux: number | null | undefined, decimales?: 1 | 2):
 export const champDe = (objet: object | null | undefined, cle: string): unknown =>
 	objet == null ? undefined : (objet as Record<string, unknown>)[cle];
 
+/**  Les unités d'une taille de fichier, par langue (#3300) : « Ko » se dit « KB ». La
+ *   langue se lit par la locale, comme le format du nombre qui les précède. */
+const UNITES_OCTETS = {
+	fr: ['o', 'Ko', 'Mo', 'Go'],
+	en: ['B', 'KB', 'MB', 'GB'],
+} as const;
+
 export function fmtOctets(n: number | null | undefined): string {
 	if (n == null) return '—';
-	if (n < 1024) return `${fmtNombre(Math.round(n))} o`;
+	const [o, ko_, mo_, go] = UNITES_OCTETS[localeCourante().startsWith('en') ? 'en' : 'fr'];
+	if (n < 1024) return `${fmtNombre(Math.round(n))} ${o}`;
 	//  Les seuils sont ceux de l'ARRONDI : 1 048 000 octets s'écrivent « 1 023 Ko »
 	//  et 1 048 500 « 1,0 Mo », jamais « 1 024 Ko » ni « 1 024,0 Mo ».
 	const ko = n / 1024;
-	if (ko < 1023.5) return `${fmtNombre(Math.round(ko))} Ko`;
+	if (ko < 1023.5) return `${fmtNombre(Math.round(ko))} ${ko_}`;
 	const mo = ko / 1024;
-	if (mo < 1023.95) return `${nombre('une').format(mo)} Mo`;
-	return `${nombre('deux').format(mo / 1024)} Go`;
+	if (mo < 1023.95) return `${nombre('une').format(mo)} ${mo_}`;
+	return `${nombre('deux').format(mo / 1024)} ${go}`;
 }
 
 /**
@@ -369,13 +377,17 @@ export const ETAGE_MAX = 50;
  * l'appelant qui décide de ce qu'il affiche à la place, et les trois sites
  * entourent déjà la valeur d'un `{#if}`.
  */
-export function localisationMembre(m: {
-	batiment_nom?: string | null;
-	/** « RDC », « 2ème étage » — SERVI (`etage_libelle`, #2633), vide sans étage. */
-	etage_libelle?: string | null;
-}): string {
+export function localisationMembre(
+	m: {
+		batiment_nom?: string | null;
+		/** « RDC », « 2ème étage » — SERVI (`etage_libelle`, #2633), vide sans étage. */
+		etage_libelle?: string | null;
+	},
+	/** La traduction de l'interface (`$t`, #3300). */
+	t: Traduire,
+): string {
 	const parts = [];
-	if (m.batiment_nom) parts.push(`Bât. ${m.batiment_nom}`);
+	if (m.batiment_nom) parts.push(t('Bât. {nom}', { nom: m.batiment_nom }));
 	//  Vide sans étage, jamais pour le rez-de-chaussée (« RDC ») : le serveur lit
 	//  `0` comme un étage (`etage_label`).
 	if (m.etage_libelle) parts.push(m.etage_libelle);

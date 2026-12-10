@@ -12,18 +12,19 @@
 <script lang="ts">
 	import type { Ticket } from '#lib/api/index.ts';
 	import { lienTicket } from '#lib/tickets.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let ticket: Pick<Ticket, 'fusionnee' | 'fusionnee_dans'>;
 </script>
 
 {#if ticket.fusionnee}
 	<p class="aide mention-fusion">
-		🔀 Fusionnée dans
+		🔀 {$t('Fusionnée dans')}
 		{#if ticket.fusionnee_dans}
-			<a href={lienTicket(ticket.fusionnee_dans.id)}>{ticket.fusionnee_dans.numero}</a> : son suivi se
-			poursuit là-bas.
+			<a href={lienTicket(ticket.fusionnee_dans.id)}>{ticket.fusionnee_dans.numero}</a>
+			{$t(': son suivi se poursuit là-bas.')}
 		{:else}
-			une autre affaire, où son suivi se poursuit.
+			{$t('une autre affaire, où son suivi se poursuit.')}
 		{/if}
 	</p>
 {/if}

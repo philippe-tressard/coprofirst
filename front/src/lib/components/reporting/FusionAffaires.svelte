@@ -46,6 +46,7 @@
 		type Decisions,
 	} from '#lib/fusion-conciliation.ts';
 	import type { AffaireAFusionner, FusionFaite } from '#lib/fusion-affaires.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/**  Les affaires du groupe, la plus ancienne en tête : elle absorbe. Une
 	 *   affaire du Suivi, ou une affaire liée depuis sa correction (#2173). */
@@ -95,7 +96,7 @@
 			description = p.description;
 			assisteIA = p.assiste_ia;
 		} catch (e) {
-			toast('error', messageErreur(e, 'Proposition impossible'));
+			toast('error', messageErreur(e, $t('Proposition impossible')));
 			titre ||= membres.map((a) => a.titre).join(' / ');
 		} finally {
 			proposition = false;
@@ -108,7 +109,7 @@
 		try {
 			verdicts = await suiviAffaires.fusions.conciliation(affaires.map((a) => a.id));
 		} catch (e) {
-			toast('error', messageErreur(e, 'Impossible de vérifier qui lirait ces affaires'));
+			toast('error', messageErreur(e, $t('Impossible de vérifier qui lirait ces affaires')));
 			onAnnule();
 			return;
 		}
@@ -130,10 +131,11 @@
 				...(inverseeId ? { principale_id: inverseeId } : {}),
 				conciliations: choixPourServeur(refusees, decisions),
 			});
-			toast('success', `${membres.length} affaires fusionnées dans ${principale.numero}`);
+			const fusion = { n: membres.length, numero: principale.numero };
+			toast('success', $t('{n} affaires fusionnées dans {numero}', fusion));
 			onFusionne(r);
 		} catch (e) {
-			toast('error', messageErreur(e, 'Fusion impossible'));
+			toast('error', messageErreur(e, $t('Fusion impossible')));
 		} finally {
 			enCours = false;
 		}
@@ -143,7 +145,7 @@
 </script>
 
 {#if etape === 'verification'}
-	<EtatListe chargement messageChargement="Vérification de qui lirait ces affaires…" />
+	<EtatListe chargement messageChargement={$t('Vérification de qui lirait ces affaires…')} />
 {:else if etape === 'conciliation'}
 	<EtapeConciliationFusion
 		numeroPrincipale={affaires[0].numero}
@@ -158,20 +160,29 @@
 {:else}
 	<form class="fusion" on:submit|preventDefault={fusionner}>
 		<p class="aide">
-			Fusionnez seulement les affaires qui portent le <strong>même besoin</strong>.
-			<strong>{principale.numero}</strong>{inverseeId ? '' : ', la plus ancienne,'} absorbe
-			{membres
-				.slice(1)
-				.map((a) => a.numero)
-				.join(', ')} : leurs suites, pièces jointes et courriels la rejoignent, et elle reste ouverte.
-			Une fusion ne se défait pas.
+			{$t('Fusionnez seulement les affaires qui portent le')}
+			<strong>{$t('même besoin')}</strong>.
+			<strong>{principale.numero}</strong>{inverseeId ? '' : $t(', la plus ancienne,')}
+			{$t(
+				'absorbe {autres} : leurs suites, pièces jointes et courriels la rejoignent, et elle reste ouverte.',
+				{
+					autres: membres
+						.slice(1)
+						.map((a) => a.numero)
+						.join(', '),
+				},
+			)}
+			{$t('Une fusion ne se défait pas.')}
 		</p>
 		{#if proposition}
-			<EtatListe chargement messageChargement="L’assistant propose un titre et une description…" />
+			<EtatListe
+				chargement
+				messageChargement={$t('L’assistant propose un titre et une description…')}
+			/>
 		{:else}
 			<div class="field">
 				<label for="fusion-titre-{principale.id}">
-					Titre de l’affaire fusionnée<EtoileRequis vide={!titre.trim()} />
+					{$t('Titre de l’affaire fusionnée')}<EtoileRequis vide={!titre.trim()} />
 				</label>
 				<input id="fusion-titre-{principale.id}" type="text" maxlength="200" bind:value={titre} />
 			</div>
@@ -190,7 +201,8 @@
 					aria-busy={proposition}
 					on:click={proposer}
 				>
-					<IconeIA enCours={proposition} /> Nouvelle proposition
+					<IconeIA enCours={proposition} />
+					{$t('Nouvelle proposition')}
 				</button>
 			</div>
 		{/if}

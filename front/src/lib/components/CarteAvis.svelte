@@ -27,6 +27,7 @@
 	import { safeDescription } from '#lib/sanitize.ts';
 	import type { Avis } from '#lib/api/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let avis: Avis;
 	/** Le lecteur gère le site — servi par `GET /avis` (`gestionnaire`). */
@@ -48,17 +49,17 @@
 <CarteModifiable
 	entite={AVIS}
 	ancreId="avis-{avis.id}"
-	quoi="l'avis"
+	quoi={$t("l'avis")}
 	titre={avis.titre}
 	quand={avis.cree_le}
-	classe={classeNote(avis.note)}
+	classe={classeNote(avis.note, $t)}
 	{expanded}
 	{enEdition}
 	peutModifier={avis.est_auteur}
 	peutArchiver={avis.est_auteur || gestionnaire}
 	peutRestaurer={avis.restaurable}
 	archive={avis.archivee}
-	titreRestaurer="Restaurer — l'avis redevient lisible de tous"
+	titreRestaurer={$t("Restaurer — l'avis redevient lisible de tous")}
 	{onBasculer}
 	{onModifier}
 	{onAnnuler}
@@ -68,10 +69,10 @@
 		{#if !avis.lu_de_tous}
 			<!--  Sans l'accord de son auteur, l'avis ne se lit que de lui et du
 			      conseil (arbitrage du 18/10/2026) : la carte le dit à ceux qui le voient. -->
-			<span class="badge badge-gray">Auteur et conseil seulement</span>
+			<span class="badge badge-gray">{$t('Auteur et conseil seulement')}</span>
 		{/if}
 		{#if avis.publication_validee}
-			<Badge teinte="badge-green">Retenu pour {VITRINE}</Badge>
+			<Badge teinte="badge-green">{$t('Retenu pour {vitrine}', { vitrine: VITRINE })}</Badge>
 		{/if}
 		<AuteurCarte nom={auteurAvis(avis)} />
 	</svelte:fragment>
@@ -80,8 +81,8 @@
 		{#if avis.est_auteur || estAdmin}
 			<button
 				class="btn-icon-danger"
-				aria-label="Supprimer définitivement l'avis"
-				title="Supprimer définitivement"
+				aria-label={$t("Supprimer définitivement l'avis")}
+				title={$t('Supprimer définitivement')}
 				on:click|stopPropagation={onSupprimer}
 			>
 				<IconeAction icone="trash-2" />
@@ -117,7 +118,7 @@
 			<!--  Ne sort qu'à l'auteur et au gestionnaire : le serveur la tait aux autres. -->
 			<div class="avis-remarque">
 				<EncartAvertissement compact role="note">
-					<strong>Ce qui a manqué</strong>{SEPARATEUR.tiret}{avis.remarque}
+					<strong>{$t('Ce qui a manqué')}</strong>{SEPARATEUR.tiret}{avis.remarque}
 				</EncartAvertissement>
 			</div>
 		{/if}
@@ -130,10 +131,12 @@
 						checked={avis.publication_validee}
 						on:change={(e) => onRetenir(e.currentTarget.checked)}
 					/>
-					<span>Retenir cet avis pour {VITRINE}</span>
+					<span>{$t('Retenir cet avis pour {vitrine}', { vitrine: VITRINE })}</span>
 				</label>
 				<p class="aide sous-case">
-					Son auteur accepte qu'il paraisse sur le site. Retenu, il part dans le prochain export.
+					{$t(
+						"Son auteur accepte qu'il paraisse sur le site. Retenu, il part dans le prochain export.",
+					)}
 				</p>
 			</div>
 		{/if}

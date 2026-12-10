@@ -29,6 +29,7 @@
 	} from '#lib/api/index.ts';
 	import { safeHtml } from '#lib/sanitize.ts';
 	import { fmtDateShort as fmt } from '#lib/date.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let rapport: RapportDiagnostic;
 	export let peutModifier = false;
@@ -54,32 +55,39 @@
 				      trait (10/10/2026) et prend la couleur du mot. -->
 				<button
 					class="synthese-toggle"
-					aria-label="Afficher la synthèse"
+					aria-label={$t('Afficher la synthèse')}
 					aria-expanded={ouvert}
 					on:click={onBasculer}
 				>
-					<Icon name="lightbulb" size={14} /> Synthèse {ouvert ? '▲' : '▼'}
+					<Icon name="lightbulb" size={14} />
+					{$t('Synthèse')}
+					{ouvert ? '▲' : '▼'}
 				</button>
 			{/if}
 		</div>
 		<div class="doc-actions">
-			<BoutonLien ancre="diag-{rapport.id}" quoi="le rapport" />
+			<BoutonLien ancre="diag-{rapport.id}" quoi={$t('le rapport')} />
 			<LienAction
 				href={diagnosticsApi.downloadUrl(rapport.id)}
 				icone="arrow-down"
-				mot="Télécharger"
-				titre="Télécharger"
-				libelle="Télécharger le rapport"
+				mot={$t('Télécharger')}
+				titre={$t('Télécharger')}
+				libelle={$t('Télécharger le rapport')}
 				telecharger
 			/>
 			{#if peutModifier}
-				<button class="btn-icon-edit" aria-label="Modifier" title="Modifier" on:click={onModifier}>
+				<button
+					class="btn-icon-edit"
+					aria-label={$t('Modifier')}
+					title={$t('Modifier')}
+					on:click={onModifier}
+				>
 					<IconeAction icone="pencil" />
 				</button>
 				<button
 					class="btn-icon-danger"
-					aria-label="Supprimer"
-					title="Supprimer"
+					aria-label={$t('Supprimer')}
+					title={$t('Supprimer')}
 					on:click={onSupprimer}
 				>
 					<IconeAction icone="trash-2" />

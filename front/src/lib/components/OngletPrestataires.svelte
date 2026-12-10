@@ -14,6 +14,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { archiverPuis } from '#lib/confirmation.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import { tenter } from '#lib/erreurs.ts';
 	import { essayer } from '#lib/chargement.ts';
 	import { basculer } from '#lib/accordeon.ts';
@@ -154,10 +155,15 @@
 	/** 📦 Ranger (`true`) ou ressortir (`false`) une fiche — un geste, un mot. */
 	async function archiver(id: number, archivee: boolean) {
 		const nom = [...prestataires, ...(archives ?? [])].find((p) => p.id === id)?.nom ?? '';
-		await archiverPuis(`Le prestataire « ${nom} »`, 'les Archives', archivee, async () => {
-			await prestApi.archiver(id, archivee);
-			[prestataires, archives] = await Promise.all([prestApi.list(), prestApi.archives()]);
-		});
+		await archiverPuis(
+			$t('Le prestataire « {nom} »', { nom }),
+			$t('les Archives'),
+			archivee,
+			async () => {
+				await prestApi.archiver(id, archivee);
+				[prestataires, archives] = await Promise.all([prestApi.list(), prestApi.archives()]);
+			},
+		);
 	}
 </script>
 

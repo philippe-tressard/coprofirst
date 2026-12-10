@@ -18,7 +18,37 @@ import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.
  * une seule écriture du motif (#3299).
  */
 export const MOTIF_CLE_TRADUCTION =
-	/(?<![\w$.])\$?t\(\s*(?:'((?:[^'\\\n]|\\.)+)'|"((?:[^"\\\n]|\\.)+)")/g;
+	/(?<![\w$.])\$?tn?\(\s*(?:'((?:[^'\\\n]|\\.)+)'|"((?:[^"\\\n]|\\.)+)")/g;
+
+/**
+ * La SECONDE clé d'un accord en nombre — `$tn('{n} affaire', '{n} affaires', n)`, #3300 —,
+ * au groupe 1 ou 2 comme la première : le pluriel français est une clé à part entière.
+ */
+export const MOTIF_CLE_PLURIEL =
+	/(?<![\w$.])\$?tn\(\s*(?:'(?:[^'\\\n]|\\.)+'|"(?:[^"\\\n]|\\.)+")\s*,\s*(?:'((?:[^'\\\n]|\\.)+)'|"((?:[^"\\\n]|\\.)+)")/g;
+
+/**
+ * Un attribut dont la valeur est une clé de traduction littérale —
+ * `titre={$t('Description')}` — RÉÉCRIT en clair, `titre="Description"`, à
+ * LONGUEUR ÉGALE (des espaces comblent l'écart) : les positions et les numéros de
+ * ligne restent justes. PURE.
+ *
+ * 🔴 Les contrôles qui lisent un intitulé en clair (`titre="…"`, `libelle="…"`)
+ * devenaient aveugles dès que l'écran passait par le catalogue (#3300) : un
+ * intitulé falsifié traduit passait au vert. Ils lisent la source par ici.
+ * Une clé qui porte un guillemet double reste telle quelle.
+ */
+export function attributsEnClair(source) {
+	return source.replace(
+		/=\{\$t\(\s*(?:'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)")\s*\)\}/g,
+		(tout, simple, double) => {
+			const cle = (simple ?? double).replace(/\\(.)/g, '$1');
+			if (cle.includes('"')) return tout;
+			const clair = `="${cle}"`;
+			return clair + ' '.repeat(tout.length - clair.length);
+		},
+	);
+}
 
 /**
  * Les **portes** par lesquelles un texte devient visible.
@@ -58,6 +88,7 @@ const PORTES = [
 	//  sans cette porte, chaque libellé traduit sortait de tous les contrôles de langue.
 	//  Les deux guillemets : une clé qui porte une apostrophe s'écrit entre doubles.
 	{ nom: 'clé de traduction', re: MOTIF_CLE_TRADUCTION },
+	{ nom: 'clé plurielle', re: MOTIF_CLE_PLURIEL },
 ];
 
 /**

@@ -35,6 +35,7 @@
 	import { siteNomStore } from '#lib/stores/pageConfig.ts';
 	import { estActualite } from '#lib/tickets.ts';
 	import { aboutirGeste, ouvrirGeste } from '#lib/aboutissement.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	$: _siteNom = $siteNomStore;
 	$: ticketId = Number($lieu.params.id);
@@ -85,9 +86,9 @@
 		} catch (err) {
 			//  🔴 « Introuvable » et « illisible » ne sont PAS la même chose (#816) :
 			//  seul un 404 constate une absence.
-			if (estAbsent(err)) toast('error', `${TICKET.libelle} introuvable`);
+			if (estAbsent(err)) toast('error', $t('{objet} introuvable', { objet: $t(TICKET.libelle) }));
 			else if (err instanceof ApiError) erreur = err.message;
-			else erreur = 'Affaire illisible pour le moment — réessayez dans un instant.';
+			else erreur = $t('Affaire illisible pour le moment — réessayez dans un instant.');
 		} finally {
 			loading = false;
 		}
@@ -143,11 +144,13 @@
 	}
 </script>
 
-<svelte:head><title>{TICKET.libelle} #{ticketId} — {_siteNom}</title></svelte:head>
+<svelte:head><title>{$t(TICKET.libelle)} #{ticketId} — {_siteNom}</title></svelte:head>
 
 <FilAriane
-	segments={[{ libelle: HREF_VERS_PAGE['/tickets']?.navLabel ?? TICKET.libelle, href: '/tickets' }]}
-	courant={ticket?.titre ?? TICKET.libelle}
+	segments={[
+		{ libelle: $t(HREF_VERS_PAGE['/tickets']?.navLabel ?? TICKET.libelle), href: '/tickets' },
+	]}
+	courant={ticket?.titre ?? $t(TICKET.libelle)}
 />
 
 {#if loading}
@@ -156,11 +159,13 @@
 	<!--  L'échec AVANT le vide : dire « introuvable » quand on n'a pas pu
 	      regarder, c'est affirmer une absence qu'on n'a pas constatée. -->
 	<div class="empty-state">
-		<h3>Impossible d’afficher cette affaire</h3>
+		<h3>{$t('Impossible d’afficher cette affaire')}</h3>
 		<p>{erreur}</p>
 	</div>
 {:else if !ticket}
-	<div class="empty-state"><h3>{TICKET.libelle} introuvable</h3></div>
+	<div class="empty-state">
+		<h3>{$t('{objet} introuvable', { objet: $t(TICKET.libelle) })}</h3>
+	</div>
 {:else}
 	<!--  Le titre de la page, pour qui navigue par les titres : la carte porte le
 	      sien en bouton (il plie la carte), qui n'est pas un intitulé. -->

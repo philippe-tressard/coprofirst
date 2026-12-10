@@ -38,6 +38,7 @@
 	import { toast } from '#lib/components/Toast.svelte';
 	import { confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
 	import { contientTousLesMots } from '#lib/texte.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** La liste des comptes — chargée par la page (l'onglet Site la lit aussi). */
 	export let utilisateurs: UtilisateurAdmin[] = [];
@@ -93,7 +94,7 @@
 				: adminApi.retirerRole(user.id, role));
 			toast(
 				'success',
-				`Rôle ${libelleRole(role)} ${action === 'ajouter' ? 'ajouté à' : 'retiré de'} ${user.nom_affiche}.`,
+				`Rôle ${libelleRole(role, $t)} ${action === 'ajouter' ? 'ajouté à' : 'retiré de'} ${user.nom_affiche}.`,
 			);
 			//  Relire la LISTE, pas la seule ligne : les gestes servis d'un compte
 			//  dépendent des autres (« jamais retiré à son dernier titulaire »,
@@ -281,7 +282,7 @@
 							</td>
 							<td>
 								<div class="liste-badges">
-									{#each badgesDeRoles(u.roles?.length ? u.roles : [u.role]) as d (d.label)}
+									{#each badgesDeRoles(u.roles?.length ? u.roles : [u.role], $t) as d (d.label)}
 										<Badge teinte={d.cls}>{d.label}</Badge>
 									{/each}
 								</div>
@@ -368,7 +369,7 @@
 	>
 		<p class="question-role">
 			{roleEnCours.action === 'ajouter' ? 'Ajouter' : 'Retirer'} le rôle
-			<strong>{libelleRole(roleEnCours.role)}</strong>
+			<strong>{libelleRole(roleEnCours.role, $t)}</strong>
 			{roleEnCours.action === 'ajouter' ? 'à' : 'de'}
 			<strong>{pourSoi ? 'votre compte' : roleEnCours.user.nom_affiche}</strong> ?
 			<br />

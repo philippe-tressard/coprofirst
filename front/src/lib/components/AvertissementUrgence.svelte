@@ -44,36 +44,41 @@
 <script lang="ts">
 	import { GLYPHE_URGENCE } from '#lib/options-publication.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 	//  Replié par défaut : l'avertissement doit être accessible en permanence sans
 	//  occuper l'écran de quelqu'un qui vient consulter ses affaires.
 	let disclaimerOpen = false;
 </script>
 
-<div class="urgence-disclaimer" role="note" aria-label="Avertissement affaires urgentes">
+<div class="urgence-disclaimer" role="note" aria-label={$t('Avertissement affaires urgentes')}>
 	<button
 		class="urgence-disclaimer-toggle"
 		on:click={() => (disclaimerOpen = !disclaimerOpen)}
 		aria-expanded={disclaimerOpen}
 	>
 		<span class="urgence-disclaimer-title">
-			{GLYPHE_URGENCE} Affaires urgentes{SEPARATEUR.tiret}Avertissement légal
+			{GLYPHE_URGENCE}
+			{$t('Affaires urgentes')}{SEPARATEUR.tiret}{$t('Avertissement légal')}
 		</span>
 		<span class="urgence-disclaimer-chevron">{disclaimerOpen ? '▲' : '▼'}</span>
 	</button>
 	{#if disclaimerOpen}
-		<p>
+		<!--  🌐 Le texte juridique reste en français, et le dit (`lang="fr"`, #3300) : une
+		      traduction engagerait la responsabilité du syndicat sans relecture d'un
+		      juriste — la règle des textes légaux (`utils/textes_legaux/traductions`). -->
+		<p lang="fr">
 			Le dépôt d'une affaire marquée <strong>{GLYPHE_URGENCE} Urgent</strong> dans cette application
 			a pour seul objet la
 			<strong>traçabilité de votre signalement</strong>. Il ne constitue ni un moyen d'alerte des
 			secours, ni un engagement de prise en charge dans un délai déterminé, ni une garantie de
 			résultat de la part du conseil syndical ou du syndicat des copropriétaires.
 		</p>
-		<p class="urgence-disclaimer-steps">
+		<p class="urgence-disclaimer-steps" lang="fr">
 			<strong>
 				En cas de danger pour les personnes ou de sinistre, vous devez impérativement :
 			</strong>
 		</p>
-		<ul>
+		<ul lang="fr">
 			<li>
 				&#x1F4DE; <strong>Alerter les secours</strong>{SEPARATEUR.tiret}15 (SAMU){SEPARATEUR.point}17
 				(Police secours){SEPARATEUR.point}18 (Sapeurs-pompiers){SEPARATEUR.point}112 (urgences
@@ -89,7 +94,7 @@
 				L113-2 Code des Assurances)
 			</li>
 		</ul>
-		<p class="urgence-disclaimer-legal">
+		<p class="urgence-disclaimer-legal" lang="fr">
 			La responsabilité du syndicat des copropriétaires, du conseil syndical et de l'administrateur
 			de la plateforme ne saurait être engagée en cas de préjudice résultant de l'absence de
 			signalement par les voies officielles ci-dessus.

@@ -79,6 +79,7 @@
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import LibelleGroupe from '#lib/components/LibelleGroupe.svelte';
 	import { NOMS_MOIS } from '#lib/date.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let valeurs: IdentiteCopropriete;
 </script>
@@ -86,17 +87,18 @@
 <div class="identite champ-large">
 	<div class="identite-nom">
 		<label class="field">
-			<span>Nom de la résidence<EtoileRequis vide={!valeurs.nom} /></span>
+			<span>{$t('Nom de la résidence')}<EtoileRequis vide={!valeurs.nom} /></span>
 			<input bind:value={valeurs.nom} required />
 			<!--  Le seul champ du nom (#2056) : il venait d’avoir un jumeau sous le même
 			      libellé dans Paramétrage site, et c’était celui-là que tout le site lisait. -->
 			<span class="aide">
-				Affiché sur la page de connexion, dans le menu, en tête des courriels et sous l’icône de
-				l’application installée sur le téléphone.
+				{$t(
+					'Affiché sur la page de connexion, dans le menu, en tête des courriels et sous l’icône de l’application installée sur le téléphone.',
+				)}
 			</span>
 		</label>
 		<label class="field">
-			<span>Adresse</span>
+			<span>{$t('Adresse')}</span>
 			<input bind:value={valeurs.adresse} />
 		</label>
 	</div>
@@ -108,45 +110,55 @@
 	      sont deux enfants DIRECTS de cette grille — c'est ce qui aligne les
 	      saisies des décomptes sur celles de l'année et du numéro. -->
 	<div class="identite-lots">
-		<LibelleGroupe titre="Nombre de lots (fiche ANAH)" id="identite-lots" classe="lots-champs">
+		<LibelleGroupe
+			titre={$t('Nombre de lots (fiche ANAH)')}
+			id="identite-lots"
+			classe="lots-champs"
+		>
 			<label
 				class="field"
-				title="Le « Nombre de lots » de la fiche d'immatriculation : tous les lots, caves et parkings compris."
+				title={$t(
+					"Le « Nombre de lots » de la fiche d'immatriculation : tous les lots, caves et parkings compris.",
+				)}
 			>
-				<span>Total</span>
+				<span>{$t('Total')}</span>
 				<input type="number" min="1" bind:value={valeurs.nb_lots_total} />
-				<span class="aide">Caves et parkings compris.</span>
+				<span class="aide">{$t('Caves et parkings compris.')}</span>
 			</label>
 			<label
 				class="field"
-				title="Le décompte qui porte les seuils réglementaires, et qui dit combien de foyers vivent ici."
+				title={$t(
+					'Le décompte qui porte les seuils réglementaires, et qui dit combien de foyers vivent ici.',
+				)}
 			>
-				<span>Dont lots principaux</span>
+				<span>{$t('Dont lots principaux')}</span>
 				<input type="number" min="1" bind:value={valeurs.nb_lots_principaux} />
-				<span class="aide">Habitation, commerces et bureaux.</span>
+				<span class="aide">{$t('Habitation, commerces et bureaux.')}</span>
 			</label>
 		</LibelleGroupe>
 		<label class="field champ-annee">
-			<span>Année de construction</span>
+			<span>{$t('Année de construction')}</span>
 			<input type="number" min="1800" max="2100" bind:value={valeurs.annee_construction} />
 		</label>
 		<label class="field champ-numero">
-			<span>N° immatriculation (ANAH)</span>
-			<input bind:value={valeurs.numero_immatriculation} placeholder="ex : D75010800001" />
+			<span>{$t('N° immatriculation (ANAH)')}</span>
+			<input bind:value={valeurs.numero_immatriculation} placeholder={$t('ex : D75010800001')} />
 		</label>
 	</div>
 	<!--  L'exercice comptable voté en AG (#1643) : il borne la moyenne à laquelle
 	      la synthèse d'une affaire close se compare. Douze mois : une liste. -->
 	<div class="identite-exercice">
 		<label class="field">
-			<span>Début de l'exercice comptable</span>
+			<span>{$t("Début de l'exercice comptable")}</span>
 			<select bind:value={valeurs.mois_debut_exercice}>
 				{#each NOMS_MOIS as nom, i (nom)}
-					<option value={i + 1}>{nom}{i === 0 ? ' (année civile)' : ''}</option>
+					<option value={i + 1}>
+						{i === 0 ? $t('{mois} (année civile)', { mois: $t(nom) }) : $t(nom)}
+					</option>
 				{/each}
 			</select>
 			<span class="aide">
-				La synthèse d'une affaire close se compare aux affaires de cet exercice.
+				{$t("La synthèse d'une affaire close se compare aux affaires de cet exercice.")}
 			</span>
 		</label>
 	</div>

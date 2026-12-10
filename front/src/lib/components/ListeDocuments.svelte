@@ -23,6 +23,7 @@
 <script lang="ts">
 	import PastilleFichier from './PastilleFichier.svelte';
 	import { documents as docsApi, type Document } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Les documents attachés — entités `Document` de l'API. */
 	export let documents: Document[] = [];
@@ -65,7 +66,7 @@
 		{/each}
 	</div>
 {:else}
-	<p class="docs-vide">Aucun document.</p>
+	<p class="docs-vide">{$t('Aucun document.')}</p>
 {/if}
 
 <style>

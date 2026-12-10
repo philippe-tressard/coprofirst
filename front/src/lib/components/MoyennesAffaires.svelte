@@ -15,39 +15,40 @@
 	import { fmtJours, libelleEtape, surAffaires } from '#lib/synthese.ts';
 	import { fmtNombre } from '#lib/utils.ts';
 	import TuilesChiffres from './TuilesChiffres.svelte';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let resume: ResumeAffaires;
 	/** Le nom de la liste de tuiles, pour un lecteur d'écran. */
-	export let libelle = 'Moyennes des affaires closes';
+	export let libelle = $t('Moyennes des affaires closes');
 
 	$: tuiles = [
 		{
-			libelle: 'Durée moyenne',
-			valeur: fmtJours(resume.duree_totale),
-			detail: 'jours ouvrés',
+			libelle: $t('Durée moyenne'),
+			valeur: fmtJours(resume.duree_totale, $t),
+			detail: $t('jours ouvrés'),
 		},
 		{
-			libelle: '1ʳᵉ réponse du syndic',
-			valeur: fmtJours(resume.premiere_reponse_syndic),
+			libelle: $t('1ʳᵉ réponse du syndic'),
+			valeur: fmtJours(resume.premiere_reponse_syndic, $t),
 			detail:
 				resume.premiere_reponse_syndic === null
-					? 'aucune à mesurer'
-					: "en moyenne, après l'ouverture",
+					? $t('aucune à mesurer')
+					: $t("en moyenne, après l'ouverture"),
 		},
 		{
-			libelle: 'Relances au syndic',
+			libelle: $t('Relances au syndic'),
 			valeur: fmtNombre(resume.relances),
 			detail:
 				resume.relances_par_affaire === null
 					? ''
-					: `${fmtNombre(resume.relances_par_affaire)} par affaire`,
+					: $t('{n} par affaire', { n: fmtNombre(resume.relances_par_affaire) }),
 		},
 		{
-			libelle: 'Réaction après relance',
-			valeur: fmtJours(resume.reaction_relance),
+			libelle: $t('Réaction après relance'),
+			valeur: fmtJours(resume.reaction_relance, $t),
 			detail: resume.reactions
-				? `en moyenne, ${surAffaires(resume.reactions)}`
-				: 'aucune à mesurer',
+				? $t('en moyenne, {sur}', { sur: surAffaires(resume.reactions, $tn) })
+				: $t('aucune à mesurer'),
 		},
 	];
 </script>
@@ -57,19 +58,19 @@
 {#if resume.etapes.length}
 	<div class="table-wrap">
 		<table class="table">
-			<caption class="sr-only">Temps moyen par étape du kanban, en jours ouvrés</caption>
+			<caption class="sr-only">{$t('Temps moyen par étape du kanban, en jours ouvrés')}</caption>
 			<thead>
 				<tr>
-					<th scope="col">Étape</th>
-					<th scope="col" class="nombre">Durée moyenne (jours ouvrés)</th>
-					<th scope="col" class="nombre">Affaires</th>
+					<th scope="col">{$t('Étape')}</th>
+					<th scope="col" class="nombre">{$t('Durée moyenne (jours ouvrés)')}</th>
+					<th scope="col" class="nombre">{$t('Affaires')}</th>
 				</tr>
 			</thead>
 			<tbody>
 				{#each resume.etapes as e (e.statut)}
 					<tr>
-						<td>{libelleEtape(e.statut)}</td>
-						<td class="nombre">{fmtJours(e.jours)}</td>
+						<td>{$t(libelleEtape(e.statut))}</td>
+						<td class="nombre">{fmtJours(e.jours, $t)}</td>
 						<td class="nombre">{fmtNombre(e.nombre)}</td>
 					</tr>
 				{/each}

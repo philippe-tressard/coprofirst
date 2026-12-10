@@ -25,6 +25,7 @@
 		sourcesDesContrats,
 		versAffaire,
 	} from '#lib/init-prestataires.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Les affaires chargées par la page — archivées comprises, pour la clé anti-doublon. */
 	export let tickets: Ticket[] = [];
@@ -50,14 +51,17 @@
 			const titres = new Set(desContrats.map((s) => s.titre));
 			const sources = [...desContrats, ...sourcesDesAffaires(tickets, titres)];
 			const plan = planifier(sources, clesDesAffaires(tickets, exercice), exercice, echus);
-			const message = resumePlan(plan, exercice);
+			const message = resumePlan(plan, exercice, $t);
 			if (plan.aCreer.length === 0) {
 				toast('info', message);
 				return;
 			}
-			if (!(await confirmer({ titre: 'Initialiser les prestataires', message }))) return;
+			if (!(await confirmer({ titre: $t('Initialiser les prestataires'), message }))) return;
 			await ticketsApi.creerLot(plan.aCreer.map(versAffaire));
-			toast('success', `${plan.aCreer.length} visite(s) posée(s) pour ${exercice}`);
+			toast(
+				'success',
+				$t('{n} visite(s) posée(s) pour {annee}', { n: plan.aCreer.length, annee: exercice }),
+			);
 			dispatch('cree');
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -69,13 +73,13 @@
 
 <div class="init-prestataires">
 	<label class="field champ-en-ligne">
-		<span class="sr-only">Exercice</span>
+		<span class="sr-only">{$t('Exercice')}</span>
 		<select bind:value={exercice}>
 			{#each EXERCICES as a (a)}<option value={a}>{a}</option>{/each}
 		</select>
 	</label>
 	<button class="btn btn-sm btn-outline" on:click={initialiser} disabled={enCours}>
-		{enCours ? '⏳ Création…' : '⚙️ Init. prestataires'}
+		{enCours ? $t('⏳ Création…') : $t('⚙️ Init. prestataires')}
 	</button>
 </div>
 

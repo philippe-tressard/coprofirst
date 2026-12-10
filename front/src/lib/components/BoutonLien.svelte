@@ -55,6 +55,7 @@
 	import { portail } from '#lib/portail.ts';
 	import { adresseAbsolue, copierTexte } from '#lib/presse-papiers.ts';
 	import { retournee, sousLIcone, type PositionBulle } from '#lib/bulle-ancree.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/**  L'ancre de l'élément, sans le `#` — `annonce-42`. C'est l'`id` que la carte
 	 *   pose déjà sur son conteneur pour les liens profonds : les deux ne peuvent
@@ -65,7 +66,8 @@
 	 *   de sa rubrique, qui est justement l'adresse qu'on veut envoyer. */
 	export let chemin: string | null = null;
 	/** Ce dont on copie le lien, pour l'annonce vocale : « Copier le lien de … ». */
-	export let quoi = 'la publication';
+	export let quoi: string | undefined = undefined;
+	$: _quoi = quoi ?? $t('la publication');
 	/**  Ce que le lien désigne, s'il peut aussi partir par courriel (#1357) :
 	 *   déduit du lien lui-même — aucun appelant n'a à le dire. */
 	$: cible = cibleDuLien(chemin, ancre);
@@ -111,8 +113,8 @@
 
 	/** « Lien copié » — et, pour ce qui se transmet, la proposition de l'envoyer. */
 	function annoncerCopie(copie: boolean) {
-		if (!copie) return toast('error', 'Copie impossible');
-		if (!cible) return toast('success', 'Lien copié');
+		if (!copie) return toast('error', $t('Copie impossible'));
+		if (!cible) return toast('success', $t('Lien copié'));
 		ouvrirBulle();
 	}
 
@@ -130,8 +132,8 @@
 	bind:this={bouton}
 	class="btn-icon"
 	type="button"
-	title="Copier le lien"
-	aria-label="Copier le lien de {quoi}"
+	title={$t('Copier le lien')}
+	aria-label={$t('Copier le lien de {quoi}', { quoi: _quoi })}
 	aria-expanded={bulle !== null}
 	on:click|stopPropagation={copier}
 >
@@ -144,7 +146,7 @@
 		class="bulle-lien"
 		role="dialog"
 		tabindex="-1"
-		aria-label="Lien copié"
+		aria-label={$t('Lien copié')}
 		class:bulle-dessus={bulle.dessus}
 		style:top="{bulle.haut}px"
 		style:right="{bulle.droite}px"
@@ -152,7 +154,7 @@
 		on:pointerleave={relancer}
 		on:focusin={suspendre}
 	>
-		<p class="copie">✓ Lien copié</p>
+		<p class="copie">✓ {$t('Lien copié')}</p>
 		<PartageCourriel {cible} retour={bouton} on:fermer={fermer} />
 	</div>
 {/if}

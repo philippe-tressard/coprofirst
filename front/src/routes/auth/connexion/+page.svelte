@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { auth as authApi, aiguillage } from '#lib/api/index.ts';
+	import { auth as authApi, aiguillage, ApiError } from '#lib/api/index.ts';
+	import { REFUS } from '#lib/api/refus.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { setUser } from '#lib/stores/auth.ts';
 	import { destinationApresConnexion } from '#lib/redirection.ts';
@@ -63,11 +64,8 @@
 			if (user.mot_de_passe_a_changer) menerAuChangement();
 			else goto(destinationApresConnexion());
 		} catch (e) {
-			const msg = messageErreur(e, $t('Erreur de connexion'));
-			if (msg.includes('rifier votre adresse') || msg.includes('email')) {
-				emailNotVerified = true;
-			}
-			error = msg;
+			if (e instanceof ApiError && e.code === REFUS.adresseNonVerifiee) emailNotVerified = true;
+			error = messageErreur(e, $t('Erreur de connexion'));
 		} finally {
 			loading = false;
 		}

@@ -50,6 +50,7 @@
  */
 
 import { parAttribut } from '#lib/table-statuts.ts';
+import type { Traduire } from '#lib/i18n/index.ts';
 
 /**  Les rôles — `RoleUtilisateur` côté serveur.
 
@@ -178,15 +179,19 @@ export const LIBELLES_HERITES: Record<string, string> = {
 //  ou en changer la forme s'annonce (`npm run lint:tables-clients`).
 export const ROLES_MIS_EN_AVANT = ['conseil_syndical', 'admin'] as const;
 
-export function libelleRole(role: string | null | undefined): string {
+export function libelleRole(role: string | null | undefined, t: Traduire): string {
 	if (!role) return '';
-	return LIBELLES_ROLE[role] ?? LIBELLES_HERITES[role] ?? LIBELLES_STATUT[role] ?? role;
+	const libelle = LIBELLES_ROLE[role] ?? LIBELLES_HERITES[role] ?? LIBELLES_STATUT[role];
+	if (!libelle) return role;
+	return t(libelle);
 }
 
 /** « copropriétaire_résident » → « Copropriétaire résident ». */
-export function libelleStatut(statut: string | null | undefined): string {
+export function libelleStatut(statut: string | null | undefined, t: Traduire): string {
 	if (!statut) return '';
-	return LIBELLES_STATUT[statut] ?? LIBELLES_HERITES[statut] ?? LIBELLES_ROLE[statut] ?? statut;
+	const libelle = LIBELLES_STATUT[statut] ?? LIBELLES_HERITES[statut] ?? LIBELLES_ROLE[statut];
+	if (!libelle) return statut;
+	return t(libelle);
 }
 
 /*  ══════════════════════════════════════════════════════════════════════════
@@ -263,11 +268,12 @@ export function badgeRole(role: string | null | undefined): string {
  */
 export function badgesDeRoles(
 	roles: (string | null | undefined)[],
+	t: Traduire,
 ): { label: string; cls: string }[] {
 	const vus = new Set<string>();
 	const badges: { label: string; cls: string }[] = [];
 	for (const role of roles) {
-		const label = libelleRole(role);
+		const label = libelleRole(role, t);
 		if (!label || vus.has(label)) continue;
 		vus.add(label);
 		badges.push({ label, cls: badgeRole(role) });

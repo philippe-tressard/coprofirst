@@ -15,6 +15,7 @@
 <script lang="ts">
 	import { flux } from '#lib/api/index.ts';
 	import { avertissementEpinglage } from '#lib/flux.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** État courant de la case dans le formulaire. */
 	export let coche = false;
@@ -44,7 +45,7 @@
 	$: if (coche) rafraichir();
 
 	$: message =
-		total === null || !coche ? null : avertissementEpinglage(total - (dejaEpingle ? 1 : 0) + 1);
+		total === null || !coche ? null : avertissementEpinglage(total - (dejaEpingle ? 1 : 0) + 1, $t);
 </script>
 
 {#if message}

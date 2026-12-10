@@ -37,6 +37,7 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	//  Ce que le serveur rend, tel quel (#1572) : la LIGNE brute à la création —
 	//  la page recharge alors sa liste —, l'idée enrichie à la correction, que la
@@ -68,7 +69,7 @@
 
 	async function enregistrer() {
 		if (!form.titre || !form.description) {
-			toast('error', 'Titre et description obligatoires');
+			toast('error', $t('Titre et description obligatoires'));
 			return;
 		}
 		submitting = true;
@@ -82,7 +83,7 @@
 					...form,
 					assiste_ia: assisteIA || undefined,
 				});
-				toast('success', 'Idée mise à jour');
+				toast('success', $t('Idée mise à jour'));
 				dispatch('modifie', maj);
 				return;
 			}
@@ -95,7 +96,7 @@
 			form = { titre: '', description: '' };
 			perimetreCible = perimetreDefautListe();
 			publicCible = [];
-			toast('success', 'Idée soumise !');
+			toast('success', $t('Idée soumise !'));
 			dispatch('cree', creee);
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -109,7 +110,7 @@
 <CadreFormulaire
 	edition={modeEdition}
 	encadre={!modeEdition}
-	titre={modeEdition ? IDEE.libelleModifier : IDEE.libelleNouveau}
+	titre={modeEdition ? $t(IDEE.libelleModifier) : $t(IDEE.libelleNouveau)}
 >
 	<form on:submit|preventDefault={enregistrer}>
 		<!--  1. Le titre, par `SectionTitre` comme les six autres formulaires : il
@@ -118,7 +119,7 @@
 		<SectionTitre
 			id="idee-titre-{idee?.id ?? 'new'}"
 			bind:valeur={form.titre}
-			placeholder="Ex. Vélos électriques en libre-service"
+			placeholder={$t('Ex. Vélos électriques en libre-service')}
 		/>
 		<!--  4 et 6 : le PÉRIMÈTRE et la description, hérités du composant partagé.
 		      Le périmètre est arrivé le 18/08/2026 (migration 0153) — l'idée était la
@@ -142,7 +143,7 @@
 			assistant={contexteAssistant('idée', { Périmètre: $perimetreContexte(perimetreCible) })}
 			bind:titreObjet={form.titre}
 			bind:assisteIA
-			descriptionPlaceholder="Décrivez votre idée…"
+			descriptionPlaceholder={$t('Décrivez votre idée…')}
 		/>
 		<!--  « Annuler » est À CÔTÉ d'« Enregistrer » — norme du 18/08/2026, posée
 		      sur Tickets, constatée, puis étendue. L'en-tête de page ne porte plus

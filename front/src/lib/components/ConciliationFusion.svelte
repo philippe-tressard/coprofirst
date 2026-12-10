@@ -22,6 +22,7 @@
 	import type { CandidateFusion } from '#lib/api/index.ts';
 	import type { DecisionConciliation } from '#lib/fusion-conciliation.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/** L'affaire refusée, avec son plan (`conciliation`). */
 	export let candidate: CandidateFusion;
@@ -46,7 +47,10 @@
 {#if conciliation}
 	<div class="conciliation">
 		<p class="aide">
-			{candidate.numero} n'est pas lue par les mêmes personnes que {numeroPrincipale} :
+			{$t("{numero} n'est pas lue par les mêmes personnes que {principale} :", {
+				numero: candidate.numero,
+				principale: numeroPrincipale,
+			})}
 		</p>
 		<ul class="ecarts">
 			{#each conciliation.ecarts as e (e.champ)}
@@ -56,10 +60,14 @@
 				</li>
 			{/each}
 		</ul>
-		<div role="radiogroup" aria-label="Conciliation de {candidate.numero}" class="options">
+		<div
+			role="radiogroup"
+			aria-label={$t('Conciliation de {numero}', { numero: candidate.numero })}
+			class="options"
+		>
 			<label class="case">
 				<input type="radio" name={nom} checked={!decision} on:change={() => choisir(null)} />
-				<span>La laisser hors de la fusion</span>
+				<span>{$t('La laisser hors de la fusion')}</span>
 			</label>
 			{#each conciliation.options as o (o.code)}
 				{@const indisponible =
@@ -76,27 +84,34 @@
 						<span>{o.libelle}</span>
 					</label>
 					{#if !o.disponible}
-						<p class="aide sous-case">Impossible : {o.pourquoi}</p>
+						<p class="aide sous-case">
+							{$t('Impossible : {pourquoi}', { pourquoi: o.pourquoi ?? '' })}
+						</p>
 					{:else if o.code === 'inverser'}
 						<p class="aide sous-case">
-							{candidate.numero} absorbe {numeroPrincipale} : plus personne ne lit ce qu'il ne lisait
-							pas.
+							{$t("{numero} absorbe {principale} : plus personne ne lit ce qu'il ne lisait pas.", {
+								numero: candidate.numero,
+								principale: numeroPrincipale,
+							})}
 						</p>
 					{:else if o.resultat}
 						<p class="aide sous-case">
-							{numeroPrincipale} serait lue ainsi{SEPARATEUR.tiret}{o.resultat
-								.perimetre}{SEPARATEUR.point}{o.resultat.destinataires}{SEPARATEUR.point}{o.resultat
-								.acces}.
-							{#if o.perdants}Perdent l'accès à un fil qu'elles lisaient : {fmtNombre(
-									o.perdants,
-								)}.{/if}
+							{$t('{numero} serait lue ainsi', { numero: numeroPrincipale })}{SEPARATEUR.tiret}{o
+								.resultat.perimetre}{SEPARATEUR.point}{o.resultat.destinataires}{SEPARATEUR.point}{o
+								.resultat.acces}.
+							{#if o.perdants}{$t("Perdent l'accès à un fil qu'elles lisaient : {n}.", {
+									n: fmtNombre(o.perdants),
+								})}{/if}
 						</p>
 					{/if}
 					{#if decision?.option === o.code && o.consentement}
 						<div class="consentement">
 							<p class="aide sous-case">
-								{o.exposes.length} personne{o.exposes.length > 1 ? 's' : ''} liront désormais ce qu'elles
-								ne lisaient pas :
+								{$tn(
+									"{n} personne liront désormais ce qu'elles ne lisaient pas :",
+									"{n} personnes liront désormais ce qu'elles ne lisaient pas :",
+									o.exposes.length,
+								)}
 							</p>
 							<ul class="noms">
 								{#each o.exposes as p (p.id)}
@@ -105,7 +120,7 @@
 							</ul>
 							<label class="case sous-case">
 								<input type="checkbox" bind:checked={decision.confirme} />
-								<span>Je confirme que ces personnes liront désormais ce fil.</span>
+								<span>{$t('Je confirme que ces personnes liront désormais ce fil.')}</span>
 							</label>
 						</div>
 					{/if}

@@ -23,6 +23,7 @@
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
 	import FormulaireCreation from '#lib/components/FormulaireCreation.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Les formulaires ouverts — liés à l'en-tête, qui porte les boutons. */
 	export let showForm = false;
@@ -46,10 +47,13 @@
 	export let declaring = false;
 	export let declareType = 'telecommande';
 	export let declareCode = '';
+
+	//  Les libellés de `TYPES_ACCES` restent en français dans la table : traduits au rendu.
+	$: typesAcces = TYPES_ACCES.map((o) => ({ ...o, label: $t(o.label) }));
 </script>
 
 {#if showForm}
-	<FormulaireCreation titre="Nouvelle demande d'accès">
+	<FormulaireCreation titre={$t("Nouvelle demande d'accès")}>
 		<!--  Le pied STANDARD (#1329) : ces deux formulaires ont quitté leur fenêtre
 		      le 06/09 et en gardaient le corps et le pied (`.modal-body`,
 		      `.modal-footer`), écrits à la main. -->
@@ -57,31 +61,31 @@
 			<div>
 				<div class="form-grid">
 					<ChoixPastilles
-						options={TYPES_ACCES}
+						options={typesAcces}
 						bind:valeur={formType}
 						tous={false}
-						libelle="Type d'accès"
+						libelle={$t("Type d'accès")}
 						libelleVisible
 						requis
 						radio="commande-type"
 						defilante={false}
 					/>
 					<label class="field">
-						<span>Lot concerné<EtoileRequis vide={!formLotId} /></span>
+						<span>{$t('Lot concerné')}<EtoileRequis vide={!formLotId} /></span>
 						<select bind:value={formLotId} required>
-							<option value="">— Sélectionner —</option>
+							<option value="">{$t('— Sélectionner —')}</option>
 							{#each mesLots as lot (lot.id)}
-								<option value={lot.id}>Lot {lot.numero}</option>
+								<option value={lot.id}>{$t('Lot {numero}', { numero: lot.numero })}</option>
 							{/each}
 						</select>
 					</label>
 					<label class="field">
-						<span>Quantité<EtoileRequis vide={!formQuantite} /></span>
+						<span>{$t('Quantité')}<EtoileRequis vide={!formQuantite} /></span>
 						<input type="number" bind:value={formQuantite} min="1" max="5" />
 					</label>
 					<label class="field">
-						Motif
-						<textarea bind:value={formMotif} rows="2" placeholder="Raison de la demande…"
+						{$t('Motif')}
+						<textarea bind:value={formMotif} rows="2" placeholder={$t('Raison de la demande…')}
 						></textarea>
 					</label>
 				</div>
@@ -92,33 +96,35 @@
 {/if}
 
 {#if showDeclareForm}
-	<FormulaireCreation titre="Déclarer un accès existant">
+	<FormulaireCreation titre={$t('Déclarer un accès existant')}>
 		<form on:submit|preventDefault={declarerBadge}>
 			<div>
 				<div class="form-grid">
 					<ChoixPastilles
-						options={TYPES_ACCES}
+						options={typesAcces}
 						bind:valeur={declareType}
 						tous={false}
-						libelle="Type d'accès"
+						libelle={$t("Type d'accès")}
 						libelleVisible
 						requis
 						radio="declare-type"
 						defilante={false}
 					/>
 					<label class="field">
-						<span>Code / référence<EtoileRequis vide={!declareCode.trim()} /></span>
+						<span>{$t('Code / référence')}<EtoileRequis vide={!declareCode.trim()} /></span>
 						<input
 							type="text"
 							bind:value={declareCode}
-							placeholder="Ex : 1234567890"
+							placeholder={$t('Ex : 1234567890')}
 							class="texte-code"
 							required
 						/>
 					</label>
 				</div>
 				<p class="effet-declaration">
-					Si ce code figure dans nos imports, l'entrée sera automatiquement liée à votre compte.
+					{$t(
+						"Si ce code figure dans nos imports, l'entrée sera automatiquement liée à votre compte.",
+					)}
 				</p>
 			</div>
 			<PiedFormulaire enCours={declaring} on:annule={() => (showDeclareForm = false)} />

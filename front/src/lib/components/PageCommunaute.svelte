@@ -56,8 +56,9 @@
 	import BarreOnglets from '#lib/components/BarreOnglets.svelte';
 	import PanneauModeration from '#lib/components/PanneauModeration.svelte';
 	import { routeOnglet } from '#lib/routes-onglets.ts';
+	import { t } from '#lib/i18n/index.ts';
 
-	$: _pc = getPageConfig($configStore, 'communaute', defautsDePage('communaute'));
+	$: _pc = getPageConfig($configStore, 'communaute', defautsDePage('communaute'), $t);
 	$: _siteNom = $siteNomStore;
 
 	/**  L'onglet à rendre, résolu par le `load` de la route depuis le chemin. Il
@@ -113,15 +114,15 @@
 		try {
 			editSondage = await sondagesApi.get(s.id);
 		} catch (err) {
-			toast('error', messageErreur(err, 'Impossible de charger le sondage'));
+			toast('error', messageErreur(err, $t('Impossible de charger le sondage')));
 		}
 	}
 
 	async function arreterSondage(s: Sondage, e: Event) {
 		e.preventDefault();
 		await confirmerPuis(
-			`Stopper le sondage « ${s.question} » maintenant ?`,
-			'Sondage stoppé',
+			$t('Stopper le sondage « {question} » maintenant ?', { question: s.question }),
+			$t('Sondage stoppé'),
 			async () => {
 				await sondagesApi.cloturer(s.id);
 				//  `cloture` AUSSI : c'est lui que l'affichage lit désormais. Ne poser que
@@ -136,8 +137,8 @@
 	async function supprimerSondage(s: Sondage, e: Event) {
 		e.preventDefault();
 		await confirmerPuis(
-			SUPPRESSION(`Le sondage « ${s.question} »`),
-			'Sondage supprimé',
+			SUPPRESSION($t('Le sondage « {question} »', { question: s.question })),
+			$t('Sondage supprimé'),
 			async () => {
 				await sondagesApi.supprimer(s.id);
 				sondages = sondages.filter((x) => x.id !== s.id);
@@ -181,7 +182,7 @@
 		await tenter(async () => {
 			const res = await ideesApi.voter(id);
 			idees = await ideesApi.list();
-			toast('success', res.message ?? 'Vote enregistré');
+			toast('success', res.message ?? $t('Vote enregistré'));
 		});
 	}
 
@@ -189,11 +190,11 @@
 		await tenter(async () => {
 			await ideesApi.updateStatut(id, statut);
 			idees = idees.map((i) => (i.id === id ? { ...i, statut } : i));
-		}, 'Statut mis à jour');
+		}, $t('Statut mis à jour'));
 	}
 
 	async function deleteIdee(id: number) {
-		await confirmerPuis(SUPPRESSION('Cette idée'), 'Idée supprimée', async () => {
+		await confirmerPuis(SUPPRESSION($t('Cette idée')), $t('Idée supprimée'), async () => {
 			await ideesApi.delete(id);
 			idees = idees.filter((i) => i.id !== id);
 		});
@@ -204,7 +205,7 @@
 		const publiee = await tenter(async () => {
 			await ideesApi.repondre(id, contenu);
 			idees = await ideesApi.list();
-		}, 'Réponse publiée');
+		}, $t('Réponse publiée'));
 		//  🔴 L'échec doit REMONTER : `Reponses` ne vide son champ que si la
 		//  promesse aboutit. L'avaler effacerait une réponse non publiée.
 		if (!publiee) throw new Error('Réponse non publiée');
@@ -215,7 +216,7 @@
 		await tenter(async () => {
 			await ideesApi.supprimerReponse(ideeId, repId);
 			idees = await ideesApi.list();
-		}, 'Réponse supprimée');
+		}, $t('Réponse supprimée'));
 	}
 
 	// ── Signalements / modération ────────────────────────────────────────────────
@@ -249,7 +250,7 @@
 				await signalementsApi.resoudre(id, statut);
 				signalements = signalements.filter((s) => s.id !== id);
 			},
-			statut === 'traite' ? 'Signalement traité' : 'Signalement ignoré',
+			statut === 'traite' ? $t('Signalement traité') : $t('Signalement ignoré'),
 		);
 	}
 
@@ -341,19 +342,19 @@
 <EntetePage titre={_pc.titre} descriptif={_pc.descriptif} icone={_pc.icone || 'users-round'}>
 	{#if onglet === 'sondages' && peutCreerSondage && !showFormSondage}
 		<button class="btn btn-primary page-header-btn" on:click={() => (showFormSondage = true)}>
-			+ Nouveau sondage
+			{$t('+ Nouveau sondage')}
 		</button>
 	{:else if onglet === 'idees' && !showFormIdee}
 		<button class="btn btn-primary page-header-btn" on:click={() => (showFormIdee = true)}>
-			+ Nouvelle idée
+			{$t('+ Nouvelle idée')}
 		</button>
 	{:else if onglet === 'annonces' && !showFormAnnonce}
 		<button class="btn btn-primary page-header-btn" on:click={() => (showFormAnnonce = true)}>
-			+ Déposer une annonce
+			{$t('+ Déposer une annonce')}
 		</button>
 	{:else if onglet === 'avis' && peutDeposerAvis && !showFormAvis}
 		<button class="btn btn-primary page-header-btn" on:click={() => (showFormAvis = true)}>
-			+ {AVIS.libelleNouveau}
+			+ {$t(AVIS.libelleNouveau)}
 		</button>
 	{/if}
 </EntetePage>
@@ -404,14 +405,14 @@
 			chargement={sondagesLoading}
 			erreur={erreurSondages}
 			vide={sondages.length === 0}
-			titreErreur="Impossible d'afficher les sondages"
-			titreVide="Aucun sondage"
-			messageVide="Les sondages du conseil syndical apparaîtront ici."
+			titreErreur={$t("Impossible d'afficher les sondages")}
+			titreVide={$t('Aucun sondage')}
+			messageVide={$t('Les sondages du conseil syndical apparaîtront ici.')}
 		>
 			<ListeEtArchives
 				liste={sondages}
-				titreVideCourant="Aucun sondage en cours"
-				messageVideCourant="Les sondages clos sont rangés dans les Archives, ci-dessous."
+				titreVideCourant={$t('Aucun sondage en cours')}
+				messageVideCourant={$t('Les sondages clos sont rangés dans les Archives, ci-dessous.')}
 			>
 				<svelte:fragment let:items>
 					<ListeSondages

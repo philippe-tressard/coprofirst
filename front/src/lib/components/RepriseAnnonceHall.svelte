@@ -26,6 +26,7 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import type { AnnonceHall } from '#lib/api/types.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** En édition, le raccourci ne s'affiche pas — voir l'en-tête. */
 	export let modeEdition = false;
@@ -47,18 +48,19 @@
 			const p = await reprendreAnnonce(
 				() => tickets.depuisAnnonceHall(annonceId),
 				perimetreDefautListe,
+				$t,
 			);
 			toast('info', p.message);
 			dispatch('reprise', p);
 		} catch (e) {
-			toast('error', messageErreur(e, 'Erreur lors du pré-remplissage'));
+			toast('error', messageErreur(e, $t('Erreur lors du pré-remplissage')));
 		}
 	}
 </script>
 
 {#if !modeEdition && annonces.length}
 	<div class="field">
-		<label for="pub-source-hall">Pré-remplir depuis une annonce de hall</label>
+		<label for="pub-source-hall">{$t('Pré-remplir depuis une annonce de hall')}</label>
 		<select
 			id="pub-source-hall"
 			value={annonceSourceId}
@@ -69,15 +71,16 @@
 						: Number((e.currentTarget as HTMLSelectElement).value),
 				)}
 		>
-			<option value="">— Saisie libre —</option>
+			<option value="">{$t('— Saisie libre —')}</option>
 			{#each annonces as annonce (annonce.id)}
 				<option value={annonce.id}>{fmtDateShort(annonce.cree_le)} · {annonce.titre}</option>
 			{/each}
 		</select>
 	</div>
 	<p class="aide">
-		Reprend le titre, le message, le périmètre et les images de l'affiche. Tout reste modifiable
-		ci-dessous : l'actualité est indépendante de l'annonce d'origine.
+		{$t(
+			"Reprend le titre, le message, le périmètre et les images de l'affiche. Tout reste modifiable ci-dessous : l'actualité est indépendante de l'annonce d'origine.",
+		)}
 	</p>
 	<hr class="separateur-prefill" />
 {/if}

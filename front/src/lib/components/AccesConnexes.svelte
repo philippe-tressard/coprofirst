@@ -48,6 +48,7 @@
 	import type { AccesBail } from '#lib/api/index.ts';
 	import { statutAccesBadge, statutAccesLabel, typeAccesLabel } from '#lib/types-acces.ts';
 	import { isLocataire } from '#lib/stores/auth.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Les accès confiés par le bailleur — locataires seulement. */
 	export let accesRecus: AccesBail[] = [];
@@ -57,24 +58,26 @@
 {#if $isLocataire}
 	<section class="section card section-acces-recus">
 		<div class="section-header">
-			<h2 class="section-title">&#x1F3E0; Accès confiés par votre bailleur</h2>
+			<h2 class="section-title">🏠 {$t('Accès confiés par votre bailleur')}</h2>
 		</div>
 		{#if accesRecus.length === 0}
-			<p class="text-muted-md">Aucun accès ne vous a encore été confié par votre propriétaire.</p>
+			<p class="text-muted-md">
+				{$t('Aucun accès ne vous a encore été confié par votre propriétaire.')}
+			</p>
 		{:else}
 			<p class="intro">
-				Ces accès vous ont été confiés par votre propriétaire pour la durée de votre bail.
+				{$t('Ces accès vous ont été confiés par votre propriétaire pour la durée de votre bail.')}
 			</p>
 			<table class="table table-acces">
 				<colgroup><col class="col-1" /><col class="col-2" /><col class="col-3" /></colgroup>
-				<thead><tr><th>Code</th><th>Type</th><th>Statut</th></tr></thead>
+				<thead><tr><th>{$t('Code')}</th><th>{$t('Type')}</th><th>{$t('Statut')}</th></tr></thead>
 				<tbody>
 					{#each accesRecus as a (a.id)}
 						<tr>
 							<td class="texte-code">{a.code}</td>
-							<td>{typeAccesLabel(a.type)}</td>
+							<td>{$t(typeAccesLabel(a.type))}</td>
 							<td>
-								<Badge teinte={statutAccesBadge(a.statut)}>{statutAccesLabel(a.statut)}</Badge>
+								<Badge teinte={statutAccesBadge(a.statut)}>{$t(statutAccesLabel(a.statut))}</Badge>
 							</td>
 						</tr>
 					{/each}

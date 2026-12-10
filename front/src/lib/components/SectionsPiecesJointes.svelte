@@ -53,6 +53,7 @@
 	import SectionFormulaire from '#lib/components/SectionFormulaire.svelte';
 	import { SECTIONS_LIBELLE } from '#lib/entites/types.ts';
 	import { ACCEPT_PHOTOS, MAX_FICHIERS, separerFichiers } from '#lib/fichiers.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/** Préfixe des identifiants — l'écran en ouvre parfois plusieurs à la fois. */
 	export let idPrefixe: string;
@@ -112,7 +113,7 @@
 	//  vide. « Aucune » se lit d'un coup d'œil et évite de déplier pour rien.
 	$: nbFichiers = photos.length + documents.length;
 	$: resumeFichiers =
-		nbFichiers === 0 ? 'Aucune' : `${nbFichiers} fichier${nbFichiers > 1 ? 's' : ''}`;
+		nbFichiers === 0 ? $t('Aucune') : $tn('{n} fichier', '{n} fichiers', nbFichiers);
 
 	/**  La liste que l'auteur voit : photos et documents mêlés, dans l'ordre où
 	 *   il les a posés. */
@@ -176,7 +177,7 @@
 						id="{idPrefixe}-photos"
 						bind:urls={photos}
 						titre=""
-						label="Ajouter une photo"
+						label={$t('Ajouter une photo')}
 						accept={ACCEPT_PHOTOS}
 						avecLibelle
 						bind:libelleFichier={photosLibelle}

@@ -95,6 +95,20 @@ const EXCEPTIONS = [
 			"désigne le moment où l'on a publié, pas l'objet publié — le remplacer par " +
 			'« après actualité » ne voudrait rien dire',
 	},
+	{
+		texte: 'publication en double',
+		raison:
+			'le signalement vise tout contenu (annonce, idée, affaire, commentaire) : « publication » ' +
+			"y est ce qui a été publié deux fois, pas le modèle — texte d'avant #3300, devenu " +
+			'visible au contrôle quand il est passé par `t(…)`',
+	},
+	{
+		texte: 'la publication',
+		raison:
+			'`BoutonLien` sert à toutes les cartes (annonce, sondage, affaire…) : son nom par défaut, ' +
+			"annoncé à la voix, désigne l'élément quel qu'il soit — texte d'avant #3300, devenu " +
+			'visible au contrôle quand il est passé par `$t(…)`',
+	},
 ];
 
 function fichiers(dir) {

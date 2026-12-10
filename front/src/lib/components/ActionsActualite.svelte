@@ -45,6 +45,7 @@
 	import { estModerateur, isAdmin } from '#lib/stores/auth.ts';
 	import BoutonOptions from './BoutonOptions.svelte';
 	import IconeAction from './IconeAction.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let pub: Ticket;
 	//  Les options d'une actualité — épinglage et urgence (#1096). L'urgence
@@ -77,8 +78,8 @@
 	<button
 		class="btn-icon"
 		aria-pressed={commentaireOuvertId === pub.id}
-		aria-label={SUITE.libelle}
-		title={SUITE.libelle}
+		aria-label={$t(SUITE.libelle)}
+		title={$t(SUITE.libelle)}
 		on:click|stopPropagation={() => onCommenter(pub)}
 	>
 		<IconeAction icone="refresh-cw" />
@@ -86,8 +87,8 @@
 	<button
 		class="btn-icon-edit"
 		aria-pressed={editionOuverteId === pub.id}
-		aria-label="Modifier"
-		title="Modifier"
+		aria-label={$t('Modifier')}
+		title={$t('Modifier')}
 		on:click|stopPropagation={() => onModifier(pub)}
 	>
 		<IconeAction icone="pencil" />
@@ -101,8 +102,8 @@
 	      l'actualité. Le libellé dit désormais ce que le geste FAIT. -->
 	<button
 		class="btn-icon"
-		aria-label="Transformer en affaire"
-		title="Transformer en affaire"
+		aria-label={$t('Transformer en affaire')}
+		title={$t('Transformer en affaire')}
 		on:click|stopPropagation={() => onPromouvoir(pub)}
 	>
 		<IconeAction icone="target" />
@@ -119,8 +120,8 @@
 		<!--  📦 Le geste que la route accepte pour CE lecteur (`peut_archiver`, #2508). -->
 		<button
 			class="btn-icon"
-			aria-label="Archiver"
-			title="Archiver — rejoint l'onglet Archives"
+			aria-label={$t('Archiver')}
+			title={$t("Archiver — rejoint l'onglet Archives")}
 			on:click|stopPropagation={() => onArchiver(pub)}
 		>
 			<IconeAction icone="archive" />
@@ -129,8 +130,8 @@
 {:else if archive && $isAdmin}
 	<button
 		class="btn-icon-danger"
-		aria-label="Supprimer"
-		title="Supprimer définitivement"
+		aria-label={$t('Supprimer')}
+		title={$t('Supprimer définitivement')}
 		on:click|stopPropagation={() => onSupprimer(pub)}
 	>
 		<IconeAction icone="trash-2" />

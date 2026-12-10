@@ -28,6 +28,7 @@
 -->
 <script lang="ts">
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
+	import { t } from '#lib/i18n/index.ts';
 	/** Le libellé du champ — « Mot de passe SMTP », « Clé d'API »… */
 	export let libelle: string;
 
@@ -60,7 +61,7 @@
 			bind:value={valeur}
 			autocomplete="new-password"
 			disabled={masque}
-			placeholder={masque ? 'Valeur masquée' : placeholder}
+			placeholder={masque ? $t('Valeur masquée') : placeholder}
 		/>
 		{#if masque}
 			<button
@@ -71,15 +72,15 @@
 					valeur = '';
 				}}
 			>
-				Changer
+				{$t('Changer')}
 			</button>
 		{/if}
 	</div>
 	<span class="aide">
 		{#if pose && enEdition}
-			Saisissez la nouvelle valeur puis cliquez sur Enregistrer.
+			{$t('Saisissez la nouvelle valeur puis cliquez sur Enregistrer.')}
 		{:else if pose}
-			Déjà enregistrée. Cliquez sur « Changer » pour la remplacer.
+			{$t('Déjà enregistrée. Cliquez sur « Changer » pour la remplacer.')}
 		{:else}
 			{aide}
 		{/if}

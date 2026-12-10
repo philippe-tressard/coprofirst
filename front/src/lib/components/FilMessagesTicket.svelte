@@ -34,6 +34,7 @@
 	import { gesteReponse } from '#lib/tickets.ts';
 	import type { Ticket, TicketMessage, TicketEvolution } from '#lib/api/index.ts';
 	import { nomCopie } from '#lib/saisi-pour.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Le ticket, pour son auteur et sa confidentialité. */
 	export let ticket: Ticket;
@@ -77,8 +78,8 @@
 	}
 	async function supprimer(m: TicketMessage) {
 		const ok = await confirmer({
-			message: 'Supprimer ce message ? Il disparaît aussi de l’Historique.',
-			libelleConfirmer: 'Supprimer',
+			message: $t('Supprimer ce message ? Il disparaît aussi de l’Historique.'),
+			libelleConfirmer: $t('Supprimer'),
 			danger: true,
 		});
 		if (ok) await retirer(m.id);
@@ -122,7 +123,7 @@
 			>
 				<div class="msg-header">
 					<strong>{msg.auteur_nom}</strong>
-					{#if msg.interne}<span class="badge badge-yellow msg-badge">interne</span>{/if}
+					{#if msg.interne}<span class="badge badge-yellow msg-badge">{$t('interne')}</span>{/if}
 					<span class="msg-time">{fmtDatetime(msg.cree_le)}</span>
 				</div>
 				{#if enCorrection === msg.id}
@@ -145,8 +146,8 @@
 						<button
 							type="button"
 							class="btn-icon"
-							aria-label="Modifier mon message"
-							title="Modifier"
+							aria-label={$t('Modifier mon message')}
+							title={$t('Modifier')}
 							on:click={() => commencer(msg)}
 						>
 							<IconeAction icone="pencil" />
@@ -154,8 +155,8 @@
 						<button
 							type="button"
 							class="btn-icon-danger"
-							aria-label="Supprimer mon message"
-							title="Supprimer"
+							aria-label={$t('Supprimer mon message')}
+							title={$t('Supprimer')}
 							on:click={() => supprimer(msg)}
 						>
 							<IconeAction icone="trash-2" />
@@ -179,7 +180,7 @@
 		<div class="card carte-repondre">
 			<button type="button" class="btn btn-outline" on:click={() => (repondreOuvert = true)}>
 				{reponse.glyphe}
-				{reponse.libelle}
+				{$t(reponse.libelle)}
 			</button>
 		</div>
 	{:else}
@@ -191,7 +192,7 @@
 							entrees={evolutions}
 							idPrefixe="tk-msg"
 							auteurNom={nomCopie(ticket)}
-							titre="Répondre"
+							titre={$t('Répondre')}
 							entite={TICKET}
 							conditions={conditionsDeLaSuite(ticket)}
 							assistant={contexteCommentaire(ticket)}
@@ -199,6 +200,7 @@
 							whatsappInterdit={motifWhatsappInterdit(
 								!!ticket && ticketLuDuSeulConseil(ticket),
 								'ticket',
+								$t,
 							)}
 							showEmail={$estModerateur && !newInterne}
 							avecInterne={$estModerateur}

@@ -24,6 +24,7 @@
 	import { tickets as ticketsApi } from '#lib/api/index.ts';
 	import type { AffaireLiee } from '#lib/api/types.ts';
 	import { estTicketActif, idAffaireDepuisLien, termeAffaire } from '#lib/tickets.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** L'`id` du champ — le titre de section de l'appelant peut s'y associer. */
 	export let id: string;
@@ -123,7 +124,7 @@
 		<input
 			{id}
 			type="search"
-			placeholder="Numéro ou mots du titre"
+			placeholder={$t('Numéro ou mots du titre')}
 			autocomplete="off"
 			bind:value={recherche}
 			on:focus={ouvrir}
@@ -132,8 +133,8 @@
 		/>
 	</div>
 	{#if propositions.length > 0}
-		{#if !terme}<p class="aide">Les plus récentes encore ouvertes :</p>{/if}
-		<ul class="propositions" aria-label="Affaires proposées">
+		{#if !terme}<p class="aide">{$t('Les plus récentes encore ouvertes :')}</p>{/if}
+		<ul class="propositions" aria-label={$t('Affaires proposées')}>
 			{#each propositions as a (a.id)}
 				<li>
 					<button type="button" class="proposition" on:click={() => choisir(a)}>
@@ -147,10 +148,12 @@
 		<!--  Rien à proposer n'empêche jamais de chercher : on le dit. -->
 		<p class="aide">
 			{echec
-				? 'La liste des affaires n’a pas pu être chargée.'
+				? $t('La liste des affaires n’a pas pu être chargée.')
 				: terme
-					? 'Aucune affaire ne correspond.'
-					: 'Aucune affaire ouverte récente : tapez un numéro ou un mot du titre pour chercher parmi toutes.'}
+					? $t('Aucune affaire ne correspond.')
+					: $t(
+							'Aucune affaire ouverte récente : tapez un numéro ou un mot du titre pour chercher parmi toutes.',
+						)}
 		</p>
 	{/if}
 </div>

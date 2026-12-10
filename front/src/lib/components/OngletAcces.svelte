@@ -58,6 +58,7 @@
 	import AccesConnexes from '#lib/components/AccesConnexes.svelte';
 	import { bailEnCours, nomLocataire } from '#lib/bail.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	let vigiks: AccesPorteur[] = [];
 	let telecommandes: AccesPorteur[] = [];
@@ -93,7 +94,7 @@
 			if (recus) accesRecus = recus;
 			if (baux) mesBaux = baux;
 		} catch (e) {
-			toast('error', messageErreur(e, 'Erreur de chargement'));
+			toast('error', messageErreur(e, $t('Erreur de chargement')));
 		} finally {
 			loading = false;
 		}
@@ -101,7 +102,7 @@
 
 	async function soumettreCommande() {
 		if (!formLotId) {
-			toast('error', 'Sélectionnez un lot');
+			toast('error', $t('Sélectionnez un lot'));
 			return;
 		}
 		submitting = true;
@@ -114,20 +115,24 @@
 			});
 			showForm = false;
 			formMotif = '';
-		}, 'Demande envoyée au conseil syndical');
+		}, $t('Demande envoyée au conseil syndical'));
 		submitting = false;
 	}
 
 	async function signalerPerdu(id: number, typeAcces: 'vigik' | 'tc') {
-		await confirmerPuis('Signaler cet accès comme perdu ?', 'Signalement enregistré', async () => {
-			if (typeAcces === 'vigik') {
-				await accesApi.signalerVigiKPerdu(id);
-				vigiks = vigiks.map((v) => (v.id === id ? { ...v, statut: 'perdu' } : v));
-			} else {
-				await accesApi.signalerTcPerdu(id);
-				telecommandes = telecommandes.map((t) => (t.id === id ? { ...t, statut: 'perdu' } : t));
-			}
-		});
+		await confirmerPuis(
+			$t('Signaler cet accès comme perdu ?'),
+			$t('Signalement enregistré'),
+			async () => {
+				if (typeAcces === 'vigik') {
+					await accesApi.signalerVigiKPerdu(id);
+					vigiks = vigiks.map((v) => (v.id === id ? { ...v, statut: 'perdu' } : v));
+				} else {
+					await accesApi.signalerTcPerdu(id);
+					telecommandes = telecommandes.map((t) => (t.id === id ? { ...t, statut: 'perdu' } : t));
+				}
+			},
+		);
 	}
 
 	//  🔴 `supprimer()` A ÉTÉ RETIRÉ LE 15/09/2026, avec ses deux routes —
@@ -150,7 +155,7 @@
 
 	async function declarerBadge() {
 		if (!declareCode.trim()) {
-			toast('error', 'Saisissez un code');
+			toast('error', $t('Saisissez un code'));
 			return;
 		}
 		declaring = true;
@@ -163,8 +168,10 @@
 			} else {
 				telecommandes = await accesApi.mesTelecommandes();
 			}
-			const msg = r.import_resolu ? ' (import mis à jour)' : '';
-			toast('success', `Accès enregistré${msg}`);
+			toast(
+				'success',
+				r.import_resolu ? $t('Accès enregistré (import mis à jour)') : $t('Accès enregistré'),
+			);
 			declareCode = '';
 			showDeclareForm = false;
 		});
@@ -199,8 +206,8 @@
 
 	async function recupererTousLocataireAcces(bailIds: number[]) {
 		await confirmerPuis(
-			'Récupérer tous les accès confiés à ce locataire ?',
-			'Accès récupérés',
+			$t('Récupérer tous les accès confiés à ce locataire ?'),
+			$t('Accès récupérés'),
 			async () => {
 				const updates = await Promise.all(bailIds.map((id) => bailApi.recupererAcces(id)));
 				const ids = new Set(updates.flat().map((u) => `${u.type}:${u.id}`));
@@ -211,7 +218,7 @@
 					ids.has(`telecommande:${t.id}`) ? { ...t, chez_locataire: false, bail_id: null } : t,
 				);
 			},
-			'Erreur lors de la récupération',
+			$t('Erreur lors de la récupération'),
 		);
 	}
 
@@ -241,8 +248,8 @@
 	      tableau. -->
 	{#if section !== 'telecommandes' && (vigiks.length > 0 || !$isLocataire)}
 		<MesAcces
-			titre="Badges d'accès (Vigik)"
-			messageVide="Aucun badge enregistré."
+			titre={$t("Badges d'accès (Vigik)")}
+			messageVide={$t('Aucun badge enregistré.')}
 			items={vigiks}
 			onSignalerPerdu={(id) => signalerPerdu(id, 'vigik')}
 		/>
@@ -250,8 +257,8 @@
 
 	{#if section !== 'badges' && (telecommandes.length > 0 || !$isLocataire)}
 		<MesAcces
-			titre="Télécommandes de parking"
-			messageVide="Aucune télécommande enregistrée."
+			titre={$t('Télécommandes de parking')}
+			messageVide={$t('Aucune télécommande enregistrée.')}
 			items={telecommandes}
 			onSignalerPerdu={(id) => signalerPerdu(id, 'tc')}
 		/>
@@ -281,18 +288,20 @@
 	{#if $isBailleur && mesBaux.length > 0}
 		<section class="section card section-locataires">
 			<div class="section-header">
-				<h2 class="section-title">👥 Vue par locataire</h2>
+				<h2 class="section-title">👥 {$t('Vue par locataire')}</h2>
 			</div>
 			{#if mesBaux.filter(bailEnCours).length === 0}
-				<p class="text-muted-md">Aucun bail actif.</p>
+				<p class="text-muted-md">{$t('Aucun bail actif.')}</p>
 			{:else}
-				<p class="intro">Résumé des accès (Vigik / télécommandes) confiés à vos locataires.</p>
+				<p class="intro">
+					{$t('Résumé des accès (Vigik / télécommandes) confiés à vos locataires.')}
+				</p>
 				{#each locatairesAcces as { baux, items } (baux[0]?.id ?? baux)}
 					{@const premierBail = baux[0]}
 					<div class="locataire-acces-row">
 						<div class="lar-header">
 							<div class="lar-tenant">
-								<strong>{nomLocataire(premierBail)}</strong>
+								<strong>{nomLocataire(premierBail, $t)}</strong>
 								{#if premierBail.locataire_email}<a
 										href="mailto:{premierBail.locataire_email}"
 										class="courriel"
@@ -303,16 +312,16 @@
 							<div class="etat-locataire">
 								{#if items.length > 0}
 									<Badge teinte="badge-yellow" compact>
-										{items.length} accès confié{items.length > 1 ? 's' : ''}
+										{$tn('{n} accès confié', '{n} accès confiés', items.length)}
 									</Badge>
 									<button
 										class="btn btn-sm btn-outline"
 										on:click={() => recupererTousLocataireAcces(baux.map((b) => b.id))}
 									>
-										↩ Tout récupérer
+										↩ {$t('Tout récupérer')}
 									</button>
 								{:else}
-									<Badge teinte="badge-gray" compact>Aucun accès confié</Badge>
+									<Badge teinte="badge-gray" compact>{$t('Aucun accès confié')}</Badge>
 								{/if}
 							</div>
 						</div>
@@ -325,10 +334,10 @@
 											teinte={item.typeAcces === 'vigik' ? 'badge-blue' : 'badge-purple'}
 											compact
 										>
-											{item.typeAcces === 'vigik' ? '🏷️ Vigik' : '📡 TC'}
+											{item.typeAcces === 'vigik' ? $t('🏷️ Vigik') : $t('📡 TC')}
 										</Badge>
 										<Badge teinte={statutAccesBadge(item.statut)} compact>
-											{statutAccesLabel(item.statut)}
+											{$t(statutAccesLabel(item.statut))}
 										</Badge>
 									</div>
 								{/each}

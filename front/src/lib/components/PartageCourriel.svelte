@@ -15,6 +15,7 @@
 	import { partage as partageApi } from '#lib/api/index.ts';
 	import type { CiblePartage } from '#lib/partage.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Ce qui est transmis — l'affaire, l'annonce, le sondage… (`cibleDuLien`). */
 	export let cible: CiblePartage;
@@ -46,7 +47,7 @@
 
 	async function envoyer() {
 		if (!complete(email)) {
-			erreur = 'Cette adresse n’est pas complète : il manque l’@ ou le domaine.';
+			erreur = $t('Cette adresse n’est pas complète : il manque l’@ ou le domaine.');
 			champ?.focus();
 			return;
 		}
@@ -54,9 +55,9 @@
 		erreur = '';
 		try {
 			await partageApi.envoyer(cible.objet, cible.id, email.trim());
-			envoye = `Envoyé à ${email.trim()}`;
+			envoye = $t('Envoyé à {adresse}', { adresse: email.trim() });
 		} catch (e) {
-			erreur = messageErreur(e, 'L’envoi n’a pas abouti.');
+			erreur = messageErreur(e, $t('L’envoi n’a pas abouti.'));
 		} finally {
 			enCours = false;
 		}
@@ -79,7 +80,7 @@
 			on:click={ouvrir}
 			on:keydown={clavier}
 		>
-			✉️ L’envoyer par courriel
+			✉️ {$t('L’envoyer par courriel')}
 		</button>
 	{:else}
 		<form class="formulaire" on:submit|preventDefault={envoyer} novalidate>
@@ -90,15 +91,15 @@
 					type="email"
 					bind:value={email}
 					on:input={() => (erreur = '')}
-					placeholder="prenom.nom@example.com"
+					placeholder={$t('prenom.nom@example.com')}
 					autocomplete="email"
-					aria-label="Adresse du destinataire"
+					aria-label={$t('Adresse du destinataire')}
 					aria-invalid={!!erreur}
 					on:keydown={clavier}
 				/>
 			</div>
 			<button type="submit" class="btn btn-primary btn-sm" disabled={enCours}>
-				{enCours ? 'Envoi…' : 'Envoyer'}
+				{enCours ? $t('Envoi…') : $t('Envoyer')}
 			</button>
 		</form>
 		{#if erreur}<p class="erreur" role="alert">{erreur}</p>{/if}

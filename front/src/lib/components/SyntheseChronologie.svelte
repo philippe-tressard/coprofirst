@@ -17,6 +17,7 @@
 	import { fmtDate, fmtDayMonth } from '#lib/date.ts';
 	import { fmtJours, libelleEtape } from '#lib/synthese.ts';
 	import Icon from './Icon.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let metriques: MetriquesSynthese;
 
@@ -35,9 +36,10 @@
 	$: lignes = (() => {
 		let relances = 0;
 		return metriques.chronologie.map((j) => {
-			let libelle = libelleEtape(j.statut);
-			if (j.type === 'relance') libelle = `Relance ${++relances} au syndic`;
-			if (j.type === 'reouverture') libelle = `Rouvert — ${libelleEtape(j.statut)}`;
+			let libelle = $t(libelleEtape(j.statut));
+			if (j.type === 'relance') libelle = $t('Relance {n} au syndic', { n: ++relances });
+			if (j.type === 'reouverture')
+				libelle = $t('Rouvert — {etape}', { etape: $t(libelleEtape(j.statut)) });
 			const quand = j.quand.slice(0, 4) === anneeCloture ? fmtDayMonth(j.quand) : fmtDate(j.quand);
 			return { ...j, ...puce(j), libelle, quand };
 		});
@@ -60,7 +62,7 @@
 			<span class="quand">{l.quand}</span>
 			<span class="quoi">
 				{l.libelle}
-				{#if l.ecart != null && i > 0}<span class="ecart">+{fmtJours(l.ecart)}</span>{/if}
+				{#if l.ecart != null && i > 0}<span class="ecart">+{fmtJours(l.ecart, $t)}</span>{/if}
 			</span>
 		</li>
 	{/each}
@@ -68,7 +70,7 @@
 <!--  Relevé à l'écran le 03/10/2026 : « +6 j » à côté de « Chez le prestataire »
       se lisait « 6 jours chez le prestataire ». C'est l'écart DEPUIS le jalon
       précédent — la frise, elle, dit le temps passé à chaque étape. -->
-<p class="aide">« +N j » : jours ouvrés écoulés depuis le jalon précédent.</p>
+<p class="aide">{$t('« +N j » : jours ouvrés écoulés depuis le jalon précédent.')}</p>
 
 <style>
 	/*  Le trait passe DERRIÈRE les puces : il court sur toute la hauteur du fil,

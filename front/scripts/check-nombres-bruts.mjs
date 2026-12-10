@@ -60,7 +60,6 @@ const NON_QUANTITES = {
 	revision: 'un numéro de révision d’un compte rendu',
 	annee: 'une année : « 2 026 » serait faux',
 	exercice: 'une année d’exercice comptable',
-	ag_annee: 'l’année d’une assemblée générale',
 };
 
 /**
@@ -73,9 +72,6 @@ const HOMONYMES = {
 	},
 	'src/lib/components/RaccourcisRapides.svelte': {
 		mois: '`jour.mois` est le morceau TEXTE de `partiesDate` (« nov. »)',
-	},
-	'src/lib/components/ChampFrequence.svelte': {
-		nombre: '`unite.nombre` est le LIBELLÉ du champ (« Tous les N mois »)',
 	},
 	'src/lib/components/OngletServices.svelte': {
 		refus: '`s.refus` est la phrase qui dit ce qu’on perd en coupant le service',

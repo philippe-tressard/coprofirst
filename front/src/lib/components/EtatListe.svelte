@@ -32,6 +32,7 @@
   placement, pas de taille (#453).
 -->
 <script lang="ts">
+	import { t } from '#lib/i18n/index.ts';
 	/** Vrai tant que la donnée n'est pas arrivée. */
 	export let chargement = false;
 	/**  Non vide = on n'a PAS pu regarder. Distinct de « on a regardé, il n'y a
@@ -39,10 +40,11 @@
 	export let erreur = '';
 	/** Vrai quand la liste est chargée ET réellement vide. */
 	export let vide = false;
-	export let titreErreur = 'Impossible d’afficher cette liste';
-	export let titreVide = 'Aucun élément';
+	/** Absents : les libellés par défaut, traduits au rendu. */
+	export let titreErreur: string | undefined = undefined;
+	export let titreVide: string | undefined = undefined;
 	export let messageVide = '';
-	export let messageChargement = 'Chargement…';
+	export let messageChargement: string | undefined = undefined;
 	/**  Rendu d'une SEULE ligne au lieu du bloc `.empty-state` (#522).
 	 *
 	 *   ⚠️ Ce n'est pas un second pattern, c'est une **variante déclarée du
@@ -59,10 +61,14 @@
 	 *   d'alerte) : c'est toute la raison d'être du composant, et l'économie de
 	 *   place ne doit jamais la reprendre. */
 	export let compact = false;
+
+	$: _titreErreur = titreErreur ?? $t('Impossible d’afficher cette liste');
+	$: _titreVide = titreVide ?? $t('Aucun élément');
+	$: _messageChargement = messageChargement ?? $t('Chargement…');
 </script>
 
 {#if chargement}
-	<p class="etat-chargement">{messageChargement}</p>
+	<p class="etat-chargement">{_messageChargement}</p>
 {:else if erreur}
 	<!--  🔴 AVANT le vide : dire « aucun » quand on n'a pas pu regarder, c'est
 	      affirmer une absence qu'on n'a pas constatée. -->
@@ -70,16 +76,16 @@
 		<p class="etat-erreur">{erreur}</p>
 	{:else}
 		<div class="empty-state">
-			<h3>{titreErreur}</h3>
+			<h3>{_titreErreur}</h3>
 			<p>{erreur}</p>
 		</div>
 	{/if}
 {:else if vide}
 	{#if compact}
-		<p class="etat-vide">{messageVide || titreVide}</p>
+		<p class="etat-vide">{messageVide || _titreVide}</p>
 	{:else}
 		<div class="empty-state">
-			<h3>{titreVide}</h3>
+			<h3>{_titreVide}</h3>
 			{#if messageVide}<p>{messageVide}</p>{/if}
 		</div>
 	{/if}

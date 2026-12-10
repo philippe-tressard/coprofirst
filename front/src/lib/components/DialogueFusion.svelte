@@ -31,6 +31,7 @@
 		type Decisions,
 	} from '#lib/fusion-conciliation.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Le numéro de l'affaire qu'on clôt — celle qui absorbe. */
 	export let numero: string;
@@ -52,7 +53,7 @@
 	/** Une option est choisie sans que ses noms soient confirmés : on ne clôt pas. */
 	$: incomplet = candidates.some((c) => !c.fusionnable && decisionIncomplete(c, decisions[c.id]));
 	$: total = cochees.length + conciliees.length;
-	$: libelle = total ? `Clore et fusionner (${total})` : 'Clore sans fusionner';
+	$: libelle = total ? $t('Clore et fusionner ({n})', { n: total }) : $t('Clore sans fusionner');
 
 	function clore() {
 		onReponse({
@@ -62,13 +63,16 @@
 	}
 </script>
 
-<Modale titre="Fusionner les affaires liées ?" on:fermer={() => onReponse(null)}>
+<Modale titre={$t('Fusionner les affaires liées ?')} on:fermer={() => onReponse(null)}>
 	<div class="modal-body">
 		<p class="fusion-message">
-			Fusionnez seulement les affaires qui portent le <strong>même besoin</strong> sur le
-			<strong>même périmètre</strong>. Leurs suites rejoindront {numero} dans l'ordre chronologique, elles
-			seront closes en même temps ({etat}), et la synthèse de clôture les couvrira toutes. Une
-			fusion ne se défait pas.
+			{$t('Fusionnez seulement les affaires qui portent le')}
+			<strong>{$t('même besoin')}</strong>
+			{$t('sur le')}
+			<strong>{$t('même périmètre')}</strong>{$t(
+				". Leurs suites rejoindront {numero} dans l'ordre chronologique, elles seront closes en même temps ({etat}), et la synthèse de clôture les couvrira toutes. Une fusion ne se défait pas.",
+				{ numero, etat },
+			)}
 		</p>
 		<ul class="fusion-liste">
 			{#each candidates as c (c.id)}
@@ -83,7 +87,7 @@
 						<span>{c.numero}{SEPARATEUR.tiret}{c.titre}</span>
 					</label>
 					{#if c.motif}
-						<p class="aide sous-case">Impossible : {c.motif}.</p>
+						<p class="aide sous-case">{$t('Impossible : {motif}.', { motif: c.motif })}</p>
 					{/if}
 					{#if conciliable(c)}
 						<ConciliationFusion
@@ -99,7 +103,7 @@
 	<!--  « Annuler » AVANT l'action, comme toute confirmation (`Confirmation.svelte`). -->
 	<div class="modal-footer form-actions">
 		<button type="button" class="btn btn-outline" on:click={() => onReponse(null)}>
-			Annuler
+			{$t('Annuler')}
 		</button>
 		<button type="button" class="btn btn-primary" disabled={incomplet} on:click={clore}>
 			{libelle}

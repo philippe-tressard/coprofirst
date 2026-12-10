@@ -18,6 +18,7 @@
 -->
 <script lang="ts">
 	import ChoixPastilles from './ChoixPastilles.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Les types qui comptent comme une avancée — déclarés par l'appelant. */
 	export let avancees: readonly string[] = ['etat'];
@@ -37,10 +38,10 @@
 			bind:valeur
 			tous={false}
 			{compte}
-			libelle="Filtrer le fil"
+			libelle={$t('Filtrer le fil')}
 			options={[
-				{ val: 'tout', label: 'Tout' },
-				{ val: 'avancees', label: 'Seulement les avancées' },
+				{ val: 'tout', label: $t('Tout') },
+				{ val: 'avancees', label: $t('Seulement les avancées') },
 			]}
 		/>
 	</div>

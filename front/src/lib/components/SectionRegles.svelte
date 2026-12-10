@@ -85,17 +85,18 @@
 	import TexteDeplie from './TexteDeplie.svelte';
 	import { basculer } from '#lib/accordeon.ts';
 	import FormulaireDocument from './FormulaireDocument.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** La lecture lancée par la page, prise une fois (puis remise à `null`). */
 	export let lecture: LectureRegles | null = null;
 
 	/**  Le classement de la gouttière — le même mot que le règlement, l'icône de
 	 *   la section (📋) pour les distinguer. */
-	const CLASSE: ClasseGouttiere = {
+	$: CLASSE = {
 		icone: 'clipboard-list',
-		libelle: 'Règle ou recommandation',
-		abrege: 'RÈGL.',
-	};
+		libelle: $t('Règle ou recommandation'),
+		abrege: $t('RÈGL.'),
+	} satisfies ClasseGouttiere;
 
 	//  Une règle qu'on vient d'ajouter n'a ni auteur ni dates (`RegleResidenceEcrite`).
 	let regles: RegleResidenceEcrite[] = [];
@@ -158,15 +159,15 @@
 					contenu: regleContenu.trim(),
 				});
 				regles = regles.map((r) => (r.id === editingRegleId ? { ...r, ...updated } : r));
-				toast('success', 'Règle mise à jour');
+				toast('success', $t('Règle mise à jour'));
 			} else {
 				const created = await reglesApi.create({
 					titre: regleTitre.trim(),
 					contenu: regleContenu.trim(),
 				});
 				regles = [...regles, created];
-				toast('success', 'Règle ajoutée');
-				await attacherApres('regle', created.id, annexesEnAttente, 'Règle ajoutée');
+				toast('success', $t('Règle ajoutée'));
+				await attacherApres('regle', created.id, annexesEnAttente, $t('Règle ajoutée'));
 				if (annexesEnAttente.length) await chargerAnnexes();
 			}
 			showRegleForm = false;
@@ -181,11 +182,11 @@
 	}
 
 	async function deleteRegle(id: number) {
-		if (!(await confirmer(SUPPRESSION('Cette règle')))) return;
+		if (!(await confirmer(SUPPRESSION($t('Cette règle'))))) return;
 		try {
 			await reglesApi.remove(id);
 			regles = regles.filter((r) => r.id !== id);
-			toast('success', 'Règle supprimée');
+			toast('success', $t('Règle supprimée'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		}
@@ -195,18 +196,18 @@
 <!-- ── Section : Règles & Recommandations ──────────────────────────── -->
 <section class="section-regles">
 	<div class="section-header">
-		<h2 class="section-title">&#x1F4CB; Règles & Recommandations</h2>
+		<h2 class="section-title">📋 {$t('Règles & Recommandations')}</h2>
 		{#if $estModerateur}
-			<button class="btn btn-sm" on:click={() => openRegleForm()}>+ Ajouter</button>
+			<button class="btn btn-sm" on:click={() => openRegleForm()}>{$t('+ Ajouter')}</button>
 		{/if}
 	</div>
 
 	{#if showRegleForm}
 		<FormulaireDocument
 			edition={editingRegleId !== null}
-			intitule={editingRegleId ? 'Modifier la règle' : 'Ajouter une règle'}
+			intitule={editingRegleId ? $t('Modifier la règle') : $t('Ajouter une règle')}
 			bind:titre={regleTitre}
-			placeholderTitre="Ex : RAL menuiseries façade bâtiment A"
+			placeholderTitre={$t('Ex : RAL menuiseries façade bâtiment A')}
 			avecFichier={false}
 			piecesJointes={piecesRegle}
 			bind:annexesEnAttente
@@ -216,11 +217,11 @@
 			on:enregistrer={saveRegle}
 		>
 			<label class="field" for="regle-contenu" slot="description">
-				Détail / valeur
+				{$t('Détail / valeur')}
 				<textarea
 					id="regle-contenu"
 					bind:value={regleContenu}
-					placeholder="Ex : Façade extérieure RAL 6021 vert clair"
+					placeholder={$t('Ex : Façade extérieure RAL 6021 vert clair')}
 					rows="3"></textarea>
 			</label>
 		</FormulaireDocument>
@@ -231,7 +232,7 @@
 		compact
 		erreur={eRegles}
 		vide={regles.length === 0}
-		messageVide="Aucune règle ajoutée."
+		messageVide={$t('Aucune règle ajoutée.')}
 	>
 		{#each regles as regle (regle.id)}
 			{@const pieces = annexes.get(regle.id) ?? []}
@@ -252,16 +253,16 @@
 						{#if $estModerateur}
 							<button
 								class="btn-icon-edit"
-								aria-label="Modifier"
-								title="Modifier"
+								aria-label={$t('Modifier')}
+								title={$t('Modifier')}
 								on:click|stopPropagation={() => openRegleForm(regle)}
 							>
 								<IconeAction icone="pencil" />
 							</button>
 							<button
 								class="btn-icon-danger"
-								aria-label="Supprimer"
-								title="Supprimer"
+								aria-label={$t('Supprimer')}
+								title={$t('Supprimer')}
 								on:click|stopPropagation={() => deleteRegle(regle.id)}
 							>
 								<IconeAction icone="trash-2" />

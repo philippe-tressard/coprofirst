@@ -24,6 +24,7 @@
 <script lang="ts">
 	import { CANAUX_NOTIFS } from '#lib/preferences.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let valeurs: Record<string, boolean>;
 	export let restreindre = false;
@@ -42,43 +43,49 @@
 </script>
 
 <section class="card carte-affichage">
-	<h2 class="section-title">Ce que j'affiche</h2>
+	<h2 class="section-title">{$t("Ce que j'affiche")}</h2>
 	<label class="checkbox-field">
 		<input type="checkbox" bind:checked={restreindre} />
-		<span>N'afficher que les contenus de mon ou mes bâtiments</span>
+		<span>{$t("N'afficher que les contenus de mon ou mes bâtiments")}</span>
 	</label>
 	<!--  L'exception n'est pas un détail : sans elle, ce texte promet de voir « toute
 	      la copropriété » alors qu'une actualité confidentielle restera invisible
 	      (v2.64.0). Un réglage qui annonce plus que ce qu'il fait se lit comme une
 	      panne. -->
 	<p class="aide sous-case">
-		Décochée, vous voyez les actualités de toute la copropriété, sauf celles marquées
-		confidentielles ; cochée, vous ne voyez que celles de votre bâtiment.
+		{$t(
+			'Décochée, vous voyez les actualités de toute la copropriété, sauf celles marquées confidentielles ; cochée, vous ne voyez que celles de votre bâtiment.',
+		)}
 	</p>
 
 	{#each CANAUX_NOTIFS as canal (canal.mon)}
-		<h2 class="section-title titre-canal">{canal.titre}</h2>
-		{#each [{ cle: canal.mon, libelle: 'De mon ou mes bâtiments' }, { cle: canal.autres, libelle: 'Des autres bâtiments' }] as c, i (c.cle)}
+		<h2 class="section-title titre-canal">{$t(canal.titre)}</h2>
+		{#each [{ cle: canal.mon, libelle: $t('De mon ou mes bâtiments') }, { cle: canal.autres, libelle: $t('Des autres bâtiments') }] as c, i (c.cle)}
 			<label class="checkbox-field" style:margin-top={i ? '.5rem' : null}>
 				<input type="checkbox" bind:checked={valeurs[c.cle]} />
 				<span>
-					{c.libelle}{#if heritees.has(c.cle)}<span class="herite">réglage par défaut</span>{/if}
+					{c.libelle}{#if heritees.has(c.cle)}<span class="herite">
+							{$t('réglage par défaut')}
+						</span>{/if}
 				</span>
 			</label>
 		{/each}
 	{/each}
 	<p class="aide sous-case">
-		Ce qui concerne votre compte{SEPARATEUR.tiret}validation, rôle, demande traitée{SEPARATEUR.tiret}vous
-		parvient toujours.
+		{$t(
+			'Ce qui concerne votre compte{tiret}validation, rôle, demande traitée{tiret}vous parvient toujours.',
+			{ tiret: SEPARATEUR.tiret },
+		)}
 		{#if heritees.size > 0}
-			Les réglages marqués « par défaut » n'ont jamais été modifiés : enregistrez pour en faire
-			votre choix.
+			{$t(
+				"Les réglages marqués « par défaut » n'ont jamais été modifiés : enregistrez pour en faire votre choix.",
+			)}
 		{/if}
 	</p>
 
 	<div class="form-actions">
 		<button type="button" class="btn btn-primary" on:click={() => onSave(valeurs, restreindre)}>
-			Enregistrer
+			{$t('Enregistrer')}
 		</button>
 	</div>
 </section>

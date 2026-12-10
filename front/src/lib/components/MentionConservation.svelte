@@ -11,13 +11,16 @@
 <script lang="ts">
 	import type { Ticket } from '#lib/api/index.ts';
 	import { fmtDate } from '#lib/date.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let ticket: Pick<Ticket, 'conservee_le'>;
 </script>
 
 {#if ticket.conservee_le}
 	<p class="aide">
-		🗄️ Conservée le {fmtDate(ticket.conservee_le)}&nbsp;: ses pièces jointes sont archivées hors
-		ligne par l’administration, et ses auteurs ne sont plus nommés. Son texte reste.
+		{$t(
+			'🗄️ Conservée le {date} : ses pièces jointes sont archivées hors ligne par l’administration, et ses auteurs ne sont plus nommés. Son texte reste.',
+			{ date: fmtDate(ticket.conservee_le) },
+		)}
 	</p>
 {/if}

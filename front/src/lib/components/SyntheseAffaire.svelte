@@ -41,6 +41,8 @@
 	import SyntheseTuiles from './SyntheseTuiles.svelte';
 	import { toast } from './Toast.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
+	import { dialoguesSynthese } from '#lib/synthese-dialogues.ts';
 
 	export let synthese: SyntheseAffaire;
 	/** Le conseil : les gestes d'un brouillon. Le serveur refait le contrôle. */
@@ -56,6 +58,7 @@
 	$: brouillon = synthese.statut === 'brouillon';
 	$: vide = !synthese.synthese;
 	$: m = synthese.metriques;
+	$: validee = { date: fmtDatetime(synthese.validee_le), nom: synthese.validee_par_nom ?? '' };
 
 	let edition = false;
 	let enCours = false;
@@ -101,7 +104,7 @@
 		try {
 			proposition = await appel();
 			synthese = proposition.actuelle;
-			toast('success', 'Proposition de l’assistant : à appliquer ou annuler');
+			toast('success', $t('Proposition de l’assistant : à appliquer ou annuler'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		} finally {
@@ -113,49 +116,32 @@
 	async function appliquer() {
 		if (!proposition) return;
 		const id = proposition.tentative_id;
-		await geste(() => syntheses.appliquer(synthese.ticket_id, id), 'Proposition appliquée');
+		await geste(() => syntheses.appliquer(synthese.ticket_id, id), $t('Proposition appliquée'));
 		proposition = null;
 	}
 
 	const enregistrer = () =>
-		geste(() => syntheses.modifier(synthese.ticket_id, texte), 'Synthèse enregistrée');
+		geste(() => syntheses.modifier(synthese.ticket_id, texte), $t('Synthèse enregistrée'));
 
 	async function relancer() {
-		const complement = await demander({
-			titre: 'Relancer la synthèse',
-			message:
-				"L'assistant propose une nouvelle rédaction, que vous appliquerez ou annulerez. Votre consigne s'ajoute au prompt de l'usage ; appliquée, elle est gardée pour la prochaine relance.",
-			libelle: 'Consigne complémentaire',
-			placeholder: 'Plus court, insister sur les relances restées sans réponse…',
-			libelleValider: 'Relancer',
-		});
+		const complement = await demander(dialoguesSynthese($t).relancer);
 		if (complement === null) return;
 		await proposer('relancer', () => syntheses.relancer(synthese.ticket_id, complement));
 	}
 
 	async function recommencer() {
-		const ok = await confirmer({
-			titre: 'Recommencer la synthèse',
-			message:
-				"L'assistant propose une nouvelle rédaction, sans consigne complémentaire — appliquée, celle-ci est effacée. Les rédactions précédentes restent dans l'historique.",
-			libelleConfirmer: 'Recommencer',
-		});
+		const ok = await confirmer(dialoguesSynthese($t).recommencer);
 		if (ok) await proposer('recommencer', () => syntheses.recommencer(synthese.ticket_id));
 	}
 
 	async function supprimer() {
-		const ok = await confirmer({
-			titre: 'Supprimer la synthèse',
-			message:
-				"La synthèse et son entrée de l'historique sont retirées, y compris du carnet d'entretien. Vous pourrez en produire une nouvelle.",
-			libelleConfirmer: 'Supprimer',
-		});
+		const ok = await confirmer(dialoguesSynthese($t).supprimer);
 		if (!ok) return;
 		enCours = true;
 		try {
 			await syntheses.supprimer(synthese.ticket_id);
 			dispatch('change', synthese);
-			toast('success', 'Synthèse supprimée');
+			toast('success', $t('Synthèse supprimée'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		} finally {
@@ -164,17 +150,12 @@
 	}
 
 	async function valider() {
-		const ok = await confirmer({
-			titre: 'Valider la synthèse',
-			message:
-				"Validée, la synthèse est lue par tous ceux qui lisent l'affaire, et versée au carnet d'entretien. Le conseil peut encore la corriger ou la supprimer.",
-			libelleConfirmer: 'Valider',
-		});
-		if (ok) await geste(() => syntheses.valider(synthese.ticket_id), 'Synthèse validée');
+		const ok = await confirmer(dialoguesSynthese($t).valider);
+		if (ok) await geste(() => syntheses.valider(synthese.ticket_id), $t('Synthèse validée'));
 	}
 </script>
 
-<section class="synthese" aria-label="Synthèse de l'affaire">
+<section class="synthese" aria-label={$t("Synthèse de l'affaire")}>
 	<!--  L'EN-TÊTE porte l'intitulé, la validation et les gestes de l'objet —
 	      crayon puis corbeille, à droite, comme l'en-tête d'une carte (maquette A,
 	      15/10/2026). Ils étaient sous les graphiques, loin de ce qu'ils touchent.
@@ -184,15 +165,15 @@
 	{#if titre || gestes || synthese.validee_le}
 		<div class="tete">
 			{#if titre}
-				<h4 class="intertitre titre"><Icon name="file-text" size={15} />La synthèse</h4>
+				<h4 class="intertitre titre"><Icon name="file-text" size={15} />{$t('La synthèse')}</h4>
 			{:else}
 				<span class="titre"></span>
 			{/if}
 			{#if synthese.statut === 'validee' && synthese.validee_le}
 				<span class="validee">
-					Validée le {fmtDatetime(synthese.validee_le)}{synthese.validee_par_nom
-						? ` par ${synthese.validee_par_nom}`
-						: ''}
+					{validee.nom
+						? $t('Validée le {date} par {nom}', validee)
+						: $t('Validée le {date}', validee)}
 				</span>
 			{/if}
 			{#if gestes}
@@ -203,8 +184,8 @@
 						type="button"
 						class="btn-icon btn-icon-edit"
 						aria-pressed={edition}
-						aria-label="Modifier la synthèse"
-						title="Modifier"
+						aria-label={$t('Modifier la synthèse')}
+						title={$t('Modifier')}
 						disabled={enCours || !!proposition}
 						on:click={ouvrirEdition}
 					>
@@ -213,8 +194,8 @@
 					<button
 						type="button"
 						class="btn-icon-danger"
-						aria-label="Supprimer la synthèse"
-						title="Supprimer la synthèse"
+						aria-label={$t('Supprimer la synthèse')}
+						title={$t('Supprimer la synthèse')}
 						disabled={enCours || edition || !!proposition}
 						on:click={supprimer}
 					>
@@ -229,18 +210,23 @@
 		      remplace la seule marque ✨, trop discrète pour un texte qui sera lu
 		      en assemblée générale. -->
 		<p class="aide">
-			✨ Ce texte a été produit par une intelligence artificielle et peut comporter des imprécisions
-			: seul le fil de l’affaire fait foi.
+			✨ {$t(
+				'Ce texte a été produit par une intelligence artificielle et peut comporter des imprécisions : seul le fil de l’affaire fait foi.',
+			)}
 		</p>
 	{/if}
 
 	{#if brouillon}
 		<EncartAvertissement role="status" compact>
 			{#if vide}
-				<strong>Synthèse à rédiger</strong>{SEPARATEUR.tiret}{synthese.motif_vide ??
-					"l'assistant n'a rien rédigé"}. Brouillon visible du conseil syndical seulement.
+				<strong>{$t('Synthèse à rédiger')}</strong>{SEPARATEUR.tiret}{synthese.motif_vide ??
+					$t("l'assistant n'a rien rédigé")}. {$t(
+					'Brouillon visible du conseil syndical seulement.',
+				)}
 			{:else}
-				<strong>Brouillon</strong>, visible du conseil syndical seulement : à relire, puis valider.
+				<strong>{$t('Brouillon')}</strong>{$t(
+					', visible du conseil syndical seulement : à relire, puis valider.',
+				)}
 			{/if}
 		</EncartAvertissement>
 	{/if}
@@ -249,14 +235,14 @@
 	      qui s'est passé avant de le mesurer. La maquette du 03/10 mettait les
 	      graphiques en tête — c'est la lecture dans une carte qui l'a renversée. -->
 	{#if edition}
-		<FormulaireCreation titre="Modifier la synthèse" encadre={false}>
+		<FormulaireCreation titre={$t('Modifier la synthèse')} encadre={false}>
 			<form class="edition" on:submit|preventDefault={enregistrer}>
 				<div class="field">
-					<span id="synthese-texte-{synthese.id}">Synthèse</span>
+					<span id="synthese-texte-{synthese.id}">{$t('Synthèse')}</span>
 					<RichEditor bind:value={texte.synthese} ariaLabelledby="synthese-texte-{synthese.id}" />
 				</div>
 				<div class="field">
-					<span id="synthese-difficultes-{synthese.id}">Difficultés</span>
+					<span id="synthese-difficultes-{synthese.id}">{$t('Difficultés')}</span>
 					<RichEditor
 						bind:value={texte.difficultes}
 						minHeight="80px"
@@ -264,7 +250,7 @@
 					/>
 				</div>
 				<div class="field">
-					<span id="synthese-amelioration-{synthese.id}">Amélioration suggérée</span>
+					<span id="synthese-amelioration-{synthese.id}">{$t('Amélioration suggérée')}</span>
 					<RichEditor
 						bind:value={texte.amelioration}
 						minHeight="80px"
@@ -276,7 +262,7 @@
 		</FormulaireCreation>
 	{:else if synthese.synthese}
 		<section class="bloc">
-			<h5 class="bloc-titre">Ce qui s'est passé</h5>
+			<h5 class="bloc-titre">{$t("Ce qui s'est passé")}</h5>
 			<div class="rich-content texte">{@html safeDescription(synthese.synthese)}</div>
 		</section>
 	{/if}
@@ -285,23 +271,31 @@
 		<!--  Chaque bloc a son sous-titre, d'après la maquette arbitrée le
 		      03/10/2026 — sans son repère de travail (M1…M5). -->
 		<section class="bloc">
-			<h5 class="bloc-titre">Les chiffres{SEPARATEUR.tiret}durée, étapes, suites et relances</h5>
+			<h5 class="bloc-titre">
+				{$t('Les chiffres')}{SEPARATEUR.tiret}{$t('durée, étapes, suites et relances')}
+			</h5>
 			<SyntheseTuiles metriques={m} />
 		</section>
 		<section class="bloc">
-			<h5 class="bloc-titre">La frise{SEPARATEUR.tiret}jours ouvrés passés à chaque étape</h5>
+			<h5 class="bloc-titre">
+				{$t('La frise')}{SEPARATEUR.tiret}{$t('jours ouvrés passés à chaque étape')}
+			</h5>
 			<SyntheseFrise metriques={m} />
 		</section>
 		{#if m.comparaison}
 			<section class="bloc">
 				<h5 class="bloc-titre">
-					Face à la moyenne{SEPARATEUR.tiret}les affaires de même catégorie sur l'exercice
+					{$t('Face à la moyenne')}{SEPARATEUR.tiret}{$t(
+						"les affaires de même catégorie sur l'exercice",
+					)}
 				</h5>
 				<SyntheseMoyenne metriques={m} />
 			</section>
 		{/if}
 		<section class="bloc">
-			<h5 class="bloc-titre">Le rythme{SEPARATEUR.tiret}suites par semaine, semaines muettes</h5>
+			<h5 class="bloc-titre">
+				{$t('Le rythme')}{SEPARATEUR.tiret}{$t('suites par semaine, semaines muettes')}
+			</h5>
 			<SyntheseRythme metriques={m} />
 		</section>
 		<!--  La chronologie redit la frise date par date, la récidive ne concerne
@@ -309,14 +303,16 @@
 		      `<details>` : l'accordéon du site le ferme quand un autre s'ouvre. -->
 		<details class="bloc plies">
 			<summary class="bloc-titre">
-				{m.recidive ? 'La récidive et la chronologie' : 'La chronologie'}
+				{m.recidive ? $t('La récidive et la chronologie') : $t('La chronologie')}
 			</summary>
 			{#if m.recidive}
-				<h5 class="bloc-titre">La récidive{SEPARATEUR.tiret}le même équipement, déjà réparé</h5>
+				<h5 class="bloc-titre">
+					{$t('La récidive')}{SEPARATEUR.tiret}{$t('le même équipement, déjà réparé')}
+				</h5>
 				<SyntheseRecidive metriques={m} />
 			{/if}
 			<h5 class="bloc-titre">
-				La chronologie{SEPARATEUR.tiret}états datés, relances et réouverture
+				{$t('La chronologie')}{SEPARATEUR.tiret}{$t('états datés, relances et réouverture')}
 			</h5>
 			<SyntheseChronologie metriques={m} />
 		</details>
@@ -325,14 +321,16 @@
 	{#if !edition}
 		{#if synthese.difficultes}
 			<section class="bloc">
-				<h5 class="bloc-titre">Les difficultés{SEPARATEUR.tiret}ce qui a ralenti l'affaire</h5>
+				<h5 class="bloc-titre">
+					{$t('Les difficultés')}{SEPARATEUR.tiret}{$t("ce qui a ralenti l'affaire")}
+				</h5>
 				<div class="rich-content texte">{@html safeDescription(synthese.difficultes)}</div>
 			</section>
 		{/if}
 		{#if synthese.amelioration}
 			<section class="bloc">
 				<h5 class="bloc-titre">
-					L'amélioration suggérée{SEPARATEUR.tiret}pour la prochaine affaire
+					{$t("L'amélioration suggérée")}{SEPARATEUR.tiret}{$t('pour la prochaine affaire')}
 				</h5>
 				<div class="rich-content texte">{@html safeDescription(synthese.amelioration)}</div>
 			</section>
@@ -340,15 +338,17 @@
 	{/if}
 
 	{#if proposition}
-		<section class="bloc proposition" aria-label="Proposition de l'assistant">
-			<h5 class="bloc-titre">Proposition de l’assistant{SEPARATEUR.tiret}à appliquer ou annuler</h5>
+		<section class="bloc proposition" aria-label={$t("Proposition de l'assistant")}>
+			<h5 class="bloc-titre">
+				{$t('Proposition de l’assistant')}{SEPARATEUR.tiret}{$t('à appliquer ou annuler')}
+			</h5>
 			<div class="rich-content texte">{@html safeDescription(proposition.synthese)}</div>
 			{#if proposition.difficultes}
-				<h6 class="proposition-titre">Difficultés</h6>
+				<h6 class="proposition-titre">{$t('Difficultés')}</h6>
 				<div class="rich-content texte">{@html safeDescription(proposition.difficultes)}</div>
 			{/if}
 			{#if proposition.amelioration}
-				<h6 class="proposition-titre">Amélioration suggérée</h6>
+				<h6 class="proposition-titre">{$t('Amélioration suggérée')}</h6>
 				<div class="rich-content texte">{@html safeDescription(proposition.amelioration)}</div>
 			{/if}
 			<!--  Le motif de l'assistant des descriptions (`AssistantDescription`) : deux
@@ -360,7 +360,7 @@
 					disabled={enCours}
 					on:click={() => (proposition = null)}
 				>
-					Annuler
+					{$t('Annuler')}
 				</button>
 				<button
 					class="btn btn-primary btn-sm"
@@ -368,7 +368,7 @@
 					disabled={enCours}
 					on:click={appliquer}
 				>
-					Appliquer
+					{$t('Appliquer')}
 				</button>
 			</div>
 		</section>
@@ -384,7 +384,8 @@
 				aria-busy={sollicite === 'relancer'}
 				on:click={relancer}
 			>
-				<IconeIA enCours={sollicite === 'relancer'} /> Relancer
+				<IconeIA enCours={sollicite === 'relancer'} />
+				{$t('Relancer')}
 			</button>
 			<button
 				type="button"
@@ -393,16 +394,17 @@
 				aria-busy={sollicite === 'recommencer'}
 				on:click={recommencer}
 			>
-				<IconeIA enCours={sollicite === 'recommencer'} /> Recommencer
+				<IconeIA enCours={sollicite === 'recommencer'} />
+				{$t('Recommencer')}
 			</button>
 			<button
 				type="button"
 				class="btn btn-primary btn-sm"
 				disabled={enCours || edition || vide || !!proposition}
-				title={vide ? 'Rédigez la synthèse avant de la valider' : undefined}
+				title={vide ? $t('Rédigez la synthèse avant de la valider') : undefined}
 				on:click={valider}
 			>
-				✅ Valider
+				✅ {$t('Valider')}
 			</button>
 		</div>
 	{/if}

@@ -41,6 +41,7 @@
 	import CarteActualite from './CarteActualite.svelte';
 	import EtatListe from './EtatListe.svelte';
 	import { essayer, messagePartiel } from '#lib/chargement.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let ticket: Ticket;
 	export let evolutions: TicketEvolution[] = [];
@@ -90,7 +91,7 @@
 	const retirerDocument = (doc: { id: number }) =>
 		supprimerDocument(
 			doc.id,
-			'Ce document',
+			$t('Ce document'),
 			(id) => (documents = documents.filter((d) => d.id !== id)),
 		);
 

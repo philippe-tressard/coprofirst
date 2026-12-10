@@ -30,6 +30,7 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import type { GestesTicket } from '#lib/tickets.ts';
 	import { chargerCorpsAffaire } from '#lib/affaire-au-fil.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let item: FluxItem;
 
@@ -83,5 +84,10 @@
 		{/snippet}
 	</ChargementDiffere>
 {:else}
-	<EtatListe compact chargement={!erreur} {erreur} messageChargement="Chargement de l'affaire…" />
+	<EtatListe
+		compact
+		chargement={!erreur}
+		{erreur}
+		messageChargement={$t("Chargement de l'affaire…")}
+	/>
 {/if}

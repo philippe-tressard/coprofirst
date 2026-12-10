@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { fmtNombre } from '#lib/utils.ts';
 	import type { Batiment, Copropriete } from '#lib/api/index.ts';
+	import { t, type Traduire } from '#lib/i18n/index.ts';
 	/**
 	 * Fiche d'identité de la résidence — adresse, immatriculation, lots,
 	 * assurance, et composition par bâtiment.
@@ -28,9 +29,14 @@
 	 *   ne se distingue pas d'un terme négocié — et l'on relancerait le premier
 	 *   comme le second. Signalé par l'utilisateur le 29/08/2026 : une assurance
 	 *   non stoppée est automatiquement reconduite. */
-	function echeance(date: string | null | undefined, reconduit: boolean): string {
+	function echeance(date: string | null | undefined, reconduit: boolean, t: Traduire): string {
 		if (!date) return '';
-		return ` — échéance ${fmt(date)}${reconduit ? ' (reconduit tacitement)' : ''}`;
+		const valeurs = { date: fmt(date) };
+		return ` ${
+			reconduit
+				? t('— échéance {date} (reconduit tacitement)', valeurs)
+				: t('— échéance {date}', valeurs)
+		}`;
 	}
 
 	/**  Le mandat de syndic ne se reconduit pas : échu, il appelle une AG.
@@ -40,9 +46,12 @@
 	 *   pour un terme ; passé ce terme il a CESSÉ. L'afficher comme une échéance
 	 *   ordinaire — pire, reportée — supprimait de la fiche le seul signal qui
 	 *   demande une décision. */
-	function mandat(date: string | null | undefined, echu: boolean): string {
+	function mandat(date: string | null | undefined, echu: boolean, t: Traduire): string {
 		if (!date) return '';
-		return echu ? ` — mandat échu depuis le ${fmt(date)}` : ` — mandat jusqu'au ${fmt(date)}`;
+		const valeurs = { date: fmt(date) };
+		return ` ${
+			echu ? t('— mandat échu depuis le {date}', valeurs) : t("— mandat jusqu'au {date}", valeurs)
+		}`;
 	}
 
 	export let copropriete: Copropriete;
@@ -60,7 +69,7 @@
 <div class="card carte-fiche">
 	{#if copropriete.adresse}
 		<div class="bloc-adresse">
-			<span class="info-label">Adresse</span>
+			<span class="info-label">{$t('Adresse')}</span>
 			<div class="info-value valeur-adresse">{copropriete.adresse}</div>
 		</div>
 	{/if}
@@ -80,25 +89,25 @@
 		<div class="info-grid">
 			{#if copropriete.numero_immatriculation}
 				<div class="info-item">
-					<span class="info-label">N° immatriculation</span>
+					<span class="info-label">{$t('N° immatriculation')}</span>
 					<span class="info-value info-highlight">{copropriete.numero_immatriculation}</span>
 				</div>
 			{/if}
 			{#if copropriete.nb_lots_principaux}
 				<div class="info-item">
-					<span class="info-label">Lots d'habitation, commerces et bureaux</span>
+					<span class="info-label">{$t("Lots d'habitation, commerces et bureaux")}</span>
 					<span class="info-value">{fmtNombre(copropriete.nb_lots_principaux)}</span>
 				</div>
 			{/if}
 			{#if copropriete.nb_lots_total}
 				<div class="info-item">
-					<span class="info-label">Lots au total</span>
+					<span class="info-label">{$t('Lots au total')}</span>
 					<span class="info-value">{fmtNombre(copropriete.nb_lots_total)}</span>
 				</div>
 			{/if}
 			{#if copropriete.mois_debut_exercice}
 				<div class="info-item">
-					<span class="info-label">Exercice comptable</span>
+					<span class="info-label">{$t('Exercice comptable')}</span>
 					<span class="info-value">{copropriete.exercice_libelle}</span>
 				</div>
 			{/if}
@@ -109,11 +118,12 @@
 		<div class="contrats-grid">
 			{#if copropriete.assurance_compagnie}
 				<div class="info-item">
-					<span class="info-label">🛡️ Assurance</span>
+					<span class="info-label">{$t('🛡️ Assurance')}</span>
 					<span class="info-value">
 						{copropriete.assurance_compagnie}{echeance(
 							copropriete.assurance_echeance,
 							copropriete.assurance_reconduit,
+							$t,
 						)}
 					</span>
 				</div>
@@ -123,12 +133,12 @@
 				      les recopie pas (`syndic_du_contrat` : l'organisation ici, les
 				      gens là-bas). -->
 				<div class="info-item">
-					<span class="info-label">🏢 Syndic</span>
+					<span class="info-label">{$t('🏢 Syndic')}</span>
 					<span class="info-value">
 						<a href="/annuaire#syndic">{copropriete.syndic_cabinet}</a><span
 							class:mandat-echu={copropriete.syndic_echu}
 						>
-							{mandat(copropriete.syndic_echeance, copropriete.syndic_echu)}
+							{mandat(copropriete.syndic_echeance, copropriete.syndic_echu, $t)}
 						</span>
 					</span>
 				</div>
@@ -138,22 +148,22 @@
 
 	{#if batiments.length > 0}
 		<div class="bloc-composition">
-			<p class="info-label label-composition">Composition</p>
+			<p class="info-label label-composition">{$t('Composition')}</p>
 			<div class="table-wrap">
 				<table class="batiment-table">
 					<thead>
 						<tr>
-							<th>Bâtiment</th>
-							<th>Parkings</th>
-							<th>Caves</th>
-							<th>Appartements</th>
-							<th>Loc. commerciaux</th>
+							<th>{$t('Bâtiment')}</th>
+							<th>{$t('Parkings')}</th>
+							<th>{$t('Caves')}</th>
+							<th>{$t('Appartements')}</th>
+							<th>{$t('Loc. commerciaux')}</th>
 						</tr>
 					</thead>
 					<tbody>
 						{#each batiments as b (b.id)}
 							<tr>
-								<td class="batiment">Bât. {b.numero}</td>
+								<td class="batiment">{$t('Bât. {numero}', { numero: b.numero })}</td>
 								<td>{(b.nb_parkings ?? 0) > 0 ? fmtNombre(b.nb_parkings) : '—'}</td>
 								<td>{(b.nb_caves ?? 0) > 0 ? fmtNombre(b.nb_caves) : '—'}</td>
 								<td>{(b.nb_appartements ?? 0) > 0 ? fmtNombre(b.nb_appartements) : '—'}</td>
@@ -164,7 +174,7 @@
 						{/each}
 						{#if hasOrphanLots}
 							<tr>
-								<td class="communs">Communs</td>
+								<td class="communs">{$t('Communs')}</td>
 								<td>{fmtNombre(copropriete.nb_parkings_communs)}</td>
 								<td>—</td>
 								<td>—</td>
@@ -174,7 +184,7 @@
 					</tbody>
 					<tfoot>
 						<tr>
-							<td>Total</td>
+							<td>{$t('Total')}</td>
 							<td>{totalParking > 0 ? totalParking : '—'}</td>
 							<td>{totalCave > 0 ? totalCave : '—'}</td>
 							<td>{totalAppart > 0 ? totalAppart : '—'}</td>

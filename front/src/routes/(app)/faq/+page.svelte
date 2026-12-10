@@ -31,8 +31,9 @@
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { essayer } from '#lib/chargement.ts';
 	import BoutonNouveau from '#lib/components/BoutonNouveau.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
-	$: _pc = getPageConfig($configStore, 'faq', defautsDePage('faq'));
+	$: _pc = getPageConfig($configStore, 'faq', defautsDePage('faq'), $t);
 	$: _siteNom = $siteNomStore;
 
 	let open: Record<number, boolean> = {};
@@ -127,12 +128,12 @@
 
 	async function saveItem() {
 		if (!form.question.trim() || richEmpty(form.reponse)) {
-			toast('error', 'Question et réponse sont obligatoires.');
+			toast('error', $t('Question et réponse sont obligatoires.'));
 			return;
 		}
 		const categorie = categorieSaisie(form);
 		if (!categorie) {
-			toast('error', 'La catégorie est obligatoire.');
+			toast('error', $t('La catégorie est obligatoire.'));
 			return;
 		}
 		saving = true;
@@ -155,11 +156,11 @@
 				const id = editingItem.id;
 				const updated = await faqApi.update(id, payload);
 				items = items.map((i) => (i.id === id ? updated : i));
-				toast('success', 'Élément mis à jour.');
+				toast('success', $t('Élément mis à jour.'));
 			} else {
 				const created = await faqApi.create(payload);
 				items = [...items, created];
-				toast('success', 'Élément ajouté.');
+				toast('success', $t('Élément ajouté.'));
 			}
 			showForm = false;
 		} catch (e) {
@@ -170,11 +171,11 @@
 	}
 
 	async function deleteItem(it: EntreeFaq) {
-		if (!(await confirmer(SUPPRESSION(`« ${it.question} »`)))) return;
+		if (!(await confirmer(SUPPRESSION($t('« {question} »', { question: it.question }))))) return;
 		try {
 			await faqApi.delete(it.id);
 			items = items.filter((i) => i.id !== it.id);
-			toast('info', 'Élément supprimé.');
+			toast('info', $t('Élément supprimé.'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		}
@@ -217,7 +218,7 @@
 			//  une règle du serveur (`categorie_libelle`, #2506), qu'un nom neuf peut
 			//  changer. Le renommage est réservé au conseil, qui lit la liste entière.
 			items = await faqApi.listAll();
-			toast('success', 'Catégorie renommée.');
+			toast('success', $t('Catégorie renommée.'));
 			cancelEditCategory();
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -233,11 +234,12 @@
 	{#if canEdit}
 		{#if !reorderMode}
 			<button class="btn btn-outline page-header-btn" on:click={() => (reorderMode = true)}>
-				<Icon name="move" size={15} /> Réorganiser
+				<Icon name="move" size={15} />
+				{$t('Réorganiser')}
 			</button>
 			<BoutonNouveau
 				ouvert={showForm && !editingItem}
-				libelle={FAQ.libelleNouveau}
+				libelle={$t(FAQ.libelleNouveau)}
 				on:basculer={openNew}
 			/>
 		{/if}
@@ -263,8 +265,8 @@
 		chargement={loading}
 		{erreur}
 		vide={items.length === 0}
-		titreErreur="Impossible d’afficher la FAQ"
-		titreVide="Aucune question pour l'instant"
+		titreErreur={$t('Impossible d’afficher la FAQ')}
+		titreVide={$t("Aucune question pour l'instant")}
 	/>
 {:else if reorderMode}
 	<ReorganisationFaq
@@ -294,8 +296,8 @@
 						class="btn-icon-edit"
 						on:click={saveCategory}
 						disabled={savingCategory}
-						title="Valider"
-						aria-label="Valider"
+						title={$t('Valider')}
+						aria-label={$t('Valider')}
 					>
 						<IconeAction icone="check" />
 					</button>
@@ -303,8 +305,8 @@
 						class="btn-icon-edit"
 						on:click={cancelEditCategory}
 						disabled={savingCategory}
-						title="Annuler"
-						aria-label="Annuler"
+						title={$t('Annuler')}
+						aria-label={$t('Annuler')}
 					>
 						<IconeAction icone="x" />
 					</button>
@@ -315,8 +317,8 @@
 					<button
 						class="btn-icon-edit btn-edit-cat"
 						on:click={() => startEditCategory(categorie)}
-						title="Renommer la catégorie"
-						aria-label="Renommer la catégorie"
+						title={$t('Renommer la catégorie')}
+						aria-label={$t('Renommer la catégorie')}
 					>
 						<IconeAction icone="pencil" />
 					</button>
@@ -352,16 +354,17 @@
 {/if}
 
 <div class="still-need-help card">
-	<strong>Vous ne trouvez pas la réponse ?</strong>
+	<strong>{$t('Vous ne trouvez pas la réponse ?')}</strong>
 	<p>
-		Créez une affaire via la rubrique <a href="/tickets">Affaires</a> et le conseil syndical vous répondra
-		dans les meilleurs délais.
+		{$t('Créez une affaire via la rubrique')}
+		<a href="/tickets">{$t('Affaires')}</a>
+		{$t('et le conseil syndical vous répondra dans les meilleurs délais.')}
 	</p>
 	<p class="renvoi-manuel">
-		<span class="icone-manuel"><Icon name="book-open" size={15} /></span>Le
-		<a href="/manuel-utilisateur.html" target="_blank" rel="noopener">Manuel utilisateur</a>
-		vous guide pas à pas, et existe
-		<a href={manuel.pdfUrl()} target="_blank" rel="noopener">en PDF</a>.
+		<span class="icone-manuel"><Icon name="book-open" size={15} /></span>{$t('Le')}
+		<a href="/manuel-utilisateur.html" target="_blank" rel="noopener">{$t('Manuel utilisateur')}</a>
+		{$t('vous guide pas à pas, et existe')}
+		<a href={manuel.pdfUrl()} target="_blank" rel="noopener">{$t('en PDF')}</a>.
 	</p>
 </div>
 

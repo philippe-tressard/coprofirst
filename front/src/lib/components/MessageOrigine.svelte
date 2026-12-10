@@ -7,12 +7,13 @@
   saisi dans le site. Rien quand il n'y a pas d'original.
 -->
 <script lang="ts">
+	import { t } from '#lib/i18n/index.ts';
 	export let texte: string | null | undefined = null;
 </script>
 
 {#if texte}
 	<details class="message-origine">
-		<summary>Message d'origine</summary>
+		<summary>{$t("Message d'origine")}</summary>
 		{texte}
 	</details>
 {/if}

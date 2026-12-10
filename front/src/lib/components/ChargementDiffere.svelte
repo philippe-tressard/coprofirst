@@ -37,6 +37,7 @@
 	import type { Snippet } from 'svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { MORCEAU_NON_CHARGE } from '#lib/chargement.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** L'`import()` du composant — appelé une fois, au montage. */
 	export let charger: () => Promise<{ default: T }>;
@@ -44,7 +45,8 @@
 	export let contenu: Snippet<[T]>;
 
 	let composant: T | null = null;
-	let erreur = '';
+	/** Le morceau n'a pas pu se charger : le message (`MORCEAU_NON_CHARGE`) se traduit au rendu. */
+	let erreur = false;
 
 	onMount(() => {
 		let actif = true;
@@ -53,7 +55,7 @@
 				if (actif) composant = module.default;
 			},
 			() => {
-				if (actif) erreur = MORCEAU_NON_CHARGE.erreur;
+				if (actif) erreur = true;
 			},
 		);
 		return () => {
@@ -65,7 +67,7 @@
 {#if composant}
 	{@render contenu(composant)}
 {:else if erreur}
-	<EtatListe {erreur} titreErreur={MORCEAU_NON_CHARGE.titre} />
+	<EtatListe erreur={$t(MORCEAU_NON_CHARGE.erreur)} titreErreur={$t(MORCEAU_NON_CHARGE.titre)} />
 {:else}
 	<!--  ⏱ L'attente ne s'annonce qu'au-delà de `--delai-annonce` (12/10/2026) : le morceau
 	      est le plus souvent déjà en cache, et « Chargement… » clignotait une

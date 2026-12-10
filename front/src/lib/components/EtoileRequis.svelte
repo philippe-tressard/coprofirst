@@ -37,6 +37,7 @@
     <label for="titre">Titre<EtoileRequis vide={!titre.trim()} /></label>
 -->
 <script lang="ts">
+	import { t } from '#lib/i18n/index.ts';
 	/**  Le champ est-il VIDE ? C'est la seule question posée.
 	 *
 	 *   ⚠️ L'appelant décide ce que « vide » veut dire pour lui : une chaîne
@@ -55,7 +56,7 @@
       ligne — le texte de rechange « obligatoire » se retrouvait alors annoncé
       comme un bloc. Mesuré par le test de navigateur, pas deviné. -->
 <span class="requis" class:requis--vide={vide}>
-	<span aria-hidden="true">*</span><span class="sr-only">obligatoire</span>
+	<span aria-hidden="true">*</span><span class="sr-only">{$t('obligatoire')}</span>
 </span>
 
 <style>

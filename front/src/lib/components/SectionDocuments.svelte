@@ -62,6 +62,7 @@
 	import ListeDocuments from '#lib/components/ListeDocuments.svelte';
 	import { basculer } from '#lib/accordeon.ts';
 	import type { Document } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Le titre affiché, emoji compris — la page reste maîtresse de son vocabulaire. */
 	export let titre: string;
@@ -69,7 +70,8 @@
 	/**  Non vide = on n'a PAS pu charger. Distinct de « chargé et vide » : c'est
 	 *   toute la raison de ce lot (#522). */
 	export let erreur = '';
-	export let messageVide = 'Aucun document ajouté.';
+	/** Sans lui : « Aucun document ajouté. », traduit au rendu. */
+	export let messageVide: string | undefined = undefined;
 	/** Le lecteur peut-il ajouter, corriger et supprimer ? (conseil syndical) */
 	export let peutModifier = false;
 	/** L'URL de téléchargement — construite par la page, qui connaît son client API. */
@@ -101,7 +103,7 @@
 		      règle XSS, pour rien. -->
 		<h2 class="section-title">{titre}</h2>
 		{#if peutModifier}
-			<button class="btn btn-sm" on:click={onAjouter}>+ Ajouter</button>
+			<button class="btn btn-sm" on:click={onAjouter}>+ {$t('Ajouter')}</button>
 		{/if}
 	</div>
 
@@ -123,7 +125,12 @@
 	      position dans la page. -->
 	<slot name="formulaire" />
 
-	<EtatListe compact {erreur} vide={documents.length === 0} {messageVide}>
+	<EtatListe
+		compact
+		{erreur}
+		vide={documents.length === 0}
+		messageVide={messageVide ?? $t('Aucun document ajouté.')}
+	>
 		{#each documents as doc (doc.id)}
 			{@const pieces = annexesDe(doc)}
 			{@const depliable = !!doc.description || pieces.length > 0}
@@ -143,28 +150,28 @@
 					on:toggle={() => (deplie = basculer(deplie, doc.id))}
 				>
 					<svelte:fragment slot="actions">
-						<BoutonLien ancre="doc-{doc.id}" quoi="le document" />
+						<BoutonLien ancre="doc-{doc.id}" quoi={$t('le document')} />
 						<LienAction
 							href={urlTelechargement(doc)}
 							icone="arrow-down"
-							mot="Télécharger"
-							titre="Télécharger"
-							libelle="Télécharger le document"
+							mot={$t('Télécharger')}
+							titre={$t('Télécharger')}
+							libelle={$t('Télécharger le document')}
 							telecharger
 						/>
 						{#if peutModifier}
 							<button
 								class="btn-icon-edit"
-								aria-label="Modifier"
-								title="Modifier"
+								aria-label={$t('Modifier')}
+								title={$t('Modifier')}
 								on:click|stopPropagation={() => onModifier(doc)}
 							>
 								<IconeAction icone="pencil" />
 							</button>
 							<button
 								class="btn-icon-danger"
-								aria-label="Supprimer"
-								title="Supprimer"
+								aria-label={$t('Supprimer')}
+								title={$t('Supprimer')}
 								on:click|stopPropagation={() => onSupprimer(doc.id)}
 							>
 								<IconeAction icone="trash-2" />

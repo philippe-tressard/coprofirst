@@ -23,6 +23,7 @@
 -->
 <script lang="ts">
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 	/** La valeur vient-elle de l'autre source ? Faux = la saisie sert encore. */
 	export let active = false;
 	/** Ce qui fait foi, en toutes lettres : « contrat de syndic ». */
@@ -31,13 +32,20 @@
 	export let ou = '';
 	/** Ce qu'on dit quand la saisie sert encore. */
 	export let repli = '';
+	/** ℹ️ hors du balisage : le contrôle du catalogue y lit une lettre (U+2139). */
+	const INFO = 'ℹ️';
 </script>
 
 <span class="aide">
 	{#if active}
-		&#x1F517; Vient du <strong>{origine}</strong>{#if ou}{SEPARATEUR.tiret}se change dans {ou}{/if}.
+		🔗 {$t('Vient du')} <strong>{origine}</strong>{#if ou}{SEPARATEUR.tiret}{$t(
+				'se change dans {ou}',
+				{
+					ou,
+				},
+			)}{/if}.
 	{:else}
-		&#x2139;&#xFE0F; {repli}
+		{INFO} {repli}
 	{/if}
 </span>
 

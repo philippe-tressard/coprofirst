@@ -35,7 +35,9 @@
  * `node scripts/check-init-prestataires.mjs --selftest`.
  */
 
+import { get } from 'svelte/store';
 import { anneeDe, moisDe } from './date.ts';
+import { t as traduction, type Traduire } from '#lib/i18n/index.ts';
 
 /**
  * Au-delà, on ne pré-remplit pas : une maintenance mensuelle ferait douze cartes
@@ -374,24 +376,38 @@ export function planifier(
  *
  * Il vit ici et non dans la page parce que c'est la contrepartie du plafond :
  * une décision qui écarte silencieusement se lit comme une absence de matière.
+ *
+ * La traduction `t` est reçue de l'écran (`$t`, au geste) ; à défaut — l'autotest
+ * `check-init-prestataires.mjs`, sous Node —, celle de la langue appliquée, lue à
+ * l'appel (le français tant que rien n'en a posé d'autre), jamais à la portée du module.
  */
-export function resumePlan(plan: Plan, exercice: number): string {
+export function resumePlan(plan: Plan, exercice: number, t: Traduire = get(traduction)): string {
 	const parts: string[] = [];
-	if (plan.ignores > 0) parts.push(`${plan.ignores} existant(s) ignoré(s)`);
+	if (plan.ignores > 0) parts.push(t('{n} existant(s) ignoré(s)', { n: plan.ignores }));
 	if (plan.horsPlafond.length > 0) {
-		const detail = plan.horsPlafond.map((h) => `${h.titre} (${h.parAn}/an)`).join(', ');
+		const detail = plan.horsPlafond
+			.map((h) => t('{titre} ({n}/an)', { titre: h.titre, n: h.parAn }))
+			.join(', ');
 		parts.push(
-			`${plan.horsPlafond.length} écarté(s) au-delà de ${OCCURRENCES_MAX_AN}/an : ${detail}`,
+			t('{n} écarté(s) au-delà de {max}/an : {detail}', {
+				n: plan.horsPlafond.length,
+				max: OCCURRENCES_MAX_AN,
+				detail,
+			}),
 		);
 	}
-	if (plan.sansFrequence > 0) parts.push(`${plan.sansFrequence} sans fréquence exploitable`);
-	if (plan.echus > 0) parts.push(`${plan.echus} contrat(s) échu(s) écarté(s)`);
+	if (plan.sansFrequence > 0)
+		parts.push(t('{n} sans fréquence exploitable', { n: plan.sansFrequence }));
+	if (plan.echus > 0) parts.push(t('{n} contrat(s) échu(s) écarté(s)', { n: plan.echus }));
 
 	if (plan.aCreer.length === 0) {
 		return parts.length === 0
-			? `Aucune source de maintenance récurrente pour ${exercice}.`
-			: `Rien à créer pour ${exercice} — ${parts.join(' · ')}.`;
+			? t('Aucune source de maintenance récurrente pour {annee}.', { annee: exercice })
+			: t('Rien à créer pour {annee} — {detail}.', { annee: exercice, detail: parts.join(' · ') });
 	}
-	const entete = `Créer ${plan.aCreer.length} visite(s) prestataire pour ${exercice} (affaires Entretien) ?`;
+	const entete = t('Créer {n} visite(s) prestataire pour {annee} (affaires Entretien) ?', {
+		n: plan.aCreer.length,
+		annee: exercice,
+	});
 	return parts.length === 0 ? entete : `${entete}\n(${parts.join('\n')})`;
 }

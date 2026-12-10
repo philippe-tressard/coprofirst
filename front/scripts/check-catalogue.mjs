@@ -19,8 +19,8 @@
  *     (`api/app/contrat/glossaire.json`, servi par `GET /glossaire`, #3296) — lu ici
  *     comme un fichier du dépôt, jamais copié dans le front ;
  *  5. une clé traduite dans deux domaines, ou un domaine absent du catalogue publié ;
- *  6. du texte écrit en dur dans une ZONE TRADUITE (`ZONES`) — les lots suivants
- *     l'étendent écran par écran ;
+ *  6. du texte écrit en dur dans une ZONE TRADUITE — toute route hors `EN_ATTENTE`, et ce
+ *     qu'elle importe —, balisage, attribut lu ou toast ;
  *  7. le rendu serveur asynchrone, qui mêlerait la langue de deux requêtes
  *     (`renduAsynchrone`).
  *
@@ -31,16 +31,20 @@
  * Lancer : node scripts/check-catalogue.mjs [--selftest]
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, posix, relative, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
 	appelsDeTraduction,
-	casCatalogue,
+	codesDeRefusInconnus,
 	estCatalogueTraduit,
 	fautesDuCatalogue,
+	fichiersAtteints,
+	modulesImportes,
 	renduAsynchrone,
 	texteEnDur,
+	toastsEnDur,
 } from './lib-catalogue.mjs';
+import { casCatalogue } from './lib-catalogue-cas.mjs';
 import { lecteur } from './tables-clients.lecture.mjs';
 
 const FRONT = fileURLToPath(new URL('../', import.meta.url));
@@ -52,91 +56,53 @@ const lire = (chemin) => readFileSync(join(FRONT, chemin), 'utf8');
 const valeur = lecteur(lire);
 
 /**
- * Les ZONES TRADUITES : tout ce qui s'y lit passe par `$t(…)`. Un dossier (`/` final)
- * couvre ses fichiers. Lot 4 : l'habillage commun et les écrans sans session ; les lots
- * 5 et 6 (#3300, #3301) ajoutent les leurs.
+ * Les ZONES TRADUITES se déclarent par leurs ROUTES : tout `routes/` l'est, sauf les
+ * dossiers EN ATTENTE ci-dessous, et chaque composant ou module qu'une route traduite
+ * importe, de proche en proche, l'est aussi (`fichiersAtteints`, #3300) — un composant
+ * neuf posé dans un écran traduit l'est d'office, sans liste à tenir. Tout ce qui s'y
+ * lit passe par `$t(…)` ; un texte qui reste en français le dit par `lang="fr"`.
+ *
+ * Une entrée en attente dit qui la lèvera ; une entrée dont le dossier n'existe plus
+ * fait échouer.
  */
-const ZONES = [
-	'routes/+layout.svelte',
-	'routes/(app)/+layout.svelte',
-	'routes/+error.svelte',
-	'routes/auth/',
-	'lib/components/Nav.svelte',
-	'lib/components/PiedDePage.svelte',
-	'lib/components/MajDisponible.svelte',
-	'lib/components/BandeauInstallation.svelte',
-	'lib/components/EnteteAuthentification.svelte',
-	'lib/components/ChampMotDePasse.svelte',
-	'lib/components/ChangementMotDePasse.svelte',
-	'lib/components/PasswordStrength.svelte',
-	'lib/components/LiensGuide.svelte',
-	'lib/components/EncartAppIos.svelte',
-	'lib/components/AiguillageCopropriete.svelte',
-	'lib/components/ChoixLangue.svelte',
-];
+const EN_ATTENTE = {
+	'routes/(app)/admin/': 'lot 6 (#3301) : administration',
+	'routes/(app)/espace-cs/': 'lot 6 (#3301) : Espace CS',
+	'routes/(app)/prestataires/': 'lot 6 (#3301) : prestataires',
+	'routes/point-cs/': 'lot 6 (#3301) : le point du conseil, ouvert par lien',
+	'routes/mentions-legales/': 'le cadre juridique reste en français (#3299) jusqu’à #3303',
+	'routes/politique-de-confidentialite/':
+		'le cadre juridique reste en français (#3299) jusqu’à #3303',
+};
 
-/**
- * Les appels à clé NON littérale admis, et la source de leurs clés possibles — lue,
- * jamais recopiée. Une déclaration qui ne sert plus fait échouer.
- */
-const DYNAMIQUES = [
-	{
-		fichier: 'lib/components/Nav.svelte',
-		raison:
-			'le libellé de menu par défaut d’une page (`navLabel` de `#lib/pages`) ; ' +
-			'celui qu’une copropriété a réécrit reste dans sa langue',
-		cles: () =>
-			[
-				...readFileSync(join(SOURCE, 'lib', 'pages.ts'), 'utf8').matchAll(/navLabel:\s*'([^']+)'/g),
-			].map((m) => m[1]),
-	},
-	{
-		fichier: 'lib/components/PiedDePage.svelte',
-		raison:
-			'le libellé et l’infobulle des liens du pied de page (`ELEMENTS_PIED`, #lib/piedDePage)',
-		cles: () =>
-			valeur('src/lib/piedDePage.ts', 'ELEMENTS_PIED', true, ['[].lien.cible'])
-				.filter((e) => e.lien)
-				.flatMap((e) => [e.libelle, e.lien.infobulle].filter(Boolean)),
-	},
-	{
-		fichier: 'lib/components/BandeauInstallation.svelte',
-		raison:
-			'le texte du bandeau « installation suspendue », écrit une fois (#lib/bandeaux-installation)',
-		cles: () =>
-			Object.values(valeur('src/lib/bandeaux-installation.ts', 'BANDEAU_SUSPENDUE', true)),
-	},
-	{
-		fichier: 'routes/+error.svelte',
-		raison:
-			'le titre et la phrase d’une page d’erreur (#lib/erreur-page) ; un message propre ' +
-			'à la route reste dans sa langue',
-		cles: () =>
-			[
-				...Object.values(valeur('src/lib/erreur-page.ts', 'PAR_STATUT', false)),
-				valeur('src/lib/erreur-page.ts', 'SERVEUR', false),
-				valeur('src/lib/erreur-page.ts', 'DEMANDE', false),
-			].flatMap((e) => [e.titre, e.phrase]),
-	},
-	{
-		fichier: 'routes/auth/inscription/+page.svelte',
-		raison: 'le libellé des profils offerts à l’inscription (`STATUTS_INSCRIPTION`, #lib/roles)',
-		cles: () => {
-			const attributs = valeur('src/lib/roles.ts', 'ATTRIBUTS_STATUT', true);
-			return valeur('src/lib/roles.ts', 'STATUTS_INSCRIPTION', true).map(
-				(s) => attributs[s].libelle,
-			);
-		},
-	},
-];
-
-/** Une traduction égale à sa clé, voulue : la raison dit pourquoi. */
+/** Une traduction égale à sa clé, voulue : la raison dit pourquoi. Les domaines du
+ *  lot 5 et suivants déclarent les leurs dans `catalogue-dynamiques/<domaine>.mjs`
+ *  (`export const IDENTIQUES`). */
 const IDENTIQUES = {
 	FAQ: 'sigle employé tel quel en anglais',
 	Notifications: 'même mot dans les deux langues',
 	Menu: 'même mot dans les deux langues',
 	Email: 'même mot dans les deux langues',
 };
+
+/**
+ * Les appels à clé NON littérale admis, et la source de leurs clés possibles — lue,
+ * jamais recopiée. Une déclaration qui ne sert plus fait échouer. Une par domaine, dans
+ * `catalogue-dynamiques/<domaine>.mjs` (#3300) : chaque module exporte
+ * `declarations({ lire, valeur, SOURCE })` → `[{ fichier, raison, cles: () => [clé] }]`.
+ */
+const DOSSIER_DYNAMIQUES = fileURLToPath(new URL('./catalogue-dynamiques/', import.meta.url));
+const DYNAMIQUES = [];
+for (const nom of readdirSync(DOSSIER_DYNAMIQUES)
+	.filter((n) => n.endsWith('.mjs'))
+	.sort()) {
+	const module = await import(pathToFileURL(join(DOSSIER_DYNAMIQUES, nom)).href);
+	DYNAMIQUES.push(...(module.declarations?.({ lire, valeur, SOURCE }) ?? []));
+	for (const [cle, raison] of Object.entries(module.IDENTIQUES ?? {})) {
+		if (cle in IDENTIQUES) throw new Error(`IDENTIQUES : « ${cle} » déclarée deux fois (${nom})`);
+		IDENTIQUES[cle] = raison;
+	}
+}
 
 const cas = [];
 function verifier(titre, obtenu, attendu) {
@@ -152,9 +118,10 @@ if (process.argv.includes('--selftest')) {
 		console.error(
 			`\n✗ ${c.titre}\n  attendu : ${JSON.stringify(c.attendu)}\n  obtenu  : ${JSON.stringify(c.obtenu)}`,
 		);
-	if (echecs.length) process.exit(1);
-	console.log(`\n✓ selftest : ${cas.length} cas, tous vérifiés.`);
-	process.exit(0);
+	if (!echecs.length) console.log(`\n✓ selftest : ${cas.length} cas, tous vérifiés.`);
+	//  Quitter après l'écriture : `process.exit` seul couperait une sortie envoyée dans un tube.
+	await new Promise((fin) => process.stdout.write('', () => process.stderr.write('', fin)));
+	process.exit(echecs.length ? 1 : 0);
 }
 
 function fichiers(dir) {
@@ -212,23 +179,50 @@ fautes.push(
 	}),
 );
 
-//  Les zones traduites : chacune existe, et rien ne s'y lit en dur.
+//  Les zones traduites : les routes hors attente, et ce qu'elles importent.
+for (const dossier of Object.keys(EN_ATTENTE))
+	if (!existsSync(join(SOURCE, dossier)))
+		fautes.push(`EN_ATTENTE : « ${dossier} » n'existe plus — retirer l'entrée`);
+const parChemin = new Map(
+	fichiers(SOURCE).map((f) => [relative(SOURCE, f).split(sep).join('/'), f]),
+);
+function resoudre(depuis, module) {
+	let base;
+	if (module.startsWith('#lib/')) base = `lib/${module.slice(5)}`;
+	else if (module.startsWith('.')) base = posix.join(posix.dirname(depuis), module);
+	else return null;
+	return [base, `${base}.ts`, `${base}.svelte`, `${base}/index.ts`].find((c) => parChemin.has(c));
+}
+const dependances = (rel) =>
+	estCatalogueTraduit(rel)
+		? []
+		: modulesImportes(readFileSync(parChemin.get(rel), 'utf8'))
+				.map((m) => resoudre(rel, m))
+				.filter(Boolean);
+const racines = [...parChemin.keys()].filter(
+	(rel) => rel.startsWith('routes/') && !Object.keys(EN_ATTENTE).some((d) => rel.startsWith(d)),
+);
 let zonesLues = 0;
-for (const zone of ZONES) {
-	const absolu = join(SOURCE, zone);
-	if (!existsSync(absolu)) {
-		fautes.push(`zone traduite « ${zone} » introuvable`);
-		continue;
-	}
-	const liste = zone.endsWith('/')
-		? fichiers(absolu).filter((f) => f.endsWith('.svelte'))
-		: [absolu];
-	for (const f of liste) {
-		zonesLues += 1;
-		const rel = relative(SOURCE, f).split(sep).join('/');
-		for (const e of texteEnDur(readFileSync(f, 'utf8')))
+for (const rel of [...fichiersAtteints(racines, dependances)].sort()) {
+	if (estCatalogueTraduit(rel)) continue;
+	const source = readFileSync(parChemin.get(rel), 'utf8');
+	zonesLues += 1;
+	if (rel.endsWith('.svelte'))
+		for (const e of texteEnDur(source))
 			fautes.push(`${rel}:${e.ligne} : texte en dur dans une zone traduite — « ${e.texte} »`);
-	}
+	for (const e of toastsEnDur(source))
+		fautes.push(`${rel}:${e.ligne} : toast écrit en dur dans une zone traduite — « ${e.texte} »`);
+}
+
+//  Les refus reconnus par leur code (`#lib/api/refus`) : chaque code existe au catalogue des
+//  messages de l'API, qui le sert (#3297, #3300).
+{
+	const servis = JSON.parse(
+		readFileSync(join(FRONT, '..', 'api', 'app', 'utils', 'messages_api.json'), 'utf8'),
+	);
+	const reconnus = valeur('src/lib/api/refus.ts', 'REFUS', true);
+	for (const f of codesDeRefusInconnus(reconnus, servis.messages ?? {})) fautes.push(f);
+	if (!Object.keys(reconnus).length) fautes.push('cas zéro : aucun code lu dans `#lib/api/refus`');
 }
 
 if (renduAsynchrone(readFileSync(join(FRONT, 'vite.config.ts'), 'utf8')))
@@ -258,11 +252,13 @@ if (fautes.length) {
 			'\n  ses termes de copropriété viennent du glossaire (`GET /glossaire`). Voir l’en-tête' +
 			'\n  de `scripts/check-catalogue.mjs`.\n',
 	);
-	process.exit(1);
-}
-console.log(
-	`✓ Catalogue : ${utilisees.length} emploi(s) de ${new Set(utilisees.map((u) => u.cle)).size} clé(s) ` +
-		`dans ${lus} fichier(s), ${Object.keys(fusion).length} traduction(s) en ${Object.keys(domaines).length} ` +
-		`domaine(s), ${zonesLues} fichier(s) de zone traduite sans texte en dur, glossaire de ` +
-		`${Object.keys(glossaire).length} terme(s) respecté.`,
-);
+	//  `process.exitCode`, jamais `process.exit(1)` : une sortie envoyée dans un tube
+	//  s'écrit de façon asynchrone, et `exit` la coupait — 95 fautes lues sur 195 (#3300).
+	process.exitCode = 1;
+} else
+	console.log(
+		`✓ Catalogue : ${utilisees.length} emploi(s) de ${new Set(utilisees.map((u) => u.cle)).size} clé(s) ` +
+			`dans ${lus} fichier(s), ${Object.keys(fusion).length} traduction(s) en ${Object.keys(domaines).length} ` +
+			`domaine(s), ${zonesLues} fichier(s) de zone traduite sans texte en dur, glossaire de ` +
+			`${Object.keys(glossaire).length} terme(s) respecté.`,
+	);

@@ -32,6 +32,7 @@
 	import { lots as lotsApi, type TableauDesCharges } from '#lib/api/index.ts';
 	import { essayer } from '#lib/chargement.ts';
 	import { fmtNombre, fmtPartEnPourcent } from '#lib/utils.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	const VIDE: TableauDesCharges = { colonnes: [], lignes: [], non_appelees: [] };
 	let tableau: TableauDesCharges = VIDE;
@@ -61,7 +62,7 @@
 
 {#if erreur}
 	<p class="aide" role="alert">
-		Le tableau de vos charges n’a pas pu être chargé : {erreur}
+		{$t('Le tableau de vos charges n’a pas pu être chargé : {erreur}', { erreur })}
 	</p>
 {:else if tableau.lignes.length || tableau.non_appelees.length}
 	<section
@@ -70,24 +71,28 @@
 		class:en-blocs={tableau.colonnes.length > 2}
 		aria-labelledby="titre-mes-charges"
 	>
-		<h2 id="titre-mes-charges" class="section-title">Mes charges selon le règlement</h2>
+		<h2 id="titre-mes-charges" class="section-title">
+			{$t('Mes charges selon le règlement')}
+		</h2>
 		<p class="aide">
 			{plusieurs
-				? 'Votre part de chaque clé de charges, lot par lot, et le total pour l’ensemble de vos lots.'
-				: 'Votre part de chaque clé de charges.'}
+				? $t(
+						'Votre part de chaque clé de charges, lot par lot, et le total pour l’ensemble de vos lots.',
+					)
+				: $t('Votre part de chaque clé de charges.')}
 		</p>
 
 		<div class="table-wrap vue-tableau">
 			<table class="table charges">
 				<thead>
 					<tr>
-						<th scope="col">Clé de charges</th>
+						<th scope="col">{$t('Clé de charges')}</th>
 						{#each tableau.colonnes as col (col.lot_id)}
 							<th scope="col" class="nombre" class:surligne={$lotSurligne === col.lot_id}>
 								{col.nom}
 							</th>
 						{/each}
-						{#if plusieurs}<th scope="col" class="nombre">Total</th>{/if}
+						{#if plusieurs}<th scope="col" class="nombre">{$t('Total')}</th>{/if}
 						<th scope="col" class="nombre">%</th>
 					</tr>
 				</thead>
@@ -98,10 +103,10 @@
 								<span class="cle">{l.libelle}</span>
 								{#if l.description}<span class="finance">{l.description}</span>{/if}
 								{#if l.libelle_syndic}<span class="finance">
-										Sur l’appel de fonds : {l.libelle_syndic}
+										{$t('Sur l’appel de fonds : {libelle}', { libelle: l.libelle_syndic })}
 									</span>{/if}
 								{#if l.nb_lots > 1}<span class="contributeurs">
-										{fmtNombre(l.nb_lots)} lots y contribuent
+										{$t('{n} lots y contribuent', { n: fmtNombre(l.nb_lots) })}
 									</span>{/if}
 							</th>
 							{#each tableau.colonnes as col (col.lot_id)}
@@ -134,11 +139,14 @@
 		{#if tableau.non_appelees.length}
 			<details class="non-appelees">
 				<summary>
-					Prévues au règlement, non appelées actuellement ({tableau.non_appelees.length})
+					{$t('Prévues au règlement, non appelées actuellement ({n})', {
+						n: tableau.non_appelees.length,
+					})}
 				</summary>
 				<p class="aide">
-					Le syndic n’appelle pas ces clés en ce moment : elles ne figurent pas sur votre appel de
-					fonds. Votre part, celle de l’acte, reste la même le jour où il les appelle.
+					{$t(
+						'Le syndic n’appelle pas ces clés en ce moment : elles ne figurent pas sur votre appel de fonds. Votre part, celle de l’acte, reste la même le jour où il les appelle.',
+					)}
 				</p>
 				<ul class="blocs">
 					{#each tableau.non_appelees as l (l.cle)}
@@ -151,10 +159,10 @@
 		{#each notes as l (l.cle)}
 			<p class="aide note"><Icon name="file-text" size={16} />« {l.libelle} » : {l.note}</p>
 		{/each}
-		<p class="aide note"><Icon name="help-circle" size={16} />{AVIS_CHARGES}</p>
+		<p class="aide note"><Icon name="help-circle" size={16} />{$t(AVIS_CHARGES)}</p>
 		<p class="aide note">
-			<Icon name="mail" size={16} />Une question sur un montant ?
-			<a href={FICHE_DU_SYNDIC}>Contacter le syndic</a>
+			<Icon name="mail" size={16} />{$t('Une question sur un montant ?')}
+			<a href={FICHE_DU_SYNDIC}>{$t('Contacter le syndic')}</a>
 		</p>
 	</section>
 {/if}

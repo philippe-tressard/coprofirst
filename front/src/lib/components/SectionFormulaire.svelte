@@ -55,6 +55,8 @@
 	import { membre } from '#lib/accordeon.ts';
 	import EtoileRequis from './EtoileRequis.svelte';
 	import ContenuBadge from './ContenuBadge.svelte';
+	import { titreSection } from '#lib/entites/types.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Intitulé de la section — ex. « Diffusion ». Vide : aucun titre, mais la
 	    séparation reste, ce qui sert aux groupes évidents (le titre d'un objet). */
@@ -187,6 +189,9 @@
 	$: ouverte = !pliable || valeurModifiee || ouverteParLUtilisateur;
 	$: replialbe = pliable && ouverte && !valeurModifiee;
 	const idContenu = `sect-${Math.random().toString(36).slice(2, 9)}`;
+	//  Un libellé de `SECTIONS_LIBELLE` se traduit ici ; un intitulé libre arrive
+	//  traduit par l'appelant (#3300).
+	$: titreAffiche = titreSection(titre, $t);
 </script>
 
 <section
@@ -198,17 +203,19 @@
 	{#if inactive}
 		<div class="section-pliee section-inactive" aria-disabled="true">
 			<span class="section-titre section-titre-plie">
-				<span aria-hidden="true">&#x1F512;</span><span
+				<span aria-hidden="true">🔒</span><span
 					class="section-titre-texte"
 					id={idTitre || undefined}
 				>
-					{titre}
+					{titreAffiche}
 				</span>
 			</span>
 			<!--  La pastille de résumé, en GRIS : même place et même forme que
 			      « sans date », pour dire qu'il n'y a rien à ouvrir ici. -->
-			<span class="badge badge-gray section-resume">sans objet</span>
-			<span class="section-motif">{inactive}</span>
+			<span class="badge badge-gray section-resume">{$t('sans objet')}</span>
+			<!--  Le motif vient de la déclaration de l'entité (`motifInactif`), en
+			      français : il se traduit au rendu (#3300). -->
+			<span class="section-motif">{$t(inactive)}</span>
 		</div>
 	{:else if pliable && !ouverte}
 		<!--  🔴 Un vrai `<button>`, et non un `<div role="button">` : il faut le
@@ -229,7 +236,7 @@
 					class="section-titre-texte"
 					id={idTitre || undefined}
 				>
-					{titre}{#if requis}<EtoileRequis vide={!rempli} />{/if}
+					{titreAffiche}{#if requis}<EtoileRequis vide={!rempli} />{/if}
 				</span>
 			</span>
 			<span class="badge badge-green section-resume">
@@ -252,7 +259,7 @@
 			id={idTitre || undefined}
 		>
 			{#if icone}<Icon name={icone} size={15} />{/if}<span class="section-titre-texte">
-				{titre}{#if requis}<EtoileRequis vide={!rempli} />{/if}
+				{titreAffiche}{#if requis}<EtoileRequis vide={!rempli} />{/if}
 			</span>
 			{#if badge}<span
 					class="badge section-badge"
@@ -274,7 +281,7 @@
 					class="section-replier"
 					aria-expanded="true"
 					aria-controls={idContenu}
-					aria-label="Replier la section {titre}"
+					aria-label={$t('Replier la section {titre}', { titre: titreAffiche })}
 					on:click={() => (ouverteParLUtilisateur = false)}
 				>
 					<span class="chev-haut"><Icon name="chevron-down" size={20} /></span>

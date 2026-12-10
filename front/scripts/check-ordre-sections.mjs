@@ -40,6 +40,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { titresDeLaSource, titresParEntite } from './lib-titres-entites.mjs';
+import { attributsEnClair } from './lib-vocabulaire.mjs';
 
 const RACINE = 'src';
 
@@ -231,7 +232,9 @@ function finBaliseOuvrante(src, debut) {
 /**  Les sections d'une source, dans l'ordre du fichier, avec leur rang.
  *
  *   PURE : c'est ce qui la rend éprouvable par `--selftest`, sans arborescence. */
-export function sectionsDe(source, titresEntite = {}) {
+export function sectionsDe(brut, titresEntite = {}) {
+	//  Un intitulé traduit (`titre={$t('Suivi')}`, #3300) se lit comme en clair.
+	const source = attributsEnClair(brut);
 	const trouvees = [];
 	//  L'élément `<ChampsCommuns …>` : on lit ses props, on saute son contenu.
 	const zonesIgnorees = [];
@@ -362,6 +365,13 @@ if (process.argv.includes('--selftest')) {
 		'<ChampsCommuns avecOptions avecWorkflow><svelte:fragment slot="workflow">' +
 			'<SectionFormulaire titre="Périmètre" /></svelte:fragment></ChampsCommuns>',
 		0,
+	);
+	//  🔴 #3300 : un intitulé passé par le catalogue restait invisible, et son
+	//  désordre passait au vert.
+	t(
+		'un intitulé traduit se lit comme en clair',
+		"<SectionFormulaire titre={$t('Diffusion')} /><SectionFormulaire titre={$t('Suivi')} />",
+		1,
 	);
 	//  Un titre inconnu — « Catégorie », « Format » — n'est pas classé.
 	t('un intitulé inconnu est ignoré', '<SectionFormulaire titre="Catégorie" />', 0);

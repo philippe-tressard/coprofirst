@@ -23,6 +23,7 @@
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
 	import { FREQUENCES } from '#lib/prestataires.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let frequenceType: string | null | undefined = '';
 	export let frequenceValeur: number | string | null | undefined = null;
@@ -40,26 +41,30 @@
 	$: frequenceType = choix;
 	$: unite = FREQUENCES.find((f) => f.val === frequenceType);
 	$: if (unite && !unite.nombre) frequenceValeur = 1;
+	//  Les libellés de `FREQUENCES` se traduisent au rendu ; la valeur (`val`) ne bouge pas.
+	$: optionsFrequence = FREQUENCES.map((f) => ({ ...f, label: $t(f.label) }));
 </script>
 
 {#if duContrat}
 	<p class="aide frequence">
-		Fréquence : {duContrat.frequence_libelle || 'aucune'}{SEPARATEUR.tiret}celle du contrat.
+		{$t('Fréquence : {frequence}', {
+			frequence: duContrat.frequence_libelle || $t('aucune'),
+		})}{SEPARATEUR.tiret}{$t('celle du contrat.')}
 	</p>
 {:else}
 	<div class="form-grid form-grid-2 frequence">
 		<!--  Cinq valeurs : des pastilles (#1329), « Aucune » pour la valeur vide. -->
 		<ChoixPastilles
-			options={FREQUENCES}
+			options={optionsFrequence}
 			bind:valeur={choix}
-			tous="Aucune"
-			libelle="Fréquence"
+			tous={$t('Aucune')}
+			libelle={$t('Fréquence')}
 			libelleVisible
 			defilante={false}
 		/>
 		{#if unite?.nombre}
 			<div class="field">
-				<label for="{idPrefixe}-valeur">{unite.nombre}</label>
+				<label for="{idPrefixe}-valeur">{$t(unite.nombre)}</label>
 				<input id="{idPrefixe}-valeur" type="number" min="1" bind:value={frequenceValeur} />
 			</div>
 		{/if}

@@ -22,6 +22,7 @@
 	import { codesPremierNiveau, tousLesPerimetres } from '#lib/perimetres/index.ts';
 	import { perimetresStore } from '#lib/stores/perimetres.ts';
 	import { relire } from '#lib/utils.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	//  ⚠️ `$perimetresStore` n'est pas lu : il dit à Svelte que ce calcul dépend de
 	//  l'arbre, que les fonctions lisent dans un état de MODULE (#947, même ligne que
@@ -39,7 +40,7 @@
 </script>
 
 {#if batiments.length > 0}
-	<p class="graphique-legende legende-batiments" aria-label="Couleur de chaque bâtiment">
+	<p class="graphique-legende legende-batiments" aria-label={$t('Couleur de chaque bâtiment')}>
 		{#each batiments as b (b.code)}
 			<span class="graphique-cle">
 				<span class="graphique-pastille" style="background:{b.couleur}" aria-hidden="true"></span>

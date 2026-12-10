@@ -1,6 +1,8 @@
 import { signalements as signalementsApi, type CibleSignalement } from '#lib/api/index.ts';
 import { tenter } from '#lib/erreurs.ts';
 import { demander } from '#lib/saisie.ts';
+import { get } from 'svelte/store';
+import { t as traduction } from '#lib/i18n/index.ts';
 
 /**
  * **Signaler un contenu au conseil syndical** — demander le motif, l'envoyer,
@@ -32,16 +34,18 @@ export async function signaler(
 	cibleId: number,
 	apres?: () => void,
 ): Promise<void> {
+	//  Au geste (le clic sur 🚩) : la langue est posée (`#lib/i18n`).
+	const t = get(traduction);
 	const motif = await demander({
-		titre: 'Signaler au conseil syndical',
-		message: 'Le motif sera transmis au conseil syndical, avec le contenu concerné.',
-		libelle: 'Pourquoi signalez-vous ce contenu ?',
-		placeholder: 'Propos déplacés, information fausse, publication en double…',
-		libelleValider: 'Signaler',
+		titre: t('Signaler au conseil syndical'),
+		message: t('Le motif sera transmis au conseil syndical, avec le contenu concerné.'),
+		libelle: t('Pourquoi signalez-vous ce contenu ?'),
+		placeholder: t('Propos déplacés, information fausse, publication en double…'),
+		libelleValider: t('Signaler'),
 	});
 	if (motif === null) return;
 	await tenter(async () => {
 		await signalementsApi.creer(cibleType, cibleId, motif);
 		apres?.();
-	}, 'Signalement transmis au conseil syndical');
+	}, t('Signalement transmis au conseil syndical'));
 }

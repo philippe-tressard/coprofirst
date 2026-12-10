@@ -46,6 +46,7 @@
 	//  ⏱ La boîte de validation attend le geste « Valider » (#1844).
 	import ChargementDiffere from '#lib/components/ChargementDiffere.svelte';
 	import SectionRepliee from '#lib/components/SectionRepliee.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let comptes: CompteEnAttenteEnrichi[] = [];
 	export let comptesLoading = true;
@@ -239,7 +240,7 @@
 							<td>
 								<div class="liste-roles">
 									{#each u.roles?.length ? u.roles : [u.role] as r (r)}
-										<Badge teinte={badgeRole(r)}>{libelleRole(r)}</Badge>
+										<Badge teinte={badgeRole(r)}>{libelleRole(r, $t)}</Badge>
 									{/each}
 								</div>
 							</td>

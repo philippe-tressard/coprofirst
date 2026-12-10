@@ -17,30 +17,36 @@
 	import { revelerCible } from '#lib/deepLink.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import LienConsignes from '#lib/components/LienConsignes.svelte';
+	import { t, type Traduire } from '#lib/i18n/index.ts';
 
-	$: _pc = getPageConfig($configStore, 'annuaire', defautsDePage('annuaire'));
+	$: _pc = getPageConfig($configStore, 'annuaire', defautsDePage('annuaire'), $t);
 	$: _siteNom = $siteNomStore;
 
 	//  Les médaillons d'un membre, décidés ICI et pas dans le balisage : ils
 	//  étaient recopiés à l'identique sur les deux rendus d'un membre du CS
 	//  (groupé par bâtiment, et sans groupe). Une règle d'affichage qui s'écrit
 	//  deux fois finit par ne plus dire la même chose des deux côtés.
-	function medaillonsCs(m: MembreAnnuaireCS): Medaillon[] {
+	//  `t` : la traduction de l'écran, passée au rendu (`$t`, #3300).
+	function medaillonsCs(m: MembreAnnuaireCS, t: Traduire): Medaillon[] {
 		const med: Medaillon[] = [];
 		if (m.est_gestionnaire_site)
 			med.push({
 				role: 'gestionnaire-site',
-				titre: `Gestionnaire ${_siteNom}`,
+				titre: t('Gestionnaire {site}', { site: _siteNom }),
 				icone: 'building-2',
 			});
 		if (m.est_president)
-			med.push({ role: 'president-cs', titre: 'Président du Conseil Syndical', icone: 'shield' });
+			med.push({
+				role: 'president-cs',
+				titre: t('Président du Conseil Syndical'),
+				icone: 'shield',
+			});
 		return med;
 	}
 
-	function medaillonsSyndic(m: { est_principal?: boolean }): Medaillon[] {
+	function medaillonsSyndic(m: { est_principal?: boolean }, t: Traduire): Medaillon[] {
 		return m.est_principal
-			? [{ role: 'gestionnaire-principal', titre: 'Gestionnaire principal', icone: 'star' }]
+			? [{ role: 'gestionnaire-principal', titre: t('Gestionnaire principal'), icone: 'star' }]
 			: [];
 	}
 
@@ -61,7 +67,7 @@
 		try {
 			data = await annuaireApi.get();
 		} catch {
-			toast('error', 'Erreur de chargement');
+			toast('error', $t('Erreur de chargement'));
 		} finally {
 			loading = false;
 			marquerDonneesAffichees();
@@ -105,10 +111,10 @@
 {:else}
 	<section class="section-annuaire">
 		<div class="entete-annuaire">
-			<h2 class="section-title titre-annuaire">Conseil Syndical</h2>
+			<h2 class="section-title titre-annuaire">{$t('Conseil Syndical')}</h2>
 			{#if data.cs.ag_annee}
 				<span class="ag-info">
-					Voté en AG {data.cs.ag_annee}{#if data.cs.ag_date}&nbsp;- {formatDate(
+					{$t('Voté en AG {annee}', { annee: data.cs.ag_annee })}{#if data.cs.ag_date}&#160;- {formatDate(
 							data.cs.ag_date,
 						)}{/if}
 				</span>
@@ -118,7 +124,7 @@
 			<div class="url-block bloc-groupe">
 				<QRCode data={data.whatsapp_url} size={45} />
 				<div>
-					<strong>Groupe WhatsApp copropriété</strong>
+					<strong>{$t('Groupe WhatsApp copropriété')}</strong>
 					<span class="contact-societe">
 						<a href={data.whatsapp_url} target="_blank" rel="noopener">{data.whatsapp_url}</a>
 					</span>
@@ -126,13 +132,15 @@
 			</div>
 		{/if}
 		{#if data.cs.membres.length === 0}
-			<p class="text-muted-base">Aucun membre CS enregistré.</p>
+			<p class="text-muted-base">{$t('Aucun membre CS enregistré.')}</p>
 		{:else if batimentsCS.length > 1}
 			{#each batimentsCS as groupe (groupe.batiment ?? '')}
 				<div class="batiment-section">
 					<div class="batiment-label">
 						<Icon name="building-2" size={12} />
-						{groupe.batiment ? `Bâtiment ${groupe.batiment}` : 'Sans bâtiment'}
+						{groupe.batiment
+							? $t('Bâtiment {numero}', { numero: groupe.batiment })
+							: $t('Sans bâtiment')}
 					</div>
 					<div class="contact-grid">
 						{#each groupe.membres as m (m.id)}
@@ -140,7 +148,7 @@
 							      seule différence avec la carte sans groupe plus bas, et elle est
 							      voulue — avant l'extraction elle se perdait dans trente lignes
 							      recopiées. -->
-							<CarteContact personne={m} medaillons={medaillonsCs(m)}>
+							<CarteContact personne={m} medaillons={medaillonsCs(m, $t)}>
 								{#if m.etage_libelle}
 									<div class="contact-loc">{m.etage_libelle}</div>
 								{/if}
@@ -152,10 +160,12 @@
 		{:else}
 			<div class="contact-grid">
 				{#each data.cs.membres as m (m.id)}
-					<CarteContact personne={m} medaillons={medaillonsCs(m)}>
+					<CarteContact personne={m} medaillons={medaillonsCs(m, $t)}>
 						{#if m.batiment_nom || m.etage_libelle}
 							<div class="contact-loc">
-								{#if m.batiment_nom}Bât. {m.batiment_nom}{/if}{#if m.batiment_nom && m.etage_libelle}&nbsp;-{/if}
+								{#if m.batiment_nom}{$t('Bât. {batiment}', {
+										batiment: m.batiment_nom,
+									})}{/if}{#if m.batiment_nom && m.etage_libelle}&#160;-{/if}
 								{#if m.etage_libelle}{m.etage_libelle}{/if}
 							</div>
 						{/if}
@@ -168,7 +178,7 @@
 	<section>
 		<!--  Ancre visée par la fiche de la résidence (« Syndic » → ici). Le
 	      `scroll-margin-top` évite que le titre se range sous l'en-tête collant. -->
-		<h2 class="section-title" id="syndic">Syndic</h2>
+		<h2 class="section-title" id="syndic">{$t('Syndic')}</h2>
 		{#if data.syndic.nom_syndic}
 			<p class="syndic-header">
 				<strong>{data.syndic.nom_syndic}</strong>
@@ -178,7 +188,7 @@
 				<div class="url-block">
 					<QRCode data={data.syndic.site_web} size={45} />
 					<div>
-						<strong>Espace client</strong>
+						<strong>{$t('Espace client')}</strong>
 						<span class="contact-societe">
 							<a href={data.syndic.site_web} target="_blank" rel="noopener">
 								{data.syndic.site_web}
@@ -189,17 +199,21 @@
 			{/if}
 		{/if}
 		{#if data.syndic.membres.length === 0}
-			<p class="text-muted-base">Aucun contact syndic enregistré.</p>
+			<p class="text-muted-base">{$t('Aucun contact syndic enregistré.')}</p>
 		{:else}
 			<div class="contact-grid">
 				{#each data.syndic.membres as m (m.id)}
-					<CarteContact personne={m} medaillons={medaillonsSyndic(m)} principal={m.est_principal}>
+					<CarteContact
+						personne={m}
+						medaillons={medaillonsSyndic(m, $t)}
+						principal={m.est_principal}
+					>
 						{#if m.fonction}<div class="contact-role">{m.fonction}</div>{/if}
 						{#if m.email}
 							<a href="mailto:{m.email}" class="contact-email">{m.email}</a>
 						{/if}
 						{#each m.telephones as tel, ti (`${ti}|${tel}`)}
-							<a href="tel:{tel}" class="contact-email">&#x1F4DE; {tel}</a>
+							<a href="tel:{tel}" class="contact-email">📞 {tel}</a>
 						{/each}
 					</CarteContact>
 				{/each}

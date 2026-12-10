@@ -12,6 +12,7 @@
 	 * cascadent jusqu'ici — `--avatar-size`, `--avatar-bg`, `--avatar-color`.
 	 */
 	import Icon from '#lib/components/Icon.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let photoUrl: string | null | undefined = null;
 	export let prenom: string | null | undefined = '';
@@ -27,7 +28,7 @@
 {:else if initiales}
 	<div class="avatar" role="img" aria-label={nomComplet ?? ''}>{initiales}</div>
 {:else}
-	<div class="avatar avatar-generique" role="img" aria-label="Utilisateur sans photo">
+	<div class="avatar avatar-generique" role="img" aria-label={$t('Utilisateur sans photo')}>
 		<Icon name="user" size={20} />
 	</div>
 {/if}

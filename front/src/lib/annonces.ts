@@ -17,6 +17,7 @@
  */
 
 import { classeDe, type ClasseGouttiere, type MarqueGouttiere } from '#lib/gouttiere.ts';
+import type { Traduire } from '#lib/i18n/index.ts';
 
 /**  Photos d'une petite annonce. ⚠️ Bornée CÔTÉ SERVEUR — `routers/annonces.py`
  *   refuse au-delà (`MAX_PHOTOS = 5`). Les deux doivent rester d'accord :
@@ -55,9 +56,13 @@ const MARQUES_ANNONCE: Record<string, MarqueGouttiere> = {
 };
 
 /**  Ce qui CLASSE une annonce dans la gouttière de sa carte — son type —, ou
- *   rien pour un type inconnu : un classement ne s'invente pas. */
-export function classementAnnonce(val: string): ClasseGouttiere | null {
-	return classeDe(TYPES_ANNONCE, MARQUES_ANNONCE, val);
+ *   rien pour un type inconnu : un classement ne s'invente pas. Dit dans la langue
+ *   de l'écran (#3300) : le type se traduit AVANT que `classeDe` n'en retire
+ *   l'émoji — « 🔍 Recherche » est une annonce « Wanted », pas la recherche du site. */
+export function classementAnnonce(val: string, t: Traduire): ClasseGouttiere | null {
+	const types = TYPES_ANNONCE.map((o) => ({ ...o, label: t(o.label) }));
+	const classe = classeDe(types, MARQUES_ANNONCE, val);
+	return classe && { ...classe, abrege: t(classe.abrege) };
 }
 
 /**  Les ordres de la liste des annonces. Un TRI, pas un filtre : il n'a pas

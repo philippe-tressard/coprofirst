@@ -41,8 +41,9 @@
 	import LotsBailleur from '#lib/components/LotsBailleur.svelte';
 	import LotsLocataire from '#lib/components/LotsLocataire.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
-	$: _pc = getPageConfig($configStore, 'mon-lot', defautsDePage('mon-lot'));
+	$: _pc = getPageConfig($configStore, 'mon-lot', defautsDePage('mon-lot'), $t);
 	$: _siteNom = $siteNomStore;
 	//  Deux lectures d'un même droit : le masquage dit ce qui s'AFFICHE, la
 	//  redirection ce qui s'ATTEINT. Depuis que la gestion locative a une adresse,
@@ -132,7 +133,7 @@
 			//  🔴 Sans cette variable, l'écran annonçait « Aucun lot associé » après
 			//  un échec de chargement (#816) — et la page explique alors, en trois
 			//  lignes, comment faire rattacher un lot qui EST peut-être déjà là.
-			erreurLots = messageErreur(e, 'Impossible de charger vos lots');
+			erreurLots = messageErreur(e, $t('Impossible de charger vos lots'));
 			toast('error', erreurLots);
 		} finally {
 			loading = false;
@@ -145,7 +146,7 @@
 		try {
 			lots = await lotsApi.mesList();
 		} catch (e) {
-			toast('error', messageErreur(e, 'Impossible de relire vos lots'));
+			toast('error', messageErreur(e, $t('Impossible de relire vos lots')));
 		}
 	}
 
@@ -171,7 +172,7 @@
 				monBailData = await bailApi.monBail();
 			} catch (e) {
 				//  « Pas de bail » est une réponse `null`, jamais une erreur (#1459).
-				toast('error', messageErreur(e, 'Impossible de charger votre bail'));
+				toast('error', messageErreur(e, $t('Impossible de charger votre bail')));
 			}
 		}
 		const lecture = lireBaux();
@@ -179,7 +180,7 @@
 			try {
 				baux = await lecture;
 			} catch (e) {
-				toast('error', messageErreur(e, 'Erreur de chargement des baux'));
+				toast('error', messageErreur(e, $t('Erreur de chargement des baux')));
 			}
 		}
 		bauxLoading = false;
@@ -205,7 +206,7 @@
 			});
 			baux = baux.map((b) => (b.id === updated.id ? { ...updated, objets: b.objets } : b));
 			bailEdite = null;
-		}, 'Informations mises à jour');
+		}, $t('Informations mises à jour'));
 	}
 
 	// ── Gestion accès ─────────────────────────────────────────────────────────
@@ -225,7 +226,7 @@
 	{#if mainTab === 'location'}
 		<BoutonNouveau
 			ouvert={showNewBail}
-			libelle="Nouveau bail"
+			libelle={$t('Nouveau bail')}
 			on:basculer={() => (showNewBail = true)}
 		/>
 	{/if}
@@ -235,7 +236,7 @@
 	{#if mainTab === 'badges' || mainTab === 'telecommandes'}
 		<BoutonNouveau
 			ouvert={accesDemande}
-			libelle="Nouvel accès"
+			libelle={$t('Nouvel accès')}
 			on:basculer={() => {
 				accesDemande = true;
 				accesDeclare = false;
@@ -243,7 +244,7 @@
 		/>
 		<BoutonNouveau
 			ouvert={accesDeclare}
-			libelle="Déclarer un accès"
+			libelle={$t('Déclarer un accès')}
 			on:basculer={() => {
 				accesDeclare = true;
 				accesDemande = false;
@@ -277,15 +278,19 @@
 {#if mainTab === 'lots'}
 	<!--  L'échec AVANT le vide : « aucun lot » est une affirmation, et on ne
 	      l'a pas constatée (`EtatListe`). -->
-	<EtatListe chargement={loading} erreur={erreurLots} titreErreur="Impossible d’afficher vos lots">
+	<EtatListe
+		chargement={loading}
+		erreur={erreurLots}
+		titreErreur={$t('Impossible d’afficher vos lots')}
+	>
 		{#if lots.length === 0 && !$isLocataire}
 			<div class="empty-state">
-				<h3>Aucun lot associé</h3>
-				<p>Votre compte n'est pas encore lié à un lot.</p>
+				<h3>{$t('Aucun lot associé')}</h3>
+				<p>{$t("Votre compte n'est pas encore lié à un lot.")}</p>
 				<p class="aide-rattachement">
-					Si votre compte vient d'être validé, la liaison se fait automatiquement.<br />
-					Si aucun lot n'apparaît, contactez le gestionnaire du site ou
-					<a href="/tickets?nouveau=1">faites une nouvelle demande</a>.
+					{$t("Si votre compte vient d'être validé, la liaison se fait automatiquement.")}<br />
+					{$t("Si aucun lot n'apparaît, contactez le gestionnaire du site ou")}
+					<a href="/tickets?nouveau=1">{$t('faites une nouvelle demande')}</a>.
 				</p>
 			</div>
 		{:else if $isLocataire}
@@ -312,7 +317,7 @@
 					options={optionsLots}
 					bind:valeur={lotChoisi}
 					tous={false}
-					libelle="Lot affiché"
+					libelle={$t('Lot affiché')}
 				/>
 			{/if}
 
@@ -323,7 +328,7 @@
 
 			{#if selectedLot}
 				<div class="card largeur-saisie carte-lot">
-					<h2 class="carte-lot-titre">Caractéristiques</h2>
+					<h2 class="carte-lot-titre">{$t('Caractéristiques')}</h2>
 					<CaracteristiquesLot
 						typeComplet={selectedLot.libelle_type_complet}
 						etageLibelle={selectedLot.etage_libelle}
@@ -331,9 +336,9 @@
 						designation={selectedLot}
 					>
 						<svelte:fragment slot="avant">
-							<dt>Lot</dt>
+							<dt>{$t('Lot')}</dt>
 							<dd>{selectedLot.numero}</dd>
-							<dt>Bâtiment</dt>
+							<dt>{$t('Bâtiment')}</dt>
 							<dd>{selectedLot.batiment_nom ?? '—'}</dd>
 						</svelte:fragment>
 					</CaracteristiquesLot>
@@ -372,7 +377,7 @@
 <!--  Enveloppé pour sa `cle` : ce formulaire est rendu 240 lignes sous celui
       de création, donc en bas de page. Le motif est dans `FormulaireCreation`. -->
 {#if bailEdite}
-	<FormulaireCreation titre="Modifier les informations" cle={bailEdite.id}>
+	<FormulaireCreation titre={$t('Modifier les informations')} cle={bailEdite.id}>
 		<ChargementDiffere charger={() => import('#lib/components/FormulaireBail.svelte')}>
 			{#snippet contenu(FormulaireBail)}
 				<FormulaireBail
@@ -396,7 +401,7 @@
 		{#snippet contenu(ModaleAccesBail)}
 			<ModaleAccesBail
 				bailId={bail.id}
-				titre={`Accès — ${nomLocataire(bail)}`}
+				titre={$t('Accès — {nom}', { nom: nomLocataire(bail, $t) })}
 				typeLot={bailAccesLot?.type ?? null}
 				on:fermer={() => (bailAcces = null)}
 			/>

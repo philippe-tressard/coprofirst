@@ -1,6 +1,8 @@
+import { get } from 'svelte/store';
 import Confirmation from '#lib/components/Confirmation.svelte';
 import { tenter } from '#lib/erreurs.ts';
 import { modaleImperative } from '#lib/modale-imperative.ts';
+import { t as traduction } from '#lib/i18n/index.ts';
 
 /**
  * Demande confirmation, dans la charte du site. Rend `true` si l'on confirme.
@@ -43,6 +45,8 @@ export function confirmer(
 				danger?: boolean;
 		  },
 ): Promise<boolean> {
+	//  Au geste (#3300) : la langue est posée, et les libellés par défaut se traduisent ici.
+	const t = get(traduction);
 	if (typeof options === 'string') options = { message: options };
 	//  Le montage, le démontage et la résolution unique vivent dans
 	//  `modaleImperative` : `demander()` s'en sert aussi, et les recopier aurait
@@ -51,10 +55,10 @@ export function confirmer(
 	return modaleImperative<boolean>(
 		Confirmation,
 		{
-			titre: options.titre ?? 'Confirmer',
+			titre: options.titre ?? t('Confirmer'),
 			message: options.message,
-			libelleConfirmer: options.libelleConfirmer ?? 'Confirmer',
-			libelleAnnuler: options.libelleAnnuler ?? 'Annuler',
+			libelleConfirmer: options.libelleConfirmer ?? t('Confirmer'),
+			libelleAnnuler: options.libelleAnnuler ?? t('Annuler'),
 			danger: options.danger ?? false,
 		},
 		false,
@@ -75,12 +79,13 @@ export function confirmer(
  * défait pas. Le rouge est ce qui rétablit la différence.
  */
 export function SUPPRESSION(quoi: string) {
+	const t = get(traduction);
 	return {
-		titre: 'Supprimer définitivement',
+		titre: t('Supprimer définitivement'),
 		message: `${quoi}
 
-Cette action est irréversible.`,
-		libelleConfirmer: 'Supprimer',
+${t('Cette action est irréversible.')}`,
+		libelleConfirmer: t('Supprimer'),
 		danger: true,
 	};
 }
@@ -146,8 +151,13 @@ export async function confirmerPuis(
  * affaires ; les prestataires et les contrats la prennent ici (#1538) plutôt
  * que d'en écrire deux autres.
  */
-export function ARCHIVAGE(quoi: string, ou = "l'onglet Archives") {
-	return { titre: 'Archiver', message: `${quoi} rejoindra ${ou}.`, libelleConfirmer: 'Archiver' };
+export function ARCHIVAGE(quoi: string, ou?: string) {
+	const t = get(traduction);
+	return {
+		titre: t('Archiver'),
+		message: t('{quoi} rejoindra {ou}.', { quoi, ou: ou ?? t("l'onglet Archives") }),
+		libelleConfirmer: t('Archiver'),
+	};
 }
 
 /**
@@ -163,7 +173,8 @@ export function archiverPuis(
 	archivee: boolean,
 	action: () => Promise<unknown>,
 ): Promise<boolean> {
+	const t = get(traduction);
 	return archivee
-		? confirmerPuis(ARCHIVAGE(quoi, ou), 'Archivé', action)
-		: tenter(action, 'Restauré');
+		? confirmerPuis(ARCHIVAGE(quoi, ou), t('Archivé'), action)
+		: tenter(action, t('Restauré'));
 }

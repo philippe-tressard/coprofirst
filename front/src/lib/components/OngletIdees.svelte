@@ -28,6 +28,7 @@
 	import ReglagesListe from '#lib/components/ReglagesListe.svelte';
 	import { STATUTS_IDEE } from '#lib/idees.ts';
 	import { enCours } from '#lib/archives.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let idees: Idee[] = [];
 	export let chargement = false;
@@ -91,11 +92,11 @@
       des cartes, et le nombre d'idées affichées sur la pastille retenue (§5). -->
 <ReglagesListe>
 	<ChoixPastilles
-		options={STATUTS_IDEE.map((s) => ({ val: s.value, label: s.label }))}
+		options={STATUTS_IDEE.map((s) => ({ val: s.value, label: $t(s.label) }))}
 		bind:valeur={filtreStatut}
-		tous="Toutes"
+		tous={$t('Toutes')}
 		compte={enCours(idees).length}
-		libelle="État"
+		libelle={$t('État')}
 		libelleDevant
 	/>
 </ReglagesListe>
@@ -114,14 +115,14 @@
 	{chargement}
 	{erreur}
 	vide={idees.length === 0}
-	titreErreur="Impossible d'afficher les idées"
-	titreVide="Aucune idée pour l'instant"
-	messageVide="Soyez le premier à proposer une idée !"
+	titreErreur={$t("Impossible d'afficher les idées")}
+	titreVide={$t("Aucune idée pour l'instant")}
+	messageVide={$t('Soyez le premier à proposer une idée !')}
 >
 	<ListeEtArchives
 		liste={idees}
-		titreVideCourant="Aucune idée en cours"
-		messageVideCourant="Les idées décidées sont rangées dans les Archives, ci-dessous."
+		titreVideCourant={$t('Aucune idée en cours')}
+		messageVideCourant={$t('Les idées décidées sont rangées dans les Archives, ci-dessous.')}
 	>
 		<svelte:fragment let:items>
 			<ListeIdees

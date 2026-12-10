@@ -14,6 +14,7 @@
 -->
 <script lang="ts">
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let annee: string | number = '';
 	export let dateAg = '';
@@ -25,7 +26,7 @@
 <div class="form-grid-2">
 	<label class="field" for="{idPrefixe}-annee">
 		<span>
-			Année{#if requis}<EtoileRequis vide={!annee} />{/if}
+			{$t('Année')}{#if requis}<EtoileRequis vide={!annee} />{/if}
 		</span>
 		<input
 			id="{idPrefixe}-annee"
@@ -38,7 +39,7 @@
 	</label>
 	<label class="field" for="{idPrefixe}-date">
 		<span>
-			Date de l'AG{#if requis}<EtoileRequis vide={!dateAg} />{/if}
+			{$t("Date de l'AG")}{#if requis}<EtoileRequis vide={!dateAg} />{/if}
 		</span>
 		<input id="{idPrefixe}-date" type="date" bind:value={dateAg} />
 	</label>

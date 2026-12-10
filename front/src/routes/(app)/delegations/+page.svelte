@@ -27,11 +27,12 @@
 	import { parAttribut } from '#lib/table-statuts.ts';
 	import { STATUTS_DELEGATION } from '#lib/delegations.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	// Cette page importait déjà getPageConfig sans s'en servir : son titre était en
 	// dur, elle était donc la seule entrée du menu qu'on ne pouvait ni renommer ni
 	// positionner (#401).
-	$: _pc = getPageConfig($configStore, 'delegations', defautsDePage('delegations'));
+	$: _pc = getPageConfig($configStore, 'delegations', defautsDePage('delegations'), $t);
 	$: _siteNom = $siteNomStore;
 
 	let delegations: Delegation[] = [];
@@ -59,7 +60,7 @@
 				[users, erreurUtilisateurs] = await essayer(adminApi.utilisateurs(), []);
 			}
 		} catch {
-			toast('error', 'Erreur de chargement');
+			toast('error', $t('Erreur de chargement'));
 		} finally {
 			loading = false;
 		}
@@ -97,7 +98,7 @@
 			formAidantId = 0;
 			formMotif = '';
 			formDateFin = '';
-			toast('success', 'Délégation créée');
+			toast('success', $t('Délégation créée'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		} finally {
@@ -109,31 +110,33 @@
 		try {
 			const updated = await delegationsApi.accepter(id);
 			delegations = delegations.map((d) => (d.id === id ? updated : d));
-			toast('success', 'Délégation acceptée');
+			toast('success', $t('Délégation acceptée'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		}
 	}
 
 	async function revoquer(id: number) {
-		if (!(await confirmer('Révoquer cette délégation ?'))) return;
+		if (!(await confirmer($t('Révoquer cette délégation ?')))) return;
 		try {
 			const updated = await delegationsApi.revoquer(id);
 			delegations = delegations.map((d) => (d.id === id ? updated : d));
-			toast('success', 'Délégation révoquée');
+			toast('success', $t('Délégation révoquée'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		}
 	}
 </script>
 
-<svelte:head><title>Délégations aidant — {_siteNom}</title></svelte:head>
+<svelte:head><title>{$t('Délégations aidant')} — {_siteNom}</title></svelte:head>
 
 <EntetePage titre={_pc.titre} descriptif={_pc.descriptif} icone={_pc.icone || 'heart-handshake'} />
 
 <ChargementPartiel
 	erreur={erreurUtilisateurs}
-	consequence="Les menus « mandant » et « aidant » du formulaire de délégation sont vides : ce n'est pas qu'aucun résident n'est éligible."
+	consequence={$t(
+		"Les menus « mandant » et « aidant » du formulaire de délégation sont vides : ce n'est pas qu'aucun résident n'est éligible.",
+	)}
 />
 
 {#if loading}
@@ -142,13 +145,13 @@
 	{#if $estModerateur}
 		<div class="barre-delegation">
 			<button class="btn btn-primary" on:click={() => (showForm = true)}>
-				+ Nouvelle délégation
+				{$t('+ Nouvelle délégation')}
 			</button>
 		</div>
 	{/if}
 
 	{#if delegations.length === 0}
-		<div class="card vide-delegations">Aucune délégation.</div>
+		<div class="card vide-delegations">{$t('Aucune délégation.')}</div>
 	{:else}
 		<div class="deleg-list">
 			{#each delegations as d (d.id)}
@@ -156,19 +159,21 @@
 					<div class="deleg-main">
 						<div class="deleg-people">
 							<div class="deleg-person">
-								<span class="deleg-label">Personne aidée</span>
+								<span class="deleg-label">{$t('Personne aidée')}</span>
 								<span class="deleg-name">{d.mandant_nom}</span>
 							</div>
 							<span class="deleg-arrow"><Icon name="arrow-right" size={16} /></span>
 							<div class="deleg-person">
-								<span class="deleg-label">Aidant</span>
+								<span class="deleg-label">{$t('Aidant')}</span>
 								<span class="deleg-name">{d.aidant_nom}</span>
 							</div>
 						</div>
 						<div class="deleg-meta">
-							<Badge teinte={statutBadge(d.statut)}>{statutLabel(d.statut)}</Badge>
+							<Badge teinte={statutBadge(d.statut)}>{$t(statutLabel(d.statut))}</Badge>
 							<span class="deleg-date">
-								Du {fmt(d.date_debut)}{d.date_fin ? ` au ${fmt(d.date_fin)}` : ' — illimité'}
+								{d.date_fin
+									? $t('Du {debut} au {fin}', { debut: fmt(d.date_debut), fin: fmt(d.date_fin) })
+									: $t('Du {debut} — illimité', { debut: fmt(d.date_debut) })}
 							</span>
 						</div>
 						{#if d.motif}
@@ -178,12 +183,12 @@
 					<div class="deleg-actions">
 						{#if d.peut_accepter}
 							<button class="btn btn-sm btn-primary" on:click={() => accepter(d.id)}>
-								Accepter
+								{$t('Accepter')}
 							</button>
 						{/if}
 						{#if d.peut_revoquer}
 							<button class="btn btn-sm btn-danger" on:click={() => revoquer(d.id)}>
-								Révoquer
+								{$t('Révoquer')}
 							</button>
 						{/if}
 					</div>
@@ -198,49 +203,49 @@
      `lint:formulaires` ne cherchait qu'un `<form>` : celle-ci n'en portait
      aucun, seulement des `.field`. -->
 {#if showForm}
-	<FormulaireCreation titre="Nouvelle délégation aidant">
+	<FormulaireCreation titre={$t('Nouvelle délégation aidant')}>
 		<!--  Un vrai `<form>` (#1329) : la touche Entrée ne soumettait pas. -->
 		<form on:submit|preventDefault={creer}>
 			<div class="field">
 				<label for="d-mandant">
-					Personne aidée (mandant)<EtoileRequis vide={!formMandantId} />
+					{$t('Personne aidée (mandant)')}<EtoileRequis vide={!formMandantId} />
 				</label>
 				<select id="d-mandant" bind:value={formMandantId}>
-					<option value={0} disabled>Choisir…</option>
+					<option value={0} disabled>{$t('Choisir…')}</option>
 					{#each users.filter((u) => u.actif) as u (u.id)}
 						<option value={u.id}>{u.nom_affiche} ({u.email})</option>
 					{/each}
 				</select>
 			</div>
 			<div class="field">
-				<label for="d-aidant">Proche aidant<EtoileRequis vide={!formAidantId} /></label>
+				<label for="d-aidant">{$t('Proche aidant')}<EtoileRequis vide={!formAidantId} /></label>
 				<select id="d-aidant" bind:value={formAidantId}>
-					<option value={0} disabled>Choisir…</option>
+					<option value={0} disabled>{$t('Choisir…')}</option>
 					{#each users.filter((u) => u.actif && u.id !== formMandantId) as u (u.id)}
 						<option value={u.id}>{u.nom_affiche} ({u.email})</option>
 					{/each}
 				</select>
 			</div>
 			<div class="field">
-				<label for="d-motif">Motif</label>
+				<label for="d-motif">{$t('Motif')}</label>
 				<input
 					id="d-motif"
 					type="text"
 					bind:value={formMotif}
-					placeholder="Ex : Assistance personne âgée"
+					placeholder={$t('Ex : Assistance personne âgée')}
 				/>
 			</div>
 			<div class="field">
-				<label for="d-fin">Date de fin</label>
+				<label for="d-fin">{$t('Date de fin')}</label>
 				<input id="d-fin" type="date" bind:value={formDateFin} />
 				<!--  Pas de « (optionnel) » : le requis se marque par `*` et rien d'autre
 			      (cadre R3). Ce qu'il fallait dire, c'est ce qui se passe sans date. -->
-				<span class="aide">Sans date, la délégation reste valable sans limite.</span>
+				<span class="aide">{$t('Sans date, la délégation reste valable sans limite.')}</span>
 			</div>
 			<p class="avertissement">
-				&#x26A0;&#xFE0F; L'aidant devra accepter la délégation. Il pourra consulter à la place de la
-				personne aidée ce qui lui est adressé, sans agir en son nom. L'accès aidant ne constitue pas
-				une procuration d'AG.
+				⚠️ {$t(
+					"L'aidant devra accepter la délégation. Il pourra consulter à la place de la personne aidée ce qui lui est adressé, sans agir en son nom. L'accès aidant ne constitue pas une procuration d'AG.",
+				)}
 			</p>
 
 			<PiedFormulaire

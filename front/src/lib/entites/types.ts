@@ -49,6 +49,8 @@
  * aux statuts de ticket (#415) et aux pages (#401).
  */
 
+import type { Traduire } from '#lib/i18n/index.ts';
+
 /**  Les sections du cadre — leur NOMBRE est la longueur de `SECTIONS_ORDRE`, et ne s'écrit nulle part
  *   en toutes lettres (#1541 : « treize » est resté six jours dans CLAUDE.md et `ux-patterns` après
  *   l'entrée d'« Affaires liées », le 26/09/2026, #1342). L'identifiant est technique ; le libellé est à l'écran.
@@ -148,6 +150,23 @@ export const SECTIONS_LIBELLE: Readonly<Record<IdSection, string>> = {
 	destinataires: 'Destinataires',
 	diffusion: 'Diffusion',
 };
+
+/**
+ * Le libellé d'une section, dans la langue de l'interface (#3300) : la table reste en
+ * français, et se traduit AU RENDU — `libelleSection('perimetre', $t)`.
+ */
+export function libelleSection(id: IdSection, t: Traduire): string {
+	return t(SECTIONS_LIBELLE[id]);
+}
+
+/**
+ * Un intitulé de section reçu tel quel (`SectionFormulaire titre=`) : traduit s'il est
+ * un libellé de la table, rendu tel quel sinon — l'appelant d'un intitulé libre le
+ * traduit lui-même (#3300).
+ */
+export function titreSection(titre: string, t: Traduire): string {
+	return (Object.values(SECTIONS_LIBELLE) as string[]).includes(titre) ? t(titre) : titre;
+}
 
 /**
  * **Les libellés de section ABANDONNÉS** — l'ancien nom, et celui qui l'a

@@ -16,8 +16,9 @@
  */
 import { controler, lignesPortant } from './lib-source-unique.mjs';
 
-/**  Un intitulé de caractéristique de lot, posé à la main. */
-const COPIE = /<dt>\s*(?:Étage|Superficie)\s*<\/dt>/;
+/**  Un intitulé de caractéristique de lot, posé à la main — en clair ou par
+ *   sa clé de traduction (`{$t('Étage')}`, #3300). */
+const COPIE = /<dt>\s*(?:\{\$t\(['"])?(?:Étage|Superficie)(?:['"]\)\})?\s*<\/dt>/;
 
 process.exit(
 	controler({
@@ -27,6 +28,7 @@ process.exit(
 			['\t\t\t\t{#if lot.etage !== null}<dt>Étage</dt>', 1],
 			['\t\t<dt>Superficie</dt>', 1],
 			['\t\t<dt> Étage </dt>', 1],
+			["\t\t<dt>{$t('Superficie')}</dt>", 1],
 			//  La forme voulue, jamais signalée.
 			['\t<CaracteristiquesLot type={lot.type} etage={lot.etage} />', 0],
 			//  Un autre intitulé : hors portée.

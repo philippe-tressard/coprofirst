@@ -17,6 +17,7 @@
 <script lang="ts">
 	import type { ExtraitReglement } from '#lib/api/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let titre = '';
 	export let extraits: ExtraitReglement[];
@@ -37,8 +38,10 @@
 					</p>
 				{:else}
 					<p class="repere alerte">
-						⚠️ Non retrouvé mot pour mot dans le texte{SEPARATEUR.tiret}à vérifier{e.reference
-							? ` (référence donnée : ${e.reference})`
+						{$t('⚠️ Non retrouvé mot pour mot dans le texte')}{SEPARATEUR.tiret}{$t(
+							'à vérifier',
+						)}{e.reference
+							? ` ${$t('(référence donnée : {reference})', { reference: e.reference })}`
 							: ''}
 					</p>
 				{/if}

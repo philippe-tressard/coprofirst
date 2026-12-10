@@ -18,6 +18,7 @@
 -->
 <script lang="ts">
 	import { fmtNombre, fmtPourcent } from '#lib/utils.ts';
+	import { t } from '#lib/i18n/index.ts';
 	export let options: {
 		id: number;
 		libelle: string;
@@ -34,20 +35,24 @@
 
 {#if !visibles}
 	<p class="resultats-masques">
-		Les résultats de ce sondage ne seront visibles qu'après sa clôture.
+		{$t("Les résultats de ce sondage ne seront visibles qu'après sa clôture.")}
 	</p>
 {:else}
 	{#if provisoires}
-		<p class="resultats-provisoires">Résultats provisoires : le sondage est encore ouvert.</p>
+		<p class="resultats-provisoires">
+			{$t('Résultats provisoires : le sondage est encore ouvert.')}
+		</p>
 	{/if}
 	{#each options as opt (opt.id)}
 		<div class="result-row" class:winner={opt.id === monVote}>
 			<div class="result-label">
 				{opt.libelle}
-				{#if opt.champ_libre}<span class="champ-libre-badge" title="Champ de précision">
+				{#if opt.champ_libre}<span class="champ-libre-badge" title={$t('Champ de précision')}>
 						✏️
 					</span>{/if}
-				{#if opt.id === monVote}<span class="badge badge-blue mon-vote">Mon vote ✓</span>{/if}
+				{#if opt.id === monVote}<span class="badge badge-blue mon-vote">
+						{$t('Mon vote ✓')}
+					</span>{/if}
 			</div>
 			<div class="result-bar-wrap">
 				<div class="result-bar" style="width:{opt.part ?? 0}%"></div>
@@ -58,7 +63,7 @@
 		{#if opt.champ_libre && opt.reponses_libres?.length}
 			<div class="reponses-libres-list">
 				{#each opt.reponses_libres as rep, ri (`${ri}|${rep}`)}
-					<blockquote class="reponse-libre-item">«&nbsp;{rep}&nbsp;»</blockquote>
+					<blockquote class="reponse-libre-item">«&#160;{rep}&#160;»</blockquote>
 				{/each}
 			</div>
 		{/if}

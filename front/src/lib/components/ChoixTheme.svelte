@@ -23,6 +23,7 @@
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
 	import ChoixDecorFete from '#lib/components/ChoixDecorFete.svelte';
 	import { appliquerTheme, choixDeLAttribut, lireChoix, OPTIONS_THEME } from '#lib/theme.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	let valeur = '';
 	let applique = '';
@@ -38,19 +39,21 @@
 </script>
 
 <section class="card carte-theme">
-	<h2 class="section-title">Apparence</h2>
+	<h2 class="section-title">{$t('Apparence')}</h2>
 	<ChoixPastilles
-		options={OPTIONS_THEME}
+		options={OPTIONS_THEME.map((o) => ({ ...o, label: $t(o.label), desc: $t(o.desc) }))}
 		bind:valeur
 		tous={false}
 		radio="theme"
-		libelle="Thème"
+		libelle={$t('Thème')}
 		libelleVisible
 		defilante={false}
 		avecDetail
 	/>
 	<p class="aide">
-		Ce choix vaut pour cet appareil : il est retenu par votre navigateur, pas par votre compte.
+		{$t(
+			'Ce choix vaut pour cet appareil : il est retenu par votre navigateur, pas par votre compte.',
+		)}
 	</p>
 	<ChoixDecorFete />
 </section>

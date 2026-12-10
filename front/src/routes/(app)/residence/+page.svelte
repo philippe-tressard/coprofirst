@@ -54,6 +54,7 @@
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import ChargementDiffere from '#lib/components/ChargementDiffere.svelte';
+	import { t, type Traduire } from '#lib/i18n/index.ts';
 
 	/**  L'onglet vient du CHEMIN, résolu par `+page.ts` — jamais d'un `let`
 	 *   qu'on affecte : une page qui écrit son propre onglet ne peut plus être
@@ -61,7 +62,7 @@
 	export let data: { onglet: string };
 	$: onglet = data.onglet;
 
-	$: _pc = getPageConfig($configStore, 'residence', defautsDePage('residence'));
+	$: _pc = getPageConfig($configStore, 'residence', defautsDePage('residence'), $t);
 	$: _siteNom = $siteNomStore;
 
 	// ── State ──────────────────────────────────────────────────────────────────
@@ -112,10 +113,11 @@
 	//  dépôt, la rubrique redemande sa liste rangée.
 	const recharger = (code: string) => () => documentsApi.listParCode(code);
 
-	function batimentLabel(id: number | null | undefined): string {
-		if (!id) return 'Résidence';
+	//  `t` : la traduction de l'écran, passée au rendu (`$t`, #3300).
+	function batimentLabel(id: number | null | undefined, t: Traduire): string {
+		if (!id) return t('Résidence');
 		const b = batiments.find((x) => x.id === id);
-		return b ? `Bât. ${b.numero}` : 'Bât. ?';
+		return b ? t('Bât. {numero}', { numero: b.numero }) : t('Bât. ?');
 	}
 
 	//  ⚖️ L'onglet Règlement (11/10/2026) : réservé comme le carnet (`reserve` dans
@@ -203,7 +205,7 @@
 			diagnosticTypes = diag;
 			eDiagnostics = ediag;
 		} catch (e) {
-			toast('error', messageErreur(e, 'Erreur de chargement'));
+			toast('error', messageErreur(e, $t('Erreur de chargement')));
 		} finally {
 			loading = false;
 		}
@@ -227,7 +229,7 @@
 			copropriete = await coproprieteApi.update(chargeIdentite(identite));
 			nomResidenceEnregistre(copropriete.nom);
 			editing = false;
-		}, 'Résidence mise à jour');
+		}, $t('Résidence mise à jour'));
 		saving = false;
 	}
 </script>
@@ -248,7 +250,9 @@
       posé plus bas serait lu après ce qu'il devait qualifier (#522). -->
 <ChargementPartiel
 	erreur={eReference}
-	consequence="Les numéros de bâtiment peuvent être absents, et l'ajout d'un document indisponible."
+	consequence={$t(
+		"Les numéros de bâtiment peuvent être absents, et l'ajout d'un document indisponible.",
+	)}
 />
 
 <!--  Le carnet est une VUE de la résidence, pas un écran à part : il partage
@@ -287,14 +291,14 @@
 	<!-- ── Section : Résidence ───────────────────────────────────────────── -->
 	<section class="section-residence">
 		<div class="section-header">
-			<h2 class="section-title">Résidence : {copropriete.nom}</h2>
+			<h2 class="section-title">{$t('Résidence : {nom}', { nom: copropriete.nom })}</h2>
 			<!--  La fiche s'écrit par `PATCH /copropriete`, réservé à l'administrateur : le
 			      conseil syndical la lit, sans crayon qui finirait en 403 (#2096). -->
 			{#if $isAdmin && !editing}
 				<button
 					class="btn-icon-edit"
-					aria-label="Modifier la fiche de la résidence"
-					title="Modifier"
+					aria-label={$t('Modifier la fiche de la résidence')}
+					title={$t('Modifier')}
 					on:click={startEdit}
 				>
 					<IconeAction icone="pencil" />
@@ -305,7 +309,7 @@
 		{#if editing}
 			<!--  Le cadre et le pied STANDARD (#1329) : une carte et une rangée de
 			      boutons écrites à la main, « Annuler » en bouton plein. -->
-			<FormulaireCreation titre="Modifier la fiche de la résidence" cle="fiche">
+			<FormulaireCreation titre={$t('Modifier la fiche de la résidence')} cle="fiche">
 				<form on:submit|preventDefault={saveEdit}>
 					<div class="form-grid">
 						<ChampsIdentiteCopropriete bind:valeurs={identite} />
@@ -321,8 +325,8 @@
 						<div class="field champ-large">
 							<AideSource
 								active
-								origine="contrat d'assurance"
-								ou="Prestataires → Contrats"
+								origine={$t("contrat d'assurance")}
+								ou={$t('Prestataires → Contrats')}
 								repli=""
 							/>
 						</div>
@@ -340,60 +344,62 @@
 	<!-- ── Plans · Règlement · Comptes-rendus d'AG : une rubrique, trois usages ── -->
 	<RubriqueDocuments
 		mode="plan"
-		titre="&#x1F5FA;️ Plans"
+		titre={`🗺️ ${$t('Plans')}`}
 		categorieId={catIdPlan}
 		bind:documents={plans}
 		erreur={ePlans}
 		recharger={recharger('plan_residence')}
-		messageVide="Aucun plan ajouté."
+		messageVide={$t('Aucun plan ajouté.')}
 		peutModifier={$estModerateur}
-		intitule="Ajouter un plan"
-		placeholderTitre="ex : Plan de masse résidence"
-		placeholderDescription="Ce que ce plan montre, à quelle date il a été relevé…"
+		intitule={$t('Ajouter un plan')}
+		placeholderTitre={$t('ex : Plan de masse résidence')}
+		placeholderDescription={$t('Ce que ce plan montre, à quelle date il a été relevé…')}
 		avecPerimetre
-		quoi="Ce plan"
-		messageAjout="Plan ajouté"
+		quoi={$t('Ce plan')}
+		messageAjout={$t('Plan ajouté')}
 	>
 		<svelte:fragment slot="badges" let:doc>
 			<!--  Une capsule NEUTRE : elle décrit, elle ne signale pas (la page
 			      Affaires, standard du site depuis le 10/10/2026). -->
 			<span class="badge badge-gray">
-				{doc.batiment_id ? batimentLabel(doc.batiment_id) : 'Copropriété'}
+				{doc.batiment_id ? batimentLabel(doc.batiment_id, $t) : $t('Copropriété')}
 			</span>
 		</svelte:fragment>
 	</RubriqueDocuments>
 
 	<RubriqueDocuments
 		mode="reglement"
-		titre="&#x1F4D6; Règlement de copropriété"
+		titre={`📖 ${$t('Règlement de copropriété')}`}
 		categorieId={catIdReglement}
 		bind:documents={reglements}
 		erreur={eReglements}
-		messageVide="Aucun règlement ajouté."
+		messageVide={$t('Aucun règlement ajouté.')}
 		peutModifier={$estModerateur}
-		intitule="Ajouter un règlement"
-		placeholderTitre="ex : Règlement de copropriété 2024"
-		placeholderDescription="Ce qu'il remplace, ce qu'il ne couvre pas, où sont les annexes…"
-		quoi="Ce règlement"
-		messageAjout="Règlement ajouté"
+		intitule={$t('Ajouter un règlement')}
+		placeholderTitre={$t('ex : Règlement de copropriété 2024')}
+		placeholderDescription={$t("Ce qu'il remplace, ce qu'il ne couvre pas, où sont les annexes…")}
+		quoi={$t('Ce règlement')}
+		messageAjout={$t('Règlement ajouté')}
 	/>
 
 	{#if !$isLocataire}
 		<RubriqueDocuments
 			mode="ag"
-			titre="&#x1F4CB; Comptes-rendus d'AG"
+			titre={`📋 ${$t("Comptes-rendus d'AG")}`}
 			categorieId={catIdCrAg}
 			bind:documents={crAg}
 			erreur={eCrAg}
 			recharger={recharger('pv_ag')}
-			messageVide="Aucun compte-rendu ajouté."
+			messageVide={$t('Aucun compte-rendu ajouté.')}
 			peutModifier={$estModerateur}
-			intitule="Ajouter un CR d'AG"
-			placeholderTitre="ex : PV AG ordinaire 2025"
-			placeholderDescription="Les points saillants, les résolutions votées, ce qui reste en suspens…"
+			intitule={$t("Ajouter un CR d'AG")}
+			placeholderTitre={$t('ex : PV AG ordinaire 2025')}
+			placeholderDescription={$t(
+				'Les points saillants, les résolutions votées, ce qui reste en suspens…',
+			)}
 			avecPerimetre
-			quoi="Ce compte-rendu d'AG"
-			messageAjout="CR d'AG ajouté"
+			quoi={$t("Ce compte-rendu d'AG")}
+			messageAjout={$t("CR d'AG ajouté")}
 		>
 			<svelte:fragment slot="badges" let:doc>
 				{#if doc.annee}<span class="badge badge-gray annee-ag">{doc.annee}</span>{/if}
@@ -409,7 +415,7 @@
 				      aux documents (`purple`) était l'écart que `BadgePerimetre`
 				      rendait visible pour qu'on le tranche — la page Affaires l'a fait. -->
 				<BadgePerimetre libelle={doc.perimetre_libelle}>
-					<span class="badge badge-gray">Copropriété</span>
+					<span class="badge badge-gray">{$t('Copropriété')}</span>
 				</BadgePerimetre>
 			</svelte:fragment>
 		</RubriqueDocuments>
@@ -430,8 +436,8 @@
 	{/if}
 {:else}
 	<div class="empty-state">
-		<h3>Résidence non configurée</h3>
-		<p>Les informations de la résidence ne sont pas encore disponibles.</p>
+		<h3>{$t('Résidence non configurée')}</h3>
+		<p>{$t('Les informations de la résidence ne sont pas encore disponibles.')}</p>
 	</div>
 {/if}
 

@@ -35,6 +35,7 @@ import { lotDepuisSaisie, type SaisieSaisiPour } from '#lib/saisi-pour.ts';
 import { CATEGORIES_TICKET, estActualite, optionsVersTicket } from '#lib/tickets.ts';
 import type { ContratEnCours } from '#lib/prestataires.ts';
 import type { Equipement } from '#lib/equipements.ts';
+import type { Traduire } from '#lib/i18n/index.ts';
 
 /** La nature d'une catégorie : Actualité informe, toute autre se suit. */
 export function natureDe(categorie: string): NatureAffaire {
@@ -249,17 +250,41 @@ export function chargeUtileAffaire(
 }
 
 /**
+ * Les aides de la saisie que la nature et la réserve décident — rangées ici, et non dans
+ * `FormulaireTicket`, quand leur traduction l'a mené au plafond des 500 lignes (#3300).
+ */
+export function aidesDeSaisie(
+	actualite: boolean,
+	reserve: boolean,
+	t: Traduire,
+): { description: string; whatsapp: string } {
+	return {
+		description: actualite
+			? t('Contenu de l’actualité…')
+			: t(
+					'Décrivez le problème avec le maximum de détails (localisation, depuis quand, fréquence…)',
+				),
+		whatsapp: reserve
+			? t(
+					'Le groupe est commun à toute la copropriété : le message portera le titre et le périmètre, avec un lien vers l’application — jamais le contenu.',
+				)
+			: t('Le message est publié sur le groupe WhatsApp ; les photos jointes partent avec.'),
+	};
+}
+
+/**
  * Pourquoi la saisie ne peut pas partir — `''` si elle le peut. Commune à la soumission
  * directe et à l'aperçu.
  *
  * La catégorie est déclarée `requis` : l'exiger à l'écran et laisser le serveur en poser une
  * à notre place serait le plus trompeur des deux.
  */
-export function erreurDeSaisie(s: SaisieAffaire, estCS: boolean): string {
-	if (!s.titre.trim() || richEmpty(s.description)) return 'Titre et description sont obligatoires.';
-	if (!s.categorie) return 'Choisissez une catégorie : c’est elle qui décide de qui traite.';
+export function erreurDeSaisie(s: SaisieAffaire, estCS: boolean, t: Traduire): string {
+	if (!s.titre.trim() || richEmpty(s.description))
+		return t('Titre et description sont obligatoires.');
+	if (!s.categorie) return t('Choisissez une catégorie : c’est elle qui décide de qui traite.');
 	if (estCS && s.saisiPour.mode === 'exterieur' && !s.saisiPour.nom.trim())
-		return 'Veuillez saisir le nom de la personne.';
+		return t('Veuillez saisir le nom de la personne.');
 	return '';
 }
 
@@ -290,21 +315,22 @@ export function chargeApercu(s: SaisieAffaire, ticketId?: number): Record<string
  *
  * Vide quand la nature ne change pas, ou quand il n'y avait rien à perdre.
  */
-export function pertesAuChangement(avant: Ticket, apres: SaisieAffaire): string[] {
+export function pertesAuChangement(avant: Ticket, apres: SaisieAffaire, t: Traduire): string[] {
 	const pertes: string[] = [];
-	if (avant.prestataire_id && !estBati(apres.categorie)) pertes.push('l’intervenant');
-	if (avant.equipement && !estBati(apres.categorie)) pertes.push('l’équipement');
-	if (avant.contrat_id && !estBati(apres.categorie)) pertes.push('le contrat');
-	if (avant.frequence_type && apres.categorie !== CATEGORIE_ENTRETIEN) pertes.push('la récurrence');
+	if (avant.prestataire_id && !estBati(apres.categorie)) pertes.push(t('l’intervenant'));
+	if (avant.equipement && !estBati(apres.categorie)) pertes.push(t('l’équipement'));
+	if (avant.contrat_id && !estBati(apres.categorie)) pertes.push(t('le contrat'));
+	if (avant.frequence_type && apres.categorie !== CATEGORIE_ENTRETIEN)
+		pertes.push(t('la récurrence'));
 	const etait = natureDe(avant.categorie);
 	if (etait === natureDe(apres.categorie)) return pertes;
 	//  Le public visé n'est plus perdu (#1343) : une affaire a ses Destinataires,
 	//  et ceux que l'écran montre sont ceux qui partent.
 	if (etait === 'actualite') {
-		if (avant.suivi_actualite) pertes.push('le suivi de l’actualité');
+		if (avant.suivi_actualite) pertes.push(t('le suivi de l’actualité'));
 	} else {
-		pertes.push('l’état de suivi');
-		if (avant.suivi_kanban) pertes.push('l’inscription au kanban');
+		pertes.push(t('l’état de suivi'));
+		if (avant.suivi_kanban) pertes.push(t('l’inscription au kanban'));
 	}
 	return pertes;
 }
@@ -358,24 +384,28 @@ export async function changementDeLecture(
 export async function alerteCorrection(
 	avant: Ticket,
 	apres: SaisieAffaire,
+	t: Traduire,
 ): Promise<{ titre: string; message: string } | null> {
-	const pertes = pertesAuChangement(avant, apres);
+	const pertes = pertesAuChangement(avant, apres, t);
 	const lecture = await changementDeLecture(avant, apres);
 	if (!pertes.length && !lecture) return null;
 	const phrases: string[] = [];
-	if (pertes.length) phrases.push(`Ce changement de catégorie efface ${pertes.join(', ')}.`);
+	if (pertes.length)
+		phrases.push(t('Ce changement de catégorie efface {pertes}.', { pertes: pertes.join(', ') }));
 	if (lecture)
 		phrases.push(
-			`Qui la lit change : ${lecture}. Cela vaut pour toute l’affaire et tout son fil, ` +
-				'suites déjà écrites comprises.',
+			t(
+				'Qui la lit change : {lecture}. Cela vaut pour toute l’affaire et tout son fil, suites déjà écrites comprises.',
+				{ lecture },
+			),
 		);
 	const nature = natureDe(apres.categorie) === natureDe(avant.categorie);
 	return {
 		titre: nature
-			? 'Changer qui la lit'
+			? t('Changer qui la lit')
 			: natureDe(apres.categorie) === 'actualite'
-				? 'En faire une actualité'
-				: 'En faire une affaire suivie',
+				? t('En faire une actualité')
+				: t('En faire une affaire suivie'),
 		message: phrases.join(' '),
 	};
 }

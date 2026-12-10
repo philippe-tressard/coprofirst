@@ -17,6 +17,7 @@
 	import { fmtDateShort } from '#lib/date.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { aboutirGeste, ouvrirGeste } from '#lib/aboutissement.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 	import ResultatsSondage from '#lib/components/ResultatsSondage.svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
 
@@ -47,14 +48,14 @@
 		if ($isGestionnaire) {
 			//  Le motif vient de l'API, le « qui » de `$isGestionnaire` : cet écran
 			//  ne réécrit plus la règle d'accès — ce qu'il affirmait à tort (15/09).
-			refuserLaCommunaute($currentUser);
+			refuserLaCommunaute($currentUser, $t);
 			loading = false;
 			return;
 		}
 		try {
 			sondage = await sondagesApi.get(sondageId);
 		} catch (e) {
-			toast('error', messageErreur(e, 'Erreur de chargement'));
+			toast('error', messageErreur(e, $t('Erreur de chargement')));
 		} finally {
 			loading = false;
 		}
@@ -67,15 +68,15 @@
 
 	async function voter() {
 		if (!selectedOption) {
-			toast('error', 'Sélectionnez une option');
+			toast('error', $t('Sélectionnez une option'));
 			return;
 		}
 		if (champLibreActif && !reponseLibre.trim()) {
-			toast('error', 'Merci de préciser votre réponse dans le champ prévu');
+			toast('error', $t('Merci de préciser votre réponse dans le champ prévu'));
 			return;
 		}
 		if (!respectEngagement) {
-			toast('error', 'Vous devez accepter la charte de respect');
+			toast('error', $t('Vous devez accepter la charte de respect'));
 			return;
 		}
 		//  Capturée AVANT le rappel : TypeScript ne conserve pas dans une closure le
@@ -93,7 +94,7 @@
 			sondage = await sondagesApi.get(sondageId);
 			commentaireVote = '';
 			reponseLibre = '';
-		}, 'Vote enregistré');
+		}, $t('Vote enregistré'));
 		voting = false;
 	}
 
@@ -107,14 +108,14 @@
 					...sondage,
 					commentaires: sondage.commentaires.filter((c) => c.id !== commentaireId),
 				};
-		}, 'Commentaire supprimé');
+		}, $t('Commentaire supprimé'));
 	}
 
 	async function repondreSondage(contenu: string) {
 		const publie = await tenter(async () => {
 			await sondagesApi.commenter(sondageId, contenu);
 			sondage = await sondagesApi.get(sondageId);
-		}, 'Commentaire publié');
+		}, $t('Commentaire publié'));
 		//  🔴 L'échec doit REMONTER : `Reponses` ne vide son champ que si la
 		//  promesse aboutit. Avaler l'erreur ici effacerait un commentaire que
 		//  personne n'a publié.
@@ -128,8 +129,8 @@
 
 	async function stopperSondage() {
 		await confirmerPuis(
-			'Stopper ce sondage maintenant ? Les résultats seront visibles immédiatement.',
-			'Sondage clôturé',
+			$t('Stopper ce sondage maintenant ? Les résultats seront visibles immédiatement.'),
+			$t('Sondage clôturé'),
 			async () => {
 				await sondagesApi.cloturer(sondageId);
 				if (sondage) sondage = { ...sondage, cloture: true, cloture_forcee: true };
@@ -138,11 +139,11 @@
 	}
 
 	async function supprimerSondage() {
-		if (!(await confirmer(SUPPRESSION('Ce sondage')))) return;
+		if (!(await confirmer(SUPPRESSION($t('Ce sondage'))))) return;
 		deleting = true;
 		//  🔴 La navigation n'a lieu QUE si la suppression a abouti — quitter
 		//  l'écran sur un échec laisserait croire le sondage supprimé.
-		if (await tenter(() => sondagesApi.supprimer(sondageId), 'Sondage supprimé'))
+		if (await tenter(() => sondagesApi.supprimer(sondageId), $t('Sondage supprimé')))
 			location.href = '/sondages';
 		else deleting = false;
 	}
@@ -157,31 +158,35 @@
 	$: voirResultats = sondage?.resultats_visibles ?? false;
 </script>
 
-<svelte:head><title>{sondage ? sondage.question : 'Sondage'} — {$siteNomStore}</title></svelte:head>
+<svelte:head>
+	<title>{sondage ? sondage.question : $t('Sondage')} — {$siteNomStore}</title>
+</svelte:head>
 
 <FilAriane
-	segments={[{ libelle: 'Communauté', href: '/sondages' }]}
-	courant={sondage?.question ?? 'Sondage'}
+	segments={[{ libelle: $t('Communauté'), href: '/sondages' }]}
+	courant={sondage?.question ?? $t('Sondage')}
 />
 
 {#if loading}
 	<EtatListe chargement />
 {:else if !sondage}
 	<EtatListe
-		erreur="Ce sondage n’existe pas, ou vous n’y avez pas accès."
-		titreErreur="Sondage introuvable"
+		erreur={$t('Ce sondage n’existe pas, ou vous n’y avez pas accès.')}
+		titreErreur={$t('Sondage introuvable')}
 	/>
 {:else}
 	<div class="sondage-page">
 		<div class="sondage-entete">
 			{#if sondage.cloture}
-				<span class="badge badge-gray">Clôturé</span>
+				<span class="badge badge-gray">{$t('Clôturé')}</span>
 			{:else}
-				<span class="badge badge-green">Ouvert</span>
+				<span class="badge badge-green">{$t('Ouvert')}</span>
 			{/if}
 			{#if sondage.cloture_le}
 				<small class="muted">
-					{sondage.cloture ? 'Clôturé' : 'Clôture'} le {fmtDateShort(sondage.cloture_le)}
+					{sondage.cloture
+						? $t('Clôturé le {date}', { date: fmtDateShort(sondage.cloture_le) })
+						: $t('Clôture le {date}', { date: fmtDateShort(sondage.cloture_le) })}
 				</small>
 			{/if}
 			{#if peutGerer}
@@ -189,15 +194,15 @@
 					{#if !sondage.cloture}
 						<button
 							class="btn-icon-edit"
-							aria-label="Modifier ce sondage"
+							aria-label={$t('Modifier ce sondage')}
 							aria-pressed={edition}
-							title="Modifier"
+							title={$t('Modifier')}
 							on:click={() => (edition = !edition)}
 						>
 							<IconeAction icone="pencil" />
 						</button>
 						<button class="btn btn-outline btn-sm btn-stopper" on:click={stopperSondage}>
-							⏹ Stopper
+							{$t('⏹ Stopper')}
 						</button>
 					{/if}
 					<button
@@ -205,7 +210,7 @@
 						disabled={deleting}
 						on:click={supprimerSondage}
 					>
-						&#x1F5D1; Supprimer
+						{$t('🗑 Supprimer')}
 					</button>
 				</div>
 			{/if}
@@ -230,7 +235,7 @@
 		<div class="sondage-corps">
 			{#if totalVotes > 0}
 				<p class="sondage-total">
-					{fmtNombre(totalVotes)} vote{totalVotes > 1 ? 's' : ''}
+					{$tn('{n} vote', '{n} votes', totalVotes, { n: fmtNombre(totalVotes) })}
 				</p>
 			{/if}
 
@@ -257,7 +262,7 @@
 							<span>{opt.libelle}</span>
 							{#if opt.champ_libre}<span
 									class="champ-libre-badge"
-									title="Cette réponse inclut un champ de précision"
+									title={$t('Cette réponse inclut un champ de précision')}
 								>
 									✏️
 								</span>{/if}
@@ -270,12 +275,12 @@
 						<div class="champ-libre-box">
 							<div class="field">
 								<label for="sondage-reponse-libre" class="champ-libre-libelle">
-									Précisez votre réponse<EtoileRequis vide={!reponseLibre.trim()} />
+									{$t('Précisez votre réponse')}<EtoileRequis vide={!reponseLibre.trim()} />
 								</label>
 								<textarea
 									id="sondage-reponse-libre"
 									bind:value={reponseLibre}
-									placeholder="Décrivez votre réponse…"
+									placeholder={$t('Décrivez votre réponse…')}
 									rows="3"
 									class="champ-libre-texte"></textarea>
 							</div>
@@ -284,11 +289,11 @@
 
 					<!-- Commentaire optionnel -->
 					<div class="field sondage-commentaire">
-						<label for="sondage-commentaire-vote">Commentaire</label>
+						<label for="sondage-commentaire-vote">{$t('Commentaire')}</label>
 						<textarea
 							id="sondage-commentaire-vote"
 							bind:value={commentaireVote}
-							placeholder="Partagez votre point de vue…"
+							placeholder={$t('Partagez votre point de vue…')}
 							rows="3"
 							class="redimensionnable"></textarea>
 					</div>
@@ -297,9 +302,9 @@
 					<label class="respect-pledge">
 						<input type="checkbox" bind:checked={respectEngagement} />
 						<span>
-							Je m'engage à rester respectueux envers tous les membres de la résidence. Tout propos
-							irrespectueux pourra entraîner la suppression du commentaire et la suspension de mon
-							compte.
+							{$t(
+								"Je m'engage à rester respectueux envers tous les membres de la résidence. Tout propos irrespectueux pourra entraîner la suppression du commentaire et la suspension de mon compte.",
+							)}
 						</span>
 					</label>
 
@@ -310,7 +315,7 @@
 							!respectEngagement ||
 							(champLibreActif && !reponseLibre.trim())}
 					>
-						{voting ? 'Envoi…' : 'Voter'}
+						{voting ? $t('Envoi…') : $t('Voter')}
 					</button>
 				</form>
 			{:else}
@@ -325,11 +330,13 @@
 
 		<!-- ── Section commentaires ── -->
 		<div class="comments-section">
-			<h2 class="comments-title">&#x1F4AC; Commentaires ({(sondage.commentaires ?? []).length})</h2>
+			<h2 class="comments-title">
+				{$t('💬 Commentaires ({n})', { n: (sondage.commentaires ?? []).length })}
+			</h2>
 			<Reponses
 				reponses={sondage.commentaires ?? []}
 				currentUserId={$currentUser?.id}
-				placeholder="Votre commentaire sur ce sondage…"
+				placeholder={$t('Votre commentaire sur ce sondage…')}
 				expanded={true}
 				onSubmit={repondreSondage}
 				onDelete={supprimerCommentaire}
