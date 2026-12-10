@@ -1,6 +1,6 @@
 {
-"version": "3.1.0",
-"empreinte": "3f11225fac68a5f070b9178547bf84807928054b2f434a2f86c9cae9595b9387",
+"version": "3.2.0",
+"empreinte": "dba06579193e54b487cc761413c8777b361ff69ba8b2f84bfa77fade4a8ee8dd",
 "operations": {
   "GET /acces/admin/choix-acces": {"deprecie": false, "entree": [], "reponse": {"$": "dictionnaire", "$.{}": "objet", "$.{}.codes": "liste", "$.{}.codes[]": "string", "$.{}.suit_le_lot": "boolean"}},
   "GET /acces/admin/constats-badges": {"deprecie": false, "entree": [], "reponse": {"$": "liste", "$[]": "objet", "$[].code": "string", "$[].gravite": "string", "$[].lots": "liste?", "$[].lots[]": "string", "$[].message": "string"}},
@@ -191,6 +191,7 @@
   "GET /config/admin": {"deprecie": false, "entree": [], "reponse": {"$": "dictionnaire", "$.{}": "string"}},
   "POST /config/imap-test": {"deprecie": false, "entree": [], "reponse": {"$": "libre"}},
   "GET /config/legal": {"deprecie": false, "entree": [], "reponse": {"$": "dictionnaire", "$.{}": "string"}},
+  "GET /config/legal/{cle}": {"deprecie": false, "entree": ["path:cle"], "reponse": {"$": "objet", "$.avis": "string?", "$.cle": "string", "$.fait_foi": "string?", "$.html": "string", "$.langue": "string", "$.langue_interface": "string", "$.lien_version_qui_fait_foi": "string?"}},
   "GET /config/llm-consommation": {"deprecie": false, "entree": [], "reponse": {"$": "libre"}},
   "GET /config/llm-modeles": {"deprecie": false, "entree": [], "reponse": {"$": "libre"}},
   "POST /config/llm-tarif": {"deprecie": false, "entree": ["corps", "corps.modele", "corps.usage"], "reponse": {"$": "objet", "$.prix_cache": "string?", "$.prix_entree": "string?", "$.prix_sortie": "string?", "$.remarque": "string?"}},
