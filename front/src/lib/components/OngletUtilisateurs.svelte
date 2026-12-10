@@ -69,7 +69,7 @@
 			toast(annonce.ton, annonce.texte);
 			await recharger();
 		} catch (e) {
-			toast('error', messageErreur(e, 'Erreur auto-match'));
+			toast('error', messageErreur(e, $t('Erreur auto-match')));
 		}
 	}
 
@@ -92,9 +92,12 @@
 			const updated = await (action === 'ajouter'
 				? adminApi.ajouterRole(user.id, role)
 				: adminApi.retirerRole(user.id, role));
+			const valeurs = { role: libelleRole(role, $t), nom: user.nom_affiche };
 			toast(
 				'success',
-				`Rôle ${libelleRole(role, $t)} ${action === 'ajouter' ? 'ajouté à' : 'retiré de'} ${user.nom_affiche}.`,
+				action === 'ajouter'
+					? $t('Rôle {role} ajouté à {nom}.', valeurs)
+					: $t('Rôle {role} retiré de {nom}.', valeurs),
 			);
 			//  Relire la LISTE, pas la seule ligne : les gestes servis d'un compte
 			//  dépendent des autres (« jamais retiré à son dernier titulaire »,
@@ -134,8 +137,8 @@
 			toast(
 				'success',
 				changee
-					? `Utilisateur mis à jour. ${annonceLienEnvoye(editForm.email, true)}`
-					: 'Utilisateur mis à jour.',
+					? `${$t('Utilisateur mis à jour.')} ${annonceLienEnvoye(editForm.email, true)}`
+					: $t('Utilisateur mis à jour.'),
 			);
 			editUser = null;
 			motDePasseAdmin = '';
@@ -150,8 +153,8 @@
 	 *   expliquait pourquoi : `confirmerPuis` passe par `messageErreur`. */
 	function supprimerUtilisateur(u: UtilisateurAdmin) {
 		return confirmerPuis(
-			SUPPRESSION(`Le compte de ${u.nom_affiche} (${u.email}).`),
-			`${u.nom_affiche} supprimé.`,
+			SUPPRESSION($t('Le compte de {nom} ({email}).', { nom: u.nom_affiche, email: u.email })),
+			$t('{nom} supprimé.', { nom: u.nom_affiche }),
 			async () => {
 				await adminApi.supprimerUtilisateur(u.id);
 				utilisateurs = utilisateurs.filter((x) => x.id !== u.id);
@@ -167,11 +170,11 @@
 			await recharger();
 			if (interdit) {
 				const msg = updated.communaute_interdit
-					? `${u.nom_affiche} banni définitivement de la communauté.`
-					: `${u.nom_affiche} banni de la communauté pour 1 mois (probatoire).`;
+					? $t('{nom} banni définitivement de la communauté.', { nom: u.nom_affiche })
+					: $t('{nom} banni de la communauté pour 1 mois (probatoire).', { nom: u.nom_affiche });
 				toast('success', msg);
 			} else {
-				toast('success', `${u.nom_affiche} réautorisé à la communauté.`);
+				toast('success', $t('{nom} réautorisé à la communauté.', { nom: u.nom_affiche }));
 			}
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -193,13 +196,13 @@
 	function userBatimentLabel(u: UtilisateurAdmin): string {
 		if (u.batiment_id && batimentsMap[u.batiment_id]) return batimentsMap[u.batiment_id];
 		if (u.batiment_nom) return u.batiment_nom;
-		if (u.batiment_id) return `Bât. ${u.batiment_id}`;
+		if (u.batiment_id) return $t('Bât. {numero}', { numero: u.batiment_id });
 		return '—';
 	}
 </script>
 
 {#if chargement || erreur}
-	<EtatListe {chargement} {erreur} titreErreur="Impossible d’afficher les utilisateurs" />
+	<EtatListe {chargement} {erreur} titreErreur={$t('Impossible d’afficher les utilisateurs')} />
 {:else}
 	<LegendeRoles />
 	<!--  Recherche, filtres en pastilles, compteurs (#1329). -->
@@ -213,15 +216,17 @@
 	/>
 
 	{#if filteredUsers.length === 0}
-		<div class="empty-state"><h3>Aucun résultat</h3></div>
+		<div class="empty-state"><h3>{$t('Aucun résultat')}</h3></div>
 	{:else}
 		<div class="card">
 			<table class="table">
 				<thead>
 					<tr>
-						<th>Nom</th><th>E-mail</th><th>Type</th><th>Bâtiment</th><th>Compte</th><th>
-							Rôles actifs
-						</th><th>Ajouter / Retirer un rôle</th><th>Actions</th>
+						<th>{$t('Nom')}</th><th>{$t('E-mail')}</th><th>{$t('Type')}</th><th>
+							{$t('Bâtiment')}
+						</th>
+						<th>{$t('Compte')}</th><th>{$t('Rôles actifs')}</th>
+						<th>{$t('Ajouter / Retirer un rôle')}</th><th>{$t('Actions')}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -231,22 +236,25 @@
 								{u.nom_affiche}
 								{#if u.statut === 'locataire' && u.nom_proprietaire}
 									<div class="precision-compte">
-										🏠 Bailleur : {u.nom_proprietaire}
+										{$t('🏠 Bailleur : {nom}', { nom: u.nom_proprietaire })}
 									</div>
 								{/if}
 								<!--  Trois états, dont « sans objet » en gris (26/09/2026) : l'état
 								      vient du serveur, les mots de `#lib/comptes`. -->
 								<div class="user-tags">
-									{#each ETIQUETTES_COMPTE as t (t.cle)}
-										{@const e = u.etiquettes?.[t.cle] ?? 'manque'}
+									<!--  La table de `#lib/comptes` garde son français : traduite ici. -->
+									{#each ETIQUETTES_COMPTE as etq (etq.cle)}
+										{@const e = u.etiquettes?.[etq.cle] ?? 'manque'}
+										{@const aide =
+											e === 'ok' ? etq.ok : e === 'manque' ? etq.manque : etq.sansObjet}
 										<span
 											class="utag"
 											class:utag-ok={e === 'ok'}
 											class:utag-manque={e === 'manque'}
 											class:utag-sans_objet={e === 'sans_objet'}
-											title={e === 'ok' ? t.ok : e === 'manque' ? t.manque : t.sansObjet}
+											title={aide && $t(aide)}
 										>
-											{t.libelle}
+											{$t(etq.libelle)}
 										</span>
 									{/each}
 								</div>
@@ -254,7 +262,7 @@
 							<td class="text-muted-md">{u.email}</td>
 							<td>
 								<Badge teinte={badgeStatut(u.statut)}>
-									{LIBELLES_STATUT_ABREGE[u.statut] ?? u.statut ?? '—'}
+									{u.statut ? $t(LIBELLES_STATUT_ABREGE[u.statut] ?? u.statut) : '—'}
 								</Badge>
 							</td>
 							<td>
@@ -262,21 +270,23 @@
 							</td>
 							<td>
 								{#if u.actif}
-									<span class="badge badge-green">Actif</span>
+									<span class="badge badge-green">{$t('Actif')}</span>
 								{:else if u.email_verifie === false}
-									<span class="badge badge-orange" title="Email non vérifié">
-										Email non vérifié
+									<span class="badge badge-orange" title={$t('Email non vérifié')}>
+										{$t('Email non vérifié')}
 									</span>
 								{:else}
-									<span class="badge badge-gray">En attente</span>
+									<span class="badge badge-gray">{$t('En attente')}</span>
 								{/if}
 								<!--  #1580 : averti de sa suppression pour inactivité ; s'efface à la reconnexion. -->
 								{#if u.purge_avertie_le}
 									<div
 										class="purge-avertie"
-										title="Supprimé trente jours après cet avertissement s'il ne se reconnecte pas"
+										title={$t(
+											"Supprimé trente jours après cet avertissement s'il ne se reconnecte pas",
+										)}
 									>
-										⏳ Inactif, averti le {fmtDate(u.purge_avertie_le)}
+										{$t('⏳ Inactif, averti le {date}', { date: fmtDate(u.purge_avertie_le) })}
 									</div>
 								{/if}
 							</td>
@@ -294,16 +304,16 @@
 								<div class="action-row">
 									<button
 										class="btn-icon-edit"
-										aria-label="Modifier"
-										title="Modifier"
+										aria-label={$t('Modifier')}
+										title={$t('Modifier')}
 										on:click={() => openEdit(u)}
 									>
 										<IconeAction icone="pencil" />
 									</button>
 									<button
 										class="btn-icon"
-										aria-label="Accueil nouvel arrivant"
-										title="Accueil nouvel arrivant"
+										aria-label={$t('Accueil nouvel arrivant')}
+										title={$t('Accueil nouvel arrivant')}
 										on:click={() => (accueilPour = u)}
 									>
 										<IconeAction icone="home" />
@@ -311,8 +321,8 @@
 									{#if u.actif && !u.has_lots}
 										<button
 											class="btn-icon"
-											aria-label="Rejouer auto-match lots"
-											title="Rejouer auto-match lots"
+											aria-label={$t('Rejouer auto-match lots')}
+											title={$t('Rejouer auto-match lots')}
 											on:click={() => relancerAutoMatch(u.id)}
 										>
 											<IconeAction icone="refresh-cw" />
@@ -321,13 +331,13 @@
 									<button
 										class={u.communaute_banni ? 'btn-icon-success' : 'btn-icon-warn'}
 										aria-label={u.communaute_banni
-											? 'Autoriser la communauté'
-											: 'Interdire la communauté'}
+											? $t('Autoriser la communauté')
+											: $t('Interdire la communauté')}
 										title={u.communaute_interdit
-											? 'Banni définitivement — cliquer pour débannir'
+											? $t('Banni définitivement — cliquer pour débannir')
 											: u.communaute_banni
-												? 'Banni 1 mois (probatoire) — cliquer pour débannir'
-												: 'Interdire la communauté'}
+												? $t('Banni 1 mois (probatoire) — cliquer pour débannir')
+												: $t('Interdire la communauté')}
 										on:click={() => toggleBanCommunaute(u)}
 									>
 										<!--  Au trait (10/10/2026) : banni pour de bon, banni pour un
@@ -344,8 +354,8 @@
 									</button>
 									<button
 										class="btn-icon-danger"
-										aria-label="Supprimer"
-										title="Supprimer"
+										aria-label={$t('Supprimer')}
+										title={$t('Supprimer')}
 										on:click={() => void supprimerUtilisateur(u)}
 									>
 										<IconeAction icone="trash-2" />
@@ -363,29 +373,29 @@
 <!-- Modal de confirmation rôle -->
 {#if roleEnCours}
 	<Modale
-		titre="Confirmer"
+		titre={$t('Confirmer')}
 		classeBoite="modal-box card modal-sm"
 		on:fermer={() => (roleEnCours = null)}
 	>
 		<p class="question-role">
-			{roleEnCours.action === 'ajouter' ? 'Ajouter' : 'Retirer'} le rôle
+			{roleEnCours.action === 'ajouter' ? $t('Ajouter le rôle') : $t('Retirer le rôle')}
 			<strong>{libelleRole(roleEnCours.role, $t)}</strong>
-			{roleEnCours.action === 'ajouter' ? 'à' : 'de'}
-			<strong>{pourSoi ? 'votre compte' : roleEnCours.user.nom_affiche}</strong> ?
+			{roleEnCours.action === 'ajouter' ? $t('à') : $t('de')}
+			<strong>{pourSoi ? $t('votre compte') : roleEnCours.user.nom_affiche}</strong> ?
 			<br />
 			{#if pourSoi && roleEnCours.action === 'retirer' && roleEnCours.role === 'admin'}
 				<span class="text-muted-sm">
 					{aRole(roleEnCours.user, 'operateur')
-						? "Vous n'y garderez que la supervision de la plateforme."
-						: "Vous perdrez aussitôt l'accès à l'administration."}
+						? $t("Vous n'y garderez que la supervision de la plateforme.")
+						: $t("Vous perdrez aussitôt l'accès à l'administration.")}
 				</span>
 			{:else if !pourSoi}
-				<span class="text-muted-sm"> Cette personne recevra une notification. </span>
+				<span class="text-muted-sm">{$t('Cette personne recevra une notification.')}</span>
 			{/if}
 		</p>
 		<div class="modal-footer">
-			<button class="btn btn-outline" on:click={() => (roleEnCours = null)}>Annuler</button>
-			<button class="btn btn-primary" on:click={confirmerRole}>Confirmer</button>
+			<button class="btn btn-outline" on:click={() => (roleEnCours = null)}>{$t('Annuler')}</button>
+			<button class="btn btn-primary" on:click={confirmerRole}>{$t('Confirmer')}</button>
 		</div>
 	</Modale>
 {/if}
@@ -397,7 +407,7 @@
 	      06/09/2026 (`ux-patterns` §14 bis). `cle` fait remonter le formulaire
 	      quand on passe d'un utilisateur à un autre : la liste est longue, et
 	      sans elle le second clic serait muet. -->
-	<FormulaireCreation titre="Modifier l'utilisateur" cle={editUser}>
+	<FormulaireCreation titre={$t("Modifier l'utilisateur")} cle={editUser}>
 		<FormulaireUtilisateur
 			bind:editForm
 			adresseActuelle={editUser.email}

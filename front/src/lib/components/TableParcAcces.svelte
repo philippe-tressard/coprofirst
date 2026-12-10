@@ -26,6 +26,7 @@
 	import BadgePerimetre from '#lib/components/BadgePerimetre.svelte';
 	import { statutAccesBadge, statutAccesLabel } from '#lib/types-acces.ts';
 	import type { AccesAdmin } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	type Ligne = AccesAdmin & { type: string };
 
@@ -56,7 +57,7 @@
 			      actionnable (`CLAUDE.md`, règle 3). `aria-sort` dit au lecteur
 			      d'écran ce que la flèche montre à l'œil. -->
 			<tr>
-				{#each [['type', 'Type'], ['code', 'Code'], ['porteur', 'Porteur'], ['lot', 'Lot'], ['acces', 'Accès'], ['statut', 'Statut']] as [col, libelle] (col)}
+				{#each [['type', $t('Type')], ['code', $t('Code')], ['porteur', $t('Porteur')], ['lot', $t('Lot')], ['acces', $t('Accès')], ['statut', $t('Statut')]] as [col, libelle] (col)}
 					<th aria-sort={triCol === col ? (triAsc ? 'ascending' : 'descending') : 'none'}>
 						<button type="button" class="th-tri" on:click={() => dispatch('trier', col)}>
 							{libelle}<span class="th-fleche" aria-hidden="true">
@@ -68,7 +69,7 @@
 				<!--  La colonne des gestes ne se trie pas : elle ne porte pas de
 				      donnée. Son en-tête reste vide plutôt que de s'intituler
 				      « Actions » — le libellé n'apprend rien et prend la place. -->
-				<th aria-label="Actions"></th>
+				<th aria-label={$t('Actions')}></th>
 			</tr>
 		</thead>
 		<tbody>
@@ -79,7 +80,7 @@
 					<td>
 						{a.porteur_nom}
 						{#if a.chez_locataire}
-							<span class="badge badge-blue bc-chez">Chez le locataire</span>
+							<span class="badge badge-blue bc-chez">{$t('Chez le locataire')}</span>
 						{/if}
 					</td>
 					<td>{a.lot_libelle ?? '—'}</td>
@@ -93,7 +94,7 @@
 						</BadgePerimetre>
 					</td>
 					<td>
-						<Badge teinte={statutAccesBadge(a.statut)}>{statutAccesLabel(a.statut)}</Badge>
+						<Badge teinte={statutAccesBadge(a.statut)}>{$t(statutAccesLabel(a.statut))}</Badge>
 					</td>
 					<!--  Crayon puis corbeille, au trait — l'ordre arrêté par la carte de ticket. La
 					      corbeille n'apparaît que pour l'admin : l'écran dit alors
@@ -102,8 +103,8 @@
 						<button
 							class="btn-icon btn-icon-edit"
 							type="button"
-							title="Corriger cet accès"
-							aria-label="Corriger cet accès"
+							title={$t('Corriger cet accès')}
+							aria-label={$t('Corriger cet accès')}
 							aria-pressed={editId === `${a.type}-${a.id}`}
 							on:click={() => dispatch('editer', a)}
 						>
@@ -113,8 +114,8 @@
 							<button
 								class="btn-icon btn-icon-danger"
 								type="button"
-								title="Supprimer définitivement"
-								aria-label="Supprimer définitivement"
+								title={$t('Supprimer définitivement')}
+								aria-label={$t('Supprimer définitivement')}
 								on:click={() => dispatch('supprimer', a)}
 							>
 								<IconeAction icone="trash-2" />

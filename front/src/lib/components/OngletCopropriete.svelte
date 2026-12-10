@@ -27,6 +27,7 @@
 	import { REGLE_PAR_L_EXPLOITANT } from '#lib/portee.ts';
 	import { estAbsent, messageErreur } from '#lib/erreurs.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	$: _siteNom = $siteNomStore;
 
@@ -104,26 +105,26 @@
 			//  ou aucune : un « Enregistré » qui n'aurait sauvé que la moitié serait
 			//  pire qu'une erreur.
 			await configApi.save({ reference_copro: referenceCopro });
-			toast('success', 'Fiche enregistrée');
+			toast('success', $t('Fiche enregistrée'));
 		} catch {
-			toast('error', 'Erreur lors de la sauvegarde');
+			toast('error', $t('Erreur lors de la sauvegarde'));
 		} finally {
 			saving = false;
 		}
 	}
 </script>
 
-<svelte:head><title>Admin — Identité — {_siteNom}</title></svelte:head>
+<svelte:head><title>{$t('Admin — Identité')} — {_siteNom}</title></svelte:head>
 
 {#if loading || erreur}
-	<EtatListe chargement={loading} {erreur} titreErreur="Impossible d’afficher la fiche" />
+	<EtatListe chargement={loading} {erreur} titreErreur={$t('Impossible d’afficher la fiche')} />
 {:else}
 	<section class="card config-section">
 		<h2 class="config-section-title">
-			<Icon name="building-2" size={17} />Fiche de la copropriété
+			<Icon name="building-2" size={17} />{$t('Fiche de la copropriété')}
 		</h2>
 		<form on:submit|preventDefault={save}>
-			<SectionFormulaire premiere icone="settings" titre="Identité">
+			<SectionFormulaire premiere icone="settings" titre={$t('Identité')}>
 				<div class="form-grid largeur-saisie">
 					<ChampsIdentiteCopropriete bind:valeurs={form} />
 					<!--  Le logo et l'adresse publique vivaient dans « Paramétrage site » :
@@ -134,10 +135,13 @@
 					<ChampLogo />
 					<ChampPalette />
 					<label class="field">
-						URL publique
+						{$t('URL publique')}
 						<input type="url" value={urlPublique} readonly />
 						<span class="aide">
-							L’adresse de l’installation, celle des liens des courriels et des pages légales. {REGLE_PAR_L_EXPLOITANT}
+							{$t(
+								'L’adresse de l’installation, celle des liens des courriels et des pages légales.',
+							)}
+							{$t(REGLE_PAR_L_EXPLOITANT)}
 						</span>
 					</label>
 				</div>
@@ -152,30 +156,31 @@
 	      ⚠️ On DÉSIGNE ici, on MODIFIE dans Prestataires → Contrats. Le
 	      sélecteur ne crée ni ne modifie un contrat : il dit lequel fait foi. -->
 			<SectionContratReference
-				titre="Assurance"
+				titre={$t('Assurance')}
 				icone="shield"
 				section="assurance"
 				bind:contratId={form.assurance_contrat_id}
 				documentId={fiche.assurance_document_id ?? null}
 				lignes={[
-					['Compagnie', fiche.assurance_compagnie],
-					['Téléphone', fiche.assurance_telephone],
-					['Courriel', fiche.assurance_email],
-					['N° de police', fiche.assurance_numero_police],
-					['Début', fiche.assurance_debut ? fmtDate(fiche.assurance_debut) : null],
+					[$t('Compagnie'), fiche.assurance_compagnie],
+					[$t('Téléphone'), fiche.assurance_telephone],
+					[$t('Courriel'), fiche.assurance_email],
+					[$t('N° de police'), fiche.assurance_numero_police],
+					[$t('Début'), fiche.assurance_debut ? fmtDate(fiche.assurance_debut) : null],
 					[
-						'Échéance',
+						$t('Échéance'),
 						fiche.assurance_echeance
 							? fmtDate(fiche.assurance_echeance) +
-								(fiche.assurance_reconduit ? ' (reconduit tacitement)' : '')
+								(fiche.assurance_reconduit ? ` (${$t('reconduit tacitement')})` : '')
 							: null,
 					],
 				]}
 			>
 				<svelte:fragment slot="renvoi">
-					L'assurance est un <strong>contrat</strong> : elle se modifie dans
-					<a href="/prestataires/contrats">Prestataires{SEPARATEUR.fleche}Contrats</a>, avec son
-					prestataire, son échéance et son attestation.
+					{$t("L'assurance est un")} <strong>{$t('contrat')}</strong>{$t(' : elle se modifie dans')}
+					<a href="/prestataires/contrats">
+						{$t('Prestataires')}{SEPARATEUR.fleche}{$t('Contrats')}
+					</a>{$t(', avec son prestataire, son échéance et son attestation.')}
 				</svelte:fragment>
 			</SectionContratReference>
 
@@ -193,27 +198,27 @@
 	      qu'aucun contrôle ne le dise. `users-round` dit « un cabinet, des
 	      gens », et il est là. -->
 			<SectionContratReference
-				titre="Syndic"
+				titre={$t('Syndic')}
 				icone="users-round"
 				section="syndic"
 				bind:contratId={form.syndic_contrat_id}
 				documentId={fiche.syndic_document_id ?? null}
 				lignes={[
-					['Cabinet', fiche.syndic_cabinet],
-					['Téléphone', fiche.syndic_telephone],
-					['Courriel', fiche.syndic_email],
-					['N° de mandat', fiche.syndic_numero_mandat],
-					['Début', fiche.syndic_debut ? fmtDate(fiche.syndic_debut) : null],
+					[$t('Cabinet'), fiche.syndic_cabinet],
+					[$t('Téléphone'), fiche.syndic_telephone],
+					[$t('Courriel'), fiche.syndic_email],
+					[$t('N° de mandat'), fiche.syndic_numero_mandat],
+					[$t('Début'), fiche.syndic_debut ? fmtDate(fiche.syndic_debut) : null],
 					//  Un mandat ne se reconduit pas : échu, il appelle une AG (#628).
 					[
-						'Mandat',
+						$t('Mandat'),
 						fiche.syndic_echeance
 							? fmtDate(fiche.syndic_echeance) +
-								(fiche.syndic_echu ? ' — ÉCHU, à renouveler en AG' : '')
+								(fiche.syndic_echu ? ` — ${$t('ÉCHU, à renouveler en AG')}` : '')
 							: null,
 					],
-					['Interlocuteur', fiche.syndic_interlocuteur],
-					['Courriel direct', fiche.syndic_interlocuteur_email],
+					[$t('Interlocuteur'), fiche.syndic_interlocuteur],
+					[$t('Courriel direct'), fiche.syndic_interlocuteur_email],
 				]}
 			>
 				<svelte:fragment slot="complement">
@@ -227,20 +232,24 @@
 					      configuration du site, et la déplacer en base n'aurait rien changé à
 					      l'endroit où on la LIT. On déplace l'écran, pas le schéma. -->
 					<label class="field champ-moyen">
-						Référence syndic de la copropriété
+						{$t('Référence syndic de la copropriété')}
 						<input type="text" bind:value={referenceCopro} placeholder="00213" />
 						<span class="aide">
-							Le numéro de dossier de la copropriété chez son syndic. Il préfixe les sujets des
-							courriels qui lui sont envoyés.
+							{$t(
+								'Le numéro de dossier de la copropriété chez son syndic. Il préfixe les sujets des courriels qui lui sont envoyés.',
+							)}
 						</span>
 					</label>
 				</svelte:fragment>
 				<svelte:fragment slot="renvoi">
-					Le cabinet et son mandat se modifient dans
-					<a href="/prestataires/contrats">Prestataires{SEPARATEUR.fleche}Contrats</a>. Ses
-					<strong>membres</strong>, eux, vivent dans
-					<a href="/espace-cs">Espace CS &rsaquo; Annuaire</a>{SEPARATEUR.tiret}c'est de là que
-					partent les courriels au cabinet.
+					{$t('Le cabinet et son mandat se modifient dans')}
+					<a href="/prestataires/contrats">
+						{$t('Prestataires')}{SEPARATEUR.fleche}{$t('Contrats')}
+					</a>. {$t('Ses')}
+					<strong>{$t('membres')}</strong>{$t(', eux, vivent dans')}
+					<a href="/espace-cs">{$t('Espace CS')} &rsaquo; {$t('Annuaire')}</a>{SEPARATEUR.tiret}{$t(
+						"c'est de là que partent les courriels au cabinet.",
+					)}
 				</svelte:fragment>
 			</SectionContratReference>
 
@@ -254,7 +263,7 @@
 	      devance pas. -->
 			<div class="largeur-saisie form-actions">
 				<button class="btn btn-primary" type="submit" disabled={saving}>
-					{saving ? 'Enregistrement…' : 'Enregistrer'}
+					{saving ? $t('Enregistrement…') : $t('Enregistrer')}
 				</button>
 			</div>
 		</form>

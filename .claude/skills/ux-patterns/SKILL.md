@@ -225,7 +225,8 @@ détail de chaque motif est plus haut dans cette skill.
 - [ ] Écran d'une ZONE TRADUITE — toute route hors `EN_ATTENTE` de `scripts/check-catalogue.mjs`,
       et tout ce qu'elle importe de proche en proche (#3300) : tout texte passe par
       `{$t('Libellé français')}` (`#lib/i18n`), l'accord en nombre par
-      `{$tn('{n} affaire', '{n} affaires', n)}`, un toast par `toast('error', $t('…'))` ; la
+      `{$tn('{n} affaire', '{n} affaires', n)}` — un nombre de l'API qui s'y écrit passe par
+      `{ n: fmtNombre(x) }`, `$t` et `$tn` le rendant par `String()` (`lint:dates`) —, un toast par `toast('error', $t('…'))` ; la
       traduction dans `src/lib/i18n/en/<domaine>.ts`. Une clé calculée se déclare dans
       `scripts/catalogue-dynamiques/<domaine>.mjs` avec la source de ses valeurs ; une table de
       `lib` garde son français et se traduit au rendu (fonction qui reçoit `t`). Un titre ou un

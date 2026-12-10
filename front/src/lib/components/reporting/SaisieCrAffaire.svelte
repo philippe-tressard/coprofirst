@@ -36,6 +36,7 @@
 		type EtatValidation,
 	} from '#lib/api/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let pointId: number;
 	export let affaire: AffaireOuverte;
@@ -83,7 +84,7 @@
 			regle = true;
 			onEnregistre();
 		} catch (e) {
-			toast('error', messageErreur(e, 'Enregistrement impossible'));
+			toast('error', messageErreur(e, $t('Enregistrement impossible')));
 		} finally {
 			enCours = false;
 		}
@@ -99,7 +100,7 @@
 	//  le compte rendu à jour par `onCompteRendu`.
 	onDestroy(() => {
 		if (regle || !modifie || !brouillonAuto) return;
-		ecrire(true).catch((e) => toast('error', messageErreur(e, 'Brouillon non enregistré')));
+		ecrire(true).catch((e) => toast('error', messageErreur(e, $t('Brouillon non enregistré'))));
 	});
 </script>
 
@@ -108,18 +109,18 @@
 		premiere
 		idPrefixe="cr-{affaire.id}"
 		idChamp="contenu"
-		titre="Compte rendu"
+		titre={$t('Compte rendu')}
 		hauteur="18rem"
-		placeholder="Ce qui a été dit, décidé, et qui fait quoi."
+		placeholder={$t('Ce qui a été dit, décidé, et qui fait quoi.')}
 		assistant={contexteCommentaire({ titre: affaire.titre, description: affaire.apercu })}
 		assistantAvecTitre={false}
 		bind:valeur={contenu}
 	/>
 	{#if etats.length}
 		<div class="etat">
-			<p class="actuel">État actuel : <strong>{affaire.libelle_statut}</strong></p>
+			<p class="actuel">{$t('État actuel :')} <strong>{affaire.libelle_statut}</strong></p>
 			<div class="field">
-				<label for="etat-cr-{affaire.id}">État à la validation du compte rendu</label>
+				<label for="etat-cr-{affaire.id}">{$t('État à la validation du compte rendu')}</label>
 				<select id="etat-cr-{affaire.id}" bind:value={etat}>
 					{#each etats as e (e.cle)}
 						<option value={e.cle}>{e.libelle}</option>
@@ -131,7 +132,9 @@
 	<label class="case">
 		<input type="checkbox" bind:checked={conseilSeul} />
 		<Icon name="shield-check" size={14} />
-		{LIBELLE_CS_ET_PRESENTS}{SEPARATEUR.tiret}lu par le conseil syndical et les présents seulement
+		{$t(LIBELLE_CS_ET_PRESENTS)}{SEPARATEUR.tiret}{$t(
+			'lu par le conseil syndical et les présents seulement',
+		)}
 	</label>
 	<PiedFormulaire petit {enCours} on:annule={annuler} />
 </form>

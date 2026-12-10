@@ -14,7 +14,7 @@
 	import { contientTousLesMots } from '#lib/texte.ts';
 	import { libelleStatut } from '#lib/roles.ts';
 	import { typeLienAbrege } from '#lib/liens-lot.ts';
-	import { t } from '#lib/i18n/index.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	$: _siteNom = $siteNomStore;
 
@@ -28,7 +28,7 @@
 		try {
 			rows = await adminApi.auditUserLots();
 		} catch (e) {
-			toast('error', messageErreur(e, 'Erreur chargement'));
+			toast('error', messageErreur(e, $t('Erreur chargement')));
 		} finally {
 			loading = false;
 		}
@@ -38,17 +38,21 @@
 		if (
 			!(await confirmer(
 				SUPPRESSION(
-					`L'association de « ${ul.user_nom} » au lot ${ul.lot_numero} (${ul.batiment}).`,
+					$t("L'association de « {nom} » au lot {lot} ({batiment}).", {
+						nom: ul.user_nom,
+						lot: ul.lot_numero,
+						batiment: ul.batiment,
+					}),
 				),
 			))
 		)
 			return;
 		try {
 			await adminApi.supprimerUserLot(ul.user_lot_id);
-			toast('success', 'Association supprimée');
+			toast('success', $t('Association supprimée'));
 			rows = rows.filter((r) => r.user_lot_id !== ul.user_lot_id);
 		} catch (e) {
-			toast('error', messageErreur(e, 'Erreur suppression'));
+			toast('error', messageErreur(e, $t('Erreur suppression')));
 		}
 	}
 
@@ -60,7 +64,12 @@
 		if (!g.lots.length) return;
 		if (
 			!(await confirmer(
-				SUPPRESSION(`${g.lots.length} association(s) de « ${g.user_nom} » à ses lots.`),
+				SUPPRESSION(
+					$t('{n} association(s) de « {nom} » à ses lots.', {
+						n: g.lots.length,
+						nom: g.user_nom,
+					}),
+				),
 			))
 		)
 			return;
@@ -79,14 +88,14 @@
 				rows = rows.filter((r) => !idsToDelete.has(r.user_lot_id));
 			}
 			if (ko === 0) {
-				toast('success', `${ok} association(s) supprimée(s)`);
+				toast('success', $t('{n} association(s) supprimée(s)', { n: ok }));
 			} else {
 				// Rechargement pour garder un état cohérent si suppression partielle.
 				await charger();
-				toast('error', `${ko} suppression(s) en échec (${ok} réussie(s))`);
+				toast('error', $t('{ko} suppression(s) en échec ({ok} réussie(s))', { ko, ok }));
 			}
 		} catch (e) {
-			toast('error', messageErreur(e, 'Erreur suppression en masse'));
+			toast('error', messageErreur(e, $t('Erreur suppression en masse')));
 		} finally {
 			deletingUserId = null;
 		}
@@ -117,24 +126,27 @@
 	onMount(charger);
 </script>
 
-<svelte:head><title>Audit associations lots — {_siteNom}</title></svelte:head>
+<svelte:head><title>{$t('Audit associations lots')} — {_siteNom}</title></svelte:head>
 
 <p class="intro">
-	Liste toutes les associations utilisateur ↔ lot actives. Permet de repérer et supprimer les
-	affectations erronées (faux positifs de l'auto-match).
+	{$t(
+		"Liste toutes les associations utilisateur ↔ lot actives. Permet de repérer et supprimer les affectations erronées (faux positifs de l'auto-match).",
+	)}
 </p>
 
 <div class="barre-filtre">
 	<ChampRecherche
 		id="audit-lots-recherche"
 		bind:valeur={filtre}
-		placeholder="Nom, lot ou bâtiment…"
-		dans="nom du compte, n° de lot et bâtiment"
+		placeholder={$t('Nom, lot ou bâtiment…')}
+		dans={$t('nom du compte, n° de lot et bâtiment')}
 	>
 		<span class="compte">
-			{filtered.length} association{filtered.length > 1
-				? 's'
-				: ''}{SEPARATEUR.tiret}{grouped.length} utilisateur{grouped.length > 1 ? 's' : ''}
+			{$tn('{n} association', '{n} associations', filtered.length)}{SEPARATEUR.tiret}{$tn(
+				'{n} utilisateur',
+				'{n} utilisateurs',
+				grouped.length,
+			)}
 		</span>
 	</ChampRecherche>
 </div>
@@ -142,7 +154,7 @@
 {#if loading}
 	<EtatListe chargement />
 {:else if grouped.length === 0}
-	<p class="muted">Aucune association trouvée.</p>
+	<p class="muted">{$t('Aucune association trouvée.')}</p>
 {:else}
 	{#each grouped as g (g.user_id)}
 		<div class="card carte-compte">
@@ -150,7 +162,7 @@
 				<strong>{g.user_nom}</strong>
 				<span class="badge badge-gray statut-compte">{libelleStatut(g.user_statut, $t)}</span>
 				<span class="nb-lots">
-					{SEPARATEUR.tiret}{g.lots.length} lot{g.lots.length > 1 ? 's' : ''}
+					{SEPARATEUR.tiret}{$tn('{n} lot', '{n} lots', g.lots.length)}
 				</span>
 				<button
 					class="btn btn-sm btn-outline suppr-tout"
@@ -158,8 +170,8 @@
 					on:click={() => supprimerToutesPourUtilisateur(g)}
 				>
 					{deletingUserId === g.user_id
-						? 'Suppression…'
-						: `Supprimer les ${g.lots.length} associations`}
+						? $t('Suppression…')
+						: $t('Supprimer les {n} associations', { n: g.lots.length })}
 				</button>
 			</div>
 			<table class="table table-lots">
@@ -168,19 +180,25 @@
 						class="col-20"
 					/><col class="col-15" />
 				</colgroup>
-				<thead><tr><th>Lot</th><th>Type lot</th><th>Bâtiment</th><th>Lien</th><th></th></tr></thead>
+				<thead>
+					<tr>
+						<th>{$t('Lot')}</th><th>{$t('Type lot')}</th><th>{$t('Bâtiment')}</th><th>
+							{$t('Lien')}
+						</th><th></th>
+					</tr>
+				</thead>
 				<tbody>
 					{#each g.lots as ul (ul.user_lot_id)}
 						<tr>
 							<td class="texte-code">{ul.lot_numero}</td>
 							<td>{ul.lot_libelle_type}</td>
 							<td>{ul.batiment}</td>
-							<td><span class="badge badge-blue">{typeLienAbrege(ul.type_lien)}</span></td>
+							<td><span class="badge badge-blue">{$t(typeLienAbrege(ul.type_lien))}</span></td>
 							<td class="cellule-action">
 								<button
 									class="btn-icon-danger"
-									aria-label="Supprimer cette association"
-									title="Supprimer cette association"
+									aria-label={$t('Supprimer cette association')}
+									title={$t('Supprimer cette association')}
 									on:click={() => supprimer(ul)}
 								>
 									<IconeAction icone="trash-2" />

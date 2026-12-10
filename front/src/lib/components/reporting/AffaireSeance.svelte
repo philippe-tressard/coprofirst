@@ -21,6 +21,7 @@
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { messageErreur } from '#lib/erreurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import { pointsConseil, type CompteRenduPoint, type EtatValidation } from '#lib/api/index.ts';
 
 	export let pointId: number;
@@ -52,11 +53,11 @@
 					description,
 				}),
 			);
-			toast('success', 'Affaire ouverte en séance');
+			toast('success', $t('Affaire ouverte en séance'));
 			vider();
 			ouvert = false;
 		} catch (e) {
-			toast('error', messageErreur(e, 'Ouverture impossible'));
+			toast('error', messageErreur(e, $t('Ouverture impossible')));
 		} finally {
 			enCours = false;
 		}
@@ -68,14 +69,16 @@
 		<form class="formulaire" on:submit|preventDefault={ouvrir}>
 			<div class="field">
 				<label for="seance-titre-{pointId}">
-					Titre de l’affaire<EtoileRequis vide={!titre.trim()} />
+					{$t('Titre de l’affaire')}<EtoileRequis vide={!titre.trim()} />
 				</label>
 				<input id="seance-titre-{pointId}" type="text" maxlength="200" bind:value={titre} />
 			</div>
 			<div class="field">
-				<label for="seance-categorie-{pointId}">Catégorie<EtoileRequis vide={!categorie} /></label>
+				<label for="seance-categorie-{pointId}">
+					{$t('Catégorie')}<EtoileRequis vide={!categorie} />
+				</label>
 				<select id="seance-categorie-{pointId}" bind:value={categorie}>
-					<option value="" disabled>Choisir…</option>
+					<option value="" disabled>{$t('Choisir…')}</option>
 					{#each categories as c (c.cle)}
 						<option value={c.cle}>{c.libelle}</option>
 					{/each}
@@ -99,7 +102,8 @@
 		</form>
 	{:else}
 		<button type="button" class="btn btn-sm btn-outline" on:click={() => (ouvert = true)}>
-			<IconeAction icone="plus" /> Ouvrir une affaire en séance
+			<IconeAction icone="plus" />
+			{$t('Ouvrir une affaire en séance')}
 		</button>
 	{/if}
 </div>

@@ -24,6 +24,7 @@
 	import { tenter } from '#lib/erreurs.ts';
 	import { estDansLaBranche, type Perimetre } from '#lib/perimetres/index.ts';
 	import { perimetresStore, rechargerPerimetres } from '#lib/stores/perimetres.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/** Le nœud dont on pose des copies. */
 	export let source: Perimetre;
@@ -42,8 +43,11 @@
 			!estDansLaBranche($perimetresStore, n.code, source.code),
 	);
 	$: titre = source.nb_descendants
-		? `Copier ${source.libelle} et ses ${source.nb_descendants} sous-périmètre(s)`
-		: `Copier ${source.libelle}`;
+		? $t('Copier {libelle} et ses {n} sous-périmètre(s)', {
+				libelle: source.libelle,
+				n: source.nb_descendants,
+			})
+		: $t('Copier {libelle}', { libelle: source.libelle });
 
 	async function enregistrer() {
 		enregistrement = true;
@@ -53,8 +57,8 @@
 				await rechargerPerimetres();
 				dispatch('fini');
 			},
-			choisis.length > 1 ? `${choisis.length} copies posées` : 'Copie posée',
-			'Copie impossible',
+			$tn('Copie posée', '{n} copies posées', choisis.length),
+			$t('Copie impossible'),
 		);
 		enregistrement = false;
 	}
@@ -62,7 +66,7 @@
 
 <FormulaireCreation {titre} encadre={false}>
 	<LibelleGroupe
-		titre="Sous les périmètres"
+		titre={$t('Sous les périmètres')}
 		requis
 		vide={!choisis.length}
 		id="copie-perimetre-{source.id}"
@@ -77,9 +81,10 @@
 		</div>
 	</LibelleGroupe>
 	<p class="aide">
-		Chaque copie garde le nom « {source.libelle} », ses caractéristiques et ses accès fixes ; son code
-		est dérivé du périmètre choisi, et elle se range à la même place qu’ici, après le même voisin. Sous
-		un bâtiment, elle en hérite : ses résidents liront ce qui la cible.
+		{$t(
+			'Chaque copie garde le nom « {libelle} », ses caractéristiques et ses accès fixes ; son code est dérivé du périmètre choisi, et elle se range à la même place qu’ici, après le même voisin. Sous un bâtiment, elle en hérite : ses résidents liront ce qui la cible.',
+			{ libelle: source.libelle },
+		)}
 	</p>
 	<PiedFormulaire
 		enCours={enregistrement}

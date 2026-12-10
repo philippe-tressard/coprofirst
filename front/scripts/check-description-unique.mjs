@@ -41,8 +41,9 @@ const EXCEPTIONS = {
 	//  synthèse IA seule, pas l'assistant commun) tient par l'absence de la prop.
 };
 
+//  Traduits (#3301) : `titre={$t('Description')}`, `>{$t('Description')}`.
 const NOMME_UNE_DESCRIPTION =
-	/SECTIONS_LIBELLE\.description|titre="(?:Description|Message)"|>\s*Description\b/;
+	/SECTIONS_LIBELLE\.description|titre=(?:"|\{\$t\(')(?:Description|Message)['"]|>\s*(?:\{\$t\(')?Description\b/;
 
 function fichiers(dir) {
 	const sortie = [];

@@ -46,6 +46,7 @@
 	import { motifEvolution, TEINTE_AGE } from '#lib/reporting.ts';
 	import { fmtDate } from '#lib/date.ts';
 	import { lienTicket } from '#lib/tickets.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let affaires: AffaireOuverte[];
 	/** Le mode « Relancer le syndic » : une case par ligne, et les relances envoyées. */
@@ -90,9 +91,11 @@
 	<table class="report-table compact affaires">
 		<thead>
 			<tr>
-				{#if relance}<th class="choix"><span class="sr-only">Relancer</span></th>{/if}
-				<th>Âge</th><th>Ouverte le</th><th>Affaire</th><th>{visites ? 'Visite' : 'Catégorie'}</th>
-				{#if relance}<th>Relances envoyées</th>{/if}
+				{#if relance}<th class="choix"><span class="sr-only">{$t('Relancer')}</span></th>{/if}
+				<th>{$t('Âge')}</th><th>{$t('Ouverte le')}</th><th>{$t('Affaire')}</th><th>
+					{visites ? $t('Visite') : $t('Catégorie')}
+				</th>
+				{#if relance}<th>{$t('Relances envoyées')}</th>{/if}
 			</tr>
 		</thead>
 		<tbody>
@@ -102,7 +105,7 @@
 						<td colspan={colonnes}>
 							<span class="groupe-titre">
 								<Icon name="link" size={14} />
-								{membres.get(a.id)?.length ?? 0} affaires liées
+								{$tn('{n} affaire liée', '{n} affaires liées', membres.get(a.id)?.length ?? 0)}
 							</span>
 							<button
 								type="button"
@@ -110,7 +113,7 @@
 								aria-expanded={fusionOuverte === a.id}
 								on:click={() => (fusionOuverte = fusionOuverte === a.id ? null : a.id)}
 							>
-								Fusionner
+								{$t('Fusionner')}
 							</button>
 							{#if onEcarter}
 								<button
@@ -118,7 +121,7 @@
 									class="btn btn-sm btn-outline"
 									on:click={() => onEcarter?.((membres.get(a.id) ?? []).map((m) => m.id))}
 								>
-									Ne pas fusionner
+									{$t('Ne pas fusionner')}
 								</button>
 							{/if}
 						</td>
@@ -135,14 +138,17 @@
 							<input
 								type="checkbox"
 								checked={choisies.has(a.id)}
-								aria-label="Relancer l’affaire {a.numero}"
+								aria-label={$t('Relancer l’affaire {numero}', { numero: a.numero })}
 								on:change={() => basculer(a.id)}
 							/>
 						</td>
 					{/if}
 					<td class="age">
-						<Badge teinte={TEINTE_AGE[a.anciennete]} title="{fmtNombre(a.age_jours)} jours">
-							{fmtNombre(a.age_jours)} j
+						<Badge
+							teinte={TEINTE_AGE[a.anciennete]}
+							title={$tn('{n} jour', '{n} jours', a.age_jours, { n: fmtNombre(a.age_jours) })}
+						>
+							{$t('{n} j', { n: fmtNombre(a.age_jours) })}
 						</Badge>
 					</td>
 					<td class="date">{fmtDate(a.ouverte_le)}</td>
@@ -154,14 +160,16 @@
 						</span>
 						{#if a.fusionnees.length}
 							<!--  L'historique de fusion, cité au point (#2083). -->
-							<span class="fusionnees">🔀 Fusionne {a.fusionnees.join(' · ')}</span>
+							<span class="fusionnees">
+								{$t('🔀 Fusionne {numeros}', { numeros: a.fusionnees.join(' · ') })}
+							</span>
 						{/if}
 						{#if a.a_evolue && !visites}
 							<!--  Le signal « a évolué » (#2044) : sous le titre, icône ET libellé. -->
 							<span class="evolution">
 								<Badge teinte="badge-orange" compact>
 									<Icon name="bell" size={12} />
-									{motifEvolution(a.motif_evolution)}
+									{$t(motifEvolution(a.motif_evolution))}
 								</Badge>
 							</span>
 						{/if}
@@ -169,8 +177,8 @@
 						<BadgePerimetre libelle={a.perimetre_libelle} />
 						{#if a.apercu}
 							<p class="descriptif clamp-rapport">
-								{#if a.apercu_ia}<span class="ia-signe" title="Résumé de l’assistant">
-										✨<span class="sr-only">Résumé de l’assistant :</span>
+								{#if a.apercu_ia}<span class="ia-signe" title={$t('Résumé de l’assistant')}>
+										✨<span class="sr-only">{$t('Résumé de l’assistant :')}</span>
 									</span>{/if}{a.apercu}
 							</p>
 						{/if}
@@ -178,13 +186,13 @@
 							<p class="cr">
 								{#if crs.get(a.id)}
 									<Badge teinte={crs.get(a.id)?.brouillon ? 'badge-gray' : 'badge-green'} compact>
-										{etatCr(crs.get(a.id))}
+										{etatCr(crs.get(a.id), $t)}
 									</Badge>
 									{#if crs.get(a.id)?.etat_cible && crs.get(a.id)?.etat_cible !== a.statut}
 										<Badge
 											teinte="badge-blue"
 											compact
-											title="État posé à la validation du compte rendu"
+											title={$t('État posé à la validation du compte rendu')}
 										>
 											→ {crs.get(a.id)?.etat_cible_libelle}
 										</Badge>
@@ -201,7 +209,7 @@
 									on:click={() => (ouverte = ouverte === a.id ? null : a.id)}
 								>
 									<Icon name="file-text" size={14} />
-									{ouverte === a.id ? 'Replier' : 'Compte rendu'}
+									{ouverte === a.id ? $t('Replier') : $t('Compte rendu')}
 								</button>
 							</p>
 						{/if}
@@ -209,7 +217,7 @@
 					<td class="categorie">
 						{#if visites && a.etat_visite}
 							<Badge teinte={ETATS_VISITE[a.etat_visite].teinte}>
-								{ETATS_VISITE[a.etat_visite].libelle}
+								{$t(ETATS_VISITE[a.etat_visite].libelle)}
 							</Badge>
 						{:else}
 							{a.libelle_categorie}

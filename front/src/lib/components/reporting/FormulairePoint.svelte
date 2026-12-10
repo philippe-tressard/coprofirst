@@ -33,6 +33,7 @@
 	import { depuisChampLocal, pourChampLocal } from '#lib/date.ts';
 	import { GROUPES_PRESENTS, cleMembre, nomPresent } from '#lib/points-conseil.ts';
 	import { nomSaisi, nomSaisiImmediat } from '#lib/apercu-nom.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let idPrefixe: string;
 	export let participants: ParticipantsPoint;
@@ -79,7 +80,7 @@
 
 	/** Ce qui précède le nom d'un invité, en gris : son entreprise, sinon « Invité ». */
 	function prefixeInvite(inv: PresentEntree): string {
-		return (inv.prenom || inv.nom) && inv.entreprise ? inv.entreprise : 'Invité';
+		return (inv.prenom || inv.nom) && inv.entreprise ? inv.entreprise : $t('Invité');
 	}
 
 	function enregistrer() {
@@ -101,15 +102,15 @@
 	{/if}
 	<div class="quand-ou">
 		<div class="field champ-en-ligne">
-			<label for="{idPrefixe}-debut">Début<EtoileRequis vide={!debut} /></label>
+			<label for="{idPrefixe}-debut">{$t('Début')}<EtoileRequis vide={!debut} /></label>
 			<input id="{idPrefixe}-debut" type="datetime-local" required bind:value={debut} />
 		</div>
 		<div class="field champ-en-ligne">
-			<label for="{idPrefixe}-fin">Fin</label>
+			<label for="{idPrefixe}-fin">{$t('Fin')}</label>
 			<input id="{idPrefixe}-fin" type="datetime-local" bind:value={fin} />
 		</div>
 		<div class="field champ-en-ligne pleine">
-			<label for="{idPrefixe}-moyen">Moyen</label>
+			<label for="{idPrefixe}-moyen">{$t('Moyen')}</label>
 			<select id="{idPrefixe}-moyen" bind:value={moyen}>
 				{#each participants.moyens as m (m.cle)}
 					<option value={m.cle}>{m.libelle}</option>
@@ -118,13 +119,13 @@
 		</div>
 		{#if avecLieu}
 			<div class="field champ-en-ligne pleine">
-				<label for="{idPrefixe}-lieu">Lieu</label>
+				<label for="{idPrefixe}-lieu">{$t('Lieu')}</label>
 				<input
 					id="{idPrefixe}-lieu"
 					type="text"
 					maxlength="120"
 					list="{idPrefixe}-lieux"
-					placeholder="Loge du gardien"
+					placeholder={$t('Loge du gardien')}
 					bind:value={lieu}
 				/>
 				<datalist id="{idPrefixe}-lieux">
@@ -137,17 +138,17 @@
 	</div>
 
 	<div class="qui" role="group" aria-labelledby="{idPrefixe}-qui">
-		<span class="libelle-groupe" id="{idPrefixe}-qui">Qui</span>
+		<span class="libelle-groupe" id="{idPrefixe}-qui">{$t('Qui')}</span>
 		{#each GROUPES_PRESENTS as g (g.nature)}
 			<div class="population" role="group" aria-labelledby="{idPrefixe}-qui-{g.nature}">
-				<span class="nom-population" id="{idPrefixe}-qui-{g.nature}">{g.libelle}</span>
+				<span class="nom-population" id="{idPrefixe}-qui-{g.nature}">{$t(g.libelle)}</span>
 				<div class="membres">
 					{#if g.nature === 'invite'}
 						{#each invites as inv, i (i)}
 							<PastilleRetirable
 								prefixe={prefixeInvite(inv)}
-								nom={nomPresent({ ...inv, nom_affiche: $nomSaisi(inv, `invite-${i}`) })}
-								aideRetirer="Retirer cet invité"
+								nom={nomPresent({ ...inv, nom_affiche: $nomSaisi(inv, `invite-${i}`) }, $t)}
+								aideRetirer={$t('Retirer cet invité')}
 								on:click={() => (invites = invites.filter((_, j) => j !== i))}
 							/>
 						{/each}
@@ -157,7 +158,8 @@
 								class="btn btn-sm btn-outline"
 								on:click={() => (inviteOuvert = true)}
 							>
-								<IconeAction icone="plus" /> Ajouter un invité
+								<IconeAction icone="plus" />
+								{$t('Ajouter un invité')}
 							</button>
 						{/if}
 					{:else if annuaire[g.nature].length}
@@ -168,11 +170,11 @@
 								active={coches.has(cleMembre(g.nature, m.id))}
 								on:click={() => basculer(cleMembre(g.nature, m.id))}
 							>
-								{nomPresent(m)}
+								{nomPresent(m, $t)}
 							</Pastille>
 						{/each}
 					{:else}
-						<span class="aide">Aucun membre dans l’annuaire.</span>
+						<span class="aide">{$t('Aucun membre dans l’annuaire.')}</span>
 					{/if}
 				</div>
 			</div>

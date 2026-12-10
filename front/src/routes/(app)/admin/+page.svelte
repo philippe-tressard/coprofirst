@@ -66,6 +66,7 @@
 	} from '#lib/configSite.ts';
 	import OngletATraiter from '#lib/components/OngletATraiter.svelte';
 	import { marquerDonneesAffichees, trackTabView } from '#lib/telemetry.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	//  Onglets
 	//  🔴 La liste des onglets vit dans `#lib/pages-roles.ts` (page `admin`) et
@@ -260,6 +261,11 @@
 	let siteSaving = false;
 	$: siteManagerUsers = utilisateurs.filter((u) => !!u.email && aRole(u, 'admin'));
 	let erreurParametrage = '';
+	$: consequence = erreurParametrage
+		? $t(
+				'Les onglets de paramétrage restent fermés : enregistrés vides, ils effaceraient la configuration.',
+			)
+		: $t('Les numéros de bâtiment peuvent manquer dans les listes.');
 	//  🔴 Un onglet de réglage ne se monte qu'une fois le paramétrage LU (#1842) :
 	//  ses composants lisent leurs valeurs à leur montage, et un formulaire monté
 	//  sur les défauts écraserait la configuration en l'enregistrant (#1459).
@@ -280,9 +286,9 @@
 			const payload = ecrireConfigSite(siteConfig, section);
 			await configApi.save(payload);
 			configStore.update((c: Record<string, string>) => ({ ...c, ...payload }));
-			toast('success', 'Paramètres sauvegardés.');
+			toast('success', $t('Paramètres sauvegardés.'));
 		} catch (e) {
-			toast('error', messageErreur(e, 'Erreur lors de la sauvegarde.'));
+			toast('error', messageErreur(e, $t('Erreur lors de la sauvegarde.')));
 		} finally {
 			siteSaving = false;
 		}
@@ -324,7 +330,7 @@
 		siteNomStore,
 		loadSiteConfig,
 	} from '#lib/stores/pageConfig.ts';
-	$: _pc = getPageConfig($configStore, 'admin', defautsDePage('admin'));
+	$: _pc = getPageConfig($configStore, 'admin', defautsDePage('admin'), $t);
 	$: _siteNom = $siteNomStore;
 </script>
 
@@ -335,12 +341,7 @@
 	descriptif={_pc.descriptif}
 	icone={_pc.icone || 'sliders-horizontal'}
 />
-<ChargementPartiel
-	erreur={messagePartiel(erreurParametrage, erreurBatiments)}
-	consequence={erreurParametrage
-		? 'Les onglets de paramétrage restent fermés : enregistrés vides, ils effaceraient la configuration.'
-		: 'Les numéros de bâtiment peuvent manquer dans les listes.'}
-/>
+<ChargementPartiel erreur={messagePartiel(erreurParametrage, erreurBatiments)} {consequence} />
 
 <!--  Les deux rangées — les six groupes, puis les onglets du groupe actif
       (#2062) — sont rendues par `BarreOnglets` depuis la table (`groupe`), avec
@@ -399,7 +400,7 @@
 {:else if !parametrageLu && ONGLETS_DU_PARAMETRAGE.includes(onglet)}
 	<EtatListe chargement />
 {:else if erreurParametrage && ONGLETS_DU_PARAMETRAGE.includes(onglet)}
-	<EtatListe erreur={erreurParametrage} titreErreur={TITRE_PARAMETRAGE_ILLISIBLE} />
+	<EtatListe erreur={erreurParametrage} titreErreur={$t(TITRE_PARAMETRAGE_ILLISIBLE)} />
 {:else if onglet === 'services'}
 	<ChargementDiffere charger={() => import('#lib/components/OngletServices.svelte')}>
 		{#snippet contenu(OngletServices)}

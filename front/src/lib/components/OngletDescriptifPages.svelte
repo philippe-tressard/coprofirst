@@ -34,6 +34,12 @@
 	import { stripHtml } from '#lib/utils.ts';
 	import { PAGES, configDepuisPage, ordonnerPages, type PageDef } from '#lib/pages.ts';
 	import { fusionnerSurcharge } from '#lib/pages-surcharge.ts';
+	import { t } from '#lib/i18n/index.ts';
+
+	//  🔴 Les VALEURS éditées ici — titre, libellé de menu, descriptifs — sont des
+	//  données : la copropriété les réécrit, et elles restent dans sa langue. Seul
+	//  l'habillage se traduit, avec le NOM de la page, qui n'est pas administrable
+	//  (`PAGES`, #lib/pages ; #3301).
 
 	/** La configuration complète, lue une fois par la page (`adminCfg`). */
 	export let valeurs: Record<string, string> = {};
@@ -87,9 +93,9 @@
 		try {
 			await configApi.save({ [`page_config_${pg.id}`]: val });
 			configStore.update((c: Record<string, string>) => ({ ...c, [`page_config_${pg.id}`]: val }));
-			toast('success', 'Configuration enregistrée.');
+			toast('success', $t('Configuration enregistrée.'));
 		} catch (e) {
-			toast('error', messageErreur(e, 'Erreur lors de la sauvegarde.'));
+			toast('error', messageErreur(e, $t('Erreur lors de la sauvegarde.')));
 		}
 	}
 	async function movePage(i: number, dir: number) {
@@ -109,9 +115,9 @@
 			await configApi.save({ pages_order: ordered });
 			// Cet écran enregistre au fil de l'eau, sans bouton : jusqu'ici seul l'ÉCHEC
 			// parlait, et l'absence de retour laissait croire que rien n'était enregistré.
-			toast('success', 'Ordre enregistré.');
+			toast('success', $t('Ordre enregistré.'));
 		} catch (e) {
-			toast('error', messageErreur(e, "Erreur lors de la sauvegarde de l'ordre."));
+			toast('error', messageErreur(e, $t("Erreur lors de la sauvegarde de l'ordre.")));
 		}
 	}
 	//  L'onglet s'amorce SEUL à partir des valeurs reçues : la page n'a plus à
@@ -149,8 +155,9 @@
 </script>
 
 <p class="muted intro-pages">
-	Personnalisez l'icône, le label de navigation, le titre et la description de chaque page. Cliquer
-	sur une entrée pour la modifier ; les autres se referment automatiquement.
+	{$t(
+		"Personnalisez l'icône, le label de navigation, le titre et la description de chaque page. Cliquer sur une entrée pour la modifier ; les autres se referment automatiquement.",
+	)}
 </p>
 <div class="ref-list">
 	{#each pagesConfig as pg, i (pg.id)}
@@ -163,7 +170,7 @@
 							class="btn-order"
 							disabled={indicesMenu[0] === i}
 							on:click={() => movePage(i, -1)}
-							aria-label="Monter {pg.nom} dans le menu"
+							aria-label={$t('Monter {page} dans le menu', { page: $t(pg.nom) })}
 						>
 							<IconeAction icone="arrow-up" />
 						</button>
@@ -172,14 +179,14 @@
 							class="btn-order"
 							disabled={indicesMenu[indicesMenu.length - 1] === i}
 							on:click={() => movePage(i, 1)}
-							aria-label="Descendre {pg.nom} dans le menu"
+							aria-label={$t('Descendre {page} dans le menu', { page: $t(pg.nom) })}
 						>
 							<IconeAction icone="arrow-down" />
 						</button>
 					{:else}
 						<span
 							class="hors-menu"
-							title="Cette page n'a pas d'entrée de menu : son ordre n'a pas de sens."
+							title={$t("Cette page n'a pas d'entrée de menu : son ordre n'a pas de sens.")}
 						>
 							—
 						</span>
@@ -187,8 +194,8 @@
 				</div>
 				<button class="page-row-btn" on:click={() => togglePage(pg.id)} type="button">
 					<span class="page-row-icon"><Icon name={pg.icone || 'help-circle'} size={16} /></span>
-					<span class="page-nom">{pg.nom}</span>
-					<span class="ref-desc muted">{stripHtml(pg.descriptif)}</span>
+					<span class="page-nom">{$t(pg.nom)}</span>
+					<span class="ref-desc muted" lang="fr">{stripHtml(pg.descriptif)}</span>
 					<span class="chevron" class:open={pageOuverte === pg.id}>›</span>
 				</button>
 			</div>
@@ -196,59 +203,61 @@
 				<div class="ref-body">
 					<div class="pages-form-grid">
 						<div class="pages-form-section">
-							<div class="pages-form-section-title">Navigation (barre de menu)</div>
+							<div class="pages-form-section-title">{$t('Navigation (barre de menu)')}</div>
 							<ChampIcone bind:valeur={pg.icone} id="page-icone-{pg.id}" />
 							<label class="field">
-								Label menu
+								{$t('Label menu')}
 								<input type="text" bind:value={pg.navLabel} />
-								<span class="aide">Texte affiché dans la barre de navigation.</span>
+								<span class="aide">{$t('Texte affiché dans la barre de navigation.')}</span>
 							</label>
 						</div>
 						<div class="pages-form-section">
-							<div class="pages-form-section-title">Page</div>
+							<div class="pages-form-section-title">{$t('Page')}</div>
 							<label class="field">
-								Titre de la page
+								{$t('Titre de la page')}
 								<input type="text" bind:value={pg.titre} />
 								<span class="aide">
-									Titre de Page avec reprise de l'icône (de navigation du menu associé).
+									{$t("Titre de Page avec reprise de l'icône (de navigation du menu associé).")}
 								</span>
 							</label>
 							<label class="field">
-								Description
-								<RichEditor bind:value={pg.descriptif} minHeight="80px" />
+								{$t('Description')}
+								<RichEditor bind:value={pg.descriptif} minHeight="80px" langue="fr" />
 								<span class="aide">
-									Sous-titre affiché sous le titre de page. Mise en forme riche supportée (gras,
-									italique, listes, liens).
+									{$t(
+										'Sous-titre affiché sous le titre de page. Mise en forme riche supportée (gras, italique, listes, liens).',
+									)}
 								</span>
 							</label>
 						</div>
 						{#if pg.onglets && pg.onglets.length > 0}
 							<div class="pages-form-section section-pleine">
-								<div class="pages-form-section-title">Onglets</div>
+								<div class="pages-form-section-title">{$t('Onglets')}</div>
 								<div class="onglets-cards">
 									{#each pg.onglets as o (o.id)}
 										<div class="onglet-card">
 											<label class="field">
-												Label « {o.id} »
+												{$t('Label « {id} »', { id: o.id })}
 												<input type="text" bind:value={o.label} />
 											</label>
 											<label class="field">
-												Descriptif
-												<RichEditor bind:value={o.descriptif} minHeight="56px" />
+												{$t('Descriptif')}
+												<RichEditor bind:value={o.descriptif} minHeight="56px" langue="fr" />
 											</label>
 										</div>
 									{/each}
 								</div>
 								<span class="aide">
-									Labels et descriptifs de chaque onglet. Le descriptif apparaît sous les onglets
-									quand l'onglet est actif.
+									{$t(
+										"Labels et descriptifs de chaque onglet. Le descriptif apparaît sous les onglets quand l'onglet est actif.",
+									)}
 								</span>
 							</div>
 						{/if}
 					</div>
 					<div class="form-actions">
 						<button class="btn btn-primary btn-sm" on:click={() => savePageConfig(pg)}>
-							Enregistrer
+							{$t('Enregistrer')}
 						</button>
 					</div>
 				</div>

@@ -23,6 +23,7 @@
 	import HistoriqueEnvoisWhatsApp from '#lib/components/HistoriqueEnvoisWhatsApp.svelte';
 	import EtatService from '#lib/components/EtatService.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Configuration publique déjà chargée par la page (préremplit le formulaire). */
 	export let cfgPublique: Record<string, string> = {};
@@ -34,8 +35,13 @@
 
 	//  Pas de clé d'API ici (#1596) : elle se définit dans `.env`
 	//  (`WHATSAPP_API_KEY`), seule source, lue par l'API et par le bridge.
+	//  Leurs deux noms, montrés à l'écran, sont du code : rien ne les traduit.
+	const FICHIER_CLE = '.env';
+	const VARIABLE_CLE = 'WHATSAPP_API_KEY';
 	let waConfig = { enabled: false, group_name: '', api_url: '', group_jid: '' };
 	let waSaving = false;
+	//  Le message de test part au GROUPE : il reste en français, comme tout ce qui y
+	//  part (#3301) — son champ le déclare (`lang="fr"`).
 	let waTestMessage =
 		'\u{1F9EA} Test WhatsApp — si vous recevez ce message, la configuration est correcte ✅';
 	let waTesting = false;
@@ -82,7 +88,7 @@
 				cron_rule: item.cron_rule,
 				enabled: item.enabled,
 			});
-			toast('success', `Message « ${item.label} » enregistré.`);
+			toast('success', $t('Message « {titre} » enregistré.', { titre: item.label }));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		} finally {
@@ -95,11 +101,11 @@
 		waTesting = true;
 		try {
 			await configApi.testerWhatsapp(waTestMessage);
-			toast('success', 'Message de test envoyé sur le groupe WhatsApp.');
+			toast('success', $t('Message de test envoyé sur le groupe WhatsApp.'));
 		} catch (e) {
 			//  Le serveur répond 502 quand le bridge n'a pas acquitté : ce n'est pas
 			//  un échec, et surtout ce n'est pas une invitation à recliquer.
-			toast('error', messageErreur(e, "Échec de l'envoi"));
+			toast('error', messageErreur(e, $t("Échec de l'envoi")));
 		} finally {
 			waTesting = false;
 			loadWaLogs();
@@ -113,7 +119,7 @@
 			if (waStatus?.state === 'waiting_qr') waQrTimestamp = Date.now();
 		} catch (e) {
 			waStatus = null;
-			toast('error', messageErreur(e, 'Impossible de joindre le bridge'));
+			toast('error', messageErreur(e, $t('Impossible de joindre le bridge')));
 		} finally {
 			waStatusLoading = false;
 		}
@@ -140,7 +146,7 @@
 				whatsapp_api_url: waConfig.api_url,
 				whatsapp_group_jid: waConfig.group_jid,
 			}));
-			toast('success', 'Configuration WhatsApp enregistrée.');
+			toast('success', $t('Configuration WhatsApp enregistrée.'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		} finally {
@@ -153,43 +159,50 @@
 <section class="card config-section">
 	<h2 class="config-section-title">
 		<Icon name="whatsapp" size={18} />
-		Configuration WhatsApp
+		{$t('Configuration WhatsApp')}
 	</h2>
-	<SectionFormulaire premiere icone="settings" titre="Connexion au bridge">
+	<SectionFormulaire premiere icone="settings" titre={$t('Connexion au bridge')}>
 		<div class="largeur-saisie">
 			<EtatService actif={waConfig.enabled}>
-				Activé, ce qui est coché « Partager sur le groupe » part au groupe WhatsApp.
+				{$t('Activé, ce qui est coché « Partager sur le groupe » part au groupe WhatsApp.')}
 			</EtatService>
 		</div>
 		<div class="form-grid largeur-saisie">
 			<label class="field">
-				Nom du canal
-				<input type="text" bind:value={waConfig.group_name} placeholder="Groupe WhatsApp" />
-				<span class="aide">Nom affiché dans l'interface (informatif).</span>
+				{$t('Nom du canal')}
+				<input type="text" bind:value={waConfig.group_name} placeholder={$t('Groupe WhatsApp')} />
+				<span class="aide">{$t("Nom affiché dans l'interface (informatif).")}</span>
 			</label>
 			<label class="field">
-				URL du bridge WhatsApp
-				<input type="url" bind:value={waConfig.api_url} placeholder="http://whatsapp-bridge:8090" />
+				{$t('URL du bridge WhatsApp')}
+				<input
+					type="url"
+					bind:value={waConfig.api_url}
+					placeholder={$t('http://whatsapp-bridge:8090')}
+				/>
 			</label>
 			<label class="field">
-				Group JID
-				<input type="text" bind:value={waConfig.group_jid} placeholder="1234567890@g.us" />
-				<span class="aide">Identifiant du groupe WhatsApp (format : 123...@g.us).</span>
+				{$t('Group JID')}
+				<input type="text" bind:value={waConfig.group_jid} placeholder={$t('1234567890@g.us')} />
+				<span class="aide">{$t('Identifiant du groupe WhatsApp (format : 123...@g.us).')}</span>
 			</label>
 		</div>
 		<p class="aide largeur-saisie">
-			La clé d'accès au bridge ne se saisit pas ici : elle se définit sur le serveur, dans le
-			fichier <code>.env</code> (<code>WHATSAPP_API_KEY</code>), et sert à la fois au site et au
-			bridge.
+			{$t(
+				"La clé d'accès au bridge ne se saisit pas ici : elle se définit sur le serveur, dans le fichier",
+			)}
+			<code>{FICHIER_CLE}</code> (<code>{VARIABLE_CLE}</code>){$t(
+				', et sert à la fois au site et au bridge.',
+			)}
 		</p>
 		<div class="largeur-saisie form-actions">
 			<button class="btn btn-primary" on:click={saveWaConfig} disabled={waSaving}>
-				{waSaving ? 'Enregistrement…' : 'Enregistrer'}
+				{waSaving ? $t('Enregistrement…') : $t('Enregistrer')}
 			</button>
 		</div>
 	</SectionFormulaire>
 
-	<SectionFormulaire icone="activity" titre="Tester la configuration">
+	<SectionFormulaire icone="activity" titre={$t('Tester la configuration')}>
 		<div class="largeur-saisie">
 			<div class="etat-bridge">
 				<button
@@ -197,14 +210,14 @@
 					on:click={checkWaStatus}
 					disabled={waStatusLoading}
 				>
-					{waStatusLoading ? '...' : '\u{1F504} Statut'}
+					{waStatusLoading ? '...' : $t('🔄 Statut')}
 				</button>
 				{#if waStatus}
 					<span class="etat-wa" class:connecte={waStatus.state === 'open'}>
 						{waStatus.state === 'open'
-							? '✅ Connecté'
+							? $t('✅ Connecté')
 							: waStatus.state === 'waiting_qr'
-								? '\u{1F4F1} En attente du QR'
+								? $t('📱 En attente du QR')
 								: '❌ ' + waStatus.state}
 					</span>
 				{/if}
@@ -213,18 +226,26 @@
 				<div class="qr-attente">
 					<EncartAvertissement>
 						<p class="titre-qr">
-							&#x26A0;&#xFE0F; Bridge déconnecté{SEPARATEUR.tiret}scannez ce QR code avec WhatsApp
+							&#x26A0;&#xFE0F; {$t('Bridge déconnecté')}{SEPARATEUR.tiret}{$t(
+								'scannez ce QR code avec WhatsApp',
+							)}
 						</p>
 						<p class="consigne-qr">
-							WhatsApp{SEPARATEUR.fleche}Appareils connectés{SEPARATEUR.fleche}Connecter un appareil
+							{$t('WhatsApp')}{SEPARATEUR.fleche}{$t('Appareils connectés')}{SEPARATEUR.fleche}{$t(
+								'Connecter un appareil',
+							)}
 						</p>
-						<img src={configApi.whatsappQrUrl(waQrTimestamp)} alt="QR code WhatsApp" class="qr" />
+						<img
+							src={configApi.whatsappQrUrl(waQrTimestamp)}
+							alt={$t('QR code WhatsApp')}
+							class="qr"
+						/>
 						<div class="actions-qr">
 							<button class="btn btn-outline btn-mini" type="button" on:click={refreshWaQr}>
-								&#x1F504; Rafraîchir le QR
+								&#x1F504; {$t('Rafraîchir le QR')}
 							</button>
 							<button class="btn btn-outline btn-mini" type="button" on:click={checkWaStatus}>
-								&#x2705; Vérifier la connexion
+								&#x2705; {$t('Vérifier la connexion')}
 							</button>
 						</div>
 					</EncartAvertissement>
@@ -235,7 +256,8 @@
 					<textarea
 						bind:value={waTestMessage}
 						rows="2"
-						placeholder="Message de test..."
+						lang="fr"
+						placeholder={$t('Message de test...')}
 						class="message-test"></textarea>
 				</div>
 				<button
@@ -243,15 +265,17 @@
 					on:click={sendWaTest}
 					disabled={waTesting || !waTestMessage.trim()}
 				>
-					{waTesting ? 'Envoi...' : '\u{1F4E8} Envoyer le test'}
+					{waTesting ? $t('Envoi...') : $t('📨 Envoyer le test')}
 				</button>
 			</div>
-			<p class="note-essai">Envoie le message ci-dessus sur le groupe WhatsApp configuré.</p>
+			<p class="note-essai">
+				{$t('Envoie le message ci-dessus sur le groupe WhatsApp configuré.')}
+			</p>
 		</div>
 	</SectionFormulaire>
 
 	<!-- Messages planifiés -->
-	<SectionFormulaire icone="calendar-days" titre="Messages planifiés (envoi automatique)">
+	<SectionFormulaire icone="calendar-days" titre={$t('Messages planifiés (envoi automatique)')}>
 		<MessagesPlanifiesWhatsApp
 			messages={waScheduled}
 			erreur={erreurPlanifies}
@@ -261,30 +285,34 @@
 	</SectionFormulaire>
 
 	<!-- Footer des messages -->
-	<SectionFormulaire icone="pencil" titre="Footer des messages">
+	<SectionFormulaire icone="pencil" titre={$t('Footer des messages')}>
 		<div class="largeur-saisie">
 			<label class="field">
+				<!--  Le pied part au groupe avec chaque message : son exemple reste en français,
+				      comme ce qu'on y écrit (#3301). -->
 				<textarea
 					bind:value={footer}
 					rows="2"
+					lang="fr"
 					placeholder="— Le Conseil Syndical"
 					class="saisie-gabarit"></textarea>
 				<span class="aide">
-					Texte qui finalise chaque message (markdown WhatsApp autorisé : *gras*, _italique_,
-					~barré~).
+					{$t(
+						'Texte qui finalise chaque message (markdown WhatsApp autorisé : *gras*, _italique_, ~barré~).',
+					)}
 				</span>
 			</label>
 		</div>
 
 		<div class="largeur-saisie form-actions">
 			<button class="btn btn-primary" on:click={onSaveFooter} disabled={footerSaving}>
-				{footerSaving ? 'Enregistrement…' : 'Enregistrer'}
+				{footerSaving ? $t('Enregistrement…') : $t('Enregistrer')}
 			</button>
 		</div>
 	</SectionFormulaire>
 
 	<!-- Historique des envois -->
-	<SectionFormulaire icone="clipboard-list" titre="Historique des envois (6 derniers)">
+	<SectionFormulaire icone="clipboard-list" titre={$t('Historique des envois (6 derniers)')}>
 		<HistoriqueEnvoisWhatsApp journaux={waLogs} erreur={erreurJournaux} recharger={loadWaLogs} />
 	</SectionFormulaire>
 </section>

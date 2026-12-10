@@ -30,6 +30,7 @@
 <script lang="ts">
 	import type { User } from '#lib/api/index.ts';
 	import PiedFormulaire from './PiedFormulaire.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** L'utilisateur dont on valide le compte. */
 	export let utilisateur: User;
@@ -57,13 +58,13 @@
 <label class="vc-choix" class:vc-choix-actif={nouvelArrivant}>
 	<input type="checkbox" bind:checked={nouvelArrivant} />
 	<div>
-		<strong>&#x1F3E0; Nouvel Arrivant</strong>
+		<strong>&#x1F3E0; {$t('Nouvel Arrivant')}</strong>
 		<p>
-			À cocher uniquement pour un <strong>nouveau résident</strong> qui emménage dans la
-			copropriété. Déclenche automatiquement : message de bienvenue, envoi des consignes de
-			copropriété, demande d'étiquette de boîte aux lettres auprès du syndic, et demande d'ajout sur
-			l'interphone auprès du Conseil Syndical.
-			<em>Ne pas cocher pour un résident existant qui crée simplement son compte.</em>
+			{$t('À cocher uniquement pour un')} <strong>{$t('nouveau résident')}</strong>
+			{$t(
+				"qui emménage dans la copropriété. Déclenche automatiquement : message de bienvenue, envoi des consignes de copropriété, demande d'étiquette de boîte aux lettres auprès du syndic, et demande d'ajout sur l'interphone auprès du Conseil Syndical.",
+			)}
+			<em>{$t('Ne pas cocher pour un résident existant qui crée simplement son compte.')}</em>
 		</p>
 	</div>
 </label>
@@ -71,12 +72,12 @@
 {#if nouvelArrivant}
 	<div class="form-grid">
 		<label class="field">
-			Bâtiment / logement
-			<input bind:value={batiment} placeholder="Ex: Bât. A, Apt. 12…" />
+			{$t('Bâtiment / logement')}
+			<input bind:value={batiment} placeholder={$t('Ex: Bât. A, Apt. 12…')} />
 		</label>
 		<label class="field">
-			Ancien résident
-			<input bind:value={ancienResident} placeholder="Nom de l'ancien occupant…" />
+			{$t('Ancien résident')}
+			<input bind:value={ancienResident} placeholder={$t("Nom de l'ancien occupant…")} />
 		</label>
 	</div>
 {/if}

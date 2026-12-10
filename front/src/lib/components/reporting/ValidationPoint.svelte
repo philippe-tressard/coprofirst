@@ -28,6 +28,7 @@
 	import { nomPresent } from '#lib/points-conseil.ts';
 	import { isAdmin } from '#lib/stores/auth.ts';
 	import { demander } from '#lib/saisie.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let compteRendu: CompteRenduPoint;
 	/** Relire le point après un geste. */
@@ -54,48 +55,51 @@
 
 	async function renvoyer() {
 		const ok = await confirmer({
-			titre: 'Renvoyer aux présents',
-			message:
+			titre: $t('Renvoyer aux présents'),
+			message: $t(
 				'Le compte rendu, tel qu’il est maintenant, repart aux présents : leurs validations repartent de zéro, et les 7 jours aussi.',
-			libelleConfirmer: 'Renvoyer',
+			),
+			libelleConfirmer: $t('Renvoyer'),
 		});
 		if (ok)
 			await geste(
 				() => pointsConseil.renvoyer(point.id),
-				'Compte rendu renvoyé aux présents',
-				'Renvoi impossible',
+				$t('Compte rendu renvoyé aux présents'),
+				$t('Renvoi impossible'),
 			);
 	}
 
 	async function valider() {
 		const ok = await confirmer({
-			titre: 'Valider le compte rendu',
-			message:
+			titre: $t('Valider le compte rendu'),
+			message: $t(
 				'Le compte rendu sera validé en l’état : chaque affaire abordée reçoit le sien, et le fil l’annonce au conseil et au syndic.',
-			libelleConfirmer: 'Valider',
+			),
+			libelleConfirmer: $t('Valider'),
 		});
 		if (ok)
 			await geste(
 				() => pointsConseil.valider(point.id),
-				'Compte rendu validé',
-				'Validation impossible',
+				$t('Compte rendu validé'),
+				$t('Validation impossible'),
 			);
 	}
 
 	async function deroger(present: PresentPoint) {
 		const accord = await demander({
-			titre: `Valider pour ${nomPresent(present)}`,
-			message:
+			titre: $t('Valider pour {nom}', { nom: nomPresent(present, $t) }),
+			message: $t(
 				'Le présent a donné son accord sans pouvoir valider lui-même. Dites comment, s’il y a lieu : c’est journalisé et cité au compte rendu.',
-			libelle: 'Accord recueilli (facultatif)',
-			libelleValider: 'Valider pour ce présent',
+			),
+			libelle: $t('Accord recueilli (facultatif)'),
+			libelleValider: $t('Valider pour ce présent'),
 			requis: false,
 		});
 		if (accord === null) return;
 		await geste(
 			() => pointsConseil.derogation(point.id, present.id, accord || null),
-			'Validation enregistrée pour ce présent',
-			'Validation impossible',
+			$t('Validation enregistrée pour ce présent'),
+			$t('Validation impossible'),
 		);
 	}
 
@@ -107,7 +111,7 @@
 				`compte-rendu-point-cs-syndic-${jourIso(point.debut)}.pdf`,
 			);
 		} catch (e) {
-			toast('error', messageErreur(e, 'Export PDF impossible'));
+			toast('error', messageErreur(e, $t('Export PDF impossible')));
 		} finally {
 			enCours = false;
 		}
@@ -117,14 +121,19 @@
 <div class="validation">
 	{#if point.etat === 'a_valider'}
 		<p class="etat">
-			Envoyé aux présents{SEPARATEUR.tiret}<strong>
-				{fmtNombre(v.valides)} sur {fmtNombre(v.destinataires)}
+			{$t('Envoyé aux présents')}{SEPARATEUR.tiret}<strong>
+				{$t('{valides} sur {total}', {
+					valides: fmtNombre(v.valides),
+					total: fmtNombre(v.destinataires),
+				})}
 			</strong>
-			{v.destinataires > 1 ? 'ont validé' : 'a validé'}.
+			{$tn('a validé.', 'ont validé.', v.destinataires)}
 			{#if v.suspendue}
-				<span class="alerte">Un commentaire attend : la validation automatique est suspendue.</span>
+				<span class="alerte">
+					{$t('Un commentaire attend : la validation automatique est suspendue.')}
+				</span>
 			{:else if v.echeance}
-				Sans réponse, il sera validé le {fmtDate(v.echeance)}.
+				{$t('Sans réponse, il sera validé le {date}.', { date: fmtDate(v.echeance) })}
 			{/if}
 		</p>
 		{#if destinataires.length}
@@ -132,8 +141,8 @@
 				{#each destinataires as p (p.id)}
 					<li class:valide={p.valide_le}>
 						<IconeAction icone={p.valide_le ? 'check' : 'clock'} />
-						{nomPresent(p)}{#if p.par_derogation}<span class="derogation">
-								&nbsp;(par dérogation)
+						{nomPresent(p, $t)}{#if p.par_derogation}<span class="derogation">
+								&nbsp;{$t('(par dérogation)')}
 							</span>{/if}
 						{#if $isAdmin && !p.valide_le}
 							<button
@@ -142,7 +151,7 @@
 								disabled={enCours}
 								on:click={() => deroger(p)}
 							>
-								Valider pour lui
+								{$t('Valider pour lui')}
 							</button>
 						{/if}
 					</li>
@@ -152,28 +161,33 @@
 		{#each compteRendu.commentaires as c, i (i)}
 			<EncartAvertissement compact class="commentaire">
 				<p class="qui">
-					{c.auteur || 'Un présent'}{SEPARATEUR.point}{fmtDatetime(
+					{c.auteur || $t('Un présent')}{SEPARATEUR.point}{fmtDatetime(
 						c.cree_le,
-					)}{#if c.par_derogation}{SEPARATEUR.point}accord écrit par l’administration{/if}
+					)}{#if c.par_derogation}{SEPARATEUR.point}{$t('accord écrit par l’administration')}{/if}
 				</p>
 				<p>{c.contenu}</p>
 			</EncartAvertissement>
 		{/each}
 		<div class="rangee-gestes">
 			<button type="button" class="btn btn-sm btn-outline" disabled={enCours} on:click={renvoyer}>
-				<IconeAction icone="mail" /> Renvoyer aux présents
+				<IconeAction icone="mail" />
+				{$t('Renvoyer aux présents')}
 			</button>
 			<button type="button" class="btn btn-sm btn-primary" disabled={enCours} on:click={valider}>
-				<IconeAction icone="check" /> Valider en l’état
+				<IconeAction icone="check" />
+				{$t('Valider en l’état')}
 			</button>
 		</div>
 	{:else if point.etat === 'valide'}
 		<p class="etat">
-			Validé le {fmtDate(point.valide_le)} : chaque affaire abordée porte son compte rendu.
+			{$t('Validé le {date} : chaque affaire abordée porte son compte rendu.', {
+				date: fmtDate(point.valide_le),
+			})}
 		</p>
 		<div class="rangee-gestes">
 			<button type="button" class="btn btn-sm btn-primary" disabled={enCours} on:click={pdf}>
-				<IconeAction icone="file-text" /> Exporter en PDF
+				<IconeAction icone="file-text" />
+				{$t('Exporter en PDF')}
 			</button>
 		</div>
 	{/if}

@@ -38,7 +38,8 @@ const SOURCE = 'lib/components/CarteMembre.svelte';
 
 /**  Le marqueur d'une fiche d'identité : le libellé du premier champ. */
 //  `"` compte (#1329) : la civilité est un champ en pastilles, `libelle="Civilité"`.
-const IDENTITE = /(^|>|\s|")Civilité(\s|<|$|")/m;
+//  `'` compte (#3301) : traduite, la civilité s'écrit `libelle={$t('Civilité')}`.
+const IDENTITE = /(^|>|\s|"|')Civilité(\s|<|$|"|')/m;
 /**  L'emploi du composant — par l'IMPORT, qu'une portée locale ne peut pas feindre. */
 const EMPLOI = /import\s+CarteMembre(\s*,\s*\{[^}]*\})?\s+from/;
 
@@ -87,6 +88,12 @@ if (process.argv.includes('--selftest')) {
 	//  🔴 LE cas qui donne sa raison d'être au contrôle : l'état exact des deux
 	//  blocs de l'Espace CS avant ce lot.
 	t('fiche qui réécrit son identité', 'sans-composant', '<label class="field">\n\tCivilité\n');
+	//  Traduite (#3301), la fiche se reconnaît encore.
+	t(
+		'fiche traduite qui réécrit son identité',
+		'sans-composant',
+		"<Pastilles libelle={$t('Civilité')} />",
+	);
 	//  Un fichier qui ne saisit aucune identité n'est ni bon ni mauvais.
 	t('fichier sans identité', 'hors-sujet', '<div>Prénom</div>');
 	//  ⚠️ Le mot DANS UN AUTRE MOT ne compte pas : « incivilité » n'est pas un

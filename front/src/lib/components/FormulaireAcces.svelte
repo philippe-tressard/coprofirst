@@ -38,6 +38,7 @@
 	import { acces as apiAcces, type ChoixAcces, type PorteProposee } from '#lib/api/acces.ts';
 	import { perimetreLabelUn } from '#lib/perimetres/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	const dispatch = createEventDispatcher<{ annule: void; enregistre: void }>();
 
@@ -142,7 +143,7 @@
       copies divergeraient au premier champ ajouté. -->
 <CadreFormulaire
 	edition={modeEdition}
-	titre={modeEdition ? ACCES.libelleModifier : ACCES.libelleNouveau}
+	titre={$t(modeEdition ? ACCES.libelleModifier : ACCES.libelleNouveau)}
 	{encadre}
 	{cle}
 	on:fermer={() => dispatch('annule')}
@@ -155,7 +156,7 @@
 	      tiennent l'ordre. Les champs ne changent pas, seulement leur rang. -->
 	{#if sectionPresente(ACCES, etat, 'titre')}
 		<SectionFormulaire
-			titre="Code"
+			titre={$t('Code')}
 			requis={requisDe(ACCES, 'titre')}
 			pliable={pliageDe(ACCES, 'titre')}
 			rempli={!!saisie.code.trim()}
@@ -163,15 +164,20 @@
 			premiere
 		>
 			<div class="field champ-large">
-				<input id="acces-code" type="text" bind:value={saisie.code} placeholder="4521, 417D5927…" />
-				<span class="aide">La référence gravée sur l'objet, telle qu'elle s'y lit.</span>
+				<input
+					id="acces-code"
+					type="text"
+					bind:value={saisie.code}
+					placeholder={$t('4521, 417D5927…')}
+				/>
+				<span class="aide">{$t("La référence gravée sur l'objet, telle qu'elle s'y lit.")}</span>
 			</div>
 		</SectionFormulaire>
 	{/if}
 
 	{#if sectionPresente(ACCES, etat, 'nature')}
 		<SectionFormulaire
-			titre="Type"
+			titre={$t('Type')}
 			requis={requisDe(ACCES, 'nature')}
 			pliable={pliageDe(ACCES, 'nature')}
 			rempli={!!saisie.type}
@@ -179,13 +185,17 @@
 			<!--  ⚠️ `tous={false}` : `ChoixPastilles` propose « Tous » par défaut, ce
 			      qui a du sens pour un FILTRE et aucun pour une saisie — un accès est
 			      d'un type ou de l'autre. La prop existe justement pour cela. -->
-			<ChoixPastilles options={types} bind:valeur={saisie.type} tous={false} />
+			<ChoixPastilles
+				options={types.map((o) => ({ ...o, label: $t(o.label) }))}
+				bind:valeur={saisie.type}
+				tous={false}
+			/>
 		</SectionFormulaire>
 	{/if}
 
 	{#if sectionPresente(ACCES, etat, 'suivi')}
 		<SectionFormulaire
-			titre="État"
+			titre={$t('État')}
 			requis={requisDe(ACCES, 'suivi')}
 			pliable={pliageDe(ACCES, 'suivi')}
 			rempli={!!saisie.statut}
@@ -193,10 +203,15 @@
 			<!--  Les états d'un accès, libellé compris, viennent de `#lib/types-acces`
 			      (#1575). Trois valeurs : sous le seuil des listes courtes, donc des
 			      pastilles (`ux-patterns` §0). -->
-			<ChoixPastilles options={STATUT_ACCES_OPTIONS} bind:valeur={saisie.statut} tous={false} />
+			<ChoixPastilles
+				options={STATUT_ACCES_OPTIONS.map((o) => ({ ...o, label: $t(o.label) }))}
+				bind:valeur={saisie.statut}
+				tous={false}
+			/>
 			<p class="aide">
-				Un badge perdu ou suspendu reste dans le parc&nbsp;: c'est ce qui permet de savoir qu'il
-				circule. Seul un administrateur peut retirer une ligne saisie par erreur.
+				{$t(
+					"Un badge perdu ou suspendu reste dans le parc : c'est ce qui permet de savoir qu'il circule. Seul un administrateur peut retirer une ligne saisie par erreur.",
+				)}
 			</p>
 		</SectionFormulaire>
 	{/if}
@@ -206,15 +221,15 @@
 	      une valeur. -->
 	{#if sectionPresente(ACCES, etat, 'perimetre')}
 		<SectionFormulaire
-			titre="Accès"
+			titre={$t('Accès')}
 			idTitre="acces-perimetre-titre"
 			pliable={pliageDe(ACCES, 'perimetre')}
 			valeurModifiee={saisie.perimetre_cible.length > 0}
 			resume={saisie.perimetre_cible.length
-				? `${saisie.perimetre_cible.length} lieu(x)`
+				? $t('{n} lieu(x)', { n: saisie.perimetre_cible.length })
 				: accesSuitLeLot
-					? 'déduit du lot'
-					: 'les portails de la résidence'}
+					? $t('déduit du lot')
+					: $t('les portails de la résidence')}
 		>
 			<PerimetrePicker
 				bind:value={saisie.perimetre_cible}
@@ -227,7 +242,7 @@
 			      l'oppose aussi à la requête — l'écran propose, il ne protège pas. -->
 			{#if accesSuitLeLot && proposition.length}
 				<div class="proposition" aria-live="polite">
-					<p class="proposition-titre">Ce que ses lots justifient</p>
+					<p class="proposition-titre">{$t('Ce que ses lots justifient')}</p>
 					<ul>
 						{#each proposition as porte (porte.code)}
 							<li>
@@ -241,18 +256,19 @@
 						on:click={reprendre}
 						disabled={dejaRepris}
 					>
-						{dejaRepris ? 'Proposition reprise' : 'Reprendre la proposition'}
+						{dejaRepris ? $t('Proposition reprise') : $t('Reprendre la proposition')}
 					</button>
 				</div>
 			{/if}
 			<p class="aide">
 				{#if accesSuitLeLot}
-					Ce que le badge ouvre. Laissé vide à la création, il est déduit&nbsp;: le bâtiment du lot,
-					ou celui du porteur si tous ses lots sont dans le même. La proposition ne coche rien
-					d'elle-même&nbsp;: reprise, elle se retranche dans la liste avant d'enregistrer.
+					{$t(
+						"Ce que le badge ouvre. Laissé vide à la création, il est déduit : le bâtiment du lot, ou celui du porteur si tous ses lots sont dans le même. La proposition ne coche rien d'elle-même : reprise, elle se retranche dans la liste avant d'enregistrer.",
+					)}
 				{:else}
-					Ce que la télécommande ouvre. Laissé vide, elle reçoit les portails d'accès de la
-					résidence.
+					{$t(
+						"Ce que la télécommande ouvre. Laissé vide, elle reçoit les portails d'accès de la résidence.",
+					)}
 				{/if}
 			</p>
 		</SectionFormulaire>
@@ -261,22 +277,23 @@
 	<!--  Sans « Facultatif. » : l'absence d'étoile le dit (cadre R3). -->
 	{#if sectionPresente(ACCES, etat, 'affaires_liees')}
 		<SectionFormulaire
-			titre="Affaire liée"
+			titre={$t('Affaire liée')}
 			pour="acces-affaire"
 			pliable={pliageDe(ACCES, 'affaires_liees')}
 			valeurModifiee={!!saisie.ticket_numero.trim()}
-			resume={saisie.ticket_numero.trim() || 'aucune'}
+			resume={saisie.ticket_numero.trim() || $t('aucune')}
 		>
 			<div class="field champ-large">
 				<input
 					id="acces-affaire"
 					type="text"
 					bind:value={saisie.ticket_numero}
-					placeholder="TK-241422"
+					placeholder={$t('TK-241422')}
 				/>
 				<span class="aide">
-					Le geste s'inscrit alors dans le fil de cette affaire. Un numéro inconnu refuse
-					l'enregistrement plutôt que de perdre le lien en silence.
+					{$t(
+						"Le geste s'inscrit alors dans le fil de cette affaire. Un numéro inconnu refuse l'enregistrement plutôt que de perdre le lien en silence.",
+					)}
 				</span>
 			</div>
 		</SectionFormulaire>
@@ -287,34 +304,36 @@
 	      une partie de la section d'au-dessus. -->
 	{#if sectionPresente(ACCES, etat, 'au_nom_de')}
 		<SectionFormulaire
-			titre="Lot et porteur"
+			titre={$t('Lot et porteur')}
 			requis={requisDe(ACCES, 'au_nom_de')}
 			pliable={pliageDe(ACCES, 'au_nom_de')}
 			rempli={!!saisie.lot_id || !!saisie.porteur_id}
 		>
 			<label class="field champ-large">
-				<span>Lot<EtoileRequis vide={!saisie.lot_id && !saisie.porteur_id} /></span>
+				<span>{$t('Lot')}<EtoileRequis vide={!saisie.lot_id && !saisie.porteur_id} /></span>
 				<select bind:value={saisie.lot_id}>
-					<option value={null}>— aucun lot —</option>
+					<option value={null}>{$t('— aucun lot —')}</option>
 					{#each lotsTries as l (l.id)}
 						<option value={l.id}>{libelleLotPourBadge(l)}</option>
 					{/each}
 				</select>
 				<span class="aide">
-					Le badge appartient au lot : tous ses copropriétaires en sont porteurs, conjoint compris.
+					{$t(
+						'Le badge appartient au lot : tous ses copropriétaires en sont porteurs, conjoint compris.',
+					)}
 				</span>
 			</label>
 
 			<label class="field champ-large">
-				En main
+				{$t('En main')}
 				<select bind:value={saisie.porteur_id}>
-					<option value={null}>— personne de connu —</option>
+					<option value={null}>{$t('— personne de connu —')}</option>
 					{#each porteurs as p (p.id)}
 						<option value={p.id}>{p.affiche}</option>
 					{/each}
 				</select>
 				<span class="aide">
-					Qui a l'objet en main, s'il est connu. Il en est prévenu dans l'application.
+					{$t("Qui a l'objet en main, s'il est connu. Il en est prévenu dans l'application.")}
 				</span>
 			</label>
 		</SectionFormulaire>

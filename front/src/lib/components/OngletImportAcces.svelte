@@ -19,6 +19,7 @@
 -->
 <script lang="ts">
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 	import Badge from '#lib/components/Badge.svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import { champDe, fmtNombre, nombreOuNull } from '#lib/utils.ts';
@@ -83,7 +84,12 @@
 	const televerser = (fichier: File, remplacer: boolean) =>
 		geste(
 			() => modele.api.upload(fichier, remplacer),
-			(r) => `Import : ${r.importes} ajoutés, ${r.doublons} doublons, ${r.ignores} ignorés`,
+			(r) =>
+				$t('Import : {importes} ajoutés, {doublons} doublons, {ignores} ignorés', {
+					importes: r.importes,
+					doublons: r.doublons,
+					ignores: r.ignores,
+				}),
 		);
 
 	//  `reprises` : des lignes « résolues » sans lot, rendues au rapprochement (#1338).
@@ -91,52 +97,57 @@
 		geste(
 			modele.api.autoMatch,
 			(r) =>
-				`${r.matches} ligne(s) complétée(s)` +
-				(r.reprises ? ` — dont ${r.reprises} résolue(s) sans lot, reprise(s)` : ''),
+				$t('{n} ligne(s) complétée(s)', { n: r.matches }) +
+				(r.reprises
+					? ` — ${$t('dont {n} résolue(s) sans lot, reprise(s)', { n: r.reprises })}`
+					: ''),
 		);
 
 	async function rattacherTout() {
 		const n = stats?.a_rattacher ?? 0;
 		if (
 			!(await confirmer(
-				`Rattacher ${n} ligne(s) à leur lot ? Les copropriétaires de chaque lot en deviendront porteurs.`,
+				$t(
+					'Rattacher {n} ligne(s) à leur lot ? Les copropriétaires de chaque lot en deviendront porteurs.',
+					{ n },
+				),
 			))
 		)
 			return;
-		await geste(modele.api.rattacher, (r) => `${r.rattachees} ligne(s) rattachée(s)`);
+		await geste(modele.api.rattacher, (r) => $t('{n} ligne(s) rattachée(s)', { n: r.rattachees }));
 	}
 
 	const rattacher = (id: number) =>
 		geste(
 			() => modele.api.resoudre(id),
-			() => `Rattaché : ${modele.objet} est sur son lot`,
+			() => $t('Rattaché : {objet} est sur son lot', { objet: $t(modele.objet) }),
 		);
 
 	async function ignorer(id: number) {
-		if (!(await confirmer('Ignorer cette ligne ?'))) return;
+		if (!(await confirmer($t('Ignorer cette ligne ?')))) return;
 		await geste(
 			() => modele.api.ignorer(id),
-			() => 'Ligne ignorée',
+			() => $t('Ligne ignorée'),
 		);
 	}
 
 	async function supprimer(id: number) {
 		const ok = await confirmer({
-			message: 'Supprimer cette ligne du fichier ? Le badge qu’elle aurait créé reste au parc.',
-			libelleConfirmer: 'Supprimer',
+			message: $t('Supprimer cette ligne du fichier ? Le badge qu’elle aurait créé reste au parc.'),
+			libelleConfirmer: $t('Supprimer'),
 			danger: true,
 		});
 		if (ok)
 			await geste(
 				() => modele.api.supprimer(id),
-				() => 'Ligne supprimée',
+				() => $t('Ligne supprimée'),
 			);
 	}
 
 	const remettreEnAttente = (id: number) =>
 		geste(
 			() => modele.api.remettreEnAttente(id),
-			() => 'Ligne remise en attente',
+			() => $t('Ligne remise en attente'),
 		);
 
 	// ── Préciser une ligne : le lot, et la possession ───────────────────────────
@@ -174,7 +185,7 @@
 					notes_admin: editNotes || null,
 					...editBooleens,
 				}),
-			() => 'Ligne mise à jour',
+			() => $t('Ligne mise à jour'),
 		);
 		editId = null;
 	}
@@ -202,7 +213,7 @@
 
 	/** « 2 porteurs » ou « sans compte » — ce que le rattachement donnera. */
 	const porteurs = (n: number | null) =>
-		!n ? 'sans compte' : n === 1 ? '1 porteur' : `${n} porteurs`;
+		!n ? $t('sans compte') : $tn('{n} porteur', '{n} porteurs', n);
 
 	$: nbColonnes = modele.colonnes.length + 5;
 
@@ -216,49 +227,54 @@
 				imp.nom_locataire,
 				String(champDe(imp, modele.colonneCle.cle) ?? ''),
 				imp.lot_label,
-				STATUT_LABEL[imp.statut] ?? imp.statut,
+				$t(STATUT_LABEL[imp.statut] ?? imp.statut),
 			],
 			recherche,
 		),
 	);
 </script>
 
-<svelte:head><title>{modele.titre} — {_siteNom}</title></svelte:head>
+<svelte:head><title>{$t(modele.titre)} — {_siteNom}</title></svelte:head>
 
 <BarreImport
 	tuiles={stats
 		? [
-				{ valeur: stats.total, libelle: 'Total' },
-				{ valeur: stats.a_rattacher, libelle: 'Lot reconnu', couleur: 'var(--color-success)' },
+				{ valeur: stats.total, libelle: $t('Total') },
+				{
+					valeur: stats.a_rattacher,
+					libelle: $t('Lot reconnu'),
+					couleur: 'var(--color-success)',
+				},
 				{
 					valeur: stats.lot_a_preciser,
-					libelle: 'Lot à préciser',
+					libelle: $t('Lot à préciser'),
 					couleur: 'var(--color-warning-texte)',
 				},
-				{ valeur: stats.resolu, libelle: 'Rattachés', couleur: 'var(--color-import-lie)' },
-				{ valeur: stats.ignore, libelle: 'Ignorés', couleur: 'var(--color-text-muted)' },
+				{ valeur: stats.resolu, libelle: $t('Rattachés'), couleur: 'var(--color-import-lie)' },
+				{ valeur: stats.ignore, libelle: $t('Ignorés'), couleur: 'var(--color-text-muted)' },
 			]
 		: []}
-	colonnesAttendues={modele.colonnesAttendues}
+	colonnesAttendues={$t(modele.colonnesAttendues)}
 	{enCours}
 	statuts={['', 'en_attente', 'proprietaire_lie', 'resolu', 'ignore']}
 	libellesStatuts={STATUT_LABEL}
 	bind:filtre
 	bind:recherche
 	idRecherche="imp-acces-recherche"
-	exempleRecherche="{modele.colonneCle.entete}, nom, lot…"
-	rechercheDans="toutes les colonnes du tableau, propriétaire, locataire, lot et statut"
+	exempleRecherche={$t('{cle}, nom, lot…', { cle: $t(modele.colonneCle.entete) })}
+	rechercheDans={$t('toutes les colonnes du tableau, propriétaire, locataire, lot et statut')}
 	compte={affiches.length}
 	on:importer={(e) => televerser(e.detail.fichier, e.detail.remplacer)}
 	on:filtrer={recharger}
 >
 	<svelte:fragment slot="actions">
 		<button class="btn btn-outline btn-sm" on:click={rechercher} disabled={enCours}>
-			{'\u{1F50E}'} Rechercher les lots
+			{'\u{1F50E}'}
+			{$t('Rechercher les lots')}
 		</button>
 		{#if stats?.a_rattacher}
 			<button class="btn btn-primary btn-sm" on:click={rattacherTout} disabled={enCours}>
-				Rattacher les {fmtNombre(stats.a_rattacher)} lignes reconnues
+				{$t('Rattacher les {n} lignes reconnues', { n: fmtNombre(stats.a_rattacher) })}
 			</button>
 		{/if}
 	</svelte:fragment>
@@ -268,20 +284,20 @@
 	{chargement}
 	{erreur}
 	vide={imports.length === 0}
-	titreVide="Aucun import"
-	messageVide="Importez un fichier .xlsx pour démarrer."
+	titreVide={$t('Aucun import')}
+	messageVide={$t('Importez un fichier .xlsx pour démarrer.')}
 >
 	<!--  Une recherche sans résultat : `BilanRecherche` le dit au-dessus. -->
 	{#if affiches.length > 0}<div class="card carte-table">
 			<table class="table imp-table-dense">
 				<thead>
 					<tr>
-						{#each modele.colonnes as c (c.cle)}<th>{c.entete}</th>{/each}
-						<th>Indices du fichier</th>
-						<th>{modele.colonneCle.entete}</th>
-						<th>Lot</th>
-						<th>Statut</th>
-						<th>Actions</th>
+						{#each modele.colonnes as c (c.cle)}<th>{$t(c.entete)}</th>{/each}
+						<th>{$t('Indices du fichier')}</th>
+						<th>{$t(modele.colonneCle.entete)}</th>
+						<th>{$t('Lot')}</th>
+						<th>{$t('Statut')}</th>
+						<th>{$t('Actions')}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -296,7 +312,11 @@
 							<td>
 								<span class="proprietaire">{imp.nom_proprietaire}</span>
 								{#if imp.nom_locataire}
-									<span class="muted texte-sm">{SEPARATEUR.point}loc. {imp.nom_locataire}</span>
+									<span class="muted texte-sm">
+										{SEPARATEUR.point}{$t('loc. {nom}', {
+											nom: imp.nom_locataire,
+										})}
+									</span>
 								{/if}
 							</td>
 							<td><code class="texte-sm">{champDe(imp, modele.colonneCle.cle) ?? '—'}</code></td>
@@ -306,15 +326,15 @@
 										{imp.lot_label}{SEPARATEUR.point}{porteurs(imp.lot_porteurs)}
 									</span>
 								{:else if imp.statut !== 'ignore'}
-									<span class="badge badge-orange">à préciser</span>
+									<span class="badge badge-orange">{$t('à préciser')}</span>
 								{:else}—{/if}
 							</td>
 							<td>
 								<Badge teinte={STATUT_BADGE[imp.statut] ?? 'badge-gray'}>
-									{STATUT_LABEL[imp.statut] ?? imp.statut}
+									{$t(STATUT_LABEL[imp.statut] ?? imp.statut)}
 								</Badge>
 								{#each modele.decorationsStatut(imp) as d (d.titre)}
-									<span title={d.titre} class="icone-diff">{d.icone}</span>
+									<span title={$t(d.titre)} class="icone-diff">{d.icone}</span>
 								{/each}
 							</td>
 							<td>
@@ -322,8 +342,8 @@
 									{#if imp.statut === 'ignore'}
 										<button
 											class="btn-icon-success"
-											aria-label="Remettre en attente"
-											title="Remettre en attente"
+											aria-label={$t('Remettre en attente')}
+											title={$t('Remettre en attente')}
 											on:click={() => remettreEnAttente(imp.id)}
 										>
 											<IconeAction icone="undo-2" />
@@ -335,17 +355,17 @@
 												disabled={enCours}
 												on:click={() => rattacher(imp.id)}
 											>
-												Rattacher
+												{$t('Rattacher')}
 											</button>
 										{:else if imp.statut !== 'resolu' && !imp.lot_id}
 											<button class="btn btn-sm btn-outline" on:click={() => ouvrirEdition(imp)}>
-												Choisir le lot
+												{$t('Choisir le lot')}
 											</button>
 										{/if}
 										<button
 											class="btn-icon-edit"
-											aria-label="Préciser la ligne"
-											title="Préciser la ligne"
+											aria-label={$t('Préciser la ligne')}
+											title={$t('Préciser la ligne')}
 											aria-pressed={editId === imp.id}
 											on:click={() => ouvrirEdition(imp)}
 										>
@@ -354,8 +374,8 @@
 										{#if imp.statut !== 'resolu'}
 											<button
 												class="btn-icon-warn"
-												aria-label="Ignorer cette ligne"
-												title="Ignorer"
+												aria-label={$t('Ignorer cette ligne')}
+												title={$t('Ignorer')}
 												on:click={() => ignorer(imp.id)}
 											>
 												<IconeAction icone="ban" />
@@ -367,8 +387,8 @@
 									{#if $isAdmin}
 										<button
 											class="btn-icon-danger"
-											aria-label="Supprimer cette ligne"
-											title="Supprimer la ligne"
+											aria-label={$t('Supprimer cette ligne')}
+											title={$t('Supprimer la ligne')}
 											on:click={() => supprimer(imp.id)}
 										>
 											<IconeAction icone="trash-2" />
@@ -383,16 +403,17 @@
 								<td colspan={nbColonnes}>
 									<div class="imp-edit-form card form-correction">
 										<p class="aide">
-											Indices du fichier : <strong>{imp.nom_proprietaire}</strong>{imp.nom_locataire
-												? ` · locataire ${imp.nom_locataire}`
-												: ''}{SEPARATEUR.point}{modele.colonneCle.entete.toLowerCase()}
+											{$t('Indices du fichier :')}
+											<strong>{imp.nom_proprietaire}</strong>{imp.nom_locataire
+												? ` · ${$t('locataire {nom}', { nom: imp.nom_locataire })}`
+												: ''}{SEPARATEUR.point}{$t(modele.colonneCle.entete).toLowerCase()}
 											<code>{champDe(imp, modele.colonneCle.cle) ?? '—'}</code>
 										</p>
 										<div class="imp-edit-grid">
 											<div class="field champ-large">
-												<label for="imp-lot">Lot<EtoileRequis vide={!editLot} /></label>
+												<label for="imp-lot">{$t('Lot')}<EtoileRequis vide={!editLot} /></label>
 												<select id="imp-lot" bind:value={editLot}>
-													<option value="">— Aucun lot (délier) —</option>
+													<option value="">{$t('— Aucun lot (délier) —')}</option>
 													<!--  Le copropriétaire est celui du FICHIER DES LOTS : c'est le
 												      seul nom qu'un lot sans compte possède (#1154, #1194). -->
 													{#each lotsTries as l (l.id)}
@@ -403,17 +424,19 @@
 											<div class="field imp-field-checkbox">
 												<label>
 													<input type="checkbox" bind:checked={editChezLoc} />
-													Remis au locataire
+													{$t('Remis au locataire')}
 												</label>
-												<p class="aide sous-case">Sinon, il est chez les copropriétaires du lot.</p>
+												<p class="aide sous-case">
+													{$t('Sinon, il est chez les copropriétaires du lot.')}
+												</p>
 											</div>
 											{#if editChezLoc}
 												<!--  Retour du 23/09/2026 : « on ne peut pas rattacher le
 											      locataire ». Son compte, s'il en a un, le rend porteur. -->
 												<div class="field">
-													<label for="imp-locataire">Locataire</label>
+													<label for="imp-locataire">{$t('Locataire')}</label>
 													<select id="imp-locataire" bind:value={editLocataire}>
-														<option value="">— sans compte —</option>
+														<option value="">{$t('— sans compte —')}</option>
 														{#each comptes as u (u.id)}
 															<option value={String(u.id)}>{u.nom_affiche}</option>
 														{/each}
@@ -424,17 +447,17 @@
 												<div class="field imp-field-checkbox">
 													<label>
 														<input type="checkbox" bind:checked={editBooleens[c.cle]} />
-														{c.libelle}
+														{$t(c.libelle)}
 													</label>
 												</div>
 											{/each}
 											<div class="field champ-large">
-												<label for="imp-notes">Notes admin</label>
+												<label for="imp-notes">{$t('Notes admin')}</label>
 												<input
 													id="imp-notes"
 													type="text"
 													bind:value={editNotes}
-													placeholder="Note interne…"
+													placeholder={$t('Note interne…')}
 												/>
 											</div>
 										</div>

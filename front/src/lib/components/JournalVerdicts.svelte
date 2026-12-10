@@ -37,6 +37,9 @@
 		texte: string;
 		/** Une mise en garde, en rouge sous le texte. */
 		alerte?: string;
+		/** La langue du texte quand il reste en français exprès — le message parti vers un
+		 *  canal collectif (WhatsApp, #3301) ; sans valeur, celle de l'écran. */
+		texteLang?: 'fr';
 		lien?: { href: string; libelle: string };
 	}
 </script>
@@ -47,14 +50,16 @@
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import Badge from '#lib/components/Badge.svelte';
 	import { TEINTE_DU_TON } from '#lib/journal-verdicts.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let entrees: EntreeJournal[] = [];
 	/** Non vide = le journal n'a pas pu être lu : il ne se dit pas « vide » (#1459). */
 	export let erreur = '';
-	export let vide = 'Rien à afficher.';
+	/** Sans valeur : « Rien à afficher. », traduit au rendu (#3301). */
+	export let vide: string | undefined = undefined;
 	export let recharger: () => unknown = () => {};
 	/** Ce que le bouton de rafraîchissement annonce aux lecteurs d'écran. */
-	export let libelleRecharger = 'Rafraîchir';
+	export let libelleRecharger: string | undefined = undefined;
 	/** Une pliure par ligne : seul le titre, le verdict et la date restent visibles. */
 	export let pliable = false;
 </script>
@@ -64,7 +69,7 @@
 		<button
 			class="btn btn-outline jv-rafraichir"
 			on:click={recharger}
-			aria-label={libelleRecharger}
+			aria-label={libelleRecharger ?? $t('Rafraîchir')}
 		>
 			<IconeAction icone="refresh-cw" />
 		</button>
@@ -72,7 +77,7 @@
 	{#if erreur}
 		<EtatListe compact {erreur} />
 	{:else if entrees.length === 0}
-		<p class="jv-vide">{vide}</p>
+		<p class="jv-vide">{vide ?? $t('Rien à afficher.')}</p>
 	{:else}
 		<ul class="jv-liste">
 			{#each entrees as e (e.cle)}
@@ -89,7 +94,7 @@
 							</span>
 						</svelte:element>
 						{#if e.sousTitre}<p class="jv-sous-titre">{e.sousTitre}</p>{/if}
-						<p class="jv-texte">{e.texte}</p>
+						<p class="jv-texte" lang={e.texteLang}>{e.texte}</p>
 						{#if e.alerte}<p class="jv-alerte">&#x26A0;&#xFE0F; {e.alerte}</p>{/if}
 						{#if e.lien}<a class="jv-lien" href={e.lien.href}>{e.lien.libelle}</a>{/if}
 						<!--  Ce que l'écran appelant offre de faire de la ligne (#2555 : classer un courriel). -->

@@ -19,13 +19,16 @@
 	import { PAGES } from '#lib/pages.ts';
 	import { PAGES_ROLES } from '#lib/pages-roles.ts';
 	import { ecransDeclares, ecransNonVisites } from '#lib/ecrans-non-visites.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let pages: { page: string; total: number; uniques: number }[] = [];
 	/** « 30 derniers jours », « 12 derniers mois » : ce que couvrent les pages vues. */
 	export let periode = '';
 
-	//  La table ne change pas pendant la visite : l'aplatir une fois.
-	const declares = ecransDeclares(PAGES, new Set(PAGES_ROLES.map((p) => p.id)));
+	//  La table ne change pas pendant la visite : l'aplatir une fois — et à chaque
+	//  changement de langue, qui en traduit les noms (#3301).
+	const reservees = new Set(PAGES_ROLES.map((p) => p.id));
+	$: declares = ecransDeclares(PAGES, reservees, $t);
 
 	$: bilan = ecransNonVisites(declares, pages);
 </script>
@@ -33,20 +36,27 @@
 <!--  Aucune page vue : la période est vide, et ce serait lister TOUT le site
       comme « mort » — une absence de mesure lue comme une mesure. -->
 {#if pages.length > 0}
-	<PanneauTelemetrie titre="💤 Écrans non visités" {periode} niveau="bloc">
+	<PanneauTelemetrie titre={$t('💤 Écrans non visités')} {periode} niveau="bloc">
 		{#if bilan.nonVisites.length === 0}
 			<p class="resume">
-				Les {fmtNombre(bilan.total)} écrans du site ont tous été ouverts sur la période.
+				{$t('Les {n} écrans du site ont tous été ouverts sur la période.', {
+					n: fmtNombre(bilan.total),
+				})}
 			</p>
 		{:else}
 			<p class="resume">
-				<strong>{bilan.nonVisites.length}</strong> écran{bilan.nonVisites.length > 1 ? 's' : ''}
-				sur {fmtNombre(bilan.total)} n’{bilan.nonVisites.length > 1 ? 'ont' : 'a'} reçu aucune visite.
+				<strong>{bilan.nonVisites.length}</strong>
+				{$tn(
+					'écran sur {total} n’a reçu aucune visite.',
+					'écrans sur {total} n’ont reçu aucune visite.',
+					bilan.nonVisites.length,
+					{ total: fmtNombre(bilan.total) },
+				)}
 			</p>
 			<div class="table-wrap">
 				<table class="table">
 					<thead>
-						<tr><th>Écran</th><th>Adresse</th></tr>
+						<tr><th>{$t('Écran')}</th><th>{$t('Adresse')}</th></tr>
 					</thead>
 					<tbody>
 						{#each bilan.nonVisites as e (e.route)}
@@ -56,9 +66,11 @@
 									{#if e.reserve}
 										<span
 											class="badge badge-gray"
-											title="Cet écran n’est pas ouvert à tous les profils (conseil syndical, administrateur, propriétaire, non-locataire) : moins de comptes le voient, il n’est pas mort pour autant."
+											title={$t(
+												'Cet écran n’est pas ouvert à tous les profils (conseil syndical, administrateur, propriétaire, non-locataire) : moins de comptes le voient, il n’est pas mort pour autant.',
+											)}
 										>
-											Réservé
+											{$t('Réservé')}
 										</span>
 									{/if}
 								</td>
@@ -71,8 +83,9 @@
 		{/if}
 		<svelte:fragment slot="pied">
 			<p>
-				L’administration compte pour un seul écran : ses onglets ne se distinguent pas dans la
-				mesure. Un écran de détail (une affaire, un sondage) n’est pas dans cette liste.
+				{$t(
+					'L’administration compte pour un seul écran : ses onglets ne se distinguent pas dans la mesure. Un écran de détail (une affaire, un sondage) n’est pas dans cette liste.',
+				)}
 			</p>
 		</svelte:fragment>
 	</PanneauTelemetrie>

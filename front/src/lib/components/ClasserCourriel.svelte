@@ -24,6 +24,7 @@
 	import LibelleGroupe from '#lib/components/LibelleGroupe.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { termeAffaire } from '#lib/tickets.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let message: CourrielAClasser;
 
@@ -66,22 +67,24 @@
 
 	async function creer() {
 		const ok = await confirmer({
-			titre: 'Créer une affaire',
-			message:
+			titre: $t('Créer une affaire'),
+			message: $t(
 				'Le courriel deviendra une affaire à part, décrite par son message. S’il concerne une affaire existante, rattachez-le plutôt.',
-			libelleConfirmer: 'Créer',
-			libelleAnnuler: 'Revenir',
+			),
+			libelleConfirmer: $t('Créer'),
+			libelleAnnuler: $t('Revenir'),
 		});
 		if (ok) await faire(() => courriels.creerAffaire(message.id));
 	}
 
 	async function ecarter() {
 		const ok = await confirmer({
-			titre: 'Écarter le courriel',
-			message:
+			titre: $t('Écarter le courriel'),
+			message: $t(
 				'Rien ne sera ajouté au site, et le message gardé sera effacé. Il reste dans la boîte de réception.',
-			libelleConfirmer: 'Écarter',
-			libelleAnnuler: 'Revenir',
+			),
+			libelleConfirmer: $t('Écarter'),
+			libelleAnnuler: $t('Revenir'),
 		});
 		if (ok) await faire(() => courriels.ecarter(message.id));
 	}
@@ -93,7 +96,7 @@
 	{/if}
 	<!--  UN geste, deux façons de désigner l'affaire : une proposition, ou un numéro
 	      tapé. Une seule colonne, un seul bord gauche et droit, une seule hauteur. -->
-	<LibelleGroupe titre="Rattacher à une affaire" id="classer-{message.id}" classe="groupe">
+	<LibelleGroupe titre={$t('Rattacher à une affaire')} id="classer-{message.id}" classe="groupe">
 		{#each message.suggestions as s (s.id)}
 			<button
 				class="btn btn-outline suggestion"
@@ -111,13 +114,13 @@
 		{/each}
 		<div class="field champ-en-ligne champ-numero">
 			<label for="classer-{message.id}-numero" class="libelle-numero">
-				{message.suggestions.length ? 'Autre affaire' : 'Numéro de l’affaire'}
+				{message.suggestions.length ? $t('Autre affaire') : $t('Numéro de l’affaire')}
 			</label>
 			<input
 				id="classer-{message.id}-numero"
 				type="text"
 				bind:value={numero}
-				placeholder="TK-123456"
+				placeholder={$t('TK-123456')}
 				autocomplete="off"
 				spellcheck="false"
 				on:keydown={(e) => e.key === 'Enter' && tape && rattacher()}
@@ -131,24 +134,25 @@
 		>
 			{#if cible}
 				<span>
-					Rattacher à <span class="numero">
+					{$t('Rattacher à')}
+					<span class="numero">
 						#{cible.numero}
 					</span>{#if cible.titre}{SEPARATEUR.point}<span class="titre-suggestion">
 							{cible.titre}
 						</span>{/if}
 				</span>
 			{:else}
-				Rattacher à l’affaire choisie
+				{$t('Rattacher à l’affaire choisie')}
 			{/if}
 		</button>
 	</LibelleGroupe>
 	<!--  Les autres issues, secondaires et confirmées : elles ne rattachent rien. -->
 	<div class="autres-issues">
 		<button class="btn btn-outline" type="button" disabled={enCours} on:click={creer}>
-			Créer une affaire
+			{$t('Créer une affaire')}
 		</button>
 		<button class="btn btn-outline" type="button" disabled={enCours} on:click={ecarter}>
-			Écarter
+			{$t('Écarter')}
 		</button>
 	</div>
 </div>

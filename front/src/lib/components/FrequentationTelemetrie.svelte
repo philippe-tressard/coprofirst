@@ -19,27 +19,27 @@
 	import TopPages from '#lib/components/TopPages.svelte';
 	import CanauxAcces from '#lib/components/CanauxAcces.svelte';
 	import EcransNonVisites from '#lib/components/EcransNonVisites.svelte';
+	import TopUtilisateurs from '#lib/components/TopUtilisateurs.svelte';
 	import type { TableauTelemetrie } from '#lib/api/index.ts';
-	import { fmtDate, fmtDatetimeShort as fmt, fmtMoisCourt, fmtMonthYear } from '#lib/date.ts';
+	import { fmtDate, fmtMoisCourt, fmtMonthYear } from '#lib/date.ts';
 	import { fmtNombre } from '#lib/utils.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
-	import { libelleStatut } from '#lib/roles.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	export let donnees: TableauTelemetrie;
 	/** Section dépliée ? L'onglet décide, et reçoit `basculer` (`PanneauTelemetrie`). */
 	export let ouvert = false;
 	/** « Pages vues aujourd'hui », « Pages vues (30 j) »… : la vue consultée le dit. */
-	export let libelleVues = 'Pages vues';
+	export let libelleVues: string | undefined = undefined;
 
 	$: kpi = donnees.kpi;
 	//  Ce que couvrent les pages vues, pour les deux vues assez longues pour que
 	//  « non visité » veuille dire quelque chose ; vide sinon, et le bloc se tait.
 	$: periodeEcrans =
 		donnees.scope === 'mois'
-			? '30 derniers jours'
+			? $t('30 derniers jours')
 			: donnees.scope === 'annee'
-				? '12 derniers mois'
+				? $t('12 derniers mois')
 				: '';
 
 	//  Un bâton par mois ou par année est plus large qu'un bâton par heure ou
@@ -89,77 +89,77 @@
 </script>
 
 <PanneauTelemetrie
-	titre="📊 Indicateurs et fréquentation"
+	titre={$t('📊 Indicateurs et fréquentation')}
 	{ouvert}
 	vide={(kpi.vues ?? 0) === 0 && donnees.chart.length === 0}
-	videLibelle="aucune vue sur la période"
+	videLibelle={$t('aucune vue sur la période')}
 	on:basculer
 >
 	<div class="tl-kpi-row">
 		<div class="tl-kpi">
 			<div class="tl-kpi-value">{fmtNombre(kpi.vues ?? 0)}</div>
-			<div class="tl-kpi-label">{libelleVues}</div>
+			<div class="tl-kpi-label">{libelleVues ?? $t('Pages vues')}</div>
 		</div>
 		{#if kpi.utilisateurs != null}
 			<div class="tl-kpi">
 				<div class="tl-kpi-value">{fmtNombre(kpi.utilisateurs)}</div>
 				<div class="tl-kpi-label">
 					{donnees.scope === 'jour'
-						? "Utilisateurs actifs aujourd'hui"
-						: 'Utilisateurs uniques (pic)'}
+						? $t("Utilisateurs actifs aujourd'hui")
+						: $t('Utilisateurs uniques (pic)')}
 				</div>
 			</div>
 		{/if}
 		<div class="tl-kpi">
 			<div class="tl-kpi-value">{fmtNombre(kpi.pages ?? 0)}</div>
-			<div class="tl-kpi-label">Pages distinctes visitées</div>
+			<div class="tl-kpi-label">{$t('Pages distinctes visitées')}</div>
 		</div>
 		{#if kpi.heure_pointe}
 			<div class="tl-kpi">
 				<div class="tl-kpi-value">{kpi.heure_pointe}</div>
-				<div class="tl-kpi-label">🔺 Heure de pointe</div>
+				<div class="tl-kpi-label">{$t('🔺 Heure de pointe')}</div>
 			</div>
 		{/if}
 		{#if kpi.moy_vues_utilisateur != null}
 			<div class="tl-kpi">
 				<div class="tl-kpi-value">{fmtNombre(kpi.moy_vues_utilisateur)}</div>
-				<div class="tl-kpi-label">Moy. vues / utilisateur</div>
+				<div class="tl-kpi-label">{$t('Moy. vues / utilisateur')}</div>
 			</div>
 		{/if}
 		{#if kpi.moy_vues_jour != null}
 			<div class="tl-kpi">
 				<div class="tl-kpi-value">{fmtNombre(kpi.moy_vues_jour)}</div>
-				<div class="tl-kpi-label">Moy. vues / jour</div>
+				<div class="tl-kpi-label">{$t('Moy. vues / jour')}</div>
 			</div>
 		{/if}
 		{#if kpi.moy_utilisateurs_jour != null}
 			<div class="tl-kpi">
 				<div class="tl-kpi-value">{fmtNombre(kpi.moy_utilisateurs_jour)}</div>
-				<div class="tl-kpi-label">Moy. utilisateurs / jour</div>
+				<div class="tl-kpi-label">{$t('Moy. utilisateurs / jour')}</div>
 			</div>
 		{/if}
 		{#if kpi.mois_actifs != null}
 			<div class="tl-kpi">
 				<div class="tl-kpi-value">{fmtNombre(kpi.mois_actifs)}</div>
-				<div class="tl-kpi-label">Mois avec activité</div>
+				<div class="tl-kpi-label">{$t('Mois avec activité')}</div>
 			</div>
 		{/if}
 		{#if kpi.moy_vues_mois != null}
 			<div class="tl-kpi">
 				<div class="tl-kpi-value">{fmtNombre(kpi.moy_vues_mois)}</div>
-				<div class="tl-kpi-label">Moy. vues / mois</div>
+				<div class="tl-kpi-label">{$t('Moy. vues / mois')}</div>
 			</div>
 		{/if}
 		{#if kpi.annees_actives != null}
 			<div class="tl-kpi">
 				<div class="tl-kpi-value">{fmtNombre(kpi.annees_actives)}</div>
-				<div class="tl-kpi-label">Années avec activité</div>
+				<div class="tl-kpi-label">{$t('Années avec activité')}</div>
 			</div>
 		{/if}
 		{#if kpi.moy_vues_an != null}
 			<div class="tl-kpi">
 				<div class="tl-kpi-value">{fmtNombre(kpi.moy_vues_an)}</div>
-				<div class="tl-kpi-label">Moy. vues / an</div>
+				<div class="tl-kpi-label">{$t('Moy. vues / an')}</div>
 			</div>
 		{/if}
 	</div>
@@ -173,10 +173,10 @@
 				<div class="tl-kpi">
 					<div class="tl-kpi-value">
 						{fmtNombre(kpi.record_jour.uniques)}
-						<span class="tl-kpi-unite">utilisateurs</span>
+						<span class="tl-kpi-unite">{$t('utilisateurs')}</span>
 					</div>
 					<div class="tl-kpi-label">
-						🏆 Record jour{SEPARATEUR.tiret}{fmtDate(kpi.record_jour.jour)}
+						{$t('🏆 Record jour')}{SEPARATEUR.tiret}{fmtDate(kpi.record_jour.jour)}
 					</div>
 				</div>
 			{/if}
@@ -184,10 +184,10 @@
 				<div class="tl-kpi">
 					<div class="tl-kpi-value">
 						{fmtNombre(kpi.record_mois.uniques)}
-						<span class="tl-kpi-unite">utilisateurs</span>
+						<span class="tl-kpi-unite">{$t('utilisateurs')}</span>
 					</div>
 					<div class="tl-kpi-label">
-						🏆 Record mois{SEPARATEUR.tiret}{fmtMonthYear(kpi.record_mois.mois)}
+						{$t('🏆 Record mois')}{SEPARATEUR.tiret}{fmtMonthYear(kpi.record_mois.mois)}
 					</div>
 				</div>
 			{/if}
@@ -215,9 +215,16 @@
 						<div
 							class="tl-bar-col"
 							class:tl-bar-col-large={large}
-							title="{b.libelle} — {fmtNombre(b.d.total)} vues{b.d.uniques != null
-								? `, ${fmtNombre(b.d.uniques)} uniques`
-								: ''}{b.pic ? ' — jour le plus actif' : ''}"
+							title={[
+								b.d.uniques != null
+									? $t('{quand} — {n} vues, {u} uniques', {
+											quand: b.libelle,
+											n: fmtNombre(b.d.total),
+											u: fmtNombre(b.d.uniques),
+										})
+									: $t('{quand} — {n} vues', { quand: b.libelle, n: fmtNombre(b.d.total) }),
+								...(b.pic ? [$t('jour le plus actif')] : []),
+							].join(' — ')}
 						>
 							<div class="tl-bar-zone">
 								<div
@@ -233,7 +240,9 @@
 												class:tl-bulle-droite={b.aDroite}
 												class:tl-bulle-dedans={b.haut}
 											>
-												{b.libelle}{SEPARATEUR.point}{fmtNombre(kpi.jour_pointe?.uniques)} utilisateurs
+												{b.libelle}{SEPARATEUR.point}{$t('{n} utilisateurs', {
+													n: fmtNombre(kpi.jour_pointe?.uniques),
+												})}
 											</span>
 											<span aria-hidden="true">🏆</span>
 										</div>
@@ -262,34 +271,7 @@
 		<EcransNonVisites pages={donnees.top_pages} periode={periodeEcrans} />
 	{/if}
 
-	{#if donnees.top_users.length > 0}
-		<PanneauTelemetrie titre="🏅 Utilisateurs les plus actifs" niveau="bloc">
-			<div class="table-wrap">
-				<table class="table">
-					<thead>
-						<tr>
-							<th>Utilisateur</th><th>Type</th><th>Bâtiment</th><th class="nombre">Vues</th>
-							<th class="nombre">Pages diff.</th><th class="nombre">Dernière connexion</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each donnees.top_users as u (u.nom)}
-							<tr>
-								<td>{u.nom}</td>
-								<td class="text-muted-sm">{u.statut ? libelleStatut(u.statut, $t) : '—'}</td>
-								<td class="text-muted-sm">{u.batiment_id ? `Bât. ${u.batiment_id}` : '—'}</td>
-								<td class="nombre">{fmtNombre(u.total)}</td>
-								<td class="nombre text-muted-sm">{fmtNombre(u.pages)}</td>
-								<td class="nombre text-muted-sm">
-									{u.derniere_connexion ? fmt(u.derniere_connexion) : '—'}
-								</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-		</PanneauTelemetrie>
-	{/if}
+	<TopUtilisateurs utilisateurs={donnees.top_users} />
 </PanneauTelemetrie>
 
 <style>

@@ -66,10 +66,6 @@ const valeur = lecteur(lire);
  * fait échouer.
  */
 const EN_ATTENTE = {
-	'routes/(app)/admin/': 'lot 6 (#3301) : administration',
-	'routes/(app)/espace-cs/': 'lot 6 (#3301) : Espace CS',
-	'routes/(app)/prestataires/': 'lot 6 (#3301) : prestataires',
-	'routes/point-cs/': 'lot 6 (#3301) : le point du conseil, ouvert par lien',
 	'routes/mentions-legales/': 'le cadre juridique reste en français (#3299) jusqu’à #3303',
 	'routes/politique-de-confidentialite/':
 		'le cadre juridique reste en français (#3299) jusqu’à #3303',

@@ -10,6 +10,7 @@
 <script lang="ts">
 	import type { ExecutionTache } from '#lib/api/index.ts';
 	import { colonnesVisibles, libelleResultat, motifEchec } from '#lib/taches-colonnes.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let lignes: ExecutionTache[] = [];
 </script>
@@ -19,7 +20,7 @@
 		<thead>
 			<tr>
 				{#each colonnesVisibles(lignes) as c (c.titre)}
-					<th>{c.titre}</th>
+					<th>{$t(c.titre)}</th>
 				{/each}
 			</tr>
 		</thead>
@@ -39,7 +40,7 @@
 									class:badge-red={l.statut === 'erreur' || l.statut === 'echouee'}
 									class:badge-green={l.statut !== 'erreur' && l.statut !== 'echouee'}
 								>
-									{libelleResultat(l.statut)}
+									{libelleResultat(l.statut, $t)}
 								</span>
 								<!--  Le motif de l'échec était porté par la carte supprimée
 								      avec #299 : sans lui, un statut « erreur » ne dit pas
@@ -47,7 +48,7 @@
 								{#if motifEchec(l)}<span title={motifEchec(l)} class="motif-echec">⚠️</span>{/if}
 							</td>
 						{:else}
-							<td style={c.style ?? ''}>{c.valeur(l)}</td>
+							<td style={c.style ?? ''}>{c.valeur(l, { t: $t, tn: $tn })}</td>
 						{/if}
 					{/each}
 				</tr>

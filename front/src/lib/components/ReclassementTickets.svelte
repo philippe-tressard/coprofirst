@@ -41,6 +41,7 @@
 	import { admin as adminApi, type ReleveReclassement } from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	let releve: ReleveReclassement | null = null;
 	let chargement = true;
@@ -52,7 +53,7 @@
 		try {
 			releve = await adminApi.reclassementTickets();
 		} catch (e) {
-			erreur = messageErreur(e, 'Chargement impossible');
+			erreur = messageErreur(e, $t('Chargement impossible'));
 		} finally {
 			chargement = false;
 		}
@@ -63,28 +64,37 @@
 	$: moyennes = propositions.filter((p) => p.confiance !== 'haute');
 </script>
 
-<h3 class="section-title">Catégories d’affaires à revoir</h3>
+<h3 class="section-title">{$t('Catégories d’affaires à revoir')}</h3>
 
 {#if chargement || erreur || propositions.length === 0}
 	<EtatListe
 		{chargement}
 		{erreur}
 		vide={propositions.length === 0}
-		titreErreur="Impossible d’analyser les tickets"
-		titreVide="Aucune catégorie à revoir"
+		titreErreur={$t('Impossible d’analyser les affaires')}
+		titreVide={$t('Aucune catégorie à revoir')}
 		messageVide={releve
-			? `Les ${releve.total_tickets} tickets existants sont dans une catégorie cohérente avec leur contenu.`
+			? $t('Les {n} affaires existantes sont dans une catégorie cohérente avec leur contenu.', {
+					n: releve.total_tickets,
+				})
 			: ''}
 	/>
 {:else}
 	<p class="muted bilan">
-		<strong>{propositions.length}</strong> affaire{propositions.length > 1 ? 's' : ''} sur
-		{fmtNombre(releve?.total_tickets)} pourrai{propositions.length > 1 ? 'ent' : 't'} changer de catégorie.
-		<strong>{hautes.length}</strong> proposition{hautes.length > 1 ? 's' : ''} à confiance haute.
+		<strong>{propositions.length}</strong>
+		{$tn(
+			'affaire sur {total} pourrait changer de catégorie.',
+			'affaires sur {total} pourraient changer de catégorie.',
+			propositions.length,
+			{ total: fmtNombre(releve?.total_tickets) },
+		)}
+		<strong>{hautes.length}</strong>
+		{$tn('proposition à confiance haute.', 'propositions à confiance haute.', hautes.length)}
 		<br />
 		<em>
-			Ce relevé ne modifie rien : il propose. La correction se fait affaire par affaire, depuis sa
-			fiche.
+			{$t(
+				'Ce relevé ne modifie rien : il propose. La correction se fait affaire par affaire, depuis sa fiche.',
+			)}
 		</em>
 	</p>
 
@@ -93,7 +103,7 @@
 	      pour TOUT le fichier, et `lint:css-orphelin` y devenait aveugle sans le
 	      dire — c'est la panne de #813, et son plafond décroissant l'a refusée
 	      ici dans la minute. Deux valeurs connues : la conversion ne coûte rien. -->
-	{#each [{ titre: 'Confiance haute', lignes: hautes, haute: true }, { titre: 'À vérifier', lignes: moyennes, haute: false }] as groupe (groupe.titre)}
+	{#each [{ titre: $t('Confiance haute'), lignes: hautes, haute: true }, { titre: $t('À vérifier'), lignes: moyennes, haute: false }] as groupe (groupe.titre)}
 		{#if groupe.lignes.length > 0}
 			<h4 class="sous-titre">
 				{groupe.titre}
@@ -105,7 +115,9 @@
 				<table class="table">
 					<thead>
 						<tr>
-							<th>Affaire</th><th>Aujourd’hui</th><th>Proposé</th><th>Pourquoi</th>
+							<th>{$t('Affaire')}</th><th>{$t('Aujourd’hui')}</th><th>{$t('Proposé')}</th><th>
+								{$t('Pourquoi')}
+							</th>
 						</tr>
 					</thead>
 					<tbody>

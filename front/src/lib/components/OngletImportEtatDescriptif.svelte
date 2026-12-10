@@ -82,28 +82,30 @@
 		if (etat?.lecture_ia === 'terminee')
 			toast(
 				'success',
-				`${etat.lignes.length} lot(s) lu(s) dans le règlement — relisez les contrôles, rien n'est encore appliqué`,
+				$t(
+					"{n} lot(s) lu(s) dans le règlement — relisez les contrôles, rien n'est encore appliqué",
+					{ n: etat.lignes.length },
+				),
 			);
 		else if (etat?.lecture_ia === 'echec')
-			toast('error', etat.erreur_ia ?? 'La lecture du règlement a échoué');
+			toast('error', etat.erreur_ia ?? $t('La lecture du règlement a échoué'));
 	}
 	onDestroy(() => clearTimeout(sonde));
 
 	async function lireReglement() {
 		const ok = await confirmer({
-			titre: 'Remplir depuis le règlement',
-			message:
-				"L'assistant lit le règlement versé dans Ma résidence et en tire le tableau des lots, " +
-				'comme un fichier importé. La lecture prend plusieurs minutes et remplace ce qui ' +
-				'attend ; rien ne touche au patrimoine avant « Appliquer ».',
-			libelleConfirmer: 'Lancer la lecture',
+			titre: $t('Remplir depuis le règlement'),
+			message: $t(
+				"L'assistant lit le règlement versé dans Ma résidence et en tire le tableau des lots, comme un fichier importé. La lecture prend plusieurs minutes et remplace ce qui attend ; rien ne touche au patrimoine avant « Appliquer ».",
+			),
+			libelleConfirmer: $t('Lancer la lecture'),
 		});
 		if (!ok) return;
 		lancement = true;
 		try {
 			recevoir(await api.lireReglement());
 		} catch (e) {
-			toast('error', messageErreur(e, 'Lecture refusée'));
+			toast('error', messageErreur(e, $t('Lecture refusée')));
 		} finally {
 			lancement = false;
 		}
@@ -113,7 +115,7 @@
 		try {
 			recevoir(await api.lire());
 		} catch (e) {
-			toast('error', messageErreur(e, "Lecture de l'état descriptif impossible"));
+			toast('error', messageErreur(e, $t("Lecture de l'état descriptif impossible")));
 		} finally {
 			chargement = false;
 		}
@@ -124,9 +126,12 @@
 		televersement = true;
 		try {
 			recevoir(await api.televerser(fichier));
-			toast('success', `${etat?.lignes.length ?? 0} lot(s) lu(s) — rien n'est encore appliqué`);
+			toast(
+				'success',
+				$t("{n} lot(s) lu(s) — rien n'est encore appliqué", { n: etat?.lignes.length ?? 0 }),
+			);
 		} catch (e) {
-			toast('error', messageErreur(e, 'Import refusé'));
+			toast('error', messageErreur(e, $t('Import refusé')));
 		} finally {
 			televersement = false;
 		}
@@ -144,7 +149,7 @@
 					})),
 				),
 			);
-			toast('success', 'Correspondance enregistrée');
+			toast('success', $t('Correspondance enregistrée'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		} finally {
@@ -155,15 +160,16 @@
 	async function appliquer() {
 		if (!etat?.applicable) return;
 		const ok = await confirmer({
-			titre: 'Appliquer au patrimoine',
+			titre: $t('Appliquer au patrimoine'),
 			message:
-				`${etat.lignes.length} lot(s) recevront leur nature, leur circulation et leurs ` +
-				'tantièmes ; les caves et les places seront situées dans le bâtiment que dit le ' +
-				'règlement. Rejouer le même fichier ensuite ne change rien.' +
+				$t(
+					'{n} lot(s) recevront leur nature, leur circulation et leurs tantièmes ; les caves et les places seront situées dans le bâtiment que dit le règlement. Rejouer le même fichier ensuite ne change rien.',
+					{ n: etat.lignes.length },
+				) +
 				(avertissements.length
-					? ` ${avertissements.length} point(s) à savoir ne bloquent pas : ils restent à compléter.`
+					? ` ${$t('{n} point(s) à savoir ne bloquent pas : ils restent à compléter.', { n: avertissements.length })}`
 					: ''),
-			libelleConfirmer: 'Appliquer',
+			libelleConfirmer: $t('Appliquer'),
 		});
 		if (!ok) return;
 		application = true;
@@ -171,12 +177,18 @@
 			const bilan = await api.appliquer();
 			toast(
 				'success',
-				`${bilan.lots} lot(s) désigné(s), ${bilan.quotes_modifiees} tantième(s) posé(s) ou ` +
-					`modifié(s), ${bilan.perimetres_modifies} périmètre(s) recalculé(s)`,
+				$t(
+					'{lots} lot(s) désigné(s), {quotes} tantième(s) posé(s) ou modifié(s), {perimetres} périmètre(s) recalculé(s)',
+					{
+						lots: bilan.lots,
+						quotes: bilan.quotes_modifiees,
+						perimetres: bilan.perimetres_modifies,
+					},
+				),
 			);
 			await charger();
 		} catch (e) {
-			toast('error', messageErreur(e, 'Application refusée'));
+			toast('error', messageErreur(e, $t('Application refusée')));
 		} finally {
 			application = false;
 		}
@@ -200,12 +212,12 @@
 <BarreImport
 	tuiles={etat && !sansLignes
 		? [
-				{ valeur: etat.lignes.length, libelle: 'Lots lus' },
-				{ valeur: etat.cles.length, libelle: 'Clés de charges' },
-				{ valeur: bloquants.length, libelle: 'Bloquants', couleur: 'var(--color-danger)' },
+				{ valeur: etat.lignes.length, libelle: $t('Lots lus') },
+				{ valeur: etat.cles.length, libelle: $t('Clés de charges') },
+				{ valeur: bloquants.length, libelle: $t('Bloquants'), couleur: 'var(--color-danger)' },
 				{
 					valeur: avertissements.length,
-					libelle: 'À savoir',
+					libelle: $t('À savoir'),
 					couleur: 'var(--color-warning-texte)',
 				},
 			]
@@ -215,21 +227,25 @@
 	enCours={televersement}
 	bind:recherche
 	idRecherche="etat-descriptif-recherche"
-	exempleRecherche="N° de lot, bâtiment, nature, porte ou place…"
-	rechercheDans="lot, bâtiment, nature, porte ou place, niveau, circulation et lot d'origine"
+	exempleRecherche={$t('N° de lot, bâtiment, nature, porte ou place…')}
+	rechercheDans={$t("lot, bâtiment, nature, porte ou place, niveau, circulation et lot d'origine")}
 	compte={affichees.length}
 	on:importer={(e) => televerser(e.detail.fichier)}
 >
 	<p slot="preparer" class="aide gabarit">
-		<a href={api.gabaritUrl()} download>Télécharger le gabarit vide</a>{SEPARATEUR.tiret}les
-		en-têtes seuls, une colonne par clé de charges à ajouter sur le modèle de la dernière.
+		<a href={api.gabaritUrl()} download>
+			{$t('Télécharger le gabarit vide')}
+		</a>{SEPARATEUR.tiret}{$t(
+			'les en-têtes seuls, une colonne par clé de charges à ajouter sur le modèle de la dernière.',
+		)}
 	</p>
 	<div slot="autrement">
 		{#if etat?.ia_disponible}
 			<div class="autrement">
 				<p class="aide">
-					Pas de tableau ? L'assistant peut lire l'état descriptif dans le règlement versé (Ma
-					résidence › Règlement) et remplir l'atelier à votre place.
+					{$t(
+						"Pas de tableau ? L'assistant peut lire l'état descriptif dans le règlement versé (Ma résidence › Règlement) et remplir l'atelier à votre place.",
+					)}
 				</p>
 				<button
 					class="btn btn-outline btn-sm"
@@ -239,7 +255,7 @@
 					aria-busy={lancement || lectureEnCours}
 				>
 					<IconeIA enCours={lancement || lectureEnCours} />
-					{lectureEnCours ? 'L’assistant lit le règlement…' : 'Remplir depuis le règlement'}
+					{lectureEnCours ? $t('L’assistant lit le règlement…') : $t('Remplir depuis le règlement')}
 				</button>
 			</div>
 		{/if}
@@ -250,11 +266,13 @@
 	<EtatListe chargement />
 {:else if etat}
 	<section class="card config-section">
-		<h2 class="config-section-title"><Icon name="building-2" size={17} />Lettres de l'acte</h2>
+		<h2 class="config-section-title">
+			<Icon name="building-2" size={17} />{$t("Lettres de l'acte")}
+		</h2>
 		<p class="config-section-intro muted">
-			Le règlement nomme les bâtiments par une lettre ou un numéro qui n'est pas forcément celui de
-			l'application. La correspondance se saisit ici{SEPARATEUR.tiret}elle ne se déduit jamais de
-			l'ordre.
+			{$t(
+				"Le règlement nomme les bâtiments par une lettre ou un numéro qui n'est pas forcément celui de l'application. La correspondance se saisit ici",
+			)}{SEPARATEUR.tiret}{$t("elle ne se déduit jamais de l'ordre.")}
 		</p>
 		<div class="lettres">
 			{#each etat.batiments as b (b.id)}
@@ -265,16 +283,18 @@
 						maxlength="8"
 						autocomplete="off"
 						bind:value={lettres[b.id]}
-						placeholder="Lettre de l'acte"
+						placeholder={$t("Lettre de l'acte")}
 					/>
 				</label>
 			{/each}
 		</div>
 		{#if etat.lettres_citees.length}
 			<p class="aide">
-				Le fichier cite : {etat.lettres_citees.join(', ')}.
+				{$t('Le fichier cite : {lettres}.', { lettres: etat.lettres_citees.join(', ') })}
 				{#if lettresManquantes.length}
-					<strong class="manquantes">Sans correspondance : {lettresManquantes.join(', ')}.</strong>
+					<strong class="manquantes">
+						{$t('Sans correspondance : {lettres}.', { lettres: lettresManquantes.join(', ') })}
+					</strong>
 				{/if}
 			</p>
 		{/if}
@@ -285,35 +305,37 @@
 				disabled={enregistrement}
 				aria-busy={enregistrement}
 			>
-				{enregistrement ? 'Enregistrement…' : 'Enregistrer'}
+				{enregistrement ? $t('Enregistrement…') : $t('Enregistrer')}
 			</button>
 		</div>
 	</section>
 
 	{#if lectureEnCours}
 		<div class="empty-state card" role="status">
-			<h3>L'assistant lit le règlement</h3>
+			<h3>{$t("L'assistant lit le règlement")}</h3>
 			<p>
-				Quelques minutes : l'écran se met à jour seul, et vous pouvez le quitter. Le tableau
-				arrivera ici, avec ses contrôles{SEPARATEUR.tiret}rien ne sera appliqué sans vous.
+				{$t(
+					"Quelques minutes : l'écran se met à jour seul, et vous pouvez le quitter. Le tableau arrivera ici, avec ses contrôles",
+				)}{SEPARATEUR.tiret}{$t('rien ne sera appliqué sans vous.')}
 			</p>
 		</div>
 	{:else if etat.lecture_ia === 'echec'}
 		<div class="empty-state card" role="alert">
-			<h3>La lecture du règlement a échoué</h3>
-			<p>{etat.erreur_ia ?? 'Réessayez, ou importez un fichier.'}</p>
+			<h3>{$t('La lecture du règlement a échoué')}</h3>
+			<p>{etat.erreur_ia ?? $t('Réessayez, ou importez un fichier.')}</p>
 		</div>
 	{:else if !etat.importe_le}
 		<div class="empty-state card">
-			<h3>Aucun état descriptif</h3>
+			<h3>{$t('Aucun état descriptif')}</h3>
 			<p>
-				Téléchargez le gabarit, recopiez-y l'état descriptif du règlement, puis importez-le : rien
-				ne touche au patrimoine avant le geste « Appliquer ».
+				{$t(
+					"Téléchargez le gabarit, recopiez-y l'état descriptif du règlement, puis importez-le : rien ne touche au patrimoine avant le geste « Appliquer ».",
+				)}
 			</p>
 		</div>
 	{:else}
 		<section class="card config-section">
-			<h2 class="config-section-title"><Icon name="shield-check" size={17} />Contrôles</h2>
+			<h2 class="config-section-title"><Icon name="shield-check" size={17} />{$t('Contrôles')}</h2>
 			<ConstatsLots
 				constats={etat.constats}
 				videTexte={$t('Aucun constat : le fichier tombe juste.')}
@@ -321,9 +343,11 @@
 		</section>
 
 		<section class="card config-section">
-			<h2 class="config-section-title"><Icon name="clipboard-list" size={17} />Lignes lues</h2>
+			<h2 class="config-section-title">
+				<Icon name="clipboard-list" size={17} />{$t('Lignes lues')}
+			</h2>
 			{#if affichees.length === 0}
-				<p class="muted">Aucune ligne pour cette recherche.</p>
+				<p class="muted">{$t('Aucune ligne pour cette recherche.')}</p>
 			{:else}
 				<TableLignesEtatDescriptif lignes={affichees} toutes={etat.lignes} cles={etat.cles} />
 			{/if}
@@ -332,17 +356,20 @@
 		<div class="card config-section application">
 			<p class="muted">
 				{#if etat.applique_le}
-					Appliqué le {fmtDatetime(etat.applique_le)}. Importez un nouveau fichier pour le
-					remplacer.
+					{$t('Appliqué le {date}. Importez un nouveau fichier pour le remplacer.', {
+						date: fmtDatetime(etat.applique_le),
+					})}
 				{:else if etat.applicable}
 					{#if avertissements.length}
-						Aucun contrôle ne bloque. {avertissements.length} point(s) à savoir resteront à compléter
-						après l'application.
+						{$t(
+							"Aucun contrôle ne bloque. {n} point(s) à savoir resteront à compléter après l'application.",
+							{ n: avertissements.length },
+						)}
 					{:else}
-						Tous les contrôles sont passés.
+						{$t('Tous les contrôles sont passés.')}
 					{/if}
 				{:else}
-					Un contrôle bloque : corrigez le fichier ou la correspondance, puis réimportez.
+					{$t('Un contrôle bloque : corrigez le fichier ou la correspondance, puis réimportez.')}
 				{/if}
 			</p>
 			<button
@@ -351,7 +378,7 @@
 				disabled={!etat.applicable || application}
 				aria-busy={application}
 			>
-				{application ? 'Application…' : 'Appliquer au patrimoine'}
+				{application ? $t('Application…') : $t('Appliquer au patrimoine')}
 			</button>
 		</div>
 	{/if}

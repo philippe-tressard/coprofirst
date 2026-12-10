@@ -10,6 +10,7 @@
 	import type { JournalEnvoiWhatsApp } from '#lib/api/index.ts';
 	import JournalVerdicts, { type EntreeJournal } from '#lib/components/JournalVerdicts.svelte';
 	import type { TonVerdict } from '#lib/journal-verdicts.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let journaux: JournalEnvoiWhatsApp[] = [];
 	export let erreur = '';
@@ -36,17 +37,28 @@
 		return 'danger';
 	}
 
+	//  Les quatre verdicts que l'API écrit (`utils/whatsapp.STATUT_*`), traduits au rendu ;
+	//  un verdict inconnu reste tel quel : il se voit.
+	$: VERDICTS = {
+		envoyé: $t('envoyé'),
+		échec: $t('échec'),
+		incertain: $t('incertain'),
+		'en cours': $t('en cours'),
+	} as Record<string, string>;
+
 	$: entrees = journaux.map((log): EntreeJournal => ({
 		cle: log.id,
 		titre: log.label,
-		sousTitre: log.canal ? `Canal : ${log.canal}` : undefined,
-		verdict: `${icone(log.statut)} ${log.statut}`,
+		sousTitre: log.canal ? $t('Canal : {canal}', { canal: log.canal }) : undefined,
+		verdict: `${icone(log.statut)} ${VERDICTS[log.statut] ?? log.statut}`,
 		ton: ton(log.statut),
 		date: log.envoye_le,
 		texte:
 			log.message.length > MAX_APERCU_MESSAGE
 				? log.message.slice(0, MAX_APERCU_MESSAGE) + '…'
 				: log.message,
+		//  Le message parti vers le groupe reste dans sa langue (#3301).
+		texteLang: 'fr',
 		alerte: log.erreur ?? undefined,
 	}));
 </script>
@@ -55,6 +67,6 @@
 	{entrees}
 	{erreur}
 	{recharger}
-	vide="Aucun message envoyé."
-	libelleRecharger="Rafraîchir l'historique"
+	vide={$t('Aucun message envoyé.')}
+	libelleRecharger={$t("Rafraîchir l'historique")}
 />

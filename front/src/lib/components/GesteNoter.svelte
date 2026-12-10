@@ -23,6 +23,7 @@
 	import FormulaireNotation from './FormulaireNotation.svelte';
 	import GesteEnPlace from './GesteEnPlace.svelte';
 	import IconeAction from './IconeAction.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Le prestataire noté, et son nom — pour la confirmation de l'ajout à une affaire. */
 	export let prestataireId: number;
@@ -61,15 +62,15 @@
 
 	async function enregistrer() {
 		if (!etat) {
-			toast('error', "Choisissez l'état : Mauvais, Neutre ou Excellent");
+			toast('error', $t("Choisissez l'état : Mauvais, Neutre ou Excellent"));
 			return;
 		}
 		if (etat === 'mauvais' && !commentaire.trim()) {
-			toast('error', 'Un avis « Mauvais » doit être justifié par un commentaire');
+			toast('error', $t('Un avis « Mauvais » doit être justifié par un commentaire'));
 			return;
 		}
 		if (ajoutRequis && !confirmeAjout) {
-			toast('error', `Confirmez l'ajout de ${prestataireNom} à l'affaire choisie`);
+			toast('error', $t("Confirmez l'ajout de {nom} à l'affaire choisie", { nom: prestataireNom }));
 			return;
 		}
 		//  Capturés AVANT le rappel : à l'intérieur, rien ne garantit qu'ils n'ont pas changé.
@@ -87,7 +88,7 @@
 				});
 				ouvert = false;
 				dispatch('modifie', m);
-			}, 'Avis modifié');
+			}, $t('Avis modifié'));
 		} else {
 			await tenter(async () => {
 				const n = await prestApi.createNotation({
@@ -100,7 +101,7 @@
 				});
 				ouvert = false;
 				dispatch('cree', n);
-			}, 'Notation enregistrée');
+			}, $t('Notation enregistrée'));
 		}
 		enCours = false;
 	}
@@ -114,14 +115,14 @@
 			aria-pressed={ouvert}
 			on:click|stopPropagation={() => (ouvert ? (ouvert = false) : ouvrir())}
 		>
-			⭐ Noter
+			{$t('⭐ Noter')}
 		</button>
 	{:else}
 		<button
 			type="button"
 			class="btn-icon-edit"
-			aria-label="Modifier cet avis"
-			title="Modifier cet avis"
+			aria-label={$t('Modifier cet avis')}
+			title={$t('Modifier cet avis')}
 			aria-pressed={ouvert}
 			on:click|stopPropagation={() => (ouvert ? (ouvert = false) : ouvrir())}
 		>
@@ -136,7 +137,10 @@
 					<label class="confirmer-ajout">
 						<input type="checkbox" bind:checked={confirmeAjout} />
 						<span>
-							Ajouter {prestataireNom} comme intervenant de « {choisie?.titre} » (son avis y sera rattaché)
+							{$t('Ajouter {nom} comme intervenant de « {titre} » (son avis y sera rattaché)', {
+								nom: prestataireNom,
+								titre: choisie?.titre ?? '',
+							})}
 						</span>
 					</label>
 				{/if}

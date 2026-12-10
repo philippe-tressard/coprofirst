@@ -41,6 +41,7 @@
 	import { fmtNombre } from '#lib/utils.ts';
 	import { lienSource } from '#lib/plateforme.ts';
 	import TexteMarkdown from '#lib/components/TexteMarkdown.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	let etat: EtatInstallation | null = null;
 	let chargement = true;
@@ -76,14 +77,24 @@
 		}
 	});
 
-	/** L'état, dit en clair — `reference` et `essai` ne sont jamais limités. */
-	const LIBELLES_INSCRIPTION: Record<InscriptionInstallation['etat'], string> = {
-		reference: 'Référence',
-		essai: 'Essai',
-		limitee: 'Limitée',
-		active: 'Active',
-		suspendue: 'Suspendue',
+	/** Les noms techniques que l'aide cite : les mêmes dans toutes les langues (#3301). */
+	const CODE = {
+		variableRole: 'ROLE_INSTALLATION',
+		env: '.env',
+		reference: 'reference',
+		replique: 'replique',
+		fichier: 'COPROPRIETES_FICHIER',
+		essai: 'INSTALLATION_ESSAI',
 	};
+
+	/** L'état, dit en clair — `reference` et `essai` ne sont jamais limités. */
+	$: LIBELLES_INSCRIPTION = {
+		reference: $t('Référence'),
+		essai: $t('Essai'),
+		limitee: $t('Limitée'),
+		active: $t('Active'),
+		suspendue: $t('Suspendue'),
+	} satisfies Record<InscriptionInstallation['etat'], string>;
 
 	async function ouvrirFormulaire() {
 		formulaireOuvert = !formulaireOuvert;
@@ -114,7 +125,12 @@
 				accepte,
 			});
 			formulaireOuvert = false;
-			toast('success', `Installation inscrite : ${inscription.identifiant ?? ''}`.trim());
+			toast(
+				'success',
+				$t('Installation inscrite : {identifiant}', {
+					identifiant: inscription.identifiant ?? '',
+				}).trim(),
+			);
 		} catch (e) {
 			toast('error', messageErreur(e));
 		} finally {
@@ -126,7 +142,7 @@
 		renouvellement = true;
 		try {
 			inscription = await instance.renouvelerBail();
-			toast('success', 'Bail demandé à la référence.');
+			toast('success', $t('Bail demandé à la référence.'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		} finally {
@@ -136,48 +152,58 @@
 
 	/** La ligne « À jour ? », dite en clair — la mesure, ou pourquoi il n'y en a pas. */
 	function ecart(e: EtatInstallation): { texte: string; ton: 'ok' | 'alerte' | 'neutre' } {
-		if (e.etat === 'a_jour') return { texte: `À jour sur ${e.branche}`, ton: 'ok' };
+		if (e.etat === 'a_jour')
+			return { texte: $t('À jour sur {branche}', { branche: `${e.branche}` }), ton: 'ok' };
 		if (e.etat === 'en_retard')
-			return { texte: `${e.retard} commit(s) de retard sur ${e.branche}`, ton: 'alerte' };
-		if (e.etat === 'ecart') return { texte: `Écart : ${e.detail}`, ton: 'alerte' };
-		return { texte: `Non vérifié — ${e.detail}`, ton: 'neutre' };
+			return {
+				texte: $t('{n} commit(s) de retard sur {branche}', {
+					n: `${e.retard}`,
+					branche: `${e.branche}`,
+				}),
+				ton: 'alerte',
+			};
+		if (e.etat === 'ecart')
+			return { texte: $t('Écart : {detail}', { detail: `${e.detail}` }), ton: 'alerte' };
+		return { texte: $t('Non vérifié — {detail}', { detail: `${e.detail}` }), ton: 'neutre' };
 	}
 </script>
 
 <section class="card config-section">
-	<SectionFormulaire titre="Installation" icone="layers" />
+	<SectionFormulaire titre={$t('Installation')} icone="layers" />
 	<EtatListe {chargement} {erreur} vide={!etat}>
 		{#if etat}
 			{@const e = ecart(etat)}
 			<dl class="installation">
-				<dt>Rôle</dt>
+				<dt>{$t('Rôle')}</dt>
 				<dd>
 					<strong>{etat.libelle}</strong>
-					{#if etat.branche}{SEPARATEUR.tiret}suit <code>{etat.branche}</code>{/if}
+					{#if etat.branche}{SEPARATEUR.tiret}{$t('suit')} <code>{etat.branche}</code>{/if}
 					{#if etat.role === 'inconnu'}
 						<p class="aide">
-							<code>ROLE_INSTALLATION</code> n’est pas déclaré dans le <code>.env</code> de
-							l’installation : <code>reference</code> ou <code>replique</code>.
+							<code>{CODE.variableRole}</code>
+							{$t('n’est pas déclaré dans le')} <code>{CODE.env}</code>
+							{$t('de l’installation :')} <code>{CODE.reference}</code>
+							{$t('ou')} <code>{CODE.replique}</code>.
 						</p>
 					{/if}
 				</dd>
-				<dt>Copropriétés servies</dt>
+				<dt>{$t('Copropriétés servies')}</dt>
 				<dd class:ton-alerte={etat.commune && etat.nombre_coproprietes === null}>
 					{#if !etat.commune}
-						Une seule
+						{$t('Une seule')}
 					{:else if etat.nombre_coproprietes === null}
-						Installation commune{SEPARATEUR.tiret}{etat.detail_coproprietes}
+						{$t('Installation commune')}{SEPARATEUR.tiret}{etat.detail_coproprietes}
 					{:else}
-						Installation commune ({fmtNombre(etat.nombre_coproprietes)})
+						{$t('Installation commune ({n})', { n: fmtNombre(etat.nombre_coproprietes) })}
 					{/if}
 					<p class="aide">
-						Décidé par l’exploitant du serveur (<code>COPROPRIETES_FICHIER</code> dans le
-						<code>.env</code>), pas un réglage de l’administration.
+						{$t('Décidé par l’exploitant du serveur')} (<code>{CODE.fichier}</code>
+						{$t('dans le')} <code>{CODE.env}</code>), {$t('pas un réglage de l’administration.')}
 					</p>
 				</dd>
-				<dt>Version</dt>
+				<dt>{$t('Version')}</dt>
 				<dd>
-					v{pkg.version}{#if etat.empreinte}&nbsp;·&nbsp;<a
+					{`v${pkg.version}`}{#if etat.empreinte}&nbsp;·&nbsp;<a
 							href={lienSource(etat.empreinte)}
 							target="_blank"
 							rel="noopener noreferrer"
@@ -185,15 +211,16 @@
 							<code>{etat.empreinte}</code>
 						</a>{/if}
 				</dd>
-				<dt>En service depuis</dt>
+				<dt>{$t('En service depuis')}</dt>
 				<dd>{fmtDatetime(etat.demarree_le)}</dd>
-				<dt>À jour&nbsp;?</dt>
+				<dt>{$t('À jour ?')}</dt>
 				<dd class:ton-ok={e.ton === 'ok'} class:ton-alerte={e.ton === 'alerte'}>
 					{e.texte}
 					{#if !etat.verification_active && etat.branche}
 						<p class="aide">
-							Le service « Vérification de la version » s’active dans Administration › Services :
-							seul le commit de l’image part vers le dépôt public.
+							{$t(
+								'Le service « Vérification de la version » s’active dans Administration › Services : seul le commit de l’image part vers le dépôt public.',
+							)}
 						</p>
 					{/if}
 				</dd>
@@ -201,12 +228,12 @@
 		{/if}
 	</EtatListe>
 
-	<SectionFormulaire titre="Inscription au registre" icone="shield-check" />
+	<SectionFormulaire titre={$t('Inscription au registre')} icone="shield-check" />
 	<EtatListe chargement={chargementInscription} erreur={erreurInscription} vide={!inscription}>
 		{#if inscription}
 			{@const i = inscription}
 			<dl class="installation">
-				<dt>État</dt>
+				<dt>{$t('État')}</dt>
 				<dd
 					class:ton-ok={i.etat === 'active' || i.etat === 'reference'}
 					class:ton-alerte={i.etat === 'limitee' || i.etat === 'suspendue'}
@@ -214,59 +241,66 @@
 					<strong>{LIBELLES_INSCRIPTION[i.etat]}</strong>{SEPARATEUR.tiret}{i.raison}
 					<p class="aide">
 						{#if !i.applique}
-							Constaté seulement{SEPARATEUR.tiret}sauf les services&nbsp;: une réplique n’allume que
-							ceux que la référence autorise.
+							{$t('Constaté seulement')}{SEPARATEUR.tiret}{$t(
+								'sauf les services : une réplique n’allume que ceux que la référence autorise.',
+							)}
 						{:else if i.etat === 'limitee'}
-							Appliqué&nbsp;: au plus {fmtNombre(i.plafond_comptes_actifs)} comptes actifs{SEPARATEUR.tiret}le
-							suivant est refusé, aucun compte existant n’est touché. Aucun service ni mise à jour
-							automatique.
+							{$t('Appliqué : au plus {n} comptes actifs', {
+								n: fmtNombre(i.plafond_comptes_actifs),
+							})}{SEPARATEUR.tiret}{$t(
+								'le suivant est refusé, aucun compte existant n’est touché. Aucun service ni mise à jour automatique.',
+							)}
 						{:else if i.etat === 'suspendue'}
-							Appliqué&nbsp;: lecture seule{SEPARATEUR.tiret}l’export reste ouvert à
-							l’administrateur de la copropriété. Seule la référence la rétablit&nbsp;:
-							<em>Renouveler le bail</em> le lui redemande.
+							{$t('Appliqué : lecture seule')}{SEPARATEUR.tiret}{$t(
+								'l’export reste ouvert à l’administrateur de la copropriété. Seule la référence la rétablit :',
+							)}
+							<em>{$t('Renouveler le bail')}</em>
+							{$t('le lui redemande.')}
 						{:else}
-							Appliqué&nbsp;: une réplique n’allume que les services que la référence autorise.
+							{$t('Appliqué : une réplique n’allume que les services que la référence autorise.')}
 						{/if}
 					</p>
 				</dd>
 				{#if i.identifiant}
-					<dt>Identifiant</dt>
+					<dt>{$t('Identifiant')}</dt>
 					<dd>
-						<code>{i.identifiant}</code>{#if i.canal}{SEPARATEUR.point}canal
+						<code>{i.identifiant}</code>{#if i.canal}{SEPARATEUR.point}{$t('canal')}
 							<code>{i.canal}</code>{/if}
 					</dd>
 				{/if}
 				{#if i.services}
-					<dt>Services autorisés</dt>
-					<dd>{i.services.length ? i.services.join(', ') : 'aucun'}</dd>
+					<dt>{$t('Services autorisés')}</dt>
+					<dd>{i.services.length ? i.services.join(', ') : $t('aucun')}</dd>
 				{/if}
 				{#if i.echeance}
-					<dt>Bail jusqu’au</dt>
+					<dt>{$t('Bail jusqu’au')}</dt>
 					<dd>{fmtDatetime(i.echeance)}</dd>
 				{/if}
 				{#if i.dernier_renouvellement_le}
-					<dt>Renouvelé le</dt>
+					<dt>{$t('Renouvelé le')}</dt>
 					<dd class:ton-alerte={i.renouvellement_en_retard}>
 						{fmtDatetime(i.dernier_renouvellement_le)}
 					</dd>
 				{/if}
 				{#if i.dernier_rapport_le}
-					<dt>Dernier rapport</dt>
+					<dt>{$t('Dernier rapport')}</dt>
 					<dd>{fmtDatetime(i.dernier_rapport_le)}</dd>
 				{/if}
 				{#if i.derniere_erreur}
-					<dt>Dernière erreur</dt>
+					<dt>{$t('Dernière erreur')}</dt>
 					<dd class="ton-alerte">{i.derniere_erreur}</dd>
 				{/if}
 				{#if i.contact}
-					<dt>Administrateur</dt>
+					<dt>{$t('Administrateur')}</dt>
 					<dd>{i.contact.nom_affiche}{SEPARATEUR.tiret}{i.contact.courriel}</dd>
 				{/if}
 			</dl>
 			{#if i.essai_refuse}
 				<p class="aide">
-					<code>INSTALLATION_ESSAI</code> est posé mais refusé&nbsp;: il n’est admis que pour un hôte
-					local ou une base en mémoire.
+					<code>{CODE.essai}</code>
+					{$t(
+						'est posé mais refusé : il n’est admis que pour un hôte local ou une base en mémoire.',
+					)}
 				</p>
 			{/if}
 
@@ -278,11 +312,11 @@
 						aria-expanded={formulaireOuvert}
 						on:click={ouvrirFormulaire}
 					>
-						{i.identifiant ? 'Mettre à jour le contact' : 'Inscrire l’installation'}
+						{i.identifiant ? $t('Mettre à jour le contact') : $t('Inscrire l’installation')}
 					</button>
 					{#if i.identifiant}
 						<button class="btn" type="button" on:click={renouveler} disabled={renouvellement}>
-							{renouvellement ? 'Demande…' : 'Renouveler le bail'}
+							{renouvellement ? $t('Demande…') : $t('Renouveler le bail')}
 						</button>
 					{/if}
 				</div>
@@ -290,34 +324,47 @@
 				{#if formulaireOuvert}
 					<form class="inscription" on:submit|preventDefault={inscrire}>
 						<p class="aide">
-							Le contact de l’administrateur de l’installation part à la référence ({i.registre_url}),
-							qui l’archive avec les conditions acceptées. Aucune donnée de résident n’en fait
-							partie.
+							{$t(
+								'Le contact de l’administrateur de l’installation part à la référence ({url}), qui l’archive avec les conditions acceptées. Aucune donnée de résident n’en fait partie.',
+								{ url: i.registre_url },
+							)}
 						</p>
 						<div class="field">
-							<label for="ins-prenom">Prénom<EtoileRequis vide={!prenom.trim()} /></label>
+							<label for="ins-prenom">{$t('Prénom')}<EtoileRequis vide={!prenom.trim()} /></label>
 							<input id="ins-prenom" type="text" maxlength="80" bind:value={prenom} required />
 						</div>
 						<div class="field">
-							<label for="ins-nom">Nom<EtoileRequis vide={!nom.trim()} /></label>
+							<label for="ins-nom">{$t('Nom')}<EtoileRequis vide={!nom.trim()} /></label>
 							<input id="ins-nom" type="text" maxlength="80" bind:value={nom} required />
 						</div>
 						<div class="field">
-							<label for="ins-courriel">Courriel<EtoileRequis vide={!courriel.trim()} /></label>
+							<label for="ins-courriel">
+								{$t('Courriel')}<EtoileRequis vide={!courriel.trim()} />
+							</label>
 							<input id="ins-courriel" type="email" bind:value={courriel} required />
 						</div>
 						<div class="field">
-							<label for="ins-telephone">Téléphone</label>
+							<label for="ins-telephone">{$t('Téléphone')}</label>
 							<input id="ins-telephone" type="tel" maxlength="30" bind:value={telephone} />
 						</div>
 						{#if conditions}
-							<TexteMarkdown
-								texte={conditions.texte}
-								libelle="Conditions d’inscription, version {conditions.version}"
-							/>
+							<!--  Le texte des conditions est juridique : il reste en français (#3303) ;
+						      son nom accessible et la case suivent la langue. -->
+							<div lang="fr">
+								<TexteMarkdown
+									texte={conditions.texte}
+									libelle={$t('Conditions d’inscription, version {version}', {
+										version: conditions.version,
+									})}
+								/>
+							</div>
 							<label class="case">
 								<input type="checkbox" bind:checked={accepte} />
-								<span>J’accepte les conditions d’inscription (version {conditions.version})</span>
+								<span>
+									{$t('J’accepte les conditions d’inscription (version {version})', {
+										version: conditions.version,
+									})}
+								</span>
 							</label>
 						{/if}
 						<div class="form-actions">
@@ -331,7 +378,7 @@
 									!nom.trim() ||
 									!courriel.trim()}
 							>
-								{envoi ? 'Enregistrement…' : 'Enregistrer'}
+								{envoi ? $t('Enregistrement…') : $t('Enregistrer')}
 							</button>
 						</div>
 					</form>

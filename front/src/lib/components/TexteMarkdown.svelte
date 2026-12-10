@@ -40,11 +40,17 @@
       qu'elle contient (WCAG 2.1.1). Svelte avertit d'un `tabindex` sur une région :
       l'exception est DÉCLARÉE dans `scripts/check-a11y.mjs`, pas tue. -->
 <div class="texte-markdown rich-content" role="region" aria-label={libelle} tabindex="0">
-	{#if html}
-		{@html safeHtml(html)}
-	{:else}
-		<p class="brut">{texte}</p>
-	{/if}
+	<!--  Le texte (les conditions d'inscription au registre) est un texte de référence
+	      écrit en français, accepté tel quel : il reste en français dans une interface
+	      anglaise, et le dit (#3301, #3303) — la région, elle, se nomme dans la langue
+	      de l'interface. -->
+	<div lang="fr">
+		{#if html}
+			{@html safeHtml(html)}
+		{:else}
+			<p class="brut">{texte}</p>
+		{/if}
+	</div>
 </div>
 
 <style>

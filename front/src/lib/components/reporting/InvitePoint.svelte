@@ -12,20 +12,36 @@
 <script lang="ts">
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import type { PresentEntree } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let idPrefixe: string;
 	export let onAjoute: (invite: PresentEntree) => void;
 	export let onAnnule: () => void;
 
 	const CHAMPS = [
-		{ cle: 'prenom', libelle: 'Prénom', type: 'text', exemple: 'Paul' },
-		{ cle: 'nom', libelle: 'Nom', type: 'text', exemple: 'Leroy' },
-		{ cle: 'fonction', libelle: 'Fonction', type: 'text', exemple: 'Chef de chantier' },
-		{ cle: 'entreprise', libelle: 'Entreprise', type: 'text', exemple: 'Étanchéité Sud' },
-		{ cle: 'telephone', libelle: 'Téléphone', type: 'tel', exemple: '06 12 34 56 78' },
-		{ cle: 'email', libelle: 'Courriel', type: 'email', exemple: 'p.leroy@example.com' },
+		{ cle: 'prenom', type: 'text', exemple: 'Paul' },
+		{ cle: 'nom', type: 'text', exemple: 'Leroy' },
+		{ cle: 'fonction', type: 'text', exemple: null },
+		{ cle: 'entreprise', type: 'text', exemple: null },
+		{ cle: 'telephone', type: 'tel', exemple: '06 12 34 56 78' },
+		{ cle: 'email', type: 'email', exemple: 'p.leroy@example.com' },
 	] as const;
 	type Cle = (typeof CHAMPS)[number]['cle'];
+	/**  Le libellé de chaque champ, et l'exemple qui se traduit (un métier, une
+	 *   entreprise) — dans la langue de l'écran (`$t`, #3301). Un nom, un numéro ou une
+	 *   adresse d'exemple restent tels quels, dans `CHAMPS`. */
+	$: LIBELLES = {
+		prenom: $t('Prénom'),
+		nom: $t('Nom'),
+		fonction: $t('Fonction'),
+		entreprise: $t('Entreprise'),
+		telephone: $t('Téléphone'),
+		email: $t('Courriel'),
+	} satisfies Record<Cle, string>;
+	$: EXEMPLES = {
+		fonction: $t('Chef de chantier'),
+		entreprise: $t('Étanchéité Sud'),
+	} as Partial<Record<Cle, string>>;
 
 	let valeurs: Record<Cle, string> = {
 		prenom: '',
@@ -45,15 +61,15 @@
 	}
 </script>
 
-<div class="invite" role="group" aria-label="Ajouter un invité">
+<div class="invite" role="group" aria-label={$t('Ajouter un invité')}>
 	<div class="grille">
 		{#each CHAMPS as c (c.cle)}
 			<div class="field champ-en-ligne">
-				<label for="{idPrefixe}-invite-{c.cle}">{c.libelle}</label>
+				<label for="{idPrefixe}-invite-{c.cle}">{LIBELLES[c.cle]}</label>
 				<input
 					id="{idPrefixe}-invite-{c.cle}"
 					type={c.type}
-					placeholder={c.exemple}
+					placeholder={c.exemple ?? EXEMPLES[c.cle]}
 					autocomplete="off"
 					maxlength={c.cle === 'telephone' ? 40 : 120}
 					bind:value={valeurs[c.cle]}
@@ -62,8 +78,9 @@
 		{/each}
 	</div>
 	<p class="aide">
-		Tout est facultatif. L’invité figure au compte rendu ; il ne reçoit ni le compte rendu ni la
-		demande de validation.
+		{$t(
+			'Tout est facultatif. L’invité figure au compte rendu ; il ne reçoit ni le compte rendu ni la demande de validation.',
+		)}
 	</p>
 	<PiedFormulaire
 		petit

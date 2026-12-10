@@ -29,6 +29,7 @@
 	import { fmtDate } from '#lib/date.ts';
 	import { CANAL_URGENCE, libelleVersionCible } from '#lib/registre-installations.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let fiche: FicheInstallation;
 	export let versions: VersionsPubliees = { proposees: [], lues_le: null };
@@ -52,10 +53,18 @@
 	$: optionsVersion = [
 		...versions.proposees.map((v) => ({
 			val: v.version,
-			label: `v${v.version} — publiée le ${fmtDate(v.publiee_le)}`,
+			label: $t('v{version} — publiée le {date}', {
+				version: v.version,
+				date: fmtDate(v.publiee_le),
+			}),
 		})),
 		...(fiche.canal !== CANAL_URGENCE && !versions.proposees.some((v) => v.version === fiche.canal)
-			? [{ val: fiche.canal, label: `v${fiche.canal} — hors des versions proposées` }]
+			? [
+					{
+						val: fiche.canal,
+						label: $t('v{version} — hors des versions proposées', { version: fiche.canal }),
+					},
+				]
 			: []),
 	];
 	//  Passer en Fixe propose d'abord la version la plus récente.
@@ -73,9 +82,10 @@
 	}
 </script>
 
-<h4 class="intertitre">Canal et version</h4>
+<h4 class="intertitre">{$t('Canal et version')}</h4>
 <p class="cible">
-	Version cible du prochain bail : <strong>{libelleVersionCible(fiche.version_cible)}</strong>
+	{$t('Version cible du prochain bail :')}
+	<strong>{libelleVersionCible(fiche.version_cible, $t)}</strong>
 </p>
 <!--  `section-formulaire` : les libellés des réglages se lisent un cran SOUS
       l'intitulé « Canal et version » (`champs.css`), pas au-dessus. -->
@@ -85,14 +95,14 @@
 		bind:valeur={vague}
 		tous={false}
 		radio="vague-{fiche.identifiant}"
-		libelle="Vague"
+		libelle={$t('Vague')}
 		libelleVisible
 		avecDetail
 		defilante={false}
 	/>
 	{#if estFixe}
 		<div class="field">
-			<label for="version-{fiche.identifiant}">Version fixée</label>
+			<label for="version-{fiche.identifiant}">{$t('Version fixée')}</label>
 			<select id="version-{fiche.identifiant}" bind:value={version} disabled={enCours}>
 				{#each optionsVersion as o (o.val)}<option value={o.val}>{o.label}</option>{/each}
 			</select>
@@ -101,14 +111,15 @@
 </div>
 <p class="aide">
 	{#if estFixe}
-		Une version fixée s’installe 7 jours après sa sortie{SEPARATEUR.tiret}plus ancienne que celle
-		qui tourne, c’est un ordre d’y revenir, sûr une version à la fois, les migrations n’étant
-		compatibles qu’avec la précédente.
+		{$t('Une version fixée s’installe 7 jours après sa sortie')}{SEPARATEUR.tiret}{$t(
+			'plus ancienne que celle qui tourne, c’est un ordre d’y revenir, sûr une version à la fois, les migrations n’étant compatibles qu’avec la précédente.',
+		)}
 	{:else}
-		Urgence et Standard suivent les versions publiées, jamais en arrière : Urgence prend la dernière
-		aussitôt, Standard attend ses 7 jours.
+		{$t(
+			'Urgence et Standard suivent les versions publiées, jamais en arrière : Urgence prend la dernière aussitôt, Standard attend ses 7 jours.',
+		)}
 	{/if}
-	Seule une version publiée s’installe : elle a son archive de déploiement.
+	{$t('Seule une version publiée s’installe : elle a son archive de déploiement.')}
 </p>
 {#if modifie}
 	<PiedFormulaire

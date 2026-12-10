@@ -13,6 +13,7 @@
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { TYPES_LIEN } from '#lib/liens-lot.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let imp: LigneImportLot;
 	export let lots: MonLot[] = [];
@@ -34,19 +35,23 @@
 
 <div class="imp-edit-form card correction">
 	<h3 class="titre-correction">
-		Lier : <em>
-			{imp.nom_coproprietaire ?? '—'}{SEPARATEUR.tiret}Bât. {imp.batiment_nom ?? imp.batiment_id} n°{imp.numero}
+		{$t('Lier :')}
+		<em>
+			{imp.nom_coproprietaire ?? '—'}{SEPARATEUR.tiret}{$t('Bât. {batiment} n°{numero}', {
+				batiment: imp.batiment_nom ?? imp.batiment_id ?? '',
+				numero: imp.numero,
+			})}
 			({imp.type_raw})
 		</em>
 	</h3>
 	<!-- Lot en base -->
 	<div class="field champ-lot">
-		<label for="imp-lot-{imp.id}">Lot en base</label>
+		<label for="imp-lot-{imp.id}">{$t('Lot en base')}</label>
 		<select id="imp-lot-{imp.id}" bind:value={lot}>
-			<option value="">— Non lié —</option>
+			<option value="">{$t('— Non lié —')}</option>
 			{#each lots as l (l.id)}
 				<option value={String(l.id)}>
-					{l.batiment_nom ?? `Bât.${l.batiment_id}`} — {l.numero} ({l.libelle_type})
+					{l.batiment_nom ?? $t('Bât.{id}', { id: l.batiment_id ?? '' })} — {l.numero} ({l.libelle_type})
 				</option>
 			{/each}
 		</select>
@@ -54,20 +59,20 @@
 	<!-- Occupants -->
 	<div class="occupants-editor">
 		<div class="occupants-header">
-			<span class="titre-occupants">Occupants du lot</span>
+			<span class="titre-occupants">{$t('Occupants du lot')}</span>
 			<button type="button" class="btn btn-sm btn-outline" on:click={ajouterOccupant}>
-				+ Ajouter
+				+ {$t('Ajouter')}
 			</button>
 		</div>
 		{#each occupants as occ, i (occ)}
 			<div class="occupant-row">
 				<select bind:value={occ.type_lien} class="select-role">
 					{#each TYPES_LIEN as tl (tl.value)}
-						<option value={tl.value}>{tl.libelle}</option>
+						<option value={tl.value}>{$t(tl.libelle)}</option>
 					{/each}
 				</select>
 				<select bind:value={occ.user_id} class="select-user">
-					<option value="">— Non lié —</option>
+					<option value="">{$t('— Non lié —')}</option>
 					{#each utilisateurs as u (u.id)}
 						<option value={String(u.id)}>{u.nom_affiche} ({u.email})</option>
 					{/each}
@@ -75,8 +80,8 @@
 				<button
 					type="button"
 					class="btn-icon-danger"
-					aria-label="Retirer cet occupant"
-					title="Retirer"
+					aria-label={$t('Retirer cet occupant')}
+					title={$t('Retirer')}
 					on:click={() => supprimerOccupant(i)}
 				>
 					<IconeAction icone="trash-2" />
@@ -86,8 +91,13 @@
 	</div>
 	<!-- Notes -->
 	<div class="field champ-notes">
-		<label for="imp-notes-{imp.id}">Notes admin</label>
-		<input id="imp-notes-{imp.id}" type="text" bind:value={notes} placeholder="Note interne…" />
+		<label for="imp-notes-{imp.id}">{$t('Notes admin')}</label>
+		<input
+			id="imp-notes-{imp.id}"
+			type="text"
+			bind:value={notes}
+			placeholder={$t('Note interne…')}
+		/>
 	</div>
 	<PiedFormulaire {enCours} soumission={false} on:annule on:enregistre />
 </div>

@@ -13,6 +13,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import type { ConfigSite, SectionSite } from '#lib/configSite.ts';
 	import ReglagePiedDePage from '#lib/components/ReglagePiedDePage.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Lié : la page porte l'état et l'enregistre. */
 	export let siteConfig: ConfigSite;
@@ -22,16 +23,16 @@
 </script>
 
 <section class="card config-section">
-	<h2 class="config-section-title"><Icon name="key-round" size={17} />Page de connexion</h2>
+	<h2 class="config-section-title"><Icon name="key-round" size={17} />{$t('Page de connexion')}</h2>
 	<div class="form-grid largeur-saisie">
 		<label class="field champ-double">
-			Sous-titre de la page de connexion
+			{$t('Sous-titre de la page de connexion')}
 			<input
 				type="text"
 				bind:value={siteConfig.login_sous_titre}
-				placeholder="Votre espace numérique de résidence"
+				placeholder={$t('Votre espace numérique de résidence')}
 			/>
-			<span class="aide">Affiché sous le nom du site sur la page de connexion.</span>
+			<span class="aide">{$t('Affiché sous le nom du site sur la page de connexion.')}</span>
 		</label>
 	</div>
 	<div class="form-actions largeur-saisie">
@@ -40,7 +41,7 @@
 			on:click={() => saveSiteConfig('connexion')}
 			disabled={siteSaving}
 		>
-			{siteSaving ? 'Enregistrement…' : 'Enregistrer'}
+			{siteSaving ? $t('Enregistrement…') : $t('Enregistrer')}
 		</button>
 	</div>
 </section>

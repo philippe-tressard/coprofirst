@@ -20,14 +20,16 @@
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
 	import ChargementDiffere from '#lib/components/ChargementDiffere.svelte';
 	import { IMPORT_TELECOMMANDES, IMPORT_VIGIK } from '#lib/imports-acces.ts';
+	import { t } from '#lib/i18n/index.ts';
 
-	const SOURCES = [
-		{ val: 'lots', label: 'Lots' },
-		{ val: 'telecommandes', label: 'Télécommandes' },
-		{ val: 'vigik', label: 'Vigik' },
+	let SOURCES: { val: string; label: string }[];
+	$: SOURCES = [
+		{ val: 'lots', label: $t('Lots') },
+		{ val: 'telecommandes', label: $t('Télécommandes') },
+		{ val: 'vigik', label: $t('Vigik') },
 		//  L'état descriptif du RÈGLEMENT (#2213) : ce qu'est chaque lot — nature,
 		//  circulation qui le dessert, tantièmes —, rapproché des lots par leur numéro.
-		{ val: 'etat-descriptif', label: 'État descriptif' },
+		{ val: 'etat-descriptif', label: $t('État descriptif') },
 	];
 
 	$: demandee = $lieu.url.searchParams.get('source') ?? '';
@@ -49,7 +51,7 @@
 	bind:valeur={choisie}
 	tous={false}
 	radio="source-import"
-	libelle="Source"
+	libelle={$t('Source')}
 	libelleVisible
 	defilante={false}
 />

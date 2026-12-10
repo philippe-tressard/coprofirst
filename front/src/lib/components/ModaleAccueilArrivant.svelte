@@ -16,6 +16,7 @@
 	import { admin as adminApi, type User } from '#lib/api/index.ts';
 	import Modale from '#lib/components/Modale.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let utilisateur: User;
 	export let batimentsMap: Record<number, string> = {};
@@ -34,7 +35,10 @@
 				batiment: batiment || null,
 				ancien_resident: ancienResident || null,
 			});
-			toast('success', `Actions d'accueil envoyées pour ${utilisateur.nom_affiche}.`);
+			toast(
+				'success',
+				$t("Actions d'accueil envoyées pour {nom}.", { nom: utilisateur.nom_affiche }),
+			);
 			fermer();
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -46,7 +50,7 @@
 
 <Modale
 	edition
-	titre="🏠 Accueil nouvel arrivant"
+	titre={$t('🏠 Accueil nouvel arrivant')}
 	classeBoite="modal-box card"
 	styleBoite="max-width:480px"
 	on:fermer={fermer}
@@ -55,23 +59,24 @@
 		<strong>{utilisateur.nom_affiche}</strong>
 	</p>
 	<p class="effet-envoi">
-		Déclenche : bienvenue, consignes de copropriété, demande d'étiquette BAL (syndic), demande
-		d'interphone (CS), avec copie des démarches au résident.
+		{$t(
+			"Déclenche : bienvenue, consignes de copropriété, demande d'étiquette BAL (syndic), demande d'interphone (CS), avec copie des démarches au résident.",
+		)}
 	</p>
 	<div class="form-grid form-grid-2 grille-arrivant">
 		<label class="field">
-			Bâtiment / logement
-			<input bind:value={batiment} placeholder="Ex: Bât. A, Apt. 12…" />
+			{$t('Bâtiment / logement')}
+			<input bind:value={batiment} placeholder={$t('Ex: Bât. A, Apt. 12…')} />
 		</label>
 		<label class="field">
-			Ancien résident
-			<input bind:value={ancienResident} placeholder="Nom de l'ancien occupant…" />
+			{$t('Ancien résident')}
+			<input bind:value={ancienResident} placeholder={$t("Nom de l'ancien occupant…")} />
 		</label>
 	</div>
 	<div class="modal-footer">
-		<button class="btn btn-outline" on:click={fermer}>Annuler</button>
+		<button class="btn btn-outline" on:click={fermer}>{$t('Annuler')}</button>
 		<button class="btn btn-primary" disabled={envoi} on:click={lancer}>
-			{envoi ? 'En cours…' : "Lancer les actions d'accueil"}
+			{envoi ? $t('En cours…') : $t("Lancer les actions d'accueil")}
 		</button>
 	</div>
 </Modale>

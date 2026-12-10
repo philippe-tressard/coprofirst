@@ -20,6 +20,7 @@
 	import NoteEtoiles from '#lib/components/NoteEtoiles.svelte';
 	import { type ReportPrestataire } from '#lib/reporting.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let reportPrestataires: ReportPrestataire[] = [];
 
@@ -31,7 +32,7 @@
 		try {
 			reportPrestSynth = await prestApi.synthese(prestId);
 		} catch {
-			toast('error', 'Erreur chargement synthèse');
+			toast('error', $t('Erreur chargement synthèse'));
 			reportPrestSynth = null;
 		} finally {
 			reportPrestSynthLoading = false;
@@ -43,17 +44,17 @@
 <div class="kpi-row bloc-espace">
 	<div class="kpi-card">
 		<div class="kpi-value">{reportPrestataires.length}</div>
-		<div class="kpi-label">Prestataires actifs</div>
+		<div class="kpi-label">{$t('Prestataires actifs')}</div>
 	</div>
 </div>
 <div class="report-table-wrap bloc-espace-large">
 	<table class="report-table">
 		<thead>
 			<tr>
-				<th>Prestataire</th>
-				<th>Équipement</th>
-				<th>Catégorie</th>
-				<th>Actions</th>
+				<th>{$t('Prestataire')}</th>
+				<th>{$t('Équipement')}</th>
+				<th>{$t('Catégorie')}</th>
+				<th>{$t('Actions')}</th>
 			</tr>
 		</thead>
 		<tbody>
@@ -61,10 +62,10 @@
 				<tr>
 					<td><strong>{p.nom}</strong></td>
 					<td>{$libelleEquipement(p.specialite)}</td>
-					<td>{typePrestataireLabel(p.type_prestataire)}</td>
+					<td>{$t(typePrestataireLabel(p.type_prestataire))}</td>
 					<td>
 						<button class="btn btn-sm btn-outline" on:click={() => loadPrestSynthese(p.id)}>
-							Fiche synthèse
+							{$t('Fiche synthèse')}
 						</button>
 					</td>
 				</tr>
@@ -75,25 +76,31 @@
 
 <!-- Fiche synthèse prestataire (modale inline) -->
 {#if reportPrestSynthLoading}
-	<EtatListe chargement messageChargement="Chargement synthèse…" />
+	<EtatListe chargement messageChargement={$t('Chargement synthèse…')} />
 {:else if reportPrestSynth}
 	<section class="report-card bloc-espace-large">
 		<div class="entete-fiche">
-			<h3 class="titre-fiche">&#x1F4C4; Fiche{SEPARATEUR.tiret}{reportPrestSynth.nom}</h3>
+			<h3 class="titre-fiche">{$t('📄 Fiche')}{SEPARATEUR.tiret}{reportPrestSynth.nom}</h3>
 			<button class="btn btn-sm btn-outline" on:click={() => (reportPrestSynth = null)}>
-				✕ Fermer
+				✕ {$t('Fermer')}
 			</button>
 		</div>
 		<div class="report-grid-2 bloc-espace">
 			<div>
-				<p><strong>Équipement :</strong> {$libelleEquipement(reportPrestSynth.specialite)}</p>
 				<p>
-					<strong>Catégorie :</strong>
-					{typePrestataireLabel(reportPrestSynth.type_prestataire)}
+					<strong>{$t('Équipement :')}</strong>
+					{$libelleEquipement(reportPrestSynth.specialite)}
 				</p>
-				{#if reportPrestSynth.email}<p><strong>Email :</strong> {reportPrestSynth.email}</p>{/if}
+				<p>
+					<strong>{$t('Catégorie :')}</strong>
+					{$t(typePrestataireLabel(reportPrestSynth.type_prestataire))}
+				</p>
+				{#if reportPrestSynth.email}<p>
+						<strong>{$t('Email :')}</strong>
+						{reportPrestSynth.email}
+					</p>{/if}
 				{#if reportPrestSynth.contacts && reportPrestSynth.contacts.length > 0}
-					<p><strong>Contacts :</strong></p>
+					<p><strong>{$t('Contacts :')}</strong></p>
 					{#each reportPrestSynth.contacts as c (c)}
 						<p class="retrait">
 							📞 {c.telephone ??
@@ -103,22 +110,27 @@
 				{/if}
 			</div>
 			<div>
-				<p><strong>Contrats actifs :</strong> {fmtNombre(reportPrestSynth.nb_contrats)}</p>
 				<p>
-					<strong>Note moyenne :</strong>
+					<strong>{$t('Contrats actifs :')}</strong>
+					{fmtNombre(reportPrestSynth.nb_contrats)}
+				</p>
+				<p>
+					<strong>{$t('Note moyenne :')}</strong>
 					{#if reportPrestSynth.note_moyenne != null}
 						<NoteEtoiles
 							note={reportPrestSynth.note_moyenne}
 							nbAvis={reportPrestSynth.nb_notations}
 							surCinq
 						/>
-						<span class="text-muted-sm">({fmtNombre(reportPrestSynth.nb_notations)} avis)</span>
+						<span class="text-muted-sm">
+							{$t('({n} avis)', { n: fmtNombre(reportPrestSynth.nb_notations) })}
+						</span>
 					{:else}
-						Aucune notation
+						{$t('Aucune notation')}
 					{/if}
 				</p>
 				{#if reportPrestSynth.prochaines_visites && reportPrestSynth.prochaines_visites.length > 0}
-					<p><strong>Prochaines visites :</strong></p>
+					<p><strong>{$t('Prochaines visites :')}</strong></p>
 					{#each reportPrestSynth.prochaines_visites as v (v)}
 						<p class="retrait">📅 {fmtDate(v.date)}{SEPARATEUR.tiret}{v.contrat}</p>
 					{/each}
@@ -126,10 +138,16 @@
 			</div>
 		</div>
 		{#if reportPrestSynth.notations && reportPrestSynth.notations.length > 0}
-			<h4 class="sous-titre-fiche">Historique des notations</h4>
+			<h4 class="sous-titre-fiche">{$t('Historique des notations')}</h4>
 			<div class="report-table-wrap">
 				<table class="report-table compact">
-					<thead><tr><th>Date</th><th>Note</th><th>Commentaire</th><th>Par</th></tr></thead>
+					<thead>
+						<tr>
+							<th>{$t('Date')}</th><th>{$t('Note')}</th><th>{$t('Commentaire')}</th><th>
+								{$t('Par')}
+							</th>
+						</tr>
+					</thead>
 					<tbody>
 						{#each reportPrestSynth.notations as n (n)}
 							<tr>
@@ -147,11 +165,15 @@
 			</div>
 		{/if}
 		{#if reportPrestSynth.contrats && reportPrestSynth.contrats.length > 0}
-			<h4 class="sous-titre-fiche">Contrats</h4>
+			<h4 class="sous-titre-fiche">{$t('Contrats')}</h4>
 			<div class="report-table-wrap">
 				<table class="report-table compact">
 					<thead>
-						<tr><th>Libellé</th><th>Équipement</th><th>Début</th><th>Prochaine visite</th></tr>
+						<tr>
+							<th>{$t('Libellé')}</th><th>{$t('Équipement')}</th><th>{$t('Début')}</th><th>
+								{$t('Prochaine visite')}
+							</th>
+						</tr>
 					</thead>
 					<tbody>
 						{#each reportPrestSynth.contrats as c (c)}

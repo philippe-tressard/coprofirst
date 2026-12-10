@@ -33,6 +33,7 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { demander } from '#lib/saisie.ts';
 	import { ETATS_REGISTRE, GESTES_REGISTRE } from '#lib/registre-installations.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	let lu: RegistreLu | null = null;
 	let chargement = true;
@@ -120,7 +121,12 @@
 		try {
 			await registreApi.supprimer(identifiant, motif);
 			retirer(identifiant);
-			toast('success', `${identifiant} supprimée. Son contrat reste archivé jusqu’à son échéance.`);
+			toast(
+				'success',
+				$t('{identifiant} supprimée. Son contrat reste archivé jusqu’à son échéance.', {
+					identifiant,
+				}),
+			);
 		} catch (e) {
 			toast('error', messageErreur(e));
 		} finally {
@@ -130,12 +136,13 @@
 
 	async function geste(identifiant: string, g: GesteRegistre) {
 		const declare = GESTES_REGISTRE[g];
+		const libelle = $t(declare.libelle);
 		const motif = await demander({
-			titre: `${declare.libelle} ${identifiant}`,
-			message: declare.effet,
-			libelle: 'Motif',
-			placeholder: 'Ce qui motive la décision — il s’inscrit au journal.',
-			libelleValider: declare.libelle,
+			titre: `${libelle} ${identifiant}`,
+			message: $t(declare.effet),
+			libelle: $t('Motif'),
+			placeholder: $t('Ce qui motive la décision — il s’inscrit au journal.'),
+			libelleValider: libelle,
 			requis: true,
 		});
 		if (!motif?.trim()) return;
@@ -143,49 +150,57 @@
 		await appliquer(
 			identifiant,
 			() => registreApi.decider(identifiant, g, motif.trim()),
-			`${declare.libelle} : décision enregistrée. Elle part dans le prochain bail de ${identifiant}.`,
+			$t('{geste} : décision enregistrée. Elle part dans le prochain bail de {identifiant}.', {
+				geste: libelle,
+				identifiant,
+			}),
 		);
 	}
 
 	async function distribution(identifiant: string, reglage: ReglageDistribution) {
 		const motif = await demander({
-			titre: `Canal et version de ${identifiant}`,
-			message: 'La version cible qui en découle part dans le prochain bail de l’installation.',
-			libelle: 'Motif',
-			placeholder: 'Ce qui motive le réglage — il s’inscrit au journal.',
-			libelleValider: 'Enregistrer',
+			titre: $t('Canal et version de {identifiant}', { identifiant }),
+			message: $t('La version cible qui en découle part dans le prochain bail de l’installation.'),
+			libelle: $t('Motif'),
+			placeholder: $t('Ce qui motive le réglage — il s’inscrit au journal.'),
+			libelleValider: $t('Enregistrer'),
 			requis: true,
 		});
 		if (!motif?.trim()) return;
 		await appliquer(
 			identifiant,
 			() => registreApi.distribuer(identifiant, reglage, motif.trim()),
-			`Réglage enregistré. La version cible part dans le prochain bail de ${identifiant}.`,
+			$t('Réglage enregistré. La version cible part dans le prochain bail de {identifiant}.', {
+				identifiant,
+			}),
 		);
 	}
 
 	async function services(identifiant: string, choisis: string[]) {
 		const motif = await demander({
-			titre: `Services accordés à ${identifiant}`,
-			message: 'Ils partent dans le prochain bail de l’installation.',
-			libelle: 'Motif',
-			placeholder: 'Ce qui motive le changement — il s’inscrit au journal.',
-			libelleValider: 'Enregistrer',
+			titre: $t('Services accordés à {identifiant}', { identifiant }),
+			message: $t('Ils partent dans le prochain bail de l’installation.'),
+			libelle: $t('Motif'),
+			placeholder: $t('Ce qui motive le changement — il s’inscrit au journal.'),
+			libelleValider: $t('Enregistrer'),
 			requis: true,
 		});
 		if (!motif?.trim()) return;
 		await appliquer(
 			identifiant,
 			() => registreApi.accorderServices(identifiant, choisis, motif.trim()),
-			`Services enregistrés. Ils partent dans le prochain bail de ${identifiant}.`,
+			$t('Services enregistrés. Ils partent dans le prochain bail de {identifiant}.', {
+				identifiant,
+			}),
 		);
 	}
 </script>
 
 {#if lu && !lu.actif}
 	<p class="aide">
-		Le registre des installations n’est servi que par l’installation de référence, quand sa base et
-		son nom dédié sont déclarés.
+		{$t(
+			'Le registre des installations n’est servi que par l’installation de référence, quand sa base et son nom dédié sont déclarés.',
+		)}
 	</p>
 {:else}
 	{#if lu}
@@ -196,15 +211,15 @@
 		<ChampRecherche
 			id="admin-recherche-installation"
 			bind:valeur={recherche}
-			placeholder="CF-000003, Durand, 2.144…"
-			dans="identifiant, administrateur, version et canal"
+			placeholder={$t('CF-000003, Durand, 2.144…')}
+			dans={$t('identifiant, administrateur, version et canal')}
 		/>
 		<ChoixPastilles
-			options={ETATS_REGISTRE}
+			options={ETATS_REGISTRE.map((o) => ({ ...o, label: $t(o.label) }))}
 			bind:valeur={etat}
-			tous="Toutes"
+			tous={$t('Toutes')}
 			compte={affichees.length}
-			libelle="État"
+			libelle={$t('État')}
 			libelleDevant
 		/>
 	</ReglagesListe>
@@ -213,10 +228,10 @@
 		{chargement}
 		{erreur}
 		vide={affichees.length === 0}
-		titreVide="Aucune installation"
+		titreVide={$t('Aucune installation')}
 		messageVide={installations.length
-			? 'Aucune installation ne répond à ces réglages.'
-			: 'Aucune installation ne s’est encore inscrite au registre.'}
+			? $t('Aucune installation ne répond à ces réglages.')
+			: $t('Aucune installation ne s’est encore inscrite au registre.')}
 	>
 		{#each affichees as i (i.identifiant)}
 			<CarteRegistreInstallation

@@ -35,6 +35,11 @@
 	/** L'identifiant d'envoi, même usage. */
 	export let identifiantSmtp = '';
 
+	/** L'exemple d'une ligne de signataires délégués : deux noms de domaine, réservés
+	 *  ou techniques, que rien ne traduit. Hors du balisage parce que le glossaire
+	 *  exigerait « managing agent » dans la traduction d'un nom de domaine (#3301). */
+	const EXEMPLE_DELEGUES = 'syndic.example.com = cabinet.onmicrosoft.com';
+
 	//  L'écran parent relit la configuration après un enregistrement : les deux
 	//  moitiés partagent la même table de clés, et une valeur enregistrée ici
 	//  peut changer ce qu'il affiche.
@@ -173,7 +178,7 @@
 		<div class="form-grid largeur-saisie">
 			<label class="field">
 				{$t('Serveur IMAP')}
-				<input type="text" bind:value={imapConfig.server} placeholder="ssl0.ovh.net" />
+				<input type="text" bind:value={imapConfig.server} placeholder={$t('ssl0.ovh.net')} />
 			</label>
 			<label class="field champ-court">
 				{$t('Port')}
@@ -181,7 +186,11 @@
 			</label>
 			<label class="field">
 				{$t("Nom d'utilisateur")}
-				<input type="text" bind:value={imapConfig.username} placeholder="noreply@example.com" />
+				<input
+					type="text"
+					bind:value={imapConfig.username}
+					placeholder={$t('noreply@example.com')}
+				/>
 				<span class="aide">{$t("Le même compte que l'envoi, chez le même hébergeur.")}</span>
 			</label>
 			<!--  Le motif du secret déjà posé vit dans `ChampSecret` (11/09/2026) : il
@@ -196,7 +205,7 @@
 			/>
 			<label class="field champ-court">
 				{$t('Dossier')}
-				<input type="text" bind:value={imapConfig.dossier} placeholder="INBOX" />
+				<input type="text" bind:value={imapConfig.dossier} placeholder={$t('INBOX')} />
 			</label>
 			<label class="field champ-court">
 				{$t('Ne rien relever avant le')}
@@ -219,7 +228,7 @@
 					bind:value={imapConfig.delegues}
 					rows="3"
 					spellcheck="false"
-					placeholder="syndic.example.com = cabinet.onmicrosoft.com"></textarea>
+					placeholder={EXEMPLE_DELEGUES}></textarea>
 				<span class="aide">
 					{$t(
 						"Une ligne par domaine : « domaine de l'expéditeur = domaine qui signe pour lui ». À remplir quand une réponse est refusée parce qu'elle est « signée par … et non par le domaine de l'expéditeur ». Un service grand public (gmail.com…) n'est jamais admis.",

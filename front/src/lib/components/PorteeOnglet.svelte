@@ -8,6 +8,7 @@
 	import { isAdmin, isOperateur } from '#lib/stores/auth.ts';
 	import { siteNomStore } from '#lib/stores/pageConfig.ts';
 	import { phrasePortee, porteeOnglet } from '#lib/portee.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let onglet: string;
 
@@ -18,7 +19,7 @@
 {#if portee}
 	<p class="portee-onglet" data-portee={portee}>
 		<Icon name={icone} size={16} />
-		<span>{phrasePortee(portee, $siteNomStore)}</span>
+		<span>{phrasePortee(portee, $siteNomStore, $t)}</span>
 	</p>
 {/if}
 

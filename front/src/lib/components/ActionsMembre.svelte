@@ -45,6 +45,7 @@
 
 <script lang="ts">
 	import IconeAction from '#lib/components/IconeAction.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let gestes: Geste[] = [];
 	/** Le membre est en cours d'édition : la disquette remplace le crayon. */
@@ -86,8 +87,8 @@
 		<button
 			type="button"
 			class="btn-icon btn-icon-save"
-			aria-label="Enregistrer ce membre"
-			title="Enregistrer ce membre"
+			aria-label={$t('Enregistrer ce membre')}
+			title={$t('Enregistrer ce membre')}
 			disabled={enregistrement}
 			on:click={onEnregistrer}
 		>
@@ -97,8 +98,8 @@
 		<button
 			type="button"
 			class="btn-icon btn-icon-edit"
-			aria-label="Modifier"
-			title="Modifier"
+			aria-label={$t('Modifier')}
+			title={$t('Modifier')}
 			on:click={onModifier}
 		>
 			<IconeAction icone="pencil" />
@@ -108,8 +109,8 @@
 		<button
 			type="button"
 			class="btn-icon btn-icon-remove"
-			aria-label="Supprimer"
-			title="Supprimer"
+			aria-label={$t('Supprimer')}
+			title={$t('Supprimer')}
 			on:click={onSupprimer}
 		>
 			<IconeAction icone="trash-2" />

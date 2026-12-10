@@ -29,7 +29,6 @@
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import Pastille from '#lib/components/Pastille.svelte';
-	import { TICKET } from '#lib/entites/ticket.ts';
 	import { onMount, onDestroy, tick } from 'svelte';
 	import {
 		prestataires as prestApi,
@@ -49,6 +48,7 @@
 	import VuePrestataires from './VuePrestataires.svelte';
 	import VueRenouvellements from './VueRenouvellements.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Libellé de l'onglet, pour l'en-tête d'impression. */
 	export let titreOnglet = 'Reporting';
@@ -67,8 +67,9 @@
 	//  (#2035) et le suivi des entretiens périodiques (#2043) — charge ses propres
 	//  données ; elle rend compte de son état à la barre d'outils, qui doit savoir
 	//  quoi rafraîchir et si la page est vide avant d'exporter.
-	const VUES_AUTONOMES: Partial<Record<ReportVue, string>> = {
-		affaires: `Aucune ${TICKET.libelle.toLowerCase()} ouverte — rien à exporter.`,
+	//  Traduit à l'appel (`$t`, #3301) : la table vit le temps du composant.
+	const VUES_AUTONOMES: Partial<Record<ReportVue, () => string>> = {
+		affaires: () => $t('Aucune affaire ouverte — rien à exporter.'),
 	};
 	$: autonome = reportView in VUES_AUTONOMES;
 	//  `exporterPdf` : le Suivi des affaires seul a un PDF rendu par le serveur ;
@@ -93,14 +94,13 @@
 	   (si on quitte la page avant la fin). */
 	let annulerImpression: (() => void) | null = null;
 
-	async function printReporting(title: string) {
+	/**  `title` : le titre imprimé ; `vue` : le nom de la vue seul, dont se tire le nom
+	 *   du fichier — tous deux dans la langue de l'écran (#3301). */
+	async function printReporting(title: string, vue: string) {
 		if (typeof window === 'undefined' || typeof document === 'undefined') return;
 		const titrePrecedent = document.title;
 		const dateStr = jourIso();
-		const slug = title
-			.replace(/^Reporting CS — /, '')
-			.replace(/[^\w\dÀ-ÿ]+/g, '-')
-			.replace(/-+$/, '');
+		const slug = vue.replace(/[^\w\dÀ-ÿ]+/g, '-').replace(/-+$/, '');
 		const titreImpression = `CS-${slug}-${dateStr}`;
 
 		let fait = false;
@@ -124,7 +124,7 @@
 			window.addEventListener('afterprint', restaurer);
 			window.print();
 		} catch {
-			toast('error', "Impression impossible — l'affichage a été rétabli.");
+			toast('error', $t("Impression impossible — l'affichage a été rétabli."));
 		} finally {
 			// `afterprint` n'est pas garanti partout : filet de sécurité. Volontairement
 			// LONG — un délai court retirerait la classe pendant qu'un aperçu est encore
@@ -138,21 +138,22 @@
 	onDestroy(() => annulerImpression?.());
 
 	function printCurrentReporting() {
-		const titles: Record<ReportVue, string> = {
-			affaires: 'Reporting CS — Suivi des affaires',
-			prestataires: 'Reporting CS — Synthèse prestataires',
-			renouvellements: 'Reporting CS — Renouvellement contrats & audits',
+		const vues: Record<ReportVue, string> = {
+			affaires: $t('Suivi des affaires'),
+			prestataires: $t('Synthèse prestataires'),
+			renouvellements: $t('Renouvellement contrats & audits'),
 		};
 		// Rien à imprimer : le dire, plutôt qu'ouvrir la boîte de dialogue sur une
 		// page vide. C'est le cas qu'a rencontré l'utilisateur (04/08/2026) — la vue
 		// « Relance syndic » n'affichait qu'un état vide, sans aucun ticket.
 		const rienAImprimer = VUES_AUTONOMES[reportView];
 		if (rienAImprimer && !autonomeChargement && autonomeVide) {
-			toast('info', rienAImprimer);
+			toast('info', rienAImprimer());
 			return;
 		}
 		if (vueAutonome?.exporterPdf) void vueAutonome.exporterPdf();
-		else void printReporting(titles[reportView]);
+		else
+			void printReporting($t('Reporting CS — {vue}', { vue: vues[reportView] }), vues[reportView]);
 	}
 
 	async function loadReporting(force = false) {
@@ -169,7 +170,7 @@
 			//  #2507) : elle se recalculait ici, à la main, des notations.
 			reportingLoaded = true;
 		} catch (e) {
-			toast('error', messageErreur(e, 'Erreur chargement reporting'));
+			toast('error', messageErreur(e, $t('Erreur chargement reporting')));
 		} finally {
 			reportingLoading = false;
 		}
@@ -206,19 +207,19 @@
 	<div class="reporting-toolbar no-print">
 		<div class="reporting-switch">
 			<Pastille active={reportView === 'affaires'} on:click={() => (reportView = 'affaires')}>
-				&#x1F4CC; Suivi des affaires
+				{$t('📌 Suivi des affaires')}
 			</Pastille>
 			<Pastille
 				active={reportView === 'prestataires'}
 				on:click={() => (reportView = 'prestataires')}
 			>
-				&#x1F3E2; Prestataires
+				{$t('🏢 Prestataires')}
 			</Pastille>
 			<Pastille
 				active={reportView === 'renouvellements'}
 				on:click={() => (reportView = 'renouvellements')}
 			>
-				&#x1F4C5; Renouvellements
+				{$t('📅 Renouvellements')}
 			</Pastille>
 		</div>
 		<div class="reporting-actions">
@@ -226,16 +227,16 @@
 				class="btn btn-sm btn-outline"
 				on:click={refreshReporting}
 				disabled={occupe}
-				title="Rafraîchir les données"
-				aria-label="Rafraîchir les données"
+				title={$t('Rafraîchir les données')}
+				aria-label={$t('Rafraîchir les données')}
 			>
 				<IconeAction icone="refresh-cw" />{occupe ? ' …' : ''}
 			</button>
 			<button class="btn btn-sm btn-primary" on:click={printCurrentReporting} disabled={occupe}>
 				{#if reportView === 'affaires'}
-					<IconeAction icone="file-text" /> Exporter en PDF
+					<IconeAction icone="file-text" /> {$t('Exporter en PDF')}
 				{:else}
-					&#x1F5A8; Imprimer / PDF
+					{$t('🖨 Imprimer / PDF')}
 				{/if}
 			</button>
 		</div>
@@ -243,11 +244,11 @@
 
 	<div class="reporting-print-header">
 		<h2>{reportPrintTitle || titreOnglet}</h2>
-		<p>Édité le {fmtDatetime(new Date().toISOString())}</p>
+		<p>{$t('Édité le {date}', { date: fmtDatetime(new Date().toISOString()) })}</p>
 	</div>
 
 	{#if reportingLoading}
-		<EtatListe chargement messageChargement="Chargement des reportings…" />
+		<EtatListe chargement messageChargement={$t('Chargement des reportings…')} />
 	{:else if reportView === 'affaires'}
 		<VueSuiviAffaires
 			bind:this={vueAutonome}

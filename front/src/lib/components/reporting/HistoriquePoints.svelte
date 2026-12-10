@@ -18,6 +18,7 @@
 	import { fmtDate, fmtDatetime, jourIso } from '#lib/date.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { enregistrerFichier } from '#lib/fichiers.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let mode: ModePoint;
 	/** Change quand un point vient d'être validé : l'historique se relit. */
@@ -35,7 +36,7 @@
 		try {
 			points = await pointsConseil.historique(mode);
 		} catch (e) {
-			erreur = messageErreur(e, 'Chargement impossible');
+			erreur = messageErreur(e, $t('Chargement impossible'));
 		} finally {
 			chargement = false;
 		}
@@ -55,7 +56,7 @@
 				`compte-rendu-point-cs-syndic-${jourIso(p.debut)}.pdf`,
 			);
 		} catch (e) {
-			toast('error', messageErreur(e, 'Export PDF impossible'));
+			toast('error', messageErreur(e, $t('Export PDF impossible')));
 		} finally {
 			enCours = null;
 		}
@@ -64,16 +65,18 @@
 
 <details class="report-card historique" bind:open={ouvert}>
 	<summary>
-		Historique des comptes rendus{#if points}{SEPARATEUR.point}{points.length}{/if}
+		{$t('Historique des comptes rendus')}{#if points}{SEPARATEUR.point}{points.length}{/if}
 	</summary>
 	{#if chargement || erreur || !points || !points.length}
 		<EtatListe
 			{chargement}
 			{erreur}
 			vide={!!points && !points.length}
-			titreErreur="Impossible d’afficher l’historique"
-			titreVide="Aucun compte rendu validé"
-			messageVide="Les comptes rendus validés des points CS / Syndic se rangent ici, avec leur PDF."
+			titreErreur={$t('Impossible d’afficher l’historique')}
+			titreVide={$t('Aucun compte rendu validé')}
+			messageVide={$t(
+				'Les comptes rendus validés des points CS / Syndic se rangent ici, avec leur PDF.',
+			)}
 		/>
 	{:else}
 		<ul class="liste">
@@ -81,8 +84,12 @@
 				<li>
 					<span class="quand">{fmtDatetime(p.debut)}</span>
 					<span class="muet">
-						{p.ou}{SEPARATEUR.point}{fmtNombre(p.abordees)} affaire{p.abordees > 1 ? 's' : ''}
-						{#if p.valide_le}{SEPARATEUR.point}validé le {fmtDate(p.valide_le)}{/if}
+						{p.ou}{SEPARATEUR.point}{$tn('{n} affaire', '{n} affaires', p.abordees, {
+							n: fmtNombre(p.abordees),
+						})}
+						{#if p.valide_le}{SEPARATEUR.point}{$t('validé le {date}', {
+								date: fmtDate(p.valide_le),
+							})}{/if}
 					</span>
 					<button
 						type="button"
@@ -91,7 +98,8 @@
 						aria-busy={enCours === p.id}
 						on:click={() => pdf(p)}
 					>
-						<IconeAction icone="file-text" /> PDF
+						<IconeAction icone="file-text" />
+						{$t('PDF')}
 					</button>
 				</li>
 			{/each}

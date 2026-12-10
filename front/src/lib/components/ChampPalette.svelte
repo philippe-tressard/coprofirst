@@ -14,6 +14,7 @@
 	import { configStore } from '#lib/stores/pageConfig.ts';
 	import { tenter } from '#lib/erreurs.ts';
 	import { appliquerPalette, CLE_PALETTE, lirePalette } from '#lib/palettes.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	let palettes: PaletteCopropriete[] = [];
 	let valeur = '';
@@ -24,7 +25,7 @@
 		await tenter(
 			async () => (palettes = await configApi.palettes()),
 			undefined,
-			'Palettes indisponibles',
+			$t('Palettes indisponibles'),
 		);
 	});
 
@@ -41,7 +42,7 @@
 		const ok = await tenter(async () => {
 			await configApi.choisirPalette(code);
 			configStore.update((c) => ({ ...c, [CLE_PALETTE]: code }));
-		}, 'Palette enregistrée');
+		}, $t('Palette enregistrée'));
 		if (!ok) {
 			valeur = enregistree = avant;
 			appliquerPalette(avant);
@@ -55,7 +56,7 @@
 		bind:valeur
 		tous={false}
 		radio="palette"
-		libelle="Palette de couleurs"
+		libelle={$t('Palette de couleurs')}
 		libelleVisible
 		defilante={false}
 	/>
@@ -67,8 +68,9 @@
 		</div>
 	{/if}
 	<span class="aide">
-		Les couleurs du site, des courriels et des affiches de hall. Le style ne change pas&nbsp;; le
-		choix s’applique aussitôt, et chaque résident garde son thème clair ou sombre.
+		{$t(
+			'Les couleurs du site, des courriels et des affiches de hall. Le style ne change pas ; le choix s’applique aussitôt, et chaque résident garde son thème clair ou sombre.',
+		)}
 	</span>
 </div>
 

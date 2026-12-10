@@ -20,6 +20,7 @@
 	import { fmtNombre, fmtOctets } from '#lib/utils.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	let verification: VerificationRestauration | null = null;
 	let enVerification = false;
@@ -48,8 +49,8 @@
 			toast(
 				verification.restaurable ? 'success' : 'error',
 				verification.restaurable
-					? 'La base se restaure à l’identique.'
-					: 'La base ne se restaure pas.',
+					? $t('La base se restaure à l’identique.')
+					: $t('La base ne se restaure pas.'),
 			);
 		} catch (e) {
 			erreurVerification = messageErreur(e);
@@ -63,7 +64,7 @@
 		enExport = true;
 		try {
 			const { archive } = await instance.exporterCopropriete();
-			toast('success', `Export lancé : ${archive}. Il s’écrit en arrière-plan.`);
+			toast('success', $t('Export lancé : {archive}. Il s’écrit en arrière-plan.', { archive }));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		} finally {
@@ -75,26 +76,26 @@
 <section class="card config-section">
 	<div class="config-section-entete">
 		<div>
-			<SectionFormulaire titre="Export vérifié" icone="layers" />
+			<SectionFormulaire titre={$t('Export vérifié')} icone="layers" />
 			<p class="muted">
-				Toute la base dans un format qui ne doit rien au moteur, avec le nombre de lignes et une
-				empreinte par table. La vérification la réimporte dans une base jetable et compare&nbsp;:
-				rien n’est envoyé, rien n’est modifié.
+				{$t(
+					'Toute la base dans un format qui ne doit rien au moteur, avec le nombre de lignes et une empreinte par table. La vérification la réimporte dans une base jetable et compare : rien n’est envoyé, rien n’est modifié.',
+				)}
 			</p>
 		</div>
 		<div class="actions">
 			<button class="btn btn-primary" type="button" on:click={verifier} disabled={enVerification}>
-				{enVerification ? 'Vérification…' : 'Vérifier la restauration'}
+				{enVerification ? $t('Vérification…') : $t('Vérifier la restauration')}
 			</button>
 			<button class="btn" type="button" on:click={exporter} disabled={enExport}>
-				{enExport ? 'Lancement…' : 'Exporter'}
+				{enExport ? $t('Lancement…') : $t('Exporter')}
 			</button>
 		</div>
 	</div>
 
 	{#if erreurVerification}
 		<p class="verdict verdict-ko">
-			La vérification n’a pas pu s’exécuter&nbsp;: {erreurVerification}
+			{$t('La vérification n’a pas pu s’exécuter : {erreur}', { erreur: erreurVerification })}
 		</p>
 	{:else if verification}
 		<p
@@ -103,38 +104,49 @@
 			class:verdict-ko={!verification.restaurable}
 		>
 			{#if verification.restaurable}
-				Se restaure à l’identique{SEPARATEUR.tiret}{fmtNombre(verification.tables)} tables, {fmtNombre(
-					verification.lignes,
+				{$t('Se restaure à l’identique')}{SEPARATEUR.tiret}{$t(
+					'{tables} tables, {lignes} lignes, en {duree} s.',
+					{
+						tables: fmtNombre(verification.tables),
+						lignes: fmtNombre(verification.lignes),
+						duree: fmtNombre(verification.duree_secondes),
+					},
 				)}
-				lignes, en {fmtNombre(verification.duree_secondes)}&nbsp;s.
 			{:else}
-				Ne se restaure pas&nbsp;: {verification.ecarts.join(' ; ')}
+				{$t('Ne se restaure pas : {ecarts}', { ecarts: verification.ecarts.join(' ; ') })}
 			{/if}
 		</p>
 		{#if verification.ignorees.length}
 			<p class="aide">
-				Non exportées (absentes des modèles)&nbsp;: {verification.ignorees.join(', ')}.
+				{$t('Non exportées (absentes des modèles) : {tables}.', {
+					tables: verification.ignorees.join(', '),
+				})}
 			</p>
 		{/if}
 	{:else}
-		<p class="muted verdict">Jamais vérifiée depuis cet écran.</p>
+		<p class="muted verdict">{$t('Jamais vérifiée depuis cet écran.')}</p>
 	{/if}
 
 	{#if erreurDernier}
-		<p class="aide">Dernier export illisible&nbsp;: {erreurDernier}</p>
+		<p class="aide">
+			{$t('Dernier export illisible : {erreur}', { erreur: erreurDernier })}
+		</p>
 	{:else if dernier?.archive}
 		<p class="aide">
-			Dernier export&nbsp;: <code>{dernier.archive}</code>{SEPARATEUR.tiret}{fmtOctets(
-				dernier.octets,
-			)},
-			{fmtNombre(dernier.lignes)} lignes, {fmtNombre(dernier.fichiers)} fichiers{#if dernier.cree_le},
-				le {fmtDatetime(dernier.cree_le)}{/if}.
+			{$t('Dernier export :')} <code>{dernier.archive}</code>{SEPARATEUR.tiret}{$t(
+				'{taille}, {lignes} lignes, {fichiers} fichiers',
+				{
+					taille: fmtOctets(dernier.octets),
+					lignes: fmtNombre(dernier.lignes),
+					fichiers: fmtNombre(dernier.fichiers),
+				},
+			)}{#if dernier.cree_le}{$t(', le {date}', { date: fmtDatetime(dernier.cree_le) })}{/if}.
 			<button class="btn btn-sm btn-outline" type="button" on:click={relireDernier}>
-				Actualiser
+				{$t('Actualiser')}
 			</button>
 		</p>
 	{:else if dernier}
-		<p class="aide">Aucun export dans le volume des sauvegardes.</p>
+		<p class="aide">{$t('Aucun export dans le volume des sauvegardes.')}</p>
 	{/if}
 </section>
 

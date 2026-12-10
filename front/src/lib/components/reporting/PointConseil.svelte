@@ -41,6 +41,7 @@
 	import { champLocalMaintenant, fmtDatetime, fmtTime } from '#lib/date.ts';
 	import { ETATS_POINT, entreesDepuisPresents, moyenDe, nomPresent } from '#lib/points-conseil.ts';
 	import { nomsConnus } from '#lib/apercu-nom.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let mode: ModePoint;
 	/** Le point du mode et son CR global — lu par la vue (tableau, CR global). */
@@ -66,7 +67,7 @@
 			reprise = courant.reprise;
 			participants = annuaire;
 		} catch (e) {
-			erreur = messageErreur(e, 'Chargement impossible');
+			erreur = messageErreur(e, $t('Chargement impossible'));
 		} finally {
 			chargement = false;
 		}
@@ -120,7 +121,7 @@
 					: await pointsConseil.ouvrir(mode, entree);
 			formulaire = null;
 		} catch (e) {
-			toast('error', messageErreur(e, 'Enregistrement impossible'));
+			toast('error', messageErreur(e, $t('Enregistrement impossible')));
 		} finally {
 			enCours = false;
 		}
@@ -130,28 +131,34 @@
 		if (!point) return;
 		const n = compteRendu?.non_traitees.length ?? 0;
 		const ok = await confirmer({
-			titre: 'Terminer le point',
+			titre: $t('Terminer le point'),
 			message:
 				(n
-					? `${n} affaire${n > 1 ? 's' : ''} sans compte rendu ${n > 1 ? 'seront listées' : 'sera listée'} comme non traitée${n > 1 ? 's' : ''}. `
+					? $tn(
+							'{n} affaire sans compte rendu sera listée comme non traitée.',
+							'{n} affaires sans compte rendu seront listées comme non traitées.',
+							n,
+						) + ' '
 					: '') +
-				'Le compte rendu part aux présents du conseil et du syndic pour validation ; sans réponse de tous, il sera validé dans 7 jours.',
-			libelleConfirmer: 'Terminer',
+				$t(
+					'Le compte rendu part aux présents du conseil et du syndic pour validation ; sans réponse de tous, il sera validé dans 7 jours.',
+				),
+			libelleConfirmer: $t('Terminer'),
 		});
 		if (!ok) return;
 		try {
 			compteRendu = await pointsConseil.terminer(point.id);
 		} catch (e) {
-			toast('error', messageErreur(e, 'Impossible de terminer le point'));
+			toast('error', messageErreur(e, $t('Impossible de terminer le point')));
 		}
 	}
 
 	async function abandonner() {
 		if (!point) return;
 		const ok = await confirmer({
-			titre: 'Abandonner le point',
-			message: 'Le point et les comptes rendus déjà saisis seront effacés.',
-			libelleConfirmer: 'Abandonner',
+			titre: $t('Abandonner le point'),
+			message: $t('Le point et les comptes rendus déjà saisis seront effacés.'),
+			libelleConfirmer: $t('Abandonner'),
 			danger: true,
 		});
 		if (!ok) return;
@@ -159,7 +166,7 @@
 			await pointsConseil.abandonner(point.id);
 			compteRendu = null;
 		} catch (e) {
-			toast('error', messageErreur(e, 'Impossible d’abandonner le point'));
+			toast('error', messageErreur(e, $t('Impossible d’abandonner le point')));
 		}
 	}
 
@@ -175,14 +182,17 @@
 		<EtatListe
 			{chargement}
 			{erreur}
-			messageChargement="Chargement du point…"
-			titreErreur="Impossible d’afficher le point CS / Syndic"
+			messageChargement={$t('Chargement du point…')}
+			titreErreur={$t('Impossible d’afficher le point CS / Syndic')}
 		/>
 	{:else}
 		<div class="tete">
-			<h3 id="titre-point-{mode}"><Icon name="users" size={16} /> Point CS / Syndic</h3>
+			<h3 id="titre-point-{mode}">
+				<Icon name="users" size={16} />
+				{$t('Point CS / Syndic')}
+			</h3>
 			{#if point && formulaire !== 'ouvrir'}
-				<Badge teinte={ETATS_POINT[point.etat].teinte}>{ETATS_POINT[point.etat].libelle}</Badge>
+				<Badge teinte={ETATS_POINT[point.etat].teinte}>{$t(ETATS_POINT[point.etat].libelle)}</Badge>
 			{/if}
 			<span class="actions">
 				{#if enSaisie}
@@ -190,7 +200,7 @@
 						type="button"
 						class="btn-icon"
 						aria-pressed={formulaire === 'corriger'}
-						aria-label="Corriger le quand, le où et le qui"
+						aria-label={$t('Corriger le quand, le où et le qui')}
 						on:click={() => (formulaire = formulaire === 'corriger' ? null : 'corriger')}
 					>
 						<IconeAction icone="pencil" />
@@ -205,7 +215,10 @@
 				{participants}
 				initial={formulaire === 'corriger' ? actuel() : proposition()}
 				reprise={formulaire === 'ouvrir' && reprise
-					? `Repris du point de ${fmtTime(reprise.debut)}, ouvert il y a moins de deux heures : même réunion, à corriger si besoin.`
+					? $t(
+							'Repris du point de {heure}, ouvert il y a moins de deux heures : même réunion, à corriger si besoin.',
+							{ heure: fmtTime(reprise.debut) },
+						)
 					: ''}
 				{enCours}
 				onEnregistre={enregistrer}
@@ -221,20 +234,25 @@
 			</p>
 			<p class="ligne">
 				<Icon name="users" size={14} />
-				{#each compteRendu.presents as p, i (p.id)}{i ? ', ' : ''}{nomPresent(p)}{/each}
-				{#if !compteRendu.presents.length}<span class="muet">Aucun présent indiqué</span>{/if}
+				{#each compteRendu.presents as p, i (p.id)}{i ? ', ' : ''}{nomPresent(p, $t)}{/each}
+				{#if !compteRendu.presents.length}<span class="muet">
+						{$t('Aucun présent indiqué')}
+					</span>{/if}
 			</p>
 			{#if !enSaisie}
 				<ValidationPoint {compteRendu} onChange={relire} />
 			{/if}
 			<div class="gestes">
 				{#if enSaisie}
-					<span class="muet">Ouvrez une affaire du tableau pour en saisir le compte rendu.</span>
+					<span class="muet">
+						{$t('Ouvrez une affaire du tableau pour en saisir le compte rendu.')}
+					</span>
 					<button type="button" class="btn btn-sm btn-outline" on:click={abandonner}>
-						Abandonner
+						{$t('Abandonner')}
 					</button>
 					<button type="button" class="btn btn-sm btn-primary" on:click={terminer}>
-						<IconeAction icone="check" /> Terminer le point
+						<IconeAction icone="check" />
+						{$t('Terminer le point')}
 					</button>
 				{:else}
 					<button
@@ -242,21 +260,25 @@
 						class="btn btn-sm btn-outline"
 						on:click={() => (formulaire = 'ouvrir')}
 					>
-						<IconeAction icone="plus" /> Ouvrir un nouveau point
+						<IconeAction icone="plus" />
+						{$t('Ouvrir un nouveau point')}
 					</button>
 				{/if}
 			</div>
 		{:else}
 			<div class="gestes">
 				<span class="muet">
-					Pendant une réunion avec le syndic, prenez le compte rendu en direct, affaire par affaire.
+					{$t(
+						'Pendant une réunion avec le syndic, prenez le compte rendu en direct, affaire par affaire.',
+					)}
 				</span>
 				<button
 					type="button"
 					class="btn btn-sm btn-primary"
 					on:click={() => (formulaire = 'ouvrir')}
 				>
-					<IconeAction icone="plus" /> Ouvrir un point CS / Syndic
+					<IconeAction icone="plus" />
+					{$t('Ouvrir un point CS / Syndic')}
 				</button>
 			</div>
 		{/if}

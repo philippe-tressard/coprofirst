@@ -57,26 +57,27 @@
 
 <section class="metriques-presta" aria-labelledby="metriques-presta-{prestataireId}">
 	<span class="detail-label" id="metriques-presta-{prestataireId}">
-		📊 Affaires traitées{SEPARATEUR.tiret}conseil syndical
+		📊 {$t('Affaires traitées')}{SEPARATEUR.tiret}{$t('conseil syndical')}
 	</span>
 	<EtatListe
 		{chargement}
 		{erreur}
 		vide={!ensemble?.nombre}
 		compact
-		messageVide="Aucune affaire close où ce prestataire était l'intervenant désigné."
+		messageVide={$t("Aucune affaire close où ce prestataire était l'intervenant désigné.")}
 	>
 		{#if ensemble}
 			<p class="metriques-resume">
 				{libelleAffaires(ensemble, $tn)}.
 				{#if chez}
-					Étape « Chez le prestataire » : <strong>{fmtJours(chez.jours, $t)}</strong> en moyenne
-					(jours ouvrés), {surAffaires(chez.nombre, $tn)}.
+					{$t('Étape « Chez le prestataire » :')}
+					<strong>{fmtJours(chez.jours, $t)}</strong>
+					{$t('en moyenne (jours ouvrés), {sur}.', { sur: surAffaires(chez.nombre, $tn) })}
 				{:else}
-					Aucune n'est passée par l'étape « Chez le prestataire ».
+					{$t("Aucune n'est passée par l'étape « Chez le prestataire ».")}
 				{/if}
 			</p>
-			<MoyennesAffaires resume={ensemble} libelle="Moyennes des affaires du prestataire" />
+			<MoyennesAffaires resume={ensemble} libelle={$t('Moyennes des affaires du prestataire')} />
 			<ul class="exercices" role="list">
 				{#each donnees?.exercices ?? [] as e (e.annee)}
 					<li class="exercice">
@@ -90,13 +91,13 @@
 							<span class="chevron" aria-hidden="true">{ouvert === e.annee ? '▾' : '▸'}</span>
 							<strong>{e.libelle}</strong>
 							<span class="resume-exercice">
-								{surAffaires(e.nombre, $tn)}{SEPARATEUR.point}chez le prestataire {fmtJours(
-									etapeMoyenne(e, CHEZ_PRESTATAIRE)?.jours,
-									$t,
-								)}{SEPARATEUR.point}durée totale {fmtJours(
-									e.duree_totale,
-									$t,
-								)}{SEPARATEUR.point}{fmtNombre(e.relances)} relance{e.relances > 1 ? 's' : ''}
+								{surAffaires(e.nombre, $tn)}{SEPARATEUR.point}{$t('chez le prestataire {duree}', {
+									duree: fmtJours(etapeMoyenne(e, CHEZ_PRESTATAIRE)?.jours, $t),
+								})}{SEPARATEUR.point}{$t('durée totale {duree}', {
+									duree: fmtJours(e.duree_totale, $t),
+								})}{SEPARATEUR.point}{$tn('{n} relance', '{n} relances', e.relances, {
+									n: fmtNombre(e.relances),
+								})}
 							</span>
 						</button>
 						{#if ouvert === e.annee}
@@ -108,7 +109,7 @@
 										<span class="affaire-issue">{libelleIssue(a.issue, $t)}</span>
 									</li>
 								{:else}
-									<li class="affaire">Aucune affaire.</li>
+									<li class="affaire">{$t('Aucune affaire.')}</li>
 								{/each}
 							</ul>
 						{/if}

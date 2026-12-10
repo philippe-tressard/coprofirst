@@ -23,6 +23,7 @@
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import AideSource from '#lib/components/AideSource.svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let nom = '';
 	export let adresse = '';
@@ -38,28 +39,28 @@
 {#if edition}
 	<div class="form-grid largeur-saisie grille-syndic">
 		<label class="field champ-large">
-			Nom du syndic
+			{$t('Nom du syndic')}
 			<input
 				type="text"
 				bind:value={nom}
-				placeholder="ex. Cabinet Bertrand"
+				placeholder={$t('ex. Cabinet Bertrand')}
 				disabled={source === 'contrat'}
 			/>
 			<AideSource
 				active={source === 'contrat'}
-				origine="contrat de syndic"
-				ou="Prestataires → Contrats"
-				repli="Aucun contrat désigné : cette saisie s'affiche."
+				origine={$t('contrat de syndic')}
+				ou={$t('Prestataires → Contrats')}
+				repli={$t("Aucun contrat désigné : cette saisie s'affiche.")}
 			/>
 		</label>
 		<label class="field champ-large">
-			Adresse
-			<textarea rows="2" bind:value={adresse} placeholder="ex. 12 rue des Lilas, 75015 Paris"
+			{$t('Adresse')}
+			<textarea rows="2" bind:value={adresse} placeholder={$t('ex. 12 rue des Lilas, 75015 Paris')}
 			></textarea>
 		</label>
 		<label class="field champ-large">
-			Espace client (site web)
-			<input type="url" bind:value={siteWeb} placeholder="https://..." />
+			{$t('Espace client (site web)')}
+			<input type="url" bind:value={siteWeb} placeholder={$t('https://...')} />
 		</label>
 		<!--  🔴 `PiedFormulaire` (12/09/2026) : cette rangée était une copie du pied
 		      commun sous une autre classe, et elle avait divergé comme les neuf
@@ -80,15 +81,15 @@
 	</div>
 {:else}
 	<div class="header-summary">
-		<span>{nom || 'Nom du syndic non renseigné'}{adresse ? ` · ${adresse}` : ''}</span>
+		<span>{nom || $t('Nom du syndic non renseigné')}{adresse ? ` · ${adresse}` : ''}</span>
 		{#if siteWeb}<span class="site-syndic">
-				{SEPARATEUR.point}<a href={siteWeb} target="_blank" rel="noopener">Espace client</a>
+				{SEPARATEUR.point}<a href={siteWeb} target="_blank" rel="noopener">{$t('Espace client')}</a>
 			</span>{/if}
 		<button
 			type="button"
 			class="btn-icon btn-icon-edit"
-			aria-label="Modifier"
-			title="Modifier"
+			aria-label={$t('Modifier')}
+			title={$t('Modifier')}
 			on:click={() => (edition = true)}
 		>
 			<IconeAction icone="pencil" />

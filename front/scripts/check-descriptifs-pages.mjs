@@ -100,20 +100,27 @@ function titresSections(source) {
 	const titres = [];
 	for (const m of texte.matchAll(/<SectionRepliee\b/g)) {
 		const balise = texte.slice(m.index, texte.indexOf('>', texte.indexOf('titre', m.index)));
-		const t = /\btitre=(?:"([^"]+)"|'([^']+)'|\{)/.exec(balise);
+		//  `titre={$t('…')}` : la clé est le libellé français (#3301).
+		const t = /\btitre=(?:"([^"]+)"|'([^']+)'|\{\$t\(\s*(?:'([^']+)'|"([^"]+)")\s*\)\}|\{)/.exec(
+			balise,
+		);
 		if (!t) throw new Refus(`une SectionRepliee sans titre lisible (« ${balise.slice(0, 60)}… »)`);
-		if (!t[1] && !t[2]) throw new Refus('un titre de SectionRepliee calculé ne se lit pas');
-		titres.push(t[1] ?? t[2]);
+		const titre = t[1] ?? t[2] ?? t[3] ?? t[4];
+		if (!titre) throw new Refus('un titre de SectionRepliee calculé ne se lit pas');
+		titres.push(titre);
 	}
 	return titres;
 }
 
 /** Les `label` de la constante `SOURCES` d'un composant. PURE. */
 function labelsSources(source) {
-	const debut = source.indexOf('const SOURCES');
+	//  `const SOURCES = [` ou, traduite, `$: SOURCES = [` (#3301).
+	const debut = source.search(/\bSOURCES\s*=\s*\[/);
 	if (debut < 0) throw new Refus('constante SOURCES introuvable');
 	const bloc = source.slice(debut, source.indexOf('];', debut));
-	return [...bloc.matchAll(/\blabel:\s*(?:'([^']+)'|"([^"]+)")/g)].map((m) => m[1] ?? m[2]);
+	return [...bloc.matchAll(/\blabel:\s*(?:\$t\(\s*)?(?:'([^']+)'|"([^"]+)")/g)].map(
+		(m) => m[1] ?? m[2],
+	);
 }
 
 const LECTURES = { sections: titresSections, sources: labelsSources };
@@ -245,6 +252,14 @@ function selftest() {
 			"const SOURCES = [\n\t{ val: 'a', label: 'A' },\n\t{ val: 'b', label: \"B\" },\n];",
 		),
 		['A', 'B'],
+	);
+	verifier(
+		'titres et labels traduits lus par leur clé française (#3301)',
+		[
+			...titresSections(`<SectionRepliee titre={$t('A')}>\n<SectionRepliee titre={$t("B'c")}>`),
+			...labelsSources("$: SOURCES = [\n\t{ val: 'a', label: $t('D') },\n];"),
+		],
+		['A', "B'c", 'D'],
 	);
 	verifier(
 		'texte HTML : les balises ne comptent pas',

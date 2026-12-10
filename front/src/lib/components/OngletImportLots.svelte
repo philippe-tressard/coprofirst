@@ -20,6 +20,7 @@
 	import { COULEUR_TYPE_LIEN, typeLienAbrege } from '#lib/liens-lot.ts';
 	import { contientTousLesMots } from '#lib/texte.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	$: _siteNom = $siteNomStore;
 	// ── Données ─────────────────────────────────────────────────────────────
@@ -42,9 +43,10 @@
 	//  Ce que la résolution a laissé de côté (`resolution_lots.resoudre_imports`) ;
 	//  le téléversement en rend le compte préfixé par `auto_` (#1685).
 	function signalerEcartes(sansOccupant: number, horsPerimetre: number) {
-		if (sansOccupant) toast('info', `${sansOccupant} import(s) sans occupant — à compléter via ✏️`);
+		if (sansOccupant)
+			toast('info', $t('{n} import(s) sans occupant — à compléter via ✏️', { n: sansOccupant }));
 		if (horsPerimetre)
-			toast('info', `${horsPerimetre} import(s) hors périmètre laissé(s) en attente`);
+			toast('info', $t('{n} import(s) hors périmètre laissé(s) en attente', { n: horsPerimetre }));
 	}
 
 	async function uploadExcel(fichier: File, remplacer: boolean) {
@@ -53,13 +55,20 @@
 			const result = await lotsApi.uploadImport(fichier, remplacer);
 			toast(
 				'success',
-				`Import : ${result.importes} ajoutés, ${result.doublons} doublons, ${result.ignores} ignorés${result.auto_resolus ? ` — ${result.auto_resolus} copropriétaire(s) résolu(s) automatiquement` : ''}`,
+				$t('Import : {importes} ajoutés, {doublons} doublons, {ignores} ignorés', {
+					importes: result.importes,
+					doublons: result.doublons,
+					ignores: result.ignores,
+				}) +
+					(result.auto_resolus
+						? ` — ${$t('{n} copropriétaire(s) résolu(s) automatiquement', { n: result.auto_resolus })}`
+						: ''),
 			);
 			if (result.erreurs?.length) toast('error', result.erreurs.slice(0, 3).join('\n'));
 			signalerEcartes(result.auto_sans_occupant, result.auto_hors_perimetre);
 			await reload();
 		} catch (e) {
-			toast('error', messageErreur(e, 'Erreur import'));
+			toast('error', messageErreur(e, $t('Erreur import')));
 		} finally {
 			uploading = false;
 		}
@@ -72,7 +81,7 @@
 		autoMatching = true;
 		try {
 			const r = await lotsApi.autoMatchImports();
-			toast('success', `${r.matches} liaison(s) automatique(s) trouvée(s)`);
+			toast('success', $t('{n} liaison(s) automatique(s) trouvée(s)', { n: r.matches }));
 			await reload();
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -88,7 +97,7 @@
 		autoResolving = true;
 		try {
 			const r = await lotsApi.autoResoudreImports();
-			toast('success', `${r.resolus} copropriétaire(s) résolu(s) automatiquement`);
+			toast('success', $t('{n} copropriétaire(s) résolu(s) automatiquement', { n: r.resolus }));
 			signalerEcartes(r.sans_occupant, r.hors_perimetre);
 			await reload();
 		} catch (e) {
@@ -135,7 +144,7 @@
 				utilisateurs,
 				notes_admin: editNotes || null,
 			});
-			toast('success', 'Liaisons mises à jour');
+			toast('success', $t('Liaisons mises à jour'));
 			editId = null;
 			await reload();
 		} catch (e) {
@@ -147,21 +156,21 @@
 
 	// ── Résolution / Ignorer ─────────────────────────────────────────────────
 	async function resoudre(id: number) {
-		if (!(await confirmer('Créer/confirmer le lot et créer le lien copropriétaire ?'))) return;
+		if (!(await confirmer($t('Créer/confirmer le lot et créer le lien copropriétaire ?')))) return;
 		try {
 			await lotsApi.resoudreImport(id);
-			toast('success', 'Lot confirmé et lien copropriétaire créé');
+			toast('success', $t('Lot confirmé et lien copropriétaire créé'));
 			await reload();
 		} catch (e) {
-			toast('error', messageErreur(e, 'Erreur résolution'));
+			toast('error', messageErreur(e, $t('Erreur résolution')));
 		}
 	}
 
 	async function ignorer(id: number) {
-		if (!(await confirmer('Ignorer cet import ?'))) return;
+		if (!(await confirmer($t('Ignorer cet import ?')))) return;
 		try {
 			await lotsApi.ignorerimport(id);
-			toast('info', 'Import ignoré');
+			toast('info', $t('Import ignoré'));
 			await reload();
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -185,7 +194,7 @@
 			[utilisateurs, lots] = await Promise.all([adminApi.utilisateurs(), lotsApi.tous()]);
 			await reload();
 		} catch {
-			toast('error', 'Erreur de chargement');
+			toast('error', $t('Erreur de chargement'));
 		} finally {
 			loading = false;
 		}
@@ -212,9 +221,9 @@
 				imp.type_raw,
 				imp.etage_raw,
 				imp.lot_label,
-				statutLabel[imp.statut] ?? imp.statut,
+				$t(statutLabel[imp.statut] ?? imp.statut),
 				...(imp.utilisateurs ?? []).flatMap((o) => [
-					typeLienAbrege(o.type_lien),
+					$t(typeLienAbrege(o.type_lien)),
 					o.utilisateur ? o.utilisateur.nom_affiche : '',
 				]),
 			],
@@ -223,46 +232,54 @@
 	);
 </script>
 
-<svelte:head><title>Import Lots — {_siteNom}</title></svelte:head>
+<svelte:head><title>{$t('Import Lots')} — {_siteNom}</title></svelte:head>
 
 <!--  ⚠️ Le libellé dit CE QUI EST EFFACÉ, et diverge exprès des deux autres
       imports — motif dans `utils/import_xlsx.purger_staging` (#824). -->
 <BarreImport
 	tuiles={stats
 		? [
-				{ valeur: stats.total, libelle: 'Total' },
-				{ valeur: stats.en_attente, libelle: 'En attente', couleur: 'var(--color-warning-texte)' },
+				{ valeur: stats.total, libelle: $t('Total') },
+				{
+					valeur: stats.en_attente,
+					libelle: $t('En attente'),
+					couleur: 'var(--color-warning-texte)',
+				},
 				{
 					valeur: stats.utilisateur_lie ?? 0,
-					libelle: 'Occupant lié',
+					libelle: $t('Occupant lié'),
 					couleur: 'var(--color-violet)',
 				},
-				{ valeur: stats.lot_lie, libelle: 'Lot lié', couleur: 'var(--color-import-lie)' },
-				{ valeur: stats.resolu, libelle: 'Résolus', couleur: 'var(--color-success)' },
-				{ valeur: stats.ignore, libelle: 'Ignorés', couleur: 'var(--color-text-muted)' },
-				{ valeur: stats.avec_user, libelle: 'Copro lié' },
+				{ valeur: stats.lot_lie, libelle: $t('Lot lié'), couleur: 'var(--color-import-lie)' },
+				{ valeur: stats.resolu, libelle: $t('Résolus'), couleur: 'var(--color-success)' },
+				{ valeur: stats.ignore, libelle: $t('Ignorés'), couleur: 'var(--color-text-muted)' },
+				{ valeur: stats.avec_user, libelle: $t('Copro lié') },
 			]
 		: []}
-	colonnesAttendues="ID_BATIMENT | N° LOT | TYPE | ÉTAGE | N° PORTE | N° COPROPRIÉTAIRE | NOM COPROPRIÉTAIRE"
-	libelleRemplacer="Remplacer les imports non résolus — les lignes écartées sont conservées"
+	colonnesAttendues={$t(
+		'ID_BATIMENT | N° LOT | TYPE | ÉTAGE | N° PORTE | N° COPROPRIÉTAIRE | NOM COPROPRIÉTAIRE',
+	)}
+	libelleRemplacer={$t('Remplacer les imports non résolus — les lignes écartées sont conservées')}
 	enCours={uploading}
 	statuts={['', 'en_attente', 'utilisateur_lie', 'lot_lie', 'resolu', 'ignore']}
 	libellesStatuts={statutLabel}
 	bind:filtre
 	bind:recherche
 	idRecherche="imp-lots-recherche"
-	exempleRecherche="Nom, n° de copropriétaire, bâtiment, lot…"
-	rechercheDans="copropriétaire et son n°, bâtiment, lot, type, étage, statut et comptes rattachés"
+	exempleRecherche={$t('Nom, n° de copropriétaire, bâtiment, lot…')}
+	rechercheDans={$t(
+		'copropriétaire et son n°, bâtiment, lot, type, étage, statut et comptes rattachés',
+	)}
 	compte={affiches.length}
 	on:importer={(e) => uploadExcel(e.detail.fichier, e.detail.remplacer)}
 	on:filtrer={reload}
 >
 	<svelte:fragment slot="actions">
 		<button class="btn btn-outline btn-sm" on:click={autoMatch} disabled={autoMatching}>
-			{autoMatching ? 'Recherche…' : '\u{1F517} Auto-match'}
+			{autoMatching ? $t('Recherche…') : `\u{1F517} ${$t('Auto-match')}`}
 		</button>
 		<button class="btn btn-outline btn-sm" on:click={autoResoudre} disabled={autoResolving}>
-			{autoResolving ? 'Résolution…' : '✅ Auto-résoudre copropriétaires'}
+			{autoResolving ? $t('Résolution…') : `✅ ${$t('Auto-résoudre copropriétaires')}`}
 		</button>
 	</svelte:fragment>
 </BarreImport>
@@ -272,18 +289,18 @@
 	<EtatListe chargement />
 {:else if imports.length === 0}
 	<div class="empty-state card">
-		<h3>Aucun import</h3>
-		<p>Importez un fichier .xlsx pour démarrer.</p>
+		<h3>{$t('Aucun import')}</h3>
+		<p>{$t('Importez un fichier .xlsx pour démarrer.')}</p>
 	</div>
 {:else if affiches.length > 0}
 	<div class="card carte-imports">
 		<table class="table imp-table-dense">
 			<thead>
 				<tr>
-					<th>Nom copropriétaire</th><th>N° Copro</th>
-					<th>Bât.</th><th>N° Lot</th><th>Type</th><th>Étage</th>
-					<th>Lot lié</th><th>Occupants liés</th>
-					<th>Statut</th><th>Actions</th>
+					<th>{$t('Nom copropriétaire')}</th><th>{$t('N° Copro')}</th>
+					<th>{$t('Bât.')}</th><th>{$t('N° Lot')}</th><th>{$t('Type')}</th><th>{$t('Étage')}</th>
+					<th>{$t('Lot lié')}</th><th>{$t('Occupants liés')}</th>
+					<th>{$t('Statut')}</th><th>{$t('Actions')}</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -309,23 +326,23 @@
 												style="color:{COULEUR_TYPE_LIEN[occ.type_lien] ??
 													'var(--color-text-muted)'}"
 											>
-												{typeLienAbrege(occ.type_lien)}
+												{$t(typeLienAbrege(occ.type_lien))}
 											</span>
 											{#if occ.utilisateur}
 												<span class="occupant-lie">{occ.utilisateur.nom_affiche}</span>
 											{:else}
-												<span class="non-lie">Non lié</span>
+												<span class="non-lie">{$t('Non lié')}</span>
 											{/if}
 										</div>
 									{/each}
 								</div>
 							{:else if imp.nom_coproprietaire}
-								<span class="non-lie">Non lié</span>
+								<span class="non-lie">{$t('Non lié')}</span>
 							{:else}—{/if}
 						</td>
 						<td>
 							<Badge teinte={statutBadge[imp.statut] ?? 'badge-gray'}>
-								{statutLabel[imp.statut] ?? imp.statut}
+								{$t(statutLabel[imp.statut] ?? imp.statut)}
 							</Badge>
 						</td>
 						<td>
@@ -333,21 +350,21 @@
 								<div class="action-row">
 									<button
 										class="btn-icon-edit"
-										aria-label="Modifier"
-										title="Modifier"
+										aria-label={$t('Modifier')}
+										title={$t('Modifier')}
 										on:click={() => openEdit(imp)}
 									>
 										<IconeAction icone="pencil" />
 									</button>
 									{#if imp.utilisateurs?.length > 0}
 										<button class="btn btn-sm btn-primary" on:click={() => resoudre(imp.id)}>
-											✓ Valider
+											✓ {$t('Valider')}
 										</button>
 									{/if}
 									<button
 										class="btn-icon-warn"
-										aria-label="Ignorer cet import"
-										title="Ignorer"
+										aria-label={$t('Ignorer cet import')}
+										title={$t('Ignorer')}
 										on:click={() => ignorer(imp.id)}
 									>
 										<IconeAction icone="ban" />
@@ -355,11 +372,13 @@
 								</div>
 							{:else if imp.statut === 'resolu'}
 								<div class="action-row">
-									<span class="badge badge-green lot-valide">✓ Lot #{imp.lot_id}</span>
+									<span class="badge badge-green lot-valide">
+										✓ {$t('Lot #{id}', { id: imp.lot_id ?? '' })}
+									</span>
 									<button
 										class="btn-icon-edit"
-										aria-label="Lier un occupant"
-										title="Lier un occupant"
+										aria-label={$t('Lier un occupant')}
+										title={$t('Lier un occupant')}
 										on:click={() => openEdit(imp)}
 									>
 										<IconeAction icone="pencil" />

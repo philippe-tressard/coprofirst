@@ -20,6 +20,7 @@
 	import { idAffaireDepuisLien, termeAffaire } from '#lib/tickets.ts';
 	import ChampRecherche from './ChampRecherche.svelte';
 	import ExtraitRecherche from './ExtraitRecherche.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Toutes les affaires, celles du prestataire d'abord. */
 	export let affaires: AffaireAvis[] = [];
@@ -72,16 +73,20 @@
 	$: siennes = ordonnees.filter((a) => a.intervient).slice(0, actif ? 20 : PAR_GROUPE);
 	$: autres = ordonnees.filter((a) => !a.intervient).slice(0, actif ? 20 : PAR_GROUPE);
 	$: groupes = [
-		{ cle: 'siennes', titre: `Avec ${prestataireNom || 'ce prestataire'}`, liste: siennes },
-		{ cle: 'autres', titre: 'Autres affaires', liste: autres },
+		{
+			cle: 'siennes',
+			titre: prestataireNom ? $t('Avec {nom}', { nom: prestataireNom }) : $t('Avec ce prestataire'),
+			liste: siennes,
+		},
+		{ cle: 'autres', titre: $t('Autres affaires'), liste: autres },
 	].filter((g) => g.liste.length > 0);
 
 	$: aide = $detail.enCours
-		? 'Recherche dans le suivi, les messages et les pièces jointes…'
+		? $t('Recherche dans le suivi, les messages et les pièces jointes…')
 		: actif && !groupes.length
-			? 'Aucune affaire ne correspond.'
+			? $t('Aucune affaire ne correspond.')
 			: !actif
-				? 'Sans affaire, l’avis porte sur le prestataire en général.'
+				? $t('Sans affaire, l’avis porte sur le prestataire en général.')
 				: '';
 
 	function choisir(a: AffaireAvis) {
@@ -91,21 +96,21 @@
 </script>
 
 <div class="choix-affaire-avis">
-	<span class="field-titre">Affaire concernée</span>
+	<span class="field-titre">{$t('Affaire concernée')}</span>
 	{#if choisie}
 		<div class="retenue">
 			<span class="cav-numero">{choisie.numero}</span>
 			<span class="cav-titre">{choisie.titre}</span>
 			<button type="button" class="btn btn-sm btn-outline" on:click={() => (affaireId = '')}>
-				Changer
+				{$t('Changer')}
 			</button>
 		</div>
 	{:else}
 		<ChampRecherche
 			{id}
 			bind:valeur={recherche}
-			placeholder="Numéro, titre, équipement, mot du suivi…"
-			dans="numéro, titre, lieu, équipement, description, suivi, messages, pièces jointes"
+			placeholder={$t('Numéro, titre, équipement, mot du suivi…')}
+			dans={$t('numéro, titre, lieu, équipement, description, suivi, messages, pièces jointes')}
 		/>
 		{#if aide}<p class="aide">{aide}</p>{/if}
 		{#each groupes as g (g.cle)}

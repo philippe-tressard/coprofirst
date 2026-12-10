@@ -13,6 +13,9 @@
   Il ÉCRIT dans `valeurs` (lié), comme le bloc : c'est l'onglet qui enregistre,
   d'un seul geste. Le ✨ qui cherche le tarif reste dans le bloc, à côté du
   modèle ; ce composant n'en montre que le compte rendu (`tarifEnregistre`).
+
+  `PRIX` reste en français, évalué une fois avec le module : ses mots se traduisent
+  au rendu (`$t(p.libelle)`, #3301).
 -->
 <script context="module" lang="ts">
 	import type { PrixIA } from '#lib/api/index.ts';
@@ -47,6 +50,7 @@
 	import { fmtDate } from '#lib/date.ts';
 	import { fmtMontant, fmtNombre } from '#lib/utils.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/** Toutes les valeurs de configuration, liées : le composant écrit les siennes. */
 	export let valeurs: Record<string, string>;
@@ -69,7 +73,12 @@
 	//  Une ESTIMATION : un appel peut être plus long que l'essai.
 	$: estimation =
 		coutEssai !== null && appelsMois
-			? ` → ${fmtNombre(appelsMois)} appels ≈ ${dollars(coutEssai * appelsMois)} par mois (estimation)`
+			? ` ${$tn(
+					'→ {n} appel ≈ {montant} par mois (estimation)',
+					'→ {n} appels ≈ {montant} par mois (estimation)',
+					appelsMois,
+					{ n: fmtNombre(appelsMois), montant: dollars(coutEssai * appelsMois) },
+				)}`
 			: '';
 
 	function poser(cle: string, valeur: string) {
@@ -77,81 +86,96 @@
 	}
 </script>
 
-<SectionFormulaire titre="Coût et limites">
+<SectionFormulaire titre={$t('Coût et limites')}>
 	<div class="form-grid">
 		<label class="field">
-			Appels maximum par mois
+			{$t('Appels maximum par mois')}
 			<input
 				type="number"
 				value={appelsMois || ''}
 				min="0"
 				step="1"
 				inputmode="numeric"
-				placeholder="Aucune limite"
+				placeholder={$t('Aucune limite')}
 				on:input={(e) => poser(cles.appels_mois, e.currentTarget.value)}
 			/>
 			<span class="aide">
-				Les appels réussis, du premier au dernier jour du mois. Atteint, l’usage est refusé avant
-				tout envoi{SEPARATEUR.tiret}l’automatique s’arrête{SEPARATEUR.tiret}et le contrôle de
-				6&nbsp;h le signale. Vide&nbsp;: aucune limite.
+				{$t(
+					'Les appels réussis, du premier au dernier jour du mois. Atteint, l’usage est refusé avant tout envoi',
+				)}{SEPARATEUR.tiret}{$t('l’automatique s’arrête')}{SEPARATEUR.tiret}{$t(
+					'et le contrôle de 6 h le signale. Vide : aucune limite.',
+				)}
 			</span>
 		</label>
 		{#if gesteManuel}
 			<label class="field">
-				Appels maximum par heure et par personne
+				{$t('Appels maximum par heure et par personne')}
 				<input
 					type="number"
 					value={appelsHeure || ''}
 					min="0"
 					step="1"
 					inputmode="numeric"
-					placeholder="Aucune limite"
+					placeholder={$t('Aucune limite')}
 					on:input={(e) => poser(cles.appels_heure, e.currentTarget.value)}
 				/>
 				<span class="aide">
-					Sur l’heure glissante, pour qui fait le geste&nbsp;; l’appel automatique n’y est pas
-					soumis. Vide&nbsp;: aucune limite.
+					{$t(
+						'Sur l’heure glissante, pour qui fait le geste ; l’appel automatique n’y est pas soumis. Vide : aucune limite.',
+					)}
 				</span>
 			</label>
 		{/if}
 		{#each PRIX as p (p.champ)}
 			<label class="field">
-				{p.libelle} ($ / million)
+				{$t('{libelle} ($ / million)', { libelle: $t(p.libelle) })}
 				<input
 					type="number"
 					value={valeurs[cles[p.champ]] ?? ''}
 					min="0"
 					step="any"
 					inputmode="decimal"
-					placeholder="Non renseigné"
+					placeholder={$t('Non renseigné')}
 					on:input={(e) => poser(cles[p.champ], e.currentTarget.value)}
 				/>
-				<span class="aide">{p.aide}</span>
+				<span class="aide">{$t(p.aide)}</span>
 			</label>
 		{/each}
 	</div>
 	{#if essai}
 		<p class="aide">
-			<strong>1er essai</strong>{SEPARATEUR.tiret}{essai.modele}{SEPARATEUR.point}effort {essai.effort},
-			le {fmtDate(essai.le)}&nbsp;:
-			{fmtNombre(jetonsEssai)} jetons{SEPARATEUR.point}{coutEssai === null
-				? 'renseignez les prix pour en avoir le coût'
+			<strong>{$t('1er essai')}</strong>{SEPARATEUR.tiret}{essai.modele}{SEPARATEUR.point}{$t(
+				'effort {effort}, le {date} :',
+				{ effort: essai.effort, date: fmtDate(essai.le) },
+			)}
+			{$tn('{n} jeton', '{n} jetons', jetonsEssai, {
+				n: fmtNombre(jetonsEssai),
+			})}{SEPARATEUR.point}{coutEssai === null
+				? $t('renseignez les prix pour en avoir le coût')
 				: dollars(coutEssai) + estimation}.
 		</p>
 	{:else if limites}
 		<p class="aide">
-			Pas encore d’essai avec ce modèle et cet effort&nbsp;: le premier appel réussi en donnera le
-			coût. Le test de connexion ne compte pas.
+			{$t(
+				'Pas encore d’essai avec ce modèle et cet effort : le premier appel réussi en donnera le coût. Le test de connexion ne compte pas.',
+			)}
 		</p>
 	{/if}
 	{#if limites}
 		<p class="aide">
-			Ce mois-ci&nbsp;: {fmtNombre(limites.appels)} appel{limites.appels > 1 ? 's' : ''}{appelsMois
-				? ` sur ${fmtNombre(appelsMois)}`
-				: ''}.
+			{appelsMois
+				? $tn(
+						'Ce mois-ci : {n} appel sur {total}.',
+						'Ce mois-ci : {n} appels sur {total}.',
+						limites.appels,
+						{ n: fmtNombre(limites.appels), total: fmtNombre(appelsMois) },
+					)
+				: $tn('Ce mois-ci : {n} appel.', 'Ce mois-ci : {n} appels.', limites.appels, {
+						n: fmtNombre(limites.appels),
+					})}
 		</p>
 	{/if}
 	{#if tarifEnregistre}
-		<p class="aide">✅ Tarif enregistré{SEPARATEUR.tiret}{tarifEnregistre}</p>
+		<p class="aide">✅ {$t('Tarif enregistré')}{SEPARATEUR.tiret}{tarifEnregistre}</p>
 	{/if}
 </SectionFormulaire>
