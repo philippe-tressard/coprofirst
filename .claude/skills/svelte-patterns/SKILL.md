@@ -295,7 +295,7 @@ Les formats de date et de montant sont **centralisés**. Une page qui redéfinit
 
 ```svelte
 <script lang="ts">
-	// #lib/date.ts — TOUTES les dates affichées (locale fr-FR + TZ Europe/Paris figés)
+	// #lib/date.ts — TOUTES les dates affichées (locale de la langue appliquée, `#lib/i18n`, + TZ Europe/Paris)
 	import { fmtDate, fmtDateLong, fmtDateShort, fmtDatetime, fmtTime, fmtMonthYear } from '#lib/date.ts';
 	// #lib/utils.ts — montants, nombres, extraits HTML
 	import { fmtMontant, fmtNombre, stripHtml } from '#lib/utils.ts';
