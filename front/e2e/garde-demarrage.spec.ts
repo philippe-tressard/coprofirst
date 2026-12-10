@@ -19,6 +19,11 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './aides';
 
+//  Hors du passage « deux ans plus tard » (#3306, `e2e/horloge.ts`) : rien n'y est
+//  daté, et TOUTE horloge simulée — gelée ou courante, au jour même — laisse la page
+//  blanche dans ces quatre cas (mesuré le 10/12/2026, `setFixedTime` et `setSystemTime`).
+test.use({ avanceJours: null });
+
 const FEUILLE_BLOQUEE = '/e2e-feuille-qui-ne-repond-pas.css';
 
 /** Le premier dessin de contenu a-t-il eu lieu dans le document courant ? */

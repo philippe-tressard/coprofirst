@@ -23,6 +23,14 @@ Venu de `CLAUDE.md` (#2709). Lancer : `cd front && npm run e2e`.
   que Playwright compte comme exception de la page — même rejet rattrapé. Attendre ce que
   l'écran affiche une fois chargé, jamais filtrer le message ni rattraper dans le client
   (`e2e/admin-a-traiter.spec.ts`, `LECTURES_TARDIVES`).
+- **Un spec qui date ses données fixe l'horloge du navigateur** (#3306) :
+  `page.clock.setFixedTime(<le jour de ses données>)` dans un `test.beforeEach`
+  (`echeance-gouttiere-fil.spec.ts`). Sinon il vieillit avec le calendrier et casse le jour
+  où ses données franchissent un seuil d'âge de l'écran (30 jours avant les Archives,
+  plafond de 377 jours du tableau de bord) : le 09/12/2026, toutes les PR étaient bloquées.
+  Un « maintenant » lu côté Node passe par `maintenant()` (`e2e/horloge.ts`), jamais
+  `Date.now()` ni `new Date()`. 🔒 Deux tranches de la CI rejouent la suite deux ans plus
+  tard (`E2E_AVANCE_JOURS=730`, bureau seul).
 - Un écran authentifié se rend avec l'**API simulée** (`e2e/depot-fichier.spec.ts`,
   `e2e/ligne-pastilles.spec.ts`) ; le motif d'interception vise le chemin `/api/` du serveur
   seulement, sinon il attrape `/src/lib/api/…` (`standards/05` §13).
