@@ -2982,9 +2982,26 @@ jobs:
           - nom: WebKit, mise en page
             navigateurs: webkit
             arguments: --project=webkit-bureau --project=webkit-mobile
+          #  ⏳ La suite jouée deux ans plus tard (#3306) : un spec qui date ses
+          #  données sans fixer l'horloge casse ici, dans la PR qui l'écrit, et non
+          #  le jour où ses données vieillissent, dans celle d'un autre
+          #  (`echeance-gouttiere-fil`, 09/12/2026). 730 jours passent tous les
+          #  seuils d'âge de l'écran (30 jours des Archives, 377 du plafond du
+          #  tableau de bord) et changent l'année. Le bureau seul : l'âge des
+          #  données ne dépend pas du profil. Mécanisme : `e2e/horloge.ts`.
+          - nom: Chromium, deux ans plus tard 1/2
+            navigateurs: chromium
+            arguments: --project=bureau --shard=1/2
+            avance_jours: 730
+          - nom: Chromium, deux ans plus tard 2/2
+            navigateurs: chromium
+            arguments: --project=bureau --shard=2/2
+            avance_jours: 730
     env:
       E2E_NAVIGATEURS: ${{ matrix.tranche.navigateurs }}
       E2E_ARGUMENTS: ${{ matrix.tranche.arguments }}
+      #  Vide hors des tranches « deux ans plus tard » : l'horloge réelle.
+      E2E_AVANCE_JOURS: ${{ matrix.tranche.avance_jours }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 

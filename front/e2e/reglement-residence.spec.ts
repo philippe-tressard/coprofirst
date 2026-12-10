@@ -22,6 +22,7 @@
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
+import { maintenant } from './horloge';
 
 const COPROPRIETAIRE = {
 	...MEMBRE_CS,
@@ -212,7 +213,7 @@ test('la corbeille suit ce que le serveur permet : l’auteur la voit', async ({
 test('la question paraît au fil d’activité, verdict teinté, et mène à l’onglet', async ({
 	page,
 }) => {
-	const maintenant = new Date().toISOString().slice(0, 19);
+	const instant = new Date(maintenant()).toISOString().slice(0, 19);
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/auth/me') return COPROPRIETAIRE;
 		if (chemin === '/api/flux')
@@ -221,8 +222,8 @@ test('la question paraît au fil d’activité, verdict teinté, et mène à l�
 					{
 						id: 'qr_3',
 						type: 'question_reglement',
-						date: maintenant,
-						cree_le: maintenant,
+						date: instant,
+						cree_le: instant,
 						titre: QUESTION.question,
 						detail: 'Question au règlement — Oui, après autorisation de l’assemblée.',
 						badges: ['Oui, sous conditions'],

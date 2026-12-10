@@ -10,15 +10,13 @@
 import {
 	attendreHydratation,
 	deplierSectionTelemetrie,
-	type Evenement,
 	expect,
-	lotsEnvoyes,
 	MEMBRE_CS,
 	simulerApi,
 	TABLEAU_TELEMETRIE_VIDE,
 	test,
-	viderLaFile,
 } from './aides';
+import { type Evenement, lotsEnvoyes, viderLaFile } from './mesure-audience';
 import { attendreSansDefilementHorizontal, elargirLeTexte } from './defilement';
 
 const erreurs = (recus: Evenement[]) => recus.filter((e) => e.action === 'erreur');

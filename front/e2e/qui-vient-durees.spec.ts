@@ -11,13 +11,12 @@ import {
 	attendreHydratation,
 	deplierSectionTelemetrie,
 	expect,
-	lotsEnvoyes,
 	MEMBRE_CS,
 	simulerApi,
 	TABLEAU_TELEMETRIE_VIDE,
 	test,
-	viderLaFile,
 } from './aides';
+import { lotsEnvoyes, viderLaFile } from './mesure-audience';
 
 const ADMIN = { ...MEMBRE_CS, role: 'admin', roles: ['admin'] };
 

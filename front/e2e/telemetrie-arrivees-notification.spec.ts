@@ -9,15 +9,13 @@
 import {
 	attendreHydratation,
 	deplierSectionTelemetrie,
-	type Evenement,
 	expect,
-	lotsEnvoyes,
 	MEMBRE_CS,
 	simulerApi,
 	TABLEAU_TELEMETRIE_VIDE,
 	test,
-	viderLaFile,
 } from './aides';
+import { type Evenement, lotsEnvoyes, viderLaFile } from './mesure-audience';
 
 const ADMIN = { ...MEMBRE_CS, role: 'admin', roles: ['admin'] };
 const etiquetees = (recus: Evenement[]) =>
