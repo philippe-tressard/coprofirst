@@ -170,3 +170,25 @@ def test_l_export_suit_la_langue_du_compte(moteur, monkeypatch):
     reponse = sans_choix.post("/suivi-affaires/pdf", headers={"Accept-Language": "en"})
     assert reponse.status_code == 200
     assert recus == ["en", "fr"]
+
+
+def test_un_nom_de_batiment_n_est_jamais_traduit():
+    """Seuls une catégorie et « Plusieurs bâtiments » se traduisent : un bâtiment que la
+    copropriété aurait nommé comme un texte du catalogue (« Panne ») reste tel quel."""
+    from app.utils.suivi_affaires.pdf_barres import repartition_html
+    from app.utils.suivi_affaires.repartition import (
+        CLE_PLUSIEURS,
+        LIBELLE_PLUSIEURS,
+        Barre,
+        Tranche,
+    )
+
+    barres = [
+        Barre("batiment_1", "Panne", 2, [Tranche("panne", "Panne", 2, "s1")]),
+        Barre(CLE_PLUSIEURS, LIBELLE_PLUSIEURS, 1, [Tranche("batiment_1", "Panne", 1, "p1")]),
+    ]
+    html = repartition_html("T", barres, "en")
+    assert '<td class="nom">Panne</td>' in html
+    assert '<td class="nom">Several blocks</td>' in html
+    assert ">Breakdown</span>" in html  # la catégorie, dans la légende
+    assert ">Panne</span>" in html  # le bâtiment, dans la légende

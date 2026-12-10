@@ -19,6 +19,7 @@ from __future__ import annotations
 from html import escape
 from urllib.parse import quote
 
+from app.utils.categories_ticket import LIBELLES_CATEGORIE
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.messages_api import texte
 from app.utils.suivi_affaires.repartition import Barre, CLE_PLUSIEURS
@@ -76,15 +77,24 @@ def _fond(teinte: str) -> str:
     return f"background:{TEINTES.get(teinte, TEINTES['autre'])}"
 
 
+def _nom(cle: str, libelle: str, langue: str) -> str:
+    """Le libellé dans la langue — une catégorie ou « Plusieurs bâtiments » seulement,
+    reconnus à leur CLÉ : un nom de bâtiment, écrit par la copropriété, passe tel quel
+    même s'il ressemble à un texte du catalogue (#3298)."""
+    if cle in LIBELLES_CATEGORIE or cle == CLE_PLUSIEURS:
+        return texte(libelle, langue)
+    return libelle
+
+
 def _barre(b: Barre, plus_grand: int, langue: str) -> str:
     parts = "".join(
         f'<td style="width:{round(100 * t.nombre / b.nombre, 2)}%;{_fond(t.teinte)}"'
-        f' title="{escape(texte(t.libelle, langue))} : {t.nombre}"></td>'
+        f' title="{escape(_nom(t.cle, t.libelle, langue))} : {t.nombre}"></td>'
         for t in b.tranches
     )
     largeur = round(100 * b.nombre / plus_grand, 2)
     return (
-        f'<tr><td class="nom">{escape(texte(b.libelle, langue))}</td><td><div class="piste">'
+        f'<tr><td class="nom">{escape(_nom(b.cle, b.libelle, langue))}</td><td><div class="piste">'
         f'<table class="tranches" style="width:{largeur}%"><tr>{parts}</tr></table>'
         f'</div></td><td class="nb">{b.nombre}</td></tr>'
     )
@@ -93,10 +103,10 @@ def _barre(b: Barre, plus_grand: int, langue: str) -> str:
 def _legende(barres: list[Barre], langue: str) -> str:
     vues: dict[str, tuple[str, str]] = {}
     for t in (t for b in barres for t in b.tranches):
-        vues.setdefault(t.cle, (t.libelle, t.teinte))
+        vues.setdefault(t.cle, (_nom(t.cle, t.libelle, langue), t.teinte))
     return "".join(
         f'<span class="item"><span class="pastille" style="{_fond(teinte)}"></span>'
-        f"{escape(texte(libelle, langue))}</span>"
+        f"{escape(libelle)}</span>"
         for libelle, teinte in vues.values()
     )
 
