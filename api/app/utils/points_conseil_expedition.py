@@ -32,6 +32,7 @@ from typing import Optional
 
 from sqlmodel import Session
 
+from app.utils.email.langue_envoi import selon_langue
 from app.models.core import Utilisateur
 from app.models.points_conseil import A_VALIDER, VALIDE, PointConseil, PresentPoint
 from app.models.tickets import Ticket
@@ -176,7 +177,7 @@ async def expedier(session: Session, point: PointConseil) -> int:
     piece = str(depot.chemin(cle))
     contexte = {
         "point": {
-            "date": datetime_longue(point.debut),
+            "date": selon_langue(datetime_longue, point.debut),
             #  Le modèle n'échappe pas : le texte l'est ici.
             "lieu": html.escape(ou_du_point(point)),
         },

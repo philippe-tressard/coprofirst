@@ -31,6 +31,7 @@ from app.routers.tickets import evolutions
 from app.routers.tickets.notifier_auteur import _notifier_auteur
 from app.schemas_tickets import TicketEvolutionCreate
 from app.utils.email import send_email
+from app.utils.email.langue_envoi import resoudre
 from app.utils.liens import lien_ticket
 from tests.aides_base import compte
 
@@ -98,9 +99,13 @@ def test_un_changement_d_etat_ecrit_a_l_auteur_avec_les_libelles_en_francais(ses
     assert tache.kwargs["code"] == "ticket_statut_change"
     assert tache.kwargs["to"] == auteur.email
     assert tache.kwargs["destinataire_id"] == auteur.id
-    contexte = tache.kwargs["context"]
+    #  Les libellés se calculent au rendu, dans la langue du destinataire (#3298) :
+    #  `resoudre` est ce que fait `composer_email`.
+    contexte = resoudre(tache.kwargs["context"], "fr")
     assert contexte["ticket"]["statut"] == "Chez le syndic"
     assert contexte["ticket"]["ancien_statut"] == "Ouvert"
+    anglais = resoudre(tache.kwargs["context"], "en")["ticket"]
+    assert (anglais["statut"], anglais["ancien_statut"]) == ("With the managing agent", "Open")
     assert contexte["ticket"]["numero"] == ticket.numero
     assert contexte["destinataire"] == {"prenom": "Alice", "nom": "Martin"}
     #  Les blocs que tous les modèles d'e-mail attendent.
@@ -109,7 +114,8 @@ def test_un_changement_d_etat_ecrit_a_l_auteur_avec_les_libelles_en_francais(ses
 
 def test_sans_ancien_statut_le_courriel_dit_aucun(session, scene):
     [tache] = _notifier(session, scene, type="etat", nouveau_statut="résolu")
-    assert tache.kwargs["context"]["ticket"]["ancien_statut"] == "Aucun"
+    assert resoudre(tache.kwargs["context"], "fr")["ticket"]["ancien_statut"] == "Aucun"
+    assert resoudre(tache.kwargs["context"], "en")["ticket"]["ancien_statut"] == "None"
 
 
 def test_la_cloche_d_un_changement_d_etat_nomme_le_statut(session, scene):

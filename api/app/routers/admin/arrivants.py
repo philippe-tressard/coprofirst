@@ -45,11 +45,15 @@ from app.utils.courriel_arrivee import FICHE_CONSIGNES, destinataires_arrivee
 from app.utils.courriel_arrivee import envoyer as envoyer_message_arrivee
 from app.utils.ticket_arrivant import creer_ticket_arrivant, ticket_arrivant_existant
 from app.utils.recuperer import ou_404
-from app.utils.cloche import sonner_systeme
+from app.utils.cloche import redactions, sonner_systeme
 from app.utils.config_site import config_site
 from app.utils.liens import adresse_du_site, nom_site
 from app.utils.logo import logo_televerse_png
 from app.utils.palettes import CLE_PALETTE
+
+
+#: Le titre de l'accueil — posé, puis recherché pour ne pas déclarer deux fois (#2163).
+TITRE_BIENVENUE = "Bienvenue dans la résidence !"
 
 router = APIRouter()
 
@@ -104,7 +108,8 @@ def _declencher_accueil_arrivant(
             or session.exec(
                 select(Notification).where(
                     Notification.destinataire_id == user.id,
-                    Notification.titre == "Bienvenue dans la résidence !",
+                    #  Rédigée dans la langue de son destinataire (#3298) : l'une ou l'autre.
+                    Notification.titre.in_(redactions(TITRE_BIENVENUE)),
                 )
             ).first()
         )
@@ -178,7 +183,7 @@ def _declencher_accueil_arrivant(
         "compte",
         destinataire_id=user.id,
         type="system",
-        titre="Bienvenue dans la résidence !",
+        titre=TITRE_BIENVENUE,
         corps=(
             f"<p>Bienvenue {escape(user.prenom)} ! Nous sommes heureux de vous "
             "accueillir dans notre résidence. Vous trouverez dans cette application "

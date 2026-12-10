@@ -22,7 +22,10 @@ from app.utils.html_sur import filtre_safe
 from app.utils.liens import adresse_du_site, nom_site
 from app.utils.palettes import CLE_PALETTE, code_palette, recolorer
 
+from app.utils.langue import LANGUE_PAR_DEFAUT
+
 from .gabarit import _wrap_email
+from .langue_envoi import resoudre, version_servie
 
 
 def _render(template_str: str, context: dict, *, html: bool) -> str:
@@ -139,6 +142,7 @@ def composer_email(
     site_url: str,
     email_footer: str,
     attachments: list[str] | None = None,
+    langue: str = LANGUE_PAR_DEFAUT,
 ) -> tuple[str, str]:
     """(objet, corps HTML complet) d'un e-mail — **la seule composition du projet**.
 
@@ -161,8 +165,15 @@ def composer_email(
     `api/tests/test_apercu_diffusion.py` échoue si les deux divergent.
 
     Ne touche ni au réseau ni à la base : elle reçoit tout ce dont elle a besoin.
+
+    `langue` : celle des destinataires (`langue_envoi.langue_des_destinataires`). Le texte
+    servi et sa langue viennent de `langue_envoi.version_servie` — l'anglais du produit,
+    ou la ligne que la copropriété a réécrite, dans sa langue ; le contexte et l'habillage
+    suivent la langue SERVIE (#3298).
     """
-    corps = _render(template.corps_html, ctx, html=True)
+    sujet, corps_modele, servie = version_servie(template, langue)
+    ctx = resoudre(ctx, servie)
+    corps = _render(corps_modele, ctx, html=True)
     html = _wrap_email(
         corps,
         site_nom=site_nom,
@@ -171,6 +182,7 @@ def composer_email(
         annee=ctx["annee"],
         pieces_jointes=[nom_lisible(p) for p in (attachments or [])],
         intention=template.intention,
+        langue=servie,
     )
     #  L'étiquette d'arrivée (#1634), ici et pas dans les modèles : elle vaut pour
     #  tous, et l'aperçu la montre. Jamais sur un lien à jeton ni un courriel de compte.
@@ -178,4 +190,4 @@ def composer_email(
     #  Composé aux couleurs de la charte — le gabarit ET le modèle, que
     #  l'administration édite —, recoloré en un geste (`utils/palettes`).
     html = recolorer(html, ctx.get("palette"))
-    return _sujet_sur_une_ligne(_render(template.sujet, ctx, html=False)), html
+    return _sujet_sur_une_ligne(_render(sujet, ctx, html=False)), html

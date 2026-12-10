@@ -28,6 +28,7 @@ from typing import Optional
 from fastapi import BackgroundTasks
 from sqlmodel import Session
 
+from app.utils.email.langue_envoi import selon_langue
 from app.models.core import AnnonceHall, Ticket, Utilisateur
 from app.utils import horloge
 from app.utils.annonce_hall import APERCU_MAX, date_longue, format_libelle, texte_brut
@@ -90,7 +91,7 @@ def contexte_annonce_hall(annonce: AnnonceHall, user: Utilisateur) -> dict:
             "titre": annonce.titre,
             "perimetre": perimetre_label_liste(perimetres),
             "format": format_libelle(annonce.format_effectif),
-            "date": date_longue(horloge.jour_civil(annonce.cree_le)),
+            "date": selon_langue(date_longue, horloge.jour_civil(annonce.cree_le)),
             "apercu": texte_brut(annonce.message)[:APERCU_MAX],
             "fichier": annonce.pdf_nom,
             #  Le bouton du gabarit est conditionné à cette clé — voir `lien_affiche`.

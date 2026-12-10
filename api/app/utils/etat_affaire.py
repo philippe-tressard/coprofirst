@@ -17,6 +17,8 @@ désormais en clair, par cette fonction.
 from __future__ import annotations
 
 from app.models.tickets import STATUTS_TICKET_CLOS
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.messages_api import texte
 from app.utils.valeurs import valeur
 
 
@@ -42,11 +44,12 @@ STATUT_LABELS = {
 }
 
 
-def libelle_etat(statut) -> str:
+def libelle_etat(statut, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """« Chez le syndic » — la valeur brute si elle est inconnue (l'état d'une idée,
-    d'une annonce), jamais effacée ; vide s'il manque."""
+    d'une annonce), jamais effacée ; vide s'il manque. Dans la langue : la table `textes`
+    du catalogue (`messages_api.texte`), le français par défaut."""
     brut = str(valeur(statut) or "")
-    return STATUT_LABELS.get(brut, brut)
+    return texte(STATUT_LABELS.get(brut, brut), langue)
 
 
 def affaire_close(statut) -> bool:

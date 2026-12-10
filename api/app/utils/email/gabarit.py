@@ -12,6 +12,8 @@ changer distinctes — une retouche de charte graphique ne touche pas au SMTP.
 import re as _re
 
 from app.utils.fichiers import libelle_pieces_jointes
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.messages_api import formuler
 from app.utils.logo import adresse_logo
 
 
@@ -38,7 +40,7 @@ INTENTIONS: dict[str, tuple[str, str, str]] = {
 }
 
 
-def _bandeau_intention(intention: str | None) -> str:
+def _bandeau_intention(intention: str | None, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """Bandeau « ce qu'on attend de vous », ou rien si l'intention est inconnue.
 
     Une intention vide ou non reconnue ne rend rien plutôt que d'afficher une
@@ -49,6 +51,7 @@ def _bandeau_intention(intention: str | None) -> str:
     if not entree:
         return ""
     libelle, fond, couleur = entree
+    libelle = formuler(libelle, langue)
     return (
         f'<table role="presentation" cellpadding="0" cellspacing="0" '
         f'style="width:100%;margin:0 0 20px"><tr>'
@@ -100,7 +103,7 @@ def _html_echappe(texte: str) -> str:
     )
 
 
-def _bandeau_pieces_jointes(noms: list[str]) -> str:
+def _bandeau_pieces_jointes(noms: list[str], langue: str = LANGUE_PAR_DEFAUT) -> str:
     """Sommaire des pièces jointes, en pied de contenu : décompte puis liste nommée.
 
     Écrite **ici** et pas dans les modèles, pour trois raisons :
@@ -141,9 +144,16 @@ def _bandeau_pieces_jointes(noms: list[str]) -> str:
     #  dire : le décompte seul oblige le destinataire à ouvrir pour savoir de quoi
     #  il s'agit. Repli sur le libellé générique si aucune extension n'est
     #  exploitable — mieux vaut vague qu'inexact.
-    libelle = libelle_pieces_jointes(noms) or (
-        "1 pièce jointe" if len(noms) == 1 else f"{len(noms)} pièces jointes"
+    libelle = libelle_pieces_jointes(noms, langue) or (
+        formuler("1 pièce jointe", langue)
+        if len(noms) == 1
+        else formuler("{nombre} pièces jointes", langue, nombre=str(len(noms)))
     )
+    #  L'espace insécable avant « : » est celui du français d'aujourd'hui.
+    comporte = formuler(
+        "📎 Ce message comporte <strong>{libelle}</strong>\u00a0:", langue, libelle=libelle
+    )
+    filtree = formuler("Si l'une d'elles n'apparaît pas, votre messagerie a pu la filtrer.", langue)
     lignes = "".join(
         f'<tr><td style="padding:2px 0;font-size:13px;color:#1A1A2E">'
         f'<span style="color:#8A8FA0">{i}.</span>&nbsp;{_html_echappe(nom)}</td></tr>'
@@ -154,12 +164,12 @@ def _bandeau_pieces_jointes(noms: list[str]) -> str:
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
         'style="border-top:1px solid #E4E7EC">'
         '<tr><td style="padding-top:14px;font-size:13px;color:#5A6070">'
-        f"📎 Ce message comporte <strong>{libelle}</strong> :"
+        f"{comporte}"
         "</td></tr>"
         f'<tr><td style="padding-top:6px"><table role="presentation" cellpadding="0" '
         f'cellspacing="0">{lignes}</table></td></tr>'
         '<tr><td style="padding-top:8px;font-size:12px;color:#8A8FA0">'
-        "Si l'une d'elles n'apparaît pas, votre messagerie a pu la filtrer."
+        f"{filtree}"
         "</td></tr>"
         "</table></td></tr>"
     )
@@ -173,10 +183,20 @@ def _wrap_email(
     annee: int,
     pieces_jointes: list[str] | None = None,
     intention: str | None = None,
+    langue: str = LANGUE_PAR_DEFAUT,
 ) -> str:
-    """Encapsule le contenu HTML dans un gabarit email aux couleurs du site."""
-    bandeau_pj = _bandeau_pieces_jointes(pieces_jointes or [])
-    bandeau_intention = _bandeau_intention(intention)
+    """Encapsule le contenu HTML dans un gabarit email aux couleurs du site.
+
+    `langue` : celle du corps servi (`langue_envoi.version_servie`) — l'habillage la suit,
+    et le français est celui d'aujourd'hui, à l'octet (#3298).
+    """
+    bandeau_pj = _bandeau_pieces_jointes(pieces_jointes or [], langue)
+    bandeau_intention = _bandeau_intention(intention, langue)
+    espace = formuler("Espace numérique de résidence", langue)
+    preferences = formuler(
+        "Pour gérer vos préférences de notification, rendez-vous dans votre", langue
+    )
+    profil = formuler("profil", langue)
     safe_footer = ""
     if footer:
         linked_footer = _linkify_urls(footer)
@@ -186,7 +206,7 @@ def _wrap_email(
             f"</td></tr>"
         )
     return f'''<!DOCTYPE html>
-<html lang="fr">
+<html lang="{langue}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{site_nom}</title></head>
 <body style="margin:0;padding:0;background-color:#F2EFE9;font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,'Helvetica Neue',Arial,sans-serif;color:#1A1A2E;-webkit-text-size-adjust:100%">
@@ -204,7 +224,7 @@ def _wrap_email(
       <td style="vertical-align:middle;padding-right:14px"><img src="{adresse_logo(site_url, TAILLE_LOGO_COURRIEL * 2, "sombre")}" width="{TAILLE_LOGO_COURRIEL}" height="{TAILLE_LOGO_COURRIEL}" alt="" style="display:block;border:0"></td>
       <td style="vertical-align:middle;text-align:left">
         <div style="font-family:Georgia,'Palatino Linotype','Book Antiqua',Palatino,serif;font-size:22px;font-weight:700;color:#FFFFFF;letter-spacing:0.3px">{site_nom}</div>
-        <div style="font-size:12px;color:#C9983A;letter-spacing:1.5px;text-transform:uppercase;margin-top:2px;font-weight:600">Espace numérique de résidence</div>
+        <div style="font-size:12px;color:#C9983A;letter-spacing:1.5px;text-transform:uppercase;margin-top:2px;font-weight:600">{espace}</div>
       </td>
     </tr></table>
   </td></tr>
@@ -222,7 +242,7 @@ def _wrap_email(
 
   <!-- Notification preferences -->
   <tr><td style="background-color:#FFFFFF;padding:0 32px 20px;text-align:center">
-    <p style="margin:0;font-size:12px;color:#8A8FA0">Pour gérer vos préférences de notification, rendez-vous dans votre <a href="{site_url.rstrip("/")}/profil" style="color:#1E3A5F;text-decoration:underline">profil</a>.</p>
+    <p style="margin:0;font-size:12px;color:#8A8FA0">{preferences} <a href="{site_url.rstrip("/")}/profil" style="color:#1E3A5F;text-decoration:underline">{profil}</a>.</p>
   </td></tr>
 
   <!-- Footer -->
