@@ -19,6 +19,7 @@
 	import { setUser } from '#lib/stores/auth.ts';
 	import { loadSiteConfig, getSiteNom } from '#lib/stores/pageConfig.ts';
 	import { CHEMIN_CONNEXION, destinationApresConnexion, urlDeConnexion } from '#lib/redirection.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	const _siteNom = getSiteNom();
 	let pret = false;
@@ -53,16 +54,17 @@
 	}
 </script>
 
-<svelte:head><title>Choisir votre mot de passe — {_siteNom}</title></svelte:head>
+<svelte:head><title>{$t('Choisir votre mot de passe')} — {_siteNom}</title></svelte:head>
 
 <div class="auth-page">
 	<div class="auth-card card">
-		<EnteteAuthentification sousTitre="Choisir votre mot de passe" />
+		<EnteteAuthentification sousTitre={$t('Choisir votre mot de passe')} />
 
 		{#if pret}
 			<p class="auth-consigne">
-				Le mot de passe avec lequel vous venez de vous connecter est temporaire. Saisissez-le, puis
-				choisissez le vôtre pour accéder à votre espace.
+				{$t(
+					'Le mot de passe avec lequel vous venez de vous connecter est temporaire. Saisissez-le, puis choisissez le vôtre pour accéder à votre espace.',
+				)}
 			</p>
 			<ChangementMotDePasse integre apresChangement={entrer} />
 			<div class="btn-wrapper">
@@ -72,7 +74,7 @@
 					disabled={deconnexionEnCours}
 					on:click={seDeconnecter}
 				>
-					Se déconnecter
+					{$t('Se déconnecter')}
 				</button>
 			</div>
 		{/if}

@@ -22,6 +22,7 @@
 	import { auth as authApi } from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { toast } from './Toast.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Posé dans la carte d'une page : ni carte ni titre propres. */
 	export let integre = false;
@@ -43,18 +44,20 @@
 	   bouton désactivé sans explication laisse chercher (`standards/11` §3). */
 	$: aideAction =
 		pwdActuel.length === 0
-			? 'Saisissez d’abord votre mot de passe actuel.'
+			? $t('Saisissez d’abord votre mot de passe actuel.')
 			: pwdNouv.length < LONGUEUR_MIN_MOT_DE_PASSE
-				? `Le nouveau mot de passe doit faire ${LONGUEUR_MIN_MOT_DE_PASSE} caractères au minimum.`
+				? $t('Le nouveau mot de passe doit faire {n} caractères au minimum.', {
+						n: LONGUEUR_MIN_MOT_DE_PASSE,
+					})
 				: pwdNouv !== pwdConf
-					? 'Les deux saisies du nouveau mot de passe doivent être identiques.'
+					? $t('Les deux saisies du nouveau mot de passe doivent être identiques.')
 					: '';
 	$: formulaireValide = aideAction === '';
 
 	async function changePassword() {
 		// Garde conservée : la soumission reste atteignable à la touche Entrée.
 		if (pwdNouv !== pwdConf) {
-			toast('error', 'Les mots de passe ne correspondent pas');
+			toast('error', $t('Les mots de passe ne correspondent pas.'));
 			return;
 		}
 		savingPwd = true;
@@ -66,7 +69,7 @@
 			pwdActuel = '';
 			pwdNouv = '';
 			pwdConf = '';
-			toast('success', 'Mot de passe modifié');
+			toast('success', $t('Mot de passe modifié'));
 			if (apresChangement) await apresChangement();
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -78,16 +81,16 @@
 
 <section class:card={!integre} class="carte-mot-de-passe">
 	{#if !integre}
-		<h2 class="section-title">Modifier le mot de passe</h2>
+		<h2 class="section-title">{$t('Modifier le mot de passe')}</h2>
 		<p class="section-aide">
-			Il vous faut votre mot de passe actuel, puis le nouveau saisi deux fois.
+			{$t('Il vous faut votre mot de passe actuel, puis le nouveau saisi deux fois.')}
 		</p>
 	{/if}
 
 	<form on:submit|preventDefault={changePassword}>
 		<ChampMotDePasse
 			id="pwd-actuel"
-			libelle="Mot de passe actuel"
+			libelle={$t('Mot de passe actuel')}
 			bind:valeur={pwdActuel}
 			autocomplete="current-password"
 		/>
@@ -97,7 +100,7 @@
 		<div class="bloc-nouveau">
 			<ChampMotDePasse
 				id="pwd-nouv"
-				libelle="Nouveau mot de passe"
+				libelle={$t('Nouveau mot de passe')}
 				bind:valeur={pwdNouv}
 				autocomplete="new-password"
 				longueurMini={LONGUEUR_MIN_MOT_DE_PASSE}
@@ -105,11 +108,11 @@
 			/>
 			<ChampMotDePasse
 				id="pwd-conf"
-				libelle="Confirmation"
+				libelle={$t('Confirmation')}
 				bind:valeur={pwdConf}
 				autocomplete="new-password"
 				longueurMini={LONGUEUR_MIN_MOT_DE_PASSE}
-				erreur={confirmationDivergente ? 'Cette saisie diffère du nouveau mot de passe.' : ''}
+				erreur={confirmationDivergente ? $t('Cette saisie diffère du nouveau mot de passe.') : ''}
 			/>
 		</div>
 
@@ -124,7 +127,7 @@
 				aria-busy={savingPwd}
 			>
 				{#if savingPwd}<span class="spinner" aria-hidden="true"></span>{/if}
-				{savingPwd ? 'Modification…' : 'Modifier le mot de passe'}
+				{savingPwd ? $t('Modification…') : $t('Modifier le mot de passe')}
 			</button>
 		</div>
 	</form>

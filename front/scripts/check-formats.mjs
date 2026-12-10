@@ -30,6 +30,7 @@
  */
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
+import { avecDoublureDeLangue } from './lib-doublure-langue.mjs';
 import { controler, lignesPortant } from './lib-source-unique.mjs';
 
 /**  Écarts déclarés, avec leur raison. Une entrée qui ne sert plus fait échouer. */
@@ -40,8 +41,9 @@ const EXCEPTIONS = {};
  *  Les formes d'un format écrit à la main :
  *  - `.toFixed(` — l'arrondi d'une taille ou d'un nombre, point décimal compris ;
  *  - `/ 1024`, `/ (1024 * 1024)` — le changement d'échelle d'un octet ;
- *  - `.toLocaleString('fr-FR')` ou `.toLocaleString()` — un nombre groupé à la
- *    main (celui d'une DATE passe par `#lib/date`, qui épingle `LOCALE`) ;
+ *  - `.toLocaleString('<locale>')` ou `.toLocaleString()`, `new Intl.NumberFormat(` — un
+ *    nombre groupé à la main (celui d'une DATE passe par `#lib/date`) ; la locale, qui
+ *    suit la langue de l'interface depuis #3299, ne s'écrit nulle part ailleurs ;
  *  - `} %` — un pourcentage composé derrière une interpolation (`{x} %`,
  *    `${x} %`, `{x}&nbsp;%`) : `fmtPourcent` (un taux déjà calculé) ou
  *    `fmtPartEnPourcent` (une part d'un tout) posent l'espace insécable, et
@@ -49,7 +51,7 @@ const EXCEPTIONS = {};
  *    suit une parenthèse ou un nom, jamais une accolade : il n'est pas lu.
  */
 const COPIE =
-	/\.toFixed\s*\(|\/\s*\(?\s*1024\b|\.toLocaleString\s*\(\s*(?:\)|['"]fr-FR['"]\s*\))|\}(?:\s|&nbsp;|\\u00a0)+%/;
+	/\.toFixed\s*\(|\/\s*\(?\s*1024\b|\.toLocaleString\s*\(\s*(?:\)|['"][a-z]{2}(?:-[A-Z]{2})?['"])|new\s+Intl\.NumberFormat\s*\(|\}(?:\s|&nbsp;|\\u00a0)+%/;
 
 export const fautes = lignesPortant(COPIE);
 
@@ -68,6 +70,11 @@ const CAS_COMPORTEMENT = [
 	['fmtNombre', [0], '0'],
 	['fmtNombre', [0.5], '0,5'],
 	['fmtNombre', [1234567], `1${NBSP}234${NBSP}567`],
+	//  La langue de l'interface (#3299) : le même nombre, à l'anglaise.
+	['fmtNombre', [1234567.5], '1,234,567.5', 'en-GB'],
+	['fmtPourcent', [12.5, 1], '12.5\u00a0%', 'en-GB'],
+	//  …et le français revient : un format n'est pas resté pris dans le cache.
+	['fmtNombre', [0.5], '0,5'],
 	//  Le pourcentage : l'espace est INSÉCABLE, et la part passe par le taux (#2944).
 	['fmtPourcent', [57], '57\u00a0%'],
 	['fmtPourcent', [null], '—'],
@@ -96,18 +103,21 @@ const CAS_COMPORTEMENT = [
 
 async function comportement() {
 	const src = readFileSync('src/lib/utils.ts', 'utf8');
-	const debut = src.indexOf('const NOMBRE = ');
+	const debut = src.indexOf('const OPTIONS_NOMBRE = ');
 	const fin = src.indexOf('\n}\n', src.indexOf('export function fmtOctets'));
 	if (debut < 0 || fin < 0) {
 		console.error('✗ fmtNombre / fmtOctets introuvables dans src/lib/utils.ts : contrôle INCONNU.');
 		return 1;
 	}
-	const js = ts.transpileModule(src.slice(debut, fin + 3), {
+	//  La locale vient de `#lib/i18n` (#3299), qui ne s'importe pas hors de Vite : une
+	//  doublure la tient, que les cas anglais déplacent.
+	const js = ts.transpileModule(avecDoublureDeLangue(src.slice(debut, fin + 3)), {
 		compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 	}).outputText;
 	const mod = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
 	let ko = 0;
-	for (const [nom, args, attendu] of CAS_COMPORTEMENT) {
+	for (const [nom, args, attendu, locale = 'fr-FR'] of CAS_COMPORTEMENT) {
+		mod.poserLocale(locale);
 		const obtenu = mod[nom](...args);
 		const ok = obtenu === attendu;
 		console.log(`${ok ? 'PASS' : 'FAIL'}  ${nom}(${args}) → « ${obtenu} »`);
@@ -139,6 +149,10 @@ process.exit(
 				["\t<strong>{r.index.toLocaleString('fr-FR')}</strong>", 1],
 				['\t{((p.total / diviseur) * 100).toFixed(1)}%', 1],
 				['\tn.toLocaleString()', 1],
+				//  Toute locale écrite, et un formateur de nombres hors de la source : la langue
+				//  de l'interface se choisit (#3299), `#lib/utils` la lit à chaque appel.
+				["\tconst nombre = (n: number) => n.toLocaleString('en-GB');", 1],
+				["\tconst f = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });", 1],
 				//  Les pourcentages composés à la main (#2944).
 				['\t<td class="nombre">{fmtNombre(c.part)} %</td>', 1],
 				["\t{l.taux == null ? '—' : `${fmtNombre(l.taux)} %`}", 1],

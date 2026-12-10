@@ -26,27 +26,40 @@ const DELAI_MS = 3000;
  * `{}` : le client prend le relais, et le manifeste se replie sur le nom neutre.
  */
 export async function lireConfigServeur(hote: string): Promise<Record<string, string>> {
+	return ((await lireApiServeur('/config', { host: hote })) as Record<string, string> | null) ?? {};
+}
+
+/**
+ * Une lecture `GET` de l'API au rendu serveur, pour l'hôte de la page (`entetes.host`) —
+ * la configuration ci-dessus, la langue (`#lib/server/langue`). `null` sans
+ * `PUBLIC_API_URL`, sans hôte, sans réponse 200 ou sans JSON : l'appelant se replie, et
+ * le client prend le relais.
+ */
+export async function lireApiServeur(
+	chemin: string,
+	entetes: Record<string, string>,
+): Promise<unknown> {
 	const apiBase = PUBLIC_API_URL;
-	if (!apiBase || !hote) return {};
+	if (!apiBase || !entetes.host) return null;
 	try {
-		return await lireJson(new URL(`${apiBase}/config`), hote);
+		return await lireJson(new URL(`${apiBase}${chemin}`), entetes);
 	} catch {
-		/* réseau indisponible : le client chargera la config */
-		return {};
+		/* réseau indisponible : le client prendra le relais */
+		return null;
 	}
 }
 
-function lireJson(adresse: URL, hote: string): Promise<Record<string, string>> {
+function lireJson(adresse: URL, entetes: Record<string, string>): Promise<unknown> {
 	return new Promise((resoudre, rejeter) => {
 		const requete = request(
 			adresse,
-			{ headers: { host: hote, accept: 'application/json' }, timeout: DELAI_MS },
+			{ headers: { accept: 'application/json', ...entetes }, timeout: DELAI_MS },
 			(reponse) => {
 				let corps = '';
 				reponse.setEncoding('utf8');
 				reponse.on('data', (morceau: string) => (corps += morceau));
 				reponse.on('end', () => {
-					if (reponse.statusCode !== 200) return resoudre({});
+					if (reponse.statusCode !== 200) return resoudre(null);
 					try {
 						resoudre(JSON.parse(corps));
 					} catch (e) {

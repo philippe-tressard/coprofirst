@@ -38,12 +38,10 @@ ROUTEURS = RACINE / "api" / "app" / "routers"
 #: ici est une décision consciente : si la raison ne tient pas en une ligne,
 #: c'est probablement que la route doit être supprimée.
 SANS_CONSOMMATEUR_FRONT = {
-    #  Chantier bilingue (#3291) : le serveur sert d'abord, le navigateur lit au lot 4
-    #  (#3299), les apps au lot 7 (#3302), dont le client se génère du contrat publié.
-    #  `/glossaire` n'est pas déclarée : le motif la voit dans `contrat/glossaire.json`,
-    #  que `lib-contrat-version.sh` joint à la release.
-    "/langue": "la langue qui s'applique (#3296) ; lue par le catalogue du front au lot 4 "
-    "(#3299) et par les apps au lot 7 (#3302)",
+    #  Chantier bilingue (#3291) : `/langue` est lue par le front depuis le lot 4 (#3299,
+    #  `lib/api/langue.ts`, `lib/server/langue.ts`). `/glossaire` n'est pas déclarée : le
+    #  motif la voit dans `contrat/glossaire.json`, que `lib-contrat-version.sh` joint à la
+    #  release.
     "/admin/db/integrite": "appelée à la main pendant un incident (skill infra-rpi) ; "
     "l'écran lit la même mesure par le contrôle de santé (`health_monitor`)",
     "/acces/admin/imports/{import_id}/refuser-locataire": "pendant de `resoudre` documenté dans specs/architecture/api.md, "

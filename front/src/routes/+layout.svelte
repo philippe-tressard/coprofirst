@@ -11,8 +11,34 @@
 	import { unSeulDetailsOuvert } from '#lib/accordeon.ts';
 	import { signalerDemarrage } from '#lib/garde-demarrage.ts';
 	import { initTelemetry } from '#lib/telemetry.ts';
+	import {
+		activerLangue,
+		appliquerLangue,
+		langueAAppliquer,
+		LANGUE_SOURCE,
+	} from '#lib/i18n/index.ts';
+	import { langue as langueApi } from '#lib/api/langue.ts';
 
 	export let data;
+
+	//  La langue de l'interface (#3299) : activée en TÊTE de rendu, avant tout enfant,
+	//  avec le catalogue que le `load` universel a joint — le serveur et le navigateur
+	//  rendent la même page. Le seul lieu qui l'active d'après le serveur (`#lib/i18n`).
+	//  Dans le navigateur, un `null` (serveur sans réponse) ne réactive rien : la langue
+	//  que le repli ci-dessous ou le compte a posée survit aux navigations suivantes. Sur
+	//  le serveur, il remet la langue source — l'état du module est partagé entre requêtes.
+	$: if (!browser || data.langue !== null)
+		activerLangue(data.langue ?? LANGUE_SOURCE, data.catalogue);
+
+	//  Le serveur n'a pas pu la lire (`null` : poste sans API, panne) : le navigateur la
+	//  demande lui-même. Un échec laisse le français, la langue source.
+	onMount(() => {
+		if (data.langue !== null) return;
+		langueApi
+			.lire()
+			.then((servie) => appliquerLangue(langueAAppliquer(servie) ?? LANGUE_SOURCE))
+			.catch(() => {});
+	});
 
 	// Peuple le store depuis les données SSR → zéro flash au premier rendu
 	$: if (data?.siteConfig && Object.keys(data.siteConfig).length > 0) {

@@ -222,6 +222,12 @@ détail de chaque motif est plus haut dans cette skill.
       clés françaises (`standards/11` §8, chantier #3291) ; un terme de copropriété
       (syndic, conseil syndical, AG, tantièmes…) se traduit par le glossaire unique
       (`api/app/utils/glossaire.py`, `GET /glossaire`), jamais à la main
+- [ ] Écran d'une ZONE TRADUITE (`ZONES` de `scripts/check-catalogue.mjs` : l'habillage et
+      `auth/` depuis #3299) : tout texte passe par `{$t('Libellé français')}` (`#lib/i18n`),
+      sa traduction dans `src/lib/i18n/en/<domaine>.ts` ; une clé calculée se déclare dans
+      `DYNAMIQUES` avec la source de ses valeurs ; un texte qui reste en français le dit par
+      `lang="fr"` (pages juridiques, bloc RGPD). Rien ne se traduit à la portée d'un module :
+      au rendu (`npm run lint:catalogue`)
 - [ ] Teinte choisie par donnée : `'var(--fil-rouge)'`, `--teinte-N`, `--kanban-…` — jamais
       un `#rrggbb` dans un `.ts` ou un script de composant (`npm run lint:couleurs-ts`) ; la
       valeur vit dans `socle.css`

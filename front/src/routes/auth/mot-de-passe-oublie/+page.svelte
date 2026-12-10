@@ -3,6 +3,7 @@
 	import EnteteAuthentification from '#lib/components/EnteteAuthentification.svelte';
 	import { auth as authApi } from '#lib/api/index.ts';
 	import { getSiteNom } from '#lib/stores/pageConfig.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	const _siteNom = getSiteNom();
 
@@ -25,38 +26,43 @@
 	}
 </script>
 
-<svelte:head><title>Mot de passe oublié — {_siteNom}</title></svelte:head>
+<svelte:head><title>{$t('Mot de passe oublié')} — {_siteNom}</title></svelte:head>
 
 <div class="auth-page">
 	<div class="auth-card">
-		<EnteteAuthentification sousTitre="Mot de passe oublié" />
+		<EnteteAuthentification sousTitre={$t('Mot de passe oublié')} />
 
 		{#if done}
 			<div class="alert alert-success">
-				<p>Si un compte est associé à cet e-mail, un lien de réinitialisation vous a été envoyé.</p>
-				<p>Vérifiez votre boîte de réception (et les spams).</p>
+				<p>
+					{$t(
+						'Si un compte est associé à cet e-mail, un lien de réinitialisation vous a été envoyé.',
+					)}
+				</p>
+				<p>{$t('Vérifiez votre boîte de réception (et les spams).')}</p>
 			</div>
 			<div class="btn-wrapper">
-				<a href="/auth/connexion" class="btn btn-primary">Retour à la connexion</a>
+				<a href="/auth/connexion" class="btn btn-primary">{$t('Retour à la connexion')}</a>
 			</div>
 		{:else}
 			<p class="auth-consigne">
-				Saisissez votre adresse e-mail et nous vous enverrons un lien pour réinitialiser votre mot
-				de passe.
+				{$t(
+					'Saisissez votre adresse e-mail et nous vous enverrons un lien pour réinitialiser votre mot de passe.',
+				)}
 			</p>
 			<form on:submit|preventDefault={submit}>
 				<div class="field">
-					<label for="reset-email">Adresse e-mail<EtoileRequis vide={!email} /></label>
+					<label for="reset-email">{$t('Adresse e-mail')}<EtoileRequis vide={!email} /></label>
 					<input id="reset-email" type="email" bind:value={email} required autocomplete="email" />
 				</div>
 				<div class="btn-wrapper">
 					<button type="submit" class="btn btn-primary" disabled={sending}>
-						{sending ? 'Envoi…' : 'Envoyer le lien'}
+						{sending ? $t('Envoi…') : $t('Envoyer le lien')}
 					</button>
 				</div>
 			</form>
 			<p class="retour">
-				<a href="/auth/connexion" class="lien-retour">Retour à la connexion</a>
+				<a href="/auth/connexion" class="lien-retour">{$t('Retour à la connexion')}</a>
 			</p>
 		{/if}
 	</div>

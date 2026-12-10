@@ -2,7 +2,7 @@
 	import { lieu } from '#lib/lieu.svelte.ts';
 	import { currentUser } from '#lib/stores/auth.ts';
 	import { pageAuMenu } from '#lib/acces-menu.ts';
-	import { locale, NAV_LABELS } from '#lib/stores/locale.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import { auth as authApi } from '#lib/api/index.ts';
 	import { CHEMIN_CONNEXION } from '#lib/redirection.ts';
 	import { configStore, getPageConfig } from '#lib/stores/pageConfig.ts';
@@ -24,14 +24,17 @@
 
 	function navItem(href: string, raw: Record<string, string>) {
 		const def = HREF_VERS_PAGE[href];
-		if (!def) return { href, icon: 'help-circle', label: href };
+		if (!def) return { href, icon: 'help-circle', label: href, reecrit: true };
 		const cfg = getPageConfig(raw, def.id, {
 			titre: def.titre,
 			descriptif: def.descriptif,
 			navLabel: def.navLabel,
 			icone: def.icone,
 		});
-		return { href, icon: cfg.icone ?? def.icone, label: cfg.navLabel ?? def.navLabel };
+		//  Le libellé par défaut se traduit au rendu ; celui qu'une copropriété a réécrit
+		//  (Admin › Descriptif pages) reste dans la langue où elle l'a écrit (#3291).
+		const label = cfg.navLabel ?? def.navLabel;
+		return { href, icon: cfg.icone ?? def.icone, label, reecrit: label !== def.navLabel };
 	}
 
 	let menuOpen = false;
@@ -71,8 +74,6 @@
 		]);
 		window.location.assign(CHEMIN_CONNEXION);
 	}
-
-	$: t = NAV_LABELS[$locale];
 
 	function computeOrderedHrefs(orderJson: string | undefined): string[] {
 		if (!orderJson) return HREFS_DEFAUT;
@@ -147,7 +148,7 @@
 				aria-current={isActive(item.href) ? 'page' : undefined}
 			>
 				<span class="nav-icon"><Icon name={item.icon} size={18} /></span>
-				<span class="nav-label">{item.label}</span>
+				<span class="nav-label">{item.reecrit ? item.label : $t(item.label)}</span>
 			</a>
 		{/each}
 	</div>
@@ -160,7 +161,7 @@
 			aria-current={isActive('/profil') ? 'page' : undefined}
 		>
 			<span class="nav-icon"><Icon name="user" size={18} /></span>
-			<span class="nav-label">{$currentUser?.prenom ?? t['/profil']}</span>
+			<span class="nav-label">{$currentUser?.prenom ?? $t('Profil')}</span>
 		</a>
 		<!--  ⚠️ Le menu principal ne porte QUE le guide en ligne (04/09/2026,
 		      arbitré à l'écran). Le PDF reste atteignable depuis le manuel et
@@ -171,7 +172,7 @@
 		</div>
 		<button class="nav-item nav-logout" on:click={logout} type="button">
 			<span class="nav-icon"><Icon name="log-out" size={18} /></span>
-			<span class="nav-label">{t['deconnexion']}</span>
+			<span class="nav-label">{$t('Déconnexion')}</span>
 		</button>
 	</div>
 </nav>
@@ -179,7 +180,7 @@
 <!-- ─── Topbar mobile (hamburger) ──────────────────────────────────────── -->
 <header class="mobile-topbar">
 	<MarqueResidence variante="entete" />
-	<button class="hamburger" on:click={toggleMenu} aria-label="Menu" aria-expanded={menuOpen}>
+	<button class="hamburger" on:click={toggleMenu} aria-label={$t('Menu')} aria-expanded={menuOpen}>
 		{#if menuOpen}
 			<span class="hb-line hb-close-1"></span>
 			<span class="hb-line hb-close-2"></span>
@@ -206,7 +207,7 @@
 					aria-current={isActive(item.href) ? 'page' : undefined}
 				>
 					<span class="nav-icon"><Icon name={item.icon} size={20} /></span>
-					<span>{item.label}</span>
+					<span>{item.reecrit ? item.label : $t(item.label)}</span>
 				</a>
 			{/each}
 		</div>
@@ -218,14 +219,14 @@
 				aria-current={isActive('/profil') ? 'page' : undefined}
 			>
 				<span class="nav-icon"><Icon name="user" size={20} /></span>
-				<span>{$currentUser?.prenom ?? t['/profil']}</span>
+				<span>{$currentUser?.prenom ?? $t('Profil')}</span>
 			</a>
 			<div>
 				<LiensGuide taille={20} />
 			</div>
 			<button class="overlay-item nav-logout" on:click={logout} type="button">
 				<span class="nav-icon"><Icon name="log-out" size={20} /></span>
-				<span>{t['deconnexion']}</span>
+				<span>{$t('Déconnexion')}</span>
 			</button>
 		</div>
 	</div>

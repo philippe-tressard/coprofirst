@@ -29,6 +29,7 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
 	import { manuel } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** 18 px sur le côté, 20 px en plein écran. */
 	export let taille = 18;
@@ -40,14 +41,14 @@
 
 <a href="/manuel-utilisateur.html" target="_blank" rel="noopener" class="nav-guide">
 	<span class="nav-icon"><Icon name="book-open" size={taille} /></span>
-	<span>Guide</span>
+	<span>{$t('Guide')}</span>
 </a>
 {#if avecPdf}
 	<!--  Le guide en PDF : il était enterré au bas du manuel (03/09/2026) — un
 	      document qu'on ne trouve pas n'existe pas. -->
 	<a href={manuel.pdfUrl()} target="_blank" rel="noopener" class="nav-guide">
 		<span class="nav-icon"><Icon name="file-text" size={taille} /></span>
-		<span>Guide PDF</span>
+		<span>{$t('Guide PDF')}</span>
 	</a>
 {/if}
 
