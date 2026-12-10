@@ -1618,7 +1618,8 @@
     "Étude & travaux": "Study & works",
     "Évolution": "Change",
     "Événement": "Event",
-    "Aucun": "None"
+    "Aucun": "None",
+    "Plusieurs bâtiments": "Several blocks"
   },
   "notifications": {
     "a_traiter_sous_delai_traitement_jours_jours_au_plus": {
@@ -1987,6 +1988,76 @@
     "reponse_attendue": {
       "fr": "Réponse attendue",
       "en": "Reply expected"
+    }
+  },
+  "documents": {
+    "suivi_des_affaires": {
+      "fr": "Suivi des affaires",
+      "en": "Case tracking"
+    },
+    "suivi_des_entretiens": {
+      "fr": "Suivi des entretiens périodiques",
+      "en": "Periodic maintenance tracking"
+    },
+    "edite_le": {
+      "fr": "Édité le {date}",
+      "en": "Issued on {date}"
+    },
+    "affaire_non_fermee": {
+      "fr": "affaire non fermée",
+      "en": "open case"
+    },
+    "affaires_non_fermees": {
+      "fr": "affaires non fermées",
+      "en": "open cases"
+    },
+    "plus_de_90_jours": {
+      "fr": "de plus de 90 jours",
+      "en": "over 90 days old"
+    },
+    "affaire_fusionnee": {
+      "fr": "affaire fusionnée",
+      "en": "merged case"
+    },
+    "affaires_fusionnees": {
+      "fr": "affaires fusionnées",
+      "en": "merged cases"
+    },
+    "par_categorie": {
+      "fr": "Par catégorie",
+      "en": "By category"
+    },
+    "par_batiment": {
+      "fr": "Par bâtiment",
+      "en": "By block"
+    },
+    "age": {
+      "fr": "Âge",
+      "en": "Age"
+    },
+    "ouverte_le": {
+      "fr": "Ouverte le",
+      "en": "Opened on"
+    },
+    "affaire": {
+      "fr": "Affaire",
+      "en": "Case"
+    },
+    "categorie": {
+      "fr": "Catégorie",
+      "en": "Category"
+    },
+    "age_jours": {
+      "fr": "{jours} j",
+      "en": "{jours} d"
+    },
+    "perimetre": {
+      "fr": "Périmètre : {perimetre}",
+      "en": "Scope: {perimetre}"
+    },
+    "aucune_affaire_ouverte": {
+      "fr": "Aucune affaire ouverte.",
+      "en": "No open cases."
     }
   }
 }

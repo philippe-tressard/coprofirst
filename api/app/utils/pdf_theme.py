@@ -37,12 +37,12 @@ PALETTE_CSS = """\
 REMISE_A_ZERO_CSS = "* { box-sizing: border-box; margin: 0; padding: 0; }\n"
 
 
-def document_html(titre: str, css: str, corps: str) -> str:
+def document_html(titre: str, css: str, corps: str, *, langue: str = "fr") -> str:
     """PURE. Le squelette d'un document imprimable autonome — CSS en ligne, rien à
     récupérer. Écrit une fois (#2949) : le compte rendu d'un point conseil et le
-    rapport du suivi des affaires le recopiaient."""
+    rapport du suivi des affaires le recopiaient. `langue` : celle du document (#3298)."""
     return (
-        f"<!doctype html><html lang='fr'><head><meta charset='utf-8'><title>{titre}</title>"
+        f"<!doctype html><html lang='{langue}'><head><meta charset='utf-8'><title>{titre}</title>"
         f"<style>{css}</style></head><body>{corps}</body></html>"
     )
 
