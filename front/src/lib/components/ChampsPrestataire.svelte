@@ -32,6 +32,7 @@
 		type FormulairePrestataire,
 	} from '#lib/prestataires.ts';
 	import { sectionPresente, type Etat } from '#lib/entites/types.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let prestForm: FormulairePrestataire;
 	export let prestContacts: ContactSaisi[] = [];
@@ -54,7 +55,7 @@
       l'entreprise et lesquels la décrivent. -->
 <!--  ══ 1. NOM ══ La section n'a pas de titre : le champ porte le sien, comme
       sur les dix autres écrans (12/09/2026). Voir `ChampsContrat`. -->
-<SectionTitre id={idNom} libelle="Nom" bind:valeur={prestForm.nom} />
+<SectionTitre id={idNom} libelle={$t('Nom')} bind:valeur={prestForm.nom} />
 
 <!--  🔴 LES SECTIONS STANDARD (24/09/2026, signalé à l'écran : « Prendre exemple
       sur l'UX d'Affaires »). « L'entreprise » et « Contact » n'étaient pas au
@@ -65,7 +66,7 @@
 <!--  ══ 2. CATÉGORIE ══ Le type d'entreprise. -->
 {#if sectionPresente(PRESTATAIRE, etat, 'nature')}
 	<SectionFormulaire
-		titre="Catégorie"
+		titre={$t('Catégorie')}
 		pliable={pliageDe(PRESTATAIRE, 'nature')}
 		requis={requisDe(PRESTATAIRE, 'nature')}
 		rempli={!!prestForm.type_prestataire}
@@ -74,10 +75,14 @@
 		<!--  🔴 Six entrées portant chacune une description : c'est le cas qui a
 		      fait donner un sous-texte à `Pastille` (#491, seuil arbitré à 6). -->
 		<ChoixPastilles
-			options={typesPrestataire}
+			options={typesPrestataire.map((o) => ({
+				...o,
+				label: $t(o.label),
+				desc: o.desc && $t(o.desc),
+			}))}
 			bind:valeur={prestForm.type_prestataire}
 			tous={false}
-			libelle="Catégorie"
+			libelle={$t('Catégorie')}
 			avecDetail
 		/>
 	</SectionFormulaire>
@@ -101,7 +106,7 @@
       qu'un placeholder, qui disparaît dès qu'on tape. -->
 {#if sectionPresente(PRESTATAIRE, etat, 'intervenant')}
 	<SectionFormulaire
-		titre="Contacts"
+		titre={$t('Contacts')}
 		pliable={pliageDe(PRESTATAIRE, 'intervenant')}
 		requis={requisDe(PRESTATAIRE, 'intervenant')}
 		rempli={prestContacts.some(contactRenseigne)}
@@ -109,40 +114,44 @@
 			!!prestForm.adresse?.trim() ||
 			prestContacts.some(contactRenseigne)}
 		resume={prestContacts.filter(contactRenseigne).length
-			? `${prestContacts.filter(contactRenseigne).length} contact(s)`
-			: 'aucun'}
+			? $t('{n} contact(s)', { n: prestContacts.filter(contactRenseigne).length })
+			: $t('aucun')}
 	>
 		<label class="field">
-			E-mail de l’entreprise<input type="email" bind:value={prestForm.email} />
+			{$t('E-mail de l’entreprise')}<input type="email" bind:value={prestForm.email} />
 		</label>
 		<!--  L'adresse de l'entreprise, facultative (#1327) : plusieurs lignes, comme
 		      on l'écrit sur une enveloppe. -->
 		<label class="field">
-			Adresse de l’entreprise<textarea rows="2" bind:value={prestForm.adresse}></textarea>
+			{$t('Adresse de l’entreprise')}<textarea rows="2" bind:value={prestForm.adresse}></textarea>
 		</label>
 		{#each prestContacts as _contact, i (_contact)}
 			<div class="contact">
 				<!--  Deux lignes, demandées à l'écran (#1229) : QUI, puis COMMENT le
 				      joindre. La grille auto-fit les répartissait au hasard de la largeur. -->
 				<div class="form-grid">
-					<label class="field">Prénom<input bind:value={prestContacts[i].prenom} /></label>
-					<label class="field">Nom<input bind:value={prestContacts[i].nom} /></label>
-					<label class="field">Fonction<input bind:value={prestContacts[i].fonction} /></label>
+					<label class="field">{$t('Prénom')}<input bind:value={prestContacts[i].prenom} /></label>
+					<label class="field">{$t('Nom')}<input bind:value={prestContacts[i].nom} /></label>
+					<label class="field">
+						{$t('Fonction')}<input bind:value={prestContacts[i].fonction} />
+					</label>
 				</div>
 				<div class="form-grid">
-					<label class="field">Téléphone<input bind:value={prestContacts[i].telephone} /></label>
 					<label class="field">
-						E-mail<input type="email" bind:value={prestContacts[i].email} />
+						{$t('Téléphone')}<input bind:value={prestContacts[i].telephone} />
+					</label>
+					<label class="field">
+						{$t('E-mail')}<input type="email" bind:value={prestContacts[i].email} />
 					</label>
 				</div>
 				{#if prestContacts.length > 1}
 					<button
 						type="button"
 						class="btn btn-sm btn-outline btn-retirer"
-						aria-label="Retirer ce contact"
+						aria-label={$t('Retirer ce contact')}
 						on:click={() => (prestContacts = prestContacts.filter((_, j) => j !== i))}
 					>
-						− Retirer
+						{$t('− Retirer')}
 					</button>
 				{/if}
 			</div>
@@ -152,7 +161,7 @@
 			class="btn btn-sm btn-outline"
 			on:click={() => (prestContacts = [...prestContacts, contactVide()])}
 		>
-			+ Nouveau contact
+			{$t('+ Nouveau contact')}
 		</button>
 	</SectionFormulaire>
 {/if}
@@ -164,7 +173,7 @@
 	<SectionDescription
 		idPrefixe={idNom}
 		pliable={pliageDe(PRESTATAIRE, 'description')}
-		placeholder="Horaires, modalités d’intervention, particularités…"
+		placeholder={$t('Horaires, modalités d’intervention, particularités…')}
 		bind:valeur={prestForm.description}
 		assistant={contexteAssistant('prestataire', {
 			Catégorie: prestForm.type_prestataire,

@@ -23,6 +23,7 @@
 	import { fmtNombre, fmtOctets } from '#lib/utils.ts';
 	import { LIBELLE_TACHE } from '#lib/taches.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	let constat: ConstatConservation | null = null;
 	let chargement = true;
@@ -43,41 +44,48 @@
 
 	/** « (1 absente du disque) » — une référence en base sans fichier, dite et non pesée. */
 	function absentes(n: number): string {
-		return n ? ` (${fmtNombre(n)} ${n > 1 ? 'absentes' : 'absente'} du disque)` : '';
+		return n
+			? ` (${$tn('{n} absente du disque', '{n} absentes du disque', n, { n: fmtNombre(n) })})`
+			: '';
 	}
 	/** Les durées et leur fondement, une ligne par type rencontré. */
 	$: fondements = [...new Map(echeances.map((e) => [e.type, e])).values()];
 </script>
 
 <section class="card config-section" id="conservation-affaires">
-	<SectionFormulaire titre={LIBELLE_TACHE.conservation_affaires} icone="archive" />
+	<SectionFormulaire titre={$t(LIBELLE_TACHE.conservation_affaires)} icone="archive" />
 	<p class="muted">
-		Une affaire close est gardée un nombre d’exercices complets selon sa catégorie. À l’échéance,
-		elle perdra ses pièces jointes, archivées sur le PC, et ses auteurs&nbsp;; son texte restera, et
-		le carnet d’entretien avec lui.
+		{$t(
+			'Une affaire close est gardée un nombre d’exercices complets selon sa catégorie. À l’échéance, elle perdra ses pièces jointes, archivées sur le PC, et ses auteurs ; son texte restera, et le carnet d’entretien avec lui.',
+		)}
 	</p>
 	{#if constat}
 		<p class="aide">
 			{#if constat.application_active}
-				Appliquée chaque nuit&nbsp;: une affaire échue perd ses pièces jointes, archivées puis
-				copiées sur le PC par la sauvegarde hors site, et ses auteurs.
+				{$t(
+					'Appliquée chaque nuit : une affaire échue perd ses pièces jointes, archivées puis copiées sur le PC par la sauvegarde hors site, et ses auteurs.',
+				)}
 			{:else}
-				Constat seul&nbsp;: rien n’est archivé ni retiré tant que «&nbsp;Conservation des
-				affaires&nbsp;» n’est pas activée dans
-				<a href="/admin?onglet=services">Administration › Services</a>.
+				{$t(
+					'Constat seul : rien n’est archivé ni retiré tant que « {tache} » n’est pas activée dans',
+					{
+						tache: $t(LIBELLE_TACHE.conservation_affaires),
+					},
+				)}
+				<a href="/admin?onglet=services">{$t('Administration › Services')}</a>.
 			{/if}
-			L’exercice {constat.mois_debut_exercice
-				? 'suit le mois de début de la fiche copropriété'
-				: 'est l’année civile'}.
+			{constat.mois_debut_exercice
+				? $t('L’exercice suit le mois de début de la fiche copropriété.')
+				: $t('L’exercice est l’année civile.')}
 		</p>
 		{#if constat.application_active}
 			{#if constat.politique_annonce}
-				<p class="aide">La politique de confidentialité annonce ces durées.</p>
+				<p class="aide">{$t('La politique de confidentialité annonce ces durées.')}</p>
 			{:else}
 				<div class="alert alert-error" role="alert">
-					La politique de confidentialité n’annonce pas ces durées&nbsp;: son texte a été modifié.
-					Ajoutez la phrase à la rubrique «&nbsp;Durée de conservation&nbsp;» avant la première
-					échéance.
+					{$t(
+						'La politique de confidentialité n’annonce pas ces durées : son texte a été modifié. Ajoutez la phrase à la rubrique « Durée de conservation » avant la première échéance.',
+					)}
 				</div>
 			{/if}
 		{/if}
@@ -87,18 +95,18 @@
 		{chargement}
 		{erreur}
 		vide={echeances.length === 0}
-		titreVide="Aucune affaire close"
-		messageVide="Aucune affaire close n’a encore d’échéance."
+		titreVide={$t('Aucune affaire close')}
+		messageVide={$t('Aucune affaire close n’a encore d’échéance.')}
 	>
 		<div class="table-wrap">
 			<table class="table">
 				<thead>
 					<tr>
-						<th>Échéance</th>
-						<th>Type</th>
-						<th>Closes en</th>
-						<th class="nombre">Affaires</th>
-						<th class="nombre">Pièces jointes</th>
+						<th>{$t('Échéance')}</th>
+						<th>{$t('Type')}</th>
+						<th>{$t('Closes en')}</th>
+						<th class="nombre">{$t('Affaires')}</th>
+						<th class="nombre">{$t('Pièces jointes')}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -121,27 +129,31 @@
 		<ul class="aide fondements">
 			{#each fondements as f (f.type)}
 				<li>
-					<strong>{f.libelle}</strong>&nbsp;: {fmtNombre(f.exercices)} exercices après la clôture{SEPARATEUR.tiret}{f.fondement}.
+					<strong>{f.libelle}</strong>&nbsp;: {$t('{n} exercices après la clôture', {
+						n: fmtNombre(f.exercices),
+					})}{SEPARATEUR.tiret}{f.fondement}.
 				</li>
 			{/each}
 		</ul>
 	</EtatListe>
 
 	{#if archives.length}
-		<SectionFormulaire titre="Archives produites" icone="archive" />
+		<SectionFormulaire titre={$t('Archives produites')} icone="archive" />
 		<p class="aide">
-			Le serveur garde une archive {fmtNombre(constat?.delai_retrait_jours)} jours après sa copie sur
-			le PC, puis la retire&nbsp;; le PC les garde toutes.
+			{$t(
+				'Le serveur garde une archive {n} jours après sa copie sur le PC, puis la retire ; le PC les garde toutes.',
+				{ n: fmtNombre(constat?.delai_retrait_jours) },
+			)}
 		</p>
 		<div class="table-wrap">
 			<table class="table">
 				<thead>
 					<tr>
-						<th>Archive</th>
-						<th class="nombre">Affaires</th>
-						<th class="nombre">Pièces jointes</th>
-						<th>Produite le</th>
-						<th>Sur le PC</th>
+						<th>{$t('Archive')}</th>
+						<th class="nombre">{$t('Affaires')}</th>
+						<th class="nombre">{$t('Pièces jointes')}</th>
+						<th>{$t('Produite le')}</th>
+						<th>{$t('Sur le PC')}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -151,7 +163,7 @@
 								{a.libelle}{SEPARATEUR.point}{a.exercice}
 								{#if !a.retiree_le}
 									<a class="telecharger" href={conservation.archiveUrl(a.id)} download={a.nom}>
-										Télécharger
+										{$t('Télécharger')}
 									</a>
 								{/if}
 							</td>
@@ -160,11 +172,13 @@
 							<td>{fmtDatetime(a.cree_le)}</td>
 							<td>
 								{#if a.copiee_le}
-									Copiée le {fmtDate(a.copiee_le)}{#if a.retiree_le}<span class="muted">
-											{SEPARATEUR.point}retirée du serveur
+									{$t('Copiée le {date}', { date: fmtDate(a.copiee_le) })}{#if a.retiree_le}<span
+											class="muted"
+										>
+											{SEPARATEUR.point}{$t('retirée du serveur')}
 										</span>{/if}
 								{:else}
-									<span class="muted">En attente de la sauvegarde hors site</span>
+									<span class="muted">{$t('En attente de la sauvegarde hors site')}</span>
 								{/if}
 							</td>
 						</tr>

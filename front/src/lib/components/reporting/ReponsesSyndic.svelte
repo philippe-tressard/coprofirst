@@ -17,6 +17,7 @@
 	import { fmtDatetime } from '#lib/date.ts';
 	import { essayer } from '#lib/chargement.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	let reponses: ReponseRelance[] = [];
 	//  Une ligne discrète, pas un second bandeau : l'écran reste juste sans cet
@@ -35,10 +36,13 @@
 	<EtatListe compact {erreur} />
 {:else if reponses.length}
 	<section class="report-card">
-		<h3 class="rep-titre">&#x1F4E8; Réponses du syndic aux relances</h3>
+		<h3 class="rep-titre">{$t('📨 Réponses du syndic aux relances')}</h3>
 		<p class="rep-aide">
-			Ces réponses portent sur <strong>plusieurs dossiers à la fois</strong> : elles ne sont volontairement
-			ajoutées à aucun fil. À reporter dans les affaires concernées.
+			{$t('Ces réponses portent sur')}
+			<strong>{$t('plusieurs dossiers à la fois')}</strong>
+			{$t(
+				': elles ne sont volontairement ajoutées à aucun fil. À reporter dans les affaires concernées.',
+			)}
 		</p>
 		{#each reponses as rep (rep.id)}
 			<article class="rep-carte">
@@ -48,14 +52,14 @@
 				</header>
 				{#if rep.tickets.length}
 					<p class="rep-tickets">
-						Relance portant sur&nbsp;: {#each rep.tickets as num, i (num)}<span
+						{$t('Relance portant sur')}&nbsp;: {#each rep.tickets as num, i (num)}<span
 								class="badge badge-gray"
 							>
 								#{num}
 							</span>{#if i < rep.tickets.length - 1}&nbsp;{/if}{/each}
 					</p>
 				{/if}
-				<p class="rep-texte">{rep.contenu || '(message sans texte lisible)'}</p>
+				<p class="rep-texte">{rep.contenu || $t('(message sans texte lisible)')}</p>
 			</article>
 		{/each}
 	</section>

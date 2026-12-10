@@ -30,6 +30,7 @@
 		abreviationDe,
 		type FormulaireEquipement,
 	} from '#lib/equipements.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let form: FormulaireEquipement;
 	/** Création ou correction : la déclaration en tire les sections présentes. */
@@ -47,34 +48,39 @@
 
 <div class="fiche">
 	<div>
-		<SectionTitre {id} libelle="Libellé" bind:valeur={form.libelle} maxlength={80} />
+		<SectionTitre {id} libelle={$t('Libellé')} bind:valeur={form.libelle} maxlength={80} />
 		<p class="aide code">
 			{#if code}
-				Code <code>{code}</code>{SEPARATEUR.tiret}non modifiable : il est enregistré dans les
-				contrats, les affaires et les prestataires.
+				{$t('Code')} <code>{code}</code>{SEPARATEUR.tiret}{$t(
+					'non modifiable : il est enregistré dans les contrats, les affaires et les prestataires.',
+				)}
 			{:else if codePropose}
-				Code <code>{codePropose}</code>{SEPARATEUR.tiret}déduit du libellé, figé à l’enregistrement.
+				{$t('Code')} <code>{codePropose}</code>{SEPARATEUR.tiret}{$t(
+					'déduit du libellé, figé à l’enregistrement.',
+				)}
 			{/if}
 		</p>
 
 		{#if sectionPresente(EQUIPEMENT, etat, 'nature')}
 			<SectionFormulaire
-				titre="Icône et abréviation"
+				titre={$t('Icône et abréviation')}
 				pliable={pliageDe(EQUIPEMENT, 'nature')}
 				requis={requisDe(EQUIPEMENT, 'nature')}
 				rempli={!!form.icone}
 				resume={abreviationDe(form)}
 			>
-				<GrilleIcones icones={ICONES_EQUIPEMENT} bind:valeur={form.icone} libelle="Icône" />
+				<GrilleIcones icones={ICONES_EQUIPEMENT} bind:valeur={form.icone} libelle={$t('Icône')} />
 				<label class="field abreviation">
-					Abréviation<input
+					{$t('Abréviation')}<input
 						bind:value={form.abreviation}
 						maxlength={ABREVIATION_MAX}
-						placeholder={abreviationDe({ abreviation: null, libelle: form.libelle || 'Autre' })}
+						placeholder={abreviationDe({ abreviation: null, libelle: form.libelle || $t('Autre') })}
 					/>
 					<span class="aide">
-						Le mot de la gouttière des cartes, en capitales{SEPARATEUR.tiret}{ABREVIATION_MAX}
-						caractères au plus. Vide, c’est le début du libellé.
+						{$t('Le mot de la gouttière des cartes, en capitales')}{SEPARATEUR.tiret}{$t(
+							'{n} caractères au plus. Vide, c’est le début du libellé.',
+							{ n: ABREVIATION_MAX },
+						)}
 					</span>
 				</label>
 			</SectionFormulaire>
@@ -82,17 +88,18 @@
 
 		{#if sectionPresente(EQUIPEMENT, etat, 'perimetre')}
 			<SectionFormulaire
-				titre="Périmètres concernés"
+				titre={$t('Périmètres concernés')}
 				pliable={pliageDe(EQUIPEMENT, 'perimetre')}
 				requis={requisDe(EQUIPEMENT, 'perimetre')}
 				rempli={form.perimetres.length > 0}
 				valeurModifiee={form.perimetres.length > 0}
-				resume={perimetresChoisis || 'aucun'}
+				resume={perimetresChoisis || $t('aucun')}
 			>
 				<PerimetrePicker bind:value={form.perimetres} titre="" requis={false} />
 				<p class="aide">
-					Où se trouve l’équipement. Dans une affaire, choisir l’un propose l’autre, jamais à la
-					place d’un choix déjà fait.
+					{$t(
+						'Où se trouve l’équipement. Dans une affaire, choisir l’un propose l’autre, jamais à la place d’un choix déjà fait.',
+					)}
 				</p>
 			</SectionFormulaire>
 		{/if}
@@ -104,7 +111,7 @@
 				requis={requisDe(EQUIPEMENT, 'description')}
 				rempli={!!form.description.trim()}
 				valeurModifiee={!!form.description.trim()}
-				resume={form.description.trim() ? 'renseignée' : 'aucune'}
+				resume={form.description.trim() ? $t('renseignée') : $t('aucune')}
 				pour="{id}-description"
 			>
 				<div class="field">
@@ -115,22 +122,22 @@
 
 		{#if sectionPresente(EQUIPEMENT, etat, 'mise_en_avant')}
 			<SectionFormulaire
-				titre="Ordre"
+				titre={$t('Ordre')}
 				pliable={pliageDe(EQUIPEMENT, 'mise_en_avant')}
 				requis={requisDe(EQUIPEMENT, 'mise_en_avant')}
 				rempli
-				resume="rang {form.ordre}"
+				resume={$t('rang {n}', { n: form.ordre })}
 				pour="{id}-ordre"
 			>
 				<div class="field largeur-saisie">
 					<input id="{id}-ordre" type="number" bind:value={form.ordre} />
 				</div>
-				<p class="aide">Les plus petits d’abord, dans les listes où l’on choisit.</p>
+				<p class="aide">{$t('Les plus petits d’abord, dans les listes où l’on choisit.')}</p>
 			</SectionFormulaire>
 		{/if}
 	</div>
 
-	<aside class="apercu" aria-label="Aperçu">
+	<aside class="apercu" aria-label={$t('Aperçu')}>
 		<ApercuEquipement {form} />
 		<slot name="usages" />
 	</aside>

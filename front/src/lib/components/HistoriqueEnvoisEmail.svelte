@@ -11,6 +11,7 @@
 	import type { EnvoiEmail } from '#lib/api/index.ts';
 	import { fmtDatetimeShort as fmt } from '#lib/date.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let historique: EnvoiEmail[] = [];
 	export let chargement = true;
@@ -19,24 +20,28 @@
 </script>
 
 <hr class="separateur-section" />
-<h3 class="titre-historique">📬 Historique des envois</h3>
+<h3 class="titre-historique">{$t('📬 Historique des envois')}</h3>
 <p class="muted intro-historique">
-	10 derniers emails envoyés (ou tentatives). Purgé automatiquement après 90 jours.
+	{$t('10 derniers emails envoyés (ou tentatives). Purgé automatiquement après 90 jours.')}
 </p>
 {#if chargement || erreur || historique.length === 0}
 	<EtatListe
 		{chargement}
 		{erreur}
 		vide={historique.length === 0}
-		titreErreur="Impossible d’afficher l’historique d’envoi"
-		titreVide="Aucun e-mail envoyé"
-		messageVide="L'historique est vide."
+		titreErreur={$t('Impossible d’afficher l’historique d’envoi')}
+		titreVide={$t('Aucun e-mail envoyé')}
+		messageVide={$t("L'historique est vide.")}
 	/>
 {:else}
 	<div class="card carte-historique">
 		<table class="table table-historique">
 			<thead class="sticky-head">
-				<tr><th>Date</th><th>Template</th><th>Destinataire</th><th>Sujet</th><th>Statut</th></tr>
+				<tr>
+					<th>{$t('Date')}</th><th>{$t('Template')}</th><th>{$t('Destinataire')}</th><th>
+						{$t('Sujet')}
+					</th><th>{$t('Statut')}</th>
+				</tr>
 			</thead>
 			<tbody>
 				{#each historique as h (h.id)}
@@ -50,7 +55,9 @@
 							{:else if h.statut === 'erreur'}<span class="badge badge-red" title={h.erreur ?? ''}>
 									✗
 								</span>
-							{:else}<span class="badge badge-gray" title={h.erreur ?? ''}>ignoré</span>{/if}
+							{:else}<span class="badge badge-gray" title={h.erreur ?? ''}>
+									{$t('ignoré')}
+								</span>{/if}
 						</td>
 					</tr>
 				{/each}

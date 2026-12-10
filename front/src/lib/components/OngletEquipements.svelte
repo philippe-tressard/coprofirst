@@ -62,7 +62,7 @@
 		} catch (e) {
 			//  Un écran d'administration qui dirait « aucun équipement » faute de
 			//  les avoir lus inviterait à recréer ce qui existe (#816).
-			erreur = messageErreur(e, 'Chargement impossible');
+			erreur = messageErreur(e, $t('Chargement impossible'));
 		} finally {
 			chargement = false;
 		}
@@ -108,7 +108,7 @@
 				...chargeEquipement(nouveau, estDefaut),
 			}));
 			await rechargerEquipements();
-		}, 'Équipement ajouté');
+		}, $t('Équipement ajouté'));
 		enregistrement = false;
 		if (!ok) return;
 		creationOuverte = false;
@@ -133,7 +133,7 @@
 		const ok = await tenter(async () => {
 			await equipementsApi.update(id, chargeEquipement(form, estDefaut));
 			await rechargerEquipements();
-		}, 'Équipement enregistré');
+		}, $t('Équipement enregistré'));
 		enregistrement = false;
 		if (ok) editId = null;
 	}
@@ -151,10 +151,14 @@
 	}
 
 	async function supprimer(e: Equipement) {
-		await confirmerPuis(SUPPRESSION(`L’équipement « ${e.libelle} »`), 'Supprimé', async () => {
-			await equipementsApi.remove(e.id);
-			await rechargerEquipements();
-		});
+		await confirmerPuis(
+			SUPPRESSION($t('L’équipement « {libelle} »', { libelle: e.libelle })),
+			$t('Supprimé'),
+			async () => {
+				await equipementsApi.remove(e.id);
+				await rechargerEquipements();
+			},
+		);
 	}
 </script>
 
@@ -164,7 +168,7 @@
 <div class="actions-onglet">
 	<BoutonNouveau
 		ouvert={creationOuverte}
-		libelle={EQUIPEMENT.libelleNouveau}
+		libelle={$t(EQUIPEMENT.libelleNouveau)}
 		on:basculer={ouvrirCreation}
 	/>
 </div>
@@ -173,13 +177,13 @@
 	<ChampRecherche
 		id="recherche-equipements"
 		bind:valeur={recherche}
-		placeholder="Ascenseur, chauffage…"
-		dans="le libellé, le code, l’abréviation"
+		placeholder={$t('Ascenseur, chauffage…')}
+		dans={$t('le libellé, le code, l’abréviation')}
 	/>
 </ReglagesListe>
 
 {#if creationOuverte}
-	<FormulaireCreation titre={EQUIPEMENT.libelleNouveau}>
+	<FormulaireCreation titre={$t(EQUIPEMENT.libelleNouveau)}>
 		<form on:submit|preventDefault={creer}>
 			<ChampsEquipement bind:form={nouveau} etat="creation" />
 			<PiedFormulaire
@@ -196,15 +200,15 @@
 		{chargement}
 		{erreur}
 		vide={liste.length === 0}
-		titreErreur="Impossible d’afficher les équipements"
-		titreVide={recherche ? 'Aucun équipement ne correspond' : 'Aucun équipement'}
-		messageVide="Ajoutez-en un : contrats et affaires le proposeront aussitôt."
+		titreErreur={$t('Impossible d’afficher les équipements')}
+		titreVide={recherche ? $t('Aucun équipement ne correspond') : $t('Aucun équipement')}
+		messageVide={$t('Ajoutez-en un : contrats et affaires le proposeront aussitôt.')}
 	/>
 {:else}
 	<ListeEtArchives
 		{liste}
-		titreVideCourant="Aucun équipement proposé à la saisie"
-		messageVideCourant="Les équipements retirés sont rangés ci-dessous."
+		titreVideCourant={$t('Aucun équipement proposé à la saisie')}
+		messageVideCourant={$t('Les équipements retirés sont rangés ci-dessous.')}
 		let:items
 	>
 		{#each items as e (e.id)}

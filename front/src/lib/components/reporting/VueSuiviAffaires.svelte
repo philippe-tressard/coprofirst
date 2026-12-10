@@ -96,6 +96,7 @@
 	import BilanVisites from './BilanVisites.svelte';
 	import VisitesRealisees from './VisitesRealisees.svelte';
 	import { MODES_SUIVI } from '#lib/reporting.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/**  `suivi`, `entretien` ou `relance` — `?vue=relance` (l'alerte du tableau de
 	 *   bord) ouvre le troisième, `?vue=periodique` le deuxième. */
@@ -138,18 +139,19 @@
 
 	async function ecarter(ids: number[]) {
 		const ok = await confirmer({
-			titre: 'Ne pas fusionner',
-			message:
+			titre: $t('Ne pas fusionner'),
+			message: $t(
 				'Ces affaires gardent chacune leur suivi et leur compte rendu ; elles ne seront plus rassemblées, et leur fusion ne sera plus proposée — ni ici, ni à la clôture. Leur historique le dira.',
-			libelleConfirmer: 'Ne pas fusionner',
+			),
+			libelleConfirmer: $t('Ne pas fusionner'),
 		});
 		if (!ok) return;
 		try {
 			await suiviApi.fusions.ecarter(ids);
-			toast('success', 'Fusion écartée');
+			toast('success', $t('Fusion écartée'));
 			await relire();
 		} catch (e) {
-			toast('error', messageErreur(e, 'Impossible d’écarter la fusion'));
+			toast('error', messageErreur(e, $t('Impossible d’écarter la fusion')));
 		}
 	}
 
@@ -175,7 +177,7 @@
 		try {
 			suivi = await suiviApi.lire(m, point);
 		} catch (e) {
-			erreur = messageErreur(e, 'Chargement impossible');
+			erreur = messageErreur(e, $t('Chargement impossible'));
 		} finally {
 			enCours = false;
 		}
@@ -216,7 +218,7 @@
 		try {
 			suivi = await suiviApi.lire(releve, avecPoint);
 		} catch (e) {
-			toast('error', messageErreur(e, 'Rechargement impossible'));
+			toast('error', messageErreur(e, $t('Rechargement impossible')));
 		}
 	}
 
@@ -225,12 +227,9 @@
 		try {
 			const { rediges } = await suiviApi.resumer();
 			await relire();
-			toast(
-				'success',
-				`✨ ${rediges} affaire${rediges > 1 ? 's' : ''} résumée${rediges > 1 ? 's' : ''}`,
-			);
+			toast('success', $tn('✨ {n} affaire résumée', '✨ {n} affaires résumées', rediges));
 		} catch (e) {
-			toast('error', messageErreur(e, 'Résumé impossible'));
+			toast('error', messageErreur(e, $t('Résumé impossible')));
 		} finally {
 			redaction = false;
 		}
@@ -253,7 +252,7 @@
 			const nom = entretien ? 'suivi-des-entretiens-periodiques' : 'suivi-des-affaires';
 			enregistrerFichier(pdf, `${nom}-${suivi?.jour ?? ''}.pdf`);
 		} catch (e) {
-			toast('error', messageErreur(e, 'Export PDF impossible'));
+			toast('error', messageErreur(e, $t('Export PDF impossible')));
 		} finally {
 			exportEnCours = false;
 		}
@@ -269,13 +268,19 @@
 			on:click={resumer}
 			disabled={redaction}
 			aria-busy={redaction}
-			title="L’assistant résume en une ou deux phrases chaque affaire nouvelle ou qui a évolué depuis son dernier résumé"
+			title={$t(
+				'L’assistant résume en une ou deux phrases chaque affaire nouvelle ou qui a évolué depuis son dernier résumé',
+			)}
 		>
 			<IconeIA enCours={redaction} />
-			{redaction ? 'Rédaction…' : `Résumer ${aResumer} affaire${aResumer > 1 ? 's' : ''}`}
+			{redaction ? $t('Rédaction…') : $tn('Résumer {n} affaire', 'Résumer {n} affaires', aResumer)}
 		</button>
 	{/if}
-	<SelecteurMode libelle="Mode du suivi des affaires" options={MODES_SUIVI} bind:valeur={mode} />
+	<SelecteurMode
+		libelle={$t('Mode du suivi des affaires')}
+		options={MODES_SUIVI.map((o) => ({ ...o, libelle: $t(o.libelle) }))}
+		bind:valeur={mode}
+	/>
 </div>
 
 {#if entretien}
@@ -287,11 +292,11 @@
 		chargement={enCours}
 		{erreur}
 		vide={!suivi || suivi.total === 0}
-		titreErreur="Impossible d’afficher le suivi"
-		titreVide={entretien ? 'Aucun entretien périodique en cours' : 'Aucune affaire ouverte'}
+		titreErreur={$t('Impossible d’afficher le suivi')}
+		titreVide={entretien ? $t('Aucun entretien périodique en cours') : $t('Aucune affaire ouverte')}
 		messageVide={entretien
-			? 'Toutes les visites d’entretien sont faites ou annulées.'
-			: 'Toutes les affaires sont résolues ou annulées.'}
+			? $t('Toutes les visites d’entretien sont faites ou annulées.')
+			: $t('Toutes les affaires sont résolues ou annulées.')}
 	/>
 	{#if entretien && !enCours}
 		<VisitesRealisees {visites} />
@@ -302,23 +307,24 @@
 			<div class="kpi-card">
 				<div class="kpi-value">{fmtNombre(suivi.total)}</div>
 				<div class="kpi-label">
-					{entretien ? 'entretien' : 'affaire'}{suivi.total > 1 ? 's' : ''} non
-					{entretien ? 'clos' : 'fermée'}{suivi.total > 1 ? 's' : ''}
+					{entretien
+						? $tn('entretien non clos', 'entretiens non clos', suivi.total)
+						: $tn('affaire non fermée', 'affaires non fermées', suivi.total)}
 				</div>
 			</div>
 			<div class="kpi-card" class:kpi-alert={suivi.anciennes > 0}>
 				<div class="kpi-value">{fmtNombre(suivi.anciennes)}</div>
-				<div class="kpi-label">de plus de 90 jours</div>
+				<div class="kpi-label">{$t('de plus de 90 jours')}</div>
 			</div>
 			<div class="kpi-card">
 				<div class="kpi-value">{fmtNombre(suivi.fusionnees)}</div>
 				<div class="kpi-label">
-					affaire{suivi.fusionnees > 1 ? 's' : ''} fusionnée{suivi.fusionnees > 1 ? 's' : ''}
+					{$tn('affaire fusionnée', 'affaires fusionnées', suivi.fusionnees)}
 				</div>
 			</div>
 		</div>
-		<BarresCroisees titre="Par catégorie" barres={suivi.par_categorie} />
-		<BarresCroisees titre="Par bâtiment" barres={suivi.par_batiment} />
+		<BarresCroisees titre={$t('Par catégorie')} barres={suivi.par_categorie} />
+		<BarresCroisees titre={$t('Par bâtiment')} barres={suivi.par_batiment} />
 	</div>
 
 	{#if mode === 'relance'}

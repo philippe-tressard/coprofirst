@@ -23,6 +23,7 @@
 	import { CLASSES_RELEVE, VERDICTS_RELEVE } from '#lib/courriels-affaires.ts';
 	import type { TonVerdict } from '#lib/journal-verdicts.ts';
 	import { lienTicket } from '#lib/tickets.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	function verdictDe(r: CourrielReleve): { libelle: string; ton: TonVerdict } {
 		const statut = r.a_classer?.statut;
@@ -50,7 +51,7 @@
 			releves = journal.messages;
 			limite = journal.limite;
 		} catch (e) {
-			erreur = messageErreur(e, 'Chargement impossible');
+			erreur = messageErreur(e, $t('Chargement impossible'));
 		} finally {
 			chargement = false;
 		}
@@ -58,16 +59,23 @@
 
 	$: entrees = releves.map((r): EntreeJournal => ({
 		cle: r.id,
-		titre: r.objet || '(sans objet)',
+		titre: r.objet || $t('(sans objet)'),
 		sousTitre: r.envoye_le
-			? `${r.expediteur} · envoyé le ${fmtDatetimeShort(r.envoye_le)}`
+			? $t('{expediteur} · envoyé le {date}', {
+					expediteur: r.expediteur,
+					date: fmtDatetimeShort(r.envoye_le),
+				})
 			: r.expediteur,
-		verdict: verdictDe(r).libelle,
+		//  Le verdict vient d'une table publiée, restée en français : traduit au rendu (#3301).
+		verdict: $t(verdictDe(r).libelle),
 		ton: verdictDe(r).ton,
 		date: r.releve_le,
 		texte: r.motif,
 		lien: r.ticket_id
-			? { href: lienTicket(r.ticket_id), libelle: `Affaire #${r.affaire}` }
+			? {
+					href: lienTicket(r.ticket_id),
+					libelle: $t('Affaire #{numero}', { numero: r.affaire ?? '' }),
+				}
 			: undefined,
 	}));
 
@@ -78,17 +86,21 @@
 	<EtatListe {chargement} {erreur} compact />
 {:else}
 	<p class="aide largeur-saisie">
-		Les {limite} derniers messages reçus à l'adresse des affaires, du plus récent au plus ancien. Un message
-		refusé n'est pas perdu : corrigez ce que le motif indique (le plus souvent le numéro d'affaire dans
-		l'objet), puis transférez-le de nouveau. Un message <strong>à classer</strong> vient d'un correspondant
-		connu sans désigner d'affaire : ouvrez-le pour le rattacher à une affaire, en créer une ou l'écarter.
+		{$t(
+			"Les {limite} derniers messages reçus à l'adresse des affaires, du plus récent au plus ancien. Un message refusé n'est pas perdu : corrigez ce que le motif indique (le plus souvent le numéro d'affaire dans l'objet), puis transférez-le de nouveau. Un message",
+			{ limite },
+		)}
+		<strong>{$t('à classer')}</strong>
+		{$t(
+			"vient d'un correspondant connu sans désigner d'affaire : ouvrez-le pour le rattacher à une affaire, en créer une ou l'écarter.",
+		)}
 	</p>
 	<JournalVerdicts
 		{entrees}
 		pliable
 		recharger={charger}
-		vide="Aucun message relevé pour l’instant."
-		libelleRecharger="Rafraîchir la liste des courriels"
+		vide={$t('Aucun message relevé pour l’instant.')}
+		libelleRecharger={$t('Rafraîchir la liste des courriels')}
 	>
 		<svelte:fragment slot="gestes" let:cle>
 			{@const message = enAttente.get(cle)}

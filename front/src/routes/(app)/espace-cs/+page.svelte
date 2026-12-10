@@ -32,8 +32,9 @@
 	import { accepterCommandeAcces, refuserCommandeAcces } from '#lib/commandes-acces.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
-	$: _pc = getPageConfig($configStore, 'espace-cs', defautsDePage('espace-cs'));
+	$: _pc = getPageConfig($configStore, 'espace-cs', defautsDePage('espace-cs'), $t);
 	$: _siteNom = $siteNomStore;
 
 	// -- Onglet -------------------------------------------------------------
@@ -55,7 +56,8 @@
 	$: trackTabView(onglet);
 
 	// -- Validations --------------------------------------------------------
-	let batimentsMap: Record<number, string> = {};
+	/** Le numéro de chaque bâtiment, par identifiant. */
+	let numerosBatiment: Record<number, string> = {};
 	let comptesEnAttente: User[] = [];
 	let commandesEnAttente: CommandeAccesEnAttente[] = [];
 	let loading = true;
@@ -96,9 +98,9 @@
 			//  commande en attente faisait tomber le rendu de l'onglet. La route
 			//  rend désormais `demandeur_nom`, `lot` et `batiment`.
 			commandesEnAttente = commandes;
-			batimentsMap = Object.fromEntries(batList.map((b) => [b.id, `Bât. ${b.numero}`]));
+			numerosBatiment = Object.fromEntries(batList.map((b) => [b.id, b.numero]));
 		} catch {
-			toast('error', 'Erreur de chargement');
+			toast('error', $t('Erreur de chargement'));
 		} finally {
 			loading = false;
 			marquerDonneesAffichees();
@@ -116,7 +118,10 @@
 	function openCSValidation(user: User) {
 		cvModal = user;
 		cvNewArrivant = false;
-		cvBatiment = user.batiment_id ? (batimentsMap[user.batiment_id] ?? '') : '';
+		//  La saisie part au serveur avec la validation (`validerCompte`) : elle reste en
+		//  français, la langue des envois de la copropriété — seul l'affichage se traduit (#3301).
+		const numero = user.batiment_id ? numerosBatiment[user.batiment_id] : undefined;
+		cvBatiment = numero ? `Bât. ${numero}` : '';
 		cvAncienResident = '';
 	}
 
@@ -153,7 +158,7 @@
 				});
 				comptesEnAttente = comptesEnAttente.filter((u) => u.id !== id);
 			},
-			decision === 'approuver' ? 'Compte approuvé' : 'Compte rejeté',
+			decision === 'approuver' ? $t('Compte approuvé') : $t('Compte rejeté'),
 		);
 	}
 	async function traiterCommande(id: number, decision: 'approuver' | 'rejeter') {
@@ -163,7 +168,7 @@
 				else if (!(await accepterCommandeAcces(id))) return;
 				commandesEnAttente = commandesEnAttente.filter((c) => c.id !== id);
 			},
-			decision === 'approuver' ? 'Commande approuvée' : 'Commande rejetée',
+			decision === 'approuver' ? $t('Commande approuvée') : $t('Commande rejetée'),
 		);
 	}
 </script>
@@ -174,7 +179,9 @@
 
 <ChargementPartiel
 	erreur={erreurReference}
-	consequence="Les numéros de bâtiment peuvent s'afficher « Bât. ? » — faute d'avoir pu les lire."
+	consequence={$t(
+		"Les numéros de bâtiment peuvent s'afficher « Bât. ? » — faute d'avoir pu les lire.",
+	)}
 />
 
 <!-- Onglets -->
@@ -192,19 +199,19 @@
 		<div class="kpi-row kpi-espaces">
 			<div class="kpi-card" class:kpi-alert={nbComptes > 0}>
 				<div class="kpi-value">{nbComptes}</div>
-				<div class="kpi-label">Compte(s) à valider</div>
+				<div class="kpi-label">{$t('Compte(s) à valider')}</div>
 			</div>
 			<div class="kpi-card" class:kpi-alert={nbCommandes > 0}>
 				<div class="kpi-value">{nbCommandes}</div>
-				<div class="kpi-label">Demande(s) d'accès</div>
+				<div class="kpi-label">{$t("Demande(s) d'accès")}</div>
 			</div>
 		</div>
 
 		<!-- Comptes en attente -->
 		<section class="largeur-saisie section-file">
-			<h2 class="titre-file">Comptes en attente de validation</h2>
+			<h2 class="titre-file">{$t('Comptes en attente de validation')}</h2>
 			{#if comptesEnAttente.length === 0}
-				<p class="text-muted-sm">Aucun compte en attente.</p>
+				<p class="text-muted-sm">{$t('Aucun compte en attente.')}</p>
 			{:else}
 				{#each comptesEnAttente as user (user.id)}
 					<div class="pending-row card" class:pending-row--edition={cvModal?.id === user.id}>
@@ -212,11 +219,17 @@
 							<strong>{user.nom_affiche}</strong>
 							<span class="text-muted-sm">
 								{user.statut?.replace(/_/g, ' ') ?? '…'}{user.batiment_id
-									? ` — ${batimentsMap[user.batiment_id] ?? `Bât. #${user.batiment_id}`}`
+									? ` — ${
+											numerosBatiment[user.batiment_id]
+												? $t('Bât. {numero}', { numero: numerosBatiment[user.batiment_id] })
+												: $t('Bât. #{id}', { id: user.batiment_id })
+										}`
 									: ''}
 							</span>
 							{#if agitPourAutrui(user) && user.nom_aide}
-								<span class="text-muted-sm">👤 Aidé : {user.nom_aide_affiche}</span>
+								<span class="text-muted-sm">
+									{$t('👤 Aidé : {nom}', { nom: user.nom_aide_affiche ?? '' })}
+								</span>
 							{/if}
 							<span class="text-muted-sm">{fmtDateShort(user.cree_le)}</span>
 						</div>
@@ -227,13 +240,13 @@
 									aria-pressed="false"
 									on:click={() => openCSValidation(user)}
 								>
-									✓ Approuver
+									{$t('✓ Approuver')}
 								</button>
 								<button
 									class="btn btn-sm btn-danger"
 									on:click={() => traiterCompte(user.id, 'rejeter')}
 								>
-									✗ Rejeter
+									{$t('✗ Rejeter')}
 								</button>
 							</div>
 						{/if}
@@ -266,19 +279,17 @@
 
 		<!-- Commandes d'accès -->
 		<section class="largeur-saisie">
-			<h2 class="titre-file">Demandes d'accès (badges / télécommandes)</h2>
+			<h2 class="titre-file">{$t("Demandes d'accès (badges / télécommandes)")}</h2>
 			{#if commandesEnAttente.length === 0}
-				<p class="text-muted-sm">Aucune demande en attente.</p>
+				<p class="text-muted-sm">{$t('Aucune demande en attente.')}</p>
 			{:else}
 				{#each commandesEnAttente as cmd (cmd.id)}
 					<div class="pending-row card">
 						<div class="pending-info">
 							<strong>{cmd.demandeur_nom}</strong>
 							<span class="text-muted-sm">
-								{cmd.batiment
-									? `${cmd.batiment} · `
-									: ''}{cmd.lot}{SEPARATEUR.point}{typeAccesLabel(
-									cmd.type,
+								{cmd.batiment ? `${cmd.batiment} · ` : ''}{cmd.lot}{SEPARATEUR.point}{$t(
+									typeAccesLabel(cmd.type),
 								)}{SEPARATEUR.point}{fmtNombre(cmd.quantite)}
 							</span>
 							<span class="text-muted-sm">{fmtDateShort(cmd.cree_le)}</span>
@@ -288,13 +299,13 @@
 								class="btn btn-sm btn-success"
 								on:click={() => traiterCommande(cmd.id, 'approuver')}
 							>
-								✓ Approuver
+								{$t('✓ Approuver')}
 							</button>
 							<button
 								class="btn btn-sm btn-danger"
 								on:click={() => traiterCommande(cmd.id, 'rejeter')}
 							>
-								✗ Rejeter
+								{$t('✗ Rejeter')}
 							</button>
 						</div>
 					</div>
@@ -313,7 +324,7 @@
 	<ChargementDiffere charger={() => import('#lib/components/reporting/OngletReporting.svelte')}>
 		{#snippet contenu(OngletReporting)}
 			<OngletReporting
-				titreOnglet={_pc.onglets?.reporting?.label ?? 'Reporting'}
+				titreOnglet={_pc.onglets?.reporting?.label ?? $t('Reporting')}
 				vueInitiale={vueReporting}
 			/>
 		{/snippet}

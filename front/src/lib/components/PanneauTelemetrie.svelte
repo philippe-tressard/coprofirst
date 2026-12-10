@@ -30,6 +30,7 @@
 	 * posé ici pour les cellules de l'appelant ne le suivrait pas (#562).
 	 */
 	import { createEventDispatcher } from 'svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Avec son pictogramme : « ⚠️ Erreurs vues par les résidents ». */
 	export let titre: string;
@@ -40,7 +41,8 @@
 	export let ouvert = false;
 	/** Section : rien à montrer — elle ne se déplie pas, et dit `videLibelle`. */
 	export let vide = false;
-	export let videLibelle = 'aucune donnée sur la période';
+	/** Sans valeur : « aucune donnée sur la période », traduit au rendu (#3301). */
+	export let videLibelle: string | undefined = undefined;
 
 	const dispatch = createEventDispatcher<{ basculer: boolean }>();
 </script>
@@ -62,7 +64,9 @@
 	<div class="card panneau panneau-vide" aria-disabled="true">
 		<div class="titre" role="heading" aria-level="3">
 			{titre}
-			<span class="periode">{periode ? `${periode} — ` : ''}{videLibelle}</span>
+			<span class="periode">
+				{periode ? `${periode} — ` : ''}{videLibelle ?? $t('aucune donnée sur la période')}
+			</span>
 		</div>
 	</div>
 {:else}

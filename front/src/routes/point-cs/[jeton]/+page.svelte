@@ -28,6 +28,7 @@
 	import { getSiteNom } from '#lib/stores/pageConfig.ts';
 	import { LIBELLE_CS_ET_PRESENTS } from '#lib/points-conseil.ts';
 	import Badge from '#lib/components/Badge.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	const siteNom = getSiteNom();
 	$: jeton = $lieu.params.jeton ?? '';
@@ -47,7 +48,7 @@
 			toast('success', succes);
 			return true;
 		} catch (e) {
-			toast('error', messageErreur(e, 'Envoi impossible'));
+			toast('error', messageErreur(e, $t('Envoi impossible')));
 			return false;
 		} finally {
 			enCours = false;
@@ -58,7 +59,7 @@
 		if (!commentaire.trim()) return;
 		const ok = await geste(
 			() => pointsConseil.commenterParLien(jeton, commentaire.trim()),
-			'Commentaire envoyé au conseil syndical',
+			$t('Commentaire envoyé au conseil syndical'),
 		);
 		if (ok) {
 			commentaireOuvert = false;
@@ -71,82 +72,89 @@
 		try {
 			cr = await pointsConseil.lien(jeton);
 		} catch (e) {
-			erreur = messageErreur(e, 'Lien inconnu ou remplacé par un envoi plus récent');
+			erreur = messageErreur(e, $t('Lien inconnu ou remplacé par un envoi plus récent'));
 		} finally {
 			chargement = false;
 		}
 	});
 </script>
 
-<svelte:head><title>Compte rendu à valider — {siteNom}</title></svelte:head>
+<svelte:head><title>{$t('Compte rendu à valider')} — {siteNom}</title></svelte:head>
 
 <div class="auth-page">
 	<article class="card colonne-lecture lien-cr">
-		<EnteteAuthentification sousTitre="Compte rendu du point CS / Syndic" />
+		<EnteteAuthentification sousTitre={$t('Compte rendu du point CS / Syndic')} />
 
 		{#if chargement || erreur || !cr}
-			<EtatListe {chargement} {erreur} titreErreur="Ce lien ne mène à aucun compte rendu" />
+			<EtatListe {chargement} {erreur} titreErreur={$t('Ce lien ne mène à aucun compte rendu')} />
 		{:else}
 			<p class="quand">
 				{fmtDatetime(cr.debut)}{#if cr.fin}{SEPARATEUR.fleche}{fmtTime(cr.fin)}{/if} · {cr.ou}
 			</p>
-			<p class="presents">Présents : {cr.presents.join(', ') || '—'}</p>
+			<p class="presents">{$t('Présents : {noms}', { noms: cr.presents.join(', ') || '—' })}</p>
 			{#if cr.revision > 1}
-				<p class="muet">Révision {cr.revision} du compte rendu.</p>
+				<p class="muet">{$t('Révision {n} du compte rendu.', { n: cr.revision })}</p>
 			{/if}
 
 			{#each cr.abordees as a (a.numero)}
 				<section class="abordee">
 					<h2>{a.numero}{SEPARATEUR.point}{a.titre}</h2>
 					<p class="marques">
-						{#if a.lecture}<Badge teinte="badge-blue" compact title="Qui la lit">
+						{#if a.lecture}<Badge teinte="badge-blue" compact title={$t('Qui la lit')}>
 								{a.lecture}
 							</Badge>{/if}
 						{#if a.conseil_seul}<Badge teinte="badge-purple" compact>
-								{LIBELLE_CS_ET_PRESENTS}
+								{$t(LIBELLE_CS_ET_PRESENTS)}
 							</Badge>{/if}
 						{#if a.marque}<Badge teinte="badge-orange" compact>{a.marque}</Badge>{/if}
 					</p>
 					<div class="contenu">{@html safeHtml(a.contenu)}</div>
 				</section>
 			{:else}
-				<p class="muet">Aucune affaire abordée.</p>
+				<p class="muet">{$t('Aucune affaire abordée.')}</p>
 			{/each}
 			{#if cr.non_traitees.length}
-				<p class="muet">Non traitées : {cr.non_traitees.join(' · ')}</p>
+				<p class="muet">
+					{$t('Non traitées : {numeros}', { numeros: cr.non_traitees.join(' · ') })}
+				</p>
 			{/if}
 
 			<div class="decision">
 				{#if cr.etat === 'valide'}
-					<p class="alert alert-success">Ce compte rendu est validé.</p>
+					<p class="alert alert-success">{$t('Ce compte rendu est validé.')}</p>
 				{:else if cr.deja_valide}
 					<p class="alert alert-success">
-						Merci : votre validation est enregistrée.
-						{#if cr.echeance}Sans réponse des autres présents, le compte rendu sera validé le
-							{fmtDate(cr.echeance)}.{/if}
+						{$t('Merci : votre validation est enregistrée.')}
+						{#if cr.echeance}{$t(
+								'Sans réponse des autres présents, le compte rendu sera validé le {date}.',
+								{ date: fmtDate(cr.echeance) },
+							)}{/if}
 					</p>
 				{:else}
 					{#if commente}
 						<p class="alert alert-success">
-							Votre commentaire est transmis au conseil syndical, qui corrigera le compte rendu
-							avant de vous le renvoyer.
+							{$t(
+								'Votre commentaire est transmis au conseil syndical, qui corrigera le compte rendu avant de vous le renvoyer.',
+							)}
 						</p>
 					{:else if cr.echeance}
 						<p class="muet">
-							Sans réponse de votre part, le compte rendu sera validé le {fmtDate(cr.echeance)}.
+							{$t('Sans réponse de votre part, le compte rendu sera validé le {date}.', {
+								date: fmtDate(cr.echeance),
+							})}
 						</p>
 					{/if}
 					{#if commentaireOuvert}
 						<form on:submit|preventDefault={envoyerCommentaire}>
 							<div class="field">
 								<label for="commentaire-cr">
-									Votre commentaire<EtoileRequis vide={!commentaire.trim()} />
+									{$t('Votre commentaire')}<EtoileRequis vide={!commentaire.trim()} />
 								</label>
 								<textarea
 									id="commentaire-cr"
 									rows="5"
 									maxlength="4000"
-									placeholder="Ce qui est à corriger ou à compléter."
+									placeholder={$t('Ce qui est à corriger ou à compléter.')}
 									bind:value={commentaire}></textarea>
 							</div>
 							<PiedFormulaire
@@ -163,16 +171,16 @@
 								disabled={enCours}
 								on:click={() => (commentaireOuvert = true)}
 							>
-								Envoyer un commentaire
+								{$t('Envoyer un commentaire')}
 							</button>
 							<button
 								type="button"
 								class="btn btn-primary"
 								disabled={enCours}
 								on:click={() =>
-									geste(() => pointsConseil.validerParLien(jeton), 'Validation enregistrée')}
+									geste(() => pointsConseil.validerParLien(jeton), $t('Validation enregistrée'))}
 							>
-								Je valide
+								{$t('Je valide')}
 							</button>
 						</div>
 					{/if}

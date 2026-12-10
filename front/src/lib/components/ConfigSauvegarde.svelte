@@ -39,6 +39,7 @@
 	import { toast } from '#lib/components/Toast.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	//  Les NOMS DU MODÈLE, pas des noms inventés : c'est ce qui manquait.
 	let heure_execution = 3;
@@ -62,9 +63,9 @@
 				heure_execution: Number(heure_execution),
 				nb_versions_conservees: Number(nb_versions_conservees),
 			});
-			toast('success', 'Réglage enregistré');
+			toast('success', $t('Réglage enregistré'));
 		} catch (e) {
-			toast('error', messageErreur(e, 'Erreur à l’enregistrement'));
+			toast('error', messageErreur(e, $t('Erreur à l’enregistrement')));
 		} finally {
 			enregistrement = false;
 		}
@@ -81,10 +82,11 @@
 	<!--  🔴 Titre par `SectionFormulaire` (12/09/2026) : ce `<h3>` local était la
 	      deuxième des trois façons de titrer un bloc de cet onglet. Le composant
 	      partagé porte l'intitulé, le filet et l'espacement — et l'icône. -->
-	<SectionFormulaire titre="Réglage de la sauvegarde quotidienne" icone="sliders-horizontal">
+	<SectionFormulaire titre={$t('Réglage de la sauvegarde quotidienne')} icone="sliders-horizontal">
 		<p class="aide">
-			La sauvegarde s’exécute <strong>tous les jours</strong>. Son historique et son déclenchement
-			manuel sont dans le tableau ci-dessus, avec les autres tâches.
+			{$t('La sauvegarde s’exécute')} <strong>{$t('tous les jours')}</strong>{$t(
+				'. Son historique et son déclenchement manuel sont dans le tableau ci-dessus, avec les autres tâches.',
+			)}
 		</p>
 
 		{#if chargement}
@@ -92,33 +94,35 @@
 		{:else}
 			<form id="config-sauvegarde" on:submit|preventDefault={enregistrer} class="grille">
 				<label class="field champ-en-ligne">
-					<span>Heure d’exécution</span>
+					<span>{$t('Heure d’exécution')}</span>
 					<select bind:value={heure_execution}>
 						<!--  La clé est l'heure elle-même : 0 à 23, distinctes par construction.
 					      Ce n'est pas l'index déguisé — `h` EST la valeur rendue. -->
 						{#each Array.from({ length: 24 }, (_, h) => h) as h (h)}
-							<option value={h}>{String(h).padStart(2, '0')} h 00</option>
+							<option value={h}>{$t('{heure} h 00', { heure: String(h).padStart(2, '0') })}</option>
 						{/each}
 					</select>
 				</label>
 				<label class="field champ-en-ligne">
-					<span>Versions conservées</span>
+					<span>{$t('Versions conservées')}</span>
 					<input type="number" min="1" max="99" bind:value={nb_versions_conservees} />
 				</label>
 			</form>
 			<p class="aide note">
-				Au-delà de {nb_versions_conservees} versions, la plus ancienne est effacée.
+				{$t('Au-delà de {n} versions, la plus ancienne est effacée.', {
+					n: nb_versions_conservees,
+				})}
 			</p>
 			{#if heure_execution === 2 || heure_execution === 3}
 				<p class="avertissement">
-					⚠️ <strong>{String(heure_execution).padStart(2, '0')} h</strong> croise une autre tâche :
-					la
-					<strong>bascule</strong>
-					entre les deux nœuds de la référence tourne à 02 h, et la
-					<strong>maintenance hebdomadaire</strong>
-					(purge et VACUUM de la base) le dimanche à 03 h. Une sauvegarde qui démarre pendant l’une ou
-					l’autre lit une base en cours de réorganisation. Préférez une heure creuse{SEPARATEUR.tiret}01
-					h ou 04 h.
+					⚠️ <strong>{$t('{heure} h', { heure: String(heure_execution).padStart(2, '0') })}</strong>
+					{$t('croise une autre tâche : la')}
+					<strong>{$t('bascule')}</strong>
+					{$t('entre les deux nœuds de la référence tourne à 02 h, et la')}
+					<strong>{$t('maintenance hebdomadaire')}</strong>
+					{$t(
+						'(purge et VACUUM de la base) le dimanche à 03 h. Une sauvegarde qui démarre pendant l’une ou l’autre lit une base en cours de réorganisation. Préférez une heure creuse',
+					)}{SEPARATEUR.tiret}{$t('01 h ou 04 h.')}
 				</p>
 			{/if}
 			<!--  🔴 `.form-actions` — barre de soumission alignée à DROITE, comme partout
@@ -140,7 +144,7 @@
 					form="config-sauvegarde"
 					disabled={enregistrement}
 				>
-					{enregistrement ? 'Enregistrement…' : 'Enregistrer'}
+					{enregistrement ? $t('Enregistrement…') : $t('Enregistrer')}
 				</button>
 			</div>
 		{/if}

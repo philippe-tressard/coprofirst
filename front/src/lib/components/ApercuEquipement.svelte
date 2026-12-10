@@ -11,10 +11,12 @@
 	import CarteListe from './CarteListe.svelte';
 	import EnteteCarte from './EnteteCarte.svelte';
 	import { abreviationDe, type FormulaireEquipement } from '#lib/equipements.ts';
+	import { EQUIPEMENT } from '#lib/entites/equipement.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let form: FormulaireEquipement;
 
-	$: libelle = form.libelle.trim() || 'Nouvel équipement';
+	$: libelle = form.libelle.trim() || $t(EQUIPEMENT.libelleNouveau);
 	$: classe = {
 		icone: form.icone || 'wrench',
 		libelle,
@@ -23,16 +25,16 @@
 </script>
 
 <section class="apercu-equipement" aria-labelledby="apercu-equipement-titre">
-	<h4 id="apercu-equipement-titre" class="apercu-titre">Aperçu</h4>
-	<p class="apercu-legende">Sur la carte d’un contrat</p>
+	<h4 id="apercu-equipement-titre" class="apercu-titre">{$t('Aperçu')}</h4>
+	<p class="apercu-legende">{$t('Sur la carte d’un contrat')}</p>
 	<CarteListe {classe}>
-		<EnteteCarte titre="Contrat d’entretien — {libelle}">
+		<EnteteCarte titre={$t('Contrat d’entretien — {libelle}', { libelle })}>
 			<svelte:fragment slot="tags">
-				<span class="badge badge-gray">Prestataire</span>
+				<span class="badge badge-gray">{$t('Prestataire')}</span>
 			</svelte:fragment>
 		</EnteteCarte>
 	</CarteListe>
-	<p class="apercu-legende">Sur la fiche d’un prestataire</p>
+	<p class="apercu-legende">{$t('Sur la fiche d’un prestataire')}</p>
 	<span class="badge badge-gray">{libelle}</span>
 </section>
 

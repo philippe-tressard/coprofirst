@@ -43,7 +43,9 @@
 		GESTES_REGISTRE,
 		libelleDecision,
 		pointsPosture,
+		pointTraduit,
 	} from '#lib/registre-installations.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 	import TexteMarkdown from '#lib/components/TexteMarkdown.svelte';
 
 	export let fiche: FicheInstallation;
@@ -72,18 +74,18 @@
 	}
 
 	function mo(v: number | null): string {
-		return v === null ? 'inconnu' : `${fmtNombre(v)} Mo`;
+		return v === null ? $t('inconnu') : $t('{n} Mo', { n: fmtNombre(v) });
 	}
 </script>
 
 {#if fiche.alertes.length}
-	<h4 class="intertitre">Alertes</h4>
+	<h4 class="intertitre">{$t('Alertes')}</h4>
 	<EncartAvertissement role="status">
 		<ul class="alertes">
 			{#each fiche.alertes as a (a.code)}
 				<li>
 					<strong>{a.libelle}</strong>{SEPARATEUR.tiret}{a.message}
-					{#if a.grave}<span class="badge badge-red">courriel à l’opérateur</span>{/if}
+					{#if a.grave}<span class="badge badge-red">{$t('courriel à l’opérateur')}</span>{/if}
 				</li>
 			{/each}
 		</ul>
@@ -91,7 +93,7 @@
 {/if}
 
 {#if gestes.length}
-	<h4 class="intertitre">Décision</h4>
+	<h4 class="intertitre">{$t('Décision')}</h4>
 	<div class="gestes">
 		{#each gestes as g (g)}
 			<button
@@ -100,27 +102,29 @@
 				class:btn-primary={GESTES_REGISTRE[g].principal}
 				class:btn-danger={GESTES_REGISTRE[g].definitif}
 				disabled={enCours}
-				title={GESTES_REGISTRE[g].effet}
+				title={$t(GESTES_REGISTRE[g].effet)}
 				on:click={() => dispatch('geste', g)}
 			>
-				<Icon name={GESTES_REGISTRE[g].icone} size={15} />{GESTES_REGISTRE[g].libelle}
+				<Icon name={GESTES_REGISTRE[g].icone} size={15} />{$t(GESTES_REGISTRE[g].libelle)}
 			</button>
 		{/each}
 	</div>
 	<p class="aide">
-		Un motif est demandé, et s’inscrit au journal.
+		{$t('Un motif est demandé, et s’inscrit au journal.')}
 		{#if gestes.includes('supprimer')}
-			Supprimer retire l’installation de la liste ; seul le contrat accepté reste archivé, cinq ans
-			après la résiliation.
+			{$t(
+				'Supprimer retire l’installation de la liste ; seul le contrat accepté reste archivé, cinq ans après la résiliation.',
+			)}
 		{:else}
-			La décision part dans le bail au prochain renouvellement de l’installation{SEPARATEUR.tiret}chaque
-			nuit, ou quand son administrateur le demande.
+			{$t(
+				'La décision part dans le bail au prochain renouvellement de l’installation',
+			)}{SEPARATEUR.tiret}{$t('chaque nuit, ou quand son administrateur le demande.')}
 		{/if}
 	</p>
 {/if}
 
 {#if fiche.services_modifiables}
-	<h4 class="intertitre">Services accordés</h4>
+	<h4 class="intertitre">{$t('Services accordés')}</h4>
 	<div class="services">
 		{#each accordables as s (s.code)}
 			<label class="case">
@@ -135,8 +139,9 @@
 		{/each}
 	</div>
 	<p class="aide">
-		Une réplique n’allume que ce qui est coché ici, et seulement tant qu’elle est active. La
-		vérification de la version reste toujours permise.
+		{$t(
+			'Une réplique n’allume que ce qui est coché ici, et seulement tant qu’elle est active. La vérification de la version reste toujours permise.',
+		)}
 	</p>
 	{#if modifie}
 		<PiedFormulaire
@@ -150,104 +155,139 @@
 	<DistributionInstallation {fiche} {versions} {vagues} {enCours} on:distribution />
 {/if}
 
-<h4 class="intertitre">Administrateur d’installation</h4>
+<h4 class="intertitre">{$t('Administrateur d’installation')}</h4>
 {#if fiche.contact}
 	<dl class="faits">
-		<dt>Nom</dt>
+		<dt>{$t('Nom')}</dt>
 		<dd>{fiche.administrateur}</dd>
-		<dt>Courriel</dt>
+		<dt>{$t('Courriel')}</dt>
 		<dd><a href="mailto:{fiche.contact.courriel}">{fiche.contact.courriel}</a></dd>
 		{#if fiche.contact.telephone}
-			<dt>Téléphone</dt>
+			<dt>{$t('Téléphone')}</dt>
 			<dd>{fiche.contact.telephone}</dd>
 		{/if}
-		<dt>Déclaré le</dt>
+		<dt>{$t('Déclaré le')}</dt>
 		<dd>{fmtDatetime(fiche.contact.mis_a_jour_le)}</dd>
 	</dl>
 {:else}
-	<p class="aide">Aucun contact déclaré.</p>
+	<p class="aide">{$t('Aucun contact déclaré.')}</p>
 {/if}
 
-<h4 class="intertitre">Dernier rapport nocturne</h4>
+<h4 class="intertitre">{$t('Dernier rapport nocturne')}</h4>
 {#if r && fiche.dernier_rapport_le}
 	<dl class="faits">
-		<dt>Reçu le</dt>
+		<dt>{$t('Reçu le')}</dt>
 		<dd>{fmtDatetime(fiche.dernier_rapport_le)}</dd>
-		<dt>Version</dt>
+		<dt>{$t('Version')}</dt>
 		<dd>
-			v{r.identite
-				.version_logicielle}{#if r.identite.derniere_mise_a_jour}{SEPARATEUR.point}dernière mise à
-				jour : {r.identite.derniere_mise_a_jour}{/if}
+			{`v${r.identite.version_logicielle}`}{#if r.identite.derniere_mise_a_jour}{SEPARATEUR.point}{$t(
+					'dernière mise à jour : {date}',
+					{ date: r.identite.derniere_mise_a_jour },
+				)}{/if}
 		</dd>
-		<dt>Hébergement</dt>
+		<dt>{$t('Hébergement')}</dt>
 		<dd>
 			{[r.hebergement.hebergeur, r.hebergement.pays_donnees, r.hebergement.architecture]
 				.filter(Boolean)
-				.join(' · ') || 'inconnu'}
+				.join(' · ') || $t('inconnu')}
 		</dd>
-		<dt>Disque</dt>
-		<dd>{mo(r.hebergement.disque_occupe_mo)} sur {mo(r.hebergement.disque_total_mo)}</dd>
-		<dt>Base</dt>
+		<dt>{$t('Disque')}</dt>
 		<dd>
-			{r.hebergement.moteur_base ?? 'inconnu'}{SEPARATEUR.point}{mo(r.hebergement.taille_bases_mo)}
+			{$t('{occupe} sur {total}', {
+				occupe: mo(r.hebergement.disque_occupe_mo),
+				total: mo(r.hebergement.disque_total_mo),
+			})}
 		</dd>
-		<dt>Sauvegarde</dt>
+		<dt>{$t('Base')}</dt>
+		<dd>
+			{r.hebergement.moteur_base ?? $t('inconnu')}{SEPARATEUR.point}{mo(
+				r.hebergement.taille_bases_mo,
+			)}
+		</dd>
+		<dt>{$t('Sauvegarde')}</dt>
 		<dd>
 			<span class="conformites">
 				<span>
 					{r.sauvegarde.derniere_reussie_le
 						? fmtDatetime(r.sauvegarde.derniere_reussie_le)
-						: 'aucune connue'}
+						: $t('aucune connue')}
 				</span>
-				<CocheConformite point={COPIE_HORS_MACHINE} conforme={r.sauvegarde.copie_hors_machine} />
+				<CocheConformite
+					point={pointTraduit(COPIE_HORS_MACHINE, $t)}
+					conforme={r.sauvegarde.copie_hors_machine}
+				/>
 			</span>
 		</dd>
-		<dt>Posture</dt>
+		<dt>{$t('Posture')}</dt>
 		<dd>
 			<ul class="conformites">
-				{#each pointsPosture(r.posture) as p (p.cle)}
+				{#each pointsPosture(r.posture, $t) as p (p.cle)}
 					<li><CocheConformite point={p.point} conforme={p.conforme} /></li>
 				{/each}
 			</ul>
 		</dd>
+		<!--  Un compte inconnu (`null`, rendu « — ») garde la forme plurielle :
+		      `Infinity` ne sert qu'au choix de la forme, la valeur dite reste « — ». -->
 		{#each r.coproprietes as c (c.identifiant)}
-			<dt>Copropriété</dt>
+			<dt>{$t('Copropriété')}</dt>
 			<dd>
-				{c.nom}{SEPARATEUR.point}{fmtNombre(c.lots)} lots{SEPARATEUR.point}{fmtNombre(
-					c.utilisateurs_actifs,
-				)} utilisateurs actifs sur
-				{fmtNombre(c.utilisateurs_inscrits)}
+				{c.nom}{SEPARATEUR.point}{$tn('{n} lot', '{n} lots', c.lots ?? Infinity, {
+					n: fmtNombre(c.lots),
+				})}{SEPARATEUR.point}{$tn(
+					'{n} utilisateur actif sur {total}',
+					'{n} utilisateurs actifs sur {total}',
+					c.utilisateurs_actifs ?? Infinity,
+					{
+						n: fmtNombre(c.utilisateurs_actifs),
+						total: fmtNombre(c.utilisateurs_inscrits),
+					},
+				)}
 			</dd>
 		{/each}
 	</dl>
 {:else}
-	<p class="aide">Aucun rapport reçu : il part chaque nuit, avec le renouvellement du bail.</p>
+	<p class="aide">
+		{$t('Aucun rapport reçu : il part chaque nuit, avec le renouvellement du bail.')}
+	</p>
 {/if}
 
-<h4 class="intertitre">Contrat accepté</h4>
+<h4 class="intertitre">{$t('Contrat accepté')}</h4>
 {#each fiche.contrats as c (c.version)}
 	<p class="contrat">
-		Version {c.version}, acceptée le {fmtDatetime(c.accepte_le)} par {c.accepte_par}
-		<span class="aide">{SEPARATEUR.tiret}empreinte <code>{c.empreinte.slice(0, 16)}</code></span>
+		{$t('Version {version}, acceptée le {date} par {nom}', {
+			version: c.version,
+			date: fmtDatetime(c.accepte_le),
+			nom: c.accepte_par,
+		})}
+		<span class="aide">
+			{SEPARATEUR.tiret}{$t('empreinte')} <code>{c.empreinte.slice(0, 16)}</code>
+		</span>
 	</p>
 	<details>
-		<summary>Lire le texte archivé</summary>
-		<TexteMarkdown texte={c.texte} libelle="Texte archivé des conditions, version {c.version}" />
+		<summary>{$t('Lire le texte archivé')}</summary>
+		<!--  Le texte ARCHIVÉ tel qu'il a été accepté : juridique, il reste en français
+		      (#3303) ; seul son nom accessible suit la langue. -->
+		<div lang="fr">
+			<TexteMarkdown
+				texte={c.texte}
+				libelle={$t('Texte archivé des conditions, version {version}', { version: c.version })}
+			/>
+		</div>
 	</details>
 {:else}
-	<p class="aide">Aucun contrat archivé.</p>
+	<p class="aide">{$t('Aucun contrat archivé.')}</p>
 {/each}
 
-<h4 class="intertitre">Journal des décisions</h4>
+<h4 class="intertitre">{$t('Journal des décisions')}</h4>
 <ol class="journal">
 	{#each fiche.decisions as d, n (n)}
 		<li>
 			<span class="quand">{fmtDatetime(d.cree_le)}</span>
-			<strong>{libelleDecision(d.geste)}</strong>{#if d.motif}{SEPARATEUR.tiret}{d.motif}{/if}
+			<strong>{libelleDecision(d.geste, $t)}</strong>{#if d.motif}{SEPARATEUR.tiret}{d.motif}{/if}
 			<span class="auteur">{SEPARATEUR.point}{d.auteur}</span>
 		</li>
 	{:else}
-		<li class="aide">Aucune décision.</li>
+		<li class="aide">{$t('Aucune décision.')}</li>
 	{/each}
 </ol>
 

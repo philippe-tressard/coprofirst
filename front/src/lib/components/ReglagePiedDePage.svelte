@@ -35,6 +35,7 @@
 		type ReglagePied,
 	} from '#lib/piedDePage.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Lié : la page porte l'état et l'enregistre. */
 	export let reglage: ReglagePied;
@@ -58,17 +59,21 @@
 </script>
 
 <section class="card config-section">
-	<h2 class="config-section-title"><Icon name="pencil" size={17} />Pied de page</h2>
+	<h2 class="config-section-title"><Icon name="pencil" size={17} />{$t('Pied de page')}</h2>
 	<div class="largeur-saisie">
 		<div class="groupes-pied">
 			{#if marque}
-				<p class="fixe" title="Toujours affichés : {marque.verrouille}">
-					<Icon name="lock" size={13} />{marque.libelle}
+				<!--  La table de `#lib/piedDePage` garde son français : elle se traduit ici. -->
+				<p
+					class="fixe"
+					title={$t('Toujours affichés : {raison}', { raison: $t(marque.verrouille ?? '') })}
+				>
+					<Icon name="lock" size={13} />{$t(marque.libelle)}
 				</p>
 			{/if}
 			{#each PLACES_REGLABLES as { place, titre } (place)}
 				{@const codes = dansLaPlace(reglage.ordre, place)}
-				<LibelleGroupe {titre} id="pied-{place}">
+				<LibelleGroupe titre={$t(titre)} id="pied-{place}">
 					<ol class="liste-pied">
 						{#each codes as code, i (code)}
 							{@const e = ELEMENT_PIED.get(code)}
@@ -77,8 +82,8 @@
 									<button
 										type="button"
 										class="btn-icon deplacer"
-										aria-label="Monter « {e.libelle} »"
-										title="Monter"
+										aria-label={$t('Monter « {element} »', { element: $t(e.libelle) })}
+										title={$t('Monter')}
 										disabled={i === 0}
 										on:click={() => bouger(code, -1)}
 									>
@@ -87,16 +92,19 @@
 									<button
 										type="button"
 										class="btn-icon deplacer"
-										aria-label="Descendre « {e.libelle} »"
-										title="Descendre"
+										aria-label={$t('Descendre « {element} »', { element: $t(e.libelle) })}
+										title={$t('Descendre')}
 										disabled={i === codes.length - 1}
 										on:click={() => bouger(code, 1)}
 									>
 										<IconeAction icone="arrow-down" />
 									</button>
 									{#if e.verrouille}
-										<span class="fixe" title="Toujours affiché : {e.verrouille}">
-											<Icon name="lock" size={13} />{e.libelle}
+										<span
+											class="fixe"
+											title={$t('Toujours affiché : {raison}', { raison: $t(e.verrouille) })}
+										>
+											<Icon name="lock" size={13} />{$t(e.libelle)}
 										</span>
 									{:else}
 										<Pastille
@@ -105,7 +113,7 @@
 											active={!reglage.masques.includes(code)}
 											on:click={() => basculer(code)}
 										>
-											{e.libelle}
+											{$t(e.libelle)}
 										</Pastille>
 									{/if}
 								</li>
@@ -116,41 +124,43 @@
 			{/each}
 		</div>
 		<p class="aide">
-			Une pastille pleine est affichée, une pastille vide masquée. Les éléments au cadenas restent
-			toujours : le logo et le nom signent le pied de page, la licence du logiciel et la loi
-			imposent que les trois liens soient accessibles depuis chaque page{SEPARATEUR.tiret}ils se
-			déplacent comme les autres. Le logo et le nom se règlent plus haut, dans l’identité du site.
+			{$t(
+				'Une pastille pleine est affichée, une pastille vide masquée. Les éléments au cadenas restent toujours : le logo et le nom signent le pied de page, la licence du logiciel et la loi imposent que les trois liens soient accessibles depuis chaque page{tiret}ils se déplacent comme les autres. Le logo et le nom se règlent plus haut, dans l’identité du site.',
+				{ tiret: SEPARATEUR.tiret },
+			)}
 		</p>
 		<div class="champs-pied">
 			<label class="field">
-				Année de création
+				{$t('Année de création')}
 				<input type="number" bind:value={reglage.anneeDebut} min="1900" max="9999" />
 				<span class="aide">
-					« © 2026 » cette année, « © 2026–2027 » l’an prochain. Vide : l’année en cours seule.
+					{$t(
+						'« © 2026 » cette année, « © 2026–2027 » l’an prochain. Vide : l’année en cours seule.',
+					)}
 				</span>
 			</label>
 			<label class="field">
-				Texte avant le nom
+				{$t('Texte avant le nom')}
 				<input type="text" bind:value={reglage.prefixeNom} maxlength={PREFIXE_NOM_MAX} />
-				<span class="aide">Écrit devant le nom de la résidence, sans séparateur.</span>
+				<span class="aide">{$t('Écrit devant le nom de la résidence, sans séparateur.')}</span>
 			</label>
 			<label class="field champ-large">
-				Texte libre
+				{$t('Texte libre')}
 				<input
 					type="text"
 					bind:value={reglage.texte}
 					maxlength={TEXTE_PIED_MAX}
-					placeholder="Un texte court, placé sous le nom comme les autres mentions"
+					placeholder={$t('Un texte court, placé sous le nom comme les autres mentions')}
 				/>
 			</label>
 		</div>
-		<div class="apercu-pied" role="group" aria-label="Aperçu du pied de page">
+		<div class="apercu-pied" role="group" aria-label={$t('Aperçu du pied de page')}>
 			<PiedDePage {reglage} apercu />
 		</div>
 	</div>
 	<div class="form-actions largeur-saisie">
 		<button class="btn btn-primary" on:click={saveSiteConfig} disabled={siteSaving}>
-			{siteSaving ? 'Enregistrement…' : 'Enregistrer'}
+			{siteSaving ? $t('Enregistrement…') : $t('Enregistrer')}
 		</button>
 	</div>
 </section>

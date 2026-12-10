@@ -17,6 +17,7 @@
 	import type { VisitePeriodique } from '#lib/api/index.ts';
 	import { fmtDate } from '#lib/date.ts';
 	import { lienTicket } from '#lib/tickets.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let visites: VisitePeriodique[];
 
@@ -27,11 +28,13 @@
 
 {#if realisees.length > 0}
 	<section class="report-card" aria-labelledby="titre-visites-realisees">
-		<h3 id="titre-visites-realisees">✅ Visites réalisées</h3>
+		<h3 id="titre-visites-realisees">{$t('✅ Visites réalisées')}</h3>
 		<div class="report-table-wrap">
 			<table class="report-table compact">
 				<thead>
-					<tr><th>Réalisée le</th><th>Affaire</th><th>Prestataire</th></tr>
+					<tr>
+						<th>{$t('Réalisée le')}</th><th>{$t('Affaire')}</th><th>{$t('Prestataire')}</th>
+					</tr>
 				</thead>
 				<tbody>
 					{#each realisees as v (v.id)}

@@ -38,6 +38,7 @@
 	import NotationsPrestataire from './NotationsPrestataire.svelte';
 	import MetriquesPrestataire from './MetriquesPrestataire.svelte';
 	import { estModerateur } from '#lib/stores/auth.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import ChampsPrestataire from './ChampsPrestataire.svelte';
 	import PiedFormulaire from './PiedFormulaire.svelte';
 
@@ -94,15 +95,15 @@
 <CarteModifiable
 	entite={PRESTATAIRE}
 	ancreId="presta-{p.id}"
-	quoi="la fiche prestataire"
+	quoi={$t('la fiche prestataire')}
 	titre={p.nom}
 	quand={p.prochaine_visite}
-	classe={classeTypePrestataire(p.type_prestataire)}
+	classe={classeTypePrestataire(p.type_prestataire, $t)}
 	{expanded}
 	enEdition={editPrestId === p.id}
 	{peutModifier}
 	{archive}
-	titreRestaurer="Restaurer — la fiche revient dans l'annuaire"
+	titreRestaurer={$t("Restaurer — la fiche revient dans l'annuaire")}
 	onBasculer={() => onBasculer(p.id)}
 	onModifier={() => onModifier(p)}
 	{onAnnuler}
@@ -111,7 +112,7 @@
 	<svelte:fragment slot="tags">
 		<!--  Capsules NEUTRES : la catégorie et la spécialité décrivent, elles ne
 		      disent aucun état (la dernière ligne d'une affaire, `ux-patterns` §3). -->
-		<span class="badge badge-gray">{typePrestataireLabel(p.type_prestataire)}</span>
+		<span class="badge badge-gray">{$t(typePrestataireLabel(p.type_prestataire))}</span>
 		<span class="badge badge-gray">{$libelleEquipement(p.specialite)}</span>
 		<NotationsPrestataire resume moyenne={p.note_moyenne} nbAvis={p.nb_notations} />
 		<!--  « Sous contrat » se LIT sur les contrats actifs, il ne se saisit pas
@@ -119,7 +120,7 @@
 		      sous contrat et dépanne hors contrat n'y tenait pas. Rien quand il
 		      n'y en a aucun — « 0 contrat » n'apprenait rien. -->
 		{#if cs.length}
-			<span class="badge badge-gray">&#x1F4C4; Sous contrat ({cs.length})</span>
+			<span class="badge badge-gray">{$t('📄 Sous contrat ({n})', { n: cs.length })}</span>
 		{/if}
 	</svelte:fragment>
 
@@ -157,19 +158,21 @@
 		<div class="detail-grid">
 			{#if p.telephone}
 				<div>
-					<span class="detail-label">Téléphone</span>
+					<span class="detail-label">{$t('Téléphone')}</span>
 					{#each p.telephones as tel, ti (`${ti}|${tel}`)}
 						<span class="ligne-telephone">📞 {tel}</span>
 					{/each}
 				</div>
 			{/if}
-			{#if p.email}<div><span class="detail-label">Email</span>✉️ {p.email}</div>{/if}
+			{#if p.email}<div><span class="detail-label">{$t('Email')}</span>✉️ {p.email}</div>{/if}
 			{#if p.adresse}<div>
-					<span class="detail-label">Adresse</span><span class="adresse">📮 {p.adresse}</span>
+					<span class="detail-label">{$t('Adresse')}</span><span class="adresse">
+						📮 {p.adresse}
+					</span>
 				</div>{/if}
-			<div><span class="detail-label">Contrats</span>{cs.length}</div>
+			<div><span class="detail-label">{$t('Contrats')}</span>{cs.length}</div>
 			{#if p.prochaine_visite}<div>
-					<span class="detail-label">Prochaine visite</span><span class="prochaine-visite">
+					<span class="detail-label">{$t('Prochaine visite')}</span><span class="prochaine-visite">
 						🗓 {fmtDateShort(p.prochaine_visite)}
 					</span>
 				</div>{/if}

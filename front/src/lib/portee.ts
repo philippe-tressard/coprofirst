@@ -14,6 +14,7 @@
  * `PorteeOnglet` le dit, `LegendeRoles` explique les deux rôles.
  */
 import { PAGES } from '#lib/pages.ts';
+import type { Traduire } from '#lib/i18n/index.ts';
 
 /** La clé que `GET /config` calcule : l'opérateur est-il désigné par l'exploitant ? */
 export const CLE_OPERATEUR_PAR_EXPLOITANT = 'operateur_par_exploitant';
@@ -39,12 +40,18 @@ export function porteeOnglet(
 	return droits.administrateur ? 'administrateur' : null;
 }
 
-/** Ce que chaque portée dit, le nom de la copropriété servie en paramètre. */
-export function phrasePortee(portee: Portee, nomCopropriete: string): string {
+/** Ce que chaque portée dit, le nom de la copropriété servie en paramètre. `t` : la
+ *  traduction de l'écran (`$t`, #3301). */
+export function phrasePortee(portee: Portee, nomCopropriete: string, t: Traduire): string {
 	//  Le nom entre guillemets : « de Les Tilleuls » ne se dit pas, et un nom de
 	//  résidence commence souvent par un article.
-	const copropriete = `la copropriété « ${nomCopropriete} »`;
 	return portee === 'operateur'
-		? `Vous agissez comme opérateur de l’instance : ce que vous réglez ici vaut pour toute l’installation, pas seulement pour ${copropriete}.`
-		: `Vous agissez comme administrateur de ${copropriete} : ce que vous réglez ici ne vaut que pour elle.`;
+		? t(
+				'Vous agissez comme opérateur de l’instance : ce que vous réglez ici vaut pour toute l’installation, pas seulement pour la copropriété « {nom} ».',
+				{ nom: nomCopropriete },
+			)
+		: t(
+				'Vous agissez comme administrateur de la copropriété « {nom} » : ce que vous réglez ici ne vaut que pour elle.',
+				{ nom: nomCopropriete },
+			);
 }

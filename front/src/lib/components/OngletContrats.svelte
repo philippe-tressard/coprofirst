@@ -14,7 +14,7 @@
 	import { onMount } from 'svelte';
 	import { perimetreDefautListe } from '#lib/perimetres/index.ts';
 	import { archiverPuis } from '#lib/confirmation.ts';
-	import { t } from '#lib/i18n/index.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 	import { supprimerDocument } from '#lib/gestes-document.ts';
 	import { attacherApres } from '#lib/fichiers.ts';
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
@@ -159,11 +159,11 @@
 		try {
 			const { synthese } = await prestApi.synthetiserContrat(c.id);
 			startEditContrat({ ...c, notes: synthese });
-			toast('info', 'Synthèse proposée — relisez-la avant d’enregistrer');
+			toast('info', $t('Synthèse proposée — relisez-la avant d’enregistrer'));
 		} catch (e) {
 			//  ⚠️ Le message vient du serveur : il dit POURQUOI (clé refusée, délai
 			//  dépassé, quota). Un « Erreur » générique laisserait chercher.
-			toast('error', messageErreur(e, 'La rédaction n’a pas abouti'));
+			toast('error', messageErreur(e, $t('La rédaction n’a pas abouti')));
 		} finally {
 			syntheseEnCoursId = null;
 		}
@@ -177,7 +177,7 @@
 
 	async function saveContrat() {
 		if (!contratForm.libelle || !contratForm.prestataire_id) {
-			toast('error', 'Libellé et prestataire obligatoires');
+			toast('error', $t('Libellé et prestataire obligatoires'));
 			return;
 		}
 		submitting = true;
@@ -207,12 +207,12 @@
 					await prestApi.updateContrat(editContratId, payload);
 				} else {
 					const cree = await prestApi.createContrat(payload);
-					await attacherApres('contrat', cree?.id, contratFichiersEnAttente, 'Contrat créé');
+					await attacherApres('contrat', cree?.id, contratFichiersEnAttente, $t('Contrat créé'));
 				}
 				contrats = await prestApi.contrats();
 				closeContratForm();
 			},
-			etaitUneModification ? 'Contrat modifié' : 'Contrat créé',
+			etaitUneModification ? $t('Contrat modifié') : $t('Contrat créé'),
 		);
 		submitting = false;
 	}
@@ -223,7 +223,7 @@
 
 	//  Le geste est partagé (`#lib/gestes-document`) ; la liste se recharge.
 	const deleteDoc = (contratId: number, docId: number) =>
-		supprimerDocument(docId, 'Ce document', () => rechargerDocs(contratId));
+		supprimerDocument(docId, $t('Ce document'), () => rechargerDocs(contratId));
 
 	/** 📦 Ranger (`true`) ou ressortir (`false`) un contrat — un geste, un mot. */
 	async function archiver(id: number, archivee: boolean) {
@@ -263,7 +263,7 @@
       elle n'a donc pas de place à prendre — et pas de `cle` non plus, le geste
       qui l'ouvre étant juste au-dessus. -->
 {#if creationOuverte}
-	<FormulaireCreation titre="Nouveau contrat">
+	<FormulaireCreation titre={$t('Nouveau contrat')}>
 		<FormulaireContrat
 			bind:contratForm
 			{prestataires}
@@ -285,36 +285,38 @@
       seulement rendus là où vivent les contrats. -->
 <div class="contrats-summary">
 	<span class="contrats-summary-count">
-		{contrats.length} contrat{contrats.length !== 1 ? 's' : ''} actif{contrats.length !== 1
-			? 's'
-			: ''}
+		{$tn('{n} contrat actif', '{n} contrats actifs', contrats.length)}
 	</span>
 	{#if echeancesEnRetard.length > 0}
 		<span class="badge echeance-badge echeance-badge--retard">
-			⚠️ {echeancesEnRetard.length} visite{echeancesEnRetard.length > 1 ? 's' : ''} en retard
+			⚠️ {$tn('{n} visite en retard', '{n} visites en retard', echeancesEnRetard.length)}
 		</span>
 	{/if}
 	{#if echeancesAVenir.length > 0}
-		<span class="badge echeance-badge echeance-badge--ok">🗓 {echeancesAVenir.length} à venir</span>
+		<span class="badge echeance-badge echeance-badge--ok">
+			🗓 {$t('{n} à venir', { n: echeancesAVenir.length })}
+		</span>
 	{/if}
 	{#if contratsSansEcheance.length > 0}
-		<span class="badge echeance-badge">{contratsSansEcheance.length} sans échéance</span>
+		<span class="badge echeance-badge">
+			{$t('{n} sans échéance', { n: contratsSansEcheance.length })}
+		</span>
 	{/if}
 </div>
 
 <!-- Groupé par spécialité du prestataire -->
 {#if contrats.length === 0 && rangees.length === 0}
 	<div class="empty-state card">
-		<h3>Aucun contrat</h3>
-		<p>Ajoutez le premier contrat via le bouton ci-dessus.</p>
+		<h3>{$t('Aucun contrat')}</h3>
+		<p>{$t('Ajoutez le premier contrat via le bouton ci-dessus.')}</p>
 	</div>
 {:else}
 	<!--  Le même rendu, deux fois : les contrats courants, puis les Archives
 	      repliées sous la liste — `items` est la seule différence. -->
 	<ListeEtArchives
 		liste={[...contrats, ...rangees]}
-		titreVideCourant="Aucun contrat actif"
-		messageVideCourant="Les contrats archivés sont rangés dans les Archives, ci-dessous."
+		titreVideCourant={$t('Aucun contrat actif')}
+		messageVideCourant={$t('Les contrats archivés sont rangés dans les Archives, ci-dessous.')}
 		let:items
 	>
 		{#each groupesParEquipement( items.map((c) => c.equipement_effectif), $equipementsStore ) as specGroup (specGroup.val)}

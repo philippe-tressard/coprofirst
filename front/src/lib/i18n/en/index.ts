@@ -18,6 +18,18 @@ import { LOTS } from './lots.ts';
 import { PROFIL } from './profil.ts';
 import { INTERFACE } from './interface.ts';
 import { INTERFACE_2 } from './interface-2.ts';
+import { PRESTATAIRES } from './prestataires.ts';
+import { CONSEIL } from './conseil.ts';
+import { CONSEIL_REPORTING } from './conseil-reporting.ts';
+import { ADMIN } from './admin.ts';
+import { ADMIN_2 } from './admin-2.ts';
+import { ADMIN_3 } from './admin-3.ts';
+import { ADMIN_4 } from './admin-4.ts';
+import { ADMIN_5 } from './admin-5.ts';
+import { ADMIN_6 } from './admin-6.ts';
+import { ADMIN_7 } from './admin-7.ts';
+import { ADMIN_8 } from './admin-8.ts';
+import { CONSEIL_2 } from './conseil-2.ts';
 
 export const CATALOGUE_EN: Record<string, string> = {
 	...HABILLAGE,
@@ -35,4 +47,16 @@ export const CATALOGUE_EN: Record<string, string> = {
 	...PROFIL,
 	...INTERFACE,
 	...INTERFACE_2,
+	...PRESTATAIRES,
+	...CONSEIL,
+	...CONSEIL_REPORTING,
+	...ADMIN,
+	...ADMIN_2,
+	...ADMIN_3,
+	...ADMIN_4,
+	...ADMIN_5,
+	...ADMIN_6,
+	...ADMIN_7,
+	...ADMIN_8,
+	...CONSEIL_2,
 };

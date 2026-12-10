@@ -41,6 +41,7 @@
 	import Pastille from '#lib/components/Pastille.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	let telemetryData: TableauTelemetrie | null = null;
 	let telemetryLoading = true;
@@ -55,23 +56,24 @@
 	let tlScope: PorteeTelemetrie = 'jour';
 	let filtre: FiltreGestionnaire = 'avec';
 
-	const VUES: { code: PorteeTelemetrie; libelle: string }[] = [
-		{ code: 'jour', libelle: 'Jour' },
-		{ code: 'mois', libelle: 'Mois (30 j)' },
-		{ code: 'annee', libelle: 'Année (12 mois)' },
-		{ code: 'total', libelle: 'Total (10 ans)' },
+	let VUES: { code: PorteeTelemetrie; libelle: string }[];
+	$: VUES = [
+		{ code: 'jour', libelle: $t('Jour') },
+		{ code: 'mois', libelle: $t('Mois (30 j)') },
+		{ code: 'annee', libelle: $t('Année (12 mois)') },
+		{ code: 'total', libelle: $t('Total (10 ans)') },
 	];
 	/** Ce que couvrent les panneaux tirés du détail (erreurs, durées) : le jour
 	 *  même, sinon leurs 30 jours de conservation — l'année n'en a pas plus. */
-	$: periodeDetail = tlScope === 'jour' ? 'aujourd’hui' : '30 derniers jours';
+	$: periodeDetail = tlScope === 'jour' ? $t('aujourd’hui') : $t('30 derniers jours');
 	$: libelleVues =
 		tlScope === 'jour'
-			? "Pages vues aujourd'hui"
+			? $t("Pages vues aujourd'hui")
 			: tlScope === 'mois'
-				? 'Pages vues (30 j)'
+				? $t('Pages vues (30 j)')
 				: tlScope === 'annee'
-					? 'Pages vues (12 mois)'
-					: 'Pages vues (total)';
+					? $t('Pages vues (12 mois)')
+					: $t('Pages vues (total)');
 
 	//  L'ACCORDÉON : une section dépliée à la fois, l'état tenu ici (cf. OngletIA).
 	//  « frequentation » à l'arrivée : c'est ce qu'on vient lire le plus souvent.
@@ -95,7 +97,7 @@
 			//  La donnée précédente est écartée : l'afficher sous un onglet dont
 			//  la portée vient de changer la ferait passer pour la nouvelle.
 			telemetryData = null;
-			telemetryErreur = messageErreur(e, 'Statistiques indisponibles pour le moment.');
+			telemetryErreur = messageErreur(e, $t('Statistiques indisponibles pour le moment.'));
 		} finally {
 			telemetryLoading = false;
 		}
@@ -121,9 +123,11 @@
 
 <section class="card config-section">
 	<h2 class="config-section-title">
-		<Icon name="bar-chart-3" size={17} />Télémétrie{SEPARATEUR.tiret}Utilisation de l'application
+		<Icon name="bar-chart-3" size={17} />{$t('Télémétrie')}{SEPARATEUR.tiret}{$t(
+			"Utilisation de l'application",
+		)}
 	</h2>
-	<p class="aide">Statistiques d'utilisation : qui utilise quoi et quand.</p>
+	<p class="aide">{$t("Statistiques d'utilisation : qui utilise quoi et quand.")}</p>
 
 	<!-- Sélecteur de vue (Jour / Mois / Année / Total) ET filtre gestionnaire, sur
 	     la MÊME ligne au bureau (elle se replie sur mobile). Le filtre est UNE case
@@ -146,24 +150,27 @@
 					checked={filtre === 'sans'}
 					on:change={(e) => switchFiltre(e.currentTarget.checked ? 'sans' : 'avec')}
 				/>
-				Sans le gestionnaire du site
+				{$t('Sans le gestionnaire du site')}
 			</label>
 		{/if}
 	</div>
 	{#if telemetryData && !telemetryData.filtre_gestionnaire.gestionnaire_designe}
 		<p class="aide">
-			Aucun gestionnaire du site n’est désigné (Copropriété › Fonctionnement) : le filtre « sans le
-			gestionnaire du site » n’a donc rien à écarter.
+			{$t(
+				'Aucun gestionnaire du site n’est désigné (Copropriété › Fonctionnement) : le filtre « sans le gestionnaire du site » n’a donc rien à écarter.',
+			)}
 		</p>
 	{/if}
 	{#if filtre === 'sans' && telemetryData}
 		<p class="aide">
-			Les vues du gestionnaire du site sont écartées des indicateurs, du graphe, de la répartition
-			par accès, des pages, des utilisateurs, de « Qui vient » et des arrivées par notification. Les
-			erreurs, les gestes et les durées d’affichage, sans compte, ne changent pas.
+			{$t(
+				'Les vues du gestionnaire du site sont écartées des indicateurs, du graphe, de la répartition par accès, des pages, des utilisateurs, de « Qui vient » et des arrivées par notification. Les erreurs, les gestes et les durées d’affichage, sans compte, ne changent pas.',
+			)}
 			{#if telemetryData.filtre_gestionnaire.non_distingue_jusqu_au}
-				Jusqu’au {fmtDate(telemetryData.filtre_gestionnaire.non_distingue_jusqu_au)}, les agrégats
-				ne distinguaient pas le gestionnaire : ses vues y restent comptées.
+				{$t(
+					'Jusqu’au {date}, les agrégats ne distinguaient pas le gestionnaire : ses vues y restent comptées.',
+					{ date: fmtDate(telemetryData.filtre_gestionnaire.non_distingue_jusqu_au) },
+				)}
 			{/if}
 		</p>
 	{/if}
@@ -172,10 +179,10 @@
 		chargement={telemetryLoading}
 		erreur={telemetryErreur}
 		vide={!telemetryData}
-		messageChargement="Chargement des statistiques…"
-		titreErreur="Impossible d’afficher les statistiques"
-		titreVide="Aucune donnée de télémétrie"
-		messageVide="Les données apparaîtront après les premières visites."
+		messageChargement={$t('Chargement des statistiques…')}
+		titreErreur={$t('Impossible d’afficher les statistiques')}
+		titreVide={$t('Aucune donnée de télémétrie')}
+		messageVide={$t('Les données apparaîtront après les premières visites.')}
 	>
 		{#if telemetryData}
 			<FrequentationTelemetrie

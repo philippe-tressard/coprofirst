@@ -11,6 +11,7 @@ import type {
 	PresentEntree,
 	PresentPoint,
 } from '#lib/api/index.ts';
+import type { Traduire } from '#lib/i18n/index.ts';
 
 /** Ce que dit l'état d'un point, à l'écran. */
 export const ETATS_POINT: Record<EtatPoint, { libelle: string; teinte: string }> = {
@@ -27,9 +28,13 @@ export const GROUPES_PRESENTS: readonly { nature: NaturePresent; libelle: string
 ];
 
 /** Le nom d'un présent : « Prénom NOM » rendu par le serveur (`nom_affiche`, #2633),
- *  sinon l'entreprise, sinon « Invité » — la règle de `utils/points_conseil.nom_present`. */
-export function nomPresent(p: { nom_affiche?: string | null; entreprise?: string | null }): string {
-	return p.nom_affiche || p.entreprise || 'Invité';
+ *  sinon l'entreprise, sinon « Invité » — la règle de `utils/points_conseil.nom_present`.
+ *  `t` : la traduction de l'écran (`$t`, #3301). */
+export function nomPresent(
+	p: { nom_affiche?: string | null; entreprise?: string | null },
+	t: Traduire,
+): string {
+	return p.nom_affiche || p.entreprise || t('Invité');
 }
 
 /** Ce qui suit le nom : fonction et entreprise d'un invité ou d'un membre du syndic. */
@@ -66,10 +71,11 @@ export function cleMembre(nature: NaturePresent, id: number | null | undefined):
 	return `${nature}-${id ?? ''}`;
 }
 
-/** L'état d'un CR d'affaire, en un mot — ce que la ligne du tableau en montre. */
-export function etatCr(cr: CrAffaire | undefined): string {
+/** L'état d'un CR d'affaire, en un mot — ce que la ligne du tableau en montre. `t` : la
+ *  traduction de l'écran (`$t`, #3301). */
+export function etatCr(cr: CrAffaire | undefined, t: Traduire): string {
 	if (!cr) return '';
-	return cr.brouillon ? 'Brouillon' : 'CR saisi';
+	return cr.brouillon ? t('Brouillon') : t('CR saisi');
 }
 
 /**  « CS et présents » (#2082, ex-« Conseil seul ») : le CR se lit du conseil et

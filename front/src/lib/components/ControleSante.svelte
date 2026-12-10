@@ -21,6 +21,7 @@
 	import { fmtDatetime } from '#lib/date.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	type Probleme = { titre: string; details: string[] };
 
@@ -42,8 +43,8 @@
 			toast(
 				problemes.length ? 'error' : 'success',
 				problemes.length
-					? `${problemes.length} problème(s) détecté(s).`
-					: 'Aucun problème détecté.',
+					? $t('{n} problème(s) détecté(s).', { n: problemes.length })
+					: $t('Aucun problème détecté.'),
 			);
 		} catch (e) {
 			erreur = messageErreur(e);
@@ -64,29 +65,36 @@
 <section class="card config-section">
 	<div class="entete config-section-entete">
 		<div>
-			<SectionFormulaire titre="Contrôle de santé" icone="activity" />
+			<SectionFormulaire titre={$t('Contrôle de santé')} icone="activity" />
 			<p class="muted">
-				Les mêmes vérifications que le contrôle automatique de 6&nbsp;h&nbsp;00{SEPARATEUR.tiret}base,
-				WhatsApp, sauvegardes, copie hors site, disque, référence de copropriété et modèles
-				d’e-mail. Aucun message n’est envoyé&nbsp;: le résultat s’affiche ici.
+				{$t('Les mêmes vérifications que le contrôle automatique de 6 h 00')}{SEPARATEUR.tiret}{$t(
+					'base, WhatsApp, sauvegardes, copie hors site, disque, référence de copropriété et modèles d’e-mail. Aucun message n’est envoyé : le résultat s’affiche ici.',
+				)}
 			</p>
 		</div>
 		<button class="btn btn-primary" type="button" on:click={lancer} disabled={chargement}>
-			{chargement ? 'Contrôle en cours…' : 'Relancer le contrôle'}
+			{chargement ? $t('Contrôle en cours…') : $t('Relancer le contrôle')}
 		</button>
 	</div>
 
 	{#if erreur}
-		<p class="resultat resultat-erreur">Le contrôle n’a pas pu s’exécuter&nbsp;: {erreur}</p>
+		<p class="resultat resultat-erreur">
+			{$t('Le contrôle n’a pas pu s’exécuter : {erreur}', { erreur })}
+		</p>
 	{:else if problemes === null}
-		<p class="muted resultat">Jamais lancé depuis cet écran.</p>
+		<p class="muted resultat">{$t('Jamais lancé depuis cet écran.')}</p>
 	{:else if problemes.length === 0}
 		<p class="resultat resultat-ok">
-			Aucun problème détecté{SEPARATEUR.tiret}contrôle lancé le {fmtDatetime(lanceLe)}.
+			{$t('Aucun problème détecté')}{SEPARATEUR.tiret}{$t('contrôle lancé le {quand}.', {
+				quand: fmtDatetime(lanceLe),
+			})}
 		</p>
 	{:else}
 		<p class="resultat resultat-erreur">
-			{problemes.length} problème(s){SEPARATEUR.tiret}contrôle lancé le {fmtDatetime(lanceLe)}.
+			{$t('{n} problème(s)', { n: problemes.length })}{SEPARATEUR.tiret}{$t(
+				'contrôle lancé le {quand}.',
+				{ quand: fmtDatetime(lanceLe) },
+			)}
 		</p>
 		<ul class="liste">
 			{#each problemes as p, i (i)}

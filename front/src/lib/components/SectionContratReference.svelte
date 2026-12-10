@@ -24,6 +24,9 @@
 	 *
 	 * C'est aussi pourquoi le détail est une **liste de définitions** et non des
 	 * champs de saisie : la forme dit le régime sans qu'on ait à le lire.
+	 *
+	 * `titre` et les libellés de `lignes` arrivent dans la langue de l'écran :
+	 * l'appelant les traduit (#3301).
 	 */
 	import { onMount } from 'svelte';
 	import {
@@ -33,6 +36,7 @@
 	} from '#lib/api/index.ts';
 	import SectionFormulaire from '#lib/components/SectionFormulaire.svelte';
 	import { fmtDateShort } from '#lib/date.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let titre: string;
 	export let icone: string;
@@ -73,20 +77,20 @@
 
 	function libelleCandidat(c: ContratCandidat): string {
 		const parts = [c.prestataire ?? c.libelle];
-		if (c.numero_contrat) parts.push(`n° ${c.numero_contrat}`);
-		parts.push(`depuis le ${fmtDateShort(c.date_debut)}`);
+		if (c.numero_contrat) parts.push($t('n° {numero}', { numero: c.numero_contrat }));
+		parts.push($t('depuis le {date}', { date: fmtDateShort(c.date_debut) }));
 		//  Un contrat échu reste proposable — une copropriété désigne parfois un
 		//  mandat expiré le temps d'en signer un nouveau. Mais elle doit le SAVOIR.
-		if (!c.actif) parts.push('— résilié');
+		if (!c.actif) parts.push($t('— résilié'));
 		return parts.join(' · ');
 	}
 </script>
 
 <SectionFormulaire {icone} {titre}>
 	<div class="field largeur-saisie">
-		<label for="ref-{section}">Contrat de référence</label>
+		<label for="ref-{section}">{$t('Contrat de référence')}</label>
 		<select id="ref-{section}" bind:value={contratId}>
-			<option value={null}>— aucun —</option>
+			<option value={null}>{$t('— aucun —')}</option>
 			{#each candidats as c (c.id)}
 				<option value={c.id}>{libelleCandidat(c)}</option>
 			{/each}
@@ -95,11 +99,14 @@
 
 	{#if erreur}
 		<p class="ref-alerte">
-			La liste des contrats n'a pas pu être chargée. Ce qui s'affiche ci-dessous reste juste ; seule
-			la <strong>modification</strong> du choix est indisponible.
+			{$t(
+				"La liste des contrats n'a pas pu être chargée. Ce qui s'affiche ci-dessous reste juste ; seule la",
+			)}
+			<strong>{$t('modification')}</strong>
+			{$t('du choix est indisponible.')}
 		</p>
 	{:else if candidats.length === 0}
-		<p class="ref-vide">Aucun contrat de ce type n'est enregistré.</p>
+		<p class="ref-vide">{$t("Aucun contrat de ce type n'est enregistré.")}</p>
 	{/if}
 
 	{#if visibles.length}
@@ -111,11 +118,13 @@
 		</dl>
 		{#if documentId}
 			<p class="ref-renvoi">
-				<a href={documentsApi.downloadUrl(documentId)}>Télécharger le document du contrat</a>
+				<a href={documentsApi.downloadUrl(documentId)}>
+					{$t('Télécharger le document du contrat')}
+				</a>
 			</p>
 		{/if}
 	{:else}
-		<p class="ref-vide">Aucun contrat désigné.</p>
+		<p class="ref-vide">{$t('Aucun contrat désigné.')}</p>
 	{/if}
 
 	<!--  Un complément propre à la section — un champ que l'appelant veut voir

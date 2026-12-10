@@ -18,6 +18,7 @@
 	import { ICONES_PERIMETRE } from '#lib/perimetres/index.ts';
 	import { TYPES_ACCES } from '#lib/types-acces.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** L'objet de saisie, lié dans les deux sens : l'onglet porte son cycle de vie. */
 	export let form: {
@@ -47,54 +48,58 @@
 	function basculerAcces(type: string, coche: boolean) {
 		form.acces_fixes = coche
 			? [...form.acces_fixes, type]
-			: form.acces_fixes.filter((t) => t !== type);
+			: form.acces_fixes.filter((x) => x !== type);
 	}
 </script>
 
 <p class="modal-code">
-	Code <code>{code}</code>{SEPARATEUR.tiret}non modifiable : il est enregistré dans les contenus
-	déjà publiés.
+	{$t('Code')} <code>{code}</code>{SEPARATEUR.tiret}{$t(
+		'non modifiable : il est enregistré dans les contenus déjà publiés.',
+	)}
 </p>
 
 <label class="field">
-	<span>Libellé<EtoileRequis vide={!form.libelle.trim()} /></span>
+	<span>{$t('Libellé')}<EtoileRequis vide={!form.libelle.trim()} /></span>
 	<input bind:value={form.libelle} required />
 </label>
 <label class="field">
-	Libellé court
+	{$t('Libellé court')}
 	<input bind:value={form.libelle_court} placeholder={libelleParDefaut} />
-	<span class="aide">Employé sur les pastilles étroites du calendrier.</span>
+	<span class="aide">{$t('Employé sur les pastilles étroites du calendrier.')}</span>
 </label>
 <div class="field">
-	Icône
-	<GrilleIcones icones={ICONES_PERIMETRE} bind:valeur={form.icone} aucune libelle="Icône" />
-	<span class="aide"> Affichée sur la pastille du sélecteur, devant le libellé. </span>
+	{$t('Icône')}
+	<GrilleIcones icones={ICONES_PERIMETRE} bind:valeur={form.icone} aucune libelle={$t('Icône')} />
+	<span class="aide">{$t('Affichée sur la pastille du sélecteur, devant le libellé.')}</span>
 </div>
 
 <label class="field">
-	Description
+	{$t('Description')}
 	<textarea bind:value={form.description} rows="4"></textarea>
-	<span class="aide"> Affichée sous le sélecteur, au moment où l’on choisit ce périmètre. </span>
+	<span class="aide">
+		{$t('Affichée sous le sélecteur, au moment où l’on choisit ce périmètre.')}
+	</span>
 </label>
 <label class="field">
-	Ordre
+	{$t('Ordre')}
 	<input type="number" bind:value={form.ordre} />
 </label>
 
 <label class="field-check">
 	<input type="checkbox" bind:checked={form.selectionnable} />
-	Proposé à la saisie
+	{$t('Proposé à la saisie')}
 	<span class="aide">
-		Décochez pour un regroupement, ou pour retirer un périmètre des formulaires sans toucher aux
-		contenus qui le citent déjà.
+		{$t(
+			'Décochez pour un regroupement, ou pour retirer un périmètre des formulaires sans toucher aux contenus qui le citent déjà.',
+		)}
 	</span>
 </label>
 
 <label class="field-check">
 	<input type="checkbox" bind:checked={form.privatif} />
-	Espace privatif
+	{$t('Espace privatif')}
 	<span class="aide">
-		Un logement, une cave, une place attribuée. La pastille s'en distingue à la saisie.
+		{$t("Un logement, une cave, une place attribuée. La pastille s'en distingue à la saisie.")}
 	</span>
 </label>
 
@@ -104,55 +109,60 @@
       mauvaise case ici fait disparaître des lignes d'un filtre. -->
 <label class="field-check">
 	<input type="checkbox" bind:checked={form.hors_copropriete} />
-	N'appartient pas à la copropriété
+	{$t("N'appartient pas à la copropriété")}
 	<span class="aide">
-		Un espace géré par un tiers{SEPARATEUR.tiret}l'AFUL, une voie communale. Ce qui couvre « toute
-		la copropriété » ne le couvre alors pas&nbsp;: un contrat d'entretien de la résidence
-		n'apparaîtra pas dans son filtre. Sans effet sur qui le voit.
+		{$t('Un espace géré par un tiers')}{SEPARATEUR.tiret}{$t(
+			"l'AFUL, une voie communale. Ce qui couvre « toute la copropriété » ne le couvre alors pas : un contrat d'entretien de la résidence n'apparaîtra pas dans son filtre. Sans effet sur qui le voit.",
+		)}
 	</span>
 </label>
 
 <!--  🔴 Réglés ICI depuis le 17/10/2026 (#2060) : ces accès étaient lus par le
       serveur (`utils/acces_choix`) sans qu'aucun écran ne les écrive. Un portillon
       se coche là où il est décrit ; la liste se compose sur le serveur. -->
-<div class="field" role="group" aria-label="Accès fixes">
-	Accès fixes
-	{#each TYPES_ACCES as t (t.val)}
+<div class="field" role="group" aria-label={$t('Accès fixes')}>
+	{$t('Accès fixes')}
+	{#each TYPES_ACCES as ta (ta.val)}
 		<label class="field-check">
 			<input
 				type="checkbox"
-				checked={form.acces_fixes.includes(t.val)}
-				on:change={(e) => basculerAcces(t.val, e.currentTarget.checked)}
+				checked={form.acces_fixes.includes(ta.val)}
+				on:change={(e) => basculerAcces(ta.val, e.currentTarget.checked)}
 			/>
-			{t.label}
+			{$t(ta.label)}
 		</label>
 	{/each}
 	<span class="aide">
-		Ce périmètre s’ouvre avec tout accès du type coché, sans dépendre d’aucun lot{SEPARATEUR.tiret}un
-		portillon, un portail. Il est alors proposé, et accepté, pour chacun.
+		{$t(
+			'Ce périmètre s’ouvre avec tout accès du type coché, sans dépendre d’aucun lot',
+		)}{SEPARATEUR.tiret}{$t(
+			'un portillon, un portail. Il est alors proposé, et accepté, pour chacun.',
+		)}
 	</span>
 </div>
 
 <label class="field-check">
 	<input type="checkbox" bind:checked={form.actif} />
-	Actif
+	{$t('Actif')}
 </label>
 
 <label class="field-check danger">
 	<input type="checkbox" bind:checked={form.portee_globale} />
-	Visible de tous
+	{$t('Visible de tous')}
 	{#if concerneTousHerite && !form.portee_globale}
 		<span class="aide herite">
-			ℹ️ Ce périmètre est <strong>déjà</strong> visible de tous, par héritage de son parent{SEPARATEUR.tiret}la
-			case ci-dessus est décochée, et c’est normal. La cocher n’ajouterait rien ; la laisser
-			décochée ne retire rien. Pour changer cela, il faut décocher la case du périmètre parent.
+			{$t('ℹ️ Ce périmètre est')} <strong>{$t('déjà')}</strong>
+			{$t('visible de tous, par héritage de son parent')}{SEPARATEUR.tiret}{$t(
+				'la case ci-dessus est décochée, et c’est normal. La cocher n’ajouterait rien ; la laisser décochée ne retire rien. Pour changer cela, il faut décocher la case du périmètre parent.',
+			)}
 		</span>
 	{/if}
 	<span class="aide">
-		⚠️ Un contenu ciblé sur ce périmètre{SEPARATEUR.tiret}ou sur l’un de ses sous-périmètres{SEPARATEUR.tiret}sera
-		visible de <strong>tous</strong>
-		et notifiera
-		<strong>l’ensemble du conseil syndical</strong>, quel que soit leur bâtiment.
+		⚠️ {$t('Un contenu ciblé sur ce périmètre')}{SEPARATEUR.tiret}{$t(
+			'ou sur l’un de ses sous-périmètres',
+		)}{SEPARATEUR.tiret}{$t('sera visible de')} <strong>{$t('tous')}</strong>
+		{$t('et notifiera')}
+		<strong>{$t('l’ensemble du conseil syndical')}</strong>, {$t('quel que soit leur bâtiment.')}
 	</span>
 </label>
 

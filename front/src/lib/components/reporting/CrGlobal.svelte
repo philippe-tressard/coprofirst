@@ -26,6 +26,7 @@
 		precisionPresent,
 	} from '#lib/points-conseil.ts';
 	import PastilleLecture from '#lib/components/PastilleLecture.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let compteRendu: CompteRenduPoint;
 	/** Les affaires du relevé, par identifiant — ce que lit leur pastille de lecture. */
@@ -40,39 +41,42 @@
 
 <section class="report-card" aria-labelledby="titre-cr-{point.id}">
 	<div class="tete">
-		<h3 id="titre-cr-{point.id}">Compte rendu du point</h3>
+		<h3 id="titre-cr-{point.id}">{$t('Compte rendu du point')}</h3>
 		<span class="badges">
-			<Badge teinte={ETATS_POINT[point.etat].teinte}>{ETATS_POINT[point.etat].libelle}</Badge>
+			<Badge teinte={ETATS_POINT[point.etat].teinte}>{$t(ETATS_POINT[point.etat].libelle)}</Badge>
 			{#if compteRendu.revision}
-				<Badge teinte="badge-gray">Révision {compteRendu.revision}</Badge>
+				<Badge teinte="badge-gray">
+					{$t('Révision {n}', { n: compteRendu.revision })}
+				</Badge>
 			{/if}
 		</span>
 	</div>
 
-	<h4 class="partie">1{SEPARATEUR.point}Le point</h4>
+	<h4 class="partie">1{SEPARATEUR.point}{$t('Le point')}</h4>
 	<p class="quand">
 		{fmtDatetime(point.debut)}{#if point.fin}{SEPARATEUR.fleche}{fmtTime(point.fin)}{/if} · {point.ou}
 	</p>
 	{#each groupes as g (g.nature)}
 		<p class="presents">
-			<span class="groupe">{g.libelle} :</span>
+			<span class="groupe">{$t('{groupe} :', { groupe: $t(g.libelle) })}</span>
 			<!--  L'espace de tête vit DANS l'expression : un blanc en tête de balise se
 			      perd au formatage, et « Paul Bernard(Gestionnaire) » se lisait collé
 			      (17/10/2026). -->
-			{#each g.presents as p, i (p.id)}{i ? ' · ' : ''}{nomPresent(p)}{#if precisionPresent(p)}<span
-						class="precision"
-					>
+			{#each g.presents as p, i (p.id)}{i ? ' · ' : ''}{nomPresent(
+					p,
+					$t,
+				)}{#if precisionPresent(p)}<span class="precision">
 						{` (${precisionPresent(p)})`}
 					</span>{/if}{#if p.telephone || p.email}<span class="precision">
 						{` — ${[p.telephone, p.email].filter(Boolean).join(', ')}`}
 					</span>{/if}{/each}
 		</p>
 	{:else}
-		<p class="vide">Aucun présent indiqué.</p>
+		<p class="vide">{$t('Aucun présent indiqué.')}</p>
 	{/each}
 
 	<h4 class="partie">
-		2{SEPARATEUR.point}Les affaires abordées{SEPARATEUR.point}{compteRendu.abordees.length}
+		2{SEPARATEUR.point}{$t('Les affaires abordées')}{SEPARATEUR.point}{compteRendu.abordees.length}
 	</h4>
 	{#each compteRendu.abordees as { affaire, cr, marque } (affaire.id)}
 		<article class="abordee">
@@ -81,11 +85,11 @@
 				{#if affaires.has(affaire.id)}<PastilleLecture
 						lecture={affaires.get(affaire.id)?.lecture}
 					/>{/if}
-				{#if cr.brouillon}<Badge teinte="badge-gray" compact>Brouillon</Badge>{/if}
+				{#if cr.brouillon}<Badge teinte="badge-gray" compact>{$t('Brouillon')}</Badge>{/if}
 				{#if cr.conseil_seul}<Badge teinte="badge-purple" compact>
-						{LIBELLE_CS_ET_PRESENTS}
+						{$t(LIBELLE_CS_ET_PRESENTS)}
 					</Badge>{/if}
-				{#if cr.etat_cible}<Badge teinte="badge-blue" compact title="À la validation">
+				{#if cr.etat_cible}<Badge teinte="badge-blue" compact title={$t('À la validation')}>
 						→ {cr.etat_cible_libelle}
 					</Badge>{/if}
 				{#if marque}<Badge teinte="badge-orange" compact>{marque}</Badge>{/if}
@@ -93,11 +97,13 @@
 			<div class="contenu">{@html safeHtml(cr.contenu)}</div>
 		</article>
 	{:else}
-		<p class="vide">Aucune affaire n’a encore de compte rendu.</p>
+		<p class="vide">{$t('Aucune affaire n’a encore de compte rendu.')}</p>
 	{/each}
 
 	{#if compteRendu.non_traitees.length}
-		<h4 class="partie">Non traitées{SEPARATEUR.point}{compteRendu.non_traitees.length}</h4>
+		<h4 class="partie">
+			{$t('Non traitées')}{SEPARATEUR.point}{compteRendu.non_traitees.length}
+		</h4>
 		<p class="non-traitees">
 			{#each compteRendu.non_traitees as a, i (a.id)}{i ? ' · ' : ''}<a href={lienTicket(a.id)}>
 					{a.numero}

@@ -12,6 +12,7 @@ import type {
 	GesteRegistre,
 	RapportInstallation,
 } from '#lib/api/index.ts';
+import type { Traduire, TraduirePluriel } from '#lib/i18n/index.ts';
 
 /**  Les états, dans l'ordre de vie d'une inscription — filtre en pastilles (≤ 6). */
 export const ETATS_REGISTRE: readonly { val: EtatRegistre; label: string }[] = [
@@ -97,22 +98,29 @@ const SUIVI_ALERTE: Record<string, string> = {
 	alerte_levee: 'Alerte levée',
 };
 
-export function libelleDecision(geste: string): string {
+/**  Dit dans la langue de l'écran (`t`, #3301) ; un code inconnu reste tel quel. */
+export function libelleDecision(geste: string, t: Traduire): string {
 	const [suivi] = geste.split(':');
-	return LIBELLES_DECISION[geste] ?? SUIVI_ALERTE[suivi] ?? geste;
+	const libelle = LIBELLES_DECISION[geste] ?? SUIVI_ALERTE[suivi];
+	return libelle ? t(libelle) : geste;
 }
 
 /**  « 1 alerte », « 3 alertes » ; grave dès qu'une l'est — c'est elle qui teinte. */
-export function resumeAlertes(alertes: AlerteRegistre[]): { texte: string; grave: boolean } {
-	const n = alertes.length;
-	return { texte: `${n} alerte${n > 1 ? 's' : ''}`, grave: alertes.some((a) => a.grave) };
+export function resumeAlertes(
+	alertes: AlerteRegistre[],
+	tn: TraduirePluriel,
+): { texte: string; grave: boolean } {
+	return {
+		texte: tn('{n} alerte', '{n} alertes', alertes.length),
+		grave: alertes.some((a) => a.grave),
+	};
 }
 
 /**  « Aucun service accordé », « 1 service accordé », « 2 services accordés ». */
-export function servicesAccordes(n: number): string {
+export function servicesAccordes(n: number, t: Traduire, tn: TraduirePluriel): string {
 	return n === 0
-		? 'Aucun service accordé'
-		: `${n} service${n > 1 ? 's' : ''} accordé${n > 1 ? 's' : ''}`;
+		? t('Aucun service accordé')
+		: tn('{n} service accordé', '{n} services accordés', n);
 }
 
 /**  Le canal qui suit la dernière version publiée (`registre/canaux.CANAL_URGENCE`) ;
@@ -132,16 +140,19 @@ const MARQUES_CANAL: Record<string, MarqueGouttiere> = {
 };
 
 /**  La gouttière d'une installation : son rôle, lu sur le canal qu'elle suit — une
- *   version choisie, quelle qu'elle soit, se classe sous une seule marque. */
-export function classeInstallation(canal: string): ClasseGouttiere | null {
+ *   version choisie, quelle qu'elle soit, se classe sous une seule marque. Dite dans
+ *   la langue de l'écran (`t`, #3301), comme `classeTypePrestataire`. */
+export function classeInstallation(canal: string, t: Traduire): ClasseGouttiere | null {
 	const famille = canal === 'main' || canal === CANAL_URGENCE ? canal : 'version';
-	return classeDe(CANAUX, MARQUES_CANAL, famille);
+	const canaux = CANAUX.map((o) => ({ ...o, label: t(o.label) }));
+	const classe = classeDe(canaux, MARQUES_CANAL, famille);
+	return classe && { ...classe, abrege: t(classe.abrege) };
 }
 
 /**  « 2.172.0 », ou ce que le prochain bail porte quand il n'y a rien à installer —
  *   le serveur décide (`registre/canaux.version_cible`), l'écran le dit. */
-export function libelleVersionCible(version: string | null): string {
-	return version ? `v${version}` : 'aucune — pas de mise à jour automatique';
+export function libelleVersionCible(version: string | null, t: Traduire): string {
+	return version ? `v${version}` : t('aucune — pas de mise à jour automatique');
 }
 
 /**  Un point de CONFORMITÉ du rapport nocturne : la phrase qui dit le FAIT dans
@@ -205,13 +216,25 @@ export const COPIE_HORS_MACHINE: PointConformite = {
 		'Sur un seul serveur, seule une copie de la sauvegarde posée ailleurs survit à la perte du disque ou de la machine.',
 };
 
+/**  Un point dit dans la langue de l'écran (#3301) : `CocheConformite` le reçoit
+ *   déjà traduit, comme de tout autre appelant (`OngletLegal`). */
+export function pointTraduit(p: PointConformite, t: Traduire): PointConformite {
+	return {
+		conforme: t(p.conforme),
+		aCorriger: t(p.aCorriger),
+		inconnu: t(p.inconnu),
+		explication: t(p.explication),
+	};
+}
+
 /**  Les points de la posture d'un rapport, dans l'ordre de `POSTURE`. */
 export function pointsPosture(
 	posture: RapportInstallation['posture'],
+	t: Traduire,
 ): { cle: ClePosture; point: PointConformite; conforme: boolean | null }[] {
 	return (Object.keys(POSTURE) as ClePosture[]).map((cle) => ({
 		cle,
-		point: POSTURE[cle],
+		point: pointTraduit(POSTURE[cle], t),
 		conforme: posture[cle],
 	}));
 }

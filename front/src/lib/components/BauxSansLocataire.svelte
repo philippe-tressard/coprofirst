@@ -41,6 +41,7 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { fmtDate } from '#lib/date.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	let lignes: BailSansLocataire[] = [];
 	let chargement = true;
@@ -52,7 +53,7 @@
 		try {
 			lignes = await adminApi.bauxSansLocataire();
 		} catch (e) {
-			erreur = messageErreur(e, 'Chargement impossible');
+			erreur = messageErreur(e, $t('Chargement impossible'));
 		} finally {
 			chargement = false;
 		}
@@ -64,40 +65,38 @@
 
 <section class="card bsl-carte">
 	<div class="section-header">
-		<h2 class="section-title">Baux sans compte locataire rattaché</h2>
+		<h2 class="section-title">{$t('Baux sans compte locataire rattaché')}</h2>
 	</div>
 
 	<p class="bsl-aide">
-		Le rattachement se fait automatiquement sur l’<strong>adresse e-mail</strong> du bail. Il échoue
-		quand le locataire s’inscrit avec une autre adresse, ou quand le bail est créé après son
-		inscription{SEPARATEUR.tiret}et il échoue sans rien dire. Ce relevé est là pour le voir.
+		{$t('Le rattachement se fait automatiquement sur l’')}<strong>{$t('adresse e-mail')}</strong>
+		{$t(
+			'du bail. Il échoue quand le locataire s’inscrit avec une autre adresse, ou quand le bail est créé après son inscription',
+		)}{SEPARATEUR.tiret}{$t('et il échoue sans rien dire. Ce relevé est là pour le voir.')}
 	</p>
 
 	<EtatListe
 		{chargement}
 		{erreur}
 		vide={lignes.length === 0}
-		titreErreur="Impossible d’afficher les baux"
-		titreVide="Tous les baux en cours ont leur locataire rattaché"
-		messageVide="Rien à signaler."
+		titreErreur={$t('Impossible d’afficher les baux')}
+		titreVide={$t('Tous les baux en cours ont leur locataire rattaché')}
+		messageVide={$t('Rien à signaler.')}
 	>
 		{#if manquants.length}
 			<p class="bsl-titre-groupe">
 				<strong>
-					{manquants.length} rattachement{manquants.length > 1 ? 's' : ''} manquant{manquants.length >
-					1
-						? 's'
-						: ''}
-				</strong>{SEPARATEUR.tiret}un compte existe à ce nom, mais il n’est pas lié au bail.
+					{$tn('{n} rattachement manquant', '{n} rattachements manquants', manquants.length)}
+				</strong>{SEPARATEUR.tiret}{$t('un compte existe à ce nom, mais il n’est pas lié au bail.')}
 			</p>
 			<div class="table-wrap">
 				<table class="table bsl-table">
 					<thead>
 						<tr>
-							<th>Locataire du bail</th>
-							<th>Lot</th>
-							<th>Entrée</th>
-							<th>Compte trouvé</th>
+							<th>{$t('Locataire du bail')}</th>
+							<th>{$t('Lot')}</th>
+							<th>{$t('Entrée')}</th>
+							<th>{$t('Compte trouvé')}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -128,14 +127,15 @@
 		{#if sansCompte.length}
 			<p class="bsl-titre-groupe bsl-normal">
 				<strong>
-					{sansCompte.length} locataire{sansCompte.length > 1 ? 's' : ''} sans compte
-				</strong>{SEPARATEUR.tiret}personne ne s’est inscrit sous ce nom. C’est la situation
-				ordinaire, rien à corriger.
+					{$tn('{n} locataire sans compte', '{n} locataires sans compte', sansCompte.length)}
+				</strong>{SEPARATEUR.tiret}{$t(
+					'personne ne s’est inscrit sous ce nom. C’est la situation ordinaire, rien à corriger.',
+				)}
 			</p>
 			<div class="table-wrap">
 				<table class="table bsl-table">
 					<thead>
-						<tr><th>Locataire du bail</th><th>Lot</th><th>Entrée</th></tr>
+						<tr><th>{$t('Locataire du bail')}</th><th>{$t('Lot')}</th><th>{$t('Entrée')}</th></tr>
 					</thead>
 					<tbody>
 						{#each sansCompte as l (l.bail_id)}

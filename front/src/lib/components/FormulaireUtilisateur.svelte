@@ -3,6 +3,7 @@
 	import ChampAdresseCompte from '#lib/components/ChampAdresseCompte.svelte';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import { ETAGE_MAX, ETAGE_MIN } from '#lib/utils.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/**
 	 * Le formulaire d'édition d'un compte utilisateur (Administration → Comptes).
@@ -54,49 +55,51 @@
 -->
 <form on:submit|preventDefault={onEnregistrer}>
 	<div class="form-grid">
-		<label class="field">Prénom<input type="text" bind:value={editForm.prenom} /></label>
-		<label class="field">Nom<input type="text" bind:value={editForm.nom} /></label>
+		<label class="field">{$t('Prénom')}<input type="text" bind:value={editForm.prenom} /></label>
+		<label class="field">{$t('Nom')}<input type="text" bind:value={editForm.nom} /></label>
 		<ChampAdresseCompte
 			id="edit-email"
 			bind:adresse={editForm.email}
 			{adresseActuelle}
 			bind:motDePasse
-			libelleMotDePasse="Votre mot de passe"
+			libelleMotDePasse={$t('Votre mot de passe')}
 			parUnTiers
 		/>
-		<label class="field">Téléphone<input type="text" bind:value={editForm.telephone} /></label>
-		<label class="field">Société<input type="text" bind:value={editForm.societe} /></label>
 		<label class="field">
-			Statut
+			{$t('Téléphone')}<input type="text" bind:value={editForm.telephone} />
+		</label>
+		<label class="field">{$t('Société')}<input type="text" bind:value={editForm.societe} /></label>
+		<label class="field">
+			{$t('Statut')}
 			<select bind:value={editForm.statut}>
 				{#each Object.entries(statutLabels) as [val, lbl] (val)}
-					<option value={val}>{lbl}</option>
+					<option value={val}>{$t(lbl)}</option>
 				{/each}
 			</select>
 		</label>
 		<label class="field">
-			Bâtiment
+			{$t('Bâtiment')}
 			<select bind:value={editForm.batiment_id}>
-				<option value={null}>— Aucun —</option>
+				<option value={null}>{$t('— Aucun —')}</option>
 				{#each batimentsList as b (b.id)}
-					<option value={b.id}>Bât. {b.numero}</option>
+					<option value={b.id}>{$t('Bât. {numero}', { numero: b.numero })}</option>
 				{/each}
 			</select>
 		</label>
 		<!--  #1155 : ce que l'inscription demande, l'administration le corrige.
 		      Mêmes bornes et mêmes capitales côté serveur (`AdminUserUpdate`). -->
 		<label class="field">
-			Étage où il habite
+			{$t('Étage où il habite')}
 			<input type="number" min={ETAGE_MIN} max={ETAGE_MAX} bind:value={editForm.etage} />
 		</label>
 		{#if editForm.statut === 'locataire'}
 			<label class="field">
-				Nom du bailleur<input type="text" bind:value={editForm.nom_proprietaire} />
+				{$t('Nom du bailleur')}<input type="text" bind:value={editForm.nom_proprietaire} />
 			</label>
 		{/if}
 		<label class="case case-alignee">
 			<input type="checkbox" bind:checked={editForm.actif} />
-			Compte actif
+			{$t('Compte actif')}
 		</label>
 	</div>
 	<!--  Le pied STANDARD (#1329), et non plus celui de la fenêtre quittée le 06/09. -->

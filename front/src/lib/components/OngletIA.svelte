@@ -45,24 +45,30 @@
 	import EtatService from '#lib/components/EtatService.svelte';
 	import { oublierAssistant } from '#lib/stores/assistant.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Valeurs lues au chargement par la page (`adminCfg`). */
 	export let valeurs: Record<string, string> = {};
 
 	//  ⚠️ Trois entrées : le seuil des listes courtes (≤ 6) impose des pastilles,
 	//  pas un `<select>` (`ux-patterns`, `lint:seuil-listes`).
-	const FOURNISSEURS = [
+	//  Les noms de fournisseur et de modèle restent tels quels ; seuls les mots de
+	//  l'écran suivent la langue (#3301).
+	$: FOURNISSEURS = [
 		{ val: 'openai', label: 'OpenAI', desc: 'api.openai.com — GPT' },
 		{ val: 'anthropic', label: 'Claude', desc: 'api.anthropic.com — Anthropic' },
-		{ val: 'azure_openai', label: 'Azure OpenAI', desc: 'votre point d’accès Azure' },
+		{ val: 'azure_openai', label: 'Azure OpenAI', desc: $t('votre point d’accès Azure') },
 	];
 
+	/** Le début d'une clé d'API, en exemple : le même dans toutes les langues. */
+	const REPERE_CLE = 'sk-…';
+
 	/** Repères de modèle pour la saisie libre — le champ reste libre, le catalogue vient du fournisseur. */
-	const MODELES_REPERE: Record<string, string> = {
+	$: MODELES_REPERE = {
 		openai: 'gpt-4o-mini',
 		anthropic: 'claude-haiku-4-5-20251001',
-		azure_openai: 'nom de votre déploiement',
-	};
+		azure_openai: $t('nom de votre déploiement'),
+	} as Record<string, string>;
 
 	//  Le COMMUN.
 	let cfg = {
@@ -168,7 +174,7 @@
 			usages = await configApi.llmUsages();
 			relireLimites();
 		} catch (e) {
-			erreurUsages = messageErreur(e, 'Les usages de l’assistant n’ont pas pu être lus');
+			erreurUsages = messageErreur(e, $t('Les usages de l’assistant n’ont pas pu être lus'));
 			toast('error', erreurUsages);
 		} finally {
 			chargementUsages = false;
@@ -205,7 +211,7 @@
 				clePosee = true;
 				cle = '';
 			}
-			toast('success', 'Configuration enregistrée');
+			toast('success', $t('Configuration enregistrée'));
 			relireLimites();
 			//  Le fournisseur ou la clé viennent peut-être de changer : le
 			//  catalogue précédent ne décrit plus ce qu'on peut appeler.
@@ -213,7 +219,7 @@
 			//  Et les formulaires relisent la disponibilité de l'assistant.
 			oublierAssistant();
 		} catch (e) {
-			toast('error', messageErreur(e, 'Erreur à l’enregistrement'));
+			toast('error', messageErreur(e, $t('Erreur à l’enregistrement')));
 		} finally {
 			enregistrement = false;
 		}
@@ -229,7 +235,7 @@
 		} catch (e) {
 			catalogue = {
 				etat: 'indisponible',
-				motif: messageErreur(e, 'Liste indisponible'),
+				motif: messageErreur(e, $t('Liste indisponible')),
 				modeles: [],
 			};
 		}
@@ -238,76 +244,84 @@
 
 <EncartDemo />
 <div class="card">
-	<h2 class="titre-onglet"><Icon name="zap" size={18} /> Assistant IA</h2>
+	<h2 class="titre-onglet"><Icon name="zap" size={18} /> {$t('Assistant IA')}</h2>
 
-	<SectionFormulaire premiere titre="Commun — le service">
+	<SectionFormulaire premiere titre={$t('Commun — le service')}>
 		<EtatService actif={cfg.actif}>
-			Coupé, aucune icône ✨ n’apparaît et aucun appel n’est facturé, quel que soit l’usage. Chaque
-			usage a en plus sa propre activation, ci-dessous.
+			{$t(
+				'Coupé, aucune icône ✨ n’apparaît et aucun appel n’est facturé, quel que soit l’usage. Chaque usage a en plus sa propre activation, ci-dessous.',
+			)}
 		</EtatService>
 
 		<ChoixPastilles
 			options={FOURNISSEURS}
 			bind:valeur={cfg.fournisseur}
 			tous={false}
-			libelle="Fournisseur"
+			libelle={$t('Fournisseur')}
 			libelleVisible
 			requis
 		/>
 
 		<ChampSecret
-			libelle="Clé d’API"
+			libelle={$t('Clé d’API')}
 			requis
 			rempli={clePosee || !!cle}
 			bind:valeur={cle}
 			pose={clePosee}
-			placeholder="sk-…"
-			aide="Elle n’est jamais renvoyée par le serveur, même à un administrateur. Une seule clé pour tous les usages."
+			placeholder={REPERE_CLE}
+			aide={$t(
+				'Elle n’est jamais renvoyée par le serveur, même à un administrateur. Une seule clé pour tous les usages.',
+			)}
 		/>
 
 		<div class="form-grid">
 			<label class="field">
-				Adresse du service {azure ? '*' : ''}
+				{$t('Adresse du service')}
+				{azure ? '*' : ''}
 				<input
 					type="url"
 					bind:value={cfg.base_url}
-					placeholder={azure ? 'https://mon-instance.openai.azure.com' : 'adresse par défaut'}
+					placeholder={azure ? 'https://mon-instance.openai.azure.com' : $t('adresse par défaut')}
 				/>
 				<span class="aide">
 					{azure
-						? 'Obligatoire : Azure n’a pas d’adresse publique, chaque client a la sienne.'
-						: 'À renseigner seulement pour passer par un relais compatible.'}
+						? $t('Obligatoire : Azure n’a pas d’adresse publique, chaque client a la sienne.')
+						: $t('À renseigner seulement pour passer par un relais compatible.')}
 				</span>
 			</label>
 			{#if azure}
 				<label class="field">
-					Version d’API
+					{$t('Version d’API')}
 					<input type="text" bind:value={cfg.api_version} placeholder="2024-06-01" />
-					<span class="aide">La version indiquée dans votre portail Azure.</span>
+					<span class="aide">{$t('La version indiquée dans votre portail Azure.')}</span>
 				</label>
 			{/if}
 			<label class="field">
-				Délai d’attente
+				{$t('Délai d’attente')}
 				<input type="number" bind:value={cfg.delai_s} min="10" max="300" step="5" />
 				<span class="aide">
-					En secondes. Au-delà, on renonce et l’écran le dit{SEPARATEUR.tiret}le champ reste
-					saisissable à la main.
+					{$t('En secondes. Au-delà, on renonce et l’écran le dit')}{SEPARATEUR.tiret}{$t(
+						'le champ reste saisissable à la main.',
+					)}
 				</span>
 			</label>
 		</div>
 	</SectionFormulaire>
 
-	<SectionFormulaire titre="Par usage">
+	<SectionFormulaire titre={$t('Par usage')}>
 		<p class="aide explication-usages">
-			Chaque usage règle <strong>son modèle</strong>, <strong>son prompt</strong> et
-			<strong>ses limites d’appels</strong>, et se teste séparément. Tout s’enregistre avec le
-			bouton en bas de page.
+			{$t('Chaque usage règle')} <strong>{$t('son modèle')}</strong>,
+			<strong>{$t('son prompt')}</strong>
+			{$t('et')}
+			<strong>{$t('ses limites d’appels')}</strong>{$t(
+				', et se teste séparément. Tout s’enregistre avec le bouton en bas de page.',
+			)}
 		</p>
 		<EtatListe
 			chargement={chargementUsages}
 			erreur={erreurUsages}
 			compact
-			messageChargement="Lecture des usages…"
+			messageChargement={$t('Lecture des usages…')}
 		/>
 		{#each usages as usage (usage.code)}
 			<BlocUsageIA
@@ -331,14 +345,14 @@
 					{#if usage.code === 'synthese_contrat'}
 						<label class="field case option-usage">
 							<input type="checkbox" bind:checked={cfg.envoi_document} />
-							Envoyer le document du contrat au service
+							{$t('Envoyer le document du contrat au service')}
 							<span class="aide">
-								Sans lui, quatre sections de la synthèse sur sept restent vides : montants,
-								prestations incluses et exclues ne vivent que dans le PDF. Sont transmis <strong>
-									tous les documents du contrat
-								</strong>{SEPARATEUR.tiret}l’initial, ses avenants, ses conditions générales : n’en
-								lire qu’un rendrait les montants faux dès le premier avenant. Rien d’autre ne part :
-								ni pièce jointe d’une affaire, ni document d’un autre contrat.
+								{$t(
+									'Sans lui, quatre sections de la synthèse sur sept restent vides : montants, prestations incluses et exclues ne vivent que dans le PDF. Sont transmis',
+								)}
+								<strong>{$t('tous les documents du contrat')}</strong>{SEPARATEUR.tiret}{$t(
+									'l’initial, ses avenants, ses conditions générales : n’en lire qu’un rendrait les montants faux dès le premier avenant. Rien d’autre ne part : ni pièce jointe d’une affaire, ni document d’un autre contrat.',
+								)}
 							</span>
 						</label>
 					{/if}
@@ -349,7 +363,7 @@
 
 	<div class="form-actions">
 		<button class="btn btn-primary" type="button" on:click={enregistrer} disabled={enregistrement}>
-			{enregistrement ? 'Enregistrement…' : 'Enregistrer'}
+			{enregistrement ? $t('Enregistrement…') : $t('Enregistrer')}
 		</button>
 	</div>
 </div>

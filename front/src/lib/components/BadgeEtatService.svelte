@@ -8,14 +8,15 @@
 -->
 <script lang="ts">
 	import type { ServiceCopropriete } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let etat: ServiceCopropriete['etat'];
 
-	const LIBELLE_ETAT: Record<ServiceCopropriete['etat'], string> = {
-		actif: 'Activé',
-		coupe: 'Coupé',
-		incomplet: 'Activé, incomplet',
-	};
+	$: LIBELLE_ETAT = {
+		actif: $t('Activé'),
+		coupe: $t('Coupé'),
+		incomplet: $t('Activé, incomplet'),
+	} satisfies Record<ServiceCopropriete['etat'], string>;
 </script>
 
 <span

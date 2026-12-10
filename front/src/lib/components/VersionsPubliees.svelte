@@ -15,6 +15,7 @@
 	import SectionRepliee from '#lib/components/SectionRepliee.svelte';
 	import type { VagueLue, VersionPubliee, VersionsPubliees } from '#lib/api/index.ts';
 	import { fmtDate, fmtDatetime } from '#lib/date.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let versions: VersionsPubliees;
 	export let vagues: VagueLue[] = [];
@@ -23,34 +24,41 @@
 
 	$: cibles = vagues.filter((v) => v.avec_urgence);
 
-	const date = (v: VersionPubliee) => `publiée le ${fmtDate(v.publiee_le)}`;
+	const date = (v: VersionPubliee) => $t('publiée le {date}', { date: fmtDate(v.publiee_le) });
 </script>
 
-<SectionRepliee titre="Versions publiées" compte={versions.proposees.length} bind:ouvert>
+<SectionRepliee titre={$t('Versions publiées')} compte={versions.proposees.length} bind:ouvert>
 	{#if versions.proposees.length}
 		<ul class="cibles">
 			{#each cibles as v (v.code)}
 				<li>
 					<strong>{v.libelle}</strong>
-					<span>{v.cible ? `v${v.cible.version}` : 'aucune pour l’instant'}</span>
+					<span>{v.cible ? `v${v.cible.version}` : $t('aucune pour l’instant')}</span>
 					<span class="aide-ligne">{v.detail}</span>
 				</li>
 			{/each}
 		</ul>
 		<ul class="versions">
 			{#each versions.proposees as v (v.version)}
-				<li><strong>v{v.version}</strong> <span class="aide-ligne">{date(v)}</span></li>
+				<li><strong>{`v${v.version}`}</strong> <span class="aide-ligne">{date(v)}</span></li>
 			{/each}
 		</ul>
 		<p class="aide">
-			Les cinq dernières mineures, chacune à son dernier correctif : ce qu’une installation peut
-			suivre en vague Fixe. {#if versions.lues_le}Relues le {fmtDatetime(versions.lues_le)}.{/if}
-			Les versions et les images que plus aucune vague ne peut servir sont purgées chaque nuit.
+			{$t(
+				'Les cinq dernières mineures, chacune à son dernier correctif : ce qu’une installation peut suivre en vague Fixe.',
+			)}
+			{#if versions.lues_le}{$t('Relues le {quand}.', {
+					quand: fmtDatetime(versions.lues_le),
+				})}{/if}
+			{$t(
+				'Les versions et les images que plus aucune vague ne peut servir sont purgées chaque nuit.',
+			)}
 		</p>
 	{:else}
 		<p class="aide">
-			Aucune version publiée lue : la référence relit les releases du dépôt au démarrage, puis
-			chaque nuit, avant le renouvellement des baux.
+			{$t(
+				'Aucune version publiée lue : la référence relit les releases du dépôt au démarrage, puis chaque nuit, avant le renouvellement des baux.',
+			)}
 		</p>
 	{/if}
 </SectionRepliee>

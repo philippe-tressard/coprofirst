@@ -41,6 +41,7 @@
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { messageErreur } from '#lib/erreurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Le serveur en refuse davantage (`utils/consignes_arrivant.Consignes`). */
 	const MAX_RUBRIQUES = 12;
@@ -79,7 +80,7 @@
 				saisieAccueil.trim(),
 			);
 			edition = false;
-			toast('success', 'Consignes enregistrées');
+			toast('success', $t('Consignes enregistrées'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		} finally {
@@ -93,28 +94,28 @@
 		<form on:submit|preventDefault={enregistrer}>
 			<div class="rubrique">
 				<label class="field">
-					<span>Phrase d’accueil<EtoileRequis vide={!saisieAccueil.trim()} /></span>
+					<span>{$t('Phrase d’accueil')}<EtoileRequis vide={!saisieAccueil.trim()} /></span>
 					<textarea rows="3" maxlength="1000" bind:value={saisieAccueil}></textarea>
 				</label>
 			</div>
 			{#each saisie as _rubrique, i (_rubrique)}
 				<div class="rubrique">
 					<label class="field">
-						<span>Titre<EtoileRequis vide={!saisie[i].titre.trim()} /></span>
+						<span>{$t('Titre')}<EtoileRequis vide={!saisie[i].titre.trim()} /></span>
 						<input type="text" maxlength="120" bind:value={saisie[i].titre} />
 					</label>
 					<label class="field">
-						<span>Texte<EtoileRequis vide={!saisie[i].contenu.trim()} /></span>
+						<span>{$t('Texte')}<EtoileRequis vide={!saisie[i].contenu.trim()} /></span>
 						<textarea rows="5" maxlength="4000" bind:value={saisie[i].contenu}></textarea>
 					</label>
 					{#if saisie.length > 1}
 						<button
 							type="button"
 							class="btn btn-sm btn-outline btn-retirer"
-							aria-label="Retirer cette rubrique"
+							aria-label={$t('Retirer cette rubrique')}
 							on:click={() => (saisie = saisie.filter((_, j) => j !== i))}
 						>
-							− Retirer
+							{$t('− Retirer')}
 						</button>
 					{/if}
 				</div>
@@ -125,13 +126,16 @@
 					class="btn btn-sm btn-outline"
 					on:click={() => (saisie = [...saisie, { titre: '', contenu: '' }])}
 				>
-					+ Nouvelle rubrique
+					{$t('+ Nouvelle rubrique')}
 				</button>
 			{/if}
 			<p class="consignes-aide">
-				Une ligne par consigne. <code>**texte**</code> s’imprime en gras ;
-				<code>{'{syndic}'}</code> est remplacé par le nom du syndic du contrat en cours,
-				<code>{'{site}'}</code> par l’adresse du site.
+				{$t('Une ligne par consigne.')} <code>{$t('**texte**')}</code>
+				{$t('s’imprime en gras ;')}
+				<code>{'{syndic}'}</code>
+				{$t('est remplacé par le nom du syndic du contrat en cours,')}
+				<code>{'{site}'}</code>
+				{$t('par l’adresse du site.')}
 			</p>
 			<PiedFormulaire
 				enCours={enregistrement}
@@ -140,27 +144,29 @@
 			/>
 		</form>
 	{:else if lues}
+		<!--  Les consignes telles que la fiche arrivant les imprime : elles restent en
+		      français, quelle que soit la langue de l'écran (#3301). L'habillage se traduit. -->
 		<div>
 			{#if !lues.personnalisees}
 				<p class="consignes-aide">
-					Modèle générique : la résidence n’a pas encore écrit les siennes.
+					{$t('Modèle générique : la résidence n’a pas encore écrit les siennes.')}
 				</p>
 			{/if}
 			<div class="rubrique">
-				<strong>Phrase d’accueil</strong>
-				<p class="rubrique-texte">{lues.accueil}</p>
+				<strong>{$t('Phrase d’accueil')}</strong>
+				<p class="rubrique-texte" lang="fr">{lues.accueil}</p>
 			</div>
 			{#each lues.consignes as rubrique (rubrique)}
 				<div class="rubrique">
-					<strong>{rubrique.titre}</strong>
-					<p class="rubrique-texte">{rubrique.contenu}</p>
+					<strong lang="fr">{rubrique.titre}</strong>
+					<p class="rubrique-texte" lang="fr">{rubrique.contenu}</p>
 				</div>
 			{/each}
 			<button
 				type="button"
 				class="btn-icon btn-icon-edit"
-				aria-label="Modifier les consignes"
-				title="Modifier les consignes"
+				aria-label={$t('Modifier les consignes')}
+				title={$t('Modifier les consignes')}
 				on:click={modifier}
 			>
 				<Icon name="pencil" size={13} />

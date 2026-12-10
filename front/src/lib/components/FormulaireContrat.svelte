@@ -53,6 +53,7 @@
 	import { CONTRAT } from '#lib/entites/contrat.ts';
 	import { SECTIONS_LIBELLE } from '#lib/entites/types.ts';
 	import { pliageDe } from '#lib/pliage.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 
 	/** L'état du formulaire, lié dans les deux sens par l'appelant. */
@@ -138,8 +139,8 @@
 		pliable={pliageDe(CONTRAT, 'pieces_jointes')}
 		valeurModifiee={documents.length > 0 || fichiersEnAttente.length > 0}
 		resume={documents.length + fichiersEnAttente.length
-			? `${documents.length + fichiersEnAttente.length} fichier(s)`
-			: 'aucune'}
+			? $t('{n} fichier(s)', { n: documents.length + fichiersEnAttente.length })
+			: $t('aucune')}
 		pour="contrat-{contratId ?? 'nouveau'}-doc"
 	>
 		<!--  `.field champ-large` : l'enveloppe que `SectionsPiecesJointes` pose

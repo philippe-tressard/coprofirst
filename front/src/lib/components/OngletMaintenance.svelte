@@ -19,6 +19,7 @@
 	import TachesPlanifiees from '#lib/components/TachesPlanifiees.svelte';
 	import { isAdmin, isOperateur } from '#lib/stores/auth.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 </script>
 
 <!--  🏢 La supervision technique (tâches, contrôles, base, santé)
@@ -29,15 +30,15 @@
       l'opérateur qui n'est pas administrateur ne les voit donc pas (#2029). -->
 {#if $isOperateur}
 	<p class="muted intro-maintenance">
-		Exécution des tâches planifiées sur chaque serveur de l'installation. Quand elle en compte deux,
-		le nœud actif assure la maintenance applicative (purges, VACUUM) ; le nœud en veille fait son
-		hygiène locale (cache de build, rotation des logs, images de base) et transmet son rapport au
-		nœud actif.
+		{$t(
+			"Exécution des tâches planifiées sur chaque serveur de l'installation. Quand elle en compte deux, le nœud actif assure la maintenance applicative (purges, VACUUM) ; le nœud en veille fait son hygiène locale (cache de build, rotation des logs, images de base) et transmet son rapport au nœud actif.",
+		)}
 	</p>
 {:else}
 	<p class="muted intro-maintenance">
-		La supervision technique de l'installation{SEPARATEUR.tiret}tâches planifiées, contrôles de
-		fiabilité, base de données{SEPARATEUR.tiret}est réservée à l'opérateur de la plateforme.
+		{$t("La supervision technique de l'installation")}{SEPARATEUR.tiret}{$t(
+			'tâches planifiées, contrôles de fiabilité, base de données',
+		)}{SEPARATEUR.tiret}{$t("est réservée à l'opérateur de la plateforme.")}
 	</p>
 {/if}
 
@@ -47,7 +48,7 @@
       lancement, elles montraient les MÊMES lignes, tirées des MÊMES endpoints,
       sous un titre construit exprès pour ressembler à celui de la synthèse.
       Ce qu'elles portaient d'unique — le lieu de stockage des archives et le rôle
-      de l'agrégation — est déplacé dans `TachesPlanifiees` (AIDE_TACHE), et la
+      de l'agrégation — est déplacé dans `AIDE_TACHE` (#lib/taches), et la
       profondeur d'historique y passe de 4 à 10 : retirer les cartes sans
       compenser aurait réduit en silence ce qu'un administrateur peut voir. -->
 <!--  Le bloc « Installation » (rôle, version, inscription au registre) a son

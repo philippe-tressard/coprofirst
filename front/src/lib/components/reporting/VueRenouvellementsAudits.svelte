@@ -12,6 +12,7 @@
 	import type { ReleveRenouvellements } from '#lib/api/index.ts';
 	import { diagnosticsDuReleve } from '#lib/reporting.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/**  Le relevé SERVI (#2525) : l'échéance et l'urgence de chaque diagnostic
 	 *   applicable, rangés, et l'année de référence — le jour de Paris. */
@@ -39,18 +40,20 @@
 <!-- Section 2 : Diagnostics et Contrôles Réglementaires -->
 <section class="report-card">
 	<h3>
-		🔍 Diagnostics et Contrôles Réglementaires{SEPARATEUR.tiret}{ANNEE_COURANTE}–{ANNEE_COURANTE +
-			10}
+		{$t(
+			'🔍 Diagnostics et Contrôles Réglementaires',
+		)}{SEPARATEUR.tiret}{ANNEE_COURANTE}–{ANNEE_COURANTE + 10}
 	</h3>
 	<p class="report-intro">
-		Échéances issues de Résidence / Diagnostics et Contrôles Réglementaires, calculées depuis le
-		dernier rapport + fréquence légale.
+		{$t(
+			'Échéances issues de Résidence / Diagnostics et Contrôles Réglementaires, calculées depuis le dernier rapport + fréquence légale.',
+		)}
 	</p>
 
 	{#if diagsAvecNext.length === 0}
 		<div class="empty-state">
-			<h3>Aucun diagnostic applicable</h3>
-			<p>Tous les diagnostics sont non applicables.</p>
+			<h3>{$t('Aucun diagnostic applicable')}</h3>
+			<p>{$t('Tous les diagnostics sont non applicables.')}</p>
 		</div>
 	{:else}
 		<!-- Grille par année -->
@@ -63,16 +66,16 @@
 						class:badge-orange={annee === ANNEE_COURANTE}
 						class:badge-blue={annee !== ANNEE_COURANTE}
 					>
-						{diags.length} audit{diags.length > 1 ? 's' : ''}
+						{$tn('{n} audit', '{n} audits', diags.length)}
 					</span>
 				</h4>
 				<div class="report-table-wrap">
 					<table class="report-table compact">
 						<thead>
 							<tr>
-								<th>Diagnostic</th><th>Code</th><th>Fréquence</th><th>Dernier rapport</th><th>
-									Prochaine échéance
-								</th><th>Statut</th>
+								<th>{$t('Diagnostic')}</th><th>{$t('Code')}</th><th>{$t('Fréquence')}</th><th>
+									{$t('Dernier rapport')}
+								</th><th>{$t('Prochaine échéance')}</th><th>{$t('Statut')}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -84,9 +87,11 @@
 									<td>{d.dernier_rapport_le ? fmtDate(d.dernier_rapport_le) : '—'}</td>
 									<td>{d.prochaine_echeance ? fmtDate(d.prochaine_echeance) : '—'}</td>
 									<td>
-										{#if d.urgence === 'depasse'}<span class="badge badge-red">Dépassé</span>
+										{#if d.urgence === 'depasse'}<span class="badge badge-red">
+												{$t('Dépassé')}
+											</span>
 										{:else if d.urgence === 'annee'}<span class="badge badge-orange">
-												À faire en {ANNEE_COURANTE}
+												{$t('À faire en {annee}', { annee: ANNEE_COURANTE })}
 											</span>
 										{:else}<span class="badge badge-blue">{annee}</span>
 										{/if}
@@ -103,17 +108,19 @@
 		{#if diagsPermanents.length > 0}
 			<div class="audit-year-group groupe-suivant">
 				<h4 class="audit-year-title">
-					Permanent
+					{$t('Permanent')}
 					<span class="badge badge-blue">{diagsPermanents.length}</span>
 				</h4>
-				<p class="report-intro">Diagnostics à validité permanente (sauf si révision nécessaire).</p>
+				<p class="report-intro">
+					{$t('Diagnostics à validité permanente (sauf si révision nécessaire).')}
+				</p>
 				<div class="report-table-wrap">
 					<table class="report-table compact">
 						<thead>
 							<tr>
-								<th>Diagnostic</th><th>Code</th><th>Fréquence</th><th>Dernier rapport</th><th>
-									Statut
-								</th>
+								<th>{$t('Diagnostic')}</th><th>{$t('Code')}</th><th>{$t('Fréquence')}</th><th>
+									{$t('Dernier rapport')}
+								</th><th>{$t('Statut')}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -123,7 +130,7 @@
 									<td>{d.code}</td>
 									<td>{d.frequence ?? '—'}</td>
 									<td>{d.dernier_rapport_le ? fmtDate(d.dernier_rapport_le) : '—'}</td>
-									<td><span class="badge badge-green">✓ Permanent</span></td>
+									<td><span class="badge badge-green">✓ {$t('Permanent')}</span></td>
 								</tr>
 							{/each}
 						</tbody>
@@ -136,17 +143,19 @@
 		{#if diagsSansEcheance.length > 0}
 			<div class="audit-year-group groupe-suivant">
 				<h4 class="audit-year-title">
-					Sans échéance calculable
+					{$t('Sans échéance calculable')}
 					<span class="badge badge-gray">{diagsSansEcheance.length}</span>
 				</h4>
-				<p class="report-intro">Diagnostics sans rapport initial ou sans fréquence définie.</p>
+				<p class="report-intro">
+					{$t('Diagnostics sans rapport initial ou sans fréquence définie.')}
+				</p>
 				<div class="report-table-wrap">
 					<table class="report-table compact">
 						<thead>
 							<tr>
-								<th>Diagnostic</th><th>Code</th><th>Fréquence</th><th>Dernier rapport</th><th>
-									Statut
-								</th>
+								<th>{$t('Diagnostic')}</th><th>{$t('Code')}</th><th>{$t('Fréquence')}</th><th>
+									{$t('Dernier rapport')}
+								</th><th>{$t('Statut')}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -157,8 +166,10 @@
 									<td>{d.frequence ?? '—'}</td>
 									<td>{d.dernier_rapport_le ? fmtDate(d.dernier_rapport_le) : '—'}</td>
 									<td>
-										{#if d.rapports.length === 0}<span class="badge badge-gray">Aucun rapport</span>
-										{:else}<span class="badge badge-gray">À planifier</span>
+										{#if d.rapports.length === 0}<span class="badge badge-gray">
+												{$t('Aucun rapport')}
+											</span>
+										{:else}<span class="badge badge-gray">{$t('À planifier')}</span>
 										{/if}
 									</td>
 								</tr>

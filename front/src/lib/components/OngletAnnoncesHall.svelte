@@ -45,6 +45,7 @@
 	import { fichiersApi } from '#lib/api/index.ts';
 	import { essayer } from '#lib/chargement.ts';
 	import { AH_FORMATS, type AhFormat } from '#lib/annonces-hall.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	//  L'onglet s'amorce SEUL. Avant, la page appelait `loadAnnoncesHall()` et
 	//  `loadAhPublications()` à deux endroits (au montage et au clic d'onglet) :
@@ -138,11 +139,15 @@
 			toast(
 				'info',
 				nb > 0
-					? `Annonce pré-remplie (${nb} image${nb > 1 ? 's' : ''}) — ajustez avant de valider`
-					: 'Annonce pré-remplie — ajustez le texte avant de valider',
+					? $tn(
+							'Annonce pré-remplie ({n} image) — ajustez avant de valider',
+							'Annonce pré-remplie ({n} images) — ajustez avant de valider',
+							nb,
+						)
+					: $t('Annonce pré-remplie — ajustez le texte avant de valider'),
 			);
 		} catch (e) {
-			toast('error', messageErreur(e, 'Erreur lors du pré-remplissage'));
+			toast('error', messageErreur(e, $t('Erreur lors du pré-remplissage')));
 		}
 	}
 
@@ -189,7 +194,7 @@
 			ahApercuHtml = r.html;
 			ahApercuFormat = r.format_label;
 		} catch (e) {
-			toast('error', messageErreur(e, "Erreur lors de la génération de l'aperçu"));
+			toast('error', messageErreur(e, $t("Erreur lors de la génération de l'aperçu")));
 		} finally {
 			ahApercuLoading = false;
 		}
@@ -204,14 +209,21 @@
 			toast(
 				'success',
 				nb > 0
-					? `Annonce ${annonce.format_label} créée et envoyée à ${nb} membre${nb > 1 ? 's' : ''} du CS`
-					: `Annonce ${annonce.format_label} créée — aucun membre du CS à notifier sur ce périmètre`,
+					? $tn(
+							'Annonce {format} créée et envoyée à {n} membre du CS',
+							'Annonce {format} créée et envoyée à {n} membres du CS',
+							nb,
+							{ format: annonce.format_label },
+						)
+					: $t('Annonce {format} créée — aucun membre du CS à notifier sur ce périmètre', {
+							format: annonce.format_label,
+						}),
 			);
 			ahResetForm();
 			await refHistorique?.recharger();
 			ahVue = 'historique';
 		} catch (e) {
-			toast('error', messageErreur(e, "Erreur lors de la création de l'annonce"));
+			toast('error', messageErreur(e, $t("Erreur lors de la création de l'annonce")));
 		} finally {
 			ahSaving = false;
 		}
@@ -221,10 +233,10 @@
 <div class="ah-panel">
 	<div class="perimetre-pills choix-vue">
 		<Pastille active={ahVue === 'nouvelle'} on:click={() => (ahVue = 'nouvelle')}>
-			&#x1F4DD; Nouvelle annonce
+			&#x1F4DD; {$t('Nouvelle annonce')}
 		</Pastille>
 		<Pastille active={ahVue === 'historique'} on:click={() => (ahVue = 'historique')}>
-			&#x1F4C1; Archives
+			&#x1F4C1; {$t('Archives')}
 		</Pastille>
 	</div>
 
@@ -264,13 +276,16 @@
 
 			<section class="card ah-apercu">
 				<h3 class="ah-apercu-titre">
-					Aperçu {#if ahApercuFormat}<span class="badge badge-blue">{ahApercuFormat}</span>{/if}
+					{$t('Aperçu')}
+					{#if ahApercuFormat}<span class="badge badge-blue">{ahApercuFormat}</span>{/if}
 				</h3>
 				{#if ahApercuHtml}
-					<div class="ah-apercu-cadre ilot-clair">
+					<!--  L'affiche part vers le hall, un canal COLLECTIF : son aperçu reste
+					      en français, quelle que soit la langue de l'écran (#3301). -->
+					<div class="ah-apercu-cadre ilot-clair" lang="fr">
 						<iframe
 							class="ah-apercu-frame"
-							title="Aperçu de l'annonce"
+							title={$t("Aperçu de l'annonce")}
 							sandbox=""
 							srcdoc={ahApercuHtml}
 						></iframe>
@@ -278,8 +293,9 @@
 				{:else}
 					<div class="empty-state vide-apercu">
 						<p>
-							Renseignez le titre et le message, puis cliquez sur <strong>Aperçu</strong> pour voir l'affiche
-							telle qu'elle sortira de l'imprimante.
+							{$t('Renseignez le titre et le message, puis cliquez sur')}
+							<strong>{$t('Aperçu')}</strong>
+							{$t("pour voir l'affiche telle qu'elle sortira de l'imprimante.")}
 						</p>
 					</div>
 				{/if}

@@ -77,6 +77,7 @@
 	import { contientTousLesMots } from '#lib/texte.ts';
 	import ReglagesListe from '#lib/components/ReglagesListe.svelte';
 	import { ACCES } from '#lib/entites/acces.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	let vigiks: AccesAdmin[] = [];
 	let telecommandes: AccesAdmin[] = [];
@@ -197,14 +198,14 @@
 		//  recomposer ici en serait la copie suivante.
 		await confirmerPuis(
 			{
-				message:
-					`Supprimer définitivement ${labelType[a.type]} ${a.code} ? ` +
-					'Pour un badge perdu ou rendu, préférer le statut : il garde la ' +
-					'trace que ce badge a existé, et donc qu’il circule.',
-				libelleConfirmer: 'Supprimer',
+				message: $t(
+					'Supprimer définitivement {type} {code} ? Pour un badge perdu ou rendu, préférer le statut : il garde la trace que ce badge a existé, et donc qu’il circule.',
+					{ type: labelType[a.type], code: a.code },
+				),
+				libelleConfirmer: $t('Supprimer'),
 				danger: true,
 			},
-			'Accès supprimé',
+			$t('Accès supprimé'),
 			async () => {
 				await accesApi.supprimerAcces(a.type, a.id);
 				await recharger();
@@ -228,7 +229,7 @@
 			choixAcces = await accesApi.choixAcces();
 			lots = await accesApi.lotsImports();
 		} catch (e) {
-			erreur = messageErreur(e, 'Chargement impossible');
+			erreur = messageErreur(e, $t('Chargement impossible'));
 		} finally {
 			chargement = false;
 		}
@@ -300,12 +301,16 @@
 			return ordre * cle(x).localeCompare(cle(y), 'fr', { sensitivity: 'base' });
 		});
 
-	const labelType: Record<string, string> = Object.fromEntries(TYPES.map((t) => [t.val, t.label]));
+	//  Le libellé d'un type, dans la langue de l'écran (#3301) : la table reste en français.
+	$: labelType = Object.fromEntries(TYPES.map((x) => [x.val, $t(x.label)])) as Record<
+		string,
+		string
+	>;
 </script>
 
 <section class="card bc-carte">
 	<div class="section-header">
-		<h2 class="section-title">Tous les badges de la copropriété</h2>
+		<h2 class="section-title">{$t('Tous les badges de la copropriété')}</h2>
 	</div>
 	<ConstatsBadges />
 	<!--  🔴 Ce paragraphe annonçait « Cette vue est en LECTURE SEULE » alors que
@@ -319,11 +324,14 @@
 	      ouvert l'écriture, ajouté les routes, les boutons, les droits et le
 	      manuel — et laissé la phrase qui décrivait la décision d'avant. -->
 	<p class="bc-aide">
-		Qui détient quoi, badges Vigik et télécommandes confondus. Le conseil syndical peut
-		<strong>enregistrer</strong> un accès pour un copropriétaire, le <strong>corriger</strong> et l'<strong>
-			exporter
-		</strong> ; un résident déclare les siens depuis son espace, et l'import Excel les enregistre en masse.
-		Seul un administrateur retire définitivement une ligne.
+		{$t('Qui détient quoi, badges Vigik et télécommandes confondus. Le conseil syndical peut')}
+		<strong>{$t('enregistrer')}</strong>
+		{$t('un accès pour un copropriétaire, le')}
+		<strong>{$t('corriger')}</strong>
+		{$t("et l'")}<strong>{$t('exporter')}</strong>{$t(
+			" ; un résident déclare les siens depuis son espace, et l'import Excel les enregistre en masse.",
+		)}
+		{$t('Seul un administrateur retire définitivement une ligne.')}
 	</p>
 
 	<!--  Les RÉGLAGES de la liste, à la façon de la page Affaires — standard du
@@ -334,15 +342,15 @@
 		<ChampRecherche
 			id="bc-recherche"
 			bind:valeur={recherche}
-			placeholder="4521, Dupont, appartement 12…"
-			dans="code, porteur et lot"
+			placeholder={$t('4521, Dupont, appartement 12…')}
+			dans={$t('code, porteur et lot')}
 		/>
 		<ChoixPastilles
-			options={TYPES}
+			options={TYPES.map((o) => ({ ...o, label: $t(o.label) }))}
 			bind:valeur={filtreType}
 			tous="Tous"
 			compte={filtrees.length}
-			libelle="Type"
+			libelle={$t('Type')}
 			libelleDevant
 		/>
 	</ReglagesListe>
@@ -359,7 +367,7 @@
 	<div class="bc-actions">
 		<BoutonNouveau
 			ouvert={formOuvert}
-			libelle={ACCES.libelleNouveau}
+			libelle={$t(ACCES.libelleNouveau)}
 			on:basculer={ouvrirCreation}
 		/>
 		<!--  🔴 UN export PAR TYPE depuis le 15/09/2026, sur demande. La liste
@@ -368,9 +376,9 @@
 		      bouton sans qu'on touche à ce balisage. Deux ancres écrites à la
 		      main auraient divergé, et c'est exactement ce que `TYPES` évite
 		      déjà trois lignes plus haut. -->
-		{#each TYPES as t (t.val)}
-			<a class="btn btn-outline" href={accesApi.urlExportParc(t.val)} download>
-				⬇️ Exporter {t.label}
+		{#each TYPES as ty (ty.val)}
+			<a class="btn btn-outline" href={accesApi.urlExportParc(ty.val)} download>
+				{$t('⬇️ Exporter {type}', { type: labelType[ty.val] })}
 			</a>
 		{/each}
 	</div>
@@ -393,12 +401,14 @@
 		{chargement}
 		{erreur}
 		vide={toutes.length === 0}
-		titreErreur="Impossible d’afficher les badges"
-		titreVide="Aucun badge enregistré"
-		messageVide="Les badges apparaissent ici une fois l’import Excel résolu, ou déclarés par leurs porteurs."
+		titreErreur={$t('Impossible d’afficher les badges')}
+		titreVide={$t('Aucun badge enregistré')}
+		messageVide={$t(
+			'Les badges apparaissent ici une fois l’import Excel résolu, ou déclarés par leurs porteurs.',
+		)}
 	>
 		{#if filtrees.length === 0}
-			<p class="bc-aide">Aucun badge ne correspond à cette recherche.</p>
+			<p class="bc-aide">{$t('Aucun badge ne correspond à cette recherche.')}</p>
 		{:else}
 			<TableParcAcces
 				lignes={filtrees}
@@ -430,8 +440,8 @@
 				</svelte:fragment>
 			</TableParcAcces>
 			<p class="bc-compte">
-				{filtrees.length} badge{filtrees.length !== 1 ? 's' : ''}
-				{#if filtrees.length !== toutes.length}sur {toutes.length}{/if}
+				{$tn('{n} badge', '{n} badges', filtrees.length)}
+				{#if filtrees.length !== toutes.length}{$t('sur {total}', { total: toutes.length })}{/if}
 			</p>
 		{/if}
 	</EtatListe>

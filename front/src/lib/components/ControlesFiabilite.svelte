@@ -37,29 +37,36 @@
 	import { fmtDate, fmtDatetime, fmtTime } from '#lib/date.ts';
 	//  Le titre est le NOM de la tâche dans la synthèse : une seule écriture,
 	//  sinon la ligne de la synthèse cesse de renvoyer à cette carte.
-	import { LIBELLE_TACHE } from '#lib/taches.ts';
+	import { nomTache } from '#lib/taches.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** La tâche rendue : les contrôles du quart d'heure, ou l'audit de la nuit. */
 	export let tache: 'reliability' | 'audit_securite' = 'reliability';
 
-	//  Ce qui change d'une tâche à l'autre, et rien d'autre.
-	const TEXTES = {
+	//  Ce qui change d'une tâche à l'autre, et rien d'autre — traduit au rendu (#3301).
+	$: TEXTES = {
 		reliability: {
 			script: 'check-reliability',
-			intro:
+			intro: $t(
 				'toutes les 15 minutes sur chaque serveur de la référence : site public, split-brain, tunnel, parité du code, disque, rotation des journaux, droits sudo, en-têtes de sécurité, mises à jour système…',
-			vide: 'Les nœuds rendent compte au premier passage de check-reliability (15 min au plus) après leur mise à jour.',
-			passage: 'dernier contrôle',
+			),
+			vide: $t(
+				'Les nœuds rendent compte au premier passage de check-reliability (15 min au plus) après leur mise à jour.',
+			),
+			passage: $t('dernier contrôle'),
 		},
 		audit_securite: {
 			script: 'audit-securite',
-			intro:
+			intro: $t(
 				'chaque nuit sur chaque serveur de la référence, en root : arbre déployé identique au dépôt, comptes et groupes qui valent root, points de persistance (cron, systemd, clés SSH, sudo, apt) comparés à une référence acceptée, conteneurs sans privilège et images de la CI, durcissement réellement servi (sshd, ufw, fail2ban), sondes de scanners et forçage de comptes dans les journaux de la nuit.',
-			vide: 'Chaque nœud rend compte à son premier audit, lancé par check-reliability après 4 h.',
-			passage: 'dernier audit',
+			),
+			vide: $t(
+				'Chaque nœud rend compte à son premier audit, lancé par check-reliability après 4 h.',
+			),
+			passage: $t('dernier audit'),
 		},
-	} as const;
+	};
 	$: textes = TEXTES[tache];
 
 	let rapports: RapportFiabilite[] = [];
@@ -102,19 +109,22 @@
 </script>
 
 <section class="card config-section">
-	<SectionFormulaire titre={LIBELLE_TACHE[tache]} icone="shield-check" />
+	<SectionFormulaire titre={nomTache(tache, $t)} icone="shield-check" />
 	<p class="muted config-section-intro">
-		Les vérifications de <strong>{textes.script}</strong>, {textes.intro} Un échec est envoyé par courriel
-		dans l’heure, les points de vigilance en un résumé quotidien. Ci-dessous, les constats
-		<strong>en cours</strong> de chaque nœud, puis ceux qui portent sur les deux.
+		{$t('Les vérifications de')} <strong>{textes.script}</strong>, {textes.intro}
+		{$t(
+			'Un échec est envoyé par courriel dans l’heure, les points de vigilance en un résumé quotidien. Ci-dessous, les constats',
+		)}
+		<strong>{$t('en cours')}</strong>
+		{$t('de chaque nœud, puis ceux qui portent sur les deux.')}
 	</p>
 
 	<EtatListe
 		{chargement}
 		{erreur}
 		vide={parNoeud.length === 0}
-		titreErreur="Impossible d’afficher les contrôles"
-		titreVide="Aucun rapport reçu"
+		titreErreur={$t('Impossible d’afficher les contrôles')}
+		titreVide={$t('Aucun rapport reçu')}
 		messageVide={textes.vide}
 	>
 		{#each parNoeud as r (r.noeud)}
@@ -125,17 +135,19 @@
 				<div class="noeud-entete">
 					<strong>{r.noeud?.toUpperCase()}</strong>
 					{#if nFail}
-						<span class="badge badge-red">{nFail} en échec</span>
+						<span class="badge badge-red">{$t('{n} en échec', { n: nFail })}</span>
 					{/if}
 					{#if nWarn}
-						<span class="badge badge-orange">{nWarn} en vigilance</span>
+						<span class="badge badge-orange">{$t('{n} en vigilance', { n: nWarn })}</span>
 					{/if}
 					{#if !nFail && !nWarn}
-						<span class="badge badge-green">Tout est vert</span>
+						<span class="badge badge-green">{$t('Tout est vert')}</span>
 					{/if}
 					<span class="muted date">
 						{textes.passage}
-						{heure(vuLe(r))}{SEPARATEUR.point}constats depuis {fmtDatetime(r.cree_le)}
+						{heure(vuLe(r))}{SEPARATEUR.point}{$t('constats depuis {quand}', {
+							quand: fmtDatetime(r.cree_le),
+						})}
 					</span>
 				</div>
 				<ListeConstats {constats} />
@@ -145,9 +157,11 @@
 		{#if porteur?.details?.communs?.length}
 			<div class="noeud">
 				<div class="noeud-entete">
-					<strong>Les deux nœuds</strong>
+					<strong>{$t('Les deux nœuds')}</strong>
 					<span class="muted date">
-						vu par {porteur.noeud?.toUpperCase()}{SEPARATEUR.point}{textes.passage}
+						{$t('vu par {noeud}', {
+							noeud: porteur.noeud?.toUpperCase() ?? '',
+						})}{SEPARATEUR.point}{textes.passage}
 						{heure(vuLe(porteur))}
 					</span>
 				</div>

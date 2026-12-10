@@ -9,18 +9,24 @@
 -->
 <script lang="ts">
 	import { fmtDayMonth } from '#lib/date.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/** Les jours (AAAA-MM-JJ) des relances envoyées, la plus ancienne en tête. */
 	export let relances: string[];
 
 	$: nombre = relances.length;
-	$: libelle = nombre ? `${nombre} relance${nombre > 1 ? 's' : ''}` : 'aucune relance';
+	$: libelle = nombre ? $tn('{n} relance', '{n} relances', nombre) : $t('aucune relance');
 </script>
 
 <span
 	class="relances"
 	role="img"
-	aria-label="{libelle}{nombre ? ' : ' : ''}{relances.map(fmtDayMonth).join(', ')}"
+	aria-label={nombre
+		? $t('{relances} : {dates}', {
+				relances: libelle,
+				dates: relances.map((r) => fmtDayMonth(r)).join(', '),
+			})
+		: libelle}
 >
 	<span class="points" aria-hidden="true">
 		{#if nombre}

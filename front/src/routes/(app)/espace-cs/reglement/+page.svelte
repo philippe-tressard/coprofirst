@@ -12,10 +12,11 @@
 	import { onMount } from 'svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { routeOnglet } from '#lib/routes-onglets.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	onMount(() => {
 		goto(routeOnglet('residence', 'reglement') + window.location.hash, { replaceState: true });
 	});
 </script>
 
-<EtatListe chargement messageChargement="Redirection vers Ma résidence › Règlement…" />
+<EtatListe chargement messageChargement={$t('Redirection vers Ma résidence › Règlement…')} />

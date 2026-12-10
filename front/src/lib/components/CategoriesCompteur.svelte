@@ -27,6 +27,7 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { slug } from '#lib/texte.ts';
 	import { estModerateur } from '#lib/stores/auth.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { SUPPRESSION, confirmerPuis } from '#lib/confirmation.ts';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
@@ -66,7 +67,7 @@
 			});
 			compteurConfigs = compteurConfigs.map((c) => (c.id === cfg.id ? updated : c));
 			editCompteurId = null;
-			toast('success', 'Fournisseur mis à jour');
+			toast('success', $t('Fournisseur mis à jour'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		}
@@ -86,7 +87,7 @@
 			newCompteurLabel = '';
 			showAddCompteur = false;
 			typeCompteur = created.type_compteur;
-			toast('success', 'Catégorie ajoutée');
+			toast('success', $t('Catégorie ajoutée'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		} finally {
@@ -96,8 +97,8 @@
 
 	async function deleteCompteurConfig(cfg: CompteurConfig) {
 		await confirmerPuis(
-			SUPPRESSION(`La catégorie « ${cfg.label} »`),
-			'Catégorie supprimée',
+			SUPPRESSION($t('La catégorie « {libelle} »', { libelle: cfg.label })),
+			$t('Catégorie supprimée'),
 			async () => {
 				await prestApi.deleteCompteurConfig(cfg.id);
 				compteurConfigs = compteurConfigs.filter((c) => c.id !== cfg.id);
@@ -115,7 +116,7 @@
 			bind:valeur={typeCompteur}
 			tous={false}
 			{compte}
-			libelle="Compteur"
+			libelle={$t('Compteur')}
 			libelleDevant
 		/>
 	{/if}
@@ -134,8 +135,8 @@
 				>
 					<div class="compteur-config-row">
 						<label class="field compteur-champ">
-							Fournisseur<select bind:value={editCompteurPrestId}>
-								<option value="">— Aucun —</option>
+							{$t('Fournisseur')}<select bind:value={editCompteurPrestId}>
+								<option value="">{$t('— Aucun —')}</option>
 								{#each prestataires as p (p.id)}<option value={String(p.id)}>{p.nom}</option>{/each}
 							</select>
 						</label>
@@ -143,8 +144,8 @@
 							<button
 								type="button"
 								class="btn-icon-danger"
-								aria-label="Supprimer la catégorie"
-								title="Supprimer la catégorie"
+								aria-label={$t('Supprimer la catégorie')}
+								title={$t('Supprimer la catégorie')}
 								on:click={() => currentCompteur && deleteCompteurConfig(currentCompteur)}
 							>
 								<IconeAction icone="trash-2" />
@@ -160,12 +161,12 @@
 				{#if prest}
 					<span class="badge badge-blue prestataire-compteur">🔧 {prest.nom}</span>
 				{:else}
-					<span class="text-muted-sm">Aucun fournisseur</span>
+					<span class="text-muted-sm">{$t('Aucun fournisseur')}</span>
 				{/if}
 				<button
 					class="btn-icon-edit"
-					aria-label="Modifier le fournisseur"
-					title="Modifier le fournisseur"
+					aria-label={$t('Modifier le fournisseur')}
+					title={$t('Modifier le fournisseur')}
 					on:click={() => currentCompteur && startEditCompteur(currentCompteur)}
 				>
 					<IconeAction icone="pencil" />
@@ -177,9 +178,9 @@
 					showAddCompteur = !showAddCompteur;
 					newCompteurLabel = '';
 				}}
-				title="Ajouter une catégorie"
+				title={$t('Ajouter une catégorie')}
 			>
-				+ Catégorie
+				{$t('+ Catégorie')}
 			</button>
 		</div>
 
@@ -188,10 +189,12 @@
 			      l'inverse de tous les formulaires du site (#1329). -->
 			<form class="compteur-edition ligne-config" on:submit|preventDefault={addCompteurConfig}>
 				<label class="field">
-					<span>Nouvelle catégorie<EtoileRequis vide={!newCompteurLabel.trim()} /></span><input
+					<span>
+						{$t('Nouvelle catégorie')}<EtoileRequis vide={!newCompteurLabel.trim()} />
+					</span><input
 						type="text"
 						bind:value={newCompteurLabel}
-						placeholder="Ex. EDF Parking privé"
+						placeholder={$t('Ex. EDF Parking privé')}
 					/>
 				</label>
 				<PiedFormulaire

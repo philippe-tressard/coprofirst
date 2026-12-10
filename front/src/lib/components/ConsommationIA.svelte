@@ -25,6 +25,7 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { fmtMonthYear } from '#lib/date.ts';
 	import { fmtMontant, fmtNombre, fmtPourcent } from '#lib/utils.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	let donnees: ConsommationIA | null = null;
 	let chargement = true;
@@ -53,40 +54,46 @@
 </script>
 
 <section class="card config-section">
-	<SectionFormulaire titre="Consommation de l’assistant IA" icone="bar-chart-3" />
+	<SectionFormulaire titre={$t('Consommation de l’assistant IA')} icone="bar-chart-3" />
 	<p class="muted config-section-intro">
-		Chaque appel au fournisseur, compté en jetons{SEPARATEUR.tiret}la question envoyée et la réponse
-		produite. Le coût est estimé au tarif saisi pour chaque usage dans
-		<strong>Assistant IA</strong>, où se règlent aussi ses <strong>limites d’appels</strong>, par
-		mois et par heure&nbsp;: atteintes, l’appel est refusé avant tout envoi, et le contrôle de
-		6&nbsp;h signale la limite du mois. Aucune question ni réponse n’est conservée.
+		{$t('Chaque appel au fournisseur, compté en jetons')}{SEPARATEUR.tiret}{$t(
+			'la question envoyée et la réponse produite. Le coût est estimé au tarif saisi pour chaque usage dans',
+		)}
+		<strong>{$t('Assistant IA')}</strong>{$t(', où se règlent aussi ses')}
+		<strong>{$t('limites d’appels')}</strong>{$t(
+			', par mois et par heure : atteintes, l’appel est refusé avant tout envoi, et le contrôle de 6 h signale la limite du mois. Aucune question ni réponse n’est conservée.',
+		)}
 	</p>
 
 	<EtatListe
 		{chargement}
 		{erreur}
 		vide={!donnees?.mois.length}
-		titreErreur="Impossible d’afficher la consommation"
-		titreVide="Aucun appel enregistré"
-		messageVide="Le compte commence au premier appel à l’assistant après cette mise à jour."
+		titreErreur={$t('Impossible d’afficher la consommation')}
+		titreVide={$t('Aucun appel enregistré')}
+		messageVide={$t('Le compte commence au premier appel à l’assistant après cette mise à jour.')}
 	>
 		{#if donnees}
 			{@const limitees = donnees.limites.filter((l) => l.appels_mois > 0)}
 			{#if limitees.length}
-				<h4 class="sous-titre">Limites de {fmtMonthYear(donnees.mois_courant)}</h4>
+				<h4 class="sous-titre">
+					{$t('Limites de {mois}', { mois: fmtMonthYear(donnees.mois_courant) })}
+				</h4>
 				<ul class="limites">
 					{#each limitees as l (l.usage)}
 						<li>
 							<span>{l.libelle}</span>
 							<span class="muted">
-								{fmtNombre(l.appels)} / {fmtNombre(l.appels_mois)} appels ({fmtPourcent(
-									part(l.appels, l.appels_mois),
-								)})
+								{$t('{n} / {limite} appels ({part})', {
+									n: fmtNombre(l.appels),
+									limite: fmtNombre(l.appels_mois),
+									part: fmtPourcent(part(l.appels, l.appels_mois)),
+								})}
 							</span>
 							<span
 								class="jauge"
 								role="progressbar"
-								aria-label="Limite du mois de {l.libelle}"
+								aria-label={$t('Limite du mois de {usage}', { usage: l.libelle })}
 								aria-valuemin="0"
 								aria-valuemax="100"
 								aria-valuenow={part(l.appels, l.appels_mois)}
@@ -108,7 +115,9 @@
 					<h4 class="sous-titre">
 						<span class="mois-libelle">{fmtMonthYear(m.mois)}</span>
 						<span class="muted total">
-							{cout === null ? 'coût non renseigné' : `${dollars(cout)} estimés`}
+							{cout === null
+								? $t('coût non renseigné')
+								: $t('{montant} estimés', { montant: dollars(cout) })}
 						</span>
 					</h4>
 					<ul class="lignes">
@@ -117,21 +126,32 @@
 								<strong>{l.libelle}</strong>
 								<span class="muted">{l.modele}</span>
 								<span>
-									{fmtNombre(l.appels)} appel{l.appels > 1 ? 's' : ''}{SEPARATEUR.point}{fmtNombre(
-										jetons(l),
-									)} jetons
+									{$tn('{n} appel', '{n} appels', l.appels, {
+										n: fmtNombre(l.appels),
+									})}{SEPARATEUR.point}{$tn('{n} jeton', '{n} jetons', jetons(l), {
+										n: fmtNombre(jetons(l)),
+									})}
 									<span class="muted">
-										({fmtNombre(l.jetons_entree)} envoyés{l.jetons_cache
-											? ` dont ${fmtNombre(l.jetons_cache)} en cache`
-											: ''}, {fmtNombre(l.jetons_sortie)} produits)
+										({l.jetons_cache
+											? $t('{envoyes} envoyés dont {cache} en cache, {produits} produits', {
+													envoyes: fmtNombre(l.jetons_entree),
+													cache: fmtNombre(l.jetons_cache),
+													produits: fmtNombre(l.jetons_sortie),
+												})
+											: $t('{envoyes} envoyés, {produits} produits', {
+													envoyes: fmtNombre(l.jetons_entree),
+													produits: fmtNombre(l.jetons_sortie),
+												})})
 									</span>
 									{#if l.cout_usd !== null}{SEPARATEUR.point}{dollars(Number(l.cout_usd))}{/if}
 								</span>
 								{#if l.erreurs}<span class="badge badge-red">
-										{fmtNombre(l.erreurs)} en échec
+										{$t('{n} en échec', { n: fmtNombre(l.erreurs) })}
 									</span>{/if}
 								{#if l.refus}<span class="badge badge-orange">
-										{fmtNombre(l.refus)} refusé{l.refus > 1 ? 's' : ''} à la limite
+										{$tn('{n} refusé à la limite', '{n} refusés à la limite', l.refus, {
+											n: fmtNombre(l.refus),
+										})}
 									</span>{/if}
 							</li>
 						{/each}

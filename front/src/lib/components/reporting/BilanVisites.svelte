@@ -17,6 +17,7 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { COMPTEURS_VISITE } from '#lib/entretien-periodique.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Lu par le parent (`bind:visites`) — ne pas écrire depuis l'extérieur. */
 	export let visites: VisitePeriodique[] = [];
@@ -31,7 +32,7 @@
 			const r = await ticketsApi.entretiensPeriodiques();
 			[exercice, visites] = [r.exercice, r.visites];
 		} catch (e) {
-			erreur = messageErreur(e, 'Bilan des visites indisponible');
+			erreur = messageErreur(e, $t('Bilan des visites indisponible'));
 		} finally {
 			chargement = false;
 		}
@@ -39,15 +40,15 @@
 </script>
 
 <section class="bilan" aria-labelledby="titre-bilan-visites">
-	<h3 id="titre-bilan-visites" class="intitule">Visites {exercice}</h3>
+	<h3 id="titre-bilan-visites" class="intitule">{$t('Visites {annee}', { annee: exercice })}</h3>
 	{#if chargement || erreur}
-		<EtatListe compact {chargement} {erreur} titreErreur="Bilan des visites indisponible" />
+		<EtatListe compact {chargement} {erreur} titreErreur={$t('Bilan des visites indisponible')} />
 	{:else}
 		<div class="kpi-row">
 			{#each COMPTEURS_VISITE as c (c.etat)}
 				<div class="kpi-card" class:kpi-alert={c.etat === 'non_realisee' && nombre(c.etat) > 0}>
 					<div class="kpi-value">{nombre(c.etat)}</div>
-					<div class="kpi-label">{c.libelle}</div>
+					<div class="kpi-label">{$t(c.libelle)}</div>
 				</div>
 			{/each}
 		</div>

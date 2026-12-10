@@ -15,16 +15,18 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { confirmer } from '#lib/confirmation.ts';
 	import { fmtDatetimeShort as fmt } from '#lib/date.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let demandes: DemandeSuppressionEnAttente[] = [];
 
 	async function traiter(d: DemandeSuppressionEnAttente) {
 		const ok = await confirmer({
-			titre: 'Supprimer le compte',
-			message:
-				`Le compte de ${d.utilisateur_nom} et ses données personnelles seront effacés ` +
-				'définitivement ; ses contributions collectives restent, sans son nom.',
-			libelleConfirmer: 'Supprimer le compte',
+			titre: $t('Supprimer le compte'),
+			message: $t(
+				'Le compte de {nom} et ses données personnelles seront effacés définitivement ; ses contributions collectives restent, sans son nom.',
+				{ nom: d.utilisateur_nom },
+			),
+			libelleConfirmer: $t('Supprimer le compte'),
 			danger: true,
 		});
 		if (!ok) return;
@@ -41,7 +43,10 @@
 <div class="card">
 	<table class="table">
 		<thead>
-			<tr><th>Résident</th><th>Motif</th><th>Demandée le</th><th>Actions</th></tr>
+			<tr>
+				<th>{$t('Résident')}</th><th>{$t('Motif')}</th><th>{$t('Demandée le')}</th>
+				<th>{$t('Actions')}</th>
+			</tr>
 		</thead>
 		<tbody>
 			{#each demandes as d (d.id)}
@@ -54,7 +59,7 @@
 					<td class="text-muted-md">{fmt(d.cree_le)}</td>
 					<td>
 						<button type="button" class="btn btn-sm btn-danger" on:click={() => traiter(d)}>
-							Supprimer le compte
+							{$t('Supprimer le compte')}
 						</button>
 					</td>
 				</tr>

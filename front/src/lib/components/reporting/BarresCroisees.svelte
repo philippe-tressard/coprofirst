@@ -19,6 +19,7 @@
 	import { fmtNombre } from '#lib/utils.ts';
 	import type { BarreRepartition } from '#lib/api/index.ts';
 	import { legende } from '#lib/repartition.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let titre: string;
 	export let barres: BarreRepartition[];
@@ -38,16 +39,16 @@
 					class="piste"
 					role="img"
 					aria-label="{b.libelle} : {fmtNombre(b.nombre)} — {b.tranches
-						.map((t) => `${t.libelle} ${fmtNombre(t.nombre)}`)
+						.map((tr) => `${tr.libelle} ${fmtNombre(tr.nombre)}`)
 						.join(', ')}"
 				>
 					<span class="remplie" style="width:{(100 * b.nombre) / plusGrand}%">
-						{#each b.tranches as t (t.cle)}
+						{#each b.tranches as tr (tr.cle)}
 							<span
 								class="tranche"
-								data-teinte={t.teinte}
-								style="flex-grow:{t.nombre}"
-								title="{t.libelle} : {fmtNombre(t.nombre)}"
+								data-teinte={tr.teinte}
+								style="flex-grow:{tr.nombre}"
+								title="{tr.libelle} : {fmtNombre(tr.nombre)}"
 							></span>
 						{/each}
 					</span>
@@ -57,10 +58,10 @@
 		{/each}
 	</ul>
 	{#if tranchesLegende.length}
-		<ul class="legende" aria-label="Légende">
-			{#each tranchesLegende as t (t.cle)}
+		<ul class="legende" aria-label={$t('Légende')}>
+			{#each tranchesLegende as tr (tr.cle)}
 				<li>
-					<span class="pastille" data-teinte={t.teinte} aria-hidden="true"></span>{t.libelle}
+					<span class="pastille" data-teinte={tr.teinte} aria-hidden="true"></span>{tr.libelle}
 				</li>
 			{/each}
 		</ul>

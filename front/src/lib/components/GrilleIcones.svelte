@@ -12,6 +12,7 @@
 -->
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Les icônes proposées — un nom du catalogue et ce qu'il évoque. */
 	export let icones: readonly { nom: string; libelle: string }[];
@@ -30,8 +31,8 @@
 			class="icone"
 			class:icone-active={!valeur}
 			aria-pressed={!valeur}
-			title="Aucune icône"
-			aria-label="Aucune icône"
+			title={$t('Aucune icône')}
+			aria-label={$t('Aucune icône')}
 			on:click={() => (valeur = '')}
 		>
 			—
@@ -43,8 +44,8 @@
 			class="icone"
 			class:icone-active={valeur === ic.nom}
 			aria-pressed={valeur === ic.nom}
-			title={ic.libelle}
-			aria-label={ic.libelle}
+			title={$t(ic.libelle)}
+			aria-label={$t(ic.libelle)}
 			on:click={() => (valeur = ic.nom)}
 		>
 			<Icon name={ic.nom} size={18} />

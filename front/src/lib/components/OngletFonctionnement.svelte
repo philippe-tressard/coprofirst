@@ -23,6 +23,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import type { ConfigSite, SectionSite } from '#lib/configSite.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Lié : la page porte l'état et l'enregistre. */
 	export let siteConfig: ConfigSite;
@@ -33,26 +34,34 @@
 </script>
 
 <section class="card config-section">
-	<h2 class="config-section-title"><Icon name="settings" size={17} />Fonctionnement</h2>
+	<h2 class="config-section-title"><Icon name="settings" size={17} />{$t('Fonctionnement')}</h2>
 	<div class="form-grid largeur-saisie">
 		<label class="field champ-double">
-			Gestionnaire du site (administrateur)
+			{$t('Gestionnaire du site (administrateur)')}
 			<select bind:value={siteConfig.site_manager_user_id}>
-				<option value="">Aucun (utiliser l'e-mail administrateur)</option>
+				<option value="">{$t("Aucun (utiliser l'e-mail administrateur)")}</option>
 				{#each siteManagerUsers as u (u.id)}
 					<option value={String(u.id)}>{u.nom_affiche} — {u.email}</option>
 				{/each}
 			</select>
 			<span class="aide">
-				Choisi parmi les administrateurs : il reçoit ce qui demande un geste dans l'administration{SEPARATEUR.tiret}comptes
-				à valider, alertes système, bogues signalés si l'option est activée.
+				{$t(
+					"Choisi parmi les administrateurs : il reçoit ce qui demande un geste dans l'administration{tiret}comptes à valider, alertes système, bogues signalés si l'option est activée.",
+					{ tiret: SEPARATEUR.tiret },
+				)}
 			</span>
 		</label>
 		<label class="field champ-double">
-			E-mail administrateur
-			<input type="email" bind:value={siteConfig.email_admin} placeholder="admin@example.com" />
+			{$t('E-mail administrateur')}
+			<input
+				type="email"
+				bind:value={siteConfig.email_admin}
+				placeholder={$t('admin@example.com')}
+			/>
 			<span class="aide">
-				Adresse de secours utilisée si aucun utilisateur gestionnaire du site n'est sélectionné.
+				{$t(
+					"Adresse de secours utilisée si aucun utilisateur gestionnaire du site n'est sélectionné.",
+				)}
 			</span>
 		</label>
 		<!--  🔴 UN SEUL délai, pour tout le site (#515). Il y en avait TROIS : deux
@@ -64,7 +73,7 @@
           ⚠️ Ce champ gouverne SEPT objets, pas seulement les actualités : le
           texte d'aide doit le dire, sinon on croira régler une seule page. -->
 		<label class="field champ-court champ-double">
-			Délai d'archivage automatique (jours)
+			{$t("Délai d'archivage automatique (jours)")}
 			<input
 				type="number"
 				bind:value={siteConfig.archivage_delai_jours}
@@ -73,16 +82,21 @@
 				placeholder="30"
 			/>
 			<span class="aide">
-				Un contenu terminé quitte les listes actives et bascule dans les <strong>Archives</strong>
-				après ce délai (défaut : 30 jours). Il s'applique à <strong>tout le site</strong> :
-				actualités, affaires résolues, petites annonces vendues ou données, idées décidées, sondages
-				clôturés, événements passés et affiches de hall envoyées. Un contenu <strong>annulé</strong>
-				est archivé immédiatement, sans attendre{SEPARATEUR.tiret}et le bouton 📦 archive à la main,
-				quel que soit ce réglage.
+				{$t('Un contenu terminé quitte les listes actives et bascule dans les')}
+				<strong>{$t('Archives')}</strong>
+				{$t("après ce délai (défaut : 30 jours). Il s'applique à")}
+				<strong>{$t('tout le site')}</strong>{$t(
+					' : actualités, affaires résolues, petites annonces vendues ou données, idées décidées, sondages clôturés, événements passés et affiches de hall envoyées. Un contenu',
+				)}
+				<strong>{$t('annulé')}</strong>
+				{$t(
+					'est archivé immédiatement, sans attendre{tiret}et le bouton 📦 archive à la main, quel que soit ce réglage.',
+					{ tiret: SEPARATEUR.tiret },
+				)}
 			</span>
 		</label>
 		<label class="field champ-court champ-double">
-			Délai de relance syndic (jours)
+			{$t('Délai de relance syndic (jours)')}
 			<input
 				type="number"
 				bind:value={siteConfig.relance_syndic_delai_jours}
@@ -91,30 +105,32 @@
 				placeholder="30"
 			/>
 			<span class="aide">
-				Nombre de jours sans mise à jour d'une affaire destinataire-syndic avant qu'elle apparaisse
-				dans la liste de relance de l'Espace CS (défaut : 30 jours).
+				{$t(
+					"Nombre de jours sans mise à jour d'une affaire destinataire-syndic avant qu'elle apparaisse dans la liste de relance de l'Espace CS (défaut : 30 jours).",
+				)}
 			</span>
 		</label>
 		<label class="field champ-double">
 			<span class="case">
 				<input type="checkbox" bind:checked={siteConfig.notify_ticket_bug_email} />
-				Notifier si un bug (Affaires)
+				{$t('Notifier si un bug (Affaires)')}
 			</span>
 			<span class="aide">
-				Envoie un e-mail au gestionnaire du site sélectionné (ou à l'adresse administrateur de
-				secours) uniquement pour les affaires de catégorie « Bug ». Une affaire marquée {GLYPHE_URGENCE}
-				Urgent ne déclenche pas cette notification{SEPARATEUR.tiret}l'urgence est une case, pas une
-				catégorie.
+				{$t(
+					"Envoie un e-mail au gestionnaire du site sélectionné (ou à l'adresse administrateur de secours) uniquement pour les affaires de catégorie « Bug ». Une affaire marquée {urgence} Urgent ne déclenche pas cette notification{tiret}l'urgence est une case, pas une catégorie.",
+					{ urgence: GLYPHE_URGENCE, tiret: SEPARATEUR.tiret },
+				)}
 			</span>
 		</label>
 		<label class="field champ-double">
 			<span class="case">
 				<input type="checkbox" bind:checked={siteConfig.notify_new_user_created_email} />
-				Notifier si un nouvel utilisateur est créé
+				{$t('Notifier si un nouvel utilisateur est créé')}
 			</span>
 			<span class="aide">
-				Envoie un e-mail au gestionnaire du site sélectionné (ou à l'adresse administrateur de
-				secours) lorsqu'un nouveau compte est créé et mis en attente de validation.
+				{$t(
+					"Envoie un e-mail au gestionnaire du site sélectionné (ou à l'adresse administrateur de secours) lorsqu'un nouveau compte est créé et mis en attente de validation.",
+				)}
 			</span>
 		</label>
 	</div>
@@ -124,7 +140,7 @@
 			on:click={() => saveSiteConfig('fonctionnement')}
 			disabled={siteSaving}
 		>
-			{siteSaving ? 'Enregistrement…' : 'Enregistrer'}
+			{siteSaving ? $t('Enregistrement…') : $t('Enregistrer')}
 		</button>
 	</div>
 </section>

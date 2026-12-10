@@ -24,6 +24,7 @@
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	$: _siteNom = $siteNomStore;
 
@@ -66,7 +67,7 @@
 		try {
 			await rechargerPerimetres();
 		} catch (e) {
-			erreur = messageErreur(e, 'Chargement impossible');
+			erreur = messageErreur(e, $t('Chargement impossible'));
 		} finally {
 			chargement = false;
 		}
@@ -134,8 +135,8 @@
 				await rechargerPerimetres();
 				edite = null;
 			},
-			'Périmètre enregistré',
-			'Erreur à l’enregistrement',
+			$t('Périmètre enregistré'),
+			$t('Erreur à l’enregistrement'),
 		);
 		enregistrement = false;
 	}
@@ -170,8 +171,8 @@
 				await rechargerPerimetres();
 				creation = null;
 			},
-			'Périmètre créé',
-			'Erreur à la création',
+			$t('Périmètre créé'),
+			$t('Erreur à la création'),
 		);
 		enregistrement = false;
 	}
@@ -206,15 +207,18 @@
 		await confirmerPuis(
 			SUPPRESSION(
 				enfants
-					? `Le périmètre « ${n.libelle} » et ses ${enfants} sous-périmètre(s), qui seront supprimés avec lui.`
-					: `Le périmètre « ${n.libelle} »`,
+					? $t(
+							'Le périmètre « {libelle} » et ses {n} sous-périmètre(s), qui seront supprimés avec lui.',
+							{ libelle: n.libelle, n: enfants },
+						)
+					: $t('Le périmètre « {libelle} »', { libelle: n.libelle }),
 			),
-			'Périmètre supprimé',
+			$t('Périmètre supprimé'),
 			async () => {
 				await perimetresApi.remove(n.id, enfants > 0);
 				await rechargerPerimetres();
 			},
-			'Suppression impossible',
+			$t('Suppression impossible'),
 		);
 	}
 
@@ -227,7 +231,7 @@
 				await rechargerPerimetres();
 			},
 			undefined,
-			'Déplacement impossible',
+			$t('Déplacement impossible'),
 		);
 	}
 
@@ -236,12 +240,12 @@
 	$: affiches = rechercherDansArbre(noeuds, recherche);
 </script>
 
-<svelte:head><title>Périmètres · {_siteNom}</title></svelte:head>
+<svelte:head><title>{$t('Périmètres')} · {_siteNom}</title></svelte:head>
 
 <p class="page-desc">
-	L’arborescence qui sert à localiser une demande{SEPARATEUR.tiret}une affaire, une actualité, un
-	événement. Elle est propre à cette copropriété : renommez, réorganisez, ajoutez ou retirez ce qui
-	n’existe pas ici.
+	{$t('L’arborescence qui sert à localiser une demande')}{SEPARATEUR.tiret}{$t(
+		'une affaire, une actualité, un événement. Elle est propre à cette copropriété : renommez, réorganisez, ajoutez ou retirez ce qui n’existe pas ici.',
+	)}
 </p>
 
 <!--  L'action primaire sur sa rangée, à gauche (`.actions-onglet`), puis la
@@ -250,7 +254,7 @@
 <div class="actions-onglet">
 	<BoutonNouveau
 		ouvert={creation?.parent === null}
-		libelle="Nouveau périmètre"
+		libelle={$t('Nouveau périmètre')}
 		on:basculer={() => creer(null)}
 	/>
 </div>
@@ -259,8 +263,8 @@
 	<ChampRecherche
 		id="recherche-perimetres"
 		bind:valeur={recherche}
-		placeholder="Bâtiment 3, toit, parking…"
-		dans="le libellé, le code, la description"
+		placeholder={$t('Bâtiment 3, toit, parking…')}
+		dans={$t('le libellé, le code, la description')}
 	/>
 </ReglagesListe>
 
@@ -275,7 +279,7 @@
 -->
 {#if creation && creation.parent === null}
 	<BoiteNouveauPerimetre
-		titre="Nouveau périmètre de premier niveau"
+		titre={$t('Nouveau périmètre de premier niveau')}
 		bind:nouveau
 		{codePropose}
 		{enregistrement}
@@ -289,11 +293,13 @@
 		{chargement}
 		{erreur}
 		vide={affiches.length === 0}
-		titreErreur="Impossible d’afficher l’arborescence"
-		titreVide={noeuds.length ? 'Aucun périmètre ne correspond' : 'Aucun périmètre'}
+		titreErreur={$t('Impossible d’afficher l’arborescence')}
+		titreVide={noeuds.length ? $t('Aucun périmètre ne correspond') : $t('Aucun périmètre')}
 		messageVide={noeuds.length
-			? 'Aucun libellé, code ni description ne contient tous ces mots.'
-			: 'Créez-en un : tant que l’arborescence est vide, un contenu sans périmètre reste visible de tous.'}
+			? $t('Aucun libellé, code ni description ne contient tous ces mots.')
+			: $t(
+					'Créez-en un : tant que l’arborescence est vide, un contenu sans périmètre reste visible de tous.',
+				)}
 	/>
 {:else}
 	<div class="ref-list">
@@ -313,9 +319,11 @@
 					{#if n.portee_globale}
 						<span
 							class="badge badge-blue"
-							title="Ce périmètre porte lui-même la portée globale : visible de tous les résidents"
+							title={$t(
+								'Ce périmètre porte lui-même la portée globale : visible de tous les résidents',
+							)}
 						>
-							tous
+							{$t('tous')}
 						</span>
 					{:else if n.concerne_tous}
 						<!--  Hérité d'un ancêtre. Sans cette distinction, la pastille « tous »
@@ -323,17 +331,23 @@
 						      qui se lisent comme une contradiction (signalé le 13/08/2026). -->
 						<span
 							class="badge badge-gray"
-							title="Hérité d’un périmètre parent — la case de ce nœud est décochée, et c’est normal"
+							title={$t(
+								'Hérité d’un périmètre parent — la case de ce nœud est décochée, et c’est normal',
+							)}
 						>
-							tous (hérité)
+							{$t('tous (hérité)')}
 						</span>
 					{/if}
 					{#if !n.selectionnable}
-						<span class="badge badge-gray" title="Non proposé à la saisie">regroupement</span>
+						<span class="badge badge-gray" title={$t('Non proposé à la saisie')}>
+							{$t('regroupement')}
+						</span>
 					{/if}
-					{#if !n.actif}<span class="badge badge-orange">désactivé</span>{/if}
+					{#if !n.actif}<span class="badge badge-orange">{$t('désactivé')}</span>{/if}
 					{#if n.utilise}
-						<span class="badge badge-green" title="Cité par des contenus publiés">utilisé</span>
+						<span class="badge badge-green" title={$t('Cité par des contenus publiés')}>
+							{$t('utilisé')}
+						</span>
 					{/if}
 					<code class="ref-code">{n.code}</code>
 					<span class="chevron" class:open={deplie}>›</span>
@@ -365,7 +379,10 @@
 							      `encadre={false}` : le nœud EST le cadre, et sa ligne de titre en
 							      est l'en-tête (#425). Pas de `cle` : la boîte s'ouvre sous le
 							      crayon qu'on vient de cliquer, il n'y a rien à ramener à l'écran. -->
-							<FormulaireCreation titre="Modifier {n.libelle}" encadre={false}>
+							<FormulaireCreation
+								titre={$t('Modifier {libelle}', { libelle: n.libelle })}
+								encadre={false}
+							>
 								<ChampsPerimetre
 									bind:form
 									code={n.code}
@@ -390,7 +407,7 @@
 							      ouvre en tête parce qu'il y est ; le « ＋ » d'un nœud ouvre dans
 							      ce nœud pour la même raison. -->
 							<BoiteNouveauPerimetre
-								titre="Sous-périmètre de {n.libelle}"
+								titre={$t('Sous-périmètre de {libelle}', { libelle: n.libelle })}
 								encadre={false}
 								bind:nouveau
 								{codePropose}

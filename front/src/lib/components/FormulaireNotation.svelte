@@ -19,6 +19,7 @@
 		phraseGeneree,
 		type Etat,
 	} from '#lib/notations.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** L'état choisi — `null` tant que personne n'a choisi. */
 	export let etat: Etat | null = null;
@@ -37,7 +38,7 @@
 </script>
 
 <div class="notation">
-	<div class="ligne-etats" role="group" aria-label="État de l'intervention">
+	<div class="ligne-etats" role="group" aria-label={$t("État de l'intervention")}>
 		{#each ETATS as e (e)}
 			<button
 				type="button"
@@ -48,39 +49,45 @@
 				aria-pressed={etat === e}
 				on:click={() => (etat = e)}
 			>
-				{LIBELLE_ETAT[e]}
+				{$t(LIBELLE_ETAT[e])}
 			</button>
 		{/each}
 	</div>
 
 	<div class="colonnes">
 		<fieldset class="colonne forts">
-			<legend>Points forts</legend>
+			<legend>{$t('Points forts')}</legend>
 			{#each POINTS_FORTS as motif (motif)}
 				<label class="motif">
 					<input type="checkbox" value={motif} bind:group={forts} />
-					<span>{motif}</span>
+					<span>{$t(motif)}</span>
 				</label>
 			{/each}
 		</fieldset>
 		<fieldset class="colonne faibles">
-			<legend>Points faibles</legend>
+			<legend>{$t('Points faibles')}</legend>
 			{#each POINTS_FAIBLES as motif (motif)}
 				<label class="motif">
 					<input type="checkbox" value={motif} bind:group={faibles} />
-					<span>{motif}</span>
+					<span>{$t(motif)}</span>
 				</label>
 			{/each}
 		</fieldset>
 	</div>
 
 	<p class="genere" aria-live="polite">
-		<span class="detail-label">Commentaire généré</span>
-		{genere || 'Rien de coché pour l’instant.'}
+		<span class="detail-label">{$t('Commentaire généré')}</span>
+		<!--  La phrase générée est ENREGISTRÉE telle quelle, en français (`#lib/notations`,
+		      relue par `decomposerCommentaire`) : elle se montre comme elle partira, et le
+		      dit par `lang="fr"` (#3301). -->
+		{#if genere}<span lang="fr">{genere}</span>{:else}{$t('Rien de coché pour l’instant.')}{/if}
 	</p>
 
 	<label class="field libre" for="{id}-libre">
-		<span>Commentaire libre <span class="aide">(facultatif, sauf pour « Mauvais »)</span></span>
+		<span>
+			{$t('Commentaire libre')}
+			<span class="aide">{$t('(facultatif, sauf pour « Mauvais »)')}</span>
+		</span>
 		<textarea id="{id}-libre" rows="3" bind:value={libre}></textarea>
 	</label>
 </div>

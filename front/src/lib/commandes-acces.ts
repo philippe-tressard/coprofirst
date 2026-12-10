@@ -12,16 +12,22 @@
  */
 import { admin as adminApi } from '#lib/api/index.ts';
 import { demander } from '#lib/saisie.ts';
+import { get } from 'svelte/store';
+import { t as traduction } from '#lib/i18n/index.ts';
 
 /** Rend `false` si l'on renonce, `true` une fois la commande acceptée. */
 export async function accepterCommandeAcces(id: number): Promise<boolean> {
+	//  La langue de l'écran, lue au moment du geste (#3301) — jamais à la portée du module.
+	const t = get(traduction);
 	const saisie = await demander({
-		titre: 'Accepter la commande',
-		message:
+		titre: t('Accepter la commande'),
+		message: t(
 			'Les codes des badges remis seront posés sur le lot commandé. Laissez vide si vous ne les connaissez pas encore.',
-		libelle: 'Codes, séparés par des virgules',
+		),
+		libelle: t('Codes, séparés par des virgules'),
+		//  Un exemple de codes : il ne se traduit pas.
 		placeholder: '4521, 417D5927',
-		libelleValider: 'Accepter',
+		libelleValider: t('Accepter'),
 		requis: false,
 	});
 	if (saisie === null) return false;

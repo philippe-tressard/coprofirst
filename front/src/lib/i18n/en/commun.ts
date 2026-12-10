@@ -81,7 +81,7 @@ export const COMMUN: Record<string, string> = {
 	'Modifier le sondage': 'Edit the poll',
 	'N° {numero}': 'No. {numero}',
 	Nature: 'Type',
-	Nom: 'Surname',
+	Nom: 'Name',
 	Non: 'No',
 	'Nouvelle affaire': 'New case',
 	Oui: 'Yes',

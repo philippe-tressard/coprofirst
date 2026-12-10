@@ -1,0 +1,120 @@
+/**
+ * Le domaine « conseil-2 » du catalogue anglais (#3301) : l’Espace CS, suite du domaine « conseil ». La clé est le libellé
+ * français ; les termes de copropriété viennent du glossaire (`GET /glossaire`).
+ * Contrôle : `npm run lint:catalogue`.
+ */
+export const CONSEIL_2: Record<string, string> = {
+	"Pré-remplir depuis le fil d'actualité": 'Pre-fill from the news feed',
+	"Reprend le titre, le contenu et le périmètre de l'élément":
+		'Takes the title, content and scope of the item',
+	"et ses images s'il s'agit d'une actualité. Tout reste modifiable ci-dessous : l'affiche est indépendante de son origine. Toutes les":
+		'and its images if it is a news item. Everything remains editable below: the notice is independent of its origin. All',
+	'actualités, affaires et événements': 'news items, cases and events',
+	'encore au fil sont proposées, les': 'still in the feed are offered,',
+	épinglés: 'pinned ones',
+	'(📌) en tête ; les archivés et les contenus confidentiels ne le sont pas.':
+		'(📌) first; archived items and confidential content are not.',
+	"Ex : Coupure d'eau — mardi 4 août": 'E.g. Water cut — Tuesday 4 August',
+	Format: 'Size',
+	"Le plus petit format qui accueille le texte et les photos est retenu, pour occuper le moins de place possible dans l'afficheur du hall. Sous l'A4, des pointillés de découpe sont tracés sur l'affiche.":
+		'The smallest size that fits the text and photos is chosen, to take up as little room as possible in the lobby display case. Below A4, cutting lines are drawn on the notice.',
+	'Format imposé': 'Fixed size',
+	'le message sera mis en page en {format}.': 'the message will be laid out in {format}.',
+	'Prévu : {format}': 'Planned: {format}',
+	'photo seule, ajustée à la zone sous le titre.':
+		'photo only, fitted to the area below the title.',
+	'{n} caractère': '{n} character',
+	'{n} caractères': '{n} characters',
+	'titre et message': 'title and message',
+	"Imprimé sur l'affiche : il dit où elle doit être posée.":
+		'Printed on the notice: it says where it must be put up.',
+	"Rédigez l'annonce telle qu'elle sera affichée…": 'Write the notice as it will be displayed…',
+	"Des photos, {max} au maximum, entières (jamais rognées). Avec une description, elles se placent en pied d'affiche et le texte reste l'élément central ; sans description, elles occupent toute la zone sous le titre. Une affiche avec photo ne descend jamais sous l'{format}.":
+		'Photos, {max} at most, shown whole (never cropped). With a description, they sit at the foot of the notice and the text remains the central element; without a description, they fill the whole area below the title. A notice with a photo never goes below {format}.',
+	"Le groupe reçoit le titre, le message et un lien vers l'actualité d'origine — jamais le PDF.":
+		'The group receives the title, the message and a link to the original news item — never the PDF.',
+	"L'affiche est générée dans tous les cas et reste téléchargeable depuis l'historique. Le conseil syndical reçoit le PDF en pièce jointe, pour impression":
+		"The notice is generated in all cases and remains downloadable from the history. The co-owners' council receives the PDF as an attachment, for printing",
+	'et seuls les conseillers du périmètre visé sont prévenus.':
+		'and only the council members of the targeted scope are notified.',
+	'Génération…': 'Generating…',
+	'Générer une affiche': 'Generate a notice',
+	'Erreur de chargement des annonces': 'Error loading the notices',
+	'Annonce restaurée': 'Notice restored',
+	'Annonce archivée': 'Notice archived',
+	"Erreur lors de l'archivage": 'Error while archiving',
+	'Annonce renvoyée au CS du périmètre': 'Notice resent to the council of the scope',
+	'Erreur lors du renvoi': 'Error while resending',
+	"Son PDF sera effacé ; les photos qu'elle reprend restent.":
+		'Its PDF will be erased; the photos it uses remain.',
+	'Elle a déjà été envoyée par courriel : les destinataires la gardent.':
+		'It has already been sent by email: recipients keep it.',
+	'Supprimer « {titre} » ?': 'Delete “{titre}”?',
+	'Format {format}': 'Size {format}',
+	'Impossible d’afficher les annonces de hall': 'Unable to display the lobby notices',
+	"Créez la première annonce depuis l'onglet « Nouvelle annonce ».":
+		'Create the first notice from the “New notice” tab.',
+	PDF: 'PDF',
+	'Renvoyer au CS du périmètre': 'Resend to the council of the scope',
+	'Renvoyer cette annonce au CS': 'Resend this notice to the council',
+	'Restaurer cette annonce': 'Restore this notice',
+	'Archiver cette annonce': 'Archive this notice',
+	'Supprimer définitivement cette annonce': 'Permanently delete this notice',
+	'Générée depuis une actualité': 'Generated from a news item',
+	'{n} destinataire': '{n} recipient',
+	'{n} destinataires': '{n} recipients',
+	'Non envoyée': 'Not sent',
+	'Envoyée le {date} à {destinataires}': 'Sent on {date} to {destinataires}',
+	'Annonce pré-remplie ({n} image) — ajustez avant de valider':
+		'Notice pre-filled ({n} image) — adjust before confirming',
+	'Annonce pré-remplie ({n} images) — ajustez avant de valider':
+		'Notice pre-filled ({n} images) — adjust before confirming',
+	'Annonce pré-remplie — ajustez le texte avant de valider':
+		'Notice pre-filled — adjust the text before confirming',
+	"Erreur lors de la génération de l'aperçu": 'Error while generating the preview',
+	'Annonce {format} créée et envoyée à {n} membre du CS':
+		'{format} notice created and sent to {n} council member',
+	'Annonce {format} créée et envoyée à {n} membres du CS':
+		'{format} notice created and sent to {n} council members',
+	'Annonce {format} créée — aucun membre du CS à notifier sur ce périmètre':
+		'{format} notice created — no council member to notify for this scope',
+	"Erreur lors de la création de l'annonce": 'Error while creating the notice',
+	'Nouvelle annonce': 'New notice',
+	Archives: 'Archive',
+	"Aperçu de l'annonce": 'Notice preview',
+	'Renseignez le titre et le message, puis cliquez sur':
+		'Fill in the title and message, then click',
+	"pour voir l'affiche telle qu'elle sortira de l'imprimante.":
+		'to see the notice as it will come out of the printer.',
+	'(sans objet)': '(no subject)',
+	'{expediteur} · envoyé le {date}': '{expediteur} · sent on {date}',
+	'Affaire #{numero}': 'Case #{numero}',
+	"Les {limite} derniers messages reçus à l'adresse des affaires, du plus récent au plus ancien. Un message refusé n'est pas perdu : corrigez ce que le motif indique (le plus souvent le numéro d'affaire dans l'objet), puis transférez-le de nouveau. Un message":
+		'The last {limite} messages received at the cases address, newest first. A rejected message is not lost: correct what the reason indicates (most often the case number in the subject), then forward it again. A message',
+	'à classer': 'to sort',
+	"vient d'un correspondant connu sans désigner d'affaire : ouvrez-le pour le rattacher à une affaire, en créer une ou l'écarter.":
+		'comes from a known correspondent without naming a case: open it to link it to a case, create one or set it aside.',
+	'Aucun message relevé pour l’instant.': 'No message collected yet.',
+	'Rafraîchir la liste des courriels': 'Refresh the email list',
+	'Ajouté au fil': 'Added to the thread',
+	'Transmis au conseil': 'Forwarded to the council',
+	Refusé: 'Rejected',
+	Ignoré: 'Ignored',
+	'À classer': 'To sort',
+	Rattaché: 'Linked',
+	'Affaire créée': 'Case created',
+	Écarté: 'Set aside',
+	'Créer une affaire': 'Create a case',
+	'Le courriel deviendra une affaire à part, décrite par son message. S’il concerne une affaire existante, rattachez-le plutôt.':
+		'The email will become a separate case, described by its message. If it concerns an existing case, link it instead.',
+	'Écarter le courriel': 'Set the email aside',
+	'Rien ne sera ajouté au site, et le message gardé sera effacé. Il reste dans la boîte de réception.':
+		'Nothing will be added to the site, and the stored message will be erased. It remains in the inbox.',
+	Écarter: 'Set aside',
+	'Rattacher à une affaire': 'Link to a case',
+	'Autre affaire': 'Other case',
+	'Numéro de l’affaire': 'Case number',
+	'TK-123456': 'TK-123456',
+	'Rattacher à': 'Link to',
+	'Rattacher à l’affaire choisie': 'Link to the chosen case',
+};
