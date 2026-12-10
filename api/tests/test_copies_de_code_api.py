@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import ast
 import collections
+import re
 
 from tests.aides_sources import chaines_du_code, empreinte_du_corps, modules_app
 
@@ -90,6 +91,20 @@ def hors_miroirs(recopiees: dict[str, set[str]]) -> dict[str, set[str]]:
         for texte, lieux in recopiees.items()
         if len({sans_miroir(lieu).rsplit(":", 1)[0] for lieu in lieux}) >= 2
     }
+
+
+#: Les mots qu'une traduction garde tels quels, parce que les deux langues les écrivent pareil.
+MOTS_DES_DEUX_LANGUES = {"URGENT"}
+
+
+def prose(texte: str) -> list[str]:
+    """Les mots qu'un destinataire LIT dans un fragment de gabarit — sans Jinja, balises
+    (même coupées), attributs, déclarations CSS ni chemins d'URL. PURE."""
+    texte = re.sub(r"\{\{.*?\}\}|\{%.*?%\}", " ", texte)
+    texte = re.sub(r"<[^<>]*>?|^[^<>]*>", " ", texte)
+    texte = re.sub(r'[\w-]+\s*=\s*"[^"]*"?', " ", texte)
+    texte = re.sub(r'[\w-]+\s*:\s*[^;"<>]*|/[\w/-]+', " ", texte)
+    return [m for m in re.findall(r"[A-Za-zÀ-ÿ]{3,}", texte) if m not in MOTS_DES_DEUX_LANGUES]
 
 
 #: Fonctions au corps identique admises dans deux modules, avec leur raison. Vide.
@@ -178,11 +193,17 @@ def test_les_miroirs_servent():
             if t not in hors_miroirs(recopiees) and any(x.startswith(traduction) for x in lieux)
         }
         assert filtrees, f"miroir {traduction} déclaré qui ne filtre plus rien — le retirer"
+        #  Une phrase NON traduite est identique à son original, donc filtrée : le miroir
+        #  n'excuse que le squelette, jamais un texte que le destinataire lit.
+        lues = {t[:80]: mots for t in filtrees if (mots := prose(t))}
+        assert not lues, f"texte resté dans la langue d'origine sous {traduction} : {lues}"
     phrase = "Cette phrase dit une règle, et elle est recopiée"
     a = _Faux("seed/emails/en/a.py", f'MSG = "{phrase}"\n')
     b = _Faux("seed/emails/a.py", f'MSG = "{phrase}"\n')
     c = _Faux("routers/c.py", f'MSG = "{phrase}"\n')
     assert hors_miroirs(phrases_recopiees([a, b])) == {}
+    assert prose('<p style="margin:0">{{ x }}</p>') == []
+    assert prose('<p style="margin:0">Bonjour {{ x }},</p>') == ["Bonjour"]
     assert set(hors_miroirs(phrases_recopiees([a, c]))) == {phrase}
 
 

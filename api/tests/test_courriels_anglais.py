@@ -131,6 +131,34 @@ def test_la_langue_des_destinataires(session):
     assert langue_des_destinataires(session, [(anglais.id, anglais.email), (muet.id, None)]) == "fr"
 
 
+def test_l_apercu_se_compose_dans_la_langue_de_l_envoi(session):
+    """L'aperçu montre ce qui part : en anglais si tous ses destinataires l'ont choisi."""
+    from app.utils.apercu_diffusion import apercu_email
+
+    anglais = Utilisateur(nom="Ito", prenom="Reine", email="reine@exemple.test", langue="en")
+    muet = Utilisateur(nom="Morel", prenom="Ines", email="ines.morel@exemple.test", langue=None)
+    session.add_all([anglais, muet, _modele("compte_active")])
+    session.commit()
+
+    def sujet(destinataires, copie=None):
+        rendu = apercu_email(
+            session,
+            code_modele="compte_active",
+            contexte={"destinataire": {"prenom": "Reine", "nom": "Ito"}},
+            destinataires=destinataires,
+            lecteur=anglais,
+            copie_auteur=copie,
+        )
+        return rendu.sujet
+
+    a, m = (anglais.id, anglais.email), (muet.id, muet.email)
+    francais = sujet([m])
+    assert francais.startswith("Votre compte est activé")
+    assert sujet([a]).startswith("Your account is active")
+    assert sujet([a, m]) == francais
+    assert sujet([a], copie=muet.email) == francais
+
+
 # ── 4. La version servie ────────────────────────────────────────────────────────
 
 
