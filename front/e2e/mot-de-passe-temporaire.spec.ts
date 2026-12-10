@@ -53,11 +53,13 @@ test('un compte au mot de passe temporaire est mené au changement, puis où il 
 		nouveau_mot_de_passe: 'Nouveau-Secret-2026',
 	});
 	//  La page n'appelle que ce que l'API ouvre à un compte marqué : ses deux routes
-	//  admises, et la configuration publique (relevé du 24/11/2026, confronté au balayage
-	//  de `test_mot_de_passe_a_changer.py`).
+	//  admises, et les lectures publiques — la configuration, la langue (#3299, que le
+	//  navigateur relit quand le rendu serveur n'a pas d'API, comme ici) — (relevé du
+	//  24/11/2026, confronté au balayage de `test_mot_de_passe_a_changer.py`).
 	expect([...new Set(appels)].sort()).toEqual([
 		'GET /api/auth/me',
 		'GET /api/config',
+		'GET /api/langue',
 		'POST /api/auth/change-password',
 	]);
 });

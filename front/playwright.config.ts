@@ -147,6 +147,10 @@ export default defineConfig({
 	],
 	use: {
 		baseURL: BASE,
+		//  La langue de l'appareil est le français (#3299) : un test ne dépend pas de celle
+		//  du poste qui le joue. Seul `langue-interface.spec.ts` passe en anglais, par le
+		//  choix du compte qu'il simule.
+		locale: 'fr-FR',
 		//  La trace n'est gardée que sur échec : c'est là qu'elle sert, et elle
 		//  pèse quelques mégaoctets par test.
 		trace: 'retain-on-failure',
