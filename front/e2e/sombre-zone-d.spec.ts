@@ -253,8 +253,17 @@ for (const [nom, adresse] of [
 ]) {
 	test(`@sombre ${nom} : lisible au sombre`, async ({ page }) => {
 		await simulerApi(page, (chemin) => {
+			//  La page d'un texte légal (#3303), avec l'avis de langue : lisible au sombre aussi.
 			if (chemin.includes('legal'))
-				return { mentions_legales: RICHE, politique_confidentialite: RICHE };
+				return {
+					cle: 'mentions_legales',
+					langue: 'fr',
+					langue_interface: 'en',
+					fait_foi: 'fr',
+					html: RICHE,
+					avis: 'This text is shown in French, the authoritative version.',
+					lien_version_qui_fait_foi: null,
+				};
 		});
 		await page.goto(adresse);
 		await attendreHydratation(page);

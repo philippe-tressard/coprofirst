@@ -116,7 +116,7 @@ const MUETS_DECLARES = [
 	},
 	{
 		fichier: 'src/lib/components/PageLegale.svelte',
-		affecte: 'customHtml',
+		affecte: 'servi',
 		raison:
 			'la page a son texte légal par défaut ; un incident affiché sur une page légale serait pire',
 	},
