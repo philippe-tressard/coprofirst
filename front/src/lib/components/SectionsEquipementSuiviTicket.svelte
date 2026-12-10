@@ -29,6 +29,7 @@
 	import { sectionPresente } from '#lib/entites/types.ts';
 	import { TICKET } from '#lib/entites/ticket.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let etat: Etat;
 	export let modeEdition = false;
@@ -50,6 +51,9 @@
 	//  🔁 Le suivi d'une actualité est OPTIONNEL (10/10/2026) : coché, il se déplie d'office.
 	$: actualite = estActualite({ categorie });
 	$: suiviCoche = actualite && options.suiviActualite;
+	//  Le libellé d'un état se traduit au rendu ; sa valeur (`value`) part telle quelle.
+	$: traduites = (os: readonly { value: string; label: string }[]) =>
+		os.map((o) => ({ ...o, label: $t(o.label) }));
 </script>
 
 <!--  L'ÉQUIPEMENT (section 3, #1097) : le conseil le désigne, pour une
@@ -71,7 +75,9 @@
 {#if sections.includes('suivi')}
 	<SectionWorkflow
 		idTitre="ticket-workflow-titre"
-		options={actualite ? (suiviCoche ? SUIVI_ACTUALITE_OPTIONS : []) : STATUT_TICKET_OPTIONS}
+		options={traduites(
+			actualite ? (suiviCoche ? SUIVI_ACTUALITE_OPTIONS : []) : STATUT_TICKET_OPTIONS,
+		)}
 		valeur={actualite ? (suiviCoche ? (options.etatSuivi ?? ETAT_SUIVI_DEFAUT) : '') : statut}
 		lecture={!$estModerateur}
 		pliable={actualite ? !suiviCoche : pliageDe(TICKET, 'suivi')}
@@ -84,18 +90,22 @@
 				<div class="field champ-large">
 					<label class="checkbox-field">
 						<input type="checkbox" bind:checked={options.suiviActualite} />
-						<span>Activer le suivi</span>
+						<span>{$t('Activer le suivi')}</span>
 					</label>
-					<p class="aide">{AIDE_SUIVI_ACTUALITE}</p>
+					<p class="aide">{$t(AIDE_SUIVI_ACTUALITE)}</p>
 				</div>
 			{:else}
-				<p class="aide">Seul le conseil syndical suit une actualité.</p>
+				<p class="aide">{$t('Seul le conseil syndical suit une actualité.')}</p>
 			{/if}
 		{:else if !$estModerateur}
 			<p class="aide">
 				{modeEdition
-					? `Seul le conseil syndical fait avancer le suivi d’une ${TICKET.libelle.toLowerCase()}.`
-					: 'Votre demande part en « Ouvert ». Le conseil syndical fait ensuite avancer son suivi.'}
+					? $t('Seul le conseil syndical fait avancer le suivi d’une {objet}.', {
+							objet: $t(TICKET.libelle).toLowerCase(),
+						})
+					: $t(
+							'Votre demande part en « Ouvert ». Le conseil syndical fait ensuite avancer son suivi.',
+						)}
 			</p>
 		{/if}
 
@@ -117,12 +127,17 @@
 			<div class="field champ-large">
 				<label class="checkbox-field">
 					<input type="checkbox" bind:checked={options.suiviKanban} />
-					<span>Suivre cette affaire au <strong>kanban</strong></span>
+					<span>{$t('Suivre cette affaire au')} <strong>{$t('kanban')}</strong></span>
 				</label>
 				<p class="aide">
-					Coché d’office pour « Étude &amp; travaux ». La carte se range d’après le statut ci-dessus
-					: Ouvert{SEPARATEUR.fleche}CS, En cours{SEPARATEUR.fleche}Syndic, Résolu{SEPARATEUR.fleche}Terminé,
-					Annulé{SEPARATEUR.fleche}Annulé.
+					{$t(
+						'Coché d’office pour « Étude & travaux ». La carte se range d’après le statut ci-dessus :',
+					)}
+					{$t('Ouvert')}{SEPARATEUR.fleche}{$t('CS')}, {$t('En cours')}{SEPARATEUR.fleche}{$t(
+						'Syndic',
+					)}, {$t('Résolu')}{SEPARATEUR.fleche}{$t('Terminé')}, {$t(
+						'Annulé',
+					)}{SEPARATEUR.fleche}{$t('Annulé')}.
 				</p>
 			</div>
 		{/if}

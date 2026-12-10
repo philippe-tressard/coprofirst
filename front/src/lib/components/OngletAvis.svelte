@@ -29,6 +29,7 @@
 	import { CATEGORIE_BUG, lienNouvelleAffaire } from '#lib/formulaire-affaire.ts';
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
 	import { isAdmin } from '#lib/stores/auth.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/** Le formulaire de dépôt est ouvert ? Lié : le bouton vit dans l'en-tête de page. */
 	export let showForm = false;
@@ -80,13 +81,13 @@
 	}
 
 	const archiver = (a: Avis, archivee: boolean) =>
-		archiverPuis("L'avis", 'les Archives, en bas de la liste', archivee, async () => {
+		archiverPuis($t("L'avis"), $t('les Archives, en bas de la liste'), archivee, async () => {
 			await avisApi.archiver(a.id, archivee);
 			await charger();
 		});
 
 	const supprimer = (a: Avis) =>
-		confirmerPuis(SUPPRESSION('Cet avis'), 'Supprimé', async () => {
+		confirmerPuis(SUPPRESSION($t('Cet avis')), $t('Supprimé'), async () => {
 			await avisApi.delete(a.id);
 			await charger();
 		});
@@ -94,15 +95,18 @@
 	const retenir = (a: Avis, validee: boolean) =>
 		tenter(
 			async () => remplacer(await avisApi.retenir(a.id, validee)),
-			validee ? `Retenu pour ${VITRINE}` : `Retiré de l'export ${VITRINE}`,
+			validee
+				? $t('Retenu pour {vitrine}', { vitrine: VITRINE })
+				: $t("Retiré de l'export {vitrine}", { vitrine: VITRINE }),
 		);
 </script>
 
 <div class="avis-encart">
 	<EncartAvertissement role="note">
-		Un problème, un bogue ? Les avis ne sont pas faits pour ça :
-		<a href={lienNouvelleAffaire(CATEGORIE_BUG)}>ouvrez une affaire</a>, elle sera suivie jusqu'à sa
-		résolution.
+		{$t('Un problème, un bogue ? Les avis ne sont pas faits pour ça :')}
+		<a href={lienNouvelleAffaire(CATEGORIE_BUG)}>{$t('ouvrez une affaire')}</a>{$t(
+			", elle sera suivie jusqu'à sa résolution.",
+		)}
 	</EncartAvertissement>
 </div>
 
@@ -110,9 +114,9 @@
 	<ChoixPastilles
 		options={FILTRES_NOTE}
 		bind:valeur={filtreNote}
-		tous="Toutes"
+		tous={$t('Toutes')}
 		compte={enCours(affiches).length}
-		libelle="Note"
+		libelle={$t('Note')}
 		libelleDevant
 	/>
 </ReglagesListe>
@@ -120,9 +124,9 @@
 {#if gestionnaire}
 	<p class="avis-export">
 		<a class="btn btn-outline btn-sm" href={avisApi.exportUrl()} download>
-			Exporter les avis retenus pour {VITRINE}
+			{$t('Exporter les avis retenus pour {vitrine}', { vitrine: VITRINE })}
 		</a>
-		<span class="aide">{retenus} avis retenu{retenus > 1 ? 's' : ''}</span>
+		<span class="aide">{$tn('{n} avis retenu', '{n} avis retenus', retenus)}</span>
 	</p>
 {/if}
 
@@ -138,14 +142,16 @@
 	{chargement}
 	{erreur}
 	vide={affiches.length === 0}
-	titreErreur="Impossible d'afficher les avis"
-	titreVide="Aucun avis pour l'instant"
-	messageVide="Dites-nous ce que l'application vous apporte : votre avis nous aide à l'améliorer."
+	titreErreur={$t("Impossible d'afficher les avis")}
+	titreVide={$t("Aucun avis pour l'instant")}
+	messageVide={$t(
+		"Dites-nous ce que l'application vous apporte : votre avis nous aide à l'améliorer.",
+	)}
 >
 	<ListeEtArchives
 		liste={affiches}
-		titreVideCourant="Aucun avis en cours"
-		messageVideCourant="Les avis retirés sont rangés dans les Archives, ci-dessous."
+		titreVideCourant={$t('Aucun avis en cours')}
+		messageVideCourant={$t('Les avis retirés sont rangés dans les Archives, ci-dessous.')}
 	>
 		<svelte:fragment let:items>
 			{#each items as a (a.id)}

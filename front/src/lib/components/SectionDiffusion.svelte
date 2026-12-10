@@ -35,6 +35,7 @@
 	import type { ApercuDiffusion } from '#lib/api/index.ts';
 	import { createEventDispatcher } from 'svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	const dispatch = createEventDispatcher<{ envoyer: void }>();
 
@@ -159,7 +160,10 @@
 	 *   section la plus lourde de conséquences du formulaire : la replier sans
 	 *   dire son état laisserait un envoi se préparer sans qu'on le voie. */
 	$: nbCanaux = [whatsapp, syndic, cs, auteur].filter(Boolean).length;
-	$: resume = nbCanaux === 0 ? "rien ne part à l'extérieur" : `${nbCanaux} envoi(s) prévu(s)`;
+	$: resume =
+		nbCanaux === 0
+			? $t("rien ne part à l'extérieur")
+			: $t('{n} envoi(s) prévu(s)', { n: nbCanaux });
 	/** Le motif d'extinction de la section, ou `''` (`inactivePour`, #1191). */
 	export let inactive = '';
 </script>
@@ -196,7 +200,7 @@
 		{#if avecInterne}
 			<label class="case-interne">
 				<input type="checkbox" bind:checked={interne} />
-				<span>Message interne (visible par le conseil syndical uniquement)</span>
+				<span>{$t('Message interne (visible par le conseil syndical uniquement)')}</span>
 			</label>
 		{/if}
 
@@ -229,26 +233,31 @@
 			{/if}
 			{#if whatsapp && fichiers.length > 0}
 				<p class="aide sous-case">
-					⚠️ Les fichiers ne sont pas envoyés via WhatsApp, uniquement le texte.
+					⚠️ {$t('Les fichiers ne sont pas envoyés via WhatsApp, uniquement le texte.')}
 				</p>
 			{/if}
 		{/if}
 
 		{#if avecNotificationCs}
 			<p class="aide sous-case">
-				ℹ️ En plus de ces cases, chacun est prévenu selon les réglages de son profil{SEPARATEUR.tiret}dont
-				le conseil syndical du périmètre pour chaque nouvelle affaire.
+				{$t(
+					'ℹ️ En plus de ces cases, chacun est prévenu selon les réglages de son profil',
+				)}{SEPARATEUR.tiret}{$t(
+					'dont le conseil syndical du périmètre pour chaque nouvelle affaire.',
+				)}
 			</p>
 		{/if}
 
 		{#if avecEmailExterne}
 			<div class="field champ-large">
-				<label for="{idPrefixe}-email-ext">&#x1F4E7; Notifier une adresse email externe</label>
+				<label for="{idPrefixe}-email-ext">
+					📧 {$t('Notifier une adresse email externe')}
+				</label>
 				<input
 					id="{idPrefixe}-email-ext"
 					type="email"
 					bind:value={emailExterne}
-					placeholder="contact@example.com"
+					placeholder={$t('contact@example.com')}
 				/>
 			</div>
 		{/if}

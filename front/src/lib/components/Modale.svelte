@@ -90,6 +90,7 @@
 <script lang="ts">
 	import { afterUpdate, createEventDispatcher, onDestroy } from 'svelte';
 	import { poserCouche } from '#lib/couche.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/**
 	 * Le titre de la boîte — **affiché ET annoncé**. Obligatoire : sans lui, un
@@ -216,7 +217,9 @@
 			      de fermeture — dont les deux d'`OngletPerimetres`, qui refusent aussi
 			      la fermeture au fond : elles ne se fermaient qu'à `Échap`, geste qui
 			      n'existe pas au doigt. -->
-			<button type="button" class="modal-close" aria-label="Fermer" on:click={fermer}>✕</button>
+			<button type="button" class="modal-close" aria-label={$t('Fermer')} on:click={fermer}>
+				✕
+			</button>
 		</div>
 		<slot {fermer} />
 	</div>

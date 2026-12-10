@@ -63,6 +63,7 @@
 	import SectionFormulaire from '#lib/components/SectionFormulaire.svelte';
 	import { fmtDate } from '#lib/date.ts';
 	import { SECTIONS_LIBELLE } from '#lib/entites/types.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Préfixe des identifiants — l'écran en ouvre parfois plusieurs à la fois. */
 	export let idPrefixe: string;
@@ -84,7 +85,7 @@
 	 *
 	 *   ⚠️ Comparer à vide et non à « renseigné » : c'est la nuance qui a fait
 	 *   que rien ne pliait à la première écriture (21/09/2026). */
-	$: resume = debut ? `à partir du ${fmtDate(debut)}` : 'sans date';
+	$: resume = debut ? $t('à partir du {date}', { date: fmtDate(debut) }) : $t('sans date');
 
 	/**  🔴 Une date saisie SANS l'heure (ou l'inverse) rend `''` et pose
 	 *   `validity.badInput` : le navigateur refuse alors l'envoi du formulaire en
@@ -93,8 +94,9 @@
 	 *   Lu sur l'élément, jamais sur `debut` : la valeur liée est vide dans ce cas,
 	 *   et le navigateur n'émet aucun `input` tant que la valeur reste vide — d'où
 	 *   `invalid`, que l'envoi bloqué déclenche. */
-	const MESSAGE_INCOMPLET =
-		'Date incomplète : renseignez le jour, le mois, l’année, puis l’heure et les minutes.';
+	$: MESSAGE_INCOMPLET = $t(
+		'Date incomplète : renseignez le jour, le mois, l’année, puis l’heure et les minutes.',
+	);
 	let debutIncomplet = false;
 	let finIncomplete = false;
 	const incomplet = (e: Event) => (e.currentTarget as HTMLInputElement).validity.badInput;
@@ -111,7 +113,7 @@
 >
 	<div class="quand-grille">
 		<div class="field">
-			<label for="{idPrefixe}-debut">Début</label>
+			<label for="{idPrefixe}-debut">{$t('Début')}</label>
 			<input
 				id="{idPrefixe}-debut"
 				type="datetime-local"
@@ -127,7 +129,7 @@
 			{/if}
 		</div>
 		<div class="field">
-			<label for="{idPrefixe}-fin">Fin</label>
+			<label for="{idPrefixe}-fin">{$t('Fin')}</label>
 			<input
 				id="{idPrefixe}-fin"
 				type="datetime-local"
@@ -144,7 +146,8 @@
 		</div>
 	</div>
 	<p class="quand-aide">
-		Une <strong>date de début</strong> fait paraître l'entrée au calendrier.
+		{$t('Une')} <strong>{$t('date de début')}</strong>
+		{$t("fait paraître l'entrée au calendrier.")}
 	</p>
 	<!--  La récurrence d'un Entretien (#1092) — rendue par l'appelant. -->
 	<slot />

@@ -15,6 +15,7 @@
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import { grouperParCategorie } from '#lib/faq.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let items: EntreeFaq[];
 
@@ -102,7 +103,7 @@
 				return;
 			}
 			await faqApi.reorder(changes);
-			toast('success', 'Ordre mis à jour.');
+			toast('success', $t('Ordre mis à jour.'));
 			dispatch(
 				'fermer',
 				copie.map((i) => ({ ...i })),
@@ -117,7 +118,7 @@
 
 <div class="reorder-bar">
 	<span class="reorder-aide">
-		Glissez les questions pour les réorganiser, ou utilisez les flèches ↑↓
+		{$t('Glissez les questions pour les réorganiser, ou utilisez les flèches ↑↓')}
 	</span>
 	<PiedFormulaire
 		enCours={enregistrement}
@@ -141,15 +142,15 @@
 			on:dragend={finGlisser}
 			role="listitem"
 		>
-			<div class="reorder-handle" title="Glisser pour réorganiser">⠿</div>
+			<div class="reorder-handle" title={$t('Glisser pour réorganiser')}>⠿</div>
 			<span class="reorder-question">{item.question}</span>
 			<div class="reorder-arrows">
 				<button
 					class="btn-icon-edit"
 					disabled={idx === 0}
 					on:click={() => moveItem(categorie, item, -1)}
-					title="Monter"
-					aria-label="Monter"
+					title={$t('Monter')}
+					aria-label={$t('Monter')}
 				>
 					<IconeAction icone="arrow-up" />
 				</button>
@@ -157,8 +158,8 @@
 					class="btn-icon-edit"
 					disabled={idx === catItems.length - 1}
 					on:click={() => moveItem(categorie, item, 1)}
-					title="Descendre"
-					aria-label="Descendre"
+					title={$t('Descendre')}
+					aria-label={$t('Descendre')}
 				>
 					<IconeAction icone="arrow-down" />
 				</button>

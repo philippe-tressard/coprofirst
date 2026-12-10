@@ -25,6 +25,7 @@
 	import type { Etat } from '#lib/entites/types.ts';
 	import { sectionPresente } from '#lib/entites/types.ts';
 	import { TICKET } from '#lib/entites/ticket.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** L'état de rendu — c'est lui, et non l'écran, qui décide des sections. */
 	export let etat: Etat;
@@ -37,6 +38,14 @@
 		marqueAide?: string;
 	}[] = [];
 	export let categorie = '';
+
+	//  Libellé, détail et aide se traduisent au rendu ; la valeur (`val`) part telle quelle.
+	$: options = OPTIONS_CATEGORIE.map((o) => ({
+		...o,
+		label: $t(o.label),
+		desc: o.desc && $t(o.desc),
+		marqueAide: o.marqueAide && $t(o.marqueAide),
+	}));
 </script>
 
 <!--  2. NATURE — la catégorie de l'affaire, et elle seule.
@@ -52,7 +61,7 @@
 	<!--  `requis` LU dans la déclaration, et `rempli` transmis : l'étoile
 	      restait rouge même une catégorie choisie (#1329). -->
 	<SectionFormulaire
-		titre="Catégorie"
+		titre={$t('Catégorie')}
 		requis={requisDe(TICKET, 'nature')}
 		rempli={!!categorie}
 		idTitre="ticket-categorie-titre"
@@ -72,11 +81,11 @@
 		      choisit pas dans une liste dont on ignore la fin — un filtre qu'on
 		      rate se rattrape, une catégorie ratée range le ticket ailleurs. -->
 		<ChoixPastilles
-			options={OPTIONS_CATEGORIE}
+			{options}
 			bind:valeur={categorie}
 			tous={false}
 			radio="ticket-categorie"
-			libelle="Catégorie"
+			libelle={$t('Catégorie')}
 			avecDetail
 			defilante={false}
 			grille
@@ -89,7 +98,7 @@
 		      ⚠️ La phrase se LIT dans `#lib/tickets` (`LEGENDE_CARNET`), à côté
 		      du drapeau qui pose le repère. Recopiée ici, elle survivrait au
 		      jour où la liste des catégories concernées change. -->
-		<p class="aide">{LEGENDE_CARNET}</p>
+		<p class="aide">{$t(LEGENDE_CARNET)}</p>
 	</SectionFormulaire>
 {/if}
 

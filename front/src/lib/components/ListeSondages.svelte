@@ -35,6 +35,7 @@
 	import BadgePerimetre from '#lib/components/BadgePerimetre.svelte';
 	import PastilleLecture from '#lib/components/PastilleLecture.svelte';
 	import { currentUser, isAdmin } from '#lib/stores/auth.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Les sondages à rendre, déjà filtrés par l'appelant. */
 	export let sondages: Sondage[] = [];
@@ -70,7 +71,10 @@
 		<!--  Pendant la correction, la carte est OUVERTE (`expanded`) et son lien
 		      se retire : il couvrirait les champs du formulaire. -->
 		{#if editId !== s.id}
-			<a class="lien-sondage" href="/sondages/{s.id}" aria-label="Ouvrir le sondage : {s.question}"
+			<a
+				class="lien-sondage"
+				href="/sondages/{s.id}"
+				aria-label={$t('Ouvrir le sondage : {question}', { question: s.question })}
 			></a>
 		{/if}
 		<!--  L'EN-TÊTE DU SITE (#794). `basculable` reste faux : la carte mène à la
@@ -82,7 +86,7 @@
 			</svelte:fragment>
 			<svelte:fragment slot="tags">
 				<span class="badge" class:badge-gray={s.cloture} class:badge-green={!s.cloture}>
-					{s.cloture ? '🔒 Clôturé' : 'Ouvert'}
+					{s.cloture ? $t('🔒 Clôturé') : $t('Ouvert')}
 				</span>
 				<!--  État · 🔹 · qui le lit — l'ordre de la carte d'affaire (#1373) : le 🔹
 				      n'est plus teinté en bleu, et la pastille de lecture a remplacé le
@@ -91,10 +95,14 @@
 				<BadgePerimetre libelle={s.perimetre_libelle} />
 				<PastilleLecture lecture={s.lecture} masculin />
 				{#if s.cloture_le && !s.cloture}
-					<span class="badge badge-gray">Clôture le {fmtDateShort(s.cloture_le)}</span>
+					<span class="badge badge-gray">
+						{$t('Clôture le {date}', { date: fmtDateShort(s.cloture_le) })}
+					</span>
 				{/if}
 				<span class="badge badge-gray">
-					{fmtNombre(s.nb_votants ?? 0)} votant{(s.nb_votants ?? 0) !== 1 ? 's' : ''}
+					{(s.nb_votants ?? 0) !== 1
+						? $t('{n} votants', { n: fmtNombre(s.nb_votants ?? 0) })
+						: $t('{n} votant', { n: fmtNombre(s.nb_votants ?? 0) })}
 				</span>
 				<MarqueIA assiste={s.assiste_ia} />
 			</svelte:fragment>
@@ -102,12 +110,12 @@
 				<!--  🔗 EN PREMIER : la seule action que TOUT le monde a. Sa position ne
 				      doit pas dépendre des droits du lecteur. Même ordre que l'annonce
 				      et l'idée. Un sondage a sa page : on copie SON adresse. -->
-				<BoutonLien chemin="/sondages/{s.id}" quoi="le sondage" />
+				<BoutonLien chemin="/sondages/{s.id}" quoi={$t('le sondage')} />
 				{#if ($currentUser?.id === s.auteur_id || $isAdmin) && !s.cloture}
 					<button
 						class="btn-icon"
-						aria-label="Modifier ce sondage"
-						title="Modifier"
+						aria-label={$t('Modifier ce sondage')}
+						title={$t('Modifier')}
 						aria-pressed={editId === s.id}
 						on:click={(e) => modifierSondage(s, e)}
 					>
@@ -115,8 +123,8 @@
 					</button>
 					<button
 						class="btn-icon-warn"
-						aria-label="Stopper ce sondage"
-						title="Stopper"
+						aria-label={$t('Stopper ce sondage')}
+						title={$t('Stopper')}
 						on:click={(e) => arreterSondage(s, e)}
 					>
 						<IconeAction icone="square" />
@@ -125,8 +133,8 @@
 				{#if $currentUser?.id === s.auteur_id || $isAdmin}
 					<button
 						class="btn-icon-danger"
-						aria-label="Supprimer"
-						title="Supprimer"
+						aria-label={$t('Supprimer')}
+						title={$t('Supprimer')}
 						on:click={(e) => supprimerSondage(s, e)}
 					>
 						<IconeAction icone="trash-2" />

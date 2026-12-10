@@ -30,6 +30,7 @@
 -->
 <script lang="ts">
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
+	import { t } from '#lib/i18n/index.ts';
 	/** Non vide = au moins une donnée de référence n'a pas pu être chargée. */
 	export let erreur = '';
 	/**  Ce que le lecteur risque de mal interpréter s'il l'ignore. Obligatoire
@@ -42,7 +43,7 @@
 {#if erreur}
 	<div class="chargement-partiel">
 		<EncartAvertissement role="status">
-			<strong>Affichage incomplet.</strong>
+			<strong>{$t('Affichage incomplet.')}</strong>
 			{erreur}
 			{#if consequence}<span class="cp-consequence">{consequence}</span>{/if}
 		</EncartAvertissement>

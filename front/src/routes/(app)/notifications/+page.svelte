@@ -18,8 +18,9 @@
 	} from '#lib/stores/pageConfig.ts';
 	import { safeRichContent } from '#lib/sanitize.ts';
 	import { fmtTime, fmtDateShort } from '#lib/date.ts';
+	import { t, tn, type Traduire } from '#lib/i18n/index.ts';
 
-	$: _pc = getPageConfig($configStore, 'notifications', defautsDePage('notifications'));
+	$: _pc = getPageConfig($configStore, 'notifications', defautsDePage('notifications'), $t);
 	$: _siteNom = $siteNomStore;
 
 	let items: Notification[] = [];
@@ -47,7 +48,7 @@
 			await notifApi.markRead(id);
 			items = items.map((n) => (n.id === id ? { ...n, lue: true } : n));
 		} catch {
-			toast('error', 'Erreur');
+			toast('error', $t('Erreur'));
 		}
 	}
 
@@ -55,30 +56,30 @@
 		try {
 			await notifApi.markAllRead();
 			items = items.map((n) => ({ ...n, lue: true }));
-			toast('success', 'Toutes les notifications marquées comme lues');
+			toast('success', $t('Toutes les notifications marquées comme lues'));
 		} catch {
-			toast('error', 'Erreur');
+			toast('error', $t('Erreur'));
 		}
 	}
 
 	/*  Les lues partent en UNE requête (#2535) — l'app iOS en envoyait une par alerte.
 	    La liste ne garde que les non lues : c'est ce que la route a laissé en base. */
 	async function supprimerLues() {
-		const quoi = lues > 1 ? `Les ${lues} notifications lues` : 'La notification lue';
-		await confirmerPuis(SUPPRESSION(quoi), 'Notifications lues supprimées', async () => {
+		const quoi = $tn('La notification lue', 'Les {n} notifications lues', lues);
+		await confirmerPuis(SUPPRESSION(quoi), $t('Notifications lues supprimées'), async () => {
 			await notifApi.supprimerLues();
 			items = items.filter((n) => !n.lue);
 		});
 	}
 
 	async function remove(id: number) {
-		if (!(await confirmer(SUPPRESSION('Cette notification')))) return;
+		if (!(await confirmer(SUPPRESSION($t('Cette notification'))))) return;
 		deleting = new Set([...deleting, id]);
 		try {
 			await notifApi.delete(id);
 			items = items.filter((n) => n.id !== id);
 		} catch {
-			toast('error', 'Erreur lors de la suppression');
+			toast('error', $t('Erreur lors de la suppression'));
 		} finally {
 			deleting.delete(id);
 			deleting = deleting;
@@ -87,7 +88,7 @@
 
 	$: unread = items.filter((n) => !n.lue).length;
 	$: lues = items.length - unread;
-	$: sections = grouper(items);
+	$: sections = grouper(items, $t);
 
 	/**
 	 *  Les notifications en SECTIONS — titre, contenu, format de date.
@@ -105,7 +106,7 @@
 	 *  ⚠️ Une section vide n'est pas rendue, comme avant : les `{#if …length > 0}`
 	 *  du gabarit se ramènent au filtre ci-dessous.
 	 */
-	function grouper(notifs: Notification[]) {
+	function grouper(notifs: Notification[], t: Traduire) {
 		const maintenant = Date.now();
 		const recentes: Notification[] = [];
 		const anciennes: Notification[] = [];
@@ -114,23 +115,25 @@
 			(age < 86400000 ? recentes : anciennes).push(n);
 		}
 		return [
-			{ titre: "Aujourd'hui", notifs: recentes, format: fmtTime, espace: false },
-			{ titre: 'Plus anciennes', notifs: anciennes, format: fmtDateShort, espace: true },
+			{ titre: t("Aujourd'hui"), notifs: recentes, format: fmtTime, espace: false },
+			{ titre: t('Plus anciennes'), notifs: anciennes, format: fmtDateShort, espace: true },
 		].filter((section) => section.notifs.length > 0);
 	}
 </script>
 
 <svelte:head><title>{_pc.titre} — {_siteNom}</title></svelte:head>
 
-<a href="/tableau-de-bord" class="back-link">← Tableau de bord</a>
+<a href="/tableau-de-bord" class="back-link">← {$t('Tableau de bord')}</a>
 
 <EntetePage titre={_pc.titre} descriptif={_pc.descriptif} icone={_pc.icone || 'bell'}>
 	{#if unread > 0}
-		<span class="text-muted-md">{unread} non lue{unread > 1 ? 's' : ''}</span>
-		<button class="btn btn-outline btn-sm" on:click={markAll}>Tout marquer lu</button>
+		<span class="text-muted-md">{$tn('{n} non lue', '{n} non lues', unread)}</span>
+		<button class="btn btn-outline btn-sm" on:click={markAll}>{$t('Tout marquer lu')}</button>
 	{/if}
 	{#if lues > 0}
-		<button class="btn btn-outline btn-sm" on:click={supprimerLues}>Supprimer les lues</button>
+		<button class="btn btn-outline btn-sm" on:click={supprimerLues}>
+			{$t('Supprimer les lues')}
+		</button>
 	{/if}
 </EntetePage>
 
@@ -139,9 +142,9 @@
 		chargement={loading}
 		{erreur}
 		vide={items.length === 0}
-		titreErreur="Impossible d’afficher vos notifications"
-		titreVide="Aucune notification"
-		messageVide="Vous êtes à jour !"
+		titreErreur={$t('Impossible d’afficher vos notifications')}
+		titreVide={$t('Aucune notification')}
+		messageVide={$t('Vous êtes à jour !')}
 	/>
 {:else}
 	{#each sections as section (section.titre)}
@@ -158,7 +161,7 @@
 					<div class="notif-content">
 						<div class="entete-notif">
 							<strong class="titre-notif">{n.titre}</strong>
-							{#if n.urgente}<span class="badge badge-red">Urgent</span>{/if}
+							{#if n.urgente}<span class="badge badge-red">{$t('Urgent')}</span>{/if}
 						</div>
 						<p class="corps-notif">
 							{@html safeRichContent(n.corps)}
@@ -169,15 +172,15 @@
 				<div class="notif-actions">
 					{#if !n.lue}
 						<button class="btn btn-outline btn-sm" on:click={() => markRead(n.id)}>
-							Marquer lu
+							{$t('Marquer lu')}
 						</button>
 					{/if}
 					<!--  Le glyphe ✕ ne dit rien à un lecteur d'écran, et ce bouton SUPPRIME :
 					      le libellé nomme donc le geste et son objet, pas la croix. -->
 					<button
 						class="btn btn-danger btn-sm"
-						aria-label="Supprimer cette notification"
-						title="Supprimer cette notification"
+						aria-label={$t('Supprimer cette notification')}
+						title={$t('Supprimer cette notification')}
 						disabled={deleting.has(n.id)}
 						on:click={() => remove(n.id)}
 					>

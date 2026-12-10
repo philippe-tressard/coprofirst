@@ -28,6 +28,7 @@
 	import { fmtDateShort, fmtDatetime } from '#lib/date.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	let liste: Television[] = [];
 	let chargement = true;
@@ -61,7 +62,9 @@
 			const r = await televisionsApi.appairer({ code_court: lettresDuCode(code), nom: nom.trim() });
 			toast(
 				'success',
-				`« ${r.nom} » est appairée : la TV reçoit son accès dans quelques secondes.`,
+				$t('« {nom} » est appairée : la TV reçoit son accès dans quelques secondes.', {
+					nom: r.nom,
+				}),
 			);
 			fermer();
 			clearTimeout(relecture);
@@ -75,16 +78,19 @@
 
 	async function retirer(tv: Television) {
 		const ok = await confirmer({
-			titre: 'Retirer cette TV',
-			message: `« ${tv.nom} » cessera aussitôt d'afficher vos alertes, le Fil et la Communauté. Pour la remettre en service, il faudra l'appairer de nouveau.`,
-			libelleConfirmer: 'Retirer',
+			titre: $t('Retirer cette TV'),
+			message: $t(
+				"« {nom} » cessera aussitôt d'afficher vos alertes, le Fil et la Communauté. Pour la remettre en service, il faudra l'appairer de nouveau.",
+				{ nom: tv.nom },
+			),
+			libelleConfirmer: $t('Retirer'),
 			danger: true,
 		});
 		if (!ok) return;
 		try {
 			await televisionsApi.retirer(tv.id);
 			liste = liste.filter((x) => x.id !== tv.id);
-			toast('success', 'TV retirée');
+			toast('success', $t('TV retirée'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		}
@@ -92,32 +98,39 @@
 </script>
 
 <section class="card carte-televisions">
-	<h2 class="section-title">Mes TV</h2>
+	<h2 class="section-title">{$t('Mes TV')}</h2>
 	<p class="aide">
-		Votre Apple TV affiche vos alertes, le Fil et la Communauté, tels que vous les voyez dans
-		CoproFirst. Elle ne peut rien modifier, et reste en service tant qu'elle s'allume au moins une
-		fois par mois.
+		{$t(
+			"Votre Apple TV affiche vos alertes, le Fil et la Communauté, tels que vous les voyez dans CoproFirst. Elle ne peut rien modifier, et reste en service tant qu'elle s'allume au moins une fois par mois.",
+		)}
 	</p>
 	<div class="actions-onglet">
-		<BoutonNouveau {ouvert} libelle="Appairer une TV" on:basculer={() => (ouvert = true)} />
+		<BoutonNouveau {ouvert} libelle={$t('Appairer une TV')} on:basculer={() => (ouvert = true)} />
 	</div>
 
 	{#if ouvert}
-		<FormulaireCreation titre="Appairer une TV">
+		<FormulaireCreation titre={$t('Appairer une TV')}>
 			<form on:submit|preventDefault={appairer}>
 				<p class="aide">
-					Sur votre Apple TV, ouvrez l'application CoproFirst : elle affiche un code de huit
-					lettres, valable dix minutes. Saisissez-le ici.
+					{$t(
+						"Sur votre Apple TV, ouvrez l'application CoproFirst : elle affiche un code de huit lettres, valable dix minutes. Saisissez-le ici.",
+					)}
 				</p>
-				<ChampCodeAppairage id="tv-code" libelle="Code affiché par la TV" bind:value={code} />
+				<ChampCodeAppairage id="tv-code" libelle={$t('Code affiché par la TV')} bind:value={code} />
 				<div class="field">
-					<label for="tv-nom">Nom de la TV<EtoileRequis vide={!nom.trim()} /></label>
-					<input id="tv-nom" type="text" bind:value={nom} maxlength="80" placeholder="Salon" />
+					<label for="tv-nom">{$t('Nom de la TV')}<EtoileRequis vide={!nom.trim()} /></label>
+					<input
+						id="tv-nom"
+						type="text"
+						bind:value={nom}
+						maxlength="80"
+						placeholder={$t('Salon')}
+					/>
 				</div>
 				<p class="aide">
-					Toute personne devant l'écran verra ce que vous voyez. N'appairez que la TV que vous avez
-					sous les yeux : un code transmis par quelqu'un d'autre lui ouvrirait votre compte en
-					lecture.
+					{$t(
+						"Toute personne devant l'écran verra ce que vous voyez. N'appairez que la TV que vous avez sous les yeux : un code transmis par quelqu'un d'autre lui ouvrirait votre compte en lecture.",
+					)}
 				</p>
 				<PiedFormulaire {enCours} desactive={!complet} on:annule={fermer} />
 			</form>
@@ -128,7 +141,7 @@
 		{chargement}
 		{erreur}
 		vide={liste.length === 0}
-		messageVide="Aucune TV appairée pour le moment."
+		messageVide={$t('Aucune TV appairée pour le moment.')}
 		compact
 	>
 		<ul class="liste-lignes">
@@ -137,18 +150,18 @@
 					<span class="nom">📺 {tv.nom}</span>
 					<small class="aide">
 						{tv.vu_le
-							? `Dernière lecture : ${fmtDatetime(tv.vu_le)}`
-							: 'Aucune lecture pour le moment'}{SEPARATEUR.point}appairée le {fmtDateShort(
-							tv.cree_le,
-						)}
+							? $t('Dernière lecture : {date}', { date: fmtDatetime(tv.vu_le) })
+							: $t('Aucune lecture pour le moment')}{SEPARATEUR.point}{$t('appairée le {date}', {
+							date: fmtDateShort(tv.cree_le),
+						})}
 					</small>
 					<button
 						type="button"
 						class="btn btn-sm btn-danger"
-						aria-label={`Retirer la TV ${tv.nom}`}
+						aria-label={$t('Retirer la TV {nom}', { nom: tv.nom })}
 						on:click={() => retirer(tv)}
 					>
-						Retirer
+						{$t('Retirer')}
 					</button>
 				</li>
 			{/each}

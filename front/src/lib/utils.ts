@@ -1,4 +1,4 @@
-import { localeCourante } from '#lib/i18n/index.ts';
+import { localeCourante, type Traduire } from '#lib/i18n/index.ts';
 
 /**
  * Supprime toutes les balises HTML d'une chaîne.
@@ -369,13 +369,18 @@ export const ETAGE_MAX = 50;
  * l'appelant qui décide de ce qu'il affiche à la place, et les trois sites
  * entourent déjà la valeur d'un `{#if}`.
  */
-export function localisationMembre(m: {
-	batiment_nom?: string | null;
-	/** « RDC », « 2ème étage » — SERVI (`etage_libelle`, #2633), vide sans étage. */
-	etage_libelle?: string | null;
-}): string {
+export function localisationMembre(
+	m: {
+		batiment_nom?: string | null;
+		/** « RDC », « 2ème étage » — SERVI (`etage_libelle`, #2633), vide sans étage. */
+		etage_libelle?: string | null;
+	},
+	/** La traduction de l'interface (`$t`, #3300) ; sans elle, le français. */
+	t?: Traduire,
+): string {
 	const parts = [];
-	if (m.batiment_nom) parts.push(`Bât. ${m.batiment_nom}`);
+	if (m.batiment_nom)
+		parts.push(t ? t('Bât. {nom}', { nom: m.batiment_nom }) : `Bât. ${m.batiment_nom}`);
 	//  Vide sans étage, jamais pour le rez-de-chaussée (« RDC ») : le serveur lit
 	//  `0` comme un étage (`etage_label`).
 	if (m.etage_libelle) parts.push(m.etage_libelle);

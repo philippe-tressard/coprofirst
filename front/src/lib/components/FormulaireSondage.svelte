@@ -45,6 +45,7 @@
 	import { estPerimetreParDefaut, perimetreDefautListe } from '#lib/perimetres/index.ts';
 	import { diffusionCiblee } from '#lib/destinataires.ts';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	//  Ce que le serveur rend, tel quel (#1572) ; la page recharge sa liste.
 	const dispatch = createEventDispatcher<{
@@ -158,7 +159,7 @@
 	async function corriger() {
 		if (!sondage) return;
 		if (!question.trim()) {
-			toast('error', 'La question est obligatoire');
+			toast('error', $t('La question est obligatoire'));
 			return;
 		}
 		submitting = true;
@@ -173,7 +174,7 @@
 					.filter((o) => o.id !== undefined && o.libelle.trim())
 					.map((o) => ({ id: o.id, libelle: o.libelle })),
 			});
-			toast('success', 'Sondage mis à jour');
+			toast('success', $t('Sondage mis à jour'));
 			dispatch('modifie', maj);
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -188,7 +189,7 @@
 			.map((o, i) => ({ libelle: o.libelle, ordre: i, champ_libre: o.champ_libre }))
 			.filter((o) => o.libelle.trim());
 		if (!question || opts.length < 2) {
-			toast('error', 'Question et au moins 2 options requises');
+			toast('error', $t('Question et au moins 2 options requises'));
 			return;
 		}
 		submitting = true;
@@ -210,7 +211,7 @@
 				envoyer_auteur: envoyerAuteur,
 			});
 			reinitialiser();
-			toast('success', 'Sondage créé');
+			toast('success', $t('Sondage créé'));
 			dispatch('cree', cree);
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -222,12 +223,12 @@
 
 <CadreFormulaire
 	edition={modeEdition}
-	titre={modeEdition ? SONDAGE.libelleModifier : SONDAGE.libelleNouveau}
+	titre={modeEdition ? $t(SONDAGE.libelleModifier) : $t(SONDAGE.libelleNouveau)}
 >
 	<form on:submit|preventDefault={enregistrer}>
 		<!--  1. Titre — ici, la question posée, et le titre de la section EST son
 		      libellé (`titreEcran: 'Question'`). -->
-		<SectionTitre id="sondage-question" libelle="Question" bind:valeur={question} />
+		<SectionTitre id="sondage-question" libelle={$t('Question')} bind:valeur={question} />
 
 		<!--  2. Champs spécifiques du sondage : ses options et sa clôture. DEUX
 		      groupes nommés pour une seule section — la déclaration les annonce
@@ -235,7 +236,7 @@
 		      inventé sur place. -->
 		{#if sectionPresente(SONDAGE, etat, 'nature')}
 			<SectionFormulaire
-				titre="Réponses possibles"
+				titre={$t('Réponses possibles')}
 				pliable={pliageDe(SONDAGE, 'nature')}
 				requis={requisDe(SONDAGE, 'nature')}
 				rempli={options.filter((o) => o.libelle.trim()).length >= 2}
@@ -248,8 +249,8 @@
 								<input
 									class="option-saisie"
 									bind:value={options[i].libelle}
-									placeholder="Réponse {i + 1}"
-									aria-label="Libellé de la réponse {i + 1}"
+									placeholder={$t('Réponse {n}', { n: i + 1 })}
+									aria-label={$t('Libellé de la réponse {n}', { n: i + 1 })}
 								/>
 								<!--  🔒 EN CORRECTION, la liste des réponses NE BOUGE PAS — seuls
 								      les libellés se corrigent. Ajouter, retirer ou réordonner
@@ -262,8 +263,8 @@
 									<button
 										type="button"
 										class="btn btn-sm btn-outline"
-										title="Monter"
-										aria-label="Monter la réponse {i + 1}"
+										title={$t('Monter')}
+										aria-label={$t('Monter la réponse {n}', { n: i + 1 })}
 										disabled={i === 0}
 										on:click={() => monter(i)}
 									>
@@ -272,8 +273,8 @@
 									<button
 										type="button"
 										class="btn btn-sm btn-outline"
-										title="Descendre"
-										aria-label="Descendre la réponse {i + 1}"
+										title={$t('Descendre')}
+										aria-label={$t('Descendre la réponse {n}', { n: i + 1 })}
 										disabled={i === options.length - 1}
 										on:click={() => descendre(i)}
 									>
@@ -284,8 +285,8 @@
 									<button
 										type="button"
 										class="btn btn-sm btn-outline option-supprimer"
-										title="Supprimer"
-										aria-label="Supprimer la réponse {i + 1}"
+										title={$t('Supprimer')}
+										aria-label={$t('Supprimer la réponse {n}', { n: i + 1 })}
 										on:click={() => retirerOption(i)}
 									>
 										✕
@@ -295,37 +296,40 @@
 							{#if !modeEdition}
 								<label class="case case-secondaire">
 									<input type="checkbox" bind:checked={options[i].champ_libre} />
-									<span>Champ libre (le répondant pourra préciser sa réponse par écrit)</span>
+									<span>
+										{$t('Champ libre (le répondant pourra préciser sa réponse par écrit)')}
+									</span>
 								</label>
 							{/if}
 						</div>
 					{/each}
 					{#if !modeEdition}
 						<button type="button" class="btn btn-sm btn-outline" on:click={ajouterOption}>
-							+ Ajouter une autre réponse
+							{$t('+ Ajouter une autre réponse')}
 						</button>
 					{/if}
 				</div>
 			</SectionFormulaire>
 
-			<SectionFormulaire titre="Clôture" pliable={pliageDe(SONDAGE, 'nature')}>
+			<SectionFormulaire titre={$t('Clôture')} pliable={pliageDe(SONDAGE, 'nature')}>
 				<div class="form-grid">
 					<div class="field">
-						<label for="sondage-cloture">Date de clôture</label>
+						<label for="sondage-cloture">{$t('Date de clôture')}</label>
 						<input id="sondage-cloture" type="datetime-local" bind:value={clotureLe} />
 					</div>
 					<div class="field">
 						<label class="case">
 							<input type="checkbox" bind:checked={resultatsPublics} />
-							<span>Afficher les résultats avant la clôture</span>
+							<span>{$t('Afficher les résultats avant la clôture')}</span>
 						</label>
 						<!--  L'ancien libellé, « Résultats visibles avant clôture », ne disait
 					      pas À QUI — or c'est toute la question : des résultats visibles
 					      pendant le vote influencent les votes suivants (#397). L'audience
 					      est celle du sondage : son périmètre et ses destinataires. -->
 						<p class="aide sous-case">
-							Ils seront lus par les destinataires du sondage. Sinon, ils n'apparaissent qu'une fois
-							le sondage clôturé.
+							{$t(
+								"Ils seront lus par les destinataires du sondage. Sinon, ils n'apparaissent qu'une fois le sondage clôturé.",
+							)}
 						</p>
 					</div>
 				</div>
@@ -346,12 +350,14 @@
 			assistant={contexteAssistant('sondage', { Périmètre: $perimetreContexte(perimetreCible) })}
 			bind:titreObjet={question}
 			bind:assisteIA
-			descriptionPlaceholder="Description du sondage…"
+			descriptionPlaceholder={$t('Description du sondage…')}
 			avecDiffusion={sectionPresente(SONDAGE, etat, 'diffusion')}
 			bind:whatsapp={partagerWhatsapp}
 			aideWhatsapp={horsDuGroupe
-				? 'Le groupe est commun à toute la copropriété : ce sondage étant ciblé, le message portera la question et le périmètre, avec un lien vers l’application — jamais la description.'
-				: 'Le message est publié sur le groupe WhatsApp, avec la description du sondage.'}
+				? $t(
+						'Le groupe est commun à toute la copropriété : ce sondage étant ciblé, le message portera la question et le périmètre, avec un lien vers l’application — jamais la description.',
+					)
+				: $t('Le message est publié sur le groupe WhatsApp, avec la description du sondage.')}
 			bind:syndic={envoyerSyndic}
 			bind:cs={envoyerCs}
 			bind:auteur={envoyerAuteur}

@@ -19,6 +19,7 @@
 	import QuestionsLocation from '#lib/components/QuestionsLocation.svelte';
 	import type { BailLocataire, MonLot } from '#lib/api/index.ts';
 	import { fmtDateShort as fmt } from '#lib/date.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Le bail du locataire (`bailleur.monBail()`), ou `null` s'il n'en a pas. */
 	export let bail: BailLocataire | null = null;
@@ -33,9 +34,9 @@
 	//  Une seule carte de lot pour les deux listes ; celle des lots loués se tait
 	//  quand un bail les montre déjà.
 	$: sections = [
-		{ titre: '🏠 Lots loués', lots: bail ? [] : loues, enPropre: false },
+		{ titre: $t('🏠 Lots loués'), lots: bail ? [] : loues, enPropre: false },
 		{
-			titre: '🏢 Lots en propriété',
+			titre: $t('🏢 Lots en propriété'),
 			lots: lots.filter((l) => l.type_lien !== 'locataire'),
 			enPropre: true,
 		},
@@ -43,7 +44,7 @@
 </script>
 
 {#if bail}
-	<div class="lots-section-label">🏠 Lot loué</div>
+	<div class="lots-section-label">🏠 {$t('Lot loué')}</div>
 	<div class="card largeur-saisie carte-lot">
 		<div class="carte-lot-entete">
 			<span class="lbc-lot-badge">{bail.lot_batiment_nom ?? '—'} / {bail.lot_numero ?? '—'}</span>
@@ -55,21 +56,21 @@
 			superficie={bail.lot_superficie}
 		>
 			<svelte:fragment slot="avant">
-				<dt>Bâtiment</dt>
+				<dt>{$t('Bâtiment')}</dt>
 				<dd>{bail.lot_batiment_nom ?? '—'}</dd>
 			</svelte:fragment>
 			<svelte:fragment slot="apres">
-				<dt>Entrée</dt>
+				<dt>{$t('Entrée')}</dt>
 				<dd>{fmt(bail.date_entree)}</dd>
 				{#if bail.date_sortie_prevue}
-					<dt>Sortie prévue</dt>
+					<dt>{$t('Sortie prévue')}</dt>
 					<dd>{fmt(bail.date_sortie_prevue)}</dd>
 				{/if}
 			</svelte:fragment>
 		</CaracteristiquesLot>
 		{#if bail.bailleur_nom || bail.bailleur_prenom}
 			<div class="proprietaire">
-				🏢 Propriétaire : <strong>{bail.bailleur_nom_affiche}</strong>
+				🏢 {$t('Propriétaire :')} <strong>{bail.bailleur_nom_affiche}</strong>
 				{#if bail.bailleur_email}<br />📬
 					<a href="mailto:{bail.bailleur_email}">{bail.bailleur_email}</a>{/if}
 				{#if bail.bailleur_telephone}<br />📞 {bail.bailleur_telephone}{/if}

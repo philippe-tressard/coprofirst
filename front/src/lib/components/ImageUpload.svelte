@@ -12,13 +12,16 @@
 -->
 <script lang="ts">
 	import { createEventDispatcher } from 'svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Posé sur le champ fichier, pour qu'un `<label for=…>` extérieur le désigne
 	 *  réellement — sans lui, l'étiquette ne pointait sur rien. */
 	export let id: string | undefined = undefined;
 	export let currentUrl: string | undefined = undefined;
 	export let placeholder = '\u{1F4F7}';
-	export let label = 'Changer la photo';
+	/** Sans lui : « Changer la photo », traduit au rendu. */
+	export let label: string | undefined = undefined;
+	$: libelle = label ?? $t('Changer la photo');
 	export let accept = 'image/jpeg,image/png,image/webp';
 	export let shape: 'circle' | 'rect' = 'rect';
 	export let uploading = false;
@@ -51,10 +54,10 @@
 		tabindex="0"
 		on:click={() => input.click()}
 		on:keydown={(e) => e.key === 'Enter' && input.click()}
-		title={label}
+		title={libelle}
 	>
 		{#if displayUrl}
-			<img src={displayUrl} alt="Aperçu" />
+			<img src={displayUrl} alt={$t('Aperçu')} />
 		{:else}
 			<span class="placeholder">{placeholder}</span>
 		{/if}
@@ -65,13 +68,13 @@
 			{#if uploading}
 				<span class="spinner"></span>
 			{:else}
-				<span class="overlay-label">&#x1F4F7;</span>
+				<span class="overlay-label">📷</span>
 			{/if}
 		</div>
 	</div>
 
 	<button type="button" class="btn-link" on:click={() => input.click()} disabled={uploading}>
-		{uploading ? 'Chargement…' : label}
+		{uploading ? $t('Chargement…') : libelle}
 	</button>
 
 	<input bind:this={input} {id} type="file" {accept} class="champ-cache" on:change={handleChange} />

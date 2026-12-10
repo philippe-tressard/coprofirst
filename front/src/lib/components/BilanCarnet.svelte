@@ -25,6 +25,7 @@
 	import MoyennesAffaires from './MoyennesAffaires.svelte';
 	import SectionRepliee from './SectionRepliee.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	let ouvert = false;
 	let bilan: BilanCarnet | null = null;
@@ -64,23 +65,23 @@
 </script>
 
 <SectionRepliee
-	titre="📊 Bilan de l'exercice — conseil syndical"
+	titre={$t("📊 Bilan de l'exercice — conseil syndical")}
 	{ouvert}
 	surBascule={basculer}
 	enSerie
 >
 	<div class="bilan">
 		<p class="aide">
-			Les affaires du carnet closes pendant l'exercice comptable, résolues ou annulées, mesurées
-			comme leur synthèse. Les durées sont en jours ouvrés : de 9 h à 17 h, hors week-ends et jours
-			fériés. Réservé au conseil syndical.
+			{$t(
+				"Les affaires du carnet closes pendant l'exercice comptable, résolues ou annulées, mesurées comme leur synthèse. Les durées sont en jours ouvrés : de 9 h à 17 h, hors week-ends et jours fériés. Réservé au conseil syndical.",
+			)}
 		</p>
 		{#if exercices.length > 1}
 			<ChoixPastilles
 				options={exercices}
 				bind:valeur={choisi}
 				tous={false}
-				libelle="Exercice"
+				libelle={$t('Exercice')}
 				libelleDevant
 			/>
 		{/if}
@@ -88,44 +89,56 @@
 			{chargement}
 			{erreur}
 			vide={!bilan?.categories.length}
-			titreVide="Aucune affaire close"
+			titreVide={$t('Aucune affaire close')}
 			messageVide={bilan
-				? `Aucune affaire du carnet n'a été close sur l'exercice ${bilan.exercice.libelle}.`
+				? $t("Aucune affaire du carnet n'a été close sur l'exercice {exercice}.", {
+						exercice: bilan.exercice.libelle,
+					})
 				: ''}
 		>
 			{#if bilan}
 				<p class="bilan-periode">
-					Exercice <strong>{bilan.exercice.libelle}</strong>, du {fmtDate(bilan.exercice.debut)} au
-					{fmtDate(bilan.exercice.fin)}{SEPARATEUR.point}{libelleAffaires({
-						nombre: bilan.nombre,
-						annulees: bilan.categories.reduce((n, c) => n + c.annulees, 0),
-					})}
+					{$t('Exercice')} <strong>{bilan.exercice.libelle}</strong>, {$t('du {debut} au {fin}', {
+						debut: fmtDate(bilan.exercice.debut),
+						fin: fmtDate(bilan.exercice.fin),
+					})}{SEPARATEUR.point}{libelleAffaires(
+						{
+							nombre: bilan.nombre,
+							annulees: bilan.categories.reduce((n, c) => n + c.annulees, 0),
+						},
+						$tn,
+					)}
 				</p>
 				{#each bilan.categories as c (c.categorie)}
 					<section class="bilan-categorie" aria-labelledby="bilan-{c.categorie}">
 						<h3 class="bilan-titre" id="bilan-{c.categorie}">
 							{c.categorie_libelle}
-							<span class="bilan-compte">{libelleAffaires(c)}</span>
+							<span class="bilan-compte">{libelleAffaires(c, $tn)}</span>
 						</h3>
-						<MoyennesAffaires resume={c} libelle="Moyennes — {c.categorie_libelle}" />
+						<MoyennesAffaires
+							resume={c}
+							libelle={$t('Moyennes — {categorie}', { categorie: c.categorie_libelle })}
+						/>
 						{#if c.prestataires.length}
 							<div class="table-wrap">
 								<table class="table">
 									<caption class="table-legende">
-										Intervenants les plus lents{SEPARATEUR.tiret}étape « Chez le prestataire »
+										{$t('Intervenants les plus lents')}{SEPARATEUR.tiret}{$t(
+											'étape « Chez le prestataire »',
+										)}
 									</caption>
 									<thead>
 										<tr>
-											<th scope="col">Intervenant</th>
-											<th scope="col" class="nombre">Durée moyenne (jours ouvrés)</th>
-											<th scope="col" class="nombre">Affaires</th>
+											<th scope="col">{$t('Intervenant')}</th>
+											<th scope="col" class="nombre">{$t('Durée moyenne (jours ouvrés)')}</th>
+											<th scope="col" class="nombre">{$t('Affaires')}</th>
 										</tr>
 									</thead>
 									<tbody>
 										{#each c.prestataires as p (p.prestataire_id)}
 											<tr>
 												<td>{p.nom}</td>
-												<td class="nombre">{fmtJours(p.jours)}</td>
+												<td class="nombre">{fmtJours(p.jours, $t)}</td>
 												<td class="nombre">{fmtNombre(p.nombre)}</td>
 											</tr>
 										{/each}
@@ -133,7 +146,7 @@
 								</table>
 							</div>
 							<!--  #2704, Q8 : l'étape ne dit pas lequel a traîné. -->
-							<p class="aide">Une affaire à plusieurs intervenants compte pour chacun.</p>
+							<p class="aide">{$t('Une affaire à plusieurs intervenants compte pour chacun.')}</p>
 						{/if}
 					</section>
 				{/each}

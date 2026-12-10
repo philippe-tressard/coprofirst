@@ -28,6 +28,7 @@
 	import { toast } from '#lib/components/Toast.svelte';
 	import EtatService from '#lib/components/EtatService.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Le serveur d'envoi, pour le bouton « Reprendre les paramètres d'envoi ». */
 	export let serveurSmtp = '';
@@ -77,7 +78,7 @@
 		//  saisir son mot de passe, et a été lue comme un échec (03/09/2026).
 		//  Un message de confirmation dit ce qui a été FAIT ; ce qui reste à faire
 		//  est déjà écrit sous les champs concernés.
-		toast('success', 'Serveur et identifiant copiés depuis la configuration d’envoi.');
+		toast('success', $t('Serveur et identifiant copiés depuis la configuration d’envoi.'));
 	}
 
 	async function saveImapConfig() {
@@ -102,7 +103,7 @@
 			imapConfig.password = '';
 			await relire();
 			dispatch('enregistre');
-			toast('success', 'Réception des réponses enregistrée.');
+			toast('success', $t('Réception des réponses enregistrée.'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		} finally {
@@ -116,7 +117,7 @@
 		try {
 			const r = await configApi.testerImap();
 			imapResultat = r.message;
-			toast('success', 'Connexion à la boîte réussie.');
+			toast('success', $t('Connexion à la boîte réussie.'));
 		} catch (e) {
 			imapResultat = messageErreur(e);
 			toast('error', imapResultat);
@@ -151,95 +152,100 @@
 	onMount(relire);
 </script>
 
-<SectionFormulaire icone="message-square-text" titre="Réception des réponses aux affaires">
+<SectionFormulaire icone="message-square-text" titre={$t('Réception des réponses aux affaires')}>
 	{#if erreurLecture}
-		<EtatListe erreur={erreurLecture} titreErreur={TITRE_PARAMETRAGE_ILLISIBLE} />
+		<EtatListe erreur={erreurLecture} titreErreur={$t(TITRE_PARAMETRAGE_ILLISIBLE)} />
 	{:else}
 		<div class="largeur-saisie">
 			<p class="aide intro-reception">
-				Quand le syndic répond à un e-mail d'affaire, sa réponse arrive dans la boîte d'envoi et
-				personne ne la voit. Activée, cette relève la dépose dans le fil de l'affaire concernée,
-				toutes les 10 minutes.
+				{$t(
+					"Quand le syndic répond à un e-mail d'affaire, sa réponse arrive dans la boîte d'envoi et personne ne la voit. Activée, cette relève la dépose dans le fil de l'affaire concernée, toutes les 10 minutes.",
+				)}
 			</p>
 		</div>
 		<div class="largeur-saisie">
 			<EtatService actif={imapConfig.enabled}>
-				Coupé, rien n'est relevé{SEPARATEUR.tiret}vous pouvez régler et tester sans conséquence.
+				{$t("Coupé, rien n'est relevé")}{SEPARATEUR.tiret}{$t(
+					'vous pouvez régler et tester sans conséquence.',
+				)}
 			</EtatService>
 		</div>
 		<div class="form-grid largeur-saisie">
 			<label class="field">
-				Serveur IMAP
+				{$t('Serveur IMAP')}
 				<input type="text" bind:value={imapConfig.server} placeholder="ssl0.ovh.net" />
 			</label>
 			<label class="field champ-court">
-				Port
+				{$t('Port')}
 				<input type="number" bind:value={imapConfig.port} min="1" max="65535" placeholder="993" />
 			</label>
 			<label class="field">
-				Nom d'utilisateur
+				{$t("Nom d'utilisateur")}
 				<input type="text" bind:value={imapConfig.username} placeholder="noreply@example.com" />
-				<span class="aide">Le même compte que l'envoi, chez le même hébergeur.</span>
+				<span class="aide">{$t("Le même compte que l'envoi, chez le même hébergeur.")}</span>
 			</label>
 			<!--  Le motif du secret déjà posé vit dans `ChampSecret` (11/09/2026) : il
 		      était écrit ICI et dans `OngletSmtp`, à l'identique, et la clé d'API de
 		      l'assistant en aurait fait une troisième copie. -->
 			<ChampSecret
-				libelle="Mot de passe"
+				libelle={$t('Mot de passe')}
 				bind:valeur={imapConfig.password}
 				pose={imapPasswordSet}
-				placeholder="Mot de passe de la boîte"
-				aide="Requis pour relever les réponses."
+				placeholder={$t('Mot de passe de la boîte')}
+				aide={$t('Requis pour relever les réponses.')}
 			/>
 			<label class="field champ-court">
-				Dossier
+				{$t('Dossier')}
 				<input type="text" bind:value={imapConfig.dossier} placeholder="INBOX" />
 			</label>
 			<label class="field champ-court">
-				Ne rien relever avant le
+				{$t('Ne rien relever avant le')}
 				<input type="date" bind:value={imapConfig.plancher} />
-				<span class="aide"> Évite de rejouer d'anciens messages à la première relève. </span>
+				<span class="aide">
+					{$t("Évite de rejouer d'anciens messages à la première relève.")}
+				</span>
 			</label>
 			<label class="field champ-court">
-				Messages affichés dans Espace CS › Courriels affaires
+				{$t('Messages affichés dans Espace CS › Courriels affaires')}
 				<input type="number" bind:value={imapConfig.affiches} min="1" max="100" placeholder="20" />
-				<span class="aide">Les plus récents ; de 1 à 100.</span>
+				<span class="aide">{$t('Les plus récents ; de 1 à 100.')}</span>
 			</label>
 			<!--  #2554 : un cabinet sous Microsoft 365 signe du nom de son abonnement
 			      (`…onmicrosoft.com`), et sa réponse était refusée. L'admettre est un
 			      geste de confiance : correspondance exacte, journalisée. -->
 			<label class="field champ-large">
-				Signataires délégués
+				{$t('Signataires délégués')}
 				<textarea
 					bind:value={imapConfig.delegues}
 					rows="3"
 					spellcheck="false"
 					placeholder="syndic.example.com = cabinet.onmicrosoft.com"></textarea>
 				<span class="aide">
-					Une ligne par domaine : « domaine de l'expéditeur = domaine qui signe pour lui ». À
-					remplir quand une réponse est refusée parce qu'elle est « signée par … et non par le
-					domaine de l'expéditeur ». Un service grand public (gmail.com…) n'est jamais admis.
+					{$t(
+						"Une ligne par domaine : « domaine de l'expéditeur = domaine qui signe pour lui ». À remplir quand une réponse est refusée parce qu'elle est « signée par … et non par le domaine de l'expéditeur ». Un service grand public (gmail.com…) n'est jamais admis.",
+					)}
 				</span>
 			</label>
 		</div>
 		<div class="largeur-saisie form-actions">
 			<button class="btn btn-outline btn-sm" type="button" on:click={reprendreDuSmtp}>
-				Reprendre les paramètres d'envoi
+				{$t("Reprendre les paramètres d'envoi")}
 			</button>
 			<button class="btn btn-primary" on:click={saveImapConfig} disabled={imapSaving}>
-				{imapSaving ? 'Enregistrement…' : 'Enregistrer'}
+				{imapSaving ? $t('Enregistrement…') : $t('Enregistrer')}
 			</button>
 		</div>
 		<div class="largeur-saisie bloc-test">
 			<button class="btn btn-outline" on:click={testerImap} disabled={imapTesting}>
-				{imapTesting ? 'Connexion…' : '📥 Tester la connexion'}
+				{imapTesting ? $t('Connexion…') : $t('📥 Tester la connexion')}
 			</button>
 			{#if imapResultat}
 				<p class="imap-resultat">{imapResultat}</p>
 			{/if}
 			<p class="aide note-test">
-				Se connecte avec ce qui est <strong>enregistré</strong>, compte les messages non lus, et ne
-				traite rien. Enregistrez d'abord.
+				{$t('Se connecte avec ce qui est')} <strong>{$t('enregistré')}</strong>{$t(
+					", compte les messages non lus, et ne traite rien. Enregistrez d'abord.",
+				)}
 			</p>
 		</div>
 	{/if}

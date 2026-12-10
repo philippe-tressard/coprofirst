@@ -24,6 +24,7 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
 	import { safeHtml } from '#lib/sanitize.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let titre: string;
 	/** Nom d'icône Lucide. Toute page en porte une — sauf à ne pas savoir laquelle. */
@@ -65,7 +66,7 @@
 <div class="page-header" class:largeur-saisie={alignerSaisie}>
 	<div class="entete-principal">
 		{#if retour}
-			<a href={retour} class="btn btn-outline entete-retour">← Retour</a>
+			<a href={retour} class="btn btn-outline entete-retour">{$t('← Retour')}</a>
 		{/if}
 		<h1>
 			{#if icone}<Icon name={icone} size={20} />{/if}{titre}

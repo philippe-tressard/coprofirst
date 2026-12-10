@@ -12,17 +12,18 @@
 <script lang="ts">
 	import { currentUser } from '#lib/stores/auth.ts';
 	import { LIBELLE_MODE } from '#lib/saisie-affaire.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	$: mode = $currentUser?.saisie_affaire_effective;
 </script>
 
 {#if mode}
 	<p class="aide phrase-mode-saisie">
-		{LIBELLE_MODE[mode]}{mode === 'essentielle'
-			? ' — les autres sections sont dans « Plus de détails »'
-			: ''}.
-		<a href="/profil" target="_blank" rel="noopener">À changer dans votre profil</a>
-		<span class="sr-only">(s’ouvre dans un nouvel onglet)</span>
+		{#if mode === 'essentielle'}{$t('{mode} — les autres sections sont dans « Plus de détails ».', {
+				mode: $t(LIBELLE_MODE[mode]),
+			})}{:else}{$t(LIBELLE_MODE[mode])}.{/if}
+		<a href="/profil" target="_blank" rel="noopener">{$t('À changer dans votre profil')}</a>
+		<span class="sr-only">{$t('(s’ouvre dans un nouvel onglet)')}</span>
 	</p>
 {/if}
 

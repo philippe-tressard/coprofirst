@@ -37,6 +37,7 @@
 
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { prestatairesDeLaCarte } from '#lib/prestataires.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let tickets: Ticket[] = [];
 	/** Le conseil pré-remplit l'exercice (`InitPrestataires`). Le glissement, lui,
@@ -100,14 +101,14 @@
 	<InitPrestataires {tickets} on:cree />
 {/if}
 <p class="kanban-count-total">
-	{suivis.length} affaire{suivis.length > 1 ? 's' : ''} suivie{suivis.length > 1 ? 's' : ''}
+	{$tn('{n} affaire suivie', '{n} affaires suivies', suivis.length)}
 </p>
 <div class="kanban">
 	{#each colonnes as col (col.id)}
 		<div
 			class="kanban-col"
 			role="group"
-			aria-label={col.label}
+			aria-label={$t(col.label)}
 			class:kanban-col-cible={cible === col.id}
 			on:dragenter={() => saisie && saisie.colonne_kanban !== col.id && (cible = col.id)}
 			on:dragleave={(e) => quitter(e, col.id)}
@@ -115,7 +116,7 @@
 			on:drop|preventDefault={() => deposer(col.id)}
 		>
 			<div class="kanban-col-header" style="border-top-color:{col.color}">
-				<span>{col.label}</span>
+				<span>{$t(col.label)}</span>
 				<span class="kanban-count">{col.cartes.length}</span>
 			</div>
 			{#each col.cartes as t (t.id)}
@@ -149,7 +150,7 @@
 					</div>
 				</a>
 			{:else}
-				<p class="kanban-empty">{MOT_COLONNE_VIDE}</p>
+				<p class="kanban-empty">{$t(MOT_COLONNE_VIDE)}</p>
 			{/each}
 		</div>
 	{/each}

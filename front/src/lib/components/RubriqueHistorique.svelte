@@ -56,6 +56,7 @@
 	import { masquer } from '#lib/masquages.ts';
 	import { currentUser } from '#lib/stores/auth.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let evolutions: TicketEvolution[] = [];
 	/** Libellés du workflow — `STATUT_TICKET_LABELS` et rien d'autre (#415). */
@@ -150,7 +151,7 @@
 	}
 	const masquerAuteur = (id: number | null, nom: string | undefined) =>
 		id &&
-		masquer(id, nom ?? 'cette personne', () => {
+		masquer(id, nom ?? $t('cette personne'), () => {
 			evolutions = evolutions.filter((e) => e.auteur_id !== id);
 		});
 
@@ -159,9 +160,11 @@
 	 *   vit ici, une fois, et non chez les deux hôtes qui écoutent `supprimer`. */
 	async function effacer(evol: TicketEvolution) {
 		const ok = await confirmer({
-			titre: 'Supprimer cette entrée',
-			message: `L’entrée du ${fmtDate(evol.cree_le)} disparaît du fil. L’état de l’affaire ne change pas.`,
-			libelleConfirmer: 'Supprimer',
+			titre: $t('Supprimer cette entrée'),
+			message: $t('L’entrée du {date} disparaît du fil. L’état de l’affaire ne change pas.', {
+				date: fmtDate(evol.cree_le),
+			}),
+			libelleConfirmer: $t('Supprimer'),
 			danger: true,
 		});
 		if (ok) dispatch('supprimer', evol.id);
@@ -202,7 +205,7 @@
 {#if filtrees.length === 0}
 	{#if filtre === 'avancees'}
 		<p class="hist-vide">
-			Aucune avancée pour l’instant{SEPARATEUR.tiret}le fil n’a que des échanges.
+			{$t('Aucune avancée pour l’instant')}{SEPARATEUR.tiret}{$t('le fil n’a que des échanges.')}
 		</p>
 	{:else if vide}<p class="hist-vide">{vide}</p>{/if}
 {:else}
@@ -253,8 +256,8 @@
 									<button
 										type="button"
 										class="btn-icon"
-										aria-label="Signaler cette suite au conseil syndical"
-										title="Signaler au conseil syndical"
+										aria-label={$t('Signaler cette suite au conseil syndical')}
+										title={$t('Signaler au conseil syndical')}
 										on:click={() => signaler('suite', evol.id)}
 									>
 										<IconeAction icone="flag" />
@@ -263,8 +266,8 @@
 										<button
 											type="button"
 											class="btn-icon"
-											aria-label="Masquer ce que publie {evol.auteur_nom}"
-											title="Masquer ce que publie {evol.auteur_nom}"
+											aria-label={$t('Masquer ce que publie {nom}', { nom: evol.auteur_nom })}
+											title={$t('Masquer ce que publie {nom}', { nom: evol.auteur_nom })}
 											on:click={() => masquerAuteur(evol.auteur_id, evol.auteur_nom)}
 										>
 											<IconeAction icone="eye-off" />
@@ -278,8 +281,8 @@
 									<button
 										type="button"
 										class="btn-icon btn-icon-edit"
-										aria-label="Modifier cette entrée"
-										title="Modifier"
+										aria-label={$t('Modifier cette entrée')}
+										title={$t('Modifier')}
 										on:click={() => dispatch('modifier', evol.id)}
 									>
 										<IconeAction icone="pencil" />
@@ -290,8 +293,8 @@
 									<button
 										type="button"
 										class="btn-icon-danger"
-										aria-label="Supprimer cette entrée"
-										title="Supprimer cette entrée"
+										aria-label={$t('Supprimer cette entrée')}
+										title={$t('Supprimer cette entrée')}
 										on:click={() => effacer(evol)}
 									>
 										<IconeAction icone="trash-2" />
@@ -303,10 +306,13 @@
 
 					{#if evol.type === 'etat'}
 						<span class="evol-text">
-							Statut : <strong>
-								{statutLabels[evol.ancien_statut ?? ''] || 'Aucun'}
+							{$t('Statut :')}
+							<strong>
+								{statutLabels[evol.ancien_statut ?? '']
+									? $t(statutLabels[evol.ancien_statut ?? ''])
+									: $t('Aucun')}
 							</strong>{SEPARATEUR.fleche}<strong>
-								{statutLabels[evol.nouveau_statut ?? ''] || evol.nouveau_statut}
+								{$t(statutLabels[evol.nouveau_statut ?? ''] || (evol.nouveau_statut ?? ''))}
 							</strong>
 						</span>
 					{/if}
@@ -321,7 +327,8 @@
 					      élargir un ticket à toute la résidence est un fait qui se dit. -->
 					{#if evol.perimetre_cible?.length}
 						<span class="evol-text evol-perimetre">
-							Périmètre précisé : <strong>&#x1F539; {evol.perimetre_precise_libelle}</strong>
+							{$t('Périmètre précisé :')}
+							<strong>🔹 {evol.perimetre_precise_libelle}</strong>
 						</span>
 					{/if}
 
@@ -353,7 +360,7 @@
 		{#if replie}
 			<hr class="evol-sep" />
 			<button type="button" class="evol-more" on:click={() => (deplie = true)}>
-				Voir les {filtrees.length - apercu} entrées plus anciennes
+				{$t('Voir les {n} entrées plus anciennes', { n: filtrees.length - apercu })}
 			</button>
 		{/if}
 	</div>

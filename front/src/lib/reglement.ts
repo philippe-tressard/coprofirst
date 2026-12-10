@@ -5,6 +5,7 @@
  * `utils/question_reglement/format.VERDICTS`) ; sa teinte, de `BADGES_DU_VERDICT`.
  */
 import { ACCEPT_DOCUMENTS, LIBELLE_TYPES } from '#lib/fichiers.ts';
+import type { Traduire } from '#lib/i18n/index.ts';
 
 /**
  * Les fichiers du règlement : les documents de tout le site, PLUS le Markdown
@@ -12,7 +13,11 @@ import { ACCEPT_DOCUMENTS, LIBELLE_TYPES } from '#lib/fichiers.ts';
  * extension ajoutée là-bas se retrouve ici sans y toucher.
  */
 export const ACCEPT_FICHIERS_REGLEMENT = `${ACCEPT_DOCUMENTS},text/markdown,.md,.markdown`;
-export const TYPES_FICHIERS_REGLEMENT = `${LIBELLE_TYPES.documents}, Markdown (.md)`;
+/** Les types annoncés sous le dépôt, dans la langue de l'écran (`t` : `$t`, #3300) —
+ *  traduits au rendu, jamais à la portée du module. */
+export function typesFichiersReglement(t: Traduire): string {
+	return `${t(LIBELLE_TYPES.documents)}, Markdown (.md)`;
+}
 
 /**
  * La teinte d'un état de transcription d'un PV d'AG (29/10/2026) — le LIBELLÉ

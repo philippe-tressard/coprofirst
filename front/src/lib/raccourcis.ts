@@ -26,6 +26,7 @@
  */
 import { aRole } from '#lib/stores/auth.ts';
 import type { FluxSante, RendezVous, User } from '#lib/api/index.ts';
+import type { TraduirePluriel } from '#lib/i18n/index.ts';
 
 /** Un décompte affiché sur une pastille. `valeur === 0` → rien ne s'affiche. */
 export interface CompteurRaccourci {
@@ -33,7 +34,7 @@ export interface CompteurRaccourci {
 	/** Couleur du badge : le bleu par défaut, le rouge pour ce qui attend une action. */
 	ton?: 'urgent' | 'orange';
 	/** Complément de libellé accordé au nombre — « 2 relances ». */
-	libelle?: (n: number) => string;
+	libelle?: (n: number, tn: TraduirePluriel) => string;
 	/**
 	 *  🔴 L'adresse de CE compteur, quand elle diffère de celle du raccourci.
 	 *
@@ -102,7 +103,7 @@ export const RACCOURCIS: Raccourci[] = [
 			{
 				valeur: s.tickets_urgents,
 				ton: 'urgent',
-				libelle: (n) => `${n} urgente${n > 1 ? 's' : ''}`,
+				libelle: (n, tn) => tn('{n} urgente', '{n} urgentes', n),
 			},
 		],
 	},
@@ -142,7 +143,7 @@ export const RACCOURCIS: Raccourci[] = [
 			{
 				valeur: s.tickets_relance_syndic,
 				ton: 'orange',
-				libelle: (n) => `${n} relance${n > 1 ? 's' : ''}`,
+				libelle: (n, tn) => tn('{n} relance', '{n} relances', n),
 				href: HREF_RELANCE_SYNDIC,
 			},
 		],

@@ -15,15 +15,17 @@
 -->
 <script lang="ts">
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** `AAAA-MM-JJ`, ou vide. */
 	export let valeur = '';
-	export let libelle = 'Date du document';
+	/** Sans lui : « Date du document », traduit au rendu. */
+	export let libelle: string | undefined = undefined;
 	/** Préfixe de l'`id` : la création et la correction peuvent être ouvertes ensemble. */
 	export let idPrefixe: string;
 </script>
 
 <label class="field" for="{idPrefixe}-date-document">
-	<span>{libelle}<EtoileRequis vide={!valeur} /></span>
+	<span>{libelle ?? $t('Date du document')}<EtoileRequis vide={!valeur} /></span>
 	<input id="{idPrefixe}-date-document" type="date" required bind:value={valeur} />
 </label>

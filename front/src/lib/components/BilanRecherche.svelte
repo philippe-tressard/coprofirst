@@ -15,6 +15,7 @@
   « 240 lignes » sans recherche ne dirait rien que le compteur ne dise.
 -->
 <script lang="ts">
+	import { t } from '#lib/i18n/index.ts';
 	/** La saisie de la recherche — liée : « Effacer » la vide. */
 	export let recherche = '';
 </script>
@@ -22,7 +23,7 @@
 <p class="bilan-recherche" role="status">
 	<slot />
 	<button type="button" class="btn btn-outline btn-sm effacer" on:click={() => (recherche = '')}>
-		Effacer la recherche
+		{$t('Effacer la recherche')}
 	</button>
 </p>
 

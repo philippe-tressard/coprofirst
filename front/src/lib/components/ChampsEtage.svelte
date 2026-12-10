@@ -35,6 +35,7 @@
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
 	import { currentUser } from '#lib/stores/auth.ts';
 	import { ETAGE_MAX, ETAGE_MIN, logementDeReference } from '#lib/utils.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/**  L'étage de CHAQUE logement, par identifiant — donnée de patrimoine. */
 	export let etagesLot: Record<number, number | null> = {};
@@ -125,14 +126,14 @@
       clarté ce que ce cas précis perd en précision. -->
 {#if logements.length === 0}
 	<div class="field">
-		<label for="p-etage">Étage où j'habite</label>
+		<label for="p-etage">{$t("Étage où j'habite")}</label>
 		<input
 			id="p-etage"
 			type="number"
 			bind:value={etage}
 			min={ETAGE_MIN}
 			max={ETAGE_MAX}
-			placeholder="Ex. 3"
+			placeholder={$t('Ex. 3')}
 			aria-describedby={divergence ? 'p-etage-divergence' : undefined}
 		/>
 		<!--  L'indication dit la CONVENTION de saisie, pas l'évidence : « facultatif »
@@ -147,12 +148,13 @@
 	      L'exemple positif dit pourtant la même chose de la convention : ce qui
 	      manquait, c'était de montrer la FORME attendue, pas d'énumérer les cas
 	      limites. Un exemple en dit autant qu'une règle et ne heurte personne. -->
-		<p class="aide">0 = rez-de-chaussée, 2 = 2ème étage.</p>
+		<p class="aide">{$t('0 = rez-de-chaussée, 2 = 2ème étage.')}</p>
 		{#if divergence}
 			<EncartAvertissement compact id="p-etage-divergence" role="status">
-				⚠️ Votre logement est enregistré au <strong>{reference?.etage_libelle_complet}</strong>.
-				C'est cette valeur qui s'affiche dans l'annuaire. Votre saisie est conservée et le
-				gestionnaire du site est prévenu pour vérifier.
+				{$t('⚠️ Votre logement est enregistré au')}
+				<strong>{reference?.etage_libelle_complet}</strong>{$t(
+					". C'est cette valeur qui s'affiche dans l'annuaire. Votre saisie est conservée et le gestionnaire du site est prévenu pour vérifier.",
+				)}
 			</EncartAvertissement>
 		{/if}
 	</div>
@@ -167,7 +169,9 @@
 		      un multipropriétaire. « Étage de chacun de mes logements » au-dessus
 		      d'une seule ligne annonce un choix qui n'existe pas. -->
 		<span class="libelle-groupe" id="p-etages-lots">
-			{logements.length === 1 ? 'Étage de mon logement' : 'Étages de chacun de mes logements'}
+			{logements.length === 1
+				? $t('Étage de mon logement')
+				: $t('Étages de chacun de mes logements')}
 		</span>
 		<div class="etages-lots" role="group" aria-labelledby="p-etages-lots">
 			{#each logements as lot (lot.id)}
@@ -177,7 +181,9 @@
 						      blanc elles disparaissaient au reformatage, et `&#32;` était
 						      recollée par le navigateur — le libellé rendait « Bât. 4 —N° 15 ».
 						      Une espace insécable ne se réduit ni ne se replie. -->
-						{#if lot.batiment_nom}{lot.batiment_nom}&nbsp;—&nbsp;{/if}N° {lot.numero}
+						{#if lot.batiment_nom}{lot.batiment_nom}&#160;—&#160;{/if}{$t('N° {numero}', {
+							numero: lot.numero,
+						})}
 						<span class="etage-lot-type">{lot.libelle_type}</span>
 					</label>
 					<input
@@ -186,7 +192,7 @@
 						bind:value={etagesLot[lot.id]}
 						min={ETAGE_MIN}
 						max={ETAGE_MAX}
-						placeholder="Ex. 3"
+						placeholder={$t('Ex. 3')}
 					/>
 				</div>
 			{/each}

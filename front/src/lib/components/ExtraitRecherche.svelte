@@ -12,6 +12,7 @@
 	import type { CorrespondanceAffaire } from '#lib/api/index.ts';
 	import { fmtDate } from '#lib/date.ts';
 	import { SOURCE_DATEE, TROUVE_DANS } from '#lib/recherche-affaires.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let correspondance: CorrespondanceAffaire;
 	/** L'affaire est aux Archives : la recherche les montre quand on le demande. */
@@ -25,7 +26,10 @@
 		debut: tous.slice(0, i).reduce((n, s) => n + s.texte.length, 0),
 	}));
 	$: origine = source
-		? [`${source} du ${fmtDate(correspondance.date)}`, correspondance.auteur]
+		? [
+				$t('{source} du {date}', { source: $t(source), date: fmtDate(correspondance.date) }),
+				correspondance.auteur,
+			]
 				.filter(Boolean)
 				.join(' · ')
 		: '';
@@ -33,8 +37,10 @@
 
 <div class="extrait-recherche">
 	<div class="trouve">
-		<span class="pastille-trouve">Trouvé dans {TROUVE_DANS[correspondance.ou]}</span>
-		{#if archivee}<span class="badge badge-gray">Archivée</span>{/if}
+		<span class="pastille-trouve">
+			{$t('Trouvé dans {ou}', { ou: $t(TROUVE_DANS[correspondance.ou]) })}
+		</span>
+		{#if archivee}<span class="badge badge-gray">{$t('Archivée')}</span>{/if}
 	</div>
 	{#if correspondance.extrait.length}
 		<p class="passage">

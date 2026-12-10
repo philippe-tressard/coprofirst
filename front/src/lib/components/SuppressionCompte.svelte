@@ -19,6 +19,7 @@
 	import { fmtNombre } from '#lib/utils.ts';
 	import { quandAuthResolue } from '#lib/stores/auth.ts';
 	import ChampMotDePasse from '#lib/components/ChampMotDePasse.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	let etat: EtatDemandeSuppression | null = null;
 	let erreur = '';
@@ -41,7 +42,10 @@
 		envoi = true;
 		try {
 			await suppressionCompte.demander({ mot_de_passe: motDePasse, motif: motif.trim() || null });
-			toast('success', 'Demande de suppression envoyée. Un accusé de réception vous est adressé.');
+			toast(
+				'success',
+				$t('Demande de suppression envoyée. Un accusé de réception vous est adressé.'),
+			);
 			formulaire = false;
 			motDePasse = '';
 			motif = '';
@@ -57,7 +61,7 @@
 		envoi = true;
 		try {
 			await suppressionCompte.retirer();
-			toast('info', 'Demande de suppression retirée : votre compte est conservé.');
+			toast('info', $t('Demande de suppression retirée : votre compte est conservé.'));
 			await charger();
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -68,25 +72,30 @@
 </script>
 
 <div class="bloc-suppression">
-	<h3 class="titre-suppression">Supprimer mon compte</h3>
+	<h3 class="titre-suppression">{$t('Supprimer mon compte')}</h3>
 	{#if erreur}
-		<p class="texte-suppression">Impossible de lire l’état de votre demande : {erreur}</p>
+		<p class="texte-suppression">
+			{$t('Impossible de lire l’état de votre demande : {erreur}', { erreur })}
+		</p>
 	{:else if etat?.demande}
 		<p class="texte-suppression">
-			Demande de suppression envoyée le <strong>{fmtDate(etat.demande.cree_le)}</strong>.
-			L’administration de la résidence la traite sous {fmtNombre(etat.demande.delai_annonce_jours)} jours
-			au plus.
+			{$t('Demande de suppression envoyée le')} <strong>{fmtDate(etat.demande.cree_le)}</strong>.
+			{$t('L’administration de la résidence la traite sous {n} jours au plus.', {
+				n: fmtNombre(etat.demande.delai_annonce_jours),
+			})}
 		</p>
 		<button type="button" class="btn btn-sm" disabled={envoi} on:click={retirer}>
-			Retirer ma demande
+			{$t('Retirer ma demande')}
 		</button>
 	{:else if etat && !formulaire}
 		<p class="texte-suppression">
-			Vous pouvez demander la suppression de votre compte ; l’administration de la résidence la
-			traite sous {fmtNombre(etat.delai_annonce_jours)} jours au plus.
+			{$t(
+				'Vous pouvez demander la suppression de votre compte ; l’administration de la résidence la traite sous {n} jours au plus.',
+				{ n: fmtNombre(etat.delai_annonce_jours) },
+			)}
 		</p>
 		<button type="button" class="btn btn-sm btn-danger" on:click={() => (formulaire = true)}>
-			Demander la suppression de mon compte
+			{$t('Demander la suppression de mon compte')}
 		</button>
 	{:else if etat}
 		<form on:submit|preventDefault={demander}>
@@ -97,17 +106,17 @@
 			</ul>
 			<ChampMotDePasse
 				id="suppression-mdp"
-				libelle="Votre mot de passe, pour confirmer"
+				libelle={$t('Votre mot de passe, pour confirmer')}
 				bind:valeur={motDePasse}
 				autocomplete="current-password"
 			/>
 			<div class="field">
-				<label for="suppression-motif">Motif (facultatif)</label>
+				<label for="suppression-motif">{$t('Motif (facultatif)')}</label>
 				<textarea id="suppression-motif" rows="2" maxlength="1000" bind:value={motif}></textarea>
 			</div>
 			<div class="actions-suppression">
 				<button type="submit" class="btn btn-sm btn-danger" disabled={envoi || !motDePasse}>
-					Confirmer la demande
+					{$t('Confirmer la demande')}
 				</button>
 				<button
 					type="button"
@@ -117,7 +126,7 @@
 						motDePasse = '';
 					}}
 				>
-					Annuler
+					{$t('Annuler')}
 				</button>
 			</div>
 		</form>

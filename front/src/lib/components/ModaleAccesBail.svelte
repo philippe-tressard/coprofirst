@@ -32,6 +32,7 @@
 	import Modale from '#lib/components/Modale.svelte';
 	import Pastille from '#lib/components/Pastille.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Le bail dont on gère les accès. */
 	export let bailId: number;
@@ -66,7 +67,7 @@
 			accesListe = await bailApi.accesBail(bailId);
 			preselectionRecommandee();
 		} catch (e) {
-			erreurAcces = messageErreur(e, 'Impossible de charger les accès');
+			erreurAcces = messageErreur(e, $t('Impossible de charger les accès'));
 			toast('error', erreurAcces);
 		} finally {
 			loadingAcces = false;
@@ -112,7 +113,7 @@
 			return a && !a.chez_locataire;
 		});
 		if (tVigik.length === 0 && tTc.length === 0) {
-			toast('error', 'Sélectionnez au moins un accès à transférer');
+			toast('error', $t('Sélectionnez au moins un accès à transférer'));
 			return;
 		}
 		try {
@@ -126,9 +127,9 @@
 			});
 			selectionVigik = new Set();
 			selectionTc = new Set();
-			toast('success', 'Accès transférés au locataire');
+			toast('success', $t('Accès transférés au locataire'));
 		} catch (e) {
-			toast('error', messageErreur(e, 'Erreur lors du transfert'));
+			toast('error', messageErreur(e, $t('Erreur lors du transfert')));
 		}
 	}
 
@@ -142,7 +143,7 @@
 			return a?.chez_locataire;
 		});
 		if (rVigik.length === 0 && rTc.length === 0) {
-			toast('error', 'Sélectionnez au moins un accès à récupérer');
+			toast('error', $t('Sélectionnez au moins un accès à récupérer'));
 			return;
 		}
 		try {
@@ -158,14 +159,15 @@
 			for (const id of rTc) selectionTc.delete(id);
 			selectionVigik = new Set(selectionVigik);
 			selectionTc = new Set(selectionTc);
-			toast('success', 'Accès récupérés');
+			toast('success', $t('Accès récupérés'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		}
 	}
 
 	async function recupererAcces() {
-		if (!(await confirmer('Récupérer tous les accès confiés au locataire pour ce bail ?'))) return;
+		if (!(await confirmer($t('Récupérer tous les accès confiés au locataire pour ce bail ?'))))
+			return;
 		try {
 			const updated = await bailApi.recupererAcces(bailId);
 			accesListe = accesListe.map((a) => {
@@ -174,7 +176,7 @@
 			});
 			selectionVigik = new Set();
 			selectionTc = new Set();
-			toast('success', 'Accès récupérés');
+			toast('success', $t('Accès récupérés'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		}
@@ -196,7 +198,7 @@
 		const map = new Map<number, string>();
 		for (const a of accesListe) {
 			if (a.lot_id == null) continue;
-			if (!map.has(a.lot_id)) map.set(a.lot_id, a.lot_label ?? `Lot #${a.lot_id}`);
+			if (!map.has(a.lot_id)) map.set(a.lot_id, a.lot_label ?? $t('Lot #{id}', { id: a.lot_id }));
 		}
 		return [...map.entries()].map(([id, label]) => ({ id, label }));
 	})();
@@ -233,26 +235,31 @@
 			<p class="etat-erreur-acces">{erreurAcces}</p>
 		{:else if typeLot === 'parking' || typeLot === 'cave'}
 			<EncartAvertissement>
-				Ce bail concerne un {typeLot}. <strong>TC uniquement</strong> : les Vigik ne sont pas autorisés.
+				{typeLot === 'parking'
+					? $t('Ce bail concerne un parking.')
+					: $t('Ce bail concerne un cave.')}
+				<strong>{$t('TC uniquement')}</strong>
+				{$t(': les Vigik ne sont pas autorisés.')}
 			</EncartAvertissement>
 		{:else if accesListe.length === 0}
-			<p class="text-muted-base">Aucun Vigik ni télécommande rattaché à ce lot.</p>
+			<p class="text-muted-base">{$t('Aucun Vigik ni télécommande rattaché à ce lot.')}</p>
 		{:else}
 			<p class="intro-selection">
-				Sélection intelligente : utilisez un préréglage puis ajustez manuellement. Les règles de
-				cohérence sont appliquées automatiquement (ex. pas de Vigik pour un bail parking seul).
+				{$t(
+					'Sélection intelligente : utilisez un préréglage puis ajustez manuellement. Les règles de cohérence sont appliquées automatiquement (ex. pas de Vigik pour un bail parking seul).',
+				)}
 			</p>
 			<div class="acces-presets">
 				<!--  Pas de ✨ : la présélection est une RÈGLE (le type du bail), pas
 				      l'assistant — ✨ ne se dit que de l'IA, sur tout le site (`IconeIA`). -->
 				<button class="btn btn-sm" on:click={preselectionRecommandee}>
-					Présélection recommandée
+					{$t('Présélection recommandée')}
 				</button>
-				<button class="btn btn-sm btn-outline" on:click={clearSelection}>Effacer</button>
+				<button class="btn btn-sm btn-outline" on:click={clearSelection}>{$t('Effacer')}</button>
 			</div>
 			{#if lotsSourcesAcces.length > 1}
 				<div class="acces-filters">
-					<span class="text-muted-sm">Filtrer lots source :</span>
+					<span class="text-muted-sm">{$t('Filtrer lots source :')}</span>
 					{#each lotsSourcesAcces as ls (ls.id)}
 						<Pastille active={filtreLotsAcces.has(ls.id)} on:click={() => toggleFiltreLot(ls.id)}>
 							{ls.label}
@@ -265,12 +272,12 @@
 					<thead>
 						<tr>
 							<th class="col-case"></th>
-							<th>Lot source</th>
-							<th>Type</th>
-							<th>Code</th>
-							<th>Statut</th>
-							<th>Localisation</th>
-							<th>Info</th>
+							<th>{$t('Lot source')}</th>
+							<th>{$t('Type')}</th>
+							<th>{$t('Code')}</th>
+							<th>{$t('Statut')}</th>
+							<th>{$t('Localisation')}</th>
+							<th>{$t('Info')}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -291,7 +298,7 @@
 									{acces.lot_label ?? '—'}
 									<span class="badge badge-gray type-lot">{acces.lot_libelle_type ?? '—'}</span>
 								</td>
-								<td>{acces.type === 'vigik' ? '\u{1F3F7}️ Vigik' : '\u{1F4E1} Télécommande'}</td>
+								<td>{acces.type === 'vigik' ? $t('🏷️ Vigik') : $t('📡 Télécommande')}</td>
 								<td class="texte-code">{acces.code}</td>
 								<td>
 									<!--  🔴 `class:` et non un ternaire INTERPOLÉ (#810) : devant
@@ -303,19 +310,19 @@
 										class:badge-green={acces.statut === 'actif'}
 										class:badge-gray={acces.statut !== 'actif'}
 									>
-										{statutAccesLabel(acces.statut)}
+										{$t(statutAccesLabel(acces.statut))}
 									</span>
 								</td>
 								<td>
 									{#if acces.chez_locataire}
-										<span class="badge badge-yellow">Chez locataire</span>
+										<span class="badge badge-yellow">{$t('Chez locataire')}</span>
 									{:else}
-										<span class="badge badge-blue">Chez bailleur</span>
+										<span class="badge badge-blue">{$t('Chez bailleur')}</span>
 									{/if}
 								</td>
 								<td>
 									{#if acces.recommande}
-										<span class="badge badge-green">Recommandé</span>
+										<span class="badge badge-green">{$t('Recommandé')}</span>
 									{:else if acces.motif_non_eligible}
 										<span class="badge badge-gray" title={acces.motif_non_eligible}>
 											{acces.motif_non_eligible}
@@ -328,20 +335,22 @@
 				</table>
 			</div>
 			{#if accesListe.some((a) => a.chez_locataire)}
-				<button class="btn btn-sm btn-tout" on:click={recupererAcces}> ↩ Tout récupérer </button>
+				<button class="btn btn-sm btn-tout" on:click={recupererAcces}>
+					↩ {$t('Tout récupérer')}
+				</button>
 			{/if}
 		{/if}
 	</div>
 	<div class="modal-footer">
-		<button class="btn" on:click={fermer}>Fermer</button>
+		<button class="btn" on:click={fermer}>{$t('Fermer')}</button>
 		{#if nRecuperation > 0}
 			<button class="btn btn-primary" on:click={recupererSelection}>
-				↩ Récupérer ({nRecuperation})
+				↩ {$t('Récupérer ({n})', { n: nRecuperation })}
 			</button>
 		{/if}
 		{#if nTransfert > 0}
 			<button class="btn btn-primary" on:click={transfererAcces}>
-				Transférer ({nTransfert})
+				{$t('Transférer ({n})', { n: nTransfert })}
 			</button>
 		{/if}
 	</div>

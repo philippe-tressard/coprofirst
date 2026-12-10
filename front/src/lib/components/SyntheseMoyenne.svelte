@@ -11,32 +11,35 @@
 	import type { ComparaisonSynthese, MetriquesSynthese } from '#lib/api/index.ts';
 	import { fmtNombre } from '#lib/utils.ts';
 	import { fmtJours, nomCategorie, partBarre } from '#lib/synthese.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let metriques: MetriquesSynthese;
+
+	$: jours = (v: number | null) => fmtJours(v, $t);
 
 	$: comparaison = metriques.comparaison as ComparaisonSynthese | null;
 	$: lignes = comparaison
 		? [
 				{
-					libelle: 'Durée totale',
+					libelle: $t('Durée totale'),
 					affaire: metriques.duree_totale,
 					moyenne: comparaison.duree_totale,
-					format: fmtJours,
+					format: jours,
 				},
 				{
-					libelle: '1ʳᵉ réponse du syndic',
+					libelle: $t('1ʳᵉ réponse du syndic'),
 					affaire: metriques.premiere_reponse_syndic,
 					moyenne: comparaison.premiere_reponse_syndic,
-					format: fmtJours,
+					format: jours,
 				},
 				{
-					libelle: 'Relances',
+					libelle: $t('Relances'),
 					affaire: metriques.relances,
 					moyenne: comparaison.relances,
 					format: fmtNombre,
 				},
 				{
-					libelle: 'Suites',
+					libelle: $t('Suites'),
 					affaire: metriques.suites,
 					moyenne: comparaison.suites,
 					format: fmtNombre,
@@ -65,13 +68,17 @@
 		</dl>
 		<figcaption class="graphique-legende">
 			<span class="graphique-cle">
-				<span class="graphique-pastille affaire" aria-hidden="true"></span>cette affaire
+				<span class="graphique-pastille affaire" aria-hidden="true"></span>{$t('cette affaire')}
 			</span>
 			<span class="graphique-cle">
-				<span class="graphique-pastille moyenne-barre" aria-hidden="true"></span>moyenne des {fmtNombre(
-					comparaison.nombre,
+				<span class="graphique-pastille moyenne-barre" aria-hidden="true"></span>{$t(
+					"moyenne des {n} affaires « {categorie} » closes de l'exercice {exercice}",
+					{
+						n: fmtNombre(comparaison.nombre),
+						categorie: $t(nomCategorie(comparaison.categorie)),
+						exercice: comparaison.exercice,
+					},
 				)}
-				affaires « {nomCategorie(comparaison.categorie)} » closes de l'exercice {comparaison.exercice}
 			</span>
 		</figcaption>
 	</figure>

@@ -44,6 +44,7 @@
 	import { portail } from '#lib/portail.ts';
 	import { adresseAbsolue, copierTexte } from '#lib/presse-papiers.ts';
 	import { lienTicket } from '#lib/tickets.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** L'affaire partagée. */
 	export let id: number;
@@ -67,6 +68,10 @@
 	$: chemin = lienTicket(id);
 	$: ics = agendaApi.icsUrl(id);
 	$: liste = defaut ? autresAgendas(defaut) : [];
+	//  Une phrase par nom : l'élision et le genre ne se composent pas (« l’affaire »).
+	$: partagerLe = nom === 'actualité' ? $t('Partager l’actualité') : $t('Partager l’affaire');
+	$: partagerCette =
+		nom === 'actualité' ? $t('Partager cette actualité') : $t('Partager cette affaire');
 
 	async function ouvrir() {
 		defaut ??= agendaParDefaut({
@@ -95,7 +100,7 @@
 		try {
 			agenda = await agendaApi.get(id);
 		} catch (e) {
-			erreurAgenda = messageErreur(e, 'Les agendas en ligne ne sont pas disponibles.');
+			erreurAgenda = messageErreur(e, $t('Les agendas en ligne ne sont pas disponibles.'));
 		}
 	}
 	function fermer(rendreLeFocus = false) {
@@ -118,7 +123,7 @@
 	}
 	async function copier() {
 		copie = await copierTexte(adresseAbsolue(chemin));
-		if (!copie) toast('error', 'Copie impossible');
+		if (!copie) toast('error', $t('Copie impossible'));
 	}
 	/** Le lien part ou se télécharge : le menu a fini son office. */
 	function apresAgenda() {
@@ -132,8 +137,8 @@
 	bind:this={bouton}
 	class="btn-icon"
 	type="button"
-	title="Partager"
-	aria-label="Partager l’{nom}"
+	title={$t('Partager')}
+	aria-label={partagerLe}
 	aria-haspopup="dialog"
 	aria-expanded={position !== null}
 	on:click|stopPropagation={basculer}
@@ -150,16 +155,18 @@
 		class:menu-dessus={position.dessus}
 		role="dialog"
 		tabindex="-1"
-		aria-label="Partager cette {nom}"
+		aria-label={partagerCette}
 		style:--haut="{position.haut}px"
 		style:--droite="{position.droite}px"
 		on:keydown={clavier}
 	>
 		<span class="poignee" aria-hidden="true"></span>
-		<p class="titre-menu">Partager cette {nom}</p>
+		<p class="titre-menu">{partagerCette}</p>
 		<button type="button" class="ligne" on:click={copier}>
 			<IconeAction icone="link" />
-			{#if copie}<span class="fait" role="status">✓ Lien copié</span>{:else}Copier le lien{/if}
+			{#if copie}<span class="fait" role="status">✓ {$t('Lien copié')}</span>{:else}{$t(
+					'Copier le lien',
+				)}{/if}
 		</button>
 		{#if courriel}
 			<div class="courriel">
@@ -172,7 +179,7 @@
 			</div>
 		{:else}
 			<button type="button" class="ligne" on:click={() => (courriel = true)}>
-				<IconeAction icone="mail" />Envoyer par courriel
+				<IconeAction icone="mail" />{$t('Envoyer par courriel')}
 			</button>
 		{/if}
 		{#if agendaPropose}
@@ -181,16 +188,16 @@
 			{#if href}
 				<a class="ligne principale" {href} {...attributsLien(defaut.cle)} on:click={apresAgenda}>
 					<IconeAction icone="calendar-plus" />
-					<span class="libelle">Ajouter à {defaut.libelle}</span>
-					{#if defaut.sous}<span class="sous">{defaut.sous}</span>{/if}
+					<span class="libelle">{$t('Ajouter à {agenda}', { agenda: $t(defaut.libelle) })}</span>
+					{#if defaut.sous}<span class="sous">{$t(defaut.sous)}</span>{/if}
 				</a>
 			{:else}
 				<p class="ligne attente" aria-busy={!erreurAgenda}>
-					<IconeAction icone="calendar-plus" />{erreurAgenda || 'Préparation du rendez-vous…'}
+					<IconeAction icone="calendar-plus" />{erreurAgenda || $t('Préparation du rendez-vous…')}
 				</p>
 			{/if}
 			<button type="button" class="ligne" aria-expanded={autres} on:click={basculerAutres}>
-				<IconeAction icone={autres ? 'chevron-down' : 'chevron-right'} />Autre agenda…
+				<IconeAction icone={autres ? 'chevron-down' : 'chevron-right'} />{$t('Autre agenda…')}
 			</button>
 			{#if autres}
 				<ul class="autres">
@@ -204,11 +211,11 @@
 									{...attributsLien(a.cle)}
 									on:click={apresAgenda}
 								>
-									<span class="libelle">{a.libelle}</span>
-									{#if a.sous}<span class="sous">{a.sous}</span>{/if}
+									<span class="libelle">{$t(a.libelle)}</span>
+									{#if a.sous}<span class="sous">{$t(a.sous)}</span>{/if}
 								</a>
 							{:else}
-								<span class="ligne retrait attente">{a.libelle}</span>
+								<span class="ligne retrait attente">{$t(a.libelle)}</span>
 							{/if}
 						</li>
 					{/each}

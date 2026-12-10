@@ -56,6 +56,7 @@
 	import { basculer } from '#lib/accordeon.ts';
 	import { jourIso } from '#lib/date.ts';
 	import { classeFlux } from '#lib/flux.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Les types de diagnostic et leurs rapports — chargés par la page. */
 	export let types: DiagnosticType[] = [];
@@ -105,7 +106,7 @@
 	 *   rapport le plus récent — celle du diagnostic, jamais celle du dépôt —,
 	 *   puis « DIAG. », le classement du fil (`classeFlux`). Sans rapport daté,
 	 *   la gouttière ne porte que le classement. */
-	const CLASSE = classeFlux('diagnostic');
+	$: CLASSE = classeFlux('diagnostic', $t);
 	const dernierDiagnostic = (t: DiagnosticType) =>
 		t.rapports
 			.map((r) => r.date_rapport)
@@ -146,7 +147,7 @@
 				);
 				showDiagForm = null;
 			},
-			files.length > 1 ? `${files.length} rapports ajoutés` : 'Rapport ajouté',
+			files.length > 1 ? $t('{n} rapports ajoutés', { n: files.length }) : $t('Rapport ajouté'),
 		);
 		savingDiag = false;
 	}
@@ -189,12 +190,12 @@
 			});
 			remplacerDans(updated);
 			editingRapportId = null;
-		}, 'Rapport mis à jour');
+		}, $t('Rapport mis à jour'));
 		savingRapport = false;
 	}
 
 	async function deleteRapport(typeId: number, rapportId: number) {
-		await confirmerPuis(SUPPRESSION('Ce rapport'), 'Rapport supprimé', async () => {
+		await confirmerPuis(SUPPRESSION($t('Ce rapport')), $t('Rapport supprimé'), async () => {
 			await diagnosticsApi.deleteRapport(rapportId);
 			types = types.map((t) =>
 				t.id === typeId ? { ...t, rapports: t.rapports.filter((r) => r.id !== rapportId) } : t,
@@ -211,7 +212,7 @@
 					t.id === typeId ? { ...t, non_applicable: updated.non_applicable } : t,
 				);
 			},
-			value ? 'Diagnostic masqué (non applicable)' : 'Diagnostic réactivé',
+			value ? $t('Diagnostic masqué (non applicable)') : $t('Diagnostic réactivé'),
 		);
 		togglingNonApplicableId = null;
 	}
@@ -219,7 +220,7 @@
 
 <section class="section-diagnostics">
 	<div class="section-header">
-		<h2 class="section-title">&#x1F50D; Diagnostics et Contrôles Réglementaires</h2>
+		<h2 class="section-title">🔍 {$t('Diagnostics et Contrôles Réglementaires')}</h2>
 	</div>
 
 	<!--  🔴 LES FORMULAIRES SONT DANS LEUR SECTION (#852). Ils étaient rendus à la
@@ -227,13 +228,13 @@
 	      ouvrait une boîte quatre cents pixels plus bas, hors de l'écran. -->
 	{#if showDiagForm !== null}
 		<FormulaireDocument
-			intitule="Ajouter un rapport"
+			intitule={$t('Ajouter un rapport')}
 			bind:titre={newDiagTitre}
 			titreRequis={false}
-			placeholderTitre="Rapport DPE 2024…"
-			aideTitre="Sans titre, chaque fichier prend le sien."
+			placeholderTitre={$t('Rapport DPE 2024…')}
+			aideTitre={$t('Sans titre, chaque fichier prend le sien.')}
 			multiple
-			libelleFichier="Fichier(s)"
+			libelleFichier={$t('Fichier(s)')}
 			bind:fichiers={newDiagFichiers}
 			enregistrement={savingDiag}
 			complet={!!newDiagFichiers?.length && !!newDiagDate}
@@ -243,7 +244,7 @@
 			<svelte:fragment slot="specifiques">
 				<ChampDateDocument
 					idPrefixe="diag"
-					libelle="Date du diagnostic"
+					libelle={$t('Date du diagnostic')}
 					bind:valeur={newDiagDate}
 				/>
 			</svelte:fragment>
@@ -253,7 +254,7 @@
 	{#if editingRapportId !== null}
 		<FormulaireDocument
 			edition
-			intitule="Modifier le rapport"
+			intitule={$t('Modifier le rapport')}
 			bind:titre={editingRapportTitre}
 			avecFichier={false}
 			piecesJointes={piecesRapport}
@@ -265,16 +266,16 @@
 			<svelte:fragment slot="specifiques">
 				<ChampDateDocument
 					idPrefixe="edit-r"
-					libelle="Date du diagnostic"
+					libelle={$t('Date du diagnostic')}
 					bind:valeur={editingRapportDate}
 				/>
 			</svelte:fragment>
 			<label class="field" for="edit-r-synthese" slot="description">
-				Synthèse
+				{$t('Synthèse')}
 				<textarea
 					id="edit-r-synthese"
 					bind:value={editingRapportSynthese}
-					placeholder="Conclusions clés, points d'attention, recommandations…"
+					placeholder={$t("Conclusions clés, points d'attention, recommandations…")}
 					rows="4"></textarea>
 			</label>
 		</FormulaireDocument>
@@ -284,7 +285,7 @@
 		compact
 		{erreur}
 		vide={types.length === 0}
-		messageVide="Aucun diagnostic réglementaire disponible."
+		messageVide={$t('Aucun diagnostic réglementaire disponible.')}
 	>
 		<div>
 			{#each actifs as dtype (dtype.id)}
@@ -297,8 +298,8 @@
 							{#if peutModifier && dtype.rapports.length === 0}
 								<button
 									class="btn-icon"
-									aria-label="Non applicable à cette copropriété"
-									title="Non applicable à cette copropriété"
+									aria-label={$t('Non applicable à cette copropriété')}
+									title={$t('Non applicable à cette copropriété')}
 									disabled={togglingNonApplicableId === dtype.id}
 									on:click={() => toggleNonApplicable(dtype.id, true)}
 								>
@@ -333,7 +334,7 @@
 						{#if peutModifier}
 							<div class="diag-add">
 								<button class="btn btn-sm" on:click={() => startAddRapport(dtype.id)}>
-									+ Ajouter un rapport
+									+ {$t('Ajouter un rapport')}
 								</button>
 							</div>
 						{/if}
@@ -351,7 +352,7 @@
 					else if (deplie === NON_APPLICABLES) deplie = null;
 				}}
 			>
-				<summary>Diagnostics non applicables ({nonApplicables.length})</summary>
+				<summary>{$t('Diagnostics non applicables ({n})', { n: nonApplicables.length })}</summary>
 				<div class="diag-list liste-non-applicables">
 					{#each nonApplicables as dtype (dtype.id)}
 						<div class="diag-card card diag-card-disabled">
@@ -366,7 +367,8 @@
 										disabled={togglingNonApplicableId === dtype.id}
 										on:click={() => toggleNonApplicable(dtype.id, false)}
 									>
-										<Icon name="undo-2" size={14} /> Réactiver
+										<Icon name="undo-2" size={14} />
+										{$t('Réactiver')}
 									</button>
 								</div>
 								<p class="diag-texte">{dtype.texte_legislatif}</p>

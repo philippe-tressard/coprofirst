@@ -46,6 +46,7 @@
 	} from '#lib/components/FormulaireEditionDocument.svelte';
 	import SectionDocuments from '#lib/components/SectionDocuments.svelte';
 	import { aboutirGeste, ouvrirGeste } from '#lib/aboutissement.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let mode: ModeDocument;
 	export let titre: string;
@@ -83,22 +84,24 @@
 	 *   11/10/2026) : l'assemblée d'un compte-rendu, la date d'un règlement ; un
 	 *   plan n'en montre aucune. Elle était `publie_le` pour le plan et le
 	 *   règlement — un règlement de 1998 déposé ce mois-ci s'y datait du mois,
-	 *   sous la colonne qui donne ailleurs la date de l'AG. */
-	const GOUTTIERE: Record<
+	 *   sous la colonne qui donne ailleurs la date de l'AG.
+	 *   Le libellé (l'infobulle) suit la langue (#3300) : la table se recalcule avec elle. */
+	let GOUTTIERE: Record<
 		ModeDocument,
 		{ quand: (d: Document) => string | null; classe: ClasseGouttiere | null }
-	> = {
+	>;
+	$: GOUTTIERE = {
 		plan: {
 			quand: () => null,
-			classe: { icone: 'layers', libelle: 'Plan', abrege: 'PLAN' },
+			classe: { icone: 'layers', libelle: $t('Plan'), abrege: 'PLAN' },
 		},
 		reglement: {
 			quand: (d) => d.date_document,
-			classe: { icone: 'book-open', libelle: 'Règlement', abrege: 'RÈGL.' },
+			classe: { icone: 'book-open', libelle: $t('Règlement'), abrege: 'RÈGL.' },
 		},
 		ag: {
 			quand: (d) => d.date_ag,
-			classe: { icone: 'users', libelle: 'Assemblée générale', abrege: 'AG' },
+			classe: { icone: 'users', libelle: $t('Assemblée générale'), abrege: 'AG' },
 		},
 	};
 
@@ -174,7 +177,7 @@
 				ouvert = false;
 				saisie = saisieVide();
 			},
-			fichiers.length > 1 ? `${fichiers.length} documents ajoutés` : messageAjout,
+			fichiers.length > 1 ? $t('{n} documents ajoutés', { n: fichiers.length }) : messageAjout,
 		);
 		enregistrement = false;
 	}
@@ -235,7 +238,7 @@
 				? await recharger()
 				: documents.map((d) => (d.id === docId ? corrige : d));
 			correction = correctionVide();
-		}, 'Document mis à jour');
+		}, $t('Document mis à jour'));
 		enregistrementCorrection = false;
 	}
 
@@ -264,9 +267,9 @@
 				bind:titre={saisie.titre}
 				{placeholderTitre}
 				titreRequis={false}
-				aideTitre="Sans titre, chaque fichier prend le sien."
+				aideTitre={$t('Sans titre, chaque fichier prend le sien.')}
 				multiple
-				libelleFichier="Fichier(s)"
+				libelleFichier={$t('Fichier(s)')}
 				{avecPerimetre}
 				bind:perimetre={saisie.perimetre}
 				bind:fichiers={saisie.fichiers}
@@ -283,7 +286,7 @@
 					{/if}
 				</svelte:fragment>
 				<label class="field" for="{mode}-description" slot="description">
-					Description
+					{$t('Description')}
 					<textarea
 						id="{mode}-description"
 						bind:value={saisie.description}

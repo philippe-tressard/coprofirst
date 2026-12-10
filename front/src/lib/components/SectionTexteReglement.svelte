@@ -47,9 +47,10 @@
 	} from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { supprimerDocument } from '#lib/gestes-document.ts';
-	import { ACCEPT_FICHIERS_REGLEMENT, TYPES_FICHIERS_REGLEMENT } from '#lib/reglement.ts';
+	import { ACCEPT_FICHIERS_REGLEMENT, typesFichiersReglement } from '#lib/reglement.ts';
 	import { isAdmin } from '#lib/stores/auth.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let etat: EtatReglement;
 	/** Relit l'état de l'onglet — un fichier joint ou retiré change le texte lu. */
@@ -102,14 +103,14 @@
 
 	async function enregistrer() {
 		if (!provenance.trim()) {
-			toast('error', 'La provenance du texte est obligatoire.');
+			toast('error', $t('La provenance du texte est obligatoire.'));
 			return;
 		}
 		enregistrement = true;
 		try {
 			etat = await reglementApi.modifierProvenance(provenance.trim());
 			edition = false;
-			toast('success', 'Texte du règlement enregistré.');
+			toast('success', $t('Texte du règlement enregistré.'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		} finally {
@@ -120,13 +121,13 @@
 
 <section class="card config-section">
 	<div class="entete">
-		<h3 class="config-section-title">Texte du règlement</h3>
+		<h3 class="config-section-title">{$t('Texte du règlement')}</h3>
 		{#if $isAdmin && etat.categorie_id !== null}
 			<!--  Le mode se lit sur l'icône qui a ouvert le formulaire (`ux-patterns` §13 bis). -->
 			<button
 				class="btn-icon-edit"
-				aria-label={edition ? 'Annuler la modification' : 'Modifier le texte du règlement'}
-				title={edition ? 'Annuler la modification' : 'Modifier'}
+				aria-label={edition ? $t('Annuler la modification') : $t('Modifier le texte du règlement')}
+				title={edition ? $t('Annuler la modification') : $t('Modifier')}
 				aria-pressed={edition}
 				on:click={basculerEdition}
 			>
@@ -138,20 +139,22 @@
 		<EtatListe {chargement} {erreur}>
 			{#if edition}
 				<!--  `encadre={false}` : la section EST le cadre (#425). -->
-				<FormulaireCreation titre="Modifier le texte du règlement" encadre={false}>
+				<FormulaireCreation titre={$t('Modifier le texte du règlement')} encadre={false}>
 					<form on:submit|preventDefault={enregistrer}>
 						<label class="field">
-							<span>Provenance <EtoileRequis vide={!provenance.trim()} /></span>
+							<span>{$t('Provenance')} <EtoileRequis vide={!provenance.trim()} /></span>
 							<input
 								type="text"
 								bind:value={provenance}
 								maxlength="300"
-								placeholder="la numérisation du règlement et de ses modificatifs"
+								placeholder={$t('la numérisation du règlement et de ses modificatifs')}
 							/>
-							<span class="aide">Complète « d'après … » sous chaque réponse de l'assistant.</span>
+							<span class="aide">
+								{$t("Complète « d'après … » sous chaque réponse de l'assistant.")}
+							</span>
 						</label>
 						<div class="field">
-							<span class="libelle-groupe" id="reglement-pieces">Pièces jointes</span>
+							<span class="libelle-groupe" id="reglement-pieces">{$t('Pièces jointes')}</span>
 							<div role="group" aria-labelledby="reglement-pieces">
 								<DocumentsRattaches
 									cible="categorie"
@@ -159,20 +162,21 @@
 									documents={fichiers}
 									idChamp="reglement-fichiers"
 									accept={ACCEPT_FICHIERS_REGLEMENT}
-									types={TYPES_FICHIERS_REGLEMENT}
+									types={typesFichiersReglement($t)}
 									onAjoute={apresChangement}
 									onSupprimer={(_, docId) =>
-										supprimerDocument(docId, 'ce fichier du règlement', apresChangement)}
+										supprimerDocument(docId, $t('ce fichier du règlement'), apresChangement)}
 								/>
 							</div>
 						</div>
 						<p class="aide">
-							L'assistant lit tous les fichiers Markdown joints, mis bout à bout dans l'ordre
-							d'ajout. Un fichier part dès qu'on le choisit, et se retire d'une croix.
+							{$t(
+								"L'assistant lit tous les fichiers Markdown joints, mis bout à bout dans l'ordre d'ajout. Un fichier part dès qu'on le choisit, et se retire d'une croix.",
+							)}
 						</p>
 						{#if typeof etat.categorie_ag_id === 'number'}
 							<div class="field">
-								<span class="libelle-groupe" id="reglement-decisions">Décisions d'AG</span>
+								<span class="libelle-groupe" id="reglement-decisions">{$t("Décisions d'AG")}</span>
 								<div role="group" aria-labelledby="reglement-decisions">
 									<DocumentsRattaches
 										cible="categorie"
@@ -180,17 +184,19 @@
 										documents={decisions}
 										idChamp="reglement-decisions-fichiers"
 										accept={ACCEPT_FICHIERS_REGLEMENT}
-										types={TYPES_FICHIERS_REGLEMENT}
+										types={typesFichiersReglement($t)}
 										onAjoute={apresChangement}
 										onSupprimer={(_, docId) =>
-											supprimerDocument(docId, "ces décisions d'AG", apresChangement)}
+											supprimerDocument(docId, $t("ces décisions d'AG"), apresChangement)}
 									/>
 								</div>
 							</div>
 							<p class="aide">
-								Les résolutions d'une AG, sans noms, un fichier Markdown par assemblée{SEPARATEUR.tiret}le
-								plus souvent nés d'une transcription validée ci-dessous. L'assistant les lit après
-								le règlement, de la plus ancienne à la plus récente.
+								{$t(
+									"Les résolutions d'une AG, sans noms, un fichier Markdown par assemblée",
+								)}{SEPARATEUR.tiret}{$t(
+									"le plus souvent nés d'une transcription validée ci-dessous. L'assistant les lit après le règlement, de la plus ancienne à la plus récente.",
+								)}
 							</p>
 						{/if}
 						<PiedFormulaire enCours={enregistrement} on:annule={() => (edition = false)} />
@@ -198,27 +204,29 @@
 				</FormulaireCreation>
 			{:else}
 				<dl class="lecture">
-					<dt>Provenance</dt>
-					<dd>{etat.provenance ?? 'Non renseignée — à saisir par le crayon.'}</dd>
-					<dt>Fichiers lus par l'assistant</dt>
+					<dt>{$t('Provenance')}</dt>
+					<dd>{etat.provenance ?? $t('Non renseignée — à saisir par le crayon.')}</dd>
+					<dt>{$t("Fichiers lus par l'assistant")}</dt>
 					<dd><ListeDocuments documents={fichiers} /></dd>
-					<dt>Décisions d'AG lues par l'assistant</dt>
+					<dt>{$t("Décisions d'AG lues par l'assistant")}</dt>
 					<dd>
-						{#if decisions.length}<ListeDocuments
-								documents={decisions}
-							/>{:else}Aucune{SEPARATEUR.tiret}les PV transcrits et validés s'y ajoutent.{/if}
+						{#if decisions.length}<ListeDocuments documents={decisions} />{:else}{$t(
+								'Aucune',
+							)}{SEPARATEUR.tiret}{$t("les PV transcrits et validés s'y ajoutent.")}{/if}
 					</dd>
 				</dl>
-				<p class="aide">Section visible de l'administration seule.</p>
+				<p class="aide">{$t("Section visible de l'administration seule.")}</p>
 			{/if}
 		</EtatListe>
 	{:else if etat.lien_reglement}
 		<p class="phrase">
-			Le règlement de copropriété est disponible sur le site :
-			<a href={etat.lien_reglement}>consulter le règlement de copropriété</a>.
+			{$t('Le règlement de copropriété est disponible sur le site :')}
+			<a href={etat.lien_reglement}>{$t('consulter le règlement de copropriété')}</a>.
 		</p>
 	{:else}
-		<p class="phrase">Le règlement de copropriété est disponible sur le site, dans la Fiche.</p>
+		<p class="phrase">
+			{$t('Le règlement de copropriété est disponible sur le site, dans la Fiche.')}
+		</p>
 	{/if}
 </section>
 

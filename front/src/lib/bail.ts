@@ -24,6 +24,7 @@
  */
 
 import { parAttribut } from '#lib/table-statuts.ts';
+import type { Traduire } from '#lib/i18n/index.ts';
 
 /** Ce qui identifie et joint un locataire — commun aux deux gestes. */
 export interface ChampsLocataire {
@@ -119,10 +120,12 @@ export function bailEnCours(bail: { statut?: string | null } | null | undefined)
  *
  *  Écrit une fois le 30/09/2026 (#779) : `mon-lot` le portait en fonction
  *  locale, `OngletAcces` en expression recopiée dans son balisage.
+ *
+ *  La traduction `t` est reçue de l'écran (`$t`, #3300) : le repli se lit au rendu.
  */
-export function nomLocataire(bail: { locataire_nom_affiche?: string | null }): string {
+export function nomLocataire(bail: { locataire_nom_affiche?: string | null }, t: Traduire): string {
 	//  « Prénom NOM » rendu par le serveur (`BailOut.locataire_nom_affiche`, #2633).
-	return bail.locataire_nom_affiche || 'Locataire non renseigné';
+	return bail.locataire_nom_affiche || t('Locataire non renseigné');
 }
 
 /*  ══════════════════════════════════════════════════════════════════════════

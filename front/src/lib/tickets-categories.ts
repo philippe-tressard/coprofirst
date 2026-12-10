@@ -11,6 +11,7 @@
  * `test_categories_ticket_concordance.py` et `test_manuel_ne_recopie_rien.py`
  * pointent ici.
  */
+import type { Traduire } from '#lib/i18n/index.ts';
 
 export interface CategorieTicket {
 	/** Valeur envoyée à l'API — jamais traduite. */
@@ -349,13 +350,24 @@ export function natureDe(t: { natures?: string[] }): (typeof NATURES)[number] {
  *  (`<CarteListe {...gouttiereAffaire(t)}>`) — la carte d'affaire et celle
  *  d'actualité le lisent ici, jamais chacune chez elle. Il remplace le composant
  *  `GouttiereAffaire`, devenu inutile quand le conteneur a porté la gouttière.
+ *
+ *  🌐 `traduire` : le `$t` de l'écran (#3300) — le libellé entier (l'infobulle) se
+ *  traduit, l'abrégé reste celui de la table, comme au fil (`classeFlux`). Facultatif
+ *  tant que la carte d'actualité ne le passe pas : sans lui, le libellé français.
  */
-export function gouttiereAffaire(t: {
-	natures?: string[];
-	cree_le: string;
-	mis_a_jour_le?: string | null;
-}): { quand: string; classe: (typeof NATURES)[number] } {
-	return { quand: t.mis_a_jour_le ?? t.cree_le, classe: natureDe(t) };
+export function gouttiereAffaire(
+	t: {
+		natures?: string[];
+		cree_le: string;
+		mis_a_jour_le?: string | null;
+	},
+	traduire?: Traduire,
+): { quand: string; classe: { val: string; icone: string; abrege: string; libelle: string } } {
+	const classe = natureDe(t);
+	return {
+		quand: t.mis_a_jour_le ?? t.cree_le,
+		classe: traduire ? { ...classe, libelle: traduire(classe.libelle) } : classe,
+	};
 }
 
 /**

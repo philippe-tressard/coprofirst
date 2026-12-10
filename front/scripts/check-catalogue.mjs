@@ -36,6 +36,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
 	appelsDeTraduction,
 	casCatalogue,
+	codesDeRefusInconnus,
 	estCatalogueTraduit,
 	fautesDuCatalogue,
 	fichiersAtteints,
@@ -210,6 +211,17 @@ for (const rel of [...fichiersAtteints(racines, dependances)].sort()) {
 			fautes.push(`${rel}:${e.ligne} : texte en dur dans une zone traduite — « ${e.texte} »`);
 	for (const e of toastsEnDur(source))
 		fautes.push(`${rel}:${e.ligne} : toast écrit en dur dans une zone traduite — « ${e.texte} »`);
+}
+
+//  Les refus reconnus par leur code (`#lib/api/refus`) : chaque code existe au catalogue des
+//  messages de l'API, qui le sert (#3297, #3300).
+{
+	const servis = JSON.parse(
+		readFileSync(join(FRONT, '..', 'api', 'app', 'utils', 'messages_api.json'), 'utf8'),
+	);
+	const reconnus = valeur('src/lib/api/refus.ts', 'REFUS', true);
+	for (const f of codesDeRefusInconnus(reconnus, servis)) fautes.push(f);
+	if (!Object.keys(reconnus).length) fautes.push('cas zéro : aucun code lu dans `#lib/api/refus`');
 }
 
 if (renduAsynchrone(readFileSync(join(FRONT, 'vite.config.ts'), 'utf8')))

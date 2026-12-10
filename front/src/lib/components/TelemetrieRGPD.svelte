@@ -23,6 +23,7 @@
 	import { currentUser, quandAuthResolue, setUser } from '#lib/stores/auth.ts';
 	import { setTelemetryOptOut } from '#lib/telemetry.ts';
 	import { enregistrerFichier } from '#lib/fichiers.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	let optOutTelemetrie = false;
 	let savingOptOut = false;
@@ -56,24 +57,22 @@
 					toast(
 						'success',
 						optOutTelemetrie
-							? 'Collecte de statistiques désactivée.'
-							: 'Collecte de statistiques réactivée.',
+							? $t('Collecte de statistiques désactivée.')
+							: $t('Collecte de statistiques réactivée.'),
 					);
 				} catch {
 					optOutTelemetrie = !optOutTelemetrie;
-					toast('error', 'Erreur lors de la mise à jour.');
+					toast('error', $t('Erreur lors de la mise à jour.'));
 				}
 				savingOptOut = false;
 			}}
 		/>
-		Refuser la collecte de statistiques de navigation
+		{$t('Refuser la collecte de statistiques de navigation')}
 	</label>
 	<p class="note-telemetrie">
-		Ces statistiques anonymisées permettent au gestionnaire d'identifier les fonctionnalités les
-		plus utilisées, de détecter d'éventuels problèmes de navigation et d'orienter les améliorations
-		futures vers ce qui vous est réellement utile au quotidien. Elles ne contiennent aucune donnée
-		personnelle sensible et ne sont jamais partagées avec des tiers. En les désactivant, vous nous
-		privez d'informations précieuses pour vous offrir une meilleure expérience.
+		{$t(
+			"Ces statistiques anonymisées permettent au gestionnaire d'identifier les fonctionnalités les plus utilisées, de détecter d'éventuels problèmes de navigation et d'orienter les améliorations futures vers ce qui vous est réellement utile au quotidien. Elles ne contiennent aucune donnée personnelle sensible et ne sont jamais partagées avec des tiers. En les désactivant, vous nous privez d'informations précieuses pour vous offrir une meilleure expérience.",
+		)}
 	</p>
 
 	<div class="actions-telemetrie">
@@ -90,14 +89,14 @@
 						new Blob([json], { type: 'application/json' }),
 						'mes-donnees-telemetrie.json',
 					);
-					toast('success', 'Export téléchargé.');
+					toast('success', $t('Export téléchargé.'));
 				} catch {
-					toast('error', "Erreur lors de l'export.");
+					toast('error', $t("Erreur lors de l'export."));
 				}
 				exportingTelemetrie = false;
 			}}
 		>
-			📥 Exporter mes données de navigation
+			📥 {$t('Exporter mes données de navigation')}
 		</button>
 
 		{#if !confirmDeleteTelemetrie}
@@ -106,11 +105,11 @@
 				class="btn btn-sm btn-danger btn-telemetrie"
 				on:click={() => (confirmDeleteTelemetrie = true)}
 			>
-				🗑️ Effacer mes données de navigation
+				🗑️ {$t('Effacer mes données de navigation')}
 			</button>
 		{:else}
 			<span class="confirmation">
-				<strong class="danger">Confirmer ?</strong>
+				<strong class="danger">{$t('Confirmer ?')}</strong>
 				<button
 					type="button"
 					class="btn btn-sm btn-danger btn-telemetrie"
@@ -119,22 +118,22 @@
 						deletingTelemetrie = true;
 						try {
 							await authApi.effacerTelemetrie();
-							toast('success', 'Données de navigation effacées.');
+							toast('success', $t('Données de navigation effacées.'));
 						} catch {
-							toast('error', 'Erreur lors de la suppression.');
+							toast('error', $t('Erreur lors de la suppression.'));
 						}
 						deletingTelemetrie = false;
 						confirmDeleteTelemetrie = false;
 					}}
 				>
-					Oui, effacer
+					{$t('Oui, effacer')}
 				</button>
 				<button
 					type="button"
 					class="btn btn-sm btn-telemetrie"
 					on:click={() => (confirmDeleteTelemetrie = false)}
 				>
-					Annuler
+					{$t('Annuler')}
 				</button>
 			</span>
 		{/if}

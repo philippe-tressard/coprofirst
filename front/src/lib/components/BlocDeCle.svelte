@@ -11,6 +11,7 @@
 	import { partDuLot } from '#lib/charges-lots.ts';
 	import { fmtNombre, fmtPartEnPourcent } from '#lib/utils.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let ligne: LigneDeCle;
 	export let colonnes: ColonneDeLot[];
@@ -26,7 +27,9 @@
 </div>
 {#if ligne.description}<span class="detail">{ligne.description}</span>{/if}
 {#if ligne.libelle_syndic}
-	<span class="detail">Sur l’appel de fonds : {ligne.libelle_syndic}</span>
+	<span class="detail">
+		{$t('Sur l’appel de fonds : {libelle}', { libelle: ligne.libelle_syndic })}
+	</span>
 {/if}
 <span class="detail">
 	{colonnes

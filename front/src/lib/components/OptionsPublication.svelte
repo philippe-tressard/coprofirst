@@ -41,6 +41,7 @@
 		optionPublication,
 		type CleOptionPublication,
 	} from '#lib/options-publication.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Épingler en tête du fil. */
 	export let epingle = false;
@@ -97,25 +98,25 @@
 		<label
 			class="checkbox-field"
 			class:desactivee={epingleInterdit}
-			title={epingleInterdit || optEpingle?.aide}
+			title={epingleInterdit || (optEpingle ? $t(optEpingle.aide) : undefined)}
 		>
 			<input type="checkbox" bind:checked={epingle} disabled={!!epingleInterdit} />
 			{optEpingle?.glyphe}
-			{optEpingle && actionOption(optEpingle, objet)}
+			{optEpingle && $t(actionOption(optEpingle, objet))}
 		</label>
 	{/if}
 	{#if rendue('urgente')}
-		<label class="checkbox-field" title={optUrgente?.aide}>
+		<label class="checkbox-field" title={optUrgente ? $t(optUrgente.aide) : undefined}>
 			<input type="checkbox" bind:checked={urgente} />
 			{optUrgente?.glyphe}
-			{optUrgente && actionOption(optUrgente, objet)}
+			{optUrgente && $t(actionOption(optUrgente, objet))}
 		</label>
 	{/if}
 	{#if rendue('brouillon')}
-		<label class="checkbox-field" title={optBrouillon?.aide}>
+		<label class="checkbox-field" title={optBrouillon ? $t(optBrouillon.aide) : undefined}>
 			<input type="checkbox" bind:checked={brouillon} />
 			{optBrouillon?.glyphe}
-			{optBrouillon && actionOption(optBrouillon, objet)}
+			{optBrouillon && $t(actionOption(optBrouillon, objet))}
 		</label>
 	{/if}
 </div>

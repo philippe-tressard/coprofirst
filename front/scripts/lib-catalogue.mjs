@@ -226,6 +226,8 @@ export function texteEnDur(brut) {
 	const source = sansFrancaisDeclare(brut);
 	const fautes = [];
 	sansExpressions(texteVisible(source))
+		//  Une entité (`&nbsp;`, `&#x1F4CB;`) n'est pas un mot : ses lettres ne se lisent pas.
+		.replace(/&(?:#x?[0-9a-f]+|[a-z]+);/gi, ' ')
 		.split('\n')
 		.forEach((ligne, i) => {
 			const texte = ligne.trim();
@@ -289,6 +291,19 @@ export function toastsEnDur(source) {
 		if (/\p{L}/u.test(m[2].replace(/\$\{[^}]*\}/g, '')))
 			fautes.push({ ligne: ligneDe(propre, m.index), texte: m[2].slice(0, 80) });
 	return fautes;
+}
+
+/**
+ * Les codes de refus qu'un écran reconnaît (`#lib/api/refus`) et que l'API ne sert pas :
+ * le serveur renomme un code, l'écran ne le reconnaîtrait plus, sans un mot (#3300).
+ *
+ * @param reconnus `{ nom: code }` ; @param servis le catalogue des messages de l'API.
+ * @returns `[string]` PURE.
+ */
+export function codesDeRefusInconnus(reconnus, servis) {
+	return Object.entries(reconnus)
+		.filter(([, code]) => !(code in servis))
+		.map(([nom, code]) => `#lib/api/refus : « ${nom} » vaut « ${code} », que l'API ne sert pas`);
 }
 
 /**
@@ -427,7 +442,17 @@ export function casCatalogue(verifier) {
 		).map((f) => f.ligne),
 		[4],
 	);
+	verifier(
+		'une entité n’est pas du texte',
+		texteEnDur('<p>{a}&nbsp;&#x1F4CB;&amp;</p>\n<p>Mot&nbsp;</p>').map((f) => f.ligne),
+		[2],
+	);
 	verifier('un attribut traduit passe', texteEnDur("<a title={$t('Ouvrir')}>{nom}</a>").length, 0);
+	verifier(
+		'un code de refus que l’API ne sert pas est refusé, et lui seul',
+		codesDeRefusInconnus({ a: 'connu', b: 'renomme' }, { connu: {} }).length,
+		1,
+	);
 	verifier(
 		'la seconde clé d’un accord en nombre est lue',
 		appelsDeTraduction("{$tn('{n} affaire', '{n} affaires', n)}").cles.map((c) => c.cle),

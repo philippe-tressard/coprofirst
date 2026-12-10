@@ -16,6 +16,7 @@
 -->
 <script lang="ts">
 	import BadgeEtatService from '#lib/components/BadgeEtatService.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Le service est-il activé — la clé d'activation lue par l'onglet. */
 	export let actif: boolean;
@@ -25,11 +26,12 @@
 	<BadgeEtatService etat={actif ? 'actif' : 'coupe'} />
 	<p class="aide">
 		{#if actif}
-			Ce service est activé.
+			{$t('Ce service est activé.')}
 		{:else}
-			Ce service est coupé : ses réglages restent enregistrés et peuvent se tester.
+			{$t('Ce service est coupé : ses réglages restent enregistrés et peuvent se tester.')}
 		{/if}
-		Il s’active et se coupe dans <a href="/admin?onglet=services">Services</a>.
+		{$t('Il s’active et se coupe dans')}
+		<a href="/admin?onglet=services">{$t('Services')}</a>.
 		<slot />
 	</p>
 </div>

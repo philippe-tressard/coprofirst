@@ -17,6 +17,7 @@
 	import { essayer } from '#lib/chargement.ts';
 	import { tenter } from '#lib/erreurs.ts';
 	import { fmtDate } from '#lib/date.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	let masques: Masquage[] = [];
 	let chargement = true;
@@ -28,39 +29,46 @@
 	});
 
 	async function demasquer(m: Masquage) {
-		await tenter(async () => {
-			await masquagesApi.demasquer(m.auteur_id);
-			masques = masques.filter((x) => x.auteur_id !== m.auteur_id);
-		}, `Vous voyez de nouveau ce que publie ${m.auteur}`);
+		await tenter(
+			async () => {
+				await masquagesApi.demasquer(m.auteur_id);
+				masques = masques.filter((x) => x.auteur_id !== m.auteur_id);
+			},
+			$t('Vous voyez de nouveau ce que publie {nom}', { nom: m.auteur }),
+		);
 	}
 </script>
 
 <section class="card carte-masquees">
-	<h2 class="section-title">Personnes masquées</h2>
+	<h2 class="section-title">{$t('Personnes masquées')}</h2>
 	<p class="aide">
-		Vous ne voyez plus les annonces, les réponses ni les messages dans les affaires de ces
-		personnes. Elles n’en sont pas averties, et rien n’est supprimé.
+		{$t(
+			'Vous ne voyez plus les annonces, les réponses ni les messages dans les affaires de ces personnes. Elles n’en sont pas averties, et rien n’est supprimé.',
+		)}
 	</p>
 	<EtatListe
 		{chargement}
 		{erreur}
 		vide={masques.length === 0}
-		titreVide="Personne n’est masqué"
-		messageVide="Le geste « Masquer ce que publie… » se trouve sur une annonce, une réponse ou un message."
+		titreVide={$t('Personne n’est masqué')}
+		messageVide={$t(
+			'Le geste « Masquer ce que publie… » se trouve sur une annonce, une réponse ou un message.',
+		)}
 		compact
 	>
 		<ul class="liste-lignes">
 			{#each masques as m (m.auteur_id)}
 				<li>
 					<span class="nom">{m.auteur}</span>
-					<small class="aide">depuis le {fmtDate(m.cree_le)}</small>
+					<small class="aide">{$t('depuis le {date}', { date: fmtDate(m.cree_le) })}</small>
 					<button
 						type="button"
 						class="btn btn-sm btn-outline"
 						on:click={() => demasquer(m)}
-						aria-label="Ne plus masquer {m.auteur}"
+						aria-label={$t('Ne plus masquer {nom}', { nom: m.auteur })}
 					>
-						<IconeAction icone="eye" /> Ne plus masquer
+						<IconeAction icone="eye" />
+						{$t('Ne plus masquer')}
 					</button>
 				</li>
 			{/each}

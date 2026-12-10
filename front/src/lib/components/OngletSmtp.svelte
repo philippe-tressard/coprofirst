@@ -26,6 +26,7 @@
 	import SectionReceptionReponses from '#lib/components/SectionReceptionReponses.svelte';
 	import ChampSecret from '#lib/components/ChampSecret.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Signature ajoutée en bas de chaque e-mail — appartient à `siteConfig`. */
 	export let emailFooter = '';
@@ -131,7 +132,7 @@
 			await configApi.save(payload);
 			smtpConfig.password = '';
 			await relire();
-			toast('success', 'Configuration SMTP enregistrée.');
+			toast('success', $t('Configuration SMTP enregistrée.'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		} finally {
@@ -147,9 +148,12 @@
 			//  configurée. Réécrire le message ici le figerait à un seul envoi, et
 			//  l'écran annoncerait autre chose que ce qui est parti.
 			const r = await configApi.testerSmtp(smtpTestEmail);
-			toast('success', r?.message ?? `E-mail de test envoyé à ${smtpTestEmail}`);
+			toast(
+				'success',
+				r?.message ?? $t('E-mail de test envoyé à {adresse}', { adresse: smtpTestEmail }),
+			);
 		} catch (e) {
-			toast('error', messageErreur(e, "Échec de l'envoi"));
+			toast('error', messageErreur(e, $t("Échec de l'envoi")));
 		} finally {
 			smtpTesting = false;
 		}
@@ -159,84 +163,91 @@
 <EncartDemo />
 <section class="card config-section">
 	<h2 class="config-section-title">
-		<Icon name="message-square-text" size={17} />Configuration SMTP (notifications e-mail)
+		<Icon name="message-square-text" size={17} />{$t('Configuration SMTP (notifications e-mail)')}
 	</h2>
-	<SectionFormulaire premiere icone="settings" titre="Serveur d’envoi">
+	<SectionFormulaire premiere icone="settings" titre={$t('Serveur d’envoi')}>
 		<div class="form-grid largeur-saisie">
 			<label class="field champ-double">
 				<span class="case">
 					<input type="checkbox" bind:checked={smtpConfig.enabled} />
-					Activer l'envoi d'e-mails
+					{$t("Activer l'envoi d'e-mails")}
 				</span>
 				<span class="aide">
-					Si activé, les notifications (réinitialisation de mot de passe, etc.) seront envoyées par
-					e-mail.
+					{$t(
+						'Si activé, les notifications (réinitialisation de mot de passe, etc.) seront envoyées par e-mail.',
+					)}
 				</span>
 			</label>
 			<label class="field">
-				Serveur SMTP
+				{$t('Serveur SMTP')}
 				<input type="text" bind:value={smtpConfig.server} placeholder="smtp.example.com" />
 			</label>
 			<label class="field champ-court">
-				Port
+				{$t('Port')}
 				<input type="number" bind:value={smtpConfig.port} min="1" max="65535" placeholder="587" />
 			</label>
 			<label class="field">
-				Adresse expéditeur{SEPARATEUR.tiret}messages SANS réponse attendue
+				{$t('Adresse expéditeur{tiret}messages SANS réponse attendue', { tiret: SEPARATEUR.tiret })}
 				<input type="email" bind:value={smtpConfig.from} placeholder="noreply@example.com" />
 				<span class="aide">
-					Employée pour ce qui informe seulement : compte activé, changement d'état, nouveau
-					document. C'est la seule adresse qui peut s'appeler « noreply ».
+					{$t(
+						"Employée pour ce qui informe seulement : compte activé, changement d'état, nouveau document. C'est la seule adresse qui peut s'appeler « noreply ».",
+					)}
 				</span>
 			</label>
 			<label class="field">
-				Adresse expéditeur{SEPARATEUR.tiret}messages qui APPELLENT une réponse
+				{$t('Adresse expéditeur{tiret}messages qui APPELLENT une réponse', {
+					tiret: SEPARATEUR.tiret,
+				})}
 				<input
 					type="email"
 					bind:value={smtpConfig.from_reponse}
 					placeholder="contact@example.com"
 				/>
 				<span class="aide">
-					Employée dès qu'on attend quelque chose du destinataire : affaire au syndic, relance,
-					demande d'accès, annonce de hall. Une adresse qui s'annonce « ne répondez pas » décourage
-					la réponse qu'on sollicite. <strong>Vide</strong> : tout part de l'adresse ci-dessus, comme
-					avant.
+					{$t(
+						"Employée dès qu'on attend quelque chose du destinataire : affaire au syndic, relance, demande d'accès, annonce de hall. Une adresse qui s'annonce « ne répondez pas » décourage la réponse qu'on sollicite.",
+					)}
+					<strong>{$t('Vide')}</strong>{$t(" : tout part de l'adresse ci-dessus, comme avant.")}
 				</span>
 			</label>
 			<label class="field">
-				Adresse des affaires{SEPARATEUR.tiret}expédition ET réponses
+				{$t('Adresse des affaires{tiret}expédition ET réponses', { tiret: SEPARATEUR.tiret })}
 				<input
 					type="email"
 					bind:value={smtpConfig.from_affaires}
 					placeholder="affaire@example.com"
 				/>
 				<span class="aide">
-					Un courriel d'affaire (au syndic, au conseil) part de cette adresse, et la réponse y
-					revient : elle se rattache à l'affaire par son numéro « Affaire #TK-… » dans l'objet. La
-					boîte qui la reçoit doit être celle de la <strong>Réception des réponses</strong>
-					ci-dessous (un alias qui y aboutit convient). <strong>Vide</strong> : l'adresse des messages
-					qui appellent une réponse.
+					{$t(
+						"Un courriel d'affaire (au syndic, au conseil) part de cette adresse, et la réponse y revient : elle se rattache à l'affaire par son numéro « Affaire #TK-… » dans l'objet. La boîte qui la reçoit doit être celle de la",
+					)}
+					<strong>{$t('Réception des réponses')}</strong>
+					{$t('ci-dessous (un alias qui y aboutit convient).')}
+					<strong>{$t('Vide')}</strong>{$t(" : l'adresse des messages qui appellent une réponse.")}
 				</span>
 			</label>
 			<label class="field">
-				Nom expéditeur
+				{$t('Nom expéditeur')}
 				<input type="text" bind:value={smtpConfig.from_name} placeholder="Résidence du Parc" />
 			</label>
 			<label class="field">
-				Nom d'utilisateur SMTP
+				{$t("Nom d'utilisateur SMTP")}
 				<input type="text" bind:value={smtpConfig.username} placeholder="user@example.com" />
-				<span class="aide">Laisser vide si le serveur ne requiert pas d'authentification.</span>
+				<span class="aide">
+					{$t("Laisser vide si le serveur ne requiert pas d'authentification.")}
+				</span>
 			</label>
 			<!--  Le motif du secret déjà posé vit dans `ChampSecret` (11/09/2026) : il
 			      était écrit ICI et dans `SectionReceptionReponses`, à l'identique — et
 			      seule cette copie-ci portait l'aide « déjà enregistré », l'autre non.
 			      Deux écritures d'un même motif, et elles avaient déjà divergé. -->
 			<ChampSecret
-				libelle="Mot de passe SMTP"
+				libelle={$t('Mot de passe SMTP')}
 				bind:valeur={smtpConfig.password}
 				pose={smtpPasswordSet}
-				placeholder="Nouveau mot de passe SMTP"
-				aide="Requis si le serveur exige une authentification."
+				placeholder={$t('Nouveau mot de passe SMTP')}
+				aide={$t('Requis si le serveur exige une authentification.')}
 			/>
 			<label class="field champ-double chiffrement">
 				<span>
@@ -250,19 +261,20 @@
 					</span>
 				</span>
 				<span class="aide">
-					STARTTLS et SSL/TLS sont mutuellement exclusifs. Décocher les deux pour connexion non
-					chiffrée.
+					{$t(
+						'STARTTLS et SSL/TLS sont mutuellement exclusifs. Décocher les deux pour connexion non chiffrée.',
+					)}
 				</span>
 			</label>
 		</div>
 		<div class="largeur-saisie form-actions">
 			<button class="btn btn-primary" on:click={saveSmtpConfig} disabled={smtpSaving}>
-				{smtpSaving ? 'Enregistrement…' : 'Enregistrer'}
+				{smtpSaving ? $t('Enregistrement…') : $t('Enregistrer')}
 			</button>
 		</div>
 	</SectionFormulaire>
 
-	<SectionFormulaire icone="activity" titre="Tester la configuration">
+	<SectionFormulaire icone="activity" titre={$t('Tester la configuration')}>
 		<div class="largeur-saisie">
 			<div class="ligne-test">
 				<div class="field champ-en-ligne champ-essai">
@@ -273,15 +285,17 @@
 					on:click={sendSmtpTest}
 					disabled={smtpTesting || !smtpTestEmail}
 				>
-					{smtpTesting ? 'Envoi...' : '📨 Envoyer un e-mail de test'}
+					{smtpTesting ? $t('Envoi...') : $t('📨 Envoyer un e-mail de test')}
 				</button>
 			</div>
 			<p class="note-essai">
-				Envoie un e-mail de test avec la configuration SMTP actuellement enregistrée en base,
-				<strong>depuis chacune des deux adresses d'expédition</strong>{SEPARATEUR.tiret}celle qui
-				n'attend pas de réponse et celle qui en attend une. Un serveur peut accepter l'une et
-				refuser l'autre, surtout si la seconde est un <strong>alias</strong> : il faut recevoir les deux
-				messages.
+				{$t(
+					'Envoie un e-mail de test avec la configuration SMTP actuellement enregistrée en base,',
+				)}
+				<strong>{$t("depuis chacune des deux adresses d'expédition")}</strong>{SEPARATEUR.tiret}{$t(
+					"celle qui n'attend pas de réponse et celle qui en attend une. Un serveur peut accepter l'une et refuser l'autre, surtout si la seconde est un",
+				)}
+				<strong>{$t('alias')}</strong>{$t(' : il faut recevoir les deux messages.')}
 			</p>
 		</div>
 	</SectionFormulaire>
@@ -297,16 +311,18 @@
 	<!--  Ce que la relève a fait de chaque message, et pourquoi (#1447) : depuis le
 	      05/10/2026 le journal se lit dans Espace CS › Courriels affaires, où le conseil qui
 	      transfère les messages le voit — il était réservé à cet écran-ci. -->
-	<SectionFormulaire icone="clipboard-list" titre="Messages relevés">
+	<SectionFormulaire icone="clipboard-list" titre={$t('Messages relevés')}>
 		<p class="aide largeur-saisie">
-			Ce que la relève a fait de chaque message{SEPARATEUR.tiret}ajouté à une affaire, refusé ou
-			ignoré, et pourquoi{SEPARATEUR.tiret}se lit dans
-			<a href="/espace-cs/courriels">Espace CS › Courriels affaires</a>. Le nombre de messages
-			affichés se règle ci-dessus.
+			{$t(
+				'Ce que la relève a fait de chaque message{tiret}ajouté à une affaire, refusé ou ignoré, et pourquoi{tiret}se lit dans',
+				{ tiret: SEPARATEUR.tiret },
+			)}
+			<a href="/espace-cs/courriels">{$t('Espace CS › Courriels affaires')}</a>.
+			{$t('Le nombre de messages affichés se règle ci-dessus.')}
 		</p>
 	</SectionFormulaire>
 
-	<SectionFormulaire icone="message-square-text" titre="Signature des e-mails">
+	<SectionFormulaire icone="message-square-text" titre={$t('Signature des e-mails')}>
 		<div class="largeur-saisie">
 			<label class="field">
 				<textarea
@@ -315,7 +331,7 @@
 					placeholder="— Le conseil syndical de la résidence"
 					class="saisie-gabarit"></textarea>
 				<span class="aide">
-					Texte ajouté automatiquement en bas de chaque e-mail envoyé par la plateforme.
+					{$t('Texte ajouté automatiquement en bas de chaque e-mail envoyé par la plateforme.')}
 				</span>
 			</label>
 		</div>
@@ -332,7 +348,7 @@
 
 	<div class="largeur-saisie form-actions">
 		<button class="btn btn-primary" on:click={saveSmtpConfig} disabled={smtpSaving}>
-			{smtpSaving ? 'Enregistrement…' : 'Enregistrer'}
+			{smtpSaving ? $t('Enregistrement…') : $t('Enregistrer')}
 		</button>
 	</div>
 </section>

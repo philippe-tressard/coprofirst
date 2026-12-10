@@ -44,6 +44,7 @@
 	import { sectionsDe } from '#lib/entites/types.ts';
 	import PiecesJointes from './PiecesJointes.svelte';
 	import { safeDescription } from '#lib/sanitize.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** La déclaration de l'entité affichée — `TICKET`, puis `ACTUALITE`… */
 	export let entite: EntiteDeclaree;
@@ -82,17 +83,18 @@
 		<slot name="workflow" />
 	{:else if s.id === 'equipement'}
 		{#if equipement}
-			<p class="fiche-intervenant">Équipement : <strong>{equipement}</strong></p>
+			<p class="fiche-intervenant">{$t('Équipement :')} <strong>{equipement}</strong></p>
 		{/if}
 	{:else if s.id === 'intervenant'}
 		{#if intervenant}
 			<p class="fiche-intervenant">
-				{intervenantsPluriel ? 'Intervenants' : 'Intervenant'} : <strong>{intervenant}</strong>
+				{intervenantsPluriel ? $t('Intervenants :') : $t('Intervenant :')}
+				<strong>{intervenant}</strong>
 			</p>
 		{/if}
 	{:else if s.id === 'perimetre'}
 		{#if textePerimetre}
-			<p class="fiche-perimetre">&#x1F539; {textePerimetre}</p>
+			<p class="fiche-perimetre">🔹 {textePerimetre}</p>
 		{/if}
 	{:else if s.id === 'destinataires'}
 		<slot name="destinataires" />
@@ -117,7 +119,7 @@
 		<!--  Chaque affaire se reconnaît à son TITRE, pas à son seul numéro (#1342). -->
 		{#if affairesLiees?.length}
 			<p class="fiche-intervenant fiche-liees">
-				Affaires liées :
+				{$t('Affaires liées :')}
 				{#each affairesLiees as a, i (a.id)}{i ? ' · ' : ''}<a href="/tickets/{a.id}">
 						<strong>{a.numero}</strong>
 						{a.titre}

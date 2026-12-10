@@ -87,6 +87,7 @@
 	import { entreeNommee } from '#lib/apercu-perimetre.ts';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import { avecNouvelEtat, type ContexteAssistant } from '#lib/assistant.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	// ── Props ─────────────────────────────────────────────────────────────────
 	/** Préfixe des `id` des champs. Plusieurs formulaires d'évolution coexistent à
@@ -266,7 +267,7 @@
 	//  L'état actuel se lit en BADGE à droite de l'intitulé, pas en ligne de texte
 	//  sous lui (`ux-patterns` §9 quater) — c'est la forme qu'a déjà la carte du
 	//  ticket, deux centimètres plus haut.
-	$: libelleStatutActuel = currentStatut ? statutLabels[currentStatut] || currentStatut : '';
+	$: libelleStatutActuel = currentStatut ? $t(statutLabels[currentStatut] || currentStatut) : '';
 
 	//  Le périmètre COURANT en badge, même forme que l'état courant deux lignes
 	//  plus haut : on voit d'où l'on part avant de préciser. `ChampsCommuns`
@@ -283,9 +284,6 @@
 	$: perimetreDeclare = entreePerimetre.declare;
 	$: libellePerimetreActuel = entreePerimetre.libelleActuel;
 
-	//  🔴 L'INTITULÉ NE BASCULE PLUS (voir l'en-tête). « Commentaire » et non
-	//  « Description » : c'est le mot d'un auteur sur un fil, pas le corps d'un objet.
-	const titreContenu = 'Commentaire';
 	//  Les trois règles du fil vivent dans `#lib/evolutions` depuis le 05/09/2026 :
 	//  « quel geste ? », « le texte est-il requis ? », « y a-t-il quelque chose à
 	//  enregistrer ? » se posent pareil sur les trois entités qui portent un fil.
@@ -358,7 +356,7 @@
 <!--  Pas de cadre : ce formulaire s'ouvre DÉJÀ dans une carte, et deux bordures
       imbriquées pour un seul objet est le défaut signalé sur #425. Le titre,
       lui, reste — c'est lui qui dit ce qu'on fait. -->
-<FormulaireCreation {titre} encadre={false}>
+<FormulaireCreation titre={$t(titre)} encadre={false}>
 	<!--  🔴 L'ORDRE EST CELUI DE `SECTIONS_ORDRE`, comme dans l'édition (#1326) :
 	      les trois créneaux de l'hôte se rendent à LEUR rang (`creneauDe`,
 	      `#lib/evolutions`) — Équipement avant le Suivi, Quand et Intervenant
@@ -398,18 +396,20 @@
 		{aidePerimetre}
 	/>
 
+	<!--  🔴 L'INTITULÉ NE BASCULE PLUS (voir l'en-tête). « Commentaire » et non
+	      « Description » : c'est le mot d'un auteur sur un fil, pas le corps d'un objet. -->
 	<SectionDescription
 		{idPrefixe}
 		idChamp="contenu"
 		pliable={pliageDe(entite, 'description')}
 		premiere={!avantPerimetre && !sections.perimetre}
-		titre={titreContenu}
+		titre={$t('Commentaire')}
 		requis={contenuRequis}
 		placeholder={editMode
-			? 'Modifier le commentaire…'
+			? $t('Modifier le commentaire…')
 			: evolType === 'etat'
-				? 'Précisions sur ce changement…'
-				: 'Ajoutez un commentaire de suivi…'}
+				? $t('Précisions sur ce changement…')
+				: $t('Ajoutez un commentaire de suivi…')}
 		bind:valeur={contenu}
 		assistant={assistantEffectif}
 		assistantAvecTitre={false}

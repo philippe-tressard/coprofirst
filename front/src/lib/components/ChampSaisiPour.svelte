@@ -25,6 +25,8 @@
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import type { ModeSaisiPour, ResidentProposable } from '#lib/saisi-pour.ts';
+	import { libelleSection } from '#lib/entites/types.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Lié par l'appelant : lui seul sait ce que ces valeurs deviennent. */
 	export let mode: ModeSaisiPour = 'moi';
@@ -48,17 +50,17 @@
 	export let requis = false;
 
 	//: Ce que la section annonce pliée — le choix fait, en trois mots.
-	const RESUME_MODE: Record<string, string> = {
-		moi: 'En mon nom',
-		resident: 'Un résident inscrit',
-		exterieur: 'Une personne extérieure',
-	};
+	$: RESUME_MODE = {
+		moi: $t('En mon nom'),
+		resident: $t('Un résident inscrit'),
+		exterieur: $t('Une personne extérieure'),
+	} as Record<string, string>;
 	//: Les trois réponses, dans l'ordre où on les rencontre.
-	const OPTIONS_MODE: { val: ModeSaisiPour; label: string }[] = [
-		{ val: 'moi', label: 'En mon nom' },
-		{ val: 'resident', label: 'Résident inscrit' },
-		{ val: 'exterieur', label: 'Personne extérieure' },
-	];
+	$: OPTIONS_MODE = [
+		{ val: 'moi', label: $t('En mon nom') },
+		{ val: 'resident', label: $t('Résident inscrit') },
+		{ val: 'exterieur', label: $t('Personne extérieure') },
+	] as { val: ModeSaisiPour; label: string }[];
 	export let userId: number | null = null;
 	export let nom = '';
 	export let email = '';
@@ -95,12 +97,12 @@
 			bind:valeur={mode}
 			tous={false}
 			radio="au-nom-de"
-			libelle={SECTIONS_LIBELLE.au_nom_de}
+			libelle={libelleSection('au_nom_de', $t)}
 			defilante={false}
 		/>
 		{#if mode === 'resident'}
-			<select bind:value={userId} class="saisi-pour-suite" aria-label="Résident concerné">
-				<option value={null}>— Sélectionner un résident —</option>
+			<select bind:value={userId} class="saisi-pour-suite" aria-label={$t('Résident concerné')}>
+				<option value={null}>{$t('— Sélectionner un résident —')}</option>
 				{#each residents as u (u.id)}
 					<option value={u.id}>{u.nom_affiche}{u.email ? ` (${u.email})` : ''}</option>
 				{/each}
@@ -119,10 +121,10 @@
 			      refuse. Les contacts d'un prestataire avaient été corrigés ainsi. -->
 			<div class="form-grid form-grid-2 saisi-pour-suite">
 				<label class="field">
-					<span>Nom complet<EtoileRequis vide={!nom.trim()} /></span>
+					<span>{$t('Nom complet')}<EtoileRequis vide={!nom.trim()} /></span>
 					<input type="text" bind:value={nom} required />
 				</label>
-				<label class="field">E-mail<input type="email" bind:value={email} /></label>
+				<label class="field">{$t('E-mail')}<input type="email" bind:value={email} /></label>
 			</div>
 		{/if}
 	</div>

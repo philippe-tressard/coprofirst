@@ -41,6 +41,7 @@
 	import { bailVierge, nomLocataire } from '#lib/bail.ts';
 	import { confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
+	import IconeAction from '#lib/components/IconeAction.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 
 	//  Les routes viennent de la TABLE, jamais écrites ici (`lint:pages`).
@@ -49,6 +50,7 @@
 	import { routeSousOnglet } from '#lib/routes-onglets.ts';
 	import BadgeStatutBail from '#lib/components/BadgeStatutBail.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import { t, tn, type Traduire } from '#lib/i18n/index.ts';
 
 	/**  Les baux — LIÉS : la vue bailleur de la page les lit aussi, et chaque
 	 *   geste d'ici les met à jour. */
@@ -80,7 +82,7 @@
 
 	async function creerBail() {
 		if (newBailLotIds.size === 0 || !newBail.date_entree) {
-			toast('error', "Sélectionnez au moins un lot et renseignez la date d'entrée");
+			toast('error', $t("Sélectionnez au moins un lot et renseignez la date d'entrée"));
 			return;
 		}
 		savingBail = true;
@@ -102,7 +104,9 @@
 			newBailLocataireId = null;
 			toast(
 				'success',
-				nouvellesBaux.length > 1 ? `${nouvellesBaux.length} baux créés` : 'Bail créé',
+				nouvellesBaux.length > 1
+					? $t('{n} baux créés', { n: nouvellesBaux.length })
+					: $t('Bail créé'),
 			);
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -120,7 +124,7 @@
 			});
 			baux = baux.map((b) => (b.id === updated.id ? updated : b));
 			bailATerminer = null;
-		}, 'Bail terminé');
+		}, $t('Bail terminé'));
 	}
 
 	/**  Supprimer un bail (conseil syndical) — confirmé par `SUPPRESSION`, comme
@@ -128,8 +132,10 @@
 	 *   écrite ici à la main en était la dernière copie avec celle des comptes. */
 	function supprimerBail(bail: Bail) {
 		return confirmerPuis(
-			SUPPRESSION(`Le bail de ${nomLocataire(bail)} et tous ses objets associés.`),
-			'Bail supprimé',
+			SUPPRESSION(
+				$t('Le bail de {nom} et tous ses objets associés.', { nom: nomLocataire(bail, $t) }),
+			),
+			$t('Bail supprimé'),
 			async () => {
 				await bailApi.supprimerBail(bail.id);
 				baux = baux.filter((b) => b.id !== bail.id);
@@ -156,16 +162,19 @@
 				else tcIds.push(a.id);
 			}
 			if (vigikIds.length === 0 && tcIds.length === 0) {
-				toast('info', 'Aucun accès à affecter automatiquement');
+				toast('info', $t('Aucun accès à affecter automatiquement'));
 				return;
 			}
 			await bailApi.transfererAcces(bail.id, { vigik_ids: vigikIds, tc_ids: tcIds });
 			const n = vigikIds.length + tcIds.length;
-			toast('success', `${n} accès affecté${n > 1 ? 's' : ''} automatiquement`);
+			toast(
+				'success',
+				$tn('{n} accès affecté automatiquement', '{n} accès affectés automatiquement', n),
+			);
 			const lecture = lireBaux();
 			if (lecture) baux = await lecture;
 		} catch (e) {
-			toast('error', messageErreur(e, "Erreur lors de l'affectation automatique"));
+			toast('error', messageErreur(e, $t("Erreur lors de l'affectation automatique")));
 		}
 	}
 
@@ -184,11 +193,12 @@
 	//  l'API sert en clair (`libelle_type_complet`, #2507).
 	$: lotsACocher = lots.map((l) => ({
 		id: l.id,
-		libelle: lotLabel(l),
+		libelle: lotLabel(l, $t),
 		occupe: !!bauxActifs.find((b) => b.lot_id === l.id),
 	}));
 
-	function lotLabel(lot: MonLot): string {
+	//  La traduction est reçue de l'instruction `$:` : le libellé suit la langue appliquée.
+	function lotLabel(lot: MonLot, t: Traduire): string {
 		const bat = lot.batiment_nom ?? '—';
 		const type = lot.libelle_type_complet;
 		//  ⚠️ SEPTIÈME écriture du libellé d'étage, et quatrième rendu (« Ét. 2 »).
@@ -197,7 +207,7 @@
 		const etiquette = lot.etage_libelle;
 		const etage = etiquette ? ` · ${etiquette}` : '';
 		const surface = lot.superficie ? ` · ${lot.superficie} m²` : '';
-		return `${bat} — ${type} n°${lot.numero}${etage}${surface}`;
+		return `${t('{batiment} — {type} n°{numero}', { batiment: bat, type, numero: lot.numero })}${etage}${surface}`;
 	}
 </script>
 
@@ -230,12 +240,12 @@
 	      côté. Et c'est `Onglet` qui les rend : `.bail-tabs` était une rangée
 	      d'onglets de plus, avec ses 25 lignes de style et sans les trois marques
 	      de l'onglet actif (`ux-patterns` §4 bis). -->
-	<nav class="tabs sous-onglets" aria-label="Baux">
+	<nav class="tabs sous-onglets" aria-label={$t('Baux')}>
 		<Onglet href={ROUTE_BAUX_ACTIFS} actif={bailTab === 'actif'}>
-			Baux actifs ({bauxActifs.length})
+			{$t('Baux actifs ({n})', { n: bauxActifs.length })}
 		</Onglet>
 		<Onglet href={ROUTE_BAUX_ARCHIVES} actif={bailTab === 'archives'}>
-			{TITRE_ARCHIVES} ({bauxTermines.length})
+			{$t(TITRE_ARCHIVES)} ({bauxTermines.length})
 		</Onglet>
 	</nav>
 
@@ -255,7 +265,7 @@
 
 		{#if grouped.length === 0}
 			<div class="empty-state">
-				<p>{bailTab === 'actif' ? 'Aucun bail actif.' : 'Aucun bail terminé.'}</p>
+				<p>{bailTab === 'actif' ? $t('Aucun bail actif.') : $t('Aucun bail terminé.')}</p>
 			</div>
 		{:else}
 			{#each grouped as group (group)}
@@ -264,7 +274,7 @@
 					<!-- En-tête locataire -->
 					<div class="entete-locataire">
 						<div>
-							<div class="nom-locataire">{nomLocataire(premierBail)}</div>
+							<div class="nom-locataire">{nomLocataire(premierBail, $t)}</div>
 							{#if premierBail.locataire_email}
 								<div class="text-muted-md">
 									{premierBail.locataire_email}
@@ -286,14 +296,14 @@
 						<div class="gestes">
 							<button
 								class="btn-icon-edit"
-								aria-label="Modifier"
-								title="Modifier"
+								aria-label={$t('Modifier')}
+								title={$t('Modifier')}
 								on:click={() => ouvrirEditionLocataire(premierBail)}
 							>
-								&#x270F;&#xFE0F;
+								<IconeAction icone="pencil" />
 							</button>
 							<button class="btn btn-sm" on:click={() => ouvrirAccesBail(premierBail)}>
-								&#x1F511; Accès
+								🔑 {$t('Accès')}
 							</button>
 						</div>
 					{/if}
@@ -316,9 +326,9 @@
 									<button
 										class="btn btn-xs btn-outline"
 										on:click={() => affecterAuto(bail)}
-										title="Affecter automatiquement les accès recommandés"
+										title={$t('Affecter automatiquement les accès recommandés')}
 									>
-										🪄 Auto
+										🪄 {$t('Auto')}
 									</button>
 									<!--  Le MODE se lit sur le bouton qui l'a ouvert
 									      (`aria-pressed`, `ux-patterns` §13 bis). -->
@@ -330,7 +340,7 @@
 											dateSortie = '';
 										}}
 									>
-										{bailATerminer?.id === bail.id ? 'Annuler' : 'Terminer'}
+										{bailATerminer?.id === bail.id ? $t('Annuler') : $t('Terminer')}
 									</button>
 								{/if}
 								{#if $estModerateur}
@@ -340,7 +350,7 @@
 											void supprimerBail(bail);
 										}}
 									>
-										🗑️ Supprimer
+										🗑️ {$t('Supprimer')}
 									</button>
 								{/if}
 							</div>
@@ -350,22 +360,25 @@
 							{#if bailATerminer?.id === bail.id}
 								<GesteEnPlace
 									danger
-									question={`Confirmer la fin du bail de <strong>${nomLocataire(bail)}</strong> ?`}
+									question={`${$t('Confirmer la fin du bail de')} <strong>${nomLocataire(bail, $t)}</strong> ?`}
 									onAnnuler={() => (bailATerminer = null)}
 									onValider={confirmerTerminer}
 								>
 									<label class="field champ-moyen">
-										Date de sortie réelle
+										{$t('Date de sortie réelle')}
 										<input type="date" bind:value={dateSortie} />
 									</label>
 								</GesteEnPlace>
 							{/if}
 
 							<div class="dates-bail">
-								<span><strong>Entrée :</strong> {fmt(bail.date_entree)}</span>
-								<span><strong>Sortie prévue :</strong> {fmt(bail.date_sortie_prevue)}</span>
+								<span><strong>{$t('Entrée :')}</strong> {fmt(bail.date_entree)}</span>
+								<span><strong>{$t('Sortie prévue :')}</strong> {fmt(bail.date_sortie_prevue)}</span>
 								{#if bail.date_sortie_reelle}
-									<span><strong>Sortie réelle :</strong> {fmt(bail.date_sortie_reelle)}</span>
+									<span>
+										<strong>{$t('Sortie réelle :')}</strong>
+										{fmt(bail.date_sortie_reelle)}
+									</span>
 								{/if}
 							</div>
 

@@ -53,13 +53,15 @@
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
 	import { concerneTous } from '#lib/utils.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** La case — `reserve_perimetre`, actualité comme affaire. */
 	export let coche = false;
 	/** Le périmètre sélectionné, qui décide si la case a un sens. */
 	export let perimetreCible: string[] = [];
-	/** Le nom de l'objet, pour les libellés qui le nomment. */
-	export let objet = 'actualité';
+	/** Le nom de l'objet, pour les libellés qui le nomment — déjà traduit par
+	 *  l'appelant ; sans lui, « actualité », traduit au rendu. */
+	export let objet: string | undefined = undefined;
 	/**  SANS OBJET — le motif quand « Confidentielle » est cochée : elle passe
 	 *   outre le périmètre. La valeur n'est pas effacée, elle revient au décoché. */
 	export let sansObjet = '';
@@ -68,7 +70,8 @@
 	const idAide = `aide-reserve-${Math.random().toString(36).slice(2, 8)}`;
 	//  Ce que la case fait, en une phrase. Écrit ICI : l'option `'confidentiel'`
 	//  de `#lib/options-publication` n'est plus rendue nulle part (#2144).
-	const AIDE = 'Visible des seuls résidents du périmètre sélectionné.';
+	$: aide = $t('Visible des seuls résidents du périmètre sélectionné.');
+	$: objetAffiche = objet ?? $t('actualité');
 
 	//  « Rien à restreindre » : miroir de `a_portee_globale` côté serveur. La
 	//  question n'est pas « est-ce la copropriété entière ? » mais « cocher
@@ -84,8 +87,8 @@
 	class:desactivee={rienARestreindre || sansObjet}
 	title={sansObjet ||
 		(rienARestreindre
-			? 'Le périmètre sélectionné concerne déjà tout le monde : il n’y a rien à restreindre.'
-			: AIDE)}
+			? $t('Le périmètre sélectionné concerne déjà tout le monde : il n’y a rien à restreindre.')
+			: aide)}
 >
 	<input
 		type="checkbox"
@@ -95,42 +98,52 @@
 		aria-describedby={rienARestreindre || sansObjet ? idAide : undefined}
 	/>
 	<Icon name="lock" size={15} />
-	Réservé au périmètre sélectionné
+	{$t('Réservé au périmètre sélectionné')}
 </label>
 
 {#if sansObjet}
 	<p class="aide" id={idAide}>{sansObjet}</p>
 {:else if rienARestreindre}
 	<p class="aide" id={idAide}>
-		Le périmètre concerne déjà tout le monde : rien à restreindre. Choisissez un bâtiment, par
-		exemple, pour que seuls ceux qui y sont la lisent.
+		{$t(
+			'Le périmètre concerne déjà tout le monde : rien à restreindre. Choisissez un bâtiment, par exemple, pour que seuls ceux qui y sont la lisent.',
+		)}
 	</p>
 {:else if coche}
 	<p class="aide">
-		Seuls ceux du périmètre sélectionné verront cette {objet}{SEPARATEUR.tiret}ni dans le fil, ni
-		par un lien direct pour les autres. Le réglage reste modifiable après publication.
+		{$t('Seuls ceux du périmètre sélectionné verront cette {objet}', {
+			objet: objetAffiche,
+		})}{SEPARATEUR.tiret}{$t(
+			'ni dans le fil, ni par un lien direct pour les autres. Le réglage reste modifiable après publication.',
+		)}
 	</p>
 	<!--  🔴 CE QUI SORT, canal par canal (#623, 29/08/2026). Il n'est PAS le même
 	      partout : le titre part sur WhatsApp, tout part par e-mail. Il s'affiche
 	      dès la case cochée : c'est en écrivant le TITRE qu'il faut le savoir. -->
 	<div class="avert-diffusion">
 		<EncartAvertissement role="note">
-			<p class="avert-titre">&#x26A0;&#xFE0F; Ce qui sortira de l'application</p>
+			<p class="avert-titre">⚠️ {$t("Ce qui sortira de l'application")}</p>
 			<ul class="avert-liste">
 				<li>
-					<strong>Groupe WhatsApp</strong>{SEPARATEUR.tiret}le <strong>titre</strong> et le
-					périmètre partent, avec un lien vers l'application. Le contenu, lui, ne sort pas.
+					<strong>{$t('Groupe WhatsApp')}</strong>{SEPARATEUR.tiret}{$t('le')}
+					<strong>{$t('titre')}</strong>
+					{$t(
+						"et le périmètre partent, avec un lien vers l'application. Le contenu, lui, ne sort pas.",
+					)}
 					<span class="avert-consigne">
-						Le groupe est commun à toute la copropriété : n'écrivez rien de confidentiel dans le
-						titre.
+						{$t(
+							"Le groupe est commun à toute la copropriété : n'écrivez rien de confidentiel dans le titre.",
+						)}
 					</span>
 				</li>
 				<li>
-					<strong>Syndic et conseil syndical</strong>{SEPARATEUR.tiret}l'e-mail part
-					<strong>en entier</strong>, titre et contenu, sans restriction.
+					<strong>{$t('Syndic et conseil syndical')}</strong>{SEPARATEUR.tiret}{$t("l'e-mail part")}
+					<strong>{$t('en entier')}</strong>{$t(', titre et contenu, sans restriction.')}
 				</li>
 				<li>
-					<strong>Affiche de hall</strong>{SEPARATEUR.tiret}aucune : un hall se lit sans connexion.
+					<strong>{$t('Affiche de hall')}</strong>{SEPARATEUR.tiret}{$t(
+						'aucune : un hall se lit sans connexion.',
+					)}
 				</li>
 			</ul>
 		</EncartAvertissement>

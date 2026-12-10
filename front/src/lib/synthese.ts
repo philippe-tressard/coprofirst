@@ -8,8 +8,15 @@
  * ⚠️ « 22,5 j » s'écrit aussi côté serveur (`jours_ouvres.libelle_jours`, lu par
  * l'assistant) : les contextes de build `./api` et `./front` interdisent le
  * partage d'un fichier. Les deux disent la même chose, et chacun a son test.
+ *
+ * 🌐 La langue (#3300) : une phrase composée reçoit la traduction en paramètre (`t`,
+ * `tn`), jamais à la portée du module. Facultatif tant que des appelants ne la passent
+ * pas encore (`SyntheseFrise`, `SyntheseRythme`, `MetriquesPrestataire`,
+ * `MoyennesAffaires`) : sans elle, la phrase française d'avant, inchangée. Un libellé
+ * lu dans une table (`libelleEtape`, `nomCategorie`) se traduit au rendu.
  */
 import { fmtNombre } from '#lib/utils.ts';
+import type { Traduire, TraduirePluriel } from '#lib/i18n/index.ts';
 import { CATEGORIES_TICKET, STATUT_TICKET_LABELS } from '#lib/tickets.ts';
 import type {
 	EtapeMoyenne,
@@ -22,8 +29,9 @@ import type {
 export const CLOSE_AVANT_REOUVERTURE = 'close_avant_reouverture';
 
 /** « 22,5 j », « 3 j », « — » — des jours ouvrés, au demi-jour. */
-export function fmtJours(jours: number | null | undefined): string {
-	return jours == null ? '—' : `${fmtNombre(jours)} j`;
+export function fmtJours(jours: number | null | undefined, t?: Traduire): string {
+	if (jours == null) return '—';
+	return t ? t('{n} j', { n: fmtNombre(jours) }) : `${fmtNombre(jours)} j`;
 }
 
 /** Le libellé d'une étape — celui du workflow, jamais réécrit ici. */
@@ -38,7 +46,8 @@ export function nomCategorie(code: string): string {
 }
 
 /** Une issue se dit au féminin : « résolue », « annulée ». */
-export function libelleIssue(issue: string): string {
+export function libelleIssue(issue: string, t?: Traduire): string {
+	if (t) return issue === 'annulé' ? t('annulée') : t('résolue');
 	return issue === 'annulé' ? 'annulée' : 'résolue';
 }
 
@@ -60,8 +69,12 @@ export function partBarre(valeur: number | null, autre: number | null): number {
 }
 
 /** « 2 semaines muettes sur 10 » — le compte que l'histogramme (M5) résume. */
-export function libelleMuettes(m: MetriquesSynthese): string {
+export function libelleMuettes(m: MetriquesSynthese, tn?: TraduirePluriel): string {
 	const n = m.semaines_muettes;
+	if (tn)
+		return tn('{n} semaine muette sur {total}', '{n} semaines muettes sur {total}', n, {
+			total: m.semaines.length,
+		});
 	return `${n} semaine${n > 1 ? 's' : ''} muette${n > 1 ? 's' : ''} sur ${m.semaines.length}`;
 }
 
@@ -74,13 +87,25 @@ export function etapeMoyenne(r: ResumeAffaires, statut: string): EtapeMoyenne | 
 }
 
 /** « sur 1 affaire », « sur 3 affaires » — l'effectif d'une moyenne partielle. */
-export function surAffaires(n: number): string {
+export function surAffaires(n: number, tn?: TraduirePluriel): string {
+	if (tn) return tn('sur {n} affaire', 'sur {n} affaires', n, { n: fmtNombre(n) });
 	return `sur ${fmtNombre(n)} affaire${n > 1 ? 's' : ''}`;
 }
 
 /** « 1 affaire », « 3 affaires » — et « dont 1 annulée » quand il y en a. */
-export function libelleAffaires(r: Pick<ResumeAffaires, 'nombre' | 'annulees'>): string {
+export function libelleAffaires(
+	r: Pick<ResumeAffaires, 'nombre' | 'annulees'>,
+	tn?: TraduirePluriel,
+): string {
 	const n = r.nombre;
+	if (tn) {
+		const close = tn('{n} affaire close', '{n} affaires closes', n, { n: fmtNombre(n) });
+		if (!r.annulees) return close;
+		return (
+			close +
+			tn(', dont {n} annulée', ', dont {n} annulées', r.annulees, { n: fmtNombre(r.annulees) })
+		);
+	}
 	const base = `${fmtNombre(n)} affaire${n > 1 ? 's' : ''} close${n > 1 ? 's' : ''}`;
 	if (!r.annulees) return base;
 	return `${base}, dont ${fmtNombre(r.annulees)} annulée${r.annulees > 1 ? 's' : ''}`;

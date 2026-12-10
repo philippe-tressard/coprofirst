@@ -66,6 +66,7 @@
 	import { pliageDe, requisDe } from '#lib/pliage.ts';
 	import { ANNONCE } from '#lib/entites/annonce.ts';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/**  L'annonce à CORRIGER, avec ses valeurs déjà saisies. `null` (défaut) =
 	 *   dépôt. Le mode ne change pas pendant la vie du composant : l'appelant la
@@ -130,7 +131,7 @@
 
 	let submitting = false;
 
-	const titreBoite = modeEdition ? ANNONCE.libelleModifier : ANNONCE.libelleNouveau;
+	$: titreBoite = modeEdition ? $t(ANNONCE.libelleModifier) : $t(ANNONCE.libelleNouveau);
 
 	function reinitialiser() {
 		titre = '';
@@ -164,7 +165,7 @@
 
 	async function enregistrer() {
 		if (!titre.trim() || !description) {
-			toast('error', 'Titre et description obligatoires');
+			toast('error', $t('Titre et description obligatoires'));
 			return;
 		}
 		//  Le prix ne concerne que la vente : le champ disparaît pour un don ou une
@@ -192,7 +193,7 @@
 			};
 			if (annonce) {
 				const maj = await annoncesApi.update(annonce.id, charge);
-				toast('success', 'Annonce mise à jour');
+				toast('success', $t('Annonce mise à jour'));
 				dispatch('modifie', maj);
 				return;
 			}
@@ -203,8 +204,12 @@
 			toast(
 				'success',
 				echecs
-					? `Annonce publiée — ${echecs} photo${echecs > 1 ? 's' : ''} non jointe${echecs > 1 ? 's' : ''}, à ajouter depuis la carte`
-					: 'Annonce publiée !',
+					? $tn(
+							'Annonce publiée — {n} photo non jointe, à ajouter depuis la carte',
+							'Annonce publiée — {n} photos non jointes, à ajouter depuis la carte',
+							echecs,
+						)
+					: $t('Annonce publiée !'),
 			);
 			dispatch('cree', cree);
 		} catch (e) {
@@ -233,36 +238,38 @@
 		<SectionTitre
 			id="annonce-titre-{annonce?.id ?? 'new'}"
 			bind:valeur={titre}
-			placeholder="Ex. Lave-linge Samsung presque neuf"
+			placeholder={$t('Ex. Lave-linge Samsung presque neuf')}
 		/>
 
 		<!--  2. Champs spécifiques de l'annonce. -->
 		{#if sectionPresente(ANNONCE, etat, 'nature')}
 			<SectionFormulaire
-				titre="L'objet"
+				titre={$t("L'objet")}
 				requis={requisDe(ANNONCE, 'nature')}
 				rempli={!!typeAnnonce && !!categorie}
 			>
 				<div class="form-grid">
 					<!--  Trois valeurs : des pastilles, comme le filtre au-dessus (#1329). -->
 					<ChoixPastilles
-						options={TYPES_ANNONCE}
+						options={TYPES_ANNONCE.map((o) => ({ ...o, label: $t(o.label) }))}
 						bind:valeur={typeAnnonce}
 						tous={false}
-						libelle="Type"
+						libelle={$t('Type')}
 						libelleVisible
 						radio="annonce-type-{annonce?.id ?? 'new'}"
 						defilante={false}
 					/>
 					<div class="field">
-						<label for="annonce-categorie-{annonce?.id ?? 'new'}">Catégorie</label>
+						<label for="annonce-categorie-{annonce?.id ?? 'new'}">{$t('Catégorie')}</label>
 						<select id="annonce-categorie-{annonce?.id ?? 'new'}" bind:value={categorie}>
-							{#each CATEGORIES_ANNONCE as c (c.val)}<option value={c.val}>{c.label}</option>{/each}
+							{#each CATEGORIES_ANNONCE as c (c.val)}<option value={c.val}>
+									{$t(c.label)}
+								</option>{/each}
 						</select>
 					</div>
 					{#if typeAnnonce === 'vente'}
 						<div class="field">
-							<label for="annonce-prix-{annonce?.id ?? 'new'}">Prix (€)</label>
+							<label for="annonce-prix-{annonce?.id ?? 'new'}">{$t('Prix (€)')}</label>
 							<input
 								id="annonce-prix-{annonce?.id ?? 'new'}"
 								type="number"
@@ -275,7 +282,7 @@
 						<div class="field">
 							<label class="case">
 								<input type="checkbox" bind:checked={negotiable} />
-								<span>Prix négociable</span>
+								<span>{$t('Prix négociable')}</span>
 							</label>
 						</div>
 					{/if}
@@ -289,7 +296,7 @@
 		{#if sectionPresente(ANNONCE, etat, 'suivi')}
 			<SectionWorkflow
 				idTitre="annonce-{annonce?.id ?? 'new'}-suivi"
-				options={OPTIONS_STATUT_ANNONCE}
+				options={OPTIONS_STATUT_ANNONCE.map((o) => ({ ...o, label: $t(o.label) }))}
 				valeur={statut}
 				pliable={pliageDe(ANNONCE, 'suivi')}
 				requis={requisDe(ANNONCE, 'suivi')}
@@ -313,7 +320,7 @@
 			{assistant}
 			bind:titreObjet={titre}
 			bind:assisteIA
-			descriptionPlaceholder="Décrivez l'objet, son état, conditions de remise…"
+			descriptionPlaceholder={$t("Décrivez l'objet, son état, conditions de remise…")}
 			avecPhotos={sectionPresente(ANNONCE, etat, 'pieces_jointes')}
 			differes
 			bind:fichiersDifferes={photosEnAttente}
@@ -325,7 +332,7 @@
 				<div class="field champ-large">
 					<label class="case">
 						<input type="checkbox" bind:checked={contactVisible} />
-						<span>Afficher mes coordonnées aux autres résidents</span>
+						<span>{$t('Afficher mes coordonnées aux autres résidents')}</span>
 					</label>
 				</div>
 			{/snippet}

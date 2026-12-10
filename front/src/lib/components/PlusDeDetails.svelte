@@ -13,6 +13,7 @@
   autrement que par la charge utile habituelle.
 -->
 <script lang="ts">
+	import { tn } from '#lib/i18n/index.ts';
 	/** Le nombre de sections rangées, dit dans l'intitulé. */
 	export let nombre = 0;
 	/** Ouvert ? Lié : l'appelant l'ouvre quand une valeur autre que le défaut s'y trouve. */
@@ -20,7 +21,7 @@
 	/** Préfixe des `id` — deux formulaires peuvent coexister à l'écran. */
 	export let idPrefixe = 'plus-de-details';
 
-	$: intitule = `Plus de détails (${nombre} ${nombre > 1 ? 'sections' : 'section'})`;
+	$: intitule = $tn('Plus de détails ({n} section)', 'Plus de détails ({n} sections)', nombre);
 </script>
 
 <div class="plus-de-details">

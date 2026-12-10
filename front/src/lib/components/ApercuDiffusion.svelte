@@ -37,6 +37,7 @@
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import type { ApercuDiffusion } from '#lib/api/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let apercu: ApercuDiffusion | null = null;
 	/** Chargement en cours côté serveur. */
@@ -58,32 +59,34 @@
 </script>
 
 <Modale
-	titre="📤 Avant d'envoyer"
+	titre={$t("📤 Avant d'envoyer")}
 	styleBoite="max-width:720px;width:100%"
 	on:fermer={() => dispatch('annuler')}
 >
-	<p class="apercu-intro">Voici ce qui partira, tel que les destinataires le recevront.</p>
+	<p class="apercu-intro">
+		{$t('Voici ce qui partira, tel que les destinataires le recevront.')}
+	</p>
 
 	{#if chargement}
-		<EtatListe chargement messageChargement="Composition du message…" />
+		<EtatListe chargement messageChargement={$t('Composition du message…')} />
 	{:else if canaux.length === 0}
 		<div class="empty-state">
-			<h3>Aucun canal de diffusion coché</h3>
-			<p>L'affaire sera créée sans notification.</p>
+			<h3>{$t('Aucun canal de diffusion coché')}</h3>
+			<p>{$t("L'affaire sera créée sans notification.")}</p>
 		</div>
 	{:else}
 		{#each canaux as canal (canal.canal)}
 			<section class="apercu-canal" class:apercu-canal-inactif={!canal.actif}>
 				<h3 class="apercu-canal-titre">
 					{#if canal.canal === 'whatsapp'}
-						<Icon name="whatsapp" size={18} /> Groupe WhatsApp
+						<Icon name="whatsapp" size={18} /> {$t('Groupe WhatsApp')}
 					{:else}
-						<span class="ico" aria-hidden="true">&#x2709;&#xFE0F;</span> E-mail
+						<span class="ico" aria-hidden="true">✉️</span> {$t('E-mail')}
 					{/if}
 					{#if canal.actif}
-						<span class="badge badge-green">Partira</span>
+						<span class="badge badge-green">{$t('Partira')}</span>
 					{:else}
-						<span class="badge badge-red">Ne partira pas</span>
+						<span class="badge badge-red">{$t('Ne partira pas')}</span>
 					{/if}
 				</h3>
 
@@ -91,7 +94,7 @@
 					<p class="apercu-motif">{canal.inactif_motif}</p>
 				{:else}
 					<p class="apercu-destinataires">
-						<strong>À :</strong>
+						<strong>{$t('À :')}</strong>
 						{canal.destinataires.join(' · ')}
 					</p>
 				{/if}
@@ -102,7 +105,7 @@
 				{#if canal.ecartes?.length}
 					<div class="apercu-ecartes">
 						<EncartAvertissement role="note">
-							<strong>Ne recevront rien :</strong>
+							<strong>{$t('Ne recevront rien :')}</strong>
 							<ul>
 								{#each canal.ecartes as ecarte, i (i)}
 									<li>{ecarte.qui}{SEPARATEUR.tiret}{ecarte.motif}</li>
@@ -115,7 +118,7 @@
 				{#if canal.actif}
 					{#if canal.canal === 'email'}
 						{#if canal.sujet}
-							<p class="apercu-sujet"><strong>Objet :</strong> {canal.sujet}</p>
+							<p class="apercu-sujet"><strong>{$t('Objet :')}</strong> {canal.sujet}</p>
 						{/if}
 						<!--  🔴 Un IFRAME CLOISONNÉ, et non `{@html safeHtml(...)}` (#529).
 							      Signalé à l'écran : *« le style de l'aperçu n'est pas celui du
@@ -141,24 +144,26 @@
 							      faire d'autre que s'afficher. -->
 						<iframe
 							class="apercu-corps-cadre ilot-clair"
-							title="Aperçu de l'e-mail"
+							title={$t("Aperçu de l'e-mail")}
 							sandbox=""
 							srcdoc={canal.corps_html ?? ''}
 						></iframe>
 					{:else}
 						{#if canal.ampute}
 							<p class="apercu-avertissement">
-								&#x26A0;&#xFE0F; Ce message partira <strong>sans son contenu</strong> : le groupe est
-								commun à toute la copropriété, et le périmètre visé ne s'adresse pas à tous ceux qui le
-								liraient.
+								&#x26A0;&#xFE0F; {$t('Ce message partira')}
+								<strong>{$t('sans son contenu')}</strong>
+								{$t(
+									": le groupe est commun à toute la copropriété, et le périmètre visé ne s'adresse pas à tous ceux qui le liraient.",
+								)}
 							</p>
 						{/if}
-						<pre class="apercu-whatsapp">{canal.texte}</pre>
+						<pre class="apercu-whatsapp" lang="fr">{canal.texte}</pre>
 						<p class="apercu-note">
 							{#if canal.avec_photo}
-								&#x1F4F7; La première photo accompagnera le message.
+								&#x1F4F7; {$t('La première photo accompagnera le message.')}
 							{:else}
-								Aucune photo ne partira avec ce message.
+								{$t('Aucune photo ne partira avec ce message.')}
 							{/if}
 						</p>
 					{/if}
@@ -168,7 +173,7 @@
 
 		{#if apercu?.attribues_a_la_creation?.length}
 			<p class="apercu-note apercu-attribues">
-				Attribués à la création, donc absents de cet aperçu :
+				{$t('Attribués à la création, donc absents de cet aperçu :')}
 				<strong>{apercu.attribues_a_la_creation.join(', ')}</strong>.
 			</p>
 		{/if}
@@ -176,10 +181,10 @@
 
 	<div class="modal-footer">
 		<button type="button" class="btn btn-outline" on:click={() => dispatch('annuler')}>
-			Annuler
+			{$t('Annuler')}
 		</button>
 		<button type="button" class="btn btn-outline" on:click={() => dispatch('retour')}>
-			&#x2190; Retour au formulaire
+			&#x2190; {$t('Retour au formulaire')}
 		</button>
 		<button
 			type="button"
@@ -188,11 +193,11 @@
 			on:click={() => dispatch('envoyer')}
 		>
 			{#if envoi}
-				Envoi…
+				{$t('Envoi…')}
 			{:else if rienNePartira}
-				Créer sans notifier
+				{$t('Créer sans notifier')}
 			{:else}
-				Confirmer et envoyer
+				{$t('Confirmer et envoyer')}
 			{/if}
 		</button>
 	</div>

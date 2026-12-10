@@ -12,6 +12,7 @@
 import type { Avis } from '#lib/api/index.ts';
 import type { ClasseGouttiere } from '#lib/gouttiere.ts';
 import { NOM_PLATEFORME, SITE_PLATEFORME } from '#lib/plateforme.ts';
+import type { Traduire } from '#lib/i18n/index.ts';
 
 /** Le site vitrine, tel qu'on le nomme dans une phrase : « coprofirst.fr ». */
 export const VITRINE = new URL(SITE_PLATEFORME).host;
@@ -42,11 +43,17 @@ export function accordDe(choix: string): boolean | null {
 	return choix === ACCORD_OUI ? true : choix === ACCORD_NON ? false : null;
 }
 
-/** Le remerciement, selon ce que l'auteur a accepté (arbitrage du 18/10/2026). */
-export function merciPour(avis: Avis): string {
+/** Le remerciement, selon ce que l'auteur a accepté (arbitrage du 18/10/2026). `t` : la
+ *  traduction de l'écran (`$t`, #3300). */
+export function merciPour(avis: Avis, t: Traduire): string {
 	return avis.consentement_publication
-		? `Merci ! Votre témoignage nous aide à faire connaître ${NOM_PLATEFORME}. Il sera relu avant de paraître sur ${VITRINE}.`
-		: `Merci pour votre avis : il nous aide à améliorer ${NOM_PLATEFORME}.`;
+		? t(
+				'Merci ! Votre témoignage nous aide à faire connaître {plateforme}. Il sera relu avant de paraître sur {vitrine}.',
+				{ plateforme: NOM_PLATEFORME, vitrine: VITRINE },
+			)
+		: t('Merci pour votre avis : il nous aide à améliorer {plateforme}.', {
+				plateforme: NOM_PLATEFORME,
+			});
 }
 
 /** La signature d'un avis : « Prénom N. · Rôle » — les deux morceaux servis par l'API. */
@@ -55,11 +62,12 @@ export function auteurAvis(avis: Avis): string {
 }
 
 /**  La note dans la gouttière de la carte, sous la date : ce qui CLASSE un avis
- *   (`ux-patterns` §3) — un seul endroit pour la note sur la carte. */
-export function classeNote(note: number): ClasseGouttiere {
+ *   (`ux-patterns` §3) — un seul endroit pour la note sur la carte. `t` : la traduction
+ *   de l'écran (`$t`, #3300) ; l'accord suit la règle française `n > 1` des deux clés. */
+export function classeNote(note: number, t: Traduire): ClasseGouttiere {
 	return {
 		icone: 'star',
 		abrege: `${note}/5`,
-		libelle: `${note} étoile${note > 1 ? 's' : ''} sur 5`,
+		libelle: note > 1 ? t('{n} étoiles sur 5', { n: note }) : t('{n} étoile sur 5', { n: note }),
 	};
 }

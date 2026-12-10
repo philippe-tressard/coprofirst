@@ -40,6 +40,7 @@
 	import { BADGE_PRIORITE, PRIORITE_BREVE, optionsEnBadge } from '#lib/tickets.ts';
 	import type { Ticket } from '#lib/api/index.ts';
 	import { etatAffiche, libelleEtatAffiche } from '#lib/suivi-actualite.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** L'affaire — une carte la passe entière, le fil ses seuls champs de ligne. */
 	export let affaire: Ticket;
@@ -71,17 +72,17 @@
 	<PastilleLecture lecture={affaire.lecture} />
 	{#if affaire.urgente}
 		<Badge teinte={BADGE_PRIORITE[affaire.priorite] ?? 'badge-gray'}>
-			{PRIORITE_BREVE[affaire.priorite]}
+			{$t(PRIORITE_BREVE[affaire.priorite])}
 		</Badge>
 	{/if}
 	{#each marqueurs as opt (opt.cle)}
-		<span class="badge badge-gray" title={opt.aide}>{opt.glyphe} {opt.etat}</span>
+		<span class="badge badge-gray" title={$t(opt.aide)}>{opt.glyphe} {$t(opt.etat)}</span>
 	{/each}
 	<!--  🧾 Une synthèse VALIDÉE l'accompagne (maquette A, 15/10/2026) : la carte
 	      repliée le dit, comme un marqueur. Le serveur en décide (`synthese_validee`). -->
 	{#if affaire.synthese_validee}
-		<span class="badge badge-gray" title="Une synthèse validée accompagne cette affaire">
-			🧾 Synthèse
+		<span class="badge badge-gray" title={$t('Une synthèse validée accompagne cette affaire')}>
+			🧾 {$t('Synthèse')}
 		</span>
 	{/if}
 	<svelte:fragment slot="fin">

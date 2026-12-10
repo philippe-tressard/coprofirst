@@ -33,6 +33,7 @@
 <script lang="ts">
 	import { currentUser } from '#lib/stores/auth.ts';
 	import Icon from '#lib/components/Icon.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Partager sur le groupe WhatsApp de la copropriété */
 	export let whatsapp = false;
@@ -107,11 +108,11 @@
 		class:interdite={whatsappInterdit}
 		title={whatsappInterdit ||
 			aideWhatsapp ||
-			'Le message est publié sur le groupe WhatsApp de la copropriété.'}
+			$t('Le message est publié sur le groupe WhatsApp de la copropriété.')}
 	>
 		<input type="checkbox" bind:checked={whatsapp} disabled={!!whatsappInterdit} />
 		<Icon name="whatsapp" size={compact ? 16 : 18} />
-		<span>Partager sur le groupe</span>
+		<span>{$t('Partager sur le groupe')}</span>
 	</label>
 	<!--  Le motif est ÉCRIT, pas seulement en infobulle : au doigt il n'y a pas de
 	      survol, et un lecteur d'écran ne lit pas un `title` sans l'y chercher.
@@ -121,16 +122,16 @@
 		<p class="motif-interdit">{whatsappInterdit}</p>
 	{/if}
 
-	<label class="checkbox-field" title="Le syndic principal recevra un e-mail.">
+	<label class="checkbox-field" title={$t('Le syndic principal recevra un e-mail.')}>
 		<input type="checkbox" bind:checked={syndic} />
-		<span class="ico" aria-hidden="true">&#x2709;&#xFE0F;</span>
-		<span>Envoyer au syndic</span>
+		<span class="ico" aria-hidden="true">✉️</span>
+		<span>{$t('Envoyer au syndic')}</span>
 	</label>
 
-	<label class="checkbox-field" title="Les membres du conseil syndical recevront un e-mail.">
+	<label class="checkbox-field" title={$t('Les membres du conseil syndical recevront un e-mail.')}>
 		<input type="checkbox" bind:checked={cs} />
-		<span class="ico" aria-hidden="true">&#x2709;&#xFE0F;</span>
-		<span>Envoyer au Conseil Syndical</span>
+		<span class="ico" aria-hidden="true">✉️</span>
+		<span>{$t('Envoyer au Conseil Syndical')}</span>
 	</label>
 
 	<!--  EN DERNIER : les trois premières disent qui d'AUTRE est prévenu, celle-ci
@@ -153,8 +154,12 @@
 	      serait un envoi implicite sous un autre nom. -->
 	<label class="checkbox-field">
 		<input type="checkbox" bind:checked={auteur} />
-		<span class="ico" aria-hidden="true">&#x2709;&#xFE0F;</span>
-		<span>Envoyer une copie à {nomCopie || "l'auteur"}</span>
+		<span class="ico" aria-hidden="true">✉️</span>
+		<span>
+			{nomCopie
+				? $t('Envoyer une copie à {nom}', { nom: nomCopie })
+				: $t("Envoyer une copie à l'auteur")}
+		</span>
 	</label>
 </div>
 

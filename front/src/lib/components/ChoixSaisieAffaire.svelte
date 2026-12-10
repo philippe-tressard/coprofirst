@@ -23,9 +23,12 @@
 		OPTIONS_SAISIE,
 		type ChoixSaisie,
 	} from '#lib/saisie-affaire.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	$: choisi = ($currentUser?.saisie_affaire_effective ?? 'essentielle') as ChoixSaisie;
 	$: effectif = $currentUser?.saisie_affaire_effective ?? 'essentielle';
+	//  Le libellé et l'aide se traduisent au rendu ; la valeur (`val`) part telle quelle.
+	$: options = OPTIONS_SAISIE.map((o) => ({ ...o, label: $t(o.label), desc: $t(o.desc) }));
 
 	//  `valeur` suit les pastilles ; `vu` est ce qui a déjà été relu du compte ou envoyé.
 	let valeur = '';
@@ -46,20 +49,21 @@
 
 {#if $currentUser}
 	<section class="card carte-saisie">
-		<h2 class="section-title">Saisie d’une affaire</h2>
+		<h2 class="section-title">{$t('Saisie d’une affaire')}</h2>
 		<ChoixPastilles
-			options={OPTIONS_SAISIE}
+			{options}
 			bind:valeur
 			tous={false}
 			radio="saisie-affaire"
-			libelle="Saisie d’une affaire"
+			libelle={$t('Saisie d’une affaire')}
 			defilante={false}
 			avecDetail
 		/>
 		<p class="aide" aria-live="polite">
-			{LIBELLE_MODE[effectif === 'complete' ? 'complete' : 'essentielle']} aujourd’hui. En saisie essentielle,
-			les autres sections se rangent dans « Plus de détails », avec leur valeur par défaut. Ce choix vaut
-			pour votre compte, sur tous vos appareils.
+			{$t(
+				'{mode} aujourd’hui. En saisie essentielle, les autres sections se rangent dans « Plus de détails », avec leur valeur par défaut. Ce choix vaut pour votre compte, sur tous vos appareils.',
+				{ mode: $t(LIBELLE_MODE[effectif === 'complete' ? 'complete' : 'essentielle']) },
+			)}
 		</p>
 	</section>
 {/if}

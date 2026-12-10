@@ -33,6 +33,7 @@
 	import Modale from './Modale.svelte';
 	import FusionAffaires from './reporting/FusionAffaires.svelte';
 	import type { AffaireAFusionner, FusionFaite } from '#lib/fusion-affaires.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Le groupe, la plus ancienne en tête : elle absorbe. */
 	export let affaires: AffaireAFusionner[];
@@ -40,11 +41,12 @@
 	export let onReponse: (r: FusionFaite | null) => void;
 </script>
 
-<Modale titre="Fusionner les affaires liées" on:fermer={() => onReponse(null)}>
+<Modale titre={$t('Fusionner les affaires liées')} on:fermer={() => onReponse(null)}>
 	<div class="modal-body">
 		<p class="aide">
-			La fusion s’enregistre seule : ce que vous n’avez pas enregistré dans la correction est
-			abandonné.
+			{$t(
+				'La fusion s’enregistre seule : ce que vous n’avez pas enregistré dans la correction est abandonné.',
+			)}
 		</p>
 		<FusionAffaires {affaires} onFusionne={(r) => onReponse(r)} onAnnule={() => onReponse(null)} />
 	</div>

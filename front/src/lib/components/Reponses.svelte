@@ -16,11 +16,13 @@
 	import { membre } from '#lib/accordeon.ts';
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import { masquer } from '#lib/masquages.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let reponses: ReponseCommunaute[] = [];
 	export let currentUserId: number | undefined = undefined;
 	export let canRespond = true;
-	export let placeholder = 'Votre réponse…';
+	/** Le texte d'invite du champ ; sans lui, « Votre réponse… », traduit au rendu. */
+	export let placeholder: string | undefined = undefined;
 	export let onSubmit: (contenu: string) => Promise<void> | void;
 	export let onDelete: (repId: number) => Promise<void> | void;
 	export let onReport: ((repId: number) => Promise<void> | void) | null = null;
@@ -65,7 +67,7 @@
 	//  La boîte de la charte, et non `confirm()` natif (#605) : une réponse
 	//  supprimée ne revient pas, le rouge le dit.
 	async function remove(id: number) {
-		if (!(await confirmer(SUPPRESSION('Cette réponse')))) return;
+		if (!(await confirmer(SUPPRESSION($t('Cette réponse'))))) return;
 		await onDelete(id);
 	}
 </script>
@@ -76,9 +78,9 @@
 		class="reponses-toggle"
 		on:click={basculerReponses}
 		aria-expanded={expanded}
-		aria-label={expanded ? 'Masquer les réponses' : 'Voir les réponses'}
+		aria-label={expanded ? $t('Masquer les réponses') : $t('Voir les réponses')}
 	>
-		💬 {nb > 0 ? `${nb} réponse${nb > 1 ? 's' : ''}` : 'Répondre'}
+		💬 {nb > 0 ? $tn('{n} réponse', '{n} réponses', nb) : $t('Répondre')}
 	</button>
 
 	{#if expanded}
@@ -97,7 +99,7 @@
 							>
 								{rep.auteur_role}
 							</span>{/if}
-						{#if rep.est_cs}<span class="reponse-poids" title="Réponse du conseil syndical">
+						{#if rep.est_cs}<span class="reponse-poids" title={$t('Réponse du conseil syndical')}>
 								⭐
 							</span>{/if}
 						<small class="reponse-date">{fmtDateShort(rep.cree_le)}</small>
@@ -107,8 +109,8 @@
 							      donnait à l'émoji rouge. -->
 							<button
 								class="btn-icon reponse-signaler"
-								title="Signaler cette réponse au conseil syndical"
-								aria-label="Signaler cette réponse"
+								title={$t('Signaler cette réponse au conseil syndical')}
+								aria-label={$t('Signaler cette réponse')}
 								on:click={() => onReport?.(rep.id)}
 							>
 								<IconeAction icone="flag" />
@@ -119,8 +121,8 @@
 						{#if masquable && rep.auteur_id && rep.auteur_id !== currentUserId && !rep.est_cs}
 							<button
 								class="btn-icon"
-								title="Masquer ce que publie {rep.auteur_nom}"
-								aria-label="Masquer ce que publie {rep.auteur_nom}"
+								title={$t('Masquer ce que publie {nom}', { nom: rep.auteur_nom })}
+								aria-label={$t('Masquer ce que publie {nom}', { nom: rep.auteur_nom })}
 								on:click={() => masquerAuteur(rep.auteur_id, rep.auteur_nom)}
 							>
 								<IconeAction icone="eye-off" />
@@ -130,8 +132,8 @@
 						{#if rep.peut_supprimer}
 							<button
 								class="btn-icon-danger reponse-suppr"
-								title="Supprimer cette réponse"
-								aria-label="Supprimer cette réponse"
+								title={$t('Supprimer cette réponse')}
+								aria-label={$t('Supprimer cette réponse')}
 								on:click={() => remove(rep.id)}
 							>
 								<IconeAction icone="trash-2" />
@@ -151,10 +153,13 @@
 				      et `.reponse-form textarea` est qualifié. Angle mort suivi en #593. -->
 				<div class="reponse-form">
 					<div class="field champ-en-ligne">
-						<textarea bind:value={content} rows="2" {placeholder}></textarea>
+						<textarea
+							bind:value={content}
+							rows="2"
+							placeholder={placeholder ?? $t('Votre réponse…')}></textarea>
 					</div>
 					<button class="btn btn-primary" disabled={submitting} on:click={submit}>
-						{submitting ? 'Envoi…' : 'Répondre'}
+						{submitting ? $t('Envoi…') : $t('Répondre')}
 					</button>
 				</div>
 			{/if}

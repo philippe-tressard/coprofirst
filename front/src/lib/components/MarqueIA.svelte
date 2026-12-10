@@ -12,14 +12,15 @@
   relu et enregistré ; la marque dit seulement que l'assistant y a contribué.
 -->
 <script lang="ts">
+	import { t } from '#lib/i18n/index.ts';
 	/** Rendu seulement quand c'est vrai : l'appelant n'a pas à tester. */
 	export let assiste: boolean | null | undefined = false;
 
-	const LIBELLE = 'Rédigé avec l’assistant IA';
+	$: libelle = $t('Rédigé avec l’assistant IA');
 </script>
 
 {#if assiste}
-	<span class="marque-ia" role="img" aria-label={LIBELLE} title={LIBELLE}>✨</span>
+	<span class="marque-ia" role="img" aria-label={libelle} title={libelle}>✨</span>
 {/if}
 
 <style>

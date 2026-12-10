@@ -31,6 +31,8 @@
   lecteurs d'écran, là où l'image reste en `alt=""`.
 -->
 <script lang="ts">
+	import { tn } from '#lib/i18n/index.ts';
+
 	export let photos: string[] = [];
 	export let size = 56;
 
@@ -44,7 +46,7 @@
 	$: premiere = photos[0] ?? null;
 	$: reste = Math.max(0, photos.length - 1);
 	$: nbFichiers = fichiers.length || nbPieces;
-	$: libelleFichiers = nbFichiers > 1 ? `${nbFichiers} pièces jointes` : '1 pièce jointe';
+	$: libelleFichiers = $tn('{n} pièce jointe', '{n} pièces jointes', nbFichiers);
 </script>
 
 {#if premiere}

@@ -23,6 +23,7 @@
  * d'annoncer une affaire qui n'existe pas.
  */
 import { goto } from '$app/navigation';
+import { get } from 'svelte/store';
 
 import {
 	calendrier as calApi,
@@ -33,6 +34,7 @@ import type { Ticket } from '#lib/api/types.ts';
 import { confirmerPuis } from '#lib/confirmation.ts';
 import { TICKET } from '#lib/entites/ticket.ts';
 import { lienTicket } from '#lib/tickets.ts';
+import { t as traduction } from '#lib/i18n/index.ts';
 
 /**
  * La catégorie que reçoit une actualité promue. « Question » : la plus neutre,
@@ -56,20 +58,23 @@ export async function promouvoirActualite(
 	pub: Pick<Ticket, 'id' | 'titre'>,
 	remplacer: (maj: Ticket) => void,
 ): Promise<boolean> {
-	const libelle = TICKET.libelle.toLowerCase();
+	//  La langue de l'écran, lue au geste (un clic) — jamais à la portée du module (#3300).
+	const t = get(traduction);
+	const libelle = t(TICKET.libelle);
 	const fait = await confirmerPuis(
 		{
-			titre: `En faire une ${libelle}`,
-			message:
-				`« ${pub.titre} » deviendra une ${libelle} à suivre. Le titre, la description ` +
-				'et les pièces jointes restent — rien n’est à ressaisir, et son adresse ne change pas.',
-			libelleConfirmer: `En faire une ${libelle}`,
+			titre: t('En faire une {libelle}', { libelle: libelle.toLowerCase() }),
+			message: t(
+				'« {titre} » deviendra une {libelle} à suivre. Le titre, la description et les pièces jointes restent — rien n’est à ressaisir, et son adresse ne change pas.',
+				{ titre: pub.titre, libelle: libelle.toLowerCase() },
+			),
+			libelleConfirmer: t('En faire une {libelle}', { libelle: libelle.toLowerCase() }),
 		},
-		`${TICKET.libelle} ouverte — le suivi peut commencer.`,
+		t('{libelle} ouverte — le suivi peut commencer.', { libelle }),
 		async () => {
 			remplacer(await ticketsApi.update(pub.id, { categorie: CATEGORIE_DE_PROMOTION }));
 		},
-		'Impossible de promouvoir cette actualité',
+		t('Impossible de promouvoir cette actualité'),
 	);
 	//  Le lecteur suit l'objet : il vient de demander un suivi, c'est sur la
 	//  fiche de l'affaire qu'il le mène.

@@ -35,6 +35,7 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Unique sur la page : relie le libellé et l'aide à la saisie. */
 	export let id: string;
@@ -53,7 +54,7 @@
 </script>
 
 <div class="field champ-en-ligne champ-recherche">
-	<label class="libelle-groupe libelle-devant" for={id}>Recherche</label>
+	<label class="libelle-groupe libelle-devant" for={id}>{$t('Recherche')}</label>
 	<div class="recherche-saisie">
 		<div class="recherche-cadre">
 			<span class="loupe" aria-hidden="true"><Icon name="search" size={16} /></span>
@@ -68,7 +69,12 @@
 				on:keydown
 			/>
 			{#if valeur}
-				<button type="button" class="effacer" aria-label="Effacer la saisie" on:click={effacer}>
+				<button
+					type="button"
+					class="effacer"
+					aria-label={$t('Effacer la saisie')}
+					on:click={effacer}
+				>
 					<Icon name="x" size={16} />
 				</button>
 			{/if}
@@ -76,9 +82,9 @@
 		<slot />
 	</div>
 	<p class="aide" id="{id}-aide">
-		Cherche dans : {dans}{SEPARATEUR.tiret}sans tenir compte {sansAccents
-			? 'des accents ni des majuscules'
-			: 'des majuscules'}.
+		{$t('Cherche dans : {dans}', { dans })}{SEPARATEUR.tiret}{sansAccents
+			? $t('sans tenir compte des accents ni des majuscules.')
+			: $t('sans tenir compte des majuscules.')}
 	</p>
 </div>
 

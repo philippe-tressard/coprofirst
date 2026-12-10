@@ -18,6 +18,7 @@
 	import { createEventDispatcher, onDestroy, tick } from 'svelte';
 	import { poserCouche } from '#lib/couche.ts';
 	import { finDesAnimations, mouvementReduit } from '#lib/mouvement.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let photos: string[] = [];
 	export let index = 0;
@@ -189,7 +190,7 @@
 	class="lb-fond"
 	role="dialog"
 	aria-modal="true"
-	aria-label="Photo en plein écran"
+	aria-label={$t('Photo en plein écran')}
 	tabindex="-1"
 	on:click={fondClique}
 	on:keydown={(e) =>
@@ -199,19 +200,23 @@
 	on:pointerup={finGeste}
 	on:pointercancel={abandonGeste}
 >
-	<button class="lb-fermer" aria-label="Fermer la photo" on:click|stopPropagation={fermer}>
+	<button class="lb-fermer" aria-label={$t('Fermer la photo')} on:click|stopPropagation={fermer}>
 		×
 	</button>
 
 	{#if photos.length > 1}
 		<button
 			class="lb-nav lb-prec"
-			aria-label="Photo précédente"
+			aria-label={$t('Photo précédente')}
 			on:click|stopPropagation={precedente}
 		>
 			‹
 		</button>
-		<button class="lb-nav lb-suiv" aria-label="Photo suivante" on:click|stopPropagation={suivante}>
+		<button
+			class="lb-nav lb-suiv"
+			aria-label={$t('Photo suivante')}
+			on:click|stopPropagation={suivante}
+		>
 			›
 		</button>
 	{/if}
@@ -227,7 +232,7 @@
 		class="lb-image"
 		class:lb-suit={suit}
 		src={photos[index]}
-		alt="Photo {index + 1} sur {photos.length}"
+		alt={$t('Photo {rang} sur {total}', { rang: index + 1, total: photos.length })}
 		draggable="false"
 	/>
 

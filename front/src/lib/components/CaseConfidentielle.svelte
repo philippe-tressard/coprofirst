@@ -18,21 +18,23 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
 	import { optionPublication } from '#lib/options-publication.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let coche = false;
 
 	const option = optionPublication('brouillon');
 </script>
 
-<label class="checkbox-field case-confidentielle" title={option?.aide}>
+<label class="checkbox-field case-confidentielle" title={option ? $t(option.aide) : undefined}>
 	<input type="checkbox" bind:checked={coche} />
 	<Icon name="shield-check" size={15} />
-	Confidentielle : le conseil syndical seulement
+	{$t('Confidentielle : le conseil syndical seulement')}
 </label>
 {#if coche}
 	<p class="aide">
-		Elle passe outre le périmètre et les destinataires : rien ne sort, ni groupe WhatsApp, ni
-		affiche. Décochez pour les retrouver.
+		{$t(
+			'Elle passe outre le périmètre et les destinataires : rien ne sort, ni groupe WhatsApp, ni affiche. Décochez pour les retrouver.',
+		)}
 	</p>
 {/if}
 

@@ -31,6 +31,7 @@
 	import { bailleur as bailApi, type LocataireTrouve } from '#lib/api/index.ts';
 	import ChampRecherche from '#lib/components/ChampRecherche.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Racine des identifiants — l'hôte la fournit, il en a déjà une. */
 	export let uid: string;
@@ -127,35 +128,44 @@
 	      CHAMP, qui peut porter un astérisque ; un GROUPE entier facultatif n'a
 	      pas cette marque, et rien d'autre ne dirait qu'on peut le laisser vide.
 	      L'arbitrage est écrit — ne pas le refaire à l'envers en passant. -->
-	<legend>Associer un compte existant <span class="optional-hint">(optionnel)</span></legend>
+	<legend>
+		{$t('Associer un compte existant')}
+		<span class="optional-hint">{$t('(optionnel)')}</span>
+	</legend>
 	{#if trouve}
 		<div class="locataire-selected">
 			<div class="locataire-selected-info">
 				<span class="locataire-selected-name">✓ {trouve.nom_affiche}</span>
 				<span class="locataire-selected-email">{trouve.email_masque}</span>
 				{#if !trouve.actif}
-					<span class="badge badge-yellow en-attente">En attente d'activation</span>
+					<span class="badge badge-yellow en-attente">{$t("En attente d'activation")}</span>
 				{/if}
 			</div>
-			<button class="btn btn-xs btn-outline" on:click={reinitialiser} title="Changer de locataire">
-				✕ Changer
+			<button
+				class="btn btn-xs btn-outline"
+				on:click={reinitialiser}
+				title={$t('Changer de locataire')}
+			>
+				✕ {$t('Changer')}
 			</button>
 		</div>
 	{:else}
 		{#if suggestionsChargees && suggestions.length > 0}
-			<p class="suggestion-intro">Locataires ayant déclaré votre nom :</p>
+			<p class="suggestion-intro">{$t('Locataires ayant déclaré votre nom :')}</p>
 			<ul class="locataire-resultats suggestion-liste">
 				{#each suggestions as sug (sug.id)}
 					<li>
 						<button class="locataire-resultat-btn" on:click={() => selectionner(sug)}>
 							<span class="lr-name">{sug.nom_affiche}</span>
 							<span class="lr-email">{sug.email_masque}</span>
-							{#if !sug.actif}<span class="badge badge-yellow en-attente">En attente</span>{/if}
+							{#if !sug.actif}<span class="badge badge-yellow en-attente">
+									{$t('En attente')}
+								</span>{/if}
 						</button>
 					</li>
 				{/each}
 			</ul>
-			<p class="suggestion-intro">Ou recherchez un autre compte :</p>
+			<p class="suggestion-intro">{$t('Ou recherchez un autre compte :')}</p>
 		{/if}
 		<!--  Le champ standard (#2308). La règle est au SERVEUR (`search-locataire`) :
 		      l'adresse exacte, ou un morceau du nom OU du prénom, sans les majuscules
@@ -164,19 +174,19 @@
 			<ChampRecherche
 				id="{uid}-recherche"
 				bind:valeur={recherche}
-				placeholder="Nom, prénom ou email…"
-				dans="adresse e-mail exacte, nom ou prénom d'un compte locataire"
+				placeholder={$t('Nom, prénom ou email…')}
+				dans={$t("adresse e-mail exacte, nom ou prénom d'un compte locataire")}
 				sansAccents={false}
 				on:keydown={(e) => e.key === 'Enter' && chercher()}
 			>
 				<button class="btn btn-sm" disabled={cherchant || !recherche.trim()} on:click={chercher}>
-					{cherchant ? '…' : 'Chercher'}
+					{cherchant ? '…' : $t('Chercher')}
 				</button>
 			</ChampRecherche>
 		</div>
 		{#if rechercheFaite && resultats.length === 0 && !cherchant}
 			<p class="search-no-result">
-				Aucun compte trouvé{SEPARATEUR.tiret}renseignez manuellement ci-dessous.
+				{$t('Aucun compte trouvé')}{SEPARATEUR.tiret}{$t('renseignez manuellement ci-dessous.')}
 			</p>
 		{:else if resultats.length > 1}
 			<ul class="locataire-resultats">
@@ -188,7 +198,9 @@
 						>
 							<span class="lr-name">{r.nom_affiche}</span>
 							<span class="lr-email">{r.email_masque}</span>
-							{#if !r.actif}<span class="badge badge-yellow en-attente">En attente</span>{/if}
+							{#if !r.actif}<span class="badge badge-yellow en-attente">
+									{$t('En attente')}
+								</span>{/if}
 						</button>
 					</li>
 				{/each}

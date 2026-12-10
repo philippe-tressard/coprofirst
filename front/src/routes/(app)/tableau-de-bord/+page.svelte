@@ -42,8 +42,9 @@
 	// Les règles du fil (apparence, liens, jours) vivent dans ce module — cf. `#lib/flux.ts` ;
 	// le registre de chaque ligne est servi (`item.registre`, #3169).
 	import { dateDeReference, estNonResolu, grouperParJour, TITRE_FIL } from '#lib/flux.ts';
+	import { t } from '#lib/i18n/index.ts';
 
-	$: _pc = getPageConfig($configStore, 'tableau-de-bord', defautsDePage('tableau-de-bord'));
+	$: _pc = getPageConfig($configStore, 'tableau-de-bord', defautsDePage('tableau-de-bord'), $t);
 	$: _siteNom = $siteNomStore;
 
 	//  L'admin seul — le compte technique créé à l'installation, sans lot ni
@@ -71,10 +72,10 @@
 			//  l'accueil ne lit plus `lots.mesList()`.
 			const [fluxRes, calRes] = await Promise.allSettled([flux.get(), ticketsApi.list()]);
 			if (fluxRes.status === 'fulfilled') data = fluxRes.value;
-			else toast('error', 'Erreur chargement du flux');
+			else toast('error', $t('Erreur chargement du flux'));
 			if (calRes.status === 'fulfilled') kanbanAffaires = calRes.value;
 		} catch (e) {
-			toast('error', 'Erreur chargement : ' + messageErreur(e));
+			toast('error', $t('Erreur chargement : {erreur}', { erreur: messageErreur(e) }));
 		} finally {
 			loading = false;
 			marquerDonneesAffichees();
@@ -95,7 +96,9 @@
 	//  ⚠️ Dépend de l'HEURE : sans dépendance citée, ce `$:` restait au montage et
 	//  disait « Bonjour » à 20 h (`utils.relire`). `salutation` vit dans
 	//  `#lib/date` — c'est une notion de date, pas de cet écran.
-	$: greeting = relire(data, salutation);
+	//  La salutation de `#lib/date` est française : elle se traduit au rendu (#3300).
+	$: greeting = $t(relire(data, salutation));
+	$: optionsPortee = OPTIONS_PORTEE.map((o) => ({ ...o, label: $t(o.label) }));
 
 	// ── Expand state (unique entre prochaines échéances et fil d'activité) ─
 	let expandedItem: string | null = null;
@@ -115,7 +118,7 @@
 			//  Rétabli à l'identique : un fil amputé sans que rien ne soit
 			//  enregistré serait un mensonge qui disparaît au rechargement.
 			data = { ...data, items: avant };
-			toast('error', messageErreur(e, 'Retrait impossible'));
+			toast('error', messageErreur(e, $t('Retrait impossible')));
 		}
 	}
 
@@ -226,8 +229,8 @@
 {:else if !data}
 	<div class="empty-state">
 		<Icon name="wifi-off" size={32} />
-		<h3>Impossible de charger le flux</h3>
-		<p>Vérifiez votre connexion et réessayez.</p>
+		<h3>{$t('Impossible de charger le flux')}</h3>
+		<p>{$t('Vérifiez votre connexion et réessayez.')}</p>
 	</div>
 {:else}
 	<EnteteAccueil salutation={greeting} visible={ready} />
@@ -260,7 +263,7 @@
 	{#if pinnedItems.length > 0}
 		<div class="section-reveal delai-4" class:section-visible={ready}>
 			<div class="epingle-bloc">
-				<h2 class="epingle-titre">📌 Épinglé</h2>
+				<h2 class="epingle-titre">📌 {$t('Épinglé')}</h2>
 				<FriseDuFil
 					groupes={[{ label: null, items: pinnedItems }]}
 					variante="epingle"
@@ -283,16 +286,16 @@
 	<div class="section-reveal delai-6" class:section-visible={ready}>
 		<h2 class="section-title titre-fil">
 			<Icon name="newspaper" size={16} />
-			{TITRE_FIL}
+			{$t(TITRE_FIL)}
 		</h2>
 		{#if offrirMeConcerne}
 			<ReglagesListe>
 				<ChoixPastilles
-					options={[...OPTIONS_PORTEE]}
+					options={optionsPortee}
 					bind:valeur={portee}
-					tous="Tout"
+					tous={$t('Tout')}
 					compte={filItems.length}
-					libelle="Portée"
+					libelle={$t('Portée')}
 					libelleDevant
 				/>
 			</ReglagesListe>
@@ -302,8 +305,10 @@
 	{#if recentItems.length === 0 && olderItems.length === 0}
 		<div class="empty-state">
 			<Icon name="inbox" size={32} />
-			<h3>{portee ? 'Rien de récent qui vous concerne' : 'Aucune activité récente'}</h3>
-			<p>Les mouvements de la résidence apparaîtront ici.</p>
+			<h3>
+				{portee ? $t('Rien de récent qui vous concerne') : $t('Aucune activité récente')}
+			</h3>
+			<p>{$t('Les mouvements de la résidence apparaîtront ici.')}</p>
 		</div>
 	{:else}
 		<!-- Fil récent (<30 jours) -->

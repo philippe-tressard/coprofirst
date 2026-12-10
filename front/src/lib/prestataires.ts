@@ -36,6 +36,7 @@ import { stripHtml } from '#lib/utils.ts';
 import { jourIso } from '#lib/date.ts';
 import { equipement, equipLabel } from '#lib/equipements.ts';
 import type { ContactPrestataire, ContratEntretien, Prestataire } from '#lib/api/index.ts';
+import type { Traduire } from '#lib/i18n/index.ts';
 
 //  Les ÉQUIPEMENTS ont quitté ce module (#2442) : ils s'administrent et vivent en
 //  base. Leur cache d'écran, leur libellé et leurs options : `#lib/equipements`.
@@ -332,32 +333,36 @@ export const FREQUENCES: readonly { val: string; label: string; nombre?: string 
  *   seul, que le serveur ne sert qu'à lui.
  *
  *   Le rythme en clair est SERVI (`frequence_libelle`, #2633) : celui du contrat
- *   fait foi, celui de l'affaire sinon. */
-export function intervenantAffiche(t: {
-	prestataires?: { nom: string }[];
-	prestataire_nom?: string | null;
-	frequence_libelle?: string;
-	contrat?: {
-		numero_contrat?: string | null;
-		libelle?: string | null;
+ *   fait foi, celui de l'affaire sinon. `traduire` : le `$t` de l'écran (#3300). */
+export function intervenantAffiche(
+	t: {
+		prestataires?: { nom: string }[];
+		prestataire_nom?: string | null;
 		frequence_libelle?: string;
-	} | null;
-}): string {
+		contrat?: {
+			numero_contrat?: string | null;
+			libelle?: string | null;
+			frequence_libelle?: string;
+		} | null;
+	},
+	traduire: Traduire,
+): string {
 	const noms = nomsDesPrestataires(t);
 	if (!noms) return '';
 	const rythme = (t.contrat ?? t).frequence_libelle ?? '';
-	return [noms, rythme, t.contrat ? cadreSousContrat(t.contrat) : ''].filter(Boolean).join(' · ');
+	const cadre = t.contrat ? cadreSousContrat(t.contrat, traduire) : '';
+	return [noms, rythme, cadre].filter(Boolean).join(' · ');
 }
 
 /**  « sous contrat n° C-42 », « sous contrat « Ascenseur » », ou « sous contrat »
  *   quand le lecteur n'a ni l'un ni l'autre. Même forme qu'au carnet
  *   (`carnet_entretien.cadre_intervention`). */
-export function cadreSousContrat(c: {
-	numero_contrat?: string | null;
-	libelle?: string | null;
-}): string {
-	if (c.numero_contrat) return `sous contrat n° ${c.numero_contrat}`;
-	return c.libelle ? `sous contrat « ${c.libelle} »` : 'sous contrat';
+export function cadreSousContrat(
+	c: { numero_contrat?: string | null; libelle?: string | null },
+	t: Traduire,
+): string {
+	if (c.numero_contrat) return t('sous contrat n° {numero}', { numero: c.numero_contrat });
+	return c.libelle ? t('sous contrat « {libelle} »', { libelle: c.libelle }) : t('sous contrat');
 }
 
 //  🔴 `frequenceLabel` est PARTIE le 11/11/2026 (#2633) : la fréquence en clair est

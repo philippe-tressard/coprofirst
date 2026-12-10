@@ -34,6 +34,7 @@
 	import { OPTIONS_FILTRE_NATURE } from '#lib/tickets.ts';
 	import type { Ticket } from '#lib/api/index.ts';
 	import { archiveesTrouvees, type EtatRecherche } from '#lib/recherche-affaires.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/** Les états présents dans la liste — calculés par la page, qui la connaît. */
 	export let optionsStatut: { value: string; label: string; statuts: readonly string[] }[] = [];
@@ -53,7 +54,10 @@
 	/** Où en est la recherche — tenu par `rechercheAffaires()`. */
 	export let etat: EtatRecherche;
 
-	const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+	//  Les libellés des pastilles se traduisent au rendu ; leur valeur (`val`) reste.
+	$: optionsNature = OPTIONS_FILTRE_NATURE.map((o) => ({ ...o, label: $t(o.label) }));
+	$: optionsSuivi = optionsStatut.map((s) => ({ val: s.value, label: $t(s.label) }));
+	$: optionsPortee = OPTIONS_PORTEE.map((o) => ({ ...o, label: $t(o.label) }));
 
 	$: if (!recherche.trim()) inclureArchives = false;
 
@@ -80,32 +84,34 @@
 	<ChampRecherche
 		id="recherche-affaires"
 		bind:valeur={recherche}
-		placeholder="Un mot, un nom, un n° d'affaire…"
-		dans="n°, titre, description, catégorie, lieu, auteur, prestataire, équipement, suites, messages et pièces jointes"
+		placeholder={$t("Un mot, un nom, un n° d'affaire…")}
+		dans={$t(
+			'n°, titre, description, catégorie, lieu, auteur, prestataire, équipement, suites, messages et pièces jointes',
+		)}
 	/>
 	<ChoixPastilles
-		options={OPTIONS_FILTRE_NATURE}
+		options={optionsNature}
 		bind:valeur={nature}
-		tous="Tous"
+		tous={$t('Tous')}
 		compte={affichees}
-		libelle="Nature"
+		libelle={$t('Nature')}
 		libelleDevant
 	/>
 	<ChoixPastilles
-		options={optionsStatut.map((s) => ({ val: s.value, label: s.label }))}
+		options={optionsSuivi}
 		bind:valeur={statut}
-		tous="Tous"
+		tous={$t('Tous')}
 		compte={affichees}
-		libelle="Suivi"
+		libelle={$t('Suivi')}
 		libelleDevant
 	/>
 	{#if offrirMeConcerne}
 		<ChoixPastilles
-			options={[...OPTIONS_PORTEE]}
+			options={optionsPortee}
 			bind:valeur={portee}
-			tous="Tout"
+			tous={$t('Tout')}
 			compte={affichees}
-			libelle="Portée"
+			libelle={$t('Portée')}
 			libelleDevant
 		/>
 	{/if}
@@ -114,19 +120,26 @@
 {#if etat.terme || etat.enCours || etat.erreur}
 	<BilanRecherche bind:recherche>
 		{#if etat.erreur}
-			La recherche n'a pas abouti : {etat.erreur}
+			{$t("La recherche n'a pas abouti : {erreur}", { erreur: etat.erreur })}
 		{:else if etat.enCours && !etat.resultats}
-			Recherche…
+			{$t('Recherche…')}
 		{:else}
-			<strong>{pluriel(affichees, 'affaire')}</strong> pour « {etat.terme} »
-			{#if archivees && inclureArchives}{SEPARATEUR.point}dont {archivees} aux Archives
-			{:else if archivees}{SEPARATEUR.point}{pluriel(archivees, 'autre')} aux Archives
+			<strong>{$tn('{n} affaire', '{n} affaires', affichees)}</strong>
+			{$t('pour « {terme} »', { terme: etat.terme })}
+			{#if archivees && inclureArchives}{SEPARATEUR.point}{$t('dont {n} aux Archives', {
+					n: archivees,
+				})}
+			{:else if archivees}{SEPARATEUR.point}{$tn(
+					'{n} autre aux Archives',
+					'{n} autres aux Archives',
+					archivees,
+				)}
 				<button
 					type="button"
 					class="btn btn-outline btn-sm"
 					on:click={() => (inclureArchives = true)}
 				>
-					Les inclure
+					{$t('Les inclure')}
 				</button>
 			{/if}
 		{/if}

@@ -31,6 +31,7 @@
 	import DetailReglementLot from '#lib/components/DetailReglementLot.svelte';
 	import type { MonLot } from '#lib/api/index.ts';
 	import { fmtNombre } from '#lib/utils.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Le type et sa précision, tels que l'API les sert (`libelle_type_complet`, #2507). */
 	export let typeComplet: string | null | undefined = null;
@@ -50,27 +51,27 @@
 <dl class="caracteristiques-lot">
 	<slot name="avant" />
 	{#if typeComplet}
-		<dt>Type</dt>
+		<dt>{$t('Type')}</dt>
 		<dd class="type-lot">{typeComplet}</dd>
 	{/if}
 	{#if etageLibelle}
-		<dt>Étage</dt>
+		<dt>{$t('Étage')}</dt>
 		<dd>{etageLibelle}</dd>
 	{/if}
 	{#if superficie}
-		<dt>Superficie</dt>
-		<dd>{fmtNombre(superficie)} m²</dd>
+		<dt>{$t('Superficie')}</dt>
+		<dd>{$t('{superficie} m²', { superficie: fmtNombre(superficie) })}</dd>
 	{/if}
 	{#if designation?.numero_usage}
-		<dt>Porte ou place</dt>
+		<dt>{$t('Porte ou place')}</dt>
 		<dd>{designation.numero_usage}</dd>
 	{/if}
 	{#if situe.length}
-		<dt>Situé dans</dt>
+		<dt>{$t('Situé dans')}</dt>
 		<dd>{situe.map((p) => p.libelle).join(', ')}</dd>
 	{/if}
 	{#if dessert.length}
-		<dt>Desservi par</dt>
+		<dt>{$t('Desservi par')}</dt>
 		<dd>{dessert.map((p) => p.libelle).join(', ')}</dd>
 	{/if}
 	<slot name="apres" />

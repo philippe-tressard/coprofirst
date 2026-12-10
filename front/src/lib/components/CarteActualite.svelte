@@ -45,6 +45,7 @@
 	//  écrits ici ET dans les cases du formulaire, et avaient divergé.
 	import { optionPublication } from '#lib/options-publication.ts';
 	import { fmtDateLong } from '#lib/date.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let pub: Ticket;
 	//  À QUI l'actualité appartient — le « Saisi pour » s'il existe, l'auteur
@@ -100,7 +101,7 @@
 >
 	{#if estFil && pub.epingle}
 		{@const o = optionPublication('epingle')}
-		<span class="pin-badge" title={o?.aide} aria-label={o?.etat}>{o?.glyphe}</span>
+		<span class="pin-badge" title={o && $t(o.aide)} aria-label={o && $t(o.etat)}>{o?.glyphe}</span>
 	{/if}
 
 	<!--  Titre sur sa propre ligne, puis tags à gauche / date + actions à droite :
@@ -176,7 +177,9 @@
 								<button
 									type="button"
 									class="btn-icon"
-									aria-label="Supprimer le document {doc.titre || doc.fichier_nom}"
+									aria-label={$t('Supprimer le document {nom}', {
+										nom: doc.titre || doc.fichier_nom,
+									})}
 									on:click|stopPropagation={() => onRetirerDocument?.(doc)}
 								>
 									<IconeAction icone="trash-2" />
@@ -186,9 +189,11 @@
 					</div>
 				{/if}
 				<small class="text-muted-sm">
-					{#if pub.mis_a_jour_le}Mise à jour le {fmtDateLong(pub.mis_a_jour_le)}{:else}Publié le {fmtDateLong(
-							pub.cree_le,
-						)}{/if}{#if proprietaireNom}{SEPARATEUR.point}{proprietaireNom}{/if}
+					{#if pub.mis_a_jour_le}{$t('Mise à jour le {date}', {
+							date: fmtDateLong(pub.mis_a_jour_le),
+						})}{:else}{$t('Publié le {date}', {
+							date: fmtDateLong(pub.cree_le),
+						})}{/if}{#if proprietaireNom}{SEPARATEUR.point}{proprietaireNom}{/if}
 				</small>
 				<slot name="apres-corps" />
 			{/if}

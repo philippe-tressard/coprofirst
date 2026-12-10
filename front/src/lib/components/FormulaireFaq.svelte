@@ -31,6 +31,7 @@
 	import SectionDescription from '#lib/components/SectionDescription.svelte';
 	import { categorieSaisie, NOUVELLE_CATEGORIE, type SaisieFaq } from '#lib/faq.ts';
 	import { FAQ } from '#lib/entites/faq.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	const dispatch = createEventDispatcher<{ annule: void }>();
 
@@ -60,7 +61,7 @@
 	export let onEnregistrer: () => void;
 
 	//  Les mots de l'entité viennent de sa déclaration (#1329) — jamais réécrits ici.
-	$: titreCadre = modeEdition ? FAQ.libelleModifier : FAQ.libelleNouveau;
+	$: titreCadre = modeEdition ? $t(FAQ.libelleModifier) : $t(FAQ.libelleNouveau);
 
 	//  ⚠️ Le champ se vide quand on CHOISIT « nouvelle catégorie », pour repartir
 	//  d'une saisie propre — et non quand on revient à une catégorie existante.
@@ -94,27 +95,32 @@
 	{cle}
 	on:fermer={() => dispatch('annule')}
 >
-	<SectionTitre id="faq-question" libelle="Question" bind:valeur={form.question} />
+	<SectionTitre id="faq-question" libelle={$t('Question')} bind:valeur={form.question} />
 
-	<SectionFormulaire titre="Catégorie" requis rempli={!!categorieSaisie(form)} pour="faq-categorie">
+	<SectionFormulaire
+		titre={$t('Catégorie')}
+		requis
+		rempli={!!categorieSaisie(form)}
+		pour="faq-categorie"
+	>
 		<div class="field">
 			<select id="faq-categorie" bind:value={form.categorie} on:change={surChangementCategorie}>
-				<option value="" disabled>— Choisir une catégorie —</option>
+				<option value="" disabled>{$t('— Choisir une catégorie —')}</option>
 				{#each categories as cat (cat)}
 					<option value={cat}>{cat}</option>
 				{/each}
-				<option value={NOUVELLE_CATEGORIE}>➕ Nouvelle catégorie…</option>
+				<option value={NOUVELLE_CATEGORIE}>{$t('➕ Nouvelle catégorie…')}</option>
 			</select>
 			<EtatListe compact erreur={erreurCategories} />
 		</div>
 		{#if form.estNouvelleCategorie}
 			<label class="field">
 				<span>
-					Nom de la nouvelle catégorie<EtoileRequis vide={!form.nouvelleCategorie.trim()} />
+					{$t('Nom de la nouvelle catégorie')}<EtoileRequis vide={!form.nouvelleCategorie.trim()} />
 				</span><input
 					type="text"
 					bind:value={form.nouvelleCategorie}
-					placeholder="Ex : 🗑️ Tri des déchets"
+					placeholder={$t('Ex : 🗑️ Tri des déchets')}
 				/>
 			</label>
 		{/if}
@@ -122,9 +128,9 @@
 
 	<SectionDescription
 		idPrefixe="faq"
-		titre="Réponse"
+		titre={$t('Réponse')}
 		requis
-		placeholder="La réponse…"
+		placeholder={$t('La réponse…')}
 		bind:valeur={form.reponse}
 	/>
 	<!--  `.form-actions` d'`app.css` : Annuler en `btn-outline` PUIS la soumission

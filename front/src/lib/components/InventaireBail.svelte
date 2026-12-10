@@ -78,6 +78,7 @@
 		LIBELLE_STATUT_OBJET,
 		BADGE_STATUT_OBJET,
 	} from '#lib/bail.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Le bail dont on tient l'inventaire. */
 	export let bailId: number;
@@ -146,16 +147,16 @@
 			if (saisie.id === null) {
 				const cree = await bailApi.ajouterObjet(bailId, corps);
 				objets = [...objets, cree];
-				toast('success', 'Objet ajouté à l’inventaire.');
+				toast('success', $t('Objet ajouté à l’inventaire.'));
 			} else {
 				const maj = await bailApi.updateObjet(bailId, saisie.id, corps);
 				objets = objets.map((o) => (o.id === maj.id ? maj : o));
-				toast('success', 'Objet corrigé.');
+				toast('success', $t('Objet corrigé.'));
 			}
 			saisie = null;
 			dispatch('change', objets);
 		} catch (e) {
-			toast('error', messageErreur(e, 'Enregistrement impossible'));
+			toast('error', messageErreur(e, $t('Enregistrement impossible')));
 		} finally {
 			enregistrement = false;
 		}
@@ -181,7 +182,7 @@
 			});
 			objets = objets.map((o) => (o.id === maj.id ? maj : o));
 			objetRetour = null;
-			toast('success', retourPerdu ? 'Objet marqué perdu' : 'Retour enregistré');
+			toast('success', retourPerdu ? $t('Objet marqué perdu') : $t('Retour enregistré'));
 			dispatch('change', objets);
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -194,7 +195,7 @@
 			await bailApi.supprimerObjet(bailId, o.id);
 			objets = objets.filter((x) => x.id !== o.id);
 			if (saisie?.id === o.id) saisie = null;
-			toast('success', 'Objet supprimé');
+			toast('success', $t('Objet supprimé'));
 			dispatch('change', objets);
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -234,7 +235,9 @@
 <div>
 	<div class="inv-entete">
 		<div class="inv-titre">
-			Inventaire ({objets.length} objet{objets.length !== 1 ? 's' : ''})
+			{objets.length !== 1
+				? $t('Inventaire ({n} objets)', { n: objets.length })
+				: $t('Inventaire ({n} objet)', { n: objets.length })}
 		</div>
 		{#if modifiable}
 			<button
@@ -242,7 +245,7 @@
 				class="btn btn-primary btn-xs"
 				on:click={() => (saisie && saisie.id === null ? (saisie = null) : ouvrirCreation())}
 			>
-				{saisie && saisie.id === null ? '✕ Annuler' : '+ Ajouter un objet'}
+				{saisie && saisie.id === null ? $t('✕ Annuler') : $t('+ Ajouter un objet')}
 			</button>
 		{/if}
 	</div>
@@ -258,15 +261,16 @@
 	      §14 ter, #889). Il n'y a plus rien à ramener : la boîte est là où l'on a
 	      cliqué. L'ajout, lui, reste ici — son geste « + » est juste au-dessus. -->
 	{#if saisie && saisie.id === null}
-		{@render formulaireObjet('Nouvel objet remis', true)}
+		{@render formulaireObjet($t('Nouvel objet remis'), true)}
 	{/if}
 
 	{#if objets.length === 0}
 		<p class="inv-vide">
-			Aucun objet enregistré.
+			{$t('Aucun objet enregistré.')}
 			{#if modifiable}
-				Ajoutez les clés, badges et télécommandes remis au locataire : c’est cet inventaire qui fera
-				foi à la sortie.
+				{$t(
+					'Ajoutez les clés, badges et télécommandes remis au locataire : c’est cet inventaire qui fera foi à la sortie.',
+				)}
 			{/if}
 		</p>
 	{:else}
@@ -274,26 +278,26 @@
 			<table class="table table-inventaire">
 				<thead>
 					<tr>
-						<th>Type</th>
-						<th>Libellé</th>
-						<th>Qté</th>
-						<th>Référence</th>
-						<th>Statut</th>
-						<th>Remis le</th>
-						<th>Rendu le</th>
+						<th>{$t('Type')}</th>
+						<th>{$t('Libellé')}</th>
+						<th>{$t('Qté')}</th>
+						<th>{$t('Référence')}</th>
+						<th>{$t('Statut')}</th>
+						<th>{$t('Remis le')}</th>
+						<th>{$t('Rendu le')}</th>
 						{#if modifiable}<th></th>{/if}
 					</tr>
 				</thead>
 				<tbody>
 					{#each objets as objet (objet.id)}
 						<tr>
-							<td>{LIBELLE_TYPE_OBJET[objet.type] ?? objet.type}</td>
+							<td>{$t(LIBELLE_TYPE_OBJET[objet.type] ?? objet.type)}</td>
 							<td>{objet.libelle}</td>
 							<td class="cellule-quantite">{fmtNombre(objet.quantite)}</td>
 							<td>{objet.reference ?? '—'}</td>
 							<td>
 								<Badge teinte={BADGE_STATUT_OBJET[objet.statut] ?? 'badge-gray'}>
-									{LIBELLE_STATUT_OBJET[objet.statut] ?? objet.statut}
+									{$t(LIBELLE_STATUT_OBJET[objet.statut] ?? objet.statut)}
 								</Badge>
 							</td>
 							<td>{fmtDate(objet.remis_le)}</td>
@@ -308,8 +312,10 @@
 											<button
 												type="button"
 												class="btn btn-xs"
-												title="Enregistrer retour / perte"
-												aria-label="Enregistrer le retour de {objet.libelle}"
+												title={$t('Enregistrer retour / perte')}
+												aria-label={$t('Enregistrer le retour de {libelle}', {
+													libelle: objet.libelle,
+												})}
 												on:click={() => {
 													objetRetour = objet;
 													retourDate = '';
@@ -322,18 +328,18 @@
 										<button
 											type="button"
 											class="btn btn-xs"
-											title="Corriger"
-											aria-label="Corriger {objet.libelle}"
+											title={$t('Corriger')}
+											aria-label={$t('Corriger {libelle}', { libelle: objet.libelle })}
 											aria-pressed={saisie?.id === objet.id}
 											on:click={() => ouvrirCorrection(objet)}
 										>
-											&#x270F;&#xFE0F;
+											<IconeAction icone="pencil" />
 										</button>
 										<button
 											type="button"
 											class="btn btn-xs btn-danger"
-											title="Supprimer"
-											aria-label="Supprimer {objet.libelle}"
+											title={$t('Supprimer')}
+											aria-label={$t('Supprimer {libelle}', { libelle: objet.libelle })}
 											on:click={() => supprimer(objet)}
 										>
 											✕
@@ -351,7 +357,7 @@
 							      navigateur. -->
 							<tr class="ligne-saisie">
 								<td colspan={modifiable ? 8 : 7}>
-									{@render formulaireObjet('Corriger l’objet', false)}
+									{@render formulaireObjet($t('Corriger l’objet'), false)}
 								</td>
 							</tr>
 						{:else if objetRetour?.id === objet.id}
@@ -362,17 +368,17 @@
 								<td colspan={modifiable ? 8 : 7}>
 									<CadreFormulaire
 										encadre={false}
-										titre={`Retour — ${objet.libelle}`}
+										titre={$t('Retour — {libelle}', { libelle: objet.libelle })}
 										on:fermer={() => (objetRetour = null)}
 									>
 										<div class="form-grid">
 											<label class="field" for="ro-date-{objet.id}">
-												Date de retour
+												{$t('Date de retour')}
 												<input id="ro-date-{objet.id}" type="date" bind:value={retourDate} />
 											</label>
 											<label class="field inv-case">
 												<input type="checkbox" bind:checked={retourPerdu} />
-												Marquer comme perdu
+												{$t('Marquer comme perdu')}
 											</label>
 										</div>
 										<!--  Pas de `libelle` : le verbe de soumission est GÉNÉRIQUE

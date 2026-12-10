@@ -48,6 +48,7 @@
 	import { stripHtml } from '#lib/utils.ts';
 	import { intervenantAffiche } from '#lib/prestataires.ts';
 	import { libelleEquipement } from '#lib/stores/equipements.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let ticket: Ticket;
 	export let evolutions: TicketEvolution[] = [];
@@ -92,7 +93,7 @@
 	$: resumeDemande = [
 		fmtDate(ticket.cree_le),
 		$estModerateur && ticket.saisi_pour_affichage
-			? `saisie pour ${ticket.saisi_pour_affichage}`
+			? $t('saisie pour {nom}', { nom: ticket.saisi_pour_affichage })
 			: '',
 	]
 		.filter(Boolean)
@@ -106,7 +107,10 @@
 		const texte = e.contenu ? stripHtml(e.contenu) : '';
 		const tete =
 			e.type === 'etat' && e.nouveau_statut
-				? `${e.nouveau_statut_libelle} le ${fmtDate(e.cree_le)}`
+				? $t('{etat} le {date}', {
+						etat: e.nouveau_statut_libelle ?? '',
+						date: fmtDate(e.cree_le),
+					})
 				: fmtDate(e.cree_le);
 		return texte ? `${tete} — ${texte}` : tete;
 	}
@@ -117,6 +121,11 @@
 				.filter((e) => e.type === 'etat' && e.nouveau_statut === ticket.statut)
 				.sort((a, b) => b.cree_le.localeCompare(a.cree_le))[0]
 		: undefined;
+
+	//  Les libellés d'état que le fil affiche, traduits au rendu ; les codes restent.
+	$: statutLabels = Object.fromEntries(
+		Object.entries(STATUT_TICKET_LABELS).map(([code, libelle]) => [code, $t(libelle)]),
+	);
 </script>
 
 {#if mode === 'options'}
@@ -187,7 +196,7 @@
 	/>
 	<MentionConservation {ticket} />
 	<RubriqueEtape
-		titre="La demande"
+		titre={$t('La demande')}
 		icone="inbox"
 		resume={resumeDemande}
 		ouverte={ouverte === 'demande'}
@@ -196,7 +205,7 @@
 		<FicheLecture
 			entite={TICKET}
 			description={ticket.description}
-			intervenant={intervenantAffiche(ticket)}
+			intervenant={intervenantAffiche(ticket, $t)}
 			intervenantsPluriel={(ticket.prestataires?.length ?? 0) > 1}
 			equipement={ticket.equipement ? $libelleEquipement(ticket.equipement) : ''}
 			photos={ticket.photos_urls ?? []}
@@ -211,7 +220,8 @@
 			<svelte:fragment slot="specifiques">
 				{#if ticket.saisi_pour_affichage && $estModerateur}
 					<p class="tk-saisi-pour">
-						👤 Saisi par <strong>{ticket.auteur_nom ?? 'inconnu'}</strong> pour
+						👤 {$t('Saisi par')} <strong>{ticket.auteur_nom ?? $t('inconnu')}</strong>
+						{$t('pour')}
 						<strong>{ticket.saisi_pour_affichage}</strong>
 						{#if ticket.saisi_pour_email}{SEPARATEUR.point}<a
 								href="mailto:{ticket.saisi_pour_email}"
@@ -224,7 +234,7 @@
 			</svelte:fragment>
 			<svelte:fragment slot="pied">
 				{#if ticket.destinataire_syndic}
-					<p class="tk-envoi">📧 Envoyé au syndic</p>
+					<p class="tk-envoi">📧 {$t('Envoyé au syndic')}</p>
 				{/if}
 			</svelte:fragment>
 		</FicheLecture>
@@ -234,7 +244,7 @@
 	<EtatListe compact erreur={erreurSuivi} />
 	{#if suites.length > 0}
 		<RubriqueEtape
-			titre="La suite"
+			titre={$t('La suite')}
 			icone="clock"
 			ton="info"
 			compte={suites.length}
@@ -254,7 +264,7 @@
 				{evolutions}
 				seuil={4}
 				apercu={3}
-				statutLabels={STATUT_TICKET_LABELS}
+				{statutLabels}
 				peutModifier={peutSuivre}
 				avecSuppression
 				avecSignalement
@@ -299,8 +309,8 @@
 	/>
 	<!--  Le NUMÉRO est dans l'en-tête : pas deux fois le même fait. -->
 	<p class="tk-meta">
-		Créée le {fmtDate(ticket.cree_le)}{cloture
-			? ` · ${ticket.statut_libelle} le ${fmtDate(cloture.cree_le)}`
+		{$t('Créée le {date}', { date: fmtDate(ticket.cree_le) })}{cloture
+			? ` · ${$t('{etat} le {date}', { etat: ticket.statut_libelle, date: fmtDate(cloture.cree_le) })}`
 			: ''}
 	</p>
 {/if}

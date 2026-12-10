@@ -45,6 +45,7 @@
 		typeCouleur,
 		typeLink,
 	} from '#lib/flux.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let item: FluxItem;
 	//  Le liseré rouge : la carte d'une affaire au registre urgent (servi, #3169). Une
@@ -132,7 +133,7 @@
 <CarteListe
 	quand={item.date}
 	{heure}
-	classe={classeDuFlux(item)}
+	classe={classeDuFlux(item, $t)}
 	{expanded}
 	urgent={urgente}
 	{archive}
@@ -151,8 +152,8 @@
 			{#if $isAdmin && retirable}
 				<button
 					class="btn-icon-danger"
-					title="Retirer du fil (l'élément reste à son origine)"
-					aria-label="Retirer cette carte du fil"
+					title={$t("Retirer du fil (l'élément reste à son origine)")}
+					aria-label={$t('Retirer cette carte du fil')}
 					on:click|stopPropagation={() => dispatch('masquer', item.id)}
 					on:keydown|stopPropagation
 				>

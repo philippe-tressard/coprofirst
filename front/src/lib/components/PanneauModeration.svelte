@@ -14,6 +14,7 @@
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import type { Signalement } from '#lib/api/index.ts';
 	import { createEventDispatcher } from 'svelte';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/** Les signalements en attente, tels que l'API les rend. */
 	export let signalements: Signalement[] = [];
@@ -32,7 +33,7 @@
 		on:click={() => (showModeration = !showModeration)}
 		aria-expanded={showModeration}
 	>
-		🚩 {signalements.length} signalement{signalements.length > 1 ? 's' : ''} à modérer
+		🚩 {$tn('{n} signalement à modérer', '{n} signalements à modérer', signalements.length)}
 		<span class="moderation-chevron">{showModeration ? '▲' : '▼'}</span>
 	</button>
 	{#if showModeration}
@@ -43,38 +44,38 @@
 						<span class="badge badge-blue">{sig.cible_type_label}</span>
 						<strong>« {sig.apercu}</strong>
 						{#if sig.auteur_cible}<span class="muted">
-								{SEPARATEUR.tiret}par {sig.auteur_cible}
+								{SEPARATEUR.tiret}{$t('par {auteur}', { auteur: sig.auteur_cible })}
 							</span>{/if}
 					</div>
 					<div class="moderation-motif">
-						Motif : {sig.motif}
-						<span class="muted">(signalé par {sig.signale_par})</span>
+						{$t('Motif : {motif}', { motif: sig.motif })}
+						<span class="muted">{$t('(signalé par {nom})', { nom: sig.signale_par })}</span>
 					</div>
 					<div class="moderation-actions">
 						<!--  Le lien est SERVI (`signalements._enrich`, #2861) : une affaire, une
 						      suite ou une réponse de l'assistant ne vit pas dans la Communauté. -->
 						{#if sig.lien}
-							<a class="btn btn-sm btn-outline" href={sig.lien}>Voir le contenu</a>
+							<a class="btn btn-sm btn-outline" href={sig.lien}>{$t('Voir le contenu')}</a>
 						{/if}
 						<button
 							class="btn btn-sm btn-outline"
 							on:click={() => dispatch('resoudre', { id: sig.id, decision: 'traite' })}
 						>
-							✓ Marquer traité
+							✓ {$t('Marquer traité')}
 						</button>
 						<button
 							class="btn btn-sm btn-outline"
 							on:click={() => dispatch('resoudre', { id: sig.id, decision: 'rejete' })}
 						>
-							Ignorer
+							{$t('Ignorer')}
 						</button>
 					</div>
 				</div>
 			{/each}
 			<p class="moderation-aide">
-				Pour retirer un contenu, utilisez le bouton 🗑️ sur le contenu concerné, puis marquez le
-				signalement « traité ». Les récidives se gèrent via Admin{SEPARATEUR.fleche}bannissement
-				Communauté.
+				{$t(
+					'Pour retirer un contenu, utilisez le bouton 🗑️ sur le contenu concerné, puis marquez le signalement « traité ». Les récidives se gèrent via Admin',
+				)}{SEPARATEUR.fleche}{$t('bannissement Communauté.')}
 			</p>
 		</div>
 	{/if}

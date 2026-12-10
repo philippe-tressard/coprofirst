@@ -22,15 +22,16 @@
 	import { lots as lotsApi, type LotPropose, type PropositionsLocation } from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { onMount } from 'svelte';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/** Appelé une fois le locataire rattaché : la page relit ses lots. */
 	export let onRattache: () => void = () => {};
 
 	type Nature = 'appartement' | 'cave' | 'parking';
 
-	const OUI_NON = [
-		{ val: 'oui', label: 'Oui' },
-		{ val: 'non', label: 'Non' },
+	$: OUI_NON = [
+		{ val: 'oui', label: $t('Oui') },
+		{ val: 'non', label: $t('Non') },
 	];
 
 	let propositions: PropositionsLocation | null = null;
@@ -50,7 +51,7 @@
 			propositions = await lotsApi.propositionsLocation();
 			for (const l of [...propositions.cave, ...propositions.parking]) coches[l.id] = true;
 		} catch (e) {
-			erreur = messageErreur(e, 'Impossible de lire les lots de votre propriétaire');
+			erreur = messageErreur(e, $t('Impossible de lire les lots de votre propriétaire'));
 		} finally {
 			chargement = false;
 		}
@@ -73,8 +74,8 @@
 		const vigik = l.acces.vigik ?? 0;
 		const tc = l.acces.telecommande ?? 0;
 		return [
-			vigik ? `${vigik} badge${vigik > 1 ? 's' : ''} Vigik` : '',
-			tc ? `${tc} télécommande${tc > 1 ? 's' : ''}` : '',
+			vigik ? $tn('{n} badge Vigik', '{n} badges Vigik', vigik) : '',
+			tc ? $tn('{n} télécommande', '{n} télécommandes', tc) : '',
 		]
 			.filter(Boolean)
 			.join(' · ');
@@ -83,12 +84,12 @@
 	function question(n: Nature): string {
 		if (n === 'appartement') {
 			return appartements.length === 1
-				? `Résidez-vous dans l’appartement ${numeroLot(appartements[0])} ?`
-				: 'Résidez-vous dans l’un de ces appartements ?';
+				? $t('Résidez-vous dans l’appartement {numero} ?', { numero: numeroLot(appartements[0]) })
+				: $t('Résidez-vous dans l’un de ces appartements ?');
 		}
 		return n === 'cave'
-			? 'Votre location comprend-elle une cave ?'
-			: 'Votre location comprend-elle une place de parking ?';
+			? $t('Votre location comprend-elle une cave ?')
+			: $t('Votre location comprend-elle une place de parking ?');
 	}
 
 	/** Les lots que les réponses désignent. */
@@ -109,10 +110,10 @@
 		enCours = true;
 		try {
 			await lotsApi.declarerLocation(retenus.map((l) => l.id));
-			toast('success', 'Vos lots et leurs badges vous sont rattachés');
+			toast('success', $t('Vos lots et leurs badges vous sont rattachés'));
 			onRattache();
 		} catch (e) {
-			toast('error', messageErreur(e, 'Impossible d’enregistrer vos réponses'));
+			toast('error', messageErreur(e, $t('Impossible d’enregistrer vos réponses')));
 		} finally {
 			enCours = false;
 		}
@@ -122,19 +123,24 @@
 <EtatListe compact {chargement} {erreur}>
 	{#if questions.length === 0}
 		<div class="empty-state">
-			<h3>Aucun bail actif</h3>
+			<h3>{$t('Aucun bail actif')}</h3>
 			<p>
-				Votre propriétaire doit vous rattacher depuis la section <strong>Gestion locative</strong> de
-				son espace.
+				{$t('Votre propriétaire doit vous rattacher depuis la section')}
+				<strong>{$t('Gestion locative')}</strong>
+				{$t('de son espace.')}
 			</p>
 		</div>
 	{:else}
-		<div class="lots-section-label">🏠 Votre location</div>
+		<div class="lots-section-label">🏠 {$t('Votre location')}</div>
 		<form class="card largeur-saisie questions" on:submit|preventDefault={enregistrer}>
 			<p class="aide">
-				D’après le fichier des lots du syndic, voici les lots de votre propriétaire{propositions?.proprietaire
-					? ` (${propositions.proprietaire})`
-					: ''}. Chaque « Oui » vous rattache au lot et vous remet ses badges.
+				{propositions?.proprietaire
+					? $t(
+							'D’après le fichier des lots du syndic, voici les lots de votre propriétaire ({proprietaire}).',
+							{ proprietaire: propositions.proprietaire },
+						)
+					: $t('D’après le fichier des lots du syndic, voici les lots de votre propriétaire.')}
+				{$t('Chaque « Oui » vous rattache au lot et vous remet ses badges.')}
 			</p>
 			{#each questions as n (n)}
 				<ChoixPastilles
@@ -154,7 +160,7 @@
 							bind:valeur={appartementChoisi}
 							tous={false}
 							radio="location-appartement-choisi"
-							libelle="Lequel ?"
+							libelle={$t('Lequel ?')}
 							libelleVisible
 							requis
 							defilante={false}
@@ -171,7 +177,9 @@
 						</div>
 					{/if}
 					{#if n === 'appartement' && appartements.length === 1 && libelleAcces(appartements[0])}
-						<p class="aide">Vous recevrez : {libelleAcces(appartements[0])}.</p>
+						<p class="aide">
+							{$t('Vous recevrez : {acces}.', { acces: libelleAcces(appartements[0]) })}
+						</p>
 					{/if}
 				{/if}
 			{/each}
@@ -181,11 +189,11 @@
 					class="btn btn-primary"
 					disabled={enCours || !complet || retenus.length === 0}
 				>
-					{enCours ? 'Enregistrement…' : 'Enregistrer'}
+					{enCours ? $t('Enregistrement…') : $t('Enregistrer')}
 				</button>
 			</div>
 			{#if complet && retenus.length === 0}
-				<p class="aide">Aucun lot n’est retenu : rien ne sera rattaché.</p>
+				<p class="aide">{$t('Aucun lot n’est retenu : rien ne sera rattaché.')}</p>
 			{/if}
 		</form>
 	{/if}
