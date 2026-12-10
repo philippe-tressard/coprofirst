@@ -17,7 +17,6 @@
 	import { designationDuLot } from '#lib/charges-lots.ts';
 	import { fmtDateShort as fmt } from '#lib/date.ts';
 	import { fmtNombre } from '#lib/utils.ts';
-	import IconeAction from '#lib/components/IconeAction.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
 	export let lots: MonLot[] = [];
@@ -143,7 +142,7 @@
 					title={$t('Modifier')}
 					on:click={() => onModifierLocataire(premierBail)}
 				>
-					<IconeAction icone="pencil" />
+					&#x270F;&#xFE0F;
 				</button>
 			</div>
 		</div>

@@ -333,7 +333,7 @@
 											aria-pressed={saisie?.id === objet.id}
 											on:click={() => ouvrirCorrection(objet)}
 										>
-											<IconeAction icone="pencil" />
+											&#x270F;&#xFE0F;
 										</button>
 										<button
 											type="button"

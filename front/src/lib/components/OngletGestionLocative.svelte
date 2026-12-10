@@ -41,7 +41,6 @@
 	import { bailVierge, nomLocataire } from '#lib/bail.ts';
 	import { confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
-	import IconeAction from '#lib/components/IconeAction.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 
 	//  Les routes viennent de la TABLE, jamais écrites ici (`lint:pages`).
@@ -300,7 +299,7 @@
 								title={$t('Modifier')}
 								on:click={() => ouvrirEditionLocataire(premierBail)}
 							>
-								<IconeAction icone="pencil" />
+								&#x270F;&#xFE0F;
 							</button>
 							<button class="btn btn-sm" on:click={() => ouvrirAccesBail(premierBail)}>
 								🔑 {$t('Accès')}
