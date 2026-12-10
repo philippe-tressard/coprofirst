@@ -30,6 +30,12 @@ les modèles et fausse à chaque envoi.
 
 Les **corps** HTML, eux, écrivent librement « — réf. {{ reference_copro }} » :
 c'est une phrase, pas le préambule d'un objet.
+
+## La version anglaise (#3298)
+
+Chaque modèle a sa traduction dans `seed/emails/en`, mêmes codes, mêmes variables et même
+squelette HTML (🔒 `test_courriels_anglais.py`). Elle vit dans le code, jamais en base :
+la langue servie et la règle du modèle réécrit sont dans `utils/email/langue_envoi`.
 """
 
 from app.seed.emails.comptes import MODELES as _COMPTES

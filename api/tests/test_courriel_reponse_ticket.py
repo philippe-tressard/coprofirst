@@ -233,10 +233,14 @@ def _sujets_a_numero() -> list[tuple[str, str]]:
     from jinja2 import ChainableUndefined, Environment
 
     from app.seed.emails import EMAIL_TEMPLATES
+    from app.seed.emails.en import MODELES_EN
 
     env = Environment(undefined=ChainableUndefined)
     rendus = []
-    for code, _libelle, sujet, *_ in EMAIL_TEMPLATES:
+    #  Les objets anglais aussi (#3298) : « Case #TK-… » se rattache comme « Affaire #TK-… ».
+    sujets = [(code, sujet) for code, _libelle, sujet, *_ in EMAIL_TEMPLATES]
+    sujets += [(f"{code} (en)", sujet) for code, (sujet, _corps) in MODELES_EN.items()]
+    for code, sujet in sujets:
         if "ticket.numero" in sujet:
             rendus.append(
                 (
@@ -269,4 +273,5 @@ def test_un_ancien_sujet_ticket_reste_reconnu():
     from app.utils.courriel_entrant import numero_dans_sujet
 
     assert numero_dans_sujet("Re: Ticket #TK-482910 — Fuite") == "TK-482910"
+    assert numero_dans_sujet("Re: Case #TK-482910 — Leak") == "TK-482910"
     assert numero_dans_sujet("Re: votre facture TK-482910") is None

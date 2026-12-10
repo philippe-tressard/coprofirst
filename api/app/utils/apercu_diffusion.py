@@ -154,8 +154,16 @@ def apercu_email(
     #  le nom du site, son URL et le pied — un aperçu qui les reconstruirait
     #  divergerait au premier changement de configuration.
     from app.utils.email import _contexte_rendu, composer_email
+    from app.utils.email.langue_envoi import langue_des_destinataires
 
     ctx, site_nom, site_url, footer = _contexte_rendu(session, contexte)
+    #  La langue de l'envoi, par la même règle (#3298) : les destinataires retenus et la
+    #  copie cachée — l'aperçu montre ce qui part, pas sa version française.
+    langue = langue_des_destinataires(
+        session,
+        [(uid, a) for uid, a in destinataires if a in retenus]
+        + ([(None, copie_auteur)] if copie_auteur else []),
+    )
     sujet, html = composer_email(
         modele,
         ctx,
@@ -163,6 +171,7 @@ def apercu_email(
         site_url=site_url,
         email_footer=footer,
         attachments=pieces_jointes or None,
+        langue=langue,
     )
     #  🔴 La copie à l'auteur est ANNONCÉE, pas seulement envoyée. Un aperçu qui
     #  tairait un destinataire montrerait moins que ce qui part — et c'est

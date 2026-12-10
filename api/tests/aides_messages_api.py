@@ -207,3 +207,121 @@ def arguments_des_portes() -> list[Detail]:
                 classe, texte = "dynamique", ast.unparse(expr)
             trouves.append(Detail(module.rel, noeud.lineno, classe, texte))
     return trouves
+
+
+#: Les portes de la cloche (`utils/cloche`) et les arguments qu'elles rédigent dans la langue
+#: du destinataire (#3298) ; `titre_notif` est le titre qu'un module passe à son aide d'envoi.
+PORTES_DE_LA_CLOCHE: frozenset[str] = frozenset({"sonner", "sonner_systeme"})
+CHAMPS_DE_LA_CLOCHE: frozenset[str] = frozenset({"titre", "corps", "titre_notif"})
+
+
+def _nom_appele(appel: ast.Call) -> str | None:
+    return getattr(appel.func, "id", getattr(appel.func, "attr", None))
+
+
+def _affectations(fonction: ast.AST) -> dict[str, list[ast.expr]]:
+    """Les valeurs qu'une fonction donne à chacun de ses noms (`notif_titre = "…"`)."""
+    valeurs: dict[str, list[ast.expr]] = {}
+    for noeud in ast.walk(fonction):
+        if isinstance(noeud, ast.Assign):
+            for cible in noeud.targets:
+                if isinstance(cible, ast.Name):
+                    valeurs.setdefault(cible.id, []).append(noeud.value)
+        elif isinstance(noeud, ast.AnnAssign) and isinstance(noeud.target, ast.Name):
+            if noeud.value is not None:
+                valeurs.setdefault(noeud.target.id, []).append(noeud.value)
+    return valeurs
+
+
+def _branches(
+    expr: ast.expr, valeurs: dict[str, list[ast.expr]], vus=frozenset()
+) -> list[ast.expr]:
+    """Les valeurs possibles d'une expression : `a or b`, `a if c else b`, et un nom local
+    suivi jusqu'à ce qu'on lui a affecté dans la fonction."""
+    if isinstance(expr, ast.BoolOp):
+        return [v for valeur in expr.values for v in _branches(valeur, valeurs, vus)]
+    if isinstance(expr, ast.IfExp):
+        return _branches(expr.body, valeurs, vus) + _branches(expr.orelse, valeurs, vus)
+    if isinstance(expr, ast.Name) and expr.id in valeurs and expr.id not in vus:
+        return [
+            v for valeur in valeurs[expr.id] for v in _branches(valeur, valeurs, vus | {expr.id})
+        ]
+    return [expr]
+
+
+def _parametres(fonction) -> list[str]:
+    """Les paramètres d'une fonction, positionnels puis nommés seulement (`*, titre_notif`)."""
+    return [a.arg for a in fonction.args.args + fonction.args.kwonlyargs]
+
+
+def _fonctions(arbre: ast.AST):
+    return [n for n in ast.walk(arbre) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+
+
+def _relais() -> dict[str, dict[str, int]]:
+    """Les fonctions qui passent un de leurs PARAMÈTRES à la cloche comme titre ou corps :
+    `nom → {paramètre: rang}`. Leurs appelants écrivent le texte (`prevenir_gestionnaire`)."""
+    relais: dict[str, dict[str, int]] = {}
+    for module in modules_app():
+        for fonction in _fonctions(module.arbre):
+            parametres = _parametres(fonction)
+            for appel in ast.walk(fonction):
+                if not isinstance(appel, ast.Call) or _nom_appele(appel) not in PORTES_DE_LA_CLOCHE:
+                    continue
+                for mot in appel.keywords:
+                    if mot.arg not in CHAMPS_DE_LA_CLOCHE:
+                        continue
+                    for branche in _branches(mot.value, {}):
+                        if isinstance(branche, ast.Name) and branche.id in parametres:
+                            relais.setdefault(fonction.name, {})[branche.id] = parametres.index(
+                                branche.id
+                            )
+    return relais
+
+
+def textes_de_la_cloche() -> list[Detail]:
+    """Chaque titre et corps passé à la cloche dans `app/`, classé comme un `detail`.
+
+    Lus : les arguments de `sonner`/`sonner_systeme` ; tout `titre_notif=` (le titre qu'un
+    module prépare pour son aide d'envoi) ; les arguments des RELAIS, fonctions qui passent
+    leur paramètre à la cloche. Un nom local se suit jusqu'à ce que la fonction lui affecte.
+    Ce qui reste un nom (un paramètre, une constante d'un autre module) est `dynamique`.
+    """
+    relais = _relais()
+    trouves: list[Detail] = []
+    for module in modules_app():
+        for fonction in _fonctions(module.arbre):
+            valeurs = _affectations(fonction)
+            for appel in ast.walk(fonction):
+                if not isinstance(appel, ast.Call):
+                    continue
+                nom = _nom_appele(appel)
+                exprs: list[ast.expr] = []
+                for mot in appel.keywords:
+                    if mot.arg == "titre_notif" or (
+                        mot.arg in CHAMPS_DE_LA_CLOCHE and nom in PORTES_DE_LA_CLOCHE
+                    ):
+                        exprs.append(mot.value)
+                    elif nom in relais and mot.arg in relais[nom]:
+                        exprs.append(mot.value)
+                if nom in relais:
+                    exprs += [appel.args[r] for r in relais[nom].values() if r < len(appel.args)]
+                for expr in exprs:
+                    if (
+                        nom in relais
+                        and isinstance(expr, ast.Name)
+                        and expr.id in _parametres(fonction)
+                    ):
+                        continue  #  un relais qui relaie : ses appelants sont lus
+                    for branche in _branches(expr, valeurs):
+                        if (
+                            nom in PORTES_DE_LA_CLOCHE
+                            and isinstance(branche, ast.Name)
+                            and branche.id in _parametres(fonction)
+                            and fonction.name in relais
+                        ):
+                            continue  #  le paramètre d'un relais : lu chez ses appelants
+                        nature, texte = _classer(module.rel, branche)
+                        trouves.append(Detail(module.rel, appel.lineno, nature, texte))
+    #  Un appel imbriqué dans deux fonctions (une fonction locale) est vu deux fois.
+    return sorted(set(trouves), key=lambda d: (d.rel, d.ligne, d.texte))

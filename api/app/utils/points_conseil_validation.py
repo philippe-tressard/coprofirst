@@ -63,6 +63,7 @@ from fastapi import HTTPException
 from markupsafe import Markup
 from sqlmodel import Session, col, select
 
+from app.utils.email.langue_envoi import selon_langue
 from app.auth.adresse_compte import normaliser_adresse
 from app.auth.empreinte_jeton import empreinte
 from app.models.core import Utilisateur
@@ -193,7 +194,7 @@ def _contexte_courriel(session: Session, point: PointConseil, user: Utilisateur)
     revision = revision_du_document(point, [c for _, c in cr.abordees])
     return {
         "point": {
-            "date": datetime_longue(point.debut),
+            "date": selon_langue(datetime_longue, point.debut),
             "lieu": ou_du_point(point),
             "presents": ", ".join(nom_present(p) for p in cr.presents),
         },
@@ -209,8 +210,9 @@ def _contexte_courriel(session: Session, point: PointConseil, user: Utilisateur)
             for a, c in cr.abordees
         ],
         "non_traitees": ", ".join(f"{a.numero} {a.titre}" for a in cr.non_traitees),
-        "echeance": date_longue(
-            horloge.jour_civil(horloge.maintenant() + timedelta(days=DELAI_VALIDATION_JOURS))
+        "echeance": selon_langue(
+            date_longue,
+            horloge.jour_civil(horloge.maintenant() + timedelta(days=DELAI_VALIDATION_JOURS)),
         ),
     }
 

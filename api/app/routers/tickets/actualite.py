@@ -41,6 +41,7 @@ from app.utils.recuperer import ou_rien
 from app.models.documents import Document
 from app.utils.config_site import config_site
 from app.utils.dates_fr import datetime_longue_paris as _fmt_paris
+from app.utils.email.langue_envoi import selon_langue
 from app.utils.fichiers import chemins_locaux
 from app.utils.liens import adresse_du_site, lien_ticket, nom_site
 from app.utils.noms import contexte_personne, nom_auteur
@@ -116,7 +117,7 @@ def _historique(session: Session, ticket: Ticket, *, sauf_derniere: bool) -> lis
         lignes.append(
             {
                 "auteur_nom": nom_auteur(auteur, e.auteur_qualite),
-                "date": _fmt_paris(e.cree_le),
+                "date": selon_langue(_fmt_paris, e.cree_le),
                 "contenu": e.contenu,
             }
         )
@@ -170,8 +171,8 @@ def contexte_actualite(
         "app": {"url": adresse_du_site()},
         "is_commentaire": est_commentaire,
         "commentaire": commentaire or "",
-        "date_commentaire": _fmt_paris(horloge.maintenant()),
-        "date_publication": _fmt_paris(ticket.cree_le),
+        "date_commentaire": selon_langue(_fmt_paris, horloge.maintenant()),
+        "date_publication": selon_langue(_fmt_paris, ticket.cree_le),
         "evolutions": _historique(session, ticket, sauf_derniere=est_commentaire)
         if ticket.id
         else [],

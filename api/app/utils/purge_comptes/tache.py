@@ -30,6 +30,7 @@ from typing import Callable, Optional
 
 from sqlmodel import Session, select
 
+from app.utils.email.langue_envoi import selon_langue
 from app.models.core import Utilisateur
 from app.utils import horloge
 from app.utils.dates_fr import date_longue
@@ -81,10 +82,12 @@ def _avertir(session: Session, user: Utilisateur, maintenant: datetime, envoyer:
     """Envoie l'avertissement ; n'enregistre sa date QUE s'il est parti."""
     contexte = {
         "destinataire": contexte_personne(user),
-        "date_suppression": date_longue(
-            horloge.jour_civil(maintenant + regles.DELAI_AVANT_SUPPRESSION)
+        "date_suppression": selon_langue(
+            date_longue, horloge.jour_civil(maintenant + regles.DELAI_AVANT_SUPPRESSION)
         ),
-        "derniere_activite": date_longue(horloge.jour_civil(regles.date_de_reference(user))),
+        "derniere_activite": selon_langue(
+            date_longue, horloge.jour_civil(regles.date_de_reference(user))
+        ),
     }
     try:
         parti = envoyer(session, user, contexte)
