@@ -71,6 +71,7 @@
 		renommerFichier,
 		separerFichiers,
 	} from '#lib/fichiers.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let urls: string[] = [];
 	export let max = MAX_FICHIERS;
@@ -85,9 +86,11 @@
 		accept ?? { photos: ACCEPT_PHOTOS, documents: ACCEPT_DOCUMENTS, mixte: ACCEPT_FICHIERS }[mode];
 	$: libelle =
 		label ??
-		{ photos: 'Ajouter des photos', documents: 'Ajouter un document', mixte: 'Ajouter un fichier' }[
-			mode
-		];
+		{
+			photos: $t('Ajouter des photos'),
+			documents: $t('Ajouter un document'),
+			mixte: $t('Ajouter un fichier'),
+		}[mode];
 	export let id: string | undefined = undefined;
 	export let disabled = false;
 	export let readonly = false;
@@ -163,7 +166,11 @@
 	//  ordinaire (`standards/02` §2), en trois mots.
 	$: _titre =
 		titre ??
-		(_nature === 'photos' ? 'Photos' : _nature === 'documents' ? 'Documents' : 'Pièces jointes');
+		(_nature === 'photos'
+			? $t('Photos')
+			: _nature === 'documents'
+				? $t('Documents')
+				: $t('Pièces jointes'));
 	//  🔴 Les types annoncés se LISENT dans `#lib/fichiers`, à côté des `ACCEPT_*`
 	//  qu'ils décrivent. Ils étaient récités ICI, sous un commentaire qui
 	//  affirmait le contraire — et le mode MIXTE annonçait donc « PDF, Word,
@@ -172,7 +179,9 @@
 	//
 	//  En aide grise sous le bouton, et non dans l'intitulé, qui est devenu le
 	//  titre de section (`SectionFormulaire`).
-	$: _types = types ?? LIBELLE_TYPES[_nature as keyof typeof LIBELLE_TYPES] ?? '';
+	//  La liste des types de `#lib/fichiers` se traduit au rendu ; celle d'un appelant arrive traduite.
+	$: typesTable = LIBELLE_TYPES[_nature as keyof typeof LIBELLE_TYPES];
+	$: _types = types ?? (typesTable ? $t(typesTable) : '');
 
 	const dispatch = createEventDispatcher<{ change: string[] }>();
 
@@ -261,7 +270,7 @@
 			libelleFichier = '';
 			dispatch('change', urls);
 		} catch (err) {
-			toast('error', messageErreur(err, "Erreur lors de l'envoi du document"));
+			toast('error', messageErreur(err, $t("Erreur lors de l'envoi du document")));
 		} finally {
 			envoi = false;
 		}
@@ -278,7 +287,7 @@
 			urls = Array.isArray(maj) ? maj : urls.filter((u) => u !== p.cle);
 			dispatch('change', urls);
 		} catch (err) {
-			toast('error', messageErreur(err, 'Erreur lors de la suppression'));
+			toast('error', messageErreur(err, $t('Erreur lors de la suppression')));
 		}
 	}
 </script>
@@ -295,8 +304,8 @@
 						<button
 							type="button"
 							class="photo-retirer"
-							title="Retirer cette photo"
-							aria-label="Retirer {p.nom}"
+							title={$t('Retirer cette photo')}
+							aria-label={$t('Retirer {nom}', { nom: p.nom })}
 							on:click={() => retirer(p)}
 						>
 							×
@@ -329,7 +338,7 @@
 				class="btn btn-sm btn-outline fichiers-ajout"
 				class:disabled={complet || envoi || disabled}
 			>
-				{envoi ? '⏳ Envoi…' : `\u{1F4CE} ${libelle}`}
+				{envoi ? `⏳ ${$t('Envoi…')}` : `📎 ${libelle}`}
 				<input
 					{id}
 					type="file"
@@ -355,10 +364,10 @@
 				<input
 					type="text"
 					class="fichiers-libelle"
-					aria-label="Libellé du document"
+					aria-label={$t('Libellé du document')}
 					bind:value={libelleFichier}
 					disabled={envoi || disabled}
-					placeholder="Nom du document qui se substituera au nom du fichier (optionnel)"
+					placeholder={$t('Nom du document qui se substituera au nom du fichier (optionnel)')}
 				/>
 			{/if}
 		</div>

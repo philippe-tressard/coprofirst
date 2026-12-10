@@ -22,6 +22,7 @@
 	 * autre rendu passe par une prop, jamais par une seconde table.
 	 */
 	import { BADGE_STATUT_BAIL, LIBELLE_STATUT_BAIL } from '#lib/bail.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** L'état du bail — la valeur brute de l'API. */
 	export let statut: string | null | undefined;
@@ -32,5 +33,5 @@
 <!--  Repli gris + valeur brute : un état inconnu doit se VOIR, pas s'effacer.
       C'est la même règle que `libelleRole()` côté `#lib/roles`.  -->
 <Badge {compact} teinte={BADGE_STATUT_BAIL[statut ?? ''] ?? 'badge-gray'}>
-	{LIBELLE_STATUT_BAIL[statut ?? ''] ?? statut ?? '—'}
+	{LIBELLE_STATUT_BAIL[statut ?? ''] ? $t(LIBELLE_STATUT_BAIL[statut ?? '']) : (statut ?? '—')}
 </Badge>

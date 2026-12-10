@@ -41,6 +41,7 @@
 	import { richEmpty } from '#lib/publications.ts';
 	import { isAdmin, estModerateur } from '#lib/stores/auth.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	let etat: EtatReglement | null = null;
 	let questions: QuestionReglement[] = [];
@@ -95,13 +96,15 @@
 
 	async function supprimerQuestion(q: QuestionReglement) {
 		const dansLaFaq = q.faq_item_id
-			? " L'entrée de FAQ publiée à partir de cette réponse reste, et se retire depuis la FAQ."
+			? ` ${$t("L'entrée de FAQ publiée à partir de cette réponse reste, et se retire depuis la FAQ.")}`
 			: '';
 		if (
 			!(await confirmer({
-				titre: `Supprimer la question « ${q.question} » ?`,
-				message: `La question et sa réponse sont effacées de l'historique, et une nouvelle question identique sera refacturée.${dansLaFaq}`,
-				libelleConfirmer: 'Supprimer',
+				titre: $t('Supprimer la question « {question} » ?', { question: q.question }),
+				message: `${$t(
+					"La question et sa réponse sont effacées de l'historique, et une nouvelle question identique sera refacturée.",
+				)}${dansLaFaq}`,
+				libelleConfirmer: $t('Supprimer'),
 				danger: true,
 			}))
 		)
@@ -111,7 +114,7 @@
 			questions = questions.filter((x) => x.id !== q.id);
 			if (ouvert === q.id) ouvert = null;
 			if (publication === q.id) publication = null;
-			toast('success', 'Question supprimée.');
+			toast('success', $t('Question supprimée.'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		}
@@ -136,7 +139,7 @@
 	async function publier(q: QuestionReglement) {
 		const categorie = categorieSaisie(formFaq);
 		if (!formFaq.question.trim() || richEmpty(formFaq.reponse) || !categorie) {
-			toast('error', 'Question, catégorie et réponse sont obligatoires.');
+			toast('error', $t('Question, catégorie et réponse sont obligatoires.'));
 			return;
 		}
 		enregistrementFaq = true;
@@ -148,7 +151,7 @@
 			});
 			questions = questions.map((x) => (x.id === maj.id ? maj : x));
 			publication = null;
-			toast('success', 'Réponse publiée dans la FAQ.');
+			toast('success', $t('Réponse publiée dans la FAQ.'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		} finally {
@@ -161,13 +164,15 @@
       le 11/10/2026 : le conseil ne répond pas à sa place, un juriste ou le syndic si. -->
 <EncartAvertissement>
 	{#if $estModerateur}
-		Les réponses sont un <strong>avis indicatif</strong>, rédigé par l'assistant d'après le texte de
-		travail joint ici : il ne se substitue pas aux actes authentiques, qui seuls font foi.
-		Relisez-le{SEPARATEUR.tiret}et vérifiez les extraits signalés ⚠️{SEPARATEUR.tiret}avant de le
-		relayer.
+		{$t('Les réponses sont un')} <strong>{$t('avis indicatif')}</strong>{$t(
+			", rédigé par l'assistant d'après le texte de travail joint ici : il ne se substitue pas aux actes authentiques, qui seuls font foi. Relisez-le",
+		)}{SEPARATEUR.tiret}{$t('et vérifiez les extraits signalés ⚠️')}{SEPARATEUR.tiret}{$t(
+			'avant de le relayer.',
+		)}
 	{:else}
-		Les réponses sont un <strong>avis indicatif</strong> : seuls les actes authentiques font foi. En cas
-		de doute, interrogez un juriste ou le syndic.
+		{$t('Les réponses sont un')} <strong>{$t('avis indicatif')}</strong>{$t(
+			' : seuls les actes authentiques font foi. En cas de doute, interrogez un juriste ou le syndic.',
+		)}
 	{/if}
 </EncartAvertissement>
 
@@ -179,31 +184,33 @@
 		{/if}
 
 		<section class="card config-section">
-			<h3 class="config-section-title">Votre question</h3>
+			<h3 class="config-section-title">{$t('Votre question')}</h3>
 			<form on:submit|preventDefault={poser}>
 				<label class="field">
-					<span>Question<EtoileRequis vide={!question.trim()} /></span><textarea
+					<span>{$t('Question')}<EtoileRequis vide={!question.trim()} /></span><textarea
 						rows="3"
 						maxlength="2000"
 						bind:value={question}
-						placeholder="Ex. : Un copropriétaire peut-il installer une climatisation sur son balcon ?"
-					></textarea>
+						placeholder={$t(
+							'Ex. : Un copropriétaire peut-il installer une climatisation sur son balcon ?',
+						)}></textarea>
 				</label>
 				{#if !etat.disponible}
 					<EncartAvertissement compact>
 						{#if $estModerateur}
-							L'assistant n'est pas activé pour cet usage : Admin › Assistant IA › « Question au
-							règlement de copropriété ».
+							{$t(
+								"L'assistant n'est pas activé pour cet usage : Admin › Assistant IA › « Question au règlement de copropriété ».",
+							)}
 						{:else}
-							L'assistant ne répond pas pour le moment : réessayez plus tard.
+							{$t("L'assistant ne répond pas pour le moment : réessayez plus tard.")}
 						{/if}
 					</EncartAvertissement>
 				{:else if !etat.texte_disponible}
 					<EncartAvertissement compact>
 						{#if $isAdmin}
-							Aucun fichier Markdown n'est joint : joignez le texte du règlement ci-dessus.
+							{$t("Aucun fichier Markdown n'est joint : joignez le texte du règlement ci-dessus.")}
 						{:else}
-							Le texte du règlement n'est pas encore à la disposition de l'assistant.
+							{$t("Le texte du règlement n'est pas encore à la disposition de l'assistant.")}
 						{/if}
 					</EncartAvertissement>
 				{/if}
@@ -215,25 +222,29 @@
 						aria-busy={envoi}
 					>
 						<IconeIA enCours={envoi} />
-						{envoi ? 'Lecture du règlement…' : 'Poser la question'}
+						{envoi ? $t('Lecture du règlement…') : $t('Poser la question')}
 					</button>
 				</div>
 				{#if envoi}
 					<p class="aide">
-						L'assistant lit tout le règlement avant de répondre : comptez jusqu'à deux minutes.
+						{$t(
+							"L'assistant lit tout le règlement avant de répondre : comptez jusqu'à deux minutes.",
+						)}
 					</p>
 				{/if}
 			</form>
 		</section>
 	{/if}
 
-	<h3 class="titre-historique">{$estModerateur ? 'Questions posées' : 'Vos questions'}</h3>
+	<h3 class="titre-historique">{$estModerateur ? $t('Questions posées') : $t('Vos questions')}</h3>
 	<EtatListe
 		vide={questions.length === 0}
-		titreVide="Aucune question posée"
+		titreVide={$t('Aucune question posée')}
 		messageVide={$estModerateur
-			? "Les réponses de l'assistant s'afficheront ici."
-			: "Les réponses de l'assistant s'afficheront ici. Vous seul et le conseil syndical les lisez."}
+			? $t("Les réponses de l'assistant s'afficheront ici.")
+			: $t(
+					"Les réponses de l'assistant s'afficheront ici. Vous seul et le conseil syndical les lisez.",
+				)}
 	>
 		{#each questions as q (q.id)}
 			<CarteQuestionReglement
@@ -251,8 +262,9 @@
 					<!--  Une entrée de FAQ ne porte aucun auteur ; la question, elle, peut
 					      le désigner (11/10/2026 — « en anonymisant l'auteur »). -->
 					<p class="aide">
-						Retirez de la question et de la réponse tout ce qui désignerait qui l'a posée : nom,
-						lot, étage, situation personnelle.
+						{$t(
+							"Retirez de la question et de la réponse tout ce qui désignerait qui l'a posée : nom, lot, étage, situation personnelle.",
+						)}
 					</p>
 					<FormulaireFaq
 						bind:form={formFaq}

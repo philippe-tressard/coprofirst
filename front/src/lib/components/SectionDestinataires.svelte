@@ -42,6 +42,7 @@
 	import { SECTIONS_LIBELLE } from '#lib/entites/types.ts';
 	import type { NatureLue } from '#lib/lecture-ticket.ts';
 	import { apercuLecture } from '#lib/apercu-lecture.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Préfixe des identifiants — l'écran en ouvre parfois plusieurs à la fois. */
 	export let idPrefixe: string;
@@ -69,7 +70,7 @@
 	 *
 	 *   Il n'invente rien : `concerneTousLesResidents` est la fonction qu'emploie
 	 *   déjà le sélecteur lui-même. */
-	$: badge = concerneTousLesResidents(destinataires) ? LIBELLE_TOUS : '';
+	$: badge = concerneTousLesResidents(destinataires) ? $t(LIBELLE_TOUS) : '';
 	/** Le motif d'extinction de la section, ou `''` (`inactivePour`, #1191). */
 	export let inactive = '';
 
@@ -173,7 +174,9 @@
 				value={destinataires.length ? destinataires : defautConcerne ? [] : defaut}
 				titre=""
 				concerne={lecture || parDefaut
-					? `Résident concerné${concerne ? ` : ${concerne}` : ''}`
+					? concerne
+						? $t('Résident concerné : {nom}', { nom: concerne })
+						: $t('Résident concerné')
 					: null}
 				{concerneActif}
 				on:change={choisir}

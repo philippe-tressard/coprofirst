@@ -16,6 +16,7 @@
 	import { partiesDate } from '#lib/date.ts';
 	import { lienTicket } from '#lib/tickets.ts';
 	import type { FluxSante } from '#lib/api/index.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let sante: FluxSante;
 	/** Anime l'apparition, comme les autres sections de la page. */
@@ -33,7 +34,7 @@
       `::after` étendu — le motif dit « lien étiré » —, et un compteur qui porte
       une adresse passe au-dessus (`z-index`). Rien ne bouge à l'œil ; ce qui
       change est la cible sous le doigt. -->
-<nav class="quick-nav section-reveal" class:section-visible={ready} aria-label="Raccourcis">
+<nav class="quick-nav section-reveal" class:section-visible={ready} aria-label={$t('Raccourcis')}>
 	{#each visibles as r (r.id)}
 		{@const rdv = r.agenda?.(sante)}
 		{@const jour = partiesDate(rdv?.debut)}
@@ -45,7 +46,12 @@
 				<a
 					href={lienTicket(rdv.id)}
 					class="quick-pill quick-pill-agenda"
-					aria-label="Prochain rendez-vous : {rdv.titre}, le {jour.jour} {jour.mois} {jour.annee}"
+					aria-label={$t('Prochain rendez-vous : {titre}, le {jour} {mois} {annee}', {
+						titre: rdv.titre,
+						jour: jour.jour,
+						mois: jour.mois,
+						annee: jour.annee,
+					})}
 				>
 					<span class="quick-date" aria-hidden="true">
 						<span class="quick-date-jour">{jour.jour}</span><span class="quick-date-mois">
@@ -63,7 +69,7 @@
 			>
 				<a href={r.href} class="quick-pill-cible">
 					<Icon name={r.icone} size={14} />
-					{r.libelle}
+					{$t(r.libelle)}
 				</a>
 				{#each r.compteurs(sante) as c (c)}
 					{#if c.valeur > 0}
@@ -74,7 +80,7 @@
 								class:quick-count-urgent={c.ton === 'urgent'}
 								class:quick-count-orange={c.ton === 'orange'}
 							>
-								{c.libelle ? c.libelle(c.valeur) : c.valeur}
+								{c.libelle ? c.libelle(c.valeur, $tn) : c.valeur}
 							</a>
 						{:else}
 							<span
@@ -82,7 +88,7 @@
 								class:quick-count-urgent={c.ton === 'urgent'}
 								class:quick-count-orange={c.ton === 'orange'}
 							>
-								{c.libelle ? c.libelle(c.valeur) : c.valeur}
+								{c.libelle ? c.libelle(c.valeur, $tn) : c.valeur}
 							</span>
 						{/if}
 					{/if}

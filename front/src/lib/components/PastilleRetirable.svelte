@@ -12,12 +12,15 @@
   v2.67.11, reproduite trois fois le 19/08/2026.
 -->
 <script lang="ts">
+	import { t } from '#lib/i18n/index.ts';
+
 	/**  Ce qui se lit d'un coup d'œil, en tête et en gris : « PDF », « TK-12 ». */
 	export let prefixe: string;
 	export let nom: string;
 	export let readonly = false;
-	/**  Le titre de la croix — « Retirer ce document », « Retirer ce lien ». */
-	export let aideRetirer = 'Retirer';
+	/**  Le titre de la croix — « Retirer ce document », « Retirer ce lien ». Sans lui,
+	 *   « Retirer », traduit au rendu (#3300). */
+	export let aideRetirer: string | undefined = undefined;
 </script>
 
 <span class="pastille-retirable">
@@ -27,8 +30,8 @@
 		<button
 			type="button"
 			class="pastille-retirer"
-			title={aideRetirer}
-			aria-label="Retirer {nom}"
+			title={aideRetirer ?? $t('Retirer')}
+			aria-label={$t('Retirer {nom}', { nom })}
 			on:click
 		>
 			×

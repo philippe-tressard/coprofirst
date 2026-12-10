@@ -35,6 +35,7 @@
 		choixAccord,
 		merciPour,
 	} from '#lib/avis.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	const dispatch = createEventDispatcher<{ cree: Avis; modifie: Avis; annule: void }>();
 
@@ -72,11 +73,11 @@
 		try {
 			if (avis) {
 				const maj = await avisApi.modifier(avis.id, saisie);
-				toast('success', merciPour(maj));
+				toast('success', merciPour(maj, $t));
 				dispatch('modifie', maj);
 			} else {
 				const cree = await avisApi.create(saisie);
-				toast('success', merciPour(cree));
+				toast('success', merciPour(cree, $t));
 				dispatch('cree', cree);
 			}
 		} catch (e) {
@@ -92,27 +93,29 @@
 		<SectionTitre
 			id="{id}-titre"
 			bind:valeur={titre}
-			placeholder="Ex. Enfin une résidence où l'on sait ce qui se passe"
+			placeholder={$t("Ex. Enfin une résidence où l'on sait ce qui se passe")}
 		/>
 
 		{#if sectionPresente(AVIS, etat, 'nature')}
-			<SectionFormulaire titre="Note" requis rempli={note > 0}>
+			<SectionFormulaire titre={$t('Note')} requis rempli={note > 0}>
 				<NoteEtoiles saisie bind:note />
 				<p class="aide">
-					Votre avis se lit de vous et du conseil syndical. À partir de 4 étoiles, vous pourrez
-					accepter qu'il se lise de tous.
+					{$t(
+						"Votre avis se lit de vous et du conseil syndical. À partir de 4 étoiles, vous pourrez accepter qu'il se lise de tous.",
+					)}
 				</p>
 				{#if avecRemarque}
 					<div class="field remarque">
 						<label for="{id}-remarque">
-							<span>Ce qui vous a manqué<EtoileRequis vide={!remarque.trim()} /></span>
+							<span>{$t('Ce qui vous a manqué')}<EtoileRequis vide={!remarque.trim()} /></span>
 						</label>
 						<textarea
 							id="{id}-remarque"
 							rows="3"
 							bind:value={remarque}
-							placeholder="Dites-nous ce qui ne va pas : c'est ce qui fait progresser le site."
-						></textarea>
+							placeholder={$t(
+								"Dites-nous ce qui ne va pas : c'est ce qui fait progresser le site.",
+							)}></textarea>
 					</div>
 				{/if}
 			</SectionFormulaire>
@@ -124,28 +127,30 @@
 			avecDescription={sectionPresente(AVIS, etat, 'description')}
 			descriptionRequise
 			bind:description
-			descriptionPlaceholder="Ce que l'application vous apporte, ce que vous aimeriez y trouver…"
+			descriptionPlaceholder={$t(
+				"Ce que l'application vous apporte, ce que vous aimeriez y trouver…",
+			)}
 		/>
 
 		{#if avecAccord && sectionPresente(AVIS, etat, 'diffusion')}
 			<SectionFormulaire
-				titre="Diffusion sur coprofirst.fr"
+				titre={$t('Diffusion sur coprofirst.fr')}
 				requis
 				rempli={accord !== ''}
 				idTitre="{id}-publication"
 			>
 				<p class="aide">
-					Avec votre accord, votre avis se lira aussi de tous les comptes de la résidence, et votre
-					témoignage aidera d'autres copropriétés à découvrir l'application. Seuls votre prénom,
-					l'initiale de votre nom et votre rôle seraient affichés sur coprofirst.fr, et vous pourrez
-					revenir sur votre choix à tout moment depuis cet écran. Que vous répondiez oui ou non,
-					votre avis compte tout autant pour nous.
+					{$t(
+						"Avec votre accord, votre avis se lira aussi de tous les comptes de la résidence, et votre témoignage aidera d'autres copropriétés à découvrir l'application. Seuls votre prénom, l'initiale de votre nom et votre rôle seraient affichés sur coprofirst.fr, et vous pourrez revenir sur votre choix à tout moment depuis cet écran. Que vous répondiez oui ou non, votre avis compte tout autant pour nous.",
+					)}
 				</p>
 				<ChoixPastilles
-					options={OPTIONS_ACCORD}
+					options={OPTIONS_ACCORD.map((o) => ({ ...o, label: $t(o.label) }))}
 					bind:valeur={accord}
 					tous={false}
-					libelle="Acceptez-vous que cet avis soit lu de tous et publié sur {VITRINE} ?"
+					libelle={$t('Acceptez-vous que cet avis soit lu de tous et publié sur {vitrine} ?', {
+						vitrine: VITRINE,
+					})}
 					libelleVisible
 					radio="{id}-accord"
 					defilante={false}
@@ -162,7 +167,7 @@
 	<CadreFormulaire
 		edition={modeEdition}
 		encadre={!modeEdition}
-		titre={modeEdition ? AVIS.libelleModifier : AVIS.libelleNouveau}
+		titre={modeEdition ? $t(AVIS.libelleModifier) : $t(AVIS.libelleNouveau)}
 	>
 		{@render corps()}
 	</CadreFormulaire>

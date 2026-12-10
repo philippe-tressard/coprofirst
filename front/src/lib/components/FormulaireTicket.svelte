@@ -88,6 +88,7 @@
 		sectionsInactives,
 		chargeApercu,
 		erreurDeSaisie,
+		aidesDeSaisie,
 		type SaisieAffaire,
 	} from '#lib/formulaire-affaire.ts';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
@@ -95,6 +96,7 @@
 	import { comparerParNom, type Nommable } from '#lib/noms.ts';
 	import { nomCopie, saisieDepuis, type ResidentProposable } from '#lib/saisi-pour.ts';
 	import AlerteEnvoiUrgent from '#lib/components/AlerteEnvoiUrgent.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/**  L'affaire à MODIFIER, avec ses valeurs déjà saisies. `null` (défaut) =
 	 *   création. Le mode ne change pas pendant la vie du composant : l'appelant le
@@ -268,11 +270,11 @@
 	//  de numéro ; une affaire suivie le garde, c'est ce qui la distingue.
 	$: titreBoite = !modeEdition
 		? actualite
-			? PUBLICATION.libelleNouveau
-			: TICKET.libelleNouveau
+			? $t(PUBLICATION.libelleNouveau)
+			: $t(TICKET.libelleNouveau)
 		: estActualiteAvant
-			? PUBLICATION.libelleModifier
-			: `${TICKET.libelleModifier} #${ticket?.numero ?? ''}`;
+			? $t(PUBLICATION.libelleModifier)
+			: `${$t(TICKET.libelleModifier)} #${ticket?.numero ?? ''}`;
 	const estActualiteAvant = natureDe(ticket?.categorie ?? '') === 'actualite';
 	//  « Actualité » est réservée au conseil. Son AUTEUR peut la corriger
 	//  (`peut_editer`), mais pas la convertir : c'est un geste de modération, et
@@ -285,7 +287,7 @@
 
 	/** Contrôles de saisie — communs à la soumission directe et à l'aperçu. */
 	function saisieValide(): boolean {
-		error = erreurDeSaisie(saisie, $estModerateur);
+		error = erreurDeSaisie(saisie, $estModerateur, $t);
 		return !error;
 	}
 
@@ -303,29 +305,31 @@
 		const contexte = { creation: !modeEdition, estCS: $estModerateur };
 		//  🔴 Ce qu'une correction EFFACE (23/09/2026) et QUI LIRA l'affaire et tout
 		//  son fil (29/09/2026) : dit avant, rien ne part sans accord.
-		const alerte = ticket && (await alerteCorrection(ticket, saisie));
-		if (alerte && !(await confirmer({ ...alerte, libelleConfirmer: 'Enregistrer' }))) return;
+		const alerte = ticket && (await alerteCorrection(ticket, saisie, $t));
+		if (alerte && !(await confirmer({ ...alerte, libelleConfirmer: $t('Enregistrer') }))) return;
 		const demande = ticket ? await demanderFusion(ticket, statut) : SANS_FUSION; // à la clôture (#1704)
 		if (demande === null) return;
 		loading = true;
 		try {
 			const charge = chargeUtileAffaire(saisie, contexte);
+			const objet = actualite ? PUBLICATION : TICKET;
 			if (ticket) {
 				const maj = await ticketsApi.update(ticket.id, { ...charge, ...demande });
-				toast('success', `${actualite ? PUBLICATION.libelle : TICKET.libelle} modifiée`);
+				toast('success', $t('{objet} modifiée', { objet: $t(objet.libelle) }));
 				dispatch('modifie', maj);
 				return;
 			}
-			const t = await ticketsApi.create(charge);
+			const cree = await ticketsApi.create(charge);
+			const nomme = { objet: $t(objet.libelle), numero: cree.numero };
 			toast(
 				'success',
-				actualite ? `${PUBLICATION.libelle} publiée` : `${TICKET.libelle} ${t.numero} créée`,
+				actualite ? $t('{objet} publiée', nomme) : $t('{objet} {numero} créée', nomme),
 			);
-			dispatch('cree', t);
+			dispatch('cree', cree);
 		} catch (e) {
 			error = messageErreur(
 				e,
-				modeEdition ? 'Erreur lors de l’enregistrement' : 'Erreur lors de la création',
+				modeEdition ? $t('Erreur lors de l’enregistrement') : $t('Erreur lors de la création'),
 			);
 		} finally {
 			loading = false;
@@ -356,7 +360,7 @@
 		<SectionTitre
 			id="titre"
 			bind:valeur={titre}
-			placeholder="Ex : Ascenseur bâtiment A en panne"
+			placeholder={$t('Ex : Ascenseur bâtiment A en panne')}
 			maxlength={200}
 		/>
 
@@ -419,9 +423,7 @@
 			{assistant}
 			bind:titreObjet={titre}
 			bind:assisteIA
-			descriptionPlaceholder={actualite
-				? 'Contenu de l’actualité…'
-				: 'Décrivez le problème avec le maximum de détails (localisation, depuis quand, fréquence…)'}
+			descriptionPlaceholder={aidesDeSaisie(actualite, reservePerimetre, $t).description}
 			avecPhotos={sectionPresente(TICKET, etat, 'pieces_jointes')}
 			bind:photos={photosUrls}
 			avecDocuments={sectionPresente(TICKET, etat, 'pieces_jointes')}
@@ -432,10 +434,8 @@
 			bind:cs={destinataireCs}
 			bind:auteur={envoyerAuteur}
 			auteurNom={nomCopie(ticket)}
-			aideWhatsapp={reservePerimetre
-				? 'Le groupe est commun à toute la copropriété : le message portera le titre et le périmètre, avec un lien vers l’application — jamais le contenu.'
-				: 'Le message est publié sur le groupe WhatsApp ; les photos jointes partent avec.'}
-			whatsappInterdit={motifWhatsappInterdit(reservee, actualite ? 'actualité' : 'ticket')}
+			aideWhatsapp={aidesDeSaisie(actualite, reservePerimetre, $t).whatsapp}
+			whatsappInterdit={motifWhatsappInterdit(reservee, actualite ? 'actualité' : 'ticket', $t)}
 		>
 			<!--  L'affiche de hall n'est pas un canal : c'est l'option d'une ACTUALITÉ,
 			      rendue dans le créneau de la Diffusion (#498). -->

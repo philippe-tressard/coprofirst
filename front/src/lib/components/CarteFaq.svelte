@@ -38,6 +38,7 @@
 	import EnteteCarte from '#lib/components/EnteteCarte.svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import { safeHtml } from '#lib/sanitize.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** La question, telle que l'API la rend. */
 	export let item: { id: number; question: string; reponse: string; actif: boolean };
@@ -71,12 +72,12 @@
 >
 	<EnteteCarte titre={item.question} basculable on:toggle={() => dispatch('basculer')}>
 		<svelte:fragment slot="actions">
-			<BoutonLien ancre="faq-{item.id}" quoi="la question" />
+			<BoutonLien ancre="faq-{item.id}" quoi={$t('la question')} />
 			{#if canEdit}
 				<button
 					class="btn-icon-edit"
-					aria-label="Modifier"
-					title="Modifier"
+					aria-label={$t('Modifier')}
+					title={$t('Modifier')}
 					aria-pressed={enEdition}
 					on:click|stopPropagation={() => dispatch('modifier')}
 				>
@@ -84,16 +85,16 @@
 				</button>
 				<button
 					class={item.actif ? 'btn-icon-warn' : 'btn-icon-edit'}
-					aria-label={item.actif ? 'Masquer' : 'Afficher'}
-					title={item.actif ? 'Masquer' : 'Afficher'}
+					aria-label={item.actif ? $t('Masquer') : $t('Afficher')}
+					title={item.actif ? $t('Masquer') : $t('Afficher')}
 					on:click|stopPropagation={() => dispatch('basculerActif')}
 				>
 					<IconeAction icone={item.actif ? 'eye-off' : 'eye'} />
 				</button>
 				<button
 					class="btn-icon-danger"
-					aria-label="Supprimer"
-					title="Supprimer"
+					aria-label={$t('Supprimer')}
+					title={$t('Supprimer')}
 					on:click|stopPropagation={() => dispatch('supprimer')}
 				>
 					<IconeAction icone="trash-2" />
@@ -123,9 +124,9 @@
 				      pourquoi. -->
 				<div class="faq-cta-row">
 					<a class="btn btn-primary btn-sm" href="/mon-lot/badges">
-						Faire une nouvelle demande d'accès
+						{$t("Faire une nouvelle demande d'accès")}
 					</a>
-					<a class="btn btn-outline btn-sm" href="/mon-lot/badges">Voir mes accès</a>
+					<a class="btn btn-outline btn-sm" href="/mon-lot/badges">{$t('Voir mes accès')}</a>
 				</div>
 			{/if}
 		</div>

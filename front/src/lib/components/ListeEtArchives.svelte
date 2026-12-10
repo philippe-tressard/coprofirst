@@ -61,6 +61,7 @@
 <script lang="ts" generics="T extends { archivee?: boolean }">
 	import SectionRepliee from '#lib/components/SectionRepliee.svelte';
 	import { TITRE_ARCHIVES, enCours } from '#lib/archives.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** La liste complète, courants et archivés mêlés, déjà triée par l'appelant. */
 	export let liste: T[] = [];
@@ -88,7 +89,7 @@
 <!--  Le bandeau vient de `SectionRepliee` et son intitulé de `#lib/archives` : il
       était en dur dans cinq écrans (#516, point 4). -->
 {#if archives.length}
-	<SectionRepliee titre={TITRE_ARCHIVES} compte={archives.length}>
+	<SectionRepliee titre={$t(TITRE_ARCHIVES)} compte={archives.length}>
 		<slot items={archives} />
 	</SectionRepliee>
 {/if}

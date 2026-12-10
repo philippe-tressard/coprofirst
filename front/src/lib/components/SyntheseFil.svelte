@@ -35,6 +35,7 @@
 	import RubriqueEtape from './RubriqueEtape.svelte';
 	import SyntheseAffaire from './SyntheseAffaire.svelte';
 	import { toast } from './Toast.svelte';
+	import { t, type Traduire } from '#lib/i18n/index.ts';
 
 	export let ticket: Pick<Ticket, 'id' | 'statut' | 'close'> | null;
 	/** Le fil : relu à chaque écriture, il fait relire la synthèse avec lui. */
@@ -67,22 +68,27 @@
 	$: produisible = $estModerateur && !!etat?.produisible;
 	$: enAttente = $estModerateur && !produisible && !!etat?.en_attente;
 	$: visible = !!etat?.synthese || produisible || enAttente;
-	$: resume = resumeSynthese(etat?.synthese ?? null, produisible, enAttente);
+	$: resume = resumeSynthese(etat?.synthese ?? null, produisible, enAttente, $t);
 
 	/** PURE. La ligne de la rubrique pliée : l'état, jamais l'invitation. */
-	function resumeSynthese(s: SyntheseLue | null, aProduire: boolean, attendue: boolean): string {
+	function resumeSynthese(
+		s: SyntheseLue | null,
+		aProduire: boolean,
+		attendue: boolean,
+		t: Traduire,
+	): string {
 		if (s?.statut === 'validee') {
 			const duree = s.metriques?.duree_totale;
 			return [
-				s.validee_le ? `Validée le ${fmtDate(s.validee_le)}` : 'Validée',
-				duree != null ? `affaire close en ${fmtJours(duree)}` : '',
+				s.validee_le ? t('Validée le {date}', { date: fmtDate(s.validee_le) }) : t('Validée'),
+				duree != null ? t('affaire close en {duree}', { duree: fmtJours(duree, t) }) : '',
 			]
 				.filter(Boolean)
 				.join(' · ');
 		}
-		if (s) return 'Brouillon à relire, puis valider';
-		if (attendue) return 'En préparation';
-		return aProduire ? 'À produire' : '';
+		if (s) return t('Brouillon à relire, puis valider');
+		if (attendue) return t('En préparation');
+		return aProduire ? t('À produire') : '';
 	}
 
 	async function produire() {
@@ -91,7 +97,7 @@
 		try {
 			await syntheses.produire(ticket.id);
 			dispatch('change');
-			toast('success', 'Synthèse produite — à relire, puis valider');
+			toast('success', $t('Synthèse produite — à relire, puis valider'));
 		} catch (e) {
 			toast('error', messageErreur(e));
 		} finally {
@@ -105,7 +111,14 @@
       de l'affaire se lit après ce qui s'y est passé. Pliée, elle dit son état
       sur une ligne — validée et en combien de jours, ou ce qui reste à faire. -->
 {#if visible}
-	<RubriqueEtape titre="La synthèse" icone="file-text" ton="succes" {resume} {ouverte} {onBasculer}>
+	<RubriqueEtape
+		titre={$t('La synthèse')}
+		icone="file-text"
+		ton="succes"
+		{resume}
+		{ouverte}
+		{onBasculer}
+	>
 		{#if produisible}
 			<div class="synthese-fil">
 				<button
@@ -115,12 +128,14 @@
 					on:click={produire}
 				>
 					<IconeIA {enCours} />
-					{enCours ? 'Rédaction…' : 'Produire la synthèse'}
+					{enCours ? $t('Rédaction…') : $t('Produire la synthèse')}
 				</button>
 			</div>
 		{:else if enAttente}
 			<p class="aide">
-				La synthèse de l’affaire est en préparation : elle paraîtra ici sous quarante minutes.
+				{$t(
+					'La synthèse de l’affaire est en préparation : elle paraîtra ici sous quarante minutes.',
+				)}
 			</p>
 		{/if}
 		{#if etat?.synthese}

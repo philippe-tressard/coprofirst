@@ -44,6 +44,7 @@
 	import PastilleLecture from '#lib/components/PastilleLecture.svelte';
 	import { STATUTS_IDEE, STATUT_IDEE_LABELS } from '#lib/idees.ts';
 	import type { CibleSignalement, Idee } from '#lib/api/index.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/** Les idées à rendre, déjà filtrées et triées par l'appelant. */
 	export let idees: Idee[] = [];
@@ -88,10 +89,15 @@
 				class="vote-btn"
 				class:voted={idee.mon_vote}
 				aria-pressed={!!idee.mon_vote}
-				aria-label="{idee.mon_vote ? 'Retirer mon vote' : 'Voter pour cette idée'} — {fmtNombre(
+				aria-label="{idee.mon_vote ? $t('Retirer mon vote') : $t('Voter pour cette idée')} — {$tn(
+					'{n} vote',
+					'{n} votes',
 					idee.nb_votes,
-				)} vote{idee.nb_votes > 1 ? 's' : ''}"
-				title={idee.mon_vote ? 'Retirer mon vote' : 'Voter pour cette idée'}
+					{
+						n: fmtNombre(idee.nb_votes),
+					},
+				)}"
+				title={idee.mon_vote ? $t('Retirer mon vote') : $t('Voter pour cette idée')}
 				on:click={() => onVoter(idee.id)}
 			>
 				<IconeAction icone="heart" />
@@ -108,7 +114,7 @@
 			</svelte:fragment>
 			<svelte:fragment slot="tags">
 				<Badge teinte={statutClass(idee.statut)}>
-					{STATUT_IDEE_LABELS[idee.statut] ?? idee.statut}
+					{STATUT_IDEE_LABELS[idee.statut] ? $t(STATUT_IDEE_LABELS[idee.statut]) : idee.statut}
 				</Badge>
 				<!--  État · 🔹 · qui la lit · ✨ — l'ordre de la carte d'affaire (#1373).
 				      🔴 PAS D'AUTEUR : arbitré le 27/09/2026, une idée reste anonyme
@@ -127,15 +133,15 @@
 				      monde a. Placée après ✏️, sa position dépendrait des droits du lecteur
 				      — elle sauterait d'un cran selon qu'on est l'auteur ou non. Même ordre
 				      que la petite annonce. -->
-				<BoutonLien ancre="idee-{idee.id}" quoi="l'idée" />
+				<BoutonLien ancre="idee-{idee.id}" quoi={$t("l'idée")} />
 				<!--  Le crayon et la corbeille sont DÉCIDÉS par le serveur (#2506) :
 				      `peut_modifier` (`peut_editer`) et `peut_supprimer` — l'app iOS
 				      lit les mêmes champs, aucun des deux ne recompose les rôles. -->
 				{#if idee.peut_modifier}
 					<button
 						class="btn-icon"
-						title="Modifier"
-						aria-label="Modifier l'idée"
+						title={$t('Modifier')}
+						aria-label={$t("Modifier l'idée")}
 						aria-pressed={editId === idee.id}
 						on:click|stopPropagation={() => onModifier(idee)}
 					>
@@ -145,8 +151,8 @@
 				{#if idee.auteur_id !== currentUserId}
 					<button
 						class="btn-icon"
-						title="Signaler cette idée au conseil syndical"
-						aria-label="Signaler cette idée"
+						title={$t('Signaler cette idée au conseil syndical')}
+						aria-label={$t('Signaler cette idée')}
 						on:click|stopPropagation={() => onSignaler('idee', idee.id)}
 					>
 						<IconeAction icone="flag" />
@@ -156,8 +162,8 @@
 				{#if idee.peut_supprimer}
 					<button
 						class="btn-icon-danger"
-						aria-label="Supprimer cette idée"
-						title="Supprimer cette idée"
+						aria-label={$t('Supprimer cette idée')}
+						title={$t('Supprimer cette idée')}
 						on:click|stopPropagation={() => onSupprimer(idee.id)}
 					>
 						<IconeAction icone="trash-2" />
@@ -187,7 +193,7 @@
 				<!--  Workflow en PASTILLES, jamais un `<select>` nu (R3, #423). -->
 				<div class="idee-actions">
 					<WorkflowPastilles
-						options={STATUTS_IDEE}
+						options={STATUTS_IDEE.map((s) => ({ ...s, label: $t(s.label) }))}
 						valeur={idee.statut}
 						on:choisir={(e) => onChangerStatut(idee.id, e.detail)}
 					/>
@@ -197,7 +203,7 @@
 			<Reponses
 				reponses={idee.reponses ?? []}
 				{currentUserId}
-				placeholder="Votre réponse à cette idée…"
+				placeholder={$t('Votre réponse à cette idée…')}
 				onSubmit={(c) => onRepondre(idee.id, c)}
 				onDelete={(rid) => onSupprimerReponse(idee.id, rid)}
 				onReport={(rid) => onSignaler('reponse', rid)}

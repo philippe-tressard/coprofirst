@@ -26,6 +26,7 @@
 	import type { MaDemandeProfil } from '#lib/api/index.ts';
 	import { fmtDateShort as fmtDate } from '#lib/date.ts';
 	import { STATUT_DEMANDE_BADGE, STATUT_DEMANDE_LABEL } from '#lib/demandes.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let demandes: MaDemandeProfil[] = [];
 	/** Vrai tant que la donnée n'est pas arrivée : on ne montre rien. */
@@ -36,11 +37,17 @@
 
 {#if !chargement && demandes.length > 0}
 	<details class="hd-bloc">
-		<summary class="hd-resume">Historique des demandes ({demandes.length})</summary>
+		<summary class="hd-resume">
+			{$t('Historique des demandes ({n})', { n: demandes.length })}
+		</summary>
 		<div class="table-wrap">
 			<table class="table hd-table">
 				<thead>
-					<tr><th>Date</th><th>Changement demandé</th><th>Statut</th><th>Motif refus</th></tr>
+					<tr>
+						<th>{$t('Date')}</th><th>{$t('Changement demandé')}</th><th>{$t('Statut')}</th><th>
+							{$t('Motif refus')}
+						</th>
+					</tr>
 				</thead>
 				<tbody>
 					{#each demandes as d (d.id)}
@@ -48,13 +55,14 @@
 							<td>{fmtDate(d.cree_le)}</td>
 							<td>
 								{#if d.statut_souhaite}{statutLabels[d.statut_souhaite] ?? d.statut_souhaite}{/if}
-								{#if d.statut_souhaite && d.batiment_nom_souhaite}&nbsp;/
-								{/if}
+								{#if d.statut_souhaite && d.batiment_nom_souhaite}&#160;/{/if}
 								{#if d.batiment_nom_souhaite}{d.batiment_nom_souhaite}{/if}
 							</td>
 							<td>
 								<Badge teinte={STATUT_DEMANDE_BADGE[d.statut_demande] ?? 'badge-gray'}>
-									{STATUT_DEMANDE_LABEL[d.statut_demande] ?? d.statut_demande}
+									{STATUT_DEMANDE_LABEL[d.statut_demande]
+										? $t(STATUT_DEMANDE_LABEL[d.statut_demande])
+										: d.statut_demande}
 								</Badge>
 							</td>
 							<td class="hd-motif">{d.motif_refus ?? '—'}</td>

@@ -8,17 +8,18 @@
 	import { CLE_OPERATEUR_PAR_EXPLOITANT } from '#lib/portee.ts';
 	import { libelleRole } from '#lib/roles.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	$: parExploitant = $configStore[CLE_OPERATEUR_PAR_EXPLOITANT] === '1';
 </script>
 
 <dl class="legende-roles aide">
 	<div>
-		<dt>{libelleRole('admin')}</dt>
+		<dt>{libelleRole('admin', $t)}</dt>
 		<dd>gère {$siteNomStore} : ses comptes, ses réglages, ses données.</dd>
 	</div>
 	<div>
-		<dt>{libelleRole('operateur')}</dt>
+		<dt>{libelleRole('operateur', $t)}</dt>
 		<dd>
 			supervise l’instance{SEPARATEUR.tiret}santé, tâches planifiées, base, inscription{SEPARATEUR.tiret}sans
 			lire les données des résidents.{parExploitant

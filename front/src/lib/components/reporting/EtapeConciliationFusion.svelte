@@ -13,6 +13,7 @@
 	import type { CandidateFusion } from '#lib/api/index.ts';
 	import { verrous, type Decisions } from '#lib/fusion-conciliation.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Le numéro de l'affaire qui absorberait (la plus ancienne). */
 	export let numeroPrincipale: string;
@@ -31,13 +32,16 @@
 
 <div class="etape">
 	<p class="aide">
-		Fusionner verse les suites des autres affaires dans <strong>{numeroPrincipale}</strong> : toute
-		personne qui la lit les lirait. Pour chaque affaire que cela ferait lire à quelqu'un qui ne la
-		lisait pas, décidez comment concilier{SEPARATEUR.tiret}ou laissez-la hors de la fusion.
+		{$t('Fusionner verse les suites des autres affaires dans')}
+		<strong>{numeroPrincipale}</strong>
+		{$t(
+			": toute personne qui la lit les lirait. Pour chaque affaire que cela ferait lire à quelqu'un qui ne la lisait pas, décidez comment concilier",
+		)}{SEPARATEUR.tiret}{$t('ou laissez-la hors de la fusion.')}
 	</p>
 	{#each horsFusion as h (h.id)}
 		<p class="aide">
-			Hors fusion : {h.numero}{SEPARATEUR.tiret}{h.titre}{h.motif ? ` (${h.motif})` : ''}.
+			{$t('Hors fusion :')}
+			{h.numero}{SEPARATEUR.tiret}{h.titre}{h.motif ? ` (${h.motif})` : ''}.
 		</p>
 	{/each}
 	{#each refusees as v (v.id)}
@@ -52,19 +56,19 @@
 		/>
 	{/each}
 	<div class="form-actions">
-		<button type="button" class="btn btn-outline" on:click={onAnnule}>Annuler</button>
+		<button type="button" class="btn btn-outline" on:click={onAnnule}>{$t('Annuler')}</button>
 		<button
 			type="button"
 			class="btn btn-primary"
 			disabled={incomplet || !assez}
 			on:click={onContinuer}
 		>
-			Continuer
+			{$t('Continuer')}
 		</button>
 	</div>
 	{#if !assez}
 		<p class="aide">
-			Aucune autre affaire à fusionner pour l'instant : choisissez une conciliation.
+			{$t("Aucune autre affaire à fusionner pour l'instant : choisissez une conciliation.")}
 		</p>
 	{/if}
 </div>

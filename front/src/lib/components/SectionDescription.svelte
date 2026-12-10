@@ -44,6 +44,7 @@
 	import AssistantDescription from '#lib/components/AssistantDescription.svelte';
 	import BoutonAssistant from '#lib/components/BoutonAssistant.svelte';
 	import type { ContexteAssistant } from '#lib/assistant.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Préfixe des identifiants — l'écran en ouvre parfois plusieurs à la fois. */
 	export let idPrefixe: string;
@@ -93,7 +94,7 @@
 	{requis}
 	{pliable}
 	valeurModifiee={!richEmpty(valeur)}
-	resume={richEmpty(valeur) ? 'aucune' : 'renseignée'}
+	resume={richEmpty(valeur) ? $t('aucune') : $t('renseignée')}
 	rempli={!richEmpty(valeur)}
 	idTitre="{idPrefixe}-{idChamp}-titre"
 >

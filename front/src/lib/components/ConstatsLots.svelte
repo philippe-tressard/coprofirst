@@ -14,10 +14,11 @@
 	import Badge from '#lib/components/Badge.svelte';
 	import type { ConstatPatrimoine } from '#lib/api/index.ts';
 	import { BADGE_GRAVITE, LIBELLE_GRAVITE, rangGravite } from '#lib/constats.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let constats: ConstatPatrimoine[] = [];
-	/** Ce qu'on dit quand il n'y en a aucun. */
-	export let videTexte = 'Aucun constat.';
+	/** Ce qu'on dit quand il n'y en a aucun ; rien = « Aucun constat. », traduit. */
+	export let videTexte: string | null = null;
 
 	const LOTS_MONTRES = 12;
 
@@ -25,19 +26,21 @@
 </script>
 
 {#if ordonnes.length === 0}
-	<p class="muted">{videTexte}</p>
+	<p class="muted">{videTexte ?? $t('Aucun constat.')}</p>
 {:else}
 	<ul class="constats">
 		{#each ordonnes as c (c.code + c.message)}
 			<li>
-				<Badge teinte={BADGE_GRAVITE[c.gravite]}>{LIBELLE_GRAVITE[c.gravite] ?? c.gravite}</Badge>
+				<Badge teinte={BADGE_GRAVITE[c.gravite]}>
+					{$t(LIBELLE_GRAVITE[c.gravite] ?? c.gravite)}
+				</Badge>
 				<div>
 					<p class="constat-message">{c.message}</p>
 					{#if c.lots.length}
 						<p class="aide">
-							Lot{c.lots.length > 1 ? 's' : ''}
+							{c.lots.length > 1 ? $t('Lots') : $t('Lot')}
 							{c.lots.slice(0, LOTS_MONTRES).join(', ')}{c.lots.length > LOTS_MONTRES
-								? ` et ${c.lots.length - LOTS_MONTRES} autre(s)`
+								? ` ${$t('et {n} autre(s)', { n: c.lots.length - LOTS_MONTRES })}`
 								: ''}
 						</p>
 					{/if}

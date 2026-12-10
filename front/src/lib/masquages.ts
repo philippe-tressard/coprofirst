@@ -1,5 +1,7 @@
 import { masquages as masquagesApi } from '#lib/api/index.ts';
 import { confirmerPuis } from '#lib/confirmation.ts';
+import { t as traduction } from '#lib/i18n/index.ts';
+import { get } from 'svelte/store';
 
 /**
  * **Masquer ce que publie un autre résident** — pour soi seul (#2861).
@@ -15,18 +17,20 @@ import { confirmerPuis } from '#lib/confirmation.ts';
  * affaire l'appellent.
  *
  * @param apres  Ce que l'écran fait quand le masque est posé (recharger sa liste).
+ *
+ * Appelé au geste (un clic) : la langue s'y lit à l'instant (`get`, #3300).
  */
 export async function masquer(auteurId: number, nom: string, apres?: () => void): Promise<void> {
+	const t = get(traduction);
 	await confirmerPuis(
 		{
-			titre: `Masquer ce que publie ${nom} ?`,
-			message:
-				'Vous ne verrez plus ses annonces, ses réponses ni ses messages dans les affaires. ' +
-				'Rien n’est supprimé, et cette personne n’en est pas avertie. ' +
-				'Vous pourrez revenir sur ce choix dans votre profil.',
-			libelleConfirmer: 'Masquer',
+			titre: t('Masquer ce que publie {nom} ?', { nom }),
+			message: t(
+				'Vous ne verrez plus ses annonces, ses réponses ni ses messages dans les affaires. Rien n’est supprimé, et cette personne n’en est pas avertie. Vous pourrez revenir sur ce choix dans votre profil.',
+			),
+			libelleConfirmer: t('Masquer'),
 		},
-		`Ce que publie ${nom} est masqué pour vous`,
+		t('Ce que publie {nom} est masqué pour vous', { nom }),
 		async () => {
 			await masquagesApi.masquer(auteurId);
 			apres?.();

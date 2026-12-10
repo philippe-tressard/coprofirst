@@ -27,7 +27,8 @@
 	    tickets, « Périmètre d'affichage * » sur l'espace CS (16/08/2026). Le
 	    porter ici rend toute évolution héritée. Surcharger uniquement pour une
 	    vraie spécificité d'écran — c'est le point d'héritage. */
-	export let titre = 'Périmètre';
+	export let titre: string | undefined = undefined;
+	$: titreAffiche = titre ?? $t('Périmètre');
 
 	/** Ajoute l'astérisque des champs requis. */
 	export let requis = true;
@@ -55,6 +56,7 @@
 	export let codesAutorises: string[] | null = null;
 
 	import { createEventDispatcher } from 'svelte';
+	import { t } from '#lib/i18n/index.ts';
 	const dispatch = createEventDispatcher<{ change: string[] }>();
 
 	//  L'arborescence vient de la base : une entrée ajoutée depuis
@@ -235,12 +237,12 @@
       déroulante ne pouvait pas donner : les icônes, le second niveau, et la
       description du nœud choisi — l'information qu'AFUL notifie tout le
       conseil syndical, par exemple. -->
-{#if titre}
+{#if titreAffiche}
 	<!--  Le BADGE dit l'état retenu sans qu'on ait à lire les pastilles : « Toute
 	      la résidence » quand rien n'est précisé. Inauguré par le sondage, étendu
 	      au standard à la demande de l'utilisateur (skill ux-patterns §9 quater). -->
 	<div class="perimetre-titre">
-		{titre}{#if requis}*{/if}
+		{titreAffiche}{#if requis}*{/if}
 		{#if estDefaut && noeudDefaut}<span class="badge badge-green perimetre-badge">
 				{noeudDefaut.libelle}
 			</span>{/if}
@@ -347,8 +349,8 @@
 	{#each rangees as rangee (rangee.parent.code)}
 		<div class="perimetre-niveau2">
 			<p class="perimetre-precision">
-				Préciser dans {rangee.parent.libelle}
-				<span class="perimetre-facultatif">{SEPARATEUR.tiret}facultatif</span>
+				{$t('Préciser dans {lieu}', { lieu: rangee.parent.libelle })}
+				<span class="perimetre-facultatif">{SEPARATEUR.tiret}{$t('facultatif')}</span>
 			</p>
 			<div class="perimetre-pills">
 				{#each rangee.enfants as espace (espace.code)}

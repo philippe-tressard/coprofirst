@@ -45,6 +45,7 @@
 	import { basculer } from '#lib/accordeon.ts';
 	import { estModerateur } from '#lib/stores/auth.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	let donnees: Carnet | null = null;
 	let erreur = '';
@@ -110,35 +111,35 @@
 	 *     reprend la nature « Affaire » de la page Affaires (`NATURES`) : même
 	 *     pictogramme, même abréviation, une seule écriture ;
 	 *   - `vers` : « le contrat », « l'intervention », « l'affaire » — le nom du
-	 *     lien de la carte. */
+	 *     lien de la carte.
+	 *   Libellé et lien suivent la langue (#3300) : la table se recalcule avec elle. */
 	const affaire = NATURES.find((n) => n.val === 'activite');
-	const ORIGINES: Record<
-		EntreeCarnet['origine'],
-		{ classe: ClasseGouttiere | null; vers: string }
-	> = {
+	let ORIGINES: Record<EntreeCarnet['origine'], { classe: ClasseGouttiere | null; vers: string }>;
+	$: ORIGINES = {
 		contrat: {
-			classe: { icone: 'file-text', libelle: 'Contrat', abrege: 'CONTRAT' },
-			vers: 'le contrat',
+			classe: { icone: 'file-text', libelle: $t('Contrat'), abrege: 'CONTRAT' },
+			vers: $t('le contrat'),
 		},
 		intervention: {
-			classe: { icone: 'hard-hat', libelle: 'Intervention', abrege: 'INTERV.' },
-			vers: "l'intervention",
+			classe: { icone: 'hard-hat', libelle: $t('Intervention'), abrege: 'INTERV.' },
+			vers: $t("l'intervention"),
 		},
 		affaire: {
 			classe: affaire
-				? { icone: affaire.icone, libelle: affaire.libelle, abrege: affaire.abrege }
+				? { icone: affaire.icone, libelle: $t(affaire.libelle), abrege: $t(affaire.abrege) }
 				: null,
-			vers: "l'affaire",
+			vers: $t("l'affaire"),
 		},
 	};
 </script>
 
 <div class="carnet">
 	<p class="aide">
-		Ce que la copropriété a fait entretenir, réparer et contrôler. Il est constitué automatiquement
-		à partir des contrats, des entretiens terminés et des affaires résolues du bâti, rangées sous
-		l'équipement que le conseil syndical désigne{SEPARATEUR.tiret}rien n'y est saisi à la main. Une
-		question ou une nuisance n'y figure pas.
+		{$t(
+			"Ce que la copropriété a fait entretenir, réparer et contrôler. Il est constitué automatiquement à partir des contrats, des entretiens terminés et des affaires résolues du bâti, rangées sous l'équipement que le conseil syndical désigne",
+		)}{SEPARATEUR.tiret}{$t(
+			"rien n'y est saisi à la main. Une question ou une nuisance n'y figure pas.",
+		)}
 	</p>
 
 	<!--  Le filtre est le composant STANDARD : il prend ses pastilles dans
@@ -156,12 +157,14 @@
 			<ChoixPastilles
 				options={annees}
 				bind:valeur={anneeChoisie}
-				tous="Toutes"
+				tous={$t('Toutes')}
 				compte={entreesVues.length}
-				libelle="Année"
+				libelle={$t('Année')}
 				libelleDevant
 			/>
-			<p class="aide">Les contrats en cours restent affichés : ils valent pour chaque année.</p>
+			<p class="aide">
+				{$t('Les contrats en cours restent affichés : ils valent pour chaque année.')}
+			</p>
 		{/if}
 	</ReglagesListe>
 
@@ -171,9 +174,9 @@
 		      toujours ; aucun écran ne la comparait à aujourd'hui. -->
 		<EncartAvertissement role="status">
 			⚠️ <strong>
-				{enRetard} visite{enRetard > 1 ? 's' : ''} attendue{enRetard > 1 ? 's' : ''}
+				{$tn('{n} visite attendue', '{n} visites attendues', enRetard)}
 			</strong>
-			dont l'échéance est dépassée :
+			{$t("dont l'échéance est dépassée :")}
 			<ul class="concernees">
 				{#each enAlerte as entree (entree.origine + entree.lien + entree.date)}
 					<li>
@@ -196,7 +199,9 @@
 		{chargement}
 		{erreur}
 		vide={groupes.length === 0}
-		messageVide="Aucun contrat, aucune intervention terminée ni aucun ticket résolu pour ce périmètre."
+		messageVide={$t(
+			'Aucun contrat, aucune intervention terminée ni aucun ticket résolu pour ce périmètre.',
+		)}
 	>
 		<div class="groupes">
 			{#each groupes as groupe (groupe.equipement ?? '')}
@@ -219,7 +224,7 @@
 									      la règle est servie (`a_venir`), jamais recalculée ici. -->
 									<svelte:fragment slot="gouttiere">
 										{#if entree.a_venir}
-											<span class="a-venir">À venir</span>
+											<span class="a-venir">{$t('À venir')}</span>
 										{/if}
 									</svelte:fragment>
 									<EnteteCarte
@@ -231,16 +236,19 @@
 											<LienAction
 												href={entree.lien}
 												icone="arrow-right"
-												titre="Ouvrir"
-												libelle="Ouvrir {ORIGINES[entree.origine].vers} : {entree.libelle}"
+												titre={$t('Ouvrir')}
+												libelle={$t('Ouvrir {vers} : {libelle}', {
+													vers: ORIGINES[entree.origine].vers,
+													libelle: entree.libelle,
+												})}
 											/>
 											{#if entree.synthese}
 												<button
 													type="button"
 													class="btn-icon"
 													aria-expanded={ouverte === entree.lien}
-													aria-label="Synthèse de l'affaire"
-													title="Synthèse de l'affaire"
+													aria-label={$t("Synthèse de l'affaire")}
+													title={$t("Synthèse de l'affaire")}
 													on:click|stopPropagation={() =>
 														(ouverte = basculer(ouverte, entree.lien))}
 												>
@@ -287,7 +295,7 @@
 											on:keydown|stopPropagation
 										>
 											<SyntheseAffaire synthese={entree.synthese} />
-											<a class="vers-affaire" href={entree.lien}>Voir l'affaire →</a>
+											<a class="vers-affaire" href={entree.lien}>{$t("Voir l'affaire →")}</a>
 										</div>
 									{/if}
 								</CarteListe>

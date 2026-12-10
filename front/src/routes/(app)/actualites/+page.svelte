@@ -24,6 +24,7 @@
 	import { cibleDuHash } from '#lib/deepLink.ts';
 	import { suivrePublicationPromue } from '#lib/gestes-actualite.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	onMount(async () => {
 		const idPub = cibleDuHash('pub');
@@ -32,4 +33,4 @@
 	});
 </script>
 
-<EtatListe chargement messageChargement="Redirection vers les actualités…" />
+<EtatListe chargement messageChargement={$t('Redirection vers les actualités…')} />

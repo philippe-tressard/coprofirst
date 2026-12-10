@@ -37,6 +37,7 @@
 -->
 <script lang="ts">
 	import IconeIA from '#lib/components/IconeIA.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Le panneau est-il ouvert ? Porté par l'assistant, lu ici pour `aria-expanded`. */
 	export let ouvert = false;
@@ -48,8 +49,8 @@
 	export let onBasculer: () => void;
 
 	$: libelle = ouvert
-		? 'Fermer l’assistant'
-		: 'Retravailler le titre et la description avec l’assistant';
+		? $t('Fermer l’assistant')
+		: $t('Retravailler le titre et la description avec l’assistant');
 </script>
 
 <button

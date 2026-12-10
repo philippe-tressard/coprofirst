@@ -28,6 +28,7 @@
 	import { revelerCible } from '#lib/deepLink.ts';
 	import { safeHtml } from '#lib/sanitize.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let q: QuestionReglement;
 
@@ -56,7 +57,7 @@
 <div class="rich-content">{@html safeHtml(q.reponse)}</div>
 
 {#if fondements.length}
-	<h4 class="intertitre">Ce qui fonde l'avis</h4>
+	<h4 class="intertitre">{$t("Ce qui fonde l'avis")}</h4>
 	<ul class="fondements">
 		{#each fondements as e (e.renvoi)}
 			<li>
@@ -64,9 +65,9 @@
 					<span class="renvoi">{e.renvoi}</span>
 					<span class="lieu">{lieu(e)}</span>
 					{#if e.verifie}
-						<span class="verifie" aria-label="Retrouvé dans le texte">✓</span>
+						<span class="verifie" aria-label={$t('Retrouvé dans le texte')}>✓</span>
 					{:else}
-						<span class="alerte">⚠️ Non retrouvé</span>
+						<span class="alerte">{$t('⚠️ Non retrouvé')}</span>
 					{/if}
 				</button>
 			</li>
@@ -74,8 +75,13 @@
 	</ul>
 	{#if q.renvois_sans_extrait.length}
 		<p class="aide alerte">
-			Renvoi sans extrait{q.renvois_sans_extrait.length > 1 ? 's' : ''}{SEPARATEUR.tiret}à
-			vérifier&nbsp;: {q.renvois_sans_extrait.join(', ')}.
+			{$tn(
+				'Renvoi sans extrait',
+				'Renvoi sans extraits',
+				q.renvois_sans_extrait.length,
+			)}{SEPARATEUR.tiret}{$t('à vérifier : {renvois}.', {
+				renvois: q.renvois_sans_extrait.join(', '),
+			})}
 		</p>
 	{/if}
 {/if}
@@ -83,7 +89,7 @@
 {#if q.selon_reglement || extraitsReglement.length}
 	<SectionRepliee
 		enSerie
-		titre="Le règlement de copropriété"
+		titre={$t('Le règlement de copropriété')}
 		compte={extraitsReglement.length}
 		ouvert={ouverte === 'reglement'}
 		surBascule={() => (ouverte = basculer(ouverte, 'reglement'))}
@@ -100,7 +106,7 @@
 {#if q.selon_ag || extraitsAg.length}
 	<SectionRepliee
 		enSerie
-		titre="Les assemblées générales"
+		titre={$t('Les assemblées générales')}
 		compte={extraitsAg.length}
 		ouvert={ouverte === 'ag'}
 		surBascule={() => (ouverte = basculer(ouverte, 'ag'))}
@@ -117,7 +123,7 @@
 {#if q.reserves}
 	<SectionRepliee
 		enSerie
-		titre="Réserves"
+		titre={$t('Réserves')}
 		ouvert={ouverte === 'reserves'}
 		surBascule={() => (ouverte = basculer(ouverte, 'reserves'))}
 	>

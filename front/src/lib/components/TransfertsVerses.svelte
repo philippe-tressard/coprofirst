@@ -56,6 +56,7 @@
 	import { TICKET } from '#lib/entites/ticket.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let ticketId: number;
 	/** `false` dans la carte d'une liste : pas de carte dans la carte (#425). */
@@ -64,7 +65,10 @@
 	/** L'affaire a changé sous les yeux : la page recharge ce qu'elle montre. */
 	const dispatch = createEventDispatcher<{ change: void }>();
 
-	const affaire = TICKET.libelle.toLowerCase();
+	//  Le nom de l'objet vient de sa déclaration (`TICKET`), traduit au rendu (#3300).
+	//  ⚠️ Le TransfertVerse s'appelle `transfert`, jamais `t` : `t` est la traduction.
+	$: libelleAffaire = $t(TICKET.libelle);
+	$: affaire = libelleAffaire.toLowerCase();
 
 	let transferts: TransfertVerse[] = [];
 	/** L'affaire choisie pour chaque transfert : rien ne part avant le bouton. */
@@ -82,30 +86,36 @@
 
 	onMount(charger);
 
-	const suites = (t: TransfertVerse) => `${t.suites} suite${t.suites > 1 ? 's' : ''}`;
+	const suites = (transfert: TransfertVerse) => $tn('{n} suite', '{n} suites', transfert.suites);
 
-	/** « Les 3 suites versées » / « La suite versée » — et le verbe qui s'accorde. */
-	function lesSuites(t: TransfertVerse, pluriel: string, singulier: string): string {
-		return t.suites > 1
-			? `Les ${t.suites} suites versées par ce transfert ${pluriel}`
-			: `La suite versée par ce transfert ${singulier}`;
-	}
+	//  « Les 3 suites versées » / « La suite versée » — et le verbe qui s'accorde : une
+	//  phrase entière par accord (`$tn`), l'anglais ne s'accorde pas comme le français.
 
 	/** Ce qui arrive à l'affaire ouverte, dit avant le geste. */
-	function ceQuiReste(t: TransfertVerse): string {
-		return t.affaire_creee
-			? `Cette ${affaire}, créée par le transfert, sera archivée.`
-			: `${lesSuites(t, 'quitteront', 'quittera')} cette ${affaire}.`;
+	function ceQuiReste(transfert: TransfertVerse): string {
+		return transfert.affaire_creee
+			? $t('Cette {objet}, créée par le transfert, sera archivée.', { objet: affaire })
+			: $tn(
+					'La suite versée par ce transfert quittera cette {objet}.',
+					'Les {n} suites versées par ce transfert quitteront cette {objet}.',
+					transfert.suites,
+					{ objet: affaire },
+				);
 	}
 
 	/** Ce que fera le bouton principal, dit SOUS lui dès qu'une affaire est choisie. */
-	function ceQueFaitDeplacer(t: TransfertVerse, a: AffaireLiee): string {
-		const vers = `${lesSuites(t, 'rejoindront', 'rejoindra')} ${a.numero}, sans doubler ce qui y est déjà.`;
-		return t.affaire_creee ? `${vers} ${ceQuiReste(t)}` : vers;
+	function ceQueFaitDeplacer(transfert: TransfertVerse, a: AffaireLiee): string {
+		const vers = $tn(
+			'La suite versée par ce transfert rejoindra {numero}, sans doubler ce qui y est déjà.',
+			'Les {n} suites versées par ce transfert rejoindront {numero}, sans doubler ce qui y est déjà.',
+			transfert.suites,
+			{ numero: a.numero },
+		);
+		return transfert.affaire_creee ? `${vers} ${ceQuiReste(transfert)}` : vers;
 	}
 
-	function choisir(t: TransfertVerse, a: AffaireLiee) {
-		cibles = { ...cibles, [t.id]: a };
+	function choisir(transfert: TransfertVerse, a: AffaireLiee) {
+		cibles = { ...cibles, [transfert.id]: a };
 	}
 
 	async function geste(appel: () => Promise<AffaireVisee>, fait: string) {
@@ -130,53 +140,57 @@
 	}
 
 	/** Le geste principal : il nomme sa destination, il ne se confirme donc pas. */
-	async function deplacer(t: TransfertVerse, a: AffaireLiee) {
+	async function deplacer(transfert: TransfertVerse, a: AffaireLiee) {
 		await geste(
-			() => ticketsApi.deplacerTransfert(ticketId, t.id, a.id),
-			`Transfert déplacé vers ${a.numero}`,
+			() => ticketsApi.deplacerTransfert(ticketId, transfert.id, a.id),
+			$t('Transfert déplacé vers {numero}', { numero: a.numero }),
 		);
 	}
 
-	async function annuler(t: TransfertVerse) {
+	async function annuler(transfert: TransfertVerse) {
 		const ok = await confirmer({
-			titre: 'Annuler le transfert',
-			message: `${ceQuiReste(t)} Le fil pourra être transféré de nouveau.`,
-			libelleConfirmer: 'Annuler le transfert',
-			libelleAnnuler: 'Garder',
+			titre: $t('Annuler le transfert'),
+			message: `${ceQuiReste(transfert)} ${$t('Le fil pourra être transféré de nouveau.')}`,
+			libelleConfirmer: $t('Annuler le transfert'),
+			libelleAnnuler: $t('Garder'),
 			danger: true,
-		});
-		if (ok) await geste(() => ticketsApi.annulerTransfert(ticketId, t.id), 'Transfert annulé');
-	}
-
-	/** Garder ici est DÉFINITIF : la confirmation le dit, et dit l'affaire à part. */
-	async function garder(t: TransfertVerse) {
-		const aPart = t.affaire_creee
-			? ` Le courriel restera une ${affaire} à part : il ne pourra plus rejoindre une autre ${affaire}.`
-			: '';
-		const ok = await confirmer({
-			titre: 'Garder ici',
-			message: `Le courriel reste dans cette ${affaire}.${aPart} C’est définitif : ce transfert quitte cette liste et ne pourra plus être annulé ni déplacé.`,
-			libelleConfirmer: 'Garder ici',
-			libelleAnnuler: 'Revenir',
 		});
 		if (ok)
 			await geste(
-				() => ticketsApi.validerTransfert(ticketId, t.id),
-				`Courriel gardé dans cette ${affaire}`,
+				() => ticketsApi.annulerTransfert(ticketId, transfert.id),
+				$t('Transfert annulé'),
 			);
 	}
 
-	async function versNouvelle(t: TransfertVerse) {
+	/** Garder ici est DÉFINITIF : la confirmation le dit, et dit l'affaire à part. */
+	async function garder(transfert: TransfertVerse) {
+		const aPart = transfert.affaire_creee
+			? ` ${$t('Le courriel restera une {objet} à part : il ne pourra plus rejoindre une autre {objet}.', { objet: affaire })}`
+			: '';
 		const ok = await confirmer({
-			titre: TICKET.libelleNouveau,
-			message: `${ceQuiReste(t)} Une ${affaire} neuve les reçoit, décrite par le premier message, au nom de son auteur.`,
-			libelleConfirmer: 'Créer',
-			libelleAnnuler: 'Revenir',
+			titre: $t('Garder ici'),
+			message: `${$t('Le courriel reste dans cette {objet}.', { objet: affaire })}${aPart} ${$t('C’est définitif : ce transfert quitte cette liste et ne pourra plus être annulé ni déplacé.')}`,
+			libelleConfirmer: $t('Garder ici'),
+			libelleAnnuler: $t('Revenir'),
 		});
 		if (ok)
 			await geste(
-				() => ticketsApi.deplacerTransfert(ticketId, t.id, null),
-				`${TICKET.libelle} créée`,
+				() => ticketsApi.validerTransfert(ticketId, transfert.id),
+				$t('Courriel gardé dans cette {objet}', { objet: affaire }),
+			);
+	}
+
+	async function versNouvelle(transfert: TransfertVerse) {
+		const ok = await confirmer({
+			titre: $t(TICKET.libelleNouveau),
+			message: `${ceQuiReste(transfert)} ${$t('Une {objet} neuve les reçoit, décrite par le premier message, au nom de son auteur.', { objet: affaire })}`,
+			libelleConfirmer: $t('Créer'),
+			libelleAnnuler: $t('Revenir'),
+		});
+		if (ok)
+			await geste(
+				() => ticketsApi.deplacerTransfert(ticketId, transfert.id, null),
+				$t('{Objet} créée', { Objet: libelleAffaire }),
 			);
 	}
 </script>
@@ -190,69 +204,81 @@
 		aria-labelledby="transferts-titre-{ticketId}"
 	>
 		<h2 id="transferts-titre-{ticketId}" class="transferts-titre">
-			<Icon name="inbox" size={16} /> Transferts de courriel
+			<Icon name="inbox" size={16} />
+			{$t('Transferts de courriel')}
 		</h2>
-		{#each transferts as t (t.id)}
-			{@const cible = cibles[t.id]}
+		{#each transferts as transfert (transfert.id)}
+			{@const cible = cibles[transfert.id]}
 			<div class="transfert">
 				<p class="transfert-quoi">
-					{fmtDatetime(t.cree_le)}{SEPARATEUR.tiret}transféré par {t.transfere_par_nom}{SEPARATEUR.point}{suites(
-						t,
-					)}{t.affaire_creee ? ` · ${affaire} créée` : ''}
+					{fmtDatetime(transfert.cree_le)}{SEPARATEUR.tiret}{$t('transféré par {nom}', {
+						nom: transfert.transfere_par_nom,
+					})}{SEPARATEUR.point}{suites(transfert)}{transfert.affaire_creee
+						? ` · ${$t('{objet} créée', { objet: affaire })}`
+						: ''}
 				</p>
-				{#if t.bloque}
+				{#if transfert.bloque}
 					<!--  Retenu par un suivant : rien ne se déplace, seul « Garder ici » reste. -->
-					<p class="aide">Ne se défait pas encore : {t.bloque}.</p>
+					<p class="aide">
+						{$t('Ne se défait pas encore : {motif}.', { motif: transfert.bloque })}
+					</p>
 					<div class="transfert-gestes">
 						<button
 							type="button"
 							class="btn btn-outline btn-sm"
 							disabled={enCours}
-							on:click={() => garder(t)}
+							on:click={() => garder(transfert)}
 						>
-							Garder ici
+							{$t('Garder ici')}
 						</button>
 					</div>
 				{:else}
-					<div class="transfert-decision" role="group" aria-labelledby="transfert-{t.id}-question">
-						<p id="transfert-{t.id}-question" class="transfert-question">
-							Ce courriel est-il dans la bonne {affaire} ?
+					<div
+						class="transfert-decision"
+						role="group"
+						aria-labelledby="transfert-{transfert.id}-question"
+					>
+						<p id="transfert-{transfert.id}-question" class="transfert-question">
+							{$t('Ce courriel est-il dans la bonne {objet} ?', { objet: affaire })}
 						</p>
-						{#if t.affaire_creee}
+						{#if transfert.affaire_creee}
 							<p class="aide">
-								Ce transfert a créé cette {affaire}. S’il concerne une {affaire} existante, choisissez-la
-								ci-dessous ; sinon, il restera une {affaire} à part.
+								{$t(
+									'Ce transfert a créé cette {objet}. S’il concerne une {objet} existante, choisissez-la ci-dessous ; sinon, il restera une {objet} à part.',
+									{ objet: affaire },
+								)}
 							</p>
 						{/if}
-						{#if t.peut_deplacer}
+						{#if transfert.peut_deplacer}
 							<ChoixAffaire
-								id="transfert-{t.id}-cible"
-								libelle="Sinon, la bonne {affaire}"
+								id="transfert-{transfert.id}-cible"
+								libelle={$t('Sinon, la bonne {objet}', { objet: affaire })}
 								exclure={[ticketId]}
 								sansCloses
-								on:choisir={(e) => choisir(t, e.detail)}
+								on:choisir={(e) => choisir(transfert, e.detail)}
 							/>
 							<button
 								type="button"
 								class="btn btn-primary transfert-deplacer"
 								disabled={enCours || !cible}
-								on:click={() => cible && deplacer(t, cible)}
+								on:click={() => cible && deplacer(transfert, cible)}
 							>
 								{#if cible}
 									<Icon name="arrow-right" size={16} />
 									<span>
-										Déplacer vers <span class="numero">#{cible.numero}</span>{SEPARATEUR.point}<span
+										{$t('Déplacer vers')}
+										<span class="numero">#{cible.numero}</span>{SEPARATEUR.point}<span
 											class="titre"
 										>
 											{cible.titre}
 										</span>
 									</span>
 								{:else}
-									Déplacer vers l’{affaire} choisie
+									{$t('Déplacer vers l’{objet} choisie', { objet: affaire })}
 								{/if}
 							</button>
 							{#if cible}
-								<p class="aide">{ceQueFaitDeplacer(t, cible)}</p>
+								<p class="aide">{ceQueFaitDeplacer(transfert, cible)}</p>
 							{/if}
 						{/if}
 					</div>
@@ -262,27 +288,27 @@
 							type="button"
 							class="btn btn-outline btn-sm"
 							disabled={enCours}
-							on:click={() => garder(t)}
+							on:click={() => garder(transfert)}
 						>
-							Garder ici
+							{$t('Garder ici')}
 						</button>
-						{#if t.peut_deplacer && !t.affaire_creee}
+						{#if transfert.peut_deplacer && !transfert.affaire_creee}
 							<button
 								type="button"
 								class="btn btn-outline btn-sm"
 								disabled={enCours}
-								on:click={() => versNouvelle(t)}
+								on:click={() => versNouvelle(transfert)}
 							>
-								En faire une nouvelle {affaire}
+								{$t('En faire une nouvelle {objet}', { objet: affaire })}
 							</button>
 						{/if}
 						<button
 							type="button"
 							class="btn btn-outline btn-sm"
 							disabled={enCours}
-							on:click={() => annuler(t)}
+							on:click={() => annuler(transfert)}
 						>
-							Annuler le transfert
+							{$t('Annuler le transfert')}
 						</button>
 					</div>
 				{/if}

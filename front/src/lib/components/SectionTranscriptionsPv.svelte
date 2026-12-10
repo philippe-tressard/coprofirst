@@ -30,6 +30,7 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { TEINTE_TRANSCRIPTION } from '#lib/reglement.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Une transcription validée change le texte que l'onglet décrit. */
 	export let onValidee: () => Promise<void>;
@@ -85,11 +86,12 @@
 		}
 	}
 
+	//  `transcription`, jamais `t` : le nom est celui de la traduction (`$t`, #3300).
 	function basculerRelecture(pv: PvTranscrit) {
-		const t = pv.transcription;
-		if (!t) return;
-		relue = relue === t.id ? null : t.id;
-		contenu = t.contenu ?? '';
+		const transcription = pv.transcription;
+		if (!transcription) return;
+		relue = relue === transcription.id ? null : transcription.id;
+		contenu = transcription.contenu ?? '';
 	}
 
 	async function valider() {
@@ -98,7 +100,7 @@
 		try {
 			await reglementApi.validerTranscription(relue, contenu);
 			relue = null;
-			toast('success', "Décisions d'AG validées : l'assistant les lira.");
+			toast('success', $t("Décisions d'AG validées : l'assistant les lira."));
 			await Promise.all([lire(), onValidee()]);
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -108,20 +110,20 @@
 	}
 
 	async function rejeter(pv: PvTranscrit) {
-		const t = pv.transcription;
-		if (!t) return;
+		const transcription = pv.transcription;
+		if (!transcription) return;
 		if (
 			!(await confirmer({
-				titre: `Rejeter la transcription de « ${pv.titre} » ?`,
-				message: 'Elle est effacée ; le PV pourra être transcrit à nouveau.',
-				libelleConfirmer: 'Rejeter',
+				titre: $t('Rejeter la transcription de « {titre} » ?', { titre: pv.titre }),
+				message: $t('Elle est effacée ; le PV pourra être transcrit à nouveau.'),
+				libelleConfirmer: $t('Rejeter'),
 				danger: true,
 			}))
 		)
 			return;
 		try {
-			await reglementApi.rejeterTranscription(t.id);
-			if (relue === t.id) relue = null;
+			await reglementApi.rejeterTranscription(transcription.id);
+			if (relue === transcription.id) relue = null;
 			await lire();
 		} catch (e) {
 			toast('error', messageErreur(e));
@@ -130,34 +132,40 @@
 </script>
 
 <section class="card config-section">
-	<h3 class="config-section-title">Transcription des PV d'AG</h3>
+	<h3 class="config-section-title">{$t("Transcription des PV d'AG")}</h3>
 	<p class="aide">
-		L'assistant transcrit les résolutions d'un PV déposé dans la Fiche, sans nom de personne{SEPARATEUR.tiret}d'office
-		chaque matin pour un PV déposé depuis moins de deux mois. Relisez-la, corrigez-la au besoin :
-		validée, elle rejoint les décisions d'AG lues par l'assistant.
+		{$t(
+			"L'assistant transcrit les résolutions d'un PV déposé dans la Fiche, sans nom de personne",
+		)}{SEPARATEUR.tiret}{$t(
+			"d'office chaque matin pour un PV déposé depuis moins de deux mois. Relisez-la, corrigez-la au besoin : validée, elle rejoint les décisions d'AG lues par l'assistant.",
+		)}
 	</p>
 	<EtatListe
 		{chargement}
 		{erreur}
 		vide={!!etat && !etat.pvs.length}
-		titreVide="Aucun PV d'AG"
-		messageVide="Les PV se déposent dans la Fiche, rubrique Comptes-rendus d'AG."
+		titreVide={$t("Aucun PV d'AG")}
+		messageVide={$t("Les PV se déposent dans la Fiche, rubrique Comptes-rendus d'AG.")}
 	>
 		{#if etat && !etat.disponible}
 			<p class="aide">
-				L'assistant n'est pas activé pour la transcription des PV (Admin › Assistant IA).
+				{$t("L'assistant n'est pas activé pour la transcription des PV (Admin › Assistant IA).")}
 			</p>
 		{/if}
 		{#if etat}
 			<ul class="pvs">
 				{#each etat.pvs as pv (pv.pv_id)}
-					{@const t = pv.transcription}
+					{@const transcription = pv.transcription}
 					<li>
 						<div class="ligne">
 							<span class="titre">{pv.titre}</span>
-							{#if pv.date_ag}<span class="aide date">AG du {fmtDate(pv.date_ag)}</span>{/if}
-							{#if t}
-								<Badge teinte={TEINTE_TRANSCRIPTION[t.statut]}>{t.statut_libelle}</Badge>
+							{#if pv.date_ag}<span class="aide date">
+									{$t('AG du {date}', { date: fmtDate(pv.date_ag) })}
+								</span>{/if}
+							{#if transcription}
+								<Badge teinte={TEINTE_TRANSCRIPTION[transcription.statut]}>
+									{transcription.statut_libelle}
+								</Badge>
 							{/if}
 							<span class="gestes">
 								{#if etat.disponible && transcriptible(pv)}
@@ -169,27 +177,27 @@
 										on:click={() => transcrire(pv)}
 									>
 										<IconeIA enCours={lancement === pv.pv_id} />
-										{t ? 'Transcrire à nouveau' : 'Transcrire'}
+										{transcription ? $t('Transcrire à nouveau') : $t('Transcrire')}
 									</button>
 								{/if}
-								{#if t?.statut === 'a_relire'}
+								{#if transcription?.statut === 'a_relire'}
 									<button
 										class="btn-icon-edit"
 										type="button"
-										aria-label="Relire la transcription"
-										title="Relire la transcription"
-										aria-pressed={relue === t.id}
+										aria-label={$t('Relire la transcription')}
+										title={$t('Relire la transcription')}
+										aria-pressed={relue === transcription.id}
 										on:click={() => basculerRelecture(pv)}
 									>
 										<IconeAction icone="pencil" />
 									</button>
 								{/if}
-								{#if t?.statut === 'a_relire' || t?.statut === 'echec'}
+								{#if transcription?.statut === 'a_relire' || transcription?.statut === 'echec'}
 									<button
 										class="btn-icon-danger"
 										type="button"
-										aria-label="Rejeter la transcription"
-										title="Rejeter la transcription"
+										aria-label={$t('Rejeter la transcription')}
+										title={$t('Rejeter la transcription')}
 										on:click={() => rejeter(pv)}
 									>
 										<IconeAction icone="x" />
@@ -197,16 +205,18 @@
 								{/if}
 							</span>
 						</div>
-						{#if t?.statut === 'echec' && t.erreur}
-							<p class="aide alerte">{t.erreur}</p>
+						{#if transcription?.statut === 'echec' && transcription.erreur}
+							<p class="aide alerte">{transcription.erreur}</p>
 						{/if}
-						{#if t && relue === t.id}
+						{#if transcription && relue === transcription.id}
 							<form class="relecture" on:submit|preventDefault={valider}>
 								<label class="field">
-									<span>Résolutions transcrites</span>
+									<span>{$t('Résolutions transcrites')}</span>
 									<textarea bind:value={contenu} rows="16" spellcheck="true"></textarea>
 									<span class="aide">
-										Vérifiez chaque résolution contre le PV, et qu'aucun nom de personne ne reste.
+										{$t(
+											"Vérifiez chaque résolution contre le PV, et qu'aucun nom de personne ne reste.",
+										)}
 									</span>
 								</label>
 								<PiedFormulaire enCours={validation} on:annule={() => (relue = null)} />

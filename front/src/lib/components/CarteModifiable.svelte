@@ -57,6 +57,7 @@
 	import FormulaireCreation from './FormulaireCreation.svelte';
 	import IconeAction from './IconeAction.svelte';
 	import type { ClasseGouttiere } from '#lib/gouttiere.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** L'objet : son `libelleModifier` titre la boîte et nomme le crayon. */
 	export let entite: EntiteDeclaree;
@@ -87,7 +88,7 @@
 	 *   taisent — on ressort un objet avant de le corriger (#1538). */
 	export let archive = false;
 	/** L'infobulle de ↩️ : où l'objet revient (« la fiche revient dans l'annuaire »). */
-	export let titreRestaurer = 'Restaurer';
+	export let titreRestaurer: string | undefined = undefined;
 
 	export let onBasculer: () => void = () => {};
 	export let onModifier: () => void = () => {};
@@ -122,8 +123,8 @@
 				      un titre au-dessus (`ux-patterns` §13 bis). -->
 				<button
 					class="btn-icon-edit"
-					aria-label={enEdition ? 'Annuler la correction' : entite.libelleModifier}
-					title={enEdition ? 'Annuler la correction' : 'Modifier'}
+					aria-label={enEdition ? $t('Annuler la correction') : $t(entite.libelleModifier)}
+					title={enEdition ? $t('Annuler la correction') : $t('Modifier')}
 					aria-pressed={enEdition}
 					on:click|stopPropagation={() => (enEdition ? onAnnuler() : onModifier())}
 				>
@@ -135,8 +136,8 @@
 				      geste qui range — et l'objet se retrouve aux Archives. -->
 				<button
 					class="btn-icon"
-					aria-label="Archiver"
-					title="Archiver — rejoint les Archives, en bas de la liste"
+					aria-label={$t('Archiver')}
+					title={$t('Archiver — rejoint les Archives, en bas de la liste')}
 					on:click|stopPropagation={() => onArchiver(true)}
 				>
 					<IconeAction icone="archive" />
@@ -145,8 +146,8 @@
 				{#if restaurable}
 					<button
 						class="btn-icon"
-						aria-label="Restaurer"
-						title={titreRestaurer}
+						aria-label={$t('Restaurer')}
+						title={titreRestaurer ?? $t('Restaurer')}
 						on:click|stopPropagation={() => onArchiver(false)}
 					>
 						<IconeAction icone="undo-2" />
@@ -174,7 +175,7 @@
 			<!--  `encadre={false}` : la carte EST le cadre, et sa ligne de titre en est
 			      l'en-tête. Une carte dans une carte, c'est deux bordures pour un seul
 			      objet (#425). -->
-			<FormulaireCreation titre={entite.libelleModifier} encadre={false}>
+			<FormulaireCreation titre={$t(entite.libelleModifier)} encadre={false}>
 				<slot name="edition" />
 			</FormulaireCreation>
 		</div>

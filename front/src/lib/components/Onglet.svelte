@@ -48,6 +48,7 @@
 -->
 <script lang="ts">
 	import SignalATraiter from '#lib/components/SignalATraiter.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Destination. Absent : l'onglet bascule un panneau au lieu de naviguer. */
 	export let href: string | null = null;
@@ -71,9 +72,9 @@
 		class:active={actif}
 		class:eteint
 		aria-current={actif ? 'page' : undefined}
-		title={eteint ? 'Service coupé — il s’active dans Services' : undefined}
+		title={eteint ? $t('Service coupé — il s’active dans Services') : undefined}
 	>
-		<slot />{#if eteint}<span class="sr-only"> (service coupé)</span>{/if}
+		<slot />{#if eteint}<span class="sr-only"> {$t('(service coupé)')}</span>{/if}
 		<SignalATraiter n={compte} />
 	</a>
 {:else}
@@ -83,10 +84,10 @@
 		class:active={actif}
 		class:eteint
 		aria-current={actif ? 'true' : undefined}
-		title={eteint ? 'Service coupé — il s’active dans Services' : undefined}
+		title={eteint ? $t('Service coupé — il s’active dans Services') : undefined}
 		on:click
 	>
-		<slot />{#if eteint}<span class="sr-only"> (service coupé)</span>{/if}
+		<slot />{#if eteint}<span class="sr-only"> {$t('(service coupé)')}</span>{/if}
 		<SignalATraiter n={compte} />
 	</button>
 {/if}

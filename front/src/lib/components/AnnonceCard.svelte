@@ -58,6 +58,7 @@
 		statutAnnonceClass,
 		statutAnnonceLabel,
 	} from '#lib/annonces.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let annonce: PetiteAnnonce;
 	/** L'annonce est-elle dépliée ? */
@@ -100,6 +101,7 @@
 	//  iOS lit les mêmes champs, l'écran ne recompose plus les rôles.
 	$: peutModifier = annonce.peut_modifier;
 	$: peutSupprimer = annonce.peut_supprimer;
+	$: classement = classementAnnonce(annonce.type_annonce, $t);
 </script>
 
 <!--  🗂️ QUAND puis QUOI, dans la colonne de gauche — la carte d'affaire est le
@@ -110,7 +112,7 @@
 <CarteListe
 	id="annonce-{annonce.id}"
 	quand={annonce.cree_le}
-	classe={classementAnnonce(annonce.type_annonce)}
+	classe={classement}
 	{expanded}
 	archive={annonce.archivee}
 	onDeplier={onToggle}
@@ -125,9 +127,9 @@
 
 		<svelte:fragment slot="tags">
 			<Badge teinte={statutAnnonceClass(annonce.statut)}>
-				{statutAnnonceLabel(annonce.statut)}
+				{$t(statutAnnonceLabel(annonce.statut))}
 			</Badge>
-			<span class="badge badge-gray">{categorieAnnonceLabel(annonce.categorie)}</span>
+			<span class="badge badge-gray">{$t(categorieAnnonceLabel(annonce.categorie))}</span>
 			<!--  🔹 puis QUI LA LIT — l'ordre de la carte d'affaire (#1373). La
 			      pastille bleue a remplacé le badge orange des destinataires, arbitré
 			      par l'utilisateur le 27/09/2026 ; elle se tait quand tout le monde lit. -->
@@ -135,14 +137,14 @@
 			<PastilleLecture lecture={annonce.lecture} />
 			{#if annonce.prix !== null && annonce.prix !== undefined}
 				<span class="annonce-prix">
-					{fmtMontant(annonce.prix)}{#if annonce.negotiable}&nbsp;<span
+					{fmtMontant(annonce.prix)}{#if annonce.negotiable}&#160;<span
 							class="badge badge-gray annonce-nego"
 						>
-							Négociable
+							{$t('Négociable')}
 						</span>{/if}
 				</span>
 			{:else if annonce.gratuit}
-				<span class="annonce-prix annonce-gratuit">Gratuit</span>
+				<span class="annonce-prix annonce-gratuit">{$t('Gratuit')}</span>
 			{/if}
 			<!--  ✍️ puis ✨ en fin de ligne, comme partout. Le nom est celui que
 			      l'API sert déjà à tout lecteur (le contact, lui, reste au corps). -->
@@ -161,12 +163,12 @@
 			<!--  🔗 EN PREMIER, et c'est délibéré : c'est la seule action que TOUT le
 			      monde a. Placée entre ✏️ et 🗑️, sa position dépendrait des droits du
 			      lecteur — elle sauterait d'un cran selon qu'on peut modifier ou non. -->
-			<BoutonLien ancre="annonce-{annonce.id}" quoi="l'annonce" />
+			<BoutonLien ancre="annonce-{annonce.id}" quoi={$t("l'annonce")} />
 			{#if peutModifier}
 				<button
 					class="btn-icon"
-					title="Modifier"
-					aria-label="Modifier l'annonce"
+					title={$t('Modifier')}
+					aria-label={$t("Modifier l'annonce")}
 					aria-pressed={formulaireOuvert}
 					on:click|stopPropagation={onModifier}
 				>
@@ -176,8 +178,8 @@
 			{#if peutSupprimer}
 				<button
 					class="btn-icon-danger"
-					title="Supprimer"
-					aria-label="Supprimer l'annonce"
+					title={$t('Supprimer')}
+					aria-label={$t("Supprimer l'annonce")}
 					on:click|stopPropagation={onSupprimer}
 				>
 					<IconeAction icone="trash-2" />
@@ -245,7 +247,7 @@
 						>
 							›
 						</span>
-						Gérer les photos{annonce.photos?.length ? ` (${annonce.photos.length})` : ''}
+						{$t('Gérer les photos')}{annonce.photos?.length ? ` (${annonce.photos.length})` : ''}
 					</button>
 					{#if gestionOuverte}
 						<FichiersUpload
@@ -261,10 +263,10 @@
 				<div class="annonce-contact">
 					{#if annonce.auteur_email}
 						<small>
-							&#x1F4EC; <a href="mailto:{annonce.auteur_email}">{annonce.auteur_affiche}</a>
+							📬 <a href="mailto:{annonce.auteur_email}">{annonce.auteur_affiche}</a>
 						</small>
 					{:else}
-						<small>&#x1F464; {annonce.auteur_affiche}</small>
+						<small>👤 {annonce.auteur_affiche}</small>
 					{/if}
 				</div>
 
@@ -277,10 +279,10 @@
 				{#if annonce.est_auteur}
 					<div class="annonce-workflow">
 						<span class="annonce-workflow-titre" id="wf-annonce-{annonce.id}">
-							Où en est cette annonce ?
+							{$t('Où en est cette annonce ?')}
 						</span>
 						<WorkflowPastilles
-							options={OPTIONS_STATUT_ANNONCE}
+							options={OPTIONS_STATUT_ANNONCE.map((o) => ({ ...o, label: $t(o.label) }))}
 							valeur={annonce.statut}
 							idTitre="wf-annonce-{annonce.id}"
 							on:choisir={(e) => onStatut(e.detail)}
@@ -292,19 +294,19 @@
 					<div class="annonce-signaler">
 						<button
 							class="signaler-inline"
-							title="Signaler cette annonce au conseil syndical"
-							aria-label="Signaler cette annonce"
+							title={$t('Signaler cette annonce au conseil syndical')}
+							aria-label={$t('Signaler cette annonce')}
 							on:click={onSignalerAnnonce}
 						>
-							&#x1F6A9; Signaler l'annonce
+							{$t("🚩 Signaler l'annonce")}
 						</button>
 						{#if onMasquerAuteur}
 							<button
 								class="signaler-inline"
-								title="Ne plus voir ce que publie {annonce.auteur_affiche}"
+								title={$t('Ne plus voir ce que publie {nom}', { nom: annonce.auteur_affiche })}
 								on:click={() => onMasquerAuteur?.(annonce.auteur_id, annonce.auteur_affiche)}
 							>
-								🙈 Masquer ce que publie {annonce.auteur_affiche}
+								{$t('🙈 Masquer ce que publie {nom}', { nom: annonce.auteur_affiche })}
 							</button>
 						{/if}
 					</div>
@@ -313,7 +315,7 @@
 				<Reponses
 					reponses={annonce.reponses ?? []}
 					{currentUserId}
-					placeholder="Une question sur cette annonce ?"
+					placeholder={$t('Une question sur cette annonce ?')}
 					onSubmit={onRepondre}
 					onDelete={onSupprimerReponse}
 					onReport={onSignalerReponse}

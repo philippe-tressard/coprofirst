@@ -33,6 +33,7 @@
 	import { enregistrerFichier } from '#lib/fichiers.ts';
 	import { jourIso } from '#lib/date.ts';
 	import { LIBELLE_CS_ET_PRESENTS } from '#lib/points-conseil.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let ticketId: number;
 	export let ouverte = false;
@@ -44,7 +45,7 @@
 		try {
 			crs = await pointsConseil.crsAffaire(ticketId);
 		} catch (e) {
-			toast('error', messageErreur(e, 'Comptes rendus indisponibles'));
+			toast('error', messageErreur(e, $t('Comptes rendus indisponibles')));
 		}
 	}
 
@@ -53,7 +54,7 @@
 			await pointsConseil.confidentialite(cr.cr_id, !cr.conseil_seul);
 			await charger();
 		} catch (e) {
-			toast('error', messageErreur(e, 'Modification impossible'));
+			toast('error', messageErreur(e, $t('Modification impossible')));
 		}
 	}
 
@@ -67,7 +68,7 @@
 				`compte-rendu-point-cs-syndic-${jourIso(cr.debut)}.pdf`,
 			);
 		} catch (e) {
-			toast('error', messageErreur(e, 'PDF indisponible'));
+			toast('error', messageErreur(e, $t('PDF indisponible')));
 		} finally {
 			pdfEnCours = null;
 		}
@@ -78,20 +79,20 @@
 
 {#if crs.length}
 	<RubriqueEtape
-		titre="Comptes rendus"
+		titre={$t('Comptes rendus')}
 		icone="users"
 		compte={crs.length}
-		resume="Dernier point CS / Syndic le {fmtDate(crs[0].debut)}"
+		resume={$t('Dernier point CS / Syndic le {date}', { date: fmtDate(crs[0].debut) })}
 		{ouverte}
 		{onBasculer}
 	>
 		{#each crs as cr (cr.cr_id)}
 			<article class="cr">
 				<p class="tete">
-					<strong>Point CS / Syndic du {fmtDatetime(cr.debut)}</strong>
+					<strong>{$t('Point CS / Syndic du {date}', { date: fmtDatetime(cr.debut) })}</strong>
 					<span class="lieu">{SEPARATEUR.point}{cr.ou}</span>
 					{#if cr.conseil_seul}<Badge teinte="badge-purple" compact>
-							{LIBELLE_CS_ET_PRESENTS}
+							{$t(LIBELLE_CS_ET_PRESENTS)}
 						</Badge>{/if}
 					<span class="gestes">
 						{#if cr.pdf_disponible}
@@ -102,7 +103,8 @@
 								aria-busy={pdfEnCours === cr.cr_id}
 								on:click={() => telechargerPdf(cr)}
 							>
-								<IconeAction icone="file-text" /> Compte rendu du point (PDF)
+								<IconeAction icone="file-text" />
+								{$t('Compte rendu du point (PDF)')}
 							</button>
 						{/if}
 						{#if $estModerateur}
@@ -111,9 +113,11 @@
 								class="btn-icon"
 								aria-pressed={cr.conseil_seul}
 								aria-label={cr.conseil_seul
-									? 'Rendre ce compte rendu lisible de qui lit l’affaire'
-									: 'Réserver ce compte rendu au conseil syndical et aux présents'}
-								title={cr.conseil_seul ? 'Rouvrir à qui lit l’affaire' : LIBELLE_CS_ET_PRESENTS}
+									? $t('Rendre ce compte rendu lisible de qui lit l’affaire')
+									: $t('Réserver ce compte rendu au conseil syndical et aux présents')}
+								title={cr.conseil_seul
+									? $t('Rouvrir à qui lit l’affaire')
+									: $t(LIBELLE_CS_ET_PRESENTS)}
 								on:click={() => basculerConfidentialite(cr)}
 							>
 								<IconeAction icone="shield-check" />

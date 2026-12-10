@@ -222,12 +222,17 @@ détail de chaque motif est plus haut dans cette skill.
       clés françaises (`standards/11` §8, chantier #3291) ; un terme de copropriété
       (syndic, conseil syndical, AG, tantièmes…) se traduit par le glossaire unique
       (`api/app/utils/glossaire.py`, `GET /glossaire`), jamais à la main
-- [ ] Écran d'une ZONE TRADUITE (`ZONES` de `scripts/check-catalogue.mjs` : l'habillage et
-      `auth/` depuis #3299) : tout texte passe par `{$t('Libellé français')}` (`#lib/i18n`),
-      sa traduction dans `src/lib/i18n/en/<domaine>.ts` ; une clé calculée se déclare dans
-      `DYNAMIQUES` avec la source de ses valeurs ; un texte qui reste en français le dit par
-      `lang="fr"` (pages juridiques, bloc RGPD). Rien ne se traduit à la portée d'un module :
-      au rendu (`npm run lint:catalogue`)
+- [ ] Écran d'une ZONE TRADUITE — toute route hors `EN_ATTENTE` de `scripts/check-catalogue.mjs`,
+      et tout ce qu'elle importe de proche en proche (#3300) : tout texte passe par
+      `{$t('Libellé français')}` (`#lib/i18n`), l'accord en nombre par
+      `{$tn('{n} affaire', '{n} affaires', n)}`, un toast par `toast('error', $t('…'))` ; la
+      traduction dans `src/lib/i18n/en/<domaine>.ts`. Une clé calculée se déclare dans
+      `scripts/catalogue-dynamiques/<domaine>.mjs` avec la source de ses valeurs ; une table de
+      `lib` garde son français et se traduit au rendu (fonction qui reçoit `t`). Un titre ou un
+      onglet de page : `getPageConfig(…, $t)` — ce qu'une copropriété a réécrit reste dans sa
+      langue. Un texte qui reste en français le dit par `lang="fr"` (pages juridiques, aperçus
+      des canaux collectifs). Un refus de l'API se reconnaît à son code (`#lib/api/refus`),
+      jamais à sa phrase. Rien ne se traduit à la portée d'un module (`npm run lint:catalogue`)
 - [ ] Teinte choisie par donnée : `'var(--fil-rouge)'`, `--teinte-N`, `--kanban-…` — jamais
       un `#rrggbb` dans un `.ts` ou un script de composant (`npm run lint:couleurs-ts`) ; la
       valeur vit dans `socle.css`

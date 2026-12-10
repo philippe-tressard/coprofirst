@@ -19,6 +19,7 @@ import { messageErreur } from '#lib/erreurs.ts';
 import { modaleImperative } from '#lib/modale-imperative.ts';
 import { estModerateur } from '#lib/stores/auth.ts';
 import { estActualite, lienTicket } from '#lib/tickets.ts';
+import { t as traduction } from '#lib/i18n/index.ts';
 
 /**
  * **À la clôture, demander s'il faut fusionner les affaires liées** (#1704).
@@ -160,7 +161,9 @@ export async function fusionnerLiees(affaire: AffaireLiee): Promise<FusionFaite 
 		return null;
 	}
 	if (!candidates.length) {
-		toast('info', 'Aucune affaire liée ne peut être fusionnée avec celle-ci.');
+		//  Au geste (« Fusionner ») : la langue est posée (`#lib/i18n`).
+		const t = get(traduction);
+		toast('info', t('Aucune affaire liée ne peut être fusionnée avec celle-ci.'));
 		return null;
 	}
 	return modaleImperative<FusionFaite | null>(

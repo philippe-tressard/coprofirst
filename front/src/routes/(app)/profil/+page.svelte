@@ -42,8 +42,9 @@
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
 	import ChampAdresseCompte from '#lib/components/ChampAdresseCompte.svelte';
 	import { adresseChangee, annonceLienEnvoye } from '#lib/comptes.ts';
+	import { t } from '#lib/i18n/index.ts';
 
-	$: _pc = getPageConfig($configStore, 'profil', defautsDePage('profil'));
+	$: _pc = getPageConfig($configStore, 'profil', defautsDePage('profil'), $t);
 	$: _siteNom = $siteNomStore;
 
 	// ── Infos personnelles ─────────────────────────────────────────────────────
@@ -165,7 +166,7 @@
 		//  qui reste celle du compte jusqu'au clic. L'écran le dit, au lieu
 		//  d'annoncer « mis à jour » une adresse qui ne l'est pas encore.
 		const emailChanged = adresseChangee(email, $currentUser?.email);
-		const annonce = emailChanged ? annonceLienEnvoye(email) : 'Profil mis à jour';
+		const annonce = emailChanged ? annonceLienEnvoye(email) : $t('Profil mis à jour');
 		await tenter(async () => {
 			const updated = await authApi.updateMe({
 				prenom,
@@ -197,8 +198,8 @@
 				const updated = { ...$currentUser!, photo_url: url };
 				setUser(updated);
 			},
-			'Photo de profil mise à jour',
-			'Erreur upload',
+			$t('Photo de profil mise à jour'),
+			$t('Erreur lors de l’envoi du fichier'),
 		);
 		uploadingAvatar = false;
 	}
@@ -220,14 +221,14 @@
 				heritees = new Set();
 				restreindreAMesBatiments = restreindre;
 			},
-			'Préférences enregistrées',
-			"Erreur lors de l'enregistrement",
+			$t('Préférences enregistrées'),
+			$t("Erreur lors de l'enregistrement"),
 		);
 	}
 
 	async function soumettreDemandeModif() {
 		if (!demandeStatut && !demandeBatimentId) {
-			toast('error', "Sélectionnez au moins un changement (profil d'utilisateur ou bâtiment)");
+			toast('error', $t("Sélectionnez au moins un changement (profil d'utilisateur ou bâtiment)"));
 			return;
 		}
 		savingDemande = true;
@@ -242,7 +243,7 @@
 			demandeStatut = '';
 			demandeBatimentId = null;
 			demandeMotif = '';
-		}, 'Demande envoyée au conseil syndical');
+		}, $t('Demande envoyée au conseil syndical'));
 		savingDemande = false;
 	}
 </script>
@@ -253,19 +254,21 @@
 
 <ChargementPartiel
 	erreur={erreurChargement}
-	consequence="Vos lots, la liste des bâtiments et l'historique de vos demandes peuvent être absents de cet écran."
+	consequence={$t(
+		"Vos lots, la liste des bâtiments et l'historique de vos demandes peuvent être absents de cet écran.",
+	)}
 />
 
 <div class="largeur-saisie">
 	<!-- ── Avatar + Infos personnelles ──────────────────────────────────────── -->
 	<section class="card carte-profil">
-		<h2 class="section-title">Informations personnelles</h2>
+		<h2 class="section-title">{$t('Informations personnelles')}</h2>
 
 		<div class="avatar-profil">
 			<ImageUpload
 				currentUrl={$currentUser?.photo_url}
-				placeholder="&#x1F464;"
-				label="Changer la photo"
+				placeholder="👤"
+				label={$t('Changer la photo')}
 				shape="circle"
 				previewSize="100px"
 				uploading={uploadingAvatar}
@@ -276,11 +279,11 @@
 		<form on:submit|preventDefault={saveProfile}>
 			<div class="form-grid">
 				<div class="field">
-					<label for="p-prenom">Prénom<EtoileRequis vide={!prenom} /></label>
+					<label for="p-prenom">{$t('Prénom')}<EtoileRequis vide={!prenom} /></label>
 					<input id="p-prenom" type="text" bind:value={prenom} required />
 				</div>
 				<div class="field">
-					<label for="p-nom">Nom<EtoileRequis vide={!nom} /></label>
+					<label for="p-nom">{$t('Nom')}<EtoileRequis vide={!nom} /></label>
 					<input id="p-nom" type="text" bind:value={nom} required />
 				</div>
 			</div>
@@ -291,31 +294,31 @@
 				bind:motDePasse={motDePasseAdresse}
 			/>
 			<div class="field">
-				<label for="p-tel">Téléphone</label>
+				<label for="p-tel">{$t('Téléphone')}</label>
 				<input id="p-tel" type="tel" bind:value={telephone} placeholder="+33 6 00 00 00 00" />
 			</div>
 			<ChampsEtage bind:this={champsEtage} bind:etagesLot lots={mesLots} />
 			<div class="field">
-				<label for="p-societe">Société</label>
+				<label for="p-societe">{$t('Société')}</label>
 				<input
 					id="p-societe"
 					type="text"
 					bind:value={societe}
-					placeholder="Ex : Agence Dupont, Cabinet ABC…"
+					placeholder={$t('Ex : Agence Dupont, Cabinet ABC…')}
 				/>
 			</div>
 			<div class="field">
-				<label for="p-fonction">Fonction</label>
+				<label for="p-fonction">{$t('Fonction')}</label>
 				<input
 					id="p-fonction"
 					type="text"
 					bind:value={fonction}
-					placeholder="Ex : Gestionnaire, Mandataire…"
+					placeholder={$t('Ex : Gestionnaire, Mandataire…')}
 				/>
 			</div>
 			<div class="form-actions">
 				<button type="submit" class="btn btn-primary" disabled={saving}>
-					{saving ? 'Enregistrement…' : 'Enregistrer'}
+					{saving ? $t('Enregistrement…') : $t('Enregistrer')}
 				</button>
 			</div>
 		</form>
@@ -323,7 +326,7 @@
 
 	<!-- ── Informations résidence ────────────────────────────────────────────── -->
 	<section class="card carte-profil">
-		<h2 class="section-title">Résidence &amp; statut</h2>
+		<h2 class="section-title">{$t('Résidence & statut')}</h2>
 
 		<InformationsCompte lots={mesLots} />
 
@@ -331,18 +334,21 @@
 		{#if demandePending}
 			<div class="bloc-demande">
 				<EncartAvertissement>
-					<strong>Demande en attente</strong> :
+					<strong>{$t('Demande en attente')}</strong>{$t(' :')}
 					{#if demandePending.statut_souhaite}
-						changement de type vers «&nbsp;{LIBELLES_STATUT[demandePending.statut_souhaite] ??
-							demandePending.statut_souhaite}&nbsp;»
+						{$t('changement de type vers « {type} »', {
+							type: $t(
+								LIBELLES_STATUT[demandePending.statut_souhaite] ?? demandePending.statut_souhaite,
+							),
+						})}
 					{/if}
-					{#if demandePending.statut_souhaite && demandePending.batiment_nom_souhaite}&nbsp;+&nbsp;{/if}
+					{#if demandePending.statut_souhaite && demandePending.batiment_nom_souhaite} + {/if}
 					{#if demandePending.batiment_nom_souhaite}
-						déménagement vers {demandePending.batiment_nom_souhaite}
+						{$t('déménagement vers {batiment}', { batiment: demandePending.batiment_nom_souhaite })}
 					{/if}
 					<span class="etat-demande">
 						<Badge teinte={STATUT_DEMANDE_BADGE[demandePending.statut_demande]}>
-							{STATUT_DEMANDE_LABEL[demandePending.statut_demande]}
+							{$t(STATUT_DEMANDE_LABEL[demandePending.statut_demande])}
 						</Badge>
 					</span>
 				</EncartAvertissement>
@@ -352,42 +358,43 @@
 				class="btn btn-outline btn-sm bloc-demande"
 				on:click={() => (showDemandeForm = !showDemandeForm)}
 			>
-				{showDemandeForm ? 'Annuler' : '✏️ Demander une modification (profil / bâtiment)'}
+				{showDemandeForm ? $t('Annuler') : $t('✏️ Demander une modification (profil / bâtiment)')}
 			</button>
 		{/if}
 
 		{#if showDemandeForm && !demandePending}
 			<div class="demande-form bloc-demande">
 				<p class="aide intro-demande">
-					Les modifications du profil d'utilisateur et du bâtiment sont soumises à validation du
-					conseil syndical.
+					{$t(
+						"Les modifications du profil d'utilisateur et du bâtiment sont soumises à validation du conseil syndical.",
+					)}
 				</p>
 				<!--  Des pastilles, libellés lus dans `#lib/roles` (#1329) : ils étaient
 				      recopiés ici. -->
 				<ChoixPastilles
-					options={STATUTS_DEMANDABLES.map((v) => ({ val: v, label: LIBELLES_STATUT[v] }))}
+					options={STATUTS_DEMANDABLES.map((v) => ({ val: v, label: $t(LIBELLES_STATUT[v]) }))}
 					bind:valeur={demandeStatut}
-					tous="Inchangé"
-					libelle="Nouveau profil d'utilisateur"
+					tous={$t('Inchangé')}
+					libelle={$t("Nouveau profil d'utilisateur")}
 					libelleVisible
 					defilante={false}
 				/>
 				<div class="field">
-					<label for="dm-bat">Bâtiment souhaité</label>
+					<label for="dm-bat">{$t('Bâtiment souhaité')}</label>
 					<select id="dm-bat" bind:value={demandeBatimentId}>
-						<option value={null}>— Inchangé —</option>
+						<option value={null}>— {$t('Inchangé')} —</option>
 						{#each batiments as bat (bat.id)}
-							<option value={bat.id}>Bât. {bat.numero}</option>
+							<option value={bat.id}>{$t('Bât. {numero}', { numero: bat.numero })}</option>
 						{/each}
 					</select>
 				</div>
 				<div class="field">
-					<label for="dm-motif">Motif / justification</label>
+					<label for="dm-motif">{$t('Motif / justification')}</label>
 					<textarea
 						id="dm-motif"
 						rows="2"
 						bind:value={demandeMotif}
-						placeholder="Expliquez brièvement…"></textarea>
+						placeholder={$t('Expliquez brièvement…')}></textarea>
 				</div>
 				<div class="form-actions">
 					<button
@@ -395,7 +402,7 @@
 						disabled={savingDemande}
 						on:click={soumettreDemandeModif}
 					>
-						{savingDemande ? 'Envoi…' : 'Envoyer la demande'}
+						{savingDemande ? $t('Envoi…') : $t('Envoyer la demande')}
 					</button>
 				</div>
 			</div>

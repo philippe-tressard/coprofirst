@@ -54,6 +54,7 @@
 	import ActionsTicket from './ActionsTicket.svelte';
 
 	import { attributsNature, gouttiereAffaire, type GestesTicket } from '#lib/tickets.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import { type CorrespondanceAffaire, type Ticket, type TicketEvolution } from '#lib/api/index.ts';
 
 	export let ticket: Ticket;
@@ -128,7 +129,7 @@
       date n'est donc plus passée à l'en-tête — un seul fait, une place. -->
 <CarteListe
 	id="ticket-{ticket.id}"
-	{...gouttiereAffaire(ticket)}
+	{...gouttiereAffaire(ticket, $t)}
 	{expanded}
 	urgent={ticket.urgente}
 	{archive}

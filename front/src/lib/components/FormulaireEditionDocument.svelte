@@ -95,6 +95,7 @@
 	import ChampsCrAg from '#lib/components/ChampsCrAg.svelte';
 	import FormulaireDocument from '#lib/components/FormulaireDocument.svelte';
 	import type { PiecesFiche } from '#lib/components/PiecesJointesFiche.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	const dispatch = createEventDispatcher<{ annuler: void; enregistrer: void }>();
 
@@ -107,7 +108,7 @@
 
 <FormulaireDocument
 	edition
-	intitule="Modifier le document"
+	intitule={$t('Modifier le document')}
 	bind:titre={correction.titre}
 	avecPerimetre
 	bind:perimetre={correction.perimetre}
@@ -132,11 +133,11 @@
 	</svelte:fragment>
 
 	<label class="field" for="edit-doc-description" slot="description">
-		Description
+		{$t('Description')}
 		<textarea
 			id="edit-doc-description"
 			bind:value={correction.description}
-			placeholder="Ce que ce document couvre, d'où il vient, ce qu'il ne dit pas…"
+			placeholder={$t("Ce que ce document couvre, d'où il vient, ce qu'il ne dit pas…")}
 			rows="3"></textarea>
 	</label>
 </FormulaireDocument>

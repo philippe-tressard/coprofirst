@@ -21,6 +21,7 @@
 	import { onMount } from 'svelte';
 	import { routeOnglet } from '#lib/routes-onglets.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	onMount(() => {
 		//  La cible vient de la TABLE, jamais écrite ici : `lint:pages` refuse une
@@ -29,4 +30,4 @@
 	});
 </script>
 
-<EtatListe chargement messageChargement="Redirection vers vos accès…" />
+<EtatListe chargement messageChargement={$t('Redirection vers vos accès…')} />

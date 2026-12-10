@@ -13,10 +13,12 @@
 <script lang="ts">
 	import { GLYPHE_URGENCE } from '#lib/options-publication.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 </script>
 
 <div class="alert alert-error largeur-saisie">
-	{GLYPHE_URGENCE} <strong>Urgent</strong>{SEPARATEUR.tiret}Le conseil syndical et le syndic seront
-	notifiés immédiatement. En cas de danger immédiat, composez le
-	<strong>15 (SAMU), 17 (Police) ou 18 (Pompiers)</strong>.
+	{GLYPHE_URGENCE} <strong>{$t('Urgent')}</strong>{SEPARATEUR.tiret}{$t(
+		'Le conseil syndical et le syndic seront notifiés immédiatement. En cas de danger immédiat, composez le',
+	)}
+	<strong>{$t('15 (SAMU), 17 (Police) ou 18 (Pompiers)')}</strong>.
 </div>

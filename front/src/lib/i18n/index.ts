@@ -90,15 +90,48 @@ function traducteur(catalogue: Catalogue | null): Traduire {
 	return (cle, valeurs) => remplir(catalogue?.[cle] ?? cle, valeurs);
 }
 
+/** `$tn('{n} affaire', '{n} affaires', n)` : les deux formes sont des clés françaises. */
+export type TraduirePluriel = (
+	singulier: string,
+	pluriel: string,
+	n: number,
+	valeurs?: Valeurs,
+) => string;
+
+/**
+ *  La forme qu'un nombre prend dans une langue. Le français met 0 et 1 au singulier
+ *  (« 0 affaire »), l'anglais seulement 1 (« 0 cases ») : la règle est celle de la langue
+ *  AFFICHÉE, jamais celle des clés. Le français garde `n > 1`, l'écriture des 84 accords
+ *  du front avant #3300 : le texte français ne change pas d'un caractère. PURE.
+ */
+export function estPluriel(langue: Langue, n: number): boolean {
+	return langue === 'fr' ? n > 1 : n !== 1;
+}
+
+function traducteurPluriel(langue: Langue, traduire: Traduire): TraduirePluriel {
+	return (singulier, pluriel, n, valeurs) =>
+		traduire(estPluriel(langue, n) ? pluriel : singulier, { n, ...valeurs });
+}
+
 let courante: Langue = LANGUE_SOURCE;
 const langueStore = writable<Langue>(LANGUE_SOURCE);
 const traduction = writable<Traduire>(traducteur(null));
+const traductionPluriel = writable<TraduirePluriel>(
+	traducteurPluriel(LANGUE_SOURCE, traducteur(null)),
+);
 
 /** La langue appliquée — lue par le réglage du Profil. */
 export const langue: Readable<Langue> = { subscribe: langueStore.subscribe };
 
 /** `{$t('Se connecter')}`, `$t('Bonjour {prenom}', { prenom })` : la clé est le libellé français. */
 export const t: Readable<Traduire> = { subscribe: traduction.subscribe };
+
+/**
+ *  `{$tn('{n} affaire', '{n} affaires', n)}` : l'accord en nombre, deux clés littérales
+ *  (`lint:catalogue` lit les deux), `{n}` fourni d'office. Jamais `n > 1 ? 's' : ''` dans
+ *  une zone traduite : l'anglais ne s'accorde pas comme le français.
+ */
+export const tn: Readable<TraduirePluriel> = { subscribe: traductionPluriel.subscribe };
 
 /** La locale des formats de la langue appliquée — lue par `#lib/date` et `#lib/utils` à chaque appel. */
 export function localeCourante(): string {
@@ -113,7 +146,9 @@ export function localeCourante(): string {
 export function activerLangue(voulue: Langue, catalogue: Catalogue | null): void {
 	courante = voulue;
 	langueStore.set(voulue);
-	traduction.set(traducteur(voulue === LANGUE_SOURCE ? null : catalogue));
+	const traduire = traducteur(voulue === LANGUE_SOURCE ? null : catalogue);
+	traduction.set(traduire);
+	traductionPluriel.set(traducteurPluriel(voulue, traduire));
 	if (typeof document !== 'undefined' && document.documentElement.lang !== voulue)
 		document.documentElement.lang = voulue;
 }

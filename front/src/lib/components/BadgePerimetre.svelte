@@ -41,7 +41,7 @@
 		class:badge-blue={ton === 'blue'}
 		class:badge-purple={ton === 'purple'}
 	>
-		&#x1F539; {texte}
+		🔹 {texte}
 	</span>
 {:else}
 	<!--  Ce qu'un écran veut montrer À LA PLACE quand il n'y a pas de périmètre à

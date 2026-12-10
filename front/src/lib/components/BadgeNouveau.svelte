@@ -16,6 +16,7 @@
   apprendre (`emil-design-eng` : ce qu'on voit souvent ne s'anime pas).
 -->
 <script lang="ts">
+	import { t } from '#lib/i18n/index.ts';
 	/** Le verdict servi (`nouveau`), et ce que l'écran y ajoute (une annonce archivée
 	 *  n'est plus nouvelle). Défaut FERMÉ : sans verdict, pas de badge. */
 	export let si = false;
@@ -23,7 +24,7 @@
 	$: visible = si;
 </script>
 
-{#if visible}<span class="badge-nouveau">NEW</span>{/if}
+{#if visible}<span class="badge-nouveau">{$t('NEW')}</span>{/if}
 
 <style>
 	.badge-nouveau {

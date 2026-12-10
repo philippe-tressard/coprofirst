@@ -5,6 +5,7 @@ import { config as configApi } from '#lib/api/index.ts';
 import { NOM_SITE_PAR_DEFAUT } from '#lib/configSite.ts';
 
 import { fusionnerSurcharge } from '#lib/pages-surcharge.ts';
+import type { Traduire } from '#lib/i18n/index.ts';
 
 export interface PageConfig {
 	titre: string;
@@ -124,23 +125,47 @@ export async function loadSiteConfig(): Promise<void> {
 
 /**
  * Retourne la config d'une page à partir du store brut (réactif via $configStore).
- * Utiliser : $: _pc = getPageConfig($configStore, 'id', defaults)
+ * Utiliser : $: _pc = getPageConfig($configStore, 'id', defautsDePage('id'), $t)
+ *
+ * `t`, la traduction de l'interface (#3300) : titre, descriptif et onglets passent par
+ * elle APRÈS la fusion. Le texte par défaut (`#lib/pages`) est au catalogue et se traduit ;
+ * celui qu'une copropriété a réécrit n'y est pas et reste dans sa langue — la décision du
+ * chantier #3291, sans drapeau à tenir. Sans `t` (l'administration, qui édite les textes
+ * français), rien ne change.
  */
 export function getPageConfig(
 	raw: Record<string, string>,
 	id: string,
 	defaults: PageConfig,
+	t?: Traduire,
 ): PageConfig {
+	let config = defaults;
 	try {
 		const s = raw[`page_config_${id}`];
 		if (s) {
 			const parsed = normalizePageConfig(id, JSON.parse(s), defaults);
-			return { ...defaults, ...parsed };
+			config = { ...defaults, ...parsed };
 		}
 	} catch {
 		/* ignore */
 	}
-	return defaults;
+	return t ? traduireConfig(config, t) : config;
+}
+
+function traduireConfig(config: PageConfig, t: Traduire): PageConfig {
+	return {
+		...config,
+		titre: t(config.titre),
+		descriptif: config.descriptif && t(config.descriptif),
+		onglets:
+			config.onglets &&
+			Object.fromEntries(
+				Object.entries(config.onglets).map(([id, o]) => [
+					id,
+					{ label: o.label && t(o.label), descriptif: o.descriptif && t(o.descriptif) },
+				]),
+			),
+	};
 }
 
 /** Compat backward — retourne la valeur synchrone du store. */

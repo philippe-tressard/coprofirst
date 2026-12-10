@@ -82,6 +82,11 @@
 	import { onMount } from 'svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import { finDesAnimations } from '#lib/mouvement.ts';
+	import { t } from '#lib/i18n/index.ts';
+
+	//  Hors de la boucle : `t` y nomme chaque message.
+	$: libelleFermer = $t('Fermer le message');
+	$: libelleMessages = $t('Messages');
 
 	onMount(() => {
 		const visibilite = () => (document.hidden ? suspendre() : reprendre());
@@ -112,7 +117,7 @@
       `aria-live="polite"`, deux politiques contradictoires pour le même message. -->
 <section
 	class="toast-container"
-	aria-label="Messages"
+	aria-label={libelleMessages}
 	on:mouseenter={suspendre}
 	on:mouseleave={reprendre}
 	on:focusin={suspendre}
@@ -146,7 +151,7 @@
 			<button
 				type="button"
 				class="btn-icon toast-fermer"
-				aria-label="Fermer le message"
+				aria-label={libelleFermer}
 				on:click={() => fermer(t.id)}
 			>
 				<IconeAction icone="x" />

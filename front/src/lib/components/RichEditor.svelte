@@ -36,6 +36,7 @@
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { MORCEAU_NON_CHARGE } from '#lib/chargement.ts';
 	import { onMount, onDestroy, createEventDispatcher } from 'svelte';
+	import { t } from '#lib/i18n/index.ts';
 	//  🔴 TIPTAP SE CHARGE À LA DEMANDE, jamais par un import statique (04/10/2026).
 	//
 	//  Tiptap et ProseMirror pèsent 389 Ko de JavaScript (121 Ko compressés) : plus
@@ -83,6 +84,8 @@
 	let editorEl: HTMLDivElement;
 	let editor: Editor;
 	let modeSource = false;
+	/** Le glyphe du bouton de source : une balise, pas un texte à traduire. */
+	const GLYPHE_SOURCE = '</>';
 
 	/**  Vrai une fois le composant démonté : un chargement encore en cours ne
 	 *   monte alors plus rien — l'élément n'existe plus. */
@@ -175,19 +178,19 @@
 					type="button"
 					class:active={editor?.isActive('heading', { level: 2 })}
 					on:click={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
-					aria-label="Titre H2"
-					title="Titre H2"
+					aria-label={$t('Titre H2')}
+					title={$t('Titre H2')}
 				>
-					H2
+					{$t('H2')}
 				</button>
 				<button
 					type="button"
 					class:active={editor?.isActive('heading', { level: 3 })}
 					on:click={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()}
-					aria-label="Titre H3"
-					title="Titre H3"
+					aria-label={$t('Titre H3')}
+					title={$t('Titre H3')}
 				>
-					H3
+					{$t('H3')}
 				</button>
 				<div class="sep"></div>
 			{/if}
@@ -195,36 +198,36 @@
 				type="button"
 				class:active={editor?.isActive('bold')}
 				on:click={() => editor?.chain().focus().toggleBold().run()}
-				aria-label="Gras"
-				title="Gras"
+				aria-label={$t('Gras')}
+				title={$t('Gras')}
 			>
-				<b>B</b>
+				<b>{$t('B')}</b>
 			</button>
 			<button
 				type="button"
 				class:active={editor?.isActive('italic')}
 				on:click={() => editor?.chain().focus().toggleItalic().run()}
-				aria-label="Italique"
-				title="Italique"
+				aria-label={$t('Italique')}
+				title={$t('Italique')}
 			>
-				<i>I</i>
+				<i>{$t('I')}</i>
 			</button>
 			<button
 				type="button"
 				class:active={editor?.isActive('underline')}
 				on:click={() => editor?.chain().focus().toggleUnderline().run()}
-				aria-label="Souligné"
-				title="Souligné"
+				aria-label={$t('Souligné')}
+				title={$t('Souligné')}
 			>
-				<u>U</u>
+				<u>{$t('U')}</u>
 			</button>
 			<div class="sep"></div>
 			<button
 				type="button"
 				class:active={editor?.isActive('bulletList')}
 				on:click={() => editor?.chain().focus().toggleBulletList().run()}
-				aria-label="Liste à puces"
-				title="Liste à puces"
+				aria-label={$t('Liste à puces')}
+				title={$t('Liste à puces')}
 			>
 				≡
 			</button>
@@ -232,8 +235,8 @@
 				type="button"
 				class:active={editor?.isActive('orderedList')}
 				on:click={() => editor?.chain().focus().toggleOrderedList().run()}
-				aria-label="Liste numérotée"
-				title="Liste numérotée"
+				aria-label={$t('Liste numérotée')}
+				title={$t('Liste numérotée')}
 			>
 				1≡
 			</button>
@@ -242,8 +245,8 @@
 				type="button"
 				class:active={editor?.isActive('blockquote')}
 				on:click={() => editor?.chain().focus().toggleBlockquote().run()}
-				aria-label="Citation"
-				title="Citation"
+				aria-label={$t('Citation')}
+				title={$t('Citation')}
 			>
 				«»
 			</button>
@@ -251,25 +254,25 @@
 				<button
 					type="button"
 					on:click={() => editor?.chain().focus().setHorizontalRule().run()}
-					aria-label="Ligne de séparation"
-					title="Ligne de séparation"
+					aria-label={$t('Ligne de séparation')}
+					title={$t('Ligne de séparation')}
 				>
 					―
 				</button>
 			{/if}
 			<button
-				aria-label="Annuler"
+				aria-label={$t('Annuler')}
 				type="button"
 				on:click={() => editor?.chain().focus().undo().run()}
-				title="Annuler"
+				title={$t('Annuler')}
 			>
 				<IconeAction icone="undo-2" />
 			</button>
 			<button
-				aria-label="Rétablir"
+				aria-label={$t('Rétablir')}
 				type="button"
 				on:click={() => editor?.chain().focus().redo().run()}
-				title="Rétablir"
+				title={$t('Rétablir')}
 			>
 				<IconeAction icone="redo-2" />
 			</button>
@@ -298,11 +301,11 @@
 						type="button"
 						class="source-btn"
 						class:active={modeSource}
-						aria-label={modeSource ? 'Mode éditeur' : 'Source HTML'}
-						title={modeSource ? 'Mode éditeur' : 'Source HTML'}
+						aria-label={modeSource ? $t('Mode éditeur') : $t('Source HTML')}
+						title={modeSource ? $t('Mode éditeur') : $t('Source HTML')}
 						on:click={basculerSource}
 					>
-						&lt;/&gt;
+						{GLYPHE_SOURCE}
 					</button>
 				{/if}
 			</div>
@@ -310,7 +313,7 @@
 	</div>
 
 	{#if nonCharge}
-		<EtatListe erreur={MORCEAU_NON_CHARGE.erreur} titreErreur={MORCEAU_NON_CHARGE.titre} />
+		<EtatListe erreur={$t(MORCEAU_NON_CHARGE.erreur)} titreErreur={$t(MORCEAU_NON_CHARGE.titre)} />
 	{/if}
 	<!-- Editor area — masquée, et non démontée, en mode source : Tiptap y reste
 	     attaché et reprend la valeur corrigée au retour. -->
@@ -326,7 +329,7 @@
 			class="rich-source"
 			style="min-height:{minHeight}"
 			bind:value
-			aria-label="Source HTML"
+			aria-label={$t('Source HTML')}
 			spellcheck="false"></textarea>
 	{/if}
 </div>

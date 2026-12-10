@@ -10,6 +10,7 @@
 <script lang="ts">
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let types: readonly { val: string; label: string; desc?: string }[] = [];
 	export let fType = '';
@@ -18,36 +19,39 @@
 	export let fReference = '';
 	export let fRemisLe = '';
 	export let fNotes = '';
+
+	//  Les libellés de la table restent en français (`#lib/bail`) : traduits au rendu.
+	$: optionsTraduites = types.map((o) => ({ ...o, label: $t(o.label) }));
 </script>
 
 <ChoixPastilles
-	options={types}
+	options={optionsTraduites}
 	bind:valeur={fType}
 	tous={false}
-	libelle="Type d’objet"
+	libelle={$t('Type d’objet')}
 	libelleVisible
 	requis
 />
 
 <div class="form-grid">
 	<label class="field champ-large">
-		<span>Libellé<EtoileRequis vide={!fLibelle.trim()} /></span>
+		<span>{$t('Libellé')}<EtoileRequis vide={!fLibelle.trim()} /></span>
 		<input type="text" bind:value={fLibelle} required maxlength="120" />
 	</label>
 	<label class="field">
-		Quantité
+		{$t('Quantité')}
 		<input type="number" bind:value={fQuantite} min="1" max="99" />
 	</label>
 	<label class="field">
-		Référence
+		{$t('Référence')}
 		<input type="text" bind:value={fReference} maxlength="60" />
 	</label>
 	<label class="field">
-		Remis le
+		{$t('Remis le')}
 		<input type="date" bind:value={fRemisLe} />
 	</label>
 	<label class="field champ-large">
-		Notes
+		{$t('Notes')}
 		<textarea bind:value={fNotes} rows="2" maxlength="500"></textarea>
 	</label>
 </div>

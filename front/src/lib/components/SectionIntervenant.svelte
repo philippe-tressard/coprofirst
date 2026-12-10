@@ -37,6 +37,7 @@
 	import { optionsEquipements } from '#lib/equipements.ts';
 	import { equipementsStore } from '#lib/stores/equipements.ts';
 	import { tenter } from '#lib/erreurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Les prestataires retenus, dans l'ordre — le premier mène (#2704). */
 	export let prestataireIds: number[] = [];
@@ -84,7 +85,7 @@
 			creation = false;
 			nouveauNom = '';
 			contact = { nom: '', telephone: '', email: '' };
-		}, 'Prestataire créé');
+		}, $t('Prestataire créé'));
 	}
 
 	//  Un contrat qui n'appartient plus à aucun d'eux : le serveur l'effacerait (Q4).
@@ -104,7 +105,7 @@
 
 	//  Un archivé déjà retenu reste lisible ; on n'en ajoute pas un neuf (Q3).
 	$: retenus = prestataireIds.map(
-		(id) => prestataires.find((p) => p.id === id) ?? { id, nom: `Prestataire n° ${id}` },
+		(id) => prestataires.find((p) => p.id === id) ?? { id, nom: $t('Prestataire n° {id}', { id }) },
 	);
 	$: proposables = prestataires.filter((p) => p.actif !== false && !prestataireIds.includes(p.id));
 
@@ -112,7 +113,7 @@
 	let choixContrat = '';
 	$: choixContrat = contratId === null ? '' : String(contratId);
 	const choisirContrat = () => (contratId = nombreOuNull(choixContrat));
-	$: cadre = contratId !== null ? 'sous contrat' : siens.length ? 'hors contrat' : '';
+	$: cadre = contratId !== null ? $t('sous contrat') : siens.length ? $t('hors contrat') : '';
 </script>
 
 <SectionFormulaire
@@ -120,16 +121,16 @@
 	{pliable}
 	resume={retenus.length
 		? [retenus.map((p) => p.nom).join(', '), cadre].filter(Boolean).join(' · ')
-		: 'aucun'}
+		: $t('aucun')}
 	valeurModifiee={prestataireIds.length > 0}
 	pour="{idPrefixe}-prestataire"
 >
 	<ChargementPartiel
 		{erreur}
-		consequence="Le menu des prestataires est vide : ce n'est pas qu'il n'en existe aucun."
+		consequence={$t("Le menu des prestataires est vide : ce n'est pas qu'il n'en existe aucun.")}
 	/>
 	{#if retenus.length}
-		<ol class="retenus" aria-label="Prestataires retenus">
+		<ol class="retenus" aria-label={$t('Prestataires retenus')}>
 			{#each retenus as p, i (p.id)}
 				<li class="retenu">
 					<span class="retenu-rang">{i + 1}</span>
@@ -138,7 +139,7 @@
 						type="button"
 						class="btn-icon retenu-geste"
 						disabled={i === 0}
-						aria-label="Monter {p.nom}"
+						aria-label={$t('Monter {nom}', { nom: p.nom })}
 						on:click={() => deplacer(i, -1)}
 					>
 						<IconeAction icone="arrow-up" />
@@ -147,7 +148,7 @@
 						type="button"
 						class="btn-icon retenu-geste"
 						disabled={i === retenus.length - 1}
-						aria-label="Descendre {p.nom}"
+						aria-label={$t('Descendre {nom}', { nom: p.nom })}
 						on:click={() => deplacer(i, 1)}
 					>
 						<IconeAction icone="arrow-down" />
@@ -155,7 +156,7 @@
 					<button
 						type="button"
 						class="btn-icon retenu-geste"
-						aria-label="Retirer {p.nom}"
+						aria-label={$t('Retirer {nom}', { nom: p.nom })}
 						on:click={() => retirer(p.id)}
 					>
 						<IconeAction icone="x" />
@@ -166,10 +167,10 @@
 	{/if}
 	<div class="field">
 		<label for="{idPrefixe}-prestataire">
-			{retenus.length ? 'Ajouter un prestataire' : 'Prestataire'}
+			{retenus.length ? $t('Ajouter un prestataire') : $t('Prestataire')}
 		</label>
 		<select id="{idPrefixe}-prestataire" bind:value={ajout} on:change={ajouter}>
-			<option value="">{retenus.length ? '— Ajouter —' : '— Aucun —'}</option>
+			<option value="">{retenus.length ? $t('— Ajouter —') : $t('— Aucun —')}</option>
 			{#each proposables as p (p.id)}
 				<option value={String(p.id)}>{p.nom}</option>
 			{/each}
@@ -177,11 +178,13 @@
 	</div>
 	{#if siens.length}
 		<div class="field">
-			<label for="{idPrefixe}-contrat">Cadre de l'intervention</label>
+			<label for="{idPrefixe}-contrat">{$t("Cadre de l'intervention")}</label>
 			<select id="{idPrefixe}-contrat" bind:value={choixContrat} on:change={choisirContrat}>
-				<option value="">Hors contrat</option>
+				<option value="">{$t('Hors contrat')}</option>
 				{#each siens as c (c.id)}
-					<option value={String(c.id)}>Sous contrat : {c.libelle}</option>
+					<option value={String(c.id)}>
+						{$t('Sous contrat : {libelle}', { libelle: c.libelle })}
+					</option>
 				{/each}
 			</select>
 		</div>
@@ -190,11 +193,11 @@
 		<!--  Pas de `<form>` : on est DANS celui de l'affaire, et un formulaire
 		      imbriqué soumettrait l'affaire. Les boutons sont `type="button"`. -->
 		<div class="creation-prestataire">
-			<label class="field">Nom du prestataire<input bind:value={nouveauNom} /></label>
+			<label class="field">{$t('Nom du prestataire')}<input bind:value={nouveauNom} /></label>
 			<label class="field">
-				Équipement
+				{$t('Équipement')}
 				<select bind:value={nouvelEquipement}>
-					<option value="">— Sélectionner —</option>
+					<option value="">{$t('— Sélectionner —')}</option>
 					{#each optionsEquipements('contrat', null, $equipementsStore) as e (e.val)}<option
 							value={e.val}
 						>
@@ -202,14 +205,14 @@
 						</option>{/each}
 				</select>
 			</label>
-			<label class="field">Nom du contact<input bind:value={contact.nom} /></label>
+			<label class="field">{$t('Nom du contact')}<input bind:value={contact.nom} /></label>
 			<div class="form-grid form-grid-2">
-				<label class="field">Téléphone<input bind:value={contact.telephone} /></label>
-				<label class="field">E-mail<input type="email" bind:value={contact.email} /></label>
+				<label class="field">{$t('Téléphone')}<input bind:value={contact.telephone} /></label>
+				<label class="field">{$t('E-mail')}<input type="email" bind:value={contact.email} /></label>
 			</div>
 			<div class="actions-creation">
 				<button type="button" class="btn btn-sm btn-outline" on:click={() => (creation = false)}>
-					Annuler
+					{$t('Annuler')}
 				</button>
 				<button
 					type="button"
@@ -217,7 +220,7 @@
 					disabled={!nouveauNom.trim() || !nouvelEquipement}
 					on:click={creer}
 				>
-					Créer
+					{$t('Créer')}
 				</button>
 			</div>
 		</div>
@@ -227,7 +230,7 @@
 			class="btn btn-sm btn-outline ajout-prestataire"
 			on:click={ouvrirCreation}
 		>
-			＋ Nouveau prestataire
+			＋ {$t('Nouveau prestataire')}
 		</button>
 	{/if}
 </SectionFormulaire>

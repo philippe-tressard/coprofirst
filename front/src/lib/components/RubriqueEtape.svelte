@@ -29,6 +29,7 @@
 -->
 <script lang="ts">
 	import Icon from './Icon.svelte';
+	import { tn } from '#lib/i18n/index.ts';
 
 	export let titre: string;
 	/** Icône du catalogue (`#lib/icones-svg.json`), dans le jalon. */
@@ -75,7 +76,7 @@
 			>
 				<span class="encart-titre">
 					{titre}{#if compte !== null}<span class="encart-compte">
-							{`${compte} ${compte > 1 ? 'entrées' : 'entrée'}`}
+							{$tn('{n} entrée', '{n} entrées', compte)}
 						</span>{/if}
 				</span>
 				{#if !ouverte && resume}<span class="encart-resume">{resume}</span>{/if}

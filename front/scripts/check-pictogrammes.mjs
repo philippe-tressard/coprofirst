@@ -42,6 +42,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { estCatalogue } from './lib-source-unique.mjs';
 
 const RACINE = 'src';
 
@@ -157,6 +158,9 @@ for (const f of fichiers(RACINE)) {
 		.split(sep)
 		.join('/')
 		.replace(/^src\//, '');
+	//  Un catalogue traduit (`lib/i18n/en/`) recopie la clé française de sa source, glyphe
+	//  compris (« ⚡ Urgente », #3300) : le glyphe se juge dans la source, pas deux fois.
+	if (estCatalogue(rel)) continue;
 	const source = readFileSync(f, 'utf8');
 	const nl = compter(source, LOSANGE_BLEU);
 	const np = compter(source, PUNAISE);

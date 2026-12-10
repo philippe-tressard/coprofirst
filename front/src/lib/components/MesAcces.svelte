@@ -54,6 +54,7 @@
 	import Badge from '#lib/components/Badge.svelte';
 	import BadgePerimetre from '#lib/components/BadgePerimetre.svelte';
 	import { statutAccesBadge, statutAccesLabel } from '#lib/types-acces.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** « Badges d'accès (Vigik) » ou « Télécommandes de parking ». */
 	export let titre: string;
@@ -80,14 +81,20 @@
 		<div class="table-wrap">
 			<table class="table table-acces">
 				<colgroup><col class="col-1" /><col class="col-2" /><col /><col class="col-4" /></colgroup>
-				<thead><tr><th>Code</th><th>Statut</th><th>Accès</th><th>Actions</th></tr></thead>
+				<thead>
+					<tr>
+						<th>{$t('Code')}</th><th>{$t('Statut')}</th><th>{$t('Accès')}</th><th>
+							{$t('Actions')}
+						</th>
+					</tr>
+				</thead>
 				<tbody>
 					{#each items as item (item.id)}
 						<tr>
 							<td class="mes-acces-code">{item.code}</td>
 							<td>
 								<Badge teinte={statutAccesBadge(item.statut)}>
-									{statutAccesLabel(item.statut)}
+									{$t(statutAccesLabel(item.statut))}
 								</Badge>
 							</td>
 							<!--  🔹 Le MÊME composant que l'écran du conseil syndical : ce que
@@ -100,7 +107,7 @@
 							<td class="mes-acces-actions">
 								{#if item.statut === 'actif'}
 									<button class="btn btn-sm btn-outline" on:click={() => onSignalerPerdu(item.id)}>
-										Signaler perdu
+										{$t('Signaler perdu')}
 									</button>
 								{/if}
 							</td>

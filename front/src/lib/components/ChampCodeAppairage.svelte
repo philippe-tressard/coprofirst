@@ -8,6 +8,9 @@
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import { LONGUEUR_CODE, lettresDuCode } from '#lib/appairage.ts';
 
+	/** Un code tel que la TV l'affiche : un exemple de forme, pas un texte à traduire. */
+	const EXEMPLE_CODE = 'BCDF-GHJK';
+
 	export let id: string;
 	export let libelle: string;
 	export let value = '';
@@ -26,7 +29,7 @@
 		autocapitalize="characters"
 		spellcheck="false"
 		maxlength="12"
-		placeholder="BCDF-GHJK"
+		placeholder={EXEMPLE_CODE}
 	/>
 </div>
 

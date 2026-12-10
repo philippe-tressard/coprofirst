@@ -24,6 +24,7 @@
 	import { suivreEvenementPromu } from '#lib/gestes-actualite.ts';
 	import { routeOnglet } from '#lib/routes-onglets.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	onMount(async () => {
 		//  `#ev_archive-N` : le lien d'un événement archivé (carnet d'entretien).
@@ -38,4 +39,4 @@
 	});
 </script>
 
-<EtatListe chargement messageChargement="Redirection vers les affaires…" />
+<EtatListe chargement messageChargement={$t('Redirection vers les affaires…')} />

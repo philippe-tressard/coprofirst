@@ -23,6 +23,7 @@
 	import { SECTIONS_LIBELLE } from '#lib/entites/types.ts';
 	import { optionsEquipements, type UsageEquipement } from '#lib/equipements.ts';
 	import { equipementsStore, libelleEquipement } from '#lib/stores/equipements.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Le code d'un équipement, ou `''`. */
 	export let equipement = '';
@@ -37,8 +38,10 @@
 	$: options = optionsEquipements(pour, equipement || null, $equipementsStore);
 	/** Lu dans la déclaration (`requisDe`), jamais écrit ici. */
 	export let requis = false;
-	/** L'aide sous le champ — celle de l'affaire par défaut ; `''` : aucune. */
-	export let aide = 'Au carnet d’entretien, l’affaire résolue se range sous cet équipement.';
+	/** L'aide sous le champ — sans elle, celle de l'affaire, traduite au rendu ; `''` : aucune. */
+	export let aide: string | undefined = undefined;
+	$: aideAffichee =
+		aide ?? $t('Au carnet d’entretien, l’affaire résolue se range sous cet équipement.');
 </script>
 
 <SectionFormulaire
@@ -47,15 +50,15 @@
 	{inactive}
 	{requis}
 	rempli={equipement !== ''}
-	resume={equipement ? $libelleEquipement(equipement) : 'aucun'}
+	resume={equipement ? $libelleEquipement(equipement) : $t('aucun')}
 	valeurModifiee={equipement !== ''}
 	pour="{idPrefixe}-equipement"
 >
 	<div class="field">
 		<select id="{idPrefixe}-equipement" bind:value={equipement} required={requis}>
-			<option value="">{requis ? '— Sélectionner —' : '— Aucun —'}</option>
+			<option value="">{requis ? $t('— Sélectionner —') : $t('— Aucun —')}</option>
 			{#each options as e (e.val)}<option value={e.val}>{e.label}</option>{/each}
 		</select>
 	</div>
-	{#if aide}<p class="aide">{aide}</p>{/if}
+	{#if aideAffichee}<p class="aide">{aideAffichee}</p>{/if}
 </SectionFormulaire>

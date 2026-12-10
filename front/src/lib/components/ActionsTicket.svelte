@@ -29,6 +29,7 @@
 	import IconeAction from './IconeAction.svelte';
 	import { signaler } from '#lib/signalements.ts';
 	import type { Ticket } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let ticket: Ticket;
 	/** Le mode ouvert sur la carte — il inverse l'icône qui l'a ouvert. */
@@ -65,8 +66,8 @@
 {#if !peutCorriger && !archive}
 	<button
 		class="btn-icon"
-		aria-label="Signaler cette affaire au conseil syndical"
-		title="Signaler au conseil syndical"
+		aria-label={$t('Signaler cette affaire au conseil syndical')}
+		title={$t('Signaler au conseil syndical')}
 		on:click|stopPropagation={() => signaler('affaire', ticket.id)}
 	>
 		<IconeAction icone="flag" />
@@ -81,13 +82,13 @@
 	<button
 		class="btn-icon bouton-suite"
 		aria-pressed={mode === 'evolution'}
-		aria-label={SUITE.libelle}
-		title={SUITE.libelle}
+		aria-label={$t(SUITE.libelle)}
+		title={$t(SUITE.libelle)}
 		on:click|stopPropagation={() => dispatch('evoluer_ouvrir')}
 	>
 		<IconeAction icone="plus" /><span class="suite-long" aria-hidden="true">
-			{SUITE.libelle}
-		</span><span class="suite-court" aria-hidden="true">{SUITE.court}</span>
+			{$t(SUITE.libelle)}
+		</span><span class="suite-court" aria-hidden="true">{$t(SUITE.court)}</span>
 	</button>
 {/if}
 {#if peutCorriger}
@@ -97,8 +98,8 @@
 	<button
 		class="btn-icon"
 		aria-pressed={mode === 'edition'}
-		aria-label="Modifier"
-		title="Modifier"
+		aria-label={$t('Modifier')}
+		title={$t('Modifier')}
 		on:click|stopPropagation={() => dispatch('modifier')}
 	>
 		<IconeAction icone="pencil" />
@@ -130,8 +131,8 @@
 {#if !archive && ticket.peut_archiver}
 	<button
 		class="btn-icon"
-		aria-label="Archiver"
-		title="Archiver — rejoint l'onglet Archives"
+		aria-label={$t('Archiver')}
+		title={$t("Archiver — rejoint l'onglet Archives")}
 		on:click|stopPropagation={() => dispatch('archiver')}
 	>
 		<IconeAction icone="archive" />
@@ -139,8 +140,8 @@
 {:else if archive && peutAdministrer}
 	<button
 		class="btn-icon-danger"
-		aria-label="Supprimer"
-		title="Supprimer définitivement"
+		aria-label={$t('Supprimer')}
+		title={$t('Supprimer définitivement')}
 		on:click|stopPropagation={() => dispatch('supprimer')}
 	>
 		<IconeAction icone="trash-2" />

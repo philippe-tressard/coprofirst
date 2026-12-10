@@ -1,6 +1,7 @@
-import { writable } from 'svelte/store';
+import { get, writable } from 'svelte/store';
 
 import { tenter } from '#lib/erreurs.ts';
+import { t as traduction } from '#lib/i18n/index.ts';
 
 /**
  * **Le panneau d'options rapides d'une liste** — quel objet est ouvert, s'il
@@ -54,10 +55,12 @@ export function optionsRapides<T extends { id: number }>() {
 		 */
 		async enregistrer(appel: () => Promise<T>, recoudre: (maj: T) => void): Promise<void> {
 			enCours.set(true);
+			//  Lue au geste, jamais à la portée du module : la langue y est posée (#3300).
+			const t = get(traduction);
 			await tenter(async () => {
 				recoudre(await appel());
 				ouvertId.set(null);
-			}, 'Options mises à jour');
+			}, t('Options mises à jour'));
 			enCours.set(false);
 		},
 	};

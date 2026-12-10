@@ -32,8 +32,9 @@
 	import { OPTIONS_FILTRE_NATURE, statutsPresents } from '#lib/tickets.ts';
 	import { estArchive, filtrerAffaires, rechercheAffaires } from '#lib/recherche-affaires.ts';
 	import { offrirLaPastille, selonPortee } from '#lib/me-concerne.ts';
+	import { t } from '#lib/i18n/index.ts';
 
-	$: _pc = getPageConfig($configStore, 'mes-demandes', defautsDePage('mes-demandes'));
+	$: _pc = getPageConfig($configStore, 'mes-demandes', defautsDePage('mes-demandes'), $t);
 	$: _siteNom = $siteNomStore;
 
 	const ticketList = writable<Ticket[]>([]);
@@ -134,7 +135,7 @@
 			//  🔴 AUCUN `catch` ici jusqu'au 06/09/2026 : une panne de chargement
 			//  affichait « Aucune demande » — annoncer une absence qu'on n'a pas constatée,
 			//  c'est le défaut #519, corrigé sur les annonces et jamais ici (#796).
-			erreur = messageErreur(e, 'Erreur de chargement');
+			erreur = messageErreur(e, $t('Erreur de chargement'));
 		} finally {
 			loading = false;
 			marquerDonneesAffichees();
@@ -209,7 +210,7 @@
 	      afficher « ✕ Annuler » jusqu'à ce que l'utilisateur le signale. -->
 	<BoutonNouveau
 		ouvert={showForm}
-		libelle={TICKET.libelleNouveau}
+		libelle={$t(TICKET.libelleNouveau)}
 		on:basculer={() => (showForm = true)}
 	/>
 </EntetePage>
@@ -271,11 +272,11 @@
 		chargement={loading}
 		{erreur}
 		vide={filtered.length === 0}
-		titreErreur="Impossible d'afficher les demandes"
-		titreVide={$moteur.terme ? 'Aucune affaire trouvée' : 'Aucune demande'}
+		titreErreur={$t("Impossible d'afficher les demandes")}
+		titreVide={$moteur.terme ? $t('Aucune affaire trouvée') : $t('Aucune demande')}
 		messageVide={$moteur.terme
-			? 'Essayez un autre mot, ou incluez les Archives.'
-			: 'Signalez un problème ou posez une question au conseil syndical.'}
+			? $t('Essayez un autre mot, ou incluez les Archives.')
+			: $t('Signalez un problème ou posez une question au conseil syndical.')}
 	>
 		<ListeTickets tickets={filtered} {correspondances} {...etatListe} {gestes} />
 	</EtatListe>
@@ -294,9 +295,9 @@
 		chargement={loading}
 		{erreur}
 		vide={historyTickets.length === 0}
-		titreErreur="Impossible d'afficher les archives"
-		titreVide="Aucune archive"
-		messageVide="Les affaires closes et les actualités passées rejoignent cet onglet."
+		titreErreur={$t("Impossible d'afficher les archives")}
+		titreVide={$t('Aucune archive')}
+		messageVide={$t('Les affaires closes et les actualités passées rejoignent cet onglet.')}
 	>
 		<ArchivesParAnnee
 			items={historyTickets}

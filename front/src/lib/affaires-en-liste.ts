@@ -36,6 +36,7 @@ import { messageErreur } from '#lib/erreurs.ts';
 import { chargeCorrection, type ChargeUtileEvolution } from '#lib/evolutions.ts';
 import { optionsRapides } from '#lib/options-rapides.ts';
 import { estActualite, type GestesTicket } from '#lib/tickets.ts';
+import { t as traduction } from '#lib/i18n/index.ts';
 
 /** Ce que les cartes lisent — les props d'état de `ListeTickets`. */
 export interface EtatAffairesEnListe {
@@ -69,8 +70,14 @@ export interface ReglagesAffairesEnListe {
 }
 
 /** Une actualité n'affiche pas de numéro : on la nomme par son titre. */
-const designation = (t: Ticket) =>
-	estActualite(t) ? `L'actualité « ${t.titre} »` : `L'affaire ${t.numero}`;
+//  🔤 Chaque texte se traduit AU GESTE, par `$t = get(traduction)` dans la fonction : la
+//  langue y est posée (`#lib/i18n`). `$t` et non `t`, qui nomme ici l'affaire.
+const designation = (t: Ticket) => {
+	const $t = get(traduction);
+	return estActualite(t)
+		? $t("L'actualité « {titre} »", { titre: t.titre })
+		: $t("L'affaire {numero}", { numero: t.numero });
+};
 
 /**
  * Les gestes d'une liste d'affaires, branchés sur `liste` — que le module
@@ -172,6 +179,7 @@ export function affairesEnListe(liste: Writable<Ticket[]>, reglages: ReglagesAff
 		options.enregistrer(() => ticketsApi.update(t.id, data), recoudre);
 
 	async function evoluer(t: Ticket, brut: unknown) {
+		const $t = get(traduction);
 		const data = brut as ChargeUtileEvolution;
 		poser({ evolutionEnCours: true });
 		try {
@@ -184,7 +192,7 @@ export function affairesEnListe(liste: Writable<Ticket[]>, reglages: ReglagesAff
 			if (data.type === 'etat') recoudre(await ticketsApi.get(t.id));
 			await chargerFil(t.id);
 			poser({ enEvolution: null });
-			toast('success', data.type === 'etat' ? 'Statut mis à jour' : 'Commentaire ajouté');
+			toast('success', data.type === 'etat' ? $t('Statut mis à jour') : $t('Commentaire ajouté'));
 		} catch (err) {
 			toast('error', messageErreur(err));
 		} finally {
@@ -195,6 +203,7 @@ export function affairesEnListe(liste: Writable<Ticket[]>, reglages: ReglagesAff
 	async function evolCorriger(t: Ticket, brut: unknown) {
 		const evolId = get(interne).evolEnEdition;
 		if (evolId === null) return;
+		const $t = get(traduction);
 		poser({ correctionEnCours: true });
 		try {
 			//  🔄 TOUTES les sections d'une Suite se corrigent, Suivi compris
@@ -209,7 +218,7 @@ export function affairesEnListe(liste: Writable<Ticket[]>, reglages: ReglagesAff
 			recoudre(await ticketsApi.get(t.id));
 			await chargerFil(t.id);
 			poser({ evolEnEdition: null });
-			toast('success', 'Entrée corrigée');
+			toast('success', $t('Entrée corrigée'));
 			if (lue.affaire_suivie === false) await proposerEtat(t, lue);
 		} catch (err) {
 			toast('error', messageErreur(err));
@@ -224,16 +233,17 @@ export function affairesEnListe(liste: Writable<Ticket[]>, reglages: ReglagesAff
 	async function proposerEtat(t: Ticket, lue: TicketEvolution) {
 		const message = lue.affaire_suivie_libelle ?? '';
 		if (!lue.etat_propose) return toast('info', message);
+		const $t = get(traduction);
 		const appliquer = await confirmer({
-			titre: "L'affaire n'a pas suivi",
+			titre: $t("L'affaire n'a pas suivi"),
 			message,
-			libelleConfirmer: `Passer en « ${lue.etat_propose_libelle} »`,
-			libelleAnnuler: 'Laisser ainsi',
+			libelleConfirmer: $t('Passer en « {etat} »', { etat: lue.etat_propose_libelle ?? '' }),
+			libelleAnnuler: $t('Laisser ainsi'),
 		});
 		if (!appliquer) return;
 		try {
 			await modifie(await ticketsApi.update(t.id, { statut: lue.etat_propose }));
-			toast('success', 'Statut mis à jour');
+			toast('success', $t('Statut mis à jour'));
 		} catch (err) {
 			toast('error', messageErreur(err));
 		}
@@ -242,10 +252,11 @@ export function affairesEnListe(liste: Writable<Ticket[]>, reglages: ReglagesAff
 	//  🔴 Effacer une entrée du fil — le serveur revérifie le droit. Une
 	//  transition d'état est refusée (422) et n'affiche pas de corbeille.
 	async function evolSupprimer({ ticket: t, evolId }: { ticket: Ticket; evolId: number }) {
+		const $t = get(traduction);
 		try {
 			await ticketsApi.deleteEvolution(t.id, evolId);
 			await chargerFil(t.id);
-			toast('success', 'Entrée supprimée');
+			toast('success', $t('Entrée supprimée'));
 		} catch (err) {
 			toast('error', messageErreur(err));
 		}
@@ -253,15 +264,17 @@ export function affairesEnListe(liste: Writable<Ticket[]>, reglages: ReglagesAff
 
 	//  📦 Archiver, et non supprimer, depuis la liste (24/09/2026, `ux-patterns` §8).
 	async function archiver(t: Ticket) {
-		await confirmerPuis(ARCHIVAGE(designation(t)), 'Archivée', async () => {
+		const $t = get(traduction);
+		await confirmerPuis(ARCHIVAGE(designation(t)), $t('Archivée'), async () => {
 			recoudre(await ticketsApi.update(t.id, { archive_manuel: true }));
 		});
 	}
 
 	async function supprimer(t: Ticket) {
+		const $t = get(traduction);
 		const fait = await confirmerPuis(
 			SUPPRESSION(designation(t)),
-			'Suppression effectuée',
+			$t('Suppression effectuée'),
 			async () => {
 				await ticketsApi.delete(t.id);
 				liste.update((l) => l.filter((x) => x.id !== t.id));

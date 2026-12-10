@@ -58,7 +58,7 @@
  * pas à lire → il ÉCHOUE au lieu de conclure au vert
  * (`standards/04-fiabilite-des-controles.md` §2, cas zéro).
  */
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import {
 	analyserEvolForm,
@@ -68,6 +68,8 @@ import {
 } from './lib-etats-evolution.mjs';
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
 import { extraire, preludePartage } from './lib-lecture-source.mjs';
+import { attributsEnClair } from './lib-vocabulaire.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const DOSSIER_ENTITES = join(RACINE, 'lib', 'entites');
@@ -226,19 +228,7 @@ for (const nomFichier of fichiersEntites) {
 }
 
 //  ── Les consommateurs : ce qui est rendu doit venir de la déclaration ───────
-function svelte(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...svelte(chemin));
-		else if (nom.endsWith('.svelte')) sortie.push(chemin);
-	}
-	return sortie;
-}
-
-/** Retire commentaires et balisage commenté : expliquer la règle ne l'enfreint pas. */
-
-const tousSvelte = svelte(RACINE);
+const tousSvelte = fichiersSources(RACINE, ['.svelte']);
 if (tousSvelte.length === 0) {
 	casZero("aucun composant analysé — l'arborescence a changé.");
 }
@@ -271,7 +261,8 @@ for (const chemin of tousSvelte) {
 	if (importe.length === 0) continue;
 	consommateurs += 1;
 	const court = relative(RACINE, chemin);
-	const texte = sansCommentaires(brut);
+	//  Un intitulé traduit (`titre={$t('…')}`, #3300) se lit comme en clair.
+	const texte = sansCommentaires(attributsEnClair(brut));
 
 	for (const m of importe) {
 		for (const nom of m[1].split(',').map((s) => s.trim())) {

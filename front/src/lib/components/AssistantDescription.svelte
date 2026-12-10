@@ -44,6 +44,7 @@
 	import { ENTITE_COMMENTAIRE, peutSolliciter, type ContexteAssistant } from '#lib/assistant.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import IconeIA from '#lib/components/IconeIA.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** L'entité et son contexte — composés par le formulaire (`#lib/assistant`). */
 	export let contexte: ContexteAssistant;
@@ -82,8 +83,8 @@
 	 */
 	$: invitePrecision =
 		contexte.entite === ENTITE_COMMENTAIRE
-			? 'rappeler le contexte, plus court…'
-			: 'plus court, plus formel…';
+			? $t('rappeler le contexte, plus court…')
+			: $t('plus court, plus formel…');
 	let proposition: PropositionDescription | null = null;
 
 	//  🔴 Visible pour le CS seulement, et seulement si le serveur dit oui. Le
@@ -111,7 +112,7 @@
 				avec_titre: avecTitre,
 			});
 		} catch (e) {
-			toast('error', messageErreur(e, 'L’assistant n’a pas répondu.'));
+			toast('error', messageErreur(e, $t('L’assistant n’a pas répondu.')));
 		} finally {
 			enCours = false;
 		}
@@ -141,14 +142,14 @@
 				on:click={solliciter}
 			>
 				<IconeIA {enCours} />
-				{enCours ? 'L’assistant travaille…' : 'Retravailler avec l’assistant'}
+				{enCours ? $t('L’assistant travaille…') : $t('Retravailler avec l’assistant')}
 			</button>
 			<!--  🔴 « Précision » ne disait pas ce qu'on attend (signalé à l'écran le
 			      22/09/2026). Le champ ne complète pas le texte : il MODULE la réponse
 			      de l'assistant — « plus court », « plus formel ». Un libellé qui nomme
 			      la chose plutôt que sa place. -->
 			<label class="field champ-en-ligne assistant-precision">
-				Prompt pour moduler sa réponse
+				{$t('Prompt pour moduler sa réponse')}
 				<input
 					id="{idPrefixe}-assistant-precision"
 					type="text"
@@ -161,24 +162,27 @@
 		</div>
 		<p class="aide">
 			{#if !solliciteable && !enCours}
-				Saisissez un titre ou une description : l’assistant retravaille ce qui est écrit.
+				{$t('Saisissez un titre ou une description : l’assistant retravaille ce qui est écrit.')}
 			{:else}
-				L’assistant propose, vous relisez : rien ne change tant que vous n’appliquez pas. Vous
-				pouvez le solliciter plusieurs fois.
+				{$t(
+					'L’assistant propose, vous relisez : rien ne change tant que vous n’appliquez pas. Vous pouvez le solliciter plusieurs fois.',
+				)}
 			{/if}
 		</p>
 
 		{#if proposition}
-			<section class="assistant-proposition" aria-label="Proposition de l’assistant">
+			<section class="assistant-proposition" aria-label={$t('Proposition de l’assistant')}>
 				<h5 class="assistant-titre">
-					Proposition de l’assistant
-					{#if proposition.titre_modifie}<span class="badge badge-orange">Titre modifié</span>{/if}
+					{$t('Proposition de l’assistant')}
+					{#if proposition.titre_modifie}<span class="badge badge-orange">
+							{$t('Titre modifié')}
+						</span>{/if}
 					{#if proposition.description_modifiee}<span class="badge badge-orange">
-							Description modifiée
+							{$t('Description modifiée')}
 						</span>{/if}
 				</h5>
 				{#if rienChange}
-					<p class="aide">L’assistant n’a rien changé au texte.</p>
+					<p class="aide">{$t('L’assistant n’a rien changé au texte.')}</p>
 				{:else}
 					{#if avecTitre && proposition.titre_modifie && proposition.titre}
 						<p class="assistant-titre-propose">{proposition.titre}</p>
@@ -196,10 +200,12 @@
 					{/if}
 				{/if}
 				<div class="assistant-actions">
-					<button class="btn btn-outline btn-sm" type="button" on:click={ignorer}>Ignorer</button>
+					<button class="btn btn-outline btn-sm" type="button" on:click={ignorer}>
+						{$t('Ignorer')}
+					</button>
 					{#if !rienChange}
 						<button class="btn btn-primary btn-sm" type="button" on:click={appliquer}>
-							Appliquer
+							{$t('Appliquer')}
 						</button>
 					{/if}
 				</div>

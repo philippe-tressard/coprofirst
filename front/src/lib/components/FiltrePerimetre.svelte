@@ -34,6 +34,7 @@
 	} from '#lib/perimetres/index.ts';
 	import { relire } from '#lib/utils.ts';
 	import Pastille from './Pastille.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/**  Le code choisi, ou `null` pour « tout ». C'est un **code de périmètre**
 	 *   (`'bat:3'`, `'parking'`), jamais un identifiant de bâtiment : c'est ce qui
@@ -71,7 +72,7 @@
 	//  portait déjà `relire`, celle-ci l'avait oublié — et rendait le code brut
 	//  quand l'arbre arrivait après le premier rendu (#947).
 	$: libelleRacine =
-		libelleTout || relire($perimetresStore, () => (defaut ? perimetreLabelUn(defaut) : 'Tout'));
+		libelleTout || relire($perimetresStore, () => (defaut ? perimetreLabelUn(defaut) : $t('Tout')));
 
 	function choisir(code: string | null) {
 		if (choisi === code) return;
@@ -86,12 +87,12 @@
 	      qui n'existe pas. Mieux vaut un groupe honnête (`ux-patterns`). -->
 	<div class:choix-libelle-devant={libelleDevant}>
 		{#if libelleDevant}
-			<span class="libelle-groupe libelle-devant" id={idTitre}>Périmètre</span>
+			<span class="libelle-groupe libelle-devant" id={idTitre}>{$t('Périmètre')}</span>
 		{/if}
 		<div
 			class="filtre-perimetre"
 			role="group"
-			aria-label={libelleDevant ? undefined : 'Filtrer par périmètre'}
+			aria-label={libelleDevant ? undefined : $t('Filtrer par périmètre')}
 			aria-labelledby={libelleDevant ? idTitre : undefined}
 		>
 			<Pastille active={choisi === null} {compte} on:click={() => choisir(null)}>

@@ -109,7 +109,8 @@ def test_le_titre_d_une_section_porte_son_identifiant_dans_ses_trois_etats():
     source = (_FRONT / "lib" / "components" / "SectionFormulaire.svelte").read_text(
         encoding="utf-8"
     )
-    rendus = len(re.findall(r"^\s*\{titre\}", source, flags=re.MULTILINE))
+    #  `{titreAffiche}` depuis #3300 : le titre traduit, rendu aux trois mêmes endroits.
+    rendus = len(re.findall(r"^\s*\{titre(?:Affiche)?\}", source, flags=re.MULTILINE))
     assert rendus >= 3, f"rendus du titre introuvables ({rendus}) : le test ne lit plus rien"
     assert source.count("id={idTitre || undefined}") >= rendus, (
         "un rendu du titre de section ne pose pas `idTitre`"

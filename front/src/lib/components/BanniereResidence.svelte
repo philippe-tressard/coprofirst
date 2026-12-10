@@ -10,6 +10,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { tenter } from '#lib/erreurs.ts';
 	import { uploads as uploadsApi, type Copropriete } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** La fiche lue ; sa `photo_url` est remplacée après un téléversement. */
 	export let copropriete: Copropriete;
@@ -27,8 +28,8 @@
 				const { url } = await uploadsApi.residence(fichier);
 				copropriete = { ...copropriete, photo_url: url };
 			},
-			'Photo mise à jour',
-			'Erreur upload',
+			$t('Photo mise à jour'),
+			$t('Erreur lors de l’envoi du fichier'),
 		);
 		envoi = false;
 		champ.value = '';
@@ -38,11 +39,11 @@
 <figure class="photo-figure">
 	<div class="photo-banner">
 		{#if copropriete.photo_url}
-			<img src={copropriete.photo_url} alt="La résidence" />
+			<img src={copropriete.photo_url} alt={$t('La résidence')} />
 		{:else}
 			<div class="photo-placeholder">
 				<Icon name="building-2" size={48} />
-				<span>Aucune photo</span>
+				<span>{$t('Aucune photo')}</span>
 			</div>
 		{/if}
 		{#if peutModifier}
@@ -55,7 +56,7 @@
 				disabled={envoi}
 				on:click={() => champ.click()}
 			>
-				{envoi ? '…' : '\u{1F4F8} Changer la photo'}
+				{envoi ? '…' : `📸 ${$t('Changer la photo')}`}
 			</button>
 			<input bind:this={champ} type="file" accept="image/*" on:change={remplacerPhoto} hidden />
 		{/if}

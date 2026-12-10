@@ -72,6 +72,7 @@
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/** Un lot proposé à la sélection. `occupe` grise la ligne et la verrouille. */
 	export let lots: { id: number; libelle: string; occupe: boolean }[] = [];
@@ -79,7 +80,8 @@
 	/**  Le geste : `false` on crée (boîte dans la page), `true` on corrige un bail
 	 *   existant (modale). C'est la seule chose qui change de cadre. */
 	export let edition = false;
-	export let intitule = 'Nouveau bail';
+	/**  Le titre de la boîte ; à défaut, « Nouveau bail » (traduit au rendu). */
+	export let intitule: string | null = null;
 
 	/**  🔴 Les DEUX seules différences entre créer et corriger un bail — et c'est
 	 *   pour elles que ce composant existe. La page portait le formulaire DEUX
@@ -154,7 +156,11 @@
 	$: complet = (!avecLots || lotIds.size > 0) && (!avecDateEntree || !!bail.date_entree);
 </script>
 
-<CadreFormulaire {edition} titre={intitule} on:fermer={() => dispatch('annuler')}>
+<CadreFormulaire
+	{edition}
+	titre={intitule ?? $t('Nouveau bail')}
+	on:fermer={() => dispatch('annuler')}
+>
 	<!--  🔴 L'ORDRE DU CADRE (arbitré le 28/09/2026 sur maquette, option A, #1329) —
 	      Quand · Périmètre (les lots) · Description (les notes) · Au nom de (le
 	      locataire). Les champs étaient posés à plat, sans section : rien n'était
@@ -162,7 +168,7 @@
 	      `lint:etats` et `lint:ordre-sections` tiennent l'ordre. -->
 	{#if sectionPresente(BAIL, etat, 'quand')}
 		<SectionFormulaire
-			titre={SECTIONS_LIBELLE.quand}
+			titre={$t(SECTIONS_LIBELLE.quand)}
 			requis={requisDe(BAIL, 'quand')}
 			pliable={pliageDe(BAIL, 'quand')}
 			rempli={!avecDateEntree || !!bail.date_entree}
@@ -171,12 +177,14 @@
 			<div class="form-grid form-grid-2">
 				{#if avecDateEntree}
 					<div class="field">
-						<label for="{uid}-entree">Date d'entrée<EtoileRequis vide={!bail.date_entree} /></label>
+						<label for="{uid}-entree">
+							{$t("Date d'entrée")}<EtoileRequis vide={!bail.date_entree} />
+						</label>
 						<input id="{uid}-entree" type="date" bind:value={bail.date_entree} />
 					</div>
 				{/if}
 				<div class="field">
-					<label for="{uid}-sortie">Sortie prévue</label>
+					<label for="{uid}-sortie">{$t('Sortie prévue')}</label>
 					<input id="{uid}-sortie" type="date" bind:value={bail.date_sortie_prevue} />
 				</div>
 			</div>
@@ -193,7 +201,7 @@
 		      Le `:global()` est borné par `.bail-lots` : il ne peut pas fuir vers une
 		      autre page (mémoire `project_css_route_fuite_globale`). -->
 		<SectionFormulaire
-			titre="Lot(s) concerné(s)"
+			titre={$t('Lot(s) concerné(s)')}
 			idTitre="{uid}-lots-titre"
 			requis={requisDe(BAIL, 'perimetre')}
 			pliable={pliageDe(BAIL, 'perimetre')}
@@ -205,7 +213,7 @@
 						<label
 							class="lot-check-item"
 							class:disabled={lot.occupe}
-							title={lot.occupe ? 'Ce lot a déjà un bail actif' : undefined}
+							title={lot.occupe ? $t('Ce lot a déjà un bail actif') : undefined}
 						>
 							<input
 								type="checkbox"
@@ -215,16 +223,18 @@
 							/>
 							<span class="lot-check-label">
 								<span class="lot-check-name">{lot.libelle}</span>
-								{#if lot.occupe}<span class="badge badge-yellow bail-actif">Bail actif</span>{/if}
+								{#if lot.occupe}<span class="badge badge-yellow bail-actif">
+										{$t('Bail actif')}
+									</span>{/if}
 							</span>
 						</label>
 					{/each}
 				</div>
 				{#if lotIds.size > 0}
 					<p class="lot-selection-hint">
-						{lotIds.size} lot{lotIds.size > 1 ? 's' : ''} sélectionné{lotIds.size > 1
-							? 's'
-							: ''}{SEPARATEUR.tiret}un bail sera créé pour chacun
+						{$tn('{n} lot sélectionné', '{n} lots sélectionnés', lotIds.size)}{SEPARATEUR.tiret}{$t(
+							'un bail sera créé pour chacun',
+						)}
 					</p>
 				{/if}
 			</div>
@@ -238,14 +248,14 @@
 			idPrefixe={uid}
 			idChamp="notes"
 			bind:valeur={bail.notes}
-			placeholder="Notes sur le bail…"
+			placeholder={$t('Notes sur le bail…')}
 			hauteur="80px"
 			pliable={pliageDe(BAIL, 'description')}
 		/>
 	{/if}
 
 	{#if sectionPresente(BAIL, etat, 'au_nom_de')}
-		<SectionFormulaire titre={SECTIONS_LIBELLE.au_nom_de} pliable={pliageDe(BAIL, 'au_nom_de')}>
+		<SectionFormulaire titre={$t(SECTIONS_LIBELLE.au_nom_de)} pliable={pliageDe(BAIL, 'au_nom_de')}>
 			<!--  Qui est le locataire — recherche, suggestions, dissociation. C'est une
 			      question autonome, et elle vit dans son composant : elle ne parle ni de
 			      lots, ni de dates, ni de notes. Elle était écrite DEUX fois avant ce lot,
@@ -262,36 +272,36 @@
 			     l'adresse, non : le compte ne la donne plus en entier (#2153). -->
 			<div class="form-grid form-grid-2">
 				<div class="field">
-					<label for="{uid}-prenom">Prénom</label>
+					<label for="{uid}-prenom">{$t('Prénom')}</label>
 					<input
 						id="{uid}-prenom"
 						type="text"
 						bind:value={bail.locataire_prenom}
-						placeholder="Prénom"
+						placeholder={$t('Prénom')}
 						readonly={compteAssocie}
 					/>
 				</div>
 				<div class="field">
-					<label for="{uid}-nom">Nom</label>
+					<label for="{uid}-nom">{$t('Nom')}</label>
 					<input
 						id="{uid}-nom"
 						type="text"
 						bind:value={bail.locataire_nom}
-						placeholder="Nom"
+						placeholder={$t('Nom')}
 						readonly={compteAssocie}
 					/>
 				</div>
 				<div class="field">
-					<label for="{uid}-email">E-mail</label>
+					<label for="{uid}-email">{$t('E-mail')}</label>
 					<input
 						id="{uid}-email"
 						type="email"
 						bind:value={bail.locataire_email}
-						placeholder="email@example.com"
+						placeholder={$t('email@example.com')}
 					/>
 				</div>
 				<div class="field">
-					<label for="{uid}-tel">Téléphone</label>
+					<label for="{uid}-tel">{$t('Téléphone')}</label>
 					<input
 						id="{uid}-tel"
 						type="text"

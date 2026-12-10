@@ -36,6 +36,7 @@ import { TICKET } from '#lib/entites/ticket.ts';
 import { sectionsInactives } from '#lib/formulaire-affaire.ts';
 import { modeDepuis } from '#lib/saisi-pour.ts';
 import { concerneTousLesResidents } from '#lib/destinataires.ts';
+import { t as traduction } from '#lib/i18n/index.ts';
 
 export type ModeSaisie = 'essentielle' | 'complete';
 
@@ -169,9 +170,11 @@ export function repartition(
  */
 export async function enregistrerSaisie(voulu: ChoixSaisie): Promise<boolean> {
 	if (!get(currentUser)) return false;
+	//  Au geste (le choix d'une pastille) : la langue est posée (`#lib/i18n`).
+	const t = get(traduction);
 	return tenter(
 		async () => setUser(await authApi.updateMe({ saisie_affaire: voulu })),
 		undefined,
-		'Le réglage de la saisie n’a pas pu être enregistré',
+		t('Le réglage de la saisie n’a pas pu être enregistré'),
 	);
 }

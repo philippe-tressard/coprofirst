@@ -37,40 +37,45 @@
 	import { fmtTime } from '#lib/date.ts';
 	import { cleFluxItem, typeCouleur, typeFond, typeLibelle, typeLink } from '#lib/flux.ts';
 	import { safeDescription } from '#lib/sanitize.ts';
+	import { t, type Traduire } from '#lib/i18n/index.ts';
 
 	/** Les urgences à montrer, déjà choisies et bornées par la page. */
 	export let items: FluxItem[] = [];
 
-	function progression(item: FluxItem): { pct: number; label: string; active: boolean } | null {
+	function progression(
+		item: FluxItem,
+		t: Traduire,
+	): { pct: number; label: string; active: boolean } | null {
 		const debut = item.meta?.debut as string | undefined;
 		const fin = item.meta?.fin as string | undefined;
 		if (!debut || !fin) return null;
 		const dStart = new Date(debut).getTime();
 		const dEnd = new Date(fin).getTime();
 		const now = Date.now();
-		if (now < dStart) return { pct: 0, label: 'À venir', active: false };
-		if (now > dEnd) return { pct: 100, label: 'Terminé', active: false };
+		if (now < dStart) return { pct: 0, label: t('À venir'), active: false };
+		if (now > dEnd) return { pct: 100, label: t('Terminé'), active: false };
 		//  L'avancement d'une intervention dans le temps, à l'instant : ni un
 		//  pourcentage de votes ni une règle servie (`pct` des sondages, #3060).
 		const avancement = Math.round(((now - dStart) / (dEnd - dStart)) * 100);
 		// `fmtTime` épingle Europe/Paris ; les `toLocaleTimeString` qui étaient ici
 		// n'indiquaient aucun fuseau et suivaient donc celui du navigateur — juste
 		// par coïncidence pour un résident en France, faux en déplacement.
-		return { pct: avancement, label: `En cours (${fmtTime(debut)}–${fmtTime(fin)})`, active: true };
+		const label = t('En cours ({debut}–{fin})', { debut: fmtTime(debut), fin: fmtTime(fin) });
+		return { pct: avancement, label, active: true };
 	}
 </script>
 
 {#each items as u (cleFluxItem(u))}
-	{@const progress = progression(u)}
+	{@const progress = progression(u, $t)}
 	{@const lien = typeLink(u)}
 	<fieldset class="urgence-fieldset">
 		<legend class="urgence-legend">
-			🔴 URGENCE
+			🔴 {$t('URGENCE')}
 			<span
 				class="flux-type-chip"
 				style="background:{typeFond(u.type)};color:{typeCouleur(u.type)}"
 			>
-				{typeLibelle(u.type)}
+				{$t(typeLibelle(u.type))}
 			</span>
 		</legend>
 		<div class="urgence-content">
@@ -89,9 +94,8 @@
 			</div>
 			{#if u.meta?.debut && u.meta?.fin}
 				<p class="urgence-horaire">
-					Aujourd'hui {fmtTime(String(u.meta.debut))}{SEPARATEUR.fleche}{fmtTime(
-						String(u.meta.fin),
-					)}
+					{$t("Aujourd'hui")}
+					{fmtTime(String(u.meta.debut))}{SEPARATEUR.fleche}{fmtTime(String(u.meta.fin))}
 					{#if u.meta?.prestataire}{SEPARATEUR.point}{u.meta.prestataire}{/if}
 				</p>
 			{:else if u.meta?.full_html}
@@ -102,7 +106,7 @@
 				<p class="urgence-horaire">{u.detail}</p>
 			{/if}
 			{#if u.meta?.concerne_mon_batiment}
-				<p class="urgence-concerne">🔹 Concerne votre bâtiment</p>
+				<p class="urgence-concerne">🔹 {$t('Concerne votre bâtiment')}</p>
 			{/if}
 			{#if progress}
 				<div class="urgence-progress-wrap">

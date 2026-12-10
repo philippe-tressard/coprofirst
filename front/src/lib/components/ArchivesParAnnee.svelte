@@ -46,6 +46,7 @@
 	import { anneeDe } from '#lib/date.ts';
 	import { TITRE_ARCHIVES } from '#lib/archives.ts';
 	import { basculer } from '#lib/accordeon.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Les objets archivés. Vide tant que rien n'est chargé. */
 	export let items: T[] = [];
@@ -59,8 +60,10 @@
 	/**  Le titre vient de `#lib/archives` et non d'une chaîne écrite ici : cinq
 	 *   écrans l'avaient en dur, et concordaient parce qu'on venait de les
 	 *   aligner à la main (#516, point 4). */
-	export let titre = TITRE_ARCHIVES;
-	export let messageVide = 'Aucun élément archivé.';
+	export let titre: string | undefined = undefined;
+	export let messageVide: string | undefined = undefined;
+	$: _titre = titre ?? $t(TITRE_ARCHIVES);
+	$: _messageVide = messageVide ?? $t('Aucun élément archivé.');
 	/** Affiche le message de vide : l'appelant sait s'il a fini de charger. */
 	export let charge = false;
 
@@ -129,10 +132,10 @@
 	}
 </script>
 
-<SectionRepliee {titre} {compte} bind:ouvert>
+<SectionRepliee titre={_titre} {compte} bind:ouvert>
 	<div>
 		{#if charge && parAnnee.length === 0}
-			<p class="archives-vide">{messageVide}</p>
+			<p class="archives-vide">{_messageVide}</p>
 		{:else}
 			{#each parAnnee as [annee, objets] (annee)}
 				<div class="archives-annee">

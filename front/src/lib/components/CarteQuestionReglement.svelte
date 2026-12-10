@@ -38,6 +38,7 @@
 	import { fmtDatetime } from '#lib/date.ts';
 	import { safeHtml } from '#lib/sanitize.ts';
 	import { estModerateur } from '#lib/stores/auth.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let q: QuestionReglement;
 	/** La carte est-elle dépliée ? L'état vit dans l'onglet : une seule ouverte. */
@@ -68,13 +69,13 @@
 >
 	<EnteteCarte titre={q.question} basculable on:toggle={() => dispatch('basculer')}>
 		<svelte:fragment slot="actions">
-			<BoutonLien ancre="question-reglement-{q.id}" quoi="la question" />
+			<BoutonLien ancre="question-reglement-{q.id}" quoi={$t('la question')} />
 			<!--  🚩 Signaler la RÉPONSE de l'assistant au conseil (#2861, « 2a ») : les
 			      magasins exigent qu'une réponse de l'IA se signale sans quitter l'app. -->
 			<button
 				class="btn-icon"
-				aria-label="Signaler la réponse de l'assistant au conseil syndical"
-				title="Signaler la réponse de l'assistant"
+				aria-label={$t("Signaler la réponse de l'assistant au conseil syndical")}
+				title={$t("Signaler la réponse de l'assistant")}
 				on:click|stopPropagation={() => signaler('question_reglement', q.id)}
 			>
 				<IconeAction icone="flag" />
@@ -84,8 +85,8 @@
 			{#if $estModerateur && !q.faq_item_id}
 				<button
 					class="btn-icon-edit"
-					aria-label="Publier dans la FAQ"
-					title="Publier dans la FAQ"
+					aria-label={$t('Publier dans la FAQ')}
+					title={$t('Publier dans la FAQ')}
 					aria-pressed={publication}
 					on:click|stopPropagation={() => dispatch('publier')}
 				>
@@ -96,8 +97,8 @@
 			{#if q.peut_supprimer}
 				<button
 					class="btn-icon-danger"
-					aria-label="Supprimer la question"
-					title="Supprimer la question et sa réponse"
+					aria-label={$t('Supprimer la question')}
+					title={$t('Supprimer la question et sa réponse')}
 					on:click|stopPropagation={() => dispatch('supprimer')}
 				>
 					<IconeAction icone="trash-2" />
@@ -113,17 +114,17 @@
 			<BadgeVerdict ton={q.verdict_ton} libelle={q.verdict_libelle} />
 			{#if q.extraits.length}
 				<span class:alerte={verifies < q.extraits.length}>
-					{verifies}/{q.extraits.length} extrait{q.extraits.length > 1 ? 's' : ''} vérifié{verifies >
-					1
-						? 's'
-						: ''}
+					{$tn('{verifies}/{n} extrait', '{verifies}/{n} extraits', q.extraits.length, {
+						verifies,
+					})}
+					{$tn('vérifié', 'vérifiés', verifies)}
 				</span>
 			{/if}
 			{#if !q.texte_en_vigueur}
-				<span class="alerte">Texte remplacé depuis</span>
+				<span class="alerte">{$t('Texte remplacé depuis')}</span>
 			{/if}
 			{#if q.faq_item_id}
-				<span>📚 Dans la FAQ</span>
+				<span>{$t('📚 Dans la FAQ')}</span>
 			{/if}
 			<AuteurCarte nom={q.auteur_nom} />
 		</svelte:fragment>
@@ -148,11 +149,17 @@
 			      fichiers, qui ne disait pas QUELS actes ont été lus : la provenance
 			      saisie par l'administration le dit (`provenance`). -->
 			<p class="aide mention">
-				Posée le {fmtDatetime(q.cree_le)}. Avis indicatif, qui ne se substitue pas aux actes
-				authentiques.
-				{#if q.modele && q.provenance}Rédigé par {q.modele}, d'après {q.provenance}.
-				{:else if q.modele}Rédigé par {q.modele}.
-				{:else if q.provenance}Rédigé d'après {q.provenance}.{/if}
+				{$t('Posée le {date}. Avis indicatif, qui ne se substitue pas aux actes authentiques.', {
+					date: fmtDatetime(q.cree_le),
+				})}
+				{#if q.modele && q.provenance}{$t("Rédigé par {modele}, d'après {provenance}.", {
+						modele: q.modele,
+						provenance: q.provenance,
+					})}
+				{:else if q.modele}{$t('Rédigé par {modele}.', { modele: q.modele })}
+				{:else if q.provenance}{$t("Rédigé d'après {provenance}.", {
+						provenance: q.provenance,
+					})}{/if}
 			</p>
 			{#if avecRenvois}
 				<AvisReglement {q} />
@@ -164,22 +171,22 @@
 			      se lit comme avant. Un extrait va sous la source où le CODE l'a
 			      retrouvé (`source`) — un extrait non retrouvé reste avec le règlement. -->
 				{#if q.selon_reglement}
-					<h4 class="intertitre">D'après le règlement</h4>
+					<h4 class="intertitre">{$t("D'après le règlement")}</h4>
 					<div class="rich-content">{@html safeHtml(q.selon_reglement)}</div>
 				{/if}
-				<ExtraitsReglement titre="Extraits du règlement" extraits={extraitsReglement} />
+				<ExtraitsReglement titre={$t('Extraits du règlement')} extraits={extraitsReglement} />
 				{#if q.selon_ag}
-					<h4 class="intertitre">D'après les assemblées générales</h4>
+					<h4 class="intertitre">{$t("D'après les assemblées générales")}</h4>
 					<div class="rich-content">{@html safeHtml(q.selon_ag)}</div>
 				{/if}
-				<ExtraitsReglement titre="Extraits des décisions d'AG" extraits={extraitsAg} />
+				<ExtraitsReglement titre={$t("Extraits des décisions d'AG")} extraits={extraitsAg} />
 				{#if q.synthese}
-					<h4 class="intertitre">Synthèse</h4>
+					<h4 class="intertitre">{$t('Synthèse')}</h4>
 					<div class="rich-content">{@html safeHtml(q.synthese)}</div>
 				{/if}
 
 				{#if q.reserves}
-					<h4 class="intertitre">Réserves</h4>
+					<h4 class="intertitre">{$t('Réserves')}</h4>
 					<div class="rich-content">{@html safeHtml(q.reserves)}</div>
 				{/if}
 			{/if}

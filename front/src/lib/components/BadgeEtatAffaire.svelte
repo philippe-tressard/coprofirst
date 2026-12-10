@@ -26,6 +26,7 @@
 <script lang="ts">
 	import Badge from '#lib/components/Badge.svelte';
 	import { STATUT_TICKET_BADGE } from '#lib/tickets.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Le CODE de l'état — il choisit la teinte. */
 	export let statut: string | null | undefined;
@@ -38,7 +39,7 @@
 </script>
 
 {#if fusionnee}
-	<Badge teinte="badge-gray" {compact}>🔀 Fusionnée</Badge>
+	<Badge teinte="badge-gray" {compact}>🔀 {$t('Fusionnée')}</Badge>
 {:else}
 	<Badge teinte={STATUT_TICKET_BADGE[statut ?? ''] ?? 'badge-gray'} {compact}>{libelle}</Badge>
 {/if}

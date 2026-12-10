@@ -12,6 +12,7 @@
 	import { fmtDate } from '#lib/date.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { toast } from './Toast.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let avis: Avis;
 	export let gestionnaire = false;
@@ -30,7 +31,7 @@
 		envoi = true;
 		try {
 			const maj = await avisApi.repondre(avis.id, texte);
-			toast('success', maj.reponse ? 'Réponse enregistrée' : 'Réponse retirée');
+			toast('success', maj.reponse ? $t('Réponse enregistrée') : $t('Réponse retirée'));
 			ouvert = false;
 			onMisAJour(maj);
 		} catch (e) {
@@ -44,32 +45,32 @@
 {#if ouvert}
 	<form class="avis-reponse" on:submit|preventDefault={enregistrer}>
 		<div class="field">
-			<label for="avis-{avis.id}-reponse">Réponse de l'équipe</label>
+			<label for="avis-{avis.id}-reponse">{$t("Réponse de l'équipe")}</label>
 			<textarea
 				id="avis-{avis.id}-reponse"
 				rows="3"
 				bind:value={texte}
-				placeholder="Merci pour ce retour… (vide : la réponse est retirée)"></textarea>
+				placeholder={$t('Merci pour ce retour… (vide : la réponse est retirée)')}></textarea>
 		</div>
 		<PiedFormulaire petit enCours={envoi} on:annule={() => (ouvert = false)} />
 	</form>
 {:else if avis.reponse}
 	<div class="avis-reponse">
 		<p class="avis-reponse-titre">
-			Réponse de l'équipe{#if avis.reponse_le}<span class="avis-reponse-date">
+			{$t("Réponse de l'équipe")}{#if avis.reponse_le}<span class="avis-reponse-date">
 					{SEPARATEUR.point}{fmtDate(avis.reponse_le)}
 				</span>{/if}
 		</p>
 		<p class="avis-reponse-texte">{avis.reponse}</p>
 		{#if gestionnaire}
 			<button type="button" class="btn btn-outline btn-sm" on:click={ouvrir}>
-				Modifier la réponse
+				{$t('Modifier la réponse')}
 			</button>
 		{/if}
 	</div>
 {:else if gestionnaire}
 	<button type="button" class="btn btn-outline btn-sm avis-repondre" on:click={ouvrir}>
-		Répondre
+		{$t('Répondre')}
 	</button>
 {/if}
 

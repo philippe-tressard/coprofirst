@@ -30,6 +30,7 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
 	import { admin as adminApi } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let forme: 'pastille' | 'bouton' = 'bouton';
 	/** Pastille seulement : habillée en avertissement. */
@@ -37,8 +38,8 @@
 
 	//  L'adresse vient du client d'API : elle s'écrivait ici en dur (#1578).
 	const ADRESSE = adminApi.ficheArrivantUrl();
-	const LIBELLE = 'Consignes de la copropriété';
-	const CONTENU = 'Règlement intérieur, tri sélectif, accès, stationnement et contacts utiles';
+	$: libelle = $t('Consignes de la copropriété');
+	$: contenu = $t('Règlement intérieur, tri sélectif, accès, stationnement et contacts utiles');
 </script>
 
 {#if forme === 'pastille'}
@@ -48,17 +49,17 @@
 		rel="noopener"
 		class="consignes-pastille"
 		class:mis-en-avant={misEnAvant}
-		aria-label="{LIBELLE} — {CONTENU} (nouvel onglet)"
-		title={CONTENU}
+		aria-label={$t('{libelle} — {contenu} (nouvel onglet)', { libelle, contenu })}
+		title={contenu}
 	>
 		<Icon name="file-text" size={14} />
-		Consignes
+		{$t('Consignes')}
 	</a>
 {:else}
 	<div class="form-actions">
 		<a href={ADRESSE} target="_blank" rel="noopener" class="btn btn-outline consignes-bouton">
 			<span aria-hidden="true">📄</span>
-			{LIBELLE}
+			{libelle}
 		</a>
 	</div>
 {/if}

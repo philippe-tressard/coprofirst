@@ -13,7 +13,7 @@
  * Ce module ne connaît ni le dépôt ni ses fichiers : il reçoit des sources et des
  * tables, il rend des fautes. `check-catalogue.mjs` lit, et porte l'autotest.
  */
-import { MOTIF_CLE_TRADUCTION, texteVisible } from './lib-vocabulaire.mjs';
+import { MOTIF_CLE_PLURIEL, MOTIF_CLE_TRADUCTION, texteVisible } from './lib-vocabulaire.mjs';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
 
 /** Un catalogue de langue traduite : `src/lib/i18n/<langue>/…` (le français n'en a pas). */
@@ -42,10 +42,12 @@ function ligneDe(source, index) {
 export function appelsDeTraduction(source) {
 	const propre = neutraliserCommentaires(source);
 	const cles = [];
-	for (const m of propre.matchAll(new RegExp(MOTIF_CLE_TRADUCTION.source, 'g')))
-		cles.push({ cle: sansEchappement(m[1] ?? m[2]), ligne: ligneDe(propre, m.index) });
+	for (const motif of [MOTIF_CLE_TRADUCTION, MOTIF_CLE_PLURIEL])
+		for (const m of propre.matchAll(new RegExp(motif.source, 'g')))
+			cles.push({ cle: sansEchappement(m[1] ?? m[2]), ligne: ligneDe(propre, m.index) });
+	cles.sort((a, b) => a.ligne - b.ligne);
 	const dynamiques = [];
-	for (const m of propre.matchAll(/(?<![\w$.])\$?t\(\s*(?!['"\s])([^)\n]{0,60})/g))
+	for (const m of propre.matchAll(/(?<![\w$.])\$?tn?\(\s*(?!['"\s])([^)\n]{0,60})/g))
 		dynamiques.push({ ligne: ligneDe(propre, m.index), extrait: m[0] });
 	return { cles, dynamiques };
 }
@@ -72,8 +74,12 @@ export function termesEmployes(cle, glossaire) {
 	for (const [code, terme] of termes) {
 		const { fr: francais } = terme;
 		const sigle = francais === francais.toUpperCase();
-		const corps = francais.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "['’]");
-		//  Le pluriel français (« lots », « bâtiments », « bureaux ») est le même terme.
+		//  Le pluriel français (« lots », « bâtiments », « bureaux ») est le même terme — y
+		//  compris d'un terme composé, chaque mot accordé (« copropriétaires occupants »).
+		const corps = francais
+			.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+			.replace(/'/g, "['’]")
+			.replace(/ /g, '[sx]? ');
 		const motif = new RegExp(
 			`(?<![\\p{L}\\p{N}])${corps}[sx]?(?![\\p{L}\\p{N}])`,
 			sigle ? 'u' : 'iu',
@@ -224,6 +230,8 @@ export function texteEnDur(brut) {
 	const source = sansFrancaisDeclare(brut);
 	const fautes = [];
 	sansExpressions(texteVisible(source))
+		//  Une entité (`&nbsp;`, `&#x1F4CB;`) n'est pas un mot : ses lettres ne se lisent pas.
+		.replace(/&(?:#x?[0-9a-f]+|[a-z]+);/gi, ' ')
 		.split('\n')
 		.forEach((ligne, i) => {
 			const texte = ligne.trim();
@@ -240,6 +248,69 @@ export function texteEnDur(brut) {
 }
 
 /**
+ * Les modules qu'une source importe — `from '…'` et `import('…')` —, tels qu'écrits. PURE.
+ */
+export function modulesImportes(source) {
+	return [
+		...neutraliserCommentaires(source).matchAll(
+			/\bfrom\s+['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]\s*\)/g,
+		),
+	].map((m) => m[1] ?? m[2]);
+}
+
+/**
+ * Les fichiers ATTEINTS depuis des racines en suivant les imports : une page, et chaque
+ * composant ou module qu'elle rend, de proche en proche (#3300). Une zone traduite se
+ * déclare par ses ROUTES ; ce qu'elles affichent en hérite, sans liste à tenir — un
+ * composant neuf posé dans un écran traduit l'est d'office.
+ *
+ * @param racines `[chemin]` ; @param dependances `(chemin) => [chemin]` (résolus).
+ * @returns `Set<chemin>`, racines comprises. PURE.
+ */
+export function fichiersAtteints(racines, dependances) {
+	const vus = new Set();
+	const pile = [...racines];
+	while (pile.length) {
+		const f = pile.pop();
+		if (vus.has(f)) continue;
+		vus.add(f);
+		pile.push(...dependances(f));
+	}
+	return vus;
+}
+
+/**
+ * Un toast dont le message est écrit en dur — `toast('error', 'Échec')`, un gabarit
+ * `` `…` `` compris : il échappe à `texteEnDur`, qui ne lit pas le `<script>`, et c'est
+ * la phrase qu'un écran affiche le plus souvent (#3300). `toast('error', messageErreur(e))`
+ * et `toast('success', $t('…'))` passent.
+ *
+ * @returns `[{ ligne, texte }]` PURE.
+ */
+export function toastsEnDur(source) {
+	const propre = neutraliserCommentaires(source);
+	const fautes = [];
+	const motif = /\btoast\(\s*['"]\w+['"]\s*,\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g;
+	for (const m of propre.matchAll(motif))
+		if (/\p{L}/u.test(m[2].replace(/\$\{[^}]*\}/g, '')))
+			fautes.push({ ligne: ligneDe(propre, m.index), texte: m[2].slice(0, 80) });
+	return fautes;
+}
+
+/**
+ * Les codes de refus qu'un écran reconnaît (`#lib/api/refus`) et que l'API ne sert pas :
+ * le serveur renomme un code, l'écran ne le reconnaîtrait plus, sans un mot (#3300).
+ *
+ * @param reconnus `{ nom: code }` ; @param servis le catalogue des messages de l'API.
+ * @returns `[string]` PURE.
+ */
+export function codesDeRefusInconnus(reconnus, servis) {
+	return Object.entries(reconnus)
+		.filter(([, code]) => !(code in servis))
+		.map(([nom, code]) => `#lib/api/refus : « ${nom} » vaut « ${code} », que l'API ne sert pas`);
+}
+
+/**
  * Le rendu serveur ne doit pas devenir asynchrone : la langue de la page vit dans l'état
  * du module `#lib/i18n`, posé par le layout racine au début d'un rendu SYNCHRONE — deux
  * requêtes ne s'y entrelacent pas. Un rendu asynchrone (`experimental.async` du
@@ -249,144 +320,4 @@ export function texteEnDur(brut) {
  */
 export function renduAsynchrone(configVite) {
 	return /\basync\s*:\s*true\b/.test(neutraliserCommentaires(configVite));
-}
-
-/** Les cas de l'autotest ; `verifier(titre, obtenu, attendu)` porte le journal. */
-export function casCatalogue(verifier) {
-	const glossaire = {
-		lot: { fr: 'lot', en: 'unit' },
-		copropriete: { fr: 'copropriété', en: 'co-owned building' },
-		reglement: { fr: 'règlement de copropriété', en: 'co-ownership rules' },
-		cs: { fr: 'CS', en: 'council' },
-	};
-	const base = (sur = {}) => ({
-		utilisees: [{ fichier: 'a.svelte', ligne: 1, cle: 'Mes lots' }],
-		dynamiques: [],
-		declarees: [],
-		domaines: { habillage: { 'Mes lots': 'My units' } },
-		fusion: { 'Mes lots': 'My units' },
-		glossaire,
-		identiques: {},
-		...sur,
-	});
-	const n = (sur) => fautesDuCatalogue(base(sur)).length;
-	verifier('le catalogue conforme passe', n(), 0);
-	verifier(
-		'une clé sans traduction est refusée',
-		n({ utilisees: [{ fichier: 'a.svelte', ligne: 1, cle: 'Se connecter' }, ...base().utilisees] }),
-		1,
-	);
-	verifier('une traduction que personne n’emploie est refusée', n({ utilisees: [] }), 1);
-	verifier(
-		'une variable perdue est refusée',
-		n({
-			utilisees: [{ fichier: 'a', ligne: 1, cle: 'Bonjour {prenom}' }],
-			domaines: { a: { 'Bonjour {prenom}': 'Hello' } },
-			fusion: { 'Bonjour {prenom}': 'Hello' },
-		}),
-		1,
-	);
-	verifier(
-		'un terme du glossaire traduit autrement est refusé',
-		n({ domaines: { habillage: { 'Mes lots': 'My lots' } }, fusion: { 'Mes lots': 'My lots' } }),
-		1,
-	);
-	verifier(
-		'le terme le plus long retire le plus court',
-		termesEmployes('Le règlement de copropriété', glossaire).map((t) => t.code),
-		['reglement'],
-	);
-	verifier('un sigle se lit à la casse près', termesEmployes('le cs du mois', glossaire).length, 0);
-	verifier(
-		'une clé traduite dans deux domaines est refusée',
-		n({ domaines: { a: { 'Mes lots': 'My units' }, b: { 'Mes lots': 'My units' } } }),
-		1,
-	);
-	verifier('un domaine absent du catalogue publié est refusé', n({ fusion: {} }), 1);
-	verifier(
-		'un appel à clé non littérale est refusé',
-		n({ dynamiques: [{ fichier: 'b.svelte', ligne: 3, extrait: 't(x)' }] }),
-		1,
-	);
-	verifier(
-		'un appel dynamique déclaré exige la traduction de ses clés',
-		n({
-			dynamiques: [{ fichier: 'b.svelte', ligne: 3, extrait: 't(x)' }],
-			declarees: [{ fichier: 'b.svelte', cles: ['Accueil'], raison: 'test' }],
-		}),
-		1,
-	);
-	verifier(
-		'une déclaration dynamique morte est refusée',
-		n({ declarees: [{ fichier: 'b.svelte', cles: [], raison: 'test' }] }),
-		1,
-	);
-	verifier(
-		'une traduction qui recopie sa clé est refusée',
-		n({
-			utilisees: [{ fichier: 'a', ligne: 1, cle: 'FAQ' }],
-			domaines: { a: { FAQ: 'FAQ' } },
-			fusion: { FAQ: 'FAQ' },
-		}),
-		1,
-	);
-	verifier(
-		'… sauf déclarée',
-		n({
-			utilisees: [{ fichier: 'a', ligne: 1, cle: 'FAQ' }],
-			domaines: { a: { FAQ: 'FAQ' } },
-			fusion: { FAQ: 'FAQ' },
-			identiques: { FAQ: 'sigle commun' },
-		}),
-		0,
-	);
-	verifier('une déclaration IDENTIQUES morte est refusée', n({ identiques: { FAQ: 'x' } }), 1);
-	verifier(
-		'les clés d’un fichier, aux deux guillemets, et la clé dynamique',
-		appelsDeTraduction(`{$t('Se connecter')}\n{$t("L'adresse")}\n{$t(item.label)}`),
-		{
-			cles: [
-				{ cle: 'Se connecter', ligne: 1 },
-				{ cle: "L'adresse", ligne: 2 },
-			],
-			dynamiques: [{ ligne: 3, extrait: '$t(item.label' }],
-		},
-	);
-	verifier('un commentaire ne compte pas', appelsDeTraduction("// t('Vieux')").cles, []);
-	verifier(
-		'texte en dur d’une zone traduite',
-		texteEnDur("<p>Connexion</p>\n<p>{$t('Connexion')}</p>\n<span>·</span>").map((f) => f.ligne),
-		[1],
-	);
-	verifier(
-		'attribut lu en dur',
-		texteEnDur('<a aria-label="Fermer" title={$t(\'Ouvrir\')}>{nom}</a>').length,
-		1,
-	);
-	verifier(
-		'une expression sur plusieurs lignes n’est pas du texte',
-		texteEnDur('<p>\n{mention(\n\ta,\n\tb,\n)}\n</p>').length,
-		0,
-	);
-	verifier(
-		'un texte déclaré français (`lang="fr"`) n’est pas relevé, et lui seul',
-		texteEnDur(
-			'<div lang="fr">\n<p>Finalité <a href="/x">politique</a></p>\n</div>\n<p>Autre</p>',
-		).map((f) => f.ligne),
-		[4],
-	);
-	verifier('un attribut traduit passe', texteEnDur("<a title={$t('Ouvrir')}>{nom}</a>").length, 0);
-	verifier(
-		'un script fermé par `</script >` est masqué en entier',
-		texteEnDur('<script>\nconst gabarit = \'<a title="Fermer">\';\n</script >\n<p>{x}</p>').length,
-		0,
-	);
-	verifier('un catalogue traduit se reconnaît', estCatalogueTraduit('lib/i18n/en/auth.ts'), true);
-	verifier('le module de langue n’en est pas un', estCatalogueTraduit('lib/i18n/index.ts'), false);
-	verifier(
-		'le rendu asynchrone est refusé',
-		renduAsynchrone('experimental: { async: true }'),
-		true,
-	);
-	verifier('… et son absence passe', renduAsynchrone('compilerOptions: {}'), false);
 }

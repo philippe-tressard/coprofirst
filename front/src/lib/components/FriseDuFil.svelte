@@ -33,7 +33,8 @@
 -->
 <script lang="ts">
 	import FluxCard from '#lib/components/FluxCard.svelte';
-	import { cleFluxItem, type GroupeDuFil } from '#lib/flux.ts';
+	import { cleFluxItem, intituleDuJour, type GroupeDuFil } from '#lib/flux.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let groupes: GroupeDuFil[] = [];
 	export let variante: 'fil' | 'archives' | 'epingle' = 'fil';
@@ -48,7 +49,7 @@
 
 <div class="flux-groupes">
 	{#each groupes as groupe (groupe.label)}
-		{#if groupe.label}<div class="flux-day-label">{groupe.label}</div>{/if}
+		{#if groupe.label}<div class="flux-day-label">{intituleDuJour(groupe.label, $t)}</div>{/if}
 		{#each groupe.items as item (cleFluxItem(item))}
 			<FluxCard
 				{item}

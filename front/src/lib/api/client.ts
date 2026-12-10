@@ -11,6 +11,8 @@ import { urlDeConnexion } from '#lib/redirection.ts';
 import { detailLisible } from '#lib/detail-erreur.ts';
 import { estRefusMotDePasseTemporaire, menerAuChangement } from '#lib/mot-de-passe-temporaire.ts';
 import { codeHttp, signalerErreur } from '#lib/telemetry.ts';
+import { get } from 'svelte/store';
+import { t as traduction } from '#lib/i18n/index.ts';
 
 export const BASE = '/api';
 
@@ -39,6 +41,12 @@ export class ApiError extends Error {
 		 * qui la porte déjà, pour le renouvellement. Une seule liste, deux usages.
 		 */
 		public chemin?: string,
+		/**
+		 * Le CODE du refus, servi à côté de la phrase depuis #3297 (`{detail, code}`) : la
+		 * phrase suit la langue du compte, le code non. Un écran qui reconnaît un refus le
+		 * reconnaît à son code (`#lib/api/refus`), jamais à sa phrase (#3300).
+		 */
+		public code?: string,
 	) {
 		super(message);
 	}
@@ -137,7 +145,13 @@ async function envoyerAvecRenouvellement(
 	const res = await envoyer();
 	if (res.status !== 401 || CHEMINS_SANS_RENOUVELLEMENT.includes(cheminNu(path))) return res;
 	if (await renouvelerSession()) return envoyer();
-	throw new ApiError(401, 'Session expirée, veuillez vous reconnecter.', undefined, cheminNu(path));
+	const t = get(traduction);
+	throw new ApiError(
+		401,
+		t('Session expirée, veuillez vous reconnecter.'),
+		undefined,
+		cheminNu(path),
+	);
 }
 
 /**
@@ -155,10 +169,13 @@ async function echecApi(
 ): Promise<ApiError> {
 	let rawDetail = repli;
 	let detail: unknown;
+	let code: string | undefined;
 	try {
 		//  🔴 Une LISTE de validation (422) s'affichait en JSON brut dans le toast
 		//  (#1327) : `detailLisible` en garde les messages.
-		detail = (await res.json()).detail;
+		const corps = await res.json();
+		detail = corps.detail;
+		if (typeof corps.code === 'string') code = corps.code;
 		rawDetail = detailLisible(detail, repli);
 	} catch {
 		/* le corps n'est pas du JSON : on garde le libellé par défaut */
@@ -172,14 +189,15 @@ async function echecApi(
 		console.error(`[API ${res.status}] ${method} ${path} — ${rawDetail}`);
 		//  …et elle se COMPTE (#1631) : une console, seul le résident la voit.
 		signalerErreur(codeHttp(res.status, cheminNu(path)));
+		const t = get(traduction);
 		const userMsg =
 			res.status === 503
-				? 'Service momentanément indisponible. Veuillez réessayer dans quelques instants.'
-				: 'Une erreur est survenue. Si le problème persiste, contactez l’administrateur.';
-		return new ApiError(res.status, userMsg, rawDetail, cheminNu(path));
+				? t('Service momentanément indisponible. Veuillez réessayer dans quelques instants.')
+				: t('Une erreur est survenue. Si le problème persiste, contactez l’administrateur.');
+		return new ApiError(res.status, userMsg, rawDetail, cheminNu(path), code);
 	}
 
-	return new ApiError(res.status, rawDetail, undefined, cheminNu(path));
+	return new ApiError(res.status, rawDetail, undefined, cheminNu(path), code);
 }
 
 /**
@@ -218,7 +236,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 		await new Promise((fin) => setTimeout(fin, DELAI_RELANCE_MS));
 		res = await envoyer();
 	}
-	if (!res.ok) throw await echecApi(res, method, path, 'Erreur serveur');
+	if (!res.ok) {
+		const t = get(traduction);
+		throw await echecApi(res, method, path, t('Erreur serveur'));
+	}
 
 	if (res.status === 204) return undefined as T;
 	return res.json() as Promise<T>;
@@ -240,7 +261,10 @@ async function requestFichier(path: string, body: unknown): Promise<Blob> {
 		credentials: 'include',
 	};
 	const res = await envoyerAvecRenouvellement(() => fetch(`${BASE}${path}`, opts), path);
-	if (!res.ok) throw await echecApi(res, 'POST', path, 'Erreur serveur');
+	if (!res.ok) {
+		const t = get(traduction);
+		throw await echecApi(res, 'POST', path, t('Erreur serveur'));
+	}
 	return res.blob();
 }
 
@@ -312,11 +336,12 @@ export async function postFormData<T = unknown>(
 		path,
 	);
 	if (!res.ok) {
+		const t = get(traduction);
 		throw await echecApi(
 			res,
 			'POST',
 			path,
-			options.libelleErreur ?? 'Erreur lors de l’envoi du fichier',
+			options.libelleErreur ?? t('Erreur lors de l’envoi du fichier'),
 		);
 	}
 	return res.json() as Promise<T>;

@@ -7,13 +7,16 @@
 		TOUS_LES_RESIDENTS,
 		concerneTousLesResidents,
 	} from '#lib/destinataires.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Valeurs sélectionnées — tableau de strings. Ex: ['résidents'] ou ['copropriétaires_occupants','locataires'] */
 	export let value: string[] = ['résidents'];
 
 	/** Intitulé du champ — porté par l'objet, comme pour le périmètre. Les pages
-	    l'écrivaient chacune de leur côté. */
-	export let titre = 'Destinataires';
+	    l'écrivaient chacune de leur côté. Absent : « Destinataires », traduit au rendu
+	    (#3300) ; `""` : aucun intitulé. */
+	export let titre: string | undefined = undefined;
+	$: _titre = titre ?? $t('Destinataires');
 
 	/** Astérisque des champs requis. */
 	export let requis = true;
@@ -64,17 +67,17 @@
 	}
 </script>
 
-{#if titre}
+{#if _titre}
 	<!--  Badge d'état : « Tous » se lit sans dépiler les pastilles.
 	      Même règle que le périmètre (skill `ux-patterns` §9 quater). -->
 	<div class="destinataire-titre">
-		{titre}{#if requis}*{/if}
-		{#if isTous}<span class="badge badge-green destinataire-badge">{LIBELLE_TOUS}</span>{/if}
+		{_titre}{#if requis}*{/if}
+		{#if isTous}<span class="badge badge-green destinataire-badge">{$t(LIBELLE_TOUS)}</span>{/if}
 	</div>
 {/if}
 <div class="destinataire-pills">
 	<Pastille active={!concerneActif && isTous} icone="users-round" on:click={selectTous}>
-		{LIBELLE_TOUS}
+		{$t(LIBELLE_TOUS)}
 	</Pastille>
 	{#each DESTINATAIRES as o (o.code)}
 		{#if concerne !== null && o.code === 'conseil_syndical'}
@@ -91,7 +94,7 @@
 			icone={o.icone}
 			on:click={() => toggleItem(o.code)}
 		>
-			{o.libelle}
+			{$t(o.libelle)}
 		</Pastille>
 	{/each}
 </div>

@@ -17,6 +17,7 @@
 	import { fmtDate } from '#lib/date.ts';
 	import { libelleEquipement } from '#lib/stores/equipements.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let metriques: MetriquesSynthese;
 
@@ -27,17 +28,21 @@
 {#if recidive}
 	<p class="constat">
 		<strong>
-			{$libelleEquipement(recidive.equipement)} : {total}ᵉ affaire résolue en {fmtNombre(
-				recidive.mois,
-			)} mois
+			{$t('{equipement} : {rang}ᵉ affaire résolue en {mois} mois', {
+				equipement: $libelleEquipement(recidive.equipement),
+				rang: total,
+				mois: fmtNombre(recidive.mois),
+			})}
 		</strong>
-		sur le même périmètre. La question du remplacement se pose, plutôt qu’une réparation de plus.
+		{$t(
+			'sur le même périmètre. La question du remplacement se pose, plutôt qu’une réparation de plus.',
+		)}
 	</p>
 	<ul class="autres">
 		{#each recidive.autres as a (a.id)}
 			<li>
 				<a href="/tickets/{a.id}">{a.numero}</a>{SEPARATEUR.tiret}{a.titre}
-				<span class="date">close le {fmtDate(a.ferme_le)}</span>
+				<span class="date">{$t('close le {date}', { date: fmtDate(a.ferme_le) })}</span>
 			</li>
 		{/each}
 	</ul>

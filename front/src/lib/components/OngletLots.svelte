@@ -36,6 +36,7 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import type { Perimetre } from '#lib/perimetres/index.ts';
 	import { contientTousLesMots } from '#lib/texte.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	let lots: MonLot[] = [];
 	let constats: ConstatPatrimoine[] = [];
@@ -159,7 +160,7 @@
 			{recalcul ? 'Recalcul…' : 'Recalculer les périmètres'}
 		</button>
 	</div>
-	<ConstatsLots {constats} videTexte="Aucun constat : le patrimoine tombe juste." />
+	<ConstatsLots {constats} videTexte={$t('Aucun constat : le patrimoine tombe juste.')} />
 </section>
 
 <ReglageDesCles />

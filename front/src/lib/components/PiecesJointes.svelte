@@ -32,6 +32,7 @@
 	import Lightbox from './Lightbox.svelte';
 	import Vignette from './Vignette.svelte';
 	import { nomFichier, separerFichiers } from '#lib/fichiers.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let urls: string[] | null | undefined = [];
 	export let size = 72;
@@ -124,13 +125,17 @@
 						class="pj-galerie"
 						bind:this={piste}
 						role="group"
-						aria-label="Galerie de {photos.length} photos"
+						aria-label={$t('Galerie de {n} photos', { n: photos.length })}
 					>
 						{#each photos as url, i (`${i}|${url}`)}
 							<button
 								type="button"
 								class="pj-slide"
-								aria-label="Agrandir {nomFichier(url)} ({i + 1} sur {photos.length})"
+								aria-label={$t('Agrandir {nom} ({rang} sur {total})', {
+									nom: nomFichier(url),
+									rang: i + 1,
+									total: photos.length,
+								})}
 								on:click|stopPropagation={() => (photoOuverte = i)}
 							>
 								<img src={url} alt={nomFichier(url)} loading="lazy" decoding="async" />
@@ -147,7 +152,7 @@
 						tabindex="-1"
 						on:click|stopPropagation={() => glisser(-1)}
 					>
-						&#x2039;
+						‹
 					</button>
 					<button
 						type="button"
@@ -156,7 +161,7 @@
 						tabindex="-1"
 						on:click|stopPropagation={() => glisser(1)}
 					>
-						&#x203A;
+						›
 					</button>
 
 					<div class="pj-jauge">
@@ -178,7 +183,7 @@
 						<button
 							type="button"
 							class="pj-grande"
-							aria-label="Agrandir {nomFichier(url)}"
+							aria-label={$t('Agrandir {nom}', { nom: nomFichier(url) })}
 							on:click|stopPropagation={() => (photoOuverte = i)}
 						>
 							<img src={url} alt={nomFichier(url)} loading="lazy" />
@@ -191,7 +196,7 @@
 						<button
 							type="button"
 							class="pj-vignette"
-							aria-label="Agrandir {nomFichier(url)}"
+							aria-label={$t('Agrandir {nom}', { nom: nomFichier(url) })}
 							on:click|stopPropagation={() => (photoOuverte = i)}
 						>
 							<Vignette src={url} alt="" {size} title={nomFichier(url)} />
@@ -210,7 +215,7 @@
 						target="_blank"
 						rel="noopener"
 					>
-						<span aria-hidden="true">&#x1F4C4;</span>
+						<span aria-hidden="true">📄</span>
 						<span class="pj-doc-nom">{nomFichier(url)}</span>
 					</a>
 				{/each}

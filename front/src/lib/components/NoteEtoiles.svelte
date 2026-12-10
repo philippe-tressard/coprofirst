@@ -28,6 +28,7 @@
 -->
 <script lang="ts">
 	import { starsDisplay } from '#lib/utils.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** La note sur 5. `null` : rien n'est rendu — l'appelant n'a pas à le tester. */
 	export let note: number | null | undefined = null;
@@ -65,13 +66,13 @@
 
 {#if saisie}
 	<!--  Les cinq étoiles : littérales et distinctes, chacune sa propre clé. -->
-	<div class="note-saisie" role="group" aria-label="Note sur 5">
+	<div class="note-saisie" role="group" aria-label={$t('Note sur 5')}>
 		{#each [1, 2, 3, 4, 5] as valeur (valeur)}
 			<button
 				type="button"
 				class="note-etoile"
 				class:note-etoile-pleine={(survol || note || 0) >= valeur}
-				aria-label="{valeur} sur 5"
+				aria-label={$t('{valeur} sur 5', { valeur })}
 				aria-pressed={(note ?? 0) >= valeur}
 				on:click={() => (note = valeur)}
 				on:mouseenter={() => (survol = valeur)}
@@ -98,7 +99,14 @@
 	      le contraste de 3:1 —, le CHIFFRE reste dans la couleur du texte. Teinter
 	      le tout mettait l'orange en texte (3,62, sous 4,5) ; l'or de la charte
 	      (2,61) ne tenait même pas le 3:1 d'un graphisme. -->
-	<span class="note-etoiles" title={nbAvis != null ? `${note}/5 (${nbAvis} avis)` : undefined}>
+	<span
+		class="note-etoiles"
+		title={nbAvis == null
+			? undefined
+			: nbAvis === 1
+				? $t('{note}/5 (1 avis)', { note })
+				: $t('{note}/5 ({n} avis)', { note, n: nbAvis })}
+	>
 		<span
 			class="note-glyphes"
 			class:note-bad={teinte === 'bad'}

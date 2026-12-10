@@ -30,10 +30,11 @@
  * {/if}
  * ```
  */
-import { writable, type Readable } from 'svelte/store';
+import { get, writable, type Readable } from 'svelte/store';
 import { type ApercuDiffusion } from '#lib/api/index.ts';
 import { messageErreur } from '#lib/erreurs.ts';
 import { toast } from '#lib/components/Toast.svelte';
+import { t as traduction } from '#lib/i18n/index.ts';
 
 export interface EtatApercu {
 	ouvert: boolean;
@@ -63,7 +64,8 @@ export function creerApercu(charger: () => Promise<ApercuDiffusion>): Apercu {
 			//  de retenir l'utilisateur devant une modale vide dont il ne saurait
 			//  pas quoi faire.
 			set({ ...VIDE });
-			toast('error', messageErreur(e, "Aperçu indisponible — l'envoi reste possible."));
+			const t = get(traduction);
+			toast('error', messageErreur(e, t("Aperçu indisponible — l'envoi reste possible.")));
 		}
 	}
 

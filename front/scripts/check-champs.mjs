@@ -358,7 +358,11 @@ for (const chemin of fichiers) {
 	//  Hors commentaire (un fichier qui explique la règle la cite) et hors
 	//  `placeholder=` — un texte d'invite n'est pas un libellé, et l'y forcer
 	//  donnerait des dérogations à la pelle.
-	const sansPlaceholder = sansCommentaires(brut).replace(/placeholder\s*=\s*"[^"]*"/g, '');
+	//  Écrit en clair ou traduit (`placeholder={$t('…')}`, #3300) : c'est le même texte d'invite.
+	const sansPlaceholder = sansCommentaires(brut).replace(
+		/placeholder\s*=\s*(?:"[^"]*"|\{\s*\$t\(\s*(['"])(?:(?!\1)[\s\S])*\1[^}]*\})/g,
+		'',
+	);
 	if (/\(optionnel\)/i.test(sansPlaceholder)) {
 		optionnelsVus += (sansPlaceholder.match(/\(optionnel\)/gi) || []).length;
 		if (relatif in OPTIONNEL_LEGITIME) optionnelsServis.add(relatif);

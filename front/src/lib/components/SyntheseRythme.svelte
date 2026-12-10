@@ -9,6 +9,7 @@
 <script lang="ts">
 	import type { MetriquesSynthese } from '#lib/api/index.ts';
 	import { libelleMuettes } from '#lib/synthese.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let metriques: MetriquesSynthese;
 
@@ -16,17 +17,23 @@
 </script>
 
 <figure class="rythme">
-	<div class="histogramme" role="img" aria-label="Suites par semaine : {libelleMuettes(metriques)}">
+	<div
+		class="histogramme"
+		role="img"
+		aria-label={$t('Suites par semaine : {muettes}', { muettes: libelleMuettes(metriques, $tn) })}
+	>
 		{#each metriques.semaines as n, i (i)}
 			<span
 				class="semaine"
 				class:muette={n === 0}
 				style="height:{n === 0 ? 8 : Math.max(12, (n / max) * 100)}%"
-				title="Semaine {i + 1} : {n} suite{n > 1 ? 's' : ''}"
+				title={$tn('Semaine {semaine} : {n} suite', 'Semaine {semaine} : {n} suites', n, {
+					semaine: i + 1,
+				})}
 			></span>
 		{/each}
 	</div>
-	<figcaption class="legende">{libelleMuettes(metriques)}</figcaption>
+	<figcaption class="legende">{libelleMuettes(metriques, $tn)}</figcaption>
 </figure>
 
 <style>

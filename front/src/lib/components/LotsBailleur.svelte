@@ -17,6 +17,7 @@
 	import { designationDuLot } from '#lib/charges-lots.ts';
 	import { fmtDateShort as fmt } from '#lib/date.ts';
 	import { fmtNombre } from '#lib/utils.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let lots: MonLot[] = [];
 	export let bauxActifs: Bail[] = [];
@@ -48,35 +49,39 @@
 <TableauCharges />
 
 <!-- Section 1 : Tous les lots possédés -->
-<div class="lots-section-label">🏢 Lots possédés ({lots.length})</div>
+<div class="lots-section-label">
+	🏢 {$t('Lots possédés ({n})', { n: lots.length })}
+</div>
 <div class="lots-possedes-grid">
 	{#each lotsAvecBail as lot (lot.id)}
 		<div class="lot-possede-card card" class:lot-occupe={!!lot.bail} class:lot-vacant={!lot.bail}>
 			<div class="lpc-header">
 				<span class="lbc-lot-badge">{lot.batiment_nom ?? '—'} / {lot.numero}</span>
 				{#if lot.bail}
-					<span class="badge badge-green etat-lot">Occupé</span>
+					<span class="badge badge-green etat-lot">{$t('Occupé')}</span>
 				{:else}
-					<span class="badge badge-gray etat-lot">Vacant</span>
+					<span class="badge badge-gray etat-lot">{$t('Vacant')}</span>
 				{/if}
 			</div>
 			<div class="lpc-details">
 				<span class="badge badge-gray type-lot">{lot.libelle_type_complet}</span>
 				{#if lot.etage !== null}<span class="text-muted-sm">{lot.etage_libelle_complet}</span>{/if}
-				{#if lot.superficie}<span class="text-muted-sm">{fmtNombre(lot.superficie)} m²</span>{/if}
+				{#if lot.superficie}<span class="text-muted-sm">
+						{$t('{superficie} m²', { superficie: fmtNombre(lot.superficie) })}
+					</span>{/if}
 			</div>
 			<!--  Où est le lot et ce qui le dessert, puis le chemin vers sa colonne du tableau des
 			      charges et ses alertes (#2215, #2251) : écrits une fois, dans
 			      `DetailReglementLot`. -->
 			{#if lot.numero_usage || lot.perimetres?.length}
-				<p class="text-muted-sm designation-lot">{designationDuLot(lot)}</p>
+				<p class="text-muted-sm designation-lot">{designationDuLot(lot, $t)}</p>
 			{/if}
 			<DetailReglementLot {lot} />
 			{#if lot.bail}
-				<div class="lpc-occupant">👤 {nomLocataire(lot.bail)}</div>
+				<div class="lpc-occupant">👤 {nomLocataire(lot.bail, $t)}</div>
 			{:else}
 				<button class="btn btn-sm btn-primary btn-bail" on:click={() => onCreerBail(lot.id)}>
-					+ Créer un bail
+					{$t('+ Créer un bail')}
 				</button>
 			{/if}
 		</div>
@@ -86,14 +91,14 @@
 <!-- Section 2 : Locataires (lots regroupés par locataire) -->
 {#if locatairesMap.length > 0}
 	<div class="lots-section-label label-suivant">
-		👥 Locataires ({locatairesMap.length})
+		👥 {$t('Locataires ({n})', { n: locatairesMap.length })}
 	</div>
 	{#each locatairesMap as loc (loc.bail.locataire_id ?? `ext_${loc.bail.id}`)}
 		{@const premierBail = loc.bail}
 		<div class="locataire-card card">
 			<div class="loc-header">
 				<div class="loc-name">
-					👤 <strong>{nomLocataire(premierBail)}</strong>
+					👤 <strong>{nomLocataire(premierBail, $t)}</strong>
 					<BadgeStatutBail statut={premierBail.statut} compact />
 				</div>
 				<div class="loc-contact">
@@ -116,8 +121,8 @@
 							<span class="lbc-lot-badge">{lot.batiment_nom ?? '—'} / {lot.numero}</span>
 							<span class="badge badge-gray type-lot">{lot.libelle_type_complet}</span>
 							<span class="text-muted-sm">
-								Depuis le {fmt(bail.date_entree)}{bail.date_sortie_prevue
-									? ` · Sortie prévue ${fmt(bail.date_sortie_prevue)}`
+								{$t('Depuis le {date}', { date: fmt(bail.date_entree) })}{bail.date_sortie_prevue
+									? ` · ${$t('Sortie prévue {date}', { date: fmt(bail.date_sortie_prevue) })}`
 									: ''}
 							</span>
 						</div>
@@ -126,15 +131,15 @@
 			</div>
 			<div class="lbc-actions">
 				<button class="btn btn-sm btn-outline" on:click={() => goto(routeGestion)}>
-					📋 Gestion locative
+					📋 {$t('Gestion locative')}
 				</button>
 				<button class="btn btn-sm btn-outline" on:click={() => onAcces(premierBail)}>
-					🔑 Accès
+					🔑 {$t('Accès')}
 				</button>
 				<button
 					class="btn-icon-edit"
-					aria-label="Modifier le locataire"
-					title="Modifier"
+					aria-label={$t('Modifier le locataire')}
+					title={$t('Modifier')}
 					on:click={() => onModifierLocataire(premierBail)}
 				>
 					&#x270F;&#xFE0F;
@@ -147,12 +152,13 @@
 <!-- Lots vacants (rappel rapide) -->
 {#if lotsVacants.length > 0}
 	<div class="lots-section-label label-suivant">
-		🔓 Lots vacants ({lotsVacants.length})
+		🔓 {$t('Lots vacants ({n})', { n: lotsVacants.length })}
 	</div>
 	<p class="note-vacants">
-		Ces lots n'ont pas de bail actif. Créez un bail depuis la fiche du lot ci-dessus ou l'onglet <strong>
-			Gestion locative
-		</strong>.
+		{$t(
+			"Ces lots n'ont pas de bail actif. Créez un bail depuis la fiche du lot ci-dessus ou l'onglet",
+		)}
+		<strong>{$t('Gestion locative')}</strong>.
 	</p>
 {/if}
 

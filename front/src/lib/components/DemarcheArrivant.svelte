@@ -13,6 +13,7 @@
 	import { tenter } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let batiments: { id: number; numero: string }[] = [];
 
@@ -50,7 +51,7 @@
 
 	async function declarerNouvelArrivant() {
 		if (!ancienResidentInconnu && !ancienResident.trim()) {
-			toast('error', "Indiquez l'ancien résident ou cochez 'Je ne sais pas'.");
+			toast('error', $t("Indiquez l'ancien résident ou cochez 'Je ne sais pas'."));
 			return;
 		}
 		enregistrement = true;
@@ -69,7 +70,7 @@
 				.me()
 				.then((u) => setUser(u))
 				.catch(() => {});
-		}, 'Déclaration Nouvel Arrivant envoyée');
+		}, $t('Déclaration Nouvel Arrivant envoyée'));
 		enregistrement = false;
 	}
 
@@ -78,26 +79,31 @@
 			const updated = await authApi.updateMe({ demarche_arrivant: 'deja_resident' });
 			setUser(updated);
 			choix = 'deja_resident';
-		}, 'Choix enregistré : déjà résident (aucune démarche nouvel arrivant).');
+		}, $t('Choix enregistré : déjà résident (aucune démarche nouvel arrivant).'));
 	}
 </script>
 
 {#if !choix}
 	<section class="card demarche">
-		<h2 class="section-title">Démarche Nouvel Arrivant</h2>
+		<h2 class="section-title">{$t('Démarche Nouvel Arrivant')}</h2>
 		<p class="aide consigne">
-			Ce choix vous appartient : vous êtes la meilleure personne pour savoir si vous venez d'arriver
-			dans la résidence.
+			{$t(
+				"Ce choix vous appartient : vous êtes la meilleure personne pour savoir si vous venez d'arriver dans la résidence.",
+			)}
 		</p>
 		<div class="explication">
 			<EncartAvertissement>
-				Vous venez de créer un compte sur la plateforme.
+				{$t('Vous venez de créer un compte sur la plateforme.')}
 				<br />
-				<strong>Nouvel arrivant</strong> : vous emménagez réellement dans la résidence (Démarches
-				nouvel arrivant : interphone, BAL, ...)
+				<strong>{$t('Nouvel arrivant')}</strong>
+				{$t(
+					': vous emménagez réellement dans la résidence (Démarches nouvel arrivant : interphone, BAL, ...)',
+				)}
 				<br />
-				<strong>Déjà résident</strong> : vous venez de créer un compte mais vous étiez déjà résident (donc
-				pas de démarche nouvel arrivant)
+				<strong>{$t('Déjà résident')}</strong>
+				{$t(
+					': vous venez de créer un compte mais vous étiez déjà résident (donc pas de démarche nouvel arrivant)',
+				)}
 			</EncartAvertissement>
 		</div>
 
@@ -106,31 +112,31 @@
 		      résidence (29/09/2026). La page dit déjà, par son bandeau, que la liste
 		      n'a pas pu être chargée. -->
 		<div class="field">
-			<label for="arr-bat">Bâtiment concerné</label>
+			<label for="arr-bat">{$t('Bâtiment concerné')}</label>
 			<select id="arr-bat" bind:value={batimentNumero}>
-				<option value="">— Sélectionner —</option>
+				<option value="">{$t('— Sélectionner —')}</option>
 				{#each batiments as bat (bat.numero)}
-					<option value={String(bat.numero)}>{`Bât. ${bat.numero}`}</option>
+					<option value={String(bat.numero)}>{$t('Bât. {numero}', { numero: bat.numero })}</option>
 				{/each}
 			</select>
 		</div>
 		<div class="field">
-			<label for="arr-ancien">Nom de l'ancien résident</label>
+			<label for="arr-ancien">{$t("Nom de l'ancien résident")}</label>
 			<input
 				id="arr-ancien"
 				type="text"
 				bind:value={ancienResident}
 				disabled={ancienResidentInconnu}
-				placeholder="Ex : Mme Dupont"
+				placeholder={$t('Ex : Mme Dupont')}
 			/>
 		</div>
 		<label class="case-inconnu">
 			<input type="checkbox" bind:checked={ancienResidentInconnu} />
-			Je ne sais pas
+			{$t('Je ne sais pas')}
 		</label>
 		<div class="form-actions">
 			<button class="btn btn-primary" on:click={declarerNouvelArrivant} disabled={enregistrement}>
-				{enregistrement ? 'Envoi…' : 'Je suis un nouvel arrivant'}
+				{enregistrement ? $t('Envoi…') : $t('Je suis un nouvel arrivant')}
 			</button>
 			<button
 				class="btn btn-arrivant-deja"
@@ -138,7 +144,7 @@
 				on:click={declarerDejaResident}
 				disabled={enregistrement}
 			>
-				Je suis déjà résident
+				{$t('Je suis déjà résident')}
 			</button>
 		</div>
 	</section>

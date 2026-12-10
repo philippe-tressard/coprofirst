@@ -31,6 +31,7 @@
 -->
 <script lang="ts">
 	import { createEventDispatcher } from 'svelte';
+	import { t } from '#lib/i18n/index.ts';
 	import EvolForm from './EvolForm.svelte';
 	import SectionsSuiteConseil from './SectionsSuiteConseil.svelte';
 	import SuiteConseilEquipement from './SuiteConseilEquipement.svelte';
@@ -80,8 +81,8 @@
 	$: actu = estActualite(ticket);
 	$: etatCourant = etatDeLaSuite(ticket);
 	$: whatsappInterdit = actu
-		? motifWhatsappInterdit(reserveAuConseil(ticket.public_cible), 'actualité')
-		: motifWhatsappInterdit(ticketLuDuSeulConseil(ticket), 'ticket');
+		? motifWhatsappInterdit(reserveAuConseil(ticket.public_cible), 'actualité', $t)
+		: motifWhatsappInterdit(ticketLuDuSeulConseil(ticket), 'ticket', $t);
 
 	const apercu = (saisie: {
 		contenu: string;
@@ -137,7 +138,9 @@
 	peutPreciserPerimetre={peutSuivre}
 	perimetreCourant={ticket.perimetre_cible ?? []}
 	aidePerimetre={actu
-		? "Le périmètre en vigueur est repris tel quel : le corriger ici corrige l'actualité entière."
+		? $t(
+				"Le périmètre en vigueur est repris tel quel : le corriger ici corrige l'actualité entière.",
+			)
 		: ''}
 	{entrees}
 	{whatsappInterdit}

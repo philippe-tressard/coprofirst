@@ -48,6 +48,7 @@
 
 <script lang="ts">
 	import Pastille from '#lib/components/Pastille.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/**
 	 *  Les entrées. `desc` n'est lue que si `avecDetail` est vrai.
@@ -89,8 +90,11 @@
 	 * ⚠️ `false` sur un champ **requis** : proposer « Tous » y donnerait un moyen
 	 * de vider une valeur que le formulaire exige, donc un choix qui ne peut pas
 	 * être soumis.
+	 *
+	 * Absent : « Tous », traduit au rendu (#3300).
 	 */
-	export let tous: string | false = 'Tous';
+	export let tous: string | false | undefined = undefined;
+	$: _tous = tous ?? $t('Tous');
 	/**  🔢 UN FILTRE DE LISTE DIT COMBIEN IL MONTRE — le standard (10/10/2026,
 	 *   maquette J arbitrée à l'écran) : le nombre d'éléments que la liste
 	 *   affiche, filtres et recherche appliqués, en vignette `Compte` sur la
@@ -112,8 +116,10 @@
 	 *   par défaut — un enrichissement ne s'impose pas à ses appelants. */
 	export let avecDetail = false;
 
-	/** Ce que la rangée choisit. Toujours annoncé ; affiché si `libelleVisible`. */
-	export let libelle = 'Filtres';
+	/** Ce que la rangée choisit. Toujours annoncé ; affiché si `libelleVisible`.
+	 *  Absent : « Filtres », traduit au rendu (#3300). */
+	export let libelle: string | undefined = undefined;
+	$: _libelle = libelle ?? $t('Filtres');
 
 	/** Afficher le libellé au-dessus de la rangée — le cas du formulaire. */
 	export let libelleVisible = false;
@@ -208,7 +214,7 @@
 >
 	{#if libelleVisible || libelleDevant}
 		<span class="libelle-groupe" class:libelle-devant={libelleDevant} id={idTitre}>
-			{libelle}{#if requis}<EtoileRequis vide={!valeur} />{/if}
+			{_libelle}{#if requis}<EtoileRequis vide={!valeur} />{/if}
 		</span>
 	{/if}
 	<div
@@ -217,14 +223,14 @@
 		class:filters--grille={grille}
 		class:filters--egalisee={avecDetail && !grille}
 		role={radio ? 'radiogroup' : 'group'}
-		aria-label={libelleVisible || libelleDevant ? undefined : libelle}
+		aria-label={libelleVisible || libelleDevant ? undefined : _libelle}
 		aria-labelledby={libelleVisible || libelleDevant ? idTitre : undefined}
 	>
-		{#if tous !== false}
+		{#if _tous !== false}
 			<!--  Jamais en radio : « Tous » n'est pas une valeur du modèle, c'est
 			      l'absence de filtre. Le mode radio est réservé au choix exclusif
 			      et obligatoire d'un formulaire, où ce vide n'existe pas. -->
-			<Pastille active={valeur === ''} {compte} on:click={() => (valeur = '')}>{tous}</Pastille>
+			<Pastille active={valeur === ''} {compte} on:click={() => (valeur = '')}>{_tous}</Pastille>
 		{/if}
 		<!--  ⚠️ DEUX branches, et non un `{#if}` autour du `slot=` : Svelte exige
 		      qu'un attribut `slot` soit enfant DIRECT du composant. Enveloppé dans une

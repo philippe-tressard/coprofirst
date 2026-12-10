@@ -1,6 +1,7 @@
 import { goto } from '$app/navigation';
 import { toast } from '#lib/components/Toast.svelte';
 import type { User } from '#lib/api/index.ts';
+import type { Traduire } from '#lib/i18n/index.ts';
 
 /**
  * **Fermer la Communauté à qui n'y a pas accès** — le dire, et renvoyer au
@@ -11,11 +12,15 @@ import type { User } from '#lib/api/index.ts';
  * (`PageCommunaute`) et la fiche d'un sondage — et celle-ci le décidait dans son
  * `onMount`, donc avant de connaître l'utilisateur : un gestionnaire qui ouvrait
  * le lien d'un sondage n'était jamais renvoyé (#1486, 30/09/2026).
+ *
+ * `t` : la traduction de l'écran (`$t`) — le motif servi est déjà dans la langue du
+ * compte, seul le repli se traduit (#3300).
  */
-export function refuserLaCommunaute(user: User | null): void {
+export function refuserLaCommunaute(user: User | null, t: Traduire): void {
 	toast(
 		'error',
-		user?.communaute_motif_refus ?? "La rubrique Communauté n'est pas accessible à votre profil.",
+		user?.communaute_motif_refus ??
+			t("La rubrique Communauté n'est pas accessible à votre profil."),
 	);
 	goto('/tableau-de-bord', { replaceState: true });
 }

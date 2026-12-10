@@ -85,6 +85,7 @@
 	import type { CleOptionPublication } from '#lib/options-publication.ts';
 	import type { ContexteAssistant } from '#lib/assistant.ts';
 	import type { NatureLue } from '#lib/lecture-ticket.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Préfixe des `id` des champs — deux formulaires peuvent coexister à l'écran,
 	    et deux `<label for="…">` pointant le même id ne désignent plus rien. */
@@ -357,8 +358,8 @@
 				badgeImpose={perimetreBadge}
 				reservable={avecReservePerimetre}
 				bind:reserve={reservePerimetre}
-				reserveObjet={lecture && !lecture.actualite ? 'affaire' : 'actualité'}
-				reserveSansObjet={lecture && brouillon ? 'Sans objet : elle est confidentielle.' : ''}
+				reserveObjet={lecture && !lecture.actualite ? $t('affaire') : $t('actualité')}
+				reserveSansObjet={lecture && brouillon ? $t('Sans objet : elle est confidentielle.') : ''}
 				inactive={inactives.perimetre ?? ''}
 			>
 				<svelte:fragment slot="aidePerimetre">{@render creneauAidePerimetre?.()}</svelte:fragment>

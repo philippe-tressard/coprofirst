@@ -15,8 +15,10 @@
  * besoin, et #515 va en demander sur sept pages. Une copie par écran divergerait
  * au premier message ajusté.
  */
+import { get } from 'svelte/store';
 import { ApiError, CHEMINS_SANS_RENOUVELLEMENT } from '#lib/api/index.ts';
 import { toast } from '#lib/components/Toast.svelte';
+import { t as traduction } from '#lib/i18n/index.ts';
 
 /**
  *  @param repli  Ce qu'on dit quand l'erreur n'est PAS une réponse du serveur
@@ -27,6 +29,10 @@ import { toast } from '#lib/components/Toast.svelte';
  *                les factorisant.
  */
 export function messageErreur(e: unknown, repli?: string): string {
+	//  Exécutée quand un appel échoue, jamais au rendu ni à la portée du module : le
+	//  message venu du serveur est déjà dans la langue du compte, seuls les replis
+	//  écrits ici se traduisent (#3300).
+	const t = get(traduction);
 	if (e instanceof ApiError) {
 		//  401 : le cas le plus fréquent, et le seul que l'utilisateur peut régler
 		//  lui-même. Le nommer évite de chercher une panne qui n'existe pas.
@@ -44,18 +50,18 @@ export function messageErreur(e: unknown, repli?: string): string {
 			//  renouvellement (`#lib/api/client.ts`). Une seule liste, deux
 			//  usages — et `lint:session` la surveille.
 			if (e.chemin && CHEMINS_SANS_RENOUVELLEMENT.includes(e.chemin))
-				return e.message || 'Identifiants refusés.';
+				return e.message || t('Identifiants refusés.');
 			//  Le cas le plus fréquent, et le seul que l'utilisateur peut régler
 			//  lui-même. Le nommer évite de chercher une panne qui n'existe pas.
-			return 'Votre session a expiré — rechargez la page pour vous reconnecter.';
+			return t('Votre session a expiré — rechargez la page pour vous reconnecter.');
 		}
 		//  403 : le serveur a répondu et refuse. Son message est plus précis que
 		//  tout ce qu'on pourrait écrire ici (accès suspendu, profil non autorisé).
-		if (e.status === 403) return e.message || 'Vous n’avez pas accès à cette rubrique.';
-		return e.message || 'Le serveur n’a pas répondu correctement.';
+		if (e.status === 403) return e.message || t('Vous n’avez pas accès à cette rubrique.');
+		return e.message || t('Le serveur n’a pas répondu correctement.');
 	}
 	//  Ni ApiError ni rien de connu : réseau coupé, serveur injoignable.
-	return repli ?? 'Impossible de joindre le serveur — vérifiez votre connexion.';
+	return repli ?? t('Impossible de joindre le serveur — vérifiez votre connexion.');
 }
 
 /**
