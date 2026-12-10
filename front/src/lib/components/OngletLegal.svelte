@@ -98,7 +98,7 @@
 		</EncartAvertissement>
 	{/if}
 	<ul class="constat">
-		{#each constat.textes as e (e.cle)}
+		{#each constat.textes as e (`${e.cle}:${e.langue}`)}
 			<li>
 				<CocheConformite point={point(e)} conforme={!e.a_relire} />
 				{#if e.manques.length}

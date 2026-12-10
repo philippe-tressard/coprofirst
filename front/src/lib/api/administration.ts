@@ -13,7 +13,7 @@ import type { ConsommationIA, UsageIA } from './assistant';
 import type { ServiceCopropriete } from './services';
 import type { FiltreGestionnaire, PorteeTelemetrie, TableauTelemetrie } from './telemetrie';
 import type { User } from './types';
-import type { ConstatTextesLegaux, TextesLegauxSource } from './textes-legaux';
+import type { ConstatTextesLegaux, TexteLegalServi, TextesLegauxSource } from './textes-legaux';
 import type {
 	AccueilArrivantResultat,
 	Accuse,
@@ -362,17 +362,17 @@ export const config = {
 	//  appelée grâce aux neuf autres `.get` du client). Deux angles morts, et
 	//  la méthode entre les deux (#932).
 	get: (): Promise<Record<string, string>> => api.get<Record<string, string>>('/config'),
-	/**  Les deux textes légaux — mentions légales et politique de confidentialité.
+	/**  Les textes légaux sont EXCLUS de `/config` à dessein (deux longs HTML, servis à
+	 *   chaque chargement de page sinon), d'où des routes à part (#932). `/config/legal`,
+	 *   les deux textes en français, n'est plus lu que par les apps (#3303).
 	 *
-	 *   🔴 Ils sont EXCLUS de `/config` à dessein (ce sont deux longs HTML, servis
-	 *   à chaque chargement de page sinon), d'où une route à part. Elle était
-	 *   écrite **trois fois en dur** — `mentions-legales`, `politique-de-confidentialite`
-	 *   et l'administration — chacune avec son `try`/`catch` muet, parce que le
-	 *   client n'offrait rien (12/09/2026, #932). */
-	legal: (): Promise<Record<string, string>> => api.get<Record<string, string>>('/config/legal'),
+	 *   Une page légale dans la langue de son lecteur, si sa traduction est publiée, et
+	 *   l'avis qui le dit (#3303). `langue` demande une version : `fr`, celle qui fait foi. */
+	texteLegal: (cle: string, langue?: string) =>
+		api.get<TexteLegalServi>(`/config/legal/${encodeURIComponent(cle)}${buildQuery({ langue })}`),
 	save: (data: Record<string, string>): Promise<void> => api.put('/config', data),
 	/**  Les textes légaux tels que l'administration les édite : la source, et non le
-	 *   rendu de `legal()`, qui figerait les noms d'aujourd'hui à la place des champs
+	 *   rendu de `texteLegal()`, qui figerait les noms d'aujourd'hui à la place des champs
 	 *   (#2065). Réservé à l'administrateur. */
 	textesLegaux: () => api.get<TextesLegauxSource>('/config/textes-legaux'),
 	/**  « J'ai relu ces textes » : refusé (409) tant que l'un dit « À RENSEIGNER ». */

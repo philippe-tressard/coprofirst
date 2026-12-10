@@ -126,6 +126,9 @@ _PUBLICS_ASSUMES = {
     #  Les pages légales, lisibles sans compte (LCEN) : le texte rendu de la
     #  copropriété servie ; leur source et leur relecture restent à l'admin (#2065).
     ("routers/textes_legaux.py", "textes_publics"),
+    #  Une page légale dans la langue de son lecteur (#3303) : le même texte rendu, ou sa
+    #  traduction relue par un juriste. Aucun compte n'y est lu.
+    ("routers/textes_legaux.py", "texte_public"),
     #  La langue de l'interface et le glossaire (#3296) : l'écran de connexion se rend
     #  avant tout compte, dans la langue du navigateur. `GET /langue` rattache au compte
     #  par `utilisateur_ou_anonyme` sans jamais refuser un visiteur, et ne rend que la

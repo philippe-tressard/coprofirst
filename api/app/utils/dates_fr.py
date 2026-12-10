@@ -136,7 +136,15 @@ def formule_anciennete(mois: list[int]) -> str:
     return f"{mini} à {maxi} mois"
 
 
-def duree_conservation(jours: int, espace: str = " ") -> str:
+#: Les unités d'une durée de conservation, par langue : (douze mois, ans, jour, jours).
+#: L'anglais ne sert qu'au brouillon des textes légaux (`seed/contenus_legaux_en`, #3303).
+_UNITES_DUREE = {
+    "fr": ("mois", "ans", "jour", "jours"),
+    "en": ("months", "years", "day", "days"),
+}
+
+
+def duree_conservation(jours: int, espace: str = " ", langue: str = "fr") -> str:
     """Une durée de conservation comptée en jours, dite comme un texte légal la dit.
 
     >>> duree_conservation(30)
@@ -145,15 +153,18 @@ def duree_conservation(jours: int, espace: str = " ") -> str:
     '12 mois'
     >>> duree_conservation(3650)
     '10 ans'
+    >>> duree_conservation(365, langue="en")
+    '12 months'
 
     Les politiques de confidentialité composent leurs durées des constantes qui les
     appliquent (#2959) : une durée recopiée en clair diverge au premier changement de
     la purge. `espace` sépare le nombre de l'unité — insécable dans un texte HTML.
     """
+    mois, ans, jour, jours_ = _UNITES_DUREE[langue]
     if jours > 0 and jours % 365 == 0:
-        ans = jours // 365
-        return f"12{espace}mois" if ans == 1 else f"{ans}{espace}ans"
-    return f"{jours}{espace}jour{'s' if jours > 1 else ''}"
+        nombre = jours // 365
+        return f"12{espace}{mois}" if nombre == 1 else f"{nombre}{espace}{ans}"
+    return f"{jours}{espace}{jours_ if jours > 1 else jour}"
 
 
 def duree_jhm(ecart: timedelta) -> str | None:
