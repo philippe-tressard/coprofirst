@@ -53,8 +53,8 @@ LONGUEUR_MAX_GABARIT = 2000
 @dataclass(frozen=True)
 class Message:
     code: str  #: identifiant stable, en français — ce que la réponse porte
-    fr: str  #: la phrase telle que le code la lève, gabarit compris
-    en: str
+    francais: str  #: la phrase telle que le code la lève, gabarit compris
+    anglais: str
     #: les valeurs du gabarit qui sont des textes du code (un libellé passé à `ou_404`),
     #: traduites ; toute autre valeur — un nom, un numéro, un motif saisi — reste telle quelle
     traduits: tuple[str, ...] = ()
@@ -96,12 +96,12 @@ def catalogue() -> Catalogue:
     #  Le gabarit le plus précis d'abord : « Visite {i} : titre vide. » avant
     #  « Visite {i} : {detail}. », qui le reconnaîtrait aussi.
     gabarits = sorted(
-        (m for m in messages if _PARAMETRE.search(m.fr)), key=lambda m: -_litteral(m.fr)
+        (m for m in messages if _PARAMETRE.search(m.francais)), key=lambda m: -_litteral(m.francais)
     )
     return Catalogue(
         messages=messages,
-        par_phrase={m.fr: m for m in messages},
-        gabarits=tuple((_motif(m.fr), m) for m in gabarits),
+        par_phrase={m.francais: m for m in messages},
+        gabarits=tuple((_motif(m.francais), m) for m in gabarits),
         textes=dict(brut["textes"]),
     )
 
@@ -144,5 +144,5 @@ def traduire(phrase: str, langue: str) -> tuple[str, str | None]:
             return m[0]
         return texte(valeurs[m[1]], langue) if m[1] in message.traduits else valeurs[m[1]]
 
-    rendu = _PARAMETRE.sub(valeur, message.en)
+    rendu = _PARAMETRE.sub(valeur, message.anglais)
     return rendu, message.code

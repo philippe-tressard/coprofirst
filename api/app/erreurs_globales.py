@@ -18,10 +18,10 @@ from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
+from fastapi.exceptions import StarletteHTTPException
 from fastapi.responses import JSONResponse
 from fastapi.utils import is_body_allowed_for_status_code
 from sqlalchemy.exc import OperationalError
-from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import contexte
 from app.utils import langue, messages_api

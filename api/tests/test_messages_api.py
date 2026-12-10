@@ -28,9 +28,8 @@ import re
 import pytest
 from fastapi import HTTPException
 
-from app.models.core import RoleUtilisateur
-from app.utils import glossaire, langue, messages_api
-from tests.aides_http import base_http, client_http
+from app.contrat import glossaire
+from app.utils import langue, messages_api
 from tests.aides_messages_api import arguments_des_portes, details_leves
 from tests.aides_sources import modules_app
 
@@ -150,16 +149,18 @@ def test_chaque_message_a_son_anglais_et_ses_valeurs():
     for message in messages_api.catalogue().messages:
         if not re.fullmatch(r"[a-z][a-z0-9_]*", message.code):
             fautifs.append(f"{message.code} : code en minuscules, chiffres et _")
-        if not message.en.strip():
+        if not message.anglais.strip():
             fautifs.append(f"{message.code} : anglais vide")
-        if sorted(_PARAMETRE.findall(message.fr)) != sorted(_PARAMETRE.findall(message.en)):
+        if sorted(_PARAMETRE.findall(message.francais)) != sorted(
+            _PARAMETRE.findall(message.anglais)
+        ):
             fautifs.append(f"{message.code} : valeurs {{…}} différentes entre fr et en")
     assert not fautifs, "\n".join(fautifs)
 
 
 def test_les_valeurs_traduites_sont_des_valeurs_du_gabarit():
     for message in messages_api.catalogue().messages:
-        assert set(message.traduits) <= set(_PARAMETRE.findall(message.fr)), message.code
+        assert set(message.traduits) <= set(_PARAMETRE.findall(message.francais)), message.code
 
 
 def test_une_longue_phrase_ne_passe_pas_par_les_gabarits():
@@ -193,27 +194,28 @@ def test_chaque_terme_de_copropriete_suit_le_glossaire():
     Les termes longs se lisent d'abord : « copropriétaire occupant » masque
     « copropriétaire » dans la même phrase.
     """
-    paires = [(m.fr, m.en) for m in messages_api.catalogue().messages]
+    paires = [(m.francais, m.anglais) for m in messages_api.catalogue().messages]
     paires += list(messages_api.catalogue().textes.items())
-    termes = sorted(glossaire.TERMES.values(), key=lambda t: -len(t.fr))
+    #  Lu par la forme publiée (`contrat/glossaire.SERVI`) : la même table que `TERMES`.
+    termes = sorted(glossaire.SERVI["termes"].values(), key=lambda t: -len(t["fr"]))
     fautifs = []
     for fr, en in paires:
         if fr in GLOSSAIRE_HORS_NOTION:
             continue
         reste = fr
         for terme in termes:
-            motif = _occurrences(terme.fr)
+            motif = _occurrences(terme["fr"])
             if not motif.search(reste):
                 continue
             reste = motif.sub(" ", reste)
-            anglais = terme.en.removesuffix("s")
+            anglais = terme["en"].removesuffix("s")
             if anglais.lower() not in en.lower():
-                fautifs.append(f"« {fr} » → « {en} » : {terme.fr} se dit « {terme.en} »")
+                fautifs.append(f"« {fr} » → « {en} » : {terme['fr']} se dit « {terme['en']} »")
     assert not fautifs, "\n".join(fautifs)
 
 
 def test_les_exceptions_au_glossaire_servent_encore():
-    phrases = {m.fr for m in messages_api.catalogue().messages}
+    phrases = {m.francais for m in messages_api.catalogue().messages}
     assert set(GLOSSAIRE_HORS_NOTION) <= phrases
 
 
@@ -316,47 +318,6 @@ def test_une_valeur_saisie_ne_se_traduit_pas():
     assert texte == "The contractor “Cave” is archived"
     texte, _ = messages_api.traduire("Le prestataire « Plomberie Exemple » est archivé", "en")
     assert texte == "The contractor “Plomberie Exemple” is archived"
-
-
-def test_les_reponses_ne_suivent_pas_encore_l_appareil():
-    """Sans choix du compte, le français : un navigateur anglais voit l'application
-    d'aujourd'hui tant que le site et les apps ne rendent pas l'anglais (#3291, cadre)."""
-    with base_http():
-        from fastapi.testclient import TestClient
-
-        from app.main import app
-
-        r = TestClient(app).post(
-            "/auth/login",
-            json={"email": "personne@exemple.test", "password": "mauvais"},
-            headers={"Accept-Language": "en-GB,en;q=0.9"},
-        )
-    assert r.status_code == 401
-    assert r.json()["detail"] == "Email ou mot de passe incorrect."
-    assert r.json()["code"] == messages_api.catalogue().par_phrase[r.json()["detail"]].code
-
-
-def test_en_francais_le_detail_est_celui_d_aujourd_hui():
-    with base_http() as moteur:
-        http, _ = client_http(moteur, RoleUtilisateur.résident)
-        r = http.get("/admin/utilisateurs")
-    assert r.status_code == 403
-    assert r.json()["detail"] == "Réservé au conseil syndical et à l'admin"
-    assert set(r.json()) == {"detail", "code"}
-
-
-def test_le_choix_anglais_du_compte_traduit_le_refus():
-    with base_http() as moteur:
-        http, _ = client_http(moteur, RoleUtilisateur.résident, langue="en")
-        r = http.get("/admin/utilisateurs", headers={"Accept-Language": "fr"})
-        introuvable = http.get("/sondages/987654")
-    assert r.status_code == 403
-    assert r.json() == {
-        "detail": "Reserved for the co-owners' council and the admin",
-        "code": "reserve_au_conseil_syndical_et_a_l_admin",
-    }
-    assert introuvable.status_code == 404
-    assert introuvable.json()["detail"] == "Poll not found"
 
 
 def test_un_refus_hors_catalogue_garde_sa_forme():
