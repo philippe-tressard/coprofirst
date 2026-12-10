@@ -18,9 +18,11 @@ demander confirmation.
 - **Infra** : Docker Compose + Caddy + 2 Raspberry Pi 5
 - **Langue** : français, langue source et par défaut, nommage des champs compris ; l'anglais est
   la seconde langue d'**interface** seule — catalogue aux clés françaises, `standards/11` §8,
-  chantier #3291 —, choisie par chacun (`utils/langue`), ses termes de copropriété pris au
-  glossaire unique (`utils/glossaire`, `GET /glossaire`) ; un texte juridique traduit n'est
-  servi que relu par un juriste, le français faisant foi (`utils/textes_legaux/traductions`)
+  chantier #3291 —, choisie par chacun (`utils/langue`, réglage du Profil), ses termes de
+  copropriété pris au glossaire unique (`utils/glossaire`, `GET /glossaire`) ; un texte
+  juridique traduit n'est servi que relu par un juriste, le français faisant foi
+  (`utils/textes_legaux/traductions`) ; côté front, `front/src/lib/i18n` (`$t`) et son
+  catalogue `en/`, tenus par `npm run lint:catalogue`
 
 ## Skills du projet
 

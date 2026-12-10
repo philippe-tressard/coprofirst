@@ -13,6 +13,7 @@
 
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { LIBELLES_STATUT, STATUTS_INSCRIPTION } from '#lib/roles.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	const _siteNom = getSiteNom();
 
@@ -40,6 +41,8 @@
 	let success = false;
 	let loading = false;
 
+	//  Le libellé d'un statut se traduit au rendu (`$t(s.label)`, clés déclarées dans
+	//  `check-catalogue.mjs`).
 	const statuts = STATUTS_INSCRIPTION.map((value) => ({ value, label: LIBELLES_STATUT[value] }));
 
 	$: isProfessional = statut === 'syndic' || statut === 'mandataire';
@@ -56,7 +59,7 @@
 
 	async function submit() {
 		if (!consentement_rgpd) {
-			error = 'Vous devez accepter la politique de confidentialité pour continuer.';
+			error = $t('Vous devez accepter la politique de confidentialité pour continuer.');
 			return;
 		}
 		error = '';
@@ -84,28 +87,29 @@
 			});
 			success = true;
 		} catch (e) {
-			error = messageErreur(e, 'Erreur lors de la création du compte');
+			error = messageErreur(e, $t('Erreur lors de la création du compte'));
 		} finally {
 			loading = false;
 		}
 	}
 </script>
 
-<svelte:head><title>Créer un compte — {_siteNom}</title></svelte:head>
+<svelte:head><title>{$t('Créer un compte')} — {_siteNom}</title></svelte:head>
 
 <div class="auth-page">
 	<div class="auth-card card">
-		<EnteteAuthentification sousTitre="Créer un compte" />
+		<EnteteAuthentification sousTitre={$t('Créer un compte')} />
 
 		{#if success}
 			<div class="alert alert-success">
-				<strong>Demande envoyée !</strong><br />
-				Un e-mail de vérification vous a été envoyé à <strong>{email}</strong>.<br />
-				Cliquez sur le lien dans l'e-mail pour confirmer votre adresse (valable 24h).<br /><br />
-				Après vérification, votre compte sera soumis à validation par le conseil syndical.
+				<strong>{$t('Demande envoyée !')}</strong><br />
+				{$t('Un e-mail de vérification vous a été envoyé à')} <strong>{email}</strong>.<br />
+				{$t("Cliquez sur le lien dans l'e-mail pour confirmer votre adresse (valable 24h).")}<br
+				/><br />
+				{$t('Après vérification, votre compte sera soumis à validation par le conseil syndical.')}
 			</div>
 			<div class="btn-wrapper">
-				<a href="/auth/connexion" class="btn btn-outline">Retour à la connexion</a>
+				<a href="/auth/connexion" class="btn btn-outline">{$t('Retour à la connexion')}</a>
 			</div>
 		{:else}
 			{#if error}
@@ -114,16 +118,18 @@
 
 			<ChargementPartiel
 				erreur={erreurBatiments}
-				consequence="Le choix du bâtiment manque : rechargez la page avant de créer le compte."
+				consequence={$t(
+					'Le choix du bâtiment manque : rechargez la page avant de créer le compte.',
+				)}
 			/>
 			<form on:submit|preventDefault={submit}>
 				<div class="field-row">
 					<div class="field">
-						<label for="prenom">Prénom<EtoileRequis vide={!prenom} /></label>
+						<label for="prenom">{$t('Prénom')}<EtoileRequis vide={!prenom} /></label>
 						<input id="prenom" type="text" bind:value={prenom} required />
 					</div>
 					<div class="field">
-						<label for="nom">NOM<EtoileRequis vide={!nom} /></label>
+						<label for="nom">{$t('NOM')}<EtoileRequis vide={!nom} /></label>
 						<input
 							id="nom"
 							type="text"
@@ -136,43 +142,43 @@
 				</div>
 
 				<div class="field">
-					<label for="email">Email<EtoileRequis vide={!email} /></label>
+					<label for="email">{$t('Email')}<EtoileRequis vide={!email} /></label>
 					<input id="email" type="email" bind:value={email} required autocomplete="email" />
 				</div>
 
 				<div class="field">
-					<label for="telephone">Téléphone</label>
+					<label for="telephone">{$t('Téléphone')}</label>
 					<input id="telephone" type="tel" bind:value={telephone} />
 				</div>
 
 				<div class="field">
-					<label for="statut">Profil d'utilisateur<EtoileRequis vide={!statut} /></label>
+					<label for="statut">{$t("Profil d'utilisateur")}<EtoileRequis vide={!statut} /></label>
 					<select id="statut" bind:value={statut} required>
 						{#each statuts as s (s.value)}
-							<option value={s.value}>{s.label}</option>
+							<option value={s.value}>{$t(s.label)}</option>
 						{/each}
 					</select>
 				</div>
 
 				{#if isProfessional}
 					<div class="field">
-						<label for="societe">Société<EtoileRequis vide={!societe} /></label>
+						<label for="societe">{$t('Société')}<EtoileRequis vide={!societe} /></label>
 						<input
 							id="societe"
 							type="text"
 							bind:value={societe}
 							required
-							placeholder="Cabinet de gestion, agence…"
+							placeholder={$t('Cabinet de gestion, agence…')}
 						/>
 					</div>
 					<div class="field">
-						<label for="fonction">Fonction<EtoileRequis vide={!fonction} /></label>
+						<label for="fonction">{$t('Fonction')}<EtoileRequis vide={!fonction} /></label>
 						<input
 							id="fonction"
 							type="text"
 							bind:value={fonction}
 							required
-							placeholder="Gestionnaire, Mandataire…"
+							placeholder={$t('Gestionnaire, Mandataire…')}
 						/>
 					</div>
 				{/if}
@@ -180,16 +186,18 @@
 				{#if isLocataire}
 					<div class="field">
 						<label for="nom-proprietaire">
-							Nom du propriétaire<EtoileRequis vide={!nom_proprietaire} />
+							{$t('Nom du propriétaire')}<EtoileRequis vide={!nom_proprietaire} />
 						</label>
 						<input
 							id="nom-proprietaire"
 							type="text"
 							bind:value={nom_proprietaire}
 							required
-							placeholder="Nom du propriétaire bailleur"
+							placeholder={$t('Nom du propriétaire bailleur')}
 						/>
-						<p class="aide">Permet au conseil syndical de rattacher votre compte au bon lot.</p>
+						<p class="aide">
+							{$t('Permet au conseil syndical de rattacher votre compte au bon lot.')}
+						</p>
 					</div>
 				{/if}
 
@@ -202,7 +210,7 @@
 					      toujours (trouvé le 01/09/2026 en extrayant `FormulaireBail`). -->
 					<div class="grille-champs">
 						<LibelleGroupe
-							titre="Copropriétaire aidé"
+							titre={$t('Copropriétaire aidé')}
 							requis
 							vide={!prenom_aide.trim() || !nom_aide.trim()}
 							id="coproprietaire-aide"
@@ -214,7 +222,7 @@
 									type="text"
 									bind:value={prenom_aide}
 									required
-									placeholder="Prénom"
+									placeholder={$t('Prénom')}
 								/>
 							</div>
 							<div class="field">
@@ -223,7 +231,7 @@
 									type="text"
 									bind:value={nom_aide}
 									required
-									placeholder="NOM"
+									placeholder={$t('NOM')}
 									class="en-capitales"
 									on:input={() => (nom_aide = nom_aide.toUpperCase())}
 								/>
@@ -231,17 +239,17 @@
 						</LibelleGroupe>
 					</div>
 					<p class="aide">
-						Permet au conseil syndical de rattacher votre compte au bon copropriétaire.
+						{$t('Permet au conseil syndical de rattacher votre compte au bon copropriétaire.')}
 					</p>
 				{/if}
 
 				{#if showBatiment}
 					<div class="field">
-						<label for="batiment">Bâtiment<EtoileRequis vide={!batiment_id} /></label>
+						<label for="batiment">{$t('Bâtiment')}<EtoileRequis vide={!batiment_id} /></label>
 						<select id="batiment" bind:value={batiment_id} required>
-							<option value={null}>-- Sélectionnez votre bâtiment --</option>
+							<option value={null}>{$t('-- Sélectionnez votre bâtiment --')}</option>
 							{#each batiments as b (b.id)}
-								<option value={b.id}>Bâtiment {b.numero}</option>
+								<option value={b.id}>{$t('Bâtiment {numero}', { numero: b.numero })}</option>
 							{/each}
 						</select>
 					</div>
@@ -264,26 +272,26 @@
 					      disparu : l'absence d'astérisque l'énonce déjà (`ux-patterns` §9).
 					      Le même texte est sous le champ du profil (`ChampsEtage`). -->
 					<div class="field">
-						<label for="etage">Étage</label>
+						<label for="etage">{$t('Étage')}</label>
 						<input
 							id="etage"
 							type="number"
 							bind:value={etage}
 							min="-2"
 							max="50"
-							placeholder="Ex. 3"
+							placeholder={$t('Ex. 3')}
 						/>
 						<p class="aide">
-							0 = rez-de-chaussée, 2 = 2ème étage. Sert à vous situer auprès de vos voisins dans
-							l’annonce de bienvenue publiée à votre arrivée ; votre e-mail et votre téléphone n’y
-							figurent jamais.
+							{$t(
+								'0 = rez-de-chaussée, 2 = 2ème étage. Sert à vous situer auprès de vos voisins dans l’annonce de bienvenue publiée à votre arrivée ; votre e-mail et votre téléphone n’y figurent jamais.',
+							)}
 						</p>
 					</div>
 				{/if}
 
 				<ChampMotDePasse
 					id="password"
-					libelle="Mot de passe"
+					libelle={$t('Mot de passe')}
 					bind:valeur={password}
 					autocomplete="new-password"
 					longueurMini={LONGUEUR_MIN_MOT_DE_PASSE}
@@ -291,7 +299,10 @@
 				/>
 
 				<div class="rgpd-box">
-					<p class="rgpd-info">
+					<!--  L’information RGPD est un texte JURIDIQUE : il reste en français, qui fait foi,
+					      jusqu’à la traduction relue par un juriste (#3291, décision 3 ; lot 8, #3303).
+					      `lang="fr"` le dit au lecteur d’écran et à `lint:catalogue`. -->
+					<p class="rgpd-info" lang="fr">
 						<strong>Responsable du traitement :</strong> l’administrateur de {_siteNom} (CS de la copropriété).<br
 						/>
 						<strong>Finalité :</strong> Gestion de la copropriété (Art. 6.1.b RGPD).<br />
@@ -305,14 +316,14 @@
 
 					<label class="checkbox-field">
 						<input type="checkbox" bind:checked={consentement_rgpd} required />
-						J'ai lu et j'accepte la
+						{$t("J'ai lu et j'accepte la")}
 						<a
 							href="/politique-de-confidentialite"
 							target="_blank"
 							rel="noopener"
 							on:click|stopPropagation
 						>
-							politique de confidentialité
+							{$t('politique de confidentialité')}
 						</a>*
 					</label>
 
@@ -333,13 +344,13 @@
 
 				<div class="btn-wrapper">
 					<button class="btn btn-primary" type="submit" disabled={loading}>
-						{loading ? 'Création…' : 'Créer mon compte'}
+						{loading ? $t('Création…') : $t('Créer mon compte')}
 					</button>
 				</div>
 			</form>
 
 			<div class="auth-links">
-				Déjà un compte ? <a href="/auth/connexion">Se connecter</a>
+				{$t('Déjà un compte ?')} <a href="/auth/connexion">{$t('Se connecter')}</a>
 			</div>
 		{/if}
 	</div>

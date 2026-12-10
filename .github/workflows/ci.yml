@@ -2801,6 +2801,14 @@ jobs:
         working-directory: front
         run: node scripts/check-vocabulaire-ecran.mjs --selftest
 
+      # La seconde langue d'interface (#3291, #3299) : toute clé `t('…')` a sa
+      # traduction anglaise, le catalogue ne porte rien d'autre, ses termes de
+      # copropriété suivent le glossaire du serveur, et les zones traduites n'ont
+      # plus de texte en dur. Le contrôle s'éprouve d'abord (--selftest).
+      - name: Le catalogue de traduction couvre chaque clé
+        working-directory: front
+        run: npm run lint:catalogue
+
       # ──────────────────────────────────────────────────────────────────────
       # Une catégorie d'affaire ne se PRÉSÉLECTIONNE pas (21/09/2026)
       #

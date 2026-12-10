@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { afterNavigate, beforeNavigate } from '$app/navigation';
 	import { navigating, updated } from '$app/state';
+	import { t } from '#lib/i18n/index.ts';
 
 	// Mise à jour de l'application — appliquée d'elle-même, sans rien demander.
 	//
@@ -245,10 +246,10 @@
 
 {#if disponible}
 	<div class="maj-bandeau" role="status" aria-live="polite">
-		<span class="maj-texte">Une nouvelle version de l'application est disponible.</span>
+		<span class="maj-texte">{$t("Une nouvelle version de l'application est disponible.")}</span>
 		<div class="maj-actions">
 			<button type="button" class="btn btn-sm btn-outline" on:click={() => (disponible = false)}>
-				Plus tard
+				{$t('Plus tard')}
 			</button>
 			<button
 				type="button"
@@ -256,7 +257,7 @@
 				disabled={rechargement}
 				on:click={recharger}
 			>
-				{rechargement ? 'Rechargement…' : 'Recharger'}
+				{rechargement ? $t('Rechargement…') : $t('Recharger')}
 			</button>
 		</div>
 	</div>

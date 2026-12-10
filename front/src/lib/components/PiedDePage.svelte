@@ -20,6 +20,7 @@
 	import { PUBLIC_INSTANCE_ID } from '$app/env/public';
 	import { anneeDe } from '#lib/date.ts';
 	import Icon from '#lib/components/Icon.svelte';
+	import { t } from '#lib/i18n/index.ts';
 	import LogoResidence from '#lib/components/LogoResidence.svelte';
 	import { configStore, siteNomStore } from '#lib/stores/pageConfig.ts';
 	import {
@@ -75,14 +76,14 @@
 										title={build}
 									>
 										{version}
-									</span>{:else if code === 'serveur'}RPi{serveur}{/if}
+									</span>{:else if code === 'serveur'}{`RPi${serveur}`}{/if}
 							</span>
 						{/each}
 					</p>
 				{/if}
 			</div>
 		</div>
-		<nav class="liens" aria-label="Pied de page">
+		<nav class="liens" aria-label={$t('Pied de page')}>
 			<!--  Un lien qui sort du site s'ouvre ailleurs et le montre : l'icône
 			      est décorative, l'infobulle dit où il mène (#2040). -->
 			{#each liens as code (code)}
@@ -92,11 +93,11 @@
 						href={e.lien.cible(empreinte)}
 						target="_blank"
 						rel="noopener noreferrer"
-						title={e.lien.infobulle}
+						title={$t(e.lien.infobulle)}
 					>
-						{e.libelle}<span class="sortie"><Icon name="external-link" size={14} /></span>
+						{$t(e.libelle)}<span class="sortie"><Icon name="external-link" size={14} /></span>
 					</a>{:else if e?.lien}<a class="element" href={e.lien.cible(empreinte)}>
-						{e.libelle}
+						{$t(e.libelle)}
 					</a>{/if}
 			{/each}
 		</nav>

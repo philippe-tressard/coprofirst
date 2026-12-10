@@ -6,6 +6,7 @@
 	import EnteteAuthentification from '#lib/components/EnteteAuthentification.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { getSiteNom } from '#lib/stores/pageConfig.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	const _siteNom = getSiteNom();
 
@@ -21,7 +22,7 @@
 		const token = page.url.searchParams.get('token');
 		if (!token) {
 			status = 'error';
-			errorMessage = 'Lien de vérification invalide.';
+			errorMessage = $t('Lien de vérification invalide.');
 			return;
 		}
 		try {
@@ -30,7 +31,7 @@
 			status = 'success';
 		} catch (e) {
 			status = 'expired';
-			errorMessage = messageErreur(e, 'Lien de vérification invalide ou expiré.');
+			errorMessage = messageErreur(e, $t('Lien de vérification invalide ou expiré.'));
 		}
 	});
 
@@ -48,59 +49,69 @@
 	}
 </script>
 
-<svelte:head><title>Vérification e-mail — {_siteNom}</title></svelte:head>
+<svelte:head><title>{$t('Vérification e-mail')} — {_siteNom}</title></svelte:head>
 
 <div class="auth-page">
 	<div class="auth-card card">
-		<EnteteAuthentification sousTitre="Vérification de l’adresse e-mail" />
+		<EnteteAuthentification sousTitre={$t('Vérification de l’adresse e-mail')} />
 
 		{#if status === 'loading'}
 			<div class="attente">
-				<EtatListe chargement messageChargement="Vérification en cours…" />
+				<EtatListe chargement messageChargement={$t('Vérification en cours…')} />
 			</div>
 		{:else if status === 'success'}
 			<div class="alert alert-success">
 				{#if changementAdresse}
-					<strong>Nouvelle adresse confirmée !</strong><br />
-					C’est désormais avec elle que vous vous connectez, et elle qui reçoit les courriels du site.
+					<strong>{$t('Nouvelle adresse confirmée !')}</strong><br />
+					{$t(
+						'C’est désormais avec elle que vous vous connectez, et elle qui reçoit les courriels du site.',
+					)}
 				{:else}
-					<strong>Adresse e-mail vérifiée !</strong><br />
-					Votre adresse a été confirmée. Votre compte est maintenant en attente de validation par le conseil
-					syndical.<br />
-					Vous recevrez un e-mail dès qu'il sera activé.
+					<strong>{$t('Adresse e-mail vérifiée !')}</strong><br />
+					{$t(
+						'Votre adresse a été confirmée. Votre compte est maintenant en attente de validation par le conseil syndical.',
+					)}<br />
+					{$t("Vous recevrez un e-mail dès qu'il sera activé.")}
 				{/if}
 			</div>
 			<div class="lien-retour">
-				<a href="/auth/connexion" class="btn btn-primary">Retour à la connexion</a>
+				<a href="/auth/connexion" class="btn btn-primary">{$t('Retour à la connexion')}</a>
 			</div>
 		{:else if status === 'expired'}
 			<div class="alert alert-error">
 				{errorMessage}
 			</div>
 			<div class="bloc-renvoi">
-				<p class="explication">Vous pouvez demander un nouveau lien de vérification :</p>
+				<p class="explication">{$t('Vous pouvez demander un nouveau lien de vérification :')}</p>
 				{#if resendDone}
 					<div class="alert alert-success alerte-renvoi">
-						Si un compte non vérifié existe pour cette adresse, un nouveau lien vous a été envoyé.
+						{$t(
+							'Si un compte non vérifié existe pour cette adresse, un nouveau lien vous a été envoyé.',
+						)}
 					</div>
 				{:else}
 					<form on:submit|preventDefault={resend} class="form-renvoi">
 						<div class="field champ-en-ligne champ-renvoi">
-							<input type="email" bind:value={resendEmail} placeholder="Votre e-mail" required />
+							<input
+								type="email"
+								bind:value={resendEmail}
+								placeholder={$t('Votre e-mail')}
+								required
+							/>
 						</div>
 						<button type="submit" class="btn btn-primary" disabled={resendLoading}>
-							{resendLoading ? 'Envoi…' : 'Renvoyer'}
+							{resendLoading ? $t('Envoi…') : $t('Renvoyer')}
 						</button>
 					</form>
 				{/if}
 			</div>
 			<div class="lien-retour">
-				<a href="/auth/connexion" class="text-muted-md">Retour à la connexion</a>
+				<a href="/auth/connexion" class="text-muted-md">{$t('Retour à la connexion')}</a>
 			</div>
 		{:else}
 			<div class="alert alert-error">{errorMessage}</div>
 			<div class="lien-retour">
-				<a href="/auth/connexion" class="btn btn-outline">Retour à la connexion</a>
+				<a href="/auth/connexion" class="btn btn-outline">{$t('Retour à la connexion')}</a>
 			</div>
 		{/if}
 	</div>

@@ -6,6 +6,7 @@
 	import { LIBELLES_STATUT, STATUTS_DEMANDABLES } from '#lib/roles.ts';
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
 	import ChoixTheme from '#lib/components/ChoixTheme.svelte';
+	import ChoixLangue from '#lib/components/ChoixLangue.svelte';
 	import ChoixSaisieAffaire from '#lib/components/ChoixSaisieAffaire.svelte';
 	import PreferencesAffichageNotifs from '#lib/components/PreferencesAffichageNotifs.svelte';
 	import { onMount } from 'svelte';
@@ -410,6 +411,9 @@
 
 	<!-- ── La saisie d'une affaire, pour tous mes appareils (#2595) ────────── -->
 	<ChoixSaisieAffaire />
+
+	<!-- ── La langue de l'interface, pour tous mes appareils (#3299) ─────── -->
+	<ChoixLangue />
 
 	<!-- ── Le thème de cet appareil (#2174, S5) ───────────────────────────── -->
 	<ChoixTheme />

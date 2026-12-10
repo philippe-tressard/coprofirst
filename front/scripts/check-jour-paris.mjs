@@ -32,6 +32,7 @@
  */
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
+import { avecDoublureDeLangue } from './lib-doublure-langue.mjs';
 import { controler, lignesPortant } from './lib-source-unique.mjs';
 
 /**  Écarts déclarés, avec leur raison. Une entrée qui ne sert plus fait échouer. */
@@ -79,7 +80,7 @@ async function comportement() {
 			console.error('✗ Le fuseau de l’appareil ne se simule pas : contrôle INCONNU.');
 			return 1;
 		}
-		const js = ts.transpileModule(readFileSync('src/lib/date.ts', 'utf8'), {
+		const js = ts.transpileModule(avecDoublureDeLangue(readFileSync('src/lib/date.ts', 'utf8')), {
 			compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 		}).outputText;
 		const mod = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));

@@ -18,6 +18,7 @@
 	import { installationSuspendueStore, modeDemoStore } from '#lib/stores/pageConfig.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { BANDEAU_SUSPENDUE } from '#lib/bandeaux-installation.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Dans la carte de connexion : pleine largeur de la carte, détaché de ce qui suit. */
 	export let dansCarte = false;
@@ -26,17 +27,20 @@
 {#if $installationSuspendueStore}
 	<div class="bandeau-installation" class:dans-carte={dansCarte}>
 		<EncartAvertissement role="note">
-			<strong>{BANDEAU_SUSPENDUE.titre}{SEPARATEUR.tiret}{BANDEAU_SUSPENDUE.precision}.</strong>
-			{BANDEAU_SUSPENDUE.texte}
+			<strong>
+				{$t(BANDEAU_SUSPENDUE.titre)}{SEPARATEUR.tiret}{$t(BANDEAU_SUSPENDUE.precision)}.
+			</strong>
+			{$t(BANDEAU_SUSPENDUE.texte)}
 		</EncartAvertissement>
 	</div>
 {/if}
 {#if $modeDemoStore}
 	<div class="bandeau-installation" class:dans-carte={dansCarte}>
 		<EncartAvertissement role="note">
-			<strong>Démonstration{SEPARATEUR.tiret}résidence fictive.</strong>
-			Ce que vous saisissez est visible des autres visiteurs et effacé chaque nuit. Aucun courriel, message
-			WhatsApp ni appel à l'IA n'est réellement envoyé.
+			<strong>{$t('Démonstration')}{SEPARATEUR.tiret}{$t('résidence fictive')}.</strong>
+			{$t(
+				"Ce que vous saisissez est visible des autres visiteurs et effacé chaque nuit. Aucun courriel, message WhatsApp ni appel à l'IA n'est réellement envoyé.",
+			)}
 		</EncartAvertissement>
 	</div>
 {/if}

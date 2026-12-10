@@ -1,0 +1,142 @@
+/**
+ * Les écrans sans session, en anglais : connexion, inscription, mot de passe (#3299).
+ * La clé est le libellé français ; les termes de copropriété viennent du glossaire
+ * (`GET /glossaire`). Contrôle : `npm run lint:catalogue`.
+ */
+export const AUTH: Record<string, string> = {
+	'Votre espace numérique de résidence': 'Your residence’s online space',
+	'Erreur de connexion': 'Sign-in error',
+	Connexion: 'Sign in',
+	'Connexion…': 'Signing in…',
+	'Se connecter': 'Sign in',
+	'Un nouveau lien a été envoyé si un compte non vérifié existe pour cette adresse.':
+		'A new link has been sent if an unverified account exists for this address.',
+	'Envoi…': 'Sending…',
+	'Renvoyer le lien de vérification': 'Resend the verification link',
+	Email: 'Email',
+	'Mot de passe': 'Password',
+	'Mot de passe oublié ?': 'Forgot your password?',
+	'Créer un compte': 'Create an account',
+	'Politique de confidentialité': 'Privacy policy',
+	'Ce serveur héberge plusieurs copropriétés. Indiquez la vôtre pour rejoindre son espace.':
+		'This server hosts several co-owned buildings. Tell us yours to join its space.',
+	'Code postal': 'Postcode',
+	'Nom de la copropriété': 'Name of the co-owned building',
+	'Recherche…': 'Searching…',
+	Continuer: 'Continue',
+	'Vous devez accepter la politique de confidentialité pour continuer.':
+		'You must accept the privacy policy to continue.',
+	'Erreur lors de la création du compte': 'Error while creating the account',
+	'Demande envoyée !': 'Request sent!',
+	'Un e-mail de vérification vous a été envoyé à': 'A verification email has been sent to',
+	"Cliquez sur le lien dans l'e-mail pour confirmer votre adresse (valable 24h).":
+		'Click the link in the email to confirm your address (valid for 24 hours).',
+	'Après vérification, votre compte sera soumis à validation par le conseil syndical.':
+		'Once verified, your account will be submitted to the co-owners’ council for approval.',
+	'Retour à la connexion': 'Back to sign-in',
+	'Le choix du bâtiment manque : rechargez la page avant de créer le compte.':
+		'The block choice is missing: reload the page before creating the account.',
+	Prénom: 'First name',
+	NOM: 'SURNAME',
+	Téléphone: 'Phone',
+	"Profil d'utilisateur": 'User profile',
+	'Copropriétaire résident': 'Resident co-owner',
+	'Copropriétaire bailleur': 'Landlord co-owner',
+	Locataire: 'Tenant',
+	Syndic: 'Managing agent',
+	Mandataire: 'Letting agent',
+	'Aidant (proche)': 'Carer (relative)',
+	Société: 'Company',
+	'Cabinet de gestion, agence…': 'Management firm, agency…',
+	Fonction: 'Job title',
+	'Gestionnaire, Mandataire…': 'Property manager, letting agent…',
+	'Nom du propriétaire': 'Owner’s name',
+	'Nom du propriétaire bailleur': 'Name of the landlord',
+	'Permet au conseil syndical de rattacher votre compte au bon lot.':
+		'Lets the co-owners’ council link your account to the right unit.',
+	'Copropriétaire aidé': 'Co-owner you help',
+	'Permet au conseil syndical de rattacher votre compte au bon copropriétaire.':
+		'Lets the co-owners’ council link your account to the right co-owner.',
+	Bâtiment: 'Block',
+	'-- Sélectionnez votre bâtiment --': '-- Select your block --',
+	'Bâtiment {numero}': 'Block {numero}',
+	Étage: 'Floor',
+	'Ex. 3': 'E.g. 3',
+	'0 = rez-de-chaussée, 2 = 2ème étage. Sert à vous situer auprès de vos voisins dans l’annonce de bienvenue publiée à votre arrivée ; votre e-mail et votre téléphone n’y figurent jamais.':
+		'0 = ground floor, 2 = 2nd floor. Used to place you among your neighbours in the welcome announcement published when you arrive; your email and phone number never appear in it.',
+	"J'ai lu et j'accepte la": 'I have read and accept the',
+	'politique de confidentialité': 'privacy policy',
+	'Création…': 'Creating…',
+	'Créer mon compte': 'Create my account',
+	'Déjà un compte ?': 'Already have an account?',
+	'Mot de passe oublié': 'Forgotten password',
+	'Si un compte est associé à cet e-mail, un lien de réinitialisation vous a été envoyé.':
+		'If an account is linked to this email, a reset link has been sent to you.',
+	'Vérifiez votre boîte de réception (et les spams).': 'Check your inbox (and spam folder).',
+	'Saisissez votre adresse e-mail et nous vous enverrons un lien pour réinitialiser votre mot de passe.':
+		'Enter your email address and we will send you a link to reset your password.',
+	'Adresse e-mail': 'Email address',
+	'Envoyer le lien': 'Send the link',
+	'Choisir votre mot de passe': 'Choose your password',
+	'Le mot de passe avec lequel vous venez de vous connecter est temporaire. Saisissez-le, puis choisissez le vôtre pour accéder à votre espace.':
+		'The password you just signed in with is temporary. Enter it, then choose your own to access your space.',
+	'Se déconnecter': 'Sign out',
+	'Lien invalide ou expiré. Faites une nouvelle demande.':
+		'Invalid or expired link. Please make a new request.',
+	'Une erreur est survenue. Réessayez.': 'Something went wrong. Please try again.',
+	'Votre mot de passe a été modifié avec succès.': 'Your password has been changed.',
+	'Ce lien est invalide ou a expiré.': 'This link is invalid or has expired.',
+	'Nouvelle demande': 'New request',
+	'Choisissez un nouveau mot de passe pour votre compte.':
+		'Choose a new password for your account.',
+	'Nouveau mot de passe': 'New password',
+	'Confirmer le mot de passe': 'Confirm password',
+	Annuler: 'Cancel',
+	'Enregistrement…': 'Saving…',
+	Enregistrer: 'Save',
+	'Masquer le mot de passe': 'Hide password',
+	'Afficher le mot de passe': 'Show password',
+	'Verr. Maj. activée': 'Caps Lock is on',
+	'votre mot de passe pourrait être incorrect.': 'your password may be wrong.',
+	Fort: 'Strong',
+	Moyen: 'Medium',
+	Faible: 'Weak',
+	'{n} caractères minimum': 'At least {n} characters',
+	'Une lettre majuscule': 'One capital letter',
+	'Un chiffre': 'One digit',
+	'Un caractère spécial (@$!%*?&#._-+)': 'One special character (@$!%*?&#._-+)',
+	'Force du mot de passe : {niveau}': 'Password strength: {niveau}',
+	'Saisissez d’abord votre mot de passe actuel.': 'First enter your current password.',
+	'Le nouveau mot de passe doit faire {n} caractères au minimum.':
+		'The new password must be at least {n} characters long.',
+	'Les deux saisies du nouveau mot de passe doivent être identiques.':
+		'Both entries of the new password must match.',
+	'Les mots de passe ne correspondent pas.': 'The passwords do not match.',
+	'Mot de passe modifié': 'Password changed',
+	'Modifier le mot de passe': 'Change password',
+	'Il vous faut votre mot de passe actuel, puis le nouveau saisi deux fois.':
+		'You need your current password, then the new one entered twice.',
+	'Mot de passe actuel': 'Current password',
+	Confirmation: 'Confirm new password',
+	'Cette saisie diffère du nouveau mot de passe.': 'This entry differs from the new password.',
+	'Modification…': 'Changing…',
+	'Lien de vérification invalide.': 'Invalid verification link.',
+	'Lien de vérification invalide ou expiré.': 'Invalid or expired verification link.',
+	'Vérification e-mail': 'Email verification',
+	'Vérification de l’adresse e-mail': 'Email address verification',
+	'Vérification en cours…': 'Verifying…',
+	'Nouvelle adresse confirmée !': 'New address confirmed!',
+	'C’est désormais avec elle que vous vous connectez, et elle qui reçoit les courriels du site.':
+		'From now on you sign in with it, and it receives the site’s emails.',
+	'Adresse e-mail vérifiée !': 'Email address verified!',
+	'Votre adresse a été confirmée. Votre compte est maintenant en attente de validation par le conseil syndical.':
+		'Your address has been confirmed. Your account is now awaiting approval by the co-owners’ council.',
+	"Vous recevrez un e-mail dès qu'il sera activé.":
+		'You will receive an email as soon as it is activated.',
+	'Vous pouvez demander un nouveau lien de vérification :':
+		'You can request a new verification link:',
+	'Si un compte non vérifié existe pour cette adresse, un nouveau lien vous a été envoyé.':
+		'If an unverified account exists for this address, a new link has been sent to you.',
+	'Votre e-mail': 'Your email',
+	Renvoyer: 'Resend',
+};

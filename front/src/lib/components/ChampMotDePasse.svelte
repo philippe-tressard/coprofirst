@@ -22,6 +22,7 @@
 	import PasswordStrength from './PasswordStrength.svelte';
 	import { capsLockActif } from '#lib/utils.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** Identifiant du champ — relie le libellé (`for`) et le message d'erreur. */
 	export let id: string;
@@ -54,7 +55,7 @@
 
 	// Inutile d'avertir quand le mot de passe est affiché : l'utilisateur le lit.
 	$: alerteVerrouMaj = verrouMaj && verrouMajDetecte && !visible;
-	$: libelleBascule = visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe';
+	$: libelleBascule = visible ? $t('Masquer le mot de passe') : $t('Afficher le mot de passe');
 </script>
 
 <div class="field">
@@ -96,8 +97,9 @@
 
 	{#if alerteVerrouMaj}
 		<EncartAvertissement compact role="alert">
-			⚠️ <strong>Verr. Maj. activée</strong>{SEPARATEUR.tiret}votre mot de passe pourrait être
-			incorrect.
+			⚠️ <strong>{$t('Verr. Maj. activée')}</strong>{SEPARATEUR.tiret}{$t(
+				'votre mot de passe pourrait être incorrect.',
+			)}
 		</EncartAvertissement>
 	{/if}
 </div>

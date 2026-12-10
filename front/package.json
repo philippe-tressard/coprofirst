@@ -1,6 +1,6 @@
 {
 	"name": "hostachy-front",
-	"version": "3.137.1",
+	"version": "3.138.0",
 	"private": true,
 	"imports": {
 		"#lib": "./src/lib/index.js",
@@ -24,7 +24,7 @@
 		"lint:gardes-auth": "node scripts/check-gardes-auth.mjs",
 		"lint:plafond-liste": "node scripts/check-plafond-liste.mjs",
 		"lint:optimize-deps": "node scripts/check-optimize-deps.mjs --selftest && node scripts/check-optimize-deps.mjs",
-		"lint:dates": "node scripts/check-dates.mjs && node scripts/check-jour-paris.mjs --selftest && node scripts/check-jour-paris.mjs && node scripts/check-formats.mjs --selftest && node scripts/check-formats.mjs && node scripts/check-nombres-bruts.mjs --selftest && node scripts/check-nombres-bruts.mjs",
+		"lint:dates": "node scripts/check-dates.mjs --selftest && node scripts/check-dates.mjs && node scripts/check-jour-paris.mjs --selftest && node scripts/check-jour-paris.mjs && node scripts/check-formats.mjs --selftest && node scripts/check-formats.mjs && node scripts/check-nombres-bruts.mjs --selftest && node scripts/check-nombres-bruts.mjs",
 		"lint:sw": "node scripts/check-sw-url.mjs --selftest && node scripts/check-sw-url.mjs",
 		"lint:fichiers": "node scripts/check-fichiers.mjs",
 		"lint:notifications": "node scripts/check-notifications.mjs",
@@ -167,6 +167,7 @@
 		"lint:identite": "node scripts/check-identite-membre.mjs",
 		"lint:nom-proprietaire": "node scripts/check-nom-proprietaire.mjs",
 		"lint:pages-surcharge": "node scripts/check-pages-surcharge.mjs --selftest",
+		"lint:catalogue": "node scripts/check-catalogue.mjs --selftest && node scripts/check-catalogue.mjs",
 		"lint:vocabulaire-ecran": "node scripts/check-vocabulaire-ecran.mjs",
 		"lint:choix-requis": "node scripts/check-choix-requis.mjs",
 		"lint:onglet-local": "node scripts/check-onglet-local.mjs",

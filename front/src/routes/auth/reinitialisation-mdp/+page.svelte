@@ -5,6 +5,7 @@
 	import { auth as authApi, ApiError } from '#lib/api/index.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { getSiteNom } from '#lib/stores/pageConfig.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	export let data: { token: string };
 
@@ -24,7 +25,7 @@
 
 	async function submit() {
 		if (nouveauMdp !== confirmMdp) {
-			toast('error', 'Les mots de passe ne correspondent pas.');
+			toast('error', $t('Les mots de passe ne correspondent pas.'));
 			return;
 		}
 		saving = true;
@@ -33,10 +34,10 @@
 			done = true;
 		} catch (e) {
 			if (e instanceof ApiError && e.status === 400) {
-				toast('error', 'Lien invalide ou expiré. Faites une nouvelle demande.');
+				toast('error', $t('Lien invalide ou expiré. Faites une nouvelle demande.'));
 				tokenInvalide = true;
 			} else {
-				toast('error', 'Une erreur est survenue. Réessayez.');
+				toast('error', $t('Une erreur est survenue. Réessayez.'));
 			}
 		} finally {
 			saving = false;
@@ -44,32 +45,32 @@
 	}
 </script>
 
-<svelte:head><title>Nouveau mot de passe — {_siteNom}</title></svelte:head>
+<svelte:head><title>{$t('Nouveau mot de passe')} — {_siteNom}</title></svelte:head>
 
 <div class="auth-page">
 	<div class="auth-card">
-		<EnteteAuthentification sousTitre="Nouveau mot de passe" />
+		<EnteteAuthentification sousTitre={$t('Nouveau mot de passe')} />
 
 		{#if done}
 			<div class="alert alert-success">
-				<p>Votre mot de passe a été modifié avec succès.</p>
+				<p>{$t('Votre mot de passe a été modifié avec succès.')}</p>
 			</div>
 			<div class="btn-wrapper">
-				<a href="/auth/connexion" class="btn btn-primary">Se connecter</a>
+				<a href="/auth/connexion" class="btn btn-primary">{$t('Se connecter')}</a>
 			</div>
 		{:else if tokenInvalide}
 			<div class="alert alert-error">
-				<p>Ce lien est invalide ou a expiré.</p>
+				<p>{$t('Ce lien est invalide ou a expiré.')}</p>
 			</div>
 			<div class="btn-wrapper">
-				<a href="/auth/mot-de-passe-oublie" class="btn btn-primary">Nouvelle demande</a>
+				<a href="/auth/mot-de-passe-oublie" class="btn btn-primary">{$t('Nouvelle demande')}</a>
 			</div>
 		{:else}
-			<p class="auth-consigne">Choisissez un nouveau mot de passe pour votre compte.</p>
+			<p class="auth-consigne">{$t('Choisissez un nouveau mot de passe pour votre compte.')}</p>
 			<form on:submit|preventDefault={submit}>
 				<ChampMotDePasse
 					id="mdp-nouveau"
-					libelle="Nouveau mot de passe"
+					libelle={$t('Nouveau mot de passe')}
 					bind:valeur={nouveauMdp}
 					autocomplete="new-password"
 					longueurMini={LONGUEUR_MIN_MOT_DE_PASSE}
@@ -77,16 +78,16 @@
 				/>
 				<ChampMotDePasse
 					id="mdp-confirm"
-					libelle="Confirmer le mot de passe"
+					libelle={$t('Confirmer le mot de passe')}
 					bind:valeur={confirmMdp}
 					autocomplete="new-password"
 					longueurMini={LONGUEUR_MIN_MOT_DE_PASSE}
-					erreur={confirmationDivergente ? 'Cette saisie diffère du nouveau mot de passe.' : ''}
+					erreur={confirmationDivergente ? $t('Cette saisie diffère du nouveau mot de passe.') : ''}
 				/>
 				<div class="btn-wrapper">
-					<a href="/auth/connexion" class="btn btn-outline">Annuler</a>
+					<a href="/auth/connexion" class="btn btn-outline">{$t('Annuler')}</a>
 					<button type="submit" class="btn btn-primary" disabled={saving}>
-						{saving ? 'Enregistrement…' : 'Enregistrer'}
+						{saving ? $t('Enregistrement…') : $t('Enregistrer')}
 					</button>
 				</div>
 			</form>

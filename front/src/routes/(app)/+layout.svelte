@@ -21,6 +21,7 @@
 	import PiedDePage from '#lib/components/PiedDePage.svelte';
 	import DecorFete from '#lib/components/DecorFete.svelte';
 	import { lireReglagePied } from '#lib/piedDePage.ts';
+	import { appliquerLangue, estLangue, t } from '#lib/i18n/index.ts';
 
 	onMount(async () => {
 		const [, meResult] = await Promise.allSettled([
@@ -30,6 +31,9 @@
 		if (!$currentUser) {
 			if (meResult.status === 'fulfilled' && meResult.value) {
 				setUser(meResult.value);
+				//  Le choix de langue du compte (#3299), quand le rendu serveur ne l'a pas
+				//  reconnu (jeton d'accès expiré, renouvelé depuis) : sans effet s'il l'a été.
+				if (estLangue(meResult.value.langue)) appliquerLangue(meResult.value.langue);
 			} else {
 				// Emporte la page demandée (fragment compris) pour y revenir après
 				// la connexion — un lien partagé ne doit pas être perdu au login.
@@ -86,7 +90,7 @@
       ⚠️ Il vit dans le SQUELETTE et nulle part ailleurs : c'est R1 (le squelette
       porte ce qui vaut pour toutes les pages), et un lien posé dans un écran
       n'aurait servi que celui-là. -->
-<a class="lien-evitement" href="#contenu">Aller au contenu</a>
+<a class="lien-evitement" href="#contenu">{$t('Aller au contenu')}</a>
 
 <div class="app-shell">
 	<Nav />

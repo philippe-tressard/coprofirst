@@ -19,13 +19,14 @@
  * ou côté client (navigateur).
  */
 
+import { localeCourante } from '#lib/i18n/index.ts';
+
 const TZ = 'Europe/Paris';
-const LOCALE = 'fr-FR';
 
 /** "2 avr. 2026" */
 export function fmtDate(d: string | null | undefined): string {
 	if (!d) return '—';
-	return new Date(d).toLocaleDateString(LOCALE, {
+	return new Date(d).toLocaleDateString(localeCourante(), {
 		day: 'numeric',
 		month: 'short',
 		year: 'numeric',
@@ -36,7 +37,7 @@ export function fmtDate(d: string | null | undefined): string {
 /** "2 avril 2026" */
 export function fmtDateLong(d: string | null | undefined): string {
 	if (!d) return '—';
-	return new Date(d).toLocaleDateString(LOCALE, {
+	return new Date(d).toLocaleDateString(localeCourante(), {
 		day: 'numeric',
 		month: 'long',
 		year: 'numeric',
@@ -47,13 +48,13 @@ export function fmtDateLong(d: string | null | undefined): string {
 /** "10/04/2026" */
 export function fmtDateShort(d: string | null | undefined): string {
 	if (!d) return '—';
-	return new Date(d).toLocaleDateString(LOCALE, { dateStyle: 'short', timeZone: TZ });
+	return new Date(d).toLocaleDateString(localeCourante(), { dateStyle: 'short', timeZone: TZ });
 }
 
 /** "2 avr. 2026, 14:30" */
 export function fmtDatetime(d: string | null | undefined): string {
 	if (!d) return '—';
-	return new Date(d).toLocaleString(LOCALE, {
+	return new Date(d).toLocaleString(localeCourante(), {
 		day: 'numeric',
 		month: 'short',
 		year: 'numeric',
@@ -66,7 +67,7 @@ export function fmtDatetime(d: string | null | undefined): string {
 /** "10/04/2026 14:30" */
 export function fmtDatetimeShort(d: string | null | undefined): string {
 	if (!d) return '—';
-	return new Date(d).toLocaleString(LOCALE, {
+	return new Date(d).toLocaleString(localeCourante(), {
 		dateStyle: 'short',
 		timeStyle: 'short',
 		timeZone: TZ,
@@ -76,7 +77,7 @@ export function fmtDatetimeShort(d: string | null | undefined): string {
 /** "14:30" */
 export function fmtTime(d: string | null | undefined): string {
 	if (!d) return '—';
-	return new Date(d).toLocaleTimeString(LOCALE, {
+	return new Date(d).toLocaleTimeString(localeCourante(), {
 		hour: '2-digit',
 		minute: '2-digit',
 		timeZone: TZ,
@@ -87,7 +88,7 @@ export function fmtTime(d: string | null | undefined): string {
 export function fmtMonthYear(d: string | Date | null | undefined): string {
 	if (!d) return '—';
 	const dt = typeof d === 'string' ? new Date(d) : d;
-	return dt.toLocaleDateString(LOCALE, { month: 'long', year: 'numeric', timeZone: TZ });
+	return dt.toLocaleDateString(localeCourante(), { month: 'long', year: 'numeric', timeZone: TZ });
 }
 
 /** Les douze mois, au nom français — l'ordre est celui du calendrier (index + 1). */
@@ -112,7 +113,7 @@ export const NOMS_MOIS = [
 
 /** Le mois court d'un numéro (1 à 12) : "sept.", "oct." — légende d'un graphe par jour. */
 export function fmtMoisCourt(mois: number): string {
-	return new Date(Date.UTC(2000, mois - 1, 15, 12)).toLocaleDateString(LOCALE, {
+	return new Date(Date.UTC(2000, mois - 1, 15, 12)).toLocaleDateString(localeCourante(), {
 		month: 'short',
 		timeZone: TZ,
 	});
@@ -132,7 +133,7 @@ export function partiesDate(
 	d: string | null | undefined,
 ): { jour: string; mois: string; annee: string } | null {
 	if (!d) return null;
-	const parties = new Intl.DateTimeFormat(LOCALE, {
+	const parties = new Intl.DateTimeFormat(localeCourante(), {
 		day: 'numeric',
 		month: 'short',
 		year: 'numeric',
@@ -195,8 +196,9 @@ function partieDeParis(d: string | Date, debut: number, fin: number): number {
 export function fmtJourCourt(d: string | null | undefined, semaine = true): string {
 	if (!d) return '—';
 	const date = new Date(d);
-	const annee = (x: Date) => x.toLocaleDateString(LOCALE, { year: 'numeric', timeZone: TZ });
-	return date.toLocaleDateString(LOCALE, {
+	const annee = (x: Date) =>
+		x.toLocaleDateString(localeCourante(), { year: 'numeric', timeZone: TZ });
+	return date.toLocaleDateString(localeCourante(), {
 		...(semaine ? { weekday: 'short' as const } : {}),
 		day: 'numeric',
 		month: 'short',
@@ -213,15 +215,19 @@ export function fmtJourCourt(d: string | null | undefined, semaine = true): stri
 export function fmtJourMoisChiffres(d: string | Date | null | undefined): string {
 	if (!d) return '—';
 	const date = new Date(d);
-	const jour = date.toLocaleDateString(LOCALE, { day: 'numeric', timeZone: TZ });
-	const mois = date.toLocaleDateString(LOCALE, { month: 'numeric', timeZone: TZ });
+	const jour = date.toLocaleDateString(localeCourante(), { day: 'numeric', timeZone: TZ });
+	const mois = date.toLocaleDateString(localeCourante(), { month: 'numeric', timeZone: TZ });
 	return `${jour}/${mois}`;
 }
 
 /** "2 avril" (jour + mois long, sans année) */
 export function fmtDayMonth(d: string | null | undefined): string {
 	if (!d) return '—';
-	return new Date(d).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', timeZone: TZ });
+	return new Date(d).toLocaleDateString(localeCourante(), {
+		day: 'numeric',
+		month: 'long',
+		timeZone: TZ,
+	});
 }
 
 /**

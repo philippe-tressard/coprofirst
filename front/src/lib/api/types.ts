@@ -24,11 +24,8 @@ export interface User {
 	/** Mot de passe TEMPORAIRE (#3019) : l'écran mène au changement, l'API refuse le reste. */
 	mot_de_passe_a_changer?: boolean;
 	opt_out_telemetrie?: boolean;
-	// Modération de la Communauté. Ces champs étaient absents de l'interface
-	// alors que `UserRead` les renvoie et que la page Sondages s'en sert pour
-	// bloquer un membre suspendu : le contrôle fonctionnait, mais TypeScript ne
-	// pouvait pas le vérifier — une faute de frappe sur le nom du champ serait
-	// passée inaperçue et aurait rouvert l'accès à un membre banni.
+	// Modération de la Communauté, que `UserRead` renvoie : déclarés pour que TypeScript
+	// vérifie le nom du champ — une faute de frappe rouvrait l'accès à un membre banni.
 	communaute_interdit?: boolean;
 	communaute_ban_count?: number;
 	communaute_ban_jusqu_au?: string | null;
@@ -49,6 +46,8 @@ export interface User {
 	restreindre_a_mes_batiments?: boolean;
 	/** Le décor des jours de fête, pour soi — vrai par défaut (#2312). */
 	decor_fetes?: boolean;
+	/** La langue de l'interface choisie au profil ; `null` : celle de l'appareil (#3296). */
+	langue?: string | null;
 	/** La saisie d'une affaire choisie au profil : `null` = selon le rôle (#2595). */
 	saisie_affaire?: 'essentielle' | 'complete' | null;
 	/** Le mode qui s'applique — choix du profil, sinon défaut du rôle, calculé par l'API (#2595). */

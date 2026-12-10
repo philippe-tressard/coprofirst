@@ -8,6 +8,8 @@ declare global {
 	namespace App {
 		interface Locals {
 			siteConfig?: Record<string, string>;
+			/** La langue de la page (#3299) ; `null` : l'API n'a pas répondu. */
+			langue?: import('#lib/i18n/index.ts').Langue | null;
 		}
 	}
 }

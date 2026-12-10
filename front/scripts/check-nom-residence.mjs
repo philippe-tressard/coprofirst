@@ -38,12 +38,9 @@ const MOTIF = /hostachy/i;
 const code = controler({
 	extensions: ['.svelte', '.ts', '.js', '.css'],
 	temoin: null,
-	exceptions: {
-		'src/lib/stores/locale.ts':
-			'`hostachy_locale` : la clé de stockage de la langue choisie. La renommer ' +
-			'ferait perdre leur réglage aux navigateurs déjà configurés, et elle ne ' +
-			"s'affiche nulle part.",
-	},
+	//  `stores/locale.ts` et sa clé `hostachy_locale` sont partis avec la langue choisie au
+	//  Profil (#3299, `#lib/i18n`) : plus aucune exception.
+	exceptions: {},
 	fautes: lignesPortant(MOTIF),
 	cas: [
 		["export const siteNomStore = derived(configStore, ($c) => $c['site_nom'] ?? '5Hostachy');", 1],
