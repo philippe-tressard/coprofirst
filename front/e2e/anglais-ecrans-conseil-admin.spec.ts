@@ -13,7 +13,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { attendreHydratation, expect, MEMBRE_CS, test } from './aides';
-import { resteEnFrancais, simulerAnglais } from './anglais';
+import { attendreToutEnAnglais, simulerAnglais } from './anglais';
 import { attendreSansDefilementHorizontal } from './defilement';
 
 const ADMIN = { ...MEMBRE_CS, role: 'admin', roles: ['admin'] };
@@ -64,9 +64,7 @@ test.describe('Un compte qui a choisi l’anglais — conseil et administration'
 			await page.goto(ecran);
 			await attendreHydratation(page);
 			await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-			await expect
-				.poll(() => resteEnFrancais(page), { message: `${ecran} : textes restés en français` })
-				.toEqual([]);
+			await attendreToutEnAnglais(page, ecran);
 			await attendreSansDefilementHorizontal(page, ecran);
 		});
 	}

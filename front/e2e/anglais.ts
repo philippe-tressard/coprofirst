@@ -13,15 +13,22 @@
  */
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { simulerApi } from './aides';
+import { EQUIPEMENTS_TEMOINS, expect, simulerApi } from './aides';
 
 const CATALOGUE: Record<string, string> = JSON.parse(
 	readFileSync(new URL('../tables-clients.json', import.meta.url), 'utf8'),
 ).tables.catalogueAnglais.valeur;
 
+/**
+ *  Les DONNÉES des réponses simulées qui portent le nom d'une clé : les équipements
+ *  s'administrent en base (`GET /equipements`), et « Ascenseur » y reste dans la langue de
+ *  la copropriété même quand l'aide des icônes en offre une traduction (#3301).
+ */
+const DONNEES = new Set<string>(EQUIPEMENTS_TEMOINS.map((e) => e.libelle));
+
 /** Les clés dont l'anglais diffère : les seules qu'un oubli laisse voir. */
 const CLES_TRADUITES = Object.entries(CATALOGUE)
-	.filter(([fr, en]) => fr !== en)
+	.filter(([fr, en]) => fr !== en && !DONNEES.has(fr))
 	.map(([fr]) => fr);
 
 /**
@@ -44,7 +51,7 @@ export async function simulerAnglais(
 }
 
 /** Les textes de la page qui sont encore une clé française du catalogue. */
-export async function resteEnFrancais(page: Page): Promise<string[]> {
+async function resteEnFrancais(page: Page): Promise<string[]> {
 	return page.evaluate((cles) => {
 		const francais = new Set(cles);
 		const trouves = new Set<string>();
@@ -64,4 +71,14 @@ export async function resteEnFrancais(page: Page): Promise<string[]> {
 				lire(el.getAttribute(attr), el);
 		return [...trouves].sort();
 	}, CLES_TRADUITES);
+}
+
+/**
+ *  L'écran, chargé, ne laisse rien du catalogue en français. Le réseau se tait d'abord :
+ *  un onglet différé (`ChargementDiffere`) et ses données arrivent après l'hydratation, et
+ *  un relevé fait avant eux serait vide — vert sans rien avoir lu (#3301).
+ */
+export async function attendreToutEnAnglais(page: Page, ecran: string) {
+	await page.waitForLoadState('networkidle');
+	expect(await resteEnFrancais(page), `${ecran} : textes restés en français`).toEqual([]);
 }

@@ -15,7 +15,7 @@
  *  l'écran écrit lui-même — en-têtes, onglets, états vides, formulaires, boutons.
  */
 import { attendreHydratation, expect, MEMBRE_CS, test } from './aides';
-import { resteEnFrancais, simulerAnglais } from './anglais';
+import { attendreToutEnAnglais, simulerAnglais } from './anglais';
 import { attendreSansDefilementHorizontal } from './defilement';
 
 /** Les écrans des résidents — les routes de `(app)` hors administration et conseil. */
@@ -45,9 +45,7 @@ test.describe('Un compte qui a choisi l’anglais', () => {
 			await page.goto(ecran);
 			await attendreHydratation(page);
 			await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-			await expect
-				.poll(() => resteEnFrancais(page), { message: `${ecran} : textes restés en français` })
-				.toEqual([]);
+			await attendreToutEnAnglais(page, ecran);
 			await attendreSansDefilementHorizontal(page, ecran);
 		});
 	}

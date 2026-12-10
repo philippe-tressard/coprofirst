@@ -135,6 +135,11 @@ export function casCatalogue(verifier) {
 		1,
 	);
 	verifier(
+		'l’entrée « Tous » d’une rangée de pastilles écrite en dur',
+		texteEnDur('<ChoixPastilles options={o} tous="Toutes" />').length,
+		1,
+	);
+	verifier(
 		'une expression sur plusieurs lignes n’est pas du texte',
 		texteEnDur('<p>\n{mention(\n\ta,\n\tb,\n)}\n</p>').length,
 		0,

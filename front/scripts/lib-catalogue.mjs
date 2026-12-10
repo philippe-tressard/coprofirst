@@ -215,9 +215,10 @@ export function sansFrancaisDeclare(source) {
 	return sortie;
 }
 
-/** Les attributs qui se LISENT : un texte écrit en dur y échappe à la traduction. */
+/** Les attributs qui se LISENT : un texte écrit en dur y échappe à la traduction.
+ *  `tous` : l'entrée « Tous » de `ChoixPastilles` (#3301). */
 const ATTRIBUTS_LUS =
-	/\b(aria-label|title|placeholder|alt|libelle|titre|sousTitre|label|descriptif|messageChargement)="([^"{]*\p{L}[^"{]*)"/gu;
+	/\b(aria-label|title|placeholder|alt|libelle|titre|sousTitre|label|descriptif|messageChargement|tous)="([^"{]*\p{L}[^"{]*)"/gu;
 
 /**
  * Le texte écrit EN DUR dans un fichier d'une zone traduite : du texte de balisage qui
