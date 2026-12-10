@@ -23,9 +23,11 @@ textes sont écrits à la main, est dans ce cas).
 ## Le geste qui ouvre
 
 Un juriste relit `DEFAULT_LEGAL_EN` face à `DEFAULT_LEGAL` ; Philippe le confirme ;
-alors seulement on inscrit la ligne que donne
+alors seulement on inscrit les lignes que rend `lignes_a_inscrire("AAAA-MM-JJ")`, le
+jour de la relecture — une fonction pure, sans base ni configuration :
 
-    python -m app.utils.textes_legaux.traductions
+    from app.utils.textes_legaux.traductions import lignes_a_inscrire
+    print("\\n".join(lignes_a_inscrire("AAAA-MM-JJ")))
 
 et on retire le test qui tient la porte fermée (`test_textes_legaux_langues.py`).
 """
@@ -90,9 +92,3 @@ def lignes_a_inscrire(le: str) -> list[str]:
         if langue != LANGUE_QUI_FAIT_FOI
         for cle, texte in textes.items()
     ]
-
-
-if __name__ == "__main__":  # pragma: no cover — le geste de Philippe, au poste
-    from app.utils import horloge
-
-    print("\n".join(lignes_a_inscrire(horloge.aujourd_hui().isoformat())))

@@ -23,6 +23,7 @@ from app.database import get_session
 from app.models.core import Utilisateur
 from app.utils import langue
 from app.utils.config_site import config_site
+from app.utils.recuperer import present_ou_404
 from app.utils.textes_legaux import relecture
 from app.utils.textes_legaux.publication import TexteLegalServi, texte_servi
 from app.utils.textes_legaux.champs import CHAMPS, rendre, valeur
@@ -55,8 +56,7 @@ def texte_public(
     connaît (`GET /langue`) ; sans elle, celle du navigateur. `?langue=fr` demande donc
     la version qui fait foi. Une langue non admise est ignorée, jamais refusée : un lien
     mal formé ne doit pas vider une page légale. Aucun compte n'est lu."""
-    if cle not in relecture.TEXTES:
-        raise HTTPException(404, "Texte légal introuvable")
+    present_ou_404(relecture.TEXTES.get(cle), "Texte légal introuvable")
     lue = (
         demande
         if demande in langue.LANGUES
