@@ -48,6 +48,9 @@ async function ouvrirConnexion(page: Page, systeme: 'light' | 'dark') {
 	await attendreHydratation(page);
 }
 
+/** La rangée du thème : celle de la langue porte aussi « Automatique » (#3301). */
+const rangeeTheme = (page: Page) => page.getByRole('radiogroup', { name: 'Thème' });
+
 async function ouvrirProfil(page: Page, systeme: 'light' | 'dark') {
 	await page.emulateMedia({ colorScheme: systeme });
 	await simulerApi(page);
@@ -112,7 +115,7 @@ test.describe('Le sélecteur du Profil', () => {
 		context,
 	}) => {
 		await ouvrirProfil(page, 'light');
-		await expect(page.getByRole('radio', { name: /Automatique/ })).toBeChecked();
+		await expect(rangeeTheme(page).getByRole('radio', { name: /Automatique/ })).toBeChecked();
 		expect(await cookieTheme(context)).toBeUndefined();
 	});
 
@@ -146,7 +149,7 @@ test.describe('Le sélecteur du Profil', () => {
 		expect(await etat(page)).toMatchObject({ attribut: 'light', fond: CLAIR, schema: 'light' });
 		expect((await cookieTheme(context))?.value).toBe('clair');
 
-		await choisirPastille(page, /Automatique/);
+		await choisirPastille(rangeeTheme(page), /Automatique/);
 		expect(await etat(page)).toMatchObject({
 			attribut: 'auto',
 			fond: SOMBRE,
