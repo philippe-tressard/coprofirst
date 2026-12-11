@@ -77,10 +77,11 @@ precedence = "override"
 SPDX-FileCopyrightText = "2026 Philippe TRESSARD"
 SPDX-License-Identifier = "LicenseRef-CoproFirst-Logo"
 
-#  Le badge « Télécharger dans l'App Store » : œuvre d'Apple, reprise sans modification,
-#  hors de l'AGPL (voir `LICENSES/LicenseRef-Apple-App-Store-Badge.txt`).
+#  Le badge « Télécharger dans l'App Store », en français et en anglais (#3339) : œuvre
+#  d'Apple, reprise sans modification, hors de l'AGPL (voir
+#  `LICENSES/LicenseRef-Apple-App-Store-Badge.txt`).
 [[annotations]]
-path = "front/static/badge-app-store-fr.svg"
+path = ["front/static/badge-app-store-fr.svg", "front/static/badge-app-store-en.svg"]
 precedence = "override"
 SPDX-FileCopyrightText = "Apple Inc."
 SPDX-License-Identifier = "LicenseRef-Apple-App-Store-Badge"
@@ -94,12 +95,14 @@ precedence = "override"
 SPDX-FileCopyrightText = "2020 Braille Institute of America, Inc."
 SPDX-License-Identifier = "OFL-1.1"
 
-#  Le manuel utilisateur (deux exemplaires) et la page de maintenance
-#  Cloudflare : texte du projet, pictogrammes Lucide en SVG en ligne.
+#  Le manuel utilisateur (deux exemplaires par langue, #3339) et la page de
+#  maintenance Cloudflare : texte du projet, pictogrammes Lucide en SVG en ligne.
 [[annotations]]
 path = [
   "docs/manuel-utilisateur.html",
   "front/static/manuel-utilisateur.html",
+  "docs/manuel-utilisateur.en.html",
+  "front/static/manuel-utilisateur.en.html",
   "infra/cloudflare-worker.js",
 ]
 precedence = "override"

@@ -147,7 +147,7 @@
 
     .topbar-title { font-size: 18px; font-weight: 700; color: #1e293b; }
     .topbar-actions { display: flex; align-items: center; gap: .6rem; }
-    .topbar-pdf {
+    .topbar-lien {
       display: inline-flex;
       align-items: center;
       gap: .3rem;
@@ -160,7 +160,7 @@
       padding: .3rem .75rem;
       text-decoration: none;
     }
-    .topbar-pdf:hover { border-color: #0d9488; }
+    .topbar-lien:hover { border-color: #0d9488; }
 
     /* ═══════════════════════════════════════════
        MAIN CONTENT
@@ -1033,8 +1033,11 @@
             entrée du menu de gauche, qui en compte déjà quatorze. En haut à
             droite, il est vu par qui ouvre le guide — c'est-à-dire exactement
             qui pourrait vouloir l'emporter. -->
-      <a class="topbar-pdf" href="/api/manuel/pdf" target="_blank" rel="noopener">
-        &#x2B07; Version PDF
+      <!--  L'autre langue (#3339) : le manuel existe en français et en anglais, avec
+            les mêmes ancres ; ce lien mène à la même page dans l'autre langue. -->
+      <a class="topbar-lien" href="/manuel-utilisateur.en.html" hreflang="en" lang="en">English</a>
+      <a class="topbar-lien" href="/api/manuel/pdf" target="_blank" rel="noopener">
+        &#x2B07; PDF
       </a>
     </div>
   </header>
@@ -1675,6 +1678,8 @@
   //  Ce fichier est statique et ne peut rien importer : sans réponse, il garde
   //  « Votre résidence ». Le logiciel, CoproFirst, n'est nommé qu'à « Un logiciel
   //  libre », qui dit ce qui sert le site.
+  //  Le titre du document (« Manuel utilisateur », « User manual ») est repris tel
+  //  quel : ce script est le même dans les deux langues (`lint:manuel-anglais`).
   fetch('/api/config', { credentials: 'same-origin' })
     .then((r) => (r.ok ? r.json() : null))
     .then((cfg) => {
@@ -1685,7 +1690,7 @@
       document.querySelectorAll('[data-nom-residence]').forEach((el) => {
         el.textContent = residence;
       });
-      document.title = 'Manuel utilisateur — ' + residence;
+      document.title = document.title + ' — ' + residence;
     })
     .catch(() => {});
 </script>

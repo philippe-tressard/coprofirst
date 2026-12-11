@@ -39,8 +39,14 @@ const RACINE = join(FRONT, '..');
 
 //  🔴 UN SEUL manuel depuis le 02/09/2026 (#651) : la « version 1 page » a été
 //  supprimée sur arbitrage. Deux documents sur le même produit divergent au
-//  premier écran qui change.
-const MANUELS = ['docs/manuel-utilisateur.html', 'front/static/manuel-utilisateur.html'];
+//  premier écran qui change. Sa traduction anglaise (#3339) n'en est pas un second :
+//  `lint:manuel-anglais` la tient bloc par bloc sur le français.
+const MANUELS = [
+	'docs/manuel-utilisateur.html',
+	'front/static/manuel-utilisateur.html',
+	'docs/manuel-utilisateur.en.html',
+	'front/static/manuel-utilisateur.en.html',
+];
 
 const echecs = [];
 

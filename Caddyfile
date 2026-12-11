@@ -285,7 +285,10 @@
 	# ⚠️ C'est la troisième fois que ce défaut se manifeste sous une autre forme
 	# (bandeau PWA v2.24.0, `sw.js` le 14/08). Le remède est le même : `no-cache`
 	# n'interdit pas de stocker, il impose de revalider.
-	handle /manuel-utilisateur.html {
+	#
+	# Le manuel a deux langues depuis #3339 : un bloc pour les deux documents.
+	@manuels path /manuel-utilisateur.html /manuel-utilisateur.en.html
+	handle @manuels {
 		header >Cache-Control "no-cache, must-revalidate"
 		reverse_proxy front:3000
 	}

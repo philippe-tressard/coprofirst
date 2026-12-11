@@ -48,6 +48,8 @@ export const CORRESPONDANCES = {
 	'href=/api/manuel/pdf': '/api/manuel/pdf?langue=en',
 	//  Le badge d'Apple existe dans les deux langues (œuvre d'Apple, `REUSE.toml`).
 	'src=/badge-app-store-fr.svg': '/badge-app-store-en.svg',
+	//  … qui n'a pas la même largeur : « Download on the » est plus court.
+	'width=126': '120',
 };
 
 /** Le numéro de ligne d'une position. PURE. */
@@ -235,6 +237,61 @@ export function blocsNonTraduits(blocsFr, blocsEn, identiques = {}) {
 		.map((b, i) => ({ cle: b.cle, fr: b.texte, en: blocsEn[i]?.texte }))
 		.filter(({ cle, fr, en }) => fr && fr === en && /\p{L}{4,}/u.test(fr) && !(cle in identiques))
 		.map(({ cle }) => cle);
+}
+
+/** La clé de bloc qu'ouvre une balise, ou `null`. PURE. */
+function cleDeBloc(jeton) {
+	const id = jeton.attributs.find(([nom]) => nom === 'id')?.[1];
+	const page = jeton.attributs.find(([nom]) => nom === 'data-page')?.[1];
+	return id ? `#${id}` : page ? `page:${page}` : null;
+}
+
+/**
+ * Les PHRASES restées en français : un nœud de texte anglais de trois mots ou plus, que
+ * le même bloc français porte à l'identique — un bloc à moitié traduit passe le contrôle
+ * des blocs, pas celui-ci. Un texte voulu tel quel se déclare dans `identiques`. PURE.
+ */
+export function textesNonTraduits(fr, en, identiques = {}) {
+	const parBloc = (liste) => {
+		const table = new Map([['_debut', []]]);
+		let cle = '_debut';
+		for (const j of liste) {
+			if (j.type === 'balise' && cleDeBloc(j)) table.set((cle = cleDeBloc(j)), []);
+			else if (j.type === 'texte') table.get(cle).push(j);
+		}
+		return table;
+	};
+	const blocsFr = parBloc(fr);
+	const fautes = [];
+	for (const [cle, textes] of parBloc(en)) {
+		const francais = new Set((blocsFr.get(cle) ?? []).map((j) => normal(j.texte)));
+		for (const j of textes) {
+			const texte = normal(j.texte);
+			if (mots(texte) >= 3 && francais.has(texte) && !(texte in identiques))
+				fautes.push({ cle, ligne: j.ligne, texte });
+		}
+	}
+	return fautes;
+}
+
+/**
+ * Les attributs traduisibles restés en français (même valeur des deux côtés). Une balise
+ * qui porte un attribut d'`exemptions` (la pastille servie telle quelle, `data-lecture`)
+ * le garde : il dit ce que le site affiche. PURE (squelettes identiques en entrée).
+ */
+export function attributsNonTraduits(fr, en, exemptions = []) {
+	const a = fr.filter((j) => j.type === 'balise');
+	const b = en.filter((j) => j.type === 'balise');
+	const fautes = [];
+	a.forEach((x, i) => {
+		if (x.attributs.some(([nom]) => exemptions.includes(nom))) return;
+		for (const [nom, v] of x.attributs) {
+			if (!TRADUISIBLES.has(nom) || !v || !/\p{L}{4,}/u.test(v)) continue;
+			if (b[i]?.attributs.find(([n]) => n === nom)?.[1] === v)
+				fautes.push({ ligne: b[i].ligne, nom, valeur: v });
+		}
+	});
+	return fautes;
 }
 
 /** Le nombre de mots d'un texte. PURE. */
