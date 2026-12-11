@@ -140,7 +140,10 @@ test('la fiche s’imprime au choix, en français ou en anglais @mise-en-page', 
 		const lien = page.getByRole('link', {
 			name: new RegExp(`Consignes de la copropriété — ${nom}`),
 		});
-		await expect(lien).toHaveAttribute('href', `/api/admin/fiche-arrivant?langue=${langue}`);
+		await expect(lien).toHaveAttribute(
+			'href',
+			`/api/admin/fiche-arrivant?format=pdf&langue=${langue}`,
+		);
 		await expect(lien).toHaveAttribute('target', '_blank');
 		//  Son drapeau devant son nom, décoratif : le nom reste le libellé (#3359).
 		const drapeau = lien.locator('svg.drapeau');
