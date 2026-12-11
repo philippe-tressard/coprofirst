@@ -42,6 +42,7 @@ mindmap
       Annuaire du syndic
       Annuaire du conseil syndical
       Consignes aux arrivants
+      Consignes aux arrivants, version anglaise
       Compteurs
     Opérateur de la plateforme
       Sauvegarde
@@ -96,6 +97,7 @@ mindmap
 | Annuaire du syndic | Espace CS › 📒 Annuaire CS & Syndic | table / `config_site` | `PUT /admin/annuaire/syndic` |
 | Annuaire du conseil syndical (composition) | Espace CS › 📒 Annuaire CS & Syndic | table / `config_site` | `PUT /admin/annuaire/cs` |
 | Consignes aux arrivants | Espace CS › 📒 Annuaire CS & Syndic (consignes aux arrivants) | `config_site.consignes_arrivant`, `config_site.accueil_arrivant` | `PUT /admin/consignes-arrivant` |
+| Consignes aux arrivants, version anglaise | Espace CS › 📒 Annuaire CS & Syndic (consignes aux arrivants, en anglais) | `config_site.consignes_arrivant_anglais` | `PUT /admin/consignes-arrivant/anglais` |
 | Compteurs (relevés) | Prestataires › 💧 Consommations (catégories de compteur) | table `compteur_config` | `POST /prestataires/compteurs-config` |
 
 ### Opérateur de la plateforme

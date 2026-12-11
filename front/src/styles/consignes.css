@@ -1,0 +1,26 @@
+/* ══ Les consignes de la fiche arrivant — en français et en anglais (#3338) ══
+   Deux écrans les lisent et les éditent, côte à côte dans l'Espace CS :
+   `ConsignesArrivant` (le français) et `ConsignesArrivantAnglais` (sa traduction).
+   Leurs rubriques se lisent pareil : la règle vit ici, une fois. Sélecteurs
+   préfixés par `.consigne`, l'ordre d'import n'y change rien. */
+
+/*  Une rubrique : un cadre, pour qu'on voie où elle commence et où elle
+    s'arrête — la même lecture que les contacts d'un prestataire. */
+.consigne-rubrique {
+	border: 1px solid var(--color-border);
+	border-radius: 6px;
+	padding: 0.6rem;
+	margin: 0.5rem 0;
+}
+
+/*  Le texte se relit comme il s'imprimera : une ligne par consigne. */
+.consigne-texte {
+	margin: 0.3rem 0 0;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.consignes-aide {
+	color: var(--color-text-muted);
+	font-size: var(--fs-sm);
+}

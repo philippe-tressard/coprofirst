@@ -53,3 +53,51 @@ GABARIT: list[dict[str, str]] = [
         ),
     },
 ]
+
+
+# ── Le gabarit en anglais (#3338) ───────────────────────────────────────────
+#
+#  Un texte FOURNI PAR LE PRODUIT se traduit (#3291) : tant que la résidence garde le
+#  gabarit, un lecteur anglais lit celui-ci, sans validation du conseil. Même forme que le
+#  français — mêmes rubriques, mêmes pictogrammes et numéros, mêmes marqueurs — et les
+#  termes du glossaire (`contrat/glossaire.json`) : 🔒 `test_consignes_anglais.py`.
+
+ACCUEIL_GABARIT_EN = (
+    "You have just moved into our residence. Don't miss out! "
+    "Check the news regularly on the co-owned building's website, {site}."
+)
+
+GABARIT_EN: list[dict[str, str]] = [
+    {
+        "titre": "📦 1. Moving in / moving out",
+        "contenu": (
+            "Tell the co-owners' council of the block concerned **1 week in advance** of any "
+            "move in or out, so that it can inspect the common parts before and after.\n"
+            "Remember to ask the town hall for permission to park removal lorries in front of "
+            "the co-owned building.\n"
+            "Protect the common parts as well as you can during removals (lift, stairs, entrance "
+            "halls) and clear away boxes and bulky items quickly, without leaving them in the "
+            "corridors or the bin stores.\n"
+            "Ask the managing agent {syndic} to change the names on the letterbox and the "
+            "intercom."
+        ),
+    },
+    {
+        "titre": "🗑 2. Bins and recycling",
+        "contenu": (
+            "Bulky waste: **do not leave it in the common parts**. "
+            "Take it to the recycling centre or put it out on the pavement for collection, on "
+            "the days set by the local authority for your street."
+        ),
+    },
+    {
+        "titre": "🏢 3. Common parts",
+        "contenu": (
+            "Keep the corridors, stairs and entrance halls clean. "
+            "Do not leave anything lying around: bins, pushchairs, bicycles, boxes, etc.\n"
+            "Respect the peace and quiet of the building: avoid making noise, especially "
+            "between 10 pm and 7 am.\n"
+            "Do not give a code or a key to anyone who is not authorised."
+        ),
+    },
+]

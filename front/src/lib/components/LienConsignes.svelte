@@ -25,26 +25,40 @@
   `misEnAvant` habille la pastille en avertissement — l'appelant la pose pour un
   locataire, qui n'a pas d'autre accès aux règles de l'immeuble.
 
+  ## La langue de la fiche (#3338)
+
+  La fiche s'ouvre dans la langue de l'écran. `choixLangue` (bouton seulement) offre les
+  deux, au choix de qui imprime : l'Espace CS, qui remet la fiche à un arrivant dont la
+  langue n'est pas la sienne. Les langues se disent dans leur propre langue, comme au
+  Profil (`ChoixLangue`).
+
   🔒 `npm run lint:lien-consignes` refuse l'adresse de la fiche écrite ailleurs.
 -->
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
 	import { admin as adminApi } from '#lib/api/index.ts';
-	import { t } from '#lib/i18n/index.ts';
+	import { langue, t } from '#lib/i18n/index.ts';
 
 	export let forme: 'pastille' | 'bouton' = 'bouton';
 	/** Pastille seulement : habillée en avertissement. */
 	export let misEnAvant = false;
+	/** Bouton seulement : une fiche par langue, au choix de qui imprime (#3338). */
+	export let choixLangue = false;
 
-	//  L'adresse vient du client d'API : elle s'écrivait ici en dur (#1578).
-	const ADRESSE = adminApi.ficheArrivantUrl();
+	//  L'adresse vient du client d'API : elle s'écrivait ici en dur (#1578). La fiche
+	//  suit la langue de l'écran.
+	$: adresse = adminApi.ficheArrivantUrl($langue);
+	const IMPRESSIONS = [
+		{ langue: 'fr', nom: 'Français' },
+		{ langue: 'en', nom: 'English' },
+	] as const;
 	$: libelle = $t('Consignes de la copropriété');
 	$: contenu = $t('Règlement intérieur, tri sélectif, accès, stationnement et contacts utiles');
 </script>
 
 {#if forme === 'pastille'}
 	<a
-		href={ADRESSE}
+		href={adresse}
 		target="_blank"
 		rel="noopener"
 		class="consignes-pastille"
@@ -55,9 +69,26 @@
 		<Icon name="file-text" size={14} />
 		{$t('Consignes')}
 	</a>
+{:else if choixLangue}
+	<div class="form-actions consignes-langues">
+		<span class="consignes-langues-libelle">📄 {libelle}</span>
+		{#each IMPRESSIONS as fiche (fiche.langue)}
+			<a
+				href={adminApi.ficheArrivantUrl(fiche.langue)}
+				target="_blank"
+				rel="noopener"
+				hreflang={fiche.langue}
+				lang={fiche.langue}
+				class="btn btn-outline consignes-bouton"
+				aria-label={$t('{libelle} — {contenu} (nouvel onglet)', { libelle, contenu: fiche.nom })}
+			>
+				{fiche.nom}
+			</a>
+		{/each}
+	</div>
 {:else}
 	<div class="form-actions">
-		<a href={ADRESSE} target="_blank" rel="noopener" class="btn btn-outline consignes-bouton">
+		<a href={adresse} target="_blank" rel="noopener" class="btn btn-outline consignes-bouton">
 			<span aria-hidden="true">📄</span>
 			{libelle}
 		</a>
@@ -120,5 +151,14 @@
 		align-items: center;
 		gap: 0.4rem;
 		font-size: var(--fs-md);
+	}
+	/*  Une fiche par langue : le libellé dit ce qu'on imprime, les boutons en quelle langue. */
+	.consignes-langues {
+		align-items: center;
+		flex-wrap: wrap;
+	}
+	.consignes-langues-libelle {
+		color: var(--color-text-muted);
+		font-size: var(--fs-sm);
 	}
 </style>

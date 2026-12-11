@@ -35,6 +35,8 @@ from sqlmodel import Session
 from app.models.core import ConfigSite
 from app.seed.consignes_arrivant import ACCUEIL_GABARIT, GABARIT
 from app.utils.config_site import ecrire_cle
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.messages_api import texte as texte_du_code
 
 #: La clé de `ConfigSite` qui porte les consignes de CETTE résidence.
 CLE = "consignes_arrivant"
@@ -108,17 +110,25 @@ def enregistrer_consignes(
     return Consignes(consignes=consignes, personnalisees=True, accueil=lire_accueil(session))
 
 
-def texte_en_html(texte: str, nom_syndic: str, adresse_site: str = "") -> str:
-    """Le texte d'une consigne, échappé, avec son gras, le nom du syndic et l'adresse du site."""
+def texte_en_html(
+    texte: str, nom_syndic: str, adresse_site: str = "", langue: str = LANGUE_PAR_DEFAUT
+) -> str:
+    """Le texte d'une consigne, échappé, avec son gras, le nom du syndic et l'adresse du site.
+
+    `langue` est celle du TEXTE (#3338) : sans syndic nommé, le marqueur se dit dans elle.
+    """
     html = _GRAS.sub(r"<strong>\1</strong>", escape(texte, quote=False))
     #  Le nom du syndic et l'adresse sont des DONNÉES : échappés eux aussi.
-    html = html.replace(MARQUEUR_SYNDIC, escape(nom_syndic or "de la copropriété", quote=False))
+    syndic = nom_syndic or texte_du_code("de la copropriété", langue)
+    html = html.replace(MARQUEUR_SYNDIC, escape(syndic, quote=False))
     return html.replace(MARQUEUR_SITE, escape(adresse_site, quote=False))
 
 
-def consignes_en_html(consignes: Consignes, nom_syndic: str) -> list[tuple[str, str]]:
+def consignes_en_html(
+    consignes: Consignes, nom_syndic: str, langue: str = LANGUE_PAR_DEFAUT
+) -> list[tuple[str, str]]:
     """Les rubriques prêtes pour la fiche : (titre échappé, contenu rendu)."""
     return [
-        (escape(c.titre, quote=False), texte_en_html(c.contenu, nom_syndic))
+        (escape(c.titre, quote=False), texte_en_html(c.contenu, nom_syndic, langue=langue))
         for c in consignes.consignes
     ]

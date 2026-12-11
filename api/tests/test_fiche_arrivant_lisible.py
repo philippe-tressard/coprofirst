@@ -21,7 +21,8 @@ import re
 import pytest
 
 from app.utils import pdf_theme
-from app.utils.fiche_arrivant import decouper_titre, generer_fiche_arrivant
+from app.utils.fiche_arrivant import generer_fiche_arrivant
+from app.utils.fiche_arrivant_consignes import decouper_titre
 from app.utils import fiche_arrivant_noms as noms
 from app.utils.fiche_arrivant_css import CSS
 
