@@ -305,7 +305,7 @@ def test_les_libelles_se_lisent_dans_les_deux_langues():
     from app.utils.roles_libelles import libelle_role, libelle_statut
 
     assert libelle_categorie("panne") == "Panne"
-    assert libelle_categorie("panne", "en") == "Breakdown"
+    assert libelle_categorie("panne", "en") == "Fault"
     assert libelle_priorite("haute", "en") == "High"
     assert libelle_role("conseil_syndical", "en") == "Co-owners' council"
     assert libelle_statut("locataire") == "Locataire"

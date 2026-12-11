@@ -243,7 +243,7 @@
     },
     "ce_type_d_evolution_ne_peut_pas_etre": {
       "fr": "Ce type d'évolution ne peut pas être modifié",
-      "en": "This type of change cannot be edited"
+      "en": "This type of update cannot be edited"
     },
     "ce_type_de_compteur_existe_deja": {
       "fr": "Ce type de compteur existe déjà",
@@ -774,7 +774,7 @@
     },
     "le_motif_du_signalement_est_obligatoire": {
       "fr": "Le motif du signalement est obligatoire",
-      "en": "The reason for the report is required"
+      "en": "The reason for the issue is required"
     },
     "le_nom_de_l_ancien_resident_est_requis": {
       "fr": "Le nom de l'ancien résident est requis (ou cochez 'Je ne sais pas').",
@@ -838,7 +838,7 @@
     },
     "le_titre_est_obligatoire": {
       "fr": "Le titre est obligatoire",
-      "en": "The title is required"
+      "en": "The heading is required"
     },
     "le_titre_et_la_description_sont_obligatoires": {
       "fr": "Le titre et la description sont obligatoires",
@@ -1447,7 +1447,7 @@
     },
     "vous_avez_deja_signale_ce_contenu": {
       "fr": "Vous avez déjà signalé ce contenu",
-      "en": "You have already reported this content"
+      "en": "You have already reported an issue with this content"
     },
     "vous_avez_deja_vote": {
       "fr": "Vous avez déjà voté",
@@ -1560,13 +1560,13 @@
     "Notation": "Rating",
     "Notification": "Notification",
     "Nuisance & propreté": "Nuisance & cleanliness",
-    "Objet": "Item",
+    "Objet": "Handover item",
     "Opérateur": "Operator",
     "Opérateur de la plateforme": "Platform operator",
     "Ordinateur": "Computer",
     "Ouvert": "Open",
     "PDF": "PDF",
-    "Panne": "Breakdown",
+    "Panne": "Fault",
     "Parking": "Parking space",
     "Passé": "Past",
     "Personne (constante du code)": "Nobody (code constant)",
@@ -1588,7 +1588,7 @@
     "Réponse": "Reply",
     "Résident": "Resident",
     "Résolu": "Resolved",
-    "Signalement": "Report",
+    "Signalement": "Issue",
     "Sinistre": "Insurance claim",
     "Sondage": "Poll",
     "Syndic": "Managing agent",
@@ -1620,7 +1620,7 @@
     "Élargir à l'union des deux": "Widen to the union of both",
     "Équipement": "Equipment",
     "Étude & travaux": "Study & works",
-    "Évolution": "Change",
+    "Évolution": "Update",
     "Événement": "Event",
     "Aucun": "None",
     "Plusieurs bâtiments": "Several blocks",
@@ -1786,7 +1786,7 @@
     },
     "nouveau_signalement_a_moderer": {
       "fr": "Nouveau signalement à modérer",
-      "en": "New report to moderate"
+      "en": "New issue to moderate"
     },
     "nouveau_sondage_question": {
       "fr": "📊 Nouveau sondage : {question}",

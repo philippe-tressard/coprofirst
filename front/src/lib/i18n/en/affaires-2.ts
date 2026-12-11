@@ -121,8 +121,8 @@ export const AFFAIRES_2: Record<string, string> = {
 	'Pourquoi signalez-vous ce contenu ?': 'Why are you reporting this content?',
 	'Propos déplacés, information fausse, publication en double…':
 		'Inappropriate remarks, false information, duplicate post…',
-	Signaler: 'Report',
-	'Signalement transmis au conseil syndical': "Report passed on to the co-owners' council",
+	Signaler: 'Report an issue',
+	'Signalement transmis au conseil syndical': "Issue passed on to the co-owners' council",
 	'Erreur chargement du flux': 'Error loading the feed',
 	'Erreur chargement : {erreur}': 'Loading error: {erreur}',
 	'Retrait impossible': 'Removal not possible',
@@ -137,7 +137,7 @@ export const AFFAIRES_2: Record<string, string> = {
 	'Aucune demande': 'No requests',
 	'Essayez un autre mot, ou incluez les Archives.': 'Try another word, or include the Archives.',
 	'Signalez un problème ou posez une question au conseil syndical.':
-		"Report a problem or ask the co-owners' council a question.",
+		"Report an issue or ask the co-owners' council a question.",
 	"Impossible d'afficher les archives": 'Unable to display the archives',
 	'Aucune archive': 'No archives',
 	'Les affaires closes et les actualités passées rejoignent cet onglet.':
@@ -186,7 +186,7 @@ export const AFFAIRES_2: Record<string, string> = {
 	'⚡ Urgente': '⚡ Urgent',
 	'Elle part en « Ouvert », ou dans l’état choisi ci-dessus — « Résolu » si tout est déjà réglé. Une Suite trace ensuite son avancée au fil. Un repère seulement — ni kanban, ni relance. « Annulé » la range aussitôt aux archives, « Résolu » trente jours après.':
 		'It starts as “Open”, or in the status chosen above — “Resolved” if everything is already settled. A follow-up then records its progress in the thread. Just a marker — no kanban, no reminder. “Cancelled” files it straight away in the archives, “Resolved” thirty days later.',
-	'🛠️ Panne': '🛠️ Breakdown',
+	'🛠️ Panne': '🛠️ Fault',
 	'Ascenseur, chauffage, éclairage, fuite, porte — à réparer':
 		'Lift, heating, lighting, leak, door — to be repaired',
 	'📢 Nuisance & propreté': '📢 Nuisance & cleanliness',

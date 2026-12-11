@@ -3,7 +3,10 @@
  * françaises, déclarée avec sa raison (`lib-homonymes.mjs`, #3358). Relevé le 11/12/2026 :
  * la liste ne fait que BAISSER — une entrée qui cesse de servir est refusée, une entrée
  * neuve se défend en revue. « Site manager » (Gestionnaire du site / Chef de chantier) n'y
- * est pas : il a été tranché (« Website administrator »).
+ * est pas : il a été tranché (« Website administrator »). Les sept « à trancher » en sont sortis
+ * le 11/12/2026 (#3362, décision de Philippe) : Panne → Fault, Titre → Heading, Ordre →
+ * Position, Relecture → Legal review, Signalement → Issue, Évolution → Update, l'objet remis
+ * au locataire → Handover item.
  */
 
 /** Deux tournures, une notion (« Déconnexion », « Se déconnecter »). */
@@ -14,8 +17,6 @@ const FORME_COURTE = 'forme courte';
 const TYPOGRAPHIE = 'typographie';
 /** Le nom et le verbe d'un même geste, que l'anglais dit d'un mot (« Archives », « Archiver »). */
 const NOM_ET_VERBE = 'nom et verbe';
-/** Deux notions sous un mot : à trancher, coprofirst#3362. */
-const A_TRANCHER = 'à trancher, #3362';
 
 export const HOMONYMES_ADMIS = {
 	//  Le vocabulaire de la pastille de lecture (#3349) : l'intitulé court d'un public.
@@ -33,7 +34,6 @@ export const HOMONYMES_ADMIS = {
 	Approved: SYNONYMES, // ["Approuvée","Validé","Validée"]
 	Archive: NOM_ET_VERBE, // ["Archiver","Archives"]
 	Today: TYPOGRAPHIE, // ["Aujourd'hui","Aujourd’hui","Jour J"]
-	Change: A_TRANCHER, // ["Changer","Évolution"]
 	"Co-owners' council": FORME_COURTE, // ["CS","Conseil syndical"]
 	Email: SYNONYMES, // ["Courriel","E-mail"]
 	'Loading error': FORME_COURTE, // ["Erreur chargement","Erreur de chargement"]
@@ -57,17 +57,14 @@ export const HOMONYMES_ADMIS = {
 	'Reason for refusal': FORME_COURTE, // ["Motif du refus","Motif refus"]
 	Difficulties: FORME_COURTE, // ["Difficultés","Les difficultés"]
 	'Suggested improvement': FORME_COURTE, // ["Amélioration suggérée","L'amélioration suggérée"]
-	Report: A_TRANCHER, // ["Rapport","Signalement","Signaler"]
 	'General meeting': FORME_COURTE, // ["AG","Assemblée générale"]
 	'Status:': SYNONYMES, // ["Statut :","État :"]
 	'Co-ownership rules': FORME_COURTE, // ["Règlement","Règlement de copropriété"]
 	'Writing…': FORME_COURTE, // ["Rédaction en cours…","Rédaction…"]
-	Breakdown: A_TRANCHER, // ["Composition","Panne"]
 	Rating: SYNONYMES, // ["Notation","Note"]
 	The: FORME_COURTE, // ["Le","Le champ"]
 	case: SYNONYMES, // ["affaire","ticket"]
 	'Hall notice': SYNONYMES, // ["Affiche de hall","Annonce de hall"]
-	Title: A_TRANCHER, // ["Civilité","Titre"]
 	'from {date}': SYNONYMES, // ["dès le {date}","à partir du {date}"]
 	End: NOM_ET_VERBE, // ["Fin","Terminer"]
 	'Financial year': FORME_COURTE, // ["Exercice","Exercice comptable"]
@@ -86,10 +83,7 @@ export const HOMONYMES_ADMIS = {
 	'Units import': FORME_COURTE, // ["Import Lots","Lots import"]
 	'The check could not run: {erreur}': TYPOGRAPHIE, // ["La vérification n’a pas pu s’exécuter : {erreur}","Le contrôle n’a pas pu s’exécuter : {erreur}"]
 	Link: NOM_ET_VERBE, // ["Lien","Rattacher"]
-	Order: A_TRANCHER, // ["Commande","Ordre"]
 	Size: SYNONYMES, // ["Format","Taille"]
 	'{heure}:00': FORME_COURTE, // ["{heure} h","{heure} h 00"]
-	Review: A_TRANCHER, // ["Avis","Relecture"]
 	'Set aside': NOM_ET_VERBE, // ["Écarter","Écarté"]
-	Item: A_TRANCHER, // ["Objet","Point"]
 };

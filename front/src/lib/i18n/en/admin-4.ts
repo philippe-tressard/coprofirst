@@ -137,14 +137,14 @@ export const ADMIN_4: Record<string, string> = {
 		'Shown under the site name on the sign-in page.',
 	'Configuration enregistrée.': 'Configuration saved.',
 	'Erreur lors de la sauvegarde.': 'Error while saving.',
-	'Ordre enregistré.': 'Order saved.',
-	"Erreur lors de la sauvegarde de l'ordre.": 'Error while saving the order.',
+	'Ordre enregistré.': 'Position saved.',
+	"Erreur lors de la sauvegarde de l'ordre.": 'Error while saving the position.',
 	"Personnalisez l'icône, le label de navigation, le titre et la description de chaque page. Cliquer sur une entrée pour la modifier ; les autres se referment automatiquement.":
 		'Customise the icon, the navigation label, the title and the description of each page. Click an entry to edit it; the others close automatically.',
 	'Monter {page} dans le menu': 'Move {page} up in the menu',
 	'Descendre {page} dans le menu': 'Move {page} down in the menu',
 	"Cette page n'a pas d'entrée de menu : son ordre n'a pas de sens.":
-		'This page has no menu entry: its order has no meaning.',
+		'This page has no menu entry: its position has no meaning.',
 	'Navigation (barre de menu)': 'Navigation (menu bar)',
 	'Label menu': 'Menu label',
 	'Texte affiché dans la barre de navigation.': 'Text shown in the navigation bar.',

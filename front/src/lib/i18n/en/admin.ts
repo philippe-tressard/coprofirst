@@ -296,7 +296,7 @@ export const ADMIN: Record<string, string> = {
 	'Occupant lié': 'Occupant linked',
 	'Occupants du lot': 'Occupants of the unit',
 	'Occupants liés': 'Linked occupants',
-	Ordre: 'Order',
+	Ordre: 'Position',
 	'ou sur l’un de ses sous-périmètres': 'or at one of its sub-scopes',
 	"Pas de tableau ? L'assistant peut lire l'état descriptif dans le règlement versé (Ma résidence › Règlement) et remplir l'atelier à votre place.":
 		'No table? The assistant can read the schedule of units in the filed co-ownership rules (My residence › Rules) and fill in the workshop for you.',

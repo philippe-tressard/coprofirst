@@ -19,7 +19,7 @@ export const INTERFACE_2: Record<string, string> = {
 		"Ask a question about the co-ownership rules (“am I allowed to…?”): the assistant answers as a lawyer would, from the text uploaded here, with the excerpts and pages that support its answer. A reviewed answer can be added to the FAQ by the co-owners' council.",
 	'Mes affaires': 'My cases',
 	'Les actualités du conseil syndical et les affaires de la résidence : signalez un problème, posez une question, suivez l’avancement.':
-		"The co-owners' council's news and the residence's cases: report a problem, ask a question, follow progress.",
+		"The co-owners' council's news and the residence's cases: report an issue, ask a question, follow progress.",
 	'📋 Liste': '📋 List',
 	'Les actualités et les affaires en cours.': 'News and open cases.',
 	'🗃️ Kanban': '🗃️ Kanban',
@@ -141,7 +141,7 @@ export const INTERFACE_2: Record<string, string> = {
 		'The provider, the key and the setting of each use of the assistant.',
 	'Menu et pages': 'Menu and pages',
 	"L'icône, le libellé de menu, le titre, la description et les onglets de chaque page, et leur ordre dans le menu.":
-		'The icon, menu label, title, description and tabs of each page, and their order in the menu.',
+		'The icon, menu label, title, description and tabs of each page, and their position in the menu.',
 	'🎨 Présentation': '🎨 Appearance',
 	'Connexion et pied de page': 'Sign-in and footer',
 	'Le sous-titre de la page de connexion, et ce que dit le pied de chaque page.':

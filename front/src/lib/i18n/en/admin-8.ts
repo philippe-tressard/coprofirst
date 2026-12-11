@@ -6,15 +6,15 @@
 export const ADMIN_8: Record<string, string> = {
 	'{titre} à relire': '{titre} to be reviewed',
 	'Relecture déclarée le {date}, sur le texte enregistré.':
-		'Review declared on {date}, on the saved text.',
+		'Legal review declared on {date}, on the saved text.',
 	'Aucune relecture déclarée, ou texte modifié depuis la dernière.':
-		'No review declared, or text changed since the last one.',
+		'No legal review declared, or text changed since the last one.',
 	'Il manque encore ce que la liste dessous énumère, avec où le renseigner.':
 		'Still missing what the list below sets out, with where to fill it in.',
-	'Le constat n’a pas pu être relu.': 'The review status could not be reloaded.',
-	'Relecture enregistrée.': 'Review saved.',
-	'La relecture n’a pas pu être enregistrée.': 'The review could not be saved.',
-	Relecture: 'Review',
+	'Le constat n’a pas pu être relu.': 'The legal review status could not be reloaded.',
+	'Relecture enregistrée.': 'Legal review saved.',
+	'La relecture n’a pas pu être enregistrée.': 'The legal review could not be saved.',
+	Relecture: 'Legal review',
 	"Ces textes engagent le syndicat des copropriétaires : il en est le responsable, et l'opérateur de l'installation son sous-traitant. Relisez-les, complétez ce qui manque, enregistrez, puis déclarez-les relus.":
 		'These texts commit the co-owners’ legal entity: it is the data controller, and the operator of the installation its processor. Review them, complete what is missing, save, then declare them reviewed.',
 	'J’ai relu ces textes': 'I have reviewed these texts',

@@ -27,9 +27,10 @@ export const PUBLICATIONS: Record<string, string> = {
 	"Supprimer l'annonce": 'Delete the ad',
 	'Gérer les photos': 'Manage photos',
 	'Où en est cette annonce ?': 'Where does this ad stand?',
-	'Signaler cette annonce au conseil syndical': "Report this ad to the co-owners' council",
-	'Signaler cette annonce': 'Report this ad',
-	"🚩 Signaler l'annonce": '🚩 Report the ad',
+	'Signaler cette annonce au conseil syndical':
+		"Report an issue with this ad to the co-owners' council",
+	'Signaler cette annonce': 'Report an issue with this ad',
+	"🚩 Signaler l'annonce": '🚩 Report an issue with the ad',
 	'Ne plus voir ce que publie {nom}': 'Stop seeing what {nom} posts',
 	'🙈 Masquer ce que publie {nom}': '🙈 Hide what {nom} posts',
 	'Une question sur cette annonce ?': 'A question about this ad?',
@@ -126,8 +127,9 @@ export const PUBLICATIONS: Record<string, string> = {
 	'{n} vote': '{n} vote',
 	'{n} votes': '{n} votes',
 	"l'idée": 'the idea',
-	'Signaler cette idée au conseil syndical': "Report this idea to the co-owners' council",
-	'Signaler cette idée': 'Report this idea',
+	'Signaler cette idée au conseil syndical':
+		"Report an issue with this idea to the co-owners' council",
+	'Signaler cette idée': 'Report an issue with this idea',
 	'Supprimer cette idée': 'Delete this idea',
 	'Votre réponse à cette idée…': 'Your reply to this idea…',
 	'Ouvrir le sondage : {question}': 'Open the poll: {question}',
@@ -193,8 +195,8 @@ export const PUBLICATIONS: Record<string, string> = {
 	'Vote enregistré': 'Vote recorded',
 	'Cette idée': 'This idea',
 	'Idée supprimée': 'Idea deleted',
-	'Signalement traité': 'Report handled',
-	'Signalement ignoré': 'Report dismissed',
+	'Signalement traité': 'Issue handled',
+	'Signalement ignoré': 'Issue dismissed',
 	'+ Nouveau sondage': '+ New poll',
 	'+ Nouvelle idée': '+ New idea',
 	'+ Déposer une annonce': '+ Post an ad',
@@ -205,7 +207,7 @@ export const PUBLICATIONS: Record<string, string> = {
 	'Aucun sondage en cours': 'No current polls',
 	'Les sondages clos sont rangés dans les Archives, ci-dessous.':
 		'Closed polls are filed in the Archives, below.',
-	'Ordre mis à jour.': 'Order updated.',
+	'Ordre mis à jour.': 'Position updated.',
 	'Glissez les questions pour les réorganiser, ou utilisez les flèches ↑↓':
 		'Drag the questions to reorder them, or use the ↑↓ arrows',
 	'Glisser pour réorganiser': 'Drag to reorder',
@@ -221,8 +223,9 @@ export const PUBLICATIONS: Record<string, string> = {
 	'{n} réponse': '{n} reply',
 	'{n} réponses': '{n} replies',
 	'Réponse du conseil syndical': "Reply from the co-owners' council",
-	'Signaler cette réponse au conseil syndical': "Report this reply to the co-owners' council",
-	'Signaler cette réponse': 'Report this reply',
+	'Signaler cette réponse au conseil syndical':
+		"Report an issue with this reply to the co-owners' council",
+	'Signaler cette réponse': 'Report an issue with this reply',
 	'Masquer ce que publie {nom}': 'Hide what {nom} posts',
 	'Supprimer cette réponse': 'Delete this reply',
 	'Votre réponse…': 'Your reply…',
@@ -230,7 +233,7 @@ export const PUBLICATIONS: Record<string, string> = {
 	'Pré-remplir depuis une annonce de hall': 'Pre-fill from a hall notice',
 	'— Saisie libre —': '— Free entry —',
 	"Reprend le titre, le message, le périmètre et les images de l'affiche. Tout reste modifiable ci-dessous : l'actualité est indépendante de l'annonce d'origine.":
-		'Copies the title, message, scope and images of the notice. Everything remains editable below: the news item is independent of the original notice.',
+		'Copies the heading, message, scope and images of the notice. Everything remains editable below: the news item is independent of the original notice.',
 	"Les résultats de ce sondage ne seront visibles qu'après sa clôture.":
 		'The results of this poll will only be visible once it is closed.',
 	'Résultats provisoires : le sondage est encore ouvert.':
