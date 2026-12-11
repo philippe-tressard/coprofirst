@@ -8,7 +8,8 @@
  *  gouttière ni coins. Les valeurs ci-dessous sont celles MESURÉES avant le
  *  déplacement (21/10/2026), bureau et mobile, ramenées en rem.
  */
-import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
+import { simulerAnglais } from './anglais';
 
 //  En REM, jamais en pixels : la taille de base de la page peut changer en cours de
 //  test (réglage d'affichage chargé après l'hydratation) — les mêmes valeurs se
@@ -72,4 +73,27 @@ test('le guide du menu mobile, en ligne et en PDF, est habillé de même', async
 	const liens = page.locator('.overlay-footer a.nav-guide');
 	await expect(liens).toHaveCount(2);
 	expect(await rendu(page, '.overlay-footer a.nav-guide')).toEqual([ENTREE, ENTREE]);
+});
+
+//  Le guide s'ouvre dans la langue de l'interface (#3339) : le manuel anglais et son
+//  PDF, jamais le français sous le libellé « Guide ».
+test('à l’interface anglaise, le guide ouvre le manuel anglais et son PDF', async ({
+	page,
+	isMobile,
+}) => {
+	await simulerAnglais(page, MEMBRE_CS);
+	await page.goto('/sondages');
+	await attendreHydratation(page);
+	if (isMobile) await page.getByRole('button', { name: 'Menu' }).click();
+	const liens = page.locator(isMobile ? '.overlay-footer a.nav-guide' : 'a.nav-guide');
+	await expect(liens.first()).toHaveAttribute('href', '/manuel-utilisateur.en.html');
+	if (isMobile) await expect(liens.nth(1)).toHaveAttribute('href', '/api/manuel/pdf?langue=en');
+});
+
+test('à l’interface française, le guide ouvre le manuel français', async ({ page, isMobile }) => {
+	test.skip(!!isMobile, 'le menu latéral suffit à le dire');
+	await simulerApi(page);
+	await page.goto('/sondages');
+	await attendreHydratation(page);
+	await expect(page.locator('a.nav-guide')).toHaveAttribute('href', '/manuel-utilisateur.html');
 });
