@@ -43,6 +43,7 @@ from app.utils.consignes_arrivant import (
 from app.utils.etages import etage_label
 from app.utils.fiche_arrivant import generer_fiche_arrivant
 from app.utils.fiche_arrivant_consignes import decouper_titre
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_admise
 from app.utils.messages_api import catalogue
 from tests import aides_migrations
 from tests.aides_base import moteur_de_test
@@ -266,7 +267,8 @@ def test_l_anglais_suit_le_francais_rubrique_par_rubrique(moteur):
 # ── 6. La fiche ─────────────────────────────────────────────────────────────
 
 
-def _fiche(session, langue: str) -> str:
+def _fiche(session, langue: str, langue_document: str | None = None) -> str:
+    """La fiche servie dans `langue` ; `langue_document` force ce que reçoit le générateur."""
     lues, langue_consignes = consignes_servies(session, langue)
     return generer_fiche_arrivant(
         cs_data={
@@ -281,7 +283,7 @@ def _fiche(session, langue: str) -> str:
         logo_png=None,
         consignes=consignes_en_html(lues, "", langue_consignes),
         accueil=lues.accueil,
-        langue=langue,
+        langue=langue_document or langue,
         langue_consignes=langue_consignes,
     )
 
@@ -332,6 +334,17 @@ def test_la_fiche_francaise_ne_change_pas(session):
     fiche = _fiche(session, "fr")
     assert '<html lang="fr">' in fiche and "Bienvenue dans votre résidence !" in fiche
     assert "Bicycles" not in fiche and ' lang="en"' not in fiche
+
+
+def test_la_langue_du_document_vient_de_la_liste_fermee(session):
+    """Une langue hors liste ne s'écrit pas dans `lang` : la constante par défaut la remplace
+    (alerte CodeQL du #3338). La route la borne déjà ; la fiche ne compte pas sur elle."""
+    assert langue_admise("en") == "en" and langue_admise(None) == LANGUE_PAR_DEFAUT
+    piege = '"><script>alert(1)</script>'
+    assert langue_admise(piege) == LANGUE_PAR_DEFAUT
+    hostile = _fiche(session, "fr", piege)
+    assert '<html lang="fr">' in hostile and "<script>alert" not in hostile
+    assert hostile == _fiche(session, "fr")
 
 
 def test_la_langue_se_choisit_a_l_impression_sinon_celle_du_lecteur(moteur):

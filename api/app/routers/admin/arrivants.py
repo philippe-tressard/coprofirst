@@ -36,7 +36,7 @@ from app.utils.consignes_arrivant import (
     lire_consignes,
 )
 from app.utils.consignes_anglais import consignes_servies
-from app.utils.langue import langue_de_la_requete
+from app.utils.langue import langue_admise, langue_de_la_requete
 from html import escape
 from typing import Optional
 from app.utils.noms import nom_affiche
@@ -363,7 +363,8 @@ def get_fiche_arrivant(
     `langue` se choisit à l'impression (#3338) ; sans elle, celle du lecteur — son choix,
     sinon son appareil (`langue_de_la_requete`).
     """
-    langue = langue or langue_de_la_requete(request)
+    #  La liste fermée dès l'entrée : la suite ne voit que ses constantes (#3338).
+    langue = langue_admise(langue or langue_de_la_requete(request))
     consignes_lues, langue_consignes = consignes_servies(session, langue)
     from app.utils import horloge
     from fastapi.responses import HTMLResponse

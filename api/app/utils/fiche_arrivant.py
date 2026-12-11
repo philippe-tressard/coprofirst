@@ -18,6 +18,7 @@ from app.utils.messages_api import texte
 from app.utils.fiche_arrivant_consignes import TITRE_CONSIGNES, consignes_html, dire
 from app.models.core import RoleUtilisateur
 from app.utils.roles_libelles import libelle_role
+from app.utils.langue import langue_admise
 from app.utils import fiche_arrivant_noms as noms
 from app.utils.fiche_arrivant_css import (
     CSS,
@@ -344,7 +345,10 @@ def generer_fiche_arrivant(
     l'accueil arrivent déjà dans la langue que `utils/consignes_anglais` sert, qui la dit
     (`langue_consignes`) — le français tant que le conseil n'a pas validé leur anglais.
     """
-    langue_consignes = langue_consignes or langue
+    #  La liste fermée, à l'entrée du document : `lang` et le catalogue ne lisent que
+    #  ses constantes, jamais la valeur reçue de la requête (#3338).
+    langue = langue_admise(langue)
+    langue_consignes = langue_admise(langue_consignes or langue)
     site_qr = _qr_data_uri(site_url)
     adresse = adresse_lisible(site_url)
     nom = escape(site_nom)
