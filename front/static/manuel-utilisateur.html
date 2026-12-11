@@ -869,7 +869,9 @@
         display: none;
       }
 
-      .topbar { grid-column: 1; }
+      /*  La barre passe à la ligne au téléphone (#3339) : le titre et ses deux pastilles
+          (langue, PDF) ne tiennent pas côte à côte à 320 px avec la marge du bureau. */
+      .topbar { grid-column: 1; padding: 1rem 1.5rem; flex-wrap: wrap; }
       .main   { grid-column: 1; padding: 1.5rem; }
       .doc-footer { grid-column: 1; }
 
