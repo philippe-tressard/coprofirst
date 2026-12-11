@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.18.0",
+  "version": "1.19.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -1721,7 +1721,7 @@
         ": vous venez de créer un compte mais vous étiez déjà résident (donc pas de démarche nouvel arrivant)": ": you have just created an account but you were already a resident (so no newcomer steps)",
         "Bâtiment concerné": "Block concerned",
         "Nom de l'ancien résident": "Previous resident's name",
-        "Ex : Mme Dupont": "E.g. Mrs Dupont",
+        "Ex : Mme Dupont": "E.g. Ms Dupont",
         "Je ne sais pas": "I don't know",
         "Je suis un nouvel arrivant": "I am a newcomer",
         "Je suis déjà résident": "I am already a resident",
@@ -2570,8 +2570,8 @@
         "Conseil Syndical enregistré": "Co-owners' Council saved",
         "AG {annee}": "General meeting {annee}",
         "Année AG non renseignée": "General meeting year not set",
-        "Gestionnaire du Site": "Site manager",
-        "🏢 Gestionnaire du Site": "🏢 Site manager",
+        "Gestionnaire du Site": "Website administrator",
+        "🏢 Gestionnaire du Site": "🏢 Website administrator",
         "👑 Président": "👑 Chair",
         "Remplacer le président": "Replace the chair",
         "Remplacer": "Replace",
@@ -3887,7 +3887,7 @@
         "Label « {id} »": "Label “{id}”",
         "Descriptif": "Description",
         "Labels et descriptifs de chaque onglet. Le descriptif apparaît sous les onglets quand l'onglet est actif.": "Labels and descriptions of each tab. The description appears under the tabs when the tab is active.",
-        "Gestionnaire du site (administrateur)": "Site manager (administrator)",
+        "Gestionnaire du site (administrateur)": "Website administrator (admin)",
         "Aucun (utiliser l'e-mail administrateur)": "None (use the administrator email)",
         "Choisi parmi les administrateurs : il reçoit ce qui demande un geste dans l'administration{tiret}comptes à valider, alertes système, bogues signalés si l'option est activée.": "Chosen among the administrators: they receive what needs action in the administration{tiret}accounts to approve, system alerts, reported bugs if the option is enabled.",
         "E-mail administrateur": "Administrator email",
