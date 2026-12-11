@@ -281,11 +281,7 @@ def _build_syndic_section(
             f'<div class="bat-label">{escape(fonction)}</div>'
             '<div class="bat-corps">'
             + _nom(c, taille)
-            + (
-                _vignette(dire("Interlocuteur principal", langue))
-                if m.get("est_principal")
-                else ""
-            )
+            + (_vignette(dire("Interlocuteur principal", langue)) if m.get("est_principal") else "")
             + (f'<div class="membre-detail">{"<br>".join(lignes)}</div>' if lignes else "")
             + "</div></div>"
         )
