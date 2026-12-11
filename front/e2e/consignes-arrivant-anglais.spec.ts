@@ -123,7 +123,7 @@ test('une version périmée le dit, et sa relecture reste validée', async ({ pa
 	expect(envois[0].valider).toBe(true);
 });
 
-test('la fiche s’imprime au choix, en français ou en anglais', async ({ page }) => {
+test('la fiche s’imprime au choix, en français ou en anglais @mise-en-page', async ({ page }) => {
 	await ouvrir(page, PROPOSEE);
 	for (const [nom, langue] of [
 		['Français', 'fr'],

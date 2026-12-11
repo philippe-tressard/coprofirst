@@ -15,7 +15,9 @@ from app.utils.consignes_arrivant import texte_en_html
 from app.utils.dates_fr import date_longue
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.messages_api import texte
-from app.utils.fiche_arrivant_consignes import consignes_html, dire
+from app.utils.fiche_arrivant_consignes import TITRE_CONSIGNES, consignes_html, dire
+from app.models.core import RoleUtilisateur
+from app.utils.roles_libelles import libelle_role
 from app.utils import fiche_arrivant_noms as noms
 from app.utils.fiche_arrivant_css import (
     CSS,
@@ -213,7 +215,7 @@ def _build_cs_section(
                 vote += f" — {ag_date}"
 
     html = '<section class="annuaire-section">\n'
-    titre = dire("Conseil syndical", langue)
+    titre = libelle_role(RoleUtilisateur.conseil_syndical, langue)
     html += f'  <div class="sec-titre"><h3>📇 {titre}</h3><span class="muted">{escape(vote)}</span></div>\n'
     html += f'  <div class="bats" style="grid-template-columns: repeat({colonnes}, 1fr)">\n'
     for _, entete, bat_membres in sorted(
@@ -388,7 +390,7 @@ def generer_fiche_arrivant(
     {logo_html(logo_png, size=48, sombre=True)}
     <div class="header-text">
       <div class="header-title">{dire("Bienvenue dans votre résidence !", langue)}</div>
-      <div class="header-sub">{dire("Consignes de la copropriété", langue)}</div>
+      <div class="header-sub">{dire(TITRE_CONSIGNES, langue)}</div>
     </div>
     <div class="header-site">{escape(adresse)}</div>
   </div>

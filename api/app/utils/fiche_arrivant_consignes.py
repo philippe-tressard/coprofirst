@@ -36,6 +36,10 @@ def decouper_titre(titre: str) -> tuple[str, str, str]:
     return "", "", titre
 
 
+#: L'intitulé des consignes : l'en-tête de la fiche et leur section le disent tous deux.
+TITRE_CONSIGNES = "Consignes de la copropriété"
+
+
 def dire(gabarit: str, langue: str, **valeurs: str) -> str:
     """Un texte fixe de la fiche dans la langue choisie à l'impression (#3338) : la section
     `documents` du catalogue, le français tel qu'aujourd'hui. Les valeurs arrivent échappées."""
@@ -79,7 +83,9 @@ def consignes_html(
     """L'habillage dans la langue de la fiche ; les rubriques dans la leur (#3338) — le
     français tant que le conseil n'a pas validé leur anglais, et `lang` le dit."""
     attribut = "" if langue_consignes == langue else f' lang="{langue_consignes}"'
-    html = f'<section>\n  <div class="sec-titre"><h3>📋 {dire("Consignes de la copropriété", langue)}</h3></div>\n'
+    html = (
+        f'<section>\n  <div class="sec-titre"><h3>📋 {dire(TITRE_CONSIGNES, langue)}</h3></div>\n'
+    )
     html += f'  <p class="rappel">{dire(RAPPEL, langue)}</p>\n'
     html += f"<div{attribut}>" + "".join(_build_regle(t, c) for t, c in consignes) + "</div>\n"
     html += "</section>\n"

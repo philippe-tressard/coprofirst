@@ -98,15 +98,20 @@ def test_les_textes_de_la_fiche_suivent_le_glossaire():
 def test_chaque_texte_fixe_de_la_fiche_est_au_catalogue():
     """`formuler` retombe sur le français sans un mot : un texte oublié resterait français."""
     textes = set()
-    for module in (fiche_arrivant, fiche_arrivant_consignes):
-        arbre = ast.parse(open(module.__file__, encoding="utf-8").read())
-        constantes = {
-            n.targets[0].id: n.value.value
-            for n in ast.walk(arbre)
-            if isinstance(n, ast.Assign)
-            and isinstance(n.targets[0], ast.Name)
-            and isinstance(n.value, ast.Constant)
-        }
+    arbres = [
+        ast.parse(open(m.__file__, encoding="utf-8").read())
+        for m in (fiche_arrivant, fiche_arrivant_consignes)
+    ]
+    #  Les constantes des DEUX modules : l'un importe celles de l'autre (`TITRE_CONSIGNES`).
+    constantes = {
+        n.targets[0].id: n.value.value
+        for arbre in arbres
+        for n in ast.walk(arbre)
+        if isinstance(n, ast.Assign)
+        and isinstance(n.targets[0], ast.Name)
+        and isinstance(n.value, ast.Constant)
+    }
+    for arbre in arbres:
         for n in ast.walk(arbre):
             if isinstance(n, ast.Call) and getattr(n.func, "id", None) == "dire" and n.args:
                 premier = n.args[0]
@@ -119,7 +124,7 @@ def test_chaque_texte_fixe_de_la_fiche_est_au_catalogue():
                         textes.add(constantes[branche.id])
     #  Le relevé lui-même doit voir les textes : un analyseur qui ne trouve rien est muet.
     assert {
-        "Conseil syndical",
+        fiche_arrivant_consignes.TITRE_CONSIGNES,
         "Gestionnaire",
         "Contact",
         fiche_arrivant_consignes.RAPPEL,
@@ -224,10 +229,12 @@ ROUTE = "/admin/consignes-arrivant/anglais"
 SAISIE = {"consignes": [c.model_dump() for c in ANGLAIS], "accueil": "Welcome.", "valider": True}
 
 
-def test_un_resident_ne_lit_ni_n_ecrit_l_anglais(moteur):
+def test_un_resident_ne_lit_ni_ne_propose_ni_ne_valide_l_anglais(moteur):
     http, _ = client_http(moteur, RoleUtilisateur.résident)
     assert http.get(ROUTE).status_code == 403
-    assert http.put(ROUTE, json=SAISIE).status_code == 403
+    #  Ni une proposition, ni une validation : les deux gestes sont au conseil.
+    for valider in (False, True):
+        assert http.put(ROUTE, json={**SAISIE, "valider": valider}).status_code == 403
 
 
 @pytest.mark.parametrize("role", [RoleUtilisateur.conseil_syndical, RoleUtilisateur.admin])
