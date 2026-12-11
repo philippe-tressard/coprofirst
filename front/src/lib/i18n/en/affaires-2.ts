@@ -109,6 +109,8 @@ export const AFFAIRES_2: Record<string, string> = {
 	'Qui la lit change : {lecture}. Cela vaut pour toute l’affaire et tout son fil, suites déjà écrites comprises.':
 		'Who reads it changes: {lecture}. This applies to the whole case and its whole thread, including follow-ups already written.',
 	'Changer qui la lit': 'Change who reads it',
+	'Qui la lit : {titre}. {phrase}': 'Who reads it: {titre}. {phrase}',
+	'Qui le lit : {titre}. {phrase}': 'Who reads it: {titre}. {phrase}',
 	'En faire une actualité': 'Make it a news item',
 	'En faire une affaire suivie': 'Make it a tracked case',
 	'Aucune affaire liée ne peut être fusionnée avec celle-ci.':

@@ -182,6 +182,10 @@ GLOSSAIRE_HORS_NOTION: dict[str, str] = {
     "pouvoir envoyer (sécurité d'un compte, message au syndic, préavis avant effacement).": (
         "le verbe « pouvoir », pas un pouvoir d'AG (#3344, 11/12/2026)"
     ),
+    #  La pastille « qui la lit » nomme « Bailleurs » les mandataires (#1311) : la notion est
+    #  « letting agent », pas le copropriétaire bailleur (#3349, 11/12/2026).
+    "Bailleurs": "les mandataires de la pastille de lecture, pas des bailleurs (#3349)",
+    "Bailleurs (mandataires)": "les mandataires de la pastille de lecture (#3349)",
 }
 
 
@@ -226,7 +230,11 @@ def test_aucune_traduction_retiree():
 
 
 def test_les_exceptions_au_glossaire_servent_encore():
-    phrases = {m.francais for m in messages_api.catalogue().messages}
+    phrases = {
+        m.francais
+        for section in messages_api.SECTIONS
+        for m in messages_api.catalogue(section).messages
+    }
     assert set(GLOSSAIRE_HORS_NOTION) <= phrases
     assert set(RETIREES_HORS_NOTION) <= {fr for fr, _ in _paires()}
 

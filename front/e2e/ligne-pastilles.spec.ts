@@ -11,7 +11,8 @@
  *  affaire (API simulée, compte CS) et leurs lignes comparées.
  */
 import type { Page } from '@playwright/test';
-import { expect, simulerApi, test } from './aides';
+import { MEMBRE_CS, expect, simulerApi, test } from './aides';
+import { simulerAnglais } from './anglais';
 import { lectureServie } from './apercus-lecture';
 
 const LIGNE = {
@@ -206,6 +207,37 @@ for (const [route, carte, auteur] of [
 		expect(ligne.endsWith('✨'), `✨ ferme la ligne : « ${ligne} »`).toBe(true);
 		if (auteur) expect(ligne).toContain(auteur);
 		else expect(ligne).not.toContain('✍️');
+	});
+}
+
+/*
+ *  **La pastille se lit dans la langue du lecteur** (#3349) : le serveur la sert déjà
+ *  traduite (`api/tests/test_lecture_pastille_anglaise.py`) ; l'écran n'en traduit que la
+ *  phrase qui l'introduit — « Qui la lit » pour une annonce, « Qui le lit » pour un
+ *  sondage. Elle restait en français, collée à la pastille anglaise.
+ */
+const LECTURE_ANGLAISE = {
+	...(CIBLAGE.lecture as Record<string, unknown>),
+	court: 'Tenants',
+	titre: 'Tenants · scope only',
+	phrase: 'Read by tenants, in the scope only.',
+	exclus: 'Not owner-occupiers, nor landlords.',
+};
+for (const [route, carte] of [
+	['/annonces', '.carte-liste'],
+	['/sondages', '.sondage-card'],
+] as const) {
+	test(`${route} : la pastille s'annonce en anglais au lecteur anglais`, async ({ page }) => {
+		await simulerAnglais(page, MEMBRE_CS, (chemin) => {
+			const liste = COMMUNAUTE[chemin] as Record<string, unknown>[] | undefined;
+			return liste?.map((o) => ({ ...o, lecture: LECTURE_ANGLAISE }));
+		});
+		await page.goto(route);
+		const bulle = page.locator(`${carte} .pastille-lecture [aria-label]`).first();
+		await expect(bulle).toHaveAttribute(
+			'aria-label',
+			'Who reads it: Tenants · scope only. Read by tenants, in the scope only.',
+		);
 	});
 }
 

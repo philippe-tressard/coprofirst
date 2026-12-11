@@ -36,5 +36,6 @@ def test_la_reponse_simulee_est_celle_du_serveur(r):
         public_cible=s.get("public_cible") or [],
         perimetre_restreint=r["perimetre_restreint"],
         reserve_perimetre=bool(s.get("reserve_perimetre")),
+        langue="fr",
     )
     assert r["apercu"] == attendu.model_dump()

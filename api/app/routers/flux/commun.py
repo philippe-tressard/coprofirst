@@ -30,6 +30,7 @@ from app.utils.noms import nom_auteur
 from app.utils.categories_ticket import libelle_categorie, ticket_urgent
 from app.utils.fichiers import est_image
 from app.utils.echeance_affaire import echeance
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.lecture_pastille.objets import lecture_du_ticket
 from app.utils.perimetres.libelles import perimetre_badge
 from app.utils.nature_affaire import natures
@@ -51,6 +52,8 @@ class ContexteFlux:
     user: Utilisateur
     now: datetime
     since: datetime
+    #: La langue du lecteur, où se dit la pastille « qui la lit » (#3349).
+    langue: str = LANGUE_PAR_DEFAUT
 
 
 # ── Périmètres ───────────────────────────────────────────────────────────────
@@ -127,7 +130,7 @@ CHAMPS_PASTILLES = (
 )
 
 
-def pastilles_affaire(ticket) -> dict:
+def pastilles_affaire(ticket, langue: str = LANGUE_PAR_DEFAUT) -> dict:
     """La ligne de pastilles d'une affaire, pour le fil (27/09/2026).
 
     Arbitré à l'écran : la carte d'une affaire fait la norme, et le fil rend la
@@ -150,7 +153,7 @@ def pastilles_affaire(ticket) -> dict:
     rendu["echeance"] = echeance(ticket)
     #  👁 QUI LA LIT — la pastille de la ligne, servie (#2633) : elle dépend de
     #  l'arbre des périmètres, que `TicketRead` seul ne lit pas.
-    rendu["lecture"] = lecture_du_ticket(ticket).model_dump()
+    rendu["lecture"] = lecture_du_ticket(ticket, langue=langue).model_dump()
     #  🔹 Le lieu de la ligne, servi comme sur la carte (`perimetre_badge`, #2633).
     rendu["perimetre_libelle"] = perimetre_badge(rendu.get("perimetre_cible") or [])
     return rendu

@@ -52,6 +52,7 @@ from app.utils.archivage import est_archivable, perime_le
 from app.utils.lecture import lire_objet
 from app.utils.corrections_texte import expliciter_ancienne
 from app.utils.frequence_contrat import frequence_libelle
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.lecture_pastille.objets import destinataires_par_etat, lecture_du_ticket
 from app.utils.photos import parse_photos
 from .lecture_groupee import LectureGroupee, lecture_groupee
@@ -218,13 +219,17 @@ def ticket_read(
     lecteur: Utilisateur | None = None,
     *,
     groupe: LectureGroupee | None = None,
+    langue: str = LANGUE_PAR_DEFAUT,
 ) -> TicketRead:
     """`lecteur` : à qui l'on répond. Sans lui, aucune affaire liée n'est rendue
     — un lien ne doit rien révéler à qui on ne sait pas (#1342).
 
     `groupe` : ce qui se lit autour des affaires d'une LISTE, lu une fois pour
     toutes (`lecture_groupee`, #1838). Sans lui, l'affaire seule passe par le
-    même chemin — une seule écriture de chaque lecture."""
+    même chemin — une seule écriture de chaque lecture.
+
+    `langue` : celle du lecteur, où se dit la pastille « qui la lit » (#3349) — une
+    route passe `langue_de_la_requete`."""
     groupe = groupe or lecture_groupee(session, [ticket])
     auteur = ou_rien(session, Utilisateur, ticket.auteur_id)
     #  🔴 LE BÂTIMENT DU DEMANDEUR, ET RIEN D'AUTRE (#653, 30/08/2026).
@@ -305,7 +310,7 @@ def ticket_read(
         #  Ce que les deux clients affichent sans le recalculer (#2508) : le lieu
         #  lisible, et les gestes de CE lecteur — `auth/gestes_affaire`.
         perimetre_libelle=perimetre_badge(perimetres),
-        lecture=lecture_du_ticket(ticket),
+        lecture=lecture_du_ticket(ticket, langue=langue),
         destinataires_par_etat=destinataires_par_etat(ticket),
         agenda_propose=agenda_propose(ticket),
         **gestes_servis(ticket, lecteur),

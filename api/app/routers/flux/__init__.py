@@ -72,8 +72,9 @@ from datetime import date, timedelta
 from typing import Annotated, Optional
 from app.utils.masquage import auteurs_masques, garder
 from app.utils import horloge
+from app.utils.langue import langue_de_la_requete
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlmodel import Session, select
 
 from app.auth.deps import lecteur_du_compte, require_admin
@@ -133,6 +134,7 @@ def get_flux(
     ] = None,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(lecteur_du_compte),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Le fil — ou, avec `du` et `au`, celui d'une période, chaque carte à son jour (#2834)."""
     bornes = periode.valider(du, au)
@@ -142,6 +144,7 @@ def get_flux(
         user=user,
         now=now,
         since=now - timedelta(days=_FENETRE_JOURS),
+        langue=langue_de_la_requete(request),
     )
 
     items: list[FluxItem] = []

@@ -16,13 +16,14 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
 from app.auth.deps import get_current_user
 from app.models.core import Utilisateur
 from app.utils.lecture_pastille.modele import ApercuLecture
 from app.utils.lecture_pastille.objets import perimetre_restreint_de
+from app.utils.langue import langue_de_la_requete
 from app.utils.lecture_pastille.regle import apercu_de
 
 router = APIRouter(prefix="/lectures", tags=["lectures"])
@@ -48,6 +49,7 @@ class ApercuLectureEntree(BaseModel):
 def apercu_lecture(
     corps: ApercuLectureEntree,
     _: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ) -> ApercuLecture:
     """Qui lirait cette saisie — la règle de l'objet enregistré, sur ce qu'elle dit."""
     return apercu_de(
@@ -57,4 +59,6 @@ def apercu_lecture(
         public_cible=corps.public_cible,
         perimetre_restreint=perimetre_restreint_de(corps.perimetre_cible),
         reserve_perimetre=corps.reserve_perimetre,
+        #  La langue de l'affaire servie : `changementDeLecture` compare les deux titres.
+        langue=langue_de_la_requete(request),
     )
