@@ -208,7 +208,7 @@ export const RESIDENCE: Record<string, string> = {
 	'Conseil Syndical': "Co-owners' Council",
 	'Voté en AG {annee}': 'Elected at the {annee} general meeting',
 	'Groupe WhatsApp copropriété': 'Co-owned building WhatsApp group',
-	'Aucun membre CS enregistré.': 'No council members registered.',
+	'Aucun membre CS enregistré.': "No co-owners' council members registered.",
 	'Sans bâtiment': 'No block',
 	'Espace client': 'Client portal',
 	'Aucun contact syndic enregistré.': 'No managing agent contacts registered.',

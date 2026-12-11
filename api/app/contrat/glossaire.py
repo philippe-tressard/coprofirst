@@ -5,7 +5,8 @@ Le glossaire vit dans `app/utils/glossaire.TERMES` ; ce module le publie dans
 (`scripts/ci/lib-contrat-version.sh`), et en fait la réponse de `GET /glossaire`
 (`routers/langue`). Sa version se calcule par la même porte que celle des constantes
 (`constantes_clients.juger_reference`) : un terme ajouté ou reformulé → mineure ; un
-terme retiré → majeure, annoncé dans `RETRAITS_TERMES`, sinon refusé.
+terme retiré → majeure, annoncé dans `RETRAITS_TERMES`, sinon refusé. Les champs
+facultatifs d'un terme (`court`, `note`, `retirees`, #3344) ne partent que s'ils existent.
 
 - `python scripts/ci/exporter_openapi.py --ecrire-constantes` écrit la référence, avec
   celle des constantes.
@@ -28,9 +29,20 @@ FORMAT = 1
 RETRAITS_TERMES: dict[str, tuple[str, str]] = {}
 
 
+def _publie(terme) -> dict:
+    """Un terme tel qu'il part : les champs facultatifs (`court`, `note`, `retirees`,
+    #3344) seulement quand ils existent — jamais `null`, dont le passage à un texte
+    serait un changement de forme (`constantes_clients.compatible`), donc une majeure."""
+    return {
+        champ: list(valeur) if isinstance(valeur, tuple) else valeur
+        for champ, valeur in dataclasses.asdict(terme).items()
+        if valeur not in (None, ())
+    }
+
+
 def lire() -> dict:
     """Les termes, par clé triée, tels qu'ils se publient."""
-    return {cle: dataclasses.asdict(TERMES[cle]) for cle in sorted(TERMES)}
+    return {cle: _publie(TERMES[cle]) for cle in sorted(TERMES)}
 
 
 def juger(ecrire: bool = False) -> list[str]:

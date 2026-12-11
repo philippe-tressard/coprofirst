@@ -43,7 +43,7 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'Impossible d’afficher l’historique': 'Could not display the history',
 	'Aucun compte rendu validé': 'No approved minutes',
 	'Les comptes rendus validés des points CS / Syndic se rangent ici, avec leur PDF.':
-		'Approved minutes of council / managing agent meetings are kept here, with their PDF.',
+		"Approved minutes of co-owners' council / managing agent meetings are kept here, with their PDF.",
 	'validé le {date}': 'approved on {date}',
 	Entreprise: 'Company',
 	'Chef de chantier': 'Site manager',
@@ -56,7 +56,7 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'Suivi des affaires': 'Case tracking',
 	'Synthèse prestataires': 'Contractor overview',
 	'Renouvellement contrats & audits': 'Contract & audit renewals',
-	'Reporting CS — {vue}': 'Council reporting — {vue}',
+	'Reporting CS — {vue}': "Co-owners' council reporting — {vue}",
 	'Erreur chargement reporting': 'Error loading the reporting',
 	'📌 Suivi des affaires': '📌 Case tracking',
 	'🏢 Prestataires': '🏢 Contractors',
@@ -74,7 +74,7 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'{n} affaires sans compte rendu seront listées comme non traitées.':
 		'{n} cases without minutes will be listed as not dealt with.',
 	'Le compte rendu part aux présents du conseil et du syndic pour validation ; sans réponse de tous, il sera validé dans 7 jours.':
-		'The minutes go to the council and managing agent attendees for approval; without a response from everyone, they will be approved in 7 days.',
+		"The minutes go to the co-owners' council and managing agent attendees for approval; without a response from everyone, they will be approved in 7 days.",
 	'Impossible de terminer le point': 'Could not end the meeting',
 	'Abandonner le point': 'Abandon the meeting',
 	'Le point et les comptes rendus déjà saisis seront effacés.':
@@ -83,7 +83,7 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'Impossible d’abandonner le point': 'Could not abandon the meeting',
 	'Chargement du point…': 'Loading the meeting…',
 	'Impossible d’afficher le point CS / Syndic':
-		'Could not display the council / managing agent meeting',
+		"Could not display the co-owners' council / managing agent meeting",
 	'Corriger le quand, le où et le qui': 'Correct the when, where and who',
 	'Repris du point de {heure}, ouvert il y a moins de deux heures : même réunion, à corriger si besoin.':
 		'Carried over from the {heure} meeting, opened less than two hours ago: same meeting, correct it if needed.',
@@ -93,7 +93,7 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'Ouvrir un nouveau point': 'Open a new meeting',
 	'Pendant une réunion avec le syndic, prenez le compte rendu en direct, affaire par affaire.':
 		'During a meeting with the managing agent, take the minutes live, case by case.',
-	'Ouvrir un point CS / Syndic': 'Open a council / managing agent meeting',
+	'Ouvrir un point CS / Syndic': "Open a co-owners' council / managing agent meeting",
 	'Envoyer la relance au syndic pour {n} affaire(s) ?':
 		'Send the reminder to the managing agent for {n} case(s)?',
 	'✅ Relance envoyée à {destinataire}': '✅ Reminder sent to {destinataire}',
@@ -142,7 +142,7 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'Renvoi impossible': 'Could not resend',
 	'Valider le compte rendu': 'Approve the minutes',
 	'Le compte rendu sera validé en l’état : chaque affaire abordée reçoit le sien, et le fil l’annonce au conseil et au syndic.':
-		'The minutes will be approved as they stand: each case discussed receives its own, and the thread announces it to the council and the managing agent.',
+		"The minutes will be approved as they stand: each case discussed receives its own, and the thread announces it to the co-owners' council and the managing agent.",
 	'Compte rendu validé': 'Minutes approved',
 	'Validation impossible': 'Could not approve',
 	'Valider pour {nom}': 'Approve on behalf of {nom}',
@@ -185,11 +185,11 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'Contrats en préavis': 'Contracts in their notice period',
 	'Échéances contrats en {annee}': 'Contract deadlines in {annee}',
 	'Audits à (re)planifier': 'Audits to (re)schedule',
-	'🔍 Diagnostics et Contrôles Réglementaires': '🔍 Surveys and regulatory inspections',
+	'🔍 Diagnostics et Contrôles Réglementaires': '🔍 Property reports and regulatory inspections',
 	'Échéances issues de Résidence / Diagnostics et Contrôles Réglementaires, calculées depuis le dernier rapport + fréquence légale.':
-		'Deadlines taken from Residence / Surveys and regulatory inspections, calculated from the last report + legal frequency.',
-	'Aucun diagnostic applicable': 'No applicable survey',
-	'Tous les diagnostics sont non applicables.': 'None of the surveys apply.',
+		'Deadlines taken from Residence / Property reports and regulatory inspections, calculated from the last report + legal frequency.',
+	'Aucun diagnostic applicable': 'No applicable property report',
+	'Tous les diagnostics sont non applicables.': 'None of the property reports apply.',
 	'{n} audit': '{n} audit',
 	'{n} audits': '{n} audits',
 	'Prochaine échéance': 'Next deadline',
@@ -197,10 +197,10 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'À faire en {annee}': 'Due in {annee}',
 	Permanent: 'Permanent',
 	'Diagnostics à validité permanente (sauf si révision nécessaire).':
-		'Surveys with permanent validity (unless a revision is needed).',
+		'Property reports with permanent validity (unless a revision is needed).',
 	'Sans échéance calculable': 'No calculable deadline',
 	'Diagnostics sans rapport initial ou sans fréquence définie.':
-		'Surveys without an initial report or without a set frequency.',
+		'Property reports without an initial report or without a set frequency.',
 	'Aucun rapport': 'No report',
 	'À planifier': 'To schedule',
 	'📋 Contrats prestataires': '📋 Contractor contracts',
@@ -256,7 +256,7 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'Lien inconnu ou remplacé par un envoi plus récent':
 		'Unknown link, or replaced by a more recent one',
 	'Compte rendu à valider': 'Minutes to approve',
-	'Compte rendu du point CS / Syndic': 'Minutes of the council / managing agent meeting',
+	'Compte rendu du point CS / Syndic': "Minutes of the co-owners' council / managing agent meeting",
 	'Ce lien ne mène à aucun compte rendu': 'This link does not lead to any minutes',
 	'Présents : {noms}': 'Attendees: {noms}',
 	'Révision {n} du compte rendu.': 'Revision {n} of the minutes.',

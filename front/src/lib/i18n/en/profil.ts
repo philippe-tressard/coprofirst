@@ -85,13 +85,13 @@ export const PROFIL: Record<string, string> = {
 	'Adresse expéditeur{tiret}messages qui APPELLENT une réponse':
 		'Sender address{tiret}messages that CALL FOR a reply',
 	"Employée dès qu'on attend quelque chose du destinataire : affaire au syndic, relance, demande d'accès, annonce de hall. Une adresse qui s'annonce « ne répondez pas » décourage la réponse qu'on sollicite.":
-		'Used whenever something is expected from the recipient: case sent to the managing agent, reminder, access request, lobby notice. An address that says “do not reply” discourages the reply being asked for.',
+		'Used whenever something is expected from the recipient: case sent to the managing agent, reminder, access request, hall notice. An address that says “do not reply” discourages the reply being asked for.',
 	Vide: 'Empty',
 	" : tout part de l'adresse ci-dessus, comme avant.":
 		': everything is sent from the address above, as before.',
 	'Adresse des affaires{tiret}expédition ET réponses': 'Case address{tiret}sending AND replies',
 	"Un courriel d'affaire (au syndic, au conseil) part de cette adresse, et la réponse y revient : elle se rattache à l'affaire par son numéro « Affaire #TK-… » dans l'objet. La boîte qui la reçoit doit être celle de la":
-		'A case email (to the managing agent, to the council) is sent from this address, and the reply comes back to it: it is linked to the case by its number “Affaire #TK-…” in the subject. The mailbox that receives it must be the one set in',
+		"A case email (to the managing agent, to the co-owners' council) is sent from this address, and the reply comes back to it: it is linked to the case by its number “Affaire #TK-…” in the subject. The mailbox that receives it must be the one set in",
 	'Réception des réponses': 'Reply collection',
 	'ci-dessous (un alias qui y aboutit convient).': 'below (an alias that delivers to it will do).',
 	" : l'adresse des messages qui appellent une réponse.":
@@ -119,7 +119,7 @@ export const PROFIL: Record<string, string> = {
 	'Messages relevés': 'Collected messages',
 	'Ce que la relève a fait de chaque message{tiret}ajouté à une affaire, refusé ou ignoré, et pourquoi{tiret}se lit dans':
 		'What the collection did with each message{tiret}added to a case, refused or ignored, and why{tiret}can be read in',
-	'Espace CS › Courriels affaires': 'Council area › Case emails',
+	'Espace CS › Courriels affaires': "Co-owners' council area › Case emails",
 	'Le nombre de messages affichés se règle ci-dessus.':
 		'The number of messages shown is set above.',
 	'Signature des e-mails': 'Email signature',
@@ -246,5 +246,5 @@ export const PROFIL: Record<string, string> = {
 	"Notifications dans l'application": 'In-app notifications',
 	'— Le conseil syndical de la résidence': "— The residence's co-owners' council",
 	"Actions d'accueil envoyées (bienvenue, consignes, demandes syndic/CS).":
-		'Welcome actions sent (welcome, instructions, managing agent/council requests).',
+		"Welcome actions sent (welcome, instructions, managing agent/co-owners' council requests).",
 };

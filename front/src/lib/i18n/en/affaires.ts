@@ -77,8 +77,9 @@ export const AFFAIRES: Record<string, string> = {
 	'Modification impossible': 'Change not possible',
 	'PDF indisponible': 'PDF unavailable',
 	'Comptes rendus': 'Minutes',
-	'Dernier point CS / Syndic le {date}': 'Last council / managing agent meeting on {date}',
-	'Point CS / Syndic du {date}': 'Council / managing agent meeting of {date}',
+	'Dernier point CS / Syndic le {date}':
+		"Last co-owners' council / managing agent meeting on {date}",
+	'Point CS / Syndic du {date}': "Co-owners' council / managing agent meeting of {date}",
 	'Compte rendu du point (PDF)': 'Meeting minutes (PDF)',
 	'Rendre ce compte rendu lisible de qui lit l’affaire':
 		'Make these minutes readable by whoever reads the case',
@@ -121,17 +122,17 @@ export const AFFAIRES: Record<string, string> = {
 		'. Their follow-ups will join {numero} in chronological order, they will be closed at the same time ({etat}), and the closing summary will cover them all. A merge cannot be undone.',
 	'Impossible : {motif}.': 'Not possible: {motif}.',
 	'Indisponible : une actualité réservée ne peut pas être affichée dans un hall.':
-		'Unavailable: a restricted news item cannot be displayed in a lobby.',
+		'Unavailable: a restricted news item cannot be displayed in a hall.',
 	"Génère l'affiche PDF à afficher dans le hall et l'envoie au CS du périmètre":
-		'Generates the PDF notice to display in the lobby and sends it to the council of the scope',
-	'Créer une annonce Hall': 'Create a lobby notice',
+		"Generates the PDF notice to display in the hall and sends it to the co-owners' council of the scope",
+	'Créer une annonce Hall': 'Create a hall notice',
 	"L'affiche de hall est indisponible sur une actualité réservée":
-		'The lobby notice is unavailable for a news item restricted',
+		'The hall notice is unavailable for a news item restricted',
 	"au périmètre ou au conseil syndical : une affiche est punaisée dans un hall et lue par n'importe qui, sans connexion.":
-		"to the scope or to the co-owners' council: a notice is pinned up in a lobby and read by anyone, without signing in.",
+		"to the scope or to the co-owners' council: a notice is pinned up in a hall and read by anyone, without signing in.",
 	"Une affiche PDF sera générée à partir du titre, du contenu, du périmètre et de l'image de cette actualité, puis envoyée aux membres du CS du périmètre. Elle sera consultable dans":
-		'A PDF notice will be generated from the title, content, scope and image of this news item, then sent to the council members of the scope. It will be available in',
-	'Annonces Hall': 'Lobby notices',
+		"A PDF notice will be generated from the title, content, scope and image of this news item, then sent to the co-owners' council members of the scope. It will be available in",
+	'Annonces Hall': 'Hall notices',
 	'Le {date}': 'On {date}',
 	'Prévu :': 'Planned:',
 	'Supprimer ce message ? Il disparaît aussi de l’Historique.':
