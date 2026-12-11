@@ -1472,6 +1472,10 @@
     "whatsapp_api_url_non_configure": {
       "fr": "whatsapp_api_url non configuré.",
       "en": "whatsapp_api_url not set up."
+    },
+    "la_version_anglaise_doit_compter_autant_de_rubriques": {
+      "fr": "La version anglaise doit compter autant de rubriques que la française",
+      "en": "The English version must have as many sections as the French one"
     }
   },
   "textes": {
@@ -1619,7 +1623,11 @@
     "Évolution": "Change",
     "Événement": "Event",
     "Aucun": "None",
-    "Plusieurs bâtiments": "Several blocks"
+    "Plusieurs bâtiments": "Several blocks",
+    "M.": "Mr",
+    "Mlle": "Miss",
+    "Mme": "Mrs",
+    "de la copropriété": "of the co-owned building"
   },
   "notifications": {
     "a_traiter_sous_delai_traitement_jours_jours_au_plus": {
@@ -2058,6 +2066,90 @@
     "aucune_affaire_ouverte": {
       "fr": "Aucune affaire ouverte.",
       "en": "No open cases."
+    },
+    "fiche_batiment_non_precise": {
+      "fr": "Bâtiment non précisé",
+      "en": "Block not specified"
+    },
+    "fiche_bienvenue_chez_vous": {
+      "fr": "Bienvenue chez vous",
+      "en": "Welcome home"
+    },
+    "fiche_bienvenue_nom": {
+      "fr": "Bienvenue — {nom}",
+      "en": "Welcome — {nom}"
+    },
+    "fiche_bienvenue_residence": {
+      "fr": "Bienvenue dans votre résidence !",
+      "en": "Welcome to your residence!"
+    },
+    "fiche_bonjour": {
+      "fr": "Bonjour et bienvenue&nbsp;!",
+      "en": "Hello and welcome!"
+    },
+    "fiche_consignes": {
+      "fr": "Consignes de la copropriété",
+      "en": "Co-owned building guidelines"
+    },
+    "fiche_contact": {
+      "fr": "Contact",
+      "en": "Contact"
+    },
+    "fiche_espace_en_ligne": {
+      "fr": "Votre espace en ligne",
+      "en": "Your online space"
+    },
+    "fiche_gestionnaire": {
+      "fr": "Gestionnaire",
+      "en": "Property manager"
+    },
+    "fiche_gestionnaire_site": {
+      "fr": "Gestionnaire du site",
+      "en": "Site manager"
+    },
+    "fiche_infos_temps_reel": {
+      "fr": "Infos en temps réel",
+      "en": "Real-time news"
+    },
+    "fiche_inscription": {
+      "fr": "Inscription → Validation par le CS → C'est prêt !",
+      "en": "Sign up → Approval by the co-owners' council → You're all set!"
+    },
+    "fiche_interlocuteur_principal": {
+      "fr": "Interlocuteur principal",
+      "en": "Main contact"
+    },
+    "fiche_lien_whatsapp": {
+      "fr": "Demandez le lien au CS de votre bâtiment.",
+      "en": "Ask the co-owners' council of your block for the link."
+    },
+    "fiche_note_reglement": {
+      "fr": "Ce document est un résumé. Le règlement complet est disponible sur <strong>{adresse}</strong> → Résidence.",
+      "en": "This document is a summary. The full rules are available at <strong>{adresse}</strong> → Residence."
+    },
+    "fiche_president": {
+      "fr": "Président",
+      "en": "Chair"
+    },
+    "fiche_qr_extranet": {
+      "fr": "QR Extranet",
+      "en": "Extranet QR code"
+    },
+    "fiche_rappel": {
+      "fr": "À la demande du Conseil syndical, il est rappelé à Mesdames et Messieurs les résidents que les dispositions du règlement de copropriété relatives aux parties communes et à la vie collective doivent être respectées par tous et notamment ce qui suit.",
+      "en": "At the request of the co-owners' council, residents are reminded that the provisions of the co-ownership rules on the common parts and community life must be respected by everyone, in particular the following."
+    },
+    "fiche_syndic": {
+      "fr": "Syndic",
+      "en": "Managing agent"
+    },
+    "fiche_vote_ag": {
+      "fr": "Voté en AG {annee}",
+      "en": "Elected at the {annee} general meeting"
+    },
+    "fiche_whatsapp": {
+      "fr": "WhatsApp de la Copro",
+      "en": "The building's WhatsApp"
     }
   }
 }

@@ -49,7 +49,7 @@ import tempfile
 #: (relevé de clôture de la carte #1571, 30/10/2026 — aucune dette à solder).
 #: 6 → 5 le 05/11/2026 (#2522) : le bloc d'imports `admin/annuaire` ↔ `admin/profils`
 #: a cessé d'être identique quand l'annuaire a pris ses règles de saisie.
-PLAFOND_CLONES = 5
+PLAFOND_CLONES = 4
 
 RACINE = pathlib.Path(__file__).resolve().parents[2]
 
