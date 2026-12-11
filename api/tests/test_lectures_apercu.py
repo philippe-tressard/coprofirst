@@ -108,3 +108,25 @@ def test_les_destinataires_par_etat_d_une_etude():
     assert par_etat["ouvert"] == ["conseil_syndical"]
     assert par_etat["en_ag"] == ["copropriétaires_occupants", "bailleurs"]
     assert destinataires_par_etat(Ticket(categorie="actualite", statut="publie")) is None
+
+
+def test_une_affaire_servie_en_anglais_dit_sa_pastille_en_anglais(moteur):
+    """#3349 : la langue du compte, partout où la pastille est servie."""
+    saisie = {"categorie": "panne", "perimetre_cible": ["bat:1"]}
+    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical, langue="en")
+    cree = http.post("/tickets", json={"titre": "Fuite", "description": "Au plafond.", **saisie})
+    assert cree.status_code in (200, 201), cree.text
+    attendu = cree.json()["lecture"]
+    assert attendu["phrase"].startswith("Read by"), attendu["phrase"]
+    assert http.get(f"/tickets/{cree.json()['id']}").json()["lecture"] == attendu
+    assert any(t["lecture"] == attendu for t in http.get("/tickets").json())
+    apercu = http.post("/lectures/apercu", json=saisie | {"statut": cree.json()["statut"]})
+    assert apercu.json()["lecture"] == attendu, "l'aperçu change de langue"
+    fil = http.get("/flux").json()
+    cartes = fil["items"] if isinstance(fil, dict) else fil
+    lues = [
+        c["meta"]["affaire"]["lecture"]
+        for c in cartes
+        if (c.get("meta") or {}).get("ticket_id") == cree.json()["id"]
+    ]
+    assert lues and all(lu == attendu for lu in lues), "le fil sert la pastille en français"

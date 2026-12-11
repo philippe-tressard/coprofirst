@@ -9,8 +9,9 @@ Trois bouts :
 1. la règle : sur chaque cas de `tests/donnees/lecture_pastille.json`, l'anglais ne garde
    aucun mot français, et ne change rien à ce qui n'est pas du texte ;
 2. le catalogue : chaque libellé du vocabulaire a son anglais ;
-3. les routes : chaque route qui SERT une pastille lit la langue de la requête — et une
-   affaire servie à un compte en anglais la dit en anglais, aperçu et fil compris.
+3. les routes : chaque route qui SERT une pastille lit la langue de la requête. Le
+   parcours d'un compte anglais (affaire, liste, aperçu, fil) est dans
+   `test_lectures_apercu.py`, qui a sa base : ce fichier-ci est un balayage, joué sans.
 """
 
 from __future__ import annotations
@@ -22,13 +23,11 @@ import typing
 import pytest
 from pydantic import BaseModel
 
-from app.models.core import RoleUtilisateur
 from app.utils import messages_api
 from app.utils.lecture_pastille import vocabulaire
 from app.utils.lecture_pastille.modele import Lecture
 from app.utils.lecture_pastille.objets import lecture_du_ciblage, lecture_du_ticket
 from app.utils.lecture_pastille.regle import lecture_de
-from tests.aides_http import base_http, client_http
 from tests.aides_lecture_pastille import CAS, objet_et_regle_du_cas
 from tests.aides_sources import routes_declarees
 
@@ -106,27 +105,3 @@ def test_chaque_route_qui_sert_une_pastille_lit_la_langue_de_la_requete():
         if "langue_de_la_requete" not in inspect.getsource(r.endpoint)
     )
     assert not fautives, "la pastille servie en français à tous :\n" + "\n".join(fautives)
-
-
-def test_une_affaire_servie_en_anglais_dit_sa_pastille_en_anglais():
-    saisie = {"categorie": "panne", "perimetre_cible": ["bat:1"]}
-    with base_http() as moteur:
-        http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical, langue="en")
-        cree = http.post(
-            "/tickets", json={"titre": "Fuite", "description": "Au plafond.", **saisie}
-        )
-        assert cree.status_code in (200, 201), cree.text
-        attendu = cree.json()["lecture"]
-        assert not FRANCAIS.search(attendu["phrase"]), attendu["phrase"]
-        assert http.get(f"/tickets/{cree.json()['id']}").json()["lecture"] == attendu
-        assert any(t["lecture"] == attendu for t in http.get("/tickets").json())
-        apercu = http.post("/lectures/apercu", json=saisie | {"statut": cree.json()["statut"]})
-        assert apercu.json()["lecture"] == attendu, "l'aperçu change de langue"
-        fil = http.get("/flux").json()
-        cartes = fil["items"] if isinstance(fil, dict) else fil
-        lues = [
-            c["meta"]["affaire"]["lecture"]
-            for c in cartes
-            if (c.get("meta") or {}).get("ticket_id") == cree.json()["id"]
-        ]
-        assert lues and all(lu == attendu for lu in lues), "le fil sert la pastille en français"
