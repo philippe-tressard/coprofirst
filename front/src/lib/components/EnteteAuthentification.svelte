@@ -23,12 +23,15 @@
 	export let titre: string | undefined = undefined;
 	/** La phrase sous le titre ; vide, elle ne se rend pas. */
 	export let sousTitre = '';
+	/** Sa langue, quand elle n'est pas celle de l'interface : un texte que la copropriété
+	 *  a écrit reste dans la sienne, et le dit (#3354). */
+	export let langueSousTitre: string | undefined = undefined;
 </script>
 
 <div class="auth-header">
 	<span class="auth-logo"><LogoResidence taille={48} /></span>
 	<h1>{titre ?? $siteNomStore}</h1>
-	{#if sousTitre}<p>{sousTitre}</p>{/if}
+	{#if sousTitre}<p lang={langueSousTitre}>{sousTitre}</p>{/if}
 </div>
 
 <style>

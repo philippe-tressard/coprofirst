@@ -51,7 +51,7 @@ from pathlib import Path
 from sqlmodel import Session
 
 from app import contexte
-from app.utils import manuel_pdf_cache
+from app.utils import manuel_pdf_cache, sous_titre_connexion
 from app.utils.config_site import config_site
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.liens import adresse_du_site, nom_site
@@ -255,12 +255,13 @@ def identite_du_manuel(session: Session) -> dict:
 
     Le sous-titre est celui d'Admin › Présentation › Connexion et pied de page ; il était écrit en dur (08/10/2026).
     """
-    cfg = config_site(session, "login_sous_titre")
+    cfg = config_site(session, sous_titre_connexion.CLE)
     return {
         "site_nom": nom_site(cfg.get("site_nom")),
         "site_url": adresse_du_site(),
         "logo_png": logo_televerse_png(session, "sombre"),  # page de garde bleu marine
-        "sous_titre": (cfg.get("login_sous_titre") or "").strip(),
+        #  Le réglage, absent ou non : la garde le dit dans la langue du manuel (#3354).
+        "sous_titre": sous_titre_connexion.reglage(cfg.get(sous_titre_connexion.CLE)),
         "palette": cfg.get(CLE_PALETTE),  # les couleurs de la copropriété (#2819)
     }
 

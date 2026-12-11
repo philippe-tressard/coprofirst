@@ -113,6 +113,35 @@ test.describe('Un compte qui a choisi l’anglais', () => {
 		await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 	});
 
+	//  Le sous-titre de la connexion (#3354) : le texte du produit, que le seed pose, se
+	//  traduit ; celui que la copropriété a réécrit reste en français, et le dit. Le fait
+	//  vient de l'API (`login_sous_titre_reecrit`), jamais d'une comparaison dans l'écran.
+	for (const [reecrit, attendu, lang] of [
+		['0', 'Your residence’s online space', null],
+		['1', 'Résidence des Tilleuls', 'fr'],
+	] as const) {
+		test(`voit le sous-titre ${reecrit === '1' ? 'réécrit en français' : 'du produit en anglais'}`, async ({
+			page,
+		}) => {
+			await simulerApi(page, (chemin) => {
+				if (chemin === '/api/langue') return LANGUE_ANGLAISE;
+				if (chemin === '/api/config')
+					return {
+						login_sous_titre:
+							reecrit === '1' ? 'Résidence des Tilleuls' : 'Votre espace numérique de résidence',
+						login_sous_titre_reecrit: reecrit,
+					};
+				return undefined;
+			});
+			await page.goto('/auth/connexion');
+			await attendreHydratation(page);
+			const sousTitre = page.locator('.auth-header p');
+			await expect(sousTitre).toHaveText(attendu);
+			if (lang) await expect(sousTitre).toHaveAttribute('lang', lang);
+			else await expect(sousTitre).not.toHaveAttribute('lang');
+		});
+	}
+
 	test('voit l’habillage et le réglage en anglais', async ({ page }) => {
 		await simulerAnglais(page);
 		await page.goto('/profil');

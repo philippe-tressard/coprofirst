@@ -60,6 +60,7 @@ from app.seed.equipements import EQUIPEMENTS
 from app.seed.emails import EMAIL_TEMPLATES, INTENTIONS_PAR_MODELE
 from app.seed.faq import FAQ_COMPLEMENTAIRE, FAQ_INITIALE
 from app.seed.patrimoine import poser_arborescence
+from app.utils import sous_titre_connexion
 from app.utils.liens import NOM_SITE_PAR_DEFAUT
 from app.utils.textes_legaux.identite import COPROPRIETE_EXEMPLE
 from app.utils.whatsapp_message import PIED_WHATSAPP_PAR_DEFAUT
@@ -88,7 +89,7 @@ CONFIG_SITE_PAR_DEFAUT: dict[str, str] = {
     "site_nom": NOM_SITE_PAR_DEFAUT,
     "site_email": "admin@example.com",
     "site_manager_user_id": "",
-    "login_sous_titre": "Votre espace numérique de résidence",
+    sous_titre_connexion.CLE: sous_titre_connexion.DEFAUT,
     "notify_ticket_bug_email": "0",
     "notify_new_user_created_email": "0",
     "whatsapp_footer": PIED_WHATSAPP_PAR_DEFAUT,
