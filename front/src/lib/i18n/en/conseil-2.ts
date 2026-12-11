@@ -17,7 +17,7 @@ export const CONSEIL_2: Record<string, string> = {
 	"Ex : Coupure d'eau — mardi 4 août": 'E.g. Water cut — Tuesday 4 August',
 	Format: 'Size',
 	"Le plus petit format qui accueille le texte et les photos est retenu, pour occuper le moins de place possible dans l'afficheur du hall. Sous l'A4, des pointillés de découpe sont tracés sur l'affiche.":
-		'The smallest size that fits the text and photos is chosen, to take up as little room as possible in the lobby display case. Below A4, cutting lines are drawn on the notice.',
+		'The smallest size that fits the text and photos is chosen, to take up as little room as possible in the hall display case. Below A4, cutting lines are drawn on the notice.',
 	'Format imposé': 'Fixed size',
 	'le message sera mis en page en {format}.': 'the message will be laid out in {format}.',
 	'Prévu : {format}': 'Planned: {format}',
@@ -36,14 +36,14 @@ export const CONSEIL_2: Record<string, string> = {
 	"L'affiche est générée dans tous les cas et reste téléchargeable depuis l'historique. Le conseil syndical reçoit le PDF en pièce jointe, pour impression":
 		"The notice is generated in all cases and remains downloadable from the history. The co-owners' council receives the PDF as an attachment, for printing",
 	'et seuls les conseillers du périmètre visé sont prévenus.':
-		'and only the council members of the targeted scope are notified.',
+		"and only the co-owners' council members of the targeted scope are notified.",
 	'Génération…': 'Generating…',
 	'Générer une affiche': 'Generate a notice',
 	'Erreur de chargement des annonces': 'Error loading the notices',
 	'Annonce restaurée': 'Notice restored',
 	'Annonce archivée': 'Notice archived',
 	"Erreur lors de l'archivage": 'Error while archiving',
-	'Annonce renvoyée au CS du périmètre': 'Notice resent to the council of the scope',
+	'Annonce renvoyée au CS du périmètre': "Notice resent to the co-owners' council of the scope",
 	'Erreur lors du renvoi': 'Error while resending',
 	"Son PDF sera effacé ; les photos qu'elle reprend restent.":
 		'Its PDF will be erased; the photos it uses remain.',
@@ -51,12 +51,12 @@ export const CONSEIL_2: Record<string, string> = {
 		'It has already been sent by email: recipients keep it.',
 	'Supprimer « {titre} » ?': 'Delete “{titre}”?',
 	'Format {format}': 'Size {format}',
-	'Impossible d’afficher les annonces de hall': 'Unable to display the lobby notices',
+	'Impossible d’afficher les annonces de hall': 'Unable to display the hall notices',
 	"Créez la première annonce depuis l'onglet « Nouvelle annonce ».":
 		'Create the first notice from the “New notice” tab.',
 	PDF: 'PDF',
-	'Renvoyer au CS du périmètre': 'Resend to the council of the scope',
-	'Renvoyer cette annonce au CS': 'Resend this notice to the council',
+	'Renvoyer au CS du périmètre': "Resend to the co-owners' council of the scope",
+	'Renvoyer cette annonce au CS': "Resend this notice to the co-owners' council",
 	'Restaurer cette annonce': 'Restore this notice',
 	'Archiver cette annonce': 'Archive this notice',
 	'Supprimer définitivement cette annonce': 'Permanently delete this notice',
@@ -73,11 +73,11 @@ export const CONSEIL_2: Record<string, string> = {
 		'Notice pre-filled — adjust the text before confirming',
 	"Erreur lors de la génération de l'aperçu": 'Error while generating the preview',
 	'Annonce {format} créée et envoyée à {n} membre du CS':
-		'{format} notice created and sent to {n} council member',
+		"{format} notice created and sent to {n} co-owners' council member",
 	'Annonce {format} créée et envoyée à {n} membres du CS':
-		'{format} notice created and sent to {n} council members',
+		"{format} notice created and sent to {n} co-owners' council members",
 	'Annonce {format} créée — aucun membre du CS à notifier sur ce périmètre':
-		'{format} notice created — no council member to notify for this scope',
+		"{format} notice created — no co-owners' council member to notify for this scope",
 	"Erreur lors de la création de l'annonce": 'Error while creating the notice',
 	'Nouvelle annonce': 'New notice',
 	Archives: 'Archive',
@@ -97,7 +97,7 @@ export const CONSEIL_2: Record<string, string> = {
 	'Aucun message relevé pour l’instant.': 'No message collected yet.',
 	'Rafraîchir la liste des courriels': 'Refresh the email list',
 	'Ajouté au fil': 'Added to the thread',
-	'Transmis au conseil': 'Forwarded to the council',
+	'Transmis au conseil': "Forwarded to the co-owners' council",
 	Refusé: 'Rejected',
 	Ignoré: 'Ignored',
 	'À classer': 'To sort',

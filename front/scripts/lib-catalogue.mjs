@@ -62,17 +62,30 @@ function normal(texte) {
 	return texte.normalize('NFC').replace(/[’ʼ]/g, "'").replace(/\s+/g, ' ').toLowerCase();
 }
 
+/** Les formes anglaises qu'un terme admet : sa traduction, et sa forme courte (#3344). PURE. */
+export function formesAdmises(terme) {
+	return [terme.en, ...(terme.court ? [terme.court] : [])];
+}
+
 /**
  * Les termes du glossaire qu'une clé française emploie — les plus longs d'abord, et un
  * terme trouvé retire son passage : « règlement de copropriété » n'exige pas aussi
- * « copropriété ». Un sigle (AG, CS, PV) se lit à la casse près. PURE.
+ * « copropriété ». Un sigle (AG, CS, PV) se lit à la casse près. Un même mot français qui
+ * porte deux notions (« mandataire », « compte rendu », #3344) admet les formes de
+ * chacune : `{ code, fr, admises }`, `code` joignant les siennes par `|`. PURE.
  */
 export function termesEmployes(cle, glossaire) {
-	const termes = Object.entries(glossaire).sort(([, a], [, b]) => b.fr.length - a.fr.length);
+	const groupes = new Map();
+	for (const [code, terme] of Object.entries(glossaire)) {
+		const g = groupes.get(terme.fr) ?? { codes: [], fr: terme.fr, admises: [] };
+		g.codes.push(code);
+		g.admises.push(...formesAdmises(terme));
+		groupes.set(terme.fr, g);
+	}
+	const termes = [...groupes.values()].sort((a, b) => b.fr.length - a.fr.length);
 	let reste = cle.normalize('NFC').replace(/[’ʼ]/g, "'");
 	const trouves = [];
-	for (const [code, terme] of termes) {
-		const { fr: francais } = terme;
+	for (const { codes, fr: francais, admises } of termes) {
 		const sigle = francais === francais.toUpperCase();
 		//  Le pluriel français (« lots », « bâtiments », « bureaux ») est le même terme — y
 		//  compris d'un terme composé, chaque mot accordé (« copropriétaires occupants »).
@@ -86,10 +99,45 @@ export function termesEmployes(cle, glossaire) {
 		);
 		const m = motif.exec(reste);
 		if (!m) continue;
-		trouves.push({ code, ...terme });
+		trouves.push({ code: codes.join('|'), fr: francais, admises });
 		reste = reste.slice(0, m.index) + ' '.repeat(m[0].length) + reste.slice(m.index + m[0].length);
 	}
 	return trouves;
+}
+
+/** Une forme anglaise, mots entiers, au pluriel ; un sigle (GM) à la casse près. PURE. */
+function motifAnglais(forme) {
+	const sigle = forme === forme.toUpperCase();
+	const corps = (sigle ? forme : normal(forme))
+		.split(' ')
+		.map((mot) => mot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+		.join('\\s+');
+	return new RegExp(
+		`(?<![\\p{L}\\p{N}-])${corps}(?:s|es)?(?![\\p{L}\\p{N}-])`,
+		sigle ? 'gu' : 'giu',
+	);
+}
+
+/**
+ * Les traductions RETIRÉES du glossaire (`retirees`, #3344) qu'un texte anglais emploie
+ * encore — même quand la clé française ne dit pas le terme (« conseil » seul, « Diagnostic »
+ * au singulier). Une forme admise qui CONTIENT la forme retirée (« co-owners' council » pour
+ * « council », « access fob » pour « fob ») est masquée d'abord. PURE.
+ */
+export function formesRetirees(en, glossaire) {
+	const termes = Object.values(glossaire);
+	const admises = [...new Set(termes.flatMap(formesAdmises))].sort((a, b) => b.length - a.length);
+	const trouvees = new Set();
+	for (const terme of termes)
+		for (const forme of terme.retirees ?? []) {
+			const sigle = forme === forme.toUpperCase();
+			let texte = sigle ? en.replace(/[’ʼ]/g, "'") : normal(en);
+			for (const admise of admises)
+				if (normal(admise) !== normal(forme) && motifAnglais(forme).test(normal(admise)))
+					texte = texte.replace(motifAnglais(admise), ' ');
+			if (motifAnglais(forme).test(texte)) trouvees.add(forme);
+		}
+	return [...trouvees].sort();
 }
 
 /**
@@ -101,8 +149,12 @@ export function termesEmployes(cle, glossaire) {
  *   clés qu'ils peuvent recevoir (lues dans leur source, jamais recopiées) ;
  * - `domaines` : `{ <domaine>: { <clé>: <traduction> } }` — les fichiers du catalogue ;
  * - `fusion` : le catalogue publié (`CATALOGUE_EN`), qui doit être leur réunion ;
- * - `glossaire` : `{ <code>: { fr, en } }` ;
- * - `identiques` : `{ <clé>: <raison> }` — une traduction égale à sa clé, voulue.
+ * - `glossaire` : `{ <code>: { fr, en, court?, retirees? } }` ;
+ * - `identiques` : `{ <clé>: <raison> }` — une traduction égale à sa clé, voulue ;
+ * - `horsNotion` : `{ <clé>: <raison> }` — une clé où un mot du glossaire ne désigne pas
+ *   sa notion (« sans pouvoir valider » : le verbe, pas un pouvoir d'AG) ;
+ * - `retireesHorsNotion` : `{ <clé>: <raison> }` — une traduction où une forme retirée
+ *   désigne une autre notion (« council road » : une voie communale).
  *
  * @returns `[string]`, vide si tout est conforme. PURE.
  */
@@ -114,6 +166,8 @@ export function fautesDuCatalogue({
 	fusion,
 	glossaire,
 	identiques,
+	horsNotion = {},
+	retireesHorsNotion = {},
 }) {
 	const fautes = [];
 	const vues = new Map();
@@ -162,14 +216,24 @@ export function fautesDuCatalogue({
 			fautes.push(`« ${cle} » → « ${en} » : les variables {…} diffèrent`);
 		if (en === cle && !(cle in identiques))
 			fautes.push(`« ${cle} » : la traduction recopie la clé — la déclarer dans IDENTIQUES`);
-		for (const { fr: francais, en: anglais, code } of termesEmployes(cle, glossaire))
-			if (!normal(en).includes(normal(anglais)))
-				fautes.push(
-					`« ${cle} » → « ${en} » : « ${francais} » se traduit « ${anglais} » (glossaire, ${code})`,
-				);
+		if (!(cle in horsNotion))
+			for (const { fr: francais, admises, code } of termesEmployes(cle, glossaire))
+				if (!admises.some((a) => normal(en).includes(normal(a).replace(/s$/, ''))))
+					fautes.push(
+						`« ${cle} » → « ${en} » : « ${francais} » se traduit « ${admises.join(' » ou « ')} » (glossaire, ${code})`,
+					);
+		if (!(cle in retireesHorsNotion))
+			for (const forme of formesRetirees(en, glossaire))
+				fautes.push(`« ${cle} » → « ${en} » : « ${forme} » est une traduction retirée (glossaire)`);
 	}
 	for (const cle of Object.keys(identiques))
 		if (reunion[cle] !== cle) fautes.push(`IDENTIQUES : « ${cle} » ne sert plus`);
+	for (const [nom, table] of [
+		['GLOSSAIRE_HORS_NOTION', horsNotion],
+		['RETIREES_HORS_NOTION', retireesHorsNotion],
+	])
+		for (const cle of Object.keys(table))
+			if (!(cle in reunion)) fautes.push(`${nom} : « ${cle} » ne sert plus`);
 	return fautes;
 }
 

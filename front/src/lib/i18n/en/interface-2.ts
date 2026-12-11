@@ -16,7 +16,7 @@ export const INTERFACE_2: Record<string, string> = {
 		'What has been maintained, repaired and inspected in the residence — and what has not.',
 	'⚖️ Règlement': '⚖️ Rules',
 	"Posez la question sur le règlement de copropriété (« ai-je le droit de… ? ») : l'assistant répond en juriste, d'après le texte chargé ici, avec les extraits et les pages qui justifient sa réponse. Une réponse relue pourra rejoindre la FAQ par le CS.":
-		'Ask a question about the co-ownership rules (“am I allowed to…?”): the assistant answers as a lawyer would, from the text uploaded here, with the excerpts and pages that support its answer. A reviewed answer can be added to the FAQ by the council.',
+		"Ask a question about the co-ownership rules (“am I allowed to…?”): the assistant answers as a lawyer would, from the text uploaded here, with the excerpts and pages that support its answer. A reviewed answer can be added to the FAQ by the co-owners' council.",
 	'Mes affaires': 'My cases',
 	'Les actualités du conseil syndical et les affaires de la résidence : signalez un problème, posez une question, suivez l’avancement.':
 		"The co-owners' council's news and the residence's cases: report a problem, ask a question, follow progress.",
@@ -26,16 +26,16 @@ export const INTERFACE_2: Record<string, string> = {
 	'Les affaires suivies, par état.': 'Cases being followed, by status.',
 	'Les affaires closes et les actualités passées.': 'Closed cases and past news.',
 	'Vos lots (appartement, cave & parkings), vos badges Vigik et télécommandes de parking, et la gestion locative des lots que vous donnez en location.':
-		'Your units (flat, cellar & parking spaces), your Vigik fobs and parking remotes, and the letting management of the units you let.',
+		'Your units (flat, cellar & parking spaces), your Vigik access fobs and car park remotes, and the letting management of the units you let.',
 	'🏠 Mes lots': '🏠 My units',
 	'Situation de vos lots dans la résidence : appartements, caves et parkings.':
 		'Your units in the residence: flats, cellars and parking spaces.',
 	'🏷️ Mes badges d’accès (Vigik)': '🏷️ My access fobs (Vigik)',
 	'Vos badges Vigik : ceux que vous détenez (tableau ci-dessous), vos demandes (bouton « + Nouvel accès », en haut à droite, pour obtenir un badge supplémentaire) et vos déclarations (bouton « + Déclarer un accès », pour signaler un badge que vous détenez déjà). <a href="/faq#badge-prix" style="font-size:.85rem">Quel prix pour un badge ou une télécommande ?</a>':
-		'Your Vigik fobs: those you hold (table below), your requests (“+ New access” button, top right, to obtain an extra fob) and your declarations (“+ Declare an access” button, to report a fob you already hold). <a href="/faq#badge-prix" style="font-size:.85rem">How much does a fob or a remote cost?</a>',
-	'📡 Télécommandes de parking': '📡 Parking remotes',
+		'Your Vigik access fobs: those you hold (table below), your requests (“+ New access” button, top right, to obtain an extra access fob) and your declarations (“+ Declare an access” button, to report an access fob you already hold). <a href="/faq#badge-prix" style="font-size:.85rem">How much does a access fob or a remote cost?</a>',
+	'📡 Télécommandes de parking': '📡 Car park remotes',
 	'Vos télécommandes de parking : celles que vous détenez (tableau ci-dessous), vos demandes (bouton « + Nouvel accès », en haut à droite, pour obtenir une télécommande supplémentaire) et vos déclarations (bouton « + Déclarer un accès », pour signaler une télécommande que vous détenez déjà). <a href="/faq#badge-prix" style="font-size:.85rem">Quel prix pour un badge ou une télécommande ?</a>':
-		'Your parking remotes: those you hold (table below), your requests (“+ New access” button, top right, to obtain an extra remote) and your declarations (“+ Declare an access” button, to report a remote you already hold). <a href="/faq#badge-prix" style="font-size:.85rem">How much does a fob or a remote cost?</a>',
+		'Your car park remotes: those you hold (table below), your requests (“+ New access” button, top right, to obtain an extra remote) and your declarations (“+ Declare an access” button, to report a remote you already hold). <a href="/faq#badge-prix" style="font-size:.85rem">How much does a access fob or a remote cost?</a>',
 	'📋 Gestion locative': '📋 Lettings',
 	'Suivi de vos baux, locataires et documents de gestion locative.':
 		'Follow-up of your leases, tenants and letting documents.',
@@ -74,21 +74,21 @@ export const INTERFACE_2: Record<string, string> = {
 	'✅ Comptes & accès': '✅ Accounts & access',
 	"Comptes en attente, demandes d'accès et validations à traiter.":
 		'Pending accounts, access requests and approvals to handle.',
-	'🏷️ Badges & télécommandes': '🏷️ Fobs & remotes',
+	'🏷️ Badges & télécommandes': '🏷️ Access fobs & remotes',
 	'Tous les badges Vigik et télécommandes de la copropriété, avec leur porteur et leur lot, à tenir à jour et à exporter. Le fichier du syndic s’importe depuis l’administration (Admin › Imports).':
-		"All Vigik fobs and remotes of the co-owned building, with their holder and their unit, to keep up to date and export. The managing agent's file is imported from the administration (Admin › Imports).",
+		"All Vigik access fobs and remotes of the co-owned building, with their holder and their unit, to keep up to date and export. The managing agent's file is imported from the administration (Admin › Imports).",
 	'📊 Reporting': '📊 Reporting',
 	'Synthèses et indicateurs du conseil syndical, de l’état des affaires ouvertes aux échéances des contrats — à consulter ou à exporter.':
 		"Summaries and indicators for the co-owners' council, from the status of open cases to contract end dates — to view or export.",
-	'📄 Annonces Hall': '📄 Lobby notices',
+	'📄 Annonces Hall': '📄 Hall notices',
 	"Créez une annonce à afficher dans le hall des bâtiments : PDF à la charte de la résidence, envoyé par mail aux membres du CS concernés, puis conservé dans l'historique.":
-		"Create a notice to display in the lobby of the blocks: a PDF in the residence's house style, emailed to the council members concerned, then kept in the history.",
-	'📒 Annuaire CS & Syndic': '📒 Council & managing agent directory',
+		"Create a notice to display in the hall of the blocks: a PDF in the residence's house style, emailed to the co-owners' council members concerned, then kept in the history.",
+	'📒 Annuaire CS & Syndic': "📒 Co-owners' council & managing agent directory",
 	'Coordonnées des membres du CS et du syndic.':
-		'Contact details of the council members and the managing agent.',
+		"Contact details of the co-owners' council members and the managing agent.",
 	'📨 Courriels affaires': '📨 Case emails',
 	"Ce que le site a fait de chaque message reçu à l'adresse des affaires — réponses du syndic, fils transférés par le conseil : ajouté à une affaire, refusé ou ignoré, et pourquoi. Un message refusé se corrige puis se transfère de nouveau.":
-		'What the site did with each message received at the cases address — replies from the managing agent, threads forwarded by the council: added to a case, rejected or ignored, and why. A rejected message can be corrected and then forwarded again.',
+		"What the site did with each message received at the cases address — replies from the managing agent, threads forwarded by the co-owners' council: added to a case, rejected or ignored, and why. A rejected message can be corrected and then forwarded again.",
 	Paramétrage: 'Settings',
 	'Administration de la plateforme, réservée aux admins : ce qui attend un geste, les utilisateurs et leur activité, la configuration du site et ses référentiels.':
 		'Platform administration, reserved for admins: what awaits an action, users and their activity, the site configuration and its reference data.',

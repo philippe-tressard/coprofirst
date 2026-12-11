@@ -47,7 +47,7 @@ export const PUBLICATIONS: Record<string, string> = {
 	"l'avis": 'the feedback',
 	"Restaurer — l'avis redevient lisible de tous":
 		'Restore — the feedback becomes readable by everyone again',
-	'Auteur et conseil seulement': 'Author and council only',
+	'Auteur et conseil seulement': "Author and co-owners' council only",
 	'Retenu pour {vitrine}': 'Selected for {vitrine}',
 	"Supprimer définitivement l'avis": 'Permanently delete the feedback',
 	'Ce qui a manqué': 'What was missing',
@@ -227,7 +227,7 @@ export const PUBLICATIONS: Record<string, string> = {
 	'Supprimer cette réponse': 'Delete this reply',
 	'Votre réponse…': 'Your reply…',
 	'Erreur lors du pré-remplissage': 'Error while pre-filling',
-	'Pré-remplir depuis une annonce de hall': 'Pre-fill from a lobby notice',
+	'Pré-remplir depuis une annonce de hall': 'Pre-fill from a hall notice',
 	'— Saisie libre —': '— Free entry —',
 	"Reprend le titre, le message, le périmètre et les images de l'affiche. Tout reste modifiable ci-dessous : l'actualité est indépendante de l'annonce d'origine.":
 		'Copies the title, message, scope and images of the notice. Everything remains editable below: the news item is independent of the original notice.',
@@ -257,7 +257,7 @@ export const PUBLICATIONS: Record<string, string> = {
 	"Évite de rejouer d'anciens messages à la première relève.":
 		'Avoids replaying old messages on the first collection.',
 	'Messages affichés dans Espace CS › Courriels affaires':
-		'Messages shown in Council area › Case emails',
+		"Messages shown in Co-owners' council area › Case emails",
 	'Les plus récents ; de 1 à 100.': 'The most recent; from 1 to 100.',
 	'Signataires délégués': 'Delegated signers',
 	"Une ligne par domaine : « domaine de l'expéditeur = domaine qui signe pour lui ». À remplir quand une réponse est refusée parce qu'elle est « signée par … et non par le domaine de l'expéditeur ». Un service grand public (gmail.com…) n'est jamais admis.":

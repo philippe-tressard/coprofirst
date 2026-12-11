@@ -18,7 +18,7 @@ export const AFFAIRES_2: Record<string, string> = {
 	kanban: 'kanban',
 	'Coché d’office pour « Étude & travaux ». La carte se range d’après le statut ci-dessus :':
 		'Ticked by default for “Study & works”. The card is placed according to the status above:',
-	CS: 'Council',
+	CS: "Co-owners' council",
 	Terminé: 'Done',
 	'Proposition de l’assistant : à appliquer ou annuler': 'Assistant’s proposal: apply or cancel',
 	'Proposition appliquée': 'Proposal applied',
@@ -157,12 +157,12 @@ export const AFFAIRES_2: Record<string, string> = {
 		'The summary and its history entry are removed, including from the maintenance log. You can produce a new one.',
 	'Valider la synthèse': 'Approve the summary',
 	"Validée, la synthèse est lue par tous ceux qui lisent l'affaire, et versée au carnet d'entretien. Le conseil peut encore la corriger ou la supprimer.":
-		'Once approved, the summary is read by everyone who reads the case, and added to the maintenance log. The council can still correct or delete it.',
+		"Once approved, the summary is read by everyone who reads the case, and added to the maintenance log. The co-owners' council can still correct or delete it.",
 	Essentielle: 'Essential',
 	'Les champs qu’il faut, rien de plus': 'The fields you need, nothing more',
 	Complète: 'Full',
 	'Toutes les sections, pour qualifier et suivre': 'All sections, to qualify and follow up',
-	'CS et présents': 'Council and attendees',
+	'CS et présents': "Co-owners' council and attendees",
 	'Rouvrir la discussion': 'Reopen the discussion',
 	'📰 Actualité': '📰 News',
 	'📅 Calendrier': '📅 Calendar',
@@ -178,7 +178,7 @@ export const AFFAIRES_2: Record<string, string> = {
 	'Nouvelle actualité': 'New news item',
 	AG: 'General meeting',
 	'Aucune affaire': 'No cases',
-	'CS (en cours)': 'Council (in progress)',
+	'CS (en cours)': "Co-owners' council (in progress)",
 	'Syndic (en cours)': 'Managing agent (in progress)',
 	'Prestataire (en cours)': 'Contractor (in progress)',
 	'⚡ Urgente': '⚡ Urgent',
@@ -197,7 +197,7 @@ export const AFFAIRES_2: Record<string, string> = {
 	'Dégât constaté : eau, incendie, vandalisme…': 'Damage found: water, fire, vandalism…',
 	'🏗️ Étude & travaux': '🏗️ Study & works',
 	'Diagnostic, sondage, devis, chantier suivi par le conseil':
-		'Survey, poll, quote, works followed by the council',
+		"Property report, poll, quote, works followed by the co-owners' council",
 	'🧰 Entretien': '🧰 Maintenance',
 	'Visite ou maintenance d’un prestataire, récurrente ou non':
 		'Visit or maintenance by a contractor, recurring or not',
