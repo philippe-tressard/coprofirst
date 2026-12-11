@@ -279,16 +279,15 @@ export function textesNonTraduits(fr, en, identiques = {}) {
 }
 
 /**
- * Les attributs traduisibles restés en français (même valeur des deux côtés). Une balise
- * qui porte un attribut d'`exemptions` (la pastille servie telle quelle, `data-lecture`)
- * le garde : il dit ce que le site affiche. PURE (squelettes identiques en entrée).
+ * Les attributs traduisibles restés en français (même valeur des deux côtés). Aucune
+ * exemption : la pastille de lecture, qui en avait une, se sert traduite depuis #3349.
+ * PURE (squelettes identiques en entrée).
  */
-export function attributsNonTraduits(fr, en, exemptions = []) {
+export function attributsNonTraduits(fr, en) {
 	const a = fr.filter((j) => j.type === 'balise');
 	const b = en.filter((j) => j.type === 'balise');
 	const fautes = [];
 	a.forEach((x, i) => {
-		if (x.attributs.some(([nom]) => exemptions.includes(nom))) return;
 		for (const [nom, v] of x.attributs) {
 			if (!TRADUISIBLES.has(nom) || !v || !/\p{L}{4,}/u.test(v)) continue;
 			if (b[i]?.attributs.find(([n]) => n === nom)?.[1] === v)
