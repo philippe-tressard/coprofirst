@@ -73,7 +73,7 @@ test('l’aperçu rend le gras servi, sans astérisques (#3357)', async ({ page 
 	const bloc = section(page);
 	await expect(bloc.locator('.consigne-texte strong')).toHaveText('1 semaine');
 	await expect(bloc).toContainText('Prévenez le conseil 1 semaine avant.');
-	expect(await bloc.innerText()).not.toContain('**');
+	await expect(bloc).not.toContainText('**');
 });
 
 test('le crayon ouvre la saisie en place, et le texte part tel quel', async ({ page }) => {

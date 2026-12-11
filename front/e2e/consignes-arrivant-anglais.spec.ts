@@ -77,7 +77,7 @@ test('une proposition se dit à relire, et se valide telle quelle @mise-en-page'
 	await expect(bloc).toContainText('pas encore servie');
 	//  Le gras servi, sans astérisques (#3357).
 	await expect(bloc.locator('.consigne-texte strong')).toHaveText('basement');
-	expect(await bloc.innerText()).not.toContain('**');
+	await expect(bloc).not.toContainText('**');
 	await attendreSansDefilementHorizontal(page);
 
 	await bloc.getByRole('button', { name: 'Valider et servir' }).click();
