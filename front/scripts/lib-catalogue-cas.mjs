@@ -16,6 +16,7 @@ import {
 	texteEnDur,
 	toastsEnDur,
 } from './lib-catalogue.mjs';
+import { fautesHomonymes, pairesDeLApi } from './lib-homonymes.mjs';
 
 /** Les cas de l'autotest ; `verifier(titre, obtenu, attendu)` porte le journal. */
 export function casCatalogue(verifier) {
@@ -244,4 +245,48 @@ export function casCatalogue(verifier) {
 		true,
 	);
 	verifier('… et son absence passe', renduAsynchrone('compilerOptions: {}'), false);
+
+	//  Les homonymes (#3358) : « Site manager » disait deux personnes.
+	const avant = [
+		['Gestionnaire du Site', 'Site manager'],
+		['Chef de chantier', 'Site manager'],
+	];
+	verifier('une traduction pour deux notions est refusée', fautesHomonymes(avant, {}).length, 1);
+	verifier('… sauf déclarée', fautesHomonymes(avant, { 'Site manager': 'x' }).length, 0);
+	verifier(
+		'un accord de genre ou de nombre n’est pas un homonyme',
+		fautesHomonymes(
+			[
+				['Annulé', 'Cancelled'],
+				['Annulée', 'Cancelled'],
+				['Annulés', 'Cancelled'],
+			],
+			{},
+		).length,
+		0,
+	);
+	verifier(
+		'une source restée identique ne compte pas',
+		fautesHomonymes(
+			[
+				['Contact', 'Contact'],
+				['Interlocuteur', 'Contact'],
+			],
+			{},
+		).length,
+		0,
+	);
+	verifier(
+		'une déclaration qui ne sert plus est refusée',
+		fautesHomonymes([['Chef de chantier', 'Site manager']], { 'Site manager': 'x' }).length,
+		1,
+	);
+	verifier(
+		'le catalogue de l’API se lit dans ses deux formes',
+		pairesDeLApi({ textes: { Mme: 'Ms' }, documents: { a: { fr: 'Bâtiment', en: 'Block' } } }),
+		[
+			['Mme', 'Ms'],
+			['Bâtiment', 'Block'],
+		],
+	);
 }

@@ -157,7 +157,7 @@ export const ADMIN_4: Record<string, string> = {
 	Descriptif: 'Description',
 	"Labels et descriptifs de chaque onglet. Le descriptif apparaît sous les onglets quand l'onglet est actif.":
 		'Labels and descriptions of each tab. The description appears under the tabs when the tab is active.',
-	'Gestionnaire du site (administrateur)': 'Site manager (administrator)',
+	'Gestionnaire du site (administrateur)': 'Website administrator (admin)',
 	"Aucun (utiliser l'e-mail administrateur)": 'None (use the administrator email)',
 	"Choisi parmi les administrateurs : il reçoit ce qui demande un geste dans l'administration{tiret}comptes à valider, alertes système, bogues signalés si l'option est activée.":
 		'Chosen among the administrators: they receive what needs action in the administration{tiret}accounts to approve, system alerts, reported bugs if the option is enabled.',

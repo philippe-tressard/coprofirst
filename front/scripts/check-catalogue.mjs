@@ -45,6 +45,8 @@ import {
 	toastsEnDur,
 } from './lib-catalogue.mjs';
 import { casCatalogue } from './lib-catalogue-cas.mjs';
+import { HOMONYMES_ADMIS } from './catalogue-homonymes-admis.mjs';
+import { fautesHomonymes, pairesDeLApi } from './lib-homonymes.mjs';
 import { lecteur } from './tables-clients.lecture.mjs';
 
 const FRONT = fileURLToPath(new URL('../', import.meta.url));
@@ -235,6 +237,12 @@ for (const rel of [...fichiersAtteints(racines, dependances)].sort()) {
 	const reconnus = valeur('src/lib/api/refus.ts', 'REFUS', true);
 	for (const f of codesDeRefusInconnus(reconnus, servis.messages ?? {})) fautes.push(f);
 	if (!Object.keys(reconnus).length) fautes.push('cas zéro : aucun code lu dans `#lib/api/refus`');
+
+	//  Une traduction anglaise ne sert pas deux notions (#3358) : le site et l'API réunis,
+	//  les apps recopiant les deux catalogues.
+	const deLApi = pairesDeLApi(servis);
+	if (!deLApi.length) fautes.push('cas zéro : aucune traduction lue dans `messages_api.json`');
+	fautes.push(...fautesHomonymes([...Object.entries(fusion), ...deLApi], HOMONYMES_ADMIS));
 }
 
 if (renduAsynchrone(readFileSync(join(FRONT, 'vite.config.ts'), 'utf8')))
