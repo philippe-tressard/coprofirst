@@ -35,7 +35,7 @@ export const LOTS: Record<string, string> = {
 		': you have just created an account but you were already a resident (so no newcomer steps)',
 	'Bâtiment concerné': 'Block concerned',
 	"Nom de l'ancien résident": "Previous resident's name",
-	'Ex : Mme Dupont': 'E.g. Mrs Dupont',
+	'Ex : Mme Dupont': 'E.g. Ms Dupont',
 	'Je ne sais pas': "I don't know",
 	'Je suis un nouvel arrivant': 'I am a newcomer',
 	'Je suis déjà résident': 'I am already a resident',

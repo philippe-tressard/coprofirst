@@ -39,13 +39,13 @@ import json
 from typing import Literal
 
 from fastapi import HTTPException
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, computed_field
 from sqlmodel import Session
 
 from app.models.core import ConfigSite
 from app.seed.consignes_arrivant import ACCUEIL_GABARIT, ACCUEIL_GABARIT_EN, GABARIT, GABARIT_EN
 from app.utils.config_site import ecrire_cle
-from app.utils.consignes_arrivant import Consigne, Consignes, lire_consignes
+from app.utils.consignes_arrivant import Consigne, Consignes, Rendu, lire_consignes, rendu_de
 from app.utils.langue import LANGUE_PAR_DEFAUT
 
 #: La clé de `ConfigSite` qui porte la version anglaise, son état et le français traduit.
@@ -96,6 +96,12 @@ class Anglais(BaseModel):
     #: sinon la pré-traduction du produit, alignée rubrique par rubrique sur le français.
     consignes: list[RubriqueBrouillon]
     accueil: str
+
+    @computed_field
+    @property
+    def rendu(self) -> Rendu:
+        """L'anglais tel que l'écran le montre : la règle de la fiche (#3357)."""
+        return rendu_de(self.accueil, [c.contenu for c in self.consignes])
 
 
 def francais_de(consignes: Consignes) -> Francais:

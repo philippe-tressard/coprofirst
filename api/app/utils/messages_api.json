@@ -1626,8 +1626,9 @@
     "Plusieurs bâtiments": "Several blocks",
     "M.": "Mr",
     "Mlle": "Miss",
-    "Mme": "Mrs",
-    "de la copropriété": "of the co-owned building"
+    "Mme": "Ms",
+    "de la copropriété": "of the co-owned building",
+    "Votre espace numérique de résidence": "Your residence’s online space"
   },
   "notifications": {
     "a_traiter_sous_delai_traitement_jours_jours_au_plus": {
@@ -2187,9 +2188,13 @@
       "fr": "Gestionnaire",
       "en": "Property manager"
     },
+    "fiche_batiment_numero": {
+      "fr": "Bâtiment {numero}",
+      "en": "Block {numero}"
+    },
     "fiche_gestionnaire_site": {
       "fr": "Gestionnaire du site",
-      "en": "Site manager"
+      "en": "Website administrator"
     },
     "fiche_infos_temps_reel": {
       "fr": "Infos en temps réel",
@@ -2234,6 +2239,160 @@
     "fiche_whatsapp": {
       "fr": "WhatsApp de la Copro",
       "en": "The building's WhatsApp"
+    }
+  },
+  "lectures": {
+    "occupants": {
+      "fr": "Occupants",
+      "en": "Owner-occupiers"
+    },
+    "copro_occupants": {
+      "fr": "Copropriétaires occupants",
+      "en": "Owner-occupiers"
+    },
+    "copro_bailleurs": {
+      "fr": "Copro-bailleurs",
+      "en": "Landlords"
+    },
+    "copro_bailleurs_long": {
+      "fr": "Copropriétaires bailleurs",
+      "en": "Landlord co-owners"
+    },
+    "bailleurs": {
+      "fr": "Bailleurs",
+      "en": "Letting agents"
+    },
+    "bailleurs_long": {
+      "fr": "Bailleurs (mandataires)",
+      "en": "Letting agents"
+    },
+    "locataires": {
+      "fr": "Locataires",
+      "en": "Tenants"
+    },
+    "tous": {
+      "fr": "Tous",
+      "en": "Everyone"
+    },
+    "residents": {
+      "fr": "Résidents",
+      "en": "Residents"
+    },
+    "residents_long": {
+      "fr": "Résidents (occupants et locataires)",
+      "en": "Residents (owner-occupiers and tenants)"
+    },
+    "coproprietaires": {
+      "fr": "Copropriétaires",
+      "en": "Co-owners"
+    },
+    "coproprietaires_long": {
+      "fr": "Copropriétaires (occupants et bailleurs)",
+      "en": "Co-owners (owner-occupiers and landlords)"
+    },
+    "copro_locataires": {
+      "fr": "Copropriétaires + locataires",
+      "en": "Co-owners + tenants"
+    },
+    "copro_locataires_long": {
+      "fr": "Copropriétaires et locataires",
+      "en": "Co-owners and tenants"
+    },
+    "cs": {
+      "fr": "CS",
+      "en": "Co-owners' council"
+    },
+    "cs_long": {
+      "fr": "Conseil syndical seul",
+      "en": "Co-owners' council only"
+    },
+    "concerne": {
+      "fr": "Concerné",
+      "en": "Concerned"
+    },
+    "concerne_long": {
+      "fr": "Résident concerné",
+      "en": "Resident concerned"
+    },
+    "lue": {
+      "fr": "Lue",
+      "en": "Read"
+    },
+    "lu": {
+      "fr": "Lu",
+      "en": "Read"
+    },
+    "les_profils": {
+      "fr": "les {profils}",
+      "en": "{profils}"
+    },
+    "et_les": {
+      "fr": "{qui} et les {suivant}",
+      "en": "{qui} and {suivant}"
+    },
+    "et": {
+      "fr": "{premier} et {suivant}",
+      "en": "{premier} and {suivant}"
+    },
+    "phrase_concerne": {
+      "fr": "Lue par la personne concernée — son auteur, ou celle pour qui elle a été saisie — et par le conseil syndical, personne d’autre.",
+      "en": "Read by the person concerned — its author, or the person it was entered for — and by the co-owners' council, no one else."
+    },
+    "phrase_cs_feminin": {
+      "fr": "Personne d’autre que le conseil syndical ne la lit, à part son auteur.",
+      "en": "No one but the co-owners' council reads it, apart from its author."
+    },
+    "phrase_cs_masculin": {
+      "fr": "Personne d’autre que le conseil syndical ne le lit, à part son auteur.",
+      "en": "No one but the co-owners' council reads it, apart from its author."
+    },
+    "phrase_partout_et_perimetre": {
+      "fr": "{lue} par {partout} dans toute la copropriété, et par {seuls} du périmètre seulement.",
+      "en": "{lue} by {partout} throughout the co-owned building, and by {seuls} in the scope only."
+    },
+    "phrase_tous_perimetre": {
+      "fr": "{lue} par tous, dans le périmètre seulement.",
+      "en": "{lue} by everyone, in the scope only."
+    },
+    "phrase_tous": {
+      "fr": "{lue} par tous.",
+      "en": "{lue} by everyone."
+    },
+    "phrase_perimetre": {
+      "fr": "{lue} par {qui}, dans le périmètre seulement.",
+      "en": "{lue} by {qui}, in the scope only."
+    },
+    "phrase_partout": {
+      "fr": "{lue} par {qui}, dans toute la copropriété.",
+      "en": "{lue} by {qui}, throughout the co-owned building."
+    },
+    "hors_perimetre": {
+      "fr": "les personnes hors du périmètre",
+      "en": "people outside the scope"
+    },
+    "qui_hors_perimetre": {
+      "fr": "{qui} hors du périmètre",
+      "en": "{qui} outside the scope"
+    },
+    "titre_perimetre": {
+      "fr": "{libelle} · du périmètre seulement",
+      "en": "{libelle} · scope only"
+    },
+    "titre_du_perimetre": {
+      "fr": "{libelle} · {du_perimetre} du périmètre seulement",
+      "en": "{libelle} · {du_perimetre} in the scope only"
+    },
+    "ni": {
+      "fr": "{liste}, ni {suivant}",
+      "en": "{liste}, nor {suivant}"
+    },
+    "pas": {
+      "fr": "Pas {liste}.",
+      "en": "Not {liste}."
+    },
+    "avertissement": {
+      "fr": "Le périmètre est choisi mais pas réservé : toute la copropriété la lira.",
+      "en": "The scope is chosen but not reserved: the whole co-owned building will read it."
     }
   }
 }

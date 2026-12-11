@@ -8,7 +8,7 @@ import json
 from app.utils.masquage import auteur_servi, auteurs_masques, garder
 from app.utils import horloge
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy import func
 from sqlmodel import Session, select
 
@@ -48,6 +48,7 @@ from app.utils.communaute import exiger_acces
 from app.utils.liens import adresse_du_site, nom_site, lien_sondage
 from app.utils.noms import contexte_personne
 from app.utils.assiste_ia import marquer as marquer_assiste_ia
+from app.utils.langue import langue_de_la_requete
 from app.utils.lecture_pastille.objets import lecture_du_ciblage
 from app.utils.recuperer import ou_404
 from app.utils.pourcentages import part_en_pourcent
@@ -60,8 +61,10 @@ router = APIRouter(prefix="/sondages", tags=["sondages"])
 def list_sondages(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(lecteur_du_compte),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     exiger_acces(user)
+    langue = langue_de_la_requete(request)
     all_s = session.exec(select(Sondage).order_by(Sondage.cree_le.desc())).all()
     accessible = [s for s in all_s if sondage_accessible(s, user)]
     if not accessible:
@@ -93,7 +96,7 @@ def list_sondages(
         #  peuvent pas être tranchés sur des seuils différents.
         d.archivee = est_archivable("sondage", s, seuil_jours=seuil_jours)
         d.nouveau = est_nouveau(s.cree_le)
-        d.lecture = lecture_du_ciblage(s, masculin=True)
+        d.lecture = lecture_du_ciblage(s, masculin=True, langue=langue)
         result.append(d)
     return result
 

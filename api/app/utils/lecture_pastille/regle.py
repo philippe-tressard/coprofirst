@@ -1,4 +1,9 @@
-"""La RÈGLE de la pastille de lecture — pure (voir le paquet, `__init__.py`)."""
+"""La RÈGLE de la pastille de lecture — pure (voir le paquet, `__init__.py`).
+
+Ses textes se composent dans la langue du lecteur (`langue`, #3349) : chaque phrase est un
+gabarit entier de la section `lectures` du catalogue (`utils/messages_api.json`), jamais
+une traduction fragment par fragment ; en français, le texte d'avant, à l'octet.
+"""
 
 from __future__ import annotations
 
@@ -6,16 +11,21 @@ import json
 from typing import Optional, Union
 
 from app.utils.lecture_pastille.modele import ApercuLecture, Lecture
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.lecture_pastille.vocabulaire import (
     CONCERNE as VOCABLE_CONCERNE,
     CS,
     PROFILS,
     PROFILS_DU_CODE,
     TOUS_PROFILS,
+    dans_la_langue,
+    les,
+    libelle,
     minuscule,
     qui_de,
     vocable_de,
 )
+from app.utils.messages_api import formuler
 from app.utils.nature_affaire import ACTUALITE
 from app.utils.valeurs import valeur
 from app.utils.visibility.defauts_affaire import (
@@ -25,8 +35,6 @@ from app.utils.visibility.defauts_affaire import (
 )
 
 TOUS_LES_RESIDENTS = "résidents"
-
-AVERTISSEMENT_PERIMETRE = "Le périmètre est choisi mais pas réservé : toute la copropriété la lira."
 
 
 def codes_destinataires(brut: Union[list[str], str, None]) -> list[str]:
@@ -56,8 +64,9 @@ def lecture_de(
     categorie: Optional[str] = None,
     statut: Optional[str] = None,
     masculin: bool = False,
+    langue: str = LANGUE_PAR_DEFAUT,
 ) -> Lecture:
-    """Qui lit, d'après ce que l'objet dit de ses lecteurs. PURE."""
+    """Qui lit, d'après ce que l'objet dit de ses lecteurs, dit dans `langue`. PURE."""
     #  Une affaire lit ses Destinataires quand le conseil en a CHOISI (#1343) ;
     #  vides, ceux de sa nature — comme `ticket_visible`.
     explicites = codes_destinataires(public_cible)
@@ -91,46 +100,102 @@ def lecture_de(
     perimetre_reserve = bool(profils) and perimetre_restreint and not partout
     seuls = [p for p in profils if p not in partout] if partout else []
     concerne = not actualite and (confidentiel or codes == [CONCERNE])
-    v = vocable_de(profils) if profils else (VOCABLE_CONCERNE if concerne else CS)
+    v = (
+        vocable_de(profils, langue)
+        if profils
+        else dans_la_langue(VOCABLE_CONCERNE if concerne else CS, langue)
+    )
     tous = v.cle == "tous"
 
     pas: list[str] = []
-    lue = "Lu" if masculin else "Lue"
+    lue = libelle("Lu" if masculin else "Lue", langue)
     if concerne:
-        phrase = (
+        phrase = formuler(
             "Lue par la personne concernée — son auteur, ou celle pour qui elle a été "
-            "saisie — et par le conseil syndical, personne d’autre."
+            "saisie — et par le conseil syndical, personne d’autre.",
+            langue,
+            "lectures",
         )
     elif not profils:
         phrase = (
-            f"Personne d’autre que le conseil syndical ne {'le' if masculin else 'la'} lit, "
-            "à part son auteur."
+            formuler(
+                "Personne d’autre que le conseil syndical ne le lit, à part son auteur.",
+                langue,
+                "lectures",
+            )
+            if masculin
+            else formuler(
+                "Personne d’autre que le conseil syndical ne la lit, à part son auteur.",
+                langue,
+                "lectures",
+            )
         )
     else:
-        ou = ", dans le périmètre seulement." if perimetre_reserve else "."
         if seuls:
-            phrase = (
-                f"{lue} par {qui_de(partout)} dans toute la copropriété, "
-                f"et par {qui_de(seuls)} du périmètre seulement."
+            phrase = formuler(
+                "{lue} par {partout} dans toute la copropriété, "
+                "et par {seuls} du périmètre seulement.",
+                langue,
+                "lectures",
+                lue=lue,
+                partout=qui_de(partout, langue),
+                seuls=qui_de(seuls, langue),
+            )
+        elif tous and perimetre_reserve:
+            phrase = formuler(
+                "{lue} par tous, dans le périmètre seulement.", langue, "lectures", lue=lue
             )
         elif tous:
-            phrase = f"{lue} par tous{ou}"
-        else:
-            phrase = (
-                f"{lue} par {qui_de(profils)}"
-                f"{ou if perimetre_reserve else ', dans toute la copropriété.'}"
+            phrase = formuler("{lue} par tous.", langue, "lectures", lue=lue)
+        elif perimetre_reserve:
+            phrase = formuler(
+                "{lue} par {qui}, dans le périmètre seulement.",
+                langue,
+                "lectures",
+                lue=lue,
+                qui=qui_de(profils, langue),
             )
-        pas += ["les " + minuscule(p.long) for p in PROFILS if p.code not in profils]
+        else:
+            phrase = formuler(
+                "{lue} par {qui}, dans toute la copropriété.",
+                langue,
+                "lectures",
+                lue=lue,
+                qui=qui_de(profils, langue),
+            )
+        pas += [
+            les([minuscule(libelle(p.long, langue))], langue)
+            for p in PROFILS
+            if p.code not in profils
+        ]
         if perimetre_reserve:
-            pas.append("les personnes hors du périmètre")
+            pas.append(formuler("les personnes hors du périmètre", langue, "lectures"))
         if seuls:
-            pas.append(f"{qui_de(seuls)} hors du périmètre")
+            pas.append(
+                formuler("{qui} hors du périmètre", langue, "lectures", qui=qui_de(seuls, langue))
+            )
 
-    du_perimetre = minuscule(vocable_de(seuls).court) if seuls else ""
+    du_perimetre = minuscule(vocable_de(seuls, langue).court) if seuls else ""
     if perimetre_reserve:
-        titre = v.long + " · du périmètre seulement"
+        titre = formuler("{libelle} · du périmètre seulement", langue, "lectures", libelle=v.long)
+    elif du_perimetre:
+        titre = formuler(
+            "{libelle} · {du_perimetre} du périmètre seulement",
+            langue,
+            "lectures",
+            libelle=v.long,
+            du_perimetre=du_perimetre,
+        )
     else:
-        titre = v.long + (f" · {du_perimetre} du périmètre seulement" if du_perimetre else "")
+        titre = v.long
+    exclus = ""
+    if pas:
+        liste = pas[0]
+        for suivant in pas[1:]:
+            liste = formuler(
+                "{liste}, ni {suivant}", langue, "lectures", liste=liste, suivant=suivant
+            )
+        exclus = formuler("Pas {liste}.", langue, "lectures", liste=liste)
     return Lecture(
         cle=v.cle,
         icones=list(v.icones),
@@ -142,10 +207,14 @@ def lecture_de(
         hors_perimetre=list(partout),
         du_perimetre=du_perimetre,
         phrase=phrase,
-        exclus=f"Pas {', ni '.join(pas)}." if pas else "",
+        exclus=exclus,
         par_defaut=tous and not perimetre_reserve,
         avertissement=(
-            AVERTISSEMENT_PERIMETRE
+            formuler(
+                "Le périmètre est choisi mais pas réservé : toute la copropriété la lira.",
+                langue,
+                "lectures",
+            )
             if actualite and profils and perimetre_restreint and not reserve_perimetre
             else ""
         ),
@@ -153,7 +222,11 @@ def lecture_de(
 
 
 def lecture_ciblee(
-    *, public_cible: Union[list[str], str, None], perimetre_restreint: bool, masculin: bool = False
+    *,
+    public_cible: Union[list[str], str, None],
+    perimetre_restreint: bool,
+    masculin: bool = False,
+    langue: str = LANGUE_PAR_DEFAUT,
 ) -> Lecture:
     """Qui lit un objet CIBLÉ — annonce, idée, sondage (#1373) : `cible_visible`
     restreint TOUJOURS au périmètre, et des Destinataires vides valent « Tous » —
@@ -165,6 +238,7 @@ def lecture_ciblee(
         perimetre_restreint=perimetre_restreint,
         reserve_perimetre=True,
         masculin=masculin,
+        langue=langue,
     )
 
 
@@ -179,6 +253,7 @@ def apercu_de(
     public_cible: Union[list[str], str, None],
     perimetre_restreint: bool,
     reserve_perimetre: bool,
+    langue: str,
 ) -> ApercuLecture:
     """L'aperçu d'une saisie (`POST /lectures/apercu`) : sa pastille, ses
     Destinataires par défaut, et « lue du seul conseil » — périmètre mis à part.
@@ -194,7 +269,10 @@ def apercu_de(
     sans_perimetre = lecture_de(**nature, perimetre_restreint=False, reserve_perimetre=False)
     return ApercuLecture(
         lecture=lecture_de(
-            **nature, perimetre_restreint=perimetre_restreint, reserve_perimetre=reserve_perimetre
+            **nature,
+            perimetre_restreint=perimetre_restreint,
+            reserve_perimetre=reserve_perimetre,
+            langue=langue,
         ),
         destinataires_par_defaut=[] if actualite else defauts_de_nature(False, categorie, statut),
         lue_du_seul_conseil=not sans_perimetre.profils,

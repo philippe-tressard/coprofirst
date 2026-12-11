@@ -57,6 +57,7 @@ from app.utils.batiments import libelle_batiment
 from app.utils.categories_ticket import libelle_categorie
 from app.utils import fusion_en_cours
 from app.utils.affaire_absorbee import pas_absorbee
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.lecture_pastille.objets import lecture_du_ticket
 from app.utils.entretien_periodique import conditions_entretien_en_cours, etat_visite
 from app.utils.perimetres import (
@@ -275,7 +276,9 @@ def lire_affaire(
         confidentiel=bool(ticket.confidentiel),
         public_cible=parse_json_perimetres(ticket.public_cible),
         reserve_perimetre=bool(ticket.reserve_perimetre),
-        lecture=lecture_du_ticket(ticket).court,
+        #  Lu par le compte rendu du conseil, qui reste en français (`points_conseil_pdf`) ;
+        #  l'écran du suivi sert la pastille dans la langue du lecteur (`routers/suivi_affaires`).
+        lecture=lecture_du_ticket(ticket, langue=LANGUE_PAR_DEFAUT).court,
     )
 
 

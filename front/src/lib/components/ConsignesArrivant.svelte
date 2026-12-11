@@ -42,6 +42,7 @@
 	import { toast } from '#lib/components/Toast.svelte';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import { safeHtml } from '#lib/sanitize.ts';
 
 	/** Le serveur en refuse davantage (`utils/consignes_arrivant.Consignes`). */
 	const MAX_RUBRIQUES = 12;
@@ -155,12 +156,13 @@
 			{/if}
 			<div class="consigne-rubrique">
 				<strong>{$t('Phrase d’accueil')}</strong>
-				<p class="consigne-texte" lang="fr">{lues.accueil}</p>
+				<!--  Le rendu SERVI, gras compris : la règle de la fiche (#3357). -->
+				<p class="consigne-texte" lang="fr">{@html safeHtml(lues.rendu.accueil)}</p>
 			</div>
-			{#each lues.consignes as rubrique (rubrique)}
+			{#each lues.consignes as rubrique, i (rubrique)}
 				<div class="consigne-rubrique">
 					<strong lang="fr">{rubrique.titre}</strong>
-					<p class="consigne-texte" lang="fr">{rubrique.contenu}</p>
+					<p class="consigne-texte" lang="fr">{@html safeHtml(lues.rendu.consignes[i])}</p>
 				</div>
 			{/each}
 			<button

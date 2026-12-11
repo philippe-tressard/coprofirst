@@ -47,6 +47,7 @@
 </script>
 
 <script lang="ts">
+	import type { Pays } from '#lib/i18n/index.ts';
 	import Pastille from '#lib/components/Pastille.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -75,7 +76,7 @@
 		enTete?: boolean;
 		/** Devant le libellé : une icône (`Pastille.icone`) ou un drapeau (`Pastille.drapeau`). */
 		icone?: string;
-		drapeau?: 'fr' | 'gb';
+		drapeau?: Pays;
 	}[] = [];
 
 	//  Les entrées EN TÊTE d'abord, puis un filet, puis les autres : l'ordre

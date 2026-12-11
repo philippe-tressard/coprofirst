@@ -34,6 +34,18 @@ import { writable, type Readable } from 'svelte/store';
 export const LANGUES = ['fr', 'en'] as const;
 export type Langue = (typeof LANGUES)[number];
 
+/** Le pays d'un drapeau (`Drapeau`). */
+export type Pays = 'fr' | 'gb';
+
+/** Chaque langue dite dans la sienne — « English » se lit de qui ne lit pas « Anglais » —, et
+ *  son drapeau : le Royaume-Uni dit « English » (Philippe, 10/12/2026). La seule source du
+ *  couple langue → drapeau (#3359) : le Profil (`ChoixLangue`) et l'Annuaire de l'Espace CS
+ *  (`LienConsignes`, `OngletAnnuaireCS`) la lisent. */
+export const LANGUES_AFFICHEES: Record<Langue, { nom: string; drapeau: Pays }> = {
+	fr: { nom: 'Français', drapeau: 'fr' },
+	en: { nom: 'English', drapeau: 'gb' },
+};
+
 /** La langue source : celle des clés, et de qui n'a rien d'admis. */
 export const LANGUE_SOURCE: Langue = 'fr';
 

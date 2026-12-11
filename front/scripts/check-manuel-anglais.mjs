@@ -53,17 +53,10 @@ const GLOSSAIRE = 'api/app/contrat/glossaire.json';
 const IDENTIQUES = {};
 
 /**
- *  Les textes de trois mots ou plus écrits pareil dans les deux langues, voulus.
- *  La pastille de lecture est SERVIE en français, jusque dans l'interface anglaise : le
- *  manuel la montre telle que le site la rend (`test_manuel_pastilles_lecture.py`), ses
- *  libellés aussi (11/12/2026, ticket de la pastille traduite : voir #3339).
+ *  Les textes de trois mots ou plus écrits pareil dans les deux langues, voulus — chacun
+ *  avec sa raison. Vide depuis que la pastille de lecture se sert traduite (#3349).
  */
-const TEXTES_IDENTIQUES = {
-	'Copro-bailleurs, Bailleurs, Locataires…': 'libellés de la pastille, servie en français',
-};
-
-/** Les balises dont les attributs traduisibles restent ceux du site : la pastille servie. */
-const ATTRIBUTS_SERVIS = ['data-lecture'];
+const TEXTES_IDENTIQUES = {};
 
 const args = process.argv.slice(2);
 const lire = (chemin) => readFileSync(join(RACINE, chemin), 'utf8');
@@ -98,7 +91,7 @@ function fautes(htmlFr, htmlEn, rangees, glossaire) {
 	for (const t of Object.keys(TEXTES_IDENTIQUES))
 		if (!textesEn.has(t))
 			sortie.push(`« ${t} » ne figure plus dans l'anglais : le retirer de TEXTES_IDENTIQUES`);
-	for (const { ligne, nom, valeur } of attributsNonTraduits(jFr, jEn, ATTRIBUTS_SERVIS))
+	for (const { ligne, nom, valeur } of attributsNonTraduits(jFr, jEn))
 		sortie.push(`ligne ${ligne} : ${nom}="${valeur.slice(0, 50)}" resté en français`);
 	for (const { cle, fr, en } of blocsTropLongs(bFr, bEn))
 		sortie.push(

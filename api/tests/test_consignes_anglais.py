@@ -41,7 +41,7 @@ from app.utils.consignes_arrivant import (
     lire_consignes,
 )
 from app.utils.etages import etage_label
-from app.utils.fiche_arrivant import generer_fiche_arrivant
+from app.utils.fiche_arrivant import generer_fiche_arrivant, libelle_du_batiment
 from app.utils.fiche_arrivant_consignes import decouper_titre
 from app.utils.langue import LANGUE_PAR_DEFAUT, langue_admise
 from app.utils.messages_api import catalogue
@@ -274,7 +274,21 @@ def _fiche(session, langue: str, langue_document: str | None = None) -> str:
         cs_data={
             "ag_annee": 2026,
             "membres": [
-                {"genre": "Mme", "prenom": "Ada", "nom": "Exemple", "etage": 0, "batiment_id": None}
+                {
+                    "genre": "Mme",
+                    "prenom": "Ada",
+                    "nom": "Exemple",
+                    "etage": 0,
+                    "batiment_id": None,
+                },
+                {
+                    "genre": "M.",
+                    "prenom": "Léo",
+                    "nom": "Témoin",
+                    "etage": 2,
+                    "batiment_id": 3,
+                    "est_gestionnaire_site": True,
+                },
             ],
         },
         syndic_data={"nom_syndic": "", "adresse": "", "membres": []},
@@ -295,11 +309,16 @@ def test_la_fiche_anglaise_traduit_l_habillage_et_le_gabarit(session):
         "Welcome to your residence!",
         "Co-owners&#x27; council",
         "Ground floor",
-        "Mrs Ada",
+        #  « Ms », l'usage britannique neutre — plus « Mrs » (Philippe, 11/12/2026, #3358).
+        "Ms Ada",
+        #  « Site manager » est le chef de chantier : deux notions, deux mots (#3358).
+        "Website administrator",
+        "Block 3",
     ):
         assert attendu in fiche or attendu.replace("&#x27;", "'") in fiche, attendu
     assert "Ask the managing agent of the co-owned building to change" in fiche
-    for francais in ("Bienvenue dans votre résidence", "Conseil syndical", "RDC", "Mme "):
+    assert "Mrs " not in fiche and "Site manager" not in fiche
+    for francais in ("Bienvenue dans votre résidence", "Conseil syndical", "RDC", "Mme ", "Bât"):
         assert francais not in fiche, francais
     assert ' lang="fr"' not in fiche
 
@@ -434,3 +453,20 @@ def test_la_migration_ne_touche_pas_un_autre_francais(consignes, accueil, anglai
 def test_aucun_nom_de_rue_dans_le_gabarit_anglais():
     texte = json.dumps(GABARIT_EN, ensure_ascii=False) + ACCUEIL_GABARIT_EN
     assert not re.search(r"Hostachy|Berteaux", texte)
+
+
+@pytest.mark.parametrize(
+    ("libelle", "anglais"),
+    [
+        ("Bâtiment 3", "Block 3"),
+        ("Bât. 12", "Block 12"),
+        #  Un nom libre, saisi par la copropriété, reste tel quel (#3358).
+        ("Les Tilleuls", "Les Tilleuls"),
+        ("Bâtiment A", "Bâtiment A"),
+        ("Bâtiment 3 bis", "Bâtiment 3 bis"),
+    ],
+)
+def test_le_batiment_numerote_se_dit_block_sur_la_fiche_anglaise(libelle, anglais):
+    assert libelle_du_batiment(libelle, "en") == anglais
+    #  Le français, à l'octet.
+    assert libelle_du_batiment(libelle, "fr") == libelle

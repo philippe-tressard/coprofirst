@@ -77,7 +77,7 @@ CAS = list(
 @pytest.mark.parametrize("categorie,statut,confidentiel,public", CAS)
 def test_le_pdf_dit_le_mot_de_la_pastille(categorie, statut, confidentiel, public):
     t = _ticket(categorie, statut, confidentiel, public)
-    assert _mot_du_pdf(t) == lecture_du_ticket(t).court
+    assert _mot_du_pdf(t) == lecture_du_ticket(t, langue="fr").court
 
 
 def test_une_actualite_confidentielle_se_dit_cs():
@@ -108,7 +108,7 @@ def test_le_pdf_du_cr_s_offre_sur_une_affaire_que_la_pastille_dit_cs(
             ticket.confidentiel = True
             s.add(ticket)
             s.commit()
-            court = lecture_du_ticket(s.get(Ticket, t)).court
+            court = lecture_du_ticket(s.get(Ticket, t), langue="fr").court
         (cr,) = cs.get(f"/points-conseil/affaires/{t}").json()
         assert (court == V.CS.court) is disponible
         assert cr["pdf_disponible"] is disponible
