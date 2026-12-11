@@ -9,8 +9,11 @@
   un liseré le détache du fond, blanc compris.
 -->
 <script lang="ts">
-	/** Le pays du drapeau : `fr` (France) ou `gb` (Royaume-Uni). */
-	export let pays: 'fr' | 'gb';
+	import type { Pays } from '#lib/i18n/index.ts';
+
+	/** Le pays du drapeau : `fr` (France) ou `gb` (Royaume-Uni) — celui d'une langue se lit
+	 *  dans `LANGUES_AFFICHEES` (`#lib/i18n`), jamais ici. */
+	export let pays: Pays;
 </script>
 
 {#if pays === 'fr'}

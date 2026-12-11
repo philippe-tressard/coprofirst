@@ -150,7 +150,9 @@ def test_le_conseil_et_l_administration_enregistrent(moteur, role):
     assert http.get(ROUTE).json()["personnalisees"] is False
     r = http.put(ROUTE, json=SAISIE)
     assert r.status_code == 200, r.text
-    assert http.get(ROUTE).json() == {**SAISIE, "personnalisees": True, "accueil": ACCUEIL_GABARIT}
+    lues = http.get(ROUTE).json()
+    lues.pop("rendu")  # le rendu de l'aperçu (#3357), tenu par son propre test
+    assert lues == {**SAISIE, "personnalisees": True, "accueil": ACCUEIL_GABARIT}
 
 
 @pytest.mark.parametrize(
@@ -226,3 +228,24 @@ def test_un_accueil_hors_des_bornes_est_refuse(moteur, accueil):
 
 
 # ── 6. La migration ─────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("route", [ROUTE, f"{ROUTE}/anglais"])
+def test_l_apercu_rend_le_gras_comme_la_fiche(moteur, route):
+    """#3357 : l'écran du conseil montrait `**1 semaine**` en brut. Le rendu est servi par
+    la règle de la fiche (`gras_en_html`), en français comme en anglais — aucun `**`."""
+    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+    gras = {"titre": "Encombrants", "contenu": "Prévenir **1 semaine à l'avance** <b>x</b>."}
+    corps = {"consignes": [gras], "accueil": "Bienvenue **chez vous**."}
+    assert http.put(ROUTE, json=corps).status_code == 200
+    if route.endswith("anglais"):
+        anglais = {"consignes": [gras], "accueil": corps["accueil"], "valider": False}
+        assert http.put(route, json=anglais).status_code == 200
+    lues = http.get(route).json()
+    rendus = [lues["rendu"]] + ([lues["francais"]["rendu"]] if "francais" in lues else [])
+    for rendu in rendus:
+        assert rendu["accueil"] == "Bienvenue <strong>chez vous</strong>."
+        assert rendu["consignes"] == [
+            "Prévenir <strong>1 semaine à l'avance</strong> &lt;b&gt;x&lt;/b&gt;."
+        ]
+        assert "**" not in str(rendu)

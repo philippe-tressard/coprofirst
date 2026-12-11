@@ -22,6 +22,14 @@ const GABARIT = {
 		{ titre: '📦 1. Emménagement', contenu: 'Prévenez le conseil **1 semaine** avant.' },
 		{ titre: '🗑 2. Encombrants', contenu: 'Aux jours fixés par la commune.' },
 	],
+	//  Ce que le serveur sert pour l'aperçu (`consignes_arrivant.gras_en_html`, #3357).
+	rendu: {
+		accueil: 'Vous venez d’emménager. Les actualités sont sur {site}.',
+		consignes: [
+			'Prévenez le conseil <strong>1 semaine</strong> avant.',
+			'Aux jours fixés par la commune.',
+		],
+	},
 };
 
 type Envoi = { accueil: string; consignes: { titre: string; contenu: string }[] };
@@ -58,6 +66,14 @@ test('la lecture dit que ce sont celles du modèle @mise-en-page', async ({ page
 	await expect(bloc).toContainText('📦 1. Emménagement');
 	await expect(bloc).toContainText('Aux jours fixés par la commune.');
 	await attendreSansDefilementHorizontal(page);
+});
+
+test('l’aperçu rend le gras servi, sans astérisques (#3357)', async ({ page }) => {
+	await ouvrir(page);
+	const bloc = section(page);
+	await expect(bloc.locator('.consigne-texte strong')).toHaveText('1 semaine');
+	await expect(bloc).toContainText('Prévenez le conseil 1 semaine avant.');
+	expect(await bloc.innerText()).not.toContain('**');
 });
 
 test('le crayon ouvre la saisie en place, et le texte part tel quel', async ({ page }) => {

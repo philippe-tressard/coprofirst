@@ -38,6 +38,7 @@
 	import { toast } from '#lib/components/Toast.svelte';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import { safeHtml } from '#lib/sanitize.ts';
 
 	let lues: ConsignesAnglais | null = null;
 	let chargement = true;
@@ -130,7 +131,9 @@
 		{#if edition}
 			<form on:submit|preventDefault={enregistrer}>
 				<div class="consigne-rubrique">
-					<p class="consigne-texte francais" lang="fr">{lues.francais.accueil}</p>
+					<p class="consigne-texte francais" lang="fr">
+						{@html safeHtml(lues.francais.rendu.accueil)}
+					</p>
 					<label class="field">
 						<span>{$t('Phrase d’accueil')}<EtoileRequis vide={!saisieAccueil.trim()} /></span>
 						<textarea rows="3" maxlength="1000" lang="en" bind:value={saisieAccueil}></textarea>
@@ -140,7 +143,7 @@
 					<div class="consigne-rubrique">
 						<p class="consigne-texte francais" lang="fr">
 							<strong>{lues.francais.consignes[i]?.titre}</strong><span>
-								{lues.francais.consignes[i]?.contenu}
+								{@html safeHtml(lues.francais.rendu.consignes[i])}
 							</span>
 						</p>
 						<label class="field">
@@ -180,8 +183,9 @@
 				{#if lisible}
 					<div class="consigne-rubrique" lang="en">
 						<strong>{$t('Phrase d’accueil')}</strong>
+						<!--  Le rendu SERVI, gras compris : la règle de la fiche (#3357). -->
 						<p class="consigne-texte" class:a-traduire={!lues.accueil}>
-							{lues.accueil || $t('À traduire')}
+							{#if lues.accueil}{@html safeHtml(lues.rendu.accueil)}{:else}{$t('À traduire')}{/if}
 						</p>
 					</div>
 					{#each lues.consignes as rubrique, i (i)}
@@ -190,7 +194,9 @@
 								{rubrique.titre || $t('À traduire')}
 							</strong>
 							<p class="consigne-texte" class:a-traduire={!rubrique.contenu}>
-								{rubrique.contenu || $t('À traduire')}
+								{#if rubrique.contenu}{@html safeHtml(lues.rendu.consignes[i])}{:else}{$t(
+										'À traduire',
+									)}{/if}
 							</p>
 						</div>
 					{/each}

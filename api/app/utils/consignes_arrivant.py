@@ -29,7 +29,7 @@ import json
 import re
 from html import escape
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 from sqlmodel import Session
 
 from app.models.core import ConfigSite
@@ -61,6 +61,21 @@ class Consigne(BaseModel):
     contenu: str = Field(min_length=1, max_length=4000)
 
 
+class Rendu(BaseModel):
+    """Le texte des consignes tel que l'écran du conseil le MONTRE (#3357) : échappé, son
+    gras en `<strong>` — la règle de la fiche (`gras_en_html`). Les marqueurs `{syndic}` et
+    `{site}` y restent écrits : c'est ce que le conseil saisit, la fiche les remplace."""
+
+    accueil: str
+    #: Le texte de chaque rubrique, dans l'ordre des rubriques.
+    consignes: list[str]
+
+
+def rendu_de(accueil: str, contenus: list[str]) -> Rendu:
+    """Le rendu d'une phrase d'accueil et de ses rubriques, pour l'aperçu de l'écran."""
+    return Rendu(accueil=gras_en_html(accueil), consignes=[gras_en_html(c) for c in contenus])
+
+
 class Consignes(BaseModel):
     """Ce que lit et écrit l'écran : les rubriques, et si elles sont propres à la résidence."""
 
@@ -69,6 +84,12 @@ class Consignes(BaseModel):
     personnalisees: bool = False
     #: La phrase d'accueil (texte, mêmes conventions) — le gabarit tant qu'elle n'est pas saisie.
     accueil: str = Field(default=ACCUEIL_GABARIT, min_length=1, max_length=1000)
+
+    @computed_field
+    @property
+    def rendu(self) -> Rendu:
+        """Servi, jamais lu en entrée ni enregistré (seules les rubriques le sont)."""
+        return rendu_de(self.accueil, [c.contenu for c in self.consignes])
 
 
 def lire_accueil(session: Session) -> str:
@@ -110,6 +131,12 @@ def enregistrer_consignes(
     return Consignes(consignes=consignes, personnalisees=True, accueil=lire_accueil(session))
 
 
+def gras_en_html(texte: str) -> str:
+    """Le texte échappé, son `**gras**` en `<strong>` — la seule règle de rendu des
+    consignes, que la fiche et l'aperçu de l'écran partagent (#3357)."""
+    return _GRAS.sub(r"<strong>\1</strong>", escape(texte, quote=False))
+
+
 def texte_en_html(
     texte: str, nom_syndic: str, adresse_site: str = "", langue: str = LANGUE_PAR_DEFAUT
 ) -> str:
@@ -117,7 +144,7 @@ def texte_en_html(
 
     `langue` est celle du TEXTE (#3338) : sans syndic nommé, le marqueur se dit dans elle.
     """
-    html = _GRAS.sub(r"<strong>\1</strong>", escape(texte, quote=False))
+    html = gras_en_html(texte)
     #  Le nom du syndic et l'adresse sont des DONNÉES : échappés eux aussi.
     syndic = nom_syndic or texte_du_code("de la copropriété", langue)
     html = html.replace(MARQUEUR_SYNDIC, escape(syndic, quote=False))

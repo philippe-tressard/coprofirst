@@ -32,6 +32,7 @@
     </Pastille>
 -->
 <script lang="ts">
+	import type { Pays } from '#lib/i18n/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import Drapeau from '#lib/components/Drapeau.svelte';
@@ -84,7 +85,7 @@
 
 	/** Drapeau facultatif, affiché avant le libellé à la place de l'icône — le choix de
 	 *  la langue (`ChoixLangue`, #3301). Décoratif : le libellé reste le nom lu. */
-	export let drapeau: 'fr' | 'gb' | '' = '';
+	export let drapeau: Pays | '' = '';
 
 	/** Chevron « › » : annonce qu'un second niveau existe derrière cette pastille.
 	    Sans lui, rien n'indiquait qu'un bâtiment cachait neuf espaces, et personne
