@@ -124,19 +124,39 @@ function motifAnglais(forme) {
  * au singulier). Une forme admise qui CONTIENT la forme retirée (« co-owners' council » pour
  * « council », « access fob » pour « fob ») est masquée d'abord. PURE.
  */
+const RETIREES = new WeakMap();
+
+/** Chaque forme retirée, son motif et ceux des formes admises qui la contiennent —
+ *  calculés une fois par glossaire, non par traduction. */
+function retireesDe(glossaire) {
+	if (!RETIREES.has(glossaire)) {
+		const termes = Object.values(glossaire);
+		const admises = [...new Set(termes.flatMap(formesAdmises))].sort((a, b) => b.length - a.length);
+		RETIREES.set(
+			glossaire,
+			termes.flatMap((terme) =>
+				(terme.retirees ?? []).map((forme) => ({
+					forme,
+					sigle: forme === forme.toUpperCase(),
+					motif: motifAnglais(forme),
+					masques: admises
+						.filter((a) => normal(a) !== normal(forme) && motifAnglais(forme).test(normal(a)))
+						.map(motifAnglais),
+				})),
+			),
+		);
+	}
+	return RETIREES.get(glossaire);
+}
+
 export function formesRetirees(en, glossaire) {
-	const termes = Object.values(glossaire);
-	const admises = [...new Set(termes.flatMap(formesAdmises))].sort((a, b) => b.length - a.length);
 	const trouvees = new Set();
-	for (const terme of termes)
-		for (const forme of terme.retirees ?? []) {
-			const sigle = forme === forme.toUpperCase();
-			let texte = sigle ? en.replace(/[’ʼ]/g, "'") : normal(en);
-			for (const admise of admises)
-				if (normal(admise) !== normal(forme) && motifAnglais(forme).test(normal(admise)))
-					texte = texte.replace(motifAnglais(admise), ' ');
-			if (motifAnglais(forme).test(texte)) trouvees.add(forme);
-		}
+	for (const { forme, sigle, motif, masques } of retireesDe(glossaire)) {
+		let texte = sigle ? en.replace(/[’ʼ]/g, "'") : normal(en);
+		for (const masque of masques) texte = texte.replace(masque, ' ');
+		motif.lastIndex = 0;
+		if (motif.test(texte)) trouvees.add(forme);
+	}
 	return [...trouvees].sort();
 }
 
