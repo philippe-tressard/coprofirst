@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.15.0",
+  "version": "1.16.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -2482,6 +2482,8 @@
         "État de l'intervention": "Rating of the work",
         "Points forts": "Strengths",
         "Points faibles": "Weaknesses",
+        "Points forts :": "Strengths:",
+        "Points faibles :": "Weaknesses:",
         "Commentaire généré": "Generated comment",
         "Rien de coché pour l’instant.": "Nothing ticked yet.",
         "Commentaire libre": "Free comment",
@@ -4674,7 +4676,8 @@
       "source": {
         "pointsForts": "front/src/lib/notations.ts#POINTS_FORTS",
         "pointsFaibles": "front/src/lib/notations.ts#POINTS_FAIBLES",
-        "forme": "front/src/lib/notations.ts#FORME_COMMENTAIRE"
+        "forme": "front/src/lib/notations.ts#FORME_COMMENTAIRE",
+        "rendu": "front/src/lib/notations.ts#RENDU_COMMENTAIRE"
       },
       "valeur": {
         "pointsForts": [
@@ -4696,6 +4699,16 @@
           "finDeGroupe": ".",
           "entreGroupes": " ",
           "avantLibre": "\n"
+        },
+        "rendu": {
+          "traduits": [
+            "prefixeForts",
+            "prefixeFaibles",
+            "pointsForts",
+            "pointsFaibles"
+          ],
+          "prefixeSansEspaceFinale": true,
+          "libreTelQuel": true
         }
       }
     },

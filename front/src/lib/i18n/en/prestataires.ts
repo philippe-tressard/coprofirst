@@ -131,6 +131,9 @@ export const PRESTATAIRES: Record<string, string> = {
 	"État de l'intervention": 'Rating of the work',
 	'Points forts': 'Strengths',
 	'Points faibles': 'Weaknesses',
+	//  Les préfixes de la phrase générée, sans leur espace finale (`RENDU_COMMENTAIRE`, #3343).
+	'Points forts :': 'Strengths:',
+	'Points faibles :': 'Weaknesses:',
 	'Commentaire généré': 'Generated comment',
 	'Rien de coché pour l’instant.': 'Nothing ticked yet.',
 	'Commentaire libre': 'Free comment',

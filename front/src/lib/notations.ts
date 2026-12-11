@@ -13,6 +13,12 @@
  *
  * Les cases cochées (points forts, points faibles) composent une phrase ; le
  * commentaire libre s'ajoute après. Le texte enregistré est la somme des deux.
+ *
+ * ## La lecture : dans la langue du lecteur (#3343)
+ *
+ * La phrase générée est ENREGISTRÉE en français — elle est la clé de la relecture. Au
+ * rendu, elle se découpe et se traduit (`commentaireLu`, règle `RENDU_COMMENTAIRE`,
+ * publiée aux apps) ; le texte libre, saisi, garde sa langue (#3291).
  */
 
 import { parAttribut } from './table-statuts.ts';
@@ -128,4 +134,39 @@ export function decomposerCommentaire(
 		faibles.every((f) => (POINTS_FAIBLES as readonly string[]).includes(f));
 	if (!reconnus) return { forts: [], faibles: [], libre: texte };
 	return { forts, faibles, libre: suite.join(F.avantLibre) };
+}
+
+/**
+ * La règle de RENDU d'un commentaire dans la langue du lecteur (#3343) — une table, que
+ * `commentaireLu` applique et que les apps lisent avec la forme (`commentaireAvis`) :
+ * web, iOS et Android rendent la même phrase. Le stockage ne change pas.
+ *
+ * - le commentaire se décompose d'abord (`decomposerCommentaire`) ; non reconnu, il se
+ *   rend tel qu'écrit ;
+ * - ce que `traduits` nomme se traduit par le catalogue anglais (`catalogueAnglais`, clé
+ *   = le texte français) : un préfixe SANS son espace finale (« Points forts : » →
+ *   « Strengths: »), l'espace restant ; chaque motif tel qu'il est enregistré ;
+ * - les séparateurs de la forme restent ; le texte libre reste tel qu'écrit.
+ */
+export const RENDU_COMMENTAIRE = {
+	traduits: ['prefixeForts', 'prefixeFaibles', 'pointsForts', 'pointsFaibles'],
+	prefixeSansEspaceFinale: true,
+	libreTelQuel: true,
+} as const;
+
+/** Un commentaire tel que le lit `t` — la langue du lecteur (`RENDU_COMMENTAIRE`). */
+export function commentaireLu(
+	commentaire: string | null | undefined,
+	t: (cle: string) => string,
+): string {
+	const texte = commentaire ?? '';
+	const { forts, faibles, libre } = decomposerCommentaire(texte);
+	if (!forts.length && !faibles.length) return texte;
+	const prefixe = (p: string) => t(p.trimEnd()) + p.slice(p.trimEnd().length);
+	const groupe = (p: string, motifs: string[]) =>
+		prefixe(p) + motifs.map((m) => t(m)).join(F.entreMotifs) + F.finDeGroupe;
+	const morceaux: string[] = [];
+	if (forts.length) morceaux.push(groupe(F.prefixeForts, forts));
+	if (faibles.length) morceaux.push(groupe(F.prefixeFaibles, faibles));
+	return commentaireComplet(morceaux.join(F.entreGroupes), libre);
 }
