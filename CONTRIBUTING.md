@@ -114,7 +114,9 @@ docs: procédure de restauration après bascule
 - **La documentation utilisateur**, dès qu'un écran, un libellé ou un parcours
   change : `docs/manuel-utilisateur.html` (comment on s'en sert) et `README.md`
   (ce que le produit est) sont de même rang. Un lot qui ne touche qu'un seul des
-  deux le **dit**.
+  deux le **dit**. Le manuel a deux langues : sa traduction
+  `docs/manuel-utilisateur.en.html` suit le français dans le **même** lot, bloc
+  par bloc (`npm run lint:manuel-anglais`, skill `user-manual`).
 
 ## 5. Style de code
 

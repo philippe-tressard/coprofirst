@@ -44,7 +44,7 @@ from app.utils.manuel_pdf import (
 )
 from app.utils.manuel_pdf_css import css_du_pdf
 from app.utils.plateforme import APPLI_IOS, LICENCE_SPDX
-from tests.aides_caddy import bloc_handle, caddyfile
+from tests.aides_caddy import bloc_handle, caddyfile, chemins_du_matcher
 
 _RACINE = Path(__file__).resolve().parents[2]
 _MANUEL = _RACINE / "docs" / "manuel-utilisateur.html"
@@ -329,9 +329,13 @@ def test_le_PDF_est_atteignable_depuis_TROIS_endroits(manuel):
         ),
         "FAQ": (front / "routes" / "(app)" / "faq" / "+page.svelte").read_text(encoding="utf-8"),
     }
-    client = (front / "lib" / "api" / "index.ts").read_text(encoding="utf-8")  # #1578
-    assert "pdfUrl: (): string => `${BASE}/manuel/pdf`" in client
-    lien = ("/api/manuel/pdf", "manuel.pdfUrl()")  # le manuel en clair, les écrans par le client
+    client = (front / "lib" / "api" / "manuel.ts").read_text(encoding="utf-8")  # #1578, #3339
+    #  Dans la langue de l'interface depuis #3339 : les écrans passent `$langue`.
+    assert "pdfUrl: (langue: Langue): string => `${BASE}/manuel/pdf?langue=${langue}`" in client
+    lien = (
+        "/api/manuel/pdf",
+        "manuel.pdfUrl($langue)",
+    )  # le manuel en clair, les écrans par le client
     manquants = [ou for ou, t in endroits.items() if not any(x in t for x in lien)]
     assert not manquants, "le lien vers le PDF a disparu de : " + ", ".join(manquants)
 
@@ -357,9 +361,13 @@ def test_le_manuel_impose_la_revalidation_au_navigateur():
     `no-cache` n'interdit pas de stocker : il impose de revalider. Le fichier
     reste donc en cache local, et un `304` suffit quand il n'a pas changé.
     """
-    bloc = bloc_handle(caddyfile(), "/manuel-utilisateur.html")
+    #  Les deux langues du manuel (#3339), par un matcher nommé.
+    assert set(chemins_du_matcher(caddyfile(), "@manuels") or ()) == set(
+        m.CHEMINS_DU_MANUEL.values()
+    ), "le matcher `@manuels` ne nomme pas chaque manuel servi"
+    bloc = bloc_handle(caddyfile(), "@manuels")
     assert bloc, (
-        "aucun bloc `handle /manuel-utilisateur.html` : le manuel est servi sans "
+        "aucun bloc `handle @manuels` : le manuel est servi sans "
         "directive de cache, donc mis en cache à l'heuristique du navigateur"
     )
     directive = re.search(r'header\s+>?Cache-Control\s+"([^"]+)"', bloc)

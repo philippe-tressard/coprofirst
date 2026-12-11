@@ -53,16 +53,23 @@ from sqlmodel import Session
 from app import contexte
 from app.utils import manuel_pdf_cache
 from app.utils.config_site import config_site
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.liens import adresse_du_site, nom_site
 from app.utils.logo import logo_televerse_png
 from app.utils.manuel_pdf_css import css_du_pdf
 from app.utils.manuel_pdf_pages import garde, mentions
+from app.utils.messages_api import formuler
 from app.utils.palettes import CLE_PALETTE, code_palette, recolorer
 from app.utils.pdf_theme import html_to_pdf
 
+#: Le manuel en ligne de chaque langue, tel que le front le sert (#3339) : un document par
+#: langue, aux mêmes ancres (`lint:manuel-anglais`). Le PDF compose celui de sa langue.
+CHEMINS_DU_MANUEL = {"fr": "/manuel-utilisateur.html", "en": "/manuel-utilisateur.en.html"}
+
 #: Le manuel, tel qu'il est SERVI. Nom de service Docker : les deux conteneurs
 #: partagent le réseau `hostachy`.
-URL_MANUEL_INTERNE = "http://front:3000/manuel-utilisateur.html"
+FRONT_INTERNE = "http://front:3000"
+URL_MANUEL_INTERNE = FRONT_INTERNE + CHEMINS_DU_MANUEL[LANGUE_PAR_DEFAUT]
 
 #: Ce qu'on garde du manuel : son corps, sans la barre latérale ni le script de
 #: navigation, qui n'ont aucun sens sur un feuillet imprimé.
@@ -76,7 +83,7 @@ _ID = re.compile(r"""\bid\s*=\s*["']([^"']+)["']""", re.I)
 
 #: Le manuel en ligne, tel que le front le sert : l'adresse que le sommaire donne,
 #: celle de la version toujours à jour.
-CHEMIN_MANUEL_EN_LIGNE = "/manuel-utilisateur.html"
+CHEMIN_MANUEL_EN_LIGNE = CHEMINS_DU_MANUEL[LANGUE_PAR_DEFAUT]
 
 
 class ManuelIndisponible(RuntimeError):
@@ -210,7 +217,7 @@ def sommaire(html: str) -> list[str]:
     return [titre for _, titre, _ in titres_ancres(html)[1]]
 
 
-def _sommaire(releve: list[tuple[int, str, str]], site_url: str) -> str:
+def _sommaire(releve: list[tuple[int, str, str]], site_url: str, langue: str) -> str:
     """Le sommaire, à DEUX niveaux et avec les numéros de page.
 
     🔴 Les numéros ne sont pas calculés ici — ils ne peuvent pas l'être : on ne
@@ -228,13 +235,19 @@ def _sommaire(releve: list[tuple[int, str, str]], site_url: str) -> str:
         f'<li class="som-n{niveau}"><a href="#{ancre}">{escape(titre)}</a></li>'
         for niveau, titre, ancre in releve
     )
-    adresse = escape(site_url.rstrip("/") + CHEMIN_MANUEL_EN_LIGNE)
-    avis = (
-        '<p class="sommaire-avis">Ce guide imprimé donne l’essentiel de chaque écran&nbsp;; '
-        "le détail est dans l’application, sur chaque écran. La version toujours à jour : "
-        f"<strong>{adresse}</strong></p>"
+    adresse = escape(site_url.rstrip("/") + CHEMINS_DU_MANUEL[langue])
+    avis = formuler(
+        "Ce guide imprimé donne l’essentiel de chaque écran&nbsp;; le détail est dans "
+        "l’application, sur chaque écran. La version toujours à jour : <strong>{adresse}</strong>",
+        langue,
+        "documents",
+        adresse=adresse,
     )
-    return f'<section class="sommaire"><h2>Sommaire</h2>{avis}<ol>{lignes}</ol></section>'
+    titre = formuler("Sommaire", langue, "documents")
+    return (
+        f'<section class="sommaire"><h2>{titre}</h2><p class="sommaire-avis">{avis}</p>'
+        f"<ol>{lignes}</ol></section>"
+    )
 
 
 def identite_du_manuel(session: Session) -> dict:
@@ -260,6 +273,7 @@ def composer_html(
     sous_titre: str = "",
     html_manuel: str | None = None,
     edite_le: date | None = None,
+    langue: str = LANGUE_PAR_DEFAUT,
 ) -> str:
     """Le document imprimable, AVANT rendu — garde, sommaire, contenu, mentions.
 
@@ -271,21 +285,27 @@ def composer_html(
     C'est la même leçon que `courriel_ingestion` — la décision se teste, le tuyau
     se branche.
     """
-    html = html_manuel if html_manuel is not None else lire_manuel()
+    html = html_manuel if html_manuel is not None else lire_manuel(url_interne(langue))
     edite_le = edite_le or horloge.aujourd_hui()
     #  Le corps et le relevé viennent de la MÊME passe : voir `titres_ancres`.
     corps, releve = titres_ancres(html)
+    titre = formuler("Manuel utilisateur — {site}", langue, "documents", site=escape(site_nom))
 
     return f"""<!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8">
-<title>Manuel utilisateur — {escape(site_nom)}</title>
+<html lang="{langue}"><head><meta charset="utf-8">
+<title>{titre}</title>
 <style>{css_du_pdf(styles_du_manuel(html))}</style>
 </head><body>
-{garde(site_nom, site_url, edite_le, logo_png, sous_titre)}
-{_sommaire(releve, site_url)}
+{garde(site_nom, site_url, edite_le, logo_png, sous_titre, langue)}
+{_sommaire(releve, site_url, langue)}
 {corps}
-{mentions(site_nom, site_url, edite_le)}
+{mentions(site_nom, site_url, edite_le, langue)}
 </body></html>"""
+
+
+def url_interne(langue: str) -> str:
+    """Le manuel d'une langue, lu chez le front voisin."""
+    return FRONT_INTERNE + CHEMINS_DU_MANUEL[langue]
 
 
 #: 🔴 LE PDF EST MIS EN CACHE (04/09/2026), et voici pourquoi ça se justifie.
@@ -313,10 +333,11 @@ def _cache() -> dict[tuple[str, ...], bytes]:
     return contexte.etat("manuel_pdf")
 
 
-#: Au-delà, on jette le plus ancien. Deux entrées suffisent (la date change à
-#: minuit) ; la borne existe pour qu'une boucle anormale ne gonfle pas la mémoire
-#: d'un conteneur qui n'en a pas beaucoup. Même borne sur le disque.
-_CACHE_MAX = 4
+#: Au-delà, on jette le plus ancien. Deux entrées par langue suffisent (la date change
+#: à minuit, et le manuel a deux langues depuis #3339) ; la borne existe pour qu'une
+#: boucle anormale ne gonfle pas la mémoire d'un conteneur qui n'en a pas beaucoup.
+#: Même borne sur le disque.
+_CACHE_MAX = 6
 
 #: 🔴 UN SEUL RENDU À LA FOIS (#1071, 25/09/2026). Deux lecteurs sur un cache
 #: vide lançaient deux rendus complets de 21 s — sur un Raspberry Pi, chacun
@@ -335,6 +356,7 @@ def generer_manuel_pdf(
     edite_le: date | None = None,
     dossier: Path | None = None,
     palette: str | None = None,
+    langue: str = LANGUE_PAR_DEFAUT,
 ) -> bytes:
     """Le manuel complet en PDF : la mémoire, puis le disque, puis le rendu.
 
@@ -342,7 +364,7 @@ def generer_manuel_pdf(
     """
     import hashlib
 
-    html = html_manuel if html_manuel is not None else lire_manuel()
+    html = html_manuel if html_manuel is not None else lire_manuel(url_interne(langue))
     edite_le = edite_le or horloge.aujourd_hui()
     cle = (
         hashlib.sha256(html.encode("utf-8")).hexdigest(),
@@ -357,6 +379,8 @@ def generer_manuel_pdf(
         manuel_pdf_cache.EMPREINTE_COMPOSITEUR,
         #  La palette aussi (#2819) : un autre jeu de couleurs est un autre PDF.
         code_palette(palette),
+        #  La langue aussi (#3339) : la garde, le sommaire et les mentions en dépendent.
+        langue,
     )
     memoire = _cache()
     if cle in memoire:
@@ -378,6 +402,7 @@ def generer_manuel_pdf(
                         sous_titre=sous_titre,
                         html_manuel=html,
                         edite_le=edite_le,
+                        langue=langue,
                     ),
                     palette,
                 )
@@ -406,6 +431,7 @@ def prechauffer(
     sous_titre: str = "",
     pause_s: float | None = None,
     palette: str | None = None,
+    langue: str = LANGUE_PAR_DEFAUT,
 ) -> bool:
     """Rend le manuel une fois, pour que personne n'attende le premier rendu.
 
@@ -431,7 +457,12 @@ def prechauffer(
     for essai in range(1, TENTATIVES_PRECHAUFFAGE + 1):
         try:
             generer_manuel_pdf(
-                site_nom, site_url, logo_png=logo_png, sous_titre=sous_titre, palette=palette
+                site_nom,
+                site_url,
+                logo_png=logo_png,
+                sous_titre=sous_titre,
+                palette=palette,
+                langue=langue,
             )
         except ManuelIndisponible as exc:
             if essai == TENTATIVES_PRECHAUFFAGE:

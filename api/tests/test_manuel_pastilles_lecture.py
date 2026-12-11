@@ -16,9 +16,14 @@ from __future__ import annotations
 import pathlib
 import re
 
+import pytest
+
 from app.utils.lecture_pastille.regle import lecture_de
 
-MANUEL = pathlib.Path(__file__).resolve().parents[2] / "docs" / "manuel-utilisateur.html"
+_DOCS = pathlib.Path(__file__).resolve().parents[2] / "docs"
+#: Les deux langues du manuel (#3339) : la pastille est servie en français même à
+#: l'interface anglaise, et le manuel anglais la montre telle qu'elle est servie.
+MANUELS = (_DOCS / "manuel-utilisateur.html", _DOCS / "manuel-utilisateur.en.html")
 
 NATURE = dict(
     actualite=False,
@@ -54,8 +59,9 @@ _PASTILLE = re.compile(
 )
 
 
-def test_les_pastilles_du_manuel_sont_celles_du_site():
-    pastilles = _PASTILLE.findall(MANUEL.read_text(encoding="utf-8"))
+@pytest.mark.parametrize("manuel", MANUELS, ids=lambda p: p.name)
+def test_les_pastilles_du_manuel_sont_celles_du_site(manuel):
+    pastilles = _PASTILLE.findall(manuel.read_text(encoding="utf-8"))
     #  Cas zéro : un manuel sans pastille ne prouverait rien (`standards/04` §2).
     assert pastilles, "INCONNU : aucune pastille `data-lecture` dans le manuel"
     ecarts, vus = [], set()

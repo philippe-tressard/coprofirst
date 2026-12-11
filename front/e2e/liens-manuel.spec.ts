@@ -24,7 +24,11 @@ import { readFileSync } from 'node:fs';
 
 import { expect, test } from './aides';
 
-const SOURCES = ['../docs/manuel-utilisateur.html', '../api/app/seed/contenus_legaux.py'];
+const SOURCES = [
+	'../docs/manuel-utilisateur.html',
+	'../docs/manuel-utilisateur.en.html',
+	'../api/app/seed/contenus_legaux.py',
+];
 
 function adressesInternes(): Map<string, string> {
 	const vues = new Map<string, string>();

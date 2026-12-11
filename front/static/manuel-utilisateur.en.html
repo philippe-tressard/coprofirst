@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User manual</title>
+  <style>
+    /* ═══════════════════════════════════════════
+       RESET & BASE
+    ═══════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #f0f4f8;
+      --surface:   #ffffff;
+      --border:    #e2e8f0;
+      --text:      #1e293b;
+      --muted:     #64748b;
+      --radius:    12px;
+      --shadow:    0 2px 12px rgba(0,0,0,.08);
+
+      /* section colours */
+      --c-login:   #7c3aed;
+      --c-lot:     #0284c7;
+      --c-ticket:  #ea580c;
+      --c-news:    #059669;
+      --c-cal:     #4f46e5;
+      --c-badges:  #dc2626;
+      --c-faq:     #0f766e;
+      --c-residence: #0f766e;
+      --c-annuaire:  #0369a1;
+      --c-profil:    #6d28d9;
+      --c-presta:    #b45309;
+      --c-delegation: #d97706;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 16px;
+    }
+
+    /* ═══════════════════════════════════════════
+       LAYOUT
+    ═══════════════════════════════════════════ */
+    /*  `minmax(0, 1fr)`, jamais `1fr` seul (#3178) : une piste `1fr` ne descend
+        pas sous la largeur minimale de son contenu — les tableaux de « Ouvrir
+        une affaire » élargissaient la page à 608 px sur un téléphone de 320. */
+    .layout {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      min-height: 100vh;
+    }
+
+    /* ═══════════════════════════════════════════
+       SIDEBAR
+    ═══════════════════════════════════════════ */
+    .sidebar {
+      grid-column: 1;
+      grid-row: 1 / 3;
+      background: #1e293b;
+      color: #e2e8f0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 0 0 2rem;
+    }
+
+    .sidebar-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 1.5rem 1.25rem 1rem;
+      border-bottom: 1px solid #334155;
+    }
+
+    /*  🔴 Le LOGO de la RÉSIDENCE, celui que montrent le menu, l'onglet et
+        l'application installée : servi par `GET /api/config/logo.png`, qui rend
+        le logo téléversé dans Admin › Copropriété › Identité, sinon le logo neutre (#1728).
+        Le manuel portait un dessin recopié en dur — l'ancien logo — resté en
+        place quand le site a changé le sien (signalé à l'écran, 08/10/2026). */
+    .sidebar-logo .logo-icon {
+      width: 36px; height: 36px;
+      display: block;
+      border-radius: 8px;
+    }
+
+    .sidebar-logo span {
+      font-weight: 700;
+      font-size: 15px;
+      color: #f1f5f9;
+      line-height: 1.2;
+    }
+
+    .sidebar-logo small { display: block; font-size: 11px; color: #94a3b8; font-weight: 400; }
+
+    .nav-section { padding: .75rem 1.25rem .25rem; }
+    .nav-section-title {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #475569;
+      font-weight: 600;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: .55rem 1.25rem;
+      border-radius: 8px;
+      margin: 2px 8px;
+      color: #94a3b8;
+      text-decoration: none;
+      font-size: 14px;
+      transition: background .15s, color .15s;
+    }
+
+    .nav-item:hover { background: #334155; color: #f1f5f9; }
+    .nav-item.active { background: #3b82f6; color: #fff; }
+
+    .nav-item .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ═══════════════════════════════════════════
+       TOP HEADER
+    ═══════════════════════════════════════════ */
+    .topbar {
+      grid-column: 2;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .topbar-title { font-size: 18px; font-weight: 700; color: #1e293b; }
+    .topbar-actions { display: flex; align-items: center; gap: .6rem; }
+    .topbar-lien {
+      display: inline-flex;
+      align-items: center;
+      gap: .3rem;
+      font-size: 13px;
+      font-weight: 600;
+      color: #0f766e;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      border-radius: 999px;
+      padding: .3rem .75rem;
+      text-decoration: none;
+    }
+    .topbar-lien:hover { border-color: #0d9488; }
+
+    /* ═══════════════════════════════════════════
+       MAIN CONTENT
+    ═══════════════════════════════════════════ */
+    .main {
+      grid-column: 2;
+      padding: 2.5rem;
+      max-width: 860px;
+    }
+
+    /* ═══════════════════════════════════════════
+       HERO
+    ═══════════════════════════════════════════ */
+    .hero {
+      background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%);
+      border-radius: 18px;
+      padding: 3rem 2.5rem;
+      color: white;
+      margin-bottom: 3rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -40px; right: -40px;
+      width: 200px; height: 200px;
+      background: rgba(255,255,255,.07);
+      border-radius: 50%;
+    }
+
+    .hero::after {
+      content: '';
+      position: absolute;
+      bottom: -60px; right: 60px;
+      width: 280px; height: 280px;
+      background: rgba(255,255,255,.04);
+      border-radius: 50%;
+    }
+
+    .hero-kicker {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #93c5fd;
+      font-weight: 600;
+      margin-bottom: .75rem;
+    }
+
+    .hero h1 { font-size: 2rem; font-weight: 800; margin-bottom: .75rem; line-height: 1.25; }
+    .hero p  { font-size: 1.05rem; color: #bfdbfe; max-width: 520px; margin-bottom: 1.5rem; }
+
+    .hero-actions {
+      display: flex;
+      gap: .75rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-link {
+      display: inline-flex;
+      align-items: center;
+      gap: .45rem;
+      padding: .7rem 1rem;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: .9rem;
+      font-weight: 700;
+      transition: transform .15s ease, background .15s ease;
+    }
+
+    .hero-link.primary {
+      background: #ffffff;
+      color: #1d4ed8;
+    }
+
+    .hero-link.secondary {
+      background: rgba(255,255,255,.12);
+      color: #eff6ff;
+      border: 1px solid rgba(255,255,255,.18);
+    }
+
+    .hero-link:hover { transform: translateY(-1px); }
+
+    .hero-note {
+      position: relative;
+      z-index: 1;
+      max-width: 560px;
+      font-size: .92rem;
+      color: #dbeafe;
+      margin-top: .9rem;
+    }
+
+    .hero-cards {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .hero-card {
+      background: rgba(255,255,255,.12);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 10px;
+      padding: .6rem 1rem;
+      font-size: 13px;
+      color: #dbeafe;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .quick-start {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 3rem;
+    }
+
+    .quick-start-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.1rem;
+      flex-wrap: wrap;
+    }
+
+    .quick-badge {
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-size: .78rem;
+      font-weight: 700;
+      padding: .35rem .7rem;
+      border-radius: 999px;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: .9rem;
+      margin: 1rem 0 1.2rem;
+    }
+
+    .quick-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, .05);
+    }
+
+    /*  🔴 `> strong` et non `strong` : la règle visait le TITRE de la carte, mais
+        elle attrapait aussi les mises en valeur À L'INTÉRIEUR du paragraphe, qui
+        passaient alors en bloc — « Un problème ? » et « Affaires » sur deux lignes,
+        avec la ponctuation restée orpheline. Constaté au rendu le 02/09/2026 :
+        le défaut ne s'est vu qu'en mettant du gras dans une phrase. */
+    .quick-card > strong {
+      display: block;
+      font-size: .98rem;
+      margin-bottom: .35rem;
+    }
+
+    .quick-card p {
+      font-size: .88rem;
+      color: var(--muted);
+      margin-bottom: .6rem;
+    }
+
+    .quick-step {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #1d4ed8;
+      color: white;
+      font-size: .85rem;
+      font-weight: 700;
+      margin-bottom: .7rem;
+    }
+
+    .choice-card:hover {
+      border-color: #93c5fd;
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(37, 99, 235, .08);
+    }
+
+    .persona-block {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px dashed #cbd5e1;
+    }
+
+    .persona-block h3 {
+      font-size: 1rem;
+      margin-bottom: .35rem;
+    }
+
+    .persona-block p {
+      font-size: .88rem;
+      color: var(--muted);
+      margin-bottom: .75rem;
+    }
+
+    .persona-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: .75rem;
+    }
+
+    .persona-card {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: .9rem;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, .05);
+    }
+
+    /*  L'intitulé de la carte, et lui seul : le sélecteur visait TOUT `strong`,
+        et « Affaires, filtre Actualité » se cassait en deux lignes. */
+    .persona-card > strong {
+      display: block;
+      font-size: .93rem;
+      margin-bottom: .25rem;
+    }
+
+    .persona-card ul {
+      list-style: none;
+      display: grid;
+      gap: .35rem;
+      margin-top: .55rem;
+    }
+
+    .persona-card li {
+      font-size: .82rem;
+      color: var(--text);
+      padding-left: .9rem;
+      position: relative;
+    }
+
+    .persona-intro { font-size: .82rem; color: var(--muted); margin-top: .35rem; }
+
+    .persona-card li::before {
+      content: '-';
+      position: absolute;
+      left: 0;
+      color: #2563eb;
+      font-weight: 700;
+    }
+
+    /* ═══════════════════════════════════════════
+       LES ÉCRANS — une carte par menu, avec son public
+       ═══════════════════════════════════════════
+       🔴 Remplace la grille de captures d'écran (02/09/2026, signalé à l'écran :
+       « les écrans sont flous et peut-être obsolètes, les boutons sont inactifs »).
+
+       Les images n'étaient pas floues par manque de résolution — 1 480 px — mais
+       parce qu'un écran entier réduit à 300 px n'apprend rien. Et elles dataient
+       du 21 mars, avant des dizaines d'écrans refaits.
+
+       Ce qui les remplace porte l'information que le lecteur cherche vraiment :
+       à quoi sert le menu, et QUI y a accès. Les `data-page` / `data-acces` ne
+       sont pas décoratifs : `npm run lint:manuel-menus` les rapproche de
+       `pages.ts` et de `Nav.svelte`, pour qu'une troisième liste ne se mette pas
+       à diverger — c'est le sujet même de #651. */
+    .ecran-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: .75rem;
+      margin-top: .9rem;
+    }
+
+    .ecran-card {
+      display: block;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: .85rem .9rem;
+      background: #ffffff;
+      box-shadow: var(--shadow);
+      text-decoration: none;
+      color: inherit;
+    }
+
+    /*  Seules les cartes qui MÈNENT quelque part réagissent au survol : une carte
+        inerte qui se soulève promet un clic qui ne vient pas — c'est le défaut
+        qu'on corrige ici. */
+    a.ecran-card:hover {
+      border-color: #a5b4fc;
+      transform: translateY(-1px);
+    }
+
+    /*  🔴 L'ICÔNE EST CELLE DU MENU, pas un emoji approchant. Les tracés viennent
+        de `front/src/lib/icones-svg.json`, le catalogue que le site et les PDF du
+        serveur partagent déjà : le manuel montre donc littéralement ce que
+        l'utilisateur a sous les yeux. Un emoji « proche » oblige à traduire
+        mentalement, et c'est ce que la corrélation demandée supprime. */
+    .ecran-icone {
+      display: block;
+      width: 26px;
+      height: 26px;
+      margin-bottom: .45rem;
+      color: #4f46e5;
+    }
+    .ecran-icone svg { width: 100%; height: 100%; display: block; }
+
+    /*  Ce que chaque PROFIL voit derrière une même entrée de menu (24/09/2026) :
+        « Tous » y entrent, pas tous pour y voir la même chose. */
+    .ecran-profils { list-style: none; margin: .5rem 0 0; display: grid; gap: .25rem; font-size: .8rem; }
+    .ecran-profils li { color: var(--muted); }
+    .ecran-profils .profil { font-weight: 700; color: var(--text); margin-right: .3rem; }
+    .affaire-table td:first-child { white-space: nowrap; color: var(--muted); }
+    .pour-vous { display: inline-block; font-size: .74rem; font-weight: 700; border-radius: 999px; padding: .1rem .5rem; border: 1px solid; }
+    .pour-vous-obligatoire { color: #c0392b; background: #fdedec; border-color: #e6b0aa; }
+    .pour-vous-facultatif  { color: #2e7d52; background: #e6f4ee; border-color: #abcbba; }
+    .pour-vous-conseil     { color: #7b5815; background: #fdf3e0; border-color: #dfcba5; }
+    .pour-vous-sans-objet  { color: #64748b; background: #f8fafc; border-color: #e2e8f0; }
+    /*  Les icônes d'une carte (24/09/2026) : le zoom numéroté, puis la rangée
+        de chaque profil. */
+    .icones-zoom { display: flex; flex-wrap: wrap; gap: .9rem; margin: .5rem 0 1rem; }
+    .icone-zoom { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: 10px; background: #fff; border: 1px solid var(--border); font-size: 1.4rem; }
+    .icone-zoom .icone-num { position: absolute; top: -.55rem; right: -.55rem; }
+    .icone-zoom > span[aria-hidden] { display: inline-flex; color: #5a6070; }
+    .icone-num { display: inline-flex; align-items: center; justify-content: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: #1e3a5f; color: #fff; font-size: .7rem; font-weight: 700; }
+    .icones-legende { list-style: none; padding: 0; margin: 0; display: grid; gap: .45rem; font-size: .85rem; }
+    @media (min-width: 720px) { .icones-legende { grid-template-columns: 1fr 1fr; column-gap: 1.5rem; } }
+    .icones-profil { padding: .6rem 0; border-top: 1px solid var(--border); }
+    .icones-profil:first-of-type { border-top: 0; }
+    .icones-rangee { display: flex; flex-wrap: wrap; gap: .35rem; margin: .35rem 0 .15rem; }
+    .icone-case svg, .ic { color: #5a6070; }
+    .ic { display: inline-flex; gap: .1em; vertical-align: -.15em; }
+    .ic svg { width: 1.05em; height: 1.05em; }
+    .icone-case { display: inline-flex; align-items: center; justify-content: center; min-width: 2.2rem; height: 2.2rem; padding: 0 .3rem; border-radius: 8px; background: #fff; border: 1px solid var(--border); font-size: 1.05rem; }
+    .ecran-note {
+      margin-top: .5rem;
+      padding: .45rem .55rem;
+      background: #f8fafc;
+      border-left: 3px solid #cbd5e1;
+      border-radius: 0 6px 6px 0;
+      font-size: .8rem;
+    }
+
+    /*  Le pied du guide. Il remplace dix-huit chapitres : le détail vit dans
+        l'application, où il ne peut pas se périmer. */
+    .aide-fin {
+      background: linear-gradient(135deg, #f0fdfa, #ecfeff);
+      border: 1px solid #99f6e4;
+      border-radius: 16px;
+      padding: 2rem;
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+    .aide-glyphe { font-size: 2.25rem; margin-bottom: .5rem; }
+    .aide-fin h2 { font-size: 1.3rem; margin-bottom: .5rem; }
+    .aide-fin p { color: var(--muted); font-size: .9rem; max-width: 520px; margin: 0 auto 1.25rem; }
+    .aide-liens { display: inline-flex; gap: .6rem; flex-wrap: wrap; justify-content: center; }
+    .aide-lien {
+      background: #ffffff;
+      border: 1px solid #99f6e4;
+      border-radius: 8px;
+      padding: .55rem 1.05rem;
+      font-size: .86rem;
+      font-weight: 600;
+      color: #0f766e;
+      text-decoration: none;
+    }
+    .aide-lien:hover { border-color: #0d9488; }
+    .aide-lien-fort { background: #0d9488; border-color: #0d9488; color: #ffffff; }
+    /*  🔴 LES DEUX MAQUETTES DU MENU (04/09/2026), reconstruites plutôt que
+        photographiées. Une capture se périme au premier écran renommé et devient
+        illisible à l'impression ; celle-ci reprend les icônes et les libellés du
+        menu réel, reste nette en PDF, et suit le site quand il change. */
+    /*  🔴 DEUX COLONNES CÔTE À CÔTE, jamais l'une sous l'autre (04/09/2026).
+        L'`auto-fit` précédent repliait la grille dès que la place manquait — or
+        c'est justement la COMPARAISON des deux menus qui fait le propos. Empilées,
+        les maquettes redeviennent deux listes sans rapport l'une avec l'autre.
+        ⚠️ Sous 520 px on repasse à une colonne : à cette largeur, deux maquettes
+        côte à côte seraient illisibles toutes les deux. */
+    .maq-duo {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+      gap: 1rem;
+      margin: .9rem 0 .6rem;
+    }
+    @media (max-width: 520px) {
+      .maq-duo { grid-template-columns: 1fr; }
+    }
+    .maq { margin: 0; }
+    .maq-legende {
+      font-size: .8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: .4rem;
+    }
+    .maq-cadre {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #ffffff;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .maq-bureau { border-top: 4px solid #1E3A5F; }
+    .maq-mobile { border-top: 4px solid #C9983A; max-width: 220px; }
+    .maq-marque {
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+      font-weight: 700;
+      font-size: .82rem;
+      color: #1e293b;
+      padding: .55rem .7rem;
+    }
+    .maq-bureau .maq-marque { border-bottom: 1px solid var(--border); }
+    .maq-barre {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .maq-barre .maq-marque { padding-right: 0; }
+    /*  Le bouton est DESSINÉ et encadré, pour ressembler à un bouton : le
+        caractère ☰ qu'il remplace se lisait comme une décoration, et il ne dit
+        rien à qui n'a jamais fait le rapprochement. */
+    .maq-burger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin: .35rem .5rem;
+      padding: .25rem;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: #ffffff;
+      color: #1e293b;
+    }
+    .maq-explication {
+      display: flex;
+      align-items: flex-start;
+      gap: .5rem;
+      margin: .5rem 0 0;
+      padding: .5rem .6rem;
+      border-left: 3px solid #C9983A;
+      background: #fdf8ef;
+      border-radius: 0 7px 7px 0;
+      font-size: .8rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .maq-explication-icone { flex-shrink: 0; color: #C9983A; margin-top: .1rem; }
+    .maq-liste { list-style: none; margin: 0; padding: .35rem; }
+    .maq-item {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      padding: .28rem .5rem;
+      border-radius: 7px;
+      font-size: .78rem;
+      color: var(--muted);
+    }
+    .maq-item svg { flex-shrink: 0; }
+    /*  L'entrée active : c'est ce qui fait comprendre en un coup d'œil que la
+        colonne EST un menu, et pas une liste de mots. */
+    .maq-actif {
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-weight: 600;
+    }
+    .maq-note {
+      font-size: .82rem;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+
+    .apropos { margin-bottom: 2rem; }
+    .apropos h3 { margin: 1.1rem 0 .5rem; font-size: 1rem; }
+    .profils-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: .7rem;
+    }
+    .profil-card {
+      border: 1px solid var(--border);
+      border-left: 3px solid #2563eb;
+      border-radius: 0 10px 10px 0;
+      padding: .7rem .85rem;
+      background: #ffffff;
+      box-shadow: var(--shadow);
+    }
+    .profil-card > strong { display: block; font-size: .9rem; margin-bottom: .2rem; }
+    .profil-card p { font-size: .82rem; color: var(--muted); margin: 0; }
+
+    .aide-pdf {
+      margin: 1.1rem auto 0;
+      font-size: .84rem;
+      color: var(--muted);
+    }
+    .aide-pdf a { color: #0f766e; font-weight: 600; }
+
+    .ecran-card h3 {
+      font-size: .92rem;
+      margin-bottom: .3rem;
+    }
+
+    .ecran-card p {
+      font-size: .84rem;
+      color: var(--muted);
+      margin-bottom: .5rem;
+    }
+
+    /*  Le public : une pastille, pas un bouton. Elle informe, elle n'invite pas
+        à cliquer — la distinction que la version précédente ne faisait pas. */
+    .ecran-acces {
+      display: inline-block;
+      font-size: .74rem;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: .2rem .5rem;
+      border: 1px solid;
+    }
+    .ecran-acces-tous      { color: #2e7d52; background: #e6f4ee; border-color: #abcbba; }
+    .ecran-acces-resident  { color: #0e7490; background: #ecfeff; border-color: #a5f3fc; }
+    .ecran-acces-cs-ou-aidant { color: #7b5815; background: #fdf3e0; border-color: #dfcba5; }
+    .ecran-acces-cs        { color: #7b5815; background: #fdf3e0; border-color: #dfcba5; }
+    .ecran-acces-admin     { color: #c0392b; background: #fdedec; border-color: #e6b0aa; }
+
+    /* ═══════════════════════════════════════════
+       SECTIONS
+    ═══════════════════════════════════════════ */
+    .chapter {
+      margin-bottom: 4rem;
+      scroll-margin-top: 2rem;
+    }
+
+    .chapter-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 1.75rem;
+    }
+
+    .chapter-icon {
+      width: 48px; height: 48px;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .chapter-header h2 { font-size: 1.4rem; font-weight: 700; }
+    .chapter-header p  { font-size: .9rem; color: var(--muted); margin-top: 2px; }
+
+    /* ═══════════════════════════════════════════
+       CARDS
+    ═══════════════════════════════════════════ */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+      box-shadow: var(--shadow);
+    }
+
+    .card h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: .75rem;
+    }
+
+    /* ═══════════════════════════════════════════
+       STEPS
+    ═══════════════════════════════════════════ */
+    .step {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.1rem;
+      align-items: flex-start;
+    }
+
+    /* Le TITRE de l'étape — enfant direct — passe seul à la ligne.
+       Le `>` n'est pas un détail : sans lui, la règle atteignait AUSSI les
+       `<strong>` en plein milieu d'une phrase, et chaque mot mis en avant
+       cassait la ligne. « jusqu'à / 10 photos / (JPG…) / et jusqu'à /
+       10 documents / … » : six lignes pour une phrase. Signalé à l'écran le
+       30/08/2026, capture à l'appui.
+       Même famille que le sélecteur d'élément nu que le front interdit
+       (`ux-patterns` §9 octies) : un sélecteur qui vise un rôle précis doit
+       le dire, sinon il attrape tout ce qui lui ressemble. */
+    /* ═══════════════════════════════════════════
+       CALLOUTS
+    ═══════════════════════════════════════════ */
+    /* Un titre (`<strong>`, son pictogramme compris), puis un ou plusieurs blocs
+       empilés (`<p>`, `<ul>`). Le titre passe en bloc : en ligne, il collait au
+       paragraphe. La marge intérieure écarte le texte du filet coloré — la règle
+       avait disparu, texte à 0 px du filet (#3179) ; mesurée par
+       `e2e/manuel-encadres.spec.ts`. */
+    .callout {
+      padding: 1rem 1.25rem;
+      border-radius: 10px;
+      margin: 1.25rem 0;
+      font-size: .9rem;
+    }
+    .callout > strong:first-child { display: block; }
+    .callout > * + * { margin-top: .5rem; }
+    .callout.info    { background: #eff6ff; border-left: 4px solid #3b82f6; }
+    .callout.tip     { background: #e6f4ee; border-left: 4px solid #2e7d52; }
+    .callout.warning { background: #fdf3e0; border-left: 4px solid #b07d1e; }
+    .callout.danger  { background: #fdedec; border-left: 4px solid #c0392b; }
+
+    /* ═══════════════════════════════════════════
+       STATUS BADGES
+    ═══════════════════════════════════════════ */
+    /* ═══════════════════════════════════════════
+       CATEGORY CHIPS (tickets)
+    ═══════════════════════════════════════════ */
+    /* ═══════════════════════════════════════════
+       TABLE
+    ═══════════════════════════════════════════ */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .88rem;
+      margin: 1rem 0;
+    }
+
+    th {
+      background: #f1f5f9;
+      padding: .6rem .9rem;
+      text-align: left;
+      font-weight: 600;
+      border-bottom: 2px solid var(--border);
+    }
+
+    td {
+      padding: .6rem .9rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tr:last-child td { border: none; }
+
+    /*  Un tableau plus large que sa carte défile dans sa boîte, jamais la page
+        (#3178). Rien n'est coupé à l'impression. */
+    .table-defile { overflow-x: auto; margin: 1rem 0; }
+    .table-defile > table { margin: 0; }
+
+    /* ═══════════════════════════════════════════
+       DIVIDER
+    ═══════════════════════════════════════════ */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2rem 0;
+    }
+
+    /* ═══════════════════════════════════════════
+       FOOTER
+    ═══════════════════════════════════════════ */
+    .doc-footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 2rem 2.5rem;
+      font-size: .85rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      grid-column: 2;
+    }
+
+    /* ═══════════════════════════════════════════
+       RESPONSIVE (mobile)
+    ═══════════════════════════════════════════ */
+    @media (max-width: 768px) {
+      .layout {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto 1fr auto;
+      }
+      /*  Sur téléphone, chaque rangée d'un tableau est un bloc : le libellé (et
+          le rang, le badge), puis l'explication dessous — deux colonnes de front
+          ne tenaient pas en 320 px (#3178). */
+      .affaire-table thead { display: none; }
+      .affaire-table, .affaire-table tbody, .affaire-table tr { display: block; }
+      .affaire-table tr { padding: .6rem 0; border-bottom: 1px solid var(--border); }
+      .affaire-table tr:last-child { border-bottom: none; }
+      .affaire-table td { display: block; padding: .15rem 0; border: none; }
+      .affaire-table td:not(:last-child) { display: inline-block; margin-right: .5rem; }
+      .affaire-table td:first-child { white-space: normal; }
+
+      .sidebar {
+        grid-column: 1;
+        grid-row: 1;
+        position: static;
+        height: auto;
+        display: none;
+      }
+
+      /*  La barre passe à la ligne au téléphone (#3339) : le titre et ses deux pastilles
+          (langue, PDF) ne tiennent pas côte à côte à 320 px avec la marge du bureau. */
+      .topbar { grid-column: 1; padding: 1rem 1.5rem; flex-wrap: wrap; }
+      .main   { grid-column: 1; padding: 1.5rem; }
+      .doc-footer { grid-column: 1; }
+
+      .hero h1 { font-size: 1.5rem; }
+      .hero-actions,
+      .hero-cards,
+      .quick-grid,
+      .choice-grid,
+      .scan-grid,
+      .persona-grid,
+      .ecran-grid { grid-template-columns: 1fr; display: grid; }
+      .hero-cards { display: flex; }
+      .cat-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ═══════════════════════════════════════════
+       APPLICATION MOBILE (Apple à gauche, Android à venir à droite)
+    ═══════════════════════════════════════════ */
+    .appli-mobile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.5rem;
+      margin-top: 2rem;
+    }
+    .appli-mobile h3 { margin-bottom: 1rem; }
+    .appli-mobile-grille {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    .appli-mobile-col {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      text-align: center;
+    }
+    .appli-mobile-os { font-weight: 700; font-size: 1.05rem; margin-bottom: .25rem; }
+    .appli-mobile-col p { color: var(--muted); font-size: .9rem; }
+    /*  Le badge officiel d'Apple, sans modification : sa hauteur d'origine (40 px),
+        et de l'air autour de lui (charte Apple). */
+    .appli-mobile-badge { display: inline-block; margin-top: .75rem; line-height: 0; }
+    .appli-mobile-badge-img { display: block; width: 126px; height: 40px; }
+    .appli-mobile-avenir { opacity: .65; border-style: dashed; }
+    /*  Les appareils de l'app iOS (#3176) : pictogrammes Lucide 1.83.0 (ISC) —
+        smartphone, tablet, watch, tv — et l'iPhone Duo, dessiné pour le projet
+        (deux volets et leur charnière). Jamais les glyphes d'Apple (SF Symbols),
+        que leur licence réserve aux apps d'Apple. Le nom reste du texte.
+        Trois par ligne, sous le badge : la colonne est trop étroite pour
+        quatre de front ; les cinq appareils (l'Apple TV, tvOS 1.3) tiennent
+        en deux lignes. Trois colonnes égales, et la dernière ligne centrée.
+        Une vignette est aussi large que le plus long nom (« Apple Watch »,
+        80 px) : deux noms voisins ne se touchent jamais, et une colonne
+        étroite (fenêtre juste au-dessus de 768 px) en met moins par ligne. */
+    .appli-mobile-appareils {
+      display: flex; flex-wrap: wrap; justify-content: center;
+      gap: .55rem .4rem; max-width: calc(3 * 5.1rem + 2 * .4rem);
+      list-style: none; margin: 1.25rem auto 0; padding: 0;
+    }
+    .appli-mobile-appareils li {
+      flex: 0 0 5.1rem;
+      display: flex; flex-direction: column; align-items: center; gap: .35rem;
+      color: var(--muted); font-size: .85rem; line-height: 1.25; white-space: nowrap;
+    }
+    .appli-mobile-appareils svg { width: 28px; height: 28px; color: var(--text); }
+    @media (max-width: 768px) {
+      .appli-mobile-grille { grid-template-columns: 1fr; }
+    }
+
+    /* ═══════════════════════════════════════════
+       PRINT
+    ═══════════════════════════════════════════ */
+    @media print {
+      .sidebar, .topbar { display: none; }
+      .layout { display: block; }
+      .main { padding: 0; max-width: 100%; }
+      .chapter { page-break-inside: avoid; }
+      .table-defile { overflow: visible; }
+    }
+
+    .chapter[data-section="connexion"]  .card { border-top: 3px solid var(--c-login);    }
+    .chapter[data-section="lot"]        .card { border-top: 3px solid var(--c-lot);      }
+    .chapter[data-section="tickets"]    .card { border-top: 3px solid var(--c-ticket);   }
+    .chapter[data-section="news"]       .card { border-top: 3px solid var(--c-news);     }
+    .chapter[data-section="calendrier"] .card { border-top: 3px solid var(--c-cal);      }
+    .chapter[data-section="badges"]     .card { border-top: 3px solid var(--c-badges);   }
+    .chapter[data-section="faq"]        .card { border-top: 3px solid var(--c-faq);      }
+    .chapter[data-section="residence"]  .card { border-top: 3px solid var(--c-residence);}
+    .chapter[data-section="annuaire"]   .card { border-top: 3px solid var(--c-annuaire); }
+    .chapter[data-section="profil"]     .card { border-top: 3px solid var(--c-profil);   }
+    .chapter[data-section="presta"]     .card { border-top: 3px solid var(--c-presta);   }
+
+    /*  La pastille « qui la lit », TELLE QUE LE SITE LA REND (27/09/2026) :
+        `.badge` + `.badge-blue` + ContenuBadge, couleurs `--color-primary-light`
+        et `--color-primary` de la charte. Sa phrase au survol est recalculée
+        par `npm run lint:manuel-pastilles` avec le code du site. */
+    .pastille-lecture-ex {
+      display: inline-flex; align-items: center; gap: .25rem;
+      padding: .15rem .5rem; border-radius: 9999px;
+      font-size: .75rem; font-weight: 600; white-space: nowrap;
+      background: #eef2f7; color: #1e3a5f; cursor: help; vertical-align: middle;
+    }
+    .pastille-lecture-ex:focus-visible { outline: 2px solid #1e3a5f; outline-offset: 2px; }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- ══════════════════════════════════
+       SIDEBAR
+  ══════════════════════════════════ -->
+  <nav class="sidebar">
+
+    <div class="sidebar-logo">
+      <img class="logo-icon" src="/api/config/logo.png?taille=72&amp;variante=sombre" width="36" height="36" alt="">
+      <span>
+        <span data-nom-residence>Your residence</span>
+        <small>User manual</small>
+      </span>
+    </div>
+
+    <div class="nav-section">
+      <p class="nav-section-title">Getting started</p>
+      <a class="nav-item" href="#intro">
+        <span class="dot" style="background:#94a3b8"></span> Introduction
+      </a>
+      <a class="nav-item" href="#apropos">
+        <span class="dot" style="background:#0284c7"></span> This site in brief
+      </a>
+      <a class="nav-item" href="#express">
+        <span class="dot" style="background:#2563eb"></span> Three steps
+      </a>
+      <a class="nav-item" href="#par-profil">
+        <span class="dot" style="background:#0891b2"></span> I am...
+      </a>
+      <a class="nav-item" href="#ecrans">
+        <span class="dot" style="background:#7c3aed"></span> The menu
+      </a>
+      <a class="nav-item" href="#affaire">
+        <span class="dot" style="background:#ea580c"></span> Opening a case
+      </a>
+      <a class="nav-item" href="#icones">
+        <span class="dot" style="background:#ea580c"></span> The icons
+      </a>
+      <a class="nav-item" href="#aide">
+        <span class="dot" style="background:#0d9488"></span> A question?
+      </a>
+    </div>
+
+  </nav>
+
+  <!-- ══════════════════════════════════
+       TOPBAR
+  ══════════════════════════════════ -->
+  <header class="topbar">
+    <div class="topbar-title">A practical guide for co-owners</div>
+    <div class="topbar-actions">
+      <!--  Le lien PDF vit ICI depuis le 04/09/2026 : il occupait une seconde
+            entrée du menu de gauche, qui en compte déjà quatorze. En haut à
+            droite, il est vu par qui ouvre le guide — c'est-à-dire exactement
+            qui pourrait vouloir l'emporter. -->
+      <!--  L'autre langue (#3339) : le manuel existe en français et en anglais, avec
+            les mêmes ancres ; ce lien mène à la même page dans l'autre langue. -->
+      <a class="topbar-lien" href="/manuel-utilisateur.html" hreflang="fr" lang="fr">Français</a>
+      <a class="topbar-lien" href="/api/manuel/pdf?langue=en" target="_blank" rel="noopener">
+        &#x2B07; PDF
+      </a>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════
+       MAIN CONTENT
+  ══════════════════════════════════ -->
+  <main class="main">
+
+    <!-- ────────────────────────────────
+         HERO
+    ──────────────────────────────── -->
+    <section class="hero" id="intro">
+      <p class="hero-kicker">Welcome to your residence's website</p>
+      <h1>The simple guide to finding what you need, fast</h1>
+      <p>This guide starts with three steps, then says in a few words what each screen is for. The detail is in the app, on each screen.</p>
+      <div class="hero-actions">
+        <a class="hero-link primary" href="#express">Get started in 3 minutes</a>
+        <a class="hero-link secondary" href="#ecrans">See the screens</a>
+        <!--  Le PDF EN HAUT aussi : il n'était qu'au bas de la page, et on ne
+              le trouvait pas (signalé le 03/09/2026). Un document qu'on ne
+              trouve pas n'existe pas. -->
+        <a class="hero-link secondary" href="/api/manuel/pdf?langue=en" target="_blank" rel="noopener">
+          Download as PDF
+        </a>
+      </div>
+      <div class="hero-cards">
+        <div class="hero-card">The essentials in a few clicks</div>
+        <div class="hero-card">Short texts and clear steps</div>
+        <div class="hero-card">The detail stays in the app</div>
+      </div>
+      <p class="hero-note">A good habit: start with <strong>Cases</strong>, the most useful screen day to day. News from the co-owners' council is there under the <em>News</em> filter, and what is planned under <em>Calendar</em>.</p>
+    </section>
+
+    <!--  🔴 CE QU'EST CE SITE — demandé le 03/09/2026, et il manquait vraiment :
+          le guide expliquait comment s'en servir sans jamais dire à quoi il sert
+          ni à qui il s'adresse. Un lecteur qui découvre le PDF dans sa boîte aux
+          lettres n'a pas ce contexte.
+          ⚠️ « Responsive » est écarté à la demande : le mot est technique et ne
+          dit rien à qui ne le connaît pas. On décrit ce qu'on constate — la
+          page s'adapte à l'écran. -->
+    <section class="apropos" id="apropos">
+      <h2>What is this site for?</h2>
+      <p>
+        This site brings together in one place everything about life in the co-owned building:
+        <strong>reporting a problem and following how it is handled</strong>, <strong>knowing what is planned</strong>
+        — works, cuts, meetings —, <strong>finding a document</strong> and
+        <strong>talking with neighbours</strong>. It replaces the papers in letterboxes,
+        the email threads and the notices people miss.
+      </p>
+      <p>
+        It is <strong>private</strong>: access is for people who have registered and been approved
+        by the co-owners' council. Nothing on it is public, nothing is sold.
+      </p>
+
+      <h3>Who is it for?</h3>
+      <div class="profils-grid">
+        <div class="profil-card">
+          <strong>Co-owner</strong>
+          <p>Your units, your property reports, the co-owned building's documents, and any report of a problem.</p>
+        </div>
+        <div class="profil-card">
+          <strong>Tenant</strong>
+          <p>Information about the residence, your requests, and what concerns your home.</p>
+        </div>
+        <div class="profil-card">
+          <strong>Landlord co-owner</strong>
+          <p>Your leases, your tenants, and what concerns your property — even from afar.</p>
+        </div>
+        <div class="profil-card">
+          <strong>Co-owners' council</strong>
+          <p>Following up matters, the accounts, the contractors, the hall notices.</p>
+        </div>
+        <div class="profil-card">
+          <strong>Managing agent</strong>
+          <p>Receives the requests addressed to them and answers, on the site or by email: the answer then joins the case thread.</p>
+        </div>
+        <div class="profil-card">
+          <strong>Someone close who helps you</strong>
+          <p>A delegation lets someone read what is addressed to you, on your behalf, if you wish. It does not let them act in your name: what they post or vote is under their own name.</p>
+        </div>
+      </div>
+
+    </section>
+
+    <section class="quick-start" id="express">
+      <div class="quick-start-head">
+        <div>
+          <p class="hero-kicker" style="color:#2563eb; margin-bottom:.35rem">Quick guide</p>
+          <h2 style="font-size:1.45rem; margin-bottom:.35rem">Getting started without getting lost</h2>
+          <p style="color:var(--muted); max-width:620px">If you are new, just follow these 3 steps. You will already have the essentials to use the site without stress.</p>
+        </div>
+        <span class="quick-badge">3 minutes to get started</span>
+      </div>
+
+      <div class="quick-grid">
+        <div class="quick-card">
+          <span class="quick-step">1</span>
+          <strong>Sign in</strong>
+          <p>Your email and your password. First visit: create your account, and a member of the co-owners' council approves it. Forgotten password: the link is on the sign-in screen.</p>
+        </div>
+        <div class="quick-card">
+          <span class="quick-step">2</span>
+          <strong>Set up your profile</strong>
+          <p>In <strong>My profile</strong>, tick line by line what you want to receive. That is how you avoid being swamped without missing anything. You can also personalise your avatar by adding your photo.</p>
+        </div>
+        <div class="quick-card">
+          <span class="quick-step">3</span>
+          <strong>Go straight to what you need</strong>
+          <p>A problem? <strong>Create a new case.</strong> Where are your access fobs at? <strong>See My units &amp; access.</strong></p>
+        </div>
+      </div>
+
+
+      <div class="quick-card" style="margin-top:1rem">
+        <strong>Have you just moved in?</strong>
+        <p>In <strong>My profile</strong>, declare your arrival. The site requests your letterbox label and your name on the intercom for you, and opens a case to follow these steps. You receive the co-owned building's guidelines by email, and your neighbours see a welcome news item that only gives your block and your floor.</p>
+      </div>
+      <div class="quick-card" id="demonstration" style="margin-top:1rem">
+        <strong>Are you visiting the demo?</strong>
+        <p>A banner says so at the top of every screen. Sign in with one of the <strong>demo accounts</strong> published on the “Demo” page of the CoproFirst website. The residence is fictitious: what you enter is erased every night, and no message is actually sent.</p>
+      </div>
+
+      <div class="quick-card" id="installation-commune" style="margin-top:1rem">
+        <strong>Is your co-owned building hosted with others?</strong>
+        <p>It then has its own address: keep it in your bookmarks, it takes you straight to your sign-in screen. If you arrive through the host's address, enter the <strong>postcode</strong> and the <strong>name</strong> of your co-owned building, then <em>Continue</em>. If the screen says it is temporarily unavailable, try again a little later: nothing is lost.</p>
+      </div>
+
+      <div class="persona-block" id="par-profil">
+        <h3>A short guide by profile</h3>
+        <p>Choose your profile: here are the screens you will use most.</p>
+        <div class="persona-grid">
+          <div class="persona-card">
+            <strong>I am an owner-occupier</strong>
+            <ul>
+              <li><strong>My units &amp; access</strong> — your property, your property reports, your access fobs and remotes</li>
+              <li><strong>Cases</strong> — report, follow up, and read news from the co-owners' council (<em>News</em> filter); anything with a date appears under the <em>Calendar</em> filter</li>
+              <li><strong>Residence</strong> — the co-owned building's documents and its maintenance log</li>
+            </ul>
+          </div>
+          <div class="persona-card">
+            <strong>I am a landlord co-owner</strong>
+            <p class="persona-intro">The same screens as the owner-occupier, plus what concerns your tenants:</p>
+            <ul>
+              <li><strong>My units &amp; access → Lettings</strong> — your leases, your tenants, and the inventory of what you hand over to them: keys, access fobs, remotes</li>
+              <li><strong>My units &amp; access → access fobs</strong> — an access fob given to your tenant stays visible to you: it belongs to the unit</li>
+            </ul>
+          </div>
+          <div class="persona-card">
+            <strong>I am a tenant</strong>
+            <ul>
+              <li><strong>Cases</strong> — your requests, the breakdowns in your block and the news addressed to you, under the <em>News</em> filter</li>
+              <li><strong>My units &amp; access</strong> — the unit you rent, your access fobs and remotes; if your landlord has no account, you say yourself what you rent</li>
+              <li><strong>My profile</strong> — set your notifications</li>
+            </ul>
+          </div>
+          <div class="persona-card">
+            <strong>I am a member of the co-owners' council</strong>
+            <ul>
+              <li><strong>Co-owners' council area</strong> — accounts, reporting, hall notices</li>
+              <li><strong>Cases</strong> — answer and move things forward</li>
+              <li><strong>Contractors</strong> — contracts and call-outs</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter" id="ecrans">
+      <div class="chapter-header">
+        <div class="chapter-icon" style="background:#f5f3ff; color:#6d28d9"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:24px;height:24px"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg></div>
+        <div>
+          <h2>The menu, screen by screen</h2>
+          <p>The entries of the left-hand menu, <strong>in their order and with their icons</strong>. Each block says in a few words what the screen contains and <strong>who can see it</strong>; the detail is on the screen.</p>
+        </div>
+      </div>
+
+      <h3>On a phone as on a computer</h3>
+      <p>
+        The same site works on a computer, a tablet and a phone — Android as well as iPhone. There is nothing to install: the display adapts to your screen by itself, and the text follows your browser's font size. When a new version is published, it applies by itself; if a <strong>Reload</strong> banner appears, one click is enough. If a page stays blank or stops responding, a message tells you what to do.
+      </p>
+      <p>
+        On a phone, you can <strong>add it to your home screen</strong>: it
+        then opens like an app, full screen, without going through the browser,
+        and shows the <strong>name of the residence</strong> under its icon.
+      </p>
+      <p>
+        On iPhone, iPad and Apple Watch, there is also an <strong>app</strong> on
+        the App Store; the Android version is coming. The links are further down.
+      </p>
+
+      <p>
+        The menu itself follows the same logic: on a large screen it is always there,
+        on the left; on a phone, where space is short, it is folded away and opens with
+        a tap.
+      </p>
+      <p>
+        <strong>Only one block expanded at a time</strong>, everywhere: expanding one collapses the one that was open.
+      </p>
+      <p>
+        The mock-ups below show the <strong>fullest</strong> menu, in its default order: yours may be shorter, or arranged differently.
+      </p>
+      <div class="maq-duo">
+        <figure class="maq">
+          <figcaption class="maq-legende">On a computer — the menu stays on screen</figcaption>
+          <div class="maq-cadre maq-bureau">
+            <div class="maq-marque"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg><span>My residence</span></div>
+            <ul class="maq-liste">
+            <li class="maq-item"><span>Home</span></li>
+            <li class="maq-item"><span>Residence</span></li>
+            <li class="maq-item"><span>Cases</span></li>
+            
+            <li class="maq-item"><span>My units &amp; access</span></li>
+            <li class="maq-item"><span>Directory</span></li>
+            <li class="maq-item"><span>Contractors</span></li>
+            <li class="maq-item"><span>Community</span></li>
+            <li class="maq-item"><span>FAQ</span></li>
+            <li class="maq-item"><span>Co-owners' council area</span></li>
+            <li class="maq-item"><span>Admin</span></li>
+            <li class="maq-item"><span>Delegations</span></li>
+            </ul>
+          </div>
+        </figure>
+        <figure class="maq">
+          <figcaption class="maq-legende">On a phone — the menu opens when needed</figcaption>
+          <div class="maq-cadre maq-mobile">
+            <div class="maq-barre">
+              <span class="maq-marque"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg><span>My residence</span></span>
+              <span class="maq-burger" aria-label="Menu button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg></span>
+            </div>
+            <ul class="maq-liste maq-liste-mobile">
+            <li class="maq-item"><span>Home</span></li>
+            <li class="maq-item"><span>Residence</span></li>
+            <li class="maq-item"><span>Cases</span></li>
+            
+            <li class="maq-item"><span>My units &amp; access</span></li>
+            <li class="maq-item"><span>Directory</span></li>
+            <li class="maq-item"><span>Contractors</span></li>
+            <li class="maq-item"><span>Community</span></li>
+            <li class="maq-item"><span>FAQ</span></li>
+            <li class="maq-item"><span>Co-owners' council area</span></li>
+            <li class="maq-item"><span>Admin</span></li>
+            <li class="maq-item"><span>Delegations</span></li>
+            </ul>
+          </div>
+          <p class="maq-explication">
+            <span class="maq-explication-icone">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+            </span>
+            <span>
+              These <strong>three short lines</strong>, at the top of the screen, open the
+              menu: tap them and the list below appears. A second
+              tap closes it.
+            </span>
+          </p>
+        </figure>
+      </div>
+      <p class="maq-note">
+        <strong>Contractors</strong> and <strong>Co-owners' council area</strong> appear only to the co-owners' council, <strong>Delegations</strong> to the co-owners' council and to carers, <strong>Admin</strong> to administrators: everyone sees the menu for their role.
+      </p>
+
+      <div class="ecran-grid">
+        <div class="ecran-card" data-page="/tableau-de-bord" data-acces="tous">
+          <span class="ecran-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg></span>
+          <h3>Home</h3>
+          <p>The first page after you sign in: what concerns you today, gathered on one screen.</p>
+          <p>At the top, your unit and your roles, then shortcuts: your cases, the next appointment, the polls, the co-owned building's guidelines. Below, what the co-owners' council has pinned, the progress of matters and the feed of what has changed recently.</p>
+          <span class="ecran-acces ecran-acces-tous">Everyone</span>
+          <ul class="ecran-profils">
+            <li><span class="profil">Everyone</span> sees only what their profile opens to them: no two people have the same Home. A tenant does not see the progress of matters there.</li>
+          </ul>
+        </div>
+        <div class="ecran-card" data-page="/residence" data-acces="tous">
+          <span class="ecran-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg></span>
+          <h3>Residence</h3>
+          <p>The shared documents — minutes, co-ownership rules, plans, reports —, the co-owned building's record and its <strong>maintenance log</strong>: what has been maintained, repaired and inspected.</p>
+          <p>The <strong>Rules</strong> tab answers your questions about the co-ownership rules (“am I allowed to…?”): the assistant gives an opinion, with the passages of the text that support it. It is only an indication; if in doubt, ask the managing agent.</p>
+          <span class="ecran-acces ecran-acces-tous">Everyone</span>
+          <ul class="ecran-profils">
+            <li><span class="profil">Co-owner · landlord</span> the record, the documents, the maintenance log and, if the administrators have opened it, the <strong>Rules</strong> tab, where each person reads only their own questions.</li>
+            <li data-onglet="carnet" data-reserve="proprioOuCS"><span class="profil">Tenant</span> the record and the documents open to tenants; not the <strong>maintenance log</strong>.</li>
+            <li data-onglet="reglement" data-reserve="proprioOuCS"><span class="profil">Tenant · letting agent · managing agent</span> not the <strong>Rules</strong> tab.</li>
+          </ul>
+        </div>
+        <div class="ecran-card" data-page="/tickets" data-acces="tous">
+          <span class="ecran-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 8H7"/><path d="M17 12H7"/></svg></span>
+          <h3>Cases</h3>
+          <p>Report a problem, follow how it is handled and read news from the co-owners' council — how it works, the categories and the sections of the form are in the chapter <a href="#affaire">Opening a case</a>.</p>
+          <span class="ecran-acces ecran-acces-tous">Everyone</span>
+          <ul class="ecran-profils">
+            <li><span class="profil">Co-owner · landlord</span> their own cases, those in their scope (except 🛡️ confidential ones) and the news.</li>
+            <li data-onglet="kanban" data-reserve="nonLocataire"><span class="profil">Tenant</span> their own cases, the breakdowns in their block, the news and the cases the co-owners' council addresses to them (read only); not the <strong>Kanban</strong> tab.</li>
+            <li><span class="profil">Co-owners' council</span> everything — it moves the follow-up forward, by dragging cards from one column of the <strong>Kanban</strong> to the next.</li>
+          </ul>
+        </div>
+        <div class="ecran-card" data-page="/mon-lot" data-acces="tous">
+          <span class="ecran-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg></span>
+          <h3>My units &amp; access</h3>
+          <p>Your units, your Vigik access fobs and car park remotes, your leases and your property reports. A landlord also manages their tenants here.</p>
+          <p>A lost access fob is reported in one click (<strong>Report lost</strong>); <strong>+&nbsp;New access</strong> requests another one from the managing agent. The co-owner also reads their share of the service charges under the co-ownership rules, without any amount: what they pay is stated only in the managing agent's calls for funds.</p>
+          <span class="ecran-acces ecran-acces-tous">Everyone</span>
+          <ul class="ecran-profils">
+            <li><span class="profil">Co-owner</span> their units, their property reports, their access fobs and remotes.</li>
+            <li data-onglet="location" data-reserve="bailleur"><span class="profil">Landlord co-owner</span> in addition, the <strong>Lettings</strong> tab: leases, tenants, and what is handed over to them (keys, access fobs, remotes).</li>
+            <li><span class="profil">Tenant</span> the unit they rent, their access fobs and remotes. If their landlord has no account, the screen asks them what they rent.</li>
+          </ul>
+        </div>
+        <div class="ecran-card" data-page="/annuaire" data-acces="tous">
+          <span class="ecran-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+          <h3>Directory</h3>
+          <p>Who to contact, and for what: the members of the <strong>co-owners' council</strong> and the <strong>managing agent</strong>. Contractors have their own screen, and the emergency numbers are in the FAQ.</p>
+          <span class="ecran-acces ecran-acces-tous">Everyone</span>
+        </div>
+        <div class="ecran-card" data-page="/prestataires" data-acces="cs">
+          <span class="ecran-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v2z"/><path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5"/><path d="M4 15v-3a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v3"/></svg></span>
+          <h3>Contractors</h3>
+          <p>The companies that work in the co-owned building, their maintenance contracts and the follow-up of call-outs. A working tool of the co-owners' council: residents do not see it.</p>
+          <span class="ecran-acces ecran-acces-cs">Co-owners' council</span>
+        </div>
+        <div class="ecran-card" data-page="/sondages" data-acces="resident">
+          <span class="ecran-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 21a8 8 0 0 0-16 0"/><circle cx="10" cy="8" r="5"/><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"/></svg></span>
+          <h3>Community</h3>
+          <p>The space between residents: polls, ideas box, classifieds, and your feedback on the app (<strong>⭐ Feedback</strong> tab). The managing agent and the letting agent only have that tab.</p>
+          <p>The flag reports problematic content to the co-owners' council. You can also hide what a person posts: they are not told, and you can undo this choice in your profile.</p>
+          <span class="ecran-acces ecran-acces-resident">Residents</span>
+          <ul class="ecran-profils">
+            <li data-onglet="sondages" data-reserve="nonGestionnaire"><span class="profil">Managing agent · letting agent</span> not the <strong>Polls</strong>,</li>
+            <li data-onglet="idees" data-reserve="nonGestionnaire"><span class="profil">Managing agent · letting agent</span> not the <strong>Ideas box</strong>,</li>
+            <li data-onglet="annonces" data-reserve="nonGestionnaire"><span class="profil">Managing agent · letting agent</span> not the <strong>Classifieds</strong>: the <strong>Feedback</strong> tab only.</li>
+          </ul>
+        </div>
+        <div class="ecran-card" data-page="/faq" data-acces="tous">
+          <span class="ecran-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span>
+          <h3>FAQ</h3>
+          <p>Questions already asked and their answers. Worth a look before opening a case.</p>
+          <span class="ecran-acces ecran-acces-tous">Everyone</span>
+          <ul class="ecran-profils">
+            <li><span class="profil">Everyone</span> sees the questions that concern their profile.</li>
+          </ul>
+        </div>
+        <div class="ecran-card" data-page="/espace-cs" data-acces="cs">
+          <span class="ecran-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="M12 22V2"/></svg></span>
+          <h3>Co-owners' council area</h3>
+          <p>The co-owners' council's tools: accounts and access, <strong>access fobs &amp; remotes</strong>, reporting, <strong>hall notices</strong>, directory with the <strong>newcomer instructions</strong> (and their English, approved by the co-owners' council), <strong>case emails</strong>. Questions about the rules: <em>Residence</em> › <em>Rules</em>.</p>
+          <span class="ecran-acces ecran-acces-cs">Co-owners' council</span>
+        </div>
+        <div class="ecran-card" data-page="/admin" data-acces="admin">
+          <span class="ecran-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><circle cx="12" cy="4" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="20" r="2"/></svg></span>
+          <h3>Admin</h3>
+          <p>The site's settings: accounts, configuration, AI assistant and maintenance. For administrators only; the <strong>Admin</strong> menu entry opens the <em>Settings</em> page.</p>
+          <span class="ecran-acces ecran-acces-admin">Administrator</span>
+        </div>
+        <div class="ecran-card" data-page="/delegations" data-acces="cs-ou-aidant">
+          <span class="ecran-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 5 9.04 7.96a2.17 2.17 0 0 0 0 3.08c.82.82 2.13.85 3 .07l2.07-1.9a2.82 2.82 0 0 1 3.79 0l2.96 2.66"/><path d="m18 15-2-2"/><path d="m15 18-2-2"/></svg></span>
+          <h3>Delegations</h3>
+          <p>Someone close — the <strong>carer</strong> — reads the site on behalf of the person they help, read only: they do not act in that person's name. A delegation is requested from the <strong>co-owners' council</strong>, which creates it; the carer accepts it on this page, and it can be revoked at any time. Only the carer and the co-owners' council have this entry in their menu.</p>
+          <span class="ecran-acces ecran-acces-cs-ou-aidant">Co-owners' council &amp; carers</span>
+        </div>
+        <div class="ecran-card" data-page="profil" data-acces="tous">
+          <span class="ecran-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+          <h3>My profile</h3>
+          <p>Your details, your password, the language, the theme and what you receive, by email or in the app. You open it from <strong>your first name</strong>, at the bottom of the menu.</p>
+          <p>There you pair your Apple&nbsp;TV, which shows what you see, and find the people you have hidden and your rights: view your data, refuse audience measurement, delete the account.</p>
+          <span class="ecran-acces ecran-acces-tous">Everyone</span>
+        </div>
+      </div>
+
+      <h3>Filter chips</h3>
+      <p>At the top of a list, a row of chips filters it. The selected chip, in blue, says how many items the list shows; what is filed in the <em>Archive</em> has its own count.</p>
+
+      <h3>Sending a link to what you are looking at</h3>
+      <p>
+        <strong>Every screen has its own address</strong>, the one the browser shows: it can be copied and sent as it is. The <span class="ic" role="img" aria-label="Copy the link"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span> icon, on a card, copies the link to an ad, a case, a document… Paste it into a message: your neighbour will land right on it.
+      </p>
+      <p class="ecran-note">
+        The link grants no rights: the person who opens it must be signed in, and sees only what they are allowed to see.
+      </p>
+      <p>
+        A mistyped address opens the <strong>Page not found</strong> page: <strong>Back to home</strong> takes you back to the dashboard. If the problem persists, give the site manager the code written at the bottom of the page.
+      </p>
+
+    </section>
+
+    <!-- ════════════════════════════════
+         OUVRIR UNE AFFAIRE — vue du résident (24/09/2026). Les trois tables
+         portent des attributs que `npm run lint:manuel-profils` confronte au
+         code : ordre et rôle des sections, catégories ouvertes aux résidents.
+    ════════════════════════════════ -->
+    <section class="chapter" id="affaire" data-section="tickets">
+      <div class="chapter-header">
+        <div class="chapter-icon" style="background:#fff7ed; color:var(--c-ticket)" aria-hidden="true">&#x1F4DD;</div>
+        <div>
+          <h2>Opening a case</h2>
+          <p>A case is a problem that the co-owned building has to deal with. You report it; the co-owners' council follows it up until it is resolved, and you can see where it stands.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>The category: who will handle it</h3>
+        <div class="table-defile">
+        <table class="affaire-table">
+          <thead><tr><th>Category</th><th>What for</th></tr></thead>
+          <tbody>
+            <tr data-categorie="panne"><td>🛠️ Breakdown</td><td>Lift, heating, lighting, leak, door — to be repaired.</td></tr>
+            <tr data-categorie="nuisance"><td>📢 Nuisance &amp; cleanliness</td><td>Noise, smells, parking, common parts, bulky waste.</td></tr>
+            <tr data-categorie="acces_accueil"><td>🔑 Access &amp; reception</td><td>Intercom, letterbox, moving in. <em>An access fob or a remote: My units &amp; access.</em></td></tr>
+            <tr data-categorie="espaces_verts"><td>🌳 Green spaces</td><td>Pruning, hedges, watering, paths.</td></tr>
+            <tr data-categorie="sinistre"><td>💧 Damage</td><td>Damage observed — water, fire, vandalism: the managing agent makes the insurance claim.</td></tr>
+            <tr data-categorie="question"><td>❓ Question</td><td>A piece of information, a procedure.</td></tr>
+            <tr data-categorie="bug"><td>🐛 Bug</td><td>A problem with this site: it goes only to the site manager.</td></tr>
+          </tbody>
+        </table></div>
+        <p><strong>Essential or full entry.</strong> In essential entry — the starting setting —, the form shows only the essentials; the rest expands under <strong>More details</strong>, at the bottom. In full entry, every section is in its place. You choose in your profile, under <em>Case entry</em>.</p>
+        <p class="ecran-note">Three other categories are set by the co-owners' council only: <em>Study &amp; works</em>, <em>Maintenance</em> and <em>News</em>. Urgency is not a category: it is a tick box.</p>
+      </div>
+
+      <div class="card">
+        <h3>Finding a case: search</h3>
+        <p>The <strong>Search</strong> field finds a case from any word: its number, its title, its messages, the name of an attachment… Accents and capitals do not matter. Each card found says where the word was found; archived cases are added with <em>Include them</em>.</p>
+        <p>The <strong>What concerns me</strong> chip keeps only the cases about your block or the circulation areas of your units, and those about no particular place.</p>
+        <div class="callout info"><strong>ℹ️ What search does not show</strong><p>It only searches what you are allowed to read. For a category, type “breakdown”.</p></div>
+      </div>
+
+      <div class="card" id="qui-la-lit">
+        <h3>Who reads it: the blue chip</h3>
+        <p>On a card, next to the place 🔹, a <strong>blue chip</strong> — such as <span class="pastille-lecture-ex" data-lecture="occ" tabindex="0" title="Copropriétaires occupants — Lue par les copropriétaires occupants, dans toute la copropriété. Pas les copropriétaires bailleurs, ni les bailleurs (mandataires), ni les locataires."><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Occupants</span></span> — says who else reads it. Tap it, or hover over it with the mouse: the full sentence appears. When everyone reads it, there is nothing on the card.</p>
+        <div class="table-defile">
+        <table class="affaire-table">
+          <thead><tr><th>Chip</th><th>What it means</th></tr></thead>
+          <tbody>
+            <tr><td><span class="pastille-lecture-ex" data-lecture="copro" tabindex="0" title="Copropriétaires (occupants et bailleurs) — Lue par les copropriétaires (occupants et bailleurs), dans toute la copropriété. Pas les bailleurs (mandataires), ni les locataires."><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg><span>Copropriétaires</span></span></td><td>A case that concerns all co-owners, owner-occupiers and landlords: maintenance, works voted or under way. A tenant reads there only what they posted themselves.</td></tr>
+            <tr><td><span class="pastille-lecture-ex" data-lecture="panne" tabindex="0" title="Copropriétaires et locataires · locataires du périmètre seulement — Lue par les copropriétaires (occupants et bailleurs) dans toute la copropriété, et par les locataires du périmètre seulement. Pas les bailleurs (mandataires), ni les locataires hors du périmètre."><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Copropriétaires + locataires</span></span></td><td>A breakdown: all co-owners read it, and the tenants of the block affected — a lift breakdown concerns whoever uses the lift.</td></tr>
+            <tr><td><span class="pastille-lecture-ex" data-lecture="occ" tabindex="0" title="Copropriétaires occupants — Lue par les copropriétaires occupants, dans toute la copropriété. Pas les copropriétaires bailleurs, ni les bailleurs (mandataires), ni les locataires."><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Occupants</span></span> Copro-bailleurs, Bailleurs, Locataires…</td><td>A news item or a case addressed to those people only. <em>Bailleurs</em> = those who let on behalf of a co-owner (agency, manager) — not to be confused with the <em>landlord co-owner</em>, who lets their own unit.</td></tr>
+            <tr><td><span class="pastille-lecture-ex" data-lecture="cad" tabindex="0" title="Tous · du périmètre seulement — Lue par tous, dans le périmètre seulement. Pas les personnes hors du périmètre."><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 21a8 8 0 0 0-16 0"/><circle cx="10" cy="8" r="5"/><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"/></svg><span>Tous</span><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span></td><td>Restricted to the scope: only those in the block (or the area) shown by the 🔹 read it.</td></tr>
+            <tr><td><span class="pastille-lecture-ex" data-lecture="cs" tabindex="0" title="Conseil syndical seul — Personne d’autre que le conseil syndical ne la lit, à part son auteur."><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg><span>CS</span></span></td><td>The co-owners' council only, besides its author: a confidential news item, works being prepared, or a case addressed to the co-owners' council alone.</td></tr>
+            <tr><td><span class="pastille-lecture-ex" data-lecture="concerne" tabindex="0" title="Résident concerné — Lue par la personne concernée — son auteur, ou celle pour qui elle a été saisie — et par le conseil syndical, personne d’autre."><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Concerné</span></span></td><td>A case that concerns one person: its author, or the person it was entered for, and the co-owners' council. This is the starting point for a nuisance — which often names a neighbour — or a personal question.</td></tr>
+          </tbody>
+        </table></div>
+        <p class="ecran-note">For the co-owners' council: the <em>Recipients</em> section of the form chooses who reads the case, preselected according to the category. Whoever reads a case reads its whole thread; changing its readers is confirmed before saving.</p>
+      </div>
+
+      <div class="card">
+        <h3>The fourteen sections of the form</h3>
+        <p>They all stay in their place, in the same order across the whole site. Those the co-owners' council fills in appear <strong>greyed out</strong> for you, with the reason.</p>
+        <div class="table-defile">
+        <table class="affaire-table">
+          <thead><tr><th>#</th><th>Section</th><th>For you</th><th>What goes in it</th></tr></thead>
+          <tbody>
+            <tr data-section-affaire="titre" data-resident="obligatoire"><td>1</td><td>Title</td><td><span class="pour-vous pour-vous-obligatoire">Required</span></td><td>What is happening, in a few words.</td></tr>
+            <tr data-section-affaire="nature" data-resident="obligatoire"><td>2</td><td>Category</td><td><span class="pour-vous pour-vous-obligatoire">Required</span></td><td>What needs doing — it decides who handles it.</td></tr>
+            <tr data-section-affaire="equipement" data-resident="conseil"><td>3</td><td>Equipment</td><td><span class="pour-vous pour-vous-conseil">Co-owners' council</span></td><td>What the case is about — you do not have to diagnose it.</td></tr>
+            <tr data-section-affaire="suivi" data-resident="conseil"><td>4</td><td>Follow-up</td><td><span class="pour-vous pour-vous-conseil">Co-owners' council</span></td><td>Open when created; the co-owners' council moves it forward, you see it.</td></tr>
+            <tr data-section-affaire="quand" data-resident="conseil"><td>5</td><td>When</td><td><span class="pour-vous pour-vous-conseil">Co-owners' council</span></td><td>The date of a call-out.</td></tr>
+            <tr data-section-affaire="intervenant" data-resident="conseil"><td>6</td><td>Contractor</td><td><span class="pour-vous pour-vous-conseil">Co-owners' council</span></td><td>The company that comes in, and its maintenance contract if there is one.</td></tr>
+            <tr data-section-affaire="perimetre" data-resident="obligatoire"><td>7</td><td>Scope</td><td><span class="pour-vous pour-vous-obligatoire">Required</span></td><td>Where: your block, a floor, the car park…</td></tr>
+            <tr data-section-affaire="description" data-resident="obligatoire"><td>8</td><td>Description</td><td><span class="pour-vous pour-vous-obligatoire">Required</span></td><td>The detail: since when, what you have noticed.</td></tr>
+            <tr data-section-affaire="pieces_jointes" data-resident="facultatif"><td>9</td><td>Attachments</td><td><span class="pour-vous pour-vous-facultatif">Optional</span></td><td>Photos and documents — a photo of the damage is better than a long text. iPhone photos are accepted.</td></tr>
+            <tr data-section-affaire="affaires_liees" data-resident="conseil"><td>10</td><td>Linked cases</td><td><span class="pour-vous pour-vous-conseil">Co-owners' council</span></td><td>Other cases about the same thing — the leak and the stain on the ceiling below.</td></tr>
+            <tr data-section-affaire="au_nom_de" data-resident="conseil"><td>11</td><td>On behalf of</td><td><span class="pour-vous pour-vous-conseil">Co-owners' council</span></td><td>You report in your own name; the co-owners' council can enter a case for someone.</td></tr>
+            <tr data-section-affaire="destinataires" data-resident="conseil"><td>12</td><td>Recipients</td><td><span class="pour-vous pour-vous-conseil">Co-owners' council</span></td><td>Who reads it: preselected according to the category, the co-owners' council changes them at any time — or restricts it to the resident concerned.</td></tr>
+            <tr data-section-affaire="mise_en_avant" data-resident="facultatif"><td>13</td><td>Highlighting</td><td><span class="pour-vous pour-vous-facultatif">Optional</span></td><td>For you, the ⚡ <em>Urgent</em> box.</td></tr>
+            <tr data-section-affaire="diffusion" data-resident="conseil"><td>14</td><td>Distribution</td><td><span class="pour-vous pour-vous-conseil">Co-owners' council</span></td><td>WhatsApp, managing agent, co-owners' council: the co-owners' council chooses whom to notify. A case restricted to a few people goes to the group with only its title and its link.</td></tr>
+          </tbody>
+        </table></div>
+        <div class="callout info">
+          <strong><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span> Replying to your case: the “Add a follow-up” button</strong>
+          <p>It is <strong>the</strong> way to respond: answer the co-owners' council, add a detail, add a photo. Click the <strong><span class="ic" role="img" aria-label="Add a follow-up"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span></strong> button at the top of the case card: your follow-up joins its thread, at any time.</p>
+        </div>
+        <div class="callout tip">
+          <strong>💡 What next?</strong>
+          <p>You are notified at every step. While the case is <em>Open</em>, you can correct your own text with the pencil <span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></span>. Once the case is in progress, it is no longer rewritten: you add a follow-up to it <span class="ic" role="img" aria-label="Add a follow-up"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span>. In the thread, your messages are on the right, on a blue background; until the case is closed, the pencil and the bin under your bubble correct or remove them.</p>
+        </div>
+        <div class="callout danger">
+          <strong>⚡ In case of immediate danger</strong>
+          <p>Dial <strong>15</strong> (SAMU, medical emergencies), <strong>17</strong> (Police) or <strong>18</strong> (Fire brigade) — this site is not an emergency service.</p>
+        </div>
+      </div>
+      <div class="card" id="transferer-un-courriel">
+        <h3>For the co-owners' council: adding an email received in your own inbox</h3>
+        <p>An exchange that arrived in your personal mailbox joins the site without copying anything: <strong>forward it to the cases address</strong> (<em>affaire@…</em>). Write the case number — <em>TK-…</em> — in the subject; without a number, a new case is created, read by the co-owners' council only. The notification says what was added, and an email added in the wrong place can be moved from the case card.</p>
+      </div>
+      <div class="card" id="fusion-affaires">
+        <h3>Merging linked cases</h3>
+        <p>Two reports often describe a single problem: the leak on the 3<sup>rd</sup> floor and the stain on the ceiling of the 2<sup>nd</sup>. When the <strong>co-owners' council</strong> closes a case that has linked cases still open, the site offers to merge them: the closed case takes over their thread, each message at its date. It can also merge them straight away, when correcting the case.</p>
+        <div class="callout warning"><strong>⚠️ A merge cannot be undone</strong><p>A case read by fewer people is shown greyed out: merging it would open its thread to other readers. The dialog then states the difference, and suggests how to reconcile it.</p></div>
+      </div>
+      <div class="card" id="affaire-depliee">
+        <h3>An expanded case</h3>
+        <p>Click a card in the list: it expands in place and reads in <strong>stages</strong>, always in this order. Only one is expanded at a time; collapsed, a stage fits on one line that gives its gist.</p>
+        <ul class="steps">
+          <li class="step"><span class="step-num" style="background:var(--c-ticket)">1</span><div class="step-content"><strong>The request</strong><p>The equipment and the contractors if any, the description, the photos and documents, the linked cases.</p></div></li>
+          <li class="step"><span class="step-num" style="background:var(--c-ticket)">2</span><div class="step-content"><strong>The follow-up</strong><p>The case thread, the most recent first. The last three entries are shown; the rest unrolls with one click.</p></div></li>
+          <li class="step"><span class="step-num" style="background:var(--c-ticket)">3</span><div class="step-content"><strong>Minutes</strong><p>The <strong>approved</strong> minutes of the co-owners' council / managing agent meetings where the case was discussed: the stage appears only if there is one.</p></div></li>
+          <li class="step"><span class="step-num" style="background:var(--c-ticket)">4</span><div class="step-content"><strong>The summary</strong><p>The conclusion of a closed case, when it has one — see <a href="#synthese-affaire">the summary of a closed case</a>.</p></div></li>
+        </ul>
+        <div class="callout info"><strong>ℹ️ Correcting or deleting a follow-up</strong><p>The <strong>pencil</strong> corrects a follow-up — the co-owners' council, on those it wrote, and the administrator. The <strong>bin</strong> removes it, after confirmation: it is for the administrator only, and never removes a resident's reply, which belongs to its author alone.</p></div>
+      </div>
+      <div class="card" id="synthese-affaire">
+        <h3>The summary of a closed case</h3>
+        <p>When a case is closed, a <strong>summary</strong> is added to its thread, as the last stage: a few figures — its duration, its stages, the reminders — and a short account written by the AI assistant. The co-owners' council reviews and approves it before it can be read; a sentence reminds readers that only the case thread is authoritative.</p>
+        <div class="callout tip"><strong>📊 The financial year review — for the co-owners' council</strong><p>To prepare the general meeting: at the top of the maintenance log, the averages of the cases closed over the financial year, category by category.</p></div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════
+         LES ICÔNES D'UNE CARTE (24/09/2026) — palettes 3 puis 2, choisies sur
+         maquettes. `data-geste` porte l'intitulé que le code donne au bouton :
+         `npm run lint:manuel-profils` exige que chaque icône d'une carte
+         d'affaire y soit documentée.
+    ════════════════════════════════ -->
+    <section class="chapter" id="icones" data-section="tickets">
+      <div class="chapter-header">
+        <div class="chapter-icon" style="background:#fff7ed; color:var(--c-ticket)" aria-hidden="true">&#x1F50D;</div>
+        <div>
+          <h2>The icons on a card</h2>
+          <p>At the top right of each card, a row of icons. Everyone sees only those they are allowed to use.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Reading a card in the list</h3>
+        <p>Each card has, on its left, its <strong>date</strong> and its type — <em>ACTU.</em> for a news item, <em>CAL.</em> for a case with a date, <em>AFF.</em> for the others. On the right, the title, the start of the text, then a line of labels: the category, the status, the place, who reads it. All the lists on the site read the same way.</p>
+      </div>
+
+      <div class="card">
+        <h3>The top of a card, enlarged</h3>
+        <div class="icones-zoom"><span class="icone-zoom" data-geste="Partager"><span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg></span><span class="icone-num">1</span></span><span class="icone-zoom" data-geste="Signaler cette affaire au conseil syndical"><span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg></span><span class="icone-num">2</span></span><span class="icone-zoom" data-geste="Ajouter une suite"><span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span><span class="icone-num">3</span></span><span class="icone-zoom" data-geste="Modifier"><span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></span><span class="icone-num">4</span></span><span class="icone-zoom" data-geste="Options rapides"><span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg></span><span class="icone-num">5</span></span><span class="icone-zoom" data-geste="Transformer en affaire"><span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><span class="icone-num">6</span></span><span class="icone-zoom" data-geste="Archiver"><span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg></span><span class="icone-num">7</span></span><span class="icone-zoom" data-geste="Supprimer"><span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></span><span class="icone-num">8</span></span><span class="icone-zoom" data-geste="Déplier"><span aria-hidden="true">›</span><span class="icone-num">9</span></span></div>
+        <ol class="icones-legende"><li><span class="icone-num">1</span> <strong><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg></span> Share</strong> — copy the link, send it by email and, for an upcoming case, add it to your calendar. <em>everyone</em>.</li><li><span class="icone-num">2</span> <strong><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg></span> Report</strong> — pass a problematic case on to the co-owners' council, with a reason. <em>whoever reads the case without being able to correct it</em>.</li><li><span class="icone-num">3</span> <strong><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span> Add a follow-up</strong> — reply, clarify, attach a photo. <em>the author, the person the case was entered for, the co-owners' council</em>.</li><li><span class="icone-num">4</span> <strong><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></span> Edit</strong> — correct your own text while the case is open. <em>the author and the person it was entered for; on a news item, the co-owners' council</em>.</li><li><span class="icone-num">5</span> <strong><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg></span> Quick options</strong> — pin, mark as urgent. <em>the same people as <span class="ic" role="img" aria-label="Edit"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></span></em>.</li><li><span class="icone-num">6</span> <strong><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span> Turn into a case</strong> — make a news item into a case that is followed up. <em>the co-owners' council</em>.</li><li><span class="icone-num">7</span> <strong><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg></span> Archive</strong> — file it in the Archive tab. <em>the co-owners' council</em>.</li><li><span class="icone-num">8</span> <strong><span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></span> Delete permanently</strong> — erase for good — in the Archive tab only. <em>the administrator</em>.</li><li><span class="icone-num">9</span> <strong>› Expand</strong> — open the card to read everything. <em>everyone</em>.</li></ol>
+      </div>
+
+      <div class="card">
+        <h3>What each profile sees</h3>
+        <div class="icones-profil"><strong>Co-owner or tenant</strong><div class="icones-rangee"><span class="icone-case"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg></span><span class="icone-case"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span><span class="icone-case"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></span><span class="icone-case"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg></span><span class="icone-case">›</span></div><p class="aide">on <strong>their own</strong> cases; on other people's, <span class="ic" role="img" aria-label="Share"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg></span> and › only.</p></div><div class="icones-profil"><strong>Co-owners' council</strong><div class="icones-rangee"><span class="icone-case"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg></span><span class="icone-case"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span><span class="icone-case"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg></span><span class="icone-case">›</span></div><p class="aide">and, on a news item, <span class="ic" role="img" aria-label="Edit"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></span> <span class="ic" role="img" aria-label="Quick options"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg></span> <span class="ic" role="img" aria-label="Turn into a case"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>.</p></div><div class="icones-profil"><strong>Administrator</strong><div class="icones-rangee"><span class="icone-case"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg></span><span class="icone-case"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span><span class="icone-case"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></span><span class="icone-case"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg></span><span class="icone-case"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><span class="icone-case"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg></span><span class="icone-case">›</span></div><p class="aide">and <span class="ic" role="img" aria-label="Delete permanently"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></span> in the Archive tab.</p></div>
+      </div>
+
+      <div class="card">
+        <h3>The AI assistant: <span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg></span> then <span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg></span></h3>
+        <p>Everywhere, a button that puts the AI assistant to work carries the sparkle <span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg></span>. While it answers, it turns into a <strong>flashing hourglass <span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg></span></strong>: no need to click again. The small ✨ next to an author means a text was written with the assistant.</p>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════
+         UNE QUESTION ? — le manuel s'arrête ici, exprès
+    ════════════════════════════════ -->
+    <div class="divider"></div>
+
+    <div class="aide-fin" id="aide">
+      <div class="aide-glyphe" aria-hidden="true">&#x2753;</div>
+      <h2>A question?</h2>
+      <p>This guide gives the essentials of each screen. The detail and the answers already given live <strong>in the app</strong>, where they are always up to date.</p>
+      <div class="aide-liens">
+        <a class="aide-lien aide-lien-fort" href="/faq">Read the FAQ</a>
+        <a class="aide-lien" href="/tickets">Open a case</a>
+        <a class="aide-lien" href="/annuaire">Contact the co-owners' council</a>
+      </div>
+      <!--  Le PDF est composé À PARTIR de cette page — il n'en est pas une
+            seconde rédaction. Voir `api/app/utils/manuel_pdf.py`. -->
+      <p class="aide-pdf">
+        Need to take it with you or put it up?
+        <a href="/api/manuel/pdf?langue=en" target="_blank" rel="noopener">Download this guide as a PDF</a>
+        — the essentials of each screen, with a cover page and a table of contents.
+      </p>
+    </div>
+
+    <!-- ════════════════════════════════
+         UN LOGICIEL LIBRE — en dernier, comme la mention légale d'un imprimé.
+         Déplacé ici le 05/09/2026, à la demande : cette page se lit par sa fin
+         quand on cherche « qui a fait ça, et sous quelles conditions ».
+         ⚠️ Dans le PDF, la section « À propos de ce document » porte DÉJÀ la
+         licence : le corps imprimé ne la répète pas — `manuel_pdf.py` retire
+         cette section-ci, et les mentions restent le seul endroit qui la dit.
+    ════════════════════════════════ -->
+    <div class="divider"></div>
+
+    <section class="apropos" id="logiciel-libre">
+      <h2>Free software</h2>
+      <p>
+        The site is served by <strong>CoproFirst</strong>, <strong>free software</strong>
+        for managing co-owned buildings, distributed under the <strong>AGPL-3.0-or-later</strong>
+        licence (GNU Affero General Public License, version 3 or later): anyone may
+        use it, study it, modify it and redistribute it, including commercially, provided
+        they publish their changes under the same licence. The
+        <strong>Free software</strong> link, at the foot of every page, opens the source code of the
+        <strong>version in service</strong>, and the <strong>About CoproFirst</strong> link
+        its presentation website.
+      </p>
+      <p>
+        The data stays on a machine belonging to the co-owned building: it is
+        neither sold nor entrusted to a contractor.
+      </p>
+      <p>
+        The <a href="/mentions-legales">legal notice</a> and the
+        <a href="/politique-de-confidentialite">privacy policy</a> set out
+        the publisher, the hosting, and what happens to your data. They are written in
+        French, which is the authoritative version.
+      </p>
+    </section>
+
+    <section class="appli-mobile" aria-labelledby="appli-mobile-titre">
+      <h3 id="appli-mobile-titre">The mobile app</h3>
+      <div class="appli-mobile-grille">
+        <div class="appli-mobile-col">
+          <p class="appli-mobile-os">Apple</p>
+          <a class="appli-mobile-badge" href="https://apps.apple.com/fr/app/coprofirst/id6834326392" rel="noopener"><img class="appli-mobile-badge-img" src="/badge-app-store-en.svg" width="120" height="40" alt="Download on the App Store"></a>
+          <ul class="appli-mobile-appareils">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2" ry="2"/><path d="M12 18h.01"/></svg>iPhone</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><path d="M12 3v18" stroke-dasharray="1.5 2.5"/></svg>iPhone Duo</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><line x1="12" x2="12.01" y1="18" y2="18"/></svg>iPad</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10v2.2l1.6 1"/><path d="m16.13 7.66-.81-4.05a2 2 0 0 0-2-1.61h-2.68a2 2 0 0 0-2 1.61l-.78 4.05"/><path d="m7.88 16.36.8 4a2 2 0 0 0 2 1.61h2.72a2 2 0 0 0 2-1.61l.81-4.05"/><circle cx="12" cy="12" r="6"/></svg>Apple Watch</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2-5 5-5-5"/><rect width="20" height="15" x="2" y="7" rx="2"/></svg>Apple&nbsp;TV</li>
+          </ul>
+        </div>
+        <div class="appli-mobile-col appli-mobile-avenir">
+          <p class="appli-mobile-os">Android</p>
+          <p>Version coming soon.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ══════════════════════════════════
+       FOOTER
+  ══════════════════════════════════ -->
+  <footer class="doc-footer">
+    <span>© 2026 <span data-nom-residence>Your residence</span> — User manual</span>
+    <span>Public document · it describes the screens, without any of the co-owned building's data</span>
+  </footer>
+
+</div>
+
+<!-- Le nom de la RÉSIDENCE, pas celui du logiciel -->
+<script>
+  //  Les résidents connaissent leur résidence (« Résidence 5Hostachy »), pas le
+  //  logiciel qui la sert : le titre, l'en-tête du menu et le pied de page portent
+  //  son nom, lu dans la configuration publique du site — le même nom et le même
+  //  préfixe que le pied de page des écrans (`pied_de_page_prefixe_nom`,
+  //  `PiedDePage.svelte`), ce que `e2e/manuel-nom-residence.spec.ts` confronte.
+  //  Ce fichier est statique et ne peut rien importer : sans réponse, il garde
+  //  « Votre résidence ». Le logiciel, CoproFirst, n'est nommé qu'à « Un logiciel
+  //  libre », qui dit ce qui sert le site.
+  //  Le titre du document (« Manuel utilisateur », « User manual ») est repris tel
+  //  quel : ce script est le même dans les deux langues (`lint:manuel-anglais`).
+  fetch('/api/config', { credentials: 'same-origin' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((cfg) => {
+      const nom = String((cfg && cfg.site_nom) || '').trim();
+      if (!nom) return;
+      const prefixe = String(cfg.pied_de_page_prefixe_nom || '').trim();
+      const residence = prefixe ? prefixe + ' ' + nom : nom;
+      document.querySelectorAll('[data-nom-residence]').forEach((el) => {
+        el.textContent = residence;
+      });
+      document.title = document.title + ' — ' + residence;
+    })
+    .catch(() => {});
+</script>
+
+<!-- Navigation active highlighting -->
+<script>
+  const navItems = document.querySelectorAll('.nav-item');
+  const sections = document.querySelectorAll('.chapter, .hero, .quick-start, .persona-block');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.id;
+        navItems.forEach(item => {
+          item.classList.toggle('active', item.getAttribute('href') === '#' + id);
+        });
+      }
+    });
+  }, { threshold: 0.3 });
+
+  sections.forEach(s => observer.observe(s));
+
+</script>
+
+</body>
+</html>

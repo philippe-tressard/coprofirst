@@ -212,6 +212,7 @@ function selftest() {
 	const doitAccepter = [
 		//  L'adresse rendue par le client : la forme voulue.
 		'<a href={manuel.pdfUrl()} target="_blank" rel="noopener">',
+		'<a href={manuel.pdfUrl($langue)} target="_blank" rel="noopener">',
 		'src={configApi.whatsappQrUrl(waQrTimestamp)}',
 		//  Un fichier statique, un service tiers, un mot qui commence par « api ».
 		'<a href="/manuel-utilisateur.html" target="_blank">',

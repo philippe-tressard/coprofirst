@@ -23,12 +23,14 @@ des deux le dit, et pourquoi.
 
 - [ ] `docs/manuel-utilisateur.html` — comment on s'en sert (écran, libellé,
       geste, parcours) ; il ne porte ni version ni date à bumper
-- [ ] `front/static/manuel-utilisateur.html` resynchronisé
+- [ ] `docs/manuel-utilisateur.en.html` — le même bloc traduit, empreintes
+      enregistrées (`node scripts/check-manuel-anglais.mjs --ecrire`, depuis `front/`)
+- [ ] `front/static/` resynchronisé — les deux langues
 - [ ] `README.md` — ce que le produit est (module, écran de premier niveau,
       capacité ajoutée, retirée ou renommée)
 - [ ] la consigne, la skill ou la mémoire qui enseigne le motif touché
 
-> ⚠️ Le manuel est versionné en CRLF : jamais de `sed -i` dessus, et vérifier
+> ⚠️ Le manuel est en LF depuis #2964 : un `sed -i` reste à éviter, et vérifier
 > `git diff --stat` — un diff disproportionné est un accident d'encodage.
 
 ## Avant de demander la fusion

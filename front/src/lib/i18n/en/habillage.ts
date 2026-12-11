@@ -26,8 +26,8 @@ export const HABILLAGE: Record<string, string> = {
 	'Le code source de la version en service': 'The source code of the version in use',
 	'Mentions légales': 'Legal notice',
 	Confidentialité: 'Privacy',
-	Guide: 'Guide (French)',
-	'Guide PDF': 'PDF guide (French)',
+	Guide: 'Guide',
+	'Guide PDF': 'PDF guide',
 	'Installation suspendue': 'Installation suspended',
 	'lecture seule': 'read-only',
 	'Tout reste consultable, mais rien ne peut être ajouté ni modifié. L’administrateur de la copropriété peut en exporter les données ; l’opérateur de l’installation s’adresse à la référence pour la rétablir.':

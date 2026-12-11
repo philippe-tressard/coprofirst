@@ -31,7 +31,7 @@
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { essayer } from '#lib/chargement.ts';
 	import BoutonNouveau from '#lib/components/BoutonNouveau.svelte';
-	import { t } from '#lib/i18n/index.ts';
+	import { langue, t } from '#lib/i18n/index.ts';
 
 	$: _pc = getPageConfig($configStore, 'faq', defautsDePage('faq'), $t);
 	$: _siteNom = $siteNomStore;
@@ -362,9 +362,9 @@
 	</p>
 	<p class="renvoi-manuel">
 		<span class="icone-manuel"><Icon name="book-open" size={15} /></span>{$t('Le')}
-		<a href="/manuel-utilisateur.html" target="_blank" rel="noopener">{$t('Manuel utilisateur')}</a>
+		<a href={manuel.adresse($langue)} target="_blank" rel="noopener">{$t('Manuel utilisateur')}</a>
 		{$t('vous guide pas à pas, et existe')}
-		<a href={manuel.pdfUrl()} target="_blank" rel="noopener">{$t('en PDF')}</a>.
+		<a href={manuel.pdfUrl($langue)} target="_blank" rel="noopener">{$t('en PDF')}</a>.
 	</p>
 </div>
 

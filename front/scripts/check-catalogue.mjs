@@ -79,6 +79,7 @@ const IDENTIQUES = {
 	Notifications: 'même mot dans les deux langues',
 	Menu: 'même mot dans les deux langues',
 	Email: 'même mot dans les deux langues',
+	Guide: 'même mot dans les deux langues — le manuel anglais existe depuis #3339',
 };
 
 /**

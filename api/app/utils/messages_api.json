@@ -2067,6 +2067,90 @@
       "fr": "Aucune affaire ouverte.",
       "en": "No open cases."
     },
+    "manuel_titre_document": {
+      "fr": "Manuel utilisateur — {site}",
+      "en": "User manual — {site}"
+    },
+    "manuel_titre_garde": {
+      "fr": "Manuel<br>utilisateur",
+      "en": "User<br>manual"
+    },
+    "manuel_accroche": {
+      "fr": "Trouver vite ce dont vous avez besoin.",
+      "en": "Find what you need, fast."
+    },
+    "manuel_qr": {
+      "fr": "Ouvrez le site en photographiant ce code",
+      "en": "Open the site by taking a photo of this code"
+    },
+    "manuel_app_store": {
+      "fr": "Télécharger sur l'App Store",
+      "en": "Download on the App Store"
+    },
+    "manuel_android": {
+      "fr": "Version à venir",
+      "en": "Version coming soon"
+    },
+    "manuel_edition": {
+      "fr": "Édition du {date}",
+      "en": "Edition of {date}"
+    },
+    "manuel_sommaire": {
+      "fr": "Sommaire",
+      "en": "Contents"
+    },
+    "manuel_sommaire_avis": {
+      "fr": "Ce guide imprimé donne l’essentiel de chaque écran&nbsp;; le détail est dans l’application, sur chaque écran. La version toujours à jour : <strong>{adresse}</strong>",
+      "en": "This printed guide gives the essentials of each screen; the detail is in the app, on each screen. The always up-to-date version: <strong>{adresse}</strong>"
+    },
+    "manuel_a_propos": {
+      "fr": "À propos de ce document",
+      "en": "About this document"
+    },
+    "manuel_mention_document": {
+      "fr": "Document",
+      "en": "Document"
+    },
+    "manuel_mention_document_texte": {
+      "fr": "Manuel utilisateur de {site}.",
+      "en": "User manual of {site}."
+    },
+    "manuel_mention_edite": {
+      "fr": "Édité le",
+      "en": "Issued on"
+    },
+    "manuel_mention_editeur": {
+      "fr": "Éditeur",
+      "en": "Publisher"
+    },
+    "manuel_mention_editeur_texte": {
+      "fr": "Le conseil syndical de la copropriété. Mentions légales complètes et politique de confidentialité sur {adresse}/mentions-legales.",
+      "en": "The co-owners' council of the co-owned building. Full legal notice and privacy policy, in French, at {adresse}/mentions-legales."
+    },
+    "manuel_mention_diffusion": {
+      "fr": "Diffusion",
+      "en": "Distribution"
+    },
+    "manuel_mention_diffusion_texte": {
+      "fr": "Document public : il décrit les écrans, sans aucune donnée de la copropriété. Le site lui-même est réservé aux personnes inscrites.",
+      "en": "Public document: it describes the screens, without any of the co-owned building's data. The site itself is for registered people only."
+    },
+    "manuel_mention_licence": {
+      "fr": "Licence",
+      "en": "Licence"
+    },
+    "manuel_mention_licence_texte": {
+      "fr": "Ce site est servi par {plateforme}, un logiciel libre distribué sous la {licence} (<strong>{spdx}</strong>) : chacun peut l'utiliser, le modifier et le redistribuer, y compris à titre commercial, à condition de publier ses modifications sous la même licence. Le présent document et les contenus publiés dans l'application restent la propriété de leurs auteurs.",
+      "en": "This site is served by {plateforme}, free software distributed under the {licence} (<strong>{spdx}</strong>): anyone may use it, modify it and redistribute it, including commercially, provided they publish their changes under the same licence. This document and the content published in the app remain the property of their authors."
+    },
+    "manuel_mention_hebergement": {
+      "fr": "Hébergement",
+      "en": "Hosting"
+    },
+    "manuel_mention_hebergement_texte": {
+      "fr": "Cette instance est <strong>auto-hébergée</strong> : les données restent sur une machine de la copropriété, elles ne sont ni vendues ni confiées à un prestataire.",
+      "en": "This instance is <strong>self-hosted</strong>: the data stays on a machine belonging to the co-owned building; it is neither sold nor entrusted to a contractor."
+    },
     "fiche_batiment_non_precise": {
       "fr": "Bâtiment non précisé",
       "en": "Block not specified"

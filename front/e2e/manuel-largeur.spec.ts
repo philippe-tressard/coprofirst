@@ -15,7 +15,8 @@
 import { simulerApi, test } from './aides';
 import { attendreSansDefilementHorizontal } from './defilement';
 
-const MANUEL = '/manuel-utilisateur.html';
+//  Les deux langues (#3339) : les styles sont les mêmes, pas la longueur des mots.
+const MANUELS = ['/manuel-utilisateur.html', '/manuel-utilisateur.en.html'];
 const LARGEURS = [320, 375, 800];
 
 test('le manuel ne défile pas en largeur, du plus petit téléphone au bureau étroit @mise-en-page', async ({
@@ -24,9 +25,11 @@ test('le manuel ne défile pas en largeur, du plus petit téléphone au bureau �
 	await simulerApi(page, (chemin) =>
 		chemin === '/api/config' ? { site_nom: 'Résidence Exemple' } : undefined,
 	);
-	for (const largeur of LARGEURS) {
-		await page.setViewportSize({ width: largeur, height: 800 });
-		await page.goto(MANUEL);
-		await attendreSansDefilementHorizontal(page, `manuel à ${largeur} px`);
+	for (const manuel of MANUELS) {
+		for (const largeur of LARGEURS) {
+			await page.setViewportSize({ width: largeur, height: 800 });
+			await page.goto(manuel);
+			await attendreSansDefilementHorizontal(page, `${manuel} à ${largeur} px`);
+		}
 	}
 });

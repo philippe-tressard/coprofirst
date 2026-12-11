@@ -364,6 +364,8 @@ CONTENUS_TIERS = (
             "api/app/utils/icones-svg.json",
             "docs/manuel-utilisateur.html",
             "front/static/manuel-utilisateur.html",
+            "docs/manuel-utilisateur.en.html",
+            "front/static/manuel-utilisateur.en.html",
             "infra/cloudflare-worker.js",
         ),
         "detail": (
@@ -387,12 +389,18 @@ CONTENUS_TIERS = (
     },
     {
         "nom": "Badge « Télécharger dans l'App Store » — Apple",
-        "origine": "https://toolbox.marketingtools.apple.com — badge officiel en français, sans modification",
+        "origine": (
+            "https://toolbox.marketingtools.apple.com — badges officiels en français et en "
+            "anglais, sans modification"
+        ),
         "licences": ("LicenseRef-Apple-App-Store-Badge",),
         "titulaires": ("Apple Inc.",),
         "icones": None,
         "sans_empreinte": True,  # une image : aucun tracé du catalogue à retrouver
-        "fichiers": ("front/static/badge-app-store-fr.svg",),
+        "fichiers": (
+            "front/static/badge-app-store-fr.svg",
+            "front/static/badge-app-store-en.svg",
+        ),
         "detail": (
             "Œuvre et marque d'Apple, hors de l'AGPL : seul le manuel utilisateur le "
             "montre, comme lien vers l'application iOS (conditions : Apple Marketing "
