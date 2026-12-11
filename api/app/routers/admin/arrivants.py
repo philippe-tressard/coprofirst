@@ -4,7 +4,9 @@ Extrait de `admin.py` (2057 lignes) le 06/08/2026, sans modification de logique.
 Voir `__init__.py` pour la règle de découpage.
 """
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from typing import Literal
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 from app.auth.deps import get_current_user, require_cs_or_admin
@@ -31,9 +33,10 @@ from app.utils.consignes_arrivant import (
     Consignes,
     consignes_en_html,
     enregistrer_consignes,
-    lire_accueil,
     lire_consignes,
 )
+from app.utils.consignes_anglais import consignes_servies
+from app.utils.langue import langue_admise, langue_de_la_requete
 from html import escape
 from typing import Optional
 from app.utils.noms import nom_affiche
@@ -350,10 +353,19 @@ def accueil_arrivant_me(
 
 @router.get("/fiche-arrivant")
 def get_fiche_arrivant(
+    request: Request,
+    langue: Literal["fr", "en"] | None = None,
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(get_current_user),
 ):
-    """Génère la fiche arrivant HTML à partir des données annuaire actuelles."""
+    """Génère la fiche arrivant HTML à partir des données annuaire actuelles.
+
+    `langue` se choisit à l'impression (#3338) ; sans elle, celle du lecteur — son choix,
+    sinon son appareil (`langue_de_la_requete`).
+    """
+    #  La liste fermée dès l'entrée : la suite ne voit que ses constantes (#3338).
+    langue = langue_admise(langue or langue_de_la_requete(request))
+    consignes_lues, langue_consignes = consignes_servies(session, langue)
     from app.utils import horloge
     from fastapi.responses import HTMLResponse
     from app.utils.fiche_arrivant import generer_fiche_arrivant
@@ -395,12 +407,15 @@ def get_fiche_arrivant(
         whatsapp_url=whatsapp_url,
         #  Éditables par le CS, rendues échappées ; le syndic y est NOMMÉ par le
         #  contrat, comme dans l'encart ci-dessus (#1727).
-        consignes=consignes_en_html(lire_consignes(session), nom_du_syndic(session)),
-        accueil=lire_accueil(session),
+        #  Dans la langue servie : l'anglais validé par le conseil, sinon le français.
+        consignes=consignes_en_html(consignes_lues, nom_du_syndic(session), langue_consignes),
+        accueil=consignes_lues.accueil,
         annee=horloge.aujourd_hui().year,
         #  La palette de la copropriété (#2780), lue par `config_site` comme pour
         #  l'annonce de hall.
         palette=site.get(CLE_PALETTE),
+        langue=langue,
+        langue_consignes=langue_consignes,
     )
     # Jamais de cache : la fiche est régénérée à chaque appel depuis l'annuaire
     # (membres du CS, syndic, date d'AG). Sans ces en-têtes, un navigateur pouvait

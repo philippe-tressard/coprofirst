@@ -6,7 +6,6 @@ Gros caractères depuis #2776 : la mise en page et ses tailles sont dans
 
 from __future__ import annotations
 
-import re
 from collections import defaultdict
 from html import escape
 from typing import NamedTuple, Optional
@@ -14,6 +13,12 @@ from typing import NamedTuple, Optional
 from app.seed.consignes_arrivant import ACCUEIL_GABARIT
 from app.utils.consignes_arrivant import texte_en_html
 from app.utils.dates_fr import date_longue
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.messages_api import texte
+from app.utils.fiche_arrivant_consignes import TITRE_CONSIGNES, consignes_html, dire
+from app.models.core import RoleUtilisateur
+from app.utils.roles_libelles import libelle_role
+from app.utils.langue import langue_admise
 from app.utils import fiche_arrivant_noms as noms
 from app.utils.fiche_arrivant_css import (
     CSS,
@@ -57,29 +62,6 @@ from app.utils.etages import etage_label
 
 # ── Consignes ── elles vivent en base, éditables par le CS (#1727) : le texte
 #    arrive ÉCHAPPÉ et rendu par `utils/consignes_arrivant`, jamais écrit ici.
-
-#: Le titre d'une rubrique tel que le conseil l'écrit : « 📦 1. Emménagement ».
-#: Le pictogramme et le numéro se rendent à part (#2776), sans rien changer à la
-#: saisie ; un titre écrit sans eux s'affiche tel quel. Le titre arrive ÉCHAPPÉ :
-#: `&` ouvre une entité, jamais un pictogramme.
-_TITRE = re.compile(r"(?P<pic>[^\w\s&;]{1,4})\s+(?:(?P<num>\d{1,3})[.)]\s+)?(?P<texte>\S.*)", re.S)
-_TITRE_NUMERO = re.compile(r"(?P<num>\d{1,3})[.)]\s+(?P<texte>\S.*)", re.S)
-
-
-def decouper_titre(titre: str) -> tuple[str, str, str]:
-    """(pictogramme, numéro, texte) d'un titre de rubrique déjà échappé. PURE.
-
-    Un pictogramme est un emoji ou un symbole hors du latin de base (au-delà de
-    U+2000) : un tiret ou une astérisque en tête restent dans le texte.
-    """
-    m = _TITRE.fullmatch(titre.strip())
-    if m and all(ord(c) > 0x2000 for c in m["pic"]):
-        return m["pic"], m["num"] or "", m["texte"]
-    m = _TITRE_NUMERO.fullmatch(titre.strip())
-    if m:
-        return "", m["num"], m["texte"]
-    return "", "", titre
-
 
 # ── Builders ─────────────────────────────────────────────────────────────────
 
@@ -136,20 +118,24 @@ def _cartes_du_conseil(membres: list[dict]) -> tuple[int, list[_Carte]]:
     return colonnes, cartes
 
 
-def _build_cs_membre(carte: _Carte, taille: float) -> str:
+def _build_cs_membre(carte: _Carte, taille: float, langue: str) -> str:
     """Un membre du conseil, en trois lignes : nom, étage, puis son rôle en vignette."""
     m = carte.membre
     is_president = m.get("est_president", False)
     is_gestionnaire = m.get("est_gestionnaire_site", False)
 
-    role = "Gestionnaire du site" if is_gestionnaire else ("Président" if is_president else "")
+    role = (
+        dire("Gestionnaire du site", langue)
+        if is_gestionnaire
+        else (dire("Président", langue) if is_president else "")
+    )
 
     #  🔴 `is not None`, jamais un test de vérité : `0` est le rez-de-chaussée,
     #  et il était faux en Python. Un conseiller du RDC n'avait donc AUCUN
     #  étage sur cette fiche — pas un étage faux, un étage absent.
     etage = m.get("etage")
     etage_html = (
-        f'<div class="membre-detail">{escape(etage_label(etage, suffixe=True))}</div>'
+        f'<div class="membre-detail">{escape(etage_label(etage, suffixe=True, langue=langue))}</div>'
         if etage is not None
         else ""
     )
@@ -162,7 +148,9 @@ def _build_cs_membre(carte: _Carte, taille: float) -> str:
     )
 
 
-def _batiment_entete(batiment_id: Optional[int], membres: list) -> tuple[tuple, str, list]:
+def _batiment_entete(
+    batiment_id: Optional[int], membres: list, langue: str
+) -> tuple[tuple, str, list]:
     """Clé de tri, en-tête HTML et membres d'un bâtiment.
 
     L'en-tête vient de l'**arbre des périmètres**, jamais d'un `f"Bât. {n}"`
@@ -191,14 +179,16 @@ def _batiment_entete(batiment_id: Optional[int], membres: list) -> tuple[tuple, 
         #  doit rester lisible : ce document est imprimé et remis à un arrivant,
         #  qui n'a aucun moyen d'interpréter un « ? » ni un « Bât. ? » (ce que
         #  produisait la version précédente).
-        libelle, icone, rang = "Bâtiment non précisé", None, (2, 0, "")
+        libelle, icone, rang = dire("Bâtiment non précisé", langue), None, (2, 0, "")
 
     #  Icône hors du texte échappé : c'est du balisage produit par le catalogue,
     #  pas une donnée. Le libellé, lui, vient de la base — donc échappé.
     return rang, f"{icone_svg(icone, taille=11)}{escape(libelle)}", membres
 
 
-def _build_cs_section(cs_data: dict, colonnes: int, cartes: list[_Carte], taille: float) -> str:
+def _build_cs_section(
+    cs_data: dict, colonnes: int, cartes: list[_Carte], taille: float, langue: str
+) -> str:
     """Section Conseil Syndical groupée par bâtiment, un bâtiment par colonne."""
     if not cartes:
         return ""
@@ -216,39 +206,44 @@ def _build_cs_section(cs_data: dict, colonnes: int, cartes: list[_Carte], taille
 
     vote = ""
     if ag_annee:
-        vote = f"Voté en AG {ag_annee}"
+        vote = dire("Voté en AG {annee}", langue, annee=str(ag_annee))
         if ag_date:
             from datetime import date as dt_date
 
             try:
-                vote += f" — {date_longue(dt_date.fromisoformat(ag_date))}"
+                vote += f" — {date_longue(dt_date.fromisoformat(ag_date), langue)}"
             except (ValueError, TypeError):
                 vote += f" — {ag_date}"
 
     html = '<section class="annuaire-section">\n'
-    html += f'  <div class="sec-titre"><h3>📇 Conseil syndical</h3><span class="muted">{escape(vote)}</span></div>\n'
+    titre = libelle_role(RoleUtilisateur.conseil_syndical, langue)
+    html += f'  <div class="sec-titre"><h3>📇 {titre}</h3><span class="muted">{escape(vote)}</span></div>\n'
     html += f'  <div class="bats" style="grid-template-columns: repeat({colonnes}, 1fr)">\n'
     for _, entete, bat_membres in sorted(
-        (_batiment_entete(bid, ms) for bid, ms in by_bat.items()),
+        (_batiment_entete(bid, ms, langue) for bid, ms in by_bat.items()),
         key=lambda t: t[0],
     ):
         html += '    <div class="bat">\n'
         html += f'      <div class="bat-label">{entete}</div>\n'
         html += '      <div class="bat-corps">\n'
         for c in bat_membres:
-            html += f"        {_build_cs_membre(c, taille)}\n"
+            html += f"        {_build_cs_membre(c, taille, langue)}\n"
         html += "      </div>\n    </div>\n"
     html += "  </div>\n</section>\n"
     return html
 
 
-def _cartes_du_syndic(syndic_data: dict) -> tuple[int, str, list[_Carte]]:
+def _cartes_du_syndic(syndic_data: dict, langue: str) -> tuple[int, str, list[_Carte]]:
     """(colonnes, QR de l'extranet, cartes) du syndic : trois contacts par ligne au
     plus, comme avant #2776 ; le QR prend sa place à droite de la rangée."""
     site_web = syndic_data.get("site_web")
     membres = syndic_data.get("membres", [])
     qr_src = _qr_data_uri(site_web) if site_web else ""
-    qr_html = f'<img class="qr-code" src="{qr_src}" alt="QR Extranet">' if qr_src else ""
+    qr_html = (
+        f'<img class="qr-code" src="{qr_src}" alt="{dire("QR Extranet", langue)}">'
+        if qr_src
+        else ""
+    )
     colonnes = max(1, min(len(membres), 3))
     place = place_nom(
         colonnes, ecart=ECART_SYNDIC_PX, reserve=QR_PX + ECART_SYNDIC_PX if qr_html else 0.0
@@ -257,7 +252,12 @@ def _cartes_du_syndic(syndic_data: dict) -> tuple[int, str, list[_Carte]]:
 
 
 def _build_syndic_section(
-    syndic_data: dict, colonnes: int, qr_html: str, cartes: list[_Carte], taille: float
+    syndic_data: dict,
+    colonnes: int,
+    qr_html: str,
+    cartes: list[_Carte],
+    taille: float,
+    langue: str,
 ) -> str:
     """Section Syndic : son identité, ses contacts côte à côte, le QR de son extranet."""
     #  Le nom vient de `nom_du_syndic` en amont (#535) : il n'est plus lu
@@ -270,7 +270,9 @@ def _build_syndic_section(
         m = c.membre
         #  La fonction dans le bandeau ; l'interlocuteur principal le dit en
         #  vignette, sous son nom (#3144) — l'étoile qui le marquait est partie.
-        fonction = m.get("fonction") or ("Gestionnaire" if m.get("est_principal") else "Contact")
+        fonction = m.get("fonction") or dire(
+            "Gestionnaire" if m.get("est_principal") else "Contact", langue
+        )
         lignes = []
         if m.get("email"):
             lignes.append(f"✉ {escape(m['email'])}")
@@ -282,7 +284,7 @@ def _build_syndic_section(
             f'<div class="bat-label">{escape(fonction)}</div>'
             '<div class="bat-corps">'
             + _nom(c, taille)
-            + (_vignette("Interlocuteur principal") if m.get("est_principal") else "")
+            + (_vignette(dire("Interlocuteur principal", langue)) if m.get("est_principal") else "")
             + (f'<div class="membre-detail">{"<br>".join(lignes)}</div>' if lignes else "")
             + "</div></div>"
         )
@@ -294,7 +296,8 @@ def _build_syndic_section(
         f'<span class="syndic-titre-adresse">📍 {escape(adresse)}</span>' if adresse else ""
     )
     return (
-        f'<section>\n  <div class="sec-titre"><h3>🏛 Syndic</h3>{nom_html}{adresse_html}</div>\n'
+        f'<section>\n  <div class="sec-titre"><h3>🏛 {dire("Syndic", langue)}</h3>'
+        f"{nom_html}{adresse_html}</div>\n"
         '  <div class="syndic">'
         '<div class="syndic-contacts" style="grid-template-columns: '
         f'repeat({colonnes}, 1fr)">{contacts}</div>'
@@ -302,35 +305,11 @@ def _build_syndic_section(
     )
 
 
-def _build_regle(titre: str, contenu: str) -> str:
-    """Une rubrique : pictogramme, titre, et une puce par ligne saisie."""
-    pic, num, texte = decouper_titre(titre)
-    #  « Une ligne par consigne », dit l'aide de saisie : chaque ligne devient une
-    #  puce. Le contenu arrive échappé ; un saut de ligne n'y coupe aucune balise.
-    puces = "".join(f"<li>{ligne}</li>" for ligne in contenu.split("\n") if ligne.strip())
-    numero = f'<span class="regle-numero">{num}</span>' if num else ""
-    pictogramme = f'<div class="regle-pictogramme">{pic}</div>' if pic else ""
-    classe = "regle" if pic else "regle sans-pictogramme"
-    return (
-        f'<div class="{classe}">{pictogramme}<div>'
-        f'<div class="regle-titre">{numero}{texte}</div>'
-        f'<ul class="regle-contenu">{puces}</ul>'
-        "</div></div>\n"
-    )
-
-
-def _build_consignes_section(adresse: str, consignes: list[tuple[str, str]]) -> str:
-    html = '<section>\n  <div class="sec-titre"><h3>📋 Consignes de la copropriété</h3></div>\n'
-    html += (
-        '  <p class="rappel">À la demande du Conseil syndical, il est rappelé à Mesdames et '
-        "Messieurs les résidents que les dispositions du règlement de copropriété relatives "
-        "aux parties communes et à la vie collective doivent être respectées par tous et "
-        "notamment ce qui suit.</p>\n"
-    )
-    html += "".join(_build_regle(titre, contenu) for titre, contenu in consignes)
-    html += "</section>\n"
-    html += f'<p class="consigne-footer-note">Ce document est un résumé. Le règlement complet est disponible sur <strong>{escape(adresse)}</strong> → Résidence.</p>\n'
-    return html
+def _civilites(membres: list[dict], langue: str) -> list[dict]:
+    """La civilité dans la langue de la fiche (« Mme » → « Mrs ») ; le reste tel quel."""
+    if langue == LANGUE_PAR_DEFAUT:
+        return membres
+    return [{**m, "genre": texte(m.get("genre") or "", langue)} for m in membres]
 
 
 # ── Public API ───────────────────────────────────────────────────────────────
@@ -348,6 +327,8 @@ def generer_fiche_arrivant(
     accueil: str | None = None,
     annee: int = 2026,
     palette: str | None = None,
+    langue: str = LANGUE_PAR_DEFAUT,
+    langue_consignes: str | None = None,
 ) -> str:
     """Génère le HTML complet de la fiche arrivant à partir des données annuaire.
 
@@ -359,16 +340,26 @@ def generer_fiche_arrivant(
     le paramètre valait `"5hostachy.fr"` par défaut et le seul appelant ne le
     passait pas — la fiche imprimait donc l'adresse de cette résidence quelle que
     soit la configuration, et le nom « Résidence 5 Hostachy » était écrit en dur.
+
+    `langue` est choisie à l'impression (#3338) : l'habillage s'y écrit. Les consignes et
+    l'accueil arrivent déjà dans la langue que `utils/consignes_anglais` sert, qui la dit
+    (`langue_consignes`) — le français tant que le conseil n'a pas validé leur anglais.
     """
+    #  La liste fermée, à l'entrée du document : `lang` et le catalogue ne lisent que
+    #  ses constantes, jamais la valeur reçue de la requête (#3338).
+    langue = langue_admise(langue)
+    langue_consignes = langue_admise(langue_consignes or langue)
     site_qr = _qr_data_uri(site_url)
     adresse = adresse_lisible(site_url)
     nom = escape(site_nom)
     #  La phrase d'accueil est du TEXTE saisi par le CS : échappée ici, comme les consignes.
-    accueil_html = texte_en_html(accueil or ACCUEIL_GABARIT, "", adresse)
+    accueil_html = texte_en_html(accueil or ACCUEIL_GABARIT, "", adresse, langue_consignes)
+    attribut_accueil = "" if langue_consignes == langue else f' lang="{langue_consignes}"'
     wa_qr = _qr_data_uri(whatsapp_url) if whatsapp_url else ""
     globe_svg = icone_svg("globe")
-    colonnes_cs, conseil = _cartes_du_conseil(cs_data.get("membres", []))
-    colonnes_sy, qr_syndic, syndic = _cartes_du_syndic(syndic_data)
+    colonnes_cs, conseil = _cartes_du_conseil(_civilites(cs_data.get("membres", []), langue))
+    syndic_data = {**syndic_data, "membres": _civilites(syndic_data.get("membres", []), langue)}
+    colonnes_sy, qr_syndic, syndic = _cartes_du_syndic(syndic_data, langue)
     taille = _taille_des_noms(conseil, syndic)
     wa_svg = icone_svg("whatsapp")
 
@@ -378,9 +369,9 @@ def generer_fiche_arrivant(
     wa_cta = (
         '<div class="cta whatsapp">\n'
         '  <div class="cta-texte">\n'
-        '    <div class="cta-label">WhatsApp de la Copro</div>\n'
-        f'    <div class="cta-titre">{wa_svg}Infos en temps réel</div>\n'
-        '    <div class="cta-aide">Demandez le lien au CS de votre bâtiment.</div>\n'
+        f'    <div class="cta-label">{dire("WhatsApp de la Copro", langue)}</div>\n'
+        f'    <div class="cta-titre">{wa_svg}{dire("Infos en temps réel", langue)}</div>\n'
+        f'    <div class="cta-aide">{dire("Demandez le lien au CS de votre bâtiment.", langue)}</div>\n'
         "  </div>\n"
         f"  {wa_qr_html}\n"
         "</div>\n"
@@ -388,11 +379,11 @@ def generer_fiche_arrivant(
 
     html = f"""\
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{langue}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bienvenue — {nom}</title>
+<title>{dire("Bienvenue — {nom}", langue, nom=nom)}</title>
 <style>
 {police_lisible_css()}{CSS}
 </style>
@@ -402,34 +393,34 @@ def generer_fiche_arrivant(
   <div class="header">
     {logo_html(logo_png, size=48, sombre=True)}
     <div class="header-text">
-      <div class="header-title">Bienvenue dans votre résidence !</div>
-      <div class="header-sub">Consignes de la copropriété</div>
+      <div class="header-title">{dire("Bienvenue dans votre résidence !", langue)}</div>
+      <div class="header-sub">{dire(TITRE_CONSIGNES, langue)}</div>
     </div>
     <div class="header-site">{escape(adresse)}</div>
   </div>
   <div class="content" style="--taille-nom: {taille:g}px">
     <div class="intro">
       <div>
-        <h2>Bonjour et bienvenue&nbsp;!</h2>
-        <p class="accueil">{accueil_html}</p>
+        <h2>{dire("Bonjour et bienvenue&nbsp;!", langue)}</h2>
+        <p class="accueil"{attribut_accueil}>{accueil_html}</p>
       </div>
       <div class="cta">
         <div class="cta-texte">
-          <div class="cta-label">Votre espace en ligne</div>
+          <div class="cta-label">{dire("Votre espace en ligne", langue)}</div>
           <div class="cta-titre">{globe_svg}{escape(adresse)}</div>
-          <div class="cta-aide">Inscription → Validation par le CS → C'est prêt !</div>
+          <div class="cta-aide">{dire("Inscription → Validation par le CS → C'est prêt !", langue)}</div>
         </div>
         <img class="qr-code" src="{site_qr}" alt="QR {escape(adresse)}">
       </div>
       {wa_cta}
     </div>
-    {_build_cs_section(cs_data, colonnes_cs, conseil, taille)}
-    {_build_syndic_section(syndic_data, colonnes_sy, qr_syndic, syndic, taille)}
-    {_build_consignes_section(adresse, consignes)}
+    {_build_cs_section(cs_data, colonnes_cs, conseil, taille, langue)}
+    {_build_syndic_section(syndic_data, colonnes_sy, qr_syndic, syndic, taille, langue)}
+    {consignes_html(adresse, consignes, langue, langue_consignes)}
   </div>
   <div class="footer">
     <span>© {annee} • {nom} • <strong>{escape(adresse)}</strong></span>
-    <span>Bienvenue chez vous</span>
+    <span>{dire("Bienvenue chez vous", langue)}</span>
   </div>
 </div>
 </body>

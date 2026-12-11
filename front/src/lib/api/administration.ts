@@ -235,8 +235,10 @@ export const admin = {
 		data: { batiment?: string | null; ancien_resident?: string | null },
 	) => api.post<AccueilArrivantResultat>(`/admin/utilisateurs/${id}/accueil-arrivant`, data),
 	/**  L'adresse de la fiche des consignes (PDF), pour un lien — seul
-	 *   `LienConsignes` la rend (#1578 ; `lint:lien-consignes`). */
-	ficheArrivantUrl: (): string => `${BASE}/admin/fiche-arrivant`,
+	 *   `LienConsignes` la rend (#1578 ; `lint:lien-consignes`). `langue` se choisit à
+	 *   l'impression (#3338) ; sans elle, le serveur prend celle du lecteur. */
+	ficheArrivantUrl: (langue?: 'fr' | 'en'): string =>
+		`${BASE}/admin/fiche-arrivant${langue ? `?langue=${langue}` : ''}`,
 	banCommunaute: (id: number, data: unknown) =>
 		api.patch<User>(`/admin/utilisateurs/${id}/ban-communaute`, data),
 	//  ⚠️ Route DISTINCTE de `comptesEnAttente` : `/enrichis` rend les mêmes

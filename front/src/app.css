@@ -46,3 +46,6 @@
 /*  Le décor des jours de fête (#2312) : ses sélecteurs commencent tous par
     `.decor-fete`, qui n'existe nulle part ailleurs — l'ordre n'y change rien. */
 @import './styles/decor-fete.css';
+/*  Les consignes de la fiche arrivant, en français et en anglais (#3338) : sélecteurs
+    préfixés par `.consigne`, l'ordre n'y change rien. */
+@import './styles/consignes.css';

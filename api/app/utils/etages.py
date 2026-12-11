@@ -29,7 +29,7 @@ def etage_hors_bornes(etage: int) -> bool:
     return not ETAGE_MIN <= etage <= ETAGE_MAX
 
 
-def etage_label(etage, *, suffixe: bool = False) -> str:
+def etage_label(etage, *, suffixe: bool = False, langue: str = "fr") -> str:
     """« RDC », « 1er », « 2ème », « SS 1 » — le libellé d'un étage, côté serveur.
 
     `suffixe` ajoute « étage » à un étage au-dessus du sol (« 2ème étage ») : le
@@ -75,12 +75,24 @@ def etage_label(etage, *, suffixe: bool = False) -> str:
         niveau = int(etage)
     except (TypeError, ValueError):
         return str(etage)
+    if langue == "en":
+        return _etage_en(niveau, suffixe)
     if niveau == 0:
         return "RDC"
     if niveau < 0:
         return f"SS {abs(niveau)}"
     rang = "1er" if niveau == 1 else f"{niveau}ème"
     return f"{rang} étage" if suffixe else rang
+
+
+def _etage_en(niveau: int, suffixe: bool) -> str:
+    """L'étage en anglais britannique (#3338, fiche arrivant) : « Ground floor », « 2nd floor »."""
+    if niveau == 0:
+        return "Ground floor"
+    if niveau < 0:
+        return f"Basement {abs(niveau)}"
+    fin = "th" if 10 <= niveau % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(niveau % 10, "th")
+    return f"{niveau}{fin} floor" if suffixe else f"{niveau}{fin}"
 
 
 def type_de_lot(lot) -> str:

@@ -92,14 +92,14 @@
 <EtatListe {chargement} {erreur} vide={!lues?.consignes.length}>
 	{#if edition}
 		<form on:submit|preventDefault={enregistrer}>
-			<div class="rubrique">
+			<div class="consigne-rubrique">
 				<label class="field">
 					<span>{$t('Phrase d’accueil')}<EtoileRequis vide={!saisieAccueil.trim()} /></span>
 					<textarea rows="3" maxlength="1000" bind:value={saisieAccueil}></textarea>
 				</label>
 			</div>
 			{#each saisie as _rubrique, i (_rubrique)}
-				<div class="rubrique">
+				<div class="consigne-rubrique">
 					<label class="field">
 						<span>{$t('Titre')}<EtoileRequis vide={!saisie[i].titre.trim()} /></span>
 						<input type="text" maxlength="120" bind:value={saisie[i].titre} />
@@ -144,22 +144,23 @@
 			/>
 		</form>
 	{:else if lues}
-		<!--  Les consignes telles que la fiche arrivant les imprime : elles restent en
-		      français, quelle que soit la langue de l'écran (#3301). L'habillage se traduit. -->
+		<!--  Le FRANÇAIS, tel que la fiche l'imprime, quelle que soit la langue de l'écran :
+		      sa version anglaise se relit juste en dessous (`ConsignesArrivantAnglais`,
+		      #3338). L'habillage se traduit. -->
 		<div>
 			{#if !lues.personnalisees}
 				<p class="consignes-aide">
 					{$t('Modèle générique : la résidence n’a pas encore écrit les siennes.')}
 				</p>
 			{/if}
-			<div class="rubrique">
+			<div class="consigne-rubrique">
 				<strong>{$t('Phrase d’accueil')}</strong>
-				<p class="rubrique-texte" lang="fr">{lues.accueil}</p>
+				<p class="consigne-texte" lang="fr">{lues.accueil}</p>
 			</div>
 			{#each lues.consignes as rubrique (rubrique)}
-				<div class="rubrique">
+				<div class="consigne-rubrique">
 					<strong lang="fr">{rubrique.titre}</strong>
-					<p class="rubrique-texte" lang="fr">{rubrique.contenu}</p>
+					<p class="consigne-texte" lang="fr">{rubrique.contenu}</p>
 				</div>
 			{/each}
 			<button
@@ -174,24 +175,3 @@
 		</div>
 	{/if}
 </EtatListe>
-
-<style>
-	/*  Une rubrique : un cadre, pour qu'on voie où elle commence et où elle
-	    s'arrête — la même lecture que les contacts d'un prestataire. */
-	.rubrique {
-		border: 1px solid var(--color-border);
-		border-radius: 6px;
-		padding: 0.6rem;
-		margin: 0.5rem 0;
-	}
-	/*  Le texte se relit comme il s'imprimera : une ligne par consigne. */
-	.rubrique-texte {
-		margin: 0.3rem 0 0;
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
-	}
-	.consignes-aide {
-		color: var(--color-text-muted);
-		font-size: var(--fs-sm);
-	}
-</style>

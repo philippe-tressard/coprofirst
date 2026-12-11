@@ -39,10 +39,14 @@ liste courte de chaque porte ; le détail, les pièges et les exceptions sont au
   envoi** (cloche, courriel, PDF personnel) : `langue.langue_des_envois` — un courriel par
   `utils/email/langue_envoi` (sa version anglaise dans `seed/emails/en`, une valeur du
   contexte qui se dit selon la langue par `selon_langue`), une cloche par `cloche.rediger`
-  et la section `notifications` du catalogue, un PDF par la section `documents` — seul le
-  suivi des affaires est traduit, le compte rendu CS et la fiche arrivant restent en français
+  et la section `notifications` du catalogue, un document par la section `documents` — le
+  suivi des affaires dans la langue du demandeur, la fiche arrivant dans celle choisie à
+  l'impression (`?langue=`, sinon celle du lecteur), le compte rendu CS reste en français
   (🔒 `test_courriels_anglais.py`, `test_cloche_langue.py`,
-  `test_suivi_affaires_pdf_langue.py`, #3298).
+  `test_suivi_affaires_pdf_langue.py`, `test_consignes_anglais.py`, #3298, #3338).
+  **Exception au « contenu saisi reste dans sa langue »** : les consignes de l'arrivant, que
+  le conseil valide en anglais — la seule porte est `utils/consignes_anglais` (une version
+  proposée n'est jamais servie).
 - **Archiver**, pas de colonne `actif` par réflexe : `utils/archivage.REGLES`.
 - **Lot** : `utils/designation_lot` (nature), `utils/perimetres/lots` (périmètres).
 - **Destinataires** : `app/utils/destinataires.py` ; **diffusion** vers le groupe :
