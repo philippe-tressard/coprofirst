@@ -139,10 +139,10 @@ MODELES: dict[str, tuple[str, str]] = {
         + '<p style="margin:0 0 16px">Good news: the idea <strong>“{{ idee.titre }}”</strong>, which you supported, is now <strong>{{ idee.statut_label }}</strong>.</p>'
         + bouton("{{ idee.lien }}", "View the ideas box"),
     ),
-    #  « Annonce à afficher dans le hall » : le glossaire dit « lobby notice ».
+    #  « Annonce à afficher dans le hall » : le glossaire dit « hall notice » (#3344).
     "annonce_hall": (
-        "📄 Lobby notice — {{ annonce.titre }} — {{ residence.nom }}",
-        titre("📄 Notice to display in the lobby")
+        "📄 Hall notice — {{ annonce.titre }} — {{ residence.nom }}",
+        titre("📄 Notice to display in the hall")
         + '<p style="margin:0 0 16px">{{ auteur.affiche }} has prepared a notice for <strong>{{ annonce.perimetre }}</strong>. '
         "The PDF is attached, ready to print in <strong>{{ annonce.format }}</strong> format and display.</p>"
         + encart(
@@ -158,9 +158,9 @@ MODELES: dict[str, tuple[str, str]] = {
         + bouton("{{ app.url }}{{ annonce.lien }}", "View the original news item")
         + "{% endif %}",
     ),
-    #  « Point CS / Syndic » : council / managing agent meeting ; « valider » : approve.
+    #  « Point CS / Syndic » : co-owners' council / managing agent meeting ; « valider » : approve.
     "point_conseil_validation": (
-        "{{ prefixe_copro }}Minutes of the council / managing agent meeting of {{ point.date }} — for approval",
+        "{{ prefixe_copro }}Minutes of the co-owners’ council / managing agent meeting of {{ point.date }} — for approval",
         titre("📝 Minutes for approval")
         + '<p style="margin:0 0 16px">Here are the minutes of the meeting between the co-owners’ council '
         "and the managing agent that you attended. Please read them through, then approve them — or "
@@ -183,7 +183,7 @@ MODELES: dict[str, tuple[str, str]] = {
         "personal to you.</p>",
     ),
     "point_conseil_valide": (
-        "{{ prefixe_copro }}Approved minutes of the council / managing agent meeting of {{ point.date }}",
+        "{{ prefixe_copro }}Approved minutes of the co-owners’ council / managing agent meeting of {{ point.date }}",
         titre("✅ Minutes approved")
         + '<p style="margin:0 0 16px">The minutes of the meeting between the co-owners’ council and '
         "the managing agent that you attended have been approved. You will find them attached, "

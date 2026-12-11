@@ -63,7 +63,7 @@
     },
     "aucun_membre_du_cs_rattache_a_ce_perimetre": {
       "fr": "Aucun membre du CS rattaché à ce périmètre ne dispose d'un compte avec e-mail",
-      "en": "No council member attached to this area has an account with an email address"
+      "en": "No co-owners' council member attached to this area has an account with an email address"
     },
     "aucun_rapport_a_prolonger_pour_ce_nud": {
       "fr": "Aucun rapport à prolonger pour ce nœud",
@@ -602,7 +602,7 @@
     },
     "l_ecran_de_hall_n_est_plus_servi": {
       "fr": "L'écran de hall n'est plus servi — appairez la TV depuis votre profil.",
-      "en": "The lobby screen is no longer served — pair the TV from your profile."
+      "en": "The hall screen is no longer served — pair the TV from your profile."
     },
     "l_envoi_d_e_mails_est_desactive_activez": {
       "fr": "L'envoi d'e-mails est désactivé. Activez-le avant de tester.",
@@ -858,7 +858,7 @@
     },
     "les_ecrans_de_hall_ne_sont_plus_servis": {
       "fr": "Les écrans de hall ne sont plus servis — chacun appaire sa TV depuis son profil.",
-      "en": "Lobby screens are no longer served — everyone pairs their TV from their profile."
+      "en": "Hall screens are no longer served — everyone pairs their TV from their profile."
     },
     "les_questions_au_reglement_sont_reservees_au_conseil": {
       "fr": "Les questions au règlement sont réservées au conseil syndical pour le moment.",
@@ -967,7 +967,7 @@
     },
     "messages_internes_reserves_au_cs": {
       "fr": "Messages internes réservés au CS",
-      "en": "Internal messages are reserved for the council"
+      "en": "Internal messages are reserved for the co-owners' council"
     },
     "mode_du_rapport_inconnu": {
       "fr": "Mode du rapport inconnu",
@@ -1195,15 +1195,15 @@
     },
     "seul_le_cs_ou_un_administrateur_peut_modifier": {
       "fr": "Seul le CS ou un administrateur peut modifier ces champs",
-      "en": "Only the council or an administrator can edit these fields"
+      "en": "Only the co-owners' council or an administrator can edit these fields"
     },
     "seul_le_cs_ou_un_administrateur_peut_modifier_2": {
       "fr": "Seul le CS ou un administrateur peut modifier le statut ou la priorité",
-      "en": "Only the council or an administrator can change the status or the priority"
+      "en": "Only the co-owners' council or an administrator can change the status or the priority"
     },
     "seul_le_cs_ou_un_administrateur_peut_rendre": {
       "fr": "Seul le CS ou un administrateur peut rendre un ticket confidentiel",
-      "en": "Only the council or an administrator can make a case confidential"
+      "en": "Only the co-owners' council or an administrator can make a case confidential"
     },
     "seul_le_fichier_d_un_document_de_ma": {
       "fr": "Seul le fichier d'un document de Ma résidence se retire ainsi",
@@ -1484,7 +1484,7 @@
     "Aidant": "Carer",
     "Aidant (proche)": "Carer (relative)",
     "Annonce": "Listing",
-    "Annonce de hall": "Lobby notice",
+    "Annonce de hall": "Hall notice",
     "Annulé": "Cancelled",
     "App Android": "Android app",
     "App Apple": "Apple app",
@@ -1592,12 +1592,12 @@
     "Ticket": "Case",
     "Transcription": "Transcription",
     "Transfert": "Transfer",
-    "Type de diagnostic": "Survey type",
+    "Type de diagnostic": "Property report type",
     "Télécommande": "Remote control",
     "Téléphone": "Phone",
     "Télévision": "Television",
     "Utilisateur": "User",
-    "Vigik": "Vigik fob",
+    "Vigik": "Vigik access fob",
     "Voiture": "Car",
     "Web": "Web",
     "acceptée": "accepted",
@@ -1676,7 +1676,7 @@
     },
     "commentaire_sur_le_compte_rendu_d_un_point_cs_syndic": {
       "fr": "Commentaire sur le compte rendu d'un point CS / Syndic",
-      "en": "Comment on the minutes of a council / managing agent meeting"
+      "en": "Comment on the minutes of a co-owners' council / managing agent meeting"
     },
     "contactez_le_conseil_syndical_pour_plus_d_informations": {
       "fr": "Contactez le conseil syndical pour plus d'informations.",
@@ -1823,7 +1823,7 @@
     },
     "phrase_d_apres_le_fichier_des_lots_et_en_a_recu_les_badges_a": {
       "fr": "{phrase}, d'après le fichier des lots, et en a reçu les badges. À défaire si c'est faux.",
-      "en": "{phrase}, based on the unit file, and received its fobs. Undo it if it is wrong."
+      "en": "{phrase}, based on the unit file, and received its access fobs. Undo it if it is wrong."
     },
     "pieces_jointes_non_reprises_sur_le_ticket_numero": {
       "fr": "Pièces jointes non reprises sur le ticket #{numero}",

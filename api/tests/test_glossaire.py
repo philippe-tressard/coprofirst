@@ -15,7 +15,8 @@ import re
 
 from app.contrat import constantes_clients as cc
 from app.contrat import glossaire as publication
-from app.utils.glossaire import TERMES
+from app.utils.glossaire import INSTITUTIONS_BRITANNIQUES, TERMES
+from tests import aides_glossaire
 from tests.aides_http import base_http, client_http
 from tests.conftest import racine_depot
 
@@ -38,10 +39,54 @@ def test_les_divergences_tranchees_le_09_12_2026():
     """Arbitrage par le compte des emplois (`standards/11` §8) : le site employait
     « co-owners' council » une vingtaine de fois, le menu du front « Board space » une."""
     assert TERMES["conseil_syndical"].en == "co-owners' council"
-    assert TERMES["cs"].en == "council"
     assert TERMES["syndic"].en == "managing agent"
     assert TERMES["reglement_de_copropriete"].en == "co-ownership rules"
     assert TERMES["residence"].en == "residence"
+
+
+def test_le_glossaire_v2_de_la_relecture_du_11_12_2026():
+    """#3344. `cs` valait « council » jusque-là : le test précédent l'affirmait, et
+    décrivait le défaut (au Royaume-Uni, « council » est la collectivité locale)."""
+    attendus = {
+        "affiche_de_hall": "hall notice",
+        "budget_previsionnel": "annual budget",
+        "diagnostics": "property reports",
+        "tantiemes": "co-ownership shares",
+        "cs": "co-owners' council",
+        "badge": "access fob",
+        "compte_rendu_d_execution": "run report",
+        "mandataire_en_ag": "proxy holder",
+        "telecommande_de_portail": "gate remote",
+    }
+    assert {cle: TERMES[cle].en for cle in attendus} == attendus
+    assert TERMES["ag"].court == "Meeting" and "GM" in TERMES["ag"].retirees
+    assert TERMES["tantiemes"].court == "shares"
+
+
+def test_une_forme_courte_est_courte_et_jamais_une_institution():
+    for cle, terme in TERMES.items():
+        if terme.court is None:
+            continue
+        assert len(terme.court) < len(terme.en), f"{cle} : forme courte plus longue"
+        mots = set(re.findall(r"[a-z]+", terme.court.lower()))
+        assert not mots & INSTITUTIONS_BRITANNIQUES, f"{cle} : « {terme.court} » homonyme"
+
+
+def test_une_forme_retiree_n_est_jamais_admise():
+    """Une traduction retirée ne se lit pas dans une forme admise, sinon le contrôle
+    refuserait la traduction elle-même : « council » est masqué dans « co-owners' council »."""
+    for cle, terme in TERMES.items():
+        for forme in terme.retirees:
+            assert aides_glossaire.formes_retirees(forme) == [forme], f"{cle} : {forme}"
+        for admise in aides_glossaire.formes_admises(dataclasses.asdict(terme)):
+            assert aides_glossaire.formes_retirees(admise) == [], f"{cle} : {admise}"
+
+
+def test_un_champ_facultatif_absent_ne_part_pas():
+    """Jamais `null` publié : un `null` devenu texte serait un changement de forme."""
+    publie = publication.lire()
+    assert "court" not in publie["syndic"] and publie["ag"]["court"] == "Meeting"
+    assert all(None not in t.values() for t in publie.values())
 
 
 def test_la_route_publique_sert_la_reference():

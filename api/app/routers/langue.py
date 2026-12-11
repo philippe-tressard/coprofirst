@@ -55,6 +55,10 @@ class TermeServi(BaseModel):
     fr: str
     en: str
     quoi: str
+    #  Facultatifs (#3344) : absents de la réponse quand le terme n'en a pas.
+    court: Optional[str] = None
+    note: Optional[str] = None
+    retirees: Optional[list[str]] = None
 
 
 class GlossaireServi(BaseModel):
@@ -63,6 +67,6 @@ class GlossaireServi(BaseModel):
     termes: dict[str, TermeServi]
 
 
-@router.get("/glossaire", response_model=GlossaireServi)
+@router.get("/glossaire", response_model=GlossaireServi, response_model_exclude_none=True)
 def glossaire_servi():
     return glossaire.SERVI

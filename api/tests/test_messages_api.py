@@ -28,8 +28,8 @@ import re
 import pytest
 from fastapi import HTTPException
 
-from app.contrat import glossaire
 from app.utils import langue, messages_api
+from tests import aides_glossaire
 from tests.aides_messages_api import arguments_des_portes, details_leves
 from tests.aides_sources import modules_app
 
@@ -175,53 +175,60 @@ def test_aucune_phrase_ni_aucun_code_en_double():
     assert all(texte.strip() for texte in brut["textes"].values())
 
 
-def _occurrences(terme: str) -> re.Pattern:
-    """Le terme, mots entiers, chacun au singulier ou au pluriel ; un sigle garde sa casse."""
-    drapeaux = 0 if terme.isupper() else re.IGNORECASE
-    mots = r"\s+".join(re.escape(mot) + "[sx]?" for mot in terme.split())
-    return re.compile(rf"(?<![\w-]){mots}(?![\w-])", drapeaux)
-
-
 #: Les phrases où un mot du glossaire ne désigne pas sa notion — tranché ici, daté.
 GLOSSAIRE_HORS_NOTION: dict[str, str] = {
     "Lot trop grand : {affaires} > {lot_max}.": "un lot de visites (batch), pas un lot (#3297)",
+    "« {libelle} » ne se désactive pas : c'est un courriel que l'application doit toujours "
+    "pouvoir envoyer (sécurité d'un compte, message au syndic, préavis avant effacement).": (
+        "le verbe « pouvoir », pas un pouvoir d'AG (#3344, 11/12/2026)"
+    ),
 }
 
 
-def test_chaque_terme_de_copropriete_suit_le_glossaire():
-    """Un terme du glossaire se traduit par SA traduction, et par aucune autre (#3291).
-
-    Les termes longs se lisent d'abord : « copropriétaire occupant » masque
-    « copropriétaire » dans la même phrase.
-    """
-    #  Toutes les sections : les refus, et la cloche (#3298).
+def _paires() -> list[tuple[str, str]]:
+    """Chaque phrase française du catalogue et son anglais — toutes les sections : les
+    refus, la cloche (#3298), et les textes (libellés des tables)."""
     paires = [
         (m.francais, m.anglais)
         for section in messages_api.SECTIONS
         for m in messages_api.catalogue(section).messages
     ]
-    paires += list(messages_api.catalogue().textes.items())
-    #  Lu par la forme publiée (`contrat/glossaire.SERVI`) : la même table que `TERMES`.
-    termes = sorted(glossaire.SERVI["termes"].values(), key=lambda t: -len(t["fr"]))
-    fautifs = []
-    for fr, en in paires:
-        if fr in GLOSSAIRE_HORS_NOTION:
-            continue
-        reste = fr
-        for terme in termes:
-            motif = _occurrences(terme["fr"])
-            if not motif.search(reste):
-                continue
-            reste = motif.sub(" ", reste)
-            anglais = terme["en"].removesuffix("s")
-            if anglais.lower() not in en.lower():
-                fautifs.append(f"« {fr} » → « {en} » : {terme['fr']} se dit « {terme['en']} »")
+    return paires + list(messages_api.catalogue().textes.items())
+
+
+def test_chaque_terme_de_copropriete_suit_le_glossaire():
+    """Un terme du glossaire se traduit par SA traduction, ou sa forme courte (#3291,
+    #3344). Les termes longs se lisent d'abord : « copropriétaire occupant » masque
+    « copropriétaire » dans la même phrase."""
+    fautifs = [
+        f"« {fr} » → « {en} » : {faute}"
+        for fr, en in _paires()
+        if fr not in GLOSSAIRE_HORS_NOTION
+        for faute in aides_glossaire.fautes_de_terme(fr, en)
+    ]
+    assert not fautifs, "\n".join(fautifs)
+
+
+#: Les phrases où une traduction retirée désigne une autre notion — tranché ici, daté.
+RETIREES_HORS_NOTION: dict[str, str] = {}
+
+
+def test_aucune_traduction_retiree():
+    """Glossaire v2 (#3344) : « council » seul, « fob », « lobby », « survey »… ne
+    s'écrivent plus, même quand la phrase française ne dit pas le terme."""
+    fautifs = [
+        f"« {fr} » → « {en} » : {', '.join(formes)}"
+        for fr, en in _paires()
+        if fr not in RETIREES_HORS_NOTION
+        if (formes := aides_glossaire.formes_retirees(en))
+    ]
     assert not fautifs, "\n".join(fautifs)
 
 
 def test_les_exceptions_au_glossaire_servent_encore():
     phrases = {m.francais for m in messages_api.catalogue().messages}
     assert set(GLOSSAIRE_HORS_NOTION) <= phrases
+    assert set(RETIREES_HORS_NOTION) <= {fr for fr, _ in _paires()}
 
 
 # ── 3. Les tables de libellés ──────────────────────────────────────────────────

@@ -27,25 +27,63 @@ Tranché le 09/12/2026 :
 
 Les termes que ni le site ni le front n'avaient traduits (tantièmes, appel de fonds,
 charges, parties communes…) sont posés ici, et ce lot les dit dans sa PR.
+
+## Le glossaire v2 (#3344, relecture terminologique externe du 11/12/2026)
+
+Ligne directrice : fidélité au droit français sans calquer la copropriété britannique
+(leasehold, commonhold), anglais britannique naturel, un terme court à l'écran et une
+explication quand la notion française est particulière. Six termes changent (affiche de
+hall, budget prévisionnel, diagnostics, tantièmes, CS, badge), treize notions s'ajoutent.
+
+Trois champs FACULTATIFS s'ajoutent au contrat, publiés seulement quand ils existent (une
+app qui ne les connaît pas lit le reste à l'identique) :
+
+- `court` — la seule forme courte admise sur un petit écran (montre, onglet) : AG →
+  « Meeting », jamais « GM ». Elle n'est jamais l'homonyme d'une institution britannique
+  (`INSTITUTIONS_BRITANNIQUES` : « council » désigne la mairie) ;
+- `note` — la note juridique, pour qui traduit : ce que le terme anglais ne dit pas ;
+- `retirees` — les traductions écartées, refusées dans tout texte anglais par les contrôles
+  (`npm run lint:catalogue`, `tests/aides_glossaire.py`) : « council » seul, « fob » seul,
+  « lobby »… Une forme retirée se lit hors des traductions admises : « co-owners' council »
+  ne la contient pas.
+
+Un même mot français peut porter deux notions (« mandataire » : l'agence qui loue, ou le
+porteur d'un pouvoir en AG ; « compte rendu » : d'une réunion, ou d'une tâche planifiée) :
+deux entrées, même `fr`, et le texte anglais emploie l'une de leurs traductions.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
+#: Ce qu'une forme courte ne peut pas être : l'homonyme d'une institution britannique.
+INSTITUTIONS_BRITANNIQUES = frozenset({"council", "parliament", "assembly", "cabinet", "commons"})
+
 
 @dataclass(frozen=True)
 class Terme:
     fr: str  #: tel que l'interface française l'écrit, en minuscule de phrase
-    en: str  #: sa seule traduction anglaise admise
+    en: str  #: sa traduction anglaise
     quoi: str  #: ce qu'il désigne, en une ligne, pour qui traduit
+    court: str | None = None  #: la forme courte admise sur un petit écran (#3344)
+    note: str | None = None  #: la note juridique, facultative (#3344)
+    retirees: tuple[str, ...] = ()  #: les traductions écartées, refusées partout (#3344)
 
 
 #: Clé : l'identifiant français, stable — c'est lui que les apps et le site lisent.
 TERMES: dict[str, Terme] = {
     # ── La copropriété et ses parties ──
     "copropriete": Terme(
-        "copropriété", "co-owned building", "l'immeuble divisé en lots, et ses copropriétaires"
+        "copropriété",
+        "co-owned building",
+        "l'immeuble divisé en lots, et ses copropriétaires",
+        note="le régime juridique se dit « co-ownership » ; jamais « condominium »",
+    ),
+    "syndicat_des_coproprietaires": Terme(
+        "syndicat des copropriétaires",
+        "co-owners' legal entity",
+        "la collectivité des copropriétaires, dotée de la personnalité morale",
+        note="plutôt expliqué que traduit : il n'a pas d'équivalent britannique",
     ),
     "residence": Terme(
         "résidence", "residence", "la copropriété telle que ses habitants la nomment"
@@ -59,7 +97,18 @@ TERMES: dict[str, Terme] = {
         "parties privatives", "private parts", "ce qui appartient à un seul copropriétaire"
     ),
     "tantiemes": Terme(
-        "tantièmes", "unit entitlement", "la quote-part d'un lot, qui répartit charges et voix"
+        "tantièmes",
+        "co-ownership shares",
+        "la part d'un lot dans les parties communes, qui répartit charges et voix",
+        court="shares",
+        note="« unit entitlement » vient du droit australien (strata) : écarté",
+        retirees=("unit entitlement",),
+    ),
+    "quote_part": Terme(
+        "quote-part",
+        "proportionate share",
+        "la part d'une dépense ou d'un droit qui revient à un lot",
+        note="à distinguer des tantièmes, qui la fondent",
     ),
     "reglement_de_copropriete": Terme(
         "règlement de copropriété",
@@ -70,7 +119,11 @@ TERMES: dict[str, Terme] = {
         "carnet d'entretien", "maintenance log", "le registre des contrats et travaux de l'immeuble"
     ),
     "diagnostics": Terme(
-        "diagnostics", "surveys", "les diagnostics techniques obligatoires de l'immeuble"
+        "diagnostics",
+        "property reports",
+        "les diagnostics techniques obligatoires de l'immeuble",
+        note="« survey » désigne aussi un questionnaire : écarté",
+        retirees=("survey",),
     ),
     # ── Les personnes ──
     "coproprietaire": Terme("copropriétaire", "co-owner", "le propriétaire d'un lot"),
@@ -83,6 +136,17 @@ TERMES: dict[str, Terme] = {
     "mandataire": Terme(
         "mandataire", "letting agent", "l'agence ou le gestionnaire qui loue pour un bailleur"
     ),
+    "mandataire_en_ag": Terme(
+        "mandataire",
+        "proxy holder",
+        "qui porte le pouvoir d'un copropriétaire à l'assemblée générale",
+    ),
+    "pouvoir": Terme(
+        "pouvoir",
+        "proxy form",
+        "le document par lequel un copropriétaire se fait représenter en assemblée générale",
+        note="le nom (la procuration), jamais le verbe",
+    ),
     "aidant": Terme("aidant", "carer", "qui lit ce que reçoit une personne qu'il aide"),
     "syndic": Terme("syndic", "managing agent", "le gestionnaire mandaté par la copropriété"),
     "conseil_syndical": Terme(
@@ -90,7 +154,13 @@ TERMES: dict[str, Terme] = {
         "co-owners' council",
         "les copropriétaires élus qui assistent et contrôlent le syndic",
     ),
-    "cs": Terme("CS", "council", "l'abréviation de « conseil syndical »"),
+    "cs": Terme(
+        "CS",
+        "co-owners' council",
+        "l'abréviation de « conseil syndical »",
+        note="« council » seul désigne au Royaume-Uni la collectivité locale : contresens",
+        retirees=("council",),
+    ),
     "prestataire": Terme(
         "prestataire", "contractor", "l'entreprise qui intervient dans l'immeuble"
     ),
@@ -98,35 +168,127 @@ TERMES: dict[str, Terme] = {
     "assemblee_generale": Terme(
         "assemblée générale", "general meeting", "la réunion des copropriétaires qui décide"
     ),
-    "ag": Terme("AG", "general meeting", "l'abréviation d'« assemblée générale »"),
+    "ag": Terme(
+        "AG",
+        "general meeting",
+        "l'abréviation d'« assemblée générale »",
+        court="Meeting",
+        note="« AGM » ne désigne que l'assemblée annuelle",
+        retirees=("GM", "AGM"),
+    ),
     "convocation": Terme(
         "convocation", "notice of meeting", "l'avis qui convoque à l'assemblée générale"
     ),
     "ordre_du_jour": Terme("ordre du jour", "agenda", "les questions soumises à l'assemblée"),
     "resolution": Terme("résolution", "resolution", "une décision soumise au vote de l'assemblée"),
+    "majorite_article_24": Terme(
+        "majorité de l'article 24",
+        "simple majority (Article 24)",
+        "la majorité des voix exprimées des présents et représentés",
+        note="la référence à l'article de la loi de 1965 se garde",
+    ),
+    "majorite_article_25": Terme(
+        "majorité de l'article 25",
+        "absolute majority (Article 25)",
+        "la majorité des voix de tous les copropriétaires",
+        note="la référence à l'article de la loi de 1965 se garde",
+    ),
+    "majorite_article_26": Terme(
+        "majorité de l'article 26",
+        "double majority (Article 26)",
+        "la majorité des membres représentant les deux tiers des voix",
+        note="la référence à l'article de la loi de 1965 se garde",
+    ),
     "proces_verbal": Terme(
         "procès-verbal", "minutes", "le compte rendu officiel d'une assemblée générale"
     ),
     "pv": Terme("PV", "minutes", "l'abréviation de « procès-verbal »"),
     "compte_rendu": Terme(
-        "compte rendu", "minutes", "le relevé d'un point entre le conseil syndical et le syndic"
+        "compte rendu",
+        "minutes",
+        "le relevé d'un point entre le conseil syndical et le syndic",
+        note="précisé selon le contexte (« meeting minutes ») ; une tâche planifiée rend un "
+        "« run report »",
+    ),
+    "compte_rendu_d_execution": Terme(
+        "compte rendu",
+        "run report",
+        "ce qu'une tâche planifiée rend de son exécution (#3342)",
+        court="report",
+        retirees=("minutes of its run",),
     ),
     "exercice": Terme("exercice", "financial year", "l'année comptable de la copropriété"),
+    "mise_en_concurrence": Terme(
+        "mise en concurrence",
+        "competitive tendering",
+        "la comparaison obligatoire de plusieurs devis ou contrats",
+    ),
     # ── L'argent ──
     "charges": Terme("charges", "service charges", "les dépenses communes réparties par lot"),
+    "charges_generales": Terme(
+        "charges générales",
+        "general charges",
+        "les charges de conservation et d'administration, réparties selon les tantièmes",
+    ),
+    "charges_speciales": Terme(
+        "charges spéciales",
+        "specific charges",
+        "les charges d'un service ou d'un équipement, réparties selon l'utilité",
+    ),
+    "cle_de_repartition": Terme(
+        "clé de répartition",
+        "apportionment key",
+        "la règle qui répartit une catégorie de charges entre les lots",
+    ),
     "appel_de_fonds": Terme(
         "appel de fonds", "call for funds", "la demande de paiement que le syndic adresse"
     ),
+    "appel_de_charges": Terme(
+        "appel de charges",
+        "service charge demand",
+        "l'appel de fonds qui porte sur les charges",
+        note="réservé aux appels qui portent sur les charges",
+    ),
     "budget_previsionnel": Terme(
-        "budget prévisionnel", "forecast budget", "le budget voté pour l'exercice à venir"
+        "budget prévisionnel",
+        "annual budget",
+        "le budget voté pour l'exercice à venir",
+        retirees=("forecast budget",),
     ),
     "fonds_de_travaux": Terme(
         "fonds de travaux", "works fund", "la réserve obligatoire pour les travaux futurs"
+    ),
+    "fonds_de_reserve": Terme(
+        "fonds de réserve",
+        "reserve fund",
+        "une réserve votée par l'assemblée, hors fonds de travaux",
+        note="à distinguer du fonds de travaux, obligatoire",
     ),
     # ── Ce que l'application suit ──
     "affaire": Terme(
         "affaire", "case", "un sujet suivi de bout en bout : panne, sinistre, dossier"
     ),
-    "badge": Terme("badge", "fob", "un badge ou une télécommande d'accès"),
-    "affiche_de_hall": Terme("affiche de hall", "lobby notice", "l'avis imprimé pour le hall"),
+    "badge": Terme(
+        "badge",
+        "access fob",
+        "un badge d'accès (Vigik)",
+        note="« access » le distingue des télécommandes",
+        retirees=("fob",),
+    ),
+    "telecommande_de_portail": Terme(
+        "télécommande de portail", "gate remote", "la télécommande qui ouvre un portail"
+    ),
+    "telecommande_de_parking": Terme(
+        "télécommande de parking",
+        "car park remote",
+        "la télécommande qui ouvre le parking",
+        retirees=("parking remote",),
+    ),
+    "affiche_de_hall": Terme(
+        "affiche de hall",
+        "hall notice",
+        "l'avis imprimé pour le hall",
+        note="la rubrique se dit « Hall notices » ; le panneau d'affichage, « noticeboard »",
+        retirees=("lobby",),
+    ),
 }
