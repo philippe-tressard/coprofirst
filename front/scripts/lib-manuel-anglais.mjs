@@ -45,7 +45,7 @@ export const CORRESPONDANCES = {
 	'hreflang=en': 'fr',
 	'href=/manuel-utilisateur.en.html': '/manuel-utilisateur.html',
 	//  Le PDF composé à partir de CE document : celui de sa langue.
-	'href=/api/manuel/pdf': '/api/manuel/pdf?langue=en',
+	'href=/api/manuel/pdf?langue=fr': '/api/manuel/pdf?langue=en',
 	//  Le badge d'Apple existe dans les deux langues (œuvre d'Apple, `REUSE.toml`).
 	'src=/badge-app-store-fr.svg': '/badge-app-store-en.svg',
 	//  … qui n'a pas la même largeur : « Download on the » est plus court.

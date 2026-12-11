@@ -52,3 +52,15 @@ def test_chaque_lien_api_du_manuel_est_une_route_montee(manuel):
             if nom not in declares:
                 inconnus.append(f"/api{chemin}?{nom}")
     assert not inconnus, f"paramètre(s) inconnu(s) de la route : {sorted(set(inconnus))}"
+
+
+@pytest.mark.parametrize("manuel", MANUELS, ids=lambda p: p.name)
+def test_le_pdf_propose_est_celui_de_la_langue_du_manuel(manuel):
+    """Sans `?langue=`, la route prend la langue de la REQUÊTE : un appareil réglé en
+    anglais qui lit le manuel français recevait le PDF anglais (revue de #3339)."""
+    html = manuel.read_text(encoding="utf-8")
+    langue = re.search(r'<html lang="(\w+)"', html).group(1)
+    liens = re.findall(r'href="/api/manuel/pdf([^"#]*)"', html)
+    assert liens, "aucun lien vers le PDF lu dans le manuel — le motif ne lit plus rien"
+    autres = sorted({lien for lien in liens if lien != f"?langue={langue}"})
+    assert not autres, f"lien(s) PDF hors de la langue du manuel ({langue}) : {autres}"
