@@ -186,7 +186,7 @@ export const ADMIN: Record<string, string> = {
 	Interlocuteur: 'Contact person',
 	'Jamais vérifiée depuis cet écran.': 'Never checked from this screen.',
 	"l'AFUL, une voie communale. Ce qui couvre « toute la copropriété » ne le couvre alors pas : un contrat d'entretien de la résidence n'apparaîtra pas dans son filtre. Sans effet sur qui le voit.":
-		'the AFUL, a council road. What covers “the whole co-owned building” then does not cover it: a maintenance contract of the residence will not appear in its filter. No effect on who sees it.',
+		'the AFUL, a public road. What covers “the whole co-owned building” then does not cover it: a maintenance contract of the residence will not appear in its filter. No effect on who sees it.',
 	"L'assistant lit le règlement": 'The assistant is reading the co-ownership rules',
 	"L'assistant lit le règlement versé dans Ma résidence et en tire le tableau des lots, comme un fichier importé. La lecture prend plusieurs minutes et remplace ce qui attend ; rien ne touche au patrimoine avant « Appliquer ».":
 		'The assistant reads the co-ownership rules filed in My residence and draws up the table of units from them, like an imported file. Reading takes several minutes and replaces what is pending; nothing touches the property records before “Apply”.',
@@ -207,7 +207,7 @@ export const ADMIN: Record<string, string> = {
 	'Laissé vide, il vaudra': 'If left empty, it will be',
 	'Lancement…': 'Starting…',
 	'Lancer la lecture': 'Start reading',
-	'le badge Vigik': 'the Vigik fob',
+	'le badge Vigik': 'the Vigik access fob',
 	'Le cabinet et son mandat se modifient dans': 'The firm and its mandate are edited in',
 	'Le fichier cite : {lettres}.': 'The file cites: {lettres}.',
 	'le libellé, le code, la description': 'the label, the code, the description',

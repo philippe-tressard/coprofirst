@@ -39,14 +39,14 @@ export const ADMIN_4: Record<string, string> = {
 	'Logo sur fond sombre': 'Logo on dark background',
 	'Ajouter un logo': 'Add a logo',
 	'Facultatif. Le même dessin en traits clairs, sur fond transparent (PNG, 2 Mo au plus). Il remplace le logo partout où le fond est sombre : le site au thème sombre, l’en-tête des courriels, de la fiche arrivant et des affiches de hall, le manuel.':
-		'Optional. The same drawing in light strokes, on a transparent background (PNG, 2 MB at most). It replaces the logo wherever the background is dark: the site in dark theme, the header of emails, of the newcomer sheet and of lobby notices, the manual.',
+		'Optional. The same drawing in light strokes, on a transparent background (PNG, 2 MB at most). It replaces the logo wherever the background is dark: the site in dark theme, the header of emails, of the newcomer sheet and of hall notices, the manual.',
 	'L’aperçu montre ce qui s’y affiche aujourd’hui : le logo tel quel, avec son fond.':
 		'The preview shows what is displayed there today: the logo as it is, with its background.',
 	'Palettes indisponibles': 'Palettes unavailable',
 	'Palette enregistrée': 'Palette saved',
 	'Palette de couleurs': 'Colour palette',
 	'Les couleurs du site, des courriels et des affiches de hall. Le style ne change pas ; le choix s’applique aussitôt, et chaque résident garde son thème clair ou sombre.':
-		'The colours of the site, of emails and of lobby notices. The style does not change; the choice applies at once, and each resident keeps their light or dark theme.',
+		'The colours of the site, of emails and of hall notices. The style does not change; the choice applies at once, and each resident keeps their light or dark theme.',
 	'Supprimer le compte': 'Delete the account',
 	'Le compte de {nom} et ses données personnelles seront effacés définitivement ; ses contributions collectives restent, sans son nom.':
 		'The account of {nom} and their personal data will be permanently erased; their collective contributions remain, without their name.',
@@ -73,8 +73,8 @@ export const ADMIN_4: Record<string, string> = {
 	Compte: 'Account',
 	'{affiches} / {n} utilisateur': '{affiches} / {n} user',
 	'{affiches} / {n} utilisateurs': '{affiches} / {n} users',
-	'{n} membre CS': '{n} council member',
-	'{n} membres CS': '{n} council members',
+	'{n} membre CS': "{n} co-owners' council member",
+	'{n} membres CS': "{n} co-owners' council members",
 	'Copro. résident': 'Resident co-owner',
 	'Copro. bailleur': 'Landlord co-owner',
 	'Votre mot de passe': 'Your password',
@@ -82,8 +82,8 @@ export const ADMIN_4: Record<string, string> = {
 	'Nom du bailleur': 'Landlord’s name',
 	'Compte actif': 'Active account',
 	'Compte inactif': 'Inactive account',
-	'+ CS': '+ Council',
-	'– CS': '– Council',
+	'+ CS': "+ Co-owners' council",
+	'– CS': "– Co-owners' council",
 	'+ Admin': '+ Admin',
 	'– Admin': '– Admin',
 	'+ Opérateur': '+ Operator',
@@ -100,7 +100,7 @@ export const ADMIN_4: Record<string, string> = {
 	"Actions d'accueil envoyées pour {nom}.": 'Welcome actions sent for {nom}.',
 	'🏠 Accueil nouvel arrivant': '🏠 Newcomer welcome',
 	"Déclenche : bienvenue, consignes de copropriété, demande d'étiquette BAL (syndic), demande d'interphone (CS), avec copie des démarches au résident.":
-		'Triggers: welcome, co-owned building guidelines, letterbox label request (managing agent), intercom request (council), with a copy of the steps to the resident.',
+		"Triggers: welcome, co-owned building guidelines, letterbox label request (managing agent), intercom request (co-owners' council), with a copy of the steps to the resident.",
 	'En cours…': 'In progress…',
 	"Lancer les actions d'accueil": 'Start the welcome actions',
 	'Compte refusé.': 'Account refused.',
@@ -171,13 +171,13 @@ export const ADMIN_4: Record<string, string> = {
 		'after this delay (default: 30 days). It applies to',
 	'tout le site': 'the whole site',
 	' : actualités, affaires résolues, petites annonces vendues ou données, idées décidées, sondages clôturés, événements passés et affiches de hall envoyées. Un contenu':
-		': news, resolved cases, classified ads sold or given away, ideas decided, closed polls, past events and lobby notices sent. Content that is',
+		': news, resolved cases, classified ads sold or given away, ideas decided, closed polls, past events and hall notices sent. Content that is',
 	annulé: 'cancelled',
 	'est archivé immédiatement, sans attendre{tiret}et le bouton 📦 archive à la main, quel que soit ce réglage.':
 		'is archived immediately, without waiting{tiret}and the 📦 button archives by hand, whatever this setting.',
 	'Délai de relance syndic (jours)': 'Managing agent reminder delay (days)',
 	"Nombre de jours sans mise à jour d'une affaire destinataire-syndic avant qu'elle apparaisse dans la liste de relance de l'Espace CS (défaut : 30 jours).":
-		'Number of days without an update on a case addressed to the managing agent before it appears in the reminder list of the Council area (default: 30 days).',
+		"Number of days without an update on a case addressed to the managing agent before it appears in the reminder list of the Co-owners' council area (default: 30 days).",
 	'Notifier si un bug (Affaires)': 'Notify on a bug (Cases)',
 	"Envoie un e-mail au gestionnaire du site sélectionné (ou à l'adresse administrateur de secours) uniquement pour les affaires de catégorie « Bug ». Une affaire marquée {urgence} Urgent ne déclenche pas cette notification{tiret}l'urgence est une case, pas une catégorie.":
 		'Sends an email to the selected site manager (or to the fallback administrator address) only for cases in the “Bug” category. A case marked {urgence} Urgent does not trigger this notification{tiret}urgency is a tick box, not a category.',

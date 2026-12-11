@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "termes": {
     "affaire": {
       "fr": "affaire",
@@ -9,18 +9,34 @@
     },
     "affiche_de_hall": {
       "fr": "affiche de hall",
-      "en": "lobby notice",
-      "quoi": "l'avis imprimé pour le hall"
+      "en": "hall notice",
+      "quoi": "l'avis imprimé pour le hall",
+      "note": "la rubrique se dit « Hall notices » ; le panneau d'affichage, « noticeboard »",
+      "retirees": [
+        "lobby"
+      ]
     },
     "ag": {
       "fr": "AG",
       "en": "general meeting",
-      "quoi": "l'abréviation d'« assemblée générale »"
+      "quoi": "l'abréviation d'« assemblée générale »",
+      "court": "Meeting",
+      "note": "« AGM » ne désigne que l'assemblée annuelle",
+      "retirees": [
+        "GM",
+        "AGM"
+      ]
     },
     "aidant": {
       "fr": "aidant",
       "en": "carer",
       "quoi": "qui lit ce que reçoit une personne qu'il aide"
+    },
+    "appel_de_charges": {
+      "fr": "appel de charges",
+      "en": "service charge demand",
+      "quoi": "l'appel de fonds qui porte sur les charges",
+      "note": "réservé aux appels qui portent sur les charges"
     },
     "appel_de_fonds": {
       "fr": "appel de fonds",
@@ -34,8 +50,12 @@
     },
     "badge": {
       "fr": "badge",
-      "en": "fob",
-      "quoi": "un badge ou une télécommande d'accès"
+      "en": "access fob",
+      "quoi": "un badge d'accès (Vigik)",
+      "note": "« access » le distingue des télécommandes",
+      "retirees": [
+        "fob"
+      ]
     },
     "bailleur": {
       "fr": "bailleur",
@@ -49,8 +69,11 @@
     },
     "budget_previsionnel": {
       "fr": "budget prévisionnel",
-      "en": "forecast budget",
-      "quoi": "le budget voté pour l'exercice à venir"
+      "en": "annual budget",
+      "quoi": "le budget voté pour l'exercice à venir",
+      "retirees": [
+        "forecast budget"
+      ]
     },
     "carnet_d_entretien": {
       "fr": "carnet d'entretien",
@@ -62,10 +85,35 @@
       "en": "service charges",
       "quoi": "les dépenses communes réparties par lot"
     },
+    "charges_generales": {
+      "fr": "charges générales",
+      "en": "general charges",
+      "quoi": "les charges de conservation et d'administration, réparties selon les tantièmes"
+    },
+    "charges_speciales": {
+      "fr": "charges spéciales",
+      "en": "specific charges",
+      "quoi": "les charges d'un service ou d'un équipement, réparties selon l'utilité"
+    },
+    "cle_de_repartition": {
+      "fr": "clé de répartition",
+      "en": "apportionment key",
+      "quoi": "la règle qui répartit une catégorie de charges entre les lots"
+    },
     "compte_rendu": {
       "fr": "compte rendu",
       "en": "minutes",
-      "quoi": "le relevé d'un point entre le conseil syndical et le syndic"
+      "quoi": "le relevé d'un point entre le conseil syndical et le syndic",
+      "note": "précisé selon le contexte (« meeting minutes ») ; une tâche planifiée rend un « run report »"
+    },
+    "compte_rendu_d_execution": {
+      "fr": "compte rendu",
+      "en": "run report",
+      "quoi": "ce qu'une tâche planifiée rend de son exécution (#3342)",
+      "court": "report",
+      "retirees": [
+        "minutes of its run"
+      ]
     },
     "conseil_syndical": {
       "fr": "conseil syndical",
@@ -90,22 +138,37 @@
     "copropriete": {
       "fr": "copropriété",
       "en": "co-owned building",
-      "quoi": "l'immeuble divisé en lots, et ses copropriétaires"
+      "quoi": "l'immeuble divisé en lots, et ses copropriétaires",
+      "note": "le régime juridique se dit « co-ownership » ; jamais « condominium »"
     },
     "cs": {
       "fr": "CS",
-      "en": "council",
-      "quoi": "l'abréviation de « conseil syndical »"
+      "en": "co-owners' council",
+      "quoi": "l'abréviation de « conseil syndical »",
+      "note": "« council » seul désigne au Royaume-Uni la collectivité locale : contresens",
+      "retirees": [
+        "council"
+      ]
     },
     "diagnostics": {
       "fr": "diagnostics",
-      "en": "surveys",
-      "quoi": "les diagnostics techniques obligatoires de l'immeuble"
+      "en": "property reports",
+      "quoi": "les diagnostics techniques obligatoires de l'immeuble",
+      "note": "« survey » désigne aussi un questionnaire : écarté",
+      "retirees": [
+        "survey"
+      ]
     },
     "exercice": {
       "fr": "exercice",
       "en": "financial year",
       "quoi": "l'année comptable de la copropriété"
+    },
+    "fonds_de_reserve": {
+      "fr": "fonds de réserve",
+      "en": "reserve fund",
+      "quoi": "une réserve votée par l'assemblée, hors fonds de travaux",
+      "note": "à distinguer du fonds de travaux, obligatoire"
     },
     "fonds_de_travaux": {
       "fr": "fonds de travaux",
@@ -122,10 +185,38 @@
       "en": "unit",
       "quoi": "une partie privative et sa quote-part des parties communes"
     },
+    "majorite_article_24": {
+      "fr": "majorité de l'article 24",
+      "en": "simple majority (Article 24)",
+      "quoi": "la majorité des voix exprimées des présents et représentés",
+      "note": "la référence à l'article de la loi de 1965 se garde"
+    },
+    "majorite_article_25": {
+      "fr": "majorité de l'article 25",
+      "en": "absolute majority (Article 25)",
+      "quoi": "la majorité des voix de tous les copropriétaires",
+      "note": "la référence à l'article de la loi de 1965 se garde"
+    },
+    "majorite_article_26": {
+      "fr": "majorité de l'article 26",
+      "en": "double majority (Article 26)",
+      "quoi": "la majorité des membres représentant les deux tiers des voix",
+      "note": "la référence à l'article de la loi de 1965 se garde"
+    },
     "mandataire": {
       "fr": "mandataire",
       "en": "letting agent",
       "quoi": "l'agence ou le gestionnaire qui loue pour un bailleur"
+    },
+    "mandataire_en_ag": {
+      "fr": "mandataire",
+      "en": "proxy holder",
+      "quoi": "qui porte le pouvoir d'un copropriétaire à l'assemblée générale"
+    },
+    "mise_en_concurrence": {
+      "fr": "mise en concurrence",
+      "en": "competitive tendering",
+      "quoi": "la comparaison obligatoire de plusieurs devis ou contrats"
     },
     "ordre_du_jour": {
       "fr": "ordre du jour",
@@ -142,6 +233,12 @@
       "en": "private parts",
       "quoi": "ce qui appartient à un seul copropriétaire"
     },
+    "pouvoir": {
+      "fr": "pouvoir",
+      "en": "proxy form",
+      "quoi": "le document par lequel un copropriétaire se fait représenter en assemblée générale",
+      "note": "le nom (la procuration), jamais le verbe"
+    },
     "prestataire": {
       "fr": "prestataire",
       "en": "contractor",
@@ -156,6 +253,12 @@
       "fr": "PV",
       "en": "minutes",
       "quoi": "l'abréviation de « procès-verbal »"
+    },
+    "quote_part": {
+      "fr": "quote-part",
+      "en": "proportionate share",
+      "quoi": "la part d'une dépense ou d'un droit qui revient à un lot",
+      "note": "à distinguer des tantièmes, qui la fondent"
     },
     "reglement_de_copropriete": {
       "fr": "règlement de copropriété",
@@ -182,10 +285,34 @@
       "en": "managing agent",
       "quoi": "le gestionnaire mandaté par la copropriété"
     },
+    "syndicat_des_coproprietaires": {
+      "fr": "syndicat des copropriétaires",
+      "en": "co-owners' legal entity",
+      "quoi": "la collectivité des copropriétaires, dotée de la personnalité morale",
+      "note": "plutôt expliqué que traduit : il n'a pas d'équivalent britannique"
+    },
     "tantiemes": {
       "fr": "tantièmes",
-      "en": "unit entitlement",
-      "quoi": "la quote-part d'un lot, qui répartit charges et voix"
+      "en": "co-ownership shares",
+      "quoi": "la part d'un lot dans les parties communes, qui répartit charges et voix",
+      "court": "shares",
+      "note": "« unit entitlement » vient du droit australien (strata) : écarté",
+      "retirees": [
+        "unit entitlement"
+      ]
+    },
+    "telecommande_de_parking": {
+      "fr": "télécommande de parking",
+      "en": "car park remote",
+      "quoi": "la télécommande qui ouvre le parking",
+      "retirees": [
+        "parking remote"
+      ]
+    },
+    "telecommande_de_portail": {
+      "fr": "télécommande de portail",
+      "en": "gate remote",
+      "quoi": "la télécommande qui ouvre un portail"
     }
   }
 }

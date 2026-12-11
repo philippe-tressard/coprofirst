@@ -66,11 +66,11 @@ export const ADMIN_5: Record<string, string> = {
 	'Supprimer cette association': 'Delete this association',
 	'Supprimer cette ligne': 'Delete this row',
 	'Supprimer cette ligne du fichier ? Le badge qu’elle aurait créé reste au parc.':
-		'Delete this row from the file? The fob it would have created stays in the inventory.',
+		'Delete this row from the file? The access fob it would have created stays in the inventory.',
 	'Supprimer la ligne': 'Delete the row',
 	'Supprimer les {n} associations': 'Delete the {n} associations',
 	'Sur le PC': 'On the PC',
-	'Tantièmes :': 'Unit entitlement:',
+	'Tantièmes :': 'Co-ownership shares:',
 	'TC chez le locataire': 'Remote held by the tenant',
 	tous: 'everyone',
 	'tous (hérité)': 'everyone (inherited)',
@@ -117,7 +117,7 @@ export const ADMIN_5: Record<string, string> = {
 	'{ko} suppression(s) en échec ({ok} réussie(s))': '{ko} deletion(s) failed ({ok} succeeded)',
 	'{libelle} — sur {denominateur}': '{libelle} — out of {denominateur}',
 	'{lots} lot(s) désigné(s), {quotes} tantième(s) posé(s) ou modifié(s), {perimetres} périmètre(s) recalculé(s)':
-		'{lots} unit(s) described, {quotes} unit entitlement(s) set or changed, {perimetres} scope(s) recalculated',
+		'{lots} unit(s) described, {quotes} co-ownership share(s) set or changed, {perimetres} scope(s) recalculated',
 	'{n} absente du disque': '{n} missing from disk',
 	'{n} absentes du disque': '{n} missing from disk',
 	'{n} association': '{n} association',
@@ -143,7 +143,7 @@ export const ADMIN_5: Record<string, string> = {
 	"{n} lot(s) lu(s) — rien n'est encore appliqué":
 		'{n} unit(s) read — nothing has been applied yet',
 	'{n} lot(s) recevront leur nature, leur circulation et leurs tantièmes ; les caves et les places seront situées dans le bâtiment que dit le règlement. Rejouer le même fichier ensuite ne change rien.':
-		'{n} unit(s) will receive their type, their access route and their unit entitlement; cellars and spaces will be placed in the block stated by the co-ownership rules. Replaying the same file afterwards changes nothing.',
+		'{n} unit(s) will receive their type, their access route and their co-ownership shares; cellars and spaces will be placed in the block stated by the co-ownership rules. Replaying the same file afterwards changes nothing.',
 	'{n} lots': '{n} units',
 	'{n} point(s) à savoir ne bloquent pas : ils restent à compléter.':
 		'{n} point(s) to note do not block: they remain to be completed.',

@@ -9,6 +9,7 @@ import {
 	estCatalogueTraduit,
 	fautesDuCatalogue,
 	fichiersAtteints,
+	formesRetirees,
 	modulesImportes,
 	renduAsynchrone,
 	termesEmployes,
@@ -22,8 +23,12 @@ export function casCatalogue(verifier) {
 		lot: { fr: 'lot', en: 'unit' },
 		copropriete: { fr: 'copropriété', en: 'co-owned building' },
 		reglement: { fr: 'règlement de copropriété', en: 'co-ownership rules' },
-		cs: { fr: 'CS', en: 'council' },
+		cs: { fr: 'CS', en: "co-owners' council", retirees: ['council'] },
 		coproprietaire_occupant: { fr: 'copropriétaire occupant', en: 'owner-occupier' },
+		ag: { fr: 'AG', en: 'general meeting', court: 'Meeting', retirees: ['GM'] },
+		mandataire: { fr: 'mandataire', en: 'letting agent' },
+		mandataire_en_ag: { fr: 'mandataire', en: 'proxy holder' },
+		badge: { fr: 'badge', en: 'access fob', retirees: ['fob'] },
 	};
 	const base = (sur = {}) => ({
 		utilisees: [{ fichier: 'a.svelte', ligne: 1, cle: 'Mes lots' }],
@@ -68,6 +73,40 @@ export function casCatalogue(verifier) {
 		['coproprietaire_occupant'],
 	);
 	verifier('un sigle se lit à la casse près', termesEmployes('le cs du mois', glossaire).length, 0);
+	//  Le glossaire v2 (#3344) : forme courte, homonymes, formes retirées.
+	const une = (cle, en, sur = {}) =>
+		n({
+			utilisees: [{ fichier: 'a', ligne: 1, cle }],
+			domaines: { a: { [cle]: en } },
+			fusion: { [cle]: en },
+			...sur,
+		});
+	verifier('la forme courte d’un terme est admise', une('AG', 'Meeting'), 0);
+	verifier('un mot français à deux notions admet chacune', une('Mandataire', 'Proxy holder'), 0);
+	verifier('… et refuse le reste', une('Mandataire', 'Agent'), 1);
+	verifier('une forme retirée est refusée', une('Conseil', 'Council'), 1);
+	verifier('une forme retirée au pluriel est refusée', formesRetirees('Two fobs', glossaire), [
+		'fob',
+	]);
+	verifier(
+		'une forme admise qui contient la forme retirée passe',
+		formesRetirees('The co-owners’ council and the access fobs', glossaire),
+		[],
+	);
+	verifier('un sigle retiré se lit à la casse près', formesRetirees('the gm of', glossaire), []);
+	verifier('un sigle retiré est refusé', formesRetirees('Next GM', glossaire), ['GM']);
+	verifier(
+		'une exception au glossaire fait taire le terme',
+		une('sans pouvoir AG', 'without being able', {
+			horsNotion: { 'sans pouvoir AG': 'le verbe' },
+		}),
+		0,
+	);
+	verifier(
+		'une exception qui ne sert plus est refusée',
+		n({ horsNotion: { 'Clé disparue': 'r' }, retireesHorsNotion: { 'Autre clé': 'r' } }),
+		2,
+	);
 	verifier(
 		'une clé traduite dans deux domaines est refusée',
 		n({ domaines: { a: { 'Mes lots': 'My units' }, b: { 'Mes lots': 'My units' } } }),

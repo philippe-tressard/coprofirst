@@ -111,9 +111,9 @@ export const ADMIN_3: Record<string, string> = {
 	'La sauvegarde s’exécute': 'The backup runs',
 	"La supervision technique de l'installation": 'Technical supervision of the installation',
 	"La tâche a DÉMARRÉ — elle a écrit son battement de début — mais son compte rendu n'est jamais arrivé. Le ménage a donc bien eu lieu ; c'est la chaîne de remontée qui est rompue. Chercher du côté du réseau, de la clé de maintenance ou du format de la charge utile, pas du côté de la tâche.":
-		'The task STARTED — it wrote its start heartbeat — but the minutes of its run never arrived. The clean-up did take place; it is the reporting chain that is broken. Look at the network, the maintenance key or the payload format, not at the task.',
+		'The task STARTED — it wrote its start heartbeat — but its run report never arrived. The clean-up did take place; it is the reporting chain that is broken. Look at the network, the maintenance key or the payload format, not at the task.',
 	'La tâche a signalé son démarrage et n’a pas encore rendu son compte rendu.':
-		'The task has signalled its start and has not yet sent the minutes of its run.',
+		'The task has signalled its start and has not yet sent its run report.',
 	'Lancer la purge applicative': 'Run the application purge',
 	'Lancer {tache}': 'Run {tache}',
 	'Lancée depuis le poste, pas par un nœud. Le nœud affiché est celui d’où vient l’archive du jour ; les archives de l’autre nœud sont rattrapées au même passage.':

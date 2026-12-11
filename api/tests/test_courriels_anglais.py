@@ -9,7 +9,8 @@ Ce que ce fichier tient :
 
 1. chaque modèle français a son anglais, avec les MÊMES variables Jinja, les mêmes blocs
    Jinja et les mêmes balises HTML, dans le même ordre — seul le texte lisible change ;
-2. les termes de copropriété suivent le glossaire (`contrat/glossaire`) ;
+2. les termes de copropriété suivent le glossaire (`contrat/glossaire`), et aucune
+   traduction qu'il a retirée ne reste (`tests/aides_glossaire`, #3344) ;
 3. la langue : celle des destinataires, le français à qui n'a rien choisi, à un destinataire
    sans compte, et à un message lu ensemble par des langues mêlées ;
 4. la version servie : l'anglais du produit, sauf un modèle RÉÉCRIT par la copropriété ;
@@ -25,7 +26,6 @@ import pytest
 from jinja2 import ChainableUndefined
 from jinja2.sandbox import SandboxedEnvironment
 
-from app.contrat import glossaire
 from app.models.core import ModeleEmail, Utilisateur
 from app.seed.emails import EMAIL_TEMPLATES
 from app.seed.emails.en import MODELES_EN
@@ -39,6 +39,7 @@ from app.utils.email.langue_envoi import (
 )
 from app.utils.email.rendu import composer_email
 from app.utils.email.variables import variables_de
+from tests import aides_glossaire
 
 FRANCAIS = {code: (sujet, corps) for code, _libelle, sujet, corps, _d in EMAIL_TEMPLATES}
 
@@ -82,30 +83,26 @@ def _lisible(texte: str) -> str:
     return _BALISE.sub(" ", _JINJA.sub(" ", texte)).replace("’", "'")
 
 
-def _occurrences(terme: str) -> re.Pattern:
-    drapeaux = 0 if terme.isupper() else re.IGNORECASE
-    mots = r"\s+".join(re.escape(mot) + "[sx]?" for mot in terme.replace("’", "'").split())
-    return re.compile(rf"(?<![\w-]){mots}(?![\w-])", drapeaux)
-
-
 #: Les mots du glossaire qui, dans un modèle, ne désignent pas leur notion — tranché ici.
 HORS_NOTION: dict[tuple[str, str], str] = {}
 
 
 @pytest.mark.parametrize("code", sorted(FRANCAIS))
 def test_chaque_terme_de_copropriete_suit_le_glossaire(code):
-    termes = sorted(glossaire.SERVI["termes"].values(), key=lambda t: -len(t["fr"]))
-    reste = " ".join(_lisible(c) for c in FRANCAIS[code])
-    anglais = " ".join(_lisible(c) for c in MODELES_EN[code]).lower()
-    fautifs = []
-    for terme in termes:
-        motif = _occurrences(terme["fr"])
-        if not motif.search(reste) or (code, terme["fr"]) in HORS_NOTION:
-            continue
-        reste = motif.sub(" ", reste)
-        if terme["en"].removesuffix("s").replace("’", "'").lower() not in anglais:
-            fautifs.append(f"{terme['fr']} se dit « {terme['en']} »")
+    francais = " ".join(_lisible(c) for c in FRANCAIS[code])
+    for code_hors, fr in HORS_NOTION:
+        if code_hors == code:
+            francais = aides_glossaire.occurrences(fr).sub(" ", francais)
+    anglais = " ".join(_lisible(c) for c in MODELES_EN[code])
+    fautifs = aides_glossaire.fautes_de_terme(francais, anglais)
     assert not fautifs, f"{code} : " + " ; ".join(fautifs)
+
+
+@pytest.mark.parametrize("code", sorted(MODELES_EN))
+def test_aucune_traduction_retiree(code):
+    """Glossaire v2 (#3344) : « council » seul, « fob », « lobby »… ne s'écrivent plus."""
+    anglais = " ".join(_lisible(c) for c in MODELES_EN[code])
+    assert not aides_glossaire.formes_retirees(anglais), code
 
 
 # ── 3. La langue des destinataires ──────────────────────────────────────────────

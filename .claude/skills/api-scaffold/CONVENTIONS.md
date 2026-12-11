@@ -112,7 +112,10 @@ l'app iOS génère (`app__schemas_communaute__MessageRead`) : un schéma neuf pr
   choix, `Utilisateur.langue`, sinon `Accept-Language`, sinon `fr`) ; jamais l'en-tête lu à
   la main. Un terme de copropriété traduit vient de `utils/glossaire.TERMES`, publié dans
   `contrat/glossaire.json` (joint à la release) et servi par `GET /glossaire` ; un terme
-  retiré s'annonce dans `contrat/glossaire.RETRAITS_TERMES`.
+  retiré s'annonce dans `contrat/glossaire.RETRAITS_TERMES`. Un terme peut porter sa forme
+  courte (`court`, petits écrans), une note juridique et ses traductions écartées
+  (`retirees`, refusées dans tout texte anglais : `tests/aides_glossaire.py` pour le serveur,
+  `npm run lint:catalogue` pour le front ; glossaire v2, #3344).
 - **Un refus se lève en français, sa phrase va au catalogue** (#3297) :
   `utils/messages_api.json` (clés françaises : la phrase, gabarit `{valeur}` compris, son
   anglais, un `code` stable) ; le gestionnaire d'`HTTPException` (`erreurs_globales`) rend
