@@ -177,11 +177,14 @@ async def lifespan(app: FastAPI):
     #  (`utils/pdf_rendu`). Un échec ne remonte pas — `prechauffer` ne lève
     #  jamais, il journalise.
     def _prechauffer_manuel() -> None:
+        from app.utils.langue import LANGUES
         from app.utils.manuel_pdf import identite_du_manuel, prechauffer
 
         with contexte.nouvelle_session() as _s:
             identite = identite_du_manuel(_s)
-        prechauffer(**identite)
+        #  Les deux langues du manuel (#3339) : l'une après l'autre, un rendu à la fois.
+        for langue in LANGUES:
+            prechauffer(**identite, langue=langue)
 
     scheduler.add_job(
         contexte.pour_chaque_copropriete(_prechauffer_manuel, "manuel_pdf_prechauffage"),
