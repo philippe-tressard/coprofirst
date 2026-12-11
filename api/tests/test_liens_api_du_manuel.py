@@ -16,16 +16,39 @@ from __future__ import annotations
 import pathlib
 import re
 
+import pytest
+
 from app.main import app
 
-MANUEL = pathlib.Path(__file__).resolve().parents[2] / "docs" / "manuel-utilisateur.html"
+_DOCS = pathlib.Path(__file__).resolve().parents[2] / "docs"
+#: Les deux langues du manuel (#3339).
+MANUELS = (_DOCS / "manuel-utilisateur.html", _DOCS / "manuel-utilisateur.en.html")
+
+_LIEN = re.compile(r'href="/api(/[^"#?]*)(?:\?([^"#]*))?')
 
 
-def test_chaque_lien_api_du_manuel_est_une_route_montee():
-    liens = set(re.findall(r'href="/api(/[^"#?]*)', MANUEL.read_text(encoding="utf-8")))
+@pytest.mark.parametrize("manuel", MANUELS, ids=lambda p: p.name)
+def test_chaque_lien_api_du_manuel_est_une_route_montee(manuel):
+    trouves = _LIEN.findall(manuel.read_text(encoding="utf-8"))
+    liens = {chemin for chemin, _ in trouves}
     #  Cas zéro : le manuel propose le PDF à trois endroits.
     assert liens, "aucun lien /api/ lu dans le manuel — le motif ne lit plus rien"
-    montees = set(app.openapi().get("paths", {}))
+    schema = app.openapi().get("paths", {})
+    montees = set(schema)
     assert len(montees) > 180, "schéma OpenAPI incomplet — la comparaison ne mesurerait rien"
     manquantes = sorted(liens - montees)
     assert not manquantes, f"lien(s) du manuel vers une route API absente : {manquantes}"
+    #  Un paramètre d'adresse (`?langue=en`, #3339) est un paramètre DÉCLARÉ de la
+    #  route : FastAPI ignore sans un mot celui qu'il ne connaît pas.
+    inconnus = []
+    for chemin, requete in trouves:
+        declares = {
+            p["name"]
+            for operation in schema[chemin].values()
+            for p in operation.get("parameters", [])
+            if p.get("in") == "query"
+        }
+        for nom, _, _ in (morceau.partition("=") for morceau in requete.split("&") if requete):
+            if nom not in declares:
+                inconnus.append(f"/api{chemin}?{nom}")
+    assert not inconnus, f"paramètre(s) inconnu(s) de la route : {sorted(set(inconnus))}"

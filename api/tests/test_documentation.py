@@ -23,7 +23,11 @@ _RACINE = _API_DIR.parent
 #: le manuel utilisateur suffit »*. Deux documents décrivant le même produit
 #: divergent au premier écran qui change — et c'est le plus court, donc le moins
 #: relu, qui restait en arrière.
-_MANUELS = ("manuel-utilisateur.html",)
+#:
+#: Le manuel anglais (#3339) n'est pas un second document sur le produit : c'est la
+#: traduction du même, bloc par bloc, et `npm run lint:manuel-anglais` refuse qu'il
+#: prenne du retard. Il a sa copie servie, synchronisée comme le français.
+_MANUELS = ("manuel-utilisateur.html", "manuel-utilisateur.en.html")
 
 
 def test_manuels_synchronises_docs_et_static():
@@ -56,15 +60,20 @@ def test_manuels_synchronises_docs_et_static():
 #: numéro que rien ne produit ment dès le lot suivant — il a été retiré, et ce
 #: contrôle, qui exigeait l'accord des deux, refuse désormais leur retour.
 _VERSION_DU_MANUEL = re.compile(
-    r"topbar-badge|Version \d+\.\d+ ·|Manuel utilisateur v\d", re.IGNORECASE
+    r"topbar-badge|Version \d+\.\d+ ·|Manuel utilisateur v\d|User manual v\d", re.IGNORECASE
 )
+#: Le pied de page de chaque manuel, qui prouve que le contrôle lit le bon fichier.
+_PIED_DU_MANUEL = {
+    "manuel-utilisateur.html": "Manuel utilisateur</span>",
+    "manuel-utilisateur.en.html": "User manual</span>",
+}
 
 
 def test_le_manuel_ne_porte_pas_de_numero_de_version():
     """Le manuel se date par la version de l'application qui le sert, pas par un badge."""
     for nom in _MANUELS:
         html = (_RACINE / "docs" / nom).read_text(encoding="utf-8")
-        assert "Manuel utilisateur</span>" in html, (
+        assert _PIED_DU_MANUEL[nom] in html, (
             f"{nom} : pied de page introuvable — le contrôle ne lit plus rien"
         )
         trouves = _VERSION_DU_MANUEL.findall(html)
