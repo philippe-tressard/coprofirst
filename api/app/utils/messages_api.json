@@ -1626,7 +1626,7 @@
     "Plusieurs bâtiments": "Several blocks",
     "M.": "Mr",
     "Mlle": "Miss",
-    "Mme": "Mrs",
+    "Mme": "Ms",
     "de la copropriété": "of the co-owned building",
     "Votre espace numérique de résidence": "Your residence’s online space"
   },
@@ -2188,9 +2188,13 @@
       "fr": "Gestionnaire",
       "en": "Property manager"
     },
+    "fiche_batiment_numero": {
+      "fr": "Bâtiment {numero}",
+      "en": "Block {numero}"
+    },
     "fiche_gestionnaire_site": {
       "fr": "Gestionnaire du site",
-      "en": "Site manager"
+      "en": "Website administrator"
     },
     "fiche_infos_temps_reel": {
       "fr": "Infos en temps réel",

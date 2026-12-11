@@ -1,0 +1,95 @@
+/**
+ * **Les homonymes admis** du catalogue anglais — une même traduction pour deux sources
+ * françaises, déclarée avec sa raison (`lib-homonymes.mjs`, #3358). Relevé le 11/12/2026 :
+ * la liste ne fait que BAISSER — une entrée qui cesse de servir est refusée, une entrée
+ * neuve se défend en revue. « Site manager » (Gestionnaire du site / Chef de chantier) n'y
+ * est pas : il a été tranché (« Website administrator »).
+ */
+
+/** Deux tournures, une notion (« Déconnexion », « Se déconnecter »). */
+const SYNONYMES = 'synonymes';
+/** La forme courte d'un même mot (« Bât. », « CS », « Suivi affaires »). */
+const FORME_COURTE = 'forme courte';
+/** Deux écritures du même texte (apostrophe droite ou typographique). */
+const TYPOGRAPHIE = 'typographie';
+/** Le nom et le verbe d'un même geste, que l'anglais dit d'un mot (« Archives », « Archiver »). */
+const NOM_ET_VERBE = 'nom et verbe';
+/** Deux notions sous un mot : à trancher, coprofirst#3362. */
+const A_TRANCHER = 'à trancher, #3362';
+
+export const HOMONYMES_ADMIS = {
+	//  Le vocabulaire de la pastille de lecture (#3349) : l'intitulé court d'un public.
+	'Owner-occupiers': FORME_COURTE, // ["Copropriétaires occupants","Occupants"]
+	Landlords: FORME_COURTE, // ["Bailleurs","Copro-bailleurs"]
+	'Letting agents': FORME_COURTE, // ["Bailleurs","Bailleurs (mandataires)"]
+	'Sign out': NOM_ET_VERBE, // ["Déconnexion","Se déconnecter"]
+	'Sign in': NOM_ET_VERBE, // ["Connexion","Se connecter"]
+	'Resident co-owner': FORME_COURTE, // ["Copro. résident","Copropriétaire résident"]
+	'Landlord co-owner': FORME_COURTE, // ["Copro. bailleur","Copropriétaire bailleur"]
+	Company: SYNONYMES, // ["Compagnie","Entreprise","Société"]
+	Block: FORME_COURTE, // ["Bât.","Bâtiment"]
+	'Block {numero}': FORME_COURTE, // ["Bât. {numero}","Bâtiment {numero}"]
+	Case: SYNONYMES, // ["Affaire","Ticket"]
+	Approved: SYNONYMES, // ["Approuvée","Validé","Validée"]
+	Archive: NOM_ET_VERBE, // ["Archiver","Archives"]
+	Today: TYPOGRAPHIE, // ["Aujourd'hui","Aujourd’hui","Jour J"]
+	Change: A_TRANCHER, // ["Changer","Évolution"]
+	"Co-owners' council": FORME_COURTE, // ["CS","Conseil syndical"]
+	Email: SYNONYMES, // ["Courriel","E-mail"]
+	'Loading error': FORME_COURTE, // ["Erreur chargement","Erreur de chargement"]
+	"Co-owners' council area": FORME_COURTE, // ["Espace CS","Espace Conseil Syndical (CS)"]
+	Closed: SYNONYMES, // ["Clôturé","Fermé"]
+	Units: SYNONYMES, // ["Loti","Lots"]
+	Open: NOM_ET_VERBE, // ["Ouvert","Ouvrir"]
+	Contractor: SYNONYMES, // ["Intervenant","Prestataire"]
+	Rejected: SYNONYMES, // ["Refusé","Rejetée"]
+	Reply: NOM_ET_VERBE, // ["Répondre","Réponse"]
+	Status: SYNONYMES, // ["Statut","État"]
+	'Follow-up': SYNONYMES, // ["Suite","Suivi"]
+	All: SYNONYMES, // ["Tous","Tout","Toutes"]
+	Confirm: SYNONYMES, // ["Confirmer","Valider"]
+	Deleted: SYNONYMES, // ["Suppression effectuée","Supprimé","Supprimée"]
+	Minutes: SYNONYMES, // ["Compte rendu","Comptes rendus","Procès-verbal"]
+	'in the': SYNONYMES, // ["dans le","sur le"]
+	Scope: SYNONYMES, // ["Portée","Périmètre"]
+	'Error while saving': TYPOGRAPHIE, // ["Erreur lors de l'enregistrement","Erreur lors de la sauvegarde","Erreur lors de l’enregistrement","Erreur à l’enregistrement"]
+	'Error while creating': SYNONYMES, // ["Erreur lors de la création","Erreur à la création"]
+	'Reason for refusal': FORME_COURTE, // ["Motif du refus","Motif refus"]
+	Difficulties: FORME_COURTE, // ["Difficultés","Les difficultés"]
+	'Suggested improvement': FORME_COURTE, // ["Amélioration suggérée","L'amélioration suggérée"]
+	Report: A_TRANCHER, // ["Rapport","Signalement","Signaler"]
+	'General meeting': FORME_COURTE, // ["AG","Assemblée générale"]
+	'Status:': SYNONYMES, // ["Statut :","État :"]
+	'Co-ownership rules': FORME_COURTE, // ["Règlement","Règlement de copropriété"]
+	'Writing…': FORME_COURTE, // ["Rédaction en cours…","Rédaction…"]
+	Breakdown: A_TRANCHER, // ["Composition","Panne"]
+	Rating: SYNONYMES, // ["Notation","Note"]
+	The: FORME_COURTE, // ["Le","Le champ"]
+	case: SYNONYMES, // ["affaire","ticket"]
+	'Hall notice': SYNONYMES, // ["Affiche de hall","Annonce de hall"]
+	Title: A_TRANCHER, // ["Civilité","Titre"]
+	'from {date}': SYNONYMES, // ["dès le {date}","à partir du {date}"]
+	End: NOM_ET_VERBE, // ["Fin","Terminer"]
+	'Financial year': FORME_COURTE, // ["Exercice","Exercice comptable"]
+	'No rules added.': SYNONYMES, // ["Aucun règlement ajouté.","Aucune règle ajoutée."]
+	'Cancel editing': SYNONYMES, // ["Annuler la correction","Annuler la modification"]
+	Clear: FORME_COURTE, // ["Effacer","Effacer la saisie"]
+	Location: SYNONYMES, // ["Lieu","Localisation"]
+	'🏷️ Vigik access fob': FORME_COURTE, // ["🏷️ Badge Vigik","🏷️ Vigik"]
+	Search: NOM_ET_VERBE, // ["Chercher","Recherche"]
+	'Person helped': SYNONYMES, // ["Mandant","Personne aidée"]
+	Settings: SYNONYMES, // ["Paramétrage","Réglages"]
+	'Case tracking': FORME_COURTE, // ["Suivi affaires","Suivi des affaires"]
+	'Periodic maintenance tracking': FORME_COURTE, // ["Suivi des entretiens périodiques","Suivi entretiens périodiques"]
+	Refresh: SYNONYMES, // ["Actualiser","Rafraîchir"]
+	Flat: FORME_COURTE, // ["Appartement","Appt."]
+	'Units import': FORME_COURTE, // ["Import Lots","Lots import"]
+	'The check could not run: {erreur}': TYPOGRAPHIE, // ["La vérification n’a pas pu s’exécuter : {erreur}","Le contrôle n’a pas pu s’exécuter : {erreur}"]
+	Link: NOM_ET_VERBE, // ["Lien","Rattacher"]
+	Order: A_TRANCHER, // ["Commande","Ordre"]
+	Size: SYNONYMES, // ["Format","Taille"]
+	'{heure}:00': FORME_COURTE, // ["{heure} h","{heure} h 00"]
+	Review: A_TRANCHER, // ["Avis","Relecture"]
+	'Set aside': NOM_ET_VERBE, // ["Écarter","Écarté"]
+	Item: A_TRANCHER, // ["Objet","Point"]
+};

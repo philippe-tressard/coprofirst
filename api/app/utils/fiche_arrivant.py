@@ -6,6 +6,7 @@ Gros caractères depuis #2776 : la mise en page et ses tailles sont dans
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from html import escape
 from typing import NamedTuple, Optional
@@ -148,6 +149,20 @@ def _build_cs_membre(carte: _Carte, taille: float, langue: str) -> str:
     )
 
 
+#: Un bâtiment nommé selon la convention du produit (« Bâtiment 3 », « Bât. 3 ») : la fiche
+#: anglaise le dit « Block 3 » (terme `batiment` du glossaire, #3358). Un nom libre, saisi
+#: par la copropriété, reste tel quel.
+_BATIMENT_NUMEROTE = re.compile(r"(?:Bâtiment|Bât\.)\s*(\d+)")
+
+
+def libelle_du_batiment(libelle: str, langue: str) -> str:
+    """Le libellé d'un bâtiment sur la fiche : traduit s'il suit la convention, sinon tel quel."""
+    numero = _BATIMENT_NUMEROTE.fullmatch(libelle.strip())
+    if numero is None or langue == LANGUE_PAR_DEFAUT:
+        return libelle
+    return dire("Bâtiment {numero}", langue, numero=numero.group(1))
+
+
 def _batiment_entete(
     batiment_id: Optional[int], membres: list, langue: str
 ) -> tuple[tuple, str, list]:
@@ -183,6 +198,7 @@ def _batiment_entete(
 
     #  Icône hors du texte échappé : c'est du balisage produit par le catalogue,
     #  pas une donnée. Le libellé, lui, vient de la base — donc échappé.
+    libelle = libelle_du_batiment(libelle, langue)
     return rang, f"{icone_svg(icone, taille=11)}{escape(libelle)}", membres
 
 
@@ -306,7 +322,8 @@ def _build_syndic_section(
 
 
 def _civilites(membres: list[dict], langue: str) -> list[dict]:
-    """La civilité dans la langue de la fiche (« Mme » → « Mrs ») ; le reste tel quel."""
+    """La civilité dans la langue de la fiche (« Mme » → « Ms », l'usage britannique neutre,
+    Philippe le 11/12/2026, #3358) ; le reste tel quel."""
     if langue == LANGUE_PAR_DEFAUT:
         return membres
     return [{**m, "genre": texte(m.get("genre") or "", langue)} for m in membres]
