@@ -1164,6 +1164,15 @@ jobs:
         working-directory: front
         run: npm run lint:manuel-volume
 
+      # Le manuel anglais tient le pas du français (#3339) : même squelette (ancres,
+      # balises, `data-*`, style, scripts), aucun bloc français changé sans que
+      # l'anglais le soit (empreintes rangées), glossaire respecté, maquettes du menu
+      # aux libellés de l'interface anglaise. Sans lui, la traduction divergerait à
+      # la première PR qui touche le manuel.
+      - name: Le manuel anglais suit le français
+        working-directory: front
+        run: npm run lint:manuel-anglais
+
       # Garde-fou dates : aucun formatage sans `timeZone` épinglé. Placé AVANT le
       # build (échoue en ~1 s, sans attendre la compilation). Pendant front du
       # `tests/test_dates_fr.py` côté API, qui ne scanne que `api/app/` — les deux
