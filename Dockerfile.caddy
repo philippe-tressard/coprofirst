@@ -7,7 +7,7 @@
 #  `file_server` sert (`/uploads/*`), et un par trames HTTP/2. Aucune version de
 #  Caddy ne les embarque encore. On compile donc la MÊME version de Caddy, avec
 #  les seuls modules standard (ceux de l'image officielle), par le Go courant de
-#  la mineure et les deux dépendances montées ; tout le reste est résolu par le
+#  la mineure et les dépendances montées ci-dessous ; tout le reste est résolu par le
 #  go.mod de Caddy lui-même.
 #
 #  🔒 `api/tests/test_image_caddy_epinglee.py` : la version compilée et l'image
@@ -17,6 +17,10 @@
 #
 #  x/net monté en 0.62.0 le 07/11/2026 (#2589) : CVE-2026-78661, HIGH, déni de
 #  service par une entrée HTML forgée dans `x/net/html`, trouvé par la veille.
+#
+#  klauspost/compress monté en 1.20.2 le 11/12/2026 (#3341) : CVE-2026-116591,
+#  HIGH, dans son paquet `zstd` (1.20.1, celle du go.mod de Caddy), trouvé par
+#  la veille. Le Caddyfile sert `encode zstd gzip`.
 FROM golang:1.27-alpine AS construction
 ARG CADDY_VERSION=v2.11.7
 WORKDIR /src
@@ -31,6 +35,7 @@ RUN printf '%s\n' 'package main' 'import (' '	_ "time/tzdata"' \
     && go get "github.com/caddyserver/caddy/v2@${CADDY_VERSION}" \
         github.com/go-jose/go-jose/v4@v4.1.6 \
         golang.org/x/net@v0.62.0 \
+        github.com/klauspost/compress@v1.20.2 \
     && go mod tidy \
     && CGO_ENABLED=0 go build -trimpath -ldflags '-s -w' -o /caddy . \
     && /caddy version | grep -q "^${CADDY_VERSION} "
