@@ -75,7 +75,7 @@ def _paires():
 def test_le_gabarit_anglais_a_la_forme_du_francais():
     assert len(GABARIT_EN) == len(GABARIT)
     for fr, en in zip(GABARIT, GABARIT_EN, strict=True):
-        #  Même pictogramme, même numéro : la fiche les rend à part.
+        #  Même pictogramme, même numéro : la fiche découpe l'un et numérote l'autre.
         assert decouper_titre(fr["titre"])[:2] == decouper_titre(en["titre"])[:2]
         assert fr["contenu"].count("\n") == en["contenu"].count("\n")
     for fr, en in _paires():
