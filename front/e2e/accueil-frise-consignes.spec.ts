@@ -15,8 +15,8 @@ import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
 import { maintenant } from './horloge';
 
-//  La fiche s'ouvre dans la langue de l'écran (#3338) : ici, le français.
-const ADRESSE = '/api/admin/fiche-arrivant?langue=fr';
+//  La fiche s'ouvre en PDF, dans la langue de l'écran (#3338) : ici, le français.
+const ADRESSE = '/api/admin/fiche-arrivant?format=pdf&langue=fr';
 const LIBELLE = 'Consignes de la copropriété';
 
 const ilYA = (jours: number) => new Date(maintenant() - jours * 86400000).toISOString();

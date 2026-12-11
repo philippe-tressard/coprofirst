@@ -23,6 +23,7 @@ from app.utils.langue import langue_admise
 from app.utils import fiche_arrivant_noms as noms
 from app.utils.fiche_arrivant_css import (
     CSS,
+    CSS_PDF,
     ECART_CARTES_PX,
     ECART_SYNDIC_PX,
     PHOTO_ECART_PX,
@@ -350,6 +351,7 @@ def generer_fiche_arrivant(
     palette: str | None = None,
     langue: str = LANGUE_PAR_DEFAUT,
     langue_consignes: str | None = None,
+    pour_pdf: bool = False,
 ) -> str:
     """Génère le HTML complet de la fiche arrivant à partir des données annuaire.
 
@@ -365,6 +367,9 @@ def generer_fiche_arrivant(
     `langue` est choisie à l'impression (#3338) : l'habillage s'y écrit. Les consignes et
     l'accueil arrivent déjà dans la langue que `utils/consignes_anglais` sert, qui la dit
     (`langue_consignes`) — le français tant que le conseil n'a pas validé leur anglais.
+
+    `pour_pdf` ajoute la mise en page du rendu PDF du serveur (`CSS_PDF`, qui dit
+    pourquoi) : la fiche servie en PDF tient sur une feuille A4.
     """
     #  La liste fermée, à l'entrée du document : `lang` et le catalogue ne lisent que
     #  ses constantes, jamais la valeur reçue de la requête (#3338).
@@ -409,6 +414,7 @@ def generer_fiche_arrivant(
 {police_lisible_css()}{CSS}
 </style>
 {noms.feuille_des_navigateurs(taille_page)}
+{f"<style>{CSS_PDF}</style>" if pour_pdf else ""}
 </head>
 <body>
 <div class="page">
@@ -448,3 +454,12 @@ def generer_fiche_arrivant(
 </body>
 </html>"""
     return recolorer(html, palette)
+
+
+def fiche_en_pdf(html: str) -> bytes:
+    """La fiche composée par `generer_fiche_arrivant(..., pour_pdf=True)` — déjà recolorée
+    à la palette de la copropriété — rendue en PDF A4. Ici, à côté de `recolorer`, et non
+    chez le routeur : 🔒 `test_palettes.test_tout_pdf_passe_par_la_palette_ou_se_declare`."""
+    from app.utils.pdf_theme import html_to_pdf  # import différé : lib lourde
+
+    return html_to_pdf(html)

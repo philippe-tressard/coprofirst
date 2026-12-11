@@ -339,3 +339,24 @@ h3 { font-size: 17px; }
 }
 """
 )
+
+
+#: Le rendu PDF du serveur seulement (WeasyPrint, 11/12/2026) — la fiche servie en PDF
+#: tient sur UNE feuille A4, quel que soit le navigateur qui l'imprime.
+#:
+#: Imprimée depuis le navigateur, elle n'en était pas sûre : Safari imprime à environ
+#: 90 px par pouce au lieu de 96, en-têtes et pieds de page cochés lui retirent près de
+#: 3 cm, et il n'annonce au CSS ni la largeur ni la hauteur de la feuille (mesuré par une
+#: réglette `@media print and (max-width: …)`, muette). Le PDF ne dépend plus de lui.
+#:
+#: Le serveur, lui, calcule mal les colonnes flexibles de `.page` et `.content` : il
+#: donnait à la section des consignes moins de hauteur que ses rubriques, et la dernière
+#: passait sous la note et le pied (mesuré : rubrique jusqu'à 1 078 px, note à 1 029) ;
+#: `.content` seule en bloc, c'est la note qui sortait du contenu. En bloc, chaque bloc
+#: prend sa hauteur réelle, et le pied suit la note. L'air partagé entre les sections
+#: (#3151) et le pied posé au bas de la feuille restent l'affaire des navigateurs.
+#: 🔒 `test_fiche_arrivant_une_page.py`.
+CSS_PDF = """
+.page, .content { display: block; }
+.content > * + *, .content > section { margin-top: 5px; }
+"""
