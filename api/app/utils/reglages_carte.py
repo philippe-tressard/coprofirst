@@ -269,6 +269,14 @@ NOTIONS: tuple[Notion, ...] = (
         ("PUT", "/admin/consignes-arrivant"),
     ),
     Notion(
+        "consignes_arrivant_anglais",
+        "Consignes aux arrivants, version anglaise",
+        Acces.CS,
+        "Espace CS › 📒 Annuaire CS & Syndic (consignes aux arrivants, en anglais)",
+        "`config_site.consignes_arrivant_anglais`",
+        ("PUT", "/admin/consignes-arrivant/anglais"),
+    ),
+    Notion(
         "compteurs",
         "Compteurs (relevés)",
         Acces.CS,

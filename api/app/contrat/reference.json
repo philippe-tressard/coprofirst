@@ -1,6 +1,6 @@
 {
-"version": "3.3.0",
-"empreinte": "0d825bee780caabd629c1a01cbf46deba09902d38721c4f6ef4af0ffa7ca88ce",
+"version": "3.4.0",
+"empreinte": "08d3f5f8232c83373c3a94f80832225d81814402a271f8f55c3f182c8dccdd53",
 "operations": {
   "GET /acces/admin/choix-acces": {"deprecie": false, "entree": [], "reponse": {"$": "dictionnaire", "$.{}": "objet", "$.{}.codes": "liste", "$.{}.codes[]": "string", "$.{}.suit_le_lot": "boolean"}},
   "GET /acces/admin/constats-badges": {"deprecie": false, "entree": [], "reponse": {"$": "liste", "$[]": "objet", "$[].code": "string", "$[].gravite": "string", "$[].lots": "liste?", "$[].lots[]": "string", "$[].message": "string"}},
@@ -58,6 +58,8 @@
   "GET /admin/conservation-affaires/archives/{archive_id}/fichier": {"deprecie": false, "entree": ["path:archive_id"], "reponse": {"$": "libre"}},
   "GET /admin/consignes-arrivant": {"deprecie": false, "entree": [], "reponse": {"$": "objet", "$.accueil": "string?", "$.consignes": "liste", "$.consignes[]": "objet", "$.consignes[].contenu": "string", "$.consignes[].titre": "string", "$.personnalisees": "boolean?"}},
   "PUT /admin/consignes-arrivant": {"deprecie": false, "entree": ["corps", "corps.consignes"], "reponse": {"$": "objet", "$.accueil": "string?", "$.consignes": "liste", "$.consignes[]": "objet", "$.consignes[].contenu": "string", "$.consignes[].titre": "string", "$.personnalisees": "boolean?"}},
+  "GET /admin/consignes-arrivant/anglais": {"deprecie": false, "entree": [], "reponse": {"$": "objet", "$.accueil": "string", "$.consignes": "liste", "$.consignes[]": "objet", "$.consignes[].contenu": "string?", "$.consignes[].titre": "string?", "$.etat": "string", "$.francais": "objet", "$.francais.accueil": "string?", "$.francais.consignes": "liste", "$.francais.consignes[]": "objet", "$.francais.consignes[].contenu": "string", "$.francais.consignes[].titre": "string", "$.francais.personnalisees": "boolean?", "$.perimee": "boolean?", "$.servie": "boolean?"}},
+  "PUT /admin/consignes-arrivant/anglais": {"deprecie": false, "entree": ["corps", "corps.accueil", "corps.consignes"], "reponse": {"$": "objet", "$.accueil": "string", "$.consignes": "liste", "$.consignes[]": "objet", "$.consignes[].contenu": "string?", "$.consignes[].titre": "string?", "$.etat": "string", "$.francais": "objet", "$.francais.accueil": "string?", "$.francais.consignes": "liste", "$.francais.consignes[]": "objet", "$.francais.consignes[].contenu": "string", "$.francais.consignes[].titre": "string", "$.francais.personnalisees": "boolean?", "$.perimee": "boolean?", "$.servie": "boolean?"}},
   "POST /admin/controle-sante": {"deprecie": false, "entree": [], "reponse": {"$": "libre"}},
   "GET /admin/db/integrite": {"deprecie": false, "entree": [], "reponse": {"$": "libre"}},
   "GET /admin/demandes-profil": {"deprecie": false, "entree": [], "reponse": {"$": "liste", "$[]": "objet", "$[].batiment_actuel": "string?", "$[].batiment_id_souhaite": "integer?", "$[].batiment_nom_souhaite": "string?", "$[].cree_le": "string(date-time)", "$[].id": "integer", "$[].motif": "string?", "$[].motif_refus": "string?", "$[].statut_actuel": "string?", "$[].statut_demande": "string", "$[].statut_souhaite": "string?", "$[].traite_le": "string(date-time)?", "$[].traite_par_id": "integer?", "$[].utilisateur_email": "string?", "$[].utilisateur_id": "integer", "$[].utilisateur_nom": "string"}},

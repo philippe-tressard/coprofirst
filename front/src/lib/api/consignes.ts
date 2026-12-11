@@ -25,8 +25,38 @@ export interface ConsignesArrivant {
 	accueil: string;
 }
 
+/**
+ * Où en est l'anglais (#3338) — l'état est SERVI, jamais recalculé ici
+ * (`api/app/utils/consignes_anglais.py`) :
+ * `modele` le gabarit traduit, servi ; `aucune` rien, le français est servi ;
+ * `proposee` à relire, le français est servi ; `validee` servie.
+ */
+export type EtatConsignesAnglais = 'modele' | 'aucune' | 'proposee' | 'validee';
+
+/** `GET|PUT /admin/consignes-arrivant/anglais`. */
+export interface ConsignesAnglais {
+	etat: EtatConsignesAnglais;
+	/** Le français a changé depuis la traduction enregistrée. */
+	perimee: boolean;
+	/** Un lecteur anglais lit l'anglais. */
+	servie: boolean;
+	/** Le français d'aujourd'hui, en regard de chaque rubrique. */
+	francais: ConsignesArrivant;
+	/** De quoi partir : vide là où le produit n'a rien à proposer. */
+	consignes: ConsigneArrivant[];
+	accueil: string;
+}
+
 export const consignesArrivant = {
 	lire: () => api.get<ConsignesArrivant>('/admin/consignes-arrivant'),
 	enregistrer: (consignes: ConsigneArrivant[], accueil: string) =>
 		api.put<ConsignesArrivant>('/admin/consignes-arrivant', { consignes, accueil }),
+	lireAnglais: () => api.get<ConsignesAnglais>('/admin/consignes-arrivant/anglais'),
+	/** `valider` faux : proposition, jamais servie ; vrai : validée, servie. */
+	enregistrerAnglais: (consignes: ConsigneArrivant[], accueil: string, valider: boolean) =>
+		api.put<ConsignesAnglais>('/admin/consignes-arrivant/anglais', {
+			consignes,
+			accueil,
+			valider,
+		}),
 };

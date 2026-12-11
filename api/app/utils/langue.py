@@ -82,6 +82,16 @@ def langue_effective(user: Utilisateur | None, entete: str | None) -> str:
     return langue_de_l_appareil(entete)
 
 
+def langue_admise(valeur: str | None) -> str:
+    """La langue de la LISTE FERMÉE qui égale `valeur`, sinon la langue par défaut.
+
+    Rend la constante de `LANGUES`, jamais la valeur reçue : ce qui entre dans un document
+    (`<html lang="…">`) ne vient donc jamais de la requête, même si un appelant oubliait de
+    la borner (#3338, alerte CodeQL « cross-site scripting » sur la fiche arrivant).
+    """
+    return next((langue for langue in LANGUES if langue == valeur), LANGUE_PAR_DEFAUT)
+
+
 def choix_a_enregistrer(demande: str) -> str | None:
     """La valeur à écrire pour ce que le profil demande : `""` rend le choix à l'appareil.
 

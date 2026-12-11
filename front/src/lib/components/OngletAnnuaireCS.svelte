@@ -13,11 +13,13 @@
 	import AnnuaireConseil from '#lib/components/AnnuaireConseil.svelte';
 	import AnnuaireSyndic from '#lib/components/AnnuaireSyndic.svelte';
 	import ConsignesArrivant from '#lib/components/ConsignesArrivant.svelte';
+	import ConsignesArrivantAnglais from '#lib/components/ConsignesArrivantAnglais.svelte';
 	import LienConsignes from '#lib/components/LienConsignes.svelte';
 	import { t } from '#lib/i18n/index.ts';
 </script>
 
-<LienConsignes />
+<!--  La fiche s'imprime en français ou en anglais, au choix (#3338). -->
+<LienConsignes choixLangue />
 
 <!--  Ce que la fiche imprime sous « Consignes de la copropriété » (#1727). -->
 <section class="annuaire-section">
@@ -25,6 +27,14 @@
 		<h2 class="section-title">{$t('Consignes de la fiche arrivant')}</h2>
 	</div>
 	<ConsignesArrivant />
+</section>
+
+<!--  Leur version anglaise, proposée par le produit, relue et validée par le conseil (#3338). -->
+<section class="annuaire-section">
+	<div class="annuaire-section-header">
+		<h2 class="section-title">{$t('Consignes de la fiche arrivant, en anglais')}</h2>
+	</div>
+	<ConsignesArrivantAnglais />
 </section>
 
 <section class="annuaire-section">

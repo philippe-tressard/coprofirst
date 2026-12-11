@@ -63,6 +63,33 @@ export const CONSEIL: Record<string, string> = {
 	'Modèle générique : la résidence n’a pas encore écrit les siennes.':
 		'Generic template: the residence has not written its own yet.',
 	'Modifier les consignes': 'Edit the instructions',
+	//  La version anglaise des consignes, relue par le conseil (#3338).
+	'Consignes de la fiche arrivant, en anglais': 'Instructions on the newcomer sheet, in English',
+	'Modèle traduit': 'Translated template',
+	'Aucune version anglaise': 'No English version',
+	'À relire': 'To review',
+	'À traduire': 'To translate',
+	Périmée: 'Out of date',
+	'La résidence garde le modèle : sa traduction est servie aux lecteurs anglais.':
+		'The residence keeps the template: its translation is shown to English readers.',
+	'Les lecteurs anglais lisent les consignes en français.':
+		'English readers see the instructions in French.',
+	'Proposition du produit, pas encore servie : les lecteurs anglais lisent le français tant que vous ne l’avez pas validée.':
+		'Suggested by the product, not shown yet: English readers see the French until you approve it.',
+	'Les lecteurs anglais lisent cette version.': 'English readers see this version.',
+	'Le français a changé depuis la traduction : relisez-la. Elle reste servie jusque-là.':
+		'The French has changed since the translation: please review it. It is still shown until then.',
+	'Le français a changé depuis la traduction : relisez-la.':
+		'The French has changed since the translation: please review it.',
+	'Version anglaise validée': 'English version approved',
+	'Proposition enregistrée, non servie': 'Suggestion saved, not shown',
+	'Validée : la servir aux lecteurs anglais': 'Approved: show it to English readers',
+	'Le français est rappelé au-dessus de chaque champ. Mêmes conventions : une ligne par consigne,':
+		'The French is shown above each field. Same conventions: one line per instruction,',
+	'en gras,': 'in bold,',
+	'remplis à l’impression.': 'filled in when printed.',
+	'Valider et servir': 'Approve and show',
+	'Relire la version anglaise': 'Review the English version',
 	'Nouvel Arrivant': 'Newcomer',
 	'À cocher uniquement pour un': 'Tick only for a',
 	'nouveau résident': 'new resident',

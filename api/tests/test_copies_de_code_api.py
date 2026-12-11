@@ -43,8 +43,9 @@ HOMONYMES = {
         "et la fiche de l'affaire de l'arrivant (démarches)"
     ),
     '<!DOCTYPE html>\n<html lang="': (
-        "l'en-tête d'un document HTML qui dit sa langue : le gabarit des courriels et le "
-        "PDF du manuel (#3339) — deux documents, aucune règle commune"
+        "l'ouverture d'un document HTML dans la langue du lecteur : un courriel "
+        "(`email/gabarit`), la fiche arrivant (#3338) et le PDF du manuel (#3339), "
+        "trois documents sans rien de commun"
     ),
     "<h2>Propriété intellectuelle</h2>": (
         "le même intitulé dans deux textes légaux différents : la démo et la copropriété"
