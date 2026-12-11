@@ -54,7 +54,13 @@
 	import { confirmer } from '#lib/confirmation.ts';
 	import { fmtDate } from '#lib/date.ts';
 	import GesteNoter from './GesteNoter.svelte';
-	import { ETATS, LIBELLE_ETAT, TEINTE_ETAT, etatDeMoyenne } from '#lib/notations.ts';
+	import {
+		ETATS,
+		LIBELLE_ETAT,
+		TEINTE_ETAT,
+		commentaireLu,
+		etatDeMoyenne,
+	} from '#lib/notations.ts';
 	import { basculer as basculerUn } from '#lib/accordeon.ts';
 	import Badge from './Badge.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
@@ -124,7 +130,7 @@
 					etat: $t(LIBELLE_ETAT[n.etat]),
 					auteur: n.auteur_nom ?? $t('un membre du CS'),
 				}) +
-				(n.commentaire ? ` — « ${n.commentaire} »` : '') +
+				(n.commentaire ? ` — « ${commentaireLu(n.commentaire, $t)} »` : '') +
 				'\n\n' +
 				$t('La suppression est définitive, et la moyenne du prestataire sera recalculée.'),
 			libelleConfirmer: $t('Retirer l’avis'),
@@ -253,7 +259,7 @@
 											{/if}
 										</div>
 										{#if n.commentaire}
-											<p class="not-commentaire">{n.commentaire}</p>
+											<p class="not-commentaire">{commentaireLu(n.commentaire, $t)}</p>
 										{/if}
 										{#if n.peut_modifier && prestataireId !== undefined}
 											<GesteNoter

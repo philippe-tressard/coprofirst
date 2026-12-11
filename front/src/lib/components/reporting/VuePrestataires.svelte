@@ -17,6 +17,7 @@
 	import { prestataires as prestApi, type SynthesePrestataire } from '#lib/api/index.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { fmtDate } from '#lib/date.ts';
+	import { commentaireLu } from '#lib/notations.ts';
 	import NoteEtoiles from '#lib/components/NoteEtoiles.svelte';
 	import { type ReportPrestataire } from '#lib/reporting.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
@@ -156,7 +157,7 @@
 								      paraissait comme un 3,5. La teinte est censée dire d’un coup
 								      d’œil si l’on est content de quelqu’un ; là, elle mentait. -->
 								<td><NoteEtoiles note={n.note} surCinq /></td>
-								<td>{n.commentaire ?? '—'}</td>
+								<td>{n.commentaire ? commentaireLu(n.commentaire, $t) : '—'}</td>
 								<td>{n.auteur_nom}</td>
 							</tr>
 						{/each}
