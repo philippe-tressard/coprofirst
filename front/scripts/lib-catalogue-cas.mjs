@@ -266,6 +266,17 @@ export function casCatalogue(verifier) {
 		0,
 	);
 	verifier(
+		'… ni celui d’un article (« ne le lit », « ne la lit »)',
+		fautesHomonymes(
+			[
+				['Personne ne le lit.', 'Nobody reads it.'],
+				['Personne ne la lit.', 'Nobody reads it.'],
+			],
+			{},
+		).length,
+		0,
+	);
+	verifier(
 		'une source restée identique ne compte pas',
 		fautesHomonymes(
 			[
