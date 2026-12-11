@@ -67,6 +67,22 @@ export function declarations({ valeur }) {
 			raison: 'l’état d’une notation ou d’une moyenne (`PAR_ETAT`, #lib/notations)',
 			cles: etats,
 		},
+		{
+			fichier: 'lib/notations.ts',
+			raison:
+				'la phrase générée d’un avis, rendue dans la langue du lecteur (`commentaireLu`, ' +
+				'#3343) : ses préfixes sans leur espace finale (`FORME_COMMENTAIRE`) et ses motifs ' +
+				'(`POINTS_FORTS`, `POINTS_FAIBLES`)',
+			cles: () => {
+				const forme = valeur('src/lib/notations.ts', 'FORME_COMMENTAIRE', true);
+				return [
+					forme.prefixeForts.trimEnd(),
+					forme.prefixeFaibles.trimEnd(),
+					...valeur('src/lib/notations.ts', 'POINTS_FORTS', true),
+					...valeur('src/lib/notations.ts', 'POINTS_FAIBLES', true),
+				];
+			},
+		},
 	];
 }
 

@@ -410,8 +410,9 @@ export const TABLES = {
 			pointsForts: 'src/lib/notations.ts#POINTS_FORTS',
 			pointsFaibles: 'src/lib/notations.ts#POINTS_FAIBLES',
 			forme: 'src/lib/notations.ts#FORME_COMMENTAIRE',
+			rendu: 'src/lib/notations.ts#RENDU_COMMENTAIRE',
 		},
-		quoi: "la saisie guidée d'un avis : les motifs à cocher, et la forme de la phrase générée et du commentaire (préfixes, séparateurs) d'où se refont phraseGeneree, commentaireComplet et decomposerCommentaire (#2816)",
+		quoi: "la saisie guidée d'un avis : les motifs à cocher, et la forme de la phrase générée et du commentaire (préfixes, séparateurs) d'où se refont phraseGeneree, commentaireComplet et decomposerCommentaire (#2816) ; et la règle de sa LECTURE dans la langue du lecteur (rendu : préfixes sans leur espace finale et motifs traduits par le catalogue, texte libre tel qu'écrit, stockage inchangé — commentaireLu, #3343)",
 		lecteur: 'scripts/generateurs/acces_prestataires.py',
 	},
 	bandeauSuspendue: {
