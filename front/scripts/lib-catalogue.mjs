@@ -77,10 +77,11 @@ export function formesAdmises(terme) {
 export function termesEmployes(cle, glossaire) {
 	const groupes = new Map();
 	for (const [code, terme] of Object.entries(glossaire)) {
-		const g = groupes.get(terme.fr) ?? { codes: [], fr: terme.fr, admises: [] };
+		const { fr } = terme;
+		const g = groupes.get(fr) ?? { codes: [], fr, admises: [] };
 		g.codes.push(code);
 		g.admises.push(...formesAdmises(terme));
-		groupes.set(terme.fr, g);
+		groupes.set(fr, g);
 	}
 	const termes = [...groupes.values()].sort((a, b) => b.fr.length - a.fr.length);
 	let reste = cle.normalize('NFC').replace(/[’ʼ]/g, "'");
