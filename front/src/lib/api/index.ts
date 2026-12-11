@@ -55,6 +55,7 @@ export * from './avis';
 export * from './patrimoine';
 export * from './carnet';
 export * from './lectures';
+export * from './manuel';
 export * from './charges';
 export * from './perimetres';
 export * from './noms';
@@ -434,12 +435,6 @@ export const faq = {
 			new_name,
 		}),
 	delete: (id: number) => api.delete(`/faq/${id}`),
-};
-
-//  Le manuel utilisateur en PDF, rendu par l'API (`routers/manuel.py`). Son
-//  adresse était écrite deux fois — le menu (`LiensGuide`) et la FAQ (#1578).
-export const manuel = {
-	pdfUrl: (): string => `${BASE}/manuel/pdf`,
 };
 
 export const annuaire = {

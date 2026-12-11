@@ -4,6 +4,9 @@ Extraites de `manuel_pdf` (08/10/2026) quand le sous-titre réglé dans
 Admin › Présentation › Connexion et pied de page est entré dans la garde : le module passait les 500 lignes. Elles
 ne lisent rien — ni base, ni réseau — et se composent à partir de ce qu'on leur
 passe ; `manuel_pdf.identite_du_manuel` dit d'où cela vient.
+
+Leurs textes sont dans la langue du manuel composé (#3339) : la section `documents` du
+catalogue (`utils/messages_api.json`), par `formuler`, le français tel qu'il était.
 """
 
 from __future__ import annotations
@@ -12,11 +15,13 @@ from datetime import date
 from html import escape
 
 from app.utils.dates_fr import date_longue
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.messages_api import formuler
 from app.utils.pdf_theme import FONT_SERIF, logo_html, qr_data_uri
 from app.utils.plateforme import APPLI_IOS, LICENCE_NOM, LICENCE_SPDX, NOM_PLATEFORME
 
 
-def _bloc_appli_mobile() -> str:
+def _bloc_appli_mobile(langue: str) -> str:
     """L'application mobile, sur la garde : iPhone à gauche, Android (à venir) à droite.
 
     Le feuillet s'imprime : l'adresse de l'App Store s'y lit aussi en QR code, et
@@ -27,10 +32,10 @@ def _bloc_appli_mobile() -> str:
     return f"""<div class="garde-appli">
     <div class="garde-appli-col">
       {image}
-      <p><strong>iPhone</strong><br>Télécharger sur l'App Store<br>{escape(APPLI_IOS)}</p>
+      <p><strong>iPhone</strong><br>{formuler("Télécharger sur l'App Store", langue, "documents")}<br>{escape(APPLI_IOS)}</p>
     </div>
     <div class="garde-appli-col garde-appli-avenir">
-      <p><strong>Android</strong><br>Version à venir</p>
+      <p><strong>Android</strong><br>{formuler("Version à venir", langue, "documents")}</p>
     </div>
   </div>"""
 
@@ -41,11 +46,12 @@ def garde(
     edite_le: date,
     logo_png: bytes | None,
     sous_titre: str,
+    langue: str = LANGUE_PAR_DEFAUT,
 ) -> str:
     qr = qr_data_uri(site_url)
     bloc_qr = (
         f'<div class="garde-qr"><img src="{qr}" alt="">'
-        f"<p>Ouvrez le site en photographiant ce code<br>"
+        f"<p>{formuler('Ouvrez le site en photographiant ce code', langue, 'documents')}<br>"
         f"<strong>{escape(site_url)}</strong></p></div>"
         if qr
         else f'<div class="garde-qr"><p><strong>{escape(site_url)}</strong></p></div>'
@@ -54,18 +60,18 @@ def garde(
 <section class="garde">
   <div class="garde-logo"><div class="garde-medaillon">{logo_html(logo_png, 64, sombre=True)}</div></div>
   <p class="garde-surtitre">{escape(site_nom)}</p>
-  <h1 class="garde-titre">Manuel<br>utilisateur</h1>
+  <h1 class="garde-titre">{formuler("Manuel<br>utilisateur", langue, "documents")}</h1>
   <p class="garde-sous">{f"{escape(sous_titre)}<br>" if sous_titre else ""}
-     Trouver vite ce dont vous avez besoin.</p>
+     {formuler("Trouver vite ce dont vous avez besoin.", langue, "documents")}</p>
   <div class="garde-filet"></div>
   {bloc_qr}
-  {_bloc_appli_mobile()}
-  <p class="garde-pied">Édition du {date_longue(edite_le)}</p>
+  {_bloc_appli_mobile(langue)}
+  <p class="garde-pied">{formuler("Édition du {date}", langue, "documents", date=date_longue(edite_le, langue))}</p>
 </section>
 """
 
 
-def mentions(site_nom: str, site_url: str, edite_le: date) -> str:
+def mentions(site_nom: str, site_url: str, edite_le: date, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """Les mentions du feuillet — ce qu'un document imprimé doit porter.
 
     ⚠️ La LICENCE y figure (04/09/2026, à la demande). Le corps du manuel la
@@ -73,30 +79,52 @@ def mentions(site_nom: str, site_url: str, edite_le: date) -> str:
     « qui a fait ça, et sous quelles conditions » : c'est là qu'on regarde, pas
     au milieu d'une section « À quoi sert ce site ? ».
     """
+    editeur = formuler(
+        "Le conseil syndical de la copropriété. Mentions légales complètes et politique de "
+        "confidentialité sur {adresse}/mentions-legales.",
+        langue,
+        "documents",
+        adresse=escape(site_url),
+    )
+    diffusion = formuler(
+        "Document public : il décrit les écrans, sans aucune donnée de la copropriété. "
+        "Le site lui-même est réservé aux personnes inscrites.",
+        langue,
+        "documents",
+    )
+    licence = formuler(
+        "Ce site est servi par {plateforme}, un logiciel libre distribué sous la {licence} "
+        "(<strong>{spdx}</strong>) : chacun peut l'utiliser, le modifier et le redistribuer, "
+        "y compris à titre commercial, à condition de publier ses modifications sous la même "
+        "licence. Le présent document et les contenus publiés dans l'application restent la "
+        "propriété de leurs auteurs.",
+        langue,
+        "documents",
+        plateforme=NOM_PLATEFORME,
+        licence=LICENCE_NOM,
+        spdx=LICENCE_SPDX,
+    )
+    hebergement = formuler(
+        "Cette instance est <strong>auto-hébergée</strong> : les données restent sur une "
+        "machine de la copropriété, elles ne sont ni vendues ni confiées à un prestataire.",
+        langue,
+        "documents",
+    )
     return f"""
 <section class="mentions">
-  <h2>À propos de ce document</h2>
+  <h2>{formuler("À propos de ce document", langue, "documents")}</h2>
   <dl>
-    <dt>Document</dt>
-    <dd>Manuel utilisateur de {escape(site_nom)}.</dd>
-    <dt>Édité le</dt><dd>{date_longue(edite_le)}</dd>
-    <dt>Éditeur</dt>
-    <dd>Le conseil syndical de la copropriété. Mentions légales complètes et
-        politique de confidentialité sur {escape(site_url)}/mentions-legales.</dd>
-    <dt>Diffusion</dt>
-    <dd>Document public : il décrit les écrans, sans aucune donnée de la
-        copropriété. Le site lui-même est réservé aux personnes inscrites.</dd>
-    <dt>Licence</dt>
-    <dd>Ce site est servi par {NOM_PLATEFORME}, un logiciel libre distribué sous la
-        {LICENCE_NOM} (<strong>{LICENCE_SPDX}</strong>) : chacun peut l'utiliser,
-        le modifier et le redistribuer, y compris à titre commercial, à condition
-        de publier ses modifications sous la même licence. Le présent document et les
-        contenus publiés dans l'application restent la propriété de leurs
-        auteurs.</dd>
-    <dt>Hébergement</dt>
-    <dd>Cette instance est <strong>auto-hébergée</strong> : les données restent sur
-        une machine de la copropriété, elles ne sont ni vendues ni confiées à un
-        prestataire.</dd>
+    <dt>{formuler("Document", langue, "documents")}</dt>
+    <dd>{formuler("Manuel utilisateur de {site}.", langue, "documents", site=escape(site_nom))}</dd>
+    <dt>{formuler("Édité le", langue, "documents")}</dt><dd>{date_longue(edite_le, langue)}</dd>
+    <dt>{formuler("Éditeur", langue, "documents")}</dt>
+    <dd>{editeur}</dd>
+    <dt>{formuler("Diffusion", langue, "documents")}</dt>
+    <dd>{diffusion}</dd>
+    <dt>{formuler("Licence", langue, "documents")}</dt>
+    <dd>{licence}</dd>
+    <dt>{formuler("Hébergement", langue, "documents")}</dt>
+    <dd>{hebergement}</dd>
   </dl>
 </section>
 """

@@ -44,7 +44,8 @@ HOMONYMES = {
     ),
     '<!DOCTYPE html>\n<html lang="': (
         "l'ouverture d'un document HTML dans la langue du lecteur : un courriel "
-        "(`email/gabarit`) et la fiche arrivant (#3338), deux documents sans rien de commun"
+        "(`email/gabarit`), la fiche arrivant (#3338) et le PDF du manuel (#3339), "
+        "trois documents sans rien de commun"
     ),
     "<h2>Propriété intellectuelle</h2>": (
         "le même intitulé dans deux textes légaux différents : la démo et la copropriété"

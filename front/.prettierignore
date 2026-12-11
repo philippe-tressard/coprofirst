@@ -20,7 +20,7 @@ package-lock.json
 # défaut le rend invisible — c'est exactement comme ça que le `</li>` orphelin a
 # survécu.
 static/manuel-utilisateur.html
-static/manuel-utilisateur-1-page.html
+static/manuel-utilisateur.en.html
 
 # ── Catalogue d'icônes : une COPIE, pas une source ────────────────────────────
 # `src/lib/icones-svg.json` et `api/app/utils/icones-svg.json` doivent rester

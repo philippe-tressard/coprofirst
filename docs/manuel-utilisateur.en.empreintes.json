@@ -1,0 +1,122 @@
+{
+	"_debut": {
+		"fr": "b54961f86e33ab5e",
+		"en": "c51d8ba047e4d699"
+	},
+	"#intro": {
+		"fr": "9a4cfa80918fe884",
+		"en": "f1efed13ecabae80"
+	},
+	"#apropos": {
+		"fr": "74475187c04984f3",
+		"en": "d48bb4a15bfce955"
+	},
+	"#express": {
+		"fr": "b9cdcb921ada9bba",
+		"en": "8abd1a72c55feb65"
+	},
+	"#demonstration": {
+		"fr": "d53c0218abef194e",
+		"en": "8b3a715c4cccd86b"
+	},
+	"#installation-commune": {
+		"fr": "b443d9c88c8a7a43",
+		"en": "1b19591093ae618c"
+	},
+	"#par-profil": {
+		"fr": "92f4d47351e420c2",
+		"en": "5be2aeb8310b789e"
+	},
+	"#ecrans": {
+		"fr": "b0143cbedb5ccdbb",
+		"en": "eb4e17bf59d97efa"
+	},
+	"page:/tableau-de-bord": {
+		"fr": "7aa023e38df8116a",
+		"en": "3185a7e7e44d6c39"
+	},
+	"page:/residence": {
+		"fr": "48e90b90c85bfd39",
+		"en": "a7117d0d8f755036"
+	},
+	"page:/tickets": {
+		"fr": "6a0cf0cc7bb2839e",
+		"en": "5fc77708b1ea572e"
+	},
+	"page:/mon-lot": {
+		"fr": "6e624d86b6a1ea37",
+		"en": "1f16e92dacdcd8ba"
+	},
+	"page:/annuaire": {
+		"fr": "cee66a9e39cc1beb",
+		"en": "980047602c516277"
+	},
+	"page:/prestataires": {
+		"fr": "dbd0184baf56b918",
+		"en": "ec251d02584177c1"
+	},
+	"page:/sondages": {
+		"fr": "77a84d629f5881b4",
+		"en": "0c9fbd3e5dd4c20d"
+	},
+	"page:/faq": {
+		"fr": "aedeaca1a410922d",
+		"en": "c1ba0edaf94858cf"
+	},
+	"page:/espace-cs": {
+		"fr": "925af6b2b10ab6f7",
+		"en": "629856921a8fe0b3"
+	},
+	"page:/admin": {
+		"fr": "4ee832e66ba63f29",
+		"en": "0d1a3235dbc59fc9"
+	},
+	"page:/delegations": {
+		"fr": "948db51b71d93a8e",
+		"en": "2c0a45e955c4c47f"
+	},
+	"page:profil": {
+		"fr": "23ead05f2f5a130d",
+		"en": "3639677eefa4f15a"
+	},
+	"#affaire": {
+		"fr": "3f89615953658e92",
+		"en": "de6207716515e758"
+	},
+	"#qui-la-lit": {
+		"fr": "0091e25e3ea62cb4",
+		"en": "f950038c255c6bea"
+	},
+	"#transferer-un-courriel": {
+		"fr": "17a8a586a18898c3",
+		"en": "a4f2ae83247bf9ca"
+	},
+	"#fusion-affaires": {
+		"fr": "c97f6d5b76a189ae",
+		"en": "c7681f800f9d3d17"
+	},
+	"#affaire-depliee": {
+		"fr": "b1cc5cbb6644882f",
+		"en": "9e24d994a32a50a2"
+	},
+	"#synthese-affaire": {
+		"fr": "d9c5911fa52c83df",
+		"en": "01a9f04c44bafa3d"
+	},
+	"#icones": {
+		"fr": "71fc37b3ddf3b971",
+		"en": "91e5614dbe5a682c"
+	},
+	"#aide": {
+		"fr": "af236e125f03ee98",
+		"en": "b4cca83a878d1a3f"
+	},
+	"#logiciel-libre": {
+		"fr": "216e98e543783f2d",
+		"en": "e4f535a4c9f7cee3"
+	},
+	"#appli-mobile-titre": {
+		"fr": "1ed3500f435e7a28",
+		"en": "911899b8e73cb569"
+	}
+}

@@ -356,10 +356,11 @@ def test_la_langue_des_reponses_suit_le_choix_puis_l_appareil():
 
 def test_chaque_gabarit_formule_est_au_catalogue():
     """`formuler` retombe sur le français sans un mot (#3298) : ce test dit ce qui manquerait
-    à la section `courriels` — chaque appel à gabarit littéral, et les libellés d'intention."""
+    au catalogue — chaque appel à gabarit littéral, dans la section qu'il nomme (`courriels`
+    par défaut, `documents` pour un PDF, #3339), et les libellés d'intention."""
     from app.utils.email.gabarit import INTENTIONS
 
-    appeles = {libelle for libelle, _fond, _couleur in INTENTIONS.values()}
+    appeles = {("courriels", libelle) for libelle, _fond, _couleur in INTENTIONS.values()}
     for module in modules_app(minimum=100):
         for noeud in ast.walk(module.arbre):
             if (
@@ -368,7 +369,21 @@ def test_chaque_gabarit_formule_est_au_catalogue():
                 and noeud.args
                 and isinstance(noeud.args[0], ast.Constant)
             ):
-                appeles.add(noeud.args[0].value)
+                section = "courriels"
+                if len(noeud.args) > 2:
+                    section = getattr(noeud.args[2], "value", None)
+                for mot in noeud.keywords:
+                    if mot.arg == "section":
+                        section = getattr(mot.value, "value", None)
+                #  Une section passée par une variable se relit à la main : la nommer.
+                assert section in messages_api.SECTIONS, (
+                    f"{module.rel}:{noeud.lineno} : section de `formuler` illisible"
+                )
+                appeles.add((section, noeud.args[0].value))
     assert len(appeles) >= 10, f"relevé trop maigre : {sorted(appeles)}"
-    manquants = sorted(appeles - set(messages_api.catalogue("courriels").par_phrase))
-    assert not manquants, f"gabarits absents de la section « courriels » : {manquants}"
+    manquants = sorted(
+        (section, gabarit)
+        for section, gabarit in appeles
+        if gabarit not in messages_api.catalogue(section).par_phrase
+    )
+    assert not manquants, f"gabarits absents de leur section du catalogue : {manquants}"

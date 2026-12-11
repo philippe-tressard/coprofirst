@@ -84,7 +84,8 @@ dans `scripts/ci/licences_politique.py`.
   CC0 ne cède aucun droit de marque : le logo reste une marque de son titulaire.
 
 - **Badge « Télécharger dans l'App Store »** — œuvre et marque d'Apple Inc., reprise sans
-  modification dans `front/static/badge-app-store-fr.svg` pour le manuel utilisateur. Hors de
+  modification dans `front/static/badge-app-store-fr.svg` et `badge-app-store-en.svg` pour le
+  manuel utilisateur, en français et en anglais. Hors de
   l'AGPL : [`LICENSES/LicenseRef-Apple-App-Store-Badge.txt`](LICENSES/LicenseRef-Apple-App-Store-Badge.txt).
 - **Police Atkinson Hyperlegible** — `Copyright 2020 Braille Institute of America, Inc.`,
   fichiers TTF de Google Fonts repris sans modification dans `api/app/utils/polices/` et

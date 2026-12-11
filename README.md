@@ -63,7 +63,10 @@ Le **manuel utilisateur** est court, et fait pour ne pas intimider : il démarre
 trois étapes, puis dit en une ou deux phrases ce que contient chaque écran et qui
 peut le voir. Le détail de chaque écran vit dans l'application —
 [docs/manuel-utilisateur.html](docs/manuel-utilisateur.html).
-L'application le sert aussi elle-même, à l'adresse `/manuel-utilisateur.html`.
+L'application le sert aussi elle-même, à l'adresse `/manuel-utilisateur.html`, et
+en anglais à `/manuel-utilisateur.en.html` ([docs/manuel-utilisateur.en.html](docs/manuel-utilisateur.en.html)) :
+les liens « Guide » de l'application ouvrent celui de la langue choisie, et le PDF
+suit (`/api/manuel/pdf?langue=en`).
 
 ## Stack technique
 

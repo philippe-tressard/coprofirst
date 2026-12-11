@@ -81,3 +81,42 @@ def test_une_panne_du_rendu_repond_502(anonyme, monkeypatch):
 
     assert r.status_code == 502
     assert "le site ne répond pas" in r.json()["detail"]
+
+
+#  La langue du manuel (#3339) : `?langue=en` compose l'anglais, une langue inconnue
+#  retombe sur celle de la requête.
+
+
+def _rendu_espion(monkeypatch) -> dict:
+    recu: dict = {}
+
+    def _rendu(**identite):
+        recu.update(identite)
+        return b"%PDF-1.7 essai"
+
+    monkeypatch.setattr(route_manuel, "generer_manuel_pdf", _rendu)
+    return recu
+
+
+def test_la_route_compose_l_anglais_et_nomme_le_fichier_en_anglais(anonyme, monkeypatch):
+    recu = _rendu_espion(monkeypatch)
+
+    r = anonyme.get("/manuel/pdf", params={"langue": "en"})
+
+    assert r.status_code == 200, r.text
+    assert recu["langue"] == "en"
+    jour = f"{horloge.aujourd_hui():%Y-%m-%d}"
+    assert r.headers["content-disposition"] == (
+        f'inline; filename="user-manual-les-tilleuls-{jour}.pdf"'
+    )
+
+
+def test_une_langue_inconnue_retombe_sur_celle_de_la_requete(anonyme, monkeypatch):
+    """`?langue=de` n'existe pas : la langue de la requête décide (le français ici)."""
+    recu = _rendu_espion(monkeypatch)
+
+    r = anonyme.get("/manuel/pdf", params={"langue": "de"})
+
+    assert r.status_code == 200, r.text
+    assert recu["langue"] == "fr"
+    assert "manuel-utilisateur-les-tilleuls" in r.headers["content-disposition"]

@@ -60,3 +60,24 @@ test('configuration illisible : « Votre résidence », jamais un nom vide', asy
 	await expect(page.locator('.doc-footer [data-nom-residence]')).toHaveText('Votre résidence');
 	await expect(page).toHaveTitle('Manuel utilisateur');
 });
+
+//  Le manuel anglais (#3339) joue le même script : le titre se compose sur le
+//  sien, « User manual », et le repli est écrit dans le document anglais.
+test('le manuel anglais compose son titre sur « User manual »', async ({ page }) => {
+	await simulerApi(page, (chemin) => (chemin === '/api/config' ? CONFIG : undefined));
+	await page.goto('/manuel-utilisateur.en.html');
+	await expect(page).toHaveTitle('User manual — Résidence 5Hostachy');
+	await expect(page.locator('.sidebar-logo [data-nom-residence]')).toHaveText(
+		'Résidence 5Hostachy',
+	);
+});
+
+test('manuel anglais, configuration illisible : « Your residence »', async ({ page }) => {
+	await page.route(
+		(url) => url.pathname.startsWith('/api/'),
+		(route) => route.fulfill({ status: 503, body: '' }),
+	);
+	await page.goto('/manuel-utilisateur.en.html');
+	await expect(page.locator('.sidebar-logo [data-nom-residence]')).toHaveText('Your residence');
+	await expect(page).toHaveTitle('User manual');
+});

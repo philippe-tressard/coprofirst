@@ -1,6 +1,6 @@
 ---
 name: user-manual
-description: "Documentation utilisateur de 5Hostachy — le manuel (docs/manuel-utilisateur.html et sa copie servie) et le README.md — quand une fonctionnalité visible est ajoutée, modifiée ou retirée. À charger : nouvel écran, onglet ou parcours, libellé ou geste qui change, page retirée, navigation modifiée. Pas pour un changement purement technique (migration, refactor, sécurité côté serveur seulement)."
+description: "Documentation utilisateur de 5Hostachy — le manuel (docs/manuel-utilisateur.html, sa traduction anglaise docs/manuel-utilisateur.en.html, et leurs copies servies) et le README.md — quand une fonctionnalité visible est ajoutée, modifiée ou retirée. À charger : nouvel écran, onglet ou parcours, libellé ou geste qui change, page retirée, navigation modifiée. Pas pour un changement purement technique (migration, refactor, sécurité côté serveur seulement)."
 argument-hint: "Describe the feature to document (e.g. 'new fournisseurs page with list and detail')"
 ---
 
@@ -10,6 +10,10 @@ argument-hint: "Describe the feature to document (e.g. 'new fournisseurs page wi
 (copié tel quel vers `front/static/`, qui le sert) **et** `README.md`. Ils sont de
 **même rang** : un changement visible se répercute dans les deux quand il touche
 les deux.
+
+Le manuel a **deux langues** depuis #3339 : `docs/manuel-utilisateur.en.html` en est
+la traduction, bloc par bloc, aux mêmes ancres — pas un troisième document. Toute
+retouche du français se traduit **dans le même lot** (« Le manuel anglais », plus bas).
 
 ## Les deux questions à se poser — elles n'ont pas la même réponse
 
@@ -38,7 +42,7 @@ Toute modification UX ou fonctionnalité visible **doit** être documentée dans
 racine du dépôt :
 
 ```bash
-cp docs/manuel-utilisateur.html front/static/manuel-utilisateur.html
+cp docs/manuel-utilisateur.html docs/manuel-utilisateur.en.html front/static/
 ```
 
 `docs/` est la source, `front/static/` la copie servie, à l'octet près
@@ -47,6 +51,31 @@ cp docs/manuel-utilisateur.html front/static/manuel-utilisateur.html
 Le manuel est en LF, comme tout le dépôt depuis #2964 (il était en CRLF, et un
 `sed -i` le convertissait : 3 432 lignes de diff le 27/09/2026). Pour éprouver un
 contrôle, muter une copie. Vérifier après coup : `git diff --stat`.
+
+## Le manuel anglais
+
+`npm run lint:manuel-anglais` (`check-manuel-anglais.mjs`, CI) tient la traduction :
+
+- **même squelette** que le français — balises, ancres, classes, `data-*`, styles et
+  script identiques ; seuls diffèrent le texte, `alt`/`title`/`aria-label`, et les
+  correspondances déclarées (`CORRESPONDANCES` de `lib-manuel-anglais.mjs` : `lang`,
+  lien de bascule, `?langue=en` du PDF, badge App Store anglais) ;
+- **aucun bloc en retard** : chaque bloc (ouvert par un `id` ou un `data-page`) a son
+  empreinte française et anglaise dans `docs/manuel-utilisateur.en.empreintes.json`. Un
+  bloc français retouché sans son anglais échoue en le nommant ;
+- **rien d'oublié** : un bloc, une phrase de trois mots ou plus, un attribut traduisible
+  restés en français ; un bloc anglais plus long que 1,3 fois le français ;
+- **les termes** du glossaire (`api/app/contrat/glossaire.json`), aucune forme retirée ;
+  les libellés des maquettes sont ceux de l'interface anglaise (`CATALOGUE_EN`).
+
+Le geste : retoucher le français, traduire le même bloc en anglais, puis enregistrer
+les empreintes — `cd front && node scripts/check-manuel-anglais.mjs --ecrire` — et
+copier les deux fichiers. `--ecrire` refuse un bloc dont seul le français a bougé ;
+une retouche qui ne change pas le sens anglais (typographie) se déclare
+`--sans-traduction '#bloc'`. Un texte servi en français à l'interface anglaise (la
+pastille « qui la lit ») reste en français, déclaré dans `TEXTES_IDENTIQUES`. Les textes
+juridiques ne se traduisent pas ici : le manuel anglais y renvoie, en disant que le
+français fait foi (#3303). Le PDF suit la langue : `/api/manuel/pdf?langue=en`.
 
 ## Un nom par objet — celui de l'écran
 
@@ -151,10 +180,11 @@ syndical tient en une phrase.
 |---|---|
 | `npm run lint:manuel-menus` | une route du menu sans fiche, une fiche sans route, un public faux, deux maquettes qui divergent ou ne suivent pas l'ordre par défaut |
 | `npm run lint:manuel-profils` | un onglet réservé non annoncé, la table des sections ou des catégories qui diverge du code, une icône de carte non documentée — **et** un README qui énumère trois catégories ou plus, ou les compte (#1540) |
-| `npm run lint:manuels` | un balisage mal formé, dans `docs/` comme dans `front/static/` |
+| `npm run lint:manuels` | un balisage mal formé, dans `docs/` comme dans `front/static/`, dans les deux langues |
+| `npm run lint:manuel-anglais` | une traduction en retard sur le français, un squelette qui diverge, un texte resté en français, un terme hors glossaire, une maquette qui n'a pas les libellés de l'interface anglaise |
 | `npm run lint:manuel-volume` | un manuel, une section ou une carte d'écran au-dessus de son plafond de mots (`check-manuel-volume.regles.mjs`, qui ne fait que baisser : un texte qui maigrit baisse son plafond dans le même lot), une carte neuve sans plafond, un bloc dépliable `<details>` (plafond `blocs: 0`, 26/11/2026) — arbitrage du 07/09/2026, #3008. Ajouter une phrase à une carte, c'est en retirer une autre |
 | `npm run lint:pictogrammes` | 🚨 dans le manuel : l'urgence se dit ⚡ |
-| `test_documentation.py` | les deux copies qui diffèrent, un numéro de version du manuel, un logo dessiné, les badges du README (Python, Node, CI) qui ne suivent plus l'image ni la CI |
+| `test_documentation.py` | les copies qui diffèrent (chaque langue), un numéro de version du manuel, un logo dessiné, les badges du README (Python, Node, CI) qui ne suivent plus l'image ni la CI |
 | `test_manuel_pdf.py` | la mise en forme du PDF, et les phrases que le manuel partage avec sa page de garde (« Version à venir » d'Android, l'adresse de l'App Store) : une retouche de l'une sans l'autre |
 | `test_manuel_ne_recopie_rien.py` | une valeur dont le code est la source : taille de fichier, nombre de pièces jointes, extensions, délai en jours, énumération de catégories |
 | `test_liens_api_du_manuel.py` | un lien `/api/…` vers une route qui n'est pas montée |
@@ -215,8 +245,10 @@ l'écran. Le manuel n'a aucun bloc dépliable (`lint:manuel-volume`).
 - [ ] Le geste décrit sous son nom à l'écran (`pages.ts`, `pages-roles.ts`, le composant)
 - [ ] Aucune valeur ni liste recopiée du code
 - [ ] README : la puce du module, si un module est ajouté, retiré ou renommé
-- [ ] Copié : `cp docs/manuel-utilisateur.html front/static/manuel-utilisateur.html`
-- [ ] `cd front && npm run lint:manuel-menus && npm run lint:manuel-profils && npm run lint:manuels`
-- [ ] `cd api && pytest tests/test_documentation.py tests/test_manuel_pdf.py tests/test_manuel_ne_recopie_rien.py tests/test_liens_api_du_manuel.py tests/test_carte_reglages.py -q`
+- [ ] Le même bloc traduit dans `docs/manuel-utilisateur.en.html`, puis
+      `cd front && node scripts/check-manuel-anglais.mjs --ecrire`
+- [ ] Copiés : `cp docs/manuel-utilisateur.html docs/manuel-utilisateur.en.html front/static/`
+- [ ] `cd front && npm run lint:manuel-menus && npm run lint:manuel-profils && npm run lint:manuels && npm run lint:manuel-anglais`
+- [ ] `cd api && pytest tests/test_documentation.py tests/test_manuel_pdf.py tests/test_manuel_pdf_anglais.py tests/test_manuel_ne_recopie_rien.py tests/test_liens_api_du_manuel.py tests/test_carte_reglages.py -q`
 - [ ] `git diff --stat` : aucun fichier réécrit en entier
 - [ ] Inclus dans le même commit que la fonctionnalité
