@@ -81,7 +81,7 @@
 	</div>
 	<p class="aide">
 		{$t(
-			'Ce choix vaut pour votre compte, sur tous vos appareils. Les textes rédigés par la copropriété restent dans leur langue.',
+			'Ce choix vaut pour votre compte, sur tous vos appareils. Les textes rédigés par la copropriété restent dans leur langue, sauf les consignes de l’arrivant quand le conseil syndical les a traduites.',
 		)}
 	</p>
 	{#if valeur === AUTOMATIQUE}
