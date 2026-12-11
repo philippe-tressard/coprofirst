@@ -96,7 +96,10 @@ def test_l_affaire_enregistree_sert_ce_que_son_apercu_disait(moteur):
     apercu = http.post("/lectures/apercu", json=saisie | {"statut": servie["statut"]}).json()
     assert servie["lecture"] == apercu["lecture"]
     with Session(moteur) as s:
-        assert lecture_du_ticket(s.get(Ticket, servie["id"])).model_dump() == servie["lecture"]
+        assert (
+            lecture_du_ticket(s.get(Ticket, servie["id"]), langue="fr").model_dump()
+            == servie["lecture"]
+        )
 
 
 def test_les_destinataires_par_etat_d_une_etude():

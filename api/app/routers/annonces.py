@@ -43,6 +43,7 @@ from app.utils.assiste_ia import (
 from app.utils.recuperer import ou_404
 from app.utils.noms import nom_affiche
 from app.utils.lecture_pastille.modele import Lecture
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.lecture_pastille.objets import lecture_du_ciblage
 from app.utils.nouveaute import est_nouveau
 from app.schemas_communaute import ReponseCommunauteRead
@@ -98,7 +99,9 @@ def _can_manage(annonce: PetiteAnnonce, user: Utilisateur) -> bool:
     return peut_commenter(annonce, user)
 
 
-def _enrich(annonce: PetiteAnnonce, user: Utilisateur, session: Session) -> dict:
+def _enrich(
+    annonce: PetiteAnnonce, user: Utilisateur, session: Session, langue: str = LANGUE_PAR_DEFAUT
+) -> dict:
     auteur = session.get(Utilisateur, annonce.auteur_id)
     reponses = _reponses_for(annonce.id, session, user)
     return {
@@ -145,7 +148,7 @@ def _enrich(annonce: PetiteAnnonce, user: Utilisateur, session: Session) -> dict
         #  réécriture de l'annonce d'un voisin.
         "peut_modifier": est_auteur(annonce, user),
         #  Qui la lit — la pastille, servie (#2633).
-        "lecture": lecture_du_ciblage(annonce),
+        "lecture": lecture_du_ciblage(annonce, langue=langue),
         #  La corbeille : la règle même de la route qui supprime.
         "peut_supprimer": _can_manage(annonce, user),
     }
@@ -252,6 +255,7 @@ def list_annonces(
     categorie: Optional[str] = None,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(lecteur_du_compte),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     exiger_acces(user)
     #  ⚠️ Plus aucun filtre sur l'état : les annonces archivées sont RENDUES,
@@ -272,7 +276,8 @@ def list_annonces(
         annonces = [a for a in annonces if a.type_annonce == type_annonce]
     if categorie:
         annonces = [a for a in annonces if a.categorie == categorie]
-    return [_enrich(a, user, session) for a in annonces]
+    langue = langue_de_la_requete(request)
+    return [_enrich(a, user, session, langue) for a in annonces]
 
 
 @router.post("", response_model=AnnonceRead)
@@ -280,6 +285,7 @@ def create_annonce(
     data: AnnonceCreate,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     exiger_acces(user)
     annonce = PetiteAnnonce(
@@ -304,7 +310,7 @@ def create_annonce(
     session.add(annonce)
     session.commit()
     session.refresh(annonce)
-    return _enrich(annonce, user, session)
+    return _enrich(annonce, user, session, langue_de_la_requete(request))
 
 
 @router.patch("/{annonce_id}", response_model=AnnonceRead)
@@ -313,6 +319,7 @@ def update_annonce(
     data: AnnonceUpdate,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     exiger_acces(user)
     annonce = exiger_objet_autorise(
@@ -346,7 +353,7 @@ def update_annonce(
     session.add(annonce)
     session.commit()
     session.refresh(annonce)
-    return _enrich(annonce, user, session)
+    return _enrich(annonce, user, session, langue_de_la_requete(request))
 
 
 @router.patch("/{annonce_id}/statut")

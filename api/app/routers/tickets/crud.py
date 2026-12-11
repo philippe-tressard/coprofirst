@@ -5,7 +5,9 @@ Extrait de `tickets.py` le 08/08/2026. Voir `__init__.py` pour la règle de déc
 
 import json
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+
+from app.utils.langue import langue_de_la_requete
 from sqlmodel import Session, select
 from app.utils.affaires_liees import poser_liens, supprimer_liens_de
 from app.utils.intervenant import appliquer_intervenant
@@ -77,6 +79,7 @@ router = APIRouter(prefix="/tickets", tags=["tickets"])
 def list_tickets(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     #  🔴 UNE SEULE RÈGLE DE VISIBILITÉ, ET ELLE EST EN PYTHON (#710, 02/09/2026).
     #
@@ -106,7 +109,7 @@ def list_tickets(
     #  restent filtrés par ce lecteur — un lien ne révèle rien (#1342).
     groupe = lecture_groupee(session, tickets)
     return [
-        ticket_read(ticket, session, user, groupe=groupe)
+        ticket_read(ticket, session, user, groupe=groupe, langue=langue_de_la_requete(request))
         for ticket in tickets
         if ticket_visible(ticket, user)
     ]
@@ -118,6 +121,7 @@ def create_ticket(
     background_tasks: BackgroundTasks,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     exiger_non_externe(user, "créer de tickets")
 
@@ -230,7 +234,7 @@ def create_ticket(
             externe=body.email_externe,
             affiche=bool(body.annonce_hall),
         )
-        return ticket_read(ticket, session, user)
+        return ticket_read(ticket, session, user, langue=langue_de_la_requete(request))
 
     #  ⚠️ APRÈS `appliquer_options` : c'est elle qui pose `priorite`.
     #
@@ -309,7 +313,7 @@ def create_ticket(
             fichiers_urls=parse_photos(ticket.fichiers_urls),
         )
 
-    return ticket_read(ticket, session, user)
+    return ticket_read(ticket, session, user, langue=langue_de_la_requete(request))
 
 
 @router.get("/{ticket_id}", response_model=TicketRead)
@@ -317,9 +321,10 @@ def get_ticket(
     ticket_id: int,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     ticket = exiger_objet_autorise(session, Ticket, ticket_id, "Ticket", user, ticket_visible)
-    return ticket_read(ticket, session, user)
+    return ticket_read(ticket, session, user, langue=langue_de_la_requete(request))
 
 
 @router.delete("/{ticket_id}", status_code=204)

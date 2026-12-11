@@ -83,7 +83,7 @@ def collecter(ctx: ContexteFlux) -> list[FluxItem]:
                     "photos_urls": parse_photos(t.photos_urls),
                     "perimetre_codes": perimetres_de(t),
                     #  La même ligne que la carte d'affaire (27/09/2026).
-                    "affaire": pastilles_affaire(t),
+                    "affaire": pastilles_affaire(t, ctx.langue),
                 },
             )
         )

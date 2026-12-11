@@ -138,8 +138,14 @@ def langue_des_envois(destinataire: Utilisateur | None) -> str:
     return choix if choix in LANGUES else LANGUE_PAR_DEFAUT
 
 
-def langue_de_la_requete(request: Request) -> str:
-    """La langue des réponses à cette requête : celle du compte retenu, sinon de l'appareil."""
+def langue_de_la_requete(request: Request | None) -> str:
+    """La langue des réponses à cette requête : celle du compte retenu, sinon de l'appareil.
+
+    `None` : une route appelée comme une fonction, hors de toute requête (les tests) — le
+    français. FastAPI injecte toujours la requête d'un appel HTTP (#3349).
+    """
+    if request is None:
+        return LANGUE_PAR_DEFAUT
     return langue_des_reponses(
         getattr(request.state, "langue_du_compte", None),
         request.headers.get("accept-language"),
