@@ -264,12 +264,11 @@ h3 { font-size: 17px; }
 /*  La taille vient du document (`--taille-nom` sur `.content`, `fiche_arrivant_noms`) :
     UNE pour le conseil et le syndic, la plus grande où chaque nom tient sur une ligne,
     photo comprise (#3151). `.long` : un nom qui ne tient pas même au plancher passe à
-    la ligne plutôt que d'être coupé. `--taille-nom-page` la recalcule à la largeur où
-    le navigateur imprime (Safari en donne moins que la feuille A4 : les noms y étaient
-    coupés, 11/12/2026) ; sans elle, la taille décidée pour la feuille. */
+    la ligne plutôt que d'être coupé. Le navigateur la recalcule à la largeur où il
+    imprime (Safari en donne moins que la feuille A4 : les noms y étaient coupés,
+    11/12/2026) : `fiche_arrivant_noms.feuille_des_navigateurs`. */
 .membre-nom {
-  font-size: var(--taille-nom, 14.5px);
-  font-size: var(--taille-nom-page, var(--taille-nom, 14.5px)); font-weight: 700; line-height: 1.2;
+  font-size: var(--taille-nom, 14.5px); font-weight: 700; line-height: 1.2;
   color: var(--navy); white-space: nowrap; letter-spacing: -.01em;
   display: flex; align-items: center; gap: """
     + _px(PHOTO_ECART_PX)

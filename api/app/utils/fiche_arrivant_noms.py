@@ -140,3 +140,17 @@ def taille_selon_la_page(noms: list[tuple[str, Place]], taille: float) -> str:
         else:
             termes.append(f"{PLANCHER * 100 / LARGEUR_CONTENU_PX:.5f}cqi")
     return f"min({', '.join(dict.fromkeys(termes))})"
+
+
+#: Le `media` de la feuille des navigateurs : vrai partout pour un navigateur, à
+#: l'écran comme à l'impression ; WeasyPrint ne lit que des types de média et écarte
+#: la feuille sans un mot (`evaluate_media_query`). Il ne connaît ni `cqi` ni les
+#: conteneurs : la même règle dans la feuille principale, ou portée par une variable,
+#: le faisait échouer (`KeyError` au rendu, 11/12/2026) ou se plaindre au journal
+#: (`@container`, `@supports`). 🔒 `test_documents_pdf.py` rend la fiche et lit le journal.
+MEDIA_NAVIGATEURS = "all and (min-width: 0px)"
+
+
+def feuille_des_navigateurs(taille_page: str) -> str:
+    """La taille des noms à la largeur réelle du contenu, pour le navigateur seul."""
+    return f'<style media="{MEDIA_NAVIGATEURS}">.membre-nom {{ font-size: {taille_page}; }}</style>'

@@ -312,6 +312,11 @@ def test_un_nom_trop_long_ne_donne_que_le_plancher_a_l_echelle():
 
 def test_la_fiche_porte_la_taille_de_la_page_et_la_feuille_la_lit():
     fiche = _fiche([_membre("Paul", "Fictif", b) for b in (1, 2, 3, 4)])
-    assert re.search(r"--taille-nom-page: min\(", fiche)
-    assert "var(--taille-nom-page, var(--taille-nom, 14.5px))" in CSS
+    feuille = re.search(
+        r'<style media="([^"]*)">\.membre-nom \{ font-size: (min\([^;]*\)); \}', fiche
+    )
+    assert feuille, "la taille des noms à la largeur de la page n'est plus dans la fiche"
+    assert feuille[1] == noms.MEDIA_NAVIGATEURS
+    #  WeasyPrint écarte la feuille : son `media` n'est pas un simple type de média.
+    assert feuille[1] not in ("all", "print", "screen")
     assert re.search(r"\.content \{[^}]*container-type: inline-size", CSS)

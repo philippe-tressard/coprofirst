@@ -408,6 +408,7 @@ def generer_fiche_arrivant(
 <style>
 {police_lisible_css()}{CSS}
 </style>
+{noms.feuille_des_navigateurs(taille_page)}
 </head>
 <body>
 <div class="page">
@@ -419,7 +420,7 @@ def generer_fiche_arrivant(
     </div>
     <div class="header-site">{escape(adresse)}</div>
   </div>
-  <div class="content" style="--taille-nom: {taille:g}px; --taille-nom-page: {taille_page}">
+  <div class="content" style="--taille-nom: {taille:g}px">
     <div class="intro">
       <div>
         <h2>{dire("Bonjour et bienvenue&nbsp;!", langue)}</h2>
