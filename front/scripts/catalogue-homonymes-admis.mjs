@@ -18,6 +18,10 @@ const NOM_ET_VERBE = 'nom et verbe';
 const A_TRANCHER = 'à trancher, #3362';
 
 export const HOMONYMES_ADMIS = {
+	//  Le vocabulaire de la pastille de lecture (#3349) : l'intitulé court d'un public.
+	'Owner-occupiers': FORME_COURTE, // ["Copropriétaires occupants","Occupants"]
+	Landlords: FORME_COURTE, // ["Bailleurs","Copro-bailleurs"]
+	'Letting agents': FORME_COURTE, // ["Bailleurs","Bailleurs (mandataires)"]
 	'Sign out': NOM_ET_VERBE, // ["Déconnexion","Se déconnecter"]
 	'Sign in': NOM_ET_VERBE, // ["Connexion","Se connecter"]
 	'Resident co-owner': FORME_COURTE, // ["Copro. résident","Copropriétaire résident"]
@@ -80,7 +84,7 @@ export const HOMONYMES_ADMIS = {
 	Refresh: SYNONYMES, // ["Actualiser","Rafraîchir"]
 	Flat: FORME_COURTE, // ["Appartement","Appt."]
 	'Units import': FORME_COURTE, // ["Import Lots","Lots import"]
-	'The check could not run: {erreur}': TYPOGRAPHIE, // ["La vérification n’a pas pu s’exécuter : {erreur}","Le contrôle n’a pas pu s’exécuter : {erreur}"]
+	'The check could not run: {erreur}': TYPOGRAPHIE, // ["La vérification n’a pas pu s’exécuter : {erreur}","Le contrôle n’a pas pu s’exécuter : {erreur}"]
 	Link: NOM_ET_VERBE, // ["Lien","Rattacher"]
 	Order: A_TRANCHER, // ["Commande","Ordre"]
 	Size: SYNONYMES, // ["Format","Taille"]

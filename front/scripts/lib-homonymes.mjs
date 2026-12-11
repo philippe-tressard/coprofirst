@@ -22,11 +22,14 @@ const normaliser = (s) =>
 		.trim()
 		.toLowerCase();
 
+/** Les articles et pronoms qui s'accordent (« ne le lit », « ne la lit »). */
+const ARTICLES = new Set(['le', 'la', 'les']);
+
 /** La racine d'accord : chaque mot sans sa marque de genre ou de nombre. */
 const racine = (s) =>
 	normaliser(s)
 		.split(' ')
-		.map((m) => m.replace(/[es]+$/, ''))
+		.map((m) => (ARTICLES.has(m) ? 'le' : m.replace(/[es]+$/, '')))
 		.join(' ');
 
 /** Les paires (français, anglais) du catalogue de l'API : tables de textes ou {fr, en}. */
