@@ -28,7 +28,8 @@ from app.utils.fiche_arrivant_css import (
     PHOTO_ECART_PX,
     PHOTO_PX,
     QR_PX,
-    place_nom,
+    Place,
+    place_lineaire,
 )
 from app.utils.liens import adresse_lisible
 from app.utils.palettes import recolorer
@@ -72,7 +73,7 @@ class _Carte(NamedTuple):
     et sert à la mesure comme au rendu (#3151)."""
 
     membre: dict
-    place: float  #: la largeur laissée au texte du nom, en px
+    place: Place  #: la largeur laissée au texte du nom, selon celle de la page
     photo_html: str = ""
 
 
@@ -80,17 +81,20 @@ def _texte_du_nom(m: dict) -> str:
     return noms.nom_complet(m.get("genre", ""), m.get("prenom", ""), m.get("nom", ""))
 
 
-def _taille_des_noms(*rangees: list[_Carte]) -> float:
+def _taille_des_noms(*rangees: list[_Carte]) -> tuple[float, str]:
     """UNE taille pour tous les noms du document, conseil et syndic (#3151) : la plus
-    grande où chacun tient dans sa place, photo comprise (`fiche_arrivant_noms`)."""
-    return noms.taille_commune([(_texte_du_nom(c.membre), c.place) for r in rangees for c in r])
+    grande où chacun tient dans sa place, photo comprise (`fiche_arrivant_noms`) — sur
+    la feuille A4, puis en CSS à la largeur où le navigateur imprime."""
+    places = [(_texte_du_nom(c.membre), c.place) for r in rangees for c in r]
+    taille = noms.taille_commune([(texte, place.nominale) for texte, place in places])
+    return taille, noms.taille_selon_la_page(places, taille)
 
 
 def _nom(carte: _Carte, taille: float) -> str:
     """Le nom d'une personne, en entier, sur UNE ligne s'il tient. Échappé ici."""
     m = carte.membre
     pose = noms.poser(
-        m.get("genre", ""), m.get("prenom", ""), m.get("nom", ""), taille, carte.place
+        m.get("genre", ""), m.get("prenom", ""), m.get("nom", ""), taille, carte.place.nominale
     )
     classe = "membre-nom" if pose.tient else "membre-nom long"
     return f'<div class="{classe}">{carte.photo_html}{escape(pose.texte)}</div>'
@@ -104,7 +108,7 @@ def _cartes_du_conseil(membres: list[dict]) -> tuple[int, list[_Carte]]:
     """(colonnes, cartes) du conseil : quatre colonnes au plus, au-delà les bâtiments
     passent à la ligne."""
     colonnes = min(len({m.get("batiment_id") for m in membres}), 4)
-    place = place_nom(colonnes, ecart=ECART_CARTES_PX)
+    place = place_lineaire(colonnes, ecart=ECART_CARTES_PX)
     cartes = []
     for m in membres:
         #  La photo du gestionnaire du site, devant son nom ; les pastilles
@@ -113,7 +117,7 @@ def _cartes_du_conseil(membres: list[dict]) -> tuple[int, list[_Carte]]:
         uri = _photo_data_uri(m.get("photo_url")) if m.get("est_gestionnaire_site") else None
         if uri:
             photo = f'<img class="membre-photo" src="{uri}" alt="">'
-            cartes.append(_Carte(m, place - PHOTO_PX - PHOTO_ECART_PX, photo))
+            cartes.append(_Carte(m, place.moins(PHOTO_PX + PHOTO_ECART_PX), photo))
         else:
             cartes.append(_Carte(m, place))
     return colonnes, cartes
@@ -261,7 +265,7 @@ def _cartes_du_syndic(syndic_data: dict, langue: str) -> tuple[int, str, list[_C
         else ""
     )
     colonnes = max(1, min(len(membres), 3))
-    place = place_nom(
+    place = place_lineaire(
         colonnes, ecart=ECART_SYNDIC_PX, reserve=QR_PX + ECART_SYNDIC_PX if qr_html else 0.0
     )
     return colonnes, qr_html, [_Carte(m, place) for m in membres]
@@ -377,7 +381,7 @@ def generer_fiche_arrivant(
     colonnes_cs, conseil = _cartes_du_conseil(_civilites(cs_data.get("membres", []), langue))
     syndic_data = {**syndic_data, "membres": _civilites(syndic_data.get("membres", []), langue)}
     colonnes_sy, qr_syndic, syndic = _cartes_du_syndic(syndic_data, langue)
-    taille = _taille_des_noms(conseil, syndic)
+    taille, taille_page = _taille_des_noms(conseil, syndic)
     wa_svg = icone_svg("whatsapp")
 
     wa_qr_html = (
@@ -415,7 +419,7 @@ def generer_fiche_arrivant(
     </div>
     <div class="header-site">{escape(adresse)}</div>
   </div>
-  <div class="content" style="--taille-nom: {taille:g}px">
+  <div class="content" style="--taille-nom: {taille:g}px; --taille-nom-page: {taille_page}">
     <div class="intro">
       <div>
         <h2>{dire("Bonjour et bienvenue&nbsp;!", langue)}</h2>

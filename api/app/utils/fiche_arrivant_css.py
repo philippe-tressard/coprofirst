@@ -45,10 +45,14 @@ ne contraste qu'à 2,6:1.
 
 🔴 Le document se lit dans le NAVIGATEUR, qui l'imprime lui-même (le PDF n'existe
 que dans les tests) : une retouche se juge à l'impression de Chromium en A4, jamais
-à l'écran.
+à l'écran — et Safari imprime plus étroit que la feuille (≈ 700 px de contenu au lieu
+de 748, mesuré le 11/12/2026 sur une impression réelle) : ce qui se décide en px pour
+la feuille doit le supporter.
 """
 
 from __future__ import annotations
+
+from typing import NamedTuple
 
 from app.utils.pdf_theme import (
     FONT_LISIBLE,
@@ -64,6 +68,9 @@ _PX_PAR_MM = 96 / 25.4
 #: La largeur imprimable : A4 moins les marges latérales de `regle_page` (6 mm).
 _LARGEUR_UTILE_PX = (210 - 2 * 6) * _PX_PAR_MM
 CONTENU_X_PX = 16  #: le retrait latéral de `.content`
+#: La largeur du contenu de `.content` sur une feuille A4 aux marges de `regle_page` :
+#: celle où la taille des noms se décide. Le navigateur qui imprime peut en donner moins.
+LARGEUR_CONTENU_PX = _LARGEUR_UTILE_PX - 2 * CONTENU_X_PX
 ECART_CARTES_PX = 6  #: l'écart entre deux cartes de bâtiment
 ECART_SYNDIC_PX = 7  #: l'écart entre deux contacts du syndic, et avant son QR
 BORD_CARTE_PX = 1.5  #: le filet d'une carte
@@ -73,15 +80,40 @@ PHOTO_PX = 20  #: la photo posée devant un nom
 PHOTO_ECART_PX = 5
 
 
-def place_nom(colonnes: int, *, ecart: float, reserve: float = 0.0) -> float:
-    """La largeur qu'un nom peut occuper dans une carte d'une grille de `colonnes`. PURE.
+class Place(NamedTuple):
+    """La place d'un nom selon la largeur `C` du contenu de la page : `pente × C + origine`.
+
+    Les cartes partagent la largeur, les filets, retraits, écarts et la photo sont fixes :
+    la place est une droite de `C`, ce qui permet à la feuille de la recalculer à la
+    largeur où le navigateur imprime vraiment (`100cqi`, `fiche_arrivant_noms`)."""
+
+    pente: float
+    origine: float  #: en px
+
+    def a(self, contenu: float) -> float:
+        return self.pente * contenu + self.origine
+
+    @property
+    def nominale(self) -> float:
+        return self.a(LARGEUR_CONTENU_PX)
+
+    def moins(self, px: float) -> Place:
+        return Place(self.pente, self.origine - px)
+
+
+def place_lineaire(colonnes: int, *, ecart: float, reserve: float = 0.0) -> Place:
+    """La place d'un nom dans une carte d'une grille de `colonnes`, selon la page. PURE.
 
     `reserve` : ce que la rangée donne à autre chose (le QR de l'extranet du syndic).
     """
     colonnes = max(1, colonnes)
-    rangee = _LARGEUR_UTILE_PX - 2 * CONTENU_X_PX - reserve
-    carte = (rangee - ecart * (colonnes - 1)) / colonnes
-    return carte - 2 * BORD_CARTE_PX - 2 * CORPS_CARTE_X_PX
+    fixe = (reserve + ecart * (colonnes - 1)) / colonnes + 2 * BORD_CARTE_PX + 2 * CORPS_CARTE_X_PX
+    return Place(1 / colonnes, -fixe)
+
+
+def place_nom(colonnes: int, *, ecart: float, reserve: float = 0.0) -> float:
+    """La largeur qu'un nom peut occuper dans une carte, sur la feuille A4. PURE."""
+    return place_lineaire(colonnes, ecart=ecart, reserve=reserve).nominale
 
 
 def _px(valeur: float) -> str:
@@ -153,6 +185,8 @@ body {
   padding: 9px """
     + _px(CONTENU_X_PX)
     + """ 4px; flex: 1; display: flex; flex-direction: column; gap: 5px;
+  /* La largeur où le navigateur pose vraiment le contenu, lue par la taille des noms. */
+  container-type: inline-size;
 }
 /*  L'air avant le conseil, le syndic et les consignes (#3151) : la place que la page
     laisse libre se partage en parts égales devant chaque section, au lieu de dormir
@@ -230,9 +264,12 @@ h3 { font-size: 17px; }
 /*  La taille vient du document (`--taille-nom` sur `.content`, `fiche_arrivant_noms`) :
     UNE pour le conseil et le syndic, la plus grande où chaque nom tient sur une ligne,
     photo comprise (#3151). `.long` : un nom qui ne tient pas même au plancher passe à
-    la ligne plutôt que d'être coupé. */
+    la ligne plutôt que d'être coupé. `--taille-nom-page` la recalcule à la largeur où
+    le navigateur imprime (Safari en donne moins que la feuille A4 : les noms y étaient
+    coupés, 11/12/2026) ; sans elle, la taille décidée pour la feuille. */
 .membre-nom {
-  font-size: var(--taille-nom, 14.5px); font-weight: 700; line-height: 1.2;
+  font-size: var(--taille-nom, 14.5px);
+  font-size: var(--taille-nom-page, var(--taille-nom, 14.5px)); font-weight: 700; line-height: 1.2;
   color: var(--navy); white-space: nowrap; letter-spacing: -.01em;
   display: flex; align-items: center; gap: """
     + _px(PHOTO_ECART_PX)
@@ -272,15 +309,7 @@ h3 { font-size: 17px; }
 
 /* ── Consignes : une rubrique par bande, en pleine largeur ── */
 .rappel { font-size: 12.5px; color: var(--muted); margin-bottom: 2px; }
-.regle {
-  display: grid; grid-template-columns: 40px 1fr; gap: 11px;
-  padding: 4px 0; border-top: 1.5px solid var(--clair); page-break-inside: avoid;
-}
-.regle.sans-pictogramme { grid-template-columns: 1fr; }
-.regle-pictogramme {
-  width: 40px; height: 40px; border-radius: 11px; background: var(--clair);
-  font-size: 21px; text-align: center; line-height: 40px;
-}
+.regle { padding: 4px 0; border-top: 1.5px solid var(--clair); page-break-inside: avoid; }
 .regle-titre {
   font-size: 16.5px; font-weight: 700; color: var(--navy); margin-bottom: 3px;
   display: flex; align-items: center; gap: 7px;

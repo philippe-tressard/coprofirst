@@ -154,14 +154,18 @@ def test_le_titre_se_decoupe_sans_rien_perdre(titre, attendu):
 def test_chaque_ligne_saisie_devient_une_puce():
     fiche = _fiche([("📦 1. Arrivée", "Première ligne\n\nDeuxième <strong>ligne</strong>")])
     assert "<li>Première ligne</li><li>Deuxième <strong>ligne</strong></li>" in fiche
-    assert '<div class="regle-pictogramme">📦</div>' in fiche
-    assert '<span class="regle-numero">1</span>Arrivée' in fiche
+    assert '<div class="regle-titre"><span class="regle-numero">1</span>Arrivée' in fiche
 
 
-def test_un_titre_sans_pictogramme_n_affiche_pas_de_case_vide():
-    fiche = _fiche([("Stationnement", "Une ligne")])
-    assert 'class="regle sans-pictogramme"' in fiche
-    assert "regle-pictogramme" not in fiche.split("<body>")[1]
+def test_le_pictogramme_d_une_rubrique_ne_s_imprime_pas():
+    """11/12/2026 : sa colonne prenait la largeur dont les consignes avaient besoin pour
+    tenir sur une feuille. Ni case, ni emoji resté en tête du titre."""
+    corps = _fiche([("📦 1. Arrivée", "Une ligne"), ("Stationnement", "Une ligne")]).split(
+        "<body>"
+    )[1]
+    assert "regle-pictogramme" not in corps
+    assert "📦" not in corps
+    assert '<div class="regle-titre">Stationnement</div>' in corps
 
 
 def test_l_air_avant_les_sections_ne_prend_que_la_place_libre():

@@ -20,7 +20,15 @@ import pytest
 
 from app.utils import fiche_arrivant_noms as noms
 from app.utils.fiche_arrivant import generer_fiche_arrivant
-from app.utils.fiche_arrivant_css import ECART_CARTES_PX, PHOTO_ECART_PX, PHOTO_PX, place_nom
+from app.utils.fiche_arrivant_css import (
+    CSS,
+    ECART_CARTES_PX,
+    LARGEUR_CONTENU_PX,
+    PHOTO_ECART_PX,
+    PHOTO_PX,
+    place_lineaire,
+    place_nom,
+)
 
 PLACE_4 = place_nom(4, ecart=ECART_CARTES_PX)
 
@@ -243,3 +251,67 @@ def test_le_conseil_et_le_syndic_ont_une_seule_taille_de_nom(monkeypatch):
     (taille,) = tailles
     place_photo = PLACE_4 - PHOTO_PX - PHOTO_ECART_PX
     assert noms.largeur("M. Christine EXEMPLE", taille) <= place_photo - 1, "la photo est oubliée"
+
+
+# ── À la largeur où le navigateur imprime (11/12/2026) ────────────────────────
+#
+#  Safari imprime plus étroit que la feuille A4 : les noms qui tenaient juste y
+#  étaient coupés par le bord de leur carte. La taille suit la largeur réelle du
+#  contenu ; ces tests évaluent l'expression CSS comme le navigateur le ferait.
+
+
+def _evaluer(expression: str, contenu: float) -> float:
+    """La valeur en px de `min(...)` de `taille_selon_la_page` pour un contenu donné."""
+    assert expression.startswith("min(") and expression.endswith(")")
+    valeurs = []
+    for terme in re.split(r",\s*(?![^()]*\))", expression[4:-1]):
+        m = re.fullmatch(r"calc\(([\d.]+)cqi - ([\d.]+)px\)", terme)
+        if m:
+            valeurs.append(float(m[1]) * contenu / 100 - float(m[2]))
+        elif terme.endswith("cqi"):
+            valeurs.append(float(terme[:-3]) * contenu / 100)
+        else:
+            assert terme.endswith("px"), terme
+            valeurs.append(float(terme[:-2]))
+    return min(valeurs)
+
+
+_NOMS_PAGE = [
+    ("M. Paul FICTIF", place_lineaire(4, ecart=ECART_CARTES_PX)),
+    ("Mme Christine EXEMPLE", place_lineaire(4, ecart=ECART_CARTES_PX)),
+    (
+        "M. Paul TÉMOIN",
+        place_lineaire(4, ecart=ECART_CARTES_PX).moins(PHOTO_PX + PHOTO_ECART_PX),
+    ),
+]
+
+
+def test_sur_la_feuille_la_taille_de_la_page_est_celle_decidee():
+    taille = noms.taille_commune([(t, p.nominale) for t, p in _NOMS_PAGE])
+    css = noms.taille_selon_la_page(_NOMS_PAGE, taille)
+    assert taille <= _evaluer(css, LARGEUR_CONTENU_PX) <= taille + 0.1
+
+
+@pytest.mark.parametrize("rapport", [1.0, 0.94, 0.9, 0.8])
+def test_plus_etroit_chaque_nom_qui_tenait_tient_encore(rapport):
+    taille = noms.taille_commune([(t, p.nominale) for t, p in _NOMS_PAGE])
+    contenu = LARGEUR_CONTENU_PX * rapport
+    page = _evaluer(noms.taille_selon_la_page(_NOMS_PAGE, taille), contenu)
+    assert all(noms.largeur(t, taille) < p.nominale - 1 for t, p in _NOMS_PAGE), (
+        "un nom du témoin ne tient plus sur la feuille : le test ne mesure plus rien"
+    )
+    for texte, place in _NOMS_PAGE:
+        assert noms.largeur(texte, page) <= place.a(contenu), f"{texte} coupé à {rapport:.0%}"
+
+
+def test_un_nom_trop_long_ne_donne_que_le_plancher_a_l_echelle():
+    long = [("Mme Anne DE LA FONTAINE-TÉMOIN-EXEMPLAIRE", place_lineaire(4, ecart=6))]
+    css = noms.taille_selon_la_page(long, noms.PLANCHER)
+    assert _evaluer(css, LARGEUR_CONTENU_PX) == pytest.approx(noms.PLANCHER, abs=0.01)
+
+
+def test_la_fiche_porte_la_taille_de_la_page_et_la_feuille_la_lit():
+    fiche = _fiche([_membre("Paul", "Fictif", b) for b in (1, 2, 3, 4)])
+    assert re.search(r"--taille-nom-page: min\(", fiche)
+    assert "var(--taille-nom-page, var(--taille-nom, 14.5px))" in CSS
+    assert re.search(r"\.content \{[^}]*container-type: inline-size", CSS)
