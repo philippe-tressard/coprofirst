@@ -17,8 +17,8 @@ export const RESIDENCE: Record<string, string> = {
 	'Desservi par {lieux}': 'Served by {lieux}',
 	'Voir sa colonne dans le tableau des charges ↑': 'See its column in the service charges table ↑',
 	"Signaler la réponse de l'assistant au conseil syndical":
-		"Report the assistant's answer to the co-owners' council",
-	"Signaler la réponse de l'assistant": "Report the assistant's answer",
+		"Report an issue with the assistant's answer to the co-owners' council",
+	"Signaler la réponse de l'assistant": "Report an issue with the assistant's answer",
 	'Publier dans la FAQ': 'Publish to the FAQ',
 	'Supprimer la question': 'Delete the question',
 	'Supprimer la question et sa réponse': 'Delete the question and its answer',

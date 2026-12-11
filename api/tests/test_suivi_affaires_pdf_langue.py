@@ -110,7 +110,7 @@ def test_le_rapport_anglais_traduit_ses_textes_et_garde_ceux_de_la_copropriete()
         "Category",
         "Scope:",
         "120 d",
-        "Breakdown",
+        "Fault",
     ):
         assert texte in html, texte
     #  Ce que la copropriété a écrit reste dans sa langue.
@@ -190,5 +190,5 @@ def test_un_nom_de_batiment_n_est_jamais_traduit():
     html = repartition_html("T", barres, "en")
     assert '<td class="nom">Panne</td>' in html
     assert '<td class="nom">Several blocks</td>' in html
-    assert ">Breakdown</span>" in html  # la catégorie, dans la légende
+    assert ">Fault</span>" in html  # la catégorie, dans la légende
     assert ">Panne</span>" in html  # le bâtiment, dans la légende

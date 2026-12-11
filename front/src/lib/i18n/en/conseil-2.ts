@@ -22,17 +22,17 @@ export const CONSEIL_2: Record<string, string> = {
 	'le message sera mis en page en {format}.': 'the message will be laid out in {format}.',
 	'Prévu : {format}': 'Planned: {format}',
 	'photo seule, ajustée à la zone sous le titre.':
-		'photo only, fitted to the area below the title.',
+		'photo only, fitted to the area below the heading.',
 	'{n} caractère': '{n} character',
 	'{n} caractères': '{n} characters',
-	'titre et message': 'title and message',
+	'titre et message': 'heading and message',
 	"Imprimé sur l'affiche : il dit où elle doit être posée.":
 		'Printed on the notice: it says where it must be put up.',
 	"Rédigez l'annonce telle qu'elle sera affichée…": 'Write the notice as it will be displayed…',
 	"Des photos, {max} au maximum, entières (jamais rognées). Avec une description, elles se placent en pied d'affiche et le texte reste l'élément central ; sans description, elles occupent toute la zone sous le titre. Une affiche avec photo ne descend jamais sous l'{format}.":
-		'Photos, {max} at most, shown whole (never cropped). With a description, they sit at the foot of the notice and the text remains the central element; without a description, they fill the whole area below the title. A notice with a photo never goes below {format}.',
+		'Photos, {max} at most, shown whole (never cropped). With a description, they sit at the foot of the notice and the text remains the central element; without a description, they fill the whole area below the heading. A notice with a photo never goes below {format}.',
 	"Le groupe reçoit le titre, le message et un lien vers l'actualité d'origine — jamais le PDF.":
-		'The group receives the title, the message and a link to the original news item — never the PDF.',
+		'The group receives the heading, the message and a link to the original news item — never the PDF.',
 	"L'affiche est générée dans tous les cas et reste téléchargeable depuis l'historique. Le conseil syndical reçoit le PDF en pièce jointe, pour impression":
 		"The notice is generated in all cases and remains downloadable from the history. The co-owners' council receives the PDF as an attachment, for printing",
 	'et seuls les conseillers du périmètre visé sont prévenus.':
@@ -83,7 +83,7 @@ export const CONSEIL_2: Record<string, string> = {
 	Archives: 'Archive',
 	"Aperçu de l'annonce": 'Notice preview',
 	'Renseignez le titre et le message, puis cliquez sur':
-		'Fill in the title and message, then click',
+		'Fill in the heading and message, then click',
 	"pour voir l'affiche telle qu'elle sortira de l'imprimante.":
 		'to see the notice as it will come out of the printer.',
 	'(sans objet)': '(no subject)',

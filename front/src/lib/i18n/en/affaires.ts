@@ -14,7 +14,8 @@ export const AFFAIRES: Record<string, string> = {
 	'Laisser ainsi': 'Leave as is',
 	'Entrée supprimée': 'Entry deleted',
 	'Suppression effectuée': 'Deleted',
-	'Signaler cette affaire au conseil syndical': "Report this case to the co-owners' council",
+	'Signaler cette affaire au conseil syndical':
+		"Report an issue with this case to the co-owners' council",
 	'Le conseil syndical et le syndic seront notifiés immédiatement. En cas de danger immédiat, composez le':
 		"The co-owners' council and the managing agent will be notified immediately. In case of immediate danger, call",
 	'15 (SAMU), 17 (Police) ou 18 (Pompiers)': '15 (ambulance), 17 (police) or 18 (fire brigade)',
@@ -158,7 +159,7 @@ export const AFFAIRES: Record<string, string> = {
 	'{objet} {numero} créée': '{objet} {numero} created',
 	'Erreur lors de l’enregistrement': 'Error while saving',
 	'Erreur lors de la création': 'Error while creating',
-	'Ex : Ascenseur bâtiment A en panne': 'E.g.: Lift in block A out of order',
+	'Ex : Ascenseur bâtiment A en panne': 'E.g.: Fault on the block A lift',
 	'Historique des demandes ({n})': 'Request history ({n})',
 	Date: 'Date',
 	'Changement demandé': 'Change requested',

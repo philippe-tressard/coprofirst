@@ -108,7 +108,7 @@ export const COMMUN: Record<string, string> = {
 	'Seul le conseil syndical le voit. La notification du conseil à la création, elle, ne dépend pas de cette case.':
 		"Only the co-owners' council sees it. The co-owners' council's notification on creation does not depend on this box.",
 	'Signalée par un bord rouge sur la carte.': 'Marked by a red edge on the card.',
-	'Signaler au conseil syndical': "Report to the co-owners' council",
+	'Signaler au conseil syndical': "Report an issue to the co-owners' council",
 	Sondage: 'Poll',
 	'Sondage clos': 'Closed poll',
 	'sous contrat': 'under contract',

@@ -66,7 +66,8 @@ export const SYNTHESE: Record<string, string> = {
 		'The entry of {date} disappears from the thread. The case status does not change.',
 	'Aucune avancée pour l’instant': 'No progress yet',
 	'le fil n’a que des échanges.': 'the thread only has exchanges.',
-	'Signaler cette suite au conseil syndical': "Report this follow-up to the co-owners' council",
+	'Signaler cette suite au conseil syndical':
+		"Report an issue with this follow-up to the co-owners' council",
 	'Modifier cette entrée': 'Edit this entry',
 	'Statut :': 'Status:',
 	Aucun: 'None',
@@ -168,7 +169,7 @@ export const SYNTHESE: Record<string, string> = {
 	Inconnu: 'Unknown',
 	'À savoir': 'Good to know',
 	Information: 'Information',
-	Panne: 'Breakdown',
+	Panne: 'Fault',
 	'Nuisance & propreté': 'Nuisance & cleanliness',
 	'Accès & accueil': 'Access & reception',
 	'Espaces verts': 'Green spaces',
