@@ -20,7 +20,7 @@
 	import { auth as authApi } from '#lib/api/index.ts';
 	import { currentUser } from '#lib/stores/auth.ts';
 	import { tenter } from '#lib/erreurs.ts';
-	import { estLangue, langue, t } from '#lib/i18n/index.ts';
+	import { LANGUES, LANGUES_AFFICHEES, estLangue, langue, t } from '#lib/i18n/index.ts';
 
 	/** La pastille de qui laisse l'appareil décider : le compte n'enregistre aucune langue. */
 	const AUTOMATIQUE = 'auto';
@@ -29,8 +29,11 @@
 	//  Un drapeau devant chaque langue, le globe devant « Automatique » (Philippe, 10/12/2026).
 	$: options = [
 		{ val: AUTOMATIQUE, label: $t('Automatique'), icone: 'globe' },
-		{ val: 'fr', label: 'Français', drapeau: 'fr' as const },
-		{ val: 'en', label: 'English', drapeau: 'gb' as const },
+		...LANGUES.map((l) => ({
+			val: l,
+			label: LANGUES_AFFICHEES[l].nom,
+			drapeau: LANGUES_AFFICHEES[l].drapeau,
+		})),
 	];
 
 	//  Le choix du compte, sinon « Automatique » : rien de choisi, l'appareil décide.
@@ -87,7 +90,7 @@
 	{#if valeur === AUTOMATIQUE}
 		<p class="aide">
 			{$t('« Automatique » suit la langue de votre appareil (actuellement : {langue}).', {
-				langue: $langue === 'en' ? 'English' : 'Français',
+				langue: LANGUES_AFFICHEES[$langue].nom,
 			})}
 		</p>
 	{/if}

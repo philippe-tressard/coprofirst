@@ -9,7 +9,8 @@
  *     tant qu'un champ est vide ; la case décochée envoie une simple proposition ;
  *  3. une version validée dont le français a changé se dit « Périmée », encore servie,
  *     et sa relecture garde la case cochée — l'enregistrer ne la retire pas aux lecteurs ;
- *  4. la fiche s'imprime au choix, en français ou en anglais ;
+ *  4. la fiche s'imprime au choix, en français ou en anglais, chaque langue derrière son
+ *     drapeau, comme les deux titres (#3359) ; le gras de l'aperçu est rendu (#3357) ;
  *  5. au bureau comme au téléphone, la page ne défile pas en largeur.
  */
 import type { Page } from '@playwright/test';
@@ -20,6 +21,8 @@ const FRANCAIS = {
 	personnalisees: true,
 	accueil: 'Bienvenue chez nous.',
 	consignes: [{ titre: '🚲 1. Vélos', contenu: 'Au **sous-sol**.' }],
+	//  Ce que le serveur sert pour l'aperçu (`consignes_arrivant.gras_en_html`, #3357).
+	rendu: { accueil: 'Bienvenue chez nous.', consignes: ['Au <strong>sous-sol</strong>.'] },
 };
 
 const PROPOSEE = {
@@ -29,6 +32,7 @@ const PROPOSEE = {
 	francais: FRANCAIS,
 	accueil: 'Welcome to our home.',
 	consignes: [{ titre: '🚲 1. Bicycles', contenu: 'In the **basement**.' }],
+	rendu: { accueil: 'Welcome to our home.', consignes: ['In the <strong>basement</strong>.'] },
 };
 
 type Envoi = {
@@ -71,7 +75,9 @@ test('une proposition se dit à relire, et se valide telle quelle @mise-en-page'
 	const bloc = section(page);
 	await expect(bloc).toContainText('À relire');
 	await expect(bloc).toContainText('pas encore servie');
-	await expect(bloc).toContainText('In the **basement**.');
+	//  Le gras servi, sans astérisques (#3357).
+	await expect(bloc.locator('.consigne-texte strong')).toHaveText('basement');
+	await expect(bloc).not.toContainText('**');
 	await attendreSansDefilementHorizontal(page);
 
 	await bloc.getByRole('button', { name: 'Valider et servir' }).click();
@@ -89,6 +95,7 @@ test('sans version, la saisie montre le français et ne part pas incomplète', a
 		etat: 'aucune',
 		accueil: '',
 		consignes: [{ titre: '', contenu: '' }],
+		rendu: { accueil: '', consignes: [''] },
 	});
 	const bloc = section(page);
 	await expect(bloc).toContainText('Aucune version anglaise');
@@ -96,7 +103,8 @@ test('sans version, la saisie montre le français et ne part pas incomplète', a
 	await bloc.getByRole('button', { name: 'Relire la version anglaise' }).click();
 
 	//  Le français en regard de chaque champ.
-	await expect(bloc.locator('[lang="fr"]').filter({ hasText: 'Au **sous-sol**.' })).toBeVisible();
+	await expect(bloc.locator('[lang="fr"]').filter({ hasText: 'Au sous-sol.' })).toBeVisible();
+	await expect(bloc.locator('[lang="fr"] span strong')).toHaveText('sous-sol');
 	await expect(bloc.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
 	await bloc.getByRole('textbox', { name: /Phrase d’accueil/ }).fill('Welcome.');
 	await bloc.getByRole('textbox', { name: /Titre/ }).fill('🚲 1. Bikes');
@@ -134,6 +142,18 @@ test('la fiche s’imprime au choix, en français ou en anglais @mise-en-page', 
 		});
 		await expect(lien).toHaveAttribute('href', `/api/admin/fiche-arrivant?langue=${langue}`);
 		await expect(lien).toHaveAttribute('target', '_blank');
+		//  Son drapeau devant son nom, décoratif : le nom reste le libellé (#3359).
+		const drapeau = lien.locator('svg.drapeau');
+		await expect(drapeau).toHaveAttribute('aria-hidden', 'true');
+		await expect(drapeau.locator(langue === 'fr' ? '.bleu-fr' : '.bleu-gb')).toHaveCount(1);
+	}
+	//  Les deux titres des consignes, symétriques : 🇫🇷 puis 🇬🇧 (#3359).
+	for (const [titre, pays] of [
+		['Consignes de la fiche arrivant', '.bleu-fr'],
+		['Consignes de la fiche arrivant, en anglais', '.bleu-gb'],
+	]) {
+		const entete = page.getByRole('heading', { name: titre, exact: true });
+		await expect(entete.locator(`svg.drapeau[aria-hidden="true"] ${pays}`)).toHaveCount(1);
 	}
 	await attendreSansDefilementHorizontal(page);
 });

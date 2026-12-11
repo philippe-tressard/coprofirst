@@ -30,14 +30,15 @@
   La fiche s'ouvre dans la langue de l'écran. `choixLangue` (bouton seulement) offre les
   deux, au choix de qui imprime : l'Espace CS, qui remet la fiche à un arrivant dont la
   langue n'est pas la sienne. Les langues se disent dans leur propre langue, comme au
-  Profil (`ChoixLangue`).
+  Profil (`ChoixLangue`), chacune derrière son drapeau, décoratif (#3359).
 
   🔒 `npm run lint:lien-consignes` refuse l'adresse de la fiche écrite ailleurs.
 -->
 <script lang="ts">
+	import Drapeau from '#lib/components/Drapeau.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { admin as adminApi } from '#lib/api/index.ts';
-	import { langue, t } from '#lib/i18n/index.ts';
+	import { LANGUES, LANGUES_AFFICHEES, langue, t } from '#lib/i18n/index.ts';
 
 	export let forme: 'pastille' | 'bouton' = 'bouton';
 	/** Pastille seulement : habillée en avertissement. */
@@ -48,10 +49,8 @@
 	//  L'adresse vient du client d'API : elle s'écrivait ici en dur (#1578). La fiche
 	//  suit la langue de l'écran.
 	$: adresse = adminApi.ficheArrivantUrl($langue);
-	const IMPRESSIONS = [
-		{ langue: 'fr', nom: 'Français' },
-		{ langue: 'en', nom: 'English' },
-	] as const;
+	//  Une fiche par langue, son drapeau devant son nom (#3359) : `LANGUES_AFFICHEES`.
+	const IMPRESSIONS = LANGUES.map((l) => ({ langue: l, ...LANGUES_AFFICHEES[l] }));
 	$: libelle = $t('Consignes de la copropriété');
 	$: contenu = $t('Règlement intérieur, tri sélectif, accès, stationnement et contacts utiles');
 </script>
@@ -82,6 +81,7 @@
 				class="btn btn-outline consignes-bouton"
 				aria-label={$t('{libelle} — {contenu} (nouvel onglet)', { libelle, contenu: fiche.nom })}
 			>
+				<Drapeau pays={fiche.drapeau} />
 				{fiche.nom}
 			</a>
 		{/each}
