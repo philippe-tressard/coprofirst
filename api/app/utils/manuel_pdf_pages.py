@@ -19,6 +19,7 @@ from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.messages_api import formuler
 from app.utils.pdf_theme import FONT_SERIF, logo_html, qr_data_uri
 from app.utils.plateforme import APPLI_IOS, LICENCE_NOM, LICENCE_SPDX, NOM_PLATEFORME
+from app.utils.sous_titre_connexion import affiche
 
 
 def _bloc_appli_mobile(langue: str) -> str:
@@ -48,6 +49,12 @@ def garde(
     sous_titre: str,
     langue: str = LANGUE_PAR_DEFAUT,
 ) -> str:
+    #  Le défaut du produit dans la langue du manuel ; un sous-titre réécrit reste dans la
+    #  sienne, et le dit (#3354).
+    sous_titre, sa_langue = affiche(sous_titre, langue)
+    ligne_sous_titre = escape(sous_titre)
+    if sa_langue != langue:
+        ligne_sous_titre = f'<span lang="{sa_langue}">{ligne_sous_titre}</span>'
     qr = qr_data_uri(site_url)
     bloc_qr = (
         f'<div class="garde-qr"><img src="{qr}" alt="">'
@@ -61,7 +68,7 @@ def garde(
   <div class="garde-logo"><div class="garde-medaillon">{logo_html(logo_png, 64, sombre=True)}</div></div>
   <p class="garde-surtitre">{escape(site_nom)}</p>
   <h1 class="garde-titre">{formuler("Manuel<br>utilisateur", langue, "documents")}</h1>
-  <p class="garde-sous">{f"{escape(sous_titre)}<br>" if sous_titre else ""}
+  <p class="garde-sous">{f"{ligne_sous_titre}<br>" if sous_titre else ""}
      {formuler("Trouver vite ce dont vous avez besoin.", langue, "documents")}</p>
   <div class="garde-filet"></div>
   {bloc_qr}

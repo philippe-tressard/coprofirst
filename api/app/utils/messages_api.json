@@ -1627,7 +1627,8 @@
     "M.": "Mr",
     "Mlle": "Miss",
     "Mme": "Mrs",
-    "de la copropriété": "of the co-owned building"
+    "de la copropriété": "of the co-owned building",
+    "Votre espace numérique de résidence": "Your residence’s online space"
   },
   "notifications": {
     "a_traiter_sous_delai_traitement_jours_jours_au_plus": {

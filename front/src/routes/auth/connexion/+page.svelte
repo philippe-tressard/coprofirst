@@ -39,9 +39,15 @@
 
 	//  L'hôte commun n'est l'espace d'AUCUNE résidence : il porte le nom de la plateforme.
 	$: _siteNom = hoteCommun ? NOM_PLATEFORME : $siteNomStore;
+	//  Le sous-titre du PRODUIT se dit dans la langue du lecteur ; celui que la copropriété a
+	//  réécrit reste dans la sienne (#3354). Le fait vient de l'API (`utils/sous_titre_connexion`) :
+	//  l'écran ne compare rien au texte par défaut.
+	$: sousTitreReecrit = $configStore['login_sous_titre_reecrit'] === '1';
 	$: loginSousTitre = hoteCommun
 		? ''
-		: ($configStore['login_sous_titre'] ?? $t('Votre espace numérique de résidence'));
+		: sousTitreReecrit
+			? ($configStore['login_sous_titre'] ?? '')
+			: $t('Votre espace numérique de résidence');
 
 	let email = '';
 	let password = '';
@@ -88,7 +94,11 @@
 
 <div class="auth-page">
 	<div class="auth-card card">
-		<EnteteAuthentification titre={_siteNom} sousTitre={loginSousTitre} />
+		<EnteteAuthentification
+			titre={_siteNom}
+			sousTitre={loginSousTitre}
+			langueSousTitre={sousTitreReecrit ? 'fr' : undefined}
+		/>
 
 		<!--  La démo publique (#1906, #1932) : le bandeau le dit, et l'on se connecte par
 		      le formulaire, avec les identifiants publiés sur la page « Démo » du site
