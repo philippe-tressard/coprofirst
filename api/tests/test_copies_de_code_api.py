@@ -42,6 +42,10 @@ HOMONYMES = {
         "deux rendus d'un fait (`standards/11` §14) : l'annonce de hall (lieu et succession) "
         "et la fiche de l'affaire de l'arrivant (démarches)"
     ),
+    '<!DOCTYPE html>\n<html lang="': (
+        "l'en-tête d'un document HTML qui dit sa langue : le gabarit des courriels et le "
+        "PDF du manuel (#3339) — deux documents, aucune règle commune"
+    ),
     "<h2>Propriété intellectuelle</h2>": (
         "le même intitulé dans deux textes légaux différents : la démo et la copropriété"
     ),

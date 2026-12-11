@@ -96,11 +96,14 @@ function fautes(htmlFr, htmlEn, rangees, glossaire) {
 		sortie.push(`bloc ${cle}, ligne ${ligne} : « ${texte.slice(0, 60)} » resté en français`);
 	const textesEn = new Set(jEn.filter((j) => j.type === 'texte').map((j) => j.texte.trim()));
 	for (const t of Object.keys(TEXTES_IDENTIQUES))
-		if (!textesEn.has(t)) sortie.push(`« ${t} » ne figure plus dans l'anglais : le retirer de TEXTES_IDENTIQUES`);
+		if (!textesEn.has(t))
+			sortie.push(`« ${t} » ne figure plus dans l'anglais : le retirer de TEXTES_IDENTIQUES`);
 	for (const { ligne, nom, valeur } of attributsNonTraduits(jFr, jEn, ATTRIBUTS_SERVIS))
 		sortie.push(`ligne ${ligne} : ${nom}="${valeur.slice(0, 50)}" resté en français`);
 	for (const { cle, fr, en } of blocsTropLongs(bFr, bEn))
-		sortie.push(`bloc ${cle} : ${en} mots en anglais pour ${fr} en français — traduire, pas ajouter`);
+		sortie.push(
+			`bloc ${cle} : ${en} mots en anglais pour ${fr} en français — traduire, pas ajouter`,
+		);
 	for (const b of bEn) {
 		const retirees = formesRetirees(b.texte, glossaire);
 		if (retirees.length)
@@ -118,17 +121,21 @@ async function fautesDesMaquettes(htmlFr, htmlEn) {
 	const en = libellesDesMaquettes(htmlEn);
 	if (fr.length < 10) return [`cas zéro : ${fr.length} libellé(s) de maquette lu(s)`];
 	return fr
-		.map((l, i) => ({ attendu: catalogue[l] ?? `« ${l} » sans traduction au catalogue`, lu: en[i] }))
+		.map((l, i) => ({
+			attendu: catalogue[l] ?? `« ${l} » sans traduction au catalogue`,
+			lu: en[i],
+		}))
 		.filter(({ attendu, lu }) => attendu !== lu)
-		.map(({ attendu, lu }) => `maquette du menu : « ${lu} », l'interface anglaise dit « ${attendu} »`);
+		.map(
+			({ attendu, lu }) => `maquette du menu : « ${lu} », l'interface anglaise dit « ${attendu} »`,
+		);
 }
 
 function autotest(glossaire) {
 	//  Le français, « traduit » par ses seules correspondances : un anglais sain, au texte près.
 	const base = readFileSync(join(RACINE, FR), 'utf8');
-	const traduit = base.replace(
-		/(\s)([\w-]+)="([^"]*)"/g,
-		(m, esp, nom, v) => (`${nom}=${v}` in CORRESPONDANCES ? `${esp}${nom}="${CORRESPONDANCES[`${nom}=${v}`]}"` : m),
+	const traduit = base.replace(/(\s)([\w-]+)="([^"]*)"/g, (m, esp, nom, v) =>
+		`${nom}=${v}` in CORRESPONDANCES ? `${esp}${nom}="${CORRESPONDANCES[`${nom}=${v}`]}"` : m,
 	);
 	const table = (fr, en) => empreintesActuelles(blocs(jetons(fr)), blocs(jetons(en)));
 	const squelette = 'le squelette diverge';
@@ -145,20 +152,41 @@ function autotest(glossaire) {
 			'français changé, anglais non',
 			table(base, traduit),
 		],
-		['une forme retirée', base, traduit.replace('Mes lots &amp; accès</h3>', 'My fob</h3>'), 'retiré du glossaire'],
-		['un bloc gonflé', base, traduit.replace('<h3>FAQ</h3>', `<h3>${'mot '.repeat(40)}</h3>`), 'traduire, pas ajouter'],
+		[
+			'une forme retirée',
+			base,
+			traduit.replace('Mes lots &amp; accès</h3>', 'My fob</h3>'),
+			'retiré du glossaire',
+		],
+		[
+			'un bloc gonflé',
+			base,
+			traduit.replace('<h3>FAQ</h3>', `<h3>${'mot '.repeat(40)}</h3>`),
+			'traduire, pas ajouter',
+		],
 	];
 	//  Sur la vraie traduction : une phrase et un attribut oubliés en français.
 	if (existsSync(join(RACINE, EN))) {
 		const anglais = readFileSync(join(RACINE, EN), 'utf8');
 		cas.push(
-			['une phrase oubliée', base, anglais.replace('>Read the FAQ<', '>Consulter la FAQ<'), 'resté en français'],
-			['un attribut oublié', base, anglais.replace('aria-label="Menu button"', 'aria-label="Bouton du menu"'), 'resté en français'],
+			[
+				'une phrase oubliée',
+				base,
+				anglais.replace('>Read the FAQ<', '>Consulter la FAQ<'),
+				'resté en français',
+			],
+			[
+				'un attribut oublié',
+				base,
+				anglais.replace('aria-label="Menu button"', 'aria-label="Bouton du menu"'),
+				'resté en français',
+			],
 		);
 	}
 	const ratees = cas
-		.filter(([, fr, en, attendu, rangees]) =>
-			!fautes(fr, en, rangees ?? table(fr, en), glossaire).some((f) => f.includes(attendu)),
+		.filter(
+			([, fr, en, attendu, rangees]) =>
+				!fautes(fr, en, rangees ?? table(fr, en), glossaire).some((f) => f.includes(attendu)),
 		)
 		.map(([nom]) => nom);
 	//  Le cas sain : table à jour, aucune faute sinon « resté en français » (il n'est pas traduit).
@@ -181,7 +209,9 @@ if (args.includes('--selftest')) {
 }
 
 if (!existsSync(join(RACINE, EN))) {
-	console.error(`❌ ${EN} est absent : le manuel a deux versions, la française et l'anglaise (#3339).`);
+	console.error(
+		`❌ ${EN} est absent : le manuel a deux versions, la française et l'anglaise (#3339).`,
+	);
 	process.exit(1);
 }
 const htmlFr = lire(FR);
@@ -206,7 +236,10 @@ if (args.includes('--ecrire')) {
 	process.exit(0);
 }
 
-const toutes = [...fautes(htmlFr, htmlEn, rangees, glossaire), ...(await fautesDesMaquettes(htmlFr, htmlEn))];
+const toutes = [
+	...fautes(htmlFr, htmlEn, rangees, glossaire),
+	...(await fautesDesMaquettes(htmlFr, htmlEn)),
+];
 if (toutes.length) {
 	console.error('\n❌ Le manuel anglais ne tient plus le pas du français :\n');
 	for (const f of toutes) console.error(`   · ${f}`);

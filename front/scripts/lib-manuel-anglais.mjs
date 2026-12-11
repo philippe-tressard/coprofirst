@@ -160,7 +160,7 @@ export function ecartsDeSquelette(fr, en, correspondances = CORRESPONDANCES, lim
 function normal(texte) {
 	return texte
 		.normalize('NFC')
-		.replace(/&nbsp;| | /g, ' ')
+		.replace(/&nbsp;|[\u00a0\u202f]/g, ' ')
 		.replace(/\s+/g, ' ')
 		.trim();
 }
@@ -206,11 +206,15 @@ export function empreintesActuelles(blocsFr, blocsEn) {
 export function blocsEnRetard(rangees, actuelles) {
 	const retards = [];
 	for (const [cle, { fr, en }] of Object.entries(actuelles)) {
-		const r = rangees[cle];
-		if (!r) retards.push({ cle, motif: 'bloc neuf' });
-		else if (r.fr !== fr && r.en === en) retards.push({ cle, motif: 'français changé, anglais non' });
-		else if (r.fr !== fr) retards.push({ cle, motif: 'les deux changés' });
-		else if (r.en !== en) retards.push({ cle, motif: 'anglais changé seul' });
+		if (!rangees[cle]) {
+			retards.push({ cle, motif: 'bloc neuf' });
+			continue;
+		}
+		const { fr: avantFr, en: avantEn } = rangees[cle];
+		if (avantFr !== fr && avantEn === en)
+			retards.push({ cle, motif: 'français changé, anglais non' });
+		else if (avantFr !== fr) retards.push({ cle, motif: 'les deux changés' });
+		else if (avantEn !== en) retards.push({ cle, motif: 'anglais changé seul' });
 	}
 	for (const cle of Object.keys(rangees))
 		if (!(cle in actuelles)) retards.push({ cle, motif: 'bloc disparu' });
