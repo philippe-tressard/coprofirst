@@ -4,8 +4,10 @@
 ce qui est périmé, ce que le produit pré-traduit — vit dans `utils/consignes_anglais`.
 """
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 from sqlmodel import Session
 
 from app.auth.deps import require_cs_or_admin
@@ -21,7 +23,8 @@ class _AnglaisSaisi(BaseModel):
     """La version anglaise, rubrique par rubrique comme la française, et le geste."""
 
     consignes: list[Consigne] = Field(min_length=1, max_length=12)
-    accueil: str = Field(min_length=1, max_length=1000)
+    #  Rognée AVANT la longueur : des espaces seules sont refusées ici (422).
+    accueil: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
     #: Faux : enregistrée comme proposition, jamais servie. Vrai : validée, servie.
     valider: bool = False
 

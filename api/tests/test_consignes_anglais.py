@@ -252,6 +252,8 @@ def test_l_anglais_suit_le_francais_rubrique_par_rubrique(moteur):
     r = http.put(ROUTE, json={**SAISIE, "consignes": SAISIE["consignes"] * 2})
     assert r.status_code == 400
     assert http.put(ROUTE, json={**SAISIE, "accueil": ""}).status_code == 422
+    #  Des espaces seules ne sont pas une phrase : refusées à la saisie, pas en 500.
+    assert http.put(ROUTE, json={**SAISIE, "accueil": "   "}).status_code == 422
 
 
 # ── 6. La fiche ─────────────────────────────────────────────────────────────
