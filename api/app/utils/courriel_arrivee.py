@@ -55,7 +55,10 @@ from app.models.core import Utilisateur
 #: préfixe de `{{ app.url }}`. Un modèle vit en base et se réécrit depuis
 #: Admin › Présentation › Modèles e-mail : l'y coder en dur en ferait une copie que personne ne
 #: reverrait le jour où la route change.
-FICHE_CONSIGNES = "/api/admin/fiche-arrivant"
+#:
+#: En PDF depuis le 11/12/2026 : imprimé depuis le navigateur, le HTML ne tenait pas
+#: toujours sur une feuille (Safari) ; le PDF, si (`fiche_arrivant_css.CSS_PDF`).
+FICHE_CONSIGNES = "/api/admin/fiche-arrivant?format=pdf"
 
 #: Le modèle unique, et les rôles qu'il sait servir.
 CODE_MODELE = "nouvel_arrivant_bal"

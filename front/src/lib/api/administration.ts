@@ -236,9 +236,10 @@ export const admin = {
 	) => api.post<AccueilArrivantResultat>(`/admin/utilisateurs/${id}/accueil-arrivant`, data),
 	/**  L'adresse de la fiche des consignes (PDF), pour un lien — seul
 	 *   `LienConsignes` la rend (#1578 ; `lint:lien-consignes`). `langue` se choisit à
-	 *   l'impression (#3338) ; sans elle, le serveur prend celle du lecteur. */
+	 *   l'impression (#3338) ; sans elle, le serveur prend celle du lecteur. En PDF : le
+	 *   HTML imprimé depuis Safari ne tenait pas sur une feuille (11/12/2026). */
 	ficheArrivantUrl: (langue?: 'fr' | 'en'): string =>
-		`${BASE}/admin/fiche-arrivant${langue ? `?langue=${langue}` : ''}`,
+		`${BASE}/admin/fiche-arrivant?format=pdf${langue ? `&langue=${langue}` : ''}`,
 	banCommunaute: (id: number, data: unknown) =>
 		api.patch<User>(`/admin/utilisateurs/${id}/ban-communaute`, data),
 	//  ⚠️ Route DISTINCTE de `comptesEnAttente` : `/enrichis` rend les mêmes

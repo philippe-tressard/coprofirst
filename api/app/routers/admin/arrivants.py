@@ -351,17 +351,26 @@ def accueil_arrivant_me(
 # ── Fiche arrivant (génération dynamique) ────────────────────────────────────
 
 
+#: Le nom du PDF de la fiche, dans sa langue (comme `manuel.NOM_DU_FICHIER`).
+NOM_DE_LA_FICHE = {"fr": "fiche-arrivant", "en": "welcome-sheet"}
+
+
 @router.get("/fiche-arrivant")
 def get_fiche_arrivant(
     request: Request,
     langue: Literal["fr", "en"] | None = None,
+    format: Literal["html", "pdf"] = "html",
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(get_current_user),
 ):
-    """Génère la fiche arrivant HTML à partir des données annuaire actuelles.
+    """Génère la fiche arrivant à partir des données annuaire actuelles.
 
     `langue` se choisit à l'impression (#3338) ; sans elle, celle du lecteur — son choix,
     sinon son appareil (`langue_de_la_requete`).
+
+    `format=pdf` la rend en PDF A4, une feuille quel que soit le navigateur qui
+    l'imprime (`fiche_arrivant_css.CSS_PDF`) : c'est elle que le site ouvre. Le HTML
+    reste servi par défaut, au contrat des apps.
     """
     #  La liste fermée dès l'entrée : la suite ne voit que ses constantes (#3338).
     langue = langue_admise(langue or langue_de_la_requete(request))
@@ -416,7 +425,22 @@ def get_fiche_arrivant(
         palette=site.get(CLE_PALETTE),
         langue=langue,
         langue_consignes=langue_consignes,
+        pour_pdf=format == "pdf",
     )
+    if format == "pdf":
+        from fastapi.responses import Response
+        from app.utils.en_tete_fichier import en_tete_fichier
+        from app.utils.pdf_theme import html_to_pdf
+
+        return Response(
+            content=html_to_pdf(html),
+            media_type="application/pdf",
+            headers={
+                **en_tete_fichier(f"{NOM_DE_LA_FICHE[langue]}.pdf", mode="inline"),
+                "Cache-Control": "no-store, must-revalidate",
+                "Pragma": "no-cache",
+            },
+        )
     # Jamais de cache : la fiche est régénérée à chaque appel depuis l'annuaire
     # (membres du CS, syndic, date d'AG). Sans ces en-têtes, un navigateur pouvait
     # garder une copie et afficher une fiche périmée après une modification de
