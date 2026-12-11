@@ -22,6 +22,16 @@ d'écrire le document, en mesurant chaque nom dans la police que la fiche embarq
    (`tient=False`) : couper un nom sur le papier, sans le dire, serait pire que deux
    lignes — c'est la faute de #3143.
 
+## À la largeur où la page s'imprime (11/12/2026)
+
+La taille se décide pour la feuille A4 ; Safari imprime plus étroit, et les noms qui
+tenaient juste y étaient COUPÉS par le bord de leur carte (« M. Paul FICTIF » tronqué).
+`taille_selon_la_page` écrit donc la même règle en CSS, sur la largeur réelle du
+contenu (`100cqi`) : la place de chaque nom y est une droite de cette largeur
+(`fiche_arrivant_css.Place`), et la taille, le plus petit des quotients place ÷ largeur
+du nom. Sur la feuille A4, elle vaut celle que `taille_commune` a décidée ; plus étroit,
+elle cède avec la page, et chaque nom qui tenait tient encore sur sa ligne.
+
 Fonctions PURES : la place disponible vient de `fiche_arrivant_css.place_nom`, qui
 la dérive des mêmes constantes que la feuille.
 """
@@ -32,6 +42,7 @@ import logging
 from functools import lru_cache
 from typing import NamedTuple
 
+from app.utils.fiche_arrivant_css import LARGEUR_CONTENU_PX, Place
 from app.utils.pdf_theme import fichier_police_lisible
 
 logger = logging.getLogger(__name__)
@@ -107,3 +118,39 @@ def poser(genre: str, prenom: str, nom: str, taille: float, place: float) -> Nom
     """Le nom tel qu'il s'imprime à `taille` dans `place` px : toujours entier."""
     entier = nom_complet(genre, prenom, nom)
     return NomPose(entier, largeur(entier, taille) <= place - _JEU_PX)
+
+
+def taille_selon_la_page(noms: list[tuple[str, Place]], taille: float) -> str:
+    """La taille commune en CSS, recalculée à la largeur réelle du contenu. PURE.
+
+    Un terme par nom qui tient à `taille` sur la feuille : la taille où il remplit sa
+    place, `(pente × 100cqi + origine − jeu) ÷ largeur`. Un nom qui ne tient pas même
+    au plancher passe à la ligne : il n'apporte que le plancher, proportionnel à la page.
+    Sur la feuille, le minimum vaut `taille` (au dixième près, par excès de place).
+    """
+    termes = [f"{PLAFOND:g}px"]
+    for texte, place in noms:
+        if not texte:
+            continue
+        unite = largeur(texte, 1.0)
+        if largeur(texte, taille) <= place.nominale - _JEU_PX:
+            pente = place.pente * 100 / unite
+            origine = (place.origine - _JEU_PX) / unite
+            termes.append(f"calc({pente:.5f}cqi - {-origine:.3f}px)")
+        else:
+            termes.append(f"{PLANCHER * 100 / LARGEUR_CONTENU_PX:.5f}cqi")
+    return f"min({', '.join(dict.fromkeys(termes))})"
+
+
+#: Le `media` de la feuille des navigateurs : vrai partout pour un navigateur, à
+#: l'écran comme à l'impression ; WeasyPrint ne lit que des types de média et écarte
+#: la feuille sans un mot (`evaluate_media_query`). Il ne connaît ni `cqi` ni les
+#: conteneurs : la même règle dans la feuille principale, ou portée par une variable,
+#: le faisait échouer (`KeyError` au rendu, 11/12/2026) ou se plaindre au journal
+#: (`@container`, `@supports`). 🔒 `test_documents_pdf.py` rend la fiche et lit le journal.
+MEDIA_NAVIGATEURS = "all and (min-width: 0px)"
+
+
+def feuille_des_navigateurs(taille_page: str) -> str:
+    """La taille des noms à la largeur réelle du contenu, pour le navigateur seul."""
+    return f'<style media="{MEDIA_NAVIGATEURS}">.membre-nom {{ font-size: {taille_page}; }}</style>'

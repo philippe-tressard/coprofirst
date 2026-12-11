@@ -14,7 +14,7 @@ from app.utils.messages_api import formuler
 
 
 #: Le titre d'une rubrique tel que le conseil l'écrit : « 📦 1. Emménagement ».
-#: Le pictogramme et le numéro se rendent à part (#2776), sans rien changer à la
+#: Le pictogramme et le numéro se découpent à part (#2776), sans rien changer à la
 #: saisie ; un titre écrit sans eux s'affiche tel quel. Le titre arrive ÉCHAPPÉ :
 #: `&` ouvre une entité, jamais un pictogramme.
 _TITRE = re.compile(r"(?P<pic>[^\w\s&;]{1,4})\s+(?:(?P<num>\d{1,3})[.)]\s+)?(?P<texte>\S.*)", re.S)
@@ -47,19 +47,23 @@ def dire(gabarit: str, langue: str, **valeurs: str) -> str:
 
 
 def _build_regle(titre: str, contenu: str) -> str:
-    """Une rubrique : pictogramme, titre, et une puce par ligne saisie."""
-    pic, num, texte = decouper_titre(titre)
+    """Une rubrique : son numéro, son titre, et une puce par ligne saisie.
+
+    Le pictogramme du titre ne s'imprime plus (11/12/2026) : sa colonne prenait 51 px de
+    large à chaque rubrique, et les consignes ne tenaient plus sur la feuille. Il reste
+    découpé du titre, pour ne pas s'y lire en tête du texte. L'écran des consignes
+    (`ConsignesArrivant.svelte`) montre le titre tel que le conseil l'a saisi, emoji
+    compris : la divergence est voulue, l'écran n'a pas de feuille à tenir."""
+    _, num, texte = decouper_titre(titre)
     #  « Une ligne par consigne », dit l'aide de saisie : chaque ligne devient une
     #  puce. Le contenu arrive échappé ; un saut de ligne n'y coupe aucune balise.
     puces = "".join(f"<li>{ligne}</li>" for ligne in contenu.split("\n") if ligne.strip())
     numero = f'<span class="regle-numero">{num}</span>' if num else ""
-    pictogramme = f'<div class="regle-pictogramme">{pic}</div>' if pic else ""
-    classe = "regle" if pic else "regle sans-pictogramme"
     return (
-        f'<div class="{classe}">{pictogramme}<div>'
+        '<div class="regle">'
         f'<div class="regle-titre">{numero}{texte}</div>'
         f'<ul class="regle-contenu">{puces}</ul>'
-        "</div></div>\n"
+        "</div>\n"
     )
 
 
