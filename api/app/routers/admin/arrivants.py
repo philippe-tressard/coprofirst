@@ -430,10 +430,10 @@ def get_fiche_arrivant(
     if format == "pdf":
         from fastapi.responses import Response
         from app.utils.en_tete_fichier import en_tete_fichier
-        from app.utils.pdf_theme import html_to_pdf
+        from app.utils.fiche_arrivant import fiche_en_pdf
 
         return Response(
-            content=html_to_pdf(html),
+            content=fiche_en_pdf(html),
             media_type="application/pdf",
             headers={
                 **en_tete_fichier(f"{NOM_DE_LA_FICHE[langue]}.pdf", mode="inline"),

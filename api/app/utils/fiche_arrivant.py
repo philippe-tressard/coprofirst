@@ -454,3 +454,12 @@ def generer_fiche_arrivant(
 </body>
 </html>"""
     return recolorer(html, palette)
+
+
+def fiche_en_pdf(html: str) -> bytes:
+    """La fiche composée par `generer_fiche_arrivant(..., pour_pdf=True)` — déjà recolorée
+    à la palette de la copropriété — rendue en PDF A4. Ici, à côté de `recolorer`, et non
+    chez le routeur : 🔒 `test_palettes.test_tout_pdf_passe_par_la_palette_ou_se_declare`."""
+    from app.utils.pdf_theme import html_to_pdf  # import différé : lib lourde
+
+    return html_to_pdf(html)
