@@ -32,7 +32,7 @@ from app.models.core import Utilisateur
 from app.utils import horloge
 from app.utils.config_site import config_site
 from app.utils.palettes import CLE_PALETTE
-from app.utils.langue import langue_des_envois
+from app.utils.langue import langue_de_la_requete, langue_des_envois
 from app.utils.lecture import lire_objet
 from app.utils.limiter import LIMITE_APPEL_FACTURE, limiter
 from app.utils.liens import nom_site
@@ -158,6 +158,7 @@ def lire_suivi(
     point: bool = False,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     #  Le tableau d'un point en cours ou en relecture garde SES affaires, même
     #  closes ailleurs entre-temps (#2082) ; la relance, elle, lit sans `point`.
@@ -176,7 +177,7 @@ def lire_suivi(
                 AffaireOuverteRead,
                 a,
                 etat_par_defaut=etat_par_defaut(a.statut),
-                lecture=lecture_du_ticket(a),
+                lecture=lecture_du_ticket(a, langue=langue_de_la_requete(request)),
             )
             for a in r.affaires
         ],

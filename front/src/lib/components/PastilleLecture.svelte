@@ -22,12 +22,14 @@
 
   La pastille est SERVIE avec l'objet (`lecture`, `api/app/utils/lecture_pastille`,
   #2633) : tenue contre la règle du serveur par `test_lecture_pastille_servie.py`,
-  et l'app iOS lit la même. Ici, seulement le rendu.
+  et l'app iOS lit la même. Ici, seulement le rendu : la pastille arrive dans la
+  langue du lecteur (#3349), seule la phrase qui l'introduit se traduit ici.
 -->
 <script lang="ts">
 	import ContenuBadge from '#lib/components/ContenuBadge.svelte';
 	import Infobulle from '#lib/components/Infobulle.svelte';
 	import type { Lecture } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/** La pastille servie avec l'objet — absente (réponse ancienne) : rien. */
 	export let lecture: Lecture | null | undefined;
@@ -38,7 +40,9 @@
 {#if lecture && !lecture.par_defaut}
 	<span class="pastille-lecture">
 		<Infobulle
-			libelle="Qui {masculin ? 'le' : 'la'} lit : {lecture.titre}. {lecture.phrase}"
+			libelle={masculin
+				? $t('Qui le lit : {titre}. {phrase}', { titre: lecture.titre, phrase: lecture.phrase })
+				: $t('Qui la lit : {titre}. {phrase}', { titre: lecture.titre, phrase: lecture.phrase })}
 			titre="{lecture.titre} — {lecture.phrase} {lecture.exclus}"
 		>
 			<span class="badge badge-blue pastille-lecture-badge">

@@ -4,7 +4,7 @@ import json
 from app.utils import horloge
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, NaiveDatetime
 from sqlmodel import Session, select
 
@@ -42,6 +42,7 @@ from app.utils.assiste_ia import (
 )
 from app.utils.lecture import lire_objet
 from app.utils.lecture_pastille.modele import Lecture
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.lecture_pastille.objets import lecture_du_ciblage
 from app.utils.masquage import auteur_servi
 from app.utils.nouveaute import est_nouveau
@@ -157,7 +158,9 @@ def _perimetre_liste(brut: Optional[str]) -> list[str]:
     return parse_json_perimetres(brut)
 
 
-def _enrich(idees: list, user: Utilisateur, session: Session) -> list[dict]:
+def _enrich(
+    idees: list, user: Utilisateur, session: Session, langue: str = LANGUE_PAR_DEFAUT
+) -> list[dict]:
     #  🔴 LU UNE FOIS, hors de la boucle. `seuil_archivage_jours` interroge la
     #  configuration : le lire par idée ferait N requêtes pour une valeur du site,
     #  et surtout deux idées du même appel pourraient être tranchées sur des
@@ -194,7 +197,7 @@ def _enrich(idees: list, user: Utilisateur, session: Session) -> list[dict]:
             nouveau=est_nouveau(idee.cree_le),
             peut_modifier=peut_editer(idee, user),
             peut_supprimer=user.has_role(RoleUtilisateur.admin),
-            lecture=lecture_du_ciblage(idee),
+            lecture=lecture_du_ciblage(idee, langue=langue),
         )
         result.append(lue.model_dump())
     return result
@@ -204,6 +207,7 @@ def _enrich(idees: list, user: Utilisateur, session: Session) -> list[dict]:
 def list_idees(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(lecteur_du_compte),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     exiger_acces(user)
     idees = session.exec(select(Idee).order_by(Idee.cree_le.desc())).all()
@@ -211,7 +215,7 @@ def list_idees(
     #  carte masquée par le navigateur reste dans la charge utile. Même
     #  appel que l'annonce, le sondage et la publication (`cible_visible`).
     idees = [i for i in idees if idee_visible(i, user)]
-    return _enrich(idees, user, session)
+    return _enrich(idees, user, session, langue_de_la_requete(request))
 
 
 @router.post("", status_code=201)
@@ -281,6 +285,7 @@ def update_idee(
     body: IdeeUpdate,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Corriger le titre ou la description d'une idée (#783).
 
@@ -319,7 +324,7 @@ def update_idee(
     session.add(idee)
     session.commit()
     session.refresh(idee)
-    return _enrich([idee], user, session)[0]
+    return _enrich([idee], user, session, langue_de_la_requete(request))[0]
 
 
 @router.patch("/{idee_id}/statut")

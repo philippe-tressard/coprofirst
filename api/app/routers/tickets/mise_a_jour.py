@@ -26,7 +26,9 @@ from app.utils.fusion_affaires import (
 )
 from app.utils import horloge
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+
+from app.utils.langue import langue_de_la_requete
 from sqlmodel import Session
 
 from app.auth.deps import est_moderateur, get_current_user, peut_commenter, peut_editer
@@ -124,6 +126,7 @@ def update_ticket(
     background_tasks: BackgroundTasks,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     ticket = ou_404(session, Ticket, ticket_id, "Ticket")
 
@@ -450,7 +453,7 @@ def update_ticket(
             auteur=bool(getattr(body, "envoyer_auteur", False)),
             affiche=bool(body.annonce_hall),
         )
-        return ticket_read(ticket, session, user)
+        return ticket_read(ticket, session, user, langue=langue_de_la_requete(request))
 
     #  L'ENVOI, et seulement sur la transition decoche -> coche (voir plus haut).
     #  Apres le commit : un courriel qui part sur une transaction annulee annonce
@@ -486,4 +489,4 @@ def update_ticket(
             auteur=copie_auteur,
         )
 
-    return ticket_read(ticket, session, user)
+    return ticket_read(ticket, session, user, langue=langue_de_la_requete(request))
