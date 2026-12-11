@@ -16,6 +16,14 @@ export interface ConsigneArrivant {
 	contenu: string;
 }
 
+/** Le texte tel que l'écran le MONTRE (#3357) : échappé, son `**gras**` en `<strong>` — la
+ *  règle de la fiche, servie (`consignes_arrivant.gras_en_html`) ; à rendre par `safeHtml`. */
+export interface RenduConsignes {
+	accueil: string;
+	/** Le texte de chaque rubrique, dans l'ordre des rubriques. */
+	consignes: string[];
+}
+
 /** `GET|PUT /admin/consignes-arrivant`. */
 export interface ConsignesArrivant {
 	consignes: ConsigneArrivant[];
@@ -23,6 +31,7 @@ export interface ConsignesArrivant {
 	personnalisees: boolean;
 	/** La phrase d'accueil, sous « Bonjour et bienvenue ! » — `{site}` y nomme l'adresse du site. */
 	accueil: string;
+	rendu: RenduConsignes;
 }
 
 /**
@@ -45,6 +54,7 @@ export interface ConsignesAnglais {
 	/** De quoi partir : vide là où le produit n'a rien à proposer. */
 	consignes: ConsigneArrivant[];
 	accueil: string;
+	rendu: RenduConsignes;
 }
 
 export const consignesArrivant = {
