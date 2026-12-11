@@ -21,9 +21,12 @@ import pytest
 from app.utils.lecture_pastille.regle import lecture_de
 
 _DOCS = pathlib.Path(__file__).resolve().parents[2] / "docs"
-#: Les deux langues du manuel (#3339) : la pastille est servie en français même à
-#: l'interface anglaise, et le manuel anglais la montre telle qu'elle est servie.
-MANUELS = (_DOCS / "manuel-utilisateur.html", _DOCS / "manuel-utilisateur.en.html")
+#: Les deux langues du manuel (#3339) et leur langue : la pastille se sert dans la langue
+#: du lecteur (#3349), et chaque manuel la montre telle que son lecteur la lit.
+MANUELS = {
+    _DOCS / "manuel-utilisateur.html": "fr",
+    _DOCS / "manuel-utilisateur.en.html": "en",
+}
 
 NATURE = dict(
     actualite=False,
@@ -70,7 +73,7 @@ def test_les_pastilles_du_manuel_sont_celles_du_site(manuel):
         if cas not in CAS:
             ecarts.append(f"cas « {cas} » inconnu du contrôle — le déclarer dans CAS")
             continue
-        lecture = lecture_de(**CAS[cas])
+        lecture = lecture_de(**CAS[cas], langue=MANUELS[manuel])
         attendu = f"{lecture.titre} — {lecture.phrase} {lecture.exclus}".strip()
         if titre != attendu:
             ecarts.append(f"{cas} : survol\n  manuel : {titre}\n  site   : {attendu}")

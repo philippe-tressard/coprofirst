@@ -103,7 +103,7 @@ def _meta_ticket(ctx: ContexteFlux, tk) -> dict:
         #  personne.
         "auteur": proprietaire(ctx.session, tk)[0],
         #  La ligne de pastilles de la carte d'affaire, rendue telle quelle (27/09).
-        "affaire": pastilles_affaire(tk),
+        "affaire": pastilles_affaire(tk, ctx.langue),
         #  🔴 La DEMANDE, rubrique à part de la carte dépliée (maquette A,
         #  15/10/2026) : sa date et SES pièces — jamais celles de la dernière
         #  suite. Son texte reste `description`, que la carte pliée lit aussi.

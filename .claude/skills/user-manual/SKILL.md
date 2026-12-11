@@ -72,8 +72,10 @@ Le geste : retoucher le français, traduire le même bloc en anglais, puis enreg
 les empreintes — `cd front && node scripts/check-manuel-anglais.mjs --ecrire` — et
 copier les deux fichiers. `--ecrire` refuse un bloc dont seul le français a bougé ;
 une retouche qui ne change pas le sens anglais (typographie) se déclare
-`--sans-traduction '#bloc'`. Un texte servi en français à l'interface anglaise (la
-pastille « qui la lit ») reste en français, déclaré dans `TEXTES_IDENTIQUES`. Les textes
+`--sans-traduction '#bloc'`. Un texte voulu identique dans les deux langues se déclare
+dans `TEXTES_IDENTIQUES`, avec sa raison. La pastille « qui la lit » se sert dans la
+langue du lecteur (#3349) : chaque manuel la montre dans la sienne, recalculée par
+`test_manuel_pastilles_lecture.py`. Les textes
 juridiques ne se traduisent pas ici : le manuel anglais y renvoie, en disant que le
 français fait foi (#3303). Le PDF suit la langue : `/api/manuel/pdf?langue=en`.
 
@@ -170,7 +172,7 @@ syndical tient en une phrase.
 | `data-section-affaire` + `data-resident` (`obligatoire`, `facultatif`, `conseil`) | `#affaire`, la table des sections | `lint:manuel-profils` : l'ordre de `SECTIONS_ORDRE`, « conseil » là où `TICKET` éteint la section pour un résident ; le `<h3>` qui la précède dit leur nombre juste |
 | `data-categorie` | `#affaire`, les catégories qu'un résident choisit | `lint:manuel-profils` : celles de `CATEGORIES_TICKET` sans `reserveCS` |
 | `data-geste` | `#icones`, chaque icône d'une rangée d'actions | `lint:manuel-profils` : chaque `aria-label` d'`ActionsTicket` et `ActionsActualite` est documenté |
-| `pastille-lecture-ex` + `data-lecture` + `title` | `#affaire`, la pastille de lecture | `test_manuel_pastilles_lecture.py` : la phrase au survol est recalculée par la règle servie, jamais écrite à la main ; un cas neuf s'ajoute dans `CAS` |
+| `pastille-lecture-ex` + `data-lecture` + `title` | `#affaire`, la pastille de lecture | `test_manuel_pastilles_lecture.py` : la phrase au survol est recalculée par la règle servie, dans la langue du manuel, jamais écrite à la main ; un cas neuf s'ajoute dans `CAS` |
 | `data-nom-residence` | l'en-tête de la marge et le pied de page | `front/e2e/manuel-nom-residence.spec.ts` : le nom servi remplace le texte |
 | `<div class="sidebar-logo">` | la marge | `test_documentation.py` : le logo est `/api/config/logo.png`, jamais un dessin |
 
