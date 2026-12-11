@@ -87,11 +87,22 @@ export const FORME_COMMENTAIRE = {
 } as const;
 const F = FORME_COMMENTAIRE;
 
-/** La phrase générée d'après les cases cochées. Vide si rien n'est coché. */
-export function phraseGeneree(forts: readonly string[], faibles: readonly string[]): string {
+/**
+ * La phrase générée d'après les cases cochées. Vide si rien n'est coché.
+ * `t` la rend dans la langue du lecteur (`commentaireLu`, `RENDU_COMMENTAIRE`) ; sans
+ * lui, elle est la phrase française, celle qui s'enregistre.
+ */
+export function phraseGeneree(
+	forts: readonly string[],
+	faibles: readonly string[],
+	t: (cle: string) => string = (cle) => cle,
+): string {
+	const prefixe = (p: string) => t(p.trimEnd()) + p.slice(p.trimEnd().length);
+	const groupe = (p: string, motifs: readonly string[]) =>
+		prefixe(p) + motifs.map((m) => t(m)).join(F.entreMotifs) + F.finDeGroupe;
 	const morceaux: string[] = [];
-	if (forts.length) morceaux.push(F.prefixeForts + forts.join(F.entreMotifs) + F.finDeGroupe);
-	if (faibles.length) morceaux.push(F.prefixeFaibles + faibles.join(F.entreMotifs) + F.finDeGroupe);
+	if (forts.length) morceaux.push(groupe(F.prefixeForts, forts));
+	if (faibles.length) morceaux.push(groupe(F.prefixeFaibles, faibles));
 	return morceaux.join(F.entreGroupes);
 }
 
@@ -154,19 +165,18 @@ export const RENDU_COMMENTAIRE = {
 	libreTelQuel: true,
 } as const;
 
-/** Un commentaire tel que le lit `t` — la langue du lecteur (`RENDU_COMMENTAIRE`). */
+/**
+ * Un commentaire tel que le lit `t` — la langue du lecteur (`RENDU_COMMENTAIRE`) : seule
+ * la première ligne, reconnue comme phrase générée, se réécrit ; la suite, saisie, se
+ * rend à l'octet.
+ */
 export function commentaireLu(
 	commentaire: string | null | undefined,
 	t: (cle: string) => string,
 ): string {
 	const texte = commentaire ?? '';
-	const { forts, faibles, libre } = decomposerCommentaire(texte);
+	const { forts, faibles } = decomposerCommentaire(texte);
 	if (!forts.length && !faibles.length) return texte;
-	const prefixe = (p: string) => t(p.trimEnd()) + p.slice(p.trimEnd().length);
-	const groupe = (p: string, motifs: string[]) =>
-		prefixe(p) + motifs.map((m) => t(m)).join(F.entreMotifs) + F.finDeGroupe;
-	const morceaux: string[] = [];
-	if (forts.length) morceaux.push(groupe(F.prefixeForts, forts));
-	if (faibles.length) morceaux.push(groupe(F.prefixeFaibles, faibles));
-	return commentaireComplet(morceaux.join(F.entreGroupes), libre);
+	const [premiere] = texte.split(F.avantLibre);
+	return phraseGeneree(forts, faibles, t) + texte.slice(premiere.length);
 }
