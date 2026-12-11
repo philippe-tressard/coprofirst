@@ -42,7 +42,8 @@ const avis = (id: number, commentaire: string) => ({
 	cree_le: '2026-11-12T10:00:00',
 });
 
-const GENERE = 'Points forts : délai respecté, travail soigné. Points faibles : retard.\nTrès réactif.';
+const GENERE =
+	'Points forts : délai respecté, travail soigné. Points faibles : retard.\nTrès réactif.';
 const RESSEMBLE = 'Points forts : la gentillesse.';
 const AVIS = [avis(1, GENERE), avis(2, RESSEMBLE)];
 
@@ -65,35 +66,33 @@ const reponses = (api: string) => {
 	if (api === '/api/prestataires/affaires-a-noter') return [];
 };
 
-async function lireLesAvis(page: Page) {
+/** Ouvre chacun des deux avis et juge son commentaire — `innerText` garde le saut de ligne. */
+async function lireLesAvis(page: Page, attendus: [string, string]) {
 	await page.goto('/prestataires');
 	await attendreHydratation(page);
 	const carte = page.locator('#presta-1');
 	await carte.getByText('Ascenseurs Témoin').first().click();
 	const badges = carte.locator('.not-avis').getByRole('button');
 	await expect(badges).toHaveCount(2);
-	await badges.nth(0).click();
-	const premier = await carte.locator('.not-commentaire').first().innerText();
-	await badges.nth(1).click();
-	const second = await carte.locator('.not-commentaire').first().innerText();
-	return [premier, second];
+	const commentaire = carte.locator('.not-commentaire').first();
+	for (const [i, attendu] of attendus.entries()) {
+		await badges.nth(i).click();
+		await expect.poll(() => commentaire.innerText()).toBe(attendu);
+	}
 }
 
 test('un lecteur anglais lit la phrase générée en anglais, le texte libre tel quel', async ({
 	page,
 }) => {
 	await simulerAnglais(page, MEMBRE_CS, reponses);
-	const [premier, second] = await lireLesAvis(page);
-	expect(premier).toBe(
+	//  Le second : un motif inconnu, ce n'est pas une phrase générée — elle reste telle qu'écrite.
+	await lireLesAvis(page, [
 		'Strengths: on time, high-quality workmanship. Weaknesses: late.\nTrès réactif.',
-	);
-	//  Un motif inconnu : ce n'est pas une phrase générée, elle reste telle qu'écrite.
-	expect(second).toBe(RESSEMBLE);
+		RESSEMBLE,
+	]);
 });
 
 test('cas zéro : un lecteur français lit l’avis à l’octet', async ({ page }) => {
 	await simulerApi(page, reponses);
-	const [premier, second] = await lireLesAvis(page);
-	expect(premier).toBe(GENERE);
-	expect(second).toBe(RESSEMBLE);
+	await lireLesAvis(page, [GENERE, RESSEMBLE]);
 });
