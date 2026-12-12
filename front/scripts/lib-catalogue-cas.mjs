@@ -17,6 +17,8 @@ import {
 	toastsEnDur,
 } from './lib-catalogue.mjs';
 import { fautesHomonymes, pairesDeLApi } from './lib-homonymes.mjs';
+import { fautesDesContextes } from './lib-contextes.mjs';
+import { contexteDe, sansContexte } from '../src/lib/i18n/contexte.ts';
 
 /** Les cas de l'autotest ; `verifier(titre, obtenu, attendu)` porte le journal. */
 export function casCatalogue(verifier) {
@@ -306,5 +308,65 @@ export function casCatalogue(verifier) {
 			['Mme', 'Ms'],
 			['Bâtiment', 'Block'],
 		],
+	);
+
+	//  Les clés à contexte (#3382).
+	verifier(
+		'le contexte d’une clé : un mot collé à la barre, rien d’autre',
+		['Titre|rubrique', 'Titre', 'A | B', 'Copropriétaire | Locataire', 'X|Rubrique'].map(
+			contexteDe,
+		),
+		['rubrique', null, null, null, null],
+	);
+	verifier(
+		'le français perd le contexte, et seulement lui',
+		['Titre|rubrique', 'A | B'].map(sansContexte),
+		['Titre', 'A | B'],
+	);
+	const declarees = {
+		'Titre|rubrique': { raison: 'r', fichiers: ['affiche.svelte'] },
+	};
+	const reunion = { Titre: 'Title', 'Titre|rubrique': 'Heading' };
+	const emploi = (fichier, cle) => ({ fichier, cle, ou: `${fichier}:1` });
+	verifier(
+		'contexte déclaré, employé où il l’est : aucune faute',
+		fautesDesContextes({
+			emplois: [emploi('affiche.svelte', 'Titre|rubrique'), emploi('types.ts', 'Titre')],
+			declarees,
+			reunion,
+		}),
+		[],
+	);
+	verifier(
+		'une entité qui prend la clé de la rubrique est refusée',
+		fautesDesContextes({
+			emplois: [emploi('affiche.svelte', 'Titre|rubrique'), emploi('types.ts', 'Titre|rubrique')],
+			declarees,
+			reunion,
+		}).length,
+		1,
+	);
+	verifier(
+		'la rubrique qui reprend la clé nue est refusée, et sa clé perdue aussi',
+		fautesDesContextes({ emplois: [emploi('affiche.svelte', 'Titre')], declarees, reunion }).length,
+		2,
+	);
+	verifier(
+		'une clé à contexte non déclarée est refusée',
+		fautesDesContextes({
+			emplois: [emploi('affiche.svelte', 'Titre|rubrique'), emploi('b.svelte', 'Valider|compte')],
+			declarees,
+			reunion,
+		}).length,
+		1,
+	);
+	verifier(
+		'un contexte traduit comme la clé nue est refusé (une seule clé suffirait)',
+		fautesDesContextes({
+			emplois: [emploi('affiche.svelte', 'Titre|rubrique')],
+			declarees,
+			reunion: { Titre: 'Heading', 'Titre|rubrique': 'Heading' },
+		}).length,
+		1,
 	);
 }

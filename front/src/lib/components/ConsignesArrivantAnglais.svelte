@@ -147,7 +147,7 @@
 							</span>
 						</p>
 						<label class="field">
-							<span>{$t('Titre')}<EtoileRequis vide={!saisie[i].titre.trim()} /></span>
+							<span>{$t('Titre|rubrique')}<EtoileRequis vide={!saisie[i].titre.trim()} /></span>
 							<input type="text" maxlength="120" lang="en" bind:value={saisie[i].titre} />
 						</label>
 						<label class="field">
