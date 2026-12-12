@@ -12,6 +12,11 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   (`EXPECTED_VARS`, dans `tests/aides_contrats_email.py`). Changer les variables d'un gabarit
   (`seed.EMAIL_TEMPLATES`) = mettre à jour `EXPECTED_VARS` ET vérifier que le
   `send_email(code=...)` les fournit — sinon échec silencieux à l'envoi.
+  `test_courriels_sans_jinja_residuel.py` rend chaque modèle (français et anglais) avec un
+  contexte qui ouvre chaque boucle et chaque `{% if %}`, et refuse tout `{{`, `}}`, `{%`
+  laissé dans le courriel : une f-string coupée dans le seed en écrivait (#3324). Une
+  migration de corps déclare `REMPLACEMENTS_CORPS`, que `test_email_templates.py` compare au
+  seed ; un `AVANT`/`APRES` local lui échappe.
 - **Migrations** : `test_migrations.py` (head unique, base unique, révisions uniques).
 - **Licences tierces** (#1542, #1543) : `scripts/ci/licences_tierces.py` juge chaque
   dépendance de `front/`, `whatsapp-bridge/` et `api/` contre une liste blanche. Une licence
