@@ -22,13 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from tests.aides_pdf import besoin_weasyprint
-
-#: Une image PNG d'un pixel : la ressource que le rendu DOIT continuer d'ouvrir.
-PIXEL_PNG = (
-    "data:image/png;base64,"
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
-)
+from tests.aides_pdf import PIXEL_PNG, besoin_weasyprint
 
 
 @pytest.fixture
