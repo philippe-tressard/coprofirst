@@ -64,6 +64,8 @@ from app.utils.pdf_theme import html_to_pdf
 
 #: Le manuel en ligne de chaque langue, tel que le front le sert (#3339) : un document par
 #: langue, aux mêmes ancres (`lint:manuel-anglais`). Le PDF compose celui de sa langue.
+#: Publiée aux apps (`contrat/constantes-clients.json`, `cheminsDuManuel`, #3355) ; le site
+#: en tient une copie (`front/src/lib/api/manuel.ts`, 🔒 `tests/test_chemins_du_manuel.py`).
 CHEMINS_DU_MANUEL = {"fr": "/manuel-utilisateur.html", "en": "/manuel-utilisateur.en.html"}
 
 #: Le manuel, tel qu'il est SERVI. Nom de service Docker : les deux conteneurs

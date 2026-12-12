@@ -163,7 +163,7 @@ export const ADMIN_4: Record<string, string> = {
 		'Chosen among the administrators: they receive what needs action in the administration{tiret}accounts to approve, system alerts, reported bugs if the option is enabled.',
 	'E-mail administrateur': 'Administrator email',
 	"Adresse de secours utilisée si aucun utilisateur gestionnaire du site n'est sélectionné.":
-		'Fallback address used if no site manager user is selected.',
+		'Fallback address used if no user is selected as website administrator.',
 	"Délai d'archivage automatique (jours)": 'Automatic archiving delay (days)',
 	'Un contenu terminé quitte les listes actives et bascule dans les':
 		'Finished content leaves the active lists and moves to the',
@@ -180,8 +180,8 @@ export const ADMIN_4: Record<string, string> = {
 		"Number of days without an update on a case addressed to the managing agent before it appears in the reminder list of the Co-owners' council area (default: 30 days).",
 	'Notifier si un bug (Affaires)': 'Notify on a bug (Cases)',
 	"Envoie un e-mail au gestionnaire du site sélectionné (ou à l'adresse administrateur de secours) uniquement pour les affaires de catégorie « Bug ». Une affaire marquée {urgence} Urgent ne déclenche pas cette notification{tiret}l'urgence est une case, pas une catégorie.":
-		'Sends an email to the selected site manager (or to the fallback administrator address) only for cases in the “Bug” category. A case marked {urgence} Urgent does not trigger this notification{tiret}urgency is a tick box, not a category.',
+		'Sends an email to the selected website administrator (or to the fallback administrator address) only for cases in the “Bug” category. A case marked {urgence} Urgent does not trigger this notification{tiret}urgency is a tick box, not a category.',
 	'Notifier si un nouvel utilisateur est créé': 'Notify when a new user is created',
 	"Envoie un e-mail au gestionnaire du site sélectionné (ou à l'adresse administrateur de secours) lorsqu'un nouveau compte est créé et mis en attente de validation.":
-		'Sends an email to the selected site manager (or to the fallback administrator address) when a new account is created and awaits approval.',
+		'Sends an email to the selected website administrator (or to the fallback administrator address) when a new account is created and awaits approval.',
 };

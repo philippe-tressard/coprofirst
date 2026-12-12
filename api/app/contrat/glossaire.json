@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "termes": {
     "affaire": {
       "fr": "affaire",
@@ -95,6 +95,11 @@
       "en": "specific charges",
       "quoi": "les charges d'un service ou d'un équipement, réparties selon l'utilité"
     },
+    "chef_de_chantier": {
+      "fr": "chef de chantier",
+      "en": "site manager",
+      "quoi": "qui conduit un chantier pour l'entreprise (#3358)"
+    },
     "cle_de_repartition": {
       "fr": "clé de répartition",
       "en": "apportionment key",
@@ -159,6 +164,12 @@
         "survey"
       ]
     },
+    "evolution": {
+      "fr": "évolution",
+      "en": "update",
+      "quoi": "la catégorie du fil de la résidence, avec Équipement, Étude & travaux, Événement (#3362)",
+      "note": "pas une demande de fonctionnalité (« feature request » : écarté)"
+    },
     "exercice": {
       "fr": "exercice",
       "en": "financial year",
@@ -174,6 +185,12 @@
       "fr": "fonds de travaux",
       "en": "works fund",
       "quoi": "la réserve obligatoire pour les travaux futurs"
+    },
+    "gestionnaire_du_site": {
+      "fr": "gestionnaire du site",
+      "en": "website administrator",
+      "quoi": "l'administrateur désigné qui reçoit ce que le site demande : comptes, bogues (#3358)",
+      "note": "« site manager » est le chef de chantier"
     },
     "locataire": {
       "fr": "locataire",
@@ -218,10 +235,28 @@
       "en": "competitive tendering",
       "quoi": "la comparaison obligatoire de plusieurs devis ou contrats"
     },
+    "objet_remis": {
+      "fr": "objet",
+      "en": "handover item",
+      "quoi": "l'objet remis au locataire : clé, badge, télécommande (#3362)",
+      "note": "« objet » dit aussi l'objet d'un courriel (« subject »), d'une annonce (« item ») et « sans objet » (« not applicable ») : ces emplois se déclarent hors notion"
+    },
+    "ordre_d_affichage": {
+      "fr": "ordre",
+      "en": "position",
+      "quoi": "l'ordre d'affichage d'une entrée de menu, d'une liste réglable (#3362)",
+      "note": "« order » est la commande (de badge, de télécommande)"
+    },
     "ordre_du_jour": {
       "fr": "ordre du jour",
       "en": "agenda",
       "quoi": "les questions soumises à l'assemblée"
+    },
+    "panne": {
+      "fr": "panne",
+      "en": "fault",
+      "quoi": "la catégorie d'affaire : un équipement qui ne marche plus (#3362)",
+      "note": "« breakdown » reste la répartition (« breakdown by access »)"
     },
     "parties_communes": {
       "fr": "parties communes",
@@ -265,6 +300,16 @@
       "en": "co-ownership rules",
       "quoi": "l'acte qui fixe l'usage des parties et la répartition des charges"
     },
+    "relecture": {
+      "fr": "relecture",
+      "en": "review",
+      "quoi": "la relecture d'une transcription de procès-verbal"
+    },
+    "relecture_juridique": {
+      "fr": "relecture",
+      "en": "legal review",
+      "quoi": "la relecture déclarée des textes juridiques, Admin › Copropriété › Pages légales (#3362)"
+    },
     "residence": {
       "fr": "résidence",
       "en": "residence",
@@ -279,6 +324,23 @@
       "fr": "résolution",
       "en": "resolution",
       "quoi": "une décision soumise au vote de l'assemblée"
+    },
+    "sans_objet": {
+      "fr": "sans objet",
+      "en": "not applicable",
+      "quoi": "la mention d'un champ ou d'un geste qui ne s'applique pas (#3368)",
+      "note": "l'objet vide d'un courriel se dit « no subject » : une autre notion"
+    },
+    "signalement": {
+      "fr": "signalement",
+      "en": "issue",
+      "quoi": "un contenu signalé au conseil syndical pour modération (#3362)"
+    },
+    "signaler": {
+      "fr": "signaler",
+      "en": "report an issue",
+      "quoi": "signaler un contenu au conseil syndical pour modération (#3362)",
+      "note": "un accès déclaré perdu se dit « report lost » : une autre notion"
     },
     "syndic": {
       "fr": "syndic",
@@ -313,6 +375,17 @@
       "fr": "télécommande de portail",
       "en": "gate remote",
       "quoi": "la télécommande qui ouvre un portail"
+    },
+    "titre": {
+      "fr": "titre",
+      "en": "title",
+      "quoi": "le titre d'une affaire, d'une annonce, d'une page"
+    },
+    "titre_de_rubrique": {
+      "fr": "titre",
+      "en": "heading",
+      "quoi": "le titre d'une consigne, d'une affiche de hall, d'une section de texte (#3362)",
+      "note": "« title » désigne aussi la civilité"
     }
   }
 }

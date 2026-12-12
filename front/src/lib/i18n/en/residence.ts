@@ -44,7 +44,7 @@ export const RESIDENCE: Record<string, string> = {
 	'0 = rez-de-chaussée, 2 = 2ème étage.': '0 = ground floor, 2 = 2nd floor.',
 	'⚠️ Votre logement est enregistré au': '⚠️ Your home is recorded on the',
 	". C'est cette valeur qui s'affiche dans l'annuaire. Votre saisie est conservée et le gestionnaire du site est prévenu pour vérifier.":
-		'. This is the value shown in the directory. Your entry is kept and the site manager is notified to check.',
+		'. This is the value shown in the directory. Your entry is kept and the website administrator is notified to check.',
 	'Étage de mon logement': 'Floor of my home',
 	'Étages de chacun de mes logements': 'Floors of each of my homes',
 	'Nom de la résidence': 'Residence name',
@@ -202,7 +202,7 @@ export const RESIDENCE: Record<string, string> = {
 		'For information: these shares are read from the co-ownership rules. Only the call for funds and the accounts kept by the managing agent say what you pay.',
 	'Une question sur un montant ?': 'A question about an amount?',
 	'Contacter le syndic': 'Contact the managing agent',
-	'Gestionnaire {site}': '{site} manager',
+	'Gestionnaire {site}': '{site} website administrator',
 	'Président du Conseil Syndical': "Chair of the Co-owners' Council",
 	'Gestionnaire principal': 'Principal manager',
 	'Conseil Syndical': "Co-owners' Council",

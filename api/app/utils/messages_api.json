@@ -259,7 +259,7 @@
     },
     "cet_avis_a_ete_retire_par_le_gestionnaire": {
       "fr": "Cet avis a été retiré par le gestionnaire du site",
-      "en": "This review was withdrawn by the site manager"
+      "en": "This review was withdrawn by the website administrator"
     },
     "cet_avis_est_retire_ressortez_le_des_archives": {
       "fr": "Cet avis est retiré : ressortez-le des Archives pour le modifier",
@@ -734,7 +734,7 @@
     },
     "le_gestionnaire_du_site_doit_etre_un_administrateur": {
       "fr": "Le gestionnaire du site doit être un administrateur.",
-      "en": "The site manager must be an administrator."
+      "en": "The website administrator must have the admin role."
     },
     "le_libelle_d_une_option_ne_peut_pas": {
       "fr": "Le libellé d'une option ne peut pas être vide",
@@ -1111,7 +1111,7 @@
     },
     "reserve_au_gestionnaire_du_site": {
       "fr": "Réservé au gestionnaire du site",
-      "en": "Reserved for the site manager"
+      "en": "Reserved for the website administrator"
     },
     "reserve_aux_proprietaires": {
       "fr": "Réservé aux propriétaires",
@@ -1231,7 +1231,7 @@
     },
     "seuls_son_auteur_et_le_gestionnaire_du_site": {
       "fr": "Seuls son auteur et le gestionnaire du site peuvent retirer un avis",
-      "en": "Only its author and the site manager can withdraw a review"
+      "en": "Only its author and the website administrator can withdraw a review"
     },
     "signature_de_l_installation_absente_ou_invalide": {
       "fr": "Signature de l'installation absente ou invalide.",
