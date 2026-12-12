@@ -62,6 +62,7 @@
 	import ChampFrequence from '#lib/components/ChampFrequence.svelte';
 	import { essayer } from '#lib/chargement.ts';
 	import { pliageDe } from '#lib/pliage.ts';
+	import { caseKanbanDOffice } from '#lib/kanban.ts';
 	import type { PrefillActualite } from '#lib/actualite-prefill.ts';
 	import { currentUser, estModerateur, quandAuthResolue } from '#lib/stores/auth.ts';
 	import {
@@ -276,14 +277,13 @@
 			? $t(PUBLICATION.libelleModifier)
 			: `${$t(TICKET.libelleModifier)} #${ticket?.numero ?? ''}`;
 	const estActualiteAvant = natureDe(ticket?.categorie ?? '') === 'actualite';
-	//  « Actualité » est réservée au conseil. Son AUTEUR peut la corriger
-	//  (`peut_editer`), mais pas la convertir : c'est un geste de modération, et
-	//  une affaire suivie ouverte par lui repartirait sans état. Il ne voit donc
-	//  que la sienne — la taire laisserait une catégorie cochée invisible.
-	const optionsCat =
-		!$estModerateur && estActualiteAvant
-			? OPTIONS_CATEGORIE.filter((o) => o.val === 'actualite')
-			: optionsCategorie($estModerateur);
+	const optionsCat = optionsCategorie($estModerateur, estActualiteAvant);
+	//  La case kanban suit la catégorie d'une affaire NEUVE (#3383). Par une fonction : la
+	//  décocher à la main ne doit pas la recocher (`options` n'est pas une dépendance).
+	$: if (!modeEdition) suivreAuKanbanDOffice(categorie);
+	function suivreAuKanbanDOffice(c: string) {
+		options.suiviKanban = caseKanbanDOffice(c);
+	}
 
 	/** Contrôles de saisie — communs à la soumission directe et à l'aperçu. */
 	function saisieValide(): boolean {
