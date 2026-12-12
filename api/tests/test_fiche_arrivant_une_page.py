@@ -20,6 +20,9 @@ exige aussi que chaque bloc tienne dans son parent et finisse avant le suivant �
 Les consignes du pire cas réaliste : trois rubriques, dont une de collectes par rue, un
 conseil de sept membres sur quatre bâtiments aux noms longs, trois contacts de syndic.
 En français, et en anglais (gabarit du produit, la langue qui allonge le texte).
+Sans photo, puis avec celle de **chacun**, conseil et syndic (#3379) : une photo est plus
+haute que la ligne de son nom et lui prend de la largeur, et la fiche n'en montrait
+qu'une, celle du gestionnaire du site.
 
 ⚠️ Ce qu'il ne voit pas : la fiche HTML imprimée depuis un navigateur — elle reste
 servie par défaut, au contrat des apps, sans promesse d'une feuille.
@@ -34,7 +37,7 @@ from app.seed.consignes_arrivant import ACCUEIL_GABARIT_EN, GABARIT_EN
 from app.utils.consignes_arrivant import Consigne, Consignes, consignes_en_html
 from app.utils.fiche_arrivant import generer_fiche_arrivant
 from tests.aides_http import base_http, client_http
-from tests.aides_pdf import besoin_weasyprint
+from tests.aides_pdf import PIXEL_PNG, besoin_weasyprint
 
 #: Une demi-unité d'arrondi : deux blocs qui se touchent ne se chevauchent pas.
 TOLERANCE_PX = 0.5
@@ -176,9 +179,19 @@ def test_la_regle_voit_le_chevauchement_mesure_le_11_12_2026():
     assert not defauts_de_pose(page, [("regle", 985, 1026), ("note", 1026, 1042)])
 
 
+@pytest.fixture(name="photos", params=[False, True], ids=["sans photo", "photo de chacun"])
+def photos_fixture(request, monkeypatch) -> bool:
+    """Le témoin tel quel, puis chaque membre et chaque contact avec sa photo (#3379)."""
+    if request.param:
+        monkeypatch.setattr("app.utils.fiche_arrivant._photo_data_uri", lambda _url: PIXEL_PNG)
+    return request.param
+
+
 @pytest.mark.parametrize("langue", ["fr", "en"])
-def test_le_temoin_porte_tout_ce_que_la_fiche_imprime(langue):
+def test_le_temoin_porte_tout_ce_que_la_fiche_imprime(langue, photos):
     fiche = _fiche(langue)
+    attendues = len(_CONSEIL) + len(_SYNDIC["membres"]) if photos else 0
+    assert fiche.count('<img class="membre-photo"') == attendues
     for attendu in ("MORIN-LEGRAND", "PERRIN", "consigne-footer-note", 'class="footer"'):
         assert attendu in fiche
     assert fiche.count('class="regle"') == 3
@@ -234,7 +247,7 @@ def _poses(page_box) -> list[str]:
 
 @besoin_weasyprint
 @pytest.mark.parametrize("langue", ["fr", "en"])
-def test_le_pdf_tient_sur_une_feuille_sans_rien_chevaucher(langue):
+def test_le_pdf_tient_sur_une_feuille_sans_rien_chevaucher(langue, photos):
     from weasyprint import HTML
 
     pages = HTML(string=_fiche(langue)).render().pages
