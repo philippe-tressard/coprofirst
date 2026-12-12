@@ -91,11 +91,11 @@ export const FORMULAIRES: Record<string, string> = {
 	'Le conseil syndical décide qui la lit. Sur la carte, la pastille de lecture le dit à tous.':
 		"The co-owners' council decides who reads it. On the card, the reading badge shows it to everyone.",
 	'Un bogue va au gestionnaire du site : il n’a pas d’autre lecteur.':
-		'A bug goes to the site administrator: it has no other reader.',
+		'A bug goes to the website administrator: it has no other reader.',
 	'Un bogue va au gestionnaire du site : ni épingle, ni urgence, ni réserve.':
-		'A bug goes to the site administrator: no pin, no urgency, no restriction.',
+		'A bug goes to the website administrator: no pin, no urgency, no restriction.',
 	'Un bogue ne prévient que le gestionnaire du site, et lui seul.':
-		'A bug notifies the site administrator, and nobody else.',
+		'A bug notifies the website administrator, and nobody else.',
 	'Sans objet : elle est confidentielle.': 'Not applicable: it is confidential.',
 	'ni épinglée ni urgente': 'neither pinned nor urgent',
 	Épingler: 'Pin',

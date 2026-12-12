@@ -186,6 +186,15 @@ GLOSSAIRE_HORS_NOTION: dict[str, str] = {
     #  « letting agent », pas le copropriétaire bailleur (#3349, 11/12/2026).
     "Bailleurs": "les mandataires de la pastille de lecture, pas des bailleurs (#3349)",
     "Bailleurs (mandataires)": "les mandataires de la pastille de lecture (#3349)",
+    #  Les notions tranchées par #3362, portées au glossaire par #3368 (12/12/2026).
+    "Cet objet ne se transmet pas par courriel.": (
+        "un contenu transmis par lien (actualité, affaire), pas un objet remis (#3368)"
+    ),
+    "Ce site est servi par {plateforme}, un logiciel libre distribué sous la {licence} "
+    "(<strong>{spdx}</strong>) : chacun peut l'utiliser, le modifier et le redistribuer, y "
+    "compris à titre commercial, à condition de publier ses modifications sous la même "
+    "licence. Le présent document et les contenus publiés dans l'application restent la "
+    "propriété de leurs auteurs.": "la locution « à titre », pas un titre (#3368)",
 }
 
 

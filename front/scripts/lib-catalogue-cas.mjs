@@ -74,6 +74,13 @@ export function casCatalogue(verifier) {
 		['coproprietaire_occupant'],
 	);
 	verifier('un sigle se lit à la casse près', termesEmployes('le cs du mois', glossaire).length, 0);
+	//  Une variable n'est pas un mot (#3368) : « {lot} introuvable » ne dit pas « lot ».
+	verifier('une variable {…} n’est pas un terme', termesEmployes('{lot} du {lot}', glossaire), []);
+	verifier(
+		'… le terme hors variable se lit encore',
+		termesEmployes('Le lot {lot}', glossaire).map((t) => t.code),
+		['lot'],
+	);
 	//  Le glossaire v2 (#3344) : forme courte, homonymes, formes retirées.
 	const une = (cle, en, sur = {}) =>
 		n({

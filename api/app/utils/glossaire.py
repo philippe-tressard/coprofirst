@@ -50,6 +50,29 @@ app qui ne les connaît pas lit le reste à l'identique) :
 Un même mot français peut porter deux notions (« mandataire » : l'agence qui loue, ou le
 porteur d'un pouvoir en AG ; « compte rendu » : d'une réunion, ou d'une tâche planifiée) :
 deux entrées, même `fr`, et le texte anglais emploie l'une de leurs traductions.
+
+## Les notions tranchées hors de la copropriété (#3368, 12/12/2026)
+
+Les mots que Philippe a tranchés pour le produit — « gestionnaire du site » → « website
+administrator » (#3358), panne, signalement, objet remis, titre, ordre, relecture, évolution
+(#3362) — vivaient dans le seul catalogue du site ; les apps, qui jugent leurs traductions
+au glossaire, les recopiaient. Ils entrent ici, pour la même raison que les termes de
+copropriété : une table, servie à tous.
+
+Un mot français qui porte deux notions se dit de deux façons, selon ce que le contrôle
+peut tenir :
+
+- deux entrées, même `fr`, quand les deux notions sont courantes (« titre » : le titre
+  d'une affaire, « title », ou d'une affiche, « heading » ; « relecture ») — le texte
+  anglais emploie l'une des deux ;
+- une entrée seule, quand l'autre emploi est rare et que l'admettre désarmerait le
+  contrôle (« objet » → « handover item » : admettre « item » laisserait passer « Item
+  added » pour un objet remis) — l'autre emploi se déclare hors notion, clé par clé
+  (`front/scripts/catalogue-hors-notion.mjs`, `tests/test_messages_api.py`).
+
+Aucune traduction de #3362 n'est `retirees` : chaque ancien mot sert encore l'autre notion
+(« breakdown » la répartition, « order » la commande, « report » le rapport…). Une
+variable `{nom}` n'est pas un mot : les contrôles la sautent (« {objet} créée »).
 """
 
 from __future__ import annotations
@@ -290,5 +313,69 @@ TERMES: dict[str, Terme] = {
         "l'avis imprimé pour le hall",
         note="la rubrique se dit « Hall notices » ; le panneau d'affichage, « noticeboard »",
         retirees=("lobby",),
+    ),
+    # ── Les notions tranchées hors de la copropriété (#3358, #3362, #3368) ──
+    "gestionnaire_du_site": Terme(
+        "gestionnaire du site",
+        "website administrator",
+        "l'administrateur désigné qui reçoit ce que le site demande : comptes, bogues (#3358)",
+        note="« site manager » est le chef de chantier",
+    ),
+    "chef_de_chantier": Terme(
+        "chef de chantier", "site manager", "qui conduit un chantier pour l'entreprise (#3358)"
+    ),
+    "panne": Terme(
+        "panne",
+        "fault",
+        "la catégorie d'affaire : un équipement qui ne marche plus (#3362)",
+        note="« breakdown » reste la répartition (« breakdown by access »)",
+    ),
+    "signalement": Terme(
+        "signalement", "issue", "un contenu signalé au conseil syndical pour modération (#3362)"
+    ),
+    "signaler": Terme(
+        "signaler",
+        "report an issue",
+        "signaler un contenu au conseil syndical pour modération (#3362)",
+        note="un accès déclaré perdu se dit « report lost » : une autre notion",
+    ),
+    "objet_remis": Terme(
+        "objet",
+        "handover item",
+        "l'objet remis au locataire : clé, badge, télécommande (#3362)",
+        note="« objet » dit aussi l'objet d'un courriel (« subject »), d'une annonce "
+        "(« item ») et « sans objet » (« not applicable ») : ces emplois se déclarent hors "
+        "notion",
+    ),
+    "sans_objet": Terme(
+        "sans objet",
+        "not applicable",
+        "la mention d'un champ ou d'un geste qui ne s'applique pas (#3368)",
+        note="l'objet vide d'un courriel se dit « no subject » : une autre notion",
+    ),
+    "titre": Terme("titre", "title", "le titre d'une affaire, d'une annonce, d'une page"),
+    "titre_de_rubrique": Terme(
+        "titre",
+        "heading",
+        "le titre d'une consigne, d'une affiche de hall, d'une section de texte (#3362)",
+        note="« title » désigne aussi la civilité",
+    ),
+    "ordre_d_affichage": Terme(
+        "ordre",
+        "position",
+        "l'ordre d'affichage d'une entrée de menu, d'une liste réglable (#3362)",
+        note="« order » est la commande (de badge, de télécommande)",
+    ),
+    "relecture": Terme("relecture", "review", "la relecture d'une transcription de procès-verbal"),
+    "relecture_juridique": Terme(
+        "relecture",
+        "legal review",
+        "la relecture déclarée des textes juridiques, Admin › Copropriété › Pages légales (#3362)",
+    ),
+    "evolution": Terme(
+        "évolution",
+        "update",
+        "la catégorie du fil de la résidence, avec Équipement, Étude & travaux, Événement (#3362)",
+        note="pas une demande de fonctionnalité (« feature request » : écarté)",
     ),
 }

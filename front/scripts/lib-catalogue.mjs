@@ -72,7 +72,8 @@ export function formesAdmises(terme) {
  * terme trouvé retire son passage : « règlement de copropriété » n'exige pas aussi
  * « copropriété ». Un sigle (AG, CS, PV) se lit à la casse près. Un même mot français qui
  * porte deux notions (« mandataire », « compte rendu », #3344) admet les formes de
- * chacune : `{ code, fr, admises }`, `code` joignant les siennes par `|`. PURE.
+ * chacune : `{ code, fr, admises }`, `code` joignant les siennes par `|`. Une variable
+ * `{nom}` n'est pas un mot : « {objet} créée » ne dit pas « objet » (#3368). PURE.
  */
 export function termesEmployes(cle, glossaire) {
 	const groupes = new Map();
@@ -84,7 +85,10 @@ export function termesEmployes(cle, glossaire) {
 		groupes.set(fr, g);
 	}
 	const termes = [...groupes.values()].sort((a, b) => b.fr.length - a.fr.length);
-	let reste = cle.normalize('NFC').replace(/[’ʼ]/g, "'");
+	let reste = cle
+		.normalize('NFC')
+		.replace(/[’ʼ]/g, "'")
+		.replace(/\{\w+\}/g, ' ');
 	const trouves = [];
 	for (const { codes, fr: francais, admises } of termes) {
 		const sigle = francais === francais.toUpperCase();

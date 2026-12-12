@@ -46,6 +46,7 @@ import {
 } from './lib-catalogue.mjs';
 import { casCatalogue } from './lib-catalogue-cas.mjs';
 import { HOMONYMES_ADMIS } from './catalogue-homonymes-admis.mjs';
+import { GLOSSAIRE_HORS_NOTION, RETIREES_HORS_NOTION } from './catalogue-hors-notion.mjs';
 import { fautesHomonymes, pairesDeLApi } from './lib-homonymes.mjs';
 import { lecteur } from './tables-clients.lecture.mjs';
 
@@ -102,19 +103,6 @@ for (const nom of readdirSync(DOSSIER_DYNAMIQUES)
 		IDENTIQUES[cle] = raison;
 	}
 }
-
-/** Glossaire v2 (#3344) : une clé où un mot du glossaire ne désigne pas sa notion. */
-const GLOSSAIRE_HORS_NOTION = {
-	'Le présent a donné son accord sans pouvoir valider lui-même. Dites comment, s’il y a lieu : c’est journalisé et cité au compte rendu.':
-		'le verbe « pouvoir », pas un pouvoir d’AG (11/12/2026)',
-	"Gestion des accès délégués pour les proches aidants : un proche peut consulter à votre place ce qui vous est adressé, sans pouvoir agir en votre nom ni que cela constitue une procuration d'assemblée générale.":
-		'le verbe « pouvoir », pas un pouvoir d’AG (11/12/2026)',
-	'CS/SYN.':
-		'abrégé de gouttière (une réunion, « MTG ») : CS n’a pas de forme courte au glossaire (11/12/2026)',
-};
-
-/** Glossaire v2 (#3344) : une traduction où une forme retirée désigne une autre notion. */
-const RETIREES_HORS_NOTION = {};
 
 const cas = [];
 function verifier(titre, obtenu, attendu) {

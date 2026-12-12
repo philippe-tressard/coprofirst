@@ -141,7 +141,7 @@
 				await annoncesHallApi.delete(annonce.id);
 				await loadAnnoncesHall(true);
 			},
-			$t('Annonce supprimée'),
+			$t('Annonce de hall supprimée'),
 			$t('Erreur lors de la suppression'),
 		);
 	}
@@ -165,7 +165,7 @@
 		{erreur}
 		vide={ahList.length === 0}
 		titreErreur={$t('Impossible d’afficher les annonces de hall')}
-		titreVide={$t('Aucune annonce')}
+		titreVide={$t('Aucune annonce de hall')}
 		messageVide={$t("Créez la première annonce depuis l'onglet « Nouvelle annonce ».")}
 	/>
 {:else}
