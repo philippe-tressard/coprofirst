@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.6.0",
+  "version": "1.7.0",
   "constantes": {
     "appareilsParCanal": {
       "source": "api/app/utils/canaux_audience.py#APPAREILS_PAR_CANAL",
@@ -27,6 +27,14 @@
           "voiture",
           "ordinateur"
         ]
+      }
+    },
+    "cheminsDuManuel": {
+      "source": "api/app/utils/manuel_pdf.py#CHEMINS_DU_MANUEL",
+      "quoi": "par langue d'interface, le chemin du manuel utilisateur en ligne, à joindre à l'adresse du site (#3355)",
+      "valeur": {
+        "fr": "/manuel-utilisateur.html",
+        "en": "/manuel-utilisateur.en.html"
       }
     },
     "defautsPreferences": {

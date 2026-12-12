@@ -126,6 +126,12 @@ CONSTANTES: dict[str, Constante] = {
         "NOTE_PUBLIABLE",
         "à partir de cette note, l'auteur dit s'il accepte que l'avis paraisse",
     ),
+    "cheminsDuManuel": Constante(
+        "app.utils.manuel_pdf",
+        "CHEMINS_DU_MANUEL",
+        "par langue d'interface, le chemin du manuel utilisateur en ligne, à joindre à "
+        "l'adresse du site (#3355)",
+    ),
 }
 
 #: Une constante retirée, ou dont le type change, s'ANNONCE ici : nom → (ticket, raison).
