@@ -78,3 +78,48 @@ def appels_sans_langue() -> Counter[str]:
             if cible in a_langue and not _langue_passee(noeud, a_langue[cible]):
                 oublis[f"{module.rel}:{cible[1]}"] += 1
     return oublis
+
+
+def _sous_classes(classe: type) -> set[str]:
+    trouvees: set[str] = set()
+    for sous in classe.__subclasses__():
+        trouvees |= {sous.__name__} | _sous_classes(sous)
+    return trouvees
+
+
+def schemas_rendus_sans_langue() -> list[str]:
+    """Chaque `Schema.model_validate(…)` ou `lire_objet(Schema, …)` d'un schéma à libellés
+    calculés (`LibellesDansLaLangue`) qui n'est pas suivi de `.dans_la_langue(…)` : ses
+    libellés retomberaient sur le français sans un mot."""
+    import app.schemas  # noqa: F401 — charge les schémas qui mêlent le porteur
+    import app.routers.points_conseil_schemas  # noqa: F401
+    from app.schemas_libelles_langue import LibellesDansLaLangue
+
+    noms = _sous_classes(LibellesDansLaLangue)
+    assert {"TicketRead", "TicketEvolutionRead", "CrRead"} <= noms, noms
+    fautifs: list[str] = []
+    for module in modules_app(minimum=PLANCHER_APP):
+        suivis = {
+            id(n.value)
+            for n in ast.walk(module.arbre)
+            if isinstance(n, ast.Attribute) and n.attr == "dans_la_langue"
+        }
+        for noeud in ast.walk(module.arbre):
+            if not isinstance(noeud, ast.Call) or id(noeud) in suivis:
+                continue
+            f = noeud.func
+            rendu = (
+                isinstance(f, ast.Attribute)
+                and f.attr == "model_validate"
+                and isinstance(f.value, ast.Name)
+                and f.value.id in noms
+            ) or (
+                isinstance(f, ast.Name)
+                and f.id == "lire_objet"
+                and noeud.args
+                and isinstance(noeud.args[0], ast.Name)
+                and noeud.args[0].id in noms
+            )
+            if rendu:
+                fautifs.append(f"{module.rel}:{noeud.lineno}")
+    return fautifs

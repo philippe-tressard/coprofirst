@@ -16,7 +16,7 @@ alors à l'appel.
 
 from __future__ import annotations
 
-from tests.aides_langue_explicite import appels_sans_langue
+from tests.aides_langue_explicite import appels_sans_langue, schemas_rendus_sans_langue
 
 #: `fichier:fonction` → appels tolérés sans langue au 13/12/2026. À résorber : #3392 (les
 #: libellés servis restants : catégorie des badges du fil, référentiels, lots, rôles,
@@ -120,3 +120,10 @@ def test_le_plafond_baisse_avec_les_corrections():
         if oublis.get(cle, 0) < TOLERES[cle]
     )
     assert not perimes, "plafonds à baisser dans `TOLERES` :\n" + "\n".join(perimes)
+
+
+def test_un_schema_a_libelles_se_rend_dans_la_langue():
+    """Un champ calculé (`statut_libelle`…) lit la langue que la lecture pose
+    (`schemas_libelles_langue`) : un schéma rendu sans elle parle français à tous."""
+    fautifs = schemas_rendus_sans_langue()
+    assert not fautifs, "schéma rendu sans `.dans_la_langue(langue)` :\n" + "\n".join(fautifs)
