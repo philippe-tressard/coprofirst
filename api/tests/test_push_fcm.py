@@ -18,7 +18,7 @@ from pydantic import ValidationError
 
 from app.models.core import RoleUtilisateur
 from app.utils import horloge
-from app.utils.push.envoi import CLE_CORPS_FCM, CORPS, TITRE, Envoi, charge_fcm
+from app.utils.push.envoi import CORPS, TITRE, Envoi, charge_fcm
 from app.utils.push.fcm import PORTEE, TransportFcm
 from tests.aides_http import base_http, client_http
 
@@ -81,15 +81,9 @@ def test_la_charge_ne_porte_que_le_texte_fixe_et_l_abonnement():
             "token": JETON_FCM,
             "notification": {"title": TITRE, "body": CORPS},
             "data": {"a": envoi.abonnement},
-            "android": {
-                "collapse_key": envoi.abonnement,
-                "priority": "normal",
-                "notification": {"body_loc_key": CLE_CORPS_FCM},
-            },
+            "android": {"collapse_key": envoi.abonnement, "priority": "normal"},
         }
     }
-    #  #3320 : l'app traduit par sa ressource ; sans elle, le SDK affiche `body`, en français.
-    assert CLE_CORPS_FCM == "push_nouvelle_notification"
     assert charge_fcm(_envoi(niveau="urgent"))["message"]["android"]["priority"] == "high"
 
 

@@ -149,8 +149,8 @@ Concentration (§10, décision 2). Tous les autres partent au niveau normal.
 - Le texte est **fixé par le relais**, en français ; il n'est pas un réglage d'une
   installation (N4). L'app le traduit dans la langue de l'appareil par une **clé** de son
   catalogue (#3320) : `loc-key` chez Apple — la phrase française elle-même, qu'une app
-  qui ne la connaît pas affiche telle quelle —, `body_loc_key` = `push_nouvelle_notification`
-  chez Google (`android.notification`), le SDK affichant `body` sans la ressource.
+  qui ne la connaît pas affiche telle quelle. Chez Google, la bannière reste française :
+  le SDK Firebase affiche `body` dès qu'il n'est pas vide, sans lire `body_loc_key`.
 - **Aucune pastille** (`badge`) : aucun nombre ne part chez Apple ; l'application
   calcule ses non-lues à l'ouverture (§10, décision 3).
 

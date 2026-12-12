@@ -17,11 +17,12 @@ texte fixe, l'abonnement, la priorité haute pour un avis urgent seulement.
 
 ## La langue de la bannière (#3320)
 
-Le texte reste fixe et français ; il porte en plus une CLÉ que l'app traduit dans la
-langue de l'appareil — `loc-key` chez Apple (la phrase elle-même, clé française),
-`body_loc_key` chez Google (`CLE_CORPS_FCM`). Une app qui ne connaît pas la clé affiche
-la phrase française. Ni l'une ni l'autre ne dit qui ni quoi : N5 est inchangé, et le
-schéma `Envoi` aussi — la charge se compose au relais.
+Le texte reste fixe et français ; chez Apple il porte en plus une CLÉ que l'app traduit
+dans la langue de l'appareil — `loc-key`, la phrase elle-même (clé française) : une app
+qui ne la connaît pas l'affiche telle quelle. N5 est inchangé, et le schéma `Envoi`
+aussi — la charge se compose au relais. Chez Google, rien encore : le SDK Firebase
+affiche `body` dès qu'il n'est pas vide et n'y lit alors jamais `body_loc_key`
+(`NotificationParams.getPossiblyLocalizedString`) — la bascule attend une décision (#3320).
 
 ## La charge APNs
 
@@ -60,9 +61,6 @@ Niveau = Literal["normal", "urgent"]
 #: Le texte de la bannière — fixe, en français, jamais un réglage d'une installation (§5).
 TITRE = "CoproFirst"
 CORPS = "Vous avez une nouvelle notification."
-#: La clé que l'app Android traduit (#3320) : une ressource `<string>` de son catalogue. Sans
-#: elle (app d'avant), le SDK Firebase affiche `body`, la phrase française.
-CLE_CORPS_FCM = "push_nouvelle_notification"
 
 
 def jeton_conforme(plateforme: str, jeton: str) -> bool:
@@ -139,7 +137,6 @@ def charge_fcm(envoi: Envoi) -> dict:
             "android": {
                 "collapse_key": envoi.abonnement,
                 "priority": "high" if envoi.niveau == "urgent" else "normal",
-                "notification": {"body_loc_key": CLE_CORPS_FCM},
             },
         }
     }
@@ -151,7 +148,6 @@ def entetes_apns(envoi: Envoi) -> dict[str, str]:
 
 
 __all__ = [
-    "CLE_CORPS_FCM",
     "CORPS",
     "Envoi",
     "JetonDePlateforme",
