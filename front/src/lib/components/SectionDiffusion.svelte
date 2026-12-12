@@ -32,6 +32,7 @@
 	import CanauxNotification from '#lib/components/CanauxNotification.svelte';
 	import ApercuDiffusionModale from '#lib/components/ApercuDiffusion.svelte';
 	import { creerApercu } from '#lib/apercu.ts';
+	import { portail } from '#lib/portail.ts';
 	import type { ApercuDiffusion } from '#lib/api/index.ts';
 	import { createEventDispatcher } from 'svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
@@ -168,15 +169,21 @@
 	export let inactive = '';
 </script>
 
+<!--  🔴 L'aperçu est rendu à la RACINE du document (`use:portail`, #3384) : cette section
+      peut vivre dans un groupe plié (« Plus de détails » de la saisie Essentielle, `hidden`),
+      et un `display: none` d'ancêtre cache aussi une modale `fixed`. L'aperçu s'ouvrait
+      caché, « Confirmer et envoyer » hors d'atteinte : rien ne partait, rien ne le disait. -->
 {#if $apercu.ouvert}
-	<ApercuDiffusionModale
-		apercu={$apercu.donnees}
-		chargement={$apercu.chargement}
-		envoi={envoiEnCours}
-		on:envoyer={() => dispatch('envoyer')}
-		on:retour={apercu.fermer}
-		on:annuler={apercu.fermer}
-	/>
+	<div use:portail>
+		<ApercuDiffusionModale
+			apercu={$apercu.donnees}
+			chargement={$apercu.chargement}
+			envoi={envoiEnCours}
+			on:envoyer={() => dispatch('envoyer')}
+			on:retour={apercu.fermer}
+			on:annuler={apercu.fermer}
+		/>
+	</div>
 {/if}
 
 {#if visible}

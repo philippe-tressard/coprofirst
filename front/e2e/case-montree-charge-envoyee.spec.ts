@@ -344,6 +344,27 @@ test('Nouvelle « Étude & travaux » en saisie Essentielle : cochée dans « Pl
 	expect(await enregistrer(page, formulaire, envois)).toMatchObject({ suivi_kanban: true });
 });
 
+//  ── L'aperçu « Avant d'envoyer » en saisie Essentielle (#3384) : la Diffusion est rangée
+//  dans « Plus de détails », plié — et l'aperçu s'ouvrait DANS le groupe caché. Rien ne
+//  partait, rien ne le disait. Il s'affiche désormais quel que soit le pli.
+
+test('Nouvelle affaire en saisie Essentielle : l’aperçu s’affiche sans ouvrir « Plus de détails »', async ({
+	page,
+}) => {
+	const moi = { ...MEMBRE_CS, saisie_affaire_effective: 'essentielle' };
+	const { formulaire, envois } = await nouvelleAffaire(page, ETUDE, moi);
+	const plusDeDetails = formulaire.getByRole('button', { name: /Plus de détails/ });
+	await expect(plusDeDetails).toHaveAttribute('aria-expanded', 'false');
+	//  « Retour au formulaire » ferme l'aperçu et garde le groupe tel qu'il était.
+	await formulaire.getByRole('button', { name: 'Enregistrer' }).click();
+	const apercu = page.getByRole('dialog', { name: /Avant d'envoyer/ });
+	await apercu.getByRole('button', { name: /Retour au formulaire/ }).click();
+	await expect(apercu).toHaveCount(0);
+	await expect(plusDeDetails).toHaveAttribute('aria-expanded', 'false');
+	expect(envois).toHaveLength(0);
+	expect(await enregistrer(page, formulaire, envois)).toMatchObject({ suivi_kanban: true });
+});
+
 test('Nouvelle panne : pas de case kanban, rien au kanban', async ({ page }) => {
 	const { formulaire, envois } = await nouvelleAffaire(page, CASES_RESTRICTION[0].nature);
 	await expect(formulaire.getByRole('checkbox', { name: SUIVRE_AU_KANBAN })).toHaveCount(0);
