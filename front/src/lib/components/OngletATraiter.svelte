@@ -34,7 +34,7 @@
 	} from '#lib/api/index.ts';
 	import DemandesSuppressionATraiter from '#lib/components/DemandesSuppressionATraiter.svelte';
 	import DemandesProfilATraiter from '#lib/components/DemandesProfilATraiter.svelte';
-	import { badgeRole, badgeStatut, libelleRole, LIBELLES_STATUT_ABREGE } from '#lib/roles.ts';
+	import { badgeRole, badgeStatut, libelleRole, libelleStatutAbrege } from '#lib/roles.ts';
 	import { typeAccesLabel } from '#lib/types-acces.ts';
 	import { basculer } from '#lib/accordeon.ts';
 	import { validerCompte } from '#lib/comptes.ts';
@@ -209,7 +209,7 @@
 							</td>
 							<td>
 								<Badge teinte={badgeStatut(u.statut)}>
-									{$t(LIBELLES_STATUT_ABREGE[u.statut] ?? u.statut)}
+									{libelleStatutAbrege(u.statut, $t)}
 								</Badge>
 							</td>
 							<td>

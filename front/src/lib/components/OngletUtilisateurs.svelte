@@ -25,7 +25,13 @@
 	} from '#lib/comptes.ts';
 	import { fmtDate } from '#lib/date.ts';
 	import { comparerParNom } from '#lib/noms.ts';
-	import { badgeStatut, badgesDeRoles, libelleRole, LIBELLES_STATUT_ABREGE } from '#lib/roles.ts';
+	import {
+		badgeStatut,
+		badgesDeRoles,
+		libelleRole,
+		libelleStatutAbrege,
+		LIBELLES_STATUT_ABREGE,
+	} from '#lib/roles.ts';
 	import { aRole, currentUser, setUser } from '#lib/stores/auth.ts';
 	import GestesRolesCompte from '#lib/components/GestesRolesCompte.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
@@ -262,7 +268,7 @@
 							<td class="text-muted-md">{u.email}</td>
 							<td>
 								<Badge teinte={badgeStatut(u.statut)}>
-									{u.statut ? $t(LIBELLES_STATUT_ABREGE[u.statut] ?? u.statut) : '—'}
+									{u.statut ? libelleStatutAbrege(u.statut, $t) : '—'}
 								</Badge>
 							</td>
 							<td>

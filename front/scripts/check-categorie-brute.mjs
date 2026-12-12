@@ -61,6 +61,9 @@ const ATTRIBUT = new RegExp(String.raw`\b(?:title|aria-label|alt)=\{${EXPRESSION
 const TEXTE = new RegExp(String.raw`>\s*\{${EXPRESSION}\}\s*<`, 'g');
 //  « … (appartement) » : la valeur entre parenthèses dans une phrase.
 const PARENTHESE = new RegExp(String.raw`\(\{${EXPRESSION}\}\)`, 'g');
+//  « copropriétaire résident » : la valeur brute retouchée par `.replace(…)`, qui n'en fait
+//  pas un libellé — ni traduit, ni celui de la table (#3334, Espace CS).
+const RETOUCHE = new RegExp(String.raw`\{[\w.?$]+\.${CHAMP}\??\.replace\(`, 'g');
 const EMPLOI =
 	/(?:\.categorie_libelle\b|\.libelle_categorie\b|statut\w*Label\(|libelleStatut\(|typeAccesLabel\()/;
 
@@ -105,7 +108,8 @@ export function categoriesBrutes(source) {
 	return (
 		(s.match(ATTRIBUT) ?? []).length +
 		(s.match(TEXTE) ?? []).length +
-		(s.match(PARENTHESE) ?? []).length
+		(s.match(PARENTHESE) ?? []).length +
+		(s.match(RETOUCHE) ?? []).length
 	);
 }
 
@@ -132,6 +136,13 @@ if (process.argv.includes('--selftest')) {
 		'<span\n\tclass="badge"\n>\n\t{l.statut ?? "—"}\n</span>',
 	);
 	t('statut avec repli, conforme', 0, "<td>{u.statut ? libelleStatut(u.statut) : '—'}</td>");
+	//  🔴 #3334 : le statut d'un compte en attente, retouché en « copropriétaire résident ».
+	t('statut retouché par replace', 1, "<span>{user.statut?.replace(/_/g, ' ') ?? '…'}</span>");
+	t(
+		'statut retouché, conforme',
+		0,
+		"<span>{user.statut ? libelleStatutAbrege(user.statut, $t) : '…'}</span>",
+	);
 	t('type brut', 1, '<td><span class="badge badge-blue">{cmd.type}</span></td>');
 	t(
 		'type conforme',

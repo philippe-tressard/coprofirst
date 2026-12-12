@@ -28,13 +28,11 @@
 	import { toast } from '#lib/components/Toast.svelte';
 	import {
 		TYPES_PRESTATAIRE as typesPrestataire,
-		filtresVides,
-		filtresActifs,
-		filtrerPrestataires,
 		contactsAEnvoyer,
 		contactsDepuis,
 		prestataireDepuis,
 	} from '#lib/prestataires.ts';
+	import { filtresVides, filtresActifs, filtrerPrestataires } from '#lib/prestataires-recherche.ts';
 	import { cibleDuHash, revelerCible } from '#lib/deepLink.ts';
 	import FiltresPrestataires from '#lib/components/FiltresPrestataires.svelte';
 	import ChampsPrestataire from '#lib/components/ChampsPrestataire.svelte';
@@ -64,10 +62,10 @@
 	export let archives: Prestataire[] | null = null;
 
 	let filtres = filtresVides();
-	$: filteredPrests = filtrerPrestataires(prestataires, contrats, filtres);
+	$: filteredPrests = filtrerPrestataires(prestataires, contrats, filtres, $t);
 	//  Les filtres valent aussi pour les Archives : chercher « ascenseur » doit
 	//  retrouver l'ancien ascensoriste rangé.
-	$: archivesFiltrees = filtrerPrestataires(archives ?? [], contrats, filtres);
+	$: archivesFiltrees = filtrerPrestataires(archives ?? [], contrats, filtres, $t);
 	$: compactPrests = filteredPrests.length > 7;
 
 	//  Tous les contrats du prestataire, assurances et mandats compris : la carte

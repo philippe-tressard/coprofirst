@@ -28,7 +28,7 @@
 	import { fmtDateShort } from '#lib/date.ts';
 	import { marquerDonneesAffichees, trackTabView } from '#lib/telemetry.ts';
 	import BarreOnglets from '#lib/components/BarreOnglets.svelte';
-	import { agitPourAutrui } from '#lib/roles.ts';
+	import { agitPourAutrui, libelleStatutAbrege } from '#lib/roles.ts';
 	import { accepterCommandeAcces, refuserCommandeAcces } from '#lib/commandes-acces.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
@@ -218,7 +218,7 @@
 						<div class="pending-info">
 							<strong>{user.nom_affiche}</strong>
 							<span class="text-muted-sm">
-								{user.statut?.replace(/_/g, ' ') ?? '…'}{user.batiment_id
+								{user.statut ? libelleStatutAbrege(user.statut, $t) : '…'}{user.batiment_id
 									? ` — ${
 											numerosBatiment[user.batiment_id]
 												? $t('Bât. {numero}', { numero: numerosBatiment[user.batiment_id] })
