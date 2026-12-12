@@ -147,6 +147,23 @@ export function kanbanColVisible(colId: string, ctx: KanbanCtx): boolean {
 	return true;
 }
 
+/**
+ * La case « Suivre au kanban » : proposée au conseil pour une affaire « Étude & travaux »,
+ * et cochée d'office quand on en CRÉE une (#833, #3383) — **une seule écriture**, que lisent
+ * la case (`SectionsEquipementSuiviTicket`) et son défaut (`FormulaireTicket`).
+ *
+ * 🔴 Le défaut se pose à l'écran, pas seulement au serveur : le formulaire envoie toujours
+ * la case, et la valeur envoyée remplace le défaut que `kanban_tickets.suivi_par_defaut`
+ * venait de poser. Montrée décochée, elle partait `false` — une « Étude & travaux » au
+ * statut « En AG » n'a jamais paru au kanban (12/12/2026).
+ *
+ * ⚠️ Côté serveur, `CATEGORIES_SUIVIES` compte aussi « Entretien », dont la case ne se
+ * montre pas. 🔒 `test_kanban_tickets.py` exige que celle-ci y figure.
+ */
+export const CATEGORIE_CASE_KANBAN = 'etude_travaux';
+export const caseKanbanDOffice = (categorie: string): boolean =>
+	categorie === CATEGORIE_CASE_KANBAN;
+
 /*  ══════════════════════════════════════════════════════════════════════════
     LES TICKETS AU KANBAN (#833, 08/09/2026)
 

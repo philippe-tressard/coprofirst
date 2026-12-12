@@ -180,3 +180,19 @@ def test_les_colonnes_servies_sont_celles_du_front():
     )
     assert len(front) == 6, f"{len(front)} colonne(s) lue(s) : le motif ne correspond plus."
     assert list(COLONNES_KANBAN) == front
+
+
+def test_la_case_kanban_du_front_est_une_categorie_suivie():
+    """La case « Suivre au kanban », cochée d'office à la création (#3383).
+
+    Le formulaire envoie toujours la case, et la valeur envoyée remplace le défaut
+    du serveur : une catégorie dont la case se coche d'office au front sans être
+    suivie ici, ou l'inverse pour celle que l'écran propose, rangerait l'affaire
+    autrement qu'annoncé. « Entretien » est suivie ici sans case à l'écran : c'est
+    le seul écart, et il ne se rend pas visible.
+    """
+    source = _KANBAN_TS.read_text(encoding="utf-8")
+    trouve = re.search(r"export const CATEGORIE_CASE_KANBAN = '([^']+)';", source)
+    assert trouve, "CATEGORIE_CASE_KANBAN introuvable dans kanban.ts : le motif ne correspond plus."
+    assert trouve.group(1) in CATEGORIES_SUIVIES
+    assert suivi_par_defaut(trouve.group(1)) is True

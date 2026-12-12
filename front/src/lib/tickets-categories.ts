@@ -263,8 +263,14 @@ export function categorieTicketEmoji(categorie: string | undefined | null): stri
  *  La grille de CHOIX d'une catégorie : sans les catégories réservées au
  *  conseil, pour qui n'en est pas (#1091). `OPTIONS_CATEGORIE` reste entière —
  *  elle sert aussi à NOMMER la catégorie d'une affaire déjà créée.
+ *
+ *  `actualiteAvant` : on corrige une actualité. Son AUTEUR peut la corriger
+ *  (`peut_editer`), mais pas la convertir : c'est un geste de modération, et une
+ *  affaire suivie ouverte par lui repartirait sans état. Il ne voit donc que la
+ *  sienne — la taire laisserait une catégorie cochée invisible.
  */
-export function optionsCategorie(estCS: boolean) {
+export function optionsCategorie(estCS: boolean, actualiteAvant = false) {
+	if (!estCS && actualiteAvant) return OPTIONS_CATEGORIE.filter((o) => o.val === 'actualite');
 	const reservees = new Set(CATEGORIES_TICKET.filter((c) => c.reserveCS).map((c) => c.value));
 	return OPTIONS_CATEGORIE.filter((o) => estCS || !reservees.has(o.val));
 }
