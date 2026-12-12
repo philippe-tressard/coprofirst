@@ -11,6 +11,10 @@
   section de Diffusion porte l'aperçu avant envoi (`bind:this`), et une valeur déjà
   saisie vit dans ses composants. Plié, rien ne se perd — et rien ne part
   autrement que par la charge utile habituelle.
+
+  ⚠️ Monté ne veut pas dire visible : ce qui doit se voir groupe plié (l'aperçu
+  « Avant d'envoyer ») se rend hors de lui, à la racine (`use:portail`,
+  `SectionDiffusion`, #3384) — il s'ouvrait caché, et la création ne partait pas.
 -->
 <script lang="ts">
 	import { tn } from '#lib/i18n/index.ts';
