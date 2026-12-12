@@ -28,7 +28,7 @@ from app.config import get_settings
 from app.utils import horloge
 from app.utils.push import apns, relais
 from app.utils.push.apns import EQUIPE, SUJET, TransportApns
-from app.utils.push.envoi import CORPS, TITRE, Envoi
+from app.utils.push.envoi import Envoi, alerte_apns
 from app.utils.push.transport import Resultat
 
 JETON = "ab" * 32
@@ -89,7 +89,7 @@ def test_l_envoi_est_signe_et_ne_porte_que_le_paragraphe_5(cle):
     assert jwt.decode(jeton, cle[1], algorithms=["ES256"])["iss"] == EQUIPE
     assert json.loads(requete.content) == {
         "aps": {
-            "alert": {"title": TITRE, "body": CORPS},
+            "alert": alerte_apns(),
             "sound": "default",
             "interruption-level": "time-sensitive",
         },
