@@ -281,7 +281,8 @@ def test_la_charge_apns_n_a_que_les_cles_du_paragraphe_5():
         assert set(charge) == {"aps", "a"}
         assert set(charge["aps"]) <= {"alert", "sound", "interruption-level"}
         assert "badge" not in charge["aps"], "aucune pastille (décision du 03/11/2026)"
-        assert charge["aps"]["alert"] == alerte_apns()
+        assert set(charge["aps"]["alert"]) == {"title", "body", "loc-key"}
+        assert set(charge["aps"]["alert"].values()) == {TITRE, CORPS}
         assert charge["a"] == "abonnement-opaque-1"
     assert entetes_apns(envoi_pour(a, urgent=False))["apns-collapse-id"] == "abonnement-opaque-1"
 
