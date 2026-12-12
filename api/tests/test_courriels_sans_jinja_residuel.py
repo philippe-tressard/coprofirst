@@ -69,7 +69,12 @@ class Exemple:
     def __gt__(self, _autre) -> bool:
         return True
 
-    __ge__ = __gt__
+    __ge__ = __lt__ = __le__ = __gt__  # toute comparaison ouvre sa branche
+
+    def __int__(self) -> int:  # `| int`, `| round`
+        return 2
+
+    __float__ = __int__
 
     def __add__(self, _autre):  # `item.relance_count + 1`
         return Exemple()
