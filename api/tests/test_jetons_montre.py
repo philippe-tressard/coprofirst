@@ -173,5 +173,7 @@ def test_un_compte_ne_relie_qu_un_nombre_borne_de_montres(moteur):
     telephone, ident, _ = _relier(moteur)
     for _ in range(MONTRES_PAR_COMPTE + 2):
         assert telephone.post("/montres", json={"plateforme": "wearos"}).status_code == 201
-    assert len(telephone.get("/montres").json()) == MONTRES_PAR_COMPTE
+    reliees = telephone.get("/montres")
+    assert reliees.status_code == 200, reliees.text
+    assert len(reliees.json()) == MONTRES_PAR_COMPTE
     assert telephone.post("/montres", json={"plateforme": "garmin"}).status_code == 422

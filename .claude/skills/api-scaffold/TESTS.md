@@ -43,6 +43,10 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   Au-delà des motifs, deux fonctions de niveau module (fixtures comprises) au corps identique
   dans deux fichiers de `tests/` échouent — empreinte d'AST, docstring retirée, dès trois
   instructions (`COPIES_ADMISES`, liste qui ne fait que baisser, #2950).
+- **Un corps ne se lit pas sans son statut** (#3313) : `len(c.get(…).json())`, `assert
+  c.get(…).json()`, `not in` et `!=` sur un corps passent sur un refus (un dict non vide).
+  Garder la réponse, exiger `status_code`, puis lire le corps (🔒
+  `test_corps_lu_avec_son_statut.py`).
 - **Aucun état mutable de module de plus** (#1743) : `test_etat_module_par_copropriete.py`
   (conteneur modifié depuis une fonction, `global`, `@lru_cache`) ; un état neuf va en base,
   ou dans `DU_PROCESSUS` avec sa raison ; un état de copropriété passe par `contexte.etat(nom)`,

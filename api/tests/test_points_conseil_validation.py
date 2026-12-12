@@ -185,7 +185,9 @@ def test_la_rubrique_de_l_affaire_ne_parait_qu_a_la_validation(moteur, envois):
         == 204
     )
     assert resident.get(f"/points-conseil/affaires/{t}").json() == []
-    assert len(cs.get(f"/points-conseil/affaires/{t}").json()) == 1
+    lu = cs.get(f"/points-conseil/affaires/{t}")
+    assert lu.status_code == 200, lu.text
+    assert len(lu.json()) == 1
 
 
 def test_une_seule_entree_au_fil_pour_le_cs_et_le_syndic(moteur, envois):
