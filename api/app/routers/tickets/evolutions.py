@@ -7,7 +7,7 @@ import json
 from app.utils.masquage import auteurs_masques, garder
 from app.utils import horloge
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlmodel import Session, select
 
 from app.auth.deps import (
@@ -31,6 +31,7 @@ from app.utils.evolutions import (
     exiger_saisie_valide,
     supprimer_evolution,
 )
+from app.utils.langue import langue_de_la_requete
 from app.utils.perimetre_fil import doit_propager
 from app.utils.suivi_fil import statuts_avant
 from app.utils.suivi_actualite import etat_de_la_suite, refuser_etat
@@ -79,6 +80,7 @@ def get_evolutions(
     ticket_id: int,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     ticket = ou_404(session, Ticket, ticket_id, "Ticket")
     #  🔴 LE FIL SE LIT PAR QUI LIT L'AFFAIRE (29/09/2026), arbitré à l'écran
@@ -102,7 +104,17 @@ def get_evolutions(
     #  L'état d'avant chaque entrée : la pastille qui, en correction, ramène la
     #  Suite à un commentaire (`suivi_fil.py`) — calculé ici, une fois.
     avant = statuts_avant(evols, etat_de_la_suite(ticket))
-    return [evol_read(e, session, avant.get(e.id), ticket=ticket, lecteur=user) for e in evols]
+    return [
+        evol_read(
+            e,
+            session,
+            avant.get(e.id),
+            ticket=ticket,
+            lecteur=user,
+            langue=langue_de_la_requete(request),
+        )
+        for e in evols
+    ]
 
 
 @router.patch("/{ticket_id}/evolutions/{evol_id}", response_model=TicketEvolutionRead)
@@ -112,6 +124,7 @@ def update_evolution(
     body: TicketEvolutionUpdate,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     evol = evolution_modifiable(
         session,
@@ -167,6 +180,7 @@ def update_evolution(
         statuts_avant(fil, etat_de_la_suite(ticket)).get(evol.id),
         ticket=ticket,
         lecteur=user,
+        langue=langue_de_la_requete(request),
     )
     #  🔴 Ce que l'affaire a fait de la correction se DIT (#2715) : un état qui
     #  n'a pas suivi n'est plus un silence.
@@ -268,6 +282,7 @@ def add_evolution(
     #  TICKET, qu'une dépendance FastAPI ne connaît pas encore. Il est vérifié
     #  deux lignes plus bas, et refuser ici serait refuser à l'auteur.
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     ticket = ou_404(session, Ticket, ticket_id, "Ticket")
     #  🔴 Commenter et faire avancer le suivi : l'auteur, le « saisi pour »,
@@ -373,7 +388,9 @@ def add_evolution(
                 commentaire=body.contenu,
                 fichiers_urls=body.fichiers_urls,
             )
-        return evol_read(evol, session, ticket=ticket, lecteur=user)
+        return evol_read(
+            evol, session, ticket=ticket, lecteur=user, langue=langue_de_la_requete(request)
+        )
 
     # ── Notifications WhatsApp / syndic / CS optionnelles ──────────────────
     #  🔴 Un ticket réservé au conseil ne part pas sur le groupe des résidents
@@ -461,4 +478,6 @@ def add_evolution(
             fichiers_urls=body.fichiers_urls,
         )
 
-    return evol_read(evol, session, ticket=ticket, lecteur=user)
+    return evol_read(
+        evol, session, ticket=ticket, lecteur=user, langue=langue_de_la_requete(request)
+    )

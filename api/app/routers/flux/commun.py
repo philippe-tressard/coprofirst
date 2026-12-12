@@ -140,7 +140,9 @@ def pastilles_affaire(ticket, langue: str = LANGUE_PAR_DEFAUT) -> dict:
     décodent `perimetre_cible` et `public_cible`, et une copie en oublierait un
     (skill `api-scaffold` §8, « Lire, refuser, rendre »). 🔒 `test_flux_pastilles.py`.
     """
-    rendu = TicketRead.model_validate(ticket).model_dump(mode="json", include=set(CHAMPS_PASTILLES))
+    #  Ses libellés (état, catégorie) dans la langue du lecteur (#3389).
+    lue = TicketRead.model_validate(ticket).dans_la_langue(langue)
+    rendu = lue.model_dump(mode="json", include=set(CHAMPS_PASTILLES))
     #  🔴 La NATURE (Affaire, Calendrier, Actualité) se DÉRIVE — `natures(ticket)`,
     #  jamais lue de `TicketRead`, qui ne la porte qu'une fois rendue par le routeur
     #  des affaires. Le fil classait par TYPE d'événement : une affaire à laquelle on
@@ -148,9 +150,9 @@ def pastilles_affaire(ticket, langue: str = LANGUE_PAR_DEFAUT) -> dict:
     #  en « CAL. » (4/11/2026). 🔒 `test_flux_pastilles.py`.
     rendu["natures"] = natures(ticket)
     #  ⏳ L'ÉCHÉANCE d'une affaire datée (« J-8 », « Jour J »…) : dérivée en jours
-    #  civils de Paris, le fil LIT son libellé (`utils/echeance_affaire`). `None`
-    #  sans date. 🔒 `test_echeance_affaire.py`.
-    rendu["echeance"] = echeance(ticket)
+    #  civils de Paris, le fil LIT son libellé (`utils/echeance_affaire`), dit dans
+    #  la langue du lecteur (#3389). `None` sans date. 🔒 `test_echeance_affaire.py`.
+    rendu["echeance"] = echeance(ticket, langue=langue)
     #  👁 QUI LA LIT — la pastille de la ligne, servie (#2633) : elle dépend de
     #  l'arbre des périmètres, que `TicketRead` seul ne lit pas.
     rendu["lecture"] = lecture_du_ticket(ticket, langue=langue).model_dump()

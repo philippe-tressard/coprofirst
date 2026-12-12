@@ -168,7 +168,7 @@ def _collecter_annonces(ctx: ContexteFlux) -> list[FluxItem]:
                     "type_annonce": a.type_annonce,
                     "statut": a.statut,
                     #  En clair, comme le badge d'état le rend (#2633).
-                    "statut_libelle": libelle_etat(a.statut),
+                    "statut_libelle": libelle_etat(a.statut, ctx.langue),
                     "prix": prix,
                     #  Le nom, comme la page de l'annonce : « coordonnées »
                     #  ne règle que l'adresse (`adresse_de_contact`, #2145).
@@ -212,7 +212,7 @@ def _collecter_idees(ctx: ContexteFlux) -> list[FluxItem]:
                 meta={
                     "idee_id": idee.id,
                     "statut": idee.statut,
-                    "statut_libelle": libelle_etat(idee.statut),
+                    "statut_libelle": libelle_etat(idee.statut, ctx.langue),
                     "assiste_ia": idee.assiste_ia,
                     "nb_votes": nb_votes,
                     "resume": strip_html(idee.description),

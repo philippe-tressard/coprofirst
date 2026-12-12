@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlmodel import Session
 
@@ -23,6 +23,7 @@ from app.database import get_session
 from app.models.core import Ticket, Utilisateur
 from app.schemas import AffaireLieeLue
 from app.utils.fusion_affaires import candidates
+from app.utils.langue import langue_de_la_requete
 from app.utils.recuperer import ou_404
 from app.utils.visibility import ticket_visible
 
@@ -85,10 +86,13 @@ def candidates_a_la_fusion(
     inversion: bool = False,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """`inversion` : l'appelant laisse choisir qui absorbe (la correction, le Suivi) —
     pas la clôture, où l'affaire qu'on clôt absorbe (#1704)."""
     ticket = ou_404(session, Ticket, ticket_id, "Ticket")
     if not ticket_visible(ticket, user):
         raise HTTPException(403, "Accès refusé")
-    return candidates(session, ticket, user, inversion=inversion)
+    return candidates(
+        session, ticket, user, inversion=inversion, langue=langue_de_la_requete(request)
+    )
