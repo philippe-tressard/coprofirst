@@ -26,7 +26,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { Perimetre } from '../src/lib/perimetres';
 import { noeud } from './perimetres-temoins';
-import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { MEMBRE_CS, attendreHydratation, expect, simulerApi, test } from './aides';
 
 const AFFAIRE = {
 	id: 7,
@@ -239,10 +239,12 @@ const CASES_RESTRICTION: CaseDeRestriction[] = [
 async function nouvelleAffaire(
 	page: Page,
 	nature: RegExp,
+	moi: object = MEMBRE_CS,
 ): Promise<{ formulaire: Locator; envois: unknown[] }> {
 	const envois: unknown[] = [];
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/perimetres') return ARBRE;
+		if (chemin === '/api/auth/me') return moi;
 	});
 	await page.route(
 		(url) => url.pathname === '/api/tickets',
@@ -305,6 +307,47 @@ test('Nouvelle affaire : rien de coché, rien de restreint', async ({ page }) =>
 	const { formulaire, envois } = await nouvelleAffaire(page, CASES_RESTRICTION[0].nature);
 	await expect(formulaire.getByRole('checkbox', { name: /Réservé/ })).not.toBeChecked();
 	expect(await enregistrer(page, formulaire, envois)).toMatchObject({ reserve_perimetre: false });
+});
+
+//  ── La case « Suivre au kanban » (#3383) : cochée d'office pour une « Étude & travaux »
+//  NEUVE. Montrée décochée, elle partait `false` et remplaçait le défaut du serveur :
+//  l'affaire, passée « En AG », n'a jamais paru au kanban (12/12/2026).
+
+const ETUDE = /Diagnostic, sondage, devis/;
+const SUIVRE_AU_KANBAN = /Suivre cette affaire au/;
+
+test('Nouvelle « Étude & travaux » : la case kanban est cochée d’office, et part', async ({
+	page,
+}) => {
+	const { formulaire, envois } = await nouvelleAffaire(page, ETUDE);
+	await expect(formulaire.getByRole('checkbox', { name: SUIVRE_AU_KANBAN })).toBeChecked();
+	expect(await enregistrer(page, formulaire, envois)).toMatchObject({ suivi_kanban: true });
+});
+
+test('Nouvelle « Étude & travaux » : décochée à la main, elle part décochée', async ({ page }) => {
+	const { formulaire, envois } = await nouvelleAffaire(page, ETUDE);
+	const caseKanban = formulaire.getByRole('checkbox', { name: SUIVRE_AU_KANBAN });
+	await caseKanban.uncheck();
+	//  Elle ne se recoche pas d'elle-même : le défaut ne suit que la catégorie.
+	await expect(caseKanban).not.toBeChecked();
+	expect(await enregistrer(page, formulaire, envois)).toMatchObject({ suivi_kanban: false });
+});
+
+test('Nouvelle « Étude & travaux » en saisie Essentielle : cochée dans « Plus de détails »', async ({
+	page,
+}) => {
+	//  Le Suivi y est rangé : la case se coche d'office même là, et part.
+	const moi = { ...MEMBRE_CS, saisie_affaire_effective: 'essentielle' };
+	const { formulaire, envois } = await nouvelleAffaire(page, ETUDE, moi);
+	await formulaire.getByRole('button', { name: /Plus de détails/ }).click();
+	await expect(formulaire.getByRole('checkbox', { name: SUIVRE_AU_KANBAN })).toBeChecked();
+	expect(await enregistrer(page, formulaire, envois)).toMatchObject({ suivi_kanban: true });
+});
+
+test('Nouvelle panne : pas de case kanban, rien au kanban', async ({ page }) => {
+	const { formulaire, envois } = await nouvelleAffaire(page, CASES_RESTRICTION[0].nature);
+	await expect(formulaire.getByRole('checkbox', { name: SUIVRE_AU_KANBAN })).toHaveCount(0);
+	expect(await enregistrer(page, formulaire, envois)).toMatchObject({ suivi_kanban: false });
 });
 
 /**

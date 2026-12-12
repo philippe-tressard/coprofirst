@@ -18,6 +18,7 @@
 	import { pliageDe, requisDe } from '#lib/pliage.ts';
 	import SectionWorkflow from '#lib/components/SectionWorkflow.svelte';
 	import { estModerateur } from '#lib/stores/auth.ts';
+	import { caseKanbanDOffice } from '#lib/kanban.ts';
 	import { STATUT_TICKET_OPTIONS, estActualite } from '#lib/tickets.ts';
 	import {
 		AIDE_SUIVI_ACTUALITE,
@@ -123,7 +124,7 @@
 
 	      ⚠️ Réservé au conseil, et le serveur le refait
 	      (`OPTIONS_RESERVEES_AU_CS`) : le tableau ordonne SON travail. -->
-		{#if $estModerateur && categorie === 'etude_travaux'}
+		{#if $estModerateur && caseKanbanDOffice(categorie)}
 			<div class="field champ-large">
 				<label class="checkbox-field">
 					<input type="checkbox" bind:checked={options.suiviKanban} />
