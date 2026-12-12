@@ -41,6 +41,9 @@ export const CONSEIL_2: Record<string, string> = {
 	'Générer une affiche': 'Generate a notice',
 	'Erreur de chargement des annonces': 'Error loading the notices',
 	'Annonce restaurée': 'Notice restored',
+	//  Les clés de la petite annonce disaient « Ad » pour une affiche de hall (#3375).
+	'Annonce de hall supprimée': 'Notice deleted',
+	'Aucune annonce de hall': 'No notices',
 	'Annonce archivée': 'Notice archived',
 	"Erreur lors de l'archivage": 'Error while archiving',
 	'Annonce renvoyée au CS du périmètre': "Notice resent to the co-owners' council of the scope",
