@@ -126,7 +126,7 @@
   - Les tickets `urgence` déclenchent une notification prioritaire au conseil syndical **et au syndic**, indépendamment du rôle lecture seule de ce dernier (les urgences ne sont pas filtrées par les droits d'écriture — cf. EF-WEB-072).
   - Un réglage **Admin → Paramétrage site** permet d'activer l'envoi d'un e-mail au contact administrateur du site **uniquement** pour les tickets de catégorie `bug`.
   - Un second réglage **Admin → Paramétrage site** permet d'envoyer un e-mail au gestionnaire du site dès qu'un nouveau compte utilisateur est créé et placé en attente de validation.
-  - Les tickets `urgence` ne déclenchent **pas** cette notification e-mail du site manager ; ils restent traités via le circuit opérationnel CS / syndic.
+  - Les tickets `urgence` ne déclenchent **pas** cette notification e-mail du gestionnaire du site ; ils restent traités via le circuit opérationnel CS / syndic.
   - Si l'auteur est un **locataire**, tous les copropriétaires bailleurs du lot concerné **et** le mandataire (s'il en a un) reçoivent une notification à la création du ticket et à chaque changement de statut.
 ### EF-WEB-021 — Suivi des tickets
 - **Priorité :** Haute

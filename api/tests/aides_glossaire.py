@@ -49,9 +49,14 @@ def _par_francais() -> list[tuple[str, list[str]]]:
     return sorted(groupes.items(), key=lambda g: -len(g[0]))
 
 
+#: Une variable `{nom}` porte une valeur, pas un mot : « {titre} introuvable » ne dit pas
+#: « titre » (#3368).
+_VARIABLE = re.compile(r"\{\w+\}")
+
+
 def fautes_de_terme(francais: str, anglais: str) -> list[str]:
     """Les termes du glossaire que `francais` emploie et que `anglais` ne traduit pas."""
-    reste = _apostrophes(francais)
+    reste = _VARIABLE.sub(" ", _apostrophes(francais))
     lu = _apostrophes(anglais).lower()
     fautes = []
     for fr, admises in _par_francais():

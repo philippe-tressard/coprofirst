@@ -10,7 +10,7 @@ export const ADMIN_7: Record<string, string> = {
 	'Année (12 mois)': 'Year (12 months)',
 	'Années avec activité': 'Years with activity',
 	'Aucun gestionnaire du site n’est désigné (Copropriété › Fonctionnement) : le filtre « sans le gestionnaire du site » n’a donc rien à écarter.':
-		'No site manager is designated (Co-owned building › General): the “without the site manager” filter therefore has nothing to exclude.',
+		'No website administrator is designated (Co-owned building › General): the “without the website administrator” filter therefore has nothing to exclude.',
 	'Aucune donnée de télémétrie': 'No telemetry data',
 	'Cet écran n’est pas ouvert à tous les profils (conseil syndical, administrateur, propriétaire, non-locataire) : moins de comptes le voient, il n’est pas mort pour autant.':
 		"This screen is not open to every profile (co-owners' council, administrator, owner, non-tenant): fewer accounts see it, but that does not make it dead.",
@@ -25,7 +25,7 @@ export const ADMIN_7: Record<string, string> = {
 	'Impossible d’afficher les statistiques': 'Unable to display the statistics',
 	Jour: 'Day',
 	'Jusqu’au {date}, les agrégats ne distinguaient pas le gestionnaire : ses vues y restent comptées.':
-		'Until {date}, the aggregates did not single out the site manager: their views remain counted there.',
+		'Until {date}, the aggregates did not single out the website administrator: their views remain counted there.',
 	"La somme des utilisateurs par page compterait plusieurs fois la même personne. Le nombre d'utilisateurs distincts est donné par l'indicateur « Utilisateurs » en haut de cette page.":
 		'Adding up the users per page would count the same person several times. The number of distinct users is given by the “Users” indicator at the top of this page.',
 	'Les données apparaîtront après les premières visites.':
@@ -33,7 +33,7 @@ export const ADMIN_7: Record<string, string> = {
 	'Les pourcentages se rapportent aux vues des pages listées ci-dessus, pas au total du site.':
 		'Percentages refer to the views of the pages listed above, not to the site total.',
 	'Les vues du gestionnaire du site sont écartées des indicateurs, du graphe, de la répartition par accès, des pages, des utilisateurs, de « Qui vient » et des arrivées par notification. Les erreurs, les gestes et les durées d’affichage, sans compte, ne changent pas.':
-		'The site manager’s views are excluded from the indicators, the chart, the breakdown by access, the pages, the users, “Who comes” and arrivals by notification. Errors, actions and display times, which have no account, do not change.',
+		'The website administrator’s views are excluded from the indicators, the chart, the breakdown by access, the pages, the users, “Who comes” and arrivals by notification. Errors, actions and display times, which have no account, do not change.',
 	'Les {n} écrans du site ont tous été ouverts sur la période.':
 		'All {n} screens of the site were opened during the period.',
 	'L’administration compte pour un seul écran : ses onglets ne se distinguent pas dans la mesure. Un écran de détail (une affaire, un sondage) n’est pas dans cette liste.':
@@ -55,7 +55,7 @@ export const ADMIN_7: Record<string, string> = {
 	'Pages vues (total)': 'Page views (total)',
 	"Pages vues aujourd'hui": 'Page views today',
 	'Répondre à une affaire': 'Reply to a case',
-	'Sans le gestionnaire du site': 'Without the site manager',
+	'Sans le gestionnaire du site': 'Without the website administrator',
 	"Statistiques d'utilisation : qui utilise quoi et quand.":
 		'Usage statistics: who uses what, and when.',
 	'Statistiques indisponibles pour le moment.': 'Statistics unavailable for now.',

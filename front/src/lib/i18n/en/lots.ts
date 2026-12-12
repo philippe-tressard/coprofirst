@@ -314,7 +314,7 @@ export const LOTS: Record<string, string> = {
 	"Si votre compte vient d'être validé, la liaison se fait automatiquement.":
 		'If your account has just been approved, the link is made automatically.',
 	"Si aucun lot n'apparaît, contactez le gestionnaire du site ou":
-		'If no unit appears, contact the site manager or',
+		'If no unit appears, contact the website administrator or',
 	'faites une nouvelle demande': 'make a new request',
 	'Lot affiché': 'Unit shown',
 	Caractéristiques: 'Features',

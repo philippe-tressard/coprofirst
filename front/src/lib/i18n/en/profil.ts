@@ -169,7 +169,7 @@ export const PROFIL: Record<string, string> = {
 	'Refuser la collecte de statistiques de navigation':
 		'Refuse the collection of browsing statistics',
 	"Ces statistiques anonymisées permettent au gestionnaire d'identifier les fonctionnalités les plus utilisées, de détecter d'éventuels problèmes de navigation et d'orienter les améliorations futures vers ce qui vous est réellement utile au quotidien. Elles ne contiennent aucune donnée personnelle sensible et ne sont jamais partagées avec des tiers. En les désactivant, vous nous privez d'informations précieuses pour vous offrir une meilleure expérience.":
-		'These anonymised statistics let the site manager identify the most used features, detect any browsing problems and steer future improvements towards what is really useful to you day to day. They contain no sensitive personal data and are never shared with third parties. By turning them off, you deprive us of valuable information for giving you a better experience.',
+		'These anonymised statistics let the website administrator identify the most used features, detect any browsing problems and steer future improvements towards what is really useful to you day to day. They contain no sensitive personal data and are never shared with third parties. By turning them off, you deprive us of valuable information for giving you a better experience.',
 	'Export téléchargé.': 'Export downloaded.',
 	"Erreur lors de l'export.": 'Error during export.',
 	'Exporter mes données de navigation': 'Export my browsing data',

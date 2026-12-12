@@ -220,8 +220,10 @@ détail de chaque motif est plus haut dans cette skill.
       lint:vocabulaire-ecran` (`lib-mots-anglais.mjs`) ; le reste de la langue n'est pas
       mesuré. L'anglais n'entre que comme **seconde langue** d'interface, en catalogue aux
       clés françaises (`standards/11` §8, chantier #3291) ; un terme de copropriété
-      (syndic, conseil syndical, AG, tantièmes…) se traduit par le glossaire unique
-      (`api/app/utils/glossaire.py`, `GET /glossaire`), jamais à la main
+      (syndic, conseil syndical, AG, tantièmes…) ou une notion tranchée (gestionnaire du
+      site, panne, signalement…) se traduit par le glossaire unique
+      (`api/app/utils/glossaire.py`, `GET /glossaire`), jamais à la main ; un autre emploi
+      du même mot se déclare dans `scripts/catalogue-hors-notion.mjs`
 - [ ] Écran d'une ZONE TRADUITE — toute route hors `EN_ATTENTE` de `scripts/check-catalogue.mjs`,
       et tout ce qu'elle importe de proche en proche (#3300) : tout texte passe par
       `{$t('Libellé français')}` (`#lib/i18n`), l'accord en nombre par

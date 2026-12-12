@@ -114,3 +114,10 @@ def test_un_terme_reformule_est_une_mineure_et_un_terme_retire_un_refus():
     assert cc.refus(ancien, reformule, {}) == []
     assert cc.version_suivante("1.0.0", ancien, reformule) == "1.1.0"
     assert cc.refus(ancien, {}, {}) == ["syndic : retirée ou de forme changée, sans annonce"]
+
+
+def test_une_variable_n_est_pas_un_terme():
+    """« {titre} introuvable » ne dit pas « titre » : la variable porte une valeur, pas un
+    mot (#3368). Le terme écrit hors de la variable se lit encore."""
+    assert aides_glossaire.fautes_de_terme("Le {lot} est clos", "The {lot} is closed") == []
+    assert aides_glossaire.fautes_de_terme("Le lot {lot}", "The flat {lot}") != []

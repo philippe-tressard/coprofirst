@@ -32,10 +32,10 @@ export const INTERFACE_2: Record<string, string> = {
 		'Your units in the residence: flats, cellars and parking spaces.',
 	'🏷️ Mes badges d’accès (Vigik)': '🏷️ My access fobs (Vigik)',
 	'Vos badges Vigik : ceux que vous détenez (tableau ci-dessous), vos demandes (bouton « + Nouvel accès », en haut à droite, pour obtenir un badge supplémentaire) et vos déclarations (bouton « + Déclarer un accès », pour signaler un badge que vous détenez déjà). <a href="/faq#badge-prix" style="font-size:.85rem">Quel prix pour un badge ou une télécommande ?</a>':
-		'Your Vigik access fobs: those you hold (table below), your requests (“+ New access” button, top right, to obtain an extra access fob) and your declarations (“+ Declare an access” button, to report an access fob you already hold). <a href="/faq#badge-prix" style="font-size:.85rem">How much does a access fob or a remote cost?</a>',
+		'Your Vigik access fobs: those you hold (table below), your requests (“+ New access” button, top right, to obtain an extra access fob) and your declarations (“+ Declare an access” button, to report an access fob you already hold). <a href="/faq#badge-prix" style="font-size:.85rem">How much does an access fob or a remote cost?</a>',
 	'📡 Télécommandes de parking': '📡 Car park remotes',
 	'Vos télécommandes de parking : celles que vous détenez (tableau ci-dessous), vos demandes (bouton « + Nouvel accès », en haut à droite, pour obtenir une télécommande supplémentaire) et vos déclarations (bouton « + Déclarer un accès », pour signaler une télécommande que vous détenez déjà). <a href="/faq#badge-prix" style="font-size:.85rem">Quel prix pour un badge ou une télécommande ?</a>':
-		'Your car park remotes: those you hold (table below), your requests (“+ New access” button, top right, to obtain an extra remote) and your declarations (“+ Declare an access” button, to report a remote you already hold). <a href="/faq#badge-prix" style="font-size:.85rem">How much does a access fob or a remote cost?</a>',
+		'Your car park remotes: those you hold (table below), your requests (“+ New access” button, top right, to obtain an extra remote) and your declarations (“+ Declare an access” button, to report a remote you already hold). <a href="/faq#badge-prix" style="font-size:.85rem">How much does an access fob or a remote cost?</a>',
 	'📋 Gestion locative': '📋 Lettings',
 	'Suivi de vos baux, locataires et documents de gestion locative.':
 		'Follow-up of your leases, tenants and letting documents.',
@@ -123,7 +123,7 @@ export const INTERFACE_2: Record<string, string> = {
 		'The units according to the rules — what serves them, their scopes, and what does not add up.',
 	Fonctionnement: 'General',
 	'Les délais d’archivage et de relance, le gestionnaire du site et les alertes qu’il reçoit.':
-		'Archiving and reminder delays, the site manager and the alerts they receive.',
+		'Archiving and reminder delays, the website administrator and the alerts they receive.',
 	'Pages légales': 'Legal pages',
 	'Les mentions légales et la politique de confidentialité.':
 		'The legal notice and the privacy policy.',
