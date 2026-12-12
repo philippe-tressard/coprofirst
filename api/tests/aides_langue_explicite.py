@@ -13,6 +13,7 @@ compte pas. `test_langue_explicite.py` les refuse au-delà de ce qui est déclar
 from __future__ import annotations
 
 import ast
+import importlib
 from collections import Counter
 
 from tests.aides_sources import PLANCHER_APP, Module, _portee_des_noms, modules_app
@@ -91,8 +92,9 @@ def schemas_rendus_sans_langue() -> list[str]:
     """Chaque `Schema.model_validate(…)` ou `lire_objet(Schema, …)` d'un schéma à libellés
     calculés (`LibellesDansLaLangue`) qui n'est pas suivi de `.dans_la_langue(…)` : ses
     libellés retomberaient sur le français sans un mot."""
-    import app.schemas  # noqa: F401 — charge les schémas qui mêlent le porteur
-    import app.routers.points_conseil_schemas  # noqa: F401
+    #  Charger les modules qui mêlent le porteur, pour que `__subclasses__` les voie.
+    for nom in ("app.schemas", "app.routers.points_conseil_schemas"):
+        importlib.import_module(nom)
     from app.schemas_libelles_langue import LibellesDansLaLangue
 
     noms = _sous_classes(LibellesDansLaLangue)
