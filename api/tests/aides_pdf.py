@@ -52,3 +52,11 @@ def exiger_weasyprint_en_ci() -> None:
         "WeasyPrint indisponible en intégration continue : le rendu des documents "
         "n'est vérifié nulle part. Installer libpango/libcairo dans le job."
     )
+
+
+#: Une image PNG d'un pixel, embarquée : la ressource qu'un rendu DOIT continuer d'ouvrir
+#: (`test_pdf_hors_reseau.py`), et la photo témoin de la fiche d'accueil.
+PIXEL_PNG = (
+    "data:image/png;base64,"
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+)

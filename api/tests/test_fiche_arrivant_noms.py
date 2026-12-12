@@ -23,9 +23,11 @@ from app.utils.fiche_arrivant import generer_fiche_arrivant
 from app.utils.fiche_arrivant_css import (
     CSS,
     ECART_CARTES_PX,
+    ECART_SYNDIC_PX,
     LARGEUR_CONTENU_PX,
     PHOTO_ECART_PX,
     PHOTO_PX,
+    QR_PX,
     place_lineaire,
     place_nom,
 )
@@ -44,13 +46,16 @@ def _membre(prenom: str, nom: str, batiment_id: int, **k) -> dict:
     }
 
 
-def _fiche(membres: list[dict], syndic: list[dict] | None = None) -> str:
+def _fiche(
+    membres: list[dict], syndic: list[dict] | None = None, site_web: str | None = None
+) -> str:
     return generer_fiche_arrivant(
         cs_data={"membres": membres},
         syndic_data={
             "nom_syndic": "Syndic Témoin",
             "adresse": "1 rue Témoin",
             "membres": syndic or [],
+            "site_web": site_web,
         },
         site_nom="Résidence Témoin",
         site_url="https://residence.example",
@@ -214,13 +219,20 @@ def test_le_cabinet_monte_dans_le_titre_echappe():
 # ── Un nom entier, une taille pour tout le document (#3151) ───────────────────
 
 
+def _photos_temoins(monkeypatch) -> None:
+    """Une photo lisible pour toute adresse donnée, aucune sans adresse : ce que fait
+    `pdf_theme.image_data_uri`, sans fichier sur le disque."""
+    monkeypatch.setattr(
+        "app.utils.fiche_arrivant._photo_data_uri",
+        lambda url: "data:image/png;base64,AA==" if url else None,
+    )
+
+
 def _fiche_avec_photo(monkeypatch) -> tuple[str, list[dict], list[dict]]:
     """Le conseil sur quatre bâtiments, le gestionnaire du site avec sa photo, et un
     syndic aux noms courts : le cas où v3.127.0 abrégeait le prénom du gestionnaire
     et imprimait le syndic plus gros que le conseil."""
-    monkeypatch.setattr(
-        "app.utils.fiche_arrivant._photo_data_uri", lambda _url: "data:image/png;base64,AA=="
-    )
+    _photos_temoins(monkeypatch)
     membres = [
         _membre("Christine", "Exemple", 1),
         _membre("Christine", "Exemple", 2, est_gestionnaire_site=True, photo_url="/p.png"),
@@ -251,6 +263,45 @@ def test_le_conseil_et_le_syndic_ont_une_seule_taille_de_nom(monkeypatch):
     (taille,) = tailles
     place_photo = PLACE_4 - PHOTO_PX - PHOTO_ECART_PX
     assert noms.largeur("M. Christine EXEMPLE", taille) <= place_photo - 1, "la photo est oubliée"
+
+
+# ── La photo de chacun, comme l'Annuaire (#3379) ──────────────────────────────
+#
+#  La fiche ne montrait que celle du gestionnaire du site : un membre du conseil ou un
+#  contact du syndic qui avait la sienne, visible à l'Annuaire, n'avait que son nom.
+
+
+def _photos_rendues(html: str) -> list[str]:
+    """Le nom qui suit chaque photo de la fiche, dans l'ordre du document."""
+    return re.findall(r'<img class="membre-photo"[^>]*>([^<]+)</div>', html)
+
+
+def test_chaque_membre_et_chaque_contact_qui_a_une_photo_la_montre(monkeypatch):
+    _photos_temoins(monkeypatch)
+    membres = [
+        _membre("Paul", "Fictif", 1, photo_url="/uploads/p.png"),
+        _membre("Anne", "Essai", 2),
+    ]
+    syndic = [
+        {**_contact("Christine", "Exemple", "Comptable"), "photo_url": "/uploads/c.png"},
+        _contact("Anne", "Essai", "Assistante"),
+    ]
+    assert _photos_rendues(_fiche(membres, syndic)) == ["M. Paul FICTIF", "Mme Christine EXEMPLE"]
+
+
+def test_la_photo_d_un_contact_du_syndic_reserve_sa_place_au_nom(monkeypatch):
+    """La taille commune déduit la photo d'un contact du syndic, comme celle d'un membre
+    du conseil : sinon son nom, qui tenait sans elle, déborde de sa carte."""
+    _photos_temoins(monkeypatch)
+    serre = {**_contact("Christine", "Exemplaire", "Comptable"), "photo_url": "/uploads/c.png"}
+    syndic = [serre, _contact("Anne", "Essai", None), _contact("Paul", "Fictif", None)]
+    fiche = _fiche([_membre("Paul", "Fictif", 1)], syndic, site_web="https://syndic.example")
+    (taille,) = {float(t) for t in re.findall(r"--taille-nom: ([\d.]+)px", fiche)}
+    place = place_nom(3, ecart=ECART_SYNDIC_PX, reserve=QR_PX + ECART_SYNDIC_PX)
+    texte = noms.nom_complet("Mme", "Christine", "Exemplaire")
+    #  Le cas n'a de sens que si la photo est ce qui le serre.
+    assert noms.largeur(texte, noms.PLAFOND) <= place - 1
+    assert noms.largeur(texte, taille) <= place - PHOTO_PX - PHOTO_ECART_PX - 1, "photo oubliée"
 
 
 # ── À la largeur où le navigateur imprime (11/12/2026) ────────────────────────

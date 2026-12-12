@@ -78,6 +78,20 @@ class _Carte(NamedTuple):
     photo_html: str = ""
 
 
+def _carte(m: dict, place: Place) -> _Carte:
+    """La carte d'une personne, conseil ou syndic : sa photo devant son nom quand elle en
+    a une, comme l'Annuaire la montre (#3379), et la place du nom réduite d'autant.
+
+    La fiche ne montrait que celle du gestionnaire du site. Sans photo, rien : les
+    pastilles d'initiales sont parties avec #2776, elles ne disaient rien que le nom ne
+    dise."""
+    uri = _photo_data_uri(m.get("photo_url"))
+    if not uri:
+        return _Carte(m, place)
+    photo = f'<img class="membre-photo" src="{uri}" alt="">'
+    return _Carte(m, place.moins(PHOTO_PX + PHOTO_ECART_PX), photo)
+
+
 def _texte_du_nom(m: dict) -> str:
     return noms.nom_complet(m.get("genre", ""), m.get("prenom", ""), m.get("nom", ""))
 
@@ -110,18 +124,7 @@ def _cartes_du_conseil(membres: list[dict]) -> tuple[int, list[_Carte]]:
     passent à la ligne."""
     colonnes = min(len({m.get("batiment_id") for m in membres}), 4)
     place = place_lineaire(colonnes, ecart=ECART_CARTES_PX)
-    cartes = []
-    for m in membres:
-        #  La photo du gestionnaire du site, devant son nom ; les pastilles
-        #  d'initiales des autres membres sont parties (#2776) : elles ne disaient
-        #  rien que le nom ne dise. Elle prend sa place au nom.
-        uri = _photo_data_uri(m.get("photo_url")) if m.get("est_gestionnaire_site") else None
-        if uri:
-            photo = f'<img class="membre-photo" src="{uri}" alt="">'
-            cartes.append(_Carte(m, place.moins(PHOTO_PX + PHOTO_ECART_PX), photo))
-        else:
-            cartes.append(_Carte(m, place))
-    return colonnes, cartes
+    return colonnes, [_carte(m, place) for m in membres]
 
 
 def _build_cs_membre(carte: _Carte, taille: float, langue: str) -> str:
@@ -269,7 +272,7 @@ def _cartes_du_syndic(syndic_data: dict, langue: str) -> tuple[int, str, list[_C
     place = place_lineaire(
         colonnes, ecart=ECART_SYNDIC_PX, reserve=QR_PX + ECART_SYNDIC_PX if qr_html else 0.0
     )
-    return colonnes, qr_html, [_Carte(m, place) for m in membres]
+    return colonnes, qr_html, [_carte(m, place) for m in membres]
 
 
 def _build_syndic_section(
