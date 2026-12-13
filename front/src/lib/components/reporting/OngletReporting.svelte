@@ -51,7 +51,7 @@
 	import { t } from '#lib/i18n/index.ts';
 
 	/** Libellé de l'onglet, pour l'en-tête d'impression. */
-	export let titreOnglet = 'Reporting';
+	export let titreOnglet: string | undefined = undefined;
 	/** Vue demandée par l'URL (`?vue=…`), à l'arrivée depuis le tableau de bord. */
 	export let vueInitiale: string | null = null;
 
@@ -243,7 +243,7 @@
 	</div>
 
 	<div class="reporting-print-header">
-		<h2>{reportPrintTitle || titreOnglet}</h2>
+		<h2>{reportPrintTitle || (titreOnglet ?? $t('Reporting'))}</h2>
 		<p>{$t('Édité le {date}', { date: fmtDatetime(new Date().toISOString()) })}</p>
 	</div>
 

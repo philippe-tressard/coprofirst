@@ -29,6 +29,7 @@
   garde les appelants à une ligne, sans état d'ouverture ni gestionnaire.
 -->
 <script lang="ts">
+	import { t } from '#lib/i18n/index.ts';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import Modale from './Modale.svelte';
 
@@ -36,8 +37,8 @@
 	export let message: string;
 	export let libelle: string;
 	export let placeholder = '';
-	export let libelleValider = 'Envoyer';
-	export let libelleAnnuler = 'Annuler';
+	export let libelleValider: string | undefined = undefined;
+	export let libelleAnnuler: string | undefined = undefined;
 	/** Refuser une réponse vide — le cas de tous les appels d'aujourd'hui. */
 	export let requis = true;
 	export let onReponse: (texte: string | null) => void;
@@ -86,10 +87,10 @@
 	      `lint:soumission`. La même main, le même ordre que `Confirmation`. -->
 	<div class="modal-footer form-actions">
 		<button type="button" class="btn btn-outline" on:click={() => onReponse(null)}>
-			{libelleAnnuler}
+			{libelleAnnuler ?? $t('Annuler')}
 		</button>
 		<button type="button" class="btn btn-primary" disabled={vide} on:click={valider}>
-			{libelleValider}
+			{libelleValider ?? $t('Envoyer')}
 		</button>
 	</div>
 </Modale>

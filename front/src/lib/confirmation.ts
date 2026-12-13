@@ -45,7 +45,7 @@ export function confirmer(
 				danger?: boolean;
 		  },
 ): Promise<boolean> {
-	//  Au geste (#3300) : la langue est posée, et les libellés par défaut se traduisent ici.
+	//  Au geste (#3300) : la langue est posée, et le titre par défaut se traduit ici.
 	const t = get(traduction);
 	if (typeof options === 'string') options = { message: options };
 	//  Le montage, le démontage et la résolution unique vivent dans
@@ -57,8 +57,9 @@ export function confirmer(
 		{
 			titre: options.titre ?? t('Confirmer'),
 			message: options.message,
-			libelleConfirmer: options.libelleConfirmer ?? t('Confirmer'),
-			libelleAnnuler: options.libelleAnnuler ?? t('Annuler'),
+			//  Sans libellé, `Confirmation` dit les siens dans la langue de l'interface (#3415).
+			libelleConfirmer: options.libelleConfirmer,
+			libelleAnnuler: options.libelleAnnuler,
 			danger: options.danger ?? false,
 		},
 		false,

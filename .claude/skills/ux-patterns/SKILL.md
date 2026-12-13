@@ -242,7 +242,9 @@ détail de chaque motif est plus haut dans cette skill.
       onglet de page : `getPageConfig(…, $t)` — ce qu'une copropriété a réécrit reste dans sa
       langue. Un texte qui reste en français le dit par `lang="fr"` (pages juridiques, aperçus
       des canaux collectifs). Un refus de l'API se reconnaît à son code (`#lib/api/refus`),
-      jamais à sa phrase. Rien ne se traduit à la portée d'un module (`npm run lint:catalogue`)
+      jamais à sa phrase. Rien ne se traduit à la portée d'un module ; un libellé par défaut de prop ne s'écrit pas en
+      français — `export let libelle: string | undefined = undefined`, rendu
+      `{libelle ?? $t('Enregistrer')}` (#3415) (`npm run lint:catalogue`)
 - [ ] Teinte choisie par donnée : `'var(--fil-rouge)'`, `--teinte-N`, `--kanban-…` — jamais
       un `#rrggbb` dans un `.ts` ou un script de composant (`npm run lint:couleurs-ts`) ; la
       valeur vit dans `socle.css`

@@ -12,6 +12,7 @@ import {
 	fichiersAtteints,
 	formeEmployee,
 	formesRetirees,
+	libellesParDefaut,
 	modulesImportes,
 	renduAsynchrone,
 	termesEmployes,
@@ -412,6 +413,27 @@ export function casCatalogue(verifier) {
 		).length +
 			['Saisissez l’{mot} à la main', '{titre} :', 'Titre|rubrique'].filter(estFragment).length,
 		5,
+	);
+	verifier(
+		'un libellé par défaut français d’une prop est refusé (#3415)',
+		libellesParDefaut("<script>\n\texport let libelleAnnuler = 'Annuler';\n</script>").map(
+			(f) => f.ligne,
+		),
+		[2],
+	);
+	verifier(
+		'un défaut entre guillemets doubles est refusé aussi',
+		libellesParDefaut('export let libelle = "Aujourd\'hui";').length,
+		1,
+	);
+	verifier(
+		'cas zéro : un code, un défaut absent, un nom de section admis passent',
+		libellesParDefaut(
+			"export let variante = 'info';\nexport let libelle: string | undefined = undefined;\n" +
+				"export let titre = 'Description';",
+			new Set(['Description']),
+		).length,
+		0,
 	);
 	verifier(
 		'une clé à contexte non déclarée est refusée',
