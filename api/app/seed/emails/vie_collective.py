@@ -26,6 +26,7 @@ from app.seed.emails.fragments import (
     entree_historique,
     titre,
 )
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 #: Le lien vers le calendrier, employé par la création ET le suivi.
 _BOUTON_CALENDRIER = bouton("{{ app.url }}/calendrier", "Voir le calendrier")
@@ -106,7 +107,7 @@ def _modele_publication_transmise(
         #  deux copies — c'est une différence de modèle, et le paramètre absent la
         #  déclare (#959).
         + "{% if is_commentaire %}"
-        + cadre_commentaire()
+        + cadre_commentaire(langue=LANGUE_PAR_DEFAUT)
         + HISTORIQUE_DISCRET
         + "{% endif %}"
         + _encart_publication(initiale_conditionnelle=True)
@@ -149,7 +150,7 @@ MODELES = [
             "{% if is_commentaire %}💬 Nouveau commentaire{% else %}📢 Publication{% endif %} : {{ publication.titre }}"
         )
         + "{% if is_commentaire %}"
-        + cadre_commentaire(voir_pj=True)
+        + cadre_commentaire(voir_pj=True, langue=LANGUE_PAR_DEFAUT)
         #  ⚠️ Le titre « Historique » de ce modèle n'est PAS celui du précédent :
         #  14px/gris contre 13px/gris clair. Les deux existaient déjà, dans les deux
         #  fichiers ; les fondre changerait le texte de modèles en base, donc

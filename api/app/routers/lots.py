@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
@@ -111,7 +111,7 @@ class LotRead(Designation):
     etage_libelle_complet: str = ""
 
 
-def _lot_read(lot: Lot, designation: Optional[Designation] = None) -> LotRead:
+def _lot_read(lot: Lot, designation: Optional[Designation] = None, *, langue: str) -> LotRead:
     nature = nature_du_lot(lot)
     lu = lire_objet(
         LotRead,
@@ -121,19 +121,20 @@ def _lot_read(lot: Lot, designation: Optional[Designation] = None) -> LotRead:
         nature=nature.value if nature else None,
         **(designation or Designation()).model_dump(),
     )
-    lu.libelle_type = libelle_type_lot(lu.type)
-    lu.libelle_type_complet = libelle_type_complet(lu.type, lu.type_appartement)
-    lu.libelle_nature = libelle_type_lot(nature_ou_type(lu))
-    lu.nom_du_lot = nom_du_lot(lu)
-    lu.etage_libelle = etage_label(lu.etage)
-    lu.etage_libelle_complet = etage_label(lu.etage, suffixe=True)
+    #  Dans la langue du lecteur (#3392) : le site et les apps les affichent tels quels.
+    lu.libelle_type = libelle_type_lot(lu.type, langue)
+    lu.libelle_type_complet = libelle_type_complet(lu.type, lu.type_appartement, langue)
+    lu.libelle_nature = libelle_type_lot(nature_ou_type(lu), langue)
+    lu.nom_du_lot = nom_du_lot(lu, langue)
+    lu.etage_libelle = etage_label(lu.etage, langue=langue)
+    lu.etage_libelle_complet = etage_label(lu.etage, suffixe=True, langue=langue)
     return lu
 
 
 #  Endpoints publics
 
 
-def _mes_lectures(session: Session, user: Utilisateur) -> list[LotRead]:
+def _mes_lectures(session: Session, user: Utilisateur, langue: str) -> list[LotRead]:
     """Mes lots, lus : la liste de `/lots/mes-lots`, que le tableau des charges range."""
     #  Les lots du COMPTE, et seulement eux — un administrateur sans lot en a
     #  zéro. Le patrimoine entier est `/lots/admin/tous` : le repli qui le
@@ -149,7 +150,7 @@ def _mes_lectures(session: Session, user: Utilisateur) -> list[LotRead]:
     lues = designations(session, lots, lambda lot: lit_les_tantiemes(liens[lot.id].type_lien))
     lectures = []
     for lot, lien in rattachements:
-        lecture = _lot_read(lot, lues.get(lot.id))
+        lecture = _lot_read(lot, lues.get(lot.id), langue=langue)
         lecture.est_logement_de_reference = reference is not None and lot.id == reference.id
         lecture.type_lien = valeur(lien.type_lien)
         lectures.append(lecture)
@@ -160,14 +161,16 @@ def _mes_lectures(session: Session, user: Utilisateur) -> list[LotRead]:
 def mes_lots(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
-    return _mes_lectures(session, user)
+    return _mes_lectures(session, user, langue_de_la_requete(request))
 
 
 @router.get("/mes-charges", response_model=TableauCharges)
 def mes_charges(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Le tableau de mes charges selon le règlement, rangé et additionné (#2507).
 
@@ -175,7 +178,8 @@ def mes_charges(
     montre les tantièmes (`lit_les_tantiemes`) : un locataire reçoit un tableau vide.
     Aucun `lot_id` n'est reçu — il n'y a pas d'autre lot à demander.
     """
-    return tableau_des_charges(_mes_lectures(session, user))
+    langue = langue_de_la_requete(request)
+    return tableau_des_charges(_mes_lectures(session, user, langue), langue)
 
 
 class MesPerimetres(BaseModel):
@@ -203,12 +207,14 @@ def mes_perimetres(user: Utilisateur = Depends(get_current_user)):
 def tous_les_lots(
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Liste complète de tous les lots (admin/CS)."""
     lots = session.exec(select(Lot)).all()
     #  Le conseil et l'administration lisent le patrimoine entier, tantièmes compris.
     lues = designations(session, lots, lambda _lot: True)
-    return [_lot_read(lot, lues.get(lot.id)) for lot in lots]
+    langue = langue_de_la_requete(request)
+    return [_lot_read(lot, lues.get(lot.id), langue=langue) for lot in lots]
 
 
 #  🔴 `_lot_rattache` a été SUPPRIMÉE le 19/09/2026 (#1028), pas renommée : sa
@@ -245,6 +251,7 @@ def maj_etage_de_mon_lot(
     body: EtageLotUpdate,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """L'étage d'UN de MES lots, modifiable depuis le profil (#835).
 
@@ -284,7 +291,7 @@ def maj_etage_de_mon_lot(
     session.add(lot)
     session.commit()
     session.refresh(lot)
-    return _lot_read(lot)
+    return _lot_read(lot, langue=langue_de_la_requete(request))
 
 
 #  Ce que LOUE un locataire, d'après le fichier des lots du syndic (04/10/2026).
@@ -314,14 +321,19 @@ class RattachementLocation(BaseModel):
 def propositions_de_location(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Les lots que ce locataire peut se dire louer — vide s'il n'y a rien à demander."""
     par_nature = lots_proposes(user, session)
+    langue = langue_de_la_requete(request)
     acces = acces_des_lots(session, [lot.id for lots in par_nature.values() for lot in lots])
     return PropositionsLocation(
         proprietaire=user.nom_proprietaire,
         **{
-            nature: [LotPropose(**_lot_read(lot).model_dump(), acces=acces[lot.id]) for lot in lots]
+            nature: [
+                LotPropose(**_lot_read(lot, langue=langue).model_dump(), acces=acces[lot.id])
+                for lot in lots
+            ]
             for nature, lots in par_nature.items()
         },
     )
@@ -375,5 +387,6 @@ router.include_router(_router_etat_descriptif)
 
 #  Admin › Copropriété › Lots (#2216) : constats, re-dérivation, périmètres manuels.
 from app.routers.lots_admin import router as _router_admin  # noqa: E402
+from app.utils.langue import langue_de_la_requete
 
 router.include_router(_router_admin)

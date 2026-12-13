@@ -65,21 +65,26 @@ def _langue_passee(appel: ast.Call, position: int | None) -> bool:
     return position is not None and len(appel.args) > position
 
 
-def appels_sans_langue() -> Counter[str]:
-    """`fichier:fonction` → nombre d'appels qui laissent la langue à son défaut."""
+def appels_a_langue() -> list[tuple[str, str, bool]]:
+    """Chaque appel d'une fonction « à langue » : (fichier, fonction, langue passée ?)."""
     modules = modules_app(minimum=PLANCHER_APP)
     a_langue = fonctions_a_langue(modules)
     index = {m.rel: m for m in modules}
-    oublis: Counter[str] = Counter()
+    appels: list[tuple[str, str, bool]] = []
     for module in modules:
         portee = _portee_des_noms(module, index)
         for noeud in ast.walk(module.arbre):
             if not isinstance(noeud, ast.Call):
                 continue
             cible = _cible(noeud, portee)
-            if cible in a_langue and not _langue_passee(noeud, a_langue[cible]):
-                oublis[f"{module.rel}:{cible[1]}"] += 1
-    return oublis
+            if cible in a_langue:
+                appels.append((module.rel, cible[1], _langue_passee(noeud, a_langue[cible])))
+    return appels
+
+
+def appels_sans_langue() -> Counter[str]:
+    """`fichier:fonction` → nombre d'appels qui laissent la langue à son défaut."""
+    return Counter(f"{rel}:{nom}" for rel, nom, passee in appels_a_langue() if not passee)
 
 
 def _sous_classes(classe: type) -> set[str]:

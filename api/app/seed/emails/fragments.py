@@ -47,6 +47,7 @@ jamais ici seul.
 from __future__ import annotations
 
 from typing import Optional
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 # ── Les mots des fragments, par langue (#3298) ────────────────────────────────
 #  Le français est celui d'aujourd'hui, à l'octet (`test_fragments_identiques.py`) ;
@@ -276,9 +277,9 @@ def historique_titre(langue: str = "fr") -> str:
     )
 
 
-HISTORIQUE_DISCRET = historique_discret()
-HISTORIQUE_SOBRE = historique_sobre()
-HISTORIQUE_TITRE = historique_titre()
+HISTORIQUE_DISCRET = historique_discret(langue=LANGUE_PAR_DEFAUT)
+HISTORIQUE_SOBRE = historique_sobre(langue=LANGUE_PAR_DEFAUT)
+HISTORIQUE_TITRE = historique_titre(langue=LANGUE_PAR_DEFAUT)
 
 
 #: L'adresse au destinataire. ⚠️ Le PRÉNOM seul, jamais `nom_affiche` : ici on
@@ -288,8 +289,8 @@ def bonjour(langue: str = "fr", *, marge: int = 12) -> str:
     return f'<p style="margin:0 0 {marge}px">{MOTS[langue]["bonjour"]} {{{{ destinataire.prenom }}}},</p>'
 
 
-BONJOUR = bonjour()
-BONJOUR_LARGE = bonjour(marge=16)
+BONJOUR = bonjour(langue=LANGUE_PAR_DEFAUT)
+BONJOUR_LARGE = bonjour(marge=16, langue=LANGUE_PAR_DEFAUT)
 
 SEPARATEUR = f'<hr style="border:none;border-top:1px solid {BORD};margin:20px 0 16px">'
 
@@ -301,4 +302,4 @@ def signature_cs(langue: str = "fr") -> str:
     return MOTS[langue]["signature_cs"] + "<strong>{{ residence.nom }}</strong>.</p>"
 
 
-SIGNATURE_CS = signature_cs()
+SIGNATURE_CS = signature_cs(langue=LANGUE_PAR_DEFAUT)

@@ -17,92 +17,69 @@ alors à l'appel.
 from __future__ import annotations
 
 from tests.aides_langue_explicite import (
+    appels_a_langue,
     appels_sans_langue,
     lectures_directes_de_tables,
     schemas_rendus_sans_langue,
 )
 
-#: `fichier:fonction` → appels tolérés sans langue au 13/12/2026. À résorber : #3392 (les
-#: libellés servis restants : catégorie des badges du fil, lots, rôles, reporting ;
-#: les référentiels et la phrase de la correction du Suivi sont faits) ; le reste est un texte du serveur qui
-#: reste en français (compte rendu du conseil, seed des courriels, journal).
+#: `fichier:fonction` → appels tolérés sans langue au 13/12/2026 : des libellés servis, à
+#: résorber (#3392 — catégorie des badges du fil, état descriptif et imports de lots,
+#: logement d'un compte, annuaire, accès, reporting, télémétrie). Ce qui reste en
+#: français À DESSEIN le dit à l'appel, `langue=LANGUE_PAR_DEFAUT` (#3392, partie 2) : le
+#: compte rendu du conseil (#3338), les textes juridiques (le français fait foi, #3303), le
+#: seed français des courriels, un contenu ÉCRIT en base (évolution, suite, annexe, en-tête
+#: d'un courriel relevé, synthèse), l'affiche de hall, un prompt de l'assistant, un message
+#: de l'opérateur, et la cloche ou le refus composés en français, que `cloche.rediger` et le
+#: catalogue traduisent entiers.
 TOLERES: dict[str, int] = {
-    "inscription/constat.py:datetime_longue": 1,
-    #  Titre de cloche traduit à la pose par `cloche.rediger` : composé en français, il se
-    #  traduit entier par la section `notifications` ; lui passer `langue` le traduirait
-    #  deux fois (13/12/2026, #3389 ; appels venus de #3322).
-    "routers/acces/resident.py:libelle_type_acces": 1,
-    "routers/admin/acces.py:libelle_type_acces": 1,
     "routers/admin/acces.py:libelle_categorie": 2,
-    "routers/admin/acces.py:libelle_statut_commande": 1,
-    "routers/admin/acces.py:libelle_type_lot": 1,
     "routers/admin/annuaire.py:etage_label": 1,
-    "routers/admin/utilisateurs.py:libelle_role": 3,
-    "routers/bailleur/acces.py:etage_label": 1,
-    "routers/bailleur/acces.py:libelle_type_lot": 1,
     "routers/copropriete.py:libelle_exercice": 1,
     "routers/flux/commun.py:libelle_categorie": 1,
     "routers/flux/points_conseil.py:date_longue": 1,
     "routers/flux/tickets.py:duree_jhm": 1,
-    "routers/lots.py:etage_label": 2,
-    "routers/lots.py:libelle_type_lot": 2,
     "routers/lots_etat_descriptif.py:libelle_type_lot": 1,
     "routers/lots_imports.py:libelle_type_lot": 1,
     "routers/tickets/correction.py:libelle_categorie": 2,
     "routers/tickets/correction.py:libelle_role": 1,
     "routers/tickets/recherche.py:libelle_categorie": 1,
-    "seed/contenus_legaux.py:duree_conservation": 2,
-    "seed/contenus_legaux_conservation.py:duree_conservation": 1,
-    "seed/emails/fragments.py:bonjour": 2,
-    "seed/emails/fragments.py:historique_discret": 1,
-    "seed/emails/fragments.py:historique_sobre": 1,
-    "seed/emails/fragments.py:historique_titre": 1,
-    "seed/emails/fragments.py:signature_cs": 1,
-    "seed/emails/tickets.py:cadre_commentaire": 2,
-    "seed/emails/vie_collective.py:cadre_commentaire": 2,
     "utils/adoption.py:libelle_role": 1,
     "utils/adoption.py:libelle_statut": 1,
-    "utils/annonce_hall.py:date_longue": 1,
     "utils/annuaire.py:etage_label": 1,
     "utils/auto_match_service.py:libelle_statut": 1,
     "utils/carnet_entretien.py:libelle_categorie": 1,
     "utils/conservation_archive.py:libelle_categorie": 1,
-    "utils/fusion_en_cours.py:date_longue": 1,
-    "utils/fusion_en_cours_ia.py:libelle_categorie": 1,
-    "utils/libelles_lot.py:libelle_type_lot": 2,
     "utils/logement.py:etage_label": 2,
     "utils/lots_explication.py:etage_label": 1,
-    "utils/points_conseil_etats.py:date_longue": 1,
-    "utils/points_conseil_pdf.py:date_longue": 1,
-    "utils/points_conseil_pdf.py:datetime_longue": 1,
-    "utils/points_conseil_pdf.py:document_html": 1,
-    "utils/points_conseil_pdf.py:libelle_role": 1,
-    "utils/points_conseil_pdf.py:libelle_statut": 1,
-    "utils/points_conseil_pdf.py:tableau_html": 1,
-    "utils/points_conseil_pdf.py:tete_html": 1,
-    "utils/points_conseil_seance.py:date_longue": 1,
-    "utils/points_conseil_seance.py:datetime_longue": 1,
+    #  La date placée dans le corps d'une cloche composée en français reste française :
+    #  `cloche.rediger` traduit la phrase, pas la date qu'elle porte (#3392).
     "utils/points_conseil_validation.py:date_longue": 1,
-    "utils/question_reglement/texte.py:date_longue": 1,
-    "utils/reponse_courriel.py:datetime_longue_paris": 1,
     "utils/reponses.py:libelle_role": 1,
     "utils/reponses.py:libelle_statut_court": 1,
     "utils/retour_comptes.py:libelle_statut": 1,
-    "utils/sante_plateforme.py:datetime_longue": 1,
     "utils/sources_affiche.py:libelle_categorie": 1,
     "utils/suivi_affaires/releve.py:libelle_categorie": 1,
     "utils/synthese_affaire/agregats.py:libelle_categorie": 1,
-    "utils/synthese_affaire/rassemblement.py:libelle_categorie": 1,
-    "utils/synthese_contrat.py:datetime_longue_paris": 1,
     "utils/telemetrie_canaux.py:libelle_appareil": 1,
     "utils/telemetrie_canaux.py:libelle_canal": 2,
     "utils/visibility/socle.py:libelle_role": 1,
 }
 
 
+def test_la_detection_voit_les_appels_a_langue():
+    """Le cas zéro : un relevé vide passerait les deux contrôles suivants sans rien voir.
+    Il compte TOUS les appels résolus, langue passée ou non — un plancher sur les seuls
+    oublis tomberait avec la dette (#3392, partie 2)."""
+    appels = appels_a_langue()
+    assert len(appels) >= 200, (
+        f"relevé trop maigre ({len(appels)}) : la détection ne voit plus rien"
+    )
+    assert sum(passee for *_, passee in appels) >= 150, "aucun appel qui passe `langue` n'est vu"
+
+
 def test_aucun_appel_neuf_ne_laisse_la_langue_au_francais():
     oublis = appels_sans_langue()
-    assert sum(oublis.values()) >= 50, "relevé trop maigre : la détection ne voit plus rien"
     neufs = sorted(
         f"{cle} : {n} appel(s), {TOLERES.get(cle, 0)} toléré(s)"
         for cle, n in oublis.items()
@@ -138,7 +115,7 @@ def test_un_schema_a_libelles_se_rend_dans_la_langue():
 #: - les états lus par l'historique d'une affaire, la relance du syndic (un destinataire
 #:   sans compte : le français), le titre d'une cloche (traduit à la pose par
 #:   `cloche.rediger`) et le journal d'une correction sont des textes COMPOSÉS en français.
-#:   Leur traduction relève de #3322 (l'historique d'une affaire).
+#:   L'historique d'une affaire est traduit (#3322) ; ces lectures-là restent à #3392.
 TABLES_LUES_TOLEREES: dict[str, int] = {
     "routers/flux/commun.py:LIBELLES_BADGE_FIL": 4,
     "routers/flux/communaute.py:LIBELLES_BADGE_ANNONCE": 1,

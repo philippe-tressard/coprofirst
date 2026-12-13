@@ -32,6 +32,7 @@ from app.models.tickets import StatutTicket, Ticket, TicketEvolution
 from app.utils import horloge
 from app.utils.dates_fr import date_longue
 from app.utils.valeurs import valeur
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 #: Ce que la saisie propose, dans l'ordre du cycle — « a minima Chez le syndic ».
 ETATS_A_LA_VALIDATION: tuple[str, ...] = (
@@ -91,7 +92,7 @@ def appliquer_etats(
         evol = TicketEvolution(
             ticket_id=ticket.id,
             type="etat",
-            contenu=f"Décidé au point CS / Syndic du {date_longue(point.debut)}.",
+            contenu=f"Décidé au point CS / Syndic du {date_longue(point.debut, langue=LANGUE_PAR_DEFAUT)}.",
             ancien_statut=valeur(ticket.statut),
             nouveau_statut=cible,
             auteur_id=par.id if par else point.auteur_id,

@@ -45,6 +45,7 @@ from app.models.tickets import Ticket, TicketEvolution
 from app.utils import horloge
 from app.utils.affaires_liees import ids_lies
 from app.utils.dates_fr import date_longue
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 
 def composantes(paires: Iterable[tuple[int, int]], ids: list[int]) -> dict[int, int]:
@@ -196,7 +197,7 @@ def fusionner(
         _suite(
             principale,
             f"<p><strong>🔀 Fusion</strong> de {liste}, décidée par le conseil le "
-            f"{date_longue(horloge.aujourd_hui())}. Ancien titre : « {e(ancien)} ».</p>",
+            f"{date_longue(horloge.aujourd_hui(), langue=LANGUE_PAR_DEFAUT)}. Ancien titre : « {e(ancien)} ».</p>",
             lecteur,
         )
     )

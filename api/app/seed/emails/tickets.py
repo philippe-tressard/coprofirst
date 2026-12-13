@@ -28,6 +28,7 @@ from app.seed.emails.fragments import (
     entree_historique,
     titre,
 )
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 #: Le rouge des alertes — il ne sert QUE au signalement de bug, et c'est pour
 #: cela qu'il n'est pas dans la palette de `fragments` : celle-ci porte la charte
@@ -145,7 +146,7 @@ def _modele_ticket_transmis(
         + "{% endif %}"
         + "</p>"
         + "{% if is_commentaire %}"
-        + cadre_commentaire(perimetre="commentaire_perimetre")
+        + cadre_commentaire(perimetre="commentaire_perimetre", langue=LANGUE_PAR_DEFAUT)
         + HISTORIQUE_DISCRET
         + "{% endif %}"
         + encart(
@@ -355,7 +356,7 @@ MODELES = [
             "{% if is_commentaire %}💬 Nouveau commentaire{% else %}🔧 Affaire{% endif %} : {{ ticket.titre }}"
         )
         + "{% if is_commentaire %}"
-        + cadre_commentaire(voir_pj=True)
+        + cadre_commentaire(voir_pj=True, langue=LANGUE_PAR_DEFAUT)
         + HISTORIQUE_SOBRE
         + "{% endif %}"
         + encart(

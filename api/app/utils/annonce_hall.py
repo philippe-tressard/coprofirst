@@ -39,6 +39,7 @@ from app.utils.pdf_theme import (
     logo_html,
     qr_data_uri,
 )
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 # Formats retenus, du plus grand au plus petit.
 #
@@ -459,7 +460,7 @@ def construire_html(
     <div class="meta">
       <span class="chip-perimetre"
         ><span class="chip-filet"></span><span class="chip-texte">{escape(perimetre_label)}</span></span>
-      <span class="date-affichage">Affiché le {date_longue(d)}</span>
+      <span class="date-affichage">Affiché le {date_longue(d, langue=LANGUE_PAR_DEFAUT)}</span>
     </div>
     <h1 class="titre">{escape(titre)}</h1>
     <div class="filet"></div>

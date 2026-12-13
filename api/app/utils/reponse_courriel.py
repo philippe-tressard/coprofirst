@@ -39,6 +39,7 @@ from typing import TYPE_CHECKING
 from sqlmodel import Session
 
 from app.utils import horloge
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 if TYPE_CHECKING:  # pragma: no cover - `ia_courriel` importe ce module
     from app.utils.ia_courriel import Conformite
@@ -208,7 +209,7 @@ def contenu_de_la_suite(
     par = f", transféré par {escape(transfere_par, quote=False)}" if transfere_par else ""
     entete = (
         f"<p><em>Mail reçu de {escape(nom, quote=False)} le "
-        f"{datetime_longue_paris(envoye_le)}{par}</em></p>"
+        f"{datetime_longue_paris(envoye_le, langue=LANGUE_PAR_DEFAUT)}{par}</em></p>"
     )
     paragraphes = [p.strip() for p in re.split(r"\n\s*\n", texte) if p.strip()]
     corps = "".join(

@@ -47,6 +47,7 @@ from app.config import get_settings
 from app.utils import horloge
 from app.utils.dates_fr import datetime_longue
 from app.utils.plateforme import NOM_PLATEFORME
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 logger = logging.getLogger(__name__)
 
@@ -85,7 +86,7 @@ def destinataire_alertes_plateforme() -> str | None:
 
 def _message(problemes: list[str]) -> tuple[str, str]:
     """Le sujet et le corps — écrits ici : les modèles en base sont ceux d'une copropriété."""
-    quand = datetime_longue(horloge.a_paris(horloge.maintenant()))
+    quand = datetime_longue(horloge.a_paris(horloge.maintenant()), langue=LANGUE_PAR_DEFAUT)
     sujet = f"[{NOM_PLATEFORME}] Alerte de la plateforme — {len(problemes)} problème(s)"
     lignes = "\n".join(f"• {p}" for p in problemes)
     corps = (

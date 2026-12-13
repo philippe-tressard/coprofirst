@@ -24,7 +24,16 @@ from app.utils import messages_api
 from app.utils.langue import LANGUE_PAR_DEFAUT
 
 #: Les types que le règlement nomme autrement que par leur code.
-_LIBELLES = {"appartement": "Appartement", "parking": "Parking", "cave": "Cave"}
+#: Chaque type ET chaque nature (`TypeLot`, `NatureLot`) : un code absent retombe sur sa
+#: forme lisible, qui n'a pas d'anglais (#3392).
+_LIBELLES = {
+    "appartement": "Appartement",
+    "parking": "Parking",
+    "cave": "Cave",
+    "logement": "Logement",
+    "commerce": "Commerce",
+    "divers": "Divers",
+}
 
 #: Ce que rend un lot sans type : un tiret, jamais une chaîne vide.
 SANS_TYPE = "—"
@@ -41,9 +50,11 @@ def libelle_type_lot(code, langue: str = LANGUE_PAR_DEFAUT) -> str:
     return lisible[:1].upper() + lisible[1:]
 
 
-def libelle_type_complet(code, type_appartement: Optional[str] = None) -> str:
+def libelle_type_complet(
+    code, type_appartement: Optional[str] = None, langue: str = LANGUE_PAR_DEFAUT
+) -> str:
     """« Appartement – T3 » : le type, et sa précision quand le lot en porte une."""
-    base = libelle_type_lot(code)
+    base = libelle_type_lot(code, langue)
     return f"{base} – {type_appartement}" if type_appartement else base
 
 
@@ -53,13 +64,17 @@ def nature_ou_type(lot) -> str:
     return str(valeur(nature) or valeur(getattr(lot, "type", None)) or "")
 
 
-def nom_du_lot(lot) -> str:
+def nom_du_lot(lot, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """« Logement 15 », « Cave 417 », « Place 450 » — un lot nommé par sa nature et son numéro.
 
     « Place » et non « Parking » : c'est ainsi qu'un résident nomme son emplacement.
     """
     nature = nature_ou_type(lot)
-    nom = "Place" if nature == "parking" else libelle_type_lot(nature)
+    nom = (
+        messages_api.texte("Place", langue)
+        if nature == "parking"
+        else libelle_type_lot(nature, langue)
+    )
     return f"{nom} {getattr(lot, 'numero', '')}".rstrip()
 
 
