@@ -48,8 +48,8 @@ export const INTERFACE: Record<string, string> = {
 	"Message d'origine": 'Original message',
 	'Note sur 5': 'Rating out of 5',
 	'{valeur} sur 5': '{valeur} out of 5',
-	'{note}/5 (1 avis)': '{note}/5 (1 review)',
 	'{note}/5 ({n} avis)': '{note}/5 ({n} reviews)',
+	'{note}/5 ({n} avis)|singulier': '{note}/5 ({n} review)',
 	'Service coupé — il s’active dans Services': 'Service switched off — switch it on in Services',
 	'(service coupé)': '(service switched off)',
 	'{mode} — les autres sections sont dans « Plus de détails ».':

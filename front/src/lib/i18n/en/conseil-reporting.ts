@@ -178,6 +178,7 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'Contrats actifs :': 'Active contracts:',
 	'Note moyenne :': 'Average rating:',
 	'({n} avis)': '({n} reviews)',
+	'({n} avis)|singulier': '({n} review)',
 	'Aucune notation': 'No ratings',
 	'Prochaines visites :': 'Next visits:',
 	'Historique des notations': 'Rating history',
@@ -207,6 +208,8 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'échéances {annee}': 'deadlines {annee}',
 	'Contrats dont la fin ou le préavis tombe en {annee}. La zone hachurée indique la période de préavis ({mois} mois).':
 		'Contracts whose end or notice falls in {annee}. The hatched area shows the notice period ({mois} months).',
+	'Contrats dont la fin ou le préavis tombe en {annee}. La zone hachurée indique la période de préavis ({mois} mois).|singulier':
+		'Contracts whose end or notice falls in {annee}. The hatched area shows the notice period ({mois} month).',
 	'Aucune échéance de contrat en {annee}': 'No contract deadline in {annee}',
 	'Préavis en cours': 'Notice period running',
 	Reconduit: 'Renewed',

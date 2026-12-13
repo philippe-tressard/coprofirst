@@ -18,7 +18,7 @@ import {
 	toastsEnDur,
 } from './lib-catalogue.mjs';
 import { fautesHomonymes, pairesDeLApi } from './lib-homonymes.mjs';
-import { fautesDesContextes } from './lib-contextes.mjs';
+import { fautesDesContextes, pluriels } from './lib-contextes.mjs';
 import { contexteDe, sansContexte } from '../src/lib/i18n/contexte.ts';
 
 /** Les cas de l'autotest ; `verifier(titre, obtenu, attendu)` porte le journal. */
@@ -371,6 +371,38 @@ export function casCatalogue(verifier) {
 		'la rubrique qui reprend la clé nue est refusée, et sa clé perdue aussi',
 		fautesDesContextes({ emplois: [emploi('affiche.svelte', 'Titre')], declarees, reunion }).length,
 		2,
+	);
+	verifier(
+		'un nom invariable traduit « (s) », ou au pluriel sans |singulier, est refusé (#3333)',
+		pluriels({
+			'({n} avis)': '({n} reviews)',
+			'{n} avis retenus': '{n} pieces of feedback selected',
+			'en {n} mois': 'in {n} months',
+			'en {n} mois|singulier': 'in {n} month',
+			'{n} mois': '{n} month(s)',
+			'{n} fichier(s)': '{n} file(s)',
+			'{n} lieu(x)': '{n} place(s)',
+			'{n} mois|singulier': '{n} month',
+		}).length,
+		2,
+	);
+	verifier(
+		'|singulier sert avec sa clé nue (le pluriel) dans le même fichier',
+		fautesDesContextes({
+			emplois: [emploi('a.ts', '{n} mois|singulier'), emploi('a.ts', '{n} mois')],
+			declarees: { '{n} mois|singulier': { raison: 'r', fichiers: ['a.ts'] } },
+			reunion: { '{n} mois|singulier': '{n} month', '{n} mois': '{n} months' },
+		}).length,
+		0,
+	);
+	verifier(
+		'|singulier sans son pluriel est refusé',
+		fautesDesContextes({
+			emplois: [emploi('a.ts', '{n} mois|singulier')],
+			declarees: { '{n} mois|singulier': { raison: 'r', fichiers: ['a.ts'] } },
+			reunion: { '{n} mois|singulier': '{n} month', '{n} mois': '{n} months' },
+		}).length,
+		1,
 	);
 	verifier(
 		'une clé à contexte non déclarée est refusée',

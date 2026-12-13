@@ -21,7 +21,7 @@
 	import NoteEtoiles from '#lib/components/NoteEtoiles.svelte';
 	import { type ReportPrestataire } from '#lib/reporting.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
-	import { t } from '#lib/i18n/index.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let reportPrestataires: ReportPrestataire[] = [];
 
@@ -124,7 +124,9 @@
 							surCinq
 						/>
 						<span class="text-muted-sm">
-							{$t('({n} avis)', { n: fmtNombre(reportPrestSynth.nb_notations) })}
+							{$tn('({n} avis)|singulier', '({n} avis)', reportPrestSynth.nb_notations, {
+								n: fmtNombre(reportPrestSynth.nb_notations),
+							})}
 						</span>
 					{:else}
 						{$t('Aucune notation')}

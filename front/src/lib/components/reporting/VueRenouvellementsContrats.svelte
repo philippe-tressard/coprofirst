@@ -21,7 +21,7 @@
 	import NoteEtoiles from '#lib/components/NoteEtoiles.svelte';
 	import type { ReleveRenouvellements } from '#lib/api/index.ts';
 	import { MOIS_LABELS, contratsDuReleve } from '#lib/reporting.ts';
-	import { t } from '#lib/i18n/index.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/**  Le relevé SERVI (`GET /reporting/renouvellements`, #2525) : l'année de
 	 *   référence (le jour de Paris), le préavis, l'échéance, l'ordre — la pire note
@@ -49,9 +49,14 @@
 		})}
 	</h3>
 	<p class="report-intro">
-		{$t(
+		{$tn(
+			'Contrats dont la fin ou le préavis tombe en {annee}. La zone hachurée indique la période de préavis ({mois} mois).|singulier',
 			'Contrats dont la fin ou le préavis tombe en {annee}. La zone hachurée indique la période de préavis ({mois} mois).',
-			{ annee: ANNEE_COURANTE, mois: PREAVIS_MOIS },
+			PREAVIS_MOIS,
+			{
+				annee: ANNEE_COURANTE,
+				mois: PREAVIS_MOIS,
+			},
 		)}
 	</p>
 

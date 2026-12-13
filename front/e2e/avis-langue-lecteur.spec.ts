@@ -144,3 +144,30 @@ test('cas zéro : l’auteur français voit l’aperçu tel qu’il part', async
 	await carte.getByLabel('délai respecté').check();
 	await expect(carte.locator('.genere')).toContainText('Points forts : délai respecté.');
 });
+
+/*
+ *  « (1 avis) » / « (2 avis) » : un nom que le français n'accorde pas s'accorde en anglais
+ *  (#3333, point 3). Le survol du badge de moyenne se lit « 1 review », jamais « 1 reviews »,
+ *  par la forme `|singulier` de la clé — et le français ne change pas.
+ */
+/** Le badge lit la moyenne et le nombre d'avis servis avec le prestataire. */
+const noteSur = (nb_notations: number) => (api: string) =>
+	api === '/api/prestataires' ? [{ ...OTIS, note_moyenne: 5, nb_notations }] : reponses(api);
+
+async function survolDuBadge(page: Page) {
+	await page.goto('/prestataires');
+	await attendreHydratation(page);
+	return page.locator('#presta-1 .not-badge').first();
+}
+
+test('le survol du badge accorde « review » au nombre d’avis, en anglais', async ({ page }) => {
+	await simulerAnglais(page, MEMBRE_CS, noteSur(1));
+	await expect(await survolDuBadge(page)).toHaveAttribute('title', '5/5 (1 review)');
+	await simulerAnglais(page, MEMBRE_CS, noteSur(2));
+	await expect(await survolDuBadge(page)).toHaveAttribute('title', '5/5 (2 reviews)');
+});
+
+test('cas zéro : le survol du badge reste « (1 avis) » en français', async ({ page }) => {
+	await simulerApi(page, noteSur(1));
+	await expect(await survolDuBadge(page)).toHaveAttribute('title', '5/5 (1 avis)');
+});

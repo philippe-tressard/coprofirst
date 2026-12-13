@@ -60,7 +60,7 @@ export const totalPurges = (l: ExecutionTache): number =>
 //  « 1 jour · 0 mois » — le pluriel suit le nombre de JOURS, comme dans la
 //  carte d'origine ; les mois gardent leur forme courte.
 export const fmtAgrege = (l: ExecutionTelemetrie, { t, tn }: Traducteurs): string =>
-	`${tn('{n} jour', '{n} jours', l.jours_agreges, { n: fmtNombre(l.jours_agreges) })} · ${t('{n} mois', { n: fmtNombre(l.mois_agreges) })}`;
+	`${tn('{n} jour', '{n} jours', l.jours_agreges, { n: fmtNombre(l.jours_agreges) })} · ${tn('{n} mois|singulier', '{n} mois', l.mois_agreges, { n: fmtNombre(l.mois_agreges) })}`;
 
 /**
  *  Les clés du « Détail » que l'écran sait dire en français — celles des
