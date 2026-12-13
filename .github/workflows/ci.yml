@@ -3054,11 +3054,15 @@ jobs:
       #  disait rien du code. En cache, apt n'a plus rien à télécharger. Clé : la
       #  version de Playwright installée — une montée repart d'un cache vide, une
       #  fois. Étape `uses:` : le rejeu du poste l'affiche sans la jouer.
-      - name: Paquets système de Playwright (cache)
+      #  Les NAVIGATEURS aussi (#3454) : chaque tranche les retéléchargeait (15 à
+      #  45 s) ; `playwright install` saute celui qu'il trouve à sa version.
+      - name: Paquets système et navigateurs de Playwright (cache)
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/apt-playwright
-          key: apt-playwright-${{ runner.os }}-${{ matrix.tranche.navigateurs }}-${{ hashFiles('front/node_modules/playwright-core/package.json') }}
+          path: |
+            ~/.cache/apt-playwright
+            ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.tranche.navigateurs }}-${{ hashFiles('front/node_modules/playwright-core/package.json') }}
 
       - name: Installer les navigateurs de Playwright
         #  Son propre plafond (#3193) : 24 à 47 s mesurées, deux tentatives d'apt de 5 min.
