@@ -117,7 +117,7 @@ def _lot_read(lot: Lot, designation: Optional[Designation] = None, *, langue: st
         LotRead,
         lot,
         type=type_de_lot(lot),
-        batiment_nom=libelle_batiment_ou(lot.batiment, None),
+        batiment_nom=libelle_batiment_ou(lot.batiment, None, langue=langue),
         nature=nature.value if nature else None,
         **(designation or Designation()).model_dump(),
     )

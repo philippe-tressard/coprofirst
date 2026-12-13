@@ -1562,6 +1562,8 @@
     "Locataire": "Tenant",
     "Locataires": "Tenants",
     "Lot": "Unit",
+    "Sans bâtiment": "No block",
+    "sans lot": "no unit",
     "Mac": "Mac",
     "Mandant": "Person helped",
     "Mandataire": "Letting agent",

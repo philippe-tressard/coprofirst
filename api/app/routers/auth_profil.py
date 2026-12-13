@@ -59,7 +59,7 @@ def me(
     user: Utilisateur = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    return construire_user_read(user, session)
+    return construire_user_read(user, session, request)
 
 
 class MeUpdate(BaseModel):
@@ -184,7 +184,7 @@ def update_me(
     session.add(user)
     session.commit()
     session.refresh(user)
-    return construire_user_read(user, session)
+    return construire_user_read(user, session, request)
 
 
 # ── Demandes de modification de profil (statut / bâtiment) ───────────────────
@@ -234,7 +234,7 @@ def creer_demande_modif(
     session.add(demande)
     session.commit()
     session.refresh(demande)
-    return lire_demande(session, demande)
+    return lire_demande(session, demande, langue=langue.langue_de_la_requete(request))
 
 
 @router.get("/me/demandes-modification", response_model=list[DemandeModifRead])
@@ -251,7 +251,8 @@ def mes_demandes_modif(
         .order_by(DemandeModificationProfil.cree_le.desc())
         .limit(10)
     ).all()
-    return [lire_demande(session, d) for d in demandes]
+    dans = langue.langue_de_la_requete(request)
+    return [lire_demande(session, d, langue=dans) for d in demandes]
 
 
 # ──────────────────────────────────────────────

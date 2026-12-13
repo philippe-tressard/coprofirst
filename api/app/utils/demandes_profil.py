@@ -42,7 +42,9 @@ class DemandeModifRead(BaseModel):
         from_attributes = True
 
 
-def lire_demande(session: Session, demande: DemandeModificationProfil) -> DemandeModifRead:
+def lire_demande(
+    session: Session, demande: DemandeModificationProfil, *, langue: str
+) -> DemandeModifRead:
     """La lecture de la création, de la liste du résident et de la file du conseil.
 
     Le libellé du bâtiment n'était composé que par la liste : une demande tout
@@ -51,5 +53,7 @@ def lire_demande(session: Session, demande: DemandeModificationProfil) -> Demand
     bat_id = demande.batiment_id_souhaite
     bat = session.get(Batiment, bat_id) if bat_id else None
     return lire_objet(
-        DemandeModifRead, demande, batiment_nom_souhaite=libelle_batiment_ou(bat, None)
+        DemandeModifRead,
+        demande,
+        batiment_nom_souhaite=libelle_batiment_ou(bat, None, langue=langue),
     )

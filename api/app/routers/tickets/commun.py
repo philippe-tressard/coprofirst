@@ -319,7 +319,7 @@ def ticket_read(
         TicketRead,
         ticket,
         auteur_nom=nom_auteur(auteur, ticket.auteur_qualite),
-        auteur_batiment_nom=libelle_batiment_ou(batiment, None),
+        auteur_batiment_nom=libelle_batiment_ou(batiment, None, langue=langue),
         #  Les pièces de l'affaire, sinon celles de la dernière entrée du fil qui
         #  en porte (#464) — `lecture_groupee.pieces_du_fil` dit pourquoi.
         apercu_pieces=pieces_du_ticket(ticket) or groupe.pieces_du_fil.get(ticket.id, []),
