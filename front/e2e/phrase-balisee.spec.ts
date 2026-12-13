@@ -8,6 +8,9 @@
  *
  *  1. en anglais, « Pending request: » — le gras autour du seul mot, la ponctuation anglaise ;
  *  2. cas zéro : en français, la phrase rendue à l'identique, espaces comprises.
+ *
+ *  Ce test tient le RENDU de `PhraseBalisee` (gras, espaces) ; ce qui refuse le retour des
+ *  fragments est la règle `estFragment` de `lint:catalogue`.
  */
 import type { Page } from '@playwright/test';
 import { MEMBRE_CS, attendreHydratation, expect, simulerApi, test } from './aides';

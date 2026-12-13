@@ -1,5 +1,4 @@
 <script lang="ts">
-	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	/**  La référence de la copropriété chez son syndic — clé `ConfigSite`,
 	 *   remontée par la page comme le reste de la configuration. */
 	export let referenceCopro = '';
@@ -29,6 +28,7 @@
 	import { estAbsent, messageErreur } from '#lib/erreurs.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 
 	$: _siteNom = $siteNomStore;
 
