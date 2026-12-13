@@ -73,6 +73,9 @@ Ce que le point 16 ci-dessus ne dit pas, et qui sert quand un rejeu ou un job d�
   arbre recalculé égal à `HEAD^{tree}`, base d'alors ancêtre de la tête). L'artefact
   `arbre-vert-<job>-<arbre>` n'est qu'un index ; dans le doute, le job joue. Un job requis neuf
   passe par lui. 🔒 `test_ci_arbre_deja_vert.py`, règles : `scripts/ci/arbre_deja_vert.py`.
+  C'est le push de `main` qui saute (l'arbre que la PR `dev → main` vient de juger) ; la PR
+  `dev → main` ne saute rien, le commit de version change l'arbre (#3464). Chaque semaine,
+  `scripts/ci/sauts_arbre.py` (`plafonds-jobs.yml`) refuse zéro saut sur cinq pushs de `main`.
 - **CodeQL juge dès la PR vers `dev`** (#2571) : `codeql-avant-dev.yml` ne bloque que les
   alertes NEUVES face à `main` (`scripts/ci/codeql_nouvelles_alertes.py`) ; pas un check
   requis. 🔒 `test_codeql_avant_dev.py`.
