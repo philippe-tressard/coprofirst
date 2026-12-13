@@ -70,15 +70,13 @@ export const ADMIN_6: Record<string, string> = {
 		'{n} models available with this key, newest first.',
 	'Chaque usage a SON modèle : un modèle plus capable rend un texte plus fidèle, et coûte plus cher par appel.':
 		'Each use has ITS OWN model: a more capable model gives a more faithful text, and costs more per call.',
-	'Saisissez l’': 'Enter the ',
+	'Saisissez l’{identifiant} à la main': 'Enter the {identifiant} by hand',
 	'identifiant d’API': 'API identifier',
-	'à la main': 'by hand',
 	'pas le nom commercial.': 'not the commercial name.',
 	'Enregistrez d’abord une clé dans le bloc Commun : la liste des modèles se lit avec elle.':
 		'First save a key in the Common block: the list of models is read with it.',
-	'L’': 'The ',
-	', pas le nom commercial. Obligatoire : un usage sans modèle ne peut pas appeler.':
-		', not the commercial name. Required: a use without a model cannot make calls.',
+	'L’{identifiant}, pas le nom commercial. Obligatoire : un usage sans modèle ne peut pas appeler.':
+		'The {identifiant}, not the commercial name. Required: a use without a model cannot make calls.',
 	'Sur Azure, indiquez le nom de votre déploiement.':
 		'On Azure, enter the name of your deployment.',
 	'Le bouton ci-dessus demande au fournisseur ce que votre clé peut appeler.':
@@ -88,10 +86,9 @@ export const ADMIN_6: Record<string, string> = {
 	'Un modèle qui raisonne pense avant d’écrire, et ces jetons se paient comme la réponse. Faible suffit pour mettre en forme ou reformuler ; moyen ou élevé pour lire et résumer un document. Un modèle qui ne raisonne pas ignore ce réglage.':
 		'A reasoning model thinks before writing, and those tokens are paid for like the answer. Low is enough to format or rephrase; medium or high to read and summarise a document. A model that does not reason ignores this setting.',
 	'Longueur maximale de la réponse': 'Maximum answer length',
-	'En jetons, et c’est un plafond de': 'In tokens, and it is a',
 	coût: 'cost',
-	'autant que de longueur : seuls les jetons réellement produits sont facturés. Un modèle récent raisonne avant d’écrire, et ce raisonnement compte dans le plafond':
-		'ceiling as much as a length one: only the tokens actually produced are billed. A recent model reasons before writing, and that reasoning counts towards the ceiling',
+	'En jetons, et c’est un plafond de {cout} autant que de longueur : seuls les jetons réellement produits sont facturés. Un modèle récent raisonne avant d’écrire, et ce raisonnement compte dans le plafond':
+		'In tokens, and it is a {cout} ceiling as much as a length one: only the tokens actually produced are billed. A recent model reasons before writing, and that reasoning counts towards the ceiling',
 	'une réponse coupée vient de ce champ, pas du modèle. Valeur d’origine : {n}.':
 		'a cut-off answer comes from this field, not from the model. Original value: {n}.',
 	Prompt: 'Prompt',
@@ -100,24 +97,20 @@ export const ADMIN_6: Record<string, string> = {
 	'Prompt d’origine': 'Original prompt',
 	'Copie de l’origine': 'Copy of the original',
 	'Prompt modifié': 'Prompt modified',
-	'Ce texte est identique au prompt d’origine, mais il en est une':
-		'This text is identical to the original prompt, but it is only a',
 	copie: 'copy',
-	': il ne suivra pas ses évolutions. « Rétablir le prompt d’origine » vide le champ, et c’est alors la version livrée par l’application qui sert':
-		'that will not follow its changes. “Restore the original prompt” empties the field, and the version shipped with the application is then used',
+	'Ce texte est identique au prompt d’origine, mais il en est une {copie} : il ne suivra pas ses évolutions. « Rétablir le prompt d’origine » vide le champ, et c’est alors la version livrée par l’application qui sert':
+		'This text is identical to the original prompt, but it is only a {copie} that will not follow its changes. “Restore the original prompt” empties the field, and the version shipped with the application is then used',
 	'celle-là se met à jour avec elle.': 'that one is updated with it.',
-	'Ce texte': 'This text',
 	diffère: 'differs',
-	'du prompt d’origine livré par cette version de l’application. C’est normal si vous l’avez adapté ; si vous attendiez une consigne plus récente, « Rétablir le prompt d’origine » la reprend.':
-		'from the original prompt shipped with this version of the application. That is normal if you adapted it; if you expected a more recent instruction, “Restore the original prompt” brings it back.',
+	'Ce texte {differe} du prompt d’origine livré par cette version de l’application. C’est normal si vous l’avez adapté ; si vous attendiez une consigne plus récente, « Rétablir le prompt d’origine » la reprend.':
+		'This text {differe} from the original prompt shipped with this version of the application. That is normal if you adapted it; if you expected a more recent instruction, “Restore the original prompt” brings it back.',
 	'C’est le contexte que reçoit le modèle avant le texte à traiter : le ton, les interdits, la structure attendue. Vous pouvez y ajouter des consignes ou modifier le gabarit. La matière':
 		'It is the context the model receives before the text to process: the tone, what is off-limits, the expected structure. You can add instructions or change the template. The material',
 	'la fiche, les documents, la description saisie':
 		'the record, the documents, the description entered',
-	'est ajoutée par l’application, et le': 'is added by the application, and the',
+	'est ajoutée par l’application, et le {format} que l’application sait relire est imposé par elle : un prompt réécrit ne peut pas le casser.':
+		'is added by the application, and the {format} that the application can read back is imposed by it: a rewritten prompt cannot break it.',
 	'format de réponse': 'response format',
-	'que l’application sait relire est imposé par elle : un prompt réécrit ne peut pas le casser.':
-		'that the application can read back is imposed by it: a rewritten prompt cannot break it.',
 	'{fournisseur} · {modele} — réponse « {reponse} » en {duree} ms':
 		'{fournisseur} · {modele} — answer “{reponse}” in {duree} ms',
 	'Le test a échoué': 'The test failed',

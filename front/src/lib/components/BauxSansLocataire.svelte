@@ -35,6 +35,7 @@
   bail dans deux cases.
 -->
 <script lang="ts">
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { onMount } from 'svelte';
 	import { admin as adminApi, type BailSansLocataire } from '#lib/api/index.ts';
@@ -69,10 +70,12 @@
 	</div>
 
 	<p class="bsl-aide">
-		{$t('Le rattachement se fait automatiquement sur l’')}<strong>{$t('adresse e-mail')}</strong>
-		{$t(
-			'du bail. Il échoue quand le locataire s’inscrit avec une autre adresse, ou quand le bail est créé après son inscription',
-		)}{SEPARATEUR.tiret}{$t('et il échoue sans rien dire. Ce relevé est là pour le voir.')}
+		<PhraseBalisee
+			phrase={$t(
+				'Le rattachement se fait automatiquement sur l’{adresse} du bail. Il échoue quand le locataire s’inscrit avec une autre adresse, ou quand le bail est créé après son inscription',
+			)}
+			gras={{ adresse: $t('adresse e-mail') }}
+		/>{SEPARATEUR.tiret}{$t('et il échoue sans rien dire. Ce relevé est là pour le voir.')}
 	</p>
 
 	<EtatListe

@@ -33,7 +33,7 @@ export const GLOSSAIRE_HORS_NOTION = {
 	'Signaler cet accès comme perdu ?':
 		'un accès déclaré perdu (« report lost »), pas la modération (#3368)',
 	'Signalement enregistré': 'un accès déclaré perdu (« report lost »), pas la modération (#3368)',
-	"Un courriel d'affaire (au syndic, au conseil) part de cette adresse, et la réponse y revient : elle se rattache à l'affaire par son numéro « Affaire #TK-… » dans l'objet. La boîte qui la reçoit doit être celle de la":
+	"Un courriel d'affaire (au syndic, au conseil) part de cette adresse, et la réponse y revient : elle se rattache à l'affaire par son numéro « Affaire #TK-… » dans l'objet. La boîte qui la reçoit doit être celle de la {reception} ci-dessous (un alias qui y aboutit convient). {vide} : l'adresse des messages qui appellent une réponse.":
 		'l’objet d’un courriel (« subject »), pas un objet remis (#3368)',
 	'Vos badges Vigik : ceux que vous détenez (tableau ci-dessous), vos demandes (bouton « + Nouvel accès », en haut à droite, pour obtenir un badge supplémentaire) et vos déclarations (bouton « + Déclarer un accès », pour signaler un badge que vous détenez déjà). <a href="/faq#badge-prix" style="font-size:.85rem">Quel prix pour un badge ou une télécommande ?</a>':
 		'déclarer un accès détenu, pas la modération (#3368)',
@@ -50,7 +50,7 @@ export const GLOSSAIRE_HORS_NOTION = {
 	'plus ancienne que celle qui tourne, c’est un ordre d’y revenir, sûr une version à la fois, les migrations n’étant compatibles qu’avec la précédente.':
 		'une suite ou une consigne (« order »), pas l’ordre d’affichage (#3368)',
 	'Rien à signaler.': 'la locution « rien à signaler » (#3368)',
-	': il ne suivra pas ses évolutions. « Rétablir le prompt d’origine » vide le champ, et c’est alors la version livrée par l’application qui sert':
+	'Ce texte est identique au prompt d’origine, mais il en est une {copie} : il ne suivra pas ses évolutions. « Rétablir le prompt d’origine » vide le champ, et c’est alors la version livrée par l’application qui sert':
 		'les changements d’un texte (« changes »), pas la catégorie du fil (#3368)',
 	'(sans objet)': 'l’objet vide d’un courriel (« no subject ») (#3368)',
 	"Les {limite} derniers messages reçus à l'adresse des affaires, du plus récent au plus ancien. Un message refusé n'est pas perdu : corrigez ce que le motif indique (le plus souvent le numéro d'affaire dans l'objet), puis transférez-le de nouveau. Un message":

@@ -6,6 +6,29 @@
  * n'emploie plus la sienne, et un contexte traduit comme la clé nue (il ne servirait à rien).
  */
 export const CLES_A_CONTEXTE = {
+	//  `|singulier` : le nom invariable du français, accordé en anglais par
+	//  `$tn('…|singulier', '…', n)` — la clé nue est le pluriel du même appel (#3333).
+	'{n} mois|singulier': {
+		raison: '« 1 mois » / « 2 mois » : « 1 month » / « 2 months » (#3333)',
+		fichiers: ['lib/taches-colonnes.ts'],
+	},
+	'{note}/5 ({n} avis)|singulier': {
+		raison: '« (1 avis) » / « (3 avis) » : « (1 review) » / « (3 reviews) » (#3333)',
+		fichiers: ['lib/components/NoteEtoiles.svelte', 'lib/components/NotationsPrestataire.svelte'],
+	},
+	'{equipement} : {rang}ᵉ affaire résolue en {mois} mois|singulier': {
+		raison: '« en 1 mois » / « en 5 mois » : « in 1 month » / « in 5 months » (#3333)',
+		fichiers: ['lib/components/SyntheseRecidive.svelte'],
+	},
+	'Contrats dont la fin ou le préavis tombe en {annee}. La zone hachurée indique la période de préavis ({mois} mois).|singulier':
+		{
+			raison: 'un préavis d’« 1 mois » / de « 3 mois » : « 1 month » / « 3 months » (#3333)',
+			fichiers: ['lib/components/reporting/VueRenouvellementsContrats.svelte'],
+		},
+	'({n} avis)|singulier': {
+		raison: '« (1 avis) » / « (3 avis) » : « (1 review) » / « (3 reviews) » (#3333)',
+		fichiers: ['lib/components/reporting/VuePrestataires.svelte'],
+	},
 	'Moyen|reunion': {
 		raison:
 			'le moyen d’une réunion du conseil (sur place, visioconférence, téléphone) : ' +

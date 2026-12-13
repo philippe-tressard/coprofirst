@@ -29,6 +29,10 @@
  *  9. un libellé par défaut de prop écrit en français dans un composant d'une zone traduite
  *     (`export let libelle = 'Enregistrer'`, `libellesParDefaut`, #3415) : il se rend tel
  *     quel ; la forme admise est `= undefined`, rendue `{libelle ?? $t('…')}`.
+ * 10. un nom invariable du français traduit par un « (s) » (« {n} mois » → « {n} month(s) ») :
+ *     il s'accorde par `$tn('{n} mois|singulier', '{n} mois', n)` (`pluriels`, #3333).
+ * 11. un fragment de phrase — espace en tête ou en fin, apostrophe finale (`estFragment`,
+ *     #3333) : une clé par phrase, le mot en valeur par `PhraseBalisee`.
  *
  * Les mots anglais d'interface restent refusés hors du catalogue (`lint:vocabulaire-ecran`) :
  * ses portes lisent un libellé — balisage, `toast(…)`, clé `t('…')` —, jamais la valeur
@@ -56,7 +60,7 @@ import { HOMONYMES_ADMIS } from './catalogue-homonymes-admis.mjs';
 import { GLOSSAIRE_HORS_NOTION, RETIREES_HORS_NOTION } from './catalogue-hors-notion.mjs';
 import { fautesHomonymes, pairesDeLApi } from './lib-homonymes.mjs';
 import { CLES_A_CONTEXTE } from './catalogue-contextes.mjs';
-import { fautesDesContextes } from './lib-contextes.mjs';
+import { fautesDesContextes, pluriels } from './lib-contextes.mjs';
 import { lecteur } from './tables-clients.lecture.mjs';
 
 const FRONT = fileURLToPath(new URL('../', import.meta.url));
@@ -205,6 +209,9 @@ fautes.push(
 		reunion: fusion,
 	}),
 );
+//  Un nom invariable en français s'accorde en anglais par `$tn('…|singulier', '…', n)`,
+//  jamais par un « (s) » de la traduction (#3333).
+fautes.push(...pluriels(fusion));
 
 //  Les zones traduites : les routes hors attente, et ce qu'elles importent.
 for (const dossier of Object.keys(EN_ATTENTE))

@@ -28,6 +28,7 @@
 	import { estAbsent, messageErreur } from '#lib/erreurs.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 
 	$: _siteNom = $siteNomStore;
 
@@ -177,10 +178,18 @@
 				]}
 			>
 				<svelte:fragment slot="renvoi">
-					{$t("L'assurance est un")} <strong>{$t('contrat')}</strong>{$t(' : elle se modifie dans')}
-					<a href="/prestataires/contrats">
-						{$t('Prestataires')}{SEPARATEUR.fleche}{$t('Contrats')}
-					</a>{$t(', avec son prestataire, son échéance et son attestation.')}
+					<PhraseBalisee
+						phrase={$t(
+							"L'assurance est un {contrat} : elle se modifie dans {lien}, avec son prestataire, son échéance et son attestation.",
+						)}
+						gras={{ contrat: $t('contrat') }}
+						liens={{
+							lien: {
+								href: '/prestataires/contrats',
+								texte: $t('Prestataires') + SEPARATEUR.fleche + $t('Contrats'),
+							},
+						}}
+					/>
 				</svelte:fragment>
 			</SectionContratReference>
 

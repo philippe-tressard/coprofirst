@@ -165,16 +165,10 @@ export const ADMIN_4: Record<string, string> = {
 	"Adresse de secours utilisée si aucun utilisateur gestionnaire du site n'est sélectionné.":
 		'Fallback address used if no user is selected as website administrator.',
 	"Délai d'archivage automatique (jours)": 'Automatic archiving delay (days)',
-	'Un contenu terminé quitte les listes actives et bascule dans les':
-		'Finished content leaves the active lists and moves to the',
-	"après ce délai (défaut : 30 jours). Il s'applique à":
-		'after this delay (default: 30 days). It applies to',
+	"Un contenu terminé quitte les listes actives et bascule dans les {archives} après ce délai (défaut : 30 jours). Il s'applique à {site} : actualités, affaires résolues, petites annonces vendues ou données, idées décidées, sondages clôturés, événements passés et affiches de hall envoyées. Un contenu {annule} est archivé immédiatement, sans attendre{tiret}et le bouton 📦 archive à la main, quel que soit ce réglage.":
+		'Finished content leaves the active lists and moves to the {archives} after this delay (default: 30 days). It applies to {site}: news, resolved cases, classified ads sold or given away, ideas decided, closed polls, past events and hall notices sent. Content that is {annule} is archived immediately, without waiting{tiret}and the 📦 button archives by hand, whatever this setting.',
 	'tout le site': 'the whole site',
-	' : actualités, affaires résolues, petites annonces vendues ou données, idées décidées, sondages clôturés, événements passés et affiches de hall envoyées. Un contenu':
-		': news, resolved cases, classified ads sold or given away, ideas decided, closed polls, past events and hall notices sent. Content that is',
 	annulé: 'cancelled',
-	'est archivé immédiatement, sans attendre{tiret}et le bouton 📦 archive à la main, quel que soit ce réglage.':
-		'is archived immediately, without waiting{tiret}and the 📦 button archives by hand, whatever this setting.',
 	'Délai de relance syndic (jours)': 'Managing agent reminder delay (days)',
 	"Nombre de jours sans mise à jour d'une affaire destinataire-syndic avant qu'elle apparaisse dans la liste de relance de l'Espace CS (défaut : 30 jours).":
 		"Number of days without an update on a case addressed to the managing agent before it appears in the reminder list of the Co-owners' council area (default: 30 days).",

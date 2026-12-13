@@ -28,7 +28,7 @@
 -->
 <script lang="ts">
 	import { starsDisplay } from '#lib/utils.ts';
-	import { t } from '#lib/i18n/index.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/** La note sur 5. `null` : rien n'est rendu — l'appelant n'a pas à le tester. */
 	export let note: number | null | undefined = null;
@@ -103,9 +103,7 @@
 		class="note-etoiles"
 		title={nbAvis == null
 			? undefined
-			: nbAvis === 1
-				? $t('{note}/5 (1 avis)', { note })
-				: $t('{note}/5 ({n} avis)', { note, n: nbAvis })}
+			: $tn('{note}/5 ({n} avis)|singulier', '{note}/5 ({n} avis)', nbAvis, { note })}
 	>
 		<span
 			class="note-glyphes"

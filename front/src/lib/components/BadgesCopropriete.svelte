@@ -55,6 +55,7 @@
   rendu passe en statut, parce qu'il a existé et qu'il circule.
 -->
 <script lang="ts">
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { TYPES_ACCES } from '#lib/types-acces.ts';
 	import { onMount } from 'svelte';
 	import ConstatsBadges from '#lib/components/ConstatsBadges.svelte';
@@ -324,13 +325,12 @@
 	      ouvert l'écriture, ajouté les routes, les boutons, les droits et le
 	      manuel — et laissé la phrase qui décrivait la décision d'avant. -->
 	<p class="bc-aide">
-		{$t('Qui détient quoi, badges Vigik et télécommandes confondus. Le conseil syndical peut')}
-		<strong>{$t('enregistrer')}</strong>
-		{$t('un accès pour un copropriétaire, le')}
-		<strong>{$t('corriger')}</strong>
-		{$t("et l'")}<strong>{$t('exporter')}</strong>{$t(
-			" ; un résident déclare les siens depuis son espace, et l'import Excel les enregistre en masse.",
-		)}
+		<PhraseBalisee
+			phrase={$t(
+				"Qui détient quoi, badges Vigik et télécommandes confondus. Le conseil syndical peut {enregistrer} un accès pour un copropriétaire, le {corriger} et l'{exporter} ; un résident déclare les siens depuis son espace, et l'import Excel les enregistre en masse.",
+			)}
+			gras={{ enregistrer: $t('enregistrer'), corriger: $t('corriger'), exporter: $t('exporter') }}
+		/>
 		{$t('Seul un administrateur retire définitivement une ligne.')}
 	</p>
 

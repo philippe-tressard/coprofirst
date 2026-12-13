@@ -87,15 +87,12 @@ export const PROFIL: Record<string, string> = {
 	"Employée dès qu'on attend quelque chose du destinataire : affaire au syndic, relance, demande d'accès, annonce de hall. Une adresse qui s'annonce « ne répondez pas » décourage la réponse qu'on sollicite.":
 		'Used whenever something is expected from the recipient: case sent to the managing agent, reminder, access request, hall notice. An address that says “do not reply” discourages the reply being asked for.',
 	Vide: 'Empty',
-	" : tout part de l'adresse ci-dessus, comme avant.":
-		': everything is sent from the address above, as before.',
+	"{vide} : tout part de l'adresse ci-dessus, comme avant.":
+		'{vide}: everything is sent from the address above, as before.',
 	'Adresse des affaires{tiret}expédition ET réponses': 'Case address{tiret}sending AND replies',
-	"Un courriel d'affaire (au syndic, au conseil) part de cette adresse, et la réponse y revient : elle se rattache à l'affaire par son numéro « Affaire #TK-… » dans l'objet. La boîte qui la reçoit doit être celle de la":
-		"A case email (to the managing agent, to the co-owners' council) is sent from this address, and the reply comes back to it: it is linked to the case by its number “Affaire #TK-…” in the subject. The mailbox that receives it must be the one set in",
 	'Réception des réponses': 'Reply collection',
-	'ci-dessous (un alias qui y aboutit convient).': 'below (an alias that delivers to it will do).',
-	" : l'adresse des messages qui appellent une réponse.":
-		': the address for messages that call for a reply.',
+	"Un courriel d'affaire (au syndic, au conseil) part de cette adresse, et la réponse y revient : elle se rattache à l'affaire par son numéro « Affaire #TK-… » dans l'objet. La boîte qui la reçoit doit être celle de la {reception} ci-dessous (un alias qui y aboutit convient). {vide} : l'adresse des messages qui appellent une réponse.":
+		"A case email (to the managing agent, to the co-owners' council) is sent from this address, and the reply comes back to it: it is linked to the case by its number “Affaire #TK-…” in the subject. The mailbox that receives it must be the one set in {reception} below (an alias that delivers to it will do). {vide}: the address for messages that call for a reply.",
 	'Nom expéditeur': 'Sender name',
 	"Nom d'utilisateur SMTP": 'SMTP username',
 	"Laisser vide si le serveur ne requiert pas d'authentification.":
@@ -112,10 +109,9 @@ export const PROFIL: Record<string, string> = {
 	'Envoie un e-mail de test avec la configuration SMTP actuellement enregistrée en base,':
 		'Sends a test email with the SMTP settings currently saved in the database,',
 	"depuis chacune des deux adresses d'expédition": 'from each of the two sender addresses',
-	"celle qui n'attend pas de réponse et celle qui en attend une. Un serveur peut accepter l'une et refuser l'autre, surtout si la seconde est un":
-		'the one that expects no reply and the one that expects one. A server may accept one and refuse the other, especially if the second is an',
 	alias: 'alias',
-	' : il faut recevoir les deux messages.': ': both messages must arrive.',
+	"celle qui n'attend pas de réponse et celle qui en attend une. Un serveur peut accepter l'une et refuser l'autre, surtout si la seconde est un {alias} : il faut recevoir les deux messages.":
+		'the one that expects no reply and the one that expects one. A server may accept one and refuse the other, especially if the second is an {alias}: both messages must arrive.',
 	'Messages relevés': 'Collected messages',
 	'Ce que la relève a fait de chaque message{tiret}ajouté à une affaire, refusé ou ignoré, et pourquoi{tiret}se lit dans':
 		'What the collection did with each message{tiret}added to a case, refused or ignored, and why{tiret}can be read in',
@@ -216,7 +212,7 @@ export const PROFIL: Record<string, string> = {
 	'Résidence & statut': 'Residence & status',
 	'Demande en attente': 'Pending request',
 	//  La ponctuation qui suit : le français met une espace avant « : », l'anglais non.
-	' :': ':',
+	'{titre} :': '{titre}:',
 	'changement de type vers « {type} »': 'change of type to “{type}”',
 	'déménagement vers {batiment}': 'move to {batiment}',
 	'✏️ Demander une modification (profil / bâtiment)': '✏️ Request a change (profile / block)',

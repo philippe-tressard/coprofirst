@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import Badge from '#lib/components/Badge.svelte';
 	import EntetePage from '#lib/components/EntetePage.svelte';
 	import ChangementMotDePasse from '#lib/components/ChangementMotDePasse.svelte';
@@ -334,7 +335,7 @@
 		{#if demandePending}
 			<div class="bloc-demande">
 				<EncartAvertissement>
-					<strong>{$t('Demande en attente')}</strong>{$t(' :')}
+					<PhraseBalisee phrase={$t('{titre} :')} gras={{ titre: $t('Demande en attente') }} />
 					{#if demandePending.statut_souhaite}
 						{$t('changement de type vers « {type} »', {
 							type: $t(
