@@ -180,9 +180,9 @@ if (EXECUTE && process.argv.includes('--selftest')) {
 		}
 	}
 	//  `echapperMotif` : le texte se retrouve tel quel, barre oblique inverse comprise.
-	for (const texte of ['Nom$', 'a\\b', 'x.y', '$t(', 'a\\$b']) {
+	for (const texte of ['Nom$', 'a\\b', 'a\\b\\c', 'x.y', '$t(', 'a\\$b']) {
 		const motif = new RegExp(`^${echapperMotif(texte)}$`);
-		if (!motif.test(texte) || (texte.includes('\\') && motif.test(texte.replace('\\', '')))) {
+		if (!motif.test(texte) || (texte.includes('\\') && motif.test(texte.replaceAll('\\', '')))) {
 			console.error(`  ✗ echapperMotif(« ${texte} ») ne rend pas le texte littéral`);
 			ko++;
 		}
