@@ -11,6 +11,7 @@ from sqlalchemy import func
 from sqlmodel import select
 
 from app.models.core import Idee, OptionSondage, PetiteAnnonce, Sondage, VoteIdee, VoteSondage
+from app.utils import horloge
 from app.utils.badges_fil import LIBELLES_BADGE_ANNONCE, LIBELLES_BADGE_FIL, LIBELLES_BADGE_IDEE
 from app.utils.dates_fr import jour_mois
 from app.utils.etat_affaire import libelle_etat
@@ -83,7 +84,8 @@ def _collecter_sondages(ctx: ContexteFlux) -> list[FluxItem]:
                         "{votes} · Clôture le {date}",
                         ctx.langue,
                         votes=votes,
-                        date=jour_mois(s.cloture_le, ctx.langue),
+                        #  Un instant UTC : son jour se lit à Paris (#3474).
+                        date=jour_mois(horloge.a_paris(s.cloture_le), ctx.langue),
                     )
                     if s.cloture_le
                     else votes,

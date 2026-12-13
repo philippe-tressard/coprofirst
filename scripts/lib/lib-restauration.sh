@@ -194,6 +194,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     t "crons déjà posés"                    REFUS     decider_restauration postgresql non OK 0 non oui oui
     t "banc sur le standby"                 EPROUVER  decider_banc postgresql 0
     t "banc sur l'actif"                    REFUS     decider_banc postgresql 3
+    t "banc, conteneurs non comptés"        REFUS     decider_banc postgresql ""
     t "banc, archive illisible"             REFUS     decider_banc illisible 0
     [ "$st" -eq 0 ] && echo "lib-restauration : tous les cas passent."
     exit "$st"

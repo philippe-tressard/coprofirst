@@ -21,7 +21,7 @@
 	import LibelleGroupe from '#lib/components/LibelleGroupe.svelte';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import { perimetres as perimetresApi } from '#lib/api/index.ts';
-	import { tenter } from '#lib/erreurs.ts';
+	import { relireApresEcriture, tenter } from '#lib/erreurs.ts';
 	import { estDansLaBranche, type Perimetre } from '#lib/perimetres/index.ts';
 	import { perimetresStore, rechargerPerimetres } from '#lib/stores/perimetres.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
@@ -54,7 +54,7 @@
 		await tenter(
 			async () => {
 				await perimetresApi.copier(source.id, choisis);
-				await rechargerPerimetres();
+				await relireApresEcriture(rechargerPerimetres);
 				dispatch('fini');
 			},
 			$tn('Copie posée', '{n} copies posées', choisis.length),
