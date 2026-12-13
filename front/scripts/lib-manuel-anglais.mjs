@@ -53,13 +53,6 @@ export const CORRESPONDANCES = {
 	'width=126': '120',
 };
 
-/** Le numéro de ligne d'une position. PURE. */
-function ligneDe(texte, index) {
-	let n = 1;
-	for (let i = 0; i < index; i++) if (texte.charCodeAt(i) === 10) n++;
-	return n;
-}
-
 const ATTRIBUT = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
 const JETON =
 	/<!--[\s\S]*?-->|<(script|style)\b([^>]*)>([\s\S]*?)<\/\1\s*>|<(\/?)([a-zA-Z][\w-]*)([^>]*)>|<!DOCTYPE[^>]*>|[^<]+/gi;
@@ -71,8 +64,12 @@ const JETON =
  */
 export function jetons(html) {
 	const sortie = [];
+	//  La ligne se compte EN AVANÇANT : la recompter depuis le début à chaque jeton
+	//  coûtait 12,5 s des 12,7 s de l'autotest de `lint:manuel-anglais` (#3453).
+	let ligne = 1;
+	let lu = 0;
 	for (const m of html.matchAll(JETON)) {
-		const ligne = ligneDe(html, m.index);
+		for (; lu < m.index; lu++) if (html.charCodeAt(lu) === 10) ligne++;
 		const brut = m[0];
 		if (brut.startsWith('<!--')) continue;
 		if (m[1]) {
