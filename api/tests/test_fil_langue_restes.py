@@ -18,7 +18,6 @@ import ast
 import re
 from datetime import date, datetime
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
@@ -28,10 +27,11 @@ from app.utils.dates_fr import jour_mois
 from app.utils.documents import RUBRIQUES, endroit_document
 from app.utils.question_reglement.texte import CODE_CATEGORIE as CODE_TEXTES
 from app.utils.question_reglement.texte import CODE_CATEGORIE_AG as CODE_DECISIONS
+from tests.aides_documents import ADMIN, RESIDENT
+from tests.aides_documents import doc_fictif as _doc
+from tests.aides_sources import modules_app
 
 RACINE = Path(__file__).resolve().parents[2]
-RESIDENT = SimpleNamespace(has_role=lambda *roles: False)
-ADMIN = SimpleNamespace(has_role=lambda *roles: True)
 
 #: Le lieu d'un document, en anglais : un cas par rubrique de `RUBRIQUES`, et les trois
 #: phrases fixes. Une rubrique neuve sans sa phrase fait échouer
@@ -46,12 +46,6 @@ ANGLAIS_PAR_RUBRIQUE = {
         "assistant reads"
     ),
 }
-
-
-def _doc(code: str | None = None, **champs) -> SimpleNamespace:
-    valeurs = {"id": 7, "ticket_id": None, "contrat_id": None}
-    valeurs.update(champs)
-    return SimpleNamespace(categorie=SimpleNamespace(code=code) if code else None, **valeurs)
 
 
 def test_chaque_rubrique_a_sa_phrase_anglaise():
@@ -171,8 +165,8 @@ def _vient_du_code(noeud: ast.expr) -> bool:
 def _badges_des_collecteurs() -> dict[str, list[tuple[str, bool]]]:
     """Par type de carte : chaque `badges=` d'un `FluxItem(...)` et s'il vient du code."""
     vus: dict[str, list[tuple[str, bool]]] = {}
-    for fichier in sorted((RACINE / "api/app/routers/flux").glob("*.py")):
-        for noeud in ast.walk(ast.parse(fichier.read_text("utf-8"))):
+    for module in modules_app("routers/flux"):
+        for noeud in ast.walk(module.arbre):
             if not (isinstance(noeud, ast.Call) and getattr(noeud.func, "id", None) == "FluxItem"):
                 continue
             mots = {k.arg: k.value for k in noeud.keywords}
@@ -188,7 +182,7 @@ def _badges_des_collecteurs() -> dict[str, list[tuple[str, bool]]]:
                     isinstance(valeur, ast.Call) and getattr(valeur.func, "id", "") in _COMPOSEURS
                 )
             cle = type_carte.value if isinstance(type_carte, ast.Constant) else "<calculé>"
-            vus.setdefault(cle, []).append((f"{fichier.name}:{noeud.lineno}", du_code))
+            vus.setdefault(cle, []).append((f"{module.rel}:{noeud.lineno}", du_code))
     return vus
 
 
@@ -220,9 +214,8 @@ def test_le_jour_et_le_mois_se_disent_dans_la_langue(jour, francais, anglais):
 def test_aucun_jour_mois_numerique_hors_dates_fr():
     """« 15/12 » ne se compose plus à la main : il se lit dans la langue (`jour_mois`)."""
     trouves = [
-        f"{f.relative_to(RACINE)}"
-        for f in (RACINE / "api/app").rglob("*.py")
-        if f.name != "dates_fr.py"
-        and re.search(r"""strftime\(["']%d/%m["']\)""", f.read_text("utf-8"))
+        m.rel
+        for m in modules_app()
+        if m.rel != "utils/dates_fr.py" and re.search(r"""strftime\(["']%d/%m["']\)""", m.source)
     ]
     assert not trouves, trouves

@@ -13,25 +13,16 @@ document » — sans dire où le trouver. Ce qui est tenu ici :
 
 from __future__ import annotations
 
-from types import SimpleNamespace
-
 import pytest
 
 from app.utils.documents import RUBRIQUES, endroit_document, lien_document
 from app.utils.question_reglement.texte import CODE_CATEGORIE
+from tests.aides_documents import ADMIN, RESIDENT
+from tests.aides_documents import doc_fictif as _doc
 from tests.aides_reglement import client_admin, client_cs, joindre
 
 LIEN_ONGLET_REGLEMENT = "/residence/reglement"
 from tests.aides_reglement import moteur_fixture  # noqa: F401
-
-ADMIN = SimpleNamespace(has_role=lambda *roles: True)
-RESIDENT = SimpleNamespace(has_role=lambda *roles: False)
-
-
-def _doc(code: str | None = None, **champs) -> SimpleNamespace:
-    valeurs = {"id": 7, "ticket_id": None, "contrat_id": None}
-    valeurs.update(champs)
-    return SimpleNamespace(categorie=SimpleNamespace(code=code) if code else None, **valeurs)
 
 
 @pytest.mark.parametrize(
