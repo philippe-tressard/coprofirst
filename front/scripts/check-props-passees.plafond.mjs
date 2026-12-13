@@ -36,6 +36,8 @@ export const PLAFOND = {
 	'FluxVignette.svelte': ['size'],
 	'FormulaireAnnonceHall.svelte': ['auteurNom'],
 	'FormulaireBail.svelte': ['avecDateEntree'],
+	//  Retirée, l'intitulé de la table appelle la gouvernance du cadre (#3510).
+	'FormulaireDocument.svelte': ['libelleTitre'],
 	'LibelleGroupe.svelte': ['style'],
 	'OptionsEvolutionTicket.svelte': ['premiere'],
 	'PanneauOptionsPublication.svelte': ['epingleInterdit'],

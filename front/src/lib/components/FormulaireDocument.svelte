@@ -68,6 +68,10 @@
 
 	/** Section 1 — le titre, et lui seul. */
 	export let titre = '';
+	/**  Gardée au plafond de `check-props-passees` (aucun appelant ne la passe) : la
+	 *   retirer écrit l'intitulé de la table, et `lint:pliage-transmis` exige alors que
+	 *   la section soit gouvernée par la déclaration (requis, pliage) — #3510. */
+	export let libelleTitre = 'Titre';
 	/**  Un titre facultatif se marque en ne mettant PAS d'astérisque, et en
 	 *   disant ce qui se passe sans lui — jamais « (optionnel) » (cadre R3). */
 	export let titreRequis = true;
@@ -124,7 +128,7 @@
 	<!--  🔴 Les SECTIONS du cadre (#1329) : titre, périmètre, fichier étaient des
 	      champs à plat, le périmètre dans un `.field` qui réécrivait sa section. -->
 	<SectionFormulaire
-		titre={$t('Titre')}
+		titre={libelleTitre}
 		requis={titreRequis}
 		rempli={!!titre.trim()}
 		pour="{uid}-titre"
