@@ -104,7 +104,7 @@
 		"lint:evitement": "node scripts/check-lien-evitement.mjs",
 		"lint:seuil-listes": "node scripts/check-seuil-listes-courtes.mjs",
 		"lint:client-api": "node scripts/check-client-api.mjs",
-		"lint:client-appele": "node scripts/check-client-appele.mjs && node scripts/check-exports-morts.mjs --selftest && node scripts/check-exports-morts.mjs",
+		"lint:client-appele": "node scripts/check-client-appele.mjs && node scripts/check-exports-morts.mjs --selftest && node scripts/check-exports-morts.mjs && node scripts/check-props-passees.mjs --selftest && node scripts/check-props-passees.mjs",
 		"lint:infobulles": "node scripts/check-infobulles.mjs",
 		"lint:etat-liste": "node scripts/check-etat-liste.mjs",
 		"lint:categorie-brute": "node scripts/check-categorie-brute.mjs --selftest && node scripts/check-categorie-brute.mjs",
