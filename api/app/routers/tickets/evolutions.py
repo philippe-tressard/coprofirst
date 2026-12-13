@@ -162,7 +162,11 @@ def update_evolution(
     #  🔄 Toutes les sections d'une Suite se corrigent (01/10/2026) — le Suivi
     #  d'abord : il corrige l'entrée, et l'affaire seulement si c'est sa dernière
     #  transition (`utils/suivi_fil.py`). Le reste, comme à l'ajout.
-    issue = corriger_suivi(session, ticket, evol, body, user) if body.type is not None else None
+    issue = (
+        corriger_suivi(session, ticket, evol, body, user, langue_de_la_requete(request))
+        if body.type is not None
+        else None
+    )
     appliquer_sections_suite(session, ticket, evol, body, user)
     if body.affaires_liees:
         ajouter_liens(session, ticket, body.affaires_liees, user)

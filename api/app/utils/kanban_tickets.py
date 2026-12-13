@@ -49,6 +49,9 @@ l'est — exactement comme `KANBAN_LABELS` de `calendrier_historique.py`.
 from __future__ import annotations
 
 from typing import Optional
+
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.messages_api import texte
 from app.utils.valeurs import valeur
 
 #: La catégorie dont les tickets entrent au kanban. Une seule pour l'instant, et
@@ -76,6 +79,15 @@ COLONNES_KANBAN: tuple[tuple[str, str, str], ...] = (
     ("termine", "Terminé", "Terminé"),
     ("annule", "Annulé", "Annulé"),
 )
+
+
+def colonnes_kanban(langue: str = LANGUE_PAR_DEFAUT) -> list[tuple[str, str, str]]:
+    """Les colonnes (code, libellé, mot court), leurs libellés dans la langue (#3392).
+    Le code ne se traduit pas : c'est la clé des clients."""
+    return [
+        (code, texte(libelle, langue), texte(court, langue))
+        for code, libelle, court in COLONNES_KANBAN
+    ]
 
 
 def colonne_du_ticket(statut: Optional[str]) -> Optional[str]:
@@ -106,6 +118,7 @@ __all__ = [
     "CATEGORIES_SUIVIES",
     "COLONNE_PAR_STATUT",
     "COLONNES_KANBAN",
+    "colonnes_kanban",
     "colonne_du_ticket",
     "suivi_par_defaut",
 ]

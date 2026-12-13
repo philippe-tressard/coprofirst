@@ -66,10 +66,11 @@ from app.utils import points_conseil_validation as validation
 from app.utils.points_conseil_etats import ETATS_A_LA_VALIDATION, exiger_etat_cible
 from app.utils import points_conseil_seance as seance
 from app.utils.annuaire import membres_du_conseil, membres_du_syndic
+from app.utils.etat_affaire import libelle_etat
 from app.utils.langue import langue_de_la_requete
+from app.utils.messages_api import texte
 from app.utils.lecture import lire_objet
 from app.utils.recuperer import ou_404
-from app.routers.tickets.commun import STATUT_LABELS
 
 router = APIRouter(prefix="/points-conseil", tags=["points-conseil"])
 
@@ -132,19 +133,25 @@ def _compte_rendu_read(session: Session, point: PointConseil, user: Utilisateur,
     "/participants", response_model=ParticipantsRead, summary="Annuaire et lieux (CS/Admin)"
 )
 def participants(
+    request: Request,
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
 ):
+    """Libellés dans la langue de la requête (#3392, #3404) ; les clés ne se traduisent pas."""
+    langue = langue_de_la_requete(request)
     return ParticipantsRead(
         conseil=[MembreRead(**m) for m in membres_du_conseil(session)],
         syndic=[MembreRead(**m) for m in membres_du_syndic(session)],
         lieux=[LieuRead.model_validate(lieu) for lieu in ou.lieux_proposes(session)],
-        moyens=[MoyenRead.model_validate(m) for m in ou.MOYENS],
+        moyens=[
+            MoyenRead.model_validate(m).model_copy(update={"libelle": texte(m.libelle, langue)})
+            for m in ou.MOYENS
+        ],
         etats_validation=[
-            EtatRead(cle=e, libelle=STATUT_LABELS.get(e, e)) for e in ETATS_A_LA_VALIDATION
+            EtatRead(cle=e, libelle=libelle_etat(e, langue)) for e in ETATS_A_LA_VALIDATION
         ],
         categories_seance=[
-            CategorieRead(cle=c, libelle=nom) for c, nom in seance.categories_seance()
+            CategorieRead(cle=c, libelle=nom) for c, nom in seance.categories_seance(langue)
         ],
     )
 

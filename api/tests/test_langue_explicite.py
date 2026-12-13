@@ -16,11 +16,15 @@ alors à l'appel.
 
 from __future__ import annotations
 
-from tests.aides_langue_explicite import appels_sans_langue, schemas_rendus_sans_langue
+from tests.aides_langue_explicite import (
+    appels_sans_langue,
+    lectures_directes_de_tables,
+    schemas_rendus_sans_langue,
+)
 
 #: `fichier:fonction` → appels tolérés sans langue au 13/12/2026. À résorber : #3392 (les
-#: libellés servis restants : catégorie des badges du fil, référentiels, lots, rôles,
-#: reporting, la phrase de la correction du Suivi) ; le reste est un texte du serveur qui
+#: libellés servis restants : catégorie des badges du fil, lots, rôles, reporting ;
+#: les référentiels et la phrase de la correction du Suivi sont faits) ; le reste est un texte du serveur qui
 #: reste en français (compte rendu du conseil, seed des courriels, journal).
 TOLERES: dict[str, int] = {
     "inscription/constat.py:datetime_longue": 1,
@@ -48,8 +52,6 @@ TOLERES: dict[str, int] = {
     "routers/tickets/correction.py:libelle_role": 1,
     "routers/tickets/historique_courriel.py:datetime_longue_paris": 2,
     "routers/tickets/recherche.py:libelle_categorie": 1,
-    "routers/tickets/referentiels.py:libelle_categorie": 1,
-    "routers/tickets/suite_sections.py:libelle_etat": 1,
     "seed/contenus_legaux.py:duree_conservation": 2,
     "seed/contenus_legaux_conservation.py:duree_conservation": 1,
     "seed/emails/fragments.py:bonjour": 2,
@@ -81,7 +83,6 @@ TOLERES: dict[str, int] = {
     "utils/points_conseil_pdf.py:tete_html": 1,
     "utils/points_conseil_seance.py:date_longue": 1,
     "utils/points_conseil_seance.py:datetime_longue": 1,
-    "utils/points_conseil_seance.py:libelle_categorie": 1,
     "utils/points_conseil_validation.py:date_longue": 1,
     "utils/question_reglement/texte.py:date_longue": 1,
     "utils/reponse_courriel.py:datetime_longue_paris": 1,
@@ -129,3 +130,48 @@ def test_un_schema_a_libelles_se_rend_dans_la_langue():
     (`schemas_libelles_langue`) : un schéma rendu sans elle parle français à tous."""
     fautifs = schemas_rendus_sans_langue()
     assert not fautifs, "schéma rendu sans `.dans_la_langue(langue)` :\n" + "\n".join(fautifs)
+
+
+#: `fichier:TABLE` → lectures directes d'une table de libellés français tolérées dans un
+#: routeur, au 13/12/2026 (#3392). Elles ne servent pas un libellé à un lecteur :
+#: - les badges du fil sont traduits au service par `badges_fil.servir` (#3325), qui
+#:   reconnaît le texte français ;
+#: - les états lus par l'historique d'une affaire, la relance du syndic (un destinataire
+#:   sans compte : le français), le titre d'une cloche (traduit à la pose par
+#:   `cloche.rediger`) et le journal d'une correction sont des textes COMPOSÉS en français.
+#:   Leur traduction relève de #3322 (l'historique d'une affaire).
+TABLES_LUES_TOLEREES: dict[str, int] = {
+    "routers/flux/commun.py:LIBELLES_BADGE_FIL": 4,
+    "routers/flux/communaute.py:LIBELLES_BADGE_ANNONCE": 1,
+    "routers/flux/communaute.py:LIBELLES_BADGE_FIL": 2,
+    "routers/flux/communaute.py:LIBELLES_BADGE_IDEE": 1,
+    "routers/flux/ressources.py:LIBELLES_BADGE_FIL": 1,
+    "routers/tickets/commun.py:STATUT_LABELS": 2,
+    "routers/tickets/evolutions.py:STATUT_LABELS": 1,
+    "routers/tickets/mise_a_jour.py:STATUT_LABELS": 5,
+    "routers/tickets/notifier_auteur.py:STATUT_LABELS": 1,
+    "routers/tickets/relance.py:STATUT_LABELS": 1,
+}
+
+
+def test_aucun_routeur_ne_sert_une_table_de_libelles_en_direct():
+    """`STATUT_LABELS.get(code)` sert le français sans appeler de fonction « à langue » :
+    le libellé passe par la sienne (`libelle_etat(code, langue)`, `messages_api.texte`)."""
+    lectures = lectures_directes_de_tables()
+    assert sum(lectures.values()) >= 10, "relevé trop maigre : la détection ne voit plus rien"
+    neuves = sorted(
+        f"{cle} : {n} lecture(s), {TABLES_LUES_TOLEREES.get(cle, 0)} tolérée(s)"
+        for cle, n in lectures.items()
+        if n > TABLES_LUES_TOLEREES.get(cle, 0)
+    )
+    assert not neuves, "table de libellés lue en direct dans un routeur :\n" + "\n".join(neuves)
+
+
+def test_le_plafond_des_tables_baisse_avec_les_corrections():
+    lectures = lectures_directes_de_tables()
+    perimes = sorted(
+        f"{cle} : {TABLES_LUES_TOLEREES[cle]} tolérée(s), {lectures.get(cle, 0)} trouvée(s)"
+        for cle in TABLES_LUES_TOLEREES
+        if lectures.get(cle, 0) < TABLES_LUES_TOLEREES[cle]
+    )
+    assert not perimes, "plafonds à baisser dans `TABLES_LUES_TOLEREES` :\n" + "\n".join(perimes)

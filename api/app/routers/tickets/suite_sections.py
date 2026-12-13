@@ -33,6 +33,8 @@ from app.utils import horloge
 from app.utils.etat_affaire import libelle_etat
 from app.utils.evolutions import exiger_saisie_valide
 from app.utils.intervenant import appliquer_intervenant
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.messages_api import formuler
 from app.utils.nature_affaire import est_actualite
 from app.utils import suivi_actualite
 from app.utils.prochaine_visite import apres_cloture
@@ -165,7 +167,12 @@ class IssueDuSuivi:
 
 
 def corriger_suivi(
-    session: Session, ticket: Ticket, evol: TicketEvolution, body: Any, user: Utilisateur
+    session: Session,
+    ticket: Ticket,
+    evol: TicketEvolution,
+    body: Any,
+    user: Utilisateur,
+    langue: str = LANGUE_PAR_DEFAUT,
 ) -> Optional[IssueDuSuivi]:
     """Corrige l'état que porte la Suite — la règle vit dans `utils/suivi_fil.py`.
 
@@ -199,13 +206,16 @@ def corriger_suivi(
         return IssueDuSuivi(affaire_suivie=True)
     return IssueDuSuivi(
         affaire_suivie=False,
-        libelle=(
-            f"L'affaire est restée « {libelle_etat(statut_affaire)} » : "
-            + (
-                "une Suite plus récente a changé son état depuis."
-                if suivie_d_une_transition(evol.id, fil)
-                else "son état a été corrigé depuis, hors de l'Historique."
-            )
+        #  Deux phrases entières, jamais un début et une fin recollés : la traduction ne
+        #  découpe pas une phrase (#3392, #3333). L'état se dit dans la langue du lecteur.
+        libelle=formuler(
+            "L'affaire est restée « {etat} » : une Suite plus récente a changé son état depuis."
+            if suivie_d_une_transition(evol.id, fil)
+            else "L'affaire est restée « {etat} » : son état a été corrigé depuis, hors de "
+            "l'Historique.",
+            langue,
+            "messages",
+            etat=libelle_etat(statut_affaire, langue),
         ),
         etat_propose=None if est_actualite(ticket) else resultat_apres,
     )

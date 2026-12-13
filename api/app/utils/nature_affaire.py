@@ -30,6 +30,8 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from app.models.tickets import CATEGORIES_RESERVEES_AU_CS, CategorieTicket, StatutTicket
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.messages_api import texte
 from app.utils.perimetres import perimetre_cible_json
 from app.utils.valeurs import valeur
 
@@ -49,6 +51,11 @@ LIBELLES_NATURE: dict[str, str] = {
     "calendrier": "Calendrier",
     "activite": "Affaire",
 }
+
+
+def libelle_nature(code: str, langue: str = LANGUE_PAR_DEFAUT) -> str:
+    """« Actualité », dans la langue (#3392) ; le code tel quel s'il est inconnu."""
+    return texte(LIBELLES_NATURE.get(code, code), langue)
 
 
 def natures(ticket: Any) -> list[str]:
@@ -115,6 +122,7 @@ def statut_pour(categorie: Any, demande: Optional[str] = None, *, est_cs: bool =
 __all__ = [
     "ACTUALITE",
     "LIBELLES_NATURE",
+    "libelle_nature",
     "categorie_reservee",
     "change_de_nature",
     "est_actualite",
