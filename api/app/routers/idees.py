@@ -61,9 +61,11 @@ RUBRIQUE = "idee"
 _STATUT_NOTIF_LABELS = {"retenue": "Retenue", "realisee": "Réalisée"}
 
 
-def _reponses_for(cible_id: int, session: Session, lecteur: Utilisateur) -> list[dict]:
+def _reponses_for(
+    cible_id: int, session: Session, lecteur: Utilisateur, langue: str = LANGUE_PAR_DEFAUT
+) -> list[dict]:
     """Les réponses de cette rubrique — la règle vit dans la fabrique."""
-    return reponses_de(RUBRIQUE, cible_id, session, lecteur=lecteur)
+    return reponses_de(RUBRIQUE, cible_id, session, lecteur=lecteur, langue=langue)
 
 
 class IdeeCreate(AssisteIAEntree):
@@ -175,7 +177,7 @@ def _enrich(
                 select(VoteIdee).where(VoteIdee.idee_id == idee.id, VoteIdee.user_id == user.id)
             ).first()
         )
-        reponses = _reponses_for(idee.id, session, user)
+        reponses = _reponses_for(idee.id, session, user, langue)
         lue = lire_objet(
             IdeeRead,
             idee,

@@ -6,9 +6,10 @@ pour que `/{sondage_id}/voter` soit reconnu avant `/{sondage_id}`.
 """
 
 from app.utils import horloge
+from app.utils.langue import langue_de_la_requete
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
@@ -113,6 +114,7 @@ def commenter(
     background_tasks: BackgroundTasks,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     exiger_acces(user)
     s = exiger_objet_autorise(session, Sondage, sondage_id, "Sondage", user, sondage_accessible)
@@ -138,7 +140,7 @@ def commenter(
         "contenu": c.contenu,
         "cree_le": c.cree_le,
         "auteur_id": c.auteur_id,
-        **auteur_meta(user, session),
+        **auteur_meta(user, session, langue_de_la_requete(request)),
         "peut_supprimer": peut_commenter(c, user),
     }
 

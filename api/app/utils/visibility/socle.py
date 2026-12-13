@@ -15,6 +15,7 @@ from app.models.core import (
 )
 from app.utils.mes_batiments import batiments_de_l_utilisateur, perimetres_desservis
 from app.utils.perimetres import a_portee_globale, batiments_cibles, sous_l_une_des_branches
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.roles_libelles import libelle_role
 from app.auth.deps import est_moderateur
 
@@ -238,8 +239,9 @@ LIBELLES_PUBLIC_CIBLE: dict[str, str] = {
     "bailleurs": "Copropriétaires bailleurs",
     "mandataires": "Bailleurs",
     "locataires": "Locataires",
-    #  Un RÔLE : son libellé a sa source unique (`test_roles_libelles.py`).
-    "conseil_syndical": libelle_role("conseil_syndical"),
+    #  Un RÔLE : son libellé a sa source unique (`test_roles_libelles.py`). En français à
+    #  dessein : la table s'écrit dans la Suite d'une affaire, un contenu enregistré (#3392).
+    "conseil_syndical": libelle_role("conseil_syndical", langue=LANGUE_PAR_DEFAUT),
 }
 CODES_PUBLIC_CIBLE: tuple[str, ...] = tuple(LIBELLES_PUBLIC_CIBLE)
 

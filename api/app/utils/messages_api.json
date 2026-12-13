@@ -1909,7 +1909,13 @@
     "Vente": "For sale",
     "Don": "Giveaway",
     "Recherche": "Wanted",
-    "négociable": "negotiable"
+    "négociable": "negotiable",
+    "Tous les comptes": "All accounts",
+    "aujourd’hui": "today",
+    "30 derniers jours": "last 30 days",
+    "12 derniers mois": "last 12 months",
+    "Administrateur": "Administrator",
+    "Ancien résident": "Previous resident"
   },
   "notifications": {
     "a_traiter_sous_delai_traitement_jours_jours_au_plus": {
@@ -2798,6 +2804,10 @@
     "avertissement": {
       "fr": "Le périmètre est choisi mais pas réservé : toute la copropriété la lira.",
       "en": "The scope is chosen but not reserved: the whole co-owned building will read it."
+    },
+    "periode_derniers_jours": {
+      "fr": "{jours} derniers jours",
+      "en": "last {jours} days"
     }
   }
 }

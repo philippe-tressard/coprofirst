@@ -31,6 +31,7 @@ from app.utils.corrections_texte import (
     pieces,
 )
 from app.utils.perimetres.libelles import perimetre_label_liste
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.roles_libelles import libelle_role
 from app.utils.photos import photos_internes, photos_json
 from app.utils.assiste_ia import marquer as marquer_assiste_ia
@@ -55,8 +56,11 @@ def _liste_json(brut: str | None) -> list:
 
 
 def _publics(roles: list) -> str:
-    """Le public visé, lisible : « Copropriétaires, Locataires » — vide si tout le monde."""
-    return ", ".join(libelle_role(r) for r in roles)
+    """Le public visé, lisible : « Copropriétaires, Locataires » — vide si tout le monde.
+
+    En français à dessein : la ligne s'écrit dans l'historique de l'affaire, un contenu
+    enregistré qu'on ne retraduit pas (#3392)."""
+    return ", ".join(libelle_role(r, langue=LANGUE_PAR_DEFAUT) for r in roles)
 
 
 def _appliquer_contenu(body: TicketUpdate, ticket: Ticket, *, est_cs: bool = False) -> list[str]:
