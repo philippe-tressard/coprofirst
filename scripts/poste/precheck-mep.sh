@@ -70,6 +70,10 @@ EXCEPTIONS_PRECHECK="${EXCEPTIONS_PRECHECK:-$(dossier_git_commun)/exceptions-pre
 #  quinze d'entre elles passaient à chaque démarrage sous « compte=0 » (#1066).
 #  Pas de guillemet ni de « $ » ici : le motif traverse SSH entre guillemets.
 MOTIF_ERREURS_API='ERROR|CRITICAL|^[A-Za-z][A-Za-z0-9_-]* error:'
+#  Le compte du point 6, tel qu'expédié à l'actif : RIEN si `docker logs` échoue
+#  (conteneur absent, démon muet), que `verdict_erreurs_api` lit INCONNU (#3463).
+#  Compté par un tube direct, le message d'erreur de docker donnait 0 → OK.
+COMPTER_ERREURS_API='journal=$(docker logs hostachy_api --since 1h 2>&1) && { printf "%s\n" "$journal" | grep -cE "'"$MOTIF_ERREURS_API"'" || true; }'
 
 if [ "${1:-}" = "--selftest" ]; then
   #  Les auto-tests vivent à part depuis le 20/08/2026 (#511) : ils ne sont
@@ -228,7 +232,7 @@ rapporter 5 "$V5" "Bridge WhatsApp connecté" "dernier état : ${WA:-?}"
 #     rien, le point ÉCHOUE (`verdict_erreurs_api`). Le raisonnement complet, et
 #     pourquoi la fenêtre glissante depuis le dernier déploiement a été écartée,
 #     sont dans `lib-verdicts-mep.sh`.
-ERR=$(sur "$ACTIF" 'docker logs hostachy_api --since 1h 2>&1 | grep -cE "'"$MOTIF_ERREURS_API"'"; true')
+ERR=$(sur "$ACTIF" "$COMPTER_ERREURS_API")
 SIG6=""; SIGC6=""; ECART6=""; DET6="compte=${ERR:-?}"
 if [ -f "$GIT_DEPOT/erreur-corrigee" ]; then
   SIGC6=$(sed -n '1s/^commit:[[:space:]]*//p' "$GIT_DEPOT/erreur-corrigee" | tr -d '\r')

@@ -312,6 +312,13 @@ feat(b) : deux"
   t "prod saine, aucune déclaration"     OK      verdict_erreurs_api 0 "" "" abc123 ""
   t "erreurs, aucune déclaration"        FAIL    verdict_erreurs_api 3 "" "" abc123 ""
   t "logs non mesurés"                   INCONNU verdict_erreurs_api "" "" "" abc123 ""
+  #  La COMMANDE du point 6, exécutée avec un docker simulé (#3463) : un conteneur
+  #  absent fait échouer `docker logs`, et le compte doit rester VIDE — compté par
+  #  un tube direct, le message d'erreur donnait 0, que le verdict lisait OK.
+  t "point 6 : deux erreurs dans le journal" 2 \
+    bash -c 'docker() { printf "ERROR a\nINFO b\nCRITICAL c\n"; }; '"$COMPTER_ERREURS_API"
+  t "point 6 : conteneur absent → rien, jamais 0" "" \
+    bash -c 'docker() { echo "Error: No such container: hostachy_api"; return 1; }; '"$COMPTER_ERREURS_API"
   #  Le cas du 19/08 : les 2 erreurs observées sont celles que ce lot corrige.
   t "toutes les erreurs sont déclarées"  OK      verdict_erreurs_api 2 2 abc123 abc123 "auth/refresh"
   #  Une erreur de PLUS que la signature ne couvre : elle, on ne la connaît pas.
