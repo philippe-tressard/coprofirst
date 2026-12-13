@@ -422,6 +422,9 @@ jobs:
         run: bash ../scripts/ci/mesure-postgresql.sh
         env:
           SECRET_KEY: "ci-secret-key-placeholder-0123456789abcdef"
+          #  Les balayages viennent d'être joués par le pas précédent : la suite ne les
+          #  rejoue pas (#3461, 125 s du chemin critique d'une PR de lot).
+          BALAYAGES_DEJA_JOUES: "oui"
 
       #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
