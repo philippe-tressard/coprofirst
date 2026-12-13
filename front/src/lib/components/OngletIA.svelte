@@ -257,7 +257,7 @@
 			options={FOURNISSEURS}
 			bind:valeur={cfg.fournisseur}
 			tous={false}
-			libelle={$t('Fournisseur')}
+			libelle={$t('Fournisseur|ia')}
 			libelleVisible
 			requis
 		/>

@@ -6,6 +6,51 @@
  * n'emploie plus la sienne, et un contexte traduit comme la clé nue (il ne servirait à rien).
  */
 export const CLES_A_CONTEXTE = {
+	'Moyen|reunion': {
+		raison:
+			'le moyen d’une réunion du conseil (sur place, visioconférence, téléphone) : ' +
+			'« Meeting method », le terme de l’API ; la robustesse d’un mot de passe garde ' +
+			'« Medium » (#3333, tranché le 13/12/2026)',
+		fichiers: ['lib/components/reporting/FormulairePoint.svelte'],
+	},
+	'en cours|envoi': {
+		raison:
+			'un envoi WhatsApp en cours d’exécution : « Running » ; une affaire « En cours », ' +
+			'« In progress » ; des constats en cours, « ongoing » (#3333, tranché le 13/12/2026)',
+		fichiers: ['lib/components/HistoriqueEnvoisWhatsApp.svelte'],
+	},
+	'Fournisseur|ia': {
+		raison:
+			'le fournisseur d’un assistant IA se dit « Provider » ; celui d’un compteur (énergie, ' +
+			'eau), « Supplier » (#3333)',
+		fichiers: ['lib/components/OngletIA.svelte'],
+	},
+	'Relancer|syndic': {
+		raison:
+			'relancer le syndic sur une affaire se dit « Send a reminder » ; relancer une synthèse ' +
+			'de l’assistant, « Rerun » (#3333)',
+		fichiers: ['lib/components/reporting/TableauAffaires.svelte'],
+	},
+	'Valider|approbation': {
+		raison:
+			'valider un point du conseil ou une installation du registre, c’est l’approuver : ' +
+			'« Approve » (comme « Valider pour {nom} ») ; valider une saisie, un import ou une ' +
+			'synthèse, « Confirm » (#3333)',
+		fichiers: [
+			'lib/components/reporting/ValidationPoint.svelte',
+			'lib/components/FicheRegistreInstallation.svelte',
+			'lib/components/OngletInstallations.svelte',
+		],
+	},
+	'Rétablir|installation': {
+		raison:
+			'rétablir une installation suspendue se dit « Reinstate » ; rétablir une saisie ' +
+			'annulée (éditeur), « Redo » (#3333)',
+		fichiers: [
+			'lib/components/FicheRegistreInstallation.svelte',
+			'lib/components/OngletInstallations.svelte',
+		],
+	},
 	'Titre|rubrique': {
 		raison:
 			'le titre d’une rubrique ou d’une consigne se dit « Heading » ; celui d’une affaire, ' +

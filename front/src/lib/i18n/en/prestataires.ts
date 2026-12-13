@@ -209,6 +209,7 @@ export const PRESTATAIRES: Record<string, string> = {
 	'Relevé de compteur': 'Meter reading',
 	Compteur: 'Meter',
 	Fournisseur: 'Supplier',
+	'Fournisseur|ia': 'Provider',
 	'Fournisseur mis à jour': 'Supplier updated',
 	'Aucun fournisseur': 'No supplier',
 	'Modifier le fournisseur': 'Edit the supplier',

@@ -201,6 +201,7 @@ export const FORMULAIRES: Record<string, string> = {
 	Citation: 'Quotation',
 	'Ligne de séparation': 'Divider line',
 	Rétablir: 'Redo',
+	'Rétablir|installation': 'Reinstate',
 	H2: 'H2',
 	H3: 'H3',
 	B: 'B',

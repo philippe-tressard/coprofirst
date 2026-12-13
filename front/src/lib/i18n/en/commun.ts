@@ -130,4 +130,5 @@ export const COMMUN: Record<string, string> = {
 	Urgente: 'Urgent',
 	'Validée le {date}': 'Approved on {date}',
 	Valider: 'Confirm',
+	'Valider|approbation': 'Approve',
 };

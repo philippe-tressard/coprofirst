@@ -91,7 +91,9 @@
 	<table class="report-table compact affaires">
 		<thead>
 			<tr>
-				{#if relance}<th class="choix"><span class="sr-only">{$t('Relancer')}</span></th>{/if}
+				{#if relance}<th class="choix">
+						<span class="sr-only">{$t('Relancer|syndic')}</span>
+					</th>{/if}
 				<th>{$t('Âge')}</th><th>{$t('Ouverte le')}</th><th>{$t('Affaire')}</th><th>
 					{visites ? $t('Visite') : $t('Catégorie')}
 				</th>
