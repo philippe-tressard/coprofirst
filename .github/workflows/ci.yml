@@ -2098,8 +2098,11 @@ jobs:
         run: npm run lint:format
 
       - name: Vérification des types (svelte-check)
+        #  Le rapport que `lint:a11y`, `lint:css-orphelin` et `lint:libelles` ont produit
+        #  plus haut, relu s'il porte l'empreinte des sources (#3453) : une exécution de
+        #  `svelte-check` par passage, au lieu de quatre (`lib-svelte-check.mjs`).
         working-directory: front
-        run: npm run check
+        run: npm run check:types
 
       - name: Construire
         working-directory: front

@@ -23,9 +23,47 @@
  * Ce module porte donc le tuyau **une fois**. Chaque contrôle ne garde que sa
  * question et ses tolérances.
  *
+ * ## Une exécution par passage (#3453, 13/12/2026)
+ *
+ * Trois contrôles et l'étape de types relançaient chacun `svelte-kit sync` puis
+ * `svelte-check` : 44 à 71 s du job « Build SvelteKit », 26 à 30 %. Le rapport VALIDÉ se
+ * garde (`RAPPORT_GARDE`), lié à l'empreinte de ce qui le décide (`ENTREES` : ce que
+ * `tsconfig.json` inclut, et la configuration) ; une source changée, ajoutée ou retirée,
+ * un rapport illisible ou d'un autre état : il est relancé — jamais relu périmé. Les deux
+ * cas zéro (sync échoué, bilan illisible) restent à la génération, et la relecture refait
+ * le second : un rapport INCONNU n'est jamais gardé.
+ *
  * Self-test : node scripts/lib-svelte-check.mjs --selftest
+ * Types     : node scripts/lib-svelte-check.mjs --types   (`npm run check:types`, en CI)
  */
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	renameSync,
+	rmSync,
+	statSync,
+	writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+/** Ce qui décide du rapport : `include` de `tsconfig.json`, la configuration, les versions,
+ *  et `package.json` (importé par `src`, il déclare `#lib`). */
+const ENTREES = [
+	'src',
+	'vite.config.ts',
+	'tsconfig.json',
+	'svelte.config.js',
+	'package.json',
+	'package-lock.json',
+];
+/** Hors de `.svelte-kit`, que le build régénère ; sous `node_modules`, jamais versionné. */
+export const RAPPORT_GARDE = 'node_modules/.cache/rapport-svelte-check.json';
 
 /** Sortie INCONNU normalisée — ni succès ni échec, code 2 (`standards/04` §1). */
 export function inconnu(raison, detail) {
@@ -44,7 +82,61 @@ export function inconnu(raison, detail) {
  * avertissements : son code de sortie ne dit rien de ce qui nous intéresse. C'est
  * sa SORTIE qui fait foi, et son illisibilité qui vaut INCONNU.
  */
-export function lignesDuRapport() {
+export function lignesDuRapport({ racine = process.cwd(), lancer = lancerSvelteCheck } = {}) {
+	const cle = empreinteDesSources(racine);
+	const chemin = join(racine, RAPPORT_GARDE);
+	const garde = rapportGarde(chemin, cle);
+	const sortie = garde ?? lancer();
+	const lignes = lignesValidees(sortie);
+	if (garde === null) {
+		mkdirSync(dirname(chemin), { recursive: true });
+		//  Écrit puis renommé : deux contrôles lancés ensemble (le rejeu au poste) ne
+		//  lisent jamais un rapport à moitié écrit.
+		const provisoire = `${chemin}.${process.pid}`;
+		writeFileSync(provisoire, JSON.stringify({ cle, sortie }));
+		renameSync(provisoire, chemin);
+	}
+	return lignes;
+}
+
+/** L'empreinte des ENTREES (chemins et contenus). PURE sur le disque lu. */
+export function empreinteDesSources(racine) {
+	const hachage = createHash('sha256');
+	for (const entree of ENTREES) {
+		const chemin = join(racine, entree);
+		if (!existsSync(chemin)) continue;
+		const fichiers = statSync(chemin).isDirectory()
+			? readdirSync(chemin, { recursive: true, withFileTypes: true })
+					.filter((d) => d.isFile())
+					.map((d) => join(d.parentPath, d.name))
+					.sort()
+			: [chemin];
+		for (const f of fichiers) {
+			hachage.update(`${f.slice(racine.length)}\0`);
+			hachage.update(readFileSync(f));
+		}
+	}
+	return hachage.digest('hex');
+}
+
+/** La sortie gardée si elle a été produite pour CES sources ; sinon null. */
+function rapportGarde(chemin, cle) {
+	try {
+		const garde = JSON.parse(readFileSync(chemin, 'utf8'));
+		return garde.cle === cle && typeof garde.sortie === 'string' ? garde.sortie : null;
+	} catch {
+		return null;
+	}
+}
+
+/** `{ erreurs, avertissements }` annoncés par le bilan, ou null s'il est illisible. PURE. */
+export function bilanDe(sortie) {
+	const m = /svelte-check found (\d+) errors? and (\d+) warnings?/.exec(sortie);
+	return m ? { erreurs: Number(m[1]), avertissements: Number(m[2]) } : null;
+}
+
+/** `svelte-kit sync`, puis `svelte-check` : la sortie, couleurs retirées. */
+function lancerSvelteCheck() {
 	//  🔴 `svelte-kit sync` D'ABORD, et le MÊME `--tsconfig` que le script `check`
 	//  du package.json (28/08/2026).
 	//
@@ -73,10 +165,14 @@ export function lignesDuRapport() {
 		maxBuffer: 32 * 1024 * 1024,
 	});
 	if (res.error) inconnu("`svelte-check` n'a pas pu être lancé", res.error.message);
-	const sortie = `${res.stdout || ''}${res.stderr || ''}`.replace(motifAnsi(), '');
+	return `${res.stdout || ''}${res.stderr || ''}`.replace(motifAnsi(), '');
+}
+
+/** Les lignes d'une sortie VALIDÉE ; INCONNU sinon (les deux étages du cas zéro). */
+function lignesValidees(sortie) {
 	//  🔴 CAS ZÉRO — une sortie qui ne ressemble pas à un rapport rendrait
 	//  « aucun défaut » sans avoir rien lu.
-	const bilan = /svelte-check found (\d+) errors? and (\d+) warnings?/.exec(sortie);
+	const bilan = bilanDe(sortie);
 	if (!bilan) {
 		inconnu('sortie de `svelte-check` non reconnue', sortie.slice(-400));
 	}
@@ -97,7 +193,7 @@ export function lignesDuRapport() {
 	//  qui porte une exception à servir, qui l'a révélé — il a cru l'écran devenu
 	//  conforme. Un contrôle dont le résultat attendu est « zéro » a besoin d'un
 	//  témoin extérieur ; celui-ci est le compte que l'outil annonce lui-même.
-	const annonces = Number(bilan[2]);
+	const annonces = bilan.avertissements;
 	const lus = lignes.filter((l) => /\bWarn:/.test(l)).length;
 	if (annonces > 0 && lus === 0) {
 		inconnu(
@@ -159,6 +255,23 @@ if (
 	process.argv[1] &&
 	import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop())
 ) {
+	if (process.argv.includes('--types')) {
+		//  L'étape « Vérification des types » : les ERREURS du rapport partagé (#3453),
+		//  là où `npm run check` relançait une quatrième exécution.
+		const lignes = lignesDuRapport();
+		const { erreurs } = bilanDe(lignes.join('\n'));
+		for (let i = 0; i < lignes.length; i++) {
+			if (!/\bError:/.test(lignes[i])) continue;
+			let j = i - 1;
+			while (j >= 0 && !lignes[j].trim()) j--;
+			console.error(`${lignes[j] ?? '?'}\n  ${lignes[i].trim()}`);
+		}
+		if (erreurs > 0) {
+			console.error(`\n✗ svelte-check : ${erreurs} erreur(s) de type.`);
+			process.exit(1);
+		}
+		console.log('✓ svelte-check : aucune erreur de type (rapport partagé, #3453).');
+	}
 	if (process.argv.includes('--selftest')) {
 		let fail = 0;
 		const verifier = (nom, obtenu, attendu) => {
@@ -235,6 +348,39 @@ if (
 			divergent(0, ['svelte-check found 0 errors and 0 warnings']),
 			false,
 		);
+
+		//  #3453 — UNE exécution pour les trois contrôles et l'étape de types : le rapport se
+		//  garde, lié à l'empreinte des sources, et ne se relit jamais périmé.
+		const racine = mkdtempSync(join(tmpdir(), 'svelte-check-'));
+		mkdirSync(join(racine, 'src'));
+		writeFileSync(join(racine, 'src', 'a.svelte'), '<p>a</p>');
+		let lances = 0;
+		const lancer = () => {
+			lances++;
+			return 'svelte-check found 0 errors and 0 warnings';
+		};
+		lignesDuRapport({ racine, lancer });
+		lignesDuRapport({ racine, lancer });
+		verifier('deux lectures, mêmes sources → une exécution', lances, 1);
+		writeFileSync(join(racine, 'src', 'a.svelte'), '<p>b</p>');
+		lignesDuRapport({ racine, lancer });
+		verifier('une source change → le rapport gardé est périmé, relancé', lances, 2);
+		writeFileSync(join(racine, 'src', 'b.svelte'), '');
+		lignesDuRapport({ racine, lancer });
+		verifier('un fichier ajouté → relancé', lances, 3);
+		writeFileSync(join(racine, RAPPORT_GARDE), '{illisible');
+		lignesDuRapport({ racine, lancer });
+		verifier('rapport gardé illisible → relancé, jamais cru', lances, 4);
+		//  `src` importe `package.json`, qui déclare aussi `#lib` : il fait partie des sources.
+		writeFileSync(join(racine, 'package.json'), '{"imports": {}}');
+		lignesDuRapport({ racine, lancer });
+		verifier('package.json changé → relancé', lances, 5);
+		verifier('bilan : erreurs et avertissements', bilanDe(rapport.join('\n')), {
+			erreurs: 0,
+			avertissements: 2,
+		});
+		verifier('bilan illisible → null', bilanDe('rien'), null);
+		rmSync(racine, { recursive: true, force: true });
 
 		if (fail) {
 			console.error('\n✗ lib-svelte-check --selftest : des cas échouent.');
