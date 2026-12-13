@@ -405,7 +405,7 @@ Chacun porte, en tête de fichier, le pourquoi et la règle arbitrée :
 | marquer un texte « Rédigé avec l'assistant IA » | `utils/assiste_ia` (`marquer`) ; les usages de l'assistant (modèle, prompt, plafond) se déclarent dans `utils/llm_usages` |
 | décrire un **badge d'accès** (Vigik, télécommande) | `utils/types_acces` ; ses porteurs se LISENT par `utils/porteurs_acces`, la ligne d'import se rattache par `utils/resolution_acces` — rien n'enregistre un porteur |
 | savoir si un **service** est activé (IA, diffusion, réponses par courriel) | `utils/services` (`service_actif`, `cle_actif`) — jamais la clé lue à la main ; un service neuf s'y déclare, et l'écran Admin › Services le montre seul |
-| lire la **configuration du site** | `utils/config_site` (`config_site`, `contexte_site`) — pas un `select` sur la table dans un routeur |
+| lire la **configuration du site** | `utils/config_site` (`config_site`, `contexte_site` ; des clés ou une famille de clés : `lire_cles(session, cles, prefixes=…)`) — pas un `select` sur la table dans un routeur, jamais la table entière pour quelques clés (🔒 `test_config_site_lue_par_cles.py`, #3436) |
 | savoir **à qui part « une copie à moi »** | `utils/copie_auteur` — l'auteur de l'objet, pas celui du message |
 | lier des affaires entre elles | `utils/affaires_liees` — un lien ne révèle rien qu'on ne puisse lire |
 | fusionner des affaires à la clôture | `utils/fusion_affaires` (le geste) ; ce que le carnet et les moyennes en lisent : `utils/affaire_absorbee` (`pas_absorbee`, `ouverture_effective`) |

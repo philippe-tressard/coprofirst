@@ -107,6 +107,9 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   près (`aides_empreintes.empreinte_normalisee`), même dans un seul module, dès trois
   instructions ou `NOEUDS_MIN` nœuds, échouent — un jumeau voulu se déclare dans
   `COPIES_ADMISES` avec sa raison (#3435).
+- **`config_site` se lit par ses clés** (#3436) : `test_config_site_lue_par_cles.py` refuse
+  `select(ConfigSite)` sans `.where` hors `ENTIERES`, et compare `GET /config` à une lecture de la
+  table entière.
 - **Une liste ne lit pas une table par élément** (#1838, #3431) : `test_requetes_listes_affaires.py`
   (`/tickets`, `/flux` selon les affaires) et `test_requetes_listes_communaute.py` (`LISTES` :
   idées, annonces, fil selon sondages, idées et annonces, commandes de badges) exigent le même

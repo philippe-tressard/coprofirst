@@ -43,9 +43,8 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 from fastapi.concurrency import run_in_threadpool
-from sqlmodel import Session, select
+from sqlmodel import Session
 
-from app.models.core import ConfigSite
 from app.utils.llm_fournisseurs import (
     FOURNISSEUR_DEFAUT,
     FOURNISSEURS,
@@ -57,7 +56,14 @@ from app.utils.llm_fournisseurs import (
     PieceJointe,
 )
 from app.utils import llm_journal, llm_limites
-from app.utils.llm_usages import CHAMP_COPROPRIETAIRES, USAGES, Usage, valeur_effort
+from app.utils.config_site import lire_cles
+from app.utils.llm_usages import (
+    CHAMP_COPROPRIETAIRES,
+    PREFIXE_REGLAGES,
+    USAGES,
+    Usage,
+    valeur_effort,
+)
 from app.utils.demo import exiger_hors_demo
 from app.utils.services import SERVICE_IA, service_actif
 
@@ -235,7 +241,8 @@ class ConfigLLM:
 
 
 def _lire(session: Session) -> dict[str, str]:
-    return {r.cle: r.valeur for r in session.exec(select(ConfigSite)).all()}
+    """Les réglages de l'assistant — tous en `llm_`, activation comprise (#3436)."""
+    return lire_cles(session, (), prefixes=(PREFIXE_REGLAGES,))
 
 
 def _entier(cfg: dict[str, str], cle: str, defaut: int) -> int:
