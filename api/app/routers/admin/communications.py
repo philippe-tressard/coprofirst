@@ -227,7 +227,7 @@ def update_modele_email(
     #  `modifie_par_id` dit que la copropriété a ÉCRIT ce texte (`langue_envoi.reecrit`) :
     #  l'écran renvoie l'objet et le corps inchangés avec la case « Actif » ou l'intention,
     #  et une bascule ne fait pas d'une ligne restée sur un ancien seed un texte réécrit,
-    #  servi en français à tous (#3322).
+    #  servi en français à tous (#3322). `modifie_le`, lui, date tout enregistrement.
     if (modele.sujet, modele.corps_html) != texte_avant:
         modele.modifie_par_id = _.id
     session.add(modele)

@@ -51,6 +51,14 @@ def _contextes(arbre: ast.AST):
             cibles = noeud.targets if isinstance(noeud, ast.Assign) else [noeud.target]
             if any(isinstance(c, ast.Name) and _NOM_CONTEXTE.match(c.id) for c in cibles):
                 yield noeud.value
+        #  Une valeur ajoutée après coup : `ctx_vigik["motif"] = …`.
+        if isinstance(noeud, ast.Assign) and any(
+            isinstance(c, ast.Subscript)
+            and isinstance(c.value, ast.Name)
+            and _NOM_CONTEXTE.match(c.value.id)
+            for c in noeud.targets
+        ):
+            yield noeud.value
         if isinstance(noeud, (ast.FunctionDef, ast.AsyncFunctionDef)) and _NOM_CONTEXTE.search(
             noeud.name
         ):
@@ -80,9 +88,10 @@ def test_le_detecteur_voit_un_libelle_pose_et_laisse_selon_langue():
     fautif = ast.parse(
         "send_email(code='x', context={'type': libelle_type_acces(t)})\n"
         "ctx_vigik = {'etage': {'saisi': etage_label(s)}}\n"
+        "ctx_vigik['lot'] = libelle_lot(n)\n"
         "def contexte_annonce(a):\n    return {'f': selon_langue(libelle_type_acces, t)}\n"
     )
-    assert libelles_poses(fautif) == {"libelle_type_acces", "etage_label"}
+    assert libelles_poses(fautif) == {"libelle_type_acces", "etage_label", "libelle_lot"}
 
 
 def test_chaque_libelle_d_un_contexte_de_courriel_suit_la_langue():

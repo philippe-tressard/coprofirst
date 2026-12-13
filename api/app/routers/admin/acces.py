@@ -24,7 +24,7 @@ from app.models.core import (
     UserLot,
     Utilisateur,
 )
-from app.utils import horloge
+from app.utils import horloge, messages_api
 from app.utils.noms import nom_affiche
 from app.utils.recuperer import ou_404
 from app.utils.valeurs import valeur
@@ -180,7 +180,9 @@ def traiter_commande(
             "type": selon_langue(libelle_type_acces, cmd.type),
         }
         if not accepte:
-            ctx_vigik["motif"] = body.motif_refus or "Aucun motif précisé."
+            ctx_vigik["motif"] = body.motif_refus or selon_langue(
+                messages_api.texte, "Aucun motif précisé."
+            )
         background_tasks.add_task(
             send_email,
             code="vigik_accepte" if accepte else "vigik_refuse",
