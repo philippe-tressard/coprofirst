@@ -84,6 +84,10 @@ def _diagnostics() -> tuple[list[tuple[str, str]], list[str]]:
         c = a_voir.pop()
         classes.append(c)
         a_voir += c.__subclasses__()
+    #  Une surcharge rendrait ses propres phrases, que la table ne dit pas.
+    illisibles += [
+        f"{c.__name__}.diagnostiquer surchargée" for c in classes[1:] if "diagnostiquer" in vars(c)
+    ]
     textes = {e for c in classes for _, e in c.DIAGNOSTICS}
     return [("phrase", e) for e in sorted(textes)], illisibles
 
@@ -127,7 +131,15 @@ def levees_de(chemin_classe: str) -> Levees:
             attrapees = {
                 n.name for n in _propres(fonction) if isinstance(n, ast.ExceptHandler) and n.name
             }
+            levees = {id(n.exc) for n in _propres(fonction) if isinstance(n, ast.Raise) and n.exc}
             for noeud in _propres(fonction):
+                if (
+                    isinstance(noeud, ast.Call)
+                    and id(noeud) not in levees
+                    and getattr(noeud.func, "id", getattr(noeud.func, "attr", "")) in noms
+                ):
+                    #  `erreur = ErreurLLM(…)` puis `raise erreur` : le message échapperait.
+                    illisibles.append(f"{m.rel}:{noeud.lineno} construite hors d'un `raise`")
                 if not (isinstance(noeud, ast.Raise) and isinstance(noeud.exc, ast.Call)):
                     continue
                 appelee = noeud.exc.func
