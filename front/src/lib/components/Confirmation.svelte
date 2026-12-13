@@ -18,12 +18,13 @@
   sites tenable, et qui garde les appelants à une ligne.
 -->
 <script lang="ts">
+	import { t } from '#lib/i18n/index.ts';
 	import Modale from './Modale.svelte';
 
 	export let titre: string;
 	export let message: string;
-	export let libelleConfirmer = 'Confirmer';
-	export let libelleAnnuler = 'Annuler';
+	export let libelleConfirmer: string | undefined = undefined;
+	export let libelleAnnuler: string | undefined = undefined;
 	/** `true` = geste irréversible : le bouton passe en rouge et le dit. */
 	export let danger = false;
 	export let onReponse: (ok: boolean) => void;
@@ -45,7 +46,7 @@
 	      `lint:soumission` sur les formulaires. La même main, le même ordre. -->
 	<div class="modal-footer form-actions">
 		<button type="button" class="btn btn-outline" on:click={() => onReponse(false)}>
-			{libelleAnnuler}
+			{libelleAnnuler ?? $t('Annuler')}
 		</button>
 		<button
 			type="button"
@@ -54,7 +55,7 @@
 			class:btn-primary={!danger}
 			on:click={() => onReponse(true)}
 		>
-			{libelleConfirmer}
+			{libelleConfirmer ?? $t('Confirmer')}
 		</button>
 	</div>
 </Modale>
