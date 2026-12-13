@@ -17,10 +17,20 @@ La portée « écran » (l'écran de hall, sans personne, #2770) est COUPÉE dep
 TV d'un compte l'a remplacée. Ses lignes sont gardées, archivées (`Ecran.coupe_le`) ; son
 jeton ne trouve plus de portée, et le défaut fermé le refuse (401).
 
-La portée « tv » ouvre les routes que le compte lit déjà, telles quelles : la TV reçoit
-exactement ce que reçoit son téléphone — aucune route parallèle à tenir en accord.
+La portée « tv » ouvre les routes que le compte lit déjà : la TV reçoit ce que reçoit son
+téléphone — aucune route parallèle à tenir en accord —, MOINS ce que sa portée RETIENT.
 Ces routes prennent `deps.lecteur_du_compte` (la session, ou le jeton d'un appareil
 dont le sujet est un compte), jamais `get_current_user`, qui ne lit pas de jeton.
+
+## Ce qu'une portée retient (#3390)
+
+Un écran du salon se lit de toute la pièce, et la TV n'est pas une personne : elle ne
+reçoit ni le vote du compte (`mon_vote`), ni le texte que des personnes écrivent sous un
+contenu — commentaires et réponses libres d'un sondage, réponses à une idée ou à une
+annonce (#3417). Le contenu lui-même (la question, l'idée, l'annonce) reste servi. La
+retenue est une ligne de la table (`Portee.retenues`, par route ouverte), appliquée par
+`deps_appareil.projeter_pour_l_appareil` sur la réponse de la route : aucun routeur ne
+demande « est-ce une TV ? ». Une session par cookie l'emporte et reçoit tout.
 
 ## Une seule écriture : la mesure d'audience (#3195)
 
@@ -62,7 +72,8 @@ from __future__ import annotations
 
 import re
 import secrets
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any, Callable, Optional
 
@@ -89,6 +100,25 @@ class Portee:
     sujet: Callable[[Session, Any], Any]
     #: Vrai : la maintenance supprime les lignes échues.
     purge: bool
+    #: Ce que la portée ne reçoit PAS d'une route qu'elle ouvre (#3390), par
+    #: `(méthode, gabarit)` de `routes` : la réponse de la session, moins la retenue.
+    retenues: Mapping[tuple[str, str], "Retenue"] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Retenue:
+    """Les champs d'une réponse qu'une portée ne reçoit pas (#3390).
+
+    Un chemin nomme une clé de l'objet servi ; `a[].b` descend dans chaque élément de la
+    liste `a`, `[].b` dans chaque élément d'une réponse en liste. `nuls` : la clé reste, à
+    `None` — l'app la lit, et sa valeur ne dit rien du compte. `absents` : la clé part — vide,
+    elle dirait « aucun ». Un schéma de réponse qui donne un défaut à la clé la sert alors à
+    ce défaut (`IdeeRead.mon_vote` → `False`, `reponses` → `[]`) : ne pas la déclarer nulle,
+    sa validation refuserait `None`.
+    """
+
+    nuls: frozenset[str] = frozenset()
+    absents: frozenset[str] = frozenset()
 
 
 def _sujet_montre(session: Session, jeton: JetonMontre) -> Optional[Utilisateur]:
@@ -140,6 +170,8 @@ PORTEES: dict[str, Portee] = {
     #  Un visiteur du salon voit ce qui s'affiche : risque accepté (`standards/03` §2 bis).
     #  Seule écriture : ses pages vues, à la mesure d'audience (#3195), rattachées au compte.
     #  Et la langue de son interface (#3296), comme la montre.
+    #  Ni le vote du compte, ni le texte que des personnes écrivent sous un contenu (#3390,
+    #  #3417) : les résultats par option d'un sondage restent, sous la règle du site.
     "tv": Portee(
         routes=frozenset(
             {
@@ -160,6 +192,14 @@ PORTEES: dict[str, Portee] = {
         modele=Television,
         sujet=_sujet_tv,
         purge=True,
+        retenues={
+            ("GET", "/sondages/{sondage_id}"): Retenue(
+                nuls=frozenset({"mon_vote"}),
+                absents=frozenset({"commentaires", "options[].reponses_libres"}),
+            ),
+            ("GET", "/idees"): Retenue(absents=frozenset({"[].mon_vote", "[].reponses"})),
+            ("GET", "/annonces"): Retenue(absents=frozenset({"[].reponses"})),
+        },
     ),
 }
 
@@ -181,12 +221,52 @@ def _motif(gabarit: str) -> re.Pattern[str]:
     return re.compile("".join(morceaux) + re.escape(gabarit[fin:]))
 
 
+def _route_de(routes, methode: str, chemin: str) -> Optional[tuple[str, str]]:
+    """La ligne `(méthode, gabarit)` de ces routes qui répond à cette requête, ou `None`."""
+    return next((r for r in routes if r[0] == methode and _motif(r[1]).fullmatch(chemin)), None)
+
+
 def route_ouverte(portee: str, methode: str, chemin: str) -> bool:
     """Cette portée ouvre-t-elle cette requête ? Défaut FERMÉ : portée ou route inconnue → non."""
     p = PORTEES.get(portee)
-    if p is None:
-        return False
-    return any(m == methode and _motif(g).fullmatch(chemin) for m, g in p.routes)
+    return p is not None and _route_de(p.routes, methode, chemin) is not None
+
+
+def retenue(portee: str, methode: str, chemin: str) -> Optional[Retenue]:
+    """Ce que cette portée ne reçoit pas de cette requête, ou `None` : elle reçoit tout."""
+    p = PORTEES.get(portee)
+    route = _route_de(p.retenues, methode, chemin) if p else None
+    return p.retenues[route] if route else None
+
+
+def _poser(corps: Any, chemin: list[str], absent: bool) -> None:
+    """Retire (ou met à `None`) la clé que nomme `chemin` — `a[]` : chaque élément de `a` ;
+    `[]` en tête : chaque élément de la réponse en liste."""
+    tete, *reste = chemin
+    if tete == "[]":
+        for element in corps if isinstance(corps, list) and reste else ():
+            _poser(element, reste, absent)
+        return
+    cle = tete.removesuffix("[]")
+    if not isinstance(corps, dict) or cle not in corps:
+        return
+    if not reste:
+        if absent:
+            del corps[cle]
+        else:
+            corps[cle] = None
+        return
+    for element in corps[cle] if tete.endswith("[]") else [corps[cle]]:
+        _poser(element, reste, absent)
+
+
+def projeter(r: Retenue, corps: dict | list) -> dict | list:
+    """La réponse `corps`, moins la retenue `r` — modifiée sur place, et rendue."""
+    for chemin in r.nuls:
+        _poser(corps, chemin.split("."), absent=False)
+    for chemin in r.absents:
+        _poser(corps, chemin.split("."), absent=True)
+    return corps
 
 
 def echeance(portee: str, maintenant: datetime) -> datetime:

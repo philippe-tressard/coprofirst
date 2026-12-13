@@ -1,0 +1,68 @@
+"""Ce qu'une portée d'appareil RETIENT d'une route qu'elle ouvre (#3390) — la table et son câblage.
+
+La retenue est une ligne de `auth/jetons_appareil.PORTEES` (`Portee.retenues`), et une seule
+fonction l'applique, `deps_appareil.projeter_pour_l_appareil`. Ce balayage tient les deux :
+
+- la table : la retenue de la TV est celle qu'a demandée #3390, la montre n'en a pas, et
+  aucune retenue ne vise une route que sa portée n'ouvre pas ;
+- le câblage : la route que vise chaque retenue, telle que l'application la MONTE, atteint
+  la porte unique — une retenue déclarée qu'aucun routeur n'applique ne retiendrait rien,
+  sans un mot.
+
+Ce que la TV REÇOIT, sur une base : `test_television_sondage.py`.
+"""
+
+from __future__ import annotations
+
+from app.auth.jetons_appareil import PORTEES, Retenue, _route_de, projeter
+from app.main import app
+from tests.aides_sources import atteint, operations_montees
+
+PORTE = "projeter_pour_l_appareil"
+
+
+def test_la_retenue_de_la_tv_est_declaree_dans_la_table():
+    assert PORTEES["tv"].retenues == {
+        ("GET", "/sondages/{sondage_id}"): Retenue(
+            nuls=frozenset({"mon_vote"}),
+            absents=frozenset({"commentaires", "options[].reponses_libres"}),
+        ),
+        ("GET", "/idees"): Retenue(absents=frozenset({"[].mon_vote", "[].reponses"})),
+        ("GET", "/annonces"): Retenue(absents=frozenset({"[].reponses"})),
+    }
+    assert PORTEES["montre"].retenues == {}
+    for nom, portee in PORTEES.items():
+        assert set(portee.retenues) <= set(portee.routes), (
+            f"{nom} : une retenue sur une route que la portée n'ouvre pas"
+        )
+
+
+def test_chaque_route_retenue_passe_par_la_porte_unique():
+    montees = list(operations_montees(app))
+    vues = 0
+    for nom, portee in PORTEES.items():
+        for methode, gabarit in portee.retenues:
+            (route,) = [r for m, c, r in montees if (m, c) == (methode, gabarit)]
+            rel = route.endpoint.__module__.removeprefix("app.").replace(".", "/") + ".py"
+            assert atteint(rel, route.endpoint.__name__, {PORTE}), (
+                f"{nom} : {methode} {gabarit} ({rel}) n'appelle pas `{PORTE}` — "
+                "sa retenue ne retiendrait rien"
+            )
+            vues += 1
+    assert vues >= 1, "aucune retenue lue : le contrôle ne mesure plus rien"
+
+
+def test_une_reponse_en_liste_se_projette_element_par_element():
+    retenue = Retenue(nuls=frozenset({"[].a"}), absents=frozenset({"[].b", "[].c[].d"}))
+    corps = [{"a": 1, "b": 2, "c": [{"d": 3, "e": 4}]}, {"a": 5}]
+    assert projeter(retenue, corps) == [{"a": None, "c": [{"e": 4}]}, {"a": None}]
+    #  Un objet n'est pas une liste : `[]` en tête ne le touche pas.
+    assert projeter(retenue, {"a": 1, "b": 2}) == {"a": 1, "b": 2}
+
+
+def test_une_retenue_se_lit_sur_le_chemin_demande():
+    """La retenue se trouve comme la route : par le chemin DEMANDÉ, gabarit résolu."""
+    retenues = PORTEES["tv"].retenues
+    assert _route_de(retenues, "GET", "/sondages/12") == ("GET", "/sondages/{sondage_id}")
+    assert _route_de(retenues, "GET", "/sondages") is None
+    assert _route_de(retenues, "POST", "/sondages/12") is None
