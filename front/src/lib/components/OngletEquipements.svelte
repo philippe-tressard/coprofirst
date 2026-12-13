@@ -15,7 +15,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { equipements as equipementsApi, type UsagesEquipement } from '#lib/api/index.ts';
-	import { messageErreur, tenter } from '#lib/erreurs.ts';
+	import { messageErreur, relireApresEcriture, tenter } from '#lib/erreurs.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { archiverPuis, confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
 	import { basculer } from '#lib/accordeon.ts';
@@ -107,7 +107,7 @@
 				code: slug(nouveau.libelle, '_'),
 				...chargeEquipement(nouveau, estDefaut),
 			}));
-			await rechargerEquipements();
+			await relireApresEcriture(rechargerEquipements);
 		}, $t('Équipement ajouté'));
 		enregistrement = false;
 		if (!ok) return;
@@ -132,7 +132,7 @@
 		const id = editId;
 		const ok = await tenter(async () => {
 			await equipementsApi.update(id, chargeEquipement(form, estDefaut));
-			await rechargerEquipements();
+			await relireApresEcriture(rechargerEquipements);
 		}, $t('Équipement enregistré'));
 		enregistrement = false;
 		if (ok) editId = null;
@@ -145,7 +145,7 @@
 			retire,
 			async () => {
 				await equipementsApi.update(e.id, { actif: !retire });
-				await rechargerEquipements();
+				await relireApresEcriture(rechargerEquipements);
 			},
 		);
 	}
@@ -156,7 +156,7 @@
 			$t('Supprimé'),
 			async () => {
 				await equipementsApi.remove(e.id);
-				await rechargerEquipements();
+				await relireApresEcriture(rechargerEquipements);
 			},
 		);
 	}

@@ -3,7 +3,7 @@
  *
  * Le seul module qui connaît `GET /equipements`. Le rendu vit dans
  * `#lib/equipements`, qui n'importe rien : c'est ce qui garde `equipLabel()`
- * synchrone au milieu d'un gabarit. Même motif que `stores/perimetres.ts`.
+ * synchrone au milieu d'un gabarit. La mécanique de chargement : `chargeUneFois`.
  */
 import { derived, writable } from 'svelte/store';
 import { equipements as equipementsApi } from '#lib/api/index.ts';
@@ -13,6 +13,7 @@ import {
 	equipLabel,
 	type Equipement,
 } from '#lib/equipements.ts';
+import { chargeUneFois } from '#lib/stores/charge-une-fois.ts';
 
 export const equipementsStore = writable<Equipement[]>([]);
 
@@ -25,35 +26,23 @@ export const libelleEquipement = derived(equipementsStore, () => equipLabel);
 /**  `$classeDEquipement(code)` : la marque de gouttière, repeinte de même. */
 export const classeDEquipement = derived(equipementsStore, () => classeEquipement);
 
-let charge = false;
-let enCours: Promise<void> | null = null;
+const magasin = chargeUneFois(
+	() => equipementsApi.list(),
+	(liste: Equipement[]) => {
+		definirEquipements(liste);
+		equipementsStore.set(liste);
+	},
+);
 
 /**
  * Charge la liste si elle ne l'est pas déjà ; les appels concurrents partagent
- * la même promesse.
+ * la même promesse (`chargeUneFois`).
  *
  * Un échec n'est pas propagé : sans liste, `equipLabel()` rend le code brut et
  * l'écran reste utilisable. C'est un affichage — ce qui s'accepte à la saisie,
  * le serveur le décide (`utils/equipements.exiger_equipement`).
  */
-export async function chargerEquipements(force = false): Promise<void> {
-	if (charge && !force) return;
-	if (enCours && !force) return enCours;
-
-	enCours = (async () => {
-		try {
-			const liste = await equipementsApi.list();
-			definirEquipements(liste);
-			equipementsStore.set(liste);
-			charge = true;
-		} catch {
-			//  Silencieux volontairement : voir le docstring.
-		} finally {
-			enCours = null;
-		}
-	})();
-	return enCours;
-}
+export const chargerEquipements = magasin.charger;
 
 /**
  * Relit la liste — l'écran d'administration, au montage et après chaque écriture.
@@ -61,10 +50,4 @@ export async function chargerEquipements(force = false): Promise<void> {
  * ⚠️ Lui PROPAGE son échec : un écran d'administration qui afficherait « aucun
  * équipement » faute de les avoir lus inviterait à recréer ce qui existe (#816).
  */
-export async function rechargerEquipements(): Promise<Equipement[]> {
-	const liste = await equipementsApi.list();
-	definirEquipements(liste);
-	equipementsStore.set(liste);
-	charge = true;
-	return liste;
-}
+export const rechargerEquipements: () => Promise<Equipement[]> = magasin.recharger;

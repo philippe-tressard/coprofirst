@@ -10,7 +10,7 @@
 	import FormulaireCreation from '#lib/components/FormulaireCreation.svelte';
 	import { onMount } from 'svelte';
 	import { perimetres as perimetresApi } from '#lib/api/index.ts';
-	import { tenter, messageErreur } from '#lib/erreurs.ts';
+	import { messageErreur, relireApresEcriture, tenter } from '#lib/erreurs.ts';
 	import { confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { perimetresStore, rechargerPerimetres } from '#lib/stores/perimetres.ts';
@@ -132,7 +132,7 @@
 					actif: form.actif,
 					acces_fixes: form.acces_fixes,
 				});
-				await rechargerPerimetres();
+				await relireApresEcriture(rechargerPerimetres);
 				edite = null;
 			},
 			$t('Périmètre enregistré'),
@@ -168,7 +168,7 @@
 					description: nouveau.description,
 					parent: creation?.parent ?? null,
 				});
-				await rechargerPerimetres();
+				await relireApresEcriture(rechargerPerimetres);
 				creation = null;
 			},
 			$t('Périmètre créé'),
@@ -216,7 +216,7 @@
 			$t('Périmètre supprimé'),
 			async () => {
 				await perimetresApi.remove(n.id, enfants > 0);
-				await rechargerPerimetres();
+				await relireApresEcriture(rechargerPerimetres);
 			},
 			$t('Suppression impossible'),
 		);
@@ -228,7 +228,7 @@
 		await tenter(
 			async () => {
 				await perimetresApi.deplacer(n.id, sens);
-				await rechargerPerimetres();
+				await relireApresEcriture(rechargerPerimetres);
 			},
 			undefined,
 			$t('Déplacement impossible'),

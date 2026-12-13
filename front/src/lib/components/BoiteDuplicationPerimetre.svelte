@@ -30,7 +30,7 @@
 	import { copropriete as coproprieteApi, perimetres as perimetresApi } from '#lib/api/index.ts';
 	import type { Batiment } from '#lib/api/index.ts';
 	import { essayer } from '#lib/chargement.ts';
-	import { tenter } from '#lib/erreurs.ts';
+	import { relireApresEcriture, tenter } from '#lib/erreurs.ts';
 	import { codeSousParent, noeudDuBatiment, type Perimetre } from '#lib/perimetres/index.ts';
 	import { rechargerPerimetres } from '#lib/stores/perimetres.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -69,7 +69,7 @@
 					batiment_id: estBatiment && choix !== 'nouveau' ? choix : null,
 					nouveau_batiment: estBatiment && neuf ? numero.trim() : null,
 				});
-				await rechargerPerimetres();
+				await relireApresEcriture(rechargerPerimetres);
 				dispatch('fini');
 			},
 			$t('Périmètre dupliqué'),
