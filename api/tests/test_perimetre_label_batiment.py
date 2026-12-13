@@ -63,6 +63,8 @@ from app.models.core import Utilisateur  # noqa: F401
 from app.utils import perimetres as P
 from tests.aides_purge import monter_batiments, vider_patrimoine, vider_perimetres
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
+
 
 @pytest.fixture()
 def arbre_deux_batiments():

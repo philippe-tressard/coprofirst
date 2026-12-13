@@ -26,6 +26,8 @@ from tests.aides_http import client_http
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 from tests.aides_openapi import schema  # noqa: F401 — la fixture
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
+
 _RACINE = Path(__file__).resolve().parents[2]
 _REGENERER = "python scripts/ci/exporter_openapi.py --ecrire-reference"
 

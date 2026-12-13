@@ -40,6 +40,8 @@ from app.utils.saisi_pour import SaisiPourSortie, noms_derives
 from tests.aides_saisi_pour import ObjetSaisiPour as _Objet
 from tests.aides_saisi_pour import session  # noqa: F401 — la fixture, avec Alice et Bruno
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
+
 RACINE = pathlib.Path(__file__).resolve().parents[1] / "app"
 
 #: Les lectures qui doivent porter le nom du propriétaire, et le routeur qui le

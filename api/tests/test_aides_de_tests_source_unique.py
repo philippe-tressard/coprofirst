@@ -169,7 +169,7 @@ MOTIFS = (
         #  Un `git ls-files` écrit dans un test échappait au marqueur `balayage` :
         #  le rejeu au poste ne jouait pas `test_hotes_fictifs`, et un vrai domaine
         #  en commentaire a coûté un tour de CI de 20 min (#3284). Par la porte,
-        #  le test est reconnu (`aides_sources.LECTEURS_DU_DEPOT`).
+        #  le test est reconnu (`aides_balayages.LECTEURS_DU_DEPOT`).
         _LS_FILES,
         "conftest.py",
         "`conftest.fichiers_versionnes(*motifs, relatifs=True)` ; le mode suivi : "

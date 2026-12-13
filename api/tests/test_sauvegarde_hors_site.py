@@ -29,11 +29,14 @@ import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import pytest
 
 from app.models.core import HistoriqueMaintenance, TachePlanifiee
 from app.utils import health_monitor, horloge
 from app.utils.backup import PREFIXE_ARCHIVE, horodatage_archive
 from tests.aides_sauvegarde import dossier  # noqa: F401 — la fixture
+
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
 
 RACINE = Path(__file__).resolve().parents[2]
 SCRIPT = RACINE / "scripts" / "poste" / "export-hors-site.sh"

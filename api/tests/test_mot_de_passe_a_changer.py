@@ -23,6 +23,7 @@ import logging
 import re
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -32,9 +33,13 @@ from app.auth.jwt import hash_password
 from app.main import app
 from app.models.core import RoleUtilisateur, Utilisateur
 from tests.aides_base import compte
-from tests.aides_http import client_http
+from tests.aides_http import (
+    client_http,
+    moteur_et_batiments_fixture,  # noqa: F401 — la fixture `moteur`
+)
 from tests.aides_sources import chemin_concret, operations_montees, resout
-from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
+
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
 
 #: La décision, écrite ici en clair : la table d'`auth/` doit la porter, rien de plus.
 ADMISES = {("GET", "/auth/me"), ("POST", "/auth/change-password")}

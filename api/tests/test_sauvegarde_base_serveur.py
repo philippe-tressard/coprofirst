@@ -25,6 +25,8 @@ from app.database import engine
 from app.models.core import HistoriqueSauvegarde, StatutSauvegarde
 from app.utils import backup, horloge
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
+
 RACINE = Path(__file__).resolve().parents[2]
 #: La relecture vit avec les GESTES de la copie hors site depuis #1896.
 COPIE_HORS_SITE = RACINE / "scripts" / "lib" / "lib-export-hors-site-copie.sh"

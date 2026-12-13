@@ -31,6 +31,8 @@ from app.registre import sauvegarde
 from app.utils import backup, health_monitor, horloge, sante_plateforme
 from tests.aides_registre import registre_reference_fixture  # noqa: F401 — la fixture `registre`
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
+
 RACINE = Path(__file__).resolve().parents[2]
 SCRIPT = RACINE / "scripts" / "poste" / "export-hors-site.sh"
 LIB = RACINE / "scripts" / "lib" / "lib-export-hors-site.sh"

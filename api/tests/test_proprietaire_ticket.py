@@ -32,10 +32,13 @@ from __future__ import annotations
 
 import pathlib
 
+import pytest
 
 from app.utils.copie_auteur import copie_demandee, destinataires_et_copie, proprietaire
 from tests.aides_saisi_pour import ObjetSaisiPour as _Ticket
 from tests.aides_saisi_pour import session  # noqa: F401 — la fixture, avec Alice et Bruno
+
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
 
 
 def test_sans_saisi_pour_le_proprietaire_est_l_AUTEUR(session):

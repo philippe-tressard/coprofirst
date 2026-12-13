@@ -4,7 +4,7 @@ Le rejeu au poste ne joue plus pytest (#2571) ; les balayages — les tests qui
 lisent le dépôt pour refuser une copie ou une route non déclarée — ne se
 voyaient donc qu'après 13 min de CI (28/11/2026, #3170 : quatre refus au premier
 passage). Ils sont marqués `balayage` par le conftest d'après ce qu'ils lisent
-(`aides_sources.est_un_balayage`), et `scripts/ci/balayages.sh` les joue sans
+(`aides_balayages.est_un_balayage`), et `scripts/ci/balayages.sh` les joue sans
 base, au poste comme en CI. Ce fichier tient le détecteur, et la déclaration
 `avec_base` d'un fichier qui lit le dépôt mais exige la base.
 """
@@ -14,11 +14,12 @@ from __future__ import annotations
 import ast
 import pathlib
 
-from tests.aides_sources import declare_avec_base, est_un_balayage, fonctions_qui_balaient
+from tests.aides_balayages import declare_avec_base, est_un_balayage, fonctions_qui_balaient
 
 TESTS = pathlib.Path(__file__).resolve().parent
-#: Sous ce nombre de fichiers marqués, le détecteur ne voit plus rien (153 le 30/11/2026).
-PLANCHER_BALAYAGES = 100
+#: Sous ce nombre de fichiers marqués, le détecteur ne voit plus rien (153 le 30/11/2026 ;
+#: 249 le 13/12/2026, la lecture d'un fichier nommé reconnue, #3444).
+PLANCHER_BALAYAGES = 220
 
 
 def _tests(source: str) -> set[str]:
@@ -38,6 +39,25 @@ def test_la_porte_de_git_lit_le_depot():
 def test_ast_parse_et_glob_lisent_le_depot():
     assert _tests("import ast\ndef test_a(x):\n    ast.parse(x)\n") == {"test_a"}
     assert _tests("def test_b(p):\n    list(p.glob('*.md'))\n") == {"test_b"}
+
+
+def test_lire_un_fichier_nomme_du_depot():
+    """Un chemin ancré à `__file__` ou à `racine_depot()` — directement, par un nom du
+    module, une variable locale ou un nom importé d'une aide des tests (#3444)."""
+    assert _tests("def test_a():\n    (racine_depot() / 'Caddyfile').read_text()\n") == {"test_a"}
+    source = (
+        "import pathlib\n"
+        "RACINE = pathlib.Path(__file__).resolve().parents[2]\n"
+        "COMPOSE = RACINE / 'docker-compose.yml'\n"
+        "def test_par_nom():\n    COMPOSE.read_text()\n"
+        "def test_par_locale():\n    p = RACINE / 'x'\n    with p.open() as f:\n        f.read()\n"
+        "def test_par_open():\n    open(RACINE / 'x').read()\n"
+        "def test_tmp(tmp_path):\n    (tmp_path / 'x').read_text()\n"
+    )
+    assert _tests(source) == {"test_par_nom", "test_par_locale", "test_par_open"}
+    assert _tests(
+        "from tests.aides_sources import APP\ndef test_a():\n    (APP / 'x').read_text()\n"
+    ) == {"test_a"}
 
 
 def test_par_une_fonction_ou_une_fixture_du_module():
@@ -67,7 +87,7 @@ def test_les_balayages_du_depot_sont_reconnus():
     marques = [p for p in sorted(TESTS.glob("test_*.py")) if est_un_balayage(str(p))]
     assert len(marques) >= PLANCHER_BALAYAGES, (
         f"{len(marques)} fichier(s) de balayage reconnus (plancher {PLANCHER_BALAYAGES}) : "
-        "le détecteur d'`aides_sources` ne lit plus ce que lisent les tests."
+        "le détecteur d'`aides_balayages` ne lit plus ce que lisent les tests."
     )
     #  Les balayages qui ont coûté un tour de CI : trois à #3170, un à #3278 (#3284).
     for nom in (

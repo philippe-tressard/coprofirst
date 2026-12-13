@@ -13,12 +13,16 @@ import dataclasses
 import json
 import re
 
+import pytest
+
 from app.contrat import constantes_clients as cc
 from app.contrat import glossaire as publication
 from app.utils.glossaire import INSTITUTIONS_BRITANNIQUES, TERMES
 from tests import aides_glossaire
 from tests.aides_http import base_http, client_http
 from tests.conftest import racine_depot
+
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
 
 
 def test_la_reference_est_celle_que_le_code_produit():
