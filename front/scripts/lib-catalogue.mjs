@@ -356,6 +356,25 @@ export function texteEnDur(brut) {
 }
 
 /**
+ * Le libellé par DÉFAUT d'une prop écrit en français (#3415) : `export let libelle =
+ * 'Enregistrer'` se rend tel quel, et `texteEnDur` ne lit pas le `<script>`. Le pied commun
+ * des formulaires montrait ainsi « Annuler » à toute l'interface anglaise. La forme admise :
+ * `export let libelle: string | undefined = undefined`, rendue `{libelle ?? $t('…')}`.
+ * Un nom de SECTION (`admis`, lu dans `SECTIONS_LIBELLE`) passe : `titreSection` le traduit
+ * au rendu. Une valeur en minuscule est un code, pas un libellé.
+ *
+ * @returns `[{ ligne, texte }]` PURE.
+ */
+export function libellesParDefaut(source, admis = new Set()) {
+	const fautes = [];
+	//  Les trois délimiteurs : Prettier écrit `"Aujourd'hui"` pour garder l'apostrophe.
+	for (const m of source.matchAll(/export let (\w+)(?:\s*:[^=;\n]+)?\s*=\s*(['"`])(.*?)\2/g))
+		if (/^\p{Lu}/u.test(m[3]) && !admis.has(m[3]))
+			fautes.push({ ligne: ligneDe(source, m.index), texte: `${m[1]} = ${m[2]}${m[3]}${m[2]}` });
+	return fautes;
+}
+
+/**
  * Les modules qu'une source importe — `from '…'` et `import('…')` —, tels qu'écrits. PURE.
  */
 export function modulesImportes(source) {

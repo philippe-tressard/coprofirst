@@ -50,6 +50,7 @@
 </script>
 
 <script lang="ts">
+	import { t } from '#lib/i18n/index.ts';
 	import { createEventDispatcher } from 'svelte';
 
 	import CadreFormulaire from '#lib/components/CadreFormulaire.svelte';
@@ -85,7 +86,7 @@
 	/**  Les `File` retenus : `FichiersUpload` en mode DIFFÉRÉ — le document
 	 *   n'existe pas encore, l'appelant les envoie à l'enregistrement. */
 	export let fichiers: File[] = [];
-	export let libelleFichier = 'Fichier';
+	export let libelleFichier: string | undefined = undefined;
 
 	/**  Section 8 « Pièces jointes » d'une fiche de Ma résidence : le fichier
 	 *   principal et les annexes. `null` = la section n'existe pas pour ce
@@ -150,7 +151,7 @@
 
 	{#if avecFichier}
 		<SectionFormulaire
-			titre={libelleFichier}
+			titre={libelleFichier ?? $t('Fichier')}
 			requis
 			rempli={fichiers.length > 0}
 			pour="{uid}-fichier"

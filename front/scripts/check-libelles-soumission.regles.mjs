@@ -47,19 +47,8 @@ export const EXCEPTIONS = {
 		'étape de choix avant la fusion : « Continuer » n’enregistre rien, la fusion qui suit a son « Enregistrer »',
 	'lib/components/PartageCourriel.svelte':
 		'le bouton envoie un courriel et n’enregistre rien : « Envoyer » nomme le geste',
-	//  🔴 `PiedFormulaire` rend `{enCours ? libelleEnCours : libelle}` — des
-	//  VARIABLES, pas des chaînes. Le contrôle B lit le balisage : il ne peut rien
-	//  y voir, et il l'a dit honnêtement (« aucun libellé lisible — contrôle
-	//  impossible »).
-	//
-	//  ⚠️ Ce n'est PAS une dérogation à la règle, c'est un DÉPLACEMENT de
-	//  l'endroit où elle se vérifie : `check-pied-formulaire.mjs` lit les valeurs
-	//  par défaut de ces props et refuse qu'un appelant en passe d'autres. Le
-	//  verbe générique est donc mieux tenu qu'avant — il l'était par dix-neuf
-	//  copies d'accord entre elles, il l'est maintenant par une déclaration.
-	'lib/components/PiedFormulaire.svelte':
-		'le libellé y est une PROP : la règle se vérifie sur ses défauts, dans ' +
-		'check-pied-formulaire.mjs, pas sur son balisage',
+	//  `PiedFormulaire` n'a plus d'exception depuis #3415 : son bouton rend
+	//  `{libelle ?? $t('Enregistrer')}`, et le contrôle B lit le verbe dans son balisage.
 	//  🔴 Une CONFIRMATION n'est pas une soumission de formulaire, et son verbe
 	//  ne doit surtout pas être générique : « Enregistrer » sur une boîte qui
 	//  supprime définitivement serait un piège. Le libellé y nomme le GESTE —

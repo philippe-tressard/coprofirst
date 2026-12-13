@@ -43,6 +43,7 @@
   partir sans plus aucun écran pour en lire la réponse.
 -->
 <script lang="ts">
+	import { t } from '#lib/i18n/index.ts';
 	import { createEventDispatcher } from 'svelte';
 
 	/** L'enregistrement est en cours : les DEUX boutons se figent. */
@@ -71,9 +72,11 @@
 	 */
 	export let petit = false;
 
-	export let libelle = 'Enregistrer';
-	export let libelleEnCours = 'Enregistrement…';
-	export let libelleAnnuler = 'Annuler';
+	//  Sans libellé passé, le pied dit les siens dans la langue de l'interface (#3415) :
+	//  un défaut écrit en français se rendait tel quel à toute l'interface anglaise.
+	export let libelle: string | undefined = undefined;
+	export let libelleEnCours: string | undefined = undefined;
+	export let libelleAnnuler: string | undefined = undefined;
 
 	/**  Le geste est-il DESTRUCTIF ? Le bouton de soumission passe alors en rouge.
 	 *
@@ -102,7 +105,7 @@
 		disabled={enCours}
 		on:click={() => dispatch('annule')}
 	>
-		{libelleAnnuler}
+		{libelleAnnuler ?? $t('Annuler')}
 	</button>
 	{#if soumission}
 		<button
@@ -113,7 +116,7 @@
 			class:btn-sm={petit}
 			disabled={enCours || desactive}
 		>
-			{enCours ? libelleEnCours : libelle}
+			{enCours ? (libelleEnCours ?? $t('Enregistrement…')) : (libelle ?? $t('Enregistrer'))}
 		</button>
 	{:else}
 		<button
@@ -125,7 +128,7 @@
 			disabled={enCours || desactive}
 			on:click={() => dispatch('enregistre')}
 		>
-			{enCours ? libelleEnCours : libelle}
+			{enCours ? (libelleEnCours ?? $t('Enregistrement…')) : (libelle ?? $t('Enregistrer'))}
 		</button>
 	{/if}
 </div>
