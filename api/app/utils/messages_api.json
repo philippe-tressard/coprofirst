@@ -2074,11 +2074,11 @@
     },
     "creation_du_ticket": {
       "fr": "Création du ticket",
-      "en": "Case created"
+      "en": "Case opened"
     },
     "creation_du_ticket_statut": {
       "fr": "Création du ticket (statut : {etat})",
-      "en": "Case created (status: {etat})"
+      "en": "Case opened (status: {etat})"
     },
     "liee_a_l_affaire_numero_titre": {
       "fr": "Liée à l’affaire #{numero} — {titre}",

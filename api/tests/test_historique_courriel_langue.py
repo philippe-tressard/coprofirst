@@ -113,7 +113,7 @@ def test_l_historique_du_courriel_se_dit_dans_la_langue_servie(session):
 
     anglais = _courriel(session, ctx, "en").replace("&#39;", "'")
     for attendu in (
-        "Case created",
+        "Case opened",
         "Status change: Open → With the managing agent",
         f"Comment: {COMMENTAIRE}",  # le texte saisi reste dans sa langue
         f"Linked to case #{liee.numero} — {liee.titre}",
@@ -137,7 +137,7 @@ def test_l_historique_de_la_relance_se_dit_dans_la_langue_servie(session):
     historique = contexte_relance(session, affaire)["historique"]
     assert resoudre(historique, "fr")[0]["label"] == "Création du ticket (statut : Chez le syndic)"
     anglais = resoudre(historique, "en")
-    assert anglais[0]["label"] == "Case created (status: With the managing agent)"
+    assert anglais[0]["label"] == "Case opened (status: With the managing agent)"
     assert anglais[1]["label"] == "Status change: Open → With the managing agent"
     assert anglais[2]["label"] == "Co-owners' council comment"
 
