@@ -18,7 +18,9 @@
  *
  * La phrase générée est ENREGISTRÉE en français — elle est la clé de la relecture. Au
  * rendu, elle se découpe et se traduit (`commentaireLu`, règle `RENDU_COMMENTAIRE`,
- * publiée aux apps) ; le texte libre, saisi, garde sa langue (#3291).
+ * publiée aux apps) ; le texte libre, saisi, garde sa langue (#3291). La phrase est un
+ * RENDU (décision du 13/12/2026, #3334) : l'aperçu du formulaire se lit de même, par
+ * `phraseGeneree(…, t)`, et seul le stockage reste français.
  */
 
 import { parAttribut } from './table-statuts.ts';

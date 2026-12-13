@@ -77,10 +77,11 @@
 
 	<p class="genere" aria-live="polite">
 		<span class="detail-label">{$t('Commentaire généré')}</span>
-		<!--  La phrase générée est ENREGISTRÉE telle quelle, en français (`#lib/notations`,
-		      relue par `decomposerCommentaire`) : elle se montre comme elle partira, et le
-		      dit par `lang="fr"` (#3301). -->
-		{#if genere}<span lang="fr">{genere}</span>{:else}{$t('Rien de coché pour l’instant.')}{/if}
+		<!--  La phrase générée est un RENDU (#3334, décision du 13/12/2026) : l'auteur la lit
+		      dans sa langue, par la règle de lecture de l'historique (`RENDU_COMMENTAIRE`) ;
+		      ce qui s'ENREGISTRE reste `genere`, la phrase française que
+		      `decomposerCommentaire` relit. -->
+		{#if genere}{phraseGeneree(forts, faibles, $t)}{:else}{$t('Rien de coché pour l’instant.')}{/if}
 	</p>
 
 	<label class="field libre" for="{id}-libre">
