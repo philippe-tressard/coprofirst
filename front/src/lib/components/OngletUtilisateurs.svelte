@@ -14,6 +14,7 @@
 -->
 <script lang="ts">
 	import Badge from '#lib/components/Badge.svelte';
+	import BadgeStatutCompte from '#lib/components/BadgeStatutCompte.svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { admin as adminApi, type UtilisateurAdmin } from '#lib/api/index.ts';
@@ -25,7 +26,7 @@
 	} from '#lib/comptes.ts';
 	import { fmtDate } from '#lib/date.ts';
 	import { comparerParNom } from '#lib/noms.ts';
-	import { badgeStatut, badgesDeRoles, libelleRole, LIBELLES_STATUT_ABREGE } from '#lib/roles.ts';
+	import { badgesDeRoles, libelleRole, LIBELLES_STATUT_ABREGE } from '#lib/roles.ts';
 	import { aRole, currentUser, setUser } from '#lib/stores/auth.ts';
 	import GestesRolesCompte from '#lib/components/GestesRolesCompte.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
@@ -261,9 +262,7 @@
 							</td>
 							<td class="text-muted-md">{u.email}</td>
 							<td>
-								<Badge teinte={badgeStatut(u.statut)}>
-									{u.statut ? $t(LIBELLES_STATUT_ABREGE[u.statut] ?? u.statut) : '—'}
-								</Badge>
+								<BadgeStatutCompte statut={u.statut} />
 							</td>
 							<td>
 								<span class="badge badge-gray">{userBatimentLabel(u)}</span>
