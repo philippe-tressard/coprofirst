@@ -9,20 +9,30 @@
  * aurait laissés verts sans un mot (`standards/04` §2).
  *
  * Ce contrôle refait l'épreuve à chaque passe : il copie `scripts/`, relie le
- * reste du dépôt, laisse `src/` vide, et lance chaque `check-*.mjs` qui lit
- * `src` (`litLesSources`). Un seul qui sort 0 est refusé — sauf s'il se déclare
- * dans `EXCEPTIONS`, avec sa raison, et l'exception échoue dès qu'elle ne sert
- * plus.
+ * reste du dépôt, laisse `src/` vide, et lance TOUS les `check-*.mjs` — fermé
+ * par défaut : aucun tri par motif ne décide qui lit `src`. Un seul qui sort 0
+ * est refusé, sauf s'il se déclare dans `EXCEPTIONS` avec sa raison, et
+ * l'exception échoue dès qu'elle ne sert plus.
+ *
+ * Deux garde-fous de l'épreuve elle-même : un contrôle interrompu (délai,
+ * signal) n'a rien refusé, il rend le tout INCONNU ; et des TÉMOINS, rejoués sur
+ * le même miroir avec le vrai `src/`, doivent y sortir 0 — sans quoi le miroir
+ * est cassé, et tous les rouges ne prouveraient rien.
+ *
+ * ⚠️ Ce qu'il ne prouve pas : beaucoup de contrôles rougissent sur un `src/`
+ * vide parce qu'un fichier qu'ils nomment manque (`stores/auth.ts`), pas par un
+ * plancher. Un parcours qui rétrécirait sans se vider reste l'affaire du
+ * plancher de chacun (`plancherAtteint`, `controler`).
  *
  * Lancer : node scripts/check-sources-vides.mjs [--selftest]
  */
 import { spawnSync } from 'node:child_process';
 import {
 	cpSync,
+	existsSync,
 	mkdirSync,
 	mkdtempSync,
 	readdirSync,
-	readFileSync,
 	rmSync,
 	symlinkSync,
 } from 'node:fs';
@@ -35,47 +45,88 @@ const SCRIPTS = dirname(fileURLToPath(import.meta.url));
 const FRONT = join(SCRIPTS, '..');
 const DEPOT = join(FRONT, '..');
 
-/** Les contrôles qui restent verts sur un `src/` vide, et pourquoi. Aucun aujourd'hui. */
-const EXCEPTIONS = {};
+/** Les contrôles qui restent verts sur un `src/` vide, et pourquoi (13/12/2026). */
+const LIT_E2E = 'lit `e2e/`, jamais `src/` : son plancher porte sur les specs';
+const LIT_LES_MANIFESTES = 'lit `package.json` et `package-lock.json`, jamais `src/`';
+const LIT_LE_MANUEL = 'lit le manuel (`docs/`), jamais `src/`';
+const EXCEPTIONS = {
+	'check-ci-complete.mjs': 'lit `package.json`, `ci.yml` et `scripts/`, jamais `src/`',
+	'check-defilement.mjs': LIT_E2E,
+	'check-e2e-lectures.mjs': LIT_E2E,
+	'check-e2e-mise-en-page.mjs': LIT_E2E,
+	'check-e2e-serveur.mjs': 'lit `playwright.config.ts`, jamais `src/`',
+	'check-e2e-test.mjs': LIT_E2E,
+	'check-eslint-ignore.mjs': 'lit `.gitignore` et `eslint.config.js`, jamais `src/`',
+	'check-licence-manifestes.mjs': LIT_LES_MANIFESTES,
+	'check-lock-coherent.mjs': LIT_LES_MANIFESTES,
+	'check-manuel-volume.mjs': LIT_LE_MANUEL,
+	'check-manuels.mjs': LIT_LE_MANUEL,
+};
 
-/** Sous ce nombre de contrôles lancés, le tri `litLesSources` a cessé de voir. */
-const PLANCHER = 100;
+/**
+ * Les contrôles qui ne sont pas rejoués, et pourquoi : l'épreuve ne dépend ni du
+ * réseau ni d'un service tiers. Aucun ne lit `src/`.
+ */
+const NON_REJOUES = {
+	'check-audit.mjs': 'interroge le registre npm (`npm audit`) ; lit l’arbre de dépendances',
+};
 
-/** Le contrôle lit-il `src/` ? Un chemin `'src'`, `'../src'` ou `…/src/…` dans son texte. PURE. */
-export function litLesSources(source) {
-	return /['"`/]src['"`/]|'\.\.\/src'|join\([^)]*'src'/.test(source);
+/** Des contrôles sains, qui DOIVENT sortir 0 sur le miroir quand `src/` est le vrai. */
+const TEMOINS = ['check-note-etoiles.mjs', 'check-infobulles.mjs'];
+
+/** Sous ce nombre de contrôles, la liste de `scripts/` ne se lit plus. */
+const PLANCHER = 150;
+
+/** Le code d'un lancement, `null` s'il n'a pas abouti (délai, signal, erreur). PURE. */
+export function codeDe(r) {
+	return r.error || r.signal || r.status === null ? null : r.status;
 }
 
 /**
- * Le verdict, sans entrée ni sortie. PURE. `codes` : fichier → code de sortie.
- * Rend `{ verts, mortes }` : les contrôles verts non déclarés, les exceptions
- * qui ne servent plus.
+ * Le verdict, sans entrée ni sortie. PURE. `codes` : fichier → code de sortie,
+ * `null` pour un lancement qui n'a pas abouti. Rend `{ verts, mortes,
+ * interrompus }`.
  */
 export function verdict(codes, exceptions) {
-	const verts = Object.keys(codes).filter((f) => codes[f] === 0);
+	const fichiers = Object.keys(codes);
 	return {
-		verts: verts.filter((f) => !(f in exceptions)),
+		verts: fichiers.filter((f) => codes[f] === 0 && !(f in exceptions)),
 		mortes: Object.keys(exceptions).filter((f) => codes[f] !== 0),
+		interrompus: fichiers.filter((f) => codes[f] === null),
 	};
 }
 
 if (process.argv.includes('--selftest')) {
-	const { cas, fin } = autotest('lint:sources-vides', (quoi, ...args) =>
-		quoi === 'lit' ? litLesSources(args[0]) : verdict(...args),
-	);
-	cas('un contrôle qui joint `src` lit les sources', true, 'lit', "join(RACINE, 'src')");
-	cas('un chemin relatif aussi', true, 'lit', "new URL('../src', import.meta.url)");
-	cas('un contrôle du manuel ne les lit pas', false, 'lit', "join(DEPOT, 'docs')");
-	cas('tous rouges : rien à dire', { verts: [], mortes: [] }, 'v', { 'a.mjs': 1, 'b.mjs': 2 }, {});
-	cas('un vert non déclaré est refusé', { verts: ['a.mjs'], mortes: [] }, 'v', { 'a.mjs': 0 }, {});
-	cas('un vert déclaré passe', { verts: [], mortes: [] }, 'v', { 'a.mjs': 0 }, { 'a.mjs': 'r' });
+	const { cas, verifier, fin } = autotest('lint:sources-vides', verdict);
+	const rien = { verts: [], mortes: [], interrompus: [] };
+	cas('tous rouges : rien à dire', rien, { 'a.mjs': 1, 'b.mjs': 2 }, {});
+	cas('un vert non déclaré est refusé', { ...rien, verts: ['a.mjs'] }, { 'a.mjs': 0 }, {});
+	cas('un vert déclaré passe', rien, { 'a.mjs': 0 }, { 'a.mjs': 'r' });
 	cas(
 		'une exception devenue rouge ne sert plus',
-		{ verts: [], mortes: ['a.mjs'] },
-		'v',
+		{ ...rien, mortes: ['a.mjs'] },
 		{ 'a.mjs': 1 },
-		{ 'a.mjs': 'r' },
+		{
+			'a.mjs': 'r',
+		},
 	);
+	cas(
+		'un contrôle interrompu n’a rien refusé',
+		{ ...rien, interrompus: ['a.mjs'] },
+		{ 'a.mjs': null },
+		{},
+	);
+	verifier(
+		'un délai dépassé ne vaut pas un refus',
+		null,
+		codeDe({ status: null, signal: 'SIGTERM' }),
+	);
+	verifier(
+		'une erreur de lancement non plus',
+		null,
+		codeDe({ status: null, error: new Error('x') }),
+	);
+	verifier('un code de sortie se lit', 1, codeDe({ status: 1, signal: null }));
 	fin();
 }
 
@@ -99,33 +150,58 @@ function miroir() {
 
 const controles = readdirSync(SCRIPTS)
 	.filter((f) => /^check-.*\.mjs$/.test(f) && !/\.(regles|selftest)\.mjs$/.test(f))
-	.filter((f) => f !== 'check-sources-vides.mjs')
-	.filter((f) => litLesSources(readFileSync(join(SCRIPTS, f), 'utf8')));
+	.filter((f) => f !== 'check-sources-vides.mjs' && !(f in NON_REJOUES));
+const absents = Object.keys(NON_REJOUES).filter((f) => !existsSync(join(SCRIPTS, f)));
+if (absents.length) {
+	console.error(`✗ NON_REJOUES nomme un contrôle disparu — le retirer : ${absents.join(', ')}`);
+	process.exit(1);
+}
 if (controles.length < PLANCHER) {
 	console.error(
-		`✗ lint:sources-vides : ${controles.length} contrôle(s) lisent \`src\`, au moins ${PLANCHER} ` +
-			'attendus — le tri ne les voit plus : INCONNU.',
+		`✗ lint:sources-vides : ${controles.length} contrôle(s) lus, au moins ${PLANCHER} ` +
+			'attendus — `scripts/` ne se lit plus : INCONNU.',
 	);
 	process.exit(1);
 }
 
-const { racine, front } = miroir();
-const codes = {};
-try {
-	for (const f of controles) {
-		const r = spawnSync(process.execPath, [join('scripts', f)], {
+const lancer = (front, f) =>
+	codeDe(
+		spawnSync(process.execPath, [join('scripts', f)], {
 			cwd: front,
 			stdio: 'ignore',
 			timeout: 60_000,
-		});
-		//  Interrompu, il n'a rien conclu : ce n'est pas un vert.
-		codes[f] = r.status ?? -1;
-	}
+		}),
+	);
+
+const { racine, front } = miroir();
+const codes = {};
+const temoins = {};
+try {
+	for (const f of controles) codes[f] = lancer(front, f);
+	//  Le bras témoin : le même miroir, le vrai `src/`.
+	rmSync(join(front, 'src'), { recursive: true });
+	symlinkSync(join(FRONT, 'src'), join(front, 'src'));
+	for (const f of TEMOINS) temoins[f] = lancer(front, f);
 } finally {
 	rmSync(racine, { recursive: true, force: true });
 }
 
-const { verts, mortes } = verdict(codes, EXCEPTIONS);
+const temoinsKo = TEMOINS.filter((f) => temoins[f] !== 0);
+if (temoinsKo.length) {
+	console.error(
+		`✗ lint:sources-vides : ${temoinsKo.join(', ')} ne sort pas 0 sur le miroir avec le vrai ` +
+			'`src/` — le miroir est cassé, ses rouges ne prouvent rien : INCONNU.',
+	);
+	process.exit(1);
+}
+const { verts, mortes, interrompus } = verdict(codes, EXCEPTIONS);
+if (interrompus.length) {
+	console.error(
+		`✗ lint:sources-vides : ${interrompus.join(', ')} n’a pas abouti (délai, signal) — ` +
+			'un contrôle interrompu n’a rien refusé : INCONNU.',
+	);
+	process.exit(1);
+}
 if (mortes.length) {
 	console.error(`✗ Exception(s) qui ne servent plus — les retirer : ${mortes.join(', ')}`);
 }
@@ -140,6 +216,7 @@ if (verts.length) {
 }
 if (verts.length || mortes.length) process.exit(1);
 console.log(
-	`✓ lint:sources-vides — ${controles.length} contrôle(s) lisent \`src\` : tous refusent de ` +
-		'conclure sur un `src/` vide.',
+	`✓ lint:sources-vides — ${controles.length} contrôle(s) rejoués sur un \`src/\` vide : ` +
+		`aucun ne conclut, hors ${Object.keys(EXCEPTIONS).length} déclarés ; ` +
+		`${TEMOINS.length} témoins verts sur le vrai.`,
 );
