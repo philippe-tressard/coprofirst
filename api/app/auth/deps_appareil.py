@@ -11,7 +11,14 @@ from fastapi import HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel import Session
 
-from app.auth.jetons_appareil import JetonLu, jeton_lu, noter_lecture, route_ouverte
+from app.auth.jetons_appareil import (
+    JetonLu,
+    jeton_lu,
+    noter_lecture,
+    projeter,
+    retenue,
+    route_ouverte,
+)
 from app.auth.mot_de_passe_a_changer import chemin_demande
 from app.models.core import Utilisateur
 from app.utils import horloge
@@ -50,7 +57,23 @@ def _appareil_autorise(
             status_code=status.HTTP_403_FORBIDDEN, detail="Hors de la portée de cet appareil"
         )
     noter_lecture(session, lu, maintenant)
+    #  Le jeton qui a ouvert CETTE requête : `projeter_pour_l_appareil` y lit sa portée.
+    request.state.jeton_appareil = lu
     return lu
+
+
+def projeter_pour_l_appareil(request: Request | None, corps: dict) -> dict:
+    """La réponse d'une route, moins ce que la portée de l'appareil RETIENT (#3390).
+
+    🔴 La seule fonction qui applique `Portee.retenues` : la règle est dans la table, le
+    routeur ne fait que passer sa réponse ici — jamais « est-ce une TV ? ». Une requête que
+    n'a pas ouverte un jeton d'appareil (une session par cookie, qui l'emporte) reçoit tout ;
+    hors requête (`request` nul : un appel direct, dans un test), rien n'est retenu.
+    🔒 `test_television_sondage.py`.
+    """
+    lu: JetonLu | None = getattr(request.state, "jeton_appareil", None) if request else None
+    r = retenue(lu.portee, request.method, chemin_demande(request)) if lu else None
+    return projeter(r, corps) if r else corps
 
 
 def _sujet_de_l_appareil(

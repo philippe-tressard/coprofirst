@@ -87,7 +87,7 @@ liste courte de chaque porte ; le détail, les pièges et les exceptions sont au
 | `require_operateur` | Supervision technique et base (`/admin/maintenance/sante`, `/admin/db/*`…) — l'opérateur de la plateforme, pas l'administrateur de la copropriété (#1750). Sur une instance commune, désigné par l'exploitant (`operateurs` de la déclaration) : `auth/operateur.roles_effectifs` |
 | `require_proprietaire` | Fonctions propriétaires |
 | `require_questions_reglement` | Questions au règlement : `require_proprietaire`, puis la case de l'admin qui ouvre l'usage aux copropriétaires (le CS passe toujours) |
-| `lecteur_du_compte` | Une route de LECTURE du compte qu'une portée ouvre : la session, ou le jeton d'un appareil dont le sujet est un compte — la montre (`GET /notifications`, #2771), la TV (cloche, Fil, Communauté et leurs fichiers, #3182) |
+| `lecteur_du_compte` | Une route de LECTURE du compte qu'une portée ouvre : la session, ou le jeton d'un appareil dont le sujet est un compte — la montre (`GET /notifications`, #2771), la TV (cloche, Fil, Communauté et leurs fichiers, #3182). Ce qu'une portée ne reçoit pas d'une route se déclare dans `Portee.retenues`, et la route passe sa réponse à `deps.projeter_pour_l_appareil` (#3390) |
 | `ecran_de_hall_coupe` | L'écran de hall, coupé (#3183) : 401 à tout appelant, sur les lectures que le contrat garde tant que la 1.2 de l'app iOS circule |
 
 Ces huit-là refusent (401 ou 403). `lecteur_du_compte` lit un **jeton d'appareil** par UNE

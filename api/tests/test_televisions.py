@@ -3,9 +3,10 @@
 Ce qui se lit ici est ce qui est REÇU (`standards/04` §14) :
 
 - **la parité** : pour un même compte, chaque route que la portée « tv » ouvre rend au jeton
-  de la TV exactement le corps qu'elle rend à la session du téléphone — un résident et un
-  membre du conseil, sur des données qui ne sont pas vides, dont un objet que le compte ne
-  voit pas ;
+  de la TV exactement le corps qu'elle rend à la session du téléphone, moins ce que la portée
+  RETIENT (`PORTEES["tv"].retenues`, #3390, détaillé par `test_television_sondage.py`) — un
+  résident et un membre du conseil, sur des données qui ne sont pas vides, dont un objet que
+  le compte ne voit pas ;
 - **les fichiers** : la règle du porteur, telle quelle — un fichier lisible s'ouvre, celui
   d'une affaire confidentielle d'un voisin non ;
 - **le cycle de vie** : tout profil appaire ; seule la personne voit et retire ses TV ; la
@@ -134,9 +135,10 @@ def test_la_tv_recoit_ce_que_recoit_le_telephone_du_meme_compte(moteur, role):
         attendu, recu = telephone.get(chemin), tv.get(chemin)
         assert attendu.status_code == 200, (chemin, attendu.text)
         assert recu.status_code == 200, (chemin, recu.text)
-        assert recu.json() == attendu.json(), (
-            f"{chemin} : la TV ne reçoit pas ce que reçoit le compte"
-        )
+        #  La seule différence admise est la retenue DÉCLARÉE de la portée (#3390).
+        r = jetons_appareil.retenue("tv", "GET", chemin)
+        corps = jetons_appareil.projeter(r, attendu.json()) if r else attendu.json()
+        assert recu.json() == corps, f"{chemin} : la TV ne reçoit pas ce que reçoit le compte"
     #  Le Fil n'est pas vide, et l'affaire confidentielle du voisin n'y est pas — pour l'un
     #  comme pour l'autre : la TV ne voit ni plus ni moins que le compte.
     titres = [i.get("titre") for i in tv.get("/flux").json()["items"]]
