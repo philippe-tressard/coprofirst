@@ -91,7 +91,8 @@ def migrations_livrees(rang: int = 1) -> tuple[str, frozenset[tuple[str, str]]]:
     etiquettes = git("tag", "-l", "v*", "--sort=-v:refname").split()
     assert len(etiquettes) > rang, (
         f"INCONNU : {len(etiquettes)} étiquette(s) `v*` pour le rang {rang} — clone sans "
-        "étiquettes ? Les migrations livrées ne sont pas mesurables (`fetch-depth: 0`)."
+        "étiquettes ? Les migrations livrées ne sont pas mesurables : `git fetch --tags` au "
+        "poste, `fetch-depth: 0` à l'`actions/checkout` du job en CI."
     )
     etiquette = etiquettes[rang]
     livrees = set()

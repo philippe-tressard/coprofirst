@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+import httpx
+
 
 @dataclass
 class Appel:
@@ -40,8 +42,13 @@ class FausseReponse:
         return self._charge
 
     def raise_for_status(self):
+        #  L'exception du vrai client : le code l'intercepte par son type (WhatsApp, 413 et 5xx).
         if self.status_code >= 400:
-            raise RuntimeError(f"HTTP {self.status_code}")
+            raise httpx.HTTPStatusError(
+                f"HTTP {self.status_code}",
+                request=httpx.Request("GET", "http://exemple.test"),
+                response=self,
+            )
 
 
 def faux_client(repondre, appels: list | None = None, *, asynchrone: bool = True) -> type:

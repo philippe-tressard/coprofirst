@@ -90,17 +90,26 @@ def _ancres_du_module(nom: str) -> frozenset[str]:
     chemin = TESTS / f"{nom}.py"
     if not chemin.is_file():
         return frozenset()
-    return frozenset(noms_ancres(ast.parse(chemin.read_text(encoding="utf-8")), _profondeur=1))
+    _EN_COURS.add(nom)
+    try:
+        return frozenset(noms_ancres(ast.parse(chemin.read_text(encoding="utf-8"))))
+    finally:
+        _EN_COURS.discard(nom)
 
 
-def noms_ancres(arbre: ast.Module, *, _profondeur: int = 0) -> set[str]:
+#: Les aides en cours de lecture : un import circulaire entre aides ne boucle pas.
+_EN_COURS: set[str] = set()
+
+
+def noms_ancres(arbre: ast.Module) -> set[str]:
     """Les noms du module qui désignent un chemin du dépôt : affectés au niveau du
-    module à une expression ancrée, ou importés d'une aide des tests qui les ancre."""
+    module à une expression ancrée, ou importés d'une aide des tests qui les ancre
+    (elle-même lue ainsi, de proche en proche)."""
     importes: set[str] = set()
     for n in arbre.body:
-        if isinstance(n, ast.ImportFrom) and _profondeur == 0 and n.module:
+        if isinstance(n, ast.ImportFrom) and n.module:
             module = n.module.removeprefix("tests.")
-            if module in ("tests", "") or "." in module:
+            if module in ("tests", "") or "." in module or module in _EN_COURS:
                 continue
             exportes = _ancres_du_module(module)
             importes |= {a.asname or a.name for a in n.names if a.name in exportes}

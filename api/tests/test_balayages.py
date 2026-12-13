@@ -14,6 +14,7 @@ from __future__ import annotations
 import ast
 import pathlib
 
+from tests import aides_balayages
 from tests.aides_balayages import declare_avec_base, est_un_balayage, fonctions_qui_balaient
 
 TESTS = pathlib.Path(__file__).resolve().parent
@@ -58,6 +59,19 @@ def test_lire_un_fichier_nomme_du_depot():
     assert _tests(
         "from tests.aides_sources import APP\ndef test_a():\n    (APP / 'x').read_text()\n"
     ) == {"test_a"}
+
+
+def test_un_nom_ancre_se_suit_d_aide_en_aide(monkeypatch, tmp_path):
+    """Une aide qui DÉRIVE un chemin d'un nom importé d'une autre aide l'ancre aussi."""
+    (tmp_path / "aides_a.py").write_text("import pathlib\nAPP = pathlib.Path(__file__)\n")
+    (tmp_path / "aides_b.py").write_text("from tests.aides_a import APP\nRACINE = APP.parent\n")
+    monkeypatch.setattr(aides_balayages, "TESTS", tmp_path)
+    aides_balayages._ancres_du_module.cache_clear()
+    try:
+        source = "from tests.aides_b import RACINE\ndef test_a():\n    (RACINE / 'x').read_text()\n"
+        assert _tests(source) == {"test_a"}
+    finally:
+        aides_balayages._ancres_du_module.cache_clear()
 
 
 def test_par_une_fonction_ou_une_fixture_du_module():
