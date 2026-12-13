@@ -77,7 +77,7 @@
 		"lint:icones": "node scripts/check-icones.mjs",
 		"lint:charte": "node scripts/check-charte-recomposee.mjs",
 		"lint:css-duplique": "node scripts/check-css-duplique.mjs --selftest && node scripts/check-css-duplique.mjs",
-		"lint:confirmation": "node scripts/check-confirmation.mjs",
+		"lint:confirmation": "node scripts/check-confirmation.mjs --selftest && node scripts/check-confirmation.mjs",
 		"lint:apercu": "node scripts/check-apercu-branche.mjs",
 		"lint:perimetre-herite": "node scripts/check-perimetre-herite.mjs",
 		"lint:noms": "node scripts/check-noms.mjs",

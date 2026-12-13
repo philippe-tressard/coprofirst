@@ -42,7 +42,6 @@ export const SANS_EPREUVE = [
 	'check-classes-nues.mjs',
 	'check-client-api.mjs',
 	'check-client-appele.mjs',
-	'check-confirmation.mjs',
 	'check-consignes.mjs',
 	'check-couches.mjs',
 	'check-css-orphelin.mjs',
