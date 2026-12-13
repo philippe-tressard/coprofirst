@@ -16,6 +16,7 @@ import pytest
 from app.models.core import ConfigSite, ModeleEmail
 from app.seed import EMAIL_TEMPLATES
 from tests.aides_doubles import faux_smtp  # noqa: F401 — fixture importée par son nom
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 from tests.aides_base import compte
 from tests.aides_boucle import sql_sur_la_boucle
 
@@ -82,6 +83,23 @@ def test_une_inscription_au_registre_ne_lit_pas_la_base_sur_la_boucle(monkeypatc
         with sql_sur_la_boucle() as vues:
             reponse = envoyer_inscription(demande_inscription(cle), privee)
     assert reponse.status_code == 201, reponse.text
+    assert not vues, f"{len(vues)} instruction(s) SQL sur la boucle :\n" + "\n".join(vues)
+
+
+def test_un_point_du_conseil_ne_lit_pas_la_base_sur_la_boucle(moteur, monkeypatch):
+    """Terminer, valider par les liens, expédier le PDF : la base dans le pool de fils."""
+    from app.models.core import RoleUtilisateur
+    from tests.aides_http import client_http
+    from tests.aides_points_conseil import intercepter_envois, liens, point_termine
+
+    envois = intercepter_envois(monkeypatch)
+    cs, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+    anonyme, _ = client_http(moteur, None)
+    with sql_sur_la_boucle() as vues:
+        point_termine(moteur, cs)
+        for jeton in liens(envois):
+            assert anonyme.post(f"/points-conseil/lien/{jeton}/valider").status_code == 200
+    assert "point_conseil_valide" in {e["code"] for e in envois}, "rien n'a été expédié"
     assert not vues, f"{len(vues)} instruction(s) SQL sur la boucle :\n" + "\n".join(vues)
 
 

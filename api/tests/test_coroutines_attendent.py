@@ -47,7 +47,7 @@ EXCEPTIONS: dict[tuple[str, str], str] = {
 #: Coroutines qui appellent `session.…` dans leur propre corps (relevé du 13/12/2026).
 #: Le contrôle échoue au-dessus ET au-dessous : en sortir une de la boucle baisse ce
 #: chiffre dans le même commit.
-PLAFOND_BASE_SUR_LA_BOUCLE = 15
+PLAFOND_BASE_SUR_LA_BOUCLE = 9
 
 _ATTENTES = (ast.Await, ast.AsyncFor, ast.AsyncWith)
 _PORTEES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)

@@ -60,6 +60,7 @@ from datetime import datetime, timedelta
 from typing import Optional
 
 from fastapi import HTTPException
+from fastapi.concurrency import run_in_threadpool
 from markupsafe import Markup
 from sqlmodel import Session, col, select
 
@@ -226,6 +227,29 @@ async def envoyer_pour_validation(session: Session, point: PointConseil, user: U
     """
     from app.utils.email import send_email
 
+    #  La base hors de la boucle (#3481) : seuls les envois s'y attendent.
+    contexte, envois = await run_in_threadpool(_preparer_validation, session, point, user)
+    for adresse, jeton in envois:
+        await send_email(
+            "point_conseil_validation",
+            adresse,
+            {
+                "point": contexte["point"],
+                "affaires": contexte["affaires"],
+                "non_traitees": contexte["non_traitees"],
+                "echeance": contexte["echeance"],
+                "jeton": jeton,
+            },
+            session,
+        )
+    return len(envois)
+
+
+def _preparer_validation(
+    session: Session, point: PointConseil, user: Utilisateur
+) -> tuple[dict, list[tuple[str, str]]]:
+    """Le contexte du courriel, et `(adresse, jeton)` de chaque présent joignable — les
+    liens refaits, les validations remises à zéro, la révision comptée et commitée."""
     contexte = _contexte_courriel(session, point, user)
     envois: list[tuple[str, str]] = []
     for present in presents_du_point(session, point.id):
@@ -241,20 +265,7 @@ async def envoyer_pour_validation(session: Session, point: PointConseil, user: U
     point.revision += 1
     session.add(point)
     session.commit()
-    for adresse, jeton in envois:
-        await send_email(
-            "point_conseil_validation",
-            adresse,
-            {
-                "point": contexte["point"],
-                "affaires": contexte["affaires"],
-                "non_traitees": contexte["non_traitees"],
-                "echeance": contexte["echeance"],
-                "jeton": jeton,
-            },
-            session,
-        )
-    return len(envois)
+    return contexte, envois
 
 
 # ── Le lien d'un présent ──────────────────────────────────────────────────

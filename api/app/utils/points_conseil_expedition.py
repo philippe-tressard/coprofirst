@@ -159,11 +159,36 @@ async def expedier(session: Session, point: PointConseil) -> int:
     nombre d'envois ; ne lève jamais (la validation est acquise)."""
     from fastapi.concurrency import run_in_threadpool
 
-    from app.utils.destinataires import membres_cs_avec_email
     from app.utils.email import send_email_group
 
+    #  Le PDF, la base et le dépôt hors de la boucle (#3481) : seul l'envoi s'y attend.
+    expedition = await run_in_threadpool(_preparer_expedition, session, point)
+    if expedition is None:
+        return 0
+    point_id, piece, a, copie, contexte = expedition
     try:
-        contenu = await run_in_threadpool(pdf_du_point, session, point, None)
+        await send_email_group(
+            "point_conseil_valide",
+            a or copie,
+            contexte,
+            session,
+            cc_recipients=copie if a else [],
+            attachments=[piece],
+        )
+    except Exception:
+        logger.exception("points conseil : envoi du PDF du point %s en échec", point_id)
+        return 0
+    return len(a) + (len(copie) if a else 0)
+
+
+def _preparer_expedition(session: Session, point: PointConseil):
+    """Le PDF rangé, puis `(id, pièce, à, copie, contexte)` de l'envoi — `None` s'il n'y a
+    rien à envoyer (PDF non rangé, personne de joignable)."""
+    from app.utils.destinataires import membres_cs_avec_email
+
+    point_id = point.id
+    try:
+        contenu = pdf_du_point(session, point, None)
         cle = f"{DOSSIER_PDF}/point-{point.id}-{point.debut:%Y-%m-%d}.pdf"
         depot = stockage()
         depot.ecrire(cle, contenu)
@@ -172,8 +197,8 @@ async def expedier(session: Session, point: PointConseil) -> int:
         session.add(point)
         session.commit()
     except Exception:
-        logger.exception("points conseil : PDF du point %s non rangé", point.id)
-        return 0
+        logger.exception("points conseil : PDF du point %s non rangé", point_id)
+        return None
     piece = str(depot.chemin(cle))
     contexte = {
         "point": {
@@ -187,20 +212,8 @@ async def expedier(session: Session, point: PointConseil) -> int:
         membres_cs_avec_email(session),
     )
     if not a and not copie:
-        return 0
-    try:
-        await send_email_group(
-            "point_conseil_valide",
-            a or copie,
-            contexte,
-            session,
-            cc_recipients=copie if a else [],
-            attachments=[piece],
-        )
-    except Exception:
-        logger.exception("points conseil : envoi du PDF du point %s en échec", point.id)
-        return 0
-    return len(a) + (len(copie) if a else 0)
+        return None
+    return point_id, piece, a, copie, contexte
 
 
 def destinataires_du_pdf(
