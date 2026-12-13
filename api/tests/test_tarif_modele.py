@@ -207,6 +207,21 @@ def test_une_grille_injoignable_se_dit(session, monkeypatch, panne, phrase):
     assert "price list unavailable" in messages_api.traduire(phrase, "en")[0]
 
 
+def test_une_raison_sans_phrase_remonte_telle_quelle(session, monkeypatch):
+    """Une raison neuve sans sa phrase ne se déguise pas en « pas de grille lisible »."""
+
+    async def lire(url):
+        raise tarif_sources.SourceIndisponible("raison_neuve")
+
+    monkeypatch.setattr(tarif_sources, "lire_grille", lire)
+    with pytest.raises(tarif_sources.SourceIndisponible):
+        asyncio.run(
+            chercher_et_enregistrer(
+                session, "description", "claude-haiku-4-5-20251001", demandeur=None
+            )
+        )
+
+
 def test_un_usage_inconnu_est_refuse(session):
     with pytest.raises(ErreurLLM, match="Usage inconnu"):
         asyncio.run(chercher_et_enregistrer(session, "nimporte", "m", demandeur=None))
