@@ -78,7 +78,6 @@ export const SANS_EPREUVE = [
 	'check-perimetres.mjs',
 	'check-pied-formulaire.mjs',
 	'check-plafond-liste.mjs',
-	'check-renouvellement-session.mjs',
 	'check-routes-atteignables.mjs',
 	'check-seuils-affiche.mjs',
 	'check-styles-nus.mjs',
