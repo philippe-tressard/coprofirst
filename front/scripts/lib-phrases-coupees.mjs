@@ -38,7 +38,7 @@ export function fautesDesPhrasesCoupees(comptes, plafonds, nonPhrases = {}) {
 	for (const fichier of new Set([...Object.keys(plafonds), ...Object.keys(nonPhrases)]))
 		if ((comptes[fichier] ?? 0) < tolere(fichier))
 			fautes.push(
-				`catalogue-phrases-coupees.mjs : « ${fichier} » tolère ${tolere(fichier)}, ${comptes[fichier] ?? 0} trouvée(s) — baisser le plafond`,
+				`catalogue-phrases-coupees.mjs : « ${fichier} » tolère ${tolere(fichier)}, ${comptes[fichier] ?? 0} trouvée(s) — baisser son plafond ou son entrée de NON_PHRASES`,
 			);
 	return fautes;
 }
