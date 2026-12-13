@@ -96,3 +96,51 @@ test('cas zéro : un lecteur français lit l’avis à l’octet', async ({ page
 	await simulerApi(page, reponses);
 	await lireLesAvis(page, [GENERE, RESSEMBLE]);
 });
+
+/*
+ *  L'aperçu « Commentaire généré » du formulaire (#3334, point 3 — décision du 13/12/2026 :
+ *  la phrase est un RENDU). L'auteur anglais la lit dans sa langue, mais ce qui PART reste
+ *  la phrase française, celle que `decomposerCommentaire` relit : le stockage ne change pas.
+ */
+async function noterDepuisLaFiche(page: Page) {
+	const envoyes: Record<string, unknown>[] = [];
+	await page.route('**/api/prestataires/notations', (route) => {
+		if (route.request().method() !== 'POST') return route.fallback();
+		envoyes.push(route.request().postDataJSON());
+		return route.fulfill({
+			status: 201,
+			contentType: 'application/json',
+			body: JSON.stringify(avis(9, 'Points forts : délai respecté.')),
+		});
+	});
+	await page.goto('/prestataires');
+	await attendreHydratation(page);
+	const carte = page.locator('#presta-1');
+	await carte.getByText('Ascenseurs Témoin').first().click();
+	return { carte, envoyes };
+}
+
+test('l’aperçu de la phrase générée suit la langue de l’auteur, l’envoi reste français', async ({
+	page,
+}) => {
+	await simulerAnglais(page, MEMBRE_CS, reponses);
+	const { carte, envoyes } = await noterDepuisLaFiche(page);
+	await carte.getByRole('button', { name: '⭐ Rate' }).click();
+	await carte.getByRole('button', { name: 'Excellent', exact: true }).click();
+	await carte.getByLabel('on time').check();
+	const apercu = carte.locator('.genere');
+	await expect(apercu).toContainText('Strengths: on time.');
+	await expect(apercu.locator('[lang="fr"]')).toHaveCount(0);
+	//  Le bouton par sa place, pas par son libellé : le pied commun se traduit à part (#3415).
+	await carte.locator('.form-actions .btn-primary').click();
+	await expect.poll(() => envoyes.length).toBe(1);
+	expect(envoyes[0]).toMatchObject({ commentaire: 'Points forts : délai respecté.' });
+});
+
+test('cas zéro : l’auteur français voit l’aperçu tel qu’il part', async ({ page }) => {
+	await simulerApi(page, reponses);
+	const { carte } = await noterDepuisLaFiche(page);
+	await carte.getByRole('button', { name: '⭐ Noter' }).click();
+	await carte.getByLabel('délai respecté').check();
+	await expect(carte.locator('.genere')).toContainText('Points forts : délai respecté.');
+});
