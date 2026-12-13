@@ -82,7 +82,10 @@ def teinte_badge(type_carte: str, badge: str) -> Teinte:
 
 
 def servir(item: FluxItem, langue: str = LANGUE_PAR_DEFAUT) -> None:
-    """Pose sur `item` ses badges dans la langue, et leurs étiquettes teintées."""
+    """Pose sur `item` ses badges dans la langue, et leurs étiquettes teintées.
+
+    Une fois par carte, au point d'assemblage : la teinte se lit sur le texte FRANÇAIS,
+    qu'un second appel trouverait déjà traduit."""
     item.etiquettes = [
         EtiquetteFil(texte=messages_api.texte(b, langue), teinte=teinte_badge(item.type, b))
         for b in item.badges
