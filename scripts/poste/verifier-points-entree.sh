@@ -27,8 +27,9 @@ ATTENDU="$RACINE_DEPOT/infra/points-entree"
 # shellcheck source=../lib/lib-role.sh
 . "$(dirname "$0")/../lib/lib-role.sh"      # les nœuds : une table, jamais recopiée (#3467)
 # shellcheck source=../lib/lib-ssh-poste.sh
-. "$(dirname "$0")/../lib/lib-ssh-poste.sh" # sur() : le SSH du poste, une fois (#3466)
+. "$(dirname "$0")/../lib/lib-ssh-poste.sh" || { echo "ERREUR : lib-ssh-poste.sh illisible — sans sur(), aucun nœud ne serait lu (#3466)" >&2; exit 2; }
 NOEUDS_DEFAUT="$(noeud_ssh rpi1) $(noeud_ssh rpi2)"
+[ -n "${NOEUDS_DEFAUT// /}" ] || { echo "ERREUR : table des nœuds (lib-role.sh) illisible : aucun nœud à mesurer, rien ne serait jugé (#3467)" >&2; exit 2; }
 
 # ── Fonctions de décision PURES ──────────────────────────────────────────────
 #  Extraites dans `lib-points-entree.sh` le 15/08/2026 (#352) : `check-reliability.sh`

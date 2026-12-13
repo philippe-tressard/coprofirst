@@ -57,6 +57,7 @@ fi
 # shellcheck source=../lib/lib-role.sh
 . "$REPO/scripts/lib/lib-role.sh"   # les nœuds : une table, jamais recopiée (#3467)
 TOUS_NOEUDS="$(role_ip rpi1) $(role_ip rpi2)"
+[ -n "${TOUS_NOEUDS// /}" ] || { echo "ERREUR : table des nœuds (lib-role.sh) illisible : aucun nœud à mesurer, rien ne serait jugé (#3467)" >&2; exit 2; }
 
 #  `--noeud <ip>` peut suivre la commande : on le retire des arguments avant de
 #  lire l'action, pour que l'ordre des deux n'ait pas d'importance.

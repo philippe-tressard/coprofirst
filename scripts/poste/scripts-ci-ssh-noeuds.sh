@@ -48,6 +48,8 @@ TABLE_NOEUDS=scripts/lib/lib-role.sh
 #  (test_hygiene_depot.py compte les fichiers qui en portent).
 _LAN='192\.168\.1'
 MOTIF_ADRESSE="${_LAN}\.22[23]"
+#  Une définition de sur(), sous ses trois écritures : `sur()`, `sur ()`, `function sur`.
+DEF_SUR='^[[:space:]]*(function[[:space:]]+sur([[:space:]]|\(|\{|$)|sur[[:space:]]*\(\))'
 #  Ce fichier-ci porte, dans son auto-test, les lignes qu'il refuse : seule
 #  exception, et elle est déclarée.
 CE_FICHIER=scripts/poste/scripts-ci-ssh-noeuds.sh
@@ -69,7 +71,7 @@ ecarts_ssh() {
     if [[ "$contenu" == *id_ed25519_bascule* && "$chemin" != "$MODULE" && "$chemin" != *.md ]]; then
       echo "  $chemin:$num : clé inter-nœuds nommée hors de $MODULE — employer \`ssh_noeud_cmd\`"
     fi
-    if [[ "$contenu" =~ ^[[:space:]]*sur\(\)[[:space:]]*\{ && "$chemin" != "$MODULE_POSTE" ]]; then
+    if [[ "$contenu" =~ $DEF_SUR && "$chemin" != "$MODULE_POSTE" ]]; then
       echo "  $chemin:$num : sur() redéfinie hors de $MODULE_POSTE — la sourcer (#3466)"
     fi
     if [[ "$chemin" == scripts/* && "$chemin" != *.md && "$chemin" != "$TABLE_NOEUDS" ]] \
@@ -106,6 +108,10 @@ if [ "${1:-}" = "--selftest" ]; then
   E5=" : adresse de nœud recopiée hors de $TABLE_NOEUDS — \`noeud_ssh\` ou \`role_ip\` (#3467)"
   IP1="$(printf '%s.222' 192.168.1)"
   t "une quatrième copie de sur()"     'scripts/poste/x.sh:9:sur() { timeout 25 ssh "$1" "$2"; }' "  scripts/poste/x.sh:9$E4"
+  t "sur () avec une espace"          'scripts/poste/x.sh:9:sur () { ssh "$1" "$2"; }' "  scripts/poste/x.sh:9$E4"
+  t "function sur"                     'scripts/poste/x.sh:9:function sur { ssh "$1" "$2"; }' "  scripts/poste/x.sh:9$E4"
+  t "surveiller() n'est pas sur()"     'scripts/poste/x.sh:9:surveiller() { :; }' ""
+  t "function surveiller non plus"     'scripts/poste/x.sh:9:function surveiller { :; }' ""
   t "sur() dans son module"            "$MODULE_POSTE:5:sur() { timeout 25 ssh \"\$1\"; }" ""
   t "un appel à sur n'est pas une définition" 'scripts/poste/x.sh:9:A=$(sur "$RPI1" true)' ""
   t "l'adresse recopiée dans un script" "scripts/poste/x.sh:3:RPI1=\"\${RPI1:-ptressard@$IP1}\"" "  scripts/poste/x.sh:3$E5"
@@ -122,7 +128,7 @@ fi
 REV=${1:-}
 #  `git grep <rév>` préfixe chaque ligne par « <rév>: » : on le retire pour que
 #  les chemins se lisent de la même façon dans les deux modes.
-lignes=$(git grep -nIE "StrictHostKeyChecking|id_ed25519_bascule|^[[:space:]]*sur\\(\\)|$MOTIF_ADRESSE" ${REV:+"$REV"} \
+lignes=$(git grep -nIE "StrictHostKeyChecking|id_ed25519_bascule|$DEF_SUR|$MOTIF_ADRESSE" ${REV:+"$REV"} \
            -- '*.sh' '*.md' '.githooks/*' 'infra/*' 'scripts/*' | sed "s|^${REV:+$REV:}||")
 ecarts=$(printf '%s\n' "$lignes" | ecarts_ssh)
 lire() { if [ -n "$REV" ]; then git show "$REV:$1" 2>/dev/null; else cat "$1" 2>/dev/null; fi; }
@@ -132,7 +138,7 @@ case "$(lire "$MODULE")" in
   $MODULE : absent ou sans StrictHostKeyChecking=yes — les règles ci-dessus ne mesurent plus rien" ;;
 esac
 #  Cas zéro des règles 4 et 5 : sans leur source, elles seraient vertes sur du vide.
-lire "$MODULE_POSTE" | grep -qE '^[[:space:]]*sur\(\)[[:space:]]*\{' || ecarts="$ecarts
+lire "$MODULE_POSTE" | grep -qE "$DEF_SUR" || ecarts="$ecarts
   $MODULE_POSTE : absent ou sans sur() — la règle 4 ne mesure plus rien"
 [ "$(lire "$TABLE_NOEUDS" | grep -E '^[^#]*ROLE_TABLE=|^PhT-' | grep -cE "$MOTIF_ADRESSE")" -ge 2 ] || ecarts="$ecarts
   $TABLE_NOEUDS : la table des nœuds ne porte plus ses deux adresses — la règle 5 ne mesure plus rien"
