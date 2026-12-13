@@ -17,8 +17,12 @@ import traceback
 from typing import Any
 
 from fastapi import FastAPI, Request
-from fastapi.exception_handlers import http_exception_handler
-from fastapi.exceptions import StarletteHTTPException
+from fastapi.encoders import jsonable_encoder
+from fastapi.exception_handlers import (
+    http_exception_handler,
+    request_validation_exception_handler,
+)
+from fastapi.exceptions import RequestValidationError, StarletteHTTPException
 from fastapi.responses import JSONResponse
 from fastapi.utils import is_body_allowed_for_status_code
 from sqlalchemy.exc import OperationalError
@@ -96,8 +100,45 @@ async def erreur_http(request: Request, exc: StarletteHTTPException):
     )
 
 
+#: Le préfixe que Pydantic pose devant le message d'un `ValueError` levé par un validateur.
+PREFIXE_VALEUR = "Value error, "
+
+
+def erreurs_traduites(erreurs: list[dict], langue_: str) -> list[dict]:
+    """PURE. Les erreurs d'un 422, le message de chaque `ValueError` dans la langue (#3307).
+
+    Seuls les messages des validateurs du code se traduisent — ceux que le catalogue
+    connaît ; ceux de Pydantic (`missing`, `string_too_long`…) passent tels quels.
+    """
+    rendues = []
+    for erreur in erreurs:
+        message = erreur.get("msg")
+        if erreur.get("type") == "value_error" and isinstance(message, str):
+            if message.startswith(PREFIXE_VALEUR):
+                phrase, _ = messages_api.traduire(message.removeprefix(PREFIXE_VALEUR), langue_)
+                erreur = {**erreur, "msg": PREFIXE_VALEUR + phrase}
+        rendues.append(erreur)
+    return rendues
+
+
+async def erreur_validation(request: Request, exc: RequestValidationError):
+    """Un refus de validation (422), ses messages dans la langue de la réponse (#3307).
+
+    En français, c'est le gestionnaire de FastAPI, à l'octet ; ailleurs, la même forme
+    (`{"detail": [...]}`), chaque message de validateur traduit.
+    """
+    langue_ = langue.langue_de_la_requete(request)
+    if langue_ == langue.LANGUE_PAR_DEFAUT:
+        return await request_validation_exception_handler(request, exc)
+    return JSONResponse(
+        status_code=422,
+        content={"detail": jsonable_encoder(erreurs_traduites(list(exc.errors()), langue_))},
+    )
+
+
 def installer(app: FastAPI) -> None:
-    """Branche les trois gestionnaires sur `app`."""
+    """Branche les gestionnaires sur `app`."""
     app.add_exception_handler(StarletteHTTPException, erreur_http)
+    app.add_exception_handler(RequestValidationError, erreur_validation)
     app.add_exception_handler(OperationalError, erreur_de_base)
     app.add_exception_handler(Exception, erreur_non_geree)

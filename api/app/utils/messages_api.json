@@ -1313,6 +1313,14 @@
       "fr": "Un avis « Mauvais » doit être justifié par un commentaire",
       "en": "A “Poor” review must be explained with a comment"
     },
+    "indiquez_l_etat_de_l_intervention": {
+      "fr": "Indiquez l'état de l'intervention",
+      "en": "Say how the job went"
+    },
+    "la_note_doit_etre_entre_1_et_5": {
+      "fr": "La note doit être entre 1 et 5",
+      "en": "The rating must be between 1 and 5"
+    },
     "un_batiment_existant_ou_un_nouveau_l_un": {
       "fr": "Un bâtiment existant ou un nouveau : l'un ou l'autre.",
       "en": "An existing block or a new one: one or the other."

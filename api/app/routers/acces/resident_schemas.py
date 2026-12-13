@@ -64,7 +64,7 @@ class DeclarerBadgeBody(BaseModel):
         #  Cherché dans `TYPES_ACCES`, jamais comparé à des chaînes écrites ici : une
         #  seconde liste des types connus diverge au troisième accès.
         if v not in TYPES_ACCES:
-            raise ValueError("Type invalide : " + " ou ".join(TYPES_ACCES))
+            raise ValueError(f"Type invalide : {' ou '.join(TYPES_ACCES)}")
         return v
 
 
