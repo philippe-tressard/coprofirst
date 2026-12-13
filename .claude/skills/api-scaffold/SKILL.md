@@ -213,6 +213,8 @@ ne charge pas.
 - `__tablename__` = snake_case français ; champs en français snake_case
 - Timestamps : suffixe `_le` → `cree_le`, `mis_a_jour_le`
 - FK : `{modele}_id = Field(default=None, foreign_key="table.id")`
+  — et `index=True` si la colonne se filtre : PostgreSQL n'indexe pas une clé étrangère seul
+  (🔒 `test_index_cles_etrangeres.py`, `PLAFOND` décroissant, #3430)
 - Enums : `class MonEnum(str, Enum)` → slugs français lowercase. Une colonne d'état
   (`statut`, `etat`, `statut_*`) en texte déclare ses valeurs, lues dans le code, dans
   `VALEURS_ADMISES` ; les états au vocabulaire en commentaire sont figés (`ETATS_LIBRES`,

@@ -107,6 +107,9 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   près (`aides_empreintes.empreinte_normalisee`), même dans un seul module, dès trois
   instructions ou `NOEUDS_MIN` nœuds, échouent — un jumeau voulu se déclare dans
   `COPIES_ADMISES` avec sa raison (#3435).
+- **Une clé étrangère filtrée porte un index** (#3430) : `test_index_cles_etrangeres.py` — `INDEXEES`
+  aux modèles, `PLAFOND` décroissant des clés sans index, et une base d'avant 0361 migrée reçoit
+  exactement les index des modèles (deux sens).
 - **Juger un fichier servi coûte un nombre fixe de requêtes** (#3429) : `test_requetes_fichier_servi.py`
   — le même compte quand `PORTEURS` triple, sous `PLAFOND` ; les citations de toutes les tables en
   une requête (`visibility/fichiers._citations`), la première ligne lisible arrête.
