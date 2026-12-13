@@ -44,6 +44,7 @@ from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.messages_api import texte
 from app.utils.pourcentages import part_en_pourcent
 from app.utils.roles_libelles import libelle_role, libelle_statut
+from app.utils.comptes import comptes_ouverts
 
 
 @dataclass(frozen=True)
@@ -110,11 +111,7 @@ def adoption(
 ) -> dict:
     """Le taux d'adoption sur la fenêtre, et sa ventilation — sans les comptes `exclus`,
     ses libellés dans la `langue` du lecteur (#3392)."""
-    ouverts = [
-        c
-        for c in session.exec(select(Utilisateur).where(Utilisateur.actif == True)).all()  # noqa: E712
-        if c.id not in exclus
-    ]
+    ouverts = [c for c in comptes_ouverts(session) if c.id not in exclus]
     mesures = [c for c in ouverts if not c.opt_out_telemetrie]
     actifs = _venus(session, fenetre)
     batiments = {b.id: b for b in session.exec(select(Batiment)).all()}

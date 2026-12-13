@@ -18,9 +18,19 @@ serait tirer au sort.
 
 from __future__ import annotations
 
+from sqlalchemy import func
 from sqlmodel import Session, select
 
 from app.models.core import Ticket
+
+
+def affaire_du_numero(session: Session, numero: str) -> Ticket | None:
+    """L'affaire qui porte ce numéro, casse ignorée (#3432).
+
+    Un client de messagerie peut remettre le sujet en capitales : le numéro y perd sa
+    forme, pas son sens. Écrite trois fois avant le 13/12/2026.
+    """
+    return session.exec(select(Ticket).where(func.lower(Ticket.numero) == numero.lower())).first()
 
 
 def a_une_faute_pres(a: str, b: str) -> bool:

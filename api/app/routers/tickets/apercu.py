@@ -49,11 +49,11 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.auth.deps import get_current_user, peut_commenter
 from app.database import get_session
-from app.models.core import Ticket, TicketEvolution, Utilisateur
+from app.models.core import Ticket, Utilisateur
 from app.utils.copie_auteur import adresse_copie, objet_de, repartir_copie
 from app.utils.apercu_diffusion import (
     ApercuCanal,
@@ -74,6 +74,7 @@ from app.utils.nature_affaire import est_actualite, statut_pour
 from app.utils.perimetres import perimetre_cible_json
 from app.utils.recuperer import ou_404
 from app.utils.visibility import contenu_hors_du_groupe, reservee_au_conseil
+from app.utils.evolutions import fil_de
 
 router = APIRouter()
 
@@ -185,11 +186,7 @@ def apercu_diffusion(
             raise HTTPException(403, "Accès refusé")
         #  L'historique part AVEC le message, et c'est précisément ce que
         #  personne ne relit avant d'envoyer.
-        evolutions = session.exec(
-            select(TicketEvolution)
-            .where(TicketEvolution.ticket_id == ticket.id)
-            .order_by(TicketEvolution.cree_le)
-        ).all()
+        evolutions = fil_de(session, ticket.id)
     else:
         ticket = _ticket_previsionnel(brouillon, user)
 

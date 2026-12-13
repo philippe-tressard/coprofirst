@@ -22,7 +22,7 @@ from app.schemas import DelegationAidant, UserRead
 from app.utils.batiments import libelle_batiment
 from app.utils.langue import langue_effective
 from app.utils.logement import libelle_logement
-from app.utils.lots_rattaches import lots_de
+from app.utils.lots_rattaches import lots_du_compte
 from app.utils.messages_api import traduire
 from app.utils.noms import nom_affiche
 
@@ -72,7 +72,9 @@ def construire_user_read(
         lecture.communaute_motif_refus = traduire(lecture.communaute_motif_refus, langue)[0]
     #  Le logement, nommé par le serveur pour le site ET l'app iOS (#2500).
     lecture.libelle_logement = (
-        libelle_logement(lots_de(session, user), batiment_nom or "", user.etage, langue=langue)
+        libelle_logement(
+            lots_du_compte(session, user.id), batiment_nom or "", user.etage, langue=langue
+        )
         or None
     )
     return lecture

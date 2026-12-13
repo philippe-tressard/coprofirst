@@ -54,6 +54,7 @@ from app.utils.lecture_pastille.objets import lecture_du_ciblage
 from app.utils.recuperer import ou_404
 from app.utils.pourcentages import part_en_pourcent
 from app.utils.cloche import sonner
+from app.utils.comptes import comptes_ouverts
 
 router = APIRouter(prefix="/sondages", tags=["sondages"])
 
@@ -266,8 +267,7 @@ def create_sondage(
     #  la main les deux filtres de ciblage — une seconde écriture de la règle
     #  d'accès, qui ne connaissait donc ni les périmètres transverses ni le CS.
     #  `sondage_accessible` est désormais la seule à en décider.
-    q = select(Utilisateur).where(Utilisateur.actif == True, Utilisateur.id != user.id)  # noqa: E712
-    residents = session.exec(q).all()
+    residents = comptes_ouverts(session, sauf=user.id)
     for r in residents:
         if not sondage_accessible(s, r):
             continue

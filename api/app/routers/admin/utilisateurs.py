@@ -22,7 +22,12 @@ from app.models.core import (
     Utilisateur,
 )
 from app.schemas import UserRead
-from app.utils.comptes import DESACTIVATION, condition_hors_comptes_techniques, marquer_decide
+from app.utils.comptes import (
+    DESACTIVATION,
+    condition_hors_comptes_techniques,
+    marquer_decide,
+    comptes_ouverts,
+)
 from app.utils.porteurs_acces import ids_detenteurs
 from app.utils.etiquettes_compte import etiquettes
 from app.models.copropriete import Lot
@@ -192,12 +197,7 @@ def _exiger_un_autre_titulaire(
     nom = valeur(role)
     if nom not in ROLES_JAMAIS_VACANTS:
         return
-    autres = session.exec(
-        select(Utilisateur).where(
-            Utilisateur.actif == True,  # noqa: E712
-            Utilisateur.id != cible.id,
-        )
-    ).all()
+    autres = comptes_ouverts(session, sauf=cible.id)
     if not any(u.has_role(nom) for u in autres):
         raise HTTPException(
             400,

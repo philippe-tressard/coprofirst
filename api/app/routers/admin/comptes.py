@@ -29,6 +29,7 @@ from app.utils.noms import nom_affiche
 from app.utils.recuperer import ou_404
 from app.utils.cloche import sonner_systeme
 from app.utils.journal_securite import journaliser_securite
+from app.utils.lots_rattaches import lien_compte_lot, liens_actifs_de
 
 router = APIRouter()
 
@@ -195,15 +196,9 @@ def traiter_compte(
                 aide_result["aide_trouve"] = True
                 aide_result["aide_nom"] = nom_affiche(aide.prenom, aide.nom)
                 # Copier les lots
-                aide_lots = session.exec(
-                    select(UserLot).where(UserLot.user_id == aide.id, UserLot.actif == True)  # noqa: E712
-                ).all()
+                aide_lots = liens_actifs_de(session, aide.id)
                 for ul in aide_lots:
-                    exists = session.exec(
-                        select(UserLot).where(
-                            UserLot.user_id == user.id, UserLot.lot_id == ul.lot_id
-                        )
-                    ).first()
+                    exists = lien_compte_lot(session, user.id, ul.lot_id)
                     if not exists:
                         session.add(
                             UserLot(
