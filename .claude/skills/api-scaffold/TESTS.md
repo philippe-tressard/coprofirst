@@ -118,6 +118,12 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   une exception se déclare avec sa raison (`MORTS_ADMIS`, `LUS_PAR_LES_TESTS`), vérifiée dans
   les deux sens.
 - Un contrôle front « une notion, une source » s'écrit sur `front/scripts/lib-source-unique.mjs`
-  (cas zéro, témoin, exceptions déclarées) (#779).
+  (cas zéro, témoin, exceptions déclarées, une racine vide = INCONNU) (#779, #3449).
+- Tout `check-*.mjs` du front (`npm run lint:ci`, #3448 #3452) : lancé par une étape vivante de
+  `ci.yml` (`npm run <nom>`) ; son `--selftest`, sur `lib-autotest.mjs`, prouve un refus et
+  une acceptation, et s'enchaîne dans le script npm — ou il se déclare dans
+  `check-ci-complete.regles.mjs` (`SANS_EPREUVE`, une dette qui ne fait que baisser). Un
+  contrôle qui parcourt ses fichiers lui-même a un plancher (`plancherAtteint`) :
+  `npm run lint:sources-vides` le rejoue sur un `src/` vide et refuse qu'il conclue (#3449).
 - Un test sauté sur le poste (`@besoin_weasyprint`) est NOMMÉ par le rejeu (#1734) : seule la
   CI de la PR le joue.
