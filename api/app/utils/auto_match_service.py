@@ -30,8 +30,7 @@ from app.utils.rapprochement_noms import (
     _split_name_candidates,
     _user_keys,
 )
-from app.utils.lots_rattaches import lien_compte_lot
-from app.utils.lots_rattaches import liens_actifs_de
+from app.utils.lots_rattaches import lien_compte_lot, liens_actifs_de
 
 
 def _statut_to_type_lien(statut) -> str:

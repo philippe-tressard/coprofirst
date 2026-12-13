@@ -22,7 +22,12 @@ from app.models.core import (
     Utilisateur,
 )
 from app.schemas import UserRead
-from app.utils.comptes import DESACTIVATION, condition_hors_comptes_techniques, marquer_decide
+from app.utils.comptes import (
+    DESACTIVATION,
+    condition_hors_comptes_techniques,
+    marquer_decide,
+    comptes_ouverts,
+)
 from app.utils.porteurs_acces import ids_detenteurs
 from app.utils.etiquettes_compte import etiquettes
 from app.models.copropriete import Lot
@@ -50,7 +55,6 @@ from app.utils.gestes_roles import (
 )
 from app.utils.roles_du_statut import changer_statut
 from app.utils.langue import LANGUE_PAR_DEFAUT
-from app.utils.comptes import comptes_ouverts
 
 router = APIRouter()
 

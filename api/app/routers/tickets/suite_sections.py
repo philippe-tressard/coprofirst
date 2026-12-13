@@ -31,7 +31,7 @@ from app.auth.deps import est_moderateur
 from app.models.core import STATUTS_TICKET_CLOS, Ticket, TicketEvolution, Utilisateur
 from app.utils import horloge
 from app.utils.etat_affaire import libelle_etat
-from app.utils.evolutions import exiger_saisie_valide
+from app.utils.evolutions import exiger_saisie_valide, fil_de
 from app.utils.intervenant import appliquer_intervenant
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.messages_api import formuler
@@ -50,7 +50,6 @@ from app.utils.suivi_fil import (
 from app.utils.visibility import destinataires_par_defaut, trace_droits, trace_lecture_par_defaut
 
 from app.utils.alerte_actualite import sonner_l_alerte
-from app.utils.evolutions import fil_de
 
 from .actualite import appliquer_acces
 from .commun import appliquer_options

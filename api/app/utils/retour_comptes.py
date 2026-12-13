@@ -44,13 +44,12 @@ from sqlmodel import Session, select
 from app.models.core import Utilisateur
 from app.models.telemetrie import DerniereVisite, TelemetryEvent
 from app.utils import horloge
-from app.utils.comptes import valide_le
+from app.utils.comptes import valide_le, comptes_ouverts
 from app.utils.noms import nom_affiche
 from app.utils.pourcentages import part_en_pourcent
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.messages_api import formuler
 from app.utils.roles_libelles import libelle_statut
-from app.utils.comptes import comptes_ouverts
 
 #: Les seuils de dormance, en jours, du plus court au plus long.
 SEUILS_DORMANCE = (60, 90)
