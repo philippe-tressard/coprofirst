@@ -240,6 +240,9 @@ export const ADMIN_3: Record<string, string> = {
 	'dernière exécution réelle': 'last actual run',
 	'destinataire@example.com': 'recipient@example.com',
 	'en cours': 'ongoing',
+	//  Un envoi en cours d'exécution (#3333, tranché le 13/12/2026) ; une affaire « En cours »
+	//  se dit « In progress » (`commun`).
+	'en cours|envoi': 'Running',
 	'entre les deux nœuds de la référence tourne à 02 h, et la':
 		'between the two nodes of the reference installation runs at 02:00, and the',
 	envoyé: 'sent',
