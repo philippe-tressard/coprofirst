@@ -92,3 +92,29 @@ def test_le_fil_sert_l_echeance_et_la_fin():
         ]
         is None
     )
+
+
+@pytest.mark.parametrize(
+    ("debut", "fin", "libelle"),
+    [
+        (datetime(2026, 11, 17, 9), None, "D-8"),
+        (datetime(2026, 11, 10, 9), None, "D-1"),
+        (datetime(2026, 11, 9, 15), None, "Today"),
+        (datetime(2026, 11, 7, 9), datetime(2026, 11, 9, 17), "In progress"),
+        (datetime(2026, 11, 8, 9), None, "Past"),
+    ],
+)
+def test_le_libelle_se_dit_dans_la_langue_du_lecteur(debut, fin, libelle):
+    """#3389 : l'échéance servie en français au lecteur anglais. Forme COMPACTE de
+    « J-8 » (« D-8 ») : la vignette est en `nowrap` dans une gouttière à sa mesure."""
+    rendu = echeance(_affaire(debut, fin), aujourd_hui=JOUR, langue="en")
+    assert rendu["libelle"] == libelle
+    francais = echeance(_affaire(debut, fin), aujourd_hui=JOUR, langue="fr")
+    assert {k: v for k, v in rendu.items() if k != "libelle"} == {
+        k: v for k, v in francais.items() if k != "libelle"
+    }, "seul le libellé dépend de la langue"
+
+
+def test_une_affaire_close_n_a_de_libelle_dans_aucune_langue():
+    close = _affaire(datetime(2026, 11, 17, 9), statut="résolu")
+    assert echeance(close, aujourd_hui=JOUR, langue="en")["libelle"] is None

@@ -22,6 +22,14 @@ valeurs typées (`debut`, `fin`) que chaque client rend avec son formateur.
 
 Une affaire close ne compte plus : « J-3 » sur une intervention annulée
 annoncerait ce qui n'aura pas lieu. La date reste, elle dit quand c'était prévu.
+
+## Dans la langue du lecteur (#3389)
+
+Le libellé se dit dans la langue de la requête (`langue_de_la_requete`), par la table
+`textes` du catalogue (`messages_api`) : « D-8 », « Today », « In progress », « Past ».
+La forme anglaise de « J-8 » reste COMPACTE — la vignette est en `nowrap` dans une
+gouttière dimensionnée par son contenu (arbitrage du lot, 13/12/2026). Il servait le
+français à tous, la traduction existant déjà.
 """
 
 from __future__ import annotations
@@ -31,9 +39,12 @@ from typing import Any, Optional
 
 from app.utils import horloge
 from app.utils.etat_affaire import affaire_close
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.messages_api import texte
 
-#: Le libellé d'un état qui n'a pas de nombre à dire.
+#: Le libellé de chaque état, en français — `a_venir` est un gabarit (« J-{jours} »).
 LIBELLES_ETAT: dict[str, Optional[str]] = {
+    "a_venir": "J-{jours}",
     "jour_j": "Jour J",
     "en_cours": "En cours",
     "passee": "Passé",
@@ -41,8 +52,12 @@ LIBELLES_ETAT: dict[str, Optional[str]] = {
 }
 
 
-def echeance(ticket: Any, *, aujourd_hui: Optional[date] = None) -> Optional[dict]:
+def echeance(
+    ticket: Any, *, aujourd_hui: Optional[date] = None, langue: str = LANGUE_PAR_DEFAUT
+) -> Optional[dict]:
     """L'échéance d'une affaire DATÉE, ou `None` si elle n'a pas de date.
+
+    `langue` : celle du lecteur, où se dit le libellé (#3389).
 
     `jours` : jours civils jusqu'au début (négatif une fois le début passé).
     `plusieurs_jours` : la fin tombe un autre jour que le début — le client
@@ -68,7 +83,8 @@ def echeance(ticket: Any, *, aujourd_hui: Optional[date] = None) -> Optional[dic
     else:
         etat = "passee"
 
-    libelle = f"J-{jours}" if etat == "a_venir" else LIBELLES_ETAT[etat]
+    gabarit = LIBELLES_ETAT[etat]
+    libelle = texte(gabarit, langue).format(jours=jours) if gabarit else None
     return {
         "etat": etat,
         "jours": jours,

@@ -12,6 +12,7 @@ from typing import Optional
 from pydantic import BaseModel, Field, computed_field
 
 from app.models.points_conseil import IdentitePresent
+from app.schemas_libelles_langue import LibellesDansLaLangue
 from app.schemas_nom_servi import NomServi
 from app.utils.etat_affaire import libelle_etat
 
@@ -79,7 +80,7 @@ class PresentRead(IdentitePresent, NomServi):
         from_attributes = True
 
 
-class CrRead(BaseModel):
+class CrRead(LibellesDansLaLangue, BaseModel):
     ticket_id: int
     contenu: str
     brouillon: bool
@@ -91,7 +92,7 @@ class CrRead(BaseModel):
     @property
     def etat_cible_libelle(self) -> str:
         """L'état décidé, en clair — vide sans état à la validation (#2633)."""
-        return libelle_etat(self.etat_cible)
+        return libelle_etat(self.etat_cible, self._langue)
 
     class Config:
         from_attributes = True
