@@ -162,7 +162,12 @@ async def expedier(session: Session, point: PointConseil) -> int:
     from app.utils.email import send_email_group
 
     #  Le PDF, la base et le dépôt hors de la boucle (#3481) : seul l'envoi s'y attend.
-    expedition = await run_in_threadpool(_preparer_expedition, session, point)
+    try:
+        expedition = await run_in_threadpool(_preparer_expedition, session, point)
+    except Exception:
+        #  Après le PDF rangé (destinataires, compte rendu) : la validation reste acquise.
+        logger.exception("points conseil : envoi du PDF non préparé")
+        return 0
     if expedition is None:
         return 0
     point_id, piece, a, copie, contexte = expedition

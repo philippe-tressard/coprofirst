@@ -80,7 +80,7 @@ def test_une_inscription_au_registre_ne_lit_pas_la_base_sur_la_boucle(monkeypatc
 
 
 def test_un_point_du_conseil_ne_lit_pas_la_base_sur_la_boucle(moteur, monkeypatch):
-    """Terminer, valider par les liens, expédier le PDF : la base dans le pool de fils."""
+    """Terminer, renvoyer, valider par les liens, expédier le PDF : la base dans le pool."""
     from app.models.core import RoleUtilisateur
     from tests.aides_http import client_http
     from tests.aides_points_conseil import intercepter_envois, liens, point_termine
@@ -89,7 +89,10 @@ def test_un_point_du_conseil_ne_lit_pas_la_base_sur_la_boucle(moteur, monkeypatc
     cs, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
     anonyme, _ = client_http(moteur, None)
     with sql_sur_la_boucle() as vues:
-        point_termine(moteur, cs)
+        point, _, _ = point_termine(moteur, cs)
+        envois.clear()
+        #  « Renvoyer » refait les liens : on valide par les neufs.
+        assert cs.post(f"/points-conseil/{point}/renvoyer").json()["envoyes"] == 2
         for jeton in liens(envois):
             assert anonyme.post(f"/points-conseil/lien/{jeton}/valider").status_code == 200
     assert "point_conseil_valide" in {e["code"] for e in envois}, "rien n'a été expédié"
