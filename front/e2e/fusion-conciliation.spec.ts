@@ -14,6 +14,7 @@
  *  - une option indisponible dit pourquoi, et ne se choisit pas.
  */
 import type { Page } from '@playwright/test';
+import type { OptionConciliation } from '../src/lib/api/affaires-liees';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
 
 const NOMS = ['Résident Un', 'Résident Deux'];
@@ -79,7 +80,7 @@ const VERDICT_60 = {
 				absorbee: 'Bât. 2',
 			},
 		],
-		options: [
+		options: <OptionConciliation[]>[
 			{
 				...OPTION_VIDE,
 				code: 'inverser',

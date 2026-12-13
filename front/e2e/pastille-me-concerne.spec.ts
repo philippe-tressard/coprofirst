@@ -82,6 +82,8 @@ const element = (id: string, titre: string, me_concerne: boolean | null): FluxIt
 	icon: '',
 	meta: {},
 	me_concerne,
+	//  Le registre est servi (#3169) : la chronologie, ni urgence ni épinglé.
+	registre: 'fil',
 });
 
 test('le fil d’accueil filtre de la même façon', async ({ page }) => {
