@@ -13,11 +13,27 @@ from app.models.points_conseil import VALIDE, PointConseil
 from app.auth.deps import est_moderateur
 from app.utils.dates_fr import date_longue
 from app.utils.liens import lien_element
+from app.utils.messages_api import formuler, formuler_selon_nombre
 from app.utils.lecteurs_du_conseil import lit_les_points_conseil
 from app.utils.points_conseil import nombres_abordees
 
 from .commun import ContexteFlux
 from .schemas import FluxItem
+
+
+def titre_point(debut, langue: str) -> str:
+    """« Point CS / Syndic du 3 décembre 2026 », dans la langue du lecteur (#3392)."""
+    return formuler("Point CS / Syndic du {date}", langue, date=date_longue(debut, langue))
+
+
+def detail_point(n: int, langue: str) -> str:
+    """« Compte rendu validé — 2 affaires abordées. », accordé selon la langue."""
+    return formuler_selon_nombre(
+        "Compte rendu validé — {n} affaire abordée.",
+        "Compte rendu validé — {n} affaires abordées.",
+        n,
+        langue,
+    )
 
 
 def collecter(ctx: ContexteFlux) -> list[FluxItem]:
@@ -40,9 +56,8 @@ def collecter(ctx: ContexteFlux) -> list[FluxItem]:
                 type="point_conseil",
                 date=p.valide_le,
                 cree_le=p.valide_le,
-                titre=f"Point CS / Syndic du {date_longue(p.debut)}",
-                detail=f"Compte rendu validé — {n} affaire{'s' if n > 1 else ''} abordée"
-                f"{'s' if n > 1 else ''}.",
+                titre=titre_point(p.debut, ctx.langue),
+                detail=detail_point(n, ctx.langue),
                 icon="🤝",
                 lien=lien_element("point-cs", p.id) if lien else None,
                 meta={"point_id": p.id},

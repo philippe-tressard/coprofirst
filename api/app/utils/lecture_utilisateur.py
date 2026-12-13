@@ -14,24 +14,37 @@ ajouté à `UserRead`, comme pour `EvolutionRead` dans les publications (#294).
 from __future__ import annotations
 
 
+from fastapi import Request
 from sqlmodel import Session
 
 from app.models.core import Batiment, Utilisateur
 from app.schemas import DelegationAidant, UserRead
 from app.utils.batiments import libelle_batiment
+from app.utils.langue import langue_effective
 from app.utils.logement import libelle_logement
 from app.utils.lots_rattaches import lots_de
 from app.utils.noms import nom_affiche
 
 
-def construire_user_read(user: Utilisateur, session: Session) -> UserRead:
+def construire_user_read(
+    user: Utilisateur, session: Session, request: Request | None = None
+) -> UserRead:
+    """Le compte, tel que son titulaire le lit — ses libellés dans SA langue (#3392).
+
+    La langue est celle du COMPTE lu (`langue_effective`), sinon de l'appareil : à la
+    connexion, aucun compte n'est encore retenu par la requête, et après un changement
+    de langue au profil, la réponse doit déjà parler la nouvelle (`langue_de_la_requete`
+    lirait l'ancienne, retenue à l'authentification). `None` hors requête : le choix du
+    compte, sinon le français.
+    """
     from app.utils.delegations_actives import delegations_de_l_aidant, est_aidant_designe
 
+    langue = langue_effective(user, request.headers.get("accept-language") if request else None)
     batiment_nom = None
     if user.batiment_id:
         bat = session.get(Batiment, user.batiment_id)
         if bat:
-            batiment_nom = libelle_batiment(bat)
+            batiment_nom = libelle_batiment(bat, langue=langue)
     # Charger les délégations actives où l'utilisateur est aidant
     deleg_rows = delegations_de_l_aidant(session, user.id)
     delegations_aidant = []
@@ -54,6 +67,7 @@ def construire_user_read(user: Utilisateur, session: Session) -> UserRead:
     )
     #  Le logement, nommé par le serveur pour le site ET l'app iOS (#2500).
     lecture.libelle_logement = (
-        libelle_logement(lots_de(session, user), batiment_nom or "", user.etage) or None
+        libelle_logement(lots_de(session, user), batiment_nom or "", user.etage, langue=langue)
+        or None
     )
     return lecture

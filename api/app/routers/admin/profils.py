@@ -4,7 +4,7 @@ Extrait de `admin.py` (2057 lignes) le 06/08/2026, sans modification de logique.
 Voir `__init__.py` pour la règle de découpage.
 """
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlmodel import Session, select
 from app.utils.batiments import libelle_batiment_ou
@@ -24,6 +24,7 @@ from app.utils.cloche import sonner_systeme
 from app.utils.roles_du_statut import changer_statut
 from app.utils.annonce_compte import Annonce
 from app.utils.demandes_profil import DemandeModifRead, lire_demande
+from app.utils.langue import langue_de_la_requete
 from app.utils.valeurs import valeur
 
 router = APIRouter()
@@ -60,8 +61,10 @@ class DemandeProfilTraitee(BaseModel):
 def list_demandes_profil(
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Liste toutes les demandes de modification de profil en attente."""
+    langue = langue_de_la_requete(request)
     demandes = session.exec(
         select(DemandeModificationProfil)
         .where(DemandeModificationProfil.statut_demande == StatutDemandeProfil.en_attente)
@@ -70,7 +73,7 @@ def list_demandes_profil(
     result = []
     for d in demandes:
         utilisateur = session.get(Utilisateur, d.utilisateur_id)
-        item = lire_demande(session, d).model_dump()
+        item = lire_demande(session, d, langue=langue).model_dump()
         item["utilisateur_nom"] = (
             nom_affiche(utilisateur.prenom, utilisateur.nom) if utilisateur else "?"
         )
@@ -81,6 +84,7 @@ def list_demandes_profil(
             if utilisateur and utilisateur.batiment_id
             else None,
             None,
+            langue=langue,
         )
         result.append(item)
     return result

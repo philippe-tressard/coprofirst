@@ -17,6 +17,7 @@ from app.models.core import (
 )
 from app.utils.badges_fil import LIBELLES_BADGE_FIL
 from app.utils.liens import lien_element
+from app.utils.messages_api import formuler
 from app.utils.visibility import document_visible
 
 from app.utils.documents import endroit_document, lien_document
@@ -120,7 +121,9 @@ def _collecter_diagnostics(ctx: ContexteFlux) -> list[FluxItem]:
             date=dg.publie_le,
             cree_le=dg.publie_le,
             titre=dg.titre,
-            detail=strip_html(dg.synthese) if dg.synthese else "Nouveau rapport de diagnostic",
+            detail=strip_html(dg.synthese)
+            if dg.synthese
+            else formuler("Nouveau rapport de diagnostic", ctx.langue),
             icon="🧪",
             badges=[LIBELLES_BADGE_FIL["diagnostic"]],
             # Section « Diagnostics et Contrôles Réglementaires » de /residence

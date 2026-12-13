@@ -48,11 +48,14 @@ RACINE = pathlib.Path(__file__).resolve().parents[1] / "app"
 #:
 #: L'arbre syntaxique tranche sans exception à écrire : une docstring est une
 #: `Constant`, jamais une `JoinedStr`.
-_AVANT_INTERPOLATION = "Bât. "
+#:
+#: Depuis #3392, le libellé a deux langues : « Block » s'y cherche aussi — une copie
+#: anglaise divergerait de même. La source compose le préfixe du glossaire
+#: (`f"{prefixe} {numero}"`) : elle n'écrit plus aucun des deux, et n'a plus d'exception.
+_AVANT_INTERPOLATION = ("Bât. ", "Block ")
 
 #: Chemin → raison. Une entrée qui ne sert plus fait ÉCHOUER ce test.
 EXCEPTIONS = {
-    "utils/batiments.py": ("la forme elle-même, et le module qui la rend — c'est la source."),
     "seed/patrimoine.py": (
         "l'arbre des périmètres nomme ses nœuds « Bât. {id} », pas « {numero} ». "
         "La divergence est DÉCLARÉE dans ce fichier depuis sa création et "

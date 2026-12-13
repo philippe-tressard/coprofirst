@@ -17,10 +17,11 @@ from app.models.core import MembreCS, MembreSyndic
 
 from .commun import ContexteFlux
 from .schemas import FluxItem
+from app.utils.messages_api import formuler
 from app.utils.noms import nom_affiche
 
 
-def _carte_membre(ident: str, membre, detail: str, meta: dict) -> FluxItem:
+def _carte_membre(ident: str, membre, meta: dict, *, detail: str) -> FluxItem:
     """Ce que les deux annuaires ont réellement en commun : la carte, pas la donnée.
 
     `meta` reste à l'appelant — un membre du CS a une présidence, un membre du
@@ -59,8 +60,10 @@ def collecter(ctx: ContexteFlux) -> list[FluxItem]:
         _carte_membre(
             f"mcs_{m.id}",
             m,
-            "Nouveau membre du conseil syndical" + (" — Président" if m.est_president else ""),
             {"membre_cs_id": m.id, "est_president": m.est_president},
+            detail=formuler("Nouveau membre du conseil syndical — Président", ctx.langue)
+            if m.est_president
+            else formuler("Nouveau membre du conseil syndical", ctx.langue),
         )
         for m in membres_cs
     ]
@@ -68,8 +71,13 @@ def collecter(ctx: ContexteFlux) -> list[FluxItem]:
         _carte_membre(
             f"msyn_{m.id}",
             m,
-            "Nouveau membre du syndic" + (f" — {m.fonction}" if m.fonction else ""),
             {"membre_syndic_id": m.id, "fonction": m.fonction},
+            #  La fonction est saisie : elle reste dans sa langue.
+            detail=formuler(
+                "Nouveau membre du syndic — {fonction}", ctx.langue, fonction=m.fonction
+            )
+            if m.fonction
+            else formuler("Nouveau membre du syndic", ctx.langue),
         )
         for m in membres_syndic
     ]

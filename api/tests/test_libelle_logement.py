@@ -125,3 +125,30 @@ def test_un_lien_INACTIF_ne_fait_pas_le_logement(session):
 def test_rien_a_dire_rend_None(session):
     user = compte(session, prefixe="logement")
     assert construire_user_read(user, session).libelle_logement is None
+
+
+@pytest.mark.parametrize(
+    "lots,batiment_compte,etage_compte,attendu",
+    [
+        ([_lot(batiment=_BAT_D, type_appartement="T3", etage=2)], "", None, "Block D, T3, 2nd"),
+        ([_lot(batiment=_BAT_D, etage=0)], "", None, "Block D, Ground floor"),
+        ([], "Block C", 2, "Block C — no unit — 2nd"),
+        ([], "", 0, "no unit — Ground floor"),
+        ([], "", None, ""),
+    ],
+    ids=["lot-complet", "rdc", "sans-lot-complet", "sans-lot-rdc", "rien"],
+)
+def test_la_regle_en_anglais(lots, batiment_compte, etage_compte, attendu):
+    """La chaîne ENTIÈRE dans la langue du titulaire (#3392) — jamais « Bât. D, T3, 2nd »."""
+    assert libelle_logement(lots, batiment_compte, etage_compte, langue="en") == attendu
+
+
+def test_la_lecture_suit_la_langue_du_compte(session):
+    """Le choix du compte décide, sans requête : à la connexion, aucun compte n'est encore
+    retenu par la requête ; après un changement au profil, la réponse parle déjà la nouvelle."""
+    bat = _batiment(session, "A")
+    user = compte(session, prefixe="logement", batiment_id=bat.id, etage=0, langue="en")
+    assert (
+        construire_user_read(user, session).libelle_logement == "Block A — no unit — Ground floor"
+    )
+    assert construire_user_read(user, session).batiment_nom == "Block A"

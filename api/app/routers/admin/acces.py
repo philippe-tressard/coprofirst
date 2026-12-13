@@ -76,6 +76,7 @@ class CommandeTraitee(BaseModel):
 def list_commandes_acces(
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Les commandes en attente : la ligne, plus ce qui la rend LISIBLE.
 
@@ -97,7 +98,7 @@ def list_commandes_acces(
         item = cmd.model_dump()
         item["demandeur_nom"] = nom_affiche(demandeur.prenom, demandeur.nom) if demandeur else "?"
         item["lot"] = libelle_lot(lot) if lot else "?"
-        item["batiment"] = libelle_batiment_ou(bat, None)
+        item["batiment"] = libelle_batiment_ou(bat, None, langue=langue_de_la_requete(request))
         result.append(item)
     return result
 
@@ -229,7 +230,7 @@ def audit_user_lots(
                 "lot_type": valeur(lot.type) if lot else "?",
                 #  Le type en clair (#2562) : l'écran d'audit rendait « appartement ».
                 "lot_libelle_type": libelle_type_lot(lot.type, langue) if lot else SANS_TYPE,
-                "batiment": libelle_batiment_ou(bat, "—"),
+                "batiment": libelle_batiment_ou(bat, "—", langue=langue),
                 "type_lien": valeur(ul.type_lien),
             }
         )
@@ -243,6 +244,7 @@ def audit_user_lots(
 def audit_baux_sans_locataire(
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Les baux en cours dont aucun COMPTE n'est rattaché au locataire.
 
@@ -305,7 +307,7 @@ def audit_baux_sans_locataire(
             {
                 "bail_id": bail.id,
                 "lot": libelle_lot(lot) if lot else "?",
-                "batiment": libelle_batiment_ou(bat, "—"),
+                "batiment": libelle_batiment_ou(bat, "—", langue=langue_de_la_requete(request)),
                 "locataire_nom": nom_affiche(bail.locataire_prenom, bail.locataire_nom)
                 if (bail.locataire_nom or bail.locataire_prenom)
                 else "—",

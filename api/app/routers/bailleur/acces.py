@@ -31,13 +31,14 @@ from app.utils.porteurs_acces import acces_de
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
 from app.utils.langue import langue_de_la_requete
+from app.utils.messages_api import texte
 
 
 router = APIRouter()
 
 
 def _lot_info(
-    lot_map: dict, session: Session, lot_id: Optional[int]
+    lot_map: dict, session: Session, lot_id: Optional[int], *, langue: str
 ) -> tuple[Optional[str], Optional[str]]:
     """Le type d'un lot et son libellé « Bât. A — Lot 12 ».
 
@@ -57,7 +58,8 @@ def _lot_info(
         return None, None
     lot_type = valeur(lot.type)
     bat = session.get(Batiment, lot.batiment_id) if lot.batiment_id else None
-    return lot_type, f"{libelle_batiment_ou(bat, 'Sans bâtiment')} — Lot {lot.numero}"
+    batiment = libelle_batiment_ou(bat, texte("Sans bâtiment", langue), langue=langue)
+    return lot_type, f"{batiment} — {texte('Lot', langue)} {lot.numero}"
 
 
 # ── Accès (Vigik / Télécommandes) liés à un bail ────────────────────────────
@@ -96,7 +98,7 @@ _CHAMP_IDS = {"vigik": "vigik_ids", "telecommande": "tc_ids"}
 
 def _sortie(session: Session, lot_map: dict, cle: str, o, *, langue: str, **extra) -> AccesOut:
     """Un badge tel que les écrans du bail le lisent — une écriture pour les deux types."""
-    lot_type, lot_label = _lot_info(lot_map, session, o.lot_id)
+    lot_type, lot_label = _lot_info(lot_map, session, o.lot_id, langue=langue)
     return lire_objet(
         AccesOut,
         o,
@@ -343,7 +345,7 @@ def mon_bail(
         #  🔴 `bail_bat.nom` jusqu'au 02/10/2026 (#1563) : `Batiment` n'a pas de
         #  `nom`, et la route levait dès que le lot du bail avait un bâtiment —
         #  le locataire lisait « Impossible de charger votre bail ».
-        lot_batiment_nom=libelle_batiment_ou(bail_bat, None),
+        lot_batiment_nom=libelle_batiment_ou(bail_bat, None, langue=langue),
         bailleur_nom=bailleur.nom if bailleur else "",
         bailleur_prenom=bailleur.prenom if bailleur else "",
         bailleur_email=bailleur.email if bailleur else None,

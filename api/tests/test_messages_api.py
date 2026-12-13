@@ -385,13 +385,18 @@ def test_chaque_gabarit_formule_est_au_catalogue():
         for noeud in ast.walk(module.arbre):
             if (
                 isinstance(noeud, ast.Call)
-                and getattr(noeud.func, "id", None) == "formuler"
+                and getattr(noeud.func, "id", None) in ("formuler", "formuler_selon_nombre")
                 and noeud.args
                 and isinstance(noeud.args[0], ast.Constant)
             ):
+                #  `formuler_selon_nombre(singulier, pluriel, n, langue, section)` : deux
+                #  gabarits, et la section un cran plus loin (#3392).
+                selon_nombre = noeud.func.id == "formuler_selon_nombre"
+                gabarits = [a.value for a in noeud.args[: 2 if selon_nombre else 1]]
+                rang_section = 4 if selon_nombre else 2
                 section = "courriels"
-                if len(noeud.args) > 2:
-                    section = getattr(noeud.args[2], "value", None)
+                if len(noeud.args) > rang_section:
+                    section = getattr(noeud.args[rang_section], "value", None)
                 for mot in noeud.keywords:
                     if mot.arg == "section":
                         section = getattr(mot.value, "value", None)
@@ -399,7 +404,7 @@ def test_chaque_gabarit_formule_est_au_catalogue():
                 assert section in messages_api.SECTIONS, (
                     f"{module.rel}:{noeud.lineno} : section de `formuler` illisible"
                 )
-                appeles.add((section, noeud.args[0].value))
+                appeles.update((section, gabarit) for gabarit in gabarits)
     assert len(appeles) >= 10, f"relevé trop maigre : {sorted(appeles)}"
     manquants = sorted(
         (section, gabarit)
