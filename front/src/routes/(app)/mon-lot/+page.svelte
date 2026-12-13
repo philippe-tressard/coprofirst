@@ -436,7 +436,8 @@
 		color: var(--color-text-muted);
 		margin-top: 0.5rem;
 	}
-	.aide-rattachement a {
+	/*  Le lien est rendu par PhraseBalisee (#3422) : le style l'atteint par :global. */
+	.aide-rattachement :global(a) {
 		color: var(--color-primary);
 	}
 	/*  🔴 DIX règles orphelines ont été retirées d'ici le 06/09/2026 (#806), et la

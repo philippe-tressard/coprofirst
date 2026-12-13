@@ -103,7 +103,7 @@ export const AFFAIRES: Record<string, string> = {
 	'saisie pour {nom}': 'entered for {nom}',
 	'{etat} le {date}': '{etat} on {date}',
 	'La demande': 'The request',
-	'Saisi par {auteur} pour {personne}': 'Entered by {auteur} for {personne}',
+	'Saisi par {saisiPar} pour {personne}': 'Entered by {saisiPar} for {personne}',
 	inconnu: 'unknown',
 	'Envoyé au syndic': 'Sent to the managing agent',
 	'La suite': 'The follow-up',

@@ -222,9 +222,9 @@
 				{#if ticket.saisi_pour_affichage && $estModerateur}
 					<p class="tk-saisi-pour">
 						👤 <PhraseBalisee
-							phrase={$t('Saisi par {auteur} pour {personne}')}
+							phrase={$t('Saisi par {saisiPar} pour {personne}')}
 							gras={{
-								auteur: ticket.auteur_nom ?? $t('inconnu'),
+								saisiPar: ticket.auteur_nom ?? $t('inconnu'),
 								personne: ticket.saisi_pour_affichage,
 							}}
 						/>
