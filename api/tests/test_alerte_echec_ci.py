@@ -9,11 +9,16 @@ ce test tient le BRANCHEMENT :
 - la portée : tout workflow déclenché par un `push` sur `main` ou un `schedule`.
   Un workflow de PR seulement en est exclu, et c'est voulu : son rouge se voit sur
   la PR, là où l'on travaille ;
-- chaque job de la portée : dernier pas `if: failure()` qui lance le script avec
-  `--signaler` (l'avant-dernier devant la marque « arbre jugé vert ») ; le droit
-  `issues: write` déclaré dans le job (les droits d'un workflow restent en lecture,
-  `test_ci_installations_epinglees.py`) ; le script présent sur le runner (un job
-  sans `actions/checkout` en extrait un, au même `if: failure()`).
+- chaque job de la portée : dernier pas `if: failure()` qui appelle l'action
+  composite `.github/actions/alerte-echec` (l'avant-dernier devant la marque « arbre
+  jugé vert ») — une seule écriture du pas, recopié seize fois jusqu'à #3471 ; le
+  droit `issues: write` déclaré dans le job (les droits d'un workflow restent en
+  lecture, `test_ci_installations_epinglees.py`) ; le script ET l'action présents sur
+  le runner (un job sans extraction complète en fait une partielle qui les nomme, au
+  même `if: failure()`) ;
+- l'action elle-même lance le script avec `--signaler` et le jeton du passage, et
+  elle est ESSAYÉE à chaque PR (où le script rend 0 sans rien ouvrir) : le chemin
+  `failure()` ne s'exerce jamais dans une CI verte, l'essai prouve qu'il se résout.
 """
 
 from __future__ import annotations
@@ -26,6 +31,8 @@ from tests.conftest import racine_depot
 RACINE = racine_depot()
 WORKFLOWS = RACINE / ".github" / "workflows"
 SCRIPT = "scripts/ci/signaler_echec_ci.py"
+ACTION = "./.github/actions/alerte-echec"
+FICHIER_ACTION = RACINE / ACTION / "action.yml"
 
 
 def _declencheurs(donnees: dict) -> dict:
@@ -47,16 +54,21 @@ def fautes_du_job(donnees: dict, nom: str, job: dict) -> list[str]:
     if etapes and "arbre-vert-" in str((etapes[-1].get("with") or {}).get("name", "")):
         etapes = etapes[:-1]
     dernier = etapes[-1] if etapes else {}
-    lance = str(dernier.get("run", ""))
-    if "failure()" not in str(dernier.get("if", "")) or not (
-        SCRIPT in lance and "--signaler" in lance
-    ):
-        fautes.append(f"{nom} : le dernier pas n'est pas l'alerte `if: failure()`")
+    if "failure()" not in str(dernier.get("if", "")) or dernier.get("uses") != ACTION:
+        fautes.append(f"{nom} : le dernier pas n'est pas l'alerte `if: failure()` ({ACTION})")
     droits = job.get("permissions") or {}
     if not (isinstance(droits, dict) and droits.get("issues") == "write"):
         fautes.append(f"{nom} : pas de `issues: write` effectif, le ticket ne s'ouvrirait pas")
-    if not any("actions/checkout" in str(e.get("uses", "")) for e in etapes):
+    extractions = [e for e in etapes if "actions/checkout" in str(e.get("uses", ""))]
+    if not extractions:
         fautes.append(f"{nom} : aucun `actions/checkout` — le script n'est pas sur le runner")
+    elif all((e.get("with") or {}).get("sparse-checkout") for e in extractions):
+        nommes = " ".join(str(e["with"]["sparse-checkout"]) for e in extractions)
+        fautes += [
+            f"{nom} : l'extraction partielle ne pose pas `{chemin}` sur le runner"
+            for chemin in (SCRIPT, ACTION[2:])
+            if chemin not in nommes
+        ]
     return fautes
 
 
@@ -90,12 +102,44 @@ def test_le_controle_refuse_un_job_sans_alerte():
     job = {"steps": [{"uses": "actions/checkout@x"}, {"run": "echo"}]}
     assert len(fautes_du_job(sans, "j", job)) == 2
     avec = {
-        "steps": [
-            {"uses": "actions/checkout@x"},
-            {"if": "failure()", "run": f"python3 {SCRIPT} --signaler"},
-        ],
+        "steps": [{"uses": "actions/checkout@x"}, {"if": "failure()", "uses": ACTION}],
         "permissions": {"issues": "write"},
     }
     assert not fautes_du_job(sans, "j", avec)
+    #  #3471 — le pas recopié d'avant l'action composite ne compte plus.
+    recopie = {"if": "failure()", "run": f"python3 {SCRIPT} --signaler"}
+    assert fautes_du_job(sans, "j", {**avec, "steps": [avec["steps"][0], recopie]})
+    #  Une extraction partielle qui oublie l'action laisse l'alerte introuvable.
+    partielle = {
+        "uses": "actions/checkout@x",
+        "if": "failure()",
+        "with": {"sparse-checkout": SCRIPT},
+    }
+    fautes = fautes_du_job(sans, "j", {**avec, "steps": [partielle, avec["steps"][1]]})
+    assert fautes == [
+        "j : l'extraction partielle ne pose pas `.github/actions/alerte-echec` sur le runner"
+    ]
     assert dans_la_portee({"on": {"schedule": [{"cron": "0 1 * * *"}]}})
     assert not dans_la_portee({"on": {"pull_request": {"branches": ["dev"]}}})
+
+
+def test_l_action_lance_le_script_avec_le_jeton_du_passage():
+    action = yaml.safe_load(FICHIER_ACTION.read_text(encoding="utf-8"))
+    assert action["runs"]["using"] == "composite"
+    (etape,) = action["runs"]["steps"]
+    assert SCRIPT in etape["run"] and "--signaler" in etape["run"]
+    assert etape["shell"] == "bash"  # obligatoire dans une action composite
+    assert etape["env"]["GH_TOKEN"] == "${{ github.token }}"
+
+
+def test_l_action_est_essayee_a_chaque_pr():
+    """Le chemin `failure()` ne s'exerce que sur un rouge de `main` : sans cet essai,
+    une action qui ne se résout plus ne se verrait qu'au premier rouge — muet."""
+    donnees = yaml.safe_load((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))
+    essais = [
+        e
+        for job in donnees["jobs"].values()
+        for e in job.get("steps") or []
+        if e.get("uses") == ACTION and e.get("if") == "github.event_name == 'pull_request'"
+    ]
+    assert len(essais) == 1, essais

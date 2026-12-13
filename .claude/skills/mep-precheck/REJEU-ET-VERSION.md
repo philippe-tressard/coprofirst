@@ -67,7 +67,7 @@ Ce que le point 16 ci-dessus ne dit pas, et qui sert quand un rejeu ou un job d�
 
 ### La CI GitHub
 - Un check requis **annulé** par GitHub bloque une PR sans un mot : `bash scripts/ci/relancer-annules.sh <n° de PR>`.
-- **Un rouge de `main` ou d'un passage planifié ouvre un ticket** (#2988, `scripts/ci/signaler_echec_ci.py`) ; fermé à la main, sur le vert revenu.
+- **Un rouge de `main` ou d'un passage planifié ouvre un ticket** (#2988, `scripts/ci/signaler_echec_ci.py`), par le dernier pas de chaque job, l'action composite `.github/actions/alerte-echec` (#3471) ; fermé à la main, sur le vert revenu. Une étape de CI ne se recopie pas : `scripts/ci/etapes_recopiees.py` tient les copies sous un plafond décroissant.
 - **Un arbre déjà jugé vert ne se rejoue pas** (#2632) : le job `arbre` saute un job requis
   quand une exécution précédente le prouve (même workflow, même dépôt, job `success` joué,
   arbre recalculé égal à `HEAD^{tree}`, base d'alors ancêtre de la tête). L'artefact

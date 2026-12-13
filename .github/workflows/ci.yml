@@ -103,14 +103,10 @@ jobs:
 
   # ── Backend: lint Python avec Ruff ───────────────────────────
 
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
+        uses: ./.github/actions/alerte-echec
   lint-backend:
     name: Lint Python (Ruff)
     needs: arbre
@@ -123,6 +119,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      #  L'alerte d'échec ne s'exerce que sur un rouge de `main` : sur une PR, le script
+      #  rend 0 sans rien ouvrir. L'essai prouve à chaque PR que l'action se résout (#3471).
+      - name: L'action d'alerte se résout (essai sur PR)
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/alerte-echec
+
       - name: Installer Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
@@ -130,12 +132,15 @@ jobs:
           #  CELLE-CI (#2951). 🔒 `test_version_python_alignee.py`.
           python-version: "3.12"
 
-      - name: Installer Ruff
-        # ÉPINGLÉ depuis le 24/09/2026 (#1048) : `ruff format --check` compare le
-        # code au style de LA version installée, et Ruff change son style de
-        # formatage chaque année. Non épinglé, le job passerait au rouge un
-        # matin sans qu'un octet du dépôt ait bougé. La version vit dans
-        # `scripts/ci/outils/requirements.txt` (#2962), que Dependabot lit.
+      - name: Installer les outils Python (Ruff, pip-audit, reuse)
+        # UNE installation pour le job (#3471 : elle était jouée trois fois). Chaque
+        # outil est ÉPINGLÉ dans `scripts/ci/outils/requirements.txt` (#2962), que
+        # Dependabot lit : Ruff depuis le 24/09/2026 (#1048) — `ruff format --check`
+        # compare au style de LA version installée, qui change chaque année ;
+        # pip-audit depuis le 02/10/2026 (#1584) — le verdict dépendait du jour où
+        # l'outil se résolvait, et le monter est un lot qui relit le rapport de
+        # `check_audit_python.py` ; reuse (#1543) — `reuse lint --json` suit sa version.
+        # 🔒 `test_ci_installations_epinglees.py` refuse un `pip install` non épinglé.
         run: pip install -r scripts/ci/outils/requirements.txt
 
       # 🔴 PREMIÈRE MESURE DES DÉPENDANCES PYTHON (#537, 20/08/2026).
@@ -147,14 +152,6 @@ jobs:
       #
       # ⚠️ Un audit qui ne peut pas s'exécuter rend INCONNU et sort en 2 — jamais
       # OK. C'est exactement le défaut que ce ticket corrigeait.
-      - name: Installer pip-audit
-        # ÉPINGLÉ le 02/10/2026 (#1584) : le verdict d'audit dépendait du jour où
-        # l'outil se résolvait. 🔒 `test_ci_installations_epinglees.py` refuse tout
-        # `pip install` non épinglé dans ce fichier. Monter la version = un lot
-        # dédié, qui relit le rapport de `check_audit_python.py`. La version :
-        # `scripts/ci/outils/requirements.txt` (#2962).
-        run: pip install -r scripts/ci/outils/requirements.txt
-
       # La première exécution a trouvé une vulnérabilité RÉELLE : PYSEC-2026-3552
       # sur `cryptography` 49.0.0 — un oracle de Bleichenbacher sur le
       # déchiffrement PKCS#7. Elle est TOLÉRÉE, pas ignorée : `fastapi-mail`
@@ -187,12 +184,8 @@ jobs:
         # dans le PATH d'un poste Windows, et le rejeu local rendait INCONNU —
         # c'est-à-dire ni vert ni rouge, donc un contrôle qu'on ne peut pas
         # relire avant de pousser. Le module, lui, s'appelle partout pareil.
-        #
-        # ÉPINGLÉ le 02/10/2026 (#1543) : l'étape suivante lit `reuse lint --json`,
-        # dont le format suit la version de l'outil (`scripts/ci/outils/requirements.txt`).
-        run: |
-          python -m pip install -r scripts/ci/outils/requirements.txt
-          python -m reuse lint
+        # Installé, épinglé, au début du job (#1543, #3471).
+        run: python -m reuse lint
 
       # `reuse lint` vérifie qu'une licence est DÉCLARÉE pour chaque fichier, pas
       # qu'elle est vraie : les tracés Lucide recopiés passaient sous la licence
@@ -316,14 +309,10 @@ jobs:
         # aussi, chacun lu dans son langage (#3450).
         run: python scripts/ci/clones_python.py
 
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
+        uses: ./.github/actions/alerte-echec
 
 
       #  La marque de l'arbre jugé vert (#2632) : la dernière étape, donc posée
@@ -434,14 +423,10 @@ jobs:
         env:
           SECRET_KEY: "ci-secret-key-placeholder-0123456789abcdef"
 
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
+        uses: ./.github/actions/alerte-echec
 
 
       #  La marque de l'arbre jugé vert (#2632) : la dernière étape, donc posée
@@ -1053,14 +1038,10 @@ jobs:
           done < <(git ls-files -s -- '*.sh' '.githooks/*')
           exit $st
 
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
+        uses: ./.github/actions/alerte-echec
 
 
       #  La marque de l'arbre jugé vert (#2632) : la dernière étape, donc posée
@@ -2920,14 +2901,10 @@ jobs:
         working-directory: front
         run: node scripts/check-section-lue.mjs --selftest
 
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
+        uses: ./.github/actions/alerte-echec
 
 
       #  La marque de l'arbre jugé vert (#2632) : la dernière étape, donc posée
@@ -3173,14 +3150,10 @@ jobs:
   #  requis sauté comme un succès. Toute tranche autre que `success` (rouge,
   #  annulée, sautée) le rend rouge.
 
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
+        uses: ./.github/actions/alerte-echec
   e2e-verdict:
     name: Tests de navigateur (Playwright)
     needs: [arbre, e2e-frontend]
@@ -3216,16 +3189,14 @@ jobs:
         if: failure()
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          sparse-checkout: scripts/ci/signaler_echec_ci.py
+          sparse-checkout: |
+            scripts/ci/signaler_echec_ci.py
+            .github/actions/alerte-echec
           sparse-checkout-cone-mode: false
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
+        uses: ./.github/actions/alerte-echec
 
 
       - name: Marque « arbre jugé vert »
