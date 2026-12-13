@@ -36,13 +36,8 @@ from app.utils.ordre_documents import ordonner
 from app.utils.perimetres import perimetre_badge
 from app.utils.question_reglement.format import TONS_VERDICT, VERDICTS, ton_verdict
 from app.utils.telephones import telephones_de
-from tests.aides_http import base_http, client_http
-
-
-@pytest.fixture(name="moteur")
-def moteur_fixture():
-    with base_http() as moteur:
-        yield moteur
+from tests.aides_http import client_http
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
 # ── L'exercice comptable (`libelleExercice`) ────────────────────────────────

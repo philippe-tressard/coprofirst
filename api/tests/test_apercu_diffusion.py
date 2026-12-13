@@ -43,6 +43,7 @@ import ast
 import re
 from pathlib import Path
 from tests.aides_ast import corps_avec_delegations, corps_de
+from tests.aides_sources import modules_app
 
 _APP = Path(__file__).resolve().parents[1] / "app"
 _EMAIL = _APP / "utils" / "email" / "__init__.py"
@@ -173,7 +174,7 @@ def test_l_apercu_et_l_envoi_composent_l_email_au_meme_endroit():
         "`composer_email` lui échapperait, et les deux rendus divergeraient."
     )
     #  Le PAQUET entier : le rendu vit dans `email/rendu.py` depuis le 13/10/2026 (#1902).
-    envoi = "".join(p.read_text(encoding="utf-8") for p in sorted(_EMAIL.parent.glob("*.py")))
+    envoi = "".join(m.source for m in modules_app("utils/email", minimum=3, recursif=False))
     #  🔴 ON SUIT LA DÉLÉGATION (05/09/2026). Ce test exigeait l'appel DANS le
     #  corps de chaque fonction ; le jour où `send_email` et `send_email_group`
     #  ont été factorisées — elles étaient identiques à 68 % —, la composition

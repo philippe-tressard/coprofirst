@@ -15,7 +15,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-import pytest
 
 from app.models.core import RoleUtilisateur
 from app.utils.suivi_affaires.repartition import (
@@ -24,8 +23,9 @@ from app.utils.suivi_affaires.repartition import (
     par_batiment,
     par_categorie,
 )
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
 from tests.aides_suivi import affaire_ouverte
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
 @dataclass
@@ -73,12 +73,6 @@ def test_par_batiment_une_affaire_multi_batiments_compte_dans_chacun():
 
 
 # ── Le mode entretien ───────────────────────────────────────────────────────
-
-
-@pytest.fixture(name="moteur")
-def moteur_fixture():
-    with base_http() as moteur:
-        yield moteur
 
 
 def test_le_mode_entretien_ne_lit_que_l_entretien_periodique_non_clos(moteur):

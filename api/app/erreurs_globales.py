@@ -33,7 +33,7 @@ from app.utils import langue, messages_api
 _logger = logging.getLogger("hostachy.api")
 
 
-async def erreur_de_base(request: Request, exc: OperationalError):
+def erreur_de_base(request: Request, exc: OperationalError):
     """Serveur de base injoignable, connexion coupée → 503 avec log structuré.
     Le pool est purgé ici pour que la prochaine requête reparte sur une connexion saine.
     """
@@ -53,13 +53,17 @@ async def erreur_de_base(request: Request, exc: OperationalError):
     )
 
 
-async def erreur_non_geree(request: Request, exc: Exception):
-    """Filet de sécurité : toute exception non gérée → 500 loggué, jamais de crash silencieux."""
+def erreur_non_geree(request: Request, exc: Exception):
+    """Filet de sécurité : toute exception non gérée → 500 loggué, jamais de crash silencieux.
+
+    Synchrone (#3427) : Starlette l'exécute dans son pool de fils, où l'exception en
+    cours n'existe pas — la trace se lit sur `exc`, jamais par `format_exc()`.
+    """
     _logger.error(
         "Exception non gérée sur %s %s :\n%s",
         request.method,
         request.url.path,
-        traceback.format_exc(),
+        "".join(traceback.format_exception(exc)),
     )
     return JSONResponse(
         status_code=500,

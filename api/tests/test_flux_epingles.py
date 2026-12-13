@@ -14,16 +14,11 @@ import pytest
 
 from app.models.core import RoleUtilisateur
 from app.utils.nature_affaire import ACTUALITE
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
 from tests.aides_suivi import affaire_ouverte
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 URL = "/flux/epingles"
-
-
-@pytest.fixture
-def moteur():
-    with base_http() as moteur:
-        yield moteur
 
 
 def test_un_anonyme_est_refuse(moteur):

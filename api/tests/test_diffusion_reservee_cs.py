@@ -16,7 +16,6 @@ VOYAIT l'affaire : son `GET` voisin le faisait.
 from __future__ import annotations
 
 import ast
-import pathlib
 
 import pytest
 from fastapi import BackgroundTasks, HTTPException
@@ -31,6 +30,7 @@ from app.schemas import TicketCreate
 from app.schemas_tickets import TicketEvolutionCreate
 from app.utils.horloge import maintenant
 from tests.aides_base import compte
+from tests.aides_sources import modules_app
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
@@ -131,7 +131,6 @@ def test_on_n_ecrit_pas_sur_une_affaire_qu_on_ne_voit_pas(session, envois):
 #  l'écart : chaque route se relit seule. Toute route qui reçoit un `ticket_id`
 #  doit poser UNE question d'accès — un prédicat, ou une dépendance de rôle.
 
-_TICKETS = pathlib.Path(__file__).resolve().parents[1] / "app" / "routers" / "tickets"
 _CONTROLES = (
     "ticket_visible",
     "peut_commenter",
@@ -162,10 +161,9 @@ def _routes_sans_controle(source: str, fichier: str) -> list[str]:
 
 def test_toute_route_d_une_affaire_controle_l_acces():
     fautes, routes = [], 0
-    for p in sorted(_TICKETS.glob("*.py")):
-        source = p.read_text(encoding="utf-8")
-        routes += source.count("ticket_id: int")
-        fautes += _routes_sans_controle(source, p.name)
+    for m in modules_app("routers/tickets", minimum=8, recursif=False):
+        routes += m.source.count("ticket_id: int")
+        fautes += _routes_sans_controle(m.source, m.chemin.name)
     assert routes >= 6, f"Seulement {routes} route(s) à `ticket_id` relevées — portée cassée."
     assert not fautes, "Route d'affaire sans contrôle d'accès (#1164) :\n  " + "\n  ".join(fautes)
 

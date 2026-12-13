@@ -12,18 +12,15 @@ rôle conseil syndical ou administrateur. L'aidant d'une délégation (lecture s
 
 from __future__ import annotations
 
-from datetime import timedelta
 from itertools import combinations
 
 import pytest
 
 from app.auth.deps import est_moderateur
-from app.models.core import Delegation, StatutDelegation
 from app.models.roles import RoleUtilisateur
 from app.schemas import UserRead
-from app.utils import horloge
 from app.utils.lecture_utilisateur import construire_user_read
-from tests.aides_base import compte
+from tests.aides_base import compte, deleguer
 
 #: Tous les rôles d'un compte, l'opérateur de la plateforme compris (#1750).
 ROLES = [r.value for r in RoleUtilisateur] + ["operateur"]
@@ -62,16 +59,7 @@ def test_l_aidant_garde_ses_propres_roles(session, aidant, mandant, attendu):
     """`/auth/me` d'un aidant : SON compte, jamais celui de la personne aidée."""
     a = compte(session, prefixe="aidant", role=aidant)
     m = compte(session, prefixe="mandant", role=mandant)
-    session.add(
-        Delegation(
-            mandant_id=m.id,
-            aidant_id=a.id,
-            cree_par_id=m.id,
-            statut=StatutDelegation.active,
-            date_debut=horloge.aujourd_hui() - timedelta(days=1),
-        )
-    )
-    session.commit()
+    deleguer(session, m, a)
     lu = construire_user_read(a, session)
     assert lu.delegations_aidant, "la délégation doit être active : sinon le test ne prouve rien"
     assert lu.est_moderateur is attendu is est_moderateur(a)

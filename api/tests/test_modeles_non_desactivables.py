@@ -28,6 +28,7 @@ from app.routers.admin.communications import _modele_lu, update_modele_email
 from app.seed import EMAIL_TEMPLATES
 from app.seed.emails import NON_DESACTIVABLES, est_desactivable
 from app.utils.services import COURRIELS_DE_SECURITE
+from tests.aides_doubles import SessionUnModele
 
 #: Un contexte qui rend chaque courriel de sécurité (`EXPECTED_VARS`).
 CONTEXTES = {
@@ -114,26 +115,6 @@ def test_un_modele_desactivable_decoche_ne_part_pas(session, faux_smtp):
     assert faux_smtp == []
 
 
-class _Session:
-    """Une session qui rend LE modèle, et compte ce qui a été enregistré."""
-
-    def __init__(self, modele):
-        self._modele = modele
-        self.commits = 0
-
-    def get(self, _classe, _id):
-        return self._modele
-
-    def add(self, _objet):
-        pass
-
-    def commit(self):
-        self.commits += 1
-
-    def refresh(self, _objet):
-        pass
-
-
 class _Admin:
     id = 42
 
@@ -148,7 +129,7 @@ def _ligne(code: str) -> ModeleEmail:
 
 @pytest.mark.parametrize("code", sorted(NON_DESACTIVABLES))
 def test_decocher_un_modele_non_desactivable_est_refuse(code):
-    session = _Session(_ligne(code))
+    session = SessionUnModele(_ligne(code))
     with pytest.raises(HTTPException) as refus:
         update_modele_email(1, {"actif": False}, session, _Admin())
     assert refus.value.status_code == 422
@@ -157,13 +138,13 @@ def test_decocher_un_modele_non_desactivable_est_refuse(code):
 
 def test_le_reste_d_un_modele_non_desactivable_se_modifie():
     """Le refus ne vise que la case : le sujet se corrige comme ailleurs."""
-    session = _Session(_ligne("reinitialisation_mdp"))
+    session = SessionUnModele(_ligne("reinitialisation_mdp"))
     update_modele_email(1, {"sujet": "Nouveau sujet", "actif": True}, session, _Admin())
     assert session.commits == 1
 
 
 def test_decocher_un_modele_desactivable_reste_permis():
-    session = _Session(_ligne("compte_active"))
+    session = SessionUnModele(_ligne("compte_active"))
     lu = update_modele_email(1, {"actif": False}, session, _Admin())
     assert lu["actif"] is False and session.commits == 1
 

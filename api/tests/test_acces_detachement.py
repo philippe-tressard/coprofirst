@@ -20,12 +20,11 @@ from __future__ import annotations
 
 import pytest
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session
 
 from app.models.core import StatutImport
 from app.utils.acces_detachement import detacher_acces
 from tests.aides_badges import TYPES, _badge, _compte, _ligne, _lot
-from tests.aides_base import moteur_de_test
+from tests.aides_base import session_fk_fixture  # noqa: F401 — la fixture `session_fk`
 
 
 def _lier(session, type_acces, ligne, badge) -> None:
@@ -108,13 +107,6 @@ def test_la_ligne_d_un_autre_badge_n_est_pas_touchee(session, type_acces):
 
 
 # ── L'ordre des DELETE, sous clés étrangères actives ────────────────────────
-
-
-@pytest.fixture()
-def session_fk():
-    """La règle de l'APPLICATION : clés étrangères actives, comme en production."""
-    with Session(moteur_de_test(cles_etrangeres=True)) as s:
-        yield s
 
 
 def _badge_et_ligne(session, type_acces):

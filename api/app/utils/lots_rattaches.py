@@ -22,12 +22,18 @@ from sqlmodel import Session, select
 from app.models.core import Lot, UserLot, Utilisateur
 
 
-def rattachements_actifs(session: Session, user: Utilisateur) -> list[tuple[Lot, UserLot]]:
-    """Chaque lot rattaché à ce compte par un lien actif, avec ce lien — un lot une fois."""
+def rattachements_du_compte(session: Session, user_id: int) -> list[tuple[Lot, UserLot]]:
+    """Chaque lot rattaché à ce compte par un lien actif, avec ce lien — un lot une fois,
+    rangés par lot.
+
+    Par IDENTIFIANT (#3428) : quatre modules qui n'avaient que `user_id` avaient
+    réécrit la jointure sans tri ni dédoublonnage — `user_lot` n'a pas de contrainte
+    d'unicité sur (compte, lot), et un lien en double s'y lisait deux fois.
+    """
     lignes = session.exec(
         select(Lot, UserLot)
         .join(UserLot, UserLot.lot_id == Lot.id)
-        .where(UserLot.user_id == user.id, UserLot.actif == True)  # noqa: E712
+        .where(UserLot.user_id == user_id, UserLot.actif == True)  # noqa: E712
         .order_by(Lot.id)
     ).all()
     par_lot: dict[int, tuple[Lot, UserLot]] = {}
@@ -36,6 +42,16 @@ def rattachements_actifs(session: Session, user: Utilisateur) -> list[tuple[Lot,
     return list(par_lot.values())
 
 
-def lots_de(session: Session, user: Utilisateur) -> list[Lot]:
+def lots_du_compte(session: Session, user_id: int) -> list[Lot]:
     """Les lots activement rattachés à ce compte — vide s'il n'en a aucun, quel que soit son rôle."""
-    return [lot for lot, _ in rattachements_actifs(session, user)]
+    return [lot for lot, _ in rattachements_du_compte(session, user_id)]
+
+
+def rattachements_actifs(session: Session, user: Utilisateur) -> list[tuple[Lot, UserLot]]:
+    """`rattachements_du_compte` pour un compte chargé."""
+    return rattachements_du_compte(session, user.id)
+
+
+def lots_de(session: Session, user: Utilisateur) -> list[Lot]:
+    """`lots_du_compte` pour un compte chargé."""
+    return lots_du_compte(session, user.id)

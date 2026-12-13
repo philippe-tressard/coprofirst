@@ -20,16 +20,10 @@ from app.registre import signature
 from app.registre.modeles import DecisionRegistre, EtatInscription
 from app.utils import installation
 from tests.aides_http import base_http, client_http
-from tests.aides_registre import installation_branchee, modifier_inscrite
+from tests.aides_registre import modifier_inscrite
+from tests.aides_registre import registre_et_replique_fixture  # noqa: F401 — la fixture `registre`
 
 CONTACT = Contact(prenom="Alix", nom="Durand", courriel="alix@example.org")
-
-
-@pytest.fixture
-def registre(monkeypatch, tmp_path):
-    """La référence (registre allumé, clé des baux posée) et une RÉPLIQUE qui l'appelle."""
-    with installation_branchee(monkeypatch, tmp_path) as moteur:
-        yield moteur
 
 
 def test_inscrite_en_attente_puis_validee_puis_suspendue(registre):

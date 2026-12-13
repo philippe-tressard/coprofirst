@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import pytest
 
-from app.models.core import ConfigSite
 from app.utils.llm import ErreurLLM, config_llm
 from app.utils.llm_usages import (
     CHAMPS_USAGE,
@@ -31,17 +30,7 @@ from app.utils.llm_usages import (
     decrire,
 )
 from app.utils.synthese_format import CONSIGNE
-
-
-def _poser(session, **valeurs):
-    for cle, valeur in valeurs.items():
-        existant = session.get(ConfigSite, cle)
-        if existant:
-            existant.valeur = valeur
-            session.add(existant)
-        else:
-            session.add(ConfigSite(cle=cle, valeur=valeur))
-    session.commit()
+from tests.aides_reglages import remplacer_reglages
 
 
 # ── 1. Le registre ─────────────────────────────────────────────────────────
@@ -99,7 +88,7 @@ def test_l_ecran_recoit_les_cles_et_les_origines_jamais_les_valeurs():
 
 
 def test_le_par_usage_vient_des_cles_de_l_usage(session):
-    _poser(
+    remplacer_reglages(
         session,
         llm_actif="1",
         llm_api_key="sk-x",
@@ -126,7 +115,7 @@ def test_sans_modele_l_usage_ne_part_PAS_et_le_dit(session):
     """🔴 Plus de repli sur le modèle par défaut du fournisseur : l'arbitrage
     est « un modèle par usage », et un repli silencieux appellerait un modèle
     que personne n'a choisi pour cet usage."""
-    _poser(session, llm_actif="1", llm_api_key="sk-x", llm_description_actif="1")
+    remplacer_reglages(session, llm_actif="1", llm_api_key="sk-x", llm_description_actif="1")
     cfg = config_llm(session, USAGE_DESCRIPTION)
     assert cfg.modele == ""
     with pytest.raises(ErreurLLM) as e:
@@ -136,14 +125,14 @@ def test_sans_modele_l_usage_ne_part_PAS_et_le_dit(session):
 
 
 def test_un_prompt_vide_retombe_sur_l_origine(session):
-    _poser(session, llm_synthese_contrat_prompt="   ")
+    remplacer_reglages(session, llm_synthese_contrat_prompt="   ")
     assert config_llm(session, USAGE_SYNTHESE_CONTRAT).prompt == CONSIGNE
 
 
 def test_les_anciennes_cles_ne_sont_PLUS_lues(session):
     """`llm_modele` a été déplacée par la 0194 : la relire ici redonnerait deux
     vérités — l'écran en écrirait une, l'appel en lirait une autre."""
-    _poser(session, llm_modele="gpt-oublie", llm_max_jetons="99")
+    remplacer_reglages(session, llm_modele="gpt-oublie", llm_max_jetons="99")
     cfg = config_llm(session, USAGE_SYNTHESE_CONTRAT)
     assert cfg.modele == ""
     assert cfg.max_jetons == USAGES[USAGE_SYNTHESE_CONTRAT].max_jetons_defaut
@@ -160,7 +149,7 @@ def _complet(session, **kw):
         llm_description_modele="m",
     )
     valeurs.update(kw)
-    _poser(session, **valeurs)
+    remplacer_reglages(session, **valeurs)
 
 
 def test_le_commun_coupe_tout_d_un_geste(session):
@@ -195,5 +184,5 @@ def test_pret_dit_oui_quand_tout_y_est(session):
 def test_le_catalogue_des_modeles_n_exige_pas_de_modele(session):
     """Le catalogue sert justement à en CHOISIR un : l'exiger avant serait
     circulaire."""
-    _poser(session, llm_api_key="sk-x")
+    remplacer_reglages(session, llm_api_key="sk-x")
     config_llm(session).verifier(exiger_actif=False, exiger_modele=False)

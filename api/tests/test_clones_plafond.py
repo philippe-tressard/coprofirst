@@ -8,8 +8,8 @@ Deux choses se vérifient ici, parce qu'un contrôle vert peut mentir :
    Sans lui, un `jscpd` qui ne lirait rien rendrait « 0 clone » et le plafond
    n'échouerait jamais : c'est la forme silencieuse du faux vert.
 
-La mesure du dépôt lui-même est faite par le job `lint-backend`
-(`python scripts/ci/clones_python.py`), pas ici : elle dépend d'un Node que les
+La mesure du dépôt lui-même — `api/app` et `api/tests`, chacun son plafond (#3462) —
+est faite par le job `lint-backend` (`python scripts/ci/clones_python.py`), pas ici : elle dépend d'un Node que les
 tests unitaires n'ont pas à exiger.
 """
 
@@ -23,24 +23,38 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts" /
 import clones_python as clones  # noqa: E402
 
 
-def test_au_dessus_du_plafond_echoue():
-    code, message = clones.verdict(clones.PLAFOND_CLONES + 1)
-    assert code == 1 and "AJOUTÉE" in message
+PLAFONDS = sorted(clones.PLAFONDS.items())
 
 
-def test_en_dessous_du_plafond_echoue_aussi():
+@pytest.mark.parametrize(("cible", "plafond"), PLAFONDS)
+def test_au_dessus_du_plafond_echoue(cible, plafond):
+    code, message = clones.verdict(plafond + 1, plafond, cible)
+    assert code == 1 and "AJOUTÉE" in message and f"api/{cible}" in message
+
+
+@pytest.mark.parametrize(("cible", "plafond"), PLAFONDS)
+def test_en_dessous_du_plafond_echoue_aussi(cible, plafond):
     """Sinon la marge libérée par une factorisation resservirait à un nouveau clone."""
-    code, message = clones.verdict(clones.PLAFOND_CLONES - 1)
-    assert code == 1 and "baisser PLAFOND_CLONES" in message
+    code, message = clones.verdict(plafond - 1, plafond, cible)
+    assert code == 1 and f"baisser PLAFONDS[{cible!r}]" in message
 
 
-def test_egal_au_plafond_passe():
-    assert clones.verdict(clones.PLAFOND_CLONES)[0] == 0
+@pytest.mark.parametrize(("cible", "plafond"), PLAFONDS)
+def test_egal_au_plafond_passe(cible, plafond):
+    assert clones.verdict(plafond, plafond, cible)[0] == 0
 
 
 def test_mesure_impossible_est_inconnue_jamais_ok():
     code, message = clones.verdict(None)
     assert code == 2 and "INCONNU" in message
+
+
+def test_les_tests_ont_leur_plafond_et_chaque_cible_existe():
+    """`api/tests` n'avait aucun plafond (#3462) : 48 clones que rien ne comptait."""
+    assert {"app", "tests"} <= set(clones.PLAFONDS)
+    assert clones.PLAFONDS["app"] == clones.PLAFOND_CLONES
+    api = pathlib.Path(__file__).resolve().parents[1]
+    assert all((api / cible).is_dir() for cible in clones.PLAFONDS)
 
 
 @pytest.mark.skipif(

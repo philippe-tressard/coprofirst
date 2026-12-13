@@ -25,7 +25,7 @@ import uuid
 
 import pytest
 from fastapi import HTTPException
-from sqlmodel import Session, SQLModel
+from sqlmodel import Session
 
 from app.database import engine
 from app.models.core import (
@@ -75,7 +75,6 @@ def scene(batiments):
     Le voisin LIT l'affaire (portée résidence) sans pouvoir y écrire. Depuis le
     29/09/2026, il en lit aussi le fil : les droits sont ceux de l'affaire.
     """
-    SQLModel.metadata.create_all(engine)
     mes_batiments.invalider_cache()
     P.invalider_cache()
     mots = {k: _mot() for k in ("titre", "suite", "public", "interne", "secret")}

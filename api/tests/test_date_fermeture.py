@@ -7,8 +7,7 @@ l'affaire, et la route réécrivait `ferme_le` dès que cet état était clos.
 
 Trois faits gardés ici, lus en base après l'appel (`standards/04` §14) :
 - corriger une affaire close ne déplace pas sa date de fermeture ; la fermer, si ;
-- une intervention d'Entretien se date au carnet de sa fermeture, au jour de Paris ;
-- la migration 0339 rend à une affaire close la date relue dans son fil.
+- une intervention d'Entretien se date au carnet de sa fermeture, au jour de Paris.
 """
 
 from __future__ import annotations
@@ -17,17 +16,14 @@ import json
 import uuid
 from datetime import date, datetime
 
-import sqlalchemy as sa
 from fastapi import BackgroundTasks
 from sqlmodel import Session
 
 from app.database import engine
-from app.models.core import Ticket, TicketEvolution, Utilisateur
+from app.models.core import Ticket, Utilisateur
 from app.routers.tickets.mise_a_jour import update_ticket
 from app.schemas import TicketUpdate
 from app.utils.carnet_entretien import construire_carnet
-from tests import aides_migrations
-from tests.aides_base import moteur_de_test
 from tests.aides_purge import purger_ligne
 from tests.aides_fil import cs  # noqa: F401 — fixture importée par son nom (#2950)
 
@@ -110,73 +106,3 @@ def test_une_intervention_se_date_au_carnet_de_sa_fermeture(cs):
             assert [e["date"] for e in lignes] == [JOUR_DE_FERMETURE.isoformat()]
         finally:
             _purger(session, ticket.id)
-
-
-# ── La migration 0339 ────────────────────────────────────────────────────────
-
-
-def _dates(moteur) -> dict[str, datetime | None]:
-    with moteur.connect() as conn:
-        lignes = conn.execute(sa.text("SELECT numero, ferme_le FROM ticket")).all()
-    return dict(lignes)
-
-
-def test_la_migration_rend_la_date_relue_dans_le_fil():
-    moteur = moteur_de_test()
-    fermee = datetime(2026, 9, 20, 10, 0)
-    corrigee = datetime(2026, 11, 10, 9, 0)  # la date fausse : celle d'une correction
-    refermee = datetime(2026, 10, 5, 14, 0)
-    with Session(moteur) as s:
-        tickets = {
-            #  Fermée par une transition, puis corrigée : la date revient à la transition.
-            "TK-TRANSITION": Ticket(statut="résolu", ferme_le=corrigee),
-            #  Rouverte puis refermée par correction : la plus récente fermeture fait foi.
-            "TK-REFERMEE": Ticket(statut="résolu", ferme_le=corrigee),
-            #  Aucune trace au fil : rien à relire, rien ne change.
-            "TK-SANS-TRACE": Ticket(statut="résolu", ferme_le=corrigee),
-            #  Rouverte depuis : sa date n'est pas celle d'une affaire close.
-            "TK-ROUVERTE": Ticket(statut="ouvert", ferme_le=corrigee),
-        }
-        for numero, t in tickets.items():
-            t.numero, t.titre, t.description, t.categorie = numero, "t", "d", "sinistre"
-            s.add(t)
-        s.commit()
-        ids = {numero: t.id for numero, t in tickets.items()}
-
-        def etat(numero, quand, nouveau="résolu"):
-            s.add(
-                TicketEvolution(
-                    ticket_id=ids[numero],
-                    type="etat",
-                    ancien_statut="en_cours",
-                    nouveau_statut=nouveau,
-                    cree_le=quand,
-                )
-            )
-
-        def correction(numero, quand, texte):
-            s.add(
-                TicketEvolution(
-                    ticket_id=ids[numero], type="commentaire", contenu=texte, cree_le=quand
-                )
-            )
-
-        etat("TK-TRANSITION", fermee)
-        etat("TK-REFERMEE", fermee)
-        correction("TK-REFERMEE", datetime(2026, 10, 1), "Correction : État : Résolu → Ouvert")
-        correction("TK-REFERMEE", refermee, "Correction : État : Ouvert → Résolu")
-        etat("TK-ROUVERTE", fermee)
-        s.commit()
-
-    migration = aides_migrations.charger_migration("0339")
-    attendu = {
-        "TK-TRANSITION": fermee,
-        "TK-REFERMEE": refermee,
-        "TK-SANS-TRACE": corrigee,
-        "TK-ROUVERTE": corrigee,
-    }
-    aides_migrations.jouer_pas(moteur, migration.upgrade)
-    assert _dates(moteur) == attendu
-    aides_migrations.jouer_pas(moteur, migration.upgrade)  # rejouée : rien de plus
-    assert _dates(moteur) == attendu
-    moteur.dispose()

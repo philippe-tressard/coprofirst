@@ -7,11 +7,10 @@ calcule à la lecture : Essentielle, pour tous les rôles.
 from __future__ import annotations
 
 import pytest
-from fastapi import BackgroundTasks, HTTPException
+from fastapi import HTTPException
 from sqlmodel import Session
 
 from app.models.core import RoleUtilisateur
-from app.routers.auth_profil import MeUpdate, update_me
 from app.routers.tickets.referentiels import referentiels_pour
 from app.utils.saisie_affaire import (
     COMPLETE,
@@ -22,17 +21,7 @@ from app.utils.saisie_affaire import (
     mode_effectif,
 )
 from tests import aides_base
-from tests.conftest import requete_de_test
-
-
-def _modifier(session: Session, user, **champs):
-    return update_me(
-        requete_de_test("/auth/me", "PATCH"),
-        MeUpdate(**champs),
-        BackgroundTasks(),
-        session=session,
-        user=user,
-    )
+from tests.aides_profil import modifier_mon_profil
 
 
 def _conseil(session: Session, **champs):
@@ -63,7 +52,7 @@ def test_une_valeur_inconnue_en_base_retombe_sur_le_defaut(session: Session):
 def test_le_profil_enregistre_le_choix_et_le_sert_relu(session: Session):
     user = aides_base.compte(session, prefixe="saisie-res")
 
-    lu = _modifier(session, user, saisie_affaire="complete")
+    lu = modifier_mon_profil(session, user, saisie_affaire="complete")
     session.refresh(user)
     assert user.saisie_affaire == COMPLETE
     assert lu.saisie_affaire == COMPLETE and lu.saisie_affaire_effective == COMPLETE
@@ -74,7 +63,7 @@ def test_selon_mon_role_n_existe_plus(session: Session):
     user = aides_base.compte(session, prefixe="saisie-res", saisie_affaire=COMPLETE)
 
     with pytest.raises(HTTPException) as e:
-        _modifier(session, user, saisie_affaire="role")
+        modifier_mon_profil(session, user, saisie_affaire="role")
     assert e.value.status_code == 400
     session.refresh(user)
     assert user.saisie_affaire == COMPLETE
@@ -83,7 +72,7 @@ def test_selon_mon_role_n_existe_plus(session: Session):
 def test_un_autre_reglage_ne_touche_pas_au_choix(session: Session):
     """Un PATCH partiel : enregistrer ses notifications laisse la saisie où elle est."""
     user = aides_base.compte(session, prefixe="saisie-res", saisie_affaire=COMPLETE)
-    _modifier(session, user, restreindre_a_mes_batiments=True)
+    modifier_mon_profil(session, user, restreindre_a_mes_batiments=True)
     session.refresh(user)
     assert user.saisie_affaire == COMPLETE
 
@@ -91,7 +80,7 @@ def test_un_autre_reglage_ne_touche_pas_au_choix(session: Session):
 def test_un_mot_inconnu_est_refuse_en_400(session: Session):
     user = aides_base.compte(session, prefixe="saisie-res")
     with pytest.raises(HTTPException) as e:
-        _modifier(session, user, saisie_affaire="simplifiee")
+        modifier_mon_profil(session, user, saisie_affaire="simplifiee")
     assert e.value.status_code == 400
     session.refresh(user)
     assert user.saisie_affaire is None

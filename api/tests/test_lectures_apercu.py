@@ -14,15 +14,10 @@ from sqlmodel import Session
 from app.models.core import RoleUtilisateur, Ticket
 from app.utils.lecture_pastille.objets import destinataires_par_etat, lecture_du_ticket
 from app.utils.lecture_pastille.regle import lecture_de
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 PANNE_DU_BATIMENT = {"categorie": "panne", "statut": "ouvert", "perimetre_cible": ["bat:1"]}
-
-
-@pytest.fixture()
-def moteur():
-    with base_http() as m:
-        yield m
 
 
 def _apercu(moteur, corps, role=RoleUtilisateur.conseil_syndical):

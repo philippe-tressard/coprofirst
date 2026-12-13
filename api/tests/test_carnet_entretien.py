@@ -90,7 +90,7 @@ def test_une_affaire_se_dit_par_sa_categorie_jamais_incident():
     import uuid
     from datetime import datetime
 
-    from sqlmodel import Session, SQLModel
+    from sqlmodel import Session
 
     from app.database import engine
     from app.models.core import StatutTicket, Ticket, Utilisateur
@@ -98,7 +98,6 @@ def test_une_affaire_se_dit_par_sa_categorie_jamais_incident():
     from tests.aides_base import compte
     from tests.aides_purge import purger_ligne
 
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         auteur = compte(
             session,

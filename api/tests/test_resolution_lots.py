@@ -36,7 +36,7 @@ import json
 import uuid
 
 import pytest
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
 from app.database import engine
 from app.models.core import (
@@ -65,7 +65,6 @@ def scene():
     documenté dans `conftest.py` ; il ne se voit qu'en ajoutant un fichier qui
     trie AVANT lui.
     """
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         marque = uuid.uuid4().hex[:6]
         copro = Copropriete(nom=f"T-{marque}", adresse="1 rue Test")

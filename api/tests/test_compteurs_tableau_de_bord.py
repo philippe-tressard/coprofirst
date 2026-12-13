@@ -30,7 +30,7 @@ l'une doit filtrer en base — le jour où l'une bougera sans l'autre, c'est ici
 from datetime import timedelta
 
 import pytest
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
 from app.database import engine
 from app.models.core import (
@@ -67,7 +67,6 @@ MODELES_ECRITS = (
 @pytest.fixture()
 def base():
     """Copropriété de deux bâtiments, arbre semé, tables vides pour le reste."""
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         vider_patrimoine(session, MODELES_ECRITS)
         copro = Copropriete(nom="Test compteurs", adresse="1 rue Test")

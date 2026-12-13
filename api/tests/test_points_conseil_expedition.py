@@ -26,14 +26,9 @@ from app.utils.points_conseil_expedition import destinataires_du_pdf, document
 from app.utils.points_conseil_pdf import html_compte_rendu
 from app.utils.points_conseil_validation import auto_valider, etat_validation
 from app.utils.stockage import DOSSIER_PRIVE, stockage
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
 from tests.aides_points_conseil import intercepter_envois, liens, point_termine
-
-
-@pytest.fixture(name="moteur")
-def moteur_fixture():
-    with base_http() as moteur:
-        yield moteur
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
 @pytest.fixture(name="envois")

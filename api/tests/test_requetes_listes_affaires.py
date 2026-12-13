@@ -39,12 +39,7 @@ from app.models.prestataires import ContratEntretien, Prestataire
 from app.utils import horloge
 from tests.aides_base import compte
 from tests.aides_http import base_http, client_http
-
-
-@pytest.fixture(name="moteur")
-def moteur_fixture():
-    with base_http() as moteur:
-        yield moteur
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
 @contextmanager

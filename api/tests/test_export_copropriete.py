@@ -27,6 +27,7 @@ from tests.aides_export import (
     archive_d_une_autre_version,
     base_peuplee,
     copropriete_et_batiment,
+    exporter_une_base_a_cycles,
 )
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
@@ -284,11 +285,7 @@ def test_verifier_une_archive_en_ligne_de_commande(tmp_path):
 
 
 def test_des_tables_en_cycle_s_importent_clefs_actives(tmp_path):
-    source = base_peuplee()
-    copropriete_et_batiment(source)
-    archive = tmp_path / "export.tar.gz"
-    ex.exporter(source, archive)
-    ordre = [t.name for t in ex.tables()]
+    archive, ordre = exporter_une_base_a_cycles(tmp_path)
     assert ordre.index("batiment") < ordre.index("copropriete"), (
         "cas zéro : l'enfant n'est plus écrit avant son parent — ce test ne reproduit "
         "plus la panne du 09/10/2026"
