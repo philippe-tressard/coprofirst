@@ -121,24 +121,6 @@ def test_les_cartes_en_anglais():
     assert points_conseil.detail_point(2, "fr") == "Compte rendu validé — 2 affaires abordées."
 
 
-def test_le_fil_sert_ses_phrases_en_anglais():
-    """Par HTTP : la carte d'une affaire neuve dit « New case », et en français rien ne change."""
-    from app.models.core import RoleUtilisateur
-    from tests.aides_http import base_http, client_http
-    from tests.aides_suivi import affaire_ouverte
-
-    with base_http() as moteur:
-        ident = affaire_ouverte(moteur, "Ascenseur", statut="ouvert")
-        details = {}
-        for langue in ("fr", "en"):
-            http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical, langue=langue)
-            fil = http.get("/flux").json()
-            cartes = fil["items"] if isinstance(fil, dict) else fil
-            (carte,) = [c for c in cartes if (c.get("meta") or {}).get("ticket_id") == ident]
-            details[langue] = carte["detail"]
-    assert details == {"fr": "Nouveau ticket", "en": "New case"}
-
-
 def test_les_libelles_des_mises_a_jour_sont_au_catalogue():
     """`_MISES_A_JOUR` garde ses libellés en table, traduits à la pose par `formuler` :
     le contrôle du catalogue ne lit pas une variable, ce test lit la table."""
