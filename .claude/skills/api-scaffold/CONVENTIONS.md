@@ -126,7 +126,11 @@ l'app iOS génère (`app__schemas_communaute__MessageRead`) : un schéma neuf pr
   du serveur (`LIBELLES_*`) a son anglais dans `textes` du même catalogue, et son
   accesseur prend `langue` (défaut `fr`) ; une date lue, `dates_fr` avec `langue`.
   🔒 `test_messages_api.py` : chaque `detail` levé est au catalogue, un `detail` calculé
-  ailleurs se déclare sous plafond, chaque terme suit le glossaire.
+  ailleurs se déclare sous plafond, chaque terme suit le glossaire. Un `detail` levé par
+  une variable qu'une RÈGLE produit (`refus = refus_niveau(…)`) se déclare plutôt dans
+  `SOURCES_DES_MOTIFS` (`tests/aides_sources_refus.py`) : ses phrases sont relues dans la
+  règle et tenues au catalogue, et chaque fonction qui produit la variable doit y être
+  nommée (🔒 `test_refus_des_regles.py`, #3307).
 - **Le contrat de l'API ne recule pas sans annonce** (#2456) : l'app iOS génère son client
   depuis `openapi.json`, joint à chaque release (`scripts/ci/lib-contrat-version.sh`), jamais
   servi par le site. `api/app/contrat/reference.json` est GÉNÉRÉE par `python
