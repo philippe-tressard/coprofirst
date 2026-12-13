@@ -50,6 +50,7 @@ import time
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from fastapi.concurrency import run_in_threadpool
 from sqlmodel import Session, select
 
 from app.models.core import ConfigSite
@@ -329,14 +330,9 @@ async def demander(
     unique, que le compte ne peut pas être oublié : un appelant ne peut ni
     l'omettre, ni le faire deux fois.
     """
-    cfg = config_llm(session, usage)
-    cfg.verifier(exiger_actif=exiger_actif)
-    trace = {"usage": usage, "fournisseur": cfg.fournisseur.code, "modele": cfg.modele}
-    refus = llm_limites.refus_avant_envoi(session, usage, demandeur)
-    if refus:
-        statut, message = refus
-        llm_journal.journaliser(session, **trace, statut=statut)
-        raise RefusLimite(message)
+    #  La base (réglages, limites, journal) hors de la boucle (#3481) : seul l'appel au
+    #  fournisseur s'y attend.
+    cfg, trace = await run_in_threadpool(_avant_envoi, session, usage, demandeur, exiger_actif)
     debut = time.monotonic()
     try:
         rep = await _appeler(
@@ -348,22 +344,43 @@ async def demander(
         )
     except ErreurLLM:
         duree_ms = int((time.monotonic() - debut) * 1000)
-        llm_journal.journaliser(
-            session, **trace, statut=llm_journal.STATUT_ERREUR, duree_ms=duree_ms
-        )
+        await run_in_threadpool(_apres_envoi, session, cfg, trace, None, duree_ms, False)
         raise
+    duree_ms = int((time.monotonic() - debut) * 1000)
+    await run_in_threadpool(_apres_envoi, session, cfg, trace, rep, duree_ms, etalon)
+    return rep
+
+
+def _avant_envoi(session: Session, usage: str, demandeur: Optional[int], exiger_actif: bool):
+    """`(cfg, trace)` de l'appel, ou `RefusLimite` — journalisé — avant tout envoi."""
+    cfg = config_llm(session, usage)
+    cfg.verifier(exiger_actif=exiger_actif)
+    trace = {"usage": usage, "fournisseur": cfg.fournisseur.code, "modele": cfg.modele}
+    refus = llm_limites.refus_avant_envoi(session, usage, demandeur)
+    if refus:
+        statut, message = refus
+        llm_journal.journaliser(session, **trace, statut=statut)
+        raise RefusLimite(message)
+    return cfg, trace
+
+
+def _apres_envoi(session: Session, cfg, trace: dict, rep, duree_ms: int, etalon: bool) -> None:
+    """Le journal de l'appel — en erreur sans `rep` —, puis son premier essai noté."""
+    if rep is None:
+        statut = llm_journal.STATUT_ERREUR
+        llm_journal.journaliser(session, **trace, statut=statut, duree_ms=duree_ms)
+        return
     llm_journal.journaliser(
         session,
         **trace,
         statut=llm_journal.STATUT_SUCCES,
-        duree_ms=int((time.monotonic() - debut) * 1000),
+        duree_ms=duree_ms,
         jetons_entree=rep.jetons_entree,
         jetons_sortie=rep.jetons_sortie,
         jetons_cache=rep.jetons_cache,
     )
     if etalon:
         llm_limites.noter_premier_essai(session, cfg, rep)
-    return rep
 
 
 async def _appeler(
@@ -481,12 +498,8 @@ async def _appeler(
     )
 
 
-#  Le catalogue des modèles vit dans `llm_modeles.py` depuis le 27/09/2026 : ce
-#  module franchissait 500 lignes en recevant le journal des appels (#1383). Il
-#  reste exporté d'ici — la porte d'entrée ne change pas (voir `__all__`).
+#  Le catalogue des modèles (`llm_modeles.py`, 27/09/2026, #1383) et le test de connexion
+#  (`llm_connexion.py`, 04/10/2026) ont quitté ce module pour le garder sous 500 lignes ;
+#  ils restent exportés d'ici — la porte d'entrée ne change pas (voir `__all__`).
 from app.utils.llm_modeles import SERVICE_INJOIGNABLE, modeles_disponibles  # noqa: E402
-
-#  Le test de connexion vit dans `llm_connexion.py` depuis le 04/10/2026, pour
-#  la même raison : les limites d'appels (`llm_limites`) faisaient passer ce
-#  module au-dessus de 500 lignes. Même porte d'entrée.
 from app.utils.llm_connexion import tester  # noqa: E402

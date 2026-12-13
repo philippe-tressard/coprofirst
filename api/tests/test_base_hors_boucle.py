@@ -13,6 +13,8 @@ import asyncio
 
 import pytest
 
+from sqlmodel import select
+
 from app.models.core import ConfigSite, ModeleEmail
 from app.seed import EMAIL_TEMPLATES
 from tests.aides_doubles import faux_smtp  # noqa: F401 — fixture importée par son nom
@@ -103,9 +105,28 @@ def test_un_point_du_conseil_ne_lit_pas_la_base_sur_la_boucle(moteur, monkeypatc
     assert not vues, f"{len(vues)} instruction(s) SQL sur la boucle :\n" + "\n".join(vues)
 
 
+def test_une_question_a_l_ia_ne_lit_pas_la_base_sur_la_boucle(session, monkeypatch):
+    """Réglages, limites et journal de `llm.demander` : la base dans le pool de fils."""
+    from app.utils import llm
+    from app.models.ia import AppelIA
+    from tests.aides_synthese_contrat import _config
+
+    _config(session)
+
+    async def _appeler(*_args, **_kw):
+        return llm.Reponse("Synthèse.", 0)
+
+    monkeypatch.setattr(llm, "_appeler", _appeler)
+    rep = _sans_sql_sur_la_boucle(
+        session,
+        llm.demander(session, usage="synthese_contrat", message="contrat", demandeur=None),
+    )
+    assert rep.texte == "Synthèse."
+    assert session.exec(select(AppelIA)).all(), "l'appel n'a pas été journalisé"
+
+
 def test_la_mesure_voit_une_instruction_sur_la_boucle(session):
     """Cas zéro : une lecture faite dans la coroutine elle-même est relevée."""
-    from sqlmodel import select
 
     async def lit():
         return session.exec(select(ConfigSite)).all()
