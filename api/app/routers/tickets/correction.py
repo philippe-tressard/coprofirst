@@ -101,8 +101,9 @@ def _appliquer_contenu(body: TicketUpdate, ticket: Ticket, *, est_cs: bool = Fal
         changes.append(
             modification(
                 "de la catégorie",
-                libelle_categorie(ticket.categorie),
-                libelle_categorie(body.categorie),
+                #  L'historique s'écrit en base, en français, comme ses autres lignes.
+                libelle_categorie(ticket.categorie, LANGUE_PAR_DEFAUT),
+                libelle_categorie(body.categorie, LANGUE_PAR_DEFAUT),
             )
         )
         ticket.categorie = body.categorie

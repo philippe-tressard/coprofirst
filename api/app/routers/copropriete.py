@@ -3,7 +3,7 @@
 from datetime import date
 from typing import Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field, computed_field
 from sqlmodel import Session, select
 
@@ -18,6 +18,8 @@ from app.models.core import (
 
 from app.utils.config_site import config_site, ecrire_cle
 from app.utils.dates_fr import libelle_exercice
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
+from app.schemas_libelles_langue import LibellesDansLaLangue
 from app.utils.destinataires import syndic_principal
 from app.utils.liens import nom_site
 from app.utils.document_contrat import id_document_designe
@@ -68,7 +70,7 @@ class CoproprieteUpdate(BaseModel):
     syndic_contrat_id: Optional[int] = None
 
 
-class CoproprieteRead(BaseModel):
+class CoproprieteRead(LibellesDansLaLangue):
     id: int
     nom: str
     adresse: str
@@ -130,7 +132,7 @@ class CoproprieteRead(BaseModel):
     def exercice_libelle(self) -> str:
         """L'exercice en clair (« de juillet à juin ») — `dates_fr.libelle_exercice`,
         lu par la fiche du site et par l'app iOS (#2505)."""
-        return libelle_exercice(self.mois_debut_exercice)
+        return libelle_exercice(self.mois_debut_exercice, self._langue)
 
     class Config:
         from_attributes = True
@@ -315,7 +317,9 @@ def syndic_du_contrat(session: Session, copro: Copropriete) -> dict:
     return lu
 
 
-def copropriete_lue(session: Session, copro: Copropriete) -> CoproprieteRead:
+def copropriete_lue(
+    session: Session, copro: Copropriete, langue: str = LANGUE_PAR_DEFAUT
+) -> CoproprieteRead:
     """`CoproprieteRead` avec l'assurance prise sur le contrat.
 
     Un seul point de composition : les deux endpoints qui rendent une
@@ -323,7 +327,7 @@ def copropriete_lue(session: Session, copro: Copropriete) -> CoproprieteRead:
     donné deux fiches capables de se contredire — c'est exactement ce que ce lot
     supprime.
     """
-    lue = CoproprieteRead.model_validate(copro)
+    lue = CoproprieteRead.model_validate(copro).dans_la_langue(langue)
     #  🔴 Le nom de la résidence a UNE source (#2056) : `site_nom`, celui que
     #  l'en-tête, la connexion, les courriels et les documents affichent. La
     #  colonne `copropriete.nom` n'est plus lue — elle portait un second nom, saisi
@@ -373,9 +377,10 @@ def copropriete_lue(session: Session, copro: Copropriete) -> CoproprieteRead:
 def get_copropriete(
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     copro = premier_ou_404(session, Copropriete, COPROPRIETE_ABSENTE)
-    return copropriete_lue(session, copro)
+    return copropriete_lue(session, copro, langue_de_la_requete(request))
 
 
 @router.patch("", response_model=CoproprieteRead)
@@ -383,6 +388,7 @@ def update_copropriete(
     body: CoproprieteUpdate,
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     copro = premier_ou_404(session, Copropriete, COPROPRIETE_ABSENTE)
     donnees = body.model_dump(exclude_none=True)
@@ -407,7 +413,7 @@ def update_copropriete(
     session.add(copro)
     session.commit()
     session.refresh(copro)
-    return copropriete_lue(session, copro)
+    return copropriete_lue(session, copro, langue_de_la_requete(request))
 
 
 class ContratCandidat(BaseModel):

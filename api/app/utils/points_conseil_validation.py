@@ -83,6 +83,7 @@ from app.utils import horloge
 from app.utils.annonce_hall import texte_brut
 from app.utils.cloche import sonner_systeme
 from app.utils.dates_fr import date_longue, datetime_longue
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.destinataires import membres_cs_ou_admin, motif_injoignable
 from app.utils.journal_securite import journaliser_securite
 from app.utils.lecteurs_du_conseil import lit_les_points_conseil
@@ -300,8 +301,10 @@ def commenter(session: Session, present: PresentPoint, contenu: str) -> Commenta
             destinataire_id=membre.id,
             type="system",
             titre="Commentaire sur le compte rendu d'un point CS / Syndic",
+            #  La cloche se compose en français, que `cloche.rediger` traduit entière ; la
+            #  date qu'elle porte reste française (#3392).
             corps=f"{nom_present(present)} a commenté le compte rendu du point du "
-            f"{date_longue(point.debut)} : la validation "
+            f"{date_longue(point.debut, LANGUE_PAR_DEFAUT)} : la validation "
             "automatique est suspendue.",
             lien="/espace-cs/reporting",
         )
