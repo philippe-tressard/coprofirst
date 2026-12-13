@@ -45,6 +45,12 @@ def test_egal_au_plafond_passe(cible, plafond):
     assert clones.verdict(plafond, plafond, cible)[0] == 0
 
 
+def test_un_dossier_sans_langage_declare_est_inconnu():
+    """Un dossier ajouté à PLAFONDS sans LANGAGES : INCONNU, jamais une trace."""
+    assert clones.langage("ailleurs/x") is None
+    assert clones.mesurer("ailleurs/x") is None
+
+
 def test_mesure_impossible_est_inconnue_jamais_ok():
     code, message = clones.verdict(None)
     assert code == 2 and "INCONNU" in message

@@ -98,9 +98,12 @@ def jscpd_epingle(
     return f"jscpd@{version}" if re.fullmatch(r"\d+\.\d+\.\d+", str(version)) else None
 
 
-def langage(cible: str) -> str:
-    """Le langage de `cible` : son chemin déclaré, sinon son dossier de premier niveau."""
-    return LANGAGES.get(cible) or LANGAGES[cible.split("/")[0]]
+def langage(cible: str) -> str | None:
+    """Le langage de `cible` : son chemin déclaré, sinon son dossier de premier niveau.
+
+    `None` pour un dossier que `LANGAGES` ne déclare pas : la mesure est alors INCONNUE.
+    """
+    return LANGAGES.get(cible) or LANGAGES.get(cible.split("/")[0])
 
 
 def verdict(
@@ -133,13 +136,13 @@ def mesurer(
 
     Le langage est `format`, sinon celui que `LANGAGES` déclare pour `cible`.
     """
-    npx, jscpd = shutil.which("npx"), jscpd_epingle()
-    if npx is None or jscpd is None:
+    npx, jscpd, lu_en = shutil.which("npx"), jscpd_epingle(), format or langage(cible)
+    if npx is None or jscpd is None or lu_en is None:
         return None
     with tempfile.TemporaryDirectory() as sortie:
         commande = [
             npx, "--yes", jscpd, cible, "--min-tokens", "50",
-            "--format", format or langage(cible),
+            "--format", lu_en,
             "--reporters", "json", "--output", sortie, "--silent",
         ]  # fmt: skip
         try:

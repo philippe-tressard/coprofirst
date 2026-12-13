@@ -84,6 +84,11 @@ export function lignesPortant(motif) {
 
 /** Rejoue `[source, attendu]` contre `fautes`. Rend 0 si tous passent. */
 export function rejouerCas(cas, fautes) {
+	//  Aucun cas joué ne prouve rien (#3452) : `lint:ci` compte ce rejeu pour un autotest.
+	if (!cas?.length) {
+		console.error('✗ Aucun cas à rejouer : l’autotest ne prouve rien.');
+		return 1;
+	}
 	let ko = 0;
 	for (const [source, attendu] of cas) {
 		const obtenu = fautes(source).length;
@@ -236,6 +241,7 @@ function selftest() {
 			['e.ts'],
 		],
 		['aucun fichier lu se compte zéro', releve({}, { fautes }).lus, 0],
+		['un autotest sans cas échoue', rejouerCas([], fautes), 1],
 		[
 			'une racine vide se signale, même si une autre a lu',
 			racinesVides({ src: 0, e2e: 12 }),
