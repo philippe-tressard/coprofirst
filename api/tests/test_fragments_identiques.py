@@ -67,7 +67,10 @@ from app.seed import EMAIL_TEMPLATES
 #: `point_conseil_valide` (le CR validé, PDF joint), posé par le seed.
 #: Puis deux modèles AJOUTÉS (#2699), `suppression_compte_demandee` et
 #: `suppression_compte_effectuee`, posés par le seed.
-EMPREINTE = "7cc377632907f32030a45cbe897bc5fe1c67d04b3ddbec53cdf8f2f2e3b02401"
+#: ⬇️ Mise à jour le 13/12/2026 (#3324) : `point_conseil_validation` écrit enfin la forme
+#: de la 0303 (`default('')`) — le seed portait `default() }}}}` — migration **0360**.
+#: Seul ce corps diffère.
+EMPREINTE = "5fe51b86a26d4a767f40fbb044373d6ae7f9ce4431a10194e314d5fa5dd0a8d8"
 NOMBRE_ATTENDU = 38  # + ticket_partage, lien_partage (#1357), adresse_changement_avis (#1549),
 #  synthese_a_valider (#1643), ticket_copie_auteur, publication_copie_auteur,
 #  compte_inactif_avertissement (#1580), point_conseil_validation (#2042),
