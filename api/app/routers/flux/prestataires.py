@@ -21,6 +21,7 @@ from sqlmodel import select
 
 from app.models.core import Prestataire
 from app.utils.liens import lien_element
+from app.utils.messages_api import formuler
 from .commun import ContexteFlux
 from .schemas import FluxItem
 from app.auth.deps import est_moderateur
@@ -51,7 +52,7 @@ def _collecter_fiches(ctx: ContexteFlux) -> list[FluxItem]:
             #  s'affichait « interphone_digicode », deux fois (26/09/2026). Les
             #  libellés vivent côté front (`#lib/prestataires`, `EQUIPEMENTS`),
             #  comparés au serveur par `test_types_equipement.py`.
-            detail="Nouveau prestataire",
+            detail=formuler("Nouveau prestataire", ctx.langue),
             icon="🛠️",
             badges=[],
             lien=lien_element("presta", pr.id),
