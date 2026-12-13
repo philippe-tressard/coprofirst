@@ -96,8 +96,9 @@ def langue_des_destinataires(session: Session, destinataires: list[tuple[int | N
 
 
 def reecrit(modele: ModeleEmail) -> bool:
-    """La copropriété a-t-elle RÉÉCRIT ce modèle ? Une personne l'a modifié depuis l'écran
-    (`modifie_par_id`), et son texte n'est plus celui du code.
+    """La copropriété a-t-elle RÉÉCRIT ce modèle ? Une personne en a changé l'objet ou le
+    corps depuis l'écran (`modifie_par_id`, que la case « Actif » ni l'intention ne posent,
+    #3322), et son texte n'est plus celui du code.
 
     L'égalité au texte du code seule ne suffit pas : `_poser_les_absents` ne reprend jamais
     une ligne, et une ligne posée avant un enrichissement du code en diffère sans que personne
