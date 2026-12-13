@@ -6,7 +6,9 @@
  * est pas : il a été tranché (« Website administrator »). Les sept « à trancher » en sont sortis
  * le 11/12/2026 (#3362, décision de Philippe) : Panne → Fault, Titre → Heading, Ordre →
  * Position, Relecture → Legal review, Signalement → Issue, Évolution → Update, l'objet remis
- * au locataire → Handover item.
+ * au locataire → Handover item. « Titre » s'est ensuite partagé (#3382, 13/12/2026) : « Title »
+ * pour une affaire ou un contrat, « Heading » pour une rubrique ou une consigne
+ * (`catalogue-contextes.mjs`).
  */
 
 /** Deux tournures, une notion (« Déconnexion », « Se déconnecter »). */
@@ -86,4 +88,9 @@ export const HOMONYMES_ADMIS = {
 	Size: SYNONYMES, // ["Format","Taille"]
 	'{heure}:00': FORME_COURTE, // ["{heure} h","{heure} h 00"]
 	'Set aside': NOM_ET_VERBE, // ["Écarter","Écarté"]
+	//  Deux notions, tranché le 13/12/2026 (#3382) : un formulaire britannique intitule
+	//  « Title » la civilité (Mr, Ms), et le titre d'une affaire, d'une annonce ou d'un contrat
+	//  se dit « Title » au glossaire (`titre`). Ils ne se croisent jamais sur un même écran ;
+	//  le titre d'une rubrique ou d'une consigne, lui, se dit « Heading » (`Titre|rubrique`).
+	Title: 'deux notions que l’anglais dit d’un mot, jamais sur un même écran (#3382)', // ["Civilité","Titre"]
 };

@@ -25,6 +25,7 @@ from app.routers.tickets.fusion import CandidateFusion
 from app.schemas_communs import ChoixConciliation
 from app.utils import fusion_en_cours
 from app.utils.fusion_affaires import candidates, conciliations_par_affaire, prevenir_auteurs
+from app.utils.langue import langue_de_la_requete
 from app.utils.fusion_en_cours_ia import proposer_fusion
 from app.utils.limiter import LIMITE_APPEL_FACTURE, limiter
 from app.utils.llm import ErreurLLM
@@ -92,10 +93,13 @@ def conciliation(
     body: GroupeEntree,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     principale, *autres = fusion_en_cours.affaires_du_groupe(session, body.ids)
     voulues = {t.id for t in autres}
-    return [c for c in candidates(session, principale, user, inversion=True) if c["id"] in voulues]
+    langue = langue_de_la_requete(request)
+    lues = candidates(session, principale, user, inversion=True, langue=langue)
+    return [c for c in lues if c["id"] in voulues]
 
 
 @router.post("", response_model=FusionRead, summary="Fusionner des affaires liées (CS/Admin)")

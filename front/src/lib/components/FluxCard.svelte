@@ -37,14 +37,7 @@
 	import { champDe, relire } from '#lib/utils.ts';
 	import { equipementsStore } from '#lib/stores/equipements.ts';
 	import EcheanceGouttiere from '#lib/components/EcheanceGouttiere.svelte';
-	import {
-		badgeClass,
-		badgesDuFlux,
-		classeDuFlux,
-		isNew,
-		typeCouleur,
-		typeLink,
-	} from '#lib/flux.ts';
+	import { badgesDuFlux, classeDuFlux, isNew, typeCouleur, typeLink } from '#lib/flux.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	export let item: FluxItem;
@@ -192,12 +185,12 @@
 			{#if affaire}
 				<PastillesAffaire {affaire} {auteur} dansLeFil />
 			{:else}
-				{#each badges as b (b)}
+				{#each badges as b (b.texte)}
 					<!--  Un verdict garde la teinte qu'il a dans l'onglet Règlement. -->
 					{#if item.type === 'question_reglement'}
-						<BadgeVerdict ton={String(champDe(item.meta, 'verdict_ton') ?? '')} libelle={b} />
+						<BadgeVerdict ton={String(champDe(item.meta, 'verdict_ton') ?? '')} libelle={b.texte} />
 					{:else}
-						<Badge teinte={badgeClass(item.type, b)}>{b}</Badge>
+						<Badge teinte={b.teinte}>{b.texte}</Badge>
 					{/if}
 				{/each}
 				<!--  `BadgePerimetre` ne rend RIEN quand le périmètre vaut le défaut. -->

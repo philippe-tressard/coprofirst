@@ -15,6 +15,7 @@
  */
 import { MOTIF_CLE_PLURIEL, MOTIF_CLE_TRADUCTION, texteVisible } from './lib-vocabulaire.mjs';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { sansContexte } from '../src/lib/i18n/contexte.ts';
 
 /** Un catalogue de langue traduite : `src/lib/i18n/<langue>/…` (le français n'en a pas). */
 export const CATALOGUE_TRADUIT = /^lib\/i18n\/(?!fr\/)[a-z]{2}\//;
@@ -242,7 +243,7 @@ export function fautesDuCatalogue({
 		if (en === cle && !(cle in identiques))
 			fautes.push(`« ${cle} » : la traduction recopie la clé — la déclarer dans IDENTIQUES`);
 		if (!(cle in horsNotion))
-			for (const { fr: francais, admises, code } of termesEmployes(cle, glossaire))
+			for (const { fr: francais, admises, code } of termesEmployes(sansContexte(cle), glossaire))
 				if (!admises.some((a) => normal(en).includes(normal(a).replace(/s$/, ''))))
 					fautes.push(
 						`« ${cle} » → « ${en} » : « ${francais} » se traduit « ${admises.join(' » ou « ')} » (glossaire, ${code})`,

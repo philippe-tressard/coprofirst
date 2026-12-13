@@ -259,3 +259,28 @@ def test_une_valeur_du_contexte_se_dit_dans_la_langue_servie():
     contexte = {"a": [{"date": selon_langue(date_longue, jour)}], "n": 3}
     assert resoudre(contexte, "fr") == {"a": [{"date": "25 juillet 2026"}], "n": 3}
     assert resoudre(contexte, "en")["a"][0]["date"] == date_longue(jour, "en")
+
+
+# ── 6. Une bascule depuis l'écran ne réécrit pas (#3322) ────────────────────────
+
+
+def test_basculer_actif_ou_l_intention_ne_reecrit_pas_le_modele(session):
+    """L'écran renvoie l'objet et le corps inchangés avec la case « Actif » : une ligne restée
+    sur un ancien texte du seed ne devient pas « réécrite », et garde l'anglais du produit."""
+    from app.routers.admin.communications import update_modele_email
+
+    admin = Utilisateur(nom="Morel", prenom="Ines", email="admin@exemple.test")
+    ancienne = _modele("compte_active", corps="<p>Ancienne version du produit</p>")
+    session.add_all([admin, ancienne])
+    session.commit()
+    meme_texte = {"sujet": ancienne.sujet, "corps_html": ancienne.corps_html}
+    update_modele_email(ancienne.id, {**meme_texte, "intention": "action_requise"}, session, admin)
+    session.refresh(ancienne)
+    assert ancienne.intention == "action_requise"
+    assert ancienne.modifie_par_id is None
+    assert version_servie(ancienne, "en")[2] == "en"
+
+    update_modele_email(ancienne.id, {**meme_texte, "corps_html": "<p>À nous</p>"}, session, admin)
+    session.refresh(ancienne)
+    assert ancienne.modifie_par_id == admin.id
+    assert version_servie(ancienne, "en")[2] == "fr"

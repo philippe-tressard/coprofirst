@@ -170,8 +170,8 @@ MODELES: dict[str, tuple[str, str]] = {
             f'<p style="margin:0;font-size:14px;color:{TEXTE}">Present: {{{{ point.presents }}}}</p>'
         )
         + "{% for a in affaires %}"
-        + f'<p style="margin:0 0 4px;font-weight:700;color:{BLEU}">{{{{ a.numero }}}} · {{{{ a.titre }}}}{{{{ a.marque | default('
-        ") }}}}</p>"
+        + f'<p style="margin:0 0 4px;font-weight:700;color:{BLEU}">{{{{ a.numero }}}} · {{{{ a.titre }}}}'
+        "{{ a.marque | default('') }}</p>"
         + f'<p style="margin:0 0 14px;color:{TEXTE}">{{{{ a.texte }}}}</p>'
         + "{% endfor %}"
         + "{% if non_traitees %}"

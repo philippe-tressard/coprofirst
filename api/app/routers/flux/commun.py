@@ -27,6 +27,7 @@ from app.schemas import TicketRead
 #  alias qui délègue au helper partagé masque son origine (socle 02 §6).
 from app.utils.perimetres import parse_json_perimetres, parse_perimetres
 from app.utils.noms import nom_auteur
+from app.utils.badges_fil import LIBELLES_BADGE_FIL
 from app.utils.categories_ticket import libelle_categorie, ticket_urgent
 from app.utils.fichiers import est_image
 from app.utils.echeance_affaire import echeance
@@ -140,7 +141,9 @@ def pastilles_affaire(ticket, langue: str = LANGUE_PAR_DEFAUT) -> dict:
     décodent `perimetre_cible` et `public_cible`, et une copie en oublierait un
     (skill `api-scaffold` §8, « Lire, refuser, rendre »). 🔒 `test_flux_pastilles.py`.
     """
-    rendu = TicketRead.model_validate(ticket).model_dump(mode="json", include=set(CHAMPS_PASTILLES))
+    #  Ses libellés (état, catégorie) dans la langue du lecteur (#3389).
+    lue = TicketRead.model_validate(ticket).dans_la_langue(langue)
+    rendu = lue.model_dump(mode="json", include=set(CHAMPS_PASTILLES))
     #  🔴 La NATURE (Affaire, Calendrier, Actualité) se DÉRIVE — `natures(ticket)`,
     #  jamais lue de `TicketRead`, qui ne la porte qu'une fois rendue par le routeur
     #  des affaires. Le fil classait par TYPE d'événement : une affaire à laquelle on
@@ -148,9 +151,9 @@ def pastilles_affaire(ticket, langue: str = LANGUE_PAR_DEFAUT) -> dict:
     #  en « CAL. » (4/11/2026). 🔒 `test_flux_pastilles.py`.
     rendu["natures"] = natures(ticket)
     #  ⏳ L'ÉCHÉANCE d'une affaire datée (« J-8 », « Jour J »…) : dérivée en jours
-    #  civils de Paris, le fil LIT son libellé (`utils/echeance_affaire`). `None`
-    #  sans date. 🔒 `test_echeance_affaire.py`.
-    rendu["echeance"] = echeance(ticket)
+    #  civils de Paris, le fil LIT son libellé (`utils/echeance_affaire`), dit dans
+    #  la langue du lecteur (#3389). `None` sans date. 🔒 `test_echeance_affaire.py`.
+    rendu["echeance"] = echeance(ticket, langue=langue)
     #  👁 QUI LA LIT — la pastille de la ligne, servie (#2633) : elle dépend de
     #  l'arbre des périmètres, que `TicketRead` seul ne lit pas.
     rendu["lecture"] = lecture_du_ticket(ticket, langue=langue).model_dump()
@@ -173,11 +176,11 @@ def badges_ticket(ticket) -> list[str]:
     jusqu'ici la catégorie « urgence », qui n'existe plus (migration 0177).
     """
     #  Le LIBELLÉ, jamais la valeur de l'énumération : le fil affichait
-    #  `acces_accueil` (#1310). `badgeClass` compare en minuscules, « Panne » y
+    #  `acces_accueil` (#1310). `badges_fil.teinte_badge` compare en minuscules, « Panne » y
     #  garde sa teinte. 🔒 `test_flux_badges_categorie.py`.
     badges = [f"#{ticket.numero}", libelle_categorie(ticket.categorie)]
     if ticket_urgent(ticket):
-        badges.append("urgent")
+        badges.append(LIBELLES_BADGE_FIL["urgent"])
     return badges
 
 
@@ -231,10 +234,10 @@ def badges_marqueurs(obj) -> list[str]:
     """
     marqueurs = []
     if getattr(obj, "epingle", False):
-        marqueurs.append("📌 Épinglé")
+        marqueurs.append(LIBELLES_BADGE_FIL["epingle"])
     #  Une affaire « Actualité » (#1091) dit l'urgence par sa priorité.
     if getattr(obj, "urgente", False) or getattr(obj, "priorite", None) == "haute":
-        marqueurs.append("🔴 Urgent")
+        marqueurs.append(LIBELLES_BADGE_FIL["urgente"])
     #  Confidentiel (#347) : celui qui voit la carte fait partie du périmètre —
     #  le badge lui dit que les autres bâtiments, eux, ne la voient pas. Sans
     #  lui, rien ne distingue à l'écran une actualité restreinte d'une autre, et
@@ -242,7 +245,7 @@ def badges_marqueurs(obj) -> list[str]:
     #  L'Accès « réservé au périmètre » s'appelle `reserve_perimetre` sur une
     #  affaire (#1091) — `confidentiel` y désigne autre chose (#710).
     if getattr(obj, "reserve_perimetre", False):
-        marqueurs.append("🔒 Confidentiel")
+        marqueurs.append(LIBELLES_BADGE_FIL["confidentiel"])
     return marqueurs
 
 

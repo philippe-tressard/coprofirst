@@ -182,7 +182,10 @@ def evol_read(
     *,
     ticket: Optional[Ticket] = None,
     lecteur: Optional[Utilisateur] = None,
+    langue: str = LANGUE_PAR_DEFAUT,
 ) -> TicketEvolutionRead:
+    """`langue` : celle du lecteur, où se disent l'état donné et l'état proposé (#3389) —
+    une route passe `langue_de_la_requete`."""
     auteur = ou_rien(session, Utilisateur, e.auteur_id)
     #  🔴 Lu sur le modèle depuis le 02/10/2026 (#1563). La recopie colonne par
     #  colonne avait oublié `assiste_ia` et `contenu_origine` : le fil d'une
@@ -210,7 +213,7 @@ def evol_read(
         #  calendrier avant v2.23.0) le DIT, au lieu de laisser croire que le
         #  détail existe — `utils/corrections_texte.py`.
         contenu=expliciter_ancienne(e.contenu),
-    )
+    ).dans_la_langue(langue)
 
 
 def ticket_read(
@@ -228,8 +231,8 @@ def ticket_read(
     toutes (`lecture_groupee`, #1838). Sans lui, l'affaire seule passe par le
     même chemin — une seule écriture de chaque lecture.
 
-    `langue` : celle du lecteur, où se dit la pastille « qui la lit » (#3349) — une
-    route passe `langue_de_la_requete`."""
+    `langue` : celle du lecteur, où se disent la pastille « qui la lit » (#3349), l'état,
+    la catégorie et les affaires liées (#3389) — une route passe `langue_de_la_requete`."""
     groupe = groupe or lecture_groupee(session, [ticket])
     auteur = ou_rien(session, Utilisateur, ticket.auteur_id)
     #  🔴 LE BÂTIMENT DU DEMANDEUR, ET RIEN D'AUTRE (#653, 30/08/2026).
@@ -288,10 +291,15 @@ def ticket_read(
         affaires_liees=[
             AffaireLieeLue(**lue)
             for lue in liees_lisibles(
-                session, ticket.id, lecteur, index=groupe.liens, tickets=groupe.tickets
+                session,
+                ticket.id,
+                lecteur,
+                index=groupe.liens,
+                tickets=groupe.tickets,
+                langue=langue,
             )
         ],
-        fusionnee_dans=principale_lue(session, ticket, lecteur),
+        fusionnee_dans=principale_lue(session, ticket, lecteur, langue=langue),
         fusionnee=ticket.fusionnee_dans_id is not None,
         saisi_pour_affichage=saisi_pour_affichage,
         proprietaire_nom=proprietaire_nom,
@@ -314,7 +322,7 @@ def ticket_read(
         destinataires_par_etat=destinataires_par_etat(ticket),
         agenda_propose=agenda_propose(ticket),
         **gestes_servis(ticket, lecteur),
-    )
+    ).dans_la_langue(langue)
 
 
 def contrat_de_l_affaire(

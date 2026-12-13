@@ -71,7 +71,7 @@ masque l'origine sans rien apporter (`standards/02` §1, règle 6).
 from datetime import date, timedelta
 from typing import Annotated, Optional
 from app.utils.masquage import auteurs_masques, garder
-from app.utils import horloge
+from app.utils import badges_fil, horloge
 from app.utils.langue import langue_de_la_requete
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -177,6 +177,8 @@ def get_flux(
         #  🔴 Le REGISTRE (urgent, épinglé, fil), servi au même point (#3169) : le site et
         #  les apps le recomposaient chacun, l'écran de hall aussi.
         item.registre = registre_de_la_carte(item.type, item.meta)
+        #  Les badges dans la langue du lecteur, et leur teinte (#3325) : au même point.
+        badges_fil.servir(item, ctx.langue)
         if codes := item.meta.get("perimetre_codes"):
             item.me_concerne = concerne(user, codes)
             #  Le badge 🔹 de la ligne, servi (#2633) : le front ne nomme plus le lieu.

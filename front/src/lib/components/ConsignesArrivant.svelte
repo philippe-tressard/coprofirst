@@ -102,7 +102,7 @@
 			{#each saisie as _rubrique, i (_rubrique)}
 				<div class="consigne-rubrique">
 					<label class="field">
-						<span>{$t('Titre')}<EtoileRequis vide={!saisie[i].titre.trim()} /></span>
+						<span>{$t('Titre|rubrique')}<EtoileRequis vide={!saisie[i].titre.trim()} /></span>
 						<input type="text" maxlength="120" bind:value={saisie[i].titre} />
 					</label>
 					<label class="field">

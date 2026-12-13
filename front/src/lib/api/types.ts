@@ -410,6 +410,7 @@ export interface NotificationsSupprimees {
 //  Le fil de l'accueil et ses pastilles vivent dans leur module (#2397).
 export type {
 	EcheanceAffaire,
+	EtiquetteFil,
 	FluxItem,
 	FluxProchain,
 	RendezVous,
