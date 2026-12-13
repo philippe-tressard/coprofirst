@@ -1,4 +1,5 @@
-"""Charger une migration Alembic comme un module, écrit une fois (#1495).
+"""Charger une migration Alembic comme un module, écrit une fois (#1495) ; dire celles
+qu'une étiquette a livrées (#3439).
 
 Les migrations ne sont pas un paquet importable (`alembic/versions/` n'a pas de
 `__init__.py`, et leurs noms commencent par un chiffre) : un test qui veut lire
@@ -70,3 +71,35 @@ def jouer_pas(moteur, pas) -> None:
     with moteur.begin() as conn:
         with Operations.context(MigrationContext.configure(conn)):
             pas()
+
+
+def migrations_livrees(rang: int = 1) -> tuple[str, frozenset[tuple[str, str]]]:
+    """L'étiquette `v*` de rang `rang` (0 : la plus récente, par ordre de version) et les
+    migrations qu'elle porte, en (chaîne, numéro) — lues dans git, pas sur le disque.
+
+    Sans étiquette (clone partiel, archive sans `.git`) : échec INCONNU, jamais un
+    ensemble vide qui laisserait tout passer (#3439)."""
+    import subprocess
+
+    racine = VERSIONS.parents[2]
+
+    def git(*args: str) -> str:
+        return subprocess.run(
+            ["git", "-C", str(racine), *args], capture_output=True, text=True, check=True
+        ).stdout
+
+    etiquettes = git("tag", "-l", "v*", "--sort=-v:refname").split()
+    assert len(etiquettes) > rang, (
+        f"INCONNU : {len(etiquettes)} étiquette(s) `v*` pour le rang {rang} — clone sans "
+        "étiquettes ? Les migrations livrées ne sont pas mesurables (`fetch-depth: 0`)."
+    )
+    etiquette = etiquettes[rang]
+    livrees = set()
+    for nom, dossier in CHAINES.items():
+        relatif = dossier.relative_to(racine).as_posix()
+        for chemin in git("ls-tree", "--name-only", etiquette, f"{relatif}/").split():
+            fichier = chemin.rsplit("/", 1)[-1]
+            if fichier[:4].isdigit():
+                livrees.add((nom, fichier[:4]))
+    assert livrees, f"INCONNU : l'étiquette {etiquette} ne porte aucune migration lisible"
+    return etiquette, frozenset(livrees)

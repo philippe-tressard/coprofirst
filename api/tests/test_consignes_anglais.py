@@ -7,8 +7,7 @@ Ce que ce fichier tient :
 3. une version validée est servie ; le français change → elle est PÉRIMÉE, dite au conseil ;
 4. la pré-traduction du produit réemploie ce qui est déjà traduit, et n'invente rien ;
 5. la porte : le conseil et l'administration, rubrique par rubrique comme le français ;
-6. la fiche se choisit en français ou en anglais à l'impression, et échappe l'anglais ;
-7. la migration n'écrit la proposition que sur le français qu'elle traduit.
+6. la fiche se choisit en français ou en anglais à l'impression, et échappe l'anglais.
 """
 
 from __future__ import annotations
@@ -32,7 +31,6 @@ from app.utils.consignes_anglais import (
     lire_anglais,
 )
 from app.utils.consignes_arrivant import (
-    CLE,
     MARQUEUR_SITE,
     MARQUEUR_SYNDIC,
     Consigne,
@@ -45,8 +43,6 @@ from app.utils.fiche_arrivant import generer_fiche_arrivant, libelle_du_batiment
 from app.utils.fiche_arrivant_consignes import decouper_titre
 from app.utils.langue import LANGUE_PAR_DEFAUT, langue_admise
 from app.utils.messages_api import catalogue
-from tests import aides_migrations
-from tests.aides_base import moteur_de_test
 from tests.aides_glossaire import fautes_de_terme, formes_retirees
 from tests.aides_http import client_http
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
@@ -382,67 +378,6 @@ def test_la_langue_se_choisit_a_l_impression_sinon_celle_du_lecteur(moteur):
         in http.get("/admin/fiche-arrivant", headers={"Accept-Language": "en-GB"}).text
     )
     assert http.get("/admin/fiche-arrivant?langue=de").status_code == 422
-
-
-# ── 7. La migration ─────────────────────────────────────────────────────────
-
-_0359 = aides_migrations.charger_migration("0359")
-
-
-def _base(consignes: list[dict], accueil: str | None = None, anglais: str | None = None):
-    moteur = moteur_de_test()
-    with Session(moteur) as s:
-        s.add(ConfigSite(cle=CLE, valeur=json.dumps(consignes, ensure_ascii=False)))
-        if accueil is not None:
-            s.add(ConfigSite(cle="accueil_arrivant", valeur=accueil))
-        if anglais is not None:
-            s.add(ConfigSite(cle=CLE_ANGLAIS, valeur=anglais))
-        s.commit()
-    return moteur
-
-
-def test_la_migration_propose_sur_le_francais_qu_elle_traduit():
-    moteur = _base(_0359.CONSIGNES_FR)
-    aides_migrations.jouer_pas(moteur, _0359.upgrade)
-    aides_migrations.jouer_pas(moteur, _0359.upgrade)  # rejouée : rien de plus
-    with Session(moteur) as s:
-        etat = lire_anglais(s)
-        assert (etat.etat, etat.servie, etat.perimee) == ("proposee", False, False)
-        assert [r.titre for r in etat.consignes] == [c["titre"] for c in GABARIT_EN]
-        #  Proposée : le lecteur anglais lit encore le français.
-        assert consignes_servies(s, "en")[1] == "fr"
-    aides_migrations.jouer_pas(moteur, _0359.downgrade)
-    with Session(moteur) as s:
-        assert s.get(ConfigSite, CLE_ANGLAIS) is None
-    moteur.dispose()
-
-
-def test_la_proposition_reprend_le_gabarit_traduit():
-    """Les rubriques 1 et 3 de la résidence sont celles du gabarit : même traduction."""
-    for i in (0, 2):
-        assert _0359.CONSIGNES_FR[i] == GABARIT[i]
-        assert _0359.CONSIGNES_EN[i] == GABARIT_EN[i]
-    assert (_0359.ACCUEIL_FR, _0359.ACCUEIL_EN) == (ACCUEIL_GABARIT, ACCUEIL_GABARIT_EN)
-    for fr, en in zip(_0359.CONSIGNES_FR, _0359.CONSIGNES_EN, strict=True):
-        assert not fautes_de_terme(fr["contenu"], en["contenu"])
-        assert fr["contenu"].count("**") == en["contenu"].count("**")
-
-
-@pytest.mark.parametrize(
-    "consignes, accueil, anglais",
-    [
-        (GABARIT, None, None),  # une autre copropriété : le gabarit
-        (_0359.CONSIGNES_FR, "Un accueil saisi.", None),  # l'accueil a été saisi depuis
-        (_0359.CONSIGNES_FR, None, '{"deja": "la"}'),  # une version existe déjà
-    ],
-)
-def test_la_migration_ne_touche_pas_un_autre_francais(consignes, accueil, anglais):
-    moteur = _base(consignes, accueil, anglais)
-    aides_migrations.jouer_pas(moteur, _0359.upgrade)
-    with Session(moteur) as s:
-        ligne = s.get(ConfigSite, CLE_ANGLAIS)
-        assert (ligne.valeur if ligne else None) == anglais
-    moteur.dispose()
 
 
 def test_aucun_nom_de_rue_dans_le_gabarit_anglais():

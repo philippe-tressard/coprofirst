@@ -1,6 +1,6 @@
 """L'appairage RFC 8628 de la TV, et la COUPURE des écrans de hall (#3182, #3183).
 
-L'écran de hall (#2770) est coupé : ses jetons sont révoqués par la 0357 (lignes gardées,
+L'écran de hall (#2770) est coupé : ses jetons ont été révoqués (lignes gardées,
 archivées), sa portée a quitté la table, et les routes que le contrat garde pour la 1.2
 ne servent plus rien. Ce qui se lit ici est ce qui est REÇU (`standards/04` §14) : un
 ancien jeton d'écran reçoit 401 partout, la confirmation du conseil reçoit 410.
@@ -22,14 +22,11 @@ from app.main import app
 from app.models.core import RoleUtilisateur
 from app.models.ecrans import AppairageEcran, Ecran, Television
 from app.utils import horloge
-from tests import aides_migrations
 from tests.aides_appareils import jeton_d_ecran_d_avant
-from tests.aides_base import moteur_de_test
 from tests.aides_http import client_http
 from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
 
 CS = RoleUtilisateur.conseil_syndical
-_0357 = aides_migrations.charger_migration("0357")
 
 
 def _porteur(brut: str) -> TestClient:
@@ -62,36 +59,6 @@ def test_le_conseil_n_appaire_plus_ni_ne_voit_d_ecran(moteur):
         assert s.exec(select(AppairageEcran)).one().confirme_le is None
     resident, _ = client_http(moteur, RoleUtilisateur.résident)
     assert resident.get("/ecrans").status_code == 403
-
-
-def test_la_migration_archive_les_ecrans_et_se_defait():
-    moteur = moteur_de_test()
-    with Session(moteur) as s:
-        for n in range(2):
-            s.add(
-                Ecran(
-                    nom=f"Hall {n}",
-                    perimetre="résidence",
-                    empreinte=f"e{n}",
-                    expire_le=horloge.maintenant() + timedelta(days=1),
-                )
-            )
-        s.commit()
-
-    aides_migrations.jouer_pas(moteur, _0357.upgrade)
-    with Session(moteur) as s:
-        coupes = s.exec(select(Ecran)).all()
-        assert len(coupes) == 2, "une ligne d'écran a été supprimée"
-        assert all(e.coupe_le is not None for e in coupes)
-        premiere = coupes[0].coupe_le
-    aides_migrations.jouer_pas(moteur, _0357.upgrade)  # rejouée : rien ne bouge
-    with Session(moteur) as s:
-        assert s.exec(select(Ecran)).first().coupe_le == premiere
-
-    aides_migrations.jouer_pas(moteur, _0357.downgrade)
-    with Session(moteur) as s:
-        assert [e.coupe_le for e in s.exec(select(Ecran)).all()] == [None, None]
-    moteur.dispose()
 
 
 # ── L'appairage RFC 8628, au service de la TV ───────────────────────────────

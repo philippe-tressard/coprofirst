@@ -10,9 +10,7 @@ l'application iOS ». Ce que ces tests figent :
 - le tableau sert la répartition sur les MÊMES lignes que l'indicateur « Pages vues »
   (le total des canaux est ce total), la part en pour cent calculée par le serveur,
   les visiteurs par canal tant que les évènements existent, et `canaux` sur chaque
-  top page ; le filtre « sans le gestionnaire du site » vaut aussi ici ;
-- la 0335 reprend l'historique des agrégats en vues du site, et la 0336 pose la puce
-  de la politique dans la forme de l'éditeur.
+  top page ; le filtre « sans le gestionnaire du site » vaut aussi ici.
 
 Horloge figée au 01/10/2026 12 h UTC (14 h à Paris).
 """
@@ -20,7 +18,6 @@ Horloge figée au 01/10/2026 12 h UTC (14 h à Paris).
 from __future__ import annotations
 
 from datetime import datetime
-from types import SimpleNamespace
 
 import pytest
 from sqlmodel import Session, select
@@ -33,14 +30,10 @@ from app.models.core import (
     TelemetryMonthly,
 )
 from app.models.telemetrie import AudienceCanalJour, AudienceCanalMois
-from app.seed.contenus_legaux import TELEMETRIE_ARRIVEES
-from app.seed.contenus_legaux_canal import TELEMETRIE_ACCES
 from app.utils import horloge, telemetry_aggregation
 from app.utils.limiter import limiter
-from app.utils.textes_livres import forme_editeur
 from tests.aides_base import compte, moteur_de_test
 from tests.aides_http import base_http, client_http
-from tests.aides_migrations import charger_migration
 
 MAINTENANT = datetime(2026, 10, 1, 12, 0, 0)
 
@@ -251,49 +244,3 @@ def test_l_annee_lit_le_mensuel_sans_visiteurs(gestionnaire_http):
         }
     ]
     assert sum(c["vues"] for c in donnees["canaux"]) == donnees["kpi"]["vues"]
-
-
-# ── Les migrations ───────────────────────────────────────────────────────────
-
-
-def test_la_0335_reprend_les_agregats_en_vues_du_site(session: Session):
-    migration = charger_migration("0335")
-    for page, action, total, gestionnaire in [
-        ("/tickets", "view", 4, False),
-        ("/tickets", "click", 1, False),
-        ("/admin", "view", 2, True),
-        ("__total__", "view", 7, None),
-    ]:
-        session.add(
-            TelemetryDaily(
-                jour="2026-09-20", page=page, action=action, total=total, gestionnaire=gestionnaire
-            )
-        )
-    session.commit()
-    migration.op = SimpleNamespace(get_bind=session.connection)
-    migration._reprendre("audience_canal_jour", "jour", "telemetry_daily")
-    session.commit()
-    lignes = session.exec(select(AudienceCanalJour)).all()
-    assert {(r.jour, r.page, r.canal, r.gestionnaire, r.vues) for r in lignes} == {
-        ("2026-09-20", "/tickets", "site", False, 5),
-        ("2026-09-20", "/admin", "site", True, 2),
-    }
-
-
-@pytest.mark.parametrize("forme", [lambda p: p, forme_editeur], ids=["gabarit", "editeur"])
-def test_la_0336_pose_la_puce_apres_les_arrivees(session: Session, forme):
-    migration = charger_migration("0336")
-    avant = "<ul>" + forme(TELEMETRIE_ARRIVEES) + "<li>suite</li></ul>"
-    session.add(ConfigSite(cle="politique_confidentialite", valeur=avant))
-    session.commit()
-    migration.op = SimpleNamespace(get_bind=session.connection)
-    for sens in ("upgrade", "upgrade", "downgrade"):
-        getattr(migration, sens)()
-        session.commit()
-        session.expire_all()
-        valeur = session.get(ConfigSite, "politique_confidentialite").valeur
-        if sens == "upgrade":
-            #  Une seule fois, même rejouée.
-            assert valeur.count(forme(TELEMETRIE_ACCES)) == 1
-            assert forme(TELEMETRIE_ARRIVEES) + forme(TELEMETRIE_ACCES) in valeur
-    assert valeur == avant

@@ -9,7 +9,6 @@
 - le tableau sert, sous chaque canal, ses appareils dans l'ordre déclaré, la part en
   pour cent DU CANAL calculée par le serveur, « non précisé » en dernier ;
 - l'export RGPD porte l'appareil de chaque évènement ;
-- la 0345 remplace la puce de la politique, dans la forme de l'éditeur ;
 - la liste des classes est publiée aux apps (`constantes-clients.json`).
 """
 
@@ -17,7 +16,6 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
-from types import SimpleNamespace
 
 import pytest
 from sqlmodel import Session, select
@@ -25,7 +23,6 @@ from sqlmodel import Session, select
 from app.contrat import constantes_clients
 from app.models.core import ConfigSite, RoleUtilisateur, TelemetryEvent
 from app.models.telemetrie import AudienceCanalJour, AudienceCanalMois
-from app.seed.contenus_legaux_canal import TELEMETRIE_ACCES
 from app.utils import horloge, telemetry_aggregation
 from app.utils.canaux_audience import (
     APPAREILS_PAR_CANAL,
@@ -34,10 +31,8 @@ from app.utils.canaux_audience import (
     libelle_canal,
 )
 from app.utils.limiter import limiter
-from app.utils.textes_livres import forme_editeur
 from tests.aides_base import moteur_de_test
 from tests.aides_http import base_http, client_http
-from tests.aides_migrations import charger_migration
 
 MAINTENANT = datetime(2026, 10, 1, 12, 0, 0)
 HIER = datetime(2026, 9, 30, 9, 0, 0)
@@ -156,25 +151,6 @@ def test_l_export_rgpd_porte_l_appareil():
         http.post(ROUTE, json={"canal": "ios", "appareil": "iphone", "events": [{"page": "/a"}]})
         export = http.get("/auth/me/telemetrie").json()
         assert [(e["canal"], e["appareil"]) for e in export["evenements"]] == [("ios", "iphone")]
-
-
-@pytest.mark.parametrize("forme", [lambda p: p, forme_editeur], ids=["gabarit", "editeur"])
-def test_la_0345_remplace_la_puce_de_la_politique(session: Session, forme):
-    migration = charger_migration("0345")
-    avant = "<ul><li>avant</li>" + forme(migration.ANCIENNE) + "<li>suite</li></ul>"
-    session.add(ConfigSite(cle="politique_confidentialite", valeur=avant))
-    session.commit()
-    migration.op = SimpleNamespace(get_bind=session.connection)
-    for sens in ("upgrade", "upgrade", "downgrade"):
-        getattr(migration, sens)()
-        session.commit()
-        session.expire_all()
-        valeur = session.get(ConfigSite, "politique_confidentialite").valeur
-        if sens == "upgrade":
-            #  Remplacée une fois, même rejouée ; le reste du texte ne bouge pas.
-            assert valeur == avant.replace(forme(migration.ANCIENNE), forme(TELEMETRIE_ACCES))
-            assert "type d'appareil" in valeur
-    assert valeur == avant
 
 
 def test_les_classes_d_appareil_sont_publiees_aux_apps():
