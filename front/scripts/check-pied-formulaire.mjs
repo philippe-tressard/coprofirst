@@ -171,8 +171,10 @@ const erreurs = [];
  *
  *  Deux moitiés, et il faut les deux :
  *
- *  1. les valeurs par DÉFAUT de PiedFormulaire sont bien le verbe commun —
- *     sinon la règle serait déplacée dans un fichier qui ne la tient pas ;
+ *  1. le REPLI de PiedFormulaire est bien le verbe commun — `{libelle ??
+ *     $t('Enregistrer')}` depuis #3415, où le défaut écrit en français se rendait tel
+ *     quel à l'interface anglaise —, sinon la règle serait déplacée dans un fichier
+ *     qui ne la tient pas ;
  *  2. aucun appelant ne passe un libellé — sinon un écran rétablirait son verbe
  *     métier, et on serait revenu aux six libellés de #396 avec un composant en
  *     plus.
@@ -189,13 +191,14 @@ for (const [prop, attendu] of [
 	['libelleEnCours', 'Enregistrement…'],
 	['libelleAnnuler', 'Annuler'],
 ]) {
-	const m = sourcePied.match(new RegExp('export let ' + prop + " = '([^']*)'"));
+	//  Le repli rendu, `prop ?? $t('…')` : le verbe se lit dans la langue de l'interface.
+	const m = sourcePied.match(new RegExp('\\b' + prop + " \\?\\? \\$t\\('([^']*)'\\)"));
 	if (!m) {
 		//  Pas de valeur par defaut : le verbe n'est plus garanti nulle part — ni
 		//  par le balisage (c'est une variable), ni par le defaut (il n'y en a plus).
 		erreurs.push(
 			prop +
-				" n'a plus de valeur par défaut dans " +
+				" n'a plus de repli `?? $t('…')` dans " +
 				SOURCE +
 				'.\n      Le verbe générique ne serait alors garanti par rien.',
 		);
