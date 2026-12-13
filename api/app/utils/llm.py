@@ -12,16 +12,8 @@ réglage de PRODUIT que le gestionnaire du site change, comme le SMTP.
 Dans `llm_fournisseurs.py`, depuis le 11/09/2026 : **ici on lit une
 configuration et on passe un appel**, là-bas on décrit des services. Ce module
 reste la porte d'entrée — les appelants importent d'ici, `__all__` le déclare, et
-le découpage ne change aucun contrat.
-
-## 🔴 Un appel qui ÉCOUTE le service
-
-Un modèle récent a refusé `max_tokens` en réclamant `max_completion_tokens`
-(constaté le 11/09/2026 au premier essai de `gpt-5.6-terra`). Deux voies :
-tenir la liste des modèles qui veulent l'un ou l'autre nom — un catalogue, qui se
-périme, et qu'on venait justement de supprimer du champ « Modèle » — ou lire le
-paramètre que le service NOMME dans son refus, et reprendre l'appel corrigé.
-C'est la seconde : voir `Fournisseur.adapter`, et `MAX_ADAPTATIONS` qui la borne.
+le découpage ne change aucun contrat. Un appel qui ÉCOUTE le service (un paramètre
+que le service nomme dans son refus) : `llm_fournisseurs.py`, en tête.
 
 ## Deux étages de configuration (17/09/2026, #984)
 
