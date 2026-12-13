@@ -133,3 +133,35 @@ def test_get_config_rend_ce_que_rendait_la_lecture_de_toute_la_table(monkeypatch
     avant = {c: v for c, v in toutes.items() if _est_public(c)} | cles_calculees(toutes)
     assert reponse.json() == avant
     assert reponse.json()["site_nom"] == "Résidence témoin", "la mesure ne lit rien"
+
+
+class _Lectures(dict):
+    """Un dictionnaire qui note chaque clé qu'on lui demande."""
+
+    def __init__(self):
+        super().__init__()
+        self.lues: set[str] = set()
+
+    def get(self, cle, defaut=None):
+        self.lues.add(cle)
+        return super().get(cle, defaut)
+
+    def __getitem__(self, cle):
+        self.lues.add(cle)
+        return super().__getitem__(cle)
+
+    def __contains__(self, cle):
+        self.lues.add(cle)
+        return super().__contains__(cle)
+
+
+def test_les_cles_calculees_ne_lisent_que_ce_que_get_config_charge():
+    """Une clé lue par le calcul et oubliée de `CLES_LUES` serait toujours absente."""
+    from app.routers.config import _PUBLIC_KEYS
+    from app.utils.config_publique import CLES_LUES, cles_calculees
+
+    reglages = _Lectures()
+    cles_calculees(reglages)
+    assert reglages.lues, "le calcul ne lit plus rien : la mesure est muette"
+    hors = reglages.lues - CLES_LUES - _PUBLIC_KEYS
+    assert not hors, f"`cles_calculees` lit {sorted(hors)} : les ajouter à `CLES_LUES`"
