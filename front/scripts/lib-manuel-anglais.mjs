@@ -30,6 +30,7 @@
  * Ce module ne lit aucun fichier : il reçoit des textes, il rend des fautes.
  */
 import { createHash } from 'node:crypto';
+import { formeEmployee, termesEmployes } from './lib-catalogue.mjs';
 
 /** Les attributs dont la VALEUR se traduit : leur présence compte, pas leur texte. */
 export const TRADUISIBLES = new Set(['alt', 'title', 'aria-label']);
@@ -317,4 +318,28 @@ export function libellesDesMaquettes(html) {
 	return [...html.matchAll(/class="maq-item"><span>([^<]+)<\/span>/g)].map((m) =>
 		m[1].replace(/&amp;/g, '&').trim(),
 	);
+}
+
+/**
+ * Les termes du glossaire qu'un bloc français emploie et que son anglais ne traduit pas
+ * (règle 6, #3376) — le juge positif de `lint:catalogue` (`termesEmployes`,
+ * `formeEmployee`), bloc par bloc. Un emploi hors notion se déclare par bloc
+ * (`manuel-hors-notion.mjs`) ; une déclaration qui ne sert plus est refusée. PURE.
+ * @returns `{ fautes: [{ cle, fr, admises }], inutiles: ['<bloc> : <terme>'] }`
+ */
+export function termesNonTraduits(blocsFr, blocsEn, glossaire, horsNotion = {}) {
+	const fautes = [];
+	const servis = new Set();
+	blocsFr.forEach((b, i) => {
+		const en = blocsEn[i]?.texte ?? '';
+		for (const { fr, admises } of termesEmployes(b.texte, glossaire)) {
+			if (admises.some((a) => formeEmployee(en, a))) continue;
+			if (horsNotion[b.cle]?.[fr]) servis.add(`${b.cle} : ${fr}`);
+			else fautes.push({ cle: b.cle, fr, admises });
+		}
+	});
+	const inutiles = Object.entries(horsNotion)
+		.flatMap(([cle, termes]) => Object.keys(termes).map((fr) => `${cle} : ${fr}`))
+		.filter((e) => !servis.has(e));
+	return { fautes, inutiles };
 }

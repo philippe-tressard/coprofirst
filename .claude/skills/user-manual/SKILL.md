@@ -65,7 +65,10 @@ contrôle, muter une copie. Vérifier après coup : `git diff --stat`.
   bloc français retouché sans son anglais échoue en le nommant ;
 - **rien d'oublié** : un bloc, une phrase de trois mots ou plus, un attribut traduisible
   restés en français ; un bloc anglais plus long que 1,3 fois le français ;
-- **les termes** du glossaire (`api/app/contrat/glossaire.json`), aucune forme retirée ;
+- **les termes** du glossaire (`api/app/contrat/glossaire.json`) : chaque terme qu'un bloc
+  français emploie se traduit, dans le même bloc anglais, par une forme admise (un emploi hors
+  notion se déclare par bloc dans `front/scripts/manuel-hors-notion.mjs`, #3376), et aucune
+  forme retirée ne reste ;
   les libellés des maquettes sont ceux de l'interface anglaise (`CATALOGUE_EN`).
 
 Le geste : retoucher le français, traduire le même bloc en anglais, puis enregistrer
