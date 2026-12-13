@@ -1,6 +1,6 @@
 {
 	"name": "hostachy-front",
-	"version": "3.151.5",
+	"version": "3.151.6",
 	"private": true,
 	"imports": {
 		"#lib": "./src/lib/index.js",
@@ -12,6 +12,7 @@
 		"build": "vite build",
 		"preview": "vite preview",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check:e2e": "node scripts/check-types-e2e.mjs",
 		"lint": "prettier --check . && eslint .",
 		"lint:format": "prettier --check .",
 		"lint:eslint": "eslint .",

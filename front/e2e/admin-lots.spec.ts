@@ -37,8 +37,30 @@ const PLACE: MonLot = {
 		},
 		{ code: 'bat:3/toit', libelle: 'Bât. 3 › Toit', relation: 'desservi_par', derive: false },
 	],
-	quotes_parts: [{ cle: 'generales', libelle: 'Générales', numerateur: 8, denominateur: 10000 }],
+	quotes_parts: [
+		{
+			cle: 'generales',
+			libelle: 'Générales',
+			numerateur: 8,
+			denominateur: 10000,
+			perimetre: null,
+			nb_lots: 1,
+			somme: 10000,
+			description: null,
+			note: null,
+			appelee: true,
+			libelle_syndic: null,
+		},
+	],
 	explication: null,
+	alertes: [],
+	//  Les libellés que l'API sert avec chaque lot (#2507).
+	libelle_type: 'Parking',
+	libelle_type_complet: 'Parking',
+	libelle_nature: 'Parking',
+	nom_du_lot: 'Parking 902',
+	etage_libelle: 'SS 2',
+	etage_libelle_complet: 'SS 2',
 };
 
 const CONSTATS: ConstatPatrimoine[] = [

@@ -11,7 +11,6 @@ export const AFFAIRE = {
 	description: '<p>Une tache s’étend au plafond du hall.</p>',
 	categorie: 'panne',
 	statut: 'résolu',
-	close: true,
 	priorite: 'normale',
 	auteur_id: 1,
 	auteur_nom: 'CS Témoin',
@@ -36,7 +35,7 @@ export const AFFAIRE = {
 	mis_a_jour_le: '2026-10-21T09:00:00',
 };
 
-const entree = (id: number, jour: number, extra: Record<string, unknown>) => ({
+const entree = (id: number, jour: number, extra: { type: string } & Record<string, unknown>) => ({
 	id,
 	ticket_id: 42,
 	auteur_id: 1,

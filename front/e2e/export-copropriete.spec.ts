@@ -5,12 +5,13 @@
  *  - un refus se lit comme un refus, avec ses écarts ;
  *  - le dernier export du volume des sauvegardes se lit sous les boutons.
  */
+import type { Page } from '@playwright/test';
 import { expect, MEMBRE_CS, simulerApi, test } from './aides';
 import { attendreSansDefilementHorizontal } from './defilement';
 
 const ADMIN = { ...MEMBRE_CS, role: 'admin', roles: ['admin'] };
 
-async function ouvrir(page, verification) {
+async function ouvrir(page: Page, verification: unknown) {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/auth/me') return ADMIN;
 		if (chemin === '/api/admin/export-copropriete/dernier')

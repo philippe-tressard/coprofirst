@@ -53,6 +53,8 @@ function lot(champs: Partial<MonLot>): MonLot {
 				somme: 10006,
 				description: 'Le sol et les parties communes générales',
 				note: null,
+				appelee: true,
+				libelle_syndic: null,
 			},
 			{
 				cle: 'escalier-a',
@@ -64,6 +66,8 @@ function lot(champs: Partial<MonLot>): MonLot {
 				somme: 9900,
 				description: 'L’escalier du bâtiment A, du rez-de-chaussée aux étages',
 				note: NOTE,
+				appelee: true,
+				libelle_syndic: null,
 			},
 		],
 		explication: null,
@@ -73,6 +77,7 @@ function lot(champs: Partial<MonLot>): MonLot {
 		libelle_nature: 'Logement',
 		nom_du_lot: 'Logement 901',
 		etage_libelle: '1er',
+		etage_libelle_complet: '1er étage',
 		alertes: [
 			{
 				code: 'sans_numero_usage',
@@ -111,6 +116,8 @@ const PLACE = lot({
 			somme: 10000,
 			description: 'L’escalier qui dessert les deux niveaux de sous-sol',
 			note: null,
+			appelee: true,
+			libelle_syndic: null,
 		},
 		{
 			cle: 'generales',
@@ -122,6 +129,8 @@ const PLACE = lot({
 			somme: 10006,
 			description: 'Le sol et les parties communes générales',
 			note: null,
+			appelee: true,
+			libelle_syndic: null,
 		},
 	],
 	alertes: [],
