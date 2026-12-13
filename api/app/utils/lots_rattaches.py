@@ -19,7 +19,23 @@ from __future__ import annotations
 
 from sqlmodel import Session, select
 
-from app.models.core import Lot, UserLot, Utilisateur
+from app.models.core import Lot, UserLot
+
+
+def lien_compte_lot(session: Session, user_id: int, lot_id: int) -> UserLot | None:
+    """Le lien de ce compte à ce lot, actif ou non — `None` s'il n'y en a pas (#3432)."""
+    return session.exec(
+        select(UserLot).where(UserLot.user_id == user_id, UserLot.lot_id == lot_id)
+    ).first()
+
+
+def liens_actifs_de(session: Session, user_id: int) -> list[UserLot]:
+    """Les liens actifs de ce compte, quel que soit le lot (#3432)."""
+    return list(
+        session.exec(
+            select(UserLot).where(UserLot.user_id == user_id, UserLot.actif == True)  # noqa: E712
+        ).all()
+    )
 
 
 def rattachements_du_compte(session: Session, user_id: int) -> list[tuple[Lot, UserLot]]:
@@ -45,13 +61,3 @@ def rattachements_du_compte(session: Session, user_id: int) -> list[tuple[Lot, U
 def lots_du_compte(session: Session, user_id: int) -> list[Lot]:
     """Les lots activement rattachés à ce compte — vide s'il n'en a aucun, quel que soit son rôle."""
     return [lot for lot, _ in rattachements_du_compte(session, user_id)]
-
-
-def rattachements_actifs(session: Session, user: Utilisateur) -> list[tuple[Lot, UserLot]]:
-    """`rattachements_du_compte` pour un compte chargé."""
-    return rattachements_du_compte(session, user.id)
-
-
-def lots_de(session: Session, user: Utilisateur) -> list[Lot]:
-    """`lots_du_compte` pour un compte chargé."""
-    return lots_du_compte(session, user.id)

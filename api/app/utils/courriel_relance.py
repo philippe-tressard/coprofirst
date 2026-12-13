@@ -19,6 +19,7 @@ from app.utils import horloge
 from app.utils.cloche import sonner_systeme
 from app.utils.courriel_decodage import _sans_citation
 from app.utils.courriel_ingestion import RELANCE
+from app.utils.recuperer import precharger
 
 
 def relance_de(session: Session, verdict) -> RelanceCourriel | None:
@@ -51,11 +52,7 @@ def reponse_a_une_relance(session: Session, relance: RelanceCourriel, verdict, c
         ids = [int(i) for i in json.loads(relance.tickets_json or "[]")]
     except (ValueError, TypeError):
         pass
-    numeros = (
-        [t.numero for t in session.exec(select(Ticket).where(Ticket.id.in_(ids))).all()]
-        if ids
-        else []
-    )
+    numeros = [t.numero for t in precharger(session, Ticket, ids)]
     liste = ", ".join(f"#{n}" for n in numeros) or "aucun ticket retrouvé"
 
     texte = _sans_citation(corps)

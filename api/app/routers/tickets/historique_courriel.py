@@ -28,7 +28,7 @@ from __future__ import annotations
 from typing import Iterable
 
 from pydantic import NaiveDatetime
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.models.core import Ticket, TicketEvolution
 from app.utils.affaires_liees import liens_de
@@ -37,6 +37,8 @@ from app.utils.email.langue_envoi import selon_langue
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.messages_api import formuler
 from app.utils.visibility import reservee_au_conseil
+from app.utils.evolutions import fil_de
+from app.utils.recuperer import precharger
 
 from .commun import EvolutionFigee, evolution_figee, libelle_evolution
 
@@ -55,7 +57,7 @@ def affaires_liees_du_courriel(
     liens = liens_de(session, ticket.id)
     if not liens:
         return []
-    liees = session.exec(select(Ticket).where(Ticket.id.in_(liens))).all()
+    liees = precharger(session, Ticket, liens)
     montrables = [t for t in liees if not reservee_au_conseil(t)]
     montrables.sort(key=lambda t: (t.cree_le, t.id))
     return [(t, liens[t.id]) for t in montrables]
@@ -123,11 +125,7 @@ def contexte_affaires_liees(
     """Le bloc `affaires_liees` du modèle : chaque affaire avec SON historique."""
     bloc = []
     for liee, _le in liees:
-        evolutions = session.exec(
-            select(TicketEvolution)
-            .where(TicketEvolution.ticket_id == liee.id)
-            .order_by(TicketEvolution.cree_le)
-        ).all()
+        evolutions = fil_de(session, liee.id)
         bloc.append(
             {
                 "numero": liee.numero,

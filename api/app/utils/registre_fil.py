@@ -37,13 +37,8 @@ bandeau, propre à chaque écran (l'accueil du site, la TV).
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Literal
 
-from sqlmodel import Session, select
-
-from app.models.tickets import TicketEvolution
-from app.utils.corrections import est_correction
 
 Registre = Literal["urgent", "epingle", "fil"]
 
@@ -60,18 +55,3 @@ def registre_de(
     if priorite_haute and not close and (actualite or sans_suite):
         return "urgent"
     return "epingle" if actualite and epingle else "fil"
-
-
-def affaires_avec_suite(session: Session, ids: set[int], depuis: datetime) -> set[int]:
-    """Les affaires de `ids` qu'une suite (`TYPES_DE_SUITE`, hors correction) a suivies
-    depuis `depuis` — la même question que le Fil se pose pour choisir sa carte."""
-    if not ids:
-        return set()
-    entrees = session.exec(
-        select(TicketEvolution).where(
-            TicketEvolution.ticket_id.in_(ids),  # type: ignore[attr-defined]
-            TicketEvolution.type.in_(TYPES_DE_SUITE),  # type: ignore[attr-defined]
-            TicketEvolution.cree_le >= depuis,
-        )
-    ).all()
-    return {e.ticket_id for e in entrees if e.type == "etat" or not est_correction(e)}

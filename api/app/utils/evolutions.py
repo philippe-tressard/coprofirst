@@ -41,10 +41,27 @@ syndical face au syndic, et une transition effacée ne se retrouve pas.
 from typing import Any
 
 from fastapi import HTTPException
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.auth.deps import peut_editer
+from app.models.tickets import TicketEvolution
 from app.utils.recuperer import ou_404
+
+
+def fil_de(session: Session, ticket_id: int) -> list[TicketEvolution]:
+    """Le fil d'une affaire, de la plus ancienne entrée à la plus récente (#3432).
+
+    Écrit neuf fois dans sept fichiers avant le 13/12/2026 : un tri ou un fait masqué
+    du fil se décide ICI, et vaut pour chaque lecteur.
+    """
+    return list(
+        session.exec(
+            select(TicketEvolution)
+            .where(TicketEvolution.ticket_id == ticket_id)
+            .order_by(TicketEvolution.cree_le)
+        ).all()
+    )
+
 
 #: Les types d'entrée qu'un humain ÉCRIT — par opposition à celles que le serveur
 #: trace lui-même (« Correction : … »).

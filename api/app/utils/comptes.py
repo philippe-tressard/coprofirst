@@ -61,6 +61,17 @@ def comptes_en_attente(session: Session) -> list[Utilisateur]:
     )
 
 
+def comptes_ouverts(session: Session, *, sauf: int | None = None) -> list[Utilisateur]:
+    """Les comptes qui peuvent se connecter (`actif`), hors `sauf` s'il est donné (#3432).
+
+    Écrite six fois, et trois fois encore « sauf moi », avant le 13/12/2026.
+    """
+    requete = select(Utilisateur).where(Utilisateur.actif == True)  # noqa: E712
+    if sauf is not None:
+        requete = requete.where(Utilisateur.id != sauf)
+    return list(session.exec(requete).all())
+
+
 def nb_comptes_en_attente(session: Session) -> int:
     """Combien de comptes attendent une décision."""
     return (

@@ -49,14 +49,14 @@ from datetime import datetime
 from email.utils import parseaddr
 from app.utils import horloge
 
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.utils.liens import LIEN_COURRIELS_AFFAIRES, lien_ticket
 from app.utils.courriel_rattachement import (  # ré-exportés : leurs lecteurs les cherchent ici
     _ticket_de,
     correspondant_du_ticket,
 )
-from app.models.core import ConfigSite, Ticket
+from app.models.core import Ticket
 from app.models.tickets import STATUTS_TICKET_CLOS
 from app.utils.destinataires import membre_syndic_a_l_adresse
 from app.utils.courriel_authenticite import VerificationReportee, verifier_expediteur
@@ -85,6 +85,7 @@ from app.utils.reponse_courriel import date_d_envoi, suite_de_reponse
 from app.utils.services import SERVICE_REPONSES_COURRIEL, cle_actif, service_actif
 from app.utils.valeurs import valeur
 from app.utils.config_site import ecrire_cle
+from app.utils.config_site import lire_cles
 
 logger = logging.getLogger(__name__)
 
@@ -104,8 +105,7 @@ _CLES = {
 
 
 def config_imap(session: Session) -> dict:
-    lignes = session.exec(select(ConfigSite).where(ConfigSite.cle.in_(_CLES))).all()
-    return {r.cle: r.valeur for r in lignes}
+    return lire_cles(session, _CLES)
 
 
 def _prevenir_le_cs(session: Session, ticket: Ticket | None, verdict, titre=None) -> None:

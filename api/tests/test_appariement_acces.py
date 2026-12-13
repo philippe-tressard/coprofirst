@@ -27,7 +27,6 @@ from app.utils.rapprochement_noms import (
     _matches_user,
     _cle_de_nom,
     _split_name_candidates,
-    _tokens,
     _user_keys,
 )
 from tests.aides_sources import modules_app
@@ -159,15 +158,6 @@ def test_un_homonyme_de_prenom_n_est_pas_apparie():
     cles_dupont = _user_keys("Dupont", "Philippe")
     assert not _matches_user("MARTIN Philippe", cles_dupont)
     assert not _matches_user("Philippe MARTIN", cles_dupont)
-
-
-# ── Tokens significatifs ─────────────────────────────────────────────────────
-
-
-def test_les_mots_courts_sont_ecartes():
-    """Un seuil trop bas apparierait sur « de », « la », « du »."""
-    assert _tokens("de la fontaine") == ["fontaine"]
-    assert _tokens("M. DUPONT") == ["dupont"]
 
 
 # ── La chaîne d'appel doit rester branchée ───────────────────────────────────

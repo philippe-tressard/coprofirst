@@ -5,7 +5,7 @@ saisie du résident »*. Le module n'était nommé par aucun test ; la DÉCISION
 (`divergence_etage`, pure) est tenue par `test_etage_label` et ses voisins, mais
 ni la lecture des lots ni l'envoi ne l'étaient. Ici, sur une vraie base :
 
-1. `lots_de` — les lots ACTIVEMENT rattachés, jamais « tous les lots » (pas de
+1. `lots_du_compte` — les lots ACTIVEMENT rattachés, jamais « tous les lots » (pas de
    repli d'administration : il comparerait l'étage d'un admin au lot d'un autre) ;
 2. l'alerte part, en file, quand la saisie contredit l'unique logement du compte ;
 3. elle reste SILENCIEUSE : saisie absente, étage identique, aucun logement, plusieurs
@@ -22,7 +22,7 @@ from fastapi import BackgroundTasks
 
 from app.models.core import Lot, TypeLien, UserLot
 from app.utils.alerte_etage import alerter_divergence_etage
-from app.utils.lots_rattaches import lots_de
+from app.utils.lots_rattaches import lots_du_compte
 from app.utils.email import send_email
 from app.utils.email.langue_envoi import resoudre
 from tests.aides_base import compte
@@ -57,7 +57,7 @@ def _alerter(session, user, saisi):
     return taches.tasks
 
 
-# ── lots_de ─────────────────────────────────────────────────────────────────
+# ── lots_du_compte ─────────────────────────────────────────────────────────────────
 
 
 def test_lots_de_rend_les_lots_activement_rattaches(session, resident):
@@ -65,14 +65,14 @@ def test_lots_de_rend_les_lots_activement_rattaches(session, resident):
     _rattacher(session, resident, a)
     _rattacher(session, resident, b)
 
-    assert sorted(lot.id for lot in lots_de(session, resident)) == sorted([a.id, b.id])
+    assert sorted(lot.id for lot in lots_du_compte(session, resident.id)) == sorted([a.id, b.id])
 
 
 def test_lots_de_ignore_un_rattachement_inactif(session, resident):
     lot = _lot(session, etage=1)
     _rattacher(session, resident, lot, actif=False)
 
-    assert lots_de(session, resident) == []
+    assert lots_du_compte(session, resident.id) == []
 
 
 def test_lots_de_sans_rattachement_ne_replie_pas_sur_tous_les_lots(session, resident):
@@ -80,15 +80,15 @@ def test_lots_de_sans_rattachement_ne_replie_pas_sur_tous_les_lots(session, resi
     _lot(session, etage=4)
     admin = compte(session, prefixe="admin", roles_json="admin")
 
-    assert lots_de(session, resident) == []
-    assert lots_de(session, admin) == []
+    assert lots_du_compte(session, resident.id) == []
+    assert lots_du_compte(session, admin.id) == []
 
 
 def test_lots_de_ne_rend_pas_les_lots_d_un_autre(session, resident):
     autre = compte(session, prefixe="voisin")
     _rattacher(session, autre, _lot(session, etage=3))
 
-    assert lots_de(session, resident) == []
+    assert lots_du_compte(session, resident.id) == []
 
 
 # ── L'alerte qui part ───────────────────────────────────────────────────────

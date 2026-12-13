@@ -221,8 +221,11 @@ class ConfigLLM:
         if not self.cle:
             raise ErreurLLM("Aucune clé d'API n'est enregistrée.")
         if exiger_modele and not self.modele:
-            libelle = f" pour « {self.usage.libelle} »" if self.usage else ""
-            raise ErreurLLM(f"Aucun modèle n'est indiqué{libelle}.")
+            #  Deux phrases entières, et non un fragment « pour « … » » collé à la première :
+            #  le catalogue les traduit chacune (#3307).
+            if self.usage:
+                raise ErreurLLM(f"Aucun modèle n'est indiqué pour « {self.usage.libelle} ».")
+            raise ErreurLLM("Aucun modèle n'est indiqué.")
         if self.fournisseur.base_url_obligatoire and not self.base_url:
             raise ErreurLLM(f"{self.fournisseur.libelle} exige l'adresse de votre point d'accès.")
 
@@ -452,8 +455,12 @@ async def _appeler(
         if explication:
             raise ErreurLLM(explication)
         param, _code = f.lire_erreur(charge)
-        precision = f" — réglage refusé : « {param} »" if param else ""
-        raise ErreurLLM(f"Le fournisseur a répondu {reponse.status_code}{precision}.")
+        #  Deux phrases entières, pas un fragment collé (#3307) : le catalogue les traduit.
+        if param:
+            raise ErreurLLM(
+                f"Le fournisseur a répondu {reponse.status_code} — réglage refusé : « {param} »."
+            )
+        raise ErreurLLM(f"Le fournisseur a répondu {reponse.status_code}.")
 
     charge = reponse.json()
     texte = f.lire(charge)

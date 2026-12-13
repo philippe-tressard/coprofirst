@@ -69,7 +69,8 @@ verdict_precheck_base() {
 }
 
 # ── Collecte (insérée dans COLLECT : SANS apostrophe) ────────────────────────
-#  pg_present  1 si le conteneur de la base tourne, 0 sinon
+#  pg_present  1 si le conteneur de la base tourne, 0 sinon, vide si `docker ps`
+#              échoue (#3463) — ILLISIBLE, jamais ABSENT
 #  pg_recovery t (réplique) | f (primaire) | vide (illisible)
 #  pg_flux     primaire : nombre de répliques qui rejouent son journal
 #  pg_retard   primaire : retard maximal, en octets (-1 sans réplique)
@@ -84,7 +85,7 @@ pgq() { docker exec hostachy_postgres psql -U coprofirst -d coprofirst -Atqc "$1
 
 COLLECT_REPLICATION="
 $(declare -f pgq)"'
-echo "pg_present=$(docker ps --format "{{.Names}}" 2>/dev/null | grep -cx hostachy_postgres)"
+echo "pg_present=$(noms=$(docker ps --format "{{.Names}}" 2>/dev/null) && { printf "%s\n" "$noms" | grep -cx hostachy_postgres || true; })"
 echo "pg_recovery=$(pgq "select pg_is_in_recovery()")"
 echo "pg_flux=$(pgq "select count(*) from pg_stat_replication where replay_lsn is not null")"
 echo "pg_retard=$(pgq "select coalesce(max(pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn)), -1)::bigint from pg_stat_replication")"
@@ -98,7 +99,7 @@ echo "pg_recepteur=$(pgq "select status from pg_stat_wal_receiver")"
 #    | DECONNECTEE | INVERSE
 verdict_noeud_replication() {
     local role=$1 present=$2 rec=$3 flux=$4 retard=$5 recepteur=$6 seuil=$7
-    [ "$present" = 1 ] || { echo ABSENT; return; }
+    case "$present" in 1) ;; 0) echo ABSENT; return ;; *) echo ILLISIBLE; return ;; esac
     case "$rec" in t|f) ;; *) echo ILLISIBLE; return ;; esac
     if [ "$role" = actif ]; then
         [ "$rec" = f ] || { echo INVERSE; return; }
@@ -114,9 +115,10 @@ verdict_noeud_replication() {
 
 # ── PURE : les deux nœuds → la réplication est-elle activée, et cohérente ? ──
 #  $1 pg_present actif · $2 pg_present standby · $3 recovery actif · $4 recovery standby
-#  → AUCUNE | PARTIELLE | DEUX_PRIMAIRES | NOEUDS
+#  → AUCUNE | PARTIELLE | DEUX_PRIMAIRES | NOEUDS | ILLISIBLE (une présence non lue)
 verdict_paire_replication() {
     local pa=$1 ps=$2 ra=$3 rs=$4
+    case "$pa$ps" in 00|01|10|11) ;; *) echo ILLISIBLE; return ;; esac
     [ "$pa" = 1 ] || [ "$ps" = 1 ] || { echo AUCUNE; return; }
     [ "$pa" = 1 ] && [ "$ps" = 1 ] && [ "$ra" = f ] && [ "$rs" = f ] && { echo DEUX_PRIMAIRES; return; }
     [ "$pa" = 1 ] && [ "$ps" = 1 ] || { echo PARTIELLE; return; }
@@ -149,7 +151,7 @@ replication_verdicts() {
     else actif=$PEER; standby=$SELF; A=P; Sb=S; fi
     #  Pair muet : la paire ne se juge pas ; ce nœud seul, par la boucle ci-dessous.
     if [ "${PEER_OK:-1}" -eq 0 ]; then
-        eval "pa=\${${A}_pg_present:-0} ps=\${${Sb}_pg_present:-0} ra=\${${A}_pg_recovery:-} rs=\${${Sb}_pg_recovery:-}"
+        eval "pa=\${${A}_pg_present-0} ps=\${${Sb}_pg_present-0} ra=\${${A}_pg_recovery:-} rs=\${${Sb}_pg_recovery:-}"
         case "$(verdict_paire_replication "$pa" "$ps" "$ra" "$rs")" in
             AUCUNE)         fail "AUCUNE base PostgreSQL sur $actif ni sur $standby — l'application n'a pas de base : docker ps ; docker logs hostachy_postgres --tail 30"; return ;;
             DEUX_PRIMAIRES) fail "DEUX PRIMAIRES PostgreSQL ($actif et $standby) : les données divergent — isoler $standby (docker compose stop postgres) puis le reconstruire en réplique (sudo bash /opt/5hostachy/scripts/exploitation/reconstruire-replique.sh --oui)"; return ;;
@@ -160,7 +162,7 @@ replication_verdicts() {
         [ "$n" = "$SELF" ] && p=S || p=P
         [ "$p" = P ] && [ "${PEER_OK:-1}" -ne 0 ] && continue
         role=$([ "$n" = "$actif" ] && echo actif || echo standby)
-        eval "v=\$(verdict_noeud_replication $role \"\${${p}_pg_present:-0}\" \"\${${p}_pg_recovery:-}\" \"\${${p}_pg_flux:-}\" \"\${${p}_pg_retard:-}\" \"\${${p}_pg_recepteur:-}\" $REPLICATION_RETARD_MAX)"
+        eval "v=\$(verdict_noeud_replication $role \"\${${p}_pg_present-0}\" \"\${${p}_pg_recovery:-}\" \"\${${p}_pg_flux:-}\" \"\${${p}_pg_retard:-}\" \"\${${p}_pg_recepteur:-}\" $REPLICATION_RETARD_MAX)"
         case "$v" in
             PRIMAIRE_OK)   ok   "Base PostgreSQL de $n : primaire, sa réplique rejoue le journal" ;;
             REPLIQUE_OK)   ok   "Base PostgreSQL de $n : réplique, réception en continu" ;;
@@ -191,6 +193,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     t "conteneur arrêté"                          ABSENT        verdict_noeud_replication standby 0 "" "" "" "" "$M"
     t "psql illisible → INCONNU, jamais OK"       ILLISIBLE     verdict_noeud_replication actif 1 "" "" "" "" "$M"
     t "compte illisible → INCONNU"                ILLISIBLE     verdict_noeud_replication actif 1 f x 0 "" "$M"
+    t "docker ps en échec → INCONNU, pas absente" ILLISIBLE     verdict_noeud_replication standby "" "" "" "" "" "$M"
+    t "paire : une présence illisible → pas de verdict" ILLISIBLE verdict_paire_replication "" 1 "" t
     echo "== la paire =="
     t "aucune base sur les deux nœuds"            AUCUNE         verdict_paire_replication 0 0 "" ""
     t "deux primaires"                            DEUX_PRIMAIRES verdict_paire_replication 1 1 f f
@@ -244,7 +248,11 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     t "pgq, fonction du module (pas seulement de la collecte)" f pgq "select pg_is_in_recovery()"
     sortie=$(eval "$COLLECT_REPLICATION")
     t "primaire simulé : présent, f, 1, 0" "1|f|1|0" \
-      bash -c "printf '%s' \"$sortie\" | sed -n 's/^pg_present=//p;s/^pg_recovery=//p;s/^pg_flux=//p;s/^pg_retard=//p' | paste -sd'|'"
+      bash -c "printf '%s' \"$sortie\" | sed -n 's/^pg_present=//p;s/^pg_recovery=//p;s/^pg_flux=//p;s/^pg_retard=//p' | paste -sd'|' -"
+    docker() { return 1; }
+    sortie=$(eval "$COLLECT_REPLICATION")
+    t "docker ps en échec : présence VIDE, jamais 0 (#3463)" "pg_present=" \
+      bash -c "printf '%s\n' \"$sortie\" | grep '^pg_present='"
     unset -f docker
     echo "== les constats =="
     ok() { echo "[ OK ] $*"; }; warn() { echo "[WARN] $*"; }; fail() { echo "[FAIL] $*"; }

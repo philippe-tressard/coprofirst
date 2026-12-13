@@ -1,6 +1,10 @@
-"""Le logement de référence, l'étage effectif et la divergence (09/09/2026).
+"""Le logement de référence et la divergence d'étage (09/09/2026).
 
-## Pourquoi ces trois fonctions ont un test à elles
+L'étage AFFICHÉ se dit dans `utils/logement.libelle_logement`, testé à part
+(`test_libelle_logement.py`) : `etage_effectif`, qu'aucun écran n'appelait, s'est
+retiré (#3434).
+
+## Pourquoi ces deux fonctions ont un test à elles
 
 La règle « proposer l'étage du lot quand il n'y en a qu'un » a déjà vécu une
 fois : elle s'appelait `etageParDefaut`, côté front, écrite le 08/09/2026 avec
@@ -23,7 +27,7 @@ from dataclasses import dataclass
 
 import pytest
 
-from app.utils.etages import divergence_etage, etage_effectif, logement_de_reference
+from app.utils.etages import divergence_etage, logement_de_reference
 
 
 @dataclass
@@ -61,17 +65,7 @@ def test_le_rez_de_chaussee_est_un_etage():
     ABSENT, et seulement pour ceux dont l'information est la plus simple.
     """
     assert logement_de_reference([LotFactice(etage=0)]).etage == 0
-    assert etage_effectif(4, [LotFactice(etage=0)]) == 0
     assert divergence_etage(0, [LotFactice(etage=2)]) == (0, 2)
-
-
-def test_le_lot_l_emporte_sur_la_saisie():
-    assert etage_effectif(4, [LotFactice(etage=2)]) == 2
-
-
-def test_sans_lot_la_saisie_prend_le_relais():
-    """Le cas qui a fait redemander le champ : un compte sans aucun lot."""
-    assert etage_effectif(4, []) == 4
 
 
 def test_deux_valeurs_egales_ne_divergent_pas():

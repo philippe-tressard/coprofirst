@@ -56,7 +56,7 @@ def exiger_signature(cle_publique: str, corps: bytes, request: Request) -> None:
     """401 si les octets reçus ne sont pas signés par `cle_publique`.
 
     `signature.verifier` rend `False` pour une clé mal formée : la vérifier à part
-    (`cle_publique_valide`) n'ajoutait rien au refus.
+    n'ajoutait rien au refus (la fonction qui le faisait est retirée, #3434).
     """
     if not signature.verifier(cle_publique, corps, request.headers.get(EN_TETE_SIGNATURE, "")):
         raise HTTPException(401, "Signature de l'installation absente ou invalide.")

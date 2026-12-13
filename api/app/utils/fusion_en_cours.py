@@ -36,14 +36,14 @@ import html
 from typing import Iterable, Optional
 
 from fastapi import HTTPException
-from sqlmodel import Session, col, or_, select
+from sqlmodel import Session, col, select
 
 from app.auth.deps import exiger_moderateur
 from app.models.affaires_liees import AffaireLiee
 from app.models.core import Utilisateur
 from app.models.tickets import Ticket, TicketEvolution
 from app.utils import horloge
-from app.utils.affaires_liees import ids_lies
+from app.utils.affaires_liees import ids_lies, liaisons_de
 from app.utils.dates_fr import date_longue
 from app.utils.langue import LANGUE_PAR_DEFAUT
 
@@ -239,12 +239,8 @@ def liens_ecartes(session: Session, ticket_id: int) -> set[int]:
     """Les affaires dont la fusion avec celle-ci a été écartée — la clôture les tait."""
     return {
         (lg.liee_id if lg.affaire_id == ticket_id else lg.affaire_id)
-        for lg in session.exec(
-            select(AffaireLiee).where(
-                or_(AffaireLiee.affaire_id == ticket_id, AffaireLiee.liee_id == ticket_id),
-                col(AffaireLiee.fusion_ecartee_le).is_not(None),
-            )
-        ).all()
+        for lg in liaisons_de(session, ticket_id)
+        if lg.fusion_ecartee_le is not None
     }
 
 

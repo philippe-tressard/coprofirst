@@ -73,9 +73,16 @@ from app.utils.valeurs import valeur
 # ── La trace, posée par `courriel_transfert.verser` ─────────────────────────
 
 
+def lien_du_fil(session: Session, cle: str | None) -> FilCourriel | None:
+    """L'affaire où un fil de courriels a été versé, par sa clé — `None` sans clé (#3432)."""
+    if not cle:
+        return None
+    return session.exec(select(FilCourriel).where(FilCourriel.cle == cle)).first()
+
+
 def etat_avant(session: Session, ticket: Ticket | None, cle: str | None) -> dict:
     """Ce que le versement va changer, lu AVANT d'écrire : ce que l'annulation rétablit."""
-    lien = session.exec(select(FilCourriel).where(FilCourriel.cle == cle)).first() if cle else None
+    lien = lien_du_fil(session, cle)
     return {
         "statut_avant": valeur(ticket.statut) if ticket is not None else None,
         "cle_fil": cle,
@@ -336,7 +343,7 @@ def _rendre_le_fil(session: Session, v: VersementCourriel, vers: int | None) -> 
     """Le lien du fil : vers la nouvelle affaire, ou tel qu'il était avant le transfert."""
     if not v.cle_fil:
         return
-    lien = session.exec(select(FilCourriel).where(FilCourriel.cle == v.cle_fil)).first()
+    lien = lien_du_fil(session, v.cle_fil)
     if lien is None or lien.ticket_id != v.ticket_id:
         return  # un transfert suivant l'a déjà repris : il n'est plus à nous
     cible = vers if vers is not None else v.fil_avant_id

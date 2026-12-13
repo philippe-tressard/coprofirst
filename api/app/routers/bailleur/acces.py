@@ -19,10 +19,15 @@ from sqlmodel import Session, select
 from app.utils.batiments import libelle_batiment_ou
 from app.auth.deps import get_current_user, require_proprietaire
 from app.database import get_session
-from app.models.core import LocationBail, Lot, Batiment, StatutBail, Utilisateur, StatutAcces
+from app.models.core import Lot, Batiment, StatutBail, Utilisateur, StatutAcces
 from pydantic import BaseModel, computed_field
 from app.auth.appartenance import exiger_bail_du_bailleur
-from app.utils.acces_bail import confies, remettre, rendre_au_bailleur
+from app.utils.acces_bail import (
+    baux_en_cours_du_locataire,
+    confies,
+    remettre,
+    rendre_au_bailleur,
+)
 from app.utils.etages import etage_label
 from app.utils import noms
 from app.utils.lecture import lire_objet
@@ -256,12 +261,7 @@ def mes_acces_recus(
 ):
     """Locataire : voir les Vigik/TC qui lui ont été confiés par son bailleur."""
     langue = langue_de_la_requete(request)
-    baux = session.exec(
-        select(LocationBail).where(
-            LocationBail.locataire_id == user.id,
-            LocationBail.statut != StatutBail.termine,
-        )
-    ).all()
+    baux = baux_en_cours_du_locataire(session, user.id)
     return [
         _sortie(session, {}, cle, o, langue=langue)
         for b in baux
@@ -312,12 +312,7 @@ def mon_bail(
 ):
     """Locataire inscrit : voir son bail actif et les accès confiés par le bailleur."""
     langue = langue_de_la_requete(request)
-    bail = session.exec(
-        select(LocationBail).where(
-            LocationBail.locataire_id == user.id,
-            LocationBail.statut != StatutBail.termine,
-        )
-    ).first()
+    bail = next(iter(baux_en_cours_du_locataire(session, user.id)), None)
     if not bail:
         return None
     bailleur = session.get(Utilisateur, bail.bailleur_id)
