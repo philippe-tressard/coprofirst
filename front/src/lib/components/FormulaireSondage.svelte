@@ -46,6 +46,7 @@
 	import { diffusionCiblee } from '#lib/destinataires.ts';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import { t } from '#lib/i18n/index.ts';
+	import { champParisDepuisInstant, instantDepuisChampParis } from '#lib/date.ts';
 
 	//  Ce que le serveur rend, tel quel (#1572) ; la page recharge sa liste.
 	const dispatch = createEventDispatcher<{
@@ -81,9 +82,9 @@
 	let description = sondage?.description ?? '';
 	//  Vrai dès qu'une proposition de l'assistant IA a été appliquée (#985).
 	let assisteIA = false;
-	//  `<input type="datetime-local">` veut `AAAA-MM-JJTHH:MM`, pas de l'ISO avec
-	//  fuseau : couper à seize caractères est ce que fait déjà l'événement.
-	let clotureLe = sondage?.cloture_le ? String(sondage.cloture_le).slice(0, 16) : '';
+	//  `<input type="datetime-local">` veut `AAAA-MM-JJTHH:MM` : l'instant servi (UTC) se
+	//  pose en heure de Paris, et en repart par `instantDepuisChampParis` (#3474).
+	let clotureLe = champParisDepuisInstant(sondage?.cloture_le);
 	let resultatsPublics = sondage?.resultats_publics ?? true;
 	let options: OptionForm[] = sondage?.options?.length
 		? sondage.options.map((o) => ({
@@ -168,7 +169,7 @@
 				question,
 				description: description || null,
 				assiste_ia: assisteIA || undefined,
-				cloture_le: clotureLe ? new Date(clotureLe).toISOString() : null,
+				cloture_le: instantDepuisChampParis(clotureLe),
 				resultats_publics: resultatsPublics,
 				options: options
 					.filter((o) => o.id !== undefined && o.libelle.trim())
@@ -198,7 +199,7 @@
 				question,
 				description: description || undefined,
 				assiste_ia: assisteIA,
-				cloture_le: clotureLe ? new Date(clotureLe).toISOString() : undefined,
+				cloture_le: instantDepuisChampParis(clotureLe) ?? undefined,
 				resultats_publics: resultatsPublics,
 				options: opts,
 				//  Comme les publications : un ciblage vide vaut « aucune
