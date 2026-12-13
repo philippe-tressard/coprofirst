@@ -10,7 +10,8 @@ gagnante d'un sondage clos, trois `session.get` par commande.
 
 Pour chaque liste de `LISTES`, le nombre de requêtes est le même pour 5 et pour 40
 éléments. Les éléments sont VARIÉS : chacun a son auteur, des votes de plusieurs comptes,
-des réponses d'auteurs distincts, un sondage sur deux est clos — une source de champ
+des réponses d'auteurs distincts — chaque compte dans son bâtiment, l'auteur de l'élément
+hors des répondants —, un sondage sur deux est clos — une source de champ
 dérivé que la mesure ne peuplerait pas resterait sans mesure.
 """
 
@@ -41,7 +42,18 @@ from tests.aides_requetes import compteur, repetees
 
 
 def _comptes(s: Session, prefixe: str, n: int) -> list[int]:
-    return [compte(s, prefixe=f"{prefixe}{i}").id for i in range(n)]
+    """`n` comptes, chacun dans SON bâtiment : un bâtiment partagé ne se lirait qu'une fois
+    (la session le garde), et la mesure ne verrait pas une lecture par auteur."""
+    copro = Copropriete(nom=f"Témoin {prefixe}", adresse="1 rue Témoin")
+    s.add(copro)
+    s.flush()
+    idents = []
+    for i in range(n):
+        bat = Batiment(copropriete_id=copro.id, numero=str(i + 1))
+        s.add(bat)
+        s.flush()
+        idents.append(compte(s, prefixe=f"{prefixe}{i}", batiment_id=bat.id).id)
+    return idents
 
 
 def _repondre(s: Session, rubrique: str, cible_id: int, auteurs: list[int]) -> None:
@@ -53,8 +65,10 @@ def _repondre(s: Session, rubrique: str, cible_id: int, auteurs: list[int]) -> N
 
 def _idees(s: Session, n: int, lecteur: int) -> None:
     for i in range(n):
+        #  L'auteur ne répond pas : sa lecture n'est pas masquée par celle d'une réponse.
+        (auteur,) = _comptes(s, f"idee{i}a", 1)
         votants = _comptes(s, f"idee{i}v", 2)
-        idee = Idee(titre=f"Idée {i}", description="Un banc.", auteur_id=votants[0])
+        idee = Idee(titre=f"Idée {i}", description="Un banc.", auteur_id=auteur)
         s.add(idee)
         s.flush()
         for votant in [*votants, lecteur][: 2 + i % 2]:
@@ -65,11 +79,12 @@ def _idees(s: Session, n: int, lecteur: int) -> None:
 def _annonces(s: Session, n: int, lecteur: int) -> None:
     del lecteur
     for i in range(n):
-        auteurs = _comptes(s, f"annonce{i}a", 2)
-        annonce = PetiteAnnonce(titre=f"Annonce {i}", description="Un vélo.", auteur_id=auteurs[0])
+        (auteur,) = _comptes(s, f"annonce{i}a", 1)
+        repondants = _comptes(s, f"annonce{i}r", 2)
+        annonce = PetiteAnnonce(titre=f"Annonce {i}", description="Un vélo.", auteur_id=auteur)
         s.add(annonce)
         s.flush()
-        _repondre(s, "annonce", annonce.id, auteurs)
+        _repondre(s, "annonce", annonce.id, repondants)
 
 
 def _sondages(s: Session, n: int, lecteur: int) -> None:
