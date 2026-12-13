@@ -48,11 +48,85 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { balisesOuvrantes } from './lib-balises.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
-/** Nombre minimal de rangées de workflow attendues — cas zéro. */
-const RANGEES_MINIMALES = 3;
+/** Nombre minimal de rangées de workflow attendues — cas zéro.
+ *
+ *  🔴 Cinq depuis le 13/12/2026 (#3445). Le plancher valait trois et le relevé
+ *  aussi : depuis que la traduction enveloppe les options d'une rangée
+ *  (`options={X.map((o) => …)}`, #3300), l'ancienne lecture `[^>]*>` s'arrêtait
+ *  au `>` de `=>` et perdait la `valeur=` de deux rangées sur cinq — sans que le
+ *  plancher, atteint pile, ne dise rien. */
+const RANGEES_MINIMALES = 5;
+
+/**
+ * Les balises `<WorkflowPastilles>` et `<SectionWorkflow>` d'une source, lues
+ * ENTIÈRES par `lib-balises` — une expression `=>` ou `>` dans un attribut ne
+ * coupe plus la balise (`standards/04` §48, #3445). PURE.
+ *
+ * Rend `[{ balise, index, fin }]`, triées dans l'ordre de la source.
+ */
+export function rangeesDe(source) {
+	return [
+		...balisesOuvrantes(source, 'WorkflowPastilles'),
+		...balisesOuvrantes(source, 'SectionWorkflow'),
+	].sort((a, b) => a.index - b.index);
+}
+
+/** La `valeur={…}` d'une balise, ou `null` — accolades imbriquées comprises. PURE. */
+export function valeurDe(balise) {
+	const debut = /\bvaleur=\{/.exec(balise);
+	if (!debut) return null;
+	let profondeur = 1;
+	let i = debut.index + debut[0].length;
+	const depart = i;
+	for (; i < balise.length && profondeur > 0; i++) {
+		if (balise[i] === '{') profondeur++;
+		else if (balise[i] === '}') profondeur--;
+	}
+	return profondeur === 0 ? balise.slice(depart, i - 1) : null;
+}
+
+function selftest() {
+	let echecs = 0;
+	const verifier = (nom, obtenu, attendu) => {
+		const ok = JSON.stringify(obtenu) === JSON.stringify(attendu);
+		echecs += ok ? 0 : 1;
+		console.log(`${ok ? 'PASS' : 'ÉCHEC'}  ${nom} → ${JSON.stringify(obtenu)}`);
+	};
+	const valeurs = (src) => rangeesDe(src).map((r) => valeurDe(r.balise));
+	verifier('balise nue', valeurs('<WorkflowPastilles options={L} valeur={statut} />'), ['statut']);
+	//  Le cas de #3445 : la liste enveloppée par la traduction AVANT `valeur=`.
+	verifier(
+		'options enveloppées par la traduction avant valeur=',
+		valeurs(
+			'<WorkflowPastilles\n\toptions={L.map((o) => ({ ...o, label: $t(o.label) }))}\n\tvaleur={x.statut}\n/>',
+		),
+		['x.statut'],
+	);
+	verifier(
+		'comparaison dans un attribut',
+		valeurs('<SectionWorkflow lecture={n > 0} valeur={form.statut}>…</SectionWorkflow>'),
+		['form.statut'],
+	);
+	verifier(
+		'deux balises, ordre de la source',
+		valeurs('<SectionWorkflow valeur={a}></SectionWorkflow><WorkflowPastilles valeur={b} />'),
+		['a', 'b'],
+	);
+	verifier('sans valeur= → null', valeurs('<WorkflowPastilles {valeur} />'), [null]);
+	verifier(
+		'fermante et mention en prose ignorées',
+		rangeesDe('</SectionWorkflow> `SectionWorkflow`').length,
+		0,
+	);
+	console.log(echecs ? `== ${echecs} ÉCHEC(S) ==` : '== TOUS OK ==');
+	return echecs ? 1 : 0;
+}
+
+if (process.argv.includes('--selftest')) process.exit(selftest());
 
 function fichiersSvelte(dir) {
 	const sortie = [];
@@ -78,22 +152,25 @@ if (fichiers.length === 0) {
 
 const erreurs = [];
 let rangees = 0;
-
-//  `<WorkflowPastilles … valeur={X} …>` — la balise entière, attributs compris.
-const PASTILLES = /<(?:WorkflowPastilles|SectionWorkflow)\b([^>]*)>/g;
+let lues = 0;
 
 for (const chemin of fichiers) {
 	const relatif = relative(RACINE, chemin).replace(/\\/g, '/');
 	const source = readFileSync(chemin, 'utf8');
 
-	//  🔴 Les balises sont collectées d'ABORD, en une passe. Piloter la boucle par
-	//  `PASTILLES.exec` tout en réutilisant `PASTILLES` dans un `replace` plus bas
-	//  remettait son `lastIndex` à 0 à chaque tour : boucle infinie, contrôle qui
-	//  ne rend jamais la main. Un garde-fou qui pend ne dit rien (`standards/04`).
-	for (const m of [...source.matchAll(PASTILLES)]) {
-		const attributs = m[1];
-		const valeur = /\bvaleur=\{([^}]+)\}/.exec(attributs);
-		if (!valeur) continue;
+	//  🔴 Les balises sont collectées d'ABORD, en une passe, entières (#3445).
+	const balises = rangeesDe(source);
+	lues += balises.length;
+	//  Le rendu retiré de la source avant de chercher la charge utile : sinon il
+	//  se répondrait à lui-même. Par les bornes lues, pas par un motif `[^>]*`.
+	let sansBalises = source;
+	for (const b of [...balises].reverse()) {
+		sansBalises = sansBalises.slice(0, b.index) + sansBalises.slice(b.fin + 1);
+	}
+	for (const m of balises) {
+		const attributs = m.balise;
+		const valeur = valeurDe(attributs);
+		if (valeur === null) continue;
 		rangees++;
 
 		//  `lecture` sans expression = toujours en lecture : rien à envoyer.
@@ -102,7 +179,7 @@ for (const chemin of fichiers) {
 
 		//  Le nom de la variable liée, sans son chemin (`form.statut_kanban` → le
 		//  nom complet sert de sonde, `statut` → `statut`).
-		const expr = valeur[1]
+		const expr = valeur
 			.trim()
 			.replace(/\s*\?\?.*$/, '')
 			.trim();
@@ -117,8 +194,7 @@ for (const chemin of fichiers) {
 		const dansCharge = new RegExp(`(^|[^\\w$.])${nom}\\s*[,:]|\\.${nom}\\s*=|\\b${nom}:\\s`, 'm');
 		//  On retire la balise elle-même et la déclaration `let nom = …` avant de
 		//  chercher : sinon le rendu se répondrait à lui-même.
-		const sansRendu = source
-			.replace(/<(?:WorkflowPastilles|SectionWorkflow)[^>]*>/g, '')
+		const sansRendu = sansBalises
 			.replace(new RegExp(`\\blet\\s+${nom}\\b[^;\\n]*`, 'g'), '')
 			.replace(new RegExp(`\\bexport\\s+let\\s+${nom}\\b[^;\\n]*`, 'g'), '');
 
@@ -165,10 +241,11 @@ for (const chemin of fichiers) {
 
 if (rangees < RANGEES_MINIMALES) {
 	console.error(
-		`✗ Cas zéro : ${rangees} rangée(s) Workflow reconnue(s), ${RANGEES_MINIMALES} attendues au minimum.`,
+		`✗ Cas zéro : ${rangees} rangée(s) Workflow reconnue(s) sur ${lues} balise(s) lue(s), ` +
+			`${RANGEES_MINIMALES} attendues au minimum.`,
 	);
 	console.error(
-		'Trois formulaires en portaient une le 19/08/2026 (ticket, annonce, événement).\n' +
+		'Cinq rangées portaient une valeur= le 13/12/2026 (#3445).\n' +
 			"Un relevé qui s'effondre signale que le contrôle a cessé de voir — pas que le\n" +
 			'défaut a disparu (`standards/04-fiabilite-des-controles.md` §2).',
 	);
@@ -187,6 +264,6 @@ if (erreurs.length) {
 }
 
 console.log(
-	`✓ Workflow : ${rangees} rangées modifiables dans ${fichiers.length} formulaires — ` +
-		'toutes présentes dans une charge utile.',
+	`✓ Workflow : ${lues} balise(s) lue(s), ${rangees} rangée(s) à valeur= jugée(s) dans ` +
+		`${fichiers.length} fichier(s) — chaque rangée modifiable est présente dans une charge utile.`,
 );
