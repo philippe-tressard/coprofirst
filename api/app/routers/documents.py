@@ -354,7 +354,7 @@ def retirer_fichier_document(
 
 
 @router.post("", response_model=DocumentRead, status_code=201)
-async def upload_document(
+def upload_document(
     titre: str = Form(...),
     #  Section 6 du cadre — ce que le document couvre, d'où il vient, ce qu'il
     #  ne dit pas (#852). Vide par défaut : elle n'est jamais requise.

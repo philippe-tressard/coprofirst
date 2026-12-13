@@ -117,7 +117,7 @@ def toggle_non_applicable(
 
 
 @router.post("/types/{type_id}/rapports", response_model=RapportRead, status_code=201)
-async def upload_rapport(
+def upload_rapport(
     type_id: int,
     titre: str = Form(...),
     date_rapport: str | None = Form(None),

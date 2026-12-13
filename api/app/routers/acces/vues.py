@@ -34,11 +34,12 @@ pas qui a le droit de le regarder. Les droits vivent dans `auth/deps`.
 from datetime import datetime
 from typing import Optional
 
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.models.copropriete import Lot
-from app.models.core import StatutAcces, UserLot
+from app.models.core import StatutAcces
 from app.utils.batiments import libelle_lot
+from app.utils.lots_rattaches import lots_du_compte
 from app.utils.perimetres import SEPARATEUR_ELEMENT, parse_json_perimetres
 from app.utils.types_acces import TypeAcces
 from app.utils.valeurs import valeur
@@ -79,11 +80,7 @@ def libelle_lots(session: Session, type_acces: TypeAcces, objet) -> Optional[str
         lot = session.get(Lot, objet.lot_id)
         if lot and valeur(lot.type) in type_acces.types_lot:
             return libelle_lot(lot)
-    lots = session.exec(
-        select(Lot)
-        .join(UserLot, UserLot.lot_id == Lot.id)
-        .where(UserLot.user_id == objet.user_id, UserLot.actif == True)  # noqa: E712
-    ).all()
+    lots = lots_du_compte(session, objet.user_id)
     libelles = [libelle_lot(lot) for lot in lots if valeur(lot.type) in type_acces.types_lot]
     return SEPARATEUR_ELEMENT.join(x for x in libelles if x) or None
 
