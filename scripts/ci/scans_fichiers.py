@@ -32,6 +32,11 @@ import os
 import subprocess
 import sys
 import tempfile
+import pathlib
+
+#  `python -I` ne met pas le dossier du script dans le chemin : l'aide s'y importe (#3468).
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from aides_autotest import attentes, git_jetable  # noqa: E402
 
 BOM = b'\xef\xbb\xbf'
 
@@ -140,11 +145,7 @@ def scanner_index(racine='.', ecrire=print):
 
 def _selftest():
     """Les trois règles sur des fichiers piégés (témoins), et le cas zéro."""
-    echecs = []
-
-    def attendre(libelle, obtenu, voulu):
-        if obtenu != voulu:
-            echecs.append(f"{libelle} : obtenu {obtenu!r}, voulu {voulu!r}")
+    echecs, attendre = attentes()
 
     #  Règles pures : chaque mode refuse son témoin et laisse passer le fichier sain.
     attendre('bom présent', verdict('bom', BOM + b'x = 1\n') is not None, True)
@@ -164,9 +165,7 @@ def _selftest():
 
     #  De bout en bout, sur un vrai dépôt jetable : le cas zéro et chaque témoin.
     with tempfile.TemporaryDirectory() as dossier:
-        def git(*args):
-            subprocess.run(['git', '-C', dossier, '-c', 'user.name=t', '-c', 'user.email=t@t', *args],
-                           check=True, capture_output=True)
+        git = git_jetable(dossier)
 
         git('init', '-q')
         for nom, contenu in {'sain.py': b'x = 1\n', 'bom.py': BOM + b'x = 1\n',
@@ -210,9 +209,7 @@ def _selftest():
     attendre('index : lf', hors_lf('i/lf    w/lf    attr/text=auto eol=lf \tc.py'), [])
     attendre('index : -text épargné', hors_lf('i/crlf  w/crlf  attr/-text           \tv1.md'), [])
     with tempfile.TemporaryDirectory() as dossier:
-        def git(*args):
-            subprocess.run(['git', '-C', dossier, '-c', 'user.name=t', '-c', 'user.email=t@t',
-                            '-c', 'core.autocrlf=false', *args], check=True, capture_output=True)
+        git = git_jetable(dossier, 'core.autocrlf=false')
 
         git('init', '-q')
         for nom, contenu in {'sain.py': b'a\n', 'crlf.py': b'a\r\nb\r\n',
