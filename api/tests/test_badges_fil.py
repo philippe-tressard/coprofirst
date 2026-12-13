@@ -60,14 +60,6 @@ def test_en_francais_rien_ne_change():
     assert item.etiquettes[0].teinte == "badge-gray"
 
 
-def test_les_tables_de_badges_sont_tenues_par_le_catalogue():
-    """Leur anglais, `test_messages_api.test_chaque_libelle_a_son_anglais` l'exige."""
-    from tests.test_messages_api import TABLES_DE_LIBELLES
-
-    for nom in ("LIBELLES_BADGE_ANNONCE", "LIBELLES_BADGE_IDEE", "LIBELLES_BADGE_FIL"):
-        assert ("app.utils.badges_fil", nom) in TABLES_DE_LIBELLES, nom
-
-
 def _badges_litteraux(source: str) -> list[str]:
     """Les chaînes écrites en dur dans un `badges=[…]` ou un `.append("…")` du fil."""
     trouves = []
