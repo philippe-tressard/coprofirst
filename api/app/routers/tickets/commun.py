@@ -17,6 +17,7 @@ Trois duplications que le fichier long avait fabriquées vivent désormais ici :
 import json
 import random
 import string
+from dataclasses import dataclass
 from typing import Optional
 
 from sqlalchemy import func
@@ -53,13 +54,17 @@ from app.utils.lecture import lire_objet
 from app.utils.corrections_texte import expliciter_ancienne
 from app.utils.frequence_contrat import frequence_libelle
 from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.messages_api import formuler
 from app.utils.lecture_pastille.objets import destinataires_par_etat, lecture_du_ticket
 from app.utils.photos import parse_photos
 from .lecture_groupee import LectureGroupee, lecture_groupee
 
 #: La table des libellés d'état vit avec sa règle (`utils/etat_affaire`, #2633) :
 #: ré-exportée ici pour les courriels, les notifications et le fil, qui la lisent.
-from app.utils.etat_affaire import STATUT_LABELS  # ré-export volontaire
+from app.utils.etat_affaire import (  # noqa: F401  (ré-export volontaire)
+    STATUT_LABELS,
+    libelle_etat,
+)
 
 
 def pieces_du_ticket(ticket) -> list[str]:
@@ -147,28 +152,58 @@ from app.utils.noms import nom_auteur
 # ── Libellés d'évolution ─────────────────────────────────────────────────────
 
 
-def libelle_evolution(e: TicketEvolution, *, avec_extrait: bool = False) -> str:
-    """Ligne d'historique décrivant une évolution.
+@dataclass(frozen=True)
+class EvolutionFigee:
+    """Les valeurs d'une évolution qu'une ligne d'historique lit, prises dans la requête.
+
+    Un libellé de courriel se calcule au rendu (`selon_langue`, #3322), dans une tâche de
+    fond : la session de la requête est close et ses objets expirés par le commit. Garder
+    l'objet de la base y lèverait `DetachedInstanceError` — le courriel ne partirait pas.
+    """
+
+    type: str
+    contenu: Optional[str] = None
+    ancien_statut: Optional[str] = None
+    nouveau_statut: Optional[str] = None
+
+
+def evolution_figee(e: TicketEvolution) -> EvolutionFigee:
+    return EvolutionFigee(e.type, e.contenu, e.ancien_statut, e.nouveau_statut)
+
+
+def libelle_evolution(
+    e: TicketEvolution | EvolutionFigee,
+    *,
+    avec_extrait: bool = False,
+    langue: str = LANGUE_PAR_DEFAUT,
+) -> str:
+    """Ligne d'historique décrivant une évolution, dans la langue (#3322).
 
     `avec_extrait` reproduit la nuance qui existait entre les deux écritures
     d'origine : l'e-mail d'évolution montrait un extrait du commentaire, celui de
     relance se contentait de « Commentaire CS ». La différence est voulue — un
     paramètre, pas deux fonctions qui divergeront.
+
+    Ce qu'une personne a écrit (le texte d'une relance, l'extrait d'un commentaire)
+    reste dans sa langue ; seul l'habillage du code se traduit, en phrases entières.
     """
     if e.type == "etat":
-        return (
-            "Changement d'état : "
-            f"{STATUT_LABELS.get(e.ancien_statut or '', e.ancien_statut or '?')} → "
-            f"{STATUT_LABELS.get(e.nouveau_statut or '', e.nouveau_statut or '?')}"
+        return formuler(
+            "Changement d'état : {avant} → {apres}",
+            langue,
+            avant=libelle_etat(e.ancien_statut, langue) or "?",
+            apres=libelle_etat(e.nouveau_statut, langue) or "?",
         )
     if e.type == "relance":
-        return e.contenu or "Relance syndic"
+        return e.contenu or formuler("Relance syndic", langue)
     if e.type == "commentaire":
-        return f"Commentaire : {(e.contenu or '')[:100]}" if avec_extrait else "Commentaire CS"
+        if avec_extrait:
+            return formuler("Commentaire : {extrait}", langue, extrait=(e.contenu or "")[:100])
+        return formuler("Commentaire CS", langue)
     if e.type == "reponse":
-        return "Réponse"
+        return formuler("Réponse", langue)
     if e.type == "synthese":  # la Suite porteuse d'une synthèse (#1643) — sans texte
-        return "Synthèse de l'affaire"
+        return formuler("Synthèse de l'affaire", langue)
     return e.type
 
 

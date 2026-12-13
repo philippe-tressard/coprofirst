@@ -351,6 +351,8 @@ def prevenir_auteurs(
     from app.routers.tickets.commun import STATUT_LABELS, config_site, contexte_site
     from app.utils.cloche import sonner
     from app.utils.email import send_email
+    from app.utils.email.langue_envoi import selon_langue
+    from app.utils.etat_affaire import libelle_etat
     from app.utils.liens import lien_ticket
     from app.utils.noms import contexte_personne
 
@@ -372,8 +374,10 @@ def prevenir_auteurs(
                         "id": a.id,
                         "numero": a.numero,
                         "titre": a.titre,
-                        "statut": libelle,
-                        "ancien_statut": STATUT_LABELS.get(avant, avant),
+                        #  Dans la langue du destinataire, calculés au rendu (#3322),
+                        #  comme `notifier_auteur`.
+                        "statut": selon_langue(libelle_etat, a.statut),
+                        "ancien_statut": selon_langue(libelle_etat, avant),
                     },
                     "destinataire": {"prenom": auteur.prenom, "nom": auteur.nom},
                     "auteur_action": contexte_personne(lecteur),

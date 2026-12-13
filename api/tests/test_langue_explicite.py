@@ -50,7 +50,6 @@ TOLERES: dict[str, int] = {
     "routers/lots_imports.py:libelle_type_lot": 1,
     "routers/tickets/correction.py:libelle_categorie": 2,
     "routers/tickets/correction.py:libelle_role": 1,
-    "routers/tickets/historique_courriel.py:datetime_longue_paris": 2,
     "routers/tickets/recherche.py:libelle_categorie": 1,
     "seed/contenus_legaux.py:duree_conservation": 2,
     "seed/contenus_legaux_conservation.py:duree_conservation": 1,
@@ -146,11 +145,9 @@ TABLES_LUES_TOLEREES: dict[str, int] = {
     "routers/flux/communaute.py:LIBELLES_BADGE_FIL": 2,
     "routers/flux/communaute.py:LIBELLES_BADGE_IDEE": 1,
     "routers/flux/ressources.py:LIBELLES_BADGE_FIL": 1,
-    "routers/tickets/commun.py:STATUT_LABELS": 2,
     "routers/tickets/evolutions.py:STATUT_LABELS": 1,
     "routers/tickets/mise_a_jour.py:STATUT_LABELS": 5,
     "routers/tickets/notifier_auteur.py:STATUT_LABELS": 1,
-    "routers/tickets/relance.py:STATUT_LABELS": 1,
 }
 
 
