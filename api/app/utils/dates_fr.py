@@ -112,6 +112,18 @@ def jour_longue(d: date | datetime, langue: str = LANGUE_PAR_DEFAUT) -> str:
     return f"{_JOURS.get(langue, JOURS)[d.weekday()]} {date_longue(d, langue)}"
 
 
+def jour_mois(d: date | datetime, langue: str = LANGUE_PAR_DEFAUT) -> str:
+    """Le jour et le mois, sans l'année : `15/12` en français, `15 December` en anglais.
+
+    Le jj/mm se lit sans ambiguïté en France et au Royaume-Uni, pas aux États-Unis (« 03/01 »
+    y est le 1er mars) : l'anglais nomme le mois (#3424). Le français reste numérique, la
+    forme courte du fil.
+    """
+    if langue == "en":
+        return f"{d.day} {_MOIS['en'][d.month - 1]}"
+    return f"{d.day:02d}/{d.month:02d}"
+
+
 def date_courte(d: date | datetime) -> str:
     """`date(2026, 7, 25)` → `25/07/2026`.
 
