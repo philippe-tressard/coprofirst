@@ -109,7 +109,9 @@ export function constanteDesOptions(balise) {
 /** Les pastilles déroulantes lues, jugées (constante reconnue) et de tri. PURE. */
 export function pastillesDeroulantes(source) {
 	return balisesOuvrantes(source, 'PastilleDeroulante').map(({ balise }) => ({
-		tri: /(^|\s)tri(\s|=|\/|$)/.test(balise.replace(/^<PastilleDeroulante/, ' ')),
+		tri: /(^|\s)tri(\s|=|\/|$)/.test(
+			balise.replace(/^<PastilleDeroulante/, ' ').replace(/\/?>$/, ''),
+		),
 		constante: constanteDesOptions(balise),
 	}));
 }
@@ -246,6 +248,11 @@ function selftest() {
 		[
 			'pastille déroulante enveloppée de TRI → accepté',
 			'<PastilleDeroulante options={L3.map((o) => ({ ...o, label: $t(o.label) }))} tri />',
+			0,
+		],
+		[
+			'pastille déroulante de TRI, `tri>` en fin de balise → accepté',
+			'<PastilleDeroulante options={L3} tri>',
 			0,
 		],
 		[
