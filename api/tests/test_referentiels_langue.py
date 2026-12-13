@@ -49,7 +49,7 @@ def _codes(r) -> list[str]:
     )
 
 
-def test_la_route_sert_les_referentiels_dans_la_langue_du_compte(session):  # noqa: F811
+def test_la_route_sert_les_referentiels_dans_la_langue_du_compte(session):
     user = _compte(session)
     fr = referentiels(_requete("fr"), user)
     en = referentiels(_requete("en"), user)
@@ -59,14 +59,14 @@ def test_la_route_sert_les_referentiels_dans_la_langue_du_compte(session):  # no
     assert _codes(en) == _codes(fr), "un code s'est traduit : les clients ne le trouvent plus"
 
 
-def test_les_colonnes_du_kanban_se_disent_en_anglais(session):  # noqa: F811
+def test_les_colonnes_du_kanban_se_disent_en_anglais(session):
     en = referentiels(_requete("en"), _compte(session))
     colonnes = {c.code: (c.libelle, c.libelle_court) for c in en.colonnes_kanban}
     assert colonnes["syndic"] == ("Managing agent (in progress)", "Managing agent")
     assert colonnes["termine"] == ("Done", "Done")
 
 
-def test_les_participants_d_un_point_se_disent_dans_la_langue(session):  # noqa: F811
+def test_les_participants_d_un_point_se_disent_dans_la_langue(session):
     cs = _compte(session, role=RoleUtilisateur.conseil_syndical)
     fr = points_conseil.participants(_requete("fr"), session, cs)
     en = points_conseil.participants(_requete("en"), session, cs)
