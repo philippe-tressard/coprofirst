@@ -1678,7 +1678,10 @@
     "Élagage, haies, arrosage, allées…": "Pruning, hedges, watering, paths…",
     "Sur place": "In person",
     "Visioconférence": "Video call",
-    "Sur place et à distance": "Hybrid"
+    "Sur place et à distance": "Hybrid",
+    "votre annonce": "your listing",
+    "votre idée": "your idea",
+    "votre sondage": "your poll"
   },
   "notifications": {
     "a_traiter_sous_delai_traitement_jours_jours_au_plus": {

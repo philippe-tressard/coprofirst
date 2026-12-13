@@ -31,6 +31,8 @@ from app.utils.liens import adresse_du_site
 from app.auth.deps import est_moderateur, peut_commenter
 from app.utils.cloche import sonner
 from app.utils.valeurs import valeur
+from app.utils.email.langue_envoi import selon_langue
+from app.utils.messages_api import texte
 
 # Code du template email (voir seed.EMAIL_TEMPLATES + _EMAIL_PREF_MAP).
 REPONSE_EMAIL_CODE = "reponse_communaute"
@@ -173,7 +175,8 @@ def notifier_nouvelle_reponse(
         ctx = {
             "reponse": {
                 "auteur": nom_affiche(auteur.prenom, auteur.nom),
-                "rubrique_label": rubrique_label,
+                #  Un texte du code (« votre annonce »), dit dans la langue du courriel (#3322).
+                "rubrique_label": selon_langue(texte, rubrique_label),
                 "sujet": sujet,
                 "extrait": html_riche(extrait[:300]),
                 "lien": f"{adresse_du_site()}{lien_path}",
@@ -226,7 +229,7 @@ def notifier_votants_idee(
             ctx = {
                 "idee": {
                     "titre": idee_titre,
-                    "statut_label": statut_label,
+                    "statut_label": selon_langue(texte, statut_label),
                     "lien": f"{site_url}{lien_path}",
                 }
             }
