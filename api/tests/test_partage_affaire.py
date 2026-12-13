@@ -16,6 +16,7 @@ from sqlmodel import Session, SQLModel
 from app.database import engine
 from app.models.core import StatutTicket, StatutUtilisateur, Ticket, Utilisateur
 from app.routers.partage import PartageCourriel, partager_par_courriel
+from app.utils.email.langue_envoi import resoudre
 from app.utils.limiter import LIMITE_PARTAGE_COURRIEL
 from tests.aides_base import compte
 from tests.conftest import requete_de_test
@@ -104,10 +105,10 @@ def test_un_autre_objet_part_sans_titre_avec_un_lien_reconstruit(monde):
     session, _t, _auteur, locataire = monde
     envoi = _partager(session, locataire, "annonce", 42).tasks[0]
     assert envoi.kwargs["code"] == "lien_partage"
-    assert envoi.kwargs["context"]["objet"] == {
-        "quoi": "une petite annonce",
-        "lien": "/annonces#annonce-42",
-    }
+    #  Ce qu'il est se dit dans la langue du courriel, calculé au rendu (#3322).
+    objet = envoi.kwargs["context"]["objet"]
+    assert resoudre(objet, "fr") == {"quoi": "une petite annonce", "lien": "/annonces#annonce-42"}
+    assert resoudre(objet, "en")["quoi"] == "a listing"
 
 
 def test_un_objet_inconnu_est_refuse(monde):
