@@ -47,6 +47,7 @@ from app.utils import horloge
 from app.utils.comptes import valide_le
 from app.utils.noms import nom_affiche
 from app.utils.pourcentages import part_en_pourcent
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.roles_libelles import libelle_statut
 
 #: Les seuils de dormance, en jours, du plus court au plus long.
@@ -105,7 +106,9 @@ def dernieres_visites(session: Session) -> dict[int, date]:
     return visites
 
 
-def _dormants(mesures: list[Utilisateur], visites: dict[int, date]) -> list[dict]:
+def _dormants(
+    mesures: list[Utilisateur], visites: dict[int, date], langue: str = LANGUE_PAR_DEFAUT
+) -> list[dict]:
     """Les comptes sans visite depuis le plus court des seuils, du plus ancien au plus récent."""
     aujourd_hui = horloge.aujourd_hui()
     lignes = []
@@ -122,7 +125,7 @@ def _dormants(mesures: list[Utilisateur], visites: dict[int, date]) -> list[dict
             {
                 "user_id": c.id,
                 "nom": nom_affiche(c.prenom, c.nom),
-                "type": libelle_statut(c.statut),
+                "type": libelle_statut(c.statut, langue),
                 "derniere_visite": derniere.isoformat() if derniere else None,
                 "jours": jours,
             }
@@ -162,11 +165,11 @@ def _arrivants(session: Session, mesures: list[Utilisateur], maintenant: datetim
     }
 
 
-def retour_comptes(session: Session) -> dict:
+def retour_comptes(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> dict:
     """Dormants par seuil, leur liste nominative, et le retour des arrivants."""
     ouverts = session.exec(select(Utilisateur).where(Utilisateur.actif == True)).all()  # noqa: E712
     mesures = [c for c in ouverts if not c.opt_out_telemetrie]
-    liste = _dormants(mesures, dernieres_visites(session))
+    liste = _dormants(mesures, dernieres_visites(session), langue)
     return {
         "comptes_mesures": len(mesures),
         "refus": len(ouverts) - len(mesures),

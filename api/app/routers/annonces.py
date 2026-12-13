@@ -81,14 +81,16 @@ def est_archivee(annonce: PetiteAnnonce, jours: int = ARCHIVAGE_DELAI_JOURS) -> 
     return est_archivable("annonce", annonce, seuil_jours=jours)
 
 
-def _reponses_for(cible_id: int, session: Session, lecteur: Utilisateur) -> list[dict]:
+def _reponses_for(
+    cible_id: int, session: Session, lecteur: Utilisateur, langue: str = LANGUE_PAR_DEFAUT
+) -> list[dict]:
     """Les réponses de cette rubrique — la règle vit dans `reponses_communaute`.
 
     Ce corps était identique à celui de l'autre rubrique, au discriminant
     près. Il ne reste qu'un nom local, gardé parce que la fiche détaillée
     l'appelle : le supprimer déplacerait la question sans y répondre.
     """
-    return reponses_de(RUBRIQUE, cible_id, session, lecteur=lecteur)
+    return reponses_de(RUBRIQUE, cible_id, session, lecteur=lecteur, langue=langue)
 
 
 def _can_manage(annonce: PetiteAnnonce, user: Utilisateur) -> bool:
@@ -109,7 +111,7 @@ def _enrich(
     annonce: PetiteAnnonce, user: Utilisateur, session: Session, langue: str = LANGUE_PAR_DEFAUT
 ) -> dict:
     auteur = session.get(Utilisateur, annonce.auteur_id)
-    reponses = _reponses_for(annonce.id, session, user)
+    reponses = _reponses_for(annonce.id, session, user, langue)
     return {
         **annonce.model_dump(),
         #  Le prix en euros se calcule depuis les centimes : l'app iOS 1.0 le lit (#3011).

@@ -9,7 +9,7 @@ dépassait 500 lignes. Les LECTURES — quatre portées et un filtre — vivent 
 
 from datetime import datetime, time, timedelta
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlmodel import Session
 
 from app.auth.deps import require_admin
@@ -17,6 +17,7 @@ from app.database import get_session
 from app.models.core import Utilisateur
 from app.routers.telemetry_schemas import TableauTelemetrie
 from app.utils import horloge
+from app.utils.langue import langue_de_la_requete
 from app.utils.telemetrie_calculs import _palmares
 from app.utils.telemetrie_tableau import fiches_utilisateurs, tableau, top_utilisateurs
 
@@ -25,6 +26,7 @@ router = APIRouter(prefix="/telemetry", tags=["telemetry"])
 
 @router.get("/dashboard", response_model=TableauTelemetrie)
 def dashboard(
+    request: Request,
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_admin),
     scope: str = Query("jour", pattern="^(jour|mois|annee|total)$"),
@@ -38,7 +40,7 @@ def dashboard(
     scope=total  → 10 ans, par année
     gestionnaire=sans → sans les vues du gestionnaire du site, si le filtre est proposé
     """
-    return tableau(session, scope, gestionnaire)
+    return tableau(session, scope, gestionnaire, langue_de_la_requete(request))
 
 
 @router.get("/users-active")

@@ -18,7 +18,7 @@ des voisins. La seule réponse est celle du gestionnaire — d'où un champ, et
 non la fabrique `reponses_communaute`.
 """
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
@@ -43,6 +43,7 @@ from app.routers.avis_schemas import (
 )
 from app.routers.prestataires_archivage import Archivage
 from app.utils import horloge
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.avis import (
     auteurs_de,
     avis_de,
@@ -65,9 +66,11 @@ router = APIRouter(prefix="/avis", tags=["avis"])
 PREFIXE_LIEN = "avis"
 
 
-def _lire(avis: Avis, auteur, lecteur: Utilisateur, gestionnaire: bool) -> AvisRead:
-    """L'avis tel que CE lecteur a le droit de le lire."""
-    nom, role = signature(auteur)
+def _lire(
+    avis: Avis, auteur, lecteur: Utilisateur, gestionnaire: bool, langue: str = LANGUE_PAR_DEFAUT
+) -> AvisRead:
+    """L'avis tel que CE lecteur a le droit de le lire, dans sa langue (#3392)."""
+    nom, role = signature(auteur, langue)
     auteur_lit = est_auteur(avis, lecteur)
     proche = gestionnaire or auteur_lit
     prive = {} if proche else {"remarque": None, "consentement_publication": None}
@@ -87,9 +90,12 @@ def _lire(avis: Avis, auteur, lecteur: Utilisateur, gestionnaire: bool) -> AvisR
     )
 
 
-def _rendre(session: Session, avis: Avis, lecteur: Utilisateur) -> AvisRead:
+def _rendre(
+    session: Session, avis: Avis, lecteur: Utilisateur, langue: str = LANGUE_PAR_DEFAUT
+) -> AvisRead:
     gestionnaire = est_gestionnaire_du_site(session, lecteur)
-    return _lire(avis, ou_rien(session, Utilisateur, avis.auteur_id), lecteur, gestionnaire)
+    auteur = ou_rien(session, Utilisateur, avis.auteur_id)
+    return _lire(avis, auteur, lecteur, gestionnaire, langue)
 
 
 def _exiger_gestionnaire(session: Session, user: Utilisateur) -> None:
@@ -107,8 +113,10 @@ def _enregistrer(session: Session, avis: Avis) -> None:
 def lister(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     exiger_acces(user, profil=False)
+    langue = langue_de_la_requete(request)
     gestionnaire = est_gestionnaire_du_site(session, user)
     tous = session.exec(select(Avis).order_by(Avis.cree_le.desc())).all()
     #  🔒 Sans l'accord de son auteur, un avis ne se lit que de lui et du conseil
@@ -118,7 +126,7 @@ def lister(
     auteurs = auteurs_de(session, lisibles)
     mien = next((a.id for a in tous if est_auteur(a, user)), None)
     return AvisListe(
-        avis=[_lire(a, auteurs.get(a.auteur_id), user, gestionnaire) for a in lisibles],
+        avis=[_lire(a, auteurs.get(a.auteur_id), user, gestionnaire, langue) for a in lisibles],
         gestionnaire=gestionnaire,
         mon_avis_id=mien,
     )
@@ -145,6 +153,7 @@ def deposer(
     body: AvisCreate,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     exiger_acces(user, profil=False)
     exiger_non_externe(user, "donner un avis")
@@ -168,7 +177,7 @@ def deposer(
         #  Deux envois simultanés : la base tient « un avis par compte ».
         session.rollback()
         raise HTTPException(409, "Vous avez déjà donné votre avis : modifiez-le plutôt") from None
-    return _rendre(session, avis, user)
+    return _rendre(session, avis, user, langue_de_la_requete(request))
 
 
 @router.patch("/{avis_id}", response_model=AvisRead)
@@ -177,6 +186,7 @@ def corriger(
     body: AvisUpdate,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """L'auteur corrige son avis — lui seul : on ne réécrit pas le témoignage d'un autre."""
     exiger_acces(user, profil=False)
@@ -209,7 +219,7 @@ def corriger(
         avis.publication_validee_le = None
         avis.mis_a_jour_le = horloge.maintenant()
     _enregistrer(session, avis)
-    return _rendre(session, avis, user)
+    return _rendre(session, avis, user, langue_de_la_requete(request))
 
 
 @router.patch("/{avis_id}/archivage", status_code=204)
@@ -271,6 +281,7 @@ def repondre(
     body: ReponseAvis,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """La réponse du gestionnaire du site ; vide, elle se retire."""
     _exiger_gestionnaire(session, user)
@@ -291,7 +302,7 @@ def repondre(
             lien=lien_element(PREFIXE_LIEN, avis.id),
         )
         session.commit()
-    return _rendre(session, avis, user)
+    return _rendre(session, avis, user, langue_de_la_requete(request))
 
 
 @router.patch("/{avis_id}/publication", response_model=AvisRead)
@@ -300,6 +311,7 @@ def retenir(
     body: PublicationAvis,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Retenir un avis pour coprofirst.fr — seulement s'il est publiable."""
     _exiger_gestionnaire(session, user)
@@ -311,4 +323,4 @@ def retenir(
         )
     avis.publication_validee_le = horloge.maintenant() if body.validee else None
     _enregistrer(session, avis)
-    return _rendre(session, avis, user)
+    return _rendre(session, avis, user, langue_de_la_requete(request))

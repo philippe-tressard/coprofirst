@@ -34,6 +34,7 @@ export const HOMONYMES_ADMIS = {
 	'Block {numero}': FORME_COURTE, // ["Bât. {numero}","Bâtiment {numero}"]
 	Case: SYNONYMES, // ["Affaire","Ticket"]
 	'New case': SYNONYMES, // ["Nouveau ticket","Nouvelle affaire"] — le fil garde son mot français (#3392)
+	'All accounts': SYNONYMES, // ["Tous comptes","Tous les comptes"] — le filtre de l'écran et la ligne « Qui vient » du reporting (#3392)
 	"Reply from the co-owners' council": FORME_COURTE, // ["Réponse du CS","Réponse du conseil syndical"]
 	Approved: SYNONYMES, // ["Approuvée","Validé","Validée"]
 	Archive: NOM_ET_VERBE, // ["Archiver","Archives"]

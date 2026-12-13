@@ -1701,7 +1701,13 @@
     "Vente": "For sale",
     "Don": "Giveaway",
     "Recherche": "Wanted",
-    "négociable": "negotiable"
+    "négociable": "negotiable",
+    "Tous les comptes": "All accounts",
+    "aujourd’hui": "today",
+    "30 derniers jours": "last 30 days",
+    "12 derniers mois": "last 12 months",
+    "Administrateur": "Administrator",
+    "Ancien résident": "Previous resident"
   },
   "notifications": {
     "a_traiter_sous_delai_traitement_jours_jours_au_plus": {
