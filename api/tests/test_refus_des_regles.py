@@ -13,7 +13,12 @@ import pytest
 
 from app.utils import messages_api
 from tests.aides_messages_api import arguments_des_portes, details_leves
-from tests.aides_sources_refus import SOURCES_DES_MOTIFS, Source, textes_des_sources
+from tests.aides_sources_refus import (
+    SOURCES_DES_MOTIFS,
+    Source,
+    producteurs_non_relus,
+    textes_des_sources,
+)
 
 
 @pytest.fixture(scope="module")
@@ -41,4 +46,19 @@ def test_chaque_motif_d_une_regle_est_au_catalogue(cle, dynamiques):
     assert not absentes, (
         f"{cle} : motifs absents de `utils/messages_api.json` (section messages) — "
         f"ajouter la phrase française, son anglais et un code : {absentes}"
+    )
+
+
+def test_la_completude_voit_un_producteur_oublie():
+    """Le cas zéro : la levée de `config.py` sans ses validateurs est refusée."""
+    sans = (Source("reglages.refus_d_ecriture"), Source("refus_d_activation"))
+    assert "whatsapp.refus_adresse_bridge" in producteurs_non_relus("routers/config.py:refus", sans)
+
+
+@pytest.mark.parametrize("cle", sorted(SOURCES_DES_MOTIFS))
+def test_chaque_producteur_d_un_motif_est_relu(cle):
+    manquants = producteurs_non_relus(cle, SOURCES_DES_MOTIFS[cle])
+    assert not manquants, (
+        f"{cle} : ces fonctions produisent le motif sans être déclarées dans "
+        f"`SOURCES_DES_MOTIFS` (`aides_sources_refus`) : {manquants}"
     )

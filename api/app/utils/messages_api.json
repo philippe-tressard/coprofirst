@@ -1676,6 +1676,30 @@
     "format_non_supporte_content_type_attendu_extensions": {
       "fr": "Format non supporté : {content_type}. Attendu : {extensions}.",
       "en": "Unsupported format: {content_type}. Expected: {extensions}."
+    },
+    "adresse_illisible": {
+      "fr": "Adresse illisible.",
+      "en": "Unreadable address."
+    },
+    "l_adresse_du_bridge_commence_par_http_ou_https": {
+      "fr": "L'adresse du bridge commence par http:// ou https://.",
+      "en": "The bridge address starts with http:// or https://."
+    },
+    "l_adresse_du_bridge_ne_porte_ni_identifiant_ni_parametre": {
+      "fr": "L'adresse du bridge ne porte ni identifiant, ni paramètre.",
+      "en": "The bridge address carries no credentials and no parameters."
+    },
+    "l_adresse_du_bridge_s_arrete_au_port_http_whatsapp_bridge_80": {
+      "fr": "L'adresse du bridge s'arrête au port (http://whatsapp-bridge:8090).",
+      "en": "The bridge address ends at the port (http://whatsapp-bridge:8090)."
+    },
+    "le_bridge_se_joint_par_son_nom_sur_le_reseau_de_l_installati": {
+      "fr": "Le bridge se joint par son nom sur le réseau de l'installation : {noms}.",
+      "en": "The bridge is reached by its name on the installation's network: {noms}."
+    },
+    "signataires_delegues_paire": {
+      "fr": "Signataires délégués — {paire}.",
+      "en": "Delegated signers — {paire}."
     }
   },
   "textes": {

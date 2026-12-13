@@ -46,6 +46,9 @@ SOURCES_DES_MOTIFS: dict[str, tuple[Source, ...]] = {
     "routers/bailleur/acces.py:motif": (Source("_motif_non_transferable"),),
     "routers/config.py:refus": (
         Source("reglages.refus_d_ecriture"),
+        #  `_VALIDATEURS[cle](valeur)` : chaque valeur du dictionnaire.
+        Source("whatsapp.refus_adresse_bridge"),
+        Source("courriel_delegation.refus_des_delegations"),
         Source("refus_d_activation"),
     ),
     "routers/lots_etat_descriptif.py:refus[1]": (
@@ -208,3 +211,80 @@ def textes_des_sources(rel: str, sources: tuple[Source, ...]) -> tuple[list, lis
     for source in sources:
         lecteur.fonction(_objet(module, source.nom), source.rang)
     return lecteur.textes, lecteur.illisibles
+
+
+def _appels_rendus(expr: ast.expr) -> list[ast.Call]:
+    """Les appels dont la VALEUR est rendue — pas ceux qui calculent un argument ou
+    une condition (`session.exec(…)`, `v.strip()`)."""
+    if isinstance(expr, ast.Call):
+        return [expr]
+    if isinstance(expr, ast.BoolOp):
+        return [a for v in expr.values for a in _appels_rendus(v)]
+    if isinstance(expr, ast.IfExp):
+        return _appels_rendus(expr.body) + _appels_rendus(expr.orelse)
+    return []
+
+
+def _producteurs_d_un_appel(appel: ast.Call, module) -> list[str]:
+    """Les noms des fonctions qu'un appel exécute : la sienne, ou, pour un appel lu
+    dans un dictionnaire de module (`_VALIDATEURS[cle](v)`), chacune de ses valeurs —
+    une lambda par les appels de son corps."""
+    f = appel.func
+    if isinstance(f, ast.Subscript) and isinstance(f.value, ast.Name):
+        source = textwrap.dedent(inspect.getsource(module))
+        for noeud in ast.parse(source).body:
+            cibles = noeud.targets if isinstance(noeud, ast.Assign) else []
+            if any(isinstance(c, ast.Name) and c.id == f.value.id for c in cibles):
+                if not isinstance(noeud.value, ast.Dict):
+                    return [ast.unparse(f)]
+                noms = []
+                for valeur in noeud.value.values:
+                    if isinstance(valeur, ast.Lambda):
+                        noms += [ast.unparse(c.func) for c in _appels_rendus(valeur.body)]
+                    elif valeur is not None:
+                        noms.append(ast.unparse(valeur))
+                return noms
+        return [ast.unparse(f)]
+    return [ast.unparse(f)]
+
+
+def producteurs_non_relus(cle: str, sources: tuple[Source, ...]) -> list[str]:
+    """Ce qui produit le `detail` d'une levée déclarée sans être une `Source` relue.
+
+    Pour chaque levée du module dont l'expression est celle de la clé, les appels qui
+    affectent sa variable dans la fonction englobante (ou l'appel même, quand la clé en
+    est un). Sans ce relevé, la clé `fichier:variable` couvrirait sans un mot un
+    `refus = autre_regle()` ajouté plus tard au même fichier.
+    """
+    rel, expression = cle.split(":", 1)
+    module = _module(rel)
+    arbre = ast.parse(textwrap.dedent(inspect.getsource(module)))
+    relues = {s.nom.rsplit(".", 1)[-1] for s in sources}
+    ignores = {"str", "len", "sorted", "set", "list", "tuple", "dict", "bool"}
+    manquants: list[str] = []
+    for fonction in ast.walk(arbre):
+        if not isinstance(fonction, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        for noeud in _propres(fonction):
+            if not (isinstance(noeud, ast.Raise) and isinstance(noeud.exc, ast.Call)):
+                continue
+            arguments = noeud.exc.args[1:2] or [
+                k.value for k in noeud.exc.keywords if k.arg == "detail"
+            ]
+            if not arguments or ast.unparse(arguments[0]) != expression:
+                continue
+            detail = arguments[0]
+            if isinstance(detail, ast.Subscript):
+                detail = detail.value
+            if isinstance(detail, ast.Call):
+                valeurs = [detail]
+            elif isinstance(detail, ast.Name):
+                valeurs = _affectations(fonction).get(detail.id, [])
+            else:
+                valeurs = []
+            for valeur in valeurs:
+                for appel in _appels_rendus(valeur):
+                    for nom in _producteurs_d_un_appel(appel, module):
+                        if nom.rsplit(".", 1)[-1] not in relues | ignores:
+                            manquants.append(nom)
+    return sorted(set(manquants))
