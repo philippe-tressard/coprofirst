@@ -21,6 +21,7 @@ from pydantic import computed_field
 
 from app.models.core import StatutTicket
 from app.schemas_communs import ChampsIntervenantEntree, ChoixConciliation, EvolutionLue, ListeJson
+from app.schemas_libelles_langue import LibellesDansLaLangue
 from app.utils.assiste_ia import AssisteIACorrection, AssisteIAEntree
 from app.utils.etat_affaire import libelle_etat
 from app.utils.perimetres.servi import libelle_complet
@@ -113,7 +114,7 @@ class TicketEvolutionUpdate(AssisteIACorrection, ChampsSuiteAffaire):
     perimetre_cible: Optional[List[str]] = None
 
 
-class TicketEvolutionRead(EvolutionLue):
+class TicketEvolutionRead(LibellesDansLaLangue, EvolutionLue):
     #  Les neuf champs communs viennent d'`EvolutionLue` — seule la clé du
     #  porteur distingue les trois historiques.
     ticket_id: int
@@ -142,13 +143,13 @@ class TicketEvolutionRead(EvolutionLue):
     @property
     def etat_propose_libelle(self) -> str:
         """L'état proposé à l'affaire, en clair — vide sans proposition (#2715)."""
-        return libelle_etat(self.etat_propose)
+        return libelle_etat(self.etat_propose, self._langue)
 
     @computed_field  # type: ignore[prop-decorator]
     @property
     def nouveau_statut_libelle(self) -> str:
         """L'état qu'une Suite donne, en clair — vide sans changement d'état (#2633)."""
-        return libelle_etat(self.nouveau_statut)
+        return libelle_etat(self.nouveau_statut, self._langue)
 
     @computed_field  # type: ignore[prop-decorator]
     @property

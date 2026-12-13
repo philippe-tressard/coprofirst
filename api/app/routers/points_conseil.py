@@ -20,7 +20,7 @@ conseil syndical et à l'administration. Les règles vivent dans
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlmodel import Session, col, select
 
 from app.auth.deps import require_cs_or_admin
@@ -66,6 +66,7 @@ from app.utils import points_conseil_validation as validation
 from app.utils.points_conseil_etats import ETATS_A_LA_VALIDATION, exiger_etat_cible
 from app.utils import points_conseil_seance as seance
 from app.utils.annuaire import membres_du_conseil, membres_du_syndic
+from app.utils.langue import langue_de_la_requete
 from app.utils.lecture import lire_objet
 from app.utils.recuperer import ou_404
 from app.routers.tickets.commun import STATUT_LABELS
@@ -93,7 +94,8 @@ def _point_read(point: PointConseil) -> PointRead:
     )
 
 
-def _compte_rendu_read(session: Session, point: PointConseil, user: Utilisateur):
+def _compte_rendu_read(session: Session, point: PointConseil, user: Utilisateur, langue: str):
+    """`langue` : celle de la requête, où se dit l'état décidé de chaque affaire (#3389)."""
     cr = regles.compte_rendu(session, point, user)
     commentaires = validation.commentaires_du_point(session, point.id)
     noms = {p.id: p for p in cr.presents}
@@ -104,7 +106,7 @@ def _compte_rendu_read(session: Session, point: PointConseil, user: Utilisateur)
         abordees=[
             AbordeeRead(
                 affaire=AffaireCiteeRead.model_validate(a),
-                cr=CrRead.model_validate(c),
+                cr=CrRead.model_validate(c).dans_la_langue(langue),
                 marque=validation.marque_revision(c, revision),
             )
             for a, c in cr.abordees
@@ -152,12 +154,15 @@ def courant(
     mode: str,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     regles.exiger_mode(mode)
     point = regles.point_courant(session, mode)
     reprise = regles.point_a_reprendre(session, mode)
     return CourantRead(
-        compte_rendu=_compte_rendu_read(session, point, user) if point else None,
+        compte_rendu=_compte_rendu_read(session, point, user, langue_de_la_requete(request))
+        if point
+        else None,
         reprise=(
             RepriseRead(
                 **lire_objet(PointRead, reprise, ou="").model_dump(
@@ -223,6 +228,7 @@ def ouvrir(
     body: PointCreate,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     regles.exiger_mode(body.mode)
     courant_ = regles.point_courant(session, body.mode)
@@ -247,7 +253,7 @@ def ouvrir(
     seance.ouvrir_annexe(session, point, user)
     session.commit()
     session.refresh(point)
-    return _compte_rendu_read(session, point, user)
+    return _compte_rendu_read(session, point, user, langue_de_la_requete(request))
 
 
 @router.patch("/{point_id}", response_model=CompteRenduRead, summary="Corriger le point (CS/Admin)")
@@ -256,6 +262,7 @@ def corriger(
     body: PointUpdate,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     point = regles.exiger_en_cours(ou_404(session, PointConseil, point_id, "Point"))
     champs = body.model_dump(exclude_unset=True, exclude={"presents", "moyen", "lieu"})
@@ -275,7 +282,7 @@ def corriger(
     session.add(point)
     session.commit()
     session.refresh(point)
-    return _compte_rendu_read(session, point, user)
+    return _compte_rendu_read(session, point, user, langue_de_la_requete(request))
 
 
 @router.put(
@@ -289,6 +296,7 @@ def ecrire_cr(
     body: CrEntree,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     point = ou_404(session, PointConseil, point_id, "Point")
     regles.exiger_affaire_du_point(session, point, ticket_id, user)
@@ -313,7 +321,7 @@ def ecrire_cr(
     session.add(point)
     session.commit()
     session.refresh(point)
-    return _compte_rendu_read(session, point, user)
+    return _compte_rendu_read(session, point, user, langue_de_la_requete(request))
 
 
 @router.post(
@@ -327,6 +335,7 @@ def ouvrir_affaire(
     body: AffaireSeanceEntree,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Elle rejoint la liste du point, en fin de tableau (#2084)."""
     point = regles.exiger_en_cours(ou_404(session, PointConseil, point_id, "Point"))
@@ -340,7 +349,7 @@ def ouvrir_affaire(
     )
     session.commit()
     session.refresh(point)
-    return _compte_rendu_read(session, point, user)
+    return _compte_rendu_read(session, point, user, langue_de_la_requete(request))
 
 
 @router.post(
@@ -350,13 +359,14 @@ async def terminer(
     point_id: int,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Le CR passe à valider, et part aux présents joignables (#2042)."""
     point = regles.terminer(session, ou_404(session, PointConseil, point_id, "Point"), user)
     session.commit()
     await validation.envoyer_pour_validation(session, point, user)
     session.refresh(point)
-    return _compte_rendu_read(session, point, user)
+    return _compte_rendu_read(session, point, user, langue_de_la_requete(request))
 
 
 @router.delete("/{point_id}", status_code=204, summary="Abandonner un point en cours (CS/Admin)")

@@ -41,6 +41,7 @@ from app.auth.deps import exiger_moderateur
 from app.models.affaires_liees import AffaireLiee
 from app.models.core import Ticket, Utilisateur
 from app.utils.etat_affaire import affaire_close, libelle_etat
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.valeurs import valeur
 from app.utils.visibility import ticket_visible
 
@@ -82,8 +83,10 @@ def liees_lisibles(
     *,
     index: dict[int, set[int]] | None = None,
     tickets: dict[int, Ticket] | None = None,
+    langue: str = LANGUE_PAR_DEFAUT,
 ) -> list[dict]:
-    """Les affaires liées que CE lecteur peut lire : numéro, titre, statut.
+    """Les affaires liées que CE lecteur peut lire : numéro, titre, statut — dit dans
+    `langue`, celle du lecteur (#3389).
 
     Sans lecteur, rien : c'est le défaut sûr d'une réponse qui ne sait pas à
     qui elle parle.
@@ -96,18 +99,18 @@ def liees_lisibles(
     if tickets is None:
         tickets = {t.id: t for t in session.exec(select(Ticket).where(Ticket.id.in_(ids))).all()}
     lues = [tickets[i] for i in ids if i in tickets and ticket_visible(tickets[i], lecteur)]
-    return [_lue(t) for t in sorted(lues, key=lambda t: t.numero)]
+    return [_lue(t, langue=langue) for t in sorted(lues, key=lambda t: t.numero)]
 
 
-def _lue(t: Ticket) -> dict:
+def _lue(t: Ticket, *, langue: str = LANGUE_PAR_DEFAUT) -> dict:
     """Ce qu'on montre d'une affaire liée — et d'une affaire proposée au choix,
-    ou à la fusion (`fusion_affaires.candidates`)."""
+    ou à la fusion (`fusion_affaires.candidates`). Son état se dit dans `langue`."""
     return {
         "id": t.id,
         "numero": t.numero,
         "titre": t.titre,
         "statut": valeur(t.statut),
-        "statut_libelle": libelle_etat(t.statut),
+        "statut_libelle": libelle_etat(t.statut, langue),
         "close": affaire_close(t.statut),
         "cree_le": t.cree_le,
         #  L'état d'une absorbée est celui de sa principale (#2186) : sans ce
@@ -116,12 +119,14 @@ def _lue(t: Ticket) -> dict:
     }
 
 
-def choix_lisibles(session: Session, lecteur: Utilisateur) -> list[dict]:
+def choix_lisibles(
+    session: Session, lecteur: Utilisateur, *, langue: str = LANGUE_PAR_DEFAUT
+) -> list[dict]:
     """Les affaires que ce lecteur peut lier : celles qu'il peut LIRE, les plus
     récentes d'abord. Le choix se filtre à l'écran — une copropriété en compte
     quelques centaines, et la règle de lecture n'a pas d'écriture SQL."""
     tickets = session.exec(select(Ticket).order_by(Ticket.id.desc())).all()
-    return [_lue(t) for t in tickets if ticket_visible(t, lecteur)]
+    return [_lue(t, langue=langue) for t in tickets if ticket_visible(t, lecteur)]
 
 
 def _cibles_lisibles(session: Session, ticket: Ticket, ids, lecteur: Utilisateur) -> set[int]:

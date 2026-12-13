@@ -69,6 +69,7 @@ from app.utils import horloge
 
 #  `_lue` : la forme d'une affaire NOMMÉE (numéro, titre, statut), écrite une fois.
 from app.utils.affaires_liees import _lue, ids_lies
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.nature_affaire import est_actualite
 from app.utils.photos import parse_photos, photos_json
 from app.utils.synthese_affaire.lecture import TYPE_SYNTHESE
@@ -93,13 +94,19 @@ _RATTACHEES = (
 )
 
 
-def principale_lue(session: Session, ticket: Ticket, lecteur: Utilisateur | None):
+def principale_lue(
+    session: Session,
+    ticket: Ticket,
+    lecteur: Utilisateur | None,
+    *,
+    langue: str = LANGUE_PAR_DEFAUT,
+):
     """L'affaire qui a absorbé celle-ci, si CE lecteur la lit — un lien ne
-    révèle rien (`utils/affaires_liees`). `None` sinon."""
+    révèle rien (`utils/affaires_liees`). `None` sinon. Son état se dit dans `langue`."""
     if ticket.fusionnee_dans_id is None or lecteur is None:
         return None
     p = session.get(Ticket, ticket.fusionnee_dans_id)
-    return _lue(p) if p is not None and ticket_visible(p, lecteur) else None
+    return _lue(p, langue=langue) if p is not None and ticket_visible(p, lecteur) else None
 
 
 def refuser_si_absorbee(ticket: Ticket) -> None:
@@ -120,7 +127,12 @@ def _sans_fuite(session: Session, principale: Ticket, absorbee: Ticket) -> bool:
 
 
 def candidates(
-    session: Session, principale: Ticket, lecteur: Utilisateur, *, inversion: bool = False
+    session: Session,
+    principale: Ticket,
+    lecteur: Utilisateur,
+    *,
+    inversion: bool = False,
+    langue: str = LANGUE_PAR_DEFAUT,
 ) -> list[dict]:
     """Les affaires liées qu'on peut proposer à la fusion : non closes, lisibles
     par qui clôt, ni actualité ni déjà absorbées, ni écartées par le conseil
@@ -147,7 +159,7 @@ def candidates(
         fusionnable = _sans_fuite(session, principale, t)
         rendu.append(
             {
-                **_lue(t),
+                **_lue(t, langue=langue),
                 "fusionnable": fusionnable,
                 "motif": None if fusionnable else MOTIF_LECTEURS,
                 "conciliation": None
@@ -175,7 +187,10 @@ def _absorbables(
     from app.utils.fusion_en_cours import FUSIONNER
 
     exiger_moderateur(lecteur, FUSIONNER)
-    admises = {c["id"]: c for c in candidates(session, principale, lecteur)}
+    #  Les identifiants seuls comptent ici : la langue des libellés n'y change rien.
+    admises = {
+        c["id"]: c for c in candidates(session, principale, lecteur, langue=LANGUE_PAR_DEFAUT)
+    }
     conciliations = conciliations or {}
     rendu = []
     for i in sorted({int(x) for x in ids}):

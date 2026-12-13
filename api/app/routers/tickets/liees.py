@@ -9,7 +9,7 @@ Il rend numéro, titre et statut, rien d'autre : de quoi reconnaître une affair
 dans la liste, sans charger les fiches complètes.
 """
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlmodel import Session
 
 from app.auth.deps import get_current_user
@@ -17,6 +17,7 @@ from app.database import get_session
 from app.models.core import Utilisateur
 from app.schemas import AffaireLieeLue
 from app.utils.affaires_liees import choix_lisibles
+from app.utils.langue import langue_de_la_requete
 
 router = APIRouter()
 
@@ -25,5 +26,6 @@ router = APIRouter()
 def choix_affaires(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
-    return choix_lisibles(session, user)
+    return choix_lisibles(session, user, langue=langue_de_la_requete(request))
