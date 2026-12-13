@@ -1808,8 +1808,8 @@
       "en": "{nom} price list unavailable: “{url}” could not be read."
     },
     "llm_grille_statut": {
-      "fr": "Grille de {nom} indisponible : « {url} » a répondu {statut}.",
-      "en": "{nom} price list unavailable: “{url}” answered {statut}."
+      "fr": "Grille de {nom} indisponible : « {url} » a répondu {code_http}.",
+      "en": "{nom} price list unavailable: “{url}” answered {code_http}."
     },
     "llm_grille_sans_grille": {
       "fr": "Grille de {nom} indisponible : ce fournisseur ne publie pas de grille lisible.",
@@ -2040,9 +2040,9 @@
     "Fusion d'affaires liées": "Merging linked cases",
     "Lecture de l'état descriptif du règlement": "Reading the schedule of units from the rules",
     "Transcription d'un PV d'assemblée générale": "Transcribing general meeting minutes",
-    "Faible": "Low",
-    "Moyen": "Medium",
-    "Élevé": "High",
+    "Faible": "Low effort",
+    "Moyen": "Medium effort",
+    "Élevé": "High effort",
     "L'icône ✨ dans l'en-tête d'un contrat propose une synthèse au format du carnet d'entretien, à relire avant d'enregistrer.": "The ✨ icon in the header of a contract suggests a summary in the maintenance log format, to review before saving.",
     "L'icône ✨ de la section Description — tickets, actualités, calendrier, sondages, idées, annonces, commentaires — retravaille le titre et le texte saisis. Réservé au conseil syndical et à l'administration.": "The ✨ icon in the Description section — cases, news items, calendar, polls, ideas, ads, comments — reworks the title and the text entered. Reserved for the co-owners' council and the administrator.",
     "Automatique : quand le syndic répond par courriel à une affaire, sa réponse entre dans le fil débarrassée de la signature, des mentions légales et des lignes vides. Le texte reçu reste consultable sous « Message d'origine ».": "Automatic: when the managing agent replies to a case by email, the reply enters the thread stripped of its signature, legal notices and blank lines. The text received stays available under “Original message”.",

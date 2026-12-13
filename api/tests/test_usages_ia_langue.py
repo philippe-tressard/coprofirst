@@ -44,7 +44,11 @@ def test_la_description_anglaise_est_traduite():
     contrat = servis["synthese_contrat"]
     assert contrat["libelle"] == "Contract summary"
     assert contrat["description"].startswith("The ✨ icon in the header of a contract")
-    assert [e["label"] for e in contrat["efforts"]] == ["Low", "Medium", "High"]
+    assert [e["label"] for e in contrat["efforts"]] == [
+        "Low effort",
+        "Medium effort",
+        "High effort",
+    ]
     #  Le prompt reste celui que reçoit le modèle.
     assert contrat["prompt_defaut"] == USAGES["synthese_contrat"].prompt_defaut
 

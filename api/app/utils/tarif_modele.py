@@ -198,7 +198,7 @@ async def chercher_et_enregistrer(
             ) from exc
         if exc.raison == exc.STATUT:
             raise ErreurLLM(
-                f"Grille de {nom} indisponible : « {exc.url} » a répondu {exc.statut}."
+                f"Grille de {nom} indisponible : « {exc.url} » a répondu {exc.code_http}."
             ) from exc
         raise ErreurLLM(
             f"Grille de {nom} indisponible : ce fournisseur ne publie pas de grille lisible."

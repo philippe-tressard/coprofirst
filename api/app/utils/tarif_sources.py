@@ -44,11 +44,11 @@ class SourceIndisponible(Exception):
     STATUT = "statut"
     SANS_GRILLE = "sans_grille"
 
-    def __init__(self, raison: str, url: str = "", statut: int = 0) -> None:
-        super().__init__(raison, url, statut)
+    def __init__(self, raison: str, url: str = "", code_http: int = 0) -> None:
+        super().__init__(raison, url, code_http)
         self.raison = raison
         self.url = url
-        self.statut = statut
+        self.code_http = code_http
 
 
 async def _lire(url: str) -> str:
