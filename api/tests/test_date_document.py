@@ -11,7 +11,6 @@ dépôt (arbitré le 11/10/2026). Ce que ces tests tiennent :
 
 from __future__ import annotations
 
-import asyncio
 from datetime import date
 
 import pytest
@@ -91,19 +90,17 @@ def test_la_creation_refuse_la_date_avant_d_ecrire_le_fichier(session, reglement
         )
     )
     with pytest.raises(HTTPException) as e:
-        asyncio.run(
-            documents.upload_document(
-                titre="Règlement",
-                description="",
-                categorie_id=doc.categorie_id,
-                perimetre="résidence",
-                date_document="pas une date",
-                file=None,
-                background_tasks=None,
-                session=session,
-                user=cs,
-                **champs,
-            )
+        documents.upload_document(
+            titre="Règlement",
+            description="",
+            categorie_id=doc.categorie_id,
+            perimetre="résidence",
+            date_document="pas une date",
+            file=None,
+            background_tasks=None,
+            session=session,
+            user=cs,
+            **champs,
         )
     assert e.value.status_code == 422
     assert ecrits == []

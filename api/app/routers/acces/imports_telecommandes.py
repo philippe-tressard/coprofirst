@@ -46,7 +46,7 @@ router = APIRouter()
 
 
 @router.post("/admin/imports/upload", status_code=201)
-async def upload_import_excel(
+def upload_import_excel(
     file: UploadFile = File(...),
     remplacer: bool = Query(False, description=REMPLACER_EN_ATTENTE),
     session: Session = Depends(get_session),
@@ -55,7 +55,7 @@ async def upload_import_excel(
     """Upload un fichier Excel et importe les télécommandes dans la table de staging."""
     from app.utils.import_telecommandes import importer_depuis_bytes
 
-    contenu = await lire_tableur_recu(file)
+    contenu = lire_tableur_recu(file)
     return importer_depuis_bytes(contenu, session=session, remplacer=remplacer)
 
 
