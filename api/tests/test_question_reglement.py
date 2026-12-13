@@ -181,7 +181,9 @@ def test_le_conseil_ne_supprime_pas_la_question_d_un_autre(moteur, assistant):
     cs = client_cs(moteur)
     identifiant = admin.post("/reglement/questions", json={"question": "Puis-je ?"}).json()["id"]
     assert cs.delete(f"/reglement/questions/{identifiant}").status_code == 403
-    assert len(cs.get("/reglement/questions").json()) == 1
+    questions = cs.get("/reglement/questions")
+    assert questions.status_code == 200, questions.text
+    assert len(questions.json()) == 1
     assert admin.delete(f"/reglement/questions/{identifiant}").status_code == 204
     assert cs.get("/reglement/questions").json() == []
     assert admin.delete(f"/reglement/questions/{identifiant}").status_code == 404

@@ -31,7 +31,15 @@ from app.models.appareils import Appareil
 from app.models.core import ConfigSite, Notification
 from app.utils import cloche
 from app.utils.push import porte, transport
-from app.utils.push.envoi import CORPS, TITRE, Envoi, charge_apns, entetes_apns, envoi_pour
+from app.utils.push.envoi import (
+    CORPS,
+    TITRE,
+    Envoi,
+    alerte_apns,
+    charge_apns,
+    entetes_apns,
+    envoi_pour,
+)
 from app.utils.push.transport import Resultat, TransportDeLInstallation
 from app.utils.services import SERVICE_PUSH, cle_actif, service_actif
 from tests.aides_base import compte
@@ -273,9 +281,22 @@ def test_la_charge_apns_n_a_que_les_cles_du_paragraphe_5():
         assert set(charge) == {"aps", "a"}
         assert set(charge["aps"]) <= {"alert", "sound", "interruption-level"}
         assert "badge" not in charge["aps"], "aucune pastille (décision du 03/11/2026)"
-        assert charge["aps"]["alert"] == {"title": TITRE, "body": CORPS}
+        assert set(charge["aps"]["alert"]) == {"title", "body", "loc-key"}
+        assert set(charge["aps"]["alert"].values()) == {TITRE, CORPS}
         assert charge["a"] == "abonnement-opaque-1"
     assert entetes_apns(envoi_pour(a, urgent=False))["apns-collapse-id"] == "abonnement-opaque-1"
+
+
+def test_la_banniere_se_traduit_par_une_cle_et_reste_francaise_sans_elle():
+    """#3320 : l'app traduit la bannière par une clé de son catalogue. iOS lit `loc-key`,
+    une clé française (`standards/11` §8) : la phrase elle-même, qu'une app d'avant
+    affiche telle quelle. La clé ne dit ni qui ni quoi (§5). Android attend : le SDK
+    Firebase n'y lit `body_loc_key` que si `body` est vide."""
+    alerte = alerte_apns()
+    assert alerte == {"title": TITRE, "body": CORPS, "loc-key": CORPS}
+    assert "%" not in CORPS, "iOS lit `loc-key` comme un format : aucun % dans la phrase"
+    a = Appareil(utilisateur_id=1, jeton="ab" * 32, abonnement="abonnement-opaque-1")
+    assert charge_apns(envoi_pour(a, urgent=False))["aps"]["alert"] == alerte
 
 
 # ── 4. Le jeton n'est jamais journalisé ───────────────────────────────────────

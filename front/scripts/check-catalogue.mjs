@@ -22,7 +22,10 @@
  *  6. du texte écrit en dur dans une ZONE TRADUITE — toute route hors `EN_ATTENTE`, et ce
  *     qu'elle importe —, balisage, attribut lu ou toast ;
  *  7. le rendu serveur asynchrone, qui mêlerait la langue de deux requêtes
- *     (`renduAsynchrone`).
+ *     (`renduAsynchrone`) ;
+ *  8. une clé à contexte (`Titre|rubrique`, `#lib/i18n/contexte`) non déclarée dans
+ *     `catalogue-contextes.mjs`, employée hors de ses fichiers, ou une clé nue là où elle
+ *     sert (`lib-contextes.mjs`, #3382).
  *
  * Les mots anglais d'interface restent refusés hors du catalogue (`lint:vocabulaire-ecran`) :
  * ses portes lisent un libellé — balisage, `toast(…)`, clé `t('…')` —, jamais la valeur
@@ -48,6 +51,8 @@ import { casCatalogue } from './lib-catalogue-cas.mjs';
 import { HOMONYMES_ADMIS } from './catalogue-homonymes-admis.mjs';
 import { GLOSSAIRE_HORS_NOTION, RETIREES_HORS_NOTION } from './catalogue-hors-notion.mjs';
 import { fautesHomonymes, pairesDeLApi } from './lib-homonymes.mjs';
+import { CLES_A_CONTEXTE } from './catalogue-contextes.mjs';
+import { fautesDesContextes } from './lib-contextes.mjs';
 import { lecteur } from './tables-clients.lecture.mjs';
 
 const FRONT = fileURLToPath(new URL('../', import.meta.url));
@@ -167,17 +172,33 @@ for (const chemin of fichiers(SOURCE)) {
 }
 
 const glossaire = JSON.parse(readFileSync(GLOSSAIRE, 'utf8')).termes;
+const declarees = DYNAMIQUES.map((d) => ({ ...d, cles: d.cles() }));
 fautes.push(
 	...fautesDuCatalogue({
 		utilisees,
 		dynamiques,
-		declarees: DYNAMIQUES.map((d) => ({ ...d, cles: d.cles() })),
+		declarees,
 		domaines,
 		fusion,
 		glossaire,
 		identiques: IDENTIQUES,
 		horsNotion: GLOSSAIRE_HORS_NOTION,
 		retireesHorsNotion: RETIREES_HORS_NOTION,
+	}),
+);
+
+//  Les clés à contexte (#3382) : littérales, et celles des appels dynamiques déclarés — le
+//  libellé d'une section du cadre (`SECTIONS_LIBELLE`) ne prend jamais celle d'une rubrique.
+fautes.push(
+	...fautesDesContextes({
+		emplois: [
+			...utilisees.map((u) => ({ ...u, ou: `${u.fichier}:${u.ligne}` })),
+			...declarees.flatMap((d) =>
+				d.cles.map((cle) => ({ fichier: d.fichier, cle, ou: `${d.fichier} (dynamique)` })),
+			),
+		],
+		declarees: CLES_A_CONTEXTE,
+		reunion: fusion,
 	}),
 );
 

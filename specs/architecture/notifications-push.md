@@ -125,7 +125,8 @@ pas.
 `standards/14` §3 bis : ce qui part chez Apple ne dit **ni qui, ni quoi, ni où**.
 
 ```json
-{ "aps": { "alert": { "title": "CoproFirst", "body": "Vous avez une nouvelle notification." },
+{ "aps": { "alert": { "title": "CoproFirst", "body": "Vous avez une nouvelle notification.",
+                      "loc-key": "Vous avez une nouvelle notification." },
            "sound": "default" },
   "a": "<abonnement>" }
 ```
@@ -146,7 +147,10 @@ Concentration (§10, décision 2). Tous les autres partent au niveau normal.
   qu'**une** bannière sur le téléphone (la règle « jamais deux fois le même avis pour
   un même fait » vaut aussi ici).
 - Le texte est **fixé par le relais**, en français ; il n'est pas un réglage d'une
-  installation (N4).
+  installation (N4). L'app le traduit dans la langue de l'appareil par une **clé** de son
+  catalogue (#3320) : `loc-key` chez Apple — la phrase française elle-même, qu'une app
+  qui ne la connaît pas affiche telle quelle. Chez Google, la bannière reste française :
+  le SDK Firebase affiche `body` dès qu'il n'est pas vide, sans lire `body_loc_key`.
 - **Aucune pastille** (`badge`) : aucun nombre ne part chez Apple ; l'application
   calcule ses non-lues à l'ouverture (§10, décision 3).
 

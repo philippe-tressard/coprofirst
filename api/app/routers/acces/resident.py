@@ -36,6 +36,7 @@ from app.routers.acces.resident_schemas import (
     DeclarerBadgeBody,
 )
 from app.routers.acces.vues import AccesPorteur
+from app.utils.email.langue_envoi import selon_langue
 from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, TypeAcces, VIGIK, libelle_type_acces
 from app.utils.destinataires import membres_cs_notifiables
 from app.utils.noms import contexte_personne, nom_affiche
@@ -262,7 +263,7 @@ def creer_commande(
             code="vigik_commande_recue",
             to_recipients=destinataires_cs,
             context={
-                "type": libelle_type_acces(body.type),
+                "type": selon_langue(libelle_type_acces, body.type),
                 "lot": {"numero": lot_numero},
                 "demandeur": contexte_personne(user),
             },

@@ -165,6 +165,41 @@ def details_leves() -> list[Detail]:
     return trouves
 
 
+#: Les décorateurs d'un validateur Pydantic : son `ValueError` part en 422 (#3307).
+VALIDATEURS = frozenset({"field_validator", "model_validator", "validator"})
+
+
+def _est_validateur(fonction: ast.AST) -> bool:
+    for decorateur in getattr(fonction, "decorator_list", []):
+        appel = decorateur.func if isinstance(decorateur, ast.Call) else decorateur
+        if getattr(appel, "id", getattr(appel, "attr", None)) in VALIDATEURS:
+            return True
+    return False
+
+
+def erreurs_de_validation() -> list[Detail]:
+    """Chaque `ValueError` levé dans un validateur Pydantic de `app/`, classé (#3307).
+
+    Une requête qui le déclenche reçoit un 422 dont le `msg` porte ce texte
+    (`erreurs_globales.erreur_validation` le traduit s'il est au catalogue).
+    """
+    trouves: list[Detail] = []
+    for module in modules_app():
+        for fonction in ast.walk(module.arbre):
+            if not isinstance(fonction, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            if not _est_validateur(fonction):
+                continue
+            for noeud in ast.walk(fonction):
+                if not (isinstance(noeud, ast.Raise) and isinstance(noeud.exc, ast.Call)):
+                    continue
+                if getattr(noeud.exc.func, "id", None) != "ValueError" or not noeud.exc.args:
+                    continue
+                nature, texte = _classer(module.rel, noeud.exc.args[0])
+                trouves.append(Detail(module.rel, noeud.lineno, nature, texte))
+    return trouves
+
+
 def _parametre(module: str, fonction: str, parametre: str) -> tuple[int, str | None]:
     """Le rang d'un paramètre d'une porte, et sa valeur par défaut si c'est un texte."""
     signature = inspect.signature(getattr(importlib.import_module(module), fonction))

@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.21.0",
+  "version": "1.22.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -1350,7 +1350,8 @@
         "Toutes les … sem.": "Every … wks",
         "… fois/an": "… times/yr",
         "Tous les … ans": "Every … years",
-        "Titre": "Heading",
+        "Titre": "Title",
+        "Titre|rubrique": "Heading",
         "Intervenant": "Contractor",
         "Périmètre": "Scope",
         "Description": "Description",

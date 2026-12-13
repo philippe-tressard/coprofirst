@@ -11,6 +11,7 @@ from sqlalchemy import func
 from sqlmodel import select
 
 from app.models.core import Idee, OptionSondage, PetiteAnnonce, Sondage, VoteIdee, VoteSondage
+from app.utils.badges_fil import LIBELLES_BADGE_ANNONCE, LIBELLES_BADGE_FIL, LIBELLES_BADGE_IDEE
 from app.utils.etat_affaire import libelle_etat
 from app.utils.liens import lien_element, lien_sondage
 from app.utils.montants import montant_fr
@@ -23,13 +24,6 @@ from .schemas import FluxItem
 
 _ANN_ICONS = {"vente": "🏷️", "don": "🎁", "recherche": "🔍"}
 _ANN_TYPE_LABELS = {"vente": "Vente", "don": "Don", "recherche": "Recherche"}
-_ANN_STATUT_BADGES = {"disponible": "Disponible", "reserve": "Réservé", "vendu": "Vendu"}
-_IDEE_STATUT_BADGES = {
-    "ouverte": "Ouverte",
-    "retenue": "Retenue",
-    "rejetee": "Rejetée",
-    "realisee": "Réalisée",
-}
 
 
 def _pluriel_votes(n: int) -> str:
@@ -73,7 +67,7 @@ def _collecter_sondages(ctx: ContexteFlux) -> list[FluxItem]:
                     titre=s.question,
                     detail=_pluriel_votes(nb_votants) + echeance,
                     icon="📊",
-                    badges=["En cours"],
+                    badges=[LIBELLES_BADGE_FIL["en_cours"]],
                     lien=lien_sondage(s.id),
                     meta={
                         "sondage_id": s.id,
@@ -104,7 +98,7 @@ def _collecter_sondages(ctx: ContexteFlux) -> list[FluxItem]:
                 detail=f"Clos · {_pluriel_votes(nb_votants)}"
                 + (f" · Résultat : {gagnant}" if gagnant else ""),
                 icon="🗳️",
-                badges=["Clôturé"],
+                badges=[LIBELLES_BADGE_FIL["cloture"]],
                 lien=lien_sondage(s.id),
                 meta={
                     "sondage_id": s.id,
@@ -158,7 +152,7 @@ def _collecter_annonces(ctx: ContexteFlux) -> list[FluxItem]:
                 cree_le=a.cree_le,
                 titre=a.titre,
                 detail=" · ".join(detail_parts),
-                badges=[_ANN_STATUT_BADGES.get(a.statut, a.statut)],
+                badges=[LIBELLES_BADGE_ANNONCE.get(a.statut, a.statut)],
                 icon=_ANN_ICONS.get(a.type_annonce, "🏷️"),
                 lien=lien_element("annonce", a.id),
                 meta={
@@ -206,7 +200,7 @@ def _collecter_idees(ctx: ContexteFlux) -> list[FluxItem]:
                 cree_le=idee.cree_le,
                 titre=idee.titre,
                 detail=_pluriel_votes(nb_votes),
-                badges=[_IDEE_STATUT_BADGES.get(idee.statut, idee.statut)],
+                badges=[LIBELLES_BADGE_IDEE.get(idee.statut, idee.statut)],
                 icon="💡",
                 lien=lien_element("idee", idee.id),
                 meta={

@@ -15,6 +15,7 @@ from app.models.core import (
     Document,
     FaqItem,
 )
+from app.utils.badges_fil import LIBELLES_BADGE_FIL
 from app.utils.liens import lien_element
 from app.utils.visibility import document_visible
 
@@ -121,7 +122,7 @@ def _collecter_diagnostics(ctx: ContexteFlux) -> list[FluxItem]:
             titre=dg.titre,
             detail=strip_html(dg.synthese) if dg.synthese else "Nouveau rapport de diagnostic",
             icon="🧪",
-            badges=["Diagnostic"],
+            badges=[LIBELLES_BADGE_FIL["diagnostic"]],
             # Section « Diagnostics et Contrôles Réglementaires » de /residence
             lien=lien_element("diag", dg.id),
             meta={

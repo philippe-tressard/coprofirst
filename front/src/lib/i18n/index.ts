@@ -30,6 +30,7 @@
  *  `e2e/langue-interface.spec.ts`.
  */
 import { writable, type Readable } from 'svelte/store';
+import { sansContexte } from '#lib/i18n/contexte.ts';
 
 export const LANGUES = ['fr', 'en'] as const;
 export type Langue = (typeof LANGUES)[number];
@@ -89,8 +90,10 @@ function remplir(texte: string, valeurs?: Valeurs): string {
 	);
 }
 
+/** Le repli d'une clé non traduite — le français — perd son contexte (`Titre|rubrique` →
+ *  « Titre », `#lib/i18n/contexte`). */
 function traducteur(catalogue: Catalogue | null): Traduire {
-	return (cle, valeurs) => remplir(catalogue?.[cle] ?? cle, valeurs);
+	return (cle, valeurs) => remplir(catalogue?.[cle] ?? sansContexte(cle), valeurs);
 }
 
 /** `$tn('{n} affaire', '{n} affaires', n)` : les deux formes sont des clés françaises. */

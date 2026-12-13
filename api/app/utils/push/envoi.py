@@ -15,6 +15,15 @@ identifiant d'utilisateur ou de notification : 🔒 `test_push_porte.py`.
 `charge_fcm` est son pendant pour Android : Firebase Cloud Messaging HTTP v1, le même
 texte fixe, l'abonnement, la priorité haute pour un avis urgent seulement.
 
+## La langue de la bannière (#3320)
+
+Le texte reste fixe et français ; chez Apple il porte en plus une CLÉ que l'app traduit
+dans la langue de l'appareil — `loc-key`, la phrase elle-même (clé française) : une app
+qui ne la connaît pas l'affiche telle quelle. N5 est inchangé, et le schéma `Envoi`
+aussi — la charge se compose au relais. Chez Google, rien encore : le SDK Firebase
+affiche `body` dès qu'il n'est pas vide et n'y lit alors jamais `body_loc_key`
+(`NotificationParams.getPossiblyLocalizedString`) — la bascule attend une décision (#3320).
+
 ## La charge APNs
 
 `charge_apns` est la seule écriture de ce qui part chez Apple — le transport APNs du
@@ -100,9 +109,16 @@ def envoi_pour(appareil, *, urgent: bool) -> Envoi:
     )
 
 
+def alerte_apns() -> dict:
+    """PURE. La bannière APNs (#3320) : l'app iOS traduit `loc-key` par son catalogue, aux
+    clés françaises (`standards/11` §8) — la clé EST la phrase, qu'iOS affiche telle quelle
+    quand le catalogue ne la connaît pas : une app d'avant montre la bannière française."""
+    return {"title": TITRE, "body": CORPS, "loc-key": CORPS}
+
+
 def charge_apns(envoi: Envoi) -> dict:
     """PURE. Le corps envoyé à APNs : texte fixe, abonnement, niveau — aucune pastille."""
-    aps: dict = {"alert": {"title": TITRE, "body": CORPS}, "sound": "default"}
+    aps: dict = {"alert": alerte_apns(), "sound": "default"}
     if envoi.niveau == "urgent":
         #  Traverse le mode Concentration : réservé aux avis urgents (décision du 03/11/2026).
         aps["interruption-level"] = "time-sensitive"
@@ -140,6 +156,7 @@ __all__ = [
     "MOTIF_JETON_FCM",
     "MOTIFS_JETON",
     "TITRE",
+    "alerte_apns",
     "charge_apns",
     "charge_fcm",
     "jeton_conforme",
