@@ -60,6 +60,10 @@ from app.utils.synthese_affaire.lecture import TYPE_SYNTHESE
 from app.utils.synthese_affaire.rassemblement import construire_message, metriques_de
 from app.utils.valeurs import valeur
 
+#: L'issue d'une affaire close, telle que `synthese_a_valider` la dit (« est résolue ») —
+#: un texte du code, traduit au rendu (#3322) ; toute autre clôture se dit « annulée ».
+ISSUES_SYNTHESE: dict[str, str] = {"résolu": "résolue", "annulé": "annulée"}
+
 logger = logging.getLogger("hostachy.synthese")
 
 
@@ -306,6 +310,8 @@ async def envoyer_avis(session: Optional[Session], synthese_id: int) -> bool:
     """
     from app import contexte
     from app.utils.config_site import config_site
+    from app.utils.email.langue_envoi import selon_langue
+    from app.utils.messages_api import texte
     from app.utils.destinataires import gestionnaire_puis_cs
     from app.utils.email import send_email_group
     from app.utils.liens import adresse_du_site, nom_site
@@ -329,7 +335,10 @@ async def envoyer_avis(session: Optional[Session], synthese_id: int) -> bool:
             to_recipients=destinataires,
             context={
                 "ticket": {"id": ticket.id, "numero": ticket.numero, "titre": ticket.titre},
-                "issue": "résolue" if valeur(ticket.statut) == "résolu" else "annulée",
+                #  Dans la langue du courriel, calculée au rendu (#3322).
+                "issue": selon_langue(
+                    texte, ISSUES_SYNTHESE.get(valeur(ticket.statut), ISSUES_SYNTHESE["annulé"])
+                ),
                 "synthese": {"vide": not synthese.synthese, "evolution_id": synthese.evolution_id},
                 "residence": {"nom": nom_site(cfg.get("site_nom"))},
                 "app": {"url": adresse_du_site()},
