@@ -47,6 +47,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { balisesOuvrantes } from './lib-balises.mjs';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const SOURCE = resolve(ICI, '..', 'src');
@@ -82,29 +83,57 @@ export function cardinalites(sources) {
 }
 
 /** La décision, pure : ce `<select>` de filtre est-il sous le seuil ? */
+/**
+ * Chaque `<select>` de la source, sa balise lue ENTIÈRE et son corps jusqu'au
+ * `</select>` — une expression `=>` ou `>` dans un attribut ne coupe plus la
+ * balise (`standards/04` §48, #3445). PURE.
+ */
+export function selects(source) {
+	return balisesOuvrantes(source, 'select').map((b) => {
+		const fin = source.indexOf('</select>', b.fin);
+		return { balise: b.balise, corps: fin === -1 ? '' : source.slice(b.fin + 1, fin) };
+	});
+}
+
+/**
+ * La constante d'une `options={…}` : nue (`options={L}`) ou enveloppée par un
+ * `.map(…)`, qui garde la cardinalité — la traduction écrit
+ * `options={L.map((o) => ({ ...o, label: $t(o.label) }))}` (#3300, #3445).
+ * `null` pour une liste construite autrement. PURE.
+ */
+export function constanteDesOptions(balise) {
+	const m = balise.match(/\boptions=\{\s*([A-Z_][A-Z0-9_]*)\s*(?:\}|\.map\()/);
+	return m ? m[1] : null;
+}
+
+/** Les pastilles déroulantes lues, jugées (constante reconnue) et de tri. PURE. */
+export function pastillesDeroulantes(source) {
+	return balisesOuvrantes(source, 'PastilleDeroulante').map(({ balise }) => ({
+		tri: /(^|\s)tri(\s|=|\/|$)/.test(
+			balise.replace(/^<PastilleDeroulante/, ' ').replace(/\/?>$/, ''),
+		),
+		constante: constanteDesOptions(balise),
+	}));
+}
+
 export function selectsFautifs(source, tailles, seuil = SEUIL) {
 	const fautifs = [];
-	const re = /<select\b[^>]*class="[^"]*\bfilter-select\b[^"]*"[^>]*>([\s\S]*?)<\/select>/g;
-	let m;
-	while ((m = re.exec(source))) {
-		const each = m[1].match(/\{#each\s+([A-Z_][A-Z0-9_]*)\b/);
+	for (const { balise, corps } of selects(source)) {
+		if (!/\bclass="[^"]*\bfilter-select\b/.test(balise)) continue;
+		const each = corps.match(/\{#each\s+([A-Z_][A-Z0-9_]*)\b/);
 		if (!each) continue; // options écrites en dur : cardinalité non déclarée
 		const n = tailles.get(each[1]);
 		if (n !== undefined && n <= seuil) {
 			fautifs.push({ constante: each[1], valeurs: n });
 		}
 	}
-	//  La pastille déroulante : la constante est dans `options={…}`. Un tri
-	//  (prop `tri`) est l'exception déclarée — voir l'en-tête.
-	const pd = /<PastilleDeroulante\b([^>]*)>/g;
-	while ((m = pd.exec(source))) {
-		const attrs = m[1];
-		if (/(^|\s)tri(\s|=|\/|$)/.test(attrs)) continue;
-		const opt = attrs.match(/options=\{([A-Z_][A-Z0-9_]*)\}/);
-		if (!opt) continue; // liste construite à la volée : cardinalité non déclarée
-		const n = tailles.get(opt[1]);
+	//  La pastille déroulante : la constante est dans `options={…}`, nue ou
+	//  enveloppée (#3445). Un tri (prop `tri`) est l'exception déclarée.
+	for (const { tri, constante } of pastillesDeroulantes(source)) {
+		if (tri || !constante) continue; // liste construite à la volée : non déclarée
+		const n = tailles.get(constante);
 		if (n !== undefined && n <= seuil) {
-			fautifs.push({ constante: opt[1], valeurs: n });
+			fautifs.push({ constante, valeurs: n });
 		}
 	}
 	return fautifs;
@@ -137,8 +166,11 @@ const CAS = [
  * la variable liée s'appelle un filtre. PURE.
  */
 export function selectsDeFiltre(source) {
-	const re = /<select\b[^>]*\bbind:value=\{([^}]*(?:[Ff]ilter|[Ff]iltre)[^}]*)\}/g;
-	return [...source.matchAll(re)].map((m) => m[1].trim());
+	const re = /\bbind:value=\{([^}]*(?:[Ff]ilter|[Ff]iltre)[^}]*)\}/;
+	return selects(source)
+		.map(({ balise }) => re.exec(balise))
+		.filter(Boolean)
+		.map((m) => m[1].trim());
 }
 
 /**
@@ -148,8 +180,7 @@ export function selectsDeFiltre(source) {
  */
 export function selectsCourtsDeSaisie(source, tailles, seuil = SEUIL) {
 	const fautes = [];
-	for (const m of source.matchAll(/<select\b[^>]*>([\s\S]*?)<\/select>/g)) {
-		const corps = m[1];
+	for (const { corps } of selects(source)) {
 		//  Une liste construite à la volée : sa taille ne se lit pas ici.
 		if (/\{#each\s+(?![A-Z_][A-Z0-9_]*\b)/.test(corps)) continue;
 		const constantes = [...corps.matchAll(/\{#each\s+([A-Z_][A-Z0-9_]*)\b/g)].map((x) =>
@@ -208,6 +239,27 @@ function selftest() {
 			'<PastilleDeroulante options={L3} libelle="tri" />',
 			1,
 		],
+		//  #3445 : la liste enveloppée par la traduction échappait au contrôle.
+		[
+			'pastille déroulante ENVELOPPÉE, 3 valeurs → refusé',
+			'<PastilleDeroulante\n\toptions={L3.map((o) => ({ ...o, label: $t(o.label) }))}\n\tbind:valeur={x}\n/>',
+			1,
+		],
+		[
+			'pastille déroulante enveloppée de TRI → accepté',
+			'<PastilleDeroulante options={L3.map((o) => ({ ...o, label: $t(o.label) }))} tri />',
+			0,
+		],
+		[
+			'pastille déroulante de TRI, `tri>` en fin de balise → accepté',
+			'<PastilleDeroulante options={L3} tri>',
+			0,
+		],
+		[
+			'pastille déroulante, liste filtrée → non jugée',
+			'<PastilleDeroulante options={L3.filter((o) => o.val > 0)} />',
+			0,
+		],
 	]) {
 		const obtenu = selectsFautifs(vue, t).length;
 		const okp = obtenu === attendu;
@@ -249,6 +301,11 @@ function selftest() {
 			1,
 		],
 		['select de filtre en français → refusé', '<select bind:value={filtreType} style="a">', 1],
+		[
+			'select de filtre après une expression => → refusé (#3445)',
+			'<select on:change={(e) => maj(e)} bind:value={filtreStatut}>',
+			1,
+		],
 		['select de SAISIE → hors portée', '<select bind:value={form.type}>', 0],
 	]) {
 		const obtenu = selectsDeFiltre(vue).length;
@@ -273,6 +330,8 @@ if (tailles.size === 0) {
 
 const ecarts = [];
 let selectsLus = 0;
+let pastillesLues = 0;
+let pastillesJugees = 0;
 for (const chemin of fichiers(SOURCE, '.svelte')) {
 	const src = readFileSync(chemin, 'utf8');
 	for (const n of selectsCourtsDeSaisie(src, tailles)) {
@@ -285,6 +344,9 @@ for (const chemin of fichiers(SOURCE, '.svelte')) {
 			`  ${relative(SOURCE, chemin).split(sep).join('/')} — <select> natif lié au filtre « ${v} » : PastilleDeroulante ou ChoixPastilles`,
 		);
 	}
+	const pastilles = pastillesDeroulantes(src);
+	pastillesLues += pastilles.length;
+	pastillesJugees += pastilles.filter((p) => !p.tri && p.constante).length;
 	if (!src.includes('filter-select') && !src.includes('<PastilleDeroulante')) continue;
 	selectsLus++;
 	for (const f of selectsFautifs(src, tailles)) {
@@ -305,6 +367,7 @@ if (ecarts.length) {
 	process.exit(1);
 }
 console.log(
-	`✓ Seuil des listes courtes : ${selectsLus} fichier(s) à filtres, ${tailles.size} liste(s) ` +
-		`déclarée(s), aucune liste de ${SEUIL} entrées ou moins rendue en <select>.`,
+	`✓ Seuil des listes courtes : ${selectsLus} fichier(s) à filtres, ${pastillesLues} pastille(s) ` +
+		`déroulante(s) lue(s) dont ${pastillesJugees} jugée(s) sur sa constante, ${tailles.size} ` +
+		`liste(s) déclarée(s), aucune liste de ${SEUIL} entrées ou moins rendue en <select>.`,
 );
