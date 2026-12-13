@@ -33,6 +33,7 @@
     de tri à côté de quatre pastilles de type se liraient comme un seul filtre.
 -->
 <script lang="ts">
+	import { t } from '#lib/i18n/index.ts';
 	import Icon from '#lib/components/Icon.svelte';
 
 	export let options: readonly { val: string; label: string }[] = [];
@@ -41,7 +42,7 @@
 	export let valeur = '';
 
 	/** Le libellé de l'entrée qui ne filtre pas — ignoré pour un tri. */
-	export let tous = 'Tous';
+	export let tous: string | undefined = undefined;
 
 	/** Ce que la liste choisit — son nom accessible (la pastille n'a pas de libellé visible). */
 	export let libelle: string;
@@ -57,7 +58,7 @@
 		<span class="icone icone-tete" aria-hidden="true"><Icon name="arrow-up-down" size={13} /></span>
 	{/if}
 	<select bind:value={valeur} aria-label={libelle}>
-		{#if !tri}<option value="">{tous}</option>{/if}
+		{#if !tri}<option value="">{tous ?? $t('Tous')}</option>{/if}
 		{#each options as o (o.val)}<option value={o.val}>{o.label}</option>{/each}
 	</select>
 	<span class="icone icone-chevron" aria-hidden="true"><Icon name="chevron-down" size={14} /></span>

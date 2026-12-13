@@ -17,7 +17,7 @@
 	import { fmtDate } from '#lib/date.ts';
 	import { libelleEquipement } from '#lib/stores/equipements.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
-	import { t } from '#lib/i18n/index.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let metriques: MetriquesSynthese;
 
@@ -28,11 +28,16 @@
 {#if recidive}
 	<p class="constat">
 		<strong>
-			{$t('{equipement} : {rang}ᵉ affaire résolue en {mois} mois', {
-				equipement: $libelleEquipement(recidive.equipement),
-				rang: total,
-				mois: fmtNombre(recidive.mois),
-			})}
+			{$tn(
+				'{equipement} : {rang}ᵉ affaire résolue en {mois} mois|singulier',
+				'{equipement} : {rang}ᵉ affaire résolue en {mois} mois',
+				recidive.mois,
+				{
+					equipement: $libelleEquipement(recidive.equipement),
+					rang: total,
+					mois: fmtNombre(recidive.mois),
+				},
+			)}
 		</strong>
 		{$t(
 			'sur le même périmètre. La question du remplacement se pose, plutôt qu’une réparation de plus.',

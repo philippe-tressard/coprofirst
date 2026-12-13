@@ -11,6 +11,7 @@ from app.auth.deps_appareil import (  # noqa: F401 — réexportés
     _appareil_autorise,
     _sujet_de_l_appareil,
     ecran_de_hall_coupe,
+    projeter_pour_l_appareil,
 )
 from app.auth.jetons_rafraichissement import session_encore_ouverte
 from app.auth.jwt import decode_token, empreinte_du_compte

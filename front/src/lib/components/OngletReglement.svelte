@@ -17,6 +17,7 @@
   l'assistant peut répondre (`disponible`) : rien de sa configuration ne sort.
 -->
 <script lang="ts">
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import IconeIA from '#lib/components/IconeIA.svelte';
 	import { onMount } from 'svelte';
 	import CarteQuestionReglement from '#lib/components/CarteQuestionReglement.svelte';
@@ -164,15 +165,21 @@
       le 11/10/2026 : le conseil ne répond pas à sa place, un juriste ou le syndic si. -->
 <EncartAvertissement>
 	{#if $estModerateur}
-		{$t('Les réponses sont un')} <strong>{$t('avis indicatif')}</strong>{$t(
-			", rédigé par l'assistant d'après le texte de travail joint ici : il ne se substitue pas aux actes authentiques, qui seuls font foi. Relisez-le",
-		)}{SEPARATEUR.tiret}{$t('et vérifiez les extraits signalés ⚠️')}{SEPARATEUR.tiret}{$t(
+		<PhraseBalisee
+			phrase={$t(
+				"Les réponses sont un {avis}, rédigé par l'assistant d'après le texte de travail joint ici : il ne se substitue pas aux actes authentiques, qui seuls font foi. Relisez-le",
+			)}
+			gras={{ avis: $t('avis indicatif') }}
+		/>{SEPARATEUR.tiret}{$t('et vérifiez les extraits signalés ⚠️')}{SEPARATEUR.tiret}{$t(
 			'avant de le relayer.',
 		)}
 	{:else}
-		{$t('Les réponses sont un')} <strong>{$t('avis indicatif')}</strong>{$t(
-			' : seuls les actes authentiques font foi. En cas de doute, interrogez un juriste ou le syndic.',
-		)}
+		<PhraseBalisee
+			phrase={$t(
+				'Les réponses sont un {avis} : seuls les actes authentiques font foi. En cas de doute, interrogez un juriste ou le syndic.',
+			)}
+			gras={{ avis: $t('avis indicatif') }}
+		/>
 	{/if}
 </EncartAvertissement>
 

@@ -12,6 +12,38 @@ import { contexteDe, sansContexte } from '../src/lib/i18n/contexte.ts';
  * @param declarees  `{ 'Titre|rubrique': { raison, fichiers } }`
  * @param reunion  le catalogue anglais, clé française → anglais
  */
+/** Le contexte du singulier d'un nom invariable : `$tn('{n} mois|singulier', '{n} mois', n)`. */
+export const SINGULIER = 'singulier';
+
+/**
+ * Les noms que le français n'accorde pas (« 1 mois », « 3 mois ») et qui finissent une clé à
+ * nombre — derrière eux, une fin, une ponctuation ou une parenthèse : « {n} avis retenus »
+ * s'accorde par son participe, et sa paire `$tn` existe déjà.
+ */
+const INVARIABLES =
+	/\{(\w+)\} (?:avis|mois|fois|prix|choix|cas|temps|pays|poids|devis|refus|accès)(?=$|[).,;:])/;
+
+/**
+ * Un nom invariable en français et accordé en anglais (#3333) — deux fautes :
+ * - la traduction porte un « (s) » que la clé française n'a pas (« {n} mois » → « {n} month(s) ») ;
+ * - elle est au pluriel (« ({n} avis) » → « ({n} reviews) », « 1 reviews ») sans la forme
+ *   `|singulier` de la même clé.
+ * La forme juste : `$tn('{n} mois|singulier', '{n} mois', n)`, chaque forme traduite. PUR.
+ */
+export function pluriels(reunion) {
+	const fautes = [];
+	for (const [fr, en] of Object.entries(reunion)) {
+		if (contexteDe(fr)) continue;
+		const marque = /\{\w+\}/.test(fr) && /\(s\)/.test(en) && !/\((?:s|x|e|es)\)/.test(fr);
+		const m = INVARIABLES.exec(fr);
+		const sansSingulier =
+			m && new RegExp(`\\{${m[1]}\\} \\S+s\\b`).test(en) && !(`${fr}|${SINGULIER}` in reunion);
+		if (marque || sansSingulier)
+			fautes.push(`« ${fr} » → « ${en} » : nom invariable — $tn('…|singulier', '…', n)`);
+	}
+	return fautes;
+}
+
 export function fautesDesContextes({ emplois, declarees, reunion }) {
 	const fautes = [];
 	for (const cle of Object.keys(declarees))
@@ -29,6 +61,13 @@ export function fautesDesContextes({ emplois, declarees, reunion }) {
 			const ici = emplois.filter((e) => e.fichier === fichier);
 			if (!ici.some((e) => e.cle === cle))
 				fautes.push(`CLES_A_CONTEXTE : « ${cle} » ne sert plus dans ${fichier}`);
+			//  `|singulier` : le nom invariable du français (« {n} mois », #3333). La clé nue
+			//  est le PLURIEL du même `$tn` : elle sert à côté, et c'est voulu.
+			if (contexteDe(cle) === SINGULIER) {
+				if (!ici.some((e) => e.cle === nue))
+					fautes.push(`CLES_A_CONTEXTE : « ${cle} » sans son pluriel « ${nue} » dans ${fichier}`);
+				continue;
+			}
 			for (const e of ici.filter((x) => x.cle === nue))
 				fautes.push(`${e.ou} : « ${nue} » nue, là où « ${cle} » est déclarée`);
 		}

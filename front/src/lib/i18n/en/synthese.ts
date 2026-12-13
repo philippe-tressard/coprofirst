@@ -137,6 +137,8 @@ export const SYNTHESE: Record<string, string> = {
 		'average of the {n} closed “{categorie}” cases in financial year {exercice}',
 	'{equipement} : {rang}ᵉ affaire résolue en {mois} mois':
 		'{equipement}: {rang} resolved cases in {mois} months',
+	'{equipement} : {rang}ᵉ affaire résolue en {mois} mois|singulier':
+		'{equipement}: {rang} resolved cases in {mois} month',
 	'sur le même périmètre. La question du remplacement se pose, plutôt qu’une réparation de plus.':
 		'in the same scope. Replacement should be considered, rather than one more repair.',
 	'close le {date}': 'closed on {date}',

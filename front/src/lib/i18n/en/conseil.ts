@@ -124,15 +124,11 @@ export const CONSEIL: Record<string, string> = {
 		"The codes of the access fobs handed over will be set on the ordered unit. Leave empty if you don't know them yet.",
 	'Codes, séparés par des virgules': 'Codes, separated by commas',
 	'Tous les badges de la copropriété': 'All the access fobs of the co-owned building',
-	'Qui détient quoi, badges Vigik et télécommandes confondus. Le conseil syndical peut':
-		"Who holds what, Vigik access fobs and remotes alike. The co-owners' council can",
 	enregistrer: 'record',
-	'un accès pour un copropriétaire, le': 'an access for a co-owner,',
+	"Qui détient quoi, badges Vigik et télécommandes confondus. Le conseil syndical peut {enregistrer} un accès pour un copropriétaire, le {corriger} et l'{exporter} ; un résident déclare les siens depuis son espace, et l'import Excel les enregistre en masse.":
+		"Who holds what, Vigik access fobs and remotes alike. The co-owners' council can {enregistrer} an access for a co-owner, {corriger} it and {exporter} it; a resident declares their own from their space, and the Excel import records them in bulk.",
 	corriger: 'correct',
-	"et l'": 'and ',
 	exporter: 'export',
-	" ; un résident déclare les siens depuis son espace, et l'import Excel les enregistre en masse.":
-		'; a resident declares their own from their space, and the Excel import records them in bulk.',
 	'Seul un administrateur retire définitivement une ligne.':
 		'Only an administrator permanently removes a line.',
 	'4521, Dupont, appartement 12…': '4521, Dupont, flat 12…',

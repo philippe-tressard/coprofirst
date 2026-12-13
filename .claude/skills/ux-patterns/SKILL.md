@@ -231,7 +231,10 @@ détail de chaque motif est plus haut dans cette skill.
 - [ ] Écran d'une ZONE TRADUITE — toute route hors `EN_ATTENTE` de `scripts/check-catalogue.mjs`,
       et tout ce qu'elle importe de proche en proche (#3300) : tout texte passe par
       `{$t('Libellé français')}` (`#lib/i18n`), l'accord en nombre par
-      `{$tn('{n} affaire', '{n} affaires', n)}` — un nombre de l'API qui s'y écrit passe par
+      `{$tn('{n} affaire', '{n} affaires', n)}`, un nom que le français n'accorde pas par
+      `{$tn('{n} mois|singulier', '{n} mois', n)}`, une phrase qui met un mot en valeur en UNE clé,
+      le mot par `<PhraseBalisee phrase={$t('… {mot} …')} gras={{ mot }} />`, jamais en fragments
+      autour d'un `<strong>` (#3333) — un nombre de l'API qui s'y écrit passe par
       `{ n: fmtNombre(x) }`, `$t` et `$tn` le rendant par `String()` (`lint:dates`) —, un toast par `toast('error', $t('…'))` ; la
       traduction dans `src/lib/i18n/en/<domaine>.ts`. Une clé calculée se déclare dans
       `scripts/catalogue-dynamiques/<domaine>.mjs` avec la source de ses valeurs ; une table de
@@ -239,7 +242,9 @@ détail de chaque motif est plus haut dans cette skill.
       onglet de page : `getPageConfig(…, $t)` — ce qu'une copropriété a réécrit reste dans sa
       langue. Un texte qui reste en français le dit par `lang="fr"` (pages juridiques, aperçus
       des canaux collectifs). Un refus de l'API se reconnaît à son code (`#lib/api/refus`),
-      jamais à sa phrase. Rien ne se traduit à la portée d'un module (`npm run lint:catalogue`)
+      jamais à sa phrase. Rien ne se traduit à la portée d'un module ; un libellé par défaut de prop ne s'écrit pas en
+      français — `export let libelle: string | undefined = undefined`, rendu
+      `{libelle ?? $t('Enregistrer')}` (#3415) (`npm run lint:catalogue`)
 - [ ] Teinte choisie par donnée : `'var(--fil-rouge)'`, `--teinte-N`, `--kanban-…` — jamais
       un `#rrggbb` dans un `.ts` ou un script de composant (`npm run lint:couleurs-ts`) ; la
       valeur vit dans `socle.css`

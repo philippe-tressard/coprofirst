@@ -20,6 +20,7 @@
   que le constat, après un enregistrement ou une relecture.
 -->
 <script lang="ts">
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import {
 		config as configApi,
 		type ChampTexteLegal,
@@ -150,10 +151,13 @@
 				placeholder={$t('donnees@example.com')}
 			/>
 			<span class="aide">
-				{$t('Le champ')} <code lang="fr">[[contact]]</code>{$t(
-					" : joignable sans compte, au nom du responsable du traitement{tiret}un droit d'effacement s'exerce souvent après la suppression du compte.",
-					{ tiret: SEPARATEUR.tiret },
-				)}
+				<PhraseBalisee
+					phrase={$t(
+						"Le champ {champ} : joignable sans compte, au nom du responsable du traitement{tiret}un droit d'effacement s'exerce souvent après la suppression du compte.",
+						{ tiret: SEPARATEUR.tiret },
+					)}
+					code={{ champ: '[[contact]]' }}
+				/>
 			</span>
 		</label>
 	</div>

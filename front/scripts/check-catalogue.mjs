@@ -26,6 +26,13 @@
  *  8. une clé à contexte (`Titre|rubrique`, `#lib/i18n/contexte`) non déclarée dans
  *     `catalogue-contextes.mjs`, employée hors de ses fichiers, ou une clé nue là où elle
  *     sert (`lib-contextes.mjs`, #3382).
+ *  9. un libellé par défaut de prop écrit en français dans un composant d'une zone traduite
+ *     (`export let libelle = 'Enregistrer'`, `libellesParDefaut`, #3415) : il se rend tel
+ *     quel ; la forme admise est `= undefined`, rendue `{libelle ?? $t('…')}`.
+ * 10. un nom invariable du français traduit par un « (s) » (« {n} mois » → « {n} month(s) ») :
+ *     il s'accorde par `$tn('{n} mois|singulier', '{n} mois', n)` (`pluriels`, #3333).
+ * 11. un fragment de phrase — espace en tête ou en fin, apostrophe finale (`estFragment`,
+ *     #3333) : une clé par phrase, le mot en valeur par `PhraseBalisee`.
  *
  * Les mots anglais d'interface restent refusés hors du catalogue (`lint:vocabulaire-ecran`) :
  * ses portes lisent un libellé — balisage, `toast(…)`, clé `t('…')` —, jamais la valeur
@@ -38,6 +45,7 @@ import { join, posix, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
 	appelsDeTraduction,
+	libellesParDefaut,
 	codesDeRefusInconnus,
 	estCatalogueTraduit,
 	fautesDuCatalogue,
@@ -52,7 +60,7 @@ import { HOMONYMES_ADMIS } from './catalogue-homonymes-admis.mjs';
 import { GLOSSAIRE_HORS_NOTION, RETIREES_HORS_NOTION } from './catalogue-hors-notion.mjs';
 import { fautesHomonymes, pairesDeLApi } from './lib-homonymes.mjs';
 import { CLES_A_CONTEXTE } from './catalogue-contextes.mjs';
-import { fautesDesContextes } from './lib-contextes.mjs';
+import { fautesDesContextes, pluriels } from './lib-contextes.mjs';
 import { lecteur } from './tables-clients.lecture.mjs';
 
 const FRONT = fileURLToPath(new URL('../', import.meta.url));
@@ -201,6 +209,9 @@ fautes.push(
 		reunion: fusion,
 	}),
 );
+//  Un nom invariable en français s'accorde en anglais par `$tn('…|singulier', '…', n)`,
+//  jamais par un « (s) » de la traduction (#3333).
+fautes.push(...pluriels(fusion));
 
 //  Les zones traduites : les routes hors attente, et ce qu'elles importent.
 for (const dossier of Object.keys(EN_ATTENTE))
@@ -226,6 +237,19 @@ const racines = [...parChemin.keys()].filter(
 	(rel) => rel.startsWith('routes/') && !Object.keys(EN_ATTENTE).some((d) => rel.startsWith(d)),
 );
 let zonesLues = 0;
+//  Les noms de section, que `titreSection` traduit au rendu : un défaut de prop qui en est un
+//  passe (`libellesParDefaut`). Lus dans leur table, jamais recopiés.
+const SECTIONS = new Set(
+	Array.from(
+		(
+			readFileSync(join(FRONT, 'src', 'lib', 'entites', 'types.ts'), 'utf8').match(
+				/SECTIONS_LIBELLE[^{]*\{([^}]*)\}/,
+			)?.[1] ?? ''
+		).matchAll(/:\s*'([^']+)'/g),
+		(m) => m[1],
+	),
+);
+if (!SECTIONS.size) fautes.push('cas zéro : aucun nom de section lu dans `SECTIONS_LIBELLE`');
 for (const rel of [...fichiersAtteints(racines, dependances)].sort()) {
 	if (estCatalogueTraduit(rel)) continue;
 	const source = readFileSync(parChemin.get(rel), 'utf8');
@@ -233,6 +257,9 @@ for (const rel of [...fichiersAtteints(racines, dependances)].sort()) {
 	if (rel.endsWith('.svelte'))
 		for (const e of texteEnDur(source))
 			fautes.push(`${rel}:${e.ligne} : texte en dur dans une zone traduite — « ${e.texte} »`);
+	if (rel.endsWith('.svelte'))
+		for (const e of libellesParDefaut(source, SECTIONS))
+			fautes.push(`${rel}:${e.ligne} : libellé par défaut en français — « ${e.texte} » (#3415)`);
 	for (const e of toastsEnDur(source))
 		fautes.push(`${rel}:${e.ligne} : toast écrit en dur dans une zone traduite — « ${e.texte} »`);
 }

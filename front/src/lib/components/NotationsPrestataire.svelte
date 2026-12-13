@@ -156,7 +156,9 @@
 	{#if moyenne !== null}
 		<span
 			class="not-badge badge"
-			title={$t('{note}/5 ({n} avis)', { note: fmtNombre(moyenne), n: nbAvis })}
+			title={$tn('{note}/5 ({n} avis)|singulier', '{note}/5 ({n} avis)', nbAvis, {
+				note: fmtNombre(moyenne),
+			})}
 		>
 			{$t(LIBELLE_ETAT[etatDeMoyenne(moyenne)])}{SEPARATEUR.point}{fmtNombre(moyenne)}/5
 		</span>

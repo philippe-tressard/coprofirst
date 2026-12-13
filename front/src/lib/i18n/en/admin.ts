@@ -4,9 +4,6 @@
  * Contrôle : `npm run lint:catalogue`.
  */
 export const ADMIN: Record<string, string> = {
-	' : elle se modifie dans': ': it is edited in',
-	', avec son prestataire, son échéance et son attestation.':
-		', with its contractor, its expiry date and its certificate.',
 	', eux, vivent dans': ', for their part, live in',
 	', le {date}': ', on {date}',
 	'Accès fixes': 'Fixed access',
@@ -119,8 +116,6 @@ export const ADMIN: Record<string, string> = {
 	Direct: 'Direct',
 	'divisé de {origine}': 'split from {origine}',
 	'dont {n} résolue(s) sans lot, reprise(s)': 'including {n} resolved without a unit, taken back',
-	'du bail. Il échoue quand le locataire s’inscrit avec une autre adresse, ou quand le bail est créé après son inscription':
-		'of the lease. It fails when the tenant signs up with another address, or when the lease is created after they sign up',
 	'Duplication impossible': 'Duplication failed',
 	'Dupliquer avec ses sous-périmètres': 'Duplicate with its sub-scopes',
 	'Décochez pour un regroupement, ou pour retirer un périmètre des formulaires sans toucher aux contenus qui le citent déjà.':
@@ -192,7 +187,8 @@ export const ADMIN: Record<string, string> = {
 		'The assistant reads the co-ownership rules filed in My residence and draws up the table of units from them, like an imported file. Reading takes several minutes and replaces what is pending; nothing touches the property records before “Apply”.',
 	"L'association de « {nom} » au lot {lot} ({batiment}).":
 		'The association of “{nom}” with unit {lot} ({batiment}).',
-	"L'assurance est un": 'Insurance is a',
+	"L'assurance est un {contrat} : elle se modifie dans {lien}, avec son prestataire, son échéance et son attestation.":
+		'Insurance is a {contrat}: it is edited in {lien}, with its contractor, its expiry date and its certificate.',
 	'La base ne se restaure pas.': 'The database does not restore.',
 	'La base se restaure à l’identique.': 'The database restores identically.',
 	'la case ci-dessus est décochée, et c’est normal. La cocher n’ajouterait rien ; la laisser décochée ne retire rien. Pour changer cela, il faut décocher la case du périmètre parent.':
@@ -216,7 +212,8 @@ export const ADMIN: Record<string, string> = {
 	'Le périmètre « {libelle} »': 'The scope “{libelle}”',
 	'Le périmètre « {libelle} » et ses {n} sous-périmètre(s), qui seront supprimés avec lui.':
 		'The scope “{libelle}” and its {n} sub-scope(s), which will be deleted with it.',
-	'Le rattachement se fait automatiquement sur l’': 'Linking is done automatically on the ',
+	'Le rattachement se fait automatiquement sur l’{adresse} du bail. Il échoue quand le locataire s’inscrit avec une autre adresse, ou quand le bail est créé après son inscription':
+		'Linking is done automatically on the {adresse} of the lease. It fails when the tenant signs up with another address, or when the lease is created after they sign up',
 	"Le règlement nomme les bâtiments par une lettre ou un numéro qui n'est pas forcément celui de l'application. La correspondance se saisit ici":
 		'The co-ownership rules name the blocks by a letter or number that is not necessarily the one used in the application. The mapping is entered here',
 	'Le serveur garde une archive {n} jours après sa copie sur le PC, puis la retire ; le PC les garde toutes.':
