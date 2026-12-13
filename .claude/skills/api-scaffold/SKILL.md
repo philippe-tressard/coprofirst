@@ -35,7 +35,11 @@ liste courte de chaque porte ; le détail, les pièges et les exceptions sont au
   (`langue: str = LANGUE_PAR_DEFAUT`) reçoit toujours `langue` — `langue_de_la_requete`, ou
   `LANGUE_PAR_DEFAUT` écrit à l'appel pour un texte qui reste français (🔒
   `test_langue_explicite.py`, reliquat sous plafond, #3392) ; un champ CALCULÉ d'un schéma de
-  lecture la lit par `schemas_libelles_langue` (`dans_la_langue`, posé par la lecture).
+  lecture la lit par `schemas_libelles_langue` (`dans_la_langue`, posé par la lecture). Une
+  table de libellés française (`STATUT_LABELS`, `COLONNES_KANBAN`, `LIBELLES_*`) ne se lit
+  pas en direct dans un routeur : la fonction de son module la sert dans la langue
+  (`libelle_etat`, `colonnes_kanban`, `libelle_nature`…) — 🔒 `TABLES_LUES_TOLEREES`, même
+  test, plafond décroissant.
 - **Langue d'une personne** (FR, ou EN seconde langue d'interface, #3291) : `utils/langue` ;
   **terme de copropriété traduit** : `utils/glossaire` ; **un refus** se lève en français et
   sa phrase va au catalogue `utils/messages_api.json` (🔒 `test_messages_api.py`) — détail §8

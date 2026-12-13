@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import ast
 import importlib
+import re
 from collections import Counter
 
 from tests.aides_sources import PLANCHER_APP, Module, _portee_des_noms, modules_app
@@ -125,3 +126,46 @@ def schemas_rendus_sans_langue() -> list[str]:
             if rendu:
                 fautifs.append(f"{module.rel}:{noeud.lineno}")
     return fautifs
+
+
+#: Une table de libellés FRANÇAIS lue en direct échappe au contrôle des fonctions « à
+#: langue » : `STATUT_LABELS.get(code)` sert le français sans appeler personne (#3392).
+_TABLE_DE_LIBELLES = re.compile(r"^(STATUT_LABELS|COLONNES_KANBAN|LIBELLES_[A-Z_]+)$")
+_LECTURES = {"get", "items", "values"}
+
+
+def _est_table(noeud: ast.AST) -> bool:
+    return isinstance(noeud, ast.Name) and bool(_TABLE_DE_LIBELLES.match(noeud.id))
+
+
+def lectures_directes_de_tables() -> Counter[str]:
+    """`fichier:TABLE` → lectures d'un libellé d'une table française dans un routeur.
+
+    Une LECTURE : `T[code]`, `T.get(…)`, `T.items()`, `T.values()`, ou un parcours qui
+    dépaquette ses lignes (`for code, libelle in T`). Un test d'appartenance (`x in T`) ou
+    un parcours des seules clés ne lit aucun libellé : il ne compte pas.
+    """
+    lectures: Counter[str] = Counter()
+    for module in modules_app(minimum=PLANCHER_APP):
+        if not module.rel.startswith("routers/"):
+            continue
+        for noeud in ast.walk(module.arbre):
+            table = None
+            if isinstance(noeud, ast.Subscript) and _est_table(noeud.value):
+                table = noeud.value
+            elif (
+                isinstance(noeud, ast.Call)
+                and isinstance(noeud.func, ast.Attribute)
+                and noeud.func.attr in _LECTURES
+                and _est_table(noeud.func.value)
+            ):
+                table = noeud.func.value
+            elif (
+                isinstance(noeud, (ast.comprehension, ast.For))
+                and _est_table(noeud.iter)
+                and isinstance(noeud.target, ast.Tuple)
+            ):
+                table = noeud.iter
+            if table is not None:
+                lectures[f"{module.rel}:{table.id}"] += 1
+    return lectures
