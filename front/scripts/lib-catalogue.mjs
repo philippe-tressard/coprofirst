@@ -367,9 +367,10 @@ export function texteEnDur(brut) {
  */
 export function libellesParDefaut(source, admis = new Set()) {
 	const fautes = [];
-	for (const m of source.matchAll(/export let (\w+)(?:\s*:[^=;\n]+)?\s*=\s*'([^']*)'/g))
-		if (/^\p{Lu}/u.test(m[2]) && !admis.has(m[2]))
-			fautes.push({ ligne: ligneDe(source, m.index), texte: `${m[1]} = '${m[2]}'` });
+	//  Les trois délimiteurs : Prettier écrit `"Aujourd'hui"` pour garder l'apostrophe.
+	for (const m of source.matchAll(/export let (\w+)(?:\s*:[^=;\n]+)?\s*=\s*(['"`])(.*?)\2/g))
+		if (/^\p{Lu}/u.test(m[3]) && !admis.has(m[3]))
+			fautes.push({ ligne: ligneDe(source, m.index), texte: `${m[1]} = ${m[2]}${m[3]}${m[2]}` });
 	return fautes;
 }
 

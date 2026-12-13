@@ -381,6 +381,11 @@ export function casCatalogue(verifier) {
 		[2],
 	);
 	verifier(
+		'un défaut entre guillemets doubles est refusé aussi',
+		libellesParDefaut('export let libelle = "Aujourd\'hui";').length,
+		1,
+	);
+	verifier(
 		'cas zéro : un code, un défaut absent, un nom de section admis passent',
 		libellesParDefaut(
 			"export let variante = 'info';\nexport let libelle: string | undefined = undefined;\n" +
