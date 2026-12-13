@@ -138,7 +138,7 @@ export const AFFAIRES: Record<string, string> = {
 	"La recherche n'a pas abouti : {erreur}": 'The search failed: {erreur}',
 	'{n} affaire': '{n} case',
 	'{n} affaires': '{n} cases',
-	'pour « {terme} »': 'for “{terme}”',
+	'{nombre} pour « {terme} »': '{nombre} for “{terme}”',
 	'dont {n} aux Archives': 'including {n} in the Archives',
 	'{n} autre aux Archives': '{n} other in the Archives',
 	'{n} autres aux Archives': '{n} others in the Archives',

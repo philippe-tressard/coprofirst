@@ -64,7 +64,7 @@ import {
 	fautesDesPhrasesCoupees,
 	jonctionsCoupees,
 } from './lib-phrases-coupees.mjs';
-import { PLAFONDS_PHRASES_COUPEES } from './catalogue-phrases-coupees.mjs';
+import { NON_PHRASES, PLAFONDS_PHRASES_COUPEES } from './catalogue-phrases-coupees.mjs';
 import { HOMONYMES_ADMIS } from './catalogue-homonymes-admis.mjs';
 import { GLOSSAIRE_HORS_NOTION, RETIREES_HORS_NOTION } from './catalogue-hors-notion.mjs';
 import { fautesHomonymes, pairesDeLApi } from './lib-homonymes.mjs';
@@ -193,7 +193,7 @@ for (const chemin of fichiers(SOURCE)) {
 	dynamiques.push(...d.map((x) => ({ fichier: rel, ...x })));
 }
 
-fautes.push(...fautesDesPhrasesCoupees(coupees, PLAFONDS_PHRASES_COUPEES));
+fautes.push(...fautesDesPhrasesCoupees(coupees, PLAFONDS_PHRASES_COUPEES, NON_PHRASES));
 
 const glossaire = JSON.parse(readFileSync(GLOSSAIRE, 'utf8')).termes;
 const declarees = DYNAMIQUES.map((d) => ({ ...d, cles: d.cles() }));

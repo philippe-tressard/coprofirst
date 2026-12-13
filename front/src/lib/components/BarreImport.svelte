@@ -180,8 +180,10 @@
 {#if recherche.trim()}
 	<BilanRecherche bind:recherche>
 		<span>
-			<strong>{$tn('{n} ligne', '{n} lignes', compte)}</strong>
-			{$t('pour « {terme} »', { terme: recherche.trim() })}
+			<PhraseBalisee
+				phrase={$t('{nombre} pour « {terme} »', { terme: recherche.trim() })}
+				gras={{ nombre: $tn('{n} ligne', '{n} lignes', compte) }}
+			/>
 		</span>
 	</BilanRecherche>
 {/if}

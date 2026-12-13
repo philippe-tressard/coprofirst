@@ -21,19 +21,24 @@ export function jonctionsCoupees(source) {
 	return (source.match(MOTIF) ?? []).length;
 }
 
-/** Les fautes : un compte au-dessus de son plafond, un plafond au-dessus de son compte. PURE. */
-export function fautesDesPhrasesCoupees(comptes, plafonds) {
+/** Les fautes : un compte au-dessus de ce qui est toléré (plafond et non-phrases déclarées),
+ *  une tolérance au-dessus du compte, une non-phrase sans raison. PURE. */
+export function fautesDesPhrasesCoupees(comptes, plafonds, nonPhrases = {}) {
 	const fautes = [];
+	const tolere = (f) => (plafonds[f] ?? 0) + (nonPhrases[f]?.n ?? 0);
+	for (const [fichier, { raison }] of Object.entries(nonPhrases))
+		if (!raison?.trim())
+			fautes.push(`catalogue-phrases-coupees.mjs : NON_PHRASES « ${fichier} » sans raison`);
 	for (const [fichier, n] of Object.entries(comptes))
-		if (n > (plafonds[fichier] ?? 0))
+		if (n > tolere(fichier))
 			fautes.push(
-				`${fichier} : ${n} phrase(s) coupée(s) autour d'une balise, ${plafonds[fichier] ?? 0} tolérée(s)` +
+				`${fichier} : ${n} phrase(s) coupée(s) autour d'une balise, ${tolere(fichier)} tolérée(s)` +
 					' — une clé par phrase, le mot en valeur par PhraseBalisee (#3422)',
 			);
-	for (const [fichier, plafond] of Object.entries(plafonds))
-		if ((comptes[fichier] ?? 0) < plafond)
+	for (const fichier of new Set([...Object.keys(plafonds), ...Object.keys(nonPhrases)]))
+		if ((comptes[fichier] ?? 0) < tolere(fichier))
 			fautes.push(
-				`catalogue-phrases-coupees.mjs : « ${fichier} » tolère ${plafond}, ${comptes[fichier] ?? 0} trouvée(s) — baisser le plafond`,
+				`catalogue-phrases-coupees.mjs : « ${fichier} » tolère ${tolere(fichier)}, ${comptes[fichier] ?? 0} trouvée(s) — baisser le plafond`,
 			);
 	return fautes;
 }
@@ -63,6 +68,18 @@ export function casPhrasesCoupees(verifier) {
 		'un compte au-dessus du plafond, puis un plafond qui ne sert plus',
 		fautesDesPhrasesCoupees({ 'a.svelte': 2 }, { 'a.svelte': 1, 'b.svelte': 1 }).length,
 		2,
+	);
+	verifier(
+		'une non-phrase déclarée s’ajoute au plafond, sans raison elle échoue',
+		[
+			fautesDesPhrasesCoupees(
+				{ 'a.svelte': 3 },
+				{ 'a.svelte': 1 },
+				{ 'a.svelte': { n: 2, raison: 'titre' } },
+			),
+			fautesDesPhrasesCoupees({ 'b.svelte': 1 }, {}, { 'b.svelte': { n: 1, raison: '' } }).length,
+		],
+		[[], 1],
 	);
 	verifier(
 		'le compte égal au plafond passe',
