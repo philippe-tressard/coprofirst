@@ -197,13 +197,13 @@ def gabarit_etat_descriptif(_: Utilisateur = Depends(require_cs_or_admin)):
 
 
 @router.post("/admin/etat-descriptif", response_model=EtatDescriptifLu, status_code=201)
-async def televerser_etat_descriptif(
+def televerser_etat_descriptif(
     file: UploadFile = File(...),
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
 ):
     """Remplace le fichier en attente ; rien ne touche au patrimoine avant « Appliquer »."""
-    contenu = await lire_tableur_recu(file, user)
+    contenu = lire_tableur_recu(file, user)
     poser(
         session,
         lignes_du_classeur(contenu),

@@ -105,7 +105,7 @@ def _lier_utilisateurs(session: Session, entrees: list[dict], lot_id: int) -> No
 
 
 @router.post("/admin/imports/upload", status_code=201)
-async def upload_import_lots(
+def upload_import_lots(
     file: UploadFile = File(...),
     remplacer: bool = Query(False),
     session: Session = Depends(get_session),
@@ -114,7 +114,7 @@ async def upload_import_lots(
     """Upload un Excel, auto-matche et résout automatiquement les copropriétaires."""
     from app.utils.import_lots import importer_depuis_bytes
 
-    contenu = await lire_tableur_recu(file)
+    contenu = lire_tableur_recu(file)
     stats_import = importer_depuis_bytes(contenu, session=session, remplacer=remplacer)
     #  Rapprocher PUIS résoudre — deux étapes, une écriture chacune (#829).
     #  Ce bloc était recopié dans `auto_match_imports` juste en dessous, et les

@@ -1761,6 +1761,14 @@ jobs:
         working-directory: front
         run: npm run lint:workflow
 
+      # 🔴 Une balise Svelte se lit par `lib-balises`, jamais par `[^>]*>` (#3445) :
+      # depuis que la traduction enveloppe les options (`X.map((o) => …)`), le motif
+      # s'arrêtait au `>` de `=>`, et deux lints ne voyaient plus ce qu'ils jugeaient.
+      # Plafond qui ne fait que baisser.
+      - name: Les balises se lisent entières
+        working-directory: front
+        run: npm run lint:lecture-balises
+
       # 🔴 La CONSIGNE qui fabrique la duplication. La règle XSS s'appuie sur une
       # liste de fonctions d'assainissement, écrite six fois — dont cinq copies ne
       # nommaient qu'une fonction sur trois le 19/08/2026 (#482).

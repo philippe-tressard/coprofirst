@@ -23,6 +23,9 @@ from __future__ import annotations
 
 from datetime import date
 
+import pytest
+from fastapi import APIRouter, FastAPI
+
 from app.main import app
 from app.models.core import ContratEntretien, Prestataire
 from app.routers.prestataires import lister_contrats, lister_prestataires
@@ -33,6 +36,7 @@ from app.routers.prestataires_archivage import (
 )
 from app.utils.archivage import est_archivable
 from tests.aides_base import compte
+from tests.aides_sources import operations_montees
 
 
 def _prestataire(session, nom: str, actif: bool = True) -> Prestataire:
@@ -106,11 +110,57 @@ def test_un_geste_range_et_ressort_un_contrat(session):
     assert [x.libelle for x in lister_contrats(session, False)] == ["Entretien ascenseur"]
 
 
+#: Les deux chemins qu'archiver a repris à la suppression : un `PATCH …/archivage`
+#: les range, aucun `DELETE` ne doit y revenir.
+CHEMINS_ARCHIVES = ("/prestataires/{p_id}", "/prestataires/contrats/{c_id}")
+
+
+def _delete_sur_les_chemins_archives(application) -> list[str]:
+    """Les `DELETE` montés sur ces chemins — après avoir constaté qu'on les VOIT.
+
+    🔴 Lu par `operations_montees`, jamais par `app.routes` : cette version de
+    FastAPI n'aplatit plus les routes incluses, et la boucle d'avant ne rencontrait
+    aucun des deux chemins — son `assert` ne s'exécutait jamais (#3437). Un chemin
+    introuvable rend le contrôle INCONNU : il échoue, il ne passe pas.
+    """
+    verbes: dict[str, set[str]] = {c: set() for c in CHEMINS_ARCHIVES}
+    for methode, chemin, _ in operations_montees(application):
+        if chemin in verbes:
+            verbes[chemin].add(methode)
+    absents = [c for c, v in verbes.items() if not v]
+    assert not absents, (
+        f"chemin(s) introuvable(s) parmi les routes montées : {absents} — le contrôle "
+        "ne lit plus ce qu'il juge (INCONNU, jamais OK)"
+    )
+    return [f"DELETE {c}" for c, v in verbes.items() if "DELETE" in v]
+
+
 def test_plus_aucune_route_delete_pour_archiver():
     """Le verbe disait « supprimer » pour un geste qui range : trois mots pour un."""
-    for route in app.routes:
-        chemin = getattr(route, "path", "")
-        if chemin in ("/prestataires/{p_id}", "/prestataires/contrats/{c_id}"):
-            assert "DELETE" not in getattr(route, "methods", set()), (
-                f"DELETE {chemin} existe encore : archiver passe par PATCH …/archivage"
-            )
+    assert _delete_sur_les_chemins_archives(app) == [], (
+        "archiver passe par PATCH …/archivage, jamais par DELETE"
+    )
+
+
+def _application_forgee(*verbes: str) -> FastAPI:
+    routeur = APIRouter(prefix="/prestataires")
+    for chemin in ("/{p_id}", "/contrats/{c_id}"):
+        routeur.add_api_route(chemin, lambda: None, methods=list(verbes))
+    application = FastAPI()
+    application.include_router(routeur)
+    return application
+
+
+def test_le_controle_sait_refuser_un_delete():
+    """Témoin : une application qui remonte le `DELETE` fait échouer le contrôle."""
+    assert _delete_sur_les_chemins_archives(_application_forgee("PATCH", "DELETE")) == [
+        "DELETE /prestataires/{p_id}",
+        "DELETE /prestataires/contrats/{c_id}",
+    ]
+    assert _delete_sur_les_chemins_archives(_application_forgee("PATCH")) == []
+
+
+def test_le_controle_echoue_s_il_ne_voit_pas_ses_chemins():
+    """Cas zéro : sans les deux chemins, le contrôle ne se tait pas."""
+    with pytest.raises(AssertionError, match="introuvable"):
+        _delete_sur_les_chemins_archives(FastAPI())
