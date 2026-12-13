@@ -25,7 +25,7 @@ import re
 from collections import defaultdict
 from dataclasses import dataclass
 
-from tests.aides_sources import empreinte_du_corps
+from tests.aides_empreintes import empreinte_normalisee, est_une_fixture, taille
 from tests.conftest import racine_depot
 
 TESTS = pathlib.Path(__file__).resolve().parent
@@ -290,8 +290,11 @@ def test_chaque_exception_sert_encore():
 #  empreinte : signature, décorateurs et corps, docstring retirée.
 
 #: En dessous, un corps est trop court pour être une notion (`return None`,
-#: `yield session`) : deux fichiers ont le droit d'écrire la même ligne.
+#: `yield session`) : deux fichiers ont le droit d'écrire la même ligne. Une fixture
+#: ou une classe en a assez de deux : `with base_http() as m: yield m`, recopiée dans
+#: cinquante-huit fichiers, n'en comptait que deux (#3440).
 INSTRUCTIONS_MINIMUM = 3
+INSTRUCTIONS_MINIMUM_FIXTURE = 2
 
 #: Groupes au corps identique que l'on garde, avec leur raison. 🔴 Liste qui ne
 #: fait que BAISSER : une entrée dont le groupe a disparu fait échouer.
@@ -299,18 +302,19 @@ COPIES_ADMISES: dict[frozenset[str], str] = {}
 
 
 def empreintes(source: str) -> dict[str, tuple[str, str]]:
-    """{empreinte: (nom, ligne)} des fonctions de niveau module assez longues. PURE."""
+    """{empreinte: (nom, ligne)} des fonctions et classes de niveau module assez longues.
+
+    Noms locaux renommés et décorateurs ramenés à leur forme (`aides_empreintes`) :
+    deux copies qui ne diffèrent que par `as m` / `as moteur`, ou par le nom de la
+    classe, ont la même empreinte (#3440, #3441). PURE."""
     trouvees = {}
     for noeud in ast.parse(source).body:
-        if not isinstance(noeud, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        if not isinstance(noeud, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             continue
-        taille = sum(isinstance(n, ast.stmt) for c in noeud.body for n in ast.walk(c))
-        if taille - (ast.get_docstring(noeud) is not None) < INSTRUCTIONS_MINIMUM:
+        court = isinstance(noeud, ast.ClassDef) or est_une_fixture(noeud)
+        if taille(noeud) < (INSTRUCTIONS_MINIMUM_FIXTURE if court else INSTRUCTIONS_MINIMUM):
             continue
-        empreinte = "|".join(
-            [ast.dump(noeud.args), *map(ast.dump, noeud.decorator_list), empreinte_du_corps(noeud)]
-        )
-        trouvees[empreinte] = (noeud.name, str(noeud.lineno))
+        trouvees[empreinte_normalisee(noeud)] = (noeud.name, str(noeud.lineno))
     return trouvees
 
 
@@ -352,3 +356,35 @@ def test_l_empreinte_sait_REFUSER():
         ]
     )
     assert groupes == [frozenset({"test_a.py:cs", "test_b.py:cs"})], groupes
+
+
+def test_l_empreinte_voit_les_copies_RENOMMEES():
+    """Une fixture de deux instructions sous deux décorateurs et deux noms locaux, une
+    classe sous deux noms : des copies (#3440, #3441). Les fixtures DEMANDÉES par une
+    fixture (ses paramètres) la distinguent : pytest les injecte par leur nom."""
+    groupes = copies_entre_fichiers(
+        [
+            (
+                "test_a.py",
+                "@pytest.fixture()\ndef moteur():\n    with b() as m:\n        yield m\n",
+            ),
+            (
+                "test_b.py",
+                "@pytest.fixture\ndef moteur_x():\n    with b() as mo:\n        yield mo\n",
+            ),
+            (
+                "test_c.py",
+                "@pytest.fixture\ndef moteur(lots):\n    with b() as m:\n        yield m\n",
+            ),
+            (
+                "test_d.py",
+                "@pytest.fixture\ndef moteur(disque):\n    with b() as m:\n        yield m\n",
+            ),
+            ("test_e.py", "class _R:\n    def __init__(self, c):\n        self.c = c\n"),
+            ("test_f.py", "class _Rep:\n    def __init__(self, code):\n        self.c = code\n"),
+        ]
+    )
+    assert sorted(sorted(g) for g in groupes) == [
+        ["test_a.py:moteur", "test_b.py:moteur_x"],
+        ["test_e.py:_R", "test_f.py:_Rep"],
+    ], groupes

@@ -36,6 +36,7 @@ from app.utils.llm_journal import (
     problemes_ia,
 )
 from tests.aides_sources import modules_app
+from tests.aides_httpx import FausseReponse, brancher
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
@@ -56,47 +57,12 @@ def session_ia(session):
     return session
 
 
-class _Reponse:
-    def __init__(self, code, charge=None):
-        self.status_code = code
-        self._charge = charge or {}
-        self.text = ""
-
-    def json(self):
-        return self._charge
-
-
-def _brancher(monkeypatch, reponse) -> list:
-    """Un faux client HTTP ; rend la liste des requêtes réellement envoyées."""
-    import httpx
-
-    envoyees: list = []
-
-    class _Client:
-        def __init__(self, *a, **k):
-            pass
-
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *a):
-            return False
-
-        async def post(self, *a, **k):
-            envoyees.append(k.get("json"))
-            return reponse
-
-    monkeypatch.setattr(httpx, "AsyncClient", _Client)
-    return envoyees
-
-
 def _appels(session) -> list[AppelIA]:
     with Session(session.get_bind()) as s:
         return list(s.exec(select(AppelIA)).all())
 
 
-OK = _Reponse(
-    200,
+OK = FausseReponse(
     {
         "choices": [{"message": {"content": "Synthèse."}}],
         "usage": {
@@ -156,7 +122,7 @@ def test_sans_compteur_les_jetons_sont_INCONNUS_pas_nuls():
 
 
 def test_un_appel_reussi_est_journalise_avec_ses_jetons(monkeypatch, session_ia):
-    _brancher(monkeypatch, OK)
+    brancher(monkeypatch, OK)
     rep = asyncio.run(demander(session_ia, usage=USAGE, message="contrat", demandeur=None))
     assert rep.texte == "Synthèse."
     (appel,) = _appels(session_ia)
@@ -165,7 +131,7 @@ def test_un_appel_reussi_est_journalise_avec_ses_jetons(monkeypatch, session_ia)
 
 
 def test_un_echec_du_fournisseur_est_journalise_aussi(monkeypatch, session_ia):
-    _brancher(monkeypatch, _Reponse(500))
+    brancher(monkeypatch, FausseReponse(code=500))
     with pytest.raises(ErreurLLM):
         asyncio.run(demander(session_ia, usage=USAGE, message="contrat", demandeur=None))
     assert [a.statut for a in _appels(session_ia)] == ["erreur"]
@@ -173,7 +139,7 @@ def test_un_echec_du_fournisseur_est_journalise_aussi(monkeypatch, session_ia):
 
 def test_un_usage_desactive_n_est_ni_envoye_ni_journalise(monkeypatch, session_ia):
     """Rien n'est parti : rien à compter."""
-    envoyees = _brancher(monkeypatch, OK)
+    envoyees = brancher(monkeypatch, OK)
     ligne = session_ia.exec(select(ConfigSite).where(ConfigSite.cle == f"llm_{USAGE}_actif")).one()
     ligne.valeur = "0"
     session_ia.commit()

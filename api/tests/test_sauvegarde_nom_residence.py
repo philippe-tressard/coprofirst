@@ -24,7 +24,6 @@ from datetime import datetime, timedelta
 import pytest
 
 from app import contexte
-from app.config import get_settings
 from app.models.core import ConfigSauvegarde
 from app.utils import backup, health_monitor, horloge
 from app.utils.backup import (
@@ -36,6 +35,7 @@ from app.utils.backup import (
     qui_nomme_l_archive,
 )
 from app.utils.config_site import ecrire_cle
+from tests.aides_sauvegarde import dossier, poser  # noqa: F401 — la fixture `dossier`
 
 INSTANT = datetime(2026, 11, 10, 3, 0)
 
@@ -50,17 +50,6 @@ def nommer(session, site_nom: str | None) -> str:
 def copropriete(identifiant: str):
     """Une copropriété d'installation commune, posée dans le contexte."""
     return contexte.dans(replace(contexte.de_la_configuration(), identifiant=identifiant))
-
-
-@pytest.fixture
-def dossier(tmp_path, monkeypatch):
-    monkeypatch.setattr(get_settings(), "backup_dir", str(tmp_path))
-    return tmp_path
-
-
-def poser(dossier, *noms: str) -> None:
-    for nom in noms:
-        (dossier / nom).write_bytes(b"contenu")
 
 
 # ── D'où vient le nom ────────────────────────────────────────────────────────

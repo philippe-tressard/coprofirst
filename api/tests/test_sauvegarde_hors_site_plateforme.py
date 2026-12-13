@@ -27,9 +27,9 @@ from sqlmodel import Session
 from app import contexte
 from app.config import get_settings
 from app.models.core import HistoriqueMaintenance, TachePlanifiee
-from app.registre import migrer, sauvegarde
+from app.registre import sauvegarde
 from app.utils import backup, health_monitor, horloge, sante_plateforme
-from tests.aides_registre import registre_allume
+from tests.aides_registre import registre_reference_fixture  # noqa: F401 — la fixture `registre`
 
 RACINE = Path(__file__).resolve().parents[2]
 SCRIPT = RACINE / "scripts" / "poste" / "export-hors-site.sh"
@@ -65,15 +65,6 @@ def base_copro(session, monkeypatch):
     moteur = session.get_bind()
     monkeypatch.setattr(contexte, "nouvelle_session", lambda: Session(moteur))
     return session
-
-
-@pytest.fixture
-def registre(monkeypatch, tmp_path):
-    monkeypatch.setattr(get_settings(), "backup_dir", str(tmp_path / "sauvegardes"))
-    with registre_allume(monkeypatch) as moteur:
-        with Session(moteur) as s:
-            migrer.inscrire_reference(s)
-        yield moteur
 
 
 # ── Le contrôle de la plateforme ─────────────────────────────────────────────

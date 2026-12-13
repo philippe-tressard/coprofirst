@@ -14,20 +14,14 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-import pytest
 from sqlmodel import Session
 
 from app.models.affaires_liees import AffaireLiee
 from app.models.core import RoleUtilisateur
 from app.utils import horloge, messages_api
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
 from tests.aides_suivi import affaire_ouverte
-
-
-@pytest.fixture()
-def moteur():
-    with base_http() as m:
-        yield m
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
 def _francais_restes(valeur, chemin: str = "") -> list[str]:

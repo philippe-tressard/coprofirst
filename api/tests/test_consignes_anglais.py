@@ -48,18 +48,13 @@ from app.utils.messages_api import catalogue
 from tests import aides_migrations
 from tests.aides_base import moteur_de_test
 from tests.aides_glossaire import fautes_de_terme, formes_retirees
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 pytestmark = pytest.mark.avec_base
 
 FRANCAIS = [Consigne(titre="🚲 1. Vélos", contenu="Au **sous-sol**.\nSyndic : {syndic}.")]
 ANGLAIS = [Consigne(titre="🚲 1. Bicycles", contenu="In the **basement**.\nAgent: {syndic}.")]
-
-
-@pytest.fixture(name="moteur")
-def moteur_fixture():
-    with base_http() as moteur:
-        yield moteur
 
 
 # ── 1. Le gabarit du produit ────────────────────────────────────────────────

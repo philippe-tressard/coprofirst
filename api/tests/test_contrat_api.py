@@ -22,7 +22,9 @@ import pytest
 from app import contrat
 from app.contrat import inventaire as inv
 from app.contrat.retraits import RETRAITS
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
+from tests.aides_openapi import schema  # noqa: F401 — la fixture
 
 _RACINE = Path(__file__).resolve().parents[2]
 _REGENERER = "python scripts/ci/exporter_openapi.py --ecrire-reference"
@@ -267,13 +269,6 @@ def test_l_inventaire_lit_references_listes_nullables_et_cycles():
 
 
 @pytest.fixture(scope="module")
-def schema():
-    from app.main import app
-
-    return app.openapi()
-
-
-@pytest.fixture(scope="module")
 def courant(schema):
     return inv.inventaire(schema)
 
@@ -315,12 +310,6 @@ def test_le_schema_publie_porte_sa_version_et_son_prefixe(schema):
     publie = contrat.contrat_publie(schema)
     assert publie["info"]["version"] == contrat.VERSION_CONTRAT
     assert publie["servers"] == [{"url": "/api", "description": "l'installation"}]
-
-
-@pytest.fixture
-def moteur():
-    with base_http() as moteur:
-        yield moteur
 
 
 def test_la_config_publique_rend_la_version_du_contrat(moteur):

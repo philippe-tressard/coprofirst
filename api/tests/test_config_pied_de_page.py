@@ -8,11 +8,11 @@ authentification ; seule la base est détournée.
 
 from __future__ import annotations
 
-import pytest
 
 from app.models.core import RoleUtilisateur
 from app.utils.pied_de_page import PREFIXE_NOM_MAX, TEXTE_PIED_MAX
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 _CLES = (
     "pied_de_page_masques",
@@ -21,12 +21,6 @@ _CLES = (
     "pied_de_page_ordre",
     "pied_de_page_prefixe_nom",
 )
-
-
-@pytest.fixture
-def moteur():
-    with base_http() as m:
-        yield m
 
 
 def test_le_reglage_du_pied_de_page_se_lit_sans_etre_connecte(moteur):

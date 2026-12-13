@@ -22,6 +22,7 @@ from app.registre.modeles import Installation
 from app.utils.limiter import limiter
 from tests.aides_base import moteur_de_test
 from tests.aides_caddy import bloc_handle, caddyfile
+import pytest
 
 #: Le nom dédié du registre, dans les tests.
 HOTE = "registre.example"
@@ -131,3 +132,20 @@ def modifier_inscrite(moteur, **champs) -> None:
             setattr(inst, champ, valeur)
         s.add(inst)
         s.commit()
+
+
+@pytest.fixture(name="registre")
+def registre_et_replique_fixture(monkeypatch, tmp_path):
+    """La référence (registre allumé, clé des baux posée) et une RÉPLIQUE qui l'appelle."""
+    with installation_branchee(monkeypatch, tmp_path) as moteur:
+        yield moteur
+
+
+@pytest.fixture(name="registre")
+def registre_reference_fixture(monkeypatch, tmp_path):
+    """Une base `plateforme` migrée qui porte la référence, et le registre allumé."""
+    monkeypatch.setattr(get_settings(), "backup_dir", str(tmp_path / "sauvegardes"))
+    with registre_allume(monkeypatch) as moteur:
+        with Session(moteur) as session:
+            migrer.inscrire_reference(session)
+        yield moteur

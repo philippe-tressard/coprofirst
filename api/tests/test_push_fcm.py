@@ -20,7 +20,8 @@ from app.models.core import RoleUtilisateur
 from app.utils import horloge
 from app.utils.push.envoi import CORPS, TITRE, Envoi, charge_fcm
 from app.utils.push.fcm import PORTEE, TransportFcm
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 JETON_FCM = "dQw4w9WgXcQ:APA91b" + "x" * 140
 
@@ -133,12 +134,6 @@ def test_un_autre_refus_ne_repete_rien_de_la_requete(cle):
 def test_un_compte_de_service_incomplet_est_refuse(cle):
     with pytest.raises(ValueError, match="private_key"):
         TransportFcm({**_compte(cle[0]), "private_key": ""})
-
-
-@pytest.fixture()
-def moteur():
-    with base_http() as m:
-        yield m
 
 
 def test_un_telephone_android_s_enregistre_et_l_ios_publie_reste_admis(moteur):

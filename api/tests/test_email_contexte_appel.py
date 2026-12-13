@@ -28,21 +28,13 @@ from tests.aides_sources import modules_app
 #  L'analyse du GABARIT vit à part depuis le 31/08/2026 : ce fichier-ci n'analyse
 #  que le POINT D'APPEL. Deux analyses de natures différentes, deux modules.
 from tests.aides_variables_jinja import _variables_qui_font_echouer
+from tests.aides_ast import nom_appele
 
 _FONCTIONS_ENVOI = {"send_email", "send_email_group"}
 
 _VARS_CRITIQUES: dict[str, set[str]] = {
     row[0]: _variables_qui_font_echouer(row[2], row[3]) for row in EMAIL_TEMPLATES
 }
-
-
-def _nom_appele(node: ast.Call) -> str | None:
-    f = node.func
-    if isinstance(f, ast.Name):
-        return f.id
-    if isinstance(f, ast.Attribute):
-        return f.attr
-    return None
 
 
 def _noms_denvoi(module: ast.AST) -> set[str]:
@@ -147,7 +139,7 @@ def _envois(arbre: ast.AST, module: ast.AST):
     for node in ast.walk(arbre):
         if not isinstance(node, ast.Call):
             continue
-        nom = _nom_appele(node)
+        nom = nom_appele(node)
         est_envoi = nom in noms_envoi
         if nom == "add_task" and node.args:
             premier = node.args[0]
@@ -187,10 +179,10 @@ def _cles_du_contexte(node_context, portee: ast.AST, ligne_appel: int) -> set[st
                 dictionnaire = valeur
                 appel_fabrique = None
             #  `ctx = contexte_xxx(…)` — une FONCTION DE CONTEXTE dédiée.
-            elif isinstance(valeur, ast.Call) and (_nom_appele(valeur) or "").startswith(
+            elif isinstance(valeur, ast.Call) and (nom_appele(valeur) or "").startswith(
                 "contexte_"
             ):
-                appel_fabrique = _nom_appele(valeur)
+                appel_fabrique = nom_appele(valeur)
                 dictionnaire = None
         if dictionnaire is None and appel_fabrique:
             dictionnaire = _dict_rendu_par(appel_fabrique)
@@ -219,7 +211,7 @@ def _cles_du_contexte(node_context, portee: ast.AST, ligne_appel: int) -> set[st
                         cles.add(cible.slice.value)
             if (
                 isinstance(n, ast.Call)
-                and _nom_appele(n) == "update"
+                and nom_appele(n) == "update"
                 and isinstance(n.func, ast.Attribute)
                 and isinstance(n.func.value, ast.Name)
                 and n.func.value.id == node_context.id

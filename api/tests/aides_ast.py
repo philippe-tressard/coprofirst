@@ -88,3 +88,13 @@ def corps_avec_delegations(chemin: Path, nom: str, *, profondeur: int = 2) -> st
     corps_de(chemin, nom)  # lève si la cible a disparu — le cas zéro de l'aide
     descendre(nom, profondeur)
     return "\n".join(morceaux)
+
+
+def nom_appele(node: ast.Call) -> str | None:
+    """Le nom de ce qu'un appel appelle — `f(…)` ou `x.f(…)` rendent « f » (#3440)."""
+    f = node.func
+    if isinstance(f, ast.Name):
+        return f.id
+    if isinstance(f, ast.Attribute):
+        return f.attr
+    return None

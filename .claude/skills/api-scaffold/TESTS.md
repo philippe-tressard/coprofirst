@@ -48,9 +48,12 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   `aides_sources.modules_app(sous_dossier, minimum=, motif=, recursif=)`, qui porte le cas zéro
   (#3438). Une
   `Session(moteur_de_test())` jamais fermée, un patrimoine vidé à la main sont refusés.
-  Au-delà des motifs, deux fonctions de niveau module (fixtures comprises) au corps identique
-  dans deux fichiers de `tests/` échouent — empreinte d'AST, docstring retirée, dès trois
-  instructions (`COPIES_ADMISES`, liste qui ne fait que baisser, #2950).
+  Au-delà des motifs, deux fonctions ou classes de niveau module au corps identique dans deux
+  fichiers de `tests/` échouent — empreinte d'AST aux noms locaux près (`aides_empreintes`),
+  docstring retirée, dès trois instructions, deux pour une fixture ou une classe
+  (`COPIES_ADMISES`, liste qui ne fait que baisser, #2950, #3440). Une fixture partagée vit dans
+  l'aide de son domaine et s'importe par son nom (`from tests.aides_http import moteur_fixture  #
+  noqa: F401`) ; le faux client httpx et sa réponse : `aides_httpx` (#3441).
 - **Un corps ne se lit pas sans son statut** (#3313) : `len(c.get(…).json())`, `assert
   c.get(…).json()`, `not in` et `!=` sur un corps passent sur un refus (un dict non vide).
   Garder la réponse, exiger `status_code`, puis lire le corps (🔒

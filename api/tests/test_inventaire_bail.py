@@ -21,15 +21,10 @@ from sqlmodel import Session
 from app.models.core import RoleUtilisateur, StatutUtilisateur, Utilisateur
 from app.utils.types_acces import VIGIK
 from tests.aides_badges import _bail, _compte, _lot
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 BAILLEUR = {"statut": StatutUtilisateur.copropriétaire_bailleur}
-
-
-@pytest.fixture
-def moteur():
-    with base_http() as moteur:
-        yield moteur
 
 
 @pytest.fixture

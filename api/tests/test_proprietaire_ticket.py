@@ -32,18 +32,10 @@ from __future__ import annotations
 
 import pathlib
 
-import pytest
 
 from app.utils.copie_auteur import copie_demandee, destinataires_et_copie, proprietaire
 from tests.aides_saisi_pour import ObjetSaisiPour as _Ticket
-from tests.aides_saisi_pour import alice_et_bruno
-
-
-@pytest.fixture()
-def session(session):
-    """La base du conftest, portant Alice et Bruno."""
-    alice_et_bruno(session)
-    return session
+from tests.aides_saisi_pour import session  # noqa: F401 — la fixture, avec Alice et Bruno
 
 
 def test_sans_saisi_pour_le_proprietaire_est_l_AUTEUR(session):

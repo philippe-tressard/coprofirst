@@ -31,6 +31,7 @@ from app.utils import llm
 from app.utils.llm import RefusLimite, config_llm, demander
 from app.utils.llm_limites import FENETRE_HEURE_S, prendre_place, premier_essai, suivi
 from tests.aides_sources import modules_app
+from tests.aides_httpx import FausseReponse, brancher
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
@@ -76,41 +77,6 @@ def _poser(session, champ: str, valeur: str) -> None:
     session.commit()
 
 
-class _Reponse:
-    status_code = 200
-    text = ""
-
-    def __init__(self, charge):
-        self._charge = charge
-
-    def json(self):
-        return self._charge
-
-
-def _brancher(monkeypatch, charge=OK) -> list:
-    """Un faux client HTTP ; rend la liste des requêtes réellement envoyées."""
-    import httpx
-
-    envoyees: list = []
-
-    class _Client:
-        def __init__(self, *a, **k):
-            pass
-
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *a):
-            return False
-
-        async def post(self, *a, **k):
-            envoyees.append(k.get("json"))
-            return _Reponse(charge)
-
-    monkeypatch.setattr(httpx, "AsyncClient", _Client)
-    return envoyees
-
-
 def _appeler(session, demandeur=None):
     return asyncio.run(demander(session, usage=USAGE, message="contrat", demandeur=demandeur))
 
@@ -129,7 +95,7 @@ def _succes(session, **champs) -> None:
 
 
 def test_la_limite_du_mois_refuse_sans_appeler_le_fournisseur(monkeypatch, session_ia):
-    envoyees = _brancher(monkeypatch)
+    envoyees = brancher(monkeypatch, FausseReponse(OK))
     _poser(session_ia, "appels_mois", "2")
     _succes(session_ia)
     _succes(session_ia)
@@ -140,7 +106,7 @@ def test_la_limite_du_mois_refuse_sans_appeler_le_fournisseur(monkeypatch, sessi
 
 
 def test_le_mois_ne_compte_que_ses_appels_reussis(monkeypatch, session_ia):
-    _brancher(monkeypatch)
+    brancher(monkeypatch, FausseReponse(OK))
     _poser(session_ia, "appels_mois", "1")
     _succes(session_ia, statut="erreur")
     _succes(session_ia, cree_le=llm_journal.debut_du_mois(horloge.maintenant()) - timedelta(days=1))
@@ -150,7 +116,7 @@ def test_le_mois_ne_compte_que_ses_appels_reussis(monkeypatch, session_ia):
 
 
 def test_sans_limite_rien_n_est_refuse(monkeypatch, session_ia):
-    _brancher(monkeypatch)
+    brancher(monkeypatch, FausseReponse(OK))
     for _ in range(3):
         _succes(session_ia)
     _appeler(session_ia, demandeur=7)
@@ -160,7 +126,7 @@ def test_sans_limite_rien_n_est_refuse(monkeypatch, session_ia):
 
 
 def test_le_quota_de_l_heure_vaut_par_personne(monkeypatch, session_ia):
-    envoyees = _brancher(monkeypatch)
+    envoyees = brancher(monkeypatch, FausseReponse(OK))
     _poser(session_ia, "appels_heure", "2")
     _appeler(session_ia, demandeur=7)
     _appeler(session_ia, demandeur=7)
@@ -172,14 +138,14 @@ def test_le_quota_de_l_heure_vaut_par_personne(monkeypatch, session_ia):
 
 
 def test_l_automatique_n_a_pas_de_quota_horaire(monkeypatch, session_ia):
-    _brancher(monkeypatch)
+    brancher(monkeypatch, FausseReponse(OK))
     _poser(session_ia, "appels_heure", "1")
     for _ in range(3):
         _appeler(session_ia, demandeur=None)
 
 
 def test_un_refus_du_mois_ne_prend_pas_de_place_dans_l_heure(monkeypatch, session_ia):
-    _brancher(monkeypatch)
+    brancher(monkeypatch, FausseReponse(OK))
     _poser(session_ia, "appels_mois", "1")
     _poser(session_ia, "appels_heure", "1")
     _succes(session_ia)
@@ -205,9 +171,11 @@ def _reference(session) -> dict:
 
 
 def test_le_premier_appel_est_l_etalon_et_le_second_ne_le_remplace_pas(monkeypatch, session_ia):
-    _brancher(monkeypatch)
+    brancher(monkeypatch, FausseReponse(OK))
     _appeler(session_ia)
-    _brancher(monkeypatch, {**OK, "usage": {"prompt_tokens": 9, "completion_tokens": 9}})
+    brancher(
+        monkeypatch, FausseReponse({**OK, "usage": {"prompt_tokens": 9, "completion_tokens": 9}})
+    )
     _appeler(session_ia)
     ref = _reference(session_ia)
     assert (ref["modele"], ref["effort"]) == ("gpt-4o-mini", "Faible")
@@ -217,23 +185,25 @@ def test_le_premier_appel_est_l_etalon_et_le_second_ne_le_remplace_pas(monkeypat
 
 @pytest.mark.parametrize("champ, valeur", [("modele", "gpt-5"), ("effort", "eleve")])
 def test_changer_de_modele_ou_d_effort_perime_l_etalon(monkeypatch, session_ia, champ, valeur):
-    _brancher(monkeypatch)
+    brancher(monkeypatch, FausseReponse(OK))
     _appeler(session_ia)
     _poser(session_ia, champ, valeur)
     assert _reference(session_ia) is None
-    _brancher(monkeypatch, {**OK, "usage": {"prompt_tokens": 50, "completion_tokens": 5}})
+    brancher(
+        monkeypatch, FausseReponse({**OK, "usage": {"prompt_tokens": 50, "completion_tokens": 5}})
+    )
     _appeler(session_ia)
     assert _reference(session_ia)["jetons_entree"] == 50
 
 
 def test_le_test_de_connexion_n_est_pas_un_essai(monkeypatch, session_ia):
-    _brancher(monkeypatch)
+    brancher(monkeypatch, FausseReponse(OK))
     asyncio.run(llm.tester(session_ia, USAGE, demandeur=1))
     assert _reference(session_ia) is None
 
 
 def test_le_suivi_chiffre_l_essai_au_tarif_saisi(monkeypatch, session_ia):
-    _brancher(monkeypatch)
+    brancher(monkeypatch, FausseReponse(OK))
     _poser(session_ia, "appels_mois", "50")
     _poser(session_ia, "prix_entree", "2")
     _poser(session_ia, "prix_sortie", "10")

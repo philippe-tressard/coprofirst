@@ -31,6 +31,7 @@ from app.models.core import ConfigSite, WhatsAppLog, WhatsAppScheduled
 from app.utils import horloge
 from app.utils import whatsapp as W
 from app.utils import whatsapp_scheduler as S
+from tests.aides_httpx import brancher
 
 #: Vendredi 14/08/2026 18h00 (Paris) — veille du 3ᵉ samedi, l'instant de l'incident.
 VENDREDI_INCIDENT = datetime(2026, 8, 14, 18, 0, tzinfo=ZoneInfo("Europe/Paris"))
@@ -60,31 +61,6 @@ def _reponse_ok() -> httpx.Response:
     return httpx.Response(200, json={"ok": True}, request=_requete())
 
 
-class _ClientFactice:
-    """Client httpx dont le `post` est fourni par le test."""
-
-    def __init__(self, post):
-        self._post = post
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *args):
-        return False
-
-    def post(self, *args, **kwargs):
-        return self._post(*args, **kwargs)
-
-
-def _leve(exc):
-    """Un `post` qui lève `exc`."""
-
-    def _post(*args, **kwargs):
-        raise exc
-
-    return _post
-
-
 def _bridge_simule(monkeypatch, *resultats):
     """Simule le bridge **au niveau du transport HTTP**, et compte les envois.
 
@@ -98,14 +74,11 @@ def _bridge_simule(monkeypatch, *resultats):
     """
     appels: list[dict] = []
 
-    def _post(*args, **kwargs):
-        appels.append(kwargs.get("json") or {})
-        issue = resultats[min(len(appels) - 1, len(resultats) - 1)]
-        if isinstance(issue, Exception):
-            raise issue
-        return issue
+    def _repondre(appel):
+        appels.append(appel.kwargs.get("json") or {})
+        return resultats[min(len(appels) - 1, len(resultats) - 1)]
 
-    monkeypatch.setattr(W.httpx, "Client", lambda **kw: _ClientFactice(_post))
+    brancher(monkeypatch, _repondre, asynchrone=False)
     return appels
 
 
@@ -281,7 +254,7 @@ def test_une_tentative_interrompue_bloque_le_rejeu(planifie, monkeypatch):
 )
 def test_classification_des_pannes_de_transport(monkeypatch, exc, incertain):
     """Connexion jamais établie ⇒ rien n'est parti. Coupure ensuite ⇒ on ne sait pas."""
-    monkeypatch.setattr(W.httpx, "Client", lambda **kw: _ClientFactice(_leve(exc)))
+    brancher(monkeypatch, exc, asynchrone=False)
     with pytest.raises(W.EnvoiIncertain if incertain else type(exc)):
         W._poster_au_bridge("http://b/send", {}, {})
 
@@ -309,7 +282,7 @@ def test_classification_des_reponses_du_bridge(monkeypatch, code, attendue, cont
     """4xx : la requête a été refusée sans être traitée. 202 : émis, accusé non
     observé. 5xx : on ignore où ça a cassé."""
     reponse = httpx.Response(code, request=_requete())
-    monkeypatch.setattr(W.httpx, "Client", lambda **kw: _ClientFactice(lambda *a, **k: reponse))
+    brancher(monkeypatch, reponse, asynchrone=False)
     with pytest.raises(attendue) as exc:
         W._poster_au_bridge("http://b/send", {}, {})
     raison = str(exc.value)
@@ -331,7 +304,7 @@ def test_refus_du_serveur_whatsapp_incertain_jamais_rejoue(monkeypatch):
     ne se retire pas —, et la raison porte le motif du serveur."""
     corps = {"refuse": True, "envoye": True, "error": "refusé par le serveur WhatsApp : code 479"}
     reponse = httpx.Response(502, json=corps, request=_requete())
-    monkeypatch.setattr(W.httpx, "Client", lambda **kw: _ClientFactice(lambda *a, **k: reponse))
+    brancher(monkeypatch, reponse, asynchrone=False)
     with pytest.raises(W.EnvoiIncertain) as exc:
         W._poster_au_bridge("http://b/send", {}, {})
     assert "code 479" in str(exc.value)

@@ -18,25 +18,15 @@ from sqlalchemy import text
 from sqlmodel import Session, select
 
 from app.config import get_settings
-from app.registre import base, migrer, sauvegarde
+from app.registre import base, sauvegarde
 from app.registre.modeles import IDENTIFIANT_REFERENCE, Installation
 from app.utils import backup, sante_plateforme
 from app.utils.import_copropriete import ImportRefuse
 from tests.aides_base import adresse_de_test, moteur_de_test
 from tests.aides_export import ajouter_table
-from tests.aides_registre import registre_allume
+from tests.aides_registre import registre_reference_fixture  # noqa: F401 — la fixture `registre`
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
-
-
-@pytest.fixture
-def registre(monkeypatch, tmp_path):
-    """Une base `plateforme` migrée qui porte la référence, et le registre allumé."""
-    monkeypatch.setattr(get_settings(), "backup_dir", str(tmp_path / "sauvegardes"))
-    with registre_allume(monkeypatch) as moteur:
-        with Session(moteur) as session:
-            migrer.inscrire_reference(session)
-        yield moteur
 
 
 @pytest.fixture

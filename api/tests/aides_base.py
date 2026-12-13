@@ -24,6 +24,7 @@ from sqlmodel import Session, SQLModel, select
 
 from app.dialecte import poser_schema, retirer_schema, schema_jetable, url_dans_schema
 from app.models.core import Utilisateur
+import pytest
 
 
 def url_des_tests() -> str:
@@ -158,3 +159,10 @@ def poser(moteur, *objets) -> list[int]:
             s.add(o)
         s.commit()
         return [o.id for o in objets]
+
+
+@pytest.fixture(name="session_fk")
+def session_fk_fixture():
+    """La règle de l'APPLICATION : clés étrangères actives, comme en production (#3440)."""
+    with Session(moteur_de_test(cles_etrangeres=True)) as s:
+        yield s

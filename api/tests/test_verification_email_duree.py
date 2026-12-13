@@ -29,23 +29,14 @@ from app.models.core import EmailVerificationToken
 from app.utils.verification_adresse import VALIDITE_VERIFICATION_EMAIL, emettre_verification_email
 from app.utils import horloge
 from tests.aides_base import compte
-
-
-class _TachesDeFond:
-    """Une doublure de `BackgroundTasks` qui retient ce qu'on lui confie."""
-
-    def __init__(self):
-        self.taches = []
-
-    def add_task(self, fonction, *args, **kwargs):
-        self.taches.append((fonction, args, kwargs))
+from tests.aides_doubles import TamponTaches
 
 
 def _emettre(session):
     """Un compte neuf, puis l'émission réelle du lien de vérification."""
     user = compte(session, prefixe="verif", prenom="Test", nom="Durée", actif=False)
 
-    taches = _TachesDeFond()
+    taches = TamponTaches()
     avant = horloge.maintenant()
     emettre_verification_email(session, user, taches)
     return user, taches, avant

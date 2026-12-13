@@ -38,7 +38,7 @@ import pytest
 from app.schemas import TicketRead
 from app.utils.saisi_pour import SaisiPourSortie, noms_derives
 from tests.aides_saisi_pour import ObjetSaisiPour as _Objet
-from tests.aides_saisi_pour import alice_et_bruno
+from tests.aides_saisi_pour import session  # noqa: F401 — la fixture, avec Alice et Bruno
 
 RACINE = pathlib.Path(__file__).resolve().parents[1] / "app"
 
@@ -49,13 +49,6 @@ RACINE = pathlib.Path(__file__).resolve().parents[1] / "app"
 LECTURES = [
     (TicketRead, "routers/tickets/commun.py"),
 ]
-
-
-@pytest.fixture()
-def session(session):
-    """La base du conftest, portant Alice et Bruno."""
-    alice_et_bruno(session)
-    return session
 
 
 @pytest.mark.parametrize("lecture,_routeur", LECTURES, ids=lambda v: getattr(v, "__name__", v))

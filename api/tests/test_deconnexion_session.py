@@ -30,19 +30,13 @@ from app.auth.jwt import creer_jeton_acces, hash_password
 from app.main import app
 from app.models.core import Utilisateur
 from tests.aides_base import compte
-from tests.aides_http import base_http
 from tests.aides_sources import modules_app
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
 MOT_DE_PASSE = "Deconnexion-Essai-1"
 ADRESSE = "https://testserver"
-
-
-@pytest.fixture()
-def moteur():
-    with base_http() as m:
-        yield m
 
 
 def _compte(moteur) -> tuple[int, str]:

@@ -6,17 +6,11 @@ Le pendant de `test_fil_langue.py`, qui lit le dépôt sans base : ce fichier ex
 
 from __future__ import annotations
 
-import pytest
 
 from app.models.core import RoleUtilisateur
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
 from tests.aides_suivi import affaire_ouverte
-
-
-@pytest.fixture()
-def moteur():
-    with base_http() as m:
-        yield m
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
 def test_le_fil_sert_ses_phrases_en_anglais(moteur):

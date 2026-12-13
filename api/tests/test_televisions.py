@@ -52,15 +52,10 @@ from app.utils import horloge
 from app.utils.suppression_compte import supprimer_compte
 from tests.aides_appareils import jeton_de_tv
 from tests.aides_base import compte, poser
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
+from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
 
 MOT_DE_PASSE = "Television-Essai-1"
-
-
-@pytest.fixture()
-def moteur(batiments):
-    with base_http() as m:
-        yield m
 
 
 def _tv(brut: str) -> TestClient:

@@ -26,6 +26,7 @@ from app.models.core import ConfigSite
 from app.utils import llm, llm_modeles
 from app.utils.llm import ErreurLLM
 from app.utils.llm_modeles import modeles_disponibles
+from tests.aides_httpx import FausseReponse, brancher
 
 
 def _config(session, **valeurs):
@@ -37,42 +38,11 @@ def _config(session, **valeurs):
     return session
 
 
-class _Reponse:
-    def __init__(self, code=200, charge=None, illisible=False):
-        self.status_code = code
-        self._charge = charge
-        self._illisible = illisible
-
-    def json(self):
-        if self._illisible:
-            raise ValueError("pas du JSON")
-        return self._charge
-
-
 @pytest.fixture()
 def appels(monkeypatch):
     """Le client HTTP factice : enregistre `(url, en-têtes, délai)` et rend `reponse`."""
-    vus: list[dict] = []
-    etat = {"reponse": _Reponse(200, {"data": []})}
-
-    class _Client:
-        def __init__(self, *a, **k):
-            vus.append({"timeout": k.get("timeout")})
-
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *a):
-            return False
-
-        async def get(self, url, **k):
-            vus[-1].update(url=url, headers=k.get("headers"))
-            if isinstance(etat["reponse"], Exception):
-                raise etat["reponse"]
-            return etat["reponse"]
-
-    monkeypatch.setattr(httpx, "AsyncClient", _Client)
-    return vus, etat
+    etat = {"reponse": FausseReponse({"data": []})}
+    return brancher(monkeypatch, lambda appel: etat["reponse"]), etat
 
 
 def _lister(session):
@@ -89,8 +59,8 @@ def test_la_requete_va_au_catalogue_du_fournisseur_avec_sa_cle(session, appels):
     _lister(session)
 
     [appel] = vus
-    assert appel["url"].endswith("/models")
-    assert appel["headers"]["Authorization"] == "Bearer sk-secret-123"
+    assert appel.url.endswith("/models")
+    assert appel.kwargs["headers"]["Authorization"] == "Bearer sk-secret-123"
 
 
 def test_le_delai_est_celui_de_la_configuration(session, appels):
@@ -99,12 +69,12 @@ def test_le_delai_est_celui_de_la_configuration(session, appels):
 
     _lister(session)
 
-    assert vus[0]["timeout"] is not None and vus[0]["timeout"] > 0
+    assert vus[0].client["timeout"] is not None and vus[0].client["timeout"] > 0
 
 
 def test_la_cle_ne_revient_jamais_dans_la_reponse(session, appels):
     _, etat = appels
-    etat["reponse"] = _Reponse(200, {"data": [{"id": "gpt-4o", "created": 1}]})
+    etat["reponse"] = FausseReponse({"data": [{"id": "gpt-4o", "created": 1}]})
     _config(session)
 
     assert "sk-secret-123" not in repr(_lister(session))
@@ -148,7 +118,7 @@ def test_un_delai_depasse_est_aussi_un_motif(session, appels):
 def test_une_cle_sans_droit_de_lister_n_est_pas_une_cle_invalide(session, appels, code):
     """Une clé restreinte à `/chat/completions` synthétise très bien : on ne la dit pas fausse."""
     _, etat = appels
-    etat["reponse"] = _Reponse(code)
+    etat["reponse"] = FausseReponse(code=code)
     _config(session)
 
     r = _lister(session)
@@ -162,7 +132,7 @@ def test_une_autre_erreur_du_fournisseur_nomme_son_code_et_se_journalise(
     session, appels, caplog, code
 ):
     _, etat = appels
-    etat["reponse"] = _Reponse(code)
+    etat["reponse"] = FausseReponse(code=code)
     _config(session)
 
     with caplog.at_level(logging.WARNING, logger="hostachy.llm"):
@@ -179,10 +149,10 @@ def test_une_autre_erreur_du_fournisseur_nomme_son_code_et_se_journalise(
 @pytest.mark.parametrize(
     "reponse",
     [
-        pytest.param(_Reponse(200, illisible=True), id="json-invalide"),
-        pytest.param(_Reponse(200, charge=["pas", "un", "objet"]), id="tableau"),
-        pytest.param(_Reponse(200, charge={"data": "pas une liste"}), id="data-chaine"),
-        pytest.param(_Reponse(200, charge={"data": [{"sans_id": 1}]}), id="sans-id"),
+        pytest.param(FausseReponse(illisible=True), id="json-invalide"),
+        pytest.param(FausseReponse(charge=["pas", "un", "objet"]), id="tableau"),
+        pytest.param(FausseReponse(charge={"data": "pas une liste"}), id="data-chaine"),
+        pytest.param(FausseReponse(charge={"data": [{"sans_id": 1}]}), id="sans-id"),
     ],
 )
 def test_un_corps_illisible_ne_leve_pas(session, appels, reponse):
@@ -199,7 +169,7 @@ def test_un_corps_illisible_ne_leve_pas(session, appels, reponse):
 def test_une_liste_vide_n_est_pas_une_liste(session, appels):
     """Le cas zéro : rendre `listable` avec zéro modèle ferait choisir dans un menu sans entrée."""
     _, etat = appels
-    etat["reponse"] = _Reponse(200, {"data": []})
+    etat["reponse"] = FausseReponse({"data": []})
     _config(session)
 
     assert _lister(session) == {
@@ -211,8 +181,7 @@ def test_une_liste_vide_n_est_pas_une_liste(session, appels):
 
 def test_une_liste_sans_modele_de_conversation_n_est_pas_une_liste_non_plus(session, appels):
     _, etat = appels
-    etat["reponse"] = _Reponse(
-        200,
+    etat["reponse"] = FausseReponse(
         {
             "data": [
                 {"id": "whisper-1", "created": 1},
@@ -230,8 +199,7 @@ def test_une_liste_sans_modele_de_conversation_n_est_pas_une_liste_non_plus(sess
 
 def test_une_vraie_liste_ne_garde_que_les_modeles_de_conversation_du_plus_recent(session, appels):
     _, etat = appels
-    etat["reponse"] = _Reponse(
-        200,
+    etat["reponse"] = FausseReponse(
         {
             "data": [
                 {"id": "gpt-4o-mini", "created": 100},
@@ -266,7 +234,7 @@ def test_sans_cle_l_echec_est_franc_et_aucune_requete_part(session, appels):
 def test_l_assistant_desactive_n_empeche_pas_de_lister(session, appels):
     """On liste pour DÉCIDER d'activer : l'activation n'est pas exigée (comme au test de connexion)."""
     _, etat = appels
-    etat["reponse"] = _Reponse(200, {"data": [{"id": "gpt-4o", "created": 1}]})
+    etat["reponse"] = FausseReponse({"data": [{"id": "gpt-4o", "created": 1}]})
     _config(session, llm_actif="0")
 
     assert _lister(session)["listable"] is True
@@ -274,7 +242,7 @@ def test_l_assistant_desactive_n_empeche_pas_de_lister(session, appels):
 
 def test_l_absence_de_modele_choisi_n_empeche_pas_de_lister(session, appels):
     _, etat = appels
-    etat["reponse"] = _Reponse(200, {"data": [{"id": "gpt-4o", "created": 1}]})
+    etat["reponse"] = FausseReponse({"data": [{"id": "gpt-4o", "created": 1}]})
     _config(session, llm_modele="")
 
     assert _lister(session)["listable"] is True

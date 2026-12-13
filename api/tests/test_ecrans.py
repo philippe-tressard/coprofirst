@@ -12,7 +12,6 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -26,16 +25,11 @@ from app.utils import horloge
 from tests import aides_migrations
 from tests.aides_appareils import jeton_d_ecran_d_avant
 from tests.aides_base import moteur_de_test
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
+from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
 
 CS = RoleUtilisateur.conseil_syndical
 _0357 = aides_migrations.charger_migration("0357")
-
-
-@pytest.fixture()
-def moteur(batiments):
-    with base_http() as m:
-        yield m
 
 
 def _porteur(brut: str) -> TestClient:
