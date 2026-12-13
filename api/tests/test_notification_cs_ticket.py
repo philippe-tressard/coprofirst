@@ -41,16 +41,7 @@ from app.routers.tickets.arrivee import (
     _notifier_cs_creation,
 )
 from tests.aides_base import compte
-
-
-class _Tampon:
-    """Une `BackgroundTasks` de test — elle retient au lieu d'exécuter."""
-
-    def __init__(self):
-        self.taches = []
-
-    def add_task(self, fonction, *args, **kwargs):
-        self.taches.append((fonction, args, kwargs))
+from tests.aides_doubles import TamponTaches
 
 
 class _Ticket:
@@ -135,7 +126,7 @@ def conseil(batiments):
 def test_le_CS_du_BATIMENT_concerne_est_vise(conseil):
     """🔴 Le cas qui motive tout : un courriel part, et il part au bon conseiller."""
     session, bat_id, code, cs_a, cs_b, auteur = conseil
-    tampon = _Tampon()
+    tampon = TamponTaches()
 
     vises = _envoyer_email_cs_creation(
         session,
@@ -167,7 +158,7 @@ def test_un_perimetre_GLOBAL_vise_tout_le_conseil(conseil):
     se tromper, et le plus discret.
     """
     session, bat_id, code, cs_a, cs_b, auteur = conseil
-    tampon = _Tampon()
+    tampon = TamponTaches()
 
     vises = _envoyer_email_cs_creation(
         session,
@@ -194,7 +185,7 @@ def test_la_PREFERENCE_est_laissee_a_send_email_group(conseil):
     Ce test ne vérifie donc pas le filtrage : il vérifie qu'on **passe la main**.
     """
     session, bat_id, code, _, _, auteur = conseil
-    tampon = _Tampon()
+    tampon = TamponTaches()
 
     _envoyer_email_cs_creation(
         session,
@@ -234,7 +225,7 @@ def test_le_CONFIDENTIEL_ne_change_rien_a_l_envoi(conseil):
 
     vises = {}
     for nom, ticket in (("ouvert", ouvert), ("reserve", reserve)):
-        tampon = _Tampon()
+        tampon = TamponTaches()
         _envoyer_email_cs_creation(
             session,
             ticket,
@@ -261,7 +252,7 @@ def test_cas_zero_sans_conseil_aucun_envoi(conseil):
     for membre in session.exec(select(MembreCS)).all():
         session.delete(membre)
     session.commit()
-    tampon = _Tampon()
+    tampon = TamponTaches()
 
     vises = _envoyer_email_cs_creation(
         session,
@@ -284,7 +275,7 @@ def test_l_urgence_atteint_le_modele(conseil):
     point d'appel — l'endroit où la variable est réellement fournie.
     """
     session, bat_id, code, _, _, auteur = conseil
-    tampon = _Tampon()
+    tampon = TamponTaches()
 
     _envoyer_email_cs_creation(
         session,
@@ -317,7 +308,7 @@ def test_le_point_d_APPEL_declenche_bien_le_courriel(conseil):
     session, _, code, cs_a, _, auteur = conseil
     ticket = _Ticket([code])
     ticket.description = "Le ferme-porte du hall ne retient plus la porte."
-    tampon = _Tampon()
+    tampon = TamponTaches()
 
     _notifier_cs_creation(
         session,

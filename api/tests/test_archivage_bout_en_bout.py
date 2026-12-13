@@ -39,7 +39,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
-from sqlmodel import Session, SQLModel
+from sqlmodel import Session
 
 from app.database import engine
 from app.models.communaute import Idee, Sondage
@@ -57,7 +57,6 @@ VIEUX = timedelta(days=400)
 
 @pytest.fixture()
 def auteur():
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         u = compte(
             session,

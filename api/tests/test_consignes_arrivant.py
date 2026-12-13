@@ -35,8 +35,9 @@ from app.utils.consignes_arrivant import (
     texte_en_html,
 )
 from app.utils.fiche_arrivant import generer_fiche_arrivant
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
 from tests.aides_sources import modules_app
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
@@ -48,12 +49,6 @@ RUES_INSTANCE = ("Boulevard Hostachy", "Maurice Berteaux")
 #: est exactement ce que le ticket retire. La règle se lit sur la PHRASE :
 #: « Demander au syndic » est toujours suivi du marqueur, jamais d'un nom.
 _SYNDIC_EN_DUR = re.compile(r"au syndic (?!\{syndic\})[A-Z]")
-
-
-@pytest.fixture(name="moteur")
-def moteur_fixture():
-    with base_http() as moteur:
-        yield moteur
 
 
 # ── 1. Le garde-fou ─────────────────────────────────────────────────────────

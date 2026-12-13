@@ -8,14 +8,17 @@ passe pas une porte réservée au conseil. Ici l'authentification est la VRAIE :
 un jeton émis par `creer_jeton_acces`, relu par `get_current_user`. Seule la base
 est remplacée.
 
-Ce sont des fonctions, pas des fixtures : un fichier de tests les appelle depuis
-sa propre fixture (`moteur_http`) et choisit son rôle à chaque test.
+`base_http` et `client_http` sont des fonctions : un test choisit son rôle à chaque
+appel. La fixture `moteur` qui branche la base le temps d'un test, recopiée dans
+cinquante-huit fichiers jusqu'au 13/12/2026 (#3440), s'importe d'ici :
+`from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur``.
 """
 
 from __future__ import annotations
 
 from contextlib import contextmanager
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
@@ -47,6 +50,20 @@ def base_http():
     finally:
         app.dependency_overrides.clear()
         limiter.reset()
+
+
+@pytest.fixture(name="moteur")
+def moteur_fixture():
+    """La base branchée sur l'application, le temps d'un test (`base_http`)."""
+    with base_http() as moteur:
+        yield moteur
+
+
+@pytest.fixture(name="moteur")
+def moteur_et_batiments_fixture(batiments):
+    """La même, posée après l'arbre des quatre bâtiments (`batiments`, conftest)."""
+    with base_http() as moteur:
+        yield moteur
 
 
 def client_http(moteur, role: RoleUtilisateur | None, **champs) -> tuple[TestClient, int | None]:

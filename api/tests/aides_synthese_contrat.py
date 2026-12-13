@@ -13,9 +13,9 @@ from datetime import date
 
 import pytest
 
-from app.models.core import ConfigSite
 from app.models.documents import Document
 from app.models.prestataires import ContratEntretien, Prestataire
+from tests.aides_reglages import remplacer_reglages
 
 
 @pytest.fixture()
@@ -35,15 +35,7 @@ def _config(session, **kw):
         "llm_synthese_contrat_actif": "1",
         "llm_synthese_contrat_modele": "gpt-4o-mini",
     }
-    valeurs.update(kw)
-    for cle, valeur in valeurs.items():
-        existant = session.get(ConfigSite, cle)
-        if existant:
-            existant.valeur = valeur
-            session.add(existant)
-        else:
-            session.add(ConfigSite(cle=cle, valeur=valeur))
-    session.commit()
+    remplacer_reglages(session, **(valeurs | kw))
 
 
 def _contrat(session, libelle="Ascenseur Bât. 1", **kw):

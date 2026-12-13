@@ -13,7 +13,7 @@ trouve (même forme qu'`aides_affaire.session`).
 from __future__ import annotations
 
 import pytest
-from sqlmodel import Session, SQLModel
+from sqlmodel import Session
 
 from app.database import engine
 from app.models.communaute import OptionSondage, Sondage, VoteSondage
@@ -29,7 +29,6 @@ MODELES_ECRITS = (VoteSondage, OptionSondage, Sondage, Lot, Utilisateur)
 
 @pytest.fixture()
 def base():
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         vider_patrimoine(session, MODELES_ECRITS)
         copro = Copropriete(nom="Test sondage", adresse="1 rue Test")

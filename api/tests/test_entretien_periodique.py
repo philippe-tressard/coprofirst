@@ -17,7 +17,6 @@ from datetime import datetime
 import pytest
 
 from app.models.core import Ticket
-from app.models.evenement import Evenement
 from app.models.prestataires import ContratEntretien, Prestataire
 from app.routers.tickets.entretien_periodique import lister_entretiens_periodiques
 from app.utils import horloge
@@ -130,14 +129,3 @@ def test_la_visite_du_jour_est_a_venir_et_non_en_retard(session, conseil):
 def test_ce_qui_n_est_pas_une_visite_de_l_exercice(session, conseil, champs):
     _affaire(session, conseil, "TK-X", **{"debut": datetime(2026, 7, 15), **champs})
     assert _lire(session, conseil).visites == []
-
-
-# ── La migration 0273 ───────────────────────────────────────────────────────
-
-
-def _evenement(session, auteur, type_: str) -> Evenement:
-    e = Evenement(titre="e", type=type_, debut=datetime(2026, 7, 15), auteur_id=auteur.id)
-    session.add(e)
-    session.commit()
-    session.refresh(e)
-    return e

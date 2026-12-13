@@ -58,29 +58,9 @@ class _Utilisateur:
     id = 42
 
 
-class _Session:
-    """Une session qui rend LE modèle, et note ce qui a été enregistré."""
-
-    def __init__(self, modele):
-        self._modele = modele
-        self.commits = 0
-
-    def get(self, _classe, _id):
-        return self._modele
-
-    def add(self, _objet):
-        pass
-
-    def commit(self):
-        self.commits += 1
-
-    def refresh(self, _objet):
-        pass
-
-
 def _modifier(payload, modele=None):
     modele = modele or _Modele("Objet", "<p>Bonjour {{ destinataire.prenom }}</p>")
-    session = _Session(modele)
+    session = SessionUnModele(modele)
     return update_modele_email(1, payload, session, _Utilisateur()), session, modele
 
 
@@ -139,6 +119,7 @@ from app.routers.admin.communications import (  # noqa: E402
     reinitialiser_un_modele_email,
 )
 from app.seed import EMAIL_TEMPLATES, INTENTIONS_PAR_MODELE  # noqa: E402
+from tests.aides_doubles import SessionUnModele
 
 
 def _du_depot(code: str):
@@ -149,7 +130,7 @@ def _du_depot(code: str):
 def test_remettre_UN_modele_par_defaut_rend_le_texte_du_code():
     sujet, corps = _du_depot("compte_active")
     modele = _Modele("Objet bricolé", "<p>corps bricolé</p>")
-    session = _Session(modele)
+    session = SessionUnModele(modele)
 
     reinitialiser_un_modele_email(1, session, _Utilisateur())
 
@@ -162,7 +143,7 @@ def test_elle_remet_AUSSI_l_intention():
     """Sinon un modèle réinitialisé garde un bandeau modifié sur un corps d'origine."""
     modele = _Modele("Objet", "<p>corps</p>")
     modele.intention = "action_requise"
-    _remettre_par_defaut(_Session(modele), modele, 42)
+    _remettre_par_defaut(SessionUnModele(modele), modele, 42)
     assert modele.intention == INTENTIONS_PAR_MODELE["compte_active"]
 
 
@@ -170,11 +151,11 @@ def test_un_modele_INCONNU_du_code_n_a_rien_a_quoi_revenir():
     """Créé à la main, ou disparu du seed : le dire, plutôt que l'écraser de vide."""
     modele = _Modele("Objet", "<p>corps</p>")
     modele.code = "modele_maison"
-    assert _remettre_par_defaut(_Session(modele), modele, 42) is False
+    assert _remettre_par_defaut(SessionUnModele(modele), modele, 42) is False
     assert modele.corps_html == "<p>corps</p>"
 
     with pytest.raises(HTTPException) as leve:
-        reinitialiser_un_modele_email(1, _Session(modele), _Utilisateur())
+        reinitialiser_un_modele_email(1, SessionUnModele(modele), _Utilisateur())
     assert leve.value.status_code == 422
 
 
@@ -186,6 +167,6 @@ def test_un_modele_ILLISIBLE_se_repare_par_ce_chemin():
     """
     sujet, corps = _du_depot("compte_active")
     modele = _Modele("Objet", "<p>{% if x %}cassé</p>")
-    reinitialiser_un_modele_email(1, _Session(modele), _Utilisateur())
+    reinitialiser_un_modele_email(1, SessionUnModele(modele), _Utilisateur())
     assert modele.corps_html == corps
     assert modele.sujet == sujet

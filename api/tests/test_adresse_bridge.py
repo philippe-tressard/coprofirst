@@ -32,6 +32,7 @@ import app.utils.whatsapp as W
 from app.models.core import ConfigSite
 from app.routers.config import save_config, whatsapp_qr
 from tests.aides_sources import modules_app
+from tests.aides_httpx import FausseReponse, brancher
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
@@ -107,23 +108,11 @@ def reseau(monkeypatch):
     """Toute requête sortante est relevée — et aucune ne doit l'être."""
     appels: list = []
 
-    class Client:
-        def __init__(self, *a, **k):
-            pass
+    def _refuser(appel):
+        appels.append(appel.url)
+        return AssertionError(f"requête vers {appel.url}")
 
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *exc):
-            return False
-
-        def get(self, url, **k):
-            appels.append(url)
-            raise AssertionError(f"requête vers {url}")
-
-        post = get
-
-    monkeypatch.setattr(W.httpx, "Client", Client)
+    brancher(monkeypatch, _refuser, asynchrone=False)
     monkeypatch.setattr(W, "_poster_au_bridge", lambda url, *a, **k: appels.append(url))
     return appels
 
@@ -145,27 +134,7 @@ def test_une_adresse_etrangere_en_base_ne_recoit_aucune_requete(reseau):
 
 
 def _bridge_qui_repond(monkeypatch, contenu: bytes):
-    class Reponse:
-        status_code = 200
-        content = contenu
-
-        def raise_for_status(self):
-            pass
-
-    class Client:
-        def __init__(self, *a, **k):
-            pass
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *exc):
-            return False
-
-        def get(self, url, **k):
-            return Reponse()
-
-    monkeypatch.setattr(W.httpx, "Client", Client)
+    brancher(monkeypatch, FausseReponse(contenu=contenu), asynchrone=False)
 
 
 def _regler_bridge(session):

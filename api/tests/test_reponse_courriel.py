@@ -32,6 +32,8 @@ from tests.aides_courriel import (  # noqa: F401 — `scene` est une fixture
     scene,
 )
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
+
 _BOITE = pathlib.Path(__file__).resolve().parents[1] / "app" / "utils" / "courriel_boite.py"
 
 _RECU = (

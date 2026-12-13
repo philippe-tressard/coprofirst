@@ -29,7 +29,7 @@ limite ne mesure plus le produit.
 from __future__ import annotations
 
 import pytest
-from sqlmodel import Session, SQLModel
+from sqlmodel import Session
 
 from app.database import engine
 from app.models.acces import StatutImport, TelecommandeImport, VigikImport
@@ -42,7 +42,6 @@ TYPES = [(TELECOMMANDE, TelecommandeImport), (VIGIK, VigikImport)]
 
 @pytest.fixture()
 def session():
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as s:
         yield s
 

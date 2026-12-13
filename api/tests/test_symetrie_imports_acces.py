@@ -28,6 +28,7 @@ import re
 from pathlib import Path
 
 import pytest
+from tests.aides_sources import modules_app
 
 #  🔴 `acces.py` est devenu un PAQUET le 06/09/2026 (#805) : le contrôle lit
 #  donc tous ses modules, concaténés. Il cherchait un fichier ; il cherche
@@ -38,14 +39,11 @@ import pytest
 #  INCONNU plutôt qu'un vert. C'est ce qu'il a fait le jour du découpage, avant
 #  cette correction : « acces.py introuvable, le contrôle ne peut pas conclure ».
 PAQUET = Path(__file__).resolve().parent.parent / "app" / "routers" / "acces"
-ROUTEUR = PAQUET  # nom historique, conservé pour les messages d'erreur
 
 
 def _source_du_domaine() -> str:
     """Tous les modules du paquet, concaténés — l'équivalent de l'ancien fichier."""
-    fichiers = sorted(PAQUET.glob("*.py"))
-    assert fichiers, f"{PAQUET} ne porte aucun module : le contrôle ne peut pas conclure"
-    return "\n".join(f.read_text(encoding="utf-8") for f in fichiers)
+    return "\n".join(m.source for m in modules_app("routers/acces", minimum=5, recursif=False))
 
 
 #  Les gestes qui n'ont volontairement PAS d'équivalent, avec leur raison.

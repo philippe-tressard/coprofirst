@@ -19,7 +19,7 @@ import uuid
 
 import pytest
 from fastapi import BackgroundTasks, HTTPException
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
 from app.database import engine
 from app.models.affaires_liees import AffaireLiee
@@ -57,7 +57,6 @@ def _affaire(session, auteur, titre, confidentiel=False) -> Ticket:
 @pytest.fixture()
 def contexte():
     """Trois affaires d'un résident, et une confidentielle d'un autre."""
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         auteur = compte(session, prefixe="résident", roles_json="résident")
         autre = compte(session, prefixe="résident", roles_json="résident")

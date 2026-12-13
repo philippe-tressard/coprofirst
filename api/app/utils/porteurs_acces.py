@@ -153,18 +153,14 @@ def lot_unique_de_nature(session: Session, type_acces, user_id: int) -> int | No
     Un appartement pour un Vigik, un parking pour une télécommande. Deux
     parkings, et on ne choisit pas à sa place : le lot reste à préciser.
     """
-    from app.models.copropriete import Lot
+    from app.utils.lots_rattaches import lots_du_compte
 
-    lots = session.exec(
-        select(Lot.id)
-        .join(UserLot, UserLot.lot_id == Lot.id)
-        .where(
-            UserLot.user_id == user_id,
-            UserLot.actif == True,  # noqa: E712
-            Lot.type.in_(list(type_acces.types_lot)),  # type: ignore[attr-defined]
-        )
-    ).all()
-    return lots[0] if len(set(lots)) == 1 else None
+    lots = [
+        lot.id
+        for lot in lots_du_compte(session, user_id)
+        if valeur(lot.type) in type_acces.types_lot
+    ]
+    return lots[0] if len(lots) == 1 else None
 
 
 def ids_detenteurs(session: Session, type_acces) -> set[int]:

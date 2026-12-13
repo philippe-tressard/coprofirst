@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import pytest
 from sqlalchemy import event
-from sqlmodel import Session, select
+from sqlmodel import select
 
 from app.models.core import Ticket, TicketEvolution
 from app.models.documents import Document
@@ -25,7 +25,8 @@ from app.utils.suppression_liee import (
     supprimer_documents_de,
     supprimer_lignes_liees,
 )
-from tests.aides_base import compte, moteur_de_test
+from tests.aides_base import compte
+from tests.aides_base import session_fk_fixture  # noqa: F401 — la fixture `session_fk`
 
 _numero = [0]
 
@@ -210,12 +211,6 @@ def test_des_enfants_a_supprimer_declenchent_l_emission(session, auteur):
 
 
 # ── L'ordre, sous clés étrangères actives ───────────────────────────────────
-
-
-@pytest.fixture()
-def session_fk():
-    with Session(moteur_de_test(cles_etrangeres=True)) as s:
-        yield s
 
 
 def _ticket_et_son_document(session, disque_jetable):

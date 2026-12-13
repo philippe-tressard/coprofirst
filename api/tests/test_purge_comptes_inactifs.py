@@ -40,6 +40,7 @@ from app.utils.purge_comptes import tache as tache_purge
 from app.utils.purge_comptes.tache import purger_comptes_inactifs
 from tests.aides_base import compte
 from tests.conftest import requete_de_test
+from tests.aides_purge_comptes import existe, journal  # noqa: F401 — la fixture `journal`
 
 #: L'instant simulé du passage. Les comptes sont vieillis par rapport à lui :
 #: c'est l'horloge qu'on simule, jamais la règle.
@@ -59,24 +60,12 @@ class _Envois:
         return self.reussit
 
 
-@pytest.fixture()
-def journal(caplog):
-    """Les lignes du journal de sécurité — et rien qu'elles."""
-    caplog.set_level(logging.INFO, logger="securite")
-    return lambda: [r.getMessage() for r in caplog.records if r.name == "securite"]
-
-
 def _inactif(session, **champs) -> Utilisateur:
     return compte(session, prefixe="inactif", derniere_connexion=INACTIF, **champs)
 
 
 def _averti(session, il_y_a: timedelta, **champs) -> Utilisateur:
     return _inactif(session, purge_avertie_le=T - il_y_a, **champs)
-
-
-def _existe(session, user_id: int) -> bool:
-    session.expire_all()
-    return session.get(Utilisateur, user_id) is not None
 
 
 def _passer(session, envois=None, maintenant=T):
@@ -101,7 +90,7 @@ def test_inactif_depuis_deux_ans_il_est_averti_et_rien_n_est_supprime(session, j
     envois = _Envois()
     rendu = _passer(session, envois)
     assert rendu["avertis"] == 1 and rendu["supprimes"] == 0
-    assert _existe(session, vieux.id), "un avertissement ne supprime rien"
+    assert existe(session, vieux.id), "un avertissement ne supprime rien"
     session.refresh(vieux)
     assert vieux.purge_avertie_le == T, "la date de l'avertissement doit être mémorisée"
     ((destinataire, contexte),) = envois.recus
@@ -151,7 +140,7 @@ def test_averti_il_y_a_31_jours_et_toujours_inactif_il_est_supprime(session, jou
     rendu = _passer(session)
     assert rendu["supprimes"] == 1
     assert appels == [cible], "la purge doit passer par `supprimer_compte`"
-    assert not _existe(session, cible)
+    assert not existe(session, cible)
     assert session.exec(select(RefreshToken).where(RefreshToken.user_id == cible)).all() == []
     lignes = journal()
     assert len(lignes) == 1 and lignes[0].startswith(
@@ -164,7 +153,7 @@ def test_averti_il_y_a_29_jours_il_attend_encore(session):
     vise = _averti(session, timedelta(days=29))
     rendu = _passer(session)
     assert rendu["supprimes"] == 0 and rendu["avertis"] == 0
-    assert _existe(session, vise.id)
+    assert existe(session, vise.id)
 
 
 def test_une_reconnexion_par_jeton_remet_l_etat_a_zero(session):
@@ -186,7 +175,7 @@ def test_une_reconnexion_par_jeton_remet_l_etat_a_zero(session):
     assert vise.derniere_connexion is not None and vise.derniere_connexion > INACTIF
     rendu = _passer(session, maintenant=horloge.maintenant())
     assert rendu["supprimes"] == 0
-    assert _existe(session, vise.id)
+    assert existe(session, vise.id)
 
 
 def test_une_connexion_remet_l_etat_a_zero(session):
@@ -198,7 +187,7 @@ def test_une_connexion_remet_l_etat_a_zero(session):
     login(requete_de_test("/auth/login"), corps, Response(), session)
     session.refresh(vise)
     assert vise.purge_avertie_le is None
-    assert _existe(session, vise.id)
+    assert existe(session, vise.id)
 
 
 def test_une_activite_posterieure_a_l_avertissement_empeche_la_suppression(session):
@@ -220,7 +209,7 @@ def test_un_avertissement_trop_ancien_est_renvoye_jamais_execute(session):
     envois = _Envois()
     rendu = _passer(session, envois)
     assert rendu["supprimes"] == 0 and rendu["avertis"] == 1
-    assert _existe(session, vise.id)
+    assert existe(session, vise.id)
     session.refresh(vise)
     assert vise.purge_avertie_le == T
 
@@ -240,7 +229,7 @@ def test_un_echec_d_envoi_n_enregistre_rien(session, journal):
     #  …et donc, trente et un jours plus tard, rien n'est supprimé.
     rendu = _passer(session, _Envois(reussit=False), maintenant=T + timedelta(days=31))
     assert rendu["supprimes"] == 0
-    assert _existe(session, vise.id)
+    assert existe(session, vise.id)
 
 
 def test_le_vrai_moteur_smtp_eteint_n_avertit_personne(session):
@@ -303,7 +292,7 @@ def test_un_administrateur_n_est_jamais_supprime_seulement_signale(session, jour
     assert rendu["supprimes"] == 0 and rendu["avertis"] == 0
     assert rendu["epargnes"] == 1
     assert envois.recus == [], "un administrateur n'est pas averti : il n'est pas concerné"
-    assert _existe(session, admin.id)
+    assert existe(session, admin.id)
     assert journal() == [
         f"securite compte_purge_epargne acteur=- cible={admin.id} administrateur inactif"
     ]
@@ -314,7 +303,7 @@ def test_le_gestionnaire_du_site_n_est_jamais_supprime(session):
     session.add(ConfigSite(cle="site_manager_user_id", valeur=str(gestionnaire.id)))
     session.commit()
     _passer(session)
-    assert _existe(session, gestionnaire.id)
+    assert existe(session, gestionnaire.id)
     assert regles.exclusion(gestionnaire, gestionnaire.id) is not None
 
 
@@ -332,7 +321,7 @@ def test_un_compte_qui_ne_peut_pas_se_connecter_n_est_ni_averti_ni_supprime(sess
     envois = _Envois()
     rendu = _passer(session, envois)
     assert envois.recus == [] and rendu["supprimes"] == 0
-    assert _existe(session, vise.id)
+    assert existe(session, vise.id)
 
 
 def test_un_compte_banni_de_la_communaute_suit_la_regle_commune(session):
@@ -372,7 +361,7 @@ def test_un_passage_anormal_ne_supprime_aucun_compte(session, caplog):
     vises = [_averti(session, timedelta(days=31)).id for _ in range(regles.SURETE_NOMBRE_MAX + 1)]
     rendu = _passer(session)
     assert rendu["suspendue"] is True and rendu["supprimes"] == 0
-    assert all(_existe(session, uid) for uid in vises)
+    assert all(existe(session, uid) for uid in vises)
     avertissements = [r for r in caplog.records if r.levelno == logging.WARNING]
     assert any("suspendue" in r.getMessage().lower() for r in avertissements)
     assert not any(r.levelno >= logging.ERROR for r in caplog.records), (

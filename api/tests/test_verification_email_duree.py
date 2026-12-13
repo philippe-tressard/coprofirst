@@ -21,7 +21,7 @@ contexte. Une réécriture qui redéclarerait un littéral échouerait ici, quel
 soit la façon dont elle s'y prend.
 """
 
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
 from app.auth.empreinte_jeton import empreinte
 from app.database import engine
@@ -29,23 +29,14 @@ from app.models.core import EmailVerificationToken
 from app.utils.verification_adresse import VALIDITE_VERIFICATION_EMAIL, emettre_verification_email
 from app.utils import horloge
 from tests.aides_base import compte
-
-
-class _TachesDeFond:
-    """Une doublure de `BackgroundTasks` qui retient ce qu'on lui confie."""
-
-    def __init__(self):
-        self.taches = []
-
-    def add_task(self, fonction, *args, **kwargs):
-        self.taches.append((fonction, args, kwargs))
+from tests.aides_doubles import TamponTaches
 
 
 def _emettre(session):
     """Un compte neuf, puis l'émission réelle du lien de vérification."""
     user = compte(session, prefixe="verif", prenom="Test", nom="Durée", actif=False)
 
-    taches = _TachesDeFond()
+    taches = TamponTaches()
     avant = horloge.maintenant()
     emettre_verification_email(session, user, taches)
     return user, taches, avant
@@ -59,7 +50,6 @@ def _jeton(session, user_id):
 
 def test_la_duree_annoncee_est_celle_du_jeton_pose():
     """Le cœur : ce que le courriel promet est ce que la base applique."""
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         user, taches, avant = _emettre(session)
         jeton = _jeton(session, user.id)
@@ -85,7 +75,6 @@ def test_la_duree_vient_de_la_constante_partagee():
     qui rendait le défaut invisible. On vérifie donc que la valeur annoncée est
     bien DÉDUITE de `VALIDITE_VERIFICATION_EMAIL`, en la comparant à elle.
     """
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         _user, taches, _avant = _emettre(session)
     contexte = taches.taches[0][2]["context"]
@@ -103,7 +92,6 @@ def test_le_lien_porte_le_jeton_reellement_pose():
     Les deux étaient composés côte à côte dans les blocs recopiés ; les séparer
     dans une fonction rendait l'erreur possible, ce contrôle la rend visible.
     """
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         user, taches, _avant = _emettre(session)
         jeton = _jeton(session, user.id)

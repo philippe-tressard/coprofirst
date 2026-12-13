@@ -38,15 +38,12 @@ from app.utils.mesures_affichage import (
     synthese_mesures,
 )
 from tests.aides_base import moteur_de_test
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
+
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
 
 ROUTE = "/telemetry/collect"
-
-
-@pytest.fixture(name="moteur")
-def moteur_fixture():
-    with base_http() as moteur:
-        yield moteur
 
 
 def _mesure(detail: str, page: str = "/tickets/#") -> dict:

@@ -23,14 +23,9 @@ from sqlmodel import Session
 
 from app.models.core import MessageTicket, RoleUtilisateur, Utilisateur
 from app.utils.noms import ANCIEN_RESIDENT, QUALITES_AUTEUR
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
 from tests.aides_affaire import affaire_en_base
-
-
-@pytest.fixture()
-def moteur():
-    with base_http() as m:
-        yield m
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
 def _renommer(moteur, ident: int, prenom: str, nom: str) -> None:

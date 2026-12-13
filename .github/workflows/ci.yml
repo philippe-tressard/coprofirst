@@ -311,7 +311,8 @@ jobs:
         # `jscpd` est épinglé (le compte change d'une version à l'autre) ; le
         # plafond échoue dans les DEUX sens, pour que la marge libérée par une
         # factorisation ne serve pas à en écrire une autre. Ce qui reste est
-        # déclaré dans l'en-tête de `scripts/ci/clones_python.py`.
+        # déclaré dans l'en-tête de `scripts/ci/clones_python.py`. `api/tests` a son
+        # propre plafond depuis #3462 (13/12/2026).
         run: python scripts/ci/clones_python.py
 
       #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
@@ -1760,6 +1761,14 @@ jobs:
       - name: Aucune section Workflow décorative
         working-directory: front
         run: npm run lint:workflow
+
+      # 🔴 Une balise Svelte se lit par `lib-balises`, jamais par `[^>]*>` (#3445) :
+      # depuis que la traduction enveloppe les options (`X.map((o) => …)`), le motif
+      # s'arrêtait au `>` de `=>`, et deux lints ne voyaient plus ce qu'ils jugeaient.
+      # Plafond qui ne fait que baisser.
+      - name: Les balises se lisent entières
+        working-directory: front
+        run: npm run lint:lecture-balises
 
       # 🔴 La CONSIGNE qui fabrique la duplication. La règle XSS s'appuie sur une
       # liste de fonctions d'assainissement, écrite six fois — dont cinq copies ne

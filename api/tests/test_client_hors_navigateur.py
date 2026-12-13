@@ -40,9 +40,9 @@ from app.auth.jwt import hash_password
 from app.main import app
 from app.utils.limiter import LIMITE_SESSION
 from tests.aides_base import compte
-from tests.aides_http import base_http
 from tests.aides_rafraichissement import sessions_ouvertes, vieillir_l_echange
 from tests.aides_sources import chaines_du_code, modules_app
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
@@ -59,12 +59,6 @@ EN_TETES_DE_NAVIGATEUR = re.compile(
     r"^(origin|referer|user-agent|sec-fetch-[\w-]+|sec-ch-[\w-]+|upgrade-insecure-requests)$",
     re.IGNORECASE,
 )
-
-
-@pytest.fixture()
-def moteur():
-    with base_http() as m:
-        yield m
 
 
 def _app_mobile() -> TestClient:
