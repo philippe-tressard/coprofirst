@@ -41,16 +41,16 @@ from typing import Any, Callable
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.auth.deps import exiger_non_externe, get_current_user, peut_commenter
 from app.database import get_session
-from app.models.core import ReponseCommunaute, Utilisateur
+from app.models.core import Batiment, ReponseCommunaute, Utilisateur
 from app.schemas_communaute import ReponseCommunauteRead
 from app.utils.masquage import auteurs_masques, garder
 from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.communaute import exiger_acces
-from app.utils.recuperer import ou_404
+from app.utils.recuperer import ou_404, precharger
 from app.utils.reponses import (
     auteur_meta,
     enrich_reponse,
@@ -91,15 +91,40 @@ def reponses_de(
     Écrite une fois : `annonces` et `idees` en avaient chacune leur copie, sous
     le même nom `_reponses_for`, à la rubrique près.
     """
+    return reponses_des_cibles(rubrique, [cible_id], session, lecteur=lecteur, langue=langue)[
+        cible_id
+    ]
+
+
+def reponses_des_cibles(
+    rubrique: str,
+    cible_ids: list[int],
+    session: Session,
+    *,
+    lecteur: Utilisateur,
+    langue: str = LANGUE_PAR_DEFAUT,
+) -> dict[int, list[dict]]:
+    """Les réponses de CHAQUE cible d'une liste, comme `reponses_de` les rend — lues d'une
+    requête, le masquage du lecteur relu une fois, auteurs et bâtiments préchargés (#3431).
+    Une cible sans réponse a sa liste vide."""
+    par_cible: dict[int, list[dict]] = {i: [] for i in cible_ids}
+    if not cible_ids:
+        return par_cible
     reps = session.exec(
         select(ReponseCommunaute).where(
             ReponseCommunaute.rubrique == rubrique,
-            ReponseCommunaute.cible_id == cible_id,
+            col(ReponseCommunaute.cible_id).in_(cible_ids),
         )
     ).all()
     #  Sans les réponses de qui ce lecteur a masqué (#2861).
     reps = garder(reps, auteurs_masques(session, lecteur))
-    return tri_reponses([enrich_reponse(r, session, lecteur=lecteur, langue=langue) for r in reps])
+    #  `enrich_reponse` lit l'auteur et son bâtiment par `session.get` : chargés ici,
+    #  d'une requête chacun, ils ne coûtent plus rien (garder les listes vivantes).
+    auteurs = precharger(session, Utilisateur, {r.auteur_id for r in reps})
+    _batiments = precharger(session, Batiment, {u.batiment_id for u in auteurs})
+    for r in reps:
+        par_cible[r.cible_id].append(enrich_reponse(r, session, lecteur=lecteur, langue=langue))
+    return {i: tri_reponses(lues) for i, lues in par_cible.items()}
 
 
 #  La règle « existe-t-il ET puis-je le voir ? » vit dans `auth/appartenance`

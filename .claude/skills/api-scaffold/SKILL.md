@@ -314,7 +314,11 @@ Le code de départ : `GABARIT.md`, §4.
   faiblement), une requête groupée (`group_by`, `in_`) pour le reste. Modèle :
   `routers/tickets/lecture_groupee.py`, où l'objet seul passe par le même
   chemin avec une liste d'un élément. 🔒 `test_requetes_listes_affaires.py` : le
-  compte de requêtes de `/tickets` et `/flux` est le même pour 5 et 40 affaires.
+  compte de requêtes de `/tickets` et `/flux` est le même pour 5 et 40 affaires ;
+  `test_requetes_listes_communaute.py` tient de même les idées, les annonces, le fil
+  (sondages, idées, annonces) et les commandes de badges (`LISTES`, #3431). Les comptes
+  de votes d'une liste : `utils/votes_communaute` ; ses réponses :
+  `reponses_communaute.reponses_des_cibles`.
 - **Suppression** : chaque route `DELETE` se range dans une catégorie de `SUPPRESSIONS`
   (🔒 `test_suppressions.py`, #3433), tenue par ce que la route prend — `administration`
   (`require_admin`, `require_operateur`), `gestion_du_conseil` (objets de gestion nommés,
