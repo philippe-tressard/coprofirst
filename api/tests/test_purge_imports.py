@@ -38,6 +38,7 @@ from app.models.core import (
 )
 from app.utils import import_lots, import_telecommandes, import_vigiks
 from tests.aides_xlsx import classeur
+from tests.aides_sources import modules_app
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
@@ -173,16 +174,15 @@ def test_les_trois_imports_sont_couverts():
     Le relevé `_IMPORTS` est écrit à la main ; ce test le confronte au code, pour
     qu'un import ajouté soit examiné ici plutôt que découvert au prochain audit.
     """
-    import pathlib
     import re
 
-    utils = pathlib.Path(__file__).resolve().parents[1] / "app" / "utils"
+    #  Plancher : sans lui, `modules <= couverts` était vrai sur un dossier renommé (#3438).
     modules = {
-        f.stem
-        for f in utils.glob("import_*.py")
-        if f.stem != "import_xlsx"
-        and re.search(r"def _traiter_rows", f.read_text(encoding="utf-8"))
+        m.chemin.stem
+        for m in modules_app("utils", minimum=3, motif="import_*.py", recursif=False)
+        if m.chemin.stem != "import_xlsx" and re.search(r"def _traiter_rows", m.source)
     }
+    assert modules, "aucun import à `_traiter_rows` relevé : le motif est cassé"
     couverts = {f"import_{nom}" for nom in _IDS}
     assert modules <= couverts, (
         f"import(s) hors du relevé : {sorted(modules - couverts)}. Les ajouter à "

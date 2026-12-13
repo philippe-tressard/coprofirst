@@ -32,6 +32,7 @@ import ast
 import pathlib
 
 import app.utils.visibility as visibility
+from tests.aides_sources import modules_app
 
 PAQUET = pathlib.Path(visibility.__file__).parent
 
@@ -59,7 +60,11 @@ def _noms_publics(fichier: pathlib.Path) -> set[str]:
 
 
 def _fragments() -> list[pathlib.Path]:
-    return sorted(f for f in PAQUET.glob("*.py") if f.name != "__init__.py")
+    return [
+        m.chemin
+        for m in modules_app("utils/visibility", recursif=False)
+        if m.chemin.name != "__init__.py"
+    ]
 
 
 def test_le_paquet_a_bien_des_fragments():

@@ -11,14 +11,9 @@ from app.models.core import (
     TicketEvolution,
 )
 from app.utils.horloge import maintenant
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
 from tests.aides_affaire import affaire_en_base
-
-
-@pytest.fixture()
-def moteur():
-    with base_http() as m:
-        yield m
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
 def _clore(moteur, ticket_id: int) -> None:

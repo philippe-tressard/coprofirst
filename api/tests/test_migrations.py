@@ -75,13 +75,12 @@ def test_les_migrations_qui_lisent_le_seed_y_trouvent_leur_modele():
     codes = {row[0] for row in EMAIL_TEMPLATES}
     motif = re.compile(r"""t\[0\]\s*==\s*["']([a-z0-9_]+)["']""")
     manquants: list[str] = []
-    for chemin in sorted((_API_DIR / "alembic" / "versions").glob("*.py")):
-        source = chemin.read_text(encoding="utf-8")
-        if "EMAIL_TEMPLATES" not in source:
+    for chemin, source in sources_des_chaines().items():
+        if not chemin.startswith("copropriete/") or "EMAIL_TEMPLATES" not in source:
             continue
         for code in motif.findall(source):
             if code not in codes:
-                manquants.append(f"{chemin.name} cherche « {code} »")
+                manquants.append(f"{chemin.split('/', 1)[1]} cherche « {code} »")
 
     assert not manquants, (
         "Migrations qui cherchent dans seed.EMAIL_TEMPLATES un modèle qui n'y "

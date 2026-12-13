@@ -122,6 +122,29 @@ export async function tenter(
 }
 
 /**
+ * Relit ce qui est affiché, après une écriture RÉUSSIE (#3455).
+ *
+ * Une relecture qui échoue ne se dit pas « échec de l'enregistrement » — il a eu
+ * lieu, le refaire doublonnerait — ni ne se tait : la liste affichée n'est plus à
+ * jour, et l'écran le dit. À appeler en dernier dans l'action de `tenter`, à la
+ * place d'un `await recharger…()` qui faisait passer la lecture manquée pour une
+ * écriture refusée.
+ */
+export async function relireApresEcriture(relire: () => Promise<unknown>): Promise<boolean> {
+	try {
+		await relire();
+		return true;
+	} catch {
+		const t = get(traduction);
+		toast(
+			'warning',
+			t('Enregistré, mais la liste affichée n’a pas pu être relue — rechargez la page.'),
+		);
+		return false;
+	}
+}
+
+/**
  * Vrai quand l'échec CONSTATE une absence : le serveur a répondu 404.
  *
  * 🔴 « Introuvable » et « illisible » ne sont pas la même chose (#816). Un 500,

@@ -19,6 +19,7 @@ from __future__ import annotations
 import pytest
 
 from app.routers.config import MARQUEUR_SECRET, _SECRETS, _valeur_pour_admin
+from tests.aides_httpx import FausseReponse, brancher
 from app.utils.llm import (
     FOURNISSEURS,
     USAGES,
@@ -232,44 +233,16 @@ def test_l_adresse_de_liste_suit_celle_du_fournisseur():
 #  ── Le cas zéro : une liste vide N'EST PAS une liste ───────────────────────
 
 
-class _ReponseFactice:
-    def __init__(self, code, charge=None):
-        self.status_code = code
-        self._charge = charge or {}
-
-    def json(self):
-        return self._charge
-
-
-def _brancher_httpx(monkeypatch, reponse):
-    """Remplace le client HTTP par un faux qui rend `reponse`."""
-    import httpx
-
-    class _Client:
-        def __init__(self, *a, **k):
-            pass
-
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *a):
-            return False
-
-        async def get(self, *a, **k):
-            if isinstance(reponse, Exception):
-                raise reponse
-            return reponse
-
-    monkeypatch.setattr(httpx, "AsyncClient", _Client)
-
-
 @pytest.mark.parametrize(
     "reponse, extrait",
     [
-        (_ReponseFactice(200, {"data": []}), "Aucun modèle"),
-        (_ReponseFactice(200, {"data": [{"id": "whisper-1", "created": 1}]}), "Aucun modèle"),
-        (_ReponseFactice(401), "permission"),
-        (_ReponseFactice(500), "500"),
+        (FausseReponse(code=200, charge={"data": []}), "Aucun modèle"),
+        (
+            FausseReponse(code=200, charge={"data": [{"id": "whisper-1", "created": 1}]}),
+            "Aucun modèle",
+        ),
+        (FausseReponse(code=401), "permission"),
+        (FausseReponse(code=500), "500"),
     ],
 )
 def test_une_liste_indisponible_reste_une_ABSENCE_jamais_un_choix_vide(
@@ -283,7 +256,7 @@ def test_une_liste_indisponible_reste_une_ABSENCE_jamais_un_choix_vide(
 
     from app.utils.llm import modeles_disponibles
 
-    _brancher_httpx(monkeypatch, reponse)
+    brancher(monkeypatch, reponse)
     r = asyncio.run(modeles_disponibles(session_llm))
     assert r["listable"] is False
     assert r["modeles"] == []
@@ -295,7 +268,9 @@ def test_une_vraie_liste_est_rendue_listable(monkeypatch, session_llm):
 
     from app.utils.llm import modeles_disponibles
 
-    _brancher_httpx(monkeypatch, _ReponseFactice(200, {"data": [{"id": "gpt-4o", "created": 9}]}))
+    brancher(
+        monkeypatch, FausseReponse(code=200, charge={"data": [{"id": "gpt-4o", "created": 9}]})
+    )
     r = asyncio.run(modeles_disponibles(session_llm))
     assert r["listable"] is True
     assert r["modeles"] == [{"id": "gpt-4o", "libelle": "gpt-4o"}]

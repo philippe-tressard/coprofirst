@@ -29,7 +29,7 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
 from app.database import engine
 from app.models.core import ConfigSite
@@ -42,7 +42,6 @@ _SECRET_EN_CLAIR = "s3cr3t-de-la-boite-" + uuid.uuid4().hex[:8]
 
 @pytest.fixture()
 def base():
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         poses = []
         for cle in sorted(_SECRETS):

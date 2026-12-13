@@ -73,6 +73,8 @@ export const INTERFACE: Record<string, string> = {
 	'Votre session a expiré — rechargez la page pour vous reconnecter.':
 		'Your session has expired — reload the page to sign in again.',
 	'Vous n’avez pas accès à cette rubrique.': 'You do not have access to this section.',
+	'Enregistré, mais la liste affichée n’a pas pu être relue — rechargez la page.':
+		'Saved, but the list shown could not be read again — reload the page.',
 	'Le serveur n’a pas répondu correctement.': 'The server did not respond correctly.',
 	'Impossible de joindre le serveur — vérifiez votre connexion.':
 		'Cannot reach the server — check your connection.',

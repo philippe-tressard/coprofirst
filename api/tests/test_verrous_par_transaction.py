@@ -22,6 +22,7 @@ import pathlib
 import re
 from contextlib import contextmanager
 
+import pytest
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.pool import NullPool
@@ -29,6 +30,8 @@ from sqlmodel import Session
 
 from app import dialecte
 from tests.aides_base import adresse_de_test, creer_les_tables, moteur_de_test, url_des_tests
+
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
 
 SCRIPT = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "ci" / "mesure-postgresql.sh"
 

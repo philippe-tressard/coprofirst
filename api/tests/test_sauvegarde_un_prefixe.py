@@ -18,10 +18,10 @@ from pathlib import Path
 
 import pytest
 
-from app.config import get_settings
 from app.utils import backup, health_monitor, horloge
 from app.utils.backup import PREFIXE_ARCHIVE, archives, horodatage_archive, nom_archive
 from tests.aides_horloge import il_y_a_jours
+from tests.aides_sauvegarde import dossier, poser  # noqa: F401 — la fixture `dossier`
 
 #: Une ancienneté se pose en jours civils (`il_y_a_jours`) : rejouée à l'heure hostile.
 pytestmark = pytest.mark.usefixtures("heure_hostile")
@@ -35,17 +35,6 @@ ANCIEN = "hostachy_backup_"
 def ancien(instant: datetime) -> str:
     """Le nom qu'écrivait la version d'avant #2653 pour `instant`."""
     return nom_archive(instant).replace(PREFIXE_ARCHIVE, ANCIEN, 1)
-
-
-@pytest.fixture
-def dossier(tmp_path, monkeypatch):
-    monkeypatch.setattr(get_settings(), "backup_dir", str(tmp_path))
-    return tmp_path
-
-
-def poser(dossier: Path, *noms: str) -> None:
-    for nom in noms:
-        (dossier / nom).write_bytes(b"contenu")
 
 
 def test_le_prefixe_ecrit_ne_nomme_pas_la_residence():

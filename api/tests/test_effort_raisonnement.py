@@ -24,6 +24,7 @@ from app.utils.llm import config_llm, demander
 from app.utils.llm_fournisseurs import FOURNISSEURS
 from app.utils.llm_usages import EFFORTS, decrire, valeur_effort
 from tests.aides_reglages import poser_reglages
+from tests.aides_httpx import FausseReponse, brancher
 
 USAGE = "description"
 
@@ -110,27 +111,17 @@ def test_une_reponse_claude_qui_commence_par_sa_reflexion_se_lit():
 # ── De bout en bout : le refus, puis la reprise sans le réglage ─────────────
 
 
-class _Reponse:
-    def __init__(self, statut, charge):
-        self.status_code = statut
-        self._charge = charge
-        self.text = str(charge)
-
-    def json(self):
-        return self._charge
+REFUS_EFFORT = {"error": {"param": "reasoning_effort", "code": "unsupported_parameter"}}
 
 
 def test_l_appel_repart_sans_l_effort_quand_le_modele_le_refuse(monkeypatch, session):
-    import httpx
-
-    envoyes: list[dict] = []
     reponses = [
-        _Reponse(
-            400,
-            {"error": {"param": "reasoning_effort", "code": "unsupported_parameter"}},
+        FausseReponse(
+            REFUS_EFFORT,
+            code=400,
+            texte=str(REFUS_EFFORT),
         ),
-        _Reponse(
-            200,
+        FausseReponse(
             {
                 "choices": [{"message": {"content": "Texte."}}],
                 "usage": {"prompt_tokens": 10, "completion_tokens": 2},
@@ -138,21 +129,7 @@ def test_l_appel_repart_sans_l_effort_quand_le_modele_le_refuse(monkeypatch, ses
         ),
     ]
 
-    class _Client:
-        def __init__(self, *a, **k):
-            pass
-
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *a):
-            return False
-
-        async def post(self, *a, **k):
-            envoyes.append(k.get("json"))
-            return reponses.pop(0)
-
-    monkeypatch.setattr(httpx, "AsyncClient", _Client)
+    envoyes = brancher(monkeypatch, reponses)
     poser_reglages(
         session,
         llm_actif="1",
@@ -166,5 +143,5 @@ def test_l_appel_repart_sans_l_effort_quand_le_modele_le_refuse(monkeypatch, ses
     )
     rep = asyncio.run(demander(session, usage=USAGE, message="Bonjour", demandeur=None))
     assert rep.texte == "Texte."
-    assert envoyes[0]["reasoning_effort"] == "low"
-    assert "reasoning_effort" not in envoyes[1]
+    assert envoyes[0].kwargs["json"]["reasoning_effort"] == "low"
+    assert "reasoning_effort" not in envoyes[1].kwargs["json"]

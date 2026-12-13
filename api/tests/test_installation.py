@@ -16,9 +16,10 @@ from app.models.core import ConfigSite, RoleUtilisateur
 from app.models.roles import ROLE_OPERATEUR
 from app.routers.admin import installation as routeur_installation
 from app.utils import installation
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
 from tests.aides_installation_commune import COPROPRIETES, installation_commune
 from tests.aides_sources import modules_app
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
@@ -127,12 +128,6 @@ def test_le_role_ne_se_lit_qu_ici():
         and m.rel not in ("utils/installation.py", "config.py", "routers/admin/installation.py")
     ]
     assert lecteurs == [], lecteurs
-
-
-@pytest.fixture
-def moteur():
-    with base_http() as moteur:
-        yield moteur
 
 
 #  L'administrateur de copropriété n'y a plus accès : le bloc Installation est de la

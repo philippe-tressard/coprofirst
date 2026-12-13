@@ -121,26 +121,33 @@ def session():
         yield s
 
 
+def poser_quatre_batiments(session) -> list[int]:
+    """Une copropriété et ses bâtiments 1 à 4, écrits ; leurs identifiants, dans l'ordre."""
+    from sqlmodel import select
+
+    from app.models.core import Batiment, Copropriete
+
+    copro = Copropriete(nom="Test", adresse="1 rue Test")
+    session.add(copro)
+    session.flush()
+    for numero in ("1", "2", "3", "4"):
+        session.add(Batiment(copropriete_id=copro.id, numero=numero))
+    session.commit()
+    return list(session.exec(select(Batiment.id).order_by(Batiment.id)).all())
+
+
 @pytest.fixture()
 def batiments() -> list[int]:
     """Arbre semé sur quatre bâtiments réels. Renvoie leurs identifiants."""
-    from sqlmodel import Session, SQLModel, select
+    from sqlmodel import Session
 
     from app.database import engine
-    from app.models.core import Batiment, Copropriete
     from app.seed.patrimoine import poser_arborescence
     from app.utils import perimetres as P
 
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         vider_patrimoine(session)
-        copro = Copropriete(nom="Test", adresse="1 rue Test")
-        session.add(copro)
-        session.flush()
-        for numero in ("1", "2", "3", "4"):
-            session.add(Batiment(copropriete_id=copro.id, numero=numero))
-        session.commit()
-        ids = list(session.exec(select(Batiment.id).order_by(Batiment.id)).all())
+        ids = poser_quatre_batiments(session)
         poser_arborescence(session)
         session.commit()
     P.invalider_cache()
@@ -216,12 +223,11 @@ def arbre_vide():
     copropriété qui n'a ni AFUL, ni quatre bâtiments. Tout ce qui lit l'arbre doit
     donc se comporter correctement quand il est vide.
     """
-    from sqlmodel import Session, SQLModel
+    from sqlmodel import Session
 
     from app.database import engine
     from app.utils import perimetres as P
 
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         vider_patrimoine(session)
     P.invalider_cache()
@@ -370,14 +376,13 @@ def utilisateur():
     """
     import uuid
 
-    from sqlmodel import Session, SQLModel, select
+    from sqlmodel import Session, select
 
     from app.auth.jwt import hash_password
     from app.database import engine
     from app.models.core import PasswordResetToken, RefreshToken, RoleUtilisateur, Utilisateur
     from tests.aides_purge import purger_ligne
 
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         u = Utilisateur(
             email=f"reinit-{uuid.uuid4().hex[:8]}@exemple.test",
@@ -449,10 +454,10 @@ def _retirer_schemas_du_test():
 def pytest_collection_modifyitems(config, items):
     """Les balayages du dépôt reçoivent le marqueur `balayage` (#3172).
 
-    Décidé par ce qu'ils lisent (`aides_sources.est_un_balayage`), jamais par une
+    Décidé par ce qu'ils lisent (`aides_balayages.est_un_balayage`), jamais par une
     liste : `scripts/ci/balayages.sh` les joue sans base, au poste et en CI.
     """
-    from tests.aides_sources import est_un_balayage
+    from tests.aides_balayages import est_un_balayage
 
     for item in items:
         if str(item.path).endswith(".py") and est_un_balayage(str(item.path)):
