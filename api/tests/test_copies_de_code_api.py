@@ -10,9 +10,13 @@ cinquante jetons au moins), qui ne voient ni une fonction RENOMMÉE ni un messag
    désigne une entrée de son registre, que ce registre tient (`test_reglages_*`,
    `test_email_templates`, `test_journal_securite`…). Les messages rassemblés ont leur
    porte dans `test_messages_source_unique.py`.
-2. **Deux fonctions au corps identique** dans deux modules (empreinte d'AST, docstring
-   retirée, dès trois instructions) — l'une appelle l'autre. Mesuré à 0 le 24/11/2026,
-   après #3063 ; `COPIES_ADMISES` est vide et ne fait que rester vide.
+2. **Deux fonctions au corps identique** (`aides_empreintes.empreinte_normalisee` :
+   docstrings retirées, NOMS LOCAUX renommés — paramètres, variables) — l'une appelle
+   l'autre. Depuis #3435 : deux fonctions d'un MÊME module comptent aussi, et une
+   fonction courte compte dès `NOEUDS_MIN` nœuds d'AST, même sous trois instructions.
+   L'ancienne mesure (texte exact, trois instructions, entre modules) laissait passer
+   onze groupes renommés et trois groupes d'une ligne. Les jumeaux VOULUS se déclarent
+   dans `COPIES_ADMISES`, avec leur raison.
 
 Le relevé de l'audit du 23/11/2026 comptait 65 phrases à v3.122.2 ; #3063 en a rassemblé
 une partie, la v3.125.0 en comptait 52 (noms compris), et ce lot 40 — dont 13 phrases, toutes
@@ -26,10 +30,16 @@ import ast
 import collections
 import re
 
-from tests.aides_sources import chaines_du_code, empreinte_du_corps, modules_app
+import pathlib
+
+from tests.aides_empreintes import empreinte_normalisee, taille
+from tests.aides_sources import Module, chaines_du_code, modules_app
 
 LONGUEUR_MIN = 25
 INSTRUCTIONS_MIN = 3
+#: Sous trois instructions, une fonction compte dès ce nombre de nœuds d'AST : `return x` n'est
+#: pas une notion, un `try` / `except` qui choisit un repli en est une (#3435).
+NOEUDS_MIN = 15
 
 #: Même texte, autre règle — ou mise en forme qui n'est pas une règle. Chaque entrée dit
 #: pourquoi elle reste écrite à deux endroits. Liste qui ne fait que BAISSER.
@@ -111,8 +121,27 @@ def prose(texte: str) -> list[str]:
     return [m for m in re.findall(r"[A-Za-zÀ-ÿ]{3,}", texte) if m not in MOTS_DES_DEUX_LANGUES]
 
 
-#: Fonctions au corps identique admises dans deux modules, avec leur raison. Vide.
-COPIES_ADMISES: dict[frozenset[str], str] = {}
+#: Jumeaux VOULUS — même texte, objet différent —, chacun avec sa raison (#3435). Une entrée
+#: qui ne désigne plus un groupe relevé échoue.
+COPIES_ADMISES: dict[frozenset[str], str] = {
+    frozenset({"routers/annonces.py:_reponses_for", "routers/idees.py:_reponses_for"}): (
+        "la règle vit dans `reponses_de` ; le corps lit la `RUBRIQUE` de SON module "
+        "(annonces, idées) : même texte, deux rubriques"
+    ),
+    frozenset({"utils/mes_batiments.py:invalider_cache", "utils/statuts_lus.py:invalider_cache"}): (
+        "chacun vide le cache de SON module (`_cache()`), deux mémoires distinctes"
+    ),
+    frozenset({"utils/consignes_anglais.py:rendu", "utils/consignes_arrivant.py:rendu"}): (
+        "la règle vit dans `rendu_de` ; deux classes (la version française, sa traduction "
+        "validée) la servent par la même méthode"
+    ),
+    frozenset(
+        {"utils/visibility/objets.py:annonce_visible", "utils/visibility/objets.py:idee_visible"}
+    ): (
+        "la règle vit dans `cible_visible` ; chaque prédicat NOMME la décision de sa rubrique et "
+        "garde la place d'une divergence future (commentaire du module)"
+    ),
+}
 
 
 def est_une_phrase(texte: str) -> bool:
@@ -135,25 +164,24 @@ def phrases_recopiees(modules) -> dict[str, set[str]]:
     }
 
 
+def compte(noeud: ast.AST) -> bool:
+    """Une fonction assez grande pour porter une notion. PURE."""
+    return taille(noeud) >= INSTRUCTIONS_MIN or sum(1 for _ in ast.walk(noeud)) >= NOEUDS_MIN
+
+
 def fonctions_recopiees(modules) -> list[frozenset[str]]:
-    """Les groupes de fonctions (`module:nom`) au corps identique dans deux modules. PURE."""
+    """Les groupes de fonctions (`module:nom`) au corps identique, aux noms locaux près —
+    dans deux modules ou dans le même. PURE."""
     par_corps: dict[str, set[str]] = collections.defaultdict(set)
     for m in modules:
         for noeud in ast.walk(m.arbre):
-            if isinstance(noeud, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                empreinte = empreinte_du_corps(noeud)
-                if empreinte and empreinte.count("|") + 1 >= INSTRUCTIONS_MIN:
-                    par_corps[empreinte].add(f"{m.rel}:{noeud.name}")
-    return [
-        frozenset(groupe)
-        for groupe in par_corps.values()
-        if len({f.split(":")[0] for f in groupe}) >= 2
-    ]
+            if isinstance(noeud, (ast.FunctionDef, ast.AsyncFunctionDef)) and compte(noeud):
+                par_corps[empreinte_normalisee(noeud)].add(f"{m.rel}:{noeud.name}")
+    return [frozenset(groupe) for groupe in par_corps.values() if len(groupe) >= 2]
 
 
-class _Faux:
-    def __init__(self, rel: str, source: str):
-        self.rel, self.arbre = rel, ast.parse(source)
+def _Faux(rel: str, source: str) -> Module:
+    return Module(pathlib.Path(rel), rel, source)
 
 
 def test_le_releve_sait_REFUSER_et_laisse_les_noms():
@@ -169,6 +197,13 @@ def test_le_releve_sait_REFUSER_et_laisse_les_noms():
     )
     assert set(phrases_recopiees([a, b])) == {phrase}  # le nom sans espace n'est pas relevé
     assert fonctions_recopiees([a, b]) == [frozenset({"a.py:f", "b.py:h"})]
+    #  Renommée, courte, ou dans le même module : toujours une copie (#3435).
+    repli = "    try:\n        return T({0})\n    except ValueError:\n        return T.defaut\n"
+    d = _Faux("d.py", f"def u(s):\n{repli.format('s')}\ndef v(valeur):\n{repli.format('valeur')}")
+    assert fonctions_recopiees([d]) == [frozenset({"d.py:u", "d.py:v"})]
+    #  `return x + 1` ne porte pas de notion : sous le seuil, il n'est pas relevé.
+    e = _Faux("e.py", "def p(x):\n    return x + 1\ndef q(y):\n    return y + 1\n")
+    assert fonctions_recopiees([e]) == []
     #  Une docstring raconte : elle peut citer la phrase sans la recopier.
     c = _Faux("c.py", f'def k():\n    """{phrase}"""\n')
     assert phrases_recopiees([a, c]) == {}
@@ -216,8 +251,9 @@ def test_aucune_fonction_recopiee_d_un_module_a_l_autre():
     groupes = fonctions_recopiees(modules_app(minimum=100))
     neufs = [sorted(g) for g in groupes if g not in COPIES_ADMISES]
     assert not neufs, (
-        "Fonction(s) au corps identique dans plusieurs modules de `app/` — l'une appelle "
-        "l'autre :\n" + "\n".join(f"  • {', '.join(g)}" for g in neufs)
+        "Fonction(s) au corps identique, aux noms locaux près, dans `app/` — l'une appelle "
+        "l'autre, ou le jumeau voulu se déclare dans COPIES_ADMISES avec sa raison :\n"
+        + "\n".join(f"  • {', '.join(g)}" for g in neufs)
     )
     perimees = [sorted(g) for g in COPIES_ADMISES if g not in groupes]
     assert not perimees, f"copie admise qui n'existe plus — la retirer : {perimees}"
