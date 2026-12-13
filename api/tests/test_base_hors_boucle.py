@@ -20,7 +20,7 @@ from app.seed import EMAIL_TEMPLATES
 from tests.aides_doubles import faux_smtp  # noqa: F401 — fixture importée par son nom
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 from tests.aides_base import compte
-from tests.aides_boucle import sql_sur_la_boucle
+from tests.aides_boucle import exiger_aucune, jouer_hors_boucle, sql_sur_la_boucle
 
 pytestmark = pytest.mark.avec_base
 
@@ -32,20 +32,12 @@ def _courriel_pret(session, code: str = "compte_active") -> None:
     session.commit()
 
 
-def _sans_sql_sur_la_boucle(session, coroutine) -> object:
-    with sql_sur_la_boucle(session.get_bind()) as vues:
-        rendu = asyncio.run(coroutine)
-    assert not vues, f"{len(vues)} instruction(s) SQL sur la boucle :\n" + "\n".join(vues)
-    return rendu
-
-
 def test_un_courriel_ne_lit_pas_la_base_sur_la_boucle(session, faux_smtp):
     from app.utils.email import send_email
 
     _courriel_pret(session)
     destinataire = compte(session, prefixe="dest", email="dest@example.com")
-    parti = _sans_sql_sur_la_boucle(
-        session,
+    parti = jouer_hors_boucle(
         send_email(
             "compte_active",
             destinataire.email,
@@ -63,8 +55,7 @@ def test_un_courriel_groupe_ne_lit_pas_la_base_sur_la_boucle(session, faux_smtp)
     _courriel_pret(session)
     a = compte(session, prefixe="a", email="a@example.com")
     b = compte(session, prefixe="b", email="b@example.com")
-    _sans_sql_sur_la_boucle(
-        session,
+    jouer_hors_boucle(
         send_email_group(
             "compte_active",
             [(a.id, a.email), (b.id, b.email)],
@@ -85,7 +76,7 @@ def test_une_inscription_au_registre_ne_lit_pas_la_base_sur_la_boucle(monkeypatc
         with sql_sur_la_boucle() as vues:
             reponse = envoyer_inscription(demande_inscription(cle), privee)
     assert reponse.status_code == 201, reponse.text
-    assert not vues, f"{len(vues)} instruction(s) SQL sur la boucle :\n" + "\n".join(vues)
+    exiger_aucune(vues)
 
 
 def test_un_point_du_conseil_ne_lit_pas_la_base_sur_la_boucle(moteur, monkeypatch):
@@ -102,7 +93,7 @@ def test_un_point_du_conseil_ne_lit_pas_la_base_sur_la_boucle(moteur, monkeypatc
         for jeton in liens(envois):
             assert anonyme.post(f"/points-conseil/lien/{jeton}/valider").status_code == 200
     assert "point_conseil_valide" in {e["code"] for e in envois}, "rien n'a été expédié"
-    assert not vues, f"{len(vues)} instruction(s) SQL sur la boucle :\n" + "\n".join(vues)
+    exiger_aucune(vues)
 
 
 def test_une_question_a_l_ia_ne_lit_pas_la_base_sur_la_boucle(session, monkeypatch):
@@ -117,8 +108,7 @@ def test_une_question_a_l_ia_ne_lit_pas_la_base_sur_la_boucle(session, monkeypat
         return llm.Reponse("Synthèse.", 0)
 
     monkeypatch.setattr(llm, "_appeler", _appeler)
-    rep = _sans_sql_sur_la_boucle(
-        session,
+    rep = jouer_hors_boucle(
         llm.demander(session, usage="synthese_contrat", message="contrat", demandeur=None),
     )
     assert rep.texte == "Synthèse."
@@ -176,7 +166,7 @@ def test_une_synthese_d_affaire_ne_lit_pas_la_base_sur_la_boucle(moteur, monkeyp
     assert produite.status_code == 201, produite.text
     assert relancee.status_code == 200, relancee.text
     assert avis == ["synthese_a_valider"], "l'avis au conseil n'est pas parti"
-    assert not vues, f"{len(vues)} instruction(s) SQL sur la boucle :\n" + "\n".join(vues)
+    exiger_aucune(vues)
 
 
 def test_la_mesure_voit_une_instruction_sur_la_boucle(session):

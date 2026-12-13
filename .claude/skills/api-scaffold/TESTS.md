@@ -90,6 +90,12 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   les modules qui portent une route montée.
 - **Un module s'importe seul** (#2241) : `test_imports_sans_cycle.py` ; un cycle se coupe par
   un import dans la fonction qui s'en sert.
+- **La base hors de la boucle d'événements** (#3481) : `aides_boucle.sql_sur_la_boucle()`
+  relève les instructions émises dans le fil de la boucle (tous les moteurs), `exiger_aucune`
+  les refuse, `jouer_hors_boucle(coroutine)` joue une coroutine et refuse de même. Une
+  coroutine neuve qui attend et touche la base s'éprouve ainsi — `test_base_hors_boucle.py`,
+  ou le fichier de son domaine. Un contrôle qui suit les appels d'une fonction suit aussi
+  `run_in_threadpool(f, …)` (`aides_ast.cible_deleguee`).
 - **Clones Python** (#1564) : `scripts/ci/clones_python.py` (jscpd épinglé) échoue dans les
   deux sens — un clone ajouté, ou un retiré sans baisser son plafond (`PLAFONDS`, un par
   dossier : `app`, et `tests` depuis #3462 — une mise en place recopiée va dans une aide

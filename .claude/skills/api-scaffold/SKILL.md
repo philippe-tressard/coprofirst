@@ -322,6 +322,15 @@ Le code de départ : `GABARIT.md`, §4.
   appareil, notification, masquage — un droit de la personne, jamais passé sous
   `require_admin`), `auteur` (ce qu'il a publié). Supprimer une annonce, un sondage ou une
   idée emporte les réponses et les votes des autres : décidé le 13/12/2026 (#3487).
+- **Une coroutine ne touche pas la base** (#3481) : l'API sert d'un seul processus, et une
+  `async def` tourne SUR la boucle. Une route qui n'attend rien s'écrit `def` ; une qui
+  attend (l'IA, un courriel, le corps reçu) confie la lecture, la règle et le commit à une
+  fonction `def` passée à `run_in_threadpool(f, …)`, et ne relit sur la boucle aucun
+  attribut d'un objet commité (il se relirait en silence) : modèles
+  `utils/points_conseil_expedition.expedier`, `utils/llm.demander`. 🔒
+  `test_coroutines_attendent.py` (aucun `session.…` dans une coroutine) et
+  `test_base_hors_boucle.py` (le fait : aucune instruction SQL émise dans le fil de la
+  boucle, `aides_boucle`).
 - Une règle d'appartenance (« cet objet est-il le mien ? ») va dans
   `auth/appartenance.py`, jamais dans le routeur (#1028).
 

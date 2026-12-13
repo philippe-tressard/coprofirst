@@ -22,11 +22,13 @@ exclues), au moins un `await`, un `async for` ou un `async with`. Une exception 
 déclare dans `EXCEPTIONS` avec sa raison, et le contrôle échoue si elle cesse de
 servir.
 
-Une coroutine qui attend (le modèle d'IA, un courriel) peut encore lire ou écrire la
-base SUR la boucle, par `session.…` dans son propre corps. Ces lectures sont courtes,
-mais elles figent tout de même le site : leur nombre est sous un PLAFOND qui ne fait
-que baisser (`PLAFOND_BASE_SUR_LA_BOUCLE`) — le motif qui les sort de la boucle est
-`run_in_threadpool` (`utils/points_conseil_expedition.py`).
+Une coroutine qui attend (le modèle d'IA, un courriel) ne lit ni n'écrit la base dans
+son propre corps : un `session.…` y tournerait SUR la boucle, et figerait le site le
+temps de son aller-retour avec PostgreSQL. Vingt et une le faisaient (#3481) ; le motif
+qui les en a sorties est `run_in_threadpool(f, …)`, `f` une fonction `def` qui porte la
+lecture, la règle et le commit. Ce relevé ne voit que `session.…` : le FAIT — aucune
+instruction SQL émise dans le fil de la boucle — se mesure dans
+`test_base_hors_boucle.py` et dans les tests qui jouent `aides_boucle`.
 """
 
 from __future__ import annotations
@@ -44,10 +46,9 @@ EXCEPTIONS: dict[tuple[str, str], str] = {
     ),
 }
 
-#: Coroutines qui appellent `session.…` dans leur propre corps (relevé du 13/12/2026).
-#: Le contrôle échoue au-dessus ET au-dessous : en sortir une de la boucle baisse ce
-#: chiffre dans le même commit.
-PLAFOND_BASE_SUR_LA_BOUCLE = 5
+#: Coroutines qui appellent `session.…` dans leur propre corps : 21 au relevé du
+#: 13/12/2026, aucune depuis #3481. Le contrôle échoue au-dessus.
+PLAFOND_BASE_SUR_LA_BOUCLE = 0
 
 _ATTENTES = (ast.Await, ast.AsyncFor, ast.AsyncWith)
 _PORTEES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)

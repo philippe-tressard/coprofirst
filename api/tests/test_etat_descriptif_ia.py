@@ -237,3 +237,15 @@ def test_un_echec_inattendu_ne_laisse_pas_la_lecture_en_cours(moteur, monkeypatc
     assert client_cs(moteur).post(ROUTE).status_code == 202
     etat = client_cs(moteur).get("/lots/admin/etat-descriptif").json()
     assert etat["lecture_ia"] == "echec" and "réessayez" in etat["erreur_ia"]
+
+
+def test_la_lecture_ne_lit_pas_la_base_sur_la_boucle(moteur, monkeypatch):
+    """La tâche de fond (#3481) : règlement, réglages et rangement dans le pool de fils."""
+    from tests.aides_boucle import exiger_aucune, sql_sur_la_boucle
+
+    _assistant(monkeypatch, moteur)
+    assert joindre(client_admin(moteur), moteur).status_code in (200, 201)
+    with sql_sur_la_boucle() as vues:
+        assert client_cs(moteur).post(ROUTE).status_code == 202
+    assert client_cs(moteur).get("/lots/admin/etat-descriptif").json()["lecture_ia"] == "terminee"
+    exiger_aucune(vues)

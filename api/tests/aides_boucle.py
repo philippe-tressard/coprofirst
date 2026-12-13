@@ -33,3 +33,17 @@ def sql_sur_la_boucle(moteur=Engine):
         yield vues
     finally:
         event.remove(moteur, "before_cursor_execute", _noter)
+
+
+def exiger_aucune(vues: list[str]) -> None:
+    """Le relevé de `sql_sur_la_boucle` est vide — sinon, les instructions vues."""
+    assert not vues, f"{len(vues)} instruction(s) SQL sur la boucle :\n" + "\n".join(vues)
+
+
+def jouer_hors_boucle(coroutine):
+    """Joue la coroutine sur une boucle neuve, et rend son résultat ; échoue si elle a
+    émis une instruction SQL dans le fil de la boucle."""
+    with sql_sur_la_boucle() as vues:
+        rendu = asyncio.run(coroutine)
+    exiger_aucune(vues)
+    return rendu
