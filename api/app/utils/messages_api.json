@@ -1712,10 +1712,6 @@
       "fr": "Aucun modèle n'est indiqué.",
       "en": "No model is set."
     },
-    "llm_grille_indisponible": {
-      "fr": "Grille de {libelle} indisponible : {exc}",
-      "en": "{libelle} price list unavailable: {exc}"
-    },
     "llm_usage_desactive": {
       "fr": "L'usage « {libelle} » est désactivé dans l'administration.",
       "en": "The use “{libelle}” is switched off in the administration.",
@@ -1802,6 +1798,22 @@
     "llm_plafond_jetons_trop_bas": {
       "fr": "Le plafond de jetons est trop bas pour ce modèle — augmentez « Longueur maximale de la réponse ».",
       "en": "The token ceiling is too low for this model — raise “Maximum answer length”."
+    },
+    "llm_grille_en_demo": {
+      "fr": "Grille de {nom} indisponible en démonstration.",
+      "en": "{nom} price list unavailable in the demo."
+    },
+    "llm_grille_illisible": {
+      "fr": "Grille de {nom} indisponible : « {url} » n'a pas pu être lue.",
+      "en": "{nom} price list unavailable: “{url}” could not be read."
+    },
+    "llm_grille_statut": {
+      "fr": "Grille de {nom} indisponible : « {url} » a répondu {statut}.",
+      "en": "{nom} price list unavailable: “{url}” answered {statut}."
+    },
+    "llm_grille_sans_grille": {
+      "fr": "Grille de {nom} indisponible : ce fournisseur ne publie pas de grille lisible.",
+      "en": "{nom} price list unavailable: this provider publishes no readable price list."
     }
   },
   "textes": {

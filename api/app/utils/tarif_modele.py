@@ -188,7 +188,21 @@ async def chercher_et_enregistrer(
     try:
         grille = await tarif_sources.lire_grille(url)
     except tarif_sources.SourceIndisponible as exc:
-        raise ErreurLLM(f"Grille de {cible.fournisseur.libelle} indisponible : {exc}") from exc
+        #  Une phrase entière par raison, que le catalogue des refus traduit (#3491).
+        nom = cible.fournisseur.libelle
+        if exc.raison == exc.EN_DEMO:
+            raise ErreurLLM(f"Grille de {nom} indisponible en démonstration.") from exc
+        if exc.raison == exc.INJOIGNABLE:
+            raise ErreurLLM(
+                f"Grille de {nom} indisponible : « {exc.url} » n'a pas pu être lue."
+            ) from exc
+        if exc.raison == exc.STATUT:
+            raise ErreurLLM(
+                f"Grille de {nom} indisponible : « {exc.url} » a répondu {exc.statut}."
+            ) from exc
+        raise ErreurLLM(
+            f"Grille de {nom} indisponible : ce fournisseur ne publie pas de grille lisible."
+        ) from exc
 
     cfg = config_llm(session, USAGE_TARIF_MODELE)
     reponse = await demander(
