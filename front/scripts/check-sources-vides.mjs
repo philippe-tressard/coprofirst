@@ -62,6 +62,7 @@ const EXCEPTIONS = {
 	'check-e2e-serveur.mjs': 'lit `playwright.config.ts`, jamais `src/`',
 	'check-e2e-test.mjs': LIT_E2E,
 	'check-eslint-ignore.mjs': 'lit `.gitignore` et `eslint.config.js`, jamais `src/`',
+	'check-lecture-balises.mjs': 'lit `scripts/`, jamais `src/`',
 	'check-licence-manifestes.mjs': LIT_LES_MANIFESTES,
 	'check-lock-coherent.mjs': LIT_LES_MANIFESTES,
 	'check-manuel-volume.mjs': LIT_LE_MANUEL,
@@ -70,10 +71,16 @@ const EXCEPTIONS = {
 
 /**
  * Les contrôles qui ne sont pas rejoués, et pourquoi : l'épreuve ne dépend ni du
- * réseau ni d'un service tiers. Aucun ne lit `src/`.
+ * réseau, ni d'un service tiers, ni d'un build présent ou non. Aucun ne lit `src/`.
  */
+const LIT_LE_BUILD =
+	'lit le front construit (`build/`), jamais `src/` : vert ou rouge selon qu’un build existe';
 const NON_REJOUES = {
 	'check-audit.mjs': 'interroge le registre npm (`npm audit`) ; lit l’arbre de dépendances',
+	'check-csp-servie.mjs': LIT_LE_BUILD,
+	'check-sw-enregistre.mjs': LIT_LE_BUILD,
+	'check-sw-url.mjs': LIT_LE_BUILD,
+	'check-version-servie.mjs': LIT_LE_BUILD,
 };
 
 /** Des contrôles sains, qui DOIVENT sortir 0 sur le miroir quand `src/` est le vrai. */
