@@ -445,7 +445,8 @@ export async function boiteStable(cible: Locator) {
 	await cible.evaluate(async (el) => {
 		const finies = () =>
 			document.getAnimations().filter((a) => {
-				const t = a.effect?.target;
+				//  Seul un `KeyframeEffect` a une cible ; un autre effet n'en a pas.
+				const t = a.effect instanceof KeyframeEffect ? a.effect.target : null;
 				const fini = a.effect?.getComputedTiming().iterations !== Infinity;
 				return fini && t && (t.contains(el) || el.contains(t));
 			});

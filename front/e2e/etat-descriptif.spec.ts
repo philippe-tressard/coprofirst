@@ -35,6 +35,7 @@ function etat(applicable: boolean): EtatDescriptif {
 				batiment: 'X',
 				nature: 'T2',
 				nature_lue: 'logement',
+				nature_libelle: 'Logement',
 				numero_usage: null,
 				niveau: '1',
 				circulation: null,
@@ -48,6 +49,7 @@ function etat(applicable: boolean): EtatDescriptif {
 				batiment: null,
 				nature: 'Parking',
 				nature_lue: 'parking',
+				nature_libelle: 'Parking',
 				numero_usage: '5 & 6',
 				niveau: '-2',
 				circulation: 'X',
@@ -247,6 +249,8 @@ test('le tableau défile dans sa carte : la dernière clé s’atteint, la page 
 	await expect(zone.getByRole('columnheader', { name: /Escalier D'/ })).toBeAttached();
 	//  Des en-têtes abrégés, le nom entier dans l'infobulle et pour les lecteurs d'écran.
 	await expect(zone.locator('th[title^="Ascenseur A"]')).toContainText('Asc. A');
+	//  La nature est le libellé SERVI (`nature_libelle`), jamais la valeur lue.
+	await expect(zone.getByRole('cell', { name: 'Logement', exact: true })).toBeVisible();
 	//  La zone défile (le contenu la dépasse) sans élargir la page : les noms entiers des clés,
 	//  posés en absolu, ancraient la page à la fin de la ligne et la rendaient trois fois plus large.
 	const mesure = await zone.evaluate((el) => ({

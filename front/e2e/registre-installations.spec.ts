@@ -18,6 +18,7 @@
  *    le canal en découle), et les versions publiées en tête.
  *  Sur bureau et sur téléphone, sans défilement horizontal.
  */
+import type { Page } from '@playwright/test';
 import { boiteStable, expect, MEMBRE_CS, simulerApi, test } from './aides';
 import { attendreLisible, forcerTheme } from './contraste-ecran';
 import type { FicheInstallation, RapportInstallation, RegistreLu } from '../src/lib/api';
@@ -157,7 +158,7 @@ function fiche(champs: Partial<FicheInstallation> = {}): FicheInstallation {
 }
 
 async function ouvrir(
-	page,
+	page: Page,
 	role: 'reference' | 'replique' = 'reference',
 	alertes: typeof ALERTES = [],
 	champsFiche: Partial<FicheInstallation> = {},

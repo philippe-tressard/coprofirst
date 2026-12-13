@@ -42,6 +42,10 @@ const CONSTAT: ConstatConservation = {
 			absents: 1,
 		},
 	],
+	//  Hors application, la politique n'est pas jugée ; aucune archive encore produite.
+	politique_annonce: true,
+	delai_retrait_jours: 30,
+	archives: [],
 };
 
 test('Maintenance : le constat de conservation dit ce qui partira, et que rien ne part encore @mise-en-page', async ({

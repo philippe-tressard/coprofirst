@@ -9,6 +9,7 @@
  *  - une réplique en retard : le retard se dit, sur la version de son bail (#3009) ;
  *  - un rôle non déclaré : « Inconnu », jamais « Référence », et ce qu'il manque.
  */
+import type { Page } from '@playwright/test';
 import { expect, MEMBRE_CS, simulerApi, test } from './aides';
 import { attendreSansDefilementHorizontal } from './defilement';
 
@@ -21,7 +22,7 @@ const BASE = {
 	retard: 0,
 };
 
-async function ouvrir(page, installation, inscription?: unknown) {
+async function ouvrir(page: Page, installation: unknown, inscription?: unknown) {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/auth/me') return ADMIN;
 		if (chemin === '/api/admin/installation') return installation;
