@@ -83,7 +83,8 @@ Ce que le point 16 ci-dessus ne dit pas, et qui sert quand un rejeu ou un job d�
 - **La CI se rejoue à l'identique** (#1584) : tout `pip install` s'épingle
   (`test_ci_installations_epinglees.py`), chaque `uses:` par SHA avec sa version en commentaire
   (`test_ci_actions_epinglees.py`). Un workflow se mesure comme du code (500 lignes) ; `ci.yml`
-  seul est admis au-dessus (`EXCEPTIONS_PLAFOND` de `scripts-ci-modularite.sh`, #1547). Le
+  seul est admis au-dessus, à un plafond chiffré qui ne se relève jamais (`PLAFONDS_DECLARES`
+  de `scripts-ci-modularite.sh`, #1547, #3470). Le
   `timeout-minutes` d'un job tient sa durée mesurée : `plafonds-jobs.yml` le confronte chaque
   semaine au p95 (`scripts/ci/plafonds_jobs.py`, #2576). L'image de Caddy porte une mineure
   explicite (`FROM caddy:2.11`, `test_image_caddy_epinglee.py`) ; Python et Node flottent.
