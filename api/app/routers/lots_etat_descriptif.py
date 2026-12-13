@@ -15,7 +15,7 @@ import io
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlmodel import Session, select
@@ -26,6 +26,7 @@ from app.database import get_session
 from app.models.copropriete import Batiment
 from app.models.core import Utilisateur
 from app.utils.batiments import libelle_batiment
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.constats import Constat, applicable
 from app.utils.etat_descriptif import (
     EN_TETES_FIXES,
@@ -69,9 +70,11 @@ class LigneLue(Ligne):
     nature_libelle: str = "—"
 
 
-def _ligne_lue(ligne: Ligne, nature_lue: Optional[str]) -> LigneLue:
+def _ligne_lue(
+    ligne: Ligne, nature_lue: Optional[str], langue: str = LANGUE_PAR_DEFAUT
+) -> LigneLue:
     """Une ligne de l'état descriptif, sa nature reconnue et son libellé servis."""
-    libelle = libelle_type_lot(nature_lue) if nature_lue else (ligne.nature or "—")
+    libelle = libelle_type_lot(nature_lue, langue) if nature_lue else (ligne.nature or "—")
     return LigneLue(**ligne.model_dump(), nature_lue=nature_lue, nature_libelle=libelle)
 
 
@@ -118,9 +121,9 @@ class Application(BaseModel):
     perimetres_modifies: int
 
 
-def _etat(session: Session) -> EtatDescriptifLu:
+def _etat(session: Session, langue: str) -> EtatDescriptifLu:
     batiments = [
-        BatimentLettre(id=b.id, libelle=libelle_batiment(b), lettre_rcp=b.lettre_rcp)
+        BatimentLettre(id=b.id, libelle=libelle_batiment(b, langue), lettre_rcp=b.lettre_rcp)
         for b in session.exec(select(Batiment).order_by(Batiment.id)).all()
     ]
     from app.utils.llm import config_llm
@@ -146,7 +149,7 @@ def _etat(session: Session) -> EtatDescriptifLu:
         applique_le=imp.applique_le,
         cles=lecture.cles,
         lignes=[
-            _ligne_lue(lu, nature[lu.rang].value if nature[lu.rang] else None)
+            _ligne_lue(lu, nature[lu.rang].value if nature[lu.rang] else None, langue)
             for lu in lecture.lignes
         ],
         constats=trouves,
@@ -169,8 +172,9 @@ def _etat(session: Session) -> EtatDescriptifLu:
 def lire_etat_descriptif(
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
-    return _etat(session)
+    return _etat(session, langue_de_la_requete(request))
 
 
 @router.get("/admin/etat-descriptif/gabarit")
@@ -201,6 +205,7 @@ def televerser_etat_descriptif(
     file: UploadFile = File(...),
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Remplace le fichier en attente ; rien ne touche au patrimoine avant « Appliquer »."""
     contenu = lire_tableur_recu(file, user)
@@ -210,7 +215,7 @@ def televerser_etat_descriptif(
         lire_descriptions(feuille_du_classeur(contenu, FEUILLE_CLES)),
     )
     session.commit()
-    return _etat(session)
+    return _etat(session, langue_de_la_requete(request))
 
 
 @router.put("/admin/etat-descriptif/lettres", response_model=EtatDescriptifLu)
@@ -218,6 +223,7 @@ def saisir_lettres(
     body: Correspondances,
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """La lettre de l'acte de chaque bâtiment — saisie, jamais déduite de l'ordre."""
     for corr in body.correspondances:
@@ -226,7 +232,7 @@ def saisir_lettres(
         batiment.lettre_rcp = lettre[:8] if lettre else None
         session.add(batiment)
     session.commit()
-    return _etat(session)
+    return _etat(session, langue_de_la_requete(request))
 
 
 @router.post("/admin/etat-descriptif/appliquer", response_model=Application)
@@ -250,6 +256,7 @@ def lire_le_reglement(
     background_tasks: BackgroundTasks,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """L'assistant lit le règlement versé et remplit l'atelier, en tâche de fond (#2218).
 
@@ -274,4 +281,4 @@ def lire_le_reglement(
     imp = ouvrir_lecture_ia(session)
     session.commit()
     background_tasks.add_task(remplir_en_tache_de_fond, contexte.courante(), imp.id, user.id)
-    return _etat(session)
+    return _etat(session, langue_de_la_requete(request))

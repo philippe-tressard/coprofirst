@@ -384,7 +384,7 @@ def get_fiche_arrivant(
     #  installées — dont `est_gestionnaire_site`, qui ne disait pas la même chose
     #  ici et là pour l'identifiant 0. La composition vit dans `utils/annuaire`.
     ag = session.exec(select(AgCsInfo)).first()
-    cs_membres = membres_du_conseil(session)
+    cs_membres = membres_du_conseil(session, langue=langue)
     syndic_info = session.exec(select(SyndicInfo)).first()
     syndic_membres = membres_du_syndic(session)
 

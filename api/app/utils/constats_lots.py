@@ -16,8 +16,8 @@ compte les comptes — il ne les nomme pas.
 
 Chaque phrase est un gabarit entier de la section `patrimoine` du catalogue
 (`messages_api.formuler`), servie dans la langue de la requête ; en français, le texte
-d'avant, au caractère près. Le bâtiment cité y reste tel que le relevé le nomme
-(« Bât. 2 », #3495) : sa traduction (« Block 2 ») est une décision à part.
+d'avant, au caractère près. Le bâtiment cité s'y dit dans la même langue (« Block 2 »,
+terme du glossaire) : `relever` reçoit la langue, une phrase ne mêle pas deux langues.
 """
 
 from __future__ import annotations

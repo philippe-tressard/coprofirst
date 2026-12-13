@@ -34,7 +34,7 @@ liste courte de chaque porte ; le détail, les pièges et les exceptions sont au
 - **Un libellé servi se dit dans la langue de la requête** (#3389) : une fonction « à langue »
   (`langue: str = LANGUE_PAR_DEFAUT`) reçoit toujours `langue` — `langue_de_la_requete`, ou
   `LANGUE_PAR_DEFAUT` écrit à l'appel pour un texte qui reste français (🔒
-  `test_langue_explicite.py`, reliquat sous plafond, #3392) ; un champ CALCULÉ d'un schéma de
+  `test_langue_explicite.py`, plafond vide depuis #3392) ; un champ CALCULÉ d'un schéma de
   lecture la lit par `schemas_libelles_langue` (`dans_la_langue`, posé par la lecture). Une
   table de libellés française (`STATUT_LABELS`, `COLONNES_KANBAN`, `LIBELLES_*`) ne se lit
   pas en direct dans un routeur : la fonction de son module la sert dans la langue
