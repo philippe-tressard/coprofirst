@@ -1492,6 +1492,214 @@
     "l_affaire_est_restee_etat_son_etat_corrige": {
       "fr": "L'affaire est restée « {etat} » : son état a été corrigé depuis, hors de l'Historique.",
       "en": "The case stayed “{etat}”: its status has since been corrected outside the History."
+    },
+    "nom_n_est_pas_configure_definissez_une_valeur_aleatoire_d_au": {
+      "fr": "{nom} n'est pas configuré. Définissez une valeur aléatoire d'au moins 32 caractères dans votre fichier .env.",
+      "en": "{nom} is not configured. Set a random value of at least 32 characters in your .env file."
+    },
+    "nom_doit_faire_au_moins_32_caracteres": {
+      "fr": "{nom} doit faire au moins 32 caractères.",
+      "en": "{nom} must be at least 32 characters long."
+    },
+    "acces_inactif": {
+      "fr": "Accès inactif",
+      "en": "Inactive access"
+    },
+    "deja_affecte_a_un_autre_bail": {
+      "fr": "Déjà affecté à un autre bail",
+      "en": "Already assigned to another lease"
+    },
+    "vigik_non_autorise_pour_un_bail_parking_cave": {
+      "fr": "Vigik non autorisé pour un bail parking/cave",
+      "en": "Vigik not allowed for a parking/cellar lease"
+    },
+    "vigik_uniquement_issu_d_un_lot_appartement": {
+      "fr": "Vigik uniquement issu d'un lot appartement",
+      "en": "Vigik only from a flat unit"
+    },
+    "la_cle_du_bridge_whatsapp_se_definit_dans_env_whatsapp_api_k": {
+      "fr": "La clé du bridge WhatsApp se définit dans .env (WHATSAPP_API_KEY).",
+      "en": "The WhatsApp bridge key is set in .env (WHATSAPP_API_KEY)."
+    },
+    "le_logo_se_televerse_par_post_config_logo": {
+      "fr": "Le logo se téléverse par POST /config/logo.",
+      "en": "The logo is uploaded with POST /config/logo."
+    },
+    "le_logo_du_theme_sombre_se_televerse_par_post_config_logo_va": {
+      "fr": "Le logo du thème sombre se téléverse par POST /config/logo?variante=sombre.",
+      "en": "The dark theme logo is uploaded with POST /config/logo?variante=sombre."
+    },
+    "la_palette_se_choisit_par_put_config_palette": {
+      "fr": "La palette se choisit par PUT /config/palette.",
+      "en": "The palette is chosen with PUT /config/palette."
+    },
+    "le_mode_demo_se_regle_dans_env_mode_demo": {
+      "fr": "Le mode démo se règle dans .env (MODE_DEMO).",
+      "en": "Demo mode is set in .env (MODE_DEMO)."
+    },
+    "la_suspension_est_une_decision_de_la_reference_portee_par_le": {
+      "fr": "La suspension est une décision de la référence, portée par le bail.",
+      "en": "Suspension is a decision of the reference, carried by the lease."
+    },
+    "l_operateur_d_une_instance_commune_se_declare_dans_le_fichie": {
+      "fr": "L'opérateur d'une instance commune se déclare dans le fichier des copropriétés.",
+      "en": "The operator of a shared instance is declared in the co-owned buildings file."
+    },
+    "l_adresse_du_site_est_celle_de_son_installation_elle_ne_se_s": {
+      "fr": "L'adresse du site est celle de son installation : elle ne se saisit pas.",
+      "en": "The site address is that of its installation: it cannot be entered."
+    },
+    "la_version_du_contrat_de_l_api_est_celle_du_code_servi_elle": {
+      "fr": "La version du contrat de l'API est celle du code servi : elle ne se saisit pas.",
+      "en": "The API contract version is that of the code served: it cannot be entered."
+    },
+    "les_consignes_aux_arrivants_se_modifient_par_put_admin_consi": {
+      "fr": "Les consignes aux arrivants se modifient par PUT /admin/consignes-arrivant.",
+      "en": "Newcomer instructions are changed with PUT /admin/consignes-arrivant."
+    },
+    "la_phrase_d_accueil_de_la_fiche_se_modifie_par_put_admin_con": {
+      "fr": "La phrase d'accueil de la fiche se modifie par PUT /admin/consignes-arrivant.",
+      "en": "The welcome sentence of the sheet is changed with PUT /admin/consignes-arrivant."
+    },
+    "la_version_anglaise_des_consignes_se_relit_et_se_valide_par": {
+      "fr": "La version anglaise des consignes se relit et se valide par PUT /admin/consignes-arrivant/anglais.",
+      "en": "The English version of the instructions is reviewed and approved with PUT /admin/consignes-arrivant/anglais."
+    },
+    "la_provenance_du_reglement_se_modifie_par_put_reglement_prov": {
+      "fr": "La provenance du règlement se modifie par PUT /reglement/provenance.",
+      "en": "The source of the co-ownership rules is changed with PUT /reglement/provenance."
+    },
+    "le_lien_de_la_communaute_whatsapp_se_modifie_dans_l_annuaire": {
+      "fr": "Le lien de la communauté WhatsApp se modifie dans l'annuaire du CS.",
+      "en": "The WhatsApp community link is changed in the co-owners' council directory."
+    },
+    "le_nom_de_la_residence_se_modifie_dans_copropriete_identite": {
+      "fr": "Le nom de la résidence se modifie dans Copropriété › Identité (PATCH /copropriete).",
+      "en": "The residence name is changed in Co-owned building › Identity (PATCH /copropriete)."
+    },
+    "les_acces_fixes_se_cochent_sur_chaque_perimetre_patch_perime": {
+      "fr": "Les accès fixes se cochent sur chaque périmètre (PATCH /perimetres/{id}).",
+      "en": "Fixed accesses are ticked on each scope (PATCH /perimetres/{id})."
+    },
+    "cle_est_ecrit_par_le_serveur_seul": {
+      "fr": "« {cle} » est écrit par le serveur seul.",
+      "en": "“{cle}” is written by the server only."
+    },
+    "reglage_inconnu_cle": {
+      "fr": "Réglage inconnu : « {cle} ».",
+      "en": "Unknown setting: “{cle}”."
+    },
+    "non_autorise_par_la_reference_raison": {
+      "fr": "Non autorisé par la référence : {raison}.",
+      "en": "Not allowed by the reference: {raison}."
+    },
+    "non_autorise_par_la_reference": {
+      "fr": "Non autorisé par la référence.",
+      "en": "Not allowed by the reference."
+    },
+    "limite_du_mois_atteinte_pour_libelle_nombre_appels_sur_nombr": {
+      "fr": "Limite du mois atteinte pour « {libelle} » ({nombre} appels sur {nombre_2}). À relever dans Administration › Assistant IA, ou attendre le mois prochain.",
+      "en": "Monthly limit reached for “{libelle}” ({nombre} calls out of {nombre_2}). Raise it in Administration › AI assistant, or wait for next month."
+    },
+    "vous_avez_fait_nombre_appels_libelle_dans_l_heure_la_limite": {
+      "fr": "Vous avez fait {nombre} appels « {libelle} » dans l'heure, la limite par personne : réessayez dans {minutes} min.",
+      "en": "You have made {nombre} “{libelle}” calls in the past hour, the per-person limit: try again in {minutes} min."
+    },
+    "le_conseil_syndical_et_l_administration_voient_tout_ce_qu_il": {
+      "fr": "Le conseil syndical et l'administration voient tout ce qu'ils modèrent.",
+      "en": "The co-owners' council and the administration see everything they moderate."
+    },
+    "on_ne_se_masque_pas_soi_meme": {
+      "fr": "On ne se masque pas soi-même.",
+      "en": "You cannot hide yourself."
+    },
+    "la_rubrique_communaute_n_est_pas_accessible_a_votre_profil": {
+      "fr": "La rubrique Communauté n'est pas accessible à votre profil",
+      "en": "The Community section is not available to your profile"
+    },
+    "votre_acces_a_la_rubrique_communaute_a_ete_definitivement_su": {
+      "fr": "Votre accès à la rubrique Communauté a été définitivement suspendu.",
+      "en": "Your access to the Community section has been permanently suspended."
+    },
+    "votre_acces_a_la_rubrique_communaute_est_suspendu_pour_une_p": {
+      "fr": "Votre accès à la rubrique Communauté est suspendu pour une période probatoire d’un mois. À la 2ᵉ infraction, vous serez banni définitivement.",
+      "en": "Your access to the Community section is suspended for a one-month probation period. On a 2nd breach, you will be permanently banned."
+    },
+    "l_arborescence_s_arrete_au_niveau_niveau_max_ce_geste_posera": {
+      "fr": "L'arborescence s'arrête au niveau {niveau_max} : ce geste poserait un périmètre au niveau {plus_profond}.",
+      "en": "The tree stops at level {niveau_max}: this would place a scope at level {plus_profond}."
+    },
+    "l_arborescence_s_arrete_au_niveau_niveau_max_cette_modificat": {
+      "fr": "L'arborescence s'arrête au niveau {niveau_max} : cette modification ferait descendre un périmètre au-delà.",
+      "en": "The tree stops at level {niveau_max}: this change would move a scope below it."
+    },
+    "ce_perimetre_n_a_pas_de_sous_perimetre_a_dupliquer": {
+      "fr": "Ce périmètre n'a pas de sous-périmètre à dupliquer.",
+      "en": "This scope has no sub-scope to duplicate."
+    },
+    "cette_branche_contient_des_batiments_dupliquez_les_un_par_un": {
+      "fr": "Cette branche contient des bâtiments : dupliquez-les un par un, chacun reçoit alors son propre bâtiment.",
+      "en": "This branch contains blocks: duplicate them one by one, each then gets its own block."
+    },
+    "ce_perimetre_est_ou_contient_un_batiment_il_ne_se_copie_pas": {
+      "fr": "Ce périmètre est (ou contient) un bâtiment : il ne se copie pas sous d'autres périmètres. Dupliquez le bâtiment, il reçoit alors le sien.",
+      "en": "This scope is (or contains) a block: it cannot be copied under other scopes. Duplicate the block, it then gets its own."
+    },
+    "sens_inconnu_sens": {
+      "fr": "Sens inconnu : {sens}.",
+      "en": "Unknown direction: {sens}."
+    },
+    "la_racine_de_l_arborescence_ne_change_pas_de_niveau": {
+      "fr": "La racine de l'arborescence ne change pas de niveau.",
+      "en": "The root of the tree does not change level."
+    },
+    "un_batiment_ne_se_range_pas_dans_un_autre_batiment": {
+      "fr": "Un bâtiment ne se range pas dans un autre bâtiment.",
+      "en": "A block cannot be placed inside another block."
+    },
+    "ce_perimetre_est_deja_le_premier": {
+      "fr": "Ce périmètre est déjà le premier.",
+      "en": "This scope is already the first."
+    },
+    "ce_perimetre_est_deja_le_dernier": {
+      "fr": "Ce périmètre est déjà le dernier.",
+      "en": "This scope is already the last."
+    },
+    "ce_perimetre_est_deja_au_premier_niveau": {
+      "fr": "Ce périmètre est déjà au premier niveau.",
+      "en": "This scope is already at the top level."
+    },
+    "aucun_perimetre_ne_le_precede_il_n_a_pas_ou_descendre": {
+      "fr": "Aucun périmètre ne le précède : il n'a pas où descendre.",
+      "en": "No scope comes before it: it has nowhere to move down to."
+    },
+    "format_non_supporte_content_type_attendu_extensions": {
+      "fr": "Format non supporté : {content_type}. Attendu : {extensions}.",
+      "en": "Unsupported format: {content_type}. Expected: {extensions}."
+    },
+    "adresse_illisible": {
+      "fr": "Adresse illisible.",
+      "en": "Unreadable address."
+    },
+    "l_adresse_du_bridge_commence_par_http_ou_https": {
+      "fr": "L'adresse du bridge commence par http:// ou https://.",
+      "en": "The bridge address starts with http:// or https://."
+    },
+    "l_adresse_du_bridge_ne_porte_ni_identifiant_ni_parametre": {
+      "fr": "L'adresse du bridge ne porte ni identifiant, ni paramètre.",
+      "en": "The bridge address carries no credentials and no parameters."
+    },
+    "l_adresse_du_bridge_s_arrete_au_port_http_whatsapp_bridge_80": {
+      "fr": "L'adresse du bridge s'arrête au port (http://whatsapp-bridge:8090).",
+      "en": "The bridge address ends at the port (http://whatsapp-bridge:8090)."
+    },
+    "le_bridge_se_joint_par_son_nom_sur_le_reseau_de_l_installati": {
+      "fr": "Le bridge se joint par son nom sur le réseau de l'installation : {noms}.",
+      "en": "The bridge is reached by its name on the installation's network: {noms}."
+    },
+    "signataires_delegues_paire": {
+      "fr": "Signataires délégués — {paire}.",
+      "en": "Delegated signers — {paire}."
     }
   },
   "textes": {
@@ -1701,7 +1909,13 @@
     "Vente": "For sale",
     "Don": "Giveaway",
     "Recherche": "Wanted",
-    "négociable": "negotiable"
+    "négociable": "negotiable",
+    "Tous les comptes": "All accounts",
+    "aujourd’hui": "today",
+    "30 derniers jours": "last 30 days",
+    "12 derniers mois": "last 12 months",
+    "Administrateur": "Administrator",
+    "Ancien résident": "Previous resident"
   },
   "notifications": {
     "a_traiter_sous_delai_traitement_jours_jours_au_plus": {
@@ -2622,6 +2836,10 @@
     "avertissement": {
       "fr": "Le périmètre est choisi mais pas réservé : toute la copropriété la lira.",
       "en": "The scope is chosen but not reserved: the whole co-owned building will read it."
+    },
+    "periode_derniers_jours": {
+      "fr": "{jours} derniers jours",
+      "en": "last {jours} days"
     }
   }
 }

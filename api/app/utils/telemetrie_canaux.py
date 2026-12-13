@@ -36,6 +36,7 @@ from app.utils.canaux_audience import (
     rang_appareil,
     rang_canal,
 )
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.pourcentages import part_en_pourcent
 
 #: (canal, appareil) — l'appareil `None` quand il n'est pas précisé (#2774).
@@ -162,7 +163,10 @@ def visiteurs_par_canal(session: Session, conditions: list) -> dict[str, int]:
 
 
 def servir(
-    par_page: ParPage, top_pages: list[dict], visiteurs: Optional[dict[str, int]]
+    par_page: ParPage,
+    top_pages: list[dict],
+    visiteurs: Optional[dict[str, int]],
+    langue: str = LANGUE_PAR_DEFAUT,
 ) -> list[dict]:
     """La répartition du tableau ; pose aussi, sur chaque ligne de `top_pages`, ses `canaux`.
 
@@ -182,30 +186,32 @@ def servir(
         for (canal, _appareil), vues in par_page.get(ligne["page"], {}).items():
             canaux[canal] += vues
         ligne["canaux"] = [
-            {"canal": c, "libelle": libelle_canal(c), "vues": canaux[c]}
+            {"canal": c, "libelle": libelle_canal(c, langue), "vues": canaux[c]}
             for c in sorted(canaux, key=rang_canal)
             if canaux[c]
         ]
     return [
         {
             "canal": canal,
-            "libelle": libelle_canal(canal),
+            "libelle": libelle_canal(canal, langue),
             "vues": totaux[canal],
             "part": part_en_pourcent(totaux[canal], ensemble),
             "visiteurs": None if visiteurs is None else visiteurs.get(canal, 0),
-            "appareils": _appareils(canal, par_appareil[canal], totaux[canal]),
+            "appareils": _appareils(canal, par_appareil[canal], totaux[canal], langue),
         }
         for canal in sorted(totaux, key=rang_canal)
         if totaux[canal]
     ]
 
 
-def _appareils(canal: str, vues: dict[Optional[str], int], total: int) -> list[dict]:
+def _appareils(
+    canal: str, vues: dict[Optional[str], int], total: int, langue: str = LANGUE_PAR_DEFAUT
+) -> list[dict]:
     """Les classes d'appareil d'un canal, dans l'ordre déclaré, « non précisé » en dernier."""
     return [
         {
             "appareil": appareil or APPAREIL_NON_PRECISE,
-            "libelle": libelle_appareil(appareil),
+            "libelle": libelle_appareil(appareil, langue),
             "vues": vues[appareil],
             "part": part_en_pourcent(vues[appareil], total),
         }

@@ -192,7 +192,10 @@ def get_sondage(
     ).all()
     commentaires_db = garder(commentaires_db, auteurs_masques(session, user))  # #2861
     commentaires_out = tri_reponses(
-        [enrich_reponse(c, session, lecteur=user) for c in commentaires_db]
+        [
+            enrich_reponse(c, session, lecteur=user, langue=langue_de_la_requete(request))
+            for c in commentaires_db
+        ]
     )
 
     #  Ce que la portée d'un appareil retient se retire ici, par la porte unique (#3390).

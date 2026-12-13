@@ -39,7 +39,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
@@ -48,6 +48,7 @@ from app.database import get_session
 from app.models.core import ReponseCommunaute, Utilisateur
 from app.schemas_communaute import ReponseCommunauteRead
 from app.utils.masquage import auteurs_masques, garder
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.communaute import exiger_acces
 from app.utils.recuperer import ou_404
 from app.utils.reponses import (
@@ -77,7 +78,12 @@ class ReponseCommunauteCreeeRead(ReponseCommunauteRead):
 
 
 def reponses_de(
-    rubrique: str, cible_id: int, session: Session, *, lecteur: Utilisateur
+    rubrique: str,
+    cible_id: int,
+    session: Session,
+    *,
+    lecteur: Utilisateur,
+    langue: str = LANGUE_PAR_DEFAUT,
 ) -> list[dict]:
     """Les réponses d'une cible, telles que `lecteur` les lit : CS/admin en tête
     (plus de poids), puis chronologique.
@@ -93,7 +99,7 @@ def reponses_de(
     ).all()
     #  Sans les réponses de qui ce lecteur a masqué (#2861).
     reps = garder(reps, auteurs_masques(session, lecteur))
-    return tri_reponses([enrich_reponse(r, session, lecteur=lecteur) for r in reps])
+    return tri_reponses([enrich_reponse(r, session, lecteur=lecteur, langue=langue) for r in reps])
 
 
 #  La règle « existe-t-il ET puis-je le voir ? » vit dans `auth/appartenance`
@@ -142,10 +148,13 @@ def enregistrer_routes_reponses(
         cible_id: int,
         session: Session = Depends(get_session),
         user: Utilisateur = Depends(get_current_user),
+        request: Request = None,  # injectée par FastAPI ; `None` hors requête
     ):
         exiger_acces(user)
         exiger_cible_visible(session, modele, cible_id, libelle, user, visible_de)
-        return reponses_de(rubrique, cible_id, session, lecteur=user)
+        return reponses_de(
+            rubrique, cible_id, session, lecteur=user, langue=langue_de_la_requete(request)
+        )
 
     @router.post("/{cible_id}/reponses", status_code=201, response_model=ReponseCommunauteCreeeRead)
     def create_reponse(
@@ -154,6 +163,7 @@ def enregistrer_routes_reponses(
         background_tasks: BackgroundTasks,
         session: Session = Depends(get_session),
         user: Utilisateur = Depends(get_current_user),
+        request: Request = None,  # injectée par FastAPI ; `None` hors requête
     ):
         exiger_acces(user)
         #  🔴 LE REFUS OPPOSÉ AUX COMPTES EXTERNES — la règle qui justifiait à elle
@@ -188,7 +198,7 @@ def enregistrer_routes_reponses(
             "auteur_id": rep.auteur_id,
             "contenu": rep.contenu,
             "cree_le": rep.cree_le,
-            **auteur_meta(user, session),
+            **auteur_meta(user, session, langue_de_la_requete(request)),
             "peut_supprimer": peut_commenter(rep, user),
         }
 

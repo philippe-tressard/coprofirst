@@ -40,6 +40,8 @@ from sqlmodel import Session, select
 from app.models.copropriete import Batiment
 from app.models.core import PresenceMensuelle, TelemetryEvent, Utilisateur
 from app.utils.batiments import libelle_batiment_ou
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.messages_api import texte
 from app.utils.pourcentages import part_en_pourcent
 from app.utils.roles_libelles import libelle_role, libelle_statut
 
@@ -100,8 +102,14 @@ def _venus(session: Session, fenetre: Fenetre) -> set[int]:
     return actifs
 
 
-def adoption(session: Session, fenetre: Fenetre, exclus: set[int] = frozenset()) -> dict:
-    """Le taux d'adoption sur la fenêtre, et sa ventilation — sans les comptes `exclus`."""
+def adoption(
+    session: Session,
+    fenetre: Fenetre,
+    exclus: set[int] = frozenset(),
+    langue: str = LANGUE_PAR_DEFAUT,
+) -> dict:
+    """Le taux d'adoption sur la fenêtre, et sa ventilation — sans les comptes `exclus`,
+    ses libellés dans la `langue` du lecteur (#3392)."""
     ouverts = [
         c
         for c in session.exec(select(Utilisateur).where(Utilisateur.actif == True)).all()  # noqa: E712
@@ -112,13 +120,17 @@ def adoption(session: Session, fenetre: Fenetre, exclus: set[int] = frozenset())
     batiments = {b.id: b for b in session.exec(select(Batiment)).all()}
     return {
         "periode": fenetre.libelle,
-        "global": _ligne("Tous les comptes", mesures, actifs),
+        "global": _ligne(texte("Tous les comptes", langue), mesures, actifs),
         "refus": len(ouverts) - len(mesures),
-        "par_profil": _par(mesures, lambda c: [libelle_role(r) for r in c.roles], actifs),
-        "par_type": _par(mesures, lambda c: [libelle_statut(c.statut)], actifs),
+        "par_profil": _par(mesures, lambda c: [libelle_role(r, langue) for r in c.roles], actifs),
+        "par_type": _par(mesures, lambda c: [libelle_statut(c.statut, langue)], actifs),
         "par_batiment": _par(
             mesures,
-            lambda c: [libelle_batiment_ou(batiments.get(c.batiment_id), SANS_BATIMENT)],
+            lambda c: [
+                libelle_batiment_ou(
+                    batiments.get(c.batiment_id), texte(SANS_BATIMENT, langue), langue
+                )
+            ],
             actifs,
         ),
     }
