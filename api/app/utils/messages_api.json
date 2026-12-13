@@ -1628,7 +1628,20 @@
     "Mlle": "Miss",
     "Mme": "Ms",
     "de la copropriété": "of the co-owned building",
-    "Votre espace numérique de résidence": "Your residence’s online space"
+    "Votre espace numérique de résidence": "Your residence’s online space",
+    "Disponible": "Available",
+    "Réservé": "Reserved",
+    "Vendu": "Sold",
+    "Ouverte": "Open",
+    "Retenue": "Adopted",
+    "Rejetée": "Rejected",
+    "Réalisée": "Carried out",
+    "Clôturé": "Closed",
+    "Diagnostic": "Property report",
+    "urgent": "urgent",
+    "📌 Épinglé": "📌 Pinned",
+    "🔴 Urgent": "🔴 Urgent",
+    "🔒 Confidentiel": "🔒 Confidential"
   },
   "notifications": {
     "a_traiter_sous_delai_traitement_jours_jours_au_plus": {

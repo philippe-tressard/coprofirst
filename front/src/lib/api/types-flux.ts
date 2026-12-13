@@ -6,6 +6,13 @@
 //  que `affaires-liees.ts` (#2173). `types.ts` les ré-exporte : les écrans qui les
 //  lisent là n'ont rien à changer.
 
+/** Un badge du fil, SERVI (#3325) : son texte dans la langue du lecteur, sa teinte — une
+ *  classe `badge-*` que le serveur calcule (`utils/badges_fil`), jamais l'écran. */
+export interface EtiquetteFil {
+	texte: string;
+	teinte: string;
+}
+
 export interface FluxItem {
 	id: string;
 	type: string;
@@ -14,6 +21,9 @@ export interface FluxItem {
 	titre: string;
 	detail?: string;
 	badges: string[];
+	/** Les badges servis avec leur teinte (#3325) ; absents d'un faux fil de test, où
+	 *  `badges` reste lu, sans teinte. */
+	etiquettes?: EtiquetteFil[];
 	icon: string;
 	lien?: string;
 	meta: Record<string, unknown>;
