@@ -290,8 +290,6 @@ def bonjour(langue: str = "fr", *, marge: int = 12) -> str:
 
 
 BONJOUR = bonjour(langue=LANGUE_PAR_DEFAUT)
-BONJOUR_LARGE = bonjour(marge=16, langue=LANGUE_PAR_DEFAUT)
-
 SEPARATEUR = f'<hr style="border:none;border-top:1px solid {BORD};margin:20px 0 16px">'
 
 #: Le pied de message, en petit et centré.

@@ -9,12 +9,12 @@ dossier il vise et QUI peut y écrire — la relève ordinaire et le transfert
 
 from __future__ import annotations
 
-from sqlalchemy import func
 from sqlmodel import Session, select
 
 from app.auth.deps import peut_commenter
 from app.models.core import Ticket, Utilisateur
 from app.utils.destinataires import est_adresse_syndic
+from app.utils.courriel_numero import affaire_du_numero
 
 
 def _ticket_de(session: Session, verdict) -> Ticket | None:
@@ -29,11 +29,7 @@ def _ticket_de(session: Session, verdict) -> Ticket | None:
     if verdict.jeton:
         return session.exec(select(Ticket).where(Ticket.jeton_courriel == verdict.jeton)).first()
     if verdict.numero:
-        #  Comparaison insensible à la casse : un client de messagerie peut
-        #  remettre le sujet en capitales, et le numéro y perdrait sa forme.
-        return session.exec(
-            select(Ticket).where(func.lower(Ticket.numero) == verdict.numero.lower())
-        ).first()
+        return affaire_du_numero(session, verdict.numero)
     return None
 
 

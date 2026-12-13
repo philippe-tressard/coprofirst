@@ -44,7 +44,7 @@ from sqlmodel import Session, select
 from app.models.core import Utilisateur
 from app.models.telemetrie import DerniereVisite, TelemetryEvent
 from app.utils import horloge
-from app.utils.comptes import valide_le
+from app.utils.comptes import valide_le, comptes_ouverts
 from app.utils.noms import nom_affiche
 from app.utils.pourcentages import part_en_pourcent
 from app.utils.langue import LANGUE_PAR_DEFAUT
@@ -175,7 +175,7 @@ def _arrivants(
 
 def retour_comptes(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> dict:
     """Dormants par seuil, leur liste nominative, et le retour des arrivants."""
-    ouverts = session.exec(select(Utilisateur).where(Utilisateur.actif == True)).all()  # noqa: E712
+    ouverts = comptes_ouverts(session)
     mesures = [c for c in ouverts if not c.opt_out_telemetrie]
     liste = _dormants(mesures, dernieres_visites(session), langue)
     return {

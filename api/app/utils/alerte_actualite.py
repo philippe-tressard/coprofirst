@@ -30,7 +30,7 @@ appelle `sonner_l_alerte` (les trois chemins de ⚡ : création, correction, Sui
 
 from __future__ import annotations
 
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.auth.deps import est_moderateur
 from app.models.core import Ticket, Utilisateur
@@ -41,6 +41,7 @@ from app.utils.liens import lien_ticket
 from app.utils.nature_affaire import est_actualite
 from app.utils.perimetres import parse_json_perimetres
 from app.utils.visibility import reservee_au_conseil, ticket_visible
+from app.utils.comptes import comptes_ouverts
 
 #: L'option d'`appliquer_options` dont le passage déclenche l'alerte.
 OPTION_URGENTE = "urgente"
@@ -68,12 +69,7 @@ def sonner_l_alerte(
     if not alerte_due(ticket, auteur, changees):
         return 0
     batiments = batiments_du_perimetre(parse_json_perimetres(ticket.perimetre_cible))
-    lecteurs = session.exec(
-        select(Utilisateur).where(
-            Utilisateur.actif == True,  # noqa: E712
-            Utilisateur.id != auteur.id,
-        )
-    ).all()
+    lecteurs = comptes_ouverts(session, sauf=auteur.id)
     sonnees = 0
     for lecteur in lecteurs:
         if ticket_visible(ticket, lecteur) and sonner(

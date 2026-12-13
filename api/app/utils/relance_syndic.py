@@ -39,9 +39,7 @@ DELAI_DEFAUT_J = 30
 
 def delai_relance_jours(session: Session) -> int:
     """Le délai réglé par l'administrateur (`relance_syndic_delai_jours`), sinon 30."""
-    cfg = session.exec(
-        select(ConfigSite).where(ConfigSite.cle == "relance_syndic_delai_jours")
-    ).first()
+    cfg = session.get(ConfigSite, "relance_syndic_delai_jours")
     return int(cfg.valeur) if cfg else DELAI_DEFAUT_J
 
 

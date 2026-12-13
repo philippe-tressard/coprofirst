@@ -32,6 +32,7 @@ from app.utils.email.langue_envoi import selon_langue
 from app.utils.types_acces import libelle_statut_commande, libelle_type_acces
 from app.utils.cloche import sonner_systeme
 from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
+from app.utils.comptes import comptes_ouverts
 
 router = APIRouter()
 
@@ -298,7 +299,7 @@ def audit_baux_sans_locataire(
         candidats = []
         if bail.locataire_nom:
             cible = bail.locataire_nom.strip().lower()
-            for u in session.exec(select(Utilisateur).where(Utilisateur.actif == True)).all():  # noqa: E712
+            for u in comptes_ouverts(session):
                 if u.nom and u.nom.strip().lower() == cible:
                     candidats.append(
                         {"id": u.id, "nom": nom_affiche(u.prenom, u.nom), "email": u.email}

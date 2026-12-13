@@ -46,7 +46,8 @@ from .commun import (
 from .lecture_groupee import relances_par_affaire
 from app.utils.noms import nom_affiche
 from app.utils.liens import nom_site
-from app.utils.recuperer import ou_404
+from app.utils.recuperer import ou_404, precharger
+from app.utils.evolutions import fil_de
 
 router = APIRouter()
 
@@ -69,11 +70,7 @@ def _ligne_creation(statut, langue: str = LANGUE_PAR_DEFAUT) -> str:
 
 def _contexte_ticket(session: Session, ticket: Ticket) -> dict:
     """Un ticket tel que le tableau de l'e-mail de relance l'affiche."""
-    evols = session.exec(
-        select(TicketEvolution)
-        .where(TicketEvolution.ticket_id == ticket.id)
-        .order_by(TicketEvolution.cree_le)
-    ).all()
+    evols = fil_de(session, ticket.id)
     #  Les libellés se calculent au rendu, dans la langue du courriel (#3322).
     historique = [
         {
@@ -149,12 +146,7 @@ def list_reponses_relance(
     #  annulée, archivée ou absorbée n'a plus rien à recevoir de la réponse, et
     #  une affaire supprimée n'est plus en base (09/10/2026).
     suivies = ids_relancables(session, ids_tous)
-    numeros = {
-        t.id: t.numero
-        for t in (
-            session.exec(select(Ticket).where(Ticket.id.in_(suivies))).all() if suivies else []
-        )
-    }
+    numeros = {t.id: t.numero for t in (precharger(session, Ticket, suivies))}
 
     sortie = []
     for rep in reponses:

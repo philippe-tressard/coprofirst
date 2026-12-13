@@ -43,8 +43,11 @@ export function inconnu(raison, detail) {
  * ⚠️ `svelte-check` sort en 1 dès qu'il trouve une ERREUR, et en 0 avec des
  * avertissements : son code de sortie ne dit rien de ce qui nous intéresse. C'est
  * sa SORTIE qui fait foi, et son illisibilité qui vaut INCONNU.
+ *
+ * @param {string} [tsconfig] La configuration lue — celle du script `check` par défaut ;
+ *   `./e2e/tsconfig.json` pour les tests de navigateur (`check-types-e2e.mjs`, #3446).
  */
-export function lignesDuRapport() {
+export function lignesDuRapport(tsconfig = './tsconfig.json') {
 	//  🔴 `svelte-kit sync` D'ABORD, et le MÊME `--tsconfig` que le script `check`
 	//  du package.json (28/08/2026).
 	//
@@ -67,7 +70,7 @@ export function lignesDuRapport() {
 			`${sync.stdout || ''}${sync.stderr || ''}`.slice(-400),
 		);
 	}
-	const res = spawnSync('npx svelte-check --tsconfig ./tsconfig.json --output human', {
+	const res = spawnSync(`npx svelte-check --tsconfig ${tsconfig} --output human`, {
 		encoding: 'utf8',
 		shell: true,
 		maxBuffer: 32 * 1024 * 1024,

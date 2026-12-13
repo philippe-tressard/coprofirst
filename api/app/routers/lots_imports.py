@@ -51,6 +51,7 @@ from app.utils.resolution_lots import rapprocher_imports, resoudre_imports
 from app.utils.recuperer import ou_404
 from app.utils.valeurs import valeur
 from app.utils.fichiers import lire_tableur_recu
+from app.utils.lots_rattaches import lien_compte_lot
 
 router = APIRouter()
 
@@ -95,9 +96,7 @@ def _lier_utilisateurs(session: Session, entrees: list[dict], lot_id: int) -> No
 
             lier_locataire(session, uid, [ou_404(session, Lot, lot_id, "Lot")])
             continue
-        existant = session.exec(
-            select(UserLot).where(UserLot.user_id == uid, UserLot.lot_id == lot_id)
-        ).first()
+        existant = lien_compte_lot(session, uid, lot_id)
         if not existant:
             session.add(UserLot(user_id=uid, lot_id=lot_id, type_lien=type_lien, actif=True))
 
@@ -275,9 +274,7 @@ def patch_import(
         new_user_ids: set[int] = {e["user_id"] for e in new_entries if e.get("user_id")}
         # Supprimer les UserLot retirés
         for uid_removed in old_user_ids - new_user_ids:
-            ul = session.exec(
-                select(UserLot).where(UserLot.user_id == uid_removed, UserLot.lot_id == imp.lot_id)
-            ).first()
+            ul = lien_compte_lot(session, uid_removed, imp.lot_id)
             if ul:
                 session.delete(ul)
         _lier_utilisateurs(session, new_entries, imp.lot_id)

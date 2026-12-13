@@ -137,24 +137,6 @@ def logement_de_reference(lots) -> object | None:
     return logements[0] if len(logements) == 1 else None
 
 
-def etage_effectif(etage_saisi: int | None, lots) -> int | None:
-    """L'étage à AFFICHER : le lot fait autorité, la saisie prend le relais.
-
-    Arbitré par Philippe le 09/09/2026 : *« préférer celle du Lot »*. L'étage
-    d'un lot vient du classeur de la copropriété ; celui que le résident saisit
-    est un repère de voisinage qu'il est le seul à pouvoir donner quand aucun lot
-    ne le porte — un locataire, ou un bailleur qui habite ailleurs.
-
-    ⚠️ La saisie n'est jamais **écrasée** en base : c'est elle qui permet de
-    constater la divergence, et sans elle l'administrateur n'aurait rien à
-    vérifier. Le lot gagne à l'affichage, pas à l'écriture.
-    """
-    logement = logement_de_reference(lots)
-    if logement is not None:
-        return logement.etage
-    return etage_saisi
-
-
 def divergence_etage(etage_saisi: int | None, lots) -> tuple[int, int] | None:
     """`(saisi, lot)` quand les deux se contredisent — `None` sinon.
 

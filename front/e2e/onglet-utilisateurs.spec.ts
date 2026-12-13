@@ -100,7 +100,7 @@ test('au doigt : le tableau défile jusqu’à sa dernière colonne', async ({ p
 	//  …et les gestes tiennent sur une ligne : comprimée, la cellule d'actions
 	//  empilait ses cinq icônes, une ligne de 680 px de haut par compte.
 	const ligne = tableau.locator('tbody tr').first();
-	await expect.poll(() => ligne.evaluate((e) => e.offsetHeight)).toBeLessThan(150);
+	await expect.poll(() => ligne.evaluate((e) => (e as HTMLElement).offsetHeight)).toBeLessThan(150);
 	await tableau.locator('thead th').first().hover();
 	await page.mouse.wheel(4000, 0);
 	const derniere = tableau.locator('thead th').last();

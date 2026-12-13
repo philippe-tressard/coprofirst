@@ -167,6 +167,8 @@ const CR: CrAffaire = {
 	brouillon: false,
 	conseil_seul: false,
 	etat_cible: 'en_cours',
+	//  Le libellé servi de l'état visé (`etat_affaire.libelle_etat`).
+	etat_cible_libelle: 'Chez le syndic',
 	mis_a_jour_le: '2026-10-19T15:10:00',
 };
 

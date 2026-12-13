@@ -18,11 +18,20 @@ const CR: CompteRenduParLien = {
 	ou: 'Sur place — 1 rue Test',
 	presents: ['Reine MARTIN', 'Paul BERNARD'],
 	abordees: [
-		{ numero: 'TK-000031', titre: 'Interphone muet', contenu: '<p>Devis <b>attendu</b>.</p>' },
+		{
+			numero: 'TK-000031',
+			titre: 'Interphone muet',
+			contenu: '<p>Devis <b>attendu</b>.</p>',
+			conseil_seul: false,
+			marque: null,
+			lecture: 'Tous les résidents',
+		},
 	],
 	non_traitees: ['TK-000040 Fuite colonne B'],
 	deja_valide: false,
 	echeance: '2026-10-26T15:00:00',
+	//  Première version : l'écran ne dit « Révision n » qu'à partir de la deuxième.
+	revision: 1,
 };
 
 test('le lien montre le compte rendu sans rien valider, puis « Je valide » valide', async ({
@@ -44,6 +53,7 @@ test('le lien montre le compte rendu sans rien valider, puis « Je valide » val
 
 	await expect(page.getByRole('heading', { name: 'TK-000031 · Interphone muet' })).toBeVisible();
 	await expect(page.getByText('Devis attendu.')).toBeVisible();
+	await expect(page.getByTitle('Qui la lit')).toHaveText('Tous les résidents');
 	await expect(page.getByText('Non traitées : TK-000040 Fuite colonne B')).toBeVisible();
 	await expect(page.getByText(/sera validé le 26 oct\. 2026/)).toBeVisible();
 	//  L'ouverture n'a rien envoyé : un scanner de messagerie ne valide pas.

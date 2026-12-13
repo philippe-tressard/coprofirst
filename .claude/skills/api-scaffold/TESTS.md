@@ -99,6 +99,16 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   `MESSAGES` de `test_messages_source_unique.py` —, sinon une homonymie déclarée avec sa raison
   (`HOMONYMES`, qui ne fait que baisser) ; deux fonctions au corps identique (empreinte d'AST,
   dès trois instructions) échouent (`COPIES_ADMISES` vide).
+- **Une requête qui dit une notion s'écrit une fois** (#3432) : `test_requetes_recopiees.py`
+  efface noms locaux et littéraux de chaque `select(Modele)…where(…)` d'`app/` ; une forme écrite
+  trois fois dans deux modules échoue — une fonction la porte, rangée avec son modèle ou son
+  utilitaire (`evolutions.fil_de`, `lots_rattaches.lien_compte_lot`, `comptes.comptes_ouverts`,
+  `config_site.lire_cles`…) —, sinon elle se déclare dans `REQUETES_ADMISES`, avec sa raison.
+- **Un nom que rien n'appelle se retire** (#3434) : `test_noms_morts.py` refuse un nom de module
+  d'`app/` référencé nulle part (ni `app/`, ni tests, ni scripts), et une FONCTION que seuls les
+  tests appellent — sa règle se branche là où elle est réécrite, ou se retire avec son test ;
+  une exception se déclare avec sa raison (`MORTS_ADMIS`, `LUS_PAR_LES_TESTS`), vérifiée dans
+  les deux sens.
 - Un contrôle front « une notion, une source » s'écrit sur `front/scripts/lib-source-unique.mjs`
   (cas zéro, témoin, exceptions déclarées) (#779).
 - Un test sauté sur le poste (`@besoin_weasyprint`) est NOMMÉ par le rejeu (#1734) : seule la

@@ -31,6 +31,11 @@ Venu de `CLAUDE.md` (#2709). Lancer : `cd front && npm run e2e`.
   Un « maintenant » lu côté Node passe par `maintenant()` (`e2e/horloge.ts`), jamais
   `Date.now()` ni `new Date()`. 🔒 Deux tranches de la CI rejouent la suite deux ans plus
   tard (`E2E_AVANCE_JOURS=730`, bureau seul).
+- **Une réponse simulée prend le type du client** (#3446) : `const LOT: MonLot = {…}`, le type
+  importé de `src/lib/api` (import de type seul, effacé à la collecte). Un champ que l'API
+  ajoute s'ajoute alors au témoin, sinon le test éprouve un écran qui n'existe pas (une
+  cellule vide passait pour un rendu). 🔒 `npm run check:e2e` (`e2e/tsconfig.json`, strict,
+  `/src/*` résolu pour les `import('/src/lib/…')` joués dans le navigateur).
 - Un écran authentifié se rend avec l'**API simulée** (`e2e/depot-fichier.spec.ts`,
   `e2e/ligne-pastilles.spec.ts`) ; le motif d'interception vise le chemin `/api/` du serveur
   seulement, sinon il attrape `/src/lib/api/…` (`standards/05` §13).

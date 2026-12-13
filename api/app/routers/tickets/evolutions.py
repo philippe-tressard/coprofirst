@@ -29,6 +29,7 @@ from .actualite import diffuser_actualite
 from app.utils.evolutions import (
     evolution_modifiable,
     exiger_saisie_valide,
+    fil_de,
     supprimer_evolution,
 )
 from app.utils.langue import langue_de_la_requete
@@ -92,11 +93,7 @@ def get_evolutions(
     #  C'est la règle des messages (`messages.py`), et celle de la recherche.
     if not ticket_visible(ticket, user):
         raise HTTPException(403, "Accès refusé")
-    evols = session.exec(
-        select(TicketEvolution)
-        .where(TicketEvolution.ticket_id == ticket_id)
-        .order_by(TicketEvolution.cree_le)
-    ).all()
+    evols = fil_de(session, ticket_id)
     #  La Suite d'une synthèse en brouillon ne se lit que du conseil (#1643).
     evols = evolutions_lisibles(session, ticket, evols, user)
     #  Sans les suites de qui ce lecteur a masqué (#2861) : l'affaire, elle, reste.
@@ -147,11 +144,7 @@ def update_evolution(
         evol.perimetre_cible = (
             json.dumps(body.perimetre_cible, ensure_ascii=False) if body.perimetre_cible else None
         )
-        fil = session.exec(
-            select(TicketEvolution)
-            .where(TicketEvolution.ticket_id == ticket_id)
-            .order_by(TicketEvolution.cree_le)
-        ).all()
+        fil = fil_de(session, ticket_id)
         #  ⚠️ L'entrée en base porte encore l'ancienne valeur dans `fil` : on la
         #  remplace par l'objet modifié, sinon on compare la correction à
         #  elle-même d'avant.
@@ -173,11 +166,7 @@ def update_evolution(
     session.add(evol)
     session.commit()
     session.refresh(evol)
-    fil = session.exec(
-        select(TicketEvolution)
-        .where(TicketEvolution.ticket_id == ticket_id)
-        .order_by(TicketEvolution.cree_le)
-    ).all()
+    fil = fil_de(session, ticket_id)
     lue = evol_read(
         evol,
         session,
