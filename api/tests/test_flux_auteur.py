@@ -136,13 +136,12 @@ def test_les_deux_fonctions_TOLERENT_vraiment_l_absence():
     élargir le contrôle sur la foi de son nom — soit précisément ce qu'on lui
     reproche (`standards/04` : vérifier le comportement, jamais l'artefact).
     """
-    from sqlmodel import Session, SQLModel
+    from sqlmodel import Session
 
     from app.database import engine
     from app.routers.flux.commun import auteur_nom
     from app.utils.copie_auteur import proprietaire
 
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         #  Un identifiant qui ne désigne personne — un compte supprimé depuis.
         assert auteur_nom(session, 999_999) is None or isinstance(auteur_nom(session, 999_999), str)

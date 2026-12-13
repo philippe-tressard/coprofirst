@@ -69,7 +69,8 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   (`PYTEST_GRAINE=<n>`). En `load`, les tests d'un même fichier se répartissent entre
   workers : rejouer un ordre demande la même graine ET le même nombre de workers. Chaque
   worker pose son schéma (`tests/aides_processus`), chaque fichier le trouve neuf
-  (`aides_purge.remettre_a_neuf`). Les schémas jetables portent heure et créateur ; la suite
+  (`aides_purge.remettre_a_neuf`), tables posées : aucun `create_all(engine)` dans un test ni une
+  fixture (#3442). Les schémas jetables portent heure et créateur ; la suite
   retire ceux d'un créateur mort ou de plus de 6 h (`dialecte.schemas_jetables_a_retirer`,
   #2399). Base injoignable : `SERVEUR_INJOIGNABLE`.
 - **Verrous** (#2279) : aucune transaction de la suite ne tient plus de verrous qu'un worker

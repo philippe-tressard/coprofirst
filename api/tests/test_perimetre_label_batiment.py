@@ -52,7 +52,7 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from sqlmodel import Session, SQLModel
+from sqlmodel import Session
 
 from app.database import engine
 from app.models.perimetre import Perimetre
@@ -67,7 +67,6 @@ from tests.aides_purge import monter_batiments, vider_patrimoine, vider_perimetr
 @pytest.fixture()
 def arbre_deux_batiments():
     """Deux bâtiments, chacun avec un « Toit » — le cas qui a produit le défaut."""
-    SQLModel.metadata.create_all(engine)
     suffixe = uuid.uuid4().hex[:6]
     codes = []
     with Session(engine) as session:
@@ -160,7 +159,6 @@ def arbre_du_ticket():
     espaces, et un nœud transverse (AFUL) qui en porte un — c'est la combinaison
     qui produisait les deux défauts à la fois.
     """
-    SQLModel.metadata.create_all(engine)
     suffixe = uuid.uuid4().hex[:6]
     with Session(engine) as session:
         #  Par VAGUES : `perimetre` s'auto-référence, un DELETE global viole la

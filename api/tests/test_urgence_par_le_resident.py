@@ -45,7 +45,7 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from sqlmodel import Session, SQLModel
+from sqlmodel import Session
 
 from app.database import engine
 from app.models.core import RoleUtilisateur, Ticket, Utilisateur
@@ -58,7 +58,6 @@ from tests.aides_affaire import CorpsOptions
 
 @pytest.fixture()
 def ticket() -> Ticket:
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         auteur = compte(
             session,

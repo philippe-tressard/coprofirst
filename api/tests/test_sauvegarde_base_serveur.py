@@ -18,7 +18,7 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
 from app.config import get_settings
 from app.database import engine
@@ -33,7 +33,6 @@ LIB_HORS_SITE = RACINE / "scripts" / "lib" / "lib-export-hors-site.sh"
 
 @pytest.fixture
 def sauvegarde(tmp_path, monkeypatch):
-    SQLModel.metadata.create_all(engine)
     #  Le dossier se lit par le contexte (`contexte.dossier_des_sauvegardes`, #2053).
     monkeypatch.setattr(get_settings(), "backup_dir", str(tmp_path))
     monkeypatch.setattr(horloge, "maintenant", lambda: datetime(2026, 10, 9, 1, 0, 0))

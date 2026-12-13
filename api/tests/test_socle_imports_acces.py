@@ -35,7 +35,7 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from sqlmodel import Session, SQLModel
+from sqlmodel import Session
 
 from app.database import engine
 from app.models.copropriete import Lot
@@ -70,7 +70,6 @@ CHAINES = [
 @pytest.fixture()
 def deux_comptes():
     """Un propriétaire et un locataire, réels — les clés étrangères sont actives."""
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         proprio = compte(session, prefixe="proprio", prenom="P", nom="PROPRIO")
         locataire = compte(session, prefixe="loc", prenom="L", nom="LOCATAIRE")

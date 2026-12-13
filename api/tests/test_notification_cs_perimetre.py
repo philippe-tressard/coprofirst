@@ -20,7 +20,7 @@ c'est la seule preuve disponible tant qu'une annonce n'a pas été publiée.
 """
 
 import pytest
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
 from app.models.core import (
     Batiment,
@@ -61,7 +61,6 @@ def _vider(session: Session) -> None:
 @pytest.fixture()
 def conseil() -> dict:
     """Quatre bâtiments, un membre du CS par bâtiment, plus un gestionnaire de site."""
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         _vider(session)
         copro = Copropriete(nom="Test", adresse="1 rue Test")

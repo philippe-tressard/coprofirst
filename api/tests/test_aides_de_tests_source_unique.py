@@ -135,6 +135,16 @@ MOTIFS = (
         "la fixture `session` (conftest), ou `with Session(moteur_de_test()) as s:`",
     ),
     Motif(
+        "tables reposées sur la base du processus",
+        #  Chaque fichier trouve la base du processus neuve, toutes les tables posées
+        #  (`conftest._base_du_processus_neuve`, `aides_purge.remettre_a_neuf`) : 58
+        #  `create_all(engine)` resondaient le catalogue à chaque test, pour 589
+        #  fonctions de test (#3442).
+        re.compile(r"\bcreate_all\(\s*engine\b"),
+        None,
+        "rien : la base du processus a déjà ses tables (`conftest._base_du_processus_neuve`)",
+    ),
+    Motif(
         "portée des scripts shell",
         re.compile(r"glob\(\s*[\"'][^\"']*\*\.sh[\"']"),
         "conftest.py",
@@ -258,6 +268,7 @@ def test_le_controle_sait_REFUSER():
             "for ligne in session.exec(select(Copropriete)).all():\n    session.delete(ligne)\n"
         ),
         "session de test jamais fermée": "session = Session(moteur_de_test())",
+        "tables reposées sur la base du processus": "SQLModel.metadata.create_all(engine)",
         "portée des scripts shell": 'racine.rglob("*.sh")',
         "portée des consignes lue sur le disque": '(_RACINE / ".claude" / "skills").rglob("*.md")',
         "portée de git lue à la main": 'subprocess.run(["git", "ls-files", "-z"], cwd=RACINE)',

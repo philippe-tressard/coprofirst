@@ -30,7 +30,7 @@ import json
 import uuid
 
 import pytest
-from sqlmodel import Session, SQLModel
+from sqlmodel import Session
 
 from app.database import engine
 from app.models.annonce_hall import AnnonceHall
@@ -49,7 +49,6 @@ def scene(batiments):
     """
     from app.utils.perimetres import perimetre_du_batiment
 
-    SQLModel.metadata.create_all(engine)
     noeud = perimetre_du_batiment(batiments[0])
     assert noeud is not None, "l'arbre ne connaît pas ce bâtiment — fixture cassée"
 

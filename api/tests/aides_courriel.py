@@ -29,7 +29,7 @@ from datetime import datetime
 
 import pytest
 from PIL import Image
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
 from app.database import engine
 from app.models.core import (
@@ -78,7 +78,6 @@ def _entetes_reponse(jeton: str, *, de: str = "gestion@syndic.test") -> dict:
 
 @pytest.fixture()
 def scene():
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         syndic = compte(
             session,

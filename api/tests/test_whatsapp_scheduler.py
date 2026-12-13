@@ -24,7 +24,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
 from app.database import engine
 from app.models.core import ConfigSite, WhatsAppLog, WhatsAppScheduled
@@ -88,7 +88,6 @@ def planifie(monkeypatch):
 
     Rend une liste qui collecte les alertes e-mail : aucune ne part réellement.
     """
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         for modele in (WhatsAppLog, WhatsAppScheduled):
             for ligne in session.exec(select(modele)).all():

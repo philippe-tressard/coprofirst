@@ -26,10 +26,9 @@ import json
 
 import pytest
 from fastapi import HTTPException
-from sqlmodel import SQLModel, select
+from sqlmodel import select
 
 from app import contexte
-from app.database import engine
 from app.models.copropriete import Batiment, Copropriete, Lot
 from app.models.core import ConfigSite, UserLot, Utilisateur
 from app.models.perimetre import Perimetre
@@ -64,7 +63,6 @@ def arbre_dessai():
     chargé ferait passer — ou échouer — le suivant pour une raison qui ne le
     concerne pas.
     """
-    SQLModel.metadata.create_all(engine)
     invalider_cache()
     with contexte.nouvelle_session() as s:
         copro = Copropriete(nom="Essai", adresse="1 rue de l'Essai")

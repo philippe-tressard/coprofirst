@@ -124,14 +124,13 @@ def session():
 @pytest.fixture()
 def batiments() -> list[int]:
     """Arbre semé sur quatre bâtiments réels. Renvoie leurs identifiants."""
-    from sqlmodel import Session, SQLModel, select
+    from sqlmodel import Session, select
 
     from app.database import engine
     from app.models.core import Batiment, Copropriete
     from app.seed.patrimoine import poser_arborescence
     from app.utils import perimetres as P
 
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         vider_patrimoine(session)
         copro = Copropriete(nom="Test", adresse="1 rue Test")
@@ -216,12 +215,11 @@ def arbre_vide():
     copropriété qui n'a ni AFUL, ni quatre bâtiments. Tout ce qui lit l'arbre doit
     donc se comporter correctement quand il est vide.
     """
-    from sqlmodel import Session, SQLModel
+    from sqlmodel import Session
 
     from app.database import engine
     from app.utils import perimetres as P
 
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         vider_patrimoine(session)
     P.invalider_cache()
@@ -370,14 +368,13 @@ def utilisateur():
     """
     import uuid
 
-    from sqlmodel import Session, SQLModel, select
+    from sqlmodel import Session, select
 
     from app.auth.jwt import hash_password
     from app.database import engine
     from app.models.core import PasswordResetToken, RefreshToken, RoleUtilisateur, Utilisateur
     from tests.aides_purge import purger_ligne
 
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         u = Utilisateur(
             email=f"reinit-{uuid.uuid4().hex[:8]}@exemple.test",
