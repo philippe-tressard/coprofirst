@@ -28,6 +28,8 @@ RETARD=$(git rev-list --count "HEAD..origin/$BRANCHE" 2>/dev/null)
 #  disparaît alors, et il n'y a rien à rattraper. On distingue donc les trois
 #  états — présente, absente, indéterminable — au lieu de lire une mesure vide
 #  comme un INCONNU.
+#  La condition « sans apport » est la même que celle de `.githooks/pre-commit` :
+#  🔒 api/tests/test_jumeaux_poste.py les compare (#3469).
 if git rev-parse --verify --quiet "origin/$BRANCHE" >/dev/null 2>&1; then AMONT=present
 elif git rev-parse --verify --quiet origin/main >/dev/null 2>&1; then AMONT=absent
 else AMONT=inconnu; fi
