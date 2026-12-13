@@ -27,6 +27,7 @@ from app.schemas import TicketRead
 #  alias qui délègue au helper partagé masque son origine (socle 02 §6).
 from app.utils.perimetres import parse_json_perimetres, parse_perimetres
 from app.utils.noms import nom_auteur
+from app.utils.badges_fil import LIBELLES_BADGE_FIL
 from app.utils.categories_ticket import libelle_categorie, ticket_urgent
 from app.utils.fichiers import est_image
 from app.utils.echeance_affaire import echeance
@@ -173,11 +174,11 @@ def badges_ticket(ticket) -> list[str]:
     jusqu'ici la catégorie « urgence », qui n'existe plus (migration 0177).
     """
     #  Le LIBELLÉ, jamais la valeur de l'énumération : le fil affichait
-    #  `acces_accueil` (#1310). `badgeClass` compare en minuscules, « Panne » y
+    #  `acces_accueil` (#1310). `badges_fil.teinte_badge` compare en minuscules, « Panne » y
     #  garde sa teinte. 🔒 `test_flux_badges_categorie.py`.
     badges = [f"#{ticket.numero}", libelle_categorie(ticket.categorie)]
     if ticket_urgent(ticket):
-        badges.append("urgent")
+        badges.append(LIBELLES_BADGE_FIL["urgent"])
     return badges
 
 
@@ -231,10 +232,10 @@ def badges_marqueurs(obj) -> list[str]:
     """
     marqueurs = []
     if getattr(obj, "epingle", False):
-        marqueurs.append("📌 Épinglé")
+        marqueurs.append(LIBELLES_BADGE_FIL["epingle"])
     #  Une affaire « Actualité » (#1091) dit l'urgence par sa priorité.
     if getattr(obj, "urgente", False) or getattr(obj, "priorite", None) == "haute":
-        marqueurs.append("🔴 Urgent")
+        marqueurs.append(LIBELLES_BADGE_FIL["urgente"])
     #  Confidentiel (#347) : celui qui voit la carte fait partie du périmètre —
     #  le badge lui dit que les autres bâtiments, eux, ne la voient pas. Sans
     #  lui, rien ne distingue à l'écran une actualité restreinte d'une autre, et
@@ -242,7 +243,7 @@ def badges_marqueurs(obj) -> list[str]:
     #  L'Accès « réservé au périmètre » s'appelle `reserve_perimetre` sur une
     #  affaire (#1091) — `confidentiel` y désigne autre chose (#710).
     if getattr(obj, "reserve_perimetre", False):
-        marqueurs.append("🔒 Confidentiel")
+        marqueurs.append(LIBELLES_BADGE_FIL["confidentiel"])
     return marqueurs
 
 
