@@ -2596,6 +2596,10 @@
     "avertissement": {
       "fr": "Le périmètre est choisi mais pas réservé : toute la copropriété la lira.",
       "en": "The scope is chosen but not reserved: the whole co-owned building will read it."
+    },
+    "periode_derniers_jours": {
+      "fr": "{jours} derniers jours",
+      "en": "last {jours} days"
     }
   }
 }

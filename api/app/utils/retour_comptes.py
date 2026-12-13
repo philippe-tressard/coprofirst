@@ -48,6 +48,7 @@ from app.utils.comptes import valide_le
 from app.utils.noms import nom_affiche
 from app.utils.pourcentages import part_en_pourcent
 from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.messages_api import formuler
 from app.utils.roles_libelles import libelle_statut
 
 #: Les seuils de dormance, en jours, du plus court au plus long.
@@ -133,7 +134,12 @@ def _dormants(
     return sorted(lignes, key=lambda d: (-d["jours"], d["nom"]))
 
 
-def _arrivants(session: Session, mesures: list[Utilisateur], maintenant: datetime) -> dict:
+def _arrivants(
+    session: Session,
+    mesures: list[Utilisateur],
+    maintenant: datetime,
+    langue: str = LANGUE_PAR_DEFAUT,
+) -> dict:
     debut = maintenant - timedelta(days=PERIODE_ARRIVANTS_JOURS)
     fenetre = timedelta(days=FENETRE_RETOUR_JOURS)
     arrivants = {c.id: v for c in mesures if (v := valide_le(c)) and v >= debut}
@@ -155,7 +161,9 @@ def _arrivants(session: Session, mesures: list[Utilisateur], maintenant: datetim
             attente += 1
     connus = revenus + jamais
     return {
-        "periode": f"{PERIODE_ARRIVANTS_JOURS} derniers jours",
+        "periode": formuler(
+            "{jours} derniers jours", langue, "lectures", jours=PERIODE_ARRIVANTS_JOURS
+        ),
         "fenetre_jours": FENETRE_RETOUR_JOURS,
         "valides": len(arrivants),
         "revenus": revenus,
@@ -178,5 +186,5 @@ def retour_comptes(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> dict:
             for s in SEUILS_DORMANCE
         ],
         "liste_dormants": liste,
-        "arrivants": _arrivants(session, mesures, horloge.maintenant()),
+        "arrivants": _arrivants(session, mesures, horloge.maintenant(), langue),
     }

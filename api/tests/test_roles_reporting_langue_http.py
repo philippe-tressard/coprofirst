@@ -44,6 +44,7 @@ def test_qui_vient_se_lit_dans_la_langue_du_lecteur(moteur, langue):
     }
     assert (adoption["global"]["libelle"], adoption["periode"]) == attendu[langue]
     assert {d["type"] for d in d["retour"]["liste_dormants"]} <= statuts
+    assert d["retour"]["arrivants"]["periode"] == attendu[langue][1]
 
 
 def test_les_libelles_anglais_des_roles_et_statuts_sont_distincts():
