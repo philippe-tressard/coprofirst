@@ -106,18 +106,13 @@ def _lu(user) -> _Lu:
     try:
         from sqlmodel import select
 
-        from app.models.copropriete import Lot
-        from app.models.core import UserLot
         from app.models.perimetre import LotPerimetre, Perimetre, RelationLotPerimetre
 
         from app.utils.designation_lot import est_annexe
+        from app.utils.lots_rattaches import lots_du_compte
 
         with contexte.nouvelle_session() as session:
-            lots = session.exec(
-                select(Lot)
-                .join(UserLot, UserLot.lot_id == Lot.id)
-                .where(UserLot.user_id == user_id, UserLot.actif == True)  # noqa: E712
-            ).all()
+            lots = lots_du_compte(session, user_id)
             #  🔴 Une ANNEXE — cave ou place — n'apporte pas son bâtiment (#2212,
             #  spec `lots-et-perimetres.md` §5–6) : on la rejoint par une
             #  circulation, on n'y vit pas, et le hall, le toit et les actualités
