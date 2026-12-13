@@ -371,11 +371,12 @@ async def envoyer_avis(session: Optional[Session], synthese_id: int) -> bool:
         avis = await run_in_threadpool(_preparer_avis, session, synthese_id)
         if avis is None:
             return False
-        destinataires, contexte_courriel = avis
+        destinataires, lu = avis
+        ctx = contexte_avis_synthese(**lu)
         await send_email_group(
             code="synthese_a_valider",
             to_recipients=destinataires,
-            context=contexte_courriel,
+            context=ctx,
             session=session,
         )
         return True
@@ -385,13 +386,10 @@ async def envoyer_avis(session: Optional[Session], synthese_id: int) -> bool:
 
 
 def _preparer_avis(session: Session, synthese_id: int):
-    """`(destinataires, contexte)` de l'avis, marqué envoyé et commité ; `None` s'il n'y a
-    rien à envoyer (déjà parti, affaire disparue, personne à aviser)."""
+    """`(destinataires, ce que l'avis dit)`, l'avis marqué envoyé et commité ; `None` s'il
+    n'y a rien à envoyer (déjà parti, affaire disparue, personne à aviser)."""
     from app.utils.config_site import config_site
-    from app.utils.email.langue_envoi import selon_langue
-    from app.utils.messages_api import texte
     from app.utils.destinataires import gestionnaire_puis_cs
-    from app.utils.liens import adresse_du_site, nom_site
 
     synthese = session.get(SyntheseAffaire, synthese_id)
     if synthese is None or synthese.mail_envoye_le is not None:
@@ -403,15 +401,29 @@ def _preparer_avis(session: Session, synthese_id: int):
     session.commit()
     if ticket is None or not destinataires:
         return None
-    cfg = config_site(session, "site_nom")
     return destinataires, {
         "ticket": {"id": ticket.id, "numero": ticket.numero, "titre": ticket.titre},
+        "statut": valeur(ticket.statut),
+        "vide": not synthese.synthese,
+        "evolution_id": synthese.evolution_id,
+        "site_nom": config_site(session, "site_nom").get("site_nom"),
+    }
+
+
+def contexte_avis_synthese(
+    *, ticket: dict, statut: str, vide: bool, evolution_id: Optional[int], site_nom
+) -> dict:
+    """Le contexte du courriel `synthese_a_valider`, des valeurs déjà lues — sans base."""
+    from app.utils.email.langue_envoi import selon_langue
+    from app.utils.liens import adresse_du_site, nom_site
+    from app.utils.messages_api import texte
+
+    return {
+        "ticket": ticket,
         #  Dans la langue du courriel, calculée au rendu (#3322).
-        "issue": selon_langue(
-            texte, ISSUES_SYNTHESE.get(valeur(ticket.statut), ISSUES_SYNTHESE["annulé"])
-        ),
-        "synthese": {"vide": not synthese.synthese, "evolution_id": synthese.evolution_id},
-        "residence": {"nom": nom_site(cfg.get("site_nom"))},
+        "issue": selon_langue(texte, ISSUES_SYNTHESE.get(statut, ISSUES_SYNTHESE["annulé"])),
+        "synthese": {"vide": vide, "evolution_id": evolution_id},
+        "residence": {"nom": nom_site(site_nom)},
         "app": {"url": adresse_du_site()},
     }
 

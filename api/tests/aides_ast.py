@@ -70,7 +70,12 @@ def corps_avec_delegations(chemin: Path, nom: str, *, profondeur: int = 2) -> st
     C'est ce qu'il faut pour voir à travers une factorisation d'un cran — celle
     qui vient d'avoir lieu — sans embarquer la moitié du module.
     """
-    source = chemin.read_text(encoding="utf-8")
+    corps_de(chemin, nom)  # lève si la cible a disparu — le cas zéro de l'aide
+    return delegations_du_source(chemin.read_text(encoding="utf-8"), nom, profondeur=profondeur)
+
+
+def delegations_du_source(source: str, nom: str, *, profondeur: int = 2) -> str:
+    """`corps_avec_delegations` sur un source déjà lu — vide si `nom` n'y est pas."""
     connues = _fonctions(source)
     vues: set[str] = set()
     morceaux: list[str] = []
@@ -87,7 +92,6 @@ def corps_avec_delegations(chemin: Path, nom: str, *, profondeur: int = 2) -> st
                 if cible := cible_deleguee(n):
                     descendre(cible, reste - 1)
 
-    corps_de(chemin, nom)  # lève si la cible a disparu — le cas zéro de l'aide
     descendre(nom, profondeur)
     return "\n".join(morceaux)
 

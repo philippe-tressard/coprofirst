@@ -11,8 +11,6 @@ from __future__ import annotations
 
 import asyncio
 
-import pytest
-
 from sqlmodel import select
 
 from app.models.core import ConfigSite, ModeleEmail
@@ -21,8 +19,6 @@ from tests.aides_doubles import faux_smtp  # noqa: F401 — fixture importée pa
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 from tests.aides_base import compte
 from tests.aides_boucle import exiger_aucune, jouer_hors_boucle, sql_sur_la_boucle
-
-pytestmark = pytest.mark.avec_base
 
 
 def _courriel_pret(session, code: str = "compte_active") -> None:
