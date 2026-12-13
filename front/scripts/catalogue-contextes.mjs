@@ -6,6 +6,12 @@
  * n'emploie plus la sienne, et un contexte traduit comme la clé nue (il ne servirait à rien).
  */
 export const CLES_A_CONTEXTE = {
+	'en cours|envoi': {
+		raison:
+			'un envoi WhatsApp en cours d’exécution : « Running » ; une affaire « En cours », ' +
+			'« In progress » ; des constats en cours, « ongoing » (#3333, tranché le 13/12/2026)',
+		fichiers: ['lib/components/HistoriqueEnvoisWhatsApp.svelte'],
+	},
 	'Fournisseur|ia': {
 		raison:
 			'le fournisseur d’un assistant IA se dit « Provider » ; celui d’un compteur (énergie, ' +
