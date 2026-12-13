@@ -144,7 +144,10 @@ def test_la_tv_recoit_ce_que_recoit_le_telephone_du_meme_compte(moteur, role):
     if role is RoleUtilisateur.résident:
         assert "Confidentielle du voisin" not in titres
     assert [n["titre"] for n in tv.get("/notifications").json()] == ["Coupure d'eau jeudi"]
-    assert {len(tv.get(c).json()) for c in ("/sondages", "/idees", "/annonces")} == {1}
+    for chemin in ("/sondages", "/idees", "/annonces"):
+        lu = tv.get(chemin)
+        assert lu.status_code == 200, (chemin, lu.text)
+        assert len(lu.json()) == 1, chemin
 
 
 def test_les_fichiers_suivent_la_regle_du_porteur(moteur):
