@@ -23,6 +23,7 @@ from typing import Iterable, Optional
 from pydantic import BaseModel
 
 from app.utils.lecture import lire_objet
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.libelles_lot import nom_du_lot
 
 
@@ -69,7 +70,7 @@ class TableauCharges(BaseModel):
     non_appelees: list[LigneDeCle] = []
 
 
-def tableau_des_charges(lots: Iterable) -> TableauCharges:
+def tableau_des_charges(lots: Iterable, langue: str = LANGUE_PAR_DEFAUT) -> TableauCharges:
     """Le tableau croisé de mes lots, dans l'ordre des clés que la lecture rend.
 
     `lots` : des lectures de lot (`LotRead`) — `id`, `numero`, `nature`, `type`,
@@ -90,7 +91,7 @@ def tableau_des_charges(lots: Iterable) -> TableauCharges:
             ligne.total += part.numerateur
     toutes = list(lignes.values())
     return TableauCharges(
-        colonnes=[ColonneDeLot(lot_id=lot.id, nom=nom_du_lot(lot)) for lot in avec_parts],
+        colonnes=[ColonneDeLot(lot_id=lot.id, nom=nom_du_lot(lot, langue)) for lot in avec_parts],
         lignes=[x for x in toutes if x.appelee],
         non_appelees=[x for x in toutes if not x.appelee],
     )
