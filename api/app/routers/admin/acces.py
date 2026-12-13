@@ -363,6 +363,7 @@ def supprimer_user_lot(
 def audit_reclassement_tickets(
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Les tickets dont la catégorie pourrait être plus juste — PROPOSITION SEULE.
 
@@ -398,6 +399,7 @@ def audit_reclassement_tickets(
     from app.utils.categories_ticket import libelle_categorie
     from app.utils.reclassement_tickets import proposer
 
+    langue = langue_de_la_requete(request)
     propositions = []
     total = 0
     for tk in session.exec(select(Ticket).order_by(Ticket.cree_le.desc())).all():
@@ -414,9 +416,9 @@ def audit_reclassement_tickets(
                 "titre": tk.titre,
                 "statut": str(valeur(tk.statut)),
                 "actuelle": actuelle,
-                "actuelle_libelle": libelle_categorie(actuelle),
+                "actuelle_libelle": libelle_categorie(actuelle, langue),
                 "proposee": categorie,
-                "proposee_libelle": libelle_categorie(categorie),
+                "proposee_libelle": libelle_categorie(categorie, langue),
                 "confiance": confiance,
                 #  Le mot qui a déclenché la règle : sans lui, on valide à l'aveugle.
                 #  C'est la différence entre « fais-moi confiance » et « voilà pourquoi ».
