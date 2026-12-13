@@ -238,7 +238,7 @@ if [ "${1:-}" = "--selftest" ]; then
   s "ci.yml hors compte (exception)"   "3232 .github/workflows/ci.yml"    ""
   s "plafond déclaré hors compte"      "673 .claude/skills/ux-patterns/ARBITRAGES.md" ""
   j() { r=$(printf '%s' "$2" | juger_satures "$3"); c=$?
-        if [ "$c" = "$4" ] && printf '%s' "$r" | grep -qF "$5"; then echo "PASS  $1"
+        if [ "$c" = "$4" ] && grep -qF -- "$5" <<<"$r"; then echo "PASS  $1"
         else echo "FAIL  $1  code=$c sortie=[$r]"; st=1; fi; }
   deux=$'  front/a.svelte : 481 lignes\n  api/b.py : 499 lignes'
   j "au plafond pile : vert"           "$deux" 2 0 "au plafond"
