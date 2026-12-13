@@ -32,6 +32,7 @@ from app.routers.tickets.historique_courriel import (
 from app.seed.emails.tickets import MODELES
 from app.utils import horloge
 from app.utils.email import _contexte_rendu, composer_email
+from app.utils.email.langue_envoi import resoudre
 from tests.aides_base import compte
 
 
@@ -107,7 +108,8 @@ def test_les_liees_se_rangent_par_creation_de_l_affaire_et_la_secrete_n_en_est_p
 
 def test_l_historique_trace_le_lien_et_chaque_liee_porte_le_sien(session):
     cs, principale, ancienne, recente, _s = _monde(session)
-    ctx = contexte_ticket_syndic(principale, cs, session, pieces_jointes=[])
+    #  Le contexte tel qu'il se rend en français : ses libellés se calculent au rendu (#3322).
+    ctx = resoudre(contexte_ticket_syndic(principale, cs, session, pieces_jointes=[]), "fr")
 
     traces = [h["label"] for h in ctx["historique"] if h["label"].startswith("Liée à")]
     assert traces == [
@@ -169,7 +171,9 @@ def test_historique_courriel_les_liees_montrables_et_l_ordre_des_lignes(session)
         auteur_id=principale.auteur_id,
         cree_le=horloge.maintenant() - timedelta(hours=12),
     )
-    labels = [h["label"] for h in lignes_historique(principale, [evolution], liees)]
+    #  Les libellés se calculent au rendu, dans la langue du courriel (#3322).
+    lignes = resoudre(lignes_historique(principale, [evolution], liees), "fr")
+    labels = [h["label"] for h in lignes]
     assert labels[0] == "Création du ticket"
     assert labels[1].startswith("Liée à") and recente.titre in labels[1]
     assert labels[2].startswith("Commentaire")
