@@ -28,7 +28,12 @@
 #  Passé à SSH comme une seule chaîne : ses guillemets arrivent intacts (des mots
 #  séparés perdraient ceux de `pg_is_in_recovery()`, que le shell distant lirait).
 #  → primaire | replique_ok | replique_ko | absente | illisible
-ROLE_BASE_SH='present=$(docker ps --format "{{.Names}}" 2>/dev/null | grep -cx hostachy_postgres)
+#  🔴 Un `docker ps` qui ÉCHOUE n'a rien lu : `illisible`, jamais `absente` (#3463).
+#  Compté par un tube direct, il rendait 0, donc « absente » — et au retour arrière
+#  de la bascule, un pair dont l'isolement avait échoué AVEC sa relecture passait
+#  pour isolé : `decider_base_au_rollback true absente` relançait le primaire local.
+ROLE_BASE_SH='noms=$(docker ps --format "{{.Names}}" 2>/dev/null) || { echo illisible; exit 0; }
+present=$(printf "%s\n" "$noms" | grep -cx hostachy_postgres)
 if [ "$present" != 1 ]; then echo absente; exit 0; fi
 q() { docker exec hostachy_postgres psql -U coprofirst -d coprofirst -Atqc "$1" 2>/dev/null; }
 case "$(q "select pg_is_in_recovery()")" in
@@ -231,7 +236,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     r() {  # $1 libellé · $2 attendu · $3 noms de docker ps · $4 recovery · $5 récepteur
         local got
         got=$(DOCKER_PS="$3" REC="$4" RECEP="$5" bash -c '
-            docker() { case "$1" in ps) printf "%b" "$DOCKER_PS" ;;
+            docker() { case "$1" in ps) [ "$DOCKER_PS" = ECHEC ] && return 1; printf "%b" "$DOCKER_PS" ;;
                                     exec) case "$*" in *recovery*) echo "$REC" ;; *receiver*) echo "$RECEP" ;; esac ;; esac; }
             '"$ROLE_BASE_SH")
         [ "$got" = "$2" ] && echo "PASS  $1 → $got" || { echo "FAIL  $1  attendu=$2 obtenu=$got"; st=1; }
@@ -241,6 +246,9 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     r "réplique qui ne reçoit plus"  replique_ko "hostachy_postgres" t ""
     r "pas de conteneur"             absente     "hostachy_api"      f ""
     r "psql muet → illisible"        illisible   "hostachy_postgres" "" ""
+    #  #3463 : un `docker ps` qui échoue n'a rien lu — « absente » aurait relancé
+    #  un primaire au retour arrière (`decider_base_au_rollback true absente`).
+    r "docker ps en échec → illisible, jamais absente" illisible ECHEC "" ""
     echo "== la requête passe par l'entrée de psql, guillemets intacts =="
     docker() { cat; }
     got=$(pgq_local "select pg_wal_lsn_diff(pg_current_wal_lsn(), '0/0')")
