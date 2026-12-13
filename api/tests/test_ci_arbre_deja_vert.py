@@ -61,7 +61,13 @@ def test_arbre_cherche_exactement_les_jobs_qui_le_guettent():
     assert sorted(cherches.group(1).split()) == _guettes(jobs)
     assert sorted(k for k in arbre["outputs"] if k != "arbre") == _guettes(jobs)
     #  `issues: write` : l'alerte d'échec de son dernier pas (#2988).
-    assert arbre["permissions"] == {"contents": "read", "actions": "read", "issues": "write"}
+    #  `pull-requests: read` : la base d'une PR déjà fusionnée, au push de `main` (#3464).
+    assert arbre["permissions"] == {
+        "contents": "read",
+        "actions": "read",
+        "issues": "write",
+        "pull-requests": "read",
+    }
     assert "if" not in arbre, "le job arbre tourne toujours"
 
 

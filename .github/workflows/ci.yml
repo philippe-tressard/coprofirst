@@ -62,9 +62,13 @@ permissions:
 
 jobs:
   # ── Un arbre déjà jugé vert ne se rejoue pas (#2632, 11/11/2026) ─────────
-  #  Le même arbre était jugé trois fois, ~20 min chacune : PR du lot vers
-  #  `dev`, PR `dev → main` (le squash donne l'arbre que la PR du lot a jugé),
-  #  push de `main`. Chaque job requis dépose à son succès une marque
+  #  Le même arbre était jugé deux fois, ~20 min chacune : la PR `dev → main`,
+  #  puis le push de `main`, qui porte l'arbre qu'elle vient de juger — c'est lui
+  #  qui saute (la base de la PR fusionnée se lit dans les PR du commit, #3464 :
+  #  avant, aucun job n'était sauté). La PR `dev → main` ne saute rien : le commit
+  #  de version (#2631) change l'arbre que la PR du lot avait jugé. Une mesure
+  #  hebdomadaire refuse un mécanisme qui ne saute plus rien (`plafonds-jobs.yml`,
+  #  `scripts/ci/sauts_arbre.py`). Chaque job requis dépose à son succès une marque
   #  `arbre-vert-<job>-<arbre>` (un artefact : le cache d'Actions est cloisonné
   #  par branche, la PR `dev → main` ne lirait pas celui de la PR du lot) ; ce
   #  job les cherche, et un job dont l'arbre est déjà vert est SAUTÉ — GitHub
@@ -82,6 +86,7 @@ jobs:
       issues: write  # l'alerte d'échec ouvre un ticket (#2988)
       contents: read
       actions: read
+      pull-requests: read  # la base d'une PR déjà fusionnée (#3464)
     outputs:
       arbre: ${{ steps.marques.outputs.arbre }}
       lint-backend: ${{ steps.marques.outputs['lint-backend'] }}
@@ -662,6 +667,7 @@ jobs:
           python scripts/ci/codeql_nouvelles_alertes.py --selftest
           python scripts/ci/plafonds_jobs.py --selftest
           python scripts/ci/arbre_deja_vert.py --selftest
+          python scripts/ci/sauts_arbre.py --selftest
           bash scripts/ci/apt-ci.sh --selftest
           # L'alerte d'échec (#2988) : décision et envoi, gh simulé.
           python scripts/ci/signaler_echec_ci.py --selftest
