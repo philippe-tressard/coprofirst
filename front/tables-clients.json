@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.24.0",
+  "version": "1.25.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
