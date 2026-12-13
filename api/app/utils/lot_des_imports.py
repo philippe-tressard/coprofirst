@@ -98,6 +98,21 @@ def _par_adresse(session: Session) -> Callable[[object], int | None]:
     return trouver
 
 
+def imports_situes(session: Session) -> list[LotImport]:
+    """Les lignes du fichier des lots que l'import a rattachées à un lot (#3432)."""
+    return list(session.exec(select(LotImport).where(LotImport.lot_id != None)).all())  # noqa: E711
+
+
+def nom_du_fichier_par_lot(session: Session) -> dict[int, str]:
+    """Le nom du copropriétaire de chaque lot, tel que le fichier des lots l'écrit — la
+    première ligne qui en donne un (#3432). Ce nom ne regarde que le conseil syndical."""
+    noms: dict[int, str] = {}
+    for li in imports_situes(session):
+        if li.nom_coproprietaire:
+            noms.setdefault(li.lot_id, li.nom_coproprietaire)
+    return noms
+
+
 def lots_du_nom(session: Session) -> Callable[[str | None], set[int]]:
     """Un nom → TOUS les lots du copropriétaire qu'il désigne au fichier des lots.
 
@@ -110,7 +125,7 @@ def lots_du_nom(session: Session) -> Callable[[str | None], set[int]]:
     mots_de: dict[str, set[str]] = {}
     famille_de: dict[str, str] = {}
     nom_de: dict[str, str] = {}
-    for li in session.exec(select(LotImport).where(LotImport.lot_id != None)).all():  # noqa: E711
+    for li in imports_situes(session):
         copro = li.no_coproprietaire or li.nom_coproprietaire
         if not copro:
             continue

@@ -50,6 +50,7 @@ from app.utils.gestes_roles import (
 )
 from app.utils.roles_du_statut import changer_statut
 from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.comptes import comptes_ouverts
 
 router = APIRouter()
 
@@ -192,12 +193,7 @@ def _exiger_un_autre_titulaire(
     nom = valeur(role)
     if nom not in ROLES_JAMAIS_VACANTS:
         return
-    autres = session.exec(
-        select(Utilisateur).where(
-            Utilisateur.actif == True,  # noqa: E712
-            Utilisateur.id != cible.id,
-        )
-    ).all()
+    autres = comptes_ouverts(session, sauf=cible.id)
     if not any(u.has_role(nom) for u in autres):
         raise HTTPException(
             400,

@@ -30,6 +30,8 @@ from app.utils.rapprochement_noms import (
     _split_name_candidates,
     _user_keys,
 )
+from app.utils.lots_rattaches import lien_compte_lot
+from app.utils.lots_rattaches import liens_actifs_de
 
 
 def _statut_to_type_lien(statut) -> str:
@@ -50,16 +52,10 @@ def rattacher_lot_unique(imp, session: Session) -> bool:
     🔴 Écrite quatre fois, avec deux comportements. Elle décide qui verra ce lot.
     Le pourquoi : `tests/test_rattachement_lot_unique.py`.
     """
-    from app.models.core import UserLot
 
     if not imp.user_proprietaire_id or imp.lot_id:
         return False
-    lots = session.exec(
-        select(UserLot).where(
-            UserLot.user_id == imp.user_proprietaire_id,
-            UserLot.actif == True,  # noqa: E712
-        )
-    ).all()
+    lots = liens_actifs_de(session, imp.user_proprietaire_id)
     if len(lots) != 1:
         return False
     imp.lot_id = lots[0].lot_id
@@ -247,9 +243,7 @@ def _auto_match_lots(user, session: Session) -> int:
         # Vérifier d'abord si le UserLot existe réellement en base
         # (utilisateurs_json peut contenir l'user_id sans UserLot correspondant
         #  si supprimer_user_lot a été appelé avant le fix du nettoyage json).
-        existing_ul = session.exec(
-            select(UserLot).where(UserLot.user_id == user.id, UserLot.lot_id == imp.lot_id)
-        ).first()
+        existing_ul = lien_compte_lot(session, user.id, imp.lot_id)
         if existing_ul:
             continue  # déjà lié correctement
         # Créer le UserLot manquant

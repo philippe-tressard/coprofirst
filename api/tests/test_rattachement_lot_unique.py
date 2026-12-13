@@ -56,8 +56,11 @@ _APP = Path(__file__).resolve().parents[1] / "app"
 #: puis deux, et il ne dit plus rien. Le motif vise donc ce qui appartient à
 #: CETTE règle et à elle seule — `user_proprietaire_id`, le champ d'un
 #: `LotImport`. Aucun écran d'affichage ne le lit pour chercher des lots.
+#:
+#: Depuis #3432, les liens actifs d'un compte se lisent par `liens_actifs_de` : le motif
+#: reconnaît les deux écritures, sinon la règle quitterait sa portée sans un mot.
 _COPIE = re.compile(
-    r"select\(UserLot\)\.where\([^)]*?user_proprietaire_id",
+    r"(?:select\(UserLot\)\.where\(|liens_actifs_de\()[^)]*?user_proprietaire_id",
     re.S,
 )
 

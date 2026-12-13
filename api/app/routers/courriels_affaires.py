@@ -28,12 +28,11 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import func
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.auth.deps import require_cs_or_admin
 from app.database import get_session
-from app.models.core import RoleUtilisateur, Ticket, Utilisateur
+from app.models.core import RoleUtilisateur, Utilisateur
 from app.models.courriel import CourrielAClasser
 from app.utils import courriel_a_classer as a_classer
 from app.utils.courriel_fil import repere_ecrit
@@ -44,6 +43,7 @@ from app.utils.courriel_journal import (
     nom_de_l_expediteur,
     nombre_affiche,
 )
+from app.utils.courriel_numero import affaire_du_numero
 
 router = APIRouter(prefix="/courriels-affaires", tags=["courriels-affaires"])
 
@@ -164,9 +164,7 @@ def rattacher(
     item = _classable(session, item_id)
     numero = repere_ecrit(corps.numero)
     ticket = present_ou_404(
-        numero
-        and session.exec(select(Ticket).where(func.lower(Ticket.numero) == numero.lower())).first()
-        or None,
+        numero and affaire_du_numero(session, numero) or None,
         f"Aucune affaire « {corps.numero.strip()} ».",
     )
     return _geste(session, lambda: (a_classer.rattacher(session, item, ticket, user), ticket))

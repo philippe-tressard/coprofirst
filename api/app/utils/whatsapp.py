@@ -243,13 +243,10 @@ def config_whatsapp(session, *cles_en_plus: str) -> dict:
     `reference_copro` pour composer leur message : les demander ici évite une
     seconde requête et surtout une seconde liste de clés à maintenir.
     """
-    from sqlmodel import select
-
-    from app.models.core import ConfigSite
+    from app.utils.config_site import lire_cles
 
     voulues = CLES_CONFIG | set(cles_en_plus)
-    lignes = session.exec(select(ConfigSite).where(ConfigSite.cle.in_(voulues))).all()
-    return {r.cle: r.valeur for r in lignes}
+    return lire_cles(session, voulues)
 
 
 #  La COMPOSITION du message vit dans `utils/whatsapp_message.py` depuis le

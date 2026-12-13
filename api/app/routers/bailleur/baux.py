@@ -21,7 +21,6 @@ from app.auth.deps import require_cs_or_admin, require_proprietaire
 from app.database import get_session
 from app.models.core import (
     LocationBail,
-    RemiseObjet,
     StatutBail,
     Utilisateur,
 )
@@ -31,7 +30,7 @@ from app.utils.recuperer import ou_404, ou_rien, present_ou_404
 from app.schemas_nom_servi import NomServi
 
 from .commun import BailCreateMulti, BailOut, BailTerminer, BailUpdate
-from app.utils.acces_bail import adopter_declares, rendre_au_bailleur
+from app.utils.acces_bail import adopter_declares, objets_remis, rendre_au_bailleur
 from app.auth.appartenance import (
     clause_locataire_designable,
     est_locataire_designable,
@@ -77,7 +76,7 @@ def supprimer_bail(
     #  Libérer les accès confiés au locataire — la même règle qu'à la fin du bail.
     rendre_au_bailleur(session, bail)
     # Supprimer les objets remis
-    for obj in session.exec(select(RemiseObjet).where(RemiseObjet.bail_id == bail_id)).all():
+    for obj in objets_remis(session, bail_id):
         session.delete(obj)
     session.delete(bail)
     session.commit()

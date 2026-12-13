@@ -44,7 +44,6 @@ from app.models.core import (
     Notification,
     PasswordResetToken,
     RefreshToken,
-    RemiseObjet,
     StatutImport,
     StatutLotImport,
     UserLot,
@@ -52,6 +51,7 @@ from app.models.core import (
 from app.utils.purge_referentielle import purger
 from app.utils.telemetrie_compte import effacer_telemetrie
 from app.utils.types_acces import TYPES_ACCES
+from app.utils.acces_bail import objets_remis
 
 #: Ce qu'un compte supprimé LAISSE, sans nom (#1688, #1821 — arbitrages du
 #: 10/10/2026) : la référence est facultative, la purge la délie, l'écran dit
@@ -211,7 +211,7 @@ def supprimer_compte(session: Session, user_id: int) -> dict[str, int]:
         bail.locataire_id = None
         session.add(bail)
     for bail in session.exec(select(LocationBail).where(LocationBail.bailleur_id == user_id)).all():
-        for obj in session.exec(select(RemiseObjet).where(RemiseObjet.bail_id == bail.id)).all():
+        for obj in objets_remis(session, bail.id):
             session.delete(obj)
         session.delete(bail)
 

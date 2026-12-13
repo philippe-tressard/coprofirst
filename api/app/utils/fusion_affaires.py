@@ -50,7 +50,7 @@ correction de la principale (`corrections.est_correction` lit la tête).
 from __future__ import annotations
 
 from fastapi import BackgroundTasks, HTTPException
-from sqlmodel import Session, or_, select
+from sqlmodel import Session, select
 
 from app.auth.deps import exiger_moderateur
 from app.models.affaires_liees import AffaireLiee
@@ -75,6 +75,7 @@ from app.utils.photos import parse_photos, photos_json
 from app.utils.synthese_affaire.lecture import TYPE_SYNTHESE
 from app.utils.valeurs import valeur
 from app.utils.visibility import ticket_visible
+from app.utils.affaires_liees import liaisons_de
 
 #: Ce que dit une affaire liée qu'on ne peut pas absorber sans fuite — à la
 #: clôture comme depuis la correction (#2173), d'où « qui l'absorberait » et
@@ -269,11 +270,7 @@ def _suite_d_ouverture(absorbee: Ticket, principale: Ticket) -> TicketEvolution:
 
 def _deplacer_liens(session: Session, absorbee: Ticket, principale: Ticket, lecteur) -> None:
     """Les autres liens de l'absorbée passent à la principale ; le sien reste."""
-    for lg in session.exec(
-        select(AffaireLiee).where(
-            or_(AffaireLiee.affaire_id == absorbee.id, AffaireLiee.liee_id == absorbee.id)
-        )
-    ).all():
+    for lg in liaisons_de(session, absorbee.id):
         autre = lg.liee_id if lg.affaire_id == absorbee.id else lg.affaire_id
         if autre == principale.id:
             continue

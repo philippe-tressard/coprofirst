@@ -107,16 +107,25 @@ EXCEPTIONS = {
 }
 
 
+#: Les portes qui lisent `UserLot` sans rien décider (#3432) : les appeler, c'est lire
+#: `UserLot` — un lien brut, actif ou non pour la première. Sans elles, la portée du
+#: contrôle perdait les fonctions qui ont quitté leur `select(UserLot)` pour elles.
+LECTURES_DE_USERLOT = ("lien_compte_lot(", "liens_actifs_de(")
+
+
 def _fonctions_decidant_sur_userlot():
     """(fichier, fonction) pour chaque fonction qui lit `UserLot` ET lève."""
     for module in modules_app():
-        if "UserLot" not in module.source:
+        if "UserLot" not in module.source and not any(
+            p in module.source for p in LECTURES_DE_USERLOT
+        ):
             continue
         for noeud in ast.walk(module.arbre):
             if not isinstance(noeud, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
             corps = ast.unparse(noeud)
-            if "select(UserLot)" in corps and "HTTPException" in corps:
+            lit = "select(UserLot)" in corps or any(p in corps for p in LECTURES_DE_USERLOT)
+            if lit and "HTTPException" in corps:
                 yield module.rel, noeud.name, corps
 
 

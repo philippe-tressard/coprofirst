@@ -118,7 +118,7 @@ def test_la_lecture_de_son_compte_le_rend(session):
 
 
 def test_un_lien_INACTIF_ne_fait_pas_le_logement(session):
-    """Les lots d'un compte sont ceux de `lots_de` : un lien clos n'en est plus un."""
+    """Les lots d'un compte sont ceux de `lots_du_compte` : un lien clos n'en est plus un."""
     bat = _batiment(session, "B")
     user = compte(session, prefixe="logement", batiment_id=bat.id, etage=0)
     _rattacher(session, user, Lot(numero="32", type="appartement", etage=4), actif=False)

@@ -47,7 +47,7 @@ def libelle_logement(
 ) -> str:
     """Le libellé du logement — une chaîne VIDE quand il n'y a rien à dire.
 
-    `lots` : les lots activement rattachés au compte (`lots_rattaches.lots_de`).
+    `lots` : les lots activement rattachés au compte (`lots_rattaches.lots_du_compte`).
     `batiment_du_compte` : son libellé (« Bât. A »), vide s'il n'en a pas — déjà dans `langue`.
     `langue` : celle du titulaire du compte ; l'étage, le bâtiment du lot et « sans lot »
     s'y disent (#3392). Le type d'appartement (« T3 ») est une donnée, rendue telle quelle.

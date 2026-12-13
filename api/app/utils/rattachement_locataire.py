@@ -60,6 +60,8 @@ from app.utils.noms import nom_affiche
 from app.utils.rattachement_bailleur import deja_rattache, prevenir_gestionnaire
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
+from app.utils.lots_rattaches import lien_compte_lot
+from app.utils.acces_bail import baux_en_cours_du_locataire
 
 #: Les trois questions, dans l'ordre où elles se posent.
 NATURES = ("appartement", "cave", "parking")
@@ -140,9 +142,7 @@ def lier_locataire(session: Session, user_id: int, lots: list[Lot]) -> dict[str,
     Un lien déjà présent n'est pas dupliqué. Ne committe pas.
     """
     for lot in lots:
-        existant = session.exec(
-            select(UserLot).where(UserLot.user_id == user_id, UserLot.lot_id == lot.id)
-        ).first()
+        existant = lien_compte_lot(session, user_id, lot.id)
         if existant is None:
             session.add(
                 UserLot(user_id=user_id, lot_id=lot.id, type_lien=TypeLien.locataire, actif=True)
@@ -249,14 +249,7 @@ def remettre_badges_manquants(user: Utilisateur, session: Session) -> dict[str, 
     """
     if valeur(user.statut) != StatutUtilisateur.locataire.value:
         return {}
-    sous_bail = {
-        b.lot_id
-        for b in session.exec(
-            select(LocationBail).where(
-                LocationBail.locataire_id == user.id, LocationBail.statut != StatutBail.termine
-            )
-        ).all()
-    }
+    sous_bail = {b.lot_id for b in baux_en_cours_du_locataire(session, user.id)}
     lot_ids = [
         ul.lot_id
         for ul in session.exec(

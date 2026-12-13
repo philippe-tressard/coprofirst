@@ -29,13 +29,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from sqlmodel import Session, select
+from sqlmodel import Session
 
-from app.models.core import Ticket, TicketEvolution
+from app.models.core import Ticket
 from app.utils.categories_ticket import ticket_urgent
 from app.utils.liens import lien_ticket
 from app.utils.nature_affaire import est_actualite
 from app.utils.photos import premiere_image
+from app.utils.evolutions import fil_de
 
 
 @dataclass(frozen=True)
@@ -56,11 +57,7 @@ def _paroles_precedentes(session: Session, ticket: Ticket, *, suite_enregistree:
     dernière du fil — elle ne se compte pas elle-même. À l'aperçu, elle n'existe
     pas encore.
     """
-    evols = session.exec(
-        select(TicketEvolution)
-        .where(TicketEvolution.ticket_id == ticket.id)
-        .order_by(TicketEvolution.cree_le)
-    ).all()
+    evols = fil_de(session, ticket.id)
     if suite_enregistree and evols:
         evols = evols[:-1]
     return 1 + sum(1 for e in evols if e.contenu)

@@ -25,7 +25,7 @@ from app.utils.valeurs import valeur
 from app.utils.designation_lot import nature_du_lot
 from app.utils.lecture import lire_objet
 from app.utils.lecture_lots import Designation, designations
-from app.utils.lots_rattaches import rattachements_actifs
+from app.utils.lots_rattaches import rattachements_du_compte
 from app.utils.acces_perimetre import code_batiment
 from app.utils.mes_batiments import batiments_de_l_utilisateur, perimetres_desservis
 from app.utils.recuperer import ou_404
@@ -139,7 +139,7 @@ def _mes_lectures(session: Session, user: Utilisateur, langue: str) -> list[LotR
     #  Les lots du COMPTE, et seulement eux — un administrateur sans lot en a
     #  zéro. Le patrimoine entier est `/lots/admin/tous` : le repli qui le
     #  rendait ici faisait lire « mes lots » à trente lots (`utils/lots_rattaches`).
-    rattachements = rattachements_actifs(session, user)
+    rattachements = rattachements_du_compte(session, user.id)
     lots = [lot for lot, _ in rattachements]
 
     #  Le logement de référence est désigné ICI, sur la liste entière : la règle
@@ -174,7 +174,7 @@ def mes_charges(
 ):
     """Le tableau de mes charges selon le règlement, rangé et additionné (#2507).
 
-    Il ne lit que MES lots (`rattachements_actifs`), et seulement ceux dont le lien
+    Il ne lit que MES lots (`rattachements_du_compte`), et seulement ceux dont le lien
     montre les tantièmes (`lit_les_tantiemes`) : un locataire reçoit un tableau vide.
     Aucun `lot_id` n'est reçu — il n'y a pas d'autre lot à demander.
     """

@@ -50,6 +50,7 @@ from app.utils.pourcentages import part_en_pourcent
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.messages_api import formuler
 from app.utils.roles_libelles import libelle_statut
+from app.utils.comptes import comptes_ouverts
 
 #: Les seuils de dormance, en jours, du plus court au plus long.
 SEUILS_DORMANCE = (60, 90)
@@ -175,7 +176,7 @@ def _arrivants(
 
 def retour_comptes(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> dict:
     """Dormants par seuil, leur liste nominative, et le retour des arrivants."""
-    ouverts = session.exec(select(Utilisateur).where(Utilisateur.actif == True)).all()  # noqa: E712
+    ouverts = comptes_ouverts(session)
     mesures = [c for c in ouverts if not c.opt_out_telemetrie]
     liste = _dormants(mesures, dernieres_visites(session), langue)
     return {
