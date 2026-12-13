@@ -23,6 +23,7 @@
   dont le texte se lit ici même : on ne s'engage pas sur un texte qu'on n'a pas vu.
 -->
 <script lang="ts">
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { onMount } from 'svelte';
 	import pkg from '../../../package.json';
@@ -177,13 +178,23 @@
 				<dt>{$t('Rôle')}</dt>
 				<dd>
 					<strong>{etat.libelle}</strong>
-					{#if etat.branche}{SEPARATEUR.tiret}{$t('suit')} <code>{etat.branche}</code>{/if}
+					{#if etat.branche}{SEPARATEUR.tiret}<PhraseBalisee
+							phrase={$t('suit {branche}')}
+							code={{ branche: etat.branche }}
+						/>{/if}
 					{#if etat.role === 'inconnu'}
 						<p class="aide">
-							<code>{CODE.variableRole}</code>
-							{$t('n’est pas déclaré dans le')} <code>{CODE.env}</code>
-							{$t('de l’installation :')} <code>{CODE.reference}</code>
-							{$t('ou')} <code>{CODE.replique}</code>.
+							<PhraseBalisee
+								phrase={$t(
+									'{variable} n’est pas déclaré dans le {env} de l’installation : {reference} ou {replique}.',
+								)}
+								code={{
+									variable: CODE.variableRole,
+									env: CODE.env,
+									reference: CODE.reference,
+									replique: CODE.replique,
+								}}
+							/>
 						</p>
 					{/if}
 				</dd>
@@ -197,8 +208,12 @@
 						{$t('Installation commune ({n})', { n: fmtNombre(etat.nombre_coproprietes) })}
 					{/if}
 					<p class="aide">
-						{$t('Décidé par l’exploitant du serveur')} (<code>{CODE.fichier}</code>
-						{$t('dans le')} <code>{CODE.env}</code>), {$t('pas un réglage de l’administration.')}
+						<PhraseBalisee
+							phrase={$t(
+								'Décidé par l’exploitant du serveur ({fichier} dans le {env}), pas un réglage de l’administration.',
+							)}
+							code={{ fichier: CODE.fichier, env: CODE.env }}
+						/>
 					</p>
 				</dd>
 				<dt>{$t('Version')}</dt>
@@ -254,8 +269,10 @@
 							{$t('Appliqué : lecture seule')}{SEPARATEUR.tiret}{$t(
 								'l’export reste ouvert à l’administrateur de la copropriété. Seule la référence la rétablit :',
 							)}
-							<em>{$t('Renouveler le bail')}</em>
-							{$t('le lui redemande.')}
+							<PhraseBalisee
+								phrase={$t('{bouton} le lui redemande.')}
+								italique={{ bouton: $t('Renouveler le bail') }}
+							/>
 						{:else}
 							{$t('Appliqué : une réplique n’allume que les services que la référence autorise.')}
 						{/if}
@@ -264,8 +281,10 @@
 				{#if i.identifiant}
 					<dt>{$t('Identifiant')}</dt>
 					<dd>
-						<code>{i.identifiant}</code>{#if i.canal}{SEPARATEUR.point}{$t('canal')}
-							<code>{i.canal}</code>{/if}
+						<code>{i.identifiant}</code>{#if i.canal}{SEPARATEUR.point}<PhraseBalisee
+								phrase={$t('canal {canal}')}
+								code={{ canal: i.canal }}
+							/>{/if}
 					</dd>
 				{/if}
 				{#if i.services}

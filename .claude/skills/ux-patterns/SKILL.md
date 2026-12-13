@@ -232,7 +232,9 @@ détail de chaque motif est plus haut dans cette skill.
       et tout ce qu'elle importe de proche en proche (#3300) : tout texte passe par
       `{$t('Libellé français')}` (`#lib/i18n`), l'accord en nombre par
       `{$tn('{n} affaire', '{n} affaires', n)}`, un nom que le français n'accorde pas par
-      `{$tn('{n} mois|singulier', '{n} mois', n)}` (#3333) — un nombre de l'API qui s'y écrit passe par
+      `{$tn('{n} mois|singulier', '{n} mois', n)}`, une phrase qui met un mot en valeur en UNE clé,
+      le mot par `<PhraseBalisee phrase={$t('… {mot} …')} gras={{ mot }} />`, jamais en fragments
+      autour d'un `<strong>` (#3333) — un nombre de l'API qui s'y écrit passe par
       `{ n: fmtNombre(x) }`, `$t` et `$tn` le rendant par `String()` (`lint:dates`) —, un toast par `toast('error', $t('…'))` ; la
       traduction dans `src/lib/i18n/en/<domaine>.ts`. Une clé calculée se déclare dans
       `scripts/catalogue-dynamiques/<domaine>.mjs` avec la source de ses valeurs ; une table de

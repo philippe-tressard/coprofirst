@@ -37,6 +37,7 @@
     pas d'icône ✨, c'est la règle de tout le produit.
 -->
 <script lang="ts">
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import IconeIA from '#lib/components/IconeIA.svelte';
 	import { createEventDispatcher } from 'svelte';
@@ -268,16 +269,21 @@
 						)}
 					{:else if catalogue.etat === 'indisponible'}
 						{catalogue.motif}
-						{$t('Saisissez l’')}<strong>{$t('identifiant d’API')}</strong>
-						{$t('à la main')}{SEPARATEUR.tiret}{$t('pas le nom commercial.')}
+						<PhraseBalisee
+							phrase={$t('Saisissez l’{identifiant} à la main')}
+							gras={{ identifiant: $t('identifiant d’API') }}
+						/>{SEPARATEUR.tiret}{$t('pas le nom commercial.')}
 					{:else if !clePosee}
 						{$t(
 							'Enregistrez d’abord une clé dans le bloc Commun : la liste des modèles se lit avec elle.',
 						)}
 					{:else}
-						{$t('L’')}<strong>{$t('identifiant d’API')}</strong>{$t(
-							', pas le nom commercial. Obligatoire : un usage sans modèle ne peut pas appeler.',
-						)}
+						<PhraseBalisee
+							phrase={$t(
+								'L’{identifiant}, pas le nom commercial. Obligatoire : un usage sans modèle ne peut pas appeler.',
+							)}
+							gras={{ identifiant: $t('identifiant d’API') }}
+						/>
 						{azure
 							? $t('Sur Azure, indiquez le nom de votre déploiement.')
 							: $t('Le bouton ci-dessus demande au fournisseur ce que votre clé peut appeler.')}
@@ -313,10 +319,12 @@
 					on:input={(e) => poser(cles.max_jetons, e.currentTarget.value)}
 				/>
 				<span class="aide">
-					{$t('En jetons, et c’est un plafond de')} <strong>{$t('coût')}</strong>
-					{$t(
-						'autant que de longueur : seuls les jetons réellement produits sont facturés. Un modèle récent raisonne avant d’écrire, et ce raisonnement compte dans le plafond',
-					)}{SEPARATEUR.tiret}{$t(
+					<PhraseBalisee
+						phrase={$t(
+							'En jetons, et c’est un plafond de {cout} autant que de longueur : seuls les jetons réellement produits sont facturés. Un modèle récent raisonne avant d’écrire, et ce raisonnement compte dans le plafond',
+						)}
+						gras={{ cout: $t('coût') }}
+					/>{SEPARATEUR.tiret}{$t(
 						'une réponse coupée vient de ce champ, pas du modèle. Valeur d’origine : {n}.',
 						{ n: fmtNombre(usage.max_jetons_defaut) },
 					)}
@@ -363,18 +371,21 @@
 			</div>
 			{#if copieDeLOrigine}
 				<p class="aide">
-					{$t('Ce texte est identique au prompt d’origine, mais il en est une')}
-					<strong>{$t('copie')}</strong>
-					{$t(
-						': il ne suivra pas ses évolutions. « Rétablir le prompt d’origine » vide le champ, et c’est alors la version livrée par l’application qui sert',
-					)}{SEPARATEUR.tiret}{$t('celle-là se met à jour avec elle.')}
+					<PhraseBalisee
+						phrase={$t(
+							'Ce texte est identique au prompt d’origine, mais il en est une {copie} : il ne suivra pas ses évolutions. « Rétablir le prompt d’origine » vide le champ, et c’est alors la version livrée par l’application qui sert',
+						)}
+						gras={{ copie: $t('copie') }}
+					/>{SEPARATEUR.tiret}{$t('celle-là se met à jour avec elle.')}
 				</p>
 			{:else if promptDivergent}
 				<p class="aide">
-					{$t('Ce texte')} <strong>{$t('diffère')}</strong>
-					{$t(
-						'du prompt d’origine livré par cette version de l’application. C’est normal si vous l’avez adapté ; si vous attendiez une consigne plus récente, « Rétablir le prompt d’origine » la reprend.',
-					)}
+					<PhraseBalisee
+						phrase={$t(
+							'Ce texte {differe} du prompt d’origine livré par cette version de l’application. C’est normal si vous l’avez adapté ; si vous attendiez une consigne plus récente, « Rétablir le prompt d’origine » la reprend.',
+						)}
+						gras={{ differe: $t('diffère') }}
+					/>
 				</p>
 			{/if}
 			<span class="aide">
@@ -382,11 +393,12 @@
 					'C’est le contexte que reçoit le modèle avant le texte à traiter : le ton, les interdits, la structure attendue. Vous pouvez y ajouter des consignes ou modifier le gabarit. La matière',
 				)}{SEPARATEUR.tiret}{$t(
 					'la fiche, les documents, la description saisie',
-				)}{SEPARATEUR.tiret}{$t('est ajoutée par l’application, et le')}
-				<strong>{$t('format de réponse')}</strong>
-				{$t(
-					'que l’application sait relire est imposé par elle : un prompt réécrit ne peut pas le casser.',
-				)}
+				)}{SEPARATEUR.tiret}<PhraseBalisee
+					phrase={$t(
+						'est ajoutée par l’application, et le {format} que l’application sait relire est imposé par elle : un prompt réécrit ne peut pas le casser.',
+					)}
+					gras={{ format: $t('format de réponse') }}
+				/>
 			</span>
 		</div>
 	</SectionFormulaire>

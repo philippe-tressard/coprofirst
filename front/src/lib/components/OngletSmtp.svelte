@@ -17,6 +17,7 @@
   la page qui reste propriétaire de `siteConfig`.
 -->
 <script lang="ts">
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import EncartDemo from '#lib/components/EncartDemo.svelte';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import Icon from '#lib/components/Icon.svelte';
@@ -208,7 +209,10 @@
 					{$t(
 						"Employée dès qu'on attend quelque chose du destinataire : affaire au syndic, relance, demande d'accès, annonce de hall. Une adresse qui s'annonce « ne répondez pas » décourage la réponse qu'on sollicite.",
 					)}
-					<strong>{$t('Vide')}</strong>{$t(" : tout part de l'adresse ci-dessus, comme avant.")}
+					<PhraseBalisee
+						phrase={$t("{vide} : tout part de l'adresse ci-dessus, comme avant.")}
+						gras={{ vide: $t('Vide') }}
+					/>
 				</span>
 			</label>
 			<label class="field">
@@ -219,12 +223,12 @@
 					placeholder={$t('affaire@example.com')}
 				/>
 				<span class="aide">
-					{$t(
-						"Un courriel d'affaire (au syndic, au conseil) part de cette adresse, et la réponse y revient : elle se rattache à l'affaire par son numéro « Affaire #TK-… » dans l'objet. La boîte qui la reçoit doit être celle de la",
-					)}
-					<strong>{$t('Réception des réponses')}</strong>
-					{$t('ci-dessous (un alias qui y aboutit convient).')}
-					<strong>{$t('Vide')}</strong>{$t(" : l'adresse des messages qui appellent une réponse.")}
+					<PhraseBalisee
+						phrase={$t(
+							"Un courriel d'affaire (au syndic, au conseil) part de cette adresse, et la réponse y revient : elle se rattache à l'affaire par son numéro « Affaire #TK-… » dans l'objet. La boîte qui la reçoit doit être celle de la {reception} ci-dessous (un alias qui y aboutit convient). {vide} : l'adresse des messages qui appellent une réponse.",
+						)}
+						gras={{ reception: $t('Réception des réponses'), vide: $t('Vide') }}
+					/>
 				</span>
 			</label>
 			<label class="field">
@@ -300,10 +304,14 @@
 				{$t(
 					'Envoie un e-mail de test avec la configuration SMTP actuellement enregistrée en base,',
 				)}
-				<strong>{$t("depuis chacune des deux adresses d'expédition")}</strong>{SEPARATEUR.tiret}{$t(
-					"celle qui n'attend pas de réponse et celle qui en attend une. Un serveur peut accepter l'une et refuser l'autre, surtout si la seconde est un",
-				)}
-				<strong>{$t('alias')}</strong>{$t(' : il faut recevoir les deux messages.')}
+				<strong>
+					{$t("depuis chacune des deux adresses d'expédition")}
+				</strong>{SEPARATEUR.tiret}<PhraseBalisee
+					phrase={$t(
+						"celle qui n'attend pas de réponse et celle qui en attend une. Un serveur peut accepter l'une et refuser l'autre, surtout si la seconde est un {alias} : il faut recevoir les deux messages.",
+					)}
+					gras={{ alias: $t('alias') }}
+				/>
 			</p>
 		</div>
 	</SectionFormulaire>

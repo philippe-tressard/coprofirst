@@ -4,6 +4,7 @@
  * lot 5 (#3300) : le module passait les 500 lignes (`standards/02` §6).
  */
 import {
+	estFragment,
 	appelsDeTraduction,
 	codesDeRefusInconnus,
 	estCatalogueTraduit,
@@ -403,6 +404,14 @@ export function casCatalogue(verifier) {
 			reunion: { '{n} mois|singulier': '{n} month', '{n} mois': '{n} months' },
 		}).length,
 		1,
+	);
+	verifier(
+		'un fragment de phrase est reconnu, une phrase entière non (#3333)',
+		['Saisissez l’', "et l'", ' : il faut recevoir les deux messages.', ' :', 'à la main '].filter(
+			estFragment,
+		).length +
+			['Saisissez l’{mot} à la main', '{titre} :', 'Titre|rubrique'].filter(estFragment).length,
+		5,
 	);
 	verifier(
 		'une clé à contexte non déclarée est refusée',

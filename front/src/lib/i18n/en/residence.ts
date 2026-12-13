@@ -112,14 +112,13 @@ export const RESIDENCE: Record<string, string> = {
 	'Question, catégorie et réponse sont obligatoires.':
 		'Question, category and answer are required.',
 	'Réponse publiée dans la FAQ.': 'Answer published to the FAQ.',
-	'Les réponses sont un': 'The answers are an',
+	'Les réponses sont un {avis} : seuls les actes authentiques font foi. En cas de doute, interrogez un juriste ou le syndic.':
+		'The answers are an {avis}: only the authentic deeds are binding. If in doubt, ask a lawyer or the managing agent.',
+	"Les réponses sont un {avis}, rédigé par l'assistant d'après le texte de travail joint ici : il ne se substitue pas aux actes authentiques, qui seuls font foi. Relisez-le":
+		'The answers are an {avis}, written by the assistant from the working text attached here: it does not replace the authentic deeds, which alone are binding. Reread it',
 	'avis indicatif': 'indicative opinion',
-	", rédigé par l'assistant d'après le texte de travail joint ici : il ne se substitue pas aux actes authentiques, qui seuls font foi. Relisez-le":
-		', written by the assistant from the working text attached here: it does not replace the authentic deeds, which alone are binding. Reread it',
 	'et vérifiez les extraits signalés ⚠️': 'and check the excerpts flagged ⚠️',
 	'avant de le relayer.': 'before passing it on.',
-	' : seuls les actes authentiques font foi. En cas de doute, interrogez un juriste ou le syndic.':
-		': only the authentic deeds are binding. If in doubt, ask a lawyer or the managing agent.',
 	'Votre question': 'Your question',
 	'Ex. : Un copropriétaire peut-il installer une climatisation sur son balcon ?':
 		'E.g. Can a co-owner install air conditioning on their balcony?',

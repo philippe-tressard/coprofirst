@@ -28,6 +28,8 @@
  *     sert (`lib-contextes.mjs`, #3382).
  *  9. un nom invariable du français traduit par un « (s) » (« {n} mois » → « {n} month(s) ») :
  *     il s'accorde par `$tn('{n} mois|singulier', '{n} mois', n)` (`pluriels`, #3333).
+ * 10. un fragment de phrase — espace en tête ou en fin, apostrophe finale (`estFragment`,
+ *     #3333) : une clé par phrase, le mot en valeur par `PhraseBalisee`.
  *
  * Les mots anglais d'interface restent refusés hors du catalogue (`lint:vocabulaire-ecran`) :
  * ses portes lisent un libellé — balisage, `toast(…)`, clé `t('…')` —, jamais la valeur

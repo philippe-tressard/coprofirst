@@ -23,9 +23,8 @@ export const ADMIN_8: Record<string, string> = {
 	": chaque page le remplace par sa valeur ci-dessous, ou par « À RENSEIGNER » s'il n'en a pas.":
 		': each page replaces it with its value below, or with “À RENSEIGNER” if it has none.',
 	'Adresse pour exercer ses droits': 'Address for exercising one’s rights',
-	'Le champ': 'The',
-	" : joignable sans compte, au nom du responsable du traitement{tiret}un droit d'effacement s'exerce souvent après la suppression du compte.":
-		' field: reachable without an account, on behalf of the data controller{tiret}a right to erasure is often exercised after the account has been deleted.',
+	"Le champ {champ} : joignable sans compte, au nom du responsable du traitement{tiret}un droit d'effacement s'exerce souvent après la suppression du compte.":
+		'The {champ} field: reachable without an account, on behalf of the data controller{tiret}a right to erasure is often exercised after the account has been deleted.',
 	'À renseigner': 'To be filled in',
 	'Contenu affiché sur': 'Content shown on',
 	'Erreur auto-match': 'Auto-match error',

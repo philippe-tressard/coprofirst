@@ -134,17 +134,15 @@ export const ADMIN_2: Record<string, string> = {
 	'Écart : {detail}': 'Gap: {detail}',
 	'Non vérifié — {detail}': 'Not checked — {detail}',
 	Rôle: 'Role',
-	suit: 'follows',
-	'n’est pas déclaré dans le': 'is not declared in the',
-	'de l’installation :': 'of the installation:',
-	ou: 'or',
+	'suit {branche}': 'follows {branche}',
+	'{variable} n’est pas déclaré dans le {env} de l’installation : {reference} ou {replique}.':
+		'{variable} is not declared in the {env} of the installation: {reference} or {replique}.',
 	'Copropriétés servies': 'Co-owned buildings served',
 	'Une seule': 'Only one',
 	'Installation commune': 'Shared installation',
 	'Installation commune ({n})': 'Shared installation ({n})',
-	'Décidé par l’exploitant du serveur': 'Decided by the server operator',
-	'dans le': 'in the',
-	'pas un réglage de l’administration.': 'not an administration setting.',
+	'Décidé par l’exploitant du serveur ({fichier} dans le {env}), pas un réglage de l’administration.':
+		'Decided by the server operator ({fichier} in the {env}), not an administration setting.',
 	'En service depuis': 'In service since',
 	'À jour ?': 'Up to date?',
 	'Le service « Vérification de la version » s’active dans Administration › Services : seul le commit de l’image part vers le dépôt public.':
@@ -160,11 +158,11 @@ export const ADMIN_2: Record<string, string> = {
 	'l’export reste ouvert à l’administrateur de la copropriété. Seule la référence la rétablit :':
 		'export remains open to the administrator of the co-owned building. Only the reference reinstates it:',
 	'Renouveler le bail': 'Renew the lease',
-	'le lui redemande.': 'asks it again.',
+	'{bouton} le lui redemande.': '{bouton} asks it again.',
 	'Appliqué : une réplique n’allume que les services que la référence autorise.':
 		'Applied: a replica only switches on the services the reference allows.',
 	Identifiant: 'Identifier',
-	canal: 'channel',
+	'canal {canal}': 'channel {canal}',
 	'Services autorisés': 'Allowed services',
 	'Bail jusqu’au': 'Lease until',
 	'Renouvelé le': 'Renewed on',

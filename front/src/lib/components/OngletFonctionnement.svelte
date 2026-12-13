@@ -18,6 +18,7 @@
   donnerait deux vérités sur la configuration du site.
 -->
 <script lang="ts">
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import type { UtilisateurAdmin } from '#lib/api/index.ts';
 	import { GLYPHE_URGENCE } from '#lib/options-publication.ts';
 	import Icon from '#lib/components/Icon.svelte';
@@ -82,17 +83,13 @@
 				placeholder="30"
 			/>
 			<span class="aide">
-				{$t('Un contenu terminé quitte les listes actives et bascule dans les')}
-				<strong>{$t('Archives')}</strong>
-				{$t("après ce délai (défaut : 30 jours). Il s'applique à")}
-				<strong>{$t('tout le site')}</strong>{$t(
-					' : actualités, affaires résolues, petites annonces vendues ou données, idées décidées, sondages clôturés, événements passés et affiches de hall envoyées. Un contenu',
-				)}
-				<strong>{$t('annulé')}</strong>
-				{$t(
-					'est archivé immédiatement, sans attendre{tiret}et le bouton 📦 archive à la main, quel que soit ce réglage.',
-					{ tiret: SEPARATEUR.tiret },
-				)}
+				<PhraseBalisee
+					phrase={$t(
+						"Un contenu terminé quitte les listes actives et bascule dans les {archives} après ce délai (défaut : 30 jours). Il s'applique à {site} : actualités, affaires résolues, petites annonces vendues ou données, idées décidées, sondages clôturés, événements passés et affiches de hall envoyées. Un contenu {annule} est archivé immédiatement, sans attendre{tiret}et le bouton 📦 archive à la main, quel que soit ce réglage.",
+						{ tiret: SEPARATEUR.tiret },
+					)}
+					gras={{ archives: $t('Archives'), site: $t('tout le site'), annule: $t('annulé') }}
+				/>
 			</span>
 		</label>
 		<label class="field champ-court champ-double">

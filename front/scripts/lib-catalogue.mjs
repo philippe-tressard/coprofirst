@@ -53,6 +53,16 @@ export function appelsDeTraduction(source) {
 	return { cles, dynamiques };
 }
 
+/**
+ * Un FRAGMENT de phrase (#3333) : une clé qui commence ou finit par une espace, ou finit par
+ * une apostrophe (« Saisissez l’ », « et l' », « : il faut recevoir… »). Écrite autour d'un
+ * `<strong>`, elle interdit à l'anglais de réordonner ses mots — une clé par phrase, le mot
+ * en valeur par `PhraseBalisee` (`#lib/i18n/phrase`). PURE.
+ */
+export function estFragment(cle) {
+	return /^\s|\s$|['’]$/.test(sansContexte(cle));
+}
+
 /** Les variables `{nom}` d'un texte, triées et sans doublon. PURE. */
 export function variablesDe(texte) {
 	return [...new Set([...texte.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort();
@@ -257,6 +267,8 @@ export function fautesDuCatalogue({
 		}
 		if (variablesDe(cle).join() !== variablesDe(en).join())
 			fautes.push(`« ${cle} » → « ${en} » : les variables {…} diffèrent`);
+		if (estFragment(cle))
+			fautes.push(`« ${cle} » : fragment de phrase — une clé par phrase, par PhraseBalisee`);
 		if (en === cle && !(cle in identiques))
 			fautes.push(`« ${cle} » : la traduction recopie la clé — la déclarer dans IDENTIQUES`);
 		if (!(cle in horsNotion))
