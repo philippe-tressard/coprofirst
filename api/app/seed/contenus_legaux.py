@@ -76,11 +76,12 @@ from app.utils.purge_comptes.regles import (
     DELAI_REFUS_JOURS,
     INACTIVITE_ANS,
 )
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 
 #: Une durée, l'espace insécable entre le nombre et l'unité.
 def _duree(jours: int) -> str:
-    return duree_conservation(jours, "\xa0")
+    return duree_conservation(jours, "\xa0", langue=LANGUE_PAR_DEFAUT)
 
 
 #: La conservation des comptes (#1580, arbitrée le 04/10/2026). L'ancienne phrase
@@ -323,7 +324,7 @@ TELEMETRIE_CONSERVATION = (
 TELEMETRIE_DERNIERE_VISITE = (
     "<li>Jour de votre dernière visite\xa0: <strong>un seul jour</strong>, ni page ni heure, "
     "pour repérer les comptes qui ne viennent plus\xa0; effacé après "
-    f"<strong>{duree_conservation(RETENTION_DAILY_JOURS)}</strong> "
+    f"<strong>{duree_conservation(RETENTION_DAILY_JOURS, langue=LANGUE_PAR_DEFAUT)}</strong> "
     "sans visite. Il n'est pas tenu si vous refusez la mesure d'audience, et l'effacement "
     "demandé depuis votre profil l'emporte aussi.</li>"
 )

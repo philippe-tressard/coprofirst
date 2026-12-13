@@ -49,6 +49,7 @@ from app.utils.gestes_roles import (
     titulaires,
 )
 from app.utils.roles_du_statut import changer_statut
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 router = APIRouter()
 
@@ -200,7 +201,8 @@ def _exiger_un_autre_titulaire(
     if not any(u.has_role(nom) for u in autres):
         raise HTTPException(
             400,
-            f"Il ne resterait plus aucun compte {libelle_role(role)} : "
+            #  Refus levé en français, traduit entier par le catalogue (`messages_api`, #3392).
+            f"Il ne resterait plus aucun compte {libelle_role(role, langue=LANGUE_PAR_DEFAUT)} : "
             "accordez d'abord ce rôle à un autre compte.",
         )
 
@@ -228,7 +230,8 @@ def ajouter_role(
         destinataire_id=user.id,
         type="system",
         titre="Rôle ajouté",
-        corps=f"Le rôle {libelle_role(role)} vous a été attribué.",
+        #  Composé en français, traduit entier pour son destinataire (`cloche.rediger`, #3392).
+        corps=f"Le rôle {libelle_role(role, langue=LANGUE_PAR_DEFAUT)} vous a été attribué.",
         lien="/profil",
     )
     session.add(user)
@@ -267,7 +270,8 @@ def retirer_role(
         destinataire_id=user.id,
         type="system",
         titre="Rôle retiré",
-        corps=f"Le rôle {libelle_role(role)} vous a été retiré.",
+        #  Composé en français, traduit entier pour son destinataire (`cloche.rediger`, #3392).
+        corps=f"Le rôle {libelle_role(role, langue=LANGUE_PAR_DEFAUT)} vous a été retiré.",
         lien="/profil",
     )
     session.add(user)

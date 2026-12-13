@@ -50,6 +50,7 @@ from app.utils.recuperer import ou_rien
 from app.utils.synthese_affaire.lecture import TYPE_SYNTHESE
 from app.utils.synthese_affaire import recidive as r
 from app.utils.valeurs import valeur
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 #: Une entrée du fil se coupe là : le récit d'une page n'en demande pas plus.
 MAX_CARACTERES_ENTREE = 1_500
@@ -255,7 +256,7 @@ def construire_message(
     intervenants = noms(session, prestataires_de(session, ticket))  # tous (#2704)
     tete = [
         f"Affaire {ticket.numero} — « {ticket.titre} »",
-        f"Catégorie : {libelle_categorie(ticket.categorie)}"
+        f"Catégorie : {libelle_categorie(ticket.categorie, langue=LANGUE_PAR_DEFAUT)}"
         + (
             f" · équipement : {libelle_equipement(session, ticket.equipement)}"
             if ticket.equipement

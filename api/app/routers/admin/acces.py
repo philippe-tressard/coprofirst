@@ -31,6 +31,7 @@ from app.utils.valeurs import valeur
 from app.utils.email.langue_envoi import selon_langue
 from app.utils.types_acces import libelle_statut_commande, libelle_type_acces
 from app.utils.cloche import sonner_systeme
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 router = APIRouter()
 
@@ -158,7 +159,9 @@ def traiter_commande(
         "sa_demande",
         destinataire_id=cmd.user_id,
         type="vigik",
-        titre=f"Commande {libelle_type_acces(cmd.type)} : {libelle_statut_commande(cmd.statut)}",
+        #  Composé en français, traduit entier pour son destinataire (`cloche.rediger`, #3392).
+        titre=f"Commande {libelle_type_acces(cmd.type, langue=LANGUE_PAR_DEFAUT)} : "
+        f"{libelle_statut_commande(cmd.statut, langue=LANGUE_PAR_DEFAUT)}",
         corps=body.motif_refus or "Votre demande a été traitée.",
         lien="/mon-lot",
     )
