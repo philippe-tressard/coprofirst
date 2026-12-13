@@ -25,11 +25,12 @@ déclarée amorce : les identifiants SMTP de l'hébergeur n'entrent jamais dans 
 d'une copropriété, dont l'administrateur les lirait.
 """
 
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app import contexte
 from app.config import get_settings
 from app.models.core import ConfigSite
+from app.utils.config_site import lire_cles
 
 #  ⚠️ `smtp_from_reponse` est la SECONDE adresse d'expédition (05/09/2026) :
 #  `contact@` pour ce qui appelle une réponse, `smtp_from` (`noreply@`) pour ce
@@ -54,8 +55,7 @@ _SMTP_KEYS = {
 
 
 def _get_smtp_config(session: Session) -> dict:
-    rows = session.exec(select(ConfigSite).where(ConfigSite.cle.in_(_SMTP_KEYS))).all()
-    return {r.cle: r.valeur for r in rows}
+    return lire_cles(session, _SMTP_KEYS)
 
 
 def adresse_expedition(smtp_cfg: dict, genre: str) -> str:

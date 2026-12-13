@@ -40,6 +40,7 @@ from app.utils.liens import adresse_du_site, nom_site
 from app.utils.ordre_documents import ordonner
 from app.utils.recuperer import connu_ou_404, fichier_ou_404, ou_404
 from app.utils.cloche import sonner
+from app.utils.comptes import comptes_ouverts
 
 logger = logging.getLogger(__name__)
 
@@ -90,9 +91,7 @@ def _notifier_document_publie(
     site_nom = nom_site(cfg.get("site_nom"))
     site_url = adresse_du_site()
 
-    destinataires = session.exec(
-        select(Utilisateur).where(Utilisateur.actif == True)  # noqa: E712
-    ).all()
+    destinataires = comptes_ouverts(session)
 
     # Ni ici ni dans le modèle l'URL n'est écrite à la main : `/documents`
     # n'existe pas côté front, et c'est exactement la faute qui a produit un 404

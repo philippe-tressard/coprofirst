@@ -25,7 +25,7 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
 from app.database import engine
 from app.models.core import (
@@ -56,7 +56,6 @@ SENSIBLES = {
 
 @pytest.fixture()
 def arrivant():
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         copro = Copropriete(nom=f"Copro-{uuid.uuid4().hex[:4]}", adresse="1 rue Test")
         session.add(copro)

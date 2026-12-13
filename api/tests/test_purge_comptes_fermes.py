@@ -21,7 +21,6 @@ puis désactivé gardait la date de sa validation, et serait parti trop tôt.
 
 from __future__ import annotations
 
-import logging
 from datetime import timedelta
 
 import pytest
@@ -32,6 +31,7 @@ from app.utils.comptes import DESACTIVATION, REFUS, marquer_decide
 from app.utils.purge_comptes import regles
 from app.utils.purge_comptes.tache import purger_comptes_inactifs
 from tests.aides_base import compte
+from tests.aides_purge_comptes import existe, journal  # noqa: F401 — la fixture `journal`
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
@@ -47,12 +47,6 @@ class _Envois:
         return True
 
 
-@pytest.fixture()
-def journal(caplog):
-    caplog.set_level(logging.INFO, logger="securite")
-    return lambda: [r.getMessage() for r in caplog.records if r.name == "securite"]
-
-
 def _ferme(session, fermeture, il_y_a: timedelta, **champs) -> Utilisateur:
     return compte(
         session,
@@ -63,11 +57,6 @@ def _ferme(session, fermeture, il_y_a: timedelta, **champs) -> Utilisateur:
         compte_ferme_le=T - il_y_a,
         **champs,
     )
-
-
-def _existe(session, user_id: int) -> bool:
-    session.expire_all()
-    return session.get(Utilisateur, user_id) is not None
 
 
 def _passer(session, envois=None):
@@ -157,10 +146,10 @@ def test_les_comptes_echus_sont_supprimes_sans_courriel(session, journal):
     rendu = _passer(session, envois)
 
     assert rendu["supprimes_fermes"] == 3
-    assert not _existe(session, ids["refuse"])
-    assert not _existe(session, ids["desactive"])
-    assert not _existe(session, ids["attente"])
-    assert _existe(session, ids["refuse_hier"])
+    assert not existe(session, ids["refuse"])
+    assert not existe(session, ids["desactive"])
+    assert not existe(session, ids["attente"])
+    assert existe(session, ids["refuse_hier"])
     assert envois.recus == [], "un compte fermé ne peut pas se connecter : aucun courriel"
     assert sum("compte_purge_fermeture" in ligne for ligne in journal()) == 3
 
@@ -171,7 +160,7 @@ def test_un_administrateur_ferme_n_est_jamais_supprime(session, journal):
     )
     assert admin.has_role(RoleUtilisateur.admin)
     _passer(session)
-    assert _existe(session, admin.id)
+    assert existe(session, admin.id)
 
 
 def test_le_seuil_de_surete_compte_aussi_les_fermes(session):
@@ -181,7 +170,7 @@ def test_le_seuil_de_surete_compte_aussi_les_fermes(session):
     ]
     rendu = _passer(session)
     assert rendu["suspendue"] is True
-    assert all(_existe(session, uid) for uid in vises)
+    assert all(existe(session, uid) for uid in vises)
 
 
 def test_la_fermeture_ne_s_ecrit_que_dans_marquer_decide():

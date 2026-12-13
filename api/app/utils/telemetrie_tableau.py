@@ -55,9 +55,6 @@ from app.utils.telemetrie_lecture import (
 )
 
 PORTEES = ("jour", "mois", "annee", "total")
-FILTRES = ("avec", "sans")
-
-
 # ── Les portées ──────────────────────────────────────────────────────────────
 
 

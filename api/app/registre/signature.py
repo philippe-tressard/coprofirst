@@ -33,18 +33,6 @@ def _decoder(valeur: str) -> bytes | None:
         return None
 
 
-def cle_publique_valide(cle_b64: str) -> bool:
-    """Une clé publique Ed25519 : 32 octets, en base64."""
-    brut = _decoder(cle_b64)
-    if brut is None or len(brut) != 32:
-        return False
-    try:
-        Ed25519PublicKey.from_public_bytes(brut)
-    except ValueError:
-        return False
-    return True
-
-
 def verifier(cle_b64: str, message: bytes, signature_b64: str) -> bool:
     """La signature `signature_b64` de `message` est-elle celle de la clé `cle_b64` ?"""
     cle, signature = _decoder(cle_b64), _decoder(signature_b64)

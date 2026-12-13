@@ -54,7 +54,6 @@ ni rien retenir : c'était déjà le cas pour un message du syndic.
 
 from __future__ import annotations
 
-from sqlalchemy import func
 from sqlmodel import Session, select
 
 from app.auth.adresse_compte import normaliser_adresse
@@ -94,7 +93,7 @@ from app.utils.courriel_ingestion import (
     REFUSE,
     examiner,
 )
-from app.utils.courriel_numero import aide_au_numero
+from app.utils.courriel_numero import affaire_du_numero, aide_au_numero
 from app.utils.courriel_pieces_jointes import joindre_au_transfert
 from app.utils.liens import LIEN_COURRIELS_AFFAIRES, lien_ticket
 from app.utils.noms import nom_affiche
@@ -105,7 +104,12 @@ from app.utils.reponse_courriel import (
     suite_mise_en_forme,
 )
 from app.utils.valeurs import valeur
-from app.utils.versement_transfert import etat_avant, motif_affaire_close, ouvrir_versement
+from app.utils.versement_transfert import (
+    etat_avant,
+    lien_du_fil,
+    motif_affaire_close,
+    ouvrir_versement,
+)
 
 #: Ce que dit la notification quand l'objet annonce un transfert que le corps ne
 #: porte pas : c'est la forme du message qui manque, pas l'affaire.
@@ -175,9 +179,7 @@ def decider_transfert(session, entetes, corps, recu_le, plancher, authentificati
     if designe is None:
         numero = repere_ecrit(sujet, transfert.note)
         if numero:
-            designe = session.exec(
-                select(Ticket).where(func.lower(Ticket.numero) == numero.lower())
-            ).first()
+            designe = affaire_du_numero(session, numero)
             if designe is None:
                 #  Un numéro à une faute de frappe d'une affaire existante : on le DIT
                 #  (`courriel_numero`), on ne rattache jamais de soi-même.
@@ -349,12 +351,12 @@ def _du_conseil(session: Session, m: MessageDuFil) -> bool:
 def _affaire_du_fil(session: Session, cle: str | None) -> Ticket | None:
     if not cle:
         return None
-    lien = session.exec(select(FilCourriel).where(FilCourriel.cle == cle)).first()
+    lien = lien_du_fil(session, cle)
     return session.get(Ticket, lien.ticket_id) if lien else None
 
 
 def _retenir_le_fil(session: Session, cle: str, ticket: Ticket) -> None:
-    lien = session.exec(select(FilCourriel).where(FilCourriel.cle == cle)).first()
+    lien = lien_du_fil(session, cle)
     lien = lien or FilCourriel(cle=cle, ticket_id=ticket.id)
     lien.ticket_id = ticket.id
     lien.mis_a_jour_le = horloge.maintenant()

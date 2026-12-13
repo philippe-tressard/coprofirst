@@ -15,7 +15,7 @@ from sqlmodel import Session, select
 from app.auth.deps import require_admin, require_cs_or_admin
 from app.database import get_session
 from app.models.copropriete import Lot
-from app.models.core import LotImport, Utilisateur, VigikImport
+from app.models.core import Utilisateur, VigikImport
 from app.utils.batiments import libelle_lot
 from app.utils.valeurs import valeur
 
@@ -30,6 +30,7 @@ from app.utils.resolution_acces import rattacher_les_reconnues
 from app.utils.types_acces import VIGIK
 from app.utils.fichiers import lire_tableur_recu
 from app.utils.import_xlsx import REMPLACER_EN_ATTENTE
+from app.utils.lot_des_imports import nom_du_fichier_par_lot
 from . import socle_imports
 from .socle_imports import PatchImportBody
 
@@ -95,10 +96,7 @@ def lots_a_choisir(
     ne doit pas : ce nom ne regarde que le conseil syndical, qui voit déjà les
     fichiers du syndic.
     """
-    noms: dict[int, str] = {}
-    for li in session.exec(select(LotImport).where(LotImport.lot_id != None)).all():  # noqa: E711
-        if li.nom_coproprietaire:
-            noms.setdefault(li.lot_id, li.nom_coproprietaire)
+    noms = nom_du_fichier_par_lot(session)
     return [
         {
             "id": lot.id,

@@ -19,26 +19,19 @@ Ce qu'il verrouille : **une purge qui laisserait un orphelin échouerait ici**, 
 
 import pytest
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, select
+from sqlmodel import select
 
 from app.models.communaute import PetiteAnnonce
 from app.models.core import Utilisateur
 from app.utils.purge_referentielle import purger, references_entrantes
-from tests.aides_base import moteur_de_test
+from tests.aides_base import session_fk_fixture  # noqa: F401 — la fixture `session_fk`
 
 
-@pytest.fixture()
-def base_stricte():
-    """Un moteur à part, clés étrangères VÉRIFIÉES, sur le schéma réel."""
-    with Session(moteur_de_test(cles_etrangeres=True)) as session:
-        yield session
-
-
-def test_les_cles_sont_bien_verifiees_sur_cette_base(base_stricte):
+def test_les_cles_sont_bien_verifiees_sur_cette_base(session_fk):
     """Cas zéro du test lui-même : sans cela, tout ce qui suit passerait à vide."""
-    base_stricte.add(PetiteAnnonce(titre="Orpheline", description="…", auteur_id=99999))
+    session_fk.add(PetiteAnnonce(titre="Orpheline", description="…", auteur_id=99999))
     with pytest.raises(IntegrityError):
-        base_stricte.commit()
+        session_fk.commit()
 
 
 def test_les_references_sont_lues_dans_les_metadonnees_pas_recitees():
@@ -61,7 +54,7 @@ def test_les_references_sont_lues_dans_les_metadonnees_pas_recitees():
     assert any(t.name == "idee" and c.name == "auteur_id" for t, c, _ in refs)
 
 
-def test_supprimer_un_compte_emporte_son_contenu_et_ne_laisse_aucun_orphelin(base_stricte):
+def test_supprimer_un_compte_emporte_son_contenu_et_ne_laisse_aucun_orphelin(session_fk):
     """Le cas qui échouait : un compte avec un contenu à auteur OBLIGATOIRE.
 
     Sans purge, `DELETE FROM utilisateur` faisait tenter à l'ORM un
@@ -70,21 +63,21 @@ def test_supprimer_un_compte_emporte_son_contenu_et_ne_laisse_aucun_orphelin(bas
     #1821 ; la petite annonce, PERSONNELLE, porte la même contrainte et tient le cas.
     """
     auteur = Utilisateur(email="auteur@test", hashed_password="x", prenom="A", nom="B")
-    base_stricte.add(auteur)
-    base_stricte.commit()
-    base_stricte.refresh(auteur)
-    base_stricte.add(PetiteAnnonce(titre="Vélo", description="…", auteur_id=auteur.id))
-    base_stricte.commit()
+    session_fk.add(auteur)
+    session_fk.commit()
+    session_fk.refresh(auteur)
+    session_fk.add(PetiteAnnonce(titre="Vélo", description="…", auteur_id=auteur.id))
+    session_fk.commit()
 
-    comptes = purger(base_stricte, "utilisateur", auteur.id)
-    base_stricte.commit()
+    comptes = purger(session_fk, "utilisateur", auteur.id)
+    session_fk.commit()
 
-    assert base_stricte.exec(select(PetiteAnnonce)).all() == []
-    assert base_stricte.exec(select(Utilisateur)).all() == []
+    assert session_fk.exec(select(PetiteAnnonce)).all() == []
+    assert session_fk.exec(select(Utilisateur)).all() == []
     assert comptes.get("petite_annonce") == 1
 
 
-def test_une_reference_NULLABLE_est_deliee_et_sa_ligne_reste(base_stricte):
+def test_une_reference_NULLABLE_est_deliee_et_sa_ligne_reste(session_fk):
     """La règle a deux moitiés, et celle-ci est la moins évidente.
 
     Une publication n'existe pas sans son auteur — elle part. Un objet dont
@@ -95,27 +88,27 @@ def test_une_reference_NULLABLE_est_deliee_et_sa_ligne_reste(base_stricte):
 
     demandeur = Utilisateur(email="d@test", hashed_password="x", prenom="D", nom="E")
     traiteur = Utilisateur(email="t@test", hashed_password="x", prenom="T", nom="F")
-    base_stricte.add(demandeur)
-    base_stricte.add(traiteur)
-    base_stricte.commit()
-    base_stricte.refresh(demandeur)
-    base_stricte.refresh(traiteur)
-    base_stricte.add(
+    session_fk.add(demandeur)
+    session_fk.add(traiteur)
+    session_fk.commit()
+    session_fk.refresh(demandeur)
+    session_fk.refresh(traiteur)
+    session_fk.add(
         DemandeModificationProfil(
             utilisateur_id=demandeur.id, traite_par_id=traiteur.id, champs_json="{}"
         )
     )
-    base_stricte.commit()
+    session_fk.commit()
 
-    purger(base_stricte, "utilisateur", traiteur.id)
-    base_stricte.commit()
+    purger(session_fk, "utilisateur", traiteur.id)
+    session_fk.commit()
 
-    restantes = base_stricte.exec(select(DemandeModificationProfil)).all()
+    restantes = session_fk.exec(select(DemandeModificationProfil)).all()
     assert len(restantes) == 1, "la demande devait SURVIVRE à la suppression de son traiteur"
     assert restantes[0].traite_par_id is None
 
 
-def test_la_purge_descend_sur_plusieurs_etages(base_stricte):
+def test_la_purge_descend_sur_plusieurs_etages(session_fk):
     """Un bail porte ses objets remis : les deux partent avec le bailleur.
 
     Les affaires (#1688) puis les sondages (#1821) ne servent plus d'exemple :
@@ -131,26 +124,26 @@ def test_la_purge_descend_sur_plusieurs_etages(base_stricte):
     autre = Utilisateur(email="b@test", hashed_password="x", prenom="C", nom="D")
     lot = Lot(numero="12")
     for ligne in (bailleur, autre, lot):
-        base_stricte.add(ligne)
-    base_stricte.commit()
+        session_fk.add(ligne)
+    session_fk.commit()
     bail = LocationBail(lot_id=lot.id, bailleur_id=bailleur.id, date_entree=date(2026, 1, 1))
-    base_stricte.add(bail)
-    base_stricte.commit()
-    base_stricte.add(RemiseObjet(bail_id=bail.id, libelle="Clé porte palière"))
-    base_stricte.commit()
+    session_fk.add(bail)
+    session_fk.commit()
+    session_fk.add(RemiseObjet(bail_id=bail.id, libelle="Clé porte palière"))
+    session_fk.commit()
 
-    purger(base_stricte, "utilisateur", bailleur.id)
-    base_stricte.commit()
+    purger(session_fk, "utilisateur", bailleur.id)
+    session_fk.commit()
 
-    assert base_stricte.exec(select(LocationBail)).all() == []
-    assert base_stricte.exec(select(RemiseObjet)).all() == [], (
+    assert session_fk.exec(select(LocationBail)).all() == []
+    assert session_fk.exec(select(RemiseObjet)).all() == [], (
         "l'objet remis part avec le bail : il n'existe pas sans lui"
     )
-    assert base_stricte.exec(select(Utilisateur)).all() != [], "l'autre compte devait rester"
+    assert session_fk.exec(select(Utilisateur)).all() != [], "l'autre compte devait rester"
 
 
-def test_purger_une_ligne_inexistante_ne_fait_rien_et_ne_leve_pas(base_stricte):
+def test_purger_une_ligne_inexistante_ne_fait_rien_et_ne_leve_pas(session_fk):
     """Cas zéro : la purge est appelée après un `get` qui a pu rendre `None`."""
-    comptes = purger(base_stricte, "utilisateur", 99999)
-    base_stricte.commit()
+    comptes = purger(session_fk, "utilisateur", 99999)
+    session_fk.commit()
     assert comptes.get("utilisateur") == 1  # le DELETE porte sur zéro ligne, sans erreur

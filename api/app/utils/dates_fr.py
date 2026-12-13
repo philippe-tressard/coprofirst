@@ -47,9 +47,7 @@ MOIS = (
     "décembre",
 )
 
-JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
-
-#: Les mois et les jours de chaque langue, dans l'ordre du calendrier. Une langue
+#: Les mois de chaque langue, dans l'ordre du calendrier. Une langue
 #: inconnue (un choix vide, `None`) retombe sur le français, langue par défaut.
 _MOIS = {
     "fr": MOIS,
@@ -67,10 +65,6 @@ _MOIS = {
         "November",
         "December",
     ),
-}
-_JOURS = {
-    "fr": JOURS,
-    "en": ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"),
 }
 
 
@@ -105,11 +99,6 @@ def datetime_longue(dt: datetime, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """
     liaison = "at" if langue == "en" else "à"
     return f"{date_longue(dt, langue)} {liaison} {dt:%H:%M}"
-
-
-def jour_longue(d: date | datetime, langue: str = LANGUE_PAR_DEFAUT) -> str:
-    """`date(2026, 7, 25)` → `samedi 25 juillet 2026` (`Saturday 25 July 2026`)."""
-    return f"{_JOURS.get(langue, JOURS)[d.weekday()]} {date_longue(d, langue)}"
 
 
 def jour_mois(d: date | datetime, langue: str = LANGUE_PAR_DEFAUT) -> str:

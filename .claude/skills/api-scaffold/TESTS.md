@@ -18,6 +18,10 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   migration de corps déclare `REMPLACEMENTS_CORPS`, que `test_email_templates.py` compare au
   seed ; un `AVANT`/`APRES` local lui échappe.
 - **Migrations** : `test_migrations.py` (head unique, base unique, révisions uniques).
+- **Test d'une migration de données** : il s'écrit avec son lot (`charger_migration`,
+  `jouer_pas`) et se retire au train suivant sa MEP — la migration ne se rejoue plus en
+  production. 🔒 `test_migrations_livrees_sans_test.py` refuse un chargement d'une migration que
+  l'avant-dernière étiquette `v*` porte ; un appel non résolu se déclare dans `EXCEPTIONS` (#3439).
 - **Licences tierces** (#1542, #1543) : `scripts/ci/licences_tierces.py` juge chaque
   dépendance de `front/`, `whatsapp-bridge/` et `api/` contre une liste blanche. Une licence
   hors liste = une exception NOMMÉE avec son motif dans `scripts/ci/licences_politique.py`
@@ -28,8 +32,8 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   `BIBLIOTHEQUES_SYSTEME`, `INTERDITS_DANS_LES_IMAGES`, `ROUES_A_COMPILER`, confrontés aux
   Dockerfile par `licences_image.py` ; l'image construite : `api/scripts/verifier_heif.py`.
 - **Un test qui lit le dépôt est un balayage** (#3172) : le conftest le marque `balayage`
-  d'après ce qu'il lit (`aides_sources.est_un_balayage` : une aide de lecture, `ast.parse`,
-  `glob`, directement ou par une fonction ou fixture du module), et `scripts/ci/balayages.sh`
+  d'après ce qu'il lit (`aides_balayages.est_un_balayage` : une aide de lecture, `ast.parse`,
+  `glob`, la lecture d'un chemin ancré à `__file__` ou `racine_depot()` (#3444), directement ou par une fonction ou fixture du module), et `scripts/ci/balayages.sh`
   le joue SANS base, au poste, dans la phase rapide du rejeu. S'il exige aussi la base, son
   fichier le déclare : `pytestmark = pytest.mark.avec_base` (🔒 `test_balayages.py`).
   Un balayage qui descend dans tout un arbre (consignes, documents, scripts) lit la portée de
@@ -43,11 +47,17 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
 - **Le code de test ne se recopie pas** (#1495) : les aides et ce qu'elles remplacent dans
   `MOTIFS` de `test_aides_de_tests_source_unique.py`. Une aide partagée vit dans un
   `tests/aides_*.py`, jamais dans un fichier de tests ; seuls `test_*.py`, `aides_*.py` et
-  `conftest` vivent dans `tests/` (`test_nommage_modules_de_tests.py`). Une
+  `conftest` vivent dans `tests/` (`test_nommage_modules_de_tests.py`). Un balayage de `app/`
+  ou d'un sous-dossier — `rglob` ou `glob`, motif nu ou à préfixe — passe par
+  `aides_sources.modules_app(sous_dossier, minimum=, motif=, recursif=)`, qui porte le cas zéro
+  (#3438). Une
   `Session(moteur_de_test())` jamais fermée, un patrimoine vidé à la main sont refusés.
-  Au-delà des motifs, deux fonctions de niveau module (fixtures comprises) au corps identique
-  dans deux fichiers de `tests/` échouent — empreinte d'AST, docstring retirée, dès trois
-  instructions (`COPIES_ADMISES`, liste qui ne fait que baisser, #2950).
+  Au-delà des motifs, deux fonctions ou classes de niveau module au corps identique dans deux
+  fichiers de `tests/` échouent — empreinte d'AST aux noms locaux près (`aides_empreintes`),
+  docstring retirée, dès trois instructions, deux pour une fixture ou une classe
+  (`COPIES_ADMISES`, liste qui ne fait que baisser, #2950, #3440). Une fixture partagée vit dans
+  l'aide de son domaine et s'importe par son nom (`from tests.aides_http import moteur_fixture  #
+  noqa: F401`) ; le faux client httpx et sa réponse : `aides_httpx` (#3441).
 - **Un corps ne se lit pas sans son statut** (#3313) : `len(c.get(…).json())`, `assert
   c.get(…).json()`, `not in` et `!=` sur un corps passent sur un refus (un dict non vide).
   Garder la réponse, exiger `status_code`, puis lire le corps (🔒
@@ -63,7 +73,8 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   (`PYTEST_GRAINE=<n>`). En `load`, les tests d'un même fichier se répartissent entre
   workers : rejouer un ordre demande la même graine ET le même nombre de workers. Chaque
   worker pose son schéma (`tests/aides_processus`), chaque fichier le trouve neuf
-  (`aides_purge.remettre_a_neuf`). Les schémas jetables portent heure et créateur ; la suite
+  (`aides_purge.remettre_a_neuf`), tables posées : aucun `create_all(engine)` dans un test ni une
+  fixture (#3442). Les schémas jetables portent heure et créateur ; la suite
   retire ceux d'un créateur mort ou de plus de 6 h (`dialecte.schemas_jetables_a_retirer`,
   #2399). Base injoignable : `SERVEUR_INJOIGNABLE`.
 - **Verrous** (#2279) : aucune transaction de la suite ne tient plus de verrous qu'un worker
@@ -80,12 +91,24 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
 - **Un module s'importe seul** (#2241) : `test_imports_sans_cycle.py` ; un cycle se coupe par
   un import dans la fonction qui s'en sert.
 - **Clones Python** (#1564) : `scripts/ci/clones_python.py` (jscpd épinglé) échoue dans les
-  deux sens — un clone ajouté, ou un retiré sans baisser `PLAFOND_CLONES`. Sous jscpd,
+  deux sens — un clone ajouté, ou un retiré sans baisser son plafond (`PLAFONDS`, un par
+  dossier : `app`, et `tests` depuis #3462 — une mise en place recopiée va dans une aide
+  `aides_<domaine>`). Sous jscpd,
   `test_copies_de_code_api.py` (#2949) : une phrase de plus de 25 caractères écrite dans deux
   modules de `app/` est une règle recopiée — une constante au module de la notion, sa porte dans
   `MESSAGES` de `test_messages_source_unique.py` —, sinon une homonymie déclarée avec sa raison
   (`HOMONYMES`, qui ne fait que baisser) ; deux fonctions au corps identique (empreinte d'AST,
   dès trois instructions) échouent (`COPIES_ADMISES` vide).
+- **Une requête qui dit une notion s'écrit une fois** (#3432) : `test_requetes_recopiees.py`
+  efface noms locaux et littéraux de chaque `select(Modele)…where(…)` d'`app/` ; une forme écrite
+  trois fois dans deux modules échoue — une fonction la porte, rangée avec son modèle ou son
+  utilitaire (`evolutions.fil_de`, `lots_rattaches.lien_compte_lot`, `comptes.comptes_ouverts`,
+  `config_site.lire_cles`…) —, sinon elle se déclare dans `REQUETES_ADMISES`, avec sa raison.
+- **Un nom que rien n'appelle se retire** (#3434) : `test_noms_morts.py` refuse un nom de module
+  d'`app/` référencé nulle part (ni `app/`, ni tests, ni scripts), et une FONCTION que seuls les
+  tests appellent — sa règle se branche là où elle est réécrite, ou se retire avec son test ;
+  une exception se déclare avec sa raison (`MORTS_ADMIS`, `LUS_PAR_LES_TESTS`), vérifiée dans
+  les deux sens.
 - Un contrôle front « une notion, une source » s'écrit sur `front/scripts/lib-source-unique.mjs`
   (cas zéro, témoin, exceptions déclarées) (#779).
 - Un test sauté sur le poste (`@besoin_weasyprint`) est NOMMÉ par le rejeu (#1734) : seule la

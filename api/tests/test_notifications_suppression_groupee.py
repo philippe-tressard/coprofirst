@@ -20,13 +20,8 @@ from sqlmodel import Session, select
 from app.models.core import Notification, RoleUtilisateur
 from app.routers.notifications_schemas import SuppressionNotifications
 from tests.aides_base import compte
-from tests.aides_http import base_http, client_http
-
-
-@pytest.fixture()
-def moteur():
-    with base_http() as m:
-        yield m
+from tests.aides_http import client_http
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
 def _poser(moteur, destinataire_id: int, *, lue: bool) -> int:

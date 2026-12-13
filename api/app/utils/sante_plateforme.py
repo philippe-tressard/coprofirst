@@ -54,9 +54,6 @@ logger = logging.getLogger(__name__)
 #: En dessous de ce pourcentage d'espace libre, le disque est signalé.
 SEUIL_DISQUE_LIBRE_PCT = 15
 
-#: L'identifiant de la tâche — déclaré dans `utils/taches`.
-TACHE = "sante_plateforme"
-
 
 def probleme_disque(chemin: str = "/") -> list[str]:
     """Une alerte si l'espace disque est faible, sinon rien."""

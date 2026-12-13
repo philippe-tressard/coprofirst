@@ -33,7 +33,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
 from app.database import engine
 from app.models.core import Batiment, Copropriete, Lot, UserLot
@@ -56,8 +56,11 @@ _APP = Path(__file__).resolve().parents[1] / "app"
 #: puis deux, et il ne dit plus rien. Le motif vise donc ce qui appartient à
 #: CETTE règle et à elle seule — `user_proprietaire_id`, le champ d'un
 #: `LotImport`. Aucun écran d'affichage ne le lit pour chercher des lots.
+#:
+#: Depuis #3432, les liens actifs d'un compte se lisent par `liens_actifs_de` : le motif
+#: reconnaît les deux écritures, sinon la règle quitterait sa portée sans un mot.
 _COPIE = re.compile(
-    r"select\(UserLot\)\.where\([^)]*?user_proprietaire_id",
+    r"(?:select\(UserLot\)\.where\(|liens_actifs_de\()[^)]*?user_proprietaire_id",
     re.S,
 )
 
@@ -67,7 +70,6 @@ _SOURCE = "utils/auto_match_service.py"
 
 @pytest.fixture()
 def scene():
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         copro = Copropriete(nom=f"T-{uuid.uuid4().hex[:6]}", adresse="1 rue Test")
         session.add(copro)

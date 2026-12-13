@@ -31,7 +31,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from sqlmodel import Session, SQLModel
+from sqlmodel import Session
 
 from app.database import engine
 from app.models.core import PetiteAnnonce, RoleUtilisateur, Utilisateur
@@ -45,7 +45,6 @@ from tests.aides_purge import purger_ligne
 
 @pytest.fixture()
 def resident() -> Utilisateur:
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         u = compte(
             session,

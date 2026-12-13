@@ -20,18 +20,13 @@ from app.models.core import Notification, RoleUtilisateur, Utilisateur
 from app.models.jetons import JetonMontre
 from app.utils import horloge
 from app.utils.suppression_compte import supprimer_compte
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
 PROPRIO = RoleUtilisateur.propriétaire
 #: La durée de vie du jeton d'une montre — une ligne de la table commune (#2770).
 DUREE_JOURS = PORTEES["montre"].duree.days
-
-
-@pytest.fixture()
-def moteur():
-    with base_http() as m:
-        yield m
 
 
 def _relier(moteur, plateforme: str = "watchos"):

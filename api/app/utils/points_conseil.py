@@ -55,8 +55,6 @@ from app.models.points_conseil import (
     MODE_AFFAIRES,
     MODE_ENTRETIEN,
     PRESENT_CS,
-    PRESENT_INVITE,
-    PRESENT_SYNDIC,
     CompteRenduAffaire,
     PointConseil,
     PresentPoint,
@@ -214,15 +212,6 @@ def presents_du_point(session: Session, point_id: int) -> list[PresentPoint]:
 def nom_present(p: PresentPoint) -> str:
     """Le nom d'un présent : « Prénom NOM » (`nom_affiche`), sinon l'entreprise, sinon « Invité »."""
     return nom_affiche(p.prenom, p.nom) or (p.entreprise or "Invité")
-
-
-def copie_des_presents(presents: list[PresentPoint]) -> list[PresentPoint]:
-    """PURE. Les présents d'un point, recopiés pour un autre (la reprise)."""
-    return [
-        PresentPoint(**p.model_dump(exclude={"id", "point_id"}))
-        for p in presents
-        if p.nature in (PRESENT_CS, PRESENT_SYNDIC, PRESENT_INVITE)
-    ]
 
 
 # ── Le CR d'une affaire ───────────────────────────────────────────────────

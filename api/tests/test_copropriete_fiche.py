@@ -31,7 +31,7 @@ l'enregistrement — n'a pas disparu avec le champ.
 from datetime import date
 
 import pytest
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
 from app.database import engine
 from app.models.core import (
@@ -49,7 +49,6 @@ from tests.aides_purge import vider_patrimoine
 
 @pytest.fixture()
 def copro() -> int:
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         #  🔴 Le patrimoine entier, pas les seules copropriétés (24/10/2026) : un
         #  bâtiment laissé par un test précédent de la même tranche était « délié »

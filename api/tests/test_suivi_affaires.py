@@ -33,20 +33,15 @@ from app.utils.suivi_affaires.format import construire_message, lire_reponse
 from app.utils.suivi_affaires.pdf import html_rapport
 from app.utils.suivi_affaires.releve import Releve, lire_affaire, tranche
 from tests.aides_horloge import il_y_a_jours
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
 from tests.aides_suivi import affaire_ouverte
 from tests.aides_pdf import besoin_weasyprint
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
 #  L'ancienneté se compte en jours civils de Paris : chaque test se rejoue aux deux heures où
 #  24 h × N et N jours ne sont pas la même chose (#2257).
 pytestmark = pytest.mark.usefixtures("heure_hostile")
-
-
-@pytest.fixture(name="moteur")
-def moteur_fixture():
-    with base_http() as moteur:
-        yield moteur
 
 
 # ── La porte ────────────────────────────────────────────────────────────────

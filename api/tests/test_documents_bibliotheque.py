@@ -30,7 +30,7 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from sqlmodel import SQLModel, Session, delete
+from sqlmodel import Session, delete
 
 from app.database import engine
 from app.models.core import (
@@ -47,7 +47,6 @@ from tests.aides_base import compte
 @pytest.fixture()
 def bibliotheque():
     """Trois lignes : un document de dépôt, une pièce jointe de ticket, une d'événement."""
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         session.exec(delete(Document))
         admin = compte(

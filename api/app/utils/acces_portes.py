@@ -7,7 +7,7 @@
   dessert (`Lot.circulation_perimetre_id`) — pas celui de son logement ;
 - une place en accès direct (sans circulation) n'ouvre aucun hall ;
 - un locataire reçoit les portes des lots de SES liens actifs, jamais celles des
-  autres lots du bailleur (`rattachements_actifs` ne rend que les siens).
+  autres lots du bailleur (`rattachements_du_compte` ne rend que les siens).
 
 ## 🔴 Proposer, jamais poser (arbitrage du 25/10/2026, rang 1 : sécurité)
 
@@ -35,7 +35,7 @@ from app.models.core import Utilisateur
 from app.models.perimetre import Perimetre
 from app.utils.acces_perimetre import code_batiment
 from app.utils.designation_lot import nature_du_lot
-from app.utils.lots_rattaches import rattachements_actifs
+from app.utils.lots_rattaches import rattachements_du_compte
 
 
 @dataclass(frozen=True)
@@ -116,7 +116,7 @@ def lots_du_badge(session: Session, badge) -> list[Lot]:
         ids = porteurs(session, badge)
     for user_id in sorted(ids):
         if porteur := session.get(Utilisateur, user_id):
-            for lot, _lien in rattachements_actifs(session, porteur):
+            for lot, _lien in rattachements_du_compte(session, porteur.id):
                 lots.setdefault(lot.id, lot)
     return list(lots.values())
 

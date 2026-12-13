@@ -11,13 +11,8 @@ from sqlmodel import Session
 
 from app.models.compteurs import ReleveCompteur
 from app.models.core import RoleUtilisateur
-from tests.aides_http import base_http, client_http
-
-
-@pytest.fixture
-def moteur():
-    with base_http() as moteur:
-        yield moteur
+from tests.aides_http import client_http
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
 def _releve(moteur, photo_url):

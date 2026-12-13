@@ -125,15 +125,13 @@ def noms_des_porteurs(session: Session, objets: Iterable) -> dict[int, str]:
     plupart des badges importés (signalé le 23/09/2026). Sans lot ni
     porteur : « En stock ».
     """
-    from app.models.core import LotImport, Utilisateur
+    from app.models.core import Utilisateur
+    from app.utils.lot_des_imports import nom_du_fichier_par_lot
     from app.utils.noms import nom_affiche
 
     objets = list(objets)
     par_objet = porteurs_par_acces(session, objets)
-    fichier: dict[int, str] = {}
-    for li in session.exec(select(LotImport).where(LotImport.lot_id != None)).all():  # noqa: E711
-        if li.nom_coproprietaire:
-            fichier.setdefault(li.lot_id, li.nom_coproprietaire)
+    fichier = nom_du_fichier_par_lot(session)
     noms: dict[int, str] = {}
     for o in objets:
         comptes = [session.get(Utilisateur, uid) for uid in sorted(par_objet[o.id])]

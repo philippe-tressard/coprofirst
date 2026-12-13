@@ -37,7 +37,7 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from sqlmodel import Session, SQLModel
+from sqlmodel import Session
 
 from app.auth.deps import peut_commenter, peut_editer
 from app.database import engine
@@ -63,7 +63,6 @@ def _user(role: RoleUtilisateur) -> Utilisateur:
 @pytest.fixture()
 def acteurs():
     """Quatre profils et un ticket, écrits en base pour avoir de vrais `id`."""
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         auteur = compte(session, prefixe="resident", role=RoleUtilisateur.résident)
         beneficiaire = compte(session, prefixe="resident", role=RoleUtilisateur.résident)

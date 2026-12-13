@@ -24,6 +24,7 @@ from sqlmodel import Session, SQLModel, select
 
 from app.dialecte import poser_schema, retirer_schema, schema_jetable, url_dans_schema
 from app.models.core import Utilisateur
+import pytest
 
 
 def url_des_tests() -> str:
@@ -158,3 +159,47 @@ def poser(moteur, *objets) -> list[int]:
             s.add(o)
         s.commit()
         return [o.id for o in objets]
+
+
+@pytest.fixture(name="session_fk")
+def session_fk_fixture():
+    """La règle de l'APPLICATION : clés étrangères actives, comme en production (#3440)."""
+    with Session(moteur_de_test(cles_etrangeres=True)) as s:
+        yield s
+
+
+def deleguer(session: Session, mandant, aidant, statut=None, **champs):
+    """Une délégation créée par la personne aidée, ACTIVE depuis hier par défaut ; tout
+    autre champ se passe par nom. Écrite trois fois, en deux fichiers, avant #3462."""
+    from datetime import timedelta
+
+    from app.models.core import Delegation, StatutDelegation
+    from app.utils import horloge
+
+    d = Delegation(
+        mandant_id=mandant.id,
+        aidant_id=aidant.id,
+        cree_par_id=mandant.id,
+        statut=statut or StatutDelegation.active,
+        **({"date_debut": horloge.aujourd_hui() - timedelta(days=1)} | champs),
+    )
+    session.add(d)
+    session.commit()
+    return d
+
+
+def rattacher_un_lot(session: Session, ident: int, **champs):
+    """Le logement n° 15, au 2ᵉ étage, dont le compte `ident` est propriétaire ; tout
+    autre champ du lot se passe par nom. Recopié dans deux fichiers avant #3462."""
+    from app.models.copropriete import Lot, NatureLot, TypeLot
+    from app.models.core import TypeLien, UserLot
+
+    lot = Lot(
+        **{"numero": "15", "type": TypeLot.appartement, "nature": NatureLot.logement, "etage": 2}
+        | champs
+    )
+    session.add(lot)
+    session.flush()
+    session.add(UserLot(user_id=ident, lot_id=lot.id, type_lien=TypeLien.propriétaire, actif=True))
+    session.commit()
+    return lot

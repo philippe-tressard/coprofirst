@@ -23,15 +23,10 @@ from app.models.tickets import Ticket, TicketEvolution
 from app.utils.points_conseil_etats import changement_a_poser, etat_par_defaut
 from app.models.points_conseil import CompteRenduAffaire
 from tests.aides_points_conseil import hors_annexe
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
 from tests.aides_points_conseil import intercepter_envois, point_termine
 from tests.aides_suivi import affaire_ouverte
-
-
-@pytest.fixture(name="moteur")
-def moteur_fixture():
-    with base_http() as moteur:
-        yield moteur
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
 @pytest.fixture(name="envois")

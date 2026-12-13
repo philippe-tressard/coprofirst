@@ -56,7 +56,6 @@ LIBELLE_ACCES: dict[Acces, str] = {
 
 #: Les groupes d'Admin, tels que `front/src/lib/pages-roles.ts` les range depuis #2062
 #: (`test_carte_reglages` confronte chaque écran déclaré à `pages.ts` et `pages-roles.ts`).
-G_PERSONNES = "👥 Personnes"
 G_COPROPRIETE = "🏢 Copropriété"
 G_SERVICES = "🔌 Services"
 G_PRESENTATION = "🎨 Présentation"

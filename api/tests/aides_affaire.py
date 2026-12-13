@@ -30,6 +30,7 @@ from app.seed import equipements_par_defaut
 from app.utils.horloge import maintenant
 from app.utils.perimetres import arbre
 from tests.aides_base import compte
+from app.routers.tickets.commun import OPTIONS_TICKET
 
 
 @pytest.fixture()
@@ -140,3 +141,11 @@ def affaire_en_base(moteur, auteur_id: int) -> int:
         s.add(t)
         s.commit()
         return t.id
+
+
+class CorpsOptions:
+    """Un corps de requête minimal — seuls comptent les attributs présents (#3441)."""
+
+    def __init__(self, **champs):
+        for cle in OPTIONS_TICKET:
+            setattr(self, cle, champs.get(cle))
