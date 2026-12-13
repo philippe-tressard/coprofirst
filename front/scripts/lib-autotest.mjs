@@ -23,7 +23,8 @@
  * ```
  *
  * `verdict(...args)` rend une valeur, comparée à l'attendu par égalité
- * STRUCTURELLE (JSON). Un autotest sans aucun cas échoue : il ne prouverait rien
+ * STRUCTURELLE (JSON). `verifier(libellé, attendu, obtenu)` compare une valeur
+ * déjà calculée — un second verdict dans le même autotest. Un autotest sans aucun cas échoue : il ne prouverait rien
  * (`standards/04` §2, le cas zéro).
  *
  * Les contrôles qui ont encore leur copie passent sur ce harnais au fil de l'eau,
@@ -43,13 +44,17 @@ export function autotest(nom, verdict) {
 	let joues = 0;
 	let echecs = 0;
 	function cas(libelle, attendu, ...args) {
-		joues += 1;
 		let obtenu;
 		try {
 			obtenu = verdict(...args);
 		} catch (e) {
 			obtenu = `exception : ${e.message}`;
 		}
+		verifier(libelle, attendu, obtenu);
+	}
+	/** Une valeur déjà calculée, comparée à l'attendu : un second verdict dans le même autotest. */
+	function verifier(libelle, attendu, obtenu) {
+		joues += 1;
 		if (egaux(obtenu, attendu)) {
 			console.log(`PASS  ${libelle}`);
 		} else {
@@ -71,5 +76,5 @@ export function autotest(nom, verdict) {
 		console.log(`✓ ${nom} --selftest — ${joues} cas.`);
 		process.exit(0);
 	}
-	return { cas, fin };
+	return { cas, verifier, fin };
 }

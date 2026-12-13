@@ -96,10 +96,10 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   coroutine neuve qui attend et touche la base s'éprouve ainsi — `test_base_hors_boucle.py`,
   ou le fichier de son domaine. Un contrôle qui suit les appels d'une fonction suit aussi
   `run_in_threadpool(f, …)` (`aides_ast.cible_deleguee`).
-- **Clones Python** (#1564) : `scripts/ci/clones_python.py` (jscpd épinglé) échoue dans les
+- **Clones** (#1564) : `scripts/ci/clones_python.py` (jscpd épinglé) échoue dans les
   deux sens — un clone ajouté, ou un retiré sans baisser son plafond (`PLAFONDS`, un par
-  dossier : `app`, et `tests` depuis #3462 — une mise en place recopiée va dans une aide
-  `aides_<domaine>`). Sous jscpd,
+  dossier, lu dans son langage : `api/app`, `api/tests` depuis #3462 — une mise en place
+  recopiée va dans une aide `aides_<domaine>` —, `front/scripts` et `front/e2e` depuis #3450). Sous jscpd,
   `test_copies_de_code_api.py` (#2949) : une phrase de plus de 25 caractères écrite dans deux
   modules de `app/` est une règle recopiée — une constante au module de la notion, sa porte dans
   `MESSAGES` de `test_messages_source_unique.py` —, sinon une homonymie déclarée avec sa raison
