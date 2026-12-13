@@ -2175,6 +2175,38 @@
       "fr": "Nouveau rapport de diagnostic",
       "en": "New diagnostic report"
     },
+    "fil_document_rubrique_plans": {
+      "fr": "Document ajouté dans Résidence › Fiche, rubrique Plans",
+      "en": "Document added to Residence › Details, under Plans"
+    },
+    "fil_document_rubrique_reglement": {
+      "fr": "Document ajouté dans Résidence › Fiche, rubrique Règlement de copropriété",
+      "en": "Document added to Residence › Details, under Co-ownership rules"
+    },
+    "fil_document_rubrique_pv_ag": {
+      "fr": "Document ajouté dans Résidence › Fiche, rubrique Comptes-rendus d'AG",
+      "en": "Document added to Residence › Details, under General meeting minutes"
+    },
+    "fil_document_textes_assistant": {
+      "fr": "Document ajouté dans Résidence › Règlement, parmi les textes lus par l'assistant",
+      "en": "Document added to Residence › Rules, among the texts the assistant reads"
+    },
+    "fil_document_decisions_assistant": {
+      "fr": "Document ajouté dans Résidence › Règlement, parmi les décisions d'AG lues par l'assistant",
+      "en": "Document added to Residence › Rules, among the general meeting decisions the assistant reads"
+    },
+    "fil_document_piece_jointe_affaire": {
+      "fr": "Pièce jointe ajoutée à une affaire",
+      "en": "Attachment added to a case"
+    },
+    "fil_document_fiche_prestataire": {
+      "fr": "Document ajouté à la fiche d'un prestataire",
+      "en": "Document added to a contractor's record"
+    },
+    "fil_document_nouveau": {
+      "fr": "Nouveau document",
+      "en": "New document"
+    },
     "fil_question_au_reglement_extrait": {
       "fr": "Question au règlement — {extrait}",
       "en": "Rules question — {extrait}"

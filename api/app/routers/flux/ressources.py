@@ -78,7 +78,7 @@ def _collecter_documents(ctx: ContexteFlux) -> list[FluxItem]:
                 cree_le=d.publie_le,
                 titre=d.titre,
                 #  OÙ il a été ajouté — « Nouveau document » ne le disait pas (11/10/2026).
-                detail=endroit_document(d, ctx.user),
+                detail=endroit_document(d, ctx.user, ctx.langue),
                 icon="📄",
                 badges=[],
                 lien=lien_document(d, ctx.user, ctx.session),

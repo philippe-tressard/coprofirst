@@ -11,8 +11,12 @@ une fois pour toutes les rubriques :
   ressemblerait plus à rien. C'était `badgeClass` (`front/src/lib/flux.ts`), dont
   `teinte_badge` reprend la règle à l'identique.
 
-Un badge qui porte une donnée (le numéro d'une affaire, la catégorie d'une question de
-la FAQ, saisie par la copropriété) n'a pas d'anglais : `texte` le rend tel quel.
+Un badge qui porte une donnée n'a pas d'anglais. Le numéro d'une affaire, `texte` le
+rend tel quel ; la catégorie d'une question de la FAQ, texte libre du conseil, ne se
+traduit pas du tout : saisie « Recherche », elle aurait pris l'anglais du type d'annonce
+(« Wanted », #3424). La provenance se lit au type de carte (`TYPES_A_BADGE_SAISI`),
+jamais au texte — 🔒 `test_fil_langue_restes.py` refuse un badge qui ne vient d'aucune
+table du code sans y être déclaré.
 """
 
 from __future__ import annotations
@@ -58,6 +62,12 @@ LIBELLES_BADGE_FIL: dict[str, str] = {
 }
 
 
+#: Les cartes dont les badges sont SAISIS (une donnée de la copropriété, pas un libellé du
+#: code) : servis tels quels, dans la langue où on les a écrits, comme l'écran de la FAQ
+#: les montre (#3424).
+TYPES_A_BADGE_SAISI: frozenset[str] = frozenset({"faq"})
+
+
 class EtiquetteFil(BaseModel):
     """Un badge servi : son texte dans la langue du lecteur, sa teinte."""
 
@@ -86,8 +96,12 @@ def servir(item: FluxItem, langue: str = LANGUE_PAR_DEFAUT) -> None:
 
     Une fois par carte, au point d'assemblage : la teinte se lit sur le texte FRANÇAIS,
     qu'un second appel trouverait déjà traduit."""
+    saisi = item.type in TYPES_A_BADGE_SAISI
     item.etiquettes = [
-        EtiquetteFil(texte=messages_api.texte(b, langue), teinte=teinte_badge(item.type, b))
+        EtiquetteFil(
+            texte=b if saisi else messages_api.texte(b, langue),
+            teinte=teinte_badge(item.type, b),
+        )
         for b in item.badges
     ]
     item.badges = [e.texte for e in item.etiquettes]
@@ -98,6 +112,7 @@ __all__ = [
     "LIBELLES_BADGE_FIL",
     "LIBELLES_BADGE_IDEE",
     "EtiquetteFil",
+    "TYPES_A_BADGE_SAISI",
     "Teinte",
     "servir",
     "teinte_badge",
