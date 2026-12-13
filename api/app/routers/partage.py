@@ -34,7 +34,9 @@ from app.database import get_session
 from app.models.core import Ticket, Utilisateur
 from app.utils.config_site import config_site, contexte_site
 from app.utils.limiter import LIMITE_PARTAGE_COURRIEL, limiter
+from app.utils.email.langue_envoi import selon_langue
 from app.utils.liens import OBJETS_TRANSMISSIBLES, lien_transmissible
+from app.utils.messages_api import texte
 from app.utils.noms import contexte_personne
 from app.utils.recuperer import ou_404
 from app.utils.visibility import ticket_visible
@@ -85,7 +87,8 @@ def partager_par_courriel(
             to=str(body.email),
             context={
                 "objet": {
-                    "quoi": OBJETS_TRANSMISSIBLES[body.objet],
+                    #  « une petite annonce », dans la langue du courriel (#3322).
+                    "quoi": selon_langue(texte, OBJETS_TRANSMISSIBLES[body.objet]),
                     "lien": lien_transmissible(body.objet, body.id),
                 },
                 "auteur_action": contexte_personne(user),

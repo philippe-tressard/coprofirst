@@ -33,9 +33,12 @@ from sqlmodel import Session, select
 from app.models.core import Ticket, TicketEvolution
 from app.utils.affaires_liees import liens_de
 from app.utils.dates_fr import date_courte, datetime_longue_paris as fmt_paris
+from app.utils.email.langue_envoi import selon_langue
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.messages_api import formuler
 from app.utils.visibility import reservee_au_conseil
 
-from .commun import libelle_evolution
+from .commun import EvolutionFigee, evolution_figee, libelle_evolution
 
 
 def affaires_liees_du_courriel(
@@ -58,6 +61,22 @@ def affaires_liees_du_courriel(
     return [(t, liens[t.id]) for t in montrables]
 
 
+#  Les libellés d'une ligne, calculés au rendu dans la langue du courriel (#3322) :
+#  `selon_langue` appelle `fonction(*args, langue=…)`.
+
+
+def _ligne_creation(langue: str = LANGUE_PAR_DEFAUT) -> str:
+    return formuler("Création du ticket", langue)
+
+
+def _ligne_evolution(ev: EvolutionFigee, langue: str = LANGUE_PAR_DEFAUT) -> str:
+    return libelle_evolution(ev, avec_extrait=True, langue=langue)
+
+
+def _ligne_lien(numero, titre: str, langue: str = LANGUE_PAR_DEFAUT) -> str:
+    return formuler("Liée à l’affaire #{numero} — {titre}", langue, numero=numero, titre=titre)
+
+
 def lignes_historique(
     ticket: Ticket,
     evolutions: Iterable[TicketEvolution] = (),
@@ -69,20 +88,29 @@ def lignes_historique(
     l'évolution, et l'évolution avant le lien qu'elle a pu provoquer.
     """
     entrees: list[tuple[NaiveDatetime, dict]] = [
-        (ticket.cree_le, {"date": date_courte(ticket.cree_le), "label": "Création du ticket"})
+        (
+            ticket.cree_le,
+            {"date": date_courte(ticket.cree_le), "label": selon_langue(_ligne_creation)},
+        )
     ]
     for ev in evolutions:
         entrees.append(
             (
                 ev.cree_le,
-                {"date": fmt_paris(ev.cree_le), "label": libelle_evolution(ev, avec_extrait=True)},
+                {
+                    "date": selon_langue(fmt_paris, ev.cree_le),
+                    "label": selon_langue(_ligne_evolution, evolution_figee(ev)),
+                },
             )
         )
     for liee, le in liees:
         entrees.append(
             (
                 le,
-                {"date": fmt_paris(le), "label": f"Liée à l’affaire #{liee.numero} — {liee.titre}"},
+                {
+                    "date": selon_langue(fmt_paris, le),
+                    "label": selon_langue(_ligne_lien, liee.numero, liee.titre),
+                },
             )
         )
     entrees.sort(key=lambda e: e[0])
