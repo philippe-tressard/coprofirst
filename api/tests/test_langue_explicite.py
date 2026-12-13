@@ -57,6 +57,9 @@ TOLERES: dict[str, int] = {
     "utils/libelles_lot.py:libelle_type_lot": 2,
     "utils/logement.py:etage_label": 2,
     "utils/lots_explication.py:etage_label": 1,
+    #  La date placée dans le corps d'une cloche composée en français reste française :
+    #  `cloche.rediger` traduit la phrase, pas la date qu'elle porte (#3392).
+    "utils/points_conseil_validation.py:date_longue": 1,
     "utils/reponses.py:libelle_role": 1,
     "utils/reponses.py:libelle_statut_court": 1,
     "utils/retour_comptes.py:libelle_statut": 1,
@@ -117,7 +120,7 @@ def test_un_schema_a_libelles_se_rend_dans_la_langue():
 #: - les états lus par l'historique d'une affaire, la relance du syndic (un destinataire
 #:   sans compte : le français), le titre d'une cloche (traduit à la pose par
 #:   `cloche.rediger`) et le journal d'une correction sont des textes COMPOSÉS en français.
-#:   Leur traduction relève de #3322 (l'historique d'une affaire).
+#:   L'historique d'une affaire est traduit (#3322) ; ces lectures-là restent à #3392.
 TABLES_LUES_TOLEREES: dict[str, int] = {
     "routers/flux/commun.py:LIBELLES_BADGE_FIL": 4,
     "routers/flux/communaute.py:LIBELLES_BADGE_ANNONCE": 1,
