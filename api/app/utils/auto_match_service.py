@@ -268,13 +268,6 @@ def _auto_match_lots(user, session: Session) -> int:
     return matched
 
 
-def _is_coproprietaire(user) -> bool:
-    """True si ce user est copropriétaire/bailleur/mandataire (doit être résolu automatiquement)."""
-    TYPES = {"copropriétaire_résident", "copropriétaire_bailleur", "mandataire"}
-    val = str(valeur(user.statut))
-    return val in TYPES
-
-
 # ── Auto-résolution lots pour un utilisateur ─────────────────────────────────
 
 #  🔴 `_auto_resoudre_lots_pour_utilisateur` vit dans `utils/resolution_lots`

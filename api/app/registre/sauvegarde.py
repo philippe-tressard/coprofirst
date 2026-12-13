@@ -117,9 +117,7 @@ def enregistrer(scheduler) -> None:
     Après la sauvegarde de la résidence (03:00 par défaut, réglée en base) : les deux
     ne se disputent pas le disque du nœud.
     """
-    scheduler.add_job(
-        run_sauvegarde_plateforme, "cron", hour=3, minute=30, id="sauvegarde_plateforme"
-    )
+    scheduler.add_job(run_sauvegarde_plateforme, "cron", hour=3, minute=30, id=TACHE)
 
 
 def probleme_copie_hors_site() -> list[str]:

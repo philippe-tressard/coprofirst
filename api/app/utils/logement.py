@@ -18,6 +18,15 @@ chaîne vide dès qu'un compte n'avait aucun lot, et un résident inscrit la vei
 lisait « Bonsoir Thomas · Copropriétaire résident » quand son voisin lisait son
 bâtiment, son type et son étage — alors que son bâtiment ET son étage étaient
 saisis à l'inscription.
+
+Le lot fait autorité, la saisie prend le relais (arbitré par Philippe le 09/09/2026 :
+*« préférer celle du Lot »*) : l'étage d'un lot vient du classeur de la copropriété ;
+celui que le résident saisit est un repère qu'il est seul à pouvoir donner quand aucun
+appartement ne le porte. La saisie n'est jamais écrasée en base — c'est elle qui
+permet de constater la divergence (`etages.divergence_etage`). Un appartement sans
+étage connu ne cède PAS à la saisie : rien n'est dit (cas « appartement-muet » de
+`test_libelle_logement`). `etages.etage_effectif`, qui disait « l'étage à afficher »
+avec un autre repli, n'était appelé par rien et s'est retiré (#3434).
 """
 
 from __future__ import annotations

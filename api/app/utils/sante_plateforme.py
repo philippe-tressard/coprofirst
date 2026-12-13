@@ -180,4 +180,4 @@ def run_controle_plateforme() -> None:
 
 def enregistrer(scheduler) -> None:
     """Pose la tâche dans le planificateur — appelé par `main.py`, à 06:00."""
-    scheduler.add_job(run_controle_plateforme, "cron", hour=6, minute=0, id="sante_plateforme")
+    scheduler.add_job(run_controle_plateforme, "cron", hour=6, minute=0, id=TACHE)

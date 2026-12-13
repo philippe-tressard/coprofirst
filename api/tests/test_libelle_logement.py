@@ -57,6 +57,8 @@ _BAT_D = SimpleNamespace(numero="D")
             None,
             "Bât. B, T4, 3ème",
         ),
+        #  Le lot l'emporte sur l'étage saisi par le compte, RDC compris (09/09/2026).
+        ([_lot(batiment=_BAT_D, etage=0)], "Bât. A", 4, "Bât. D, RDC"),
         #  Un appartement dont on ne sait rien : rien à dire, sans repli sur le compte.
         ([_lot()], "", 4, ""),
         #  Sans appartement : le repli sur le COMPTE, et son séparateur propre.
@@ -70,6 +72,7 @@ _BAT_D = SimpleNamespace(numero="D")
         "lot-complet",
         "batiment-du-compte",
         "rdc",
+        "lot-avant-saisie",
         "premier-appartement",
         "appartement-muet",
         "sans-lot-complet",

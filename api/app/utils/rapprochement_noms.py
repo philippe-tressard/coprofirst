@@ -50,11 +50,6 @@ def _split_name_candidates(raw_name: Optional[str]) -> list[str]:
     return [p.strip() for p in parts if p and p.strip()]
 
 
-def _tokens(s: Optional[str]) -> list[str]:
-    """Retourne les tokens significatifs (>3 car) d'une chaîne normalisée."""
-    return [t for t in _cle_de_nom(s).split() if len(t) > 3]
-
-
 def _user_keys(nom: str, prenom: str) -> set[str]:
     """Ensemble des clés de recherche pour un user.
 
