@@ -15,6 +15,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel
 
+from app.utils.badges_fil import EtiquetteFil
 from app.utils.registre_fil import Registre
 
 
@@ -26,6 +27,10 @@ class FluxItem(BaseModel):
     titre: str
     detail: Optional[str] = None
     badges: list[str] = []
+    #: Les badges servis (#3325) : texte dans la langue du lecteur et teinte, posés au
+    #: point d'assemblage par `utils/badges_fil.servir`. Le site les lit ; `badges` en
+    #: garde les textes, dans la même langue, pour les apps.
+    etiquettes: list[EtiquetteFil] = []
     icon: str = ""
     lien: Optional[str] = None
     meta: dict = {}

@@ -30,6 +30,7 @@ from typing import Optional
 
 from pydantic import BaseModel, computed_field
 
+from app.schemas_libelles_langue import LibellesDansLaLangue
 from app.utils.categories_ticket import libelle_categorie, ticket_urgent
 from app.utils.etat_affaire import affaire_close, libelle_etat
 from app.utils.frequence_contrat import frequence_libelle as _frequence_libelle
@@ -38,8 +39,12 @@ from app.utils.kanban_tickets import colonne_du_ticket
 from app.utils.nouveaute import est_nouveau
 
 
-class AffaireServie(BaseModel):
-    """Les champs servis d'une affaire. Mêlé à `TicketRead`, qui porte les colonnes lues."""
+class AffaireServie(LibellesDansLaLangue, BaseModel):
+    """Les champs servis d'une affaire. Mêlé à `TicketRead`, qui porte les colonnes lues.
+
+    Ses libellés se disent dans la langue que la lecture lui donne (`dans_la_langue`,
+    #3389) : `tickets/commun.ticket_read`, `flux/commun.pastilles_affaire`.
+    """
 
     #: 🔹 Le lieu lisible (« Bât. 2 › Toit »), VIDE pour le périmètre par défaut —
     #: que le badge tait (`est_perimetre_par_defaut`). Posé par la lecture.
@@ -80,19 +85,19 @@ class AffaireServie(BaseModel):
     @property
     def categorie_libelle(self) -> str:
         """« Étude & travaux » — la valeur brute si elle est inconnue, jamais vide."""
-        return libelle_categorie(getattr(self, "categorie", None))
+        return libelle_categorie(getattr(self, "categorie", None), self._langue)
 
     @computed_field  # type: ignore[prop-decorator]
     @property
     def statut_libelle(self) -> str:
         """« Chez le syndic » — la valeur brute si elle est inconnue, jamais vide."""
-        return libelle_etat(getattr(self, "statut", None))
+        return libelle_etat(getattr(self, "statut", None), self._langue)
 
     @computed_field  # type: ignore[prop-decorator]
     @property
     def suivi_actualite_libelle(self) -> str:
         """L'état du suivi d'une actualité en clair — vide sans suivi (#2633)."""
-        return libelle_etat(getattr(self, "suivi_actualite", None))
+        return libelle_etat(getattr(self, "suivi_actualite", None), self._langue)
 
     @computed_field  # type: ignore[prop-decorator]
     @property

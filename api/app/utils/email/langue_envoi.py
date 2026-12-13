@@ -29,6 +29,8 @@ Un appelant compose son contexte avant que la langue soit connue. Une valeur qui
 différemment selon la langue — une date en toutes lettres, un libellé — s'y place par
 `selon_langue(fonction, *args)` : elle se calcule au rendu, dans la langue servie
 (`resoudre`). En français, la valeur est celle d'aujourd'hui, à l'octet.
+🔒 `tests/test_contexte_courriel_langue.py` refuse un libellé (`libelle…`, `…label…`) posé
+hors `selon_langue` dans un contexte de courriel ; la dette s'y déclare, sous plafond (#3322).
 """
 
 from __future__ import annotations
@@ -96,8 +98,9 @@ def langue_des_destinataires(session: Session, destinataires: list[tuple[int | N
 
 
 def reecrit(modele: ModeleEmail) -> bool:
-    """La copropriété a-t-elle RÉÉCRIT ce modèle ? Une personne l'a modifié depuis l'écran
-    (`modifie_par_id`), et son texte n'est plus celui du code.
+    """La copropriété a-t-elle RÉÉCRIT ce modèle ? Une personne en a changé l'objet ou le
+    corps depuis l'écran (`modifie_par_id`, que la case « Actif » ni l'intention ne posent,
+    #3322), et son texte n'est plus celui du code.
 
     L'égalité au texte du code seule ne suffit pas : `_poser_les_absents` ne reprend jamais
     une ligne, et une ligne posée avant un enrichissement du code en diffère sans que personne

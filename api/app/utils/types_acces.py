@@ -134,7 +134,7 @@ TELECOMMANDE = TypeAcces(
 TYPES_ACCES = {t.cle: t for t in (VIGIK, TELECOMMANDE)}
 
 
-def libelle_type_acces(cle) -> str:
+def libelle_type_acces(cle, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """« vigik » → « Vigik » — ce qu'un résident lit dans une notification ou un courriel.
 
     Une notification disait « Nouvelle demande de vigik » et un courriel « Votre
@@ -143,7 +143,7 @@ def libelle_type_acces(cle) -> str:
     """
     brut = str(valeur(cle))
     type_acces = TYPES_ACCES.get(brut)
-    return type_acces.libelle if type_acces else brut
+    return messages_api.texte(type_acces.libelle, langue) if type_acces else brut
 
 
 #: Comment le SORT d'une commande d'accès se dit — `StatutCommande`

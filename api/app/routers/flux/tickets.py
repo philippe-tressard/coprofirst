@@ -163,7 +163,7 @@ def _carte_mise_a_jour(ctx: ContexteFlux, evol, tk, *, ident, detail, icon, stat
         meta={
             **_meta_ticket(ctx, tk),
             "statut": statut,
-            "statut_libelle": libelle_etat(statut),
+            "statut_libelle": libelle_etat(statut, ctx.langue),
             **pieces_de_evolution(evol, tk),
             **_derniere_suite(ctx, evol),
         },
@@ -219,7 +219,7 @@ def _carte_resolue(ctx: ContexteFlux, evol, tk) -> FluxItem:
         meta={
             **_meta_ticket(ctx, tk),
             "statut": "résolu",
-            "statut_libelle": libelle_etat("résolu"),
+            "statut_libelle": libelle_etat("résolu", ctx.langue),
             #  Le nom dit désormais ce que la valeur EST : plus des heures
             #  décimales, mais `00j23h54'`. Aucun écran ne la lisait — le
             #  renommer maintenant évite qu'un futur lecteur croie à un nombre.
@@ -248,7 +248,7 @@ def _carte_ouverte(ctx: ContexteFlux, _evol, tk) -> FluxItem:
         meta={
             **_meta_ticket(ctx, tk),
             "statut": tk.statut,
-            "statut_libelle": libelle_etat(tk.statut),
+            "statut_libelle": libelle_etat(tk.statut, ctx.langue),
             "photos_urls": parse_photos(tk.photos_urls),
             "fichiers_urls": parse_photos(tk.fichiers_urls),
         },

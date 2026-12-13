@@ -14,7 +14,7 @@
  * 🌐 La langue (#3300) : les tables restent en français (publiées aux apps) ; ce qui
  * s'affiche se traduit par le `t` que l'écran passe (`$t`), jamais à la portée du module.
  */
-import type { FluxItem } from '#lib/api/index.ts';
+import type { EtiquetteFil, FluxItem } from '#lib/api/index.ts';
 import type { Traduire } from '#lib/i18n/index.ts';
 import { equipLabel } from '#lib/equipements.ts';
 import { parAttribut } from '#lib/table-statuts.ts';
@@ -213,17 +213,6 @@ export function typeLibelle(type: string): string {
 	return TYPE_LABELS[type] ?? type;
 }
 
-export function badgeClass(type: string, badge: string): string {
-	const b = badge.toLowerCase();
-	if (b.includes('résolu') || b.includes('réalisé') || b.includes('accepté')) return 'badge-green';
-	if (b.includes('urgent') || b.includes('refusé')) return 'badge-red';
-	if (b.includes('en cours') || b.includes('en attente') || b === 'panne') return 'badge-orange';
-	if (b.includes('clôturé')) return 'badge-gray';
-	if (b.startsWith('#')) return 'badge-gray';
-	if (type === 'sondage_ouvert') return 'badge-purple';
-	return 'badge-blue';
-}
-
 // ── Liens ─────────────────────────────────────────────────────────────────
 // `null` = cet élément n'est affiché sur aucune page : on n'affiche alors PAS de
 // lien, plutôt qu'un `href="#"` ou une route inexistante. Un document de catégorie
@@ -402,9 +391,12 @@ export function avertissementEpinglage(totalApresEpinglage: number, t: Traduire)
  * prestataire en VALEUR (`meta.specialite`) : il se traduit ici, par la table
  * unique (`equipLabel`) — il s'affichait « interphone_digicode » (26/09/2026).
  */
-export function badgesDuFlux(item: FluxItem): string[] {
+export function badgesDuFlux(item: FluxItem): EtiquetteFil[] {
 	const equipement = item.type === 'prestataire' ? item.meta?.specialite : null;
-	return equipement ? [equipLabel(String(equipement))] : item.badges;
+	if (equipement) return [{ texte: equipLabel(String(equipement)), teinte: 'badge-blue' }];
+	//  Le texte ET la teinte sont servis (#3325) : la teinte se lisait ici sur le texte
+	//  français (`badgeClass`), et un compte en anglais aurait tout vu en bleu.
+	return item.etiquettes ?? item.badges.map((texte) => ({ texte, teinte: 'badge-blue' }));
 }
 
 /**
