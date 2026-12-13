@@ -281,14 +281,10 @@ def list_annonces(
     #  ⚠️ Plus aucun filtre sur l'état : les annonces archivées sont RENDUES,
     #  dans leur propre section repliée. Les exclure ici les rendrait
     #  introuvables — or une annonce vendue le mois dernier est précisément ce
-    #  qu'on vient chercher quand on se demande à quel prix un voisin a vendu.
-    stmt = select(PetiteAnnonce).order_by(
-        PetiteAnnonce.cree_le.desc()  # type: ignore[arg-type]
-    )
-    #  Sans borne, décision écrite (#3431) : les Archives montrent toutes les annonces
-    #  (ci-dessus), et une borne en ferait disparaître. Le coût ne croît plus en requêtes
-    #  avec elles (🔒 `test_requetes_listes_communaute.py`).
-    annonces = session.exec(stmt).all()
+    #  qu'on vient chercher quand on se demande à quel prix un voisin a vendu. Sans borne
+    #  pour la même raison (#3431) : le coût ne croît plus en requêtes avec elles.
+    ordre = PetiteAnnonce.cree_le.desc()  # type: ignore[arg-type]
+    annonces = session.exec(select(PetiteAnnonce).order_by(ordre)).all()
     #  🔒 Le ciblage filtre ICI, dans la réponse — jamais dans le front. Une carte
     #  masquée par le navigateur reste dans la charge utile : ce serait une fuite,
     #  pas un filtre. C'est le MÊME appel que les publications et les sondages

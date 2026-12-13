@@ -17,8 +17,6 @@ dérivé que la mesure ne peuplerait pas resterait sans mesure.
 
 from __future__ import annotations
 
-from datetime import timedelta
-
 import pytest
 from sqlmodel import Session
 
@@ -34,11 +32,14 @@ from app.models.communaute import (
 from app.models.copropriete import Copropriete
 from app.models.core import Batiment, Lot, RoleUtilisateur
 from app.models.validations import CommandeAcces
-from app.utils import horloge
 from tests.aides_base import compte
 from tests.aides_http import base_http, client_http
+from tests.aides_horloge import il_y_a_jours
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 from tests.aides_requetes import compteur, repetees
+
+#  Les dates posées en jours se rejouent à l'heure où « hier » change de jour.
+pytestmark = pytest.mark.usefixtures("heure_hostile")
 
 
 def _comptes(s: Session, prefixe: str, n: int) -> list[int]:
@@ -89,7 +90,7 @@ def _annonces(s: Session, n: int, lecteur: int) -> None:
 
 def _sondages(s: Session, n: int, lecteur: int) -> None:
     """Des sondages (un sur deux clos), des idées et des annonces : le fil lit les trois."""
-    hier = horloge.maintenant() - timedelta(days=1)
+    hier = il_y_a_jours(1)
     for i in range(n):
         votants = _comptes(s, f"sondage{i}v", 2)
         sondage = Sondage(

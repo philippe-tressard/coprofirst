@@ -21,6 +21,8 @@ import pytest
 
 from tests.aides_sources import modules_app
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 #: Les lectures de la table ENTIÈRE admises, par module, avec leur raison. Vide : la
 #: seule lecture large, l'écran d'administration, filtre les textes légaux en SQL.
 ENTIERES: dict[str, str] = {}
@@ -61,7 +63,6 @@ def test_le_detecteur_distingue_la_lecture_entiere_de_la_lecture_par_cles():
     assert lectures_entieres("x = select(Autre)") == []
 
 
-@pytest.mark.balayage
 def test_personne_ne_lit_la_table_entiere_pour_quelques_cles():
     lecteurs = _lecteurs()
     hors_liste = {rel: n for rel, n in lecteurs.items() if rel not in ENTIERES}
@@ -74,7 +75,6 @@ def test_personne_ne_lit_la_table_entiere_pour_quelques_cles():
     assert not perimees, f"`ENTIERES` déclare des lectures qui n'existent plus : {perimees}"
 
 
-@pytest.mark.avec_base
 def test_lire_cles_rend_ses_cles_et_ses_prefixes_seulement(session):
     from app.models.core import ConfigSite
     from app.utils.config_site import lire_cles
@@ -100,7 +100,6 @@ def test_lire_cles_rend_ses_cles_et_ses_prefixes_seulement(session):
     assert lire_cles(session, ()) == {}
 
 
-@pytest.mark.avec_base
 def test_get_config_rend_ce_que_rendait_la_lecture_de_toute_la_table(monkeypatch):
     """La réponse publique ne change pas : ni clé qui sort, ni clé qui entre."""
     from sqlmodel import Session, select

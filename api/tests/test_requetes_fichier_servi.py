@@ -17,15 +17,12 @@ from __future__ import annotations
 import json
 import uuid
 
-import pytest
 from sqlmodel import Session
 
 from app.models.core import RoleUtilisateur, Ticket
 from app.utils.visibility import fichiers as regle
 from tests.aides_http import base_http, client_http
 from tests.aides_requetes import compteur, repetees
-
-pytestmark = pytest.mark.avec_base
 
 #: Les requêtes d'un appel pour un fichier porté par une affaire : le compte (lecture
 #: de la session), les citations de toutes les tables en une requête, la ligne qui

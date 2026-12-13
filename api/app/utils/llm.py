@@ -57,13 +57,8 @@ from app.utils.llm_fournisseurs import (
 )
 from app.utils import llm_journal, llm_limites
 from app.utils.config_site import lire_cles
-from app.utils.llm_usages import (
-    CHAMP_COPROPRIETAIRES,
-    PREFIXE_REGLAGES,
-    USAGES,
-    Usage,
-    valeur_effort,
-)
+from app.utils.llm_usages import CHAMP_COPROPRIETAIRES, USAGES, Usage, valeur_effort
+from app.utils.llm_usages import PREFIXE_REGLAGES
 from app.utils.demo import exiger_hors_demo
 from app.utils.services import SERVICE_IA, service_actif
 
