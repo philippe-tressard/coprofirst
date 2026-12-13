@@ -43,26 +43,14 @@ export function declarations({ valeur }) {
 			cles: statutsAbreges,
 		},
 		{
-			fichier: 'lib/components/DemandesProfilATraiter.svelte',
-			raison: 'le statut actuel et souhaité d’une demande de profil (`LIBELLES_STATUT_ABREGE`)',
-			cles: statutsAbreges,
-		},
-		{
 			fichier: 'lib/components/OngletATraiter.svelte',
-			raison:
-				'le statut d’un compte en attente (`LIBELLES_STATUT_ABREGE`) et le type d’une ' +
-				'commande d’accès (`typeAccesLabel`, `TYPES_ACCES`, #lib/types-acces)',
-			cles: () => [
-				...statutsAbreges(),
-				...valeur('src/lib/types-acces.ts', 'TYPES_ACCES', true).map((x) => x.label),
-			],
+			raison: 'le type d’une commande d’accès (`typeAccesLabel`, `TYPES_ACCES`, #lib/types-acces)',
+			cles: () => valeur('src/lib/types-acces.ts', 'TYPES_ACCES', true).map((x) => x.label),
 		},
 		{
 			fichier: 'lib/components/OngletUtilisateurs.svelte',
-			raison:
-				'le statut d’un compte (`LIBELLES_STATUT_ABREGE`) et ses étiquettes ' +
-				'(`ETIQUETTES_COMPTE`, #lib/comptes)',
-			cles: () => [...statutsAbreges(), ...etiquettes()],
+			raison: 'les étiquettes d’un compte (`ETIQUETTES_COMPTE`, #lib/comptes)',
+			cles: etiquettes,
 		},
 		{
 			fichier: 'lib/components/ReglagePiedDePage.svelte',

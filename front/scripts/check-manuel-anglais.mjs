@@ -12,7 +12,10 @@
  *   4. une traduction que le glossaire a RETIRÉE (`api/app/contrat/glossaire.json`, la
  *      même règle que `lint:catalogue`) ;
  *   5. une maquette du menu dont les libellés ne sont pas ceux de l'interface anglaise
- *      (`CATALOGUE_EN`) — le français, lui, est tenu contre le code par `lint:manuel-menus`.
+ *      (`CATALOGUE_EN`) — le français, lui, est tenu contre le code par `lint:manuel-menus` ;
+ *   6. un terme du glossaire employé dans un bloc français et que son anglais ne traduit pas
+ *      par une forme admise (#3376) — le juge positif de `lint:catalogue`, bloc par bloc ; un
+ *      emploi hors notion se déclare dans `manuel-hors-notion.mjs`.
  *
  * Usage :
  *   npm run lint:manuel-anglais                          contrôler
@@ -39,8 +42,10 @@ import {
 	jetons,
 	libellesDesMaquettes,
 	nouvelleTable,
+	termesNonTraduits,
 	textesNonTraduits,
 } from './lib-manuel-anglais.mjs';
+import { MANUEL_HORS_NOTION } from './manuel-hors-notion.mjs';
 
 const FRONT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const RACINE = join(FRONT, '..');
@@ -62,7 +67,7 @@ const args = process.argv.slice(2);
 const lire = (chemin) => readFileSync(join(RACINE, chemin), 'utf8');
 
 /** Toutes les fautes, hors maquettes (qui lisent le catalogue). PURE sur ses entrées. */
-function fautes(htmlFr, htmlEn, rangees, glossaire) {
+function fautes(htmlFr, htmlEn, rangees, glossaire, horsNotion = MANUEL_HORS_NOTION) {
 	const sortie = [];
 	const jFr = jetons(htmlFr);
 	const jEn = jetons(htmlEn);
@@ -97,6 +102,14 @@ function fautes(htmlFr, htmlEn, rangees, glossaire) {
 		sortie.push(
 			`bloc ${cle} : ${en} mots en anglais pour ${fr} en français — traduire, pas ajouter`,
 		);
+	const termes = termesNonTraduits(bFr, bEn, glossaire, horsNotion);
+	for (const { cle, fr, admises } of termes.fautes)
+		sortie.push(
+			`bloc ${cle} : « ${fr} » se traduit « ${admises.join(' » ou « ')} » (glossaire) — ` +
+				'ou le déclarer dans manuel-hors-notion.mjs',
+		);
+	for (const e of termes.inutiles)
+		sortie.push(`MANUEL_HORS_NOTION « ${e} » ne sert plus : retirer l'entrée`);
 	for (const b of bEn) {
 		const retirees = formesRetirees(b.texte, glossaire);
 		if (retirees.length)
@@ -174,6 +187,12 @@ function autotest(glossaire) {
 				anglais.replace('aria-label="Menu button"', 'aria-label="Bouton du menu"'),
 				'resté en français',
 			],
+			[
+				'un terme du glossaire traduit autrement (#3376)',
+				base,
+				anglais.replaceAll('managing agent', 'property manager'),
+				'(glossaire)',
+			],
 		);
 	}
 	const ratees = cas
@@ -184,8 +203,15 @@ function autotest(glossaire) {
 		.map(([nom]) => nom);
 	//  Le cas sain : table à jour, aucune faute sinon « resté en français » (il n'est pas traduit).
 	const saines = fautes(base, traduit, table(base, traduit), glossaire).filter(
-		(f) => !f.includes('resté en français') && !f.includes('ne sert plus'),
+		//  Le français n'est pas traduit : ses termes du glossaire ne le sont pas non plus.
+		(f) =>
+			!f.includes('resté en français') && !f.includes('ne sert plus') && !f.includes('(glossaire)'),
 	);
+	//  Une déclaration hors notion qui ne sert plus est refusée (#3376).
+	const enTrop = termesNonTraduits(blocs(jetons(base)), blocs(jetons(base)), glossaire, {
+		'#inexistant': { lot: 'r' },
+	}).inutiles;
+	if (enTrop.length !== 1) ratees.push('une déclaration hors notion inutile');
 	if (ratees.length || saines.length) {
 		console.error('❌ Autotest de lint:manuel-anglais :');
 		for (const r of ratees) console.error(`   non détecté : ${r}`);

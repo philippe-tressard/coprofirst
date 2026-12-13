@@ -16,7 +16,7 @@
  *  les cartes réellement rendues.
  */
 import type { Page } from '@playwright/test';
-import { expect, simulerApi, test } from './aides';
+import { expect, MEMBRE_CS, simulerApi, test } from './aides';
 import { attendreSansDefilementHorizontal } from './defilement';
 
 const OTIS = {
@@ -134,4 +134,42 @@ test('sur ordinateur, la recherche en tête, puis la catégorie et le contrat @m
 	expect(Math.abs(type.x - contrat.x)).toBeLessThan(2);
 	//  Et rien ne déborde de la page.
 	await attendreSansDefilementHorizontal(page);
+});
+
+/*
+ *  ## La catégorie se cherche dans la langue de l'écran (#3334)
+ *
+ *  La carte montre la catégorie traduite (« Maintenance & repairs ») ; la recherche ne lisait
+ *  que le français : un compte en anglais ne retrouvait pas ce qu'il lisait. Elle lit
+ *  désormais les deux. L'équipement, donnée de la copropriété, reste dans sa langue.
+ */
+test('en anglais, la catégorie se cherche telle que la carte la montre, et en français', async ({
+	page,
+}) => {
+	const TRAVAUX = {
+		id: 3,
+		nom: 'Durand',
+		specialite: 'facade',
+		type_prestataire: 'travaux',
+		actif: true,
+	};
+	await simulerApi(page, (chemin) => {
+		if (chemin === '/api/langue')
+			return { langue: 'en', choix: 'en', langues: ['fr', 'en'], par_defaut: 'fr' };
+		if (chemin === '/api/auth/me') return { ...MEMBRE_CS, langue: 'en' };
+		if (chemin === '/api/prestataires') return [OTIS, TRAVAUX];
+		if (chemin === '/api/prestataires/contrats') return [];
+	});
+	await page.goto('/prestataires');
+	await expect(page.locator('#presta-1')).toContainText('Maintenance & repairs');
+	await expect(page.locator('#presta-3')).toBeVisible();
+	const recherche = page.getByRole('searchbox');
+
+	await recherche.fill('repairs');
+	await expect(page.locator('#presta-1')).toBeVisible();
+	await expect(page.locator('#presta-3')).toHaveCount(0);
+
+	await recherche.fill('depannage');
+	await expect(page.locator('#presta-1')).toBeVisible();
+	await expect(page.locator('#presta-3')).toHaveCount(0);
 });

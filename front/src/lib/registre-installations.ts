@@ -40,7 +40,7 @@ export interface GesteDeclare {
 
 export const GESTES_REGISTRE: Record<GesteRegistre, GesteDeclare> = {
 	valider: {
-		libelle: 'Valider',
+		libelle: 'Valider|approbation',
 		icone: 'check',
 		effet: "L'installation passe active : elle sort du mode limité à son prochain bail.",
 		principal: true,
@@ -51,7 +51,7 @@ export const GESTES_REGISTRE: Record<GesteRegistre, GesteDeclare> = {
 		effet: 'Lecture seule et export, plus aucun service — à son prochain bail.',
 	},
 	retablir: {
-		libelle: 'Rétablir',
+		libelle: 'Rétablir|installation',
 		icone: 'undo-2',
 		effet: "L'installation redevient active à son prochain bail.",
 		principal: true,

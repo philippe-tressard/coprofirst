@@ -33,6 +33,17 @@ def occurrences(terme: str) -> re.Pattern:
     return re.compile(rf"(?<![\w-]){mots}(?![\w-])", drapeaux)
 
 
+def forme_employee(texte: str, forme: str) -> bool:
+    """`texte` emploie-t-il `forme` ? Chaque mot au singulier ou au pluriel : « calls for
+    funds » dit « call for funds » (#3376). Une sous-chaîne, comme avant : « subtitle » dit
+    « title ». Le pendant JavaScript est `front/scripts/lib-catalogue.formeEmployee`."""
+    mots = []
+    for mot in _apostrophes(forme).lower().split():
+        base = mot[:-1] if re.search(r"[^s]s$", mot) else mot
+        mots.append(re.escape(base) + "(?:s|es)?")
+    return re.search(r"\s+".join(mots), _apostrophes(texte).lower()) is not None
+
+
 def _termes() -> list[dict]:
     return list(glossaire.SERVI["termes"].values())
 
@@ -64,7 +75,7 @@ def fautes_de_terme(francais: str, anglais: str) -> list[str]:
         if not motif.search(reste):
             continue
         reste = motif.sub(" ", reste)
-        if not any(_apostrophes(a).removesuffix("s").lower() in lu for a in admises):
+        if not any(forme_employee(lu, a) for a in admises):
             fautes.append(f"{fr} se dit « {' » ou « '.join(admises)} »")
     return fautes
 

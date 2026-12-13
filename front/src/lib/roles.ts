@@ -194,6 +194,12 @@ export function libelleStatut(statut: string | null | undefined, t: Traduire): s
 	return t(libelle);
 }
 
+/** Le statut d'un compte, en abrégé (« Copro. résident ») — un code inconnu reste écrit (#3334). */
+export function libelleStatutAbrege(statut: string, t: Traduire): string {
+	const abrege = LIBELLES_STATUT_ABREGE[statut];
+	return abrege ? t(abrege) : statut;
+}
+
 /*  ══════════════════════════════════════════════════════════════════════════
     LA TEINTE — le second demi du vocabulaire, resté recopié (#819)
 

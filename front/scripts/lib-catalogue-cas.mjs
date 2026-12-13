@@ -9,6 +9,7 @@ import {
 	estCatalogueTraduit,
 	fautesDuCatalogue,
 	fichiersAtteints,
+	formeEmployee,
 	formesRetirees,
 	modulesImportes,
 	renduAsynchrone,
@@ -32,6 +33,7 @@ export function casCatalogue(verifier) {
 		mandataire: { fr: 'mandataire', en: 'letting agent' },
 		mandataire_en_ag: { fr: 'mandataire', en: 'proxy holder' },
 		badge: { fr: 'badge', en: 'access fob', retirees: ['fob'] },
+		appel_de_fonds: { fr: 'appel de fonds', en: 'call for funds' },
 	};
 	const base = (sur = {}) => ({
 		utilisees: [{ fichier: 'a.svelte', ligne: 1, cle: 'Mes lots' }],
@@ -92,6 +94,25 @@ export function casCatalogue(verifier) {
 			...sur,
 		});
 	verifier('la forme courte d’un terme est admise', une('AG', 'Meeting'), 0);
+	//  Le pluriel d'un terme anglais composé porte sur chaque mot (#3376) : « calls for funds »
+	//  dit « call for funds ».
+	verifier(
+		'le pluriel d’un terme anglais composé',
+		une('Les appels de fonds', 'The calls for funds'),
+		0,
+	);
+	verifier(
+		'… mais un autre terme reste refusé',
+		une('Les appels de fonds', 'The payment requests'),
+		1,
+	);
+	verifier(
+		'un terme employé se lit au pluriel de chacun de ses mots',
+		['calls for funds', 'call for funds', 'callers for fun'].map((t) =>
+			formeEmployee(t, 'call for funds'),
+		),
+		[true, true, false],
+	);
 	verifier('un mot français à deux notions admet chacune', une('Mandataire', 'Proxy holder'), 0);
 	verifier('… et refuse le reste', une('Mandataire', 'Agent'), 1);
 	verifier('une forme retirée est refusée', une('Conseil', 'Council'), 1);

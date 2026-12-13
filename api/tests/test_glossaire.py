@@ -121,3 +121,12 @@ def test_une_variable_n_est_pas_un_terme():
     mot (#3368). Le terme écrit hors de la variable se lit encore."""
     assert aides_glossaire.fautes_de_terme("Le {lot} est clos", "The {lot} is closed") == []
     assert aides_glossaire.fautes_de_terme("Le lot {lot}", "The flat {lot}") != []
+
+
+def test_le_pluriel_d_un_terme_anglais_compose_porte_sur_chaque_mot():
+    """« calls for funds » dit « call for funds » : le juge ne retirait qu'un -s final de la
+    forme admise, et refusait le pluriel du premier mot (#3376). Un autre terme reste refusé."""
+    assert aides_glossaire.forme_employee("The calls for funds", "call for funds")
+    assert not aides_glossaire.forme_employee("callers for fun", "call for funds")
+    assert aides_glossaire.fautes_de_terme("Les appels de fonds", "The calls for funds") == []
+    assert aides_glossaire.fautes_de_terme("Les appels de fonds", "The payment requests") != []
