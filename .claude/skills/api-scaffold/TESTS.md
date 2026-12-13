@@ -43,7 +43,10 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
 - **Le code de test ne se recopie pas** (#1495) : les aides et ce qu'elles remplacent dans
   `MOTIFS` de `test_aides_de_tests_source_unique.py`. Une aide partagée vit dans un
   `tests/aides_*.py`, jamais dans un fichier de tests ; seuls `test_*.py`, `aides_*.py` et
-  `conftest` vivent dans `tests/` (`test_nommage_modules_de_tests.py`). Une
+  `conftest` vivent dans `tests/` (`test_nommage_modules_de_tests.py`). Un balayage de `app/`
+  ou d'un sous-dossier — `rglob` ou `glob`, motif nu ou à préfixe — passe par
+  `aides_sources.modules_app(sous_dossier, minimum=, motif=, recursif=)`, qui porte le cas zéro
+  (#3438). Une
   `Session(moteur_de_test())` jamais fermée, un patrimoine vidé à la main sont refusés.
   Au-delà des motifs, deux fonctions de niveau module (fixtures comprises) au corps identique
   dans deux fichiers de `tests/` échouent — empreinte d'AST, docstring retirée, dès trois

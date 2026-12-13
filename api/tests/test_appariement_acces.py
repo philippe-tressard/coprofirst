@@ -30,6 +30,8 @@ from app.utils.rapprochement_noms import (
     _tokens,
     _user_keys,
 )
+from tests.aides_sources import modules_app
+from tests.conftest import racine_depot
 
 
 # ── Normalisation ────────────────────────────────────────────────────────────
@@ -289,15 +291,9 @@ def test_le_cs_voit_les_imports_auto_resolus():
          pas à QUI ;
       3. l'écran d'administration propose le statut « résolu » au filtrage.
     """
-    import pathlib
-
-    racine = pathlib.Path(__file__).resolve().parents[2]
     #  🔴 `acces.py` est devenu un PAQUET le 06/09/2026 (#805). Le contrôle lit
     #  tous ses modules : il cherchait un fichier, il cherche un domaine.
-    paquet = racine / "api" / "app" / "routers" / "acces"
-    fichiers = sorted(paquet.glob("*.py"))
-    assert fichiers, f"{paquet} ne porte aucun module : le contrôle ne peut pas conclure"
-    acces = "\n".join(f.read_text(encoding="utf-8") for f in fichiers)
+    acces = "\n".join(m.source for m in modules_app("routers/acces", minimum=5, recursif=False))
 
     assert "statut: str = Query(None)" in acces, (
         "Le filtre de statut n'est plus optionnel : le CS risque de ne plus voir "
@@ -322,7 +318,7 @@ def test_le_cs_voit_les_imports_auto_resolus():
     #  aurait cherché le filtre « ailleurs dans le front » serait resté vert sur un
     #  écran disparu.
     ecran = (
-        racine / "front" / "src" / "lib" / "components" / "OngletImportAcces.svelte"
+        racine_depot() / "front" / "src" / "lib" / "components" / "OngletImportAcces.svelte"
     ).read_text(encoding="utf-8")
     assert "'resolu'" in ecran, (
         "L'écran d'import ne propose plus le filtre « résolu » : les appariements "

@@ -23,6 +23,7 @@ from types import SimpleNamespace
 from app.models.tickets import CategorieTicket
 from app.routers.flux.commun import badges_ticket
 from app.utils.categories_ticket import LIBELLES_CATEGORIE
+from tests.aides_sources import modules_app
 
 _FLUX = pathlib.Path(__file__).resolve().parents[1] / "app" / "routers" / "flux"
 
@@ -63,11 +64,10 @@ def test_chaque_categorie_s_affiche_par_son_libelle():
 
 
 def test_aucun_routeur_du_fil_ne_pose_une_categorie_brute():
-    fichiers = sorted(_FLUX.glob("*.py"))
-    assert fichiers, f"aucun routeur du fil sous {_FLUX} — le contrôle ne mesure rien"
     fautifs, vues = [], set()
-    for f in fichiers:
-        lignes = categories_brutes(f.read_text(encoding="utf-8"))
+    for m in modules_app("routers/flux", minimum=10, recursif=False):
+        f = m.chemin
+        lignes = categories_brutes(m.source)
         if lignes and f.name in EXCEPTIONS:
             vues.add(f.name)
             continue

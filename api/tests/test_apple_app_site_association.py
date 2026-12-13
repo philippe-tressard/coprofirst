@@ -25,6 +25,7 @@ pytest qu'ici, et un contrôle sans exécution est un contrôle absent.
 import json
 import pathlib
 import re
+from tests.aides_sources import modules_app
 
 _RACINE = pathlib.Path(__file__).resolve().parents[2]
 _FICHIER = _RACINE / "front" / "static" / ".well-known" / "apple-app-site-association"
@@ -34,7 +35,7 @@ _FICHIER = _RACINE / "front" / "static" / ".well-known" / "apple-app-site-associ
 APP_ID = "GUX8KASNTG.fr.coprofirst.app"
 
 #: Où un chemin de lien se lit : les modèles de courriel, et les deux liens à jeton.
-_SOURCES_COURRIELS = sorted((_RACINE / "api" / "app" / "seed" / "emails").glob("*.py"))
+_SOURCES_COURRIELS = [m.chemin for m in modules_app("seed/emails", minimum=3, recursif=False)]
 _SOURCES_JETONS = [
     _RACINE / "api" / "app" / "utils" / "verification_adresse.py",
     _RACINE / "api" / "app" / "routers" / "auth_mot_de_passe.py",

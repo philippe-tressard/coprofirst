@@ -23,6 +23,7 @@ avaient déjà divergé sur ce qu'elles lisaient (`standards/05` §9, corollaire
 from __future__ import annotations
 
 import ast
+import fnmatch
 import functools
 import pathlib
 import re
@@ -84,16 +85,27 @@ def sources_api(dossier: str, *, minimum: int = 1) -> tuple[tuple[pathlib.Path, 
     return trouves
 
 
-def modules_app(sous_dossier: str = "", *, minimum: int = 1) -> tuple[Module, ...]:
+def modules_app(
+    sous_dossier: str = "", *, minimum: int = 1, motif: str = "*.py", recursif: bool = True
+) -> tuple[Module, ...]:
     """Les modules de `app/` — ou d'un sous-dossier (`"routers"`, `"utils/email"`).
+
+    `motif` filtre le NOM du fichier (`"contenus_legaux*.py"`) ; `recursif=False` s'en
+    tient au dossier lui-même, comme un `.glob("*.py")` (#3438).
 
     Lève si la portée rend moins de `minimum` modules : c'est le cas zéro de
     chaque contrôle qui l'emploie, écrit une fois ici.
     """
     prefixe = f"{sous_dossier.strip('/')}/" if sous_dossier else ""
-    trouves = tuple(m for m in _tous() if m.rel.startswith(prefixe))
+    trouves = tuple(
+        m
+        for m in _tous()
+        if m.rel.startswith(prefixe)
+        and fnmatch.fnmatchcase(m.chemin.name, motif)
+        and (recursif or "/" not in m.rel[len(prefixe) :])
+    )
     assert len(trouves) >= minimum, (
-        f"`app/{prefixe}` ne rend que {len(trouves)} module(s) (plancher {minimum}) : "
+        f"`app/{prefixe}{motif}` ne rend que {len(trouves)} module(s) (plancher {minimum}) : "
         "le dossier a bougé, et le contrôle qui le lit ne mesure plus rien."
     )
     return trouves

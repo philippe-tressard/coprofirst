@@ -26,6 +26,7 @@ import pytest
 
 from app.utils import manuel_pdf as m
 from app.utils import manuel_pdf_cache as cache
+from tests.aides_sources import modules_app
 
 MANUEL = '<main><h2>Un écran</h2><div class="ecran-card">x</div></main>'
 JOUR = date(2026, 9, 25)
@@ -278,7 +279,10 @@ def test_toute_source_du_compositeur_est_dans_l_empreinte():
     lui seul. `manuel_pdf_cache` ne compose rien : il est le seul écarté.
     """
     dossier = Path(cache.__file__).parent
-    composeurs = {f.name for f in dossier.glob("manuel_pdf*.py")} - {"manuel_pdf_cache.py"}
+    composeurs = {
+        m.chemin.name
+        for m in modules_app("utils", minimum=2, motif="manuel_pdf*.py", recursif=False)
+    } - {"manuel_pdf_cache.py"}
     manquants = composeurs - set(cache.SOURCES_DU_COMPOSITEUR)
     assert not manquants, f"modules de composition hors de la clé du cache : {sorted(manquants)}"
     absents = [n for n in cache.SOURCES_DU_COMPOSITEUR if not (dossier / n).is_file()]

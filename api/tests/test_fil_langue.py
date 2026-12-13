@@ -25,6 +25,7 @@ from types import SimpleNamespace
 from app.routers.flux import points_conseil, tickets
 from app.routers.flux.communaute import _pluriel_votes
 from app.utils.messages_api import formuler_selon_nombre
+from tests.aides_sources import modules_app
 
 _FLUX = pathlib.Path(__file__).resolve().parents[1] / "app" / "routers" / "flux"
 
@@ -85,7 +86,9 @@ def test_la_detection_voit_un_texte_en_dur():
 
 def test_aucun_collecteur_n_ecrit_un_texte_en_francais():
     fautifs = {
-        f.name: lignes for f in sorted(_FLUX.glob("*.py")) if (lignes := _fautes(f.read_text()))
+        m.chemin.name: lignes
+        for m in modules_app("routers/flux", minimum=10, recursif=False)
+        if (lignes := _fautes(m.source))
     }
     assert not fautifs, (
         "Ces cartes du fil écrivent un texte en dur — le composer par "

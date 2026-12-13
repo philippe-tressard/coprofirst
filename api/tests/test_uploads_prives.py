@@ -27,6 +27,7 @@ import re
 import pytest
 
 from tests.aides_caddy import bloc_handle, blocs_handle, caddyfile
+from tests.aides_sources import modules_app
 
 RACINE = pathlib.Path(__file__).resolve().parents[2]
 
@@ -45,10 +46,10 @@ def _routeurs_prives() -> tuple:
     un routeur créé demain qui écrit un fichier privé entre ici tout seul.
     """
     routeurs = sorted(
-        f.name
-        for f in (RACINE / "api" / "app" / "routers").glob("*.py")
+        m.chemin.name
+        for m in modules_app("routers", minimum=50, recursif=False)
         #  Depuis #1748, l'écriture privée a UNE porte : `enregistrer_televersement`.
-        if "enregistrer_televersement(" in f.read_text(encoding="utf-8")
+        if "enregistrer_televersement(" in m.source
     )
     #  Cas zéro : aucun routeur trouvé ⇒ le glob ou le motif a changé, et tous
     #  les tests qui s'appuient dessus passeraient au vert SANS RIEN VÉRIFIER.

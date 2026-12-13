@@ -25,6 +25,7 @@ from __future__ import annotations
 import ast
 import pathlib
 import pytest
+from tests.aides_sources import modules_app
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
@@ -60,7 +61,7 @@ SANS_AUTEUR = {
 
 
 def _collecteurs() -> list[pathlib.Path]:
-    return sorted(f for f in FLUX.glob("*.py"))
+    return [m.chemin for m in modules_app("routers/flux", minimum=10, recursif=False)]
 
 
 def test_la_table_couvre_TOUS_les_collecteurs():

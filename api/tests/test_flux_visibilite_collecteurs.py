@@ -32,6 +32,7 @@ from app.routers.flux.commun import ContexteFlux
 from app.routers.flux.communaute import collecter
 from app.utils import horloge
 from tests.aides_base import compte
+from tests.aides_sources import modules_app
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
@@ -99,40 +100,43 @@ def _appelant_juge(arbre: ast.AST, aide: str, appelant: str, predicat: str) -> b
     )
 
 
-def ecarts(dossier: Path) -> list[str]:
+def ecarts(sources) -> list[str]:
+    """`sources` : `(nom de fichier, texte)` des collecteurs. PURE."""
     fautes = []
-    for chemin in sorted(dossier.glob("*.py")):
-        arbre = ast.parse(chemin.read_text(encoding="utf-8"))
+    for nom, texte in sources:
+        arbre = ast.parse(texte)
         for fonction, modele, appeles in lectures(arbre):
             if modele in SANS_PREDICAT:
                 continue
             if modele not in PREDICATS:
-                fautes.append(f"{chemin.name}:{fonction} lit {modele}, ni ciblé ni déclaré")
+                fautes.append(f"{nom}:{fonction} lit {modele}, ni ciblé ni déclaré")
                 continue
             predicat = PREDICATS[modele]
             if predicat in appeles:
                 continue
-            aide = AIDES.get((chemin.name, fonction))
+            aide = AIDES.get((nom, fonction))
             if aide and _appelant_juge(arbre, fonction, aide[0], aide[1]):
                 continue
-            fautes.append(f"{chemin.name}:{fonction} lit {modele} sans {predicat}")
+            fautes.append(f"{nom}:{fonction} lit {modele} sans {predicat}")
     return fautes
 
 
 def test_chaque_collecteur_appelle_le_predicat_de_son_modele():
-    assert not ecarts(FLUX), ecarts(FLUX)
+    sources = [
+        (m.chemin.name, m.source) for m in modules_app("routers/flux", minimum=10, recursif=False)
+    ]
+    assert not ecarts(sources), ecarts(sources)
 
 
-def test_le_controle_attrape_un_collecteur_sans_predicat(tmp_path):
+def test_le_controle_attrape_un_collecteur_sans_predicat():
     """Le cas zéro : l'état du 22/10/2026 — une annonce lue sans `annonce_visible`."""
-    (tmp_path / "fuite.py").write_text(
+    fuite = (
         "def _collecter_annonces(ctx):\n"
         "    return ctx.session.exec(select(PetiteAnnonce)).all()\n"
         "def _collecter_neuf(ctx):\n"
-        "    return ctx.session.exec(select(Inconnu)).all()\n",
-        encoding="utf-8",
+        "    return ctx.session.exec(select(Inconnu)).all()\n"
     )
-    assert ecarts(tmp_path) == [
+    assert ecarts([("fuite.py", fuite)]) == [
         "fuite.py:_collecter_annonces lit PetiteAnnonce sans annonce_visible",
         "fuite.py:_collecter_neuf lit Inconnu, ni ciblé ni déclaré",
     ]

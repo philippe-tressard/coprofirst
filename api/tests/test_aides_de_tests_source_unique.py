@@ -50,9 +50,14 @@ _LS_FILES = re.compile(r"[\"'](?:git\s+)?ls-files\b")
 MOTIFS = (
     Motif(
         "balayage de app/",
-        re.compile(r"\.rglob\(\s*[\"']\*\.py[\"']\s*\)"),
+        #  `rglob` ou `glob`, motif nu ou à préfixe (`"contenus_legaux*.py"`) : vingt
+        #  `.glob` d'un sous-dossier de `app/` échappaient à l'ancien motif, dont deux
+        #  sans plancher (#3438). Les tests (`TESTS`) et les migrations (`VERSIONS`,
+        #  `"tests/…"`) ne sont pas `app/` : ils ont leurs portes, `sources_api` et
+        #  `aides_migrations`.
+        re.compile(r"(?<!TESTS)(?<!VERSIONS)\.r?glob\(\s*[\"'](?!tests/)[^\"']*\*\.py[\"']\s*\)"),
         "aides_sources.py",
-        "`aides_sources.modules_app(sous_dossier)` — cas zéro et cache compris",
+        "`aides_sources.modules_app(sous_dossier, motif=, recursif=)` — cas zéro et cache compris",
     ),
     Motif(
         "schéma de test posé à la main",
@@ -178,6 +183,10 @@ EXCEPTIONS: dict[tuple[str, str], str] = {
         "son second `rglob` lit `alembic/`, que `aides_sources` ne couvre pas : "
         "une migration importe aussi des modules tiers"
     ),
+    ("balayage de app/", "aides_migrations.py"): (
+        "il est la porte des DEUX chaînes de migrations (`alembic/`, `alembic_plateforme/`), "
+        "que `aides_sources` ne couvre pas (#3438)"
+    ),
     ("schéma de test posé à la main", "test_schemas_jetables_perimes.py"): (
         "il pose des schémas sous des NOMS choisis — périmé, sans heure lisible — "
         "pour éprouver la purge (#2223) : `moteur_de_test` rend toujours un nom neuf"
@@ -235,7 +244,7 @@ def test_le_controle_voit_ses_motifs():
 
 def test_le_controle_sait_REFUSER():
     forges = {
-        "balayage de app/": 'for p in APP.rglob("*.py"):',
+        "balayage de app/": 'for p in (_APP / "routers" / "flux").glob("*.py"):',
         "schéma de test posé à la main": "moteur, retirer = schema_jetable(url)",
         "fixture session qui refait la base de test": (
             "def session():\n    with Session(moteur_de_test()) as s:\n        yield s\n"

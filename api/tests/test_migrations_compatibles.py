@@ -62,7 +62,7 @@ from tests.aides_contractions import (
     tables_et_colonnes_des_modeles,
     version_du_lot,
 )
-from tests.aides_migrations import CHAINES
+from tests.aides_migrations import sources_des_chaines
 
 #: Les gestes qui PERDENT des données, et donc exigent leur preuve.
 PERTES = frozenset({"drop_table", "drop_column"})
@@ -219,15 +219,12 @@ def _numero(chemin: Path) -> int | None:
 
 def migrations() -> dict[str, tuple[int, str]]:
     """Chaque migration des DEUX chaînes : `<chaîne>/<fichier>` → (numéro, source)."""
-    trouvees = {}
-    for chaine, dossier in CHAINES.items():
-        lues = {
-            f"{chaine}/{p.name}": (_numero(p), p.read_text(encoding="utf-8"))
-            for p in sorted(dossier.glob("*.py"))
-            if _numero(p) is not None
-        }
-        assert lues, f"aucune migration lue dans la chaîne `{chaine}` : la portée est cassée"
-        trouvees |= lues
+    #  Le cas zéro par chaîne est celui de la porte (`sources_des_chaines`, #3438).
+    trouvees = {
+        cle: (numero, source)
+        for cle, source in sources_des_chaines().items()
+        if (numero := _numero(Path(cle))) is not None
+    }
     return trouvees
 
 
