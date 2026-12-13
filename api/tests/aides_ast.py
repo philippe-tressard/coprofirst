@@ -98,3 +98,23 @@ def nom_appele(node: ast.Call) -> str | None:
     if isinstance(f, ast.Attribute):
         return f.attr
     return None
+
+
+def affectations(noeuds) -> dict[str, list[ast.expr]]:
+    """Les valeurs que des nœuds donnent à chaque nom — `x = …`, `x: T = …`, `(x := …)`.
+
+    `noeuds` : `ast.walk(fonction)`, ou un parcours qui s'arrête aux fonctions
+    imbriquées. `aides_messages_api` et `aides_sources_refus` en portaient chacun
+    une copie, chacune aveugle à une forme que l'autre voyait (#3462)."""
+    valeurs: dict[str, list[ast.expr]] = {}
+    for noeud in noeuds:
+        if isinstance(noeud, ast.Assign):
+            cibles = noeud.targets
+        elif isinstance(noeud, (ast.AnnAssign, ast.NamedExpr)) and noeud.value is not None:
+            cibles = [noeud.target]
+        else:
+            continue
+        for cible in cibles:
+            if isinstance(cible, ast.Name):
+                valeurs.setdefault(cible.id, []).append(noeud.value)
+    return valeurs

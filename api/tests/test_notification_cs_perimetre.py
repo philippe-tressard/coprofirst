@@ -23,9 +23,7 @@ import pytest
 from sqlmodel import Session, select
 
 from app.models.core import (
-    Batiment,
     ConfigSite,
-    Copropriete,
     GenreCivilite,
     MembreCS,
     RoleUtilisateur,
@@ -37,6 +35,7 @@ from app.utils import perimetres as P
 from app.utils.destinataires import batiments_du_perimetre, membres_cs_notifiables
 from app.utils.purge_referentielle import purger
 from tests.aides_purge import vider_patrimoine
+from tests.conftest import poser_quatre_batiments
 
 
 def _vider(session: Session) -> None:
@@ -63,13 +62,7 @@ def conseil() -> dict:
     """Quatre bâtiments, un membre du CS par bâtiment, plus un gestionnaire de site."""
     with Session(engine) as session:
         _vider(session)
-        copro = Copropriete(nom="Test", adresse="1 rue Test")
-        session.add(copro)
-        session.flush()
-        for numero in ("1", "2", "3", "4"):
-            session.add(Batiment(copropriete_id=copro.id, numero=numero))
-        session.commit()
-        batiments = list(session.exec(select(Batiment.id).order_by(Batiment.id)).all())
+        batiments = poser_quatre_batiments(session)
 
         emails = {}
         for identifiant in batiments:

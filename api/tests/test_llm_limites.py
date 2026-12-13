@@ -32,6 +32,7 @@ from app.utils.llm import RefusLimite, config_llm, demander
 from app.utils.llm_limites import FENETRE_HEURE_S, prendre_place, premier_essai, suivi
 from tests.aides_sources import modules_app
 from tests.aides_httpx import FausseReponse, brancher
+from tests.aides_reglages import remplacer_reglages
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
@@ -67,14 +68,7 @@ def session_ia(session):
 
 
 def _poser(session, champ: str, valeur: str) -> None:
-    cle = f"llm_{USAGE}_{champ}"
-    ligne = session.get(ConfigSite, cle)
-    if ligne:
-        ligne.valeur = valeur
-    else:
-        ligne = ConfigSite(cle=cle, valeur=valeur)
-    session.add(ligne)
-    session.commit()
+    remplacer_reglages(session, **{f"llm_{USAGE}_{champ}": valeur})
 
 
 def _appeler(session, demandeur=None):

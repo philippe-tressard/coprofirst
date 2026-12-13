@@ -91,7 +91,9 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
 - **Un module s'importe seul** (#2241) : `test_imports_sans_cycle.py` ; un cycle se coupe par
   un import dans la fonction qui s'en sert.
 - **Clones Python** (#1564) : `scripts/ci/clones_python.py` (jscpd épinglé) échoue dans les
-  deux sens — un clone ajouté, ou un retiré sans baisser `PLAFOND_CLONES`. Sous jscpd,
+  deux sens — un clone ajouté, ou un retiré sans baisser son plafond (`PLAFONDS`, un par
+  dossier : `app`, et `tests` depuis #3462 — une mise en place recopiée va dans une aide
+  `aides_<domaine>`). Sous jscpd,
   `test_copies_de_code_api.py` (#2949) : une phrase de plus de 25 caractères écrite dans deux
   modules de `app/` est une règle recopiée — une constante au module de la notion, sa porte dans
   `MESSAGES` de `test_messages_source_unique.py` —, sinon une homonymie déclarée avec sa raison

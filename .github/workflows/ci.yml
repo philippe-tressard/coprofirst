@@ -311,7 +311,8 @@ jobs:
         # `jscpd` est épinglé (le compte change d'une version à l'autre) ; le
         # plafond échoue dans les DEUX sens, pour que la marge libérée par une
         # factorisation ne serve pas à en écrire une autre. Ce qui reste est
-        # déclaré dans l'en-tête de `scripts/ci/clones_python.py`.
+        # déclaré dans l'en-tête de `scripts/ci/clones_python.py`. `api/tests` a son
+        # propre plafond depuis #3462 (13/12/2026).
         run: python scripts/ci/clones_python.py
 
       #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket

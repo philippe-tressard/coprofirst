@@ -15,7 +15,7 @@ from itertools import combinations
 
 import pytest
 
-from app.models.core import Delegation, StatutDelegation, Utilisateur
+from app.models.core import StatutDelegation, Utilisateur
 from app.models.roles import ROLE_OPERATEUR, RoleUtilisateur, StatutUtilisateur
 from app.schemas import UserRead
 from app.utils import horloge
@@ -24,7 +24,7 @@ from app.utils.acces_menu import ACCES_MENU, SANS_ADMIN_SEUL, acces_du_menu
 from app.utils.communaute import MOTIF_PROFIL, motif_de_refus
 from app.utils.lecture_utilisateur import construire_user_read
 from app.utils.roles_du_statut import roles_du_statut
-from tests.aides_base import compte
+from tests.aides_base import compte, deleguer
 
 RACINE = pathlib.Path(__file__).resolve().parents[2]
 TABLES = json.loads((RACINE / "front" / "tables-clients.json").read_text(encoding="utf-8"))
@@ -218,32 +218,10 @@ def test_le_champ_est_servi_et_ferme_par_defaut(session):
 def test_l_aidant_d_une_delegation_active_ouvre_les_delegations(session):
     a = compte(session, prefixe="aidant", statut=S.locataire, role="résident")
     m = compte(session, prefixe="mandant", role="propriétaire")
-    session.add(
-        Delegation(
-            mandant_id=m.id,
-            aidant_id=a.id,
-            cree_par_id=m.id,
-            statut=StatutDelegation.active,
-            date_debut=horloge.aujourd_hui() - timedelta(days=1),
-        )
-    )
-    session.commit()
+    deleguer(session, m, a)
     lu = construire_user_read(a, session)
     assert lu.delegations_aidant, "la délégation doit être active : sinon le test ne prouve rien"
     assert "cs-ou-aidant" in lu.acces_menu
-
-
-def _delegation(session, mandant, aidant, statut):
-    d = Delegation(
-        mandant_id=mandant.id,
-        aidant_id=aidant.id,
-        cree_par_id=mandant.id,
-        statut=statut,
-        date_debut=horloge.aujourd_hui(),
-    )
-    session.add(d)
-    session.commit()
-    return d
 
 
 def test_l_aidant_designe_d_une_delegation_en_attente_ouvre_les_delegations(session):
@@ -252,7 +230,7 @@ def test_l_aidant_designe_d_une_delegation_en_attente_ouvre_les_delegations(sess
     de plus : il ne lit pas au titre du mandant tant qu'il n'a pas accepté."""
     a = compte(session, prefixe="aidant", statut=S.locataire, role="résident")
     m = compte(session, prefixe="mandant", role="propriétaire")
-    _delegation(session, m, a, StatutDelegation.en_attente)
+    deleguer(session, m, a, StatutDelegation.en_attente, date_debut=horloge.aujourd_hui())
     #  Le serveur la lui sert, avec le geste « Accepter » : sinon le test ne prouve rien.
     assert [d.peut_accepter for d in list_delegations(session=session, user=a)] == [True]
     lu = construire_user_read(a, session)
@@ -266,7 +244,7 @@ def test_l_aidant_designe_d_une_delegation_en_attente_ouvre_les_delegations(sess
 def test_une_delegation_terminee_n_ouvre_rien(session, statut):
     a = compte(session, prefixe="aidant", statut=S.locataire, role="résident")
     m = compte(session, prefixe="mandant", role="propriétaire")
-    _delegation(session, m, a, statut)
+    deleguer(session, m, a, statut, date_debut=horloge.aujourd_hui())
     assert "cs-ou-aidant" not in construire_user_read(a, session).acces_menu
 
 

@@ -121,25 +121,33 @@ def session():
         yield s
 
 
+def poser_quatre_batiments(session) -> list[int]:
+    """Une copropriété et ses bâtiments 1 à 4, écrits ; leurs identifiants, dans l'ordre."""
+    from sqlmodel import select
+
+    from app.models.core import Batiment, Copropriete
+
+    copro = Copropriete(nom="Test", adresse="1 rue Test")
+    session.add(copro)
+    session.flush()
+    for numero in ("1", "2", "3", "4"):
+        session.add(Batiment(copropriete_id=copro.id, numero=numero))
+    session.commit()
+    return list(session.exec(select(Batiment.id).order_by(Batiment.id)).all())
+
+
 @pytest.fixture()
 def batiments() -> list[int]:
     """Arbre semé sur quatre bâtiments réels. Renvoie leurs identifiants."""
-    from sqlmodel import Session, select
+    from sqlmodel import Session
 
     from app.database import engine
-    from app.models.core import Batiment, Copropriete
     from app.seed.patrimoine import poser_arborescence
     from app.utils import perimetres as P
 
     with Session(engine) as session:
         vider_patrimoine(session)
-        copro = Copropriete(nom="Test", adresse="1 rue Test")
-        session.add(copro)
-        session.flush()
-        for numero in ("1", "2", "3", "4"):
-            session.add(Batiment(copropriete_id=copro.id, numero=numero))
-        session.commit()
-        ids = list(session.exec(select(Batiment.id).order_by(Batiment.id)).all())
+        ids = poser_quatre_batiments(session)
         poser_arborescence(session)
         session.commit()
     P.invalider_cache()
