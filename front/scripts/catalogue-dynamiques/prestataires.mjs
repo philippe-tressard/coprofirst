@@ -20,6 +20,13 @@ export function declarations({ valeur }) {
 			cles: libellesTypes,
 		},
 		{
+			fichier: 'lib/prestataires-recherche.ts',
+			raison:
+				'la catégorie d’un prestataire, cherchée aussi dans la langue de l’écran ' +
+				'(`texteCherchable`, `TYPES_PRESTATAIRE`, #3334)',
+			cles: libellesTypes,
+		},
+		{
 			fichier: 'lib/prestataires-gouttiere.ts',
 			raison:
 				'ce qui classe un prestataire dans la gouttière : sa catégorie, traduite avant que ' +

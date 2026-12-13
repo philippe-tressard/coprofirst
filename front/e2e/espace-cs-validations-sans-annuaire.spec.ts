@@ -13,7 +13,7 @@
  *  il n'y a plus rien à attendre.
  */
 import type { Page } from '@playwright/test';
-import { expect, retenirApi, simulerApi, test } from './aides';
+import { expect, MEMBRE_CS, retenirApi, simulerApi, test } from './aides';
 
 const COMMANDE = {
 	id: 5,
@@ -60,3 +60,31 @@ test('Espace CS › Annuaire : il se rend sans aucune donnée de référence', a
 	expect(demandes.filter((d) => REFERENCE.includes(d))).toEqual([]);
 	relacher();
 });
+
+/*
+ *  Le statut d'un compte en attente se lit par son libellé, dans la langue de l'écran
+ *  (#3334) : il s'écrivait « copropriétaire résident », la valeur brute retouchée.
+ */
+for (const [langue, attendu] of [
+	['fr', 'Copro. résident'],
+	['en', 'Resident co-owner'],
+] as const) {
+	test(`Espace CS › Validations : le statut d’un compte se lit « ${attendu} »`, async ({
+		page,
+	}) => {
+		await simulerApi(page, (chemin) => {
+			if (chemin === '/api/admin/comptes-en-attente')
+				return [
+					{ ...MEMBRE_CS, id: 8, nom_affiche: 'Paul MARTIN', statut: 'copropriétaire_résident' },
+				];
+			if (langue === 'fr') return undefined;
+			if (chemin === '/api/langue')
+				return { langue: 'en', choix: 'en', langues: ['fr', 'en'], par_defaut: 'fr' };
+			if (chemin === '/api/auth/me') return { ...MEMBRE_CS, langue: 'en' };
+		});
+		await page.goto('/espace-cs');
+		const ligne = page.locator('.pending-row', { hasText: 'Paul MARTIN' });
+		await expect(ligne).toContainText(attendu);
+		await expect(ligne).not.toContainText('copropriétaire résident');
+	});
+}

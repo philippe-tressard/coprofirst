@@ -111,6 +111,23 @@ export function termesEmployes(cle, glossaire) {
 	return trouves;
 }
 
+/**
+ * Un texte anglais emploie-t-il une forme admise ? Chaque mot au singulier ou au pluriel :
+ * « calls for funds » dit « call for funds » (#3376), « co-owned buildings » dit « co-owned
+ * building ». Une sous-chaîne, comme avant #3376 : « subtitle » dit « title ». Le juge positif du catalogue et du manuel anglais ; son pendant
+ * Python est `api/tests/aides_glossaire.forme_employee`. PURE.
+ */
+export function formeEmployee(texte, forme) {
+	const corps = normal(forme)
+		.split(' ')
+		.map((mot) => {
+			const base = /[^s]s$/.test(mot) ? mot.slice(0, -1) : mot;
+			return `${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:s|es)?`;
+		})
+		.join('\\s+');
+	return new RegExp(corps, 'iu').test(normal(texte));
+}
+
 /** Une forme anglaise, mots entiers, au pluriel ; un sigle (GM) à la casse près. PURE. */
 function motifAnglais(forme) {
 	const sigle = forme === forme.toUpperCase();
@@ -244,7 +261,7 @@ export function fautesDuCatalogue({
 			fautes.push(`« ${cle} » : la traduction recopie la clé — la déclarer dans IDENTIQUES`);
 		if (!(cle in horsNotion))
 			for (const { fr: francais, admises, code } of termesEmployes(sansContexte(cle), glossaire))
-				if (!admises.some((a) => normal(en).includes(normal(a).replace(/s$/, ''))))
+				if (!admises.some((a) => formeEmployee(en, a)))
 					fautes.push(
 						`« ${cle} » → « ${en} » : « ${francais} » se traduit « ${admises.join(' » ou « ')} » (glossaire, ${code})`,
 					);
