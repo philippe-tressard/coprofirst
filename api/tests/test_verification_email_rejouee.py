@@ -25,7 +25,7 @@ from datetime import timedelta
 
 import pytest
 from fastapi import HTTPException
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
 from app.auth.empreinte_jeton import empreinte
 from app.database import engine
@@ -56,7 +56,6 @@ def _verifier(session, brut):
 
 def test_le_second_passage_dit_deja_verifiee():
     """Le défaut exact : le scanner passe, puis le destinataire."""
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         user, brut = _compte_et_lien(session)
         _verifier(session, brut)  # le scanner
@@ -69,7 +68,6 @@ def test_le_second_passage_dit_deja_verifiee():
 
 def test_un_lien_expire_d_une_adresse_verifiee_ne_la_dement_pas():
     """Le destinataire qui revient au courriel le lendemain lit la vérité."""
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         _user, brut = _compte_et_lien(session)
         _verifier(session, brut)
@@ -86,7 +84,6 @@ def test_un_lien_expire_d_une_adresse_verifiee_ne_la_dement_pas():
 
 def test_un_lien_expire_non_servi_reste_refuse():
     """Ce que le correctif ne relâche pas : l'expiration d'une adresse NON vérifiée."""
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         user, brut = _compte_et_lien(session, expire_dans=timedelta(hours=-1))
         with pytest.raises(HTTPException) as exc:
@@ -99,7 +96,6 @@ def test_un_lien_expire_non_servi_reste_refuse():
 
 def test_un_jeton_inconnu_reste_refuse():
     """Le cas zéro : « déjà vérifiée » ne se dit qu'au porteur d'un vrai lien."""
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         with pytest.raises(HTTPException) as exc:
             _verifier(session, "jeton-que-personne-n-a-recu")

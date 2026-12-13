@@ -25,6 +25,8 @@ from app.utils import preparer_bases as module
 from app.utils.revision_base import servable
 from tests.aides_base import adresse_de_test
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
+
 START = Path(__file__).resolve().parents[1] / "start.sh"
 INJOIGNABLE = "postgresql+psycopg://personne:motdepassesecret@127.0.0.1:9/aucune?connect_timeout=1"
 

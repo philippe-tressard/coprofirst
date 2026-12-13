@@ -155,11 +155,10 @@ def test_une_installation_propre_laisse_le_service_a_caddy(fichiers, monkeypatch
     from tests.aides_base import compte
 
     monkeypatch.setattr(get_settings(), "coproprietes_fichier", "")
-    from sqlmodel import Session, SQLModel
+    from sqlmodel import Session
 
     from app.database import engine
 
-    SQLModel.metadata.create_all(engine)  # la base de la copropriété de configuration
     with Session(engine) as session:
         admin = compte(session, prefixe="propre", role=RoleUtilisateur.admin, roles_json="admin")
         jeton = creer_jeton_acces(admin.id, admin.hashed_password)

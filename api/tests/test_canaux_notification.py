@@ -284,8 +284,11 @@ def _envois_reserves_non_gardes(source: str, fichier: str) -> list[str]:
 
 def test_toutes_les_portes_d_une_affaire_reservent_whatsapp_et_l_externe_au_cs():
     dossier = _APP / "routers" / "tickets"
-    modules = sorted(p for p in dossier.glob("*.py") if p.name not in _MODULES_DEFINISSANT)
-    assert len(modules) >= 8, f"Portée cassée : {len(modules)} module(s) sous {dossier}."
+    modules = [
+        m.chemin
+        for m in modules_app("routers/tickets", minimum=8, recursif=False)
+        if m.chemin.name not in _MODULES_DEFINISSANT
+    ]
     for nom in _MODULES_DEFINISSANT:
         assert (dossier / nom).exists(), f"`{nom}` déclaré comme module d'envoi, introuvable."
 

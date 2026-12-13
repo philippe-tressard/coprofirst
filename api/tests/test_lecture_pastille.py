@@ -28,7 +28,7 @@ règle qui les juge (`annonce_visible`, `idee_visible`, `sondage_accessible`).
 from __future__ import annotations
 
 import pytest
-from sqlmodel import Session, SQLModel
+from sqlmodel import Session
 
 from app.database import engine
 from app.models.core import Utilisateur
@@ -42,7 +42,6 @@ from tests.aides_purge import purger_ligne
 @pytest.fixture()
 def lecteurs(batiments):
     """Un compte par statut DANS le bâtiment visé, et un dans le bâtiment voisin."""
-    SQLModel.metadata.create_all(engine)
     mes_batiments.invalider_cache()
     P.invalider_cache()
     with Session(engine) as session:

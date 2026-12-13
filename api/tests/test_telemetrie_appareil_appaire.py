@@ -16,7 +16,6 @@ anonyme aurait ignoré le refus de la mesure posé au profil. Ce que ces tests f
 
 from __future__ import annotations
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -24,15 +23,10 @@ from app.main import app
 from app.models.core import RoleUtilisateur, TelemetryEvent
 from app.utils.limiter import limiter
 from tests.aides_appareils import jeton_d_ecran_d_avant, jeton_de_tv
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
+from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
 
 ROUTE = "/telemetry/collect"
-
-
-@pytest.fixture()
-def moteur(batiments):
-    with base_http() as m:
-        yield m
 
 
 def _evenements(moteur) -> list[tuple]:

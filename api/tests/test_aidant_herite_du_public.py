@@ -11,7 +11,7 @@ import json
 from datetime import date, timedelta
 
 import pytest
-from sqlmodel import Session, SQLModel
+from sqlmodel import Session
 
 from app.database import engine
 from app.models.core import Delegation, StatutDelegation, StatutUtilisateur, Utilisateur
@@ -27,7 +27,6 @@ CONSEIL = json.dumps(["conseil_syndical"], ensure_ascii=False)
 
 @pytest.fixture()
 def monde():
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         crees: list = []
 

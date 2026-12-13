@@ -11,6 +11,7 @@ from __future__ import annotations
 from sqlmodel import Session
 
 from tests.aides_base import compte
+import pytest
 
 
 class ObjetSaisiPour:
@@ -46,3 +47,10 @@ def alice_et_bruno(session: Session) -> None:
         email="bruno@x.test",
         role="propriétaire",
     )
+
+
+@pytest.fixture()
+def session(session):
+    """La base du conftest, portant Alice et Bruno (#3440)."""
+    alice_et_bruno(session)
+    return session

@@ -80,7 +80,6 @@ def _purger(session: Session) -> None:
 @pytest.fixture()
 def contexte():
     """Un administrateur — les suppressions les plus larges lui sont réservées."""
-    from sqlmodel import SQLModel
 
     from app.models.core import RoleUtilisateur
 
@@ -88,7 +87,6 @@ def contexte():
     #  lui-même, sinon il ne passe que lorsqu'un test qui le fait a trié avant —
     #  et un test dont le résultat dépend de l'ordre alphabétique n'est pas un
     #  test (leçon de `conftest.py`, 15/08/2026).
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         _purger(session)
         admin = Utilisateur(

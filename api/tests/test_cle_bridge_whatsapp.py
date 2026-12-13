@@ -33,6 +33,7 @@ from app.routers.config import save_config
 from app.utils import whatsapp as W
 from tests.aides_base import compte
 from tests.aides_sources import modules_app
+from tests.aides_httpx import FausseReponse, brancher
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
@@ -65,49 +66,18 @@ _CONFIG = {
 }
 
 
-class _Reponse:
-    def __init__(self, code: int):
-        self.status_code = code
-
-    def raise_for_status(self):
-        if self.status_code >= 400:
-            raise RuntimeError(f"HTTP {self.status_code}")
-
-    def json(self):
-        return {"state": "open"}
-
-
-def _client_espion(appels: list, code: int = 200):
-    class Client:
-        def __init__(self, *a, **k):
-            pass
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *exc):
-            return False
-
-        def get(self, url, headers=None, **k):
-            appels.append((url, headers or {}, k))
-            return _Reponse(code)
-
-    return Client
-
-
 def _sans_cle_dans_l_url(url: str, params: dict) -> None:
     assert CLE not in url and "apikey" not in url.lower(), url
     assert not params.get("params"), params
 
 
 def test_le_statut_porte_la_cle_en_en_tete(cle_env, monkeypatch):
-    appels: list = []
-    monkeypatch.setattr(W.httpx, "Client", _client_espion(appels))
+    appels = brancher(monkeypatch, FausseReponse({"state": "open"}), asynchrone=False)
     assert W.get_whatsapp_status(_CONFIG) == {"state": "open"}
-    ((url, entetes, params),) = appels
-    assert url == "http://whatsapp-bridge:8090/status"
-    assert entetes["x-api-key"] == cle_env
-    _sans_cle_dans_l_url(url, params)
+    (appel,) = appels
+    assert appel.url == "http://whatsapp-bridge:8090/status"
+    assert appel.kwargs["headers"]["x-api-key"] == cle_env
+    _sans_cle_dans_l_url(appel.url, appel.kwargs)
 
 
 def test_l_envoi_porte_la_cle_en_en_tete(cle_env, monkeypatch):
@@ -132,7 +102,7 @@ def test_l_envoi_porte_la_cle_en_en_tete(cle_env, monkeypatch):
 
 
 def test_un_401_du_bridge_se_nomme_sans_citer_la_cle(cle_env, monkeypatch):
-    monkeypatch.setattr(W.httpx, "Client", _client_espion([], code=401))
+    brancher(monkeypatch, FausseReponse({"state": "open"}, code=401), asynchrone=False)
     with pytest.raises(W.CleBridgeRefusee) as refus:
         W.get_whatsapp_status(_CONFIG)
     assert "WHATSAPP_API_KEY" in str(refus.value)

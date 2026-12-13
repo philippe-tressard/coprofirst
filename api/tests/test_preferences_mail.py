@@ -28,6 +28,8 @@ from app.utils.preferences_mail import (
     mail_autorise,
 )
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
+
 RACINE = Path(__file__).resolve().parents[2]
 
 

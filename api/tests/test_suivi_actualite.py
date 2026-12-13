@@ -22,6 +22,8 @@ from app.utils.archivage import est_archivable
 from app.utils.suivi_actualite import ETATS_SUIVI_ACTUALITE
 from tests.aides_affaire import _compte, _corriger, _creer, _suite, session  # noqa: F401
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
+
 CS = RoleUtilisateur.conseil_syndical
 
 

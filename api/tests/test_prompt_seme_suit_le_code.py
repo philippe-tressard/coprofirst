@@ -37,6 +37,7 @@ pour semer son prompt, sans quoi il démarrerait sur une clé absente.
 import hashlib
 
 from app.utils.llm_usages import USAGES
+from tests.aides_migrations import sources_des_chaines
 
 #: Empreinte SHA-256 du prompt d'origine de chaque usage, telle qu'une migration
 #: l'a portée en base. Mettre à jour une ligne ici est le DERNIER geste d'un lot
@@ -118,3 +119,20 @@ def test_un_prompt_d_origine_ne_change_pas_sans_migration():
             "      2. ajouter l'empreinte précédente à la liste de cette migration ;\n"
             f'      3. mettre à jour cette ligne : "{code}": "{obtenue}".'
         )
+
+
+def test_l_ecart_connu_reste_un_ecart_declare():
+    """`ECART_CONNU` se lit (#3443) : chaque entrée nomme un usage semé, et aucune
+    migration ne l'a encore rattrapé — le jour où une migration de la chaîne porte la
+    consigne de cet usage en base, l'écart est résorbé et l'entrée se retire."""
+    inconnus = sorted(set(ECART_CONNU) - set(EMPREINTES_SEMEES))
+    assert not inconnus, f"Écart déclaré pour un usage sans empreinte semée : {inconnus}"
+    rattrapes = sorted(
+        f"{code} ← {chemin}"
+        for code in ECART_CONNU
+        for chemin, source in sources_des_chaines().items()
+        if chemin.startswith("copropriete/") and f'"{code}"' in source
+    )
+    assert not rattrapes, (
+        f"Écart rattrapé par une migration — retirer l'entrée de `ECART_CONNU` : {rattrapes}"
+    )

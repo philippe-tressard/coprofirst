@@ -23,7 +23,7 @@ from datetime import datetime
 
 import pytest
 from fastapi import BackgroundTasks
-from sqlmodel import Session, SQLModel
+from sqlmodel import Session
 
 from app.database import engine
 from app.models.core import StatutTicket, StatutUtilisateur, Ticket, Utilisateur
@@ -52,7 +52,6 @@ def _compte(session, roles: str, statut=None, batiment_id=None) -> Utilisateur:
 @pytest.fixture()
 def contexte(batiments):
     """Le conseil, et un copropriétaire d'un AUTRE bâtiment que celui des affaires."""
-    SQLModel.metadata.create_all(engine)
     mes_batiments.invalider_cache()
     P.invalider_cache()
     with Session(engine) as session:

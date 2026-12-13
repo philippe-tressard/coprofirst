@@ -35,15 +35,11 @@ from app.models.core import (
 from app.models.gouvernance import GenreCivilite
 from app.utils.annonce_compte import annonce_relance, annonce_validation
 from tests.aides_base import compte
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
+from tests.aides_openapi import schema  # noqa: F401 — la fixture
 
 CS = RoleUtilisateur.conseil_syndical
-
-
-@pytest.fixture(name="moteur")
-def moteur_fixture():
-    with base_http() as moteur:
-        yield moteur
 
 
 # ── 1. Des réponses typées ───────────────────────────────────────────────────
@@ -61,13 +57,6 @@ ROUTES_TYPEES = [
     ("post", "/admin/me/accueil-arrivant"),
     ("post", "/admin/utilisateurs/{user_id}/auto-match"),
 ]
-
-
-@pytest.fixture(scope="module")
-def schema():
-    from app.main import app
-
-    return app.openapi()
 
 
 def _reponse(schema, methode, chemin) -> dict:

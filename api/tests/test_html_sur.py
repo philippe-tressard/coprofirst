@@ -36,6 +36,7 @@ import pytest
 
 from app.utils.html_sur import ATTRIBUTS, BALISES, assainir_html, filtre_safe, html_riche
 from tests.aides_sources import modules_app
+from tests.aides_ast import nom_appele
 
 API = pathlib.Path(__file__).resolve().parents[1]
 SANITIZE_TS = API.parent / "front" / "src" / "lib" / "sanitize.ts"
@@ -242,22 +243,13 @@ def _modules_app():
         yield f"app/{m.rel}", m.arbre
 
 
-def _nom_appele(noeud: ast.Call) -> str | None:
-    f = noeud.func
-    if isinstance(f, ast.Name):
-        return f.id
-    if isinstance(f, ast.Attribute):
-        return f.attr
-    return None
-
-
 def test_seul_html_sur_marque_sure_une_valeur():
     """`Markup("<br>")` — une constante — est permis ; `Markup(x)` ne l'est qu'ici."""
     fautes = []
     vus = 0
     for chemin, arbre in _modules_app():
         for n in ast.walk(arbre):
-            if isinstance(n, ast.Call) and _nom_appele(n) == "Markup":
+            if isinstance(n, ast.Call) and nom_appele(n) == "Markup":
                 vus += 1
                 constant = n.args and isinstance(n.args[0], ast.Constant)
                 if not constant and chemin != "app/utils/html_sur.py":
@@ -272,7 +264,7 @@ def test_seul_le_moteur_des_courriels_rend_un_gabarit():
         for chemin, arbre in _modules_app()
         for n in ast.walk(arbre)
         if isinstance(n, ast.Call)
-        and _nom_appele(n) == "from_string"
+        and nom_appele(n) == "from_string"
         and chemin != "app/utils/email/rendu.py"
     ]
     assert not fautes, f"un gabarit rendu hors de utils/email/rendu : {fautes}"

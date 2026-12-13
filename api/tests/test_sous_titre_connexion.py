@@ -19,6 +19,8 @@ from app.utils import sous_titre_connexion as st
 from app.utils.manuel_pdf_pages import garde
 from tests.aides_http import base_http, client_http
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
+
 _AUTH_EN = Path(__file__).resolve().parents[2] / "front/src/lib/i18n/en/auth.ts"
 
 

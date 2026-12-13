@@ -12,17 +12,15 @@ from types import SimpleNamespace
 
 from sqlmodel import Session, select
 
-from app.models.copropriete import Lot, NatureLot, TypeLot
 from app.models.core import (
     Batiment,
     Copropriete,
     RoleUtilisateur,
-    TypeLien,
-    UserLot,
     Utilisateur,
 )
 from app.utils.batiments import libelle_batiment, libelle_batiment_ou
 from app.utils.glossaire import TERMES
+from tests.aides_base import rattacher_un_lot
 from tests.aides_http import base_http, client_http
 
 
@@ -55,17 +53,7 @@ def _poser(moteur, ident: int) -> None:
         bat = Batiment(copropriete_id=copro.id, numero="A")
         s.add(bat)
         s.flush()
-        lot = Lot(
-            numero="15",
-            type=TypeLot.appartement,
-            nature=NatureLot.logement,
-            batiment_id=bat.id,
-            etage=2,
-        )
-        s.add(lot)
-        s.flush()
-        s.add(UserLot(user_id=ident, lot_id=lot.id, type_lien=TypeLien.propriétaire, actif=True))
-        s.commit()
+        rattacher_un_lot(s, ident, batiment_id=bat.id)
 
 
 def _lu(langue: str) -> tuple[str, str]:

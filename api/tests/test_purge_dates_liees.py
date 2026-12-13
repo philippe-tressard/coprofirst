@@ -28,7 +28,7 @@ import uuid
 from datetime import timedelta
 
 import pytest
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
 from app.database import engine
 from app.models.core import Utilisateur
@@ -46,7 +46,6 @@ _APP = pathlib.Path(__file__).resolve().parents[1] / "app"
 
 @pytest.fixture()
 def compte():
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         u = aides_base.compte(session, prefixe="purge", nom="P", prenom="J", roles_json="résident")
         yield session, u

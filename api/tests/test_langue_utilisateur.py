@@ -13,25 +13,14 @@ qui n'a rien choisi garde l'application d'aujourd'hui, en français.
 from __future__ import annotations
 
 import pytest
-from fastapi import BackgroundTasks, HTTPException
+from fastapi import HTTPException
 from sqlmodel import Session
 
 from app.models.core import RoleUtilisateur
-from app.routers.auth_profil import MeUpdate, update_me
 from app.utils import langue
 from tests import aides_base
 from tests.aides_http import base_http, client_http
-from tests.conftest import requete_de_test
-
-
-def _modifier(session: Session, user, **champs):
-    return update_me(
-        requete_de_test("/auth/me", "PATCH"),
-        MeUpdate(**champs),
-        BackgroundTasks(),
-        session=session,
-        user=user,
-    )
+from tests.aides_profil import modifier_mon_profil
 
 
 # ── Le choix, au profil ────────────────────────────────────────────────────────
@@ -40,27 +29,27 @@ def _modifier(session: Session, user, **champs):
 def test_un_compte_neuf_suit_son_appareil(session: Session):
     user = aides_base.compte(session, prefixe="langue")
     assert user.langue is None
-    assert _modifier(session, user, prenom="Alix").langue is None
+    assert modifier_mon_profil(session, user, prenom="Alix").langue is None
 
 
 @pytest.mark.parametrize("choix", ["fr", "en"])
 def test_le_choix_s_enregistre_et_se_relit(session: Session, choix):
     user = aides_base.compte(session, prefixe="langue")
-    lu = _modifier(session, user, langue=choix)
+    lu = modifier_mon_profil(session, user, langue=choix)
     session.refresh(user)
     assert user.langue == choix and lu.langue == choix
 
 
 def test_le_vide_rend_le_choix_a_l_appareil(session: Session):
     user = aides_base.compte(session, prefixe="langue", langue="en")
-    lu = _modifier(session, user, langue="")
+    lu = modifier_mon_profil(session, user, langue="")
     session.refresh(user)
     assert user.langue is None and lu.langue is None
 
 
 def test_un_autre_reglage_ne_touche_pas_a_la_langue(session: Session):
     user = aides_base.compte(session, prefixe="langue", langue="en")
-    _modifier(session, user, decor_fetes=False)
+    modifier_mon_profil(session, user, decor_fetes=False)
     session.refresh(user)
     assert user.langue == "en"
 
@@ -69,7 +58,7 @@ def test_un_autre_reglage_ne_touche_pas_a_la_langue(session: Session):
 def test_une_autre_langue_est_refusee_et_rien_ne_s_ecrit(session: Session, choix):
     user = aides_base.compte(session, prefixe="langue")
     with pytest.raises(HTTPException) as refus:
-        _modifier(session, user, langue=choix, prenom="Alix")
+        modifier_mon_profil(session, user, langue=choix, prenom="Alix")
     assert refus.value.status_code == 400
     session.refresh(user)
     assert user.langue is None and user.prenom == "Prénom"

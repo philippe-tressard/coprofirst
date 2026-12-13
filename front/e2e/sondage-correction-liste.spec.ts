@@ -11,13 +11,14 @@
  *  Le test ouvre la correction depuis la LISTE, API simulée : les champs portent
  *  les libellés réels, et l'enregistrement envoie les options avec leur `id`.
  */
+import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
 
 const LIGNE = {
 	id: 7,
 	question: 'Peinture du hall ?',
 	description: null,
-	cloture_le: null,
+	cloture_le: null as string | null,
 	cloture_forcee: false,
 	resultats_publics: true,
 	//  Le compte simulé (`MEMBRE_CS`, id 1) en est l'auteur : le crayon est offert.
@@ -43,15 +44,15 @@ const FICHE = {
 	resultats_visibles: true,
 };
 
-test('la correction depuis la liste préremplit les réponses et les renvoie avec leur id', async ({
-	page,
-}) => {
-	let envoye: { options?: { id: number; libelle: string }[] } | null = null;
-	await simulerApi(page, (chemin) => (chemin === '/api/sondages' ? [LIGNE] : undefined));
+type Envoi = { options?: { id: number; libelle: string }[]; cloture_le?: string | null };
+
+/** La liste puis la fiche simulées, et le corps du PATCH relevé dans `envoi.corps`. */
+async function simulerSondage(page: Page, ligne: typeof LIGNE, envoi: { corps: Envoi | null }) {
+	await simulerApi(page, (chemin) => (chemin === '/api/sondages' ? [ligne] : undefined));
 	//  Enregistré APRÈS `simulerApi` : Playwright applique la route la plus récente.
 	await page.route('**/api/sondages/7', (route) => {
 		if (route.request().method() === 'PATCH') {
-			envoye = route.request().postDataJSON();
+			envoi.corps = route.request().postDataJSON();
 			return route.fulfill({
 				status: 200,
 				contentType: 'application/json',
@@ -61,9 +62,16 @@ test('la correction depuis la liste préremplit les réponses et les renvoie ave
 		return route.fulfill({
 			status: 200,
 			contentType: 'application/json',
-			body: JSON.stringify(FICHE),
+			body: JSON.stringify({ ...FICHE, ...ligne }),
 		});
 	});
+}
+
+test('la correction depuis la liste préremplit les réponses et les renvoie avec leur id', async ({
+	page,
+}) => {
+	const envoi: { corps: Envoi | null } = { corps: null };
+	await simulerSondage(page, LIGNE, envoi);
 
 	await page.goto('/sondages');
 	await attendreHydratation(page);
@@ -76,9 +84,38 @@ test('la correction depuis la liste préremplit les réponses et les renvoie ave
 
 	await seconde.fill('Gris clair');
 	await page.getByRole('button', { name: /Enregistrer|Mettre à jour|Corriger/ }).click();
-	await expect.poll(() => envoye).not.toBeNull();
-	expect(envoye!.options).toEqual([
+	await expect.poll(() => envoi.corps).not.toBeNull();
+	expect(envoi.corps!.options).toEqual([
 		{ id: 31, libelle: 'Beige' },
 		{ id: 32, libelle: 'Gris clair' },
 	]);
+});
+
+/*
+ *  **La clôture se corrige à l'heure de Paris** (#3474). L'API sert un instant UTC ; le
+ *  champ le relisait coupé à seize caractères, donc à l'heure UTC, et le renvoyait lu
+ *  dans le fuseau de l'APPAREIL. L'appareil est ici à New York : l'heure montrée et
+ *  l'instant renvoyé ne doivent dépendre que de Paris, l'hiver comme l'été.
+ */
+test.describe('clôture d’un sondage', () => {
+	test.use({ timezoneId: 'America/New_York' });
+
+	for (const [instant, champ] of [
+		['2026-12-15T23:30:00.000Z', '2026-12-16T00:30'],
+		['2026-07-15T23:30:00.000Z', '2026-07-16T01:30'],
+	]) {
+		test(`${instant} se montre ${champ} et repart inchangé`, async ({ page }) => {
+			const envoi: { corps: Envoi | null } = { corps: null };
+			await simulerSondage(page, { ...LIGNE, cloture_le: instant }, envoi);
+
+			await page.goto('/sondages');
+			await attendreHydratation(page);
+			await page.getByRole('button', { name: 'Modifier ce sondage' }).click();
+			await expect(page.locator('#sondage-cloture')).toHaveValue(champ);
+
+			await page.getByRole('button', { name: /Enregistrer|Mettre à jour|Corriger/ }).click();
+			await expect.poll(() => envoi.corps).not.toBeNull();
+			expect(envoi.corps!.cloture_le).toBe(instant);
+		});
+	}
 });

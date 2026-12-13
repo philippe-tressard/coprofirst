@@ -11,7 +11,7 @@ import uuid
 
 import pytest
 from fastapi import BackgroundTasks, HTTPException
-from sqlmodel import Session, SQLModel
+from sqlmodel import Session
 
 from app.database import engine
 from app.models.core import StatutTicket, StatutUtilisateur, Ticket, Utilisateur
@@ -25,7 +25,6 @@ from tests.aides_purge import purger_ligne
 
 @pytest.fixture()
 def monde(batiments):
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         auteur = compte(
             session,

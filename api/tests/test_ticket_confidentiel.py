@@ -27,7 +27,7 @@ import uuid
 
 import pytest
 from fastapi import BackgroundTasks, HTTPException
-from sqlmodel import Session, SQLModel
+from sqlmodel import Session
 
 from app.database import engine
 from app.models.core import StatutTicket, Ticket, Utilisateur
@@ -40,7 +40,6 @@ from tests.aides_purge import purger_ligne
 @pytest.fixture()
 def contexte():
     """Un ticket, son auteur (résident) et un membre du conseil syndical."""
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         auteur = compte(session, prefixe="résident", roles_json="résident")
         cs = compte(session, prefixe="conseil_syndical", roles_json="conseil_syndical")

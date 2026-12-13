@@ -35,8 +35,9 @@ from app.utils.services import (
     normaliser_activation,
     service_actif,
 )
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
 from tests.aides_sources import chaines_du_code, module_app, modules_app
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
@@ -185,12 +186,6 @@ def test_chaque_icone_existe_dans_le_catalogue():
     assert len(catalogue) > 20
     inconnues = {s.code: s.icone for s in SERVICES.values() if s.icone not in catalogue}
     assert not inconnues, f"icône absente de #lib/icones-svg.json : {inconnues}"
-
-
-@pytest.fixture(name="moteur")
-def moteur_fixture():
-    with base_http() as moteur:
-        yield moteur
 
 
 @pytest.mark.parametrize("role", [None, RoleUtilisateur.résident, RoleUtilisateur.conseil_syndical])

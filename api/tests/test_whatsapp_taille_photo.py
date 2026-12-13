@@ -32,6 +32,7 @@ de signe**. Un test qui ne lirait que des nombres ne le verrait pas —
 import base64
 import io
 import re
+from types import SimpleNamespace
 from pathlib import Path
 
 import httpx
@@ -48,6 +49,7 @@ CONFIG = (RACINE / "api" / "app" / "config.py").read_text(encoding="utf-8")
 #: Place à laisser au texte du message et à l'enveloppe JSON, en octets.
 MARGE_TEXTE = 32 * 1024
 from tests.aides_adresse import poser_adresse_du_site
+from tests.aides_httpx import brancher
 
 
 def _budget_compose() -> int:
@@ -139,38 +141,22 @@ def _reponse(code: int) -> httpx.Response:
     return httpx.Response(code, request=httpx.Request("POST", "http://bridge/send"), json={})
 
 
-class _ClientEnregistreur:
-    """Client httpx factice qui note chaque corps posté et rend les codes fournis."""
+@pytest.fixture
+def bridge_factice(monkeypatch):
+    etat = SimpleNamespace(corps=[], codes=[])
 
-    corps: list[dict] = []
-    codes: list[int] = []
-
-    def __init__(self, **_):
-        pass
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *_):
-        return False
-
-    def post(self, url, json=None, headers=None):
+    def _repondre(appel):
         #  Une COPIE : `envoyer_whatsapp` retire la photo du dictionnaire pour
         #  la reemission, et enregistrer la reference ferait voir le meme corps
         #  deux fois — un test qui ne prouverait plus rien.
-        _ClientEnregistreur.corps.append(dict(json))
-        reponse = _reponse(_ClientEnregistreur.codes.pop(0))
+        etat.corps.append(dict(appel.kwargs["json"]))
+        reponse = _reponse(etat.codes.pop(0))
         reponse.raise_for_status()
         return reponse
 
-
-@pytest.fixture
-def bridge_factice(monkeypatch):
-    _ClientEnregistreur.corps = []
-    _ClientEnregistreur.codes = []
-    monkeypatch.setattr(wa.httpx, "Client", _ClientEnregistreur)
+    brancher(monkeypatch, _repondre, asynchrone=False)
     monkeypatch.setattr(wa, "image_pour_bridge", lambda _url: "UEhPVE8=")
-    return _ClientEnregistreur
+    return etat
 
 
 CONFIG_WA = {

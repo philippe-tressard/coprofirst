@@ -20,6 +20,7 @@ import inspect
 import re
 from dataclasses import dataclass
 
+from tests.aides_ast import affectations
 from tests.aides_sources import modules_app
 
 _NOM = re.compile(r"[^a-z0-9_]+")
@@ -254,20 +255,6 @@ def _nom_appele(appel: ast.Call) -> str | None:
     return getattr(appel.func, "id", getattr(appel.func, "attr", None))
 
 
-def _affectations(fonction: ast.AST) -> dict[str, list[ast.expr]]:
-    """Les valeurs qu'une fonction donne à chacun de ses noms (`notif_titre = "…"`)."""
-    valeurs: dict[str, list[ast.expr]] = {}
-    for noeud in ast.walk(fonction):
-        if isinstance(noeud, ast.Assign):
-            for cible in noeud.targets:
-                if isinstance(cible, ast.Name):
-                    valeurs.setdefault(cible.id, []).append(noeud.value)
-        elif isinstance(noeud, ast.AnnAssign) and isinstance(noeud.target, ast.Name):
-            if noeud.value is not None:
-                valeurs.setdefault(noeud.target.id, []).append(noeud.value)
-    return valeurs
-
-
 def _branches(
     expr: ast.expr, valeurs: dict[str, list[ast.expr]], vus=frozenset()
 ) -> list[ast.expr]:
@@ -326,7 +313,7 @@ def textes_de_la_cloche() -> list[Detail]:
     trouves: list[Detail] = []
     for module in modules_app():
         for fonction in _fonctions(module.arbre):
-            valeurs = _affectations(fonction)
+            valeurs = affectations(ast.walk(fonction))
             for appel in ast.walk(fonction):
                 if not isinstance(appel, ast.Call):
                     continue

@@ -15,7 +15,6 @@ Ce qui est tenu :
 
 from __future__ import annotations
 
-import pytest
 from sqlmodel import Session, select
 
 from app.models.affaires_liees import AffaireLiee
@@ -24,14 +23,9 @@ from app.models.tickets import Ticket, TicketEvolution
 from app.utils.fusion_affaires import candidates
 from app.utils.fusion_en_cours import composantes, ordonner
 from app.utils.fusion_en_cours_ia import en_paragraphes
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
 from tests.aides_suivi import affaire_ouverte
-
-
-@pytest.fixture(name="moteur")
-def moteur_fixture():
-    with base_http() as moteur:
-        yield moteur
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
 def _lier(moteur, a: int, b: int) -> None:

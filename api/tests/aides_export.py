@@ -56,6 +56,19 @@ def copropriete_et_batiment(moteur, *, copropriete_id=None):
         s.commit()
 
 
+def exporter_une_base_a_cycles(dossier):
+    """Une base peuplée dont la copropriété et son bâtiment se citent en cycle, exportée
+    dans `dossier` : `(archive, ordre des tables)` — l'ordre, pour le cas zéro de
+    chaque test (le bâtiment écrit avant sa copropriété). Écrit deux fois avant #3462."""
+    from app.utils import export_copropriete as ex
+
+    source = base_peuplee()
+    copropriete_et_batiment(source)
+    archive = dossier / "export.tar.gz"
+    ex.exporter(source, archive)
+    return archive, [t.name for t in ex.tables()]
+
+
 def reecrire_archive(
     archive,
     sortie,
