@@ -83,7 +83,7 @@ liste courte de chaque porte ; le détail, les pièges et les exceptions sont au
 |-----------|-------|
 | `get_current_user` | Tout utilisateur connecté |
 | `require_cs_or_admin` | Création/modification de contenu |
-| `require_admin` | Suppression définitive, config système |
+| `require_admin` | Suppression de ce que la copropriété partage (catégorie `administration` de `SUPPRESSIONS`), config système |
 | `require_operateur` | Supervision technique et base (`/admin/maintenance/sante`, `/admin/db/*`…) — l'opérateur de la plateforme, pas l'administrateur de la copropriété (#1750). Sur une instance commune, désigné par l'exploitant (`operateurs` de la déclaration) : `auth/operateur.roles_effectifs` |
 | `require_proprietaire` | Fonctions propriétaires |
 | `require_questions_reglement` | Questions au règlement : `require_proprietaire`, puis la case de l'admin qui ouvre l'usage aux copropriétaires (le CS passe toujours) |
@@ -315,8 +315,13 @@ Le code de départ : `GABARIT.md`, §4.
   `routers/tickets/lecture_groupee.py`, où l'objet seul passe par le même
   chemin avec une liste d'un élément. 🔒 `test_requetes_listes_affaires.py` : le
   compte de requêtes de `/tickets` et `/flux` est le même pour 5 et 40 affaires.
-- **Suppression** : physique réservée à `require_admin`. Ce que le résident voit
-  disparaître s'**archive** (`utils/archivage`), il ne se supprime pas.
+- **Suppression** : chaque route `DELETE` se range dans une catégorie de `SUPPRESSIONS`
+  (🔒 `test_suppressions.py`, #3433), tenue par ce que la route prend — `administration`
+  (`require_admin`, `require_operateur`), `gestion_du_conseil` (objets de gestion nommés,
+  `require_cs_or_admin` ou `exiger_moderateur`), `titulaire` (ce qui n'appartient qu'à lui :
+  appareil, notification, masquage — un droit de la personne, jamais passé sous
+  `require_admin`), `auteur` (ce qu'il a publié). Supprimer une annonce, un sondage ou une
+  idée emporte les réponses et les votes des autres : décidé le 13/12/2026 (#3487).
 - Une règle d'appartenance (« cet objet est-il le mien ? ») va dans
   `auth/appartenance.py`, jamais dans le routeur (#1028).
 
@@ -359,6 +364,7 @@ date_longue(d)            # 25 juillet 2026
 date_courte(d)            # 25/07/2026
 datetime_longue(dt)       # 25 juillet 2026 à 09:05
 datetime_longue_paris(dt) # horodatage naïf UTC de la base → heure de Paris
+jour_mois(d, langue)      # 15/12 · 15 December — un instant UTC passe d'abord par horloge.a_paris
 ```
 
 `api/tests/test_dates_fr.py` **échoue en CI** si `%B` `%b` `%A` `%a` apparaissent

@@ -27,6 +27,13 @@ protégée par `||` passent.
 Hors périmètre, exprès : `| head -1` et `grep -m1`, dont la VALEUR est lue et non
 le statut ; `| grep -c`, `| grep -o`, qui lisent tout.
 
+Troisième forme refusée (#3463) — `docker … | grep -c` : le tube perd le code de
+`docker`. Un `docker ps` qui échoue rend une sortie vide, que `grep -c` compte 0 —
+« base absente », « aucun conteneur, ce nœud est standby » —, et le retour arrière
+de la bascule a pu relancer un primaire sur cette lecture. Forme attendue :
+    noms=$(docker ps --format … 2>/dev/null) && { printf '%s\n' "$noms" | grep -c … || true; }
+qui ne rend RIEN quand docker échoue (`illisible`, INCONNU), jamais `0`.
+
 Une exception se déclare dans `EXCEPTIONS` avec sa raison, et le contrôle échoue si
 elle cesse de servir (`standards/05` §2) : elle est vide aujourd'hui.
 
@@ -59,6 +66,13 @@ AFFECTE_PUIS_GREP = re.compile(
     r'(?m)(?:^|;)[ \t]*(?P<nom>[A-Za-z_]\w*)=\$\((?P<cmd>[^\n]*)\)[ \t]*\n'
     r'[ \t]*(?:!\s+)?grep\b[^\n]*?<<<[ \t]*"?\$\{?(?P=nom)\b'
 )
+#  Forme C : la sortie de `docker` comptée par un tube direct vers `grep -c`. La
+#  commande `docker` (pas `docker-compose.yml`, ni un chemin), jusqu'au tube, sans
+#  franchir la fin de sa substitution (`)`), un `;` ni un `&&` (`2>&1` reste permis).
+DOCKER_GREP_C = re.compile(
+    r'(?<![\w./-])docker[ \t]+\w(?:[^|\n;)&]|&(?!&))*(?<!\|)\|(?![|&])[ \t]*grep[ \t]+'
+    r'(?:[^\n|;&]*?[ \t])?(?:-[A-Za-z]*c[A-Za-z]*|--count)(?=[ \t\n;)&|\'"]|\Z)'
+)
 SOUS_SET_E = re.compile(r'(?m)^[ \t]*set[ \t]+-[A-Za-z]*e')
 MINIMUM = 100  # moins de scripts lus : le motif git est cassé, pas « tout va bien »
 
@@ -69,13 +83,16 @@ def sans_commentaires(texte):
 
 
 def juger(texte):
-    """Les fautes d'un fichier : liste de (numéro de ligne, ligne, forme `A` ou `B`)."""
+    """Les fautes d'un fichier : liste de (numéro de ligne, ligne, forme `A`, `B` ou `C`)."""
     texte = sans_commentaires(texte)
     lignes = texte.split('\n')
     fautes = []
     for m in TUBE_GREP_Q.finditer(texte):
         n = texte.count('\n', 0, m.start())
         fautes.append((n + 1, lignes[n].strip(), 'A'))
+    for m in DOCKER_GREP_C.finditer(texte):
+        n = texte.count('\n', 0, m.start())
+        fautes.append((n + 1, lignes[n].strip(), 'C'))
     if SOUS_SET_E.search(texte):
         for m in AFFECTE_PUIS_GREP.finditer(texte):
             if '||' in m.group('cmd'):
@@ -108,6 +125,10 @@ def verifier(racine='.', ecrire=print):
                 ecrire(f"::error file={chemin},line={numero}::`| grep -q` : sous pipefail, grep qui sort tôt "
                        f"donne 141 au producteur et le test ment (#2298) : {ligne} — lire le producteur "
                        "(`_s=$(… || true)`), puis `grep -q motif <<<\"$_s\"`")
+            elif forme == 'C':
+                ecrire(f"::error file={chemin},line={numero}::`docker … | grep -c` : un docker qui échoue "
+                       f"se compte 0, lu « absent » ou « standby » (#3463) : {ligne} — "
+                       "`noms=$(docker … 2>/dev/null) && { printf '%s\\n' \"$noms\" | grep -c … || true; }`")
             else:
                 ecrire(f"::error file={chemin},line={numero}::`x=$(producteur)` sans `|| true`, sous set -e : "
                        f"un producteur non nul (dpkg-query, grep, git…) tue le script avant le grep (#2298) : "
@@ -177,6 +198,24 @@ def _selftest():
         ('commentaire ignoré', entete + '# _st=$(dpkg-query -W x)\n# grep -q ok <<<"$_st"\n'),
     ]:
         attendre(f'sain (forme B) : {libelle}', juger(texte), [])
+
+    #  La forme C (#3463) : la sortie de docker comptée par un tube direct.
+    for libelle, texte in [
+        ('docker ps | grep -cx', 'present=$(docker ps --format "{{.Names}}" 2>/dev/null | grep -cx pg)\n'),
+        ('docker logs | grep -cE', "n=$(docker logs api --since 1h 2>&1 | grep -cE 'ERROR'; true)\n"),
+        ('--count', 'docker ps | grep --count x\n'),
+        ('-Ec (drapeaux groupés)', "docker ps | grep -Ec 'a|b'\n"),
+    ]:
+        attendre(f'refusé (forme C) : {libelle}', [f for _, _, f in juger(texte)], ['C'])
+    for libelle, texte in [
+        ('lu d\'abord, compté ensuite', 'noms=$(docker ps 2>/dev/null) && { printf "%s\\n" "$noms" | grep -cx pg || true; }\n'),
+        ('docker | grep sans -c', 'docker ps | grep -v x\n'),
+        ('un autre producteur | grep -c', 'ps aux | grep -c x\n'),
+        ('commentaire ignoré', '# docker ps | grep -c x\n'),
+        ('-c dans le motif, pas une option', "docker ps | grep 'a-c'\n"),
+        ('un fichier docker-compose.yml', 'tr -d x < "$I/docker-compose.yml" | grep -cE y\n'),
+    ]:
+        attendre(f'sain (forme C) : {libelle}', juger(texte), [])
 
     #  Les formes saines.
     for libelle, texte in [

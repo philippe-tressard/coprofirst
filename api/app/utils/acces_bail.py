@@ -28,7 +28,25 @@ from typing import Optional
 
 from sqlmodel import Session, select
 
+from app.models.bailleur import LocationBail, RemiseObjet, StatutBail
 from app.utils.types_acces import TYPES_ACCES
+
+
+def baux_en_cours_du_locataire(session: Session, locataire_id: int) -> list[LocationBail]:
+    """Les baux de ce locataire qui ne sont pas terminés (#3432)."""
+    return list(
+        session.exec(
+            select(LocationBail).where(
+                LocationBail.locataire_id == locataire_id,
+                LocationBail.statut != StatutBail.termine,
+            )
+        ).all()
+    )
+
+
+def objets_remis(session: Session, bail_id: int) -> list[RemiseObjet]:
+    """Les objets que le bailleur a remis au locataire avec CE bail (#3432)."""
+    return list(session.exec(select(RemiseObjet).where(RemiseObjet.bail_id == bail_id)).all())
 
 
 def confies(session: Session, bail_id: int) -> list[tuple[str, object]]:

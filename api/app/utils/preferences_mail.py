@@ -56,9 +56,6 @@ DEFAUTS: dict[str, bool] = {
     AUTRES_BATIMENTS_APP: True,
 }
 
-#: Valeur du champ pour un compte neuf.
-DEFAUT_JSON = json.dumps(DEFAUTS)
-
 
 def lire(utilisateur) -> dict[str, bool]:
     """Les deux préférences d'un utilisateur, valeurs par défaut comprises.

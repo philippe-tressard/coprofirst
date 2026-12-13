@@ -31,12 +31,13 @@ from __future__ import annotations
 from typing import Literal, Optional
 
 from pydantic import BaseModel
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.auth.operateur import designe_par_l_exploitant
 from app.models.core import RoleUtilisateur, Utilisateur
 from app.models.roles import ROLE_OPERATEUR
 from app.utils.valeurs import valeur
+from app.utils.comptes import comptes_ouverts
 
 #: Les rôles qui ne restent jamais VACANTS : sans administrateur, plus personne
 #: ne gère les comptes ; sans opérateur, plus personne ne supervise l'installation.
@@ -60,7 +61,7 @@ def titulaires(session: Session) -> dict[str, int]:
     Lu en Python, par `has_role` : un `roles_json` vide retombe sur la colonne
     `role`, qu'un filtre SQL sur la chaîne ne verrait pas.
     """
-    actifs = session.exec(select(Utilisateur).where(Utilisateur.actif == True)).all()  # noqa: E712
+    actifs = comptes_ouverts(session)
     return {role: sum(1 for u in actifs if u.has_role(role)) for role in ROLES_JAMAIS_VACANTS}
 
 

@@ -49,17 +49,22 @@ SERVICES_DU_NOEUD="$SERVICES_APPLICATIFS $SERVICE_BASE"
 MOTIF_APPLICATIFS="$(printf '%s' "$CONTENEURS_APPLICATIFS" | tr ' ' '|')"
 
 #: La commande qui compte les conteneurs applicatifs EN MARCHE, telle quelle :
-#: exécutable en local (`eval`) comme chez le pair par SSH. Rend toujours un
-#: nombre et le code 0 (`grep -c` rend 1 sur zéro ligne).
-COMPTER_APPLICATIFS="docker ps --format '{{.Names}}' 2>/dev/null | grep -cxE '$MOTIF_APPLICATIFS' || true"
+#: exécutable en local (`eval`) comme chez le pair par SSH. Rend un nombre et le
+#: code 0 (`grep -c` rend 1 sur zéro ligne) — ou RIEN, et un code non nul, quand
+#: `docker ps` échoue (#3463) : un compte qui n'a rien lu n'est pas « 0 », qui se
+#: lirait « ce nœud ne sert pas ». Les verdicts lisent le vide INCONNU, les gardes
+#: refusent (`[ "$n" = 0 ]`, jamais `-eq`/`-ne`, qui prennent le vide pour faux).
+COMPTER_APPLICATIFS="noms=\$(docker ps --format '{{.Names}}' 2>/dev/null) && { printf '%s\\n' \"\$noms\" | grep -cxE '$MOTIF_APPLICATIFS' || true; }"
 
 # ── PURE : des noms de conteneurs (un par ligne, sur l'entrée) → leur nombre ──
 compter_applicatifs_dans() {
     grep -cxE "$MOTIF_APPLICATIFS" || true
 }
 
-compter_applicatifs() {
-    docker ps --format '{{.Names}}' 2>/dev/null | compter_applicatifs_dans
+compter_applicatifs() {  # rien, et le code 1, si `docker ps` échoue (#3463)
+    local noms
+    noms=$(docker ps --format '{{.Names}}' 2>/dev/null) || return 1
+    printf '%s\n' "$noms" | compter_applicatifs_dans
 }
 
 if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
@@ -88,6 +93,13 @@ hostachy_caddy
     docker() { :; }
     got=$(eval "$COMPTER_APPLICATIFS"); code=$?
     if [ "$got" = 0 ] && [ "$code" = 0 ]; then echo "PASS  rien ne tourne → 0, code 0"; else echo "FAIL  rien ne tourne → '$got' code $code"; st=1; fi
+    #  #3463 : un `docker ps` qui échoue n'a rien compté — chaîne VIDE (que les
+    #  verdicts lisent INCONNU), jamais « 0 », qui se lirait « standby ».
+    docker() { return 1; }
+    got=$(eval "$COMPTER_APPLICATIFS")
+    if [ -z "$got" ]; then echo "PASS  docker en échec → rien (COMPTER_APPLICATIFS)"; else echo "FAIL  docker en échec → '$got' (attendu : rien)"; st=1; fi
+    got=$(compter_applicatifs)
+    if [ -z "$got" ]; then echo "PASS  docker en échec → rien (compter_applicatifs)"; else echo "FAIL  docker en échec → '$got' (attendu : rien)"; st=1; fi
     unset -f docker
     [ "$st" -eq 0 ] && echo "lib-applicatifs : tous les cas passent."
     exit "$st"

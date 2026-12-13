@@ -44,19 +44,27 @@ from app.utils.etat_affaire import affaire_close, libelle_etat
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.valeurs import valeur
 from app.utils.visibility import ticket_visible
+from app.utils.recuperer import precharger
 
 
 def _paire(a: int, b: int) -> tuple[int, int]:
     return (a, b) if a < b else (b, a)
 
 
+def liaisons_de(session: Session, ticket_id: int) -> list[AffaireLiee]:
+    """Les liens de cette affaire, dans les deux sens (#3432)."""
+    return list(
+        session.exec(
+            select(AffaireLiee).where(
+                or_(AffaireLiee.affaire_id == ticket_id, AffaireLiee.liee_id == ticket_id)
+            )
+        ).all()
+    )
+
+
 def liens_de(session: Session, ticket_id: int) -> dict[int, NaiveDatetime]:
     """Les affaires liées à celle-ci, dans les deux sens, avec la DATE du lien."""
-    lignes = session.exec(
-        select(AffaireLiee).where(
-            or_(AffaireLiee.affaire_id == ticket_id, AffaireLiee.liee_id == ticket_id)
-        )
-    ).all()
+    lignes = liaisons_de(session, ticket_id)
     return {
         (lg.liee_id if lg.affaire_id == ticket_id else lg.affaire_id): lg.cree_le for lg in lignes
     }
@@ -97,7 +105,7 @@ def liees_lisibles(
     if not ids:
         return []
     if tickets is None:
-        tickets = {t.id: t for t in session.exec(select(Ticket).where(Ticket.id.in_(ids))).all()}
+        tickets = {t.id: t for t in precharger(session, Ticket, ids)}
     lues = [tickets[i] for i in ids if i in tickets and ticket_visible(tickets[i], lecteur)]
     return [_lue(t, langue=langue) for t in sorted(lues, key=lambda t: t.numero)]
 
@@ -184,9 +192,5 @@ def ajouter_liens(session: Session, ticket: Ticket, ids, lecteur: Utilisateur) -
 
 def supprimer_liens_de(session: Session, ticket_id: int) -> None:
     """Une affaire supprimée ne laisse aucun lien derrière elle. Sans `commit`."""
-    for lg in session.exec(
-        select(AffaireLiee).where(
-            or_(AffaireLiee.affaire_id == ticket_id, AffaireLiee.liee_id == ticket_id)
-        )
-    ).all():
+    for lg in liaisons_de(session, ticket_id):
         session.delete(lg)

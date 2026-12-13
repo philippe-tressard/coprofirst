@@ -141,10 +141,7 @@ def annuaire(
             "membres": syndic_membres_out,
         },
         "whatsapp_url": (
-            session.exec(
-                select(ConfigSite).where(ConfigSite.cle == "whatsapp_community_url")
-            ).first()
-            or ConfigSite(cle="", valeur="")
+            session.get(ConfigSite, "whatsapp_community_url") or ConfigSite(cle="", valeur="")
         ).valeur
         or None,
     }
@@ -258,10 +255,7 @@ def _composition_cs(session: Session) -> dict:
         "ag_annee": ag.ag_annee if ag else None,
         "ag_date": ag.ag_date.isoformat() if (ag and ag.ag_date) else None,
         "whatsapp_url": (
-            session.exec(
-                select(ConfigSite).where(ConfigSite.cle == "whatsapp_community_url")
-            ).first()
-            or ConfigSite(cle="", valeur="")
+            session.get(ConfigSite, "whatsapp_community_url") or ConfigSite(cle="", valeur="")
         ).valeur
         or "",
         #  La composition vient de `utils/annuaire`, comme pour l'écran des
@@ -296,9 +290,7 @@ def put_composition_cs(
     ag.ag_date = date_type.fromisoformat(body.ag_date) if body.ag_date else None
 
     # WhatsApp URL
-    wa_cfg = session.exec(
-        select(ConfigSite).where(ConfigSite.cle == "whatsapp_community_url")
-    ).first()
+    wa_cfg = session.get(ConfigSite, "whatsapp_community_url")
     if wa_cfg is None:
         wa_cfg = ConfigSite(cle="whatsapp_community_url", valeur="")
         session.add(wa_cfg)
