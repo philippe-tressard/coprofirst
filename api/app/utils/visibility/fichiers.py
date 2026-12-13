@@ -181,7 +181,9 @@ def fichier_lisible(session: Session, user: Utilisateur, cle: str) -> bool:
     if citations:
         #  « Un porteur LISIBLE suffit » : chaque ligne ne se charge qu'à son tour, et la
         #  première lisible arrête (#3429) — l'arrêt au premier TROUVÉ changerait le sens.
-        return any(p.lisible(session, user, session.get(p.modele, ident)) for p, ident in citations)
+        #  Une ligne effacée entre les deux lectures ne cite plus rien.
+        lignes = ((p, session.get(p.modele, ident)) for p, ident in citations)
+        return any(ligne is not None and p.lisible(session, user, ligne) for p, ligne in lignes)
     recu = session.exec(select(FichierRecu).where(FichierRecu.cle == cle)).first()
     if recu is not None and recu.auteur_id is not None:
         return recu.auteur_id == user.id

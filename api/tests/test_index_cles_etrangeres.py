@@ -107,7 +107,9 @@ def test_une_base_d_avant_0361_recoit_les_index_des_modeles():
             #  L'état de la production : le schéma, sans ces index, marquée 0360.
             with moteur.begin() as c:
                 for table, colonne in INDEXEES:
-                    c.execute(text(f'DROP INDEX "ix_{table}_{colonne}"'))  # noqa: S608 — constantes
+                    c.execute(
+                        text(f'DROP INDEX "ix_{table}_{colonne}"')
+                    )  # identifiants : constantes
                 c.execute(text("UPDATE alembic_version SET version_num = '0360'"))
             config = config_alembic()
             with moteur.begin() as connexion:
