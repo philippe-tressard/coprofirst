@@ -24,6 +24,11 @@
  * plancher. Un parcours qui rétrécirait sans se vider reste l'affaire du
  * plancher de chacun (`plancherAtteint`, `controler`).
  *
+ * 🔴 Le miroir RELIE le vrai dépôt (`api/`, `docs/`, `front/build`…) : un contrôle
+ * n'écrit jamais pendant une passe ordinaire — sinon il écrirait ici dans le vrai
+ * arbre. Les seuls qui écrivent le font sous un drapeau (`manuel-anglais --ecrire`)
+ * ou dans un dossier temporaire (`evenements --selftest`).
+ *
  * Lancer : node scripts/check-sources-vides.mjs [--selftest]
  */
 import { spawnSync } from 'node:child_process';
