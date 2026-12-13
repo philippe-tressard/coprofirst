@@ -24,9 +24,10 @@ dont le sujet est un compte), jamais `get_current_user`, qui ne lit pas de jeton
 
 ## Ce qu'une portée retient (#3390)
 
-Un écran du salon se lit de toute la pièce, et la TV n'est pas une personne : du détail
-d'un sondage, elle ne reçoit ni le vote du compte (`mon_vote`, servi nul), ni les
-commentaires, ni les réponses libres (du texte écrit par des personnes, retiré). La
+Un écran du salon se lit de toute la pièce, et la TV n'est pas une personne : elle ne
+reçoit ni le vote du compte (`mon_vote`), ni le texte que des personnes écrivent sous un
+contenu — commentaires et réponses libres d'un sondage, réponses à une idée ou à une
+annonce (#3417). Le contenu lui-même (la question, l'idée, l'annonce) reste servi. La
 retenue est une ligne de la table (`Portee.retenues`, par route ouverte), appliquée par
 `deps_appareil.projeter_pour_l_appareil` sur la réponse de la route : aucun routeur ne
 demande « est-ce une TV ? ». Une session par cookie l'emporte et reçoit tout.
@@ -109,8 +110,11 @@ class Retenue:
     """Les champs d'une réponse qu'une portée ne reçoit pas (#3390).
 
     Un chemin nomme une clé de l'objet servi ; `a[].b` descend dans chaque élément de la
-    liste `a`. `nuls` : la clé reste, à `None` — l'app la lit, et sa valeur ne dit rien du
-    compte. `absents` : la clé part — vide, elle dirait « aucun », ce qui serait faux.
+    liste `a`, `[].b` dans chaque élément d'une réponse en liste. `nuls` : la clé reste, à
+    `None` — l'app la lit, et sa valeur ne dit rien du compte. `absents` : la clé part — vide,
+    elle dirait « aucun ». Un schéma de réponse qui donne un défaut à la clé la sert alors à
+    ce défaut (`IdeeRead.mon_vote` → `False`, `reponses` → `[]`) : ne pas la déclarer nulle,
+    sa validation refuserait `None`.
     """
 
     nuls: frozenset[str] = frozenset()
@@ -166,8 +170,8 @@ PORTEES: dict[str, Portee] = {
     #  Un visiteur du salon voit ce qui s'affiche : risque accepté (`standards/03` §2 bis).
     #  Seule écriture : ses pages vues, à la mesure d'audience (#3195), rattachées au compte.
     #  Et la langue de son interface (#3296), comme la montre.
-    #  Du détail d'un sondage, ni le vote du compte, ni le texte écrit par des personnes
-    #  (#3390) : les résultats par option restent, sous la règle du site.
+    #  Ni le vote du compte, ni le texte que des personnes écrivent sous un contenu (#3390,
+    #  #3417) : les résultats par option d'un sondage restent, sous la règle du site.
     "tv": Portee(
         routes=frozenset(
             {
@@ -193,6 +197,8 @@ PORTEES: dict[str, Portee] = {
                 nuls=frozenset({"mon_vote"}),
                 absents=frozenset({"commentaires", "options[].reponses_libres"}),
             ),
+            ("GET", "/idees"): Retenue(absents=frozenset({"[].mon_vote", "[].reponses"})),
+            ("GET", "/annonces"): Retenue(absents=frozenset({"[].reponses"})),
         },
     ),
 }
@@ -234,8 +240,13 @@ def retenue(portee: str, methode: str, chemin: str) -> Optional[Retenue]:
 
 
 def _poser(corps: Any, chemin: list[str], absent: bool) -> None:
-    """Retire (ou met à `None`) la clé que nomme `chemin` — `a[]` : chaque élément de `a`."""
+    """Retire (ou met à `None`) la clé que nomme `chemin` — `a[]` : chaque élément de `a` ;
+    `[]` en tête : chaque élément de la réponse en liste."""
     tete, *reste = chemin
+    if tete == "[]":
+        for element in corps if isinstance(corps, list) and reste else ():
+            _poser(element, reste, absent)
+        return
     cle = tete.removesuffix("[]")
     if not isinstance(corps, dict) or cle not in corps:
         return
@@ -249,7 +260,7 @@ def _poser(corps: Any, chemin: list[str], absent: bool) -> None:
         _poser(element, reste, absent)
 
 
-def projeter(r: Retenue, corps: dict) -> dict:
+def projeter(r: Retenue, corps: dict | list) -> dict | list:
     """La réponse `corps`, moins la retenue `r` — modifiée sur place, et rendue."""
     for chemin in r.nuls:
         _poser(corps, chemin.split("."), absent=False)

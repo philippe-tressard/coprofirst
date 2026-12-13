@@ -21,7 +21,8 @@ Ce qui se lit ici est ce qui est REÇU (`standards/04` §14) :
   rien est morte, et ce test échoue.
 
 La déclaration dans la table, et le câblage de chaque route retenue sur la porte unique :
-`test_retenues_appareil.py`.
+`test_retenues_appareil.py` ; la règle commune à toutes les routes de la TV (aucun vote,
+aucun texte d'une personne, #3417) : `test_televisions.py`.
 """
 
 from __future__ import annotations

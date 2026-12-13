@@ -386,8 +386,9 @@ refuse la copie.
 - **Les jetons d'APPAREIL** (#2771, #3182) : UN mécanisme, deux portées — « montre » (le compte,
   `GET /notifications` seul, émis par le téléphone connecté, `POST /montres`) et « tv » (le compte,
   ses routes de LECTURE par `deps.lecteur_du_compte`, moins ce que la portée RETIENT —
-  `Portee.retenues`, appliquée par la seule `deps.projeter_pour_l_appareil` : du détail d'un
-  sondage, ni le vote du compte ni le texte des personnes, #3390 —, appairée par RFC 8628 et
+  `Portee.retenues`, appliquée par la seule `deps.projeter_pour_l_appareil` : ni le vote du
+  compte, ni le texte que des personnes écrivent sous un contenu (commentaires, réponses
+  libres, réponses), #3390 #3417 —, appairée par RFC 8628 et
   confirmée depuis le profil, `POST /televisions`) ; montre et TV écrivent leur mesure d'audience, rattachée au compte (`deps.utilisateur_ou_anonyme`, #3195). La table des routes ouvertes vit dans
   `auth/jetons_appareil.PORTEES` ; `deps._appareil_autorise` est la seule porte qui lit
   `Authorization: Bearer` (schéma `JetonAppareil` du contrat) et la relit sur le chemin DEMANDÉ,
@@ -398,7 +399,8 @@ refuse la copie.
   (#2770, portée « écran ») est COUPÉ (#3183) : lignes archivées, routes au contrat tant que la
   1.2 circule, 401 par `deps.ecran_de_hall_coupe`. Ouvrir une route à un appareil = une ligne de
   la table. 🔒 `test_jetons_appareil.py` (toutes les routes × chaque portée, câblage, porte
-  relue), `test_televisions.py` (reçu = téléphone moins la retenue), `test_television_sondage.py`,
+  relue), `test_televisions.py` (reçu = téléphone moins la retenue ; aucune donnée d'une personne,
+  `CHAMPS_D_UNE_PERSONNE`), `test_television_sondage.py`,
   `test_retenues_appareil.py` (table et câblage de la retenue), `test_jetons_montre.py`, `test_ecrans.py`.
 - **La signature d'une INSTALLATION** (registre, #2953) : ni session ni jeton d'appareil — les
   envois qu'une installation signe (inscription, bail, rapport, notification relayée) passent

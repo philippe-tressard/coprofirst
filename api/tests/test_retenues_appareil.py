@@ -14,7 +14,7 @@ Ce que la TV REÇOIT, sur une base : `test_television_sondage.py`.
 
 from __future__ import annotations
 
-from app.auth.jetons_appareil import PORTEES, Retenue, _route_de
+from app.auth.jetons_appareil import PORTEES, Retenue, _route_de, projeter
 from app.main import app
 from tests.aides_sources import atteint, operations_montees
 
@@ -26,7 +26,9 @@ def test_la_retenue_de_la_tv_est_declaree_dans_la_table():
         ("GET", "/sondages/{sondage_id}"): Retenue(
             nuls=frozenset({"mon_vote"}),
             absents=frozenset({"commentaires", "options[].reponses_libres"}),
-        )
+        ),
+        ("GET", "/idees"): Retenue(absents=frozenset({"[].mon_vote", "[].reponses"})),
+        ("GET", "/annonces"): Retenue(absents=frozenset({"[].reponses"})),
     }
     assert PORTEES["montre"].retenues == {}
     for nom, portee in PORTEES.items():
@@ -48,6 +50,14 @@ def test_chaque_route_retenue_passe_par_la_porte_unique():
             )
             vues += 1
     assert vues >= 1, "aucune retenue lue : le contrôle ne mesure plus rien"
+
+
+def test_une_reponse_en_liste_se_projette_element_par_element():
+    retenue = Retenue(nuls=frozenset({"[].a"}), absents=frozenset({"[].b", "[].c[].d"}))
+    corps = [{"a": 1, "b": 2, "c": [{"d": 3, "e": 4}]}, {"a": 5}]
+    assert projeter(retenue, corps) == [{"a": None, "c": [{"e": 4}]}, {"a": None}]
+    #  Un objet n'est pas une liste : `[]` en tête ne le touche pas.
+    assert projeter(retenue, {"a": 1, "b": 2}) == {"a": 1, "b": 2}
 
 
 def test_une_retenue_se_lit_sur_le_chemin_demande():

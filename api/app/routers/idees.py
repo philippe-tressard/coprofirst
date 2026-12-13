@@ -13,6 +13,7 @@ from app.auth.deps import (
     get_current_user,
     lecteur_du_compte,
     peut_editer,
+    projeter_pour_l_appareil,
     require_cs_or_admin,
 )
 from app.database import get_session
@@ -215,7 +216,10 @@ def list_idees(
     #  carte masquée par le navigateur reste dans la charge utile. Même
     #  appel que l'annonce, le sondage et la publication (`cible_visible`).
     idees = [i for i in idees if idee_visible(i, user)]
-    return _enrich(idees, user, session, langue_de_la_requete(request))
+    #  Ce que la portée d'un appareil retient (la TV, #3417) se retire par la porte unique.
+    return projeter_pour_l_appareil(
+        request, _enrich(idees, user, session, langue_de_la_requete(request))
+    )
 
 
 @router.post("", status_code=201)

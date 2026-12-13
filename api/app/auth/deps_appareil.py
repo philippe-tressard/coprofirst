@@ -62,7 +62,7 @@ def _appareil_autorise(
     return lu
 
 
-def projeter_pour_l_appareil(request: Request | None, corps: dict) -> dict:
+def projeter_pour_l_appareil(request: Request | None, corps: dict | list) -> dict | list:
     """La réponse d'une route, moins ce que la portée de l'appareil RETIENT (#3390).
 
     🔴 La seule fonction qui applique `Portee.retenues` : la règle est dans la table, le
