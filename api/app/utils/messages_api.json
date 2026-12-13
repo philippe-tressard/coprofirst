@@ -2047,6 +2047,42 @@
     "reponse_attendue": {
       "fr": "Réponse attendue",
       "en": "Reply expected"
+    },
+    "changement_d_etat_avant_apres": {
+      "fr": "Changement d'état : {avant} → {apres}",
+      "en": "Status change: {avant} → {apres}"
+    },
+    "relance_syndic": {
+      "fr": "Relance syndic",
+      "en": "Reminder to the managing agent"
+    },
+    "commentaire_extrait": {
+      "fr": "Commentaire : {extrait}",
+      "en": "Comment: {extrait}"
+    },
+    "commentaire_cs": {
+      "fr": "Commentaire CS",
+      "en": "Co-owners' council comment"
+    },
+    "reponse_historique": {
+      "fr": "Réponse",
+      "en": "Reply"
+    },
+    "synthese_de_l_affaire": {
+      "fr": "Synthèse de l'affaire",
+      "en": "Case summary"
+    },
+    "creation_du_ticket": {
+      "fr": "Création du ticket",
+      "en": "Case opened"
+    },
+    "creation_du_ticket_statut": {
+      "fr": "Création du ticket (statut : {etat})",
+      "en": "Case opened (status: {etat})"
+    },
+    "liee_a_l_affaire_numero_titre": {
+      "fr": "Liée à l’affaire #{numero} — {titre}",
+      "en": "Linked to case #{numero} — {titre}"
     }
   },
   "documents": {

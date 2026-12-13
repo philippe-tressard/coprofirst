@@ -29,8 +29,13 @@ Un appelant compose son contexte avant que la langue soit connue. Une valeur qui
 différemment selon la langue — une date en toutes lettres, un libellé — s'y place par
 `selon_langue(fonction, *args)` : elle se calcule au rendu, dans la langue servie
 (`resoudre`). En français, la valeur est celle d'aujourd'hui, à l'octet.
-🔒 `tests/test_contexte_courriel_langue.py` refuse un libellé (`libelle…`, `…label…`) posé
-hors `selon_langue` dans un contexte de courriel ; la dette s'y déclare, sous plafond (#3322).
+Ses arguments sont des VALEURS, jamais un objet de la base : le rendu a lieu dans une tâche
+de fond, la session close et ses objets expirés — `DetachedInstanceError`, et le courriel ne
+part pas (`commun.evolution_figee`, 🔒 `test_historique_courriel_langue.py`).
+
+🔒 `tests/test_contexte_courriel_langue.py` refuse un libellé (`libelle…`, `…label…`) ou une
+table de libellés lue en direct, posés hors `selon_langue` dans un contexte de courriel ; un
+texte saisi par la copropriété (`SAISIS`) et la dette (sous plafond) s'y déclarent (#3322).
 """
 
 from __future__ import annotations

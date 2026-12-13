@@ -8,8 +8,9 @@ courriel anglais le montre dans un texte mêlé. Il s'y place par
 Ce fichier lit, dans `app/`, chaque contexte de courriel — le `context=` d'un envoi, un
 dict nommé `ctx…`/`contexte…`, le dict rendu par une fonction `…contexte…` — et y refuse
 un appel à une fonction de libellé (`libelle…`, `…label…`) hors `selon_langue`. Le reste
-est déclaré : `NEUTRES`, la même valeur dans toutes les langues ; `DETTE`, sous un plafond
-qui ne fait que baisser (`standards/05` §2). Une entrée qui ne sert plus fait échouer.
+est déclaré : `NEUTRES`, la même valeur dans toutes les langues ; `SAISIS`, un texte que la
+copropriété a écrit, qui reste dans sa langue ; `DETTE`, sous un plafond qui ne fait que
+baisser (`standards/05` §2). Une entrée qui ne sert plus fait échouer.
 """
 
 from __future__ import annotations
@@ -21,6 +22,12 @@ from tests.aides_sources import modules_app
 
 _LIBELLE = re.compile(r"libelle|label")
 _NOM_CONTEXTE = re.compile(r"(ctx|context|contexte)")
+#: Une fonction qui COMPOSE une partie du contexte — chaque dict qu'elle écrit en est une
+#: (les lignes d'historique d'une affaire, #3322), et pas seulement celui qu'elle rend.
+_COMPOSE_CONTEXTE = re.compile(r"contexte|historique")
+#: Une table de libellés française lue en direct (`STATUT_LABELS.get(code)`) : la même
+#: faute qu'un libellé posé, écrite autrement.
+_TABLE_DE_LIBELLES = re.compile(r"^(STATUT_LABELS|COLONNES_KANBAN|LIBELLES_[A-Z_]+)$")
 _ENVOIS = frozenset({"send_email", "send_email_group"})
 
 #: Des libellés qui se disent pareil dans toutes les langues.
@@ -28,13 +35,21 @@ NEUTRES: dict[str, str] = {
     "format_libelle": "« A4 », « A3 » : le format d'une affiche",
 }
 
-#: La dette du chantier (#3291), `module:fonction`.
-DETTE: dict[str, str] = {
-    "routers/annonces_hall_courriels.py:perimetre_label_liste": "nom de lieu, sans `langue`",
-    "routers/tickets/courriels.py:perimetre_label_json": "nom de lieu, sans `langue`",
-    "routers/tickets/relance.py:perimetre_label_json": "nom de lieu, sans `langue`",
+#: Un texte SAISI par la copropriété, servi tel quel (`module:fonction`) : ce qu'elle écrit
+#: reste dans sa langue (décision du 09/12/2026, #3291). Le nom d'un lieu vient de l'arbre
+#: des périmètres (Admin › Périmètres), et le site le sert de même à un compte anglais
+#: (`perimetre_libelle`, sans langue) : le courriel dit ce que dit l'écran. Reclassé de
+#: `DETTE` le 13/12/2026 (#3322, validé par la coordination).
+_NOM_DE_LIEU = "nom de lieu de l'arbre des périmètres, saisi par la copropriété — 13/12/2026, #3322"
+SAISIS: dict[str, str] = {
+    "routers/annonces_hall_courriels.py:perimetre_label_liste": _NOM_DE_LIEU,
+    "routers/tickets/courriels.py:perimetre_label_json": _NOM_DE_LIEU,
+    "routers/tickets/relance.py:perimetre_label_json": _NOM_DE_LIEU,
 }
-PLAFOND_DETTE = 3
+
+#: La dette du chantier (#3291), `module:fonction`.
+DETTE: dict[str, str] = {}
+PLAFOND_DETTE = 0
 
 
 def _nom(fonction: ast.expr) -> str | None:
@@ -59,12 +74,10 @@ def _contextes(arbre: ast.AST):
             for c in noeud.targets
         ):
             yield noeud.value
-        if isinstance(noeud, (ast.FunctionDef, ast.AsyncFunctionDef)) and _NOM_CONTEXTE.search(
+        if isinstance(noeud, (ast.FunctionDef, ast.AsyncFunctionDef)) and _COMPOSE_CONTEXTE.search(
             noeud.name
         ):
-            for retour in ast.walk(noeud):
-                if isinstance(retour, ast.Return) and isinstance(retour.value, ast.Dict):
-                    yield retour.value
+            yield from (d for d in ast.walk(noeud) if isinstance(d, ast.Dict))
 
 
 def libelles_poses(arbre: ast.AST) -> set[str]:
@@ -80,6 +93,12 @@ def libelles_poses(arbre: ast.AST) -> set[str]:
                     continue
                 if fonction and _LIBELLE.search(fonction):
                     trouves.add(fonction)
+                table = getattr(noeud.func, "value", None)
+                if isinstance(table, ast.Name) and _TABLE_DE_LIBELLES.match(table.id):
+                    trouves.add(table.id)
+            if isinstance(noeud, ast.Subscript) and isinstance(noeud.value, ast.Name):
+                if _TABLE_DE_LIBELLES.match(noeud.value.id):
+                    trouves.add(noeud.value.id)
             pile.extend(ast.iter_child_nodes(noeud))
     return trouves
 
@@ -90,8 +109,19 @@ def test_le_detecteur_voit_un_libelle_pose_et_laisse_selon_langue():
         "ctx_vigik = {'etage': {'saisi': etage_label(s)}}\n"
         "ctx_vigik['lot'] = libelle_lot(n)\n"
         "def contexte_annonce(a):\n    return {'f': selon_langue(libelle_type_acces, t)}\n"
+        "def lignes_historique(t):\n"
+        "    l = [{'label': libelle_evolution(e)} for e in t]\n"
+        "    l.append({'label': f'{STATUT_LABELS.get(s, s)}', 'x': LIBELLES_NATURE[n]})\n"
+        "    return l\n"
     )
-    assert libelles_poses(fautif) == {"libelle_type_acces", "etage_label", "libelle_lot"}
+    assert libelles_poses(fautif) == {
+        "libelle_type_acces",
+        "etage_label",
+        "libelle_lot",
+        "libelle_evolution",
+        "STATUT_LABELS",
+        "LIBELLES_NATURE",
+    }
 
 
 def test_chaque_libelle_d_un_contexte_de_courriel_suit_la_langue():
@@ -101,7 +131,9 @@ def test_chaque_libelle_d_un_contexte_de_courriel_suit_la_langue():
         for fonction in libelles_poses(module.arbre)
         if fonction not in NEUTRES
     }
-    assert len(trouves) >= len(DETTE), "cas zéro : l'extraction ne voit plus rien"
+    assert trouves, "cas zéro : l'extraction ne voit plus rien"
+    assert not set(SAISIS) - trouves, f"SAISIS ne sert plus : {sorted(set(SAISIS) - trouves)}"
+    trouves -= set(SAISIS)
     nouveaux = sorted(trouves - set(DETTE))
     assert not nouveaux, (
         "Libellé posé en français dans un contexte de courriel — le placer par "

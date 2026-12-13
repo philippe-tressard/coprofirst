@@ -24,6 +24,9 @@ from app.models.core import (
 )
 from app.utils.categories_ticket import libelle_categorie, libelle_priorite
 from app.utils.email.langue_envoi import selon_langue
+from app.utils.etat_affaire import libelle_etat
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.messages_api import formuler
 from app.utils.dates_fr import date_courte, formule_anciennete, mois_ecoules
 from app.models.courriel import RelanceCourriel
 from app.utils.courriel_entrant import nouveau_jeton
@@ -34,9 +37,9 @@ from app.utils.relance_syndic import ids_relancables
 from app.utils.html_sur import html_riche
 
 from .commun import (
-    STATUT_LABELS,
     config_site,
     destinataires_syndic_cs,
+    evolution_figee,
     libelle_evolution,
     syndic_principal,
 )
@@ -58,6 +61,12 @@ class RelanceSyndicRequest(BaseModel):
 #  liste, c'était deux écrans pour une liste — et ils comptaient différemment.
 
 
+def _ligne_creation(statut, langue: str = LANGUE_PAR_DEFAUT) -> str:
+    return formuler(
+        "Création du ticket (statut : {etat})", langue, etat=libelle_etat(statut, langue)
+    )
+
+
 def _contexte_ticket(session: Session, ticket: Ticket) -> dict:
     """Un ticket tel que le tableau de l'e-mail de relance l'affiche."""
     evols = session.exec(
@@ -65,13 +74,20 @@ def _contexte_ticket(session: Session, ticket: Ticket) -> dict:
         .where(TicketEvolution.ticket_id == ticket.id)
         .order_by(TicketEvolution.cree_le)
     ).all()
+    #  Les libellés se calculent au rendu, dans la langue du courriel (#3322).
     historique = [
         {
             "date": date_courte(ticket.cree_le),
-            "label": f"Création du ticket (statut : {STATUT_LABELS.get(ticket.statut, ticket.statut)})",
+            "label": selon_langue(_ligne_creation, ticket.statut),
         }
     ]
-    historique += [{"date": date_courte(e.cree_le), "label": libelle_evolution(e)} for e in evols]
+    historique += [
+        {
+            "date": date_courte(e.cree_le),
+            "label": selon_langue(libelle_evolution, evolution_figee(e)),
+        }
+        for e in evols
+    ]
     return {
         "numero": ticket.numero,
         "titre": ticket.titre,
