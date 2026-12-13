@@ -99,9 +99,21 @@ def _arbre(fonction) -> ast.FunctionDef:
     return noeud
 
 
+def _propres(fonction: ast.AST):
+    """Les nœuds de la fonction, sans descendre dans une fonction ou une lambda
+    imbriquée : leurs `return` ne sont pas ceux de la règle."""
+    a_voir = list(ast.iter_child_nodes(fonction))
+    while a_voir:
+        noeud = a_voir.pop()
+        if isinstance(noeud, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            continue
+        yield noeud
+        a_voir.extend(ast.iter_child_nodes(noeud))
+
+
 def _affectations(fonction: ast.AST) -> dict[str, list[ast.expr]]:
     valeurs: dict[str, list[ast.expr]] = {}
-    for noeud in ast.walk(fonction):
+    for noeud in _propres(fonction):
         if isinstance(noeud, ast.Assign):
             for cible in noeud.targets:
                 if isinstance(cible, ast.Name):
@@ -127,7 +139,7 @@ class _Lecteur:
         arbre = _arbre(fonction)
         module = inspect.getmodule(fonction)
         locales = _affectations(arbre)
-        for noeud in ast.walk(arbre):
+        for noeud in _propres(arbre):
             if isinstance(noeud, ast.Return) and noeud.value is not None:
                 self.expression(noeud.value, module, locales, rang)
 

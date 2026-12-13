@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.models.core import RoleUtilisateur
+from app.models.core import RoleUtilisateur, StatutUtilisateur
 from app.utils import messages_api
 from tests.aides_http import base_http, client_http
 
@@ -28,6 +28,22 @@ def test_se_masquer_soi_meme_se_refuse_dans_la_langue(moteur, langue, attendu):
     reponse = http.post("/masquages", json={"auteur_id": ident})
     assert reponse.status_code == 422, reponse.text
     assert reponse.json()["detail"] == attendu
+
+
+@pytest.mark.parametrize(
+    "langue, attendu",
+    [
+        ("fr", "La rubrique Communauté n'est pas accessible à votre profil"),
+        ("en", "The Community section is not available to your profile"),
+    ],
+)
+def test_le_motif_servi_avec_le_compte_est_celui_du_refus(moteur, langue, attendu):
+    """`UserRead.communaute_motif_refus` montre à l'écran ce que la 403 lève : même
+    phrase, même langue — le syndic n'a que l'avis sur l'application."""
+    http, _ = client_http(
+        moteur, RoleUtilisateur.propriétaire, langue=langue, statut=StatutUtilisateur.syndic
+    )
+    assert http.get("/auth/me").json()["communaute_motif_refus"] == attendu
 
 
 def test_un_gabarit_de_regle_garde_ses_valeurs():

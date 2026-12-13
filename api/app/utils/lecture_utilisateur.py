@@ -23,6 +23,7 @@ from app.utils.batiments import libelle_batiment
 from app.utils.langue import langue_effective
 from app.utils.logement import libelle_logement
 from app.utils.lots_rattaches import lots_de
+from app.utils.messages_api import traduire
 from app.utils.noms import nom_affiche
 
 
@@ -65,6 +66,10 @@ def construire_user_read(
         #  Active OU en attente : l'entrée « Délégations » (#3001) — rien de plus.
         aidant_designe=bool(deleg_rows) or est_aidant_designe(session, user.id),
     )
+    #  Le motif que l'écran montre est celui que le refus lève (403), dans la même
+    #  langue : la phrase de la règle, traduite par le catalogue (#3307).
+    if lecture.communaute_motif_refus:
+        lecture.communaute_motif_refus = traduire(lecture.communaute_motif_refus, langue)[0]
     #  Le logement, nommé par le serveur pour le site ET l'app iOS (#2500).
     lecture.libelle_logement = (
         libelle_logement(lots_de(session, user), batiment_nom or "", user.etage, langue=langue)

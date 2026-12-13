@@ -15,8 +15,6 @@ from app.utils import messages_api
 from tests.aides_messages_api import arguments_des_portes, details_leves
 from tests.aides_sources_refus import SOURCES_DES_MOTIFS, Source, textes_des_sources
 
-pytestmark = pytest.mark.balayage
-
 
 @pytest.fixture(scope="module")
 def dynamiques():
