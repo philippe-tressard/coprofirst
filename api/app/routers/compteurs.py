@@ -124,7 +124,7 @@ def delete_releve(
 
 
 @router.post("/releves/{r_id}/photo", response_model=ReleveRead)
-async def upload_releve_photo(
+def upload_releve_photo(
     r_id: int,
     file: UploadFile = File(...),
     session: Session = Depends(get_session),

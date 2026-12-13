@@ -176,6 +176,16 @@ MOTIFS = (
         "`conftest.index_versionne(*motifs)`",
     ),
     Motif(
+        "routes lues dans app.routes",
+        #  Cette version de FastAPI n'aplatit plus les routes incluses : `app.routes`
+        #  rend des `_IncludedRouter` opaques. Le garde « plus aucune route DELETE »
+        #  y bouclait sans rencontrer un seul de ses chemins, et ne jugeait rien
+        #  (#3437). Un `app.routes` entre accents graves est une mention, pas un appel.
+        re.compile(r"(?<!`)\bapp\.routes\b(?!`)"),
+        None,
+        "`aides_sources.operations_montees(app)` — `(méthode, chemin, route)`, masquées comprises",
+    ),
+    Motif(
         "portée de git lue à la main dans scripts/ci",
         #  Quatre outils de la CI l'écrivaient chacun à sa façon : l'un levait, l'autre
         #  rendait INCONNU, les portées divergeaient (#3287). `api/tests` et
@@ -204,6 +214,11 @@ EXCEPTIONS: dict[tuple[str, str], str] = {
     ("balayage de app/", "test_python_sans_avertissement_de_syntaxe.py"): (
         "il COMPILE chaque fichier de `app/`, `tests/`, `alembic/` et `scripts/` : "
         "`aides_sources` ne lit que `app/`, et ne compile rien"
+    ),
+    ("routes lues dans app.routes", "test_routeurs_montes.py"): (
+        "il relève l'IDENTITÉ des routeurs atteints en descendant les `_IncludedRouter` "
+        "lui-même, et ÉCHOUE si `original_router` disparaît : il est le témoin de la "
+        "représentation que `operations_montees` suppose"
     ),
     ("portée de git lue à la main", "test_releve_scripts_complet.py"): (
         "il est le TÉMOIN de la porte : il confronte `scripts_shell_versionnes` à ce "
@@ -272,6 +287,7 @@ def test_le_controle_sait_REFUSER():
         "portée des scripts shell": 'racine.rglob("*.sh")',
         "portée des consignes lue sur le disque": '(_RACINE / ".claude" / "skills").rglob("*.md")',
         "portée de git lue à la main": 'subprocess.run(["git", "ls-files", "-z"], cwd=RACINE)',
+        "routes lues dans app.routes": "for route in app.routes:",
         "portée de git lue à la main dans scripts/ci": (
             "subprocess.run(['git', '-C', racine, 'ls-files', '-z', '--', '*.sh'], check=True)"
         ),

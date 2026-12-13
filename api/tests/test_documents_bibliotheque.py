@@ -172,11 +172,6 @@ def test_une_ligne_sans_aucun_rattachement_est_refusee(bibliotheque):
     découpage d'origine impliquait — aurait autorisé une ligne que rien ne
     supprime et que `document_visible` ne sait pas protéger.
     """
-    #  `upload_document` est une coroutine, et `pytest-asyncio` n'est pas installé
-    #  dans ce projet : on la pilote par `asyncio.run`. Elle lève AVANT tout
-    #  `await`, donc la boucle ne sert qu'à l'appeler.
-    import asyncio
-
     from fastapi import HTTPException
 
     admin, _ = bibliotheque
@@ -187,20 +182,18 @@ def test_une_ligne_sans_aucun_rattachement_est_refusee(bibliotheque):
             #  qui sont VRAIS au sens booléen — la garde ne se déclencherait pas et
             #  le test échouerait plus loin, sur une requête SQL, en faisant croire
             #  à un défaut qui n'existe pas.
-            asyncio.run(
-                upload_document(
-                    titre="Sans porteur",
-                    categorie_id=None,
-                    contrat_id=None,
-                    ticket_id=None,
-                    evenement_id=None,
-                    document_parent_id=None,
-                    diagnostic_rapport_id=None,
-                    regle_residence_id=None,
-                    file=None,
-                    session=session,
-                    user=admin,
-                )
+            upload_document(
+                titre="Sans porteur",
+                categorie_id=None,
+                contrat_id=None,
+                ticket_id=None,
+                evenement_id=None,
+                document_parent_id=None,
+                diagnostic_rapport_id=None,
+                regle_residence_id=None,
+                file=None,
+                session=session,
+                user=admin,
             )
     assert leve.value.status_code == 400
     assert "obligatoire" in str(leve.value.detail)
