@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import pytest
 from fastapi import BackgroundTasks, HTTPException
-from sqlmodel import Session, SQLModel
+from sqlmodel import Session
 
 from app.database import engine
 from app.routers.auth_profil import MeUpdate, update_me
@@ -29,7 +29,6 @@ from tests.conftest import requete_de_test
 
 @pytest.fixture()
 def compte():
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         user = aides_base.compte(
             session, prefixe="e", prenom="Alix", nom="MERCIER", roles_json="résident", etage=2

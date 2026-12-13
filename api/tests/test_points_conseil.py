@@ -28,16 +28,11 @@ from app.utils import horloge
 from app.utils.points_conseil import a_reprendre
 from app.utils.points_conseil_ou import ou_du_point
 from tests.aides_points_conseil import hors_annexe
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
 from tests.aides_suivi import affaire_ouverte
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 DEBUT = "2026-10-19T17:00:00"
-
-
-@pytest.fixture(name="moteur")
-def moteur_fixture():
-    with base_http() as moteur:
-        yield moteur
 
 
 @pytest.fixture(name="cs")

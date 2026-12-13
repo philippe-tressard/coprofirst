@@ -30,6 +30,8 @@ from app.utils import horloge
 from app.utils.backup import nom_archive
 from tests.aides_base import moteur_de_test
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
+
 SCRIPT_MAJ = Path(__file__).resolve().parents[2] / "deploiement" / "standard" / "mise-a-jour.sh"
 
 

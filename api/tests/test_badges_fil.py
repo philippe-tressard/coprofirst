@@ -8,15 +8,13 @@ calcule leur teinte (`utils/badges_fil.servir`). La teinte se lisait au site sur
 from __future__ import annotations
 
 import ast
-import pathlib
 from datetime import datetime
 
 import pytest
 
 from app.routers.flux.schemas import FluxItem
 from app.utils.badges_fil import servir, teinte_badge
-
-_FLUX = pathlib.Path(__file__).resolve().parents[1] / "app" / "routers" / "flux"
+from tests.aides_sources import modules_app
 
 
 @pytest.mark.parametrize(
@@ -88,8 +86,9 @@ def test_le_detecteur_voit_un_badge_ecrit_en_dur():
 def test_aucun_collecteur_n_ecrit_un_badge_en_dur():
     """Un badge s'écrit dans les tables de `utils/badges_fil`, qui ont leur anglais."""
     fautes = {
-        chemin.name: litteraux
-        for chemin in sorted(_FLUX.glob("*.py"))
-        if (litteraux := _badges_litteraux(chemin.read_text(encoding="utf-8")))
+        m.chemin.name: litteraux
+        #  Plancher : un dossier renommé rendait ce test vert sur rien (#3438).
+        for m in modules_app("routers/flux", minimum=10, recursif=False)
+        if (litteraux := _badges_litteraux(m.source))
     }
     assert not fautes, f"Badges écrits en dur dans le fil (#3325) : {fautes}"

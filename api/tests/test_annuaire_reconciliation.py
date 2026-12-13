@@ -48,7 +48,7 @@ dépendre ce test d'une chaîne qu'il ne cherche pas à vérifier.
 from datetime import datetime, timedelta
 
 import pytest
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
 from app.database import engine
 from app.models.core import GenreCivilite, MembreCS, MembreSyndic
@@ -65,7 +65,6 @@ from app.utils.horloge import maintenant
 
 @pytest.fixture()
 def session():
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as s:
         _vider(s)
         yield s

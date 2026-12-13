@@ -24,7 +24,8 @@ from sqlmodel import Session
 
 from app.models.core import RoleUtilisateur, Ticket
 from tests.aides_base import compte
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 ROUTES = [
     "/annonces-hall/sources",
@@ -32,12 +33,6 @@ ROUTES = [
 ]
 
 _numero = [0]
-
-
-@pytest.fixture(name="moteur")
-def moteur_fixture():
-    with base_http() as moteur:
-        yield moteur
 
 
 def _affaire(moteur, titre="Réfection du hall", **champs) -> int:

@@ -18,7 +18,7 @@ import uuid
 
 import pytest
 from fastapi import BackgroundTasks
-from sqlmodel import Session, SQLModel
+from sqlmodel import Session
 
 from app.database import engine
 from app.models.core import StatutTicket, StatutUtilisateur, Ticket, Utilisateur
@@ -32,7 +32,6 @@ from tests.aides_purge import purger_ligne
 
 @pytest.fixture()
 def contexte(batiments):
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         cs = compte(session, prefixe="dest", roles_json="conseil_syndical", statut=None)
         locataire = compte(

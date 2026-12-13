@@ -18,6 +18,7 @@ import ast
 import pathlib
 
 from tests.aides_sources import PLANCHER_APP, modules_app
+from tests.aides_sources_refus import _propres
 
 _API_DIR = pathlib.Path(__file__).resolve().parents[1]
 _ROUTERS = _API_DIR / "app" / "routers"
@@ -63,17 +64,6 @@ def _code_refuse(appel: ast.Call):
         ):
             return v.attr
     return None
-
-
-def _propres(fonction):
-    """Les nœuds d'une fonction, sans descendre dans les fonctions qu'elle définit."""
-    a_voir = list(ast.iter_child_nodes(fonction))
-    while a_voir:
-        noeud = a_voir.pop()
-        if isinstance(noeud, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
-            continue
-        yield noeud
-        a_voir.extend(ast.iter_child_nodes(noeud))
 
 
 def _est_route(fonction) -> bool:

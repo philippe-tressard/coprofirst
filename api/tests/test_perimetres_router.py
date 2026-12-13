@@ -16,7 +16,7 @@ fautive n'était jamais atteinte. Ces tests écrivent donc du contenu AVANT de l
 
 from datetime import datetime
 
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
 from app.database import engine
 from app.models.core import (
@@ -179,7 +179,6 @@ def test_le_seed_pose_bien_l_arbre_sur_une_base_vierge():
     from app.models.core import ConfigSite
     from app.seed.patrimoine import CLE_SEMEE
 
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         _vider(session)
         marqueur = session.get(ConfigSite, CLE_SEMEE)

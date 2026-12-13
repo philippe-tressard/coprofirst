@@ -12,7 +12,7 @@
 #  poste avec le reste de la phase rapide.
 #
 #  QUOI. `pytest -m balayage` : le marqueur est posé par le conftest d'après ce
-#  que le test lit (`tests/aides_sources.est_un_balayage`), jamais par une liste.
+#  que le test lit (`tests/aides_balayages.est_un_balayage`), jamais par une liste.
 #  Sans `TESTS_BASE_URL` : un balayage qui voudrait la base échoue ici, et son
 #  fichier se déclare `pytestmark = pytest.mark.avec_base`.
 #
@@ -20,7 +20,8 @@
 #  rouge, jamais un vert sur rien (`standards/04` §2).
 # =============================================================================
 set -uo pipefail
-PLANCHER=500
+#  1 781 passés le 13/12/2026, une fois la lecture d'un fichier nommé reconnue (#3444).
+PLANCHER=1500
 cd "$(dirname "$0")/../../api" || exit 1
 sortie=$(env -u TESTS_BASE_URL -u DATABASE_URL python -m pytest -m balayage -q -n auto -p no:cacheprovider 2>&1)
 code=$?

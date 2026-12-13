@@ -10,7 +10,6 @@ l'identifiant suffisait. Il répond désormais 404, comme un contenu absent.
 
 from __future__ import annotations
 
-import pytest
 from sqlmodel import Session, select
 
 from app.models.communaute import Idee
@@ -19,14 +18,9 @@ from app.models.reglement import QuestionReglement, TexteReglement
 from app.models.tickets import TicketEvolution
 from app.utils.signalement_cibles import CIBLES
 from tests.aides_base import compte
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
 from tests.aides_suivi import affaire_ouverte
-
-
-@pytest.fixture()
-def moteur():
-    with base_http() as m:
-        yield m
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
 def _signaler(http, cible_type: str, cible_id: int, motif: str = "Propos injurieux"):

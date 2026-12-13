@@ -43,11 +43,10 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ProgrammingError
 
-from app.utils import export_copropriete as ex
 from app.utils import import_copropriete as im
 from tests.aides_base import url_des_tests
 from tests.aides_compose import RACINE
-from tests.aides_export import base_peuplee, copropriete_et_batiment
+from tests.aides_export import exporter_une_base_a_cycles
 from tests.conftest import fichiers_versionnes
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172, #3284)
@@ -84,11 +83,7 @@ def role_de_copropriete():
 
 @pytest.fixture
 def archive_a_cycles(tmp_path):
-    source = base_peuplee()
-    copropriete_et_batiment(source)
-    archive = tmp_path / "export.tar.gz"
-    ex.exporter(source, archive)
-    ordre = [t.name for t in ex.tables()]
+    archive, ordre = exporter_une_base_a_cycles(tmp_path)
     assert ordre.index("batiment") < ordre.index("copropriete"), (
         "cas zéro : plus de cycle — l'épreuve passerait sans différer les clés"
     )

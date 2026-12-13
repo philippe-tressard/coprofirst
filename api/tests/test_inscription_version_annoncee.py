@@ -12,22 +12,15 @@ Les deux côtés parlent pour de vrai (`installation_branchee`).
 
 from __future__ import annotations
 
-import pytest
 from sqlmodel import Session, select
 
 from app.config import get_settings
 from app.inscription import client, depot
 from app.inscription.depot import Contact
 from app.registre.modeles import Installation
-from tests.aides_registre import installation_branchee
+from tests.aides_registre import registre_et_replique_fixture  # noqa: F401 — la fixture `registre`
 
 CONTACT = Contact(prenom="Alix", nom="Durand", courriel="alix@example.org")
-
-
-@pytest.fixture
-def registre(monkeypatch, tmp_path):
-    with installation_branchee(monkeypatch, tmp_path) as moteur:
-        yield moteur
 
 
 def _version_au_registre(moteur) -> str | None:

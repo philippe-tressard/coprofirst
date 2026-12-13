@@ -28,18 +28,13 @@ from app.utils.push import porte
 from app.utils.push.porte import TYPE_POUSSE
 from app.utils.services import SERVICE_PUSH, cle_actif
 from tests.aides_base import compte
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
 from tests.aides_sources import modules_app
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
 DESCRIPTION = "<p>Coupure d'eau générale ce matin, à partir de 9 h.</p>"
-
-
-@pytest.fixture
-def moteur():
-    with base_http() as m:
-        yield m
 
 
 @pytest.fixture

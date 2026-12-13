@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Clones de code dans l'API Python — un PLAFOND décroissant, mesuré par jscpd (#1564).
+"""Clones de code dans l'API Python — un PLAFOND décroissant par dossier, mesuré par jscpd
+(#1564 pour `api/app`, #3462 pour `api/tests`).
 
 ## Pourquoi
 
@@ -21,6 +22,13 @@ deux signatures de fonctions qui doivent rester identiques
 (`utils/whatsapp.py`, `utils/llm_fournisseurs.py`). Les factoriser ferait une
 indirection de plus pour rien (`standards/02` §4 quater).
 
+## `api/tests` (#3462) — une dette, à faire baisser
+
+Sans plafond jusqu'au 13/12/2026 : 48 clones. Les paires entre fichiers ont été
+résorbées par des aides de domaine (`aides_reglages`, `aides_profil`, `aides_groupe`,
+`aides_base.deleguer`…). Restent des blocs d'imports jumeaux et des mises en place
+recopiées dans un même fichier : le plafond ne fait que baisser.
+
 ## Ce que mesure l'outil — et ce qu'il ne mesure pas
 
 `jscpd app --min-tokens 50 --format python` : les clones EXACTS d'au moins 50
@@ -28,8 +36,8 @@ tokens. Il ne voit pas une logique réécrite avec d'autres noms — c'est ce qu
 relecture et les contrôles « une notion, une source » (`test_*_source_unique.py`)
 tiennent. La version de l'outil est épinglée : le compte dépend d'elle.
 
-Usage : python scripts/ci/clones_python.py
-    0 = le compte égale le plafond
+Usage : python scripts/ci/clones_python.py   (chaque dossier de PLAFONDS)
+    0 = chaque compte égale son plafond
     1 = plus de clones que le plafond (en ajouter un), ou moins (baisser le plafond)
     2 = INCONNU (npx absent, jscpd injoignable, rapport illisible)
 """
@@ -51,10 +59,15 @@ import tempfile
 #: a cessé d'être identique quand l'annuaire a pris ses règles de saisie.
 PLAFOND_CLONES = 4
 
+#: Le plafond de chaque dossier de `api/`, mesuré séparément. `tests` : 37 le 13/12/2026.
+PLAFONDS = {"app": PLAFOND_CLONES, "tests": 37}
+
 RACINE = pathlib.Path(__file__).resolve().parents[2]
 
 
-def jscpd_epingle(manifeste: pathlib.Path = RACINE / "front" / "package.json") -> str | None:
+def jscpd_epingle(
+    manifeste: pathlib.Path = RACINE / "front" / "package.json",
+) -> str | None:
     """`jscpd@X.Y.Z`, lu dans les `devDependencies` du front (#2962), ou `None`.
 
     ÉPINGLÉ en version EXACTE : le compte change d'une version à l'autre de l'outil.
@@ -69,21 +82,27 @@ def jscpd_epingle(manifeste: pathlib.Path = RACINE / "front" / "package.json") -
     return f"jscpd@{version}" if re.fullmatch(r"\d+\.\d+\.\d+", str(version)) else None
 
 
-def verdict(compte: int | None, plafond: int = PLAFOND_CLONES) -> tuple[int, str]:
+def verdict(
+    compte: int | None, plafond: int = PLAFOND_CLONES, cible: str = "app"
+) -> tuple[int, str]:
     """Le code de sortie et le message, sans rien lire ni lancer (testable seul)."""
     if compte is None:
-        return 2, "INCONNU : le nombre de clones n'a pas pu être mesuré."
+        return (
+            2,
+            f"INCONNU : le nombre de clones de `api/{cible}` n'a pas pu être mesuré.",
+        )
     if compte > plafond:
         return 1, (
-            f"{compte} clones pour un plafond de {plafond} : une duplication a été AJOUTÉE. "
-            "Factoriser (`standards/02`), jamais relever le plafond."
+            f"`api/{cible}` : {compte} clones pour un plafond de {plafond} : une duplication a "
+            "été AJOUTÉE. Factoriser (`standards/02`), jamais relever le plafond."
         )
     if compte < plafond:
         return 1, (
-            f"{compte} clones pour un plafond de {plafond} : baisser PLAFOND_CLONES à {compte} "
-            "dans `scripts/ci/clones_python.py` — la marge libérée servirait à en écrire un autre."
+            f"`api/{cible}` : {compte} clones pour un plafond de {plafond} : baisser "
+            f"PLAFONDS[{cible!r}] à {compte} dans `scripts/ci/clones_python.py` — la marge "
+            "libérée servirait à en écrire un autre."
         )
-    return 0, f"OK : {compte} clones, égal au plafond."
+    return 0, f"OK : `api/{cible}`, {compte} clones, égal au plafond."
 
 
 def mesurer(cible: str = "app", dans: pathlib.Path = RACINE / "api") -> int | None:
@@ -97,8 +116,12 @@ def mesurer(cible: str = "app", dans: pathlib.Path = RACINE / "api") -> int | No
             "--reporters", "json", "--output", sortie, "--silent",
         ]  # fmt: skip
         try:
-            subprocess.run(commande, cwd=dans, check=True, capture_output=True, timeout=600)
-            rapport = json.loads((pathlib.Path(sortie) / "jscpd-report.json").read_text("utf-8"))
+            subprocess.run(
+                commande, cwd=dans, check=True, capture_output=True, timeout=600
+            )
+            rapport = json.loads(
+                (pathlib.Path(sortie) / "jscpd-report.json").read_text("utf-8")
+            )
             return int(rapport["statistics"]["total"]["clones"])
         except (OSError, subprocess.SubprocessError, KeyError, ValueError):
             return None
@@ -106,6 +129,10 @@ def mesurer(cible: str = "app", dans: pathlib.Path = RACINE / "api") -> int | No
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    code, message = verdict(mesurer())
-    print(message)
-    sys.exit(code)
+    codes = []
+    for cible, plafond in PLAFONDS.items():
+        code, message = verdict(mesurer(cible), plafond, cible)
+        print(message)
+        codes.append(code)
+    #  INCONNU (2) l'emporte : un dossier non mesuré n'est jamais couvert par un vert voisin.
+    sys.exit(2 if 2 in codes else max(codes))

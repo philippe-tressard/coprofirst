@@ -29,8 +29,9 @@ from app.utils.messages_api import catalogue
 from app.utils.suivi_affaires import pdf
 from app.utils.suivi_affaires.releve import Releve, lire_affaire
 from tests.aides_horloge import il_y_a_jours
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
 from tests.aides_suivi import affaire_ouverte
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 #: Les textes fixes du rapport, tels qu'on les lisait avant #3298.
 FRANCAIS = (
@@ -50,12 +51,6 @@ FRANCAIS = (
 #  Le relevé du catalogue lit `pdf` par son source : le fichier se déclare avec base,
 #  le balayage sans base ne le joue pas (#3172). Les jours se posent à l'heure hostile.
 pytestmark = [pytest.mark.avec_base, pytest.mark.usefixtures("heure_hostile")]
-
-
-@pytest.fixture(name="moteur")
-def moteur_fixture():
-    with base_http() as moteur:
-        yield moteur
 
 
 def _releve() -> Releve:

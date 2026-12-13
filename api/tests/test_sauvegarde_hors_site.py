@@ -31,10 +31,12 @@ from pathlib import Path
 
 import pytest
 
-from app.config import get_settings
 from app.models.core import HistoriqueMaintenance, TachePlanifiee
 from app.utils import health_monitor, horloge
 from app.utils.backup import PREFIXE_ARCHIVE, horodatage_archive
+from tests.aides_sauvegarde import dossier  # noqa: F401 — la fixture
+
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
 
 RACINE = Path(__file__).resolve().parents[2]
 SCRIPT = RACINE / "scripts" / "poste" / "export-hors-site.sh"
@@ -43,14 +45,6 @@ COPIE = RACINE / "scripts" / "lib" / "lib-export-hors-site-copie.sh"
 
 def nom_archive(quand: datetime) -> str:
     return f"{PREFIXE_ARCHIVE}{quand.strftime('%Y%m%d_%H%M%S')}.tar.gz"
-
-
-@pytest.fixture
-def repertoire_sauvegardes(tmp_path, monkeypatch):
-    """Redirige `settings.backup_dir` vers un répertoire jetable — lu par le contexte
-    (`contexte.dossier_des_sauvegardes`, #2053)."""
-    monkeypatch.setattr(get_settings(), "backup_dir", str(tmp_path))
-    return tmp_path
 
 
 # ── Horodatage lu dans le nom de l'archive ───────────────────────────────────
@@ -78,13 +72,13 @@ def test_horodatage_illisible_rend_none_sans_lever():
 # ── Le contrôle regarde le fichier, pas la ligne d'historique ────────────────
 
 
-def test_archive_fraiche_ne_signale_rien(repertoire_sauvegardes):
-    fichier = repertoire_sauvegardes / nom_archive(horloge.maintenant() - timedelta(hours=3))
+def test_archive_fraiche_ne_signale_rien(dossier):
+    fichier = dossier / nom_archive(horloge.maintenant() - timedelta(hours=3))
     fichier.write_bytes(b"contenu")
     assert health_monitor._check_archive_locale() == []
 
 
-def test_absence_de_fichier_est_signalee(repertoire_sauvegardes):
+def test_absence_de_fichier_est_signalee(dossier):
     """Le cas que l'ancien contrôle ne pouvait pas voir : l'historique annonce
     une sauvegarde réussie, et il n'y a aucun fichier sur ce nœud."""
     anomalies = health_monitor._check_archive_locale()
@@ -92,24 +86,24 @@ def test_absence_de_fichier_est_signalee(repertoire_sauvegardes):
     assert "Aucun fichier de sauvegarde" in anomalies[0]
 
 
-def test_archive_vide_est_signalee(repertoire_sauvegardes):
-    (repertoire_sauvegardes / nom_archive(horloge.maintenant())).write_bytes(b"")
+def test_archive_vide_est_signalee(dossier):
+    (dossier / nom_archive(horloge.maintenant())).write_bytes(b"")
     anomalies = health_monitor._check_archive_locale()
     assert len(anomalies) == 1
     assert "VIDE" in anomalies[0]
 
 
-def test_archive_perimee_est_signalee(repertoire_sauvegardes):
+def test_archive_perimee_est_signalee(dossier):
     vieille = horloge.maintenant() - timedelta(hours=50)
-    (repertoire_sauvegardes / nom_archive(vieille)).write_bytes(b"contenu")
+    (dossier / nom_archive(vieille)).write_bytes(b"contenu")
     anomalies = health_monitor._check_archive_locale()
     assert len(anomalies) == 1
     assert "50h" in anomalies[0]
 
 
-def test_nom_non_datable_vaut_anomalie_pas_ok(repertoire_sauvegardes):
+def test_nom_non_datable_vaut_anomalie_pas_ok(dossier):
     """Ne pas savoir dater une archive n'est PAS un feu vert (standards/04 §1)."""
-    (repertoire_sauvegardes / f"{PREFIXE_ARCHIVE}corrompu.tar.gz").write_bytes(b"x")
+    (dossier / f"{PREFIXE_ARCHIVE}corrompu.tar.gz").write_bytes(b"x")
     anomalies = health_monitor._check_archive_locale()
     assert len(anomalies) == 1
     assert "non conforme" in anomalies[0]

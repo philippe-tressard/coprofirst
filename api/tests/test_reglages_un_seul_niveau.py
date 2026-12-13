@@ -208,13 +208,10 @@ def test_la_tache_horaire_sauvegarde_une_fois_par_jour_a_son_heure(monkeypatch):
     sauvegarde nocturne d'avant."""
     from datetime import datetime, timedelta
 
-    from sqlmodel import SQLModel
-
     from app.database import engine
     from app.models.core import ConfigSauvegarde
     from app.utils import backup, horloge
 
-    SQLModel.metadata.create_all(engine)
     lancees: list = []
     monkeypatch.setattr(backup, "run_backup", lambda: lancees.append(horloge.maintenant()))
     with Session(engine) as s:
@@ -246,7 +243,6 @@ def test_la_tache_horaire_sauvegarde_une_fois_par_jour_a_son_heure(monkeypatch):
 def test_un_second_demarrage_n_ecrase_pas_un_reglage_fait_dans_l_admin(monkeypatch):
     """Exigence de la MEP : l'amorce est idempotente — le seed d'un second démarrage
     ne touche ni une valeur changée à l'écran, ni une valeur vidée."""
-    from sqlmodel import SQLModel
 
     from app.database import engine
     from app.seed import seed
@@ -256,7 +252,6 @@ def test_un_second_demarrage_n_ecrase_pas_un_reglage_fait_dans_l_admin(monkeypat
     monkeypatch.setattr(s_, "mail_server", "smtp.du-env.test")
     monkeypatch.setattr(s_, "mail_username", "compte-du-env")
     monkeypatch.setattr(s_, "mail_from", "noreply@example.com")
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as s:
         for ligne in s.exec(select(ConfigSite).where(ConfigSite.cle.like("smtp%"))).all():
             s.delete(ligne)

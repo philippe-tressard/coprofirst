@@ -26,6 +26,7 @@ import re
 import textwrap
 from dataclasses import dataclass
 
+from tests.aides_ast import affectations
 from tests.aides_messages_api import _MOT, gabarit
 
 
@@ -114,18 +115,6 @@ def _propres(fonction: ast.AST):
         a_voir.extend(ast.iter_child_nodes(noeud))
 
 
-def _affectations(fonction: ast.AST) -> dict[str, list[ast.expr]]:
-    valeurs: dict[str, list[ast.expr]] = {}
-    for noeud in _propres(fonction):
-        if isinstance(noeud, ast.Assign):
-            for cible in noeud.targets:
-                if isinstance(cible, ast.Name):
-                    valeurs.setdefault(cible.id, []).append(noeud.value)
-        elif isinstance(noeud, ast.NamedExpr) and isinstance(noeud.target, ast.Name):
-            valeurs.setdefault(noeud.target.id, []).append(noeud.value)
-    return valeurs
-
-
 class _Lecteur:
     """Relit les textes qu'une fonction rend ; `illisibles` garde ce qu'il n'a pas su lire."""
 
@@ -141,7 +130,7 @@ class _Lecteur:
         self._vues.add(cle)
         arbre = _arbre(fonction)
         module = inspect.getmodule(fonction)
-        locales = _affectations(arbre)
+        locales = affectations(_propres(arbre))
         for noeud in _propres(arbre):
             if isinstance(noeud, ast.Return) and noeud.value is not None:
                 self.expression(noeud.value, module, locales, rang)
@@ -279,7 +268,7 @@ def producteurs_non_relus(cle: str, sources: tuple[Source, ...]) -> list[str]:
             if isinstance(detail, ast.Call):
                 valeurs = [detail]
             elif isinstance(detail, ast.Name):
-                valeurs = _affectations(fonction).get(detail.id, [])
+                valeurs = affectations(_propres(fonction)).get(detail.id, [])
             else:
                 valeurs = []
             for valeur in valeurs:

@@ -26,6 +26,7 @@ from app.utils import photos
 from app.utils.visibility import fichiers as regle
 from tests.aides_base import compte
 from tests.aides_http import base_http, client_http
+from tests.aides_sources import modules_app
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
@@ -234,15 +235,13 @@ def test_chaque_dossier_ecrit_par_un_televersement_est_connu():
     """Un dossier neuf qu'un routeur écrirait sans l'inscrire serait refusé à tous :
     il s'inscrit dans `photos.DOSSIERS_DES_PIECES_JOINTES` ou `TOUTE_SESSION`."""
     import re
-    from pathlib import Path
 
     from app.utils import logo
 
-    routeurs = Path(regle.__file__).resolve().parents[2] / "routers"
     ecrits = {
         m
-        for f in routeurs.glob("*.py")
-        for m in re.findall(r'_save_image\(\s*file,\s*"([\w-]+)"', f.read_text(encoding="utf-8"))
+        for f in modules_app("routers", minimum=50, recursif=False)
+        for m in re.findall(r'_save_image\(\s*file,\s*"([\w-]+)"', f.source)
     }
     assert {"avatars", "fichiers"} <= ecrits, ecrits  # cas zéro
     ecrits.add(logo.DOSSIER)

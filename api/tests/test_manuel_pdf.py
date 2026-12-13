@@ -46,6 +46,8 @@ from app.utils.manuel_pdf_css import css_du_pdf
 from app.utils.plateforme import APPLI_IOS, LICENCE_SPDX
 from tests.aides_caddy import bloc_handle, caddyfile, chemins_du_matcher
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
+
 _RACINE = Path(__file__).resolve().parents[2]
 _MANUEL = _RACINE / "docs" / "manuel-utilisateur.html"
 

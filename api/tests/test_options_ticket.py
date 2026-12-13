@@ -23,20 +23,13 @@ from __future__ import annotations
 
 import ast
 import pathlib
+from tests.aides_affaire import CorpsOptions
 
 from app.routers.tickets.commun import (
     OPTIONS_TICKET,
     appliquer_options,
     options_du_ticket,
 )
-
-
-class _Corps:
-    """Un corps de requête minimal — seuls comptent les attributs présents."""
-
-    def __init__(self, **champs):
-        for cle in OPTIONS_TICKET:
-            setattr(self, cle, champs.get(cle))
 
 
 class _Ticket:
@@ -61,7 +54,7 @@ def test_TOUTES_les_options_s_appliquent():
     t = _Ticket()
     changees = appliquer_options(
         t,
-        _Corps(
+        CorpsOptions(
             epingle=True, urgente=True, confidentiel=True, suivi_kanban=True, suivre_actualite=True
         ),
         est_cs=True,
@@ -90,7 +83,7 @@ def test_None_ne_touche_a_RIEN():
     dire « cette entrée ne dit rien de cette option ».
     """
     t = _Ticket(epingle=True, confidentiel=True, priorite="haute")
-    changees = appliquer_options(t, _Corps(), est_cs=True)
+    changees = appliquer_options(t, CorpsOptions(), est_cs=True)
     assert changees == []
     assert (t.epingle, t.confidentiel, t.priorite) == (True, True, "haute")
 
@@ -116,7 +109,7 @@ def test_un_non_CS_ne_peut_ni_EPINGLER_ni_RESTREINDRE():
     dans `test_urgence_par_le_resident.py`.
     """
     t = _Ticket()
-    changees = appliquer_options(t, _Corps(epingle=True, confidentiel=True), est_cs=False)
+    changees = appliquer_options(t, CorpsOptions(epingle=True, confidentiel=True), est_cs=False)
     assert changees == []
     assert (t.epingle, t.confidentiel) == (False, False)
 
@@ -124,7 +117,7 @@ def test_un_non_CS_ne_peut_ni_EPINGLER_ni_RESTREINDRE():
 def test_un_non_CS_peut_dire_que_ca_PRESSE():
     """Le pendant du précédent : ce qui a été rendu, et à qui."""
     t = _Ticket()
-    changees = appliquer_options(t, _Corps(urgente=True), est_cs=False)
+    changees = appliquer_options(t, CorpsOptions(urgente=True), est_cs=False)
     assert changees == ["urgente"]
     assert t.priorite == "haute"
 
@@ -132,7 +125,9 @@ def test_un_non_CS_peut_dire_que_ca_PRESSE():
 def test_decocher_marche_aussi():
     """Une option se retire comme elle se pose — sinon elle serait à sens unique."""
     t = _Ticket(epingle=True, confidentiel=True, priorite="haute")
-    appliquer_options(t, _Corps(epingle=False, urgente=False, confidentiel=False), est_cs=True)
+    appliquer_options(
+        t, CorpsOptions(epingle=False, urgente=False, confidentiel=False), est_cs=True
+    )
     assert (t.epingle, t.confidentiel, t.priorite) == (False, False, "normale")
 
 
@@ -198,7 +193,7 @@ def test_aucune_option_muette_dans_la_table():
     """
     for option in OPTIONS_TICKET:
         t = _Ticket()
-        changees = appliquer_options(t, _Corps(**{option: True}), est_cs=True)
+        changees = appliquer_options(t, CorpsOptions(**{option: True}), est_cs=True)
         assert changees == [option], (
             f"L'option « {option} » est déclarée mais n'écrit rien : une case "
             "sans effet derrière elle."
@@ -250,5 +245,5 @@ def test_l_urgence_relue_de_la_base_se_compare_par_sa_valeur():
 
     t = Ticket(titre="t", priorite=PrioriteTicket.haute)
     assert options_du_ticket(t)["urgente"] is True
-    assert appliquer_options(t, _Corps(urgente=True), est_cs=True) == []
-    assert appliquer_options(t, _Corps(urgente=False), est_cs=True) == ["urgente"]
+    assert appliquer_options(t, CorpsOptions(urgente=True), est_cs=True) == []
+    assert appliquer_options(t, CorpsOptions(urgente=False), est_cs=True) == ["urgente"]

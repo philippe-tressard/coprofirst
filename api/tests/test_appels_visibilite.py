@@ -15,18 +15,15 @@ qui lève au lieu de répondre est une règle qui ne s'applique pas.
 from __future__ import annotations
 
 import ast
-import pathlib
 
 from tests.aides_sources import modules_app
-
-_APP = pathlib.Path(__file__).resolve().parents[1] / "app"
 
 
 def _signatures() -> dict[str, tuple[int, int]]:
     """nom → (arguments positionnels obligatoires, positionnels au total)."""
     sigs: dict[str, tuple[int, int]] = {}
-    for p in (_APP / "utils" / "visibility").glob("*.py"):
-        for f in ast.parse(p.read_text(encoding="utf-8")).body:
+    for m in modules_app("utils/visibility", minimum=5, recursif=False):
+        for f in m.arbre.body:
             if isinstance(f, ast.FunctionDef) and not f.name.startswith("_"):
                 pos = f.args.posonlyargs + f.args.args
                 sigs[f.name] = (len(pos) - len(f.args.defaults), len(pos))

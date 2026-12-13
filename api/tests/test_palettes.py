@@ -22,8 +22,9 @@ from app.utils.config_site import ecrire_cle
 from app.utils.email import _contexte_rendu, composer_email
 from app.utils.palettes import CLE_PALETTE, PALETTE_PAR_DEFAUT, PALETTES, recolorer
 from tests.aides_compose import RACINE
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
 from tests.aides_sources import modules_app
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
@@ -48,12 +49,6 @@ def _regles_claires() -> dict[str, dict[str, str]]:
     ):
         regles[code] = dict(re.findall(r"(--[a-z-]+)\s*:\s*([^;]+);", corps))
     return regles
-
-
-@pytest.fixture
-def moteur():
-    with base_http() as m:
-        yield m
 
 
 # ── Le registre et la feuille ────────────────────────────────────────────────

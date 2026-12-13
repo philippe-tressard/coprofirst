@@ -31,20 +31,15 @@ from __future__ import annotations
 
 import pytest
 from fastapi import BackgroundTasks
-from sqlmodel import Session
 
 import app.routers.tickets.apercu as apercu
 import app.routers.tickets.crud as crud
 import app.routers.tickets.evolutions as evolutions
 import app.utils.diffusion as diffusion
-from app.database import engine
-from app.models.core import RoleUtilisateur
 from app.schemas import TicketCreate
 from app.schemas_tickets import TicketEvolutionCreate
-from app.utils.perimetres import arbre
 from app.utils.whatsapp_message import construire_message
-from tests.aides_adresse import poser_adresse_du_site
-from tests.aides_base import compte
+from tests.aides_groupe import contexte_du_conseil
 
 SECRET = "Code du portail : 4821B"
 SUITE = "Nouveau code à partir de lundi : 7730A"
@@ -55,17 +50,7 @@ PHOTO = "/uploads/tickets/code.jpg"
 def contexte(monkeypatch, batiments):
     #  Le canal de la résidence, allumé : la couture est le registre (#1060).
     monkeypatch.setattr(diffusion, "config_diffusion", lambda s, *a: {})
-    poser_adresse_du_site(monkeypatch, "https://5hostachy.fr")
-    arbre()
-    with Session(engine) as s:
-        cs = compte(
-            s,
-            prefixe="cs",
-            prenom="C",
-            nom="S",
-            roles_json=RoleUtilisateur.conseil_syndical.value,
-        )
-        yield s, cs, batiments
+    yield from contexte_du_conseil(monkeypatch, batiments)
 
 
 def _recu(taches: BackgroundTasks) -> tuple[str, str | None, bool]:
