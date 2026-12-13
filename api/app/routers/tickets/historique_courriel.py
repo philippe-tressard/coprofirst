@@ -38,7 +38,7 @@ from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.messages_api import formuler
 from app.utils.visibility import reservee_au_conseil
 
-from .commun import libelle_evolution
+from .commun import EvolutionFigee, evolution_figee, libelle_evolution
 
 
 def affaires_liees_du_courriel(
@@ -69,7 +69,7 @@ def _ligne_creation(langue: str = LANGUE_PAR_DEFAUT) -> str:
     return formuler("Création du ticket", langue)
 
 
-def _ligne_evolution(ev: TicketEvolution, langue: str = LANGUE_PAR_DEFAUT) -> str:
+def _ligne_evolution(ev: EvolutionFigee, langue: str = LANGUE_PAR_DEFAUT) -> str:
     return libelle_evolution(ev, avec_extrait=True, langue=langue)
 
 
@@ -99,7 +99,7 @@ def lignes_historique(
                 ev.cree_le,
                 {
                     "date": selon_langue(fmt_paris, ev.cree_le),
-                    "label": selon_langue(_ligne_evolution, ev),
+                    "label": selon_langue(_ligne_evolution, evolution_figee(ev)),
                 },
             )
         )

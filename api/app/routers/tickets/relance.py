@@ -39,6 +39,7 @@ from app.utils.html_sur import html_riche
 from .commun import (
     config_site,
     destinataires_syndic_cs,
+    evolution_figee,
     libelle_evolution,
     syndic_principal,
 )
@@ -81,7 +82,11 @@ def _contexte_ticket(session: Session, ticket: Ticket) -> dict:
         }
     ]
     historique += [
-        {"date": date_courte(e.cree_le), "label": selon_langue(libelle_evolution, e)} for e in evols
+        {
+            "date": date_courte(e.cree_le),
+            "label": selon_langue(libelle_evolution, evolution_figee(e)),
+        }
+        for e in evols
     ]
     return {
         "numero": ticket.numero,

@@ -169,3 +169,17 @@ def test_l_auteur_d_une_affaire_absorbee_lit_l_etat_dans_sa_langue(session):
     assert resoudre(ticket, "fr")["ancien_statut"] == "Chez le syndic"
     assert resoudre(ticket, "en")["ancien_statut"] == "With the managing agent"
     assert resoudre(ticket, "en")["statut"] != "Résolu"
+
+
+def test_l_historique_se_rend_apres_la_fin_de_la_requete(session):
+    """Le rendu a lieu dans une tâche de fond, la session de la requête close et ses
+    objets expirés par le commit : une ligne ne garde aucun objet de la base, seulement
+    ses valeurs (sinon `DetachedInstanceError`, et le courriel ne part pas)."""
+    cs, affaire, _liee, evolutions = _monde(session)
+    ctx = contexte_ticket_syndic(affaire, cs, session, pieces_jointes=[], evolutions=evolutions)
+    relance = contexte_relance(session, affaire)["historique"]
+    session.commit()
+    session.expunge_all()
+    labels = [h["label"] for h in resoudre(ctx["historique"], "en")]
+    assert "Status change: Open → With the managing agent" in labels
+    assert resoudre(relance, "en")[2]["label"] == "Co-owners' council comment"

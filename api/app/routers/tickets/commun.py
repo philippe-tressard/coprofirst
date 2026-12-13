@@ -17,6 +17,7 @@ Trois duplications que le fichier long avait fabriquées vivent désormais ici :
 import json
 import random
 import string
+from dataclasses import dataclass
 from typing import Optional
 
 from sqlalchemy import func
@@ -151,8 +152,30 @@ from app.utils.noms import nom_auteur
 # ── Libellés d'évolution ─────────────────────────────────────────────────────
 
 
+@dataclass(frozen=True)
+class EvolutionFigee:
+    """Les valeurs d'une évolution qu'une ligne d'historique lit, prises dans la requête.
+
+    Un libellé de courriel se calcule au rendu (`selon_langue`, #3322), dans une tâche de
+    fond : la session de la requête est close et ses objets expirés par le commit. Garder
+    l'objet de la base y lèverait `DetachedInstanceError` — le courriel ne partirait pas.
+    """
+
+    type: str
+    contenu: Optional[str] = None
+    ancien_statut: Optional[str] = None
+    nouveau_statut: Optional[str] = None
+
+
+def evolution_figee(e: TicketEvolution) -> EvolutionFigee:
+    return EvolutionFigee(e.type, e.contenu, e.ancien_statut, e.nouveau_statut)
+
+
 def libelle_evolution(
-    e: TicketEvolution, *, avec_extrait: bool = False, langue: str = LANGUE_PAR_DEFAUT
+    e: TicketEvolution | EvolutionFigee,
+    *,
+    avec_extrait: bool = False,
+    langue: str = LANGUE_PAR_DEFAUT,
 ) -> str:
     """Ligne d'historique décrivant une évolution, dans la langue (#3322).
 
