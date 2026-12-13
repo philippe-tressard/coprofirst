@@ -21,14 +21,20 @@
  *
  * 🔴 CAS ZÉRO (`standards/04` §1) : une configuration qui ne lit plus rien rendrait
  * « 0 erreur ». Le nombre de fichiers de `e2e/` réellement inclus se compte par
- * `tsc --listFilesOnly` ; sous `PLANCHER`, le verdict est INCONNU, jamais OK.
+ * `tsc --listFilesOnly`, après le `svelte-kit sync` du rapport ; sous `PLANCHER`, le verdict est INCONNU, jamais OK.
  */
 import { spawnSync } from 'node:child_process';
+import { resolve, sep } from 'node:path';
 import { inconnu, lignesDuRapport } from './lib-svelte-check.mjs';
 
 const CONFIG = './e2e/tsconfig.json';
 /** Fichiers de `e2e/` le 13/12/2026 : 210. Le plancher laisse retirer des specs, pas tout. */
 const PLANCHER = 190;
+
+//  Le rapport D'ABORD : `lignesDuRapport` passe `svelte-kit sync`, sans lequel la
+//  configuration héritée (`.svelte-kit/tsconfig.json`) manque sur un arbre neuf et
+//  `tsc` ne lirait rien — un INCONNU sans objet.
+const lignes = lignesDuRapport(CONFIG);
 
 const liste = spawnSync(`npx tsc -p ${CONFIG} --listFilesOnly`, {
 	encoding: 'utf8',
@@ -36,7 +42,12 @@ const liste = spawnSync(`npx tsc -p ${CONFIG} --listFilesOnly`, {
 	maxBuffer: 32 * 1024 * 1024,
 });
 if (liste.error) inconnu("`tsc --listFilesOnly` n'a pas pu être lancé", liste.error.message);
-const inclus = (liste.stdout || '').split('\n').filter((l) => /[\\/]front[\\/]e2e[\\/]/.test(l));
+//  Le dossier RÉSOLU, jamais un motif sur son nom : le contrôle ne dépend pas de
+//  l'emplacement du clone.
+const DOSSIER = resolve('e2e') + sep;
+const inclus = (liste.stdout || '')
+	.split('\n')
+	.filter((l) => resolve(l.trim()).startsWith(DOSSIER));
 if (inclus.length < PLANCHER) {
 	inconnu(
 		`${inclus.length} fichier(s) de e2e/ inclus par ${CONFIG}, plancher ${PLANCHER}`,
@@ -44,7 +55,6 @@ if (inclus.length < PLANCHER) {
 	);
 }
 
-const lignes = lignesDuRapport(CONFIG);
 const bilan = /svelte-check found (\d+) errors?/.exec(lignes.join('\n'));
 const erreurs = Number(bilan[1]);
 if (erreurs > 0) {
