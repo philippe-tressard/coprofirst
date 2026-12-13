@@ -359,6 +359,7 @@ date_longue(d)            # 25 juillet 2026
 date_courte(d)            # 25/07/2026
 datetime_longue(dt)       # 25 juillet 2026 à 09:05
 datetime_longue_paris(dt) # horodatage naïf UTC de la base → heure de Paris
+jour_mois(d, langue)      # 15/12 · 15 December — un instant UTC passe d'abord par horloge.a_paris
 ```
 
 `api/tests/test_dates_fr.py` **échoue en CI** si `%B` `%b` `%A` `%a` apparaissent

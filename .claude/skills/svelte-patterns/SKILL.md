@@ -312,6 +312,7 @@ Les formats de date et de montant sont **centralisés**. Une page qui redéfinit
 | `fmtPartEnPourcent(n, d, 1)` | `7500, 27054, 1` → `27,7 %` (deux décimales par défaut) |
 | `fmtPourcent(taux)` | un taux **déjà calculé** (`57`) → `57 %`, espace insécable · `null` → `—` |
 | `jourIso()` | le jour de Paris en `AAAA-MM-JJ` — la valeur qu'un champ `type="date"` propose |
+| `champParisDepuisInstant(iso)`, `instantDepuisChampParis(v)` | un instant UTC servi ↔ la valeur d'un champ `datetime-local` à l'heure de Paris, quel que soit le fuseau de l'appareil (#3474) ; `pourChampLocal` ne vaut que pour une heure murale stockée telle quelle |
 | `anneeDe(d)`, `moisDe(d)` | l'année, le mois (0 à 11) de Paris — à la place de `getFullYear()`, `getMonth()` |
 | `fmtMonthYear(cle)` | `'2026-05'` (`MoisIso`) → `mai 2026` |
 
