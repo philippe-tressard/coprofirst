@@ -3,9 +3,9 @@
 La consigne disait « suppression physique réservée à `require_admin` » ; le 13/12/2026,
 44 routes `DELETE` étaient montées et 12 seulement passaient par l'administration. La
 plupart sont voulues — retirer son appareil, sa notification, sa réponse —, mais la règle
-écrite ne disait plus quelle 45ᵉ route serait une faute. Rangement proposé le 13/12/2026
-par le lot de l'audit, qui codifie le comportement servi sans en changer aucun : quatre
-catégories, et chaque route en a une.
+écrite ne disait plus quelle 45ᵉ route serait une faute. Rangement validé le 13/12/2026
+par la coordination des sessions, au mandat de Philippe : il codifie le comportement servi
+sans en changer aucun — quatre catégories, et chaque route en a une.
 
 - `administration` : `require_admin` ou `require_operateur` — l'irréversible sur ce que
   la copropriété partage (un compte, une affaire, un badge, une entrée du fil) ;
@@ -21,11 +21,10 @@ entrée qui ne désigne plus une route montée aussi. Une catégorie doit aussi 
 ce que la route prend : une route `administration` qui ne prendrait plus `require_admin`
 serait une route ouverte sous une étiquette fausse.
 
-⚠️ Trois routes suppriment aussi ce que d'autres ont écrit : la petite annonce (avec ses
+Trois routes suppriment aussi ce que d'autres ont écrit : la petite annonce (avec ses
 réponses) et le sondage (avec les votes et les commentaires), par leur auteur, et l'idée
-(avec ses votes et ses réponses), par le conseil. Les passer à l'archivage est une
-décision de produit, suivie à part (#3487) ; elles restent déclarées ici, avec cette
-raison, et ne font pas jurisprudence. Une réponse ou un commentaire se retire par son
+(avec ses votes et ses réponses), par le conseil. C'est décidé : Philippe a gardé
+l'effacement en cascade le 13/12/2026 (#3487, « oui pour suppression »). Une réponse ou un commentaire se retire par son
 auteur, ou par le conseil qui modère (`peut_commenter`) : c'est le geste de modération
 existant, déclaré tel quel.
 """
@@ -54,7 +53,7 @@ REFUS_DU_CONSEIL = "exiger_moderateur("
 
 #: L'auteur — ou l'administrateur — supprime l'objet, et avec lui ce que d'autres y ont écrit.
 _AVEC_CE_QUE_D_AUTRES_ONT_ECRIT = (
-    "supprime aussi les réponses, votes ou commentaires des autres — archivage à arbitrer (#3487)"
+    "emporte les réponses, votes ou commentaires des autres — décidé le 13/12/2026 (#3487)"
 )
 #: `peut_commenter` : l'auteur, ou le conseil et l'administration, qui modèrent.
 _OU_LE_CONSEIL = "l'auteur, ou le conseil qui modère (`peut_commenter`)"

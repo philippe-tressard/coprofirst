@@ -320,9 +320,8 @@ Le code de départ : `GABARIT.md`, §4.
   (`require_admin`, `require_operateur`), `gestion_du_conseil` (objets de gestion nommés,
   `require_cs_or_admin` ou `exiger_moderateur`), `titulaire` (ce qui n'appartient qu'à lui :
   appareil, notification, masquage — un droit de la personne, jamais passé sous
-  `require_admin`), `auteur` (ce qu'il a publié). Ce que d'autres y ont ajouté (réponses,
-  votes) ne disparaît pas avec l'objet : il s'**archive** (`utils/archivage`) — l'annonce, le
-  sondage et l'idée font encore exception (#3487).
+  `require_admin`), `auteur` (ce qu'il a publié). Supprimer une annonce, un sondage ou une
+  idée emporte les réponses et les votes des autres : décidé le 13/12/2026 (#3487).
 - Une règle d'appartenance (« cet objet est-il le mien ? ») va dans
   `auth/appartenance.py`, jamais dans le routeur (#1028).
 
