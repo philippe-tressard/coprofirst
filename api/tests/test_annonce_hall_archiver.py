@@ -21,11 +21,15 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 from app.models.core import RoleUtilisateur
 from app.routers import annonces_hall
 from app.routers.annonces_hall_schemas import AnnonceHallArchive
 from tests.aides_annonce_hall import contexte_fixture, creer  # noqa: F401 — la fixture `contexte`
 from tests.aides_base import compte
+
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
 
 CLIENT_FRONT = Path(__file__).resolve().parents[2] / "front/src/lib/api/index.ts"
 

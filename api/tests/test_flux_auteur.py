@@ -25,6 +25,7 @@ from __future__ import annotations
 import ast
 import pathlib
 import pytest
+from tests.aides_sources import modules_app
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
@@ -60,7 +61,7 @@ SANS_AUTEUR = {
 
 
 def _collecteurs() -> list[pathlib.Path]:
-    return sorted(f for f in FLUX.glob("*.py"))
+    return [m.chemin for m in modules_app("routers/flux", minimum=10, recursif=False)]
 
 
 def test_la_table_couvre_TOUS_les_collecteurs():
@@ -135,13 +136,12 @@ def test_les_deux_fonctions_TOLERENT_vraiment_l_absence():
     élargir le contrôle sur la foi de son nom — soit précisément ce qu'on lui
     reproche (`standards/04` : vérifier le comportement, jamais l'artefact).
     """
-    from sqlmodel import Session, SQLModel
+    from sqlmodel import Session
 
     from app.database import engine
     from app.routers.flux.commun import auteur_nom
     from app.utils.copie_auteur import proprietaire
 
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         #  Un identifiant qui ne désigne personne — un compte supprimé depuis.
         assert auteur_nom(session, 999_999) is None or isinstance(auteur_nom(session, 999_999), str)

@@ -40,7 +40,7 @@ import json
 import uuid
 
 import pytest
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
 from app.auth.deps import peut_commenter, peut_editer
 from app.database import engine
@@ -88,7 +88,6 @@ def scene(batiments):
     voisin quand le périmètre le concerne, et ne rien voir quand il ne le
     concerne pas.
     """
-    SQLModel.metadata.create_all(engine)
     mes_batiments.invalider_cache()
     P.invalider_cache()
     with Session(engine) as session:

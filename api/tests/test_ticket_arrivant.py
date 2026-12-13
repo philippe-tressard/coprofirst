@@ -25,7 +25,7 @@ import uuid
 
 import pytest
 from fastapi import BackgroundTasks
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
 from app.database import engine
 from app.models.core import (
@@ -47,7 +47,6 @@ from tests.aides_purge import purger_ligne
 
 @pytest.fixture()
 def arrivant() -> Utilisateur:
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         u = compte(
             session,

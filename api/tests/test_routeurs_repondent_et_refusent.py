@@ -46,15 +46,7 @@ from app.models.core import (
 )
 from app.models.telemetrie import DerniereVisite, PresenceMensuelle, TelemetryEvent
 from tests.aides_base import compte
-from tests.aides_http import base_http
-
-
-@pytest.fixture(name="moteur")
-def moteur_fixture():
-    #  Les routes RGPD sont limitées à 5 par minute : `base_http` remet les plafonds
-    #  de débit à zéro, sans quoi l'ordre d'exécution des tests déciderait de leur verdict.
-    with base_http() as moteur:
-        yield moteur
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
 def _client(moteur, role: RoleUtilisateur | None) -> tuple[TestClient, int | None]:

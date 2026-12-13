@@ -34,8 +34,6 @@ from app.utils.telemetry_aggregation import (
 )
 from tests.aides_sources import modules_app, sources_api
 
-_API = pathlib.Path(__file__).resolve().parents[1]
-_SEED = _API / "app" / "seed"
 NBSP = "\xa0"
 
 
@@ -110,12 +108,12 @@ _PAS_DES_CONSERVATIONS = {
 def test_aucune_duree_n_est_ecrite_en_clair_dans_une_chaine_du_gabarit():
     """Le défaut exact : sept durées recopiées, que rien ne liait à leur purge."""
     lus, fautes = 0, []
-    for fichier in sorted(_SEED.glob("contenus_legaux*.py")):
-        for noeud in ast.walk(ast.parse(fichier.read_text(encoding="utf-8"))):
+    for module in _seeds_legaux():
+        for noeud in ast.walk(module.arbre):
             if isinstance(noeud, ast.Constant) and isinstance(noeud.value, str):
                 lus += 1
                 fautes += [
-                    f"  {fichier.name}:{noeud.lineno} — « {m.group(0)} »"
+                    f"  {module.chemin.name}:{noeud.lineno} — « {m.group(0)} »"
                     for m in _DUREE_EN_CLAIR.finditer(noeud.value)
                     if m.group(0).replace(NBSP, " ") not in _PAS_DES_CONSERVATIONS
                 ]
@@ -136,8 +134,8 @@ def test_les_exceptions_servent_encore():
     """Une exception qui ne couvre plus rien se retire (`standards/05` §2)."""
     chaines = " ".join(
         n.value
-        for f in _SEED.glob("contenus_legaux*.py")
-        for n in ast.walk(ast.parse(f.read_text(encoding="utf-8")))
+        for module in _seeds_legaux()
+        for n in ast.walk(module.arbre)
         if isinstance(n, ast.Constant) and isinstance(n.value, str)
     ).replace(NBSP, " ")
     for exception in _PAS_DES_CONSERVATIONS:
@@ -189,6 +187,11 @@ def test_le_lecteur_voit_la_liste_fermee_trop_tot():
 # ── 3. Chaque constante a un lecteur ─────────────────────────────────────────
 
 
+def _seeds_legaux():
+    """Les modules légaux du seed — dix au moins, sinon la portée est cassée (#3438)."""
+    return modules_app("seed", minimum=10, motif="contenus_legaux*.py", recursif=False)
+
+
 def _constantes(fichier: pathlib.Path) -> list[str]:
     arbre = ast.parse(fichier.read_text(encoding="utf-8"))
     return [
@@ -205,8 +208,7 @@ def test_chaque_constante_des_seeds_legaux_a_un_lecteur():
     sources = {m.chemin: m.source for m in modules_app(minimum=100)}
     sources.update(sources_api("alembic", minimum=50))
     sources.update(sources_api("tests", minimum=500))
-    seeds = sorted(_SEED.glob("contenus_legaux*.py"))
-    assert len(seeds) >= 10, f"{len(seeds)} modules légaux lus : INCONNU"
+    seeds = [m.chemin for m in _seeds_legaux()]
     orphelines = []
     for fichier in seeds:
         for nom in _constantes(fichier):

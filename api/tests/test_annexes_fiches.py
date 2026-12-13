@@ -18,7 +18,6 @@ propres tests (`test_signature_fichiers.py`, `test_stockage_source_unique.py`).
 
 from __future__ import annotations
 
-import asyncio
 import io
 import json
 from dataclasses import dataclass, field
@@ -104,17 +103,15 @@ def _deposer(session, user, **rattachement) -> Document:
         )
     )
     champs.update(rattachement)
-    return asyncio.run(
-        documents.upload_document(
-            titre="Annexe",
-            description="",
-            perimetre="résidence",
-            file=_fichier(),
-            background_tasks=None,
-            session=session,
-            user=user,
-            **champs,
-        )
+    return documents.upload_document(
+        titre="Annexe",
+        description="",
+        perimetre="résidence",
+        file=_fichier(),
+        background_tasks=None,
+        session=session,
+        user=user,
+        **champs,
     )
 
 

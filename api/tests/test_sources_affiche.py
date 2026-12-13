@@ -26,10 +26,13 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+import pytest
 
 from app.models.core import Ticket
 from app.utils import horloge
 from app.utils.sources_affiche import FENETRE_JOURS, prefill_source, sources_disponibles
+
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
 
 
 _numero = [0]

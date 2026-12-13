@@ -20,16 +20,11 @@ from __future__ import annotations
 
 import pytest
 from fastapi import BackgroundTasks
-from sqlmodel import Session
 
 import app.routers.sondages.crud as crud
-from app.database import engine
-from app.models.core import RoleUtilisateur
 from app.routers.sondages.commun import OptionCreate, SondageCreate
-from app.utils.perimetres import arbre
 from app.utils.whatsapp_message import construire_message
-from tests.aides_adresse import poser_adresse_du_site
-from tests.aides_base import compte
+from tests.aides_groupe import contexte_du_conseil
 
 QUESTION = "Faut-il changer le digicode ?"
 SECRET = "Le code actuel, 4821B, a circulé hors du bâtiment."
@@ -39,17 +34,7 @@ SECRET = "Le code actuel, 4821B, a circulé hors du bâtiment."
 def contexte(monkeypatch, batiments):
     #  Le canal de la résidence, allumé — lu là où la route le lit.
     monkeypatch.setattr(crud, "config_diffusion", lambda s, *a: {})
-    poser_adresse_du_site(monkeypatch, "https://5hostachy.fr")
-    arbre()
-    with Session(engine) as s:
-        cs = compte(
-            s,
-            prefixe="cs",
-            prenom="C",
-            nom="S",
-            roles_json=RoleUtilisateur.conseil_syndical.value,
-        )
-        yield s, cs, batiments
+    yield from contexte_du_conseil(monkeypatch, batiments)
 
 
 def _recu(taches: BackgroundTasks) -> tuple[str, bool]:

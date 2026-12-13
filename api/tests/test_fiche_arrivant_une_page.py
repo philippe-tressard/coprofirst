@@ -36,8 +36,9 @@ from app.models.core import RoleUtilisateur
 from app.seed.consignes_arrivant import ACCUEIL_GABARIT_EN, GABARIT_EN
 from app.utils.consignes_arrivant import Consigne, Consignes, consignes_en_html
 from app.utils.fiche_arrivant import generer_fiche_arrivant
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
 from tests.aides_pdf import PIXEL_PNG, besoin_weasyprint
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 #: Une demi-unité d'arrondi : deux blocs qui se touchent ne se chevauchent pas.
 TOLERANCE_PX = 0.5
@@ -257,12 +258,6 @@ def test_le_pdf_tient_sur_une_feuille_sans_rien_chevaucher(langue, photos):
 
 
 # ── La route ──────────────────────────────────────────────────────────────────
-
-
-@pytest.fixture(name="moteur")
-def moteur_fixture():
-    with base_http() as moteur:
-        yield moteur
 
 
 def test_le_html_reste_servi_par_defaut(moteur):

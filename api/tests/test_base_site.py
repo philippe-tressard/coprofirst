@@ -258,14 +258,10 @@ def test_un_ecart_avec_l_ancienne_valeur_se_dit_au_demarrage(session, monkeypatc
     pré-check) ; la même valeur, à la barre près, ne dit rien (cas zéro)."""
     import logging
 
-    from sqlmodel import SQLModel
-
     from app import demarrage
-    from app.database import engine
     from app.models.core import ConfigSite
     from tests.aides_adresse import poser_adresse_du_site
 
-    SQLModel.metadata.create_all(engine)
     poser_adresse_du_site(monkeypatch, "https://5hostachy.fr")
     with contexte.nouvelle_session() as s:
         ligne = s.get(ConfigSite, "site_url") or ConfigSite(cle="site_url", valeur="")

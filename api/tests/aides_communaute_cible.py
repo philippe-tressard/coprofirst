@@ -11,7 +11,7 @@ qu'`aides_fil.cs`).
 from __future__ import annotations
 
 import pytest
-from sqlmodel import Session, SQLModel
+from sqlmodel import Session
 
 from app.database import engine
 from app.models.core import RoleUtilisateur, StatutUtilisateur, Utilisateur
@@ -29,7 +29,6 @@ def utilisateur_du_public(
     `user.statut` — un test qui n'aurait posé que le rôle aurait vu passer tout
     le monde et conclu que le ciblage marchait.
     """
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         return compte(
             session,

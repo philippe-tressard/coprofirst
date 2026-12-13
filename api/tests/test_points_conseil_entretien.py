@@ -14,14 +14,9 @@ from sqlmodel import Session
 from app.models.core import RoleUtilisateur
 from app.models.points_conseil import PointConseil
 from app.utils.stockage import DOSSIER_PRIVE
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
 from tests.aides_points_conseil import intercepter_envois, point_termine
-
-
-@pytest.fixture(name="moteur")
-def moteur_fixture():
-    with base_http() as moteur:
-        yield moteur
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
 @pytest.fixture(name="envois")

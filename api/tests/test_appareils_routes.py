@@ -24,13 +24,8 @@ from app.utils.push.appareils import ABANDON_JOURS, purger_abandonnes, retirer_a
 from app.auth.jetons_rafraichissement import fermer_apres_rejeu, revoquer_sessions
 from app.utils.suppression_compte import supprimer_compte
 from tests.aides_base import compte
-from tests.aides_http import base_http, client_http
-
-
-@pytest.fixture()
-def moteur():
-    with base_http() as m:
-        yield m
+from tests.aides_http import client_http
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
 def _corps(**champs) -> dict:

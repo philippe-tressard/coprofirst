@@ -12,7 +12,7 @@ le refuse — : ce qu'ils partagent vit ici (#1495).
 from __future__ import annotations
 
 import pytest
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
 from app.database import engine
 from app.models.core import RoleUtilisateur, Ticket, TicketEvolution, Utilisateur
@@ -23,7 +23,6 @@ from tests.aides_purge import purger_ligne
 @pytest.fixture()
 def cs() -> Utilisateur:
     """Un membre du conseil syndical, dans la base de l'application, purgé à la sortie."""
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         membre = compte(
             session,

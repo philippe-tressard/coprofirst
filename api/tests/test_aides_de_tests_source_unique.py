@@ -25,7 +25,7 @@ import re
 from collections import defaultdict
 from dataclasses import dataclass
 
-from tests.aides_sources import empreinte_du_corps
+from tests.aides_empreintes import empreinte_normalisee, est_une_fixture, taille
 from tests.conftest import racine_depot
 
 TESTS = pathlib.Path(__file__).resolve().parent
@@ -50,9 +50,14 @@ _LS_FILES = re.compile(r"[\"'](?:git\s+)?ls-files\b")
 MOTIFS = (
     Motif(
         "balayage de app/",
-        re.compile(r"\.rglob\(\s*[\"']\*\.py[\"']\s*\)"),
+        #  `rglob` ou `glob`, motif nu ou à préfixe (`"contenus_legaux*.py"`) : vingt
+        #  `.glob` d'un sous-dossier de `app/` échappaient à l'ancien motif, dont deux
+        #  sans plancher (#3438). Les tests (`TESTS`) et les migrations (`VERSIONS`,
+        #  `"tests/…"`) ne sont pas `app/` : ils ont leurs portes, `sources_api` et
+        #  `aides_migrations`.
+        re.compile(r"(?<!TESTS)(?<!VERSIONS)\.r?glob\(\s*[\"'](?!tests/)[^\"']*\*\.py[\"']\s*\)"),
         "aides_sources.py",
-        "`aides_sources.modules_app(sous_dossier)` — cas zéro et cache compris",
+        "`aides_sources.modules_app(sous_dossier, motif=, recursif=)` — cas zéro et cache compris",
     ),
     Motif(
         "schéma de test posé à la main",
@@ -130,6 +135,16 @@ MOTIFS = (
         "la fixture `session` (conftest), ou `with Session(moteur_de_test()) as s:`",
     ),
     Motif(
+        "tables reposées sur la base du processus",
+        #  Chaque fichier trouve la base du processus neuve, toutes les tables posées
+        #  (`conftest._base_du_processus_neuve`, `aides_purge.remettre_a_neuf`) : 58
+        #  `create_all(engine)` resondaient le catalogue à chaque test, pour 589
+        #  fonctions de test (#3442).
+        re.compile(r"\bcreate_all\(\s*engine\b"),
+        None,
+        "rien : la base du processus a déjà ses tables (`conftest._base_du_processus_neuve`)",
+    ),
+    Motif(
         "portée des scripts shell",
         re.compile(r"glob\(\s*[\"'][^\"']*\*\.sh[\"']"),
         "conftest.py",
@@ -154,11 +169,21 @@ MOTIFS = (
         #  Un `git ls-files` écrit dans un test échappait au marqueur `balayage` :
         #  le rejeu au poste ne jouait pas `test_hotes_fictifs`, et un vrai domaine
         #  en commentaire a coûté un tour de CI de 20 min (#3284). Par la porte,
-        #  le test est reconnu (`aides_sources.LECTEURS_DU_DEPOT`).
+        #  le test est reconnu (`aides_balayages.LECTEURS_DU_DEPOT`).
         _LS_FILES,
         "conftest.py",
         "`conftest.fichiers_versionnes(*motifs, relatifs=True)` ; le mode suivi : "
         "`conftest.index_versionne(*motifs)`",
+    ),
+    Motif(
+        "routes lues dans app.routes",
+        #  Cette version de FastAPI n'aplatit plus les routes incluses : `app.routes`
+        #  rend des `_IncludedRouter` opaques. Le garde « plus aucune route DELETE »
+        #  y bouclait sans rencontrer un seul de ses chemins, et ne jugeait rien
+        #  (#3437). Un `app.routes` entre accents graves est une mention, pas un appel.
+        re.compile(r"(?<!`)\bapp\.routes\b(?!`)"),
+        None,
+        "`aides_sources.operations_montees(app)` — `(méthode, chemin, route)`, masquées comprises",
     ),
     Motif(
         "portée de git lue à la main dans scripts/ci",
@@ -178,6 +203,10 @@ EXCEPTIONS: dict[tuple[str, str], str] = {
         "son second `rglob` lit `alembic/`, que `aides_sources` ne couvre pas : "
         "une migration importe aussi des modules tiers"
     ),
+    ("balayage de app/", "aides_migrations.py"): (
+        "il est la porte des DEUX chaînes de migrations (`alembic/`, `alembic_plateforme/`), "
+        "que `aides_sources` ne couvre pas (#3438)"
+    ),
     ("schéma de test posé à la main", "test_schemas_jetables_perimes.py"): (
         "il pose des schémas sous des NOMS choisis — périmé, sans heure lisible — "
         "pour éprouver la purge (#2223) : `moteur_de_test` rend toujours un nom neuf"
@@ -185,6 +214,11 @@ EXCEPTIONS: dict[tuple[str, str], str] = {
     ("balayage de app/", "test_python_sans_avertissement_de_syntaxe.py"): (
         "il COMPILE chaque fichier de `app/`, `tests/`, `alembic/` et `scripts/` : "
         "`aides_sources` ne lit que `app/`, et ne compile rien"
+    ),
+    ("routes lues dans app.routes", "test_routeurs_montes.py"): (
+        "il relève l'IDENTITÉ des routeurs atteints en descendant les `_IncludedRouter` "
+        "lui-même, et ÉCHOUE si `original_router` disparaît : il est le témoin de la "
+        "représentation que `operations_montees` suppose"
     ),
     ("portée de git lue à la main", "test_releve_scripts_complet.py"): (
         "il est le TÉMOIN de la porte : il confronte `scripts_shell_versionnes` à ce "
@@ -235,7 +269,7 @@ def test_le_controle_voit_ses_motifs():
 
 def test_le_controle_sait_REFUSER():
     forges = {
-        "balayage de app/": 'for p in APP.rglob("*.py"):',
+        "balayage de app/": 'for p in (_APP / "routers" / "flux").glob("*.py"):',
         "schéma de test posé à la main": "moteur, retirer = schema_jetable(url)",
         "fixture session qui refait la base de test": (
             "def session():\n    with Session(moteur_de_test()) as s:\n        yield s\n"
@@ -249,9 +283,11 @@ def test_le_controle_sait_REFUSER():
             "for ligne in session.exec(select(Copropriete)).all():\n    session.delete(ligne)\n"
         ),
         "session de test jamais fermée": "session = Session(moteur_de_test())",
+        "tables reposées sur la base du processus": "SQLModel.metadata.create_all(engine)",
         "portée des scripts shell": 'racine.rglob("*.sh")',
         "portée des consignes lue sur le disque": '(_RACINE / ".claude" / "skills").rglob("*.md")',
         "portée de git lue à la main": 'subprocess.run(["git", "ls-files", "-z"], cwd=RACINE)',
+        "routes lues dans app.routes": "for route in app.routes:",
         "portée de git lue à la main dans scripts/ci": (
             "subprocess.run(['git', '-C', racine, 'ls-files', '-z', '--', '*.sh'], check=True)"
         ),
@@ -281,8 +317,11 @@ def test_chaque_exception_sert_encore():
 #  empreinte : signature, décorateurs et corps, docstring retirée.
 
 #: En dessous, un corps est trop court pour être une notion (`return None`,
-#: `yield session`) : deux fichiers ont le droit d'écrire la même ligne.
+#: `yield session`) : deux fichiers ont le droit d'écrire la même ligne. Une fixture
+#: ou une classe en a assez de deux : `with base_http() as m: yield m`, recopiée dans
+#: cinquante-huit fichiers, n'en comptait que deux (#3440).
 INSTRUCTIONS_MINIMUM = 3
+INSTRUCTIONS_MINIMUM_FIXTURE = 2
 
 #: Groupes au corps identique que l'on garde, avec leur raison. 🔴 Liste qui ne
 #: fait que BAISSER : une entrée dont le groupe a disparu fait échouer.
@@ -290,18 +329,19 @@ COPIES_ADMISES: dict[frozenset[str], str] = {}
 
 
 def empreintes(source: str) -> dict[str, tuple[str, str]]:
-    """{empreinte: (nom, ligne)} des fonctions de niveau module assez longues. PURE."""
+    """{empreinte: (nom, ligne)} des fonctions et classes de niveau module assez longues.
+
+    Noms locaux renommés et décorateurs ramenés à leur forme (`aides_empreintes`) :
+    deux copies qui ne diffèrent que par `as m` / `as moteur`, ou par le nom de la
+    classe, ont la même empreinte (#3440, #3441). PURE."""
     trouvees = {}
     for noeud in ast.parse(source).body:
-        if not isinstance(noeud, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        if not isinstance(noeud, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             continue
-        taille = sum(isinstance(n, ast.stmt) for c in noeud.body for n in ast.walk(c))
-        if taille - (ast.get_docstring(noeud) is not None) < INSTRUCTIONS_MINIMUM:
+        court = isinstance(noeud, ast.ClassDef) or est_une_fixture(noeud)
+        if taille(noeud) < (INSTRUCTIONS_MINIMUM_FIXTURE if court else INSTRUCTIONS_MINIMUM):
             continue
-        empreinte = "|".join(
-            [ast.dump(noeud.args), *map(ast.dump, noeud.decorator_list), empreinte_du_corps(noeud)]
-        )
-        trouvees[empreinte] = (noeud.name, str(noeud.lineno))
+        trouvees[empreinte_normalisee(noeud)] = (noeud.name, str(noeud.lineno))
     return trouvees
 
 
@@ -343,3 +383,35 @@ def test_l_empreinte_sait_REFUSER():
         ]
     )
     assert groupes == [frozenset({"test_a.py:cs", "test_b.py:cs"})], groupes
+
+
+def test_l_empreinte_voit_les_copies_RENOMMEES():
+    """Une fixture de deux instructions sous deux décorateurs et deux noms locaux, une
+    classe sous deux noms : des copies (#3440, #3441). Les fixtures DEMANDÉES par une
+    fixture (ses paramètres) la distinguent : pytest les injecte par leur nom."""
+    groupes = copies_entre_fichiers(
+        [
+            (
+                "test_a.py",
+                "@pytest.fixture()\ndef moteur():\n    with b() as m:\n        yield m\n",
+            ),
+            (
+                "test_b.py",
+                "@pytest.fixture\ndef moteur_x():\n    with b() as mo:\n        yield mo\n",
+            ),
+            (
+                "test_c.py",
+                "@pytest.fixture\ndef moteur(lots):\n    with b() as m:\n        yield m\n",
+            ),
+            (
+                "test_d.py",
+                "@pytest.fixture\ndef moteur(disque):\n    with b() as m:\n        yield m\n",
+            ),
+            ("test_e.py", "class _R:\n    def __init__(self, c):\n        self.c = c\n"),
+            ("test_f.py", "class _Rep:\n    def __init__(self, code):\n        self.c = code\n"),
+        ]
+    )
+    assert sorted(sorted(g) for g in groupes) == [
+        ["test_a.py:moteur", "test_b.py:moteur_x"],
+        ["test_e.py:_R", "test_f.py:_Rep"],
+    ], groupes

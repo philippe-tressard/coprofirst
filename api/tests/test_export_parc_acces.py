@@ -30,7 +30,7 @@ from __future__ import annotations
 import inspect
 
 import pytest
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
 from app.database import engine
 from app.models.core import Telecommande, Utilisateur, Vigik
@@ -41,7 +41,6 @@ from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, VIGIK
 @pytest.fixture()
 def parc_dessai():
     """Un porteur, un vigik, une télécommande — le minimum qui distingue."""
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         porteur = Utilisateur(
             email="parc@essai.test",

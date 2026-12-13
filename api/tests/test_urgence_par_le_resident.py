@@ -45,27 +45,19 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from sqlmodel import Session, SQLModel
+from sqlmodel import Session
 
 from app.database import engine
 from app.models.core import RoleUtilisateur, Ticket, Utilisateur
-from app.routers.tickets.commun import OPTIONS_RESERVEES_AU_CS, OPTIONS_TICKET, appliquer_options
+from app.routers.tickets.commun import OPTIONS_RESERVEES_AU_CS, appliquer_options
 from app.utils.categories_ticket import ticket_urgent
 from tests.aides_base import compte
 from tests.aides_purge import purger_ligne
-
-
-class _Corps:
-    """Le corps d'une requête, réduit aux options — `appliquer_options` ne lit que ça."""
-
-    def __init__(self, **options):
-        for cle in OPTIONS_TICKET:
-            setattr(self, cle, options.get(cle))
+from tests.aides_affaire import CorpsOptions
 
 
 @pytest.fixture()
 def ticket() -> Ticket:
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         auteur = compte(
             session,
@@ -98,7 +90,7 @@ def ticket() -> Ticket:
 
 def test_un_resident_peut_marquer_son_ticket_urgent(ticket):
     """Le cœur du sujet : c'est ce que la catégorie « Urgence » permettait."""
-    changees = appliquer_options(ticket, _Corps(urgente=True), est_cs=False)
+    changees = appliquer_options(ticket, CorpsOptions(urgente=True), est_cs=False)
 
     assert "urgente" in changees, (
         "Un résident doit pouvoir dire que son ticket presse. La catégorie "

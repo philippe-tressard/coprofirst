@@ -10,9 +10,10 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from app.models.copropriete import Lot, NatureLot, TypeLot
-from app.models.core import RoleUtilisateur, TypeLien, UserLot
+from app.models.copropriete import NatureLot
+from app.models.core import RoleUtilisateur
 from app.utils.libelles_lot import libelle_type_complet, libelle_type_lot, nom_du_lot
+from tests.aides_base import rattacher_un_lot
 from tests.aides_http import base_http, client_http
 
 
@@ -20,17 +21,7 @@ def _poser(moteur, ident: int) -> None:
     from sqlmodel import Session
 
     with Session(moteur) as s:
-        lot = Lot(
-            numero="15",
-            type=TypeLot.appartement,
-            nature=NatureLot.logement,
-            type_appartement="T3",
-            etage=2,
-        )
-        s.add(lot)
-        s.flush()
-        s.add(UserLot(user_id=ident, lot_id=lot.id, type_lien=TypeLien.propriétaire, actif=True))
-        s.commit()
+        rattacher_un_lot(s, ident, type_appartement="T3")
 
 
 def _mes_lots(langue: str) -> dict:

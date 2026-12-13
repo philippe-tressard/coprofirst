@@ -42,11 +42,8 @@ porte 404, et `status.HTTP_404_NOT_FOUND` (`_404_dans`, éprouvé par
 
 import ast
 from collections import Counter
-from pathlib import Path
 
 from tests.aides_sources import modules_app
-
-RACINE = Path(__file__).resolve().parents[1] / "app"
 
 #: Le module qui porte la question « existe-t-il ? ».
 SOURCE = "utils/recuperer.py"

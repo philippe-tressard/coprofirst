@@ -27,6 +27,7 @@ import ast
 import functools
 import pathlib
 import re
+from tests.aides_sources import modules_app
 
 _API = pathlib.Path(__file__).resolve().parents[1]
 _APP = _API / "app"
@@ -34,7 +35,7 @@ _RACINE = _API.parent
 
 #: Les fichiers dont les renvois se vérifient. La portée fait partie du contrôle.
 PORTEE = (
-    *sorted(_APP.glob("auth/*.py")),
+    *(m.chemin for m in modules_app("auth", minimum=10, recursif=False)),
     *sorted(_API.glob("tests/test_autorisation*.py")),
     *sorted(_API.glob("tests/test_appartenance*.py")),
     _API / "tests" / "test_moderateur_source_unique.py",

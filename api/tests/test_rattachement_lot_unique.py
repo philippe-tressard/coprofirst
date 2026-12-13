@@ -33,7 +33,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from sqlmodel import Session, SQLModel, select
+from sqlmodel import Session, select
 
 from app.database import engine
 from app.models.core import Batiment, Copropriete, Lot, UserLot
@@ -67,7 +67,6 @@ _SOURCE = "utils/auto_match_service.py"
 
 @pytest.fixture()
 def scene():
-    SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         copro = Copropriete(nom=f"T-{uuid.uuid4().hex[:6]}", adresse="1 rue Test")
         session.add(copro)

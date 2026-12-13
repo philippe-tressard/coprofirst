@@ -87,8 +87,6 @@ _DEPS_AUTORISATION = {
     "ecran_de_hall_coupe",
 }
 
-_VERBES = {"get", "post", "put", "patch", "delete"}
-
 # ─────────────────────────────────────────────────────────────────────────────
 #  Endpoints VOLONTAIREMENT publics. Chaque entrée doit rester justifiable en une
 #  phrase. Ajouter une ligne ici est une DÉCISION DE SÉCURITÉ : elle expose un

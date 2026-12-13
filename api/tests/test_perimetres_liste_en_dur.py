@@ -66,7 +66,7 @@ def test_les_regles_de_decision_ne_citent_aucun_code_de_perimetre():
     #  fragment — « la portée du contrôle fait partie du contrôle »
     #  (`standards/05` §9).
     surveilles = [
-        *sorted((RACINE_API / "app" / "utils" / "visibility").glob("*.py")),
+        *(m.chemin for m in modules_app("utils/visibility", minimum=4, recursif=False)),
         RACINE_API / "app" / "utils" / "destinataires.py",
     ]
     #  🔴 CAS ZÉRO — un chemin qui ne désigne plus rien rendrait ce test vert sans

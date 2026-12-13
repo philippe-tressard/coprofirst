@@ -14,7 +14,6 @@ import json
 from datetime import timedelta
 from types import SimpleNamespace
 
-import pytest
 from sqlmodel import Session
 
 from app.models.core import RoleUtilisateur
@@ -22,8 +21,9 @@ from app.models.tickets import Ticket, TicketEvolution
 from app.utils import horloge
 from app.utils.suivi_affaires import resumes as module_resumes
 from app.utils.suivi_affaires.releve import evolution
-from tests.aides_http import base_http, client_http
+from tests.aides_http import client_http
 from tests.aides_suivi import affaire_ouverte
+from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
 def test_evolution_regle_pure():
@@ -33,12 +33,6 @@ def test_evolution_regle_pure():
     assert evolution(maintenant, None) == (False, None)
     assert evolution(maintenant, (avant, "commentaire")) == (False, None)
     assert evolution(maintenant, (apres, "etat")) == (True, "etat")
-
-
-@pytest.fixture(name="moteur")
-def moteur_fixture():
-    with base_http() as moteur:
-        yield moteur
 
 
 def _resume_il_y_a(moteur, tid: int, *, heures: int) -> None:

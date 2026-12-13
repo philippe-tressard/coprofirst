@@ -25,19 +25,13 @@ from app.auth import deps
 from app.auth.jetons_appareil import PORTEES, route_ouverte
 from app.main import app
 from tests.aides_appareils import jeton_de_montre, jeton_de_tv
-from tests.aides_http import base_http
 from tests.aides_sources import chemin_concret, operations_montees, resout
+from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
 
 #: Le cas zéro du balayage — un ordre de grandeur, pas une valeur figée.
 MINIMUM_OPERATIONS = 300
 #: Ce qui dit « refusé » au porteur d'un jeton.
 REFUS = (401, 403)
-
-
-@pytest.fixture()
-def moteur(batiments):
-    with base_http() as m:
-        yield m
 
 
 #: L'émission réelle de chaque portée.
