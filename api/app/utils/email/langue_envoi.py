@@ -29,6 +29,8 @@ Un appelant compose son contexte avant que la langue soit connue. Une valeur qui
 différemment selon la langue — une date en toutes lettres, un libellé — s'y place par
 `selon_langue(fonction, *args)` : elle se calcule au rendu, dans la langue servie
 (`resoudre`). En français, la valeur est celle d'aujourd'hui, à l'octet.
+🔒 `tests/test_contexte_courriel_langue.py` refuse un libellé (`libelle…`, `…label…`) posé
+hors `selon_langue` dans un contexte de courriel ; la dette s'y déclare, sous plafond (#3322).
 """
 
 from __future__ import annotations
