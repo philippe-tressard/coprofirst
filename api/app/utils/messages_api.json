@@ -1484,6 +1484,14 @@
     "la_version_anglaise_doit_compter_autant_de_rubriques": {
       "fr": "La version anglaise doit compter autant de rubriques que la française",
       "en": "The English version must have as many sections as the French one"
+    },
+    "l_affaire_est_restee_etat_une_suite_plus_recente": {
+      "fr": "L'affaire est restée « {etat} » : une Suite plus récente a changé son état depuis.",
+      "en": "The case stayed “{etat}”: a more recent follow-up has changed its status since."
+    },
+    "l_affaire_est_restee_etat_son_etat_corrige": {
+      "fr": "L'affaire est restée « {etat} » : son état a été corrigé depuis, hors de l'Historique.",
+      "en": "The case stayed “{etat}”: its status has since been corrected outside the History."
     }
   },
   "textes": {
@@ -1651,7 +1659,26 @@
     "urgent": "urgent",
     "📌 Épinglé": "📌 Pinned",
     "🔴 Urgent": "🔴 Urgent",
-    "🔒 Confidentiel": "🔒 Confidential"
+    "🔒 Confidentiel": "🔒 Confidential",
+    "AG": "General meeting",
+    "Ascenseur, chauffage, éclairage, fuite, porte — à réparer": "Lift, heating, lighting, leak, door — to be repaired",
+    "Bruit, odeurs, stationnement…": "Noise, smells, parking…",
+    "CS": "Co-owners' council",
+    "CS (en cours)": "Co-owners' council (in progress)",
+    "Diagnostic, sondage, devis, chantier suivi par le conseil": "Property report, poll, quote, works followed by the co-owners' council",
+    "Dégât constaté : eau, incendie, vandalisme…": "Damage found: water, fire, vandalism…",
+    "Information — suivi optionnel": "Information — optional follow-up",
+    "Information, procédure…": "Information, procedure…",
+    "Interphone, boîte aux lettres, emménagement": "Intercom, letterbox, moving in",
+    "Pb technique sur le site": "Technical problem on the site",
+    "Prestataire (en cours)": "Contractor (in progress)",
+    "Syndic (en cours)": "Managing agent (in progress)",
+    "Terminé": "Done",
+    "Visite ou maintenance d’un prestataire, récurrente ou non": "Visit or maintenance by a contractor, recurring or not",
+    "Élagage, haies, arrosage, allées…": "Pruning, hedges, watering, paths…",
+    "Sur place": "In person",
+    "Visioconférence": "Video call",
+    "Sur place et à distance": "Hybrid"
   },
   "notifications": {
     "a_traiter_sous_delai_traitement_jours_jours_au_plus": {

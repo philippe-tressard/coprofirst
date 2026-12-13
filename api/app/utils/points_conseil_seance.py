@@ -36,6 +36,7 @@ from app.models.tickets import CategorieTicket, Ticket, TicketEvolution
 from app.utils import horloge
 from app.utils.categories_ticket import libelle_categorie
 from app.utils.dates_fr import date_longue, datetime_longue
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.perimetres import perimetre_cible_json
 from app.utils.points_conseil import (
     ajouter_affaire_initiale,
@@ -144,6 +145,6 @@ def annuler_annexe_vide(session: Session, point: PointConseil, par: Optional[Uti
     return True
 
 
-def categories_seance() -> list[tuple[str, str]]:
-    """Les catégories proposées, avec leur libellé — la seule liste de l'écran."""
-    return [(c, libelle_categorie(c)) for c in CATEGORIES_SEANCE]
+def categories_seance(langue: str = LANGUE_PAR_DEFAUT) -> list[tuple[str, str]]:
+    """Les catégories proposées, avec leur libellé dans la langue — la seule liste de l'écran."""
+    return [(c, libelle_categorie(c, langue)) for c in CATEGORIES_SEANCE]

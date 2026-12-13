@@ -22,6 +22,10 @@ et sa concordance avec le front est tenue par un test.
 - colonnes du Kanban : `kanban_tickets.COLONNES_KANBAN` — 🔒 `test_kanban_tickets.py` ;
 - natures : `nature_affaire.LIBELLES_NATURE` — 🔒 `test_categories_ticket_concordance.py`.
 
+Chaque libellé se sert dans la langue de la requête (#3392), par la fonction de son module
+(`libelle_categorie`, `libelle_etat`, `colonnes_kanban`, `libelle_nature`) ; aucune table
+n'est lue en direct (🔒 `test_langue_explicite.py`). Les codes ne se traduisent jamais.
+
 Lecture authentifiée : la grille dépend du compte, et rien ici n'est public.
 """
 
@@ -29,7 +33,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
 from app.auth.deps import get_current_user
@@ -39,10 +43,12 @@ from app.models.tickets import STATUTS_TICKET_SANS_CYCLE
 from app.utils.carnet_entretien import est_du_bati
 from app.utils.etat_affaire import affaire_close
 from app.utils.categories_ticket import CATEGORIES_EN_TETE, GRILLE_CATEGORIES, libelle_categorie
-from app.utils.kanban_tickets import COLONNES_KANBAN, colonne_du_ticket
-from app.utils.nature_affaire import LIBELLES_NATURE, categorie_reservee
+from app.utils.etat_affaire import STATUT_LABELS, libelle_etat
+from app.utils.kanban_tickets import colonne_du_ticket, colonnes_kanban
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
+from app.utils.messages_api import texte
+from app.utils.nature_affaire import LIBELLES_NATURE, categorie_reservee, libelle_nature
 from app.utils.saisie_affaire import sections_essentielles
-from .commun import STATUT_LABELS
 
 router = APIRouter()
 
@@ -101,15 +107,16 @@ def _proposable(code: str) -> bool:
     return code in {s.value for s in StatutTicket} and code not in STATUTS_TICKET_SANS_CYCLE
 
 
-def referentiels_pour(user: Utilisateur) -> ReferentielsAffaires:
-    """Les tables, pour ce compte. PURE au sens de la base : rien n'est lu."""
+def referentiels_pour(user: Utilisateur, langue: str = LANGUE_PAR_DEFAUT) -> ReferentielsAffaires:
+    """Les tables, pour ce compte, leurs libellés dans la langue (#3392). PURE au sens de
+    la base : rien n'est lu. Les CODES ne se traduisent jamais : c'est la clé des clients."""
     return ReferentielsAffaires(
         categories=[
             CategorieServie(
                 code=code,
-                libelle=libelle_categorie(code),
+                libelle=libelle_categorie(code, langue),
                 emoji=emoji,
-                description=description,
+                description=texte(description, langue),
                 carnet=est_du_bati(code),
                 reservee=categorie_reservee(code),
                 permise=categorie_permise(code, user),
@@ -121,24 +128,26 @@ def referentiels_pour(user: Utilisateur) -> ReferentielsAffaires:
         statuts=[
             StatutServi(
                 code=code,
-                libelle=libelle,
+                libelle=libelle_etat(code, langue),
                 clos=affaire_close(code),
                 colonne_kanban=colonne_du_ticket(code),
                 proposable=_proposable(code),
             )
-            for code, libelle in STATUT_LABELS.items()
+            for code in STATUT_LABELS
         ],
         colonnes_kanban=[
             ColonneKanbanServie(code=code, libelle=libelle, libelle_court=court)
-            for code, libelle, court in COLONNES_KANBAN
+            for code, libelle, court in colonnes_kanban(langue)
         ],
         natures=[
-            NatureServie(code=code, libelle=libelle) for code, libelle in LIBELLES_NATURE.items()
+            NatureServie(code=code, libelle=libelle_nature(code, langue))
+            for code in LIBELLES_NATURE
         ],
     )
 
 
 @router.get("/referentiels", response_model=ReferentielsAffaires)
-def referentiels(user: Utilisateur = Depends(get_current_user)):
-    """Catégories (grille, carnet, réserve, permises à ce compte), états, colonnes, natures."""
-    return referentiels_pour(user)
+def referentiels(request: Request, user: Utilisateur = Depends(get_current_user)):
+    """Catégories (grille, carnet, réserve, permises à ce compte), états, colonnes, natures,
+    dans la langue de la requête."""
+    return referentiels_pour(user, langue_de_la_requete(request))
