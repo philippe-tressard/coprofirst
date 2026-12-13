@@ -24,6 +24,7 @@ from fastapi import BackgroundTasks
 from sqlmodel import Session
 
 from app.models.core import Utilisateur
+from app.utils.email.langue_envoi import selon_langue
 from app.utils.etages import divergence_etage, etage_label
 from app.utils.liens import adresse_du_site, nom_site
 from app.utils.lots_rattaches import lots_de
@@ -63,8 +64,8 @@ def alerter_divergence_etage(
                 #  Les libellés sont calculés ICI : un modèle Jinja n'a pas à
                 #  porter « RDC » ni « SS 1 », et le faire en gabarit rouvrirait
                 #  la septième écriture de `etage_label`.
-                "saisi": etage_label(saisi),
-                "lot": etage_label(lot),
+                "saisi": selon_langue(etage_label, saisi),
+                "lot": selon_langue(etage_label, lot),
             },
             "residence": {"nom": nom_site(cfg.get("site_nom"))},
             "app": {"url": adresse_du_site()},

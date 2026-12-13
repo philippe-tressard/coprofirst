@@ -24,6 +24,7 @@ from app.models.core import Lot, TypeLien, UserLot
 from app.utils.alerte_etage import alerter_divergence_etage
 from app.utils.lots_rattaches import lots_de
 from app.utils.email import send_email
+from app.utils.email.langue_envoi import resoudre
 from tests.aides_base import compte
 from tests.aides_reglages import poser_reglages
 
@@ -102,7 +103,8 @@ def test_une_saisie_qui_contredit_le_lot_alerte_le_gestionnaire(session, residen
     assert tache.func is send_email
     assert tache.kwargs["code"] == "etage_divergent"
     assert tache.kwargs["to"] == GESTIONNAIRE
-    contexte = tache.kwargs["context"]
+    #  Le contexte tel que le courriel français le rend (`selon_langue`, #3322).
+    contexte = resoudre(tache.kwargs["context"], "fr")
     #  Les libellés sont calculés ICI : le gabarit ne porte ni « RDC » ni « 3ème ».
     assert contexte["etage"] == {"saisi": "1er", "lot": "3ème"}
     assert contexte["residence"]["nom"] == "Résidence Exemple"
@@ -116,7 +118,8 @@ def test_le_rez_de_chaussee_se_dit_rdc(session, resident):
 
     [tache] = _alerter(session, resident, 2)
 
-    assert tache.kwargs["context"]["etage"] == {"saisi": "2ème", "lot": "RDC"}
+    assert resoudre(tache.kwargs["context"], "fr")["etage"] == {"saisi": "2ème", "lot": "RDC"}
+    assert resoudre(tache.kwargs["context"], "en")["etage"]["lot"] != "RDC"
 
 
 # ── Les silences ────────────────────────────────────────────────────────────
