@@ -19,7 +19,7 @@ from app.utils import horloge
 from typing import List
 
 from fastapi import APIRouter, Depends
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.auth.deps import require_proprietaire
 from app.database import get_session
@@ -32,6 +32,7 @@ from app.models.core import (
 from .commun import ObjetCreate, ObjetOut, ObjetUpdate, RetourObjet
 from app.auth.appartenance import exiger_bail_du_bailleur
 from app.utils.recuperer import ou_404
+from app.utils.acces_bail import objets_remis
 
 router = APIRouter()
 
@@ -45,7 +46,7 @@ def list_objets(
     session: Session = Depends(get_session),
 ):
     exiger_bail_du_bailleur(session, bail_id, user)
-    objets = session.exec(select(RemiseObjet).where(RemiseObjet.bail_id == bail_id)).all()
+    objets = objets_remis(session, bail_id)
     return objets
 
 

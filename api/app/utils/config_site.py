@@ -44,8 +44,15 @@ def config_site(session: Session, *cles: str) -> dict:
     main. Une seule écriture ici. La palette (#2379) colore les mêmes supports —
     courriels et affiches — que le nom signe.
     """
-    voulues = {"site_nom", CLE_PALETTE} | set(cles)
-    lignes = session.exec(select(ConfigSite).where(ConfigSite.cle.in_(voulues))).all()
+    return lire_cles(session, {"site_nom", CLE_PALETTE} | set(cles))
+
+
+def lire_cles(session: Session, cles) -> dict[str, str]:
+    """Les valeurs de ces clés de `ConfigSite` — une clé absente n'y figure pas (#3432).
+
+    Recopiée par la boîte des réponses, l'envoi SMTP et WhatsApp avant le 13/12/2026.
+    """
+    lignes = session.exec(select(ConfigSite).where(ConfigSite.cle.in_(set(cles)))).all()
     return {r.cle: r.valeur for r in lignes}
 
 
@@ -69,4 +76,4 @@ def contexte_site(cfg: dict) -> dict:
     }
 
 
-__all__ = ["config_site", "contexte_site", "ecrire_cle"]
+__all__ = ["config_site", "contexte_site", "ecrire_cle", "lire_cles"]

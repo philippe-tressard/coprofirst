@@ -99,20 +99,6 @@ def proprietaire(session: Session, objet) -> tuple[Optional[str], Optional[str]]
     return None, None
 
 
-def email_auteur(session: Session, auteur_id: Optional[int]) -> Optional[str]:
-    """L'adresse de l'auteur d'un objet, ou `None` s'il n'en a pas d'utilisable.
-
-    Un auteur supprimé, désactivé ou sans adresse ne fait pas échouer l'envoi :
-    la copie est simplement impossible, et l'envoi principal doit avoir lieu.
-    """
-    if not auteur_id:
-        return None
-    auteur = session.get(Utilisateur, auteur_id)
-    if not auteur or not auteur.email:
-        return None
-    return auteur.email
-
-
 def copie_demandee(
     session: Session,
     objet,
@@ -207,7 +193,7 @@ def adresse_copie(session: Session, objet, redacteur: Utilisateur) -> Optional[s
     évolution, c'est l'auteur déjà enregistré. Les deux cas sont réels et le
     second est celui qui compte : c'est là que les deux personnes diffèrent.
 
-    🔴 Ne pas remplacer par `email_auteur` seul : l'aperçu d'une création
+    🔴 Ne pas remplacer par la seule adresse de l'auteur enregistré : l'aperçu d'une création
     n'annoncerait alors aucune copie, et montrerait moins que ce qui part —
     exactement ce qu'on reproche à un envoi implicite.
     """

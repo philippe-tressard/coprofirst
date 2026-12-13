@@ -36,7 +36,6 @@ from app.models.core import (
     Lot,
     StatutBail,
     StatutUtilisateur,
-    UserLot,
     Utilisateur,
 )
 from app.utils.rapprochement_noms import _matches_user, _user_keys
@@ -45,6 +44,8 @@ from app.utils.destinataires import site_manager_user_id
 from app.utils.journal_securite import journaliser_securite
 from app.utils.noms import nom_affiche
 from app.utils.valeurs import valeur
+from app.utils.lots_rattaches import liens_actifs_de
+from app.utils.comptes import comptes_ouverts
 
 #: Qui peut louer un lot : un copropriétaire, résident ou non.
 STATUTS_BAILLEUR = frozenset(
@@ -56,11 +57,9 @@ STATUTS_BAILLEUR = frozenset(
 
 
 def deja_rattache(user: Utilisateur, session: Session) -> bool:
-    lien = session.exec(
-        select(UserLot).where(UserLot.user_id == user.id, UserLot.actif == True)  # noqa: E712
-    ).first()
+    liens = liens_actifs_de(session, user.id)
     bail = session.exec(select(LocationBail).where(LocationBail.locataire_id == user.id)).first()
-    return lien is not None or bail is not None
+    return bool(liens) or bail is not None
 
 
 def prevenir_gestionnaire(session: Session, titre: str, corps: str) -> None:
@@ -88,7 +87,7 @@ def bailleur_designe(user: Utilisateur, session: Session) -> Utilisateur | None:
         return None
     candidats = [
         b
-        for b in session.exec(select(Utilisateur).where(Utilisateur.actif == True)).all()  # noqa: E712
+        for b in comptes_ouverts(session)
         if b.id != user.id
         and valeur(b.statut) in STATUTS_BAILLEUR
         and _matches_user(user.nom_proprietaire, _user_keys(b.nom or "", b.prenom or ""))
@@ -121,12 +120,7 @@ def rattacher_au_bailleur(user: Utilisateur, session: Session) -> int:
     else:
         logements = [
             ul.lot_id
-            for ul in session.exec(
-                select(UserLot).where(
-                    UserLot.user_id == bailleur.id,
-                    UserLot.actif == True,  # noqa: E712
-                )
-            ).all()
+            for ul in liens_actifs_de(session, bailleur.id)
             if (lot := session.get(Lot, ul.lot_id)) is not None
             and valeur(lot.type) == TypeLot.appartement.value
         ]

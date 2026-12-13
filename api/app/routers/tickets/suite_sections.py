@@ -25,13 +25,13 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Optional
 
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.auth.deps import est_moderateur
 from app.models.core import STATUTS_TICKET_CLOS, Ticket, TicketEvolution, Utilisateur
 from app.utils import horloge
 from app.utils.etat_affaire import libelle_etat
-from app.utils.evolutions import exiger_saisie_valide
+from app.utils.evolutions import exiger_saisie_valide, fil_de
 from app.utils.intervenant import appliquer_intervenant
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.messages_api import formuler
@@ -183,11 +183,7 @@ def corriger_suivi(
     exiger_saisie_valide(body.type, body.nouveau_statut)
     if body.type == "etat":
         suivi_actualite.refuser_etat(ticket, body.nouveau_statut, est_cs=est_moderateur(user))
-    fil = session.exec(
-        select(TicketEvolution)
-        .where(TicketEvolution.ticket_id == ticket.id)
-        .order_by(TicketEvolution.cree_le)
-    ).all()
+    fil = fil_de(session, ticket.id)
     statut_affaire = suivi_actualite.etat_de_la_suite(ticket)
     demande = valeur(body.nouveau_statut) if body.nouveau_statut else None
     avant = statuts_avant(fil, statut_affaire).get(evol.id, statut_affaire)

@@ -36,7 +36,7 @@ from fastapi import BackgroundTasks
 from sqlmodel import Session, select
 
 from app.models.annonce_hall import AnnonceHall
-from app.models.core import Ticket, TicketEvolution, Utilisateur
+from app.models.core import Ticket, Utilisateur
 from app.utils.recuperer import ou_rien
 from app.models.documents import Document
 from app.utils.config_site import config_site
@@ -49,6 +49,7 @@ from app.utils.perimetres import a_portee_globale, batiments_cibles, parse_json_
 from app.utils.photos import parse_photos, premiere_photo
 from app.utils.stockage import stockage
 from app.utils.visibility import hors_du_hall, reservee_au_conseil
+from app.utils.evolutions import fil_de
 
 from .suite_groupe import message_suite
 
@@ -99,14 +100,7 @@ def _historique(session: Session, ticket: Ticket, *, sauf_derniere: bool) -> lis
     Écrit une fois : l'ancien module l'écrivait deux fois, pour le syndic et
     pour l'adresse externe.
     """
-    evols = [
-        e
-        for e in session.exec(
-            select(TicketEvolution)
-            .where(TicketEvolution.ticket_id == ticket.id)
-            .order_by(TicketEvolution.cree_le)
-        ).all()
-    ]
+    evols = fil_de(session, ticket.id)
     if sauf_derniere and evols:
         evols = evols[:-1]
     lignes = []

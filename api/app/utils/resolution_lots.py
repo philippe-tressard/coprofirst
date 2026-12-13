@@ -44,6 +44,7 @@ from app.utils import horloge
 from sqlmodel import Session, select
 
 from app.utils.import_xlsx import etage_de_lot, type_de_lot
+from app.utils.lots_rattaches import lien_compte_lot
 
 #: Les liens qui donnent droit à une résolution automatique.
 #:
@@ -130,9 +131,7 @@ def _poser_liens(session: Session, imp, lot, occupants: list[dict]) -> None:
         type_lien = occupant.get("type_lien", "propriétaire")
         if not uid or type_lien not in TYPES_COPROPRIETAIRES:
             continue
-        existant = session.exec(
-            select(UserLot).where(UserLot.user_id == uid, UserLot.lot_id == lot.id)
-        ).first()
+        existant = lien_compte_lot(session, uid, lot.id)
         compte = session.get(Utilisateur, uid)
         if not compte:
             continue

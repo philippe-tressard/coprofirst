@@ -57,6 +57,7 @@ function lot(champs: Partial<MonLot>): MonLot {
 		libelle_nature: 'Logement',
 		nom_du_lot: 'Logement 901',
 		etage_libelle: '1er',
+		etage_libelle_complet: '1er étage',
 		...champs,
 	};
 }
@@ -102,6 +103,8 @@ const PLACE = lot({
 			somme: 10000,
 			description: null,
 			note: null,
+			appelee: true,
+			libelle_syndic: null,
 		},
 	],
 	explication: PHRASE,

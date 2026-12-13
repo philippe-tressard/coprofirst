@@ -22,7 +22,11 @@ import { attendreHydratation, expect, test } from './aides';
 
 type Temoin = { overflow: string; fermees: string[] };
 /** Le témoin que `beforeEach` pose sur `window`. */
-type Couches = { poser: (nom: string) => void; fermees: string[] };
+type Couches = {
+	poser: (nom: string) => void;
+	retraits: Record<string, () => void>;
+	fermees: string[];
+};
 
 test.describe('Les couches superposées', () => {
 	test.beforeEach(async ({ page }) => {

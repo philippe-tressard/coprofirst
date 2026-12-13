@@ -1700,6 +1700,102 @@
     "signataires_delegues_paire": {
       "fr": "Signataires délégués — {paire}.",
       "en": "Delegated signers — {paire}."
+    },
+    "llm_aucun_modele_pour_usage": {
+      "fr": "Aucun modèle n'est indiqué pour « {libelle} ».",
+      "en": "No model is set for “{libelle}”."
+    },
+    "llm_aucun_modele": {
+      "fr": "Aucun modèle n'est indiqué.",
+      "en": "No model is set."
+    },
+    "llm_grille_indisponible": {
+      "fr": "Grille de {libelle} indisponible : {exc}",
+      "en": "{libelle} price list unavailable: {exc}"
+    },
+    "llm_usage_desactive": {
+      "fr": "L'usage « {libelle} » est désactivé dans l'administration.",
+      "en": "The use “{libelle}” is switched off in the administration."
+    },
+    "llm_grille_sans_tarif": {
+      "fr": "La grille de {libelle} ne donne pas le tarif de « {modele} » : saisissez-le à la main.",
+      "en": "The {libelle} price list does not give the price of “{modele}”: enter it by hand."
+    },
+    "llm_fournisseur_repondu_reglage": {
+      "fr": "Le fournisseur a répondu {status_code} — réglage refusé : « {param} ».",
+      "en": "The provider answered {status_code} — setting refused: “{param}”."
+    },
+    "llm_fournisseur_repondu": {
+      "fr": "Le fournisseur a répondu {status_code}.",
+      "en": "The provider answered {status_code}."
+    },
+    "llm_modele_introuvable": {
+      "fr": "Modèle « {modele} » introuvable chez {libelle}.",
+      "en": "Model “{modele}” not found at {libelle}."
+    },
+    "llm_pas_de_reponse_apres": {
+      "fr": "Pas de réponse après {delai_s} s.",
+      "en": "No response after {delai_s} s."
+    },
+    "llm_adresse_point_acces": {
+      "fr": "{libelle} exige l'adresse de votre point d'accès.",
+      "en": "{libelle} requires the address of your endpoint."
+    },
+    "llm_aucune_affaire_nouvelle": {
+      "fr": "Aucune affaire nouvelle ni qui ait évolué depuis son résumé.",
+      "en": "No case is new or has changed since its summary."
+    },
+    "llm_aucune_cle": {
+      "fr": "Aucune clé d'API n'est enregistrée.",
+      "en": "No API key is saved."
+    },
+    "llm_cle_refusee": {
+      "fr": "Clé d'API refusée par le fournisseur.",
+      "en": "API key refused by the provider."
+    },
+    "llm_enregistrez_un_modele": {
+      "fr": "Enregistrez d'abord un modèle pour cet usage : c'est son tarif qui est cherché.",
+      "en": "Save a model for this use first: its price is what is looked up."
+    },
+    "llm_assistant_desactive": {
+      "fr": "L'assistant est désactivé dans l'administration.",
+      "en": "The assistant is switched off in the administration."
+    },
+    "llm_tableau_non_rendu": {
+      "fr": "L'assistant n'a pas rendu le tableau attendu — réessayez, ou importez un fichier.",
+      "en": "The assistant did not return the expected table — try again, or import a file."
+    },
+    "llm_reponse_sans_contenu": {
+      "fr": "Le modèle a répondu sans contenu.",
+      "en": "The model answered with no content."
+    },
+    "llm_modele_affiche_non_enregistre": {
+      "fr": "Le modèle affiché n'est pas celui qui est enregistré : cliquez sur « Enregistrer », puis relancez ✨.",
+      "en": "The model shown is not the one saved: click “Save”, then run ✨ again."
+    },
+    "llm_format_inattendu": {
+      "fr": "Le modèle n'a pas répondu dans le format attendu — réessayez.",
+      "en": "The model did not answer in the expected format — try again."
+    },
+    "llm_service_injoignable": {
+      "fr": "Le service n'a pas pu être joint.",
+      "en": "The service could not be reached."
+    },
+    "llm_quota_atteint": {
+      "fr": "Quota atteint chez le fournisseur — réessayez plus tard.",
+      "en": "Quota reached at the provider — try again later."
+    },
+    "llm_rien_a_retravailler": {
+      "fr": "Rien à retravailler : le titre et la description sont vides.",
+      "en": "Nothing to rework: the title and the description are empty."
+    },
+    "llm_reponse_illisible": {
+      "fr": "Réponse du modèle illisible — format inattendu.",
+      "en": "Unreadable answer from the model — unexpected format."
+    },
+    "llm_plafond_jetons_trop_bas": {
+      "fr": "Le plafond de jetons est trop bas pour ce modèle — augmentez « Longueur maximale de la réponse ».",
+      "en": "The token ceiling is too low for this model — raise “Maximum answer length”."
     }
   },
   "textes": {

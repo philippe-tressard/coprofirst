@@ -27,7 +27,7 @@ from app.models.core import Utilisateur
 from app.utils.email.langue_envoi import selon_langue
 from app.utils.etages import divergence_etage, etage_label
 from app.utils.liens import adresse_du_site, nom_site
-from app.utils.lots_rattaches import lots_de
+from app.utils.lots_rattaches import lots_du_compte
 from app.utils.noms import contexte_personne
 
 
@@ -43,7 +43,7 @@ def alerter_divergence_etage(
     sans destinataire n'est pas une alerte, c'est une ligne d'erreur dans un
     journal que personne ne lit (`standards/04` §7).
     """
-    ecart = divergence_etage(etage_saisi, lots_de(session, user))
+    ecart = divergence_etage(etage_saisi, lots_du_compte(session, user.id))
     if ecart is None:
         return
 
