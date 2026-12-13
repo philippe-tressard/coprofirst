@@ -305,7 +305,8 @@ Les formats de date et de montant sont **centralisés**. Une page qui redéfinit
 
 | Helper | Entrée → sortie |
 |---|---|
-| `fmtDate(d)` | `'2026-07-25'` → `25/07/2026` |
+| `fmtDate(d)` | `'2026-07-25'` → `25 juil. 2026` |
+| `fmtDateShort(d)` | `'2026-07-25'` → `25/07/2026` |
 | `fmtDatetime(d)` | horodatage → date + heure de Paris |
 | `fmtMontant(v)` | `1234` → `1 234 €` · `1234.5` → `1 234,50 €` · `null` → `—` |
 | `fmtNombre(v)` | `27054` → `27 054` · `3864.9` → `3 864,9` — **tout** nombre reçu de l'API (#2358) |
@@ -326,7 +327,9 @@ seul (sérialisation UTC d'un payload d'API) et `toLocaleString()` sur un **nomb
 ce n'est pas une date.
 
 Un alias local qui délègue au helper partagé (`const formatDate = fmtDatetimeShort`)
-est une indirection inutile : appeler directement le helper.
+est une indirection inutile : appeler directement le helper. L'alias d'import
+(`fmtDateShort as fmtDate`) est refusé par `npm run lint:dates` (`aliasDe`,
+`check-dates.mjs`, #3456) : un nom d'emprunt faisait lire un autre rendu.
 
 🔴 **Et il n'y a plus d'exception.** Cette section en déclarait une — le rendu
 d'une description mixte texte/HTML, « le seul helper qui reste légitimement

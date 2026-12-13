@@ -15,7 +15,7 @@
 	import DetailReglementLot from '#lib/components/DetailReglementLot.svelte';
 	import TableauCharges from '#lib/components/TableauCharges.svelte';
 	import { designationDuLot } from '#lib/charges-lots.ts';
-	import { fmtDateShort as fmt } from '#lib/date.ts';
+	import { fmtDateShort } from '#lib/date.ts';
 	import { fmtNombre } from '#lib/utils.ts';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -121,8 +121,10 @@
 							<span class="lbc-lot-badge">{lot.batiment_nom ?? '—'} / {lot.numero}</span>
 							<span class="badge badge-gray type-lot">{lot.libelle_type_complet}</span>
 							<span class="text-muted-sm">
-								{$t('Depuis le {date}', { date: fmt(bail.date_entree) })}{bail.date_sortie_prevue
-									? ` · ${$t('Sortie prévue {date}', { date: fmt(bail.date_sortie_prevue) })}`
+								{$t('Depuis le {date}', {
+									date: fmtDateShort(bail.date_entree),
+								})}{bail.date_sortie_prevue
+									? ` · ${$t('Sortie prévue {date}', { date: fmtDateShort(bail.date_sortie_prevue) })}`
 									: ''}
 							</span>
 						</div>

@@ -18,7 +18,7 @@
 	import TableauCharges from '#lib/components/TableauCharges.svelte';
 	import QuestionsLocation from '#lib/components/QuestionsLocation.svelte';
 	import type { BailLocataire, MonLot } from '#lib/api/index.ts';
-	import { fmtDateShort as fmt } from '#lib/date.ts';
+	import { fmtDateShort } from '#lib/date.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	/** Le bail du locataire (`bailleur.monBail()`), ou `null` s'il n'en a pas. */
@@ -61,10 +61,10 @@
 			</svelte:fragment>
 			<svelte:fragment slot="apres">
 				<dt>{$t('Entrée')}</dt>
-				<dd>{fmt(bail.date_entree)}</dd>
+				<dd>{fmtDateShort(bail.date_entree)}</dd>
 				{#if bail.date_sortie_prevue}
 					<dt>{$t('Sortie prévue')}</dt>
-					<dd>{fmt(bail.date_sortie_prevue)}</dd>
+					<dd>{fmtDateShort(bail.date_sortie_prevue)}</dd>
 				{/if}
 			</svelte:fragment>
 		</CaracteristiquesLot>

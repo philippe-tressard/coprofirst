@@ -10,7 +10,7 @@
 	import { admin as adminApi, type DemandeProfil } from '#lib/api/index.ts';
 	import { libelleStatutAbrege } from '#lib/roles.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
-	import { fmtDatetimeShort as fmt } from '#lib/date.ts';
+	import { fmtDatetimeShort } from '#lib/date.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import AccepterRefuser from '#lib/components/AccepterRefuser.svelte';
 	import { t } from '#lib/i18n/index.ts';
@@ -81,7 +81,7 @@
 						{/if}
 					</td>
 					<td class="motif-demande">{d.motif ?? '—'}</td>
-					<td class="text-muted-md">{fmt(d.cree_le)}</td>
+					<td class="text-muted-md">{fmtDatetimeShort(d.cree_le)}</td>
 					<td>
 						<div class="action-row">
 							<AccepterRefuser

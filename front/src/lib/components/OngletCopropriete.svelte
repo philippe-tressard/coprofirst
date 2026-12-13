@@ -22,7 +22,7 @@
 		chargeIdentite,
 		identiteDepuis,
 	} from '#lib/components/ChampsIdentiteCopropriete.svelte';
-	import { fmtDateShort as fmtDate } from '#lib/date.ts';
+	import { fmtDateShort } from '#lib/date.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { REGLE_PAR_L_EXPLOITANT } from '#lib/portee.ts';
 	import { estAbsent, messageErreur } from '#lib/erreurs.ts';
@@ -167,11 +167,11 @@
 					[$t('Téléphone'), fiche.assurance_telephone],
 					[$t('Courriel'), fiche.assurance_email],
 					[$t('N° de police'), fiche.assurance_numero_police],
-					[$t('Début'), fiche.assurance_debut ? fmtDate(fiche.assurance_debut) : null],
+					[$t('Début'), fiche.assurance_debut ? fmtDateShort(fiche.assurance_debut) : null],
 					[
 						$t('Échéance'),
 						fiche.assurance_echeance
-							? fmtDate(fiche.assurance_echeance) +
+							? fmtDateShort(fiche.assurance_echeance) +
 								(fiche.assurance_reconduit ? ` (${$t('reconduit tacitement')})` : '')
 							: null,
 					],
@@ -217,12 +217,12 @@
 					[$t('Téléphone'), fiche.syndic_telephone],
 					[$t('Courriel'), fiche.syndic_email],
 					[$t('N° de mandat'), fiche.syndic_numero_mandat],
-					[$t('Début'), fiche.syndic_debut ? fmtDate(fiche.syndic_debut) : null],
+					[$t('Début'), fiche.syndic_debut ? fmtDateShort(fiche.syndic_debut) : null],
 					//  Un mandat ne se reconduit pas : échu, il appelle une AG (#628).
 					[
 						$t('Mandat'),
 						fiche.syndic_echeance
-							? fmtDate(fiche.syndic_echeance) +
+							? fmtDateShort(fiche.syndic_echeance) +
 								(fiche.syndic_echu ? ` — ${$t('ÉCHU, à renouveler en AG')}` : '')
 							: null,
 					],
