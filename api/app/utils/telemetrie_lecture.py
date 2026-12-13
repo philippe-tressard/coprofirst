@@ -33,6 +33,8 @@ from app.models.core import (
     Utilisateur,
 )
 from app.utils import horloge
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.messages_api import texte
 from app.utils.adoption import Fenetre, adoption
 from app.utils.arrivees_notification import synthese_arrivees
 from app.utils.echeance_contrat import ajouter_mois
@@ -54,6 +56,8 @@ class Lecture:
     gestionnaire_id: Optional[int]
     now_paris: datetime
     paris_offset: int
+    #: La langue du lecteur : les libellés servis s'y disent (#3392).
+    langue: str = LANGUE_PAR_DEFAUT
 
     @property
     def paris_offset_str(self) -> str:
@@ -104,12 +108,16 @@ def _depuis_detail(scope: str):
 def _fenetre_adoption(lecture: Lecture) -> Optional[Fenetre]:
     """Ce que « Qui vient » couvre pour cette portée ; `None` : la portée ne sait pas."""
     if lecture.scope == "jour":
-        return Fenetre("aujourd’hui", lecture.today_start_utc, None)
+        return Fenetre(texte("aujourd’hui", lecture.langue), lecture.today_start_utc, None)
     if lecture.scope == "mois":
-        return Fenetre("30 derniers jours", horloge.maintenant() - timedelta(days=30), None)
+        return Fenetre(
+            texte("30 derniers jours", lecture.langue),
+            horloge.maintenant() - timedelta(days=30),
+            None,
+        )
     if lecture.scope == "annee":
         return Fenetre(
-            "12 derniers mois",
+            texte("12 derniers mois", lecture.langue),
             horloge.maintenant() - timedelta(days=30),
             mois_il_y_a(lecture.now_paris, 11),
         )
@@ -239,6 +247,8 @@ def communs(session: Session, lecture: Lecture) -> dict:
         "performance": synthese_mesures(session, _depuis_detail(lecture.scope)),
         "gestes": synthese_gestes(session, _depuis_detail(lecture.scope)),
         "arrivees": synthese_arrivees(session, _depuis_detail(lecture.scope), lecture.evenements()),
-        "adoption": adoption(session, fenetre, lecture.exclus()) if fenetre else None,
-        "retour": retour_comptes(session),
+        "adoption": (
+            adoption(session, fenetre, lecture.exclus(), langue=lecture.langue) if fenetre else None
+        ),
+        "retour": retour_comptes(session, langue=lecture.langue),
     }

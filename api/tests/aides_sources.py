@@ -404,6 +404,11 @@ LECTEURS_DU_DEPOT = frozenset(
         "fichiers_versionnes",
         "index_versionne",
         "scripts_shell_versionnes",
+        #  Les refus levés dans `app/` (`aides_messages_api`) et les phrases des règles
+        #  qui les rendent (`aides_sources_refus`, #3307).
+        "details_leves",
+        "arguments_des_portes",
+        "textes_des_sources",
     }
 )
 

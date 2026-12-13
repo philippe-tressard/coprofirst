@@ -35,6 +35,7 @@ from app.models.core import TelemetryDaily, TelemetryEvent, TelemetryMonthly
 from app.models.telemetrie import AudienceCanalJour, AudienceCanalMois
 from app.utils import horloge, telemetrie_canaux
 from app.utils.destinataires import site_manager_user_id
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.telemetrie_calculs import (
     _cumul_par_page,
     _palmares,
@@ -385,14 +386,15 @@ def _repartition(session: Session, lecture: Lecture, top_pages: list[dict]) -> l
                 ],
             ),
         )
-    return telemetrie_canaux.servir(par_page, top_pages, visiteurs)
+    return telemetrie_canaux.servir(par_page, top_pages, visiteurs, lecture.langue)
 
 
 # ── La réponse ───────────────────────────────────────────────────────────────
 
 
-def tableau(session: Session, scope: str, filtre: str) -> dict:
-    """La réponse de `GET /telemetry/dashboard` pour une portée et un filtre."""
+def tableau(session: Session, scope: str, filtre: str, langue: str = LANGUE_PAR_DEFAUT) -> dict:
+    """La réponse de `GET /telemetry/dashboard` pour une portée et un filtre, ses libellés
+    dans la `langue` du lecteur (#3392)."""
     now_paris = horloge.a_paris(horloge.maintenant())
     gestionnaire_id = site_manager_user_id(session)
     lecture = Lecture(
@@ -401,6 +403,7 @@ def tableau(session: Session, scope: str, filtre: str) -> dict:
         gestionnaire_id=gestionnaire_id,
         now_paris=now_paris,
         paris_offset=int(now_paris.utcoffset().total_seconds() // 3600),
+        langue=langue,
     )
     propose = _filtre_propose(session, lecture)
     applique = "sans" if propose and filtre == "sans" else "avec"

@@ -40,6 +40,7 @@ from app.auth.deps import est_auteur, est_moderateur
 from app.models.avis import Avis
 from app.models.core import Utilisateur
 from app.utils import horloge
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.annonce_hall import texte_brut
 from app.utils.noms import nom_abrege
 from app.utils.recuperer import precharger
@@ -104,11 +105,14 @@ def est_exporte(avis: Avis) -> bool:
     return est_publiable(avis) and avis.publication_validee_le is not None
 
 
-def signature(auteur: Optional[Utilisateur]) -> tuple[str, Optional[str]]:
-    """« Prénom N. » et le rôle — la seule façon dont un avis nomme son auteur."""
+def signature(
+    auteur: Optional[Utilisateur], langue: str = LANGUE_PAR_DEFAUT
+) -> tuple[str, Optional[str]]:
+    """« Prénom N. » et le rôle — la seule façon dont un avis nomme son auteur ; le rôle
+    dans la `langue` du lecteur (#3392)."""
     if auteur is None:
         return "", None
-    return nom_abrege(auteur.prenom, auteur.nom), role_signature(auteur)
+    return nom_abrege(auteur.prenom, auteur.nom), role_signature(auteur, langue)
 
 
 def auteurs_de(session: Session, avis: list[Avis]) -> dict[int, Utilisateur]:
@@ -122,7 +126,8 @@ def exporter(session: Session, avis: list[Avis]) -> list[dict]:
     auteurs = auteurs_de(session, retenus)
     sortie = []
     for a in retenus:
-        nom, role = signature(auteurs.get(a.auteur_id))
+        #  L'export part sur le site public, qui est en français (#3392).
+        nom, role = signature(auteurs.get(a.auteur_id), LANGUE_PAR_DEFAUT)
         sortie.append(
             {
                 "titre": a.titre,

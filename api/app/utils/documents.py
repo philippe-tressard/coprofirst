@@ -40,6 +40,8 @@ from app.utils.liens import lien_element, lien_ticket, page_element
 from app.utils.question_reglement.texte import CODE_CATEGORIE as CODE_TEXTE_REGLEMENT
 from app.utils.question_reglement.texte import CODE_CATEGORIE_AG as CODE_DECISIONS_AG
 from app.auth.deps import est_moderateur
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.messages_api import formuler
 
 #: Où un document d'une catégorie s'affiche : l'onglet, tel que le menu le nomme,
 #: et la rubrique — ce que le fil d'activité DIT sous le titre (11/10/2026).
@@ -98,13 +100,20 @@ def lien_document(doc: Document, user: Utilisateur, session: Session) -> Optiona
     return lien_element("doc", doc.id) if code in CATEGORIES_AVEC_LIEN else None
 
 
-def endroit_document(doc: Document, user: Utilisateur) -> str:
-    """Ce que le fil dit sous le titre d'un document : OÙ il a été ajouté.
+def endroit_document(doc: Document, user: Utilisateur, langue: str = LANGUE_PAR_DEFAUT) -> str:
+    """Ce que le fil dit sous le titre d'un document : OÙ il a été ajouté, dans la `langue`
+    du lecteur (#3424).
 
     Suit les mêmes cas que `lien_document`, pour que la phrase et le lien ne se
     contredisent pas. Le fil ne voit que les AJOUTS (il trie par `publie_le`) :
-    la phrase ne dit jamais « modifié ».
+    la phrase ne dit jamais « modifié ». Chaque phrase française, rubriques comprises, a
+    son anglais au catalogue (section `courriels`, clés `fil_document_*`), qui nomme
+    l'onglet et la rubrique comme l'interface anglaise — 🔒 `test_fil_langue_restes.py`.
     """
+    return formuler(_endroit_en_francais(doc, user), langue)
+
+
+def _endroit_en_francais(doc: Document, user: Utilisateur) -> str:
     if doc.ticket_id:
         return "Pièce jointe ajoutée à une affaire"
     if doc.contrat_id:

@@ -31,6 +31,7 @@ from fastapi import HTTPException
 from app.utils import langue, messages_api
 from tests import aides_glossaire
 from tests.aides_messages_api import arguments_des_portes, details_leves
+from tests.aides_sources_refus import SOURCES_DES_MOTIFS
 from tests.aides_sources import modules_app
 
 # ── 1. Chaque refus levé est au catalogue ──────────────────────────────────────
@@ -43,7 +44,6 @@ from tests.aides_sources import modules_app
 DYNAMIQUES: dict[str, str] = {
     "auth/appartenance.py:libelle": "libellé passé par l'appelant de exiger_cible_visible",
     "auth/appartenance.py:refus": "motif calculé par la règle d'appartenance",
-    "auth/cle_maintenance.py:trop_faible": "message de la vérification de la clé",
     "auth/deps.py:motif": "motif passé à exiger_moderateur (ses littéraux sont lus)",
     "registre/gardes.py:illisible": "message de la garde du registre",
     "registre/gardes.py:trop_gros": "message de la garde du registre",
@@ -51,22 +51,12 @@ DYNAMIQUES: dict[str, str] = {
     "routers/admin/inscription.py:str(exc)": "erreur du registre",
     "routers/admin/installations.py:str(exc)": "erreur du registre",
     "routers/assistant.py:str(exc)": "erreur de l'assistant IA",
-    "routers/bailleur/acces.py:motif": "motif calculé par la règle du bail",
-    "routers/config.py:refus": "motif calculé par la validation des réglages",
     "routers/config.py:str(e)": "erreur du bridge WhatsApp",
     "routers/config_llm.py:str(exc)": "erreur de la configuration de l'assistant",
     "routers/courriels_affaires.py:str(exc).capitalize() + '.'": "erreur du transfert",
     "routers/ecrans.py:raison": "motif de l'appairage d'un écran",
-    "routers/lots_etat_descriptif.py:refus[1]": "motif de l'état descriptif",
     "routers/lots_etat_descriptif.py:str(exc)": "erreur de l'import de l'état descriptif",
-    "routers/masquages.py:motif": "motif calculé par la règle de masquage",
-    "routers/patrimoine.py:trop_bas": "motif de la profondeur de l'arbre",
-    "routers/patrimoine_branche.py:refus": "motif de la copie d'une branche",
-    "routers/patrimoine_branche.py:refus_deplacement(noeud, tous, body.sens, racine)": (
-        "motif du déplacement d'un périmètre"
-    ),
     "routers/prestataires.py:str(exc)": "erreur de la fiche prestataire",
-    "routers/reglement_transcriptions.py:refus[1]": "motif de la transcription",
     "routers/reponses_communaute.py:libelle": "libellé passé par l'appelant",
     "routers/suivi_affaires.py:str(exc)": "erreur du suivi des affaires",
     "routers/suivi_affaires_fusions.py:str(exc)": "erreur de la fusion",
@@ -75,21 +65,14 @@ DYNAMIQUES: dict[str, str] = {
     "routers/tickets/synthese.py:resultat.motif or \"L'assistant n'a pas rendu de synthèse\"": (
         "motif rendu par l'assistant"
     ),
-    "routers/uploads.py:message_format_refuse(file.content_type, file.filename, attendus)": (
-        "message composé du format refusé"
-    ),
     "utils/annuaire.py:message": "message de validation de l'annuaire",
-    "utils/communaute.py:motif": "motif calculé par la règle de la communauté",
-    "utils/fichiers.py:message_format_refuse(annonce, nom_origine, regles.extensions)": (
-        "message composé du format refusé"
-    ),
     "utils/fusion_affaires.py:FUSIONNER": "motif importé d'un autre module",
     "utils/question_reglement/production.py:str(exc)": "erreur de l'assistant IA",
     "utils/recuperer.py:detail": "detail passé aux portes (leurs littéraux sont lus)",
     "utils/versement_transfert.py:f'{motif[0].upper()}{motif[1:]}.'": "motif capitalisé",
 }
 
-PLAFOND_DYNAMIQUES = 38
+PLAFOND_DYNAMIQUES = 26
 
 
 @pytest.fixture(scope="module")
@@ -127,7 +110,9 @@ def test_chaque_nom_passe_aux_portes_a_son_anglais(leves):
 
 
 def test_les_details_dynamiques_sont_declares_sous_plafond(leves):
-    trouves = {d.cle for d in leves if d.nature == "dynamique"}
+    #  Une levée dont la règle est relue (`aides_sources_refus`) n'est plus une dette : ses
+    #  phrases sont tenues par `test_refus_des_regles.py` (#3307).
+    trouves = {d.cle for d in leves if d.nature == "dynamique"} - set(SOURCES_DES_MOTIFS)
     nouveaux = sorted(trouves - set(DYNAMIQUES))
     assert not nouveaux, (
         "`detail` calculé ailleurs : écrire la phrase (ou une f-string) au point de levée, "

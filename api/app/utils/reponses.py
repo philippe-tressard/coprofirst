@@ -33,6 +33,7 @@ from app.utils.cloche import sonner
 from app.utils.valeurs import valeur
 from app.utils.email.langue_envoi import selon_langue
 from app.utils.messages_api import texte
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 # Code du template email (voir seed.EMAIL_TEMPLATES + _EMAIL_PREF_MAP).
 REPONSE_EMAIL_CODE = "reponse_communaute"
@@ -51,7 +52,7 @@ REPONSE_EMAIL_CODE = "reponse_communaute"
 SIGNATURE_ADMIN = "Administrateur"
 
 
-def role_signature(personne) -> str | None:
+def role_signature(personne, langue: str = LANGUE_PAR_DEFAUT) -> str | None:
     """Ce qu'une personne EST, en un mot, à côté de son nom.
 
     Le conseil syndical d'abord (c'est ce qui pèse dans un échange), puis
@@ -66,32 +67,34 @@ def role_signature(personne) -> str | None:
     (`test_refus_externe_source_unique`).
     """
     if personne.has_role(RoleUtilisateur.conseil_syndical):
-        return libelle_role(RoleUtilisateur.conseil_syndical)
+        return libelle_role(RoleUtilisateur.conseil_syndical, langue)
     if personne.has_role(RoleUtilisateur.admin):
-        return SIGNATURE_ADMIN
+        return texte(SIGNATURE_ADMIN, langue)
     statut = valeur(personne.statut) or ""
-    return libelle_statut_court(statut) if statut else None
+    return libelle_statut_court(statut, langue) if statut else None
 
 
-def auteur_meta(auteur: Optional[Utilisateur], session: Session) -> dict:
-    """Nom + bâtiment + rôle d'un auteur de réponse.
+def auteur_meta(
+    auteur: Optional[Utilisateur], session: Session, langue: str = LANGUE_PAR_DEFAUT
+) -> dict:
+    """Nom + bâtiment + rôle d'un auteur de réponse, dans la `langue` du lecteur (#3392).
 
     est_cs=True pour CS/admin : leur réponse a plus de poids (tri prioritaire +
     mise en avant côté front).
     """
     if auteur is None:
         return {
-            "auteur_nom": ANCIEN_RESIDENT,
+            "auteur_nom": texte(ANCIEN_RESIDENT, langue),
             "auteur_batiment": None,
             "auteur_role": None,
             "est_cs": False,
         }
     est_cs = est_moderateur(auteur)
-    role = role_signature(auteur)
+    role = role_signature(auteur, langue)
     batiment = None
     if auteur.batiment_id is not None:
         bat = session.get(Batiment, auteur.batiment_id)
-        batiment = libelle_batiment_ou(bat, None)
+        batiment = libelle_batiment_ou(bat, None, langue)
     return {
         "auteur_nom": nom_affiche(auteur.prenom, auteur.nom),
         "auteur_batiment": batiment,
@@ -100,7 +103,9 @@ def auteur_meta(auteur: Optional[Utilisateur], session: Session) -> dict:
     }
 
 
-def enrich_reponse(rep, session: Session, *, lecteur: Utilisateur) -> dict:
+def enrich_reponse(
+    rep, session: Session, *, lecteur: Utilisateur, langue: str = LANGUE_PAR_DEFAUT
+) -> dict:
     """Sérialise une réponse (ReponseCommunaute ou CommentaireSondage) + auteur,
     telle que `lecteur` la lit.
 
@@ -115,7 +120,7 @@ def enrich_reponse(rep, session: Session, *, lecteur: Utilisateur) -> dict:
         "auteur_id": rep.auteur_id,
         "contenu": rep.contenu,
         "cree_le": rep.cree_le,
-        **auteur_meta(auteur, session),
+        **auteur_meta(auteur, session, langue),
         "peut_supprimer": peut_commenter(rep, lecteur),
     }
 
