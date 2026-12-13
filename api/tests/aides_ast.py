@@ -84,6 +84,10 @@ def corps_avec_delegations(chemin: Path, nom: str, *, profondeur: int = 2) -> st
         for n in ast.walk(noeud):
             if isinstance(n, ast.Call) and isinstance(n.func, ast.Name):
                 descendre(n.func.id, reste - 1)
+                #  `run_in_threadpool(f, …)` APPELLE `f`, dans un fil du pool (#3481) : une
+                #  délégation comme une autre, que l'appel direct ne montre plus.
+                if n.func.id == "run_in_threadpool" and n.args and isinstance(n.args[0], ast.Name):
+                    descendre(n.args[0].id, reste - 1)
 
     corps_de(chemin, nom)  # lève si la cible a disparu — le cas zéro de l'aide
     descendre(nom, profondeur)

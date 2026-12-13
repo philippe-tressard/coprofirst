@@ -1,0 +1,99 @@
+"""Les coroutines qui attendent ne lisent ni n'écrivent la base sur la boucle (#3481).
+
+`test_coroutines_attendent.py` compte, dans le code, les `session.…` d'une coroutine ;
+il ne voit ni `ou_404(session, …)`, ni une règle qui lit la base, ni un attribut expiré
+après un commit, relu en silence. Ce fichier mesure le FAIT : une coroutine jouée sur une
+vraie boucle n'émet aucune instruction SQL dans le fil de la boucle
+(`aides_boucle.sql_sur_la_boucle`).
+"""
+
+from __future__ import annotations
+
+import asyncio
+
+import pytest
+
+from app.models.core import ConfigSite, ModeleEmail
+from app.seed import EMAIL_TEMPLATES
+from tests.aides_base import compte
+from tests.aides_boucle import sql_sur_la_boucle
+
+pytestmark = pytest.mark.avec_base
+
+
+@pytest.fixture
+def faux_smtp(monkeypatch):
+    partis: list = []
+
+    class _FauxFastMail:
+        def __init__(self, cfg):
+            pass
+
+        async def send_message(self, message):
+            partis.append(message)
+
+    monkeypatch.setattr("fastapi_mail.FastMail", _FauxFastMail)
+    monkeypatch.setattr("app.utils.email.connexion_smtp", lambda *a, **k: None)
+    return partis
+
+
+def _courriel_pret(session, code: str = "compte_active") -> None:
+    _code, libelle, sujet, corps, _ = next(t for t in EMAIL_TEMPLATES if t[0] == code)
+    session.add(ModeleEmail(code=code, libelle=libelle, sujet=sujet, corps_html=corps, actif=True))
+    session.add(ConfigSite(cle="smtp_enabled", valeur="1"))
+    session.commit()
+
+
+def _sans_sql_sur_la_boucle(session, coroutine) -> object:
+    with sql_sur_la_boucle(session.get_bind()) as vues:
+        rendu = asyncio.run(coroutine)
+    assert not vues, f"{len(vues)} instruction(s) SQL sur la boucle :\n" + "\n".join(vues)
+    return rendu
+
+
+def test_un_courriel_ne_lit_pas_la_base_sur_la_boucle(session, faux_smtp):
+    from app.utils.email import send_email
+
+    _courriel_pret(session)
+    destinataire = compte(session, prefixe="dest", email="dest@example.com")
+    parti = _sans_sql_sur_la_boucle(
+        session,
+        send_email(
+            "compte_active",
+            destinataire.email,
+            {"destinataire": {"prenom": "Prénom", "nom": "Nom"}},
+            session,
+            destinataire_id=destinataire.id,
+        ),
+    )
+    assert parti is True and len(faux_smtp) == 1, "la mesure n'a rien envoyé"
+
+
+def test_un_courriel_groupe_ne_lit_pas_la_base_sur_la_boucle(session, faux_smtp):
+    from app.utils.email import send_email_group
+
+    _courriel_pret(session)
+    a = compte(session, prefixe="a", email="a@example.com")
+    b = compte(session, prefixe="b", email="b@example.com")
+    _sans_sql_sur_la_boucle(
+        session,
+        send_email_group(
+            "compte_active",
+            [(a.id, a.email), (b.id, b.email)],
+            {"destinataire": {"prenom": "Prénom", "nom": "Nom"}},
+            session,
+        ),
+    )
+    assert len(faux_smtp) == 1, "la mesure n'a rien envoyé"
+
+
+def test_la_mesure_voit_une_instruction_sur_la_boucle(session):
+    """Cas zéro : une lecture faite dans la coroutine elle-même est relevée."""
+    from sqlmodel import select
+
+    async def lit():
+        return session.exec(select(ConfigSite)).all()
+
+    with sql_sur_la_boucle(session.get_bind()) as vues:
+        asyncio.run(lit())
+    assert vues, "l'écouteur ne voit plus rien : la mesure est muette"
