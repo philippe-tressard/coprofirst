@@ -6,7 +6,7 @@
  */
 import { posix } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
-import { balisesOuvrantes, contenuDe, ligneDe } from './lib-balises.mjs';
+import { balisesOuvrantes, contenuDe, echapperMotif, ligneDe } from './lib-balises.mjs';
 import { balisageSeul } from './lib-analyse-styles.mjs';
 import { resoudreModule } from './lib-exports-morts.mjs';
 
@@ -103,8 +103,6 @@ export function attributsDe(balise) {
 	return { noms, etale };
 }
 
-const echapper = (s) => s.replace(/\$/g, '\\$');
-
 /**
  * Le relevé. `fichiers` : `{ 'chemin relatif à src/': source }`. PURE.
  *
@@ -169,14 +167,16 @@ export function relever(fichiers) {
 		const marque = balisageSeul(net);
 		for (const [local, { cible, importe }] of locaux) {
 			const fiche = composants.get(cible);
-			const balises = balisesOuvrantes(marque, echapper(local));
+			const balises = balisesOuvrantes(marque, echapperMotif(local));
 			for (const b of balises) {
 				const { noms, etale } = attributsDe(b.balise);
 				if (etale) fiche.sautes.push(`étalé : ${chemin}:${ligneDe(marque, b.index)}`);
 				for (const n of noms) fiche.passees.add(n);
 				//  Un snippet écrit entre les balises est une prop (Svelte 5) : `contenu`
 				//  de `ChargementDiffere`, les créneaux de `ChampsCommuns`.
-				for (const s of contenuDe(marque, echapper(local), b).matchAll(/\{#snippet\s+([\w$]+)/g))
+				for (const s of contenuDe(marque, echapperMotif(local), b).matchAll(
+					/\{#snippet\s+([\w$]+)/g,
+				))
 					fiche.passees.add(s[1]);
 				fiche.appels++;
 				total++;
@@ -189,12 +189,12 @@ export function relever(fichiers) {
 			const mots = [
 				...sansChemins.matchAll(
 					new RegExp(
-						`(?<![\\w$]|\\b(?:let|const)\\s+[\\w$]+\\s*:\\s*)${echapper(local)}(?![\\w$])`,
+						`(?<![\\w$]|\\b(?:let|const)\\s+[\\w$]+\\s*:\\s*)${echapperMotif(local)}(?![\\w$])`,
 						'g',
 					),
 				),
 			].length;
-			const fermantes = [...marque.matchAll(new RegExp(`</${echapper(local)}(?![\\w$])`, 'g'))]
+			const fermantes = [...marque.matchAll(new RegExp(`</${echapperMotif(local)}(?![\\w$])`, 'g'))]
 				.length;
 			if (mots - 1 - balises.length - fermantes > 0)
 				fiche.sautes.push(`employé hors balise : ${chemin}`);
