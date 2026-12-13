@@ -178,7 +178,9 @@ def badges_ticket(ticket) -> list[str]:
     #  Le LIBELLÉ, jamais la valeur de l'énumération : le fil affichait
     #  `acces_accueil` (#1310). `badges_fil.teinte_badge` compare en minuscules, « Panne » y
     #  garde sa teinte. 🔒 `test_flux_badges_categorie.py`.
-    badges = [f"#{ticket.numero}", libelle_categorie(ticket.categorie)]
+    #  En FRANÇAIS à dessein (#3392) : `badges_fil.servir` traduit les badges au point
+    #  d'assemblage, après avoir lu leur teinte sur le texte français (« panne » → orange).
+    badges = [f"#{ticket.numero}", libelle_categorie(ticket.categorie, LANGUE_PAR_DEFAUT)]
     if ticket_urgent(ticket):
         badges.append(LIBELLES_BADGE_FIL["urgent"])
     return badges

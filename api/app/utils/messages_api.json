@@ -1697,7 +1697,11 @@
     "Logement": "Dwelling",
     "Commerce": "Commercial unit",
     "Divers": "Miscellaneous",
-    "Place": "Space"
+    "Place": "Space",
+    "Vente": "For sale",
+    "Don": "Giveaway",
+    "Recherche": "Wanted",
+    "négociable": "negotiable"
   },
   "notifications": {
     "a_traiter_sous_delai_traitement_jours_jours_au_plus": {
@@ -2102,6 +2106,94 @@
     "liee_a_l_affaire_numero_titre": {
       "fr": "Liée à l’affaire #{numero} — {titre}",
       "en": "Linked to case #{numero} — {titre}"
+    },
+    "fil_resolu": {
+      "fr": "Résolu",
+      "en": "Resolved"
+    },
+    "fil_resolu_en_duree": {
+      "fr": "Résolu en {duree}",
+      "en": "Resolved in {duree}"
+    },
+    "fil_nouveau_ticket": {
+      "fr": "Nouveau ticket",
+      "en": "New case"
+    },
+    "fil_reouvert": {
+      "fr": "Réouvert",
+      "en": "Reopened"
+    },
+    "fil_pris_en_charge": {
+      "fr": "Pris en charge",
+      "en": "Taken in hand"
+    },
+    "fil_reponse_du_cs": {
+      "fr": "Réponse du CS",
+      "en": "Reply from the co-owners' council"
+    },
+    "fil_mise_a_jour": {
+      "fr": "Mise à jour",
+      "en": "Updated"
+    },
+    "fil_point_cs_syndic_du_date": {
+      "fr": "Point CS / Syndic du {date}",
+      "en": "Co-owners' council / managing agent meeting of {date}"
+    },
+    "fil_compte_rendu_valide_n_affaire_abordee": {
+      "fr": "Compte rendu validé — {n} affaire abordée.",
+      "en": "Minutes approved — {n} case discussed."
+    },
+    "fil_compte_rendu_valide_n_affaires_abordees": {
+      "fr": "Compte rendu validé — {n} affaires abordées.",
+      "en": "Minutes approved — {n} cases discussed."
+    },
+    "fil_votes_singulier": {
+      "fr": "{n} vote",
+      "en": "{n} vote"
+    },
+    "fil_votes_pluriel": {
+      "fr": "{n} votes",
+      "en": "{n} votes"
+    },
+    "fil_votes_cloture_le_date": {
+      "fr": "{votes} · Clôture le {date}",
+      "en": "{votes} · Closes on {date}"
+    },
+    "fil_clos_votes": {
+      "fr": "Clos · {votes}",
+      "en": "Closed · {votes}"
+    },
+    "fil_clos_votes_resultat_gagnant": {
+      "fr": "Clos · {votes} · Résultat : {gagnant}",
+      "en": "Closed · {votes} · Result: {gagnant}"
+    },
+    "fil_nouveau_prestataire": {
+      "fr": "Nouveau prestataire",
+      "en": "New contractor"
+    },
+    "fil_nouveau_rapport_de_diagnostic": {
+      "fr": "Nouveau rapport de diagnostic",
+      "en": "New diagnostic report"
+    },
+    "fil_question_au_reglement_extrait": {
+      "fr": "Question au règlement — {extrait}",
+      "en": "Rules question — {extrait}"
+    },
+    "fil_nouveau_membre_du_conseil_syndical": {
+      "fr": "Nouveau membre du conseil syndical",
+      "en": "New member of the co-owners' council"
+    },
+    "fil_nouveau_membre_du_conseil_syndical_president": {
+      "fr": "Nouveau membre du conseil syndical — Président",
+      "en": "New member of the co-owners' council — Chair"
+    },
+    "fil_nouveau_membre_du_syndic": {
+      "fr": "Nouveau membre du syndic",
+      "en": "New member of the managing agent"
+    },
+    "fil_nouveau_membre_du_syndic_fonction": {
+      "fr": "Nouveau membre du syndic — {fonction}",
+      "en": "New member of the managing agent — {fonction}"
     }
   },
   "documents": {

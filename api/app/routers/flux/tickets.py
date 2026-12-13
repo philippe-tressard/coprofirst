@@ -31,6 +31,8 @@ from app.models.core import (
 from app.models.synthese import VALIDEE
 from app.utils.nature_affaire import ACTUALITE
 from app.utils.dates_fr import duree_jhm
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.messages_api import formuler
 from app.utils.etat_affaire import libelle_etat
 from app.utils.affaire_absorbee import pas_absorbee
 from app.utils.archivage import est_archivable, seuil_archivage_jours
@@ -71,10 +73,31 @@ from app.utils.corrections import est_correction
 #: Le LIBELLÉ, lui, reste propre à cet écran : « Mise à jour » décrit une carte de
 #: flux, pas une entrée de fil. Ce sont deux rendus du même fait, et seule
 #: l'icône est commune.
+#  Le libellé est un gabarit du catalogue, dit dans la langue du lecteur à la pose
+#  (#3392) ; 🔒 `test_fil_langue.py` exige qu'il y soit.
 _MISES_A_JOUR = (
     ("reponse", "tk_rep", "Réponse du CS", "↩️"),
     ("commentaire", "tk_com", "Mise à jour", "💬"),
 )
+
+
+def _duree_resolution(tk, langue: str) -> str | None:
+    """`00j23h54'` entre l'ouverture et la clôture ; `None` sans l'une des deux dates."""
+    return duree_jhm(tk.ferme_le - tk.cree_le, langue) if tk.ferme_le and tk.cree_le else None
+
+
+def detail_resolu(tk, langue: str) -> str:
+    """« Résolu en 00j23h54' », dans la langue du lecteur ; « Résolu » sans durée.
+
+    ⚠️ `is not None` et non `if duree`. L'ancien code testait un FLOAT : une résolution
+    en moins de six minutes s'arrondissait à `0.0`, donc falsy, et la mention
+    disparaissait — le ticket le plus vite résolu était le seul à ne pas le dire.
+    `duree_jhm` rend `None` sur une donnée incohérente, jamais sur un zéro.
+    """
+    duree = _duree_resolution(tk, langue)
+    if duree is None:
+        return formuler("Résolu", langue)
+    return formuler("Résolu en {duree}", langue, duree=duree)
 
 
 def _meta_ticket(ctx: ContexteFlux, tk) -> dict:
@@ -198,21 +221,13 @@ def _carte_resolue(ctx: ContexteFlux, evol, tk) -> FluxItem:
     #  Les unités sont portées : `00:00:30` se lisait trente secondes
     #  alors qu'il voulait dire trente minutes.
     #  Le format vit dans `dates_fr.duree_jhm` — une durée EST un format.
-    duree = None
-    if tk.ferme_le and tk.cree_le:
-        duree = duree_jhm(tk.ferme_le - tk.cree_le)
     return FluxItem(
         id=f"tk_{tk.id}",
         type="ticket_resolu",
         date=evol.cree_le,
         cree_le=tk.cree_le,
         titre=tk.titre,
-        #  ⚠️ `is not None` et non `if duree`. L'ancien code testait un
-        #  FLOAT : une résolution en moins de six minutes s'arrondissait à
-        #  `0.0`, donc falsy, et la mention disparaissait — le ticket le
-        #  plus vite résolu était le seul à ne pas le dire. `duree_jhm`
-        #  rend `None` sur une donnée incohérente, jamais sur un zéro.
-        detail=f"Résolu{f' en {duree}' if duree is not None else ''}",
+        detail=detail_resolu(tk, ctx.langue),
         icon="✅",
         badges=badges_ticket(tk),
         lien="/tickets",
@@ -223,7 +238,7 @@ def _carte_resolue(ctx: ContexteFlux, evol, tk) -> FluxItem:
             #  Le nom dit désormais ce que la valeur EST : plus des heures
             #  décimales, mais `00j23h54'`. Aucun écran ne la lisait — le
             #  renommer maintenant évite qu'un futur lecteur croie à un nombre.
-            "duree": duree,
+            "duree": _duree_resolution(tk, LANGUE_PAR_DEFAUT),
             "cloture_le": tk.ferme_le.isoformat() if tk.ferme_le else None,
             #  Même règle que les trois autres cartes de ticket : une photo
             #  jointe au commentaire de clôture doit se voir.
@@ -241,7 +256,7 @@ def _carte_ouverte(ctx: ContexteFlux, _evol, tk) -> FluxItem:
         date=tk.cree_le,
         cree_le=tk.cree_le,
         titre=tk.titre,
-        detail="Nouveau ticket",
+        detail=formuler("Nouveau ticket", ctx.langue),
         icon="🎫",
         badges=badges_ticket(tk),
         lien="/tickets",
@@ -286,7 +301,9 @@ def collecter(ctx: ContexteFlux) -> list[FluxItem]:
             fabrique = partial(
                 _carte_mise_a_jour,
                 ident=f"tk_{tk.id}",
-                detail="Réouvert" if nouveau == "ouvert" else "Pris en charge",
+                detail=formuler("Réouvert", ctx.langue)
+                if nouveau == "ouvert"
+                else formuler("Pris en charge", ctx.langue),
                 icon="🔧",
                 statut=nouveau,
             )
@@ -307,7 +324,7 @@ def collecter(ctx: ContexteFlux) -> list[FluxItem]:
             fabrique = partial(
                 _carte_mise_a_jour,
                 ident=f"{prefixe}_{evol.id}",
-                detail=detail,
+                detail=formuler(detail, ctx.langue),
                 icon=icon,
                 statut=tk.statut,
             )

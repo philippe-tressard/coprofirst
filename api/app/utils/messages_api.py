@@ -150,6 +150,20 @@ def formuler(gabarit: str, langue: str, section: str = "courriels", **valeurs: s
     return modele.format(**valeurs) if valeurs else modele
 
 
+def formuler_selon_nombre(
+    singulier: str, pluriel: str, n: int, langue: str, section: str = "courriels", **valeurs: str
+) -> str:
+    """`formuler`, le gabarit choisi selon le nombre et la règle de la LANGUE (#3392).
+
+    Le pendant serveur de `$tn` (`front/src/lib/i18n`) : le français garde le singulier
+    jusqu'à 1 (« 0 vote »), l'anglais seulement pour 1 (« 0 votes »). `{n}` reçoit le
+    nombre, sauf si l'appelant le passe déjà mis en forme.
+    """
+    est_pluriel = n > 1 if langue == LANGUE_PAR_DEFAUT else n != 1
+    valeurs.setdefault("n", str(n))
+    return formuler(pluriel if est_pluriel else singulier, langue, section, **valeurs)
+
+
 def traduire(phrase: str, langue: str, section: str = "messages") -> tuple[str, str | None]:
     """La phrase dans la langue, et son code ; une phrase inconnue passe telle quelle.
 

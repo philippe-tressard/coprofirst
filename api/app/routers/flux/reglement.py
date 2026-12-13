@@ -18,6 +18,7 @@ from sqlmodel import col, select
 from app.auth.deps import question_reglement_visible
 from app.models.reglement import QuestionReglement
 from app.utils.liens import lien_element
+from app.utils.messages_api import formuler
 from app.utils.question_reglement.extraits import sans_renvois
 from app.utils.question_reglement.format import VERDICTS, ton_verdict
 
@@ -38,7 +39,12 @@ def collecter(ctx: ContexteFlux) -> list[FluxItem]:
             date=q.cree_le,
             cree_le=q.cree_le,
             titre=q.question,
-            detail=f"Question au règlement — {strip_html(sans_renvois(q.reponse), 200)}",
+            #  La réponse est un texte rédigé : seul l'habillage se traduit.
+            detail=formuler(
+                "Question au règlement — {extrait}",
+                ctx.langue,
+                extrait=strip_html(sans_renvois(q.reponse), 200) or "",
+            ),
             icon="⚖️",
             badges=[VERDICTS.get(q.verdict, q.verdict)],
             lien=lien_element("question-reglement", q.id),

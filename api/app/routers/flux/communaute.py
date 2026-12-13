@@ -14,6 +14,7 @@ from app.models.core import Idee, OptionSondage, PetiteAnnonce, Sondage, VoteIde
 from app.utils.badges_fil import LIBELLES_BADGE_ANNONCE, LIBELLES_BADGE_FIL, LIBELLES_BADGE_IDEE
 from app.utils.etat_affaire import libelle_etat
 from app.utils.liens import lien_element, lien_sondage
+from app.utils.messages_api import formuler, formuler_selon_nombre, texte
 from app.utils.montants import montant_fr
 from app.utils.photos import parse_photos
 from app.utils.prix_annonce import prix_euros
@@ -26,7 +27,7 @@ _ANN_ICONS = {"vente": "🏷️", "don": "🎁", "recherche": "🔍"}
 _ANN_TYPE_LABELS = {"vente": "Vente", "don": "Don", "recherche": "Recherche"}
 
 
-def _pluriel_votes(n: int) -> str:
+def _pluriel_votes(n: int, langue: str) -> str:
     """« 0 vote », « 3 votes » — une seule écriture pour les sondages et les idées.
 
     ⚠️ Seul changement de rendu du découpage, assumé : les deux rubriques
@@ -36,8 +37,20 @@ def _pluriel_votes(n: int) -> str:
     n'apparaît que deux fois dans tout le dépôt, et uniquement dans le formatage
     des montants (`app/utils/montants.py`), où elle est voulue. Ici c'était un
     accident de saisie, pas une règle typographique.
+
+    L'accord suit la langue du lecteur (#3392) : « 0 vote », mais « 0 votes ».
     """
-    return f"{n} vote{'s' if n > 1 else ''}"
+    return formuler_selon_nombre("{n} vote", "{n} votes", n, langue)
+
+
+def _detail_sondage_clos(nb_votants: int, gagnant: str | None, langue: str) -> str:
+    """« Clos · 3 votes · Résultat : Oui ». L'option gagnante est un texte saisi."""
+    votes = _pluriel_votes(nb_votants, langue)
+    if gagnant:
+        return formuler(
+            "Clos · {votes} · Résultat : {gagnant}", langue, votes=votes, gagnant=gagnant
+        )
+    return formuler("Clos · {votes}", langue, votes=votes)
 
 
 def _collecter_sondages(ctx: ContexteFlux) -> list[FluxItem]:
@@ -57,7 +70,7 @@ def _collecter_sondages(ctx: ContexteFlux) -> list[FluxItem]:
         ).one()
 
         if not cloture:
-            echeance = f" · Clôture le {s.cloture_le.strftime('%d/%m')}" if s.cloture_le else ""
+            votes = _pluriel_votes(nb_votants, ctx.langue)
             cartes.append(
                 FluxItem(
                     id=f"sond_{s.id}",
@@ -65,7 +78,14 @@ def _collecter_sondages(ctx: ContexteFlux) -> list[FluxItem]:
                     date=s.cree_le,
                     cree_le=s.cree_le,
                     titre=s.question,
-                    detail=_pluriel_votes(nb_votants) + echeance,
+                    detail=formuler(
+                        "{votes} · Clôture le {date}",
+                        ctx.langue,
+                        votes=votes,
+                        date=s.cloture_le.strftime("%d/%m"),
+                    )
+                    if s.cloture_le
+                    else votes,
                     icon="📊",
                     badges=[LIBELLES_BADGE_FIL["en_cours"]],
                     lien=lien_sondage(s.id),
@@ -95,8 +115,7 @@ def _collecter_sondages(ctx: ContexteFlux) -> list[FluxItem]:
                 date=s.cloture_le or s.cree_le,
                 cree_le=s.cree_le,
                 titre=s.question,
-                detail=f"Clos · {_pluriel_votes(nb_votants)}"
-                + (f" · Résultat : {gagnant}" if gagnant else ""),
+                detail=_detail_sondage_clos(nb_votants, gagnant, ctx.langue),
                 icon="🗳️",
                 badges=[LIBELLES_BADGE_FIL["cloture"]],
                 lien=lien_sondage(s.id),
@@ -125,12 +144,12 @@ def _collecter_annonces(ctx: ContexteFlux) -> list[FluxItem]:
         #  toutes les annonces, Destinataires ignorés, quand la liste les filtrait.
         if not annonce_visible(a, ctx.user):
             continue
-        detail_parts = [_ANN_TYPE_LABELS.get(a.type_annonce, a.type_annonce)]
+        detail_parts = [texte(_ANN_TYPE_LABELS.get(a.type_annonce, a.type_annonce), ctx.langue)]
         prix = prix_euros(a)
         if prix and a.type_annonce == "vente":
             detail_parts.append(montant_fr(prix))
         if a.negotiable:
-            detail_parts.append("négociable")
+            detail_parts.append(texte("négociable", ctx.langue))
         cartes.append(
             FluxItem(
                 id=f"ann_{a.id}",
@@ -199,7 +218,7 @@ def _collecter_idees(ctx: ContexteFlux) -> list[FluxItem]:
                 date=idee.cree_le,
                 cree_le=idee.cree_le,
                 titre=idee.titre,
-                detail=_pluriel_votes(nb_votes),
+                detail=_pluriel_votes(nb_votes, ctx.langue),
                 badges=[LIBELLES_BADGE_IDEE.get(idee.statut, idee.statut)],
                 icon="💡",
                 lien=lien_element("idee", idee.id),
