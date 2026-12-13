@@ -267,6 +267,19 @@ export function pourChampLocal(iso: string | null | undefined): string {
  * deux heures selon la saison.
  */
 export function champLocalMaintenant(): string {
+	return champParisDepuisInstant(new Date());
+}
+
+/**
+ * Un INSTANT (l'UTC que l'API sert, suffixé « Z ») en heure de Paris, valeur d'un champ
+ * `datetime-local` (`AAAA-MM-JJTHH:MM`) — la clôture d'un sondage (#3474).
+ *
+ * ⚠️ Pas `pourChampLocal`, qui coupe la chaîne : il vaut pour une heure MURALE stockée
+ * telle quelle (le début d'une affaire), et lirait ici l'heure UTC — une à deux heures
+ * trop tôt, et la veille passé 22 h ou 23 h.
+ */
+export function champParisDepuisInstant(instant: string | Date | null | undefined): string {
+	if (!instant) return '';
 	return new Intl.DateTimeFormat('sv-SE', {
 		year: 'numeric',
 		month: '2-digit',
@@ -275,8 +288,28 @@ export function champLocalMaintenant(): string {
 		minute: '2-digit',
 		timeZone: TZ,
 	})
-		.format(new Date())
+		.format(new Date(instant))
 		.replace(' ', 'T');
+}
+
+/**
+ * L'inverse : l'heure de Paris saisie dans un champ `datetime-local` vers l'instant ISO
+ * (UTC, « Z ») que l'API attend, ou `null` si vide. Jamais `new Date(valeur)`, qui lit
+ * le fuseau de l'APPAREIL : un appareil réglé hors de France enregistrerait une autre
+ * heure que celle tapée (#3474).
+ */
+export function instantDepuisChampParis(valeur: string | null | undefined): string | null {
+	const v = (valeur ?? '').trim();
+	if (!v) return null;
+	const murale = Date.parse(`${v}Z`);
+	if (Number.isNaN(murale)) return null;
+	//  L'écart de Paris à l'UTC à cet instant, relu deux fois : une première estimation
+	//  peut tomber de l'autre côté d'un changement d'heure.
+	let instant = murale;
+	for (let i = 0; i < 2; i++) {
+		instant = murale - (Date.parse(`${champParisDepuisInstant(new Date(instant))}Z`) - instant);
+	}
+	return new Date(instant).toISOString();
 }
 
 /** L inverse : la valeur du champ vers ce que l API attend, ou `null` si vide. */
