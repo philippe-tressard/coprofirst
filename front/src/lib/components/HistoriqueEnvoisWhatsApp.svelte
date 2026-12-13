@@ -43,7 +43,7 @@
 		envoyé: $t('envoyé'),
 		échec: $t('échec'),
 		incertain: $t('incertain'),
-		'en cours': $t('en cours'),
+		'en cours': $t('en cours|envoi'),
 	} as Record<string, string>;
 
 	$: entrees = journaux.map((log): EntreeJournal => ({

@@ -3706,6 +3706,7 @@
         "dernière exécution réelle": "last actual run",
         "destinataire@example.com": "recipient@example.com",
         "en cours": "ongoing",
+        "en cours|envoi": "Running",
         "entre les deux nœuds de la référence tourne à 02 h, et la": "between the two nodes of the reference installation runs at 02:00, and the",
         "envoyé": "sent",
         "est réservée à l'opérateur de la plateforme.": "is reserved for the platform operator.",
