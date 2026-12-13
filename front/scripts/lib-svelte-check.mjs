@@ -43,8 +43,7 @@ export function inconnu(raison, detail) {
  * ⚠️ `svelte-check` sort en 1 dès qu'il trouve une ERREUR, et en 0 avec des
  * avertissements : son code de sortie ne dit rien de ce qui nous intéresse. C'est
  * sa SORTIE qui fait foi, et son illisibilité qui vaut INCONNU.
- */
-/**
+ *
  * @param {string} [tsconfig] La configuration lue — celle du script `check` par défaut ;
  *   `./e2e/tsconfig.json` pour les tests de navigateur (`check-types-e2e.mjs`, #3446).
  */
