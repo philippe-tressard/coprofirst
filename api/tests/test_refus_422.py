@@ -18,12 +18,17 @@ from app import erreurs_globales
 from app.utils import messages_api
 from tests.aides_messages_api import erreurs_de_validation
 
-#: Les validateurs dont le message ne s'adresse à personne : un client (app, outil) qui
-#: envoie une charge malformée. Une entrée qui ne sert plus fait échouer le test.
+#: Les messages de validateur qui ne s'adressent à personne — un client (app, outil) qui
+#: envoie une charge malformée, un réglage lu au démarrage —, un par un (`module:texte`).
+#: Une entrée qui ne sert plus fait échouer le test.
 TECHNIQUES: dict[str, str] = {
-    "routers/telemetry_collecte.py": "canal et appareil d'une mesure envoyée par une app",
-    "utils/push/envoi.py": "jeton d'un appareil, envoyé par l'app",
-    "config.py": "réglages lus au démarrage, jamais une requête",
+    "routers/telemetry_collecte.py:appareil « {appareil} » inconnu pour le canal {canal}": (
+        "mesure envoyée par une app"
+    ),
+    "utils/push/envoi.py:jeton non conforme au motif de {plateforme}": "jeton envoyé par l'app",
+    "config.py:defaut": "réglage lu au démarrage, jamais une requête",
+    "config.py:DATABASE_URL doit désigner un serveur PostgreSQL "
+    "(postgresql+psycopg://utilisateur:mot-de-passe@hôte:5432/base).": "réglage lu au démarrage",
 }
 
 
@@ -37,14 +42,13 @@ def test_chaque_message_de_validation_est_au_catalogue():
     absents = sorted(
         f"{d.rel}:{d.ligne} « {d.texte} »"
         for d in trouves
-        if d.rel not in TECHNIQUES and d.texte not in messages_api.catalogue().par_phrase
+        if d.cle not in TECHNIQUES and d.texte not in messages_api.catalogue().par_phrase
     )
     assert not absents, (
         "Message de validation (422) absent de `utils/messages_api.json` — l'ajouter, ou "
-        "déclarer le module dans TECHNIQUES s'il ne s'adresse à personne :\n  "
-        + "\n  ".join(absents)
+        "le déclarer dans TECHNIQUES s'il ne s'adresse à personne :\n  " + "\n  ".join(absents)
     )
-    perimes = sorted(set(TECHNIQUES) - {d.rel for d in trouves})
+    perimes = sorted(set(TECHNIQUES) - {d.cle for d in trouves})
     assert not perimes, f"TECHNIQUES ne sert plus : {perimes}"
 
 

@@ -109,6 +109,8 @@ def erreurs_traduites(erreurs: list[dict], langue_: str) -> list[dict]:
 
     Seuls les messages des validateurs du code se traduisent — ceux que le catalogue
     connaît ; ceux de Pydantic (`missing`, `string_too_long`…) passent tels quels.
+    Un `assert` dans un validateur (`assertion_error`) n'est pas traduit : aucun n'en
+    porte, et un message s'y lève par `ValueError`.
     """
     rendues = []
     for erreur in erreurs:
