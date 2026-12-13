@@ -473,7 +473,7 @@ def enregistrer_televersement(file, raw_name: str, user=None) -> str:
     return f"{DOSSIER_PRIVE}/{nom}"
 
 
-async def lire_tableur_recu(fichier, user=None) -> bytes:
+def lire_tableur_recu(fichier, user=None) -> bytes:
     """Lit un classeur importé et applique la famille « tableur » AVANT de l'analyser.
 
     🔴 Les trois règles précèdent la lecture du classeur (#1026). Les imports

@@ -16,16 +16,17 @@ from __future__ import annotations
 import json
 from typing import Optional
 
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.models.copropriete import Lot
-from app.models.core import TicketEvolution, UserLot, Utilisateur
+from app.models.core import TicketEvolution, Utilisateur
 from app.utils.acces_choix import acces_par_defaut
 from app.utils.acces_perimetre import acces_deduit
 from app.utils.perimetres import parse_json_perimetres, perimetre_label
 from app.utils.types_acces import TypeAcces
 from app.utils.cloche import sonner_systeme
 from app.utils.journal_securite import journaliser_securite
+from app.utils.lots_rattaches import lots_du_compte
 
 
 #  ── Ce que le badge ouvre, et ce qui en découle ────────────────────────────
@@ -67,14 +68,9 @@ def _acces_json(
         if lot:
             batiments.append(lot.batiment_id)
     if not batiments:
-        batiments = [
-            lot.batiment_id
-            for lot in session.exec(
-                select(Lot)
-                .join(UserLot, UserLot.lot_id == Lot.id)
-                .where(UserLot.user_id == porteur_id, UserLot.actif == True)  # noqa: E712
-            ).all()
-        ]
+        #  Rangés par lot depuis #3428 : la chaîne stockée peut changer d'ordre,
+        #  jamais de sens (`acces_deduit` lit des bâtiments).
+        batiments = [lot.batiment_id for lot in lots_du_compte(session, porteur_id)]
     deduit = acces_deduit(batiments)
     return json.dumps(deduit, ensure_ascii=False) if deduit else None
 
