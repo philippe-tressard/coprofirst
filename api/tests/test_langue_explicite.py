@@ -24,6 +24,11 @@ from tests.aides_langue_explicite import appels_sans_langue, schemas_rendus_sans
 #: reste en français (compte rendu du conseil, seed des courriels, journal).
 TOLERES: dict[str, int] = {
     "inscription/constat.py:datetime_longue": 1,
+    #  Titre de cloche traduit à la pose par `cloche.rediger` : composé en français, il se
+    #  traduit entier par la section `notifications` ; lui passer `langue` le traduirait
+    #  deux fois (13/12/2026, #3389 ; appels venus de #3322).
+    "routers/acces/resident.py:libelle_type_acces": 1,
+    "routers/admin/acces.py:libelle_type_acces": 1,
     "routers/admin/acces.py:libelle_categorie": 2,
     "routers/admin/acces.py:libelle_statut_commande": 1,
     "routers/admin/acces.py:libelle_type_lot": 1,
@@ -44,8 +49,6 @@ TOLERES: dict[str, int] = {
     "routers/tickets/historique_courriel.py:datetime_longue_paris": 2,
     "routers/tickets/recherche.py:libelle_categorie": 1,
     "routers/tickets/referentiels.py:libelle_categorie": 1,
-    "routers/tickets/relance.py:libelle_categorie": 1,
-    "routers/tickets/relance.py:libelle_priorite": 1,
     "routers/tickets/suite_sections.py:libelle_etat": 1,
     "seed/contenus_legaux.py:duree_conservation": 2,
     "seed/contenus_legaux_conservation.py:duree_conservation": 1,
@@ -58,7 +61,6 @@ TOLERES: dict[str, int] = {
     "seed/emails/vie_collective.py:cadre_commentaire": 2,
     "utils/adoption.py:libelle_role": 1,
     "utils/adoption.py:libelle_statut": 1,
-    "utils/alerte_etage.py:etage_label": 2,
     "utils/annonce_hall.py:date_longue": 1,
     "utils/annuaire.py:etage_label": 1,
     "utils/auto_match_service.py:libelle_statut": 1,
