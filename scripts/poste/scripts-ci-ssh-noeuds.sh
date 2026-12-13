@@ -19,6 +19,16 @@
 #       `StrictHostKeyChecking=yes`, sans quoi les deux règles ci-dessus seraient
 #       vertes le jour où plus personne n'épingle rien.
 #
+#  Et, pour le SSH du POSTE vers les nœuds (audit du 13/12/2026) :
+#    4. `sur()` définie hors de `scripts/lib/lib-ssh-poste.sh` — trois copies, dont
+#       une avait divergé (ni timeout ni garde), corrigées une à une (#3466) ;
+#    5. une adresse de nœud écrite sous `scripts/` hors de `lib-role.sh` — la table
+#       des nœuds y est unique, et trois scripts la recopiaient (#3467). Un
+#       autotest écrit `$(role_ip rpi1)` ; un document (`*.md`) n'est pas jugé
+#       (#1581 : les adresses du LAN y sont assumées) ;
+#    6. le cas zéro de ces deux règles : `lib-ssh-poste.sh` définit `sur()`, et
+#       `lib-role.sh` porte les deux adresses de sa table.
+#
 #  Une ligne de COMMENTAIRE d'un script n'est pas jugée : l'historique se raconte
 #  (ce fichier-ci le fait). Une ligne de Markdown l'est toujours — `#` y fait un
 #  titre, et un bloc de code n'y a pas de commentaire.
@@ -32,6 +42,12 @@ set -uo pipefail
 . "$(dirname "$0")/../lib/lib-poste-gnu.sh"
 poste_gnu_poser "$@"   # macOS : les outils GNU en tête du PATH, comme Git Bash et la CI (#2419)
 MODULE=scripts/lib/lib-ssh-noeuds.sh
+MODULE_POSTE=scripts/lib/lib-ssh-poste.sh
+TABLE_NOEUDS=scripts/lib/lib-role.sh
+#  L'adresse d'un nœud, sans l'écrire : ce fichier-ci ne doit pas en porter une
+#  (test_hygiene_depot.py compte les fichiers qui en portent).
+_LAN='192\.168\.1'
+MOTIF_ADRESSE="${_LAN}\.22[23]"
 #  Ce fichier-ci porte, dans son auto-test, les lignes qu'il refuse : seule
 #  exception, et elle est déclarée.
 CE_FICHIER=scripts/poste/scripts-ci-ssh-noeuds.sh
@@ -52,6 +68,13 @@ ecarts_ssh() {
     fi
     if [[ "$contenu" == *id_ed25519_bascule* && "$chemin" != "$MODULE" && "$chemin" != *.md ]]; then
       echo "  $chemin:$num : clé inter-nœuds nommée hors de $MODULE — employer \`ssh_noeud_cmd\`"
+    fi
+    if [[ "$contenu" =~ ^[[:space:]]*sur\(\)[[:space:]]*\{ && "$chemin" != "$MODULE_POSTE" ]]; then
+      echo "  $chemin:$num : sur() redéfinie hors de $MODULE_POSTE — la sourcer (#3466)"
+    fi
+    if [[ "$chemin" == scripts/* && "$chemin" != *.md && "$chemin" != "$TABLE_NOEUDS" ]] \
+       && printf '%s' "$contenu" | grep -qE "$MOTIF_ADRESSE"; then
+      echo "  $chemin:$num : adresse de nœud recopiée hors de $TABLE_NOEUDS — \`noeud_ssh\` ou \`role_ip\` (#3467)"
     fi
   done
   return 0
@@ -79,6 +102,17 @@ if [ "${1:-}" = "--selftest" ]; then
   t "une procédure nomme la clé"       'docs/r.md:9:sudo ssh-keygen -f /root/.ssh/id_ed25519_bascule' ""
   t "une sixième copie de la commande" 'scripts/x.sh:3:ssh -i /root/.ssh/id_ed25519_bascule h' "  scripts/x.sh:3$E2"
   t "aucune ligne → aucun écart"       ''                                             ""
+  E4=" : sur() redéfinie hors de $MODULE_POSTE — la sourcer (#3466)"
+  E5=" : adresse de nœud recopiée hors de $TABLE_NOEUDS — \`noeud_ssh\` ou \`role_ip\` (#3467)"
+  IP1="$(printf '%s.222' 192.168.1)"
+  t "une quatrième copie de sur()"     'scripts/poste/x.sh:9:sur() { timeout 25 ssh "$1" "$2"; }' "  scripts/poste/x.sh:9$E4"
+  t "sur() dans son module"            "$MODULE_POSTE:5:sur() { timeout 25 ssh \"\$1\"; }" ""
+  t "un appel à sur n'est pas une définition" 'scripts/poste/x.sh:9:A=$(sur "$RPI1" true)' ""
+  t "l'adresse recopiée dans un script" "scripts/poste/x.sh:3:RPI1=\"\${RPI1:-ptressard@$IP1}\"" "  scripts/poste/x.sh:3$E5"
+  t "l'adresse dans la table"          "$TABLE_NOEUDS:34:ROLE_TABLE=\"PhT-RB5:rpi1:$IP1" ""
+  t "l'adresse dans un document"       "scripts/LISEZMOI.md:3:ssh ptressard@$IP1" ""
+  t "l'adresse hors de scripts/"       "infra/postgresql/pg_hba.conf:24:host all all $IP1/32 scram" ""
+  t "une autre adresse du LAN"         'scripts/poste/x.sh:3:BOX=192.168.1.254' ""
   #  Vécu à la première exécution sur l'arbre committé : le contrôle se
   #  refusait lui-même, sur les lignes de son propre auto-test.
   t "le contrôle et son auto-test"     "$CE_FICHIER:9:ssh -i /root/.ssh/id_ed25519_bascule -o StrictHostKeyChecking=no" ""
@@ -88,19 +122,24 @@ fi
 REV=${1:-}
 #  `git grep <rév>` préfixe chaque ligne par « <rév>: » : on le retire pour que
 #  les chemins se lisent de la même façon dans les deux modes.
-lignes=$(git grep -nIE 'StrictHostKeyChecking|id_ed25519_bascule' ${REV:+"$REV"} \
-           -- '*.sh' '*.md' '.githooks/*' 'infra/*' | sed "s|^${REV:+$REV:}||")
+lignes=$(git grep -nIE "StrictHostKeyChecking|id_ed25519_bascule|^[[:space:]]*sur\\(\\)|$MOTIF_ADRESSE" ${REV:+"$REV"} \
+           -- '*.sh' '*.md' '.githooks/*' 'infra/*' 'scripts/*' | sed "s|^${REV:+$REV:}||")
 ecarts=$(printf '%s\n' "$lignes" | ecarts_ssh)
-module=$(if [ -n "$REV" ]; then git show "$REV:$MODULE" 2>/dev/null; else cat "$MODULE" 2>/dev/null; fi)
-case "$module" in
+lire() { if [ -n "$REV" ]; then git show "$REV:$1" 2>/dev/null; else cat "$1" 2>/dev/null; fi; }
+case "$(lire "$MODULE")" in
   *StrictHostKeyChecking=yes*) ;;
   *) ecarts="$ecarts
   $MODULE : absent ou sans StrictHostKeyChecking=yes — les règles ci-dessus ne mesurent plus rien" ;;
 esac
+#  Cas zéro des règles 4 et 5 : sans leur source, elles seraient vertes sur du vide.
+lire "$MODULE_POSTE" | grep -qE '^[[:space:]]*sur\(\)[[:space:]]*\{' || ecarts="$ecarts
+  $MODULE_POSTE : absent ou sans sur() — la règle 4 ne mesure plus rien"
+[ "$(lire "$TABLE_NOEUDS" | grep -E '^[^#]*ROLE_TABLE=|^PhT-' | grep -cE "$MOTIF_ADRESSE")" -ge 2 ] || ecarts="$ecarts
+  $TABLE_NOEUDS : la table des nœuds ne porte plus ses deux adresses — la règle 5 ne mesure plus rien"
 ecarts=$(printf '%s\n' "$ecarts" | sed '/^$/d')
 if [ -n "$ecarts" ]; then
-  echo "❌ SSH entre les nœuds : confiance non épinglée ou commande recopiée (#1598)"
+  echo "❌ SSH entre les nœuds : confiance non épinglée, commande ou table recopiée (#1598, #3466, #3467)"
   printf '%s\n' "$ecarts"
   exit 1
 fi
-echo "✅ SSH entre les nœuds : confiance épinglée, commande écrite dans $MODULE seulement."
+echo "✅ SSH entre les nœuds : confiance épinglée ; commandes dans $MODULE et $MODULE_POSTE, nœuds dans $TABLE_NOEUDS seulement."

@@ -24,7 +24,11 @@ poste_gnu_poser "$@"   # macOS : les outils GNU en tête du PATH, comme Git Bash
 
 RACINE_DEPOT="$(cd "$(dirname "$0")/../.." && pwd)"
 ATTENDU="$RACINE_DEPOT/infra/points-entree"
-NOEUDS_DEFAUT="ptressard@192.168.1.222 ptressard@192.168.1.223"
+# shellcheck source=../lib/lib-role.sh
+. "$(dirname "$0")/../lib/lib-role.sh"      # les nœuds : une table, jamais recopiée (#3467)
+# shellcheck source=../lib/lib-ssh-poste.sh
+. "$(dirname "$0")/../lib/lib-ssh-poste.sh" # sur() : le SSH du poste, une fois (#3466)
+NOEUDS_DEFAUT="$(noeud_ssh rpi1) $(noeud_ssh rpi2)"
 
 # ── Fonctions de décision PURES ──────────────────────────────────────────────
 #  Extraites dans `lib-points-entree.sh` le 15/08/2026 (#352) : `check-reliability.sh`
@@ -46,8 +50,6 @@ if [ "${1:-}" = "--selftest" ]; then
 fi
 
 # ── Exécution ────────────────────────────────────────────────────────────────
-
-sur() { timeout 25 ssh -o BatchMode=yes -o ConnectTimeout=8 "$1" "$2" 2>/dev/null; }
 
 #  Chaque mesure devient une ligne `VERDICT|nœud point`, et UNE fonction pure
 #  en tire le verdict global : `agreger_points_entree`, celle de C22. Ce script

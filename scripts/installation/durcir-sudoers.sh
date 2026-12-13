@@ -54,7 +54,9 @@ fi
 #  une image vide : on s'arrête avant le premier.
 [ -n "$UTIL" ] || { echo "ERREUR : image utilitaire illisible (infra/Dockerfile.utilitaire) — rien n'est fait." >&2; exit 1; }
 
-TOUS_NOEUDS="192.168.1.222 192.168.1.223"
+# shellcheck source=../lib/lib-role.sh
+. "$REPO/scripts/lib/lib-role.sh"   # les nœuds : une table, jamais recopiée (#3467)
+TOUS_NOEUDS="$(role_ip rpi1) $(role_ip rpi2)"
 
 #  `--noeud <ip>` peut suivre la commande : on le retire des arguments avant de
 #  lire l'action, pour que l'ordre des deux n'ait pas d'importance.
