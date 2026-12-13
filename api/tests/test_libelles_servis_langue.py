@@ -17,6 +17,7 @@ from sqlmodel import Session, select
 
 from app.models.core import Batiment, Copropriete, RoleUtilisateur
 from app.models.gouvernance import GenreCivilite, MembreCS
+from app.models.lot_import import LotImport
 from app.seed.patrimoine import poser_arborescence
 from app.utils import perimetres as P
 from app.utils.sources_affiche import sources_disponibles
@@ -93,3 +94,24 @@ def test_la_famille_d_un_element_que_l_affiche_reprend(moteur, langue, attendu):
     with Session(moteur) as s:
         familles = {x.titre: x.famille for x in sources_disponibles(s, langue=langue)}
     assert familles["Ascenseur bloqué"] == attendu
+
+
+@pytest.mark.parametrize("langue, francais", ANGLAIS)
+def test_l_etage_d_un_nom_rapproche(moteur, langue, francais):
+    """`/admin/annuaire/rapprochement` rendait le dictionnaire tel quel : il passe par
+    son schéma, dans la langue du lecteur."""
+    with Session(moteur) as s:
+        s.add(
+            LotImport(
+                numero="12",
+                type_raw="AP",
+                nom_coproprietaire="DURAND Reine",
+                etage_raw="2EME",
+                batiment_id=_bat(moteur).id,
+            )
+        )
+        s.commit()
+    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical, langue=langue)
+    reponse = http.get("/admin/annuaire/rapprochement", params={"nom": "DURAND Reine"})
+    assert reponse.status_code == 200, reponse.text
+    assert reponse.json()["etage_libelle"] == ("2ème étage" if francais else "2nd floor")
