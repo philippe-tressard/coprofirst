@@ -2011,7 +2011,12 @@
     "30 derniers jours": "last 30 days",
     "12 derniers mois": "last 12 months",
     "Administrateur": "Administrator",
-    "Ancien résident": "Previous resident"
+    "Ancien résident": "Previous resident",
+    "Ce logement": "This dwelling",
+    "Ce commerce": "This commercial unit",
+    "Cette cave": "This cellar",
+    "Cette place": "This space",
+    "Ce lot": "This unit"
   },
   "notifications": {
     "a_traiter_sous_delai_traitement_jours_jours_au_plus": {
@@ -2936,6 +2941,91 @@
     "periode_derniers_jours": {
       "fr": "{jours} derniers jours",
       "en": "last {jours} days"
+    }
+  },
+  "patrimoine": {
+    "aucun_lot": {
+      "fr": "Aucun lot en base : rien ne peut se contrôler.",
+      "en": "No units recorded: nothing can be checked."
+    },
+    "lot_sans_proprietaire": {
+      "fr": "Lot sans propriétaire actif : personne n'y est rattaché comme copropriétaire.",
+      "en": "Unit without an active owner: no one is linked to it as a co-owner."
+    },
+    "compte_proprietaire_sans_lot": {
+      "fr": "{n} compte copropriétaire n'a aucun lot actif (Admin › Personnes › Utilisateurs).",
+      "en": "{n} co-owner account has no active unit (Admin › People › Users)."
+    },
+    "comptes_proprietaires_sans_lot": {
+      "fr": "{n} comptes copropriétaires n'ont aucun lot actif (Admin › Personnes › Utilisateurs).",
+      "en": "{n} co-owner accounts have no active unit (Admin › People › Users)."
+    },
+    "annexe_sans_circulation": {
+      "fr": "Cave ou place sans circulation : accès direct, ou état descriptif non importé.",
+      "en": "Cellar or space without an access route: direct access, or schedule of units not imported."
+    },
+    "somme_cle": {
+      "fr": "« {libelle} » : les tantièmes en base font {somme} pour un dénominateur de {denominateur}.",
+      "en": "‘{libelle}’: the co-ownership shares recorded add up to {somme} for a denominator of {denominateur}."
+    },
+    "batiment_sans_lettre": {
+      "fr": "Bâtiment sans la lettre de l'acte : {batiments}.",
+      "en": "Block without the letter from the deed: {batiments}."
+    },
+    "hors_etat_descriptif": {
+      "fr": "Lot absent du dernier état descriptif appliqué.",
+      "en": "Unit missing from the last applied schedule of units."
+    },
+    "total_fiche": {
+      "fr": "{n} lot(s) en base, {fiche} sur la fiche de la copropriété (Admin › Copropriété › Identité).",
+      "en": "{n} unit(s) recorded, {fiche} on the co-owned building's record (Admin › Co-owned building › Identity)."
+    },
+    "lot_desservi": {
+      "fr": "{sujet} est desservi par {desserte}.",
+      "en": "{sujet} is served by {desserte}.",
+      "traduits": [
+        "sujet"
+      ]
+    },
+    "lot_desservie": {
+      "fr": "{sujet} est desservie par {desserte}.",
+      "en": "{sujet} is served by {desserte}.",
+      "traduits": [
+        "sujet"
+      ]
+    },
+    "annexe_desservie_etage": {
+      "fr": "{sujet} ({etage}) est desservie par {desserte}.",
+      "en": "{sujet} ({etage}) is served by {desserte}.",
+      "traduits": [
+        "sujet"
+      ]
+    },
+    "il_contribue": {
+      "fr": "Il contribue aux charges {parts}.",
+      "en": "It contributes to service charges: {parts}."
+    },
+    "elle_contribue": {
+      "fr": "Elle contribue aux charges {parts}.",
+      "en": "It contributes to service charges: {parts}."
+    },
+    "lot_contribue": {
+      "fr": "{sujet} contribue aux charges {parts}.",
+      "en": "{sujet} contributes to service charges: {parts}.",
+      "traduits": [
+        "sujet"
+      ]
+    },
+    "annexe_contribue_etage": {
+      "fr": "{sujet} ({etage}) contribue aux charges {parts}.",
+      "en": "{sujet} ({etage}) contributes to service charges: {parts}.",
+      "traduits": [
+        "sujet"
+      ]
+    },
+    "part_de_cle": {
+      "fr": "{cle} pour {part}",
+      "en": "{cle} for {part}"
     }
   }
 }

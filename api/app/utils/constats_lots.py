@@ -11,6 +11,13 @@ part (`relever`). Un patrimoine vide ne se contrôle pas : il rend INCONNU, jama
 
 🔴 Aucune donnée personnelle dans un constat : il cite des NUMÉROS de lots, et
 compte les comptes — il ne les nomme pas.
+
+## La langue (#3495)
+
+Chaque phrase est un gabarit entier de la section `patrimoine` du catalogue
+(`messages_api.formuler`), servie dans la langue de la requête ; en français, le texte
+d'avant, au caractère près. Le bâtiment cité y reste tel que le relevé le nomme
+(« Bât. 2 », #3495) : sa traduction (« Block 2 ») est une décision à part.
 """
 
 from __future__ import annotations
@@ -22,6 +29,8 @@ from sqlmodel import Session, func, select
 
 from app.utils.constats import AVERTISSEMENT, INCONNU, INFORMATION, Constat, constat
 from app.utils.designation_lot import est_annexe
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.messages_api import formuler, formuler_selon_nombre
 
 
 @dataclass
@@ -40,10 +49,16 @@ class Releve:
     nb_lots_fiche: Optional[int] = None
 
 
-def constater(r: Releve) -> list[Constat]:
-    """Les constats d'un relevé — fonction PURE."""
+def constater(r: Releve, langue: str = LANGUE_PAR_DEFAUT) -> list[Constat]:
+    """Les constats d'un relevé, dans la langue — fonction PURE."""
     if not r.lots:
-        return [constat("aucun_lot", INCONNU, "Aucun lot en base : rien ne peut se contrôler.")]
+        return [
+            constat(
+                "aucun_lot",
+                INCONNU,
+                formuler("Aucun lot en base : rien ne peut se contrôler.", langue, "patrimoine"),
+            )
+        ]
     numeros = [numero for numero, _, _ in r.lots]
     trouves: list[Constat] = []
 
@@ -54,17 +69,29 @@ def constater(r: Releve) -> list[Constat]:
     _si(
         "sans_proprietaire",
         AVERTISSEMENT,
-        "Lot sans propriétaire actif : personne n'y est rattaché comme copropriétaire.",
+        formuler(
+            "Lot sans propriétaire actif : personne n'y est rattaché comme copropriétaire.",
+            langue,
+            "patrimoine",
+        ),
         [n for n in numeros if n not in r.lots_avec_proprietaire],
     )
     if n := r.comptes_proprietaires_sans_lot:
-        #  Accordé, jamais « compte(s) » : une parenthèse se relit deux fois (#2252).
-        qui = "1 compte copropriétaire n'a" if n == 1 else f"{n} comptes copropriétaires n'ont"
+        #  Accordé, jamais « compte(s) » : une parenthèse se relit deux fois (#2252) ;
+        #  selon la règle du nombre de la langue (`formuler_selon_nombre`).
         trouves.append(
             constat(
                 "proprietaire_sans_lot",
                 AVERTISSEMENT,
-                f"{qui} aucun lot actif (Admin › Personnes › Utilisateurs).",
+                formuler_selon_nombre(
+                    "{n} compte copropriétaire n'a aucun lot actif "
+                    "(Admin › Personnes › Utilisateurs).",
+                    "{n} comptes copropriétaires n'ont aucun lot actif "
+                    "(Admin › Personnes › Utilisateurs).",
+                    n,
+                    langue,
+                    "patrimoine",
+                ),
             )
         )
     #  Sans état descriptif appliqué, une annexe sans circulation n'a simplement pas
@@ -72,7 +99,11 @@ def constater(r: Releve) -> list[Constat]:
     _si(
         "annexe_sans_circulation",
         AVERTISSEMENT if r.etat_descriptif is None else INFORMATION,
-        "Cave ou place sans circulation : accès direct, ou état descriptif non importé.",
+        formuler(
+            "Cave ou place sans circulation : accès direct, ou état descriptif non importé.",
+            langue,
+            "patrimoine",
+        ),
         [n for n, annexe, circulation in r.lots if annexe and not circulation],
     )
     for libelle, denominateur, somme in r.cles:
@@ -81,8 +112,15 @@ def constater(r: Releve) -> list[Constat]:
                 constat(
                     "somme_cle",
                     AVERTISSEMENT,
-                    f"« {libelle} » : les tantièmes en base font {somme} pour un "
-                    f"dénominateur de {denominateur}.",
+                    formuler(
+                        "« {libelle} » : les tantièmes en base font {somme} pour un "
+                        "dénominateur de {denominateur}.",
+                        langue,
+                        "patrimoine",
+                        libelle=libelle,
+                        somme=str(somme),
+                        denominateur=str(denominateur),
+                    ),
                 )
             )
     if r.batiments_sans_lettre:
@@ -90,14 +128,19 @@ def constater(r: Releve) -> list[Constat]:
             constat(
                 "batiment_sans_lettre",
                 INFORMATION,
-                "Bâtiment sans la lettre de l'acte : " + ", ".join(r.batiments_sans_lettre) + ".",
+                formuler(
+                    "Bâtiment sans la lettre de l'acte : {batiments}.",
+                    langue,
+                    "patrimoine",
+                    batiments=", ".join(r.batiments_sans_lettre),
+                ),
             )
         )
     if r.etat_descriptif is not None:
         _si(
             "hors_etat_descriptif",
             INFORMATION,
-            "Lot absent du dernier état descriptif appliqué.",
+            formuler("Lot absent du dernier état descriptif appliqué.", langue, "patrimoine"),
             [n for n in numeros if n not in r.etat_descriptif],
         )
     if r.nb_lots_fiche and r.nb_lots_fiche != len(numeros):
@@ -105,14 +148,20 @@ def constater(r: Releve) -> list[Constat]:
             constat(
                 "total_fiche",
                 INFORMATION,
-                f"{len(numeros)} lot(s) en base, {r.nb_lots_fiche} sur la fiche de la "
-                "copropriété (Admin › Copropriété › Identité).",
+                formuler(
+                    "{n} lot(s) en base, {fiche} sur la fiche de la copropriété "
+                    "(Admin › Copropriété › Identité).",
+                    langue,
+                    "patrimoine",
+                    n=str(len(numeros)),
+                    fiche=str(r.nb_lots_fiche),
+                ),
             )
         )
     return trouves
 
 
-def relever(session: Session) -> Releve:
+def relever(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> Releve:
     """Le relevé du patrimoine — quelques requêtes groupées, jamais une par lot."""
     from app.models.charges import CleDeCharges, QuotePartLot
     from app.models.copropriete import Batiment, Copropriete, Lot
@@ -165,7 +214,9 @@ def relever(session: Session) -> Releve:
             for cle in session.exec(select(CleDeCharges).order_by(CleDeCharges.ordre)).all()
         ],
         batiments_sans_lettre=[
-            libelle_batiment(b)
+            #  Dans la langue de la phrase (« Block 2 » en anglais, terme du glossaire) :
+            #  une phrase ne mêle pas deux langues (#3495).
+            libelle_batiment(b, langue=langue)
             for b in session.exec(select(Batiment).order_by(Batiment.id)).all()
             if not (b.lettre_rcp or "").strip()
         ],

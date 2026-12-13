@@ -14,8 +14,9 @@ résumés d'un modèle. La synthèse d'ensemble de #2034 n'existe plus (#2035).
 
 Le rapport se rédige dans la langue du compte qui le demande (décision de Philippe du
 10/12/2026) : ses textes fixes viennent de la section `documents` du catalogue
-(`messages_api.formuler`), les catégories de la table `textes`. Ce que la copropriété a
-écrit — titres, descriptifs, périmètres, résumés — reste dans sa langue. Le compte rendu
+(`messages_api.formuler`), les catégories de la table `textes`, par la règle que l'écran
+lit aussi (`libelles`, #3495). Ce que la copropriété a écrit — titres, descriptifs,
+périmètres, résumés — reste dans sa langue. Le compte rendu
 d'un point CS (`points_conseil_pdf`), qui lit `tete_html` et `tableau_html`, reste en
 français : leur `langue` a le français par défaut.
 """
@@ -27,7 +28,7 @@ from typing import Callable
 
 from app.utils.dates_fr import date_courte
 from app.utils.langue import LANGUE_PAR_DEFAUT
-from app.utils.messages_api import formuler, texte
+from app.utils.messages_api import formuler
 from app.utils.pdf_theme import (
     CSS_ENTETE_RAPPORT,
     FONT_SANS,
@@ -38,6 +39,7 @@ from app.utils.pdf_theme import (
     regle_page,
 )
 from app.utils.palettes import recolorer
+from app.utils.suivi_affaires.libelles import affaire_dans_la_langue
 from app.utils.suivi_affaires.pdf_barres import CSS_BARRES, repartition_html
 from app.utils.suivi_affaires.releve import AffaireOuverte, Releve
 
@@ -116,7 +118,9 @@ def tableau_html(
         )
         + (f'<div class="descriptif">{escape(a.apercu)}</div>' if a.apercu else "")
         + complement(a)
-        + f'</td><td class="categorie">{escape(texte(a.libelle_categorie, langue))}</td>'
+        + '</td><td class="categorie">'
+        + escape(affaire_dans_la_langue(a, langue).libelle_categorie)
+        + "</td>"
         "</tr>"
         for a in affaires
     )

@@ -47,8 +47,6 @@ TOLERES: dict[str, int] = {
     "utils/annuaire.py:etage_label": 1,
     "utils/carnet_entretien.py:libelle_categorie": 1,
     "utils/conservation_archive.py:libelle_categorie": 1,
-    "utils/constats_lots.py:libelle_batiment": 1,
-    "utils/lots_explication.py:etage_label": 1,
     #  La date placée dans le corps d'une cloche composée en français reste française :
     #  `cloche.rediger` traduit la phrase, pas la date qu'elle porte (#3392).
     "utils/points_conseil_validation.py:date_longue": 1,
