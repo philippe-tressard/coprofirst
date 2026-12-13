@@ -21,7 +21,7 @@ def test_le_type_du_lot_est_servi_en_clair(session):
     lot = _lot(session, TELECOMMANDE, numero="12")
     _lier(session, _compte(session, "Durand"), lot)
 
-    (ligne,) = audit_user_lots(request=None, session=session, _=None)
+    (ligne,) = audit_user_lots(session=session, _=None)
 
     assert ligne["lot_type"] == "parking"
     assert ligne["lot_libelle_type"] == "Parking"

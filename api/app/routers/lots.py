@@ -159,18 +159,18 @@ def _mes_lectures(session: Session, user: Utilisateur, langue: str) -> list[LotR
 
 @router.get("/mes-lots", response_model=list[LotRead])
 def mes_lots(
-    request: Request,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     return _mes_lectures(session, user, langue_de_la_requete(request))
 
 
 @router.get("/mes-charges", response_model=TableauCharges)
 def mes_charges(
-    request: Request,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Le tableau de mes charges selon le règlement, rangé et additionné (#2507).
 
@@ -205,9 +205,9 @@ def mes_perimetres(user: Utilisateur = Depends(get_current_user)):
 
 @router.get("/admin/tous", response_model=list[LotRead])
 def tous_les_lots(
-    request: Request,
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Liste complète de tous les lots (admin/CS)."""
     lots = session.exec(select(Lot)).all()
@@ -249,9 +249,9 @@ class EtageLotUpdate(BaseModel):
 def maj_etage_de_mon_lot(
     lot_id: int,
     body: EtageLotUpdate,
-    request: Request,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """L'étage d'UN de MES lots, modifiable depuis le profil (#835).
 
@@ -319,9 +319,9 @@ class RattachementLocation(BaseModel):
 
 @router.get("/ma-location/propositions", response_model=PropositionsLocation)
 def propositions_de_location(
-    request: Request,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Les lots que ce locataire peut se dire louer — vide s'il n'y a rien à demander."""
     par_nature = lots_proposes(user, session)

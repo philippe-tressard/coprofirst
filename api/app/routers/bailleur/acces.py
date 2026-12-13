@@ -136,9 +136,9 @@ def _nature_du_bail(session: Session, bail) -> str:
 
 @router.get("/mes-acces", response_model=List[AccesOut])
 def mes_acces(
-    request: Request,
     user: Utilisateur = Depends(require_proprietaire),
     session: Session = Depends(get_session),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Bailleur : ses badges — ceux de ses lots, confiés ou non (`utils/porteurs_acces`)."""
     langue = langue_de_la_requete(request)
@@ -152,10 +152,10 @@ def mes_acces(
 
 @router.get("/baux/{bail_id}/acces", response_model=List[AccesOut])
 def acces_du_bail(
-    request: Request,
     bail_id: int,
     user: Utilisateur = Depends(require_proprietaire),
     session: Session = Depends(get_session),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Les badges du bailleur, avec ce qui les rend transférables à CE bail."""
     langue = langue_de_la_requete(request)
@@ -187,11 +187,11 @@ def acces_du_bail(
 
 @router.post("/baux/{bail_id}/transferer-acces", response_model=List[AccesOut])
 def transferer_acces(
-    request: Request,
     bail_id: int,
     data: TransfertAccesIn,
     user: Utilisateur = Depends(require_proprietaire),
     session: Session = Depends(get_session),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Remettre des badges au locataire du bail — il les a désormais en main."""
     langue = langue_de_la_requete(request)
@@ -221,11 +221,11 @@ def transferer_acces(
 
 @router.post("/baux/{bail_id}/recuperer-acces", response_model=List[AccesOut])
 def recuperer_acces(
-    request: Request,
     bail_id: int,
     data: TransfertAccesIn = TransfertAccesIn(),
     user: Utilisateur = Depends(require_proprietaire),
     session: Session = Depends(get_session),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Les badges du bail reviennent au bailleur — ceux désignés, ou tous.
 
@@ -248,9 +248,9 @@ def recuperer_acces(
 
 @router.get("/mes-acces-recus", response_model=List[AccesOut])
 def mes_acces_recus(
-    request: Request,
     user: Utilisateur = Depends(get_current_user),
     session: Session = Depends(get_session),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Locataire : voir les Vigik/TC qui lui ont été confiés par son bailleur."""
     langue = langue_de_la_requete(request)
@@ -304,9 +304,9 @@ class BailLocataireOut(BaseModel):
 
 @router.get("/mon-bail", response_model=Optional[BailLocataireOut])
 def mon_bail(
-    request: Request,
     user: Utilisateur = Depends(get_current_user),
     session: Session = Depends(get_session),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Locataire inscrit : voir son bail actif et les accès confiés par le bailleur."""
     langue = langue_de_la_requete(request)

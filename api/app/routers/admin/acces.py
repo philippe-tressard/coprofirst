@@ -203,9 +203,9 @@ def traiter_commande(
 
 @router.get("/audit/user-lots")
 def audit_user_lots(
-    request: Request,
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Liste toutes les associations user-lot avec détails pour audit.
     Permet de repérer les affectations erronées."""

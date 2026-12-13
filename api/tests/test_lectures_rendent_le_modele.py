@@ -198,7 +198,11 @@ def test_lot_read(session):
     from app.routers.lots import _lot_read
 
     _, lot = _lot_et_batiment(session)
-    assert _json(_lot_read(lot)) == {**ATTENDU_LOT, "id": lot.id, "batiment_id": lot.batiment_id}
+    assert _json(_lot_read(lot, langue="fr")) == {
+        **ATTENDU_LOT,
+        "id": lot.id,
+        "batiment_id": lot.batiment_id,
+    }
 
 
 def _bail(session):
@@ -227,7 +231,7 @@ def test_acces_out(session):
     from app.routers.bailleur.acces import _sortie
 
     _, _, lot, bail, badge = _bail(session)
-    lu = _json(_sortie(session, {lot.id: lot}, "vigik", badge, recommande=True))
+    lu = _json(_sortie(session, {lot.id: lot}, "vigik", badge, langue="fr", recommande=True))
     attendu = {**ATTENDU_ACCES, "id": badge.id, "lot_id": lot.id, "bail_id": bail.id}
     assert lu == {**attendu, "recommande": True}, lu
 

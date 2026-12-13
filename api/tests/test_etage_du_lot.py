@@ -80,7 +80,7 @@ class _Session:
 def _appeler(lot_id, etage, lots, rattaches):
     user = _Utilisateur([_UserLot(i) for i in rattaches])
     session = _Session(lots)
-    return maj_etage_de_mon_lot(lot_id, EtageLotUpdate(etage=etage), None, session, user), session
+    return maj_etage_de_mon_lot(lot_id, EtageLotUpdate(etage=etage), session, user), session
 
 
 def test_l_occupant_ecrit_l_etage_de_SON_lot():
@@ -104,7 +104,7 @@ def test_une_association_INACTIVE_ne_donne_aucun_droit():
     lot = _Lot(1)
     user = _Utilisateur([_UserLot(1, actif=False)])
     with pytest.raises(HTTPException) as leve:
-        maj_etage_de_mon_lot(1, EtageLotUpdate(etage=3), None, _Session([lot]), user)
+        maj_etage_de_mon_lot(1, EtageLotUpdate(etage=3), _Session([lot]), user)
     assert leve.value.status_code == 403
 
 
