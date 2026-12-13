@@ -12,7 +12,7 @@
  *  3. au bureau comme au téléphone, la page ne défile pas en largeur.
  */
 import type { Page } from '@playwright/test';
-import type { Carnet, EntreeCarnet } from '../src/lib/api/patrimoine';
+import type { Carnet, EntreeCarnet } from '../src/lib/api/carnet';
 import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
 import { attendreSansDefilementHorizontal } from './defilement';
 

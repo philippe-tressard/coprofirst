@@ -45,6 +45,8 @@ const AFFAIRE = {
 	photos_urls: [],
 	fichiers_urls: [],
 	archivee: false,
+	//  `close` est SERVI avec chaque affaire (#2508) : celle-ci est ouverte.
+	close: false,
 	natures: ['activite'],
 	affaires_liees: [LIEE],
 	cree_le: '2026-09-20T10:00:00Z',

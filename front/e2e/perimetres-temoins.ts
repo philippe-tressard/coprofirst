@@ -30,6 +30,7 @@ export function noeud(
 		dupliquable: false,
 		copiable: false,
 		deplacements: [],
+		acces_fixes: [],
 		par_defaut: false,
 		...champs,
 	};
