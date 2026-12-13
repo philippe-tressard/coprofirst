@@ -24,6 +24,7 @@
 <script lang="ts">
 	import { fmtNombre } from '#lib/utils.ts';
 	import Badge from '#lib/components/Badge.svelte';
+	import BadgeStatutCompte from '#lib/components/BadgeStatutCompte.svelte';
 	import {
 		admin as adminApi,
 		type CommandeAccesEnAttente,
@@ -34,7 +35,7 @@
 	} from '#lib/api/index.ts';
 	import DemandesSuppressionATraiter from '#lib/components/DemandesSuppressionATraiter.svelte';
 	import DemandesProfilATraiter from '#lib/components/DemandesProfilATraiter.svelte';
-	import { badgeRole, badgeStatut, libelleRole, libelleStatutAbrege } from '#lib/roles.ts';
+	import { badgeRole, libelleRole } from '#lib/roles.ts';
 	import { typeAccesLabel } from '#lib/types-acces.ts';
 	import { basculer } from '#lib/accordeon.ts';
 	import { validerCompte } from '#lib/comptes.ts';
@@ -208,9 +209,7 @@
 								{/if}
 							</td>
 							<td>
-								<Badge teinte={badgeStatut(u.statut)}>
-									{libelleStatutAbrege(u.statut, $t)}
-								</Badge>
+								<BadgeStatutCompte statut={u.statut} />
 							</td>
 							<td>
 								<div class="liste-roles">

@@ -148,7 +148,7 @@ test('en anglais, la catégorie se cherche telle que la carte la montre, et en f
 }) => {
 	const TRAVAUX = {
 		id: 3,
-		nom: 'Bâti Plus',
+		nom: 'Durand',
 		specialite: 'facade',
 		type_prestataire: 'travaux',
 		actif: true,
