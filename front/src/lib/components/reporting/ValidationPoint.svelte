@@ -75,7 +75,7 @@
 			message: $t(
 				'Le compte rendu sera validé en l’état : chaque affaire abordée reçoit le sien, et le fil l’annonce au conseil et au syndic.',
 			),
-			libelleConfirmer: $t('Valider'),
+			libelleConfirmer: $t('Valider|approbation'),
 		});
 		if (ok)
 			await geste(

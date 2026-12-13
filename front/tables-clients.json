@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.22.0",
+  "version": "1.23.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -461,6 +461,7 @@
         "Urgente": "Urgent",
         "Validée le {date}": "Approved on {date}",
         "Valider": "Confirm",
+        "Valider|approbation": "Approve",
         "L'actualité « {titre} »": "The news item “{titre}”",
         "L'affaire {numero}": "Case {numero}",
         "Commentaire ajouté": "Comment added",
@@ -695,6 +696,7 @@
         "Proposition de l'assistant": "Assistant’s proposal",
         "à appliquer ou annuler": "apply or cancel",
         "Relancer": "Rerun",
+        "Relancer|syndic": "Send a reminder",
         "Recommencer": "Start again",
         "Rédigez la synthèse avant de la valider": "Write the summary before approving it",
         "En cours ({debut}–{fin})": "In progress ({debut}–{fin})",
@@ -1471,6 +1473,7 @@
         "Citation": "Quotation",
         "Ligne de séparation": "Divider line",
         "Rétablir": "Redo",
+        "Rétablir|installation": "Reinstate",
         "H2": "H2",
         "H3": "H3",
         "B": "B",
@@ -2551,6 +2554,7 @@
         "Relevé de compteur": "Meter reading",
         "Compteur": "Meter",
         "Fournisseur": "Supplier",
+        "Fournisseur|ia": "Provider",
         "Fournisseur mis à jour": "Supplier updated",
         "Aucun fournisseur": "No supplier",
         "Modifier le fournisseur": "Edit the supplier",

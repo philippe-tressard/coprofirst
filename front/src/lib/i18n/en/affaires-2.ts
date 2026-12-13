@@ -61,6 +61,7 @@ export const AFFAIRES_2: Record<string, string> = {
 	"Proposition de l'assistant": 'Assistant’s proposal',
 	'à appliquer ou annuler': 'apply or cancel',
 	Relancer: 'Rerun',
+	'Relancer|syndic': 'Send a reminder',
 	Recommencer: 'Start again',
 	'Rédigez la synthèse avant de la valider': 'Write the summary before approving it',
 	'En cours ({debut}–{fin})': 'In progress ({debut}–{fin})',
