@@ -33,12 +33,13 @@ Tout ou rien : un code déjà pris refuse le geste entier.
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app.auth.deps import require_admin
 from app.database import get_session
+from app.utils.langue import langue_de_la_requete
 from app.models.core import Batiment, Utilisateur
 from app.models.perimetre import Perimetre
 from app.routers.patrimoine import PARENT_INCONNU, PerimetreRead, _noeud, _un
@@ -150,6 +151,7 @@ def dupliquer_perimetre(
     body: PerimetreDuplication,
     session: Session = Depends(get_session),
     admin: Utilisateur = Depends(require_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     source = _noeud(session, perimetre_id)
     tous = list(session.exec(select(Perimetre)).all())
@@ -182,7 +184,7 @@ def dupliquer_perimetre(
     session.add(tete)
     session.commit()
     invalider_cache()
-    return _un(session, tete)
+    return _un(session, tete, langue_de_la_requete(request))
 
 
 def _recopier(
@@ -228,6 +230,7 @@ def copier_perimetre(
     body: PerimetreCopie,
     session: Session = Depends(get_session),
     admin: Utilisateur = Depends(require_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Pose une copie du nœud — et de sa branche — sous chacun des `parents`."""
     source = _noeud(session, perimetre_id)
@@ -278,7 +281,8 @@ def copier_perimetre(
         _renumeroter(session, admin, fratrie_de_la_copie(source, tous, parent.id, tete))
     session.commit()
     invalider_cache()
-    return [_un(session, t) for t in tetes]
+    langue = langue_de_la_requete(request)
+    return [_un(session, t, langue) for t in tetes]
 
 
 @router.post("/{perimetre_id}/deplacer", response_model=PerimetreRead)
@@ -287,6 +291,7 @@ def deplacer_perimetre(
     body: PerimetreDeplacement,
     session: Session = Depends(get_session),
     admin: Utilisateur = Depends(require_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Une des quatre flèches d'un nœud : d'un rang (haut, bas) ou d'un niveau
     (gauche : hors de son parent ; droite : dans le frère qui le précède)."""
@@ -304,7 +309,7 @@ def deplacer_perimetre(
     _renumeroter(session, admin, arrivee.fratrie)
     session.commit()
     invalider_cache()
-    return _un(session, noeud)
+    return _un(session, noeud, langue_de_la_requete(request))
 
 
 def _renumeroter(session: Session, admin: Utilisateur, fratrie: list[Perimetre]) -> None:

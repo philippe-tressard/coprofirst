@@ -15,6 +15,7 @@ from typing import Optional
 
 from app.models.copropriete import NatureLot
 from app.utils.etages import etage_label
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.montants import montant_fr
 
 #: Le sujet de la phrase et son accord : (« Cette place », féminin ?).
@@ -49,7 +50,9 @@ def phrase(
     """
     sujet, feminin = _SUJETS.get(nature, _SUJETS[None])
     if nature in (NatureLot.cave, NatureLot.parking) and etage is not None:
-        sujet = f"{sujet} ({etage_label(etage)})"
+        #  La phrase entière est composée en français (accords, « desservi par ») :
+        #  l'étage s'y dit en français, jusqu'à sa traduction (#3495).
+        sujet = f"{sujet} ({etage_label(etage, langue=LANGUE_PAR_DEFAUT)})"
     morceaux = []
     if desservi_par:
         accord = "desservie" if feminin else "desservi"
