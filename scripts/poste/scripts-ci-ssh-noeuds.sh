@@ -75,7 +75,7 @@ ecarts_ssh() {
       echo "  $chemin:$num : sur() redéfinie hors de $MODULE_POSTE — la sourcer (#3466)"
     fi
     if [[ "$chemin" == scripts/* && "$chemin" != *.md && "$chemin" != "$TABLE_NOEUDS" ]] \
-       && printf '%s' "$contenu" | grep -qE "$MOTIF_ADRESSE"; then
+       && [[ "$contenu" =~ $MOTIF_ADRESSE ]]; then
       echo "  $chemin:$num : adresse de nœud recopiée hors de $TABLE_NOEUDS — \`noeud_ssh\` ou \`role_ip\` (#3467)"
     fi
   done
@@ -138,7 +138,7 @@ case "$(lire "$MODULE")" in
   $MODULE : absent ou sans StrictHostKeyChecking=yes — les règles ci-dessus ne mesurent plus rien" ;;
 esac
 #  Cas zéro des règles 4 et 5 : sans leur source, elles seraient vertes sur du vide.
-lire "$MODULE_POSTE" | grep -qE "$DEF_SUR" || ecarts="$ecarts
+grep -qE "$DEF_SUR" <<<"$(lire "$MODULE_POSTE")" || ecarts="$ecarts
   $MODULE_POSTE : absent ou sans sur() — la règle 4 ne mesure plus rien"
 [ "$(lire "$TABLE_NOEUDS" | grep -E '^[^#]*ROLE_TABLE=|^PhT-' | grep -cE "$MOTIF_ADRESSE")" -ge 2 ] || ecarts="$ecarts
   $TABLE_NOEUDS : la table des nœuds ne porte plus ses deux adresses — la règle 5 ne mesure plus rien"
