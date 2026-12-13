@@ -42,6 +42,10 @@ def _textes_en_dur(expr: ast.AST) -> list[int]:
         if isinstance(n, ast.Call) and getattr(n.func, "id", getattr(n.func, "attr", "")) in (
             _TRADUCTEURS
         ):
+            #  Le gabarit d'un traducteur est littéral : une f-string ne serait pas au
+            #  catalogue, et `formuler` la rendrait en français sans un mot.
+            if n.args and isinstance(n.args[0], ast.JoinedStr):
+                fautes.append(n.lineno)
             return
         #  Une condition (`nouveau == "ouvert"`) compare une valeur : elle ne s'affiche pas.
         if isinstance(n, ast.Compare):
@@ -75,6 +79,7 @@ def test_la_detection_voit_un_texte_en_dur():
     assert _fautes('FluxItem(titre=t.titre, detail=formuler("Nouveau prestataire", l))') == []
     assert _fautes('FluxItem(detail=" · ".join(parts))') == []
     assert _fautes('partial(_carte, detail="Réouvert")') == [1]
+    assert _fautes('FluxItem(detail=formuler(f"Résolu en {d}", l))') == [1]
     assert _fautes('FluxItem(detail=formuler("R", l) if x == "ouvert" else d)') == []
 
 
