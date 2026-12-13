@@ -49,7 +49,11 @@ artefacts se listent pour tout le dépôt.
 
 HORS DE PORTÉE, par construction : seuls les jobs de `ci.yml` passent par ce juge. La
 suite PostgreSQL (`postgresql.yml`) et CodeQL (`codeql-avant-dev.yml`) n'en dépendent
-pas et jouent toujours.
+pas et jouent toujours. Pour `postgresql.yml`, c'est un choix, arbitré le 13/12/2026
+(#3464) : 13 min de runner au push de `main`, mais la seule suite complète sur la base
+avant la production — le choix prudent est qu'elle joue toujours, sans preuve à relire.
+La nuit (`schedule`) n'est pas non plus un événement retenu : elle rejoue exprès un arbre
+déjà jugé (#3454).
 
 Usage : arbre_deja_vert.py chercher   (dans Actions : GITHUB_TOKEN, GITHUB_REPOSITORY,
                                        GITHUB_REPOSITORY_ID, ARBRE, JOBS, GITHUB_OUTPUT)
@@ -90,6 +94,10 @@ JOBS_REQUIS: dict[str, dict[str, str]] = {
     "e2e-frontend": {
         "nom": "Tests de navigateur (Playwright)",
         "tranches": "Tests de navigateur — ",
+        #  #3454 : une tranche peut sauter ses tests et conclure `success` (la suite
+        #  avancée sur une PR vers `dev`, `tranche-e2e.sh`) — chaque tranche doit avoir
+        #  JOUÉ cette étape.
+        "etape_tranche": "Tests de navigateur (la tranche, ou toute la suite sur le poste)",
     },
 }
 
@@ -197,6 +205,10 @@ def juger(
         rouges = [j["name"] for j in tranches if j.get("conclusion") != "success"]
         if rouges:
             return f"tranche(s) non jouée(s) ou non verte(s) : {', '.join(rouges)}"
+        etape = regle.get("etape_tranche")
+        sans_tests = [j["name"] for j in tranches if etape and _reussi([j], j["name"], etape)]
+        if sans_tests:
+            return f"tranche(s) verte(s) sans tests joués : {', '.join(sans_tests)}"
     return None
 
 

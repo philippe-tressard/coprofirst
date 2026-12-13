@@ -36,7 +36,11 @@ Venu de `CLAUDE.md` (#2709). Lancer : `cd front && npm run e2e`.
   heure que le navigateur tient à son horloge réelle — l'échéance d'un cookie à `Max-Age`,
   que `page.clock` n'avance pas — se compare à `Date.now()`, déclarée dans `HEURE_REELLE`.
   🔒 Deux tranches de la CI rejouent la suite deux ans plus tard (`E2E_AVANCE_JOURS=730`,
-  bureau seul).
+  bureau seul) — sur la PR `dev → main`, chaque nuit sur `main` et à la demande, plus sur une
+  PR de lot (#3454, `scripts/ci/tranche-e2e.sh`). Un rouge y bloque donc le TRAIN : un lot qui
+  écrit ou change un spec daté la joue avant sa PR —
+  `cd front && E2E_AVANCE_JOURS=730 npx playwright test --project=bureau <spec>`, ou
+  `gh workflow run ci.yml --ref <branche>`.
 - **Une réponse simulée prend le type du client** (#3446) : `const LOT: MonLot = {…}`, le type
   importé de `src/lib/api` (import de type seul, effacé à la collecte). Un champ que l'API
   ajoute s'ajoute alors au témoin, sinon le test éprouve un écran qui n'existe pas (une

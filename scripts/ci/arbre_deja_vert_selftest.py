@@ -7,7 +7,9 @@ forgé ne pèse rien, il ne fait que désigner une exécution, que l'on relit en
 
 from __future__ import annotations
 
-from arbre_deja_vert import WORKFLOW, base_de_la_pr, bases_du_moment, juger
+from arbre_deja_vert import JOBS_REQUIS, WORKFLOW, base_de_la_pr, bases_du_moment, juger
+
+TESTS = JOBS_REQUIS["e2e-frontend"]["etape_tranche"]
 
 
 def lancer() -> int:
@@ -25,8 +27,12 @@ def lancer() -> int:
         {**ok, "name": "Lint Python (Ruff)"},
         {**ok, "name": "Tests Python (pytest)", "steps": [{**ok, "name": "Lancer pytest"}]},
         {**ok, "name": "Tests de navigateur (Playwright)"},
-        {**ok, "name": "Tests de navigateur — Chromium 1/4"},
-        {**ok, "name": "Tests de navigateur — WebKit, mise en page"},
+        {**ok, "name": "Tests de navigateur — Chromium 1/4", "steps": [{**ok, "name": TESTS}]},
+        {
+            **ok,
+            "name": "Tests de navigateur — WebKit, mise en page",
+            "steps": [{**ok, "name": TESTS}],
+        },
     ]
 
     def refus(job, execution=exe, liste=jobs, arbre_exe=a, base=None, arbre=a):
@@ -39,6 +45,8 @@ def lancer() -> int:
         for x in jobs
     ]
     tranche_sautee = jobs[:4] + [{**jobs[4], "conclusion": "skipped"}]
+    tests_sautes = jobs[:4] + [{**jobs[4], "steps": [{"name": TESTS, "conclusion": "skipped"}]}]
+    sans_etape = jobs[:4] + [{**jobs[4], "steps": []}]
     sans_tete = {k: v for k, v in exe.items() if k != "head_repository"}
     prouve = [
         ("push du même arbre, job vert", refus("lint-backend")),
@@ -75,6 +83,10 @@ def lancer() -> int:
         ("pytest non joué (exécution vers main)", refus("test-backend", liste=sans_pytest)),
         ("une tranche sautée", refus("e2e-frontend", liste=tranche_sautee)),
         ("agrégat vert sans tranche", refus("e2e-frontend", liste=jobs[:3])),
+        #  #3454 : une tranche dont les tests ont été SAUTÉS conclut `success` — la suite
+        #  avancée sur une PR vers `dev`. Elle ne prouve rien.
+        ("tranche verte, tests sautés", refus("e2e-frontend", liste=tests_sautes)),
+        ("tranche verte, étape des tests absente", refus("e2e-frontend", liste=sans_etape)),
         ("job inconnu du juge (CodeQL)", refus("codeql")),
         ("arbre courant illisible", refus("lint-backend", arbre="", arbre_exe="")),
     ]
