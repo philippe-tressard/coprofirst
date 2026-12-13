@@ -11,11 +11,19 @@
 import type { FluxItem } from '../src/lib/api/types';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
 
+//  L'horloge suit les données (#3306) : la suite se rejoue deux ans plus tard, et une
+//  carte du fil vieillie au-delà du plafond du tableau de bord ne s'afficherait plus.
+const JOUR = '2026-12-13T09:00:00';
+
+test.beforeEach(async ({ page }) => {
+	await page.clock.setFixedTime(new Date(JOUR));
+});
+
 const element = (id: string, type: string, texte: string, teinte: string): FluxItem => ({
 	id,
 	type,
-	date: '2026-12-13T09:00:00',
-	cree_le: '2026-12-13T09:00:00',
+	date: JOUR,
+	cree_le: JOUR,
 	titre: `Carte ${id}`,
 	badges: [texte],
 	etiquettes: [{ texte, teinte }],
