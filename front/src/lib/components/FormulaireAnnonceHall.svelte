@@ -214,7 +214,13 @@
 <!--  1. Titre. `SectionFormulaire` porte le filet discret qui sépare les
       sections — celui de Tickets, demandé à l'écran le 18/08/2026. La section
       n'ayant qu'UN champ, son titre EST le libellé du champ (R3). -->
-<SectionFormulaire premiere titre={$t('Titre')} requis rempli={!!titre?.trim()} pour="ah-titre">
+<SectionFormulaire
+	premiere
+	titre={$t('Titre|rubrique')}
+	requis
+	rempli={!!titre?.trim()}
+	pour="ah-titre"
+>
 	<div class="field champ-large">
 		<input
 			id="ah-titre"

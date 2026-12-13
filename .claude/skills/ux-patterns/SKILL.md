@@ -223,7 +223,11 @@ détail de chaque motif est plus haut dans cette skill.
       (syndic, conseil syndical, AG, tantièmes…) ou une notion tranchée (gestionnaire du
       site, panne, signalement…) se traduit par le glossaire unique
       (`api/app/utils/glossaire.py`, `GET /glossaire`), jamais à la main ; un autre emploi
-      du même mot se déclare dans `scripts/catalogue-hors-notion.mjs`
+      du même mot se déclare dans `scripts/catalogue-hors-notion.mjs`. Un même mot français
+      qui porte deux notions que l'anglais dit de deux mots (« Titre » : *Title* d'une
+      affaire, *Heading* d'une rubrique) : la notion minoritaire prend une clé à contexte,
+      `$t('Titre|rubrique')`, que le français ne montre pas (`#lib/i18n/contexte`), déclarée
+      avec ses fichiers dans `scripts/catalogue-contextes.mjs` (#3382)
 - [ ] Écran d'une ZONE TRADUITE — toute route hors `EN_ATTENTE` de `scripts/check-catalogue.mjs`,
       et tout ce qu'elle importe de proche en proche (#3300) : tout texte passe par
       `{$t('Libellé français')}` (`#lib/i18n`), l'accord en nombre par
