@@ -100,6 +100,9 @@ export const AUTH: Record<string, string> = {
 	'votre mot de passe pourrait être incorrect.': 'your password may be wrong.',
 	Fort: 'Strong',
 	Moyen: 'Medium',
+	//  Le moyen d'une réunion du conseil (sur place, visio…), tranché le 13/12/2026 (#3333) :
+	//  le terme de l'API (« Unknown meeting method », `moyen_de_reunion_inconnu`).
+	'Moyen|reunion': 'Meeting method',
 	Faible: 'Weak',
 	'{n} caractères minimum': 'At least {n} characters',
 	'Une lettre majuscule': 'One capital letter',

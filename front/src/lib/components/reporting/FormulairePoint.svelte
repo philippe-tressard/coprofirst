@@ -110,7 +110,7 @@
 			<input id="{idPrefixe}-fin" type="datetime-local" bind:value={fin} />
 		</div>
 		<div class="field champ-en-ligne pleine">
-			<label for="{idPrefixe}-moyen">{$t('Moyen')}</label>
+			<label for="{idPrefixe}-moyen">{$t('Moyen|reunion')}</label>
 			<select id="{idPrefixe}-moyen" bind:value={moyen}>
 				{#each participants.moyens as m (m.cle)}
 					<option value={m.cle}>{m.libelle}</option>

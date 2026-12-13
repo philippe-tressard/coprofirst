@@ -295,6 +295,7 @@
         "votre mot de passe pourrait être incorrect.": "your password may be wrong.",
         "Fort": "Strong",
         "Moyen": "Medium",
+        "Moyen|reunion": "Meeting method",
         "Faible": "Weak",
         "{n} caractères minimum": "At least {n} characters",
         "Une lettre majuscule": "One capital letter",

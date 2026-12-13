@@ -6,6 +6,13 @@
  * n'emploie plus la sienne, et un contexte traduit comme la clé nue (il ne servirait à rien).
  */
 export const CLES_A_CONTEXTE = {
+	'Moyen|reunion': {
+		raison:
+			'le moyen d’une réunion du conseil (sur place, visioconférence, téléphone) : ' +
+			'« Meeting method », le terme de l’API ; la robustesse d’un mot de passe garde ' +
+			'« Medium » (#3333, tranché le 13/12/2026)',
+		fichiers: ['lib/components/reporting/FormulairePoint.svelte'],
+	},
 	'en cours|envoi': {
 		raison:
 			'un envoi WhatsApp en cours d’exécution : « Running » ; une affaire « En cours », ' +
