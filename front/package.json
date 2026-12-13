@@ -74,6 +74,7 @@
 		"lint:manuel-anglais": "node scripts/check-manuel-anglais.mjs --selftest && node scripts/check-manuel-anglais.mjs",
 		"lint:pages": "node scripts/check-pages.mjs && node scripts/check-descriptifs-pages.mjs --selftest && node scripts/check-descriptifs-pages.mjs",
 		"lint:ci": "node scripts/check-ci-complete.mjs --selftest && node scripts/check-ci-complete.mjs",
+		"lint:sources-vides": "node scripts/check-sources-vides.mjs --selftest && node scripts/check-sources-vides.mjs",
 		"lint:a11y": "node scripts/check-a11y.mjs",
 		"lint:icones": "node scripts/check-icones.mjs",
 		"lint:charte": "node scripts/check-charte-recomposee.mjs",

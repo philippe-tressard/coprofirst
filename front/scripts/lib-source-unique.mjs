@@ -128,6 +128,32 @@ export function releve(contenus, { sources = [], temoin = null, exceptions = {},
 }
 
 /**
+ * Les racines où rien n'a été lu — PURE. `lus` : racine → nombre de fichiers.
+ *
+ * 🔴 Un compte GLOBAL ne suffit pas (#3449) : un contrôle à trois racines dont
+ * `src` serait vide en lisait encore des dizaines ailleurs, et concluait ✓ sur
+ * le dossier qu'il a été écrit pour garder.
+ */
+export function racinesVides(lus) {
+	return Object.keys(lus).filter((r) => !lus[r]);
+}
+
+/**
+ * Le plancher d'un contrôle qui parcourt lui-même ses fichiers (#3449). Rend
+ * vrai s'il en a lu au moins `plancher` ; sinon le dit, INCONNU, et rend faux.
+ * Le plancher est un ordre de grandeur sous le compte du jour, pas le compte :
+ * il refuse un parcours tombé à vide, pas un fichier retiré.
+ */
+export function plancherAtteint(nom, lus, plancher) {
+	if (lus >= plancher) return true;
+	console.error(
+		`✗ ${nom} : ${lus} fichier(s) lu(s), au moins ${plancher} attendus — ` +
+			'le parcours ne voit plus les sources : contrôle INCONNU, jamais ✓ (standards/04 §2).',
+	);
+	return false;
+}
+
+/**
  * Le contrôle complet : `--selftest` rejoue les cas, sinon relève `src/`.
  * Rend le code de sortie.
  *
@@ -150,16 +176,19 @@ export function controler(o) {
 	const racines = o.racines ?? [o.racine ?? 'src'];
 	const racine = racines.join(', ');
 	const contenus = {};
+	const parRacine = {};
 	for (const r of racines) {
-		for (const f of fichiersSources(r, o.extensions ?? ['.svelte'])) {
-			contenus[f] = readFileSync(f, 'utf8');
-		}
+		const trouves = fichiersSources(r, o.extensions ?? ['.svelte']);
+		parRacine[r] = trouves.length;
+		for (const f of trouves) contenus[f] = readFileSync(f, 'utf8');
 	}
 	for (const f of o.fichiers ?? []) contenus[f] = readFileSync(f, 'utf8');
 	const r = releve(contenus, o);
-	//  Cas zéro (standards/04 §2) : aucun fichier lu n'est pas « aucune copie ».
-	if (!r.lus) {
-		console.error(`✗ Aucun fichier lu sous ${racine} : contrôle INCONNU.`);
+	//  Cas zéro (standards/04 §2) : aucun fichier lu n'est pas « aucune copie » —
+	//  et une racine vide non plus, même si les autres ont lu (#3449).
+	const vides = racinesVides(parRacine);
+	if (!r.lus || vides.length) {
+		console.error(`✗ Aucun fichier lu sous ${vides.join(', ') || racine} : contrôle INCONNU.`);
 		return 1;
 	}
 	let ko = 0;
@@ -207,6 +236,13 @@ function selftest() {
 			['e.ts'],
 		],
 		['aucun fichier lu se compte zéro', releve({}, { fautes }).lus, 0],
+		[
+			'une racine vide se signale, même si une autre a lu',
+			racinesVides({ src: 0, e2e: 12 }),
+			['src'],
+		],
+		['un plancher atteint passe', plancherAtteint('x', 40, 40), true],
+		['un parcours tombé sous son plancher est INCONNU', plancherAtteint('x', 0, 40), false],
 		['un catalogue traduit est écarté', estCatalogue('src/lib/i18n/en/lots.ts'), true],
 		['son dossier aussi', estCatalogue('/racine/src/lib/i18n/en'), true],
 		['le mécanisme, lui, reste lu', estCatalogue('src/lib/i18n/index.ts'), false],
