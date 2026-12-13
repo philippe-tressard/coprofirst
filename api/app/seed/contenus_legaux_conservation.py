@@ -18,6 +18,7 @@ pas un avis juridique ; les fondements des durées sont à valider avec le syndi
 from app.config import Settings
 from app.utils.conservation_affaires import TYPES
 from app.utils.dates_fr import duree_conservation
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 
 #: Comment la phrase nomme chaque type — le nombre d'années, lui, vient de `TYPES`.
@@ -50,7 +51,9 @@ CONSERVATION_AFFAIRES = (
 #: gabarit, commun à toutes, ne lit pas la valeur servie — il ne recopie plus de chiffre.
 JETONS_RAFRAICHISSEMENT = (
     "<li>Tokens de rafraîchissement\xa0: "
-    + duree_conservation(Settings.model_fields["refresh_token_expire_days"].default)
+    + duree_conservation(
+        Settings.model_fields["refresh_token_expire_days"].default, langue=LANGUE_PAR_DEFAUT
+    )
     + " glissants.</li>"
 )
 

@@ -37,6 +37,7 @@ from app.registre import signature
 from app.registre.contrat import BailSigne, octets_du_bail
 from app.utils import horloge
 from app.utils.dates_fr import datetime_longue
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 #: Sans renouvellement depuis ce délai, l'administrateur d'installation est alerté (D19).
 RETARD_RENOUVELLEMENT = timedelta(days=3)
@@ -156,7 +157,9 @@ def constater(
     )
     if maintenant >= echeance:
         return Constat(
-            LIMITEE, f"bail échu le {datetime_longue(horloge.a_paris(echeance))}", **commun
+            LIMITEE,
+            f"bail échu le {datetime_longue(horloge.a_paris(echeance), langue=LANGUE_PAR_DEFAUT)}",
+            **commun,
         )
     if bail.etat == SUSPENDUE:
         return Constat(SUSPENDUE, "suspendue par la référence", **commun)

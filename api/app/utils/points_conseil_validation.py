@@ -90,6 +90,7 @@ from app.utils.points_conseil import compte_rendu, crs_du_point, nom_present, pr
 from app.utils.points_conseil_etats import appliquer_etats
 from app.utils.points_conseil_ou import ou_du_point
 from app.utils.recuperer import ou_rien, present_ou_404
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 logger = logging.getLogger(__name__)
 
@@ -301,7 +302,7 @@ def commenter(session: Session, present: PresentPoint, contenu: str) -> Commenta
             type="system",
             titre="Commentaire sur le compte rendu d'un point CS / Syndic",
             corps=f"{nom_present(present)} a commenté le compte rendu du point du "
-            f"{date_longue(point.debut)} : la validation "
+            f"{date_longue(point.debut, langue=LANGUE_PAR_DEFAUT)} : la validation "
             "automatique est suspendue.",
             lien="/espace-cs/reporting",
         )

@@ -34,6 +34,7 @@ from app.utils.description_format import FORMAT_INATTENDU, ReponseIllisible, lir
 from app.utils.fichiers import nom_lisible
 from app.utils.photos import parse_photos
 from app.utils.valeurs import valeur
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 logger = logging.getLogger("hostachy.assistant")
 
@@ -148,7 +149,7 @@ async def proposer_fusion(
             {
                 "numero": t.numero,
                 "titre": t.titre,
-                "categorie": libelle_categorie(t.categorie),
+                "categorie": libelle_categorie(t.categorie, langue=LANGUE_PAR_DEFAUT),
                 "ouverte_le": date_courte(t.cree_le),
                 "etat": STATUT_LABELS.get(valeur(t.statut), valeur(t.statut)),
                 "description": texte_brut(t.description or ""),

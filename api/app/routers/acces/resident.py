@@ -44,6 +44,7 @@ from app.auth.appartenance import exiger_acces_du_porteur
 from app.utils.porteurs_acces import acces_de, lot_unique_de_nature, porteurs
 from app.utils.resolution_acces import exiger_code_libre, rattacher
 from app.utils.cloche import sonner
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 router = APIRouter()
 
@@ -244,7 +245,8 @@ def creer_commande(
             session,
             destinataire_id=membre.id,
             type="vigik",
-            titre=f"Nouvelle demande de {libelle_type_acces(body.type)}",
+            #  Composé en français, traduit entier pour son destinataire (`cloche.rediger`, #3392).
+            titre=f"Nouvelle demande de {libelle_type_acces(body.type, langue=LANGUE_PAR_DEFAUT)}",
             corps=f"{nom_affiche(user.prenom, user.nom)} — lot {lot_numero}",
             lien="/espace-cs",
         )

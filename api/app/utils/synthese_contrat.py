@@ -66,6 +66,7 @@ from app.utils.equipements import libelle_equipement
 from app.utils.llm_usages import USAGE_SYNTHESE_CONTRAT
 from app.utils.perimetres import parse_json_perimetres, perimetre_label_liste
 from app.utils.synthese_format import CONSIGNE, CONSIGNE_CITATIONS, GABARIT
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 logger = logging.getLogger("hostachy.synthese")
 
@@ -424,7 +425,7 @@ def entete_provenance(
     entete = (
         "<blockquote><p><em>Synthèse proposée par "
         f"{e(cfg.fournisseur.libelle)} · {e(cfg.modele)} le "
-        f"{e(datetime_longue_paris(quand))}{''.join(phrases)}. "
+        f"{e(datetime_longue_paris(quand, langue=LANGUE_PAR_DEFAUT))}{''.join(phrases)}. "
         "À relire et à corriger avant de l'enregistrer.</em></p>"
     )
     if ecartes:

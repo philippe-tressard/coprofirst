@@ -50,6 +50,7 @@ from app.models.core import CategorieDocument, Document
 from app.models.reglement import TexteReglement
 from app.utils.dates_fr import date_longue
 from app.utils.stockage import stockage
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 #: La catégorie des fichiers du règlement — posée par le seed (`profils_documents`).
 CODE_CATEGORIE = "texte_reglement"
@@ -132,7 +133,7 @@ def fichiers_lus(session: Session, code: str = CODE_CATEGORIE) -> list[Document]
 def titre_ag(doc: Document) -> str:
     """PURE. Le titre de premier niveau d'une AG — l'« acte » de ses citations."""
     if doc.date_ag:
-        return f"Assemblée générale du {date_longue(doc.date_ag)}"
+        return f"Assemblée générale du {date_longue(doc.date_ag, langue=LANGUE_PAR_DEFAUT)}"
     return f"Assemblée générale : {doc.titre}"
 
 

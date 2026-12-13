@@ -94,7 +94,7 @@ def _description_annexe(session: Session, point: PointConseil) -> str:
     e = html.escape
     presents = ", ".join(nom_present(p) for p in presents_du_point(session, point.id))
     return (
-        f"<p>Point CS / Syndic du {e(datetime_longue(point.debut))} — {e(ou_du_point(point))}.</p>"
+        f"<p>Point CS / Syndic du {e(datetime_longue(point.debut, langue=LANGUE_PAR_DEFAUT))} — {e(ou_du_point(point))}.</p>"
         + (f"<p>Présents : {e(presents)}.</p>" if presents else "")
         + "<p>Les points abordés en dehors des affaires en cours se notent dans le "
         "compte rendu de cette affaire.</p>"
@@ -110,7 +110,7 @@ def ouvrir_annexe(session: Session, point: PointConseil, user: Utilisateur) -> O
         session,
         point,
         user,
-        titre=TITRE_ANNEXE.format(date=date_longue(point.debut)),
+        titre=TITRE_ANNEXE.format(date=date_longue(point.debut, langue=LANGUE_PAR_DEFAUT)),
         categorie=CategorieTicket.etude_travaux.value,
         description=_description_annexe(session, point),
     )

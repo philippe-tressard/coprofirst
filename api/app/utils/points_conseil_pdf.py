@@ -39,6 +39,7 @@ from app.utils.points_conseil_ou import ou_du_point
 from app.utils.roles_libelles import libelle_role, libelle_statut
 from app.utils.suivi_affaires.pdf import CSS_RAPPORT, tableau_html, tete_html
 from app.utils.suivi_affaires.releve import AffaireOuverte, Releve
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 TITRE = "Point CS / Syndic"
 
@@ -48,8 +49,8 @@ LIBELLE_CS_ET_PRESENTS = "CS et présents"
 #: Les trois groupes du Qui, dans l'ordre du CR — le même qu'à l'écran. Les deux
 #: premiers se nomment par la table des rôles et des statuts, jamais réécrits.
 GROUPES = (
-    ("cs", libelle_role(RoleUtilisateur.conseil_syndical)),
-    ("syndic", libelle_statut(StatutUtilisateur.syndic)),
+    ("cs", libelle_role(RoleUtilisateur.conseil_syndical, langue=LANGUE_PAR_DEFAUT)),
+    ("syndic", libelle_statut(StatutUtilisateur.syndic, langue=LANGUE_PAR_DEFAUT)),
     ("invite", "Invités"),
 )
 
@@ -212,11 +213,11 @@ def html_compte_rendu(doc: DocumentPoint, *, site_nom: str, logo_png: bytes | No
         TITRE,
         _CSS,
         f"{entete_rapport(logo_png, site_nom, mention)}"
-        f"<h1>{TITRE} du {escape(date_longue(point.debut))}</h1>"
+        f"<h1>{TITRE} du {escape(date_longue(point.debut, langue=LANGUE_PAR_DEFAUT))}</h1>"
         '<div class="cote"><div class="point"><h3>Le point</h3>'
-        f"<p>{escape(datetime_longue(point.debut))}{fin} · {escape(ou_du_point(point))}</p>"
+        f"<p>{escape(datetime_longue(point.debut, langue=LANGUE_PAR_DEFAUT))}{fin} · {escape(ou_du_point(point))}</p>"
         f"{_presents(cr)}</div>{_cartouche(doc)}</div>"
-        f"{tete_html(doc.releve, 'affaires à traiter')}"
+        f"{tete_html(doc.releve, 'affaires à traiter', langue=LANGUE_PAR_DEFAUT)}"
         f"<h2>Les affaires · {nb} — abordées {len(cr.abordees)}, "
         f"non abordées {len(cr.non_traitees)}</h2>"
         + tableau_html(
@@ -225,8 +226,10 @@ def html_compte_rendu(doc: DocumentPoint, *, site_nom: str, logo_png: bytes | No
             complement=lambda a: _compte_rendu(doc, a.id, crs[a.id]),
             entete="Affaire et compte rendu",
             vide="Aucune affaire abordée.",
+            langue=LANGUE_PAR_DEFAUT,
         )
         + non_traitees,
+        langue=LANGUE_PAR_DEFAUT,
     )
 
 
