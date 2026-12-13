@@ -15,11 +15,8 @@ qui lève au lieu de répondre est une règle qui ne s'applique pas.
 from __future__ import annotations
 
 import ast
-import pathlib
 
 from tests.aides_sources import modules_app
-
-_APP = pathlib.Path(__file__).resolve().parents[1] / "app"
 
 
 def _signatures() -> dict[str, tuple[int, int]]:

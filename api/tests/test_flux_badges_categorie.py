@@ -17,15 +17,12 @@ Deux contrôles :
 from __future__ import annotations
 
 import ast
-import pathlib
 from types import SimpleNamespace
 
 from app.models.tickets import CategorieTicket
 from app.routers.flux.commun import badges_ticket
 from app.utils.categories_ticket import LIBELLES_CATEGORIE
 from tests.aides_sources import modules_app
-
-_FLUX = pathlib.Path(__file__).resolve().parents[1] / "app" / "routers" / "flux"
 
 #: Les fichiers où une catégorie brute est un libellé, avec leur raison.
 #: Une exception qui ne sert plus fait échouer le test.

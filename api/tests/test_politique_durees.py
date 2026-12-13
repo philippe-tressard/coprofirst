@@ -34,8 +34,6 @@ from app.utils.telemetry_aggregation import (
 )
 from tests.aides_sources import modules_app, sources_api
 
-_API = pathlib.Path(__file__).resolve().parents[1]
-_SEED = _API / "app" / "seed"
 NBSP = "\xa0"
 
 

@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import ast
 import json
-from pathlib import Path
 
 import pytest
 from sqlmodel import Session, SQLModel
@@ -35,8 +34,6 @@ from tests.aides_base import compte
 from tests.aides_sources import modules_app
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
-
-FLUX = Path(__file__).resolve().parents[1] / "app" / "routers" / "flux"
 
 #: Modèle ciblé → le prédicat qui dit qui le lit (`utils/visibility`, `auth/deps`).
 PREDICATS = {

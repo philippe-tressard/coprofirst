@@ -8,7 +8,6 @@ calcule leur teinte (`utils/badges_fil.servir`). La teinte se lisait au site sur
 from __future__ import annotations
 
 import ast
-import pathlib
 from datetime import datetime
 
 import pytest
@@ -16,8 +15,6 @@ import pytest
 from app.routers.flux.schemas import FluxItem
 from app.utils.badges_fil import servir, teinte_badge
 from tests.aides_sources import modules_app
-
-_FLUX = pathlib.Path(__file__).resolve().parents[1] / "app" / "routers" / "flux"
 
 
 @pytest.mark.parametrize(

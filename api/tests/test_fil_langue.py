@@ -17,7 +17,6 @@ Deux contrôles :
 from __future__ import annotations
 
 import ast
-import pathlib
 import re
 from datetime import datetime, timedelta
 from types import SimpleNamespace
@@ -26,8 +25,6 @@ from app.routers.flux import points_conseil, tickets
 from app.routers.flux.communaute import _pluriel_votes
 from app.utils.messages_api import formuler_selon_nombre
 from tests.aides_sources import modules_app
-
-_FLUX = pathlib.Path(__file__).resolve().parents[1] / "app" / "routers" / "flux"
 
 #: Les appels qui portent la langue : un texte placé dedans est un gabarit du catalogue.
 _TRADUCTEURS = {"formuler", "texte", "formuler_selon_nombre"}

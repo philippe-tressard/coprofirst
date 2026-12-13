@@ -55,7 +55,6 @@ from tests.aides_base import compte, poser
 from tests.aides_http import base_http, client_http
 
 MOT_DE_PASSE = "Television-Essai-1"
-REFUS = (401, 403)
 
 
 @pytest.fixture()

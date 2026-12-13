@@ -39,7 +39,6 @@ from tests.aides_sources import modules_app
 #  INCONNU plutôt qu'un vert. C'est ce qu'il a fait le jour du découpage, avant
 #  cette correction : « acces.py introuvable, le contrôle ne peut pas conclure ».
 PAQUET = Path(__file__).resolve().parent.parent / "app" / "routers" / "acces"
-ROUTEUR = PAQUET  # nom historique, conservé pour les messages d'erreur
 
 
 def _source_du_domaine() -> str:

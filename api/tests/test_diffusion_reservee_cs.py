@@ -16,7 +16,6 @@ VOYAIT l'affaire : son `GET` voisin le faisait.
 from __future__ import annotations
 
 import ast
-import pathlib
 
 import pytest
 from fastapi import BackgroundTasks, HTTPException
@@ -132,7 +131,6 @@ def test_on_n_ecrit_pas_sur_une_affaire_qu_on_ne_voit_pas(session, envois):
 #  l'écart : chaque route se relit seule. Toute route qui reçoit un `ticket_id`
 #  doit poser UNE question d'accès — un prédicat, ou une dépendance de rôle.
 
-_TICKETS = pathlib.Path(__file__).resolve().parents[1] / "app" / "routers" / "tickets"
 _CONTROLES = (
     "ticket_visible",
     "peut_commenter",
