@@ -69,13 +69,14 @@ export function declarations({ lire, valeur, SOURCE }) {
 		{
 			fichier: 'lib/roles.ts',
 			raison:
-				'le libellé d’un rôle ou d’un statut (`ATTRIBUTS_ROLE`, `ATTRIBUTS_STATUT`, ' +
+				'le libellé d’un rôle ou d’un statut, entier ou abrégé (`ATTRIBUTS_ROLE`, `ATTRIBUTS_STATUT`, ' +
 				'`LIBELLES_HERITES`), traduit par le `t` que chaque appelant passe',
 			cles: () => [
 				...Object.values(valeur('src/lib/roles.ts', 'ATTRIBUTS_ROLE', true)).map((a) => a.libelle),
-				...Object.values(valeur('src/lib/roles.ts', 'ATTRIBUTS_STATUT', true)).map(
-					(a) => a.libelle,
-				),
+				...Object.values(valeur('src/lib/roles.ts', 'ATTRIBUTS_STATUT', true)).flatMap((a) => [
+					a.libelle,
+					a.abrege,
+				]),
 				...Object.values(valeur('src/lib/roles.ts', 'LIBELLES_HERITES', true)),
 			],
 		},

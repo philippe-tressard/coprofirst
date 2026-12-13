@@ -8,7 +8,7 @@
 -->
 <script lang="ts">
 	import { admin as adminApi, type DemandeProfil } from '#lib/api/index.ts';
-	import { LIBELLES_STATUT_ABREGE } from '#lib/roles.ts';
+	import { libelleStatutAbrege } from '#lib/roles.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { fmtDatetimeShort as fmt } from '#lib/date.ts';
 	import { toast } from '#lib/components/Toast.svelte';
@@ -61,9 +61,7 @@
 					</td>
 					<td>
 						<span class="valeur">
-							{d.statut_actuel
-								? $t(LIBELLES_STATUT_ABREGE[d.statut_actuel] ?? d.statut_actuel)
-								: '—'}
+							{d.statut_actuel ? libelleStatutAbrege(d.statut_actuel, $t) : '—'}
 						</span>
 					</td>
 					<td><span class="valeur">{d.batiment_actuel ?? '—'}</span></td>
@@ -72,7 +70,7 @@
 							<div class="valeur">
 								{$t('Type :')}
 								<strong>
-									{$t(LIBELLES_STATUT_ABREGE[d.statut_souhaite] ?? d.statut_souhaite)}
+									{libelleStatutAbrege(d.statut_souhaite, $t)}
 								</strong>
 							</div>
 						{/if}
