@@ -20,11 +20,11 @@ import importlib
 from dataclasses import dataclass
 from typing import Callable
 
+from tests.aides_ast import affectations
 from tests.aides_messages_api import gabarit
 from tests.aides_sources import modules_app
 from tests.aides_sources_refus import (
     Source,
-    _affectations,
     _arbre,
     _Lecteur,
     _module,
@@ -127,7 +127,7 @@ def levees_de(chemin_classe: str) -> Levees:
         for fonction in ast.walk(m.arbre):
             if not isinstance(fonction, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
-            locales = _affectations(fonction)
+            locales = affectations(_propres(fonction))
             attrapees = {
                 n.name for n in _propres(fonction) if isinstance(n, ast.ExceptHandler) and n.name
             }

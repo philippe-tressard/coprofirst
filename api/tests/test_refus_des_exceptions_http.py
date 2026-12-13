@@ -9,13 +9,7 @@ from __future__ import annotations
 import pytest
 
 from app.models.core import RoleUtilisateur
-from tests.aides_http import base_http, client_http
-
-
-@pytest.fixture()
-def moteur():
-    with base_http() as m:
-        yield m
+from tests.aides_http import client_http, moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 
 @pytest.mark.parametrize(
