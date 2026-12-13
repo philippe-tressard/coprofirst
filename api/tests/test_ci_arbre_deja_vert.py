@@ -49,7 +49,18 @@ def test_chaque_job_requis_passe_par_arbre():
     assert set(jobs) - set(_guettes(jobs)) == {"arbre", "e2e-verdict"}
     for cle in _guettes(jobs):
         attendu = f"${{{{ !cancelled() && needs.arbre.outputs['{cle}'] != 'oui' }}}}"
+        if cle in NUIT_MALGRE_L_ARBRE:
+            attendu = NUIT_MALGRE_L_ARBRE[cle]
         assert jobs[cle].get("if") == attendu, f"{cle} : `if: {attendu}`"
+
+
+#: La seule exception, déclarée : la nuit joue la suite avancée malgré l'arbre déjà jugé —
+#: c'est celui du dernier push de `main`, que les tranches avancées n'ont pas forcément
+#: vu (#3454, arbitrage du 13/12/2026 ; `test_ci_suite_deux_ans.py`).
+NUIT_MALGRE_L_ARBRE = {
+    "e2e-frontend": "${{ !cancelled() && (github.event_name == 'schedule' "
+    "|| needs.arbre.outputs['e2e-frontend'] != 'oui') }}",
+}
 
 
 def test_arbre_cherche_exactement_les_jobs_qui_le_guettent():

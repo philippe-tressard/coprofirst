@@ -30,7 +30,11 @@ Venu de `CLAUDE.md` (#2709). Lancer : `cd front && npm run e2e`.
   plafond de 377 jours du tableau de bord) : le 09/12/2026, toutes les PR étaient bloquées.
   Un « maintenant » lu côté Node passe par `maintenant()` (`e2e/horloge.ts`), jamais
   `Date.now()` ni `new Date()`. 🔒 Deux tranches de la CI rejouent la suite deux ans plus
-  tard (`E2E_AVANCE_JOURS=730`, bureau seul).
+  tard (`E2E_AVANCE_JOURS=730`, bureau seul) — sur la PR `dev → main`, chaque nuit sur
+  `main` et à la demande, plus sur une PR de lot (#3454, `scripts/ci/tranche-e2e.sh`). Un
+  rouge y bloque donc le TRAIN : un lot qui écrit ou change un spec daté la joue avant sa
+  PR — `cd front && E2E_AVANCE_JOURS=730 npx playwright test --project=bureau <spec>`, ou
+  `gh workflow run ci.yml --ref <branche>`.
 - Un écran authentifié se rend avec l'**API simulée** (`e2e/depot-fichier.spec.ts`,
   `e2e/ligne-pastilles.spec.ts`) ; le motif d'interception vise le chemin `/api/` du serveur
   seulement, sinon il attrape `/src/lib/api/…` (`standards/05` §13).

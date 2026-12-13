@@ -34,7 +34,7 @@ from collections import defaultdict
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[2]
-PLAFOND = 34
+PLAFOND = 32
 IGNORES = ("name", "id")
 
 

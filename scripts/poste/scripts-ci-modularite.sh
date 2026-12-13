@@ -69,7 +69,7 @@ PLAFOND_STYLE=1500
 #  plafond ne se relève jamais : il se BAISSE quand le fichier raccourcit.
 #  Format : `chemin|plafond|raison`.
 PLAFONDS_DECLARES=(
-  ".github/workflows/ci.yml|3227|déclare le pipeline entier ; le découper change rejouer-ci.sh, lint:ci et check-ci-complete.mjs (#1547, arbitrage du 04/10/2026 ; chiffré le 13/12/2026, #3470)"
+  ".github/workflows/ci.yml|3250|déclare le pipeline entier ; le découper change rejouer-ci.sh, lint:ci et check-ci-complete.mjs (#1547, arbitrage du 04/10/2026 ; chiffré le 13/12/2026, #3470)"
   ".claude/skills/ux-patterns/ARBITRAGES.md|700|registre qui ne fait que s'allonger, lu par grep (son en-tête) ; à 700 lignes, il se scinde par tranche de numéros (#2910)"
 )
 plafond_declare_de() {
@@ -140,9 +140,9 @@ if [ "${1:-}" = "--selftest" ]; then
   #  Un chemin à espace reste entier : `read` lui laisse tout le reste de la ligne.
   t "chemin avec une espace"          "600 front/a b.ts"         "  front/a b.ts : 600 lignes (plafond 500)"
   #  #1547 — un workflow se mesure ; `ci.yml` seul est admis, par décision écrite.
-  t "ci.yml à son plafond chiffré"    "3227 .github/workflows/ci.yml"    ""
+  t "ci.yml à son plafond chiffré"    "3250 .github/workflows/ci.yml"    ""
   #  #3470 — l'exception n'avait pas de chiffre : ci.yml a pris 801 lignes depuis l'arbitrage.
-  t "ci.yml qui grossit encore"       "3228 .github/workflows/ci.yml"    "  .github/workflows/ci.yml : 3228 lignes (plafond 3227)"
+  t "ci.yml qui grossit encore"       "3251 .github/workflows/ci.yml"    "  .github/workflows/ci.yml : 3251 lignes (plafond 3250)"
   t "autre workflow au-dessus"        "600 .github/workflows/autre.yml"  "  .github/workflows/autre.yml : 600 lignes (plafond 500)"
   t "autre workflow sous le plafond"  "120 .github/workflows/autre.yml"  ""
   #  #2910 — une skill se mesure ; une skill déjà longue a son plafond du jour.

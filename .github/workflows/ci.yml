@@ -23,6 +23,11 @@ on:
   pull_request:
     branches: [main, dev]
   workflow_dispatch:
+  #  Chaque nuit sur `main` (#3454, arbitrage du 13/12/2026) : la suite jouée deux ans
+  #  plus tard, seule (`scripts/ci/tranche-e2e.sh`) ; un rouge ouvre un ticket par
+  #  l'alerte d'échec. 03:07 UTC : dans la fenêtre sans MEP, hors des autres créneaux.
+  schedule:
+    - cron: "7 3 * * *"
 
 #  Un réalignement de `dev` (force-push après un squash) laissait tourner le run de
 #  l'ancien head : GitHub finissait par l'annuler, et un check requis restait
@@ -32,7 +37,8 @@ on:
 #  Le groupe distingue la PR de la branche : deux contextes différents ne
 #  s'annulent jamais l'un l'autre, seul un run DEVENU OBSOLÈTE est interrompu.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  #  La nuit a sa file : elle n'annule jamais le push de `main`, ni lui elle (#3454).
+  group: ${{ github.workflow }}-${{ github.event_name == 'schedule' && 'nuit' || github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -668,6 +674,7 @@ jobs:
           python scripts/ci/plafonds_jobs.py --selftest
           python scripts/ci/arbre_deja_vert.py --selftest
           python scripts/ci/sauts_arbre.py --selftest
+          bash scripts/ci/tranche-e2e.sh --selftest
           bash scripts/ci/apt-ci.sh --selftest
           # L'alerte d'échec (#2988) : décision et envoi, gh simulé.
           python scripts/ci/signaler_echec_ci.py --selftest
@@ -2974,7 +2981,9 @@ jobs:
   e2e-frontend:
     name: Tests de navigateur — ${{ matrix.tranche.nom }}
     needs: arbre
-    if: ${{ !cancelled() && needs.arbre.outputs['e2e-frontend'] != 'oui' }}
+    #  La nuit joue malgré l'arbre déjà jugé : c'est celui du dernier push de `main`, que
+    #  la suite avancée n'a pas forcément vu (#3454).
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || needs.arbre.outputs['e2e-frontend'] != 'oui') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -3028,12 +3037,22 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      #  La suite avancée ne joue pas sur une PR vers `dev`, les tranches ordinaires
+      #  pas la nuit (#3454, arbitrage du 13/12/2026). Chaque étape suit `joue` ; une
+      #  tranche sautée conclut `success`, et le juge de l'arbre ne la prend pas pour
+      #  preuve (`etape_tranche`). 🔒 `test_ci_suite_deux_ans.py`.
+      - name: Cette tranche joue-t-elle ?
+        id: decision
+        run: bash scripts/ci/tranche-e2e.sh decider
+
       - name: Installer Node.js
+        if: steps.decision.outputs.joue == 'oui'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: "26"
 
       - name: Installer les dépendances
+        if: steps.decision.outputs.joue == 'oui'
         working-directory: front
         # `npm ci`, comme `front/Dockerfile` (#1050) : `npm install` re-résolvait
         # les plages et réécrivait le lock — la CI validait donc un arbre que
@@ -3053,6 +3072,7 @@ jobs:
       #  Les NAVIGATEURS aussi (#3454) : chaque tranche les retéléchargeait (15 à
       #  45 s) ; `playwright install` saute celui qu'il trouve à sa version.
       - name: Paquets système et navigateurs de Playwright (cache)
+        if: steps.decision.outputs.joue == 'oui'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -3061,6 +3081,7 @@ jobs:
           key: playwright-${{ runner.os }}-${{ matrix.tranche.navigateurs }}-${{ hashFiles('front/node_modules/playwright-core/package.json') }}
 
       - name: Installer les navigateurs de Playwright
+        if: steps.decision.outputs.joue == 'oui'
         #  Son propre plafond (#3193) : 24 à 47 s mesurées, deux tentatives d'apt de 5 min.
         timeout-minutes: 12
         working-directory: front
@@ -3119,10 +3140,12 @@ jobs:
       # 🔴 Avant les tests, pas après : un serveur emprunté les ferait passer
       # sur le code d'un autre (#1150). Voir l'en-tête du script.
       - name: Les tests de navigateur lancent leur serveur, jamais un emprunté
+        if: steps.decision.outputs.joue == 'oui'
         working-directory: front
         run: npm run lint:e2e-serveur
 
       - name: Tests de navigateur (la tranche, ou toute la suite sur le poste)
+        if: steps.decision.outputs.joue == 'oui'
         working-directory: front
         # 🔒 Aucun rechargement de Vite pendant les tests (#1421, 28/09/2026). À
         # cache froid, une dépendance chargée par un `import()` dynamique n'est
@@ -3150,12 +3173,12 @@ jobs:
       #  Une seule tranche le joue (`service_worker`) : quatre fois le même
       #  build ne mesurerait rien de plus. Le poste, qui ignore `if:`, le joue.
       - name: Construire l'application (le service worker n'existe qu'au build)
-        if: matrix.tranche.service_worker
+        if: matrix.tranche.service_worker && steps.decision.outputs.joue == 'oui'
         working-directory: front
         run: npm run build
 
       - name: Service worker enregistré (Chromium, application construite)
-        if: matrix.tranche.service_worker
+        if: matrix.tranche.service_worker && steps.decision.outputs.joue == 'oui'
         working-directory: front
         run: npm run e2e:sw
 
