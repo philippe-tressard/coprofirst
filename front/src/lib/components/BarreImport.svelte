@@ -52,6 +52,7 @@
 	import BilanRecherche from '#lib/components/BilanRecherche.svelte';
 	import ChampRecherche from '#lib/components/ChampRecherche.svelte';
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import ReglagesListe from '#lib/components/ReglagesListe.svelte';
 	import { t, tn } from '#lib/i18n/index.ts';
 
@@ -132,7 +133,10 @@
 <div class="card imp-upload-section">
 	<h2 class="section-title">{$t('Importer un fichier Excel')}</h2>
 	<p class="muted colonnes">
-		{$t('Colonnes attendues :')} <code>{colonnesAttendues}</code>
+		<PhraseBalisee
+			phrase={$t('Colonnes attendues : {colonnes}')}
+			code={{ colonnes: colonnesAttendues }}
+		/>
 	</p>
 	<!--  Ce qui aide à PRÉPARER le fichier (un gabarit à télécharger) se pose ici,
 	      à côté de ce qu'il prépare — pas parmi les actions sur les lignes. -->

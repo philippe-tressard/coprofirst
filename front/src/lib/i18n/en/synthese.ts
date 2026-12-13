@@ -11,7 +11,7 @@ export const SYNTHESE: Record<string, string> = {
 	'Aucune affaire close': 'No closed case',
 	"Aucune affaire du carnet n'a été close sur l'exercice {exercice}.":
 		'No case in the log was closed in financial year {exercice}.',
-	'du {debut} au {fin}': 'from {debut} to {fin}',
+	'Exercice {exercice}, du {debut} au {fin}': 'Financial year {exercice}, from {debut} to {fin}',
 	'Moyennes — {categorie}': 'Averages — {categorie}',
 	'Intervenants les plus lents': 'Slowest contractors',
 	'étape « Chez le prestataire »': '“With the contractor” stage',

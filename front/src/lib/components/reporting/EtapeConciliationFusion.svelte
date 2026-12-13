@@ -13,6 +13,7 @@
 	import type { CandidateFusion } from '#lib/api/index.ts';
 	import { verrous, type Decisions } from '#lib/fusion-conciliation.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
 	/** Le numéro de l'affaire qui absorberait (la plus ancienne). */
@@ -32,11 +33,13 @@
 
 <div class="etape">
 	<p class="aide">
-		{$t('Fusionner verse les suites des autres affaires dans')}
-		<strong>{numeroPrincipale}</strong>
-		{$t(
-			": toute personne qui la lit les lirait. Pour chaque affaire que cela ferait lire à quelqu'un qui ne la lisait pas, décidez comment concilier",
-		)}{SEPARATEUR.tiret}{$t('ou laissez-la hors de la fusion.')}
+		<PhraseBalisee
+			phrase={$t(
+				"Fusionner verse les suites des autres affaires dans {numero} : toute personne qui la lit les lirait. Pour chaque affaire que cela ferait lire à quelqu'un qui ne la lisait pas, décidez comment concilier{tiret}ou laissez-la hors de la fusion.",
+				{ tiret: SEPARATEUR.tiret },
+			)}
+			gras={{ numero: numeroPrincipale }}
+		/>
 	</p>
 	{#each horsFusion as h (h.id)}
 		<p class="aide">

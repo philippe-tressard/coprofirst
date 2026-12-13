@@ -166,10 +166,7 @@ export const PUBLICATIONS: Record<string, string> = {
 	'Cet avis': 'This feedback',
 	Supprimé: 'Deleted',
 	"Retiré de l'export {vitrine}": 'Removed from the {vitrine} export',
-	'Un problème, un bogue ? Les avis ne sont pas faits pour ça :':
-		'A problem, a bug? Feedback is not meant for that:',
 	'ouvrez une affaire': 'open a case',
-	", elle sera suivie jusqu'à sa résolution.": ', it will be followed up until its resolution.',
 	'Exporter les avis retenus pour {vitrine}': 'Export the feedback selected for {vitrine}',
 	'{n} avis retenu': '{n} piece of feedback selected',
 	'{n} avis retenus': '{n} pieces of feedback selected',
@@ -267,10 +264,9 @@ export const PUBLICATIONS: Record<string, string> = {
 		"One line per domain: “sender's domain = domain that signs for it”. Fill in when a reply is rejected because it is “signed by … and not by the sender's domain”. A consumer service (gmail.com…) is never accepted.",
 	"Reprendre les paramètres d'envoi": 'Reuse the sending settings',
 	'📥 Tester la connexion': '📥 Test the connection',
-	'Se connecte avec ce qui est': 'Connects with what is',
+	"Se connecte avec ce qui est {enregistre}, compte les messages non lus, et ne traite rien. Enregistrez d'abord.":
+		'Connects with what is {enregistre}, counts the unread messages, and processes nothing. Save first.',
 	enregistré: 'saved',
-	", compte les messages non lus, et ne traite rien. Enregistrez d'abord.":
-		', counts the unread messages, and processes nothing. Save first.',
 	'En faire une {libelle}': 'Make it a {libelle}',
 	'« {titre} » deviendra une {libelle} à suivre. Le titre, la description et les pièces jointes restent — rien n’est à ressaisir, et son adresse ne change pas.':
 		'“{titre}” will become a {libelle} to follow up. The title, description and attachments remain — nothing needs re-entering, and its address does not change.',
@@ -290,9 +286,8 @@ export const PUBLICATIONS: Record<string, string> = {
 	"Aucune question pour l'instant": 'No questions yet',
 	'Renommer la catégorie': 'Rename the category',
 	'Vous ne trouvez pas la réponse ?': "Can't find the answer?",
-	'Créez une affaire via la rubrique': 'Create a case in the',
-	'et le conseil syndical vous répondra dans les meilleurs délais.':
-		"section and the co-owners' council will reply as soon as possible.",
+	'Créez une affaire via la rubrique {affaires} et le conseil syndical vous répondra dans les meilleurs délais.':
+		"Create a case in the {affaires} section and the co-owners' council will reply as soon as possible.",
 	Le: 'The',
 	'Manuel utilisateur': 'User manual',
 	'vous guide pas à pas, et existe': 'guides you step by step, and is also available',
@@ -370,4 +365,6 @@ export const PUBLICATIONS: Record<string, string> = {
 	'Joyeux Noël': 'Merry Christmas',
 	"Le périmètre en vigueur est repris tel quel : le corriger ici corrige l'actualité entière.":
 		'The current scope is kept as is: correcting it here corrects the whole news item.',
+	"Un problème, un bogue ? Les avis ne sont pas faits pour ça : {affaire}, elle sera suivie jusqu'à sa résolution.":
+		'A problem, a bug? Feedback is not meant for that: {affaire}, it will be followed up until its resolution.',
 };

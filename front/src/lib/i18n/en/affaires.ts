@@ -16,8 +16,6 @@ export const AFFAIRES: Record<string, string> = {
 	'Suppression effectuée': 'Deleted',
 	'Signaler cette affaire au conseil syndical':
 		"Report an issue with this case to the co-owners' council",
-	'Le conseil syndical et le syndic seront notifiés immédiatement. En cas de danger immédiat, composez le':
-		"The co-owners' council and the managing agent will be notified immediately. In case of immediate danger, call",
 	'15 (SAMU), 17 (Police) ou 18 (Pompiers)': '15 (ambulance), 17 (police) or 18 (fire brigade)',
 	"📤 Avant d'envoyer": '📤 Before sending',
 	'Voici ce qui partira, tel que les destinataires le recevront.':
@@ -31,14 +29,13 @@ export const AFFAIRES: Record<string, string> = {
 	'Ne recevront rien :': 'Will receive nothing:',
 	'Objet :': 'Subject:',
 	"Aperçu de l'e-mail": 'Email preview',
-	'Ce message partira': 'This message will be sent',
+	"Ce message partira {contenu} : le groupe est commun à toute la copropriété, et le périmètre visé ne s'adresse pas à tous ceux qui le liraient.":
+		'This message will be sent {contenu}: the group is shared by the whole co-owned building, and the targeted scope is not meant for everyone who would read it.',
 	'sans son contenu': 'without its content',
-	": le groupe est commun à toute la copropriété, et le périmètre visé ne s'adresse pas à tous ceux qui le liraient.":
-		': the group is shared by the whole co-owned building, and the targeted scope is not meant for everyone who would read it.',
 	'La première photo accompagnera le message.': 'The first photo will accompany the message.',
 	'Aucune photo ne partira avec ce message.': 'No photo will be sent with this message.',
-	'Attribués à la création, donc absents de cet aperçu :':
-		'Assigned on creation, so missing from this preview:',
+	'Attribués à la création, donc absents de cet aperçu : {noms}.':
+		'Assigned on creation, so missing from this preview: {noms}.',
 	'Retour au formulaire': 'Back to the form',
 	'Créer sans notifier': 'Create without notifying',
 	'Confirmer et envoyer': 'Confirm and send',
@@ -106,21 +103,16 @@ export const AFFAIRES: Record<string, string> = {
 	'saisie pour {nom}': 'entered for {nom}',
 	'{etat} le {date}': '{etat} on {date}',
 	'La demande': 'The request',
-	'Saisi par': 'Entered by',
+	'Saisi par {auteur} pour {personne}': 'Entered by {auteur} for {personne}',
 	inconnu: 'unknown',
-	pour: 'for',
 	'Envoyé au syndic': 'Sent to the managing agent',
 	'La suite': 'The follow-up',
 	'Créée le {date}': 'Created on {date}',
 	'Clore et fusionner ({n})': 'Close and merge ({n})',
 	'Clore sans fusionner': 'Close without merging',
 	'Fusionner les affaires liées ?': 'Merge the linked cases?',
-	'Fusionnez seulement les affaires qui portent le': 'Only merge cases that concern the',
 	'même besoin': 'same need',
-	'sur le': 'in the',
 	'même périmètre': 'same scope',
-	". Leurs suites rejoindront {numero} dans l'ordre chronologique, elles seront closes en même temps ({etat}), et la synthèse de clôture les couvrira toutes. Une fusion ne se défait pas.":
-		'. Their follow-ups will join {numero} in chronological order, they will be closed at the same time ({etat}), and the closing summary will cover them all. A merge cannot be undone.',
 	'Impossible : {motif}.': 'Not possible: {motif}.',
 	'Indisponible : une actualité réservée ne peut pas être affichée dans un hall.':
 		'Unavailable: a restricted news item cannot be displayed in a hall.',
@@ -131,8 +123,6 @@ export const AFFAIRES: Record<string, string> = {
 		'The hall notice is unavailable for a news item restricted',
 	"au périmètre ou au conseil syndical : une affiche est punaisée dans un hall et lue par n'importe qui, sans connexion.":
 		"to the scope or to the co-owners' council: a notice is pinned up in a hall and read by anyone, without signing in.",
-	"Une affiche PDF sera générée à partir du titre, du contenu, du périmètre et de l'image de cette actualité, puis envoyée aux membres du CS du périmètre. Elle sera consultable dans":
-		"A PDF notice will be generated from the title, content, scope and image of this news item, then sent to the co-owners' council members of the scope. It will be available in",
 	'Annonces Hall': 'Hall notices',
 	'Le {date}': 'On {date}',
 	'Prévu :': 'Planned:',
@@ -174,9 +164,6 @@ export const AFFAIRES: Record<string, string> = {
 	'+{n} élément': '+{n} item',
 	'+{n} éléments': '+{n} items',
 	'voir tout': 'see all',
-	'Fusionnée dans': 'Merged into',
-	': son suivi se poursuit là-bas.': ': its follow-up continues there.',
-	'une autre affaire, où son suivi se poursuit.': 'another case, where its follow-up continues.',
 	'Fusionner les affaires liées': 'Merge the linked cases',
 	'La fusion s’enregistre seule : ce que vous n’avez pas enregistré dans la correction est abandonné.':
 		'The merge saves on its own: whatever you have not saved in the correction is discarded.',
@@ -227,4 +214,16 @@ export const AFFAIRES: Record<string, string> = {
 	'Hors contrat': 'Outside contract',
 	'Sous contrat : {libelle}': 'Under contract: {libelle}',
 	'Nom du prestataire': 'Contractor name',
+	"Fusionnez seulement les affaires qui portent le {besoin} sur le {perimetre}. Leurs suites rejoindront {numero} dans l'ordre chronologique, elles seront closes en même temps ({etat}), et la synthèse de clôture les couvrira toutes. Une fusion ne se défait pas.":
+		'Only merge cases that concern the {besoin} in the {perimetre}. Their follow-ups will join {numero} in chronological order, they will be closed at the same time ({etat}), and the closing summary will cover them all. A merge cannot be undone.',
+	'Fusionnez seulement les affaires qui portent le {besoin}.':
+		'Only merge cases that concern the {besoin}.',
+	'Le conseil syndical et le syndic seront notifiés immédiatement. En cas de danger immédiat, composez le {numeros}.':
+		"The co-owners' council and the managing agent will be notified immediately. In case of immediate danger, call {numeros}.",
+	"Une affiche PDF sera générée à partir du titre, du contenu, du périmètre et de l'image de cette actualité, puis envoyée aux membres du CS du périmètre. Elle sera consultable dans {rubrique}.":
+		"A PDF notice will be generated from the title, content, scope and image of this news item, then sent to the co-owners' council members of the scope. It will be available in {rubrique}.",
+	'Fusionnée dans {affaire} : son suivi se poursuit là-bas.':
+		'Merged into {affaire}: its follow-up continues there.',
+	'Fusionnée dans une autre affaire, où son suivi se poursuit.':
+		'Merged into another case, where its follow-up continues.',
 };

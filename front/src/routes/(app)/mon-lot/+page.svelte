@@ -3,6 +3,7 @@
 	import CaracteristiquesLot from '#lib/components/CaracteristiquesLot.svelte';
 	import TableauCharges from '#lib/components/TableauCharges.svelte';
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import FormulaireCreation from '#lib/components/FormulaireCreation.svelte';
 	import ChargementDiffere from '#lib/components/ChargementDiffere.svelte';
 	import { onMount } from 'svelte';
@@ -289,8 +290,12 @@
 				<p>{$t("Votre compte n'est pas encore lié à un lot.")}</p>
 				<p class="aide-rattachement">
 					{$t("Si votre compte vient d'être validé, la liaison se fait automatiquement.")}<br />
-					{$t("Si aucun lot n'apparaît, contactez le gestionnaire du site ou")}
-					<a href="/tickets?nouveau=1">{$t('faites une nouvelle demande')}</a>.
+					<PhraseBalisee
+						phrase={$t("Si aucun lot n'apparaît, contactez le gestionnaire du site ou {demande}.")}
+						liens={{
+							demande: { href: '/tickets?nouveau=1', texte: $t('faites une nouvelle demande') },
+						}}
+					/>
 				</p>
 			</div>
 		{:else if $isLocataire}

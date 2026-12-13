@@ -14,6 +14,7 @@
 -->
 <script lang="ts">
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { t } from '#lib/i18n/index.ts';
 	export let nouveau: { code: string; libelle: string; description: string };
 	export let codePropose = '';
@@ -27,9 +28,12 @@
 	<span>{$t('Code')}<EtoileRequis vide={!nouveau.code.trim() && !codePropose} /></span>
 	<input bind:value={nouveau.code} placeholder={codePropose} />
 	<span class="aide">
-		{$t('Laissé vide, il vaudra')} <code>{codePropose || '…'}</code>. {$t(
-			'Il ne pourra plus être modifié : c’est lui qui sera enregistré dans les contenus.',
-		)}
+		<PhraseBalisee
+			phrase={$t(
+				'Laissé vide, il vaudra {code}. Il ne pourra plus être modifié : c’est lui qui sera enregistré dans les contenus.',
+			)}
+			code={{ code: codePropose || '…' }}
+		/>
 	</span>
 </label>
 <label class="field">

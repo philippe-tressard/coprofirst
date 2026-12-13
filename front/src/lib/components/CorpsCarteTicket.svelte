@@ -32,6 +32,7 @@
 	import TransfertsVerses from './TransfertsVerses.svelte';
 	import MentionFusion from './MentionFusion.svelte';
 	import MentionConservation from './MentionConservation.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import type { Ticket, TicketEvolution } from '#lib/api/index.ts';
 	import { estModerateur } from '#lib/stores/auth.ts';
 	import { TICKET } from '#lib/entites/ticket.ts';
@@ -220,9 +221,13 @@
 			<svelte:fragment slot="specifiques">
 				{#if ticket.saisi_pour_affichage && $estModerateur}
 					<p class="tk-saisi-pour">
-						👤 {$t('Saisi par')} <strong>{ticket.auteur_nom ?? $t('inconnu')}</strong>
-						{$t('pour')}
-						<strong>{ticket.saisi_pour_affichage}</strong>
+						👤 <PhraseBalisee
+							phrase={$t('Saisi par {auteur} pour {personne}')}
+							gras={{
+								auteur: ticket.auteur_nom ?? $t('inconnu'),
+								personne: ticket.saisi_pour_affichage,
+							}}
+						/>
 						{#if ticket.saisi_pour_email}{SEPARATEUR.point}<a
 								href="mailto:{ticket.saisi_pour_email}"
 							>

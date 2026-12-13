@@ -32,15 +32,10 @@ export const PROFIL: Record<string, string> = {
 		'This choice applies to this device: it is remembered by your browser, not by your account.',
 	'Vos droits (RGPD)': 'Your rights (GDPR)',
 	'Démonstration.': 'Demo.',
-	"Ce que vous écrivez ici est visible des autres visiteurs : n'y mettez aucune donnée personnelle réelle.":
-		'What you write here is visible to other visitors: do not enter any real personal data.',
 	'Indisponible en démonstration.': 'Not available in the demo.',
-	"Ces réglages se lisent, mais ne s'enregistrent ni ne s'essaient : rien ne part de la démo.":
-		'These settings can be viewed, but not saved or tested: nothing is sent from the demo.',
 	'Ce service est activé.': 'This service is on.',
 	'Ce service est coupé : ses réglages restent enregistrés et peuvent se tester.':
 		'This service is off: its settings remain saved and can be tested.',
-	'Il s’active et se coupe dans': 'It is turned on and off in',
 	'Rôle(s)': 'Role(s)',
 	'Statut du compte': 'Account status',
 	Inactif: 'Inactive',
@@ -106,15 +101,11 @@ export const PROFIL: Record<string, string> = {
 	'Tester la configuration': 'Test the settings',
 	'Envoi...': 'Sending...',
 	'📨 Envoyer un e-mail de test': '📨 Send a test email',
-	'Envoie un e-mail de test avec la configuration SMTP actuellement enregistrée en base,':
-		'Sends a test email with the SMTP settings currently saved in the database,',
 	"depuis chacune des deux adresses d'expédition": 'from each of the two sender addresses',
 	alias: 'alias',
 	"celle qui n'attend pas de réponse et celle qui en attend une. Un serveur peut accepter l'une et refuser l'autre, surtout si la seconde est un {alias} : il faut recevoir les deux messages.":
 		'the one that expects no reply and the one that expects one. A server may accept one and refuse the other, especially if the second is an {alias}: both messages must arrive.',
 	'Messages relevés': 'Collected messages',
-	'Ce que la relève a fait de chaque message{tiret}ajouté à une affaire, refusé ou ignoré, et pourquoi{tiret}se lit dans':
-		'What the collection did with each message{tiret}added to a case, refused or ignored, and why{tiret}can be read in',
 	'Espace CS › Courriels affaires': "Co-owners' council area › Case emails",
 	'Le nombre de messages affichés se règle ci-dessus.':
 		'The number of messages shown is set above.',
@@ -149,7 +140,7 @@ export const PROFIL: Record<string, string> = {
 	'Supprimer mon compte': 'Delete my account',
 	'Impossible de lire l’état de votre demande : {erreur}':
 		'Unable to read the status of your request: {erreur}',
-	'Demande de suppression envoyée le': 'Deletion request sent on',
+	'Demande de suppression envoyée le {date}.': 'Deletion request sent on {date}.',
 	'L’administration de la résidence la traite sous {n} jours au plus.':
 		'The residence administration processes it within {n} days at most.',
 	'Retirer ma demande': 'Withdraw my request',
@@ -243,4 +234,13 @@ export const PROFIL: Record<string, string> = {
 	'— Le conseil syndical de la résidence': "— The residence's co-owners' council",
 	"Actions d'accueil envoyées (bienvenue, consignes, demandes syndic/CS).":
 		"Welcome actions sent (welcome, instructions, managing agent/co-owners' council requests).",
+	"{titre} Ce que vous écrivez ici est visible des autres visiteurs : n'y mettez aucune donnée personnelle réelle.":
+		'{titre} What you write here is visible to other visitors: do not enter any real personal data.',
+	"{titre} Ces réglages se lisent, mais ne s'enregistrent ni ne s'essaient : rien ne part de la démo.":
+		'{titre} These settings can be viewed, but not saved or tested: nothing is sent from the demo.',
+	'Envoie un e-mail de test avec la configuration SMTP actuellement enregistrée en base, {adresses}':
+		'Sends a test email with the SMTP settings currently saved in the database, {adresses}',
+	'Ce que la relève a fait de chaque message{tiret}ajouté à une affaire, refusé ou ignoré, et pourquoi{tiret}se lit dans {journal}.':
+		'What the collection did with each message{tiret}added to a case, refused or ignored, and why{tiret}can be read in {journal}.',
+	'Il s’active et se coupe dans {services}.': 'It is turned on and off in {services}.',
 };

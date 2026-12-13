@@ -22,6 +22,7 @@
 	import { t, tn } from '#lib/i18n/index.ts';
 	import Badge from '#lib/components/Badge.svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { champDe, fmtNombre, nombreOuNull } from '#lib/utils.ts';
 	import { onMount } from 'svelte';
 	import {
@@ -403,8 +404,10 @@
 								<td colspan={nbColonnes}>
 									<div class="imp-edit-form card form-correction">
 										<p class="aide">
-											{$t('Indices du fichier :')}
-											<strong>{imp.nom_proprietaire}</strong>{imp.nom_locataire
+											<PhraseBalisee
+												phrase={$t('Indices du fichier : {proprietaire}')}
+												gras={{ proprietaire: imp.nom_proprietaire }}
+											/>{imp.nom_locataire
 												? ` · ${$t('locataire {nom}', { nom: imp.nom_locataire })}`
 												: ''}{SEPARATEUR.point}{$t(modele.colonneCle.entete).toLowerCase()}
 											<code>{champDe(imp, modele.colonneCle.cle) ?? '—'}</code>

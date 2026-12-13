@@ -13,6 +13,7 @@
 	import { tenter } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
 	export let batiments: { id: number; numero: string }[] = [];
@@ -95,15 +96,19 @@
 			<EncartAvertissement>
 				{$t('Vous venez de créer un compte sur la plateforme.')}
 				<br />
-				<strong>{$t('Nouvel arrivant')}</strong>
-				{$t(
-					': vous emménagez réellement dans la résidence (Démarches nouvel arrivant : interphone, BAL, ...)',
-				)}
+				<PhraseBalisee
+					phrase={$t(
+						'{arrivant} : vous emménagez réellement dans la résidence (Démarches nouvel arrivant : interphone, BAL, ...)',
+					)}
+					gras={{ arrivant: $t('Nouvel arrivant') }}
+				/>
 				<br />
-				<strong>{$t('Déjà résident')}</strong>
-				{$t(
-					': vous venez de créer un compte mais vous étiez déjà résident (donc pas de démarche nouvel arrivant)',
-				)}
+				<PhraseBalisee
+					phrase={$t(
+						'{resident} : vous venez de créer un compte mais vous étiez déjà résident (donc pas de démarche nouvel arrivant)',
+					)}
+					gras={{ resident: $t('Déjà résident') }}
+				/>
 			</EncartAvertissement>
 		</div>
 
