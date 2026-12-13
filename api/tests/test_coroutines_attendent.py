@@ -66,7 +66,11 @@ def _attend(fonction: ast.AsyncFunctionDef) -> bool:
 
 
 def _touche_la_base(fonction: ast.AsyncFunctionDef) -> bool:
-    """Le corps PROPRE de la coroutine appelle-t-il `session.<geste>(…)` ?"""
+    """Le corps PROPRE de la coroutine appelle-t-il `session.<geste>(…)` ?
+
+    Portée déclarée : le nom `session`, que tout le code de l'API donne à sa session
+    (motif établi) ; une session nommée autrement échapperait au relevé.
+    """
     pile = list(ast.iter_child_nodes(fonction))
     while pile:
         noeud = pile.pop()
