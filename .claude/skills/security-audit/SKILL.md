@@ -383,20 +383,20 @@ refuse la copie.
   `ia_courriel_corpus.CORPUS`. 🔒 `test_ia_courriel.py`. Le **canari** (`utils/canari_ia`, 05:40)
   passe un cas du corpus par la porte de la relève (`reponse_courriel.lire_et_juger`) ; le
   contrôle de 06:00 dit modèle qui obéit, porte percée, ou INCONNU. 🔒 `test_canari_ia.py`.
-- **Les jetons d'APPAREIL** (#2771, #3182) : UN mécanisme, deux portées — « montre » (le compte,
-  `GET /notifications` seul, émis par le téléphone connecté, `POST /montres`) et « tv » (le compte,
-  ses routes de LECTURE telles quelles par `deps.lecteur_du_compte`, appairée par RFC 8628 et
-  confirmée depuis le profil, `POST /televisions`) ; montre et TV écrivent leur mesure d'audience, rattachée au compte (`deps.utilisateur_ou_anonyme`, #3195). La table des routes ouvertes vit dans
-  `auth/jetons_appareil.PORTEES` ; `deps._appareil_autorise` est la seule porte qui lit
-  `Authorization: Bearer` (schéma `JetonAppareil` du contrat) et la relit sur le chemin DEMANDÉ,
-  défaut fermé (route ou portée inconnue → 403). Empreinte, échéance (fixe pour la montre,
-  glissante pour la TV), rotation, lecture notée et purge y sont communes. Une montre tombe avec
-  l'empreinte du compte, `revoquer_sessions` et le compte ; une TV, par son retrait,
-  `revoquer_sessions` et le compte, jamais à la déconnexion (`auth/jetons_tv`). L'écran de hall
-  (#2770, portée « écran ») est COUPÉ (#3183) : lignes archivées, routes au contrat tant que la
-  1.2 circule, 401 par `deps.ecran_de_hall_coupe`. Ouvrir une route à un appareil = une ligne de
-  la table. 🔒 `test_jetons_appareil.py` (toutes les routes × chaque portée, câblage, porte
-  relue), `test_televisions.py` (reçu = téléphone), `test_jetons_montre.py`, `test_ecrans.py`.
+- **Les jetons d'APPAREIL** (#2771, #3182) : UN mécanisme, deux portées — « montre » (le compte, `GET /notifications`
+  seul, émis par le téléphone connecté, `POST /montres`) et « tv » (le compte, ses LECTURES par `deps.lecteur_du_compte`,
+  moins sa retenue — ni vote ni texte d'une personne, `Portee.retenues` par `deps.projeter_pour_l_appareil`, #3390 #3417
+  —, appairée par RFC 8628 et confirmée depuis le profil, `POST /televisions`) ; montre et TV écrivent leur mesure
+  d'audience, rattachée au compte (`deps.utilisateur_ou_anonyme`, #3195). La table des routes ouvertes vit dans
+  `auth/jetons_appareil.PORTEES` ; `deps._appareil_autorise` est la seule porte qui lit `Authorization: Bearer` (schéma
+  `JetonAppareil` du contrat) et la relit sur le chemin DEMANDÉ, défaut fermé (route ou portée inconnue → 403). Empreinte,
+  échéance (fixe pour la montre, glissante pour la TV), rotation, lecture notée et purge y sont communes. Une montre tombe
+  avec l'empreinte du compte, `revoquer_sessions` et le compte ; une TV, par son retrait, `revoquer_sessions` et le
+  compte, jamais à la déconnexion (`auth/jetons_tv`). L'écran de hall (#2770, portée « écran ») est COUPÉ (#3183) : lignes
+  archivées, routes au contrat tant que la 1.2 circule, 401 par `deps.ecran_de_hall_coupe`. Ouvrir une route à un appareil
+  = une ligne de la table. 🔒 `test_jetons_appareil.py` (toutes les routes × chaque portée, câblage, porte relue),
+  `test_televisions.py` (reçu = téléphone moins la retenue, `CHAMPS_D_UNE_PERSONNE`), `test_retenues_appareil.py`,
+  `test_television_sondage.py`, `test_jetons_montre.py`, `test_ecrans.py`.
 - **La signature d'une INSTALLATION** (registre, #2953) : ni session ni jeton d'appareil — les
   envois qu'une installation signe (inscription, bail, rapport, notification relayée) passent
   par `registre/gardes` : `lire_contrat` (taille, contrat, version) puis `exiger_signature`, dans

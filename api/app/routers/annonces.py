@@ -11,7 +11,13 @@ from pydantic import BaseModel, Field, NaiveDatetime
 from sqlmodel import Session, select
 
 from app.auth.appartenance import exiger_objet_autorise
-from app.auth.deps import est_auteur, get_current_user, lecteur_du_compte, peut_commenter
+from app.auth.deps import (
+    est_auteur,
+    get_current_user,
+    lecteur_du_compte,
+    peut_commenter,
+    projeter_pour_l_appareil,
+)
 from app.utils.limiter import LIMITE_TELEVERSEMENT, limiter
 from app.database import get_session
 from app.models.core import (
@@ -277,7 +283,8 @@ def list_annonces(
     if categorie:
         annonces = [a for a in annonces if a.categorie == categorie]
     langue = langue_de_la_requete(request)
-    return [_enrich(a, user, session, langue) for a in annonces]
+    #  Ce que la portée d'un appareil retient (la TV, #3417) se retire par la porte unique.
+    return projeter_pour_l_appareil(request, [_enrich(a, user, session, langue) for a in annonces])
 
 
 @router.post("", response_model=AnnonceRead)

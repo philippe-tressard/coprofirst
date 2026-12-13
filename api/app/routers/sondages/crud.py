@@ -18,6 +18,7 @@ from app.auth.deps import (
     get_current_user,
     lecteur_du_compte,
     peut_editer,
+    projeter_pour_l_appareil,
     require_cs_or_admin,
 )
 from app.database import get_session
@@ -120,7 +121,11 @@ def get_sondage(
     sondage_id: int,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(lecteur_du_compte),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
+    """Le détail d'un sondage. La TV d'un compte (portée « tv ») le lit aussi, sans le vote
+    du compte (`mon_vote` nul), ni commentaires, ni réponses libres (#3390) : la retenue
+    est déclarée dans `auth/jetons_appareil.PORTEES`."""
     exiger_acces(user)
     s = exiger_objet_autorise(
         session,
@@ -190,7 +195,8 @@ def get_sondage(
         [enrich_reponse(c, session, lecteur=user) for c in commentaires_db]
     )
 
-    return {
+    #  Ce que la portée d'un appareil retient se retire ici, par la porte unique (#3390).
+    fiche = {
         "id": s.id,
         "question": s.question,
         "description": s.description,
@@ -217,6 +223,7 @@ def get_sondage(
         "resultats_visibles": resultats_visibles,
         "nouveau": est_nouveau(s.cree_le),
     }
+    return projeter_pour_l_appareil(request, fiche)
 
 
 @router.post("", status_code=201)
