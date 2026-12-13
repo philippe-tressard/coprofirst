@@ -11,7 +11,7 @@
  *  jouent que les tests qui portent cette étiquette : ceux qui MESURENT la mise en
  *  page — hauteurs, alignements, défilement horizontal, cibles tactiles. Un test
  *  qui mesure le défilement par `attendreSansDefilementHorizontal` la porte
- *  d'office : `npm run lint:defilement` le refuse sans elle.
+ *  d'office : `npm run lint:e2e-mise-en-page` le refuse sans elle.
  *
  *  Aucun import ici : la configuration de Playwright lit ce module, et elle ne
  *  doit pas charger les aides des tests.
