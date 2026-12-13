@@ -55,9 +55,6 @@ logger = logging.getLogger("hostachy.registre")
 #: Le préfixe des archives du registre — distinct de `backup.PREFIXE_ARCHIVE`.
 PREFIXE = "plateforme_backup_"
 
-#: L'identifiant de la tâche — déclaré dans `utils/taches`.
-TACHE = "sauvegarde_plateforme"
-
 #: Le registre ne diffère JAMAIS ses clés, ni à l'épreuve nocturne ni à la
 #: restauration : son rôle n'est pas superutilisateur, et PostgreSQL lui refuse
 #: `session_replication_role` (`dialecte.differer_cles_etrangeres`). Ses tables
@@ -117,7 +114,9 @@ def enregistrer(scheduler) -> None:
     Après la sauvegarde de la résidence (03:00 par défaut, réglée en base) : les deux
     ne se disputent pas le disque du nœud.
     """
-    scheduler.add_job(run_sauvegarde_plateforme, "cron", hour=3, minute=30, id=TACHE)
+    scheduler.add_job(
+        run_sauvegarde_plateforme, "cron", hour=3, minute=30, id="sauvegarde_plateforme"
+    )
 
 
 def probleme_copie_hors_site() -> list[str]:

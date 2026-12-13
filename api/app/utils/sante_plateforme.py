@@ -54,9 +54,6 @@ logger = logging.getLogger(__name__)
 #: En dessous de ce pourcentage d'espace libre, le disque est signalé.
 SEUIL_DISQUE_LIBRE_PCT = 15
 
-#: L'identifiant de la tâche — déclaré dans `utils/taches`.
-TACHE = "sante_plateforme"
-
 
 def probleme_disque(chemin: str = "/") -> list[str]:
     """Une alerte si l'espace disque est faible, sinon rien."""
@@ -180,4 +177,4 @@ def run_controle_plateforme() -> None:
 
 def enregistrer(scheduler) -> None:
     """Pose la tâche dans le planificateur — appelé par `main.py`, à 06:00."""
-    scheduler.add_job(run_controle_plateforme, "cron", hour=6, minute=0, id=TACHE)
+    scheduler.add_job(run_controle_plateforme, "cron", hour=6, minute=0, id="sante_plateforme")
