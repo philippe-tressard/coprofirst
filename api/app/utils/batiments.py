@@ -36,11 +36,18 @@ badges de périmètre de toute la copropriété, sans que personne l'ait demand�
 from __future__ import annotations
 
 from typing import Optional
+
+from app.utils.glossaire import TERMES
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.valeurs import valeur
 
 
-def libelle_batiment(batiment) -> str:
+def libelle_batiment(batiment, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """« Bât. A » — ou une chaîne VIDE quand il n'y a pas de bâtiment.
+
+    En anglais, « Block A » : le terme du glossaire (`batiment`), celui que le site écrit
+    lui-même (`'Bât. {numero}'` de son catalogue) — un libellé servi se dit dans la langue
+    du lecteur (#3392).
 
     ⚠️ Vide, jamais « — » ni « Sans bâtiment » : c'est l'appelant qui décide de ce
     qu'il affiche à la place, et les onze sites d'origine en avaient trois avis
@@ -61,19 +68,22 @@ def libelle_batiment(batiment) -> str:
     #  La lettre de l'acte entre parenthèses, quand elle est saisie et diffère du
     #  numéro (« Bât. 1 (D) ») : c'est ce qui relie l'écran au règlement, et elle
     #  ne s'écrit qu'ici (#2212).
+    prefixe = "Bât." if langue == LANGUE_PAR_DEFAUT else TERMES["batiment"].en.capitalize()
     lettre = str(getattr(batiment, "lettre_rcp", None) or "").strip()
     if lettre and lettre != str(numero).strip():
-        return f"Bât. {numero} ({lettre})"
-    return f"Bât. {numero}"
+        return f"{prefixe} {numero} ({lettre})"
+    return f"{prefixe} {numero}"
 
 
-def libelle_batiment_ou(batiment, defaut: Optional[str]) -> Optional[str]:
+def libelle_batiment_ou(
+    batiment, defaut: Optional[str], langue: str = LANGUE_PAR_DEFAUT
+) -> Optional[str]:
     """Le libellé, ou `defaut` s'il n'y a pas de bâtiment.
 
     Écrit ici parce que les appelants faisaient tous ce `or`, avec trois valeurs
     de repli — le motif est commun, la valeur ne l'est pas.
     """
-    return libelle_batiment(batiment) or defaut
+    return libelle_batiment(batiment, langue=langue) or defaut
 
 
 __all__ = ["libelle_batiment", "libelle_batiment_ou"]

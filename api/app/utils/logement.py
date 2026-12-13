@@ -26,18 +26,27 @@ from typing import Optional
 
 from app.utils.batiments import libelle_batiment
 from app.utils.etages import etage_label, type_de_lot
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.messages_api import texte
 
 
-def libelle_logement(lots, batiment_du_compte: str, etage_du_compte: Optional[int]) -> str:
+def libelle_logement(
+    lots,
+    batiment_du_compte: str,
+    etage_du_compte: Optional[int],
+    langue: str = LANGUE_PAR_DEFAUT,
+) -> str:
     """Le libellé du logement — une chaîne VIDE quand il n'y a rien à dire.
 
     `lots` : les lots activement rattachés au compte (`lots_rattaches.lots_de`).
-    `batiment_du_compte` : son libellé (« Bât. A »), vide s'il n'en a pas.
+    `batiment_du_compte` : son libellé (« Bât. A »), vide s'il n'en a pas — déjà dans `langue`.
+    `langue` : celle du titulaire du compte ; l'étage, le bâtiment du lot et « sans lot »
+    s'y disent (#3392). Le type d'appartement (« T3 ») est une donnée, rendue telle quelle.
     """
     appartement = next((lot for lot in lots if type_de_lot(lot) == "appartement"), None)
     if appartement is not None:
         parts: list[str] = []
-        batiment = libelle_batiment(getattr(appartement, "batiment", None))
+        batiment = libelle_batiment(getattr(appartement, "batiment", None), langue=langue)
         if batiment:
             parts.append(batiment)
         elif batiment_du_compte:
@@ -46,7 +55,7 @@ def libelle_logement(lots, batiment_du_compte: str, etage_du_compte: Optional[in
             parts.append(appartement.type_appartement)
         #  ⚠️ `is not None` : `0` est le rez-de-chaussée.
         if appartement.etage is not None:
-            parts.append(etage_label(appartement.etage))
+            parts.append(etage_label(appartement.etage, langue=langue))
         return ", ".join(parts)
     #  Le repli sur le COMPTE. Le séparateur diffère exprès de celui du cas
     #  nominal : ce n'est pas la même phrase — elle porte un ÉTAT en son milieu, et
@@ -55,11 +64,11 @@ def libelle_logement(lots, batiment_du_compte: str, etage_du_compte: Optional[in
     parts = []
     if batiment_du_compte:
         parts.append(batiment_du_compte)
-    parts.append("sans lot")
+    parts.append(texte("sans lot", langue))
     #  Rien n'est écrit quand l'étage n'a pas été saisi — une mention « étage
     #  inconnu » n'apprendrait rien à qui la lit sur SON écran.
     if etage_du_compte is not None:
-        parts.append(etage_label(etage_du_compte))
+        parts.append(etage_label(etage_du_compte, langue=langue))
     #  Ni bâtiment ni étage : « sans lot » tout seul est un reproche, pas une
     #  information. Mieux vaut ne rien dire.
     return " — ".join(parts) if len(parts) > 1 else ""

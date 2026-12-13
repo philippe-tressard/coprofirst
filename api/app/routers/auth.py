@@ -237,7 +237,7 @@ def login(
     #  Jetons, empreinte, cookies — et l'activité, qui remet à zéro un
     #  avertissement de purge (#1580) : `auth/session_ouverte` (#1903).
     ouvrir_session(session, user, response)
-    return construire_user_read(user, session)
+    return construire_user_read(user, session, request)
 
 
 @router.post("/refresh")

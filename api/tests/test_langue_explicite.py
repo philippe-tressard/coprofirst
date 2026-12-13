@@ -25,7 +25,8 @@ from tests.aides_langue_explicite import (
 
 #: `fichier:fonction` → appels tolérés sans langue au 13/12/2026 : des libellés servis, à
 #: résorber (#3392 — catégorie des badges du fil, état descriptif et imports de lots,
-#: logement d'un compte, annuaire, accès, reporting, télémétrie). Ce qui reste en
+#: annuaire, accès, reporting, télémétrie ; le bâtiment « Bât. A » de ces mêmes écrans,
+#: que le relevé voit depuis que `libelle_batiment` a reçu sa langue). Ce qui reste en
 #: français À DESSEIN le dit à l'appel, `langue=LANGUE_PAR_DEFAUT` (#3392, partie 2) : le
 #: compte rendu du conseil (#3338), les textes juridiques (le français fait foi, #3303), le
 #: seed français des courriels, un contenu ÉCRIT en base (évolution, suite, annexe, en-tête
@@ -39,26 +40,32 @@ TOLERES: dict[str, int] = {
     "routers/flux/commun.py:libelle_categorie": 1,
     "routers/flux/points_conseil.py:date_longue": 1,
     "routers/flux/tickets.py:duree_jhm": 1,
+    "routers/lots_etat_descriptif.py:libelle_batiment": 1,
     "routers/lots_etat_descriptif.py:libelle_type_lot": 1,
+    "routers/lots_imports.py:libelle_batiment": 2,
     "routers/lots_imports.py:libelle_type_lot": 1,
+    "routers/patrimoine.py:libelle_batiment": 1,
     "routers/tickets/correction.py:libelle_categorie": 2,
     "routers/tickets/correction.py:libelle_role": 1,
     "routers/tickets/recherche.py:libelle_categorie": 1,
+    "utils/adoption.py:libelle_batiment_ou": 1,
     "utils/adoption.py:libelle_role": 1,
     "utils/adoption.py:libelle_statut": 1,
     "utils/annuaire.py:etage_label": 1,
     "utils/auto_match_service.py:libelle_statut": 1,
     "utils/carnet_entretien.py:libelle_categorie": 1,
     "utils/conservation_archive.py:libelle_categorie": 1,
-    "utils/logement.py:etage_label": 2,
+    "utils/constats_lots.py:libelle_batiment": 1,
     "utils/lots_explication.py:etage_label": 1,
     #  La date placée dans le corps d'une cloche composée en français reste française :
     #  `cloche.rediger` traduit la phrase, pas la date qu'elle porte (#3392).
     "utils/points_conseil_validation.py:date_longue": 1,
+    "utils/reponses.py:libelle_batiment_ou": 1,
     "utils/reponses.py:libelle_role": 1,
     "utils/reponses.py:libelle_statut_court": 1,
     "utils/retour_comptes.py:libelle_statut": 1,
     "utils/sources_affiche.py:libelle_categorie": 1,
+    "utils/suivi_affaires/releve.py:libelle_batiment": 1,
     "utils/suivi_affaires/releve.py:libelle_categorie": 1,
     "utils/synthese_affaire/agregats.py:libelle_categorie": 1,
     "utils/telemetrie_canaux.py:libelle_appareil": 1,
