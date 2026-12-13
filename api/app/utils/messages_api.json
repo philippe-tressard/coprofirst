@@ -1691,7 +1691,11 @@
     "une fiche prestataire": "a contractor profile",
     "votre annonce": "your listing",
     "votre idée": "your idea",
-    "votre sondage": "your poll"
+    "votre sondage": "your poll",
+    "Logement": "Dwelling",
+    "Commerce": "Commercial unit",
+    "Divers": "Miscellaneous",
+    "Place": "Space"
   },
   "notifications": {
     "a_traiter_sous_delai_traitement_jours_jours_au_plus": {

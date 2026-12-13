@@ -8,7 +8,7 @@ import json
 
 from typing import Any, Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from pydantic import BaseModel, NaiveDatetime
 from sqlmodel import Session, select
 from app.utils.batiments import libelle_batiment_ou, libelle_lot
@@ -31,7 +31,7 @@ from app.utils.valeurs import valeur
 from app.utils.email.langue_envoi import selon_langue
 from app.utils.types_acces import libelle_statut_commande, libelle_type_acces
 from app.utils.cloche import sonner_systeme
-from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 
 router = APIRouter()
 
@@ -205,9 +205,11 @@ def traiter_commande(
 def audit_user_lots(
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Liste toutes les associations user-lot avec détails pour audit.
     Permet de repérer les affectations erronées."""
+    langue = langue_de_la_requete(request)
     rows = session.exec(
         select(UserLot).where(UserLot.actif == True).order_by(UserLot.user_id)  # noqa: E712
     ).all()
@@ -226,7 +228,7 @@ def audit_user_lots(
                 "lot_numero": lot.numero if lot else "?",
                 "lot_type": valeur(lot.type) if lot else "?",
                 #  Le type en clair (#2562) : l'écran d'audit rendait « appartement ».
-                "lot_libelle_type": libelle_type_lot(lot.type) if lot else SANS_TYPE,
+                "lot_libelle_type": libelle_type_lot(lot.type, langue) if lot else SANS_TYPE,
                 "batiment": libelle_batiment_ou(bat, "—"),
                 "type_lien": valeur(ul.type_lien),
             }

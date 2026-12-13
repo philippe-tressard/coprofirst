@@ -13,7 +13,7 @@ vigik/télécommande qui doublaient chaque route sont fondus sur `TYPES_ACCES`.
 from datetime import date, datetime
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlmodel import Session, select
 
 from app.utils.batiments import libelle_batiment_ou
@@ -30,6 +30,7 @@ from app.utils.libelles_lot import libelle_type_complet, libelle_type_lot
 from app.utils.porteurs_acces import acces_de
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
+from app.utils.langue import langue_de_la_requete
 
 
 router = APIRouter()
@@ -93,7 +94,7 @@ class TransfertAccesIn(BaseModel):
 _CHAMP_IDS = {"vigik": "vigik_ids", "telecommande": "tc_ids"}
 
 
-def _sortie(session: Session, lot_map: dict, cle: str, o, **extra) -> AccesOut:
+def _sortie(session: Session, lot_map: dict, cle: str, o, *, langue: str, **extra) -> AccesOut:
     """Un badge tel que les écrans du bail le lisent — une écriture pour les deux types."""
     lot_type, lot_label = _lot_info(lot_map, session, o.lot_id)
     return lire_objet(
@@ -101,7 +102,7 @@ def _sortie(session: Session, lot_map: dict, cle: str, o, **extra) -> AccesOut:
         o,
         type=cle,
         lot_type=lot_type,
-        lot_libelle_type=libelle_type_lot(lot_type) if lot_type else None,
+        lot_libelle_type=libelle_type_lot(lot_type, langue) if lot_type else None,
         lot_label=lot_label,
         **extra,
     )
@@ -137,11 +138,13 @@ def _nature_du_bail(session: Session, bail) -> str:
 def mes_acces(
     user: Utilisateur = Depends(require_proprietaire),
     session: Session = Depends(get_session),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Bailleur : ses badges — ceux de ses lots, confiés ou non (`utils/porteurs_acces`)."""
+    langue = langue_de_la_requete(request)
     lot_map = {lot.id: lot for lot in session.exec(select(Lot)).all()}
     return [
-        _sortie(session, lot_map, t.cle, o)
+        _sortie(session, lot_map, t.cle, o, langue=langue)
         for t in TYPES_ACCES.values()
         for o in acces_de(session, t, user.id)
     ]
@@ -152,8 +155,10 @@ def acces_du_bail(
     bail_id: int,
     user: Utilisateur = Depends(require_proprietaire),
     session: Session = Depends(get_session),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Les badges du bailleur, avec ce qui les rend transférables à CE bail."""
+    langue = langue_de_la_requete(request)
     bail = exiger_bail_du_bailleur(session, bail_id, user)
     nature_bail = _nature_du_bail(session, bail)
     lot_map = {lot.id: lot for lot in session.exec(select(Lot)).all()}
@@ -174,6 +179,7 @@ def acces_du_bail(
                     eligible_transfert=motif is None,
                     recommande=recommande,
                     motif_non_eligible=motif,
+                    langue=langue,
                 )
             )
     return result
@@ -185,8 +191,10 @@ def transferer_acces(
     data: TransfertAccesIn,
     user: Utilisateur = Depends(require_proprietaire),
     session: Session = Depends(get_session),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Remettre des badges au locataire du bail — il les a désormais en main."""
+    langue = langue_de_la_requete(request)
     bail = exiger_bail_du_bailleur(session, bail_id, user)
     if bail.statut == StatutBail.termine:
         raise HTTPException(400, "Bail terminé — impossible de transférer des accès")
@@ -206,7 +214,7 @@ def transferer_acces(
                 raise HTTPException(400, motif)
             remettre(o, bail)
             session.add(o)
-            updated.append(_sortie(session, lot_map, t.cle, o))
+            updated.append(_sortie(session, lot_map, t.cle, o, langue=langue))
     session.commit()
     return updated
 
@@ -217,12 +225,14 @@ def recuperer_acces(
     data: TransfertAccesIn = TransfertAccesIn(),
     user: Utilisateur = Depends(require_proprietaire),
     session: Session = Depends(get_session),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Les badges du bail reviennent au bailleur — ceux désignés, ou tous.
 
     Si ``data.vigik_ids`` ou ``data.tc_ids`` sont fournis, seuls ces accès sont
     récupérés. Sinon tous les accès du bail le sont (comportement historique).
     """
+    langue = langue_de_la_requete(request)
     bail = exiger_bail_du_bailleur(session, bail_id, user)
     choix = None
     if data.vigik_ids or data.tc_ids:
@@ -230,7 +240,7 @@ def recuperer_acces(
     lot_map = {lot.id: lot for lot in session.exec(select(Lot)).all()}
     rendus = rendre_au_bailleur(session, bail, choix)
     session.commit()
-    return [_sortie(session, lot_map, cle, o) for cle, o in rendus]
+    return [_sortie(session, lot_map, cle, o, langue=langue) for cle, o in rendus]
 
 
 # ── Vue locataire : voir les accès reçus de son bailleur ──────────────────────
@@ -240,15 +250,21 @@ def recuperer_acces(
 def mes_acces_recus(
     user: Utilisateur = Depends(get_current_user),
     session: Session = Depends(get_session),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Locataire : voir les Vigik/TC qui lui ont été confiés par son bailleur."""
+    langue = langue_de_la_requete(request)
     baux = session.exec(
         select(LocationBail).where(
             LocationBail.locataire_id == user.id,
             LocationBail.statut != StatutBail.termine,
         )
     ).all()
-    return [_sortie(session, {}, cle, o) for b in baux for cle, o in confies(session, b.id)]
+    return [
+        _sortie(session, {}, cle, o, langue=langue)
+        for b in baux
+        for cle, o in confies(session, b.id)
+    ]
 
 
 # ── Vue locataire : son bail actif ────────────────────────────────────────────
@@ -290,8 +306,10 @@ class BailLocataireOut(BaseModel):
 def mon_bail(
     user: Utilisateur = Depends(get_current_user),
     session: Session = Depends(get_session),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Locataire inscrit : voir son bail actif et les accès confiés par le bailleur."""
+    langue = langue_de_la_requete(request)
     bail = session.exec(
         select(LocationBail).where(
             LocationBail.locataire_id == user.id,
@@ -305,7 +323,9 @@ def mon_bail(
     bail_bat = (
         session.get(Batiment, bail_lot.batiment_id) if (bail_lot and bail_lot.batiment_id) else None
     )
-    acces_list = [_sortie(session, {}, cle, o) for cle, o in confies(session, bail.id)]
+    acces_list = [
+        _sortie(session, {}, cle, o, langue=langue) for cle, o in confies(session, bail.id)
+    ]
     return lire_objet(
         BailLocataireOut,
         bail,
@@ -313,10 +333,12 @@ def mon_bail(
         lot_type=valeur(bail_lot.type) if bail_lot else None,
         lot_type_appartement=bail_lot.type_appartement if bail_lot else None,
         lot_libelle_type_complet=(
-            libelle_type_complet(bail_lot.type, bail_lot.type_appartement) if bail_lot else None
+            libelle_type_complet(bail_lot.type, bail_lot.type_appartement, langue)
+            if bail_lot
+            else None
         ),
         lot_etage=bail_lot.etage if bail_lot else None,
-        lot_etage_libelle=etage_label(bail_lot.etage) if bail_lot else "",
+        lot_etage_libelle=etage_label(bail_lot.etage, langue=langue) if bail_lot else "",
         lot_superficie=bail_lot.superficie if bail_lot else None,
         #  🔴 `bail_bat.nom` jusqu'au 02/10/2026 (#1563) : `Batiment` n'a pas de
         #  `nom`, et la route levait dès que le lot du bail avait un bâtiment —
