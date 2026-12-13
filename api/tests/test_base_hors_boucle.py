@@ -125,6 +125,60 @@ def test_une_question_a_l_ia_ne_lit_pas_la_base_sur_la_boucle(session, monkeypat
     assert session.exec(select(AppelIA)).all(), "l'appel n'a pas été journalisé"
 
 
+def test_une_synthese_d_affaire_ne_lit_pas_la_base_sur_la_boucle(moteur, monkeypatch):
+    """Produire, relancer, puis l'avis au conseil (tâche de fond) : la base dans le pool."""
+    import json
+    from datetime import timedelta
+    from types import SimpleNamespace
+
+    from sqlmodel import Session
+
+    from app.models.core import RoleUtilisateur, Ticket
+    from app.utils import horloge, llm
+    from tests.aides_http import client_http
+
+    avis: list[str] = []
+
+    async def _envoi_groupe(code, to_recipients, context, session=None, **_):
+        avis.append(code)
+
+    async def _demander(session, *, usage, message, consigne=None, **_):
+        texte = json.dumps({"synthese": "<p>Récit</p>", "difficultes": "", "amelioration": ""})
+        return SimpleNamespace(texte=texte, jetons_entree=10, jetons_sortie=5, jetons_cache=0)
+
+    monkeypatch.setattr("app.utils.email.send_email_group", _envoi_groupe)
+    monkeypatch.setattr(llm, "config_llm", lambda *_a, **_k: SimpleNamespace(pret=True, prompt="P"))
+    monkeypatch.setattr(llm, "demander", _demander)
+    #  L'avis part d'une tâche de fond, qui ouvre sa propre session : celle du test.
+    monkeypatch.setattr("app.contexte.nouvelle_session", lambda: Session(moteur))
+    cs, cs_id = client_http(moteur, RoleUtilisateur.conseil_syndical)
+    maintenant = horloge.maintenant()
+    with Session(moteur) as s:
+        ticket = Ticket(
+            numero="TK-BOUCLE1",
+            titre="Ascenseur arrêté",
+            description="<p>Bloqué.</p>",
+            categorie="panne",
+            equipement="ascenseur",
+            statut="résolu",
+            auteur_id=cs_id,
+            cree_le=maintenant - timedelta(days=5),
+            ferme_le=maintenant,
+        )
+        s.add(ticket)
+        s.commit()
+        ticket_id = ticket.id
+    with sql_sur_la_boucle() as vues:
+        produite = cs.post(f"/tickets/{ticket_id}/synthese/produire")
+        relancee = cs.post(
+            f"/tickets/{ticket_id}/synthese/relancer", json={"prompt_complement": "Court"}
+        )
+    assert produite.status_code == 201, produite.text
+    assert relancee.status_code == 200, relancee.text
+    assert avis == ["synthese_a_valider"], "l'avis au conseil n'est pas parti"
+    assert not vues, f"{len(vues)} instruction(s) SQL sur la boucle :\n" + "\n".join(vues)
+
+
 def test_la_mesure_voit_une_instruction_sur_la_boucle(session):
     """Cas zéro : une lecture faite dans la coroutine elle-même est relevée."""
 
