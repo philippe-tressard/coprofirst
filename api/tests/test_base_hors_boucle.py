@@ -15,26 +15,11 @@ import pytest
 
 from app.models.core import ConfigSite, ModeleEmail
 from app.seed import EMAIL_TEMPLATES
+from tests.aides_doubles import faux_smtp  # noqa: F401 — fixture importée par son nom
 from tests.aides_base import compte
 from tests.aides_boucle import sql_sur_la_boucle
 
 pytestmark = pytest.mark.avec_base
-
-
-@pytest.fixture
-def faux_smtp(monkeypatch):
-    partis: list = []
-
-    class _FauxFastMail:
-        def __init__(self, cfg):
-            pass
-
-        async def send_message(self, message):
-            partis.append(message)
-
-    monkeypatch.setattr("fastapi_mail.FastMail", _FauxFastMail)
-    monkeypatch.setattr("app.utils.email.connexion_smtp", lambda *a, **k: None)
-    return partis
 
 
 def _courriel_pret(session, code: str = "compte_active") -> None:
@@ -85,6 +70,19 @@ def test_un_courriel_groupe_ne_lit_pas_la_base_sur_la_boucle(session, faux_smtp)
         ),
     )
     assert len(faux_smtp) == 1, "la mesure n'a rien envoyé"
+
+
+def test_une_inscription_au_registre_ne_lit_pas_la_base_sur_la_boucle(monkeypatch):
+    """Les trois routes du registre ne lisent sur la boucle que le corps reçu."""
+    from app.registre import signature
+    from tests.aides_registre import demande_inscription, envoyer_inscription, registre_allume
+
+    with registre_allume(monkeypatch):
+        privee, cle = signature.generer_paire()
+        with sql_sur_la_boucle() as vues:
+            reponse = envoyer_inscription(demande_inscription(cle), privee)
+    assert reponse.status_code == 201, reponse.text
+    assert not vues, f"{len(vues)} instruction(s) SQL sur la boucle :\n" + "\n".join(vues)
 
 
 def test_la_mesure_voit_une_instruction_sur_la_boucle(session):

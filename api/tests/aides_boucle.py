@@ -12,11 +12,13 @@ import asyncio
 from contextlib import contextmanager
 
 from sqlalchemy import event
+from sqlalchemy.engine import Engine
 
 
 @contextmanager
-def sql_sur_la_boucle(moteur):
-    """Les instructions émises sur ce moteur DANS le fil de la boucle, pendant le bloc."""
+def sql_sur_la_boucle(moteur=Engine):
+    """Les instructions émises DANS le fil de la boucle, pendant le bloc — sur ce moteur,
+    ou sur tous (`Engine`, le défaut : le registre a le sien)."""
     vues: list[str] = []
 
     def _noter(_conn, _curseur, instruction, *_args):
