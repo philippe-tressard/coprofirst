@@ -31,6 +31,7 @@ from fastapi import HTTPException
 from app.utils import langue, messages_api
 from tests import aides_glossaire
 from tests.aides_messages_api import arguments_des_portes, details_leves
+from tests.aides_sources_exceptions import SOURCES_DES_EXCEPTIONS
 from tests.aides_sources_refus import SOURCES_DES_MOTIFS
 from tests.aides_sources import modules_app
 
@@ -50,16 +51,11 @@ DYNAMIQUES: dict[str, str] = {
     "routers/acces/parc.py:type_acces.libelle": "libellé d'un type d'accès, donnée",
     "routers/admin/inscription.py:str(exc)": "erreur du registre",
     "routers/admin/installations.py:str(exc)": "erreur du registre",
-    "routers/assistant.py:str(exc)": "erreur de l'assistant IA",
     "routers/config.py:str(e)": "erreur du bridge WhatsApp",
-    "routers/config_llm.py:str(exc)": "erreur de la configuration de l'assistant",
     "routers/courriels_affaires.py:str(exc).capitalize() + '.'": "erreur du transfert",
     "routers/ecrans.py:raison": "motif de l'appairage d'un écran",
     "routers/lots_etat_descriptif.py:str(exc)": "erreur de l'import de l'état descriptif",
-    "routers/prestataires.py:str(exc)": "erreur de la fiche prestataire",
     "routers/reponses_communaute.py:libelle": "libellé passé par l'appelant",
-    "routers/suivi_affaires.py:str(exc)": "erreur du suivi des affaires",
-    "routers/suivi_affaires_fusions.py:str(exc)": "erreur de la fusion",
     "routers/textes_legaux.py:str(e)": "erreur des textes légaux",
     "routers/tickets/relance.py:f'Ticket {tid}'": "nom d'une affaire, composé",
     "routers/tickets/synthese.py:resultat.motif or \"L'assistant n'a pas rendu de synthèse\"": (
@@ -67,12 +63,11 @@ DYNAMIQUES: dict[str, str] = {
     ),
     "utils/annuaire.py:message": "message de validation de l'annuaire",
     "utils/fusion_affaires.py:FUSIONNER": "motif importé d'un autre module",
-    "utils/question_reglement/production.py:str(exc)": "erreur de l'assistant IA",
     "utils/recuperer.py:detail": "detail passé aux portes (leurs littéraux sont lus)",
     "utils/versement_transfert.py:f'{motif[0].upper()}{motif[1:]}.'": "motif capitalisé",
 }
 
-PLAFOND_DYNAMIQUES = 26
+PLAFOND_DYNAMIQUES = 20
 
 
 @pytest.fixture(scope="module")
@@ -111,8 +106,10 @@ def test_chaque_nom_passe_aux_portes_a_son_anglais(leves):
 
 def test_les_details_dynamiques_sont_declares_sous_plafond(leves):
     #  Une levée dont la règle est relue (`aides_sources_refus`) n'est plus une dette : ses
-    #  phrases sont tenues par `test_refus_des_regles.py` (#3307).
-    trouves = {d.cle for d in leves if d.nature == "dynamique"} - set(SOURCES_DES_MOTIFS)
+    #  phrases sont tenues par `test_refus_des_regles.py` (#3307) ; celle qui sert le message
+    #  d'une exception relue (`aides_sources_exceptions`), par `test_refus_des_exceptions.py`.
+    relues = set(SOURCES_DES_MOTIFS) | set(SOURCES_DES_EXCEPTIONS)
+    trouves = {d.cle for d in leves if d.nature == "dynamique"} - relues
     nouveaux = sorted(trouves - set(DYNAMIQUES))
     assert not nouveaux, (
         "`detail` calculé ailleurs : écrire la phrase (ou une f-string) au point de levée, "
