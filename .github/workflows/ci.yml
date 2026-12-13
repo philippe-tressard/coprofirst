@@ -1432,6 +1432,13 @@ jobs:
         working-directory: front
         run: npm run lint:ci
 
+      # Un contrôle qui ne lit plus rien ne dit pas ✓ : chaque `check-*.mjs` qui
+      # lit `src` est rejoué sur une copie du dépôt dont `src/` est vide, et doit
+      # refuser de conclure. Sept restaient verts le 13/12/2026 (#3449).
+      - name: Aucun contrôle ne conclut sur un src vide
+        working-directory: front
+        run: npm run lint:sources-vides
+
       - name: Aucun avertissement d'accessibilité non déclaré
         working-directory: front
         run: npm run lint:a11y

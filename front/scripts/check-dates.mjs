@@ -34,6 +34,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { plancherAtteint } from './lib-source-unique.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -144,7 +145,9 @@ if (process.argv.includes('--selftest')) {
 	process.exit(ko);
 }
 
-const cibles = [...collecter(join(RACINE, 'src')), join(RACINE, 'vite.config.ts')];
+const lus = collecter(join(RACINE, 'src'));
+if (!plancherAtteint('lint:dates', lus.length, 100)) process.exit(1);
+const cibles = [...lus, join(RACINE, 'vite.config.ts')];
 const fautifs = analyser(cibles);
 for (const rel of Object.keys(LOCALES_ADMISES))
 	if (!localesVues.has(rel))
