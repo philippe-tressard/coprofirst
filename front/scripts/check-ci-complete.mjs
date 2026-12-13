@@ -46,7 +46,7 @@ import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EPREUVE_A_CHAQUE_PASSE, SANS_EPREUVE } from './check-ci-complete.regles.mjs';
-import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { neutraliserCodeur } from './lib-commentaires.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
 import { commandesLancees } from './lib-workflow-ci.mjs';
 
@@ -100,12 +100,12 @@ const _AGREGATS = ['lint', 'check', 'e2e:ui'];
 const echapper = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * Le fichier accepte-t-il `--selftest` ? Lu hors commentaires : un en-tête qui le
- * cite ne compte pas. `lib-source-unique.controler` le lit pour le contrôle qui
+ * Le fichier accepte-t-il `--selftest` ? Lu hors commentaires de code : un en-tête
+ * qui le cite ne compte pas. `lib-source-unique.controler` le lit pour le contrôle qui
  * l'appelle, et rejoue alors ses `cas` : ce contrôle-là l'accepte aussi.
  */
 export function accepteAutotest(source) {
-	const code = neutraliserCommentaires(source);
+	const code = neutraliserCodeur(source);
 	return (
 		/['"`]--selftest['"`]/.test(code) ||
 		(/from '\.\/lib-source-unique\.mjs'/.test(code) && /\bcontroler\(/.test(code))

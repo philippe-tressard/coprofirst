@@ -58,7 +58,6 @@ export const SANS_EPREUVE = [
 	'check-formulaire-creation.mjs',
 	'check-formulaire-dans-section.mjs',
 	'check-geste-edition.mjs',
-	'check-html.mjs',
 	'check-init-prestataires.mjs',
 	'check-intitules-section.mjs',
 	'check-libelle-perimetre.mjs',

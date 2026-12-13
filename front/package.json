@@ -52,7 +52,7 @@
 		"lint:archives": "node scripts/check-archives.mjs",
 		"lint:charge-utile": "node scripts/check-charge-utile.mjs",
 		"lint:balises": "node scripts/check-balises.mjs",
-		"lint:html": "node scripts/check-html.mjs",
+		"lint:html": "node scripts/check-html.mjs --selftest && node scripts/check-html.mjs",
 		"lint:alias-lib": "node scripts/check-alias-lib.mjs --selftest && node scripts/check-alias-lib.mjs",
 		"lint:espace-blocs": "node scripts/check-espace-blocs.mjs --selftest && node scripts/check-espace-blocs.mjs",
 		"lint:titres": "node scripts/check-titre-double.mjs",
