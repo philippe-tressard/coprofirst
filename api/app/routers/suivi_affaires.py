@@ -39,7 +39,11 @@ from app.utils.liens import nom_site
 from app.utils.llm import ErreurLLM
 from app.utils.logo import logo_televerse_png
 from app.utils.suivi_affaires import resumes as assistant
-from app.utils.suivi_affaires.libelles import affaire_dans_la_langue, barres_dans_la_langue
+from app.utils.suivi_affaires.libelles import (
+    affaire_dans_la_langue,
+    barres_dans_la_langue,
+    releve_dans_la_langue,
+)
 from app.utils.suivi_affaires.pdf import generer_pdf
 from app.utils.suivi_affaires.releve import MODE_AFFAIRES, MODE_ENTRETIEN, releve
 from app.utils.points_conseil import point_courant, releve_du_point
@@ -168,8 +172,9 @@ def lire_suivi(
     r = releve_du_point(session, courant, user) if courant else releve(session, user, mode)
     #  Le relevé est en français (l'assistant et le compte rendu du conseil le lisent) :
     #  ses libellés se disent dans la langue du lecteur AU RENDU, par la règle du PDF
-    #  (`suivi_affaires/libelles`, #3495).
+    #  (`suivi_affaires/libelles`, #3495), ses bâtiments compris (#3518).
     langue = langue_de_la_requete(request)
+    r = releve_dans_la_langue(session, r, langue)
     #  Lu sur le relevé (jour, total, anciennes, mode, délai) ; ne se nomme que
     #  ce qui se calcule ici (`lire_objet`, #1563).
     return lire_objet(
@@ -226,13 +231,14 @@ def exporter_pdf(
     user: Utilisateur = Depends(require_cs_or_admin),
 ):
     site = config_site(session)
+    #  Dans la langue du compte qui le demande (décision du 10/12/2026, #3298).
+    langue = langue_des_envois(user)
     pdf = generer_pdf(
-        releve(session, user, _mode(mode)),
+        releve_dans_la_langue(session, releve(session, user, _mode(mode)), langue),
         site_nom=nom_site(site.get("site_nom")),
         logo_png=logo_televerse_png(session),
         palette=site.get(CLE_PALETTE),
-        #  Dans la langue du compte qui le demande (décision du 10/12/2026, #3298).
-        langue=langue_des_envois(user),
+        langue=langue,
     )
     nom = f"suivi-des-affaires-{horloge.aujourd_hui():%Y-%m-%d}.pdf"
     return Response(

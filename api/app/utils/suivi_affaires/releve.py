@@ -59,6 +59,7 @@ from app.utils import fusion_en_cours
 from app.utils.affaire_absorbee import pas_absorbee
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.lecture_pastille.objets import lecture_du_ticket
+from app.utils.messages_api import texte
 from app.utils.entretien_periodique import conditions_entretien_en_cours, etat_visite
 from app.utils.perimetres import (
     batiments_cibles,
@@ -284,14 +285,20 @@ def lire_affaire(
     )
 
 
-def libelles_batiments(session: Session) -> dict[str, str]:
-    """La racine (son libellé dans l'arbre), puis chaque bâtiment, par numéro."""
+def libelles_batiments(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> dict[str, str]:
+    """La racine (son libellé dans l'arbre), puis chaque bâtiment, par numéro.
+
+    Dans la langue (#3518) : le libellé d'un bâtiment est CALCULÉ (`libelle_batiment`,
+    « Bât. 1 » → « Block 1 »), le repli de la racine est un texte du code. Le libellé de
+    l'arbre, lui, est une donnée que l'administration écrit (Admin › Copropriété ›
+    Périmètres) : il reste tel qu'écrit."""
     batiments = sorted(session.exec(select(Batiment)).all(), key=lambda b: str(b.numero))
     return {
         #  Le libellé du périmètre racine, tel que l'arbre le nomme ; un arbre
         #  vide (installation neuve) ne laisse pas la barre sans nom.
-        CLE_RACINE: perimetre_label(perimetre_defaut_liste()) or "Toute la copropriété",
-        **{cle_batiment(b.id): libelle_batiment(b, LANGUE_PAR_DEFAUT) for b in batiments},
+        CLE_RACINE: perimetre_label(perimetre_defaut_liste())
+        or texte("Toute la copropriété", langue),
+        **{cle_batiment(b.id): libelle_batiment(b, langue) for b in batiments},
     }
 
 
@@ -349,7 +356,9 @@ def releve(
         jour=jour,
         delai_jours=delai,
         mode=mode,
-        batiments=libelles_batiments(session),
+        #  En français, comme tout le relevé : l'écran et le PDF du suivi le nomment
+        #  dans la langue du lecteur (`libelles.releve_dans_la_langue`, #3518).
+        batiments=libelles_batiments(session, LANGUE_PAR_DEFAUT),
         affaires=rassembler(session, affaires),
     )
 

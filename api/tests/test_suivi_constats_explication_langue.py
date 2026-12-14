@@ -220,6 +220,26 @@ def _desserte(moteur) -> tuple[int, str]:
     return noeud.id, P.perimetre_label_un(noeud.code)
 
 
+def _deux_cles(s: Session, seconde: str) -> tuple[CleDeCharges, CleDeCharges]:
+    """Les Générales et une seconde clé, sur 10 000 chacune, écrites."""
+    cles = (
+        CleDeCharges(code="gen", libelle="Générales", denominateur=10000),
+        CleDeCharges(code="asc", libelle=seconde, denominateur=10000, ordre=1),
+    )
+    for cle in cles:
+        s.add(cle)
+    s.flush()
+    return cles
+
+
+def _lots_lus(moteur, langue: str) -> dict[str, dict]:
+    """Les lots que le conseil lit (`GET /lots/admin/tous`), par numéro."""
+    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical, langue=langue)
+    reponse = http.get("/lots/admin/tous")
+    assert reponse.status_code == 200, reponse.text
+    return {lot["numero"]: lot for lot in reponse.json()}
+
+
 def _explications(moteur, langue: str) -> dict[str, str | None]:
     perimetre_id, _ = _desserte(moteur)
     with Session(moteur) as s:
@@ -227,20 +247,13 @@ def _explications(moteur, langue: str) -> dict[str, str | None]:
         logement = Lot(numero="15", type=TypeLot.appartement, nature=NatureLot.logement, etage=2)
         s.add(place)
         s.add(logement)
-        cle = CleDeCharges(code="gen", libelle="Générales", denominateur=10000)
-        ascenseur = CleDeCharges(code="asc", libelle="Ascenseur A", denominateur=10000, ordre=1)
-        s.add(cle)
-        s.add(ascenseur)
-        s.flush()
+        cle, ascenseur = _deux_cles(s, "Ascenseur A")
         s.add(LotPerimetre(lot_id=place.id, perimetre_id=perimetre_id, relation="desservi_par"))
         s.add(QuotePartLot(lot_id=place.id, cle_id=cle.id, numerateur=8))
         s.add(QuotePartLot(lot_id=place.id, cle_id=ascenseur.id, numerateur=34))
         s.add(QuotePartLot(lot_id=logement.id, cle_id=cle.id, numerateur=218))
         s.commit()
-    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical, langue=langue)
-    reponse = http.get("/lots/admin/tous")
-    assert reponse.status_code == 200, reponse.text
-    return {lot["numero"]: lot["explication"] for lot in reponse.json()}
+    return {numero: lot["explication"] for numero, lot in _lots_lus(moteur, langue).items()}
 
 
 def test_l_explication_d_un_lot_en_francais_ne_change_pas(moteur):
@@ -259,3 +272,144 @@ def test_l_explication_d_un_lot_en_anglais(moteur):
         f"charges: Générales for 8/10{FINE}000 and Ascenseur A for 34/10{FINE}000.",
         "15": f"This dwelling contributes to service charges: Générales for 218/10{FINE}000.",
     }
+
+
+# ── 4. Les alertes d'un lot et la note d'une clé (#3518) ───────────────────────
+
+
+def _lots_a_alertes(moteur, langue: str) -> dict:
+    """Un lot sans désignation, une cave et une place sans rien, une place numérotée (pour
+    que la copropriété numérote ses places et ses caves), deux clés qui ne tombent pas
+    juste."""
+    with Session(moteur) as s:
+        s.add(Lot(numero="700", type=TypeLot.appartement))
+        cave = Lot(numero="701", type=TypeLot.cave, nature=NatureLot.cave)
+        place = Lot(numero="702", type=TypeLot.parking, nature=NatureLot.parking, etage=-1)
+        s.add(cave)
+        s.add(place)
+        s.add(Lot(numero="703", type=TypeLot.cave, nature=NatureLot.cave, numero_usage="C3"))
+        s.add(Lot(numero="704", type=TypeLot.parking, nature=NatureLot.parking, numero_usage="P4"))
+        manque, trop = _deux_cles(s, "Ascenseur")
+        s.add(QuotePartLot(lot_id=place.id, cle_id=manque.id, numerateur=9900))
+        s.add(QuotePartLot(lot_id=place.id, cle_id=trop.id, numerateur=10003))
+        s.commit()
+    return _lots_lus(moteur, langue)
+
+
+def _alertes(lot: dict) -> dict[str, str]:
+    return {a["code"]: a["message"] for a in lot["alertes"]}
+
+
+def _notes(lot: dict) -> dict[str, str | None]:
+    return {q["cle"]: q["note"] for q in lot["quotes_parts"]}
+
+
+ALERTES = {
+    "fr": {
+        "designation_absente": "La désignation de ce lot selon le règlement n'est pas encore "
+        "importée : porte ou place, desserte et tantièmes s'afficheront ici quand elle le sera.",
+        "sans_circulation": "Aucune circulation ne dessert ce lot dans l'application : il ne "
+        "vous ouvre ni ascenseur ni escalier. Signalez-le au conseil syndical si le règlement "
+        "en prévoit une.",
+        "sans_tantieme": "Aucun tantième n'est enregistré pour ce lot : ses charges ne peuvent "
+        "pas être expliquées ici.",
+        "numero_cave": "Le numéro de la cave (celui de sa porte ou de son marquage, distinct du "
+        "numéro de lot) n'est pas renseigné.",
+        "numero_place": "Le numéro de la place (celui de sa porte ou de son marquage, distinct "
+        "du numéro de lot) n'est pas renseigné.",
+        "sans_niveau": "Le niveau de ce lot n'est pas renseigné.",
+        "gen": f"Les parts que le règlement attribue à l'ensemble des lots totalisent 9{FINE}900 "
+        f"pour 10{FINE}000 : il en manque 100, encore à reporter depuis les actes. Votre part, "
+        "elle, est celle de l'acte.",
+        "asc": f"Les parts que le règlement attribue à l'ensemble des lots totalisent "
+        f"10{FINE}003 pour 10{FINE}000 : il y en a 3 de trop, à vérifier dans les actes. Votre "
+        "part, elle, est celle de l'acte.",
+    },
+    "en": {
+        "designation_absente": "This unit's description under the co-ownership rules has not "
+        "been imported yet: door or space, access route and co-ownership shares will appear "
+        "here once it is.",
+        "sans_circulation": "No access route serves this unit in the application: it opens "
+        "neither a lift nor a staircase for you. Tell the co-owners' council if the "
+        "co-ownership rules provide for one.",
+        "sans_tantieme": "No co-ownership share is recorded for this unit: its service charges "
+        "cannot be explained here.",
+        "numero_cave": "The cellar number (the one on its door or marking, distinct from the "
+        "unit number) is not filled in.",
+        "numero_place": "The space number (the one on its door or marking, distinct from the "
+        "unit number) is not filled in.",
+        "sans_niveau": "This unit's level is not filled in.",
+        "gen": f"The shares that the co-ownership rules allocate to all units total 9{FINE}900 "
+        f"out of 10{FINE}000: 100 are missing, still to be carried over from the deeds. Your "
+        "own share is the one in your deed.",
+        "asc": f"The shares that the co-ownership rules allocate to all units total "
+        f"10{FINE}003 out of 10{FINE}000: there are 3 too many, to be checked in the deeds. "
+        "Your own share is the one in your deed.",
+    },
+}
+
+
+@pytest.mark.parametrize("langue", ["fr", "en"])
+def test_les_alertes_et_les_notes_d_un_lot_dans_la_langue(moteur, langue):
+    lots = _lots_a_alertes(moteur, langue)
+    attendu = ALERTES[langue]
+    assert _alertes(lots["700"]) == {"designation_absente": attendu["designation_absente"]}
+    assert _alertes(lots["701"]) == {
+        "sans_circulation": attendu["sans_circulation"],
+        "sans_tantieme": attendu["sans_tantieme"],
+        "sans_numero_usage": attendu["numero_cave"],
+        "sans_niveau": attendu["sans_niveau"],
+    }
+    assert _alertes(lots["702"])["sans_numero_usage"] == attendu["numero_place"]
+    assert _notes(lots["702"]) == {"gen": attendu["gen"], "asc": attendu["asc"]}
+
+
+# ── 5. « Bât. N » dans les barres du suivi, à l'écran et au PDF (#3518) ────────
+
+
+@pytest.mark.parametrize("langue, batiment", [("fr", "Bât. {n}"), ("en", "Block {n}")])
+def test_le_batiment_des_barres_du_suivi_se_dit_dans_la_langue(moteur, langue, batiment):
+    """Le libellé « Bât. N » est CALCULÉ (`libelle_batiment`), pas écrit par la
+    copropriété : il se dit dans la langue, comme sur les autres écrans."""
+    lu = _suivi(moteur, langue)
+    un, deux, *_ = _batiments(moteur)
+    assert {batiment.format(n=un.numero), batiment.format(n=deux.numero)} <= _libelles(
+        lu["par_batiment"]
+    )
+    if langue == "en":
+        assert not any(b.startswith("Bât.") for b in _libelles(lu["par_batiment"]))
+
+
+@pytest.mark.parametrize("langue, batiment", [("fr", "Bât. {n}"), ("en", "Block {n}")])
+def test_le_pdf_du_suivi_nomme_le_batiment_dans_la_langue(moteur, monkeypatch, langue, batiment):
+    from app.routers import suivi_affaires as routeur
+
+    recus = []
+
+    def generer(r, **kw):
+        recus.append((r, kw["langue"]))
+        return b"%PDF-1.7"
+
+    monkeypatch.setattr(routeur, "generer_pdf", generer)
+    un, *_ = _batiments(moteur)
+    affaire_ouverte(moteur, "Fuite", jours=3, perimetre_cible=json.dumps([code_batiment(un.id)]))
+    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical, langue=langue)
+    assert http.post("/suivi-affaires/pdf").status_code == 200
+    ((r, lue),) = recus
+    assert lue == langue
+    assert batiment.format(n=un.numero) in {b.libelle for b in r.par_batiment}
+
+
+@pytest.mark.parametrize(
+    "langue, racine", [("fr", "Toute la copropriété"), ("en", "The whole co-owned building")]
+)
+def test_la_racine_sans_arbre_se_dit_dans_la_langue(moteur, monkeypatch, langue, racine):
+    """Sans arbre (installation neuve), la barre de la racine porte le repli du CODE : il
+    se traduit. Le libellé de l'arbre, lui, est une donnée que l'administration écrit."""
+    from app.utils.suivi_affaires import releve as module
+
+    monkeypatch.setattr(module, "perimetre_label", lambda _codes: "")
+    affaire_ouverte(moteur, "Interphone muet", jours=3)
+    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical, langue=langue)
+    lu = http.get("/suivi-affaires").json()
+    assert racine in _libelles(lu["par_batiment"])

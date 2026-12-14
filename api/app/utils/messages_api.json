@@ -2016,7 +2016,8 @@
     "Ce commerce": "This commercial unit",
     "Cette cave": "This cellar",
     "Cette place": "This space",
-    "Ce lot": "This unit"
+    "Ce lot": "This unit",
+    "Toute la copropriété": "The whole co-owned building"
   },
   "notifications": {
     "a_traiter_sous_delai_traitement_jours_jours_au_plus": {
@@ -3026,6 +3027,38 @@
     "part_de_cle": {
       "fr": "{cle} pour {part}",
       "en": "{cle} for {part}"
+    },
+    "designation_absente": {
+      "fr": "La désignation de ce lot selon le règlement n'est pas encore importée : porte ou place, desserte et tantièmes s'afficheront ici quand elle le sera.",
+      "en": "This unit's description under the co-ownership rules has not been imported yet: door or space, access route and co-ownership shares will appear here once it is."
+    },
+    "lot_sans_circulation": {
+      "fr": "Aucune circulation ne dessert ce lot dans l'application : il ne vous ouvre ni ascenseur ni escalier. Signalez-le au conseil syndical si le règlement en prévoit une.",
+      "en": "No access route serves this unit in the application: it opens neither a lift nor a staircase for you. Tell the co-owners' council if the co-ownership rules provide for one."
+    },
+    "lot_sans_tantieme": {
+      "fr": "Aucun tantième n'est enregistré pour ce lot : ses charges ne peuvent pas être expliquées ici.",
+      "en": "No co-ownership share is recorded for this unit: its service charges cannot be explained here."
+    },
+    "numero_de_place_absent": {
+      "fr": "Le numéro de la place (celui de sa porte ou de son marquage, distinct du numéro de lot) n'est pas renseigné.",
+      "en": "The space number (the one on its door or marking, distinct from the unit number) is not filled in."
+    },
+    "numero_de_cave_absent": {
+      "fr": "Le numéro de la cave (celui de sa porte ou de son marquage, distinct du numéro de lot) n'est pas renseigné.",
+      "en": "The cellar number (the one on its door or marking, distinct from the unit number) is not filled in."
+    },
+    "lot_sans_niveau": {
+      "fr": "Le niveau de ce lot n'est pas renseigné.",
+      "en": "This unit's level is not filled in."
+    },
+    "cle_parts_manquantes": {
+      "fr": "Les parts que le règlement attribue à l'ensemble des lots totalisent {somme} pour {denominateur} : il en manque {ecart}, encore à reporter depuis les actes. Votre part, elle, est celle de l'acte.",
+      "en": "The shares that the co-ownership rules allocate to all units total {somme} out of {denominateur}: {ecart} are missing, still to be carried over from the deeds. Your own share is the one in your deed."
+    },
+    "cle_parts_en_trop": {
+      "fr": "Les parts que le règlement attribue à l'ensemble des lots totalisent {somme} pour {denominateur} : il y en a {ecart} de trop, à vérifier dans les actes. Votre part, elle, est celle de l'acte.",
+      "en": "The shares that the co-ownership rules allocate to all units total {somme} out of {denominateur}: there are {ecart} too many, to be checked in the deeds. Your own share is the one in your deed."
     }
   }
 }

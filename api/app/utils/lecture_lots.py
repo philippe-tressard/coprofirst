@@ -74,8 +74,10 @@ class Designation(BaseModel):
 def designations(
     session: Session, lots: Iterable, avec_tantiemes, langue: str = LANGUE_PAR_DEFAUT
 ) -> dict[int, Designation]:
-    """La désignation de chaque lot, par identifiant — sa phrase d'explication dans la
-    langue du lecteur (#3495).
+    """La désignation de chaque lot, par identifiant — sa phrase d'explication (#3495),
+    ses alertes et la note de ses clés (#3518) dans la langue du lecteur. Les libellés de
+    l'arbre des périmètres (desserte, clé rattachée à un nœud) restent tels que
+    l'administration les a écrits.
 
     `avec_tantiemes(lot) -> bool` dit, lot par lot, si le lecteur en voit les
     tantièmes : la règle vit dans `auth/appartenance.lit_les_tantiemes`, l'appelant
@@ -141,7 +143,7 @@ def designations(
                 else None,
                 nb_lots=totaux.get(cle.id, (0, 0))[0],
                 somme=totaux.get(cle.id, (0, 0))[1],
-                note=note_de_cle(cle.denominateur, totaux.get(cle.id, (0, 0))[1]),
+                note=note_de_cle(cle.denominateur, totaux.get(cle.id, (0, 0))[1], langue),
             )
         )
 
@@ -187,6 +189,7 @@ def designations(
                 voit,
                 [(q.libelle, q.numerateur, q.denominateur) for q in (parts or [])],
                 nature_du_lot(lot) in numerotees,
+                langue,
             ),
         )
 
