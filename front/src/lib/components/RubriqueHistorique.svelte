@@ -64,8 +64,6 @@
 	export let statutLabels: Record<string, string> = {};
 	/** En-tête de la rubrique. Vide : le fil s'insère dans un bloc déjà nommé. */
 	export let titre = '';
-	/** Texte affiché quand le fil est vide. Vide : la rubrique ne rend rien. */
-	export let vide = '';
 	/** Au-delà de ce nombre d'entrées, le fil se replie sur `apercu`. */
 	export let seuil = 7;
 	export let apercu = 5;
@@ -208,7 +206,7 @@
 		<p class="hist-vide">
 			{$t('Aucune avancée pour l’instant')}{SEPARATEUR.tiret}{$t('le fil n’a que des échanges.')}
 		</p>
-	{:else if vide}<p class="hist-vide">{vide}</p>{/if}
+	{/if}
 {:else}
 	<div class="evol-list">
 		{#each visibles as evol, i (evol.id)}
@@ -237,7 +235,9 @@
 						      ligne en `space-between`, elle se répartissait au milieu. -->
 						<span class="evol-qui">
 							<span class="evol-meta">
-								{fmtDatetime(evol.cree_le)}{evol.auteur_nom ? ` · ${evol.auteur_nom}` : ''}
+								{fmtDatetime(evol.cree_le)}{evol.auteur_nom
+									? `${SEPARATEUR.point}${evol.auteur_nom}`
+									: ''}
 							</span>
 							<MarqueIA assiste={evol.assiste_ia} />
 						</span>

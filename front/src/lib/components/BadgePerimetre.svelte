@@ -13,36 +13,17 @@
 	/** Le libellé SERVI (`perimetre_libelle`) — `""` : le badge se tait. */
 	export let libelle: string | null | undefined = undefined;
 
-	/**
-	 * La couleur du badge, telle que la charte la nomme.
-	 *
-	 * ⚠️ Elle varie d'un écran à l'autre — `gray` sur les cartes, `blue` sur les
-	 * sondages et le calendrier, `purple` sur les documents — et cette divergence
-	 * est **antérieure** à ce composant : elle est reprise telle quelle plutôt
-	 * qu'uniformisée en passant. Uniformiser les couleurs est une décision d'UX,
-	 * pas un effet de bord de factorisation. Elle est désormais VISIBLE en un
-	 * endroit, ce qui est le préalable pour la trancher.
-	 */
-	export let ton: 'gray' | 'blue' | 'purple' = 'gray';
+	//  La couleur : `gray`, partout. Elle variait d'un écran à l'autre (`blue` aux
+	//  sondages et au calendrier, `purple` aux documents) ; ces écrans ont rejoint la
+	//  carte commune (#1388, #1819), et le ton jamais plus passé est retiré (#3510).
 
 	$: texte = libelle ?? '';
 </script>
 
 {#if texte}
-	<!--  ⚠️ `class:` et non une classe INTERPOLÉE (`badge-{ton}`) : une seule
-	      interpolation rend Svelte incapable de signaler les sélecteurs inutilisés
-	      pour TOUT le fichier, et `lint:css-orphelin` y devient aveugle sans le
-	      dire. Les trois valeurs sont connues, elles s'écrivent donc.
-	      `badge-perimetre` est la prise stable par laquelle un écran positionne le
+	<!--  `badge-perimetre` est la prise stable par laquelle un écran positionne le
 	      badge — en `:global()` borné, puisqu'il est rendu par CE composant. -->
-	<span
-		class="badge badge-perimetre"
-		class:badge-gray={ton === 'gray'}
-		class:badge-blue={ton === 'blue'}
-		class:badge-purple={ton === 'purple'}
-	>
-		🔹 {texte}
-	</span>
+	<span class="badge badge-gray badge-perimetre">🔹 {texte}</span>
 {:else}
 	<!--  Ce qu'un écran veut montrer À LA PLACE quand il n'y a pas de périmètre à
 	      nommer. La plupart ne montrent rien — c'est le cas par défaut, un slot

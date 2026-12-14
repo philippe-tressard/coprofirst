@@ -455,8 +455,3 @@ export function motifInactif(
 export function sectionsDe(entite: EntiteDeclaree, etat: Etat): SectionDeclaree[] {
 	return entite.sections.filter((s) => sectionPresente(entite, etat, s.id));
 }
-
-/** La divergence déclarée pour cette section dans cet état, s'il y en a une. */
-export function divergence(entite: EntiteDeclaree, etat: Etat, id: IdSection): Divergence | null {
-	return section(entite, id)?.absente?.[etat] ?? null;
-}

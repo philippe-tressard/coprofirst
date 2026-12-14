@@ -14,6 +14,7 @@
  * valeur garde son texte, blancs réduits : l'app résout elle-même un `var(--…)`.
  */
 import { Refus } from './tables-clients.lecture.mjs';
+import { echapperMotif } from './lib-balises.mjs';
 
 /** `src/styles/x.css@sel` ou `src/lib/…/X.svelte@sel` : la forme d'une source CSS. */
 export const SOURCE_CSS = /^src\/(?:styles\/[\w-]+\.css|lib\/[\w/-]+\.svelte)@\S.*$/;
@@ -139,12 +140,7 @@ export function valeurCss(texte, chemin, selecteur) {
 			throw new Refus(`${ou} : ${trouvees.length} règle(s) pour ce sélecteur, une seule attendue`);
 		return trouvees[0].declarations;
 	}
-	const motif = new RegExp(
-		`^${voulu
-			.split('*')
-			.map((m) => m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-			.join('([\\w-]+)')}$`,
-	);
+	const motif = new RegExp(`^${voulu.split('*').map(echapperMotif).join('([\\w-]+)')}$`);
 	const famille = {};
 	for (const r of regles)
 		for (const s of r.selecteurs) {

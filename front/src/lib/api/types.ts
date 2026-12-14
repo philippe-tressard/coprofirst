@@ -412,7 +412,6 @@ export type {
 	EcheanceAffaire,
 	EtiquetteFil,
 	FluxItem,
-	FluxProchain,
 	RendezVous,
 	FluxSante,
 	FluxResponse,

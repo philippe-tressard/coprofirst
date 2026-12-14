@@ -49,6 +49,7 @@ import { EPREUVE_A_CHAQUE_PASSE, SANS_EPREUVE } from './check-ci-complete.regles
 import { neutraliserCodeur } from './lib-commentaires.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
 import { commandesLancees } from './lib-workflow-ci.mjs';
+import { echapperMotif } from './lib-balises.mjs';
 
 const PACKAGE = new URL('../package.json', import.meta.url);
 const WORKFLOW = new URL('../../.github/workflows/ci.yml', import.meta.url);
@@ -96,8 +97,6 @@ const _INUTILES = ['dev', 'build', 'preview'];
     `eslint`, `svelte-check`) sont déjà des étapes nommées de la CI. Les exiger par
     leur nom d'agrégat ferait tourner les mêmes contrôles deux fois. */
 const _AGREGATS = ['lint', 'check', 'e2e:ui'];
-
-const echapper = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * Le fichier accepte-t-il `--selftest` ? Lu hors commentaires de code : un en-tête
@@ -156,7 +155,7 @@ export function verifier({
 	//  Ce qui s'exécute : les commandes vivantes, et le corps des scripts npm lancés.
 	const execute = [...commandes, ...[...lances].map((n) => scripts[n] ?? '')].join('\n');
 	const lanceAvecAutotest = (fichier) =>
-		new RegExp(`(^|[\\s/])${echapper(fichier)}\\s+--selftest\\b`, 'm').test(execute);
+		new RegExp(`(^|[\\s/])${echapperMotif(fichier)}\\s+--selftest\\b`, 'm').test(execute);
 	const annexe = (f) => /\.(regles|selftest)\.mjs$/.test(f);
 	const accepte = (f) => accepteAutotest(sources[f]);
 

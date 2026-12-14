@@ -18,9 +18,6 @@
 	export let titre: string | undefined = undefined;
 	$: _titre = titre ?? $t('Destinataires');
 
-	/** Astérisque des champs requis. */
-	export let requis = true;
-
 	/**  La pastille « Résident concerné » d'une AFFAIRE (#1343) — son libellé, ou
 	 *   `null` : absente. Rendue entre Locataires et Conseil syndical ; elle ne
 	 *   s'ajoute pas à `value` (elle écrit `confidentiel`), d'où son événement. */
@@ -71,7 +68,7 @@
 	<!--  Badge d'état : « Tous » se lit sans dépiler les pastilles.
 	      Même règle que le périmètre (skill `ux-patterns` §9 quater). -->
 	<div class="destinataire-titre">
-		{_titre}{#if requis}*{/if}
+		{_titre}*
 		{#if isTous}<span class="badge badge-green destinataire-badge">{$t(LIBELLE_TOUS)}</span>{/if}
 	</div>
 {/if}

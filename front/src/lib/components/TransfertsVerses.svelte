@@ -214,7 +214,7 @@
 					{fmtDatetime(transfert.cree_le)}{SEPARATEUR.tiret}{$t('transféré par {nom}', {
 						nom: transfert.transfere_par_nom,
 					})}{SEPARATEUR.point}{suites(transfert)}{transfert.affaire_creee
-						? ` · ${$t('{objet} créée', { objet: affaire })}`
+						? `${SEPARATEUR.point}${$t('{objet} créée', { objet: affaire })}`
 						: ''}
 				</p>
 				{#if transfert.bloque}

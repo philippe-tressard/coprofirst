@@ -1,5 +1,5 @@
 import { perimetreLabelUn } from './libelles';
-import { perimetresNiveau1 } from './teinte';
+import { cle, perimetresNiveau1 } from './teinte';
 import { contientTousLesMots, slug } from '#lib/texte.ts';
 
 /**
@@ -101,8 +101,6 @@ export const PREFIXE_BATIMENT = 'bat:';
 export let carte: Record<string, Perimetre> = {};
 let ordreCodes: string[] = [];
 let codeDefaut: string | null = null;
-
-export const cle = (code: string) => (code ?? '').trim().toLowerCase();
 
 /**
  * Remplit le cache d'affichage. Appelé par `stores/perimetres.ts`, nulle part ailleurs.
