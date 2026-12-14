@@ -87,7 +87,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { cssGlobal, fichiersCssGlobal } from './lib-css-global.mjs';
-import { globalesDeFeuille } from './lib-analyse-styles.mjs';
+import { balisageSeul, blocsStyle, globalesDeFeuille } from './lib-analyse-styles.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
@@ -214,7 +214,7 @@ for (const chemin of fichiers) {
 	const relatif = relative(RACINE, chemin).replace(/\\/g, '/');
 	const source = readFileSync(chemin, 'utf8');
 
-	const style = (source.match(/<style[^>]*>([\s\S]*?)<\/style>/) || ['', ''])[1];
+	const style = blocsStyle(source)[0]?.contenu ?? '';
 	//  Commentaires retirés ici AUSSI : un composant qui explique pourquoi il
 	//  n'emploie pas une classe la ferait passer pour définie chez lui.
 	const definiesLocal = new Set(
@@ -232,10 +232,7 @@ for (const chemin of fichiers) {
 	//  balisage qu'ils interdisent — `FormulaireAnnonceHall` explique pourquoi il
 	//  n'emploie PAS `<button class="pill">`. Les lire comme du balisage produit un
 	//  faux positif, et un garde-fou qui crie sur du légitime finit désarmé.
-	const gabarit = source
-		.replace(/<script[\s\S]*?<\/script>/g, '')
-		.replace(/<style[\s\S]*?<\/style>/g, '')
-		.replace(/<!--[\s\S]*?-->/g, '');
+	const gabarit = balisageSeul(source);
 
 	//  `class="a b"` littéral, et `class:x={…}`. Les classes calculées
 	//  (`class="{expr}"`) ne sont PAS lues : on ne devine pas une expression.

@@ -32,6 +32,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import { balisageSeul } from './lib-analyse-styles.mjs';
 
 const RACINE = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const ROUTES = join(RACINE, 'src', 'routes');
@@ -55,14 +56,6 @@ function pages(dossier) {
 	return trouves;
 }
 
-/** Le balisage seul : sans le `<script>` ni le `<style>`, ni les commentaires. */
-function balisage(source) {
-	return source
-		.replace(/<script[\s\S]*?<\/script>/g, '')
-		.replace(/<style[\s\S]*?<\/style>/g, '')
-		.replace(/<!--[\s\S]*?-->/g, '');
-}
-
 const fautifs = [];
 const exceptionsUtiles = new Set();
 let pagesAvecSections = 0;
@@ -72,7 +65,7 @@ for (const chemin of pages(ROUTES)) {
 		.split(sep)
 		.join('/')
 		.replace(/^src\//, '');
-	const corps = balisage(readFileSync(chemin, 'utf-8'));
+	const corps = balisageSeul(readFileSync(chemin, 'utf-8'));
 
 	//  Une page sans section n'a pas de « section d'appartenance » : hors sujet.
 	if (!/<section\b|<Section[A-Z]\w*\b/.test(corps)) continue;
