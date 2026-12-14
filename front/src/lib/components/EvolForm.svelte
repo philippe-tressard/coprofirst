@@ -122,8 +122,8 @@
 	/**  L'état que les TROIS créneaux partagent : l'Équipement (avant le Suivi)
 	 *   propose l'Intervenant (après) — `#lib/suite-conseil`. */
 	const partage = writable<Record<string, unknown>>({});
-	/** Valeurs par défaut des notifications */
-	export let defaultPartagerWhatsapp = false;
+	/**  Valeurs par défaut des notifications. Le partage WhatsApp part toujours
+	 *   décoché : aucun appelant n'en demandait un autre (#3510). */
 	export let defaultEnvoyerSyndic = false;
 	export let defaultEnvoyerCs = false;
 	/** Afficher le champ email externe */
@@ -179,7 +179,7 @@
 	let assisteIA = false; // une proposition de l'assistant a été appliquée (#985)
 	let nouveauStatut = initialStatut;
 	let evolType: 'commentaire' | 'etat' = 'commentaire';
-	let partagerWhatsapp = defaultPartagerWhatsapp;
+	let partagerWhatsapp = false;
 	let envoyerSyndic = defaultEnvoyerSyndic;
 	let envoyerCs = defaultEnvoyerCs;
 	let envoyerAuteur = false;

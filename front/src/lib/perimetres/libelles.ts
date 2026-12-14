@@ -12,8 +12,8 @@
  * ⚠️ Le paquet réexporte tout : `#lib/perimetres` continue de servir, et aucun
  * import du dépôt n'a changé.
  */
-import { PREFIXE_BATIMENT, carte, cle, type Perimetre } from './arbre';
-import { estRegroupement } from './teinte';
+import { PREFIXE_BATIMENT, carte, type Perimetre } from './arbre';
+import { cle, estRegroupement } from './teinte';
 
 /** Sépare deux éléments de même niveau : « Bât. 1 · Parking ». */
 export const SEPARATEUR_ELEMENT = ' · ';
