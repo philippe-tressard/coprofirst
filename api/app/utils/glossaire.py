@@ -137,6 +137,7 @@ TERMES: dict[str, Terme] = {
         "règlement de copropriété",
         "co-ownership rules",
         "l'acte qui fixe l'usage des parties et la répartition des charges",
+        retirees=("co-ownership regulations",),
     ),
     "carnet_d_entretien": Terme(
         "carnet d'entretien", "maintenance log", "le registre des contrats et travaux de l'immeuble"
