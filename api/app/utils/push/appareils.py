@@ -8,7 +8,7 @@ téléphone sonner :
 |---|---|
 | déconnexion | l'application, `DELETE /appareils/{abonnement}` |
 | sessions fermées (rejeu, mot de passe) | `auth/jetons_rafraichissement.revoquer_sessions` |
-| compte désactivé | `retirer_appareils`, appelée par la désactivation |
+| compte désactivé | `auth/appareils_du_compte.retirer_du_compte`, appelée par la désactivation |
 | compte supprimé | `utils/suppression_compte` (`CONTENUS_PERSONNELS`) |
 | jeton périmé chez Apple | la porte d'envoi, sur la réponse du relais |
 | abandon (`vu_le` > 60 jours) | la purge de maintenance (`utils/maintenance.purger`) |
@@ -63,12 +63,6 @@ def enregistrer(
     return appareil
 
 
-def retirer_appareils(session: Session, utilisateur_id: int) -> int:
-    """Retire tous les appareils du compte. Rend le nombre retiré."""
-    resultat = session.exec(delete(Appareil).where(Appareil.utilisateur_id == utilisateur_id))
-    return resultat.rowcount or 0
-
-
 def purger_abandonnes(session: Session) -> int:
     """Retire les appareils muets depuis `ABANDON_JOURS`. Rend le nombre retiré."""
     limite = horloge.maintenant() - timedelta(days=ABANDON_JOURS)
@@ -76,4 +70,4 @@ def purger_abandonnes(session: Session) -> int:
     return resultat.rowcount or 0
 
 
-__all__ = ["ABANDON_JOURS", "enregistrer", "purger_abandonnes", "retirer_appareils"]
+__all__ = ["ABANDON_JOURS", "enregistrer", "purger_abandonnes"]
