@@ -58,6 +58,9 @@ export const PRESTATAIRES: Record<string, string> = {
 	'Synthèse proposée — relisez-la avant d’enregistrer':
 		'Summary suggested — read it through before saving',
 	'La rédaction n’a pas abouti': 'The summary could not be written',
+	'Description lisible par le conseil syndical': "Description readable by the co-owners' council",
+	'Cette synthèse s’appuie sur un document réservé à l’administration, ou le cite. La description d’un contrat est lisible par le conseil syndical.':
+		"This summary draws on, or cites, a document reserved for the administration. A contract's description is readable by the co-owners' council.",
 	'{n} contrat actif': '{n} active contract',
 	'{n} contrats actifs': '{n} active contracts',
 	'{n} visite en retard': '{n} visit overdue',
@@ -175,8 +178,8 @@ export const PRESTATAIRES: Record<string, string> = {
 	'conseil syndical': "co-owners' council",
 	"Aucune affaire close où ce prestataire était l'intervenant désigné.":
 		'No closed case in which this contractor was the one assigned.',
-	'Étape « Chez le prestataire » :': '“With the contractor” stage:',
-	'en moyenne (jours ouvrés), {sur}.': 'on average (working days), {sur}.',
+	'Étape « Chez le prestataire » : {duree} en moyenne (jours ouvrés), {sur}.':
+		'“With the contractor” stage: {duree} on average (working days), {sur}.',
 	"Aucune n'est passée par l'étape « Chez le prestataire ».":
 		'None went through the “With the contractor” stage.',
 	'Moyennes des affaires du prestataire': 'Averages of the contractor’s cases',

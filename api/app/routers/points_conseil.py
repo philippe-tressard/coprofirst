@@ -21,6 +21,7 @@ conseil syndical et à l'administration. Les règles vivent dans
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from sqlmodel import Session, col, select
 
 from app.auth.deps import require_cs_or_admin
@@ -140,7 +141,7 @@ def participants(
     """Libellés dans la langue de la requête (#3392, #3404) ; les clés ne se traduisent pas."""
     langue = langue_de_la_requete(request)
     return ParticipantsRead(
-        conseil=[MembreRead(**m) for m in membres_du_conseil(session)],
+        conseil=[MembreRead(**m) for m in membres_du_conseil(session, langue=langue)],
         syndic=[MembreRead(**m) for m in membres_du_syndic(session)],
         lieux=[LieuRead.model_validate(lieu) for lieu in ou.lieux_proposes(session)],
         moyens=[
@@ -368,12 +369,25 @@ async def terminer(
     user: Utilisateur = Depends(require_cs_or_admin),
     request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
-    """Le CR passe à valider, et part aux présents joignables (#2042)."""
+    """Le CR passe à valider, et part aux présents joignables (#2042).
+
+    La base hors de la boucle (#3481) : seuls les envois s'y attendent."""
+    point = await run_in_threadpool(_terminer, session, point_id, user)
+    await validation.envoyer_pour_validation(session, point, user)
+    return await run_in_threadpool(
+        _relire_compte_rendu, session, point, user, langue_de_la_requete(request)
+    )
+
+
+def _terminer(session: Session, point_id: int, user: Utilisateur) -> PointConseil:
     point = regles.terminer(session, ou_404(session, PointConseil, point_id, "Point"), user)
     session.commit()
-    await validation.envoyer_pour_validation(session, point, user)
+    return point
+
+
+def _relire_compte_rendu(session: Session, point: PointConseil, user: Utilisateur, langue: str):
     session.refresh(point)
-    return _compte_rendu_read(session, point, user, langue_de_la_requete(request))
+    return _compte_rendu_read(session, point, user, langue)
 
 
 @router.delete("/{point_id}", status_code=204, summary="Abandonner un point en cours (CS/Admin)")

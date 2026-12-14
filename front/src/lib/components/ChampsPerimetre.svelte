@@ -15,6 +15,7 @@
 <script lang="ts">
 	import GrilleIcones from '#lib/components/GrilleIcones.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { ICONES_PERIMETRE } from '#lib/perimetres/index.ts';
 	import { TYPES_ACCES } from '#lib/types-acces.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
@@ -53,7 +54,7 @@
 </script>
 
 <p class="modal-code">
-	{$t('Code')} <code>{code}</code>{SEPARATEUR.tiret}{$t(
+	<PhraseBalisee phrase={$t('Code {code}')} code={{ code }} />{SEPARATEUR.tiret}{$t(
 		'non modifiable : il est enregistré dans les contenus déjà publiés.',
 	)}
 </p>
@@ -151,8 +152,10 @@
 	{$t('Visible de tous')}
 	{#if concerneTousHerite && !form.portee_globale}
 		<span class="aide herite">
-			{$t('ℹ️ Ce périmètre est')} <strong>{$t('déjà')}</strong>
-			{$t('visible de tous, par héritage de son parent')}{SEPARATEUR.tiret}{$t(
+			<PhraseBalisee
+				phrase={$t('ℹ️ Ce périmètre est {deja} visible de tous, par héritage de son parent')}
+				gras={{ deja: $t('déjà') }}
+			/>{SEPARATEUR.tiret}{$t(
 				'la case ci-dessus est décochée, et c’est normal. La cocher n’ajouterait rien ; la laisser décochée ne retire rien. Pour changer cela, il faut décocher la case du périmètre parent.',
 			)}
 		</span>
@@ -160,9 +163,10 @@
 	<span class="aide">
 		⚠️ {$t('Un contenu ciblé sur ce périmètre')}{SEPARATEUR.tiret}{$t(
 			'ou sur l’un de ses sous-périmètres',
-		)}{SEPARATEUR.tiret}{$t('sera visible de')} <strong>{$t('tous')}</strong>
-		{$t('et notifiera')}
-		<strong>{$t('l’ensemble du conseil syndical')}</strong>, {$t('quel que soit leur bâtiment.')}
+		)}{SEPARATEUR.tiret}<PhraseBalisee
+			phrase={$t('sera visible de {tous} et notifiera {conseil}, quel que soit leur bâtiment.')}
+			gras={{ tous: $t('tous'), conseil: $t('l’ensemble du conseil syndical') }}
+		/>
 	</span>
 </label>
 

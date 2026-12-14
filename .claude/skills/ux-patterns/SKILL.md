@@ -234,7 +234,8 @@ détail de chaque motif est plus haut dans cette skill.
       `{$tn('{n} affaire', '{n} affaires', n)}`, un nom que le français n'accorde pas par
       `{$tn('{n} mois|singulier', '{n} mois', n)}`, une phrase qui met un mot en valeur en UNE clé,
       le mot par `<PhraseBalisee phrase={$t('… {mot} …')} gras={{ mot }} />`, jamais en fragments
-      autour d'un `<strong>` (#3333) — un nombre de l'API qui s'y écrit passe par
+      autour d'un `<strong>` (#3333), ni en phrases coupées par lui — `{$t('…')} <strong>` : plafond
+      décroissant par fichier, `scripts/catalogue-phrases-coupees.mjs` (#3422) — un nombre de l'API qui s'y écrit passe par
       `{ n: fmtNombre(x) }`, `$t` et `$tn` le rendant par `String()` (`lint:dates`) —, un toast par `toast('error', $t('…'))` ; la
       traduction dans `src/lib/i18n/en/<domaine>.ts`. Une clé calculée se déclare dans
       `scripts/catalogue-dynamiques/<domaine>.mjs` avec la source de ses valeurs ; une table de

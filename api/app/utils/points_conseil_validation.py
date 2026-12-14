@@ -60,6 +60,7 @@ from datetime import datetime, timedelta
 from typing import Optional
 
 from fastapi import HTTPException
+from fastapi.concurrency import run_in_threadpool
 from markupsafe import Markup
 from sqlmodel import Session, col, select
 
@@ -83,6 +84,7 @@ from app.utils import horloge
 from app.utils.annonce_hall import texte_brut
 from app.utils.cloche import sonner_systeme
 from app.utils.dates_fr import date_longue, datetime_longue
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.destinataires import membres_cs_ou_admin, motif_injoignable
 from app.utils.journal_securite import journaliser_securite
 from app.utils.lecteurs_du_conseil import lit_les_points_conseil
@@ -226,6 +228,29 @@ async def envoyer_pour_validation(session: Session, point: PointConseil, user: U
     """
     from app.utils.email import send_email
 
+    #  La base hors de la boucle (#3481) : seuls les envois s'y attendent.
+    contexte, envois = await run_in_threadpool(_preparer_validation, session, point, user)
+    for adresse, jeton in envois:
+        await send_email(
+            "point_conseil_validation",
+            adresse,
+            {
+                "point": contexte["point"],
+                "affaires": contexte["affaires"],
+                "non_traitees": contexte["non_traitees"],
+                "echeance": contexte["echeance"],
+                "jeton": jeton,
+            },
+            session,
+        )
+    return len(envois)
+
+
+def _preparer_validation(
+    session: Session, point: PointConseil, user: Utilisateur
+) -> tuple[dict, list[tuple[str, str]]]:
+    """Le contexte du courriel, et `(adresse, jeton)` de chaque présent joignable — les
+    liens refaits, les validations remises à zéro, la révision comptée et commitée."""
     contexte = _contexte_courriel(session, point, user)
     envois: list[tuple[str, str]] = []
     for present in presents_du_point(session, point.id):
@@ -241,20 +266,7 @@ async def envoyer_pour_validation(session: Session, point: PointConseil, user: U
     point.revision += 1
     session.add(point)
     session.commit()
-    for adresse, jeton in envois:
-        await send_email(
-            "point_conseil_validation",
-            adresse,
-            {
-                "point": contexte["point"],
-                "affaires": contexte["affaires"],
-                "non_traitees": contexte["non_traitees"],
-                "echeance": contexte["echeance"],
-                "jeton": jeton,
-            },
-            session,
-        )
-    return len(envois)
+    return contexte, envois
 
 
 # ── Le lien d'un présent ──────────────────────────────────────────────────
@@ -300,8 +312,10 @@ def commenter(session: Session, present: PresentPoint, contenu: str) -> Commenta
             destinataire_id=membre.id,
             type="system",
             titre="Commentaire sur le compte rendu d'un point CS / Syndic",
+            #  La cloche se compose en français, que `cloche.rediger` traduit entière ; la
+            #  date qu'elle porte reste française (#3392).
             corps=f"{nom_present(present)} a commenté le compte rendu du point du "
-            f"{date_longue(point.debut)} : la validation "
+            f"{date_longue(point.debut, LANGUE_PAR_DEFAUT)} : la validation "
             "automatique est suspendue.",
             lien="/espace-cs/reporting",
         )

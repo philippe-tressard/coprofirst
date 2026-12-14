@@ -13,12 +13,15 @@
 <script lang="ts">
 	import { GLYPHE_URGENCE } from '#lib/options-publication.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { t } from '#lib/i18n/index.ts';
 </script>
 
 <div class="alert alert-error largeur-saisie">
-	{GLYPHE_URGENCE} <strong>{$t('Urgent')}</strong>{SEPARATEUR.tiret}{$t(
-		'Le conseil syndical et le syndic seront notifiés immédiatement. En cas de danger immédiat, composez le',
-	)}
-	<strong>{$t('15 (SAMU), 17 (Police) ou 18 (Pompiers)')}</strong>.
+	{GLYPHE_URGENCE} <strong>{$t('Urgent')}</strong>{SEPARATEUR.tiret}<PhraseBalisee
+		phrase={$t(
+			'Le conseil syndical et le syndic seront notifiés immédiatement. En cas de danger immédiat, composez le {numeros}.',
+		)}
+		gras={{ numeros: $t('15 (SAMU), 17 (Police) ou 18 (Pompiers)') }}
+	/>
 </div>

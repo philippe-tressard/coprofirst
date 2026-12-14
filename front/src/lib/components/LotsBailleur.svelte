@@ -12,6 +12,7 @@
 	import type { Bail, MonLot } from '#lib/api/index.ts';
 	import { nomLocataire } from '#lib/bail.ts';
 	import BadgeStatutBail from '#lib/components/BadgeStatutBail.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import DetailReglementLot from '#lib/components/DetailReglementLot.svelte';
 	import TableauCharges from '#lib/components/TableauCharges.svelte';
 	import { designationDuLot } from '#lib/charges-lots.ts';
@@ -155,10 +156,12 @@
 		🔓 {$t('Lots vacants ({n})', { n: lotsVacants.length })}
 	</div>
 	<p class="note-vacants">
-		{$t(
-			"Ces lots n'ont pas de bail actif. Créez un bail depuis la fiche du lot ci-dessus ou l'onglet",
-		)}
-		<strong>{$t('Gestion locative')}</strong>.
+		<PhraseBalisee
+			phrase={$t(
+				"Ces lots n'ont pas de bail actif. Créez un bail depuis la fiche du lot ci-dessus ou l'onglet {onglet}.",
+			)}
+			gras={{ onglet: $t('Gestion locative') }}
+		/>
 	</p>
 {/if}
 

@@ -26,6 +26,7 @@ from fastapi import HTTPException
 from app.models.core import ConfigSite, ModeleEmail
 from app.routers.admin.communications import _modele_lu, update_modele_email
 from app.seed import EMAIL_TEMPLATES
+from tests.aides_doubles import faux_smtp  # noqa: F401 — fixture importée par son nom
 from app.seed.emails import NON_DESACTIVABLES, est_desactivable
 from app.utils.services import COURRIELS_DE_SECURITE
 from tests.aides_doubles import SessionUnModele
@@ -68,24 +69,6 @@ def test_les_courriels_de_securite_sont_non_desactivables():
 def test_chaque_courriel_de_securite_a_son_contexte_ici():
     """Témoin : le test d'envoi ci-dessous couvre TOUS les courriels de sécurité."""
     assert set(CONTEXTES) == set(COURRIELS_DE_SECURITE)
-
-
-@pytest.fixture
-def faux_smtp(monkeypatch):
-    """L'envoi réel remplacé : ce qui part est noté, rien ne sort."""
-    partis: list = []
-
-    class _FauxFastMail:
-        def __init__(self, cfg):
-            pass
-
-        async def send_message(self, message):
-            partis.append(message)
-
-    monkeypatch.setattr("fastapi_mail.FastMail", _FauxFastMail)
-    #  La connexion n'est pas ce qu'on éprouve : sa validation exigerait un serveur réel.
-    monkeypatch.setattr("app.utils.email.connexion_smtp", lambda *a, **k: None)
-    return partis
 
 
 def _poser_modele(session, code: str, *, actif: bool) -> None:

@@ -30,7 +30,7 @@ from app.utils.rapprochement_noms import (
     _split_name_candidates,
     _user_keys,
 )
-from app.utils.lots_rattaches import lien_compte_lot, liens_actifs_de
+from app.utils.lots_rattaches import lien_compte_lot, liens_actifs_de, type_lien_de
 
 
 def _statut_to_type_lien(statut) -> str:
@@ -170,13 +170,7 @@ def _auto_match_vigik(user, session: Session) -> int:
 
 
 def _auto_match_lots(user, session: Session) -> int:
-    from app.models.core import LotImport, StatutLotImport, UserLot, TypeLien
-
-    def _tl(s: str) -> TypeLien:
-        try:
-            return TypeLien(s)
-        except ValueError:
-            return TypeLien.propriétaire
+    from app.models.core import LotImport, StatutLotImport, UserLot
 
     keys = _user_keys(user.nom, user.prenom)
 
@@ -247,7 +241,9 @@ def _auto_match_lots(user, session: Session) -> int:
             continue  # déjà lié correctement
         # Créer le UserLot manquant
         session.add(
-            UserLot(user_id=user.id, lot_id=imp.lot_id, type_lien=_tl(type_lien), actif=True)
+            UserLot(
+                user_id=user.id, lot_id=imp.lot_id, type_lien=type_lien_de(type_lien), actif=True
+            )
         )
         # Synchroniser utilisateurs_json si l'entry est absente
         current_users = json.loads(imp.utilisateurs_json or "[]")

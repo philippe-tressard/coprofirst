@@ -25,6 +25,7 @@
 	} from '#lib/equipements.ts';
 	import { fmtNombre } from '#lib/utils.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import type { UsagesEquipement } from '#lib/api/index.ts';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -124,7 +125,10 @@
 	<svelte:fragment slot="detail">
 		{#if equipement.description}<p class="description">{equipement.description}</p>{/if}
 		<p class="usages">
-			{$t('Code')} <code>{equipement.code}</code>{#if usages}{SEPARATEUR.tiret}{$t(
+			<PhraseBalisee
+				phrase={$t('Code {code}')}
+				code={{ code: equipement.code }}
+			/>{#if usages}{SEPARATEUR.tiret}{$t(
 					'utilisé par {contrats} contrat(s), {affaires} affaire(s) et {prestataires} prestataire(s).',
 					{
 						contrats: fmtNombre(usages.contrats),

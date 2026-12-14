@@ -29,17 +29,12 @@ export const ADMIN_6: Record<string, string> = {
 		'In seconds. Beyond that, the request is dropped and the screen says so',
 	'le champ reste saisissable à la main.': 'the field can still be filled in by hand.',
 	'Par usage': 'By use',
-	'Chaque usage règle': 'Each use sets',
 	'son modèle': 'its model',
 	'son prompt': 'its prompt',
 	et: 'and',
 	'ses limites d’appels': 'its call limits',
-	', et se teste séparément. Tout s’enregistre avec le bouton en bas de page.':
-		', and is tested separately. Everything is saved with the button at the bottom of the page.',
 	'Lecture des usages…': 'Reading the uses…',
 	'Envoyer le document du contrat au service': 'Send the contract document to the service',
-	'Sans lui, quatre sections de la synthèse sur sept restent vides : montants, prestations incluses et exclues ne vivent que dans le PDF. Sont transmis':
-		'Without it, four of the seven sections of the summary stay empty: amounts and included and excluded services only exist in the PDF. What is sent is',
 	'tous les documents du contrat': 'all the contract documents',
 	'l’initial, ses avenants, ses conditions générales : n’en lire qu’un rendrait les montants faux dès le premier avenant. Rien d’autre ne part : ni pièce jointe d’une affaire, ni document d’un autre contrat.':
 		'the original, its amendments, its general terms: reading only one would make the amounts wrong from the first amendment. Nothing else is sent: no attachment of a case, no document of another contract.',
@@ -115,13 +110,8 @@ export const ADMIN_6: Record<string, string> = {
 		'{fournisseur} · {modele} — answer “{reponse}” in {duree} ms',
 	'Le test a échoué': 'The test failed',
 	Vérification: 'Check',
-	'Ce test pose une vraie question au modèle de': 'This test asks a real question to the model of',
 	'cet usage': 'this use',
-	'et attend sa réponse.': 'and waits for its answer.',
-	'Il porte sur la configuration': 'It uses the',
 	enregistrée: 'saved',
-	': cliquez d’abord sur « Enregistrer » si vous venez de modifier un champ. L’usage n’a pas besoin d’être activé.':
-		'configuration — click “Save” first if you have just changed a field. The use does not need to be enabled.',
 	'Test en cours…': 'Testing…',
 	'🔌 Tester la connexion': '🔌 Test the connection',
 
@@ -165,12 +155,9 @@ export const ADMIN_6: Record<string, string> = {
 	// ── La consommation de l’assistant (`ConsommationIA`)
 	'Consommation de l’assistant IA': 'AI assistant usage',
 	'Chaque appel au fournisseur, compté en jetons': 'Each call to the provider, counted in tokens',
-	'la question envoyée et la réponse produite. Le coût est estimé au tarif saisi pour chaque usage dans':
-		'the question sent and the answer produced. The cost is estimated at the price entered for each use in',
-	', où se règlent aussi ses': ', where you also set its',
+	'la question envoyée et la réponse produite. Le coût est estimé au tarif saisi pour chaque usage dans {assistant}, où se règlent aussi ses {limites}, par mois et par heure : atteintes, l’appel est refusé avant tout envoi, et le contrôle de 6 h signale la limite du mois. Aucune question ni réponse n’est conservée.':
+		'the question sent and the answer produced. The cost is estimated at the price entered for each use in {assistant}, where you also set its {limites}, per month and per hour: once reached, the call is refused before anything is sent, and the 6 am check reports the monthly limit. No question or answer is kept.',
 	'limites d’appels': 'call limits',
-	', par mois et par heure : atteintes, l’appel est refusé avant tout envoi, et le contrôle de 6 h signale la limite du mois. Aucune question ni réponse n’est conservée.':
-		', per month and per hour: once reached, the call is refused before anything is sent, and the 6 am check reports the monthly limit. No question or answer is kept.',
 	'Impossible d’afficher la consommation': 'Unable to display usage',
 	'Aucun appel enregistré': 'No calls recorded',
 	'Le compte commence au premier appel à l’assistant après cette mise à jour.':
@@ -188,4 +175,12 @@ export const ADMIN_6: Record<string, string> = {
 	'{n} en échec': '{n} failed',
 	'{n} refusé à la limite': '{n} refused at the limit',
 	'{n} refusés à la limite': '{n} refused at the limit',
+	'Chaque usage règle {modele}, {prompt} et {limites}, et se teste séparément. Tout s’enregistre avec le bouton en bas de page.':
+		'Each use sets {modele}, {prompt} and {limites}, and is tested separately. Everything is saved with the button at the bottom of the page.',
+	'Sans lui, quatre sections de la synthèse sur sept restent vides : montants, prestations incluses et exclues ne vivent que dans le PDF. Sont transmis {documents}':
+		'Without it, four of the seven sections of the summary stay empty: amounts and included and excluded services only exist in the PDF. What is sent is {documents}',
+	'Ce test pose une vraie question au modèle de {usage} et attend sa réponse.':
+		'This test asks a real question to the model of {usage} and waits for its answer.',
+	'Il porte sur la configuration {enregistree} : cliquez d’abord sur « Enregistrer » si vous venez de modifier un champ. L’usage n’a pas besoin d’être activé.':
+		'It uses the {enregistree} configuration: click “Save” first if you have just changed a field. The use does not need to be enabled.',
 };

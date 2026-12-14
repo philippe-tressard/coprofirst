@@ -7,7 +7,7 @@
 
   | Lecteur | Ce qu'il voit |
   |---|---|
-  | administration | la provenance et les fichiers, en lecture ; le crayon ouvre le formulaire standard : **Provenance**, l'objet **Pièces jointes** (`DocumentsRattaches`, dix fichiers, Markdown accepté — l'assistant lit tous les `.md`, bout à bout), puis Annuler et Enregistrer |
+  | administration | la provenance, les noms protégés et les fichiers, en lecture ; le crayon ouvre le formulaire standard : **Provenance**, **Noms protégés** (un par ligne), l'objet **Pièces jointes** (`DocumentsRattaches`, dix fichiers, Markdown accepté — l'assistant lit tous les `.md`, bout à bout), puis Annuler et Enregistrer |
   | tous les autres, conseil compris | une phrase, et le lien vers le règlement publié dans la Fiche |
 
   ## Le crayon, puis Annuler et Enregistrer (arbitré sur maquette le 11/10/2026)
@@ -20,7 +20,12 @@
   ⚠️ **Annuler ne retire pas un fichier joint.** Comme dans les Fiches de Ma
   résidence, une pièce part au serveur dès qu'on la choisit et se retire d'une
   croix (`DocumentsRattaches`) ; Annuler et Enregistrer ne portent que la
-  provenance. Différer le dépôt changerait l'objet Pièces jointes de tout le site.
+  provenance et les noms protégés. Différer le dépôt changerait l'objet Pièces
+  jointes de tout le site.
+
+  Les noms protégés (14/12/2026) : une citation ne les montre qu'à
+  l'administration (`utils/visibility/noms_proteges`). Ils ne partent que s'ils
+  ont changé — le serveur retire les vides et les doublons, et rend la liste relue.
 
   La provenance complète « d'après … » sous chaque avis
   (`utils/question_reglement/provenance`).
@@ -50,6 +55,7 @@
 	import { ACCEPT_FICHIERS_REGLEMENT, typesFichiersReglement } from '#lib/reglement.ts';
 	import { isAdmin } from '#lib/stores/auth.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
 	export let etat: EtatReglement;
@@ -67,7 +73,16 @@
 
 	let edition = false;
 	let provenance = '';
+	/** Les noms protégés, un par ligne, tels que saisis. */
+	let nomsSaisis = '';
 	let enregistrement = false;
+
+	const lignes = (texte: string) =>
+		texte
+			.split('\n')
+			.map((n) => n.trim())
+			.filter(Boolean);
+	$: nomsProteges = etat.noms_proteges ?? [];
 
 	$: if ($isAdmin && etat.categorie_id !== null && etat !== etatLu) {
 		etatLu = etat;
@@ -98,6 +113,7 @@
 
 	function basculerEdition() {
 		provenance = etat.provenance ?? '';
+		nomsSaisis = nomsProteges.join('\n');
 		edition = !edition;
 	}
 
@@ -108,7 +124,11 @@
 		}
 		enregistrement = true;
 		try {
+			const noms = lignes(nomsSaisis);
 			etat = await reglementApi.modifierProvenance(provenance.trim());
+			if (noms.join('\n') !== nomsProteges.join('\n')) {
+				etat = await reglementApi.modifierNomsProteges(noms);
+			}
 			edition = false;
 			toast('success', $t('Texte du règlement enregistré.'));
 		} catch (e) {
@@ -151,6 +171,16 @@
 							/>
 							<span class="aide">
 								{$t("Complète « d'après … » sous chaque réponse de l'assistant.")}
+							</span>
+						</label>
+						<label class="field">
+							<span>{$t('Noms protégés')}</span>
+							<textarea bind:value={nomsSaisis} rows="4" placeholder={$t('Un nom par ligne')}
+							></textarea>
+							<span class="aide">
+								{$t(
+									"Une citation ne montre ces noms, ni le nom qui suit « Maître », qu'à l'administration : les autres lecteurs lisent « [nom masqué] ».",
+								)}
 							</span>
 						</label>
 						<div class="field">
@@ -206,6 +236,16 @@
 				<dl class="lecture">
 					<dt>{$t('Provenance')}</dt>
 					<dd>{etat.provenance ?? $t('Non renseignée — à saisir par le crayon.')}</dd>
+					<dt>{$t('Noms protégés')}</dt>
+					<dd>
+						{#if nomsProteges.length}
+							<ul class="noms">
+								{#each nomsProteges as nom (nom)}<li>{nom}</li>{/each}
+							</ul>
+						{:else}{$t('Aucun')}{SEPARATEUR.tiret}{$t(
+								'seul le nom qui suit « Maître » est masqué.',
+							)}{/if}
+					</dd>
 					<dt>{$t("Fichiers lus par l'assistant")}</dt>
 					<dd><ListeDocuments documents={fichiers} /></dd>
 					<dt>{$t("Décisions d'AG lues par l'assistant")}</dt>
@@ -220,8 +260,12 @@
 		</EtatListe>
 	{:else if etat.lien_reglement}
 		<p class="phrase">
-			{$t('Le règlement de copropriété est disponible sur le site :')}
-			<a href={etat.lien_reglement}>{$t('consulter le règlement de copropriété')}</a>.
+			<PhraseBalisee
+				phrase={$t('Le règlement de copropriété est disponible sur le site : {lien}.')}
+				liens={{
+					lien: { href: etat.lien_reglement, texte: $t('consulter le règlement de copropriété') },
+				}}
+			/>
 		</p>
 	{:else}
 		<p class="phrase">
@@ -255,5 +299,9 @@
 	}
 	.lecture dd {
 		margin: 0.2rem 0 0;
+	}
+	.noms {
+		margin: 0;
+		padding-left: 1.2rem;
 	}
 </style>

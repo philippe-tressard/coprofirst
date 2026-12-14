@@ -62,11 +62,24 @@ def reserve_a_l_admin(categorie) -> bool:
     return getattr(categorie, "code", None) in CATEGORIES_ADMIN_SEUL
 
 
+def franchit_la_reserve(user: Utilisateur, code_categorie: str | None) -> bool:
+    """PURE. La réserve de l'administration laisse-t-elle passer ce lecteur pour cette
+    catégorie (désignée par son code) ? — l'administrateur toujours, les autres hors
+    de `CATEGORIES_ADMIN_SEUL`.
+
+    ⚠️ Ce n'est pas « il lit la catégorie » : hors de la réserve, elle rend vrai et
+    les autres étapes de `document_visible` décident. Elle est la première de ces
+    étapes, la lecture et l'écriture d'un document l'appellent, et ce qu'un avis
+    recopie d'un texte réservé aussi (`utils/visibility/noms_proteges`).
+    """
+    return code_categorie not in CATEGORIES_ADMIN_SEUL or user.has_role(RoleUtilisateur.admin)
+
+
 def peut_ecrire_dans(user: Utilisateur, categorie) -> bool:
     """Ce modérateur peut-il déposer, corriger ou retirer un document de cette
     catégorie ? — le conseil et l'admin partout, sauf `CATEGORIES_ADMIN_SEUL`.
     Les routes d'écriture des documents exigent déjà le conseil ou l'admin."""
-    return not reserve_a_l_admin(categorie) or user.has_role(RoleUtilisateur.admin)
+    return franchit_la_reserve(user, getattr(categorie, "code", None))
 
 
 def document_visible(user: Utilisateur, doc: Document, session) -> bool:
@@ -88,7 +101,7 @@ def document_visible(user: Utilisateur, doc: Document, session) -> bool:
     #  Avant la règle des modérateurs : le conseil ne lit PAS les fichiers du
     #  règlement que l'assistant interroge (`CATEGORIES_ADMIN_SEUL`).
     if reserve_a_l_admin(doc.categorie):
-        return user.has_role(RoleUtilisateur.admin)
+        return franchit_la_reserve(user, doc.categorie.code)
 
     # Admin et CS voient tout
     if est_moderateur(user):
@@ -235,3 +248,16 @@ def document_visible(user: Utilisateur, doc: Document, session) -> bool:
             return False
 
     return True
+
+
+def lu_par_le_conseil(doc: Document, session) -> bool:
+    """Ce document se lit-il par le conseil syndical ? — `document_visible`, évaluée pour
+    un lecteur qui n'a que le rôle du conseil : la règle centrale, jamais sa copie.
+
+    Elle sert à l'administrateur qui va écrire là où le conseil lit (les notes d'un
+    contrat) : l'écran l'avertit, il ne l'empêche pas (décision du 14/12/2026). Le
+    lecteur est un compte de passage, jamais ajouté à la session, sans lot ni bâtiment,
+    au seul rôle du conseil (`Utilisateur.roles` le lit faute de rôles cumulés) : la
+    réponse ne dépend que de ce que ce RÔLE lit.
+    """
+    return document_visible(Utilisateur(role=RoleUtilisateur.conseil_syndical), doc, session)

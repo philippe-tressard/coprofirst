@@ -32,6 +32,7 @@
 	import SectionFormulaire from './SectionFormulaire.svelte';
 	import EtatListe from './EtatListe.svelte';
 	import ListeConstats from './ListeConstats.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { admin as adminApi, type RapportFiabilite } from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { fmtDate, fmtDatetime, fmtTime } from '#lib/date.ts';
@@ -111,12 +112,16 @@
 <section class="card config-section">
 	<SectionFormulaire titre={nomTache(tache, $t)} icone="shield-check" />
 	<p class="muted config-section-intro">
-		{$t('Les vérifications de')} <strong>{textes.script}</strong>, {textes.intro}
-		{$t(
-			'Un échec est envoyé par courriel dans l’heure, les points de vigilance en un résumé quotidien. Ci-dessous, les constats',
-		)}
-		<strong>{$t('en cours')}</strong>
-		{$t('de chaque nœud, puis ceux qui portent sur les deux.')}
+		<PhraseBalisee
+			phrase={$t('Les vérifications de {script}, {intro}', { intro: textes.intro })}
+			gras={{ script: textes.script }}
+		/>
+		<PhraseBalisee
+			phrase={$t(
+				'Un échec est envoyé par courriel dans l’heure, les points de vigilance en un résumé quotidien. Ci-dessous, les constats {enCours} de chaque nœud, puis ceux qui portent sur les deux.',
+			)}
+			gras={{ enCours: $t('en cours') }}
+		/>
 	</p>
 
 	<EtatListe

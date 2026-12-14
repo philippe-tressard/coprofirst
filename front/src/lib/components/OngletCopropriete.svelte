@@ -251,14 +251,22 @@
 					</label>
 				</svelte:fragment>
 				<svelte:fragment slot="renvoi">
-					{$t('Le cabinet et son mandat se modifient dans')}
-					<a href="/prestataires/contrats">
-						{$t('Prestataires')}{SEPARATEUR.fleche}{$t('Contrats')}
-					</a>. {$t('Ses')}
-					<strong>{$t('membres')}</strong>{$t(', eux, vivent dans')}
-					<a href="/espace-cs">{$t('Espace CS')} &rsaquo; {$t('Annuaire')}</a>{SEPARATEUR.tiret}{$t(
-						"c'est de là que partent les courriels au cabinet.",
-					)}
+					<PhraseBalisee
+						phrase={$t('Le cabinet et son mandat se modifient dans {lien}.')}
+						liens={{
+							lien: {
+								href: '/prestataires/contrats',
+								texte: $t('Prestataires') + SEPARATEUR.fleche + $t('Contrats'),
+							},
+						}}
+					/>
+					<PhraseBalisee
+						phrase={$t('Ses {membres}, eux, vivent dans {annuaire}')}
+						gras={{ membres: $t('membres') }}
+						liens={{
+							annuaire: { href: '/espace-cs', texte: $t('Espace CS') + ' › ' + $t('Annuaire') },
+						}}
+					/>{SEPARATEUR.tiret}{$t("c'est de là que partent les courriels au cabinet.")}
 				</svelte:fragment>
 			</SectionContratReference>
 

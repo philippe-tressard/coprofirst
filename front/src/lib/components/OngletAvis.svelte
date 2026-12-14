@@ -28,6 +28,7 @@
 	import { cibleDuHash, revelerCible } from '#lib/deepLink.ts';
 	import { CATEGORIE_BUG, lienNouvelleAffaire } from '#lib/formulaire-affaire.ts';
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { isAdmin } from '#lib/stores/auth.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
 
@@ -103,10 +104,14 @@
 
 <div class="avis-encart">
 	<EncartAvertissement role="note">
-		{$t('Un problème, un bogue ? Les avis ne sont pas faits pour ça :')}
-		<a href={lienNouvelleAffaire(CATEGORIE_BUG)}>{$t('ouvrez une affaire')}</a>{$t(
-			", elle sera suivie jusqu'à sa résolution.",
-		)}
+		<PhraseBalisee
+			phrase={$t(
+				"Un problème, un bogue ? Les avis ne sont pas faits pour ça : {affaire}, elle sera suivie jusqu'à sa résolution.",
+			)}
+			liens={{
+				affaire: { href: lienNouvelleAffaire(CATEGORIE_BUG), texte: $t('ouvrez une affaire') },
+			}}
+		/>
 	</EncartAvertissement>
 </div>
 

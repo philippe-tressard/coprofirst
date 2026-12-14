@@ -19,6 +19,7 @@
 	import { fmtNombre } from '#lib/utils.ts';
 	import { quandAuthResolue } from '#lib/stores/auth.ts';
 	import ChampMotDePasse from '#lib/components/ChampMotDePasse.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
 	let etat: EtatDemandeSuppression | null = null;
@@ -79,7 +80,10 @@
 		</p>
 	{:else if etat?.demande}
 		<p class="texte-suppression">
-			{$t('Demande de suppression envoyée le')} <strong>{fmtDate(etat.demande.cree_le)}</strong>.
+			<PhraseBalisee
+				phrase={$t('Demande de suppression envoyée le {date}.')}
+				gras={{ date: fmtDate(etat.demande.cree_le) }}
+			/>
 			{$t('L’administration de la résidence la traite sous {n} jours au plus.', {
 				n: fmtNombre(etat.demande.delai_annonce_jours),
 			})}

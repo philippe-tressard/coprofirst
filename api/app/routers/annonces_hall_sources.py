@@ -8,11 +8,12 @@ découpage que l'aperçu (`annonces_hall_apercu`) : un routeur sans préfixe,
 inclus par celui des annonces AVANT ses routes à paramètre.
 """
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlmodel import Session
 
 from app.auth.deps import require_cs_or_admin
 from app.database import get_session
+from app.utils.langue import langue_de_la_requete
 from app.models.core import Utilisateur
 from app.routers.annonces_hall_schemas import PrefillAffiche, SourceReprenable
 from app.utils.recuperer import connu_ou_404, present_ou_404
@@ -28,6 +29,7 @@ router = APIRouter()
 def sources_reprenables(
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Les éléments du fil qu'une affiche peut reprendre — trois familles.
 
@@ -48,7 +50,7 @@ def sources_reprenables(
             "date": s.date,
             "epingle": s.epingle,
         }
-        for s in sources_disponibles(session)
+        for s in sources_disponibles(session, langue=langue_de_la_requete(request))
     ]
 
 

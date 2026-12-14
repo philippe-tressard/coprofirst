@@ -316,10 +316,12 @@
 			</dl>
 			{#if i.essai_refuse}
 				<p class="aide">
-					<code>{CODE.essai}</code>
-					{$t(
-						'est posé mais refusé : il n’est admis que pour un hôte local ou une base en mémoire.',
-					)}
+					<PhraseBalisee
+						phrase={$t(
+							'{code} est posé mais refusé : il n’est admis que pour un hôte local ou une base en mémoire.',
+						)}
+						code={{ code: CODE.essai }}
+					/>
 				</p>
 			{/if}
 

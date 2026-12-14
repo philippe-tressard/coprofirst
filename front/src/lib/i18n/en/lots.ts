@@ -11,6 +11,7 @@ export const LOTS: Record<string, string> = {
 	'Ces accès vous ont été confiés par votre propriétaire pour la durée de votre bail.':
 		'Your landlord has entrusted this access to you for the term of your lease.',
 	Code: 'Code',
+	'Code {code}': 'Code {code}',
 	'Type d’objet': 'Handover item type',
 	Libellé: 'Label',
 	Quantité: 'Quantity',
@@ -28,11 +29,11 @@ export const LOTS: Record<string, string> = {
 	'Vous venez de créer un compte sur la plateforme.':
 		'You have just created an account on the platform.',
 	'Nouvel arrivant': 'Newcomer',
-	': vous emménagez réellement dans la résidence (Démarches nouvel arrivant : interphone, BAL, ...)':
-		': you are actually moving into the residence (newcomer steps: intercom, letterbox, ...)',
+	'{arrivant} : vous emménagez réellement dans la résidence (Démarches nouvel arrivant : interphone, BAL, ...)':
+		'{arrivant}: you are actually moving into the residence (newcomer steps: intercom, letterbox, ...)',
 	'Déjà résident': 'Already a resident',
-	': vous venez de créer un compte mais vous étiez déjà résident (donc pas de démarche nouvel arrivant)':
-		': you have just created an account but you were already a resident (so no newcomer steps)',
+	'{resident} : vous venez de créer un compte mais vous étiez déjà résident (donc pas de démarche nouvel arrivant)':
+		'{resident}: you have just created an account but you were already a resident (so no newcomer steps)',
 	'Bâtiment concerné': 'Block concerned',
 	"Nom de l'ancien résident": "Previous resident's name",
 	'Ex : Mme Dupont': 'E.g. Ms Dupont',
@@ -102,13 +103,13 @@ export const LOTS: Record<string, string> = {
 	Accès: 'Access',
 	'Modifier le locataire': 'Edit the tenant',
 	'Lots vacants ({n})': 'Vacant units ({n})',
-	"Ces lots n'ont pas de bail actif. Créez un bail depuis la fiche du lot ci-dessus ou l'onglet":
-		'These units have no active lease. Create a lease from the unit card above or the tab',
+	"Ces lots n'ont pas de bail actif. Créez un bail depuis la fiche du lot ci-dessus ou l'onglet {onglet}.":
+		'These units have no active lease. Create a lease from the unit card above or the {onglet} tab.',
 	'🏠 Lots loués': '🏠 Rented units',
 	'🏢 Lots en propriété': '🏢 Units owned',
 	'Lot loué': 'Rented unit',
 	Entrée: 'Move-in',
-	'Propriétaire :': 'Landlord:',
+	'Propriétaire : {nom}': 'Landlord: {nom}',
 	Actions: 'Actions',
 	'Signaler perdu': 'Report lost',
 	'Impossible de charger les accès': 'Could not load the access items',
@@ -123,7 +124,7 @@ export const LOTS: Record<string, string> = {
 	'Ce bail concerne un parking.': 'This lease is for a parking space.',
 	'Ce bail concerne un cave.': 'This lease is for a cellar.',
 	'TC uniquement': 'Remotes only',
-	': les Vigik ne sont pas autorisés.': ': Vigik access fobs are not allowed.',
+	'{tc} : les Vigik ne sont pas autorisés.': '{tc}: Vigik access fobs are not allowed.',
 	'Aucun Vigik ni télécommande rattaché à ce lot.':
 		'No Vigik access fob or remote control linked to this unit.',
 	'Sélection intelligente : utilisez un préréglage puis ajustez manuellement. Les règles de cohérence sont appliquées automatiquement (ex. pas de Vigik pour un bail parking seul).':
@@ -201,9 +202,8 @@ export const LOTS: Record<string, string> = {
 		'Your units and their access fobs are now linked to you',
 	'Impossible d’enregistrer vos réponses': 'Could not save your answers',
 	'Aucun bail actif': 'No active lease',
-	'Votre propriétaire doit vous rattacher depuis la section':
-		'Your landlord needs to link you from the',
-	'de son espace.': 'section of their area.',
+	'Votre propriétaire doit vous rattacher depuis la section {section} de son espace.':
+		'Your landlord needs to link you from the {section} section of their area.',
 	'Votre location': 'Your tenancy',
 	'D’après le fichier des lots du syndic, voici les lots de votre propriétaire ({proprietaire}).':
 		"According to the managing agent's unit register, here are your landlord's units ({proprietaire}).",
@@ -313,8 +313,8 @@ export const LOTS: Record<string, string> = {
 	"Votre compte n'est pas encore lié à un lot.": 'Your account is not linked to a unit yet.',
 	"Si votre compte vient d'être validé, la liaison se fait automatiquement.":
 		'If your account has just been approved, the link is made automatically.',
-	"Si aucun lot n'apparaît, contactez le gestionnaire du site ou":
-		'If no unit appears, contact the website administrator or',
+	"Si aucun lot n'apparaît, contactez le gestionnaire du site ou {demande}.":
+		'If no unit appears, contact the website administrator or {demande}.',
 	'faites une nouvelle demande': 'make a new request',
 	'Lot affiché': 'Unit shown',
 	Caractéristiques: 'Features',

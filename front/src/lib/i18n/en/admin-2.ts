@@ -51,9 +51,8 @@ export const ADMIN_2: Record<string, string> = {
 
 	// ── Choix d’une icône (`ChampIcone`, `GrilleIcones`)
 	'{nom} (absente du catalogue)': '{nom} (not in the catalogue)',
-	'Affichée dans le menu': 'Shown in the menu',
-	"avant le titre en haut de la page (c'est la même). Les {n} icônes proposées sont celles que le site embarque : elles fonctionnent aussi dans les documents imprimés, qui partagent le même catalogue.":
-		'before the title at the top of the page (it is the same one). The {n} icons offered are those the site ships with: they also work in printed documents, which share the same catalogue.',
+	"Affichée dans le menu {et} avant le titre en haut de la page (c'est la même). Les {n} icônes proposées sont celles que le site embarque : elles fonctionnent aussi dans les documents imprimés, qui partagent le même catalogue.":
+		'Shown in the menu {et} before the title at the top of the page (it is the same one). The {n} icons offered are those the site ships with: they also work in printed documents, which share the same catalogue.',
 	'Aucune icône': 'No icon',
 
 	// ── Ce qu’évoque une icône (`ICONES_EQUIPEMENT`, #lib/equipements ; `ICONES_PERIMETRE`, #lib/perimetres)
@@ -115,10 +114,7 @@ export const ADMIN_2: Record<string, string> = {
 	'— résilié': '— terminated',
 	'Contrat de référence': 'Reference contract',
 	'— aucun —': '— none —',
-	"La liste des contrats n'a pas pu être chargée. Ce qui s'affiche ci-dessous reste juste ; seule la":
-		'The list of contracts could not be loaded. What is shown below remains correct; only',
 	modification: 'changing',
-	'du choix est indisponible.': 'the choice is unavailable.',
 	"Aucun contrat de ce type n'est enregistré.": 'No contract of this type is recorded.',
 	'Télécharger le document du contrat': 'Download the contract document',
 	'Aucun contrat désigné.': 'No contract designated.',
@@ -168,8 +164,6 @@ export const ADMIN_2: Record<string, string> = {
 	'Renouvelé le': 'Renewed on',
 	'Dernière erreur': 'Last error',
 	Administrateur: 'Administrator',
-	'est posé mais refusé : il n’est admis que pour un hôte local ou une base en mémoire.':
-		'is set but refused: it is only allowed for a local host or an in-memory database.',
 	'Mettre à jour le contact': 'Update the contact',
 	'Inscrire l’installation': 'Register the installation',
 	'Demande…': 'Requesting…',
@@ -251,7 +245,7 @@ export const ADMIN_2: Record<string, string> = {
 	'Contrat accepté': 'Accepted contract',
 	'Version {version}, acceptée le {date} par {nom}':
 		'Version {version}, accepted on {date} by {nom}',
-	empreinte: 'fingerprint',
+	'empreinte {valeur}': 'fingerprint {valeur}',
 	'Lire le texte archivé': 'Read the archived text',
 	'Texte archivé des conditions, version {version}':
 		'Archived text of the terms, version {version}',
@@ -261,7 +255,7 @@ export const ADMIN_2: Record<string, string> = {
 	'v{version} — publiée le {date}': 'v{version} — published on {date}',
 	'v{version} — hors des versions proposées': 'v{version} — outside the offered versions',
 	'Canal et version': 'Channel and version',
-	'Version cible du prochain bail :': 'Target version of the next lease:',
+	'Version cible du prochain bail : {version}': 'Target version of the next lease: {version}',
 	Vague: 'Wave',
 	'Version fixée': 'Fixed version',
 	'Une version fixée s’installe 7 jours après sa sortie':
@@ -339,4 +333,8 @@ export const ADMIN_2: Record<string, string> = {
 	'Aucune copie hors machine': 'No off-machine copy',
 	'Sur un seul serveur, seule une copie de la sauvegarde posée ailleurs survit à la perte du disque ou de la machine.':
 		'On a single server, only a copy of the backup kept elsewhere survives the loss of the disk or the machine.',
+	"La liste des contrats n'a pas pu être chargée. Ce qui s'affiche ci-dessous reste juste ; seule la {modification} du choix est indisponible.":
+		'The list of contracts could not be loaded. What is shown below remains correct; only {modification} the choice is unavailable.',
+	'{code} est posé mais refusé : il n’est admis que pour un hôte local ou une base en mémoire.':
+		'{code} is set but refused: it is only allowed for a local host or an in-memory database.',
 };
