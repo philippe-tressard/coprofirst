@@ -65,6 +65,7 @@ from app.models.prestataires import ContratEntretien, Prestataire
 from app.models.tickets import CategorieTicket, StatutTicket
 from app.utils.affaire_absorbee import pas_absorbee
 from app.utils.categories_ticket import libelle_categorie
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.dates_fr import date_courte
 from app.utils.echeance_contrat import resiliation_effective
 from app.utils.liens import lien_element, lien_ticket
@@ -152,7 +153,7 @@ class EntreeCarnet:
     #: l'écran le dit — sinon une date future se lit comme un fait passé.
     a_venir: bool = False
 
-    def en_dict(self) -> dict:
+    def en_dict(self, langue: str = LANGUE_PAR_DEFAUT) -> dict:
         return {
             #  ISO : c'est une clé de tri et de comparaison, pas un affichage.
             #  Le format français est appliqué par l'écran, qui a `fmtDate`.
@@ -163,7 +164,7 @@ class EntreeCarnet:
             "numero": self.numero,
             "categorie": self.categorie,
             #  Le libellé de la catégorie, pour l'app iOS (#2505).
-            "categorie_libelle": libelle_categorie(self.categorie),
+            "categorie_libelle": libelle_categorie(self.categorie, langue),
             "equipement": self.equipement,
             "perimetre": self.perimetre,
             #  La portée en clair, toujours dite — même la copropriété entière.
@@ -416,7 +417,11 @@ def _entrees_affaires(
 
 
 def construire_carnet(
-    session: Session, *, lecteur: Utilisateur, perimetre: Optional[str] = None
+    session: Session,
+    *,
+    lecteur: Utilisateur,
+    perimetre: Optional[str] = None,
+    langue: str = LANGUE_PAR_DEFAUT,
 ) -> list[dict]:
     """Le carnet de CE lecteur, du fait le plus récent au plus ancien.
 
@@ -436,7 +441,7 @@ def construire_carnet(
     )
     entrees.sort(key=lambda e: e.date_fait, reverse=True)
     _joindre_syntheses(session, entrees)
-    return [entree.en_dict() for entree in entrees]
+    return [entree.en_dict(langue) for entree in entrees]
 
 
 def _joindre_syntheses(session: Session, entrees: list[EntreeCarnet]) -> None:

@@ -31,6 +31,7 @@
 	import ChampRecherche from '#lib/components/ChampRecherche.svelte';
 	import ReglagesListe from '#lib/components/ReglagesListe.svelte';
 	import BilanRecherche from '#lib/components/BilanRecherche.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { OPTIONS_FILTRE_NATURE } from '#lib/tickets.ts';
 	import type { Ticket } from '#lib/api/index.ts';
 	import { archiveesTrouvees, type EtatRecherche } from '#lib/recherche-affaires.ts';
@@ -124,8 +125,10 @@
 		{:else if etat.enCours && !etat.resultats}
 			{$t('Recherche…')}
 		{:else}
-			<strong>{$tn('{n} affaire', '{n} affaires', affichees)}</strong>
-			{$t('pour « {terme} »', { terme: etat.terme })}
+			<PhraseBalisee
+				phrase={$t('{nombre} pour « {terme} »', { terme: etat.terme })}
+				gras={{ nombre: $tn('{n} affaire', '{n} affaires', affichees) }}
+			/>
 			{#if archivees && inclureArchives}{SEPARATEUR.point}{$t('dont {n} aux Archives', {
 					n: archivees,
 				})}

@@ -32,6 +32,7 @@ from datetime import datetime
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, computed_field
 from sqlmodel import Session, col, select
 
@@ -292,7 +293,8 @@ async def poser_question(
     que le bouton « Poser la question ». Les limites d'appels de l'usage
     (par heure et par personne, par mois) valent pour tous, conseil compris."""
     ligne = await repondre(session, body.question, user.id)
-    return _lire_questions(session, [ligne], user)[0]
+    #  La relecture hors de la boucle (#3481) : la ligne commitée s'y relirait.
+    return (await run_in_threadpool(_lire_questions, session, [ligne], user))[0]
 
 
 @router.post("/questions/{question_id}/faq", response_model=QuestionReglementRead)

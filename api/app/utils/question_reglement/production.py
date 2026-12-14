@@ -25,6 +25,7 @@ import json
 from typing import Optional
 
 from fastapi import HTTPException
+from fastapi.concurrency import run_in_threadpool
 from sqlmodel import Session
 
 from app.models.reglement import QuestionReglement
@@ -66,8 +67,7 @@ async def repondre(session: Session, question: str, auteur_id: Optional[int]) ->
 
     Lève `HTTPException(400)` — l'écran affiche le message tel quel.
     """
-    from app.utils.llm import ErreurLLM, config_llm, demander
-    from app.utils.llm_journal import cout_appel
+    from app.utils.llm import ErreurLLM, demander
 
     question = (question or "").strip()
     if not question:
@@ -76,10 +76,8 @@ async def repondre(session: Session, question: str, auteur_id: Optional[int]) ->
         raise HTTPException(
             400, f"La question dépasse {MAX_CARACTERES_QUESTION} caractères : resserrez-la."
         )
-    texte = assembler(session)
-    if texte is None:
-        raise HTTPException(400, "Aucun fichier Markdown du règlement n'est joint.")
-    cfg = config_llm(session, USAGE_QUESTION_REGLEMENT)
+    #  La base hors de la boucle (#3481) : seul l'appel à l'assistant s'y attend.
+    texte, cfg = await run_in_threadpool(_matiere_de_la_question, session)
     try:
         rep = await demander(
             session,
@@ -93,6 +91,26 @@ async def repondre(session: Session, question: str, auteur_id: Optional[int]) ->
         raise HTTPException(400, str(exc))
     except ReponseIllisible as exc:
         raise HTTPException(400, f"{ILLISIBLE} : {exc}")
+    return await run_in_threadpool(
+        _enregistrer_reponse, session, question, auteur_id, texte, cfg, lu, rep
+    )
+
+
+def _matiere_de_la_question(session: Session):
+    """`(texte assemblé, réglages de l'usage)` ; 400 sans règlement joint."""
+    from app.utils.llm import config_llm
+
+    texte = assembler(session)
+    if texte is None:
+        raise HTTPException(400, "Aucun fichier Markdown du règlement n'est joint.")
+    return texte, config_llm(session, USAGE_QUESTION_REGLEMENT)
+
+
+def _enregistrer_reponse(
+    session: Session, question: str, auteur_id: Optional[int], texte, cfg, lu: dict, rep
+) -> QuestionReglement:
+    """Les extraits vérifiés, la version du texte, puis la réponse — commitée."""
+    from app.utils.llm_journal import cout_appel
 
     extraits = verifier(texte.contenu, lu["extraits"], texte.debut_ag)
     version = enregistrer_version(session, texte)

@@ -50,6 +50,7 @@
 	import { ACCEPT_FICHIERS_REGLEMENT, typesFichiersReglement } from '#lib/reglement.ts';
 	import { isAdmin } from '#lib/stores/auth.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
 	export let etat: EtatReglement;
@@ -220,8 +221,12 @@
 		</EtatListe>
 	{:else if etat.lien_reglement}
 		<p class="phrase">
-			{$t('Le règlement de copropriété est disponible sur le site :')}
-			<a href={etat.lien_reglement}>{$t('consulter le règlement de copropriété')}</a>.
+			<PhraseBalisee
+				phrase={$t('Le règlement de copropriété est disponible sur le site : {lien}.')}
+				liens={{
+					lien: { href: etat.lien_reglement, texte: $t('consulter le règlement de copropriété') },
+				}}
+			/>
 		</p>
 	{:else}
 		<p class="phrase">

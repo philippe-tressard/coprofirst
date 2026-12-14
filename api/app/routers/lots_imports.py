@@ -27,12 +27,13 @@ import json
 from app.utils import horloge
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app.utils.batiments import libelle_batiment
 from app.utils.libelles_lot import libelle_type_lot
+from app.utils.langue import langue_de_la_requete
 from app.utils.noms import nom_affiche
 from app.auth.deps import require_cs_or_admin
 from app.database import get_session
@@ -50,7 +51,7 @@ from app.utils.resolution_lots import rapprocher_imports, resoudre_imports
 from app.utils.recuperer import ou_404
 from app.utils.valeurs import valeur
 from app.utils.fichiers import lire_tableur_recu
-from app.utils.lots_rattaches import lien_compte_lot
+from app.utils.lots_rattaches import lien_compte_lot, type_lien_de
 
 router = APIRouter()
 
@@ -69,13 +70,6 @@ def _parse_users(utilisateurs_json: str) -> list[dict]:
         return []
 
 
-def _type_lien_from_str(s: str) -> TypeLien:
-    try:
-        return TypeLien(s)
-    except ValueError:
-        return TypeLien.propriétaire
-
-
 def _lier_utilisateurs(session: Session, entrees: list[dict], lot_id: int) -> None:
     """Crée le `UserLot` de chaque utilisateur lié qui n'en a pas encore sur ce lot.
 
@@ -85,7 +79,7 @@ def _lier_utilisateurs(session: Session, entrees: list[dict], lot_id: int) -> No
     """
     for entree in entrees:
         uid = entree.get("user_id")
-        type_lien = _type_lien_from_str(entree.get("type_lien", "propriétaire"))
+        type_lien = type_lien_de(entree.get("type_lien", "propriétaire"))
         if not uid:
             continue
         if type_lien == TypeLien.locataire:
@@ -126,13 +120,13 @@ def upload_import_lots(
     return {**stats_import, **{"auto_" + k: v for k, v in stats_resolve.items()}}
 
 
-def _imp_row(imp: LotImport, session: Session) -> dict:
+def _imp_row(imp: LotImport, session: Session, langue: str) -> dict:
     lot = session.get(Lot, imp.lot_id) if imp.lot_id else None
     bat = session.get(Batiment, imp.batiment_id) if imp.batiment_id else None
 
     # Libellé bâtiment
     if bat:
-        bat_nom = libelle_batiment(bat)
+        bat_nom = libelle_batiment(bat, langue)
     elif imp.batiment_id:
         bat_nom = str(imp.batiment_id)
     else:
@@ -173,7 +167,8 @@ def _imp_row(imp: LotImport, session: Session) -> dict:
         "statut": valeur(imp.statut),
         "lot_id": imp.lot_id,
         "lot_label": (
-            f"{libelle_batiment(lot.batiment)} — {lot.numero} ({libelle_type_lot(lot.type)})"
+            f"{libelle_batiment(lot.batiment, langue)} — {lot.numero} "
+            f"({libelle_type_lot(lot.type, langue)})"
             if lot and lot.batiment
             else (f"#{imp.lot_id}" if imp.lot_id else None)
         ),
@@ -190,6 +185,7 @@ def list_imports(
     tri: Optional[str] = Query("copro", description="copro | batiment | numero"),
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     stmt = select(LotImport)
     if statut:
@@ -206,7 +202,8 @@ def list_imports(
             LotImport.numero,
         )
     imports = session.exec(stmt).all()
-    return [_imp_row(imp, session) for imp in imports]
+    langue = langue_de_la_requete(request)
+    return [_imp_row(imp, session, langue) for imp in imports]
 
 
 @router.get("/admin/imports/stats")
@@ -243,6 +240,7 @@ def patch_import(
     body: PatchImport,
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     imp = ou_404(session, LotImport, imp_id, "Import")
     if body.lot_id is not None:
@@ -276,7 +274,7 @@ def patch_import(
     session.add(imp)
     session.commit()
     session.refresh(imp)
-    return _imp_row(imp, session)
+    return _imp_row(imp, session, langue_de_la_requete(request))
 
 
 @router.post("/admin/imports/{imp_id}/resoudre", status_code=200)

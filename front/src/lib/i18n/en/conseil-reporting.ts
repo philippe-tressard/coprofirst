@@ -107,16 +107,15 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 		'No case exceeds the {delai}-day limit for now.',
 	'Moins de {delai} jours sans avancée': 'Less than {delai} days without progress',
 	'📨 Réponses du syndic aux relances': '📨 Managing agent replies to reminders',
-	'Ces réponses portent sur': 'These replies concern',
+	'Ces réponses portent sur {dossiers} : elles ne sont volontairement ajoutées à aucun fil. À reporter dans les affaires concernées.':
+		'These replies concern {dossiers}: they are deliberately not added to any thread. Copy them into the cases concerned.',
 	'plusieurs dossiers à la fois': 'several cases at once',
-	': elles ne sont volontairement ajoutées à aucun fil. À reporter dans les affaires concernées.':
-		': they are deliberately not added to any thread. Copy them into the cases concerned.',
 	'Relance portant sur': 'Reminder about',
 	'(message sans texte lisible)': '(message without readable text)',
 	'Brouillon non enregistré': 'Draft not saved',
 	'Compte rendu': 'Minutes',
 	'Ce qui a été dit, décidé, et qui fait quoi.': 'What was said, decided, and who does what.',
-	'État actuel :': 'Current status:',
+	'État actuel : {etat}': 'Current status: {etat}',
 	'État à la validation du compte rendu': 'Status once the minutes are approved',
 	'lu par le conseil syndical et les présents seulement':
 		"read by the co-owners' council and attendees only",

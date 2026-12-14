@@ -6,6 +6,8 @@
 /** Une traduction égale à sa clé, voulue : la raison dit pourquoi. */
 export const IDENTIQUES = {
 	Code: 'le code d’un badge ou d’une télécommande : même mot dans les deux langues',
+	'Code {code}':
+		'le code d’un périmètre ou d’un équipement, en valeur : même mot dans les deux langues',
 	Notes: 'même mot dans les deux langues',
 	Actions: 'même mot dans les deux langues',
 	Info: 'même mot dans les deux langues',
