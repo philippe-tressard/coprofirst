@@ -257,7 +257,9 @@ def lire_affaire(
         titre=ticket.titre,
         descriptif=texte_brut(ticket.description or "")[:MAX_CARACTERES_DESCRIPTIF],
         categorie=valeur(ticket.categorie),
-        libelle_categorie=libelle_categorie(ticket.categorie),
+        #  Le relevé est en français : le PDF le traduit au rendu (`pdf.py`), l'assistant
+        #  et le compte rendu du conseil le lisent tel quel ; l'écran : #3495.
+        libelle_categorie=libelle_categorie(ticket.categorie, LANGUE_PAR_DEFAUT),
         statut=statut,
         libelle_statut=libelles_statut.get(statut, statut),
         ouverte_le=ouverte_le,
@@ -289,7 +291,7 @@ def libelles_batiments(session: Session) -> dict[str, str]:
         #  Le libellé du périmètre racine, tel que l'arbre le nomme ; un arbre
         #  vide (installation neuve) ne laisse pas la barre sans nom.
         CLE_RACINE: perimetre_label(perimetre_defaut_liste()) or "Toute la copropriété",
-        **{cle_batiment(b.id): libelle_batiment(b) for b in batiments},
+        **{cle_batiment(b.id): libelle_batiment(b, LANGUE_PAR_DEFAUT) for b in batiments},
     }
 
 

@@ -22,6 +22,7 @@ from sqlmodel import Session, func, select
 
 from app.utils.constats import AVERTISSEMENT, INCONNU, INFORMATION, Constat, constat
 from app.utils.designation_lot import est_annexe
+from app.utils.langue import LANGUE_PAR_DEFAUT
 
 
 @dataclass
@@ -165,7 +166,9 @@ def relever(session: Session) -> Releve:
             for cle in session.exec(select(CleDeCharges).order_by(CleDeCharges.ordre)).all()
         ],
         batiments_sans_lettre=[
-            libelle_batiment(b)
+            #  En français : le constat qui les nomme est une phrase française, que rien
+            #  ne traduit encore (#3495).
+            libelle_batiment(b, LANGUE_PAR_DEFAUT)
             for b in session.exec(select(Batiment).order_by(Batiment.id)).all()
             if not (b.lettre_rcp or "").strip()
         ],

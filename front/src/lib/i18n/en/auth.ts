@@ -28,7 +28,6 @@ export const AUTH: Record<string, string> = {
 		'You must accept the privacy policy to continue.',
 	'Erreur lors de la création du compte': 'Error while creating the account',
 	'Demande envoyée !': 'Request sent!',
-	'Un e-mail de vérification vous a été envoyé à': 'A verification email has been sent to',
 	"Cliquez sur le lien dans l'e-mail pour confirmer votre adresse (valable 24h).":
 		'Click the link in the email to confirm your address (valid for 24 hours).',
 	'Après vérification, votre compte sera soumis à validation par le conseil syndical.':
@@ -68,7 +67,6 @@ export const AUTH: Record<string, string> = {
 	'politique de confidentialité': 'privacy policy',
 	'Création…': 'Creating…',
 	'Créer mon compte': 'Create my account',
-	'Déjà un compte ?': 'Already have an account?',
 	'Mot de passe oublié': 'Forgotten password',
 	'Si un compte est associé à cet e-mail, un lien de réinitialisation vous a été envoyé.':
 		'If an account is linked to this email, a reset link has been sent to you.',
@@ -142,4 +140,7 @@ export const AUTH: Record<string, string> = {
 		'If an unverified account exists for this address, a new link has been sent to you.',
 	'Votre e-mail': 'Your email',
 	Renvoyer: 'Resend',
+	'Un e-mail de vérification vous a été envoyé à {email}.':
+		'A verification email has been sent to {email}.',
+	'Déjà un compte ? {connexion}': 'Already have an account? {connexion}',
 };

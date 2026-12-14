@@ -49,6 +49,7 @@ from app.utils import horloge
 from app.utils.affaire_absorbee import ouverture_effective, pas_absorbee
 from app.utils.carnet_entretien import contribue_au_carnet
 from app.utils.categories_ticket import libelle_categorie
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.jours_ouvres import au_demi_jour
 from app.utils.prestataires_affaire import par_affaire
 from app.utils.synthese_affaire import metriques as m
@@ -234,7 +235,9 @@ def par_exercice(mesures: list[Mesure]) -> list[tuple[Exercice, list[Mesure]]]:
     return sorted(groupes.items(), key=lambda g: g[0].annee, reverse=True)
 
 
-def bilan_carnet(session: Session, annee: Optional[int] = None) -> dict:
+def bilan_carnet(
+    session: Session, annee: Optional[int] = None, langue: str = LANGUE_PAR_DEFAUT
+) -> dict:
     """La vue annuelle du carnet (#1645) : un exercice, ses moyennes par catégorie.
 
     `annee` est l'année où commence l'exercice ; absente, l'exercice EN COURS.
@@ -253,7 +256,7 @@ def bilan_carnet(session: Session, annee: Optional[int] = None) -> dict:
     lignes = [
         {
             "categorie": c,
-            "categorie_libelle": libelle_categorie(c),
+            "categorie_libelle": libelle_categorie(c, langue),
             **resumer(ms),
             "prestataires": plus_lents(session, ms),
         }

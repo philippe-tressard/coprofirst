@@ -31,6 +31,7 @@
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
 	import Modale from '#lib/components/Modale.svelte';
 	import Pastille from '#lib/components/Pastille.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -238,8 +239,10 @@
 				{typeLot === 'parking'
 					? $t('Ce bail concerne un parking.')
 					: $t('Ce bail concerne un cave.')}
-				<strong>{$t('TC uniquement')}</strong>
-				{$t(': les Vigik ne sont pas autorisés.')}
+				<PhraseBalisee
+					phrase={$t('{tc} : les Vigik ne sont pas autorisés.')}
+					gras={{ tc: $t('TC uniquement') }}
+				/>
 			</EncartAvertissement>
 		{:else if accesListe.length === 0}
 			<p class="text-muted-base">{$t('Aucun Vigik ni télécommande rattaché à ce lot.')}</p>

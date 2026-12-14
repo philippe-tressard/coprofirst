@@ -42,6 +42,7 @@
 	import { toast } from './Toast.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { dialoguesSynthese } from '#lib/synthese-dialogues.ts';
 
 	export let synthese: SyntheseAffaire;
@@ -224,9 +225,12 @@
 					'Brouillon visible du conseil syndical seulement.',
 				)}
 			{:else}
-				<strong>{$t('Brouillon')}</strong>{$t(
-					', visible du conseil syndical seulement : à relire, puis valider.',
-				)}
+				<PhraseBalisee
+					phrase={$t(
+						'{brouillon}, visible du conseil syndical seulement : à relire, puis valider.',
+					)}
+					gras={{ brouillon: $t('Brouillon') }}
+				/>
 			{/if}
 		</EncartAvertissement>
 	{/if}
