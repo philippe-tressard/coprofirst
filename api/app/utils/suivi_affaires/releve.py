@@ -271,7 +271,9 @@ def lire_affaire(
         relances=[horloge.jour_civil(r) for r in (relances or [])],
         resume=(ticket.resume_ia or "").strip() or None,
         perimetre_cible=codes,
-        perimetre="" if est_perimetre_par_defaut(codes) else perimetre_label(codes),
+        perimetre=""
+        if est_perimetre_par_defaut(codes)
+        else perimetre_label(codes, LANGUE_PAR_DEFAUT),
         batiments=sorted(batiments_cibles(codes)),
         etat_visite=etat_visite(ticket, jour) if avec_visite else None,
         a_evolue=a_evolue,
@@ -296,7 +298,7 @@ def libelles_batiments(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> dic
     return {
         #  Le libellé du périmètre racine, tel que l'arbre le nomme ; un arbre
         #  vide (installation neuve) ne laisse pas la barre sans nom.
-        CLE_RACINE: perimetre_label(perimetre_defaut_liste())
+        CLE_RACINE: perimetre_label(perimetre_defaut_liste(), langue)
         or texte("Toute la copropriété", langue),
         **{cle_batiment(b.id): libelle_batiment(b, langue) for b in batiments},
     }

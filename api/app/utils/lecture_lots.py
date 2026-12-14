@@ -96,7 +96,7 @@ def designations(
             return None
         return PerimetreDuLot(
             code=noeud.code,
-            libelle=perimetre_label_un(noeud.code),
+            libelle=perimetre_label_un(noeud.code, langue),
             relation=relation,
             derive=derive,
         )
@@ -138,7 +138,7 @@ def designations(
                 cle,
                 cle=cle.code,
                 numerateur=part.numerateur,
-                perimetre=perimetre_label_un(par_id[cle.perimetre_id].code)
+                perimetre=perimetre_label_un(par_id[cle.perimetre_id].code, langue)
                 if cle.perimetre_id in par_id
                 else None,
                 nb_lots=totaux.get(cle.id, (0, 0))[0],

@@ -408,7 +408,7 @@ def test_la_racine_sans_arbre_se_dit_dans_la_langue(moteur, monkeypatch, langue,
     se traduit. Le libellé de l'arbre, lui, est une donnée que l'administration écrit."""
     from app.utils.suivi_affaires import releve as module
 
-    monkeypatch.setattr(module, "perimetre_label", lambda _codes: "")
+    monkeypatch.setattr(module, "perimetre_label", lambda _codes, _langue: "")
     affaire_ouverte(moteur, "Interphone muet", jours=3)
     http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical, langue=langue)
     lu = http.get("/suivi-affaires").json()

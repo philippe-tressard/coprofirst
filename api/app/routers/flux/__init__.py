@@ -182,7 +182,7 @@ def get_flux(
         if codes := item.meta.get("perimetre_codes"):
             item.me_concerne = concerne(user, codes)
             #  Le badge 🔹 de la ligne, servi (#2633) : le front ne nomme plus le lieu.
-            item.meta["perimetre_libelle"] = perimetre_badge(codes)
+            item.meta["perimetre_libelle"] = perimetre_badge(codes, ctx.langue)
 
     if bornes is not None:
         items = periode.ranger(items, *bornes)
