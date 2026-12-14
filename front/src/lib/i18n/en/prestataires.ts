@@ -175,8 +175,8 @@ export const PRESTATAIRES: Record<string, string> = {
 	'conseil syndical': "co-owners' council",
 	"Aucune affaire close où ce prestataire était l'intervenant désigné.":
 		'No closed case in which this contractor was the one assigned.',
-	'Étape « Chez le prestataire » :': '“With the contractor” stage:',
-	'en moyenne (jours ouvrés), {sur}.': 'on average (working days), {sur}.',
+	'Étape « Chez le prestataire » : {duree} en moyenne (jours ouvrés), {sur}.':
+		'“With the contractor” stage: {duree} on average (working days), {sur}.',
 	"Aucune n'est passée par l'étape « Chez le prestataire ».":
 		'None went through the “With the contractor” stage.',
 	'Moyennes des affaires du prestataire': 'Averages of the contractor’s cases',

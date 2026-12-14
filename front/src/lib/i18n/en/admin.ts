@@ -4,7 +4,6 @@
  * Contrôle : `npm run lint:catalogue`.
  */
 export const ADMIN: Record<string, string> = {
-	', eux, vivent dans': ', for their part, live in',
 	', le {date}': ', on {date}',
 	'Accès fixes': 'Fixed access',
 	Actualiser: 'Refresh',
@@ -80,13 +79,13 @@ export const ADMIN: Record<string, string> = {
 	'Cité par des contenus publiés': 'Referred to by published content',
 	'Closes en': 'Closed in',
 	'Clés de charges': 'Keys for service charges',
-	'Colonnes attendues :': 'Expected columns:',
+	'Colonnes attendues : {colonnes}': 'Expected columns: {colonnes}',
 	Compagnie: 'Company',
 	'Compte trouvé': 'Account found',
 	'Confiance haute': 'High confidence',
 	'Conservation des affaires': 'Case retention',
-	'Constat seul : rien n’est archivé ni retiré tant que « {tache} » n’est pas activée dans':
-		'Report only: nothing is archived or removed until “{tache}” is enabled in',
+	'Constat seul : rien n’est archivé ni retiré tant que « {tache} » n’est pas activée dans {services}.':
+		'Report only: nothing is archived or removed until “{tache}” is enabled in {services}.',
 	Constats: 'Findings',
 	contrat: 'contract',
 	Contrôles: 'Checks',
@@ -110,7 +109,7 @@ export const ADMIN: Record<string, string> = {
 	'Créé dans la fiche de la copropriété avec les caractéristiques de « {libelle} » (étages, appartements…), sans aucun lot. Ses résidents liront ce qui cible la copie.':
 		'Created in the co-owned building’s record with the features of “{libelle}” (floors, flats…), without any unit. Its residents will read what targets the copy.',
 	'Dernier export illisible : {erreur}': 'Last export unreadable: {erreur}',
-	'Dernier export :': 'Last export:',
+	'Dernier export : {archive}': 'Last export: {archive}',
 	'Descendre d’un niveau, sous le périmètre au-dessus': 'Move down a level, under the scope above',
 	Desserte: 'Access route',
 	Direct: 'Direct',
@@ -139,7 +138,6 @@ export const ADMIN: Record<string, string> = {
 	'Espace privatif': 'Private space',
 	'et il échoue sans rien dire. Ce relevé est là pour le voir.':
 		'and it fails silently. This report is here to show it.',
-	'et notifiera': 'and will notify',
 	'Export lancé : {archive}. Il s’écrit en arrière-plan.':
 		'Export started: {archive}. It is being written in the background.',
 	'Export vérifié': 'Verified export',
@@ -157,8 +155,6 @@ export const ADMIN: Record<string, string> = {
 	'Ignorer cette ligne ?': 'Ignore this row?',
 	Ignorés: 'Ignored',
 	'Il manque {ecart} sur {denominateur}': '{ecart} missing out of {denominateur}',
-	'Il ne pourra plus être modifié : c’est lui qui sera enregistré dans les contenus.':
-		'It cannot be changed afterwards: it is what will be stored in the content.',
 	'Import : {importes} ajoutés, {doublons} doublons, {ignores} ignorés':
 		'Import: {importes} added, {doublons} duplicates, {ignores} ignored',
 	'Import ignoré': 'Import ignored',
@@ -177,7 +173,7 @@ export const ADMIN: Record<string, string> = {
 	'Impossible d’afficher l’arborescence': 'Unable to display the tree',
 	'Impossible d’analyser les affaires': 'Unable to analyse the cases',
 	'Indices du fichier': 'Clues from the file',
-	'Indices du fichier :': 'Clues from the file:',
+	'Indices du fichier : {proprietaire}': 'Clues from the file: {proprietaire}',
 	Interlocuteur: 'Contact person',
 	'Jamais vérifiée depuis cet écran.': 'Never checked from this screen.',
 	"l'AFUL, une voie communale. Ce qui couvre « toute la copropriété » ne le couvre alors pas : un contrat d'entretien de la résidence n'apparaîtra pas dans son filtre. Sans effet sur qui le voit.":
@@ -200,11 +196,14 @@ export const ADMIN: Record<string, string> = {
 	'La somme tombe juste': 'The total adds up',
 	'la télécommande': 'the remote control',
 	'La vérification n’a pas pu s’exécuter : {erreur}': 'The check could not run: {erreur}',
-	'Laissé vide, il vaudra': 'If left empty, it will be',
+	'Laissé vide, il vaudra {code}. Il ne pourra plus être modifié : c’est lui qui sera enregistré dans les contenus.':
+		'If left empty, it will be {code}. It cannot be changed afterwards: it is what will be stored in the content.',
 	'Lancement…': 'Starting…',
 	'Lancer la lecture': 'Start reading',
 	'le badge Vigik': 'the Vigik access fob',
-	'Le cabinet et son mandat se modifient dans': 'The firm and its mandate are edited in',
+	'Le cabinet et son mandat se modifient dans {lien}.':
+		'The firm and its mandate are edited in {lien}.',
+	'Ses {membres}, eux, vivent dans {annuaire}': 'Its {membres}, for their part, live in {annuaire}',
 	'Le fichier cite : {lettres}.': 'The file cites: {lettres}.',
 	'le libellé, le code, la description': 'the label, the code, the description',
 	'Le numéro de dossier de la copropriété chez son syndic. Il préfixe les sujets des courriels qui lui sont envoyés.':

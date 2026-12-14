@@ -16,6 +16,7 @@
 -->
 <script lang="ts">
 	import BadgeEtatService from '#lib/components/BadgeEtatService.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
 	/** Le service est-il activé — la clé d'activation lue par l'onglet. */
@@ -30,8 +31,10 @@
 		{:else}
 			{$t('Ce service est coupé : ses réglages restent enregistrés et peuvent se tester.')}
 		{/if}
-		{$t('Il s’active et se coupe dans')}
-		<a href="/admin?onglet=services">{$t('Services')}</a>.
+		<PhraseBalisee
+			phrase={$t('Il s’active et se coupe dans {services}.')}
+			liens={{ services: { href: '/admin?onglet=services', texte: $t('Services') } }}
+		/>
 		<slot />
 	</p>
 </div>

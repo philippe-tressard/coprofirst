@@ -18,6 +18,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict
 from sqlmodel import Session, select
 
+from app.auth.appartenance import appareil_du_compte
 from app.auth.deps import get_current_user
 from app.auth.jetons_appareil import renouveler
 from app.auth.jetons_montre import emettre, suivre_le_compte
@@ -56,18 +57,6 @@ class MontreEmise(MontreLue):
     jeton: str
 
 
-def _ma_montre(session: Session, montre_id: int, user: Utilisateur) -> JetonMontre:
-    """La montre `montre_id` de `user` ; celle d'un autre compte rend 404."""
-    return present_ou_404(
-        session.exec(
-            select(JetonMontre).where(
-                JetonMontre.id == montre_id, JetonMontre.utilisateur_id == user.id
-            )
-        ).first(),
-        "Montre introuvable",
-    )
-
-
 def _emise(jeton: JetonMontre, brut: str) -> MontreEmise:
     return MontreEmise(
         **MontreLue.model_validate(jeton, from_attributes=True).model_dump(), jeton=brut
@@ -101,7 +90,9 @@ def renouveler_montre(
     user: Utilisateur = Depends(get_current_user),
 ):
     """Remplace le jeton d'une montre de la personne et repousse son échéance."""
-    jeton = _ma_montre(session, montre_id, user)
+    jeton = present_ou_404(
+        appareil_du_compte(session, JetonMontre, montre_id, user), "Montre introuvable"
+    )
     suivre_le_compte(jeton, user)
     brut = renouveler(session, "montre", jeton, horloge.maintenant())
     session.commit()
@@ -133,7 +124,11 @@ def retirer_montre(
     user: Utilisateur = Depends(get_current_user),
 ):
     """Retire une montre de la personne : son jeton cesse aussitôt de servir."""
-    session.delete(_ma_montre(session, montre_id, user))
+    session.delete(
+        present_ou_404(
+            appareil_du_compte(session, JetonMontre, montre_id, user), "Montre introuvable"
+        )
+    )
     session.commit()
     journaliser_securite(
         "montre_retiree", acteur_id=user.id, cible_id=user.id, detail=f"montre {montre_id}"

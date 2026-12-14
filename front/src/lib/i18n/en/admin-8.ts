@@ -153,8 +153,8 @@ export const ADMIN_8: Record<string, string> = {
 	'Statut actuel': 'Current status',
 	'Bâtiment actuel': 'Current block',
 	'Changement souhaité': 'Requested change',
-	'Type :': 'Type:',
-	'Bât. :': 'Block:',
+	'Type : {statut}': 'Type: {statut}',
+	'Bât. : {batiment}': 'Block: {batiment}',
 	'donnees@example.com': 'data@example.com',
 	'admin@example.com': 'admin@example.com',
 };

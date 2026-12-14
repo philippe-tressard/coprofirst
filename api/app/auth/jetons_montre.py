@@ -34,7 +34,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlmodel import Session, delete, select
+from sqlmodel import Session, select
 
 from app.auth.empreinte_jeton import empreinte
 from app.auth.jetons_appareil import echeance, nouveau_brut
@@ -80,9 +80,3 @@ def emettre(
 def suivre_le_compte(jeton: JetonMontre, user: Utilisateur) -> None:
     """Au renouvellement par le téléphone CONNECTÉ, le jeton reprend l'empreinte du compte."""
     jeton.empreinte_compte = empreinte_du_compte(user.hashed_password, user.generation_sessions)
-
-
-def retirer_montres(session: Session, user_id: int) -> int:
-    """Retire TOUTES les montres du compte. Ne valide pas la transaction."""
-    resultat = session.exec(delete(JetonMontre).where(JetonMontre.utilisateur_id == user_id))
-    return resultat.rowcount or 0

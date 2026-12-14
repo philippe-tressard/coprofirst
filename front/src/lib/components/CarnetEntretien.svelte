@@ -28,6 +28,7 @@
 	import { onMount } from 'svelte';
 	import CarteListe from '#lib/components/CarteListe.svelte';
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { carnet as carnetApi, type Carnet, type EntreeCarnet } from '#lib/api/index.ts';
 	import FiltrePerimetre from './FiltrePerimetre.svelte';
 	import ChoixPastilles from './ChoixPastilles.svelte';
@@ -173,10 +174,10 @@
 		      rien d'autre ne dit. La date de prochaine visite existe en base depuis
 		      toujours ; aucun écran ne la comparait à aujourd'hui. -->
 		<EncartAvertissement role="status">
-			⚠️ <strong>
-				{$tn('{n} visite attendue', '{n} visites attendues', enRetard)}
-			</strong>
-			{$t("dont l'échéance est dépassée :")}
+			⚠️ <PhraseBalisee
+				phrase={$t("{visites} dont l'échéance est dépassée :")}
+				gras={{ visites: $tn('{n} visite attendue', '{n} visites attendues', enRetard) }}
+			/>
 			<ul class="concernees">
 				{#each enAlerte as entree (entree.origine + entree.lien + entree.date)}
 					<li>

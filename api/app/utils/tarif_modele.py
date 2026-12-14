@@ -45,6 +45,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Optional
 
+from fastapi.concurrency import run_in_threadpool
 from sqlmodel import Session
 
 from app.utils.description_format import FORMAT_INATTENDU, ReponseIllisible, lire_objet
@@ -165,14 +166,11 @@ async def chercher_et_enregistrer(
     """
     #  Import différé : `llm` lit `llm_usages`, qui lit la CONSIGNE ici — le
     #  geste de `reponse_courriel`.
-    from app.models.core import ConfigSite
     from app.utils import tarif_sources
-    from app.utils.llm import ErreurLLM, config_llm, demander
-    from app.utils.llm_usages import USAGES
+    from app.utils.llm import ErreurLLM, demander
 
-    if usage not in USAGES:
-        raise ErreurLLM(f"Usage inconnu : « {usage} ».")
-    cible = config_llm(session, usage)
+    #  La base hors de la boucle (#3481) : seules la grille et l'assistant s'y attendent.
+    cible, consigne = await run_in_threadpool(_reglages_du_tarif, session, usage)
     modele = cible.modele
     if not modele:
         raise ErreurLLM(
@@ -188,13 +186,29 @@ async def chercher_et_enregistrer(
     try:
         grille = await tarif_sources.lire_grille(url)
     except tarif_sources.SourceIndisponible as exc:
-        raise ErreurLLM(f"Grille de {cible.fournisseur.libelle} indisponible : {exc}") from exc
+        #  Une phrase entière par raison, que le catalogue des refus traduit (#3491) ;
+        #  une raison sans phrase remonte telle quelle plutôt qu'un motif faux.
+        nom = cible.fournisseur.libelle
+        if exc.raison == exc.EN_DEMO:
+            raise ErreurLLM(f"Grille de {nom} indisponible en démonstration.") from exc
+        if exc.raison == exc.INJOIGNABLE:
+            raise ErreurLLM(
+                f"Grille de {nom} indisponible : « {exc.url} » n'a pas pu être lue."
+            ) from exc
+        if exc.raison == exc.STATUT:
+            raise ErreurLLM(
+                f"Grille de {nom} indisponible : « {exc.url} » a répondu {exc.code_http}."
+            ) from exc
+        if exc.raison == exc.SANS_GRILLE:
+            raise ErreurLLM(
+                f"Grille de {nom} indisponible : ce fournisseur ne publie pas de grille lisible."
+            ) from exc
+        raise
 
-    cfg = config_llm(session, USAGE_TARIF_MODELE)
     reponse = await demander(
         session,
         usage=USAGE_TARIF_MODELE,
-        consigne=cfg.prompt.rstrip() + "\n\n" + FORMAT_REPONSE,
+        consigne=consigne,
         message=construire_message(cible.fournisseur.libelle, modele, grille),
         demandeur=demandeur,
     )
@@ -209,8 +223,28 @@ async def chercher_et_enregistrer(
             "saisissez-le à la main."
         )
 
-    #  🔴 L'enregistrement : seulement les prix TROUVÉS. Un prix absent de la
-    #  grille laisse celui que l'administrateur avait saisi.
+    await run_in_threadpool(_enregistrer_prix, session, usage, tarif)
+    return tarif, remarque(tarif, url)
+
+
+def _reglages_du_tarif(session: Session, usage: str):
+    """`(réglages de l'usage cherché, consigne de l'usage « Tarif »)` ; `ErreurLLM` pour
+    un usage inconnu."""
+    from app.utils.llm import ErreurLLM, config_llm
+    from app.utils.llm_usages import USAGES
+
+    if usage not in USAGES:
+        raise ErreurLLM(f"Usage inconnu : « {usage} ».")
+    cfg = config_llm(session, USAGE_TARIF_MODELE)
+    return config_llm(session, usage), cfg.prompt.rstrip() + "\n\n" + FORMAT_REPONSE
+
+
+def _enregistrer_prix(session: Session, usage: str, tarif: Tarif) -> None:
+    """🔴 Seulement les prix TROUVÉS : un prix absent de la grille laisse celui que
+    l'administrateur avait saisi."""
+    from app.models.core import ConfigSite
+    from app.utils.llm_usages import USAGES
+
     u = USAGES[usage]
     for champ, valeur in tarif.prix().items():
         if valeur is None:
@@ -220,7 +254,6 @@ async def chercher_et_enregistrer(
         ligne.valeur = valeur
         session.add(ligne)
     session.commit()
-    return tarif, remarque(tarif, url)
 
 
 __all__ = [
