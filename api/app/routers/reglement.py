@@ -13,6 +13,11 @@ relit l'historique et publie une réponse relue dans la FAQ.
 | publier dans la FAQ | le conseil et l'admin |
 | supprimer une question | son AUTEUR et l'admin (11/10/2026) — `peut_editer` |
 | joindre ou retirer les fichiers du règlement, saisir leur provenance | l'admin |
+| déclarer les noms protégés | l'admin |
+
+Une citation ne montre un nom protégé qu'à l'administrateur : ce qu'un avis recopie du
+texte réservé passe, à chaque lecture, par la réserve du document
+(`utils/visibility/noms_proteges`).
 
 Les fichiers se déposent par les routes des DOCUMENTS (catégorie
 `texte_reglement`, réservée à l'admin par `visibility.CATEGORIES_ADMIN_SEUL`) :
@@ -29,7 +34,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
@@ -52,12 +57,26 @@ from app.models.core import Utilisateur
 from app.models.reglement import QuestionReglement
 from app.models.roles import RoleUtilisateur
 from app.routers.faq import FaqItemCreate, creer_entree
+from app.utils.langue import langue_de_la_requete
 from app.utils.limiter import LIMITE_APPEL_FACTURE, limiter
 from app.utils.lecture import lire_objet
+from app.utils.messages_api import texte
 from app.utils.noms import nom_affiche
 from app.utils.question_reglement.documents import lien_reglement
-from app.utils.question_reglement.extraits import renvois_sans_extrait, sans_renvois
+from app.utils.question_reglement.extraits import (
+    CHAMPS_DU_TEXTE,
+    renvois_sans_extrait,
+    sans_renvois,
+)
 from app.utils.question_reglement.format import MAX_CARACTERES_QUESTION, VERDICTS, ton_verdict
+from app.utils.question_reglement.noms_declares import (
+    MAX_CARACTERES as MAX_CARACTERES_NOM,
+)
+from app.utils.question_reglement.noms_declares import (
+    MAX_NOMS,
+    enregistrer_noms_proteges,
+    lire_noms_proteges,
+)
 from app.utils.question_reglement.production import disponible, repondre
 from app.utils.question_reglement.provenance import (
     MAX_CARACTERES as MAX_CARACTERES_PROVENANCE,
@@ -66,10 +85,12 @@ from app.utils.question_reglement.provenance import enregistrer_provenance, lire
 from app.utils.question_reglement.texte import (
     CODE_CATEGORIE_AG,
     categorie,
+    categorie_de_la_source,
     texte_disponible,
     texte_en_vigueur,
 )
 from app.utils.recuperer import ou_404
+from app.utils.visibility import JETON_NOM_MASQUE, MasqueNoms, reserve_lue_par
 
 router = APIRouter(prefix="/reglement", tags=["reglement"])
 
@@ -92,10 +113,16 @@ class EtatReglement(BaseModel):
     categorie_ag_id: Optional[int] = None
     #: Pour l'administration seule : d'où vient le texte (« la numérisation du RCP… »).
     provenance: Optional[str] = None
+    #: Pour l'administration seule : les noms qu'une citation ne montre qu'à elle.
+    noms_proteges: Optional[list[str]] = None
 
 
 class ProvenanceUpdate(BaseModel):
     provenance: str = Field(min_length=1, max_length=MAX_CARACTERES_PROVENANCE)
+
+
+class NomsProtegesUpdate(BaseModel):
+    noms: list[Annotated[str, Field(max_length=MAX_CARACTERES_NOM)]] = Field(max_length=MAX_NOMS)
 
 
 class AccesReglement(BaseModel):
@@ -185,12 +212,21 @@ def _noms(session: Session, ids: set[Optional[int]]) -> dict[int, str]:
     return {u.id: nom_affiche(u.prenom, u.nom) for u in gens}
 
 
+def _extrait_lu(user: Utilisateur, extrait: dict, masque: MasqueNoms) -> ExtraitRead:
+    """L'extrait tel que CE lecteur le lit : ce qu'il recopie du texte réservé passe par
+    la réserve de sa catégorie — à la lecture, donc les avis déjà rendus aussi."""
+    recopie = {champ: extrait.get(champ) for champ in CHAMPS_DU_TEXTE}
+    code = categorie_de_la_source(extrait.get("source"))
+    return ExtraitRead(**(extrait | reserve_lue_par(user, code, recopie, masque)))
+
+
 def _lire_questions(
-    session: Session, lignes: list[QuestionReglement], user: Utilisateur
+    session: Session, lignes: list[QuestionReglement], user: Utilisateur, langue: str
 ) -> list[QuestionReglementRead]:
     en_vigueur = texte_en_vigueur(session)
     actuelle = lire_provenance(session)
     noms = _noms(session, {q.auteur_id for q in lignes})
+    masque = MasqueNoms(lire_noms_proteges(session), texte(JETON_NOM_MASQUE, langue))
     #  Le modèle regarde qui paie l'appel, pas qui lit l'avis.
     exploitation = est_moderateur(user)
     return [
@@ -198,7 +234,7 @@ def _lire_questions(
             QuestionReglementRead,
             q,
             verdict_libelle=VERDICTS.get(q.verdict, q.verdict),
-            extraits=[ExtraitRead(**e) for e in json.loads(q.extraits_json or "[]")],
+            extraits=[_extrait_lu(user, e, masque) for e in json.loads(q.extraits_json or "[]")],
             texte_en_vigueur=bool(en_vigueur and en_vigueur.id == q.texte_id),
             provenance=q.provenance or actuelle,
             auteur_nom=noms.get(q.auteur_id),
@@ -237,6 +273,7 @@ def etat(
         categorie_id=cat.id if cat else None,
         categorie_ag_id=cat_ag.id if cat_ag else None,
         provenance=lire_provenance(session) if admin else None,
+        noms_proteges=lire_noms_proteges(session) if admin else None,
     )
 
 
@@ -252,8 +289,21 @@ def modifier_provenance(
     return etat(session, user)
 
 
+@router.put("/noms-proteges", response_model=EtatReglement)
+def modifier_noms_proteges(
+    body: NomsProtegesUpdate,
+    session: Session = Depends(get_session),
+    user: Utilisateur = Depends(require_admin),
+):
+    """Les noms qu'une citation ne montre qu'à l'administration — elle les déclare avec
+    les fichiers qu'elle joint. Rend l'état de l'onglet relu."""
+    enregistrer_noms_proteges(session, body.noms)
+    return etat(session, user)
+
+
 @router.get("/questions", response_model=list[QuestionReglementRead])
 def lister_questions(
+    request: Request,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_questions_reglement),
 ):
@@ -270,7 +320,7 @@ def lister_questions(
     #  La liste FILTRE par le prédicat du lecteur, jamais par sa copie en SQL
     #  (`test_regles_acces_centralisees.py`) : la table est courte.
     lignes = [q for q in lignes if question_reglement_visible(q, user, session)]
-    return _lire_questions(session, list(lignes), user)
+    return _lire_questions(session, list(lignes), user, langue_de_la_requete(request))
 
 
 # ── Gestes ─────────────────────────────────────────────────────────────────
@@ -294,11 +344,13 @@ async def poser_question(
     (par heure et par personne, par mois) valent pour tous, conseil compris."""
     ligne = await repondre(session, body.question, user.id)
     #  La relecture hors de la boucle (#3481) : la ligne commitée s'y relirait.
-    return (await run_in_threadpool(_lire_questions, session, [ligne], user))[0]
+    langue = langue_de_la_requete(request)
+    return (await run_in_threadpool(_lire_questions, session, [ligne], user, langue))[0]
 
 
 @router.post("/questions/{question_id}/faq", response_model=QuestionReglementRead)
 def publier_dans_la_faq(
+    request: Request,
     question_id: int,
     body: FaqItemCreate,
     session: Session = Depends(get_session),
@@ -316,7 +368,7 @@ def publier_dans_la_faq(
     session.add(q)
     session.commit()
     session.refresh(q)
-    return _lire_questions(session, [q], user)[0]
+    return _lire_questions(session, [q], user, langue_de_la_requete(request))[0]
 
 
 @router.delete("/questions/{question_id}", status_code=204)
