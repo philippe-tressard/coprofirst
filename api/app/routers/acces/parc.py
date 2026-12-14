@@ -89,6 +89,10 @@ def type_acces_demande(type_cle: str) -> TypeAcces:
     `TypeAcces`, pas une chaîne à valider. C'est la même forme que les
     dépendances d'autorisation de `auth/deps` — le contrôle est dans la
     signature, donc il ne peut pas être oublié dans le corps.
+
+    🔴 Elle se déclare APRÈS la réservation : FastAPI résout les dépendances dans
+    l'ordre de la signature, et son 422 répondait à un compte sans droit avant le
+    403 (#3556, 🔒 `tests/test_externes_routes_reservees.py`).
     """
     type_acces = TYPES_ACCES.get(type_cle)
     if type_acces is None:
@@ -214,9 +218,9 @@ def _ticket_par_numero(session: Session, numero: Optional[str]):
 @router.post("/admin/{type_cle}", response_model=AccesAdminOut, status_code=201)
 def creer_acces_admin(
     body: AccesAdminBody,
+    user: Utilisateur = Depends(require_cs_or_admin),
     type_acces: TypeAcces = Depends(type_acces_demande),
     session: Session = Depends(get_session),
-    user: Utilisateur = Depends(require_cs_or_admin),
 ):
     """Le conseil syndical enregistre un accès POUR un copropriétaire.
 
@@ -271,9 +275,9 @@ def creer_acces_admin(
 def modifier_acces_admin(
     objet_id: int,
     body: AccesAdminBody,
+    user: Utilisateur = Depends(require_cs_or_admin),
     type_acces: TypeAcces = Depends(type_acces_demande),
     session: Session = Depends(get_session),
-    user: Utilisateur = Depends(require_cs_or_admin),
 ):
     """Corriger un accès — tous ses champs, code compris (arbitré le 14/09/2026).
 
@@ -317,9 +321,9 @@ def modifier_acces_admin(
 @router.delete("/admin/{type_cle}/{objet_id}", status_code=204)
 def supprimer_acces_admin(
     objet_id: int,
+    user: Utilisateur = Depends(require_admin),
     type_acces: TypeAcces = Depends(type_acces_demande),
     session: Session = Depends(get_session),
-    user: Utilisateur = Depends(require_admin),
 ):
     """🔒 Suppression DÉFINITIVE — administrateur seulement (arbitré le 14/09/2026).
 
@@ -441,9 +445,9 @@ def _csv_du_parc(session: Session, type_acces: TypeAcces) -> str:
 
 @router.get("/admin/{type_cle}/export.csv", response_class=StreamingResponse, responses=REPONSE_CSV)
 def exporter_parc(
+    _: Utilisateur = Depends(require_cs_or_admin),
     type_acces: TypeAcces = Depends(type_acces_demande),
     session: Session = Depends(get_session),
-    _: Utilisateur = Depends(require_cs_or_admin),
 ):
     """Le parc d'UN type, en CSV — une ligne par accès.
 
