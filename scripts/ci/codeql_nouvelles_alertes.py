@@ -175,9 +175,12 @@ def juger(chemin_pr: str, chemin_ref: str) -> int:
             f"(règle, fichier) jugée(s) par compte, faute d'empreinte : une ligne réécrite "
             f"sous une alerte existante n'y est pas vue (#3574)."
         )
-    mode = "compte" if len(repli) == len({_cle(r) for r in (*pr, *reference)}) else (
-        "empreinte, compte en repli" if repli else "empreinte"
-    )
+    if not repli:
+        mode = "empreinte"
+    elif len(repli) == len({_cle(r) for r in (*pr, *reference)}):
+        mode = "compte"
+    else:
+        mode = "empreinte, compte en repli"
     print(
         f"Comparaison par {mode} : "
         f"{sum(bool(r['empreinte']) for r in pr)}/{len(pr)} résultat(s) de la PR et "
