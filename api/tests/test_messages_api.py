@@ -30,7 +30,7 @@ from fastapi import HTTPException
 
 from app.utils import langue, messages_api
 from tests import aides_glossaire
-from tests.aides_messages_api import arguments_des_portes, details_leves
+from tests.aides_messages_api import arguments_des_portes, details_leves, relais_des_portes
 from tests.aides_sources_exceptions import SOURCES_DES_EXCEPTIONS
 from tests.aides_sources_refus import SOURCES_DES_MOTIFS
 from tests.aides_sources import modules_app
@@ -43,31 +43,36 @@ from tests.aides_sources import modules_app
 #: traduit quand même s'il le reconnaît au catalogue. Une entrée qui ne sert plus fait
 #: échouer le test ; le plafond ne fait que baisser (`standards/05` §2).
 DYNAMIQUES: dict[str, str] = {
-    "auth/appartenance.py:libelle": "libellé passé par l'appelant de exiger_cible_visible",
-    "auth/appartenance.py:refus": "motif calculé par la règle d'appartenance",
-    "auth/deps.py:motif": "motif passé à exiger_moderateur (ses littéraux sont lus)",
-    "registre/gardes.py:illisible": "message de la garde du registre",
-    "registre/gardes.py:trop_gros": "message de la garde du registre",
-    "routers/acces/parc.py:type_acces.libelle": "libellé d'un type d'accès, donnée",
-    "routers/admin/inscription.py:str(exc)": "erreur du registre",
-    "routers/admin/installations.py:str(exc)": "erreur du registre",
-    "routers/config.py:str(e)": "erreur du bridge WhatsApp",
-    "routers/courriels_affaires.py:str(exc).capitalize() + '.'": "erreur du transfert",
-    "routers/ecrans.py:raison": "motif de l'appairage d'un écran",
-    "routers/lots_etat_descriptif.py:str(exc)": "erreur de l'import de l'état descriptif",
-    "routers/reponses_communaute.py:libelle": "libellé passé par l'appelant",
-    "routers/textes_legaux.py:str(e)": "erreur des textes légaux",
-    "routers/tickets/relance.py:f'Ticket {tid}'": "nom d'une affaire, composé",
+    #  Le registre répond à une INSTALLATION — un programme (`inscription/client`), sans
+    #  langue de compte ni `Accept-Language` : la réponse est toujours française, et le
+    #  client la relaie dans `RegistreInjoignable` (#3514).
+    "registre/gardes.py:illisible": "refus du registre à une installation (`_REFUS`)",
+    "registre/gardes.py:trop_gros": "refus du registre à une installation (`_REFUS`)",
+    #  « Vigik », « Télécommande » : un `TypeAcces` passé à `ou_404` par attribut, que la
+    #  lecture ne suit pas ; traduit à l'exécution par `textes`, comme `libelle_type_acces`.
+    "routers/acces/parc.py:type_acces.libelle": "libellé d'un type d'accès, par attribut",
+    "routers/admin/inscription.py:str(exc)": (
+        "`RegistreInjoignable` : composé de ce que le registre distant a répondu (statut, son "
+        "`detail`, nom d'une erreur réseau) ou d'une erreur gardée — texte étranger"
+    ),
+    #  `en_attente`, `ralentir`, `inconnu` : des CODES de protocole (RFC 8628) que l'app TV
+    #  compare — jamais traduits (`test_refus_calcules_ailleurs_http.py`, #3514).
+    "routers/ecrans.py:raison": "code de l'appairage d'une TV, lu par l'app",
+    #  « Renseignez d'abord : » suivi d'une liste de longueur variable — titres des textes
+    #  légaux et libellés des champs (`textes_legaux.champs.CHAMPS`, aussi rendus dans la page
+    #  légale publique, où le français fait foi, #3303). L'écran les montre en français
+    #  (`OngletLegal.svelte`, `lang="fr"`, arbitré par #3301) : seule l'enveloppe se traduirait.
+    "routers/textes_legaux.py:str(e)": "`TexteIncomplet` : la liste de ce qui manque",
+    #  `Resultat.motif` : le message d'une `ErreurLLM` (au catalogue, `SOURCES_DES_EXCEPTIONS`),
+    #  ou « Réponse de l'assistant illisible : {exc} », son `exc` traduit (#3532) ; le repli
+    #  est au catalogue. Tout se traduit à l'exécution, mais la lecture ne suit ni l'attribut
+    #  ni le `str(exc)` que rend `production._rediger` (#3514) : la clé reste déclarée.
     "routers/tickets/synthese.py:resultat.motif or \"L'assistant n'a pas rendu de synthèse\"": (
         "motif rendu par l'assistant"
     ),
-    "utils/annuaire.py:message": "message de validation de l'annuaire",
-    "utils/fusion_affaires.py:FUSIONNER": "motif importé d'un autre module",
-    "utils/recuperer.py:detail": "detail passé aux portes (leurs littéraux sont lus)",
-    "utils/versement_transfert.py:f'{motif[0].upper()}{motif[1:]}.'": "motif capitalisé",
 }
 
-PLAFOND_DYNAMIQUES = 20
+PLAFOND_DYNAMIQUES = 7
 
 
 @pytest.fixture(scope="module")
@@ -80,6 +85,13 @@ def test_l_extraction_voit_les_refus(leves):
     natures = {d.nature for d in leves}
     assert {"phrase", "gabarit", "nom", "dynamique"} <= natures
     assert sum(d.nature == "phrase" for d in leves) > 250
+
+
+def test_le_relais_d_une_porte_se_voit():
+    """Le cas zéro : `premier_ou_404` lève son `detail`, `exiger_objet_autorise` passe son
+    `libelle` à `ou_404` ; un relais qui ne se verrait plus rendrait ces levées muettes."""
+    relais = {rel for rel, _ in relais_des_portes()}
+    assert {"utils/recuperer.py", "auth/deps.py", "auth/appartenance.py"} <= relais
 
 
 def test_chaque_phrase_levee_est_au_catalogue(leves):
@@ -108,8 +120,12 @@ def test_les_details_dynamiques_sont_declares_sous_plafond(leves):
     #  Une levée dont la règle est relue (`aides_sources_refus`) n'est plus une dette : ses
     #  phrases sont tenues par `test_refus_des_regles.py` (#3307) ; celle qui sert le message
     #  d'une exception relue (`aides_sources_exceptions`), par `test_refus_des_exceptions.py`.
+    #  Une porte qui relaie son paramètre ne calcule rien : ses appels sont lus (#3523).
     relues = set(SOURCES_DES_MOTIFS) | set(SOURCES_DES_EXCEPTIONS)
-    trouves = {d.cle for d in leves if d.nature == "dynamique"} - relues
+    relais = relais_des_portes()
+    trouves = {
+        d.cle for d in leves if d.nature == "dynamique" and (d.rel, d.ligne) not in relais
+    } - relues
     nouveaux = sorted(trouves - set(DYNAMIQUES))
     assert not nouveaux, (
         "`detail` calculé ailleurs : écrire la phrase (ou une f-string) au point de levée, "
@@ -177,6 +193,7 @@ GLOSSAIRE_HORS_NOTION: dict[str, str] = {
     "compris à titre commercial, à condition de publier ses modifications sous la même "
     "licence. Le présent document et les contenus publiés dans l'application restent la "
     "propriété de leurs auteurs.": "la locution « à titre », pas un titre (#3368)",
+    "Réponse du modèle sans objet JSON.": "un objet JSON, pas la mention « sans objet » (#3532)",
 }
 
 
