@@ -139,8 +139,10 @@ def _route_effective(request: Request) -> Any | None:
     """La route telle que FastAPI la sert : pour une route d'un routeur inclus, son contexte
     effectif (dépendances du routeur, surcharges de l'application), sinon la route.
 
-    Lecture d'un détail interne de FastAPI (0.165) : s'il change, la route seule — ou rien —,
-    et le 422 d'origine reste ; `test_externes_routes_reservees.py` le dirait au relèvement.
+    Lecture d'un détail interne de FastAPI (0.165). S'il change, la route seule : ses
+    dépendances propres, sans celles du routeur ni les surcharges — un refus moins précis
+    (401 pour 403 sous les tests), ou le 422 d'origine ; jamais la fonction de la route.
+    `test_externes_routes_reservees.py` le dit au relèvement de FastAPI.
     """
     contexte_ = (request.scope.get("fastapi") or {}).get("effective_route_context")
     if contexte_ is not None and hasattr(contexte_, "dependant"):
