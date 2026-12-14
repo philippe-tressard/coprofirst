@@ -7,7 +7,8 @@ existait (`libelle_etat(statut)` au lieu de `libelle_etat(statut, langue)`).
 
 Ce module relève ces appels sur l'AST — le nom appelé est RÉSOLU par les imports du module
 (`aides_sources._portee_des_noms`), pour qu'une fonction homonyme d'un autre module ne
-compte pas. `test_langue_explicite.py` les refuse au-delà de ce qui est déclaré.
+compte pas, et suivi jusqu'à sa définition quand un paquet le réexporte
+(`aides_sources.origine`, #3537). `test_langue_explicite.py` les refuse au-delà de ce qui est déclaré.
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ from tests.aides_sources import (
     _index,
     _portee_des_noms,
     modules_app,
+    origine,
 )
 
 
@@ -73,26 +75,33 @@ def _langue_passee(appel: ast.Call, position: int | None) -> bool:
     return position is not None and len(appel.args) > position
 
 
-def appels_a_langue() -> list[tuple[str, str, bool]]:
-    """Chaque appel d'une fonction « à langue » : (fichier, fonction, langue passée ?)."""
-    modules = modules_app(minimum=PLANCHER_APP)
+def appels_a_langue(modules=None) -> list[tuple[str, str, bool]]:
+    """Chaque appel d'une fonction « à langue » : (fichier, fonction, langue passée ?).
+
+    `modules` : des modules forgés, pour les témoins ; par défaut, tout `app/`."""
+    modules = modules_app(minimum=PLANCHER_APP) if modules is None else tuple(modules)
     a_langue = fonctions_a_langue(modules)
     index = {m.rel: m for m in modules}
+    portees = {m.rel: _portee_des_noms(m, index) for m in modules}
     appels: list[tuple[str, str, bool]] = []
     for module in modules:
-        portee = _portee_des_noms(module, index)
+        portee = portees[module.rel]
         for noeud in ast.walk(module.arbre):
             if not isinstance(noeud, ast.Call):
                 continue
             cible = _cible(noeud, portee)
+            #  Un nom réexporté par un paquet se compte comme l'appel direct (#3537).
+            if cible is not None and cible not in a_langue:
+                cible = origine(index, *cible, portees)
             if cible in a_langue:
                 appels.append((module.rel, cible[1], _langue_passee(noeud, a_langue[cible])))
     return appels
 
 
-def appels_sans_langue() -> Counter[str]:
+def appels_sans_langue(modules=None) -> Counter[str]:
     """`fichier:fonction` → nombre d'appels qui laissent la langue à son défaut."""
-    return Counter(f"{rel}:{nom}" for rel, nom, passee in appels_a_langue() if not passee)
+    appels = appels_a_langue(modules)
+    return Counter(f"{rel}:{nom}" for rel, nom, passee in appels if not passee)
 
 
 def _sous_classes(classe: type) -> set[str]:

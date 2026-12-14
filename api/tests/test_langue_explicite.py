@@ -50,6 +50,38 @@ def test_la_detection_voit_les_appels_a_langue():
     assert sum(passee for *_, passee in appels) >= 150, "aucun appel qui passe `langue` n'est vu"
 
 
+def _module(rel: str, source: str) -> Module:
+    return Module(pathlib.Path(rel), rel, source)
+
+
+def test_la_detection_suit_une_fonction_reexportee_par_un_paquet():
+    """Cas zéro (#3537) : `from app.utils.paquet import dire` — le nom vient du `__init__`
+    du paquet, qui le réexporte. L'appel qui oublie la langue est compté comme l'appel direct,
+    et sous la forme `paquet.dire(…)` aussi ; celui qui la passe ne l'est pas."""
+    modules = [
+        _module("utils/paquet/__init__.py", "from app.utils.paquet.libelles import dire\n"),
+        _module("utils/paquet/libelles.py", "def dire(x, langue='fr'):\n    return x\n"),
+        _module(
+            "routers/direct.py",
+            "from app.utils.paquet.libelles import dire\n\ndef f():\n    return dire(1)\n",
+        ),
+        _module(
+            "routers/reexport.py",
+            "from app.utils.paquet import dire\n\n"
+            "def f(langue):\n    return dire(1), dire(2, langue)\n",
+        ),
+        _module(
+            "routers/attribut.py",
+            "from app.utils import paquet\n\ndef f():\n    return paquet.dire(1)\n",
+        ),
+    ]
+    assert appels_sans_langue(modules) == {
+        "routers/direct.py:dire": 1,
+        "routers/reexport.py:dire": 1,
+        "routers/attribut.py:dire": 1,
+    }
+
+
 def test_aucun_appel_neuf_ne_laisse_la_langue_au_francais():
     oublis = appels_sans_langue()
     neufs = sorted(

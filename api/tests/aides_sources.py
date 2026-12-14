@@ -327,6 +327,25 @@ def _fonction(index, rel: str, nom: str):
     return module, None
 
 
+def origine(index, rel: str, nom: str, portees: dict | None = None, profondeur: int = 5):
+    """Où le nom `nom` de `app/<rel>` est DÉFINI : un nom RÉEXPORTÉ — importé par un module
+    qui ne le définit pas, le `__init__` d'un paquet (`from app.utils.perimetres import
+    perimetre_label_liste`) ou un module (`utils/llm.py`, #3005) — se suit jusqu'à sa
+    définition (#3537). `portees` : la portée de chaque module, gardée d'un appel à l'autre."""
+    portees = {} if portees is None else portees
+    for _ in range(profondeur):
+        module, fonction = _fonction(index, rel, nom)
+        if module is None or fonction is not None:
+            break
+        if rel not in portees:
+            portees[rel] = _portee_des_noms(module, index)
+        source = portees[rel].get(nom)
+        if not source or source == (rel, nom) or not source[1]:
+            break
+        rel, nom = source
+    return rel, nom
+
+
 def atteint(rel: str, nom: str, cibles: set[str], *, modules=None, profondeur: int = 5) -> bool:
     """La fonction `nom` de `app/<rel>` APPELLE-t-elle une cible, elle ou une fonction
     de `app/` qu'elle appelle, à `profondeur` appels au plus ?
@@ -343,10 +362,9 @@ def atteint(rel: str, nom: str, cibles: set[str], *, modules=None, profondeur: i
         vus.add((rel, nom))
         module, fonction = _fonction(index, rel, nom)
         if fonction is None:
-            #  Un nom RÉEXPORTÉ (`from app.utils.llm_connexion import tester` dans
-            #  `utils/llm.py`) : on suit l'import jusqu'à la définition (#3005).
-            source = _portee_des_noms(module, index).get(nom) if module else None
-            if source and source != (rel, nom) and source[1]:
+            #  Un nom RÉEXPORTÉ : on suit l'import jusqu'à la définition (#3005).
+            source = origine(index, rel, nom)
+            if source != (rel, nom):
                 a_voir.append((*source, niveau))
             continue
         portee = _portee_des_noms(module, index)
