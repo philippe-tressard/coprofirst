@@ -228,6 +228,10 @@ def _matiere_de_la_lecture(session: Session):
     return texte, cfg.prompt.rstrip() + "\n\n" + FORMAT_REPONSE
 
 
+#: Ce que l'écran dit d'une lecture qui n'a pas abouti, quelle qu'en soit la cause.
+ECHEC_LECTURE = "La lecture a échoué — réessayez, ou importez un fichier."
+
+
 async def remplir_en_tache_de_fond(copro, import_id: int, demandeur: Optional[int]) -> None:
     """Remplit l'import « lecture en cours », ou y note l'échec — jamais ne lève.
 
@@ -249,11 +253,25 @@ async def remplir_en_tache_de_fond(copro, import_id: int, demandeur: Optional[in
                 #  Rien ne doit laisser l'import « en cours » : l'écran le relirait sans fin.
                 logger.exception("Lecture de l'état descriptif : échec inattendu")
                 await run_in_threadpool(session.rollback)
-                rows, erreur = None, "La lecture a échoué — réessayez, ou importez un fichier."
+                rows, erreur = None, ECHEC_LECTURE
             #  La base hors de la boucle (#3481).
-            await run_in_threadpool(
-                _ranger_la_lecture, session, import_id, rows, definitions, erreur
-            )
+            try:
+                await run_in_threadpool(
+                    _ranger_la_lecture, session, import_id, rows, definitions, erreur
+                )
+            except Exception:
+                #  Le rangement lui-même a levé (contrainte, base perdue) : sa transaction
+                #  est abîmée, l'échec se note dans une NEUVE (#3501).
+                logger.exception("Lecture de l'état descriptif : échec du rangement")
+                secours = contexte.nouvelle_session()
+                try:
+                    await run_in_threadpool(
+                        _ranger_la_lecture, secours, import_id, None, None, None
+                    )
+                except Exception:
+                    logger.exception("Lecture de l'état descriptif : échec non noté")
+                finally:
+                    await run_in_threadpool(secours.close)
         finally:
             await run_in_threadpool(session.close)
 
@@ -267,7 +285,7 @@ def _ranger_la_lecture(session: Session, import_id: int, rows, definitions, erre
     if imp is None or imp.applique_le is not None:
         return  # remplacé ou appliqué entre-temps : la lecture n'a plus d'objet
     if rows is None:
-        noter_echec(session, imp, erreur or "Échec de la lecture.")
+        noter_echec(session, imp, erreur or ECHEC_LECTURE)
     else:
         ecrire(session, imp, rows, definitions, lecture_ia=LECTURE_TERMINEE)
     session.commit()
