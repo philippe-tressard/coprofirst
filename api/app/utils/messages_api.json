@@ -3,7 +3,10 @@
   "messages": {
     "acces_impossible_pour_un_e_libelle_intrus": {
       "fr": "Accès impossible pour un(e) {libelle} : {intrus}",
-      "en": "Access not possible for a {libelle}: {intrus}"
+      "en": "Access not possible for a {libelle}: {intrus}",
+      "traduits": [
+        "libelle"
+      ]
     },
     "acces_interdit": {
       "fr": "Accès interdit",
@@ -255,7 +258,10 @@
     },
     "ce_transfert_ne_peut_plus_etre_defait_motif": {
       "fr": "Ce transfert ne peut plus être défait : {motif}.",
-      "en": "This transfer can no longer be undone: {motif}."
+      "en": "This transfer can no longer be undone: {motif}.",
+      "traduits": [
+        "motif"
+      ]
     },
     "ce_type_d_evolution_ne_peut_pas_etre": {
       "fr": "Ce type d'évolution ne peut pas être modifié",
@@ -295,7 +301,10 @@
     },
     "cet_import_n_a_pas_de_reference_libelle": {
       "fr": "Cet import n'a pas de référence ({libelle})",
-      "en": "This import has no reference ({libelle})"
+      "en": "This import has no reference ({libelle})",
+      "traduits": [
+        "libelle"
+      ]
     },
     "cet_objet_ne_se_transmet_pas_par_courriel": {
       "fr": "Cet objet ne se transmet pas par courriel.",
@@ -515,7 +524,10 @@
     },
     "fichier_refuse_motif": {
       "fr": "Fichier refusé : {motif}.",
-      "en": "File refused: {motif}."
+      "en": "File refused: {motif}.",
+      "traduits": [
+        "motif"
+      ]
     },
     "fichier_trop_volumineux_max_plafond_mo_mo": {
       "fr": "Fichier trop volumineux (max {plafond_mo} Mo).",
@@ -786,7 +798,10 @@
     },
     "le_mot_de_passe_doit_contenir_errors": {
       "fr": "Le mot de passe doit contenir : {errors}.",
-      "en": "The password must contain: {errors}."
+      "en": "The password must contain: {errors}.",
+      "traduits": [
+        "errors"
+      ]
     },
     "le_motif_du_signalement_est_obligatoire": {
       "fr": "Le motif du signalement est obligatoire",
@@ -905,7 +920,10 @@
     },
     "libelle_code_deja_enregistre": {
       "fr": "{libelle} {code} déjà enregistré",
-      "en": "{libelle} {code} already registered"
+      "en": "{libelle} {code} already registered",
+      "traduits": [
+        "libelle"
+      ]
     },
     "libelle_contient_branche_sous_perimetre_s_confirmez_leur": {
       "fr": "« {libelle} » contient {branche} sous-périmètre(s). Confirmez leur suppression, ou déplacez-les d'abord.",
@@ -917,7 +935,10 @@
     },
     "libelle_deja_enregistre_sur_votre_compte": {
       "fr": "{libelle} déjà enregistré sur votre compte",
-      "en": "{libelle} already registered on your account"
+      "en": "{libelle} already registered on your account",
+      "traduits": [
+        "libelle"
+      ]
     },
     "libelle_est_cite_par_contrats_contrat_s_affaires": {
       "fr": "« {libelle} » est cité par {contrats} contrat(s), {affaires} affaire(s) et {prestataires} prestataire(s). Retirez-le de la saisie : ce qui le cite gardera son libellé.",
@@ -1275,7 +1296,10 @@
     },
     "sous_libelle_trop_bas": {
       "fr": "Sous « {libelle} » : {trop_bas}",
-      "en": "Under “{libelle}”: {trop_bas}"
+      "en": "Under “{libelle}”: {trop_bas}",
+      "traduits": [
+        "trop_bas"
+      ]
     },
     "statut_invalide": {
       "fr": "Statut invalide",
@@ -1459,7 +1483,10 @@
     },
     "visite_i_detail": {
       "fr": "Visite {i} : {detail}.",
-      "en": "Visit {i}: {detail}."
+      "en": "Visit {i}: {detail}.",
+      "traduits": [
+        "detail"
+      ]
     },
     "visite_i_frequence_inconnue": {
       "fr": "Visite {i} : fréquence inconnue.",
@@ -1951,6 +1978,16 @@
     "Ticket": "Case",
     "Transcription": "Transcription",
     "Transfert": "Transfer",
+    "ce transfert a déjà été annulé": "this transfer has already been cancelled",
+    "ce transfert a été validé": "this transfer has been confirmed",
+    "une suite a été écrite dans cette affaire depuis ce transfert": "a follow-up has been written in this case since this transfer",
+    "un transfert suivant a été validé dans cette affaire": "a later transfer has been confirmed in this case",
+    "un transfert suivant a été versé dans cette affaire : annulez-le d'abord": "a later transfer has been added to this case: cancel it first",
+    "le contenu ne correspond pas à un fichier {extension} (signature du fichier incohérente avec son extension)": "the content does not match a {extension} file (the file signature is inconsistent with its extension)",
+    "au moins {longueur_min_mot_de_passe} caractères": "at least {longueur_min_mot_de_passe} characters",
+    "une lettre majuscule": "an uppercase letter",
+    "un chiffre": "a digit",
+    "un caractère spécial (@$!%*?&#._-+)": "a special character (@$!%*?&#._-+)",
     "Type de diagnostic": "Property report type",
     "Télécommande": "Remote control",
     "Téléphone": "Phone",

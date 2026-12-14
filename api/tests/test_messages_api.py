@@ -30,7 +30,7 @@ from fastapi import HTTPException
 
 from app.utils import langue, messages_api
 from tests import aides_glossaire
-from tests.aides_messages_api import arguments_des_portes, details_leves
+from tests.aides_messages_api import arguments_des_portes, details_leves, relais_des_portes
 from tests.aides_sources_exceptions import SOURCES_DES_EXCEPTIONS
 from tests.aides_sources_refus import SOURCES_DES_MOTIFS
 from tests.aides_sources import modules_app
@@ -43,9 +43,7 @@ from tests.aides_sources import modules_app
 #: traduit quand même s'il le reconnaît au catalogue. Une entrée qui ne sert plus fait
 #: échouer le test ; le plafond ne fait que baisser (`standards/05` §2).
 DYNAMIQUES: dict[str, str] = {
-    "auth/appartenance.py:libelle": "libellé passé par l'appelant de exiger_cible_visible",
     "auth/appartenance.py:refus": "motif calculé par la règle d'appartenance",
-    "auth/deps.py:motif": "motif passé à exiger_moderateur (ses littéraux sont lus)",
     #  Le registre répond à une INSTALLATION — un programme (`inscription/client`), sans
     #  langue de compte ni `Accept-Language` : la réponse est toujours française, et le
     #  client la relaie dans `RegistreInjoignable` (#3514).
@@ -76,10 +74,9 @@ DYNAMIQUES: dict[str, str] = {
         "motif rendu par l'assistant"
     ),
     "utils/fusion_affaires.py:FUSIONNER": "motif importé d'un autre module",
-    "utils/recuperer.py:detail": "detail passé aux portes (leurs littéraux sont lus)",
 }
 
-PLAFOND_DYNAMIQUES = 15
+PLAFOND_DYNAMIQUES = 12
 
 
 @pytest.fixture(scope="module")
@@ -92,6 +89,13 @@ def test_l_extraction_voit_les_refus(leves):
     natures = {d.nature for d in leves}
     assert {"phrase", "gabarit", "nom", "dynamique"} <= natures
     assert sum(d.nature == "phrase" for d in leves) > 250
+
+
+def test_le_relais_d_une_porte_se_voit():
+    """Le cas zéro : `premier_ou_404` lève son `detail`, `exiger_objet_autorise` passe son
+    `libelle` à `ou_404` ; un relais qui ne se verrait plus rendrait ces levées muettes."""
+    relais = {rel for rel, _ in relais_des_portes()}
+    assert {"utils/recuperer.py", "auth/deps.py", "auth/appartenance.py"} <= relais
 
 
 def test_chaque_phrase_levee_est_au_catalogue(leves):
@@ -120,8 +124,12 @@ def test_les_details_dynamiques_sont_declares_sous_plafond(leves):
     #  Une levée dont la règle est relue (`aides_sources_refus`) n'est plus une dette : ses
     #  phrases sont tenues par `test_refus_des_regles.py` (#3307) ; celle qui sert le message
     #  d'une exception relue (`aides_sources_exceptions`), par `test_refus_des_exceptions.py`.
+    #  Une porte qui relaie son paramètre ne calcule rien : ses appels sont lus (#3523).
     relues = set(SOURCES_DES_MOTIFS) | set(SOURCES_DES_EXCEPTIONS)
-    trouves = {d.cle for d in leves if d.nature == "dynamique"} - relues
+    relais = relais_des_portes()
+    trouves = {
+        d.cle for d in leves if d.nature == "dynamique" and (d.rel, d.ligne) not in relais
+    } - relues
     nouveaux = sorted(trouves - set(DYNAMIQUES))
     assert not nouveaux, (
         "`detail` calculé ailleurs : écrire la phrase (ou une f-string) au point de levée, "

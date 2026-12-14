@@ -11,7 +11,8 @@ code de la règle, ce qu'elle peut rendre :
 - les deux branches d'un `a if c else b` et d'un `a or b` ;
 - l'élément d'un tuple rendu (`return STATUT, refus` lu au rang 1), et une variable locale
   par ses affectations ;
-- l'appel d'une autre fonction du même module, suivi (`_calculer(…)[1]`).
+- l'appel d'une autre fonction du même module, suivi (`_calculer(…)[1]`) ;
+- une liste littérale, et la jointure d'une liste (`", ".join(errors)`), élément par élément.
 
 Une forme qu'il ne sait pas lire est rendue comme `illisible` : le contrôle échoue au lieu de
 croire la règle couverte (`standards/04` §2).
@@ -187,6 +188,20 @@ class _Lecteur:
                 self.expression(base, module, locales, indice.value)
                 return
             self.illisibles.append(ast.unparse(expr))
+            return
+        if isinstance(expr, ast.List):
+            #  Une liste de fragments (`errors = []` puis `errors.append(…)`, #3523).
+            for element in expr.elts:
+                self.expression(element, module, locales, None)
+            return
+        if (
+            isinstance(expr, ast.Call)
+            and isinstance(expr.func, ast.Attribute)
+            and expr.func.attr == "join"
+            and len(expr.args) == 1
+        ):
+            #  `", ".join(errors)` : chaque élément joint.
+            self.expression(expr.args[0], module, locales, None)
             return
         if isinstance(expr, ast.Call) and isinstance(expr.func, ast.Name):
             appelee = getattr(module, expr.func.id, None)

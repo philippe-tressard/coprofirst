@@ -91,7 +91,17 @@ def gabarit(fstring: ast.JoinedStr, module=None) -> str:
     sa place dans la traduction. Une CONSTANTE de module (`{PARENT_INCONNU}`) est une
     phrase du code, pas une valeur : elle s'écrit en clair dans le gabarit.
     """
+    texte, _ = gabarit_et_valeurs(fstring, module)
+    return texte
+
+
+def gabarit_et_valeurs(
+    fstring: ast.JoinedStr, module=None
+) -> tuple[str, list[tuple[str, ast.expr]]]:
+    """`gabarit`, et chaque valeur placée : son nom dans le gabarit, et son expression —
+    ce que relit le contrôle des valeurs d'un gabarit (`aides_valeurs_gabarits`, #3523)."""
     morceaux: list[str] = []
+    valeurs: list[tuple[str, ast.expr]] = []
     vus: dict[str, int] = {}
     for partie in fstring.values:
         if isinstance(partie, ast.Constant):
@@ -104,8 +114,10 @@ def gabarit(fstring: ast.JoinedStr, module=None) -> str:
             continue
         nom = _NOM.sub("_", _nom_de(partie.value).lower()).strip("_") or "valeur"
         vus[nom] = vus.get(nom, 0) + 1
-        morceaux.append("{" + (nom if vus[nom] == 1 else f"{nom}_{vus[nom]}") + "}")
-    return "".join(morceaux)
+        nom = nom if vus[nom] == 1 else f"{nom}_{vus[nom]}"
+        morceaux.append("{" + nom + "}")
+        valeurs.append((nom, partie.value))
+    return "".join(morceaux), valeurs
 
 
 def _constante(module, expr: ast.expr) -> str | None:
@@ -243,6 +255,46 @@ def arguments_des_portes() -> list[Detail]:
                 classe, texte = "dynamique", ast.unparse(expr)
             trouves.append(Detail(module.rel, noeud.lineno, classe, texte))
     return trouves
+
+
+def relais_des_portes() -> set[tuple[str, int]]:
+    """Les levées où une porte relaie SON paramètre : `(module, ligne)` (#3523).
+
+    `premier_ou_404(…, detail)` lève `HTTPException(404, detail)` ; `exiger_objet_autorise
+    (…, libelle)` passe `libelle` à `ou_404`. Le texte n'est pas calculé ailleurs : c'est
+    l'argument de chaque appel de la porte, que `arguments_des_portes` lit déjà. Seul compte
+    le paramètre relayé tel quel, dans le corps de la porte, vers une levée de même nature —
+    `phrase` en `detail`, ou le même paramètre d'une autre porte.
+    """
+    rangs = {
+        fonction: (nature, parametre, _parametre(module, fonction, parametre)[0])
+        for (module, fonction), (parametre, nature) in PORTES.items()
+    }
+    relais: set[tuple[str, int]] = set()
+    for (module, fonction), (parametre, nature) in PORTES.items():
+        rel = module.removeprefix("app.").replace(".", "/") + ".py"
+        arbre = next(m.arbre for m in modules_app() if m.rel == rel)
+        corps = next(
+            n
+            for n in ast.walk(arbre)
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == fonction
+        )
+        for appel in ast.walk(corps):
+            if not isinstance(appel, ast.Call):
+                continue
+            nom = getattr(appel.func, "id", getattr(appel.func, "attr", None))
+            if nom == "HTTPException" and nature == "phrase":
+                relaye = _expression_du_detail(appel)
+            elif nom in rangs and rangs[nom][0] == nature:
+                _, sien, rang = rangs[nom]
+                relaye = next((m.value for m in appel.keywords if m.arg == sien), None)
+                if relaye is None and len(appel.args) > rang:
+                    relaye = appel.args[rang]
+            else:
+                continue
+            if isinstance(relaye, ast.Name) and relaye.id == parametre:
+                relais.add((rel, appel.lineno))
+    return relais
 
 
 #: Les portes de la cloche (`utils/cloche`) et les arguments qu'elles rédigent dans la langue

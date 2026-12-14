@@ -118,3 +118,22 @@ def affectations(noeuds) -> dict[str, list[ast.expr]]:
             if isinstance(cible, ast.Name):
                 valeurs.setdefault(cible.id, []).append(noeud.value)
     return valeurs
+
+
+def ajouts(noeuds) -> dict[str, list[ast.expr]]:
+    """Ce que des nœuds ajoutent à chaque liste nommée — `x.append(…)` (#3523).
+
+    Le pendant d'`affectations` pour une liste remplie pas à pas : `errors = []`, puis
+    `errors.append("un chiffre")`. Séparé, pour qu'un appelant qui ne lit que les
+    affectations ne voie pas une liste prise pour la valeur de son nom."""
+    valeurs: dict[str, list[ast.expr]] = {}
+    for noeud in noeuds:
+        if (
+            isinstance(noeud, ast.Call)
+            and isinstance(noeud.func, ast.Attribute)
+            and noeud.func.attr == "append"
+            and isinstance(noeud.func.value, ast.Name)
+            and len(noeud.args) == 1
+        ):
+            valeurs.setdefault(noeud.func.value.id, []).append(noeud.args[0])
+    return valeurs
