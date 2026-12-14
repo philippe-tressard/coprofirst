@@ -305,14 +305,15 @@ jobs:
         # On garde un garde-fou « erreurs réelles » (syntaxe, noms invalides, runtime)
         # sans bloquer le CI sur des règles de style legacy.
 
-      - name: Clones Python (plafond décroissant)
+      - name: Clones de code (plafond décroissant)
         # #1564 (02/10/2026) : aucune mesure de duplication Python n'existait —
         # 29 clones, dont sept vraies duplications, comptés à la main par l'audit.
         # `jscpd` est épinglé (le compte change d'une version à l'autre) ; le
         # plafond échoue dans les DEUX sens, pour que la marge libérée par une
         # factorisation ne serve pas à en écrire une autre. Ce qui reste est
         # déclaré dans l'en-tête de `scripts/ci/clones_python.py`. `api/tests` a son
-        # propre plafond depuis #3462 (13/12/2026).
+        # propre plafond depuis #3462 (13/12/2026) ; `front/scripts` et `front/e2e`
+        # aussi, chacun lu dans son langage (#3450).
         run: python scripts/ci/clones_python.py
 
       #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
@@ -1431,6 +1432,13 @@ jobs:
       - name: Tout contrôle déclaré est lancé par la CI
         working-directory: front
         run: npm run lint:ci
+
+      # Un contrôle qui ne lit plus rien ne dit pas ✓ : chaque `check-*.mjs` qui
+      # lit `src` est rejoué sur une copie du dépôt dont `src/` est vide, et doit
+      # refuser de conclure. Sept restaient verts le 13/12/2026 (#3449).
+      - name: Aucun contrôle ne conclut sur un src vide
+        working-directory: front
+        run: npm run lint:sources-vides
 
       - name: Aucun avertissement d'accessibilité non déclaré
         working-directory: front
