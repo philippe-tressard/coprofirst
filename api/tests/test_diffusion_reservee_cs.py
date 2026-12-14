@@ -29,6 +29,7 @@ from app.routers.tickets.messages_schemas import MessageCreate
 from app.schemas import TicketCreate
 from app.schemas_tickets import TicketEvolutionCreate
 from app.utils.horloge import maintenant
+from tests.aides_ast import delegations_du_source
 from tests.aides_base import compte
 from tests.aides_sources import modules_app
 
@@ -154,7 +155,10 @@ def _routes_sans_controle(source: str, fichier: str) -> list[str]:
             for d in f.decorator_list
         )
         if est_route and "ticket_id" in [a.arg for a in f.args.args]:
-            if not any(c in ast.unparse(f) for c in _CONTROLES):
+            #  Le contrôle peut vivre dans une fonction du module que la route appelle,
+            #  au besoin par `run_in_threadpool` (#3481) : la route et ses délégations.
+            texte = ast.unparse(f) + delegations_du_source(source, f.name, profondeur=3)
+            if not any(c in texte for c in _CONTROLES):
                 fautes.append(f"{fichier}:{f.lineno} ({f.name})")
     return fautes
 
@@ -173,6 +177,11 @@ def test_le_releve_voit_une_route_sans_controle():
     avec = "@router.post('/{ticket_id}/x')\ndef f(ticket_id: int, user=None):\n    ticket_visible(t, user)\n"
     assert _routes_sans_controle(sans, "s.py")
     assert not _routes_sans_controle(avec, "a.py")
+    pool = "@router.post('/{ticket_id}/x')\nasync def f(ticket_id: int, user=None):\n    return await run_in_threadpool(_g, ticket_id, user)\n"
+    assert not _routes_sans_controle(
+        pool + "def _g(t, user):\n    ticket_visible(t, user)\n", "p.py"
+    )
+    assert _routes_sans_controle(pool + "def _g(t, user):\n    return t\n", "q.py")
 
 
 # ── #1171 : ce qu'on coche à la CRÉATION arrive en base ──────────────────────
