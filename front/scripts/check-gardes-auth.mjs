@@ -40,6 +40,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, sep } from 'node:path';
 import { globSync } from 'node:fs';
 import { autotest } from './lib-autotest.mjs';
+import { blocsScript } from './lib-blocs-script.mjs';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -107,7 +108,9 @@ function gouverneUnGoto(script, role) {
  * font —, et le contrôle ne lisait que le premier : celui du module.
  */
 function scriptDe(source) {
-	return [...source.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n');
+	return blocsScript(source)
+		.map((b) => b.code)
+		.join('\n');
 }
 
 /** Les rôles qui gouvernent un `goto` sans attendre `authResolue` — vide si aucun. */
@@ -151,6 +154,14 @@ if (process.argv.includes('--selftest')) {
 		['currentUser'],
 		'montage',
 		MODULE + '<script lang="ts">onMount(() => { if ($currentUser) charger(); });</script>',
+	);
+	//  Un bloc se lit quelle que soit la casse de sa balise, et sa fermeture peut porter
+	//  un blanc : CodeQL js/bad-tag-filter refuse un motif qui les manque (#3573).
+	cas(
+		'une balise en capitales, fermée par `</SCRIPT >`, est lue',
+		['currentUser'],
+		'goto',
+		'<SCRIPT>if (!$currentUser) goto("/");</SCRIPT >',
 	);
 	fin();
 }

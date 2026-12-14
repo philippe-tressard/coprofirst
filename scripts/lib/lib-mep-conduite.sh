@@ -195,6 +195,20 @@ geste_pr_suivie() {
   esac
 }
 
+# fin_des_passes passe nb_a_ramener ecoule_s delai_s passes_max → CONTINUER | FINI | ECHEC
+#  Le retour des PR après la fusion du train ne conclut qu'APRÈS le délai que GitHub prend
+#  pour réorienter vers `main` les PR de la `dev` supprimée : il le fait quand il veut, et
+#  deux passes vides à quinze secondes d'écart ont conclu « toutes sur dev » avant qu'il
+#  ait réorienté deux PR ouvertes pendant l'attente des checks (#3568, v3.151.9).
+#  `ecoule_s` : secondes depuis la fusion ; illisible, on ne conclut jamais sur lui.
+fin_des_passes() {
+  local passe=${1:-0} nb=${2:-0} ecoule=${3:-} delai=${4:-0} max=${5:-0} tot=non
+  case "$ecoule" in ''|*[!0-9]*) ;; *) [ "$ecoule" -ge "$delai" ] && tot=oui ;; esac
+  if [ "$nb" = 0 ] && [ "$passe" -ge 2 ] && [ "$tot" = oui ]; then echo FINI
+  elif [ "$passe" -ge "$max" ]; then echo ECHEC
+  else echo CONTINUER; fi
+}
+
 # verdict_recible etat base → OK | ECHEC
 #  Le FAIT après un reciblage : la PR relue est ouverte sur `dev` (ou a été fusionnée
 #  entre-temps). Le code de retour de `gh pr edit` ne suffit pas (#2676).
@@ -367,6 +381,15 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   t "fusionnée entre-temps"                    OK       verdict_recible MERGED main
   t "toujours fermée"                          ECHEC    verdict_recible CLOSED dev
   t "lecture illisible"                        ECHEC    verdict_recible "" ""
+  #  #3568 : la passe qui conclut doit venir APRÈS le délai de réorientation de GitHub.
+  t "2 passes vides, mais trop tôt (#3568)"    CONTINUER fin_des_passes 2 0 30 120 12
+  t "2 passes vides après le délai : fini"     FINI      fin_des_passes 2 0 125 120 12
+  t "première passe vide : jamais fini"        CONTINUER fin_des_passes 1 0 400 120 12
+  t "une PR à ramener : on continue"           CONTINUER fin_des_passes 5 1 200 120 12
+  t "dernière passe, une PR hors de dev"       ECHEC     fin_des_passes 12 1 200 120 12
+  t "dernière passe vide, délai atteint"       FINI      fin_des_passes 12 0 200 120 12
+  t "écoulé illisible : on ne conclut pas"     CONTINUER fin_des_passes 3 0 "" 120 12
+  t "écoulé illisible à la dernière passe"     ECHEC     fin_des_passes 12 0 "" 120 12
   t "dev absente : recréer"                    RECREER  decision_dev_apres_fusion absent aaa bbb
   t "🔴 dev encore là, sur l'avant : attendre"   ATTENDRE decision_dev_apres_fusion aaa aaa bbb
   t "dev déjà recréée sur main"                PRETE    decision_dev_apres_fusion bbb aaa bbb

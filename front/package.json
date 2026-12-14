@@ -1,6 +1,6 @@
 {
 	"name": "hostachy-front",
-	"version": "3.152.0",
+	"version": "3.152.1",
 	"private": true,
 	"imports": {
 		"#lib": "./src/lib/index.js",
@@ -22,7 +22,7 @@
 		"lint:tables-clients": "node scripts/tables-clients.mjs --selftest && node scripts/tables-clients.mjs",
 		"lint:onglets-reserves": "node scripts/check-onglets-reserves.mjs",
 		"lint:en-tetes-lus": "node scripts/check-en-tetes-lus.mjs --selftest && node scripts/check-en-tetes-lus.mjs",
-		"lint:gardes-auth": "node scripts/check-gardes-auth.mjs --selftest && node scripts/check-gardes-auth.mjs",
+		"lint:gardes-auth": "node scripts/lib-blocs-script.mjs --selftest && node scripts/check-gardes-auth.mjs --selftest && node scripts/check-gardes-auth.mjs",
 		"lint:plafond-liste": "node scripts/check-plafond-liste.mjs",
 		"lint:optimize-deps": "node scripts/check-optimize-deps.mjs --selftest && node scripts/check-optimize-deps.mjs",
 		"lint:dates": "node scripts/check-dates.mjs --selftest && node scripts/check-dates.mjs && node scripts/check-jour-paris.mjs --selftest && node scripts/check-jour-paris.mjs && node scripts/check-formats.mjs --selftest && node scripts/check-formats.mjs && node scripts/check-nombres-bruts.mjs --selftest && node scripts/check-nombres-bruts.mjs",

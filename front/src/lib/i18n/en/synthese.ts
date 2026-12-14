@@ -71,7 +71,7 @@ export const SYNTHESE: Record<string, string> = {
 	'Modifier cette entrée': 'Edit this entry',
 	'Statut :': 'Status:',
 	Aucun: 'None',
-	'Périmètre précisé :': 'Scope specified:',
+	'Périmètre précisé : {perimetre}': 'Scope specified: {perimetre}',
 	'Voir les {n} entrées plus anciennes': 'Show the {n} older entries',
 	'{n} rapports ajoutés': '{n} reports added',
 	'Rapport ajouté': 'Report added',

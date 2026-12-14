@@ -12,6 +12,8 @@
  * ⚠️ Le paquet réexporte tout : `#lib/perimetres` continue de servir, et aucun
  * import du dépôt n'a changé.
  */
+import { get } from 'svelte/store';
+import { t as traduction } from '#lib/i18n/index.ts';
 import { PREFIXE_BATIMENT, carte, type Perimetre } from './arbre';
 import { cle, estRegroupement } from './teinte';
 
@@ -113,9 +115,11 @@ export function perimetreLabelUn(code: string): string {
 	//  Repli d'affichage, identique à celui du serveur : un contenu peut citer un
 	//  nœud supprimé depuis, et l'arborescence peut n'être pas encore chargée.
 	//  Ce n'est PAS une source de vérité — la convention `bat:N` est posée par le
-	//  seed, l'arbre reste seul juge.
+	//  seed, l'arbre reste seul juge. Dit dans la langue appliquée, comme au serveur
+	//  (« Block 5 », #3528) : un texte du code ; le libellé d'un nœud reste tel qu'écrit.
 	if (code && cle(code).startsWith(PREFIXE_BATIMENT)) {
-		return `Bât. ${code.slice(PREFIXE_BATIMENT.length)}`;
+		const t = get(traduction);
+		return t('Bât. {numero}', { numero: code.slice(PREFIXE_BATIMENT.length) });
 	}
 	return code;
 }

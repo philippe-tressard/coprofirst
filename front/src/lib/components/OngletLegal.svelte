@@ -176,7 +176,11 @@
 <section class="card config-section">
 	<h2 class="config-section-title"><Icon name="file-text" size={17} />{$t('Mentions légales')}</h2>
 	<p class="muted intro-texte">
-		{$t('Contenu affiché sur')} <code lang="fr">/mentions-legales</code>.
+		<PhraseBalisee
+			phrase={$t('Contenu affiché sur {chemin}.')}
+			code={{ chemin: '/mentions-legales' }}
+			langues={{ chemin: 'fr' }}
+		/>
 	</p>
 	<!--  Le texte juridique lui-même reste en français, et le dit (#3303) ; la barre
 	      de l'éditeur suit la langue de l'écran. -->
@@ -194,7 +198,11 @@
 		<Icon name="shield" size={17} />{$t('Politique de confidentialité')}
 	</h2>
 	<p class="muted intro-texte">
-		{$t('Contenu affiché sur')} <code lang="fr">/politique-de-confidentialite</code>.
+		<PhraseBalisee
+			phrase={$t('Contenu affiché sur {chemin}.')}
+			code={{ chemin: '/politique-de-confidentialite' }}
+			langues={{ chemin: 'fr' }}
+		/>
 	</p>
 	<RichEditor
 		bind:value={siteConfig.politique_confidentialite}

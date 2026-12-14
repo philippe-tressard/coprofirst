@@ -42,6 +42,13 @@ from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.valeurs import valeur
 
 
+def prefixe_batiment(langue: str = LANGUE_PAR_DEFAUT) -> str:
+    """« Bât. » — « Block » en anglais (terme `batiment` du glossaire, #3392) : le mot qui
+    précède un numéro de bâtiment. Lu par `libelle_batiment` et par le repli d'un périmètre
+    sans nœud (`perimetres.perimetre_label_un`, #3528) : un seul endroit l'écrit."""
+    return "Bât." if langue == LANGUE_PAR_DEFAUT else TERMES["batiment"].en.capitalize()
+
+
 def libelle_batiment(batiment, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """« Bât. A » — ou une chaîne VIDE quand il n'y a pas de bâtiment.
 
@@ -68,7 +75,7 @@ def libelle_batiment(batiment, langue: str = LANGUE_PAR_DEFAUT) -> str:
     #  La lettre de l'acte entre parenthèses, quand elle est saisie et diffère du
     #  numéro (« Bât. 1 (D) ») : c'est ce qui relie l'écran au règlement, et elle
     #  ne s'écrit qu'ici (#2212).
-    prefixe = "Bât." if langue == LANGUE_PAR_DEFAUT else TERMES["batiment"].en.capitalize()
+    prefixe = prefixe_batiment(langue)
     lettre = str(getattr(batiment, "lettre_rcp", None) or "").strip()
     if lettre and lettre != str(numero).strip():
         return f"{prefixe} {numero} ({lettre})"
@@ -86,7 +93,7 @@ def libelle_batiment_ou(
     return libelle_batiment(batiment, langue=langue) or defaut
 
 
-__all__ = ["libelle_batiment", "libelle_batiment_ou"]
+__all__ = ["libelle_batiment", "libelle_batiment_ou", "prefixe_batiment"]
 
 
 def libelle_lot(lot) -> Optional[str]:

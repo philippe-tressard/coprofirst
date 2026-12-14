@@ -48,6 +48,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import ts from 'typescript';
+import { blocsScript } from './lib-blocs-script.mjs';
 
 const RACINES = ['src/routes', 'src/lib/components'];
 
@@ -64,7 +65,7 @@ const LEGITIMES = {
 /** Les blocs de code d'un fichier : le fichier entier pour `.ts`, les `<script>` pour `.svelte`. */
 function blocs(source, chemin) {
 	if (chemin.endsWith('.ts')) return [source];
-	return [...source.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+	return blocsScript(source).map((b) => b.code);
 }
 
 /**  Les types d'une source qui portent un `id` à leur premier niveau. PUR. */
