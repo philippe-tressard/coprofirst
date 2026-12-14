@@ -41,6 +41,13 @@ fil et dans les affaires qu'il lit (`utils/lecteurs_du_conseil.lit_les_points_co
 la Communauté n'ouvre que les Avis au syndic et au mandataire
 (`utils/communaute.STATUTS_AVIS_SEUL`).
 
+Une exception déclarée aux catégories réservées à l'administration
+(`documents.CATEGORIES_ADMIN_SEUL`) : la lecture IA de l'état descriptif. Le conseil
+la lance (`routers/lots_etat_descriptif.lire_le_reglement`) et lit ce qu'elle extrait
+du règlement — lots, nature, tantièmes, page source —, jamais le texte lui-même ni un
+nom de personne. Décision de Philippe du 14/12/2026 ; 🔒
+`tests/test_etat_descriptif_sans_nom.py` refuse un champ de nom dans la réponse.
+
 Règles métier appliquées ici :
   - Périmètre géographique : un nœud à portée globale (ou dont un ancêtre l'est) est
       visible par tous les résidents ; sinon, visible si le bâtiment du nœud — ou de
