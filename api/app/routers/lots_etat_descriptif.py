@@ -260,6 +260,13 @@ def lire_le_reglement(
 ):
     """L'assistant lit le règlement versé et remplit l'atelier, en tâche de fond (#2218).
 
+    Le règlement et les décisions d'AG sont réservés à l'administration
+    (`utils/visibility/documents.CATEGORIES_ADMIN_SEUL`), et le conseil lance pourtant
+    cette lecture : c'est voulu. Ce qu'elle extrait — lots, nature, tantièmes, page
+    source — est lisible par le conseil ; le texte ne lui est jamais servi, et la réponse
+    ne porte aucun nom de personne. Décision de Philippe du 14/12/2026 ; 🔒
+    `tests/test_etat_descriptif_sans_nom.py`.
+
     Rend aussitôt l'état « lecture en cours » : l'écran le relit jusqu'à l'issue.
     Le fichier en attente est remplacé ; rien ne touche au patrimoine avant « Appliquer ».
     """
