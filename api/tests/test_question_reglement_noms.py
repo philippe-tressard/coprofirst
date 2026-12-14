@@ -273,3 +273,20 @@ def test_la_faq_publiee_porte_la_version_masquee(moteur, assistant):
     with Session(moteur) as s:
         item = s.exec(select(FaqItem)).one()
     assert "Durand" not in item.reponse and JETON_NOM_MASQUE in item.reponse
+
+
+def test_la_question_publiee_dans_la_faq_est_masquee_aussi(moteur, assistant):
+    """La FAQ élargit le public au-delà de l'auteur : la question y entre masquée, et
+    l'onglet la sert toujours telle que son auteur l'a écrite."""
+    admin, _, _, posee = _poser(moteur, assistant, ["Hélène Durand"])
+    avis = posee.json()
+    corps = {
+        "categorie": "Règlement",
+        "question": "Le jardin de Hélène Durand ?",
+        "reponse": avis["reponse_sans_renvois"],
+    }
+    assert admin.post(f"/reglement/questions/{avis['id']}/faq", json=corps).status_code == 200
+    with Session(moteur) as s:
+        item = s.exec(select(FaqItem)).one()
+    assert item.question == f"Le jardin de {JETON_NOM_MASQUE} ?"
+    assert next(q for q in admin.get("/reglement/questions").json())["question"] == "Le jardin ?"

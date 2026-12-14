@@ -375,13 +375,14 @@ def publier_dans_la_faq(
     """Publie dans la FAQ la réponse RELUE — le texte envoyé est celui que le
     conseil a corrigé, jamais la réponse brute de l'assistant. Une entrée de FAQ
     ne porte aucun auteur ; c'est au conseil de retirer de la question ce qui
-    désignerait qui l'a posée. La FAQ se lit par tous : la réponse y entre comme la lit
-    qui ne franchit pas la réserve, ses noms protégés masqués (`question_reglement/redige`)."""
+    désignerait qui l'a posée. La FAQ se lit par tous, au-delà de l'auteur : la
+    question et la réponse y entrent comme les lit qui ne franchit pas la réserve, leurs
+    noms protégés masqués (`question_reglement/redige`)."""
     q = ou_404(session, QuestionReglement, question_id, "Question")
     if q.faq_item_id:
         raise HTTPException(409, "Cette réponse est déjà publiée dans la FAQ.")
     masque = masque_des_noms(session, LANGUE_PAR_DEFAUT)
-    publiee = redige_lu_par(None, q, {"reponse": body.reponse}, masque)
+    publiee = redige_lu_par(None, q, {"question": body.question, "reponse": body.reponse}, masque)
     item = creer_entree(session, body.model_copy(update=publiee))
     q.faq_item_id = item.id
     session.add(q)
