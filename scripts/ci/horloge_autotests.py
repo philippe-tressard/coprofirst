@@ -28,12 +28,12 @@ Usage : horloge_autotests.py
 """
 import os
 import re
-import subprocess
 import pathlib
 import sys
 
 #  `python -I` ne met pas le dossier du script dans le chemin : la porte s'y importe.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from aides_autotest import attentes, git_jetable  # noqa: E402
 from scans_fichiers import SCRIPTS_SHELL, fichiers_versionnes  # noqa: E402
 
 #  « chemin » → raison. Vide : aucun script ne mêle constante datée et horloge réelle.
@@ -98,11 +98,7 @@ def verifier(racine='.', ecrire=print):
 
 
 def _selftest():
-    echecs = []
-
-    def attendre(libelle, obtenu, voulu):
-        if obtenu != voulu:
-            echecs.append(f"{libelle} : obtenu {obtenu!r}, voulu {voulu!r}")
+    echecs, attendre = attentes()
 
     #  Le témoin : la forme exacte du 26/10/2026.
     bombe = 'MAINT_TRANSITION_FIN=2026-10-25\n[ "$(date +%F)" \\< "$MAINT_TRANSITION_FIN" ] && echo ok\n'
@@ -130,9 +126,7 @@ def _selftest():
     #  De bout en bout : un dépôt jeté, le cas zéro, la bombe refusée, l'exception inutile.
     import tempfile
     with tempfile.TemporaryDirectory() as dossier:
-        def git(*args):
-            subprocess.run(['git', '-C', dossier, '-c', 'user.name=t', '-c', 'user.email=t@t', *args],
-                           check=True, capture_output=True)
+        git = git_jetable(dossier)
         git('init', '-q')
         lignes = []
         attendre('cas zéro : presque rien lu → 2', verifier(dossier, lignes.append), 2)

@@ -82,7 +82,8 @@ done
 dire() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 stop() { dire "STOP — $*"; exit 1; }
 g()    { timeout -k 5 60 gh "$@" </dev/null; }
-sur()  { timeout 25 ssh -o BatchMode=yes -o ConnectTimeout=8 "$1" "$2" 2>/dev/null; }
+# shellcheck source=../lib/lib-ssh-poste.sh
+. "$RACINE_DEPOT/scripts/lib/lib-ssh-poste.sh" || { echo "ERREUR : lib-ssh-poste.sh illisible — sans sur(), aucun nœud ne serait lu (#3466)" >&2; exit 2; }   # sur() : le SSH du poste, une fois
 #  Un geste qui ÉCRIT (GitHub, dépôt distant, état) passe par ici : à blanc, il se dit.
 agir() { local quoi=$1; shift
   if [ -n "$A_BLANC" ]; then dire "À BLANC — $quoi"; return 0; fi
