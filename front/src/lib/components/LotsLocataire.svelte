@@ -15,6 +15,7 @@
 <script lang="ts">
 	import BadgeStatutBail from '#lib/components/BadgeStatutBail.svelte';
 	import CaracteristiquesLot from '#lib/components/CaracteristiquesLot.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import TableauCharges from '#lib/components/TableauCharges.svelte';
 	import QuestionsLocation from '#lib/components/QuestionsLocation.svelte';
 	import type { BailLocataire, MonLot } from '#lib/api/index.ts';
@@ -70,7 +71,10 @@
 		</CaracteristiquesLot>
 		{#if bail.bailleur_nom || bail.bailleur_prenom}
 			<div class="proprietaire">
-				🏢 {$t('Propriétaire :')} <strong>{bail.bailleur_nom_affiche}</strong>
+				🏢 <PhraseBalisee
+					phrase={$t('Propriétaire : {nom}')}
+					gras={{ nom: bail.bailleur_nom_affiche }}
+				/>
 				{#if bail.bailleur_email}<br />📬
 					<a href="mailto:{bail.bailleur_email}">{bail.bailleur_email}</a>{/if}
 				{#if bail.bailleur_telephone}<br />📞 {bail.bailleur_telephone}{/if}

@@ -17,6 +17,7 @@
 	import { fmtDatetime } from '#lib/date.ts';
 	import { essayer } from '#lib/chargement.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
 	let reponses: ReponseRelance[] = [];
@@ -38,11 +39,12 @@
 	<section class="report-card">
 		<h3 class="rep-titre">{$t('📨 Réponses du syndic aux relances')}</h3>
 		<p class="rep-aide">
-			{$t('Ces réponses portent sur')}
-			<strong>{$t('plusieurs dossiers à la fois')}</strong>
-			{$t(
-				': elles ne sont volontairement ajoutées à aucun fil. À reporter dans les affaires concernées.',
-			)}
+			<PhraseBalisee
+				phrase={$t(
+					'Ces réponses portent sur {dossiers} : elles ne sont volontairement ajoutées à aucun fil. À reporter dans les affaires concernées.',
+				)}
+				gras={{ dossiers: $t('plusieurs dossiers à la fois') }}
+			/>
 		</p>
 		{#each reponses as rep (rep.id)}
 			<article class="rep-carte">

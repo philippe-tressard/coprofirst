@@ -42,7 +42,7 @@ export const HABILLAGE: Record<string, string> = {
 	'Plus tard': 'Later',
 	'Application iPhone': 'iPhone app',
 	"L'application {nom} existe sur iPhone.": 'The {nom} app is available on iPhone.',
-	"Installez-la depuis l'App Store.": 'Install it from the App Store.',
+	"{annonce} Installez-la depuis l'App Store.": '{annonce} Install it from the App Store.',
 	"Télécharger sur l'App Store": 'Download on the App Store',
 	'Session expirée': 'Session expired',
 	'Reconnectez-vous pour continuer.': 'Sign in again to continue.',

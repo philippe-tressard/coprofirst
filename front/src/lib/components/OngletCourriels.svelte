@@ -20,6 +20,7 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import JournalVerdicts, { type EntreeJournal } from '#lib/components/JournalVerdicts.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { CLASSES_RELEVE, VERDICTS_RELEVE } from '#lib/courriels-affaires.ts';
 	import type { TonVerdict } from '#lib/journal-verdicts.ts';
 	import { lienTicket } from '#lib/tickets.ts';
@@ -86,14 +87,13 @@
 	<EtatListe {chargement} {erreur} compact />
 {:else}
 	<p class="aide largeur-saisie">
-		{$t(
-			"Les {limite} derniers messages reçus à l'adresse des affaires, du plus récent au plus ancien. Un message refusé n'est pas perdu : corrigez ce que le motif indique (le plus souvent le numéro d'affaire dans l'objet), puis transférez-le de nouveau. Un message",
-			{ limite },
-		)}
-		<strong>{$t('à classer')}</strong>
-		{$t(
-			"vient d'un correspondant connu sans désigner d'affaire : ouvrez-le pour le rattacher à une affaire, en créer une ou l'écarter.",
-		)}
+		<PhraseBalisee
+			phrase={$t(
+				"Les {limite} derniers messages reçus à l'adresse des affaires, du plus récent au plus ancien. Un message refusé n'est pas perdu : corrigez ce que le motif indique (le plus souvent le numéro d'affaire dans l'objet), puis transférez-le de nouveau. Un message {aClasser} vient d'un correspondant connu sans désigner d'affaire : ouvrez-le pour le rattacher à une affaire, en créer une ou l'écarter.",
+				{ limite },
+			)}
+			gras={{ aClasser: $t('à classer') }}
+		/>
 	</p>
 	<JournalVerdicts
 		{entrees}

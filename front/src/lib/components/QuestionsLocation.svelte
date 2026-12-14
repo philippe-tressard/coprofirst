@@ -18,6 +18,7 @@
 <script lang="ts">
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { lots as lotsApi, type LotPropose, type PropositionsLocation } from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
@@ -125,9 +126,12 @@
 		<div class="empty-state">
 			<h3>{$t('Aucun bail actif')}</h3>
 			<p>
-				{$t('Votre propriétaire doit vous rattacher depuis la section')}
-				<strong>{$t('Gestion locative')}</strong>
-				{$t('de son espace.')}
+				<PhraseBalisee
+					phrase={$t(
+						'Votre propriétaire doit vous rattacher depuis la section {section} de son espace.',
+					)}
+					gras={{ section: $t('Gestion locative') }}
+				/>
 			</p>
 		</div>
 	{:else}

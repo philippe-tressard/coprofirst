@@ -20,7 +20,7 @@ export const GLOSSAIRE_HORS_NOTION = {
 		'abrégé de gouttière (une réunion, « MTG ») : CS n’a pas de forme courte au glossaire (11/12/2026)',
 	//  Les notions de #3358 et #3362, au glossaire depuis #3368 (12/12/2026).
 	'Objet :': 'l’objet d’un courriel (« subject »), pas un objet remis (#3368)',
-	". Leurs suites rejoindront {numero} dans l'ordre chronologique, elles seront closes en même temps ({etat}), et la synthèse de clôture les couvrira toutes. Une fusion ne se défait pas.":
+	"Fusionnez seulement les affaires qui portent le {besoin} sur le {perimetre}. Leurs suites rejoindront {numero} dans l'ordre chronologique, elles seront closes en même temps ({etat}), et la synthèse de clôture les couvrira toutes. Une fusion ne se défait pas.":
 		'une suite ou une consigne (« order »), pas l’ordre d’affichage (#3368)',
 	"L'objet": 'l’objet d’une annonce (« item »), pas un objet remis (#3368)',
 	"Décrivez l'objet, son état, conditions de remise…":
@@ -53,7 +53,7 @@ export const GLOSSAIRE_HORS_NOTION = {
 	'Ce texte est identique au prompt d’origine, mais il en est une {copie} : il ne suivra pas ses évolutions. « Rétablir le prompt d’origine » vide le champ, et c’est alors la version livrée par l’application qui sert':
 		'les changements d’un texte (« changes »), pas la catégorie du fil (#3368)',
 	'(sans objet)': 'l’objet vide d’un courriel (« no subject ») (#3368)',
-	"Les {limite} derniers messages reçus à l'adresse des affaires, du plus récent au plus ancien. Un message refusé n'est pas perdu : corrigez ce que le motif indique (le plus souvent le numéro d'affaire dans l'objet), puis transférez-le de nouveau. Un message":
+	"Les {limite} derniers messages reçus à l'adresse des affaires, du plus récent au plus ancien. Un message refusé n'est pas perdu : corrigez ce que le motif indique (le plus souvent le numéro d'affaire dans l'objet), puis transférez-le de nouveau. Un message {aClasser} vient d'un correspondant connu sans désigner d'affaire : ouvrez-le pour le rattacher à une affaire, en créer une ou l'écarter.":
 		'l’objet d’un courriel (« subject »), pas un objet remis (#3368)',
 };
 

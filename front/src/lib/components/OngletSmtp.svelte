@@ -301,12 +301,12 @@
 				</button>
 			</div>
 			<p class="note-essai">
-				{$t(
-					'Envoie un e-mail de test avec la configuration SMTP actuellement enregistrée en base,',
-				)}
-				<strong>
-					{$t("depuis chacune des deux adresses d'expédition")}
-				</strong>{SEPARATEUR.tiret}<PhraseBalisee
+				<PhraseBalisee
+					phrase={$t(
+						'Envoie un e-mail de test avec la configuration SMTP actuellement enregistrée en base, {adresses}',
+					)}
+					gras={{ adresses: $t("depuis chacune des deux adresses d'expédition") }}
+				/>{SEPARATEUR.tiret}<PhraseBalisee
 					phrase={$t(
 						"celle qui n'attend pas de réponse et celle qui en attend une. Un serveur peut accepter l'une et refuser l'autre, surtout si la seconde est un {alias} : il faut recevoir les deux messages.",
 					)}
@@ -329,11 +329,15 @@
 	      transfère les messages le voit — il était réservé à cet écran-ci. -->
 	<SectionFormulaire icone="clipboard-list" titre={$t('Messages relevés')}>
 		<p class="aide largeur-saisie">
-			{$t(
-				'Ce que la relève a fait de chaque message{tiret}ajouté à une affaire, refusé ou ignoré, et pourquoi{tiret}se lit dans',
-				{ tiret: SEPARATEUR.tiret },
-			)}
-			<a href="/espace-cs/courriels">{$t('Espace CS › Courriels affaires')}</a>.
+			<PhraseBalisee
+				phrase={$t(
+					'Ce que la relève a fait de chaque message{tiret}ajouté à une affaire, refusé ou ignoré, et pourquoi{tiret}se lit dans {journal}.',
+					{ tiret: SEPARATEUR.tiret },
+				)}
+				liens={{
+					journal: { href: '/espace-cs/courriels', texte: $t('Espace CS › Courriels affaires') },
+				}}
+			/>
 			{$t('Le nombre de messages affichés se règle ci-dessus.')}
 		</p>
 	</SectionFormulaire>

@@ -13,6 +13,7 @@
 -->
 <script lang="ts">
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { modeDemoStore } from '#lib/stores/pageConfig.ts';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -24,15 +25,19 @@
 	<div class="encart-demo">
 		<EncartAvertissement role="note">
 			{#if saisie}
-				<strong>{$t('Démonstration.')}</strong>
-				{$t(
-					"Ce que vous écrivez ici est visible des autres visiteurs : n'y mettez aucune donnée personnelle réelle.",
-				)}
+				<PhraseBalisee
+					phrase={$t(
+						"{titre} Ce que vous écrivez ici est visible des autres visiteurs : n'y mettez aucune donnée personnelle réelle.",
+					)}
+					gras={{ titre: $t('Démonstration.') }}
+				/>
 			{:else}
-				<strong>{$t('Indisponible en démonstration.')}</strong>
-				{$t(
-					"Ces réglages se lisent, mais ne s'enregistrent ni ne s'essaient : rien ne part de la démo.",
-				)}
+				<PhraseBalisee
+					phrase={$t(
+						"{titre} Ces réglages se lisent, mais ne s'enregistrent ni ne s'essaient : rien ne part de la démo.",
+					)}
+					gras={{ titre: $t('Indisponible en démonstration.') }}
+				/>
 			{/if}
 		</EncartAvertissement>
 	</div>

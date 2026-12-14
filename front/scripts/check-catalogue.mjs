@@ -33,6 +33,9 @@
  *     il s'accorde par `$tn('{n} mois|singulier', '{n} mois', n)` (`pluriels`, #3333).
  * 11. un fragment de phrase — espace en tête ou en fin, apostrophe finale (`estFragment`,
  *     #3333) : une clé par phrase, le mot en valeur par `PhraseBalisee`.
+ * 12. une phrase coupée autour d'une balise, `{$t('…')} <strong>` ou `</strong> {$t('…')}`
+ *     (`lib-phrases-coupees.mjs`, #3422), sous un plafond par fichier qui ne fait que baisser
+ *     (`catalogue-phrases-coupees.mjs`).
  *
  * Les mots anglais d'interface restent refusés hors du catalogue (`lint:vocabulaire-ecran`) :
  * ses portes lisent un libellé — balisage, `toast(…)`, clé `t('…')` —, jamais la valeur
@@ -56,6 +59,12 @@ import {
 	toastsEnDur,
 } from './lib-catalogue.mjs';
 import { casCatalogue } from './lib-catalogue-cas.mjs';
+import {
+	casPhrasesCoupees,
+	fautesDesPhrasesCoupees,
+	jonctionsCoupees,
+} from './lib-phrases-coupees.mjs';
+import { NON_PHRASES, PLAFONDS_PHRASES_COUPEES } from './catalogue-phrases-coupees.mjs';
 import { HOMONYMES_ADMIS } from './catalogue-homonymes-admis.mjs';
 import { GLOSSAIRE_HORS_NOTION, RETIREES_HORS_NOTION } from './catalogue-hors-notion.mjs';
 import { fautesHomonymes, pairesDeLApi } from './lib-homonymes.mjs';
@@ -126,6 +135,7 @@ function verifier(titre, obtenu, attendu) {
 
 if (process.argv.includes('--selftest')) {
 	casCatalogue(verifier);
+	casPhrasesCoupees(verifier);
 	const echecs = cas.filter((c) => !c.ok);
 	for (const c of echecs)
 		console.error(
@@ -170,14 +180,20 @@ const fusion = valeur(cheminPublie, nomPublie, true);
 const utilisees = [];
 const dynamiques = [];
 let lus = 0;
+const coupees = {};
 for (const chemin of fichiers(SOURCE)) {
 	const rel = relative(SOURCE, chemin).split(sep).join('/');
 	if (estCatalogueTraduit(rel)) continue;
 	lus += 1;
-	const { cles, dynamiques: d } = appelsDeTraduction(readFileSync(chemin, 'utf8'));
+	const source = readFileSync(chemin, 'utf8');
+	const n = rel.endsWith('.svelte') ? jonctionsCoupees(source) : 0;
+	if (n) coupees[rel] = n;
+	const { cles, dynamiques: d } = appelsDeTraduction(source);
 	utilisees.push(...cles.map((c) => ({ fichier: rel, ...c })));
 	dynamiques.push(...d.map((x) => ({ fichier: rel, ...x })));
 }
+
+fautes.push(...fautesDesPhrasesCoupees(coupees, PLAFONDS_PHRASES_COUPEES, NON_PHRASES));
 
 const glossaire = JSON.parse(readFileSync(GLOSSAIRE, 'utf8')).termes;
 const declarees = DYNAMIQUES.map((d) => ({ ...d, cles: d.cles() }));

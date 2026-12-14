@@ -7,13 +7,10 @@ export const CONSEIL_2: Record<string, string> = {
 	"Pré-remplir depuis le fil d'actualité": 'Pre-fill from the news feed',
 	"Reprend le titre, le contenu et le périmètre de l'élément":
 		'Takes the title, content and scope of the item',
-	"et ses images s'il s'agit d'une actualité. Tout reste modifiable ci-dessous : l'affiche est indépendante de son origine. Toutes les":
-		'and its images if it is a news item. Everything remains editable below: the notice is independent of its origin. All',
+	"et ses images s'il s'agit d'une actualité. Tout reste modifiable ci-dessous : l'affiche est indépendante de son origine. Toutes les {sources} encore au fil sont proposées, les {epingles} (📌) en tête ; les archivés et les contenus confidentiels ne le sont pas.":
+		'and its images if it is a news item. Everything remains editable below: the notice is independent of its origin. All {sources} still in the feed are offered, with the {epingles} (📌) first; archived items and confidential content are not.',
 	'actualités, affaires et événements': 'news items, cases and events',
-	'encore au fil sont proposées, les': 'still in the feed are offered,',
 	épinglés: 'pinned ones',
-	'(📌) en tête ; les archivés et les contenus confidentiels ne le sont pas.':
-		'(📌) first; archived items and confidential content are not.',
 	"Ex : Coupure d'eau — mardi 4 août": 'E.g. Water cut — Tuesday 4 August',
 	Format: 'Size',
 	"Le plus petit format qui accueille le texte et les photos est retenu, pour occuper le moins de place possible dans l'afficheur du hall. Sous l'A4, des pointillés de découpe sont tracés sur l'affiche.":
@@ -85,18 +82,14 @@ export const CONSEIL_2: Record<string, string> = {
 	'Nouvelle annonce': 'New notice',
 	Archives: 'Archive',
 	"Aperçu de l'annonce": 'Notice preview',
-	'Renseignez le titre et le message, puis cliquez sur':
-		'Fill in the heading and message, then click',
-	"pour voir l'affiche telle qu'elle sortira de l'imprimante.":
-		'to see the notice as it will come out of the printer.',
+	"Renseignez le titre et le message, puis cliquez sur {apercu} pour voir l'affiche telle qu'elle sortira de l'imprimante.":
+		'Fill in the heading and message, then click {apercu} to see the notice as it will come out of the printer.',
 	'(sans objet)': '(no subject)',
 	'{expediteur} · envoyé le {date}': '{expediteur} · sent on {date}',
 	'Affaire #{numero}': 'Case #{numero}',
-	"Les {limite} derniers messages reçus à l'adresse des affaires, du plus récent au plus ancien. Un message refusé n'est pas perdu : corrigez ce que le motif indique (le plus souvent le numéro d'affaire dans l'objet), puis transférez-le de nouveau. Un message":
-		'The last {limite} messages received at the cases address, newest first. A rejected message is not lost: correct what the reason indicates (most often the case number in the subject), then forward it again. A message',
+	"Les {limite} derniers messages reçus à l'adresse des affaires, du plus récent au plus ancien. Un message refusé n'est pas perdu : corrigez ce que le motif indique (le plus souvent le numéro d'affaire dans l'objet), puis transférez-le de nouveau. Un message {aClasser} vient d'un correspondant connu sans désigner d'affaire : ouvrez-le pour le rattacher à une affaire, en créer une ou l'écarter.":
+		'The last {limite} messages received at the cases address, newest first. A rejected message is not lost: correct what the reason indicates (most often the case number in the subject), then forward it again. A message {aClasser} comes from a known correspondent without naming a case: open it to link it to a case, create one or set it aside.',
 	'à classer': 'to sort',
-	"vient d'un correspondant connu sans désigner d'affaire : ouvrez-le pour le rattacher à une affaire, en créer une ou l'écarter.":
-		'comes from a known correspondent without naming a case: open it to link it to a case, create one or set it aside.',
 	'Aucun message relevé pour l’instant.': 'No message collected yet.',
 	'Rafraîchir la liste des courriels': 'Refresh the email list',
 	'Ajouté au fil': 'Added to the thread',
