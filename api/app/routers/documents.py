@@ -5,12 +5,20 @@ import logging
 from datetime import date
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Request,
+    UploadFile,
+)
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
-from app.utils.config_site import config_site
 from app.auth.appartenance import exiger_objet_autorise
 from app.auth.deps import est_moderateur, get_current_user, require_cs_or_admin
 from app.contrat import REPONSE_FICHIER
@@ -22,7 +30,8 @@ from app.models.core import (
     ProfilAccesDocument,
     Utilisateur,
 )
-from app.routers.documents_schemas import DocumentRead
+from app.routers.documents_publication import notifier_document_publie
+from app.routers.documents_schemas import DocumentRead, lire_document
 from app.utils.annexes import (
     PORTEURS,
     porteurs_demandes,
@@ -31,16 +40,13 @@ from app.utils.annexes import (
     verifier_porteur,
 )
 from app.utils.fichiers import enregistrer_televersement
+from app.utils.langue import langue_de_la_requete
 from app.utils.stockage import stockage
-from app.utils.html_sur import html_riche
 
 # Toute règle de visibilité — documents compris — vient du module central.
 from app.utils.visibility import document_visible, peut_ecrire_dans, profil_admet
-from app.utils.liens import adresse_du_site, nom_site
 from app.utils.ordre_documents import ordonner
 from app.utils.recuperer import connu_ou_404, fichier_ou_404, ou_404
-from app.utils.cloche import sonner
-from app.utils.comptes import comptes_ouverts
 
 logger = logging.getLogger(__name__)
 
@@ -49,104 +55,6 @@ router = APIRouter(prefix="/documents", tags=["documents"])
 # La règle d'accès aux documents est `document_visible` (app/utils/visibility.py),
 # avec toutes les autres règles de visibilité. Ce router l'appelle, il ne la redéfinit
 # pas et ne l'aliase pas : un seul nom, un seul endroit.
-
-
-def _notifier_document_publie(
-    doc: Document,
-    auteur: Utilisateur,
-    background_tasks: BackgroundTasks,
-    session: Session,
-) -> None:
-    """Prévient les résidents qui ont le droit de voir ce document.
-
-    Le modèle `document_publie` existait depuis l'origine sans qu'aucune ligne
-    ne l'envoie. Ce n'était pas un modèle mort : le manuel recommande
-    « documents = e-mail » et le profil affiche la ligne « Nouveaux documents
-    ajoutés » avec ses deux cases. Les deux canaux étaient promis, aucun n'était
-    branché — la préférence se réglait dans le vide.
-
-    **Le périmètre de diffusion est celui de la lecture, pas un autre.** La
-    liste des destinataires est filtrée par `document_visible`, la même
-    fonction que l'endpoint de téléchargement : une notification qui annonce un
-    document qu'on ne peut pas ouvrir est au mieux une frustration, au pire la
-    divulgation d'un titre confidentiel. Réutiliser la règle plutôt que de la
-    réécrire garantit qu'un durcissement ultérieur profite aux deux.
-
-    Envois **individuels** et non groupés : `send_email_group` place tous les
-    destinataires en TO, où ils se voient les uns les autres. Le dépôt ne s'en
-    sert que pour des groupes internes de quelques personnes (syndic, conseil
-    syndical) ; diffuser ainsi à toute la résidence exposerait le carnet
-    d'adresses des copropriétaires à chacun d'eux.
-    """
-    from app.utils.email import send_email
-    from app.utils.documents import lien_document
-
-    # Une pièce jointe d'actualité et un document de contrat ne sont pas des
-    # publications documentaires : la première est annoncée par l'e-mail de sa
-    # publication, le second ne concerne que le CS, déjà à la manœuvre.
-    if not doc.categorie_id:
-        return
-
-    cfg = config_site(session)
-    site_nom = nom_site(cfg.get("site_nom"))
-    site_url = adresse_du_site()
-
-    destinataires = comptes_ouverts(session)
-
-    # Ni ici ni dans le modèle l'URL n'est écrite à la main : `/documents`
-    # n'existe pas côté front, et c'est exactement la faute qui a produit un 404
-    # en pleine page le 26/07/2026. La table `EMPLACEMENTS` sait où vit un
-    # document, et `test_liens_front.py` vérifie qu'elle dit vrai.
-    #
-    #  🔴 `lien_element("doc", doc.id)` SANS CONDITION jusqu'au 09/09/2026 — et
-    #  seules TROIS des dix catégories ont une rubrique sur /residence. Les sept
-    #  autres — fiche synthétique, attestation, diagnostic, contrats, devis,
-    #  document interne — partaient donc avec un lien vers une page où elles ne
-    #  sont pas listées : la page bonne, l'élément invisible. C'est le défaut du
-    #  28/07/2026 un cran plus loin, et le fil d'actualité savait déjà l'éviter.
-    #
-    #  ⚠️ PAR DESTINATAIRE, et non une fois pour toute la liste : `lien_document`
-    #  dépend de qui regarde.
-    for u in destinataires:
-        if u.id == auteur.id or not document_visible(u, doc, session):
-            continue
-        lien_doc = lien_document(doc, u, session)
-        sonner(
-            session,
-            destinataire_id=u.id,
-            type="document",
-            titre=f"Nouveau document : {doc.titre}",
-            #  🔴 `corps=doc.titre` REPÉTAIT le titre, qui est déjà juste au-dessus :
-            #  la notification occupait deux lignes pour dire une fois la même
-            #  chose. La description, ajoutée le 08/09/2026, dit ce que le document
-            #  couvre — c'est exactement ce qu'un corps doit porter. Le titre reste
-            #  le repli quand elle est vide (09/09/2026).
-            corps=doc.description or doc.titre,
-            lien=lien_doc,
-        )
-        if not u.email:
-            continue
-        background_tasks.add_task(
-            send_email,
-            code="document_publie",
-            to=u.email,
-            context={
-                #  `description` transmise depuis le 09/09/2026 : le modèle
-                #  l'affiche sous le titre quand elle existe (migration 0185).
-                "document": {
-                    "titre": doc.titre,
-                    "description": html_riche(doc.description),
-                    "lien": lien_doc,
-                },
-                "residence": {"nom": site_nom},
-                "app": {"url": site_url},
-            },
-            session=session,
-            # Sans cet identifiant, le profil (`utils/preferences_mail`) ne serait
-            # pas consulté : ses cases resteraient décoratives.
-            destinataire_id=u.id,
-        )
-    session.commit()
 
 
 @router.get("/categories")
@@ -189,6 +97,7 @@ def list_documents(
     annexes_de: str | None = None,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     stmt = select(Document)
     if annexes_de:
@@ -237,7 +146,9 @@ def list_documents(
     #  passe en tête de `document_visible`, sauf sur les catégories réservées à
     #  l'administration (`CATEGORIES_ADMIN_SEUL`, le texte du règlement).
     docs = [d for d in docs if document_visible(user, d, session)]
-    return ordonner(session, categorie, docs)  # l'ordre de la rubrique (#2505)
+    langue = langue_de_la_requete(request)
+    #  L'ordre de la rubrique (#2505), puis chaque document lu dans la langue (#3534).
+    return [lire_document(d, langue) for d in ordonner(session, categorie, docs)]
 
 
 @router.get("/{doc_id}/télécharger", response_class=FileResponse, responses=REPONSE_FICHIER)
@@ -311,6 +222,7 @@ def update_document(
     body: DocumentUpdate,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     doc = _document_ecrivable(session, doc_id, user)
     if body.titre is not None:
@@ -330,7 +242,7 @@ def update_document(
     session.add(doc)
     session.commit()
     session.refresh(doc)
-    return doc
+    return lire_document(doc, langue_de_la_requete(request))
 
 
 @router.delete("/{doc_id}/fichier", response_model=DocumentRead)
@@ -338,6 +250,7 @@ def retirer_fichier_document(
     doc_id: int,
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Retire le fichier PRINCIPAL d'une fiche de Ma résidence : sa première annexe
     prend sa place (`utils/annexes`).
@@ -349,7 +262,7 @@ def retirer_fichier_document(
     if not doc.categorie_id:
         raise HTTPException(400, "Seul le fichier d'un document de Ma résidence se retire ainsi")
     retirer_fichier_principal(session, doc, "document")
-    return doc
+    return lire_document(doc, langue_de_la_requete(request))
 
 
 @router.post("", response_model=DocumentRead, status_code=201)
@@ -379,6 +292,7 @@ def upload_document(
     background_tasks: BackgroundTasks = None,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     #  🔴 L'INVARIANT : une ligne `document` porte TOUJOURS un rattachement.
     #  C'est lui qui garantit qu'aucune ligne orpheline n'existe, et donc que
@@ -464,9 +378,9 @@ def upload_document(
     # `background_tasks` est optionnel : un appel qui ne le fournit pas publie
     # le document sans notifier, plutôt que d'échouer en cours de route.
     if background_tasks is not None:
-        _notifier_document_publie(doc, user, background_tasks, session)
+        notifier_document_publie(doc, user, background_tasks, session)
 
-    return doc
+    return lire_document(doc, langue_de_la_requete(request))
 
 
 @router.delete("/{doc_id}", status_code=204)

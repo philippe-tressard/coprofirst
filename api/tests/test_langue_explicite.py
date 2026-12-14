@@ -84,14 +84,7 @@ def test_un_schema_a_libelles_se_rend_dans_la_langue():
 #: rend l'objet de la base ou un dictionnaire, que FastAPI convertit au français. Le relevé
 #: doit ÉGALER cette table : une route de plus échoue, une route corrigée aussi — sa ligne
 #: se retire, et la table ne fait que baisser.
-ROUTES_SANS_LANGUE_TOLEREES: dict[str, str] = {
-    #  Les quatre routes des documents rendent l'objet de la base (`DocumentRead`) : #3534,
-    #  partie B, les fait passer par `DocumentRead.model_validate(doc).dans_la_langue(…)`.
-    "routers/documents.py:list_documents": "rend `ordonner(…)`, des objets de la base",
-    "routers/documents.py:retirer_fichier_document": "rend l'objet de la base",
-    "routers/documents.py:update_document": "rend l'objet de la base",
-    "routers/documents.py:upload_document": "rend l'objet de la base",
-}
+ROUTES_SANS_LANGUE_TOLEREES: dict[str, str] = {}
 
 
 _TEMOIN = """

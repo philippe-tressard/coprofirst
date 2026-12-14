@@ -19,7 +19,18 @@ import pytest
 from sqlmodel import Session
 
 from app.models.communaute import Idee, PetiteAnnonce, Sondage
-from app.models.core import AnnonceHall, RoleUtilisateur, Vigik
+from app.models.core import (
+    AnnonceHall,
+    CategorieDocument,
+    Document,
+    ProfilAccesDocument,
+    RoleUtilisateur,
+    Vigik,
+)
+from app.models.equipements import Equipement, EquipementPerimetre
+from app.models.perimetre import Perimetre
+from app.routers import suivi_affaires as routeur_suivi
+from app.utils.suivi_affaires import pdf
 from app.utils import horloge
 from tests.aides_http import client_http
 from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
@@ -125,3 +136,92 @@ def test_une_affaire_du_suivi_dit_le_repli_dans_la_langue(moteur, langue):
     ident = affaire_ouverte(moteur, "Porte du hall", jours=2, perimetre_cible=ORPHELIN)
     http, _ = _conseil(moteur, langue)
     assert _lieu(http, "/suivi-affaires", ident) == REPLI[langue]
+
+
+# ── Partie B : les documents, les équipements, le titre de l'affiche, le suivi ──
+
+
+def _document(moteur, publie_par: int) -> int:
+    with Session(moteur) as s:
+        profil = ProfilAccesDocument(code="tous", libelle="Tous", roles_autorises="[]")
+        s.add(profil)
+        s.flush()
+        categorie = CategorieDocument(code="divers", libelle="Divers", profil_acces_id=profil.id)
+        s.add(categorie)
+        s.flush()
+        doc = Document(
+            titre="Plan",
+            fichier_nom="plan.pdf",
+            categorie_id=categorie.id,
+            publie_par_id=publie_par,
+            perimetre_cible=ORPHELIN,
+        )
+        s.add(doc)
+        s.commit()
+        return doc.id
+
+
+@pytest.mark.parametrize("langue", LANGUES)
+def test_un_document_dit_le_repli_dans_la_langue(moteur, langue):
+    """La liste et la correction : deux des quatre routes, qui passent par la même aide."""
+    http, moi = client_http(moteur, RoleUtilisateur.admin, langue=langue)
+    ident = _document(moteur, moi)
+    assert _lieu(http, "/documents", ident) == REPLI[langue]
+    corrige = http.patch(f"/documents/{ident}", json={"titre": "Plan de masse"})
+    assert corrige.status_code == 200, corrige.text
+    assert corrige.json()["perimetre_libelle"] == REPLI[langue]
+
+
+@pytest.mark.parametrize("langue", LANGUES)
+def test_un_equipement_dit_le_repli_dans_la_langue(moteur, langue):
+    """Un périmètre lié que l'arbre ne connaît pas (`perimetres_libelle`)."""
+    with Session(moteur) as s:
+        noeud = Perimetre(code="bat:99", libelle="Ancien bâtiment", libelle_court="Ancien")
+        equipement = Equipement(code="pompe_test", libelle="Pompe")
+        s.add_all([noeud, equipement])
+        s.flush()
+        s.add(EquipementPerimetre(equipement_id=equipement.id, perimetre_id=noeud.id))
+        s.commit()
+        ident = equipement.id
+    http, _ = _conseil(moteur, langue)
+    reponse = http.get("/equipements")
+    assert reponse.status_code == 200, reponse.text
+    lus = [e["perimetres_libelle"] for e in reponse.json() if e["id"] == ident]
+    assert lus == [REPLI[langue]]
+
+
+@pytest.mark.parametrize("langue", LANGUES)
+def test_le_lieu_d_une_affiche_de_hall_se_dit_dans_la_langue(moteur, langue):
+    """`perimetre_label`, le lieu en toutes lettres que l'historique des affiches montre."""
+    http, _ = _conseil(moteur, langue)
+    affiche = AnnonceHall(
+        titre="Gaz coupé",
+        message="<p>x</p>",
+        envoye_le=horloge.maintenant(),
+        perimetre_cible=ORPHELIN,
+    )
+    ident = _poser(moteur, affiche)
+    lues = [a for a in http.get("/annonces-hall").json() if a["id"] == ident]
+    assert [a["perimetre_label"] for a in lues] == [REPLI[langue]]
+
+
+@pytest.mark.parametrize("langue", LANGUES)
+def test_le_lieu_d_une_affaire_du_rapport_de_suivi_se_dit_dans_la_langue(
+    moteur, monkeypatch, langue
+):
+    """`perimetre`, le lieu que le rapport PDF du suivi écrit sous le titre : l'écran ne le
+    sert pas, le relevé le calcule en français, et le rendu le dit dans la langue
+    (`affaire_dans_la_langue`)."""
+    rendus: list[str] = []
+
+    def generer(r, **kw):
+        rendus.append(pdf.html_rapport(r, site_nom="R", logo_png=None, langue=kw["langue"]))
+        return b"%PDF-1.7"
+
+    monkeypatch.setattr(routeur_suivi, "generer_pdf", generer)
+    affaire_ouverte(moteur, "Toiture", jours=2, perimetre_cible=ORPHELIN)
+    http, _ = _conseil(moteur, langue)
+    assert http.post("/suivi-affaires/pdf").status_code == 200
+    autre = REPLI["en" if langue == "fr" else "fr"]
+    assert REPLI[langue] in rendus[0]
+    assert autre not in rendus[0]

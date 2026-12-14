@@ -45,6 +45,7 @@ from app.utils.email import send_email_group
 from app.utils.stockage import stockage
 from app.utils.liens import lien_ticket
 from app.utils.perimetres import parse_json_perimetres, perimetre_label_liste
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.preferences_mail import Ecarte
 from app.utils.noms import contexte_personne
 from app.utils.diffusion import config_diffusion, diffuser
@@ -89,7 +90,8 @@ def contexte_annonce_hall(annonce: AnnonceHall, user: Utilisateur) -> dict:
         "annonce": {
             "id": annonce.id,
             "titre": annonce.titre,
-            "perimetre": perimetre_label_liste(perimetres),
+            #  En français pour tout destinataire (#3528, hors lot #3534).
+            "perimetre": perimetre_label_liste(perimetres, LANGUE_PAR_DEFAUT),
             "format": format_libelle(annonce.format_effectif),
             "date": selon_langue(date_longue, horloge.jour_civil(annonce.cree_le)),
             "apercu": texte_brut(annonce.message)[:APERCU_MAX],

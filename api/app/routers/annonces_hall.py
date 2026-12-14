@@ -75,7 +75,7 @@ DOSSIER_PDF = DOSSIER_AFFICHES
 #  modularité) : ce qui DÉCLARE part, ce qui DÉCIDE reste.
 from app.utils.liens import adresse_du_site, nom_site
 from app.utils.logo import logo_televerse_png
-from app.utils.langue import langue_de_la_requete
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.lecture import lire_objet
 from app.utils.recuperer import fichier_ou_404, ou_404, ou_rien
 from app.routers.annonces_hall_schemas import (  # noqa: E402
@@ -124,7 +124,8 @@ def _html_params(
     return {
         "titre": body.titre.strip(),
         "message_html": body.message,
-        "perimetre_label": perimetre_label_liste(body.perimetre_cible),
+        #  L'affiche imprimée reste française (#3528) ; le lieu servi suit le lecteur (`_to_read`).
+        "perimetre_label": perimetre_label_liste(body.perimetre_cible, LANGUE_PAR_DEFAUT),
         "format_effectif": format_effectif,
         "site_nom": nom_site(cfg.get("site_nom")),
         "site_url": adresse_du_site(),
@@ -149,7 +150,7 @@ def _to_read(
         annonce,
         apercu=texte_brut(annonce.message)[:APERCU_MAX],
         perimetre_cible=perimetres,
-        perimetre_label=perimetre_label_liste(perimetres),
+        perimetre_label=perimetre_label_liste(perimetres, langue),
         format_label=format_libelle(annonce.format_effectif),
         images=json.loads(annonce.images_json or "[]"),
         destinataires=json.loads(annonce.destinataires or "[]"),
