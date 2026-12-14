@@ -328,3 +328,18 @@ def test_l_ouverture_aux_coproprietaires_se_lit_dans_la_configuration_de_l_usage
     #  Seul cet usage porte la case : l'écran ne la montre nulle part ailleurs.
     ouvrables = [u.code for u in USAGES.values() if CHAMP_COPROPRIETAIRES in champs(u)]
     assert ouvrables == [USAGE_QUESTION_REGLEMENT]
+
+
+# ── Hors de la boucle d'événements (#3481) ─────────────────────────────────
+
+
+def test_poser_une_question_ne_lit_pas_la_base_sur_la_boucle(moteur, assistant):
+    """Le texte, les réglages, l'enregistrement et la relecture : dans le pool de fils."""
+    from tests.aides_boucle import exiger_aucune, sql_sur_la_boucle
+
+    admin = client_admin(moteur)
+    joindre(admin, moteur)
+    with sql_sur_la_boucle() as vues:
+        reponse = admin.post("/reglement/questions", json={"question": "Puis-je ?"})
+    assert reponse.status_code == 201, reponse.text
+    exiger_aucune(vues)
