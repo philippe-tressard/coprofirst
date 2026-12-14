@@ -56,6 +56,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
+import { echapperMotif } from './lib-balises.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = join(RACINE, 'src');
@@ -103,7 +104,7 @@ for (const chemin of fichiers(SOURCE)) {
 	const style = i === -1 ? '' : source.slice(i);
 
 	for (const classe of relayees) {
-		const echappee = classe.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+		const echappee = echapperMotif(classe);
 		//  Défini à plat : le sélecteur commence la règle, sans `:global(` avant.
 		const plat = new RegExp(`(^|[\\s,>])\\.${echappee}(?![\\w-])[^{;]*\\{`, 'm');
 		const enGlobal = new RegExp(`:global\\([^)]*\\.${echappee}(?![\\w-])`);

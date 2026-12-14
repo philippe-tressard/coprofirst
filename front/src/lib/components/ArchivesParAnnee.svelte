@@ -57,13 +57,10 @@
 	/**  ⚠️ `null` tant que rien n'a été chargé : annoncer « 0 » se lirait
 	 *   « il n'y a rien » alors qu'on n'a pas encore regardé. */
 	export let compte: number | null = null;
-	/**  Le titre vient de `#lib/archives` et non d'une chaîne écrite ici : cinq
-	 *   écrans l'avaient en dur, et concordaient parce qu'on venait de les
-	 *   aligner à la main (#516, point 4). */
-	export let titre: string | undefined = undefined;
-	export let messageVide: string | undefined = undefined;
-	$: _titre = titre ?? $t(TITRE_ARCHIVES);
-	$: _messageVide = messageVide ?? $t('Aucun élément archivé.');
+	//  Le titre vient de `#lib/archives` et non d'une chaîne écrite ici : cinq
+	//  écrans l'avaient en dur, et concordaient parce qu'on venait de les aligner à
+	//  la main (#516, point 4). Il n'est plus surchargeable : aucun écran ne le
+	//  faisait, ni pour le message du vide (#3510).
 	/** Affiche le message de vide : l'appelant sait s'il a fini de charger. */
 	export let charge = false;
 
@@ -132,10 +129,10 @@
 	}
 </script>
 
-<SectionRepliee titre={_titre} {compte} bind:ouvert>
+<SectionRepliee titre={$t(TITRE_ARCHIVES)} {compte} bind:ouvert>
 	<div>
 		{#if charge && parAnnee.length === 0}
-			<p class="archives-vide">{_messageVide}</p>
+			<p class="archives-vide">{$t('Aucun élément archivé.')}</p>
 		{:else}
 			{#each parAnnee as [annee, objets] (annee)}
 				<div class="archives-annee">

@@ -104,9 +104,10 @@ export const PALETTE_PERIMETRE = [
  */
 export const TEINTE_COPROPRIETE = 'var(--teinte-copropriete)';
 
-/**  La même normalisation que l'arbre : un code se compare **sans casse ni
- *   espaces**. Sans elle, « Bat:1 » et « bat:1 » seraient deux périmètres. */
-const cle = (code: string) => (code ?? '').trim().toLowerCase();
+/**  Un code se compare **sans casse ni espaces** : sans elle, « Bat:1 » et « bat:1 »
+ *   seraient deux périmètres. Écrite ICI seulement (#3510) : `arbre.ts` et `libelles.ts`
+ *   l'importent, ce fichier n'important rien (`lint:teinte`). */
+export const cle = (code: string) => (code ?? '').trim().toLowerCase();
 
 /**
  * Le premier segment d'un code — « bât. 1/ascenseur » → « bât. 1 ».

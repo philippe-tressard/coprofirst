@@ -147,14 +147,17 @@ def apercu(item: CourrielAClasser, longueur: int = 400) -> str:
 
 
 class NonClassable(Exception):
-    """Le geste ne peut pas avoir lieu — le motif est écrit pour l'écran."""
+    """Le geste ne peut pas avoir lieu — le motif est une phrase entière, servie telle
+    quelle en refus et traduite par le catalogue des refus (#3514)."""
 
 
 def _exiger_a_classer(item: CourrielAClasser) -> None:
     if item.statut != A_CLASSER:
-        raise NonClassable("ce message a déjà été classé")
+        raise NonClassable("Ce message a déjà été classé.")
     if not item.brut:
-        raise NonClassable("le message n'est plus disponible : il reste dans la boîte de réception")
+        raise NonClassable(
+            "Le message n'est plus disponible : il reste dans la boîte de réception."
+        )
 
 
 def _nom(session: Session, item: CourrielAClasser) -> tuple[str, str]:
@@ -225,7 +228,7 @@ def rattacher(session: Session, item: CourrielAClasser, ticket: Ticket, qui: Uti
 
     _exiger_a_classer(item)
     if valeur(ticket.statut) in STATUTS_TICKET_CLOS:
-        raise NonClassable(f"l'affaire #{ticket.numero} est close")
+        raise NonClassable(f"L'affaire #{ticket.numero} est close.")
     message = email.message_from_bytes(item.brut)
     corps = _corps_lisible(message)
     classe_par = nom_affiche(qui.prenom, qui.nom)

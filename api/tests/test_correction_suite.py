@@ -258,6 +258,32 @@ def test_une_suite_qui_n_est_pas_la_derniere_n_ecrase_rien_et_le_dit(cs):
             nettoyer_affaires(session, t.id)
 
 
+def test_l_etat_reste_dans_la_langue_du_lecteur(cs):
+    """`{etat}` se dit dans la langue de la requête (`libelle_etat`), comme sa phrase —
+    jamais « Résolu » au milieu d'une phrase anglaise (#3523, point 9 de la liste)."""
+    from types import SimpleNamespace
+
+    requete = SimpleNamespace(state=SimpleNamespace(), headers={"accept-language": "en"})
+    with Session(engine) as session:
+        t = _affaire(session, cs.id, "résolu")
+        try:
+            vieille = _entree(session, t, cs.id, 1, "ouvert", "en_cours")
+            _entree(session, t, cs.id, 2, "en_cours", "résolu")
+            lu = update_evolution(
+                t.id,
+                vieille.id,
+                TicketEvolutionUpdate(type="etat", nouveau_statut="annulé"),
+                session=session,
+                user=cs,
+                request=requete,
+            )
+            assert lu.affaire_suivie_libelle == (
+                "The case stayed “Resolved”: a more recent follow-up has changed its status since."
+            )
+        finally:
+            nettoyer_affaires(session, t.id)
+
+
 def test_ramenee_a_un_commentaire_la_derniere_suite_ne_restaure_pas_l_etat_ancien(cs):
     """L'état réel posé au crayon est le plus récent : l'état d'avant du fil ne
     l'écrase pas, et l'écran propose de l'appliquer."""

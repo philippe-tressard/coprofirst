@@ -26,7 +26,7 @@ export const ADMIN_8: Record<string, string> = {
 	"Le champ {champ} : joignable sans compte, au nom du responsable du traitement{tiret}un droit d'effacement s'exerce souvent après la suppression du compte.":
 		'The {champ} field: reachable without an account, on behalf of the data controller{tiret}a right to erasure is often exercised after the account has been deleted.',
 	'À renseigner': 'To be filled in',
-	'Contenu affiché sur': 'Content shown on',
+	'Contenu affiché sur {chemin}.': 'Content shown on {chemin}.',
 	'Erreur auto-match': 'Auto-match error',
 	'Rôle {role} ajouté à {nom}.': 'Role {role} added to {nom}.',
 	'Rôle {role} retiré de {nom}.': 'Role {role} removed from {nom}.',
@@ -53,10 +53,8 @@ export const ADMIN_8: Record<string, string> = {
 	'Banni définitivement — cliquer pour débannir': 'Permanently banned — click to unban',
 	'Banni 1 mois (probatoire) — cliquer pour débannir':
 		'Banned for 1 month (probation) — click to unban',
-	'Ajouter le rôle': 'Add the role',
-	'Retirer le rôle': 'Remove the role',
-	à: 'to',
-	de: 'from',
+	'Ajouter le rôle {role} à {compte} ?': 'Add the role {role} to {compte}?',
+	'Retirer le rôle {role} de {compte} ?': 'Remove the role {role} from {compte}?',
 	'votre compte': 'your account',
 	"Vous n'y garderez que la supervision de la plateforme.":
 		'You will keep only the supervision of the platform.',

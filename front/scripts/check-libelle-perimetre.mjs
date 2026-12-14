@@ -27,9 +27,9 @@
  * Le contrôle s'auto-contrôle : source absente, test Python absent, transpilation
  * impossible → il ÉCHOUE, il ne conclut pas au vert (`standards/04` §2, cas zéro).
  */
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { chargerModule } from './lib/charger-module.mjs';
+import { chargerEnsemble } from './lib/charger-module.mjs';
 import { dirname, resolve } from 'node:path';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -38,7 +38,12 @@ const ICI = dirname(fileURLToPath(import.meta.url));
 //  porte réellement ce que ce contrôle mesure — l'`index.ts` ne fait que
 //  réexporter, et transpiler une réexportation ne donne rien à lire.
 const SOURCE = resolve(ICI, '..', 'src', 'lib', 'perimetres', 'index.ts');
+//  La langue appliquée : le repli d'un nœud supprimé la suit (#3528).
+const I18N = resolve(ICI, '..', 'src', 'lib', 'i18n', 'index.ts');
 const TEST_PYTHON = resolve(ICI, '..', '..', 'api', 'tests', 'test_perimetre_label_batiment.py');
+//  Le jumeau du repli dans la langue (#3528) : les mêmes chaînes, côté serveur.
+const TEST_REPLI = resolve(ICI, '..', '..', 'api', 'tests', 'test_perimetre_repli_langue.py');
+const [REPLI_FR, REPLI_EN] = ['Bât. 99', 'Block 99'];
 
 function echouer(message) {
 	console.error(`✗ ${message}`);
@@ -49,6 +54,7 @@ function echouer(message) {
 for (const [chemin, quoi] of [
 	[SOURCE, 'le rendu du front'],
 	[TEST_PYTHON, 'le test jumeau côté API'],
+	[TEST_REPLI, 'le test jumeau du repli côté API'],
 ]) {
 	if (!existsSync(chemin)) {
 		echouer(`Cas zéro : ${quoi} est introuvable (${chemin}) — contrôle inopérant.`);
@@ -56,9 +62,18 @@ for (const [chemin, quoi] of [
 }
 
 //  ── Le front, EXÉCUTÉ ───────────────────────────────────────────────────────
-const module = await chargerModule(SOURCE, echouer);
+//  Un seul chargement : la langue activée est celle que `perimetreLabelUn` lit.
+const { perimetres: module, i18n } = await chargerEnsemble(
+	{ perimetres: SOURCE, i18n: I18N },
+	echouer,
+);
 
 const { definirPerimetres, perimetreLabelUn } = module;
+if (typeof i18n.activerLangue !== 'function' || typeof i18n.chargerCatalogue !== 'function') {
+	echouer(
+		"Cas zéro : #lib/i18n n'exporte plus activerLangue/chargerCatalogue — contrôle à revoir.",
+	);
+}
 if (typeof definirPerimetres !== 'function' || typeof perimetreLabelUn !== 'function') {
 	echouer(
 		"Cas zéro : lib/perimetres.ts n'exporte plus definirPerimetres/perimetreLabelUn — " +
@@ -108,7 +123,20 @@ const verifier = (quoi, obtenu, attendu) => {
 verifier("un espace de l'AFUL", perimetreLabelUn('aful/voie'), "AFUL › Voie d'accès");
 //  2. Un regroupement ne se dit pas : la borne de l'élargissement.
 verifier('un bâtiment entier', perimetreLabelUn('bat'), 'Bâtiment 4');
-//  3. Le rendu d'une SÉLECTION (tri, regroupement, ordre des clics, code inconnu)
+//  3. Un nœud supprimé : le repli, identique au serveur, dans la langue appliquée
+//  (`test_perimetre_repli_langue.py` tient les mêmes chaînes) — et le libellé d'un
+//  nœud, une donnée, reste tel qu'écrit en anglais.
+verifier('un bâtiment sans nœud, en français', perimetreLabelUn('bat:99'), REPLI_FR);
+i18n.activerLangue('en', await i18n.chargerCatalogue('en'));
+verifier('un bâtiment sans nœud, en anglais', perimetreLabelUn('bat:99'), REPLI_EN);
+verifier('un nœud, en anglais', perimetreLabelUn('aful/voie'), "AFUL › Voie d'accès");
+i18n.activerLangue('fr', null);
+const jumeau = readFileSync(TEST_REPLI, 'utf8');
+for (const chaine of [REPLI_FR, REPLI_EN]) {
+	if (!jumeau.includes(`"${chaine}"`))
+		echecs.push(`le test jumeau du repli n'attend plus « ${chaine} » (${TEST_REPLI})`);
+}
+//  4. Le rendu d'une SÉLECTION (tri, regroupement, ordre des clics, code inconnu)
 //  n'est plus calculé par le front depuis #2633 : il est servi
 //  (`perimetre_label`), et `test_perimetre_label_batiment.py` tient ses cas —
 //  le ticket signalé, le niveau 3, les permutations, le code inconnu.
@@ -120,5 +148,5 @@ if (echecs.length > 0) {
 }
 
 console.log(
-	'✓ Périmètres : le libellé d’un nœud, exécuté — qualifié par son parent, sans regroupement.',
+	'✓ Périmètres : le libellé d’un nœud, exécuté — qualifié par son parent, sans regroupement ; le repli d’un nœud supprimé dans la langue.',
 );

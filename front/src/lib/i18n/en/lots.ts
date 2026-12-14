@@ -183,7 +183,7 @@ export const LOTS: Record<string, string> = {
 	'Affecter automatiquement les accès recommandés': 'Assign the recommended access automatically',
 	Auto: 'Auto',
 	Terminer: 'End',
-	'Confirmer la fin du bail de': 'Confirm the end of the lease of',
+	'Confirmer la fin du bail de {nom} ?': 'Confirm the end of the lease of {nom}?',
 	'Date de sortie réelle': 'Actual move-out date',
 	'Entrée :': 'Move-in:',
 	'Sortie prévue :': 'Planned move-out:',

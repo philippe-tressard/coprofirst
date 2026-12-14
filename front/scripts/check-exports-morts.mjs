@@ -82,18 +82,12 @@ const LUS_PAR_UN_CONTROLE = {
 
 /** Relevés le 13/12/2026 (audit, #3457), hors du lot : à retirer, jamais à allonger. */
 const DETTE = {
-	'src/lib/apercu-lecture.ts#LireApercu': 'réexport que personne n’emprunte (apercu-serveur.ts)',
-	'src/lib/api/index.ts#EcartFusion': 'réexport que personne n’emprunte (api/affaires-liees.ts)',
-	'src/lib/api/index.ts#PersonneConcernee': 'réexport que personne n’emprunte (idem)',
-	'src/lib/api/index.ts#ResultatConciliation': 'réexport que personne n’emprunte (idem)',
-	'src/lib/api/types.ts#FluxProchain': 'réexport que personne n’emprunte (api/types-flux.ts)',
-	'src/lib/tickets.ts#ModeSaisiPour': 'réexport que personne n’emprunte (saisi-pour.ts)',
-	'src/lib/archives.ts#TITRE_HISTORIQUE': 'cité seulement par un cas d’autotest de lint:archives',
-	'src/lib/entites/types.ts#divergence': 'aucun appelant, le mot ne vit que dans des commentaires',
-	'src/lib/stores/auth.ts#isAuthenticated': 'cité seulement par l’en-tête de lint:gardes-auth',
-	'src/lib/tickets.ts#STATUTS_ETUDE_OUVERTE': 'homonyme côté API seulement (models/tickets.py)',
+	//  #3510 a soldé les neuf autres. Celle-ci va avec `RubriqueHistorique` › `titre`
+	//  (plafond de `lint:props-passees`) : un seul arbitrage pour les deux.
+	'src/lib/archives.ts#TITRE_HISTORIQUE':
+		'le fil n’a plus de titre propre depuis #2017 (rubrique « La suite ») ; #516 garde les deux titres côte à côte',
 };
-const PLAFOND_DETTE = 10;
+const PLAFOND_DETTE = 1;
 
 function fichiers(dossier, extensions, acc = []) {
 	for (const e of readdirSync(dossier)) {

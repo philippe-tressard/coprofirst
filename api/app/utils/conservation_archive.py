@@ -152,7 +152,7 @@ def _ligne(session: Session, contenu: Contenu, pieces: list[Piece]) -> list[str]
         libelle_categorie(t.categorie, LANGUE_PAR_DEFAUT),
         date_courte(t.cree_le),
         date_courte(contenu.cloture),
-        perimetre_label(parse_json_perimetres(t.perimetre_cible)),
+        perimetre_label(parse_json_perimetres(t.perimetre_cible), LANGUE_PAR_DEFAUT),
         libelle_equipement(session, t.equipement),
         libelle(session, prestataires_de(session, t)),  # tous (#2704)
         f"n° {t.contrat_id}" if t.contrat_id else "",
