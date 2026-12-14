@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import Session, select
 
 from app.auth import appairage_ecran
+from app.auth.appartenance import appareil_du_compte
 from app.auth.deps import get_current_user
 from app.auth.jetons_tv import TELEVISIONS_PAR_COMPTE, place_pour_une_television
 from app.database import get_session
@@ -57,18 +58,6 @@ class TelevisionLue(BaseModel):
     vu_le: datetime | None
     #  Sans lecture d'ici là, elle se retire seule (échéance glissante).
     expire_le: datetime
-
-
-def _ma_television(session: Session, television_id: int, user: Utilisateur) -> Television:
-    """La TV `television_id` de `user` ; celle d'un autre compte rend 404."""
-    return present_ou_404(
-        session.exec(
-            select(Television).where(
-                Television.id == television_id, Television.utilisateur_id == user.id
-            )
-        ).first(),
-        "TV introuvable",
-    )
 
 
 @router.post("", response_model=TelevisionConfirmee, status_code=201)
@@ -124,7 +113,11 @@ def retirer_television(
     user: Utilisateur = Depends(get_current_user),
 ):
     """Retire une TV de la personne : son jeton cesse aussitôt de servir."""
-    session.delete(_ma_television(session, television_id, user))
+    session.delete(
+        present_ou_404(
+            appareil_du_compte(session, Television, television_id, user), "TV introuvable"
+        )
+    )
     session.commit()
     journaliser_securite(
         "television_retiree", acteur_id=user.id, cible_id=user.id, detail=f"tv {television_id}"

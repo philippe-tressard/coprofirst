@@ -17,6 +17,15 @@ premier ajustement.
 répété à chaque étape. Ajouter un quatrième fournisseur, c'est écrire une classe,
 pas modifier cinq fonctions.
 
+## 🔴 Un appel qui ÉCOUTE le service
+
+Un modèle récent a refusé `max_tokens` en réclamant `max_completion_tokens`
+(constaté le 11/09/2026 au premier essai de `gpt-5.6-terra`). Deux voies :
+tenir la liste des modèles qui veulent l'un ou l'autre nom — un catalogue, qui se
+périme, et qu'on venait justement de supprimer du champ « Modèle » — ou lire le
+paramètre que le service NOMME dans son refus, et reprendre l'appel corrigé.
+C'est la seconde : `Fournisseur.adapter`, ci-dessous, et `llm.MAX_ADAPTATIONS` qui la borne.
+
 ## Pourquoi ce fichier est SÉPARÉ de `llm.py` (11/09/2026)
 
 La modularité l'a imposé — `llm.py` passait 560 lignes — mais la ligne de coupe

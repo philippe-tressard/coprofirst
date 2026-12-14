@@ -28,6 +28,8 @@ export interface EtatReglement {
 	categorie_ag_id: number | null;
 	/** Pour l'administration seule : d'où vient le texte (« la numérisation du RCP… »). */
 	provenance: string | null;
+	/** Pour l'administration seule : les noms qu'une citation ne montre qu'à elle. */
+	noms_proteges: string[] | null;
 }
 
 /** Un extrait cité par l'assistant, et ce que le code en a vérifié. */
@@ -136,6 +138,9 @@ export const reglement = {
 	/** Administration seule — rend l'état de l'onglet relu. */
 	modifierProvenance: (provenance: string) =>
 		api.put<EtatReglement>('/reglement/provenance', { provenance }),
+	/** Administration seule — rend l'état de l'onglet relu. */
+	modifierNomsProteges: (noms: string[]) =>
+		api.put<EtatReglement>('/reglement/noms-proteges', { noms }),
 	/** Les transcriptions des PV d'AG — administration seule (29/10/2026). */
 	transcriptions: () => api.get<EtatTranscriptions>('/reglement/transcriptions'),
 	transcrire: (pvId: number) =>

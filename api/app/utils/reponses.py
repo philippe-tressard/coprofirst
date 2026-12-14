@@ -24,7 +24,7 @@ from app.models.core import (
     Utilisateur,
 )
 from app.utils.noms import ANCIEN_RESIDENT, nom_affiche
-from app.utils.recuperer import ou_rien
+from app.utils.recuperer import ou_rien, precharger
 from app.utils.html_sur import html_riche
 from app.utils.roles_libelles import libelle_role, libelle_statut_court
 from app.utils.liens import adresse_du_site
@@ -101,6 +101,14 @@ def auteur_meta(
         "auteur_role": role,
         "est_cs": est_cs,
     }
+
+
+def precharger_auteurs(session: Session, reponses) -> list:
+    """Charge d'une requête chacun les auteurs de ces réponses et leurs bâtiments (#3431) :
+    `auteur_meta` les relit par `session.get`, qui ne coûte plus rien. Rend ce qu'elle a
+    chargé — à garder tant que les lectures durent (`recuperer.precharger`)."""
+    auteurs = precharger(session, Utilisateur, {r.auteur_id for r in reponses})
+    return auteurs + precharger(session, Batiment, {auteur.batiment_id for auteur in auteurs})
 
 
 def enrich_reponse(
