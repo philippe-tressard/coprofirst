@@ -38,15 +38,13 @@ export * from './client';
 export * from './types';
 export { agenda, type AgendaAffaire } from './agenda';
 //  La conciliation d'une fusion refusée (27/10/2026) : ses types vivent avec les
-//  affaires liées, et `types.ts` est au plafond de modularité.
+//  affaires liées, et `types.ts` est au plafond de modularité. Seuls ceux qu'un écran
+//  nomme sont réexportés (#3510) ; les autres se lisent à travers `Conciliation`.
 export type {
 	ChoixConciliation,
 	CodeConciliation,
 	Conciliation,
-	EcartFusion,
 	OptionConciliation,
-	PersonneConcernee,
-	ResultatConciliation,
 } from './affaires-liees';
 export * from './referentiels-affaires';
 export * from './documents';

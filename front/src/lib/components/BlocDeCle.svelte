@@ -35,7 +35,7 @@
 	{colonnes
 		.filter((c) => partDuLot(ligne, c.lot_id) !== undefined)
 		.map((c) => `${c.nom} : ${fmtNombre(partDuLot(ligne, c.lot_id))}`)
-		.join(' · ')}
+		.join(SEPARATEUR.point)}
 </span>
 
 <style>

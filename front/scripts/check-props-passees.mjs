@@ -112,6 +112,20 @@ function selftest() {
 			),
 		}),
 	);
+	//  #3510 : l'apostrophe d'un commentaire ouvrait une « chaîne » jamais refermée, et
+	//  `onAnnule` d'`InvitePoint`, passée juste après, était accusée de mort.
+	for (const [quoi, balise] of [
+		['//', "<A titre={async () => {\n\t// avant d'entrer\n\tf();\n}}\n\tmort={g} />"],
+		['/* */', "<A titre={() => /* c'est dit */ f()} mort />"],
+	]) {
+		verifier(
+			`apostrophe dans un commentaire ${quoi} : la prop suivante reste lue`,
+			{},
+			juger({
+				'routes/p.svelte': appel(balise),
+			}),
+		);
+	}
 	verifier(
 		'valeur entre guillemets avec accolades : un seul attribut',
 		{ 'A.svelte': ['mort'] },

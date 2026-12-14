@@ -47,6 +47,7 @@
 	import { fmtDate } from '#lib/date.ts';
 	import { lienTicket } from '#lib/tickets.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
+	import { SEPARATEUR } from '#lib/separateurs.ts';
 
 	export let affaires: AffaireOuverte[];
 	/** Le mode « Relancer le syndic » : une case par ligne, et les relances envoyées. */
@@ -163,7 +164,7 @@
 						{#if a.fusionnees.length}
 							<!--  L'historique de fusion, cité au point (#2083). -->
 							<span class="fusionnees">
-								{$t('🔀 Fusionne {numeros}', { numeros: a.fusionnees.join(' · ') })}
+								{$t('🔀 Fusionne {numeros}', { numeros: a.fusionnees.join(SEPARATEUR.point) })}
 							</span>
 						{/if}
 						{#if a.a_evolue && !visites}

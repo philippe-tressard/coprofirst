@@ -110,15 +110,6 @@ export const STATUT_TICKET_BADGE: Record<string, string> = {
 //: l'affichage d'un ticket ancien ne doit pas dépendre du succès d'une migration.
 export const STATUTS_TICKET_CLOS: readonly string[] = ['résolu', 'annulé', 'fermé'];
 
-/**  Les états où une Étude & travaux sans choix du conseil s'ouvre à tous les
- *   copropriétaires (standard du 30/09/2026) : à l'AG, chez le prestataire, et
- *   close. Miroir de `STATUTS_ETUDE_OUVERTE` (`api/app/models/tickets.py`). */
-export const STATUTS_ETUDE_OUVERTE: readonly string[] = [
-	'en_ag',
-	'chez_prestataire',
-	...STATUTS_TICKET_CLOS,
-];
-
 //: Le complément : un ticket qui demande encore du suivi. La question s'écrivait
 //: `t.statut === 'ouvert' || t.statut === 'en_cours'`, deux fois dans le même
 //: fichier — trouvée par le garde-fou, pas à la relecture.
@@ -226,19 +217,9 @@ export function termeAffaire(texte: string): string {
 //  `etat_cible_libelle` d'un compte rendu — `api/app/utils/etat_affaire.libelle_etat`),
 //  que l'app iOS lit aussi. 🔒 `npm run lint:regles-partagees` refuse son retour.
 
-/**
- * Au nom de qui le conseil syndical ouvre un ticket.
- *
- * Le type vivait dans `FormulaireTicket.svelte`, d'où il n'était pas importable :
- * un `export type` dans le `<script>` d'instance d'un composant n'est pas exporté.
- * Il appartient de toute façon au vocabulaire du ticket, pas à l'écran qui le
- * saisit — comme les statuts et les catégories juste au-dessus.
- */
-//  🔴 La notion a QUITTÉ ce fichier le 15/09/2026 : elle sert désormais aux
-//  actualités et aux événements autant qu'aux tickets, et la laisser ici
-//  aurait fait de « tickets » le domicile d'une règle partagée.
-//  Réexporté pour que rien n'ait à changer chez les appelants.
-export type { ModeSaisiPour } from '#lib/saisi-pour.ts';
+//  « Au nom de qui » (`ModeSaisiPour`) a QUITTÉ ce fichier le 15/09/2026 pour
+//  `#lib/saisi-pour` : la notion sert aux actualités autant qu'aux tickets. Son
+//  réexport, que plus personne n'empruntait, est retiré (#3510).
 
 // ── Options de publication ───────────────────────────────────────────────────
 
