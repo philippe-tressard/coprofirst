@@ -242,6 +242,14 @@ NOTIONS: tuple[Notion, ...] = (
         "table / `config_site`",
         ("PUT", "/reglement/provenance"),
     ),
+    Notion(
+        "noms_proteges_reglement",
+        "Noms protégés des citations du règlement",
+        Acces.ADMIN,
+        "Ma résidence › ⚖\ufe0f Règlement (mode administration)",
+        "table / `config_site`",
+        ("PUT", "/reglement/noms-proteges"),
+    ),
     # ── Conseil syndical ────────────────────────────────────────────────────────
     Notion(
         "annuaire_syndic",

@@ -120,7 +120,7 @@ test('la recherche retrouve un prestataire par son équipement, ses contacts, sa
 test('sur ordinateur, la recherche en tête, puis la catégorie et le contrat @mise-en-page', async ({
 	page,
 }, info) => {
-	test.skip(info.project.name !== 'bureau', 'la grille à deux colonnes vaut pour un ordinateur');
+	test.skip(!!info.project.use.isMobile, 'la grille à deux colonnes vaut pour un ordinateur');
 	await ouvrirAnnuaire(page);
 	const haut = async (nom: string) =>
 		(await page.getByRole('group', { name: nom, exact: true }).boundingBox())!;

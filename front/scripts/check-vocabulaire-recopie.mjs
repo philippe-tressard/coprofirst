@@ -33,6 +33,7 @@
  */
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
+import { blocsScript } from './lib-blocs-script.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
 
 /**  Les vocabulaires : le fichier qui les déclare, et la constante. Un objet
@@ -92,12 +93,9 @@ function codeDe(chemin, texte) {
 	//  Les lignes hors script sont blanchies : les numéros de ligne restent justes.
 	let code = '';
 	let fin = 0;
-	//  `i` : une balise s'écrit aussi `<SCRIPT>` ; `</script …>` aussi se ferme
-	//  (CodeQL js/bad-tag-filter, #3075).
-	for (const m of texte.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)) {
-		const debut = m.index + m[0].indexOf('>') + 1;
-		code += texte.slice(fin, debut).replace(/[^\n]/g, ' ') + m[1];
-		fin = debut + m[1].length;
+	for (const { code: bloc, debut } of blocsScript(texte)) {
+		code += texte.slice(fin, debut).replace(/[^\n]/g, ' ') + bloc;
+		fin = debut + bloc.length;
 	}
 	return code;
 }

@@ -33,6 +33,7 @@ from app.utils.comptes import nb_comptes_en_attente
 from app.utils.echeance_contrat import echeance_du_contrat
 from app.utils.relance_syndic import conditions_relancable, delai_relance_jours
 from app.utils.visibility import (
+    notes_du_contrat,
     sondage_accessible,
     sondage_clos,
     ticket_visible,
@@ -69,7 +70,7 @@ def _prochains(ctx: ContexteFlux) -> list[dict]:
                 "titre": f"{ct.libelle} — {prest.nom}",
                 "type": "contrat",
                 "icon": "🔧",
-                "description": ct.notes,
+                "description": notes_du_contrat(ct, ctx.user),
                 "prestataire": prest.nom,
             }
         )

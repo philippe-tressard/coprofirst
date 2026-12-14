@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.27.0",
+  "version": "1.28.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -1626,6 +1626,10 @@
         "Provenance": "Source",
         "la numérisation du règlement et de ses modificatifs": "the scan of the rules and their amendments",
         "Complète « d'après … » sous chaque réponse de l'assistant.": "Completes ‘based on …’ under each of the assistant's answers.",
+        "Noms protégés": "Protected names",
+        "Un nom par ligne": "One name per line",
+        "Une citation ne montre ces noms, ni le nom qui suit « Maître », qu'à l'administration : les autres lecteurs lisent « [nom masqué] ».": "A quotation shows these names, and the name following ‘Maître’, to the administration only: other readers see ‘[name withheld]’.",
+        "seul le nom qui suit « Maître » est masqué.": "only the name following ‘Maître’ is withheld.",
         "ce fichier du règlement": "this file of the rules",
         "L'assistant lit tous les fichiers Markdown joints, mis bout à bout dans l'ordre d'ajout. Un fichier part dès qu'on le choisit, et se retire d'une croix.": "The assistant reads all attached Markdown files, joined end to end in the order they were added. A file is sent as soon as it is chosen, and is removed with a cross.",
         "Décisions d'AG": "General meeting decisions",
@@ -2413,6 +2417,8 @@
         "Libellé et prestataire obligatoires": "Title and contractor are required",
         "Synthèse proposée — relisez-la avant d’enregistrer": "Summary suggested — read it through before saving",
         "La rédaction n’a pas abouti": "The summary could not be written",
+        "Description lisible par le conseil syndical": "Description readable by the co-owners' council",
+        "Cette synthèse s’appuie sur un document réservé à l’administration, ou le cite. La description d’un contrat est lisible par le conseil syndical.": "This summary draws on, or cites, a document reserved for the administration. A contract's description is readable by the co-owners' council.",
         "{n} contrat actif": "{n} active contract",
         "{n} contrats actifs": "{n} active contracts",
         "{n} visite en retard": "{n} visit overdue",
