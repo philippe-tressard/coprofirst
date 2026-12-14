@@ -38,6 +38,7 @@ mindmap
       Périmètres
       Modèles de courriel
       Provenance du règlement
+      Noms protégés des citations du règlement
     Conseil syndical
       Annuaire du syndic
       Annuaire du conseil syndical
@@ -89,6 +90,7 @@ mindmap
 | Périmètres (arbre des bâtiments et espaces) et leurs accès fixes | Admin › 🏢 Copropriété › Périmètres | table `perimetre` | `PATCH /perimetres/{perimetre_id}` |
 | Modèles de courriel | Admin › 🎨 Présentation › Modèles e-mail | table `modele_email` | `PATCH /admin/modeles-email/{modele_id}` |
 | Provenance du règlement | Ma résidence › ⚖️ Règlement (mode administration) | table / `config_site` | `PUT /reglement/provenance` |
+| Noms protégés des citations du règlement | Ma résidence › ⚖️ Règlement (mode administration) | table / `config_site` | `PUT /reglement/noms-proteges` |
 
 ### Conseil syndical (ou administrateur)
 
