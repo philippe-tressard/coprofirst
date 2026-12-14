@@ -21,6 +21,7 @@
 <script lang="ts">
 	import Modale from './Modale.svelte';
 	import ConciliationFusion from './ConciliationFusion.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import type { CandidateFusion } from '#lib/api/index.ts';
 	import type { DemandeFusion } from '#lib/fusion-affaires.ts';
 	import {
@@ -66,13 +67,13 @@
 <Modale titre={$t('Fusionner les affaires liées ?')} on:fermer={() => onReponse(null)}>
 	<div class="modal-body">
 		<p class="fusion-message">
-			{$t('Fusionnez seulement les affaires qui portent le')}
-			<strong>{$t('même besoin')}</strong>
-			{$t('sur le')}
-			<strong>{$t('même périmètre')}</strong>{$t(
-				". Leurs suites rejoindront {numero} dans l'ordre chronologique, elles seront closes en même temps ({etat}), et la synthèse de clôture les couvrira toutes. Une fusion ne se défait pas.",
-				{ numero, etat },
-			)}
+			<PhraseBalisee
+				phrase={$t(
+					"Fusionnez seulement les affaires qui portent le {besoin} sur le {perimetre}. Leurs suites rejoindront {numero} dans l'ordre chronologique, elles seront closes en même temps ({etat}), et la synthèse de clôture les couvrira toutes. Une fusion ne se défait pas.",
+					{ numero, etat },
+				)}
+				gras={{ besoin: $t('même besoin'), perimetre: $t('même périmètre') }}
+			/>
 		</p>
 		<ul class="fusion-liste">
 			{#each candidates as c (c.id)}

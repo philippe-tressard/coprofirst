@@ -11,7 +11,7 @@ export const SYNTHESE: Record<string, string> = {
 	'Aucune affaire close': 'No closed case',
 	"Aucune affaire du carnet n'a été close sur l'exercice {exercice}.":
 		'No case in the log was closed in financial year {exercice}.',
-	'du {debut} au {fin}': 'from {debut} to {fin}',
+	'Exercice {exercice}, du {debut} au {fin}': 'Financial year {exercice}, from {debut} to {fin}',
 	'Moyennes — {categorie}': 'Averages — {categorie}',
 	'Intervenants les plus lents': 'Slowest contractors',
 	'étape « Chez le prestataire »': '“With the contractor” stage',
@@ -29,7 +29,7 @@ export const SYNTHESE: Record<string, string> = {
 		'Current contracts stay displayed: they apply to every year.',
 	'{n} visite attendue': '{n} expected visit',
 	'{n} visites attendues': '{n} expected visits',
-	"dont l'échéance est dépassée :": 'past their due date:',
+	"{visites} dont l'échéance est dépassée :": '{visites} past their due date:',
 	'Aucun contrat, aucune intervention terminée ni aucun ticket résolu pour ce périmètre.':
 		'No contract, completed service visit or resolved case for this scope.',
 	Ouvrir: 'Open',
@@ -139,8 +139,8 @@ export const SYNTHESE: Record<string, string> = {
 		'{equipement}: {rang} resolved cases in {mois} months',
 	'{equipement} : {rang}ᵉ affaire résolue en {mois} mois|singulier':
 		'{equipement}: {rang} resolved cases in {mois} month',
-	'sur le même périmètre. La question du remplacement se pose, plutôt qu’une réparation de plus.':
-		'in the same scope. Replacement should be considered, rather than one more repair.',
+	'{constat} sur le même périmètre. La question du remplacement se pose, plutôt qu’une réparation de plus.':
+		'{constat} in the same scope. Replacement should be considered, rather than one more repair.',
 	'close le {date}': 'closed on {date}',
 	'Étape la plus longue': 'Longest stage',
 	'réaction : {duree}': 'response: {duree}',

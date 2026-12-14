@@ -31,7 +31,7 @@ Une branche — un nœud et ses descendants — se duplique ou se supprime d'un 
 from app.utils import horloge
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
@@ -46,6 +46,7 @@ from app.models.core import (
     Utilisateur,
 )
 from app.utils.batiments import libelle_batiment
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.lecture import lire_objet
 from app.utils.acces_choix import fixer_acces, types_fixes_par_code
 from app.utils.perimetres import (
@@ -205,10 +206,12 @@ def _lu(
     )
 
 
-def _libelles_batiments(session: Session) -> dict[int, str]:
+def _libelles_batiments(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> dict[int, str]:
     """« Bât. 1 (D) » par identifiant de bâtiment — `libelle_batiment`, seule écriture."""
     return {
-        b.id: libelle_batiment(b) for b in session.exec(select(Batiment)).all() if b.id is not None
+        b.id: libelle_batiment(b, langue)
+        for b in session.exec(select(Batiment)).all()
+        if b.id is not None
     }
 
 
@@ -283,21 +286,24 @@ def _en_lecture(
     return sortie
 
 
-def _un(session: Session, noeud: Perimetre) -> PerimetreRead:
+def _arbre_lu(session: Session, langue: str) -> list[PerimetreRead]:
+    """L'arbre entier rendu, dans la langue du lecteur — la liste et un nœud seul."""
+    return _en_lecture(
+        list(session.exec(select(Perimetre)).all()),
+        _codes_cites(session),
+        types_fixes_par_code(session),
+        code_par_defaut(),
+        _libelles_batiments(session, langue),
+    )
+
+
+def _un(session: Session, noeud: Perimetre, langue: str) -> PerimetreRead:
     """Un nœud rendu **dans le contexte de l'arbre entier**.
 
     Le calculer isolément donnerait un `parent` toujours nul et une `profondeur`
     toujours à zéro : ces deux valeurs ne se déduisent pas d'une ligne seule.
     """
-    tous = list(session.exec(select(Perimetre)).all())
-    lus = _en_lecture(
-        tous,
-        _codes_cites(session),
-        types_fixes_par_code(session),
-        code_par_defaut(),
-        _libelles_batiments(session),
-    )
-    for lu in lus:
+    for lu in _arbre_lu(session, langue):
         if lu.id == noeud.id:
             return lu
     raise HTTPException(500, "Périmètre introuvable après écriture.")
@@ -336,15 +342,9 @@ def _refuser_cycle(session: Session, noeud_id: int, parent_id: Optional[int]) ->
 def lister_perimetres(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
-    noeuds = session.exec(select(Perimetre)).all()
-    return _en_lecture(
-        list(noeuds),
-        _codes_cites(session),
-        types_fixes_par_code(session),
-        code_par_defaut(),
-        _libelles_batiments(session),
-    )
+    return _arbre_lu(session, langue_de_la_requete(request))
 
 
 class LibellePerimetreEntree(BaseModel):
@@ -380,6 +380,7 @@ def creer_perimetre(
     body: PerimetreCreate,
     session: Session = Depends(get_session),
     admin: Utilisateur = Depends(require_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     code = body.code.strip()
     if not code:
@@ -412,7 +413,7 @@ def creer_perimetre(
     session.add(noeud)
     session.commit()
     invalider_cache()
-    return _un(session, noeud)
+    return _un(session, noeud, langue_de_la_requete(request))
 
 
 @router.patch("/{perimetre_id}", response_model=PerimetreRead)
@@ -421,6 +422,7 @@ def modifier_perimetre(
     body: PerimetreUpdate,
     session: Session = Depends(get_session),
     admin: Utilisateur = Depends(require_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     noeud = _noeud(session, perimetre_id)
     donnees = body.model_dump(exclude_unset=True)
@@ -449,7 +451,7 @@ def modifier_perimetre(
     session.add(noeud)
     session.commit()
     invalider_cache()
-    return _un(session, noeud)
+    return _un(session, noeud, langue_de_la_requete(request))
 
 
 @router.delete("/{perimetre_id}", status_code=204)

@@ -42,9 +42,6 @@ export const RESIDENCE: Record<string, string> = {
 	'(référence donnée : {reference})': '(reference given: {reference})',
 	"Étage où j'habite": 'Floor where I live',
 	'0 = rez-de-chaussée, 2 = 2ème étage.': '0 = ground floor, 2 = 2nd floor.',
-	'⚠️ Votre logement est enregistré au': '⚠️ Your home is recorded on the',
-	". C'est cette valeur qui s'affiche dans l'annuaire. Votre saisie est conservée et le gestionnaire du site est prévenu pour vérifier.":
-		'. This is the value shown in the directory. Your entry is kept and the website administrator is notified to check.',
 	'Étage de mon logement': 'Floor of my home',
 	'Étages de chacun de mes logements': 'Floors of each of my homes',
 	'Nom de la résidence': 'Residence name',
@@ -80,6 +77,7 @@ export const RESIDENCE: Record<string, string> = {
 	novembre: 'November',
 	décembre: 'December',
 	'Équipement :': 'Equipment:',
+	'Équipement : {equipement}': 'Equipment: {equipement}',
 	'Intervenant :': 'Contractor:',
 	'Intervenants :': 'Contractors:',
 	'Affaires liées :': 'Linked cases:',
@@ -180,8 +178,6 @@ export const RESIDENCE: Record<string, string> = {
 	"Décisions d'AG lues par l'assistant": 'General meeting decisions read by the assistant',
 	"les PV transcrits et validés s'y ajoutent.": 'transcribed and approved minutes are added here.',
 	"Section visible de l'administration seule.": 'Section visible to administrators only.',
-	'Le règlement de copropriété est disponible sur le site :':
-		'The co-ownership rules are available on the site:',
 	'consulter le règlement de copropriété': 'view the co-ownership rules',
 	'Le règlement de copropriété est disponible sur le site, dans la Fiche.':
 		'The co-ownership rules are available on the site, in the Details tab.',
@@ -199,7 +195,7 @@ export const RESIDENCE: Record<string, string> = {
 		'The managing agent is not calling these keys at the moment: they do not appear on your call for funds. Your share, the one in the deed, stays the same on the day they are called.',
 	'À titre d’information : ces parts sont lues dans le règlement de copropriété. Ce que vous payez, seuls les appels de fonds et les comptes tenus par le syndic le disent.':
 		'For information: these shares are read from the co-ownership rules. Only the call for funds and the accounts kept by the managing agent say what you pay.',
-	'Une question sur un montant ?': 'A question about an amount?',
+	'Une question sur un montant ? {contact}': 'A question about an amount? {contact}',
 	'Contacter le syndic': 'Contact the managing agent',
 	'Gestionnaire {site}': '{site} website administrator',
 	'Président du Conseil Syndical': "Chair of the Co-owners' Council",
@@ -246,4 +242,8 @@ export const RESIDENCE: Record<string, string> = {
 	'Résidence non configurée': 'Residence not set up',
 	'Les informations de la résidence ne sont pas encore disponibles.':
 		'The residence information is not yet available.',
+	"⚠️ Votre logement est enregistré au {etage}. C'est cette valeur qui s'affiche dans l'annuaire. Votre saisie est conservée et le gestionnaire du site est prévenu pour vérifier.":
+		'⚠️ Your home is recorded on the {etage}. This is the value shown in the directory. Your entry is kept and the website administrator is notified to check.',
+	'Le règlement de copropriété est disponible sur le site : {lien}.':
+		'The co-ownership rules are available on the site: {lien}.',
 };

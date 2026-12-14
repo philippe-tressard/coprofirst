@@ -25,6 +25,7 @@ from app.utils import llm, messages_api, tarif_sources
 from app.utils.description_format import ReponseIllisible
 from app.utils.llm import ErreurLLM
 from app.utils.tarif_modele import USAGE_TARIF_MODELE, chercher_et_enregistrer, lire_tarif
+from tests.aides_boucle import jouer_hors_boucle
 
 GRILLE = "| Model | Input | Output |\n| Claude Haiku 4.5 | $1 / MTok | $5 / MTok |"
 
@@ -114,7 +115,8 @@ def test_le_tarif_trouve_est_converti_et_enregistre(session, sources, monkeypatc
     )
     monkeypatch.setattr(llm, "demander", _modele(reponse, recus))
 
-    t, remarque = asyncio.run(
+    #  La base hors de la boucle (#3481) : seules la grille et l'assistant s'y attendent.
+    t, remarque = jouer_hors_boucle(
         chercher_et_enregistrer(session, "description", "claude-haiku-4-5-20251001", demandeur=None)
     )
 

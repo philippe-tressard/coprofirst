@@ -37,6 +37,7 @@ import logging
 from dataclasses import dataclass
 from typing import Optional
 
+from fastapi.concurrency import run_in_threadpool
 from sqlmodel import Session, col, select
 
 from app.models.core import Ticket, TicketEvolution
@@ -105,20 +106,17 @@ async def _rediger(
 
     `demandeur` : le membre du conseil qui relance, ou `None` pour la file
     automatique — que seule la limite du mois borne."""
-    from app.utils.llm import ErreurLLM, RefusLimite, config_llm, demander
+    from app.utils.llm import ErreurLLM, RefusLimite, demander
 
-    cfg = config_llm(session, USAGE_SYNTHESE_AFFAIRE)
-    if not cfg.pret:
-        try:
-            cfg.verifier()
-        except ErreurLLM as exc:
-            return None, None, "indisponible", str(exc)
+    consigne, indisponible = await run_in_threadpool(_consigne_ou_motif, session, complement)
+    if indisponible is not None:
+        return None, None, "indisponible", indisponible
     try:
         rep = await demander(
             session,
             usage=USAGE_SYNTHESE_AFFAIRE,
             message=message,
-            consigne=consigne_complete(cfg.prompt, complement),
+            consigne=consigne,
             demandeur=demandeur,
         )
         return lire_reponse(rep.texte), rep, "succes", None
@@ -128,6 +126,21 @@ async def _rediger(
         return None, None, "erreur", str(exc)
     except ReponseIllisible as exc:
         return None, None, "erreur", f"{ILLISIBLE} : {exc}"
+
+
+def _consigne_ou_motif(
+    session: Session, complement: Optional[str]
+) -> tuple[Optional[str], Optional[str]]:
+    """`(consigne, None)` si l'assistant est prêt, sinon `(None, motif)`."""
+    from app.utils.llm import ErreurLLM, config_llm
+
+    cfg = config_llm(session, USAGE_SYNTHESE_AFFAIRE)
+    if not cfg.pret:
+        try:
+            cfg.verifier()
+        except ErreurLLM as exc:
+            return None, str(exc)
+    return consigne_complete(cfg.prompt, complement), None
 
 
 def _auteur_de_la_suite(
@@ -181,7 +194,28 @@ async def produire(
     Une demande en file dont l'affaire a été rouverte, ou close à nouveau
     depuis, est PÉRIMÉE : elle passe `annulee` sans appel (une autre demande
     porte la nouvelle clôture).
+
+    La base hors de la boucle (#3481) : seule la rédaction s'y attend.
     """
+    preparation = await run_in_threadpool(_preparer, session, synthese)
+    if isinstance(preparation, Resultat):
+        return preparation
+    message = preparation[0]
+    champs, rep, statut, motif = await _rediger(session, message, complement, auteur_id)
+    return await run_in_threadpool(
+        _enregistrer,
+        session,
+        synthese,
+        preparation,
+        (champs, rep, statut, motif),
+        auteur_id=auteur_id,
+        complement=complement,
+    )
+
+
+def _preparer(session: Session, synthese: SyntheseAffaire):
+    """`(message, ticket, premiere, clôture, métriques)` de la rédaction, ou le `Resultat`
+    d'une demande périmée — annulée et commitée sans appel."""
     from app.routers.tickets.commun import STATUT_LABELS
 
     ticket = session.get(Ticket, synthese.ticket_id)
@@ -199,10 +233,29 @@ async def produire(
 
     cloture_le = ticket.ferme_le
     met = metriques_de(session, ticket, cloture_le)
-    message = construire_message(session, ticket, met, STATUT_LABELS)
-    champs, rep, statut, motif = await _rediger(session, message, complement, auteur_id)
+    return (
+        construire_message(session, ticket, met, STATUT_LABELS),
+        ticket,
+        premiere,
+        cloture_le,
+        met,
+    )
 
+
+def _enregistrer(
+    session: Session,
+    synthese: SyntheseAffaire,
+    preparation: tuple,
+    redaction: tuple,
+    *,
+    auteur_id: Optional[int],
+    complement: Optional[str],
+) -> Resultat:
+    """La tentative, puis la synthèse — rédigée ou vide — et sa Suite ; commitées."""
     from app.utils.llm_journal import cout_appel
+
+    _message, ticket, premiere, cloture_le, met = preparation
+    champs, rep, statut, motif = redaction
 
     maintenant = horloge.maintenant()
     tentative = TentativeSynthese(
@@ -309,46 +362,70 @@ async def envoyer_avis(session: Optional[Session], synthese_id: int) -> bool:
     cloche du conseil rattrape à l'écran, que deux courriels pour un même fait.
     """
     from app import contexte
-    from app.utils.config_site import config_site
-    from app.utils.email.langue_envoi import selon_langue
-    from app.utils.messages_api import texte
-    from app.utils.destinataires import gestionnaire_puis_cs
     from app.utils.email import send_email_group
-    from app.utils.liens import adresse_du_site, nom_site
 
     propre = session is None
     session = session or contexte.nouvelle_session()
     try:
-        synthese = session.get(SyntheseAffaire, synthese_id)
-        if synthese is None or synthese.mail_envoye_le is not None:
+        #  La base hors de la boucle (#3481) : seul l'envoi s'y attend.
+        avis = await run_in_threadpool(_preparer_avis, session, synthese_id)
+        if avis is None:
             return False
-        ticket = session.get(Ticket, synthese.ticket_id)
-        destinataires = gestionnaire_puis_cs(session)
-        synthese.mail_envoye_le = horloge.maintenant()
-        session.add(synthese)
-        session.commit()
-        if ticket is None or not destinataires:
-            return False
-        cfg = config_site(session, "site_nom")
+        destinataires, lu = avis
+        ctx = contexte_avis_synthese(**lu)
         await send_email_group(
             code="synthese_a_valider",
             to_recipients=destinataires,
-            context={
-                "ticket": {"id": ticket.id, "numero": ticket.numero, "titre": ticket.titre},
-                #  Dans la langue du courriel, calculée au rendu (#3322).
-                "issue": selon_langue(
-                    texte, ISSUES_SYNTHESE.get(valeur(ticket.statut), ISSUES_SYNTHESE["annulé"])
-                ),
-                "synthese": {"vide": not synthese.synthese, "evolution_id": synthese.evolution_id},
-                "residence": {"nom": nom_site(cfg.get("site_nom"))},
-                "app": {"url": adresse_du_site()},
-            },
+            context=ctx,
             session=session,
         )
         return True
     finally:
         if propre:
-            session.close()
+            await run_in_threadpool(session.close)
+
+
+def _preparer_avis(session: Session, synthese_id: int):
+    """`(destinataires, ce que l'avis dit)`, l'avis marqué envoyé et commité ; `None` s'il
+    n'y a rien à envoyer (déjà parti, affaire disparue, personne à aviser)."""
+    from app.utils.config_site import config_site
+    from app.utils.destinataires import gestionnaire_puis_cs
+
+    synthese = session.get(SyntheseAffaire, synthese_id)
+    if synthese is None or synthese.mail_envoye_le is not None:
+        return None
+    ticket = session.get(Ticket, synthese.ticket_id)
+    destinataires = gestionnaire_puis_cs(session)
+    synthese.mail_envoye_le = horloge.maintenant()
+    session.add(synthese)
+    session.commit()
+    if ticket is None or not destinataires:
+        return None
+    return destinataires, {
+        "ticket": {"id": ticket.id, "numero": ticket.numero, "titre": ticket.titre},
+        "statut": valeur(ticket.statut),
+        "vide": not synthese.synthese,
+        "evolution_id": synthese.evolution_id,
+        "site_nom": config_site(session, "site_nom").get("site_nom"),
+    }
+
+
+def contexte_avis_synthese(
+    *, ticket: dict, statut: str, vide: bool, evolution_id: Optional[int], site_nom
+) -> dict:
+    """Le contexte du courriel `synthese_a_valider`, des valeurs déjà lues — sans base."""
+    from app.utils.email.langue_envoi import selon_langue
+    from app.utils.liens import adresse_du_site, nom_site
+    from app.utils.messages_api import texte
+
+    return {
+        "ticket": ticket,
+        #  Dans la langue du courriel, calculée au rendu (#3322).
+        "issue": selon_langue(texte, ISSUES_SYNTHESE.get(statut, ISSUES_SYNTHESE["annulé"])),
+        "synthese": {"vide": vide, "evolution_id": evolution_id},
+        "residence": {"nom": nom_site(site_nom)},
+        "app": {"url": adresse_du_site()},
+    }
 
 
 __all__ = [

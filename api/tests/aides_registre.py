@@ -12,12 +12,16 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+import json
+
 import httpx
+from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.config import get_settings
 from app.main import app
-from app.registre import base, migrer
+from app.registre import base, conditions, migrer, signature
+from app.registre.contrat import EN_TETE_SIGNATURE, VERSION_CONTRAT
 from app.registre.modeles import Installation
 from app.utils.limiter import limiter
 from tests.aides_base import moteur_de_test
@@ -149,3 +153,30 @@ def registre_reference_fixture(monkeypatch, tmp_path):
         with Session(moteur) as session:
             migrer.inscrire_reference(session)
         yield moteur
+
+
+def demande_inscription(cle: str, **autres) -> dict:
+    """Une demande d'inscription valide, sur les conditions en vigueur."""
+    v = conditions.version_en_vigueur()
+    return {
+        "version_contrat": VERSION_CONTRAT,
+        "conditions_acceptees": v,
+        "empreinte_conditions": conditions.empreinte(v),
+        "cle_publique": cle,
+        "version_logicielle": "2.143.0",
+        "administrateur": {"prenom": "Alix", "nom": "Exemple", "courriel": "alix@example.org"},
+        **autres,
+    }
+
+
+def envoyer_inscription(corps: dict, privee=None, *, hote=HOTE, signature_fausse=False):
+    """La demande envoyée à `/plateforme/inscriptions`, signée par `privee` s'il est donné."""
+    octets = json.dumps(corps).encode()
+    sig = signature.signer(privee, octets) if privee is not None else ""
+    if signature_fausse:
+        sig = signature.signer(signature.generer_paire()[0], octets)
+    return TestClient(app).post(
+        "/plateforme/inscriptions",
+        content=octets,
+        headers={"host": hote, EN_TETE_SIGNATURE: sig, "content-type": "application/json"},
+    )

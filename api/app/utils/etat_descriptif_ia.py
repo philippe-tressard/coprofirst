@@ -41,6 +41,7 @@ import logging
 from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationError, field_validator
+from fastapi.concurrency import run_in_threadpool
 from sqlmodel import Session
 
 from app import contexte
@@ -193,17 +194,14 @@ def descriptions(lecture: LectureIA) -> dict[str, str]:
 async def lire_le_reglement(session: Session, demandeur: Optional[int]) -> tuple[list, dict]:
     """Interroge l'assistant sur le règlement versé ; rend le tableau et ce que finance
     chaque clé. Lève `ErreurLLM`."""
-    from app.utils.llm import ErreurLLM, config_llm, demander
-    from app.utils.question_reglement.texte import assembler
+    from app.utils.llm import ErreurLLM, demander
 
-    texte = assembler(session)
-    if texte is None:
-        raise ErreurLLM(AUCUN_REGLEMENT)
-    cfg = config_llm(session, USAGE_LECTURE_ETAT_DESCRIPTIF)
+    #  La base hors de la boucle (#3481) : seul l'appel à l'assistant s'y attend.
+    texte, consigne = await run_in_threadpool(_matiere_de_la_lecture, session)
     reponse = await demander(
         session,
         usage=USAGE_LECTURE_ETAT_DESCRIPTIF,
-        consigne=cfg.prompt.rstrip() + "\n\n" + FORMAT_REPONSE,
+        consigne=consigne,
         #  Le règlement seul : les décisions d'AG ne décrivent pas les lots.
         message=texte.reglement,
         demandeur=demandeur,
@@ -218,32 +216,58 @@ async def lire_le_reglement(session: Session, demandeur: Optional[int]) -> tuple
         ) from exc
 
 
+def _matiere_de_la_lecture(session: Session):
+    """`(texte du règlement, consigne)` de la lecture ; `ErreurLLM` sans règlement."""
+    from app.utils.llm import ErreurLLM, config_llm
+    from app.utils.question_reglement.texte import assembler
+
+    texte = assembler(session)
+    if texte is None:
+        raise ErreurLLM(AUCUN_REGLEMENT)
+    cfg = config_llm(session, USAGE_LECTURE_ETAT_DESCRIPTIF)
+    return texte, cfg.prompt.rstrip() + "\n\n" + FORMAT_REPONSE
+
+
 async def remplir_en_tache_de_fond(copro, import_id: int, demandeur: Optional[int]) -> None:
     """Remplit l'import « lecture en cours », ou y note l'échec — jamais ne lève.
 
     `copro` est celle de la requête : la tâche tourne après la réponse, et ne doit
     pas dépendre de ce que le contexte devient d'ici là.
     """
-    from app.models.etat_descriptif import ImportEtatDescriptif
-    from app.utils.etat_descriptif_application import LECTURE_TERMINEE, ecrire, noter_echec
     from app.utils.llm import ErreurLLM
 
-    with contexte.dans(copro), contexte.nouvelle_session() as session:
+    definitions = None
+    with contexte.dans(copro):
+        session = contexte.nouvelle_session()
         try:
-            rows, definitions = await lire_le_reglement(session, demandeur)
-            erreur = None
-        except ErreurLLM as exc:  # limites d'appels comprises (`RefusLimite`)
-            rows, erreur = None, str(exc)
-        except Exception:
-            #  Rien ne doit laisser l'import « en cours » : l'écran le relirait sans fin.
-            logger.exception("Lecture de l'état descriptif : échec inattendu")
-            session.rollback()
-            rows, erreur = None, "La lecture a échoué — réessayez, ou importez un fichier."
-        imp = session.get(ImportEtatDescriptif, import_id)
-        if imp is None or imp.applique_le is not None:
-            return  # remplacé ou appliqué entre-temps : la lecture n'a plus d'objet
-        if rows is None:
-            noter_echec(session, imp, erreur or "Échec de la lecture.")
-        else:
-            ecrire(session, imp, rows, definitions, lecture_ia=LECTURE_TERMINEE)
-        session.commit()
+            try:
+                rows, definitions = await lire_le_reglement(session, demandeur)
+                erreur = None
+            except ErreurLLM as exc:  # limites d'appels comprises (`RefusLimite`)
+                rows, erreur = None, str(exc)
+            except Exception:
+                #  Rien ne doit laisser l'import « en cours » : l'écran le relirait sans fin.
+                logger.exception("Lecture de l'état descriptif : échec inattendu")
+                await run_in_threadpool(session.rollback)
+                rows, erreur = None, "La lecture a échoué — réessayez, ou importez un fichier."
+            #  La base hors de la boucle (#3481).
+            await run_in_threadpool(
+                _ranger_la_lecture, session, import_id, rows, definitions, erreur
+            )
+        finally:
+            await run_in_threadpool(session.close)
+
+
+def _ranger_la_lecture(session: Session, import_id: int, rows, definitions, erreur) -> None:
+    """Le tableau lu, ou l'échec, rangé dans l'import — s'il attend encore sa lecture."""
+    from app.models.etat_descriptif import ImportEtatDescriptif
+    from app.utils.etat_descriptif_application import LECTURE_TERMINEE, ecrire, noter_echec
+
+    imp = session.get(ImportEtatDescriptif, import_id)
+    if imp is None or imp.applique_le is not None:
+        return  # remplacé ou appliqué entre-temps : la lecture n'a plus d'objet
+    if rows is None:
+        noter_echec(session, imp, erreur or "Échec de la lecture.")
+    else:
+        ecrire(session, imp, rows, definitions, lecture_ia=LECTURE_TERMINEE)
+    session.commit()

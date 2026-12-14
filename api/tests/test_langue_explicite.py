@@ -23,40 +23,16 @@ from tests.aides_langue_explicite import (
     schemas_rendus_sans_langue,
 )
 
-#: `fichier:fonction` → appels tolérés sans langue au 13/12/2026 : des libellés servis, à
-#: résorber (#3392 — catégorie des badges du fil, état descriptif et imports de lots,
-#: annuaire, accès ; le bâtiment « Bât. A » de ces mêmes écrans,
-#: que le relevé voit depuis que `libelle_batiment` a reçu sa langue). Ce qui reste en
-#: français À DESSEIN le dit à l'appel, `langue=LANGUE_PAR_DEFAUT` (#3392, partie 2) : le
-#: compte rendu du conseil (#3338), les textes juridiques (le français fait foi, #3303), le
-#: seed français des courriels, un contenu ÉCRIT en base (évolution, suite, annexe, en-tête
-#: d'un courriel relevé, synthèse), l'affiche de hall, un prompt de l'assistant, un message
-#: de l'opérateur, et la cloche ou le refus composés en français, que `cloche.rediger` et le
-#: catalogue traduisent entiers.
-TOLERES: dict[str, int] = {
-    "routers/admin/acces.py:libelle_categorie": 2,
-    "routers/admin/annuaire.py:etage_label": 1,
-    "routers/copropriete.py:libelle_exercice": 1,
-    "routers/lots_etat_descriptif.py:libelle_batiment": 1,
-    "routers/lots_etat_descriptif.py:libelle_type_lot": 1,
-    "routers/lots_imports.py:libelle_batiment": 2,
-    "routers/lots_imports.py:libelle_type_lot": 1,
-    "routers/patrimoine.py:libelle_batiment": 1,
-    "routers/tickets/correction.py:libelle_categorie": 2,
-    "routers/tickets/recherche.py:libelle_categorie": 1,
-    "utils/annuaire.py:etage_label": 1,
-    "utils/carnet_entretien.py:libelle_categorie": 1,
-    "utils/conservation_archive.py:libelle_categorie": 1,
-    "utils/constats_lots.py:libelle_batiment": 1,
-    "utils/lots_explication.py:etage_label": 1,
-    #  La date placée dans le corps d'une cloche composée en français reste française :
-    #  `cloche.rediger` traduit la phrase, pas la date qu'elle porte (#3392).
-    "utils/points_conseil_validation.py:date_longue": 1,
-    "utils/sources_affiche.py:libelle_categorie": 1,
-    "utils/suivi_affaires/releve.py:libelle_batiment": 1,
-    "utils/suivi_affaires/releve.py:libelle_categorie": 1,
-    "utils/synthese_affaire/agregats.py:libelle_categorie": 1,
-}
+#: `fichier:fonction` → appels tolérés sans langue. VIDE depuis le 13/12/2026 (#3392) : tous
+#: les libellés servis reçoivent la langue de la requête. Ce qui reste en français À DESSEIN
+#: le dit à l'appel, `langue=LANGUE_PAR_DEFAUT` : le compte rendu du conseil (#3338), les
+#: textes juridiques (le français fait foi, #3303), le seed français des courriels, un contenu
+#: ÉCRIT en base (évolution, historique d'une correction, suite, annexe, en-tête d'un courriel
+#: relevé, synthèse, sommaire d'une archive), l'affiche de hall, un prompt de l'assistant, le
+#: relevé du suivi (traduit au rendu par son PDF), un message de l'opérateur, et la phrase, la
+#: cloche ou le refus composés en français, que `cloche.rediger` et le catalogue traduisent
+#: entiers. Rien ne s'y rajoute : un appel neuf sans langue est un défaut.
+TOLERES: dict[str, int] = {}
 
 
 def test_la_detection_voit_les_appels_a_langue():

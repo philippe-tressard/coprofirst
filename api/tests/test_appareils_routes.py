@@ -20,7 +20,8 @@ from sqlmodel import Session, select
 from app.models.appareils import Appareil
 from app.models.core import RoleUtilisateur, Utilisateur
 from app.utils import horloge
-from app.utils.push.appareils import ABANDON_JOURS, purger_abandonnes, retirer_appareils
+from app.auth.appareils_du_compte import retirer_du_compte
+from app.utils.push.appareils import ABANDON_JOURS, purger_abandonnes
 from app.auth.jetons_rafraichissement import fermer_apres_rejeu, revoquer_sessions
 from app.utils.suppression_compte import supprimer_compte
 from tests.aides_base import compte
@@ -137,7 +138,7 @@ def test_supprimer_un_compte_retire_ses_appareils(session):
 def test_retirer_les_appareils_d_un_compte(session):
     personne, autre = compte(session, prefixe="appareil-a"), compte(session, prefixe="appareil-b")
     _poser(session, personne.id), _poser(session, personne.id), _poser(session, autre.id)
-    assert retirer_appareils(session, personne.id) == 2
+    assert retirer_du_compte(session, Appareil, personne.id) == 2
     session.commit()
     assert [a.utilisateur_id for a in session.exec(select(Appareil)).all()] == [autre.id]
 

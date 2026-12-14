@@ -21,6 +21,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import SectionDescription from '#lib/components/SectionDescription.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
@@ -118,7 +119,12 @@
 	/>
 	{#if etats.length}
 		<div class="etat">
-			<p class="actuel">{$t('État actuel :')} <strong>{affaire.libelle_statut}</strong></p>
+			<p class="actuel">
+				<PhraseBalisee
+					phrase={$t('État actuel : {etat}')}
+					gras={{ etat: affaire.libelle_statut }}
+				/>
+			</p>
 			<div class="field">
 				<label for="etat-cr-{affaire.id}">{$t('État à la validation du compte rendu')}</label>
 				<select id="etat-cr-{affaire.id}" bind:value={etat}>

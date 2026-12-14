@@ -16,6 +16,7 @@
 -->
 <script lang="ts">
 	import { pliageDe, requisDe } from '#lib/pliage.ts';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import SectionWorkflow from '#lib/components/SectionWorkflow.svelte';
 	import { estModerateur } from '#lib/stores/auth.ts';
 	import { caseKanbanDOffice } from '#lib/kanban.ts';
@@ -128,7 +129,12 @@
 			<div class="field champ-large">
 				<label class="checkbox-field">
 					<input type="checkbox" bind:checked={options.suiviKanban} />
-					<span>{$t('Suivre cette affaire au')} <strong>{$t('kanban')}</strong></span>
+					<span>
+						<PhraseBalisee
+							phrase={$t('Suivre cette affaire au {kanban}')}
+							gras={{ kanban: $t('kanban') }}
+						/>
+					</span>
 				</label>
 				<p class="aide">
 					{$t(

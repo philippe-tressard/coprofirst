@@ -105,7 +105,11 @@ def test_chaque_texte_fixe_de_la_fiche_est_au_catalogue():
     }
     for arbre in arbres:
         for n in ast.walk(arbre):
-            if isinstance(n, ast.Call) and getattr(n.func, "id", None) == "dire" and n.args:
+            if (
+                isinstance(n, ast.Call)
+                and getattr(n.func, "id", None) == "formuler_document"
+                and n.args
+            ):
                 premier = n.args[0]
                 for branche in (
                     [premier.body, premier.orelse] if isinstance(premier, ast.IfExp) else [premier]

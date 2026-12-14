@@ -99,10 +99,6 @@ def _provisoirement(ticket: Ticket, session: Session, champs: dict) -> Iterator[
                 setattr(ticket, k, v)
 
 
-def _nom(u: Utilisateur) -> str:
-    return nom_affiche(u.prenom, u.nom)
-
-
 # ── Les champs candidats ────────────────────────────────────────────────────
 
 
@@ -313,7 +309,10 @@ def options(
             _entree(
                 code,
                 True,
-                exposes=[{"id": i, "nom": _nom(par_id[i])} for i in sorted(exposes)],
+                exposes=[
+                    {"id": i, "nom": nom_affiche(par_id[i].prenom, par_id[i].nom)}
+                    for i in sorted(exposes)
+                ],
                 perdants=len(perdants),
                 resultat=_resultat(session, principale, champs),
                 consentement=bool(exposes),

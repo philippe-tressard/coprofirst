@@ -29,6 +29,7 @@
 -->
 <script lang="ts">
 	import type { User } from '#lib/api/index.ts';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import PiedFormulaire from './PiedFormulaire.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -60,11 +61,15 @@
 	<div>
 		<strong>&#x1F3E0; {$t('Nouvel Arrivant')}</strong>
 		<p>
-			{$t('À cocher uniquement pour un')} <strong>{$t('nouveau résident')}</strong>
-			{$t(
-				"qui emménage dans la copropriété. Déclenche automatiquement : message de bienvenue, envoi des consignes de copropriété, demande d'étiquette de boîte aux lettres auprès du syndic, et demande d'ajout sur l'interphone auprès du Conseil Syndical.",
-			)}
-			<em>{$t('Ne pas cocher pour un résident existant qui crée simplement son compte.')}</em>
+			<PhraseBalisee
+				phrase={$t(
+					"À cocher uniquement pour un {resident} qui emménage dans la copropriété. Déclenche automatiquement : message de bienvenue, envoi des consignes de copropriété, demande d'étiquette de boîte aux lettres auprès du syndic, et demande d'ajout sur l'interphone auprès du Conseil Syndical. {exclusion}",
+				)}
+				gras={{ resident: $t('nouveau résident') }}
+				italique={{
+					exclusion: $t('Ne pas cocher pour un résident existant qui crée simplement son compte.'),
+				}}
+			/>
 		</p>
 	</div>
 </label>

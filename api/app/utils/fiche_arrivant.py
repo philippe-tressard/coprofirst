@@ -15,8 +15,8 @@ from app.seed.consignes_arrivant import ACCUEIL_GABARIT
 from app.utils.consignes_arrivant import texte_en_html
 from app.utils.dates_fr import date_longue
 from app.utils.langue import LANGUE_PAR_DEFAUT
-from app.utils.messages_api import texte
-from app.utils.fiche_arrivant_consignes import TITRE_CONSIGNES, consignes_html, dire
+from app.utils.messages_api import formuler_document, texte
+from app.utils.fiche_arrivant_consignes import TITRE_CONSIGNES, consignes_html
 from app.models.core import RoleUtilisateur
 from app.utils.roles_libelles import libelle_role
 from app.utils.langue import langue_admise
@@ -134,9 +134,9 @@ def _build_cs_membre(carte: _Carte, taille: float, langue: str) -> str:
     is_gestionnaire = m.get("est_gestionnaire_site", False)
 
     role = (
-        dire("Gestionnaire du site", langue)
+        formuler_document("Gestionnaire du site", langue)
         if is_gestionnaire
-        else (dire("Président", langue) if is_president else "")
+        else (formuler_document("Président", langue) if is_president else "")
     )
 
     #  🔴 `is not None`, jamais un test de vérité : `0` est le rez-de-chaussée,
@@ -168,7 +168,7 @@ def libelle_du_batiment(libelle: str, langue: str) -> str:
     numero = _BATIMENT_NUMEROTE.fullmatch(libelle.strip())
     if numero is None or langue == LANGUE_PAR_DEFAUT:
         return libelle
-    return dire("Bâtiment {numero}", langue, numero=numero.group(1))
+    return formuler_document("Bâtiment {numero}", langue, numero=numero.group(1))
 
 
 def _batiment_entete(
@@ -202,7 +202,7 @@ def _batiment_entete(
         #  doit rester lisible : ce document est imprimé et remis à un arrivant,
         #  qui n'a aucun moyen d'interpréter un « ? » ni un « Bât. ? » (ce que
         #  produisait la version précédente).
-        libelle, icone, rang = dire("Bâtiment non précisé", langue), None, (2, 0, "")
+        libelle, icone, rang = formuler_document("Bâtiment non précisé", langue), None, (2, 0, "")
 
     #  Icône hors du texte échappé : c'est du balisage produit par le catalogue,
     #  pas une donnée. Le libellé, lui, vient de la base — donc échappé.
@@ -230,7 +230,7 @@ def _build_cs_section(
 
     vote = ""
     if ag_annee:
-        vote = dire("Voté en AG {annee}", langue, annee=str(ag_annee))
+        vote = formuler_document("Voté en AG {annee}", langue, annee=str(ag_annee))
         if ag_date:
             from datetime import date as dt_date
 
@@ -264,7 +264,7 @@ def _cartes_du_syndic(syndic_data: dict, langue: str) -> tuple[int, str, list[_C
     membres = syndic_data.get("membres", [])
     qr_src = _qr_data_uri(site_web) if site_web else ""
     qr_html = (
-        f'<img class="qr-code" src="{qr_src}" alt="{dire("QR Extranet", langue)}">'
+        f'<img class="qr-code" src="{qr_src}" alt="{formuler_document("QR Extranet", langue)}">'
         if qr_src
         else ""
     )
@@ -294,7 +294,7 @@ def _build_syndic_section(
         m = c.membre
         #  La fonction dans le bandeau ; l'interlocuteur principal le dit en
         #  vignette, sous son nom (#3144) — l'étoile qui le marquait est partie.
-        fonction = m.get("fonction") or dire(
+        fonction = m.get("fonction") or formuler_document(
             "Gestionnaire" if m.get("est_principal") else "Contact", langue
         )
         lignes = []
@@ -308,7 +308,11 @@ def _build_syndic_section(
             f'<div class="bat-label">{escape(fonction)}</div>'
             '<div class="bat-corps">'
             + _nom(c, taille)
-            + (_vignette(dire("Interlocuteur principal", langue)) if m.get("est_principal") else "")
+            + (
+                _vignette(formuler_document("Interlocuteur principal", langue))
+                if m.get("est_principal")
+                else ""
+            )
             + (f'<div class="membre-detail">{"<br>".join(lignes)}</div>' if lignes else "")
             + "</div></div>"
         )
@@ -320,7 +324,7 @@ def _build_syndic_section(
         f'<span class="syndic-titre-adresse">📍 {escape(adresse)}</span>' if adresse else ""
     )
     return (
-        f'<section>\n  <div class="sec-titre"><h3>🏛 {dire("Syndic", langue)}</h3>'
+        f'<section>\n  <div class="sec-titre"><h3>🏛 {formuler_document("Syndic", langue)}</h3>'
         f"{nom_html}{adresse_html}</div>\n"
         '  <div class="syndic">'
         '<div class="syndic-contacts" style="grid-template-columns: '
@@ -398,9 +402,9 @@ def generer_fiche_arrivant(
     wa_cta = (
         '<div class="cta whatsapp">\n'
         '  <div class="cta-texte">\n'
-        f'    <div class="cta-label">{dire("WhatsApp de la Copro", langue)}</div>\n'
-        f'    <div class="cta-titre">{wa_svg}{dire("Infos en temps réel", langue)}</div>\n'
-        f'    <div class="cta-aide">{dire("Demandez le lien au CS de votre bâtiment.", langue)}</div>\n'
+        f'    <div class="cta-label">{formuler_document("WhatsApp de la Copro", langue)}</div>\n'
+        f'    <div class="cta-titre">{wa_svg}{formuler_document("Infos en temps réel", langue)}</div>\n'
+        f'    <div class="cta-aide">{formuler_document("Demandez le lien au CS de votre bâtiment.", langue)}</div>\n'
         "  </div>\n"
         f"  {wa_qr_html}\n"
         "</div>\n"
@@ -412,7 +416,7 @@ def generer_fiche_arrivant(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{dire("Bienvenue — {nom}", langue, nom=nom)}</title>
+<title>{formuler_document("Bienvenue — {nom}", langue, nom=nom)}</title>
 <style>
 {police_lisible_css()}{CSS}
 </style>
@@ -424,22 +428,22 @@ def generer_fiche_arrivant(
   <div class="header">
     {logo_html(logo_png, size=48, sombre=True)}
     <div class="header-text">
-      <div class="header-title">{dire("Bienvenue dans votre résidence !", langue)}</div>
-      <div class="header-sub">{dire(TITRE_CONSIGNES, langue)}</div>
+      <div class="header-title">{formuler_document("Bienvenue dans votre résidence !", langue)}</div>
+      <div class="header-sub">{formuler_document(TITRE_CONSIGNES, langue)}</div>
     </div>
     <div class="header-site">{escape(adresse)}</div>
   </div>
   <div class="content" style="--taille-nom: {taille:g}px">
     <div class="intro">
       <div>
-        <h2>{dire("Bonjour et bienvenue&nbsp;!", langue)}</h2>
+        <h2>{formuler_document("Bonjour et bienvenue&nbsp;!", langue)}</h2>
         <p class="accueil"{attribut_accueil}>{accueil_html}</p>
       </div>
       <div class="cta">
         <div class="cta-texte">
-          <div class="cta-label">{dire("Votre espace en ligne", langue)}</div>
+          <div class="cta-label">{formuler_document("Votre espace en ligne", langue)}</div>
           <div class="cta-titre">{globe_svg}{escape(adresse)}</div>
-          <div class="cta-aide">{dire("Inscription → Validation par le CS → C'est prêt !", langue)}</div>
+          <div class="cta-aide">{formuler_document("Inscription → Validation par le CS → C'est prêt !", langue)}</div>
         </div>
         <img class="qr-code" src="{site_qr}" alt="QR {escape(adresse)}">
       </div>
@@ -451,7 +455,7 @@ def generer_fiche_arrivant(
   </div>
   <div class="footer">
     <span>© {annee} • {nom} • <strong>{escape(adresse)}</strong></span>
-    <span>{dire("Bienvenue chez vous", langue)}</span>
+    <span>{formuler_document("Bienvenue chez vous", langue)}</span>
   </div>
 </div>
 </body>
