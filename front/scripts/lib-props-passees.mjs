@@ -25,6 +25,26 @@ export function propsDeclarees(source) {
 }
 
 /**
+ * L'indice qui suit l'accolade fermante de celle ouverte en `debut` (`corps[debut] === '{'`) :
+ * les accolades s'équilibrent hors des chaînes. PURE.
+ */
+function apresAccolade(corps, debut) {
+	let profondeur = 0;
+	let guillemet = '';
+	let j = debut;
+	do {
+		const d = corps[j];
+		if (guillemet) {
+			if (d === guillemet && corps[j - 1] !== '\\') guillemet = '';
+		} else if (d === '"' || d === "'" || d === '`') guillemet = d;
+		else if (d === '{') profondeur++;
+		else if (d === '}') profondeur--;
+		j++;
+	} while (j < corps.length && profondeur > 0);
+	return j;
+}
+
+/**
  * Les noms d'attributs d'une balise ouvrante, et si elle étale un objet. PURE.
  *
  * Suit les guillemets et les accolades : un `>` ou un `=` d'expression ne coupe
@@ -40,18 +60,7 @@ export function attributsDe(balise) {
 		const c = corps[i];
 		if (c === '{') {
 			//  Une expression au premier niveau : `{prop}` (raccourci) ou `{...objet}`.
-			let profondeur = 1;
-			let j = i + 1;
-			let guillemet = '';
-			while (j < corps.length && profondeur > 0) {
-				const d = corps[j];
-				if (guillemet) {
-					if (d === guillemet && corps[j - 1] !== '\\') guillemet = '';
-				} else if (d === '"' || d === "'" || d === '`') guillemet = d;
-				else if (d === '{') profondeur++;
-				else if (d === '}') profondeur--;
-				j++;
-			}
+			const j = apresAccolade(corps, i);
 			const dedans = corps.slice(i + 1, j - 1).trim();
 			if (dedans.startsWith('...')) etale = true;
 			else if (/^[\w$]+$/.test(dedans)) noms.add(dedans);
@@ -83,19 +92,7 @@ export function attributsDe(balise) {
 			}
 			i = j + 1;
 		} else if (q === '{') {
-			let profondeur = 0;
-			let guillemet = '';
-			let j = i;
-			do {
-				const d = corps[j];
-				if (guillemet) {
-					if (d === guillemet && corps[j - 1] !== '\\') guillemet = '';
-				} else if (d === '"' || d === "'" || d === '`') guillemet = d;
-				else if (d === '{') profondeur++;
-				else if (d === '}') profondeur--;
-				j++;
-			} while (j < corps.length && profondeur > 0);
-			i = j;
+			i = apresAccolade(corps, i);
 		} else {
 			while (i < corps.length && !/\s/.test(corps[i])) i++;
 		}

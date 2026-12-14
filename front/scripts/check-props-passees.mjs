@@ -62,7 +62,8 @@ import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fichiersSources } from './lib-source-unique.mjs';
 import { bilan, candidates, comparer, relever } from './lib-props-passees.mjs';
-import { PLAFOND } from './check-props-passees.plafond.mjs';
+import { autotest } from './lib-autotest.mjs';
+import { PLAFOND } from './check-props-passees.regles.mjs';
 
 const COMPOSANTS_MINIMUM = 200;
 const APPELS_MINIMUM = 1000;
@@ -73,14 +74,7 @@ export const insuffisant = (lus, appels, juges) =>
 	lus < COMPOSANTS_MINIMUM || appels < APPELS_MINIMUM || juges < JUGES_MINIMUM;
 
 function selftest() {
-	let ko = 0;
-	const verifier = (nom, obtenu, attendu) => {
-		const ok = JSON.stringify(obtenu) === JSON.stringify(attendu);
-		if (!ok) ko++;
-		console.log(
-			`${ok ? 'PASS' : 'ÉCHEC'}  ${nom} → ${JSON.stringify(obtenu)} (attendu ${JSON.stringify(attendu)})`,
-		);
-	};
+	const { verifier, fin } = autotest('lint:props-passees', () => null);
 	const A = 'lib/components/A.svelte';
 	const compA =
 		'<script lang="ts">\n\texport let titre = "";\n\texport let mort = true;\n</script>';
@@ -89,114 +83,123 @@ function selftest() {
 	const juger = (autres) => candidates(relever({ [A]: compA, ...autres }).composants);
 
 	//  🔴 LE CAS FAUTIF : la prop que personne ne passe.
-	verifier('prop jamais passée : relevée', juger({ 'routes/p.svelte': appel('<A titre="x" />') }), {
-		'A.svelte': ['mort'],
-	});
+	verifier(
+		'prop jamais passée : relevée',
+		{
+			'A.svelte': ['mort'],
+		},
+		juger({ 'routes/p.svelte': appel('<A titre="x" />') }),
+	);
 	verifier(
 		'raccourci, bind: et attribut nu : passées',
+		{},
 		juger({
 			'routes/p.svelte': appel('<A {titre} />'),
 			'routes/q.svelte': appel('<A bind:mort />'),
 		}),
-		{},
 	);
 	verifier(
 		'attribut nu sans valeur : passé',
-		juger({ 'routes/p.svelte': appel('<A titre mort />') }),
 		{},
+		juger({ 'routes/p.svelte': appel('<A titre mort />') }),
 	);
 	verifier(
 		'expression avec > et => : la balise ne se coupe pas',
+		{},
 		juger({
 			'routes/p.svelte': appel(
 				'<A titre={l.length > 0 ? "a" : "b"} on:x={() => f()}\n\tmort={a > b} />',
 			),
 		}),
-		{},
 	);
 	verifier(
 		'valeur entre guillemets avec accolades : un seul attribut',
-		juger({ 'routes/p.svelte': appel('<A titre="{uid}-mort" />') }),
 		{ 'A.svelte': ['mort'] },
+		juger({ 'routes/p.svelte': appel('<A titre="{uid}-mort" />') }),
 	);
 	verifier(
 		'directive on:mort : pas une prop',
-		juger({ 'routes/p.svelte': appel('<A titre="x" on:mort={f} />') }),
 		{ 'A.svelte': ['mort'] },
+		juger({ 'routes/p.svelte': appel('<A titre="x" on:mort={f} />') }),
 	);
 	verifier(
 		'cité dans un commentaire : pas un appel',
-		juger({ 'routes/p.svelte': appel('<!-- <A mort /> -->\n<A titre="x" />') }),
 		{ 'A.svelte': ['mort'] },
+		juger({ 'routes/p.svelte': appel('<!-- <A mort /> -->\n<A titre="x" />') }),
 	);
 	verifier(
 		'import relatif : résolu',
-		juger({ 'lib/components/B.svelte': appel('<A titre="x" />', "import A from './A.svelte';") }),
 		{ 'A.svelte': ['mort'] },
+		juger({ 'lib/components/B.svelte': appel('<A titre="x" />', "import A from './A.svelte';") }),
 	);
 	verifier(
 		'étalement : composant sauté',
-		juger({ 'routes/p.svelte': appel('<A titre="x" {...reste} />') }),
 		{},
+		juger({ 'routes/p.svelte': appel('<A titre="x" {...reste} />') }),
 	);
 	verifier(
 		'svelte:component this={A} : composant sauté',
+		{},
 		juger({
 			'routes/p.svelte': appel('<A titre="x" />\n<svelte:component this={A} {...p} />'),
 		}),
-		{},
 	);
 	verifier(
 		'annotation de type pour bind:this : composant jugé',
+		{ 'A.svelte': ['mort'] },
 		juger({
 			'routes/p.svelte': appel(
 				'<A bind:this={ref} titre="x" />',
 				"import A from '#lib/components/A.svelte';\n\tlet ref: A | null = null;",
 			),
 		}),
-		{ 'A.svelte': ['mort'] },
 	);
 	verifier(
 		'nom passé en valeur ({ cle: A }) : composant sauté',
+		{},
 		juger({
 			'routes/p.svelte': appel(
 				'<A titre="x" />',
 				"import A from '#lib/components/A.svelte';\n\tconst table = { cle: A };",
 			),
 		}),
-		{},
 	);
 	verifier(
 		'importé par un module .ts : composant sauté',
+		{},
 		juger({
 			'routes/p.svelte': appel('<A titre="x" />'),
 			'lib/m.ts': "import A from '#lib/components/A.svelte';\nmount(A, { props });",
 		}),
-		{},
 	);
 	const differe = (snippet) =>
 		appel(
 			`<ChargementDiffere charger={() => import('#lib/components/A.svelte')}>\n\t{#snippet contenu(${snippet})}\n\t\t<${snippet} titre="x" />\n\t{/snippet}\n</ChargementDiffere>`,
 			'',
 		);
-	verifier('import() relié par le snippet : jugé', juger({ 'routes/p.svelte': differe('A') }), {
-		'A.svelte': ['mort'],
-	});
+	verifier(
+		'import() relié par le snippet : jugé',
+		{
+			'A.svelte': ['mort'],
+		},
+		juger({ 'routes/p.svelte': differe('A') }),
+	);
 	verifier(
 		'import() sans balise reliée : composant sauté',
-		juger({ 'routes/p.svelte': differe('Onglet') }),
 		{},
+		juger({ 'routes/p.svelte': differe('Onglet') }),
 	);
 	verifier(
 		'snippet entre les balises : passé',
+		{},
 		juger({
 			'routes/p.svelte': appel('<A titre="x">\n\t{#snippet mort()}…{/snippet}\n</A>'),
 		}),
-		{},
 	);
-	verifier('composant sans appel : pas jugé', juger({}), {});
+	verifier('composant sans appel : pas jugé', {}, juger({}));
 	verifier(
 		'bilan : jugé, sans appel, sauté par raison',
+		{ juges: 1, sansAppel: 1, raisons: { étalé: 1 } },
 		bilan(
 			relever({
 				[A]: compA,
@@ -208,32 +211,34 @@ function selftest() {
 				),
 			}).composants,
 		),
-		{ juges: 1, sansAppel: 1, raisons: { étalé: 1 } },
 	);
 	verifier(
 		'cas zéro : trop peu de composants JUGÉS, INCONNU',
-		insuffisant(COMPOSANTS_MINIMUM, APPELS_MINIMUM, JUGES_MINIMUM - 1),
 		true,
+		insuffisant(COMPOSANTS_MINIMUM, APPELS_MINIMUM, JUGES_MINIMUM - 1),
 	);
 	verifier(
 		'relevé suffisant : conclut',
-		insuffisant(COMPOSANTS_MINIMUM, APPELS_MINIMUM, JUGES_MINIMUM),
 		false,
+		insuffisant(COMPOSANTS_MINIMUM, APPELS_MINIMUM, JUGES_MINIMUM),
 	);
 	verifier(
 		'plafond : la candidate neuve et l’entrée périmée',
-		comparer({ 'A.svelte': ['mort'] }, { 'A.svelte': ['ancienne'] }),
 		{ neuves: ['A.svelte › mort'], perimees: ['A.svelte › ancienne'] },
+		comparer({ 'A.svelte': ['mort'] }, { 'A.svelte': ['ancienne'] }),
 	);
-	verifier('plafond tenu : rien', comparer({ 'A.svelte': ['mort'] }, { 'A.svelte': ['mort'] }), {
-		neuves: [],
-		perimees: [],
-	});
-	console.log(ko ? `== ${ko} ÉCHEC(S) ==` : '== TOUS OK ==');
-	return ko ? 1 : 0;
+	verifier(
+		'plafond tenu : rien',
+		{
+			neuves: [],
+			perimees: [],
+		},
+		comparer({ 'A.svelte': ['mort'] }, { 'A.svelte': ['mort'] }),
+	);
+	fin();
 }
 
-if (process.argv.includes('--selftest')) process.exit(selftest());
+if (process.argv.includes('--selftest')) selftest();
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url));
 const fichiers = {};
@@ -260,7 +265,7 @@ for (const n of neuves)
 	);
 for (const p of perimees)
 	console.error(
-		`✗ ${p} : n’est plus candidate — l’effacer de check-props-passees.plafond.mjs ` +
+		`✗ ${p} : n’est plus candidate — l’effacer de check-props-passees.regles.mjs ` +
 			'(le plafond ne fait que décroître).',
 	);
 if (neuves.length || perimees.length) {
