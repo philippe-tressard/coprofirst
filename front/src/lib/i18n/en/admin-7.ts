@@ -18,7 +18,6 @@ export const ADMIN_7: Record<string, string> = {
 		'Each open tab reports the same error only once. Accounts that have declined audience measurement send nothing. Retention: 30 days.',
 	'Chargement des statistiques…': 'Loading statistics…',
 	Dernière: 'Latest',
-	Dont: 'Including',
 	'Déposer un document': 'Upload a document',
 	Envois: 'Submissions',
 	Geste: 'Action',
@@ -81,8 +80,10 @@ export const ADMIN_7: Record<string, string> = {
 		'recorded before the session opened or after it expired. This explains the gap with the “Most active users” table.',
 	'jour le plus actif': 'busiest day',
 	utilisateurs: 'users',
-	'vue non rattachée à un utilisateur': 'view not linked to a user',
-	'vues non rattachées à un utilisateur': 'views not linked to a user',
+	'Dont {nombre} vue non rattachée à un utilisateur':
+		'Including {nombre} view not linked to a user',
+	'Dont {nombre} vues non rattachées à un utilisateur':
+		'Including {nombre} views not linked to a user',
 	'{n} page': '{n} page',
 	'{n} pages': '{n} pages',
 	'{part} du canal': '{part} of the channel',

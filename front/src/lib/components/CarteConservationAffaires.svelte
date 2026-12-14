@@ -16,6 +16,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import EtatListe from './EtatListe.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import SectionFormulaire from './SectionFormulaire.svelte';
 	import { conservation, type ConstatConservation } from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
@@ -66,13 +67,15 @@
 					'Appliquée chaque nuit : une affaire échue perd ses pièces jointes, archivées puis copiées sur le PC par la sauvegarde hors site, et ses auteurs.',
 				)}
 			{:else}
-				{$t(
-					'Constat seul : rien n’est archivé ni retiré tant que « {tache} » n’est pas activée dans',
-					{
-						tache: $t(LIBELLE_TACHE.conservation_affaires),
-					},
-				)}
-				<a href="/admin?onglet=services">{$t('Administration › Services')}</a>.
+				<PhraseBalisee
+					phrase={$t(
+						'Constat seul : rien n’est archivé ni retiré tant que « {tache} » n’est pas activée dans {services}.',
+						{ tache: $t(LIBELLE_TACHE.conservation_affaires) },
+					)}
+					liens={{
+						services: { href: '/admin?onglet=services', texte: $t('Administration › Services') },
+					}}
+				/>
 			{/if}
 			{constat.mois_debut_exercice
 				? $t('L’exercice suit le mois de début de la fiche copropriété.')

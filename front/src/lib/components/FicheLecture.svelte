@@ -42,6 +42,7 @@
 	import type { AffaireLiee } from '#lib/api/index.ts';
 	import type { EntiteDeclaree } from '#lib/entites/types.ts';
 	import { sectionsDe } from '#lib/entites/types.ts';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import PiecesJointes from './PiecesJointes.svelte';
 	import { safeDescription } from '#lib/sanitize.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -81,7 +82,9 @@
 		<slot name="workflow" />
 	{:else if s.id === 'equipement'}
 		{#if equipement}
-			<p class="fiche-intervenant">{$t('Équipement :')} <strong>{equipement}</strong></p>
+			<p class="fiche-intervenant">
+				<PhraseBalisee phrase={$t('Équipement : {equipement}')} gras={{ equipement }} />
+			</p>
 		{/if}
 	{:else if s.id === 'intervenant'}
 		{#if intervenant}

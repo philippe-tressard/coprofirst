@@ -14,6 +14,7 @@
 	 * section : l'onglet regroupe graphe, top pages et utilisateurs actifs.
 	 */
 	import PanneauTelemetrie from '#lib/components/PanneauTelemetrie.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { fmtNombre, fmtPartEnPourcent } from '#lib/utils.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import type { PageTelemetrie } from '#lib/api/index.ts';
@@ -100,12 +101,14 @@
 		<svelte:fragment slot="pied">
 			{#if vuesNonAttribuees > 0}
 				<p>
-					{$t('Dont')} <strong>{fmtNombre(vuesNonAttribuees)}</strong>
-					{$tn(
-						'vue non rattachée à un utilisateur',
-						'vues non rattachées à un utilisateur',
-						vuesNonAttribuees,
-					)}{SEPARATEUR.tiret}{$tn(
+					<PhraseBalisee
+						phrase={$tn(
+							'Dont {nombre} vue non rattachée à un utilisateur',
+							'Dont {nombre} vues non rattachées à un utilisateur',
+							vuesNonAttribuees,
+						)}
+						gras={{ nombre: fmtNombre(vuesNonAttribuees) }}
+					/>{SEPARATEUR.tiret}{$tn(
 						"enregistrée avant l'ouverture de la session ou après son expiration. C'est ce qui explique l'écart avec le tableau « Utilisateurs les plus actifs ».",
 						"enregistrées avant l'ouverture de la session ou après son expiration. C'est ce qui explique l'écart avec le tableau « Utilisateurs les plus actifs ».",
 						vuesNonAttribuees,

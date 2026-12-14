@@ -13,6 +13,7 @@
 -->
 <script lang="ts">
 	import { fmtNombre } from '#lib/utils.ts';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import type { MetriquesSynthese } from '#lib/api/index.ts';
 	import { fmtDate } from '#lib/date.ts';
 	import { libelleEquipement } from '#lib/stores/equipements.ts';
@@ -27,21 +28,23 @@
 
 {#if recidive}
 	<p class="constat">
-		<strong>
-			{$tn(
-				'{equipement} : {rang}ᵉ affaire résolue en {mois} mois|singulier',
-				'{equipement} : {rang}ᵉ affaire résolue en {mois} mois',
-				recidive.mois,
-				{
-					equipement: $libelleEquipement(recidive.equipement),
-					rang: total,
-					mois: fmtNombre(recidive.mois),
-				},
+		<PhraseBalisee
+			phrase={$t(
+				'{constat} sur le même périmètre. La question du remplacement se pose, plutôt qu’une réparation de plus.',
 			)}
-		</strong>
-		{$t(
-			'sur le même périmètre. La question du remplacement se pose, plutôt qu’une réparation de plus.',
-		)}
+			gras={{
+				constat: $tn(
+					'{equipement} : {rang}ᵉ affaire résolue en {mois} mois|singulier',
+					'{equipement} : {rang}ᵉ affaire résolue en {mois} mois',
+					recidive.mois,
+					{
+						equipement: $libelleEquipement(recidive.equipement),
+						rang: total,
+						mois: fmtNombre(recidive.mois),
+					},
+				),
+			}}
+		/>
 	</p>
 	<ul class="autres">
 		{#each recidive.autres as a (a.id)}

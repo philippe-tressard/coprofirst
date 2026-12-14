@@ -4,19 +4,11 @@
  * Contrôle : `npm run lint:catalogue`.
  */
 export const ADMIN_3: Record<string, string> = {
-	'(purge et VACUUM de la base) le dimanche à 03 h. Une sauvegarde qui démarre pendant l’une ou l’autre lit une base en cours de réorganisation. Préférez une heure creuse':
-		'(database purge and VACUUM) on Sundays at 03:00. A backup that starts during either one reads a database that is being reorganised. Prefer an off-peak hour',
 	'*gras*': '*bold*',
-	', et sert à la fois au site et au bridge.': ', and is used by both the site and the bridge.',
-	', portant la': ', showing the',
-	'. Son historique et son déclenchement manuel sont dans le tableau ci-dessus, avec les autres tâches.':
-		'. Its history and manual trigger are in the table above, with the other tasks.',
 	'01 h ou 04 h.': '01:00 or 04:00.',
 	'10 derniers emails envoyés (ou tentatives). Purgé automatiquement après 90 jours.':
 		'Last 10 e-mails sent (or attempted). Automatically purged after 90 days.',
 	'1234567890@g.us': '1234567890@g.us',
-	": un nœud sain ne compense pas un nœud muet, et l'on voit lequel décroche sans avoir à cliquer. La copie hors site n'en a pas : c'est le poste qui l'exécute, pas un nœud. Sans ce contrôle, une absence de ligne se lirait comme « tout va bien ».":
-		': a healthy node does not make up for a silent one, and you can see which one is falling behind without clicking. The off-site copy has none: it is run from the workstation, not by a node. Without this check, a missing row would read as “all is well”.',
 	Action: 'Action',
 	'Action requise': 'Action required',
 	Activé: 'Enabled',
@@ -106,9 +98,10 @@ export const ADMIN_3: Record<string, string> = {
 	Intention: 'Intent',
 	'Jamais lancé depuis cet écran.': 'Never run from this screen.',
 	"L'historique est vide.": 'The history is empty.',
-	"La clé d'accès au bridge ne se saisit pas ici : elle se définit sur le serveur, dans le fichier":
-		'The bridge access key is not entered here: it is set on the server, in the file',
-	'La sauvegarde s’exécute': 'The backup runs',
+	"La clé d'accès au bridge ne se saisit pas ici : elle se définit sur le serveur, dans le fichier {fichier} ({variable}), et sert à la fois au site et au bridge.":
+		'The bridge access key is not entered here: it is set on the server, in the file {fichier} ({variable}), and is used by both the site and the bridge.',
+	'La sauvegarde s’exécute {frequence}. Son historique et son déclenchement manuel sont dans le tableau ci-dessus, avec les autres tâches.':
+		'The backup runs {frequence}. Its history and manual trigger are in the table above, with the other tasks.',
 	"La supervision technique de l'installation": 'Technical supervision of the installation',
 	"La tâche a DÉMARRÉ — elle a écrit son battement de début — mais son compte rendu n'est jamais arrivé. Le ménage a donc bien eu lieu ; c'est la chaîne de remontée qui est rompue. Chercher du côté du réseau, de la clé de maintenance ou du format de la charge utile, pas du côté de la tâche.":
 		'The task STARTED — it wrote its start heartbeat — but its run report never arrived. The clean-up did take place; it is the reporting chain that is broken. Look at the network, the maintenance key or the payload format, not at the task.',
@@ -131,7 +124,7 @@ export const ADMIN_3: Record<string, string> = {
 		'The nodes report on the first check-reliability pass (15 min at most) after their update.',
 	'Les versions et les images que plus aucune vague ne peut servir sont purgées chaque nuit.':
 		'Versions and images that no wave can serve any more are purged every night.',
-	'Les vérifications de': 'The checks of',
+	'Les vérifications de {script}, {intro}': 'The checks of {script}, {intro}',
 	'Maintenance hebdomadaire': 'Weekly maintenance',
 	'Markdown WhatsApp :': 'WhatsApp markdown:',
 	'Message de test envoyé sur le groupe WhatsApp.': 'Test message sent to the WhatsApp group.',
@@ -193,7 +186,6 @@ export const ADMIN_3: Record<string, string> = {
 		'Archive storage: /backups, in the API container',
 	Sujet: 'Subject',
 	'Surveillance du site': 'Site monitoring',
-	'Synthèse :': 'Summary:',
 	Taille: 'Size',
 	'Taille DB': 'DB size',
 	Template: 'Template',
@@ -208,9 +200,8 @@ export const ADMIN_3: Record<string, string> = {
 	Tâche: 'Task',
 	'URL du bridge WhatsApp': 'WhatsApp bridge URL',
 	'Un rapport est arrivé dans le délai attendu.': 'A report arrived within the expected time.',
-	'Un échec est envoyé par courriel dans l’heure, les points de vigilance en un résumé quotidien. Ci-dessous, les constats':
-		'A failure is sent by e-mail within the hour, points to watch in a daily summary. Below are the findings still',
-	"Une tâche qui n'affiche": 'A task that shows',
+	'Un échec est envoyé par courriel dans l’heure, les points de vigilance en un résumé quotidien. Ci-dessous, les constats {enCours} de chaque nœud, puis ceux qui portent sur les deux.':
+		'A failure is sent by e-mail within the hour, points to watch in a daily summary. Below are the findings still {enCours} for each node, then those that concern both.',
 	'Variables disponibles :': 'Available variables:',
 	'Vendredi avant le 3ᵉ samedi': 'Friday before the 3rd Saturday',
 	'Vendredi avant le 4ᵉ samedi': 'Friday before the 4th Saturday',
@@ -232,9 +223,6 @@ export const ADMIN_3: Record<string, string> = {
 	'constats du nœud': 'node findings',
 	'contrôle lancé le {quand}.': 'check run on {quand}.',
 	'contrôles OK': 'checks OK',
-	'croise une autre tâche : la': 'clashes with another task: the',
-	'de chaque nœud, puis ceux qui portent sur les deux.':
-		'for each node, then those that concern both.',
 	'dernier audit': 'last audit',
 	'dernier contrôle': 'last check',
 	'dernière exécution réelle': 'last actual run',
@@ -243,8 +231,6 @@ export const ADMIN_3: Record<string, string> = {
 	//  Un envoi en cours d'exécution (#3333, tranché le 13/12/2026) ; une affaire « En cours »
 	//  se dit « In progress » (`commun`).
 	'en cours|envoi': 'Running',
-	'entre les deux nœuds de la référence tourne à 02 h, et la':
-		'between the two nodes of the reference installation runs at 02:00, and the',
 	envoyé: 'sent',
 	"est réservée à l'opérateur de la plateforme.": 'is reserved for the platform operator.',
 	'exécution(s) en échec ces {n} derniers jours.': 'failed run(s) in the last {n} days.',
@@ -262,11 +248,8 @@ export const ADMIN_3: Record<string, string> = {
 	'porte les communs': 'carries the shared ones',
 	'publiée le {date}': 'published on {date}',
 	"qu'une seule": 'only one',
-	"quel que soit le nœud qui l'a faite. En dessous,": 'whichever node performed it. Below it,',
 	'scannez ce QR code avec WhatsApp': 'scan this QR code with WhatsApp',
 	'smtp.example.com': 'smtp.example.com',
-	"sous-ligne n'a été rapportée que par ce nœud-là. Selon la tâche, c'est normal (elle ne tourne que sur l'actif) ou c'est le signe que l'autre nœud ne rend pas compte.":
-		'sub-row has been reported by that node only. Depending on the task, that is normal (it only runs on the active node) or a sign that the other node is not reporting.',
 	'ssl0.ovh.net': 'ssl0.ovh.net',
 	'tous les jours': 'every day',
 	'toutes les 15 minutes sur chaque serveur de la référence : site public, split-brain, tunnel, parité du code, disque, rotation des journaux, droits sudo, en-têtes de sécurité, mises à jour système…':
@@ -277,6 +260,8 @@ export const ADMIN_3: Record<string, string> = {
 	'une sous-ligne par nœud ayant rendu compte': 'one sub-row per node that has reported',
 	'user@example.com': 'user@example.com',
 	'vu par {noeud}': 'seen by {noeud}',
+	'{heure} croise une autre tâche : la {bascule} entre les deux nœuds de la référence tourne à 02 h, et la {maintenance} (purge et VACUUM de la base) le dimanche à 03 h. Une sauvegarde qui démarre pendant l’une ou l’autre lit une base en cours de réorganisation. Préférez une heure creuse':
+		'{heure} clashes with another task: the {bascule} between the two nodes of the reference installation runs at 02:00, and the {maintenance} (database purge and VACUUM) on Sundays at 03:00. A backup that starts during either one reads a database that is being reorganised. Prefer an off-peak hour',
 	'{heure} h': '{heure}:00',
 	'{heure} h 00': '{heure}:00',
 	'{noeud} en retard': '{noeud} late',
@@ -304,4 +289,9 @@ export const ADMIN_3: Record<string, string> = {
 	'📱 En attente du QR': '📱 Waiting for the QR code',
 	'🔄 Réinitialiser les designs': '🔄 Reset the designs',
 	'🔄 Statut': '🔄 Status',
+	'Synthèse : {ligne}, portant la {derniere}': 'Summary: {ligne}, showing the {derniere}',
+	"quel que soit le nœud qui l'a faite. En dessous, {sousLigne} : un nœud sain ne compense pas un nœud muet, et l'on voit lequel décroche sans avoir à cliquer. La copie hors site n'en a pas : c'est le poste qui l'exécute, pas un nœud. Sans ce contrôle, une absence de ligne se lirait comme « tout va bien ».":
+		'whichever node performed it. Below it, {sousLigne}: a healthy node does not make up for a silent one, and you can see which one is falling behind without clicking. The off-site copy has none: it is run from the workstation, not by a node. Without this check, a missing row would read as “all is well”.',
+	"Une tâche qui n'affiche {seule} sous-ligne n'a été rapportée que par ce nœud-là. Selon la tâche, c'est normal (elle ne tourne que sur l'actif) ou c'est le signe que l'autre nœud ne rend pas compte.":
+		'A task that shows {seule} sub-row has been reported by that node only. Depending on the task, that is normal (it only runs on the active node) or a sign that the other node is not reporting.',
 };

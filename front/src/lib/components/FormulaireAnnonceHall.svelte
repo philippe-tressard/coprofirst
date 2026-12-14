@@ -37,6 +37,7 @@
 	import SectionDescription from '#lib/components/SectionDescription.svelte';
 	import { contexteAssistant, perimetreContexte } from '#lib/assistant.ts';
 	import Pastille from '#lib/components/Pastille.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import SectionFormulaire from '#lib/components/SectionFormulaire.svelte';
 	import SectionPerimetre from '#lib/components/SectionPerimetre.svelte';
 	import FichiersUpload from '#lib/components/FichiersUpload.svelte';
@@ -200,13 +201,14 @@
 		</select>
 	</div>
 	<p class="aide">
-		{$t("Reprend le titre, le contenu et le périmètre de l'élément")}{SEPARATEUR.tiret}{$t(
-			"et ses images s'il s'agit d'une actualité. Tout reste modifiable ci-dessous : l'affiche est indépendante de son origine. Toutes les",
-		)}
-		<strong>{$t('actualités, affaires et événements')}</strong>
-		{$t('encore au fil sont proposées, les')}
-		<strong>{$t('épinglés')}</strong>
-		{$t('(📌) en tête ; les archivés et les contenus confidentiels ne le sont pas.')}
+		{$t(
+			"Reprend le titre, le contenu et le périmètre de l'élément",
+		)}{SEPARATEUR.tiret}<PhraseBalisee
+			phrase={$t(
+				"et ses images s'il s'agit d'une actualité. Tout reste modifiable ci-dessous : l'affiche est indépendante de son origine. Toutes les {sources} encore au fil sont proposées, les {epingles} (📌) en tête ; les archivés et les contenus confidentiels ne le sont pas.",
+			)}
+			gras={{ sources: $t('actualités, affaires et événements'), epingles: $t('épinglés') }}
+		/>
 	</p>
 	<hr class="separateur-prefill" />
 {/if}

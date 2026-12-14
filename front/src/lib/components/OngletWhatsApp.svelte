@@ -18,6 +18,7 @@
 	import { essayer } from '#lib/chargement.ts';
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import SectionFormulaire from '#lib/components/SectionFormulaire.svelte';
 	import MessagesPlanifiesWhatsApp from '#lib/components/MessagesPlanifiesWhatsApp.svelte';
 	import HistoriqueEnvoisWhatsApp from '#lib/components/HistoriqueEnvoisWhatsApp.svelte';
@@ -188,12 +189,12 @@
 			</label>
 		</div>
 		<p class="aide largeur-saisie">
-			{$t(
-				"La clé d'accès au bridge ne se saisit pas ici : elle se définit sur le serveur, dans le fichier",
-			)}
-			<code>{FICHIER_CLE}</code> (<code>{VARIABLE_CLE}</code>){$t(
-				', et sert à la fois au site et au bridge.',
-			)}
+			<PhraseBalisee
+				phrase={$t(
+					"La clé d'accès au bridge ne se saisit pas ici : elle se définit sur le serveur, dans le fichier {fichier} ({variable}), et sert à la fois au site et au bridge.",
+				)}
+				code={{ fichier: FICHIER_CLE, variable: VARIABLE_CLE }}
+			/>
 		</p>
 		<div class="largeur-saisie form-actions">
 			<button class="btn btn-primary" on:click={saveWaConfig} disabled={waSaving}>

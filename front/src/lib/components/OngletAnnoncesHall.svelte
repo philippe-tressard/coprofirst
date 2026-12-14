@@ -33,6 +33,7 @@
 -->
 <script lang="ts">
 	import Pastille from '#lib/components/Pastille.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { onMount } from 'svelte';
 	import FormulaireAnnonceHall from '#lib/components/FormulaireAnnonceHall.svelte';
 	import HistoriqueAnnoncesHall from '#lib/components/HistoriqueAnnoncesHall.svelte';
@@ -294,9 +295,12 @@
 				{:else}
 					<div class="empty-state vide-apercu">
 						<p>
-							{$t('Renseignez le titre et le message, puis cliquez sur')}
-							<strong>{$t('Aperçu')}</strong>
-							{$t("pour voir l'affiche telle qu'elle sortira de l'imprimante.")}
+							<PhraseBalisee
+								phrase={$t(
+									"Renseignez le titre et le message, puis cliquez sur {apercu} pour voir l'affiche telle qu'elle sortira de l'imprimante.",
+								)}
+								gras={{ apercu: $t('Aperçu') }}
+							/>
 						</p>
 					</div>
 				{/if}

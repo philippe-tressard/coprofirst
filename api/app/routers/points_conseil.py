@@ -140,7 +140,7 @@ def participants(
     """Libellés dans la langue de la requête (#3392, #3404) ; les clés ne se traduisent pas."""
     langue = langue_de_la_requete(request)
     return ParticipantsRead(
-        conseil=[MembreRead(**m) for m in membres_du_conseil(session)],
+        conseil=[MembreRead(**m) for m in membres_du_conseil(session, langue=langue)],
         syndic=[MembreRead(**m) for m in membres_du_syndic(session)],
         lieux=[LieuRead.model_validate(lieu) for lieu in ou.lieux_proposes(session)],
         moyens=[

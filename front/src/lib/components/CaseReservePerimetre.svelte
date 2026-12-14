@@ -50,6 +50,7 @@
 -->
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
 	import { concerneTous } from '#lib/perimetres/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
@@ -125,11 +126,12 @@
 			<p class="avert-titre">⚠️ {$t("Ce qui sortira de l'application")}</p>
 			<ul class="avert-liste">
 				<li>
-					<strong>{$t('Groupe WhatsApp')}</strong>{SEPARATEUR.tiret}{$t('le')}
-					<strong>{$t('titre')}</strong>
-					{$t(
-						"et le périmètre partent, avec un lien vers l'application. Le contenu, lui, ne sort pas.",
-					)}
+					<strong>{$t('Groupe WhatsApp')}</strong>{SEPARATEUR.tiret}<PhraseBalisee
+						phrase={$t(
+							"le {titre} et le périmètre partent, avec un lien vers l'application. Le contenu, lui, ne sort pas.",
+						)}
+						gras={{ titre: $t('titre') }}
+					/>
 					<span class="avert-consigne">
 						{$t(
 							"Le groupe est commun à toute la copropriété : n'écrivez rien de confidentiel dans le titre.",
@@ -137,8 +139,10 @@
 					</span>
 				</li>
 				<li>
-					<strong>{$t('Syndic et conseil syndical')}</strong>{SEPARATEUR.tiret}{$t("l'e-mail part")}
-					<strong>{$t('en entier')}</strong>{$t(', titre et contenu, sans restriction.')}
+					<strong>{$t('Syndic et conseil syndical')}</strong>{SEPARATEUR.tiret}<PhraseBalisee
+						phrase={$t("l'e-mail part {entier}, titre et contenu, sans restriction.")}
+						gras={{ entier: $t('en entier') }}
+					/>
 				</li>
 				<li>
 					<strong>{$t('Affiche de hall')}</strong>{SEPARATEUR.tiret}{$t(

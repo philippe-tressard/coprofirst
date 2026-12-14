@@ -54,12 +54,9 @@ export const CONSEIL: Record<string, string> = {
 	Texte: 'Text',
 	'Retirer cette rubrique': 'Remove this section',
 	'+ Nouvelle rubrique': '+ New section',
-	'Une ligne par consigne.': 'One line per instruction.',
+	'Une ligne par consigne. {gras} s’imprime en gras ; {syndic} est remplacé par le nom du syndic du contrat en cours, {site} par l’adresse du site.':
+		'One line per instruction. {gras} prints in bold; {syndic} is replaced by the name of the managing agent on the current contract, {site} by the site address.',
 	'**texte**': '**text**',
-	's’imprime en gras ;': 'prints in bold;',
-	'est remplacé par le nom du syndic du contrat en cours,':
-		'is replaced by the name of the managing agent on the current contract,',
-	'par l’adresse du site.': 'by the site address.',
 	'Modèle générique : la résidence n’a pas encore écrit les siennes.':
 		'Generic template: the residence has not written its own yet.',
 	'Modifier les consignes': 'Edit the instructions',
@@ -84,17 +81,14 @@ export const CONSEIL: Record<string, string> = {
 	'Version anglaise validée': 'English version approved',
 	'Proposition enregistrée, non servie': 'Suggestion saved, not shown',
 	'Validée : la servir aux lecteurs anglais': 'Approved: show it to English readers',
-	'Le français est rappelé au-dessus de chaque champ. Mêmes conventions : une ligne par consigne,':
-		'The French is shown above each field. Same conventions: one line per instruction,',
-	'en gras,': 'in bold,',
-	'remplis à l’impression.': 'filled in when printed.',
+	'Le français est rappelé au-dessus de chaque champ. Mêmes conventions : une ligne par consigne, {gras} en gras, {syndic} et {site} remplis à l’impression.':
+		'The French is shown above each field. Same conventions: one line per instruction, {gras} in bold, {syndic} and {site} filled in when printed.',
 	'Valider et servir': 'Approve and show',
 	'Relire la version anglaise': 'Review the English version',
 	'Nouvel Arrivant': 'Newcomer',
-	'À cocher uniquement pour un': 'Tick only for a',
 	'nouveau résident': 'new resident',
-	"qui emménage dans la copropriété. Déclenche automatiquement : message de bienvenue, envoi des consignes de copropriété, demande d'étiquette de boîte aux lettres auprès du syndic, et demande d'ajout sur l'interphone auprès du Conseil Syndical.":
-		"moving into the co-owned building. Automatically triggers: a welcome message, the co-owned building's instructions, a letterbox label request to the managing agent, and a request to the co-owners' council to be added to the intercom.",
+	"À cocher uniquement pour un {resident} qui emménage dans la copropriété. Déclenche automatiquement : message de bienvenue, envoi des consignes de copropriété, demande d'étiquette de boîte aux lettres auprès du syndic, et demande d'ajout sur l'interphone auprès du Conseil Syndical. {exclusion}":
+		"Tick only for a {resident} moving into the co-owned building. Automatically triggers: a welcome message, the co-owned building's instructions, a letterbox label request to the managing agent, and a request to the co-owners' council to be added to the intercom. {exclusion}",
 	'Ne pas cocher pour un résident existant qui crée simplement son compte.':
 		'Do not tick for an existing resident who is simply creating their account.',
 	'Bâtiment / logement': 'Block / home',

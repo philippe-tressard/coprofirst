@@ -14,7 +14,7 @@ export const AFFAIRES_2: Record<string, string> = {
 		"Only the co-owners' council moves the follow-up of a {objet} forward.",
 	'Votre demande part en « Ouvert ». Le conseil syndical fait ensuite avancer son suivi.':
 		"Your request starts as “Open”. The co-owners' council then moves its follow-up forward.",
-	'Suivre cette affaire au': 'Follow this case on the',
+	'Suivre cette affaire au {kanban}': 'Follow this case on the {kanban}',
 	kanban: 'kanban',
 	'Coché d’office pour « Étude & travaux ». La carte se range d’après le statut ci-dessus :':
 		'Ticked by default for “Study & works”. The card is placed according to the status above:',
@@ -35,8 +35,6 @@ export const AFFAIRES_2: Record<string, string> = {
 	'Brouillon visible du conseil syndical seulement.':
 		"Draft visible to the co-owners' council only.",
 	Brouillon: 'Draft',
-	', visible du conseil syndical seulement : à relire, puis valider.':
-		", visible to the co-owners' council only: to be reread, then approved.",
 	Difficultés: 'Difficulties',
 	'Amélioration suggérée': 'Suggested improvement',
 	"Ce qui s'est passé": 'What happened',
@@ -69,11 +67,6 @@ export const AFFAIRES_2: Record<string, string> = {
 	'Concerne votre bâtiment': 'Concerns your block',
 	'{n} affaire suivie': '{n} case followed',
 	'{n} affaires suivies': '{n} cases followed',
-	'Fusionner verse les suites des autres affaires dans':
-		'Merging moves the follow-ups of the other cases into',
-	": toute personne qui la lit les lirait. Pour chaque affaire que cela ferait lire à quelqu'un qui ne la lisait pas, décidez comment concilier":
-		': anyone who reads it would read them. For each case this would expose to someone who did not read it, decide how to reconcile',
-	'ou laissez-la hors de la fusion.': 'or leave it out of the merge.',
 	'Hors fusion :': 'Left out of the merge:',
 	"Aucune autre affaire à fusionner pour l'instant : choisissez une conciliation.":
 		'No other case to merge for now: choose a reconciliation.',
@@ -217,4 +210,8 @@ export const AFFAIRES_2: Record<string, string> = {
 	'Bon après-midi': 'Good afternoon',
 	Bonsoir: 'Good evening',
 	"Fil d'activité": 'Activity feed',
+	"Fusionner verse les suites des autres affaires dans {numero} : toute personne qui la lit les lirait. Pour chaque affaire que cela ferait lire à quelqu'un qui ne la lisait pas, décidez comment concilier{tiret}ou laissez-la hors de la fusion.":
+		'Merging moves the follow-ups of the other cases into {numero}: anyone who reads it would read them. For each case this would expose to someone who did not read it, decide how to reconcile{tiret}or leave it out of the merge.',
+	'{brouillon}, visible du conseil syndical seulement : à relire, puis valider.':
+		"{brouillon}, visible to the co-owners' council only: to be reread, then approved.",
 };
