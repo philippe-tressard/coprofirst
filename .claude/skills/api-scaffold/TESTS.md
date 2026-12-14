@@ -107,6 +107,19 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   près (`aides_empreintes.empreinte_normalisee`), même dans un seul module, dès trois
   instructions ou `NOEUDS_MIN` nœuds, échouent — un jumeau voulu se déclare dans
   `COPIES_ADMISES` avec sa raison (#3435).
+- **Une clé étrangère filtrée porte un index** (#3430) : `test_index_cles_etrangeres.py` — `INDEXEES`
+  aux modèles, `PLAFOND` décroissant des clés sans index, et une base d'avant 0362 migrée reçoit
+  exactement les index des modèles (deux sens).
+- **Juger un fichier servi coûte un nombre fixe de requêtes** (#3429) : `test_requetes_fichier_servi.py`
+  — le même compte quand `PORTEURS` triple, sous `PLAFOND` ; les citations de toutes les tables en
+  une requête (`visibility/fichiers._citations`), la première ligne lisible arrête.
+- **`config_site` se lit par ses clés** (#3436) : `test_config_site_lue_par_cles.py` refuse
+  `select(ConfigSite)` sans `.where` hors `ENTIERES`, et compare `GET /config` à une lecture de la
+  table entière.
+- **Une liste ne lit pas une table par élément** (#1838, #3431) : `test_requetes_listes_affaires.py`
+  (`/tickets`, `/flux` selon les affaires) et `test_requetes_listes_communaute.py` (`LISTES` :
+  idées, annonces, fil selon sondages, idées et annonces, commandes de badges) exigent le même
+  compte de requêtes pour 5 et 40 éléments. Le compteur : `aides_requetes`.
 - **Une requête qui dit une notion s'écrit une fois** (#3432) : `test_requetes_recopiees.py`
   efface noms locaux et littéraux de chaque `select(Modele)…where(…)` d'`app/` ; une forme écrite
   trois fois dans deux modules échoue — une fonction la porte, rangée avec son modèle ou son

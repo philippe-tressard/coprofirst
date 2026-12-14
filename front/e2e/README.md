@@ -93,8 +93,9 @@ pour ne pas faire payer l'installation des navigateurs à chaque lint de style.
 (`e2e/mise-en-page.ts`) — hauteurs, alignements, défilement horizontal, cibles
 tactiles. `npm run lint:e2e-mise-en-page` refuse une mesure du défilement sans
 l'étiquette. Un test qui distingue le téléphone lit `info.project.use.isMobile`
-(ou `hasTouch`), jamais `info.project.name === 'mobile'`. Sur le poste :
-`npx playwright install webkit`, que le pré-vol du rejeu sonde comme Chromium.
+(ou `hasTouch`), jamais `info.project.name === 'mobile'` — le même lint le refuse
+(#3447). Sur le poste : `npx playwright install webkit`, que le pré-vol du rejeu
+sonde comme Chromium.
 
 ⚠️ Cette section a dit « Ces tests ne sont pas encore dans la CI » jusqu'au
 24/09/2026, seize jours après le branchement du job (#1045) : une consigne fausse

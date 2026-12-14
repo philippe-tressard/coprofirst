@@ -51,7 +51,7 @@ class LocationBail(SQLModel, table=True):
     bailleur_id: int = Field(foreign_key="utilisateur.id", index=True)
 
     # Locataire — soit un compte enregistré, soit des coordonnées libres
-    locataire_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id")
+    locataire_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id", index=True)
     locataire_nom: Optional[str] = None
     locataire_prenom: Optional[str] = None
     locataire_email: Optional[str] = None

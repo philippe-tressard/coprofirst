@@ -2897,7 +2897,9 @@ jobs:
 
       #  Une mesure du défilement neuve, sans l'étiquette, ne serait jouée que
       #  sous Chromium : le défaut propre à Safari repasserait (#2639, #2640).
-      - name: Les tests de mise en page sont joués aussi sous WebKit
+      #  Le profil se lit par son usage (`isMobile`, `hasTouch`), jamais par son nom,
+      #  et l'heure d'un spec par `maintenant()` (#3447).
+      - name: Les tests de mise en page sont joués aussi sous WebKit, le profil lu par son usage
         working-directory: front
         run: npm run lint:e2e-mise-en-page
 
