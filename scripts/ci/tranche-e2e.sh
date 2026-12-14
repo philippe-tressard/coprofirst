@@ -37,7 +37,9 @@ tranche_joue() {
 
 if [ "${1:-}" = "--selftest" ]; then
   st=0
-  t() { if [ "$2" = "$3" ]; then echo "PASS  $1"; else echo "FAIL  $1 → $2 (attendu $3)"; st=1; fi; }
+  # shellcheck source=../lib/lib-autotest.sh
+  . "$(dirname "${BASH_SOURCE[0]}")/../lib/lib-autotest.sh"
+  t() { autotest_egal "$1" "$3" "$2" || st=1; }   # ses appels : obtenu, attendu (#3468)
   t "deux ans, PR vers dev : sautée"        "$(tranche_joue 730 pull_request dev)"  non
   t "deux ans, PR vers main : jouée"        "$(tranche_joue 730 pull_request main)" oui
   t "deux ans, la nuit : jouée"             "$(tranche_joue 730 schedule '')"       oui
