@@ -172,16 +172,17 @@ async def proposer_synthese(
     le CS relit et enregistre lui-même. Écrire directement en base ferait du
     modèle l'auteur d'un document réglementaire (décret n° 2001-477).
     """
-    from app.utils.synthese_contrat import ErreurLLM, synthese_disponible, synthetiser
+    from app.utils.synthese_contrat import ErreurLLM, synthetiser
+    from app.utils.synthese_disponibilite import synthese_disponible
 
     contrat = ou_404(session, ContratEntretien, c_id, "Contrat")
-    if not synthese_disponible(session, contrat):
+    if not synthese_disponible(session, contrat, user):
         raise HTTPException(
             400,
             "L'assistant n'est pas configuré, ou ce contrat n'a pas de document joint.",
         )
     try:
-        return {"synthese": await synthetiser(session, contrat, demandeur=user.id)}
+        return {"synthese": await synthetiser(session, contrat, demandeur=user)}
     except ErreurLLM as exc:
         raise HTTPException(400, str(exc))
 
@@ -232,7 +233,7 @@ def create_contrat(
     session.add(c)
     session.commit()
     session.refresh(c)
-    return lire_contrat(session, c, user)
+    return lire_contrat(session, c, lecteur=user)
 
 
 @router.patch("/contrats/{c_id}", response_model=ContratRead)
@@ -264,7 +265,7 @@ def update_contrat(
     session.add(c)
     session.commit()
     session.refresh(c)
-    return lire_contrat(session, c, user)
+    return lire_contrat(session, c, lecteur=user)
 
 
 # ── Notations : dans `prestataires_notations` (module à part, modularité, 15/11/2026) ──
@@ -320,7 +321,7 @@ def get_prestataire_synthese(
     prest_data = lire_prestataire(session, p).model_dump()
     return {
         **prest_data,
-        "contrats": [lu.model_dump() for lu in lire_contrats(session, contrats, user)],
+        "contrats": [lu.model_dump() for lu in lire_contrats(session, contrats, lecteur=user)],
         "notations": notations_read,
         "note_moyenne": note_moy,
         "nb_notations": len(notations),

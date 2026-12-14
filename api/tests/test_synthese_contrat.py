@@ -26,8 +26,9 @@ from app.utils.synthese_contrat import (
     construire_message,
     documents_du_contrat,
     exemples,
-    synthese_disponible,
 )
+from app.utils.synthese_disponibilite import synthese_disponible
+from tests.aides_base import administrateur  # noqa: F401 — la fixture
 from tests.aides_synthese_contrat import _config, _contrat, _document, session  # noqa: F401
 
 #  Ce qui part au modèle — texte, fichier joint, écart, budget de la requête —
@@ -37,38 +38,38 @@ from tests.aides_synthese_contrat import _config, _contrat, _document, session  
 # ── 1. Quand le geste est-il proposé ? ──────────────────────────────────────
 
 
-def test_sans_assistant_configuré_le_geste_n_est_PAS_proposé(session):
+def test_sans_assistant_configuré_le_geste_n_est_PAS_proposé(session, administrateur):
     c = _contrat(session)
     _document(session, c)
     _config(session, llm_actif="0")
-    assert synthese_disponible(session, c) is False
+    assert synthese_disponible(session, c, administrateur) is False
 
 
-def test_sans_clé_le_geste_n_est_PAS_proposé(session):
+def test_sans_clé_le_geste_n_est_PAS_proposé(session, administrateur):
     """Une icône qui échoue toujours est pire qu'une icône absente."""
     c = _contrat(session)
     _document(session, c)
     _config(session, llm_api_key="")
-    assert synthese_disponible(session, c) is False
+    assert synthese_disponible(session, c, administrateur) is False
 
 
-def test_sans_document_le_geste_n_est_PAS_proposé(session):
+def test_sans_document_le_geste_n_est_PAS_proposé(session, administrateur):
     """Quatre sections sur sept resteraient vides : montants, prestations
     incluses et exclues ne vivent que dans le PDF."""
     c = _contrat(session)
     _config(session)
-    assert synthese_disponible(session, c) is False
+    assert synthese_disponible(session, c, administrateur) is False
 
 
-def test_sans_document_MAIS_envoi_désactivé_le_geste_reste_proposé(session):
+def test_sans_document_MAIS_envoi_désactivé_le_geste_reste_proposé(session, administrateur):
     """La synthèse est alors partielle — et c'est un choix assumé de
     l'administration, pas un accident."""
     c = _contrat(session)
     _config(session, llm_envoi_document="0")
-    assert synthese_disponible(session, c) is True
+    assert synthese_disponible(session, c, administrateur) is True
 
 
-def test_TOUS_les_documents_du_contrat_sont_lus(session):
+def test_TOUS_les_documents_du_contrat_sont_lus(session, administrateur):
     """🔴 Un contrat en a PLUSIEURS, et c'est le cas normal (signalé à l'écran).
 
     Contrat initial, avenants, conditions générales, attestation. N'en lire
@@ -78,21 +79,24 @@ def test_TOUS_les_documents_du_contrat_sont_lus(session):
     c = _contrat(session)
     initial = _document(session, c)
     avenant = _document(session, c)
-    lus = documents_du_contrat(session, c)
+    lus = documents_du_contrat(session, c, administrateur)
     assert [d.id for d in lus] == [initial.id, avenant.id]
 
 
-def test_l_ordre_est_CHRONOLOGIQUE_car_un_avenant_modifie_ce_qui_précède(session):
+def test_l_ordre_est_CHRONOLOGIQUE_car_un_avenant_modifie_ce_qui_précède(session, administrateur):
     """Ce qui vient après amende ce qui précède : l'ordre porte le sens, on ne
     trie donc ni par titre ni par taille."""
 
     c = _contrat(session)
     recent = _document(session, c, publie_le=datetime(2026, 5, 1))
     ancien = _document(session, c, publie_le=datetime(2024, 1, 1))
-    assert [d.id for d in documents_du_contrat(session, c)] == [ancien.id, recent.id]
+    assert [d.id for d in documents_du_contrat(session, c, administrateur)] == [
+        ancien.id,
+        recent.id,
+    ]
 
 
-def test_un_document_DÉSIGNÉ_qui_n_est_PAS_du_contrat_est_ignoré(session):
+def test_un_document_DÉSIGNÉ_qui_n_est_PAS_du_contrat_est_ignoré(session, administrateur):
     """🔴 Le défaut du 17/09/2026, signalé à l'écran.
 
     Ce test remplace `…_vient_en_tête_s_il_n_est_pas_déjà_joint`, qui
@@ -117,13 +121,13 @@ def test_un_document_DÉSIGNÉ_qui_n_est_PAS_du_contrat_est_ignoré(session):
     c.document_id = etranger.id
     session.add(c)
     session.commit()
-    assert [d.id for d in documents_du_contrat(session, c)] == [sien.id]
+    assert [d.id for d in documents_du_contrat(session, c, administrateur)] == [sien.id]
 
 
 # ── 2. Ce qu'on envoie ──────────────────────────────────────────────────────
 
 
-def test_les_synthèses_existantes_servent_d_EXEMPLES(session):
+def test_les_synthèses_existantes_servent_d_EXEMPLES(session, administrateur):
     """Le format s'apprend des synthèses de la maison, il ne se décrit pas."""
     _contrat(
         session,
@@ -135,7 +139,7 @@ def test_les_synthèses_existantes_servent_d_EXEMPLES(session):
     assert exemples(session, c) == ["1. Identification du fournisseur\n- Untel"]
 
     _config(session)
-    message = construire_message(session, c, avec_document=False)
+    message = construire_message(session, c, avec_document=False, lecteur=administrateur)
     assert "Untel" in message
     assert "déjà rédigées" in message
 
@@ -149,23 +153,23 @@ def test_un_contrat_du_MÊME_équipement_passe_devant(session):
     assert exemples(session, c)[0] == "SYNTHÈSE ASCENSEUR"
 
 
-def test_sans_texte_lisible_on_le_DIT_au_modèle(session):
+def test_sans_texte_lisible_on_le_DIT_au_modèle(session, administrateur):
     """⚠️ Sans cette phrase, le modèle comble les sections manquantes par des
     formules plausibles — le défaut exact que la consigne interdit."""
     c = _contrat(session)
     _document(session, c)  # chemin introuvable : aucun texte extrait
     _config(session)
-    message = construire_message(session, c, avec_document=True)
+    message = construire_message(session, c, avec_document=True, lecteur=administrateur)
     assert "Aucun texte de contrat n'a pu être lu" in message
     assert "non précisé dans les éléments fournis" in message
 
 
-def test_les_champs_connus_de_la_base_partent_toujours(session):
+def test_les_champs_connus_de_la_base_partent_toujours(session, administrateur):
     c = _contrat(
         session, numero_contrat="AB123", duree_initiale_valeur=3, duree_initiale_unite="ans"
     )
     _config(session)
-    message = construire_message(session, c, avec_document=False)
+    message = construire_message(session, c, avec_document=False, lecteur=administrateur)
     assert "5M Services" in message
     assert "AB123" in message
     assert "3 ans" in message
@@ -182,14 +186,14 @@ def test_les_champs_connus_de_la_base_partent_toujours(session):
 #  tenu par `EXIGENCES_CONSIGNE` (section 3) ; ce que le message en dit, ici.
 
 
-def test_les_exemples_s_annoncent_comme_UN_FORMAT_pas_comme_des_faits(session):
+def test_les_exemples_s_annoncent_comme_UN_FORMAT_pas_comme_des_faits(session, administrateur):
     """Le bloc d'exemples doit se désigner lui-même comme un modèle de rédaction
     portant sur d'AUTRES contrats — sinon il se lit comme de la matière."""
     autre = _contrat(session, libelle="Ascenseur Bât. 2", notes="1. Fournisseur : ACME")
     assert autre.notes
     c = _contrat(session)
     _config(session)
-    message = construire_message(session, c, avec_document=False)
+    message = construire_message(session, c, avec_document=False, lecteur=administrateur)
     assert "AUTRES" in message
     assert "n'en reprends AUCUN fait" in message
 

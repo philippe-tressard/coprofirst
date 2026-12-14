@@ -85,19 +85,20 @@ def lister_prestataires(session: Session, archivees: bool) -> list[PrestataireRe
 
 
 def lister_contrats(
-    session: Session, archivees: bool, lecteur: Utilisateur | None = None
+    session: Session, archivees: bool, *, lecteur: Utilisateur
 ) -> list[ContratRead]:
-    """Les contrats courants, ou ceux des Archives (`GET …/contrats/archives`)."""
+    """Les contrats courants, ou ceux des Archives (`GET …/contrats/archives`), lus par
+    `lecteur` (le ✨ se juge sur les documents qu'il lit)."""
     contrats = [
         c
         for c in session.exec(select(ContratEntretien)).all()
         if est_archivable("contrat", c) == archivees
     ]
-    return lire_contrats(session, contrats, lecteur)
+    return lire_contrats(session, contrats, lecteur=lecteur)
 
 
 def lire_contrats(
-    session: Session, contrats: list[ContratEntretien], lecteur: Utilisateur | None = None
+    session: Session, contrats: list[ContratEntretien], *, lecteur: Utilisateur
 ) -> list[ContratRead]:
     """La lecture d'un contrat, ce qui s'en DÉDUIT compris : échéance, archivage, ✨.
 
@@ -105,18 +106,11 @@ def lire_contrats(
     relisait par `ContratRead.model_validate` seul, et `date_fin`, `reconduit`,
     `echu`… y gardaient leur valeur par défaut (#1687, classe de #1563).
     """
-    #  ⚠️ La configuration de l'assistant se lit UNE fois, pas par contrat : elle
-    #  est la même pour tous, et la relire à chaque ligne ferait autant d'allers
-    #  en base que de contrats pour une réponse identique.
-    from app.utils.llm import config_llm
-    from app.utils.llm_usages import USAGE_SYNTHESE_CONTRAT
-    from app.utils.synthese_contrat import documents_du_contrat
+    #  Le ✨ par la règle du geste (`utils/synthese_disponibilite`), pour tous les
+    #  contrats d'un coup et pour CE lecteur.
+    from app.utils.synthese_disponibilite import syntheses_disponibles
 
-    cfg = config_llm(session, USAGE_SYNTHESE_CONTRAT)
-    #  La MÊME règle que `synthese_disponible` — activation aux deux étages, clé,
-    #  modèle de l'usage —, lue une fois ; seule la partie « ce contrat a-t-il
-    #  un document » se rejoue par ligne.
-    assistant_pret = cfg.pret
+    proposables = syntheses_disponibles(session, contrats, lecteur)
     #  Les prestataires des contrats, chargés d'une requête : l'équipement effectif
     #  lit leur spécialité (#1838). La liste est GARDÉE tant que les lectures durent.
     #  Les contrats à l'autre bout d'un remplacement, lus pour toute la liste, avec le
@@ -128,9 +122,7 @@ def lire_contrats(
     )
     noms = {p.id: p.nom for p in prestataires}
     #  Les documents que `lecteur` lit, comptés pour toute la liste en une requête (#3483).
-    nb_documents = (
-        nb_documents_par_contrat(session, lecteur, [c.id for c in contrats]) if lecteur else {}
-    )
+    nb_documents = nb_documents_par_contrat(session, lecteur, [c.id for c in contrats])
 
     def lie(c: ContratEntretien) -> ContratLie:
         return lire_objet(
@@ -141,9 +133,7 @@ def lire_contrats(
     for c in contrats:
         lu = poser_echeance(ContratRead.model_validate(c), c)
         lu.archivee = est_archivable("contrat", c)
-        lu.synthese_disponible = assistant_pret and (
-            not cfg.envoi_document or bool(documents_du_contrat(session, c))
-        )
+        lu.synthese_disponible = c.id in proposables
         lu.frequence_libelle = frequence_libelle(c.frequence_type, c.frequence_valeur)
         prest = ou_rien(session, Prestataire, c.prestataire_id)
         lu.equipement_effectif = type_equipement_resolu(c, prest.specialite if prest else None)
@@ -155,11 +145,9 @@ def lire_contrats(
     return lus
 
 
-def lire_contrat(
-    session: Session, c: ContratEntretien, lecteur: Utilisateur | None = None
-) -> ContratRead:
+def lire_contrat(session: Session, c: ContratEntretien, *, lecteur: Utilisateur) -> ContratRead:
     """Un contrat, par le même chemin que la liste."""
-    return lire_contrats(session, [c], lecteur)[0]
+    return lire_contrats(session, [c], lecteur=lecteur)[0]
 
 
 __all__ = [
