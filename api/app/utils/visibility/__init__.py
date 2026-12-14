@@ -14,10 +14,34 @@ d'accès. Chaque fragment renvoie ici au lieu de redire ce paragraphe (#1564).
 Toute logique de filtrage par rôle/périmètre/profil doit passer par ce module.
 Ne jamais dupliquer ces règles dans les routers.
 
-Règles métier appliquées :
-  - CS et Admin voient toujours tout (pas de filtre).
-  - Syndic : lecture seule sur tout (pas filtré ici — géré par les dépendances auth).
-  - Mandataire : non géré ici (filtrage lot dans bailleur.py — périmètre trop spécifique).
+## Ce qu'un rôle lit : trois lieux, jamais une phrase par rôle (#3549)
+
+Cet en-tête résumait les droits d'un rôle en une ligne, et deux de ses lignes étaient
+fausses : « Syndic : lecture seule sur tout », quand les routes refusent au syndic la
+plupart des lectures du conseil ; un filtrage du mandataire dans un module qui n'existait
+plus. Ce qu'un compte lit se décide, dans l'ordre :
+
+  1. par la ROUTE, à la dépendance qu'elle prend (`auth/deps.require_cs_or_admin`,
+     `auth/deps.require_proprietaire`, `auth/deps.require_admin`…) : un refus en 401 ou
+     403 avant toute question de visibilité ; `tests/test_autorisation.py` relève ce que
+     chaque route montée prend, et aucune route réservée n'admet un compte externe
+     (🔒 `tests/test_externes_routes_reservees.py`) ;
+  2. par le PRÉDICAT, quand une route ouverte à plusieurs publics départage
+     (`auth/deps.est_moderateur`, `auth/deps.exiger_non_externe`) ;
+  3. ici, pour ce qui reste visible d'une liste ou d'un objet une fois la route ouverte.
+     Le conseil et l'administration sortent d'abord de chaque règle
+     (`auth/deps.est_moderateur`), sauf l'exception que la règle écrit elle-même.
+
+Le syndic, le mandataire et l'aidant ont le rôle `externe`
+(`utils/roles_du_statut.STATUTS_EXTERNES`) : ils consultent, et la dépendance de chaque
+route dit quoi ; l'aidant lit en plus ce que lit la personne qu'il aide
+(`utils/delegations_actives`). Le statut du syndic ouvre en plus les documents de son profil
+(`utils/visibility/documents.profil_admet`) et les comptes rendus validés du conseil, au
+fil et dans les affaires qu'il lit (`utils/lecteurs_du_conseil.lit_les_points_conseil`) ;
+la Communauté n'ouvre que les Avis au syndic et au mandataire
+(`utils/communaute.STATUTS_AVIS_SEUL`).
+
+Règles métier appliquées ici :
   - Périmètre géographique : un nœud à portée globale (ou dont un ancêtre l'est) est
       visible par tous les résidents ; sinon, visible si le bâtiment du nœud — ou de
       son plus proche ancêtre qui en porte un — est celui de l'utilisateur.
