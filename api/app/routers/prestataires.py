@@ -54,6 +54,7 @@ from app.routers.prestataires_schemas import (
     PrestataireCreate,
     PrestataireRead,
     PrestataireUpdate,
+    SyntheseProposee,
 )
 from app.utils.carnet_entretien import type_equipement_resolu
 from app.utils.notes_prestataires import etat_de_note, note_moyenne
@@ -153,7 +154,11 @@ def list_contrats(
     return lister_contrats(session, archivees=False, lecteur=user)
 
 
-@router.post("/contrats/{c_id}/synthese", summary="Proposer la synthèse d'un contrat (CS/Admin)")
+@router.post(
+    "/contrats/{c_id}/synthese",
+    response_model=SyntheseProposee,
+    summary="Proposer la synthèse d'un contrat (CS/Admin)",
+)
 @limiter.limit(LIMITE_APPEL_FACTURE)
 async def proposer_synthese(
     request: Request,
@@ -182,9 +187,10 @@ async def proposer_synthese(
             "L'assistant n'est pas configuré, ou ce contrat n'a pas de document joint.",
         )
     try:
-        return {"synthese": await synthetiser(session, contrat, demandeur=user)}
+        texte, reserve = await synthetiser(session, contrat, demandeur=user)
     except ErreurLLM as exc:
         raise HTTPException(400, str(exc))
+    return SyntheseProposee(synthese=texte, s_appuie_sur_reserve=reserve)
 
 
 def _appliquer_perimetre(contrat: ContratEntretien, codes: Optional[list[str]]) -> None:
