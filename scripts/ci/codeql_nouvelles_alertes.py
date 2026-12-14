@@ -22,7 +22,7 @@ renommé ou déplacé rend ses alertes neuves — GitHub aussi les rouvre.
 Faute d'empreinte d'un côté, la clé (règle, fichier) se juge par COMPTE, comme avant #3574 :
 neuve quand la PR en porte plus que `main`. Ce repli ne voit ni la ligne réécrite ni une
 alerte corrigée et une autre ajoutée dans la même PR ; il s'annonce donc en avertissement,
-avec le nombre de résultats sans empreinte, jamais en silence.
+avec le nombre de clés qu'il juge, jamais en silence.
 
 CE QUI BLOQUE — le seuil par défaut du contrôle de GitHub, pour ne refuser sur `dev` que
 ce que `main` refuserait : une alerte de SÉCURITÉ (elle porte `security-severity`) à 7,0
@@ -112,7 +112,7 @@ def _cle(r: dict) -> tuple[str, str]:
 
 
 def cles_sans_empreinte(pr: list[dict], reference: list[dict]) -> set[tuple[str, str]]:
-    """Les clés (règle, fichier) dont un résultat, d'un côté ou de l'autre, n'a pas d'empreinte."""
+    """Les clés (règle, fichier) dont un résultat, PR ou main, est sans empreinte."""
     return {_cle(r) for r in (*pr, *reference) if not r["empreinte"]}
 
 
@@ -133,7 +133,9 @@ def nouvelles_alertes(pr: list[dict], reference: list[dict]) -> list[dict]:
             continue
         if len(resultats) <= compte_ref[cle]:
             continue
-        nommes = [r for r in resultats if r["empreinte"] and (*cle, r["empreinte"]) not in empreintes_ref]
+        nommes = [
+            r for r in resultats if r["empreinte"] and (*cle, r["empreinte"]) not in empreintes_ref
+        ]
         neuves.extend(nommes or resultats)
     return neuves
 
@@ -173,8 +175,11 @@ def juger(chemin_pr: str, chemin_ref: str) -> int:
             f"(règle, fichier) jugée(s) par compte, faute d'empreinte : une ligne réécrite "
             f"sous une alerte existante n'y est pas vue (#3574)."
         )
+    mode = "compte" if len(repli) == len({_cle(r) for r in (*pr, *reference)}) else (
+        "empreinte, compte en repli" if repli else "empreinte"
+    )
     print(
-        "Comparaison par empreinte : "
+        f"Comparaison par {mode} : "
         f"{sum(bool(r['empreinte']) for r in pr)}/{len(pr)} résultat(s) de la PR et "
         f"{sum(bool(r['empreinte']) for r in reference)}/{len(reference)} de main en portent."
     )
