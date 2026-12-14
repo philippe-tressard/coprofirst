@@ -327,7 +327,7 @@ jobs:
 
 
       #  La marque de l'arbre jugé vert (#2632) : la dernière étape, donc posée
-      #  seulement si toutes les autres ont réussi.
+      #  seulement si toutes les autres ont réussi. Vaut pour les cinq marques du fichier.
       - name: Marque « arbre jugé vert »
         if: needs.arbre.outputs.arbre != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -442,9 +442,6 @@ jobs:
         if: failure()
         uses: ./.github/actions/alerte-echec
 
-
-      #  La marque de l'arbre jugé vert (#2632) : la dernière étape, donc posée
-      #  seulement si toutes les autres ont réussi.
       - name: Marque « arbre jugé vert »
         #  Seulement quand pytest a tourné : une marque d'un passage SANS la suite
         #  (vers `main`, où `postgresql.yml` la joue) ne vaut pas pour une PR vers `dev`.
@@ -454,8 +451,6 @@ jobs:
           name: arbre-vert-test-backend-${{ needs.arbre.outputs.arbre }}
           path: .github/workflows/ci.yml
           retention-days: 30
-          #  Un fichier absent ne fait qu'AVERTIR par défaut : aucune marque, sans un
-          #  mot — c'est ainsi que celle de Playwright a manqué au premier passage.
           if-no-files-found: error
 
   # ── Infra: syntaxe, self-tests et modes des scripts d'exploitation ─
@@ -1059,9 +1054,6 @@ jobs:
         if: failure()
         uses: ./.github/actions/alerte-echec
 
-
-      #  La marque de l'arbre jugé vert (#2632) : la dernière étape, donc posée
-      #  seulement si toutes les autres ont réussi.
       - name: Marque « arbre jugé vert »
         if: needs.arbre.outputs.arbre != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -1069,8 +1061,6 @@ jobs:
           name: arbre-vert-test-scripts-${{ needs.arbre.outputs.arbre }}
           path: .github/workflows/ci.yml
           retention-days: 30
-          #  Un fichier absent ne fait qu'AVERTIR par défaut : aucune marque, sans un
-          #  mot — c'est ainsi que celle de Playwright a manqué au premier passage.
           if-no-files-found: error
 
   # ── Frontend: vérification build SvelteKit ───────────────────
@@ -2935,9 +2925,6 @@ jobs:
         if: failure()
         uses: ./.github/actions/alerte-echec
 
-
-      #  La marque de l'arbre jugé vert (#2632) : la dernière étape, donc posée
-      #  seulement si toutes les autres ont réussi.
       - name: Marque « arbre jugé vert »
         if: needs.arbre.outputs.arbre != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -2945,8 +2932,6 @@ jobs:
           name: arbre-vert-build-frontend-${{ needs.arbre.outputs.arbre }}
           path: .github/workflows/ci.yml
           retention-days: 30
-          #  Un fichier absent ne fait qu'AVERTIR par défaut : aucune marque, sans un
-          #  mot — c'est ainsi que celle de Playwright a manqué au premier passage.
           if-no-files-found: error
 
   # ══════════════════════════════════════════════════════════════════════════
@@ -3247,7 +3232,6 @@ jobs:
         if: failure()
         uses: ./.github/actions/alerte-echec
 
-
       - name: Marque « arbre jugé vert »
         if: needs.arbre.outputs.arbre != '' && needs.e2e-frontend.result == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -3255,6 +3239,4 @@ jobs:
           name: arbre-vert-e2e-frontend-${{ needs.arbre.outputs.arbre }}
           path: ${{ runner.temp }}/arbre-vert.txt
           retention-days: 30
-          #  Un fichier absent ne fait qu'AVERTIR par défaut : aucune marque, sans un
-          #  mot — c'est ainsi que celle de Playwright a manqué au premier passage.
           if-no-files-found: error
