@@ -77,6 +77,9 @@ SOURCES_DES_MOTIFS: dict[str, tuple[Source, ...]] = {
     "utils/fichiers.py:message_format_refuse(annonce, nom_origine, regles.extensions)": (
         Source("message_format_refuse"),
     ),
+    "utils/versement_transfert.py:refus_affaire_close(cible.numero)": (
+        Source("refus_affaire_close"),
+    ),
 }
 
 

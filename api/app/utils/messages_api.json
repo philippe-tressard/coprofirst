@@ -53,6 +53,22 @@
       "fr": "Au moins un téléphone requis pour {nom_affiche}",
       "en": "At least one phone number required for {nom_affiche}"
     },
+    "il_ne_peut_y_avoir_qu_un_seul_president_du_conseil_syndical": {
+      "fr": "Il ne peut y avoir qu'un seul président du Conseil Syndical.",
+      "en": "There can be only one chair of the co-owners' council."
+    },
+    "il_ne_peut_y_avoir_qu_un_seul_interlocuteur_principal_du_syndic": {
+      "fr": "Il ne peut y avoir qu'un seul interlocuteur principal du syndic.",
+      "en": "There can be only one main contact for the managing agent."
+    },
+    "aucun_etat_descriptif_en_attente": {
+      "fr": "Aucun état descriptif en attente.",
+      "en": "No schedule of units is pending."
+    },
+    "un_controle_bloque_l_application": {
+      "fr": "Un contrôle bloque l'application.",
+      "en": "A check prevents the schedule from being applied."
+    },
     "aucun_fichier_markdown_du_reglement_n_est_joint": {
       "fr": "Aucun fichier Markdown du règlement n'est joint.",
       "en": "No Markdown file of the co-ownership rules is attached."
@@ -847,6 +863,22 @@
     "le_transfert_est_deja_dans_cette_affaire": {
       "fr": "Le transfert est déjà dans cette affaire.",
       "en": "The transfer is already in this case."
+    },
+    "affaire_close_ne_recoit_plus_rien": {
+      "fr": "L'affaire #{numero} est close : elle ne reçoit plus rien.",
+      "en": "Case #{numero} is closed: it no longer receives anything."
+    },
+    "ce_message_a_deja_ete_classe": {
+      "fr": "Ce message a déjà été classé.",
+      "en": "This message has already been sorted."
+    },
+    "message_plus_disponible_reste_dans_la_boite": {
+      "fr": "Le message n'est plus disponible : il reste dans la boîte de réception.",
+      "en": "The message is no longer available: it remains in the inbox."
+    },
+    "l_affaire_numero_est_close": {
+      "fr": "L'affaire #{numero} est close.",
+      "en": "Case #{numero} is closed."
     },
     "les_conditions_en_vigueur_sont_celles_de_la": {
       "fr": "Les conditions en vigueur sont celles de la version {en_vigueur}.",

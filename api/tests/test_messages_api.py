@@ -46,28 +46,40 @@ DYNAMIQUES: dict[str, str] = {
     "auth/appartenance.py:libelle": "libellé passé par l'appelant de exiger_cible_visible",
     "auth/appartenance.py:refus": "motif calculé par la règle d'appartenance",
     "auth/deps.py:motif": "motif passé à exiger_moderateur (ses littéraux sont lus)",
-    "registre/gardes.py:illisible": "message de la garde du registre",
-    "registre/gardes.py:trop_gros": "message de la garde du registre",
-    "routers/acces/parc.py:type_acces.libelle": "libellé d'un type d'accès, donnée",
-    "routers/admin/inscription.py:str(exc)": "erreur du registre",
-    "routers/admin/installations.py:str(exc)": "erreur du registre",
-    "routers/config.py:str(e)": "erreur du bridge WhatsApp",
-    "routers/courriels_affaires.py:str(exc).capitalize() + '.'": "erreur du transfert",
-    "routers/ecrans.py:raison": "motif de l'appairage d'un écran",
-    "routers/lots_etat_descriptif.py:str(exc)": "erreur de l'import de l'état descriptif",
+    #  Le registre répond à une INSTALLATION — un programme (`inscription/client`), sans
+    #  langue de compte ni `Accept-Language` : la réponse est toujours française, et le
+    #  client la relaie dans `RegistreInjoignable` (#3514).
+    "registre/gardes.py:illisible": "refus du registre à une installation (`_REFUS`)",
+    "registre/gardes.py:trop_gros": "refus du registre à une installation (`_REFUS`)",
+    #  « Vigik », « Télécommande » : un `TypeAcces` passé à `ou_404` par attribut, que la
+    #  lecture ne suit pas ; traduit à l'exécution par `textes`, comme `libelle_type_acces`.
+    "routers/acces/parc.py:type_acces.libelle": "libellé d'un type d'accès, par attribut",
+    "routers/admin/inscription.py:str(exc)": (
+        "`RegistreInjoignable` : composé de ce que le registre distant a répondu (statut, son "
+        "`detail`, nom d'une erreur réseau) ou d'une erreur gardée — texte étranger"
+    ),
+    "routers/admin/installations.py:str(exc)": "erreur du registre (`DecisionRefusee`)",
+    #  `en_attente`, `ralentir`, `inconnu` : des CODES de protocole (RFC 8628) que l'app TV
+    #  compare — jamais traduits (`test_refus_calcules_ailleurs_http.py`, #3514).
+    "routers/ecrans.py:raison": "code de l'appairage d'une TV, lu par l'app",
     "routers/reponses_communaute.py:libelle": "libellé passé par l'appelant",
-    "routers/textes_legaux.py:str(e)": "erreur des textes légaux",
+    #  « Renseignez d'abord : » suivi d'une liste de longueur variable — titres des textes
+    #  légaux et libellés des champs (`textes_legaux.champs.CHAMPS`, aussi rendus dans la page
+    #  légale publique, où le français fait foi, #3303). L'écran les montre en français
+    #  (`OngletLegal.svelte`, `lang="fr"`, arbitré par #3301) : seule l'enveloppe se traduirait.
+    "routers/textes_legaux.py:str(e)": "`TexteIncomplet` : la liste de ce qui manque",
     "routers/tickets/relance.py:f'Ticket {tid}'": "nom d'une affaire, composé",
+    #  `Resultat.motif` : le message d'une `ErreurLLM` (au catalogue, `SOURCES_DES_EXCEPTIONS`),
+    #  ou « Réponse de l'assistant illisible : {exc} » (un fragment français, #3307 point 3) ;
+    #  la lecture ne suit ni l'attribut ni le `str(exc)` de `production._rediger` (#3514).
     "routers/tickets/synthese.py:resultat.motif or \"L'assistant n'a pas rendu de synthèse\"": (
         "motif rendu par l'assistant"
     ),
-    "utils/annuaire.py:message": "message de validation de l'annuaire",
     "utils/fusion_affaires.py:FUSIONNER": "motif importé d'un autre module",
     "utils/recuperer.py:detail": "detail passé aux portes (leurs littéraux sont lus)",
-    "utils/versement_transfert.py:f'{motif[0].upper()}{motif[1:]}.'": "motif capitalisé",
 }
 
-PLAFOND_DYNAMIQUES = 20
+PLAFOND_DYNAMIQUES = 15
 
 
 @pytest.fixture(scope="module")
