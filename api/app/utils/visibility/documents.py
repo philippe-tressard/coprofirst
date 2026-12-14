@@ -235,3 +235,16 @@ def document_visible(user: Utilisateur, doc: Document, session) -> bool:
             return False
 
     return True
+
+
+def lu_par_le_conseil(doc: Document, session) -> bool:
+    """Ce document se lit-il par le conseil syndical ? — `document_visible`, évaluée pour
+    un lecteur qui n'a que le rôle du conseil : la règle centrale, jamais sa copie.
+
+    Elle sert à l'administrateur qui va écrire là où le conseil lit (les notes d'un
+    contrat) : l'écran l'avertit, il ne l'empêche pas (décision du 14/12/2026). Le
+    lecteur est un compte de passage, jamais ajouté à la session, sans lot ni bâtiment,
+    au seul rôle du conseil (`Utilisateur.roles` le lit faute de rôles cumulés) : la
+    réponse ne dépend que de ce que ce RÔLE lit.
+    """
+    return document_visible(Utilisateur(role=RoleUtilisateur.conseil_syndical), doc, session)

@@ -68,7 +68,7 @@ from app.utils.llm_usages import USAGE_SYNTHESE_CONTRAT
 from app.utils.perimetres import parse_json_perimetres, perimetre_label_liste
 from app.utils.synthese_format import CONSIGNE, CONSIGNE_CITATIONS, GABARIT
 from app.utils.langue import LANGUE_PAR_DEFAUT
-from app.utils.visibility import document_visible
+from app.utils.visibility import document_visible, lu_par_le_conseil
 
 logger = logging.getLogger("hostachy.synthese")
 
@@ -237,6 +237,8 @@ class Matiere:
     joints: tuple[str, ...]
     #: Titres des documents qu'on n'a su ni lire ni joindre, avec le motif.
     ecartes: tuple[tuple[str, str], ...]
+    #: Un document lu, joint ou nommé que le conseil ne lit pas (`lu_par_le_conseil`).
+    s_appuie_sur_reserve: bool = False
 
 
 def piece_jointe(doc: Document, budget_b64: int) -> PieceJointe | str:
@@ -379,6 +381,7 @@ def construire_matiere(
         lus_en_texte=tuple(en_texte),
         joints=tuple(en_fichier),
         ecartes=tuple(ecartes),
+        s_appuie_sur_reserve=any(not lu_par_le_conseil(d, session) for d, *_ in sorts),
     )
 
 
@@ -449,8 +452,9 @@ def entete_provenance(
 
 async def synthetiser(
     session: Session, contrat: ContratEntretien, *, demandeur: Utilisateur
-) -> str:
+) -> tuple[str, bool]:
     """Propose la synthèse d'un contrat, précédée de sa provenance. N'enregistre RIEN.
+    Rend `(texte, s_appuie_sur_reserve)` : la seconde dit à l'écran d'avertir.
 
     🔴 La consigne n'est PLUS `synthese_format.CONSIGNE` (17/09/2026, #984) :
     c'est le prompt de l'usage, tel que l'administration l'a réglé — `CONSIGNE`
@@ -473,7 +477,7 @@ async def synthetiser(
     entete = entete_provenance(
         cfg, matiere, quand=horloge.maintenant(), documents_joints=reponse.documents_joints
     )
-    return entete + "\n" + reponse.texte.strip()
+    return entete + "\n" + reponse.texte.strip(), matiere.s_appuie_sur_reserve
 
 
 __all__ = [
