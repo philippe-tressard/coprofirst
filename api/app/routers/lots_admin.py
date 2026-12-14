@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
@@ -27,6 +27,7 @@ from app.models.core import Utilisateur
 from app.models.perimetre import LotPerimetre, Perimetre, RelationLotPerimetre
 from app.utils.constats import Constat
 from app.utils.constats_lots import constater, relever
+from app.utils.langue import langue_de_la_requete
 from app.utils.perimetres.lots import rederiver
 from app.utils.recuperer import ou_404, present_ou_404
 
@@ -65,8 +66,11 @@ class CleUpdate(BaseModel):
 def constats_des_lots(
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
-    return constater(relever(session))
+    #  Dans la langue du lecteur (#3495).
+    langue = langue_de_la_requete(request)
+    return constater(relever(session, langue), langue)
 
 
 @router.post("/admin/rederiver", response_model=Rederivation)

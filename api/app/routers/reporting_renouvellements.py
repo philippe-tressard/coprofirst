@@ -82,11 +82,15 @@ class ReleveRenouvellements(BaseModel):
     diagnostics: list[DiagnosticAEcheance]
 
 
-def _contrats(session: Session, annee: int) -> list[ContratARenouveler]:
+def _contrats(session: Session, annee: int, lecteur: Utilisateur) -> list[ContratARenouveler]:
     #  Un contrat REMPLACÉ est déjà renouvelé : son successeur porte désormais la
     #  question, et le relancer ferait deux lignes pour une seule décision
     #  (`utils/remplacement_contrat`). Résilié SANS suite, il reste : il manque un contrat.
-    lus = [c for c in lister_contrats(session, archivees=False) if c.remplace_par_id is None]
+    lus = [
+        c
+        for c in lister_contrats(session, archivees=False, lecteur=lecteur)
+        if c.remplace_par_id is None
+    ]
     ids = [c.prestataire_id for c in lus]
     notes = notes_des_prestataires(session, ids)
     noms = {p.id: p.nom for p in precharger(session, Prestataire, ids)}
@@ -144,11 +148,11 @@ def _diagnostics(session: Session) -> list[DiagnosticAEcheance]:
 @router.get("/renouvellements", response_model=ReleveRenouvellements)
 def releve_renouvellements(
     session: Session = Depends(get_session),
-    _: Utilisateur = Depends(require_cs_or_admin),
+    user: Utilisateur = Depends(require_cs_or_admin),
 ) -> ReleveRenouvellements:
     """Les contrats et les diagnostics à renouveler, rangés et comptés (Reporting CS)."""
     annee = horloge.aujourd_hui().year
-    contrats = _contrats(session, annee)
+    contrats = _contrats(session, annee, user)
     diagnostics = _diagnostics(session)
     return ReleveRenouvellements(
         annee=annee,

@@ -17,6 +17,7 @@ from app.models.roles import ROLE_OPERATEUR
 from app.routers.admin import installation as routeur_installation
 from app.utils import installation
 from tests.aides_http import client_http
+from tests.aides_httpx import FausseReponse
 from tests.aides_installation_commune import COPROPRIETES, installation_commune
 from tests.aides_sources import modules_app
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
@@ -76,14 +77,6 @@ def test_le_verdict_vient_de_la_comparaison(statut, en_avance, etat, retard):
     assert (v.etat, v.retard) == (etat, retard)
 
 
-class _Reponse:
-    def __init__(self, code, corps=None):
-        self.status_code, self._corps = code, corps or {}
-
-    def json(self):
-        return self._corps
-
-
 class _Client:
     def __init__(self, reponse=None, erreur=None):
         self.reponse, self.erreur, self.urls = reponse, erreur, []
@@ -96,7 +89,7 @@ class _Client:
 
 
 def test_la_verification_compare_le_commit_a_la_branche():
-    client = _Client(_Reponse(200, {"status": "ahead", "ahead_by": 2}))
+    client = _Client(FausseReponse({"status": "ahead", "ahead_by": 2}, code=200))
     v = installation.verifier("7bec36e", "main", client=client)
     assert (v.etat, v.retard) == ("en_retard", 2)
     assert client.urls == [
@@ -106,7 +99,11 @@ def test_la_verification_compare_le_commit_a_la_branche():
 
 @pytest.mark.parametrize(
     "client",
-    [_Client(_Reponse(404)), _Client(erreur=OSError("réseau")), _Client(_Reponse(200, {}))],
+    [
+        _Client(FausseReponse(code=404)),
+        _Client(erreur=OSError("réseau")),
+        _Client(FausseReponse({}, code=200)),
+    ],
 )
 def test_une_impossibilite_rend_non_verifie_jamais_a_jour(client):
     assert installation.verifier("7bec36e", "main", client=client).etat == "non_verifie"
@@ -114,7 +111,7 @@ def test_une_impossibilite_rend_non_verifie_jamais_a_jour(client):
 
 def test_une_image_sans_commit_n_est_pas_verifiee():
     assert installation.empreinte("dev") == ""
-    client = _Client(_Reponse(200, {"status": "identical"}))
+    client = _Client(FausseReponse({"status": "identical"}, code=200))
     assert installation.verifier("", "main", client=client).etat == "non_verifie"
     assert client.urls == [], "rien ne part sans commit à comparer"
 

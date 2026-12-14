@@ -134,6 +134,10 @@ relance la veille. ⚠️ GitHub supprime `dev` **après** la fusion, de façon
 asynchrone : lue une seconde après, elle est encore là — le conducteur attend le
 fait (`attendre_dev_supprimee`, délai borné), relit chaque PR reciblée et s'arrête
 en la nommant si elle n'est pas sur `dev` (#2676, vécu à la v3.86.0).
+Les PR suivies se relèvent **juste avant la fusion**, et le retour ne conclut qu'après le
+délai de réorientation de GitHub (`fin_des_passes`, `DELAI_REORIENTATION_S`) : deux PR
+ouvertes pendant l'attente des checks, réorientées vers `main` après la deuxième passe,
+lui avaient échappé (#3568, v3.151.9).
 ⚠️ GitHub peut ne lancer **aucun** workflow `pull_request` sur une PR (#3289, 07/12) :
 restée sans check au-delà de `SEUIL_SANS_RUN_MIN`, et sans aucun run pour sa tête, la PR
 est fermée puis rouverte **une** fois, journalisé et consigné dans l'état ; toujours sans

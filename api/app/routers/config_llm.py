@@ -25,6 +25,7 @@ router = APIRouter(prefix="/config", tags=["config"])
 
 @router.get("/llm-usages")
 def llm_usages(
+    request: Request,
     user: Utilisateur = Depends(require_admin),
 ):
     """Les usages de l'assistant, leurs clés et leurs valeurs d'origine.
@@ -33,9 +34,10 @@ def llm_usages(
     (#984). Une liste recopiée côté front divergerait au premier usage ajouté.
     Les valeurs courantes, elles, viennent de `GET /config/admin`.
     """
+    from app.utils.langue import langue_de_la_requete
     from app.utils.llm_usages import decrire
 
-    return decrire()
+    return decrire(langue_de_la_requete(request))
 
 
 @router.post("/llm-test")

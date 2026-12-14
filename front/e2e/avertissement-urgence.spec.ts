@@ -25,13 +25,13 @@ async function encombrement(page: Page): Promise<number> {
 }
 
 test('à la souris, le bandeau replié occupe moitié moins qu’avant', async ({ page }, info) => {
-	test.skip(info.project.name !== 'bureau', 'la densité se mesure au pointeur fin');
+	test.skip(!!info.project.use.hasTouch, 'la densité se mesure au pointeur fin');
 	//  ~70 px avant le 27/09/2026 ; la demande était de diviser par 2 ou 3.
 	expect(await encombrement(page), 'le bandeau replié a regrossi').toBeLessThanOrEqual(35);
 });
 
 test('au doigt, le bandeau replié reste une cible tactile', async ({ page }, info) => {
-	test.skip(info.project.name !== 'mobile', 'la règle ne vise que `pointer: coarse`');
+	test.skip(!info.project.use.hasTouch, 'la règle ne vise que `pointer: coarse`');
 	await simulerApi(page);
 	await page.goto('/tickets');
 	const boite = await page.locator('.urgence-disclaimer-toggle').boundingBox();

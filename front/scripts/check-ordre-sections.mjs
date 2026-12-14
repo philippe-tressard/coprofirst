@@ -157,6 +157,7 @@ const COMPOSANTS_SECTION = [
 	['SectionsSuiteConseil', 'quand'],
 	['SectionIntervenant', 'intervenant'],
 	['OptionsEvolutionTicket', 'mise_en_avant'],
+	['SectionSuiviSuite', 'suivi'], // le Suivi d'une Suite, sorti d'`EvolForm` (#3459)
 ];
 
 /**  Les créneaux d'`EvolForm` à nom UNIQUE, et le rang où il les rend (#1326).

@@ -136,6 +136,8 @@ export default defineConfig({
 	//  Pas de test « flaky » toléré en silence : un test d'interface qui échoue
 	//  une fois sur deux ne dit rien, et on finit par ne plus le lire.
 	retries: 0,
+	//  Un `test.only` oublié réduirait la suite de la CI à ce seul test, verte (#3447).
+	forbidOnly: !!process.env.CI,
 	workers: WORKERS_DEMANDES ? Number(WORKERS_DEMANDES) : undefined,
 	//  ⚠️ Le rapport HTML ne s'ouvre PAS tout seul : en session non interactive il
 	//  bloquerait sur un serveur qui attend une touche.

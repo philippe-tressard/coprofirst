@@ -336,12 +336,11 @@ def rapprocher_les_saisies(session: Session, modele, entrees, *, localiser: bool
                 setattr(entree, champ, trouve[champ])
 
 
-def exiger_un_seul(entrees, champ: str, message: str) -> None:
-    """Un seul président du conseil, un seul interlocuteur principal du syndic."""
-    from fastapi import HTTPException
-
-    if sum(1 for e in entrees if getattr(e, champ)) > 1:
-        raise HTTPException(status_code=400, detail=message)
+def plus_d_un(entrees, champ: str) -> bool:
+    """Plus d'une entrée porte ce drapeau : un seul président du conseil, un seul
+    interlocuteur principal du syndic. Le constat seul — le refus s'écrit en phrase
+    entière chez l'appelant, où le catalogue des refus la lit (#3514)."""
+    return sum(1 for e in entrees if getattr(e, champ)) > 1
 
 
 def exiger_un_telephone(entrees) -> None:
@@ -358,10 +357,10 @@ def exiger_un_telephone(entrees) -> None:
 
 
 __all__ = [
-    "exiger_un_seul",
     "exiger_un_telephone",
     "membres_du_conseil",
     "membres_du_syndic",
+    "plus_d_un",
     "rapprochement",
     "rapprocher_les_saisies",
     "reconcilier_membres",

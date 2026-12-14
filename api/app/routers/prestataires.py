@@ -55,6 +55,7 @@ from app.routers.prestataires_schemas import (
     PrestataireCreate,
     PrestataireRead,
     PrestataireUpdate,
+    SyntheseProposee,
 )
 from app.utils.carnet_entretien import type_equipement_resolu
 from app.utils.notes_prestataires import etat_de_note, note_moyenne
@@ -149,17 +150,17 @@ class ContratCreate(BaseModel):
 @router.get("/contrats", response_model=list[ContratRead])
 def list_contrats(
     session: Session = Depends(get_session),
-    _: Utilisateur = Depends(require_cs_or_admin),
+    user: Utilisateur = Depends(require_cs_or_admin),
 ):
-    return lister_contrats(session, archivees=False)
+    return lister_contrats(session, archivees=False, lecteur=user)
 
 
-def _contrat_a_synthetiser(session: Session, c_id: int) -> ContratEntretien:
+def _contrat_a_synthetiser(session: Session, c_id: int, lecteur: Utilisateur) -> ContratEntretien:
     """Le contrat — ou le refus d'une synthèse qui n'aurait pas de sens."""
-    from app.utils.synthese_contrat import synthese_disponible
+    from app.utils.synthese_disponibilite import synthese_disponible
 
     contrat = ou_404(session, ContratEntretien, c_id, "Contrat")
-    if not synthese_disponible(session, contrat):
+    if not synthese_disponible(session, contrat, lecteur):
         raise HTTPException(
             400,
             "L'assistant n'est pas configuré, ou ce contrat n'a pas de document joint.",
@@ -167,7 +168,11 @@ def _contrat_a_synthetiser(session: Session, c_id: int) -> ContratEntretien:
     return contrat
 
 
-@router.post("/contrats/{c_id}/synthese", summary="Proposer la synthèse d'un contrat (CS/Admin)")
+@router.post(
+    "/contrats/{c_id}/synthese",
+    response_model=SyntheseProposee,
+    summary="Proposer la synthèse d'un contrat (CS/Admin)",
+)
 @limiter.limit(LIMITE_APPEL_FACTURE)
 async def proposer_synthese(
     request: Request,
@@ -189,11 +194,12 @@ async def proposer_synthese(
     from app.utils.synthese_contrat import ErreurLLM, synthetiser
 
     #  Le contrat et la règle se lisent dans le pool de fils, jamais sur la boucle (#3500).
-    contrat = await run_in_threadpool(_contrat_a_synthetiser, session, c_id)
+    contrat = await run_in_threadpool(_contrat_a_synthetiser, session, c_id, user)
     try:
-        return {"synthese": await synthetiser(session, contrat, demandeur=user.id)}
+        texte, reserve = await synthetiser(session, contrat, demandeur=user)
     except ErreurLLM as exc:
         raise HTTPException(400, str(exc))
+    return SyntheseProposee(synthese=texte, s_appuie_sur_reserve=reserve)
 
 
 def _appliquer_perimetre(contrat: ContratEntretien, codes: Optional[list[str]]) -> None:
@@ -230,7 +236,7 @@ def _resoudre_equipement(session: Session, contrat: ContratEntretien) -> None:
 def create_contrat(
     body: ContratCreate,
     session: Session = Depends(get_session),
-    _: Utilisateur = Depends(require_cs_or_admin),
+    user: Utilisateur = Depends(require_cs_or_admin),
 ):
     exiger_equipement(session, body.type_equipement, "contrat")
     donnees = body.model_dump()
@@ -242,7 +248,7 @@ def create_contrat(
     session.add(c)
     session.commit()
     session.refresh(c)
-    return lire_contrat(session, c)
+    return lire_contrat(session, c, lecteur=user)
 
 
 @router.patch("/contrats/{c_id}", response_model=ContratRead)
@@ -250,7 +256,7 @@ def update_contrat(
     c_id: int,
     body: ContratCreate,
     session: Session = Depends(get_session),
-    _: Utilisateur = Depends(require_cs_or_admin),
+    user: Utilisateur = Depends(require_cs_or_admin),
 ):
     c = ou_404(session, ContratEntretien, c_id, "Contrat")
     modifications = body.model_dump(exclude_unset=True)
@@ -274,7 +280,7 @@ def update_contrat(
     session.add(c)
     session.commit()
     session.refresh(c)
-    return lire_contrat(session, c)
+    return lire_contrat(session, c, lecteur=user)
 
 
 # ── Notations : dans `prestataires_notations` (module à part, modularité, 15/11/2026) ──
@@ -294,7 +300,7 @@ from app.routers.prestataires_notations import (  # noqa: E402,F401  (ré-export
 def get_prestataire_synthese(
     p_id: int,
     session: Session = Depends(get_session),
-    _: Utilisateur = Depends(require_cs_or_admin),
+    user: Utilisateur = Depends(require_cs_or_admin),
 ):
     """Synthèse complète d'un prestataire pour le reporting CS."""
     p = ou_404(session, Prestataire, p_id, "Prestataire")
@@ -330,7 +336,7 @@ def get_prestataire_synthese(
     prest_data = lire_prestataire(session, p).model_dump()
     return {
         **prest_data,
-        "contrats": [lu.model_dump() for lu in lire_contrats(session, contrats)],
+        "contrats": [lu.model_dump() for lu in lire_contrats(session, contrats, lecteur=user)],
         "notations": notations_read,
         "note_moyenne": note_moy,
         "nb_notations": len(notations),

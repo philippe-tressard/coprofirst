@@ -312,6 +312,7 @@ const REPONSES_PAR_DEFAUT: Record<string, unknown> = {
 		categorie_id: null,
 		categorie_ag_id: null,
 		provenance: null,
+		noms_proteges: null,
 	},
 	//  `EtatTranscriptions` : l'administration lit la section des PV d'AG (29/10/2026).
 	'/api/reglement/transcriptions': { disponible: false, pvs: [] },

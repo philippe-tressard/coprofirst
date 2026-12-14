@@ -42,7 +42,8 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import type { SourceAffiche } from '#lib/api/index.ts';
 	import { toast } from '#lib/components/Toast.svelte';
-	import { stripHtml, perimetreDefautListe } from '#lib/utils.ts';
+	import { stripHtml } from '#lib/utils.ts';
+	import { perimetreDefautListe } from '#lib/perimetres/index.ts';
 	import { fichiersApi } from '#lib/api/index.ts';
 	import { essayer } from '#lib/chargement.ts';
 	import { AH_FORMATS, type AhFormat } from '#lib/annonces-hall.ts';

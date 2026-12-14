@@ -45,16 +45,12 @@
 		type Ticket,
 	} from '#lib/api/index.ts';
 	import type SectionDiffusion from '#lib/components/SectionDiffusion.svelte';
-	import { toast } from '#lib/components/Toast.svelte';
 	import CadreFormulaire from '#lib/components/CadreFormulaire.svelte';
-	import SectionTitre from '#lib/components/SectionTitre.svelte';
-	import SectionsSpecifiquesTicket from '#lib/components/SectionsSpecifiquesTicket.svelte';
+	import SectionsPropresTicket from '#lib/components/SectionsPropresTicket.svelte';
 	import SectionsEquipementSuiviTicket from '#lib/components/SectionsEquipementSuiviTicket.svelte';
-	import PhraseModeSaisie from '#lib/components/PhraseModeSaisie.svelte';
 	import { estEssentielle, repartition } from '#lib/saisie-affaire.ts';
 	import ChampsCommuns from '#lib/components/ChampsCommuns.svelte';
 	import DiffusionPublication from '#lib/components/DiffusionPublication.svelte';
-	import RepriseAnnonceHall from '#lib/components/RepriseAnnonceHall.svelte';
 	import { lueDuSeulConseil, natureLue } from '#lib/lecture-ticket.ts';
 	import SectionAffairesLiees from '#lib/components/SectionAffairesLiees.svelte';
 	import SectionIntervenant from '#lib/components/SectionIntervenant.svelte';
@@ -63,10 +59,8 @@
 	import { essayer } from '#lib/chargement.ts';
 	import { pliageDe } from '#lib/pliage.ts';
 	import { caseKanbanDOffice } from '#lib/kanban.ts';
-	import type { PrefillActualite } from '#lib/actualite-prefill.ts';
 	import { currentUser, estModerateur, quandAuthResolue } from '#lib/stores/auth.ts';
 	import {
-		CATEGORIE_ACTUALITE,
 		OPTIONS_CATEGORIE,
 		optionsCategorie,
 		OPTIONS_TICKET,
@@ -78,14 +72,12 @@
 	import { TICKET } from '#lib/entites/ticket.ts';
 	import { PUBLICATION } from '#lib/entites/publication.ts';
 	import { motifWhatsappInterdit } from '#lib/options-publication.ts';
-	import { confirmer } from '#lib/confirmation.ts';
-	import { demanderFusion, SANS_FUSION } from '#lib/fusion-affaires.ts';
+	import { accordAvantEnregistrement, enregistrerAffaire } from '#lib/enregistrement-affaire.ts';
 	import {
 		CATEGORIE_ENTRETIEN,
-		chargeUtileAffaire,
 		intervenantPropose,
+		chargeUtileAffaire,
 		natureDe,
-		alerteCorrection,
 		sectionsInactives,
 		chargeApercu,
 		erreurDeSaisie,
@@ -93,7 +85,6 @@
 		type SaisieAffaire,
 	} from '#lib/formulaire-affaire.ts';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
-	import PropositionCroisee from '#lib/components/PropositionCroisee.svelte';
 	import { comparerParNom, type Nommable } from '#lib/noms.ts';
 	import { nomCopie, saisieDepuis, type ResidentProposable } from '#lib/saisi-pour.ts';
 	import AlerteEnvoiUrgent from '#lib/components/AlerteEnvoiUrgent.svelte';
@@ -224,16 +215,6 @@
 		}
 	});
 
-	//  Le pré-remplissage depuis une affiche de hall (#832) produit une actualité.
-	//  Ce n'est pas une présélection (`lint:choix-requis`) : c'est la réponse au
-	//  geste « reprendre cette affiche », que le conseil vient de faire.
-	function appliquerReprise(p: PrefillActualite) {
-		({ titre, description } = p);
-		photosUrls = p.photos;
-		perimetreCible = p.perimetreCible;
-		categorie = CATEGORIE_ACTUALITE;
-	}
-
 	/** Tout ce qui a été saisi — la charge utile en est dérivée (`#lib/formulaire-affaire`). */
 	$: saisie = {
 		titre,
@@ -303,29 +284,18 @@
 		if (!saisieValide()) return;
 		refDiffusion?.fermerApercu();
 		const contexte = { creation: !modeEdition, estCS: $estModerateur };
-		//  🔴 Ce qu'une correction EFFACE (23/09/2026) et QUI LIRA l'affaire et tout
-		//  son fil (29/09/2026) : dit avant, rien ne part sans accord.
-		const alerte = ticket && (await alerteCorrection(ticket, saisie, $t));
-		if (alerte && !(await confirmer({ ...alerte, libelleConfirmer: $t('Enregistrer') }))) return;
-		const demande = ticket ? await demanderFusion(ticket, statut) : SANS_FUSION; // à la clôture (#1704)
+		//  🔴 Rien ne part sans accord : ce qu'une correction efface, qui la lira, la fusion à la
+		//  clôture (`#lib/enregistrement-affaire`). L'attente ne commence qu'après.
+		const demande = await accordAvantEnregistrement(ticket, saisie, statut, $t);
 		if (demande === null) return;
 		loading = true;
 		try {
+			const objet = $t((actualite ? PUBLICATION : TICKET).libelle);
+			const nom = { objet, actualite };
 			const charge = chargeUtileAffaire(saisie, contexte);
-			const objet = actualite ? PUBLICATION : TICKET;
-			if (ticket) {
-				const maj = await ticketsApi.update(ticket.id, { ...charge, ...demande });
-				toast('success', $t('{objet} modifiée', { objet: $t(objet.libelle) }));
-				dispatch('modifie', maj);
-				return;
-			}
-			const cree = await ticketsApi.create(charge);
-			const nomme = { objet: $t(objet.libelle), numero: cree.numero };
-			toast(
-				'success',
-				actualite ? $t('{objet} publiée', nomme) : $t('{objet} {numero} créée', nomme),
-			);
-			dispatch('cree', cree);
+			const affaire = await enregistrerAffaire(ticket, charge, demande, nom, $t);
+			if (ticket) dispatch('modifie', affaire);
+			else dispatch('cree', affaire);
 		} catch (e) {
 			error = messageErreur(
 				e,
@@ -348,38 +318,23 @@
 
 <CadreFormulaire edition={modeEdition} titre={titreBoite} encadre={!modeEdition} {cle}>
 	<form on:submit|preventDefault={soumettre}>
-		<!--  Le pré-remplissage depuis une affiche vient AVANT le titre : c'est un
-		      raccourci qui REMPLIT le formulaire, pas une section de l'entité. Il
-		      produit une actualité — le conseil seul la publie. -->
-		{#if $estModerateur}
-			<RepriseAnnonceHall {modeEdition} on:reprise={(e) => appliquerReprise(e.detail)} />
-		{/if}
-
-		<PhraseModeSaisie />
-
-		<SectionTitre
-			id="titre"
-			bind:valeur={titre}
-			placeholder={$t('Ex : Ascenseur bâtiment A en panne')}
-			maxlength={200}
+		<!--  1 à 3 — la reprise d'une affiche, Titre, Catégorie, Équipement, Suivi : ce que
+		      l'affaire a de PROPRE (`SectionsPropresTicket`). -->
+		<SectionsPropresTicket
+			{etat}
+			{modeEdition}
+			{inactives}
+			{essentielle}
+			categories={optionsCat}
+			bind:titre
+			bind:description
+			bind:photos={photosUrls}
+			bind:perimetreCible
+			bind:categorie
+			bind:statut
+			bind:options
+			bind:equipement
 		/>
-
-		<!--  2 et 3 — Catégorie (« Actualité » en tête), Équipement, Suivi : ce
-		      que l'affaire a de PROPRE. Les sections éteintes par la nature y sont
-		      rendues grisées, à leur rang. -->
-		<SectionsSpecifiquesTicket {etat} OPTIONS_CATEGORIE={optionsCat} bind:categorie />
-		{#if !essentielle}
-			<SectionsEquipementSuiviTicket
-				{etat}
-				{modeEdition}
-				{inactives}
-				bind:categorie
-				bind:statut
-				bind:options
-				bind:equipement
-			/>
-		{/if}
-		<PropositionCroisee bind:equipement bind:perimetreCible actif={!inactives.equipement} />
 
 		<!--  4 à 13 : ordre, intitulés et séparations hérités de `ChampsCommuns`, gouvernés par
 		      la DÉCLARATION (`lint:etats`) ; ce que la nature change se lit sur `actualite`. -->

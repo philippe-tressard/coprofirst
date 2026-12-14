@@ -84,7 +84,7 @@ from app.routers import (
 )
 from app.routers import uploads, faq, signalements, annonces_hall, patrimoine
 from app.routers import masquages
-from app.routers import patrimoine_branche
+from app.routers import patrimoine_branche, patrimoine_libelle
 from app.routers import equipements
 from app.routers import lectures, manuel, noms
 from app.routers import langue  # langue de l'interface et glossaire (#3296)
@@ -418,6 +418,7 @@ app.include_router(signalements.router)
 app.include_router(masquages.router)
 app.include_router(patrimoine.router)
 app.include_router(patrimoine_branche.router)
+app.include_router(patrimoine_libelle.router)  # nommer une sélection (#3528)
 app.include_router(equipements.router)
 #  L'assistant IA des formulaires (#985) : retravailler une description.
 app.include_router(assistant.router)

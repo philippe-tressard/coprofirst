@@ -134,7 +134,7 @@ def rechercher(
             Texte("numero", t.numero),
             Texte("titre", t.titre),
             Texte("categorie", libelle_categorie(t.categorie, langue)),
-            Texte("lieu", perimetre_label(parse_json_perimetres(t.perimetre_cible))),
+            Texte("lieu", perimetre_label(parse_json_perimetres(t.perimetre_cible), langue)),
             Texte("personne", nom(t)),
             Texte("personne", proprietaire or ""),
             *(Texte("prestataire", n) for n in noms_prestataires(session, listes[t.id])),

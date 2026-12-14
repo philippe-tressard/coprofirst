@@ -44,7 +44,6 @@ est SERVI. Utiliser :
 | valeur initiale d'un formulaire | `perimetreDefautListe()` |
 | périmètre d'un bâtiment | `perimetreDuBatiment(batimentId)` |
 | « concerne tout le monde ? » | `concerneTous(items)` |
-| bâtiments visés | `batimentsCibles(items)` |
 
 **Condition d'affichage** : ne jamais afficher le badge si `estPerimetreParDefaut()`
 est vrai (c'est le défaut, le redire n'apprend rien).

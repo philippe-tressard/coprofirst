@@ -71,7 +71,7 @@ class Document(SQLModel, table=True):
     #  Pièces jointes de ticket et d'événement (#390, migration 0158). Une pièce
     #  jointe déposée dans une ÉVOLUTION appartient à son PORTEUR — les trois
     #  tables d'évolution en ont chacune un —, jamais à l'évolution elle-même.
-    ticket_id: Optional[int] = Field(default=None, foreign_key="ticket.id")
+    ticket_id: Optional[int] = Field(default=None, foreign_key="ticket.id", index=True)
     evenement_id: Optional[int] = Field(default=None, foreign_key="evenement.id")
     #  Les ANNEXES d'une fiche de « Ma résidence » (migration 0278) : un plan, un
     #  règlement ou un CR d'AG (`document_parent_id`), un rapport de diagnostic,

@@ -69,6 +69,10 @@ from app.utils import horloge
 
 #  `_lue` : la forme d'une affaire NOMMÉE (numéro, titre, statut), écrite une fois.
 from app.utils.affaires_liees import _lue, ids_lies
+
+#  Au module, et non au corps : le refus se lit alors comme une constante, que le catalogue
+#  tient (`test_messages_api`, #3532).
+from app.utils.fusion_en_cours import FUSIONNER
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.nature_affaire import est_actualite
 from app.utils.photos import parse_photos, photos_json
@@ -185,7 +189,6 @@ def _absorbables(
     posée sur la principale, qui garde ensuite l'invariant — ceux qui liraient
     l'absorbée sans la lire sont tous confirmés par leur nom."""
     from app.utils.fusion_conciliation import appliquer, lecteurs_en_trop
-    from app.utils.fusion_en_cours import FUSIONNER
 
     exiger_moderateur(lecteur, FUSIONNER)
     #  Les identifiants seuls comptent ici : la langue des libellés n'y change rien.

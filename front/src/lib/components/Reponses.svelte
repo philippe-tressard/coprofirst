@@ -20,7 +20,6 @@
 
 	export let reponses: ReponseCommunaute[] = [];
 	export let currentUserId: number | undefined = undefined;
-	export let canRespond = true;
 	/** Le texte d'invite du champ ; sans lui, « Votre réponse… », traduit au rendu. */
 	export let placeholder: string | undefined = undefined;
 	export let onSubmit: (contenu: string) => Promise<void> | void;
@@ -144,25 +143,21 @@
 				</div>
 			{/each}
 
-			{#if canRespond}
-				<!--  Le champ vit dans un `.field` : c'est la définition unique du champ,
-				      fond beige compris. Il recomposait sa peau à la main — bordure, rayon,
-				      remplissage, taille — donc un fond BLANC au milieu d'un site beige.
-				      Signalé à l'écran le 28/08/2026, sur la page d'un sondage.
-				      ⚠️ `lint:styles` ne l'a pas vu : il refuse un sélecteur d'élément NU,
-				      et `.reponse-form textarea` est qualifié. Angle mort suivi en #593. -->
-				<div class="reponse-form">
-					<div class="field champ-en-ligne">
-						<textarea
-							bind:value={content}
-							rows="2"
-							placeholder={placeholder ?? $t('Votre réponse…')}></textarea>
-					</div>
-					<button class="btn btn-primary" disabled={submitting} on:click={submit}>
-						{submitting ? $t('Envoi…') : $t('Répondre')}
-					</button>
+			<!--  Le champ vit dans un `.field` : c'est la définition unique du champ,
+			      fond beige compris. Il recomposait sa peau à la main — bordure, rayon,
+			      remplissage, taille — donc un fond BLANC au milieu d'un site beige.
+			      Signalé à l'écran le 28/08/2026, sur la page d'un sondage.
+			      ⚠️ `lint:styles` ne l'a pas vu : il refuse un sélecteur d'élément NU,
+			      et `.reponse-form textarea` est qualifié. Angle mort suivi en #593. -->
+			<div class="reponse-form">
+				<div class="field champ-en-ligne">
+					<textarea bind:value={content} rows="2" placeholder={placeholder ?? $t('Votre réponse…')}
+					></textarea>
 				</div>
-			{/if}
+				<button class="btn btn-primary" disabled={submitting} on:click={submit}>
+					{submitting ? $t('Envoi…') : $t('Répondre')}
+				</button>
+			</div>
 		</div>
 	{/if}
 </div>
