@@ -244,7 +244,8 @@
 	      la résidence » quand rien n'est précisé. Inauguré par le sondage, étendu
 	      au standard à la demande de l'utilisateur (skill ux-patterns §9 quater). -->
 	<div class="perimetre-titre">
-		<!--  Le défaut (toute la résidence) est une valeur ACTIVE : étoile noire (#3571). -->
+		<!--  Le défaut (toute la résidence) est une valeur ACTIVE : étoile noire. Ce titre ne
+		      se rend que sans `titre` passé : aucun appelant ne l'omet au 14/12/2026 (#3571). -->
 		{titreAffiche}{#if requis}<EtoileRequis vide={!estDefaut && !value.length} />{/if}
 		{#if estDefaut && noeudDefaut}<span class="badge badge-green perimetre-badge">
 				{noeudDefaut.libelle}
