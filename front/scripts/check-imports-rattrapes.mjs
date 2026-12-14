@@ -45,6 +45,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
+import { BLOC_SCRIPT, blocsScript } from './lib-blocs-script.mjs';
 
 const RACINE = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const SRC = join(RACINE, 'src');
@@ -57,19 +58,11 @@ const SRC = join(RACINE, 'src');
 const EXCEPTIONS = [];
 
 /**
- *  Les blocs `<script>` d'un composant, avec leur décalage dans le fichier.
+ *  Les blocs `<script>` se lisent par `lib-blocs-script` (#3573).
  *  ⚠️ Lecture d'un source, pas un assainissement : on BLANCHIT par positions
  *  (`blanchir`), jamais par `.replace` — CodeQL y lirait un filtre de balises.
  */
-const SCRIPT = /(<script\b[^>]*>)([\s\S]*?)<\/script\b[^>]*>/gi;
 const COMMENTAIRE_HTML = /<!--[\s\S]*?-->/g;
-
-function scripts(source) {
-	return [...source.matchAll(SCRIPT)].map((m) => ({
-		code: m[2],
-		debut: m.index + m[1].length,
-	}));
-}
 
 /** Le texte, chaque correspondance du motif remplacée par autant d'espaces (positions gardées). */
 function blanchir(texte, motif) {
@@ -83,7 +76,7 @@ function blanchir(texte, motif) {
 }
 
 /** Le balisage d'un composant : sans ses scripts ni ses commentaires, positions gardées. */
-const balisageDe = (source) => blanchir(blanchir(source, SCRIPT), COMMENTAIRE_HTML);
+const balisageDe = (source) => blanchir(blanchir(source, BLOC_SCRIPT), COMMENTAIRE_HTML);
 
 /** Le numéro de ligne d'une position. */
 const ligneDe = (source, pos) => source.slice(0, pos).split('\n').length;
@@ -187,7 +180,7 @@ export function juger(source, chemin) {
 	const fautes = [];
 	let vus = 0;
 	if (chemin.endsWith('.svelte')) {
-		for (const { code, debut } of scripts(source)) {
+		for (const { code, debut } of blocsScript(source)) {
 			vus += (code.match(/\bimport\(/g) ?? []).length;
 			for (const pos of importsSansDestinataire(code)) fautes.push(ligneDe(source, debut + pos));
 		}

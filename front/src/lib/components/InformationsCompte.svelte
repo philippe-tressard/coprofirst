@@ -13,7 +13,7 @@
 	import type { MonLot } from '#lib/api/index.ts';
 	import { currentUser } from '#lib/stores/auth.ts';
 	import { badgesDeRoles, libelleStatut } from '#lib/roles.ts';
-	import { fmtDateShort as fmtDate, fmtDatetimeShort as fmtDatetime } from '#lib/date.ts';
+	import { fmtDateShort, fmtDatetimeShort } from '#lib/date.ts';
 	import { fmtNombre } from '#lib/utils.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
 
@@ -64,10 +64,10 @@
 	</dd>
 
 	<dt>{$t('Membre depuis')}</dt>
-	<dd>{fmtDate($currentUser?.cree_le)}</dd>
+	<dd>{fmtDateShort($currentUser?.cree_le)}</dd>
 
 	<dt>{$t('Dernière connexion')}</dt>
-	<dd>{fmtDatetime(derniereConnexion)}</dd>
+	<dd>{fmtDatetimeShort(derniereConnexion)}</dd>
 </dl>
 
 <style>

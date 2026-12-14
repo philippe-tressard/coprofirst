@@ -24,7 +24,7 @@
 <script lang="ts">
 	import Badge from '#lib/components/Badge.svelte';
 	import type { MaDemandeProfil } from '#lib/api/index.ts';
-	import { fmtDateShort as fmtDate } from '#lib/date.ts';
+	import { fmtDateShort } from '#lib/date.ts';
 	import { STATUT_DEMANDE_BADGE, STATUT_DEMANDE_LABEL } from '#lib/demandes.ts';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -52,7 +52,7 @@
 				<tbody>
 					{#each demandes as d (d.id)}
 						<tr>
-							<td>{fmtDate(d.cree_le)}</td>
+							<td>{fmtDateShort(d.cree_le)}</td>
 							<td>
 								{#if d.statut_souhaite}{statutLabels[d.statut_souhaite] ?? d.statut_souhaite}{/if}
 								{#if d.statut_souhaite && d.batiment_nom_souhaite}&#160;/{/if}

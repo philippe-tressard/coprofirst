@@ -18,6 +18,7 @@ import pytest
 
 from app.models.core import ContratEntretien, NotationPrestataire, Prestataire
 from app.routers.prestataires_lecture import lire_contrats, lister_prestataires
+from tests.aides_base import administrateur  # noqa: F401 — la fixture
 from app.utils import horloge
 from app.utils.echeance_contrat import urgence_echeance, visite_en_retard
 from app.utils.frequence_contrat import frequence_libelle
@@ -134,9 +135,9 @@ def _poser(session):
     return prest, contrats, hier
 
 
-def test_la_liste_des_contrats_sert_ce_qui_s_en_deduit(session):
+def test_la_liste_des_contrats_sert_ce_qui_s_en_deduit(session, administrateur):
     _, contrats, _ = _poser(session)
-    vmc, toiture = lire_contrats(session, contrats)
+    vmc, toiture = lire_contrats(session, contrats, lecteur=administrateur)
     #  « autre » laisse parler la spécialité du prestataire ; un choix réel reste.
     assert (vmc.equipement_effectif, toiture.equipement_effectif) == ("vmc", "toiture")
     assert (vmc.en_retard, toiture.en_retard) == (True, False)

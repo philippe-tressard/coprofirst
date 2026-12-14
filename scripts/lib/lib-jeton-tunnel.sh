@@ -155,7 +155,9 @@ UNITE
 # ce bloc ne doit pas s'exécuter à sa place (cf. lib-role.sh).
 if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   fail=0
-  eq() { if [ "$2" = "$3" ]; then echo "PASS  $1"; else echo "FAIL  $1  attendu=[$3] obtenu=[$2]"; fail=1; fi; }
+  # shellcheck source=lib-autotest.sh
+  . "$(dirname "${BASH_SOURCE[0]}")/lib-autotest.sh"
+  eq() { autotest_egal "$1" "$3" "$2" || fail=1; }   # ses appels : obtenu, attendu (#3468)
   ID=11111111-2222-3333-4444-555555555555
   BON=$(printf '{"a":"compte","t":"%s","s":"c2VjcmV0"}' "$ID" | base64 | tr -d '\n=')
   AUTRE=$(printf '{"a":"compte","t":"99999999-2222-3333-4444-555555555555","s":"eA=="}' | base64 | tr -d '\n')
