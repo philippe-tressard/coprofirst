@@ -19,6 +19,7 @@
 	import { fmtDateShort } from '#lib/date.ts';
 	import { fmtNombre } from '#lib/utils.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import { SEPARATEUR } from '#lib/separateurs.ts';
 
 	export let lots: MonLot[] = [];
 	export let bauxActifs: Bail[] = [];
@@ -125,7 +126,7 @@
 								{$t('Depuis le {date}', {
 									date: fmtDateShort(bail.date_entree),
 								})}{bail.date_sortie_prevue
-									? ` · ${$t('Sortie prévue {date}', { date: fmtDateShort(bail.date_sortie_prevue) })}`
+									? `${SEPARATEUR.point}${$t('Sortie prévue {date}', { date: fmtDateShort(bail.date_sortie_prevue) })}`
 									: ''}
 							</span>
 						</div>

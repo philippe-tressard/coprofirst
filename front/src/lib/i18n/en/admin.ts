@@ -10,10 +10,10 @@ export const ADMIN: Record<string, string> = {
 	'Admin — Identité': 'Admin — Identity',
 	'Administration › Services': 'Administration › Services',
 	'adresse e-mail': 'email address',
-	'affaire sur {total} pourrait changer de catégorie.':
-		'case out of {total} could change category.',
-	'affaires sur {total} pourraient changer de catégorie.':
-		'cases out of {total} could change category.',
+	'{nombre} affaire sur {total} pourrait changer de catégorie.':
+		'{nombre} case out of {total} could change category.',
+	'{nombre} affaires sur {total} pourraient changer de catégorie.':
+		'{nombre} cases out of {total} could change category.',
 	'Affichée sous le sélecteur, au moment où l’on choisit ce périmètre.':
 		'Shown under the selector, when this scope is being chosen.',
 	'Affichée sur la pastille du sélecteur, devant le libellé.':
@@ -228,7 +228,7 @@ export const ADMIN: Record<string, string> = {
 	'Liaisons mises à jour': 'Links updated',
 	'Libellé court': 'Short label',
 	Lien: 'Link',
-	'Lier :': 'Link:',
+	'Lier : {lot}': 'Link: {lot}',
 	'Lier un occupant': 'Link an occupant',
 	'Ligne ignorée': 'Row ignored',
 	'Ligne mise à jour': 'Row updated',

@@ -29,6 +29,7 @@
  *    title={ticket.categorie}          aria-label={t.categorie}
  *    <td>{row.categorie}</td>          <span>{t.categorie}</span>
  *    <td>{u.statut ?? '—'}</td>        ({l.type})
+ *    italique={{ lot: `… (${imp.type_raw})` }}   (un gabarit passé en prop, #3521)
  *
  *  La forme conforme : le libellé SERVI par l'API (`x.categorie_libelle`, #2511 ;
  *  `libelle_type`), ou pour un statut le libellé de SA table — `statutTicketLabel`,
@@ -64,6 +65,14 @@ const PARENTHESE = new RegExp(String.raw`\(\{${EXPRESSION}\}\)`, 'g');
 //  « copropriétaire résident » : la valeur brute retouchée par `.replace(…)`, qui n'en fait
 //  pas un libellé — ni traduit, ni celui de la table (#3334, Espace CS).
 const RETOUCHE = new RegExp(String.raw`\{[\w.?$]+\.${CHAMP}\??\.replace\(`, 'g');
+//  `` italique={{ lot: `… (${imp.type_raw})` }} `` : la valeur glissée dans un GABARIT passé en
+//  prop — valeur d'un attribut (`={`…`}`) ou d'un membre d'objet (`{ cle: `…` }`). Elle
+//  s'affiche aussi brute, et sortait du motif (#3521). Une clé (`(`${a.type}-${a.id}`)`) ou
+//  une comparaison (`=== `…``) n'est pas un affichage : le gabarit n'y suit ni `={` ni `cle:`.
+const GABARIT = new RegExp(
+	String.raw`(?:=\{|[{,]\s*[\w$]+\s*:\s*)\`[^\`]*\$\{${EXPRESSION}\}`,
+	'g',
+);
 const EMPLOI =
 	/(?:\.categorie_libelle\b|\.libelle_categorie\b|statut\w*Label\(|libelleStatut\(|typeAccesLabel\()/;
 
@@ -97,7 +106,8 @@ const EXCEPTIONS = new Map([
 		{
 			nombre: 1,
 			raison:
-				'`type_raw` est la cellule du tableur telle qu’importée : l’écran la montre pour la corriger',
+				'`type_raw` est la cellule du tableur telle qu’importée : l’écran la montre pour la corriger ' +
+				'— entre parenthèses, ou dans le gabarit passé à `PhraseBalisee` (#3521)',
 		},
 	],
 ]);
@@ -109,7 +119,8 @@ export function categoriesBrutes(source) {
 		(s.match(ATTRIBUT) ?? []).length +
 		(s.match(TEXTE) ?? []).length +
 		(s.match(PARENTHESE) ?? []).length +
-		(s.match(RETOUCHE) ?? []).length
+		(s.match(RETOUCHE) ?? []).length +
+		(s.match(GABARIT) ?? []).length
 	);
 }
 
@@ -167,6 +178,16 @@ if (process.argv.includes('--selftest')) {
 		"{#each l as r (r.categorie)}{#if r.categorie === 'bug'}<Badge type={r.type} />{/if}{/each}",
 	);
 	t('commentaire ignoré', 0, '<!-- <td>{row.categorie}</td> -->');
+	//  🔴 #3521 : la valeur glissée dans un gabarit passé en prop sortait du motif.
+	t(
+		'gabarit brut dans un membre de prop',
+		1,
+		"<PhraseBalisee phrase={p} italique={{\n\tlot: `${imp.nom ?? '—'}${$t(\n'Bât.',\n{ n: 1 },\n)} (${imp.type_raw})`,\n}} />",
+	);
+	t('gabarit brut en attribut', 1, '<span title={`Accès ${a.type}`}>🔑</span>');
+	t('gabarit conforme', 0, '<span title={`Accès ${typeAccesLabel(a.type)}`}>🔑</span>');
+	t('gabarit de clé', 0, '{#each l as m, i (`${i}|${m.role}`)}<li>{m.titre}</li>{/each}');
+	t('gabarit comparé', 0, '<button aria-pressed={editId === `${a.type}-${a.id}`}>x</button>');
 	console.log(ko ? '== ÉCHECS ==' : '== TOUS OK ==');
 	process.exit(ko);
 }

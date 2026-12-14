@@ -75,7 +75,7 @@
 				</p>
 				{#if i.alertes.length}
 					<p class="apercu-alertes" class:grave={alertes.grave}>
-						{i.alertes.map((a) => a.libelle).join(' · ')}
+						{i.alertes.map((a) => a.libelle).join(SEPARATEUR.point)}
 					</p>
 				{/if}
 			{/if}

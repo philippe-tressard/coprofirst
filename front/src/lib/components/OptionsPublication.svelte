@@ -51,20 +51,11 @@
 	export let brouillon = false;
 	/** L'élément édité était-il DÉJÀ épinglé ? (évite un double comptage) */
 	export let dejaEpingle = false;
-	/**  🔒 Le motif pour lequel l'épinglage est IMPOSSIBLE sur cet objet, ou vide.
-	 *
-	 *   Ce n'est PAS une case montrée cochée sans l'être : la valeur liée est
-	 *   décochée avec elle (ci-dessous), et l'infobulle dit pourquoi. Un événement absent du fil
-	 *   d'activité ne peut pas y être épinglé. Le
-	 *   calendrier écrivait sa propre case d'épinglage — glyphe compris — dans la
-	 *   section Diffusion, et cette dépendance était la seule raison invoquée
-	 *   (12/09/2026). Elle n'en est plus une : la case vit où vivent les options,
-	 *   et elle dit pourquoi elle est inerte.
-	 *
-	 *   ⚠️ Une case inerte SANS explication laisse croire à un bug
-	 *   (`standards/11`, accessibilité). C'est le motif qui fait la différence
-	 *   entre une contrainte et une panne. */
-	export let epingleInterdit = '';
+	//  🔒 L'épinglage IMPOSSIBLE (`epingleInterdit`, un motif qui désactivait la case
+	//  et l'expliquait) est parti avec son seul appelant, l'événement absent du fil
+	//  (#1092) : retiré de toute la chaîne (#3510). Le jour où une dépendance revient,
+	//  la case se désactive ET dit pourquoi — une case inerte sans motif passe pour
+	//  une panne (`standards/11`, accessibilité).
 
 	/**  Le nom de l'objet décrit — « publication », « ticket ». Il entre dans les
 	 *   libellés qui le nomment (« Visibilité du **ticket** au seul conseil
@@ -83,9 +74,6 @@
 	const optEpingle = optionPublication('epingle');
 	const optUrgente = optionPublication('urgente');
 	const optBrouillon = optionPublication('brouillon');
-	//  Même règle pour l'épinglage : décocher « Afficher dans le fil » après avoir
-	//  épinglé laisserait partir un épinglage sur un objet absent du fil.
-	$: if (epingleInterdit && epingle) epingle = false;
 </script>
 
 <div class="cases">
@@ -95,12 +83,8 @@
 	      besoin d'une variable nommée, et une boucle générique obligerait à un
 	      objet intermédiaire que l'hôte devrait ensuite redéfaire. -->
 	{#if rendue('epingle')}
-		<label
-			class="checkbox-field"
-			class:desactivee={epingleInterdit}
-			title={epingleInterdit || (optEpingle ? $t(optEpingle.aide) : undefined)}
-		>
-			<input type="checkbox" bind:checked={epingle} disabled={!!epingleInterdit} />
+		<label class="checkbox-field" title={optEpingle ? $t(optEpingle.aide) : undefined}>
+			<input type="checkbox" bind:checked={epingle} />
 			{optEpingle?.glyphe}
 			{optEpingle && $t(actionOption(optEpingle, objet))}
 		</label>
@@ -139,11 +123,6 @@
 	    « une classe partagée du thème ». C'était faux, et jamais vérifié : il
 	    décrivait ce qu'on croyait avoir fait. `lint:classes-nues` l'a vu au 9e
 	    usage, pas avant. */
-	/*  Une case grisée doit se VOIR grisée, pas seulement refuser le clic. */
-	.cases .desactivee {
-		opacity: 0.5;
-		cursor: not-allowed;
-	}
 	/*  Sous 480 px, les cases passent en colonne et gagnent une cible tactile
 	    de 44 px (socle 11 §10) — même règle que `CanauxNotification`. */
 	@media (max-width: 480px) {
