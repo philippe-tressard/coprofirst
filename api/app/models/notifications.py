@@ -16,7 +16,7 @@ from app.utils import horloge
 class Notification(SQLModel, table=True):
     __tablename__ = "notification"
     id: Optional[int] = Field(default=None, primary_key=True)
-    destinataire_id: int = Field(foreign_key="utilisateur.id")
+    destinataire_id: int = Field(foreign_key="utilisateur.id", index=True)
     type: str  # ticket_update | publication | vigik | urgence | system
     titre: str
     corps: str = ""

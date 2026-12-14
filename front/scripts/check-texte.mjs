@@ -40,6 +40,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 
 import { contientTousLesMots, replier, sansAccents, slug } from '../src/lib/texte.ts';
+import { autotest } from './lib-autotest.mjs';
 
 const RACINE = 'src';
 /** Le fichier qui a le droit — et le devoir — de l'écrire. */
@@ -74,15 +75,7 @@ export function verdictTexte(source) {
 }
 
 if (process.argv.includes('--selftest')) {
-	let ko = 0;
-	const t = (libelle, attendu, src) => {
-		const r = verdictTexte(src);
-		if (r === attendu) console.log(`PASS  ${libelle} → ${r}`);
-		else {
-			console.error(`FAIL  ${libelle}  attendu=${attendu} obtenu=${r}`);
-			ko = 1;
-		}
-	};
+	const { cas: t, verifier, fin } = autotest('lint:texte', verdictTexte);
 	//  🔴 LE cas qui donne sa raison d'être au contrôle : les cinq copies.
 	t(
 		'recopie directe',
@@ -102,12 +95,8 @@ if (process.argv.includes('--selftest')) {
 	//  Et le comportement des trois fonctions, dans le même passage : c'est la
 	//  moitié que le motif ne peut pas voir.
 	const { cas, echecs } = comportement();
-	if (echecs.length) {
-		console.error(echecs.join('\n'));
-		ko = 1;
-	} else console.log(`PASS  comportement → ${cas} cas`);
-	console.log(ko ? '== ÉCHECS ==' : '== TOUS OK ==');
-	process.exit(ko);
+	verifier(`comportement des trois fonctions (${cas} cas)`, [], echecs);
+	fin();
 }
 
 /**  Les trois fonctions, éprouvées sur le module EMBARQUÉ par le site.

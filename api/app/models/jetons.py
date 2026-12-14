@@ -26,7 +26,7 @@ from pydantic import NaiveDatetime
 class RefreshToken(SQLModel, table=True):
     __tablename__ = "refresh_token"
     id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="utilisateur.id")
+    user_id: int = Field(foreign_key="utilisateur.id", index=True)
     token: str = Field(unique=True, index=True)
     expires_at: NaiveDatetime
     revoked: bool = False

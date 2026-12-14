@@ -41,6 +41,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, sep } from 'node:path';
 import { globSync } from 'node:fs';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { plancherAtteint } from './lib-source-unique.mjs';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ICI, '..', 'src');
@@ -152,8 +153,10 @@ console.log(
 	`✓ Auto-test : les ${FORMES.length} formes reconnaissent leur cas et épargnent le cas sain.`,
 );
 
+const lus = fichiersAnalyses();
+if (!plancherAtteint('lint:droits', lus.length, 100)) process.exit(1);
 const fautes = [];
-for (const chemin of fichiersAnalyses()) {
+for (const chemin of lus) {
 	const source = neutraliserCommentaires(readFileSync(join(SRC, chemin), 'utf8'));
 	source.split('\n').forEach((ligne, i) => {
 		for (const forme of FORMES) {

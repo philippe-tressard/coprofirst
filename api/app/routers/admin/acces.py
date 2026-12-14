@@ -26,7 +26,7 @@ from app.models.core import (
 )
 from app.utils import horloge, messages_api
 from app.utils.noms import nom_affiche
-from app.utils.recuperer import ou_404
+from app.utils.recuperer import ou_404, precharger
 from app.utils.valeurs import valeur
 from app.utils.email.langue_envoi import selon_langue
 from app.utils.types_acces import libelle_statut_commande, libelle_type_acces
@@ -91,6 +91,12 @@ def list_commandes_acces(
         .where(CommandeAcces.statut == StatutCommande.en_attente)
         .order_by(CommandeAcces.cree_le)
     ).all()
+    #  Demandeurs, lots et bâtiments chargés d'une requête chacun (#3431) : les
+    #  `session.get` de la boucle lisent la session d'abord.
+    _demandeurs = precharger(session, Utilisateur, {c.user_id for c in commandes})
+    lots = precharger(session, Lot, {c.lot_id for c in commandes})
+    _batiments = precharger(session, Batiment, {lot.batiment_id for lot in lots})
+    langue = langue_de_la_requete(request)
     result = []
     for cmd in commandes:
         demandeur = session.get(Utilisateur, cmd.user_id)
@@ -99,7 +105,7 @@ def list_commandes_acces(
         item = cmd.model_dump()
         item["demandeur_nom"] = nom_affiche(demandeur.prenom, demandeur.nom) if demandeur else "?"
         item["lot"] = libelle_lot(lot) if lot else "?"
-        item["batiment"] = libelle_batiment_ou(bat, None, langue=langue_de_la_requete(request))
+        item["batiment"] = libelle_batiment_ou(bat, None, langue=langue)
         result.append(item)
     return result
 

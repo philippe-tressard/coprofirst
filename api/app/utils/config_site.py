@@ -28,7 +28,8 @@ la clé est posée.
 
 from __future__ import annotations
 
-from sqlmodel import Session, select
+from sqlalchemy import or_
+from sqlmodel import Session, col, select
 
 from app.models.core import ConfigSite
 from app.utils.liens import adresse_du_site, nom_site
@@ -47,12 +48,17 @@ def config_site(session: Session, *cles: str) -> dict:
     return lire_cles(session, {"site_nom", CLE_PALETTE} | set(cles))
 
 
-def lire_cles(session: Session, cles) -> dict[str, str]:
-    """Les valeurs de ces clés de `ConfigSite` — une clé absente n'y figure pas (#3432).
+def lire_cles(session: Session, cles, *, prefixes=()) -> dict[str, str]:
+    """Les valeurs de ces clés de `ConfigSite`, et de celles qui commencent par l'un des
+    `prefixes` — une clé absente n'y figure pas (#3432).
 
-    Recopiée par la boîte des réponses, l'envoi SMTP et WhatsApp avant le 13/12/2026.
+    Recopiée par la boîte des réponses, l'envoi SMTP et WhatsApp avant le 13/12/2026 ;
+    les préfixes servent les familles de clés (`page_config_`, `llm_`) que l'on lisait en
+    chargeant la table entière (#3436). Le `_` d'un préfixe est une lettre (`autoescape`).
     """
-    lignes = session.exec(select(ConfigSite).where(ConfigSite.cle.in_(set(cles)))).all()
+    conditions = [col(ConfigSite.cle).in_(set(cles))]
+    conditions += [col(ConfigSite.cle).startswith(p, autoescape=True) for p in prefixes]
+    lignes = session.exec(select(ConfigSite).where(or_(*conditions))).all()
     return {r.cle: r.valeur for r in lignes}
 
 
