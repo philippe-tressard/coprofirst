@@ -11,6 +11,7 @@
   s'affiche alors et se ferme pour la page seulement.
 -->
 <script lang="ts">
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { t } from '#lib/i18n/index.ts';
 	import { onMount } from 'svelte';
 	import { proposerAppliIos } from '#lib/appareil.ts';
@@ -48,8 +49,10 @@
 {#if visible}
 	<aside class="encart-appli-ios" aria-label={$t('Application iPhone')}>
 		<p>
-			<strong>{$t("L'application {nom} existe sur iPhone.", { nom: NOM_PLATEFORME })}</strong>
-			{$t("Installez-la depuis l'App Store.")}
+			<PhraseBalisee
+				phrase={$t("{annonce} Installez-la depuis l'App Store.")}
+				gras={{ annonce: $t("L'application {nom} existe sur iPhone.", { nom: NOM_PLATEFORME }) }}
+			/>
 		</p>
 		<div class="actions">
 			<a class="btn btn-primary btn-sm" href={APPLI_IOS} rel="noopener">

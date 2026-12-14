@@ -19,6 +19,7 @@
 <script lang="ts">
 	import { createEventDispatcher } from 'svelte';
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import type {
 		FicheInstallation,
@@ -84,8 +85,10 @@
 
 <h4 class="intertitre">{$t('Canal et version')}</h4>
 <p class="cible">
-	{$t('Version cible du prochain bail :')}
-	<strong>{libelleVersionCible(fiche.version_cible, $t)}</strong>
+	<PhraseBalisee
+		phrase={$t('Version cible du prochain bail : {version}')}
+		gras={{ version: libelleVersionCible(fiche.version_cible, $t) }}
+	/>
 </p>
 <!--  `section-formulaire` : les libellés des réglages se lisent un cran SOUS
       l'intitulé « Canal et version » (`champs.css`), pas au-dessus. -->

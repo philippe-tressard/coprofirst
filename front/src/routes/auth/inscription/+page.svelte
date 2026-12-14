@@ -10,6 +10,7 @@
 	import LibelleGroupe from '#lib/components/LibelleGroupe.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import EnteteAuthentification from '#lib/components/EnteteAuthentification.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { LIBELLES_STATUT, STATUTS_INSCRIPTION } from '#lib/roles.ts';
@@ -103,7 +104,10 @@
 		{#if success}
 			<div class="alert alert-success">
 				<strong>{$t('Demande envoyée !')}</strong><br />
-				{$t('Un e-mail de vérification vous a été envoyé à')} <strong>{email}</strong>.<br />
+				<PhraseBalisee
+					phrase={$t('Un e-mail de vérification vous a été envoyé à {email}.')}
+					gras={{ email }}
+				/><br />
 				{$t("Cliquez sur le lien dans l'e-mail pour confirmer votre adresse (valable 24h).")}<br
 				/><br />
 				{$t('Après vérification, votre compte sera soumis à validation par le conseil syndical.')}
@@ -350,7 +354,10 @@
 			</form>
 
 			<div class="auth-links">
-				{$t('Déjà un compte ?')} <a href="/auth/connexion">{$t('Se connecter')}</a>
+				<PhraseBalisee
+					phrase={$t('Déjà un compte ? {connexion}')}
+					liens={{ connexion: { href: '/auth/connexion', texte: $t('Se connecter') } }}
+				/>
 			</div>
 		{/if}
 	</div>

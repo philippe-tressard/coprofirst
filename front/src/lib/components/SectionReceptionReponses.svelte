@@ -20,6 +20,7 @@
 <script lang="ts">
 	import { messageErreur } from '#lib/erreurs.ts';
 	import ChampSecret from '#lib/components/ChampSecret.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { createEventDispatcher, onMount } from 'svelte';
 	import SectionFormulaire from '#lib/components/SectionFormulaire.svelte';
 	import { config as configApi } from '#lib/api/index.ts';
@@ -252,9 +253,12 @@
 				<p class="imap-resultat">{imapResultat}</p>
 			{/if}
 			<p class="aide note-test">
-				{$t('Se connecte avec ce qui est')} <strong>{$t('enregistré')}</strong>{$t(
-					", compte les messages non lus, et ne traite rien. Enregistrez d'abord.",
-				)}
+				<PhraseBalisee
+					phrase={$t(
+						"Se connecte avec ce qui est {enregistre}, compte les messages non lus, et ne traite rien. Enregistrez d'abord.",
+					)}
+					gras={{ enregistre: $t('enregistré') }}
+				/>
 			</p>
 		</div>
 	{/if}

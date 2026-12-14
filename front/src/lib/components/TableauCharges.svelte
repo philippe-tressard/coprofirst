@@ -28,6 +28,7 @@
 	import { onDestroy, onMount } from 'svelte';
 	import BlocDeCle from '#lib/components/BlocDeCle.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { AVIS_CHARGES, FICHE_DU_SYNDIC, lotSurligne, partDuLot } from '#lib/charges-lots.ts';
 	import { lots as lotsApi, type TableauDesCharges } from '#lib/api/index.ts';
 	import { essayer } from '#lib/chargement.ts';
@@ -161,8 +162,10 @@
 		{/each}
 		<p class="aide note"><Icon name="help-circle" size={16} />{$t(AVIS_CHARGES)}</p>
 		<p class="aide note">
-			<Icon name="mail" size={16} />{$t('Une question sur un montant ?')}
-			<a href={FICHE_DU_SYNDIC}>{$t('Contacter le syndic')}</a>
+			<Icon name="mail" size={16} /><PhraseBalisee
+				phrase={$t('Une question sur un montant ? {contact}')}
+				liens={{ contact: { href: FICHE_DU_SYNDIC, texte: $t('Contacter le syndic') } }}
+			/>
 		</p>
 	</section>
 {/if}

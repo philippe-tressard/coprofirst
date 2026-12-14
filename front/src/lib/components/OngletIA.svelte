@@ -36,6 +36,7 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { onMount } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { config as configApi, type LimitesUsageIA, type UsageIA } from '#lib/api/index.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import SectionFormulaire from '#lib/components/SectionFormulaire.svelte';
@@ -310,12 +311,16 @@
 
 	<SectionFormulaire titre={$t('Par usage')}>
 		<p class="aide explication-usages">
-			{$t('Chaque usage règle')} <strong>{$t('son modèle')}</strong>,
-			<strong>{$t('son prompt')}</strong>
-			{$t('et')}
-			<strong>{$t('ses limites d’appels')}</strong>{$t(
-				', et se teste séparément. Tout s’enregistre avec le bouton en bas de page.',
-			)}
+			<PhraseBalisee
+				phrase={$t(
+					'Chaque usage règle {modele}, {prompt} et {limites}, et se teste séparément. Tout s’enregistre avec le bouton en bas de page.',
+				)}
+				gras={{
+					modele: $t('son modèle'),
+					prompt: $t('son prompt'),
+					limites: $t('ses limites d’appels'),
+				}}
+			/>
 		</p>
 		<EtatListe
 			chargement={chargementUsages}
@@ -347,10 +352,12 @@
 							<input type="checkbox" bind:checked={cfg.envoi_document} />
 							{$t('Envoyer le document du contrat au service')}
 							<span class="aide">
-								{$t(
-									'Sans lui, quatre sections de la synthèse sur sept restent vides : montants, prestations incluses et exclues ne vivent que dans le PDF. Sont transmis',
-								)}
-								<strong>{$t('tous les documents du contrat')}</strong>{SEPARATEUR.tiret}{$t(
+								<PhraseBalisee
+									phrase={$t(
+										'Sans lui, quatre sections de la synthèse sur sept restent vides : montants, prestations incluses et exclues ne vivent que dans le PDF. Sont transmis {documents}',
+									)}
+									gras={{ documents: $t('tous les documents du contrat') }}
+								/>{SEPARATEUR.tiret}{$t(
 									'l’initial, ses avenants, ses conditions générales : n’en lire qu’un rendrait les montants faux dès le premier avenant. Rien d’autre ne part : ni pièce jointe d’une affaire, ni document d’un autre contrat.',
 								)}
 							</span>

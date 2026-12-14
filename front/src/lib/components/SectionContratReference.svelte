@@ -35,6 +35,7 @@
 		type ContratCandidat,
 	} from '#lib/api/index.ts';
 	import SectionFormulaire from '#lib/components/SectionFormulaire.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { fmtDateShort } from '#lib/date.ts';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -99,11 +100,12 @@
 
 	{#if erreur}
 		<p class="ref-alerte">
-			{$t(
-				"La liste des contrats n'a pas pu être chargée. Ce qui s'affiche ci-dessous reste juste ; seule la",
-			)}
-			<strong>{$t('modification')}</strong>
-			{$t('du choix est indisponible.')}
+			<PhraseBalisee
+				phrase={$t(
+					"La liste des contrats n'a pas pu être chargée. Ce qui s'affiche ci-dessous reste juste ; seule la {modification} du choix est indisponible.",
+				)}
+				gras={{ modification: $t('modification') }}
+			/>
 		</p>
 	{:else if candidats.length === 0}
 		<p class="ref-vide">{$t("Aucun contrat de ce type n'est enregistré.")}</p>
