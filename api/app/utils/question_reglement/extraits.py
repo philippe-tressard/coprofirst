@@ -99,6 +99,11 @@ class Extrait:
     renvoi: Optional[str] = None
 
 
+#: Ce qu'un extrait RECOPIE du texte réservé — et que la réserve protège quand il est
+#: servi (`utils/visibility/noms_proteges`) ; le reste vient du modèle ou du code.
+CHAMPS_DU_TEXTE = ("citation", "acte", "rubrique")
+
+
 def _normaliser(texte: str, sauter: list[tuple[int, int]] = ()) -> tuple[str, list[int]]:
     """Le texte normalisé, et pour chaque caractère sa position dans l'original.
 
@@ -300,6 +305,7 @@ def en_json(extraits: list[Extrait]) -> list[dict]:
 
 
 __all__ = [
+    "CHAMPS_DU_TEXTE",
     "SOURCE_AG",
     "SOURCE_REGLEMENT",
     "Extrait",

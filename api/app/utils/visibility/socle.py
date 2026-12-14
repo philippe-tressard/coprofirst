@@ -100,8 +100,8 @@ def perimetre_visible(
 
     Ce paramètre élargit l'axe **bâtiment**, jamais l'axe **public**. Cette
     fonction est combinée en ET avec `public_cible` (résidents, copropriétaires,
-    bailleurs, locataires, CS), avec `ProfilAccesDocument` et avec les règles
-    mandataire de `routers/bailleur.py` : l'ouvrir ne peut donc rien débloquer
+    bailleurs, locataires, CS), avec `ProfilAccesDocument` et avec la dépendance
+    de chaque route (`auth/deps.py`) : l'ouvrir ne peut donc rien débloquer
     pour quelqu'un que ces règles refusent. C'est la moitié de la contrainte du
     14/08/2026 qui n'a jamais bougé, vérifiée couple par couple dans
     `tests/test_visibilite_ouverte.py`.
@@ -233,7 +233,7 @@ def perimetre_visible(
 #:
 #: Les LIBELLÉS sont ceux de l'écran (`DESTINATAIRES`, même fichier front), et
 #: le même test les tient d'accord : le serveur les écrit dans la Suite qui
-#: change les Destinataires d'une affaire (`utils/trace_droits.py`, 29/09/2026).
+#: change les Destinataires d'une affaire (`utils/visibility/trace_droits.py`, 29/09/2026).
 LIBELLES_PUBLIC_CIBLE: dict[str, str] = {
     "copropriétaires_occupants": "Copropriétaires occupants",
     "bailleurs": "Copropriétaires bailleurs",

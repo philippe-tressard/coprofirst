@@ -85,7 +85,7 @@ test('la carte du fil a la gouttière du site : l’heure, puis la rubrique', as
 	}, ITEMS[0].date);
 	await expect(carte.locator('.gouttiere time')).toHaveText(heure);
 	await expect(carte.locator('.gouttiere abbr')).toHaveText('ACTU.');
-	if (info.project.name === 'bureau') {
+	if (!info.project.use.isMobile) {
 		//  « 14:32 » tient dans la colonne, comme le jour d'une affaire.
 		const deborde = await carte
 			.locator('.gouttiere')

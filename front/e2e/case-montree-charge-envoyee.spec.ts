@@ -380,7 +380,7 @@ test('Nouvelle actualité : une date sans heure est signalée, rien ne part', as
 	page,
 }, info) => {
 	test.skip(
-		info.project.name !== 'bureau',
+		!!info.project.use.isMobile,
 		'la saisie par segments (jour, mois, année) est celle d’un clavier d’ordinateur',
 	);
 	const { formulaire, envois } = await nouvelleAffaire(page, /Information — suivi optionnel/);

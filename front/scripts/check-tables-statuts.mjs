@@ -33,6 +33,7 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
+import { plancherAtteint } from './lib-source-unique.mjs';
 
 const RACINE = 'src';
 //: Le module qui porte la solution parle forcément du problème.
@@ -193,8 +194,10 @@ function selftest() {
 selftest();
 if (process.argv.includes('--selftest')) process.exit(0);
 
+const lus = fichiers(RACINE);
+if (!plancherAtteint('lint:tables-statuts', lus.length, 100)) process.exit(1);
 const fautifs = [];
-for (const p of fichiers(RACINE)) {
+for (const p of lus) {
 	const chemin = p.split(sep).join('/');
 	if (chemin === SOURCE) continue;
 	for (const f of paires(readFileSync(p, 'utf8'))) fautifs.push(`${chemin} — ${f}`);
