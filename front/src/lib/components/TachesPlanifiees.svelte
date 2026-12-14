@@ -3,6 +3,7 @@
 	import Badge from '#lib/components/Badge.svelte';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import Icon from '#lib/components/Icon.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	//  Extrait de `admin/+page.svelte` (2577 lignes, cinq fois le plafond de
 	//  modularité) le 11/08/2026, plutôt que d'y ajouter la colonne « Tâche ».
 	//
@@ -194,19 +195,22 @@
 		<Icon name="clipboard-list" size={17} />{$t('Santé des tâches planifiées')}
 	</h2>
 	<p class="muted texte-md">
-		{$t('Synthèse :')} <strong>{$t('une ligne par tâche')}</strong>{$t(', portant la')}
-		<strong>{$t('dernière exécution réelle')}</strong>{SEPARATEUR.tiret}{$t(
-			"quel que soit le nœud qui l'a faite. En dessous,",
-		)}
-		<strong>{$t('une sous-ligne par nœud ayant rendu compte')}</strong>
-		{$t(
-			": un nœud sain ne compense pas un nœud muet, et l'on voit lequel décroche sans avoir à cliquer. La copie hors site n'en a pas : c'est le poste qui l'exécute, pas un nœud. Sans ce contrôle, une absence de ligne se lirait comme « tout va bien ».",
-		)}
+		<PhraseBalisee
+			phrase={$t('Synthèse : {ligne}, portant la {derniere}')}
+			gras={{ ligne: $t('une ligne par tâche'), derniere: $t('dernière exécution réelle') }}
+		/>{SEPARATEUR.tiret}<PhraseBalisee
+			phrase={$t(
+				"quel que soit le nœud qui l'a faite. En dessous, {sousLigne} : un nœud sain ne compense pas un nœud muet, et l'on voit lequel décroche sans avoir à cliquer. La copie hors site n'en a pas : c'est le poste qui l'exécute, pas un nœud. Sans ce contrôle, une absence de ligne se lirait comme « tout va bien ».",
+			)}
+			gras={{ sousLigne: $t('une sous-ligne par nœud ayant rendu compte') }}
+		/>
 		<br />
-		⚠️ {$t("Une tâche qui n'affiche")} <strong>{$t("qu'une seule")}</strong>
-		{$t(
-			"sous-ligne n'a été rapportée que par ce nœud-là. Selon la tâche, c'est normal (elle ne tourne que sur l'actif) ou c'est le signe que l'autre nœud ne rend pas compte.",
-		)}
+		⚠️ <PhraseBalisee
+			phrase={$t(
+				"Une tâche qui n'affiche {seule} sous-ligne n'a été rapportée que par ce nœud-là. Selon la tâche, c'est normal (elle ne tourne que sur l'actif) ou c'est le signe que l'autre nœud ne rend pas compte.",
+			)}
+			gras={{ seule: $t("qu'une seule") }}
+		/>
 	</p>
 	{#if santeLoading || erreur || !sante || sante.taches.length === 0}
 		<EtatListe

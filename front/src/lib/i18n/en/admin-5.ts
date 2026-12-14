@@ -19,7 +19,6 @@ export const ADMIN_5: Record<string, string> = {
 	'Périmètre à poser': 'Scope to set',
 	'Périmètres du lot': 'Scopes of the unit',
 	'Périmètres du lot {numero}': 'Scopes of unit {numero}',
-	'quel que soit leur bâtiment.': 'whatever their block.',
 	"Quelques minutes : l'écran se met à jour seul, et vous pouvez le quitter. Le tableau arrivera ici, avec ses contrôles":
 		'A few minutes: the screen updates on its own, and you can leave it. The table will arrive here, with its checks',
 	Rattacher: 'Link',
@@ -55,8 +54,6 @@ export const ADMIN_5: Record<string, string> = {
 	'sans compte': 'no account',
 	'Sans correspondance : {lettres}.': 'No mapping: {lettres}.',
 	'Se restaure à l’identique': 'Restores identically',
-	'sera visible de': 'will be visible to',
-	Ses: 'Its',
 	'Sinon, il est chez les copropriétaires du lot.': 'Otherwise, the co-owners of the unit hold it.',
 	Somme: 'Total',
 	Source: 'Source',
@@ -105,7 +102,6 @@ export const ADMIN_5: Record<string, string> = {
 	utilisé: 'in use',
 	Vigik: 'Vigik',
 	'Visible de tous': 'Visible to everyone',
-	'visible de tous, par héritage de son parent': 'visible to everyone, inherited from its parent',
 	'Vous agissez comme administrateur de la copropriété « {nom} » : ce que vous réglez ici ne vaut que pour elle.':
 		'You are acting as administrator of the co-owned building “{nom}”: what you set here applies to it alone.',
 	'Vous agissez comme opérateur de l’instance : ce que vous réglez ici vaut pour toute l’installation, pas seulement pour la copropriété « {nom} ».':
@@ -166,5 +162,8 @@ export const ADMIN_5: Record<string, string> = {
 	'— Aucun lot (délier) —': '— No unit (unlink) —',
 	'— Non lié —': '— Not linked —',
 	'— sans compte —': '— no account —',
-	'ℹ️ Ce périmètre est': 'ℹ️ This scope is',
+	'ℹ️ Ce périmètre est {deja} visible de tous, par héritage de son parent':
+		'ℹ️ This scope is {deja} visible to everyone, inherited from its parent',
+	'sera visible de {tous} et notifiera {conseil}, quel que soit leur bâtiment.':
+		'will be visible to {tous} and will notify {conseil}, whatever their block.',
 };

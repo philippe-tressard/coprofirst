@@ -13,6 +13,7 @@
 	import { fmtDatetimeShort as fmt } from '#lib/date.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import AccepterRefuser from '#lib/components/AccepterRefuser.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
 	export let demandes: DemandeProfil[] = [];
@@ -68,15 +69,18 @@
 					<td>
 						{#if d.statut_souhaite}
 							<div class="valeur">
-								{$t('Type :')}
-								<strong>
-									{libelleStatutAbrege(d.statut_souhaite, $t)}
-								</strong>
+								<PhraseBalisee
+									phrase={$t('Type : {statut}')}
+									gras={{ statut: libelleStatutAbrege(d.statut_souhaite, $t) }}
+								/>
 							</div>
 						{/if}
 						{#if d.batiment_nom_souhaite}
 							<div class="valeur">
-								{$t('Bât. :')} <strong>{d.batiment_nom_souhaite}</strong>
+								<PhraseBalisee
+									phrase={$t('Bât. : {batiment}')}
+									gras={{ batiment: d.batiment_nom_souhaite }}
+								/>
 							</div>
 						{/if}
 					</td>

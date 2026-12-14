@@ -60,6 +60,7 @@
   tout, ce qui est une chose de moins à savoir pour la suivre.
 -->
 <script lang="ts">
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import SectionFormulaire from '#lib/components/SectionFormulaire.svelte';
 	import { fmtDate } from '#lib/date.ts';
 	import { SECTIONS_LIBELLE } from '#lib/entites/types.ts';
@@ -146,8 +147,10 @@
 		</div>
 	</div>
 	<p class="quand-aide">
-		{$t('Une')} <strong>{$t('date de début')}</strong>
-		{$t("fait paraître l'entrée au calendrier.")}
+		<PhraseBalisee
+			phrase={$t("Une {debut} fait paraître l'entrée au calendrier.")}
+			gras={{ debut: $t('date de début') }}
+		/>
 	</p>
 	<!--  La récurrence d'un Entretien (#1092) — rendue par l'appelant. -->
 	<slot />

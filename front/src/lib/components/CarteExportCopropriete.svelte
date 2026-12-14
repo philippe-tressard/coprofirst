@@ -14,6 +14,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import SectionFormulaire from './SectionFormulaire.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { instance, type DernierExport, type VerificationRestauration } from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { fmtDatetime } from '#lib/date.ts';
@@ -133,14 +134,14 @@
 		</p>
 	{:else if dernier?.archive}
 		<p class="aide">
-			{$t('Dernier export :')} <code>{dernier.archive}</code>{SEPARATEUR.tiret}{$t(
-				'{taille}, {lignes} lignes, {fichiers} fichiers',
-				{
-					taille: fmtOctets(dernier.octets),
-					lignes: fmtNombre(dernier.lignes),
-					fichiers: fmtNombre(dernier.fichiers),
-				},
-			)}{#if dernier.cree_le}{$t(', le {date}', { date: fmtDatetime(dernier.cree_le) })}{/if}.
+			<PhraseBalisee
+				phrase={$t('Dernier export : {archive}')}
+				code={{ archive: dernier.archive }}
+			/>{SEPARATEUR.tiret}{$t('{taille}, {lignes} lignes, {fichiers} fichiers', {
+				taille: fmtOctets(dernier.octets),
+				lignes: fmtNombre(dernier.lignes),
+				fichiers: fmtNombre(dernier.fichiers),
+			})}{#if dernier.cree_le}{$t(', le {date}', { date: fmtDatetime(dernier.cree_le) })}{/if}.
 			<button class="btn btn-sm btn-outline" type="button" on:click={relireDernier}>
 				{$t('Actualiser')}
 			</button>

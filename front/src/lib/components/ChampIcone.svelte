@@ -26,6 +26,7 @@
 -->
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import icones from '#lib/icones-svg.json';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -52,11 +53,13 @@
 		<span class="apercu"><Icon name={valeur || 'help-circle'} size={20} /></span>
 	</div>
 	<span class="aide">
-		{$t('Affichée dans le menu')} <strong>{$t('et')}</strong>
-		{$t(
-			"avant le titre en haut de la page (c'est la même). Les {n} icônes proposées sont celles que le site embarque : elles fonctionnent aussi dans les documents imprimés, qui partagent le même catalogue.",
-			{ n: NOMS.length },
-		)}
+		<PhraseBalisee
+			phrase={$t(
+				"Affichée dans le menu {et} avant le titre en haut de la page (c'est la même). Les {n} icônes proposées sont celles que le site embarque : elles fonctionnent aussi dans les documents imprimés, qui partagent le même catalogue.",
+				{ n: NOMS.length },
+			)}
+			gras={{ et: $t('et') }}
+		/>
 	</span>
 </div>
 
