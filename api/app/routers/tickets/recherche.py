@@ -22,7 +22,7 @@ from collections import defaultdict
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel
 from sqlmodel import Session, col, select
 
@@ -32,6 +32,7 @@ from app.models.core import MessageTicket, Ticket, TicketEvolution, Utilisateur
 from app.models.documents import Document
 from app.utils.annonce_hall import texte_brut
 from app.utils.categories_ticket import libelle_categorie
+from app.utils.langue import langue_de_la_requete
 from app.utils.fichiers import nom_lisible
 from app.utils.noms import nom_auteur
 from app.utils.perimetres import parse_json_perimetres, perimetre_label
@@ -80,12 +81,15 @@ def rechercher(
     q: str = Query(..., min_length=2, max_length=200),
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Les affaires lisibles qui contiennent TOUS les mots de `q`, les plus pertinentes d'abord.
 
     Archives comprises : c'est l'écran qui décide de les montrer.
     """
     mots = termes(q)
+    #  La catégorie se cherche comme l'écran la montre : dans la langue du lecteur.
+    langue = langue_de_la_requete(request)
     if not mots:
         return []
     affaires = [
@@ -129,7 +133,7 @@ def rechercher(
         textes = [
             Texte("numero", t.numero),
             Texte("titre", t.titre),
-            Texte("categorie", libelle_categorie(t.categorie)),
+            Texte("categorie", libelle_categorie(t.categorie, langue)),
             Texte("lieu", perimetre_label(parse_json_perimetres(t.perimetre_cible))),
             Texte("personne", nom(t)),
             Texte("personne", proprietaire or ""),

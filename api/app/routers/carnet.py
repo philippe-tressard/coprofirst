@@ -29,12 +29,13 @@ from __future__ import annotations
 from datetime import date
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel
 from sqlmodel import Session
 
 from app.auth.deps import require_cs_or_admin, require_proprietaire
 from app.database import get_session
+from app.utils.langue import langue_de_la_requete
 from app.models.core import Utilisateur
 from app.schemas_synthese import ExerciceLu, ResumeAffaires, SyntheseLue
 from app.utils.carnet_affichage import (
@@ -88,6 +89,7 @@ def lire_bilan(
     exercice: Optional[int] = Query(default=None, ge=2000, le=2100),
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Le bilan d'un exercice — `exercice` est l'année où il commence ; absent, l'en-cours.
 
@@ -97,7 +99,7 @@ def lire_bilan(
     toutes les affaires (`ticket_visible` lui ouvre tout) : aucun filtre de
     lecture à rejouer ici.
     """
-    return bilan_carnet(session, exercice)
+    return bilan_carnet(session, exercice, langue_de_la_requete(request))
 
 
 class EntreeCarnetLue(BaseModel):
@@ -161,6 +163,7 @@ def lire_carnet(
     annee: Optional[str] = Query(default=None, pattern=r"^\d{4}$"),
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_proprietaire),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Le carnet, éventuellement restreint à un PÉRIMÈTRE.
 
@@ -175,7 +178,9 @@ def lire_carnet(
     """
     #  Le carnet de CE lecteur : une affaire qu'il ne lit pas n'y paraît pas
     #  (Carnet = Affaires = Kanban, standard du 30/09/2026).
-    tout = construire_carnet(session, lecteur=user, perimetre=perimetre)
+    tout = construire_carnet(
+        session, lecteur=user, perimetre=perimetre, langue=langue_de_la_requete(request)
+    )
     #  Les règles d'affichage du carnet — année, regroupement — vivent dans
     #  `utils/carnet_affichage` : l'app iOS les lit au lieu de les recopier (#2505).
     entrees = entrees_de_l_annee(tout, annee)

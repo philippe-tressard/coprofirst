@@ -27,6 +27,7 @@
 	import CocheConformite from '#lib/components/CocheConformite.svelte';
 	import DistributionInstallation from '#lib/components/DistributionInstallation.svelte';
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import type {
@@ -260,7 +261,10 @@
 			nom: c.accepte_par,
 		})}
 		<span class="aide">
-			{SEPARATEUR.tiret}{$t('empreinte')} <code>{c.empreinte.slice(0, 16)}</code>
+			{SEPARATEUR.tiret}<PhraseBalisee
+				phrase={$t('empreinte {valeur}')}
+				code={{ valeur: c.empreinte.slice(0, 16) }}
+			/>
 		</span>
 	</p>
 	<details>

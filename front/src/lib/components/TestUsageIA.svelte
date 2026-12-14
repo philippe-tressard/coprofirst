@@ -9,6 +9,7 @@
 -->
 <script lang="ts">
 	import SectionFormulaire from '#lib/components/SectionFormulaire.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { config as configApi } from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -44,12 +45,16 @@
 
 <SectionFormulaire titre={$t('Vérification')}>
 	<p class="aide explication-test">
-		{$t('Ce test pose une vraie question au modèle de')} <strong>{$t('cet usage')}</strong>
-		{$t('et attend sa réponse.')}
-		⚠️ {$t('Il porte sur la configuration')} <strong>{$t('enregistrée')}</strong>
-		{$t(
-			': cliquez d’abord sur « Enregistrer » si vous venez de modifier un champ. L’usage n’a pas besoin d’être activé.',
-		)}
+		<PhraseBalisee
+			phrase={$t('Ce test pose une vraie question au modèle de {usage} et attend sa réponse.')}
+			gras={{ usage: $t('cet usage') }}
+		/>
+		⚠️ <PhraseBalisee
+			phrase={$t(
+				'Il porte sur la configuration {enregistree} : cliquez d’abord sur « Enregistrer » si vous venez de modifier un champ. L’usage n’a pas besoin d’être activé.',
+			)}
+			gras={{ enregistree: $t('enregistrée') }}
+		/>
 	</p>
 	<div class="ligne-test">
 		<button

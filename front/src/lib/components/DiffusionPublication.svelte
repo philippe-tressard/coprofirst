@@ -44,6 +44,7 @@
 -->
 <script lang="ts">
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
 	//  ⚠️ `whatsapp`, `syndic` et `cs` ont disparu avec le rendu des canaux (#498).
@@ -84,12 +85,12 @@
 	</p>
 {:else if annonceHall}
 	<p class="aide">
-		📄 {$t(
-			"Une affiche PDF sera générée à partir du titre, du contenu, du périmètre et de l'image de cette actualité, puis envoyée aux membres du CS du périmètre. Elle sera consultable dans",
-		)}
-		<strong>
-			{$t('Espace CS')}{SEPARATEUR.fleche}{$t('Annonces Hall')}
-		</strong>.
+		📄 <PhraseBalisee
+			phrase={$t(
+				"Une affiche PDF sera générée à partir du titre, du contenu, du périmètre et de l'image de cette actualité, puis envoyée aux membres du CS du périmètre. Elle sera consultable dans {rubrique}.",
+			)}
+			gras={{ rubrique: `${$t('Espace CS')}${SEPARATEUR.fleche}${$t('Annonces Hall')}` }}
+		/>
 	</p>
 {/if}
 

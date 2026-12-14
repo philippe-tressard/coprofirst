@@ -31,6 +31,7 @@
 -->
 <script lang="ts">
 	import Modale from '#lib/components/Modale.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { createEventDispatcher } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
@@ -151,11 +152,12 @@
 					{:else}
 						{#if canal.ampute}
 							<p class="apercu-avertissement">
-								&#x26A0;&#xFE0F; {$t('Ce message partira')}
-								<strong>{$t('sans son contenu')}</strong>
-								{$t(
-									": le groupe est commun à toute la copropriété, et le périmètre visé ne s'adresse pas à tous ceux qui le liraient.",
-								)}
+								&#x26A0;&#xFE0F; <PhraseBalisee
+									phrase={$t(
+										"Ce message partira {contenu} : le groupe est commun à toute la copropriété, et le périmètre visé ne s'adresse pas à tous ceux qui le liraient.",
+									)}
+									gras={{ contenu: $t('sans son contenu') }}
+								/>
 							</p>
 						{/if}
 						<pre class="apercu-whatsapp" lang="fr">{canal.texte}</pre>
@@ -173,8 +175,10 @@
 
 		{#if apercu?.attribues_a_la_creation?.length}
 			<p class="apercu-note apercu-attribues">
-				{$t('Attribués à la création, donc absents de cet aperçu :')}
-				<strong>{apercu.attribues_a_la_creation.join(', ')}</strong>.
+				<PhraseBalisee
+					phrase={$t('Attribués à la création, donc absents de cet aperçu : {noms}.')}
+					gras={{ noms: apercu.attribues_a_la_creation.join(', ') }}
+				/>
 			</p>
 		{/if}
 	{/if}

@@ -34,6 +34,7 @@
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { messageErreur } from '#lib/erreurs.ts';
@@ -162,15 +163,12 @@
 					{$t('Validée : la servir aux lecteurs anglais')}
 				</label>
 				<p class="consignes-aide">
-					{$t(
-						'Le français est rappelé au-dessus de chaque champ. Mêmes conventions : une ligne par consigne,',
-					)}
-					<code>{$t('**texte**')}</code>
-					{$t('en gras,')}
-					<code>{'{syndic}'}</code>
-					{$t('et')}
-					<code>{'{site}'}</code>
-					{$t('remplis à l’impression.')}
+					<PhraseBalisee
+						phrase={$t(
+							'Le français est rappelé au-dessus de chaque champ. Mêmes conventions : une ligne par consigne, {gras} en gras, {syndic} et {site} remplis à l’impression.',
+						)}
+						code={{ gras: $t('**texte**'), syndic: '{syndic}', site: '{site}' }}
+					/>
 				</p>
 				<PiedFormulaire
 					enCours={enregistrement}

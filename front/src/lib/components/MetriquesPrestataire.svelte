@@ -29,6 +29,7 @@
 	import { fmtNombre } from '#lib/utils.ts';
 	import EtatListe from './EtatListe.svelte';
 	import MoyennesAffaires from './MoyennesAffaires.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
 
@@ -70,9 +71,15 @@
 			<p class="metriques-resume">
 				{libelleAffaires(ensemble, $tn)}.
 				{#if chez}
-					{$t('Étape « Chez le prestataire » :')}
-					<strong>{fmtJours(chez.jours, $t)}</strong>
-					{$t('en moyenne (jours ouvrés), {sur}.', { sur: surAffaires(chez.nombre, $tn) })}
+					<PhraseBalisee
+						phrase={$t(
+							'Étape « Chez le prestataire » : {duree} en moyenne (jours ouvrés), {sur}.',
+							{
+								sur: surAffaires(chez.nombre, $tn),
+							},
+						)}
+						gras={{ duree: fmtJours(chez.jours, $t) }}
+					/>
 				{:else}
 					{$t("Aucune n'est passée par l'étape « Chez le prestataire ».")}
 				{/if}

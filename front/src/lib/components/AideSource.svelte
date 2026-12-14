@@ -22,6 +22,7 @@
       repli="Aucun contrat de syndic désigné : c'est cette saisie qui s'affiche." />
 -->
 <script lang="ts">
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { t } from '#lib/i18n/index.ts';
 	/** La valeur vient-elle de l'autre source ? Faux = la saisie sert encore. */
@@ -38,12 +39,12 @@
 
 <span class="aide">
 	{#if active}
-		🔗 {$t('Vient du')} <strong>{origine}</strong>{#if ou}{SEPARATEUR.tiret}{$t(
-				'se change dans {ou}',
-				{
-					ou,
-				},
-			)}{/if}.
+		🔗 <PhraseBalisee
+			phrase={$t('Vient du {origine}')}
+			gras={{ origine }}
+		/>{#if ou}{SEPARATEUR.tiret}{$t('se change dans {ou}', {
+				ou,
+			})}{/if}.
 	{:else}
 		{INFO} {repli}
 	{/if}

@@ -12,6 +12,7 @@
 <script lang="ts">
 	import type { Ticket } from '#lib/api/index.ts';
 	import { lienTicket } from '#lib/tickets.ts';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
 	export let ticket: Pick<Ticket, 'fusionnee' | 'fusionnee_dans'>;
@@ -19,12 +20,18 @@
 
 {#if ticket.fusionnee}
 	<p class="aide mention-fusion">
-		🔀 {$t('Fusionnée dans')}
-		{#if ticket.fusionnee_dans}
-			<a href={lienTicket(ticket.fusionnee_dans.id)}>{ticket.fusionnee_dans.numero}</a>
-			{$t(': son suivi se poursuit là-bas.')}
+		🔀 {#if ticket.fusionnee_dans}
+			<PhraseBalisee
+				phrase={$t('Fusionnée dans {affaire} : son suivi se poursuit là-bas.')}
+				liens={{
+					affaire: {
+						href: lienTicket(ticket.fusionnee_dans.id),
+						texte: ticket.fusionnee_dans.numero,
+					},
+				}}
+			/>
 		{:else}
-			{$t('une autre affaire, où son suivi se poursuit.')}
+			{$t('Fusionnée dans une autre affaire, où son suivi se poursuit.')}
 		{/if}
 	</p>
 {/if}

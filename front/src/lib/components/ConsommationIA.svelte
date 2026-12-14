@@ -15,6 +15,7 @@
 <script lang="ts">
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { onMount } from 'svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import SectionFormulaire from './SectionFormulaire.svelte';
 	import EtatListe from './EtatListe.svelte';
 	import {
@@ -56,13 +57,12 @@
 <section class="card config-section">
 	<SectionFormulaire titre={$t('Consommation de l’assistant IA')} icone="bar-chart-3" />
 	<p class="muted config-section-intro">
-		{$t('Chaque appel au fournisseur, compté en jetons')}{SEPARATEUR.tiret}{$t(
-			'la question envoyée et la réponse produite. Le coût est estimé au tarif saisi pour chaque usage dans',
-		)}
-		<strong>{$t('Assistant IA')}</strong>{$t(', où se règlent aussi ses')}
-		<strong>{$t('limites d’appels')}</strong>{$t(
-			', par mois et par heure : atteintes, l’appel est refusé avant tout envoi, et le contrôle de 6 h signale la limite du mois. Aucune question ni réponse n’est conservée.',
-		)}
+		{$t('Chaque appel au fournisseur, compté en jetons')}{SEPARATEUR.tiret}<PhraseBalisee
+			phrase={$t(
+				'la question envoyée et la réponse produite. Le coût est estimé au tarif saisi pour chaque usage dans {assistant}, où se règlent aussi ses {limites}, par mois et par heure : atteintes, l’appel est refusé avant tout envoi, et le contrôle de 6 h signale la limite du mois. Aucune question ni réponse n’est conservée.',
+			)}
+			gras={{ assistant: $t('Assistant IA'), limites: $t('limites d’appels') }}
+		/>
 	</p>
 
 	<EtatListe

@@ -86,7 +86,9 @@ const EXCEPTIONS = [
 		//  deux rôles, et c'est le seul endroit du site qui les distingue à
 		//  l'écran. Y substituer le propriétaire dirait « saisi par lui-même ».
 		//  Elle vivait sur la fiche du lien direct, que la carte remplace (15/10/2026).
-		ligneContient: 'Saisi par',
+		//  Rendue par PhraseBalisee (#3422), l'auteur est la valeur `saisiPar` de
+		//  la phrase « Saisi par {saisiPar} pour {personne} », sur sa propre ligne.
+		ligneContient: 'saisiPar:',
 		raison: 'la phrase « Saisi par … pour … » nomme explicitement les deux rôles',
 	},
 ];

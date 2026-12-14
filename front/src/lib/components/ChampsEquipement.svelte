@@ -18,6 +18,7 @@
 	import GrilleIcones from './GrilleIcones.svelte';
 	import PerimetrePicker from './PerimetrePicker.svelte';
 	import ApercuEquipement from './ApercuEquipement.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { EQUIPEMENT } from '#lib/entites/equipement.ts';
 	import { SECTIONS_LIBELLE, sectionPresente, type Etat } from '#lib/entites/types.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
@@ -51,13 +52,14 @@
 		<SectionTitre {id} libelle={$t('Libellé')} bind:valeur={form.libelle} maxlength={80} />
 		<p class="aide code">
 			{#if code}
-				{$t('Code')} <code>{code}</code>{SEPARATEUR.tiret}{$t(
+				<PhraseBalisee phrase={$t('Code {code}')} code={{ code }} />{SEPARATEUR.tiret}{$t(
 					'non modifiable : il est enregistré dans les contrats, les affaires et les prestataires.',
 				)}
 			{:else if codePropose}
-				{$t('Code')} <code>{codePropose}</code>{SEPARATEUR.tiret}{$t(
-					'déduit du libellé, figé à l’enregistrement.',
-				)}
+				<PhraseBalisee
+					phrase={$t('Code {code}')}
+					code={{ code: codePropose }}
+				/>{SEPARATEUR.tiret}{$t('déduit du libellé, figé à l’enregistrement.')}
 			{/if}
 		</p>
 
