@@ -12,7 +12,7 @@ import { attendreHydratation, expect, test } from './aides';
 test('la racine vaut 16 px au bureau, 14 px au téléphone ; un champ y fait 16 px', async ({
 	page,
 }) => {
-	const telephone = test.info().project.name === 'mobile';
+	const telephone = !!test.info().project.use.isMobile;
 	await page.goto('/auth/connexion');
 	await attendreHydratation(page);
 	const taille = (sel: string) =>
@@ -29,7 +29,7 @@ test('la racine vaut 16 px au bureau, 14 px au téléphone ; un champ y fait 16 
 });
 
 test('la racine suit la taille de texte choisie dans le navigateur', async ({ page }) => {
-	const telephone = test.info().project.name === 'mobile';
+	const telephone = !!test.info().project.use.isMobile;
 	//  La préférence « taille de police » du navigateur, posée à 20 px.
 	const cdp = await page.context().newCDPSession(page);
 	await cdp.send('Page.setFontSizes', { fontSizes: { standard: 20 } });

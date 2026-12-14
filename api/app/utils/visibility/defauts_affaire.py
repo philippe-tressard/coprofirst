@@ -3,9 +3,10 @@
 Extrait de `objets.py` le 28/09/2026 (#1436), qui touchait les 500 lignes en
 recevant la table des défauts par catégorie. C'est une notion à part : QUI une
 affaire regarde quand personne n'a choisi, que `ticket_visible` applique et que
-`reservee_au_conseil` lit pour ne rien laisser sortir. Son miroir à l'écran est
-`front/src/lib/lecture.ts`, et `tests/donnees/lecture_pastille.json` les tient
-d'accord — un cas par catégorie.
+`reservee_au_conseil` lit pour ne rien laisser sortir. Son miroir à l'écran,
+`#lib/lecture.ts`, a été retiré le 11/11/2026 : la pastille servie lit ce module
+(`utils/lecture_pastille/regle.py`), et `tests/donnees/lecture_pastille.json` la
+tient — un cas par catégorie.
 
 ## 🔴 Le standard du 30/09/2026 : Carnet = Affaires = Kanban
 
@@ -83,8 +84,8 @@ _DEFAUT_PANNE = [*CODES_COPROPRIETAIRES, "locataires"]
 #: question est personnelle : les lire à tout un bâtiment exposait des données
 #: personnelles.
 #:
-#: ⚠️ Miroir : `DEFAUT_PAR_CATEGORIE` (`front/src/lib/lecture.ts`), tenus
-#: d'accord par `tests/donnees/lecture_pastille.json` — un cas par catégorie.
+#: Lue par la pastille servie (`utils/lecture_pastille/regle.py`) — le miroir du
+#: front a été retiré le 11/11/2026 —, tenue par `tests/donnees/lecture_pastille.json`.
 DEFAUT_PAR_CATEGORIE: dict[str, list[str]] = {
     "nuisance": [CONCERNE],
     "acces_accueil": [CONCERNE],
@@ -125,8 +126,8 @@ def destinataires_par_defaut(ticket: Ticket) -> list[str]:
     catégorie (#1343, #1436) — et de son état pour une Étude & travaux
     (standard du 30/09/2026, voir l'en-tête du module).
 
-    ⚠️ Miroir : `destinatairesParDefaut` (`front/src/lib/lecture.ts`), tenus
-    d'accord par `tests/donnees/lecture_pastille.json`.
+    Sa règle, `defauts_de_nature`, est servie aux écrans par la pastille
+    (`utils/lecture_pastille/regle.py`) : le miroir du front a été retiré le 11/11/2026.
     """
     #  Une actualité s'adresse à tous (`actualite_visible` en décide, pas
     #  cette table) — miroir de l'écran. Sans ce cas, elle tomberait sur
@@ -148,7 +149,7 @@ def lus_dans_toute_la_residence(ticket: Ticket) -> list[str]:
     🔒 Vide aussi quand « Réservé au périmètre sélectionné » est coché — et
     seulement alors : seuls les destinataires DU périmètre lisent (arbitré par
     l'utilisateur le 22/10/2026, après un code d'ascenseur lu de toute la
-    résidence). Miroir : `lectureDe` (`front/src/lib/lecture.ts`).
+    résidence). Son miroir du front, `lectureDe`, a été retiré le 11/11/2026.
     """
     if est_actualite(ticket) or ticket.reserve_perimetre:
         return []

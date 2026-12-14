@@ -1569,6 +1569,10 @@
       "fr": "La provenance du règlement se modifie par PUT /reglement/provenance.",
       "en": "The source of the co-ownership rules is changed with PUT /reglement/provenance."
     },
+    "les_noms_proteges_du_reglement_se_modifient_par_put_reglemen": {
+      "fr": "Les noms protégés du règlement se modifient par PUT /reglement/noms-proteges.",
+      "en": "The protected names of the co-ownership rules are changed with PUT /reglement/noms-proteges."
+    },
     "le_lien_de_la_communaute_whatsapp_se_modifie_dans_l_annuaire": {
       "fr": "Le lien de la communauté WhatsApp se modifie dans l'annuaire du CS.",
       "en": "The WhatsApp community link is changed in the co-owners' council directory."
@@ -1703,19 +1707,21 @@
     },
     "llm_aucun_modele_pour_usage": {
       "fr": "Aucun modèle n'est indiqué pour « {libelle} ».",
-      "en": "No model is set for “{libelle}”."
+      "en": "No model is set for “{libelle}”.",
+      "traduits": [
+        "libelle"
+      ]
     },
     "llm_aucun_modele": {
       "fr": "Aucun modèle n'est indiqué.",
       "en": "No model is set."
     },
-    "llm_grille_indisponible": {
-      "fr": "Grille de {libelle} indisponible : {exc}",
-      "en": "{libelle} price list unavailable: {exc}"
-    },
     "llm_usage_desactive": {
       "fr": "L'usage « {libelle} » est désactivé dans l'administration.",
-      "en": "The use “{libelle}” is switched off in the administration."
+      "en": "The use “{libelle}” is switched off in the administration.",
+      "traduits": [
+        "libelle"
+      ]
     },
     "llm_grille_sans_tarif": {
       "fr": "La grille de {libelle} ne donne pas le tarif de « {modele} » : saisissez-le à la main.",
@@ -1796,6 +1802,22 @@
     "llm_plafond_jetons_trop_bas": {
       "fr": "Le plafond de jetons est trop bas pour ce modèle — augmentez « Longueur maximale de la réponse ».",
       "en": "The token ceiling is too low for this model — raise “Maximum answer length”."
+    },
+    "llm_grille_en_demo": {
+      "fr": "Grille de {nom} indisponible en démonstration.",
+      "en": "{nom} price list unavailable in the demo."
+    },
+    "llm_grille_illisible": {
+      "fr": "Grille de {nom} indisponible : « {url} » n'a pas pu être lue.",
+      "en": "{nom} price list unavailable: “{url}” could not be read."
+    },
+    "llm_grille_statut": {
+      "fr": "Grille de {nom} indisponible : « {url} » a répondu {code_http}.",
+      "en": "{nom} price list unavailable: “{url}” answered {code_http}."
+    },
+    "llm_grille_sans_grille": {
+      "fr": "Grille de {nom} indisponible : ce fournisseur ne publie pas de grille lisible.",
+      "en": "{nom} price list unavailable: this provider publishes no readable price list."
     }
   },
   "textes": {
@@ -2011,7 +2033,31 @@
     "30 derniers jours": "last 30 days",
     "12 derniers mois": "last 12 months",
     "Administrateur": "Administrator",
-    "Ancien résident": "Previous resident"
+    "Ancien résident": "Previous resident",
+    "Synthèse de contrat": "Contract summary",
+    "Rédaction d'une description": "Writing a description",
+    "Mise en forme des réponses par courriel": "Formatting email replies",
+    "Tarif d'un modèle": "Model price",
+    "Synthèse d'une affaire close": "Summary of a closed case",
+    "Question au règlement de copropriété": "Question on the co-ownership rules",
+    "Résumé des affaires en cours": "Summary of open cases",
+    "Fusion d'affaires liées": "Merging linked cases",
+    "Lecture de l'état descriptif du règlement": "Reading the schedule of units from the rules",
+    "Transcription d'un PV d'assemblée générale": "Transcribing general meeting minutes",
+    "Faible": "Low effort",
+    "Moyen": "Medium effort",
+    "Élevé": "High effort",
+    "L'icône ✨ dans l'en-tête d'un contrat propose une synthèse au format du carnet d'entretien, à relire avant d'enregistrer.": "The ✨ icon in the header of a contract suggests a summary in the maintenance log format, to review before saving.",
+    "L'icône ✨ de la section Description — tickets, actualités, calendrier, sondages, idées, annonces, commentaires — retravaille le titre et le texte saisis. Réservé au conseil syndical et à l'administration.": "The ✨ icon in the Description section — cases, news items, calendar, polls, ideas, ads, comments — reworks the title and the text entered. Reserved for the co-owners' council and the administrator.",
+    "Automatique : quand le syndic répond par courriel à une affaire, sa réponse entre dans le fil débarrassée de la signature, des mentions légales et des lignes vides. Le texte reçu reste consultable sous « Message d'origine ».": "Automatic: when the managing agent replies to a case by email, the reply enters the thread stripped of its signature, legal notices and blank lines. The text received stays available under “Original message”.",
+    "L'icône ✨ à côté du modèle de chaque usage lit la grille tarifaire publiée par le fournisseur, y fait trouver ce modèle par l'assistant et enregistre ses trois prix, en dollars comme la grille : jetons envoyés, produits et lus en cache. Seuls le fournisseur, le nom du modèle et la grille publique sont transmis.": "The ✨ icon next to the model of each use reads the price list published by the provider, has the assistant find that model in it and saves its three prices, in dollars like the price list: tokens sent, produced and read from cache. Only the provider, the model name and the public price list are sent.",
+    "Automatique : trente minutes après la clôture d'une affaire du carnet d'entretien, l'assistant en rédige la synthèse — récit, difficultés, amélioration suggérée — à partir du fil et des métriques calculées. Le conseil syndical la relit, la relance ou la valide ; ni les messages internes ni les pièces jointes ne sont transmis.": "Automatic: thirty minutes after a maintenance log case is closed, the assistant writes its summary — account, difficulties, suggested improvement — from the thread and the computed metrics. The co-owners' council reviews it, reruns it or approves it; neither internal messages nor attachments are sent.",
+    "Ma résidence › Règlement : le conseil syndical — et les copropriétaires si la case ci-dessous est cochée — pose une question (« ai-je le droit de… ? ») ; l'assistant, en juriste, répond d'après le texte du règlement chargé sur cette page et les décisions d'AG validées — verdict, ce que dit le règlement, ce que disent les AG, leur synthèse, extraits cités mot pour mot avec leur page ou leur résolution, réserves. Les textes entiers et la question sont transmis, jamais le nom de qui la pose. Délai d'attente d'au moins deux minutes.": "My residence › Rules: the co-owners' council — and the co-owners if the box below is ticked — asks a question (“am I allowed to…?”); the assistant, as a lawyer, answers from the text of the rules loaded on this page and the approved general meeting decisions — verdict, what the rules say, what the general meetings say, their summary, extracts quoted word for word with their page or resolution, reservations. The full texts and the question are sent, never the name of who asks it. Waiting time of at least two minutes.",
+    "Espace CS › Reporting › Suivi des affaires : « ✨ Résumer les affaires » rédige, pour chaque affaire ni résolue ni annulée, une ou deux phrases — où elle en est, ce qu'elle attend et de qui. Le résumé s'affiche sous son titre, part dans le PDF et dans le courriel de relance du syndic. Sont transmis le numéro, la catégorie, le périmètre, le titre, les dates, l'état, la description et le fil daté de chaque affaire, chaque personne désignée par son rôle ; jamais un nom, une pièce jointe ni un message interne au conseil. Réservé au conseil syndical et à l'administration.": "Co-owners' council area › Reporting › Case tracking: “✨ Summarise the cases” writes, for each case neither resolved nor cancelled, one or two sentences — where it stands, what it is waiting for and from whom. The summary shows under its title, goes into the PDF and into the reminder email to the managing agent. Sent: the number, category, scope, title, dates, status, description and dated thread of each case, each person named by their role; never a name, an attachment or a message internal to the co-owners' council. Reserved for the co-owners' council and the administrator.",
+    "Espace CS › Reporting › Suivi des affaires : « Fusionner » des affaires liées fait proposer par l'assistant le nouveau titre et la nouvelle description de l'affaire qui absorbe les autres, à relire avant de confirmer. Sont transmis le numéro, la catégorie, le titre, les dates, l'état, la description, le fil daté et le nom des pièces jointes de chaque affaire, chaque personne désignée par son rôle ; jamais un nom, le contenu d'une pièce jointe ni un message interne au conseil. Réservé au conseil syndical et à l'administration.": "Co-owners' council area › Reporting › Case tracking: “Merge” on linked cases has the assistant propose the new title and the new description of the case that absorbs the others, to review before confirming. Sent: the number, category, title, dates, status, description, dated thread and attachment names of each case, each person named by their role; never a name, the content of an attachment or a message internal to the co-owners' council. Reserved for the co-owners' council and the administrator.",
+    "Admin › Imports › État descriptif : « Remplir depuis le règlement » fait lire à l'assistant le règlement versé dans Ma résidence › Règlement, et poser dans l'atelier une ligne par lot — nature, bâtiment, porte ou place, niveau, circulation qui le dessert, tantièmes par clé, avec le passage d'où il les tient. Rien ne touche au patrimoine avant « Appliquer » : les contrôles de l'atelier jugent la lecture comme un fichier. Seul le texte du règlement est transmis. Réservé au conseil syndical et à l'administration ; l'appel dure plusieurs minutes.": "Admin › Imports › Schedule of units: “Fill in from the co-ownership rules” has the assistant read the rules filed in My residence › Rules, and set down in the workshop one line per unit — type, block, door or space, level, circulation serving it, co-ownership shares per apportionment key, with the passage it takes them from. Nothing touches the property records before “Apply”: the workshop checks judge the reading like a file. Only the text of the rules is sent. Reserved for the co-owners' council and the administrator; the call takes several minutes.",
+    "Ma résidence › Règlement : l'assistant transcrit les résolutions d'un PV d'AG déposé dans la Fiche — d'office pour un PV déposé depuis moins de deux mois, par « Transcrire » pour un plus ancien. Le PV entier est transmis (son fichier s'il est numérisé) ; la transcription, sans nom de personne, n'est lue des questions au règlement qu'une fois relue et validée par l'administration. Délai d'attente d'au moins cinq minutes.": "My residence › Rules: the assistant transcribes the resolutions of general meeting minutes filed in the building record — automatically for minutes filed less than two months ago, through “Transcribe” for older ones. The full minutes are sent (their file if scanned); the transcription, with no person's name, is read by the questions on the rules only once reviewed and approved by the administrator. Waiting time of at least five minutes.",
+    "[nom masqué]": "[name withheld]"
   },
   "notifications": {
     "a_traiter_sous_delai_traitement_jours_jours_au_plus": {

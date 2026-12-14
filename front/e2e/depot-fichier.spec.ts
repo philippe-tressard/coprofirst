@@ -55,7 +55,7 @@ test('un document se dépose par FichiersUpload, jamais par le sélecteur du nav
 });
 
 test('au doigt, le bouton 📎 fait au moins 44 px de haut', async ({ page }, info) => {
-	test.skip(info.project.name !== 'mobile', 'la règle ne vise que `pointer: coarse`');
+	test.skip(!info.project.use.hasTouch, 'la règle ne vise que `pointer: coarse`');
 	const depot = await ouvrirAjoutPlan(page);
 	const boite = await boiteStable(depot.locator('.fichiers-ajout'));
 	expect(boite, 'le bouton d’ajout n’a pas été rendu').not.toBeNull();
@@ -63,7 +63,7 @@ test('au doigt, le bouton 📎 fait au moins 44 px de haut', async ({ page }, in
 });
 
 test('à la souris, le bouton 📎 garde sa taille', async ({ page }, info) => {
-	test.skip(info.project.name !== 'bureau', 'le pendant : rien ne change au pointeur fin');
+	test.skip(!!info.project.use.hasTouch, 'le pendant : rien ne change au pointeur fin');
 	const depot = await ouvrirAjoutPlan(page);
 	const boite = await boiteStable(depot.locator('.fichiers-ajout'));
 	expect(boite, 'le bouton d’ajout n’a pas été rendu').not.toBeNull();

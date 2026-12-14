@@ -28,6 +28,7 @@ from app.models.documents import Document
 from app.models.prestataires import ContratEntretien, Prestataire
 from app.utils.document_contrat import document_designe, id_document_designe
 from app.utils.synthese_contrat import construire_matiere, documents_du_contrat
+from tests.aides_base import administrateur  # noqa: F401 — la fixture
 
 
 @pytest.fixture()
@@ -117,7 +118,7 @@ def test_un_pointeur_qui_ne_mene_a_rien_ne_lève_pas(session):
 # ── 2. Le consommateur qui a montré le défaut : la synthèse ────────────────
 
 
-def test_la_synthese_ne_LIT_pas_le_document_d_un_autre_contrat(session):
+def test_la_synthese_ne_LIT_pas_le_document_d_un_autre_contrat(session, administrateur):
     ascenseur = _contrat(session)
     sien = _document(session, "Contrat de maintenance ascenseur", ascenseur.id)
     toitures = _contrat(session, "Entretien toitures Bat 2")
@@ -126,16 +127,16 @@ def test_la_synthese_ne_LIT_pas_le_document_d_un_autre_contrat(session):
     session.add(ascenseur)
     session.commit()
 
-    lus = documents_du_contrat(session, ascenseur)
+    lus = documents_du_contrat(session, ascenseur, administrateur)
     assert [d.id for d in lus] == [sien.id]
     #  Et l'inventaire de la matière ne le nomme pas non plus : c'est lui que
     #  l'encart de provenance recopie.
-    m = construire_matiere(session, ascenseur, avec_document=True)
+    m = construire_matiere(session, ascenseur, avec_document=True, lecteur=administrateur)
     nomme = set(m.lus_en_texte) | set(m.joints) | {t for t, _ in m.ecartes}
     assert "Entretien toitures Bat 2" not in nomme
 
 
-def test_le_document_designe_du_contrat_reste_EN_TETE(session):
+def test_le_document_designe_du_contrat_reste_EN_TETE(session, administrateur):
     """La garde ne retire pas la règle qu'elle protège : le document de
     référence passe devant ses avenants."""
     c = _contrat(session)
@@ -146,6 +147,6 @@ def test_le_document_designe_du_contrat_reste_EN_TETE(session):
     session.commit()
     #  Le désigné est déjà rattaché : il n'est pas inséré deux fois, et l'ordre
     #  chronologique de la requête est conservé.
-    lus = documents_du_contrat(session, c)
+    lus = documents_du_contrat(session, c, administrateur)
     assert [d.id for d in lus] == [avenant.id, reference.id]
     assert len(lus) == 2
