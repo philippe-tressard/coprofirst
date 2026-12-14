@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { createEventDispatcher } from 'svelte';
+	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import Pastille from '#lib/components/Pastille.svelte';
 	import {
 		DESTINATAIRES,
@@ -71,7 +72,9 @@
 	<!--  Badge d'état : « Tous » se lit sans dépiler les pastilles.
 	      Même règle que le périmètre (skill `ux-patterns` §9 quater). -->
 	<div class="destinataire-titre">
-		{_titre}{#if requis}*{/if}
+		<!--  « Tous » est une valeur par défaut ACTIVE : l'étoile reste noire
+		      (`e2e/etoile-valeur-defaut`, #3571). -->
+		{_titre}{#if requis}<EtoileRequis vide={!isTous && !value.length} />{/if}
 		{#if isTous}<span class="badge badge-green destinataire-badge">{$t(LIBELLE_TOUS)}</span>{/if}
 	</div>
 {/if}
