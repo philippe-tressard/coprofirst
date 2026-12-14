@@ -174,6 +174,14 @@ export interface ContratEntretien {
 	equipement_effectif: string;
 }
 
+/**  La synthèse ✨ PROPOSÉE d'un contrat — `SyntheseProposee` (`routers/prestataires_schemas.py`). */
+export interface SyntheseProposee {
+	synthese: string;
+	/** Elle s'appuie sur un document que le conseil ne lit pas, ou le nomme : le SERVEUR le dit,
+	 *  l'écran avertit avant d'enregistrer les notes, que le conseil lit. */
+	s_appuie_sur_reserve: boolean;
+}
+
 /**  Un relevé de compteur — `ReleveRead` (`routers/compteurs.py`). */
 export interface ReleveCompteur {
 	id: number;
@@ -258,7 +266,7 @@ export const prestataires = {
 	 *   un membre du conseil syndical. Aucune tâche, aucun automatisme : chaque
 	 *   synthèse est facturée, et chacune doit être voulue. */
 	synthetiserContrat: (id: number) =>
-		api.post<{ synthese: string }>(`/prestataires/contrats/${id}/synthese`, {}),
+		api.post<SyntheseProposee>(`/prestataires/contrats/${id}/synthese`, {}),
 	createContrat: (data: unknown) => api.post<ContratEntretien>('/prestataires/contrats', data),
 	updateContrat: (id: number, data: unknown) =>
 		api.patch<ContratEntretien>(`/prestataires/contrats/${id}`, data),

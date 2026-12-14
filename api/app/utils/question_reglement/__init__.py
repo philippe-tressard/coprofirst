@@ -13,4 +13,5 @@ que chaque extrait figure dans le texte et en déduit la page.
 | `texte` | charger une version du texte, lire celle en vigueur |
 | `documents` | les actes de la bibliothèque montrés à côté du texte, choisis par l'administration |
 | `production` | l'appel à l'assistant et la trace de la réponse |
+| `redige` | ce que l'assistant rédige, servi à chaque lecteur : un nom protégé n'est montré qu'à l'administrateur |
 """
