@@ -195,7 +195,11 @@ def _batiment_entete(
     if noeud is not None:
         libelle, icone, rang = noeud.libelle, noeud.icone, (0, noeud.ordre, noeud.code)
     elif batiment_id is not None:
-        libelle, icone, rang = perimetre_label_un(f"bat:{batiment_id}"), None, (1, batiment_id, "")
+        libelle, icone, rang = (
+            perimetre_label_un(f"bat:{batiment_id}", langue),
+            None,
+            (1, batiment_id, ""),
+        )
     else:
         #  Aucun bâtiment rattaché : le membre reste affiché, sous un en-tête
         #  neutre et en dernier. Le faire disparaître serait pire — mais l'en-tête

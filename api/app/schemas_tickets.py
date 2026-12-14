@@ -156,7 +156,7 @@ class TicketEvolutionRead(LibellesDansLaLangue, EvolutionLue):
     def perimetre_precise_libelle(self) -> str:
         """« Périmètre précisé : 🔹 Bât. 2 » — le lieu que la Suite déclare, MÊME par
         défaut ; vide quand elle n'en parle pas (#2633)."""
-        return libelle_complet(self.perimetre_cible)
+        return libelle_complet(self.perimetre_cible, self._langue)
 
     class Config:
         from_attributes = True

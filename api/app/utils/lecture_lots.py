@@ -20,6 +20,7 @@ from app.utils.alertes_lot import alertes_du_lot, note_de_cle
 from app.utils.lecture import lire_objet
 from app.utils.constats import Constat
 from app.utils.designation_lot import nature_du_lot
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.lots_explication import phrase
 from app.utils.perimetres import arbre, perimetre_label_un
 from app.utils.valeurs import valeur
@@ -70,8 +71,13 @@ class Designation(BaseModel):
     alertes: list[Constat] = []
 
 
-def designations(session: Session, lots: Iterable, avec_tantiemes) -> dict[int, Designation]:
-    """La désignation de chaque lot, par identifiant.
+def designations(
+    session: Session, lots: Iterable, avec_tantiemes, langue: str = LANGUE_PAR_DEFAUT
+) -> dict[int, Designation]:
+    """La désignation de chaque lot, par identifiant — sa phrase d'explication (#3495),
+    ses alertes et la note de ses clés (#3518) dans la langue du lecteur. Les libellés de
+    l'arbre des périmètres (desserte, clé rattachée à un nœud) restent tels que
+    l'administration les a écrits.
 
     `avec_tantiemes(lot) -> bool` dit, lot par lot, si le lecteur en voit les
     tantièmes : la règle vit dans `auth/appartenance.lit_les_tantiemes`, l'appelant
@@ -90,7 +96,7 @@ def designations(session: Session, lots: Iterable, avec_tantiemes) -> dict[int, 
             return None
         return PerimetreDuLot(
             code=noeud.code,
-            libelle=perimetre_label_un(noeud.code),
+            libelle=perimetre_label_un(noeud.code, langue),
             relation=relation,
             derive=derive,
         )
@@ -132,12 +138,12 @@ def designations(session: Session, lots: Iterable, avec_tantiemes) -> dict[int, 
                 cle,
                 cle=cle.code,
                 numerateur=part.numerateur,
-                perimetre=perimetre_label_un(par_id[cle.perimetre_id].code)
+                perimetre=perimetre_label_un(par_id[cle.perimetre_id].code, langue)
                 if cle.perimetre_id in par_id
                 else None,
                 nb_lots=totaux.get(cle.id, (0, 0))[0],
                 somme=totaux.get(cle.id, (0, 0))[1],
-                note=note_de_cle(cle.denominateur, totaux.get(cle.id, (0, 0))[1]),
+                note=note_de_cle(cle.denominateur, totaux.get(cle.id, (0, 0))[1], langue),
             )
         )
 
@@ -171,6 +177,7 @@ def designations(session: Session, lots: Iterable, avec_tantiemes) -> dict[int, 
                     if p.relation == "desservi_par" and p.code not in stationnement
                 ],
                 [(q.libelle, q.numerateur, q.denominateur) for q in parts] if parts else None,
+                langue,
             ),
             alertes=alertes_du_lot(
                 NatureLot(declaree) if declaree else None,
@@ -182,6 +189,7 @@ def designations(session: Session, lots: Iterable, avec_tantiemes) -> dict[int, 
                 voit,
                 [(q.libelle, q.numerateur, q.denominateur) for q in (parts or [])],
                 nature_du_lot(lot) in numerotees,
+                langue,
             ),
         )
 
