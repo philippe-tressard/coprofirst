@@ -25,11 +25,9 @@ Une affaire uniforme laisserait un chemin de lecture sans mesure.
 from __future__ import annotations
 
 from collections import Counter
-from contextlib import contextmanager
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import event
 from sqlmodel import Session
 
 from app.models.copropriete import Copropriete
@@ -37,24 +35,9 @@ from app.models.affaires_liees import AffaireLiee
 from app.models.core import Batiment, RoleUtilisateur, Ticket, TicketEvolution
 from app.models.prestataires import ContratEntretien, Prestataire
 from app.utils import horloge
-from tests.aides_base import compte
+from tests.aides_base import compte, requetes_emises
 from tests.aides_http import base_http, client_http
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
-
-
-@contextmanager
-def _compteur(moteur):
-    """Le nombre de requêtes émises sur ce moteur pendant le bloc."""
-    vues: list[str] = []
-
-    def _noter(_conn, _curseur, instruction, *_args):
-        vues.append(instruction)
-
-    event.listen(moteur, "before_cursor_execute", _noter)
-    try:
-        yield vues
-    finally:
-        event.remove(moteur, "before_cursor_execute", _noter)
 
 
 def _peupler(moteur, n: int, *, auteur_id: int) -> None:
@@ -127,7 +110,7 @@ def _requetes(route: str, n: int, role: RoleUtilisateur) -> list[str]:
     with base_http() as moteur:
         http, ident = client_http(moteur, role)
         _peupler(moteur, n, auteur_id=ident)
-        with _compteur(moteur) as vues:
+        with requetes_emises(moteur) as vues:
             reponse = http.get(route)
         assert reponse.status_code == 200, reponse.text
         return vues

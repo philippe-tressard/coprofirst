@@ -15,7 +15,7 @@ import json
 from sqlalchemy import func
 from sqlmodel import Session, select
 
-from app.models.core import ContratEntretien, Prestataire
+from app.models.core import ContratEntretien, Prestataire, Utilisateur
 from app.routers.prestataires_schemas import ContratLie, ContratRead, PrestataireRead
 from app.utils.archivage import est_archivable
 from app.utils.carnet_entretien import type_equipement_resolu
@@ -25,6 +25,7 @@ from app.utils.lecture import lire_objet
 from app.utils.notes_prestataires import SANS_AVIS, notes_des_prestataires
 from app.utils.recuperer import ou_rien, precharger
 from app.utils.remplacement_contrat import contrats_lies
+from app.utils.selection_documents import nb_documents_par_contrat
 from app.utils.echeance_contrat import resiliation_effective
 
 
@@ -83,17 +84,21 @@ def lister_prestataires(session: Session, archivees: bool) -> list[PrestataireRe
     )
 
 
-def lister_contrats(session: Session, archivees: bool) -> list[ContratRead]:
+def lister_contrats(
+    session: Session, archivees: bool, lecteur: Utilisateur | None = None
+) -> list[ContratRead]:
     """Les contrats courants, ou ceux des Archives (`GET …/contrats/archives`)."""
     contrats = [
         c
         for c in session.exec(select(ContratEntretien)).all()
         if est_archivable("contrat", c) == archivees
     ]
-    return lire_contrats(session, contrats)
+    return lire_contrats(session, contrats, lecteur)
 
 
-def lire_contrats(session: Session, contrats: list[ContratEntretien]) -> list[ContratRead]:
+def lire_contrats(
+    session: Session, contrats: list[ContratEntretien], lecteur: Utilisateur | None = None
+) -> list[ContratRead]:
     """La lecture d'un contrat, ce qui s'en DÉDUIT compris : échéance, archivage, ✨.
 
     La liste et la synthèse d'un prestataire passent par elle : la synthèse les
@@ -122,6 +127,10 @@ def lire_contrats(session: Session, contrats: list[ContratEntretien]) -> list[Co
         session, Prestataire, [c.prestataire_id for c in [*contrats, *voisins]]
     )
     noms = {p.id: p.nom for p in prestataires}
+    #  Les documents que `lecteur` lit, comptés pour toute la liste en une requête (#3483).
+    nb_documents = (
+        nb_documents_par_contrat(session, lecteur, [c.id for c in contrats]) if lecteur else {}
+    )
 
     def lie(c: ContratEntretien) -> ContratLie:
         return lire_objet(
@@ -140,14 +149,17 @@ def lire_contrats(session: Session, contrats: list[ContratEntretien]) -> list[Co
         lu.equipement_effectif = type_equipement_resolu(c, prest.specialite if prest else None)
         lu.remplace_par = lie(remplacants[c.id]) if c.id in remplacants else None
         lu.remplace = [lie(a) for a in remplaces.get(c.id, [])]
+        lu.nb_documents = nb_documents.get(c.id)
         lus.append(lu)
     del prestataires
     return lus
 
 
-def lire_contrat(session: Session, c: ContratEntretien) -> ContratRead:
+def lire_contrat(
+    session: Session, c: ContratEntretien, lecteur: Utilisateur | None = None
+) -> ContratRead:
     """Un contrat, par le même chemin que la liste."""
-    return lire_contrats(session, [c])[0]
+    return lire_contrats(session, [c], lecteur)[0]
 
 
 __all__ = [

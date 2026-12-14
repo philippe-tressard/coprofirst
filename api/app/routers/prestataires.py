@@ -148,9 +148,9 @@ class ContratCreate(BaseModel):
 @router.get("/contrats", response_model=list[ContratRead])
 def list_contrats(
     session: Session = Depends(get_session),
-    _: Utilisateur = Depends(require_cs_or_admin),
+    user: Utilisateur = Depends(require_cs_or_admin),
 ):
-    return lister_contrats(session, archivees=False)
+    return lister_contrats(session, archivees=False, lecteur=user)
 
 
 @router.post("/contrats/{c_id}/synthese", summary="Proposer la synthèse d'un contrat (CS/Admin)")
@@ -220,7 +220,7 @@ def _resoudre_equipement(session: Session, contrat: ContratEntretien) -> None:
 def create_contrat(
     body: ContratCreate,
     session: Session = Depends(get_session),
-    _: Utilisateur = Depends(require_cs_or_admin),
+    user: Utilisateur = Depends(require_cs_or_admin),
 ):
     exiger_equipement(session, body.type_equipement, "contrat")
     donnees = body.model_dump()
@@ -232,7 +232,7 @@ def create_contrat(
     session.add(c)
     session.commit()
     session.refresh(c)
-    return lire_contrat(session, c)
+    return lire_contrat(session, c, user)
 
 
 @router.patch("/contrats/{c_id}", response_model=ContratRead)
@@ -240,7 +240,7 @@ def update_contrat(
     c_id: int,
     body: ContratCreate,
     session: Session = Depends(get_session),
-    _: Utilisateur = Depends(require_cs_or_admin),
+    user: Utilisateur = Depends(require_cs_or_admin),
 ):
     c = ou_404(session, ContratEntretien, c_id, "Contrat")
     modifications = body.model_dump(exclude_unset=True)
@@ -264,7 +264,7 @@ def update_contrat(
     session.add(c)
     session.commit()
     session.refresh(c)
-    return lire_contrat(session, c)
+    return lire_contrat(session, c, user)
 
 
 # ── Notations : dans `prestataires_notations` (module à part, modularité, 15/11/2026) ──
@@ -284,7 +284,7 @@ from app.routers.prestataires_notations import (  # noqa: E402,F401  (ré-export
 def get_prestataire_synthese(
     p_id: int,
     session: Session = Depends(get_session),
-    _: Utilisateur = Depends(require_cs_or_admin),
+    user: Utilisateur = Depends(require_cs_or_admin),
 ):
     """Synthèse complète d'un prestataire pour le reporting CS."""
     p = ou_404(session, Prestataire, p_id, "Prestataire")
@@ -320,7 +320,7 @@ def get_prestataire_synthese(
     prest_data = lire_prestataire(session, p).model_dump()
     return {
         **prest_data,
-        "contrats": [lu.model_dump() for lu in lire_contrats(session, contrats)],
+        "contrats": [lu.model_dump() for lu in lire_contrats(session, contrats, user)],
         "notations": notations_read,
         "note_moyenne": note_moy,
         "nb_notations": len(notations),

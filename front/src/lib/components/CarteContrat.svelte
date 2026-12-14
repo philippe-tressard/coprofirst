@@ -54,6 +54,9 @@
 	export let expanded = false;
 	export let enRetard = false;
 	export let documents: Document[] = [];
+	/**  Le nombre de la capsule « 📄 N » et du titre « Documents (N) » : servi avec
+	 *   le contrat tant que la liste n'est pas lue — elle ne l'est qu'au dépliage (#3483). */
+	export let nbDocuments = 0;
 	export let peutModifier = false;
 	/**  Rendue aux Archives : ↩️ y remplace 📦, et ✨ ✏️ se taisent — on
 	 *   ressort un contrat avant de le corriger (#1538). */
@@ -215,7 +218,7 @@
 		{#if contrat.frequence_libelle}
 			<span class="badge badge-gray">{contrat.frequence_libelle}</span>
 		{/if}
-		<span class="badge badge-gray">📄 {documents?.length ?? 0}</span>
+		<span class="badge badge-gray">📄 {fmtNombre(nbDocuments)}</span>
 	</svelte:fragment>
 
 	<svelte:fragment slot="gestes">
@@ -340,7 +343,7 @@
 		      l'écran en édition. -->
 		<div class="contrat-section">
 			<div class="contrat-section-title">
-				{$t('Documents ({n})', { n: documents?.length ?? 0 })}
+				{$t('Documents ({n})', { n: fmtNombre(nbDocuments) })}
 			</div>
 			<ListeDocuments
 				{documents}

@@ -19,7 +19,9 @@ import os
 import uuid
 import warnings
 from collections.abc import Callable
+from contextlib import contextmanager
 
+from sqlalchemy import event
 from sqlmodel import Session, SQLModel, select
 
 from app.dialecte import poser_schema, retirer_schema, schema_jetable, url_dans_schema
@@ -203,3 +205,19 @@ def rattacher_un_lot(session: Session, ident: int, **champs):
     session.add(UserLot(user_id=ident, lot_id=lot.id, type_lien=TypeLien.propriétaire, actif=True))
     session.commit()
     return lot
+
+
+@contextmanager
+def requetes_emises(moteur):
+    """Les requêtes SQL émises sur ce moteur pendant le bloc — l'instrument des tests
+    qui disent qu'une liste ne fait pas une requête par ligne (#1838, #3483)."""
+    vues: list[str] = []
+
+    def _noter(_conn, _curseur, instruction, *_args):
+        vues.append(instruction)
+
+    event.listen(moteur, "before_cursor_execute", _noter)
+    try:
+        yield vues
+    finally:
+        event.remove(moteur, "before_cursor_execute", _noter)

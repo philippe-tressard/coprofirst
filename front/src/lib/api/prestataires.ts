@@ -172,6 +172,10 @@ export interface ContratEntretien {
 	frequence_libelle: string;
 	/** L'équipement couvert : le sien, sinon (« autre ») la spécialité du prestataire. */
 	equipement_effectif: string;
+	/** Les documents du contrat que le compte LIT — ce que `documents.list(…, id)` rendrait
+	 *  (#3483) : la capsule « 📄 N » d'une carte repliée, sans une lecture par contrat.
+	 *  `null` hors des routes des contrats. */
+	nb_documents: number | null;
 }
 
 /**  Un relevé de compteur — `ReleveRead` (`routers/compteurs.py`). */
