@@ -134,3 +134,30 @@ def test_la_reserve_decide_pour_qui_le_masque_s_applique(code):
     ):
         lues = reserve_lue_par(_compte(*roles), code, valeurs, masque)
         assert lues == {"citation": f"Reçu par Maître {J}.", "acte": None}
+
+
+def test_plusieurs_categories_la_plus_restrictive_decide():
+    """Un texte rédigé d'après plusieurs catégories se masque dès que le lecteur ne
+    franchit pas la réserve de L'UNE d'elles ; un lieu que tous lisent est masqué."""
+    valeurs = {"reponse": "Reçu par Maître Dupont."}
+    masque, cs = _masque(), _compte(RoleUtilisateur.conseil_syndical)
+    hors_reserve = "pv_ag"  #  une catégorie hors de `CATEGORIES_ADMIN_SEUL`
+    assert reserve_lue_par(cs, (hors_reserve,), valeurs, masque) == valeurs  #  cas zéro
+    masquees = {"reponse": f"Reçu par Maître {J}."}
+    assert reserve_lue_par(cs, (hors_reserve, CODE_CATEGORIE), valeurs, masque) == masquees
+    assert reserve_lue_par(None, (hors_reserve,), valeurs, masque) == masquees
+    admin = _compte(RoleUtilisateur.admin)
+    assert reserve_lue_par(admin, (CODE_CATEGORIE, CODE_CATEGORIE_AG), valeurs, masque) == valeurs
+
+
+def test_l_avis_se_sert_du_reglement_et_des_ag_dont_il_tire_quelque_chose():
+    from app.models.reglement import QuestionReglement
+    from app.utils.question_reglement.redige import categories_lues
+
+    def avis(**champs) -> QuestionReglement:
+        return QuestionReglement(question="?", verdict="oui", reponse="r", texte_id=1, **champs)
+
+    assert categories_lues(avis()) == (CODE_CATEGORIE,)
+    assert categories_lues(avis(selon_ag="<p>AG</p>")) == (CODE_CATEGORIE, CODE_CATEGORIE_AG)
+    extrait_ag = '[{"citation": "c", "source": "ag"}]'
+    assert categories_lues(avis(extraits_json=extrait_ag)) == (CODE_CATEGORIE, CODE_CATEGORIE_AG)

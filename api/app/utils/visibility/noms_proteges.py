@@ -22,6 +22,10 @@ nulle part ailleurs.
 Un nom reconnu à tort n'est masqué que pour un lecteur qui n'a pas le texte entier :
 l'erreur tombe du côté sûr.
 
+Ce que l'assistant RÉDIGE d'après ces textes passe par le même masque
+(`utils/question_reglement/redige`) : une réponse rédigée ne montre un nom protégé qu'à
+l'administrateur.
+
 🔒 `tests/test_noms_proteges.py`, `tests/test_question_reglement_noms.py`.
 """
 
@@ -133,14 +137,16 @@ def _fusionner(zones: list[tuple[int, int]]) -> list[tuple[int, int]]:
 
 
 def reserve_lue_par(
-    user: Utilisateur,
-    code_categorie: str,
+    user: Optional[Utilisateur],
+    codes_categories: str | Iterable[str],
     valeurs: dict[str, Optional[str]],
     masque: Callable[[str], str],
 ) -> dict[str, Optional[str]]:
-    """Ce que ce lecteur lit de `valeurs`, recopiées d'un texte de cette catégorie :
-    telles quelles s'il franchit la réserve, masquées sinon."""
-    if franchit_la_reserve(user, code_categorie):
+    """Ce que ce lecteur lit de `valeurs`, tirées des textes de ces catégories : telles
+    quelles s'il franchit la réserve de CHACUNE, masquées sinon. `user` à `None` : un
+    lieu que tout le monde lit, toujours masqué."""
+    codes = (codes_categories,) if isinstance(codes_categories, str) else codes_categories
+    if user is not None and all(franchit_la_reserve(user, code) for code in codes):
         return valeurs
     return {cle: masque(v) if v else v for cle, v in valeurs.items()}
 
