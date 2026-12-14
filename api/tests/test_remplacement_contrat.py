@@ -33,6 +33,7 @@ from app.utils.echeance_contrat import echeance_du_contrat, resiliation_effectiv
 from app.utils.remplacement_contrat import successeur_en_vigueur, verifier_remplacement
 from tests.aides_affaire import _contrat as _contrat_commun
 from tests.aides_affaire import _prestataire
+from tests.aides_base import administrateur  # noqa: F401 — la fixture
 
 DERNIER_JOUR = date(2026, 11, 17)  # « résiliation effective au 17 novembre »
 LENDEMAIN = date(2026, 11, 18)  # « lancez votre contrat au 18 novembre »
@@ -142,7 +143,7 @@ def test_un_remplacant_d_une_autre_copropriete_est_refuse(session):
 #  ── le geste, de bout en bout ──────────────────────────────────────────────
 
 
-def _poser_le_remplacement(session, ancien, nouveau):
+def _poser_le_remplacement(session, ancien, nouveau, lecteur):
     """Le geste de l'écran : corriger l'ANCIEN contrat (date + renvoi)."""
     return update_contrat(
         ancien.id,
@@ -157,10 +158,11 @@ def _poser_le_remplacement(session, ancien, nouveau):
             }
         ),
         session=session,
+        user=lecteur,
     )
 
 
-def test_les_deux_cartes_se_lisent_d_un_seul_renvoi(session):
+def test_les_deux_cartes_se_lisent_d_un_seul_renvoi(session, administrateur):
     """🔴 LE CŒUR DE LA DEMANDE : SPEM → BOUVIER, une saisie, deux pastilles."""
     spem = _prestataire(session, "SPEM")
     bouvier = _prestataire(session, "BOUVIER SAGEX BATISANTE")
@@ -171,7 +173,7 @@ def test_les_deux_cartes_se_lisent_d_un_seul_renvoi(session):
         session, bouvier, libelle="Contrat de maintenance d'extincteurs", date_debut=LENDEMAIN
     )
 
-    lu_ancien = _poser_le_remplacement(session, ancien, nouveau)
+    lu_ancien = _poser_le_remplacement(session, ancien, nouveau, administrateur)
 
     assert lu_ancien.resilie_le == DERNIER_JOUR
     assert lu_ancien.remplace_par.prestataire_nom == "BOUVIER SAGEX BATISANTE"
@@ -180,17 +182,17 @@ def test_les_deux_cartes_se_lisent_d_un_seul_renvoi(session):
     #  Le terme est posé : aucun préavis à relancer.
     assert lu_ancien.date_preavis is None and lu_ancien.urgence_echeance is None
 
-    lu_nouveau = lire_contrat(session, nouveau)
+    lu_nouveau = lire_contrat(session, nouveau, lecteur=administrateur)
     assert [a.prestataire_nom for a in lu_nouveau.remplace] == ["SPEM"]
     assert lu_nouveau.remplace[0].resilie_le == DERNIER_JOUR
     assert lu_nouveau.remplace_par is None and lu_nouveau.remplace_par_id is None
 
 
-def test_retirer_le_renvoi_remet_le_contrat_comme_avant(session):
+def test_retirer_le_renvoi_remet_le_contrat_comme_avant(session, administrateur):
     """Un `null` explicite efface — la correction d'une erreur de saisie."""
     ancien = _contrat(session, _prestataire(session, "SPEM"))
     nouveau = _contrat(session, _prestataire(session, "BOUVIER"))
-    _poser_le_remplacement(session, ancien, nouveau)
+    _poser_le_remplacement(session, ancien, nouveau, administrateur)
 
     lu = update_contrat(
         ancien.id,
@@ -205,12 +207,13 @@ def test_retirer_le_renvoi_remet_le_contrat_comme_avant(session):
             }
         ),
         session=session,
+        user=administrateur,
     )
     assert lu.resilie_le is None and lu.remplace_par is None
-    assert lire_contrat(session, nouveau).remplace == []
+    assert lire_contrat(session, nouveau, lecteur=administrateur).remplace == []
 
 
-def test_a_la_creation_le_renvoi_est_verifie_aussi(session, monkeypatch):
+def test_a_la_creation_le_renvoi_est_verifie_aussi(session, monkeypatch, administrateur):
     #  Le catalogue d'équipements n'est pas semé dans la base de test : ce n'est pas ce que
     #  ce cas éprouve.
     monkeypatch.setattr("app.routers.prestataires.exiger_equipement", lambda *a, **k: None)
@@ -225,6 +228,7 @@ def test_a_la_creation_le_renvoi_est_verifie_aussi(session, monkeypatch):
                 remplace_par_id=existant.id,  # sans date de résiliation
             ),
             session=session,
+            user=administrateur,
         )
     assert e.value.status_code == 400
 
@@ -232,15 +236,15 @@ def test_a_la_creation_le_renvoi_est_verifie_aussi(session, monkeypatch):
 #  ── ce que la résiliation change autour ────────────────────────────────────
 
 
-def test_une_resiliation_passee_cesse_de_relancer_la_visite(session):
+def test_une_resiliation_passee_cesse_de_relancer_la_visite(session, administrateur):
     """Une fois le 17 passé, plus de « visite en retard » : le contrat a cessé."""
     ancien = _contrat(session, _prestataire(session), prochaine_visite=date(2026, 1, 10))
-    assert lire_contrat(session, ancien).en_retard is True
+    assert lire_contrat(session, ancien, lecteur=administrateur).en_retard is True
 
     ancien.resilie_le = date(2026, 2, 1)
     session.add(ancien)
     session.commit()
-    lu = lire_contrat(session, ancien)
+    lu = lire_contrat(session, ancien, lecteur=administrateur)
     assert lu.resilie is True and lu.en_retard is False
 
 
@@ -265,17 +269,17 @@ def test_le_successeur_suit_la_chaine(session):
     assert successeur_en_vigueur(session, a, date(2026, 5, 1)).id == b.id
 
 
-def test_le_reporting_ne_relance_pas_un_contrat_deja_remplace(session):
+def test_le_reporting_ne_relance_pas_un_contrat_deja_remplace(session, administrateur):
     """Le renouvellement est fait : le successeur porte la question, pas l'ancien."""
     ancien = _contrat(session, _prestataire(session, "SPEM"), libelle="Ancien extincteurs")
     nouveau = _contrat(session, _prestataire(session, "BOUVIER"), libelle="Nouveau extincteurs")
-    assert {c.libelle for c in _contrats(session, 2026)} >= {
+    assert {c.libelle for c in _contrats(session, 2026, administrateur)} >= {
         "Ancien extincteurs",
         "Nouveau extincteurs",
     }
 
-    _poser_le_remplacement(session, ancien, nouveau)
-    libelles = {c.libelle for c in _contrats(session, 2026)}
+    _poser_le_remplacement(session, ancien, nouveau, administrateur)
+    libelles = {c.libelle for c in _contrats(session, 2026, administrateur)}
     assert "Ancien extincteurs" not in libelles and "Nouveau extincteurs" in libelles
 
 

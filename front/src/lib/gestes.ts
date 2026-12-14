@@ -21,8 +21,10 @@
  * exactement ce qui a produit #1107 : vingt libellés restés au vocabulaire
  * d'avant parce qu'aucun ne lisait de source commune.
  *
- * 🔒 `npm run lint:vocabulaire-ecran` lit `motAbandonne` ici même, comme il lit
- * `motDeCode` dans `entites/` : un geste renommé n'ajoutera qu'une ligne.
+ * 🔒 `npm run lint:vocabulaire-ecran` lit `motAbandonne` dans le TEXTE de ce fichier,
+ * comme il lit `motDeCode` dans `entites/` : un geste renommé n'ajoutera qu'une ligne.
+ * Une liste `GESTES` se disait « ce que le garde-fou parcourt » : il ne l'importait
+ * pas, et elle passait le relevé des exports morts par homonymie (#3457).
  */
 
 /** Un geste de l'écran : ce qu'on lit, et ce qu'il ne doit plus dire. */
@@ -57,6 +59,3 @@ export const SUITE: GesteDeclare = {
 	motAbandonne: 'Commenter',
 	libelleModifier: 'Modifier la suite',
 };
-
-/** Tous les gestes déclarés — ce que le garde-fou parcourt. */
-export const GESTES: readonly GesteDeclare[] = [SUITE];

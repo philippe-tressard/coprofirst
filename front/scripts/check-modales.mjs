@@ -86,10 +86,11 @@ if (!existsSync(COMPOSANT)) {
 	process.exit(1);
 }
 const composant = readFileSync(COMPOSANT, 'utf8');
-//  `titre` devient l'`aria-label` de la boîte, `fermetureAuFond` porte la
-//  décision d'écran qu'`OngletPerimetres` avait raison de prendre. Si l'un des
-//  deux disparaît, ce contrôle interdirait des copies sans offrir de remplaçant.
-for (const prop of ['titre', 'classeBoite', 'styleBoite', 'fermetureAuFond']) {
+//  `titre` devient l'`aria-label` de la boîte, `classeBoite` et `styleBoite` sa
+//  mise en page. Si l'un disparaît, ce contrôle interdirait des copies sans offrir
+//  de remplaçant. (Le clic sur le fond n'est plus une prop : le composant le décide
+//  d'après son contenu, #640 et #3460 — `check-fermeture-modale.mjs` en tient la règle.)
+for (const prop of ['titre', 'classeBoite', 'styleBoite']) {
 	if (!new RegExp(`export let ${prop}\\b`).test(composant)) {
 		console.error(
 			`✗ Cas zéro : Modale n'expose plus \`${prop}\`. Le contrat a changé — mettre ce ` +

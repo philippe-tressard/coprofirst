@@ -65,7 +65,7 @@ const section = (page: Page) =>
 	});
 
 test.beforeEach(async ({ page }, info) => {
-	if (info.project.name === 'mobile') await page.setViewportSize({ width: 375, height: 812 });
+	if (info.project.use.isMobile) await page.setViewportSize({ width: 375, height: 812 });
 });
 
 test('une proposition se dit à relire, et se valide telle quelle @mise-en-page', async ({

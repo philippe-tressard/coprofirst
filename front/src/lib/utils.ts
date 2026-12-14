@@ -201,35 +201,6 @@ export function fmtDuree(ms: number | null | undefined): string {
 }
 
 /**
- * Périmètres — la table a disparu d'ici, et de partout ailleurs.
- *
- * `PERIMETRE_LABELS` vivait juste en dessous : sept clés écrites en dur, arrêtées
- * à `bat:4` quand l'API allait jusqu'à `bat:9`. Un cinquième bâtiment s'affichait
- * « Bât. 5 » côté serveur et **`bat:5` brut** à l'écran, et aucune description
- * n'existait nulle part.
- *
- * L'arborescence vit désormais en base et s'édite depuis l'administration
- * (`/admin/patrimoine`). Le rendu est dans `#lib/perimetres`, alimenté au
- * démarrage par `#lib/stores/perimetres`.
- *
- * Ces réexports existent pour que les cinq pages qui écrivent
- * `import { perimetreLabel } from '#lib/utils.ts'` n'aient pas à changer : le chemin
- * d'import n'est pas la question que ce lot traite.
- */
-export {
-	perimetreLabelUn,
-	estPerimetreParDefaut,
-	perimetreParDefaut,
-	perimetreDefautListe,
-	perimetreDuBatiment,
-	noeudPerimetre,
-	tousLesPerimetres,
-	concerneTous,
-	batimentsCibles,
-	type Perimetre,
-} from '#lib/perimetres/index.ts';
-
-/**
  * État de la touche Verr. Maj., ou `null` si l'événement ne permet pas de le savoir.
  *
  * `getModifierState()` n'existe que sur les événements clavier et souris : un

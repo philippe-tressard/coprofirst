@@ -37,11 +37,8 @@
   une fois pour les six formulaires concernés (02/09/2026) ; ici on ne déclare que
   le GESTE, par `edition`.
 
-  ⚠️ Ce fichier passait `fermetureAuFond={false}` avec un commentaire d'incident.
-  C'était **redondant** : `Modale` l'impose dès que `edition` est posé
-  (`fondFermant = fermetureAuFond && !edition && …`). La prop laissait croire que
-  les trois formulaires qui ne la passaient pas avaient un défaut — ils n'en
-  avaient aucun.
+  ⚠️ Rien à déclarer pour le clic sur le fond : `Modale` ne le laisse pas fermer
+  une édition (`fondFermant = !edition && !contientSaisie`).
 
   ## Ce que ce composant ne sait PAS, et c'est voulu
 

@@ -9,10 +9,13 @@ Venu de `CLAUDE.md` (#2709). Lancer : `cd front && npm run e2e`.
 
 - Profils **bureau ET mobile**. En CI, quatre tranches Chromium (`--shard`) et une WebKit ;
   le check requis « Tests de navigateur (Playwright) » est l'agrégat `e2e-verdict` (#2632).
+  Un `test.only` y est refusé (`forbidOnly`, `playwright.config.ts`).
 - **Un test qui mesure la mise en page se joue aussi sous WebKit** (#2640) : son titre finit
   par `@mise-en-page` (`e2e/mise-en-page.ts`) ; une mesure du défilement sans elle est
   refusée (`npm run lint:e2e-mise-en-page`). Le profil se lit par
-  `info.project.use.isMobile` ou `hasTouch`, jamais par son nom.
+  `info.project.use.isMobile` (mise en page du téléphone) ou `hasTouch` (pointeur grossier),
+  jamais par son nom : sous `webkit-bureau`, `name !== 'bureau'` sautait un test étiqueté
+  (#3447). Le nom ne sert qu'à nommer une capture ; le même lint refuse tout autre usage.
 - **Un `import()` a toujours un destinataire** (#2683) : rattrapé (`.catch`, `try`) ou rendu à
   qui y répond (`charger={() => import(…)}` de `ChargementDiffere`) — sous WebKit, un rejet
   sans destinataire devient une exception de la page. `npm run lint:imports-rattrapes` ;
@@ -29,8 +32,11 @@ Venu de `CLAUDE.md` (#2709). Lancer : `cd front && npm run e2e`.
   où ses données franchissent un seuil d'âge de l'écran (30 jours avant les Archives,
   plafond de 377 jours du tableau de bord) : le 09/12/2026, toutes les PR étaient bloquées.
   Un « maintenant » lu côté Node passe par `maintenant()` (`e2e/horloge.ts`), jamais
-  `Date.now()` ni `new Date()`. 🔒 Deux tranches de la CI rejouent la suite deux ans plus
-  tard (`E2E_AVANCE_JOURS=730`, bureau seul).
+  `Date.now()` ni `new Date()` (`lint:e2e-mise-en-page`, hors code joué dans la page). Une
+  heure que le navigateur tient à son horloge réelle — l'échéance d'un cookie à `Max-Age`,
+  que `page.clock` n'avance pas — se compare à `Date.now()`, déclarée dans `HEURE_REELLE`.
+  🔒 Deux tranches de la CI rejouent la suite deux ans plus tard (`E2E_AVANCE_JOURS=730`,
+  bureau seul).
 - **Une réponse simulée prend le type du client** (#3446) : `const LOT: MonLot = {…}`, le type
   importé de `src/lib/api` (import de type seul, effacé à la collecte). Un champ que l'API
   ajoute s'ajoute alors au témoin, sinon le test éprouve un écran qui n'existe pas (une

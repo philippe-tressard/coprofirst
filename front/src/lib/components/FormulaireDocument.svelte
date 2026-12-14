@@ -40,9 +40,8 @@
   une fois pour les six formulaires concernés (02/09/2026) ; ici on ne déclare que
   le GESTE, par `edition`.
 
-  ⚠️ Ce fichier passait `fermetureAuFond={false}` avec un commentaire d'incident.
-  C'était **redondant** : `Modale` l'impose dès que `edition` est posé
-  (`fondFermant = fermetureAuFond && !edition && …`).
+  ⚠️ Rien à déclarer pour le clic sur le fond : `Modale` ne le laisse pas fermer
+  une édition (`fondFermant = !edition && !contientSaisie`).
 -->
 <script lang="ts" context="module">
 	/** Compteur d'instances — voir `uid` plus bas : il remplace `Math.random()`. */
@@ -69,6 +68,9 @@
 
 	/** Section 1 — le titre, et lui seul. */
 	export let titre = '';
+	/**  Gardée au plafond de `check-props-passees` (aucun appelant ne la passe) : la
+	 *   retirer écrit l'intitulé de la table, et `lint:pliage-transmis` exige alors que
+	 *   la section soit gouvernée par la déclaration (requis, pliage) — #3510. */
 	export let libelleTitre = 'Titre';
 	/**  Un titre facultatif se marque en ne mettant PAS d'astérisque, et en
 	 *   disant ce qui se passe sans lui — jamais « (optionnel) » (cadre R3). */

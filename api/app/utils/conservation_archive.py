@@ -53,7 +53,8 @@ from app.utils.stockage import DOSSIER_PRIVE, stockage
 DOSSIER = f"{DOSSIER_PRIVE}/archives-affaires"
 
 #: Le nom d'une archive : la même liste blanche que le poste applique avant de la
-#: tirer (`scripts/lib/lib-export-hors-site.sh`, `nom_archive_affaires_valide`).
+#: tirer (`scripts/lib/lib-export-hors-site.sh`, `nom_archive_affaires_valide`) —
+#: 🔒 `tests/test_jumeaux_poste.py` juge les deux sur les mêmes noms (#3469).
 MOTIF_NOM = re.compile(r"^affaires-[a-z0-9]+(?:-[a-z0-9]+)*\.zip$")
 
 #: Les colonnes du sommaire — les mêmes, dans le même ordre, en HTML et en CSV.

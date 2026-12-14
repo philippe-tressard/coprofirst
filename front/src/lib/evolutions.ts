@@ -1,5 +1,6 @@
 import type { ChoixConciliation, CorrectionEvolution } from '#lib/api/index.ts';
 import { separerFichiers } from '#lib/fichiers.ts';
+import type { Traduire } from '#lib/i18n/index.ts';
 import { perimetreHerite } from '#lib/perimetres/index.ts';
 import { richEmpty } from '#lib/publications.ts';
 import {
@@ -242,6 +243,21 @@ export function typeDeLEntree(
 	statutCourant: string,
 ): 'commentaire' | 'etat' {
 	return nouveauStatut && nouveauStatut !== statutCourant ? 'etat' : 'commentaire';
+}
+
+/**
+ * L'aide du Commentaire d'une entrée : elle suit le geste — corriger l'entrée, préciser
+ * un changement d'état, ou commenter. L'intitulé, lui, ne bascule plus (« Commentaire »).
+ */
+export function aideDuCommentaire(
+	correction: boolean,
+	type: 'commentaire' | 'etat',
+	t: Traduire,
+): string {
+	if (correction) return t('Modifier le commentaire…');
+	return type === 'etat'
+		? t('Précisions sur ce changement…')
+		: t('Ajoutez un commentaire de suivi…');
 }
 
 /**

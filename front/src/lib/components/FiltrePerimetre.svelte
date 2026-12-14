@@ -8,7 +8,7 @@
   filtre du carnet d'entretien, qui listait les BÂTIMENTS : il ne pouvait ni
   proposer « Parking » ou « Caves » — qui n'en sont pas —, ni suivre l'arbre.
 
-  La règle du premier niveau vient de `#lib/perimetres` (`perimetresNiveau1`),
+  La règle du premier niveau vient de `#lib/perimetres/teinte` (`perimetresNiveau1`),
   partagée avec `PerimetrePicker` : deux calculs auraient divergé au premier
   périmètre ajouté, c'est-à-dire précisément le jour où ce filtre doit servir.
 
@@ -27,11 +27,8 @@
 <script lang="ts">
 	import { createEventDispatcher } from 'svelte';
 	import { perimetresStore } from '#lib/stores/perimetres.ts';
-	import {
-		perimetreLabelUn,
-		perimetresNiveau1,
-		perimetreParDefaut,
-	} from '#lib/perimetres/index.ts';
+	import { perimetreLabelUn, perimetreParDefaut } from '#lib/perimetres/index.ts';
+	import { perimetresNiveau1 } from '#lib/perimetres/teinte.ts';
 	import { relire } from '#lib/utils.ts';
 	import Pastille from './Pastille.svelte';
 	import { t } from '#lib/i18n/index.ts';
@@ -40,11 +37,6 @@
 	 *   (`'bat:3'`, `'parking'`), jamais un identifiant de bâtiment : c'est ce qui
 	 *   permet au filtre de proposer des espaces qui n'ont pas de bâtiment. */
 	export let choisi: string | null = null;
-
-	/**  Le libellé de la pastille « aucun filtre ». Par défaut celui du périmètre
-	 *   racine — « Toute la résidence » —, parce que ne pas filtrer revient
-	 *   exactement à prendre le périmètre le plus large. */
-	export let libelleTout = '';
 
 	/**  Combien la liste filtrée montre — porté par la pastille retenue, comme
 	 *   toute rangée de filtres (`ChoixPastilles.compte`). `null` : rien. */
@@ -71,8 +63,11 @@
 	//  module que `perimetreParDefaut` juste au-dessus. La ligne précédente
 	//  portait déjà `relire`, celle-ci l'avait oublié — et rendait le code brut
 	//  quand l'arbre arrivait après le premier rendu (#947).
-	$: libelleRacine =
-		libelleTout || relire($perimetresStore, () => (defaut ? perimetreLabelUn(defaut) : $t('Tout')));
+	//  La pastille « aucun filtre » porte le libellé du périmètre racine — « Toute la
+	//  résidence » —, parce que ne pas filtrer revient à prendre le plus large.
+	$: libelleRacine = relire($perimetresStore, () =>
+		defaut ? perimetreLabelUn(defaut) : $t('Tout'),
+	);
 
 	function choisir(code: string | null) {
 		if (choisi === code) return;
