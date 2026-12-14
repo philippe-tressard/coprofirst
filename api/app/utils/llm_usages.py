@@ -34,6 +34,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app.utils import messages_api
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.description_format import CONSIGNE_DEFAUT as CONSIGNE_DESCRIPTION
 from app.utils.question_reglement.format import CONSIGNE as CONSIGNE_QUESTION_REGLEMENT
 from app.utils.question_reglement.format import USAGE_QUESTION_REGLEMENT
@@ -336,20 +338,27 @@ def usage(code: str) -> Usage:
     return USAGES[code]
 
 
-def decrire() -> list[dict]:
+def decrire(langue: str = LANGUE_PAR_DEFAUT) -> list[dict]:
     """Ce que l'écran d'administration reçoit : les usages, leurs clés et
     leurs valeurs d'origine. Les VALEURS courantes, elles, viennent de
-    `GET /config/admin` comme toute autre clé."""
+    `GET /config/admin` comme toute autre clé.
+
+    L'intitulé, la description et les niveaux d'effort se disent dans `langue`
+    (`textes` du catalogue, #3491) ; le prompt d'origine reste en français : c'est
+    ce que le modèle reçoit, pas ce que l'écran montre."""
     return [
         {
             "code": u.code,
-            "libelle": u.libelle,
-            "description": u.description,
+            "libelle": messages_api.texte(u.libelle, langue),
+            "description": messages_api.texte(u.description, langue),
             "prompt_defaut": u.prompt_defaut,
             "max_jetons_defaut": u.max_jetons_defaut,
             "geste_manuel": u.geste_manuel,
             "cles": {champ: u.cle(champ) for champ in champs(u)},
-            "efforts": [{"val": c, "label": libelle} for c, libelle, _ in EFFORTS],
+            "efforts": [
+                {"val": c, "label": messages_api.texte(libelle, langue)}
+                for c, libelle, _ in EFFORTS
+            ],
         }
         for u in USAGES.values()
     ]

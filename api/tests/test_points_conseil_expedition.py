@@ -125,6 +125,24 @@ def test_valide_le_pdf_est_range_et_part_aux_presents_copie_au_conseil(moteur, e
     assert servi.status_code == 200 and servi.content == b"%PDF-1.4 essai"
 
 
+def test_une_expedition_qui_echoue_apres_le_pdf_ne_fait_pas_echouer_la_validation(
+    moteur, envois, monkeypatch
+):
+    """`expedier` ne lève jamais : la validation est acquise (revue de #3481)."""
+
+    def _panne(_session):
+        raise RuntimeError("base indisponible")
+
+    monkeypatch.setattr("app.utils.destinataires.membres_cs_avec_email", _panne)
+    cs, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+    point, _, _ = point_termine(moteur, cs)
+    envois.clear()
+    assert cs.post(f"/points-conseil/{point}/valider").status_code == 204
+    assert envois == []
+    with Session(moteur) as s:
+        assert s.get(PointConseil, point).pdf_cle, "le PDF reste rangé"
+
+
 def test_valide_d_office_le_pdf_part_aussi(moteur, envois):
     cs, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
     point, _, _ = point_termine(moteur, cs)

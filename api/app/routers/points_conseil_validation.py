@@ -27,6 +27,7 @@ from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from sqlmodel import Session, col, select
 
@@ -168,12 +169,19 @@ def lire_par_lien(request: Request, jeton: str, session: Session = Depends(get_s
 @router.post("/lien/{jeton}/valider", response_model=LienRead, summary="« Je valide »")
 @limiter.limit(LIMITE_SESSION)
 async def valider_par_lien(request: Request, jeton: str, session: Session = Depends(get_session)):
+    #  La base hors de la boucle (#3481) : seule l'expédition s'y attend.
+    point = await run_in_threadpool(_valider_par_lien, session, jeton)
+    if point is not None:
+        await expedition.expedier(session, point)
+    return await run_in_threadpool(_lien_read, session, jeton)
+
+
+def _valider_par_lien(session: Session, jeton: str) -> PointConseil | None:
+    """Le « Je valide » d'un présent ; le point s'il est à expédier, sinon `None`."""
     point = validation.valider_par_present(session, validation.present_par_jeton(session, jeton))
     session.commit()
     #  Le dernier « Je valide » valide le CR : son PDF se range et part (#2082).
-    if point.etat == VALIDE and point.pdf_cle is None:
-        await expedition.expedier(session, point)
-    return _lien_read(session, jeton)
+    return point if point.etat == VALIDE and point.pdf_cle is None else None
 
 
 @router.post("/lien/{jeton}/commentaire", response_model=LienRead, summary="Commenter le CR")
@@ -198,8 +206,12 @@ async def renvoyer(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
 ):
-    point = validation.exiger_a_valider(ou_404(session, PointConseil, point_id, "Point"))
+    point = await run_in_threadpool(_point_a_valider, session, point_id)
     return {"envoyes": await validation.envoyer_pour_validation(session, point, user)}
+
+
+def _point_a_valider(session: Session, point_id: int) -> PointConseil:
+    return validation.exiger_a_valider(ou_404(session, PointConseil, point_id, "Point"))
 
 
 @router.post("/{point_id}/valider", status_code=204, summary="Valider le CR en l'état (CS/Admin)")
@@ -208,10 +220,15 @@ async def valider(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
 ):
-    point = validation.exiger_a_valider(ou_404(session, PointConseil, point_id, "Point"))
+    point = await run_in_threadpool(_valider_point, session, point_id, user)
+    await expedition.expedier(session, point)
+
+
+def _valider_point(session: Session, point_id: int, user: Utilisateur) -> PointConseil:
+    point = _point_a_valider(session, point_id)
     validation.valider_point(session, point, user)
     session.commit()
-    await expedition.expedier(session, point)
+    return point
 
 
 @router.post(
@@ -227,11 +244,25 @@ async def derogation(
     admin: Utilisateur = Depends(require_admin),
 ):
     """La dérogation (#2082) : l'administrateur seul, et c'est journalisé."""
-    present = ou_404(session, PresentPoint, present_id, "Présent", sous={"point_id": point_id})
-    point = validation.valider_pour(session, present, admin, body.commentaire)
-    session.commit()
-    if point.etat == VALIDE:
+    point = await run_in_threadpool(
+        _deroger, session, point_id, present_id, admin, body.commentaire
+    )
+    if point is not None:
         await expedition.expedier(session, point)
+
+
+def _deroger(
+    session: Session,
+    point_id: int,
+    present_id: int,
+    admin: Utilisateur,
+    commentaire: Optional[str],
+) -> PointConseil | None:
+    """La validation pour un présent ; le point s'il est désormais validé, sinon `None`."""
+    present = ou_404(session, PresentPoint, present_id, "Présent", sous={"point_id": point_id})
+    point = validation.valider_pour(session, present, admin, commentaire)
+    session.commit()
+    return point if point.etat == VALIDE else None
 
 
 def _reponse_pdf(contenu: bytes, nom: str) -> Response:

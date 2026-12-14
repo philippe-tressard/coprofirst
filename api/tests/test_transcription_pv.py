@@ -157,3 +157,17 @@ def test_la_cloture_d_un_bloc_de_code_est_retiree(brut):
 def test_une_reponse_trop_courte_n_est_pas_une_transcription():
     with pytest.raises(ValueError):
         tr.nettoyer("## Résolution 1")
+
+
+def test_la_transcription_ne_lit_pas_la_base_sur_la_boucle(moteur, pret):
+    """La tâche de fond (#3481) : PV, réglages, rangement et cloche dans le pool de fils."""
+    from tests.aides_boucle import exiger_aucune, sql_sur_la_boucle
+
+    admin = client_admin(moteur)
+    joindre(admin, moteur)
+    pv_id = _deposer_pv(admin, moteur)
+    with sql_sur_la_boucle() as vues:
+        assert admin.post(f"/reglement/transcriptions/pv/{pv_id}").status_code == 202
+    (pv,) = admin.get("/reglement/transcriptions").json()["pvs"]
+    assert pv["transcription"]["statut"] == tr.A_RELIRE
+    exiger_aucune(vues)
