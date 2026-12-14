@@ -58,6 +58,9 @@ export const PRESTATAIRES: Record<string, string> = {
 	'Synthèse proposée — relisez-la avant d’enregistrer':
 		'Summary suggested — read it through before saving',
 	'La rédaction n’a pas abouti': 'The summary could not be written',
+	'Description lisible par le conseil syndical': "Description readable by the co-owners' council",
+	'Cette synthèse s’appuie sur un document réservé à l’administration, ou le cite. La description d’un contrat est lisible par le conseil syndical.':
+		"This summary draws on, or cites, a document reserved for the administration. A contract's description is readable by the co-owners' council.",
 	'{n} contrat actif': '{n} active contract',
 	'{n} contrats actifs': '{n} active contracts',
 	'{n} visite en retard': '{n} visit overdue',

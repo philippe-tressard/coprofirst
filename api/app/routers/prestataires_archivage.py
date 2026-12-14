@@ -58,9 +58,9 @@ def list_prestataires_archives(
 @router.get("/contrats/archives", response_model=list[ContratRead])
 def list_contrats_archives(
     session: Session = Depends(get_session),
-    _: Utilisateur = Depends(require_cs_or_admin),
+    user: Utilisateur = Depends(require_cs_or_admin),
 ):
-    return lister_contrats(session, archivees=True)
+    return lister_contrats(session, archivees=True, lecteur=user)
 
 
 #  ⚠️ Le contrat AVANT le prestataire : FastAPI retient la première route qui

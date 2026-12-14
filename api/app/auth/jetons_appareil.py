@@ -27,7 +27,9 @@ dont le sujet est un compte), jamais `get_current_user`, qui ne lit pas de jeton
 Un écran du salon se lit de toute la pièce, et la TV n'est pas une personne : elle ne
 reçoit ni le vote du compte (`mon_vote`), ni le texte que des personnes écrivent sous un
 contenu — commentaires et réponses libres d'un sondage, réponses à une idée ou à une
-annonce (#3417). Le contenu lui-même (la question, l'idée, l'annonce) reste servi. La
+annonce (#3417) —, ni les notes d'un contrat que porte une échéance du Fil (la
+`description` des « Prochaines échéances »). Le contenu lui-même (la question, l'idée,
+l'annonce, l'échéance) reste servi. La
 retenue est une ligne de la table (`Portee.retenues`, par route ouverte), appliquée par
 `deps_appareil.projeter_pour_l_appareil` sur la réponse de la route : aucun routeur ne
 demande « est-ce une TV ? ». Une session par cookie l'emporte et reçoit tout.
@@ -171,7 +173,8 @@ PORTEES: dict[str, Portee] = {
     #  Seule écriture : ses pages vues, à la mesure d'audience (#3195), rattachées au compte.
     #  Et la langue de son interface (#3296), comme la montre.
     #  Ni le vote du compte, ni le texte que des personnes écrivent sous un contenu (#3390,
-    #  #3417) : les résultats par option d'un sondage restent, sous la règle du site.
+    #  #3417) : les résultats par option d'un sondage restent, sous la règle du site. Ni les
+    #  notes d'un contrat dans les échéances du Fil : l'échéance reste, sans elles.
     "tv": Portee(
         routes=frozenset(
             {
@@ -199,6 +202,7 @@ PORTEES: dict[str, Portee] = {
             ),
             ("GET", "/idees"): Retenue(absents=frozenset({"[].mon_vote", "[].reponses"})),
             ("GET", "/annonces"): Retenue(absents=frozenset({"[].reponses"})),
+            ("GET", "/flux"): Retenue(nuls=frozenset({"sante.prochains[].description"})),
         },
     ),
 }

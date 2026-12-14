@@ -44,10 +44,10 @@ from sqlalchemy import case, func
 from sqlmodel import Session, select
 
 from app import dialecte
-from app.models.core import ConfigSite
 from app.models.ia import AppelIA
 from app.utils import horloge
-from app.utils.llm_usages import USAGES
+from app.utils.config_site import lire_cles
+from app.utils.llm_usages import PREFIXE_REGLAGES, USAGES
 
 logger = logging.getLogger("hostachy.llm")
 
@@ -216,7 +216,7 @@ def cout_appel(
     Pour un historique qui garde le coût de chaque production (la synthèse
     d'une affaire close, #1643) : le journal, lui, ne chiffre que des totaux.
     """
-    reglages = {r.cle: r.valeur for r in session.exec(select(ConfigSite)).all()}
+    reglages = lire_cles(session, (), prefixes=(PREFIXE_REGLAGES,))
     return _cout_usd(entree or 0, sortie or 0, cache or 0, *_tarif(reglages, usage))
 
 
@@ -241,7 +241,7 @@ def consommation(session: Session, maintenant: Optional[datetime] = None) -> dic
         .group_by(mois, AppelIA.usage, AppelIA.modele)
         .order_by(mois.desc(), AppelIA.usage)
     ).all()
-    reglages = {r.cle: r.valeur for r in session.exec(select(ConfigSite)).all()}
+    reglages = lire_cles(session, (), prefixes=(PREFIXE_REGLAGES,))
     tarifs = {code: _tarif(reglages, code) for code in USAGES}
     resultat: dict[str, list[dict]] = {}
     for m, usage, modele, appels, erreurs, refus, entree, sortie, cache in lignes:

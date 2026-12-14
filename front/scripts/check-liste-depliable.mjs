@@ -18,14 +18,7 @@
  *
  * Le module est en TypeScript : Node le lit sans drapeau depuis 22.18 (#2293).
  */
-import {
-	REPLIE,
-	ajouter,
-	basculer,
-	editer,
-	retirer,
-	terminerEdition,
-} from '../src/lib/listeDepliable.ts';
+import { REPLIE, ajouter, basculer, editer, retirer } from '../src/lib/listeDepliable.ts';
 
 const echecs = [];
 //  Compté, jamais écrit en dur : un nombre recopié dans le message de succès
@@ -51,9 +44,11 @@ verifier('la 2e en édition → le clic ne fait rien', basculer(etat(2, 2), 2), 
 //  fiche est en cours d'édition.
 verifier('la 2e en édition → ouvrir la 5e', basculer(etat(2, 2), 5), etat(5, 2));
 
-// ── Éditer / terminer ────────────────────────────────────────────────────────
+// ── Éditer ───────────────────────────────────────────────────────────────────
+//  La fin d'édition n'a pas de fonction : l'annuaire replie la carte (`REPLIE`)
+//  après l'enregistrement. `terminerEdition` (la carte restait dépliée) n'avait pour
+//  appelant que ce cas, retiré avec elle le 13/12/2026 (#3457).
 verifier('« Modifier » ouvre ET édite', editer(3), etat(3, 3));
-verifier('fin d’édition : la carte reste ouverte', terminerEdition(etat(3, 3)), etat(3, null));
 
 // ── Ajouter ──────────────────────────────────────────────────────────────────
 //  La longueur passée est celle d'APRÈS l'ajout : c'est ce dont l'appelant

@@ -39,8 +39,6 @@
 	export let longueurMini: number | null = null;
 	/** Jauge de robustesse sous le champ — pour une saisie de NOUVEAU mot de passe. */
 	export let robustesse = false;
-	/** Avertissement « Verr. Maj. activée » sous le champ. */
-	export let verrouMaj = true;
 	/** Message de validation affiché sous le champ ; chaîne vide = pas d'erreur. */
 	export let erreur = '';
 
@@ -54,7 +52,7 @@
 	}
 
 	// Inutile d'avertir quand le mot de passe est affiché : l'utilisateur le lit.
-	$: alerteVerrouMaj = verrouMaj && verrouMajDetecte && !visible;
+	$: alerteVerrouMaj = verrouMajDetecte && !visible;
 	$: libelleBascule = visible ? $t('Masquer le mot de passe') : $t('Afficher le mot de passe');
 </script>
 

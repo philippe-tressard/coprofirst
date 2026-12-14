@@ -12,17 +12,19 @@ identifiant d'utilisateur ou de notification : 🔒 `test_push_porte.py`.
 
 ## La charge FCM (#2789)
 
-`charge_fcm` est son pendant pour Android : Firebase Cloud Messaging HTTP v1, le même
-texte fixe, l'abonnement, la priorité haute pour un avis urgent seulement.
+`charge_fcm` est son pendant pour Android : Firebase Cloud Messaging HTTP v1,
+l'abonnement, la priorité haute pour un avis urgent seulement — et aucun texte : un
+message de données, dont l'app compose la bannière (#3506).
 
 ## La langue de la bannière (#3320)
 
 Le texte reste fixe et français ; chez Apple il porte en plus une CLÉ que l'app traduit
 dans la langue de l'appareil — `loc-key`, la phrase elle-même (clé française) : une app
 qui ne la connaît pas l'affiche telle quelle. N5 est inchangé, et le schéma `Envoi`
-aussi — la charge se compose au relais. Chez Google, rien encore : le SDK Firebase
-affiche `body` dès qu'il n'est pas vide et n'y lit alors jamais `body_loc_key`
-(`NotificationParams.getPossiblyLocalizedString`) — la bascule attend une décision (#3320).
+aussi — la charge se compose au relais. Chez Google, aucun texte ne part (#3506) : le
+SDK Firebase afficherait le `body` d'un bloc `notification` sans lire `body_loc_key`
+(`NotificationParams.getPossiblyLocalizedString`) ; l'app Android compose donc la
+bannière elle-même, à partir d'un message de données.
 
 ## La charge APNs
 
@@ -126,13 +128,14 @@ def charge_apns(envoi: Envoi) -> dict:
 
 
 def charge_fcm(envoi: Envoi) -> dict:
-    """PURE. Le message envoyé à FCM HTTP v1 (#2789) : le même texte fixe et le même
-    abonnement qu'APNs (§5), la bannière regroupée par abonnement, la priorité haute pour
-    un avis urgent seulement. Ni résidence, ni titre, ni type, ni nombre."""
+    """PURE. Le message envoyé à FCM HTTP v1 (#2789) : l'abonnement seul, la bannière
+    regroupée par abonnement, la priorité haute pour un avis urgent seulement. Ni résidence,
+    ni titre, ni type, ni nombre — ni texte : un message de DONNÉES (#3506), dont l'app
+    Android compose la bannière dans la langue de l'appareil ; un bloc `notification`
+    ferait afficher par le SDK Firebase son `body` français (§5)."""
     return {
         "message": {
             "token": envoi.jeton,
-            "notification": {"title": TITRE, "body": CORPS},
             "data": {"a": envoi.abonnement},
             "android": {
                 "collapse_key": envoi.abonnement,

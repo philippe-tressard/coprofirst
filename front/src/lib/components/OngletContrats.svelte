@@ -13,7 +13,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { perimetreDefautListe } from '#lib/perimetres/index.ts';
-	import { archiverPuis } from '#lib/confirmation.ts';
+	import { archiverPuis, confirmer } from '#lib/confirmation.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
 	import { supprimerDocument } from '#lib/gestes-document.ts';
 	import { attacherApres } from '#lib/fichiers.ts';
@@ -122,6 +122,7 @@
 	function resetContratForm() {
 		contratForm = contratVierge(perimetreDefautListe());
 		editContratId = null;
+		avertirLecteursDesNotes = false;
 	}
 
 	//  Ferme les deux enveloppes — une seule est ouverte à la fois.
@@ -153,12 +154,17 @@
 	 *   synthèse d'origine. C'est la décision 03 du 11/09/2026 — le risque devient
 	 *   nul, et améliorer une synthèse bâclée reste possible. */
 	let syntheseEnCoursId: number | null = null;
+	/** La correction ouverte porte une synthèse appuyée sur un document que le conseil
+	 *  ne lit pas (`s_appuie_sur_reserve`, dit par le SERVEUR) : on avertit avant
+	 *  d'enregistrer — décision du 14/12/2026, on n'interdit pas. */
+	let avertirLecteursDesNotes = false;
 
 	async function synthetiserContrat(c: ContratEntretien) {
 		syntheseEnCoursId = c.id;
 		try {
-			const { synthese } = await prestApi.synthetiserContrat(c.id);
+			const { synthese, s_appuie_sur_reserve } = await prestApi.synthetiserContrat(c.id);
 			startEditContrat({ ...c, notes: synthese });
+			avertirLecteursDesNotes = s_appuie_sur_reserve;
 			toast('info', $t('Synthèse proposée — relisez-la avant d’enregistrer'));
 		} catch (e) {
 			//  ⚠️ Le message vient du serveur : il dit POURQUOI (clé refusée, délai
@@ -173,6 +179,7 @@
 		contratForm = contratDepuis(c, perimetreDefautListe(), c.equipement_effectif);
 		editContratId = c.id;
 		creationOuverte = false;
+		avertirLecteursDesNotes = false;
 	}
 
 	async function saveContrat() {
@@ -180,6 +187,15 @@
 			toast('error', $t('Libellé et prestataire obligatoires'));
 			return;
 		}
+		//  « Modifier » rend le formulaire tel quel : rien ne part.
+		const avertissement = {
+			titre: $t('Description lisible par le conseil syndical'),
+			message: $t(
+				'Cette synthèse s’appuie sur un document réservé à l’administration, ou le cite. La description d’un contrat est lisible par le conseil syndical.',
+			),
+			libelleAnnuler: $t('Modifier'),
+		};
+		if (avertirLecteursDesNotes && !(await confirmer(avertissement))) return;
 		submitting = true;
 		//  « autre » prend la spécialité du prestataire AU SERVEUR, qui enregistre
 		//  (`prestataires._resoudre_equipement`, #2507) : l'app iOS passe par lui aussi.

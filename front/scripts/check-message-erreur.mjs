@@ -45,6 +45,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { autotest } from './lib-autotest.mjs';
 
 const RACINE = 'src';
 
@@ -107,15 +108,7 @@ export function compterCopies(source) {
 }
 
 if (process.argv.includes('--selftest')) {
-	let ko = 0;
-	const t = (libelle, attendu, src) => {
-		const r = compterCopies(src);
-		if (r === attendu) console.log(`PASS  ${libelle} → ${r}`);
-		else {
-			console.error(`FAIL  ${libelle}  attendu=${attendu} obtenu=${r}`);
-			ko = 1;
-		}
-	};
+	const { cas: t, fin } = autotest('lint:message-erreur', compterCopies);
 	t('la copie type', 1, "toast('error', e instanceof ApiError ? e.message : 'Erreur');");
 	t(
 		'deux copies',
@@ -147,8 +140,7 @@ if (process.argv.includes('--selftest')) {
 	);
 	//  Le cas zéro : une source vide ne compte rien, et ne prétend rien.
 	t('source vide', 0, '');
-	console.log(ko ? '== ÉCHECS ==' : '== TOUS OK ==');
-	process.exit(ko);
+	fin();
 }
 
 const tous = fichiers(RACINE);

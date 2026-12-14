@@ -27,6 +27,7 @@ import { builtinModules } from 'node:module';
 import { join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { racinesVides } from './lib-source-unique.mjs';
 
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const DOSSIERS = ['scripts', 'e2e', 'src'];
@@ -157,8 +158,16 @@ function mesurer() {
 		...Object.keys(pkg.dependencies ?? {}),
 		...Object.keys(pkg.devDependencies ?? {}),
 	]);
+	//  Chaque dossier a lu quelque chose (#3449) : `src` vide, les deux autres
+	//  suffisaient au cas zéro global, et le contrôle concluait ✓.
+	const parDossier = Object.fromEntries(DOSSIERS.map((d) => [d, lister(join(RACINE, d))]));
+	const vides = racinesVides(Object.fromEntries(DOSSIERS.map((d) => [d, parDossier[d].length])));
+	if (vides.length) {
+		console.error(`✗ imports-declares : aucun fichier lu sous ${vides.join(', ')} — INCONNU.`);
+		return 1;
+	}
 	const chemins = [
-		...DOSSIERS.flatMap((d) => lister(join(RACINE, d))),
+		...DOSSIERS.flatMap((d) => parDossier[d]),
 		...readdirSync(RACINE)
 			.filter((n) => /\.config\.(ts|js|mjs)$/.test(n))
 			.map((n) => join(RACINE, n)),

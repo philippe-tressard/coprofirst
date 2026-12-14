@@ -340,8 +340,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     t "le standby rpi2 : le sien seulement" "P:[WARN] apt ILLISIBLE sur rpi2" \
       "$(constats_retenus rpi2 rpi1 non non "$lignes" | paste -sd'|' -)"
     t "rpi1 dont le pair est muet : son constat sur rpi2 en commun" \
-      "C:[FAIL] Peer rpi2 (192.168.1.223) injoignable" \
-      "$(constats_retenus rpi1 rpi2 oui oui "[FAIL] Peer rpi2 (192.168.1.223) injoignable" | paste -sd'|' -)"
+      "C:[FAIL] Peer rpi2 (192.0.2.23) injoignable" \
+      "$(constats_retenus rpi1 rpi2 oui oui "[FAIL] Peer rpi2 (192.0.2.23) injoignable" | paste -sd'|' -)"
     t "aucune ligne → rien" "" "$(constats_retenus rpi1 rpi2 oui non "")"
 
     #  #1402 — le COURRIEL suit la même répartition : réunis, les deux nœuds

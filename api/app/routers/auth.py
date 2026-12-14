@@ -333,10 +333,11 @@ def verifier_acces(
     (`lecteur_du_compte` : la session, ou le jeton d'une TV, #3182 — Caddy transmet
     l'en-tête `Authorization` de la requête d'origine), et non sur une vérification
     allégée maison. Une seconde façon de valider
-    une session serait une seconde sémantique à maintenir — et à faire diverger. Le
-    coût dominant est le trajet HTTP interne, pas la lecture en base qu'elle effectue :
-    l'économiser ne rapporterait presque rien et laisserait un compte désactivé
-    conserver l'accès jusqu'à l'expiration de son jeton (120 min).
+    une session serait une seconde sémantique à maintenir — et à faire diverger, et
+    laisserait un compte désactivé conserver l'accès jusqu'à l'expiration de son jeton
+    (120 min). Juger le fichier coûte trois requêtes — le compte, les citations de
+    toutes les tables en une, la ligne qui cite —, quel que soit le nombre de tables
+    qui joignent des fichiers (#3429, 🔒 `test_requetes_fichier_servi.py`).
 
     🔴 Sur une installation COMMUNE, toujours 404 (claude-config#604) : Caddy n'y sert
     pas les fichiers, il les relaie à l'API (`installation_commune/fichiers`), qui lit
