@@ -77,6 +77,14 @@ export function balisesOuvrantes(source, nom) {
 	return trouvees;
 }
 
+/**
+ * Un texte rendu littéral dans une expression régulière — un nom de composant, un
+ * identifiant (`$t`, `Nom$`). Tout métacaractère est échappé, la barre oblique inverse
+ * comprise : n'échapper que `$` laissait un `\\` du texte s'interpréter (CodeQL
+ * js/incomplete-sanitization, #3513). PURE.
+ */
+export const echapperMotif = (texte) => texte.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /** Le numéro de ligne d'un index, 1-based. */
 export function ligneDe(source, index) {
 	return source.slice(0, index).split(String.fromCharCode(10)).length;
@@ -168,6 +176,14 @@ if (EXECUTE && process.argv.includes('--selftest')) {
 		const obtenu = contenuDe(src, nom, trouvees[0]);
 		if (obtenu !== contenu) {
 			console.error(`  ✗ « ${src} » → contenu « ${obtenu} », attendu « ${contenu} »`);
+			ko++;
+		}
+	}
+	//  `echapperMotif` : le texte se retrouve tel quel, barre oblique inverse comprise.
+	for (const texte of ['Nom$', 'a\\b', 'a\\b\\c', 'x.y', '$t(', 'a\\$b']) {
+		const motif = new RegExp(`^${echapperMotif(texte)}$`);
+		if (!motif.test(texte) || (texte.includes('\\') && motif.test(texte.replaceAll('\\', '')))) {
+			console.error(`  ✗ echapperMotif(« ${texte} ») ne rend pas le texte littéral`);
 			ko++;
 		}
 	}

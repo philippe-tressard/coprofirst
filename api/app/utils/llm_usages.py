@@ -56,6 +56,11 @@ from app.utils.tarif_modele import CONSIGNE as CONSIGNE_TARIF
 from app.utils.tarif_modele import USAGE_TARIF_MODELE
 
 
+#: Le préfixe de TOUS les réglages de l'assistant, communs et par usage, activation
+#: comprise (`llm_actif`) : `llm.config_llm` et le journal ne lisent que lui (#3436).
+PREFIXE_REGLAGES = "llm_"
+
+
 @dataclass(frozen=True)
 class Usage:
     """Un usage de l'assistant, et ses valeurs d'origine."""
@@ -86,7 +91,7 @@ class Usage:
 
     def cle(self, champ: str) -> str:
         """La clé `ConfigSite` d'un réglage de cet usage."""
-        return f"llm_{self.code}_{champ}"
+        return f"{PREFIXE_REGLAGES}{self.code}_{champ}"
 
 
 #: Les réglages qu'un usage porte, dans l'ordre de l'écran.

@@ -81,7 +81,7 @@ async function deplier(page: Page) {
 }
 
 test.beforeEach(async ({ page }, info) => {
-	if (info.project.name === 'mobile') await page.setViewportSize({ width: 375, height: 812 });
+	if (info.project.use.isMobile) await page.setViewportSize({ width: 375, height: 812 });
 });
 
 test('rien n’est demandé avant de déplier la fiche', async ({ page }) => {

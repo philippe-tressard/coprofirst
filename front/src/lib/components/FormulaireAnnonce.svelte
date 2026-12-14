@@ -60,7 +60,8 @@
 	import { annonces as annoncesApi, type PetiteAnnonce } from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
-	import { perimetreDefautListe, nombreOuNull } from '#lib/utils.ts';
+	import { nombreOuNull } from '#lib/utils.ts';
+	import { perimetreDefautListe } from '#lib/perimetres/index.ts';
 	import type { Etat } from '#lib/entites/types.ts';
 	import { sectionPresente } from '#lib/entites/types.ts';
 	import { pliageDe, requisDe } from '#lib/pliage.ts';

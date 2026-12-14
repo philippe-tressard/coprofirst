@@ -37,12 +37,12 @@
   défilement alors que la seconde est encore là. Le compteur est le seul moyen de
   ne le rendre qu'à la dernière.
 
-  ## `fermetureAuFond` — pourquoi c'est une option et pas un défaut
+  ## Le clic sur le fond — le composant le décide, l'écran ne déclare rien
 
-  `OngletPerimetres` la refuse explicitement : *« on saisit ici un libellé et une
-  description, et un clic à côté effaçait tout sans prévenir »*. Un formulaire
-  long ne se ferme pas au clic ; une confirmation, si. C'est une décision d'écran,
-  pas une valeur par défaut à imposer.
+  Une confirmation se ferme au clic à côté ; une boîte qui contient une saisie,
+  non (`fondFermant`, plus bas). La prop `fermetureAuFond`, qui laissait l'écran
+  le refuser, a été retirée le 13/12/2026 (#3460) : plus aucun appelant ne la
+  passait depuis que la saisie est constatée sur le DOM rendu.
 
   ## L'EN-TÊTE aussi — le titre s'écrivait DEUX fois (29/08/2026)
 
@@ -106,12 +106,6 @@
 	/** Style de la boîte, pour une largeur propre à l'écran. */
 	export let styleBoite = '';
 	/**
-	 * Fermer au clic sur le FOND. À mettre à `false` sur un formulaire long :
-	 * un clic à côté effacerait une saisie sans prévenir.
-	 */
-	export let fermetureAuFond = true;
-
-	/**
 	 * Cette modale porte un formulaire d'**ÉDITION** — le geste que
 	 * `ux-patterns` §14 bis autorise en modale depuis le 30/08/2026 :
 	 *
@@ -127,7 +121,7 @@
 	 * si l'on corrige. Le contrôle ne peut pas le deviner ; celui qui écrit
 	 * l'écran, si. C'est R4 appliqué à un geste : *la divergence se déclare.*
 	 *
-	 * ⚠️ **Elle n'est PAS décorative** : elle implique `fermetureAuFond={false}`.
+	 * ⚠️ **Elle n'est PAS décorative** : le fond ne ferme pas une modale d'édition.
 	 * Une modale d'édition contient une saisie, et un clic à côté ne doit pas
 	 * l'effacer sans prévenir — c'est la décision qu'`OngletPerimetres` avait
 	 * prise seul (*« on saisit ici un libellé et une description »*), et qui
@@ -144,8 +138,8 @@
 	 *
 	 * 🔴 POURQUOI LE COMPOSANT LE DÉCIDE, ET NON L'ÉCRAN (30/08/2026, #640).
 	 *
-	 * `fermetureAuFond` et `edition` existaient tous deux pour protéger une
-	 * saisie d'un clic à côté. Les deux sont des **déclarations** — il faut y
+	 * `fermetureAuFond={false}` (retirée depuis, #3460) et `edition` existaient
+	 * tous deux pour protéger une saisie d'un clic à côté. Les deux sont des **déclarations** — il faut y
 	 * penser. Relevé sur l'écran d'administration : **trois** modales portant
 	 * respectivement 8, 3 et 2 champs de saisie, et **aucune des trois** ne
 	 * l'avait posée. Un clic à côté effaçait la saisie, sans confirmation ni
@@ -177,9 +171,8 @@
 	});
 
 	//  Le fond ne se clique ni sur une édition (déclarée), ni sur une saisie
-	//  (constatée). `fermetureAuFond={false}` reste utile pour une modale sans
-	//  champ qu'on veut néanmoins protéger d'un clic distrait.
-	$: fondFermant = fermetureAuFond && !edition && !contientSaisie;
+	//  (constatée).
+	$: fondFermant = !edition && !contientSaisie;
 
 	const dispatch = createEventDispatcher<{ fermer: void }>();
 

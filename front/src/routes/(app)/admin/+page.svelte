@@ -8,14 +8,10 @@
 		auth as authApi,
 		config as configApi,
 		instance as instanceApi,
-		type CommandeAccesEnAttente,
-		type CompteEnAttenteEnrichi,
-		type DemandeProfil,
-		type DemandeSuppressionEnAttente,
 		suppressionCompte,
 		type TextesLegauxSource,
-		type UtilisateurAdmin,
 	} from '#lib/api/index.ts';
+	import { listeChargee } from '#lib/liste-chargee.ts';
 	import { aRole, droitsOnglet, isAdmin, isOperateur, quandAuthResolue } from '#lib/stores/auth.ts';
 	import { ongletsOuverts } from '#lib/onglets-ouverts.ts';
 	import { essayer, messagePartiel, TITRE_PARAMETRAGE_ILLISIBLE } from '#lib/chargement.ts';
@@ -112,33 +108,12 @@
 		batimentsMap = Object.fromEntries(batimentsList.map((b) => [b.id, `Bât. ${b.numero}`]));
 	}
 
-	//  Comptes en attente
-	let comptes: CompteEnAttenteEnrichi[] = [];
-	let comptesLoading = true;
-	/** Non vide = on n'a PAS pu regarder. Distinct de « la liste est vide ». */
-	let erreurComptes = '';
-
-	async function loadComptes() {
-		comptesLoading = true;
-		//  🔴 `essayer` rend `[valeur, erreur]` — jamais l'un sans l'autre (#816).
-		//  Ce `try/finally` n'avait AUCUN `catch` : une session expirée ou un 500
-		//  rejetait la promesse dans le vide, `comptes` restait à `[]`, et l'écran
-		//  annonçait « Aucun compte en attente ». Pas même un toast.
-		[comptes, erreurComptes] = await essayer(adminApi.comptesEnAttenteEnrichis(), []);
-		comptesLoading = false;
-	}
-
-	//  Commandes d'acces
-	let commandes: CommandeAccesEnAttente[] = [];
-	let commandesLoading = true;
-	/** Non vide = on n'a PAS pu regarder. Distinct de « la liste est vide ». */
-	let erreurCommandes = '';
-
-	async function loadCommandes() {
-		commandesLoading = true;
-		[commandes, erreurCommandes] = await essayer(adminApi.commandesAccesEnAttente(), []);
-		commandesLoading = false;
-	}
+	//  Les files de « À traiter », et la liste des utilisateurs : chacune avec son
+	//  attente et son échec, jamais l'un sans l'autre (`#lib/liste-chargee`, #816 #1459).
+	const comptes = listeChargee(() => adminApi.comptesEnAttenteEnrichis());
+	const commandes = listeChargee(() => adminApi.commandesAccesEnAttente()); // commandes d'accès
+	const demandesProfil = listeChargee(() => adminApi.demandesProfil()); // modification de profil
+	const demandesSuppression = listeChargee(() => suppressionCompte.enAttente()); // de compte (#2699)
 
 	//  Le sous-onglet Maintenance ne charge plus rien lui-même : `TachesPlanifiees`
 	//  charge sa synthèse, déplie l'historique de la tâche qu'on ouvre et porte son
@@ -148,14 +123,10 @@
 	//  laissé deux appels d'API sans lecteur.
 
 	//  Utilisateurs & rôles
-	let utilisateurs: UtilisateurAdmin[] = [];
-	let utilisateursLoading = true;
 	let batimentsList: { id: number; numero: string }[] = [];
 
-	//  🔴 L'échec se DIT (#1459) : ce chargement était un `try/finally` sans
-	//  `catch` — un refus laissait la liste vide, sans un mot, et `lint:catch-vide`
-	//  ne pouvait pas le voir faute de `catch`.
-	let erreurUtilisateurs = '';
+	//  🔴 L'échec se DIT (#1459) : `#lib/liste-chargee`.
+	const utilisateurs = listeChargee(() => adminApi.utilisateurs());
 	//  🔴 Chargée dès que l'onglet actif en a besoin — et non au CLIC sur
 	//  l'onglet, seul déclencheur jusqu'au 30/09/2026 : arrivé par un lien ou un
 	//  rechargement sur `?onglet=utilisateurs`, l'écran restait sur « Chargement… »
@@ -163,12 +134,7 @@
 	let listeDemandee = false;
 	$: if ($isAdmin && (onglet === 'utilisateurs' || onglet === 'fonctionnement') && !listeDemandee) {
 		listeDemandee = true;
-		loadUtilisateurs();
-	}
-	async function loadUtilisateurs() {
-		utilisateursLoading = true;
-		[utilisateurs, erreurUtilisateurs] = await essayer(adminApi.utilisateurs(), []);
-		utilisateursLoading = false;
+		utilisateurs.charger();
 	}
 
 	//  🔴 La table des libellés vit dans `#lib/roles` depuis le 06/09/2026 (#801).
@@ -177,33 +143,6 @@
 	//  « Copropriétaire résident » dans le troisième ; « Conseil syndical » ici,
 	//  « Membre du Conseil Syndical » dans la notification que le serveur envoie.
 	//  Chacune était cohérente avec elle-même : aucun contrôle ne pouvait le voir.
-
-	//  Demandes de modification de profil
-	let demandesProfil: DemandeProfil[] = [];
-	let demandesProfilLoading = true;
-	/** Non vide = on n'a PAS pu regarder. Distinct de « la liste est vide ». */
-	let erreurDemandesProfil = '';
-
-	async function loadDemandesProfil() {
-		demandesProfilLoading = true;
-		//  ⚠️ Le `catch { /* ignore */ }` d'origine est la forme la plus explicite
-		//  du défaut : l'échec était écrit, lu, et jeté.
-		[demandesProfil, erreurDemandesProfil] = await essayer(adminApi.demandesProfil(), []);
-		demandesProfilLoading = false;
-	}
-
-	let demandesSuppression: DemandeSuppressionEnAttente[] = [];
-	let demandesSuppressionLoading = true; // suppressions de compte (#2699)
-	let erreurDemandesSuppression = '';
-
-	async function loadDemandesSuppression() {
-		demandesSuppressionLoading = true;
-		[demandesSuppression, erreurDemandesSuppression] = await essayer(
-			suppressionCompte.enAttente(),
-			[],
-		);
-		demandesSuppressionLoading = false;
-	}
 
 	//  Montage
 	//  Après l'authentification : l'opérateur qui n'est pas administrateur ne lit
@@ -217,10 +156,10 @@
 		//  Les quatre files arrivées : les données de l'onglet par défaut (#1846).
 		Promise.all([
 			loadBatiments(),
-			loadComptes(),
-			loadCommandes(),
-			loadDemandesProfil(),
-			loadDemandesSuppression(),
+			comptes.charger(),
+			commandes.charger(),
+			demandesProfil.charger(),
+			demandesSuppression.charger(),
 		]).then(() => marquerDonneesAffichees());
 		//  Les services, pour griser l'onglet de celui qui est coupé. Un échec ne
 		//  grise rien : l'onglet reste ouvrable, et sa ligne d'état dit le vrai.
@@ -259,7 +198,7 @@
 	// ── Paramétrage site ──────────────────────────────────────────
 	let siteConfig = { ...CONFIG_SITE_DEFAUT };
 	let siteSaving = false;
-	$: siteManagerUsers = utilisateurs.filter((u) => !!u.email && aRole(u, 'admin'));
+	$: siteManagerUsers = $utilisateurs.liste.filter((u) => !!u.email && aRole(u, 'admin'));
 	let erreurParametrage = '';
 	$: consequence = erreurParametrage
 		? $t(
@@ -352,7 +291,10 @@
 	{masques}
 	comptes={{
 		a_traiter:
-			comptes.length + commandes.length + demandesProfil.length + demandesSuppression.length,
+			$comptes.liste.length +
+			$commandes.liste.length +
+			$demandesProfil.liste.length +
+			$demandesSuppression.liste.length,
 	}}
 	eteints={ongletsEteints}
 />
@@ -360,30 +302,30 @@
 
 {#if onglet === 'a_traiter'}
 	<OngletATraiter
-		bind:comptes
-		{comptesLoading}
-		{erreurComptes}
-		bind:commandes
-		{commandesLoading}
-		{erreurCommandes}
-		bind:demandesProfil
-		{demandesProfilLoading}
-		{erreurDemandesProfil}
-		bind:demandesSuppression
-		{demandesSuppressionLoading}
-		{erreurDemandesSuppression}
+		bind:comptes={$comptes.liste}
+		comptesLoading={$comptes.chargement}
+		erreurComptes={$comptes.erreur}
+		bind:commandes={$commandes.liste}
+		commandesLoading={$commandes.chargement}
+		erreurCommandes={$commandes.erreur}
+		bind:demandesProfil={$demandesProfil.liste}
+		demandesProfilLoading={$demandesProfil.chargement}
+		erreurDemandesProfil={$demandesProfil.erreur}
+		bind:demandesSuppression={$demandesSuppression.liste}
+		demandesSuppressionLoading={$demandesSuppression.chargement}
+		erreurDemandesSuppression={$demandesSuppression.erreur}
 		{batimentsMap}
 	/>
 {:else if onglet === 'utilisateurs'}
 	<ChargementDiffere charger={() => import('#lib/components/OngletUtilisateurs.svelte')}>
 		{#snippet contenu(OngletUtilisateurs)}
 			<OngletUtilisateurs
-				bind:utilisateurs
-				chargement={utilisateursLoading}
-				erreur={erreurUtilisateurs}
+				bind:utilisateurs={$utilisateurs.liste}
+				chargement={$utilisateurs.chargement}
+				erreur={$utilisateurs.erreur}
 				{batimentsList}
 				{batimentsMap}
-				recharger={loadUtilisateurs}
+				recharger={utilisateurs.charger}
 			/>
 		{/snippet}
 	</ChargementDiffere>

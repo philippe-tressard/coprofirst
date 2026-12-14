@@ -120,6 +120,28 @@ async function ouvrir(
 
 const ongletReglement = (page: Page) => page.locator('.tabs').getByText('Règlement');
 
+/**
+ * Relève chaque corps qu'un geste envoie à `/api/reglement/<chemin>`, et rend l'état
+ * de l'administration que le serveur renverrait, `etat(corps)` par-dessus.
+ */
+async function releverEnvois<C>(
+	page: Page,
+	chemin: string,
+	etat: (corps: C) => object,
+): Promise<C[]> {
+	const envois: C[] = [];
+	await page.route(`**/api/reglement/${chemin}`, (route) => {
+		const corps = route.request().postDataJSON() as C;
+		envois.push(corps);
+		return route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify({ ...ETAT_ADMIN, ...etat(corps) }),
+		});
+	});
+	return envois;
+}
+
 test('ouvert, le copropriétaire lit le lien et ses questions — ni fichier ni geste du conseil', async ({
 	page,
 }) => {
@@ -166,16 +188,9 @@ test('l’administration modifie le texte au crayon : Annuler, puis Enregistrer'
 	page,
 }) => {
 	await ouvrir(page, { compte: ADMIN, acces: true, adresse: '/residence/reglement' });
-	const envois: unknown[] = [];
-	await page.route('**/api/reglement/provenance', (route) => {
-		const corps = route.request().postDataJSON() as { provenance: string };
-		envois.push(corps);
-		return route.fulfill({
-			status: 200,
-			contentType: 'application/json',
-			body: JSON.stringify({ ...ETAT_ADMIN, provenance: corps.provenance }),
-		});
-	});
+	const envois = await releverEnvois(page, 'provenance', (corps: { provenance: string }) => ({
+		provenance: corps.provenance,
+	}));
 	await expect(page.getByText(PROVENANCE)).toBeVisible();
 	const crayon = page.getByRole('button', { name: 'Modifier le texte du règlement' });
 	const champ = page.getByLabel('Provenance');
@@ -200,23 +215,10 @@ test('l’administration déclare les noms protégés, un par ligne : ils ne par
 	page,
 }) => {
 	await ouvrir(page, { compte: ADMIN, acces: true, adresse: '/residence/reglement' });
-	const envois: unknown[] = [];
-	await page.route('**/api/reglement/provenance', (route) =>
-		route.fulfill({
-			status: 200,
-			contentType: 'application/json',
-			body: JSON.stringify(ETAT_ADMIN),
-		}),
-	);
-	await page.route('**/api/reglement/noms-proteges', (route) => {
-		const corps = route.request().postDataJSON() as { noms: string[] };
-		envois.push(corps);
-		return route.fulfill({
-			status: 200,
-			contentType: 'application/json',
-			body: JSON.stringify({ ...ETAT_ADMIN, noms_proteges: corps.noms }),
-		});
-	});
+	await releverEnvois(page, 'provenance', () => ({}));
+	const envois = await releverEnvois(page, 'noms-proteges', (corps: { noms: string[] }) => ({
+		noms_proteges: corps.noms,
+	}));
 	const crayon = page.getByRole('button', { name: 'Modifier le texte du règlement' });
 	const champ = page.getByLabel('Noms protégés');
 	const enregistrer = page.getByRole('button', { name: 'Enregistrer', exact: true });
