@@ -68,10 +68,12 @@ from .documents import (
     CATEGORIES_ADMIN_SEUL,
     document_visible,
     franchit_la_reserve,
+    lu_par_le_conseil,
     peut_ecrire_dans,
     profil_admet,
     reserve_a_l_admin,
 )
+from .contrats import notes_du_contrat
 from .trace_droits import trace_droits, trace_lecture_par_defaut
 from .noms_proteges import (
     EXCLUSIONS_CIVILITE,
@@ -142,6 +144,7 @@ __all__ = [
     "CATEGORIES_ADMIN_SEUL",
     "document_visible",
     "franchit_la_reserve",
+    "lu_par_le_conseil",
     "peut_ecrire_dans",
     #  Une citation ne montre un nom protégé qu'à l'administrateur (14/12/2026).
     "EXCLUSIONS_CIVILITE",
@@ -151,6 +154,8 @@ __all__ = [
     "reserve_lue_par",
     "profil_admet",
     "reserve_a_l_admin",
+    #  Les notes d'un contrat : à qui lit le contrat.
+    "notes_du_contrat",
     "trace_droits",
     #  Le droit de lire un fichier servi en direct : celui de son porteur (#2154).
     "DOSSIERS_SERVIS",
