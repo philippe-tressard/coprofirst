@@ -14,8 +14,8 @@
  */
 import { get } from 'svelte/store';
 import { t as traduction } from '#lib/i18n/index.ts';
-import { PREFIXE_BATIMENT, carte, cle, type Perimetre } from './arbre';
-import { estRegroupement } from './teinte';
+import { PREFIXE_BATIMENT, carte, type Perimetre } from './arbre';
+import { cle, estRegroupement } from './teinte';
 
 /** Sépare deux éléments de même niveau : « Bât. 1 · Parking ». */
 export const SEPARATEUR_ELEMENT = ' · ';
