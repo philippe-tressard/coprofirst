@@ -233,7 +233,8 @@ export const ADMIN_3: Record<string, string> = {
 	'en cours|envoi': 'Running',
 	envoyé: 'sent',
 	"est réservée à l'opérateur de la plateforme.": 'is reserved for the platform operator.',
-	'exécution(s) en échec ces {n} derniers jours.': 'failed run(s) in the last {n} days.',
+	'{nombre} exécution(s) en échec ces {n} derniers jours.':
+		'{nombre} failed run(s) in the last {n} days.',
 	'http://whatsapp-bridge:8090': 'http://whatsapp-bridge:8090',
 	ignoré: 'skipped',
 	incertain: 'uncertain',

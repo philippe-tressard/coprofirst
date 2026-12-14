@@ -320,15 +320,18 @@
 
 					<label class="checkbox-field">
 						<input type="checkbox" bind:checked={consentement_rgpd} required />
-						{$t("J'ai lu et j'accepte la")}
-						<a
-							href="/politique-de-confidentialite"
-							target="_blank"
-							rel="noopener"
-							on:click|stopPropagation
-						>
-							{$t('politique de confidentialité')}
-						</a>*
+						<PhraseBalisee
+							phrase={$t("J'ai lu et j'accepte la {politique}")}
+							liens={{
+								politique: {
+									href: '/politique-de-confidentialite',
+									texte: $t('politique de confidentialité'),
+									target: '_blank',
+									rel: 'noopener',
+									arreterPropagation: true,
+								},
+							}}
+						/>*
 					</label>
 
 					<!--  🔴 La case « J'accepte de recevoir les notifications par e-mail »

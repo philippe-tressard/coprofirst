@@ -68,15 +68,15 @@ const SOURCE_BADGE = 'lib/components/BadgePerimetre.svelte';
 
 /**  🔹 hors du badge : des PHRASES qui nomment un périmètre, pas des badges. */
 const LOSANGE = {
+	'lib/components/ChangementsEvolution.svelte': {
+		occurrences: 1,
+		motif: 'la phrase « Périmètre précisé : 🔹 … » d’une entrée d’Historique',
+	},
 	'lib/components/FicheLecture.svelte': {
 		occurrences: 1,
 		motif:
 			'la section Périmètre de la fiche de lecture : un paragraphe à son rang ' +
 			'du cadre, qui applique la même règle du défaut par `relire()`',
-	},
-	'lib/components/RubriqueHistorique.svelte': {
-		occurrences: 1,
-		motif: 'la phrase « Périmètre précisé : 🔹 … » d’une entrée d’Historique',
 	},
 	'lib/components/UrgencesAccueil.svelte': {
 		occurrences: 1,
