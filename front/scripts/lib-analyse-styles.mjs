@@ -23,9 +23,11 @@ import { BLOC_SCRIPT, BLOC_STYLE, COMMENTAIRE_HTML, blanchirBlocs } from './lib-
 
 // ── CSS ──────────────────────────────────────────────────────────────────────
 
-/** Le contenu des blocs `<style>` d'un composant, avec le décalage de ligne. */
+/** Le contenu des blocs `<style>` d'un composant, avec le décalage de ligne. Les commentaires
+ *  HTML sont blanchis d'abord : un `<style>` qu'ils citent n'ouvre pas de bloc (#3575). */
 export function blocsStyle(source) {
-	return [...source.matchAll(BLOC_STYLE)].map((m) => ({
+	const lu = blanchirBlocs(source, [COMMENTAIRE_HTML]);
+	return [...lu.matchAll(BLOC_STYLE)].map((m) => ({
 		contenu: m[2],
 		ligneDebut: source.slice(0, m.index).split('\n').length,
 	}));
