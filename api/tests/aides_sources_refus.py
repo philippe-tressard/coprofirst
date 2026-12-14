@@ -125,6 +125,10 @@ class _Lecteur:
     def __init__(self) -> None:
         self.textes: list[tuple[str, str]] = []
         self.illisibles: list[str] = []
+        #: Les gabarits rendus, à relire valeur par valeur (`aides_valeurs_gabarits`, #3532) :
+        #: `(f-string, module, locales, première ligne de la fonction moins un)`.
+        self.gabarits: list[tuple[ast.JoinedStr, object, dict, int]] = []
+        self._decalage = 0
         self._vues: set[tuple[str, int | None]] = set()
 
     def fonction(self, fonction, rang: int | None) -> None:
@@ -135,9 +139,11 @@ class _Lecteur:
         arbre = _arbre(fonction)
         module = inspect.getmodule(fonction)
         locales = affectations(_propres(arbre))
+        decalage, self._decalage = self._decalage, inspect.getsourcelines(fonction)[1] - 1
         for noeud in _propres(arbre):
             if isinstance(noeud, ast.Return) and noeud.value is not None:
                 self.expression(noeud.value, module, locales, rang)
+        self._decalage = decalage
 
     def expression(self, expr: ast.expr, module, locales, rang: int | None) -> None:
         if rang is not None and isinstance(expr, ast.Tuple):
@@ -156,6 +162,7 @@ class _Lecteur:
                 self.textes.append(("phrase", texte))
             elif _MOT.search(re.sub(r"\{[a-z0-9_]+\}", "", texte)):
                 self.textes.append(("gabarit", texte))
+                self.gabarits.append((expr, module, locales, self._decalage))
             else:
                 self.illisibles.append(ast.unparse(expr))
             return

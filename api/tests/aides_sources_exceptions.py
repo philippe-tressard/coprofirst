@@ -78,6 +78,9 @@ SOURCES_DES_EXCEPTIONS: dict[str, str] = {
     "routers/courriels_affaires.py:str(exc)": "app.utils.courriel_a_classer.NonClassable",
     #  Le motif de `whatsapp.refus_adresse_bridge`, relu par sa variable locale.
     "routers/config.py:str(e)": "app.utils.whatsapp.AdresseBridgeRefusee",
+    #  Un geste de l'opérateur que les règles du registre refusent : l'écran des
+    #  installations, lu dans la langue de l'opérateur (#3532).
+    "routers/admin/installations.py:str(exc)": "app.registre.decisions.DecisionRefusee",
 }
 
 #: Le cas zéro, par classe : sous ce plancher, la lecture a cessé de voir ses levées. Une
@@ -87,6 +90,7 @@ PLANCHERS_DES_LEVEES: dict[str, int] = {
     "app.utils.etat_descriptif_application.EtatDescriptifRefuse": 2,
     "app.utils.courriel_a_classer.NonClassable": 3,
     "app.utils.whatsapp.AdresseBridgeRefusee": 1,
+    "app.registre.decisions.DecisionRefusee": 12,
 }
 
 

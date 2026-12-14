@@ -14,18 +14,20 @@ import pytest
 from app.utils import messages_api
 from tests.aides_messages_api import details_leves
 from tests.aides_valeurs_gabarits import (
+    ILLISIBLES_EN_PLACE,
     VALEURS_GARDEES,
     VALEURS_TRADUITES,
     Valeur,
     faute,
     textes_traduits,
     valeurs_des_gabarits,
+    valeurs_des_regles,
 )
 
 
 @pytest.fixture(scope="module")
 def valeurs() -> list[Valeur]:
-    return valeurs_des_gabarits()
+    return valeurs_des_gabarits() + valeurs_des_regles()
 
 
 def _message(gabarit: str) -> messages_api.Message:
@@ -55,6 +57,14 @@ def test_la_lecture_suit_une_regle_et_une_liste(valeurs):
     assert ("phrase", "un chiffre") in erreurs.textes
 
 
+def test_la_lecture_suit_les_gabarits_rendus_par_une_regle():
+    """Le cas zéro des règles (#3532) : « Signataires délégués — {paire}. » n'est pas levé
+    là où il s'écrit ; sa valeur est relue jusqu'aux refus de `_paire`."""
+    par_cle = {v.cle: v for v in valeurs_des_regles()}
+    paire = par_cle["utils/courriel_delegation.py:Signataires délégués — {paire}.:paire"]
+    assert ("gabarit", "« {ligne} » : un domaine signe déjà pour lui-même") in paire.textes
+
+
 def test_chaque_valeur_est_traduite_gardee_ou_donnee(valeurs):
     fautes = [
         f"{v.rel}:{v.ligne} {{{v.nom}}} = {v.expression} : {manque}"
@@ -73,6 +83,12 @@ def test_chaque_valeur_traduite_est_declaree_et_connue(cle, valeurs):
     vues = [v for v in valeurs if v.cle == cle and not v.parametre_de_porte]
     assert vues, f"{cle} : la levée n'existe plus, retirer l'entrée"
     assert vues[0].nom in _message(vues[0].gabarit).traduits, f"{cle} : à déclarer `traduits`"
+    if not callable(VALEURS_TRADUITES[cle]):
+        en_place = {i for v in vues for i in v.illisibles}
+        assert en_place == set(ILLISIBLES_EN_PLACE.get(cle, {})), (
+            f"{cle} : relue en place, la lecture ne suit pas {sorted(en_place)} — déclarer "
+            "chacun dans `ILLISIBLES_EN_PLACE`, ou en retirer ce qui ne sert plus"
+        )
     #  Chaque levée du gabarit, pas la première : deux levées peuvent puiser à deux sources.
     lus = [textes_traduits(v) for v in vues]
     illisibles = [i for _, ill in lus for i in ill]
@@ -81,6 +97,10 @@ def test_chaque_valeur_traduite_est_declaree_et_connue(cle, valeurs):
     assert textes, f"{cle} : aucun texte relu"
     inconnus = sorted({t for t in textes if messages_api.fragment(t, "en") is None})
     assert not inconnus, f"{cle} : sans anglais (`textes` du catalogue) : {inconnus}"
+
+
+def test_chaque_illisible_admis_vise_une_valeur_traduite():
+    assert set(ILLISIBLES_EN_PLACE) <= set(VALEURS_TRADUITES)
 
 
 def test_chaque_valeur_gardee_sert_encore(valeurs):

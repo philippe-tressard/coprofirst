@@ -598,7 +598,10 @@
     },
     "indisponible_en_demonstration_raison": {
       "fr": "Indisponible en démonstration. {raison}",
-      "en": "Unavailable in the demo. {raison}"
+      "en": "Unavailable in the demo. {raison}",
+      "traduits": [
+        "raison"
+      ]
     },
     "installation_inconnue": {
       "fr": "Installation inconnue",
@@ -1144,7 +1147,10 @@
     },
     "reponse_de_l_assistant_illisible_exc": {
       "fr": "Réponse de l'assistant illisible : {exc}",
-      "en": "Unreadable answer from the assistant: {exc}"
+      "en": "Unreadable answer from the assistant: {exc}",
+      "traduits": [
+        "exc"
+      ]
     },
     "reserve_a_l_admin": {
       "fr": "Réservé à l'admin",
@@ -1734,7 +1740,10 @@
     },
     "format_non_supporte_content_type_attendu_extensions": {
       "fr": "Format non supporté : {content_type}. Attendu : {extensions}.",
-      "en": "Unsupported format: {content_type}. Expected: {extensions}."
+      "en": "Unsupported format: {content_type}. Expected: {extensions}.",
+      "traduits": [
+        "content_type"
+      ]
     },
     "adresse_illisible": {
       "fr": "Adresse illisible.",
@@ -1758,7 +1767,10 @@
     },
     "signataires_delegues_paire": {
       "fr": "Signataires délégués — {paire}.",
-      "en": "Delegated signers — {paire}."
+      "en": "Delegated signers — {paire}.",
+      "traduits": [
+        "paire"
+      ]
     },
     "llm_aucun_modele_pour_usage": {
       "fr": "Aucun modèle n'est indiqué pour « {libelle} ».",
@@ -1855,9 +1867,137 @@
     "llm_plafond_jetons_trop_bas": {
       "fr": "Le plafond de jetons est trop bas pour ce modèle — augmentez « Longueur maximale de la réponse ».",
       "en": "The token ceiling is too low for this model — raise “Maximum answer length”."
+    },
+    "seul_son_auteur_peut_modifier_un_avis": {
+      "fr": "Seul son auteur peut modifier un avis",
+      "en": "Only its author can edit a review"
+    },
+    "seuls_son_auteur_et_l_administrateur_suppriment_un_avis": {
+      "fr": "Seuls son auteur et l'administrateur suppriment un avis",
+      "en": "Only its author and the administrator can delete a review"
+    },
+    "seuls_son_auteur_et_l_administration_suppriment_une_question": {
+      "fr": "Seuls son auteur et l'administration suppriment une question.",
+      "en": "Only its author and the administration can delete a question."
+    },
+    "vous_n_etes_pas_autorise_a_acceder_a_ce_sondage": {
+      "fr": "Vous n'êtes pas autorisé à accéder à ce sondage",
+      "en": "You are not allowed to access this poll"
+    },
+    "registre_motif_requis": {
+      "fr": "Un motif est requis : le journal dit pourquoi.",
+      "en": "A reason is required: the log says why."
+    },
+    "registre_reference_ne_se_decide_pas": {
+      "fr": "La référence ne se décide pas : elle reste active, canal main.",
+      "en": "The reference is not decided on: it stays active, on the main channel."
+    },
+    "registre_geste_inconnu": {
+      "fr": "Geste inconnu : {geste}",
+      "en": "Unknown action: {geste}"
+    },
+    "registre_geste_ne_s_applique_pas": {
+      "fr": "« {geste} » ne s'applique pas à une installation {value}.",
+      "en": "“{geste}” does not apply to an installation in state {value}."
+    },
+    "registre_services_non_accordes": {
+      "fr": "Service(s) que la référence n'accorde pas : {inconnus}",
+      "en": "Service(s) the reference does not grant: {inconnus}"
+    },
+    "registre_canal_main_reference_seule": {
+      "fr": "Le canal main est celui de la référence seule.",
+      "en": "The main channel belongs to the reference alone."
+    },
+    "registre_vague_inconnue": {
+      "fr": "Vague inconnue : {vague}",
+      "en": "Unknown wave: {vague}"
+    },
+    "registre_canal_urgence_vagues": {
+      "fr": "Le canal Urgence se suit en vague Urgence ou Standard.",
+      "en": "The Urgence channel is followed on the Urgence or Standard wave."
+    },
+    "registre_version_choisie_vague_fixe": {
+      "fr": "Une version choisie se suit en vague Fixe.",
+      "en": "A chosen version is followed on the “Fixe” wave."
+    },
+    "registre_version_non_publiee": {
+      "fr": "Version non publiée : {canal} — elle n'a pas son archive de déploiement.",
+      "en": "Unpublished version: {canal} — it has no deployment archive."
+    },
+    "registre_canal_urgence_ou_version": {
+      "fr": "Le canal est Urgence, ou une version X.Y.Z publiée.",
+      "en": "The channel is Urgence, or a published X.Y.Z version."
+    },
+    "registre_seule_une_installation_resiliee_se_supprime": {
+      "fr": "Seule une installation résiliée se supprime — et la référence jamais.",
+      "en": "Only a terminated installation can be deleted — and never the reference."
+    },
+    "illisible_cle_sans_denominateur": {
+      "fr": "Clé citée sans dénominateur : {inconnues}",
+      "en": "Key cited without a denominator: {inconnues}"
+    },
+    "illisible_grille_hors_dollars": {
+      "fr": "Grille en « {devise} » : seuls les dollars sont pris en charge.",
+      "en": "Price list in “{devise}”: only dollars are supported."
+    },
+    "illisible_reponse_sans_cle": {
+      "fr": "Réponse du modèle sans « {cle} ».",
+      "en": "Model response without “{cle}”."
+    },
+    "illisible_reponse_hors_format": {
+      "fr": "Réponse hors format : {error_count} écart(s).",
+      "en": "Response out of format: {error_count} discrepancy(ies)."
+    },
+    "illisible_champ_hors_bornes": {
+      "fr": "« {champ} » hors bornes : {valeur}.",
+      "en": "“{champ}” out of bounds: {valeur}."
+    },
+    "illisible_champ_pas_un_nombre": {
+      "fr": "« {champ} » n'est pas un nombre.",
+      "en": "“{champ}” is not a number."
+    },
+    "illisible_cle_pas_un_texte": {
+      "fr": "« {cle} » n'est pas un texte.",
+      "en": "“{cle}” is not a text."
+    },
+    "illisible_json_invalide": {
+      "fr": "Réponse du modèle illisible — JSON invalide.",
+      "en": "Unreadable model response — invalid JSON."
+    },
+    "illisible_reponse_sans_description": {
+      "fr": "Réponse du modèle sans description.",
+      "en": "Model response without a description."
+    },
+    "illisible_reponse_sans_objet_json": {
+      "fr": "Réponse du modèle sans objet JSON.",
+      "en": "Model response without a JSON object."
+    },
+    "illisible_reponse_sans_resume": {
+      "fr": "Réponse du modèle sans résumé d'affaire.",
+      "en": "Model response without a case summary."
+    },
+    "illisible_reponse_sans_synthese": {
+      "fr": "Réponse du modèle sans synthèse.",
+      "en": "Model response without a summary."
+    },
+    "illisible_reponse_sans_titre_ni_description": {
+      "fr": "Réponse du modèle sans titre ni description.",
+      "en": "Model response without a title or description."
+    },
+    "illisible_extraits_pas_une_liste": {
+      "fr": "« extraits » n'est pas une liste.",
+      "en": "“extraits” is not a list."
+    },
+    "l_assistant_n_a_pas_rendu_de_synthese": {
+      "fr": "L'assistant n'a pas rendu de synthèse",
+      "en": "The assistant did not return a summary"
     }
   },
   "textes": {
+    "« {ligne} » : « {valeur} » n'est pas un nom de domaine": "“{ligne}”: “{valeur}” is not a domain name",
+    "« {ligne} » : écrire « domaine de l'expéditeur = signataire »": "“{ligne}”: write “sender's domain = signer”",
+    "« {ligne} » : un domaine signe déjà pour lui-même": "“{ligne}”: a domain already signs for itself",
+    "« {ligne} » : {signataire} signe pour une foule de comptes — l'admettre laisserait n'importe lequel écrire au nom de ce domaine. Indiquer le signataire propre à l'organisme (par exemple son abonnement)": "“{ligne}”: {signataire} signs for a crowd of accounts — accepting it would let any of them write on behalf of this domain. Enter the signer specific to the organisation (for example its subscription)",
     "Accès & accueil": "Access & reception",
     "Actualité": "News item",
     "Admin": "Admin",
@@ -1878,6 +2018,8 @@
     "Archive": "Archive",
     "Archive retirée du serveur": "Archive removed from the server",
     "Association user-lot": "User-unit link",
+    "Aucun courriel ne part de la démo.": "No email leaves the demo.",
+    "Aucun courriel, message ni appel à l'IA ne part de la démo.": "No email, message or AI call leaves the demo.",
     "Avis": "Review",
     "Bail": "Lease",
     "Bailleurs": "Landlords",
@@ -1922,9 +2064,14 @@
     "Inverser : l'autre affaire absorbe": "Reverse: the other case absorbs",
     "J-{jours}": "D-{jours}",
     "Jour J": "Today",
+    "La configuration de la démo ne se modifie pas.": "The demo's settings cannot be changed.",
+    "La machine de démonstration ne s'administre pas depuis l'interface.": "The demo machine is not administered from the interface.",
+    "Les comptes publiés sont partagés entre tous les visiteurs.": "The published accounts are shared by all visitors.",
+    "Les visiteurs ne déposent pas de fichiers ; la démo apporte les siens.": "Visitors do not upload files; the demo brings its own.",
     "Locataire": "Tenant",
     "Locataires": "Tenants",
     "Lot": "Unit",
+    "On entre dans la démo par un compte publié, sans créer de compte.": "You enter the demo with a published account, without creating one.",
     "Sans bâtiment": "No block",
     "sans lot": "no unit",
     "Mac": "Mac",
@@ -1976,10 +2123,12 @@
     "Syndic": "Managing agent",
     "Tablette": "Tablet",
     "Ticket": "Case",
+    "Ticket {tid}": "Case {tid}",
     "Transcription": "Transcription",
     "Transfert": "Transfer",
     "ce transfert a déjà été annulé": "this transfer has already been cancelled",
     "ce transfert a été validé": "this transfer has been confirmed",
+    "type inconnu": "unknown type",
     "une suite a été écrite dans cette affaire depuis ce transfert": "a follow-up has been written in this case since this transfer",
     "un transfert suivant a été validé dans cette affaire": "a later transfer has been confirmed in this case",
     "un transfert suivant a été versé dans cette affaire : annulez-le d'abord": "a later transfer has been added to this case: cancel it first",

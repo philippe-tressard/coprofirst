@@ -33,7 +33,15 @@ from app.utils.types_acces import TYPES_ACCES
 from tests.aides_ast import affectations, ajouts
 from tests.aides_messages_api import PORTES, _expression_du_detail, gabarit_et_valeurs
 from tests.aides_sources import modules_app
-from tests.aides_sources_refus import Source, _Lecteur, _module, _propres, textes_des_sources
+from tests.aides_sources_refus import (
+    SOURCES_DES_MOTIFS,
+    Source,
+    _Lecteur,
+    _module,
+    _objet,
+    _propres,
+    textes_des_sources,
+)
 
 Textes = tuple[list[tuple[str, str]], list[str]]
 
@@ -47,6 +55,21 @@ def _libelles_des_roles() -> Textes:
     from app.utils.roles_libelles import LIBELLES_ROLE
 
     return [("phrase", v) for v in LIBELLES_ROLE.values()], []
+
+
+def _raisons_de_la_demo() -> Textes:
+    """La raison de chaque famille de gestes fermés en démo (`demo.GESTES_FERMES`)."""
+    from app.utils.demo import GESTES_FERMES
+
+    return [("phrase", f.raison) for f in GESTES_FERMES], []
+
+
+def _messages_de_reponse_illisible() -> Textes:
+    """Chaque message d'une `ReponseIllisible`, relu à ses levées (`levees_de`, #3532)."""
+    from tests.aides_sources_exceptions import levees_de
+
+    levees = levees_de("app.utils.description_format.ReponseIllisible")
+    return levees.textes, levees.illisibles + [f"fragment : {f}" for f in levees.fragments]
 
 
 #: Les valeurs d'un gabarit qui sont un texte du code, TRADUITES : `module:gabarit:nom` →
@@ -79,7 +102,30 @@ VALEURS_TRADUITES: dict[str, tuple[Source, ...] | Callable[[], Textes]] = {
     ),
     "routers/admin/utilisateurs.py:Il ne resterait plus aucun compte {libelle_role} : accordez "
     "d'abord ce rôle à un autre compte.:libelle_role": _libelles_des_roles,
+    "utils/question_reglement/production.py:Réponse de l'assistant illisible : {exc}:exc": (
+        _messages_de_reponse_illisible
+    ),
+    #  Le refus d'une ligne (`_paire`), rendu par la règle : relu en place (#3532).
+    "utils/courriel_delegation.py:Signataires délégués — {paire}.:paire": (),
+    #  « type inconnu » quand le poste n'annonce rien d'utile ; un type MIME passe tel quel.
+    "utils/fichiers.py:Format non supporté : {content_type}. Attendu : {extensions}.:content_type": (),
+    #  `TELEVERSEMENTS.raison`, par attribut ; l'intergiciel `GardeDemo` rend les autres
+    #  familles par le même `corps_du_refus` (#3532).
+    "utils/demo.py:Indisponible en démonstration. {raison}:raison": _raisons_de_la_demo,
 }
+
+#: Une valeur TRADUITE relue en place (entrée sans fonction de `VALEURS_TRADUITES`) : ce que
+#: la lecture n'y suit pas, déclaré une à une avec sa raison — une branche neuve non suivie
+#: fait échouer le test (#3532).
+ILLISIBLES_EN_PLACE: dict[str, dict[str, str]] = {
+    "utils/courriel_delegation.py:Signataires délégués — {paire}.:paire": {
+        "(domaine, signataire)": "la ligne admise, que `isinstance(paire, str)` écarte du refus",
+    },
+    "utils/fichiers.py:Format non supporté : {content_type}. Attendu : {extensions}.:content_type": {
+        "f'.{ext}'": "l'extension du fichier envoyé (`extension_assainie`), une donnée",
+    },
+}
+
 
 #: Les valeurs gardées telles qu'écrites, avec la raison : un texte étranger (le message
 #: d'une bibliothèque, d'un serveur distant), ou un texte français dont la traduction
@@ -105,16 +151,41 @@ VALEURS_GARDEES: dict[str, str] = {
         "écran de l'administrateur, à traduire avec lui"
     ),
     "routers/config.py:Échec de l'envoi : {erreur}:erreur": "erreur SMTP gardée au journal",
-    "utils/demo.py:Indisponible en démonstration. {raison}:raison": (
-        "`Famille.raison`, lue par attribut ; le refus des autres familles part en "
-        "`JSONResponse`, hors du gestionnaire des refus (#3523, hors lot)"
-    ),
     "utils/fusion_conciliation.py:Conciliation impossible pour {numero} : {pourquoi}:pourquoi": (
-        "`entree['pourquoi']`, servi aussi dans les options de la fusion (hors lot, #3523)"
+        "`entree['pourquoi']` : la même phrase est servie dans `OptionConciliation.pourquoi` "
+        "(l'écran de la fusion) ; elle se traduit avec ce champ, pas dans le seul refus "
+        "(#3523, #3532)"
     ),
-    "utils/question_reglement/production.py:Réponse de l'assistant illisible : {exc}:exc": (
-        "le message d'une `ReponseIllisible` : ses levées composent des listes (hors lot, #3523)"
+    "utils/services.py:Non autorisé par la référence : {raison}.:raison": (
+        "`Constat.raison` : la même phrase est servie brute à l'écran d'inscription "
+        "(`GET /admin/inscription`, `asdict(verdict)`) et « bail échu le {date} » y porte une "
+        "date écrite en français (`datetime_longue`) — elle se traduit avec cet écran, pas "
+        "dans le seul refus (#3532)"
     ),
+    "utils/whatsapp.py:Le bridge se joint par son nom sur le réseau de l'installation : "
+    "{noms}.:noms": "deux noms d'hôte, joints par « ou » : la jointure seule est française",
+    **{
+        f"utils/llm_limites.py:{gabarit}:{nom}": (
+            "un nombre écrit à la française (`montant_fr`, espace des milliers) : sa forme "
+            "anglaise attend des nombres mis en forme selon la langue (hors lot, #3532)"
+            if nom.startswith("nombre")
+            else "le libellé d'un usage de l'assistant (`USAGES[…].libelle`) : absent de "
+            "`textes`, chaque écran de l'assistant le sert en français (hors lot, #3532)"
+        )
+        for gabarit, noms in (
+            (
+                "Limite du mois atteinte pour « {libelle} » ({nombre} appels sur {nombre_2}). "
+                "À relever dans Administration › Assistant IA, ou attendre le mois prochain.",
+                ("nombre", "nombre_2", "libelle"),
+            ),
+            (
+                "Vous avez fait {nombre} appels « {libelle} » dans l'heure, la limite par "
+                "personne : réessayez dans {minutes} min.",
+                ("nombre", "libelle"),
+            ),
+        )
+        for nom in noms
+    },
 }
 
 #: Les noms qui, dans un gabarit, désignent une DONNÉE — ce que l'on a saisi, compté ou
@@ -151,6 +222,11 @@ NOMS_DE_DONNEES: dict[str, str] = {
     "adresses": "une adresse électronique",
     "dossier": "le nom d'un dossier IMAP, réglé",
     "geste": "paramètre d'une porte",
+    "cle": "le code d'un réglage, ou une clé de la réponse de l'assistant",
+    "minutes": "un nombre",
+    "plus_profond": "un nombre",
+    "sens": "le sens reçu (un code)",
+    "extensions": "les extensions admises",
 }
 
 
@@ -168,6 +244,8 @@ class Valeur:
     parametre_de_porte: bool
     #: Une constante NUMÉRIQUE du module (`MAX_PHOTOS`) : un nombre du code.
     nombre: bool = False
+    #: Ce que la lecture en place n'a pas suivi (`ILLISIBLES_EN_PLACE`, #3532).
+    illisibles: tuple[str, ...] = ()
 
     @property
     def cle(self) -> str:
@@ -190,9 +268,29 @@ def _parametres_de_porte(rel: str, fonction: ast.AST) -> set[str]:
     module = "app." + rel.removesuffix(".py").replace("/", ".")
     return {
         parametre
-        for (mod, nom), (parametre, _nature) in PORTES.items()
+        for (mod, nom, parametre) in PORTES
         if mod == module and nom == getattr(fonction, "name", None)
     }
+
+
+def _valeur(rel, ligne, gabarit, nom, expr, module, locales, attrapes=(), portes=()) -> Valeur:
+    lecteur = _Lecteur()
+    lecteur.expression(expr, module, locales, None)
+    return Valeur(
+        rel,
+        ligne,
+        gabarit,
+        nom,
+        ast.unparse(expr),
+        tuple(lecteur.textes),
+        isinstance(expr, ast.Attribute)
+        and expr.attr == "detail"
+        and isinstance(expr.value, ast.Name)
+        and expr.value.id in attrapes,
+        isinstance(expr, ast.Name) and expr.id in portes,
+        isinstance(expr, ast.Name) and isinstance(getattr(module, expr.id, None), (int, float)),
+        tuple(lecteur.illisibles),
+    )
 
 
 def valeurs_des_gabarits() -> list[Valeur]:
@@ -219,27 +317,34 @@ def valeurs_des_gabarits() -> list[Valeur]:
                 if not isinstance(detail, ast.JoinedStr):
                     continue
                 gabarit, valeurs = gabarit_et_valeurs(detail, module)
-                for nom, expr in valeurs:
-                    lecteur = _Lecteur()
-                    lecteur.expression(expr, module, locales, None)
-                    trouvees.append(
-                        Valeur(
-                            m.rel,
-                            appel.lineno,
-                            gabarit,
-                            nom,
-                            ast.unparse(expr),
-                            tuple(lecteur.textes),
-                            isinstance(expr, ast.Attribute)
-                            and expr.attr == "detail"
-                            and isinstance(expr.value, ast.Name)
-                            and expr.value.id in attrapes,
-                            isinstance(expr, ast.Name) and expr.id in portes,
-                            isinstance(expr, ast.Name)
-                            and isinstance(getattr(module, expr.id, None), (int, float)),
-                        )
-                    )
+                trouvees += [
+                    _valeur(m.rel, appel.lineno, gabarit, nom, e, module, locales, attrapes, portes)
+                    for nom, e in valeurs
+                ]
     return trouvees
+
+
+def valeurs_des_regles() -> list[Valeur]:
+    """Chaque valeur d'un gabarit que RENDENT les règles de `SOURCES_DES_MOTIFS` (#3532).
+
+    « Signataires délégués — {paire}. » n'est pas levé là où il s'écrit : la règle le rend,
+    la route le lève. Le lecteur des règles garde les gabarits rendus ; chacun est relu ici
+    comme un gabarit levé. Une règle citée par deux levées n'est relue qu'une fois."""
+    trouvees: dict[tuple[str, int, str], Valeur] = {}
+    for cle, sources in SOURCES_DES_MOTIFS.items():
+        rel = cle.split(":", 1)[0]
+        lecteur = _Lecteur()
+        for source in sources:
+            lecteur.fonction(_objet(_module(rel), source.nom), source.rang)
+        for expr, module, locales, decalage in lecteur.gabarits:
+            regle = module.__name__.removeprefix("app.").replace(".", "/") + ".py"
+            gabarit, valeurs = gabarit_et_valeurs(expr, module)
+            for nom, e in valeurs:
+                ligne = decalage + expr.lineno
+                trouvees[(regle, ligne, nom)] = _valeur(
+                    regle, ligne, gabarit, nom, e, module, locales
+                )
+    return list(trouvees.values())
 
 
 def textes_traduits(valeur: Valeur) -> Textes:
@@ -281,9 +386,11 @@ __all__ = [
     "NOMS_DE_DONNEES",
     "VALEURS_GARDEES",
     "VALEURS_TRADUITES",
+    "ILLISIBLES_EN_PLACE",
     "Valeur",
     "faute",
     "nom_de_donnee",
     "textes_traduits",
     "valeurs_des_gabarits",
+    "valeurs_des_regles",
 ]

@@ -151,7 +151,7 @@ def lire_reponse(texte: str) -> LectureIA:
     declarees = {c.libelle for c in lecture.cles}
     inconnues = sorted({k for lu in lecture.lots for k in lu.quotes} - declarees)
     if inconnues:
-        raise ReponseIllisible("Clé citée sans dénominateur : " + ", ".join(inconnues))
+        raise ReponseIllisible(f"Clé citée sans dénominateur : {', '.join(inconnues)}")
     return lecture
 
 

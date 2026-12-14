@@ -28,21 +28,44 @@ _NOM = re.compile(r"[^a-z0-9_]+")
 #: Un gabarit doit garder un mot à lui : `{motif}{motif_2}.` reconnaîtrait toute phrase.
 _MOT = re.compile(r"[A-Za-zÀ-ÿ]{3,}")
 
-#: Les fonctions qui reçoivent un texte et le lèvent dans un refus : `(module, fonction)`
-#: → `(paramètre, nature)`. `phrase` : le message entier ; `nom` : une valeur placée dans
-#: un gabarit (`{libelle} introuvable`), traduite par la table des textes.
-PORTES: dict[tuple[str, str], tuple[str, str]] = {
-    ("app.utils.recuperer", "premier_ou_404"): ("detail", "phrase"),
-    ("app.utils.recuperer", "connu_ou_404"): ("detail", "phrase"),
-    ("app.utils.recuperer", "present_ou_404"): ("detail", "phrase"),
-    ("app.auth.deps", "exiger_moderateur"): ("motif", "phrase"),
-    ("app.utils.recuperer", "ou_404"): ("libelle", "nom"),
-    ("app.utils.recuperer", "fichier_ou_404"): ("libelle", "nom"),
-    ("app.auth.appartenance", "exiger_cible_visible"): ("libelle", "nom"),
-    ("app.auth.appartenance", "exiger_objet_autorise"): ("libelle", "nom"),
-    ("app.auth.deps", "exiger_non_externe"): ("geste", "nom"),
-    ("app.routers.compteurs", "_servir_fichier_prive"): ("libelle", "nom"),
+#: Les fonctions qui reçoivent un texte et le lèvent dans un refus : `(module, fonction,
+#: paramètre)` → nature. `phrase` : le message entier ; `nom` : une valeur placée dans un
+#: gabarit (`{libelle} introuvable`), traduite par la table des textes. Une porte peut en
+#: porter deux (`exiger_objet_autorise` : le nom de l'objet, et son refus, #3532).
+PORTES: dict[tuple[str, str, str], str] = {
+    ("app.utils.recuperer", "premier_ou_404", "detail"): "phrase",
+    ("app.utils.recuperer", "connu_ou_404", "detail"): "phrase",
+    ("app.utils.recuperer", "present_ou_404", "detail"): "phrase",
+    ("app.auth.deps", "exiger_moderateur", "motif"): "phrase",
+    ("app.utils.recuperer", "ou_404", "libelle"): "nom",
+    ("app.utils.recuperer", "fichier_ou_404", "libelle"): "nom",
+    ("app.auth.appartenance", "exiger_cible_visible", "libelle"): "nom",
+    ("app.auth.appartenance", "exiger_objet_autorise", "libelle"): "nom",
+    ("app.auth.appartenance", "exiger_objet_autorise", "refus"): "phrase",
+    ("app.auth.deps", "exiger_non_externe", "geste"): "nom",
+    ("app.routers.compteurs", "_servir_fichier_prive", "libelle"): "nom",
+    #  La fabrique des routes de réponses : « Annonce », « Idée », relayés à
+    #  `exiger_cible_visible` (#3532).
+    ("app.routers.reponses_communaute", "enregistrer_routes_reponses", "libelle"): "nom",
 }
+
+
+def _rangs_des_portes() -> dict[str, list[tuple[str, str, int, str | None]]]:
+    """Par nom de fonction : `(nature, paramètre, rang, défaut textuel)` de chaque paramètre."""
+    rangs: dict[str, list[tuple[str, str, int, str | None]]] = {}
+    for (module, fonction, parametre), nature in PORTES.items():
+        rangs.setdefault(fonction, []).append(
+            (nature, parametre, *_parametre(module, fonction, parametre))
+        )
+    return rangs
+
+
+def _argument(appel: ast.Call, parametre: str, rang: int) -> ast.expr | None:
+    """L'argument passé à `parametre` : par son nom, sinon par son rang."""
+    expr = next((m.value for m in appel.keywords if m.arg == parametre), None)
+    if expr is None and len(appel.args) > rang:
+        expr = appel.args[rang]
+    return expr
 
 
 @dataclass(frozen=True)
@@ -226,34 +249,27 @@ def arguments_des_portes() -> list[Detail]:
 
     Nature `phrase` ou `nom` ; un argument qui n'est pas un littéral est `dynamique`.
     """
-    rangs = {
-        fonction: (nature, parametre, *_parametre(module, fonction, parametre))
-        for (module, fonction), (parametre, nature) in PORTES.items()
-    }
+    rangs = _rangs_des_portes()
     trouves = [
         Detail(module.replace(".", "/") + ".py", 0, nature, defaut)
-        for (module, fonction), (_, nature) in PORTES.items()
-        if (defaut := _parametre(module, fonction, PORTES[(module, fonction)][0])[1])
+        for (module, fonction, parametre), nature in PORTES.items()
+        if (defaut := _parametre(module, fonction, parametre)[1])
     ]
     for module in modules_app():
         for noeud in ast.walk(module.arbre):
             if not isinstance(noeud, ast.Call):
                 continue
             nom = getattr(noeud.func, "id", getattr(noeud.func, "attr", None))
-            if nom not in rangs:
-                continue
-            nature, parametre, rang, _ = rangs[nom]
-            expr = next((m.value for m in noeud.keywords if m.arg == parametre), None)
-            if expr is None and len(noeud.args) > rang:
-                expr = noeud.args[rang]
-            if expr is None:
-                continue
-            classe, texte = _classer(module.rel, expr)
-            if classe == "phrase":
-                classe = nature
-            elif classe == "gabarit" and nature == "nom":
-                classe, texte = "dynamique", ast.unparse(expr)
-            trouves.append(Detail(module.rel, noeud.lineno, classe, texte))
+            for nature, parametre, rang, _ in rangs.get(nom, ()):
+                expr = _argument(noeud, parametre, rang)
+                if expr is None:
+                    continue
+                classe, texte = _classer(module.rel, expr)
+                #  Un nom composé (`f"Ticket {tid}"`) reste un nom : la table des textes le
+                #  tient en gabarit, ses valeurs gardées (`messages_api.valeur_traduite`, #3532).
+                if classe == "phrase" or classe == "gabarit" and nature == "nom":
+                    classe = nature
+                trouves.append(Detail(module.rel, noeud.lineno, classe, texte))
     return trouves
 
 
@@ -266,12 +282,9 @@ def relais_des_portes() -> set[tuple[str, int]]:
     le paramètre relayé tel quel, dans le corps de la porte, vers une levée de même nature —
     `phrase` en `detail`, ou le même paramètre d'une autre porte.
     """
-    rangs = {
-        fonction: (nature, parametre, _parametre(module, fonction, parametre)[0])
-        for (module, fonction), (parametre, nature) in PORTES.items()
-    }
+    rangs = _rangs_des_portes()
     relais: set[tuple[str, int]] = set()
-    for (module, fonction), (parametre, nature) in PORTES.items():
+    for (module, fonction, parametre), nature in PORTES.items():
         rel = module.removeprefix("app.").replace(".", "/") + ".py"
         arbre = next(m.arbre for m in modules_app() if m.rel == rel)
         corps = next(
@@ -284,15 +297,14 @@ def relais_des_portes() -> set[tuple[str, int]]:
                 continue
             nom = getattr(appel.func, "id", getattr(appel.func, "attr", None))
             if nom == "HTTPException" and nature == "phrase":
-                relaye = _expression_du_detail(appel)
-            elif nom in rangs and rangs[nom][0] == nature:
-                _, sien, rang = rangs[nom]
-                relaye = next((m.value for m in appel.keywords if m.arg == sien), None)
-                if relaye is None and len(appel.args) > rang:
-                    relaye = appel.args[rang]
+                relayes = [_expression_du_detail(appel)]
             else:
-                continue
-            if isinstance(relaye, ast.Name) and relaye.id == parametre:
+                relayes = [
+                    _argument(appel, sien, rang)
+                    for sa_nature, sien, rang, _ in rangs.get(nom, ())
+                    if sa_nature == nature
+                ]
+            if any(isinstance(r, ast.Name) and r.id == parametre for r in relayes):
                 relais.add((rel, appel.lineno))
     return relais
 
