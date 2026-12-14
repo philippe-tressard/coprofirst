@@ -18,7 +18,7 @@ from pydantic import ValidationError
 
 from app.models.core import RoleUtilisateur
 from app.utils import horloge
-from app.utils.push.envoi import CORPS, TITRE, Envoi, charge_fcm
+from app.utils.push.envoi import CORPS, TITRE, Envoi, charge_apns, charge_fcm
 from app.utils.push.fcm import PORTEE, TransportFcm
 from tests.aides_http import client_http
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
@@ -75,17 +75,35 @@ def _transport(cle, reponse_envoi: httpx.Response):
     return TransportFcm(_compte(cle[0]), http), recus
 
 
-def test_la_charge_ne_porte_que_le_texte_fixe_et_l_abonnement():
+def test_la_charge_ne_porte_que_l_abonnement_sans_bloc_notification():
+    """Un message de DONNÉES (#3506) : l'app Android compose la bannière dans la langue de
+    l'appareil (`AvertissementPush`), app fermée comprise. Un bloc `notification` ferait
+    afficher par le SDK Firebase son `body` français, sans jamais lire `body_loc_key`."""
     envoi = _envoi()
     assert charge_fcm(envoi) == {
         "message": {
             "token": JETON_FCM,
-            "notification": {"title": TITRE, "body": CORPS},
             "data": {"a": envoi.abonnement},
             "android": {"collapse_key": envoi.abonnement, "priority": "normal"},
         }
     }
     assert charge_fcm(_envoi(niveau="urgent"))["message"]["android"]["priority"] == "high"
+    texte = json.dumps(charge_fcm(envoi), ensure_ascii=False)
+    assert CORPS not in texte and TITRE not in texte, "aucun texte ne part chez Google"
+
+
+@pytest.mark.parametrize("niveau", ["normal", "urgent"])
+def test_la_charge_ios_est_inchangee_par_la_bascule_android(niveau):
+    """La bascule de #3506 ne touche que Google : la charge APNs reste celle du §5, figée
+    ici clé pour clé (le relais iOS sert des apps publiées)."""
+    aps = {
+        "alert": {"title": TITRE, "body": CORPS, "loc-key": CORPS},
+        "sound": "default",
+    }
+    if niveau == "urgent":
+        aps["interruption-level"] = "time-sensitive"
+    envoi = _envoi(plateforme="apns", jeton="a" * 64, niveau=niveau)
+    assert charge_apns(envoi) == {"aps": aps, "a": envoi.abonnement}
 
 
 def test_le_jeton_se_juge_selon_sa_plateforme():

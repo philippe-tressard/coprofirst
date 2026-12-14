@@ -194,3 +194,14 @@ class ContratRead(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class SyntheseProposee(BaseModel):
+    """La synthèse ✨ d'un contrat, PROPOSÉE : rien n'est enregistré."""
+
+    #: L'encart de provenance, puis le texte du modèle (HTML).
+    synthese: str
+    #: Elle s'appuie sur au moins un document que le conseil ne lit pas, ou le nomme
+    #: (`visibility.lu_par_le_conseil`) : l'écran avertit avant d'enregistrer les notes
+    #: du contrat, que le conseil lit. Toujours faux pour une synthèse demandée par le conseil.
+    s_appuie_sur_reserve: bool = False

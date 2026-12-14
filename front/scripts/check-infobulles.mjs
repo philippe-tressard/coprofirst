@@ -45,6 +45,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { plancherAtteint } from './lib-source-unique.mjs';
 
 const RACINE = 'src';
 
@@ -137,7 +138,9 @@ const avecDataInfo = [];
 const sansNom = [];
 let icones = 0;
 
-for (const p of fichiers(RACINE)) {
+const lus = fichiers(RACINE);
+if (!plancherAtteint('lint:infobulles', lus.length, 100)) process.exit(1);
+for (const p of lus) {
 	const chemin = p.split('\\').join('/');
 	for (const { balise, ligne } of boutons(readFileSync(p, 'utf8'))) {
 		if (!estIcone(balise)) continue;

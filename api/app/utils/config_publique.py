@@ -20,11 +20,22 @@ from app.auth import operateur
 from app.inscription import regime, suspension
 from app.utils import demo, installation, sous_titre_connexion
 from app.utils.liens import adresse_du_site
-from app.utils.services import CLE_PUBLIQUE_DECOR_FETES, SERVICE_DECOR_FETES, service_actif
+from app.utils.services import (
+    CLE_PUBLIQUE_DECOR_FETES,
+    SERVICE_DECOR_FETES,
+    cle_actif,
+    service_actif,
+)
 
 
 def _drapeau(vrai: bool) -> str:
     return "1" if vrai else "0"
+
+
+#: Les réglages que `cles_calculees` lit : `GET /config` ne lit qu'eux en plus de sa liste
+#: blanche (#3436). 🔒 `test_config_site_lue_par_cles.py` compare sa réponse à celle
+#: d'une lecture de la table entière.
+CLES_LUES = frozenset({cle_actif(SERVICE_DECOR_FETES), sous_titre_connexion.CLE})
 
 
 def cles_calculees(reglages: dict[str, str]) -> dict[str, str]:

@@ -27,15 +27,17 @@ const DEPLIEE = 'une affaire dépliée, ses étapes et sa synthèse';
 /**
  *  Un écart : l'écran où il se voit, ce qu'il touche (un `contraste` ou une
  *  `surface` claire), le motif qui le reconnaît dans le relevé, et sa raison.
- *  `profil` : il ne se voit que là (au téléphone, le kanban d'accueil défile
- *  colonne par colonne et n'en replie aucune).
+ *  `auTelephone` : il ne se voit qu'au téléphone (`true`) ou qu'au bureau
+ *  (`false`) — au téléphone, le kanban d'accueil défile colonne par colonne et
+ *  n'en replie aucune. Lu sur `info.project.use.isMobile`, jamais sur le nom du
+ *  profil (#3447).
  */
 type Ecart = {
 	ecran: string;
 	genre: 'contraste' | 'surface';
 	motif: RegExp;
 	raison: string;
-	profil?: string;
+	auTelephone?: boolean;
 };
 const ECARTS: Ecart[] = [
 	{
@@ -310,13 +312,15 @@ async function releverEcran(
 	}
 }
 
-const ecartsDe = (ecarts: Ecart[], ecran: string, profil: string) =>
-	ecarts.filter((x) => x.ecran === ecran && (!x.profil || x.profil === profil));
+const ecartsDe = (ecarts: Ecart[], ecran: string, telephone: boolean) =>
+	ecarts.filter(
+		(x) => x.ecran === ecran && (x.auTelephone === undefined || x.auTelephone === telephone),
+	);
 
 test.describe('@sombre listes et cartes', () => {
 	for (const e of ECRANS)
 		test(`${e.titre} : lisible au sombre`, ({ page }, info) =>
-			releverEcran(page, e, 'sombre', ecartsDe(ECARTS, e.titre, info.project.name)));
+			releverEcran(page, e, 'sombre', ecartsDe(ECARTS, e.titre, !!info.project.use.isMobile)));
 });
 
 /*  **Et au CLAIR** (#2296) : les mêmes écrans, le même relevé. Le thème clair

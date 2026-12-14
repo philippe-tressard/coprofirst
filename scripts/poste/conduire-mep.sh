@@ -65,6 +65,8 @@ PAUSE_S=${PAUSE_S:-60}
 #  (#3290). D'ordinaire le premier run part 3 à 6 s après la création de la PR.
 SEUIL_SANS_RUN_MIN=${SEUIL_SANS_RUN_MIN:-5}
 ESSAIS_DEV=${ESSAIS_DEV:-24}; PAUSE_DEV_S=${PAUSE_DEV_S:-5}   # suppression asynchrone de dev : 2 min au plus (#2676)
+#  Réorientation asynchrone des PR de la `dev` supprimée : ne pas conclure avant 2 min (#3568).
+DELAI_REORIENTATION_S=${DELAI_REORIENTATION_S:-120}; PAUSE_PASSES_S=${PAUSE_PASSES_S:-15}; PASSES_MAX=${PASSES_MAX:-16}
 
 LOT=""; TITRE=""; CORPS=""; A_BLANC=""
 while [ $# -gt 0 ]; do
@@ -82,7 +84,8 @@ done
 dire() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 stop() { dire "STOP — $*"; exit 1; }
 g()    { timeout -k 5 60 gh "$@" </dev/null; }
-sur()  { timeout 25 ssh -o BatchMode=yes -o ConnectTimeout=8 "$1" "$2" 2>/dev/null; }
+# shellcheck source=../lib/lib-ssh-poste.sh
+. "$RACINE_DEPOT/scripts/lib/lib-ssh-poste.sh" || { echo "ERREUR : lib-ssh-poste.sh illisible — sans sur(), aucun nœud ne serait lu (#3466)" >&2; exit 2; }   # sur() : le SSH du poste, une fois
 #  Un geste qui ÉCRIT (GitHub, dépôt distant, état) passe par ici : à blanc, il se dit.
 agir() { local quoi=$1; shift
   if [ -n "$A_BLANC" ]; then dire "À BLANC — $quoi"; return 0; fi
@@ -358,10 +361,6 @@ if [ "$ETAPE" = TRAIN ]; then
     agir "PR dev → main #$PR_MAIN : titre « $TITRE_FINAL »" g pr edit "$PR_MAIN" --title "$TITRE_FINAL" --body-file "$CORPS" >/dev/null
   fi
   etat_ecrire pr_main "$PR_MAIN"
-  #  Les PR qui visent `dev` MAINTENANT : la fusion du train les recible ou les ferme.
-  SUIVIES=$(g pr list --base dev --state open --limit 100 --json number --jq '[.[].number]|map(tostring)|join(" ")')
-  etat_ecrire suivies "$SUIVIES"
-  dire "PR suivies (visent dev) : ${SUIVIES:-aucune}"
   # ── 4. Fusion du train, hors de la fenêtre de bascule ──
   if [ -n "$PR_MAIN" ]; then
     if [ -n "$A_BLANC" ]; then attendre_fusionnable "$PR_MAIN" une || true
@@ -371,6 +370,12 @@ if [ "$ETAPE" = TRAIN ]; then
     || stop "fenêtre de bascule ($FENETRE_BASCULE_DEBUT-$FENETRE_BASCULE_FIN) : relancer après $FENETRE_BASCULE_FIN, la reprise lit l'état"
   #  Le commit de `dev` qui part : c'est lui que la suppression asynchrone laisse lisible.
   [ -n "$PR_MAIN" ] && DEV_AVANT=$(g pr view "$PR_MAIN" --json headRefOid --jq .headRefOid) && etat_ecrire dev_avant "$DEV_AVANT"
+  #  Les PR qui visent `dev` À LA FUSION : celle-ci les recible ou les ferme. Relevées
+  #  juste avant elle, jamais avant l'attente des checks, qui dure un quart d'heure :
+  #  deux PR ouvertes pendant l'attente n'étaient pas suivies (#3568, v3.151.9).
+  SUIVIES=$(g pr list --base dev --state open --limit 100 --json number --jq '[.[].number]|map(tostring)|join(" ")')
+  etat_ecrire suivies "$SUIVIES"
+  dire "PR suivies (visent dev) : ${SUIVIES:-aucune}"
   [ -n "$PR_MAIN" ] && fusionner "$PR_MAIN"
 fi
 
@@ -394,12 +399,17 @@ else
   #  L'heure de fusion du train : une PR suivie fermée AVANT elle l'a été à la main (#2688).
   FUSION_LE=""; [ -n "$PR_MAIN" ] && FUSION_LE=$(g pr view "$PR_MAIN" --json mergedAt --jq '.mergedAt // ""' 2>/dev/null)
   dire "train fusionné le ${FUSION_LE:-? (heure illisible : aucune PR fermée ne sera rouverte)}"
-  #  Trois passes : GitHub recible lui aussi de façon asynchrone. Une PR qui reste hors de
-  #  `dev` à la dernière passe arrête le conducteur, nommée.
-  LAISSEES=""
-  for passe in 1 2 3; do
+  #  GitHub réoriente lui aussi de façon asynchrone : chaque passe relit les PR vers
+  #  `main` hors de `dev` et celles vers `dev` fermées depuis la fusion (un brouillon
+  #  ouvert après le relevé, #2619), et la boucle ne conclut qu'après le délai de
+  #  réorientation (`fin_des_passes`, #3568). Une PR toujours hors de `dev` à la
+  #  dernière passe arrête le conducteur, nommée.
+  LAISSEES=""; T_PASSES=$(date +%s)
+  for ((passe = 1; ; passe++)); do
     A_RAMENER=""
-    for n in $SUIVIES $(g pr list --base main --state open --json number,headRefName --jq '.[]|select(.headRefName!="dev")|.number'); do
+    FERMEES=""; [ -n "$FUSION_LE" ] && FERMEES=$(g pr list --base dev --state closed --limit 100 --json number,closedAt \
+      --jq ".[]|select(.closedAt >= \"$FUSION_LE\")|.number" 2>/dev/null)
+    for n in $SUIVIES $FERMEES $(g pr list --base main --state open --json number,headRefName --jq '.[]|select(.headRefName!="dev")|.number'); do
       read -r ST BASE <<<"$(etat_pr "$n")"
       [ "$(verdict_recible "${ST:-}" "${BASE:-}")" = OK ] && continue
       if [ "$(geste_pour "$n" "${ST:-}" "${BASE:-}")" = LAISSER ]; then
@@ -411,10 +421,13 @@ else
       fi
       A_RAMENER="$A_RAMENER $n"
     done
-    [ -z "$A_RAMENER" ] && [ "$passe" -ge 2 ] && { dire "PR suivies : toutes sur dev${LAISSEES:+ — laissées fermées :$LAISSEES}"; break; }
-    [ -n "$A_RAMENER" ] && [ "$passe" = 3 ] && stop "PR toujours hors de dev :$A_RAMENER"
+    NB_A_RAMENER=$(wc -w <<<"$A_RAMENER" | tr -d ' ')
+    case "$(fin_des_passes "$passe" "$NB_A_RAMENER" "$(( $(date +%s) - T_PASSES ))" "$DELAI_REORIENTATION_S" "$PASSES_MAX")" in
+      FINI)  dire "PR suivies : toutes sur dev${LAISSEES:+ — laissées fermées :$LAISSEES}"; break ;;
+      ECHEC) stop "PR toujours hors de dev :${A_RAMENER:- (délai de réorientation non mesuré)}" ;;
+    esac
     for n in $A_RAMENER; do ramener_pr "$n"; done
-    sleep 15
+    sleep "$PAUSE_PASSES_S"
   done
 fi
 A=$(sur "$RPI1" 'cat /opt/5hostachy/.active')

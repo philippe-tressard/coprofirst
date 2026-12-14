@@ -45,8 +45,12 @@ const blanchir = (bloc) => bloc.replace(/[^\n]/g, ' ');
  * ⚠️ Le `//` d'une URL (`https://…`) n'est PAS un commentaire. Le motif exige
  * donc que le caractère précédent ne soit pas `:` — sans quoi une ligne
  * contenant une URL serait tronquée, et ce qui la suit deviendrait invisible.
+ *
+ * Exportée pour un fichier qui n'est QUE du code (`.mjs`, `.ts`) et dont les
+ * chaînes peuvent citer du balisage : `neutraliserCommentaires` y prendrait un
+ * `'<script>…</script>'` littéral pour un bloc de composant (`lint:ci`, #3452).
  */
-function neutraliserCodeur(source) {
+export function neutraliserCodeur(source) {
 	return source
 		.replace(/\/\*[\s\S]*?\*\//g, blanchir)
 		.replace(

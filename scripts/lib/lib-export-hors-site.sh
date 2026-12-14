@@ -265,7 +265,8 @@ jours_manquants() { # $1=jours_a_couvrir $2=date_du_jour(AAAAMMJJ) puis noms sur
 DOSSIER_AFFAIRES="prive/archives-affaires"
 
 # PURE. La liste blanche du nom — la même que l'API (`conservation_archive.MOTIF_NOM`) :
-# il vient d'une machine distante et repart dans une commande.
+# il vient d'une machine distante et repart dans une commande. 🔒 api/tests/test_jumeaux_poste.py
+# juge les deux sur les mêmes noms (#3469).
 nom_archive_affaires_valide() { # $1 = nom candidat → 0 si acceptable
   [[ "${1:-}" =~ ^affaires-[a-z0-9]+(-[a-z0-9]+)*\.zip$ ]]
 }

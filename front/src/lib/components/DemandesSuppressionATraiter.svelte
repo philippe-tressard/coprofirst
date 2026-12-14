@@ -14,7 +14,7 @@
 	import { toast } from '#lib/components/Toast.svelte';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { confirmer } from '#lib/confirmation.ts';
-	import { fmtDatetimeShort as fmt } from '#lib/date.ts';
+	import { fmtDatetimeShort } from '#lib/date.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	export let demandes: DemandeSuppressionEnAttente[] = [];
@@ -56,7 +56,7 @@
 						<div class="text-muted-sm">{d.utilisateur_email ?? ''}</div>
 					</td>
 					<td class="motif-demande">{d.motif ?? '—'}</td>
-					<td class="text-muted-md">{fmt(d.cree_le)}</td>
+					<td class="text-muted-md">{fmtDatetimeShort(d.cree_le)}</td>
 					<td>
 						<button type="button" class="btn btn-sm btn-danger" on:click={() => traiter(d)}>
 							{$t('Supprimer le compte')}

@@ -45,7 +45,9 @@ runs_a_relancer() {
 
 if [ "${1:-}" = "--selftest" ]; then
   st=0
-  t() { [ "$2" = "$3" ] && echo "PASS  $1" || { echo "FAIL  $1  attendu=[$3] obtenu=[$2]"; st=1; }; }
+  # shellcheck source=../lib/lib-autotest.sh
+  . "$(dirname "${BASH_SOURCE[0]}")/../lib/lib-autotest.sh"
+  t() { autotest_egal "$1" "$3" "$2" || st=1; }   # ses appels : obtenu, attendu (#3468)
   L="https://github.com/o/d/actions/runs"
   t "rien d'annulé : rien" "$(printf 'pass\tA\t%s/1/job/9\nfail\tB\t%s/1/job/8\n' "$L" "$L" | runs_a_relancer)" ""
   t "un annulé : relancer, nommé" \

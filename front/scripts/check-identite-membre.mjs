@@ -31,6 +31,7 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
+import { autotest } from './lib-autotest.mjs';
 
 const RACINE = 'src';
 /** Le composant qui a le droit — et le devoir — de saisir une identité. */
@@ -69,15 +70,7 @@ export function verdictIdentite(source) {
 }
 
 if (process.argv.includes('--selftest')) {
-	let ko = 0;
-	const t = (libelle, attendu, src) => {
-		const r = verdictIdentite(src);
-		if (r === attendu) console.log(`PASS  ${libelle} → ${r}`);
-		else {
-			console.error(`FAIL  ${libelle}  attendu=${attendu} obtenu=${r}`);
-			ko = 1;
-		}
-	};
+	const { cas: t, fin } = autotest('lint:identite', verdictIdentite);
 	t('fiche conforme', 'ok', "import CarteMembre from './x';\n<label>Civilité</label>");
 	//  L'import avec le type de base, la forme réelle de l'appelant.
 	t(
@@ -101,8 +94,7 @@ if (process.argv.includes('--selftest')) {
 	t('le mot dans un autre mot', 'hors-sujet', '<p>une incivilité signalée</p>');
 	//  Le cas zéro : une source vide ne rend pas « ok », elle rend « hors-sujet ».
 	t('source vide', 'hors-sujet', '');
-	console.log(ko ? '== ÉCHECS ==' : '== TOUS OK ==');
-	process.exit(ko);
+	fin();
 }
 
 const tous = fichiers(RACINE);

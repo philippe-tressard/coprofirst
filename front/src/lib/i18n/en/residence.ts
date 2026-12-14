@@ -164,6 +164,11 @@ export const RESIDENCE: Record<string, string> = {
 		'the scan of the rules and their amendments',
 	"Complète « d'après … » sous chaque réponse de l'assistant.":
 		"Completes ‘based on …’ under each of the assistant's answers.",
+	'Noms protégés': 'Protected names',
+	'Un nom par ligne': 'One name per line',
+	"Une citation ne montre ces noms, ni le nom qui suit « Maître », qu'à l'administration : les autres lecteurs lisent « [nom masqué] ».":
+		'A quotation shows these names, and the name following ‘Maître’, to the administration only: other readers see ‘[name withheld]’.',
+	'seul le nom qui suit « Maître » est masqué.': 'only the name following ‘Maître’ is withheld.',
 	'ce fichier du règlement': 'this file of the rules',
 	"L'assistant lit tous les fichiers Markdown joints, mis bout à bout dans l'ordre d'ajout. Un fichier part dès qu'on le choisit, et se retire d'une croix.":
 		'The assistant reads all attached Markdown files, joined end to end in the order they were added. A file is sent as soon as it is chosen, and is removed with a cross.',

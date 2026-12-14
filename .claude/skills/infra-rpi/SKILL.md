@@ -22,7 +22,7 @@ La conduite à tenir est ci-dessous.
 > maintenance sur tous les nœuds, hygiène).
 
 ## Serveurs
-- **RPi 1** `192.168.1.222` (PhT-RB5) · **RPi 2** `192.168.1.223` (PhT-RB5i2) — dans un script, la table hôte ⇄ rôle ⇄ adresse est `scripts/lib/lib-role.sh` (`noeud_ssh`, `role_of`, `role_ip`, `role_peer`), jamais recopiée — elle l'était dans sept scripts
+- **RPi 1** `192.168.1.222` (PhT-RB5) · **RPi 2** `192.168.1.223` (PhT-RB5i2) — dans un script, la table hôte ⇄ rôle ⇄ adresse est `scripts/lib/lib-role.sh` (`noeud_ssh`, `role_of`, `role_ip`, `role_peer`), jamais recopiée — elle l'était dans sept scripts ; le SSH du poste vers un nœud est `sur()` (`scripts/lib/lib-ssh-poste.sh`), le SSH entre les nœuds `ssh_noeud_cmd` (`lib-ssh-noeuds.sh`) — 🔒 `scripts-ci-ssh-noeuds.sh` refuse une copie de l'un ou de la table (#3466, #3467)
 - RPi actif : `cat /opt/5hostachy/.active` — ⚠️ ce fichier peut disparaître, le recréer si absent
 - Conteneurs **applicatifs** uniquement sur le RPi actif ; le standby porte toujours `hostachy_postgres`, sa réplique (`docker ps` la montre : ce n'est pas un split-brain)
 - En cas de split-brain (conteneurs **applicatifs** sur les 2) : arrêter l'application du nœud qui ne doit pas servir par `docker compose stop $SERVICES_APPLICATIFS` (`lib-applicatifs.sh`) — jamais un `stop` sans liste, qui arrêterait sa réplique — puis recréer `.active`

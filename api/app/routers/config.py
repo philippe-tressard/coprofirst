@@ -11,7 +11,7 @@ from app.utils import horloge
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, EmailStr
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.auth.deps import require_admin
 from app.utils.services import (
@@ -25,8 +25,8 @@ from app.database import get_session
 from app.models.core import ConfigSite, Utilisateur
 from app.utils.destinataires import peut_gerer_le_site
 from app.utils import demo, pied_de_page, reglages, whatsapp
-from app.utils.config_publique import cles_calculees
-from app.utils.config_site import config_site
+from app.utils.config_publique import CLES_LUES, cles_calculees
+from app.utils.config_site import config_site, lire_cles
 from app.utils import courriel_delegation
 from app.utils.conservation_politique import apres_ecriture
 from app.utils.liens import adresse_du_site, nom_site
@@ -132,10 +132,10 @@ def get_config(session: Session = Depends(get_session)):
     (`/config/legal`), la configuration complète est réservée à l'admin
     (`/config/admin`).
     """
-    rows = session.exec(select(ConfigSite)).all()
-    publiques = {r.cle: r.valeur for r in rows if _est_public(r.cle)}
+    #  Lues en SQL : la liste blanche, et ce que lisent les clés calculées (#3436).
+    lues = lire_cles(session, _PUBLIC_KEYS | CLES_LUES, prefixes=_PUBLIC_PREFIXES)
     #  Et les clés CALCULÉES — décor, adresse, démo, opérateur (`utils/config_publique`).
-    return publiques | cles_calculees({r.cle: r.valeur for r in rows})
+    return {c: v for c, v in lues.items() if _est_public(c)} | cles_calculees(lues)
 
 
 @router.get("/admin", response_model=Dict[str, str])
@@ -144,8 +144,8 @@ def get_config_admin(
     session: Session = Depends(get_session),
 ):
     """Retourne toutes les clés de configuration, y compris les clés privées (admin uniquement)."""
-    rows = session.exec(select(ConfigSite)).all()
-    lues = {r.cle: _valeur_pour_admin(r.cle, r.valeur) for r in rows if r.cle not in _LEGAL_KEYS}
+    rows = session.exec(select(ConfigSite).where(col(ConfigSite.cle).notin_(_LEGAL_KEYS))).all()
+    lues = {r.cle: _valeur_pour_admin(r.cle, r.valeur) for r in rows}
     return lues | {"site_url": adresse_du_site()}  # dérivée (#2058)
 
 
@@ -293,8 +293,7 @@ def whatsapp_test(
     from app.models.core import WhatsAppLog
     from app.utils.whatsapp_scheduler import _prune_logs
 
-    rows = session.exec(select(ConfigSite)).all()
-    config = {r.cle: r.valeur for r in rows}
+    config = whatsapp.config_whatsapp(session)
 
     text = (payload.message or "").strip()
     if not text:
@@ -333,8 +332,7 @@ def whatsapp_status(
     """Retourne l'état de la connexion WhatsApp (admin uniquement)."""
     from app.utils.whatsapp import get_whatsapp_status
 
-    rows = session.exec(select(ConfigSite)).all()
-    config = {r.cle: r.valeur for r in rows}
+    config = whatsapp.config_whatsapp(session)
 
     try:
         return get_whatsapp_status(config)

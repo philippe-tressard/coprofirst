@@ -38,8 +38,9 @@
  * verts · Cheminements · Locaux techniques). En écrire une seconde ici était la
  * duplication, et les deux ont divergé sur le seul cas qui comptait.
  *
- * Le prédicat vit donc **ici**, dans le module pur, et `arbre.ts` l'importe :
- * une seule notion de « tête », éprouvable sans navigateur.
+ * Le prédicat vit donc **ici**, dans le module pur — `estRegroupement` et la
+ * rangée elle-même, `perimetresNiveau1` —, et `arbre.ts`, `libelles.ts` et les
+ * écrans l'importent : une seule notion de « tête », éprouvable sans navigateur.
  *
  * ## Pourquoi un module à part, sans aucun import `#lib`
  *
@@ -133,10 +134,11 @@ const premierSegment = (code: string) => (code ?? '').split('/')[0] || code;
  * la première rangée et laisse les locaux techniques dans la leur. Deux formes
  * d'arbre, un seul niveau visible.
  *
- * ⚠️ Même définition que `perimetresNiveau1` (`#lib/perimetres/arbre`), qui
- * l'importe d'ici : ce qui fait une pastille de tête à la SAISIE est exactement
- * ce qui donne sa couleur à la LECTURE. Les deux ont divergé tant qu'elles
- * étaient écrites deux fois, et l'écran l'a montré.
+ * ⚠️ `perimetresNiveau1` (ci-dessous) et le libellé d'un nœud (`libelles.ts`, qui ne
+ * préfixe pas un regroupement) l'appellent : ce qui fait une pastille de tête à la
+ * SAISIE est exactement ce qui donne sa couleur à la LECTURE, et ce qui ne se préfixe
+ * pas à l'affichage. Les écritures ont divergé tant qu'elles étaient plusieurs, et
+ * l'écran l'a montré ; `lint:teinte` refuse une seconde copie (#3458).
  */
 export function estRegroupement(n: NoeudTeinte | undefined): boolean {
 	return !!n && n.parent === null && !n.selectionnable;
@@ -181,24 +183,43 @@ export function codeDeTeinte(
 }
 
 /**
- * Les codes de **premier niveau** d'une liste de nœuds, dans son ordre — la
- * rangée de têtes.
+ * Les périmètres de PREMIER NIVEAU — ceux qui font une rangée de pastilles, et dont
+ * le RANG donne la couleur (`rangPremierNiveau`).
  *
- * 🔴 Un nœud de tête est une **racine sélectionnable**, ou l'**enfant d'un
- * regroupement racine**. Ce n'est pas une profondeur : voir `estRegroupement`.
+ * Un nœud de premier niveau est soit une **racine sélectionnable**, soit
+ * l'**enfant d'un regroupement racine** : « Bâtiments » n'est pas une cible, on
+ * choisit un bâtiment. Cela remonte les bâtiments dans la première rangée, là où
+ * on les cherche, *sans inventer de niveau dans les données*. Ce n'est pas une
+ * profondeur : voir `estRegroupement`.
+ *
+ * 🔴 **Une seule écriture**, et c'est celle que l'écran sert : le sélecteur
+ * (`PerimetrePicker`), le filtre (`FiltrePerimetre`) et la teinte
+ * (`codesPremierNiveau`, `#lib/perimetres/arbre`) l'appellent, et `lint:teinte` aussi.
+ * Le prédicat a vécu dans `PerimetrePicker.svelte` jusqu'au 10/09/2026, puis dans
+ * `arbre.ts` ; une seconde écriture, `premierNiveauDe`, n'était appelée que par
+ * l'autotest de la teinte — qui éprouvait donc une fonction que la production
+ * n'appelait pas (#3458). Elle vit ici parce que ce module se lit sans navigateur.
  *
  * ⚠️ Un regroupement n'en fait jamais partie, même si rien ne vit dessous : il
- * n'est pas une cible, donc pas un endroit, donc pas une couleur.
+ * n'est pas une cible, donc pas un endroit, donc pas une couleur. Un nœud inactif
+ * non plus, ni le parent d'un nœud qu'on ne retrouve pas parmi les actifs.
+ *
+ * @param exclure — le code à ne pas rendre. Le sélecteur écarte le périmètre
+ *   PAR DÉFAUT (il est déjà la valeur initiale) ; un filtre l'écarte aussi, mais
+ *   le remplace par sa propre pastille « tout ». Deux usages, une règle.
  */
-export function premierNiveauDe(
-	codes: readonly string[],
-	lire: (code: string) => NoeudTeinte | undefined,
-): string[] {
-	return codes.filter((c) => {
-		const n = lire(c);
-		if (!n || !n.selectionnable) return false;
-		return n.parent === null || estRegroupement(lire(n.parent));
-	});
+export function perimetresNiveau1<N extends NoeudTeinte & { actif: boolean }>(
+	liste: readonly N[],
+	exclure?: string | null,
+): N[] {
+	const actifs = liste.filter((n) => n.actif);
+	const parCode = new Map(actifs.map((n) => [cle(n.code), n]));
+	return actifs.filter(
+		(n) =>
+			n.selectionnable &&
+			n.code !== exclure &&
+			(n.parent === null || estRegroupement(parCode.get(cle(n.parent)))),
+	);
 }
 
 /**

@@ -72,7 +72,7 @@ class OptionSondage(SQLModel, table=True):
 class VoteSondage(SQLModel, table=True):
     __tablename__ = "vote_sondage"
     id: Optional[int] = Field(default=None, primary_key=True)
-    sondage_id: int = Field(foreign_key="sondage.id")
+    sondage_id: int = Field(foreign_key="sondage.id", index=True)
     option_id: int = Field(foreign_key="option_sondage.id")
     user_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id")
     cree_le: NaiveDatetime = Field(default_factory=horloge.maintenant)
@@ -226,7 +226,7 @@ class Idee(AssisteIAMixin, table=True):
 class VoteIdee(SQLModel, table=True):
     __tablename__ = "vote_idee"
     id: Optional[int] = Field(default=None, primary_key=True)
-    idee_id: int = Field(foreign_key="idee.id")
+    idee_id: int = Field(foreign_key="idee.id", index=True)
     user_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id")
     cree_le: NaiveDatetime = Field(default_factory=horloge.maintenant)
 

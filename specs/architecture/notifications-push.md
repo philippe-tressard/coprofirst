@@ -149,8 +149,15 @@ Concentration (§10, décision 2). Tous les autres partent au niveau normal.
 - Le texte est **fixé par le relais**, en français ; il n'est pas un réglage d'une
   installation (N4). L'app le traduit dans la langue de l'appareil par une **clé** de son
   catalogue (#3320) : `loc-key` chez Apple — la phrase française elle-même, qu'une app
-  qui ne la connaît pas affiche telle quelle. Chez Google, la bannière reste française :
-  le SDK Firebase affiche `body` dès qu'il n'est pas vide, sans lire `body_loc_key`.
+  qui ne la connaît pas affiche telle quelle. Chez Google, **aucun texte ne part** (#3506) :
+  un message de données (`data: {a}`, `collapse_key`, priorité), sans bloc `notification` —
+  le SDK Firebase en afficherait le `body` français sans lire `body_loc_key`. L'app Android
+  compose la bannière elle-même, app fermée comprise, avec la phrase de `CORPS` traduite par
+  ses ressources. La priorité reste `high` pour un avis urgent seulement : un message de
+  données en priorité normale peut attendre une fenêtre du mode Doze, comme une notification
+  normale le pouvait déjà ; un avis ordinaire n'a pas à réveiller le téléphone. La bascule
+  a précédé l'allumage du relais Android : aucune version publiée ne recevait de push, donc
+  aucune version minimale n'a été relevée.
 - **Aucune pastille** (`badge`) : aucun nombre ne part chez Apple ; l'application
   calcule ses non-lues à l'ouverture (§10, décision 3).
 
@@ -312,7 +319,7 @@ Philippe a accepté le 16/11/2026 le SDK Firebase Messaging dans l'app Android. 
 principe, même charge vide : le relais transmet un appareil `fcm` à **FCM HTTP v1**
 (`utils/push/fcm.TransportFcm`), au nom du **compte de service** du projet Firebase de
 CoproFirst, détenu par la **référence seule**, comme la clé `.p8` (N1). La charge
-(`envoi.charge_fcm`) : le texte fixe de §5, `data.a` = l'abonnement,
+(`envoi.charge_fcm`) : aucun texte (un message de données, §5, #3506), `data.a` = l'abonnement,
 `android.collapse_key` = l'abonnement, `android.priority` = `high` pour un avis urgent
 seulement. `UNREGISTERED` ou `INVALID_ARGUMENT` → `jeton_perime`. Une montre Wear OS
 reprend l'avis du téléphone ; elle ne reçoit rien de plus. La politique de
