@@ -251,9 +251,16 @@
 		input.value = '';
 		if (!choisis.length || complet) return;
 		//  `slice` borne à ce qui reste sous `max`, dans les deux modes.
-		const retenus = choisis.slice(0, max - nombre);
+		//  Le libellé renomme le fichier AVANT qu'il soit retenu ou envoyé : en mode
+		//  différé, le parent téléverse plus tard le `File` qu'on lui a remis, et le
+		//  nom qu'il porte est le seul qui lui parvienne (#3509 — renommé à l'envoi
+		//  seulement, le libellé saisi se perdait).
+		const retenus = choisis
+			.slice(0, max - nombre)
+			.map((f) => (avecLibelle ? renommerFichier(f, libelleFichier) : f));
 		if (differe) {
 			fichiers = [...fichiers, ...retenus];
+			libelleFichier = '';
 			return;
 		}
 		envoi = true;
@@ -262,8 +269,7 @@
 			// fichier, et un RPi qui reçoit cinq images de 4 Mo en même temps sature
 			// sa mémoire.
 			for (const file of retenus) {
-				const envoye = avecLibelle ? renommerFichier(file, libelleFichier) : file;
-				urls = [...urls, upload ? await upload(envoye) : (await fichiersApi.upload(envoye)).url];
+				urls = [...urls, upload ? await upload(file) : (await fichiersApi.upload(file)).url];
 			}
 			//  Le libellé a servi : le vider évite qu'il s'applique en silence au
 			//  fichier suivant, qui n'a aucune raison de porter le même nom.
