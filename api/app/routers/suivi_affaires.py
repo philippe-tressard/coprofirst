@@ -39,6 +39,7 @@ from app.utils.liens import nom_site
 from app.utils.llm import ErreurLLM
 from app.utils.logo import logo_televerse_png
 from app.utils.suivi_affaires import resumes as assistant
+from app.utils.suivi_affaires.libelles import affaire_dans_la_langue, barres_dans_la_langue
 from app.utils.suivi_affaires.pdf import generer_pdf
 from app.utils.suivi_affaires.releve import MODE_AFFAIRES, MODE_ENTRETIEN, releve
 from app.utils.points_conseil import point_courant, releve_du_point
@@ -165,19 +166,27 @@ def lire_suivi(
     mode = _mode(mode)
     courant = point_courant(session, mode) if point else None
     r = releve_du_point(session, courant, user) if courant else releve(session, user, mode)
+    #  Le relevé est en français (l'assistant et le compte rendu du conseil le lisent) :
+    #  ses libellés se disent dans la langue du lecteur AU RENDU, par la règle du PDF
+    #  (`suivi_affaires/libelles`, #3495).
+    langue = langue_de_la_requete(request)
     #  Lu sur le relevé (jour, total, anciennes, mode, délai) ; ne se nomme que
     #  ce qui se calcule ici (`lire_objet`, #1563).
     return lire_objet(
         SuiviAffairesRead,
         r,
-        par_categorie=[BarreRead.model_validate(c) for c in r.par_categorie],
-        par_batiment=[BarreRead.model_validate(c) for c in r.par_batiment],
+        par_categorie=[
+            BarreRead.model_validate(c) for c in barres_dans_la_langue(r.par_categorie, langue)
+        ],
+        par_batiment=[
+            BarreRead.model_validate(c) for c in barres_dans_la_langue(r.par_batiment, langue)
+        ],
         affaires=[
             lire_objet(
                 AffaireOuverteRead,
-                a,
+                affaire_dans_la_langue(a, langue),
                 etat_par_defaut=etat_par_defaut(a.statut),
-                lecture=lecture_du_ticket(a, langue=langue_de_la_requete(request)),
+                lecture=lecture_du_ticket(a, langue=langue),
             )
             for a in r.affaires
         ],
