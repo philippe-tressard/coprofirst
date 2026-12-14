@@ -72,6 +72,7 @@ from .documents import (
     profil_admet,
     reserve_a_l_admin,
 )
+from .contrats import notes_du_contrat
 from .trace_droits import trace_droits, trace_lecture_par_defaut
 from .fichiers import (
     DOSSIERS_SERVIS,
@@ -138,6 +139,8 @@ __all__ = [
     "peut_ecrire_dans",
     "profil_admet",
     "reserve_a_l_admin",
+    #  Les notes d'un contrat : à qui lit le contrat.
+    "notes_du_contrat",
     "trace_droits",
     #  Le droit de lire un fichier servi en direct : celui de son porteur (#2154).
     "DOSSIERS_SERVIS",
