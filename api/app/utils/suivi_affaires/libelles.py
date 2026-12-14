@@ -8,8 +8,10 @@ règle vivait dans le module du PDF, et l'écran servait le français.
 
 Ce qui se traduit : la catégorie et l'état d'une affaire, et dans les répartitions une
 catégorie ou « Plusieurs bâtiments », reconnus à leur CLÉ — par la table `textes` du
-catalogue (`messages_api.texte`). Un nom de bâtiment ou le libellé de la racine, que la
-copropriété a écrits, passent tels quels, même s'ils ressemblent à un texte du catalogue.
+catalogue (`messages_api.texte`). Un libellé de bâtiment ou de la racine n'est JAMAIS
+reconnu par son texte, même s'il ressemble à un texte du catalogue : il se nomme dans la
+langue en amont (`releve_dans_la_langue`, #3518) — calculé (« Bât. 1 » → « Block 1 ») ou
+repli du code, et tel qu'écrit quand c'est l'arbre que l'administration rédige.
 """
 
 from __future__ import annotations
@@ -18,8 +20,17 @@ from dataclasses import replace
 
 from app.utils.categories_ticket import LIBELLES_CATEGORIE
 from app.utils.messages_api import texte
-from app.utils.suivi_affaires.releve import AffaireOuverte
+from sqlmodel import Session
+
+from app.utils.suivi_affaires.releve import AffaireOuverte, Releve, libelles_batiments
 from app.utils.suivi_affaires.repartition import CLE_PLUSIEURS, Barre
+
+
+def releve_dans_la_langue(session: Session, r: Releve, langue: str) -> Releve:
+    """Le relevé, ses bâtiments et sa racine nommés dans la langue (`libelles_batiments`) :
+    les deux répartitions, calculées sur eux, les citent ainsi à l'écran comme au PDF.
+    Le reste du relevé n'y change pas."""
+    return replace(r, batiments=libelles_batiments(session, langue))
 
 
 def libelle_dans_la_langue(cle: str, libelle: str, langue: str) -> str:

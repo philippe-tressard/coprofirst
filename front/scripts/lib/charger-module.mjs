@@ -39,10 +39,34 @@ export async function chargerModule(source, echouer) {
 	if (!existsSync(source)) {
 		echouer(`Cas zéro : ${source} est introuvable — contrôle inopérant.`);
 	}
+	return executer({ entryPoints: [source] }, source, echouer);
+}
+
+/**
+ * Plusieurs modules dans UN même chargement — `{ nom: chemin }` → `{ nom: module }`.
+ *
+ * Deux `chargerModule` font deux copies de tout ce qu'ils importent : un magasin
+ * partagé (la langue de `#lib/i18n`) y existe deux fois, et le changer dans l'une ne
+ * change rien à l'autre. Ici, un seul bundle : `lint:libelle-perimetre` active
+ * l'anglais et lit le repli de `perimetreLabelUn` dans la même instance (#3528).
+ */
+export async function chargerEnsemble(sources, echouer) {
+	const lignes = [];
+	for (const [nom, chemin] of Object.entries(sources)) {
+		if (!existsSync(chemin)) {
+			echouer(`Cas zéro : ${chemin} est introuvable — contrôle inopérant.`);
+		}
+		lignes.push(`export * as ${nom} from ${JSON.stringify(chemin)};`);
+	}
+	const stdin = { contents: lignes.join('\n'), resolveDir: process.cwd(), loader: 'js' };
+	return executer({ stdin }, Object.values(sources).join(', '), echouer);
+}
+
+async function executer(entree, quoi, echouer) {
 	const esbuild = await import('esbuild');
 	try {
 		const { outputFiles } = await esbuild.build({
-			entryPoints: [source],
+			...entree,
 			bundle: true,
 			write: false,
 			format: 'esm',
@@ -56,6 +80,6 @@ export async function chargerModule(source, echouer) {
 		const code = outputFiles[0].text;
 		return await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
 	} catch (e) {
-		echouer(`Cas zéro : ${source} ne se charge pas (${e.message}).`);
+		echouer(`Cas zéro : ${quoi} ne se charge pas (${e.message}).`);
 	}
 }

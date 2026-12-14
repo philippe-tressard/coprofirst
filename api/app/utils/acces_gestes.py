@@ -22,6 +22,7 @@ from app.models.copropriete import Lot
 from app.models.core import TicketEvolution, Utilisateur
 from app.utils.acces_choix import acces_par_defaut
 from app.utils.acces_perimetre import acces_deduit
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.perimetres import parse_json_perimetres, perimetre_label
 from app.utils.types_acces import TypeAcces
 from app.utils.cloche import sonner_systeme
@@ -91,7 +92,8 @@ def _tracer_sur_ticket(
     if ticket is None:
         return
     perimetre = parse_json_perimetres(objet.perimetre_cible)
-    portee = perimetre_label(perimetre) if perimetre else "non précisé"
+    #  En français, comme « non précisé » et la phrase qui le porte (#3528).
+    portee = perimetre_label(perimetre, LANGUE_PAR_DEFAUT) if perimetre else "non précisé"
     session.add(
         TicketEvolution(
             ticket_id=ticket.id,
@@ -118,7 +120,8 @@ def _prevenir_porteur(session: Session, porteur: Utilisateur, type_acces: TypeAc
     notification.
     """
     perimetre = parse_json_perimetres(objet.perimetre_cible)
-    portee = perimetre_label(perimetre) if perimetre else "non précisé"
+    #  En français, comme « non précisé » et la phrase qui le porte (#3528).
+    portee = perimetre_label(perimetre, LANGUE_PAR_DEFAUT) if perimetre else "non précisé"
     sonner_systeme(
         session,
         "sa_demande",

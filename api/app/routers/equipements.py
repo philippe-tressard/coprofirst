@@ -32,6 +32,7 @@ from app.utils.equipements import (
     usages,
 )
 from app.utils.lecture import lire_objet
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.perimetres.servi import libelle_complet
 from app.utils.recuperer import ou_404
 from app.utils.slug import en_slug
@@ -62,7 +63,9 @@ class EquipementRead(BaseModel):
     @property
     def perimetres_libelle(self) -> str:
         """Où l'équipement se trouve, nommé — vide sans lieu lié (#2633)."""
-        return libelle_complet(self.perimetres)
+        #  Français pour tout lecteur : ce schéma ne porte pas `schemas_libelles_langue` ;
+        #  seul le repli d'un nœud supprimé en dépendrait (#3528).
+        return libelle_complet(self.perimetres, LANGUE_PAR_DEFAUT)
 
     class Config:
         from_attributes = True

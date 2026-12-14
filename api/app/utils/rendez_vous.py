@@ -59,6 +59,7 @@ from app.utils import horloge
 from app.utils.annonce_hall import texte_brut
 from app.utils.etat_affaire import affaire_close
 from app.utils.liens import adresse_du_site, lien_ticket
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.perimetres import parse_json_perimetres, perimetre_badge
 from app.utils.visibility import reservee_au_conseil
 
@@ -132,7 +133,8 @@ def rendez_vous_de(session: Session, ticket: Ticket) -> RendezVousAgenda | None:
     lien = adresse_du_site().rstrip("/") + lien_ticket(ticket.id)
     lieux = [
         _adresse_residence(session),
-        perimetre_badge(parse_json_perimetres(ticket.perimetre_cible)),
+        #  Le rendez-vous d'agenda est en français, comme son titre (#3528, hors lot).
+        perimetre_badge(parse_json_perimetres(ticket.perimetre_cible), LANGUE_PAR_DEFAUT),
     ]
     return RendezVousAgenda(
         uid=f"affaire-{ticket.id}@{urlsplit(lien).hostname or 'coprofirst'}",
