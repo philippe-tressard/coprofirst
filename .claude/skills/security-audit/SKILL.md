@@ -473,7 +473,10 @@ par une installation (`_AUTHENTIFIES_PAR_SIGNATURE`), chaque dispense justifiée
 dans les deux sens. Le REFUS « réservé au conseil » s'écrit `deps.exiger_moderateur(user, motif)`
 ou la dépendance `require_cs_or_admin` ; toute autre fonction qui lève 401/403 hors d'`auth/` et
 d'`utils/visibility/` se déclare dans `REFUS_DECLARES` avec la règle centrale qu'elle appelle
-(🔒 `test_autorisation_regles_locales.py`). Les renvois des modules d'`auth/` et de ces tests
+(🔒 `test_autorisation_regles_locales.py`). Le droit se juge avant la requête : 401 ou 403,
+jamais 422 — un corps illisible cède au refus des dépendances que la route déclare
+(`erreurs_globales._refus_des_dependances`, aucune règle de plus, #3559 ; 🔒
+`test_externes_routes_reservees.py`). Les renvois des modules d'`auth/` et de ces tests
 mènent à du code qui existe (🔒 `test_renvois_securite.py`).
 
 ## Rapport d'audit
