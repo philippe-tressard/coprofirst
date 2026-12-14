@@ -14,10 +14,41 @@ d'accès. Chaque fragment renvoie ici au lieu de redire ce paragraphe (#1564).
 Toute logique de filtrage par rôle/périmètre/profil doit passer par ce module.
 Ne jamais dupliquer ces règles dans les routers.
 
-Règles métier appliquées :
-  - CS et Admin voient toujours tout (pas de filtre).
-  - Syndic : lecture seule sur tout (pas filtré ici — géré par les dépendances auth).
-  - Mandataire : non géré ici (filtrage lot dans bailleur.py — périmètre trop spécifique).
+## Ce qu'un rôle lit : trois lieux, jamais une phrase par rôle (#3549)
+
+Cet en-tête résumait les droits d'un rôle en une ligne, et deux de ses lignes étaient
+fausses : « Syndic : lecture seule sur tout », quand les routes refusent au syndic la
+plupart des lectures du conseil ; un filtrage du mandataire dans un module qui n'existait
+plus. Ce qu'un compte lit se décide, dans l'ordre :
+
+  1. par la ROUTE, à la dépendance qu'elle prend (`auth/deps.require_cs_or_admin`,
+     `auth/deps.require_proprietaire`, `auth/deps.require_admin`…) : un refus en 401 ou
+     403 avant toute question de visibilité ; `tests/test_autorisation.py` relève ce que
+     chaque route montée prend, et aucune route réservée n'admet un compte externe
+     (🔒 `tests/test_externes_routes_reservees.py`) ;
+  2. par le PRÉDICAT, quand une route ouverte à plusieurs publics départage
+     (`auth/deps.est_moderateur`, `auth/deps.exiger_non_externe`) ;
+  3. ici, pour ce qui reste visible d'une liste ou d'un objet une fois la route ouverte.
+     Le conseil et l'administration sortent d'abord de chaque règle
+     (`auth/deps.est_moderateur`), sauf l'exception que la règle écrit elle-même.
+
+Le syndic, le mandataire et l'aidant ont le rôle `externe`
+(`utils/roles_du_statut.STATUTS_EXTERNES`) : ils consultent, et la dépendance de chaque
+route dit quoi ; l'aidant lit en plus ce que lit la personne qu'il aide
+(`utils/delegations_actives`). Le statut du syndic ouvre en plus les documents de son profil
+(`utils/visibility/documents.profil_admet`) et les comptes rendus validés du conseil, au
+fil et dans les affaires qu'il lit (`utils/lecteurs_du_conseil.lit_les_points_conseil`) ;
+la Communauté n'ouvre que les Avis au syndic et au mandataire
+(`utils/communaute.STATUTS_AVIS_SEUL`).
+
+Une exception déclarée aux catégories réservées à l'administration
+(`documents.CATEGORIES_ADMIN_SEUL`) : la lecture IA de l'état descriptif. Le conseil
+la lance (`routers/lots_etat_descriptif.lire_le_reglement`) et lit ce qu'elle extrait
+du règlement — lots, nature, tantièmes, page source —, jamais le texte lui-même ni un
+nom de personne. Décision de Philippe du 14/12/2026 ; 🔒
+`tests/test_etat_descriptif_sans_nom.py` refuse un champ de nom dans la réponse.
+
+Règles métier appliquées ici :
   - Périmètre géographique : un nœud à portée globale (ou dont un ancêtre l'est) est
       visible par tous les résidents ; sinon, visible si le bâtiment du nœud — ou de
       son plus proche ancêtre qui en porte un — est celui de l'utilisateur.
@@ -67,12 +98,21 @@ from .objets import (
 from .documents import (
     CATEGORIES_ADMIN_SEUL,
     document_visible,
+    franchit_la_reserve,
+    lu_par_le_conseil,
     peut_ecrire_dans,
     profil_admet,
     reserve_a_l_admin,
 )
 from .contrats import notes_du_contrat
 from .trace_droits import trace_droits, trace_lecture_par_defaut
+from .noms_proteges import (
+    EXCLUSIONS_CIVILITE,
+    JETON_NOM_MASQUE,
+    MIN_LETTRES,
+    MasqueNoms,
+    reserve_lue_par,
+)
 from .fichiers import (
     DOSSIERS_SERVIS,
     PORTEURS,
@@ -134,7 +174,15 @@ __all__ = [
     "sondage_hors_du_groupe",
     "CATEGORIES_ADMIN_SEUL",
     "document_visible",
+    "franchit_la_reserve",
+    "lu_par_le_conseil",
     "peut_ecrire_dans",
+    #  Une citation ne montre un nom protégé qu'à l'administrateur (14/12/2026).
+    "EXCLUSIONS_CIVILITE",
+    "JETON_NOM_MASQUE",
+    "MIN_LETTRES",
+    "MasqueNoms",
+    "reserve_lue_par",
     "profil_admet",
     "reserve_a_l_admin",
     #  Les notes d'un contrat : à qui lit le contrat.

@@ -51,6 +51,7 @@ from app.models.reglement import TexteReglement
 from app.utils.dates_fr import date_longue
 from app.utils.stockage import stockage
 from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.question_reglement.extraits import SOURCE_AG
 
 #: La catégorie des fichiers du règlement — posée par le seed (`profils_documents`).
 CODE_CATEGORIE = "texte_reglement"
@@ -58,6 +59,15 @@ CODE_CATEGORIE = "texte_reglement"
 CODE_CATEGORIE_AG = "texte_decisions_ag"
 #: Les fichiers que l'assistant LIT ; les autres sont joints sans être lus.
 EXTENSIONS_LUES = (".md", ".markdown")
+
+
+def categorie_de_la_source(source: Optional[str]) -> str:
+    """PURE. La catégorie du texte d'où vient un extrait (`Extrait.source`) : les décisions
+    d'AG pour un extrait situé dans une AG, le règlement pour tout autre — un extrait non
+    retrouvé compris. Les deux sont réservées à l'administration."""
+    return CODE_CATEGORIE_AG if source == SOURCE_AG else CODE_CATEGORIE
+
+
 #: Environ 250 000 jetons : au-delà, ce n'est plus un règlement, et l'appel
 #: dépasserait la fenêtre de la plupart des modèles.
 MAX_CARACTERES_TEXTE = 1_000_000
@@ -237,6 +247,7 @@ __all__ = [
     "MAX_CARACTERES_TEXTE",
     "assembler",
     "categorie",
+    "categorie_de_la_source",
     "enregistrer_version",
     "fichiers_lus",
     "normaliser",

@@ -45,6 +45,7 @@ const ETAT_LECTEUR = {
 	categorie_id: null,
 	categorie_ag_id: null,
 	provenance: null,
+	noms_proteges: null,
 };
 /** …et à l'administration : la catégorie où joindre les fichiers, pas de lien. */
 const PROVENANCE = 'la numérisation du règlement et de ses modificatifs de 1995 et 2005';
@@ -56,6 +57,7 @@ const ETAT_ADMIN = {
 	//  à toute catégorie, et il s'afficherait deux fois.
 	categorie_ag_id: null,
 	provenance: PROVENANCE,
+	noms_proteges: [],
 };
 
 /** Un fichier du règlement joint (`Document`, catégorie réservée à l'admin). */
@@ -192,6 +194,45 @@ test('l’administration modifie le texte au crayon : Annuler, puis Enregistrer'
 	await expect(champ).toHaveCount(0);
 	await expect(page.getByText('la numérisation du règlement', { exact: true })).toBeVisible();
 	expect(envois).toEqual([{ provenance: 'la numérisation du règlement' }]);
+});
+
+test('l’administration déclare les noms protégés, un par ligne : ils ne partent que changés', async ({
+	page,
+}) => {
+	await ouvrir(page, { compte: ADMIN, acces: true, adresse: '/residence/reglement' });
+	const envois: unknown[] = [];
+	await page.route('**/api/reglement/provenance', (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify(ETAT_ADMIN),
+		}),
+	);
+	await page.route('**/api/reglement/noms-proteges', (route) => {
+		const corps = route.request().postDataJSON() as { noms: string[] };
+		envois.push(corps);
+		return route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify({ ...ETAT_ADMIN, noms_proteges: corps.noms }),
+		});
+	});
+	const crayon = page.getByRole('button', { name: 'Modifier le texte du règlement' });
+	const champ = page.getByLabel('Noms protégés');
+	const enregistrer = page.getByRole('button', { name: 'Enregistrer', exact: true });
+
+	await crayon.click();
+	await expect(champ).toHaveValue('');
+	await enregistrer.click();
+	await expect(champ).toHaveCount(0);
+	expect(envois).toEqual([]);
+
+	await crayon.click();
+	await champ.fill('  Hélène Durand \n\nJean Dupont');
+	await enregistrer.click();
+	await expect(champ).toHaveCount(0);
+	expect(envois).toEqual([{ noms: ['Hélène Durand', 'Jean Dupont'] }]);
+	await expect(page.getByRole('listitem').filter({ hasText: 'Hélène Durand' })).toBeVisible();
 });
 
 test('la corbeille suit ce que le serveur permet : l’auteur la voit', async ({ page }) => {

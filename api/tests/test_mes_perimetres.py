@@ -214,6 +214,6 @@ def test_une_affaire_et_le_fil_disent_me_concerne_pour_qui_les_lit(b):
         assert ticket_read(ailleurs, session, u).me_concerne is False
         assert ticket_read(miennes, session).me_concerne is None  # sans lecteur
 
-        fil = {i.id: i for i in get_flux(session=session, user=u).items}
-        assert fil[f"tk_{miennes.id}"].me_concerne is True
-        assert fil[f"tk_{ailleurs.id}"].me_concerne is False
+        fil = {i["id"]: i for i in get_flux(session=session, user=u)["items"]}
+        assert fil[f"tk_{miennes.id}"]["me_concerne"] is True
+        assert fil[f"tk_{ailleurs.id}"]["me_concerne"] is False

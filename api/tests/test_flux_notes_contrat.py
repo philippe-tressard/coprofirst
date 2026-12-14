@@ -86,12 +86,29 @@ def test_un_compte_sans_droit_sur_le_contrat_n_en_lit_pas_les_notes(moteur, cont
     assert NOTES not in json.dumps(reponse.json(), ensure_ascii=False)
 
 
+def _tv(moteur, telephone) -> TestClient:
+    """La TV appairée au compte de `telephone` : son seul jeton, sans le cookie du compte."""
+    return TestClient(app, headers={"Authorization": f"Bearer {jeton_de_tv(moteur, telephone)}"})
+
+
 def test_la_tv_d_un_resident_n_en_lit_pas_les_notes(moteur, contrat):
     telephone, _ = client_http(moteur, RoleUtilisateur.résident)
-    tv = TestClient(app, headers={"Authorization": f"Bearer {jeton_de_tv(moteur, telephone)}"})
-    reponse = tv.get("/flux")
+    reponse = _tv(moteur, telephone).get("/flux")
     _echeance(reponse)
     assert NOTES not in json.dumps(reponse.json(), ensure_ascii=False)
+
+
+@pytest.mark.parametrize("role", [RoleUtilisateur.conseil_syndical, RoleUtilisateur.admin])
+def test_la_tv_retient_les_notes_que_son_compte_lit(moteur, contrat, role):
+    """Les notes d'un contrat sont dans la retenue de la TV (`Portee.retenues`) : l'échéance
+    y reste, ses notes non — et le compte, par sa session, les lit toujours."""
+    telephone, _ = client_http(moteur, role)
+    reponse = _tv(moteur, telephone).get("/flux")
+    echeance = _echeance(reponse)
+    assert echeance["titre"].startswith("Entretien ascenseur")
+    assert echeance["description"] is None
+    assert NOTES not in json.dumps(reponse.json(), ensure_ascii=False)
+    assert _echeance(telephone.get("/flux"))["description"] == NOTES
 
 
 @pytest.mark.parametrize("role", [RoleUtilisateur.conseil_syndical, RoleUtilisateur.admin])
