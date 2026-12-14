@@ -17,6 +17,7 @@ modules en dépendent, plus les tests.
 import logging
 from typing import Any
 
+from fastapi.concurrency import run_in_threadpool
 from sqlmodel import Session, select
 
 from app.utils.config_site import config_site
@@ -140,63 +141,27 @@ async def _envoyer_modele(
     seul à savoir s'il l'a créée.
     """
     trace = ", ".join(to + (cc or []))
-
-    template: ModeleEmail | None = session.exec(
-        select(ModeleEmail).where(ModeleEmail.code == code)
-    ).first()
-    #  Un modèle non désactivable part même décoché (#2054) : sa case ne coupe rien.
-    if not template or (not template.actif and est_desactivable(code)):
-        #  JOURNALISE DANS LES DEUX CAS depuis la factorisation : le chemin
-        #  groupe abandonnait en silence, et un envoi qui n'a pas eu lieu sans
-        #  trace est indistinguable d'un envoi qui n'a jamais ete demande.
-        _log_email(session, code, trace, "ignore", erreur="template inactive ou inexistante")
+    #  🔴 La base se lit et s'écrit dans le pool de fils, jamais sur la boucle : l'API
+    #  sert d'un seul processus, et chaque aller-retour y figeait toutes les requêtes
+    #  (#3481, 🔒 `test_base_hors_boucle.py`). Seul l'envoi SMTP s'attend ici.
+    template = await run_in_threadpool(_modele_a_envoyer, session, code, trace)
+    if template is None:
         return False
-
-    ctx, site_nom, site_url, email_footer = _contexte_rendu(session, context)
-    smtp_cfg = _get_smtp_config(session)
     try:
-        from fastapi_mail import FastMail, MessageSchema
-
-        cfg = connexion_smtp(
-            smtp_cfg,
-            #  🔴 `intention_servie` : celle de la LIGNE, pas du code — les deux
-            #  sources et leur histoire sont dans `expediteur_du_modele`.
-            expediteur=adresse_expedition(
-                smtp_cfg,
-                expediteur_du_modele(
-                    code,
-                    jeton_reponse=jeton_reponse,
-                    intention_servie=template.intention,
-                ),
-            ),
-        )
-        fm = FastMail(cfg)
-        rendered_subject, full_html = composer_email(
+        fm, message, sujet = await run_in_threadpool(
+            _composer_message,
             template,
-            ctx,
-            site_nom=site_nom,
-            site_url=site_url,
-            email_footer=email_footer,
+            context,
+            session,
+            to=to,
+            cc=cc,
+            bcc=bcc,
             attachments=attachments,
+            jeton_reponse=jeton_reponse,
             langue=langue,
         )
-        msg_kwargs: dict[str, Any] = dict(
-            subject=rendered_subject,
-            #  Sans destinataire principal, les copies le deviennent : un
-            #  message sans `recipients` ne part pas.
-            recipients=to if to else (cc or []),
-            body=full_html,
-            subtype="html",
-            headers=entete_reponse(smtp_cfg, jeton_reponse) or None,
-        )
-        if to and cc:
-            msg_kwargs["cc"] = cc
-        if bcc:
-            msg_kwargs["bcc"] = bcc
-        if attachments:
-            msg_kwargs["attachments"] = _preparer_pieces_jointes(attachments)
-        await fm.send_message(MessageSchema(**msg_kwargs))
-        _log_email(session, code, trace, "succes", sujet=rendered_subject)
+        await fm.send_message(message)
+        await run_in_threadpool(_log_email, session, code, trace, "succes", sujet=sujet)
         return True
     except Exception as exc:  # noqa: BLE001 — un envoi raté se journalise et rend False
         #  L'ADRESSE EST MASQUEE (#777) : ces lignes partent dans les alertes du
@@ -212,8 +177,81 @@ async def _envoyer_modele(
             )
         else:
             logger.error("Erreur envoi email [%s] -> %s : %s", code, _masquer(trace), exc)
-        _log_email(session, code, trace, "erreur", erreur=str(exc)[:500])
+        await run_in_threadpool(_log_email, session, code, trace, "erreur", erreur=str(exc)[:500])
         return False
+
+
+def _modele_a_envoyer(session: Session, code: str, trace: str) -> ModeleEmail | None:
+    """Le modèle `code`, s'il doit partir — sinon `None`, et l'abandon journalisé."""
+    template: ModeleEmail | None = session.exec(
+        select(ModeleEmail).where(ModeleEmail.code == code)
+    ).first()
+    #  Un modèle non désactivable part même décoché (#2054) : sa case ne coupe rien.
+    if not template or (not template.actif and est_desactivable(code)):
+        #  JOURNALISE DANS LES DEUX CAS depuis la factorisation : le chemin
+        #  groupe abandonnait en silence, et un envoi qui n'a pas eu lieu sans
+        #  trace est indistinguable d'un envoi qui n'a jamais ete demande.
+        _log_email(session, code, trace, "ignore", erreur="template inactive ou inexistante")
+        return None
+    return template
+
+
+def _composer_message(
+    template: ModeleEmail,
+    context: dict[str, Any],
+    session: Session,
+    *,
+    to: list[str],
+    cc: list[str] | None,
+    bcc: list[str] | None,
+    attachments: list[str] | None,
+    jeton_reponse: str | None,
+    langue: str,
+):
+    """Le message prêt à partir : `(FastMail, MessageSchema, sujet rendu)`. Lit la base
+    (contexte du site, réglages SMTP) et les pièces jointes — dans le pool de fils."""
+    from fastapi_mail import FastMail, MessageSchema
+
+    ctx, site_nom, site_url, email_footer = _contexte_rendu(session, context)
+    smtp_cfg = _get_smtp_config(session)
+    cfg = connexion_smtp(
+        smtp_cfg,
+        #  🔴 `intention_servie` : celle de la LIGNE, pas du code — les deux
+        #  sources et leur histoire sont dans `expediteur_du_modele`.
+        expediteur=adresse_expedition(
+            smtp_cfg,
+            expediteur_du_modele(
+                template.code,
+                jeton_reponse=jeton_reponse,
+                intention_servie=template.intention,
+            ),
+        ),
+    )
+    rendered_subject, full_html = composer_email(
+        template,
+        ctx,
+        site_nom=site_nom,
+        site_url=site_url,
+        email_footer=email_footer,
+        attachments=attachments,
+        langue=langue,
+    )
+    msg_kwargs: dict[str, Any] = dict(
+        subject=rendered_subject,
+        #  Sans destinataire principal, les copies le deviennent : un
+        #  message sans `recipients` ne part pas.
+        recipients=to if to else (cc or []),
+        body=full_html,
+        subtype="html",
+        headers=entete_reponse(smtp_cfg, jeton_reponse) or None,
+    )
+    if to and cc:
+        msg_kwargs["cc"] = cc
+    if bcc:
+        msg_kwargs["bcc"] = bcc
+    if attachments:
+        msg_kwargs["attachments"] = _preparer_pieces_jointes(attachments)
+    return FastMail(cfg), MessageSchema(**msg_kwargs), rendered_subject
 
 
 def envoi_actif(session: Session) -> bool:
@@ -277,25 +315,11 @@ async def send_email(
     """
     session, close_session = _session_ou_neuve(session)
     try:
-        if destinataire_id:
-            user = session.get(Utilisateur, destinataire_id)
-            if user and not mail_autorise(user, batiments_concernes):
-                logger.debug(
-                    "Email [%s] non envoye -> preference de batiment, user %s",
-                    code,
-                    destinataire_id,
-                )
-                _log_email(session, code, to, "ignore", erreur="preference de batiment")
-                return False
-
-        if not envoi_actif(session):
-            _tracer_demo(session, code, to)
-            return False
-
-        #  La langue du destinataire (#3298) ; ses copies la partagent, sinon le français.
-        langue = langue_des_destinataires(
-            session, [(destinataire_id, to)] + [(None, a) for a in (cc or []) + (bcc or [])]
+        langue = await run_in_threadpool(
+            _langue_de_l_envoi, session, code, to, cc, bcc, destinataire_id, batiments_concernes
         )
+        if langue is None:
+            return False
         return await _envoyer_modele(
             code,
             context,
@@ -309,7 +333,34 @@ async def send_email(
         )
     finally:
         if close_session:
-            session.close()
+            await run_in_threadpool(session.close)
+
+
+def _langue_de_l_envoi(
+    session: Session,
+    code: str,
+    to: str,
+    cc: list[str] | None,
+    bcc: list[str] | None,
+    destinataire_id: int | None,
+    batiments_concernes: set[int] | None,
+) -> str | None:
+    """La langue de l'envoi unitaire, ou `None` s'il ne part pas (préférence, envoi éteint)."""
+    if destinataire_id:
+        user = session.get(Utilisateur, destinataire_id)
+        if user and not mail_autorise(user, batiments_concernes):
+            logger.debug(
+                "Email [%s] non envoye -> preference de batiment, user %s", code, destinataire_id
+            )
+            _log_email(session, code, to, "ignore", erreur="preference de batiment")
+            return None
+    if not envoi_actif(session):
+        _tracer_demo(session, code, to)
+        return None
+    #  La langue du destinataire (#3298) ; ses copies la partagent, sinon le français.
+    return langue_des_destinataires(
+        session, [(destinataire_id, to)] + [(None, a) for a in (cc or []) + (bcc or [])]
+    )
 
 
 async def send_email_group(
@@ -334,27 +385,18 @@ async def send_email_group(
     """
     session, close_session = _session_ou_neuve(session)
     try:
-        if not envoi_actif(session):
-            _tracer_demo(session, code, ", ".join(e for _uid, e in to_recipients))
-            return
-
-        #  La préférence de chacun — sauf du destinataire DÉSIGNÉ par la
-        #  Diffusion (#2006). Même fonction que l'aperçu : `trier_destinataires`.
-        to_emails, _ = trier_destinataires(session, to_recipients, batiments_concernes)
-        cc_emails, _ = trier_destinataires(session, cc_recipients or [], batiments_concernes)
-        #  Personne ne veut de ce message : ce n'est pas un echec, c'est la
-        #  preference de chacun qui a ete respectee.
-        if not to_emails and not cc_emails:
-            return
-
-        #  Un message que tous lisent ensemble : leur langue s'ils l'ont tous, sinon le
-        #  français (#3298). Les destinataires RETENUS seulement — l'avis de chacun écarté.
-        retenus = set(to_emails) | set(cc_emails)
-        langue = langue_des_destinataires(
+        retenus = await run_in_threadpool(
+            _retenus_du_groupe,
             session,
-            [(uid, a) for uid, a in to_recipients + (cc_recipients or []) if a in retenus]
-            + [(None, a) for a in bcc or []],
+            code,
+            to_recipients,
+            cc_recipients,
+            bcc,
+            batiments_concernes,
         )
+        if retenus is None:
+            return
+        to_emails, cc_emails, langue = retenus
         await _envoyer_modele(
             code,
             context,
@@ -368,4 +410,35 @@ async def send_email_group(
         )
     finally:
         if close_session:
-            session.close()
+            await run_in_threadpool(session.close)
+
+
+def _retenus_du_groupe(
+    session: Session,
+    code: str,
+    to_recipients: list[tuple[int | None, str]],
+    cc_recipients: list[tuple[int | None, str]] | None,
+    bcc: list[str] | None,
+    batiments_concernes: set[int] | None,
+) -> tuple[list[str], list[str], str] | None:
+    """`(to, cc, langue)` de l'envoi groupé, ou `None` s'il ne part pas."""
+    if not envoi_actif(session):
+        _tracer_demo(session, code, ", ".join(e for _uid, e in to_recipients))
+        return None
+    #  La préférence de chacun — sauf du destinataire DÉSIGNÉ par la
+    #  Diffusion (#2006). Même fonction que l'aperçu : `trier_destinataires`.
+    to_emails, _ = trier_destinataires(session, to_recipients, batiments_concernes)
+    cc_emails, _ = trier_destinataires(session, cc_recipients or [], batiments_concernes)
+    #  Personne ne veut de ce message : ce n'est pas un echec, c'est la
+    #  preference de chacun qui a ete respectee.
+    if not to_emails and not cc_emails:
+        return None
+    #  Un message que tous lisent ensemble : leur langue s'ils l'ont tous, sinon le
+    #  français (#3298). Les destinataires RETENUS seulement — l'avis de chacun écarté.
+    retenus = set(to_emails) | set(cc_emails)
+    langue = langue_des_destinataires(
+        session,
+        [(uid, a) for uid, a in to_recipients + (cc_recipients or []) if a in retenus]
+        + [(None, a) for a in bcc or []],
+    )
+    return to_emails, cc_emails, langue

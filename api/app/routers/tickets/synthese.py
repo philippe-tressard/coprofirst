@@ -21,6 +21,7 @@ appel se facture (`test_limite_appel_facture.py`).
 from __future__ import annotations
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from sqlmodel import Session, select
 
 from app.auth.appartenance import exiger_objet_autorise
@@ -165,12 +166,27 @@ def supprimer_synthese(
     session.commit()
 
 
-async def _proposer(session: Session, synthese: SyntheseAffaire, user, complement):
-    """Une rédaction PROPOSÉE — le texte relu reste en place jusqu'à « Appliquer »."""
-    resultat = await produire(session, synthese, auteur_id=user.id, complement=complement)
+async def _proposer(session: Session, ticket_id: int, user, complement):
+    """Une rédaction PROPOSÉE — le texte relu reste en place jusqu'à « Appliquer ».
+
+    La base hors de la boucle (#3481) : seule la rédaction s'y attend."""
+    synthese, auteur_id = await run_in_threadpool(_brouillon_a_relancer, session, ticket_id, user)
+    resultat = await produire(session, synthese, auteur_id=auteur_id, complement=complement)
     if not resultat.redigee:
         raise HTTPException(502, resultat.motif or "L'assistant n'a pas rendu de synthèse")
-    tentative = session.get(TentativeSynthese, resultat.tentative_id)
+    return await run_in_threadpool(_proposition, session, synthese, resultat.tentative_id)
+
+
+def _brouillon_a_relancer(session: Session, ticket_id: int, user) -> tuple[SyntheseAffaire, int]:
+    exiger_moderateur(user, _RESERVE)
+    synthese = _brouillon(
+        session, exiger_objet_autorise(session, Ticket, ticket_id, "Ticket", user, ticket_visible)
+    )
+    return synthese, user.id
+
+
+def _proposition(session: Session, synthese: SyntheseAffaire, tentative_id: int):
+    tentative = session.get(TentativeSynthese, tentative_id)
     session.refresh(synthese)
     return PropositionSynthese(
         tentative_id=tentative.id,
@@ -191,11 +207,7 @@ async def relancer_synthese(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
 ):
-    exiger_moderateur(user, _RESERVE)
-    synthese = _brouillon(
-        session, exiger_objet_autorise(session, Ticket, ticket_id, "Ticket", user, ticket_visible)
-    )
-    return await _proposer(session, synthese, user, body.prompt_complement)
+    return await _proposer(session, ticket_id, user, body.prompt_complement)
 
 
 @router.post("/{ticket_id}/synthese/recommencer", response_model=PropositionSynthese)
@@ -208,11 +220,7 @@ async def recommencer_synthese(
 ):
     """Arbitré : « Recommencer » propose sans complément — l'appliquer l'efface ;
     l'historique des tentatives reste."""
-    exiger_moderateur(user, _RESERVE)
-    synthese = _brouillon(
-        session, exiger_objet_autorise(session, Ticket, ticket_id, "Ticket", user, ticket_visible)
-    )
-    return await _proposer(session, synthese, user, None)
+    return await _proposer(session, ticket_id, user, None)
 
 
 @router.post(
@@ -271,7 +279,20 @@ async def produire_synthese(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
 ):
-    """« Produire la synthèse » — une affaire du carnet close qui n'en a pas."""
+    """« Produire la synthèse » — une affaire du carnet close qui n'en a pas.
+
+    La base hors de la boucle (#3481) : seule la rédaction s'y attend."""
+    demande, demande_id, auteur_id = await run_in_threadpool(
+        _demande_de_synthese, session, ticket_id, user
+    )
+    resultat = await produire(session, demande, auteur_id=auteur_id)
+    if resultat.a_aviser:
+        background_tasks.add_task(envoyer_avis, None, demande_id)
+    return await run_in_threadpool(_synthese_relue, session, demande)
+
+
+def _demande_de_synthese(session: Session, ticket_id: int, user):
+    """La demande neuve, validée AVANT l'appel : `(demande, son id, auteur)`."""
     exiger_moderateur(user, _RESERVE)
     ticket = exiger_objet_autorise(session, Ticket, ticket_id, "Ticket", user, ticket_visible)
     if not peut_etre_produite(ticket):
@@ -284,8 +305,9 @@ async def produire_synthese(
     #  transaction, qu'une écriture en cours ici verrouillerait (#1469).
     session.commit()
     session.refresh(demande)
-    resultat = await produire(session, demande, auteur_id=user.id)
-    if resultat.a_aviser:
-        background_tasks.add_task(envoyer_avis, None, demande.id)
+    return demande, demande.id, user.id
+
+
+def _synthese_relue(session: Session, demande: SyntheseAffaire):
     session.refresh(demande)
     return synthese_lue(session, demande, conseil=True)

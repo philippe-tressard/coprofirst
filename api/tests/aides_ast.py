@@ -70,7 +70,12 @@ def corps_avec_delegations(chemin: Path, nom: str, *, profondeur: int = 2) -> st
     C'est ce qu'il faut pour voir à travers une factorisation d'un cran — celle
     qui vient d'avoir lieu — sans embarquer la moitié du module.
     """
-    source = chemin.read_text(encoding="utf-8")
+    corps_de(chemin, nom)  # lève si la cible a disparu — le cas zéro de l'aide
+    return delegations_du_source(chemin.read_text(encoding="utf-8"), nom, profondeur=profondeur)
+
+
+def delegations_du_source(source: str, nom: str, *, profondeur: int = 2) -> str:
+    """`corps_avec_delegations` sur un source déjà lu — vide si `nom` n'y est pas."""
     connues = _fonctions(source)
     vues: set[str] = set()
     morceaux: list[str] = []
@@ -84,8 +89,9 @@ def corps_avec_delegations(chemin: Path, nom: str, *, profondeur: int = 2) -> st
         for n in ast.walk(noeud):
             if isinstance(n, ast.Call) and isinstance(n.func, ast.Name):
                 descendre(n.func.id, reste - 1)
+                if cible := cible_deleguee(n):
+                    descendre(cible, reste - 1)
 
-    corps_de(chemin, nom)  # lève si la cible a disparu — le cas zéro de l'aide
     descendre(nom, profondeur)
     return "\n".join(morceaux)
 
@@ -97,6 +103,21 @@ def nom_appele(node: ast.Call) -> str | None:
         return f.id
     if isinstance(f, ast.Attribute):
         return f.attr
+    return None
+
+
+def cible_deleguee(node: ast.Call) -> str | None:
+    """`run_in_threadpool(f, …)` APPELLE `f`, dans un fil du pool (#3481) : le nom de `f`.
+
+    Une délégation comme une autre, que l'appel direct ne montre plus — un contrôle qui
+    suit les appels d'une fonction la suit aussi par là.
+    """
+    if nom_appele(node) == "run_in_threadpool" and node.args:
+        premier = node.args[0]
+        if isinstance(premier, ast.Name):
+            return premier.id
+        if isinstance(premier, ast.Attribute):
+            return premier.attr
     return None
 
 

@@ -32,6 +32,7 @@ import logging
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session, func, select
@@ -196,6 +197,14 @@ def _inscrire(session: Session, demande: DemandeInscription) -> Installation:
 async def inscrire(request: Request, session: Session = Depends(get_session_plateforme)):
     """Inscrit une installation (201), ou retrouve celle de la même clé (200)."""
     demande = await _lire_demande(request)
+    #  La base hors de la boucle (#3481) : seule la lecture du corps s'y attend.
+    reponse, neuve = await run_in_threadpool(_inscrire_ou_retrouver, session, demande)
+    return JSONResponse(reponse.model_dump(), status_code=201 if neuve else 200)
+
+
+def _inscrire_ou_retrouver(
+    session: Session, demande: DemandeInscription
+) -> tuple[ReponseInscription, bool]:
     try:
         inst = session.exec(
             select(Installation).where(Installation.cle_publique == demande.cle_publique)
@@ -211,8 +220,7 @@ async def inscrire(request: Request, session: Session = Depends(get_session_plat
         session.rollback()
         logger.warning("registre : inscription non enregistrée (%s)", type(exc).__name__)
         raise HTTPException(503, "Le registre est indisponible.") from None
-    reponse = ReponseInscription(identifiant=inst.identifiant, etat=inst.etat.value)
-    return JSONResponse(reponse.model_dump(), status_code=201 if neuve else 200)
+    return ReponseInscription(identifiant=inst.identifiant, etat=inst.etat.value), neuve
 
 
 def _signaler_clone(session: Session, inst: Installation) -> None:
@@ -240,6 +248,13 @@ async def renouveler_bail(request: Request, session: Session = Depends(get_sessi
     cle = baux.cle_de_signature()
     if cle is None:
         raise HTTPException(503, "Le registre ne délivre pas encore de bail.")
+    #  La base hors de la boucle (#3481) : seule la lecture du corps s'y attend.
+    inst, versions = await run_in_threadpool(_installation_du_bail, session, demande)
+    return baux.delivrer(inst, cle, horloge.maintenant(), versions).model_dump(mode="json")
+
+
+def _installation_du_bail(session: Session, demande: DemandeBail):
+    """L'installation qui demande son bail, vue à l'instant, et les versions qu'il offre."""
     try:
         inst = present_ou_404(
             session.exec(
@@ -260,7 +275,7 @@ async def renouveler_bail(request: Request, session: Session = Depends(get_sessi
         session.rollback()
         logger.warning("registre : bail non délivré (%s)", type(exc).__name__)
         raise HTTPException(503, "Le registre est indisponible.") from None
-    return baux.delivrer(inst, cle, horloge.maintenant(), versions).model_dump(mode="json")
+    return inst, versions
 
 
 @router.post("/rapports", status_code=202, dependencies=[Depends(servi_ici)])
@@ -269,6 +284,12 @@ async def recevoir_rapport(request: Request, session: Session = Depends(get_sess
     """Le rapport nocturne d'une installation inscrite, signé par SA clé (R3)."""
     corps = await request.body()
     rapport = lire_contrat(corps, Rapport, "rapport")
+    #  La base hors de la boucle (#3481) : seule la lecture du corps s'y attend.
+    await run_in_threadpool(_ranger_rapport, session, rapport, corps, request)
+    return {"recu": True}
+
+
+def _ranger_rapport(session: Session, rapport: Rapport, corps: bytes, request: Request) -> None:
     try:
         inst = present_ou_404(
             session.exec(
@@ -288,4 +309,3 @@ async def recevoir_rapport(request: Request, session: Session = Depends(get_sess
         session.rollback()
         logger.warning("registre : rapport non rangé (%s)", type(exc).__name__)
         raise HTTPException(503, "Le registre est indisponible.") from None
-    return {"recu": True}
