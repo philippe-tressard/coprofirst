@@ -8,8 +8,9 @@
  *
  * `stores/auth.ts` porte la distinction, écrite noir sur blanc :
  *
- * > `isAuthenticated` vaut faux dans **deux** cas très différents : « pas
- * > connecté » et « on ne sait pas encore ». `authResolue` les sépare.
+ * > « Un utilisateur est chargé » (`$currentUser !== null`) vaut faux dans **deux**
+ * > cas très différents : « pas connecté » et « on ne sait pas encore ».
+ * > `authResolue` les sépare.
  *
  * Elle existe parce qu'un garde l'avait confondue : `admin/+layout.svelte`
  * testait `$isAdmin` dans son `onMount`, pendant que `(app)/+layout.svelte`

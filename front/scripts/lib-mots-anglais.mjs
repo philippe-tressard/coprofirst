@@ -30,6 +30,7 @@
  * et une exception qui ne sert plus fait échouer le contrôle.
  */
 import { libellesFautifs, texteVisibleFautif } from './lib-vocabulaire.mjs';
+import { echapperMotif } from './lib-balises.mjs';
 
 /**
  * Les mots refusés — en minuscules, comparés sans casse.
@@ -83,7 +84,7 @@ export const EXCEPTIONS_ANGLAIS = [];
 
 /** Le motif : un mot de la liste, entouré de tout sauf une lettre, un chiffre, `_` ou `-`. */
 export function motifAnglais(mots = MOTS_ANGLAIS) {
-	const echappes = mots.map((m) => m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(' ', '\\s+'));
+	const echappes = mots.map((m) => echapperMotif(m).replace(' ', '\\s+'));
 	return new RegExp(`(?<![\\p{L}\\p{N}_-])(${echappes.join('|')})(?![\\p{L}\\p{N}_-])`, 'iu');
 }
 

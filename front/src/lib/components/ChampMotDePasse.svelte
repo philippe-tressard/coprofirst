@@ -34,7 +34,7 @@
 	 * proposer le bon enregistrement et pour offrir d'en générer un nouveau.
 	 */
 	export let autocomplete: 'current-password' | 'new-password' = 'current-password';
-	export let requis = true;
+	//  Toujours requis : aucun écran ne le rendait facultatif (#3510).
 	/** `null` = pas d'attribut `minlength` sur le champ. */
 	export let longueurMini: number | null = null;
 	/** Jauge de robustesse sous le champ — pour une saisie de NOUVEAU mot de passe. */
@@ -58,14 +58,14 @@
 
 <div class="field">
 	<label for={id}>
-		{libelle}{#if requis}<EtoileRequis vide={!valeur} />{/if}
+		{libelle}<EtoileRequis vide={!valeur} />
 	</label>
 	<div class="saisie">
 		<input
 			{id}
 			type={visible ? 'text' : 'password'}
 			bind:value={valeur}
-			required={requis}
+			required
 			{autocomplete}
 			minlength={longueurMini}
 			aria-invalid={erreur ? 'true' : undefined}

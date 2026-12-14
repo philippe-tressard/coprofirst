@@ -13,8 +13,6 @@ import {
 
 export const currentUser = writable<User | null>(null);
 
-export const isAuthenticated = derived(currentUser, ($u) => $u !== null);
-
 /**
  * Le pendant front de `Utilisateur.has_role` (`api/app/models/core.py`).
  *
@@ -141,8 +139,9 @@ export const droitsOnglet = derived(
  * L'état d'authentification est-il RÉSOLU ?
  *
  * Faux tant que `authApi.me()` n'a pas répondu — succès comme échec. À ne pas
- * confondre avec `isAuthenticated`, qui vaut faux dans **deux** cas très
- * différents : « pas connecté » et « on ne sait pas encore ».
+ * confondre avec « un utilisateur est chargé » (`$currentUser !== null`), qui vaut
+ * faux dans **deux** cas très différents : « pas connecté » et « on ne sait pas
+ * encore ». (Le store `isAuthenticated` qui le disait, sans lecteur, est retiré : #3510.)
  *
  * Cette distinction n'existait pas, et un garde d'accès la confondait :
  * `admin/+layout.svelte` testait `$isAdmin` dans son `onMount`, en même temps que

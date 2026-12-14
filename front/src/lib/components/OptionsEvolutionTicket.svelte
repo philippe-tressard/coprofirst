@@ -34,8 +34,6 @@
 	import { TICKET } from '#lib/entites/ticket.ts';
 	import { pliageDe } from '#lib/pliage.ts';
 
-	/** Vrai pour la première section rendue du formulaire : pas de filet au-dessus. */
-	export let premiere = false;
 	/**  L'état COURANT des options, lié. L'hôte le remplit avec `optionsDuTicket()`
 	 *   à l'ouverture, et le renvoie avec `optionsVersTicket()` à l'envoi : ce
 	 *   qu'on enregistre DEVIENT l'état. */
@@ -44,7 +42,6 @@
 
 {#if $estModerateur}
 	<SectionOptionsPublication
-		{premiere}
 		pliable={pliageDe(TICKET, 'mise_en_avant')}
 		objet="ticket"
 		options={OPTIONS_TICKET}

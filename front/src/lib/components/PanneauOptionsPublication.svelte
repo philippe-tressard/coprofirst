@@ -30,8 +30,6 @@
 	export let optionsRendues: CleOptionPublication[] = ['epingle', 'urgente', 'brouillon'];
 	/** L'objet était-il DÉJÀ épinglé ? (évite un double comptage) */
 	export let dejaEpingle = false;
-	/** 🔒 Motif pour lequel l'épinglage est impossible — relayé tel quel. */
-	export let epingleInterdit = '';
 	/** La copie de travail, tenue par la page : on n'écrit qu'après le serveur. */
 	export let options: {
 		epingle: boolean;
@@ -58,7 +56,6 @@
 		{objet}
 		options={optionsRendues}
 		{dejaEpingle}
-		{epingleInterdit}
 		bind:epingle={options.epingle}
 		bind:urgente={options.urgente}
 		bind:brouillon={options.brouillon}

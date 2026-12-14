@@ -190,7 +190,7 @@
 		<dd>
 			{[r.hebergement.hebergeur, r.hebergement.pays_donnees, r.hebergement.architecture]
 				.filter(Boolean)
-				.join(' · ') || $t('inconnu')}
+				.join(SEPARATEUR.point) || $t('inconnu')}
 		</dd>
 		<dt>{$t('Disque')}</dt>
 		<dd>

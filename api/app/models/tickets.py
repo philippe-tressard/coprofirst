@@ -89,8 +89,8 @@ STATUTS_TICKET_CLOS: tuple[str, ...] = (StatutTicket.résolu.value, StatutTicket
 
 #: Les états où une Étude & travaux sans choix du conseil sort du conseil pour
 #: tous les copropriétaires (standard du 30/09/2026, `visibility/defauts_affaire`) :
-#: à l'AG, où ils la votent, chez le prestataire, et close. Miroir à l'écran :
-#: `STATUTS_ETUDE_OUVERTE` (`#lib/tickets`).
+#: à l'AG, où ils la votent, chez le prestataire, et close. L'écran n'en a pas de
+#: miroir : la lecture qui en découle lui est servie (#2633 ; copie retirée, #3510).
 STATUTS_ETUDE_OUVERTE: frozenset[str] = frozenset(
     {StatutTicket.en_ag.value, StatutTicket.chez_prestataire.value, *STATUTS_TICKET_CLOS}
 )
