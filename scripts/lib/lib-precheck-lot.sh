@@ -96,7 +96,9 @@ case "$?" in
   1) V0B=FAIL ;;
   *) V0B=INCONNU ;;
 esac
-D0B=$(echo "$MOD" | grep -oE '[^ ]+ : [0-9]+ lignes \(plafond [0-9]+\)' | head -1)
+#  Un fichier au-dessus de son plafond, ou le plafond des fichiers SATURÉS (#3459) :
+#  sans ce second motif, un refus de saturation se disait « aucun fichier au-dessus ».
+D0B=$(echo "$MOD" | grep -oE '[^ ]+ : [0-9]+ lignes \(plafond [0-9]+\)|[0-9]+ fichiers saturés[^:]*' | head -1)
 rapporter 0b "$V0B" "Modularité (ce que la CI vérifiera)" "${D0B:-aucun fichier au-dessus de son plafond}"
 
 # 0c — la CI de la BRANCHE, pas seulement celle de la PR
