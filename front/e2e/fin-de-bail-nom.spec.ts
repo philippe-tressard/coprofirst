@@ -53,21 +53,18 @@ async function ouvrirConfirmation(page: Page) {
 	return question;
 }
 
-const texte = async (page: Page) =>
-	((await page.locator('.geste-question').textContent()) ?? '').replace(/\s+/g, ' ').trim();
-
 for (const nom of NOMS) {
 	test(`en français, la question nomme « ${nom} » tel quel, en gras`, async ({ page }) => {
 		await simulerApi(page, reponses(nom));
 		const question = await ouvrirConfirmation(page);
 		await expect(question.locator('strong')).toHaveText(nom);
-		await expect.poll(() => texte(page)).toBe(`Confirmer la fin du bail de ${nom} ?`);
+		await expect(question).toHaveText(`Confirmer la fin du bail de ${nom} ?`);
 	});
 
 	test(`en anglais, la question nomme « ${nom} » tel quel, en gras`, async ({ page }) => {
 		await simulerAnglais(page, MEMBRE_CS, reponses(nom));
 		const question = await ouvrirConfirmation(page);
 		await expect(question.locator('strong')).toHaveText(nom);
-		await expect.poll(() => texte(page)).toBe(`Confirm the end of the lease of ${nom}?`);
+		await expect(question).toHaveText(`Confirm the end of the lease of ${nom}?`);
 	});
 }
