@@ -34,7 +34,8 @@ from app.models.copropriete import Lot
 from app.models.roles import ROLE_OPERATEUR
 from app.utils.valeurs import valeur
 from app.utils.suppression_compte import supprimer_compte
-from app.utils.push.appareils import retirer_appareils
+from app.auth.appareils_du_compte import retirer_du_compte
+from app.models.appareils import Appareil
 from app.utils.types_acces import TELECOMMANDE, VIGIK
 from app.utils.roles_libelles import libelle_role
 from app.utils import horloge
@@ -353,7 +354,7 @@ def modifier_utilisateur(
         marquer_decide(user, None if body.actif else DESACTIVATION)
     #  Un compte désactivé ne fait plus sonner de téléphone (#2493, spec push §6.3).
     if bascule_actif and not body.actif:
-        retirer_appareils(session, user.id)
+        retirer_du_compte(session, Appareil, user.id)
     session.add(user)
     session.commit()
     #  Seulement si l'état CHANGE (#1548) : renvoyer le même état n'ouvre ni ne

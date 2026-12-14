@@ -28,7 +28,7 @@ from typing import Callable
 
 from app.utils.dates_fr import date_courte
 from app.utils.langue import LANGUE_PAR_DEFAUT
-from app.utils.messages_api import formuler
+from app.utils.messages_api import formuler_document
 from app.utils.pdf_theme import (
     CSS_ENTETE_RAPPORT,
     FONT_SANS,
@@ -84,11 +84,6 @@ def _rien(_a: AffaireOuverte) -> str:
     return ""
 
 
-def _dire(gabarit: str, langue: str, **valeurs: str) -> str:
-    """Un texte fixe du rapport dans la langue — le français tel qu'aujourd'hui."""
-    return formuler(gabarit, langue, "documents", **valeurs)
-
-
 def tableau_html(
     affaires: list[AffaireOuverte],
     *,
@@ -103,16 +98,16 @@ def tableau_html(
     résumé — du HTML déjà échappé : le PDF du point y met ses vignettes et le
     compte rendu de chaque affaire (#2089)."""
     if not affaires:
-        return f'<p class="vide">{escape(_dire(vide, langue))}</p>'
+        return f'<p class="vide">{escape(formuler_document(vide, langue))}</p>'
     lignes = "".join(
         "<tr>"
         f'<td><span class="age {a.anciennete}">'
-        f"{_dire('{jours} j', langue, jours=str(a.age_jours))}</span></td>"
+        f"{formuler_document('{jours} j', langue, jours=str(a.age_jours))}</span></td>"
         f'<td class="date">{date_courte(a.ouverte_le)}</td>'
         f'<td><span class="titre">{escape(a.titre)}</span>{sous_titre(a)}'
         + (
             '<span class="perimetre">'
-            f"{_dire('Périmètre : {perimetre}', langue, perimetre=escape(a.perimetre))}</span>"
+            f"{formuler_document('Périmètre : {perimetre}', langue, perimetre=escape(a.perimetre))}</span>"
             if a.perimetre
             else ""
         )
@@ -125,26 +120,28 @@ def tableau_html(
         for a in affaires
     )
     return (
-        f'<table class="affaires"><thead><tr><th>{_dire("Âge", langue)}</th>'
-        f"<th>{_dire('Ouverte le', langue)}</th><th>{escape(_dire(entete, langue))}</th>"
-        f"<th>{_dire('Catégorie', langue)}</th></tr></thead><tbody>{lignes}</tbody></table>"
+        f'<table class="affaires"><thead><tr><th>{formuler_document("Âge", langue)}</th>'
+        f"<th>{formuler_document('Ouverte le', langue)}</th><th>{escape(formuler_document(entete, langue))}</th>"
+        f"<th>{formuler_document('Catégorie', langue)}</th></tr></thead><tbody>{lignes}</tbody></table>"
     )
 
 
 def tete_html(r: Releve, libelle_total: str, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """PURE. Les trois chiffres — affaires, de plus de 90 jours, fusionnées (#2083) —
     dans la hauteur où en tenaient deux, et les deux répartitions en couleur."""
-    fusion = _dire("affaires fusionnées" if r.fusionnees > 1 else "affaire fusionnée", langue)
+    fusion = formuler_document(
+        "affaires fusionnées" if r.fusionnees > 1 else "affaire fusionnée", langue
+    )
     return (
         '<div class="tete"><div class="chiffres">'
         f'<div class="chiffre fort"><div class="v">{r.total}</div>'
         f'<div class="l">{escape(libelle_total)}</div></div>'
         f'<div class="chiffre alerte"><div class="v">{r.anciennes}</div>'
-        f'<div class="l">{_dire("de plus de 90 jours", langue)}</div></div>'
+        f'<div class="l">{formuler_document("de plus de 90 jours", langue)}</div></div>'
         f'<div class="chiffre"><div class="v">{r.fusionnees}</div>'
         f'<div class="l">{fusion}</div></div>'
-        f"</div>{repartition_html(_dire('Par catégorie', langue), r.par_categorie, langue)}"
-        f"{repartition_html(_dire('Par bâtiment', langue), r.par_batiment, langue)}</div>"
+        f"</div>{repartition_html(formuler_document('Par catégorie', langue), r.par_categorie, langue)}"
+        f"{repartition_html(formuler_document('Par bâtiment', langue), r.par_batiment, langue)}</div>"
     )
 
 
@@ -153,14 +150,14 @@ def html_rapport(
 ) -> str:
     """PURE. Le document HTML autonome du rapport, dans la langue."""
     total = "affaires non fermées" if r.total > 1 else "affaire non fermée"
-    titre = _dire(TITRES.get(r.mode, TITRES["affaires"]), langue)
-    edite = _dire("Édité le {date}", langue, date=date_courte(r.jour))
+    titre = formuler_document(TITRES.get(r.mode, TITRES["affaires"]), langue)
+    edite = formuler_document("Édité le {date}", langue, date=date_courte(r.jour))
     return document_html(
         titre,
         CSS_RAPPORT,
         f"{entete_rapport(logo_png, site_nom, edite)}"
         f"<h1>{titre}</h1>"
-        f"{tete_html(r, _dire(total, langue), langue)}"
+        f"{tete_html(r, formuler_document(total, langue), langue)}"
         f"{tableau_html(r.affaires, langue=langue)}",
         langue=langue,
     )

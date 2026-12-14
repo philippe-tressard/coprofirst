@@ -158,6 +158,14 @@ def formuler(gabarit: str, langue: str, section: str = "courriels", **valeurs: s
     return modele.format(**valeurs) if valeurs else modele
 
 
+def formuler_document(gabarit: str, langue: str, **valeurs: str) -> str:
+    """Un texte fixe d'un document imprimable (fiche arrivant, suivi des affaires) dans la
+    langue choisie : la section `documents` du catalogue, le français tel qu'aujourd'hui. Les
+    valeurs arrivent déjà échappées : c'est l'appelant qui les prépare. Écrite deux fois
+    avant #3435."""
+    return formuler(gabarit, langue, "documents", **valeurs)
+
+
 def formuler_selon_nombre(
     singulier: str, pluriel: str, n: int, langue: str, section: str = "courriels", **valeurs: str
 ) -> str:

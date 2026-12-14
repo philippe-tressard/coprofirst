@@ -73,10 +73,6 @@ def _en_attente(d: Delegation) -> bool:
     return d.statut == StatutDelegation.en_attente
 
 
-def _user_display(u: Utilisateur) -> str:
-    return nom_affiche(u.prenom, u.nom)
-
-
 def _lire(d: Delegation, session: Session, lecteur: Utilisateur) -> DelegationRead:
     """La délégation, et ses gestes pour `lecteur` — par les prédicats des refus.
 
@@ -89,8 +85,8 @@ def _lire(d: Delegation, session: Session, lecteur: Utilisateur) -> DelegationRe
     return lire_objet(
         DelegationRead,
         d,
-        mandant_nom=_user_display(mandant) if mandant else "?",
-        aidant_nom=_user_display(aidant) if aidant else "?",
+        mandant_nom=nom_affiche(mandant.prenom, mandant.nom) if mandant else "?",
+        aidant_nom=nom_affiche(aidant.prenom, aidant.nom) if aidant else "?",
         statut=valeur(d.statut),
         peut_accepter=_en_attente(d) and peut_accepter_la_delegation(d, lecteur),
         peut_revoquer=d.statut not in TERMINEES and peut_revoquer_la_delegation(d, lecteur),

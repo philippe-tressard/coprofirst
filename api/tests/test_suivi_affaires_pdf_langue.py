@@ -120,14 +120,14 @@ def test_un_rapport_vide_dit_qu_il_n_y_a_rien_dans_la_langue():
 
 
 def _textes_fixes() -> set[str]:
-    """Les chaînes que `pdf` passe à `_dire`, branches d'un `a if c else b` comprises,
+    """Les chaînes que `pdf` passe à `formuler_document`, branches d'un `a if c else b` comprises,
     et les titres de `TITRES` — lues sur le code, pas recopiées."""
     textes = set(pdf.TITRES.values())
     for noeud in ast.walk(ast.parse(inspect.getsource(pdf))):
         if not (
             isinstance(noeud, ast.Call)
             and isinstance(noeud.func, ast.Name)
-            and noeud.func.id == "_dire"
+            and noeud.func.id == "formuler_document"
             and noeud.args
         ):
             continue
