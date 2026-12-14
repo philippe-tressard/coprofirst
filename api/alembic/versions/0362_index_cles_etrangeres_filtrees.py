@@ -18,14 +18,14 @@ interrompu, laisserait un index invalide que `if_not_exists` sauterait ensuite.
 Rejouable : `if_not_exists` — un redémarrage après une migration interrompue la
 relance (0312). Les noms sont ceux que SQLModel donne (`ix_<table>_<colonne>`).
 
-Revision ID: 0361
-Revises: 0360
+Revision ID: 0362
+Revises: 0361
 """
 
 from alembic import op
 
-revision = "0361"
-down_revision = "0360"
+revision = "0362"
+down_revision = "0361"
 branch_labels = None
 depends_on = None
 

@@ -9,7 +9,7 @@ balayage. Rien ne comparait les index d'une base migrée à ceux des modèles.
 - les clés de `INDEXEES` (les plus filtrées) ont leur index aux modèles ;
 - le nombre de clés étrangères SANS index ne monte pas : `PLAFOND`, décroissant —
   une clé neuve se déclare indexée, ou fait échouer ce test ;
-- une base à l'état de la production d'avant 0361 (le schéma, sans ces index, marquée
+- une base à l'état de la production d'avant 0362 (le schéma, sans ces index, marquée
   0360) reçoit par `alembic upgrade head` exactement les index des modèles, dans les
   deux sens.
 """
@@ -27,7 +27,7 @@ from app.utils.revision_base import config_alembic
 from app.utils.schema_initial import poser_si_neuve
 from tests.aides_base import adresse_de_test
 
-#: Les clés étrangères les plus filtrées, indexées par la migration 0361.
+#: Les clés étrangères les plus filtrées, indexées par la migration 0362.
 INDEXEES = (
     ("ticket_evolution", "ticket_id"),
     ("message_ticket", "ticket_id"),
@@ -42,7 +42,7 @@ INDEXEES = (
 )
 
 #: Les clés étrangères encore sans index, comptées par `cles_sans_index` (13/12/2026 :
-#: 125 avant 0361, 115 après). Petites tables de référence et colonnes d'audit, pour
+#: 125 avant 0362, 115 après). Petites tables de référence et colonnes d'audit, pour
 #: l'essentiel ; il ne fait que baisser — l'abaisser quand une clé reçoit son index.
 PLAFOND = 115
 
@@ -98,19 +98,19 @@ def _index_de_la_base(url: str) -> set[tuple[str, str]]:
 
 
 @pytest.mark.avec_base
-def test_une_base_d_avant_0361_recoit_les_index_des_modeles():
+def test_une_base_d_avant_0362_recoit_les_index_des_modeles():
     adresse, retirer = adresse_de_test()
     try:
         assert poser_si_neuve(adresse) == "posee"
         moteur = create_engine(adresse, poolclass=NullPool)
         try:
-            #  L'état de la production : le schéma, sans ces index, marquée 0360.
+            #  L'état de la production : le schéma, sans ces index, marquée 0361.
             with moteur.begin() as c:
                 for table, colonne in INDEXEES:
                     c.execute(
                         text(f'DROP INDEX "ix_{table}_{colonne}"')
                     )  # identifiants : constantes
-                c.execute(text("UPDATE alembic_version SET version_num = '0360'"))
+                c.execute(text("UPDATE alembic_version SET version_num = '0361'"))
             config = config_alembic()
             with moteur.begin() as connexion:
                 config.attributes["connection"] = connexion
@@ -124,6 +124,6 @@ def test_une_base_d_avant_0361_recoit_les_index_des_modeles():
         (table.name, i.name) for table in SQLModel.metadata.tables.values() for i in table.indexes
     }
     base -= {("alembic_version", n) for _, n in base}
-    assert {(t, f"ix_{t}_{c}") for t, c in INDEXEES} <= base, "0361 n'a pas posé ses index"
+    assert {(t, f"ix_{t}_{c}") for t, c in INDEXEES} <= base, "0362 n'a pas posé ses index"
     assert modeles - base == set(), f"index des modèles absents de la base : {modeles - base}"
     assert base - modeles == set(), f"index de la base inconnus des modèles : {base - modeles}"
