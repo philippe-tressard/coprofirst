@@ -10,6 +10,7 @@
 <script lang="ts">
 	import { fmtDayMonth } from '#lib/date.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
+	import { SEPARATEUR } from '#lib/separateurs.ts';
 
 	/** Les jours (AAAA-MM-JJ) des relances envoyées, la plus ancienne en tête. */
 	export let relances: string[];
@@ -37,7 +38,7 @@
 	</span>
 	<span aria-hidden="true">{libelle}</span>
 	{#if nombre}<span class="dates" aria-hidden="true">
-			{relances.map(fmtDayMonth).join(' · ')}
+			{relances.map(fmtDayMonth).join(SEPARATEUR.point)}
 		</span>{/if}
 </span>
 

@@ -62,6 +62,7 @@
 		"lint:description-unique": "node scripts/check-description-unique.mjs",
 		"lint:workflow": "node scripts/check-workflow-envoye.mjs --selftest && node scripts/check-workflow-envoye.mjs",
 		"lint:lecture-balises": "node scripts/check-lecture-balises.mjs --selftest && node scripts/check-lecture-balises.mjs",
+		"lint:echappement-motif": "node scripts/check-echappement-motif.mjs --selftest && node scripts/check-echappement-motif.mjs",
 		"lint:consignes": "node scripts/check-consignes.mjs",
 		"lint:arbitrages": "node scripts/check-arbitrages.mjs --selftest && node scripts/check-arbitrages.mjs",
 		"lint:session": "node scripts/check-renouvellement-session.mjs --selftest && node scripts/check-renouvellement-session.mjs",

@@ -54,6 +54,7 @@ const DEPOT = join(FRONT, '..');
 const LIT_E2E = 'lit `e2e/`, jamais `src/` : son plancher porte sur les specs';
 const LIT_LES_MANIFESTES = 'lit `package.json` et `package-lock.json`, jamais `src/`';
 const LIT_LE_MANUEL = 'lit le manuel (`docs/`), jamais `src/`';
+const LIT_LES_SCRIPTS = 'lit `scripts/`, jamais `src/`';
 const EXCEPTIONS = {
 	'check-ci-complete.mjs': 'lit `package.json`, `ci.yml` et `scripts/`, jamais `src/`',
 	'check-defilement.mjs': LIT_E2E,
@@ -61,8 +62,9 @@ const EXCEPTIONS = {
 	'check-e2e-mise-en-page.mjs': LIT_E2E,
 	'check-e2e-serveur.mjs': 'lit `playwright.config.ts`, jamais `src/`',
 	'check-e2e-test.mjs': LIT_E2E,
+	'check-echappement-motif.mjs': LIT_LES_SCRIPTS,
 	'check-eslint-ignore.mjs': 'lit `.gitignore` et `eslint.config.js`, jamais `src/`',
-	'check-lecture-balises.mjs': 'lit `scripts/`, jamais `src/`',
+	'check-lecture-balises.mjs': LIT_LES_SCRIPTS,
 	'check-licence-manifestes.mjs': LIT_LES_MANIFESTES,
 	'check-lock-coherent.mjs': LIT_LES_MANIFESTES,
 	'check-manuel-volume.mjs': LIT_LE_MANUEL,

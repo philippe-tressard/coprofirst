@@ -115,7 +115,7 @@
 			{/each}
 			{#if cr.non_traitees.length}
 				<p class="muet">
-					{$t('Non traitées : {numeros}', { numeros: cr.non_traitees.join(' · ') })}
+					{$t('Non traitées : {numeros}', { numeros: cr.non_traitees.join(SEPARATEUR.point) })}
 				</p>
 			{/if}
 
