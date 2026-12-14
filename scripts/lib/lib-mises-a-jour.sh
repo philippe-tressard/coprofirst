@@ -375,7 +375,7 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
 
 
     #  L'émission : jamais un vert, et le bon canal pour chaque cas.
-    tmpm=$(mktemp); PEER=rpi2; PEER_IP=192.168.1.223
+    tmpm=$(mktemp); PEER=rpi2; PEER_IP=192.0.2.23
     warn() { echo "WARN $*"; }; fail() { echo "FAIL $*"; }
     MARQUE_REDEMARRAGE=$tmpm
     echo "$(( $(date +%s) - 60 )) 6.18.52+rpt-rpi-2712" > "$tmpm"
@@ -408,8 +408,8 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     unset S_apt_erreurs S_apt_listes_j S_apt_secu S_apt_secu_vu_s S_apt_passage_s S_apt_en_cours S_noyau_actif S_noyau_installe S_noyau_candidat SELF PEER PEER_OK
 
     t "commande manuelle : les paquets de la liste" \
-      "ssh -t ptressard@192.168.1.223 'sudo apt-get update && sudo apt-get install --only-upgrade $NOYAU_PAQUETS && sudo reboot'" \
-      commande_montee_noyau 192.168.1.223
+      "ssh -t ptressard@192.0.2.23 'sudo apt-get update && sudo apt-get install --only-upgrade $NOYAU_PAQUETS && sudo reboot'" \
+      commande_montee_noyau 192.0.2.23
 
     #  La collecte est du shell VALIDE une fois assemblée (même piège que COLLECT).
     if bash -n <(printf '%s' "$COLLECT_MAJ") 2>/dev/null; then echo "PASS  COLLECT_MAJ est du shell valide"

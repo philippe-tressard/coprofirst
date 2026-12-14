@@ -32,8 +32,11 @@ set -uo pipefail
 poste_gnu_poser "$@"   # macOS : les outils GNU en tête du PATH, comme Git Bash et la CI (#2419)
 
 SITE="${SITE:-https://5hostachy.fr}"
-RPI1="${RPI1:-ptressard@192.168.1.222}"
-RPI2="${RPI2:-ptressard@192.168.1.223}"
+# shellcheck source=../lib/lib-role.sh
+. "$(dirname "$0")/../lib/lib-role.sh"      # les nœuds : une table, jamais recopiée (#3467)
+RPI1="${RPI1:-$(noeud_ssh rpi1)}"
+RPI2="${RPI2:-$(noeud_ssh rpi2)}"
+[ -n "$RPI1" ] && [ -n "$RPI2" ] || { echo "ERREUR : table des nœuds (lib-role.sh) illisible : aucun nœud à mesurer, rien ne serait jugé (#3467)" >&2; exit 2; }
 
 #: Seuils, tous nommés — un nombre nu dans un test est un seuil qu'on ne peut pas
 #: discuter. Cf. socle 04 §18 : un seuil se règle sur le RÉGIME de ce qu'il surveille.
@@ -107,12 +110,10 @@ rapporter() {              # $1 = numéro, $2 = verdict, $3 = libellé, $4 = dé
 }
 
 #  Un SSH qui échoue rend une chaîne VIDE, que les fonctions de décision
-#  traduisent en INCONNU — jamais en OK.
-sur() { timeout 25 ssh -o BatchMode=yes -o ConnectTimeout=8 "$1" "$2" 2>/dev/null; }
-
-#  🔴 Cette copie-ci avait DIVERGÉ : ni garde sur la sortie vide, ni timeout par
-#  défaut, alors que les deux autres portaient le correctif du 30/07/2026. Le
-#  point 1 pouvait donc afficher un code vide, que rien ne distingue d un OK.
+#  traduisent en INCONNU — jamais en OK. `sur()` vit dans lib-ssh-poste.sh : sa
+#  copie d'ici avait divergé une fois (#3466).
+# shellcheck source=../lib/lib-ssh-poste.sh
+. "$RACINE_DEPOT/scripts/lib/lib-ssh-poste.sh" || { echo "ERREUR : lib-ssh-poste.sh illisible — sans sur(), aucun nœud ne serait lu (#3466)" >&2; exit 2; }
 # shellcheck source=../lib/lib-sonde.sh
 . "$RACINE_DEPOT/scripts/lib/lib-sonde.sh"
 . "$RACINE_DEPOT/scripts/lib/lib-applicatifs.sh"   # l'application, la base mise à part (DI-7b)

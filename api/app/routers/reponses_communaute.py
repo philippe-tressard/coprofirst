@@ -41,7 +41,7 @@ from typing import Any, Callable
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.auth.deps import exiger_non_externe, get_current_user, peut_commenter
 from app.database import get_session
@@ -55,6 +55,7 @@ from app.utils.reponses import (
     auteur_meta,
     enrich_reponse,
     notifier_nouvelle_reponse,
+    precharger_auteurs,
     tri_reponses,
 )
 from app.utils.liens import lien_element
@@ -91,15 +92,37 @@ def reponses_de(
     Écrite une fois : `annonces` et `idees` en avaient chacune leur copie, sous
     le même nom `_reponses_for`, à la rubrique près.
     """
+    return reponses_des_cibles(rubrique, [cible_id], session, lecteur=lecteur, langue=langue)[
+        cible_id
+    ]
+
+
+def reponses_des_cibles(
+    rubrique: str,
+    cible_ids: list[int],
+    session: Session,
+    *,
+    lecteur: Utilisateur,
+    langue: str = LANGUE_PAR_DEFAUT,
+) -> dict[int, list[dict]]:
+    """Les réponses de CHAQUE cible d'une liste, comme `reponses_de` les rend — lues d'une
+    requête, le masquage du lecteur relu une fois, auteurs et bâtiments préchargés (#3431).
+    Une cible sans réponse a sa liste vide."""
+    par_cible: dict[int, list[dict]] = {i: [] for i in cible_ids}
+    if not cible_ids:
+        return par_cible
     reps = session.exec(
         select(ReponseCommunaute).where(
             ReponseCommunaute.rubrique == rubrique,
-            ReponseCommunaute.cible_id == cible_id,
+            col(ReponseCommunaute.cible_id).in_(cible_ids),
         )
     ).all()
     #  Sans les réponses de qui ce lecteur a masqué (#2861).
     reps = garder(reps, auteurs_masques(session, lecteur))
-    return tri_reponses([enrich_reponse(r, session, lecteur=lecteur, langue=langue) for r in reps])
+    _charges = precharger_auteurs(session, reps)
+    for r in reps:
+        par_cible[r.cible_id].append(enrich_reponse(r, session, lecteur=lecteur, langue=langue))
+    return {i: tri_reponses(lues) for i, lues in par_cible.items()}
 
 
 #  La règle « existe-t-il ET puis-je le voir ? » vit dans `auth/appartenance`

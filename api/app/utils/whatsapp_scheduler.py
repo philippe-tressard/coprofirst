@@ -37,13 +37,14 @@ from app.utils.horloge import TZ_PARIS
 from sqlmodel import Session, select
 
 from app import contexte
-from app.models.core import WhatsAppScheduled, WhatsAppLog, ConfigSite
+from app.models.core import WhatsAppScheduled, WhatsAppLog
 from app.utils.services import SERVICE_DIFFUSION, service_actif
 from app.utils.whatsapp import (
     STATUT_EN_COURS,
     STATUT_ENVOYE,
     STATUT_INCERTAIN,
     STATUTS_NON_REJOUABLES,
+    config_whatsapp,
     verdict_envoi,
 )
 from app.utils.whatsapp_message import pied_whatsapp
@@ -94,8 +95,7 @@ def check_and_send():
             return
 
         # Charger la config WhatsApp
-        rows = session.exec(select(ConfigSite)).all()
-        config = {r.cle: r.valeur for r in rows}
+        config = config_whatsapp(session)
 
         if not service_actif(config, SERVICE_DIFFUSION):
             logger.info("WhatsApp désactivé, pas d'envoi planifié.")

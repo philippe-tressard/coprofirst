@@ -25,6 +25,7 @@ const ETAT = {
 	categorie_id: null,
 	categorie_ag_id: null,
 	provenance: null,
+	noms_proteges: null,
 };
 
 const CITATION_R1 = 'Les parties communes ne peuvent recevoir aucune installation privative.';

@@ -241,24 +241,24 @@ _env_role_selftest() {
 
   #  1. Actif : origine publique, et COOKIE_SECURE RETIRÉE (pas mise à true —
   #     une valeur recopiée ici pourrait un jour contredire config.py).
-  obtenu=$(env_role_transformer "$(printf 'A=1\nORIGIN=http://192.168.1.222\nCOOKIE_SECURE=false\nB=2')" actif)
+  obtenu=$(env_role_transformer "$(printf 'A=1\nORIGIN=http://192.0.2.22\nCOOKIE_SECURE=false\nB=2')" actif)
   _cas "actif : origine publique, COOKIE_SECURE retirée" \
        "$(printf 'A=1\nORIGIN=https://5hostachy.fr\nB=2')" "$obtenu"
 
   #  2. Standby : origine sur son IP, COOKIE_SECURE=false.
-  obtenu=$(env_role_transformer "$(printf 'A=1\nORIGIN=https://5hostachy.fr\nB=2')" standby 192.168.1.223)
+  obtenu=$(env_role_transformer "$(printf 'A=1\nORIGIN=https://5hostachy.fr\nB=2')" standby 192.0.2.23)
   _cas "standby : origine locale, COOKIE_SECURE=false" \
-       "$(printf 'A=1\nORIGIN=http://192.168.1.223\nB=2\nCOOKIE_SECURE=false')" "$obtenu"
+       "$(printf 'A=1\nORIGIN=http://192.0.2.23\nB=2\nCOOKIE_SECURE=false')" "$obtenu"
 
   #  3. Idempotence : rejouer une bascule interrompue ne doit rien empiler.
-  obtenu=$(env_role_transformer "$(env_role_transformer "$(printf 'ORIGIN=x')" standby 192.168.1.223)" standby 192.168.1.223)
+  obtenu=$(env_role_transformer "$(env_role_transformer "$(printf 'ORIGIN=x')" standby 192.0.2.23)" standby 192.0.2.23)
   _cas "standby appliqué deux fois : une seule ligne COOKIE_SECURE" \
-       "$(printf 'ORIGIN=http://192.168.1.223\nCOOKIE_SECURE=false')" "$obtenu"
+       "$(printf 'ORIGIN=http://192.0.2.23\nCOOKIE_SECURE=false')" "$obtenu"
 
   #  4. Le cas ZÉRO du passage standby → actif : la ligne doit DISPARAÎTRE, pas
   #     être laissée à `false`. C'est la faute que ce module existe pour rendre
   #     impossible — elle servirait le public sans drapeau `Secure`.
-  obtenu=$(env_role_transformer "$(env_role_transformer "$(printf 'ORIGIN=x')" standby 192.168.1.222)" actif)
+  obtenu=$(env_role_transformer "$(env_role_transformer "$(printf 'ORIGIN=x')" standby 192.0.2.22)" actif)
   _cas "standby → actif : plus aucune ligne COOKIE_SECURE" \
        "$(printf 'ORIGIN=https://5hostachy.fr')" "$obtenu"
 
@@ -300,10 +300,10 @@ _env_role_selftest() {
 ' > "$cible"
   chmod 640 "$cible"
   avant=$(stat -c '%U:%G:%a' "$cible" 2>/dev/null || echo INDISPONIBLE)
-  env_role_appliquer "$cible" standby 192.168.1.223 >/dev/null
+  env_role_appliquer "$cible" standby 192.0.2.23 >/dev/null
   apres=$(stat -c '%U:%G:%a' "$cible" 2>/dev/null || echo INDISPONIBLE)
   _cas "ecriture : proprietaire et mode inchanges" "$avant" "$apres"
-  _cas "ecriture : le contenu est bien celui du role"        "ORIGIN=http://192.168.1.223" "$(grep '^ORIGIN=' "$cible")"
+  _cas "ecriture : le contenu est bien celui du role"        "ORIGIN=http://192.0.2.23" "$(grep '^ORIGIN=' "$cible")"
   rm -rf "$tmpdir"
 
   # ── C28. Ce que lit auto-deploy est-il lisible par qui le fait tourner ? ──

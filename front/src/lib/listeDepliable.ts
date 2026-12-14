@@ -60,11 +60,6 @@ export function editer(i: number): EtatDepliable {
 	return { ouvert: i, edite: i };
 }
 
-/** Fin d'édition : la carte reste dépliée, on relit ce qu'on vient d'écrire. */
-export function terminerEdition(etat: EtatDepliable): EtatDepliable {
-	return { ouvert: etat.ouvert, edite: null };
-}
-
 /**
  * Après un ajout : la nouvelle carte est la dernière, ouverte et éditable.
  *

@@ -21,6 +21,7 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
+import { plancherAtteint } from './lib-source-unique.mjs';
 
 const RACINE = 'src';
 const SOURCE = 'src/lib/utils.ts';
@@ -127,8 +128,10 @@ function selftest() {
 selftest();
 if (process.argv.includes('--selftest')) process.exit(0);
 
+const lus = fichiers(RACINE);
+if (!plancherAtteint('lint:etage-libelle', lus.length, 100)) process.exit(1);
 const fautifs = [];
-for (const p of fichiers(RACINE)) {
+for (const p of lus) {
 	const chemin = p.split(sep).join('/');
 	if (chemin === SOURCE) continue;
 	const lignes = fautes(readFileSync(p, 'utf8'));
