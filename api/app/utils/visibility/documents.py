@@ -62,11 +62,24 @@ def reserve_a_l_admin(categorie) -> bool:
     return getattr(categorie, "code", None) in CATEGORIES_ADMIN_SEUL
 
 
+def franchit_la_reserve(user: Utilisateur, code_categorie: str | None) -> bool:
+    """PURE. La réserve de l'administration laisse-t-elle passer ce lecteur pour cette
+    catégorie (désignée par son code) ? — l'administrateur toujours, les autres hors
+    de `CATEGORIES_ADMIN_SEUL`.
+
+    ⚠️ Ce n'est pas « il lit la catégorie » : hors de la réserve, elle rend vrai et
+    les autres étapes de `document_visible` décident. Elle est la première de ces
+    étapes, la lecture et l'écriture d'un document l'appellent, et ce qu'un avis
+    recopie d'un texte réservé aussi (`utils/visibility/noms_proteges`).
+    """
+    return code_categorie not in CATEGORIES_ADMIN_SEUL or user.has_role(RoleUtilisateur.admin)
+
+
 def peut_ecrire_dans(user: Utilisateur, categorie) -> bool:
     """Ce modérateur peut-il déposer, corriger ou retirer un document de cette
     catégorie ? — le conseil et l'admin partout, sauf `CATEGORIES_ADMIN_SEUL`.
     Les routes d'écriture des documents exigent déjà le conseil ou l'admin."""
-    return not reserve_a_l_admin(categorie) or user.has_role(RoleUtilisateur.admin)
+    return franchit_la_reserve(user, getattr(categorie, "code", None))
 
 
 def document_visible(user: Utilisateur, doc: Document, session) -> bool:
@@ -88,7 +101,7 @@ def document_visible(user: Utilisateur, doc: Document, session) -> bool:
     #  Avant la règle des modérateurs : le conseil ne lit PAS les fichiers du
     #  règlement que l'assistant interroge (`CATEGORIES_ADMIN_SEUL`).
     if reserve_a_l_admin(doc.categorie):
-        return user.has_role(RoleUtilisateur.admin)
+        return franchit_la_reserve(user, doc.categorie.code)
 
     # Admin et CS voient tout
     if est_moderateur(user):

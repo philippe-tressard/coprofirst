@@ -98,6 +98,7 @@ from .objets import (
 from .documents import (
     CATEGORIES_ADMIN_SEUL,
     document_visible,
+    franchit_la_reserve,
     lu_par_le_conseil,
     peut_ecrire_dans,
     profil_admet,
@@ -105,6 +106,13 @@ from .documents import (
 )
 from .contrats import notes_du_contrat
 from .trace_droits import trace_droits, trace_lecture_par_defaut
+from .noms_proteges import (
+    EXCLUSIONS_CIVILITE,
+    JETON_NOM_MASQUE,
+    MIN_LETTRES,
+    MasqueNoms,
+    reserve_lue_par,
+)
 from .fichiers import (
     DOSSIERS_SERVIS,
     PORTEURS,
@@ -166,8 +174,15 @@ __all__ = [
     "sondage_hors_du_groupe",
     "CATEGORIES_ADMIN_SEUL",
     "document_visible",
+    "franchit_la_reserve",
     "lu_par_le_conseil",
     "peut_ecrire_dans",
+    #  Une citation ne montre un nom protégé qu'à l'administrateur (14/12/2026).
+    "EXCLUSIONS_CIVILITE",
+    "JETON_NOM_MASQUE",
+    "MIN_LETTRES",
+    "MasqueNoms",
+    "reserve_lue_par",
     "profil_admet",
     "reserve_a_l_admin",
     #  Les notes d'un contrat : à qui lit le contrat.
