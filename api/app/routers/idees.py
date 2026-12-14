@@ -201,7 +201,9 @@ def _enrich(
             peut_modifier=peut_editer(idee, user),
             peut_supprimer=user.has_role(RoleUtilisateur.admin),
             lecture=lecture_du_ciblage(idee, langue=langue),
-        )
+        ).dans_la_langue(langue)
+        #  Un dictionnaire, pour la projection d'un appareil : son lieu, déjà rendu dans
+        #  la langue, y voyage (`AvecPerimetreLibelle`, #3534).
         result.append(lue.model_dump())
     return result
 

@@ -87,7 +87,7 @@ def list_sondages(
     seuil_jours = seuil_archivage_jours(session)
     result = []
     for s in accessible:
-        d = SondageRead.model_validate(s)
+        d = SondageRead.model_validate(s).dans_la_langue(langue)
         d.auteur_id = auteur_servi(s, user)
         d.nb_votants = count_map.get(s.id, 0)
         #  La liste ne laisse plus l'écran conclure : c'est la MÊME fonction que

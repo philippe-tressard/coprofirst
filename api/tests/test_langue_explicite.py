@@ -16,12 +16,16 @@ alors à l'appel.
 
 from __future__ import annotations
 
+import pathlib
+
 from tests.aides_langue_explicite import (
     appels_a_langue,
     appels_sans_langue,
     lectures_directes_de_tables,
+    routes_rendues_sans_langue,
     schemas_rendus_sans_langue,
 )
+from tests.aides_sources import Module
 
 #: `fichier:fonction` → appels tolérés sans langue. VIDE depuis le 13/12/2026 (#3392) : tous
 #: les libellés servis reçoivent la langue de la requête. Ce qui reste en français À DESSEIN
@@ -74,6 +78,56 @@ def test_un_schema_a_libelles_se_rend_dans_la_langue():
     (`schemas_libelles_langue`) : un schéma rendu sans elle parle français à tous."""
     fautifs = schemas_rendus_sans_langue()
     assert not fautifs, "schéma rendu sans `.dans_la_langue(langue)` :\n" + "\n".join(fautifs)
+
+
+#: `fichier:route` → pourquoi elle rend encore un schéma à libellés SANS langue (#3534) : elle
+#: rend l'objet de la base ou un dictionnaire, que FastAPI convertit au français. Le relevé
+#: doit ÉGALER cette table : une route de plus échoue, une route corrigée aussi — sa ligne
+#: se retire, et la table ne fait que baisser.
+ROUTES_SANS_LANGUE_TOLEREES: dict[str, str] = {
+    #  Les quatre routes des documents rendent l'objet de la base (`DocumentRead`) : #3534,
+    #  partie B, les fait passer par `DocumentRead.model_validate(doc).dans_la_langue(…)`.
+    "routers/documents.py:list_documents": "rend `ordonner(…)`, des objets de la base",
+    "routers/documents.py:retirer_fichier_document": "rend l'objet de la base",
+    "routers/documents.py:update_document": "rend l'objet de la base",
+    "routers/documents.py:upload_document": "rend l'objet de la base",
+}
+
+
+_TEMOIN = """
+@router.get("/brut", response_model=list[LuRead])
+def brut(session):
+    return session.exec(select(Objet)).all()
+
+def _lire(objet, langue):
+    return LuRead.model_validate(objet).dans_la_langue(langue)
+
+@router.get("/lu", response_model=LuRead)
+def lu(session, request: Request = None):
+    return _lire(session.get(Objet, 1), langue_de_la_requete(request))
+
+@router.get("/autre", response_model=AutreRead)
+def autre(session):
+    return session.get(Objet, 1)
+"""
+
+
+def test_la_detection_voit_une_route_rendue_sans_langue():
+    """Témoin : la route qui rend l'objet de la base est vue ; celle qui passe par une aide
+    qui pose la langue ne l'est pas, ni celle d'un schéma sans libellés calculés."""
+    temoin = Module(pathlib.Path("routers/temoin.py"), "routers/temoin.py", _TEMOIN)
+    trouvees = routes_rendues_sans_langue(modules=[temoin], noms={"LuRead"})
+    assert trouvees == {"routers/temoin.py:brut"}
+
+
+def test_une_route_a_libelles_les_rend_dans_la_langue():
+    """Une route dont le `response_model` porte des libellés calculés pose la langue sur ce
+    qu'elle rend — sinon FastAPI construit le schéma lui-même, en français pour tous."""
+    trouvees = routes_rendues_sans_langue()
+    neuves = sorted(trouvees - ROUTES_SANS_LANGUE_TOLEREES.keys())
+    corrigees = sorted(ROUTES_SANS_LANGUE_TOLEREES.keys() - trouvees)
+    assert not neuves, "route rendue sans `.dans_la_langue(langue)` :\n" + "\n".join(neuves)
+    assert not corrigees, "routes corrigées, à retirer de la table :\n" + "\n".join(corrigees)
 
 
 #: `fichier:TABLE` → lectures directes d'une table de libellés français tolérées dans un

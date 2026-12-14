@@ -40,7 +40,7 @@ import io
 from app.utils import horloge, valeurs
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlmodel import Session, select
@@ -68,7 +68,7 @@ from app.utils.noms import rangs_de_classement
 from app.utils.porteurs_acces import noms_des_porteurs
 from app.utils.resolution_acces import exiger_code_libre, synchroniser_import
 from app.utils.dates_fr import date_courte
-from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.perimetres import perimetre_label
 from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, TypeAcces, VIGIK
 from app.utils.recuperer import ou_404
@@ -129,7 +129,9 @@ class AccesAdminOut(AccesPorteur):
     lot_libelle: Optional[str] = None
 
 
-def _acces_admin_out(objets, session: Session, type_acces: TypeAcces) -> list[AccesAdminOut]:
+def _acces_admin_out(
+    objets, session: Session, type_acces: TypeAcces, langue: str
+) -> list[AccesAdminOut]:
     """Sérialise une liste de Vigik OU de Telecommande — les deux ont les mêmes
     champs utiles, et deux fonctions jumelles auraient divergé au premier ajout.
 
@@ -153,7 +155,7 @@ def _acces_admin_out(objets, session: Session, type_acces: TypeAcces) -> list[Ac
                 porteur_nom=noms[o.id],
                 porteur_id=o.user_id,
                 porteur_rang=rangs.get(o.user_id, sans_porteur),
-            )
+            ).dans_la_langue(langue)  # le lieu, dans la langue du lecteur (#3534)
         )
     #  Par code : c'est ce qu'on a sous les yeux quand on cherche « à qui est ce
     #  badge ? », un numéro gravé sur un objet physique.
@@ -218,6 +220,7 @@ def creer_acces_admin(
     type_acces: TypeAcces = Depends(type_acces_demande),
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Le conseil syndical enregistre un accès POUR un copropriétaire.
 
@@ -265,7 +268,7 @@ def creer_acces_admin(
     _tracer_sur_ticket(session, ticket, user, type_acces, objet, "enregistré")
     if porteur:
         _prevenir_porteur(session, porteur, type_acces, objet)
-    return _acces_admin_out([objet], session, type_acces)[0]
+    return _acces_admin_out([objet], session, type_acces, langue_de_la_requete(request))[0]
 
 
 @router.patch("/admin/{type_cle}/{objet_id}", response_model=AccesAdminOut)
@@ -275,6 +278,7 @@ def modifier_acces_admin(
     type_acces: TypeAcces = Depends(type_acces_demande),
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Corriger un accès — tous ses champs, code compris (arbitré le 14/09/2026).
 
@@ -312,7 +316,7 @@ def modifier_acces_admin(
     session.commit()
     session.refresh(objet)
     _tracer_sur_ticket(session, ticket, user, type_acces, objet, "corrigé")
-    return _acces_admin_out([objet], session, type_acces)[0]
+    return _acces_admin_out([objet], session, type_acces, langue_de_la_requete(request))[0]
 
 
 @router.delete("/admin/{type_cle}/{objet_id}", status_code=204)
@@ -347,22 +351,22 @@ def supprimer_acces_admin(
 def list_vigiks(
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Tous les badges Vigik de la copropriété, avec leur porteur."""
-    return _acces_admin_out(session.exec(select(Vigik)).all(), session, VIGIK)
+    vigiks = session.exec(select(Vigik)).all()
+    return _acces_admin_out(vigiks, session, VIGIK, langue_de_la_requete(request))
 
 
 @router.get("/admin/telecommandes", response_model=list[AccesAdminOut])
 def list_telecommandes(
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Toutes les télécommandes de parking, avec leur porteur."""
-    return _acces_admin_out(
-        session.exec(select(Telecommande)).all(),
-        session,
-        TELECOMMANDE,
-    )
+    objets = session.exec(select(Telecommande)).all()
+    return _acces_admin_out(objets, session, TELECOMMANDE, langue_de_la_requete(request))
 
 
 #  🔴 TROIS ROUTES D'ÉCRITURE SUPPRIMÉES ICI le 06/09/2026 (#805), sur arbitrage :
@@ -416,7 +420,7 @@ def _csv_du_parc(session: Session, type_acces: TypeAcces) -> str:
     objets = session.exec(select(type_acces.modele)).all()
     lignes = []
     #  🔴 La fiche seule : un `zip` décalé donnait le périmètre d'un AUTRE badge (15/09).
-    for fiche in _acces_admin_out(objets, session, type_acces):
+    for fiche in _acces_admin_out(objets, session, type_acces, LANGUE_PAR_DEFAUT):
         lignes.append(
             [
                 fiche.code,

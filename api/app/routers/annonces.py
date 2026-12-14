@@ -112,7 +112,7 @@ def _enrich(
 ) -> dict:
     auteur = session.get(Utilisateur, annonce.auteur_id)
     reponses = _reponses_for(annonce.id, session, user, langue)
-    return {
+    donnees = {
         **annonce.model_dump(),
         #  Le prix en euros se calcule depuis les centimes : l'app iOS 1.0 le lit (#3011).
         "prix": prix_euros(annonce),
@@ -160,6 +160,9 @@ def _enrich(
         #  La corbeille : la règle même de la route qui supprime.
         "peut_supprimer": _can_manage(annonce, user),
     }
+    #  Lue, puis remise en dictionnaire pour la projection d'un appareil : le lieu, rendu
+    #  dans la langue du lecteur, y voyage (`AvecPerimetreLibelle`, #3534).
+    return AnnonceRead.model_validate(donnees).dans_la_langue(langue).model_dump()
 
 
 def est_gratuite(annonce: PetiteAnnonce) -> bool:
