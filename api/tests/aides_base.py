@@ -131,6 +131,14 @@ def compte(session: Session, *, prefixe: str = "compte", **champs) -> Utilisateu
     return u
 
 
+@pytest.fixture()
+def administrateur(session) -> Utilisateur:
+    """Un administrateur ACTIF : le lecteur de qui lit tout, pour un test qui appelle une
+    lecture « au nom de » sans éprouver la visibilité (la synthèse d'un contrat, la liste
+    des contrats). Un fichier l'IMPORTE pour que pytest la trouve."""
+    return compte(session, prefixe="admin", roles_json="admin")
+
+
 def auteur_partage(session: Session) -> int:
     """L'identifiant d'UN auteur, créé au premier appel puis relu par son courriel.
 

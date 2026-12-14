@@ -55,8 +55,9 @@ from dataclasses import dataclass
 from datetime import datetime
 from app.utils import horloge
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
+from app.models.core import Utilisateur
 from app.models.documents import Document
 from app.models.prestataires import ContratEntretien, Prestataire
 from app.utils.dates_fr import datetime_longue_paris
@@ -67,6 +68,7 @@ from app.utils.llm_usages import USAGE_SYNTHESE_CONTRAT
 from app.utils.perimetres import parse_json_perimetres, perimetre_label_liste
 from app.utils.synthese_format import CONSIGNE, CONSIGNE_CITATIONS, GABARIT
 from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.visibility import document_visible
 
 logger = logging.getLogger("hostachy.synthese")
 
@@ -94,8 +96,10 @@ MOTIF_TROP_LOURD = "trop volumineux pour ce que le service accepte en une requê
 MAX_EXEMPLES = 3
 
 
-def documents_du_contrat(session: Session, contrat: ContratEntretien) -> list[Document]:
-    """TOUS les documents du contrat, du plus ancien au plus récent.
+def documents_du_contrat(
+    session: Session, contrat: ContratEntretien, lecteur: Utilisateur
+) -> list[Document]:
+    """TOUS les documents du contrat que `lecteur` lit, du plus ancien au plus récent.
 
     🔴 **Un contrat en a plusieurs**, et c'est le cas normal (signalé à l'écran
     le 11/09/2026). Le contrat initial, ses avenants, les conditions générales,
@@ -120,11 +124,16 @@ def documents_du_contrat(session: Session, contrat: ContratEntretien) -> list[Do
     `utils/document_contrat`, où la fiche copropriété la consomme pour son lien
     de téléchargement, avec la garde qui manquait.
     """
-    return list(
-        session.exec(
-            select(Document).where(Document.contrat_id == contrat.id).order_by(Document.publie_le)
-        ).all()
-    )
+    return documents_lisibles(session, [contrat.id], lecteur)
+
+
+def documents_lisibles(session: Session, ids: list[int], lecteur: Utilisateur) -> list[Document]:
+    """Les documents de ces contrats que `lecteur` lit (`document_visible`), en une requête :
+    la synthèse ne fait lire au modèle que ce que son demandeur peut lire lui-même."""
+    docs = session.exec(
+        select(Document).where(col(Document.contrat_id).in_(ids)).order_by(Document.publie_le)
+    ).all()
+    return [d for d in docs if document_visible(lecteur, d, session)]
 
 
 def texte_du_document(doc: Document) -> str:
@@ -258,7 +267,7 @@ def piece_jointe(doc: Document, budget_b64: int) -> PieceJointe | str:
 
 
 def construire_matiere(
-    session: Session, contrat: ContratEntretien, *, avec_document: bool
+    session: Session, contrat: ContratEntretien, *, avec_document: bool, lecteur: Utilisateur
 ) -> Matiere:
     """Le message posé au modèle, et l'inventaire de ce qui a servi.
 
@@ -304,7 +313,7 @@ def construire_matiere(
     sorts = []
     budget = MAX_CARACTERES_DOCUMENT
     budget_octets = MAX_OCTETS_JOINTS
-    for doc in reversed(documents_du_contrat(session, contrat)):
+    for doc in reversed(documents_du_contrat(session, contrat, lecteur)):
         texte_doc = texte_du_document(doc)
         if texte_doc and budget > 0:
             extrait = texte_doc[:budget]
@@ -373,10 +382,14 @@ def construire_matiere(
     )
 
 
-def construire_message(session: Session, contrat: ContratEntretien, *, avec_document: bool) -> str:
+def construire_message(
+    session: Session, contrat: ContratEntretien, *, avec_document: bool, lecteur: Utilisateur
+) -> str:
     """Le message seul — l'inventaire et les pièces jointes vivent dans
     `construire_matiere`, dont ceci n'est que la face texte."""
-    return construire_matiere(session, contrat, avec_document=avec_document).message
+    return construire_matiere(
+        session, contrat, avec_document=avec_document, lecteur=lecteur
+    ).message
 
 
 def entete_provenance(
@@ -434,7 +447,9 @@ def entete_provenance(
     return entete + "</blockquote>"
 
 
-async def synthetiser(session: Session, contrat: ContratEntretien, *, demandeur: int) -> str:
+async def synthetiser(
+    session: Session, contrat: ContratEntretien, *, demandeur: Utilisateur
+) -> str:
     """Propose la synthèse d'un contrat, précédée de sa provenance. N'enregistre RIEN.
 
     🔴 La consigne n'est PLUS `synthese_format.CONSIGNE` (17/09/2026, #984) :
@@ -443,13 +458,15 @@ async def synthetiser(session: Session, contrat: ContratEntretien, *, demandeur:
     0194. `demander` la lit lui-même quand on ne lui en passe pas.
     """
     cfg = config_llm(session, USAGE_SYNTHESE_CONTRAT)
-    matiere = construire_matiere(session, contrat, avec_document=cfg.envoi_document)
+    matiere = construire_matiere(
+        session, contrat, avec_document=cfg.envoi_document, lecteur=demandeur
+    )
     reponse = await demander(
         session,
         usage=USAGE_SYNTHESE_CONTRAT,
         message=matiere.message,
         fichiers=matiere.fichiers,
-        demandeur=demandeur,
+        demandeur=demandeur.id,
     )
     #  L'horodatage est pris APRÈS la réponse : c'est la date de la synthèse
     #  rendue, pas celle de la demande — une requête peut durer une minute.
@@ -457,29 +474,6 @@ async def synthetiser(session: Session, contrat: ContratEntretien, *, demandeur:
         cfg, matiere, quand=horloge.maintenant(), documents_joints=reponse.documents_joints
     )
     return entete + "\n" + reponse.texte.strip()
-
-
-def synthese_disponible(session: Session, contrat: ContratEntretien) -> bool:
-    """Le geste a-t-il un sens sur ce contrat ?
-
-    🔴 C'est le SERVEUR qui le dit, pas l'écran. Une règle de disponibilité
-    écrite dans une page serait une règle de plus à tenir à jour, et la
-    configuration de l'assistant n'a rien à faire dans la session d'un membre du
-    conseil syndical (`standards/03` §1 — l'autorisation est centralisée).
-
-    ⚠️ Un contrat sans document reste éligible **si** l'envoi du document est
-    désactivé : la synthèse est alors partielle, et c'est un choix assumé de
-    l'administration. Ce qui n'a pas de sens, c'est de proposer une synthèse
-    complète sans la matière qui la remplit.
-    """
-    cfg = config_llm(session, USAGE_SYNTHESE_CONTRAT)
-    #  `pret` vérifie les DEUX étages d'activation, la clé et le modèle de
-    #  l'usage — la même règle que `verifier()`, pas une seconde écriture.
-    if not cfg.pret:
-        return False
-    if not cfg.envoi_document:
-        return True
-    return bool(documents_du_contrat(session, contrat))
 
 
 __all__ = [
@@ -492,8 +486,8 @@ __all__ = [
     "construire_message",
     "entete_provenance",
     "documents_du_contrat",
+    "documents_lisibles",
     "exemples",
-    "synthese_disponible",
     "synthetiser",
     "texte_du_document",
 ]
