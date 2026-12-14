@@ -43,6 +43,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildDeCetteSource, CODE_INCONNU } from './lib-build-a-jour.mjs';
+import { echapperMotif } from './lib-balises.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CLIENT = join(RACINE, 'build', 'client');
@@ -90,8 +91,6 @@ export function analyserClient(fichiers) {
 	return { fautifs, absoluTrouve };
 }
 
-const echapper = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
 /**
  * Le service worker CONSTRUIT : les erreurs qu'il porte, dans l'ordre où elles
  * se lisent — chacune est `{ message }`, la première arrête le contrôle.
@@ -118,7 +117,7 @@ export function analyserSw(sw, nomSw = 'sw.js') {
 	// fautive vient d'un défaut du plugin, pas d'une ligne écrite à la main.
 	const repli = sw.match(new RegExp(`createHandlerBoundToURL\\(\\s*${G}([^"'\`]+)${G}\\s*\\)`));
 	if (repli) {
-		const cible = echapper(repli[1]);
+		const cible = echapperMotif(repli[1]);
 		//  Le repli n'est acceptable que si sa cible est RÉELLEMENT précachée.
 		const precachee =
 			new RegExp(`${G}url${G}\\s*:\\s*${G}${cible}${G}`).test(sw) ||

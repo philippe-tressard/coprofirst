@@ -45,7 +45,9 @@ export function etoilesEnLigne(brut) {
 				/\b(titre|libelle)="[^"]* \*"/.test(ligne) ||
 				//  (14/12/2026, #3571) l'astérisque seule dans un bloc conditionnel,
 				//  `{_titre}{#if requis}*{/if}` — `DestinatairePicker`, en noir à jamais.
-				/\{#if [^}]+\}\s*\*\s*\{\/if\}/.test(ligne)
+				/\{#if [^}]+\}\s*\*\s*\{\/if\}/.test(ligne) ||
+				//  … et collée à un intitulé interpolé, `{_titre}*` en fin de ligne (#3571).
+				/\{[A-Za-z_$][\w.$]*\}\*\s*$/.test(ligne)
 			) {
 				fautes.push({ ligne: i + 1, texte: ligne.trim().slice(0, 70) });
 			}
@@ -114,6 +116,7 @@ export const CAS_ETOILES = [
 	['prop requise, sans astérisque', '<LibelleGroupe titre="Lots" requis vide={!n} id="x">', 0],
 	//  Dans un bloc conditionnel (14/12/2026, #3571).
 	['dans un {#if}', '<div class="titre">\n\t{_titre}{#if requis}*{/if}\n</div>', 1],
+	['collée à un intitulé interpolé', '<div class="titre">\n\t{_titre}*\n</div>', 1],
 	['EtoileRequis dans un {#if}', '{titre}{#if requis}<EtoileRequis vide={!v.length} />{/if}', 0],
 ];
 

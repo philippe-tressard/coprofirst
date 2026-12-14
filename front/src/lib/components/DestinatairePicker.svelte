@@ -19,9 +19,6 @@
 	export let titre: string | undefined = undefined;
 	$: _titre = titre ?? $t('Destinataires');
 
-	/** Astérisque des champs requis. */
-	export let requis = true;
-
 	/**  La pastille « Résident concerné » d'une AFFAIRE (#1343) — son libellé, ou
 	 *   `null` : absente. Rendue entre Locataires et Conseil syndical ; elle ne
 	 *   s'ajoute pas à `value` (elle écrit `confidentiel`), d'où son événement. */
@@ -75,7 +72,7 @@
 		<!--  « Tous » est une valeur par défaut ACTIVE : l'étoile reste noire, comme celle de
 		      la section (`e2e/etoile-valeur-defaut`). Ce titre ne se rend que sans `titre`
 		      passé : aucun appelant ne l'omet au 14/12/2026 (#3571). -->
-		{_titre}{#if requis}<EtoileRequis vide={!isTous && !value.length} />{/if}
+		{_titre}<EtoileRequis vide={!isTous && !value.length} />
 		{#if isTous}<span class="badge badge-green destinataire-badge">{$t(LIBELLE_TOUS)}</span>{/if}
 	</div>
 {/if}

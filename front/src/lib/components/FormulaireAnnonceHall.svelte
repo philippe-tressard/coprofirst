@@ -119,8 +119,8 @@
 	export let envoyerSyndic = false;
 	export let partagerWhatsapp = false;
 	export let envoyerAuteur = false;
-	/** Le nom de l'auteur de l'affiche — il nomme le destinataire de la copie. */
-	export let auteurNom = '';
+	//  La copie va à qui crée l'affiche : `CanauxNotification` la nomme d'après le compte
+	//  connecté. Le nom passé exprès (`auteurNom`) ne l'était par aucun appelant (#3510).
 
 	//  L'APERÇU AVANT ENVOI (#498, branché ici le 01/09/2026).
 	//
@@ -357,7 +357,6 @@
 	bind:syndic={envoyerSyndic}
 	bind:cs={envoyerCs}
 	bind:auteur={envoyerAuteur}
-	{auteurNom}
 	aideWhatsapp={$t(
 		"Le groupe reçoit le titre, le message et un lien vers l'actualité d'origine — jamais le PDF.",
 	)}

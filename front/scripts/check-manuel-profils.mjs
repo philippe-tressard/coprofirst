@@ -25,6 +25,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { motifNombre, valeurNombre } from './lib-nombres-fr.mjs';
+import { echapperMotif } from './lib-balises.mjs';
 
 const RACINE = new URL('../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const lire = (chemin) => readFileSync(`${RACINE}${chemin}`, 'utf8');
@@ -207,9 +208,8 @@ if (libellesCat.length < 5 || !readme.includes('##')) {
 	);
 	process.exit(1);
 }
-const echapper = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const motifsLibelles = libellesCat.map(
-	(l) => new RegExp(`(?<![\\p{L}])${echapper(l)}(?![\\p{L}])`, 'u'),
+	(l) => new RegExp(`(?<![\\p{L}])${echapperMotif(l)}(?![\\p{L}])`, 'u'),
 );
 readme.split(/\r?\n/).forEach((ligne, i) => {
 	const nommes = libellesCat.filter((_, k) => motifsLibelles[k].test(ligne));

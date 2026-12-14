@@ -408,7 +408,7 @@
 												phrase={$t('Indices du fichier : {proprietaire}')}
 												gras={{ proprietaire: imp.nom_proprietaire }}
 											/>{imp.nom_locataire
-												? ` · ${$t('locataire {nom}', { nom: imp.nom_locataire })}`
+												? `${SEPARATEUR.point}${$t('locataire {nom}', { nom: imp.nom_locataire })}`
 												: ''}{SEPARATEUR.point}{$t(modele.colonneCle.entete).toLowerCase()}
 											<code>{champDe(imp, modele.colonneCle.cle) ?? '—'}</code>
 										</p>

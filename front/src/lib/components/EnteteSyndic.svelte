@@ -81,7 +81,9 @@
 	</div>
 {:else}
 	<div class="header-summary">
-		<span>{nom || $t('Nom du syndic non renseigné')}{adresse ? ` · ${adresse}` : ''}</span>
+		<span>
+			{nom || $t('Nom du syndic non renseigné')}{adresse ? `${SEPARATEUR.point}${adresse}` : ''}
+		</span>
 		{#if siteWeb}<span class="site-syndic">
 				{SEPARATEUR.point}<a href={siteWeb} target="_blank" rel="noopener">{$t('Espace client')}</a>
 			</span>{/if}

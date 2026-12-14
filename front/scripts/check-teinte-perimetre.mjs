@@ -284,6 +284,9 @@ const SOURCES = fichiersSource(fileURLToPath(new URL('../src', import.meta.url))
 for (const [nom, corps] of [
 	['le corps d’`estRegroupement`', /\bparent === null && !\s*\w+\.selectionnable\b/],
 	['le prédicat de tête', /\bparent === null \|\|\s*estRegroupement\(/],
+	//  #3510 : `cle()` s'écrivait aussi dans `arbre.ts`. `teinte.ts`, que Node lit tel quel
+	//  et qui n'importe rien, la porte ; `arbre.ts` et `libelles.ts` l'importent.
+	['la normalisation d’un code (`cle`)', /\(code \?\? ''\)\.trim\(\)\.toLowerCase\(\)/],
 ]) {
 	const ou = SOURCES.filter((f) => corps.test(neutraliserCommentaires(readFileSync(f, 'utf8'))));
 	cas++;

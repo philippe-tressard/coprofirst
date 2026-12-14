@@ -37,6 +37,7 @@
 	import type { Perimetre } from '#lib/perimetres/index.ts';
 	import { contientTousLesMots } from '#lib/texte.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import { SEPARATEUR } from '#lib/separateurs.ts';
 
 	let lots: MonLot[] = [];
 	let constats: ConstatPatrimoine[] = [];
@@ -255,7 +256,7 @@
 												{$t('Tantièmes :')}
 												{l.quotes_parts
 													.map((q) => `${q.libelle} ${q.numerateur}/${q.denominateur}`)
-													.join(' · ')}
+													.join(SEPARATEUR.point)}
 											</p>
 										{/if}
 										<div class="ajout">
