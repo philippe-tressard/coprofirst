@@ -62,6 +62,19 @@ def test_maitre_sans_nom_reste_tel_quel(texte):
     assert _masque()(texte) == texte
 
 
+@pytest.mark.parametrize(
+    "texte, attendu",
+    [
+        ("LE MAÎTRE D'OUVRAGE DUPONT, NOTAIRE.", f"LE MAÎTRE D'OUVRAGE {J}, NOTAIRE."),
+        ("Le Maître d'œuvre Martin dirige.", f"Le Maître d'œuvre {J} dirige."),
+        ("Le maître d'ouvrage signe.", "Le maître d'ouvrage signe."),
+        ("LE MAÎTRE D'ŒUVRE, PUIS LE SYNDIC.", "LE MAÎTRE D'ŒUVRE, PUIS LE SYNDIC."),
+    ],
+)
+def test_une_exclusion_n_ecarte_que_ses_propres_mots(texte, attendu):
+    assert _masque()(texte) == attendu
+
+
 def test_chaque_exclusion_a_son_cas_et_sert():
     """Une exclusion qui ne sert plus se retire : chacune a sa forme, masquée sans elle."""
     assert set(EXEMPLES_D_EXCLUSION) == set(EXCLUSIONS_CIVILITE)

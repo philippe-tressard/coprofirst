@@ -16,7 +16,8 @@ nulle part ailleurs.
    tenir compte de la casse, des accents, des espaces ni des traits d'union, et jamais
    à l'intérieur d'un mot ;
 2. en complément, ce qui suit « Maître » ou « Me » quand cela commence par une
-   majuscule : un nom de notaire, presque toujours — sauf les suites d'`EXCLUSIONS_CIVILITE`.
+   majuscule : un nom de notaire, presque toujours. Une qualité d'`EXCLUSIONS_CIVILITE`
+   (« d'œuvre », « d'ouvrage ») n'est pas un nom, mais le nom qui la suit en est un.
 
 Un nom reconnu à tort n'est masqué que pour un lecteur qui n'a pas le texte entier :
 l'erreur tombe du côté sûr.
@@ -38,9 +39,10 @@ from .documents import franchit_la_reserve
 #: dans la langue du lecteur.
 JETON_NOM_MASQUE = "[nom masqué]"
 
-#: Les suites que « Maître » précède sans nommer personne, avec la forme qui les a fait
-#: déclarer. Le motif n'admet qu'un nom à majuscule : ces formes-là n'y entrent qu'en
-#: capitales. Une exclusion qui ne sert plus se retire (`test_noms_proteges.py`).
+#: Les qualités que « Maître » précède sans nommer personne, avec la forme qui les a fait
+#: déclarer. Une exclusion n'écarte que ses propres mots : le nom qui la suit (« MAÎTRE
+#: D'OUVRAGE DUPONT », « Maître d'œuvre Martin ») est masqué comme après « Maître ».
+#: Une exclusion qui ne sert plus se retire (`test_noms_proteges.py`).
 EXCLUSIONS_CIVILITE: dict[str, str] = {
     "d'oeuvre": "« MAÎTRE D'ŒUVRE », un titre en capitales (14/12/2026)",
     "d'ouvrage": "« MAÎTRE D'OUVRAGE », un titre en capitales (14/12/2026)",
@@ -52,8 +54,12 @@ MIN_LETTRES = 2
 _MAJ = "A-ZÀ-ÖØ-Þ"
 _MOT = rf"[{_MAJ}][\w'’-]*"
 _PARTICULE = r"(?:(?:de|du|des)\s+|d['’])"
+#: Un mot élidé après la civilité (« d'œuvre », « D'OUVRAGE ») : une qualité exclue, ou
+#: le début du nom.
+_QUALITE = r"(?P<qualite>[dD]['’][^\W\d_]+)\s+"
 _CIVILITE = re.compile(
-    rf"\b(?:(?i:ma[iî]tre)|Me)\s+(?P<nom>{_MOT}(?:\s+{_PARTICULE}?{_MOT}){{0,3}})"
+    rf"\b(?:(?i:ma[iî]tre)|Me)\s+(?:{_QUALITE})?"
+    rf"(?P<nom>{_MOT}(?:\s+{_PARTICULE}?{_MOT}){{0,3}})"
 )
 _LETTRES = re.compile(r"[^\W\d_]+")
 _SEPARATEURS = r"[\s'.-]+"
@@ -96,13 +102,19 @@ class MasqueNoms:
     def _exclu(self, nom: str) -> bool:
         return _plier(nom).replace("œ", "oe").startswith(self.exclusions)
 
+    def _zone(self, m: re.Match) -> Optional[tuple[int, int]]:
+        """Ce qu'une civilité reconnue masque : le nom, sans la qualité exclue qui le
+        précède ; une qualité inconnue fait partie du nom ; rien si le nom est exclu."""
+        if m.group("qualite") is not None:
+            debut = m.start("nom") if self._exclu(m.group("qualite")) else m.start("qualite")
+            return debut, m.end("nom")
+        return None if self._exclu(m.group("nom")) else m.span("nom")
+
     def __call__(self, texte: str) -> str:
         #  Un texte en forme décomposée (un Markdown venu d'un PDF) porte ses accents
         #  à part : recomposé d'abord, « Hélène » reste un mot.
         texte = unicodedata.normalize("NFC", texte)
-        zones = [
-            m.span("nom") for m in _CIVILITE.finditer(texte) if not self._exclu(m.group("nom"))
-        ]
+        zones = [z for m in _CIVILITE.finditer(texte) if (z := self._zone(m)) is not None]
         if self.declares is not None:
             zones += [m.span() for m in self.declares.finditer(_plier(texte))]
         for debut, fin in sorted(_fusionner(zones), reverse=True):
