@@ -91,8 +91,12 @@
 	{:else if s.id === 'intervenant'}
 		{#if intervenant}
 			<p class="fiche-intervenant">
-				{intervenantsPluriel ? $t('Intervenants :') : $t('Intervenant :')}
-				<strong>{intervenant}</strong>
+				<PhraseBalisee
+					phrase={intervenantsPluriel
+						? $t('Intervenants : {intervenant}')
+						: $t('Intervenant : {intervenant}')}
+					gras={{ intervenant }}
+				/>
 			</p>
 		{/if}
 	{:else if s.id === 'perimetre'}

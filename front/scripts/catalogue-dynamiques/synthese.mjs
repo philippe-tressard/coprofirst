@@ -78,7 +78,7 @@ export function declarations({ lire, valeur }) {
 				valeur('src/lib/tickets-categories.ts', 'CATEGORIES_TICKET', true).map((c) => c.label),
 		},
 		{
-			fichier: 'lib/components/RubriqueHistorique.svelte',
+			fichier: 'lib/components/ChangementsEvolution.svelte',
 			raison: 'l’état avant et après d’une entrée du fil (`statutLabels` : `STATUT_TICKET_LABELS`)',
 			cles: statuts,
 		},

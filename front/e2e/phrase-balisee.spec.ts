@@ -54,3 +54,35 @@ test('cas zéro : en français, la phrase est rendue à l’identique', async ({
 		.poll(async () => (await e.innerText()).replace(/\s+/g, ' '))
 		.toMatch(/^Demande en attente : déménagement vers Bât\. 3/);
 });
+
+/*  Le lien d'une phrase garde ce que portait le lien écrit à la main (#3499) : la
+ *  politique de confidentialité s'ouvre dans un autre onglet, et son clic reste au lien —
+ *  il ne remonte pas au libellé de la case (`arreterPropagation`, l'ancien
+ *  `on:click|stopPropagation`), et la case ne bascule pas. Le texte, lui, n'a pas changé : lu par
+ *  `textContent`, le libellé étant en flex (chaque nœud y est un élément, `innerText` les
+ *  espace). */
+test('le lien d’une phrase garde sa cible, son rel, et son clic ne remonte pas au libellé', async ({
+	page,
+	context,
+}) => {
+	await simulerApi(page);
+	await page.goto('/auth/inscription');
+	await attendreHydratation(page);
+	const libelle = page.locator('label.checkbox-field', { hasText: 'politique de confidentialité' });
+	await expect
+		.poll(async () => ((await libelle.textContent()) ?? '').replace(/\s+/g, ' ').trim())
+		.toBe("J'ai lu et j'accepte la politique de confidentialité*");
+	const lien = libelle.getByRole('link', { name: 'politique de confidentialité' });
+	await expect(lien).toHaveAttribute('href', '/politique-de-confidentialite');
+	await expect(lien).toHaveAttribute('target', '_blank');
+	await expect(lien).toHaveAttribute('rel', 'noopener');
+	await libelle.evaluate((el) => {
+		el.dataset.clics = '0';
+		el.addEventListener('click', () => (el.dataset.clics = String(Number(el.dataset.clics) + 1)));
+	});
+	const onglet = context.waitForEvent('page');
+	await lien.click();
+	await (await onglet).close();
+	await expect(libelle).toHaveAttribute('data-clics', '0');
+	await expect(libelle.locator('input[type="checkbox"]')).not.toBeChecked();
+});

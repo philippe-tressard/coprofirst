@@ -19,6 +19,7 @@
 	import { PAGES } from '#lib/pages.ts';
 	import { PAGES_ROLES } from '#lib/pages-roles.ts';
 	import { ecransDeclares, ecransNonVisites } from '#lib/ecrans-non-visites.ts';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let pages: { page: string; total: number; uniques: number }[] = [];
@@ -45,13 +46,15 @@
 			</p>
 		{:else}
 			<p class="resume">
-				<strong>{bilan.nonVisites.length}</strong>
-				{$tn(
-					'écran sur {total} n’a reçu aucune visite.',
-					'écrans sur {total} n’ont reçu aucune visite.',
-					bilan.nonVisites.length,
-					{ total: fmtNombre(bilan.total) },
-				)}
+				<PhraseBalisee
+					phrase={$tn(
+						'{nombre} écran sur {total} n’a reçu aucune visite.',
+						'{nombre} écrans sur {total} n’ont reçu aucune visite.',
+						bilan.nonVisites.length,
+						{ total: fmtNombre(bilan.total) },
+					)}
+					gras={{ nombre: bilan.nonVisites.length }}
+				/>
 			</p>
 			<div class="table-wrap">
 				<table class="table">
