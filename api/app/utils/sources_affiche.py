@@ -59,7 +59,9 @@ from sqlmodel import Session, select
 
 from app.models.core import Ticket
 from app.utils.archivage import est_archivable, seuil_archivage_jours
+from app.utils import messages_api
 from app.utils.categories_ticket import libelle_categorie
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.nature_affaire import est_actualite
 from app.utils.perimetres import parse_json_perimetres
 from app.utils.visibility import hors_du_hall
@@ -90,10 +92,13 @@ class SourceAffiche:
     #: Le libellé propre à l'élément, quand sa famille n'en dit pas assez : une
     #: affaire de catégorie « Actualité » se présente comme une actualité.
     libelle: str = ""
+    #: La langue du sélecteur (#3392) : celle de la famille quand l'élément n'a pas
+    #: de libellé propre.
+    langue: str = LANGUE_PAR_DEFAUT
 
     @property
     def famille(self) -> str:
-        return self.libelle or FAMILLES[self.type]
+        return self.libelle or messages_api.texte(FAMILLES[self.type], self.langue)
 
     def cle(self) -> str:
         """Identifiant stable côté écran — le type SEUL ne suffit pas, et l'id
@@ -102,7 +107,10 @@ class SourceAffiche:
 
 
 def sources_disponibles(
-    session: Session, *, maintenant: Optional[datetime] = None
+    session: Session,
+    *,
+    maintenant: Optional[datetime] = None,
+    langue: str = LANGUE_PAR_DEFAUT,
 ) -> list[SourceAffiche]:
     """Tout ce que le fil montre aujourd'hui et qu'on peut reprendre au hall.
 
@@ -129,7 +137,8 @@ def sources_disponibles(
                 tk.titre,
                 tk.cree_le,
                 bool(tk.epingle),
-                libelle=libelle_categorie(tk.categorie) if est_actualite(tk) else "",
+                libelle=libelle_categorie(tk.categorie, langue) if est_actualite(tk) else "",
+                langue=langue,
             )
         )
 
@@ -145,7 +154,8 @@ def prefill_source(session: Session, type_source: str, id_source: int) -> Option
     mais vous ne pouvez pas le reprendre » renseignerait sur un contenu
     confidentiel.
     """
-    reprenable = {s.cle() for s in sources_disponibles(session)}
+    #  Les clés seules : la langue n'y change rien.
+    reprenable = {s.cle() for s in sources_disponibles(session, langue=LANGUE_PAR_DEFAUT)}
     if f"{type_source}:{id_source}" not in reprenable:
         return None
 

@@ -23,6 +23,7 @@
 	import ChoixPastilles from './ChoixPastilles.svelte';
 	import EtatListe from './EtatListe.svelte';
 	import MoyennesAffaires from './MoyennesAffaires.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import SectionRepliee from './SectionRepliee.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
@@ -98,10 +99,13 @@
 		>
 			{#if bilan}
 				<p class="bilan-periode">
-					{$t('Exercice')} <strong>{bilan.exercice.libelle}</strong>, {$t('du {debut} au {fin}', {
-						debut: fmtDate(bilan.exercice.debut),
-						fin: fmtDate(bilan.exercice.fin),
-					})}{SEPARATEUR.point}{libelleAffaires(
+					<PhraseBalisee
+						phrase={$t('Exercice {exercice}, du {debut} au {fin}', {
+							debut: fmtDate(bilan.exercice.debut),
+							fin: fmtDate(bilan.exercice.fin),
+						})}
+						gras={{ exercice: bilan.exercice.libelle }}
+					/>{SEPARATEUR.point}{libelleAffaires(
 						{
 							nombre: bilan.nombre,
 							annulees: bilan.categories.reduce((n, c) => n + c.annulees, 0),

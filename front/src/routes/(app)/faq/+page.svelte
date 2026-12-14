@@ -6,6 +6,7 @@
 	import CarteFaq from '#lib/components/CarteFaq.svelte';
 	import ReorganisationFaq from '#lib/components/ReorganisationFaq.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import EntetePage from '#lib/components/EntetePage.svelte';
 	import { onMount } from 'svelte';
@@ -356,9 +357,12 @@
 <div class="still-need-help card">
 	<strong>{$t('Vous ne trouvez pas la réponse ?')}</strong>
 	<p>
-		{$t('Créez une affaire via la rubrique')}
-		<a href="/tickets">{$t('Affaires')}</a>
-		{$t('et le conseil syndical vous répondra dans les meilleurs délais.')}
+		<PhraseBalisee
+			phrase={$t(
+				'Créez une affaire via la rubrique {affaires} et le conseil syndical vous répondra dans les meilleurs délais.',
+			)}
+			liens={{ affaires: { href: '/tickets', texte: $t('Affaires') } }}
+		/>
 	</p>
 	<p class="renvoi-manuel">
 		<span class="icone-manuel"><Icon name="book-open" size={15} /></span>{$t('Le')}

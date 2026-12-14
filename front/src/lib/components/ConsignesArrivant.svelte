@@ -38,6 +38,7 @@
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { messageErreur } from '#lib/erreurs.ts';
@@ -131,12 +132,12 @@
 				</button>
 			{/if}
 			<p class="consignes-aide">
-				{$t('Une ligne par consigne.')} <code>{$t('**texte**')}</code>
-				{$t('s’imprime en gras ;')}
-				<code>{'{syndic}'}</code>
-				{$t('est remplacé par le nom du syndic du contrat en cours,')}
-				<code>{'{site}'}</code>
-				{$t('par l’adresse du site.')}
+				<PhraseBalisee
+					phrase={$t(
+						'Une ligne par consigne. {gras} s’imprime en gras ; {syndic} est remplacé par le nom du syndic du contrat en cours, {site} par l’adresse du site.',
+					)}
+					code={{ gras: $t('**texte**'), syndic: '{syndic}', site: '{site}' }}
+				/>
 			</p>
 			<PiedFormulaire
 				enCours={enregistrement}

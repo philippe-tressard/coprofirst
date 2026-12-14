@@ -1,5 +1,6 @@
 <script lang="ts">
 	import EncartDemo from '#lib/components/EncartDemo.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import SectionFormulaire from './SectionFormulaire.svelte';
 	/**
 	 * Réglage de la sauvegarde quotidienne — heure et rétention.
@@ -84,9 +85,12 @@
 	      partagé porte l'intitulé, le filet et l'espacement — et l'icône. -->
 	<SectionFormulaire titre={$t('Réglage de la sauvegarde quotidienne')} icone="sliders-horizontal">
 		<p class="aide">
-			{$t('La sauvegarde s’exécute')} <strong>{$t('tous les jours')}</strong>{$t(
-				'. Son historique et son déclenchement manuel sont dans le tableau ci-dessus, avec les autres tâches.',
-			)}
+			<PhraseBalisee
+				phrase={$t(
+					'La sauvegarde s’exécute {frequence}. Son historique et son déclenchement manuel sont dans le tableau ci-dessus, avec les autres tâches.',
+				)}
+				gras={{ frequence: $t('tous les jours') }}
+			/>
 		</p>
 
 		{#if chargement}
@@ -115,14 +119,16 @@
 			</p>
 			{#if heure_execution === 2 || heure_execution === 3}
 				<p class="avertissement">
-					⚠️ <strong>{$t('{heure} h', { heure: String(heure_execution).padStart(2, '0') })}</strong>
-					{$t('croise une autre tâche : la')}
-					<strong>{$t('bascule')}</strong>
-					{$t('entre les deux nœuds de la référence tourne à 02 h, et la')}
-					<strong>{$t('maintenance hebdomadaire')}</strong>
-					{$t(
-						'(purge et VACUUM de la base) le dimanche à 03 h. Une sauvegarde qui démarre pendant l’une ou l’autre lit une base en cours de réorganisation. Préférez une heure creuse',
-					)}{SEPARATEUR.tiret}{$t('01 h ou 04 h.')}
+					⚠️ <PhraseBalisee
+						phrase={$t(
+							'{heure} croise une autre tâche : la {bascule} entre les deux nœuds de la référence tourne à 02 h, et la {maintenance} (purge et VACUUM de la base) le dimanche à 03 h. Une sauvegarde qui démarre pendant l’une ou l’autre lit une base en cours de réorganisation. Préférez une heure creuse',
+						)}
+						gras={{
+							heure: $t('{heure} h', { heure: String(heure_execution).padStart(2, '0') }),
+							bascule: $t('bascule'),
+							maintenance: $t('maintenance hebdomadaire'),
+						}}
+					/>{SEPARATEUR.tiret}{$t('01 h ou 04 h.')}
 				</p>
 			{/if}
 			<!--  🔴 `.form-actions` — barre de soumission alignée à DROITE, comme partout

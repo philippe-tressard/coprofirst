@@ -4,7 +4,7 @@ Extrait de `admin.py` (2057 lignes) le 06/08/2026, sans modification de logique.
 Voir `__init__.py` pour la règle de découpage.
 """
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, computed_field
 from sqlmodel import Session, select
 from app.auth.deps import get_current_user, require_cs_or_admin
@@ -27,6 +27,8 @@ from app.utils.annuaire import (
     reconcilier_membres,
 )
 from app.utils.etages import etage_label
+from app.utils.langue import langue_de_la_requete
+from app.schemas_libelles_langue import LibellesDansLaLangue
 from app.utils.syndic import nom_du_syndic, source_du_nom
 from typing import Literal, Optional
 
@@ -108,6 +110,7 @@ class AnnuaireLu(BaseModel):
 def annuaire(
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Équipe accessible à tous les résidents : membres CS + syndic depuis les tables dédiées."""
     # ── CS ──
@@ -115,7 +118,7 @@ def annuaire(
     #  La composition vient de `utils/annuaire` : elle était écrite ici ET dans
     #  la fiche d'accueil, à trente et une lignes identiques — et les deux avaient
     #  déjà divergé (#852). Le module dit sur quoi.
-    cs_out = membres_du_conseil(session)
+    cs_out = membres_du_conseil(session, langue=langue_de_la_requete(request))
 
     # ── Syndic ──
     syndic_info = session.exec(select(SyndicInfo)).first()
@@ -187,7 +190,7 @@ class SyndicEnregistre(InfoSyndicAdmin):
     ok: bool = True
 
 
-class Rapprochement(BaseModel):
+class Rapprochement(LibellesDansLaLangue):
     """Ce qu'un nom saisi désigne (`utils/annuaire.rapprochement`)."""
 
     #: L'inscrit actif de même nom, s'il y en a un.
@@ -201,7 +204,7 @@ class Rapprochement(BaseModel):
     @property
     def etage_libelle(self) -> str:
         """« RDC », « 2ème étage » — comme la fiche du membre (#2633)."""
-        return etage_label(self.etage, suffixe=True)
+        return etage_label(self.etage, suffixe=True, langue=self._langue)
 
 
 @router.get("/annuaire/rapprochement", response_model=Rapprochement)
@@ -210,13 +213,16 @@ def rapprocher_un_nom(
     localiser: bool = True,
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Le nom qu'on saisit dans une fiche : l'inscrit qu'il désigne, et son logement.
 
     L'écran le montre dès la frappe ; le `PUT` applique la même règle à ce qu'il
     reçoit — l'app iOS n'a rien à rapprocher elle-même (#2522).
     """
-    return rapprochement(session, nom, localiser=localiser)
+    return Rapprochement.model_validate(
+        rapprochement(session, nom, localiser=localiser)
+    ).dans_la_langue(langue_de_la_requete(request))
 
 
 class MembreCSIn(BaseModel):
@@ -245,11 +251,12 @@ class CompositionCSIn(BaseModel):
 def get_composition_cs(
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
-    return _composition_cs(session)
+    return _composition_cs(session, langue_de_la_requete(request))
 
 
-def _composition_cs(session: Session) -> dict:
+def _composition_cs(session: Session, langue: str) -> dict:
     ag = session.exec(select(AgCsInfo)).first()
     return {
         "ag_annee": ag.ag_annee if ag else None,
@@ -263,7 +270,7 @@ def _composition_cs(session: Session) -> dict:
         #  propre cache de bâtiments et sa propre écriture de la règle du
         #  gestionnaire de site — dans le fichier même qui importe la fonction
         #  et qui explique pourquoi elle existe (#779, 18/09/2026).
-        "membres": membres_du_conseil(session, pour_administration=True),
+        "membres": membres_du_conseil(session, pour_administration=True, langue=langue),
     }
 
 
@@ -272,6 +279,7 @@ def put_composition_cs(
     body: CompositionCSIn,
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     exiger_un_seul(
         body.membres,
@@ -307,7 +315,7 @@ def put_composition_cs(
     reconcilier_membres(session, MembreCS, body.membres)
 
     session.commit()
-    return {"ok": True, **_composition_cs(session)}
+    return {"ok": True, **_composition_cs(session, langue_de_la_requete(request))}
 
 
 # ── Annuaire Syndic — gestion (CS + admin) ──────────────────────────────────

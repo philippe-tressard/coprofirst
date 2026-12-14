@@ -35,6 +35,7 @@
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
 	import { currentUser } from '#lib/stores/auth.ts';
 	import { ETAGE_MAX, ETAGE_MIN, logementDeReference } from '#lib/utils.ts';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
 	/**  L'étage de CHAQUE logement, par identifiant — donnée de patrimoine. */
@@ -151,10 +152,12 @@
 		<p class="aide">{$t('0 = rez-de-chaussée, 2 = 2ème étage.')}</p>
 		{#if divergence}
 			<EncartAvertissement compact id="p-etage-divergence" role="status">
-				{$t('⚠️ Votre logement est enregistré au')}
-				<strong>{reference?.etage_libelle_complet}</strong>{$t(
-					". C'est cette valeur qui s'affiche dans l'annuaire. Votre saisie est conservée et le gestionnaire du site est prévenu pour vérifier.",
-				)}
+				<PhraseBalisee
+					phrase={$t(
+						"⚠️ Votre logement est enregistré au {etage}. C'est cette valeur qui s'affiche dans l'annuaire. Votre saisie est conservée et le gestionnaire du site est prévenu pour vérifier.",
+					)}
+					gras={{ etage: reference?.etage_libelle_complet ?? '' }}
+				/>
 			</EncartAvertissement>
 		{/if}
 	</div>

@@ -34,16 +34,11 @@ export const FORMULAIRES: Record<string, string> = {
 	'ni dans le fil, ni par un lien direct pour les autres. Le réglage reste modifiable après publication.':
 		'not in the feed, nor through a direct link for others. The setting can still be changed after publication.',
 	"Ce qui sortira de l'application": 'What will leave the application',
-	le: 'the',
 	titre: 'title',
-	"et le périmètre partent, avec un lien vers l'application. Le contenu, lui, ne sort pas.":
-		'and the scope go out, with a link to the application. The content itself does not.',
 	"Le groupe est commun à toute la copropriété : n'écrivez rien de confidentiel dans le titre.":
 		'The group is shared by the whole co-owned building: write nothing confidential in the title.',
 	'Syndic et conseil syndical': "Managing agent and co-owners' council",
-	"l'e-mail part": 'the email goes out',
 	'en entier': 'in full',
-	', titre et contenu, sans restriction.': ', title and content, without restriction.',
 	'Affiche de hall': 'Hall notice',
 	'aucune : un hall se lit sans connexion.': 'none: a hall notice is read without signing in.',
 	'Fréquence : {frequence}': 'Frequency: {frequence}',
@@ -108,9 +103,9 @@ export const FORMULAIRES: Record<string, string> = {
 		'Incomplete date: enter the day, month and year, then the hour and minutes.',
 	Début: 'Start',
 	Fin: 'End',
-	Une: 'A',
+	"Une {debut} fait paraître l'entrée au calendrier.":
+		'A {debut} makes the entry appear in the calendar.',
 	'date de début': 'start date',
-	"fait paraître l'entrée au calendrier.": 'makes the entry appear in the calendar.',
 	'{n} fichier': '{n} file',
 	'{n} fichiers': '{n} files',
 	'Ajouter une photo': 'Add a photo',
@@ -226,4 +221,8 @@ export const FORMULAIRES: Record<string, string> = {
 	WORD: 'WORD',
 	POWERPOINT: 'POWERPOINT',
 	Filtres: 'Filters',
+	"le {titre} et le périmètre partent, avec un lien vers l'application. Le contenu, lui, ne sort pas.":
+		'the {titre} and the scope go out, with a link to the application. The content itself does not.',
+	"l'e-mail part {entier}, titre et contenu, sans restriction.":
+		'the email goes out {entier}, title and content, without restriction.',
 };

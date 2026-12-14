@@ -8,7 +8,7 @@
 export const INTERFACE: Record<string, string> = {
 	"Aperçu indisponible — l'envoi reste possible.":
 		'Preview unavailable — sending is still possible.',
-	'Vient du': 'Comes from the',
+	'Vient du {origine}': 'Comes from the {origine}',
 	'se change dans {ou}': 'change it in {ou}',
 	'Aucun élément archivé.': 'No archived items.',
 	'Utilisateur sans photo': 'User without a photo',

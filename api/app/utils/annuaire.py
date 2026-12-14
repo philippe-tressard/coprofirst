@@ -40,6 +40,7 @@ from app.models.core import Batiment, MembreCS, MembreSyndic, Utilisateur
 from app.utils.destinataires import site_manager_user_id as _site_manager_user_id
 from app.utils import noms
 from app.utils.etages import etage_label
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.telephones import telephones_de
 from app.utils.valeurs import valeur
 
@@ -94,7 +95,9 @@ class _Caches:
         return self._photos[uid]
 
 
-def membres_du_conseil(session: Session, *, pour_administration: bool = False) -> list[dict]:
+def membres_du_conseil(
+    session: Session, *, pour_administration: bool = False, langue: str = LANGUE_PAR_DEFAUT
+) -> list[dict]:
     """Le conseil syndical, trié par bâtiment, puis civilité, puis nom.
 
     `pour_administration` change deux choses, et rien d'autre : le tri devient
@@ -143,7 +146,7 @@ def membres_du_conseil(session: Session, *, pour_administration: bool = False) -
             #  Servis à l'écran ET à l'app iOS (#2505) : « Prénom NOM » et l'étage
             #  en clair, composés ici plutôt que dans chaque client.
             "nom_affiche": noms.nom_affiche(m.prenom, m.nom),
-            "etage_libelle": etage_label(m.etage, suffixe=True),
+            "etage_libelle": etage_label(m.etage, suffixe=True, langue=langue),
             #  `is not None` et non la valeur de vérité : les deux copies ne
             #  disaient déjà pas la même chose pour l'identifiant 0.
             "est_gestionnaire_site": bool(

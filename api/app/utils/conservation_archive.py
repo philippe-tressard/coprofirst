@@ -41,6 +41,7 @@ from sqlmodel import Session, col, select
 from app import contexte
 from app.models.conservation import ArchiveAffaires
 from app.utils.categories_ticket import libelle_categorie
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.conservation_affaires import Contenu, Echeance
 from app.utils.dates_fr import date_courte
 from app.utils.equipements import libelle_equipement
@@ -145,7 +146,9 @@ def _ligne(session: Session, contenu: Contenu, pieces: list[Piece]) -> list[str]
     return [
         t.numero,
         t.titre,
-        libelle_categorie(t.categorie),
+        #  Le sommaire de l'archive est un document conservé, en français comme ses
+        #  en-têtes et ses dates (#3392).
+        libelle_categorie(t.categorie, LANGUE_PAR_DEFAUT),
         date_courte(t.cree_le),
         date_courte(contenu.cloture),
         perimetre_label(parse_json_perimetres(t.perimetre_cible)),

@@ -26,6 +26,7 @@
 -->
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import SectionDescription from '#lib/components/SectionDescription.svelte';
 	import EtapeConciliationFusion from './EtapeConciliationFusion.svelte';
 	import { TICKET } from '#lib/entites/ticket.ts';
@@ -160,8 +161,10 @@
 {:else}
 	<form class="fusion" on:submit|preventDefault={fusionner}>
 		<p class="aide">
-			{$t('Fusionnez seulement les affaires qui portent le')}
-			<strong>{$t('même besoin')}</strong>.
+			<PhraseBalisee
+				phrase={$t('Fusionnez seulement les affaires qui portent le {besoin}.')}
+				gras={{ besoin: $t('même besoin') }}
+			/>
 			<strong>{principale.numero}</strong>{inverseeId ? '' : $t(', la plus ancienne,')}
 			{$t(
 				'absorbe {autres} : leurs suites, pièces jointes et courriels la rejoignent, et elle reste ouverte.',
