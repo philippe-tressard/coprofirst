@@ -13,7 +13,7 @@
 		siteNomStore,
 		defautsDePage,
 	} from '#lib/stores/pageConfig.ts';
-	import { fmtDateLong as formatDate } from '#lib/date.ts';
+	import { fmtDateLong } from '#lib/date.ts';
 	import { revelerCible } from '#lib/deepLink.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import LienConsignes from '#lib/components/LienConsignes.svelte';
@@ -114,7 +114,7 @@
 			<h2 class="section-title titre-annuaire">{$t('Conseil Syndical')}</h2>
 			{#if data.cs.ag_annee}
 				<span class="ag-info">
-					{$t('Voté en AG {annee}', { annee: data.cs.ag_annee })}{#if data.cs.ag_date}&#160;- {formatDate(
+					{$t('Voté en AG {annee}', { annee: data.cs.ag_annee })}{#if data.cs.ag_date}&#160;- {fmtDateLong(
 							data.cs.ag_date,
 						)}{/if}
 				</span>

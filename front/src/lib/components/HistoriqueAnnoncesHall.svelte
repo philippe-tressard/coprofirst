@@ -32,7 +32,7 @@
 	import { t, tn } from '#lib/i18n/index.ts';
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
-	import { fmtDatetimeShort as fmtDatetime } from '#lib/date.ts';
+	import { fmtDatetimeShort } from '#lib/date.ts';
 	import { basculer } from '#lib/accordeon.ts';
 	import { safeHtml } from '#lib/sanitize.ts';
 	import { confirmer } from '#lib/confirmation.ts';
@@ -295,7 +295,7 @@
 					{#if annonce.destinataires.length}
 						<p class="ah-card-meta bloc-suite">
 							{$t('Envoyée le {date} à {destinataires}', {
-								date: fmtDatetime(annonce.envoye_le ?? annonce.cree_le),
+								date: fmtDatetimeShort(annonce.envoye_le ?? annonce.cree_le),
 								destinataires: annonce.destinataires.join(', '),
 							})}
 						</p>

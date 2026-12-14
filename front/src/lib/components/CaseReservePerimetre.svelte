@@ -52,7 +52,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
-	import { concerneTous } from '#lib/utils.ts';
+	import { concerneTous } from '#lib/perimetres/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { t } from '#lib/i18n/index.ts';
 
