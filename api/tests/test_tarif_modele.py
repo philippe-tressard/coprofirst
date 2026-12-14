@@ -21,7 +21,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.models.core import ConfigSite
-from app.utils import llm, tarif_sources
+from app.utils import llm, messages_api, tarif_sources
 from app.utils.description_format import ReponseIllisible
 from app.utils.llm import ErreurLLM
 from app.utils.tarif_modele import USAGE_TARIF_MODELE, chercher_et_enregistrer, lire_tarif
@@ -170,12 +170,53 @@ def test_un_modele_absent_de_la_grille_se_dit_et_rien_n_est_ecrit(session, sourc
     assert _valeur(session, "llm_description_prix_entree") is None
 
 
-def test_une_grille_injoignable_se_dit(session, monkeypatch):
-    async def panne(url):
-        raise tarif_sources.SourceIndisponible("« x » a répondu 503.")
+@pytest.mark.parametrize(
+    "panne, phrase",
+    [
+        (
+            tarif_sources.SourceIndisponible(tarif_sources.SourceIndisponible.STATUT, "x", 503),
+            "Grille de Claude (Anthropic) indisponible : « x » a répondu 503.",
+        ),
+        (
+            tarif_sources.SourceIndisponible(tarif_sources.SourceIndisponible.INJOIGNABLE, "x"),
+            "Grille de Claude (Anthropic) indisponible : « x » n'a pas pu être lue.",
+        ),
+        (
+            tarif_sources.SourceIndisponible(tarif_sources.SourceIndisponible.EN_DEMO),
+            "Grille de Claude (Anthropic) indisponible en démonstration.",
+        ),
+        (
+            tarif_sources.SourceIndisponible(tarif_sources.SourceIndisponible.SANS_GRILLE),
+            "Grille de Claude (Anthropic) indisponible : ce fournisseur ne publie pas de "
+            "grille lisible.",
+        ),
+    ],
+)
+def test_une_grille_injoignable_se_dit(session, monkeypatch, panne, phrase):
+    """Chaque raison donne sa phrase entière, que le catalogue traduit (#3491)."""
 
-    monkeypatch.setattr(tarif_sources, "lire_grille", panne)
-    with pytest.raises(ErreurLLM, match="Grille de Claude \\(Anthropic\\) indisponible"):
+    async def lire(url):
+        raise panne
+
+    monkeypatch.setattr(tarif_sources, "lire_grille", lire)
+    with pytest.raises(ErreurLLM) as erreur:
+        asyncio.run(
+            chercher_et_enregistrer(
+                session, "description", "claude-haiku-4-5-20251001", demandeur=None
+            )
+        )
+    assert str(erreur.value) == phrase
+    assert "price list unavailable" in messages_api.traduire(phrase, "en")[0]
+
+
+def test_une_raison_sans_phrase_remonte_telle_quelle(session, monkeypatch):
+    """Une raison neuve sans sa phrase ne se déguise pas en « pas de grille lisible »."""
+
+    async def lire(url):
+        raise tarif_sources.SourceIndisponible("raison_neuve")
+
+    monkeypatch.setattr(tarif_sources, "lire_grille", lire)
+    with pytest.raises(tarif_sources.SourceIndisponible):
         asyncio.run(
             chercher_et_enregistrer(
                 session, "description", "claude-haiku-4-5-20251001", demandeur=None
