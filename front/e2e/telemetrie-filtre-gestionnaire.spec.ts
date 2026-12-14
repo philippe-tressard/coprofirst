@@ -47,7 +47,7 @@ test('proposé : une case, sur la ligne des vues', async ({ page }) => {
 
 	//  La même ligne — au bureau : sur un téléphone, la barre passe à la ligne
 	//  (socle 11 §10), et c'est voulu.
-	if (test.info().project.name !== 'bureau') return;
+	if (test.info().project.use.isMobile) return;
 	const jour = page.getByRole('button', { name: 'Jour', exact: true });
 	const [bJour, bSans] = [await jour.boundingBox(), await SANS(page).boundingBox()];
 	const milieu = (b: { y: number; height: number } | null) => (b ? b.y + b.height / 2 : NaN);
