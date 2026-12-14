@@ -19,7 +19,7 @@
 		siteNomStore,
 		defautsDePage,
 	} from '#lib/stores/pageConfig.ts';
-	import { fmtDateShort as fmt } from '#lib/date.ts';
+	import { fmtDateShort } from '#lib/date.ts';
 	import ChargementPartiel from '#lib/components/ChargementPartiel.svelte';
 	import { essayer } from '#lib/chargement.ts';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
@@ -172,8 +172,11 @@
 							<Badge teinte={statutBadge(d.statut)}>{$t(statutLabel(d.statut))}</Badge>
 							<span class="deleg-date">
 								{d.date_fin
-									? $t('Du {debut} au {fin}', { debut: fmt(d.date_debut), fin: fmt(d.date_fin) })
-									: $t('Du {debut} — illimité', { debut: fmt(d.date_debut) })}
+									? $t('Du {debut} au {fin}', {
+											debut: fmtDateShort(d.date_debut),
+											fin: fmtDateShort(d.date_fin),
+										})
+									: $t('Du {debut} — illimité', { debut: fmtDateShort(d.date_debut) })}
 							</span>
 						</div>
 						{#if d.motif}

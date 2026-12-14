@@ -24,12 +24,9 @@ Une affaire uniforme laisserait un chemin de lecture sans mesure.
 
 from __future__ import annotations
 
-from collections import Counter
-from contextlib import contextmanager
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import event
 from sqlmodel import Session
 
 from app.models.copropriete import Copropriete
@@ -39,22 +36,8 @@ from app.models.prestataires import ContratEntretien, Prestataire
 from app.utils import horloge
 from tests.aides_base import compte
 from tests.aides_http import base_http, client_http
+from tests.aides_requetes import compteur, repetees
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
-
-
-@contextmanager
-def _compteur(moteur):
-    """Le nombre de requêtes émises sur ce moteur pendant le bloc."""
-    vues: list[str] = []
-
-    def _noter(_conn, _curseur, instruction, *_args):
-        vues.append(instruction)
-
-    event.listen(moteur, "before_cursor_execute", _noter)
-    try:
-        yield vues
-    finally:
-        event.remove(moteur, "before_cursor_execute", _noter)
 
 
 def _peupler(moteur, n: int, *, auteur_id: int) -> None:
@@ -127,16 +110,10 @@ def _requetes(route: str, n: int, role: RoleUtilisateur) -> list[str]:
     with base_http() as moteur:
         http, ident = client_http(moteur, role)
         _peupler(moteur, n, auteur_id=ident)
-        with _compteur(moteur) as vues:
+        with compteur(moteur) as vues:
             reponse = http.get(route)
         assert reponse.status_code == 200, reponse.text
         return vues
-
-
-def _repetees(vues: list[str]) -> str:
-    """Les requêtes les plus répétées — celles qui se font affaire par affaire."""
-    compte = Counter(" ".join(v.split())[:120] for v in vues)
-    return "\n".join(f"  {n} × {sql}" for sql, n in compte.most_common(6))
 
 
 #  L'administrateur lit tout ; le propriétaire passe par la règle de lecture
@@ -149,7 +126,7 @@ def test_le_compte_de_requetes_ne_croit_pas_avec_les_affaires(route, role):
     assert len(peu) == len(beaucoup), (
         f"{route} : {len(peu)} requêtes pour 5 affaires, {len(beaucoup)} pour 40 — une "
         "lecture se fait affaire par affaire. La grouper (une requête pour toute la "
-        f"liste, #1838). Les plus répétées, pour 40 :\n{_repetees(beaucoup)}"
+        f"liste, #1838). Les plus répétées, pour 40 :\n{repetees(beaucoup)}"
     )
 
 

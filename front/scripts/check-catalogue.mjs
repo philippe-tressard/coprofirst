@@ -44,7 +44,7 @@
  * Lancer : node scripts/check-catalogue.mjs [--selftest]
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, posix, relative, sep } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
 	appelsDeTraduction,
@@ -59,6 +59,7 @@ import {
 	toastsEnDur,
 } from './lib-catalogue.mjs';
 import { casCatalogue } from './lib-catalogue-cas.mjs';
+import { resoudreModule } from './lib-exports-morts.mjs';
 import {
 	casPhrasesCoupees,
 	fautesDesPhrasesCoupees,
@@ -236,13 +237,11 @@ for (const dossier of Object.keys(EN_ATTENTE))
 const parChemin = new Map(
 	fichiers(SOURCE).map((f) => [relative(SOURCE, f).split(sep).join('/'), f]),
 );
-function resoudre(depuis, module) {
-	let base;
-	if (module.startsWith('#lib/')) base = `lib/${module.slice(5)}`;
-	else if (module.startsWith('.')) base = posix.join(posix.dirname(depuis), module);
-	else return null;
-	return [base, `${base}.ts`, `${base}.svelte`, `${base}/index.ts`].find((c) => parChemin.has(c));
-}
+const resoudre = (depuis, module) =>
+	resoudreModule(depuis, module, (c) => parChemin.has(c), {
+		racine: '',
+		suffixes: ['', '.ts', '.svelte', '/index.ts'],
+	});
 const dependances = (rel) =>
 	estCatalogueTraduit(rel)
 		? []

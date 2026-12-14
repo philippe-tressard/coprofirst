@@ -23,6 +23,7 @@ from datetime import date
 
 from app.models.core import ContratEntretien, Prestataire
 from app.routers.prestataires import get_prestataire_synthese, lister_contrats
+from tests.aides_base import administrateur  # noqa: F401 — la fixture
 from app.utils.echeance_contrat import echeance_du_contrat
 
 
@@ -47,20 +48,22 @@ def _decor(session) -> tuple[int, ContratEntretien]:
     return p.id, c
 
 
-def test_la_synthese_porte_l_echeance_deduite(session):
+def test_la_synthese_porte_l_echeance_deduite(session, administrateur):
     p_id, c = _decor(session)
     attendue = echeance_du_contrat(c)
     assert attendue is not None and attendue.reconduit  # le décor dit bien ce qu'il annonce
 
-    (lu,) = get_prestataire_synthese(p_id, session, None)["contrats"]
+    (lu,) = get_prestataire_synthese(p_id, session, administrateur)["contrats"]
     assert lu["date_fin"] == attendue.date
     assert lu["reconduit"] is True
     assert lu["echu"] is False
 
 
-def test_un_contrat_de_la_synthese_egale_sa_ligne_de_la_liste(session):
+def test_un_contrat_de_la_synthese_egale_sa_ligne_de_la_liste(session, administrateur):
     p_id, _ = _decor(session)
 
-    synthese = get_prestataire_synthese(p_id, session, None)["contrats"]
-    liste = [lu.model_dump() for lu in lister_contrats(session, archivees=False)]
+    synthese = get_prestataire_synthese(p_id, session, administrateur)["contrats"]
+    liste = [
+        lu.model_dump() for lu in lister_contrats(session, archivees=False, lecteur=administrateur)
+    ]
     assert synthese == [ligne for ligne in liste if ligne["prestataire_id"] == p_id]

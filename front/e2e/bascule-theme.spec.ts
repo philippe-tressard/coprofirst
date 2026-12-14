@@ -133,7 +133,9 @@ test.describe('Le sélecteur du Profil', () => {
 		});
 		const cookie = await cookieTheme(context);
 		expect(cookie).toMatchObject({ value: 'sombre', path: '/', sameSite: 'Lax' });
-		//  Un an : la préférence ne se perd pas entre deux visites espacées.
+		//  Un an : la préférence ne se perd pas entre deux visites espacées. L'heure du POSTE,
+		//  pas `maintenant()` : le navigateur date `Max-Age` à son horloge réelle, que
+		//  `page.clock` n'avance pas (déclaré dans `HEURE_REELLE`, `lint:e2e-mise-en-page`).
 		expect(cookie!.expires * 1000 - Date.now()).toBeGreaterThan(360 * 24 * 3600 * 1000);
 
 		await page.reload();

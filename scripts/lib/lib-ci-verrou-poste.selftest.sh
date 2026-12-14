@@ -14,7 +14,9 @@
 
 ci_verrou_poste_selftest() {
   local st=0 vd ici journal x r1 r2 c1 c2 code reel aide
-  t() { [ "$2" = "$3" ] && echo "PASS  $1" || { echo "FAIL  $1  attendu=[$3] obtenu=[$2]"; st=1; }; }
+  # shellcheck source=lib-autotest.sh
+  . "$(dirname "${BASH_SOURCE[0]}")/lib-autotest.sh"
+  t() { autotest_egal "$1" "$3" "$2" || st=1; }   # ses appels : obtenu, attendu (#3468)
   #  Une attente se borne par une CONDITION, jamais par un délai (#2298) : 20 s au plus.
   _attendre() { local _i; for _i in $(seq 1 100); do "$@" && return 0; sleep 0.2; done; return 1; }
   ici=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)

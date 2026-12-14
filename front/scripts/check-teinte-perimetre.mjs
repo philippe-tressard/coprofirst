@@ -38,12 +38,16 @@
  *
  *  Lancer : npm run lint:teinte
  */
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { neutraliserCommentaires } from './lib-commentaires.mjs';
 import {
 	PALETTE_PERIMETRE,
 	TEINTE_COPROPRIETE,
 	codeDeTeinte,
 	estRegroupement,
-	premierNiveauDe,
+	perimetresNiveau1,
 	rangPremierNiveau,
 	teinteDuCode,
 } from '../src/lib/perimetres/teinte.ts';
@@ -56,7 +60,12 @@ import {
 //    · `residence`, `parking`, `aful`, `cheminements`, `locaux-techniques` —
 //      sélectionnables : des TÊTES à part entière.
 //  Compter les parents confond les deux. C'est le défaut du 13/09.
-const n = (code, parent, selectionnable = true) => ({ code, parent, selectionnable });
+const n = (code, parent, selectionnable = true, actif = true) => ({
+	code,
+	parent,
+	selectionnable,
+	actif,
+});
 const ARBRE = Object.fromEntries(
 	[
 		n('residence', null),
@@ -76,13 +85,28 @@ const ARBRE = Object.fromEntries(
 		n('cheminements/portillon', 'cheminements'),
 		n('locaux-techniques', null),
 		n('locaux-techniques/local-eau', 'locaux-techniques'),
+		//  Un espace désactivé en administration : il quitte la rangée, comme à l'écran.
+		n('local-velos', null, true, false),
 		//  Un cycle, écrit à la main en base : il ne doit pas figer l'écran.
 		n('boucleA', 'boucleB'),
 		n('boucleB', 'boucleA'),
 	].map((x) => [x.code, x]),
 );
 const lire = (c) => ARBRE[c];
-const PREMIER = premierNiveauDe(Object.keys(ARBRE), lire);
+/** Les `.ts` et `.svelte` de `src/`. */
+const fichiersSource = (dossier, acc = []) => {
+	for (const e of readdirSync(dossier)) {
+		const chemin = join(dossier, e);
+		if (statSync(chemin).isDirectory()) fichiersSource(chemin, acc);
+		else if (/\.(ts|svelte)$/.test(e)) acc.push(chemin);
+	}
+	return acc;
+};
+//  🔴 LA RANGÉE QUE L'ÉCRAN SERT (#3458) : `perimetresNiveau1`, celle du sélecteur, du
+//  filtre et de `codesPremierNiveau` — jamais une seconde fonction écrite pour le test.
+const rangee = (arbre, exclure) =>
+	perimetresNiveau1(Object.values(arbre), exclure).map((x) => x.code);
+const PREMIER = rangee(ARBRE);
 const couleur = (code) => teinteDuCode(code, rangPremierNiveau(codeDeTeinte(code, lire), PREMIER));
 
 let echecs = 0;
@@ -103,6 +127,17 @@ verifier(
 verifier('un regroupement racine n’est pas une tête', estRegroupement(lire('batiments')), true);
 verifier('une racine ciblable en est une', estRegroupement(lire('locaux-techniques')), false);
 verifier('un enfant n’est jamais un regroupement', estRegroupement(lire('bat:1')), false);
+verifier('un espace inactif n’est pas une tête', rangPremierNiveau('local-velos', PREMIER), -1);
+verifier(
+	'le code exclu (le périmètre par défaut du sélecteur) quitte la rangée',
+	rangee(ARBRE, 'residence').join(','),
+	PREMIER.filter((c) => c !== 'residence').join(','),
+);
+verifier(
+	'un nœud sous un regroupement INACTIF n’est pas une tête',
+	rangee({ g: n('g', null, false, false), x: n('x', 'g') }).join(','),
+	'',
+);
 verifier(
 	'« Cave », retirée de la saisie, n’est plus une tête',
 	rangPremierNiveau('cave', PREMIER),
@@ -212,7 +247,7 @@ verifier(
 	codeDeTeinte('bat:1', () => undefined),
 	'bat:1',
 );
-verifier('arbre vide → aucune tête', premierNiveauDe(['a', 'b'], () => undefined).length, 0);
+verifier('arbre vide → aucune tête', rangee({}).length, 0);
 //  Le gris ne reste que pour ce qui n'a AUCUN code de tête.
 verifier('code vide → couleur de la copropriété', teinteDuCode('', -1), TEINTE_COPROPRIETE);
 //  ⚠️ Le gris du repli n'est PAS dans la palette : un espace de tête ne peut pas
@@ -232,17 +267,33 @@ verifier(
 );
 //  Un arbre SANS regroupement — plusieurs têtes côte à côte — reste lisible.
 const PLAT = { a: n('a', null), b: n('b', null) };
-verifier(
-	'arbre plat : les racines SONT les têtes',
-	premierNiveauDe(['a', 'b'], (c) => PLAT[c]).join(','),
-	'a,b',
-);
+verifier('arbre plat : les racines SONT les têtes', rangee(PLAT).join(','), 'a,b');
 verifier('teinte stable', teinteDuCode('x', 0), teinteDuCode('x', 0));
 if (!/^var\(--teinte-\d+\)$/.test(teinteDuCode('x', 0))) {
 	console.error('  ✗ la teinte n’est pas un jeton `var(--teinte-N)` (#2174, S2)');
 	echecs++;
 }
 cas++;
+
+//  ── 🔴 UNE SEULE ÉCRITURE DU PRÉDICAT DE TÊTE (#3458) ───────────────────────
+//  `estRegroupement` était recopié dans `libelles.ts` (« même définition que… »), et
+//  le prédicat composé de la tête écrit deux fois — `premierNiveauDe` ici, que la
+//  production n'appelait pas, et `perimetresNiveau1` dans `arbre.ts`. La notion a déjà
+//  divergé une fois (13/09/2026) : chaque corps ne s'écrit qu'à `teinte.ts`.
+const SOURCES = fichiersSource(fileURLToPath(new URL('../src', import.meta.url)));
+for (const [nom, corps] of [
+	['le corps d’`estRegroupement`', /\bparent === null && !\s*\w+\.selectionnable\b/],
+	['le prédicat de tête', /\bparent === null \|\|\s*estRegroupement\(/],
+]) {
+	const ou = SOURCES.filter((f) => corps.test(neutraliserCommentaires(readFileSync(f, 'utf8'))));
+	cas++;
+	if (ou.length === 1 && ou[0].endsWith(join('perimetres', 'teinte.ts'))) continue;
+	echecs++;
+	console.error(
+		`  ✗ ${nom} s’écrit ${ou.length} fois — attendu une, à src/lib/perimetres/teinte.ts :\n      ` +
+			ou.map((f) => relative(process.cwd(), f)).join('\n      '),
+	);
+}
 
 if (echecs) {
 	console.error(`\n✗ Teinte de périmètre : ${echecs} cas en échec sur ${cas}.\n`);

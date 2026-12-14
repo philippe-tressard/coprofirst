@@ -290,8 +290,8 @@ def test_la_charge_apns_n_a_que_les_cles_du_paragraphe_5():
 def test_la_banniere_se_traduit_par_une_cle_et_reste_francaise_sans_elle():
     """#3320 : l'app traduit la bannière par une clé de son catalogue. iOS lit `loc-key`,
     une clé française (`standards/11` §8) : la phrase elle-même, qu'une app d'avant
-    affiche telle quelle. La clé ne dit ni qui ni quoi (§5). Android attend : le SDK
-    Firebase n'y lit `body_loc_key` que si `body` est vide."""
+    affiche telle quelle. La clé ne dit ni qui ni quoi (§5). Android ne reçoit aucun texte :
+    un message de données, dont l'app compose la bannière (#3506, `test_push_fcm.py`)."""
     alerte = alerte_apns()
     assert alerte == {"title": TITRE, "body": CORPS, "loc-key": CORPS}
     assert "%" not in CORPS, "iOS lit `loc-key` comme un format : aucun % dans la phrase"
