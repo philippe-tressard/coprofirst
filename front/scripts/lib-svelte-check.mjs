@@ -117,12 +117,15 @@ export function lignesDuRapport({
 	return lignes;
 }
 
-/** L'empreinte des ENTREES (chemins et contenus), et du dossier d'une autre configuration. PURE sur le disque lu. */
+/** L'empreinte des ENTREES (chemins et contenus) — et, pour une autre configuration, de ce
+ *  qu'elle ajoute : son dossier et les fichiers que son `include` nomme hors de lui
+ *  (`e2e/tsconfig.json` lit `../playwright.config.ts`). PURE sur le disque lu. */
 export function empreinteDesSources(racine, tsconfig = TSCONFIG) {
 	const hachage = createHash('sha256');
 	hachage.update(`${tsconfig}\0`);
 	const dossier = dirname(tsconfig);
-	for (const entree of dossier === '.' ? ENTREES : [...ENTREES, dossier]) {
+	const entrees = dossier === '.' ? ENTREES : [...ENTREES, dossier, ...nommesPar(racine, tsconfig)];
+	for (const entree of entrees) {
 		const chemin = join(racine, entree);
 		if (!existsSync(chemin)) continue;
 		const fichiers = statSync(chemin).isDirectory()
@@ -137,6 +140,21 @@ export function empreinteDesSources(racine, tsconfig = TSCONFIG) {
 		}
 	}
 	return hachage.digest('hex');
+}
+
+/** Les fichiers que l'`include` d'une configuration nomme sans motif (`*`), relatifs à la
+ *  racine. Une configuration illisible n'en nomme aucun : son dossier, qui la contient,
+ *  entre dans l'empreinte quoi qu'il arrive. */
+function nommesPar(racine, tsconfig) {
+	let include;
+	try {
+		include = JSON.parse(readFileSync(join(racine, tsconfig), 'utf8')).include;
+	} catch {
+		return [];
+	}
+	return (Array.isArray(include) ? include : [])
+		.filter((motif) => typeof motif === 'string' && !motif.includes('*'))
+		.map((motif) => join(dirname(tsconfig), motif));
 }
 
 /** La sortie gardée si elle a été produite pour CES sources ; sinon null. */
@@ -412,6 +430,17 @@ if (
 		writeFileSync(join(racine, 'e2e', 'a.spec.ts'), 'test(1);');
 		lignesDuRapport({ racine, lancer: lancerVu, tsconfig: e2e });
 		verifier('un spec changé → le rapport e2e est relancé', vus, [e2e, e2e]);
+		//  Un fichier que l'`include` nomme HORS du dossier de la configuration — la
+		//  configuration de Playwright — entre aussi dans l'empreinte.
+		writeFileSync(
+			join(racine, 'e2e', 'tsconfig.json'),
+			JSON.stringify({ include: ['./**/*.ts', '../playwright.config.ts'] }),
+		);
+		writeFileSync(join(racine, 'playwright.config.ts'), 'export default {};');
+		lignesDuRapport({ racine, lancer: lancerVu, tsconfig: e2e });
+		writeFileSync(join(racine, 'playwright.config.ts'), 'export default { retries: 1 };');
+		lignesDuRapport({ racine, lancer: lancerVu, tsconfig: e2e });
+		verifier('un fichier nommé par include changé → relancé', vus.length, 4);
 		verifier('bilan : erreurs et avertissements', bilanDe(rapport.join('\n')), {
 			erreurs: 0,
 			avertissements: 2,
