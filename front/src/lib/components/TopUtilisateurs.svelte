@@ -8,7 +8,7 @@
 	 */
 	import PanneauTelemetrie from '#lib/components/PanneauTelemetrie.svelte';
 	import type { UtilisateurActif } from '#lib/api/index.ts';
-	import { fmtDatetimeShort as fmt } from '#lib/date.ts';
+	import { fmtDatetimeShort } from '#lib/date.ts';
 	import { fmtNombre } from '#lib/utils.ts';
 	import { libelleStatut } from '#lib/roles.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -38,7 +38,7 @@
 							<td class="nombre">{fmtNombre(u.total)}</td>
 							<td class="nombre text-muted-sm">{fmtNombre(u.pages)}</td>
 							<td class="nombre text-muted-sm">
-								{u.derniere_connexion ? fmt(u.derniere_connexion) : '—'}
+								{u.derniere_connexion ? fmtDatetimeShort(u.derniere_connexion) : '—'}
 							</td>
 						</tr>
 					{/each}

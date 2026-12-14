@@ -79,11 +79,8 @@ router = APIRouter()
 def type_acces_demande(type_cle: str) -> TypeAcces:
     """Le descripteur du type nommé dans l'URL, ou **422** — une seule écriture.
 
-    ⚠️ Ces trois lignes étaient recopiées dans chaque route paramétrée par
-    `{type_cle}` (création, correction, suppression), et l'export allait en faire
-    une quatrième. Une garde d'entrée recopiée est une garde qui se corrige à
-    moitié : le jour où l'on y ajoute quelque chose — une trace, un autre code —
-    on l'ajoute là où on regarde.
+    ⚠️ Elle était recopiée dans chaque route à `{type_cle}` : une garde d'entrée
+    recopiée se corrige à moitié, là où l'on regarde.
 
     Employée en `Depends`, elle rend le type **résolu** : la route reçoit un
     `TypeAcces`, pas une chaîne à valider. C'est la même forme que les

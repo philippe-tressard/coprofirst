@@ -16,7 +16,7 @@
 	 * une seconde source pour les mêmes règles. Elles ne servaient nulle part
 	 * ailleurs dans la page — la coupe est donc nette, sans duplication.
 	 */
-	import { fmtDateShort as fmt } from '#lib/date.ts';
+	import { fmtDateShort } from '#lib/date.ts';
 
 	/**  Comment s'écrit l'échéance d'un contrat sur cette fiche.
 	 *
@@ -31,7 +31,7 @@
 	 *   non stoppée est automatiquement reconduite. */
 	function echeance(date: string | null | undefined, reconduit: boolean, t: Traduire): string {
 		if (!date) return '';
-		const valeurs = { date: fmt(date) };
+		const valeurs = { date: fmtDateShort(date) };
 		return ` ${
 			reconduit
 				? t('— échéance {date} (reconduit tacitement)', valeurs)
@@ -48,7 +48,7 @@
 	 *   demande une décision. */
 	function mandat(date: string | null | undefined, echu: boolean, t: Traduire): string {
 		if (!date) return '';
-		const valeurs = { date: fmt(date) };
+		const valeurs = { date: fmtDateShort(date) };
 		return ` ${
 			echu ? t('— mandat échu depuis le {date}', valeurs) : t("— mandat jusqu'au {date}", valeurs)
 		}`;

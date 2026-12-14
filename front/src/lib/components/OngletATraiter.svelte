@@ -41,7 +41,7 @@
 	import { validerCompte } from '#lib/comptes.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { accepterCommandeAcces, refuserCommandeAcces } from '#lib/commandes-acces.ts';
-	import { fmtDatetimeShort as fmt } from '#lib/date.ts';
+	import { fmtDatetimeShort } from '#lib/date.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import AccepterRefuser from '#lib/components/AccepterRefuser.svelte';
@@ -239,7 +239,7 @@
 									<span class="muted">—</span>
 								{/if}
 							</td>
-							<td class="text-muted-sm">{fmt(u.cree_le)}</td>
+							<td class="text-muted-sm">{fmtDatetimeShort(u.cree_le)}</td>
 							<td>
 								<div class="action-row">
 									<AccepterRefuser
@@ -322,7 +322,7 @@
 							<td class="nom-compte">#{cmd.user_id}</td>
 							<td><span class="badge badge-blue">{$t(typeAccesLabel(cmd.type))}</span></td>
 							<td class="muted">{cmd.lot_id ?? ''}</td>
-							<td class="text-muted-sm">{fmt(cmd.cree_le)}</td>
+							<td class="text-muted-sm">{fmtDatetimeShort(cmd.cree_le)}</td>
 							<td>
 								<div class="action-row">
 									<AccepterRefuser

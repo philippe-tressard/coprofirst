@@ -8,22 +8,22 @@
  * faire dans l'écran qui gère aussi le kanban, les événements et leur formulaire.
  *
  * ⚠️ Ces fonctions sont **pures** et ne lisent aucun store : `noeudPerimetre` et
- * `perimetreLabelUn` viennent de `#lib/utils`, qui porte déjà l'arbre. Les
+ * `perimetreLabelUn` viennent de `#lib/perimetres`, qui porte déjà l'arbre. Les
  * remonter ici aurait fait une seconde lecture de la même source.
  */
 import {
+	codesPremierNiveau,
 	estPerimetreParDefaut,
 	noeudPerimetre,
 	perimetreDefautListe,
 	perimetreLabelUn,
-} from '#lib/utils.ts';
+} from '#lib/perimetres/index.ts';
 import {
 	codeDeTeinte,
 	rangPremierNiveau,
 	TEINTE_COPROPRIETE,
 	teinteDuCode,
 } from '#lib/perimetres/teinte.ts';
-import { codesPremierNiveau } from '#lib/perimetres/index.ts';
 
 /** Une pastille : son code (la clé), son libellé court et sa couleur. */
 export interface PastillePerimetre {

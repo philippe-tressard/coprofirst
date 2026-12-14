@@ -186,13 +186,15 @@ const erreurs = [];
  *  pas en silence.
  */
 const sourcePied = readFileSync(SOURCE, 'utf-8');
-for (const [prop, attendu] of [
+//  Le verbe de l'attente n'a plus de prop (#3460, aucun appelant ne la passait) :
+//  il se lit tel quel, `enCours ? $t('Enregistrement…')`.
+for (const [prop, attendu, motif] of [
 	['libelle', 'Enregistrer'],
-	['libelleEnCours', 'Enregistrement…'],
+	['enCours', 'Enregistrement…', /\benCours \? \$t\('([^']*)'\)/],
 	['libelleAnnuler', 'Annuler'],
 ]) {
 	//  Le repli rendu, `prop ?? $t('…')` : le verbe se lit dans la langue de l'interface.
-	const m = sourcePied.match(new RegExp('\\b' + prop + " \\?\\? \\$t\\('([^']*)'\\)"));
+	const m = sourcePied.match(motif ?? new RegExp('\\b' + prop + " \\?\\? \\$t\\('([^']*)'\\)"));
 	if (!m) {
 		//  Pas de valeur par defaut : le verbe n'est plus garanti nulle part — ni
 		//  par le balisage (c'est une variable), ni par le defaut (il n'y en a plus).
@@ -222,7 +224,7 @@ for (const chemin of fichiers(RACINE)) {
 	const rel = chemin.split('\\').join('/');
 	if (rel === SOURCE || rel.replace(/^src\//, '') in EXCEPTIONS) continue;
 	const src = readFileSync(chemin, 'utf-8');
-	for (const m of src.matchAll(/<PiedFormulaire\b[^>]*?(libelle(?:EnCours|Annuler)?)=/g)) {
+	for (const m of src.matchAll(/<PiedFormulaire\b[^>]*?(libelle(?:Annuler)?)=/g)) {
 		erreurs.push(
 			rel +
 				' — passe ' +

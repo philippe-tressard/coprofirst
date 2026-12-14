@@ -9,7 +9,7 @@
 -->
 <script lang="ts">
 	import type { EnvoiEmail } from '#lib/api/index.ts';
-	import { fmtDatetimeShort as fmt } from '#lib/date.ts';
+	import { fmtDatetimeShort } from '#lib/date.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -46,7 +46,7 @@
 			<tbody>
 				{#each historique as h (h.id)}
 					<tr>
-						<td class="date-envoi">{fmt(h.cree_le)}</td>
+						<td class="date-envoi">{fmtDatetimeShort(h.cree_le)}</td>
 						<td><code class="code-modele">{h.code}</code></td>
 						<td class="destinataire" title={h.destinataire}>{h.destinataire}</td>
 						<td class="sujet" title={h.sujet}>{h.sujet || '—'}</td>
