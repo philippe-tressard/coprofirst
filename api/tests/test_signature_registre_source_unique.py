@@ -25,6 +25,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+from tests.aides_ast import cible_deleguee, nom_appele
 from tests.aides_sources import PLANCHER_APP, Module, modules_app
 
 #: (module relatif à `app/`, fonction) — les seuls appelants de `signature.verifier`.
@@ -73,11 +74,11 @@ def routes_sans_porte(modules) -> list[str]:
         }
 
         def appels(nom: str) -> set[str]:
-            return {
-                getattr(c.func, "id", None) or getattr(c.func, "attr", None)
-                for c in ast.walk(fonctions[nom])
-                if isinstance(c, ast.Call)
-            } - {None}
+            appels_ = [c for c in ast.walk(fonctions[nom]) if isinstance(c, ast.Call)]
+            #  `run_in_threadpool(f, …)` appelle `f` (#3481).
+            return ({nom_appele(c) for c in appels_} | {cible_deleguee(c) for c in appels_}) - {
+                None
+            }
 
         for nom, fonction in fonctions.items():
             est_route = any(
