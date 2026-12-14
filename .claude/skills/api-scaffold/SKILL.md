@@ -327,10 +327,13 @@ Le code de départ : `GABARIT.md`, §4.
   attend (l'IA, un courriel, le corps reçu) confie la lecture, la règle et le commit à une
   fonction `def` passée à `run_in_threadpool(f, …)`, et ne relit sur la boucle aucun
   attribut d'un objet commité (il se relirait en silence) : modèles
-  `utils/points_conseil_expedition.expedier`, `utils/llm.demander`. 🔒
-  `test_coroutines_attendent.py` (aucun `session.…` dans une coroutine) et
-  `test_base_hors_boucle.py` (le fait : aucune instruction SQL émise dans le fil de la
-  boucle, `aides_boucle`).
+  `utils/points_conseil_expedition.expedier`, `utils/llm.demander`. Elle ne passe pas
+  non plus `session` à une fonction synchrone (`config_llm(session, …)`, `ou_404`, une
+  lecture de domaine) : cette fonction lirait la base sur la boucle (#3500). 🔒
+  `test_coroutines_attendent.py` (aucun `session.…` dans une coroutine, aucune session
+  passée hors de `run_in_threadpool`, exceptions dans `SESSION_PASSEE_SANS_REQUETE`) et
+  `test_base_hors_boucle.py`, `test_base_hors_boucle_ia.py` (le fait : aucune instruction
+  SQL émise dans le fil de la boucle, `aides_boucle`).
 - Une règle d'appartenance (« cet objet est-il le mien ? ») va dans
   `auth/appartenance.py`, jamais dans le routeur (#1028).
 

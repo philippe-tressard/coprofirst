@@ -23,6 +23,7 @@ from datetime import date
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from sqlmodel import Session
 
@@ -40,7 +41,7 @@ from app.utils.llm import ErreurLLM
 from app.utils.logo import logo_televerse_png
 from app.utils.suivi_affaires import resumes as assistant
 from app.utils.suivi_affaires.pdf import generer_pdf
-from app.utils.suivi_affaires.releve import MODE_AFFAIRES, MODE_ENTRETIEN, releve
+from app.utils.suivi_affaires.releve import MODE_AFFAIRES, MODE_ENTRETIEN, Releve, releve
 from app.utils.points_conseil import point_courant, releve_du_point
 from app.utils.points_conseil_etats import etat_par_defaut
 from app.utils.lecture_pastille.modele import Lecture
@@ -199,15 +200,21 @@ async def resumer(
 ):
     """Fait rédiger le résumé de chaque affaire du relevé et le garde sur elle ;
     l'écran les relit par `GET /suivi-affaires`."""
-    #  Seules les affaires nouvelles ou qui ont évolué depuis leur dernier
-    #  résumé (#2044) : les autres gardent le leur, et l'appel coûte moins.
-    tout = releve(session, user)
-    r = replace(tout, affaires=[a for a in tout.affaires if a.a_evolue])
+    #  La base se lit et s'écrit dans le pool de fils, jamais sur la boucle (#3500).
+    r = await run_in_threadpool(_a_resumer, session, user)
     try:
         par_affaire = await assistant.rediger(session, r, demandeur=user.id)
     except ErreurLLM as exc:
         raise HTTPException(400, str(exc))
-    return ResumesRedigesRead(rediges=assistant.enregistrer_resumes(session, r, par_affaire))
+    rediges = await run_in_threadpool(assistant.enregistrer_resumes, session, r, par_affaire)
+    return ResumesRedigesRead(rediges=rediges)
+
+
+def _a_resumer(session: Session, user: Utilisateur) -> Releve:
+    """Le relevé réduit aux affaires nouvelles ou qui ont évolué depuis leur dernier
+    résumé (#2044) : les autres gardent le leur, et l'appel coûte moins."""
+    tout = releve(session, user)
+    return replace(tout, affaires=[a for a in tout.affaires if a.a_evolue])
 
 
 @router.post("/pdf", summary="Le rapport Suivi des affaires en PDF (CS/Admin)")

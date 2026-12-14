@@ -48,25 +48,23 @@ DIT, plutôt que de rendre des sections vides sans explication.
 from __future__ import annotations
 
 import base64
-import html
 import logging
 import os
 from dataclasses import dataclass
-from datetime import datetime
 from app.utils import horloge
 
+from fastapi.concurrency import run_in_threadpool
 from sqlmodel import Session, select
 
 from app.models.documents import Document
 from app.models.prestataires import ContratEntretien, Prestataire
-from app.utils.dates_fr import datetime_longue_paris
 from app.utils.llm import ConfigLLM, ErreurLLM, PieceJointe, config_llm, demander
+from app.utils.synthese_provenance import entete_provenance
 from app.utils.stockage import stockage
 from app.utils.equipements import libelle_equipement
 from app.utils.llm_usages import USAGE_SYNTHESE_CONTRAT
 from app.utils.perimetres import parse_json_perimetres, perimetre_label_liste
 from app.utils.synthese_format import CONSIGNE, CONSIGNE_CITATIONS, GABARIT
-from app.utils.langue import LANGUE_PAR_DEFAUT
 
 logger = logging.getLogger("hostachy.synthese")
 
@@ -379,59 +377,9 @@ def construire_message(session: Session, contrat: ContratEntretien, *, avec_docu
     return construire_matiere(session, contrat, avec_document=avec_document).message
 
 
-def entete_provenance(
-    cfg: ConfigLLM, matiere: Matiere, *, quand: datetime, documents_joints: int
-) -> str:
-    """L'encart qui dit d'où vient le texte : quel modèle, quand, sur quoi.
-
-    🔴 Demandé le 11/09/2026, et ce n'est pas une politesse. La synthèse atterrit
-    dans les notes du contrat, où elle devient indiscernable de celles que le
-    conseil syndical a écrites à la main — or elle n'a ni le même auteur, ni la
-    même fiabilité, et elle VIEILLIT : un avenant déposé après coup la rend
-    fausse sans rien changer à son texte.
-
-    Les trois informations répondent chacune à une question qui se pose plus
-    tard : *qui l'a écrite ?* (le modèle, nommé — deux modèles ne rendent pas la
-    même chose), *de quand date-t-elle ?*, et *qu'a-t-elle lu ?* — c'est la
-    dernière qui permet de voir qu'un document manquait.
-
-    🔴 Et surtout : ce qu'elle n'a PAS lu. Le même jour, sur le premier vrai
-    contrat, les deux PDF étaient des numérisations sans texte ; la synthèse
-    rendait « non précisé » sur quatre sections et rien ne disait pourquoi. Un
-    document écarté se DIT, sinon la synthèse se lit comme une lecture complète.
-
-    ⚠️ Tout est ÉCHAPPÉ puis rendu en HTML : un nom de fichier peut porter un `&`
-    ou un chevron, et il voyage jusqu'à un `{@html}` (assaini, mais on ne fait
-    pas reposer la correction du rendu sur l'assainisseur).
-    """
-    e = html.escape
-    phrases = []
-    lus = list(matiere.lus_en_texte)
-    #  Un fichier que le service a refusé n'a pas été lu, quoi qu'on ait envoyé :
-    #  c'est le nombre REÇU qui fait foi, pas celui qu'on espérait joindre.
-    if documents_joints:
-        lus += list(matiere.joints)
-        ecartes = list(matiere.ecartes)
-    else:
-        ecartes = list(matiere.ecartes) + [
-            (titre, "non transmis au service") for titre in matiere.joints
-        ]
-
-    if lus:
-        phrases.append(" à partir de " + " ; ".join(e(t) for t in lus))
-    else:
-        phrases.append(" à partir des seules données de la fiche du contrat")
-
-    entete = (
-        "<blockquote><p><em>Synthèse proposée par "
-        f"{e(cfg.fournisseur.libelle)} · {e(cfg.modele)} le "
-        f"{e(datetime_longue_paris(quand, langue=LANGUE_PAR_DEFAUT))}{''.join(phrases)}. "
-        "À relire et à corriger avant de l'enregistrer.</em></p>"
-    )
-    if ecartes:
-        details = " ; ".join(f"{e(titre)} ({e(motif)})" for titre, motif in ecartes)
-        entete += f"<p><em>⚠️ Document non lu, la synthèse est donc partielle : {details}.</em></p>"
-    return entete + "</blockquote>"
+def _reglage_et_matiere(session: Session, contrat: ContratEntretien) -> tuple[ConfigLLM, Matiere]:
+    cfg = config_llm(session, USAGE_SYNTHESE_CONTRAT)
+    return cfg, construire_matiere(session, contrat, avec_document=cfg.envoi_document)
 
 
 async def synthetiser(session: Session, contrat: ContratEntretien, *, demandeur: int) -> str:
@@ -442,8 +390,8 @@ async def synthetiser(session: Session, contrat: ContratEntretien, *, demandeur:
     n'en est que la valeur d'origine, posée en base une fois par la migration
     0194. `demander` la lit lui-même quand on ne lui en passe pas.
     """
-    cfg = config_llm(session, USAGE_SYNTHESE_CONTRAT)
-    matiere = construire_matiere(session, contrat, avec_document=cfg.envoi_document)
+    #  Le réglage et la matière se lisent dans le pool de fils, jamais sur la boucle (#3500).
+    cfg, matiere = await run_in_threadpool(_reglage_et_matiere, session, contrat)
     reponse = await demander(
         session,
         usage=USAGE_SYNTHESE_CONTRAT,
