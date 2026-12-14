@@ -131,7 +131,7 @@ test.describe('@sombre — la coque', () => {
 	});
 
 	test('le survol des boutons et de la navigation', async ({ page }, info) => {
-		test.skip(info.project.name === 'mobile', 'au doigt, le survol n’existe pas');
+		test.skip(!!info.project.use.hasTouch, 'au doigt, le survol n’existe pas');
 		await ouvrir(page, '/profil');
 		await page.evaluate(
 			(h) => document.querySelector('main')!.insertAdjacentHTML('afterbegin', h),
@@ -183,7 +183,7 @@ test.describe('@sombre — la coque', () => {
 	});
 
 	test('le menu mobile ouvert', async ({ page }, info) => {
-		test.skip(info.project.name !== 'mobile', 'le menu ☰ n’existe qu’au téléphone');
+		test.skip(!info.project.use.isMobile, 'le menu ☰ n’existe qu’au téléphone');
 		await ouvrir(page, '/tickets');
 		await page.locator('button.hamburger').click();
 		await expect(page.locator('button.hamburger')).toHaveAttribute('aria-expanded', 'true');
