@@ -37,6 +37,7 @@ from app.routers.prestataires_archivage import (
 from app.utils.archivage import est_archivable
 from tests.aides_base import compte
 from tests.aides_sources import operations_montees
+from tests.aides_base import administrateur  # noqa: F401 — la fixture
 
 
 def _prestataire(session, nom: str, actif: bool = True) -> Prestataire:
@@ -95,19 +96,21 @@ def test_un_geste_range_et_ressort_un_prestataire(session):
     assert lister_prestataires(session, True) == []
 
 
-def test_un_geste_range_et_ressort_un_contrat(session):
+def test_un_geste_range_et_ressort_un_contrat(session, administrateur):
     cs = compte(session)
     p = _prestataire(session, "Ascenseurs Durand")
     c = _contrat(session, p.id, "Entretien ascenseur")
 
     archiver_contrat(c.id, Archivage(archivee=True), session=session, _=cs)
-    archives = lister_contrats(session, True)
+    archives = lister_contrats(session, True, lecteur=administrateur)
     assert [x.libelle for x in archives] == ["Entretien ascenseur"]
     assert archives[0].archivee
-    assert lister_contrats(session, False) == []
+    assert lister_contrats(session, False, lecteur=administrateur) == []
 
     archiver_contrat(c.id, Archivage(archivee=False), session=session, _=cs)
-    assert [x.libelle for x in lister_contrats(session, False)] == ["Entretien ascenseur"]
+    assert [x.libelle for x in lister_contrats(session, False, lecteur=administrateur)] == [
+        "Entretien ascenseur"
+    ]
 
 
 #: Les deux chemins qu'archiver a repris à la suppression : un `PATCH …/archivage`

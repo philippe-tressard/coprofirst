@@ -132,6 +132,13 @@ EXIGENCES = [
         ("transcrire un procès-verbal",),
     ),
     (
+        #  14/12/2026 : l'administration saisit les noms des personnes citées dans les
+        #  actes, pour qu'une citation ne les montre qu'à elle.
+        "les noms protégés que l'administration déclare",
+        ("utils/question_reglement/noms_declares.py", "def enregistrer_noms_proteges"),
+        ("noms protégés",),
+    ),
+    (
         "l'acheminement des courriels par un tiers",
         ("utils/smtp.py", "def "),
         #  ⚠️ Pas « courriel » ni « e-mail » seuls : le texte les emploie déjà
