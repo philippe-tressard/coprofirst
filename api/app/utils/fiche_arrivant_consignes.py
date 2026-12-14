@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from html import escape
 
-from app.utils.messages_api import formuler
+from app.utils.messages_api import formuler_document
 
 
 #: Le titre d'une rubrique tel que le conseil l'écrit : « 📦 1. Emménagement ».
@@ -38,12 +38,6 @@ def decouper_titre(titre: str) -> tuple[str, str, str]:
 
 #: L'intitulé des consignes : l'en-tête de la fiche et leur section le disent tous deux.
 TITRE_CONSIGNES = "Consignes de la copropriété"
-
-
-def dire(gabarit: str, langue: str, **valeurs: str) -> str:
-    """Un texte fixe de la fiche dans la langue choisie à l'impression (#3338) : la section
-    `documents` du catalogue, le français tel qu'aujourd'hui. Les valeurs arrivent échappées."""
-    return formuler(gabarit, langue, "documents", **valeurs)
 
 
 def _build_regle(titre: str, contenu: str) -> str:
@@ -87,12 +81,10 @@ def consignes_html(
     """L'habillage dans la langue de la fiche ; les rubriques dans la leur (#3338) — le
     français tant que le conseil n'a pas validé leur anglais, et `lang` le dit."""
     attribut = "" if langue_consignes == langue else f' lang="{langue_consignes}"'
-    html = (
-        f'<section>\n  <div class="sec-titre"><h3>📋 {dire(TITRE_CONSIGNES, langue)}</h3></div>\n'
-    )
-    html += f'  <p class="rappel">{dire(RAPPEL, langue)}</p>\n'
+    html = f'<section>\n  <div class="sec-titre"><h3>📋 {formuler_document(TITRE_CONSIGNES, langue)}</h3></div>\n'
+    html += f'  <p class="rappel">{formuler_document(RAPPEL, langue)}</p>\n'
     html += f"<div{attribut}>" + "".join(_build_regle(t, c) for t, c in consignes) + "</div>\n"
     html += "</section>\n"
-    note = dire(NOTE_REGLEMENT, langue, adresse=escape(adresse))
+    note = formuler_document(NOTE_REGLEMENT, langue, adresse=escape(adresse))
     html += f'<p class="consigne-footer-note">{note}</p>\n'
     return html

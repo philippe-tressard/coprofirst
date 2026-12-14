@@ -94,23 +94,25 @@ def libelle(session: Session, ids: Sequence[int]) -> str:
     return ", ".join(noms(session, ids))
 
 
-def _envoye(body: Any, champ: str) -> bool:
+def champ_envoye(body: Any, champ: str) -> bool:
+    """Le corps dit-il quelque chose de ce champ ? (présence, pas non-nullité) — un corps
+    sans `model_fields_set` n'en dit rien. Écrit deux fois avant #3435 (ici, `intervenant`)."""
     return champ in getattr(body, "model_fields_set", set())
 
 
 def liste_demandee(body: Any, actuelle: Sequence[int]) -> Optional[list[int]]:
     """La liste que le corps demande, ou `None` s'il ne dit rien des prestataires (Q2, Q3)."""
-    if _envoye(body, "prestataire_ids"):
+    if champ_envoye(body, "prestataire_ids"):
         ids = list(getattr(body, "prestataire_ids", None) or [])
         if len(set(ids)) != len(ids):
             raise HTTPException(422, "Un prestataire figure deux fois dans la liste")
         premier = ids[0] if ids else None
-        if _envoye(body, "prestataire_id") and body.prestataire_id != premier:
+        if champ_envoye(body, "prestataire_id") and body.prestataire_id != premier:
             raise HTTPException(
                 422, "prestataire_id doit être le premier de prestataire_ids, ou absent"
             )
         return ids
-    if _envoye(body, "prestataire_id"):
+    if champ_envoye(body, "prestataire_id"):
         return liste_effective(body.prestataire_id, actuelle)
     return None
 
@@ -205,6 +207,7 @@ def affaires_du_prestataire(session: Session, prestataire_id: int, limite: int =
 
 __all__ = [
     "affaires_du_prestataire",
+    "champ_envoye",
     "exiger_prestataires",
     "historique",
     "libelle",

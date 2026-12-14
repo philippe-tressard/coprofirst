@@ -50,6 +50,7 @@ from app.utils.carnet_entretien import est_du_bati
 from app.utils.corrections_texte import modification
 from app.utils.equipements import HORS_AFFAIRES, exiger_equipement, libelle_equipement
 from app.utils.prestataires_affaire import (
+    champ_envoye,
     exiger_prestataires,
     historique,
     liste_demandee,
@@ -95,11 +96,6 @@ def contrat_valide(
     return contrat
 
 
-def _envoye(body: Any, champ: str) -> bool:
-    """Le corps dit-il quelque chose de ce champ ? (présence, pas non-nullité)"""
-    return champ in getattr(body, "model_fields_set", set())
-
-
 def _libelle_recurrence(type_: str | None, nombre: int | None) -> str | None:
     """`("mois", 3)` → « 3 mois » ; `("fois_par_an", 2)` → « 2 fois par an »."""
     if not type_ or nombre is None:
@@ -132,7 +128,7 @@ def appliquer_intervenant(ticket: Any, body: Any, session: Session, *, est_cs: b
             actuelle = demandee
         #  Le CADRE de l'intervention (#1445) : sous contrat — lequel —, ou hors
         #  contrat (`None`). APRÈS l'intervenant, qu'il doit suivre.
-        if est_cs and _envoye(body, "contrat_id") and body.contrat_id != ticket.contrat_id:
+        if est_cs and champ_envoye(body, "contrat_id") and body.contrat_id != ticket.contrat_id:
             if body.contrat_id is not None:
                 contrat_valide(session, body.contrat_id, actuelle)
             ticket.contrat_id = body.contrat_id
@@ -151,7 +147,7 @@ def appliquer_intervenant(ticket: Any, body: Any, session: Session, *, est_cs: b
                 changes.append("Contrat effacé")
         if (
             est_cs
-            and _envoye(body, "equipement")
+            and champ_envoye(body, "equipement")
             and (body.equipement or None) != ticket.equipement
         ):
             exiger_equipement(session, body.equipement, "affaire")
@@ -181,7 +177,7 @@ def appliquer_intervenant(ticket: Any, body: Any, session: Session, *, est_cs: b
         ticket.frequence_valeur = None
         return changes
 
-    if est_cs and (_envoye(body, "frequence_type") or _envoye(body, "frequence_valeur")):
+    if est_cs and (champ_envoye(body, "frequence_type") or champ_envoye(body, "frequence_valeur")):
         type_ = body.frequence_type or None
         nombre = 1 if type_ == "mois" and body.frequence_valeur is None else body.frequence_valeur
         if type_ is None or nombre is None:

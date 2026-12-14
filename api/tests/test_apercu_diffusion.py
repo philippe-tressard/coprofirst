@@ -183,7 +183,9 @@ def test_l_apercu_et_l_envoi_composent_l_email_au_meme_endroit():
     #  reconnaît son objet à un indice de forme devient d'autant plus aveugle
     #  que le code est bien factorisé.
     for fonction in ("send_email", "send_email_group"):
-        assert "composer_email(" in corps_avec_delegations(_EMAIL, fonction), (
+        #  Trois crans depuis #3481 : la fonction, `_envoyer_modele`, et la composition
+        #  qu'il confie au pool de fils (`_composer_message`).
+        assert "composer_email(" in corps_avec_delegations(_EMAIL, fonction, profondeur=3), (
             f"`{fonction}` ne passe plus par `composer_email`, ni directement ni "
             "par une fonction du module : elle recomposerait le message de son "
             "côté, et l'aperçu montrerait autre chose que ce qui part."
