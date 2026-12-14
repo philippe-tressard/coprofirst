@@ -407,7 +407,7 @@ else
   LAISSEES=""; T_PASSES=$(date +%s)
   for ((passe = 1; ; passe++)); do
     A_RAMENER=""
-    FERMEES=""; [ -n "$FUSION_LE" ] && FERMEES=$(g pr list --base dev --state closed --limit 30 --json number,closedAt \
+    FERMEES=""; [ -n "$FUSION_LE" ] && FERMEES=$(g pr list --base dev --state closed --limit 100 --json number,closedAt \
       --jq ".[]|select(.closedAt >= \"$FUSION_LE\")|.number" 2>/dev/null)
     for n in $SUIVIES $FERMEES $(g pr list --base main --state open --json number,headRefName --jq '.[]|select(.headRefName!="dev")|.number'); do
       read -r ST BASE <<<"$(etat_pr "$n")"
