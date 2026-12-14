@@ -59,12 +59,13 @@ def test_chaque_garde_n_attrape_que_la_classe_declaree(cle):
 
 
 def test_un_gabarit_garde_ses_valeurs_et_un_fragment_ne_se_compose_plus():
-    """Les valeurs (un modèle, un délai) restent ; « pour « … » » n'est plus un fragment
-    collé à la phrase, qui se dit entière dans les deux langues."""
+    """Les valeurs (un modèle, un délai, un fournisseur) restent ; « pour « … » » n'est
+    plus un fragment collé à la phrase, qui se dit entière dans les deux langues. Le
+    libellé d'un usage, texte du code, se traduit (`test_usages_ia_langue.py`, #3491)."""
     assert messages_api.traduire("Pas de réponse après 30 s.", "en")[0] == (
         "No response after 30 s."
     )
     assert (
-        messages_api.traduire("Aucun modèle n'est indiqué pour « Tarif d'un modèle ».", "en")[0]
-        == "No model is set for “Tarif d'un modèle”."
+        messages_api.traduire("Modèle « modele-x » introuvable chez Mistral.", "en")[0]
+        == "Model “modele-x” not found at Mistral."
     )

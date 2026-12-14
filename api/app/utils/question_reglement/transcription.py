@@ -36,6 +36,7 @@ from datetime import timedelta
 from typing import Optional
 
 from fastapi import HTTPException
+from fastapi.concurrency import run_in_threadpool
 from sqlmodel import Session, col, select
 
 from app.models.core import Document, Utilisateur
@@ -187,29 +188,57 @@ def ouvrir(session: Session, pv: Document, demandeur: Optional[int]) -> Transcri
 
 
 async def remplir(session: Session, ligne: TranscriptionPV) -> TranscriptionPV:
-    """Appelle l'assistant et range sa transcription, ou l'échec — jamais ne lève."""
-    from app.utils.llm import ErreurLLM, config_llm, demander
+    """Appelle l'assistant et range sa transcription, ou l'échec — jamais ne lève.
 
-    pv = session.get(Document, ligne.pv_id)
+    La base hors de la boucle (#3481) : seul l'appel à l'assistant s'y attend."""
+    from app.utils.llm import ErreurLLM, demander
+
+    pv, inattendue = None, None
     try:
-        if pv is None:
-            raise ValueError("Le procès-verbal a été retiré de la Fiche.")
-        message, fichiers = _matiere(pv)
-        cfg = config_llm(session, USAGE_TRANSCRIPTION_PV)
+        pv, message, fichiers, modele, demandeur = await run_in_threadpool(
+            _matiere_du_pv, session, ligne
+        )
         rep = await demander(
             session,
             usage=USAGE_TRANSCRIPTION_PV,
             message=message,
             fichiers=fichiers,
-            demandeur=ligne.demande_par_id,
+            demandeur=demandeur,
         )
-        ligne.contenu, ligne.statut, ligne.modele = nettoyer(rep.texte), A_RELIRE, cfg.modele
+        champs = {"contenu": nettoyer(rep.texte), "statut": A_RELIRE, "modele": modele}
     except (ErreurLLM, ValueError) as exc:
-        ligne.statut, ligne.erreur = ECHEC, str(exc)
-    except Exception:  # une ligne ne reste jamais « en cours »
-        logger.exception("Transcription du PV %s : échec inattendu", ligne.pv_id)
+        champs = {"statut": ECHEC, "erreur": str(exc)}
+    except Exception as exc:  # noqa: BLE001 — journalisée dans `_ranger_transcription`
+        #  Une ligne ne reste jamais « en cours ».
+        inattendue = exc
+        champs = {"statut": ECHEC, "erreur": "La transcription a échoué — réessayez."}
+    return await run_in_threadpool(_ranger_transcription, session, ligne, pv, champs, inattendue)
+
+
+def _matiere_du_pv(session: Session, ligne: TranscriptionPV):
+    """`(pv, message, fichiers, modèle, demandeur)` ; `ValueError` si le PV est retiré."""
+    from app.utils.llm import config_llm
+
+    pv = session.get(Document, ligne.pv_id)
+    if pv is None:
+        raise ValueError("Le procès-verbal a été retiré de la Fiche.")
+    message, fichiers = _matiere(pv)
+    cfg = config_llm(session, USAGE_TRANSCRIPTION_PV)
+    return pv, message, fichiers, cfg.modele, ligne.demande_par_id
+
+
+def _ranger_transcription(
+    session: Session,
+    ligne: TranscriptionPV,
+    pv: Optional[Document],
+    champs: dict,
+    inattendue: Optional[BaseException],
+) -> TranscriptionPV:
+    if inattendue is not None:
+        logger.error("Transcription du PV %s : échec inattendu", ligne.pv_id, exc_info=inattendue)
         session.rollback()
-        ligne.statut, ligne.erreur = ECHEC, "La transcription a échoué — réessayez."
+    for champ, valeur in champs.items():
+        setattr(ligne, champ, valeur)
     session.add(ligne)
     if ligne.statut == A_RELIRE:
         _aviser(session, pv)
@@ -241,10 +270,19 @@ async def en_tache_de_fond(copro, ligne_id: int) -> None:
     """Le bouton « Transcrire » : remplit la ligne ouverte par la route."""
     from app import contexte
 
-    with contexte.dans(copro), contexte.nouvelle_session() as session:
-        ligne = session.get(TranscriptionPV, ligne_id)
-        if ligne is not None and ligne.statut == EN_COURS:
-            await remplir(session, ligne)
+    with contexte.dans(copro):
+        session = contexte.nouvelle_session()
+        try:
+            ligne = await run_in_threadpool(_ligne_en_cours, session, ligne_id)
+            if ligne is not None:
+                await remplir(session, ligne)
+        finally:
+            await run_in_threadpool(session.close)
+
+
+def _ligne_en_cours(session: Session, ligne_id: int) -> Optional[TranscriptionPV]:
+    ligne = session.get(TranscriptionPV, ligne_id)
+    return ligne if ligne is not None and ligne.statut == EN_COURS else None
 
 
 def traiter_file(session: Optional[Session] = None) -> dict[str, int]:

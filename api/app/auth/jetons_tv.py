@@ -35,7 +35,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlmodel import Session, delete, func, select
+from sqlmodel import Session, func, select
 
 from app.models.ecrans import AppairageEcran, Television
 
@@ -56,9 +56,3 @@ def place_pour_une_television(session: Session, user_id: int, maintenant: dateti
         .where(AppairageEcran.utilisateur_id == user_id, AppairageEcran.expire_le > maintenant)
     ).one()
     return nees + en_attente < TELEVISIONS_PAR_COMPTE
-
-
-def retirer_televisions(session: Session, user_id: int) -> int:
-    """Retire TOUTES les TV du compte. Ne valide pas la transaction."""
-    resultat = session.exec(delete(Television).where(Television.utilisateur_id == user_id))
-    return resultat.rowcount or 0

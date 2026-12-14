@@ -51,7 +51,7 @@ from app.utils.resolution_lots import rapprocher_imports, resoudre_imports
 from app.utils.recuperer import ou_404
 from app.utils.valeurs import valeur
 from app.utils.fichiers import lire_tableur_recu
-from app.utils.lots_rattaches import lien_compte_lot
+from app.utils.lots_rattaches import lien_compte_lot, type_lien_de
 
 router = APIRouter()
 
@@ -70,13 +70,6 @@ def _parse_users(utilisateurs_json: str) -> list[dict]:
         return []
 
 
-def _type_lien_from_str(s: str) -> TypeLien:
-    try:
-        return TypeLien(s)
-    except ValueError:
-        return TypeLien.propriétaire
-
-
 def _lier_utilisateurs(session: Session, entrees: list[dict], lot_id: int) -> None:
     """Crée le `UserLot` de chaque utilisateur lié qui n'en a pas encore sur ce lot.
 
@@ -86,7 +79,7 @@ def _lier_utilisateurs(session: Session, entrees: list[dict], lot_id: int) -> No
     """
     for entree in entrees:
         uid = entree.get("user_id")
-        type_lien = _type_lien_from_str(entree.get("type_lien", "propriétaire"))
+        type_lien = type_lien_de(entree.get("type_lien", "propriétaire"))
         if not uid:
             continue
         if type_lien == TypeLien.locataire:

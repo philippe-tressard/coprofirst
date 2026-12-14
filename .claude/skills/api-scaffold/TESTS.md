@@ -90,6 +90,12 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   les modules qui portent une route montée.
 - **Un module s'importe seul** (#2241) : `test_imports_sans_cycle.py` ; un cycle se coupe par
   un import dans la fonction qui s'en sert.
+- **La base hors de la boucle d'événements** (#3481) : `aides_boucle.sql_sur_la_boucle()`
+  relève les instructions émises dans le fil de la boucle (tous les moteurs), `exiger_aucune`
+  les refuse, `jouer_hors_boucle(coroutine)` joue une coroutine et refuse de même. Une
+  coroutine neuve qui attend et touche la base s'éprouve ainsi — `test_base_hors_boucle.py`,
+  ou le fichier de son domaine. Un contrôle qui suit les appels d'une fonction suit aussi
+  `run_in_threadpool(f, …)` (`aides_ast.cible_deleguee`).
 - **Clones Python** (#1564) : `scripts/ci/clones_python.py` (jscpd épinglé) échoue dans les
   deux sens — un clone ajouté, ou un retiré sans baisser son plafond (`PLAFONDS`, un par
   dossier : `app`, et `tests` depuis #3462 — une mise en place recopiée va dans une aide
@@ -97,8 +103,10 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   `test_copies_de_code_api.py` (#2949) : une phrase de plus de 25 caractères écrite dans deux
   modules de `app/` est une règle recopiée — une constante au module de la notion, sa porte dans
   `MESSAGES` de `test_messages_source_unique.py` —, sinon une homonymie déclarée avec sa raison
-  (`HOMONYMES`, qui ne fait que baisser) ; deux fonctions au corps identique (empreinte d'AST,
-  dès trois instructions) échouent (`COPIES_ADMISES` vide).
+  (`HOMONYMES`, qui ne fait que baisser) ; deux fonctions au corps identique aux noms locaux
+  près (`aides_empreintes.empreinte_normalisee`), même dans un seul module, dès trois
+  instructions ou `NOEUDS_MIN` nœuds, échouent — un jumeau voulu se déclare dans
+  `COPIES_ADMISES` avec sa raison (#3435).
 - **Une requête qui dit une notion s'écrit une fois** (#3432) : `test_requetes_recopiees.py`
   efface noms locaux et littéraux de chaque `select(Modele)…where(…)` d'`app/` ; une forme écrite
   trois fois dans deux modules échoue — une fonction la porte, rangée avec son modèle ou son

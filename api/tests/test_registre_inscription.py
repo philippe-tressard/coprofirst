@@ -7,16 +7,13 @@ test compare ce schéma aux modèles.
 
 from __future__ import annotations
 
-import json
 
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.utils.import_copropriete import TABLES_RETIREES
-from app.main import app
 from app.registre import base, conditions, migrer, signature
 from app.registre.contrat import VERSION_CONTRAT
 from app.registre.modeles import (
@@ -27,10 +24,9 @@ from app.registre.modeles import (
     Installation,
     registre_plateforme,
 )
-from app.registre.contrat import EN_TETE_SIGNATURE
 from app.registre.gardes import TAILLE_MAX
 from app.registre.routeur import PLAFOND_EN_ATTENTE
-from tests.aides_registre import HOTE, registre_allume
+from tests.aides_registre import demande_inscription, envoyer_inscription, registre_allume
 
 
 @pytest.fixture
@@ -38,31 +34,6 @@ def plateforme(monkeypatch):
     """Une base `plateforme` migrée, et le registre allumé sous son nom dédié."""
     with registre_allume(monkeypatch) as moteur:
         yield moteur
-
-
-def _demande(cle: str, **autres) -> dict:
-    v = conditions.version_en_vigueur()
-    return {
-        "version_contrat": VERSION_CONTRAT,
-        "conditions_acceptees": v,
-        "empreinte_conditions": conditions.empreinte(v),
-        "cle_publique": cle,
-        "version_logicielle": "2.143.0",
-        "administrateur": {"prenom": "Alix", "nom": "Exemple", "courriel": "alix@example.org"},
-        **autres,
-    }
-
-
-def _envoyer(corps: dict, privee=None, *, hote=HOTE, signature_fausse=False):
-    octets = json.dumps(corps).encode()
-    sig = signature.signer(privee, octets) if privee is not None else ""
-    if signature_fausse:
-        sig = signature.signer(signature.generer_paire()[0], octets)
-    return TestClient(app).post(
-        "/plateforme/inscriptions",
-        content=octets,
-        headers={"host": hote, EN_TETE_SIGNATURE: sig, "content-type": "application/json"},
-    )
 
 
 def test_la_chaine_de_la_plateforme_pose_le_schema_des_modeles(plateforme):
@@ -77,17 +48,20 @@ def test_la_chaine_de_la_plateforme_pose_le_schema_des_modeles(plateforme):
 def test_registre_eteint_hors_de_la_reference(plateforme, monkeypatch):
     monkeypatch.setattr(base, "est_reference", lambda: False)
     privee, cle = signature.generer_paire()
-    assert _envoyer(_demande(cle), privee).status_code == 404
+    assert envoyer_inscription(demande_inscription(cle), privee).status_code == 404
 
 
 def test_un_autre_nom_que_le_nom_dedie_rend_404(plateforme):
     privee, cle = signature.generer_paire()
-    assert _envoyer(_demande(cle), privee, hote="5hostachy.example").status_code == 404
+    assert (
+        envoyer_inscription(demande_inscription(cle), privee, hote="5hostachy.example").status_code
+        == 404
+    )
 
 
 def test_inscription_signee_attribue_un_identifiant_et_archive_le_contrat(plateforme):
     privee, cle = signature.generer_paire()
-    r = _envoyer(_demande(cle), privee)
+    r = envoyer_inscription(demande_inscription(cle), privee)
     assert r.status_code == 201, r.text
     assert r.json() == {"identifiant": "CF-000001", "etat": "en_attente"}
     with Session(plateforme) as s:
@@ -106,9 +80,9 @@ def test_inscription_signee_attribue_un_identifiant_et_archive_le_contrat(platef
 
 def test_la_meme_cle_retrouve_la_meme_inscription(plateforme):
     privee, cle = signature.generer_paire()
-    assert _envoyer(_demande(cle), privee).status_code == 201
+    assert envoyer_inscription(demande_inscription(cle), privee).status_code == 201
     nouveau = {"prenom": "Alix", "nom": "Exemple", "courriel": "autre@example.org"}
-    r = _envoyer(_demande(cle, administrateur=nouveau), privee)
+    r = envoyer_inscription(demande_inscription(cle, administrateur=nouveau), privee)
     assert r.status_code == 200 and r.json()["identifiant"] == "CF-000001"
     with Session(plateforme) as s:
         assert s.exec(select(ContactInstallation)).one().courriel == "autre@example.org"
@@ -129,7 +103,7 @@ def test_la_meme_cle_retrouve_la_meme_inscription(plateforme):
 )
 def test_une_demande_fautive_est_refusee_sans_rien_ecrire(plateforme, faute, code):
     privee, cle = signature.generer_paire()
-    corps = _demande(cle)
+    corps = demande_inscription(cle)
     if faute == "conditions_perimees":
         corps["conditions_acceptees"] = 0
     elif faute == "texte_different":
@@ -138,7 +112,7 @@ def test_une_demande_fautive_est_refusee_sans_rien_ecrire(plateforme, faute, cod
         corps["version_contrat"] = VERSION_CONTRAT + 1
     elif faute == "champ_hors_contrat":
         corps["mot_de_passe"] = "x"
-    r = _envoyer(
+    r = envoyer_inscription(
         corps,
         None if faute == "signature_absente" else privee,
         signature_fausse=faute == "signature_d_une_autre_cle",
@@ -152,8 +126,8 @@ def test_une_demande_fautive_est_refusee_sans_rien_ecrire(plateforme, faute, cod
 
 def test_une_demande_trop_lourde_est_refusee(plateforme):
     privee, cle = signature.generer_paire()
-    corps = _demande(cle, remplissage="x" * TAILLE_MAX)
-    assert _envoyer(corps, privee).status_code == 413
+    corps = demande_inscription(cle, remplissage="x" * TAILLE_MAX)
+    assert envoyer_inscription(corps, privee).status_code == 413
 
 
 def test_le_registre_ne_se_remplit_pas_au_dela_du_plafond(plateforme):
@@ -162,7 +136,7 @@ def test_le_registre_ne_se_remplit_pas_au_dela_du_plafond(plateforme):
             s.add(Installation(identifiant=f"CF-9{i:05d}"))
         s.commit()
     privee, cle = signature.generer_paire()
-    assert _envoyer(_demande(cle), privee).status_code == 503
+    assert envoyer_inscription(demande_inscription(cle), privee).status_code == 503
 
 
 def test_le_demarrage_inscrit_la_reference_une_fois(plateforme, monkeypatch):

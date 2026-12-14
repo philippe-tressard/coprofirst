@@ -19,7 +19,16 @@ from __future__ import annotations
 
 from sqlmodel import Session, select
 
-from app.models.core import Lot, UserLot
+from app.models.core import Lot, TypeLien, UserLot
+
+
+def type_lien_de(texte: str) -> TypeLien:
+    """La nature d'un lien lue dans un fichier d'import — propriétaire si elle n'en est pas
+    une. Écrite deux fois avant #3435 (l'import des lots, l'appariement à l'activation)."""
+    try:
+        return TypeLien(texte)
+    except ValueError:
+        return TypeLien.propriétaire
 
 
 def lien_compte_lot(session: Session, user_id: int, lot_id: int) -> UserLot | None:
