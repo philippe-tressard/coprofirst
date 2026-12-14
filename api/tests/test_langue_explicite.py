@@ -29,7 +29,7 @@ from tests.aides_langue_explicite import (
 #: textes juridiques (le français fait foi, #3303), le seed français des courriels, un contenu
 #: ÉCRIT en base (évolution, historique d'une correction, suite, annexe, en-tête d'un courriel
 #: relevé, synthèse, sommaire d'une archive), l'affiche de hall, un prompt de l'assistant, le
-#: relevé du suivi (traduit au rendu par son PDF), un message de l'opérateur, et la phrase, la
+#: relevé du suivi (traduit au rendu par son PDF et par l'écran, #3495), un message de l'opérateur, et la phrase, la
 #: cloche ou le refus composés en français, que `cloche.rediger` et le catalogue traduisent
 #: entiers. Rien ne s'y rajoute : un appel neuf sans langue est un défaut.
 TOLERES: dict[str, int] = {}
