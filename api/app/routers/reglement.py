@@ -57,10 +57,9 @@ from app.models.core import Utilisateur
 from app.models.reglement import QuestionReglement
 from app.models.roles import RoleUtilisateur
 from app.routers.faq import FaqItemCreate, creer_entree
-from app.utils.langue import langue_de_la_requete
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.limiter import LIMITE_APPEL_FACTURE, limiter
 from app.utils.lecture import lire_objet
-from app.utils.messages_api import texte
 from app.utils.noms import nom_affiche
 from app.utils.question_reglement.documents import lien_reglement
 from app.utils.question_reglement.extraits import (
@@ -77,6 +76,12 @@ from app.utils.question_reglement.noms_declares import (
     enregistrer_noms_proteges,
     lire_noms_proteges,
 )
+from app.utils.question_reglement.redige import (
+    CHAMPS_REDIGES,
+    CHAMPS_REDIGES_EXTRAIT,
+    masque_des_noms,
+    redige_lu_par,
+)
 from app.utils.question_reglement.production import disponible, repondre
 from app.utils.question_reglement.provenance import (
     MAX_CARACTERES as MAX_CARACTERES_PROVENANCE,
@@ -90,7 +95,7 @@ from app.utils.question_reglement.texte import (
     texte_en_vigueur,
 )
 from app.utils.recuperer import ou_404
-from app.utils.visibility import JETON_NOM_MASQUE, MasqueNoms, reserve_lue_par
+from app.utils.visibility import MasqueNoms, reserve_lue_par
 
 router = APIRouter(prefix="/reglement", tags=["reglement"])
 
@@ -212,12 +217,22 @@ def _noms(session: Session, ids: set[Optional[int]]) -> dict[int, str]:
     return {u.id: nom_affiche(u.prenom, u.nom) for u in gens}
 
 
-def _extrait_lu(user: Utilisateur, extrait: dict, masque: MasqueNoms) -> ExtraitRead:
+def _extrait_lu(
+    user: Utilisateur, q: QuestionReglement, extrait: dict, masque: MasqueNoms
+) -> ExtraitRead:
     """L'extrait tel que CE lecteur le lit : ce qu'il recopie du texte réservé passe par
-    la réserve de sa catégorie — à la lecture, donc les avis déjà rendus aussi."""
+    la réserve de sa catégorie, ce que l'assistant en dit par celles de l'avis — à la
+    lecture, donc les avis déjà rendus aussi."""
     recopie = {champ: extrait.get(champ) for champ in CHAMPS_DU_TEXTE}
     code = categorie_de_la_source(extrait.get("source"))
-    return ExtraitRead(**(extrait | reserve_lue_par(user, code, recopie, masque)))
+    redige = {champ: extrait.get(champ) for champ in CHAMPS_REDIGES_EXTRAIT}
+    return ExtraitRead(
+        **(
+            extrait
+            | reserve_lue_par(user, code, recopie, masque)
+            | redige_lu_par(user, q, redige, masque)
+        )
+    )
 
 
 def _lire_questions(
@@ -226,7 +241,7 @@ def _lire_questions(
     en_vigueur = texte_en_vigueur(session)
     actuelle = lire_provenance(session)
     noms = _noms(session, {q.auteur_id for q in lignes})
-    masque = MasqueNoms(lire_noms_proteges(session), texte(JETON_NOM_MASQUE, langue))
+    masque = masque_des_noms(session, langue)
     #  Le modèle regarde qui paie l'appel, pas qui lit l'avis.
     exploitation = est_moderateur(user)
     return [
@@ -234,7 +249,8 @@ def _lire_questions(
             QuestionReglementRead,
             q,
             verdict_libelle=VERDICTS.get(q.verdict, q.verdict),
-            extraits=[_extrait_lu(user, e, masque) for e in json.loads(q.extraits_json or "[]")],
+            **redige_lu_par(user, q, {c: getattr(q, c) for c in CHAMPS_REDIGES}, masque),
+            extraits=[_extrait_lu(user, q, e, masque) for e in json.loads(q.extraits_json or "[]")],
             texte_en_vigueur=bool(en_vigueur and en_vigueur.id == q.texte_id),
             provenance=q.provenance or actuelle,
             auteur_nom=noms.get(q.auteur_id),
@@ -359,11 +375,14 @@ def publier_dans_la_faq(
     """Publie dans la FAQ la réponse RELUE — le texte envoyé est celui que le
     conseil a corrigé, jamais la réponse brute de l'assistant. Une entrée de FAQ
     ne porte aucun auteur ; c'est au conseil de retirer de la question ce qui
-    désignerait qui l'a posée."""
+    désignerait qui l'a posée. La FAQ se lit par tous : la réponse y entre comme la lit
+    qui ne franchit pas la réserve, ses noms protégés masqués (`question_reglement/redige`)."""
     q = ou_404(session, QuestionReglement, question_id, "Question")
     if q.faq_item_id:
         raise HTTPException(409, "Cette réponse est déjà publiée dans la FAQ.")
-    item = creer_entree(session, body)
+    masque = masque_des_noms(session, LANGUE_PAR_DEFAUT)
+    publiee = redige_lu_par(None, q, {"reponse": body.reponse}, masque)
+    item = creer_entree(session, body.model_copy(update=publiee))
     q.faq_item_id = item.id
     session.add(q)
     session.commit()

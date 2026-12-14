@@ -7,6 +7,9 @@ Ce qui est tenu ici :
 - ce que l'avis recopie du texte réservé (citation, rubrique) ressort masqué pour le
   conseil et pour le copropriétaire, entier pour l'administrateur — un extrait non
   retrouvé dans le texte compris ;
+- ce que l'assistant RÉDIGE (réponse, sections, réserves, ce qu'il dit d'un extrait) ne
+  montre pas non plus un nom protégé à qui n'est pas l'administrateur — dans l'onglet, dans
+  l'extrait du fil (masqué avant d'être coupé) et dans la FAQ, que tous lisent ;
 - rien d'autre ne change : une question sans nom protégé se lit à l'identique pour les
   trois, et les autres champs de l'avis aussi.
 
@@ -17,7 +20,9 @@ from __future__ import annotations
 
 import json
 
-from app.models.core import RoleUtilisateur
+from sqlmodel import Session, select
+
+from app.models.core import FaqItem, RoleUtilisateur
 from app.utils.visibility.noms_proteges import JETON_NOM_MASQUE
 from tests.aides_http import client_http
 from tests.aides_reglement import TEXTE, client_admin, client_cs, joindre
@@ -56,22 +61,28 @@ def _reponse(*citations: str) -> str:
     )
 
 
-def _trois_lectures(moteur, assistant, noms: list[str] | None, *citations: str):
-    """Une question du copropriétaire, lue par lui, par le conseil et par l'admin."""
+def _poser(moteur, assistant, noms: list[str] | None):
+    """Le texte joint, les noms déclarés, puis une question du copropriétaire :
+    `(admin, copropriétaire, conseil, réponse à la question posée)`."""
     admin = client_admin(moteur)
     assert joindre(admin, moteur, TEXTE_NOMME).status_code in (200, 201)
     if noms is not None:
         assert admin.put("/reglement/noms-proteges", json={"noms": noms}).status_code == 200
-    if citations:
-        assistant.reponses["question_reglement"] = _reponse(*citations)
     assistant.ouvert = True
     proprio, _ = client_http(
         moteur, RoleUtilisateur.propriétaire, roles_json="propriétaire,résident"
     )
     posee = proprio.post("/reglement/questions", json={"question": "Le jardin ?"})
     assert posee.status_code == 201
+    return admin, proprio, client_cs(moteur), posee
+
+
+def _trois_lectures(moteur, assistant, noms: list[str] | None, *citations: str):
+    """Une question du copropriétaire, lue par lui, par le conseil et par l'admin."""
+    if citations:
+        assistant.reponses["question_reglement"] = _reponse(*citations)
+    admin, proprio, cs, posee = _poser(moteur, assistant, noms)
     lectures = {"posee": posee.json()}
-    cs = client_cs(moteur)
     lecteurs = (
         ("proprio", proprio, "fr"),
         ("cs", cs, "fr"),
@@ -163,3 +174,102 @@ def test_seuls_les_champs_recopies_du_texte_changent(moteur, assistant):
     assert differents == {"extraits"}
     for e_entier, e_masque in zip(entier["extraits"], masque["extraits"]):
         assert {k for k in e_entier if e_entier[k] != e_masque[k]} == {"citation", "rubrique"}
+
+
+# ── Ce que l'assistant RÉDIGE (14/12/2026) ──────────────────────────────────
+#  Une réponse rédigée ne montre un nom protégé qu'à l'administrateur : le même masque,
+#  au même lieu de service, pour la lecture, le fil et la publication dans la FAQ.
+
+#: Les champs que le modèle rédige, servis avec l'avis.
+CHAMPS_REDIGES = ("reponse", "reponse_sans_renvois", "selon_reglement", "synthese", "reserves")
+#: …et, dans chaque extrait, ce qu'il en dit.
+CHAMPS_REDIGES_EXTRAIT = ("reference", "apport")
+#: Le nom chevauche la coupe de l'extrait du fil (200 caractères) : masqué après la
+#: coupe, son prénom resterait.
+_AVANT = (
+    "Le jardin reste une partie privative réservée. " * 3
+    + "Il est entretenu par la copropriété. Au profit de "
+)
+assert len(_AVANT + "Hélène ") <= 200 < len(_AVANT + "Hélène Durand")
+AVANT_LE_NOM = "<p>" + _AVANT
+
+
+def _reponse_redigee() -> str:
+    return json.dumps(
+        {
+            "verdict": "sous_conditions",
+            "reponse": f"{AVANT_LE_NOM}Hélène Durand [R1].</p>",
+            "selon_reglement": "<p>L'acte de Maître Jean Dupont le dit.</p>",
+            "synthese": "<p>Le jardin reste à Hélène Durand.</p>",
+            "extraits": [
+                {
+                    "citation": CITATION_NOMMEE,
+                    "reference": "Acte de Maître Jean Dupont",
+                    "apport": "Servitude au profit de Hélène Durand",
+                    "renvoi": "R1",
+                }
+            ],
+            "reserves": "<p>Sauf accord de Hélène Durand.</p>",
+        }
+    )
+
+
+def _rediges(avis: dict) -> str:
+    textes = [avis[c] or "" for c in CHAMPS_REDIGES]
+    textes += [e[c] for e in avis["extraits"] for c in CHAMPS_REDIGES_EXTRAIT]
+    return " ".join(textes)
+
+
+def test_une_reponse_redigee_ne_montre_un_nom_protege_qu_a_l_administrateur(moteur, assistant):
+    assistant.reponses["question_reglement"] = _reponse_redigee()
+    lues = _trois_lectures(moteur, assistant, ["Hélène Durand"])
+    entier = _rediges(lues["admin"])
+    assert "Hélène Durand" in entier and "Maître Jean Dupont" in entier  #  cas zéro
+    for lecteur in ("posee", "proprio", "cs"):
+        avis = lues[lecteur]
+        masque = _rediges(avis)
+        assert "Durand" not in masque and "Dupont" not in masque, lecteur
+        assert avis["reponse"].endswith(f"Au profit de {JETON_NOM_MASQUE} [R1].</p>"), lecteur
+        assert avis["synthese"] == f"<p>Le jardin reste à {JETON_NOM_MASQUE}.</p>", lecteur
+        assert avis["extraits"][0]["reference"] == f"Acte de Maître {JETON_NOM_MASQUE}"
+    assert JETON_NOM_MASQUE not in json.dumps(lues["admin"], ensure_ascii=False)
+    assert lues["cs_en"]["synthese"] == "<p>Le jardin reste à [name withheld].</p>"
+
+
+def _extrait_au_fil(http, question_id: int) -> str:
+    items = http.get("/flux").json()["items"]
+    return next(i["detail"] for i in items if i["id"] == f"qr_{question_id}")
+
+
+def test_l_extrait_du_fil_est_masque_avant_d_etre_coupe(moteur, assistant):
+    assistant.reponses["question_reglement"] = _reponse_redigee()
+    admin, proprio, cs, posee = _poser(moteur, assistant, ["Hélène Durand"])
+    qid = posee.json()["id"]
+    assert "Hélène" in _extrait_au_fil(admin, qid)  #  cas zéro : le nom est dans la coupe
+    for http in (proprio, cs):
+        extrait = _extrait_au_fil(http, qid)
+        assert "Hélène" not in extrait and "Durand" not in extrait
+
+
+def test_une_question_sans_nom_protege_se_lit_a_l_identique_au_fil(moteur, assistant):
+    admin, proprio, cs, posee = _poser(moteur, assistant, ["Hélène Durand"])
+    qid = posee.json()["id"]
+    entier = _extrait_au_fil(admin, qid)
+    assert entier and JETON_NOM_MASQUE not in entier
+    assert _extrait_au_fil(proprio, qid) == _extrait_au_fil(cs, qid) == entier
+
+
+def test_la_faq_publiee_porte_la_version_masquee(moteur, assistant):
+    """La FAQ se lit par tous : ce que l'administrateur y publie d'une réponse ne montre
+    pas un nom protégé, même s'il le lit en entier dans l'onglet."""
+    assistant.reponses["question_reglement"] = _reponse_redigee()
+    admin, _, _, posee = _poser(moteur, assistant, ["Hélène Durand"])
+    avis = posee.json()
+    corps = {"categorie": "Règlement", "question": "Le jardin ?", "reponse": None}
+    lue = next(q for q in admin.get("/reglement/questions").json() if q["id"] == avis["id"])
+    corps["reponse"] = lue["reponse_sans_renvois"]
+    assert "Hélène Durand" in corps["reponse"]  #  cas zéro : l'admin publie ce qu'il lit
+    assert admin.post(f"/reglement/questions/{avis['id']}/faq", json=corps).status_code == 200
+    with Session(moteur) as s:
+        item = s.exec(select(FaqItem)).one()
+    assert "Durand" not in item.reponse and JETON_NOM_MASQUE in item.reponse
