@@ -359,7 +359,8 @@
 							{#if bailATerminer?.id === bail.id}
 								<GesteEnPlace
 									danger
-									question={`${$t('Confirmer la fin du bail de')} <strong>${nomLocataire(bail, $t)}</strong> ?`}
+									question={$t('Confirmer la fin du bail de {nom} ?')}
+									gras={{ nom: nomLocataire(bail, $t) }}
 									onAnnuler={() => (bailATerminer = null)}
 									onValider={confirmerTerminer}
 								>

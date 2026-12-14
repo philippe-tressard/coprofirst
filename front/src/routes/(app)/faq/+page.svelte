@@ -365,10 +365,23 @@
 		/>
 	</p>
 	<p class="renvoi-manuel">
-		<span class="icone-manuel"><Icon name="book-open" size={15} /></span>{$t('Le')}
-		<a href={manuel.adresse($langue)} target="_blank" rel="noopener">{$t('Manuel utilisateur')}</a>
-		{$t('vous guide pas à pas, et existe')}
-		<a href={manuel.pdfUrl($langue)} target="_blank" rel="noopener">{$t('en PDF')}</a>.
+		<span class="icone-manuel"><Icon name="book-open" size={15} /></span><PhraseBalisee
+			phrase={$t('Le {manuel} vous guide pas à pas, et existe {pdf}.')}
+			liens={{
+				manuel: {
+					href: manuel.adresse($langue),
+					texte: $t('Manuel utilisateur'),
+					target: '_blank',
+					rel: 'noopener',
+				},
+				pdf: {
+					href: manuel.pdfUrl($langue),
+					texte: $t('en PDF'),
+					target: '_blank',
+					rel: 'noopener',
+				},
+			}}
+		/>
 	</p>
 </div>
 

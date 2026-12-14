@@ -92,14 +92,6 @@ const EXCEPTIONS = new Map([
 				'`type_raw` est la cellule du tableur telle qu’importée : l’écran la montre pour la corriger',
 		},
 	],
-	[
-		'lib/components/CorrectionImportLot.svelte',
-		{
-			nombre: 1,
-			raison:
-				'`type_raw` est la cellule du tableur telle qu’importée : l’écran la montre pour la corriger',
-		},
-	],
 ]);
 
 /**  Les valeurs rendues brutes dans une source. PURE. */
