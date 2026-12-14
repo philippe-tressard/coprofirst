@@ -67,6 +67,7 @@ from .objets import (
 from .documents import (
     CATEGORIES_ADMIN_SEUL,
     document_visible,
+    lu_par_le_conseil,
     peut_ecrire_dans,
     profil_admet,
     reserve_a_l_admin,
@@ -134,6 +135,7 @@ __all__ = [
     "sondage_hors_du_groupe",
     "CATEGORIES_ADMIN_SEUL",
     "document_visible",
+    "lu_par_le_conseil",
     "peut_ecrire_dans",
     "profil_admet",
     "reserve_a_l_admin",
