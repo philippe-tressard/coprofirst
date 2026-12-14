@@ -47,12 +47,8 @@ class Levees:
 
 #: Les gabarits dont une valeur est le message d'une autre exception, gardé en français dans
 #: la phrase anglaise, avec la raison. Une entrée qui ne sert plus fait échouer le test.
-FRAGMENTS_FRANCAIS: dict[str, str] = {
-    "Grille de {libelle} indisponible : {exc}": (
-        "le motif de `tarif_sources.SourceIndisponible` (adresse, statut) : écran de "
-        "l'administrateur ; sa traduction attend une exception structurée"
-    ),
-}
+#: Vide depuis #3491 : le motif d'une grille indisponible se dit en phrases entières.
+FRAGMENTS_FRANCAIS: dict[str, str] = {}
 
 
 #: Les levées dont le `detail` est le message d'une exception : la clé de `DYNAMIQUES`
