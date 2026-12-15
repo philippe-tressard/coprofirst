@@ -38,6 +38,7 @@ from app.utils.html_sur import html_riche
 from app.utils.visibility import document_visible, peut_ecrire_dans, profil_admet
 from app.utils.liens import adresse_du_site, nom_site
 from app.utils.ordre_documents import ordonner
+from app.utils.selection_documents import selection_documents
 from app.utils.recuperer import connu_ou_404, fichier_ou_404, ou_404
 from app.utils.cloche import sonner
 from app.utils.comptes import comptes_ouverts
@@ -190,48 +191,23 @@ def list_documents(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
 ):
-    stmt = select(Document)
-    if annexes_de:
-        colonne = connu_ou_404(PORTEURS, annexes_de, "Fiche inconnue")
-        stmt = stmt.where(getattr(Document, colonne).is_not(None))
-    fiches = porteurs_demandes(
-        document_parent_id=document_parent_id,
-        diagnostic_rapport_id=diagnostic_rapport_id,
-        regle_residence_id=regle_residence_id,
+    #  La sélection — filtres, et ce qui n'est pas un document de la bibliothèque — est
+    #  celle que compte aussi `ContratRead.nb_documents` (`utils/selection_documents`).
+    colonne = connu_ou_404(PORTEURS, annexes_de, "Fiche inconnue") if annexes_de else None
+    stmt = selection_documents(
+        fiches=porteurs_demandes(
+            document_parent_id=document_parent_id,
+            diagnostic_rapport_id=diagnostic_rapport_id,
+            regle_residence_id=regle_residence_id,
+        ),
+        colonne_des_annexes=colonne,
+        categorie_id=categorie_id,
+        categorie=categorie,
+        contrats=[contrat_id] if contrat_id else None,
+        ticket_id=ticket_id,
+        evenement_id=evenement_id,
     )
-    for porteur, porteur_id in fiches.items():
-        stmt = stmt.where(getattr(Document, PORTEURS[porteur]) == porteur_id)
-    #  Une annexe n'est pas un document de la bibliothèque non plus : sans
-    #  filtre sur sa fiche, elle n'apparaît pas — la même raison que ci-dessous.
-    if not fiches and not annexes_de:
-        stmt = stmt.where(*(getattr(Document, c).is_(None) for c in PORTEURS.values()))
-    if categorie_id:
-        stmt = stmt.where(Document.categorie_id == categorie_id)
-    if categorie:
-        stmt = stmt.join(CategorieDocument, CategorieDocument.id == Document.categorie_id)
-        stmt = stmt.where(CategorieDocument.code == categorie)
-    if contrat_id:
-        stmt = stmt.where(Document.contrat_id == contrat_id)
-    if ticket_id:
-        stmt = stmt.where(Document.ticket_id == ticket_id)
-    if evenement_id:
-        stmt = stmt.where(Document.evenement_id == evenement_id)
-
-    #  🔴 UNE PIÈCE JOINTE N'EST PAS UN DOCUMENT DE LA BIBLIOTHÈQUE (#390).
-    #
-    #  Cet endpoint SANS filtre rend toutes les lignes, et c'est ce que l'écran
-    #  Résidence appelle pour son dépôt de plans et de règlements. Sans cette
-    #  exclusion, chaque photo jointe à un ticket s'y afficherait dès le premier
-    #  écran basculé — la faille exacte que #390 existe pour fermer, retournée.
-    #
-    #  ⚠️ On exclut au niveau de la REQUÊTE et non du filtrage par visibilité :
-    #  `document_visible` répondrait « oui » pour l'auteur du ticket, ce qui est
-    #  juste — la pièce jointe lui est bien lisible — mais elle n'a rien à faire
-    #  dans la bibliothèque pour autant. Ce sont deux questions différentes.
-    if not ticket_id and not evenement_id:
-        stmt = stmt.where(Document.ticket_id.is_(None), Document.evenement_id.is_(None))
-
-    docs = session.exec(stmt.order_by(Document.publie_le.desc())).all()
+    docs = session.exec(stmt).all()
 
     #  Filtrage côté serveur selon profil d'accès — pour TOUS : un modérateur
     #  passe en tête de `document_visible`, sauf sur les catégories réservées à

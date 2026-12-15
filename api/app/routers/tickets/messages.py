@@ -3,12 +3,15 @@
 Extrait de `tickets.py` le 08/08/2026. Voir `__init__.py` pour la règle de découpage.
 """
 
+from typing import Optional
+
 from app.utils.masquage import auteurs_masques, garder
 from app.utils import horloge
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlmodel import Session, select
 
+from app.auth.adresse_compte import compte_par_adresse
 from app.auth.appartenance import exiger_objet_autorise
 from app.auth.deps import est_auteur, est_moderateur, get_current_user, lit_les_notes_internes
 from app.database import get_session
@@ -25,7 +28,7 @@ from app.utils.visibility import ticket_visible
 
 from .commun import config_site, contexte_site
 from .courriels import envoyer_email_externe
-from app.utils.destinataires import membres_cs_ou_admin
+from app.utils.participants_affaire import a_prevenir_d_un_message
 from app.utils.html_sur import html_riche
 from app.utils.lecture import lire_objet
 from app.utils.noms import contexte_personne, nom_auteur
@@ -76,7 +79,7 @@ def _prevenir(
     background_tasks: BackgroundTasks,
     *,
     destinataire_id: int,
-    email: str,
+    email: Optional[str],
     ticket: Ticket,
     user: Utilisateur,
     contenu: str,
@@ -98,18 +101,20 @@ def _prevenir(
     """
     from app.utils.email import send_email
 
-    background_tasks.add_task(
-        send_email,
-        code="ticket_nouveau_message",
-        to=email,
-        context={
-            "ticket": {"id": ticket.id, "numero": ticket.numero, "titre": ticket.titre},
-            "message": {"contenu": html_riche(contenu[:300])},
-            "auteur_action": contexte_personne(user),
-            **contexte_site(cfg),
-        },
-        destinataire_id=destinataire_id,
-    )
+    #  Sans adresse — ou servi par un autre envoi du même fait — : la cloche seule.
+    if email:
+        background_tasks.add_task(
+            send_email,
+            code="ticket_nouveau_message",
+            to=email,
+            context={
+                "ticket": {"id": ticket.id, "numero": ticket.numero, "titre": ticket.titre},
+                "message": {"contenu": html_riche(contenu[:300])},
+                "auteur_action": contexte_personne(user),
+                **contexte_site(cfg),
+            },
+            destinataire_id=destinataire_id,
+        )
     sonner(
         session,
         destinataire_id=destinataire_id,
@@ -182,36 +187,33 @@ def add_message(
             lien=lien,
         )
 
-        if est_cs:
-            # CS/Admin répond → notifier l'auteur du ticket
-            if ticket.auteur_id != user.id:
-                auteur = ou_rien(session, Utilisateur, ticket.auteur_id)
-                if auteur and auteur.email:
-                    _prevenir(
-                        session,
-                        background_tasks,
-                        destinataire_id=ticket.auteur_id,
-                        email=auteur.email,
-                        titre_notif=f"Nouvelle réponse sur le ticket #{ticket.numero}",
-                        **commun,
-                    )
-        else:
-            # Résident répond → notifier les CS/Admin
-            #  ⚠️ `email IS NOT NULL` a disparu ici, et c'était un défaut :
-            #  une notification IN-APP n'a pas besoin d'adresse. La condition
-            #  venait d'un copier-coller depuis un envoi de courriel, et privait
-            #  d'alerte à l'écran un membre du CS sans adresse enregistrée.
-            cs_members = membres_cs_ou_admin(session)
-            for member in cs_members:
-                if member.id != user.id:
-                    _prevenir(
-                        session,
-                        background_tasks,
-                        destinataire_id=member.id,
-                        email=member.email,
-                        titre_notif=f"Nouveau message sur le ticket #{ticket.numero}",
-                        **commun,
-                    )
+        #  🔴 LES PARTICIPANTS, et plus seulement l'auteur (15/12/2026) : un conseiller
+        #  qui répondait au résident d'une consultation qu'il avait ouverte lui-même
+        #  ne prévenait que… lui-même. La règle vit dans `utils/participants_affaire`.
+        titre_notif = (
+            f"Nouvelle réponse sur le ticket #{ticket.numero}"
+            if est_cs
+            else f"Nouveau message sur le ticket #{ticket.numero}"
+        )
+        #  Un fait, un courriel (`utils/envois_uniques`) : le participant dont
+        #  l'adresse est aussi le « courriel externe » reçoit celui-là, plus disant
+        #  (pièces jointes, historique) — sa cloche sonne quand même.
+        servi_en_externe = (
+            compte_par_adresse(session, body.email_externe)
+            if est_cs and body.email_externe
+            else None
+        )
+        for destinataire in a_prevenir_d_un_message(session, ticket, user, ecrivain_modere=est_cs):
+            _prevenir(
+                session,
+                background_tasks,
+                destinataire_id=destinataire.id,
+                email=None
+                if servi_en_externe is not None and servi_en_externe.id == destinataire.id
+                else destinataire.email,
+                titre_notif=titre_notif,
+                **commun,
+            )
 
     session.commit()
     session.refresh(msg)

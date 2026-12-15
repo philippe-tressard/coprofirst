@@ -9,13 +9,20 @@ SANS envoyer le résultat — GitHub refuse un envoi d'une analyse « avancée �
 configuration par défaut est active —, et ce script compare ce résultat à la dernière
 analyse de `main`, lue par l'API.
 
-LA COMPARAISON — par (règle, fichier) et par COMPTE : une alerte est neuve quand la PR
-en porte plus que `main` pour la même règle dans le même fichier. Ni la ligne (elle bouge
-au moindre ajout au-dessus), ni le libellé (il change d'une version de CodeQL à l'autre)
-n'entrent dans la clé. Ce que cela ne voit pas, et c'est assumé : une alerte corrigée et
-une autre ajoutée, même règle, même fichier, dans la même PR — la PR dev→main la verra.
-L'empreinte de ligne (`primaryLocationLineHash`), quand les deux côtés la portent, ne sert
-qu'à NOMMER les résultats neufs ; sans elle, tous ceux de la clé sont cités.
+LA COMPARAISON — par EMPREINTE de ligne, comme le check de GitHub (#3574) : une alerte est
+neuve quand son triplet (règle, fichier, `primaryLocationLineHash`) n'existe pas sur `main`.
+L'empreinte est le hachage du texte qui commence à la ligne de l'alerte (une fenêtre de
+caractères, blancs exclus, qui peut déborder sur les lignes suivantes), suivi de `:N`, son rang
+parmi les lignes identiques du fichier. Elle survit au déplacement d'une ligne, pas à sa
+réécriture : une ligne réécrite sous une alerte classée sur `main` (« used in tests ») rend
+l'alerte neuve, et le classement ne suit pas. C'est l'incident du train 5 (#3505) : même règle,
+même fichier, même compte, et la PR dev→main bloquée. Ce que la clé suppose : un fichier
+renommé ou déplacé rend ses alertes neuves — GitHub aussi les rouvre.
+
+Faute d'empreinte d'un côté, la clé (règle, fichier) se juge par COMPTE, comme avant #3574 :
+neuve quand la PR en porte plus que `main`. Ce repli ne voit ni la ligne réécrite ni une
+alerte corrigée et une autre ajoutée dans la même PR ; il s'annonce donc en avertissement,
+avec le nombre de clés qu'il juge, jamais en silence.
 
 CE QUI BLOQUE — le seuil par défaut du contrôle de GitHub, pour ne refuser sur `dev` que
 ce que `main` refuserait : une alerte de SÉCURITÉ (elle porte `security-severity`) à 7,0
@@ -100,18 +107,35 @@ def lire_resultats(sarif: dict) -> list[dict]:
     return lus
 
 
+def _cle(r: dict) -> tuple[str, str]:
+    return (r["regle"], r["chemin"])
+
+
+def cles_sans_empreinte(pr: list[dict], reference: list[dict]) -> set[tuple[str, str]]:
+    """Les clés (règle, fichier) dont un résultat, PR ou main, est sans empreinte."""
+    return {_cle(r) for r in (*pr, *reference) if not r["empreinte"]}
+
+
 def nouvelles_alertes(pr: list[dict], reference: list[dict]) -> list[dict]:
-    """Les résultats de la PR qui n'existent pas sur la référence (fonction PURE)."""
-    compte_ref = Counter((r["regle"], r["chemin"]) for r in reference)
-    empreintes_ref = {r["empreinte"] for r in reference if r["empreinte"]}
+    """Les résultats de la PR qui n'existent pas sur la référence (fonction PURE).
+
+    Par empreinte quand la clé en porte des deux côtés, par compte sinon (repli)."""
+    sans_empreinte = cles_sans_empreinte(pr, reference)
+    compte_ref = Counter(_cle(r) for r in reference)
+    empreintes_ref = {(*_cle(r), r["empreinte"]) for r in reference if r["empreinte"]}
     par_cle: dict[tuple[str, str], list[dict]] = {}
     for r in pr:
-        par_cle.setdefault((r["regle"], r["chemin"]), []).append(r)
+        par_cle.setdefault(_cle(r), []).append(r)
     neuves = []
     for cle, resultats in sorted(par_cle.items()):
+        if cle not in sans_empreinte:
+            neuves.extend(r for r in resultats if (*cle, r["empreinte"]) not in empreintes_ref)
+            continue
         if len(resultats) <= compte_ref[cle]:
             continue
-        nommes = [r for r in resultats if r["empreinte"] and r["empreinte"] not in empreintes_ref]
+        nommes = [
+            r for r in resultats if r["empreinte"] and (*cle, r["empreinte"]) not in empreintes_ref
+        ]
         neuves.extend(nommes or resultats)
     return neuves
 
@@ -144,6 +168,24 @@ def juger(chemin_pr: str, chemin_ref: str) -> int:
     neuves = nouvelles_alertes(pr, reference)
     for r in neuves:
         print(_annotation(r))
+    repli = cles_sans_empreinte(pr, reference)
+    if repli:
+        print(
+            f"::warning title=CodeQL avant dev — repli au compte::{len(repli)} clé(s) "
+            f"(règle, fichier) jugée(s) par compte, faute d'empreinte : une ligne réécrite "
+            f"sous une alerte existante n'y est pas vue (#3574)."
+        )
+    if not repli:
+        mode = "empreinte"
+    elif len(repli) == len({_cle(r) for r in (*pr, *reference)}):
+        mode = "compte"
+    else:
+        mode = "empreinte, compte en repli"
+    print(
+        f"Comparaison par {mode} : "
+        f"{sum(bool(r['empreinte']) for r in pr)}/{len(pr)} résultat(s) de la PR et "
+        f"{sum(bool(r['empreinte']) for r in reference)}/{len(reference)} de main en portent."
+    )
     bloquantes = [r for r in neuves if r["bloque"]]
     print(
         f"CodeQL : {len(pr)} résultat(s) sur la PR, {len(reference)} sur main ; "
@@ -206,6 +248,17 @@ def _selftest() -> int:
          sarif(res("py/redos", "a.py", 10), res("py/ordinaire", "c.py", 1, niveau="error"),
                regles=regles), 1, 1),
         ("alerte corrigée : rien de neuf", sarif(regles=regles), 0, 0),
+        #  #3574 (train 5, #3505) : la ligne d'une alerte classée sur main est réécrite —
+        #  même règle, même fichier, même compte, empreinte changée. Le check de GitHub la
+        #  juge neuve ; le compte seul ne la voyait pas.
+        ("ligne réécrite sous une alerte existante (#3574)",
+         sarif(res("py/redos", "a.py", 10, "h1-reecrite"), regles=regles), 1, 1),
+        ("empreinte décalée par une ligne identique (:N)",
+         sarif(res("py/redos", "a.py", 4, "h1"), res("py/redos", "a.py", 10, "h1:2"),
+               regles=regles), 1, 1),
+        #  Repli, faute d'empreinte côté PR : le compte seul, qui ne voit pas la réécriture.
+        ("sans empreinte : repli au compte",
+         sarif(res("py/redos", "a.py", 10), regles=regles), 0, 0),
     ]
     echecs = 0
     for nom, pr, attendu_neuves, attendu_bloquantes in cas:
