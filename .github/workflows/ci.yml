@@ -1772,6 +1772,14 @@ jobs:
         working-directory: front
         run: npm run lint:echappement-motif
 
+      # 🔴 Un contrôle lit ses fichiers par `fichiersSources`, jamais par un parcours
+      # de dossiers recopié : 98 contrôles sur 172 le réécrivaient, et la porte saute
+      # les catalogues de traduction que les copies lisaient (#3450). Les scripts qui
+      # le font encore sont nommés un par un ; la liste ne fait que baisser.
+      - name: Les fichiers se lisent par la porte
+        working-directory: front
+        run: npm run lint:parcours-maison
+
       # 🔴 La CONSIGNE qui fabrique la duplication. La règle XSS s'appuie sur une
       # liste de fonctions d'assainissement, écrite six fois — dont cinq copies ne
       # nommaient qu'une fonction sur trois le 19/08/2026 (#482).
