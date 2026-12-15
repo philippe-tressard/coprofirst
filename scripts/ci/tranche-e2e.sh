@@ -94,7 +94,7 @@ if [ "${1:-}" = "decider" ]; then
   teste=$(tranche_joue "$1" "$2" "$3")
   echo "Tranche : joue=$joue teste=$teste (avance=${1:-aucune}, événement=${2:-poste}, base=${3:-—}, navigateur=${4:-tous})"
   #  Hors d'Actions (le rejeu du poste), aucune sortie à écrire : la suite entière joue.
-  if [ -n "${GITHUB_OUTPUT:-}" ]; then printf 'joue=%s\nteste=%s\n' "$joue" "$teste" >> "$GITHUB_OUTPUT"; fi
+  if [ -n "${GITHUB_OUTPUT:-}" ]; then printf 'joue=%s\nteste=%s\n' "$joue" "$teste" >> "${GITHUB_OUTPUT:-/dev/null}"; fi
   exit 0
 fi
 
