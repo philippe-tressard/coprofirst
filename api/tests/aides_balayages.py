@@ -176,3 +176,10 @@ def est_un_balayage(chemin: str) -> bool:
     """Un fichier de tests qui lit le dépôt sans se déclarer `avec_base`."""
     arbre = ast.parse(pathlib.Path(chemin).read_text(encoding="utf-8"))
     return bool(fonctions_qui_balaient(arbre)) and not declare_avec_base(arbre)
+
+
+def remise_a_neuf_requise(schema, chemin: str) -> bool:
+    """PURE. Un module de balayages ne touche aucune base (`balayages.sh` les joue sans) :
+    la remettre à neuf avant lui ne servait à rien, 185 fois par passage (#3461). Le
+    module suivant qui s'en sert la remet à neuf lui-même. Lue par `conftest.py`."""
+    return schema is not None and not est_un_balayage(chemin)
