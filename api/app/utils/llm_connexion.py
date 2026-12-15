@@ -11,6 +11,7 @@ from __future__ import annotations
 import time
 from typing import Any, Optional
 
+from fastapi.concurrency import run_in_threadpool
 from sqlmodel import Session
 
 
@@ -31,7 +32,7 @@ async def tester(session: Session, usage: str, *, demandeur: Optional[int]) -> d
     #  rencontrait à moitié chargé quand on entrait par ici (#2241).
     from app.utils.llm import config_llm, demander
 
-    cfg = config_llm(session, usage)
+    cfg = await run_in_threadpool(config_llm, session, usage)
     debut = time.monotonic()
     reponse = await demander(
         session,

@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import logging
 
+from fastapi.concurrency import run_in_threadpool
 from sqlmodel import Session, col, select
 
 from app.models.tickets import Ticket
@@ -39,6 +40,13 @@ from app.utils.suivi_affaires.releve import Releve
 from app.utils.synthese_affaire.rassemblement import fil_date, reconnaisseur_syndic
 
 logger = logging.getLogger("hostachy.assistant")
+
+
+def _matiere(session: Session, r: Releve) -> tuple[str, str]:
+    """La consigne et le message du résumé — le prompt de l'administrateur D'ABORD, le
+    format du code ENSUITE."""
+    cfg = config_llm(session, USAGE_SYNTHESE_AFFAIRES_EN_COURS)
+    return cfg.prompt.rstrip() + "\n\n" + FORMAT_REPONSE, message_du_releve(session, r)
 
 
 def message_du_releve(session: Session, r: Releve) -> str:
@@ -81,14 +89,13 @@ async def rediger(session: Session, r: Releve, *, demandeur: int) -> dict[str, s
     """
     if not r.affaires:
         raise ErreurLLM("Aucune affaire nouvelle ni qui ait évolué depuis son résumé.")
-    cfg = config_llm(session, USAGE_SYNTHESE_AFFAIRES_EN_COURS)
-    #  Le prompt de l'administrateur D'ABORD, le format du code ENSUITE.
-    consigne = cfg.prompt.rstrip() + "\n\n" + FORMAT_REPONSE
+    #  Le réglage et le fil se lisent dans le pool de fils, jamais sur la boucle (#3500).
+    consigne, message = await run_in_threadpool(_matiere, session, r)
     reponse = await demander(
         session,
         usage=USAGE_SYNTHESE_AFFAIRES_EN_COURS,
         consigne=consigne,
-        message=message_du_releve(session, r),
+        message=message,
         demandeur=demandeur,
     )
     try:
