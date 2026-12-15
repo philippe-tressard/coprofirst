@@ -179,6 +179,52 @@ function fichiers(dir) {
 	return sortie;
 }
 
+/**
+ * Ce qu'un fichier fait de la table des pages, hors commentaires. PURE.
+ *
+ * @param {string} brut      le texte du fichier
+ * @param {string[]} ids     les identifiants de la table
+ * @returns {{ appels: number, defauts: {motif: string, remede: string}[], cites: string[] }}
+ *   `appels` : les appels à `getPageConfig` vus ; `defauts` : les valeurs par défaut
+ *   recopiées (volet 2) ; `cites` : les identifiants DÉCLARÉS ici (volet 1).
+ */
+export function fautesPages(brut, ids) {
+	const texte = sansCommentaires(brut);
+	const defauts = [];
+	let appels = 0;
+	for (const args of appelsGetPageConfig(texte)) {
+		appels++;
+		const id = litteral(args[1]);
+		const valeurs = args[2] ?? '';
+		if (id && !ids.includes(id)) {
+			defauts.push({
+				motif: `page « ${id} » absente de la table`,
+				remede:
+					'lui ajouter une entrée dans `lib/pages.ts` — sinon elle est ni ordonnable ni renommable',
+			});
+		}
+		if (LITTERAL.test(valeurs) || ONGLETS_SUR_PLACE.test(valeurs)) {
+			defauts.push({
+				motif: `valeurs par défaut écrites en dur${id ? ` pour « ${id} »` : ''}`,
+				remede: `passer \`defautsDePage(${id ? `'${id}'` : "'<id>'"})\` — la table est la seule source`,
+			});
+		}
+		const derive = /^defautsDePage\(\s*['"`]([a-z0-9-]+)['"`]\s*\)$/.exec(valeurs);
+		if (id && derive && derive[1] !== id) {
+			defauts.push({
+				motif: `la page « ${id} » prend les défauts de « ${derive[1]} »`,
+				remede: `écrire \`defautsDePage('${id}')\``,
+			});
+		}
+	}
+	return { appels, defauts, cites: ids.filter((id) => declare(texte, id)) };
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestPages } = await import('./check-pages.selftest.mjs');
+	autotestPages({ fautesPages });
+}
+
 // ── Auto-contrôle (cas zéro) ──────────────────────────────────────────────────
 if (!existsSync(SOURCE)) {
 	console.error(`✗ Cas zéro : ${SOURCE} est introuvable — contrôle inopérant.`);
@@ -231,40 +277,10 @@ for (const chemin of tous) {
 	//  chargé de porter.
 	if (SOURCES.includes(chemin)) continue;
 	const rel = relative(RACINE, chemin).split(sep).join('/');
-	const texte = sansCommentaires(readFileSync(chemin, 'utf8'));
-
-	// Volet 2 : les valeurs par défaut passées à `getPageConfig`.
-	for (const args of appelsGetPageConfig(texte)) {
-		appelsVus++;
-		const id = litteral(args[1]);
-		const defauts = args[2] ?? '';
-		if (id && !IDS.includes(id)) {
-			defautsRecopies.push({
-				rel,
-				motif: `page « ${id} » absente de la table`,
-				remede:
-					'lui ajouter une entrée dans `lib/pages.ts` — sinon elle est ni ordonnable ni renommable',
-			});
-		}
-		if (LITTERAL.test(defauts) || ONGLETS_SUR_PLACE.test(defauts)) {
-			defautsRecopies.push({
-				rel,
-				motif: `valeurs par défaut écrites en dur${id ? ` pour « ${id} »` : ''}`,
-				remede: `passer \`defautsDePage(${id ? `'${id}'` : "'<id>'"})\` — la table est la seule source`,
-			});
-		}
-		const derive = /^defautsDePage\(\s*['"`]([a-z0-9-]+)['"`]\s*\)$/.exec(defauts);
-		if (id && derive && derive[1] !== id) {
-			defautsRecopies.push({
-				rel,
-				motif: `la page « ${id} » prend les défauts de « ${derive[1]} »`,
-				remede: `écrire \`defautsDePage('${id}')\``,
-			});
-		}
-	}
-
-	// Volet 1 : la table d'identifiants elle-même.
-	const cites = IDS.filter((id) => declare(texte, id));
+	const f = fautesPages(readFileSync(chemin, 'utf8'), IDS);
+	appelsVus += f.appels;
+	defautsRecopies.push(...f.defauts.map((d) => ({ rel, ...d })));
+	const { cites } = f;
 	if (cites.length < SEUIL) continue;
 	if (rel in EXCEPTIONS) {
 		exceptionsUtiles.add(rel);
