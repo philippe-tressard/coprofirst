@@ -321,3 +321,16 @@ def test_une_reponse_qui_ne_cite_que_le_site_reste_une_seule_suite(file, monde):
     )
     (suite,) = _evolutions(session, ticket)
     assert "Toujours bloqué." in suite.contenu and "Une suite a été ajoutée" not in suite.contenu
+
+
+def test_creer_depuis_une_reponse_qui_cite_decrit_l_affaire_par_le_message_cite(file, monde):
+    """L'affaire d'un fil : décrite par son plus ancien message, au nom de son auteur."""
+    session, _ticket, _syndic, cs = file
+    _recevoir(session, cs.email, sujet="Re: Badges", texte=_REPONSE_QUI_CITE)
+    neuve = session.get(
+        Ticket, route.creer(requete_de_test(), _item(session).id, cs, session).ticket_id
+    )
+    assert "donner les suites" in neuve.description
+    assert neuve.saisi_pour_nom == "Paul Morel"
+    (suite,) = _evolutions(session, neuve)
+    assert "réinitialisation des badges" in suite.contenu

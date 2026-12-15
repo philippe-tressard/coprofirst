@@ -163,11 +163,9 @@ def _exiger_a_classer(item: CourrielAClasser) -> None:
 
 def _nom(session: Session, item: CourrielAClasser) -> tuple[str, str]:
     """(nom affiché, adresse) de l'expéditeur : celui du courriel, sinon du compte."""
-    nom, adresse = parseaddr(item.expediteur or "")
-    if not nom:
-        qui = compte_a_l_adresse(session, adresse) or membre_syndic_a_l_adresse(session, adresse)
-        nom = nom_affiche(qui.prenom, qui.nom) if qui else adresse
-    return nom, adresse
+    from app.utils.courriel_fil_cite import nom_et_adresse
+
+    return nom_et_adresse(session, item.expediteur)
 
 
 def _classer(session, item: CourrielAClasser, statut: str, qui: Utilisateur, ticket, motif):
@@ -215,7 +213,7 @@ def _verser_le_transfert(session, item, message, corps, qui, ticket, *, creer: b
     from app.utils.courriel_transfert import verser
 
     transfert = transfert_dans(item.objet, corps, objet_exige=False) or fil_cite(
-        session, item.expediteur, item.envoye_le, corps, item.objet
+        session, ticket, item.expediteur, item.envoye_le, corps, item.objet
     )
     if transfert is None:
         return None

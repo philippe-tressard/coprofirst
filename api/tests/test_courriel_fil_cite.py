@@ -12,8 +12,10 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from app.models.core import TicketEvolution
 from app.utils.courriel_boite import traiter
 from app.utils.courriel_ingestion import ACCEPTE
+from app.utils.noms import nom_affiche
 from tests.aides_courriel import (  # noqa: F401 — `scene` et `monde` sont des fixtures
     _AUTH_OK,
     _evolutions,
@@ -54,9 +56,8 @@ def test_la_reponse_du_conseil_verse_le_message_qu_elle_cite(monde):
     #  Chacun à sa date d'envoi : 16:58 à Paris pour le message cité, 17:05 pour la réponse.
     assert cite.cree_le == datetime(2026, 12, 14, 15, 58)
     assert reponse.cree_le == datetime(2026, 12, 14, 16, 5)
-    #  Le même courriel reçu deux fois ne double rien.
-    _repondre(session, ticket, cs.email, texte)
-    assert len(_evolutions(session, ticket)) == 2
+    #  Sans nom dans le `From:`, la Suite nomme le compte, comme avant (pas l'adresse).
+    assert nom_affiche(cs.prenom, cs.nom) in reponse.contenu and cs.email not in reponse.contenu
 
 
 def test_la_reponse_du_syndic_n_apporte_que_son_propre_texte(monde):
@@ -78,3 +79,62 @@ def test_une_reponse_du_conseil_qui_ne_cite_que_le_site_reste_ordinaire(monde):
     assert _repondre(session, ticket, cs.email, texte) == ACCEPTE
     (suite,) = _evolutions(session, ticket)
     assert "Toujours bloqué." in suite.contenu and suite.versement_id is None
+
+
+# ── Sur une affaire qui porte déjà son fil ────────────────────────────────────
+
+
+def _suite(session, ticket, auteur, contenu, origine=None):
+    session.add(
+        TicketEvolution(
+            ticket_id=ticket.id,
+            type="commentaire",
+            contenu=contenu,
+            contenu_origine=origine,
+            auteur_id=auteur.id,
+        )
+    )
+    session.commit()
+
+
+def test_repondre_a_un_message_deja_au_fil_reste_une_reponse(monde):
+    """Ni versement ni « transfert versé » : le cas de tous les jours."""
+    session, ticket, syndic, cs, _objet = monde
+    _suite(session, ticket, syndic, "<p>Nous lançons un ordre de service à l'électricien.</p>")
+    texte = (
+        "Merci, tenez-nous informés.\n\n"
+        f"> Le 14 déc. 2026 à 10:05, Gestion Syndic <{syndic.email}> a écrit :\n"
+        "> \n> Nous lançons un ordre de service à l'électricien.\n"
+    )
+    assert _repondre(session, ticket, cs.email, texte) == ACCEPTE
+    _avant, reponse = _evolutions(session, ticket)
+    assert "tenez-nous informés" in reponse.contenu and reponse.versement_id is None
+
+
+def test_un_message_cite_court_ne_se_double_pas(monde):
+    """Trop court pour être reconnu dans le fil : il ne déclenche rien."""
+    session, ticket, syndic, cs, _objet = monde
+    _suite(session, ticket, syndic, "<p>Nous passons jeudi.</p>")
+    texte = (
+        "Parfait, le gardien ouvrira.\n\n"
+        f"> Le 14 déc. 2026 à 10:05, Gestion Syndic <{syndic.email}> a écrit :\n"
+        "> \n> Nous passons jeudi.\n"
+    )
+    _repondre(session, ticket, cs.email, texte)
+    assert sum("Nous passons jeudi" in e.contenu for e in _evolutions(session, ticket)) == 1
+
+
+def test_un_message_garde_dans_le_texte_d_origine_d_une_suite_y_entre_quand_meme(monde):
+    """🔴 Le cas réel : la réponse classée le 14/12 gardait, telle que reçue, le
+    message qu'elle citait. Lu comme « déjà dans l'affaire », il n'y serait jamais
+    entré, même transféré de nouveau."""
+    session, ticket, _syndic, cs, _objet = monde
+    _suite(
+        session,
+        ticket,
+        cs,
+        "<p>Pouvez-vous lancer la réinitialisation des badges ?</p>",
+        origine=f"Pouvez-vous lancer la réinitialisation des badges ?\n\n{_CITE}",
+    )
+    _repondre(session, ticket, cs.email, f"Je relance : qui s'en charge ?\n\n{_CITE}")
+    assert any("donner les suites" in e.contenu for e in _evolutions(session, ticket))
