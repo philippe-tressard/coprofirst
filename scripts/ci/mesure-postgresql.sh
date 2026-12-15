@@ -116,6 +116,19 @@ sections_echecs() {         # stdin = journal de pytest → stdout
     '
 }
 
+# ── PURE : le marqueur que la suite exclut (#3461) ──────────────────────────
+#  Le pas « Balayages du dépôt » (`balayages.sh`) les joue sans base, avant la suite, dans le
+#  job de `ci.yml` : les rejouer ici prenait 125 s de plus sur le chemin critique d'une PR de
+#  lot. Seul l'appelant sait que ce pas a tourné, et il le DÉCLARE (`BALAYAGES_DEJA_JOUES=oui`).
+#  Sans déclaration — `postgresql.yml`, le poste —, la suite joue tout : dans le doute, on joue.
+#  Le complément est exact : le marqueur est posé d'après le seul contenu du fichier
+#  (`tests/aides_balayages.est_un_balayage`), jamais d'après l'environnement.
+#  🔒 `test_suite_postgresql_une_fois.py` : un balayage n'est joué que par un pas.
+selection_suite() {
+    [ "${1:-}" = oui ] && echo "not balayage"
+    return 0
+}
+
 if [ "${1:-}" = "--selftest" ]; then
     fail=0
     t() { if [ "$2" = "$3" ]; then echo "PASS  $1 → $2"; else echo "FAIL  $1 → $2 (attendu $3)"; fail=1; fi; }
@@ -143,6 +156,11 @@ if [ "${1:-}" = "--selftest" ]; then
     t "CI, sauts et échecs"              "$(issue_sauts "3 failed, 7540 passed, 2 skipped" 1)" 1
     t "poste : un saut d'environnement"  "$(issue_sauts "7540 passed, 5 skipped in 400s" "")" 0
     t "CI, bilan illisible : rien conclu" "$(issue_sauts "" yes)" 0
+    #  #3461 : les balayages déjà joués par le pas dédié du même job ne repassent pas ;
+    #  sans la déclaration de l'appelant, la suite joue tout (dans le doute, on joue).
+    t "balayages déjà joués : exclus"      "$(selection_suite oui)"  "not balayage"
+    t "sans déclaration : tout est joué"   "$(selection_suite "")"   ""
+    t "déclaration inconnue : tout"        "$(selection_suite non)"  ""
     #  #2242 : l'assertion et la trace d'un test en échec sont gardées, pas son seul nom.
     rouge=$'.F.
 =========== FAILURES ===========
@@ -208,8 +226,11 @@ journal="$dossier/suite.log"
 echo "Journal pytest : $journal"
 #  `--randomly-dont-reset-seed` : l'ordre change, pas le hasard des tests —
 #  `random` réamorcé à chaque test rendrait le même numéro d'affaire à tous.
-python -m pytest tests -n "$WORKERS" --dist load \
-    --randomly-seed="$GRAINE" --randomly-dont-reset-seed \
+selection=$(selection_suite "${BALAYAGES_DEJA_JOUES:-}")
+[ -n "$selection" ] && echo "Sélection : -m \"$selection\" — le pas « Balayages du dépôt » les a joués (#3461)"
+#  `--durations=25` : les tests les plus lents, publiés au résumé du job (#3461).
+python -m pytest tests ${selection:+-m "$selection"} -n "$WORKERS" --dist load \
+    --randomly-seed="$GRAINE" --randomly-dont-reset-seed --durations=25 \
     -q -p no:cacheprovider --tb=short -rfEs -o faulthandler_timeout="$DELAI_PILE_S" > "$journal" 2>&1
 code=$?
 
@@ -225,7 +246,13 @@ resume="${GITHUB_STEP_SUMMARY:-/dev/null}"
     echo
     echo "**Workers** : $WORKERS — **graine** de l'ordre : \`$GRAINE\` (\`PYTEST_GRAINE=$GRAINE\` le rejoue) — code pytest $code → issue $issue"
     echo
-    echo "- $bilan"
+    echo "- $bilan${selection:+ — sélection \`-m \"$selection\"\` (#3461)}"
+    echo
+    echo "### Les 25 tests les plus lents"
+    echo
+    echo '```'
+    grep -A 26 -E "slowest 25 durations" "$journal" | grep -vE "slowest 25 durations|^=+" | head -25
+    echo '```'
     echo
     echo "### Les fichiers qui échouent"
     echo

@@ -65,7 +65,15 @@
 	// ── Documents ─────────────────────────────────────────────────
 	//  Chaque `DocumentsRattaches` porte son propre envoi (#370) ; il ne reste ici
 	//  que la liste, qui appartient à l'onglet puisque c'est lui qui l'affiche.
+	//
+	//  🔴 Lue au DÉPLIAGE d'une carte, ou à l'ouverture de sa correction, jamais à
+	//  l'ouverture de l'onglet (#3483) : l'onglet demandait la liste de CHAQUE
+	//  contrat — courants et archivés — pour la seule capsule « 📄 N » des cartes
+	//  repliées. Ce nombre est servi avec le contrat (`nb_documents`), compté par
+	//  l'API comme la liste le serait (`utils/selection_documents`).
 	let contratDocsMap: Record<number, Document[]> = {};
+	/** Les lectures parties et pas encore revenues — une seule par contrat. */
+	const enLecture: Record<number, boolean> = {};
 
 	/** Les contrats rangés — `archivee` vient du serveur (`REGLES["contrat"]`) ;
 	 *  `null` tant qu'ils ne sont pas lus. La page les lit avec ses listes quand
@@ -100,23 +108,23 @@
 		});
 	}
 
-	/**  Les documents de ces contrats, ajoutés à la table — la carte d'un contrat
-	 *   rangé montre les siens comme une autre. */
-	async function chargerDocs(liste: ContratEntretien[]) {
-		const results = await Promise.allSettled(
-			liste.map((c) => docsApi.list(undefined, c.id).then((docs) => ({ id: c.id, docs }))),
-		);
-		const map: Record<number, Document[]> = { ...contratDocsMap };
-		for (const r of results) {
-			if (r.status === 'fulfilled') map[r.value.id] = r.value.docs;
-		}
-		contratDocsMap = map;
+	/**  Les documents d'un contrat, lus une fois — la carte d'un contrat rangé
+	 *   montre les siens comme une autre. Un échec se dit : la liste vide d'une
+	 *   carte dépliée passerait pour « aucun document ». */
+	async function chargerDocsDe(contratId: number) {
+		if (contratId in contratDocsMap || enLecture[contratId]) return;
+		enLecture[contratId] = true;
+		const [docs, erreur] = await essayer(docsApi.list(undefined, contratId), null);
+		delete enLecture[contratId];
+		if (docs) contratDocsMap = { ...contratDocsMap, [contratId]: docs };
+		else toast('error', erreur);
 	}
+	$: if (ouvert !== null) chargerDocsDe(ouvert);
+	$: if (editContratId !== null) chargerDocsDe(editContratId);
 
 	onMount(async () => {
 		//  Sans message : un échec laisse simplement la section absente.
 		if (archives === null) [archives] = await essayer(prestApi.contratsArchives(), []);
-		await chargerDocs([...contrats, ...(archives ?? [])]);
 	});
 
 	function resetContratForm() {
@@ -347,6 +355,7 @@
 					expanded={ouvert === c.id}
 					enRetard={!c.archivee && c.en_retard}
 					documents={contratDocsMap[contrat.id] ?? []}
+					nbDocuments={contratDocsMap[contrat.id]?.length ?? contrat.nb_documents ?? 0}
 					peutModifier={$estModerateur}
 					{editContratId}
 					bind:contratForm

@@ -36,6 +36,8 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   `glob`, la lecture d'un chemin ancré à `__file__` ou `racine_depot()` (#3444), directement ou par une fonction ou fixture du module), et `scripts/ci/balayages.sh`
   le joue SANS base, au poste, dans la phase rapide du rejeu. S'il exige aussi la base, son
   fichier le déclare : `pytestmark = pytest.mark.avec_base` (🔒 `test_balayages.py`).
+  Joué par ce seul pas en CI : la suite du même job l'exclut (`BALAYAGES_DEJA_JOUES`), et sa
+  base n'est pas remise à neuf pour lui (#3461, 🔒 `test_suite_postgresql_une_fois.py`).
   Un balayage qui descend dans tout un arbre (consignes, documents, scripts) lit la portée de
   git, `conftest.fichiers_versionnes` — jamais un `rglob` qui part de la racine ou de
   `.claude/` : au poste, `.claude/worktrees/` porte les copies des autres sessions (#2939,
