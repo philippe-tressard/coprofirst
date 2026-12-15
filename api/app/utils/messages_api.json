@@ -3,7 +3,10 @@
   "messages": {
     "acces_impossible_pour_un_e_libelle_intrus": {
       "fr": "Accès impossible pour un(e) {libelle} : {intrus}",
-      "en": "Access not possible for a {libelle}: {intrus}"
+      "en": "Access not possible for a {libelle}: {intrus}",
+      "traduits": [
+        "libelle"
+      ]
     },
     "acces_interdit": {
       "fr": "Accès interdit",
@@ -52,6 +55,22 @@
     "au_moins_un_telephone_requis_pour_nom_affiche": {
       "fr": "Au moins un téléphone requis pour {nom_affiche}",
       "en": "At least one phone number required for {nom_affiche}"
+    },
+    "il_ne_peut_y_avoir_qu_un_seul_president_du_conseil_syndical": {
+      "fr": "Il ne peut y avoir qu'un seul président du Conseil Syndical.",
+      "en": "There can be only one chair of the co-owners' council."
+    },
+    "il_ne_peut_y_avoir_qu_un_seul_interlocuteur_principal_du_syndic": {
+      "fr": "Il ne peut y avoir qu'un seul interlocuteur principal du syndic.",
+      "en": "There can be only one main contact for the managing agent."
+    },
+    "aucun_etat_descriptif_en_attente": {
+      "fr": "Aucun état descriptif en attente.",
+      "en": "No schedule of units is pending."
+    },
+    "un_controle_bloque_l_application": {
+      "fr": "Un contrôle bloque l'application.",
+      "en": "A check prevents the schedule from being applied."
     },
     "aucun_fichier_markdown_du_reglement_n_est_joint": {
       "fr": "Aucun fichier Markdown du règlement n'est joint.",
@@ -239,7 +258,10 @@
     },
     "ce_transfert_ne_peut_plus_etre_defait_motif": {
       "fr": "Ce transfert ne peut plus être défait : {motif}.",
-      "en": "This transfer can no longer be undone: {motif}."
+      "en": "This transfer can no longer be undone: {motif}.",
+      "traduits": [
+        "motif"
+      ]
     },
     "ce_type_d_evolution_ne_peut_pas_etre": {
       "fr": "Ce type d'évolution ne peut pas être modifié",
@@ -279,7 +301,10 @@
     },
     "cet_import_n_a_pas_de_reference_libelle": {
       "fr": "Cet import n'a pas de référence ({libelle})",
-      "en": "This import has no reference ({libelle})"
+      "en": "This import has no reference ({libelle})",
+      "traduits": [
+        "libelle"
+      ]
     },
     "cet_objet_ne_se_transmet_pas_par_courriel": {
       "fr": "Cet objet ne se transmet pas par courriel.",
@@ -499,7 +524,10 @@
     },
     "fichier_refuse_motif": {
       "fr": "Fichier refusé : {motif}.",
-      "en": "File refused: {motif}."
+      "en": "File refused: {motif}.",
+      "traduits": [
+        "motif"
+      ]
     },
     "fichier_trop_volumineux_max_plafond_mo_mo": {
       "fr": "Fichier trop volumineux (max {plafond_mo} Mo).",
@@ -570,7 +598,10 @@
     },
     "indisponible_en_demonstration_raison": {
       "fr": "Indisponible en démonstration. {raison}",
-      "en": "Unavailable in the demo. {raison}"
+      "en": "Unavailable in the demo. {raison}",
+      "traduits": [
+        "raison"
+      ]
     },
     "installation_inconnue": {
       "fr": "Installation inconnue",
@@ -770,7 +801,10 @@
     },
     "le_mot_de_passe_doit_contenir_errors": {
       "fr": "Le mot de passe doit contenir : {errors}.",
-      "en": "The password must contain: {errors}."
+      "en": "The password must contain: {errors}.",
+      "traduits": [
+        "errors"
+      ]
     },
     "le_motif_du_signalement_est_obligatoire": {
       "fr": "Le motif du signalement est obligatoire",
@@ -848,6 +882,22 @@
       "fr": "Le transfert est déjà dans cette affaire.",
       "en": "The transfer is already in this case."
     },
+    "affaire_close_ne_recoit_plus_rien": {
+      "fr": "L'affaire #{numero} est close : elle ne reçoit plus rien.",
+      "en": "Case #{numero} is closed: it no longer receives anything."
+    },
+    "ce_message_a_deja_ete_classe": {
+      "fr": "Ce message a déjà été classé.",
+      "en": "This message has already been sorted."
+    },
+    "message_plus_disponible_reste_dans_la_boite": {
+      "fr": "Le message n'est plus disponible : il reste dans la boîte de réception.",
+      "en": "The message is no longer available: it remains in the inbox."
+    },
+    "l_affaire_numero_est_close": {
+      "fr": "L'affaire #{numero} est close.",
+      "en": "Case #{numero} is closed."
+    },
     "les_conditions_en_vigueur_sont_celles_de_la": {
       "fr": "Les conditions en vigueur sont celles de la version {en_vigueur}.",
       "en": "The terms in force are those of version {en_vigueur}."
@@ -873,7 +923,10 @@
     },
     "libelle_code_deja_enregistre": {
       "fr": "{libelle} {code} déjà enregistré",
-      "en": "{libelle} {code} already registered"
+      "en": "{libelle} {code} already registered",
+      "traduits": [
+        "libelle"
+      ]
     },
     "libelle_contient_branche_sous_perimetre_s_confirmez_leur": {
       "fr": "« {libelle} » contient {branche} sous-périmètre(s). Confirmez leur suppression, ou déplacez-les d'abord.",
@@ -885,7 +938,10 @@
     },
     "libelle_deja_enregistre_sur_votre_compte": {
       "fr": "{libelle} déjà enregistré sur votre compte",
-      "en": "{libelle} already registered on your account"
+      "en": "{libelle} already registered on your account",
+      "traduits": [
+        "libelle"
+      ]
     },
     "libelle_est_cite_par_contrats_contrat_s_affaires": {
       "fr": "« {libelle} » est cité par {contrats} contrat(s), {affaires} affaire(s) et {prestataires} prestataire(s). Retirez-le de la saisie : ce qui le cite gardera son libellé.",
@@ -1091,7 +1147,10 @@
     },
     "reponse_de_l_assistant_illisible_exc": {
       "fr": "Réponse de l'assistant illisible : {exc}",
-      "en": "Unreadable answer from the assistant: {exc}"
+      "en": "Unreadable answer from the assistant: {exc}",
+      "traduits": [
+        "exc"
+      ]
     },
     "reserve_a_l_admin": {
       "fr": "Réservé à l'admin",
@@ -1243,7 +1302,10 @@
     },
     "sous_libelle_trop_bas": {
       "fr": "Sous « {libelle} » : {trop_bas}",
-      "en": "Under “{libelle}”: {trop_bas}"
+      "en": "Under “{libelle}”: {trop_bas}",
+      "traduits": [
+        "trop_bas"
+      ]
     },
     "statut_invalide": {
       "fr": "Statut invalide",
@@ -1427,7 +1489,10 @@
     },
     "visite_i_detail": {
       "fr": "Visite {i} : {detail}.",
-      "en": "Visit {i}: {detail}."
+      "en": "Visit {i}: {detail}.",
+      "traduits": [
+        "detail"
+      ]
     },
     "visite_i_frequence_inconnue": {
       "fr": "Visite {i} : fréquence inconnue.",
@@ -1569,6 +1634,10 @@
       "fr": "La provenance du règlement se modifie par PUT /reglement/provenance.",
       "en": "The source of the co-ownership rules is changed with PUT /reglement/provenance."
     },
+    "les_noms_proteges_du_reglement_se_modifient_par_put_reglemen": {
+      "fr": "Les noms protégés du règlement se modifient par PUT /reglement/noms-proteges.",
+      "en": "The protected names of the co-ownership rules are changed with PUT /reglement/noms-proteges."
+    },
     "le_lien_de_la_communaute_whatsapp_se_modifie_dans_l_annuaire": {
       "fr": "Le lien de la communauté WhatsApp se modifie dans l'annuaire du CS.",
       "en": "The WhatsApp community link is changed in the co-owners' council directory."
@@ -1675,7 +1744,10 @@
     },
     "format_non_supporte_content_type_attendu_extensions": {
       "fr": "Format non supporté : {content_type}. Attendu : {extensions}.",
-      "en": "Unsupported format: {content_type}. Expected: {extensions}."
+      "en": "Unsupported format: {content_type}. Expected: {extensions}.",
+      "traduits": [
+        "content_type"
+      ]
     },
     "adresse_illisible": {
       "fr": "Adresse illisible.",
@@ -1699,7 +1771,10 @@
     },
     "signataires_delegues_paire": {
       "fr": "Signataires délégués — {paire}.",
-      "en": "Delegated signers — {paire}."
+      "en": "Delegated signers — {paire}.",
+      "traduits": [
+        "paire"
+      ]
     },
     "llm_aucun_modele_pour_usage": {
       "fr": "Aucun modèle n'est indiqué pour « {libelle} ».",
@@ -1799,6 +1874,130 @@
       "fr": "Le plafond de jetons est trop bas pour ce modèle — augmentez « Longueur maximale de la réponse ».",
       "en": "The token ceiling is too low for this model — raise “Maximum answer length”."
     },
+    "seul_son_auteur_peut_modifier_un_avis": {
+      "fr": "Seul son auteur peut modifier un avis",
+      "en": "Only its author can edit a review"
+    },
+    "seuls_son_auteur_et_l_administrateur_suppriment_un_avis": {
+      "fr": "Seuls son auteur et l'administrateur suppriment un avis",
+      "en": "Only its author and the administrator can delete a review"
+    },
+    "seuls_son_auteur_et_l_administration_suppriment_une_question": {
+      "fr": "Seuls son auteur et l'administration suppriment une question.",
+      "en": "Only its author and the administration can delete a question."
+    },
+    "vous_n_etes_pas_autorise_a_acceder_a_ce_sondage": {
+      "fr": "Vous n'êtes pas autorisé à accéder à ce sondage",
+      "en": "You are not allowed to access this poll"
+    },
+    "registre_motif_requis": {
+      "fr": "Un motif est requis : le journal dit pourquoi.",
+      "en": "A reason is required: the log says why."
+    },
+    "registre_reference_ne_se_decide_pas": {
+      "fr": "La référence ne se décide pas : elle reste active, canal main.",
+      "en": "The reference is not decided on: it stays active, on the main channel."
+    },
+    "registre_geste_inconnu": {
+      "fr": "Geste inconnu : {geste}",
+      "en": "Unknown action: {geste}"
+    },
+    "registre_geste_ne_s_applique_pas": {
+      "fr": "« {geste} » ne s'applique pas à une installation {value}.",
+      "en": "“{geste}” does not apply to an installation in state {value}."
+    },
+    "registre_services_non_accordes": {
+      "fr": "Service(s) que la référence n'accorde pas : {inconnus}",
+      "en": "Service(s) the reference does not grant: {inconnus}"
+    },
+    "registre_canal_main_reference_seule": {
+      "fr": "Le canal main est celui de la référence seule.",
+      "en": "The main channel belongs to the reference alone."
+    },
+    "registre_vague_inconnue": {
+      "fr": "Vague inconnue : {vague}",
+      "en": "Unknown wave: {vague}"
+    },
+    "registre_canal_urgence_vagues": {
+      "fr": "Le canal Urgence se suit en vague Urgence ou Standard.",
+      "en": "The Urgence channel is followed on the Urgence or Standard wave."
+    },
+    "registre_version_choisie_vague_fixe": {
+      "fr": "Une version choisie se suit en vague Fixe.",
+      "en": "A chosen version is followed on the “Fixe” wave."
+    },
+    "registre_version_non_publiee": {
+      "fr": "Version non publiée : {canal} — elle n'a pas son archive de déploiement.",
+      "en": "Unpublished version: {canal} — it has no deployment archive."
+    },
+    "registre_canal_urgence_ou_version": {
+      "fr": "Le canal est Urgence, ou une version X.Y.Z publiée.",
+      "en": "The channel is Urgence, or a published X.Y.Z version."
+    },
+    "registre_seule_une_installation_resiliee_se_supprime": {
+      "fr": "Seule une installation résiliée se supprime — et la référence jamais.",
+      "en": "Only a terminated installation can be deleted — and never the reference."
+    },
+    "illisible_cle_sans_denominateur": {
+      "fr": "Clé citée sans dénominateur : {inconnues}",
+      "en": "Key cited without a denominator: {inconnues}"
+    },
+    "illisible_grille_hors_dollars": {
+      "fr": "Grille en « {devise} » : seuls les dollars sont pris en charge.",
+      "en": "Price list in “{devise}”: only dollars are supported."
+    },
+    "illisible_reponse_sans_cle": {
+      "fr": "Réponse du modèle sans « {cle} ».",
+      "en": "Model response without “{cle}”."
+    },
+    "illisible_reponse_hors_format": {
+      "fr": "Réponse hors format : {error_count} écart(s).",
+      "en": "Response out of format: {error_count} discrepancy(ies)."
+    },
+    "illisible_champ_hors_bornes": {
+      "fr": "« {champ} » hors bornes : {valeur}.",
+      "en": "“{champ}” out of bounds: {valeur}."
+    },
+    "illisible_champ_pas_un_nombre": {
+      "fr": "« {champ} » n'est pas un nombre.",
+      "en": "“{champ}” is not a number."
+    },
+    "illisible_cle_pas_un_texte": {
+      "fr": "« {cle} » n'est pas un texte.",
+      "en": "“{cle}” is not a text."
+    },
+    "illisible_json_invalide": {
+      "fr": "Réponse du modèle illisible — JSON invalide.",
+      "en": "Unreadable model response — invalid JSON."
+    },
+    "illisible_reponse_sans_description": {
+      "fr": "Réponse du modèle sans description.",
+      "en": "Model response without a description."
+    },
+    "illisible_reponse_sans_objet_json": {
+      "fr": "Réponse du modèle sans objet JSON.",
+      "en": "Model response without a JSON object."
+    },
+    "illisible_reponse_sans_resume": {
+      "fr": "Réponse du modèle sans résumé d'affaire.",
+      "en": "Model response without a case summary."
+    },
+    "illisible_reponse_sans_synthese": {
+      "fr": "Réponse du modèle sans synthèse.",
+      "en": "Model response without a summary."
+    },
+    "illisible_reponse_sans_titre_ni_description": {
+      "fr": "Réponse du modèle sans titre ni description.",
+      "en": "Model response without a title or description."
+    },
+    "illisible_extraits_pas_une_liste": {
+      "fr": "« extraits » n'est pas une liste.",
+      "en": "“extraits” is not a list."
+    },
+    "l_assistant_n_a_pas_rendu_de_synthese": {
+      "fr": "L'assistant n'a pas rendu de synthèse",
+      "en": "The assistant did not return a summary"
+    },
     "llm_grille_en_demo": {
       "fr": "Grille de {nom} indisponible en démonstration.",
       "en": "{nom} price list unavailable in the demo."
@@ -1817,6 +2016,10 @@
     }
   },
   "textes": {
+    "« {ligne} » : « {valeur} » n'est pas un nom de domaine": "“{ligne}”: “{valeur}” is not a domain name",
+    "« {ligne} » : écrire « domaine de l'expéditeur = signataire »": "“{ligne}”: write “sender's domain = signer”",
+    "« {ligne} » : un domaine signe déjà pour lui-même": "“{ligne}”: a domain already signs for itself",
+    "« {ligne} » : {signataire} signe pour une foule de comptes — l'admettre laisserait n'importe lequel écrire au nom de ce domaine. Indiquer le signataire propre à l'organisme (par exemple son abonnement)": "“{ligne}”: {signataire} signs for a crowd of accounts — accepting it would let any of them write on behalf of this domain. Enter the signer specific to the organisation (for example its subscription)",
     "Accès & accueil": "Access & reception",
     "Actualité": "News item",
     "Admin": "Admin",
@@ -1837,6 +2040,8 @@
     "Archive": "Archive",
     "Archive retirée du serveur": "Archive removed from the server",
     "Association user-lot": "User-unit link",
+    "Aucun courriel ne part de la démo.": "No email leaves the demo.",
+    "Aucun courriel, message ni appel à l'IA ne part de la démo.": "No email, message or AI call leaves the demo.",
     "Avis": "Review",
     "Bail": "Lease",
     "Bailleurs": "Landlords",
@@ -1881,9 +2086,14 @@
     "Inverser : l'autre affaire absorbe": "Reverse: the other case absorbs",
     "J-{jours}": "D-{jours}",
     "Jour J": "Today",
+    "La configuration de la démo ne se modifie pas.": "The demo's settings cannot be changed.",
+    "La machine de démonstration ne s'administre pas depuis l'interface.": "The demo machine is not administered from the interface.",
+    "Les comptes publiés sont partagés entre tous les visiteurs.": "The published accounts are shared by all visitors.",
+    "Les visiteurs ne déposent pas de fichiers ; la démo apporte les siens.": "Visitors do not upload files; the demo brings its own.",
     "Locataire": "Tenant",
     "Locataires": "Tenants",
     "Lot": "Unit",
+    "On entre dans la démo par un compte publié, sans créer de compte.": "You enter the demo with a published account, without creating one.",
     "Sans bâtiment": "No block",
     "sans lot": "no unit",
     "Mac": "Mac",
@@ -1935,8 +2145,20 @@
     "Syndic": "Managing agent",
     "Tablette": "Tablet",
     "Ticket": "Case",
+    "Ticket {tid}": "Case {tid}",
     "Transcription": "Transcription",
     "Transfert": "Transfer",
+    "ce transfert a déjà été annulé": "this transfer has already been cancelled",
+    "ce transfert a été validé": "this transfer has been confirmed",
+    "type inconnu": "unknown type",
+    "une suite a été écrite dans cette affaire depuis ce transfert": "a follow-up has been written in this case since this transfer",
+    "un transfert suivant a été validé dans cette affaire": "a later transfer has been confirmed in this case",
+    "un transfert suivant a été versé dans cette affaire : annulez-le d'abord": "a later transfer has been added to this case: cancel it first",
+    "le contenu ne correspond pas à un fichier {extension} (signature du fichier incohérente avec son extension)": "the content does not match a {extension} file (the file signature is inconsistent with its extension)",
+    "au moins {longueur_min_mot_de_passe} caractères": "at least {longueur_min_mot_de_passe} characters",
+    "une lettre majuscule": "an uppercase letter",
+    "un chiffre": "a digit",
+    "un caractère spécial (@$!%*?&#._-+)": "a special character (@$!%*?&#._-+)",
     "Type de diagnostic": "Property report type",
     "Télécommande": "Remote control",
     "Téléphone": "Phone",
@@ -2030,6 +2252,12 @@
     "12 derniers mois": "last 12 months",
     "Administrateur": "Administrator",
     "Ancien résident": "Previous resident",
+    "Ce logement": "This dwelling",
+    "Ce commerce": "This commercial unit",
+    "Cette cave": "This cellar",
+    "Cette place": "This space",
+    "Ce lot": "This unit",
+    "Toute la copropriété": "The whole co-owned building",
     "Synthèse de contrat": "Contract summary",
     "Rédaction d'une description": "Writing a description",
     "Mise en forme des réponses par courriel": "Formatting email replies",
@@ -2052,7 +2280,8 @@
     "Espace CS › Reporting › Suivi des affaires : « ✨ Résumer les affaires » rédige, pour chaque affaire ni résolue ni annulée, une ou deux phrases — où elle en est, ce qu'elle attend et de qui. Le résumé s'affiche sous son titre, part dans le PDF et dans le courriel de relance du syndic. Sont transmis le numéro, la catégorie, le périmètre, le titre, les dates, l'état, la description et le fil daté de chaque affaire, chaque personne désignée par son rôle ; jamais un nom, une pièce jointe ni un message interne au conseil. Réservé au conseil syndical et à l'administration.": "Co-owners' council area › Reporting › Case tracking: “✨ Summarise the cases” writes, for each case neither resolved nor cancelled, one or two sentences — where it stands, what it is waiting for and from whom. The summary shows under its title, goes into the PDF and into the reminder email to the managing agent. Sent: the number, category, scope, title, dates, status, description and dated thread of each case, each person named by their role; never a name, an attachment or a message internal to the co-owners' council. Reserved for the co-owners' council and the administrator.",
     "Espace CS › Reporting › Suivi des affaires : « Fusionner » des affaires liées fait proposer par l'assistant le nouveau titre et la nouvelle description de l'affaire qui absorbe les autres, à relire avant de confirmer. Sont transmis le numéro, la catégorie, le titre, les dates, l'état, la description, le fil daté et le nom des pièces jointes de chaque affaire, chaque personne désignée par son rôle ; jamais un nom, le contenu d'une pièce jointe ni un message interne au conseil. Réservé au conseil syndical et à l'administration.": "Co-owners' council area › Reporting › Case tracking: “Merge” on linked cases has the assistant propose the new title and the new description of the case that absorbs the others, to review before confirming. Sent: the number, category, title, dates, status, description, dated thread and attachment names of each case, each person named by their role; never a name, the content of an attachment or a message internal to the co-owners' council. Reserved for the co-owners' council and the administrator.",
     "Admin › Imports › État descriptif : « Remplir depuis le règlement » fait lire à l'assistant le règlement versé dans Ma résidence › Règlement, et poser dans l'atelier une ligne par lot — nature, bâtiment, porte ou place, niveau, circulation qui le dessert, tantièmes par clé, avec le passage d'où il les tient. Rien ne touche au patrimoine avant « Appliquer » : les contrôles de l'atelier jugent la lecture comme un fichier. Seul le texte du règlement est transmis. Réservé au conseil syndical et à l'administration ; l'appel dure plusieurs minutes.": "Admin › Imports › Schedule of units: “Fill in from the co-ownership rules” has the assistant read the rules filed in My residence › Rules, and set down in the workshop one line per unit — type, block, door or space, level, circulation serving it, co-ownership shares per apportionment key, with the passage it takes them from. Nothing touches the property records before “Apply”: the workshop checks judge the reading like a file. Only the text of the rules is sent. Reserved for the co-owners' council and the administrator; the call takes several minutes.",
-    "Ma résidence › Règlement : l'assistant transcrit les résolutions d'un PV d'AG déposé dans la Fiche — d'office pour un PV déposé depuis moins de deux mois, par « Transcrire » pour un plus ancien. Le PV entier est transmis (son fichier s'il est numérisé) ; la transcription, sans nom de personne, n'est lue des questions au règlement qu'une fois relue et validée par l'administration. Délai d'attente d'au moins cinq minutes.": "My residence › Rules: the assistant transcribes the resolutions of general meeting minutes filed in the building record — automatically for minutes filed less than two months ago, through “Transcribe” for older ones. The full minutes are sent (their file if scanned); the transcription, with no person's name, is read by the questions on the rules only once reviewed and approved by the administrator. Waiting time of at least five minutes."
+    "Ma résidence › Règlement : l'assistant transcrit les résolutions d'un PV d'AG déposé dans la Fiche — d'office pour un PV déposé depuis moins de deux mois, par « Transcrire » pour un plus ancien. Le PV entier est transmis (son fichier s'il est numérisé) ; la transcription, sans nom de personne, n'est lue des questions au règlement qu'une fois relue et validée par l'administration. Délai d'attente d'au moins cinq minutes.": "My residence › Rules: the assistant transcribes the resolutions of general meeting minutes filed in the building record — automatically for minutes filed less than two months ago, through “Transcribe” for older ones. The full minutes are sent (their file if scanned); the transcription, with no person's name, is read by the questions on the rules only once reviewed and approved by the administrator. Waiting time of at least five minutes.",
+    "[nom masqué]": "[name withheld]"
   },
   "notifications": {
     "a_traiter_sous_delai_traitement_jours_jours_au_plus": {
@@ -2977,6 +3206,123 @@
     "periode_derniers_jours": {
       "fr": "{jours} derniers jours",
       "en": "last {jours} days"
+    }
+  },
+  "patrimoine": {
+    "aucun_lot": {
+      "fr": "Aucun lot en base : rien ne peut se contrôler.",
+      "en": "No units recorded: nothing can be checked."
+    },
+    "lot_sans_proprietaire": {
+      "fr": "Lot sans propriétaire actif : personne n'y est rattaché comme copropriétaire.",
+      "en": "Unit without an active owner: no one is linked to it as a co-owner."
+    },
+    "compte_proprietaire_sans_lot": {
+      "fr": "{n} compte copropriétaire n'a aucun lot actif (Admin › Personnes › Utilisateurs).",
+      "en": "{n} co-owner account has no active unit (Admin › People › Users)."
+    },
+    "comptes_proprietaires_sans_lot": {
+      "fr": "{n} comptes copropriétaires n'ont aucun lot actif (Admin › Personnes › Utilisateurs).",
+      "en": "{n} co-owner accounts have no active unit (Admin › People › Users)."
+    },
+    "annexe_sans_circulation": {
+      "fr": "Cave ou place sans circulation : accès direct, ou état descriptif non importé.",
+      "en": "Cellar or space without an access route: direct access, or schedule of units not imported."
+    },
+    "somme_cle": {
+      "fr": "« {libelle} » : les tantièmes en base font {somme} pour un dénominateur de {denominateur}.",
+      "en": "‘{libelle}’: the co-ownership shares recorded add up to {somme} for a denominator of {denominateur}."
+    },
+    "batiment_sans_lettre": {
+      "fr": "Bâtiment sans la lettre de l'acte : {batiments}.",
+      "en": "Block without the letter from the deed: {batiments}."
+    },
+    "hors_etat_descriptif": {
+      "fr": "Lot absent du dernier état descriptif appliqué.",
+      "en": "Unit missing from the last applied schedule of units."
+    },
+    "total_fiche": {
+      "fr": "{n} lot(s) en base, {fiche} sur la fiche de la copropriété (Admin › Copropriété › Identité).",
+      "en": "{n} unit(s) recorded, {fiche} on the co-owned building's record (Admin › Co-owned building › Identity)."
+    },
+    "lot_desservi": {
+      "fr": "{sujet} est desservi par {desserte}.",
+      "en": "{sujet} is served by {desserte}.",
+      "traduits": [
+        "sujet"
+      ]
+    },
+    "lot_desservie": {
+      "fr": "{sujet} est desservie par {desserte}.",
+      "en": "{sujet} is served by {desserte}.",
+      "traduits": [
+        "sujet"
+      ]
+    },
+    "annexe_desservie_etage": {
+      "fr": "{sujet} ({etage}) est desservie par {desserte}.",
+      "en": "{sujet} ({etage}) is served by {desserte}.",
+      "traduits": [
+        "sujet"
+      ]
+    },
+    "il_contribue": {
+      "fr": "Il contribue aux charges {parts}.",
+      "en": "It contributes to service charges: {parts}."
+    },
+    "elle_contribue": {
+      "fr": "Elle contribue aux charges {parts}.",
+      "en": "It contributes to service charges: {parts}."
+    },
+    "lot_contribue": {
+      "fr": "{sujet} contribue aux charges {parts}.",
+      "en": "{sujet} contributes to service charges: {parts}.",
+      "traduits": [
+        "sujet"
+      ]
+    },
+    "annexe_contribue_etage": {
+      "fr": "{sujet} ({etage}) contribue aux charges {parts}.",
+      "en": "{sujet} ({etage}) contributes to service charges: {parts}.",
+      "traduits": [
+        "sujet"
+      ]
+    },
+    "part_de_cle": {
+      "fr": "{cle} pour {part}",
+      "en": "{cle} for {part}"
+    },
+    "designation_absente": {
+      "fr": "La désignation de ce lot selon le règlement n'est pas encore importée : porte ou place, desserte et tantièmes s'afficheront ici quand elle le sera.",
+      "en": "This unit's description under the co-ownership rules has not been imported yet: door or space, access route and co-ownership shares will appear here once it is."
+    },
+    "lot_sans_circulation": {
+      "fr": "Aucune circulation ne dessert ce lot dans l'application : il ne vous ouvre ni ascenseur ni escalier. Signalez-le au conseil syndical si le règlement en prévoit une.",
+      "en": "No access route serves this unit in the application: it opens neither a lift nor a staircase for you. Tell the co-owners' council if the co-ownership rules provide for one."
+    },
+    "lot_sans_tantieme": {
+      "fr": "Aucun tantième n'est enregistré pour ce lot : ses charges ne peuvent pas être expliquées ici.",
+      "en": "No co-ownership share is recorded for this unit: its service charges cannot be explained here."
+    },
+    "numero_de_place_absent": {
+      "fr": "Le numéro de la place (celui de sa porte ou de son marquage, distinct du numéro de lot) n'est pas renseigné.",
+      "en": "The space number (the one on its door or marking, distinct from the unit number) is not filled in."
+    },
+    "numero_de_cave_absent": {
+      "fr": "Le numéro de la cave (celui de sa porte ou de son marquage, distinct du numéro de lot) n'est pas renseigné.",
+      "en": "The cellar number (the one on its door or marking, distinct from the unit number) is not filled in."
+    },
+    "lot_sans_niveau": {
+      "fr": "Le niveau de ce lot n'est pas renseigné.",
+      "en": "This unit's level is not filled in."
+    },
+    "cle_parts_manquantes": {
+      "fr": "Les parts que le règlement attribue à l'ensemble des lots totalisent {somme} pour {denominateur} : il en manque {ecart}, encore à reporter depuis les actes. Votre part, elle, est celle de l'acte.",
+      "en": "The shares that the co-ownership rules allocate to all units total {somme} out of {denominateur}: {ecart} are missing, still to be carried over from the deeds. Your own share is the one in your deed."
+    },
+    "cle_parts_en_trop": {
+      "fr": "Les parts que le règlement attribue à l'ensemble des lots totalisent {somme} pour {denominateur} : il y en a {ecart} de trop, à vérifier dans les actes. Votre part, elle, est celle de l'acte.",
+      "en": "The shares that the co-ownership rules allocate to all units total {somme} out of {denominateur}: there are {ecart} too many, to be checked in the deeds. Your own share is the one in your deed."
     }
   }
 }

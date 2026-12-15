@@ -44,6 +44,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { buildDeCetteSource, CODE_INCONNU } from './lib-build-a-jour.mjs';
+import { echapperMotif } from './lib-balises.mjs';
 
 const CLIENT = new URL('../.svelte-kit/output/client', import.meta.url).pathname.replace(
 	/^\/([A-Za-z]:)/,
@@ -125,7 +126,7 @@ export function importsDeBarils(sources) {
 	const trouves = [];
 	for (const texte of sources) {
 		for (const baril of BARILS_INTERDITS_EN_IMPORT_DYNAMIQUE) {
-			const nu = baril.replace(/[./]/g, '\\$&');
+			const nu = echapperMotif(baril);
 			const motif = new RegExp(`import\\(\\s*['"\`]${nu}['"\`]\\s*\\)`, 'g');
 			for (const m of texte.matchAll(motif)) trouves.push([baril, m[0]]);
 		}

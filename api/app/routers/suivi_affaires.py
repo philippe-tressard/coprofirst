@@ -23,6 +23,7 @@ from datetime import date
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from sqlmodel import Session
 
@@ -39,8 +40,13 @@ from app.utils.liens import nom_site
 from app.utils.llm import ErreurLLM
 from app.utils.logo import logo_televerse_png
 from app.utils.suivi_affaires import resumes as assistant
+from app.utils.suivi_affaires.libelles import (
+    affaire_dans_la_langue,
+    barres_dans_la_langue,
+    releve_dans_la_langue,
+)
 from app.utils.suivi_affaires.pdf import generer_pdf
-from app.utils.suivi_affaires.releve import MODE_AFFAIRES, MODE_ENTRETIEN, releve
+from app.utils.suivi_affaires.releve import MODE_AFFAIRES, MODE_ENTRETIEN, Releve, releve
 from app.utils.points_conseil import point_courant, releve_du_point
 from app.utils.points_conseil_etats import etat_par_defaut
 from app.utils.lecture_pastille.modele import Lecture
@@ -165,19 +171,28 @@ def lire_suivi(
     mode = _mode(mode)
     courant = point_courant(session, mode) if point else None
     r = releve_du_point(session, courant, user) if courant else releve(session, user, mode)
+    #  Le relevé est en français (l'assistant et le compte rendu du conseil le lisent) :
+    #  ses libellés se disent dans la langue du lecteur AU RENDU, par la règle du PDF
+    #  (`suivi_affaires/libelles`, #3495), ses bâtiments compris (#3518).
+    langue = langue_de_la_requete(request)
+    r = releve_dans_la_langue(session, r, langue)
     #  Lu sur le relevé (jour, total, anciennes, mode, délai) ; ne se nomme que
     #  ce qui se calcule ici (`lire_objet`, #1563).
     return lire_objet(
         SuiviAffairesRead,
         r,
-        par_categorie=[BarreRead.model_validate(c) for c in r.par_categorie],
-        par_batiment=[BarreRead.model_validate(c) for c in r.par_batiment],
+        par_categorie=[
+            BarreRead.model_validate(c) for c in barres_dans_la_langue(r.par_categorie, langue)
+        ],
+        par_batiment=[
+            BarreRead.model_validate(c) for c in barres_dans_la_langue(r.par_batiment, langue)
+        ],
         affaires=[
             lire_objet(
                 AffaireOuverteRead,
-                a,
+                affaire_dans_la_langue(a, langue),
                 etat_par_defaut=etat_par_defaut(a.statut),
-                lecture=lecture_du_ticket(a, langue=langue_de_la_requete(request)),
+                lecture=lecture_du_ticket(a, langue=langue),
             )
             for a in r.affaires
         ],
@@ -199,15 +214,21 @@ async def resumer(
 ):
     """Fait rédiger le résumé de chaque affaire du relevé et le garde sur elle ;
     l'écran les relit par `GET /suivi-affaires`."""
-    #  Seules les affaires nouvelles ou qui ont évolué depuis leur dernier
-    #  résumé (#2044) : les autres gardent le leur, et l'appel coûte moins.
-    tout = releve(session, user)
-    r = replace(tout, affaires=[a for a in tout.affaires if a.a_evolue])
+    #  La base se lit et s'écrit dans le pool de fils, jamais sur la boucle (#3500).
+    r = await run_in_threadpool(_a_resumer, session, user)
     try:
         par_affaire = await assistant.rediger(session, r, demandeur=user.id)
     except ErreurLLM as exc:
         raise HTTPException(400, str(exc))
-    return ResumesRedigesRead(rediges=assistant.enregistrer_resumes(session, r, par_affaire))
+    rediges = await run_in_threadpool(assistant.enregistrer_resumes, session, r, par_affaire)
+    return ResumesRedigesRead(rediges=rediges)
+
+
+def _a_resumer(session: Session, user: Utilisateur) -> Releve:
+    """Le relevé réduit aux affaires nouvelles ou qui ont évolué depuis leur dernier
+    résumé (#2044) : les autres gardent le leur, et l'appel coûte moins."""
+    tout = releve(session, user)
+    return replace(tout, affaires=[a for a in tout.affaires if a.a_evolue])
 
 
 @router.post("/pdf", summary="Le rapport Suivi des affaires en PDF (CS/Admin)")
@@ -217,13 +238,14 @@ def exporter_pdf(
     user: Utilisateur = Depends(require_cs_or_admin),
 ):
     site = config_site(session)
+    #  Dans la langue du compte qui le demande (décision du 10/12/2026, #3298).
+    langue = langue_des_envois(user)
     pdf = generer_pdf(
-        releve(session, user, _mode(mode)),
+        releve_dans_la_langue(session, releve(session, user, _mode(mode)), langue),
         site_nom=nom_site(site.get("site_nom")),
         logo_png=logo_televerse_png(session),
         palette=site.get(CLE_PALETTE),
-        #  Dans la langue du compte qui le demande (décision du 10/12/2026, #3298).
-        langue=langue_des_envois(user),
+        langue=langue,
     )
     nom = f"suivi-des-affaires-{horloge.aujourd_hui():%Y-%m-%d}.pdf"
     return Response(

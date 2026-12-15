@@ -75,9 +75,10 @@ export const AFFAIRES_2: Record<string, string> = {
 	'{n} affaires fusionnées dans {numero}': '{n} cases merged into {numero}',
 	'Fusion impossible': 'Merge not possible',
 	'Vérification de qui lirait ces affaires…': 'Checking who would read these cases…',
-	', la plus ancienne,': ', the oldest,',
-	'absorbe {autres} : leurs suites, pièces jointes et courriels la rejoignent, et elle reste ouverte.':
-		'absorbs {autres}: their follow-ups, attachments and emails join it, and it stays open.',
+	'{numero} absorbe {autres} : leurs suites, pièces jointes et courriels la rejoignent, et elle reste ouverte.':
+		'{numero} absorbs {autres}: their follow-ups, attachments and emails join it, and it stays open.',
+	'{numero}, la plus ancienne, absorbe {autres} : leurs suites, pièces jointes et courriels la rejoignent, et elle reste ouverte.':
+		'{numero}, the oldest, absorbs {autres}: their follow-ups, attachments and emails join it, and it stays open.',
 	'Une fusion ne se défait pas.': 'A merge cannot be undone.',
 	'L’assistant propose un titre et une description…':
 		'The assistant is proposing a title and a description…',

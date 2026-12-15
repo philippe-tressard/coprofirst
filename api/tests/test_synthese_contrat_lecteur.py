@@ -113,3 +113,42 @@ def test_la_synthese_n_est_proposee_qu_avec_un_document_lisible(moteur, modele):
     #  Et le geste lui-même refuse ce que la liste ne propose pas.
     assert _synthese(moteur, RoleUtilisateur.conseil_syndical, seul_reserve).status_code == 400
     assert modele == []
+
+
+#  ── L'avertissement de l'administrateur (décision du 14/12/2026) ─────────────────
+#  Les notes d'un contrat se lisent par le conseil. Le serveur dit, avec la synthèse,
+#  si elle s'appuie sur un document que le conseil ne lit pas (`document_visible` vue
+#  par un lecteur du conseil) : l'écran avertit avant l'enregistrement, il n'interdit pas.
+
+
+def test_l_administrateur_apprend_qu_un_document_que_le_conseil_ne_lit_pas_a_servi(moteur, modele):
+    reponse = _synthese(moteur, RoleUtilisateur.admin, _deux_documents(moteur))
+    assert reponse.status_code == 200, reponse.text
+    assert reponse.json()["s_appuie_sur_reserve"] is True
+
+
+def test_sans_document_reserve_la_synthese_ne_previent_de_rien(moteur, modele):
+    ordinaire = _contrat(moteur, (ORDINAIRE, None))
+    for role in (RoleUtilisateur.admin, RoleUtilisateur.conseil_syndical):
+        reponse = _synthese(moteur, role, ordinaire)
+        assert reponse.status_code == 200, reponse.text
+        assert reponse.json()["s_appuie_sur_reserve"] is False, role
+    assert len(modele) == 2  #  cas zéro : les deux synthèses sont parties
+
+
+def test_la_synthese_du_conseil_ne_s_appuie_que_sur_ce_qu_il_lit(moteur, modele):
+    reponse = _synthese(moteur, RoleUtilisateur.conseil_syndical, _deux_documents(moteur))
+    assert reponse.status_code == 200, reponse.text
+    assert reponse.json()["s_appuie_sur_reserve"] is False
+
+
+def test_un_document_reserve_seulement_nomme_previent_aussi(moteur, modele, monkeypatch):
+    #  Sans texte et sans fichier joignable, le document réservé est écarté : l'encart
+    #  de provenance le NOMME, et ce texte va dans les notes que le conseil lit.
+    monkeypatch.setattr(
+        mod, "texte_du_document", lambda doc: "" if doc.titre == RESERVE else "CONTENU"
+    )
+    reponse = _synthese(moteur, RoleUtilisateur.admin, _deux_documents(moteur))
+    assert reponse.status_code == 200, reponse.text
+    assert RESERVE in reponse.json()["synthese"]  #  cas zéro : il est bien nommé
+    assert reponse.json()["s_appuie_sur_reserve"] is True

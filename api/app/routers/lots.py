@@ -147,7 +147,9 @@ def _mes_lectures(session: Session, user: Utilisateur, langue: str) -> list[LotR
     #  se calculer lot par lot dans `_lot_read`.
     reference = logement_de_reference(lots)
     liens = {lot.id: lien for lot, lien in rattachements}
-    lues = designations(session, lots, lambda lot: lit_les_tantiemes(liens[lot.id].type_lien))
+    lues = designations(
+        session, lots, lambda lot: lit_les_tantiemes(liens[lot.id].type_lien), langue
+    )
     lectures = []
     for lot, lien in rattachements:
         lecture = _lot_read(lot, lues.get(lot.id), langue=langue)
@@ -212,8 +214,8 @@ def tous_les_lots(
     """Liste complète de tous les lots (admin/CS)."""
     lots = session.exec(select(Lot)).all()
     #  Le conseil et l'administration lisent le patrimoine entier, tantièmes compris.
-    lues = designations(session, lots, lambda _lot: True)
     langue = langue_de_la_requete(request)
+    lues = designations(session, lots, lambda _lot: True, langue)
     return [_lot_read(lot, lues.get(lot.id), langue=langue) for lot in lots]
 
 

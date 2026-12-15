@@ -37,11 +37,8 @@
   une fois pour les six formulaires concernés (02/09/2026) ; ici on ne déclare que
   le GESTE, par `edition`.
 
-  ⚠️ Ce fichier passait `fermetureAuFond={false}` avec un commentaire d'incident.
-  C'était **redondant** : `Modale` l'impose dès que `edition` est posé
-  (`fondFermant = fermetureAuFond && !edition && …`). La prop laissait croire que
-  les trois formulaires qui ne la passaient pas avaient un défaut — ils n'en
-  avaient aucun.
+  ⚠️ Rien à déclarer pour le clic sur le fond : `Modale` ne le laisse pas fermer
+  une édition (`fondFermant = !edition && !contientSaisie`).
 
   ## Ce que ce composant ne sait PAS, et c'est voulu
 
@@ -92,7 +89,7 @@
 	 *   ⚠️ Un bail existant ne change ni de lot ni de date d'entrée : le premier est
 	 *   sa raison d'être, la seconde un fait passé. Les masquer n'est pas un détail
 	 *   d'affichage — c'est ce qui distingue les deux gestes. */
-	export let avecDateEntree = !edition;
+	$: avecDateEntree = !edition;
 	/**  Les états du cadre : un bail se CRÉE (boîte dans la page) ou se CORRIGE. */
 	$: etat = (edition ? 'edition' : 'creation') as Etat;
 	/**  Les lots ne se choisissent qu'à la création — la déclaration `BAIL` le dit

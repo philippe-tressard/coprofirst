@@ -14,6 +14,7 @@ import pytest
 from fastapi import HTTPException
 from sqlmodel import select
 
+from app.erreurs_globales import corps_du_refus
 from app.models.core import Ticket, TicketEvolution
 from app.models.courriel import CourrielAClasser, CourrielReleve
 from app.models.tickets import StatutTicket
@@ -177,6 +178,9 @@ def test_un_message_deja_classe_ne_se_classe_pas_deux_fois(file):
     with pytest.raises(HTTPException) as refus:
         route.creer(requete_de_test(), item.id, cs, session)
     assert refus.value.status_code == 409
+    #  Le motif se lit dans la langue de la réponse (#3514) ; en français, tel qu'avant.
+    assert corps_du_refus(refus.value, "fr")["detail"] == "Ce message a déjà été classé."
+    assert corps_du_refus(refus.value, "en")["detail"] == "This message has already been sorted."
 
 
 def test_on_ne_rattache_pas_a_une_affaire_close_ni_inconnue(file):
@@ -196,6 +200,9 @@ def test_on_ne_rattache_pas_a_une_affaire_close_ni_inconnue(file):
             requete_de_test(), item.id, route.Rattachement(numero=ticket.numero), cs, session
         )
     assert close.value.status_code == 409
+    #  Le numéro garde sa casse : `capitalize()` l'écrivait « #tk-… » avant #3514.
+    assert corps_du_refus(close.value, "fr")["detail"] == f"L'affaire #{ticket.numero} est close."
+    assert corps_du_refus(close.value, "en")["detail"] == f"Case #{ticket.numero} is closed."
 
 
 def test_le_journal_porte_l_apercu_et_les_suggestions(file):

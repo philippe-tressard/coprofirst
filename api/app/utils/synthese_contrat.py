@@ -48,27 +48,25 @@ DIT, plutôt que de rendre des sections vides sans explication.
 from __future__ import annotations
 
 import base64
-import html
 import logging
 import os
 from dataclasses import dataclass
-from datetime import datetime
 from app.utils import horloge
 
+from fastapi.concurrency import run_in_threadpool
 from sqlmodel import Session, col, select
 
 from app.models.core import Utilisateur
 from app.models.documents import Document
 from app.models.prestataires import ContratEntretien, Prestataire
-from app.utils.dates_fr import datetime_longue_paris
 from app.utils.llm import ConfigLLM, ErreurLLM, PieceJointe, config_llm, demander
+from app.utils.synthese_provenance import entete_provenance
 from app.utils.stockage import stockage
 from app.utils.equipements import libelle_equipement
 from app.utils.llm_usages import USAGE_SYNTHESE_CONTRAT
 from app.utils.perimetres import parse_json_perimetres, perimetre_label_liste
 from app.utils.synthese_format import CONSIGNE, CONSIGNE_CITATIONS, GABARIT
-from app.utils.langue import LANGUE_PAR_DEFAUT
-from app.utils.visibility import document_visible
+from app.utils.visibility import document_visible, lu_par_le_conseil
 
 logger = logging.getLogger("hostachy.synthese")
 
@@ -237,6 +235,8 @@ class Matiere:
     joints: tuple[str, ...]
     #: Titres des documents qu'on n'a su ni lire ni joindre, avec le motif.
     ecartes: tuple[tuple[str, str], ...]
+    #: Un document lu, joint ou nommé que le conseil ne lit pas (`lu_par_le_conseil`).
+    s_appuie_sur_reserve: bool = False
 
 
 def piece_jointe(doc: Document, budget_b64: int) -> PieceJointe | str:
@@ -379,6 +379,7 @@ def construire_matiere(
         lus_en_texte=tuple(en_texte),
         joints=tuple(en_fichier),
         ecartes=tuple(ecartes),
+        s_appuie_sur_reserve=any(not lu_par_le_conseil(d, session) for d, *_ in sorts),
     )
 
 
@@ -392,75 +393,28 @@ def construire_message(
     ).message
 
 
-def entete_provenance(
-    cfg: ConfigLLM, matiere: Matiere, *, quand: datetime, documents_joints: int
-) -> str:
-    """L'encart qui dit d'où vient le texte : quel modèle, quand, sur quoi.
-
-    🔴 Demandé le 11/09/2026, et ce n'est pas une politesse. La synthèse atterrit
-    dans les notes du contrat, où elle devient indiscernable de celles que le
-    conseil syndical a écrites à la main — or elle n'a ni le même auteur, ni la
-    même fiabilité, et elle VIEILLIT : un avenant déposé après coup la rend
-    fausse sans rien changer à son texte.
-
-    Les trois informations répondent chacune à une question qui se pose plus
-    tard : *qui l'a écrite ?* (le modèle, nommé — deux modèles ne rendent pas la
-    même chose), *de quand date-t-elle ?*, et *qu'a-t-elle lu ?* — c'est la
-    dernière qui permet de voir qu'un document manquait.
-
-    🔴 Et surtout : ce qu'elle n'a PAS lu. Le même jour, sur le premier vrai
-    contrat, les deux PDF étaient des numérisations sans texte ; la synthèse
-    rendait « non précisé » sur quatre sections et rien ne disait pourquoi. Un
-    document écarté se DIT, sinon la synthèse se lit comme une lecture complète.
-
-    ⚠️ Tout est ÉCHAPPÉ puis rendu en HTML : un nom de fichier peut porter un `&`
-    ou un chevron, et il voyage jusqu'à un `{@html}` (assaini, mais on ne fait
-    pas reposer la correction du rendu sur l'assainisseur).
-    """
-    e = html.escape
-    phrases = []
-    lus = list(matiere.lus_en_texte)
-    #  Un fichier que le service a refusé n'a pas été lu, quoi qu'on ait envoyé :
-    #  c'est le nombre REÇU qui fait foi, pas celui qu'on espérait joindre.
-    if documents_joints:
-        lus += list(matiere.joints)
-        ecartes = list(matiere.ecartes)
-    else:
-        ecartes = list(matiere.ecartes) + [
-            (titre, "non transmis au service") for titre in matiere.joints
-        ]
-
-    if lus:
-        phrases.append(" à partir de " + " ; ".join(e(t) for t in lus))
-    else:
-        phrases.append(" à partir des seules données de la fiche du contrat")
-
-    entete = (
-        "<blockquote><p><em>Synthèse proposée par "
-        f"{e(cfg.fournisseur.libelle)} · {e(cfg.modele)} le "
-        f"{e(datetime_longue_paris(quand, langue=LANGUE_PAR_DEFAUT))}{''.join(phrases)}. "
-        "À relire et à corriger avant de l'enregistrer.</em></p>"
+def _reglage_et_matiere(
+    session: Session, contrat: ContratEntretien, lecteur: Utilisateur
+) -> tuple[ConfigLLM, Matiere]:
+    cfg = config_llm(session, USAGE_SYNTHESE_CONTRAT)
+    return cfg, construire_matiere(
+        session, contrat, avec_document=cfg.envoi_document, lecteur=lecteur
     )
-    if ecartes:
-        details = " ; ".join(f"{e(titre)} ({e(motif)})" for titre, motif in ecartes)
-        entete += f"<p><em>⚠️ Document non lu, la synthèse est donc partielle : {details}.</em></p>"
-    return entete + "</blockquote>"
 
 
 async def synthetiser(
     session: Session, contrat: ContratEntretien, *, demandeur: Utilisateur
-) -> str:
+) -> tuple[str, bool]:
     """Propose la synthèse d'un contrat, précédée de sa provenance. N'enregistre RIEN.
+    Rend `(texte, s_appuie_sur_reserve)` : la seconde dit à l'écran d'avertir.
 
     🔴 La consigne n'est PLUS `synthese_format.CONSIGNE` (17/09/2026, #984) :
     c'est le prompt de l'usage, tel que l'administration l'a réglé — `CONSIGNE`
     n'en est que la valeur d'origine, posée en base une fois par la migration
     0194. `demander` la lit lui-même quand on ne lui en passe pas.
     """
-    cfg = config_llm(session, USAGE_SYNTHESE_CONTRAT)
-    matiere = construire_matiere(
-        session, contrat, avec_document=cfg.envoi_document, lecteur=demandeur
-    )
+    #  Le réglage et la matière se lisent dans le pool de fils, jamais sur la boucle (#3500).
+    cfg, matiere = await run_in_threadpool(_reglage_et_matiere, session, contrat, demandeur)
     reponse = await demander(
         session,
         usage=USAGE_SYNTHESE_CONTRAT,
@@ -473,7 +427,7 @@ async def synthetiser(
     entete = entete_provenance(
         cfg, matiere, quand=horloge.maintenant(), documents_joints=reponse.documents_joints
     )
-    return entete + "\n" + reponse.texte.strip()
+    return entete + "\n" + reponse.texte.strip(), matiere.s_appuie_sur_reserve
 
 
 __all__ = [

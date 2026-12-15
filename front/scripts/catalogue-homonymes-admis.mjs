@@ -19,6 +19,8 @@ const FORME_COURTE = 'forme courte';
 const TYPOGRAPHIE = 'typographie';
 /** Le nom et le verbe d'un même geste, que l'anglais dit d'un mot (« Archives », « Archiver »). */
 const NOM_ET_VERBE = 'nom et verbe';
+/** L'accord en genre du français, que l'anglais ne marque pas (« Il », « Elle » → « It »). */
+const ACCORD = 'accord en genre';
 
 export const HOMONYMES_ADMIS = {
 	//  Le vocabulaire de la pastille de lecture (#3349) : l'intitulé court d'un public.
@@ -33,6 +35,8 @@ export const HOMONYMES_ADMIS = {
 	Block: FORME_COURTE, // ["Bât.","Bâtiment"]
 	'Block {numero}': FORME_COURTE, // ["Bât. {numero}","Bâtiment {numero}"]
 	Case: SYNONYMES, // ["Affaire","Ticket"]
+	//  L'explication d'un lot (#3495) : « Ce logement » / « Cette place » contribue.
+	'It contributes to service charges: {parts}.': ACCORD, // ["Elle contribue aux charges {parts}.","Il contribue aux charges {parts}."]
 	'New case': SYNONYMES, // ["Nouveau ticket","Nouvelle affaire"] — le fil garde son mot français (#3392)
 	'All accounts': SYNONYMES, // ["Tous comptes","Tous les comptes"] — le filtre de l'écran et la ligne « Qui vient » du reporting (#3392)
 	"Reply from the co-owners' council": FORME_COURTE, // ["Réponse du CS","Réponse du conseil syndical"]

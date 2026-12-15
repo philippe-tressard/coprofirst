@@ -315,7 +315,7 @@
 	<!--  Le NUMÉRO est dans l'en-tête : pas deux fois le même fait. -->
 	<p class="tk-meta">
 		{$t('Créée le {date}', { date: fmtDate(ticket.cree_le) })}{cloture
-			? ` · ${$t('{etat} le {date}', { etat: ticket.statut_libelle, date: fmtDate(cloture.cree_le) })}`
+			? `${SEPARATEUR.point}${$t('{etat} le {date}', { etat: ticket.statut_libelle, date: fmtDate(cloture.cree_le) })}`
 			: ''}
 	</p>
 {/if}

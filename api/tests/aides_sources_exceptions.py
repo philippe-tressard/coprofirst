@@ -43,6 +43,9 @@ class Levees:
     #: Les gabarits qui placent le message d'une AUTRE exception (`{exc}`) : un fragment
     #: français, que la traduction de la phrase laisse tel quel.
     fragments: list[str]
+    #: Les entrées d'`ARGUMENTS_RELUS` que ces levées ont servies : une entrée qu'aucune
+    #: classe ne sert est périmée (`test_refus_des_exceptions.py`).
+    relus: frozenset[str] = frozenset()
 
 
 #: Les gabarits dont une valeur est le message d'une autre exception, gardé en français dans
@@ -63,6 +66,27 @@ SOURCES_DES_EXCEPTIONS: dict[str, str] = {
         "routers/suivi_affaires_fusions.py:str(exc)",
         "utils/question_reglement/production.py:str(exc)",
     )
+} | {
+    #  Des phrases entières, levées pour l'écran et servies telles quelles (#3514).
+    "routers/lots_etat_descriptif.py:str(exc)": (
+        "app.utils.etat_descriptif_application.EtatDescriptifRefuse"
+    ),
+    "routers/courriels_affaires.py:str(exc)": "app.utils.courriel_a_classer.NonClassable",
+    #  Le motif de `whatsapp.refus_adresse_bridge`, relu par sa variable locale.
+    "routers/config.py:str(e)": "app.utils.whatsapp.AdresseBridgeRefusee",
+    #  Un geste de l'opérateur que les règles du registre refusent : l'écran des
+    #  installations, lu dans la langue de l'opérateur (#3532).
+    "routers/admin/installations.py:str(exc)": "app.registre.decisions.DecisionRefusee",
+}
+
+#: Le cas zéro, par classe : sous ce plancher, la lecture a cessé de voir ses levées. Une
+#: classe déclarée sans plancher fait échouer le test (`test_refus_des_exceptions.py`).
+PLANCHERS_DES_LEVEES: dict[str, int] = {
+    "app.utils.llm_fournisseurs.ErreurLLM": 25,
+    "app.utils.etat_descriptif_application.EtatDescriptifRefuse": 2,
+    "app.utils.courriel_a_classer.NonClassable": 3,
+    "app.utils.whatsapp.AdresseBridgeRefusee": 1,
+    "app.registre.decisions.DecisionRefusee": 12,
 }
 
 
@@ -167,9 +191,9 @@ def levees_de(chemin_classe: str) -> Levees:
                     textes, restes = ARGUMENTS_RELUS[cle]()
                     lecteur.textes += textes
                     illisibles += [f"{cle} → {r}" for r in restes]
-    perimes = sorted(set(ARGUMENTS_RELUS) - relus)
-    illisibles += [f"ARGUMENTS_RELUS ne sert plus : {cle}" for cle in perimes]
-    return Levees(nombre, lecteur.textes, illisibles + lecteur.illisibles, fragments)
+    return Levees(
+        nombre, lecteur.textes, illisibles + lecteur.illisibles, fragments, frozenset(relus)
+    )
 
 
 def gardes_hors_classe(cle: str, chemin_classe: str) -> list[str]:

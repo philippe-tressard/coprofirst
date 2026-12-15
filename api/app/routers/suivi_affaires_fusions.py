@@ -15,6 +15,7 @@ facturé (limité). Les règles : `utils/fusion_en_cours` et `utils/fusion_en_co
 from __future__ import annotations
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from sqlmodel import Session
 
@@ -75,7 +76,8 @@ async def proposition(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
 ):
-    tickets = fusion_en_cours.affaires_du_groupe(session, body.ids)
+    #  Le groupe se lit dans le pool de fils, jamais sur la boucle (#3500).
+    tickets = await run_in_threadpool(fusion_en_cours.affaires_du_groupe, session, body.ids)
     try:
         return PropositionRead.model_validate(
             await proposer_fusion(session, tickets, demandeur=user.id)

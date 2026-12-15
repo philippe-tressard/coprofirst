@@ -31,6 +31,7 @@
 	 */
 	import { createEventDispatcher } from 'svelte';
 	import { t } from '#lib/i18n/index.ts';
+	import { SEPARATEUR } from '#lib/separateurs.ts';
 
 	/** Avec son pictogramme : « ⚠️ Erreurs vues par les résidents ». */
 	export let titre: string;
@@ -65,7 +66,8 @@
 		<div class="titre" role="heading" aria-level="3">
 			{titre}
 			<span class="periode">
-				{periode ? `${periode} — ` : ''}{videLibelle ?? $t('aucune donnée sur la période')}
+				{periode ? `${periode}${SEPARATEUR.tiret}` : ''}{videLibelle ??
+					$t('aucune donnée sur la période')}
 			</span>
 		</div>
 	</div>

@@ -12,7 +12,6 @@ pour la liste (`recuperer.precharger`, `api-scaffold` §4) ; ce fichier tient de
 
 from __future__ import annotations
 
-from collections import Counter
 from datetime import date
 
 import pytest
@@ -22,8 +21,9 @@ from app.models.core import RoleUtilisateur
 from app.models.copropriete import Copropriete
 from app.models.prestataires import ContratEntretien, NotationPrestataire, Prestataire
 from app.utils.noms import nom_auteur
-from tests.aides_base import compte, requetes_emises
+from tests.aides_base import compte
 from tests.aides_http import base_http, client_http
+from tests.aides_requetes import compteur, repetees
 
 
 def _synthese(n: int) -> tuple[list[str], dict[int, str], list[dict]]:
@@ -57,7 +57,7 @@ def _synthese(n: int) -> tuple[list[str], dict[int, str], list[dict]]:
                 s.commit()
                 attendus[avis.id] = nom_auteur(auteur)
             p_id = presta.id
-        with requetes_emises(moteur) as vues:
+        with compteur(moteur) as vues:
             reponse = http.get(f"/prestataires/synthese/{p_id}")
         assert reponse.status_code == 200, reponse.text
         assert len(reponse.json()["prochaines_visites"]) == n, "le cas zéro : n contrats"
@@ -75,8 +75,7 @@ def test_chaque_avis_garde_le_nom_de_son_auteur(n):
 @pytest.mark.usefixtures("arbre_vide")
 def test_le_compte_de_requetes_ne_croit_pas_avec_les_avis():
     (peu, *_), (beaucoup, *_) = _synthese(2), _synthese(10)
-    repetees = Counter(" ".join(v.split())[:120] for v in beaucoup).most_common(4)
     assert len(peu) == len(beaucoup), (
         f"{len(peu)} requêtes pour 2 avis, {len(beaucoup)} pour 10 — une lecture se fait "
-        f"avis par avis :\n{repetees}"
+        f"avis par avis :\n{repetees(beaucoup)}"
     )

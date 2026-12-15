@@ -90,8 +90,10 @@ export const ADMIN_7: Record<string, string> = {
 	'{quand} — {n} vues': '{quand} — {n} views',
 	'{quand} — {n} vues, {u} uniques': '{quand} — {n} views, {u} unique',
 	Écran: 'Screen',
-	'écran sur {total} n’a reçu aucune visite.': 'screen out of {total} has had no visit.',
-	'écrans sur {total} n’ont reçu aucune visite.': 'screens out of {total} have had no visit.',
+	'{nombre} écran sur {total} n’a reçu aucune visite.':
+		'{nombre} screen out of {total} has had no visit.',
+	'{nombre} écrans sur {total} n’ont reçu aucune visite.':
+		'{nombre} screens out of {total} have had no visit.',
 	'⚠️ Erreurs vues par les résidents': '⚠️ Errors seen by residents',
 	'✅ Gestes aboutis': '✅ Completed actions',
 	'✅ aucune erreur signalée': '✅ no error reported',

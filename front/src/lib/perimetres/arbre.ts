@@ -1,5 +1,5 @@
 import { perimetreLabelUn } from './libelles';
-import { estRegroupement } from './teinte';
+import { cle, perimetresNiveau1 } from './teinte';
 import { contientTousLesMots, slug } from '#lib/texte.ts';
 
 /**
@@ -16,16 +16,16 @@ import { contientTousLesMots, slug } from '#lib/texte.ts';
  * module n'en garde qu'un **cache d'affichage**, rempli par
  * `stores/perimetres.ts` au démarrage.
  *
- * ## Pourquoi un module à part, sans aucun import
+ * ## Pourquoi un module à part, sans import de `#lib/api`
  *
  * `perimetreLabel()` est appelée dans une quinzaine de gabarits, en plein milieu
  * du rendu : elle doit rester **synchrone**. La rendre asynchrone aurait imposé de
  * réécrire chacun de ces appels. Elle lit donc une carte de module, et le store
  * s'occupe de la remplir — c'est le store qui connaît l'API, pas l'inverse.
  *
- * N'importer rien ici est délibéré : `lib/utils.ts` réexporte `perimetreLabel`, et
- * une dépendance vers `#lib/api` créerait un cycle avec les modules qui importent
- * `utils`.
+ * Aucune dépendance vers `#lib/api` : elle créerait un cycle avec les modules que
+ * l'API importe. Les écrans importent ce paquet par `#lib/perimetres/index.ts` —
+ * `utils.ts` le réexportait, chemin retiré le 13/12/2026 (#3457).
  */
 
 /** Un nœud de l'arborescence, tel que `GET /perimetres` le rend. */
@@ -102,8 +102,6 @@ export let carte: Record<string, Perimetre> = {};
 let ordreCodes: string[] = [];
 let codeDefaut: string | null = null;
 
-export const cle = (code: string) => (code ?? '').trim().toLowerCase();
-
 /**
  * Remplit le cache d'affichage. Appelé par `stores/perimetres.ts`, nulle part ailleurs.
  */
@@ -127,8 +125,8 @@ export function tousLesPerimetres(): Perimetre[] {
  * Les codes des nœuds de **premier niveau**, dans l'ordre de l'arbre — les
  * bâtiments et les espaces de tête.
  *
- * 🔴 **Une seule définition, celle de `perimetresNiveau1`** — la rangée que le
- * sélecteur affiche. Cette fonction en a porté une SECONDE, fondée sur la
+ * 🔴 **Une seule définition, celle de `perimetresNiveau1`** (`./teinte`) — la rangée
+ * que le sélecteur affiche. Cette fonction en a porté une SECONDE, fondée sur la
  * profondeur, jusqu'au 13/09/2026 : elle plaçait `Bâtiments` (un regroupement)
  * au même rang que `Locaux techniques` (un espace de tête), si bien que la
  * rangée comptait des dizaines d'entrées pour une palette de neuf. « Local eau »
@@ -275,31 +273,6 @@ export function concerneTous(items: string[] | string | null | undefined): boole
 }
 
 /**
- * Les bâtiments réellement visés — celui du nœud, ou du plus proche ancêtre qui en
- * porte un. C'est ce qui fait que « Bât. 2 › Hall d'entrée » concerne le bâtiment 2
- * sans que le hall ait à le répéter.
- *
- * Miroir de `batiments_cibles` côté serveur. La remontée est bornée par `vus` : une
- * boucle dans l'arbre ne doit pas figer l'interface.
- */
-export function batimentsCibles(items: string[] | string | null | undefined): number[] {
-	const cibles = new Set<number>();
-	for (const code of normaliser(items)) {
-		let courant = carte[cle(code)];
-		const vus = new Set<string>();
-		while (courant && !vus.has(cle(courant.code))) {
-			if (courant.batiment_id !== null) {
-				cibles.add(courant.batiment_id);
-				break;
-			}
-			vus.add(cle(courant.code));
-			courant = courant.parent ? carte[cle(courant.parent)] : undefined!;
-		}
-	}
-	return [...cibles];
-}
-
-/**
  * Icônes proposées pour un périmètre, dans l'écran d'administration.
  *
  * Volontairement **courte et thématique** : un choix de cinquante icônes ne se
@@ -307,39 +280,6 @@ export function batimentsCibles(items: string[] | string | null | undefined): nu
  * copropriété — et toutes existent dans `Icon.svelte`, sans quoi la pastille
  * s'afficherait avec le point d'interrogation du repli.
  */
-/**
- * Les périmètres de PREMIER NIVEAU — ceux qui font une rangée de pastilles.
- *
- * Un nœud de premier niveau est soit une **racine sélectionnable**, soit
- * l'**enfant d'un regroupement racine** : « Bâtiments » n'est pas une cible, on
- * choisit un bâtiment. Cela remonte les bâtiments dans la première rangée, là où
- * on les cherche, *sans inventer de niveau dans les données*.
- *
- * 🔴 Cette règle vivait dans `PerimetrePicker.svelte` jusqu'au 10/09/2026, où le
- * carnet d'entretien a eu besoin de la même rangée **pour filtrer**. Un filtre
- * qui l'aurait recalculée à sa façon aurait divergé au premier périmètre créé en
- * administration — et c'est justement ce que ce filtre doit savoir faire : suivre
- * l'arborescence sans qu'on y touche.
- *
- * @param exclure — le code à ne pas rendre. Le sélecteur écarte le périmètre
- *   PAR DÉFAUT (il est déjà la valeur initiale) ; un filtre l'écarte aussi, mais
- *   le remplace par sa propre pastille « tout ». Deux usages, une règle.
- */
-export function perimetresNiveau1(liste: Perimetre[], exclure?: string | null): Perimetre[] {
-	const actifs = liste.filter((n) => n.actif);
-	const parCode = new Map(actifs.map((n) => [cle(n.code), n]));
-	//  🔴 Le prédicat vit dans `#lib/perimetres/teinte` — il y était écrit une
-	//  SECONDE fois, et les deux ont divergé (13/09/2026). Ce qui fait une
-	//  pastille de tête à la saisie doit être exactement ce qui donne sa couleur
-	//  à la lecture, sinon l'écran montre deux découpages du même arbre.
-	return actifs.filter(
-		(n) =>
-			n.selectionnable &&
-			n.code !== exclure &&
-			(n.parent === null || estRegroupement(parCode.get(cle(n.parent!)))),
-	);
-}
-
 /**
  * Le périmètre dont HÉRITE une nouvelle entrée d'historique.
  *

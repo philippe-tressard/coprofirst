@@ -47,6 +47,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from sqlalchemy import Integer, literal, union_all
 from sqlmodel import Session, select
 
 from app.auth.deps import est_moderateur, lit_les_notes_internes
@@ -142,21 +143,31 @@ PORTEURS = (
 )
 
 
+def _citations(session: Session, cle: str) -> list[tuple[Porteur, int]]:
+    """`(porteur, clé primaire)` des lignes qui citent ce fichier — l'adresse exacte,
+    pas un préfixe.
+
+    UNE requête pour toutes les entrées de `PORTEURS`, qui ne lit que la clé et la
+    colonne des fichiers (#3429) : neuf `LIKE`, lignes entières chargées, se jouaient
+    pour chaque fichier servi. 🔒 `test_requetes_fichier_servi.py`."""
+    url = PREFIXE_URL + cle
+    requetes = [
+        select(
+            literal(rang, Integer).label("porteur"),
+            porteur.modele.id.label("ident"),
+            getattr(porteur.modele, porteur.colonne).label("fichiers"),
+        ).where(getattr(porteur.modele, porteur.colonne).contains(url, autoescape=True))
+        for rang, porteur in enumerate(PORTEURS)
+    ]
+    lignes = session.execute(union_all(*requetes)).all()
+    return [
+        (PORTEURS[rang], ident) for rang, ident, fichiers in lignes if url in parse_photos(fichiers)
+    ]
+
+
 def porteurs_du_fichier(session: Session, cle: str) -> list[tuple[Porteur, object]]:
     """Les lignes qui citent ce fichier — l'adresse exacte, pas un préfixe."""
-    url = PREFIXE_URL + cle
-    trouves = []
-    for porteur in PORTEURS:
-        colonne = getattr(porteur.modele, porteur.colonne)
-        candidats = session.exec(
-            select(porteur.modele).where(colonne.contains(url, autoescape=True))
-        ).all()
-        trouves += [
-            (porteur, ligne)
-            for ligne in candidats
-            if url in parse_photos(getattr(ligne, porteur.colonne))
-        ]
-    return trouves
+    return [(p, session.get(p.modele, ident)) for p, ident in _citations(session, cle)]
 
 
 def fichier_lisible(session: Session, user: Utilisateur, cle: str) -> bool:
@@ -166,9 +177,13 @@ def fichier_lisible(session: Session, user: Utilisateur, cle: str) -> bool:
         return False
     if dossier in TOUTE_SESSION:
         return True
-    porteurs = porteurs_du_fichier(session, cle)
-    if porteurs:
-        return any(p.lisible(session, user, ligne) for p, ligne in porteurs)
+    citations = _citations(session, cle)
+    if citations:
+        #  « Un porteur LISIBLE suffit » : chaque ligne ne se charge qu'à son tour, et la
+        #  première lisible arrête (#3429) — l'arrêt au premier TROUVÉ changerait le sens.
+        #  Une ligne effacée entre les deux lectures ne cite plus rien.
+        lignes = ((p, session.get(p.modele, ident)) for p, ident in citations)
+        return any(ligne is not None and p.lisible(session, user, ligne) for p, ligne in lignes)
     recu = session.exec(select(FichierRecu).where(FichierRecu.cle == cle)).first()
     if recu is not None and recu.auteur_id is not None:
         return recu.auteur_id == user.id

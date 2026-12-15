@@ -43,8 +43,6 @@
 	export let brouillon = false;
 	/** L'objet édité était-il DÉJÀ épinglé ? (évite un double comptage) */
 	export let dejaEpingle = false;
-	/** 🔒 Motif pour lequel l'épinglage est impossible — relayé tel quel. */
-	export let epingleInterdit = '';
 
 	/** Repliée par défaut — la valeur vient de la déclaration (#1095). */
 	export let pliable = false;
@@ -76,13 +74,5 @@
 	valeurModifiee={actives.length > 0}
 	idTitre="{objet}-options-titre"
 >
-	<OptionsPublication
-		{objet}
-		{options}
-		{dejaEpingle}
-		{epingleInterdit}
-		bind:epingle
-		bind:urgente
-		bind:brouillon
-	/>
+	<OptionsPublication {objet} {options} {dejaEpingle} bind:epingle bind:urgente bind:brouillon />
 </SectionFormulaire>

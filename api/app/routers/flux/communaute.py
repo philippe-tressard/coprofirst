@@ -7,10 +7,9 @@ oblige leurs liens à porter `?onglet=` : sans lui, « Voir l'annonce → » ouv
 l'onglet Sondages (signalé le 26/07/2026). `lien_element` s'en charge.
 """
 
-from sqlalchemy import func
 from sqlmodel import select
 
-from app.models.core import Idee, OptionSondage, PetiteAnnonce, Sondage, VoteIdee, VoteSondage
+from app.models.core import Idee, PetiteAnnonce, Sondage, Utilisateur
 from app.utils import horloge
 from app.utils.badges_fil import LIBELLES_BADGE_ANNONCE, LIBELLES_BADGE_FIL, LIBELLES_BADGE_IDEE
 from app.utils.dates_fr import jour_mois
@@ -20,7 +19,9 @@ from app.utils.messages_api import formuler, formuler_selon_nombre, texte
 from app.utils.montants import montant_fr
 from app.utils.photos import parse_photos
 from app.utils.prix_annonce import prix_euros
+from app.utils.recuperer import precharger
 from app.utils.visibility import annonce_visible, idee_visible, sondage_accessible, sondage_clos
+from app.utils.votes_communaute import gagnants_par_sondage, votants_par_sondage, votes_par_idee
 
 from .commun import ContexteFlux, auteur_nom, strip_html
 from .schemas import FluxItem
@@ -60,16 +61,16 @@ def _collecter_sondages(ctx: ContexteFlux) -> list[FluxItem]:
         select(Sondage).where(Sondage.cree_le >= ctx.since).order_by(Sondage.cree_le.desc())
     ).all()
 
+    sondages = [s for s in sondages if sondage_accessible(s, ctx.user)]
+    #  Comptés pour toute la liste, une requête chacun (#3431).
+    votants = votants_par_sondage(ctx.session, [s.id for s in sondages])
+    gagnants = gagnants_par_sondage(
+        ctx.session, [s.id for s in sondages if sondage_clos(s, ctx.now)]
+    )
     cartes: list[FluxItem] = []
     for s in sondages:
-        if not sondage_accessible(s, ctx.user):
-            continue
         cloture = sondage_clos(s, ctx.now)
-        nb_votants = ctx.session.exec(
-            select(func.count(func.distinct(VoteSondage.user_id))).where(
-                VoteSondage.sondage_id == s.id
-            )
-        ).one()
+        nb_votants = votants.get(s.id, 0)
 
         if not cloture:
             votes = _pluriel_votes(nb_votants, ctx.langue)
@@ -103,14 +104,7 @@ def _collecter_sondages(ctx: ContexteFlux) -> list[FluxItem]:
             continue
 
         # Sondage clos : afficher l'option gagnante.
-        top_option = ctx.session.exec(
-            select(OptionSondage.libelle, func.count(VoteSondage.id).label("cnt"))
-            .join(VoteSondage, VoteSondage.option_id == OptionSondage.id)
-            .where(OptionSondage.sondage_id == s.id)
-            .group_by(OptionSondage.libelle)
-            .order_by(func.count(VoteSondage.id).desc())
-        ).first()
-        gagnant = top_option[0] if top_option else None
+        gagnant = gagnants.get(s.id)
         cartes.append(
             FluxItem(
                 id=f"sond_{s.id}",
@@ -140,6 +134,8 @@ def _collecter_annonces(ctx: ContexteFlux) -> list[FluxItem]:
         .where(PetiteAnnonce.cree_le >= ctx.since)
         .order_by(PetiteAnnonce.cree_le.desc())
     ).all()
+    #  Les auteurs chargés d'une requête (#3431) : `auteur_nom` lit la session d'abord.
+    _auteurs = precharger(ctx.session, Utilisateur, {a.auteur_id for a in annonces})
 
     cartes: list[FluxItem] = []
     for a in annonces:
@@ -207,13 +203,11 @@ def _collecter_idees(ctx: ContexteFlux) -> list[FluxItem]:
         select(Idee).where(Idee.cree_le >= ctx.since).order_by(Idee.cree_le.desc())
     ).all()
 
+    idees = [i for i in idees if idee_visible(i, ctx.user)]
+    votes = votes_par_idee(ctx.session, [i.id for i in idees])
     cartes: list[FluxItem] = []
     for idee in idees:
-        if not idee_visible(idee, ctx.user):
-            continue
-        nb_votes = ctx.session.exec(
-            select(func.count(VoteIdee.id)).where(VoteIdee.idee_id == idee.id)
-        ).one()
+        nb_votes = votes.get(idee.id, 0)
         cartes.append(
             FluxItem(
                 id=f"idee_{idee.id}",

@@ -288,9 +288,9 @@ export const PUBLICATIONS: Record<string, string> = {
 	'Vous ne trouvez pas la réponse ?': "Can't find the answer?",
 	'Créez une affaire via la rubrique {affaires} et le conseil syndical vous répondra dans les meilleurs délais.':
 		"Create a case in the {affaires} section and the co-owners' council will reply as soon as possible.",
-	Le: 'The',
+	'Le {manuel} vous guide pas à pas, et existe {pdf}.':
+		'The {manuel} guides you step by step, and is also available {pdf}.',
 	'Manuel utilisateur': 'User manual',
-	'vous guide pas à pas, et existe': 'guides you step by step, and is also available',
 	'en PDF': 'as a PDF',
 	'Sélectionnez une option': 'Select an option',
 	'Merci de préciser votre réponse dans le champ prévu':

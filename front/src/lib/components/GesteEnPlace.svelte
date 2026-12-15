@@ -26,16 +26,19 @@
 -->
 <script lang="ts">
 	import PiedFormulaire from './PiedFormulaire.svelte';
-	import { safeRichContent } from '#lib/sanitize.ts';
+	import PhraseBalisee from './PhraseBalisee.svelte';
 
-	/**  Ce que le geste demande de confirmer, en une phrase.
+	/**  Ce que le geste demande de confirmer, en une phrase DÉJÀ traduite, ses
+	 *  variables laissées en place : `$t('Confirmer la fin du bail de {nom} ?')`.
 	 *
-	 *  🔴 Elle est ASSAINIE avant rendu (`safeRichContent`), et ce n'est pas une
-	 *  précaution de principe : les appelants y glissent un `<strong>` autour d'un
-	 *  nom qui vient de la BASE — « Confirmer la fin du bail de X ? ». Ce nom est
-	 *  saisi par quelqu'un. `lint:html` l'a refusé immédiatement, et il avait
-	 *  raison : c'était un `{@html}` nu sur une donnée d'utilisateur. */
+	 *  🔴 Plus de HTML dans la question (#3499). Elle était rendue par
+	 *  `{@html safeRichContent(question)}`, l'appelant y glissant un `<strong>`
+	 *  autour d'un nom venu de la BASE — assaini, mais coupé en deux clés que
+	 *  l'anglais ne pouvait pas réordonner. Le mot en valeur passe désormais par
+	 *  `gras`, rendu par `PhraseBalisee` : du texte, jamais du HTML. */
 	export let question = '';
+	/**  Les variables de `question` à mettre en gras (`{ nom: … }`). */
+	export let gras: Record<string, string | number> = {};
 	export let enCours = false;
 	/**  Le geste est-il destructif ? Le pied le dit alors en rouge — c'est la
 	 *   seule variante admise, et elle porte sur le SENS, pas sur l'écran. */
@@ -47,7 +50,7 @@
 
 <div class="geste" class:geste--danger={danger}>
 	{#if question}
-		<p class="geste-question">{@html safeRichContent(question)}</p>
+		<p class="geste-question"><PhraseBalisee phrase={question} {gras} /></p>
 	{/if}
 	<slot />
 	<!--  `soumission={false}` : ce geste s'ouvre dans une carte, pas dans un

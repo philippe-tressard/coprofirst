@@ -67,7 +67,7 @@ EXCEPTIONS = {
         "liste blanche d'ACCÈS aux fichiers de `prive/` : elle décide d'un droit "
         "(`recuperer.connu_ou_404` le refuse en toutes lettres)"
     ),
-    "routers/config.py::imap_test": (
+    "routers/config_messagerie.py::imap_test": (
         "le dossier IMAP absent est la réponse d'un serveur tiers, pas une ligne de la base"
     ),
 }

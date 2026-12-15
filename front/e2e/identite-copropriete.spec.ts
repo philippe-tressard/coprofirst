@@ -92,7 +92,7 @@ test('Admin › Fiche : adresse large, saisies de la rangée des lots alignées'
 		await boite(/^Année de construction/),
 		await boite(/^N° immatriculation/),
 	];
-	if (info.project.name.includes('mobile')) {
+	if (info.project.use.isMobile) {
 		//  Une colonne : chaque saisie sous la précédente, aucune côte à côte.
 		expect(adresse.y).toBeGreaterThan(nom.y);
 		return;

@@ -4,32 +4,29 @@ Remplace le localStorage pour permettre la synchronisation multi-appareils.
 """
 
 import logging
-from html import escape
 from typing import Dict
 from app.utils import horloge
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
-from pydantic import BaseModel, EmailStr
-from sqlmodel import Session, select
+from pydantic import BaseModel
+from sqlmodel import Session, col, select
 
 from app.auth.deps import require_admin
 from app.utils.services import (
     CLES_ACTIVATION,
-    SERVICE_REPONSES_COURRIEL,
     normaliser_activation,
     refus_d_activation,
-    service_actif,
 )
 from app.database import get_session
 from app.models.core import ConfigSite, Utilisateur
 from app.utils.destinataires import peut_gerer_le_site
 from app.utils import demo, pied_de_page, reglages, whatsapp
-from app.utils.config_publique import cles_calculees
-from app.utils.config_site import config_site
+from app.utils.config_publique import CLES_LUES, cles_calculees
+from app.utils.config_site import config_site, lire_cles
 from app.utils import courriel_delegation
 from app.utils.conservation_politique import apres_ecriture
-from app.utils.liens import adresse_du_site, nom_site
+from app.utils.liens import adresse_du_site
 from app.utils.recuperer import ou_404
 from app.utils.textes_legaux.relecture import CLE_RELECTURE, TEXTES
 
@@ -132,10 +129,10 @@ def get_config(session: Session = Depends(get_session)):
     (`/config/legal`), la configuration complète est réservée à l'admin
     (`/config/admin`).
     """
-    rows = session.exec(select(ConfigSite)).all()
-    publiques = {r.cle: r.valeur for r in rows if _est_public(r.cle)}
+    #  Lues en SQL : la liste blanche, et ce que lisent les clés calculées (#3436).
+    lues = lire_cles(session, _PUBLIC_KEYS | CLES_LUES, prefixes=_PUBLIC_PREFIXES)
     #  Et les clés CALCULÉES — décor, adresse, démo, opérateur (`utils/config_publique`).
-    return publiques | cles_calculees({r.cle: r.valeur for r in rows})
+    return {c: v for c, v in lues.items() if _est_public(c)} | cles_calculees(lues)
 
 
 @router.get("/admin", response_model=Dict[str, str])
@@ -144,8 +141,8 @@ def get_config_admin(
     session: Session = Depends(get_session),
 ):
     """Retourne toutes les clés de configuration, y compris les clés privées (admin uniquement)."""
-    rows = session.exec(select(ConfigSite)).all()
-    lues = {r.cle: _valeur_pour_admin(r.cle, r.valeur) for r in rows if r.cle not in _LEGAL_KEYS}
+    rows = session.exec(select(ConfigSite).where(col(ConfigSite.cle).notin_(_LEGAL_KEYS))).all()
+    lues = {r.cle: _valeur_pour_admin(r.cle, r.valeur) for r in rows}
     return lues | {"site_url": adresse_du_site()}  # dérivée (#2058)
 
 
@@ -293,8 +290,7 @@ def whatsapp_test(
     from app.models.core import WhatsAppLog
     from app.utils.whatsapp_scheduler import _prune_logs
 
-    rows = session.exec(select(ConfigSite)).all()
-    config = {r.cle: r.valeur for r in rows}
+    config = whatsapp.config_whatsapp(session)
 
     text = (payload.message or "").strip()
     if not text:
@@ -333,8 +329,7 @@ def whatsapp_status(
     """Retourne l'état de la connexion WhatsApp (admin uniquement)."""
     from app.utils.whatsapp import get_whatsapp_status
 
-    rows = session.exec(select(ConfigSite)).all()
-    config = {r.cle: r.valeur for r in rows}
+    config = whatsapp.config_whatsapp(session)
 
     try:
         return get_whatsapp_status(config)
@@ -366,134 +361,3 @@ def whatsapp_qr(
     except Exception:  # toute panne du bridge vaut 502, journalisée (exc_info)
         logging.getLogger("app").warning("QR du bridge WhatsApp indisponible", exc_info=True)
         raise HTTPException(502, "Impossible d'obtenir le QR code du bridge WhatsApp.")
-
-
-class SmtpTestPayload(BaseModel):
-    email: EmailStr
-
-
-@router.post("/smtp-test")
-async def smtp_test(
-    payload: SmtpTestPayload,
-    user: Utilisateur = Depends(require_admin),
-    session: Session = Depends(get_session),
-):
-    """Envoie un e-mail de test à l'adresse fournie en utilisant la config SMTP actuelle (admin uniquement)."""
-    from app.utils.email import _get_smtp_config, connexion_smtp, envoi_actif
-    from app.utils.smtp import adresses_a_tester
-
-    smtp_cfg = _get_smtp_config(session)
-
-    #  La règle de l'ENVOI, pas une recopie (#1718) : elle disait « actif » quand
-    #  la base désactivait l'envoi et que l'environnement l'activait.
-    if not envoi_actif(session):
-        raise HTTPException(400, "L'envoi d'e-mails est désactivé. Activez-le avant de tester.")
-
-    #  UN envoi PAR ADRESSE d'expédition configurée (#756). Le test n'en exerçait
-    #  qu'une, alors que deux servent désormais selon l'intention du message : un
-    #  serveur qui refuse la seconde — cas courant quand elle est un ALIAS et non
-    #  un compte — passait le test et échouait sur un vrai ticket.
-    adresses = adresses_a_tester(smtp_cfg)
-    #  Le nom de CETTE résidence, lu dans sa configuration (#1725) : il était
-    #  écrit « 5Hostachy » trois fois dans ce message.
-    nom = nom_site(config_site(session).get("site_nom"))
-    site = escape(nom)
-    envoyees: list[str] = []
-    try:
-        from fastapi_mail import FastMail, MessageSchema
-
-        for adresse in adresses:
-            cfg = connexion_smtp(smtp_cfg, expediteur=adresse)
-            fm = FastMail(cfg)
-            msg = MessageSchema(
-                subject=f"[{nom}] Test de configuration SMTP — depuis {adresse}",
-                recipients=[payload.email],
-                body=(
-                    "<p>Bonjour,</p>"
-                    "<p>Ceci est un e-mail de test envoyé depuis l'interface "
-                    f"d'administration de <strong>{site}</strong>.</p>"
-                    f"<p>Il part de <strong>{adresse}</strong>. Si vous recevez un message "
-                    "pour chacune des adresses configurées, l'envoi fonctionne pour les "
-                    "deux ✅</p>"
-                    f"<p style='color:#64748b;font-size:.85em'>— {site}</p>"
-                ),
-                subtype="html",
-            )
-            await fm.send_message(msg)
-            envoyees.append(adresse)
-    except Exception as e:  # noqa: BLE001 — toute panne SMTP se dit, avec ce qui est déjà parti
-        #  Dire ce qui est DÉJÀ parti : sans cela, un échec sur la seconde adresse
-        #  se lirait comme un échec total, et on chercherait la panne du côté du
-        #  serveur alors que seule l'adresse ajoutée est en cause.
-        deja = f" ({len(envoyees)} déjà envoyé depuis {', '.join(envoyees)})" if envoyees else ""
-        raise HTTPException(500, f"Échec de l'envoi depuis {adresses[len(envoyees)]}{deja} : {e}")
-    return {
-        "ok": True,
-        "message": (
-            f"{len(envoyees)} e-mail(s) de test envoyé(s) à {payload.email}, "
-            f"depuis {', '.join(envoyees)}"
-        ),
-    }
-
-
-@router.post("/imap-test")
-def imap_test(
-    user: Utilisateur = Depends(require_admin),
-    session: Session = Depends(get_session),
-):
-    """Ouvre la boîte des réponses et rend ce qu'elle contient (admin uniquement).
-
-    🔴 Ce test existe parce qu'un réglage qu'on ne peut pas éprouver est un
-    réglage qu'on croit bon. Il ne se contente pas de se connecter : il compte les
-    messages **non lus**, c'est-à-dire exactement ce que la relève traitera.
-
-    ⚠️ Il ne TRAITE rien et ne marque rien comme lu — le lancer dix fois ne change
-    rien à l'état de la boîte. C'est ce qui le rend utilisable pour tâtonner sur
-    les paramètres OVH sans conséquence.
-    """
-    import imaplib
-
-    from app.utils.courriel_boite import config_imap
-
-    cfg = config_imap(session)
-    manquants = [c for c in ("imap_server", "imap_username", "imap_password") if not cfg.get(c)]
-    if manquants:
-        raise HTTPException(400, f"Paramètre(s) manquant(s) : {', '.join(manquants)}")
-
-    dossier = cfg.get("imap_dossier") or "INBOX"
-    demo.exiger_hors_demo("Boîte de réception")  # doublé par la garde du lot D1 (#1902)
-    try:
-        boite = imaplib.IMAP4_SSL(cfg["imap_server"], int(cfg.get("imap_port") or 993))
-    except Exception as e:  # noqa: BLE001 — réseau, TLS, DNS : tout échec de connexion vaut 502
-        raise HTTPException(502, f"Connexion au serveur impossible : {e}")
-    try:
-        try:
-            boite.login(cfg["imap_username"], cfg["imap_password"])
-        except Exception as e:  # noqa: BLE001 — tout refus du serveur IMAP vaut 401
-            raise HTTPException(401, f"Identifiants refusés par le serveur : {e}")
-        statut, _ = boite.select(dossier, readonly=True)
-        if statut != "OK":
-            raise HTTPException(404, f"Dossier « {dossier} » introuvable sur ce compte.")
-        _st, donnees = boite.search(None, "UNSEEN")
-        non_lus = len(donnees[0].split()) if donnees and donnees[0] else 0
-    finally:
-        try:
-            boite.logout()
-        except Exception:  # noqa: BLE001 — une déconnexion ratée ne change pas la réponse
-            pass
-
-    actif = service_actif(cfg, SERVICE_REPONSES_COURRIEL)
-    return {
-        "ok": True,
-        "non_lus": non_lus,
-        "dossier": dossier,
-        "actif": actif,
-        "message": (
-            f"Connexion réussie — {non_lus} message(s) non lu(s) dans « {dossier} ». "
-            + (
-                "La relève est active."
-                if actif
-                else "⚠️ La relève est INACTIVE : cochez « Relever les réponses » et enregistrez."
-            )
-        ),
-    }

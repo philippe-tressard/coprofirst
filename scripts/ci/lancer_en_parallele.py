@@ -24,6 +24,11 @@ import os
 import subprocess
 import sys
 import time
+import pathlib
+
+#  `python -I` ne met pas le dossier du script dans le chemin : l'aide s'y importe (#3468).
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from aides_autotest import attentes  # noqa: E402
 
 PLAFOND_PAR_DEFAUT = 6
 
@@ -75,11 +80,7 @@ def lancer(commandes, travailleurs, ecrire=print):
 
 
 def _selftest():
-    echecs = []
-
-    def attendre(libelle, obtenu, voulu):
-        if obtenu != voulu:
-            echecs.append(f"{libelle} : obtenu {obtenu!r}, voulu {voulu!r}")
+    echecs, attendre = attentes()
 
     attendre('lecture : commentaires et vides ignorés',
              lire_commandes(['# un', '', '  true  ', '   # deux', 'false']), ['true', 'false'])

@@ -77,7 +77,7 @@ from app.utils.langue import langue_de_la_requete
 from fastapi import APIRouter, Depends, Query, Request
 from sqlmodel import Session, select
 
-from app.auth.deps import lecteur_du_compte, require_admin
+from app.auth.deps import lecteur_du_compte, projeter_pour_l_appareil, require_admin
 from app.database import get_session
 from app.models.core import FluxMasque, Utilisateur
 from app.utils.archivage import seuil_archivage_jours
@@ -182,18 +182,20 @@ def get_flux(
         if codes := item.meta.get("perimetre_codes"):
             item.me_concerne = concerne(user, codes)
             #  Le badge 🔹 de la ligne, servi (#2633) : le front ne nomme plus le lieu.
-            item.meta["perimetre_libelle"] = perimetre_badge(codes)
+            item.meta["perimetre_libelle"] = perimetre_badge(codes, ctx.langue)
 
     if bornes is not None:
         items = periode.ranger(items, *bornes)
     else:
         items.sort(key=lambda x: x.date, reverse=True)
 
-    return FluxResponse(
+    reponse = FluxResponse(
         items=items,
         sante=sante.calculer(ctx),
         delai_recent_jours=seuil_archivage_jours(session),
     )
+    #  Ce que la portée d'un appareil retient (la TV) se retire par la porte unique.
+    return projeter_pour_l_appareil(request, reponse.model_dump())
 
 
 @router.delete("/{item_id}", status_code=204)

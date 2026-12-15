@@ -28,6 +28,7 @@
 	import { nomPresent } from '#lib/points-conseil.ts';
 	import { isAdmin } from '#lib/stores/auth.ts';
 	import { demander } from '#lib/saisie.ts';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { t, tn } from '#lib/i18n/index.ts';
 
 	export let compteRendu: CompteRenduPoint;
@@ -121,13 +122,15 @@
 <div class="validation">
 	{#if point.etat === 'a_valider'}
 		<p class="etat">
-			{$t('Envoyé aux présents')}{SEPARATEUR.tiret}<strong>
-				{$t('{valides} sur {total}', {
-					valides: fmtNombre(v.valides),
-					total: fmtNombre(v.destinataires),
-				})}
-			</strong>
-			{$tn('a validé.', 'ont validé.', v.destinataires)}
+			{$t('Envoyé aux présents')}{SEPARATEUR.tiret}<PhraseBalisee
+				phrase={$tn('{decompte} a validé.', '{decompte} ont validé.', v.destinataires)}
+				gras={{
+					decompte: $t('{valides} sur {total}', {
+						valides: fmtNombre(v.valides),
+						total: fmtNombre(v.destinataires),
+					}),
+				}}
+			/>
 			{#if v.suspendue}
 				<span class="alerte">
 					{$t('Un commentaire attend : la validation automatique est suspendue.')}

@@ -48,7 +48,8 @@ liste courte de chaque porte ; le détail, les pièges et les exceptions sont au
   envoi** (cloche, courriel, PDF personnel) : `langue.langue_des_envois` — un courriel par
   `utils/email/langue_envoi` (sa version anglaise dans `seed/emails/en`, une valeur du
   contexte qui se dit selon la langue par `selon_langue`), une cloche par `cloche.rediger`
-  et la section `notifications` du catalogue, un document par la section `documents` — le
+  et la section `notifications` du catalogue, une phrase composée sur le patrimoine (constats,
+  explication d'un lot) par la section `patrimoine`, un document par la section `documents` — le
   suivi des affaires dans la langue du demandeur, la fiche arrivant dans celle choisie à
   l'impression (`?langue=`, sinon celle du lecteur), le compte rendu CS reste en français
   (🔒 `test_courriels_anglais.py`, `test_cloche_langue.py`,
@@ -213,6 +214,8 @@ ne charge pas.
 - `__tablename__` = snake_case français ; champs en français snake_case
 - Timestamps : suffixe `_le` → `cree_le`, `mis_a_jour_le`
 - FK : `{modele}_id = Field(default=None, foreign_key="table.id")`
+  — et `index=True` si la colonne se filtre : PostgreSQL n'indexe pas une clé étrangère seul
+  (🔒 `test_index_cles_etrangeres.py`, `PLAFOND` décroissant, #3430)
 - Enums : `class MonEnum(str, Enum)` → slugs français lowercase. Une colonne d'état
   (`statut`, `etat`, `statut_*`) en texte déclare ses valeurs, lues dans le code, dans
   `VALEURS_ADMISES` ; les états au vocabulaire en commentaire sont figés (`ETATS_LIBRES`,
@@ -314,7 +317,11 @@ Le code de départ : `GABARIT.md`, §4.
   faiblement), une requête groupée (`group_by`, `in_`) pour le reste. Modèle :
   `routers/tickets/lecture_groupee.py`, où l'objet seul passe par le même
   chemin avec une liste d'un élément. 🔒 `test_requetes_listes_affaires.py` : le
-  compte de requêtes de `/tickets` et `/flux` est le même pour 5 et 40 affaires.
+  compte de requêtes de `/tickets` et `/flux` est le même pour 5 et 40 affaires ;
+  `test_requetes_listes_communaute.py` tient de même les idées, les annonces, le fil
+  (sondages, idées, annonces) et les commandes de badges (`LISTES`, #3431). Les comptes
+  de votes d'une liste : `utils/votes_communaute` ; ses réponses :
+  `reponses_communaute.reponses_des_cibles`.
 - **Suppression** : chaque route `DELETE` se range dans une catégorie de `SUPPRESSIONS`
   (🔒 `test_suppressions.py`, #3433), tenue par ce que la route prend — `administration`
   (`require_admin`, `require_operateur`), `gestion_du_conseil` (objets de gestion nommés,
@@ -327,10 +334,13 @@ Le code de départ : `GABARIT.md`, §4.
   attend (l'IA, un courriel, le corps reçu) confie la lecture, la règle et le commit à une
   fonction `def` passée à `run_in_threadpool(f, …)`, et ne relit sur la boucle aucun
   attribut d'un objet commité (il se relirait en silence) : modèles
-  `utils/points_conseil_expedition.expedier`, `utils/llm.demander`. 🔒
-  `test_coroutines_attendent.py` (aucun `session.…` dans une coroutine) et
-  `test_base_hors_boucle.py` (le fait : aucune instruction SQL émise dans le fil de la
-  boucle, `aides_boucle`).
+  `utils/points_conseil_expedition.expedier`, `utils/llm.demander`. Elle ne passe pas
+  non plus `session` à une fonction synchrone (`config_llm(session, …)`, `ou_404`, une
+  lecture de domaine) : cette fonction lirait la base sur la boucle (#3500). 🔒
+  `test_coroutines_attendent.py` (aucun `session.…` dans une coroutine, aucune session
+  passée hors de `run_in_threadpool`, exceptions dans `SESSION_PASSEE_SANS_REQUETE`) et
+  `test_base_hors_boucle.py`, `test_base_hors_boucle_ia.py` (le fait : aucune instruction
+  SQL émise dans le fil de la boucle, `aides_boucle`).
 - Une règle d'appartenance (« cet objet est-il le mien ? ») va dans
   `auth/appartenance.py`, jamais dans le routeur (#1028).
 
@@ -401,7 +411,7 @@ Chacun porte, en tête de fichier, le pourquoi et la règle arbitrée :
 | marquer un texte « Rédigé avec l'assistant IA » | `utils/assiste_ia` (`marquer`) ; les usages de l'assistant (modèle, prompt, plafond) se déclarent dans `utils/llm_usages` |
 | décrire un **badge d'accès** (Vigik, télécommande) | `utils/types_acces` ; ses porteurs se LISENT par `utils/porteurs_acces`, la ligne d'import se rattache par `utils/resolution_acces` — rien n'enregistre un porteur |
 | savoir si un **service** est activé (IA, diffusion, réponses par courriel) | `utils/services` (`service_actif`, `cle_actif`) — jamais la clé lue à la main ; un service neuf s'y déclare, et l'écran Admin › Services le montre seul |
-| lire la **configuration du site** | `utils/config_site` (`config_site`, `contexte_site`) — pas un `select` sur la table dans un routeur |
+| lire la **configuration du site** | `utils/config_site` (`config_site`, `contexte_site` ; des clés ou une famille de clés : `lire_cles(session, cles, prefixes=…)`) — pas un `select` sur la table dans un routeur, jamais la table entière pour quelques clés (🔒 `test_config_site_lue_par_cles.py`, #3436) |
 | savoir **à qui part « une copie à moi »** | `utils/copie_auteur` — l'auteur de l'objet, pas celui du message |
 | lier des affaires entre elles | `utils/affaires_liees` — un lien ne révèle rien qu'on ne puisse lire |
 | fusionner des affaires à la clôture | `utils/fusion_affaires` (le geste) ; ce que le carnet et les moyennes en lisent : `utils/affaire_absorbee` (`pas_absorbee`, `ouverture_effective`) |

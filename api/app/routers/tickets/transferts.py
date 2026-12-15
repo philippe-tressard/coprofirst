@@ -16,7 +16,7 @@ demande au même prédicat que le geste (#1551).
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlmodel import Session
 
@@ -28,7 +28,9 @@ from app.auth.appartenance import (
 from app.auth.deps import get_current_user
 from app.database import get_session
 from app.models.core import Ticket, Utilisateur
+from app.utils import messages_api
 from app.utils import versement_transfert as versements
+from app.utils.langue import langue_de_la_requete
 from app.utils.noms import nom_auteur
 from app.utils.recuperer import ou_404
 from app.utils.visibility import ticket_visible
@@ -44,7 +46,8 @@ class TransfertLu(BaseModel):
     transfere_par_nom: str
     suites: int
     affaire_creee: bool
-    #: Pourquoi il ne se défait plus — absent s'il se défait.
+    #: Pourquoi il ne se défait plus — absent s'il se défait. Dans la langue du lecteur
+    #: (#3532) : l'écran le place dans sa phrase (« Ne se défait pas encore : {motif}. »).
     bloque: Optional[str] = None
     #: Réaffecter ou détacher : celui qui a transféré doit aussi modérer.
     peut_deplacer: bool
@@ -63,6 +66,11 @@ class AffaireVisee(BaseModel):
     numero: str
 
 
+def _dans_la_langue(motif: Optional[str], langue: str) -> Optional[str]:
+    """Le motif de `motif_bloquant` — une phrase du code, tenue par `textes` — dans la langue."""
+    return messages_api.texte(motif, langue) if motif else None
+
+
 def _visee(ticket: Ticket) -> AffaireVisee:
     return AffaireVisee(ticket_id=ticket.id, numero=ticket.numero)
 
@@ -72,8 +80,10 @@ def lister_transferts(
     ticket_id: int,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     exiger_objet_autorise(session, Ticket, ticket_id, "Ticket", user, ticket_visible)
+    langue = langue_de_la_requete(request)
     rendus = []
     for v in versements.a_proposer(session, ticket_id):
         #  La liste et le geste posent la même question (#1551).
@@ -87,7 +97,7 @@ def lister_transferts(
                 transfere_par_nom=nom_auteur(auteur),
                 suites=len(versements.suites_du(session, v)),
                 affaire_creee=v.affaire_creee,
-                bloque=versements.motif_bloquant(session, v),
+                bloque=_dans_la_langue(versements.motif_bloquant(session, v), langue),
                 peut_deplacer=peut_defaire_le_versement(v, user, deplacer=True),
             )
         )

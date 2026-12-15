@@ -46,6 +46,7 @@
 	import PiecesJointes from './PiecesJointes.svelte';
 	import { safeDescription } from '#lib/sanitize.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import { SEPARATEUR } from '#lib/separateurs.ts';
 
 	/** La déclaration de l'entité affichée — `TICKET`, puis `ACTUALITE`… */
 	export let entite: EntiteDeclaree;
@@ -66,8 +67,6 @@
 	//  ── 7. Photos · 8. Documents — DEUX sections, jamais une seule ───────────
 	export let photos: string[] | null | undefined = [];
 	export let documents: string[] | null | undefined = [];
-	/** `grand` = on vient regarder la photo du dégât ; `vignette` = on la survole. */
-	export let formatPieces: 'vignette' | 'grand' = 'grand';
 	/** Les affaires liées que le serveur a jugées lisibles pour ce lecteur (#1342). */
 	export let affairesLiees: AffaireLiee[] | null | undefined = [];
 
@@ -91,8 +90,12 @@
 	{:else if s.id === 'intervenant'}
 		{#if intervenant}
 			<p class="fiche-intervenant">
-				{intervenantsPluriel ? $t('Intervenants :') : $t('Intervenant :')}
-				<strong>{intervenant}</strong>
+				<PhraseBalisee
+					phrase={intervenantsPluriel
+						? $t('Intervenants : {intervenant}')
+						: $t('Intervenant : {intervenant}')}
+					gras={{ intervenant }}
+				/>
 			</p>
 		{/if}
 	{:else if s.id === 'perimetre'}
@@ -113,17 +116,18 @@
 		      ⚠️ Les deux rendus se suivent dans le même bloc : les séparer par un
 		      titre rouvrirait la section que la table ne déclare plus. -->
 		{#if photos?.length}
-			<div class="fiche-pieces"><PiecesJointes urls={photos} format={formatPieces} /></div>
+			<!--  `grand` : on vient regarder la photo du dégât, pas la survoler. -->
+			<div class="fiche-pieces"><PiecesJointes urls={photos} format="grand" /></div>
 		{/if}
 		{#if documents?.length}
-			<div class="fiche-pieces"><PiecesJointes urls={documents} format={formatPieces} /></div>
+			<div class="fiche-pieces"><PiecesJointes urls={documents} format="grand" /></div>
 		{/if}
 	{:else if s.id === 'affaires_liees'}
 		<!--  Chaque affaire se reconnaît à son TITRE, pas à son seul numéro (#1342). -->
 		{#if affairesLiees?.length}
 			<p class="fiche-intervenant fiche-liees">
 				{$t('Affaires liées :')}
-				{#each affairesLiees as a, i (a.id)}{i ? ' · ' : ''}<a href="/tickets/{a.id}">
+				{#each affairesLiees as a, i (a.id)}{i ? SEPARATEUR.point : ''}<a href="/tickets/{a.id}">
 						<strong>{a.numero}</strong>
 						{a.titre}
 					</a>{/each}

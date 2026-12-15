@@ -29,7 +29,7 @@ from app.models.core import (
     Ticket,
 )
 from app.models.prestataires import ContratEntretien, Prestataire
-from tests.aides_base import requetes_emises
+from tests.aides_requetes import compteur
 from tests.aides_http import base_http, client_http
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
@@ -145,7 +145,7 @@ def _requetes(n: int, role: RoleUtilisateur) -> list[str]:
                 _document(s, ident, f"doc-{i}")
                 _document(s, ident, f"reglement-{i}", categorie_id=reservee)
             s.commit()
-        with requetes_emises(moteur) as vues:
+        with compteur(moteur) as vues:
             reponse = http.get("/prestataires/contrats")
         assert reponse.status_code == 200, reponse.text
         attendu = 2 if role == RoleUtilisateur.admin else 1

@@ -36,6 +36,8 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   `glob`, la lecture d'un chemin ancré à `__file__` ou `racine_depot()` (#3444), directement ou par une fonction ou fixture du module), et `scripts/ci/balayages.sh`
   le joue SANS base, au poste, dans la phase rapide du rejeu. S'il exige aussi la base, son
   fichier le déclare : `pytestmark = pytest.mark.avec_base` (🔒 `test_balayages.py`).
+  Joué par ce seul pas en CI : la suite du même job l'exclut (`BALAYAGES_DEJA_JOUES`), et sa
+  base n'est pas remise à neuf pour lui (#3461, 🔒 `test_suite_postgresql_une_fois.py`).
   Un balayage qui descend dans tout un arbre (consignes, documents, scripts) lit la portée de
   git, `conftest.fichiers_versionnes` — jamais un `rglob` qui part de la racine ou de
   `.claude/` : au poste, `.claude/worktrees/` porte les copies des autres sessions (#2939,
@@ -96,10 +98,10 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   coroutine neuve qui attend et touche la base s'éprouve ainsi — `test_base_hors_boucle.py`,
   ou le fichier de son domaine. Un contrôle qui suit les appels d'une fonction suit aussi
   `run_in_threadpool(f, …)` (`aides_ast.cible_deleguee`).
-- **Clones Python** (#1564) : `scripts/ci/clones_python.py` (jscpd épinglé) échoue dans les
+- **Clones** (#1564) : `scripts/ci/clones_python.py` (jscpd épinglé) échoue dans les
   deux sens — un clone ajouté, ou un retiré sans baisser son plafond (`PLAFONDS`, un par
-  dossier : `app`, et `tests` depuis #3462 — une mise en place recopiée va dans une aide
-  `aides_<domaine>`). Sous jscpd,
+  dossier, lu dans son langage : `api/app`, `api/tests` depuis #3462 — une mise en place
+  recopiée va dans une aide `aides_<domaine>` —, `front/scripts` et `front/e2e` depuis #3450). Sous jscpd,
   `test_copies_de_code_api.py` (#2949) : une phrase de plus de 25 caractères écrite dans deux
   modules de `app/` est une règle recopiée — une constante au module de la notion, sa porte dans
   `MESSAGES` de `test_messages_source_unique.py` —, sinon une homonymie déclarée avec sa raison
@@ -107,6 +109,19 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   près (`aides_empreintes.empreinte_normalisee`), même dans un seul module, dès trois
   instructions ou `NOEUDS_MIN` nœuds, échouent — un jumeau voulu se déclare dans
   `COPIES_ADMISES` avec sa raison (#3435).
+- **Une clé étrangère filtrée porte un index** (#3430) : `test_index_cles_etrangeres.py` — `INDEXEES`
+  aux modèles, `PLAFOND` décroissant des clés sans index, et une base d'avant 0362 migrée reçoit
+  exactement les index des modèles (deux sens).
+- **Juger un fichier servi coûte un nombre fixe de requêtes** (#3429) : `test_requetes_fichier_servi.py`
+  — le même compte quand `PORTEURS` triple, sous `PLAFOND` ; les citations de toutes les tables en
+  une requête (`visibility/fichiers._citations`), la première ligne lisible arrête.
+- **`config_site` se lit par ses clés** (#3436) : `test_config_site_lue_par_cles.py` refuse
+  `select(ConfigSite)` sans `.where` hors `ENTIERES`, et compare `GET /config` à une lecture de la
+  table entière.
+- **Une liste ne lit pas une table par élément** (#1838, #3431) : `test_requetes_listes_affaires.py`
+  (`/tickets`, `/flux` selon les affaires) et `test_requetes_listes_communaute.py` (`LISTES` :
+  idées, annonces, fil selon sondages, idées et annonces, commandes de badges) exigent le même
+  compte de requêtes pour 5 et 40 éléments. Le compteur : `aides_requetes`.
 - **Une requête qui dit une notion s'écrit une fois** (#3432) : `test_requetes_recopiees.py`
   efface noms locaux et littéraux de chaque `select(Modele)…where(…)` d'`app/` ; une forme écrite
   trois fois dans deux modules échoue — une fonction la porte, rangée avec son modèle ou son
@@ -118,6 +133,12 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   une exception se déclare avec sa raison (`MORTS_ADMIS`, `LUS_PAR_LES_TESTS`), vérifiée dans
   les deux sens.
 - Un contrôle front « une notion, une source » s'écrit sur `front/scripts/lib-source-unique.mjs`
-  (cas zéro, témoin, exceptions déclarées) (#779).
+  (cas zéro, témoin, exceptions déclarées, une racine vide = INCONNU) (#779, #3449).
+- Tout `check-*.mjs` du front (`npm run lint:ci`, #3448 #3452) : lancé par une étape vivante de
+  `ci.yml` (`npm run <nom>`) ; son `--selftest`, sur `lib-autotest.mjs`, prouve un refus et
+  une acceptation, et s'enchaîne dans le script npm — ou il se déclare dans
+  `check-ci-complete.regles.mjs` (`SANS_EPREUVE`, une dette qui ne fait que baisser). Un
+  contrôle qui parcourt ses fichiers lui-même a un plancher (`plancherAtteint`) :
+  `npm run lint:sources-vides` le rejoue sur un `src/` vide et refuse qu'il conclue (#3449).
 - Un test sauté sur le poste (`@besoin_weasyprint`) est NOMMÉ par le rejeu (#1734) : seule la
   CI de la PR le joue.

@@ -23,6 +23,11 @@ on:
   pull_request:
     branches: [main, dev]
   workflow_dispatch:
+  #  Chaque nuit sur `main` (#3454, arbitrage du 13/12/2026) : la suite jouée deux ans
+  #  plus tard, seule (`scripts/ci/tranche-e2e.sh`) ; un rouge ouvre un ticket par
+  #  l'alerte d'échec. 03:07 UTC : dans la fenêtre sans MEP, hors des autres créneaux.
+  schedule:
+    - cron: "7 3 * * *"
 
 #  Un réalignement de `dev` (force-push après un squash) laissait tourner le run de
 #  l'ancien head : GitHub finissait par l'annuler, et un check requis restait
@@ -32,7 +37,8 @@ on:
 #  Le groupe distingue la PR de la branche : deux contextes différents ne
 #  s'annulent jamais l'un l'autre, seul un run DEVENU OBSOLÈTE est interrompu.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  #  La nuit a sa file : elle n'annule jamais le push de `main`, ni lui elle (#3454).
+  group: ${{ github.workflow }}-${{ github.event_name == 'schedule' && 'nuit' || github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -62,9 +68,13 @@ permissions:
 
 jobs:
   # ── Un arbre déjà jugé vert ne se rejoue pas (#2632, 11/11/2026) ─────────
-  #  Le même arbre était jugé trois fois, ~20 min chacune : PR du lot vers
-  #  `dev`, PR `dev → main` (le squash donne l'arbre que la PR du lot a jugé),
-  #  push de `main`. Chaque job requis dépose à son succès une marque
+  #  Le même arbre était jugé deux fois, ~20 min chacune : la PR `dev → main`,
+  #  puis le push de `main`, qui porte l'arbre qu'elle vient de juger — c'est lui
+  #  qui saute (la base de la PR fusionnée se lit dans les PR du commit, #3464 :
+  #  avant, aucun job n'était sauté). La PR `dev → main` ne saute rien : le commit
+  #  de version (#2631) change l'arbre que la PR du lot avait jugé. Une mesure
+  #  hebdomadaire refuse un mécanisme qui ne saute plus rien (`plafonds-jobs.yml`,
+  #  `scripts/ci/sauts_arbre.py`). Chaque job requis dépose à son succès une marque
   #  `arbre-vert-<job>-<arbre>` (un artefact : le cache d'Actions est cloisonné
   #  par branche, la PR `dev → main` ne lirait pas celui de la PR du lot) ; ce
   #  job les cherche, et un job dont l'arbre est déjà vert est SAUTÉ — GitHub
@@ -82,6 +92,7 @@ jobs:
       issues: write  # l'alerte d'échec ouvre un ticket (#2988)
       contents: read
       actions: read
+      pull-requests: read  # la base d'une PR déjà fusionnée (#3464)
     outputs:
       arbre: ${{ steps.marques.outputs.arbre }}
       lint-backend: ${{ steps.marques.outputs['lint-backend'] }}
@@ -103,14 +114,10 @@ jobs:
 
   # ── Backend: lint Python avec Ruff ───────────────────────────
 
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
+        uses: ./.github/actions/alerte-echec
   lint-backend:
     name: Lint Python (Ruff)
     needs: arbre
@@ -123,6 +130,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      #  L'alerte d'échec ne s'exerce que sur un rouge de `main` : sur une PR, le script
+      #  rend 0 sans rien ouvrir. L'essai prouve à chaque PR que l'action se résout (#3471).
+      - name: L'action d'alerte se résout (essai sur PR)
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/alerte-echec
+
       - name: Installer Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
@@ -130,12 +143,15 @@ jobs:
           #  CELLE-CI (#2951). 🔒 `test_version_python_alignee.py`.
           python-version: "3.12"
 
-      - name: Installer Ruff
-        # ÉPINGLÉ depuis le 24/09/2026 (#1048) : `ruff format --check` compare le
-        # code au style de LA version installée, et Ruff change son style de
-        # formatage chaque année. Non épinglé, le job passerait au rouge un
-        # matin sans qu'un octet du dépôt ait bougé. La version vit dans
-        # `scripts/ci/outils/requirements.txt` (#2962), que Dependabot lit.
+      - name: Installer les outils Python (Ruff, pip-audit, reuse)
+        # UNE installation pour le job (#3471 : elle était jouée trois fois). Chaque
+        # outil est ÉPINGLÉ dans `scripts/ci/outils/requirements.txt` (#2962), que
+        # Dependabot lit : Ruff depuis le 24/09/2026 (#1048) — `ruff format --check`
+        # compare au style de LA version installée, qui change chaque année ;
+        # pip-audit depuis le 02/10/2026 (#1584) — le verdict dépendait du jour où
+        # l'outil se résolvait, et le monter est un lot qui relit le rapport de
+        # `check_audit_python.py` ; reuse (#1543) — `reuse lint --json` suit sa version.
+        # 🔒 `test_ci_installations_epinglees.py` refuse un `pip install` non épinglé.
         run: pip install -r scripts/ci/outils/requirements.txt
 
       # 🔴 PREMIÈRE MESURE DES DÉPENDANCES PYTHON (#537, 20/08/2026).
@@ -147,14 +163,6 @@ jobs:
       #
       # ⚠️ Un audit qui ne peut pas s'exécuter rend INCONNU et sort en 2 — jamais
       # OK. C'est exactement le défaut que ce ticket corrigeait.
-      - name: Installer pip-audit
-        # ÉPINGLÉ le 02/10/2026 (#1584) : le verdict d'audit dépendait du jour où
-        # l'outil se résolvait. 🔒 `test_ci_installations_epinglees.py` refuse tout
-        # `pip install` non épinglé dans ce fichier. Monter la version = un lot
-        # dédié, qui relit le rapport de `check_audit_python.py`. La version :
-        # `scripts/ci/outils/requirements.txt` (#2962).
-        run: pip install -r scripts/ci/outils/requirements.txt
-
       # La première exécution a trouvé une vulnérabilité RÉELLE : PYSEC-2026-3552
       # sur `cryptography` 49.0.0 — un oracle de Bleichenbacher sur le
       # déchiffrement PKCS#7. Elle est TOLÉRÉE, pas ignorée : `fastapi-mail`
@@ -187,12 +195,8 @@ jobs:
         # dans le PATH d'un poste Windows, et le rejeu local rendait INCONNU —
         # c'est-à-dire ni vert ni rouge, donc un contrôle qu'on ne peut pas
         # relire avant de pousser. Le module, lui, s'appelle partout pareil.
-        #
-        # ÉPINGLÉ le 02/10/2026 (#1543) : l'étape suivante lit `reuse lint --json`,
-        # dont le format suit la version de l'outil (`scripts/ci/outils/requirements.txt`).
-        run: |
-          python -m pip install -r scripts/ci/outils/requirements.txt
-          python -m reuse lint
+        # Installé, épinglé, au début du job (#1543, #3471).
+        run: python -m reuse lint
 
       # `reuse lint` vérifie qu'une licence est DÉCLARÉE pour chaque fichier, pas
       # qu'elle est vraie : les tracés Lucide recopiés passaient sous la licence
@@ -305,28 +309,25 @@ jobs:
         # On garde un garde-fou « erreurs réelles » (syntaxe, noms invalides, runtime)
         # sans bloquer le CI sur des règles de style legacy.
 
-      - name: Clones Python (plafond décroissant)
+      - name: Clones de code (plafond décroissant)
         # #1564 (02/10/2026) : aucune mesure de duplication Python n'existait —
         # 29 clones, dont sept vraies duplications, comptés à la main par l'audit.
         # `jscpd` est épinglé (le compte change d'une version à l'autre) ; le
         # plafond échoue dans les DEUX sens, pour que la marge libérée par une
         # factorisation ne serve pas à en écrire une autre. Ce qui reste est
         # déclaré dans l'en-tête de `scripts/ci/clones_python.py`. `api/tests` a son
-        # propre plafond depuis #3462 (13/12/2026).
+        # propre plafond depuis #3462 (13/12/2026) ; `front/scripts` et `front/e2e`
+        # aussi, chacun lu dans son langage (#3450).
         run: python scripts/ci/clones_python.py
 
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
+        uses: ./.github/actions/alerte-echec
 
 
       #  La marque de l'arbre jugé vert (#2632) : la dernière étape, donc posée
-      #  seulement si toutes les autres ont réussi.
+      #  seulement si toutes les autres ont réussi. Vaut pour les cinq marques du fichier.
       - name: Marque « arbre jugé vert »
         if: needs.arbre.outputs.arbre != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -432,19 +433,15 @@ jobs:
         run: bash ../scripts/ci/mesure-postgresql.sh
         env:
           SECRET_KEY: "ci-secret-key-placeholder-0123456789abcdef"
+          #  Les balayages viennent d'être joués par le pas précédent : la suite ne les
+          #  rejoue pas (#3461, 125 s du chemin critique d'une PR de lot).
+          BALAYAGES_DEJA_JOUES: "oui"
 
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
+        uses: ./.github/actions/alerte-echec
 
-
-      #  La marque de l'arbre jugé vert (#2632) : la dernière étape, donc posée
-      #  seulement si toutes les autres ont réussi.
       - name: Marque « arbre jugé vert »
         #  Seulement quand pytest a tourné : une marque d'un passage SANS la suite
         #  (vers `main`, où `postgresql.yml` la joue) ne vaut pas pour une PR vers `dev`.
@@ -454,8 +451,6 @@ jobs:
           name: arbre-vert-test-backend-${{ needs.arbre.outputs.arbre }}
           path: .github/workflows/ci.yml
           retention-days: 30
-          #  Un fichier absent ne fait qu'AVERTIR par défaut : aucune marque, sans un
-          #  mot — c'est ainsi que celle de Playwright a manqué au premier passage.
           if-no-files-found: error
 
   # ── Infra: syntaxe, self-tests et modes des scripts d'exploitation ─
@@ -673,6 +668,8 @@ jobs:
           python scripts/ci/codeql_nouvelles_alertes.py --selftest
           python scripts/ci/plafonds_jobs.py --selftest
           python scripts/ci/arbre_deja_vert.py --selftest
+          python scripts/ci/sauts_arbre.py --selftest
+          bash scripts/ci/tranche-e2e.sh --selftest
           bash scripts/ci/apt-ci.sh --selftest
           # L'alerte d'échec (#2988) : décision et envoi, gh simulé.
           python scripts/ci/signaler_echec_ci.py --selftest
@@ -1052,18 +1049,11 @@ jobs:
           done < <(git ls-files -s -- '*.sh' '.githooks/*')
           exit $st
 
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
+        uses: ./.github/actions/alerte-echec
 
-
-      #  La marque de l'arbre jugé vert (#2632) : la dernière étape, donc posée
-      #  seulement si toutes les autres ont réussi.
       - name: Marque « arbre jugé vert »
         if: needs.arbre.outputs.arbre != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -1071,8 +1061,6 @@ jobs:
           name: arbre-vert-test-scripts-${{ needs.arbre.outputs.arbre }}
           path: .github/workflows/ci.yml
           retention-days: 30
-          #  Un fichier absent ne fait qu'AVERTIR par défaut : aucune marque, sans un
-          #  mot — c'est ainsi que celle de Playwright a manqué au premier passage.
           if-no-files-found: error
 
   # ── Frontend: vérification build SvelteKit ───────────────────
@@ -1432,6 +1420,13 @@ jobs:
         working-directory: front
         run: npm run lint:ci
 
+      # Un contrôle qui ne lit plus rien ne dit pas ✓ : chaque `check-*.mjs` qui
+      # lit `src` est rejoué sur une copie du dépôt dont `src/` est vide, et doit
+      # refuser de conclure. Sept restaient verts le 13/12/2026 (#3449).
+      - name: Aucun contrôle ne conclut sur un src vide
+        working-directory: front
+        run: npm run lint:sources-vides
+
       - name: Aucun avertissement d'accessibilité non déclaré
         working-directory: front
         run: npm run lint:a11y
@@ -1770,6 +1765,13 @@ jobs:
         working-directory: front
         run: npm run lint:lecture-balises
 
+      # 🔴 Un texte s'échappe pour une expression régulière par `echapperMotif`
+      # (`lib-balises`), jamais par un `replace(…, '\\$&')` recopié : quatorze copies,
+      # dont une partielle qui avait valu une alerte CodeQL bloquante (#3513, #3516).
+      - name: Les motifs s'échappent par la porte
+        working-directory: front
+        run: npm run lint:echappement-motif
+
       # 🔴 La CONSIGNE qui fabrique la duplication. La règle XSS s'appuie sur une
       # liste de fonctions d'assainissement, écrite six fois — dont cinq copies ne
       # nommaient qu'une fonction sur trois le 19/08/2026 (#482).
@@ -2106,8 +2108,11 @@ jobs:
         run: npm run lint:format
 
       - name: Vérification des types (svelte-check)
+        #  Le rapport que `lint:a11y`, `lint:css-orphelin` et `lint:libelles` ont produit
+        #  plus haut, relu s'il porte l'empreinte des sources (#3453) : une exécution de
+        #  `svelte-check` par passage, au lieu de quatre (`lib-svelte-check.mjs`).
         working-directory: front
-        run: npm run check
+        run: npm run check:types
 
       # Les tests de navigateur aussi (#3446) : `npm run check` ne lit que `src/`, et 38
       # erreurs s'étaient accumulées dans `e2e/` — des réponses simulées qui n'avaient
@@ -2889,7 +2894,9 @@ jobs:
 
       #  Une mesure du défilement neuve, sans l'étiquette, ne serait jouée que
       #  sous Chromium : le défaut propre à Safari repasserait (#2639, #2640).
-      - name: Les tests de mise en page sont joués aussi sous WebKit
+      #  Le profil se lit par son usage (`isMobile`, `hasTouch`), jamais par son nom,
+      #  et l'heure d'un spec par `maintenant()` (#3447).
+      - name: Les tests de mise en page sont joués aussi sous WebKit, le profil lu par son usage
         working-directory: front
         run: npm run lint:e2e-mise-en-page
 
@@ -2920,18 +2927,11 @@ jobs:
         working-directory: front
         run: node scripts/check-section-lue.mjs --selftest
 
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
+        uses: ./.github/actions/alerte-echec
 
-
-      #  La marque de l'arbre jugé vert (#2632) : la dernière étape, donc posée
-      #  seulement si toutes les autres ont réussi.
       - name: Marque « arbre jugé vert »
         if: needs.arbre.outputs.arbre != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -2939,8 +2939,6 @@ jobs:
           name: arbre-vert-build-frontend-${{ needs.arbre.outputs.arbre }}
           path: .github/workflows/ci.yml
           retention-days: 30
-          #  Un fichier absent ne fait qu'AVERTIR par défaut : aucune marque, sans un
-          #  mot — c'est ainsi que celle de Playwright a manqué au premier passage.
           if-no-files-found: error
 
   # ══════════════════════════════════════════════════════════════════════════
@@ -2985,7 +2983,9 @@ jobs:
   e2e-frontend:
     name: Tests de navigateur — ${{ matrix.tranche.nom }}
     needs: arbre
-    if: ${{ !cancelled() && needs.arbre.outputs['e2e-frontend'] != 'oui' }}
+    #  La nuit joue malgré l'arbre déjà jugé : c'est celui du dernier push de `main`, que
+    #  la suite avancée n'a pas forcément vu (#3454).
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || needs.arbre.outputs['e2e-frontend'] != 'oui') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -3039,12 +3039,22 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      #  La suite avancée ne joue pas sur une PR vers `dev`, les tranches ordinaires
+      #  pas la nuit (#3454, arbitrage du 13/12/2026). Chaque étape suit `joue` ; une
+      #  tranche sautée conclut `success`, et le juge de l'arbre ne la prend pas pour
+      #  preuve (`etape_tranche`). 🔒 `test_ci_suite_deux_ans.py`.
+      - name: Cette tranche joue-t-elle ?
+        id: decision
+        run: bash scripts/ci/tranche-e2e.sh decider
+
       - name: Installer Node.js
+        if: steps.decision.outputs.joue == 'oui'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: "26"
 
       - name: Installer les dépendances
+        if: steps.decision.outputs.joue == 'oui'
         working-directory: front
         # `npm ci`, comme `front/Dockerfile` (#1050) : `npm install` re-résolvait
         # les plages et réécrivait le lock — la CI validait donc un arbre que
@@ -3061,13 +3071,19 @@ jobs:
       #  disait rien du code. En cache, apt n'a plus rien à télécharger. Clé : la
       #  version de Playwright installée — une montée repart d'un cache vide, une
       #  fois. Étape `uses:` : le rejeu du poste l'affiche sans la jouer.
-      - name: Paquets système de Playwright (cache)
+      #  Les NAVIGATEURS aussi (#3454) : chaque tranche les retéléchargeait (15 à
+      #  45 s) ; `playwright install` saute celui qu'il trouve à sa version.
+      - name: Paquets système et navigateurs de Playwright (cache)
+        if: steps.decision.outputs.joue == 'oui'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/apt-playwright
-          key: apt-playwright-${{ runner.os }}-${{ matrix.tranche.navigateurs }}-${{ hashFiles('front/node_modules/playwright-core/package.json') }}
+          path: |
+            ~/.cache/apt-playwright
+            ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.tranche.navigateurs }}-${{ hashFiles('front/node_modules/playwright-core/package.json') }}
 
       - name: Installer les navigateurs de Playwright
+        if: steps.decision.outputs.joue == 'oui'
         #  Son propre plafond (#3193) : 24 à 47 s mesurées, deux tentatives d'apt de 5 min.
         timeout-minutes: 12
         working-directory: front
@@ -3126,10 +3142,12 @@ jobs:
       # 🔴 Avant les tests, pas après : un serveur emprunté les ferait passer
       # sur le code d'un autre (#1150). Voir l'en-tête du script.
       - name: Les tests de navigateur lancent leur serveur, jamais un emprunté
+        if: steps.decision.outputs.joue == 'oui'
         working-directory: front
         run: npm run lint:e2e-serveur
 
       - name: Tests de navigateur (la tranche, ou toute la suite sur le poste)
+        if: steps.decision.outputs.joue == 'oui'
         working-directory: front
         # 🔒 Aucun rechargement de Vite pendant les tests (#1421, 28/09/2026). À
         # cache froid, une dépendance chargée par un `import()` dynamique n'est
@@ -3157,12 +3175,12 @@ jobs:
       #  Une seule tranche le joue (`service_worker`) : quatre fois le même
       #  build ne mesurerait rien de plus. Le poste, qui ignore `if:`, le joue.
       - name: Construire l'application (le service worker n'existe qu'au build)
-        if: matrix.tranche.service_worker
+        if: matrix.tranche.service_worker && steps.decision.outputs.joue == 'oui'
         working-directory: front
         run: npm run build
 
       - name: Service worker enregistré (Chromium, application construite)
-        if: matrix.tranche.service_worker
+        if: matrix.tranche.service_worker && steps.decision.outputs.joue == 'oui'
         working-directory: front
         run: npm run e2e:sw
 
@@ -3173,14 +3191,10 @@ jobs:
   #  requis sauté comme un succès. Toute tranche autre que `success` (rouge,
   #  annulée, sautée) le rend rouge.
 
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
+        uses: ./.github/actions/alerte-echec
   e2e-verdict:
     name: Tests de navigateur (Playwright)
     needs: [arbre, e2e-frontend]
@@ -3216,17 +3230,14 @@ jobs:
         if: failure()
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          sparse-checkout: scripts/ci/signaler_echec_ci.py
+          sparse-checkout: |
+            scripts/ci/signaler_echec_ci.py
+            .github/actions/alerte-echec
           sparse-checkout-cone-mode: false
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
-
+        uses: ./.github/actions/alerte-echec
 
       - name: Marque « arbre jugé vert »
         if: needs.arbre.outputs.arbre != '' && needs.e2e-frontend.result == 'success'
@@ -3235,6 +3246,4 @@ jobs:
           name: arbre-vert-e2e-frontend-${{ needs.arbre.outputs.arbre }}
           path: ${{ runner.temp }}/arbre-vert.txt
           retention-days: 30
-          #  Un fichier absent ne fait qu'AVERTIR par défaut : aucune marque, sans un
-          #  mot — c'est ainsi que celle de Playwright a manqué au premier passage.
           if-no-files-found: error

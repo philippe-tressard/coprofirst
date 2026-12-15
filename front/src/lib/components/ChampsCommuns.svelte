@@ -170,8 +170,6 @@
 	export let brouillon = false;
 	/** L'objet édité était-il DÉJÀ épinglé ? (évite un double comptage) */
 	export let dejaEpingle = false;
-	/** 🔒 Motif pour lequel l'épinglage est impossible — relayé tel quel. */
-	export let epingleInterdit = '';
 
 	//  ── 4. Suivi ──────────────────────────────────────────────────────────────
 	//  🔴 Plus rendu ici (#1329) : le créneau `workflow` n'avait AUCUN appelant ;
@@ -223,23 +221,11 @@
 	//  ── 7. Description ────────────────────────────────────────────────────────
 	export let avecDescription = false;
 	export let description = '';
-	/**  L'intitulé de la section — « Description » par défaut.
-	 *
-	 *   🔴 Il était FIGÉ : `EvolForm`, qui parle de « Commentaire » (#463), ne
-	 *   pouvait pas hériter de ce composant et recopiait l'ordre et les intitulés.
-	 *
-	 *   ⚠️ Ce n'est pas une porte ouverte à un libellé par écran : **R3** demande
-	 *   le même mot d'un formulaire à l'autre pour la même notion. Le paramètre
-	 *   existe pour les objets dont la section n'est PAS une description — et
-	 *   aujourd'hui il n'y en a qu'un. */
-	export let descriptionTitre = 'Description';
+	//  L'intitulé (« Description ») et la hauteur (120 px) sont ceux de
+	//  `SectionDescription` : aucun formulaire de ce cadre ne les surchargeait, et
+	//  **R3** veut le même mot d'un formulaire à l'autre (#3510).
 	export let descriptionRequise = false;
 	export let descriptionPlaceholder = '';
-	/**  Hauteur minimale de l'éditeur. Elle valait 60, 80, 90, 100 ou 120 px selon
-	     l'écran, sans qu'aucune de ces valeurs ait de raison : 120 px est retenu
-	     comme défaut — c'est celui des deux écrans les plus utilisés (actualités,
-	     tickets). Ne la surcharger que pour une vraie contrainte de place. */
-	export let descriptionHauteur = '120px';
 	/**  L'assistant IA de la section (#985) : l'entité et son contexte, composés
 	 *   par l'écran (`#lib/assistant`). `null` = pas d'assistant. */
 	export let assistant: ContexteAssistant | null = null;
@@ -370,10 +356,8 @@
 			<SectionDescription
 				{idPrefixe}
 				pliable={plie('description')}
-				titre={descriptionTitre}
 				requis={descriptionRequise}
 				placeholder={descriptionPlaceholder}
-				hauteur={descriptionHauteur}
 				bind:valeur={description}
 				{assistant}
 				bind:titreObjet
@@ -446,7 +430,6 @@
 				inactive={inactives.mise_en_avant ?? ''}
 				options={optionsRendues}
 				{dejaEpingle}
-				{epingleInterdit}
 				bind:epingle
 				bind:urgente
 				bind:brouillon

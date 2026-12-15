@@ -12,7 +12,7 @@ Demandé le 10/11/2026 : *« interdire de niveau 4 ou plus »*, et dans une affa
 🔴 **Le niveau n'est pas la profondeur.** « Bâtiments » est une racine qui ne se
 cible pas — un REGROUPEMENT — et il ne compte pas : « Bâtiment 1 », son enfant, est
 au niveau 1 comme « Parking », racine sélectionnable. C'est la définition du premier
-niveau du sélecteur (`perimetresNiveau1`, `#lib/perimetres/arbre`) et de la
+niveau du sélecteur (`perimetresNiveau1`, `#lib/perimetres/teinte`) et de la
 qualification des libellés (`libelles._est_groupe_racine`) : ce qui fait une pastille
 de tête à la saisie est au niveau 1 ici.
 
