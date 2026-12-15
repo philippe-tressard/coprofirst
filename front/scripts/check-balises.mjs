@@ -70,7 +70,7 @@ for (const chemin of fichiers) {
 	for (let i = 0; i < lignes.length - 1; i++) {
 		const ligne = lignes[i];
 		//  On ignore les commentaires et les balises fermantes.
-		if (/^\s*(<!--|-->|<\/)/.test(ligne)) continue;
+		if (/^\s*(<!--|--!?>|<\/)/.test(ligne)) continue;
 		if (!FIN_DE_BALISE.test(ligne)) continue;
 
 		//  La ligne suivante non vide.

@@ -18,6 +18,7 @@
 import {
 	baliseAvant,
 	balisageSeul,
+	blocsStyle,
 	classesDe,
 	decouperDeclarations,
 	declarationsDe,
@@ -188,6 +189,15 @@ export function selftest() {
 		'balisageSeul : le compte des lignes est préservé',
 		propre.split('\n').length,
 		src.split('\n').length,
+	);
+	//  #3575 : six composants citent `<style>` dans leur commentaire d'en-tête ; le bloc
+	//  lu partait de là et avalait le script et le gabarit jusqu'au vrai `</style>`.
+	const cite =
+		'<!-- le <style> plus bas -->\n<script>a</script>\n<p>x</p>\n<style>\n.b { c: d }\n</style>';
+	verifier(
+		'blocsStyle : un <style> cité dans un commentaire n’ouvre pas de bloc',
+		blocsStyle(cite).map((b) => [b.contenu, b.ligneDebut]),
+		[['\n.b { c: d }\n', 4]],
 	);
 	verifier(
 		'selecteursNus : l’élément nu est vu, le sélecteur qualifié ne l’est pas',
