@@ -62,13 +62,13 @@
 			<!--  L'espace de tête vit DANS l'expression : un blanc en tête de balise se
 			      perd au formatage, et « Paul Bernard(Gestionnaire) » se lisait collé
 			      (17/10/2026). -->
-			{#each g.presents as p, i (p.id)}{i ? ' · ' : ''}{nomPresent(
+			{#each g.presents as p, i (p.id)}{i ? SEPARATEUR.point : ''}{nomPresent(
 					p,
 					$t,
 				)}{#if precisionPresent(p)}<span class="precision">
 						{` (${precisionPresent(p)})`}
 					</span>{/if}{#if p.telephone || p.email}<span class="precision">
-						{` — ${[p.telephone, p.email].filter(Boolean).join(', ')}`}
+						{`${SEPARATEUR.tiret}${[p.telephone, p.email].filter(Boolean).join(', ')}`}
 					</span>{/if}{/each}
 		</p>
 	{:else}
@@ -105,7 +105,9 @@
 			{$t('Non traitées')}{SEPARATEUR.point}{compteRendu.non_traitees.length}
 		</h4>
 		<p class="non-traitees">
-			{#each compteRendu.non_traitees as a, i (a.id)}{i ? ' · ' : ''}<a href={lienTicket(a.id)}>
+			{#each compteRendu.non_traitees as a, i (a.id)}{i ? SEPARATEUR.point : ''}<a
+					href={lienTicket(a.id)}
+				>
 					{a.numero}
 				</a>
 				{a.titre}{/each}

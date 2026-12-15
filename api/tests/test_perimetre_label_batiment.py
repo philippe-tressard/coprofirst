@@ -380,7 +380,7 @@ def test_le_front_porte_la_meme_regle():
 
     ⚠️ Ce qui est cherché doit être ce qui a CHANGÉ. La version précédente
     cherchait `batiment_id` — un mot que `perimetres.ts` porte encore ailleurs
-    (l'interface, `perimetreDuBatiment`, `batimentsCibles`) : le jour où la
+    (l'interface, `perimetreDuBatiment`) : le jour où la
     qualification a cessé de s'appuyer dessus, ce contrôle serait resté vert en
     affirmant une règle qui n'existait plus. On cherche donc les deux noms qui
     portent réellement la décision.
@@ -400,7 +400,9 @@ def test_le_front_porte_la_meme_regle():
     source = jumeau.read_text(encoding="utf-8")
     manquants = [
         nom
-        for nom in ("parentQualifiant", "estGroupeRacine", "SEPARATEUR_GROUPE", "›")
+        #  `estRegroupement` (importé de `teinte.ts`) : la copie locale `estGroupeRacine`
+        #  a disparu (#3458), et ce test passait sur un commentaire qui la citait.
+        for nom in ("parentQualifiant", "estRegroupement", "SEPARATEUR_GROUPE", "›")
         if nom not in source
     ]
     assert not manquants, (

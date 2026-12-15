@@ -8,14 +8,19 @@ name: Veille sécurité
 #  OpenSSL, Caddy, Node), et la vérification de leur attestation de provenance.
 #  Le résultat va dans UNE issue « Veille sécurité nocturne » (`securite`) :
 #  ouverte au premier rouge, commentée tant qu'il dure, fermée au retour au
-#  vert — jamais un rouge silencieux. Règles et autotest :
-#  `scripts/ci/veille-securite.sh`.
+#  vert — jamais un rouge silencieux. Une image pas encore publiée pour ce
+#  commit rend INCONNU, jamais un faux rouge (#3552) : l'issue le signale, sans
+#  se fermer. Règles et autotest : `scripts/ci/veille-securite.sh`.
 #      gh workflow run veille-securite.yml        # à la main, même rapport
 on:
   workflow_dispatch:
   schedule:
-    #  04:41 UTC : après la publication des images du dernier commit de `main`
-    #  et avant le contrôle de santé de 06:00 (Paris) ; minute décalée exprès.
+    #  04:41 UTC, minute décalée exprès. Cette heure NE GARANTIT PAS que les images
+    #  du dernier commit de `main` soient publiées : une MEP est permise dès la fin
+    #  de la fenêtre de bascule (04:30 à l'heure du poste, Paris : 03:30 UTC
+    #  l'hiver), et le 14/12/2026 `main` est passé à 04:38, ses images publiées de
+    #  04:51 à 05:02, son run « Images » conclu à 05:11 (#3552). La veille attend donc la publication de SON commit, au plus
+    #  BORNE_PUBLICATION_MIN, et rend INCONNU au-delà (étape « Attendre … »).
     - cron: "41 4 * * *"
 
 concurrency:
@@ -26,6 +31,9 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
   REGISTRE: ghcr.io/philippe-tressard
   RESULTATS: ${{ github.workspace }}/.veille
+  #  L'attente de la publication des images de ce commit (#3552) : 3 à 7 min
+  #  d'ordinaire, 30 min mesurées le 13/12/2026 quand les exécuteurs attendent.
+  BORNE_PUBLICATION_MIN: "45"
 
 permissions: {}
 
@@ -33,17 +41,23 @@ jobs:
   veiller:
     name: Auditer main tel qu'il tourne
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    #  La borne de l'attente des images (45 min), plus les audits et Trivy.
+    timeout-minutes: 70
     permissions:
+      actions: read      # le run « Images » de ce commit : ses images sont-elles publiées ?
       contents: read
       issues: write      # l'issue de veille, son étiquette, ses commentaires
       packages: read     # lire les images publiées
       id-token: write    # gh attestation verify
       attestations: read
     steps:
+      #  `github.sha`, et non `main` relu au démarrage : le commit que la veille annonce
+      #  est celui dont elle audite le code ET les images (#3552). Planifiée ou lancée à
+      #  la main sur `main`, c'est la tête de `main` au déclenchement ; une veille en
+      #  file derrière une autre qui attend n'audite pas un `main` qui a bougé depuis.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: main
+          ref: ${{ github.sha }}
 
       - name: Le script de veille se juge lui-même
         run: bash scripts/ci/veille-securite.sh --selftest
@@ -90,6 +104,17 @@ jobs:
           bash ../scripts/ci/veille-securite.sh etape "$RESULTATS" node-bridge "$rc" < "$RUNNER_TEMP/node-bridge.txt"
 
       # ── 3. Les images PUBLIÉES pour ce commit (images.yml, #1753) ──────────
+      #  Le run « Images » de CE commit, attendu au plus la borne (#3552) : réussi,
+      #  ses images sont publiées et attestées ; sinon Trivy et l'attestation ne
+      #  lisent rien, et rendent INCONNU avec le motif. Jamais l'image d'un autre
+      #  commit à sa place. L'étape rend toujours 0 : sa décision est sa sortie.
+      - name: Attendre la publication des images de ce commit
+        id: publication
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/veille-securite.sh publication "$GITHUB_SHA" "$BORNE_PUBLICATION_MIN" "$RUNNER_TEMP/publication.txt" >> "$GITHUB_OUTPUT"
+
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
@@ -98,9 +123,11 @@ jobs:
 
       #  Une étape par image : Trivy n'en analyse qu'une par appel. `continue-on-error`
       #  pour que les quatre soient lues et que le rapport les nomme toutes ;
-      #  le verdict est repris de `outcome` juste après.
+      #  le verdict est repris de `outcome` juste après. Images non publiées : aucune
+      #  ne tourne (`if:`), et la reprise écrit INCONNU.
       - name: Trivy — api
         id: trivy_api
+        if: steps.publication.outputs.publiees == 'true'
         continue-on-error: true
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -111,6 +138,7 @@ jobs:
           output: .veille/trivy-api.txt
       - name: Trivy — front
         id: trivy_front
+        if: steps.publication.outputs.publiees == 'true'
         continue-on-error: true
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -122,6 +150,7 @@ jobs:
           skip-setup-trivy: true
       - name: Trivy — caddy
         id: trivy_caddy
+        if: steps.publication.outputs.publiees == 'true'
         continue-on-error: true
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -133,6 +162,7 @@ jobs:
           skip-setup-trivy: true
       - name: Trivy — whatsapp-bridge
         id: trivy_whatsapp
+        if: steps.publication.outputs.publiees == 'true'
         continue-on-error: true
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -143,32 +173,35 @@ jobs:
           output: .veille/trivy-whatsapp-bridge.txt
           skip-setup-trivy: true
       - name: Reprendre les verdicts de Trivy
-        #  `outcome` est « success » ou « failure » ; une image absente du registre
-        #  (commit pas encore publié) est une failure, et le rapport le dit. La
-        #  sortie passe par l'entrée standard : en argument, celle de Trivy tuait
+        #  `outcome` est « success » ou « failure » (« skipped » si l'étape n'a pas
+        #  tourné) ; la décision est `veille_rc_image` : images non publiées →
+        #  INCONNU et son motif, jamais un rouge ; publiées → le verdict de Trivy,
+        #  sa sortie lue sur place. Rien ne passe en argument : celle de Trivy tuait
         #  l'étape (« Argument list too long », 30/10/2026).
         if: always()
         env:
+          PUBLIEES: ${{ steps.publication.outputs.publiees }}
           O_API: ${{ steps.trivy_api.outcome }}
           O_FRONT: ${{ steps.trivy_front.outcome }}
           O_CADDY: ${{ steps.trivy_caddy.outcome }}
           O_WA: ${{ steps.trivy_whatsapp.outcome }}
         run: |
-          for p in "api:$O_API" "front:$O_FRONT" "caddy:$O_CADDY" "whatsapp-bridge:$O_WA"; do
-            svc=${p%%:*}; o=${p#*:}
-            [ "$o" = success ] && rc=0 || rc=1
-            f=".veille/trivy-$svc.txt"
-            [ -s "$f" ] || echo "sortie absente (image non publiée ?)" > "$RUNNER_TEMP/absente.txt"
-            if [ -s "$f" ]; then cp "$f" "$RUNNER_TEMP/trivy-$svc.txt"; else cp "$RUNNER_TEMP/absente.txt" "$RUNNER_TEMP/trivy-$svc.txt"; fi
-            bash scripts/ci/veille-securite.sh etape "$RESULTATS" "trivy-$svc" "$rc" < "$RUNNER_TEMP/trivy-$svc.txt"
-          done
+          bash scripts/ci/veille-securite.sh trivy "$RESULTATS" "$PUBLIEES" "$RUNNER_TEMP/publication.txt" \
+            "api=$O_API" "front=$O_FRONT" "caddy=$O_CADDY" "whatsapp-bridge=$O_WA"
 
       # ── 4. La provenance : chaque image est bien celle que la CI a attestée ─
       - name: Vérifier les attestations de provenance
+        #  Images non publiées : INCONNU et son motif, sans interroger le registre.
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
+          PUBLIEES: ${{ steps.publication.outputs.publiees }}
         run: |
+          if [ "$PUBLIEES" != true ]; then
+            { cat "$RUNNER_TEMP/publication.txt" 2>/dev/null || echo "publication des images non jugée"; } \
+              | bash scripts/ci/veille-securite.sh etape "$RESULTATS" attestation inconnu
+            exit 0
+          fi
           s=""; rc=0
           for svc in api front caddy whatsapp-bridge; do
             if r=$(gh attestation verify "oci://$REGISTRE/coprofirst-$svc:sha-$GITHUB_SHA" --owner philippe-tressard 2>&1); then
@@ -185,13 +218,9 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash scripts/ci/veille-securite.sh rapport "$RESULTATS"
+        run: bash scripts/ci/veille-securite.sh rapport "$RESULTATS" "$GITHUB_SHA"
 
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
+        uses: ./.github/actions/alerte-echec

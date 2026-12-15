@@ -13,7 +13,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { perimetreDefautListe } from '#lib/perimetres/index.ts';
-	import { archiverPuis } from '#lib/confirmation.ts';
+	import { archiverPuis, confirmer } from '#lib/confirmation.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
 	import { supprimerDocument } from '#lib/gestes-document.ts';
 	import { attacherApres } from '#lib/fichiers.ts';
@@ -65,7 +65,15 @@
 	// ── Documents ─────────────────────────────────────────────────
 	//  Chaque `DocumentsRattaches` porte son propre envoi (#370) ; il ne reste ici
 	//  que la liste, qui appartient à l'onglet puisque c'est lui qui l'affiche.
+	//
+	//  🔴 Lue au DÉPLIAGE d'une carte, ou à l'ouverture de sa correction, jamais à
+	//  l'ouverture de l'onglet (#3483) : l'onglet demandait la liste de CHAQUE
+	//  contrat — courants et archivés — pour la seule capsule « 📄 N » des cartes
+	//  repliées. Ce nombre est servi avec le contrat (`nb_documents`), compté par
+	//  l'API comme la liste le serait (`utils/selection_documents`).
 	let contratDocsMap: Record<number, Document[]> = {};
+	/** Les lectures parties et pas encore revenues — une seule par contrat. */
+	const enLecture: Record<number, boolean> = {};
 
 	/** Les contrats rangés — `archivee` vient du serveur (`REGLES["contrat"]`) ;
 	 *  `null` tant qu'ils ne sont pas lus. La page les lit avec ses listes quand
@@ -100,28 +108,29 @@
 		});
 	}
 
-	/**  Les documents de ces contrats, ajoutés à la table — la carte d'un contrat
-	 *   rangé montre les siens comme une autre. */
-	async function chargerDocs(liste: ContratEntretien[]) {
-		const results = await Promise.allSettled(
-			liste.map((c) => docsApi.list(undefined, c.id).then((docs) => ({ id: c.id, docs }))),
-		);
-		const map: Record<number, Document[]> = { ...contratDocsMap };
-		for (const r of results) {
-			if (r.status === 'fulfilled') map[r.value.id] = r.value.docs;
-		}
-		contratDocsMap = map;
+	/**  Les documents d'un contrat, lus une fois — la carte d'un contrat rangé
+	 *   montre les siens comme une autre. Un échec se dit : la liste vide d'une
+	 *   carte dépliée passerait pour « aucun document ». */
+	async function chargerDocsDe(contratId: number) {
+		if (contratId in contratDocsMap || enLecture[contratId]) return;
+		enLecture[contratId] = true;
+		const [docs, erreur] = await essayer(docsApi.list(undefined, contratId), null);
+		delete enLecture[contratId];
+		if (docs) contratDocsMap = { ...contratDocsMap, [contratId]: docs };
+		else toast('error', erreur);
 	}
+	$: if (ouvert !== null) chargerDocsDe(ouvert);
+	$: if (editContratId !== null) chargerDocsDe(editContratId);
 
 	onMount(async () => {
 		//  Sans message : un échec laisse simplement la section absente.
 		if (archives === null) [archives] = await essayer(prestApi.contratsArchives(), []);
-		await chargerDocs([...contrats, ...(archives ?? [])]);
 	});
 
 	function resetContratForm() {
 		contratForm = contratVierge(perimetreDefautListe());
 		editContratId = null;
+		avertirLecteursDesNotes = false;
 	}
 
 	//  Ferme les deux enveloppes — une seule est ouverte à la fois.
@@ -153,12 +162,17 @@
 	 *   synthèse d'origine. C'est la décision 03 du 11/09/2026 — le risque devient
 	 *   nul, et améliorer une synthèse bâclée reste possible. */
 	let syntheseEnCoursId: number | null = null;
+	/** La correction ouverte porte une synthèse appuyée sur un document que le conseil
+	 *  ne lit pas (`s_appuie_sur_reserve`, dit par le SERVEUR) : on avertit avant
+	 *  d'enregistrer — décision du 14/12/2026, on n'interdit pas. */
+	let avertirLecteursDesNotes = false;
 
 	async function synthetiserContrat(c: ContratEntretien) {
 		syntheseEnCoursId = c.id;
 		try {
-			const { synthese } = await prestApi.synthetiserContrat(c.id);
+			const { synthese, s_appuie_sur_reserve } = await prestApi.synthetiserContrat(c.id);
 			startEditContrat({ ...c, notes: synthese });
+			avertirLecteursDesNotes = s_appuie_sur_reserve;
 			toast('info', $t('Synthèse proposée — relisez-la avant d’enregistrer'));
 		} catch (e) {
 			//  ⚠️ Le message vient du serveur : il dit POURQUOI (clé refusée, délai
@@ -173,6 +187,7 @@
 		contratForm = contratDepuis(c, perimetreDefautListe(), c.equipement_effectif);
 		editContratId = c.id;
 		creationOuverte = false;
+		avertirLecteursDesNotes = false;
 	}
 
 	async function saveContrat() {
@@ -180,6 +195,15 @@
 			toast('error', $t('Libellé et prestataire obligatoires'));
 			return;
 		}
+		//  « Modifier » rend le formulaire tel quel : rien ne part.
+		const avertissement = {
+			titre: $t('Description lisible par le conseil syndical'),
+			message: $t(
+				'Cette synthèse s’appuie sur un document réservé à l’administration, ou le cite. La description d’un contrat est lisible par le conseil syndical.',
+			),
+			libelleAnnuler: $t('Modifier'),
+		};
+		if (avertirLecteursDesNotes && !(await confirmer(avertissement))) return;
 		submitting = true;
 		//  « autre » prend la spécialité du prestataire AU SERVEUR, qui enregistre
 		//  (`prestataires._resoudre_equipement`, #2507) : l'app iOS passe par lui aussi.
@@ -331,6 +355,7 @@
 					expanded={ouvert === c.id}
 					enRetard={!c.archivee && c.en_retard}
 					documents={contratDocsMap[contrat.id] ?? []}
+					nbDocuments={contratDocsMap[contrat.id]?.length ?? contrat.nb_documents ?? 0}
 					peutModifier={$estModerateur}
 					{editContratId}
 					bind:contratForm

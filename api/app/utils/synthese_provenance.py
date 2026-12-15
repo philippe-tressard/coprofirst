@@ -1,42 +1,22 @@
-"""L'inventaire d'une synthèse de contrat, et l'encart qui dit d'où elle vient.
+"""L'encart de provenance d'une synthèse de contrat : quel modèle, quand, sur quoi.
 
-Sorti de `utils/synthese_contrat` (#3537) : le module atteignait les 500 lignes. Ce qui
-part au modèle s'assemble là-bas (`construire_matiere`) ; ici, ce qu'on en garde pour le
-dire — `Matiere`, ce qui a été lu, joint ou écarté — et l'encart de provenance rédigé à
-partir d'elle, en français comme la synthèse qu'il précède.
+Sorti de `synthese_contrat.py` (#3500), qui passait 500 lignes quand la synthèse a
+sorti ses lectures de la boucle d'événements ; sa règle a son test,
+`test_encart_provenance.py`.
 """
 
 from __future__ import annotations
 
 import html
-from dataclasses import dataclass
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from app.utils.dates_fr import datetime_longue_paris
 from app.utils.langue import LANGUE_PAR_DEFAUT
-from app.utils.llm import ConfigLLM, PieceJointe
+from app.utils.llm import ConfigLLM
 
-
-@dataclass(frozen=True)
-class Matiere:
-    """Ce qu'on envoie au modèle, et l'inventaire de ce qui a servi.
-
-    🔴 L'inventaire n'est pas décoratif : l'encart de provenance doit nommer ce
-    qui a été LU, et surtout ce qui ne l'a pas été. Le 11/09/2026, les deux PDF
-    d'un contrat de porte de parking étaient des numérisations sans couche de
-    texte : la synthèse rendait « non précisé » sur quatre sections et rien ne
-    disait pourquoi — cela ressemblait à un mauvais modèle.
-    """
-
-    message: str
-    #: Les fichiers joints tels quels, faute de texte extractible.
-    fichiers: tuple[PieceJointe, ...]
-    #: Titres des documents dont le texte a été extrait.
-    lus_en_texte: tuple[str, ...]
-    #: Titres des documents joints en fichier.
-    joints: tuple[str, ...]
-    #: Titres des documents qu'on n'a su ni lire ni joindre, avec le motif.
-    ecartes: tuple[tuple[str, str], ...]
+if TYPE_CHECKING:  # annotation seule : `synthese_contrat` importe ce module
+    from app.utils.synthese_contrat import Matiere
 
 
 def entete_provenance(

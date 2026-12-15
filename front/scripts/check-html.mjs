@@ -41,6 +41,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { autotest } from './lib-autotest.mjs';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
@@ -120,14 +121,12 @@ function expression(texte, debut) {
 	return null;
 }
 
-const erreurs = [];
-const exceptionsServies = new Set();
-let prises = 0;
-
-for (const chemin of fichiers) {
-	const relatif = relative(RACINE, chemin).replace(/\\/g, '/');
-	const source = readFileSync(chemin, 'utf8');
-
+/**
+ * Les `{@html}` d'un composant et leurs fautes — `{ prises, fautes }`. PURE.
+ * Une faute : `{ ligne, nature, texte }`, `nature` parmi `illisible` (jamais
+ * excusée), `non-importe` et `sans-assainisseur` (excusables par `EXCEPTIONS`).
+ */
+function releveHtml(source) {
 	//  Les noms réellement IMPORTÉS de `#lib/sanitize` par ce fichier.
 	const importes = new Set();
 	for (const m of source.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]#lib\/sanitize\.ts['"]/g)) {
@@ -156,7 +155,8 @@ for (const chemin of fichiers) {
 	//  ⚠️ Le contenu est remplacé par des espaces, jamais supprimé : les index et
 	//  les numéros de ligne des occurrences RÉELLES doivent rester justes.
 	const neutre = neutraliserCommentaires(source);
-
+	const fautes = [];
+	let prises = 0;
 	const marqueur = /\{@html\b/g;
 	let m;
 	while ((m = marqueur.exec(neutre)) !== null) {
@@ -164,33 +164,70 @@ for (const chemin of fichiers) {
 		const ligne = source.slice(0, m.index).split('\n').length;
 		const brut = expression(source, m.index);
 		if (brut === null) {
-			erreurs.push(
-				`${relatif}:${ligne} — accolade non refermée : expression illisible, donc INCONNU.`,
-			);
+			fautes.push({
+				ligne,
+				nature: 'illisible',
+				texte: 'accolade non refermée : expression illisible, donc INCONNU.',
+			});
 			continue;
 		}
 		const expr = brut.replace(/^@html\s*/, '').trim();
 		const appel = /^([A-Za-z_$][\w$]*)\s*\(/.exec(expr);
-
 		if (appel && assainisseurs.has(appel[1]) && importes.has(appel[1])) continue;
+		if (appel && assainisseurs.has(appel[1])) {
+			fautes.push({
+				ligne,
+				nature: 'non-importe',
+				texte:
+					`${appel[1]}(…) porte le nom d'un assainisseur mais n'est PAS ` +
+					"importé de `#lib/sanitize` : c'est une fonction locale, et rien ne dit ce qu'elle fait.",
+			});
+		} else {
+			const apercu = expr.length > 60 ? expr.slice(0, 57) + '…' : expr;
+			fautes.push({
+				ligne,
+				nature: 'sans-assainisseur',
+				texte:
+					`{@html ${apercu}} n'appelle aucun assainisseur ` +
+					`(attendu : ${[...assainisseurs].join(', ')}).`,
+			});
+		}
+	}
+	return { prises, fautes };
+}
 
-		if (relatif in EXCEPTIONS) {
+if (process.argv.includes('--selftest')) {
+	const IMPORT = "<script>import { safeHtml } from '#lib/sanitize.ts';</script>\n";
+	const { cas, fin } = autotest('lint:html', (source) =>
+		releveHtml(source).fautes.map((f) => f.nature),
+	);
+	cas('un rendu assaini et importé passe', [], IMPORT + '{@html safeHtml(texte)}');
+	cas('un rendu brut est refusé', ['sans-assainisseur'], IMPORT + '{@html texte}');
+	cas('un assainisseur local homonyme est refusé', ['non-importe'], '{@html safeHtml(texte)}');
+	cas(
+		'un appel imbriqué ne vaut pas assainissement',
+		['sans-assainisseur'],
+		IMPORT + '{@html marquer(safeHtml(texte))}',
+	);
+	cas('une balise citée en commentaire ne compte pas', [], '<!-- {@html texte} -->\n<p>x</p>');
+	cas('une accolade non refermée est illisible', ['illisible'], IMPORT + '{@html safeHtml(texte)');
+	fin();
+}
+
+const erreurs = [];
+const exceptionsServies = new Set();
+let prises = 0;
+
+for (const chemin of fichiers) {
+	const relatif = relative(RACINE, chemin).replace(/\\/g, '/');
+	const r = releveHtml(readFileSync(chemin, 'utf8'));
+	prises += r.prises;
+	for (const faute of r.fautes) {
+		if (faute.nature !== 'illisible' && relatif in EXCEPTIONS) {
 			exceptionsServies.add(relatif);
 			continue;
 		}
-
-		if (appel && assainisseurs.has(appel[1])) {
-			erreurs.push(
-				`${relatif}:${ligne} — ${appel[1]}(…) porte le nom d'un assainisseur mais n'est PAS ` +
-					"importé de `#lib/sanitize` : c'est une fonction locale, et rien ne dit ce qu'elle fait.",
-			);
-		} else {
-			const apercu = expr.length > 60 ? expr.slice(0, 57) + '…' : expr;
-			erreurs.push(
-				`${relatif}:${ligne} — {@html ${apercu}} n'appelle aucun assainisseur ` +
-					`(attendu : ${[...assainisseurs].join(', ')}).`,
-			);
-		}
+		erreurs.push(`${relatif}:${faute.ligne} — ${faute.texte}`);
 	}
 }
 

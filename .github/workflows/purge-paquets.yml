@@ -57,11 +57,7 @@ jobs:
           SUPPRIMER: ${{ (github.event_name == 'schedule' || inputs.supprimer) && 'oui' || 'non' }}
         run: bash scripts/ci/purge-paquets.sh
 
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
+        uses: ./.github/actions/alerte-echec

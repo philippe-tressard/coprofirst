@@ -50,22 +50,24 @@ from __future__ import annotations
 import base64
 import logging
 import os
+from dataclasses import dataclass
 from app.utils import horloge
 
+from fastapi.concurrency import run_in_threadpool
 from sqlmodel import Session, col, select
 
 from app.models.core import Utilisateur
 from app.models.documents import Document
 from app.models.prestataires import ContratEntretien, Prestataire
-from app.utils.llm import ErreurLLM, PieceJointe, config_llm, demander
+from app.utils.llm import ConfigLLM, ErreurLLM, PieceJointe, config_llm, demander
+from app.utils.synthese_provenance import entete_provenance
 from app.utils.stockage import stockage
 from app.utils.equipements import libelle_equipement
 from app.utils.llm_usages import USAGE_SYNTHESE_CONTRAT
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.perimetres import parse_json_perimetres, perimetre_label_liste
 from app.utils.synthese_format import CONSIGNE, CONSIGNE_CITATIONS, GABARIT
-from app.utils.synthese_contrat_provenance import Matiere, entete_provenance
-from app.utils.langue import LANGUE_PAR_DEFAUT
-from app.utils.visibility import document_visible
+from app.utils.visibility import document_visible, lu_par_le_conseil
 
 logger = logging.getLogger("hostachy.synthese")
 
@@ -217,6 +219,30 @@ def ce_que_la_base_sait(session: Session, contrat: ContratEntretien) -> str:
     return "\n".join(f"- {k} : {v}" for k, v in lignes if v)
 
 
+@dataclass(frozen=True)
+class Matiere:
+    """Ce qu'on envoie au modèle, et l'inventaire de ce qui a servi.
+
+    🔴 L'inventaire n'est pas décoratif : l'encart de provenance doit nommer ce
+    qui a été LU, et surtout ce qui ne l'a pas été. Le 11/09/2026, les deux PDF
+    d'un contrat de porte de parking étaient des numérisations sans couche de
+    texte : la synthèse rendait « non précisé » sur quatre sections et rien ne
+    disait pourquoi — cela ressemblait à un mauvais modèle.
+    """
+
+    message: str
+    #: Les fichiers joints tels quels, faute de texte extractible.
+    fichiers: tuple[PieceJointe, ...]
+    #: Titres des documents dont le texte a été extrait.
+    lus_en_texte: tuple[str, ...]
+    #: Titres des documents joints en fichier.
+    joints: tuple[str, ...]
+    #: Titres des documents qu'on n'a su ni lire ni joindre, avec le motif.
+    ecartes: tuple[tuple[str, str], ...]
+    #: Un document lu, joint ou nommé que le conseil ne lit pas (`lu_par_le_conseil`).
+    s_appuie_sur_reserve: bool = False
+
+
 def piece_jointe(doc: Document, budget_b64: int) -> PieceJointe | str:
     """Le document tel quel, prêt à être lu par le modèle — ou le MOTIF de l'écart.
 
@@ -357,6 +383,7 @@ def construire_matiere(
         lus_en_texte=tuple(en_texte),
         joints=tuple(en_fichier),
         ecartes=tuple(ecartes),
+        s_appuie_sur_reserve=any(not lu_par_le_conseil(d, session) for d, *_ in sorts),
     )
 
 
@@ -370,20 +397,28 @@ def construire_message(
     ).message
 
 
+def _reglage_et_matiere(
+    session: Session, contrat: ContratEntretien, lecteur: Utilisateur
+) -> tuple[ConfigLLM, Matiere]:
+    cfg = config_llm(session, USAGE_SYNTHESE_CONTRAT)
+    return cfg, construire_matiere(
+        session, contrat, avec_document=cfg.envoi_document, lecteur=lecteur
+    )
+
+
 async def synthetiser(
     session: Session, contrat: ContratEntretien, *, demandeur: Utilisateur
-) -> str:
+) -> tuple[str, bool]:
     """Propose la synthèse d'un contrat, précédée de sa provenance. N'enregistre RIEN.
+    Rend `(texte, s_appuie_sur_reserve)` : la seconde dit à l'écran d'avertir.
 
     🔴 La consigne n'est PLUS `synthese_format.CONSIGNE` (17/09/2026, #984) :
     c'est le prompt de l'usage, tel que l'administration l'a réglé — `CONSIGNE`
     n'en est que la valeur d'origine, posée en base une fois par la migration
     0194. `demander` la lit lui-même quand on ne lui en passe pas.
     """
-    cfg = config_llm(session, USAGE_SYNTHESE_CONTRAT)
-    matiere = construire_matiere(
-        session, contrat, avec_document=cfg.envoi_document, lecteur=demandeur
-    )
+    #  Le réglage et la matière se lisent dans le pool de fils, jamais sur la boucle (#3500).
+    cfg, matiere = await run_in_threadpool(_reglage_et_matiere, session, contrat, demandeur)
     reponse = await demander(
         session,
         usage=USAGE_SYNTHESE_CONTRAT,
@@ -396,7 +431,7 @@ async def synthetiser(
     entete = entete_provenance(
         cfg, matiere, quand=horloge.maintenant(), documents_joints=reponse.documents_joints
     )
-    return entete + "\n" + reponse.texte.strip()
+    return entete + "\n" + reponse.texte.strip(), matiere.s_appuie_sur_reserve
 
 
 __all__ = [

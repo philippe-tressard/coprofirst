@@ -37,6 +37,7 @@ from app.utils.archivage import (
 from app.routers.reponses_communaute import (
     enregistrer_routes_reponses,
     reponses_de,
+    reponses_des_cibles,
 )
 from app.utils.communaute import exiger_acces
 from app.utils.perimetres import parse_json_perimetres, perimetre_defaut_liste
@@ -46,7 +47,7 @@ from app.utils.assiste_ia import (
     AssisteIAEntree,
     marquer as marquer_assiste_ia,
 )
-from app.utils.recuperer import ou_404
+from app.utils.recuperer import ou_404, precharger
 from app.utils.noms import nom_affiche
 from app.utils.lecture_pastille.modele import Lecture
 from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
@@ -108,10 +109,19 @@ def _can_manage(annonce: PetiteAnnonce, user: Utilisateur) -> bool:
 
 
 def _enrich(
-    annonce: PetiteAnnonce, user: Utilisateur, session: Session, langue: str = LANGUE_PAR_DEFAUT
+    annonce: PetiteAnnonce,
+    user: Utilisateur,
+    session: Session,
+    langue: str = LANGUE_PAR_DEFAUT,
+    *,
+    reponses: list[dict] | None = None,
+    seuil_jours: int | None = None,
 ) -> dict:
+    """Une annonce telle que `user` la lit. Une LISTE passe ses réponses et son seuil
+    d'archivage, lus une fois pour toutes (#3431) ; une annonce seule les lit."""
     auteur = session.get(Utilisateur, annonce.auteur_id)
-    reponses = _reponses_for(annonce.id, session, user, langue)
+    reponses = _reponses_for(annonce.id, session, user, langue) if reponses is None else reponses
+    seuil_jours = seuil_archivage_jours(session) if seuil_jours is None else seuil_jours
     donnees = {
         **annonce.model_dump(),
         #  Le prix en euros se calcule depuis les centimes : l'app iOS 1.0 le lit (#3011).
@@ -144,7 +154,7 @@ def _enrich(
         #  règle, sinon la liste et l'Historique peuvent trancher différemment —
         #  c'est le bug du 17/07/2026 sur les actualités, un élément visible dans
         #  une vue et pas dans l'autre.
-        "archivee": est_archivee(annonce, seuil_archivage_jours(session)),
+        "archivee": est_archivee(annonce, seuil_jours),
         "reponses": reponses,
         "nb_reponses": len(reponses),
         #  Les règles d'affichage de la carte, servies (#2506) : l'app iOS les lit
@@ -160,8 +170,7 @@ def _enrich(
         #  La corbeille : la règle même de la route qui supprime.
         "peut_supprimer": _can_manage(annonce, user),
     }
-    #  Lue, puis remise en dictionnaire pour la projection d'un appareil : le lieu, rendu
-    #  dans la langue du lecteur, y voyage (`AvecPerimetreLibelle`, #3534).
+    #  Remise en dictionnaire, le lieu dans la langue du lecteur (`AvecPerimetreLibelle`, #3534).
     return AnnonceRead.model_validate(donnees).dans_la_langue(langue).model_dump()
 
 
@@ -272,11 +281,10 @@ def list_annonces(
     #  ⚠️ Plus aucun filtre sur l'état : les annonces archivées sont RENDUES,
     #  dans leur propre section repliée. Les exclure ici les rendrait
     #  introuvables — or une annonce vendue le mois dernier est précisément ce
-    #  qu'on vient chercher quand on se demande à quel prix un voisin a vendu.
-    stmt = select(PetiteAnnonce).order_by(
-        PetiteAnnonce.cree_le.desc()  # type: ignore[arg-type]
-    )
-    annonces = session.exec(stmt).all()
+    #  qu'on vient chercher quand on se demande à quel prix un voisin a vendu. Sans borne
+    #  pour la même raison (#3431) : le coût ne croît plus en requêtes avec elles.
+    ordre = PetiteAnnonce.cree_le.desc()  # type: ignore[arg-type]
+    annonces = session.exec(select(PetiteAnnonce).order_by(ordre)).all()
     #  🔒 Le ciblage filtre ICI, dans la réponse — jamais dans le front. Une carte
     #  masquée par le navigateur reste dans la charge utile : ce serait une fuite,
     #  pas un filtre. C'est le MÊME appel que les publications et les sondages
@@ -288,8 +296,17 @@ def list_annonces(
     if categorie:
         annonces = [a for a in annonces if a.categorie == categorie]
     langue = langue_de_la_requete(request)
+    #  Auteurs, réponses et seuil : lus pour toute la liste (#3431).
+    _auteurs = precharger(session, Utilisateur, {a.auteur_id for a in annonces})
+    ids = [a.id for a in annonces]
+    reponses = reponses_des_cibles(RUBRIQUE, ids, session, lecteur=user, langue=langue)
+    seuil = seuil_archivage_jours(session)
+    lues = [
+        _enrich(a, user, session, langue, reponses=reponses[a.id], seuil_jours=seuil)
+        for a in annonces
+    ]
     #  Ce que la portée d'un appareil retient (la TV, #3417) se retire par la porte unique.
-    return projeter_pour_l_appareil(request, [_enrich(a, user, session, langue) for a in annonces])
+    return projeter_pour_l_appareil(request, lues)
 
 
 @router.post("", response_model=AnnonceRead)

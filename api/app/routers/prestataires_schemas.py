@@ -191,6 +191,22 @@ class ContratRead(BaseModel):
     #: L'équipement que le contrat couvre : le sien, sinon (« autre ») la spécialité
     #: du prestataire (`carnet_entretien.type_equipement_resolu`).
     equipement_effectif: str = AUTRE
+    #: Les documents du contrat que le compte LIT — ce que `GET /documents?contrat_id=`
+    #: lui rendrait, par la même sélection et la même porte (`utils/selection_documents`,
+    #: #3483) : la capsule « 📄 N » d'une carte repliée, sans une lecture par contrat.
+    #: `None` hors d'une route : une lecture sans compte ne le calcule pas.
+    nb_documents: Optional[int] = None
 
     class Config:
         from_attributes = True
+
+
+class SyntheseProposee(BaseModel):
+    """La synthèse ✨ d'un contrat, PROPOSÉE : rien n'est enregistré."""
+
+    #: L'encart de provenance, puis le texte du modèle (HTML).
+    synthese: str
+    #: Elle s'appuie sur au moins un document que le conseil ne lit pas, ou le nomme
+    #: (`visibility.lu_par_le_conseil`) : l'écran avertit avant d'enregistrer les notes
+    #: du contrat, que le conseil lit. Toujours faux pour une synthèse demandée par le conseil.
+    s_appuie_sur_reserve: bool = False

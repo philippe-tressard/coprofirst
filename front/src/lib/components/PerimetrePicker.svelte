@@ -3,7 +3,8 @@
 	import Pastille from '#lib/components/Pastille.svelte';
 	import { relire } from '#lib/utils.ts';
 	import { perimetresStore } from '#lib/stores/perimetres.ts';
-	import { perimetreParDefaut, perimetresNiveau1 } from '#lib/perimetres/index.ts';
+	import { perimetreParDefaut } from '#lib/perimetres/index.ts';
+	import { perimetresNiveau1 } from '#lib/perimetres/teinte.ts';
 	import {
 		basculer as basculerSelection,
 		noeudOuvert,

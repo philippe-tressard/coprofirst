@@ -53,7 +53,7 @@ def _est_groupe_racine(n: Noeud) -> bool:
 
     Il ne qualifie pas ses enfants — « Bâtiments › Bât. 4 » n'apprend rien et
     allonge tout. C'est mot pour mot la définition qu'emploie le sélecteur
-    (`front/src/lib/components/PerimetrePicker.svelte`, `estGroupeRacine`), et les
+    (`front/src/lib/perimetres/teinte.ts`, `estRegroupement`), et les
     deux doivent rester d'accord : ce qui fait une pastille de premier niveau à la
     saisie est exactement ce qui ne se préfixe pas à la lecture.
     """

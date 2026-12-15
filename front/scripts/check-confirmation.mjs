@@ -26,6 +26,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 
+import { autotest } from './lib-autotest.mjs';
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -110,6 +111,51 @@ const BOITES_NATIVES = [
 	['alert', "toast('info' | 'error', …) — `#lib/components/Toast.svelte`"],
 ];
 
+/**
+ * Les fautes d'une ligne déjà neutralisée — PURE : `confirm`, `native:<nom>` et
+ * `sans-await`, dans cet ordre.
+ */
+function fautesDeLigne(ligne) {
+	const fautes = [];
+	//  `confirmer(` est le remplacement : il ne doit pas compter.
+	if (/\bconfirm\s*\(/.test(ligne)) fautes.push('confirm');
+	for (const [nom] of BOITES_NATIVES) {
+		if (new RegExp(String.raw`(?<![.\w])${nom}\s*\(`).test(ligne)) fautes.push(`native:${nom}`);
+	}
+	//  `confirmer(` sans `await` — le geste part sans confirmation.
+	if (/\bconfirmer\s*\(/.test(ligne) && APPELS_SANS_AWAIT.test(ligne)) fautes.push('sans-await');
+	return fautes;
+}
+
+if (process.argv.includes('--selftest')) {
+	const { cas, fin } = autotest('lint:confirmation', (source) =>
+		sansCommentaires(source).split('\n').flatMap(fautesDeLigne),
+	);
+	cas('la forme attendue passe', [], "if (!(await confirmer('Supprimer ?'))) return;");
+	cas(
+		'`confirmer()` sans `await` est refusé',
+		['sans-await'],
+		"if (!confirmer('Supprimer ?')) return;",
+	);
+	cas('le `confirm()` natif est refusé', ['confirm'], "if (!confirm('Supprimer ?')) return;");
+	cas(
+		'`prompt()` et `alert()` sont refusés',
+		['native:prompt', 'native:alert'],
+		"const n = prompt('Nom ?');\nalert('Fait');",
+	);
+	cas(
+		'une méthode homonyme n’est pas une boîte native',
+		[],
+		"journal.alert('x'); modale.prompt();",
+	);
+	cas(
+		'un commentaire qui en parle ne compte pas',
+		[],
+		'// avant de confirmer (#498), jamais confirm()',
+	);
+	fin();
+}
+
 const releve = [];
 const natives = [];
 const sansAwait = [];
@@ -133,15 +179,15 @@ for (const chemin of tous) {
 	//  de lignes : les numéros du relevé restent justes.
 	const lignes = sansCommentaires(readFileSync(chemin, 'utf8')).split('\n');
 	lignes.forEach((ligne, i) => {
-		//  `confirmer(` est le remplacement : il ne doit pas compter.
-		if (/\bconfirm\s*\(/.test(ligne)) releve.push(`${rel}:${i + 1}`);
-		for (const [nom, remplacement] of BOITES_NATIVES) {
-			if (new RegExp(String.raw`(?<![.\w])${nom}\s*\(`).test(ligne))
+		for (const faute of fautesDeLigne(ligne)) {
+			if (faute === 'confirm') releve.push(`${rel}:${i + 1}`);
+			else if (faute === 'sans-await') {
+				sansAwait.push(`${rel}:${i + 1} — ${ligne.trim().slice(0, 70)}`);
+			} else {
+				const nom = faute.slice('native:'.length);
+				const remplacement = new Map(BOITES_NATIVES).get(nom);
 				natives.push(`${rel}:${i + 1} — \`${nom}()\` → ${remplacement}`);
-		}
-		//  `confirmer(` sans `await` — le geste part sans confirmation.
-		if (/\bconfirmer\s*\(/.test(ligne) && APPELS_SANS_AWAIT.test(ligne)) {
-			sansAwait.push(`${rel}:${i + 1} — ${ligne.trim().slice(0, 70)}`);
+			}
 		}
 	});
 }

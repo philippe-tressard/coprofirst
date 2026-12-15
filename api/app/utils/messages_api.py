@@ -66,6 +66,9 @@ class Catalogue:
     par_phrase: dict[str, Message]  #: la phrase française (ou le gabarit) → son message
     gabarits: tuple[tuple[re.Pattern[str], Message], ...]
     textes: dict[str, str]  #: un texte du code, en français → son anglais
+    #: les textes à valeurs (`le contenu ne correspond pas à un fichier {extension}…`) :
+    #: un fragment du code qui porte lui-même une donnée (#3523)
+    textes_gabarits: tuple[tuple[re.Pattern[str], str], ...] = ()
 
 
 def lire_catalogue() -> dict:
@@ -115,11 +118,17 @@ def catalogue(section: str = "messages") -> Catalogue:
     gabarits = sorted(
         (m for m in messages if _PARAMETRE.search(m.francais)), key=lambda m: -_litteral(m.francais)
     )
+    textes = dict(brut["textes"])
     return Catalogue(
         messages=messages,
         par_phrase={m.francais: m for m in messages},
         gabarits=tuple((_motif(m.francais), m) for m in gabarits),
-        textes=dict(brut["textes"]),
+        textes=textes,
+        textes_gabarits=tuple(
+            (_motif(fr), en)
+            for fr, en in sorted(textes.items(), key=lambda t: -_litteral(t[0]))
+            if _PARAMETRE.search(fr)
+        ),
     )
 
 
@@ -180,6 +189,40 @@ def formuler_selon_nombre(
     return formuler(pluriel if est_pluriel else singulier, langue, section, **valeurs)
 
 
+def fragment(fr: str, langue: str) -> str | None:
+    """Un fragment du code dans la langue — un texte, un texte à valeurs, ou un refus
+    entier du catalogue placé dans un autre — ; `None` s'il n'est connu sous aucune forme."""
+    connu = catalogue().textes.get(fr)
+    if connu is not None:
+        return connu
+    for motif, anglais in catalogue().textes_gabarits:
+        trouve = motif.fullmatch(fr)
+        if trouve:
+            return _PARAMETRE.sub(lambda m: trouve.groupdict().get(m[1], m[0]), anglais)
+    traduit, code = traduire(fr, langue)
+    return traduit if code is not None else None
+
+
+def valeur_traduite(fr: str, langue: str = LANGUE_PAR_DEFAUT) -> str:
+    """Une valeur `traduits` d'un gabarit dans la langue (point 3 de #3307, #3523).
+
+    Un texte du code (`textes`), un texte à valeurs (`textes` à gabarit), un refus entier
+    (« Visite {i} : {detail}. »), ou une liste de ceux-ci jointe par « , ». Ce qui n'est
+    connu sous aucune de ces formes reste tel qu'écrit, comme toute valeur.
+    """
+    if langue == LANGUE_PAR_DEFAUT:
+        return fr
+    connu = fragment(fr, langue)
+    if connu is not None:
+        return connu
+    morceaux = fr.split(", ")
+    if len(morceaux) > 1:
+        traduits = [fragment(m, langue) for m in morceaux]
+        if all(t is not None for t in traduits):
+            return ", ".join(traduits)
+    return fr
+
+
 def traduire(phrase: str, langue: str, section: str = "messages") -> tuple[str, str | None]:
     """La phrase dans la langue, et son code ; une phrase inconnue passe telle quelle.
 
@@ -195,7 +238,7 @@ def traduire(phrase: str, langue: str, section: str = "messages") -> tuple[str, 
     def valeur(m: re.Match[str]) -> str:
         if m[1] not in valeurs:
             return m[0]
-        return texte(valeurs[m[1]], langue) if m[1] in message.traduits else valeurs[m[1]]
+        return valeur_traduite(valeurs[m[1]], langue) if m[1] in message.traduits else valeurs[m[1]]
 
     rendu = _PARAMETRE.sub(valeur, message.anglais)
     return rendu, message.code

@@ -89,8 +89,8 @@ STATUTS_TICKET_CLOS: tuple[str, ...] = (StatutTicket.résolu.value, StatutTicket
 
 #: Les états où une Étude & travaux sans choix du conseil sort du conseil pour
 #: tous les copropriétaires (standard du 30/09/2026, `visibility/defauts_affaire`) :
-#: à l'AG, où ils la votent, chez le prestataire, et close. Miroir à l'écran :
-#: `STATUTS_ETUDE_OUVERTE` (`#lib/tickets`).
+#: à l'AG, où ils la votent, chez le prestataire, et close. L'écran n'en a pas de
+#: miroir : la lecture qui en découle lui est servie (#2633 ; copie retirée, #3510).
 STATUTS_ETUDE_OUVERTE: frozenset[str] = frozenset(
     {StatutTicket.en_ag.value, StatutTicket.chez_prestataire.value, *STATUTS_TICKET_CLOS}
 )
@@ -380,7 +380,7 @@ class Ticket(SaisiPourMixin, AssisteIAMixin, IntervenantMixin, table=True):
 class MessageTicket(SQLModel, table=True):
     __tablename__ = "message_ticket"
     id: Optional[int] = Field(default=None, primary_key=True)
-    ticket_id: int = Field(foreign_key="ticket.id")
+    ticket_id: int = Field(foreign_key="ticket.id", index=True)
     auteur_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id")  # #1688
     contenu: str
     cree_le: NaiveDatetime = Field(default_factory=horloge.maintenant)
@@ -398,7 +398,7 @@ class MessageTicket(SQLModel, table=True):
 class TicketEvolution(EvolutionMixin, table=True):
     __tablename__ = "ticket_evolution"
     id: Optional[int] = Field(default=None, primary_key=True)
-    ticket_id: int = Field(foreign_key="ticket.id")
+    ticket_id: int = Field(foreign_key="ticket.id", index=True)
     # type : commentaire | etat | reponse
     #  Les sept champs communs — `type`, `contenu`, les deux statuts,
     #  l'auteur, la date et les pièces jointes — viennent d'`EvolutionMixin`.

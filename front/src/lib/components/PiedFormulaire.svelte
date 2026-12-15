@@ -75,7 +75,6 @@
 	//  Sans libellé passé, le pied dit les siens dans la langue de l'interface (#3415) :
 	//  un défaut écrit en français se rendait tel quel à toute l'interface anglaise.
 	export let libelle: string | undefined = undefined;
-	export let libelleEnCours: string | undefined = undefined;
 	export let libelleAnnuler: string | undefined = undefined;
 
 	/**  Le geste est-il DESTRUCTIF ? Le bouton de soumission passe alors en rouge.
@@ -116,7 +115,7 @@
 			class:btn-sm={petit}
 			disabled={enCours || desactive}
 		>
-			{enCours ? (libelleEnCours ?? $t('Enregistrement…')) : (libelle ?? $t('Enregistrer'))}
+			{enCours ? $t('Enregistrement…') : (libelle ?? $t('Enregistrer'))}
 		</button>
 	{:else}
 		<button
@@ -128,7 +127,7 @@
 			disabled={enCours || desactive}
 			on:click={() => dispatch('enregistre')}
 		>
-			{enCours ? (libelleEnCours ?? $t('Enregistrement…')) : (libelle ?? $t('Enregistrer'))}
+			{enCours ? $t('Enregistrement…') : (libelle ?? $t('Enregistrer'))}
 		</button>
 	{/if}
 </div>

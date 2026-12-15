@@ -140,6 +140,9 @@ REFUSEES: dict[str, str] = {
         "/admin/consignes-arrivant/anglais."
     ),
     "reglement_provenance": "La provenance du règlement se modifie par PUT /reglement/provenance.",
+    "reglement_noms_proteges": (
+        "Les noms protégés du règlement se modifient par PUT /reglement/noms-proteges."
+    ),
     "whatsapp_community_url": "Le lien de la communauté WhatsApp se modifie dans l'annuaire du CS.",
     #  Une seule source pour le nom de la résidence (#2056) : la fiche de la copropriété.
     "site_nom": (

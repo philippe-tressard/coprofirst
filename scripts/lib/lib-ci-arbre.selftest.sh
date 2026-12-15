@@ -11,7 +11,9 @@
 
 ci_arbre_selftest() {
   local st=0 vd p r s tab trouve avant sortie
-  t() { [ "$2" = "$3" ] && echo "PASS  $1" || { echo "FAIL  $1  attendu=[$3] obtenu=[$2]"; st=1; }; }
+  # shellcheck source=lib-autotest.sh
+  . "$(dirname "${BASH_SOURCE[0]}")/lib-autotest.sh"
+  t() { autotest_egal "$1" "$3" "$2" || st=1; }   # ses appels : obtenu, attendu (#3468)
   vd=$(mktemp -d)
 
   # ── Descendants : la fermeture par ppid ──────────────────────────────────

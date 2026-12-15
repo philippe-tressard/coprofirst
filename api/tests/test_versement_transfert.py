@@ -20,6 +20,7 @@ from fastapi import HTTPException
 from sqlmodel import select
 
 from app.auth.appartenance import exiger_auteur_du_versement
+from app.erreurs_globales import corps_du_refus
 from app.models.core import StatutTicket, Ticket, TicketEvolution, Utilisateur
 from app.models.courriel import FilCourriel, MessageVerse, VersementCourriel
 from app.utils import versement_transfert as versements
@@ -220,6 +221,13 @@ def test_on_ne_reaffecte_ni_vers_une_affaire_close_ni_vers_soi(lieu):
         with pytest.raises(HTTPException) as e:
             versements.reaffecter(session, v, cible, cs)
         assert e.value.status_code == 422
+    #  Le refus se lit dans la langue de la réponse (#3514) ; en français, tel qu'avant.
+    fr = f"L'affaire #{close.numero} est close : elle ne reçoit plus rien."
+    with pytest.raises(HTTPException) as e:
+        versements.reaffecter(session, v, close, cs)
+    assert corps_du_refus(e.value, "fr")["detail"] == fr
+    en = f"Case #{close.numero} is closed: it no longer receives anything."
+    assert corps_du_refus(e.value, "en")["detail"] == en
 
 
 # ── Détacher ──────────────────────────────────────────────────────────────────

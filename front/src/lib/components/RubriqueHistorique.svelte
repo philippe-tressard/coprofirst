@@ -46,6 +46,7 @@
 	import { createEventDispatcher } from 'svelte';
 	import type { TicketEvolution } from '#lib/api/types.ts';
 	import PiecesJointes from './PiecesJointes.svelte';
+	import ChangementsEvolution from './ChangementsEvolution.svelte';
 	import IconeAction from './IconeAction.svelte';
 	import { safeDescription } from '#lib/sanitize.ts';
 	import { fmtDate, fmtDatetime } from '#lib/date.ts';
@@ -63,8 +64,6 @@
 	export let statutLabels: Record<string, string> = {};
 	/** En-tête de la rubrique. Vide : le fil s'insère dans un bloc déjà nommé. */
 	export let titre = '';
-	/** Texte affiché quand le fil est vide. Vide : la rubrique ne rend rien. */
-	export let vide = '';
 	/** Au-delà de ce nombre d'entrées, le fil se replie sur `apercu`. */
 	export let seuil = 7;
 	export let apercu = 5;
@@ -207,7 +206,7 @@
 		<p class="hist-vide">
 			{$t('Aucune avancée pour l’instant')}{SEPARATEUR.tiret}{$t('le fil n’a que des échanges.')}
 		</p>
-	{:else if vide}<p class="hist-vide">{vide}</p>{/if}
+	{/if}
 {:else}
 	<div class="evol-list">
 		{#each visibles as evol, i (evol.id)}
@@ -236,7 +235,9 @@
 						      ligne en `space-between`, elle se répartissait au milieu. -->
 						<span class="evol-qui">
 							<span class="evol-meta">
-								{fmtDatetime(evol.cree_le)}{evol.auteur_nom ? ` · ${evol.auteur_nom}` : ''}
+								{fmtDatetime(evol.cree_le)}{evol.auteur_nom
+									? `${SEPARATEUR.point}${evol.auteur_nom}`
+									: ''}
 							</span>
 							<MarqueIA assiste={evol.assiste_ia} />
 						</span>
@@ -304,33 +305,8 @@
 						{/if}
 					</div>
 
-					{#if evol.type === 'etat'}
-						<span class="evol-text">
-							{$t('Statut :')}
-							<strong>
-								{statutLabels[evol.ancien_statut ?? '']
-									? $t(statutLabels[evol.ancien_statut ?? ''])
-									: $t('Aucun')}
-							</strong>{SEPARATEUR.fleche}<strong>
-								{$t(statutLabels[evol.nouveau_statut ?? ''] || (evol.nouveau_statut ?? ''))}
-							</strong>
-						</span>
-					{/if}
-
-					<!--  Le périmètre PRÉCISÉ par cette entrée (#497). Il se lit sur la même
-					      ligne que le changement d'état, parce que c'est le même genre de
-					      fait : ce que cette entrée a changé au dossier.
-					      🔹 = périmètre logique, jamais 📍 qui désigne un lieu physique. Et
-					      il est TOUJOURS affiché quand l'entrée en déclare un, même s'il
-					      vaut « résidence » — la règle « pas de badge sur le périmètre par
-					      défaut » vaut pour l'ÉTAT d'un objet, pas pour un CHANGEMENT :
-					      élargir un ticket à toute la résidence est un fait qui se dit. -->
-					{#if evol.perimetre_cible?.length}
-						<span class="evol-text evol-perimetre">
-							{$t('Périmètre précisé :')}
-							<strong>🔹 {evol.perimetre_precise_libelle}</strong>
-						</span>
-					{/if}
+					<!--  Ce que l'entrée a changé au dossier : état, périmètre précisé (#497). -->
+					<ChangementsEvolution {evol} {statutLabels} />
 
 					{#if enEdition === evol.id}
 						<!--  Le formulaire de correction vient de l'écran hôte. -->
@@ -440,16 +416,6 @@
 	.evol-meta {
 		font-size: var(--fs-xs);
 		color: var(--color-text-muted);
-	}
-	.evol-text {
-		color: var(--color-text);
-		line-height: 1.5;
-	}
-	/*  Le périmètre précisé se lit SOUS le changement d'état quand les deux sont
-	    là : deux faits, deux lignes, plutôt qu'une phrase qui les enchaîne. */
-	.evol-perimetre {
-		display: block;
-		margin-top: 0.15rem;
 	}
 	.evol-content {
 		margin-top: 0.2rem;

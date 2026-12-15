@@ -172,6 +172,18 @@ export interface ContratEntretien {
 	frequence_libelle: string;
 	/** L'équipement couvert : le sien, sinon (« autre ») la spécialité du prestataire. */
 	equipement_effectif: string;
+	/** Les documents du contrat que le compte LIT — ce que `documents.list(…, id)` rendrait
+	 *  (#3483) : la capsule « 📄 N » d'une carte repliée, sans une lecture par contrat.
+	 *  `null` hors des routes des contrats. */
+	nb_documents: number | null;
+}
+
+/**  La synthèse ✨ PROPOSÉE d'un contrat — `SyntheseProposee` (`routers/prestataires_schemas.py`). */
+export interface SyntheseProposee {
+	synthese: string;
+	/** Elle s'appuie sur un document que le conseil ne lit pas, ou le nomme : le SERVEUR le dit,
+	 *  l'écran avertit avant d'enregistrer les notes, que le conseil lit. */
+	s_appuie_sur_reserve: boolean;
 }
 
 /**  Un relevé de compteur — `ReleveRead` (`routers/compteurs.py`). */
@@ -258,7 +270,7 @@ export const prestataires = {
 	 *   un membre du conseil syndical. Aucune tâche, aucun automatisme : chaque
 	 *   synthèse est facturée, et chacune doit être voulue. */
 	synthetiserContrat: (id: number) =>
-		api.post<{ synthese: string }>(`/prestataires/contrats/${id}/synthese`, {}),
+		api.post<SyntheseProposee>(`/prestataires/contrats/${id}/synthese`, {}),
 	createContrat: (data: unknown) => api.post<ContratEntretien>('/prestataires/contrats', data),
 	updateContrat: (id: number, data: unknown) =>
 		api.patch<ContratEntretien>(`/prestataires/contrats/${id}`, data),

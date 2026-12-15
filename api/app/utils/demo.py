@@ -41,6 +41,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.utils import gestes_http
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_des_reponses
 
 #: La clé publique de `GET /config` qui dit au front que l'installation est une
 #: démo. Écrite ici, pour que le mot `mode_demo` ne se lise nulle part ailleurs.
@@ -254,9 +255,23 @@ def exiger_hors_demo(canal: str) -> None:
         raise FermeEnDemo(f"{MESSAGE} {canal} : aucun appel ne part de la démo.")
 
 
-def reponse_refus(famille: Famille) -> JSONResponse:
-    """La réponse d'un geste fermé : 403, et ce qu'il faut en comprendre."""
-    return JSONResponse({"detail": f"{MESSAGE} {famille.raison}"}, status_code=403)
+def reponse_refus(famille: Famille, langue: str = LANGUE_PAR_DEFAUT) -> JSONResponse:
+    """La réponse d'un geste fermé : 403, et ce qu'il faut en comprendre — le corps de
+    tout refus (`corps_du_refus`), dans `langue` (#3532)."""
+    from fastapi import HTTPException
+
+    from app.erreurs_globales import corps_du_refus
+
+    refus = HTTPException(403, f"{MESSAGE} {famille.raison}")
+    return JSONResponse(corps_du_refus(refus, langue), status_code=403)
+
+
+def _langue_de_l_appareil(scope) -> str:
+    """La langue des réponses d'après l'appareil (`Accept-Language`) : l'intergiciel passe
+    AVANT l'authentification, la langue du compte n'y est pas encore connue."""
+    entetes = dict(scope.get("headers") or [])
+    entete = entetes.get(b"accept-language", b"").decode("latin-1") or None
+    return langue_des_reponses(None, entete)
 
 
 class GardeDemo:
@@ -269,7 +284,7 @@ class GardeDemo:
         if scope["type"] == "http" and est_demo():
             famille = famille_fermee(scope["method"], scope["path"])
             if famille is not None:
-                await reponse_refus(famille)(scope, receive, send)
+                await reponse_refus(famille, _langue_de_l_appareil(scope))(scope, receive, send)
                 return
         await self.app(scope, receive, send)
 

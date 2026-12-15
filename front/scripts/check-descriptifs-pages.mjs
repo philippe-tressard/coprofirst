@@ -47,6 +47,7 @@ import { neutraliserCommentaires } from './lib-commentaires.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { lecteur, Refus } from './tables-clients.lecture.mjs';
+import { echapperMotif } from './lib-balises.mjs';
 
 const FRONT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -127,7 +128,7 @@ const LECTURES = { sections: titresSections, sources: labelsSources };
 
 /** Le mot-clé figure-t-il dans le texte, en début de mot (pluriel compris) ? PURE. */
 function cite(texte, mot) {
-	const echappe = mot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	const echappe = echapperMotif(mot);
 	return new RegExp(`(?<!\\p{L})${echappe}`, 'iu').test(texte);
 }
 

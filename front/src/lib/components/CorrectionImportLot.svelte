@@ -11,6 +11,7 @@
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import type { LigneImportLot, MonLot, UtilisateurAdmin } from '#lib/api/index.ts';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { TYPES_LIEN } from '#lib/liens-lot.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -35,14 +36,18 @@
 
 <div class="imp-edit-form card correction">
 	<h3 class="titre-correction">
-		{$t('Lier :')}
-		<em>
-			{imp.nom_coproprietaire ?? '—'}{SEPARATEUR.tiret}{$t('Bât. {batiment} n°{numero}', {
-				batiment: imp.batiment_nom ?? imp.batiment_id ?? '',
-				numero: imp.numero,
-			})}
-			({imp.type_raw})
-		</em>
+		<PhraseBalisee
+			phrase={$t('Lier : {lot}')}
+			italique={{
+				lot: `${imp.nom_coproprietaire ?? '—'}${SEPARATEUR.tiret}${$t(
+					'Bât. {batiment} n°{numero}',
+					{
+						batiment: imp.batiment_nom ?? imp.batiment_id ?? '',
+						numero: imp.numero,
+					},
+				)} (${imp.type_raw})`,
+			}}
+		/>
 	</h3>
 	<!-- Lot en base -->
 	<div class="field champ-lot">

@@ -12,6 +12,7 @@ from datetime import date
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 import json
 
 
@@ -54,6 +55,7 @@ from app.routers.prestataires_schemas import (
     PrestataireCreate,
     PrestataireRead,
     PrestataireUpdate,
+    SyntheseProposee,
 )
 from app.utils.carnet_entretien import type_equipement_resolu
 from app.utils.notes_prestataires import etat_de_note, note_moyenne
@@ -153,7 +155,24 @@ def list_contrats(
     return lister_contrats(session, archivees=False, lecteur=user)
 
 
-@router.post("/contrats/{c_id}/synthese", summary="Proposer la synthèse d'un contrat (CS/Admin)")
+def _contrat_a_synthetiser(session: Session, c_id: int, lecteur: Utilisateur) -> ContratEntretien:
+    """Le contrat — ou le refus d'une synthèse qui n'aurait pas de sens."""
+    from app.utils.synthese_disponibilite import synthese_disponible
+
+    contrat = ou_404(session, ContratEntretien, c_id, "Contrat")
+    if not synthese_disponible(session, contrat, lecteur):
+        raise HTTPException(
+            400,
+            "L'assistant n'est pas configuré, ou ce contrat n'a pas de document joint.",
+        )
+    return contrat
+
+
+@router.post(
+    "/contrats/{c_id}/synthese",
+    response_model=SyntheseProposee,
+    summary="Proposer la synthèse d'un contrat (CS/Admin)",
+)
 @limiter.limit(LIMITE_APPEL_FACTURE)
 async def proposer_synthese(
     request: Request,
@@ -173,18 +192,14 @@ async def proposer_synthese(
     modèle l'auteur d'un document réglementaire (décret n° 2001-477).
     """
     from app.utils.synthese_contrat import ErreurLLM, synthetiser
-    from app.utils.synthese_disponibilite import synthese_disponible
 
-    contrat = ou_404(session, ContratEntretien, c_id, "Contrat")
-    if not synthese_disponible(session, contrat, user):
-        raise HTTPException(
-            400,
-            "L'assistant n'est pas configuré, ou ce contrat n'a pas de document joint.",
-        )
+    #  Le contrat et la règle se lisent dans le pool de fils, jamais sur la boucle (#3500).
+    contrat = await run_in_threadpool(_contrat_a_synthetiser, session, c_id, user)
     try:
-        return {"synthese": await synthetiser(session, contrat, demandeur=user)}
+        texte, reserve = await synthetiser(session, contrat, demandeur=user)
     except ErreurLLM as exc:
         raise HTTPException(400, str(exc))
+    return SyntheseProposee(synthese=texte, s_appuie_sur_reserve=reserve)
 
 
 def _appliquer_perimetre(contrat: ContratEntretien, codes: Optional[list[str]]) -> None:

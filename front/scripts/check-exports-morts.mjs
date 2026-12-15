@@ -1,51 +1,39 @@
 #!/usr/bin/env node
 /**
- * Garde-fou : un export de `#lib` que **plus rien ne référence** est refusé
- * (#1577, 02/10/2026).
+ * Garde-fou : un export de `#lib` sans **appelant de production** est refusé (#1577,
+ * 02/10/2026 ; résolu par MODULE depuis #3457, 13/12/2026).
  *
  * ## Pourquoi il existe
  *
  * Dix exports sans aucun appelant ont été trouvés le 02/10/2026 — et un audit
- * précédent (#550) en avait déjà fermé soixante-quatorze. Le défaut revient
- * parce que rien ne le voit : `tsc` ne signale pas un export inutilisé, et
- * ESLint a `no-unused-vars` éteint (« la version TypeScript la remplace »).
- * `lint:client-appele` fait déjà ce travail pour les méthodes du client d'API ;
- * celui-ci fait le même relevé pour tout le reste de `src/lib`.
+ * précédent (#550) en avait déjà fermé soixante-quatorze. Le défaut revient parce que
+ * rien ne le voit : `tsc` ne signale pas un export inutilisé, et ESLint a
+ * `no-unused-vars` éteint. `lint:client-appele` fait ce travail pour les méthodes du
+ * client d'API ; celui-ci fait le même relevé pour tout le reste de `src/lib`.
  *
- * 🔴 Un export mort n'est pas inoffensif : il **affirme** un garde-fou ou un
- * usage qui n'existe plus. `STATUTS_TESTES` disait être lue par `lint:statuts`
- * (elle ne l'était plus), `BALISES_DEPLIABLES` par le contrôle de concordance
- * des balises (qui lit le texte du fichier, pas la constante), `htmlPreview` était
- * enseignée par une skill — et trois autres, dont `apercuAvecRepli`, n'avaient
- * plus d'appelant depuis la disparition de la page qui les employait (#1092).
+ * 🔴 Un export mort n'est pas inoffensif : il **affirme** un garde-fou ou un usage qui
+ * n'existe plus. `STATUTS_TESTES` disait être lue par `lint:statuts` (elle ne l'était
+ * plus), `GESTES` se disait « ce que le garde-fou parcourt » quand le garde-fou lisait
+ * le TEXTE du fichier (#3457).
  *
- * ## Ce que « référencé » veut dire
+ * ## Ce que « appelant » veut dire
  *
- * Le nom apparaît, comme mot entier, ailleurs que sur sa propre déclaration :
+ * La règle vit dans `lib-exports-morts.mjs` (son en-tête) : un fichier de `src/` qui
+ * atteint le module — import direct ou à travers un baril — et nomme l'export, ou le
+ * module lui-même. **Un réexport ne compte pas** — le relevé par NOM d'avant #3457
+ * comptait `batimentsCibles` vivant sur ses deux réexports. **Un contrôle ne compte pas
+ * non plus** : un export que seuls un script, un e2e ou un test de l'API lisent se
+ * déclare ci-dessous, nommément, avec le contrôle qui le lit.
  *
- * - dans `src/` — commentaires **blanchis** (`lib-commentaires`) : un en-tête qui
- *   cite le nom ne le fait pas vivre ;
- * - dans `e2e/`, `scripts/` (hors ce fichier) et `../api/tests/` — **texte brut** :
- *   un contrôle qui lit une constante, ou un test qui cherche `export const X`
- *   dans un source, EST un appelant.
+ * ## Les deux listes
  *
- * Un usage dans son propre fichier compte (un type d'argument, un appel interne) :
- * c'est un export superflu, pas un export mort — autre question, autre ticket.
- *
- * ⚠️ **La résolution est par NOM, pas par module.** Deux symboles homonymes dans
- * deux modules se couvrent l'un l'autre : le contrôle peut manquer un mort, il ne
- * peut pas en accuser un vivant. C'est le bon sens du compromis — un contrôle qui
- * crie sur du légitime finit désarmé (leçon de C16). Les noms réexportés par un
- * barillet (`export { x } from`) comptent aussi comme référencés.
- *
- * ## Exceptions
- *
- * Un symbole gardé exprès sans appelant se déclare dans `EXCEPTIONS`, avec sa
- * raison et la date (`JJ/MM/AAAA`) ; une exception qui cesse de servir (le
- * symbole a un appelant, ou n'existe plus) fait échouer — la liste ne couvre pas
- * ce qui est redevenu vivant. **Il n'y en a aucune** : les onze morts
- * du 02/10/2026 ont été supprimés, pas déclarés (et `STATUTS_TESTES`, qui devait être lue
- * par `lint:statuts`, l'est de nouveau).
+ * - `LUS_PAR_UN_CONTROLE` — un export qu'un contrôle lit À DESSEIN (une borne qu'un e2e
+ *   éprouve, une table qu'un lint parcourt). L'entrée nomme le contrôle ; elle échoue
+ *   si l'export disparaît, gagne un appelant de production, ou si le contrôle ne le cite
+ *   plus.
+ * - `DETTE` — les exports et réexports sans appelant relevés le 13/12/2026 hors du lot #3457, à
+ *   retirer. Elle ne peut que DÉCROÎTRE : `PLAFOND_DETTE` est sa taille, une entrée
+ *   résolue fait échouer tant qu'on ne la retire pas et n'abaisse pas le plafond.
  *
  * ## Cas zéro
  *
@@ -57,51 +45,49 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import {
+	declarationsPerimees,
+	exportsDeclares,
+	exportsSansAppelant,
+	fautesDeLaDette,
+	modulesReexportes,
+	nomsReexportes,
+} from './lib-exports-morts.mjs';
 
-/** Symbole → { depuis, raison }. Vide : voir l'en-tête. */
-const EXCEPTIONS = {};
+/** `module#export` → { controle, raison, depuis }. */
+const LUS_PAR_UN_CONTROLE = {
+	'src/lib/entites/types.ts#SECTIONS_LIBELLE_ABANDONNE': {
+		controle: 'scripts/check-vocabulaire-ecran.mjs',
+		raison: 'les intitulés de section abandonnés, que le lint refuse à l’écran (il lit la table)',
+		depuis: '13/12/2026',
+	},
+	'src/lib/i18n/contexte.ts#contexteDe': {
+		controle: 'scripts/lib-contextes.mjs',
+		raison:
+			'la découpe d’une clé à contexte, écrite à côté de `sansContexte` que le rendu emploie : ' +
+			'lint:catalogue lit le contexte par la même expression, sans la recopier',
+		depuis: '13/12/2026',
+	},
+	'src/lib/fetes.ts#LONGUEUR_MAX_MESSAGE': {
+		controle: 'e2e/message-fete.spec.ts',
+		raison: 'la longueur que le message d’une fête ne dépasse pas, éprouvée par l’e2e',
+		depuis: '13/12/2026',
+	},
+	'src/lib/notations.ts#RENDU_COMMENTAIRE': {
+		controle: 'scripts/tables-clients.registre.mjs',
+		raison: 'règle de lecture publiée aux apps par le registre des tables clientes',
+		depuis: '13/12/2026',
+	},
+};
 
-const DECLARATION =
-	/^export (?:declare )?(?:async )?(?:const|let|function\*?|class|enum|interface|type|abstract class) ([\w$]+)/gm;
-
-/** Les noms exportés par déclaration dans un source TypeScript. PURE. */
-export function exportsDeclares(source) {
-	return [...neutraliserCommentaires(source).matchAll(DECLARATION)].map((m) => m[1]);
-}
-
-/** Le nombre d'occurrences de chaque mot entier d'un texte. PURE. */
-export function compterMots(texte, compteur = new Map()) {
-	for (const [mot] of texte.matchAll(/[\w$]+/g)) compteur.set(mot, (compteur.get(mot) ?? 0) + 1);
-	return compteur;
-}
-
-/**
- * Les exports sans la moindre référence en dehors de leur déclaration. PURE.
- *
- * @param {Record<string, string>} lib      chemin → source des modules de `#lib`
- * @param {Map<string, number>} mots        occurrences de chaque mot du corpus
- *        (les modules de `lib` en font partie : chaque déclaration y compte une fois)
- */
-export function exportsMorts(lib, mots) {
-	const declarations = new Map();
-	for (const [chemin, source] of Object.entries(lib)) {
-		for (const nom of exportsDeclares(source)) {
-			declarations.set(nom, [...(declarations.get(nom) ?? []), chemin]);
-		}
-	}
-	const morts = [];
-	for (const [nom, chemins] of declarations) {
-		if ((mots.get(nom) ?? 0) - chemins.length <= 0) morts.push({ nom, chemins });
-	}
-	return { total: declarations.size, morts };
-}
-
-/** Les exceptions qui ne servent plus : le symbole est vivant, ou a disparu. PURE. */
-export function exceptionsPerimees(exceptions, morts, declares) {
-	const mortsNoms = new Set(morts.map((m) => m.nom));
-	return Object.keys(exceptions).filter((nom) => !mortsNoms.has(nom) || !declares.has(nom));
-}
+/** Relevés le 13/12/2026 (audit, #3457), hors du lot : à retirer, jamais à allonger. */
+const DETTE = {
+	//  #3510 a soldé les neuf autres. Celle-ci va avec `RubriqueHistorique` › `titre`
+	//  (plafond de `lint:props-passees`) : un seul arbitrage pour les deux.
+	'src/lib/archives.ts#TITRE_HISTORIQUE':
+		'le fil n’a plus de titre propre depuis #2017 (rubrique « La suite ») ; #516 garde les deux titres côte à côte',
+};
+const PLAFOND_DETTE = 1;
 
 function fichiers(dossier, extensions, acc = []) {
 	for (const e of readdirSync(dossier)) {
@@ -122,68 +108,142 @@ function selftest() {
 			`${ok ? 'PASS' : 'ÉCHEC'}  ${nom} → ${JSON.stringify(obtenu)} (attendu ${JSON.stringify(attendu)})`,
 		);
 	};
-	/** Un arbre fictif : `lib` = modules de `#lib` ; `autres` = le reste du corpus. */
-	const releve = (lib, autres = []) => {
-		const mots = new Map();
-		for (const s of Object.values(lib)) compterMots(neutraliserCommentaires(s), mots);
-		for (const s of autres) compterMots(s, mots);
-		return exportsMorts(lib, mots).morts.map((m) => m.nom);
-	};
+	/** Un arbre fictif : `lib` = modules de `#lib` ; `ecrans` = le reste de `src/`. */
+	const releve = (lib, ecrans = {}, controles = {}) =>
+		exportsSansAppelant(lib, { ...lib, ...ecrans }, controles).sansAppelant.map(
+			(e) =>
+				`${e.reexport ? 'réexport ' : ''}${e.nom}${e.citePar.length ? ` <${e.citePar.join(',')}>` : ''}`,
+		);
+	const ECRAN = (imp) => ({ 'src/routes/+page.svelte': `<script>${imp}</script>` });
 
-	//  🔴 LE CAS FAUTIF : l'export que personne n'appelle.
-	verifier('export sans appelant : refusé', releve({ 'a.ts': 'export const ETATS = [1];' }), [
-		'ETATS',
-	]);
+	//  🔴 LES CAS FAUTIFS DE #3457.
 	verifier(
-		'appelé par un autre module : accepté',
-		releve({ 'a.ts': 'export const X = 1;', 'b.ts': "import { X } from './a'; X;" }),
-		[],
+		'réexporté par un baril, sans importeur : refusé',
+		releve({
+			'src/lib/arbre.ts': 'export function batimentsCibles() {}',
+			'src/lib/utils.ts': "export { batimentsCibles } from '#lib/arbre.ts';",
+		}),
+		['batimentsCibles', 'réexport batimentsCibles'],
 	);
 	verifier(
-		'appelé par un écran, hors lib : accepté',
-		releve({ 'a.ts': 'export function f() {}' }, [
-			'<script>import { f } from "#lib/a"; f();</script>',
-		]),
-		[],
+		'chemin de réexport que plus personne n’emprunte : refusé, l’original vivant',
+		releve(
+			{
+				'src/lib/p/arbre.ts': 'export const A = 1;\nexport const B = 2;',
+				'src/lib/utils.ts': "export { A, B } from '#lib/p/arbre.ts';",
+			},
+			{
+				'src/routes/a.svelte': "<script>import { A, B } from '#lib/p/arbre.ts';</script>",
+				'src/routes/b.svelte': "<script>import { A } from '#lib/utils.ts';</script>",
+			},
+		),
+		['réexport B'],
+	);
+	verifier(
+		'importé par le seul autotest d’un lint : sans appelant, le lint nommé',
+		releve(
+			{ 'src/lib/t.ts': 'export function premierNiveauDe() {}' },
+			{},
+			{
+				'scripts/check-t.mjs': "import { premierNiveauDe } from '../src/lib/t.ts';",
+			},
+		),
+		['premierNiveauDe <scripts/check-t.mjs>'],
+	);
+	verifier(
+		'homonyme dans un écran qui n’atteint pas le module : refusé',
+		releve(
+			{ 'src/lib/gestes.ts': 'export const GESTES = [];' },
+			{
+				'src/routes/+page.svelte': '<script>const GESTES = 1; GESTES;</script>',
+			},
+		),
+		['GESTES'],
+	);
+	verifier(
+		'cité dans une docstring Python : sans appelant',
+		releve({ 'src/lib/a.ts': 'export const X = 1;' }, {}, { '../api/tests/t.py': '"""X"""' }),
+		['X <../api/tests/t.py>'],
 	);
 	verifier(
 		'cité seulement dans un commentaire : refusé',
-		releve({ 'a.ts': 'export const X = 1;', 'b.ts': '// voir X, la source\nexport const Y = 2;' }),
-		['X', 'Y'],
+		releve(
+			{ 'src/lib/a.ts': 'export const X = 1;' },
+			ECRAN("// X\nimport { Y } from '#lib/a.ts';"),
+		),
+		['X'],
+	);
+	//  ── Les vivants ───────────────────────────────────────────────────────────
+	verifier(
+		'importé par un écran : accepté',
+		releve(
+			{ 'src/lib/a.ts': 'export function f() {}' },
+			ECRAN("import { f } from '#lib/a.ts'; f();"),
+		),
+		[],
 	);
 	verifier(
-		'chaîne X lu par Y, Y lu par un écran : tous deux vivants',
-		releve({ 'a.ts': 'export const X = 1;', 'b.ts': 'export const Y = X;' }, ['Y']),
+		'importé À TRAVERS un baril, de proche en proche : accepté',
+		releve(
+			{
+				'src/lib/p/arbre.ts': 'export const X = 1;',
+				'src/lib/p/index.ts': "export * from './arbre';",
+				'src/lib/api/index.ts': "export type { X } from '#lib/p/index.ts';",
+			},
+			ECRAN("import type { X } from '#lib/api/index.ts';"),
+		),
+		[],
+	);
+	verifier(
+		'homonymes dans deux modules : jugés séparément',
+		releve(
+			{ 'src/lib/a.ts': 'export const N = 1;', 'src/lib/b.ts': 'export const N = 2;' },
+			ECRAN("import { N } from '#lib/a.ts';"),
+		),
+		['N'],
+	);
+	verifier(
+		'import relatif sans extension, entre modules : accepté',
+		releve(
+			{
+				'src/lib/p/a.ts': 'export const X = 1;',
+				'src/lib/p/b.ts': "import { X } from './a'; export const Y = X;",
+			},
+			ECRAN("import { Y } from '#lib/p/b.ts';"),
+		),
+		[],
+	);
+	verifier(
+		'import dynamique : accepté',
+		releve(
+			{ 'src/lib/a.ts': 'export const C = 1;' },
+			ECRAN("const { C } = await import('#lib/a.ts');"),
+		),
 		[],
 	);
 	verifier(
 		'usage dans son propre fichier : export superflu, pas mort',
-		releve({ 'a.ts': 'export function f() {}\nf();' }),
+		releve({ 'src/lib/a.ts': 'export function f() {}\nf();' }),
 		[],
 	);
 	verifier(
 		'un nom plus long ne couvre pas le plus court (mot entier)',
-		releve({ 'a.ts': 'export function fmtDatetime2d() {}' }, ['fmtDatetime2dx fmtDatetime']),
-		['fmtDatetime2d'],
+		releve(
+			{ 'src/lib/a.ts': 'export function fmt2d() {}' },
+			ECRAN("import { fmt2dx } from '#lib/a.ts';"),
+		),
+		['fmt2d'],
 	);
 	verifier(
-		'texte brut des contrôles et des tests : un appelant',
-		releve({ 'a.ts': 'export const STATUTS_TESTES = [];' }, [
-			'const m = /export const STATUTS_TESTES/',
-		]),
-		[],
-	);
-	verifier(
-		'type + valeur de même nom : deux déclarations, aucun appelant',
-		releve({ 'a.ts': 'export type T = 1;\nexport const T = 1;' }),
+		'type + valeur de même nom : un seul export, aucun appelant',
+		releve({ 'src/lib/a.ts': 'export type T = 1;\nexport const T = 1;' }),
 		['T'],
 	);
 	verifier(
-		'formes de déclaration : async, class, enum, interface',
-		releve({
-			'a.ts':
-				'export async function a() {}\nexport class B {}\nexport enum C {}\nexport interface D {}\nexport type E = 1;\nexport let F = 1;',
-		}),
+		'formes de déclaration : async, class, enum, interface, type, let',
+		exportsDeclares(
+			'export async function a() {}\nexport class B {}\nexport enum C {}\nexport interface D {}\nexport type E = 1;\nexport let F = 1;',
+		),
 		['a', 'B', 'C', 'D', 'E', 'F'],
 	);
 	verifier(
@@ -191,16 +251,52 @@ function selftest() {
 		exportsDeclares('export default function () {}'),
 		[],
 	);
-	verifier('cas zéro : aucun module', releve({}), []);
 	verifier(
-		'exception qui ne sert plus : relevée',
-		exceptionsPerimees({ X: { raison: 'r' } }, [], new Set(['X'])),
-		['X'],
+		'un baril multi-ligne est lu comme réexport',
+		modulesReexportes("export {\n\ta,\n\ttype B,\n} from '#lib/p/index.ts';"),
+		['#lib/p/index.ts'],
 	);
 	verifier(
-		'exception qui sert : conservée',
-		exceptionsPerimees({ X: { raison: 'r' } }, [{ nom: 'X', chemins: ['a.ts'] }], new Set(['X'])),
+		'noms réexportés : `type`, `as`, et `export *` qui ne nomme rien',
+		nomsReexportes("export { a, type B, c as d } from './x';\nexport * from './y';"),
+		['a', 'B', 'd'],
+	);
+	verifier('cas zéro : aucun module', releve({}), []);
+	//  ── Les déclarations ──────────────────────────────────────────────────────
+	const sans = [{ chemin: 'a.ts', nom: 'X', citePar: ['scripts/c.mjs'] }];
+	const decl = (controle) => ({ 'a.ts#X': { controle } });
+	verifier(
+		'déclaration qui sert : conservée',
+		declarationsPerimees(decl('scripts/c.mjs'), sans, new Set(['a.ts#X'])),
 		[],
+	);
+	verifier(
+		'le contrôle nommé ne le cite plus : relevée',
+		declarationsPerimees(decl('scripts/d.mjs'), sans, new Set(['a.ts#X'])),
+		['a.ts#X : scripts/d.mjs ne le cite plus'],
+	);
+	verifier(
+		'il a gagné un appelant de production : relevée',
+		declarationsPerimees(decl('scripts/c.mjs'), [], new Set(['a.ts#X'])),
+		['a.ts#X : il a un appelant de production'],
+	);
+	verifier(
+		'l’export a disparu : relevée',
+		declarationsPerimees(decl('scripts/c.mjs'), [], new Set()),
+		['a.ts#X : l’export n’existe plus'],
+	);
+	//  ── La dette : elle ne peut que décroître ────────────────────────────────────
+	const reste = [{ chemin: 'a.ts', nom: 'X', citePar: [] }];
+	verifier('dette tenue, plafond égal : rien', fautesDeLaDette({ 'a.ts#X': 'r' }, 1, reste), []);
+	verifier(
+		'entrée de dette résolue : refusée',
+		fautesDeLaDette({ 'a.ts#X': 'r', 'a.ts#Y': 'r' }, 2, reste),
+		['DETTE a.ts#Y : résolue (retiré ou appelé) — retirer l’entrée, abaisser PLAFOND_DETTE'],
+	);
+	verifier(
+		'plafond au-dessus de la liste : refusé',
+		fautesDeLaDette({ 'a.ts#X': 'r' }, 2, reste).length,
+		1,
 	);
 	console.log(ko ? `== ${ko} ÉCHEC(S) ==` : '== TOUS OK ==');
 	return ko ? 1 : 0;
@@ -211,32 +307,20 @@ if (process.argv.includes('--selftest')) process.exit(selftest());
 const MOI = fileURLToPath(import.meta.url);
 const i = process.argv.indexOf('--racine');
 const FRONT = resolve(i > 0 ? process.argv[i + 1] : fileURLToPath(new URL('..', import.meta.url)));
+const rel = (f) => relative(FRONT, f).split(sep).join('/');
+const lire = (liste) => Object.fromEntries(liste.map((f) => [rel(f), readFileSync(f, 'utf8')]));
 
-const modulesLib = fichiers(join(FRONT, 'src', 'lib'), ['.ts']);
-const lib = Object.fromEntries(
-	modulesLib.map((f) => [relative(FRONT, f).split(sep).join('/'), readFileSync(f, 'utf8')]),
+const lib = lire(fichiers(join(FRONT, 'src', 'lib'), ['.ts']));
+const production = lire(fichiers(join(FRONT, 'src'), ['.ts', '.svelte', '.js']));
+const controles = lire(
+	[
+		...fichiers(join(FRONT, 'e2e'), ['.ts']),
+		...fichiers(join(FRONT, 'scripts'), ['.mjs']),
+		...fichiers(join(FRONT, '..', 'api', 'tests'), ['.py']),
+	].filter((f) => resolve(f) !== MOI && !f.endsWith('lib-exports-morts.mjs')),
 );
-
-const mots = new Map();
-let lus = 0;
-//  `src/` : commentaires blanchis. Tout le reste : texte brut.
-for (const f of fichiers(join(FRONT, 'src'), ['.ts', '.svelte', '.js'])) {
-	compterMots(neutraliserCommentaires(readFileSync(f, 'utf8')), mots);
-	lus++;
-}
-for (const [dossier, ext] of [
-	[join(FRONT, 'e2e'), ['.ts']],
-	[join(FRONT, 'scripts'), ['.mjs']],
-	[join(FRONT, '..', 'api', 'tests'), ['.py']],
-]) {
-	for (const f of fichiers(dossier, ext)) {
-		if (resolve(f) === MOI) continue;
-		compterMots(readFileSync(f, 'utf8'), mots);
-		lus++;
-	}
-}
-
-const { total, morts } = exportsMorts(lib, mots);
+const lus = Object.keys(production).length + Object.keys(controles).length;
+const { total, sansAppelant } = exportsSansAppelant(lib, production, controles);
 
 //  🔴 CAS ZÉRO — un relevé qui ne lit rien rend « aucun mort ».
 if (total < 300 || lus < 400) {
@@ -246,32 +330,39 @@ if (total < 300 || lus < 400) {
 	process.exit(2);
 }
 
-const declares = new Set(exportsDeclares(Object.values(lib).join('\n')));
-const mortsHorsExceptions = morts.filter((m) => !(m.nom in EXCEPTIONS));
-const perimees = exceptionsPerimees(EXCEPTIONS, morts, declares);
-let echec = false;
+const existants = new Set(
+	Object.entries(lib).flatMap(([c, s]) => exportsDeclares(s).map((n) => `${c}#${n}`)),
+);
+const fautes = declarationsPerimees(LUS_PAR_UN_CONTROLE, sansAppelant, existants);
+fautes.push(...fautesDeLaDette(DETTE, PLAFOND_DETTE, sansAppelant));
+const refuses = sansAppelant.filter(
+	(e) => !(`${e.chemin}#${e.nom}` in LUS_PAR_UN_CONTROLE) && !(`${e.chemin}#${e.nom}` in DETTE),
+);
 
-if (perimees.length) {
-	echec = true;
+if (fautes.length)
 	console.error(
-		'\n✗ lint:client-appele (exports morts) — ces exceptions ne servent plus :\n\n  ' +
-			perimees.join('\n  ') +
-			'\n\n  Le symbole a un appelant, ou n’existe plus : retirer l’entrée de EXCEPTIONS.\n',
+		'\n✗ lint:client-appele (exports morts) — déclarations à reprendre :\n\n  ' +
+			fautes.join('\n  ') +
+			'\n',
 	);
-}
-if (mortsHorsExceptions.length) {
-	echec = true;
+if (refuses.length)
 	console.error(
-		`\n✗ lint:client-appele (exports morts) — ${mortsHorsExceptions.length} export(s) de #lib que plus rien ne référence (#1577) :\n\n  ` +
-			mortsHorsExceptions.map((m) => `${m.nom}  (${m.chemins.join(', ')})`).join('\n  ') +
-			'\n\n  Supprimer l’export — et sa déclaration si elle devient morte. Un export mort\n' +
-			'  AFFIRME un usage ou un garde-fou qui n’existe plus. Gardé exprès : le déclarer\n' +
-			'  dans EXCEPTIONS (scripts/check-exports-morts.mjs) avec sa raison et sa date.\n',
+		`\n✗ lint:client-appele (exports morts) — ${refuses.length} export(s) de #lib sans appelant de production (#1577, #3457) :\n\n  ` +
+			refuses
+				.map(
+					(e) =>
+						`${e.chemin}#${e.nom}${e.citePar.length ? `  — lu par ${e.citePar.join(', ')}` : ''}`,
+				)
+				.join('\n  ') +
+			'\n\n  Un réexport n’est pas un usage, un contrôle n’est pas un appelant de production.\n' +
+			'  Supprimer l’export (et son autotest), ou le réexport que plus personne n’emprunte —\n' +
+			'  repointer ses importeurs vers le module d’origine ; s’il n’est lu que par un contrôle\n' +
+			'  À DESSEIN, le déclarer dans LUS_PAR_UN_CONTROLE (scripts/check-exports-morts.mjs), contrôle nommé.\n',
 	);
-}
-if (echec) process.exit(1);
+if (fautes.length || refuses.length) process.exit(1);
 
 console.log(
-	`✓ Exports de #lib : ${total} déclaré(s), tous référencés ailleurs que sur leur déclaration ` +
-		`(${lus} fichiers lus, ${Object.keys(EXCEPTIONS).length} exception(s)).`,
+	`✓ Exports de #lib : ${total} déclaré(s), chacun appelé en production — ` +
+		`${Object.keys(LUS_PAR_UN_CONTROLE).length} lu(s) par un contrôle, déclaré(s) ; ` +
+		`dette ${Object.keys(DETTE).length}/${PLAFOND_DETTE} (${lus} fichiers lus).`,
 );
