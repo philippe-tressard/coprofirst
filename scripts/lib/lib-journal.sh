@@ -11,9 +11,13 @@
 #  nœuds, chaque fois invisible à un tri par date.
 #
 #  `log` date CHAQUE ligne au moment où elle est écrite. Elle existait déjà,
-#  à l'identique, dans neuf scripts et modules : ce module en devient la
-#  source, et les copies restantes s'y rangent au fil de l'eau — pas en bloc
-#  dans un lot qui ne touche pas ces scripts (rang 1, `standards/02` §6).
+#  à l'identique, dans neuf scripts et modules : ce module en est la source.
+#  Les sept copies restantes et la date figée de `MaJ-Hostachy.sh` y sont
+#  rangées depuis le 14/12/2026 (#3465). Un script qui marque ses lignes
+#  (`[noyau]`) pose `JOURNAL_PREFIXE` avant de sourcer ce module : il ne
+#  réécrit pas `log`. 🔒 `api/tests/test_journal_source_unique.py` refuse une
+#  nouvelle définition de `log()` sous `scripts/`, hors des exceptions qu'il
+#  déclare.
 #  Les modules qui gardent un repli (`lib-alert`, `lib-notification`,
 #  `lib-rapport`) le testent par `declare -f log` : ils prennent celle-ci.
 #
@@ -33,7 +37,7 @@
 #  SOURCÉ (mode 100644). Autotest : bash scripts/lib/lib-journal.sh --selftest
 # =============================================================================
 
-log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
+log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] ${JOURNAL_PREFIXE:+$JOURNAL_PREFIXE }$*"; }
 
 # ── Une sortie PRÉVUE : sa ligne datée, puis le code ─────────────────────────
 #  Appelée au niveau du script, jamais dans un `$(…)` : `exit` n'y quitterait
@@ -134,6 +138,10 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     t "format [AAAA-MM-JJ HH:MM:SS] message" OUI \
       "$(grep -qE '^\[[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\] Déployé: abc1234$' <<<"$(log "Déployé: abc1234")" && echo OUI || echo NON)"
     t "log date chaque ligne à l'écriture" OUI "$(horodatage_a_l_ecriture log)"
+    t "préfixe d'un script (JOURNAL_PREFIXE), après la date" OUI \
+      "$(grep -qE '^\[[0-9-]{10} [0-9:]{8}\] \[noyau\] redémarrage$' <<<"$(JOURNAL_PREFIXE='[noyau]' log "redémarrage")" && echo OUI || echo NON)"
+    t "sans préfixe : aucune espace de trop" OUI \
+      "$(grep -qE '^\[[0-9-]{10} [0-9:]{8}\] x$' <<<"$(JOURNAL_PREFIXE='' log x)" && echo OUI || echo NON)"
     #  La faute de #1587, reconstituée : la date calculée UNE fois, au démarrage.
     D_FIGEE="[$(date '+%Y-%m-%d %H:%M:%S')]"
     log_fige() { echo "$D_FIGEE $*"; }
