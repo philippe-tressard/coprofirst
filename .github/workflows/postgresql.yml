@@ -80,6 +80,10 @@ jobs:
         working-directory: api
         run: pip install -r requirements-dev.txt
 
+      #  Comme les jobs de `ci.yml` qui mesurent les clones (#3581).
+      - name: jscpd épinglé (mesure des clones)
+        uses: ./.github/actions/jscpd-epingle
+
       - name: Rejouer la suite sur PostgreSQL
         working-directory: api
         env:

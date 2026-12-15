@@ -46,7 +46,7 @@ tiennent. La version de l'outil est épinglée : le compte dépend d'elle.
 Usage : python scripts/ci/clones_python.py   (chaque dossier de PLAFONDS)
     0 = chaque compte égale son plafond
     1 = plus de clones que le plafond (en ajouter un), ou moins (baisser le plafond)
-    2 = INCONNU (npx absent, jscpd injoignable, rapport illisible)
+    2 = INCONNU (ni jscpd épinglé ni npx, jscpd injoignable, rapport illisible)
 """
 
 from __future__ import annotations
@@ -130,19 +130,54 @@ def verdict(
     return 0, f"OK : `{cible}`, {compte} clones, égal au plafond."
 
 
+def commande_jscpd(jscpd: str | None = None) -> list[str] | None:
+    """Ce qui lance jscpd : le binaire `jscpd` du PATH s'il est à la version épinglée —
+    installé une fois par job (`.github/actions/jscpd-epingle`, #3581) —, sinon
+    `npx --yes jscpd@X.Y.Z`, qui le télécharge à chaque mesure ; `None` sans l'un ni l'autre.
+
+    Un hoquet du registre npm rendait la mesure INCONNUE et arrêtait la PR `dev → main`.
+    """
+    jscpd = jscpd or jscpd_epingle()
+    if jscpd is None:
+        return None
+    local = shutil.which("jscpd")
+    if local:
+        try:
+            lu = subprocess.run(
+                [local, "--version"], check=False, capture_output=True, text=True, timeout=60
+            )
+            if lu.stdout.split()[-1:] == [jscpd.split("@", 1)[1]]:
+                return [local]
+        except (OSError, subprocess.SubprocessError):
+            pass
+    npx = shutil.which("npx")
+    return [npx, "--yes", jscpd] if npx else None
+
+
+def _pourquoi(erreur: Exception) -> str:
+    """La raison d'une mesure INCONNUE, en une ligne : `None` ne disait pas pourquoi (#3581)."""
+    if isinstance(erreur, subprocess.TimeoutExpired):
+        return f"délai de {erreur.timeout:.0f} s dépassé"
+    if isinstance(erreur, subprocess.CalledProcessError):
+        flux = (erreur.stderr or b"").decode("utf-8", "replace").strip().splitlines()
+        return f"code {erreur.returncode} : {flux[-1] if flux else 'sans message'}"
+    return f"{type(erreur).__name__} : {erreur}"
+
+
 def mesurer(
     cible: str = "api/app", dans: pathlib.Path = RACINE, format: str | None = None
 ) -> int | None:
     """Lance jscpd sur `cible`, lu depuis `dans`, et rend le nombre de clones, ou `None`.
 
-    Le langage est `format`, sinon celui que `LANGAGES` déclare pour `cible`.
+    Le langage est `format`, sinon celui que `LANGAGES` déclare pour `cible`. Un `None`
+    venu de l'outil dit sa raison sur la sortie d'erreur.
     """
-    npx, jscpd, lu_en = shutil.which("npx"), jscpd_epingle(), format or langage(cible)
-    if npx is None or jscpd is None or lu_en is None:
+    lance, lu_en = commande_jscpd(), format or langage(cible)
+    if lance is None or lu_en is None:
         return None
     with tempfile.TemporaryDirectory() as sortie:
         commande = [
-            npx, "--yes", jscpd, cible, "--min-tokens", "50",
+            *lance, cible, "--min-tokens", "50",
             "--format", lu_en,
             "--reporters", "json", "--output", sortie, "--silent",
         ]  # fmt: skip
@@ -150,7 +185,8 @@ def mesurer(
             subprocess.run(commande, cwd=dans, check=True, capture_output=True, timeout=600)
             rapport = json.loads((pathlib.Path(sortie) / "jscpd-report.json").read_text("utf-8"))
             return int(rapport["statistics"]["total"]["clones"])
-        except (OSError, subprocess.SubprocessError, KeyError, ValueError):
+        except (OSError, subprocess.SubprocessError, KeyError, ValueError) as erreur:
+            print(f"jscpd sur `{cible}` : {_pourquoi(erreur)}", file=sys.stderr)
             return None
 
 
