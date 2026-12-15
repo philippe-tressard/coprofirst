@@ -67,12 +67,15 @@ Ce que le point 16 ci-dessus ne dit pas, et qui sert quand un rejeu ou un job d�
 
 ### La CI GitHub
 - Un check requis **annulé** par GitHub bloque une PR sans un mot : `bash scripts/ci/relancer-annules.sh <n° de PR>`.
-- **Un rouge de `main` ou d'un passage planifié ouvre un ticket** (#2988, `scripts/ci/signaler_echec_ci.py`) ; fermé à la main, sur le vert revenu.
+- **Un rouge de `main` ou d'un passage planifié ouvre un ticket** (#2988, `scripts/ci/signaler_echec_ci.py`), par le dernier pas de chaque job, l'action composite `.github/actions/alerte-echec` (#3471) ; fermé à la main, sur le vert revenu. Une étape de CI ne se recopie pas : `scripts/ci/etapes_recopiees.py` tient les copies sous un plafond décroissant.
 - **Un arbre déjà jugé vert ne se rejoue pas** (#2632) : le job `arbre` saute un job requis
   quand une exécution précédente le prouve (même workflow, même dépôt, job `success` joué,
   arbre recalculé égal à `HEAD^{tree}`, base d'alors ancêtre de la tête). L'artefact
   `arbre-vert-<job>-<arbre>` n'est qu'un index ; dans le doute, le job joue. Un job requis neuf
   passe par lui. 🔒 `test_ci_arbre_deja_vert.py`, règles : `scripts/ci/arbre_deja_vert.py`.
+  C'est le push de `main` qui saute (l'arbre que la PR `dev → main` vient de juger) ; la PR
+  `dev → main` ne saute rien, le commit de version change l'arbre (#3464). Chaque semaine,
+  `scripts/ci/sauts_arbre.py` (`plafonds-jobs.yml`) refuse zéro saut sur cinq pushs de `main`.
 - **CodeQL juge dès la PR vers `dev`** (#2571) : `codeql-avant-dev.yml` ne bloque que les
   alertes NEUVES face à `main` (`scripts/ci/codeql_nouvelles_alertes.py`) ; pas un check
   requis. 🔒 `test_codeql_avant_dev.py`.
@@ -83,7 +86,8 @@ Ce que le point 16 ci-dessus ne dit pas, et qui sert quand un rejeu ou un job d�
 - **La CI se rejoue à l'identique** (#1584) : tout `pip install` s'épingle
   (`test_ci_installations_epinglees.py`), chaque `uses:` par SHA avec sa version en commentaire
   (`test_ci_actions_epinglees.py`). Un workflow se mesure comme du code (500 lignes) ; `ci.yml`
-  seul est admis au-dessus (`EXCEPTIONS_PLAFOND` de `scripts-ci-modularite.sh`, #1547). Le
+  seul est admis au-dessus, à un plafond chiffré qui ne se relève jamais (`PLAFONDS_DECLARES`
+  de `scripts-ci-modularite.sh`, #1547, #3470). Le
   `timeout-minutes` d'un job tient sa durée mesurée : `plafonds-jobs.yml` le confronte chaque
   semaine au p95 (`scripts/ci/plafonds_jobs.py`, #2576). L'image de Caddy porte une mineure
   explicite (`FROM caddy:2.11`, `test_image_caddy_epinglee.py`) ; Python et Node flottent.
