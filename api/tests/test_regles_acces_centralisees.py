@@ -59,12 +59,13 @@ _MOTIF = re.compile(r"auteur_id\s*[!=]=\s*(user|current_user)\.id")
 
 #: Ce qui n'est PAS une décision d'accès, déclaré avec sa raison.
 #:
-#: 🔴 Ces deux-là décident s'il faut **notifier** l'auteur, pas s'il a le droit
-#: de lire. Les convertir aurait changé qui reçoit un e-mail, sans rapport avec
-#: la sécurité — et aurait masqué la distinction dans le contrôle lui-même.
+#: 🔴 Celle-ci décide s'il faut **notifier** l'auteur, pas s'il a le droit de
+#: lire. La convertir aurait changé qui reçoit un e-mail, sans rapport avec la
+#: sécurité — et aurait masqué la distinction dans le contrôle lui-même.
+#: `tickets/messages.py` en est sorti le 15/12/2026 (#3594) : qui un message
+#: prévient se décide dans `utils/participants_affaire`, sans cette comparaison.
 EXCEPTIONS = {
     "tickets/evolutions.py": "décide d'une NOTIFICATION à l'auteur, pas d'un droit",
-    "tickets/messages.py": "décide d'une NOTIFICATION à l'auteur, pas d'un droit",
 }
 
 

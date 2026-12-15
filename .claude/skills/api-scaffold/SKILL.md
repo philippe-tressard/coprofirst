@@ -406,6 +406,7 @@ Chacun porte, en tête de fichier, le pourquoi et la règle arbitrée :
 | dire si une affaire est close (`close`, servie aux deux clients) | `utils/etat_affaire` |
 | lire ou refuser un équipement (la liste vit en base) | `utils/equipements` |
 | fermer un geste en mode démo (`MODE_DEMO`) | `utils/demo` |
+| dire **qui une réponse dans la discussion d'une affaire prévient** (l'auteur, ceux qui y ont écrit, le conseil si un résident écrit) | `utils/participants_affaire` — lu à l'envoi : qui ne lit plus l'affaire ou a masqué celui qui écrit n'en reçoit rien |
 | prévenir quelqu'un **dans l'application** (la cloche) | `utils/cloche` (`sonner`, `sonner_systeme`) — la porte unique, qui obéit au profil ; jamais une ligne écrite dans la table à la main |
 | savoir **ce qu'est** une affaire (actualité, affaire suivie, catégorie réservée, statut de départ) | `utils/nature_affaire` — dérivé, jamais saisi ; `utils/categories_ticket.libelle_categorie` pour le libellé français d'une catégorie |
 | marquer un texte « Rédigé avec l'assistant IA » | `utils/assiste_ia` (`marquer`) ; les usages de l'assistant (modèle, prompt, plafond) se déclarent dans `utils/llm_usages` |
