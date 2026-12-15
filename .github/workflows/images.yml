@@ -73,14 +73,10 @@ jobs:
         id: tag
         run: bash scripts/ci/tag-version.sh "${{ steps.lire.outputs.version }}"
 
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
+        uses: ./.github/actions/alerte-echec
 
   construire:
     name: Construire ${{ matrix.service.nom }} (${{ matrix.plateforme }})
@@ -151,14 +147,10 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
+        uses: ./.github/actions/alerte-echec
 
   publier:
     name: Publier ${{ matrix.service }}
@@ -224,16 +216,14 @@ jobs:
         if: failure()
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          sparse-checkout: scripts/ci/signaler_echec_ci.py
+          sparse-checkout: |
+            scripts/ci/signaler_echec_ci.py
+            .github/actions/alerte-echec
           sparse-checkout-cone-mode: false
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
+        uses: ./.github/actions/alerte-echec
 
   verifier-front:
     name: Le pied de page de l'image affiche sa version
@@ -270,14 +260,10 @@ jobs:
   #  référence propose aux installations (canal Urgence ou version choisie) : sans
   #  archive, la mise à jour nocturne d'une réplique n'aurait rien à télécharger.
 
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
+        uses: ./.github/actions/alerte-echec
   publier-version:
     name: Publier la version (release et archive)
     needs: [version, verifier-front]
@@ -307,11 +293,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/ci/publier-version.sh
 
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
+        uses: ./.github/actions/alerte-echec

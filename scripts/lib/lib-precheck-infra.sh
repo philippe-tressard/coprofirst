@@ -61,7 +61,7 @@ precheck_points_infra() {
   #  Vécu le 11/08/2026 — deux MEP autorisées pendant que check-reliability était
   #  mort sur l'actif (#306). L'horodatage est celui de l'en-tête de chaque
   #  exécution, le même repère que C15 utilise pour surveiller le peer.
-  CR_MAX_AGE_MIN=40   # 2 ticks de 15 min manqués, aligné sur C15
+  #  CR_MAX_AGE_MIN : `lib-horodatage.sh`, la déclaration que C15 lit aussi (#3469).
   AGE_CR=$(age_min_releve "$(sur "$ACTIF" "d=\$(grep -oE 'check-reliability \([0-9-]{10} [0-9:]{8}\)' /var/log/hostachy-reliability.log 2>/dev/null | tail -1 | tr -d '()' | cut -d' ' -f2-);             [ -n \"\$d\" ] && echo \"\$(date -d \"\$d\" +%s) \$(date +%s)\"")")
   if [ -n "${AGE_FAIL:-}" ]; then
     DETAIL13="dernier échec il y a ${AGE_FAIL} min, alerte ${AGE_ALERTE:-jamais envoyée}"
