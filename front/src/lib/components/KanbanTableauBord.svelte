@@ -39,6 +39,7 @@
 		kanbanColVisible,
 		MAX_CARTES_ACCUEIL,
 		MOT_COLONNE_VIDE,
+		plusRecenteDabord,
 		type KanbanCtx,
 	} from '#lib/kanban.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
@@ -88,11 +89,7 @@
 		//  calendrier, et les deux ont divergé (signalé à l'écran, 02/09/2026).
 		let items: Ticket[] = dashKanbanEvs.filter((t) => t.colonne_kanban === col.id);
 		if (col.id === 'termine') {
-			items = [...items].sort(
-				(a, b) =>
-					new Date(b.mis_a_jour_le ?? b.cree_le).getTime() -
-					new Date(a.mis_a_jour_le ?? a.cree_le).getTime(),
-			);
+			items = [...items].sort(plusRecenteDabord);
 		}
 		return { ...col, total: items.length, items: items.slice(0, MAX_CARTES_ACCUEIL) };
 	});

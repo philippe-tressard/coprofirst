@@ -16,7 +16,7 @@
 	import { toast } from '#lib/components/Toast.svelte';
 	import { lotsAdmin, type CleDeChargesReglee } from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
-	import { fmtNombre } from '#lib/utils.ts';
+	import { fmtNombre, remplacerParId } from '#lib/utils.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	let cles: CleDeChargesReglee[] = [];
@@ -38,7 +38,7 @@
 		enCours = cle.id;
 		try {
 			const reglee = await lotsAdmin.reglerCle(cle.id, champs);
-			cles = cles.map((c) => (c.id === reglee.id ? reglee : c));
+			cles = remplacerParId(cles, reglee);
 			toast('success', $t('« {cle} » enregistrée', { cle: reglee.libelle }));
 		} catch (e) {
 			toast('error', messageErreur(e));

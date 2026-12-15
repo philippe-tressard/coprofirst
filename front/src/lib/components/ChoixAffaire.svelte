@@ -134,10 +134,10 @@
 	</div>
 	{#if propositions.length > 0}
 		{#if !terme}<p class="aide">{$t('Les plus récentes encore ouvertes :')}</p>{/if}
-		<ul class="propositions" aria-label={$t('Affaires proposées')}>
+		<ul class="propositions liste-bordee" aria-label={$t('Affaires proposées')}>
 			{#each propositions as a (a.id)}
 				<li>
-					<button type="button" class="proposition" on:click={() => choisir(a)}>
+					<button type="button" class="proposition ligne-cliquable" on:click={() => choisir(a)}>
 						<span class="numero">{a.numero}</span>
 						<span class="titre">{a.titre}</span>
 					</button>
@@ -160,33 +160,14 @@
 
 <style>
 	.propositions {
-		list-style: none;
 		margin: 0.25rem 0 0;
-		padding: 0;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
-		overflow: hidden;
-	}
-	.propositions li + li {
-		border-top: 1px solid var(--color-border);
 	}
 	/*  Une ligne entière cliquable, à hauteur de pouce (`standards/11` §10). */
 	.proposition {
 		display: flex;
 		gap: 0.5rem;
 		align-items: baseline;
-		width: 100%;
-		min-height: 44px;
-		padding: 0.5rem 0.75rem;
-		border: none;
-		background: var(--color-surface);
-		text-align: left;
-		cursor: pointer;
 		font: inherit;
-	}
-	.proposition:focus-visible {
-		outline: 2px solid var(--color-primary);
-		outline-offset: -2px;
 	}
 	@media (hover: hover) and (pointer: fine) {
 		.proposition:hover .titre {

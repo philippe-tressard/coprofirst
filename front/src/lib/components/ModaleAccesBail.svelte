@@ -26,6 +26,7 @@
 	import { confirmer } from '#lib/confirmation.ts';
 	import { createEventDispatcher, onMount } from 'svelte';
 	import { bailleur as bailApi, type AccesBail } from '#lib/api/index.ts';
+	import { basculerDans } from '#lib/utils.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
@@ -99,20 +100,36 @@
 	}
 
 	function toggleFiltreLot(lotId: number) {
-		if (filtreLotsAcces.has(lotId)) filtreLotsAcces.delete(lotId);
-		else filtreLotsAcces.add(lotId);
-		filtreLotsAcces = new Set(filtreLotsAcces);
+		filtreLotsAcces = basculerDans(filtreLotsAcces, lotId);
+	}
+
+	/**
+	 * Les identifiants retenus dans `sel` dont l'accès de `type` est chez le locataire
+	 * (`chez`) ou ne l'est pas. Tout passe en argument : appelée dans un `$:`, elle doit
+	 * être recalculée quand la liste ou la sélection change (#3462).
+	 */
+	function retenus(
+		sel: Set<number>,
+		type: AccesBail['type'],
+		chez: boolean,
+		liste: AccesBail[],
+	): number[] {
+		return [...sel].filter((id) => {
+			const a = liste.find((x) => x.type === type && x.id === id);
+			return !!a && !!a.chez_locataire === chez;
+		});
+	}
+
+	/** La réponse du serveur reportée dans la liste : chaque accès rendu remplace le sien. */
+	function reporter(updated: AccesBail[]) {
+		accesListe = accesListe.map(
+			(a) => updated.find((x) => x.id === a.id && x.type === a.type) ?? a,
+		);
 	}
 
 	async function transfererAcces() {
-		const tVigik = [...selectionVigik].filter((id) => {
-			const a = accesListe.find((x) => x.type === 'vigik' && x.id === id);
-			return a && !a.chez_locataire;
-		});
-		const tTc = [...selectionTc].filter((id) => {
-			const a = accesListe.find((x) => x.type === 'telecommande' && x.id === id);
-			return a && !a.chez_locataire;
-		});
+		const tVigik = retenus(selectionVigik, 'vigik', false, accesListe);
+		const tTc = retenus(selectionTc, 'telecommande', false, accesListe);
 		if (tVigik.length === 0 && tTc.length === 0) {
 			toast('error', $t('Sélectionnez au moins un accès à transférer'));
 			return;
@@ -122,10 +139,7 @@
 				vigik_ids: tVigik,
 				tc_ids: tTc,
 			});
-			accesListe = accesListe.map((a) => {
-				const u = updated.find((x: AccesBail) => x.id === a.id && x.type === a.type);
-				return u ?? a;
-			});
+			reporter(updated);
 			selectionVigik = new Set();
 			selectionTc = new Set();
 			toast('success', $t('Accès transférés au locataire'));
@@ -135,14 +149,8 @@
 	}
 
 	async function recupererSelection() {
-		const rVigik = [...selectionVigik].filter((id) => {
-			const a = accesListe.find((x) => x.type === 'vigik' && x.id === id);
-			return a?.chez_locataire;
-		});
-		const rTc = [...selectionTc].filter((id) => {
-			const a = accesListe.find((x) => x.type === 'telecommande' && x.id === id);
-			return a?.chez_locataire;
-		});
+		const rVigik = retenus(selectionVigik, 'vigik', true, accesListe);
+		const rTc = retenus(selectionTc, 'telecommande', true, accesListe);
 		if (rVigik.length === 0 && rTc.length === 0) {
 			toast('error', $t('Sélectionnez au moins un accès à récupérer'));
 			return;
@@ -152,10 +160,7 @@
 				vigik_ids: rVigik,
 				tc_ids: rTc,
 			});
-			accesListe = accesListe.map((a) => {
-				const u = updated.find((x: AccesBail) => x.id === a.id && x.type === a.type);
-				return u ?? a;
-			});
+			reporter(updated);
 			for (const id of rVigik) selectionVigik.delete(id);
 			for (const id of rTc) selectionTc.delete(id);
 			selectionVigik = new Set(selectionVigik);
@@ -171,10 +176,7 @@
 			return;
 		try {
 			const updated = await bailApi.recupererAcces(bailId);
-			accesListe = accesListe.map((a) => {
-				const u = updated.find((x: AccesBail) => x.id === a.id && x.type === a.type);
-				return u ?? a;
-			});
+			reporter(updated);
 			selectionVigik = new Set();
 			selectionTc = new Set();
 			toast('success', $t('Accès récupérés'));
@@ -184,15 +186,8 @@
 	}
 
 	function toggleAcces(type: 'vigik' | 'telecommande', id: number) {
-		if (type === 'vigik') {
-			if (selectionVigik.has(id)) selectionVigik.delete(id);
-			else selectionVigik.add(id);
-			selectionVigik = new Set(selectionVigik);
-		} else {
-			if (selectionTc.has(id)) selectionTc.delete(id);
-			else selectionTc.add(id);
-			selectionTc = new Set(selectionTc);
-		}
+		if (type === 'vigik') selectionVigik = basculerDans(selectionVigik, id);
+		else selectionTc = basculerDans(selectionTc, id);
 	}
 
 	$: lotsSourcesAcces = (() => {
@@ -208,21 +203,11 @@
 	);
 
 	$: nTransfert =
-		[...selectionVigik].filter((id) => {
-			const a = accesListe.find((x) => x.type === 'vigik' && x.id === id);
-			return a && !a.chez_locataire;
-		}).length +
-		[...selectionTc].filter((id) => {
-			const a = accesListe.find((x) => x.type === 'telecommande' && x.id === id);
-			return a && !a.chez_locataire;
-		}).length;
+		retenus(selectionVigik, 'vigik', false, accesListe).length +
+		retenus(selectionTc, 'telecommande', false, accesListe).length;
 	$: nRecuperation =
-		[...selectionVigik].filter(
-			(id) => accesListe.find((x) => x.type === 'vigik' && x.id === id)?.chez_locataire,
-		).length +
-		[...selectionTc].filter(
-			(id) => accesListe.find((x) => x.type === 'telecommande' && x.id === id)?.chez_locataire,
-		).length;
+		retenus(selectionVigik, 'vigik', true, accesListe).length +
+		retenus(selectionTc, 'telecommande', true, accesListe).length;
 </script>
 
 <!-- ── Modal : gestion des accès (Vigik / TC) ───────────────────────── -->

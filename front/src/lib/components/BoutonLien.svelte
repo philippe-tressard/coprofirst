@@ -54,7 +54,7 @@
 	import { cibleDuLien } from '#lib/partage.ts';
 	import { portail } from '#lib/portail.ts';
 	import { adresseAbsolue, copierTexte } from '#lib/presse-papiers.ts';
-	import { retournee, sousLIcone, type PositionBulle } from '#lib/bulle-ancree.ts';
+	import { clicHors, retournee, sousLIcone, type PositionBulle } from '#lib/bulle-ancree.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	/**  L'ancre de l'élément, sans le `#` — `annonce-42`. C'est l'`id` que la carte
@@ -107,8 +107,7 @@
 	    la bulle se fermait avant que le champ ne se voie. Le chemin est fixé au
 	    départ de l'événement. 🔒 `e2e/partage-courriel-champ.spec.ts`. */
 	function clicDehors(e: MouseEvent) {
-		const chemin = e.composedPath();
-		if (bulle && !chemin.includes(zone) && !chemin.includes(bouton)) fermer();
+		if (bulle && clicHors(e, zone, bouton)) fermer();
 	}
 
 	/** « Lien copié » — et, pour ce qui se transmet, la proposition de l'envoyer. */

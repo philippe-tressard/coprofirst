@@ -29,6 +29,7 @@
   accès, qui s'ouvrent aussi depuis la vue bailleur.
 -->
 <script lang="ts">
+	import { remplacerParId } from '#lib/utils.ts';
 	import FormulaireBail from '#lib/components/FormulaireBail.svelte';
 	import InventaireBail from '#lib/components/InventaireBail.svelte';
 	import { fmtDateShort } from '#lib/date.ts';
@@ -121,7 +122,7 @@
 			const updated = await bailApi.terminerBail(cible.id, {
 				date_sortie_reelle: dateSortie || null,
 			});
-			baux = baux.map((b) => (b.id === updated.id ? updated : b));
+			baux = remplacerParId(baux, updated);
 			bailATerminer = null;
 		}, $t('Bail terminé'));
 	}

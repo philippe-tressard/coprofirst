@@ -1,0 +1,117 @@
+/*
+ *  **La sélection des accès d'un bail** (`ModaleAccesBail`, #3462).
+ *
+ *  Le tri des accès retenus (chez le locataire ou non) était écrit quatre fois : dans le
+ *  transfert, dans la récupération et dans les deux compteurs des boutons. Il passe par
+ *  une fonction appelée dans un `$:`, qui doit recevoir la liste et les sélections en
+ *  argument : lues par fermeture, Svelte ne recalculerait plus les compteurs, et ni
+ *  jscpd ni svelte-check ne le verraient. Ce test coche, décoche, transfère, et lit les
+ *  compteurs à chaque pas. Il tient aussi le report de la réponse du serveur dans la
+ *  liste : un Vigik et une télécommande partagent ici le même identifiant.
+ */
+import type { Page } from '@playwright/test';
+import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
+import { nomServi } from './noms-servis';
+
+const BAILLEUR = {
+	...MEMBRE_CS,
+	id: 30,
+	prenom: 'Claire',
+	nom: 'Bailleur',
+	nom_affiche: nomServi({ prenom: 'Claire', nom: 'Bailleur' }),
+	statut: 'copropriétaire_bailleur',
+	role: 'propriétaire',
+	roles: ['propriétaire'],
+};
+
+const LOT = {
+	id: 1,
+	numero: '12',
+	batiment_nom: 'Bât. 2',
+	type: 'appartement',
+	etage: 2,
+	etage_libelle_complet: '2ème étage',
+	libelle_type_complet: 'Appartement',
+};
+
+const BAIL = {
+	id: 7,
+	lot_id: 1,
+	statut: 'actif',
+	locataire_id: 55,
+	locataire_prenom: 'Paul',
+	locataire_nom: 'Durand',
+	locataire_nom_affiche: nomServi({ prenom: 'Paul', nom: 'Durand' }),
+	locataire_email: 'paul@exemple.test',
+	date_entree: '2026-01-01',
+};
+
+function acces(type: 'vigik' | 'telecommande', id: number, code: string, autre: object = {}) {
+	return {
+		id,
+		code,
+		type,
+		lot_id: 1,
+		lot_type: 'appartement',
+		lot_libelle_type: 'Appartement',
+		lot_label: 'Lot 12',
+		statut: 'actif',
+		chez_locataire: false,
+		bail_id: null,
+		eligible_transfert: true,
+		recommande: false,
+		motif_non_eligible: null,
+		cree_le: '2026-01-01T00:00:00',
+		...autre,
+	};
+}
+
+const CHEZ_MOI = acces('vigik', 1, 'V-CHEZ-MOI', { recommande: true });
+const CHEZ_LUI = acces('vigik', 2, 'V-CHEZ-LUI', { chez_locataire: true, bail_id: 7 });
+const TELECOMMANDE = acces('telecommande', 1, 'T-CHEZ-MOI');
+
+async function ouvrir(page: Page) {
+	await simulerApi(page, (chemin) => {
+		if (chemin === '/api/auth/me') return BAILLEUR;
+		if (chemin === '/api/lots/mes-lots') return [LOT];
+		if (chemin === '/api/bailleur/mes-baux') return [BAIL];
+		if (chemin === '/api/bailleur/baux/7/acces') return [CHEZ_MOI, CHEZ_LUI, TELECOMMANDE];
+		//  Le serveur rend la télécommande confiée ; le Vigik de même id ne bouge pas.
+		if (chemin === '/api/bailleur/baux/7/transferer-acces')
+			return [{ ...TELECOMMANDE, chez_locataire: true, bail_id: 7 }];
+	});
+	await page.goto('/mon-lot');
+	await attendreHydratation(page);
+	await page.getByRole('button', { name: /Accès/ }).click();
+}
+
+const ligne = (page: Page, code: string) => page.getByRole('row').filter({ hasText: code });
+const transferer = (page: Page) => page.getByRole('button', { name: /^Transférer \(/ });
+const recuperer = (page: Page) => page.getByRole('button', { name: /Récupérer \(/ });
+
+test('les compteurs suivent chaque case, et le transfert est reporté dans la liste', async ({
+	page,
+}) => {
+	await ouvrir(page);
+	//  Présélection : l'accès recommandé, chez le bailleur.
+	await expect(transferer(page)).toHaveText('Transférer (1)');
+	await expect(recuperer(page)).toHaveCount(0);
+
+	await ligne(page, 'V-CHEZ-LUI').getByRole('checkbox').check();
+	await expect(recuperer(page)).toContainText('Récupérer (1)');
+	await ligne(page, 'T-CHEZ-MOI').getByRole('checkbox').check();
+	await expect(transferer(page)).toHaveText('Transférer (2)');
+	await ligne(page, 'V-CHEZ-MOI').getByRole('checkbox').uncheck();
+	await expect(transferer(page)).toHaveText('Transférer (1)');
+
+	await transferer(page).click();
+	//  La sélection est vidée ; la télécommande est désormais chez le locataire.
+	await expect(transferer(page)).toHaveCount(0);
+	await expect(recuperer(page)).toHaveCount(0);
+	await ligne(page, 'T-CHEZ-MOI').getByRole('checkbox').check();
+	await expect(recuperer(page)).toContainText('Récupérer (1)');
+	await expect(transferer(page)).toHaveCount(0);
+	//  Le Vigik de même identifiant n'a pas été remplacé par la télécommande.
+	await ligne(page, 'V-CHEZ-MOI').getByRole('checkbox').check();
+	await expect(transferer(page)).toHaveText('Transférer (1)');
+});

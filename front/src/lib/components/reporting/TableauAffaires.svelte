@@ -33,7 +33,7 @@
   (`AffaireOuverte.apercu`) ; c'est du TEXTE, jamais un `{@html}`.
 -->
 <script lang="ts">
-	import { fmtNombre } from '#lib/utils.ts';
+	import { basculerDans, fmtNombre } from '#lib/utils.ts';
 	import Badge from '#lib/components/Badge.svelte';
 	import BadgeEtatAffaire from '#lib/components/BadgeEtatAffaire.svelte';
 	import BadgePerimetre from '#lib/components/BadgePerimetre.svelte';
@@ -81,10 +81,7 @@
 	$: colonnes = relance ? 6 : 4;
 
 	function basculer(id: number) {
-		const s = new Set(choisies);
-		if (s.has(id)) s.delete(id);
-		else s.add(id);
-		choisies = s;
+		choisies = basculerDans(choisies, id);
 	}
 </script>
 

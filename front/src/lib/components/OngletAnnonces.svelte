@@ -34,6 +34,7 @@
   commune aux trois rubriques et vit avec elles.
 -->
 <script lang="ts">
+	import { remplacerParId } from '#lib/utils.ts';
 	import ChargementDiffere from '#lib/components/ChargementDiffere.svelte';
 	import ListeAnnonces from '#lib/components/ListeAnnonces.svelte';
 	import ListeEtArchives from '#lib/components/ListeEtArchives.svelte';
@@ -185,7 +186,7 @@
 	function appliquerModification(maj: PetiteAnnonce) {
 		//  Rechargée pour la même raison que le changement d'état : la correction
 		//  peut porter le workflow, donc décider de l'archivage.
-		annonces = annonces.map((a) => (a.id === maj.id ? maj : a));
+		annonces = remplacerParId(annonces, maj);
 		editAnnonce = null;
 	}
 </script>

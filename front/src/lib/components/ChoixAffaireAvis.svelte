@@ -115,11 +115,11 @@
 		{#if aide}<p class="aide">{aide}</p>{/if}
 		{#each groupes as g (g.cle)}
 			<p class="groupe">{g.titre}</p>
-			<ul class="propositions" aria-label={g.titre}>
+			<ul class="propositions liste-bordee" aria-label={g.titre}>
 				{#each g.liste as a (a.id)}
 					{@const trouvee = actif ? trouvees.get(a.id) : undefined}
 					<li>
-						<button type="button" class="proposition" on:click={() => choisir(a)}>
+						<button type="button" class="proposition ligne-cliquable" on:click={() => choisir(a)}>
 							<span class="ligne">
 								<span class="cav-numero">{a.numero}</span>
 								<span class="cav-titre">{a.titre}</span>
@@ -163,34 +163,15 @@
 		color: var(--color-text-muted);
 	}
 	.propositions {
-		list-style: none;
 		margin: 0;
-		padding: 0;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
-		overflow: hidden;
-	}
-	.propositions li + li {
-		border-top: 1px solid var(--color-border);
 	}
 	/*  Une ligne entière cliquable, à hauteur de pouce (`standards/11` §10). */
 	.proposition {
 		display: flex;
 		flex-direction: column;
 		gap: 0.15rem;
-		width: 100%;
-		min-height: 44px;
-		padding: 0.5rem 0.75rem;
-		border: none;
-		background: var(--color-surface);
-		text-align: left;
-		cursor: pointer;
 		font-family: inherit;
 		color: inherit;
-	}
-	.proposition:focus-visible {
-		outline: 2px solid var(--color-primary);
-		outline-offset: -2px;
 	}
 	@media (hover: hover) and (pointer: fine) {
 		.proposition:hover .cav-titre {
