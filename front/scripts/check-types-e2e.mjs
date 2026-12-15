@@ -79,7 +79,7 @@ if (process.argv.includes('--selftest')) {
 //  Le rapport D'ABORD : `lignesDuRapport` passe `svelte-kit sync`, sans lequel la
 //  configuration héritée (`.svelte-kit/tsconfig.json`) manque sur un arbre neuf et
 //  `tsc` ne lirait rien — un INCONNU sans objet.
-const lignes = lignesDuRapport(CONFIG);
+const lignes = lignesDuRapport({ tsconfig: CONFIG });
 
 const liste = spawnSync(`npx tsc -p ${CONFIG} --listFilesOnly`, {
 	encoding: 'utf8',
