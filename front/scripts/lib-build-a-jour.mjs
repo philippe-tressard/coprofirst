@@ -20,6 +20,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lanceDirectement } from './lib-autotest.mjs';
 
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 
@@ -129,6 +130,6 @@ function selftest() {
 	process.exit(ko ? 1 : 0);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes('--selftest')) {
+if (lanceDirectement(import.meta.url) && process.argv.includes('--selftest')) {
 	selftest();
 }

@@ -29,7 +29,34 @@
  *
  * Les contrôles qui ont encore leur copie passent sur ce harnais au fil de l'eau,
  * famille par famille (#3450).
+ *
+ * ## Une bibliothèque ne répond à `--selftest` que lancée elle-même
+ *
+ * Un module importé partage `process.argv` avec son importateur. Une bibliothèque
+ * qui lit `--selftest` sans se demander si c'est ELLE que `node` a lancée joue son
+ * autotest à la place de celui du contrôle, puis sort en 0 : le contrôle passe
+ * pour éprouvé sans avoir joué un cas. Mesuré le 22/09/2026 (`lib-balises`), et de
+ * nouveau le 15/12/2026 (#3452) : `lib-lecture-source` et `lib-analyse-styles`
+ * n'avaient pas la garde, que cinq autres écrivaient chacune à sa façon. Elle
+ * s'écrit ici, `lanceDirectement(import.meta.url)`, et `lint:ci` l'exige.
  */
+import { realpathSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/** Le chemin réel, ou le chemin tel quel s'il n'existe pas (aucun lien à suivre). */
+function reel(chemin) {
+	try {
+		return realpathSync(chemin);
+	} catch {
+		return chemin;
+	}
+}
+
+/** Le module d'URL `url` est-il celui que `node` a lancé ? */
+export function lanceDirectement(url) {
+	return !!process.argv[1] && reel(resolve(process.argv[1])) === reel(fileURLToPath(url));
+}
 
 /** Égalité structurelle : la forme JSON des deux valeurs. */
 export function egaux(a, b) {

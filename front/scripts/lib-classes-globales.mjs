@@ -38,10 +38,10 @@
  * Auto-test : node scripts/lib-classes-globales.mjs --selftest
  */
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { feuillesCssGlobal } from './lib-css-global.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { lanceDirectement } from './lib-autotest.mjs';
 
 /** Les sources où une classe globale peut être employée. */
 export const EXTENSIONS_SOURCES = ['.svelte', '.ts', '.js', '.html'];
@@ -254,6 +254,6 @@ function selftest() {
 	return ko;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes('--selftest')) {
+if (lanceDirectement(import.meta.url) && process.argv.includes('--selftest')) {
 	process.exit(selftest());
 }

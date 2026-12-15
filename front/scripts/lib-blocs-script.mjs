@@ -15,7 +15,7 @@
  * position du code dans le fichier, après la balise ouvrante.
  * Autotest : node scripts/lib-blocs-script.mjs --selftest
  */
-import { autotest } from './lib-autotest.mjs';
+import { autotest, lanceDirectement } from './lib-autotest.mjs';
 
 /** `i` : `<SCRIPT>` ; `\b[^>]*` à la fermeture : `</script >` (CodeQL js/bad-tag-filter). */
 export const BLOC_SCRIPT = /(<script\b[^>]*>)([\s\S]*?)<\/script\b[^>]*>/gi;
@@ -28,11 +28,7 @@ export function blocsScript(source) {
 	}));
 }
 
-if (
-	process.argv[1] &&
-	import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop()) &&
-	process.argv.includes('--selftest')
-) {
+if (lanceDirectement(import.meta.url) && process.argv.includes('--selftest')) {
 	const { cas, fin } = autotest('lib-blocs-script', blocsScript);
 	cas('aucun bloc', [], '<div>rien</div>');
 	cas('un bloc, sa position', [{ code: 'a', debut: 8 }], '<script>a</script>');
