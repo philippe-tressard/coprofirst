@@ -14,7 +14,8 @@
  *
  * ## Ce qu'il vérifie
  *
- * Toute ligne de CODE d'un script de `front/scripts` qui appelle `readdirSync`,
+ * Toute ligne de CODE d'un script de `front/scripts` qui parcourt un dossier
+ * (`readdirSync`, `globSync`, `opendirSync`),
  * hors des bibliothèques `lib-*.mjs`. La porte doit l'appeler (témoin). Les
  * scripts qui le font encore sont nommés un par un dans `PARCOURS_A_MIGRER` :
  * la liste ne fait que baisser, et une entrée qui ne sert plus fait échouer
@@ -38,14 +39,18 @@ const PLANCHER = 150;
 
 const BIBLIOTHEQUE = /(^|\/)lib-[^/]+\.mjs$/;
 
-/** Un appel à `readdirSync`, qualifié ou non (`fs.readdirSync(…)`). */
-const appels = lignesPortant(/\breaddirSync\s*\(/);
+/**
+ * Un parcours de dossier, qualifié ou non (`fs.readdirSync(…)`) : `readdirSync`,
+ * et ses deux équivalents, `globSync` et `opendirSync` — trois contrôles
+ * parcouraient `src` par `globSync` sans que ce garde-fou les voie (revue, #3450).
+ */
+const appels = lignesPortant(/\b(?:readdirSync|globSync|opendirSync)\s*\(/);
 
 /** Les lignes fautives d'un script. Les bibliothèques sont hors champ, sauf la porte (témoin). */
 const fautes = (texte, rel) =>
 	rel && BIBLIOTHEQUE.test(rel) && rel !== PORTE ? [] : appels(texte);
 
-/** Les scripts qui parcourent encore leurs dossiers eux-mêmes (52 le 15/12/2026) — à migrer, ou à justifier. */
+/** Les scripts qui parcourent encore leurs dossiers eux-mêmes (55 le 15/12/2026) — à migrer, ou à justifier. */
 const A_MIGRER = 'parcourt ses dossiers lui-même : à passer sur `fichiersSources` (#3450)';
 const PARCOURS_A_MIGRER = Object.fromEntries(
 	[
@@ -63,6 +68,7 @@ const PARCOURS_A_MIGRER = Object.fromEntries(
 		'check-consignes.mjs',
 		'check-couches.mjs',
 		'check-css-orphelin.mjs',
+		'check-droits-recomposes.mjs',
 		'check-e2e-lectures.mjs',
 		'check-e2e-test.mjs',
 		'check-entete-page.mjs',
@@ -70,6 +76,7 @@ const PARCOURS_A_MIGRER = Object.fromEntries(
 		'check-etats.mjs',
 		'check-exports-morts.mjs',
 		'check-formulaire-dans-section.mjs',
+		'check-gardes-auth.mjs',
 		'check-icones.mjs',
 		'check-imports-declares.mjs',
 		'check-imports-rattrapes.mjs',
@@ -86,6 +93,7 @@ const PARCOURS_A_MIGRER = Object.fromEntries(
 		'check-pages.mjs',
 		'check-perimetres.mjs',
 		'check-pictogrammes.mjs',
+		'check-plafond-liste.mjs',
 		'check-poids-ouverture.mjs',
 		'check-renouvellement-session.mjs',
 		'check-routes-atteignables.mjs',
@@ -107,10 +115,15 @@ const PARCOURS_A_MIGRER = Object.fromEntries(
 //  Le nom de la fonction est composé : écrit en clair, il ferait de ces cas
 //  autant d'appels relevés dans ce fichier même.
 const N = 'readdir' + 'Sync';
+const G = 'glob' + 'Sync';
+const O = 'opendir' + 'Sync';
 const cas = [
 	[`for (const e of ${N}(dir)) {`, 1],
 	[`return fs.${N}(d, { withFileTypes: true });`, 1],
 	[`const l = ${N} (racine);`, 1],
+	//  Les autres façons de parcourir un dossier.
+	[`for (const f of ${G}('**/*.svelte', { cwd: SRC })) {`, 1],
+	[`const d = ${O}(racine);`, 1],
 	//  Cité en commentaire, ou importé sans être appelé : rien.
 	[`//  jamais ${N}(…) : fichiersSources`, 0],
 	[`/* ${N}(dir) */`, 0],
