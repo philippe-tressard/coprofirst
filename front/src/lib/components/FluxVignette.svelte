@@ -34,7 +34,6 @@
 	import { tn } from '#lib/i18n/index.ts';
 
 	export let photos: string[] = [];
-	export let size = 56;
 
 	/** Pièces jointes non-images de l'élément (PDF, documents…). */
 	export let fichiers: string[] = [];
@@ -50,7 +49,7 @@
 </script>
 
 {#if premiere}
-	<div class="flux-vignette" style="--taille:{size}px">
+	<div class="flux-vignette">
 		<!-- alt vide : l'image est décorative ici, le titre de la carte porte déjà
 		     l'information. L'annoncer une seconde fois alourdirait la lecture au
 		     lecteur d'écran sans rien apprendre. La galerie dépliée, elle, est
@@ -59,12 +58,7 @@
 		{#if reste > 0}<span class="flux-vignette-compte">+{reste}</span>{/if}
 	</div>
 {:else if nbFichiers > 0}
-	<div
-		class="flux-vignette flux-vignette-doc"
-		style="--taille:{size}px"
-		role="img"
-		aria-label={libelleFichiers}
-	>
+	<div class="flux-vignette flux-vignette-doc" role="img" aria-label={libelleFichiers}>
 		<span class="flux-vignette-doc-icone" aria-hidden="true">📎</span>
 		{#if nbFichiers > 1}<span class="flux-vignette-compte">{nbFichiers}</span>{/if}
 	</div>
@@ -73,8 +67,9 @@
 <style>
 	.flux-vignette {
 		position: relative;
-		width: var(--taille);
-		height: var(--taille);
+		/*  56 px, la seule taille qu'un écran ait jamais demandée (#3510). */
+		width: 56px;
+		height: 56px;
 		flex-shrink: 0;
 		border-radius: 8px;
 		overflow: hidden;

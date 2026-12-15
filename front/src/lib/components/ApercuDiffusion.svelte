@@ -96,7 +96,7 @@
 				{:else}
 					<p class="apercu-destinataires">
 						<strong>{$t('À :')}</strong>
-						{canal.destinataires.join(' · ')}
+						{canal.destinataires.join(SEPARATEUR.point)}
 					</p>
 				{/if}
 

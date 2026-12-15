@@ -141,7 +141,7 @@ if (process.argv.includes('--selftest')) {
 	cas(
 		'un voile sur photo déclaré sort du compte, une autre valeur du fichier y reste',
 		sansVoilesSurPhoto(
-			'lib/components/Vignette.svelte',
+			'lib/components/BanniereResidence.svelte',
 			['rgba(0, 0, 0, 0.55)', 'rgba(0, 0, 0, 0.9)'],
 			new Set(),
 		),

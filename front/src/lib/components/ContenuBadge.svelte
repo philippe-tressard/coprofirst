@@ -18,14 +18,13 @@
 	/** L'icône APRÈS le libellé — vide : aucune. Nommée `icone`, comme tout
 	    relais vers `<Icon>` : c'est ce que `lint:icones` sait vérifier. */
 	export let icone = '';
-	export let taille = 13;
 </script>
 
 {#if icones.length || icone}
 	<span class="contenu-badge">
-		{#each icones as nom, i (i)}<Icon name={nom} size={taille} />{/each}<span>
+		{#each icones as nom, i (i)}<Icon name={nom} size={13} />{/each}<span>
 			{texte}
-		</span>{#if icone}<Icon name={icone} size={taille - 1} />{/if}
+		</span>{#if icone}<Icon name={icone} size={12} />{/if}
 	</span>
 {:else}{texte}{/if}
 

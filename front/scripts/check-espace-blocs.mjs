@@ -66,17 +66,27 @@
  *    deux espaces sécables — le navigateur coupe souvent APRÈS lui. La détection
  *    vit dans `lib-separateurs-texte.mjs` ; les 198 occurrences du dépôt sont
  *    passées à la constante.
+ *  - **dans une expression** (#3521, 14/12/2026) : `{x ? ` · ${x}` : ''}`,
+ *    `{l.join(' · ')}` — la chaîne s'affiche comme le texte, et se coupe pareil.
+ *    `OngletImportAcces` l'écrivait ainsi, invisible au contrôle ; le relevé en a
+ *    trouvé vingt-trois, passés à la constante.
  *
  *  Ce qu'il laisse : `&nbsp;·&nbsp;` collé des deux côtés (la ligne ne s'y coupe
  *  pas), un séparateur en tête d'un composant (`<Badge>→ …</Badge>` : un
  *  pictogramme dans une étiquette, pas une phrase), et ce qui ne passe jamais à
  *  la ligne ou n'est pas du texte : `<option>`, `<title>`, `<textarea>`, `<pre>`,
- *  les attributs et les chaînes d'une expression.
+ *  les attributs. ⚠️ Limite connue : la CLÉ d'une traduction (`$t('Du {debut} —
+ *  illimité')`) n'est pas jugée — la convertir touche le catalogue anglais ; et un
+ *  `<script>` ou un `.ts` qui compose une chaîne affichée plus loin n'est pas lu.
  *
  *  Lancer : node scripts/check-espace-blocs.mjs [--selftest]
  */
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
-import { EN_LIGNE, separateursDuTexte } from './lib-separateurs-texte.mjs';
+import {
+	EN_LIGNE,
+	separateursDesExpressions,
+	separateursDuTexte,
+} from './lib-separateurs-texte.mjs';
 import { controler } from './lib-source-unique.mjs';
 
 //  Ouverture collée : un caractère non blanc juste avant le bloc, puis un retour
@@ -144,6 +154,8 @@ export function fautes(source) {
 	}
 	//  Le texte courant (#2362, forme 1) : « {a} · {b} », entre deux espaces sécables.
 	for (const { fin } of separateursDuTexte(source)) acc.push(ligne(fin - 1));
+	//  Dans une expression (#3521) : `{x ? ` · ${x}` : ''}`, `{l.join(' · ')}`.
+	for (const { fin, cle } of separateursDesExpressions(source)) if (!cle) acc.push(ligne(fin - 1));
 	return acc;
 }
 
@@ -206,7 +218,18 @@ const cas = [
 	['<svelte:head><title>Admin — {nom}</title></svelte:head>', 0],
 	['<td> — </td>', 0],
 	['<p title="a · b">x</p>', 0],
-	["<p>{x ? 'a · b' : ''}</p>", 0],
+	//  Une chaîne d'une expression s'affiche aussi (#3521) : ce cas attendait 0 avant.
+	["<p>{x ? 'a · b' : ''}</p>", 1],
+	//  #3521 : le séparateur écrit à la main dans une expression, tel qu'OngletImportAcces l'écrivait.
+	["/>{nom\n\t? ` · ${$t('locataire {nom}', { nom: n })}`\n\t: ''}{SEPARATEUR.point}{c}", 1],
+	["<span>{l.join(' · ')}</span>", 1],
+	["{periode ? `${periode} — ` : ''}{vide}", 1],
+	["{#each l as a, i (a.id)}{i ? ' · ' : ''}<a href=\"/\">{a.n}</a>{/each}", 1],
+	//  Les formes justes, et ce que la règle laisse : attribut, clé de traduction, `<option>`.
+	["{nom ? `${SEPARATEUR.point}${nom}` : ''}{l.join(SEPARATEUR.point)}", 0],
+	["<p title={l.join(' · ')}>x</p><X t={l.join(' · ')} />", 0],
+	["<p>{$t('Du {debut} — illimité', { debut: d })}</p>", 0],
+	["<option>{l.join(' · ')}</option>", 0],
 	['<p>Suivant →</p>', 0],
 	['<div>{a} ·\n<div>bloc</div></div>', 0],
 	['{a}{#if b}\n\t<div>bloc</div>{/if}', 0],

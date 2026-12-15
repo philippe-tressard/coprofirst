@@ -82,6 +82,12 @@ export function balisesOuvrantes(source, nom) {
  * identifiant (`$t`, `Nom$`). Tout métacaractère est échappé, la barre oblique inverse
  * comprise : n'échapper que `$` laissait un `\\` du texte s'interpréter (CodeQL
  * js/incomplete-sanitization, #3513). PURE.
+ *
+ * `/` et `:` ne sont PAS échappés, et n'ont pas à l'être (#3516) : dans un motif
+ * construit (`new RegExp(…)`), `/` n'est qu'un caractère — il ne délimite qu'un
+ * littéral `/…/` — et `:` ne signifie quelque chose qu'après `(?`, dont la
+ * parenthèse est échappée. Les échapper serait pire : `\:` est une erreur de
+ * syntaxe sous le drapeau `u`. L'autotest rejoue les deux, avec et sans `u`.
  */
 export const echapperMotif = (texte) => texte.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -179,14 +185,19 @@ if (EXECUTE && process.argv.includes('--selftest')) {
 			ko++;
 		}
 	}
-	//  `echapperMotif` : le texte se retrouve tel quel, barre oblique inverse comprise.
-	for (const texte of ['Nom$', 'a\\b', 'a\\b\\c', 'x.y', '$t(', 'a\\$b']) {
-		const motif = new RegExp(`^${echapperMotif(texte)}$`);
-		if (!motif.test(texte) || (texte.includes('\\') && motif.test(texte.replaceAll('\\', '')))) {
-			console.error(`  ✗ echapperMotif(« ${texte} ») ne rend pas le texte littéral`);
-			ko++;
+	//  `echapperMotif` : le texte se retrouve tel quel, barre oblique inverse comprise
+	//  — et `/`, `:` d'une balise (`lib-cadres`, #3516), sous le drapeau `u` aussi.
+	const litteraux = ['Nom$', 'a\\b', 'a\\b\\c', 'x.y', '$t(', 'a\\$b'];
+	for (const texte of [...litteraux, '</Modale>', '<svelte:fragment', '</svelte:fragment>'])
+		for (const drapeau of ['', 'u']) {
+			const motif = new RegExp(`^${echapperMotif(texte)}$`, drapeau);
+			if (!motif.test(texte) || (texte.includes('\\') && motif.test(texte.replaceAll('\\', '')))) {
+				console.error(
+					`  ✗ echapperMotif(« ${texte} », « ${drapeau} ») ne rend pas le texte littéral`,
+				);
+				ko++;
+			}
 		}
-	}
 	if (ko) {
 		console.error(`\n✗ lib-balises : ${ko} cas en échec.\n`);
 		process.exit(1);

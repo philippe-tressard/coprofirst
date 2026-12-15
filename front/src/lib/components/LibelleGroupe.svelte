@@ -67,11 +67,9 @@
 	 *  🔒 `npm run lint:classe-relayee` refuse la forme à plat.
 	 */
 	export let classe = '';
-	/** Style du conteneur. ⚠️ Une mise en page ponctuelle, jamais une recomposition. */
-	export let style = '';
 </script>
 
 <span class="libelle-groupe" id="{id}-titre">
 	{titre}{#if requis}<EtoileRequis {vide} />{/if}
 </span>
-<div class={classe} role="group" aria-labelledby="{id}-titre" {style}><slot /></div>
+<div class={classe} role="group" aria-labelledby="{id}-titre"><slot /></div>

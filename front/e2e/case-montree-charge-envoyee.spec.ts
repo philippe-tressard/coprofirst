@@ -24,8 +24,7 @@
  *  `standards/11` §15 : ce que l'écran montre est ce qui part.
  */
 import type { Locator, Page } from '@playwright/test';
-import type { Perimetre } from '../src/lib/perimetres';
-import { noeud } from './perimetres-temoins';
+import { enregistrer, ouvrirNouvelleAffaire } from './affaire-neuve';
 import { MEMBRE_CS, attendreHydratation, expect, simulerApi, test } from './aides';
 
 const AFFAIRE = {
@@ -194,24 +193,6 @@ test('« Répondre » : l’adresse externe saisie part dans la charge', async (
 //  Ce sont elles que l'incident du 22/10 a trompées : chacune doit partir dans
 //  le champ qu'elle nomme, et elle seule.
 
-const ARBRE: Perimetre[] = [
-	noeud({
-		id: 1,
-		code: 'résidence',
-		libelle: 'Résidence',
-		portee_globale: true,
-		concerne_tous: true,
-		par_defaut: true,
-	}),
-	noeud({
-		id: 2,
-		code: 'bat:1',
-		libelle: 'Bâtiment 1',
-		ordre: 1,
-		batiment_id: 1,
-	}),
-];
-
 /** Une case de restriction, la nature qui l'offre, et le champ qui la reflète. */
 interface CaseDeRestriction extends CaseDeclaree {
 	/** La catégorie choisie, par sa description dans la grille. */
@@ -241,53 +222,14 @@ async function nouvelleAffaire(
 	nature: RegExp,
 	moi: object = MEMBRE_CS,
 ): Promise<{ formulaire: Locator; envois: unknown[] }> {
-	const envois: unknown[] = [];
-	await simulerApi(page, (chemin) => {
-		if (chemin === '/api/perimetres') return ARBRE;
-		if (chemin === '/api/auth/me') return moi;
-	});
-	await page.route(
-		(url) => url.pathname === '/api/tickets',
-		(route) => {
-			if (route.request().method() !== 'POST') return route.fallback();
-			envois.push(route.request().postDataJSON());
-			return route.fulfill({
-				status: 200,
-				contentType: 'application/json',
-				body: JSON.stringify({ ...AFFAIRE, id: 8 }),
-			});
-		},
-	);
-	await page.goto('/tickets');
-	await attendreHydratation(page);
-	await page.getByRole('button', { name: /Nouvelle affaire/ }).click();
-	await page.getByText(nature).first().click();
-	const formulaire = page.getByRole('group', { name: /^Nouvelle (affaire|actualité)$/ });
+	const ouvert = await ouvrirNouvelleAffaire(page, nature, { moi, creee: { ...AFFAIRE, id: 8 } });
+	const { formulaire } = ouvert;
 	await formulaire.getByRole('textbox', { name: /^Titre/ }).fill('Code de l’ascenseur');
 	await formulaire
 		.getByRole('textbox', { name: /^Description/ })
 		.fill('Nouveau code : à ne pas diffuser.');
 	await formulaire.getByRole('button', { name: 'Bâtiment 1' }).click();
-	return { formulaire, envois };
-}
-
-/**
- *  Enregistrer — et confirmer l'aperçu « Avant d'envoyer » quand il s'ouvre (une
- *  affaire qui diffuse ; une actualité qui ne diffuse rien part sans lui).
- *  Rend la charge postée.
- */
-async function enregistrer(page: Page, formulaire: Locator, envois: unknown[]): Promise<unknown> {
-	await formulaire.getByRole('button', { name: 'Enregistrer' }).click();
-	const confirmer = page
-		.getByRole('dialog', { name: /Avant d'envoyer/ })
-		.getByRole('button', { name: 'Confirmer et envoyer' });
-	await expect
-		.poll(async () => {
-			if (envois.length === 0 && (await confirmer.isVisible())) await confirmer.click();
-			return envois.length;
-		})
-		.toBe(1);
-	return envois[0];
+	return ouvert;
 }
 
 for (const c of CASES_RESTRICTION) {

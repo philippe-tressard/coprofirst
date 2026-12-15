@@ -16,6 +16,7 @@
 import { MOTIF_CLE_PLURIEL, MOTIF_CLE_TRADUCTION, texteVisible } from './lib-vocabulaire.mjs';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
 import { sansContexte } from '../src/lib/i18n/contexte.ts';
+import { echapperMotif } from './lib-balises.mjs';
 
 /** Un catalogue de langue traduite : `src/lib/i18n/<langue>/…` (le français n'en a pas). */
 export const CATALOGUE_TRADUIT = /^lib\/i18n\/(?!fr\/)[a-z]{2}\//;
@@ -105,10 +106,7 @@ export function termesEmployes(cle, glossaire) {
 		const sigle = francais === francais.toUpperCase();
 		//  Le pluriel français (« lots », « bâtiments », « bureaux ») est le même terme — y
 		//  compris d'un terme composé, chaque mot accordé (« copropriétaires occupants »).
-		const corps = francais
-			.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-			.replace(/'/g, "['’]")
-			.replace(/ /g, '[sx]? ');
+		const corps = echapperMotif(francais).replace(/'/g, "['’]").replace(/ /g, '[sx]? ');
 		const motif = new RegExp(
 			`(?<![\\p{L}\\p{N}])${corps}[sx]?(?![\\p{L}\\p{N}])`,
 			sigle ? 'u' : 'iu',
@@ -132,7 +130,7 @@ export function formeEmployee(texte, forme) {
 		.split(' ')
 		.map((mot) => {
 			const base = /[^s]s$/.test(mot) ? mot.slice(0, -1) : mot;
-			return `${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:s|es)?`;
+			return `${echapperMotif(base)}(?:s|es)?`;
 		})
 		.join('\\s+');
 	return new RegExp(corps, 'iu').test(normal(texte));
@@ -141,10 +139,7 @@ export function formeEmployee(texte, forme) {
 /** Une forme anglaise, mots entiers, au pluriel ; un sigle (GM) à la casse près. PURE. */
 function motifAnglais(forme) {
 	const sigle = forme === forme.toUpperCase();
-	const corps = (sigle ? forme : normal(forme))
-		.split(' ')
-		.map((mot) => mot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-		.join('\\s+');
+	const corps = (sigle ? forme : normal(forme)).split(' ').map(echapperMotif).join('\\s+');
 	return new RegExp(
 		`(?<![\\p{L}\\p{N}-])${corps}(?:s|es)?(?![\\p{L}\\p{N}-])`,
 		sigle ? 'gu' : 'giu',
