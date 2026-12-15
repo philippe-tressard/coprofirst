@@ -37,10 +37,11 @@
  *
  *  Lancer : npm run lint:ordre-sections
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { titresDeLaSource, titresParEntite } from './lib-titres-entites.mjs';
 import { attributsEnClair } from './lib-vocabulaire.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = 'src';
 
@@ -412,16 +413,7 @@ if (process.argv.includes('--selftest')) {
 	console.log('✓ Auto-test : ordre lu, désordres repérés, slots ignorés.');
 }
 
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (e.endsWith('.svelte')) acc.push(p);
-	}
-	return acc;
-}
-
-const tous = fichiers(RACINE);
+const tous = fichiersSources(RACINE, ['.svelte']);
 const fautifs = [];
 let sectionsLues = 0;
 const PAR_ENTITE = await titresParEntite(join(RACINE, 'lib', 'entites'), (msg) => {

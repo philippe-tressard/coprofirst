@@ -25,9 +25,10 @@
  *
  *  Lancer : node scripts/check-mouvement.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { sep } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 /** Fichier → [animation, raison] : une durée écrite, et pourquoi. */
 const EXCEPTIONS = {
@@ -128,19 +129,10 @@ if (process.argv.includes('--selftest')) {
 	process.exit(ko);
 }
 
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (e.endsWith('.svelte') || e.endsWith('.css')) acc.push(p);
-	}
-	return acc;
-}
-
 const fautifs = [];
 const servies = new Set();
 let total = 0;
-for (const f of fichiers('src')) {
+for (const f of fichiersSources('src', ['.svelte', '.css'])) {
 	const rel = f
 		.split(sep)
 		.join('/')

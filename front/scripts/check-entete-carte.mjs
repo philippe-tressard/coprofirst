@@ -63,9 +63,10 @@
  *
  *  Lancer : node scripts/check-entete-carte.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { autotest } from './lib-autotest.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = 'src';
 
@@ -88,15 +89,6 @@ const EXCEPTIONS = {
 	'lib/components/ApercuEquipement.svelte':
 		'un APERÇU (#2442) : la carte montre la gouttière d’un équipement en cours de saisie, elle ne se déplie pas — elle n’a pas de corps',
 };
-
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (e.endsWith('.svelte')) acc.push(p);
-	}
-	return acc;
-}
 
 /**  Un chevron rendu par la carte elle-même.
  *
@@ -261,7 +253,7 @@ if (process.argv.includes('--selftest')) {
 	fin();
 }
 
-const tous = fichiers(RACINE);
+const tous = fichiersSources(RACINE, ['.svelte']);
 const fautifs = [];
 const chevrons = [];
 const sansCorps = [];

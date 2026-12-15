@@ -43,8 +43,9 @@
  * ce contrôle laisse passer.
  */
 import { attributsEnClair } from './lib-vocabulaire.mjs';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative } from 'node:path';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
@@ -98,17 +99,7 @@ function porteursDIntitule(fichiers) {
 /** Nombre minimal de sections attendues — cas zéro. */
 const SECTIONS_MINIMALES = 20;
 
-function fichiersSvelte(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...fichiersSvelte(chemin));
-		else if (nom.endsWith('.svelte')) sortie.push(chemin);
-	}
-	return sortie;
-}
-
-const fichiers = fichiersSvelte(RACINE);
+const fichiers = fichiersSources(RACINE, ['.svelte']);
 if (fichiers.length === 0) {
 	console.error("✗ Cas zéro : aucun composant analysé — l'arborescence a changé.");
 	console.error('Ne pas lire ceci comme un succès.');

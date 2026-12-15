@@ -88,9 +88,10 @@
  * l'écran, ce que `FormulaireCreation` fait par sa `cle`. Le contrôle exige donc
  * cette clé, pas la fusion.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join, relative, sep as SEP } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ICI, '..', 'src');
@@ -126,16 +127,7 @@ const MODALES = {
 		'ce n’est PAS la correction d’un objet de liste mais un sous-écran entier (accès Vigik et télécommandes d’un bail, plusieurs listes et plusieurs gestes). À trancher devant l’écran. #889',
 };
 
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (e.endsWith('.svelte')) acc.push(p);
-	}
-	return acc;
-}
-
-const tous = fichiers(SRC);
+const tous = fichiersSources(SRC, ['.svelte']);
 const fautes = [];
 const exceptionsVues = new Set();
 

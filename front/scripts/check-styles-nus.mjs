@@ -111,8 +111,8 @@
  *
  * Usage : npm run lint:styles   (exit 1 si violation)
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative, sep } from 'node:path';
 //  La RÈGLE (ce qui est refusé, et les écarts déjà connus) vit à côté ; ce fichier-ci
 //  porte la DÉTECTION. La première bouge à chaque écran repris, la seconde ne bouge pas.
 import {
@@ -136,6 +136,7 @@ import {
 	selecteursNus,
 } from './lib-analyse-styles.mjs';
 import { cssGlobal } from './lib-css-global.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 //  Le CSS global vit dans PLUSIEURS fragments depuis le découpage d'`app.css`
@@ -167,16 +168,6 @@ function abandonner(message) {
 	//  Un contrôle qui ne peut pas s'exécuter renvoie INCONNU, jamais OK.
 	console.error(`\n✗ lint:styles — ${message}\n`);
 	process.exit(1);
-}
-
-function fichiersSvelte(dossier) {
-	const trouves = [];
-	for (const entree of readdirSync(dossier)) {
-		const chemin = join(dossier, entree);
-		if (statSync(chemin).isDirectory()) trouves.push(...fichiersSvelte(chemin));
-		else if (entree.endsWith('.svelte')) trouves.push(chemin);
-	}
-	return trouves;
 }
 
 // ── Cas zéro : un contrôle qui n'a rien lu ne dit pas « tout va bien » ───────
@@ -261,7 +252,7 @@ const PROPS_STRUCTURE = Object.fromEntries(
 	CLASSES_STRUCTURE.map((c) => [c, [...declarationsDe(REGLES_APP, `.${c}`).keys()]]),
 );
 
-const fichiers = fichiersSvelte(RACINE);
+const fichiers = fichiersSources(RACINE, ['.svelte']);
 if (fichiers.length < 20) {
 	abandonner(
 		`${fichiers.length} fichier(s) .svelte trouvé(s) sous ${RACINE} : le contrôle ne peut\n` +

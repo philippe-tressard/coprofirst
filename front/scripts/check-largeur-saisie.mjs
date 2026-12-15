@@ -51,10 +51,11 @@
  *
  * Test : node front/scripts/check-largeur-saisie.mjs --selftest
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
@@ -97,16 +98,6 @@ function conteneursDeSaisie(source) {
 	return (source.match(/\b(form-grid|form-actions|largeur-saisie)\b/g) ?? []).length;
 }
 
-function fichiers(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...fichiers(chemin));
-		else if (nom.endsWith('.svelte')) sortie.push(chemin);
-	}
-	return sortie;
-}
-
 function selftest() {
 	let ko = 0;
 	const t = (libelle, source, attendu) => {
@@ -145,7 +136,7 @@ function selftest() {
 }
 
 function controler() {
-	const tous = fichiers(RACINE);
+	const tous = fichiersSources(RACINE, ['.svelte']);
 	if (tous.length === 0) {
 		console.error("✗ Cas zéro : aucun fichier analysé — l'arborescence a changé.");
 		return 1;
