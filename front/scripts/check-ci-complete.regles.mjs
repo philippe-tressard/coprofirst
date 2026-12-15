@@ -70,7 +70,6 @@ export const SANS_EPREUVE = [
 	'check-modales.mjs',
 	'check-noms.mjs',
 	'check-notifications.mjs',
-	'check-onglets-reserves.mjs',
 	'check-options-publication.mjs',
 	'check-pages-surcharge.mjs',
 	'check-pages.mjs',
