@@ -283,6 +283,29 @@ verdicts_selftest() {
   fi
   rm -f /tmp/collect-syntaxe.$$
 
+  #  #3469 — `extraire_rapports` et `sudo_sans_borne` partent au pair par
+  #  `declare -f`. Une syntaxe valide ne prouve pas qu'elles y TOURNENT : on les
+  #  exécute dans un shell vide (`env -i`), sans rien d'autre que la chaîne. Une
+  #  fonction qui dépendrait d'une autre, ou d'une variable restée chez
+  #  l'assembleur, rendrait ici du vide.
+  echo "-- les fonctions expédiées au pair tournent seules --"
+  _EXP=$(env -i bash -c "${COLLECT_FONCTIONS:-}"'
+extraire_rapports "x rpi1:2026-12-14T02:00:00Z|200"; echo "|"
+extraire_rapports "x|500"; echo "|"
+sudo_sans_borne "u ALL=(ALL) NOPASSWD: ALL"' 2>&1 | tr -d "\n")
+  if [ "$_EXP" = "ok:rpi1:2026-12-14T02:00:00Z;||ALL" ]; then
+    echo "PASS  extraire_rapports et sudo_sans_borne tournent seules, chez le pair"
+  else
+    echo "FAIL  fonctions expédiées inopérantes seules : « $_EXP »"; st_fail=1
+  fi
+  #  … et la chaîne les APPELLE, au lieu d'en porter une copie.
+  if [ "$(grep -c 'extraire_rapports "\$REP"\|sudo_sans_borne "\$RULES"' "$(dirname "${BASH_SOURCE[0]}")/lib-collecte.sh")" = 2 ] \
+     && ! grep -qF -e '^ALL([,[:space:]]|$)' -e "'\"\$RAPPORTS_MOTIF\"'" "$(dirname "${BASH_SOURCE[0]}")/lib-collecte.sh"; then
+    echo "PASS  la collecte appelle les deux fonctions, sans copie"
+  else
+    echo "FAIL  la collecte porte une copie, ou n'appelle plus les fonctions expédiées"; st_fail=1
+  fi
+
   echo "-- ordre des blocs : tout verdict avant le résumé --"
   #  Les modules vivent dans scripts/lib/, le script contrôlé dans
   #  scripts/exploitation/ (#337). Le chemin traverse donc les deux.
