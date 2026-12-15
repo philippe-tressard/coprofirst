@@ -80,17 +80,17 @@ jobs:
         working-directory: api
         run: pip install -r requirements-dev.txt
 
+      #  Comme les jobs de `ci.yml` qui mesurent les clones (#3581).
+      - name: jscpd épinglé (mesure des clones)
+        uses: ./.github/actions/jscpd-epingle
+
       - name: Rejouer la suite sur PostgreSQL
         working-directory: api
         env:
           TESTS_BASE_URL: postgresql+psycopg://essai:essai@localhost:5432/essai
         run: bash ../scripts/ci/mesure-postgresql.sh
 
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
+        uses: ./.github/actions/alerte-echec

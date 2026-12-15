@@ -34,6 +34,7 @@ import logging
 from dataclasses import dataclass
 from typing import Optional
 
+from fastapi.concurrency import run_in_threadpool
 from sqlmodel import Session
 
 from app.utils.description_format import (
@@ -110,7 +111,7 @@ def preparer(demande: Demande) -> Demande:
 async def retravailler(session: Session, demande: Demande, *, demandeur: int) -> Proposition:
     """Pose la demande au modèle de l'usage et rend sa proposition. N'enregistre RIEN."""
     d = preparer(demande)
-    cfg = config_llm(session, USAGE_DESCRIPTION)
+    cfg = await run_in_threadpool(config_llm, session, USAGE_DESCRIPTION)
     #  Le prompt de l'administrateur D'ABORD, le format du code ENSUITE : le
     #  dernier mot sur la forme reste à ce que `lire_reponse` sait lire.
     consigne = cfg.prompt.rstrip() + "\n\n" + FORMAT_REPONSE

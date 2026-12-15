@@ -82,10 +82,10 @@ sudo_ecarts() {  # $1 = inventaire A, $2 = inventaire B → "a:1,b:2" | ""
 # ⚠️ Un contrôle en WARN dont personne ne peut obtenir le vert finit par se lire
 # comme un décor. Ici il aurait masqué le retour d un vrai `NOPASSWD: ALL`.
 #
-# ⚠️ L expression ci-dessous est RECOPIÉE dans le snippet de `lib-collecte.sh`,
-# qui ne peut sourcer aucun module (il s exécute sur le peer par SSH). Les deux
-# doivent rester identiques — même contrainte que le motif de C18, déjà notée
-# là-bas. C est ce self-test qui éprouve la forme.
+# La collecte (`lib-collecte.sh`), qui s exécute sur le pair par SSH, ne recopie
+# plus cette fonction : elle l y EXPÉDIE par `declare -f` (#3469), et
+# `verdicts_selftest` l exécute seule dans un shell vide. Ce self-test éprouve
+# la forme, une fois pour les deux usages.
 sudo_sans_borne() {  # $1 = lignes NOPASSWD → "ALL" | ""
   local _nopasswd; _nopasswd=$(echo "${1:-}" | sed -n 's/.*NOPASSWD:[[:space:]]*//p')
   grep -qE '^ALL([,[:space:]]|$)' <<<"$_nopasswd" && echo ALL || echo ""

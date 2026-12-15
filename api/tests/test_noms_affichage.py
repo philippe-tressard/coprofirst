@@ -14,7 +14,7 @@ jumeau du front (`nomAffiche`) et sa concordance exécutée sont retirés avec l
 
 from __future__ import annotations
 
-from app.utils.noms import nom_affiche
+from app.utils.noms import nom_affiche, nom_du_fichier_affiche
 
 from tests.aides_noms import CAS
 
@@ -53,3 +53,28 @@ def test_la_regle_INVERSE_existe_toujours_et_reste_distincte():
 
     assert _nom_presentable("DUPONT") == "Dupont"
     assert nom_affiche("Jean", "dupont") == "Jean DUPONT"
+
+
+#  Le fichier des lots du syndic écrit « NOM Prénom » (signalé le 15/12/2026). Noms
+#  inventés, de la forme des cellules réelles.
+CELLULES = [
+    ("DUPONT Anne", "Anne DUPONT"),
+    ("DUPONT Jean ; Elise", "Jean DUPONT ; Elise DUPONT"),
+    ("MERCIER Jean-Christophe & Odile", "Jean-Christophe MERCIER ; Odile MERCIER"),
+    ("LAMBERT Bruno ; ROSSI Inès", "Bruno LAMBERT ; Inès ROSSI"),
+    ("LE ROY Paul", "Paul LE ROY"),
+    ("DE LA VERDIERE Claire", "Claire DE LA VERDIERE"),
+    ("PERRIN Marc ; Renée ; Zoé", "Marc PERRIN ; Renée PERRIN ; Zoé PERRIN"),
+    ("ROBIN c/o FAURE Sylvie", "ROBIN (c/o Sylvie FAURE)"),
+]
+
+
+def test_la_cellule_du_syndic_se_rend_prenom_puis_nom():
+    for cellule, attendu in CELLULES:
+        assert nom_du_fichier_affiche(cellule) == attendu, cellule
+
+
+def test_une_cellule_tout_en_capitales_reste_telle_quelle():
+    """Ni le NOM ni la société ne s'y devinent : c'est la donnée qui se corrige."""
+    for cellule in ("DUPONT JEAN MARCEL", "SCI DES TILLEULS", "S & S IMMO", "MOREL", "", None):
+        assert nom_du_fichier_affiche(cellule) == (cellule or "")
