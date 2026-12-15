@@ -377,7 +377,23 @@ def _est_une_route(fonction) -> bool:
 
 
 def routes_qui_atteignent(cibles: set[str], *, modules=None) -> list[tuple[str, str]]:
-    """(module relatif à `app/`, fonction) des routes DÉCORÉES qui atteignent une cible."""
+    """(module relatif à `app/`, fonction) des routes DÉCORÉES qui atteignent une cible.
+
+    Sur le dépôt lui-même (`modules=None`), le relevé est mémorisé par processus : trois
+    tests le refaisaient pour la même cible, 4 s chacun (#3461). Une liste neuve à chaque
+    appel — l'appelant peut la modifier. Des modules plantés (`modules=`) ne se mémorisent pas.
+    """
+    if modules is None:
+        return list(_routes_du_depot(frozenset(cibles)))
+    return _routes_qui_atteignent(cibles, modules)
+
+
+@functools.lru_cache(maxsize=None)
+def _routes_du_depot(cibles: frozenset[str]) -> tuple[tuple[str, str], ...]:
+    return tuple(_routes_qui_atteignent(set(cibles), None))
+
+
+def _routes_qui_atteignent(cibles: set[str], modules) -> list[tuple[str, str]]:
     index = _index(modules)
     return sorted(
         (module.rel, noeud.name)
