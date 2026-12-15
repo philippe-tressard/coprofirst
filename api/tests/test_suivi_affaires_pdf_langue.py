@@ -168,8 +168,16 @@ def test_l_export_suit_la_langue_du_compte(moteur, monkeypatch):
 
 
 def test_un_nom_de_batiment_n_est_jamais_traduit():
-    """Seuls une catégorie et « Plusieurs bâtiments » se traduisent : un bâtiment que la
-    copropriété aurait nommé comme un texte du catalogue (« Panne ») reste tel quel."""
+    """Au rendu, seuls une catégorie et « Plusieurs bâtiments » se traduisent, reconnus à
+    leur clé : un libellé de bâtiment qui ressemblerait à un texte du catalogue (« Panne »)
+    reste tel quel.
+
+    Le libellé CALCULÉ d'un bâtiment (« Bât. N » → « Block N », #3518) se dit dans la
+    langue en amont (`libelles_batiments`) ; ce que la copropriété a SAISI — son numéro —
+    n'y est jamais traduit : « Block Panne », jamais « Block Fault »."""
+    from types import SimpleNamespace
+
+    from app.utils.batiments import libelle_batiment
     from app.utils.suivi_affaires.pdf_barres import repartition_html
     from app.utils.suivi_affaires.repartition import (
         CLE_PLUSIEURS,
@@ -187,3 +195,8 @@ def test_un_nom_de_batiment_n_est_jamais_traduit():
     assert '<td class="nom">Several blocks</td>' in html
     assert ">Fault</span>" in html  # la catégorie, dans la légende
     assert ">Panne</span>" in html  # le bâtiment, dans la légende
+
+    calcule = libelle_batiment(SimpleNamespace(numero="Panne"), "en")
+    assert calcule == "Block Panne"
+    html = repartition_html("T", [Barre("bat:1", calcule, 1, [])], "en")
+    assert '<td class="nom">Block Panne</td>' in html

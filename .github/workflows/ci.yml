@@ -1765,6 +1765,13 @@ jobs:
         working-directory: front
         run: npm run lint:lecture-balises
 
+      # 🔴 Un texte s'échappe pour une expression régulière par `echapperMotif`
+      # (`lib-balises`), jamais par un `replace(…, '\\$&')` recopié : quatorze copies,
+      # dont une partielle qui avait valu une alerte CodeQL bloquante (#3513, #3516).
+      - name: Les motifs s'échappent par la porte
+        working-directory: front
+        run: npm run lint:echappement-motif
+
       # 🔴 La CONSIGNE qui fabrique la duplication. La règle XSS s'appuie sur une
       # liste de fonctions d'assainissement, écrite six fois — dont cinq copies ne
       # nommaient qu'une fonction sur trois le 19/08/2026 (#482).

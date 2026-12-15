@@ -20,6 +20,7 @@
 	import AnnuaireMembres from '#lib/components/AnnuaireMembres.svelte';
 	import { type MembreBase } from '#lib/components/CarteMembre.svelte';
 	import { t, tn } from '#lib/i18n/index.ts';
+	import { SEPARATEUR } from '#lib/separateurs.ts';
 
 	//  L'identifiant, comme `AnnuaireConseil` : absent pour un membre ajouté à
 	//  l'écran ; présent, il fait mettre à jour le membre EN PLACE. Sans lui, le
@@ -238,7 +239,7 @@
 		{#if m.fonction}<span class="summary-fonction">{m.fonction}</span>{/if}
 		{#if m.email}<span class="summary-loc">{m.email}</span>{/if}
 		{#if m.telephones[0]}
-			<span class="summary-loc">{m.telephones.filter((t) => t.trim()).join(' · ')}</span>
+			<span class="summary-loc">{m.telephones.filter((t) => t.trim()).join(SEPARATEUR.point)}</span>
 		{/if}
 		{#if m.user_id}
 			<span class="summary-lien">&#x1F517; {$t('Inscrit lié')}</span>

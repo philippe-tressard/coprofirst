@@ -6,8 +6,6 @@
 import { lectures, type ApercuLecture, type SaisieLecture } from '#lib/api/index.ts';
 import { apercuServi } from '#lib/apercu-serveur.ts';
 
-export type { LireApercu } from '#lib/apercu-serveur.ts';
-
 /** La forme canonique d'une saisie : deux ordres de codes sont la même saisie. */
 function cle(s: SaisieLecture): string {
 	return JSON.stringify([

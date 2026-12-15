@@ -146,7 +146,7 @@ def _geste(session: Session, faire) -> Classement:
     try:
         bilan, ticket = faire()
     except a_classer.NonClassable as exc:
-        raise HTTPException(409, str(exc).capitalize() + ".") from exc
+        raise HTTPException(409, str(exc)) from exc
     session.commit()
     return Classement(bilan=bilan, ticket_id=ticket.id if ticket else None)
 

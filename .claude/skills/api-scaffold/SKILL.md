@@ -48,7 +48,8 @@ liste courte de chaque porte ; le détail, les pièges et les exceptions sont au
   envoi** (cloche, courriel, PDF personnel) : `langue.langue_des_envois` — un courriel par
   `utils/email/langue_envoi` (sa version anglaise dans `seed/emails/en`, une valeur du
   contexte qui se dit selon la langue par `selon_langue`), une cloche par `cloche.rediger`
-  et la section `notifications` du catalogue, un document par la section `documents` — le
+  et la section `notifications` du catalogue, une phrase composée sur le patrimoine (constats,
+  explication d'un lot) par la section `patrimoine`, un document par la section `documents` — le
   suivi des affaires dans la langue du demandeur, la fiche arrivant dans celle choisie à
   l'impression (`?langue=`, sinon celle du lecteur), le compte rendu CS reste en français
   (🔒 `test_courriels_anglais.py`, `test_cloche_langue.py`,

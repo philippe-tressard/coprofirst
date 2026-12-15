@@ -10,7 +10,7 @@
 	//  toujours (trouvé le 12/08/2026 en vérifiant `/admin/patrimoine`).
 	//
 	//  Il attend désormais de SAVOIR : `authResolue` distingue « pas connecté » de
-	//  « on ne sait pas encore », que `isAuthenticated` confondait. On ne refuse que
+	//  « on ne sait pas encore », que `$currentUser !== null` confond. On ne refuse que
 	//  sur un « non » avéré, jamais sur un « pas encore ».
 	//  L'opérateur qui n'est pas administrateur entre aussi (#2029) : la page ne
 	//  lui ouvre que sa supervision (`#lib/onglets-ouverts`).

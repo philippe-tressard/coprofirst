@@ -45,7 +45,6 @@
     - label    : libellé du bouton d'ajout
     - accept   : filtre du sélecteur de fichiers
     - id       : posé sur l'input, pour qu'un `<label for="…">` le désigne
-    - disabled : désactive l'ajout
     - readonly : affichage seul (ni ajout ni retrait)
     - upload   : (file) => Promise<url> — remplace l'endpoint générique
     - remove   : (url) => Promise<url[] | void> — suppression serveur ; si elle
@@ -92,7 +91,6 @@
 			mixte: $t('Ajouter un fichier'),
 		}[mode];
 	export let id: string | undefined = undefined;
-	export let disabled = false;
 	export let readonly = false;
 	export let upload: ((file: File) => Promise<string>) | null = null;
 	export let remove: ((url: string) => Promise<string[] | void>) | null = null;
@@ -340,17 +338,14 @@
 		      SOUS la rangée : il commente ce qui vient d'être déposé, il ne fait
 		      pas partie du geste. -->
 		<div class="fichiers-geste">
-			<label
-				class="btn btn-sm btn-outline fichiers-ajout"
-				class:disabled={complet || envoi || disabled}
-			>
+			<label class="btn btn-sm btn-outline fichiers-ajout" class:disabled={complet || envoi}>
 				{envoi ? `⏳ ${$t('Envoi…')}` : `📎 ${libelle}`}
 				<input
 					{id}
 					type="file"
 					multiple
 					accept={accepte}
-					disabled={complet || envoi || disabled}
+					disabled={complet || envoi}
 					on:change={ajouter}
 				/>
 			</label>
@@ -372,7 +367,7 @@
 					class="fichiers-libelle"
 					aria-label={$t('Libellé du document')}
 					bind:value={libelleFichier}
-					disabled={envoi || disabled}
+					disabled={envoi}
 					placeholder={$t('Nom du document qui se substituera au nom du fichier (optionnel)')}
 				/>
 			{/if}

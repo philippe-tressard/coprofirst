@@ -55,6 +55,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
+import { echapperMotif } from './lib-balises.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = join(RACINE, 'src');
@@ -149,7 +150,7 @@ export function identifiantsPorteurs(source, types) {
 	let ajout = true;
 	while (ajout) {
 		ajout = false;
-		const listes = [...trouves].map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+		const listes = [...trouves].map(echapperMotif).join('|');
 		if (!listes) break;
 		const each = new RegExp(`\\{#each\\s+(?:${listes})\\b[^}]*?\\bas\\s+([A-Za-z_$][\\w$]*)`, 'g');
 		let m;
@@ -170,10 +171,7 @@ export function occurrencesFautives(source, identifiants, toutIdentifiant = fals
 	const lignes = propre.split('\n');
 	const motif = toutIdentifiant
 		? /\b([A-Za-z_$][\w$]*)(?:\?)?\.auteur_nom\b/g
-		: new RegExp(
-				`\\b(${identifiants.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?:\\?)?\\.auteur_nom\\b`,
-				'g',
-			);
+		: new RegExp(`\\b(${identifiants.map(echapperMotif).join('|')})(?:\\?)?\\.auteur_nom\\b`, 'g');
 	if (!toutIdentifiant && !identifiants.length) return fautes;
 	lignes.forEach((ligne, i) => {
 		motif.lastIndex = 0;

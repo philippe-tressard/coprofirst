@@ -46,6 +46,7 @@
 	import PiecesJointes from './PiecesJointes.svelte';
 	import { safeDescription } from '#lib/sanitize.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import { SEPARATEUR } from '#lib/separateurs.ts';
 
 	/** La déclaration de l'entité affichée — `TICKET`, puis `ACTUALITE`… */
 	export let entite: EntiteDeclaree;
@@ -89,8 +90,12 @@
 	{:else if s.id === 'intervenant'}
 		{#if intervenant}
 			<p class="fiche-intervenant">
-				{intervenantsPluriel ? $t('Intervenants :') : $t('Intervenant :')}
-				<strong>{intervenant}</strong>
+				<PhraseBalisee
+					phrase={intervenantsPluriel
+						? $t('Intervenants : {intervenant}')
+						: $t('Intervenant : {intervenant}')}
+					gras={{ intervenant }}
+				/>
 			</p>
 		{/if}
 	{:else if s.id === 'perimetre'}
@@ -122,7 +127,7 @@
 		{#if affairesLiees?.length}
 			<p class="fiche-intervenant fiche-liees">
 				{$t('Affaires liées :')}
-				{#each affairesLiees as a, i (a.id)}{i ? ' · ' : ''}<a href="/tickets/{a.id}">
+				{#each affairesLiees as a, i (a.id)}{i ? SEPARATEUR.point : ''}<a href="/tickets/{a.id}">
 						<strong>{a.numero}</strong>
 						{a.titre}
 					</a>{/each}

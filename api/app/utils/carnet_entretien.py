@@ -168,7 +168,7 @@ class EntreeCarnet:
             "equipement": self.equipement,
             "perimetre": self.perimetre,
             #  La portée en clair, toujours dite — même la copropriété entière.
-            "perimetre_libelle": perimetre_label(self.perimetre),
+            "perimetre_libelle": perimetre_label(self.perimetre, langue),
             "lien": self.lien,
             "alerte": self.alerte,
             "synthese": self.synthese,

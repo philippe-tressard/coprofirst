@@ -68,6 +68,7 @@ from app.utils.noms import rangs_de_classement
 from app.utils.porteurs_acces import noms_des_porteurs
 from app.utils.resolution_acces import exiger_code_libre, synchroniser_import
 from app.utils.dates_fr import date_courte
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.perimetres import perimetre_label
 from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, TypeAcces, VIGIK
 from app.utils.recuperer import ou_404
@@ -422,7 +423,10 @@ def _csv_du_parc(session: Session, type_acces: TypeAcces) -> str:
                 fiche.code,
                 fiche.porteur_nom,
                 fiche.lot_libelle or "",
-                perimetre_label(fiche.perimetre_cible) if fiche.perimetre_cible else "",
+                #  L'export est en français, comme ses en-têtes (#3528).
+                perimetre_label(fiche.perimetre_cible, LANGUE_PAR_DEFAUT)
+                if fiche.perimetre_cible
+                else "",
                 str(valeurs.valeur(fiche.statut)),
                 date_courte(fiche.cree_le),
             ]

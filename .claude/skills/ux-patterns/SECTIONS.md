@@ -54,9 +54,10 @@ bonne volonté :
 
 ⚠️ Un épinglage ne se met JAMAIS dans la Diffusion, même quand il en dépend. Le
 calendrier avait un motif réel — un événement absent du fil ne peut pas y être
-épinglé — mais **une dépendance n'est pas un rang** : elle se dit
-(`epingleInterdit`, qui désactive la case *et écrit pourquoi*), elle ne déplace
-pas la section.
+épinglé — mais **une dépendance n'est pas un rang** : elle se dit (la case se
+désactive *et écrit pourquoi*), elle ne déplace pas la section. Le relais qui le
+faisait, `epingleInterdit`, est parti avec le calendrier (#1092, retiré par #3510) :
+il se réécrit avec la prochaine dépendance.
 
 **Workflow et Diffusion sont deux notions distinctes**, et les confondre est
 l'erreur qui a fait poser la question :

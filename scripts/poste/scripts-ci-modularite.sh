@@ -68,7 +68,7 @@ poste_gnu_poser "$@"   # macOS : les outils GNU en tête du PATH, comme Git Bash
 PLAFOND=500
 PLAFOND_STYLE=1500
 SEUIL_SATURE=480
-PLAFOND_SATURES=64   # #3459 : 67 le 13/12/2026, 64 après le découpage de trois fichiers à 500
+PLAFOND_SATURES=59   # #3459 : 67 le 13/12/2026, 64 après le découpage de trois fichiers à 500 ; 61 avec #3499 (OngletUtilisateurs, RubriqueHistorique, TachesPlanifiees) ; 59 avec #3510 (ChampsCommuns, tickets.ts)
 
 #  Les fichiers admis au-dessus de 500 lignes ont un PLAFOND à leur longueur du jour
 #  — nominatif, chiffré, daté, jamais une extension entière. Il ne se relève jamais :

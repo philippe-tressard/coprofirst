@@ -4,9 +4,12 @@ Extrait de `admin.py` (2057 lignes) le 06/08/2026, sans modification de logique.
 Voir `__init__.py` pour la règle de découpage.
 """
 
-from fastapi import APIRouter, Depends, Request
+from typing import Literal, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, computed_field
 from sqlmodel import Session, select
+
 from app.auth.deps import get_current_user, require_cs_or_admin
 from app.database import get_session
 from app.models.core import (
@@ -17,20 +20,19 @@ from app.models.core import (
     SyndicInfo,
     Utilisateur,
 )
+from app.schemas_libelles_langue import LibellesDansLaLangue
 from app.utils.annuaire import (
-    exiger_un_seul,
     exiger_un_telephone,
     membres_du_conseil,
     membres_du_syndic,
+    plus_d_un,
     rapprochement,
     rapprocher_les_saisies,
     reconcilier_membres,
 )
 from app.utils.etages import etage_label
 from app.utils.langue import langue_de_la_requete
-from app.schemas_libelles_langue import LibellesDansLaLangue
 from app.utils.syndic import nom_du_syndic, source_du_nom
-from typing import Literal, Optional
 
 router = APIRouter()
 
@@ -281,11 +283,8 @@ def put_composition_cs(
     _: Utilisateur = Depends(require_cs_or_admin),
     request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
-    exiger_un_seul(
-        body.membres,
-        "est_president",
-        "Il ne peut y avoir qu'un seul président du Conseil Syndical.",
-    )
+    if plus_d_un(body.membres, "est_president"):
+        raise HTTPException(400, "Il ne peut y avoir qu'un seul président du Conseil Syndical.")
 
     # Upsert AgCsInfo
     from datetime import date as date_type
@@ -368,11 +367,8 @@ def put_syndic_info(
     _: Utilisateur = Depends(require_cs_or_admin),
 ):
     exiger_un_telephone(body.membres)
-    exiger_un_seul(
-        body.membres,
-        "est_principal",
-        "Il ne peut y avoir qu'un seul interlocuteur principal du syndic.",
-    )
+    if plus_d_un(body.membres, "est_principal"):
+        raise HTTPException(400, "Il ne peut y avoir qu'un seul interlocuteur principal du syndic.")
     # Upsert SyndicInfo
     syndic = session.exec(select(SyndicInfo)).first()
     if syndic is None:

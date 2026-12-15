@@ -26,7 +26,11 @@ export function propsDeclarees(source) {
 
 /**
  * L'indice qui suit l'accolade fermante de celle ouverte en `debut` (`corps[debut] === '{'`) :
- * les accolades s'équilibrent hors des chaînes. PURE.
+ * les accolades s'équilibrent hors des chaînes et des commentaires. PURE.
+ *
+ * ⚠️ Un commentaire JS se saute ENTIER (#3510) : l'apostrophe de « avant d'entrer »
+ * ouvrait une chaîne jamais refermée, la fin de la balise était avalée, et la prop
+ * passée juste après (`onAnnule` d'`InvitePoint`) accusée de mort.
  */
 function apresAccolade(corps, debut) {
 	let profondeur = 0;
@@ -36,6 +40,11 @@ function apresAccolade(corps, debut) {
 		const d = corps[j];
 		if (guillemet) {
 			if (d === guillemet && corps[j - 1] !== '\\') guillemet = '';
+		} else if (d === '/' && (corps[j + 1] === '/' || corps[j + 1] === '*')) {
+			const fin = corps[j + 1] === '/' ? '\n' : '*/';
+			const k = corps.indexOf(fin, j + 2);
+			j = k === -1 ? corps.length : k + fin.length;
+			continue;
 		} else if (d === '"' || d === "'" || d === '`') guillemet = d;
 		else if (d === '{') profondeur++;
 		else if (d === '}') profondeur--;
