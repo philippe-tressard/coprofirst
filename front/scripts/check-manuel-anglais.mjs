@@ -212,6 +212,9 @@ function autotest(glossaire) {
 		'#inexistant': { lot: 'r' },
 	}).inutiles;
 	if (enTrop.length !== 1) ratees.push('une déclaration hors notion inutile');
+	//  #3453 — la ligne se compte en avançant : un décalage fausserait chaque message.
+	const lignes = jetons('<p>a</p>\n<p>\nb</p>').map((j) => j.ligne);
+	if (lignes.join() !== '1,1,1,2,2,3') ratees.push(`les numéros de ligne (${lignes.join()})`);
 	if (ratees.length || saines.length) {
 		console.error('❌ Autotest de lint:manuel-anglais :');
 		for (const r of ratees) console.error(`   non détecté : ${r}`);

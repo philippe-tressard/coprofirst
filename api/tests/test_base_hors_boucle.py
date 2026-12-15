@@ -1,8 +1,8 @@
 """Les coroutines qui attendent ne lisent ni n'écrivent la base sur la boucle (#3481).
 
-`test_coroutines_attendent.py` compte, dans le code, les `session.…` d'une coroutine ;
-il ne voit ni `ou_404(session, …)`, ni une règle qui lit la base, ni un attribut expiré
-après un commit, relu en silence. Ce fichier mesure le FAIT : une coroutine jouée sur une
+`test_coroutines_attendent.py` compte, dans le code, les `session.…` d'une coroutine et
+la session passée à une fonction synchrone (#3500) ; il ne voit ni une règle qui lit la
+base par un autre chemin, ni un attribut expiré après un commit, relu en silence. Ce fichier mesure le FAIT : une coroutine jouée sur une
 vraie boucle n'émet aucune instruction SQL dans le fil de la boucle
 (`aides_boucle.sql_sur_la_boucle`).
 """

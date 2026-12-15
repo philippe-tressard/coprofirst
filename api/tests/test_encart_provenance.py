@@ -15,7 +15,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from app.utils.llm import config_llm
-from app.utils.synthese_contrat import entete_provenance
+from app.utils.synthese_provenance import entete_provenance
 from tests.aides_synthese_contrat import _config, session  # noqa: F401
 
 

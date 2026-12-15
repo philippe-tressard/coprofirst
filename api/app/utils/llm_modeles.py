@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from fastapi.concurrency import run_in_threadpool
 from sqlmodel import Session
 
 from app.utils.demo import MESSAGE, est_demo
@@ -52,7 +53,7 @@ async def modeles_disponibles(session: Session) -> dict[str, Any]:
         return {"listable": False, "motif": MESSAGE, "modeles": []}
     #  Le catalogue est COMMUN — il dépend de la clé, pas de l'usage : le même
     #  inventaire sert à choisir le modèle de chaque bloc de l'écran.
-    cfg = config_llm(session)
+    cfg = await run_in_threadpool(config_llm, session)
     cfg.verifier(exiger_actif=False, exiger_modele=False)
     url = cfg.fournisseur.url_modeles(cfg.base_url, cfg.version_api)
     if url is None:
