@@ -24,7 +24,7 @@ on:
     branches: [main, dev]
   workflow_dispatch:
   #  Chaque nuit sur `main` (#3454, arbitrage du 13/12/2026) : la suite jouée deux ans
-  #  plus tard, et WebKit, qui écrit son cache sous `main` (`scripts/ci/tranche-e2e.sh`) ;
+  #  plus tard, seule ; WebKit s'y installe sans tests, son cache sous `main` (`tranche-e2e.sh`) ;
   #  un rouge ouvre un ticket par l'alerte d'échec. 03:07 UTC : hors MEP et autres créneaux.
   schedule:
     - cron: "7 3 * * *"
@@ -3040,7 +3040,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       #  La suite avancée ne joue pas sur une PR vers `dev`, les tranches ordinaires
-      #  pas la nuit, hors AMORCES_DE_NUIT (#3454). Chaque étape suit `joue` ; une
+      #  pas la nuit (#3454). L'installation suit `joue`, les tests `teste` ; une
       #  tranche sautée conclut `success`, et le juge de l'arbre ne la prend pas pour
       #  preuve (`etape_tranche`). 🔒 `test_ci_suite_deux_ans.py`.
       - name: Cette tranche joue-t-elle ?
@@ -3072,7 +3072,7 @@ jobs:
       #  version de Playwright installée — une montée repart d'un cache vide, une
       #  fois. Étape `uses:` : le rejeu du poste l'affiche sans la jouer.
       #  Les NAVIGATEURS aussi (#3454). Une PR ne relit que sa ref ou `main`, où seule
-      #  la nuit écrit : chaque navigateur y a sa tranche (`test_ci_suite_deux_ans.py`).
+      #  la nuit écrit : chaque navigateur s'y installe (`test_ci_suite_deux_ans.py`).
       - name: Paquets système et navigateurs de Playwright (cache)
         if: steps.decision.outputs.joue == 'oui'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -3142,12 +3142,12 @@ jobs:
       # 🔴 Avant les tests, pas après : un serveur emprunté les ferait passer
       # sur le code d'un autre (#1150). Voir l'en-tête du script.
       - name: Les tests de navigateur lancent leur serveur, jamais un emprunté
-        if: steps.decision.outputs.joue == 'oui'
+        if: steps.decision.outputs.teste == 'oui'
         working-directory: front
         run: npm run lint:e2e-serveur
 
       - name: Tests de navigateur (la tranche, ou toute la suite sur le poste)
-        if: steps.decision.outputs.joue == 'oui'
+        if: steps.decision.outputs.teste == 'oui'
         working-directory: front
         # 🔒 Aucun rechargement de Vite pendant les tests (#1421, 28/09/2026). À
         # cache froid, une dépendance chargée par un `import()` dynamique n'est
@@ -3175,12 +3175,12 @@ jobs:
       #  Une seule tranche le joue (`service_worker`) : quatre fois le même
       #  build ne mesurerait rien de plus. Le poste, qui ignore `if:`, le joue.
       - name: Construire l'application (le service worker n'existe qu'au build)
-        if: matrix.tranche.service_worker && steps.decision.outputs.joue == 'oui'
+        if: matrix.tranche.service_worker && steps.decision.outputs.teste == 'oui'
         working-directory: front
         run: npm run build
 
       - name: Service worker enregistré (Chromium, application construite)
-        if: matrix.tranche.service_worker && steps.decision.outputs.joue == 'oui'
+        if: matrix.tranche.service_worker && steps.decision.outputs.teste == 'oui'
         working-directory: front
         run: npm run e2e:sw
 
