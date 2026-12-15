@@ -29,8 +29,9 @@
  * section que `X` active, d'après la table ci-dessous — qui est celle du
  * composant, pas une seconde écriture de l'ordre.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative, sep } from 'node:path';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
@@ -49,16 +50,6 @@ const SECTION_DE_LA_PROP = {
 	avecDestinataires: 'destinataires',
 	avecDiffusion: 'diffusion',
 };
-
-function svelte(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...svelte(chemin));
-		else if (nom.endsWith('.svelte')) sortie.push(chemin);
-	}
-	return sortie;
-}
 
 /**  Les lectures fautives d'une source. PURE : éprouvable sans arborescence. */
 export function lecturesFautives(source) {
@@ -115,7 +106,7 @@ if (process.argv.includes('--selftest')) {
 
 const fautifs = [];
 let lues = 0;
-for (const chemin of svelte(RACINE)) {
+for (const chemin of fichiersSources(RACINE, ['.svelte'])) {
 	const source = readFileSync(chemin, 'utf8');
 	if (!source.includes('sectionPresente')) continue;
 	lues++;

@@ -45,7 +45,7 @@ const appels = lignesPortant(/\breaddirSync\s*\(/);
 const fautes = (texte, rel) =>
 	rel && BIBLIOTHEQUE.test(rel) && rel !== PORTE ? [] : appels(texte);
 
-/** Les scripts qui parcourent encore leurs dossiers eux-mêmes (15/12/2026) — à migrer, ou à justifier. */
+/** Les scripts qui parcourent encore leurs dossiers eux-mêmes (52 le 15/12/2026) — à migrer, ou à justifier. */
 const A_MIGRER = 'parcourt ses dossiers lui-même : à passer sur `fichiersSources` (#3450)';
 const PARCOURS_A_MIGRER = Object.fromEntries(
 	[
@@ -53,13 +53,10 @@ const PARCOURS_A_MIGRER = Object.fromEntries(
 		'check-a11y.mjs',
 		'check-accordeon.mjs',
 		'check-api-svelte4.mjs',
-		'check-balises.mjs',
-		'check-bouton-icone.mjs',
 		'check-cadre-geste.mjs',
 		'check-catalogue.mjs',
 		'check-catch-vide.mjs',
 		'check-charte-valeurs.mjs',
-		'check-clamp.mjs',
 		'check-client-api.mjs',
 		'check-client-appele.mjs',
 		'check-confirmation.mjs',
@@ -72,18 +69,14 @@ const PARCOURS_A_MIGRER = Object.fromEntries(
 		'check-etage-libelle.mjs',
 		'check-etats.mjs',
 		'check-exports-morts.mjs',
-		'check-filtre-avant-formulaire.mjs',
 		'check-formulaire-dans-section.mjs',
 		'check-icones.mjs',
 		'check-imports-declares.mjs',
 		'check-imports-rattrapes.mjs',
-		'check-intitules-section.mjs',
-		'check-lecture-balises.mjs',
 		'check-libelles-soumission.mjs',
 		'check-libelles-taches.mjs',
 		'check-message-erreur.mjs',
 		'check-modales.mjs',
-		'check-modificateurs.mjs',
 		'check-nom-proprietaire.mjs',
 		'check-noms.mjs',
 		'check-notifications.mjs',
@@ -93,11 +86,9 @@ const PARCOURS_A_MIGRER = Object.fromEntries(
 		'check-pages.mjs',
 		'check-perimetres.mjs',
 		'check-pictogrammes.mjs',
-		'check-pliage-transmis.mjs',
 		'check-poids-ouverture.mjs',
 		'check-renouvellement-session.mjs',
 		'check-routes-atteignables.mjs',
-		'check-section-lue.mjs',
 		'check-section-nommee.mjs',
 		'check-seuil-listes-courtes.mjs',
 		'check-sources-vides.mjs',
