@@ -35,6 +35,8 @@
  * Le jour où une quatrième forme apparaîtra, elle s'ajoutera **ici**, et les deux
  * contrôles la recevront ensemble.
  */
+import { echapperMotif } from './lib-balises.mjs';
+
 /**
  * 🔴 UNE MODALE MONTÉE DYNAMIQUEMENT EST UNE MODALE (30/08/2026).
  *
@@ -143,11 +145,9 @@ function modalesDe(contenu, { tag, fermeture, ouvrant, filtre }) {
 		const balise = contenu.slice(m.index, i + 1);
 		if (filtre && !filtre(balise)) continue;
 		let profondeur = 1;
-		//  `tag` et `fermeture` contiennent `:` et `/` : on les échappe entièrement
-		//  plutôt que caractère par caractère — une liste d'exceptions à échapper
-		//  oublie toujours le caractère ajouté ensuite.
-		const ech = (s) => s.replace(/[.*+?^${}()|[\]\\/:]/g, '\\$&');
-		const jetons = new RegExp(`${ech(tag)}(?=[\\s>])|${ech(fermeture)}`, 'g');
+		//  `tag` et `fermeture` passent par la porte : leurs `:` et `/` n'ont pas à être
+		//  échappés dans un motif construit (`echapperMotif`, #3516).
+		const jetons = new RegExp(`${echapperMotif(tag)}(?=[\\s>])|${echapperMotif(fermeture)}`, 'g');
 		jetons.lastIndex = i + 1;
 		let t;
 		while ((t = jetons.exec(contenu)) !== null) {

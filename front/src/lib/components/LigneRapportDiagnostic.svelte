@@ -28,7 +28,7 @@
 		type RapportDiagnostic,
 	} from '#lib/api/index.ts';
 	import { safeHtml } from '#lib/sanitize.ts';
-	import { fmtDateShort as fmt } from '#lib/date.ts';
+	import { fmtDateShort } from '#lib/date.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	export let rapport: RapportDiagnostic;
@@ -48,7 +48,7 @@
 			<Icon name="file-text" size={16} />
 			<span class="doc-titre">{rapport.titre}</span>
 			{#if rapport.date_rapport}
-				<span class="doc-date">{fmt(rapport.date_rapport)}</span>
+				<span class="doc-date">{fmtDateShort(rapport.date_rapport)}</span>
 			{/if}
 			{#if rapport.synthese}
 				<!--  Un bouton TEXTE : le mot reste, l'ampoule passe au

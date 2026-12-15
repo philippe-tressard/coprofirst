@@ -8,7 +8,8 @@ Deux choses se vérifient ici, parce qu'un contrôle vert peut mentir :
    Sans lui, un `jscpd` qui ne lirait rien rendrait « 0 clone » et le plafond
    n'échouerait jamais : c'est la forme silencieuse du faux vert.
 
-La mesure du dépôt lui-même — `api/app` et `api/tests`, chacun son plafond (#3462) —
+La mesure du dépôt lui-même — `api/app`, `api/tests` (#3462), `front/scripts` et
+`front/e2e` (#3450), chacun son plafond —
 est faite par le job `lint-backend` (`python scripts/ci/clones_python.py`), pas ici : elle dépend d'un Node que les
 tests unitaires n'ont pas à exiger.
 """
@@ -29,7 +30,7 @@ PLAFONDS = sorted(clones.PLAFONDS.items())
 @pytest.mark.parametrize(("cible", "plafond"), PLAFONDS)
 def test_au_dessus_du_plafond_echoue(cible, plafond):
     code, message = clones.verdict(plafond + 1, plafond, cible)
-    assert code == 1 and "AJOUTÉE" in message and f"api/{cible}" in message
+    assert code == 1 and "AJOUTÉE" in message and f"`{cible}`" in message
 
 
 @pytest.mark.parametrize(("cible", "plafond"), PLAFONDS)
@@ -44,17 +45,30 @@ def test_egal_au_plafond_passe(cible, plafond):
     assert clones.verdict(plafond, plafond, cible)[0] == 0
 
 
+def test_un_dossier_sans_langage_declare_est_inconnu():
+    """Un dossier ajouté à PLAFONDS sans LANGAGES : INCONNU, jamais une trace."""
+    assert clones.langage("ailleurs/x") is None
+    assert clones.mesurer("ailleurs/x") is None
+
+
 def test_mesure_impossible_est_inconnue_jamais_ok():
     code, message = clones.verdict(None)
     assert code == 2 and "INCONNU" in message
 
 
-def test_les_tests_ont_leur_plafond_et_chaque_cible_existe():
-    """`api/tests` n'avait aucun plafond (#3462) : 48 clones que rien ne comptait."""
-    assert {"app", "tests"} <= set(clones.PLAFONDS)
-    assert clones.PLAFONDS["app"] == clones.PLAFOND_CLONES
-    api = pathlib.Path(__file__).resolve().parents[1]
-    assert all((api / cible).is_dir() for cible in clones.PLAFONDS)
+def test_chaque_dossier_a_son_plafond_son_langage_et_existe():
+    """`api/tests` n'avait aucun plafond (#3462), ni les contrôles et les specs du front
+    (#3450) : 48, 150 et 62 clones que rien ne comptait."""
+    assert {"api/app", "api/tests", "front/scripts", "front/e2e"} <= set(clones.PLAFONDS)
+    assert clones.PLAFONDS["api/app"] == clones.PLAFOND_CLONES
+    depot = pathlib.Path(__file__).resolve().parents[2]
+    assert all((depot / cible).is_dir() for cible in clones.PLAFONDS)
+    assert {c: clones.langage(c) for c in clones.PLAFONDS} == {
+        "api/app": "python",
+        "api/tests": "python",
+        "front/scripts": "javascript",
+        "front/e2e": "typescript",
+    }
 
 
 @pytest.mark.skipif(
@@ -69,7 +83,20 @@ def test_cas_zero_jscpd_voit_un_clone_plante(tmp_path):
         (tmp_path / nom).write_text(
             f"def calcul(valeur_0, coefficient_0):\n{corps}\n    return 1\n", "utf-8"
         )
-    assert clones.mesurer(".", tmp_path) == 1
+    assert clones.mesurer(".", tmp_path, "python") == 1
     #  Et un dossier sans clone en compte zéro : l'outil ne répond pas « 1 » à tout.
     (tmp_path / "b.py").write_text("def autre():\n    return 'rien de commun'\n", "utf-8")
-    assert clones.mesurer(".", tmp_path) == 0
+    assert clones.mesurer(".", tmp_path, "python") == 0
+
+
+@pytest.mark.skipif(
+    shutil.which("npx") is None, reason="Node absent : le cas zéro n'est pas mesurable"
+)
+def test_cas_zero_jscpd_voit_un_clone_javascript(tmp_path):
+    """Le front se lit en JavaScript (#3450) : le même cas zéro, dans son langage."""
+    corps = "\n".join(f"\tconst r{i} = v{i} * c{i} + d{i};" for i in range(12))
+    for nom in ("a.mjs", "b.mjs"):
+        (tmp_path / nom).write_text(
+            f"export function f(v0, c0) {{\n{corps}\n\treturn 1;\n}}\n", "utf-8"
+        )
+    assert clones.mesurer(".", tmp_path, "javascript") == 1

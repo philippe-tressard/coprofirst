@@ -68,7 +68,7 @@ import {
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = join(RACINE, 'src');
 const ENTITES = join(SOURCE, 'lib', 'entites');
-const GESTES = join(SOURCE, 'lib', 'gestes.ts');
+const FICHIER_GESTES = join(SOURCE, 'lib', 'gestes.ts');
 const TYPES_SECTIONS = join(ENTITES, 'types.ts');
 
 /**
@@ -388,9 +388,9 @@ const libellesAbandonnes = [...blocAbandon.matchAll(/^\s+'?([A-ZÀ-Ü][^':]*?)'?
 );
 
 //  Les gestes renommés, lus dans `lib/gestes.ts` — même règle, autre source.
-const motsAbandonnes = [...readFileSync(GESTES, 'utf8').matchAll(/motAbandonne:\s*'([^']+)'/g)].map(
-	(m) => m[1],
-);
+const motsAbandonnes = [
+	...readFileSync(FICHIER_GESTES, 'utf8').matchAll(/motAbandonne:\s*'([^']+)'/g),
+].map((m) => m[1]);
 
 //  🔴 Cas zéro : un relevé vide ne se distingue pas d'une lecture ratée. Le
 //  témoin est le nombre d'entités lues — s'il tombe à zéro, c'est la forme de la

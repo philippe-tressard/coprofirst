@@ -9,10 +9,11 @@ envoie le relecteur vérifier au mauvais endroit, ou nulle part.
 
 ## Ce que ce fichier tient
 
-Dans `PORTEE` — les modules d'`app/auth/` et les tests d'autorisation —, chaque chemin
-cité entre accents graves (`app/…`, `#lib/…`, `utils/…`, `auth/…`, `routers/…`,
-`registre/…`, `models/…`) désigne un fichier ou un dossier qui existe ; cité sous la
-forme `module.symbole`, le symbole est défini (ou importé) au niveau du module.
+Dans `PORTEE` — les modules d'`app/auth/`, ceux d'`app/utils/visibility/` et les tests
+d'autorisation —, chaque chemin cité entre accents graves (`app/…`, `#lib/…`, `utils/…`,
+`auth/…`, `routers/…`, `registre/…`, `models/…`) désigne un fichier ou un dossier qui
+existe ; cité sous la forme `module.symbole`, le symbole est défini (ou importé) au niveau
+du module.
 
 Une ligne qui parle du PASSÉ (`MARQUEURS_HISTORIQUE`) a le droit de nommer un mort.
 
@@ -36,6 +37,10 @@ _RACINE = _API.parent
 #: Les fichiers dont les renvois se vérifient. La portée fait partie du contrôle.
 PORTEE = (
     *(m.chemin for m in modules_app("auth", minimum=10, recursif=False)),
+    #  « Qui voit quoi » : son en-tête disait « Syndic : lecture seule sur tout » et situait
+    #  le mandataire dans un module disparu ; il dit désormais OÙ la règle se lit, et ces
+    #  renvois-là doivent mener quelque part (#3549).
+    *(m.chemin for m in modules_app("utils/visibility", minimum=7)),
     *sorted(_API.glob("tests/test_autorisation*.py")),
     *sorted(_API.glob("tests/test_appartenance*.py")),
     _API / "tests" / "test_moderateur_source_unique.py",
@@ -99,7 +104,7 @@ def renvois_morts(fichiers) -> list[str]:
 
 
 def test_la_portee_voit_ce_qu_elle_annonce():
-    assert len(PORTEE) >= 16 and all(f.exists() for f in PORTEE), "portée perdue"
+    assert len(PORTEE) >= 23 and all(f.exists() for f in PORTEE), "portée perdue"
     cites = sum(len(_CITE.findall(f.read_text(encoding="utf-8-sig"))) for f in PORTEE)
     assert cites >= 50, f"{cites} renvoi(s) relevé(s) : le motif ne lit plus rien"
 

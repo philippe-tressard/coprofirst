@@ -385,7 +385,7 @@ refuse la copie.
   contrôle de 06:00 dit modèle qui obéit, porte percée, ou INCONNU. 🔒 `test_canari_ia.py`.
 - **Les jetons d'APPAREIL** (#2771, #3182) : UN mécanisme, deux portées — « montre » (le compte, `GET /notifications`
   seul, émis par le téléphone connecté, `POST /montres`) et « tv » (le compte, ses LECTURES par `deps.lecteur_du_compte`,
-  moins sa retenue — ni vote ni texte d'une personne, `Portee.retenues` par `deps.projeter_pour_l_appareil`, #3390 #3417
+  moins sa retenue — ni vote ni texte d'une personne, ni les notes d'un contrat ; la liste fait foi dans `Portee.retenues` par `deps.projeter_pour_l_appareil`, #3390 #3417
   —, appairée par RFC 8628 et confirmée depuis le profil, `POST /televisions`) ; montre et TV écrivent leur mesure
   d'audience, rattachée au compte (`deps.utilisateur_ou_anonyme`, #3195). La table des routes ouvertes vit dans
   `auth/jetons_appareil.PORTEES` ; `deps._appareil_autorise` est la seule porte qui lit `Authorization: Bearer` (schéma

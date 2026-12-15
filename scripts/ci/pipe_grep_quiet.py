@@ -48,6 +48,7 @@ import sys
 
 #  `python -I` ne met pas le dossier du script dans le chemin : la porte s'y importe.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from aides_autotest import attentes, git_jetable  # noqa: E402
 from scans_fichiers import SCRIPTS_SHELL, fichiers_versionnes  # noqa: E402
 
 #  « chemin » → raison. Vide : plus aucun script ne décide sur un tube vers `grep -q`.
@@ -147,11 +148,7 @@ def _bash(corps):
 
 
 def _selftest():
-    echecs = []
-
-    def attendre(libelle, obtenu, voulu):
-        if obtenu != voulu:
-            echecs.append(f"{libelle} : obtenu {obtenu!r}, voulu {voulu!r}")
+    echecs, attendre = attentes()
 
     def lignes_fautives(texte):
         return [n for n, _, _ in juger(texte)]
@@ -236,9 +233,7 @@ def _selftest():
     #  De bout en bout : un dépôt jeté, le cas zéro, la faute refusée, l'exception inutile.
     import tempfile
     with tempfile.TemporaryDirectory() as dossier:
-        def git(*args):
-            subprocess.run(['git', '-C', dossier, '-c', 'user.name=t', '-c', 'user.email=t@t', *args],
-                           check=True, capture_output=True)
+        git = git_jetable(dossier)
         git('init', '-q')
         lignes = []
         attendre('cas zéro : presque rien lu → 2', verifier(dossier, lignes.append), 2)

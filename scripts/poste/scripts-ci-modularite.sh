@@ -44,6 +44,18 @@
 #      disparu) : une exception qu'on ne nettoie pas finit par tout autoriser ;
 #    - tout AUTRE workflow reste soumis au plafond de 500 lignes.
 #
+#  🔴 LES FICHIERS SATURÉS (#3459, 13/12/2026). Un plafond absolu ne voit pas le
+#  fichier qui y colle : `FormulaireTicket.svelte` est resté à 500 lignes pile sur
+#  ses six derniers commits (+8/−8, +20/−20…), chaque ajout payé par un retrait.
+#  Rien n'y refusait la saturation, et rien ne disait qu'elle s'étendait. Au-dessus
+#  de SEUIL_SATURE (480 lignes, la marge d'un ajout ordinaire), un fichier de code
+#  est SATURÉ ; leur nombre est tenu par PLAFOND_SATURES, qui ne fait que baisser :
+#  il refuse qu'un fichier de plus y entre, et il échoue aussi quand le compte passe
+#  dessous — le plafond se baisse alors dans le même lot (même règle que
+#  `lint:styles-en-ligne`). La portée est celle du plafond de 500 lignes : les
+#  feuilles de style ont le leur (1 500, #499), et l'exception nominative comme les
+#  plafonds déclarés jugent déjà leurs fichiers.
+#
 #  Usage : bash scripts-ci-modularite.sh
 #          bash scripts-ci-modularite.sh --selftest
 # =============================================================================
@@ -53,6 +65,8 @@ set -uo pipefail
 poste_gnu_poser "$@"   # macOS : les outils GNU en tête du PATH, comme Git Bash et la CI (#2419)
 PLAFOND=500
 PLAFOND_STYLE=1500
+SEUIL_SATURE=480
+PLAFOND_SATURES=59   # #3459 : 67 le 13/12/2026, 64 après le découpage de trois fichiers à 500 ; 61 avec #3499 (OngletUtilisateurs, RubriqueHistorique, TachesPlanifiees) ; 59 avec #3510 (ChampsCommuns, tickets.ts)
 
 #  Fichiers admis au-dessus de leur plafond : « chemin|raison ». Nominatif, daté,
 #  et vérifié par `exceptions_inutiles` — jamais une extension entière.
@@ -146,6 +160,40 @@ plafonds_inutiles() {
   return 0
 }
 
+#  Les fichiers SATURÉS (#3459) : même entrée que `hors_plafond`, fonction PURE.
+#  Seuls ceux que juge le plafond de 500 lignes — ni les feuilles de style, ni
+#  l'exception nominative, ni un plafond déclaré.
+satures() {
+  local n f
+  while read -r n f; do
+    [ "$f" = "total" ] && continue
+    [ "$(plafond_de "$f")" = "$PLAFOND" ] || continue
+    exception_de "$f" >/dev/null && continue
+    plafond_declare_de "$f" >/dev/null && continue
+    [ "$n" -gt "$SEUIL_SATURE" ] && echo "  $f : $n lignes"
+  done
+  return 0
+}
+#  Le verdict du plafond décroissant : `juger_satures <plafond>` sur la sortie de
+#  `satures`. Rend 0 au plafond pile, 1 au-dessus comme au-dessous, et le dit.
+juger_satures() {
+  local liste nb
+  liste=$(cat)
+  nb=$(printf '%s\n' "$liste" | grep -c .)
+  if [ "$nb" -gt "$1" ]; then
+    printf "::error::Modularité — %s fichiers saturés (plus de %s lignes), plafond %s : un fichier de plus colle au plafond.\n%s\n" \
+      "$nb" "$SEUIL_SATURE" "$1" "$liste"
+    printf "Découper par notion le fichier qui vient d'y entrer, ou un autre de la liste (#3459).\n"
+    return 1
+  fi
+  if [ "$nb" -lt "$1" ]; then
+    printf "::error::Modularité — %s fichiers saturés, sous le plafond de %s : le baisser à %s dans ce lot (PLAFOND_SATURES).\n" \
+      "$nb" "$1" "$nb"
+    return 1
+  fi
+  echo "✓ Fichiers saturés (plus de $SEUIL_SATURE lignes) : $nb, au plafond — aucun ajouté."
+}
+
 if [ "${1:-}" = "--selftest" ]; then
   st=0
   t() { r=$(printf '%s\n' "$2" | hors_plafond); [ "$r" = "$3" ] && echo "PASS  $1" \
@@ -179,6 +227,24 @@ if [ "${1:-}" = "--selftest" ]; then
         || { echo "FAIL  $1  attendu une ligne contenant [$3]"; st=1; }; }
   v "plafond d'une skill revenue sous 500" "480 .claude/skills/ux-patterns/ARBITRAGES.md" "ARBITRAGES.md : 480 lignes, sous le plafond 500"
   v "plafond d'une skill disparue"         "40 front/a.ts"                         "ARBITRAGES.md : plafond déclaré sur un fichier absent"
+  #  #3459 — les fichiers saturés : au-dessus de 480 lignes, dans la portée du plafond de 500.
+  s() { r=$(printf '%s\n' "$2" | satures); [ "$r" = "$3" ] && echo "PASS  $1" \
+        || { echo "FAIL  $1  attendu=[$3] obtenu=[$r]"; st=1; }; }
+  s "480 lignes : pas saturé"          "480 front/a.svelte"               ""
+  s "481 lignes : saturé"              "481 front/a.svelte"               "  front/a.svelte : 481 lignes"
+  s "skill à 490 : saturée"            "490 .claude/skills/x/SKILL.md"    "  .claude/skills/x/SKILL.md : 490 lignes"
+  s "feuille de style hors compte"     "900 front/src/styles/x.css"       ""
+  s "extension hors règle"             "490 docs/manuel.html"             ""
+  s "ci.yml hors compte (exception)"   "3232 .github/workflows/ci.yml"    ""
+  s "plafond déclaré hors compte"      "673 .claude/skills/ux-patterns/ARBITRAGES.md" ""
+  j() { r=$(printf '%s' "$2" | juger_satures "$3"); c=$?
+        if [ "$c" = "$4" ] && grep -qF -- "$5" <<<"$r"; then echo "PASS  $1"
+        else echo "FAIL  $1  code=$c sortie=[$r]"; st=1; fi; }
+  deux=$'  front/a.svelte : 481 lignes\n  api/b.py : 499 lignes'
+  j "au plafond pile : vert"           "$deux" 2 0 "au plafond"
+  j "un de plus : refusé, et nommé"    "$deux" 1 1 "api/b.py : 499 lignes"
+  j "un de moins : baisser le plafond" "$deux" 3 1 "le baisser à 2"
+  j "aucun saturé, plafond 0 : vert"   ""      0 0 "au plafond"
   [ $st -eq 0 ] && echo "== TOUS OK ==" || echo "== ÉCHECS =="
   exit $st
 fi
@@ -221,6 +287,7 @@ if [ -n "$fautifs" ]; then
   printf "plein de doublons ne fait que les répartir (standards/02 §6).\n"
   exit 1
 fi
+printf '%s\n' "$MESURES" | satures | juger_satures "$PLAFOND_SATURES" || exit 1
 echo "✓ Modularité : $nb fichiers mesurés, aucun au-dessus de son plafond (code $PLAFOND l. · styles $PLAFOND_STYLE l.)."
 echo "  Admis par décision écrite (EXCEPTIONS_PLAFOND) : ${EXCEPTIONS_PLAFOND[*]%%|*}"
 echo "  Plafonds déclarés (skills déjà longues, #2910) : ${PLAFONDS_DECLARES[*]%%|*}"

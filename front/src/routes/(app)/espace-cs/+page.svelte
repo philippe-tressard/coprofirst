@@ -219,7 +219,7 @@
 							<strong>{user.nom_affiche}</strong>
 							<span class="text-muted-sm">
 								{user.statut ? libelleStatutAbrege(user.statut, $t) : '…'}{user.batiment_id
-									? ` — ${
+									? `${SEPARATEUR.tiret}${
 											numerosBatiment[user.batiment_id]
 												? $t('Bât. {numero}', { numero: numerosBatiment[user.batiment_id] })
 												: $t('Bât. #{id}', { id: user.batiment_id })
@@ -288,7 +288,9 @@
 						<div class="pending-info">
 							<strong>{cmd.demandeur_nom}</strong>
 							<span class="text-muted-sm">
-								{cmd.batiment ? `${cmd.batiment} · ` : ''}{cmd.lot}{SEPARATEUR.point}{$t(
+								{cmd.batiment
+									? `${cmd.batiment}${SEPARATEUR.point}`
+									: ''}{cmd.lot}{SEPARATEUR.point}{$t(
 									typeAccesLabel(cmd.type),
 								)}{SEPARATEUR.point}{fmtNombre(cmd.quantite)}
 							</span>

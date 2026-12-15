@@ -41,6 +41,7 @@
 	import { admin as adminApi, type ReleveReclassement } from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import { t, tn } from '#lib/i18n/index.ts';
 
 	let releve: ReleveReclassement | null = null;
@@ -81,15 +82,23 @@
 	/>
 {:else}
 	<p class="muted bilan">
-		<strong>{propositions.length}</strong>
-		{$tn(
-			'affaire sur {total} pourrait changer de catégorie.',
-			'affaires sur {total} pourraient changer de catégorie.',
-			propositions.length,
-			{ total: fmtNombre(releve?.total_tickets) },
-		)}
-		<strong>{hautes.length}</strong>
-		{$tn('proposition à confiance haute.', 'propositions à confiance haute.', hautes.length)}
+		<PhraseBalisee
+			phrase={$tn(
+				'{nombre} affaire sur {total} pourrait changer de catégorie.',
+				'{nombre} affaires sur {total} pourraient changer de catégorie.',
+				propositions.length,
+				{ total: fmtNombre(releve?.total_tickets) },
+			)}
+			gras={{ nombre: propositions.length }}
+		/>
+		<PhraseBalisee
+			phrase={$tn(
+				'{nombre} proposition à confiance haute.',
+				'{nombre} propositions à confiance haute.',
+				hautes.length,
+			)}
+			gras={{ nombre: hautes.length }}
+		/>
 		<br />
 		<em>
 			{$t(

@@ -88,15 +88,10 @@
 	export let fichiersDifferes: File[] = [];
 	/** Plafond de la section — `MAX_FICHIERS` sauf quand l'objet en fixe un plus bas. */
 	export let max: number = MAX_FICHIERS;
-	/**  Le libellé que l'auteur donne au document — vide, c'est le nom du fichier
-	 *   qui sert. L'appelant le lit au moment d'envoyer (même règle de repli que
-	 *   les contrats : `libelle.trim() || fichier.name`). */
-	export let documentsLibelle = '';
-	/**  Le même, pour une photo (#1095). **Distinct** de `documentsLibelle` et ce
-	 *   n'est pas un détail : partagé, taper un nom pour une photo écraserait
-	 *   celui d'un document en attente, dans la même section et sous les yeux de
-	 *   l'auteur. */
-	export let photosLibelle = '';
+	//  Le libellé que l'auteur donne à une pièce vit dans CHAQUE `FichiersUpload`
+	//  (`avecLibelle`), qui l'applique à l'envoi : un par contrôle, donc jamais
+	//  partagé entre photos et documents (#1095). Plus de prop pour le lire : aucun
+	//  appelant ne le faisait (#3460).
 	/**  Le suffixe d'identifiant des documents. ⚠️ Il diffère entre les deux
 	 *   appelants (`-documents` et `-docs`) : le figer casserait le `for` d'un
 	 *   libellé existant, ce que `lint:labels` refuse à juste titre. */
@@ -163,7 +158,6 @@
 					mode="mixte"
 					titre=""
 					avecLibelle
-					bind:libelleFichier={photosLibelle}
 					differe={differes}
 					bind:fichiers={fichiersDifferes}
 					{max}
@@ -180,7 +174,6 @@
 						label={$t('Ajouter une photo')}
 						accept={ACCEPT_PHOTOS}
 						avecLibelle
-						bind:libelleFichier={photosLibelle}
 						differe={differes}
 						bind:fichiers={fichiersDifferes}
 						{max}
@@ -202,7 +195,6 @@
 							mode="documents"
 							titre=""
 							avecLibelle
-							bind:libelleFichier={documentsLibelle}
 							differe={differes}
 							bind:urls={documents}
 							bind:fichiers={fichiersDifferes}

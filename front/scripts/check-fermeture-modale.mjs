@@ -46,25 +46,24 @@ const MODALE = new URL('../src/lib/components/Modale.svelte', import.meta.url).p
  * comme pour les autres. Le contrôle de portée ci-dessous vérifie donc que la
  * ligne du composant est **littéralement** celle-ci.
  */
-const fondFermant = (fermetureAuFond, edition, contientSaisie) =>
-	fermetureAuFond && !edition && !contientSaisie;
+const fondFermant = (edition, contientSaisie) => !edition && !contientSaisie;
 
+//  ⚠️ `fermetureAuFond={false}`, la troisième raison, est retirée (#3460) : plus
+//  aucun appelant ne la passait depuis que la saisie se constate.
 const CAS = [
-	// [fermetureAuFond, edition, contientSaisie, attendu, libellé]
-	[true, false, false, true, 'confirmation sans saisie : le fond ferme, comme avant'],
+	// [edition, contientSaisie, attendu, libellé]
+	[false, false, true, 'confirmation sans saisie : le fond ferme, comme avant'],
 	//  🔴 LE cas de l'écran d'administration : trois modales à saisie qui ne
 	//  déclaraient rien. Il doit passer au vert sans que l'écran écrive quoi que
 	//  ce soit — c'est tout l'objet du correctif.
-	[true, false, true, false, 'saisie constatée, RIEN déclaré : le fond ne ferme plus'],
-	[true, true, false, false, 'édition déclarée : le fond ne ferme pas'],
-	[false, false, false, false, 'fermetureAuFond={false} explicite : respecté'],
-	[true, true, true, false, 'édition ET saisie : ne ferme pas'],
-	[false, false, true, false, 'les deux raisons de ne pas fermer se cumulent'],
+	[false, true, false, 'saisie constatée, RIEN déclaré : le fond ne ferme plus'],
+	[true, false, false, 'édition déclarée : le fond ne ferme pas'],
+	[true, true, false, 'édition ET saisie : ne ferme pas'],
 ];
 
 let echecs = 0;
-for (const [f, e, s, attendu, libelle] of CAS) {
-	const obtenu = fondFermant(f, e, s);
+for (const [e, s, attendu, libelle] of CAS) {
+	const obtenu = fondFermant(e, s);
 	if (obtenu === attendu) console.log(`PASS  ${libelle}`);
 	else {
 		console.error(`FAIL  ${libelle} — attendu ${attendu}, obtenu ${obtenu}`);
@@ -75,7 +74,7 @@ for (const [f, e, s, attendu, libelle] of CAS) {
 // ── Portée : la règle testée est-elle celle que le composant applique ? ───────
 const source = readFileSync(MODALE, 'utf8');
 
-const ATTENDU = 'fermetureAuFond && !edition && !contientSaisie';
+const ATTENDU = '!edition && !contientSaisie';
 if (source.includes(`$: fondFermant = ${ATTENDU};`)) {
 	console.log('PASS  la règle testée est bien celle que le composant applique');
 } else {

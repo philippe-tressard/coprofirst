@@ -199,8 +199,9 @@ détail de chaque motif est plus haut dans cette skill.
       « Affaire » et « Actualité », jamais « Ticket » (`npm run lint:vocabulaire-ecran`)
 - [ ] Séparateur (— · →) entre deux éléments : `{SEPARATEUR.point|tiret|fleche}`
       (`#lib/separateurs`) — sécable avant, insécable après ; jamais `{#if x}&nbsp;· …` ni
-      `{a} · {b}` entre deux espaces sécables, sauf dans `<option>` et `<title>` (#2360, #2362,
-      `npm run lint:espace-blocs`)
+      `{a} · {b}` entre deux espaces sécables, ni dans une chaîne d'une expression
+      (`` {x ? ` · ${x}` : ''} ``, `{l.join(SEPARATEUR.point)}` et non `' · '`), sauf dans
+      `<option>` et `<title>` (#2360, #2362, #3521, `npm run lint:espace-blocs`)
 - [ ] Périmètre par défaut masqué : le badge passe par `BadgePerimetre` (`npm run
       lint:pictogrammes`)
 - [ ] Archiver (pas supprimer) sur la vue principale — 📦, jamais un 🗑️ intitulé « Archiver » ;

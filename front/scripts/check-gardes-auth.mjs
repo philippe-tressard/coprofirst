@@ -8,8 +8,9 @@
  *
  * `stores/auth.ts` porte la distinction, écrite noir sur blanc :
  *
- * > `isAuthenticated` vaut faux dans **deux** cas très différents : « pas
- * > connecté » et « on ne sait pas encore ». `authResolue` les sépare.
+ * > « Un utilisateur est chargé » (`$currentUser !== null`) vaut faux dans **deux**
+ * > cas très différents : « pas connecté » et « on ne sait pas encore ».
+ * > `authResolue` les sépare.
  *
  * Elle existe parce qu'un garde l'avait confondue : `admin/+layout.svelte`
  * testait `$isAdmin` dans son `onMount`, pendant que `(app)/+layout.svelte`
@@ -38,6 +39,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, sep } from 'node:path';
 import { globSync } from 'node:fs';
+import { autotest } from './lib-autotest.mjs';
+import { blocsScript } from './lib-blocs-script.mjs';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -99,6 +102,70 @@ function gouverneUnGoto(script, role) {
 	return motif.test(script);
 }
 
+/**
+ * Le code d'un composant : ses blocs `<script>`, TOUS (#3451). Un composant peut
+ * porter `<script context="module">` puis `<script lang="ts">` — dix-huit le
+ * font —, et le contrôle ne lisait que le premier : celui du module.
+ */
+function scriptDe(source) {
+	return blocsScript(source)
+		.map((b) => b.code)
+		.join('\n');
+}
+
+/** Les rôles qui gouvernent un `goto` sans attendre `authResolue` — vide si aucun. */
+function rolesSansTemoin(script) {
+	if (!/goto\s*\(/.test(script) || script.includes(TEMOIN)) return [];
+	return STORES_DE_ROLE.filter((r) => gouverneUnGoto(script, r));
+}
+
+if (process.argv.includes('--selftest')) {
+	const MODULE = '<script context="module">export const prerender = false;</script>\n';
+	const { cas, fin } = autotest('lint:gardes-auth', (volet, source) =>
+		volet === 'goto' ? rolesSansTemoin(scriptDe(source)) : rolesLusAuMontage(scriptDe(source)),
+	);
+	cas(
+		'une garde sans témoin est refusée',
+		['currentUser'],
+		'goto',
+		'<script>if (!$currentUser) goto("/");</script>',
+	);
+	cas(
+		'une garde qui attend `authResolue` passe',
+		[],
+		'goto',
+		'<script>if ($authResolue && !$currentUser) goto("/");</script>',
+	);
+	cas('un `goto` sans rôle passe', [], 'goto', '<script>goto("/suite");</script>');
+	cas(
+		'deux blocs : la garde dans le SECOND est lue',
+		['currentUser'],
+		'goto',
+		MODULE + '<script lang="ts">if (!$currentUser) goto("/");</script>',
+	);
+	cas(
+		'deux blocs : le témoin dans le second est lu',
+		[],
+		'goto',
+		MODULE + '<script lang="ts">if ($authResolue && !$currentUser) goto("/");</script>',
+	);
+	cas(
+		'deux blocs : un `onMount` du second qui lit un rôle est lu',
+		['currentUser'],
+		'montage',
+		MODULE + '<script lang="ts">onMount(() => { if ($currentUser) charger(); });</script>',
+	);
+	//  Un bloc se lit quelle que soit la casse de sa balise, et sa fermeture peut porter
+	//  un blanc : CodeQL js/bad-tag-filter refuse un motif qui les manque (#3573).
+	cas(
+		'une balise en capitales, fermée par `</SCRIPT >`, est lue',
+		['currentUser'],
+		'goto',
+		'<SCRIPT>if (!$currentUser) goto("/");</SCRIPT >',
+	);
+	fin();
+}
+
 const fautes = [];
 const exceptionsVues = new Set();
 
@@ -106,14 +173,10 @@ for (const relatif of globSync('**/*.svelte', { cwd: SRC }).map((p) => p.split(s
 	const source = neutraliserCommentaires(readFileSync(join(SRC, relatif), 'utf8'));
 	//  Le `<script>` seul : une redirection ne s'écrit pas dans le balisage, et
 	//  y chercher ajouterait du bruit sans ajouter de cas.
-	const script = source.match(/<script[^>]*>([\s\S]*?)<\/script>/)?.[1] ?? '';
-	if (!/goto\s*\(/.test(script)) continue;
-
-	const roles = STORES_DE_ROLE.filter((r) => gouverneUnGoto(script, r));
+	const script = scriptDe(source);
+	//  Une garde de rôle sur un `goto`, sans attendre de SAVOIR (`authResolue`) ?
+	const roles = rolesSansTemoin(script);
 	if (roles.length === 0) continue;
-
-	//  Le fichier attend-il de SAVOIR avant de décider ?
-	if (script.includes(TEMOIN)) continue;
 
 	if (EXCEPTIONS[relatif]) {
 		exceptionsVues.add(relatif);
@@ -216,7 +279,7 @@ const auMontage = [];
 let onMountLus = 0;
 for (const relatif of globSync('**/*.svelte', { cwd: SRC }).map((p) => p.split(sep).join('/'))) {
 	const source = neutraliserCommentaires(readFileSync(join(SRC, relatif), 'utf8'));
-	const script = source.match(/<script[^>]*>([\s\S]*?)<\/script>/)?.[1] ?? '';
+	const script = scriptDe(source);
 	if (!/onMount\s*\(/.test(script)) continue;
 	onMountLus++;
 	const roles = rolesLusAuMontage(script);

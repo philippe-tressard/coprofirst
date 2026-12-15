@@ -96,7 +96,6 @@ export const VOILES_SUR_PHOTO = {
 		'rgba(0, 0, 0, 0.45)',
 	],
 	'lib/components/PiecesJointes.svelte': ['rgba(0, 0, 0, 0.5)'],
-	'lib/components/Vignette.svelte': ['rgba(0, 0, 0, 0.55)'],
 };
 
 /** Les couleurs d'un fichier, sans ses voiles sur photo déclarés (chacun une fois). */

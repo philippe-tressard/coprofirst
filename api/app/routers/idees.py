@@ -33,6 +33,7 @@ from app.utils.visibility import idee_visible
 from app.routers.reponses_communaute import (
     enregistrer_routes_reponses,
     reponses_de,
+    reponses_des_cibles,
 )
 from app.utils.liens import lien_element
 from app.utils.assiste_ia import (
@@ -46,6 +47,7 @@ from app.utils.lecture_pastille.modele import Lecture
 from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.lecture_pastille.objets import lecture_du_ciblage
 from app.utils.masquage import auteur_servi
+from app.utils.votes_communaute import idees_votees_par, votes_par_idee
 from app.utils.nouveaute import est_nouveau
 from app.utils.recuperer import ou_404
 from app.utils.reponses import (
@@ -169,15 +171,16 @@ def _enrich(
     #  et surtout deux idées du même appel pourraient être tranchées sur des
     #  seuils différents si le réglage changeait entre deux tours.
     seuil_jours = seuil_archivage_jours(session)
+    #  Votes, mon vote et réponses : lus pour toute la liste, une requête chacun (#3431).
+    ids = [idee.id for idee in idees]
+    votes = votes_par_idee(session, ids)
+    mes_votes = idees_votees_par(session, ids, user.id)
+    reponses_par_idee = reponses_des_cibles(RUBRIQUE, ids, session, lecteur=user, langue=langue)
     result = []
     for idee in idees:
-        nb = len(session.exec(select(VoteIdee).where(VoteIdee.idee_id == idee.id)).all())
-        mon_vote = bool(
-            session.exec(
-                select(VoteIdee).where(VoteIdee.idee_id == idee.id, VoteIdee.user_id == user.id)
-            ).first()
-        )
-        reponses = _reponses_for(idee.id, session, user, langue)
+        nb = votes.get(idee.id, 0)
+        mon_vote = idee.id in mes_votes
+        reponses = reponses_par_idee[idee.id]
         lue = lire_objet(
             IdeeRead,
             idee,
@@ -213,6 +216,10 @@ def list_idees(
     request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     exiger_acces(user)
+    #  Sans borne, décision écrite (#3431) : l'écran montre toutes les idées, archivées
+    #  comprises, et leur nombre reste celui d'une copropriété. Le coût, lui, ne croît
+    #  plus avec elles en requêtes : votes et réponses sont lus pour toute la liste
+    #  (🔒 `test_requetes_listes_communaute.py`).
     idees = session.exec(select(Idee).order_by(Idee.cree_le.desc())).all()
     #  🔒 Le ciblage filtre ICI, dans la réponse — jamais dans le front : une
     #  carte masquée par le navigateur reste dans la charge utile. Même

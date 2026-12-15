@@ -16,27 +16,9 @@
 
   ## UN SEUL POINT D'ENTRÉE, ET LE GESTE SE LIT DANS LES PASTILLES (#426)
 
-  Ce formulaire commençait par une rangée de deux pastilles — « 💬 Commentaire »
-  et « 🔄 Changement d'état » — au-dessus d'un formulaire ouvert par un bouton
-  💬 : l'utilisateur avait **déjà dit** ce qu'il voulait faire en cliquant, et la
-  première pastille était un choix sans objet.
-
-  > « le bouton commentaire n'a pas lieu d'être — il est présent sur le fil
-  >   principal pour ouvrir un *nouveau commentaire* » (17/08/2026)
-
-  Première tentative (18/08, matin) : deux boutons sur la carte, le geste figé
-  par l'appelant. **Refusée à l'écran** — *« il manque le principal, la section
-  Workflow avec les différentes pastilles »*.
-
-  La forme retenue est plus simple, et c'est **UN** point d'entrée : le bouton 🔄
-  ouvre le formulaire, dont la **section Workflow** porte les états en pastilles,
-  **celle de l'état courant active**. Laisser la pastille telle quelle ne change
-  rien : l'entrée est alors un commentaire. En choisir une autre fait avancer le
-  suivi. Le même formulaire sert les deux gestes sans jamais les redemander, parce
-  que **la réponse est déjà visible à l'écran**.
-
-  C'est aussi ce qui supprime la question « et si je veux commenter ET changer
-  l'état ? » : c'était déjà possible, mais il fallait le deviner.
+  Commenter ou faire avancer le suivi : un seul formulaire, dont la section Suivi
+  porte les états en pastilles, l'état courant actif. Le pourquoi, et les formes
+  refusées à l'écran, sont dans `SectionSuiviSuite`, qui rend cette section.
 
   Les pièces jointes sont DEUX sections, jamais une (#433) : le mode unifié
   (`separatePhotosAndDocs`) a disparu le 18/08/2026 avec son dernier appelant.
@@ -64,7 +46,7 @@
     cancel        – fermer le formulaire sans sauvegarder
 -->
 <script lang="ts">
-	import SectionWorkflow from '#lib/components/SectionWorkflow.svelte';
+	import SectionSuiviSuite from '#lib/components/SectionSuiviSuite.svelte';
 	import SectionDescription from '#lib/components/SectionDescription.svelte';
 	import { createEventDispatcher } from 'svelte';
 	import { writable } from 'svelte/store';
@@ -75,6 +57,7 @@
 		etatInitialEntree,
 		sectionsDeLaSuite,
 		type ChargeUtileEvolution,
+		aideDuCommentaire,
 	} from '#lib/evolutions.ts';
 	import SectionsPiecesJointes from '#lib/components/SectionsPiecesJointes.svelte';
 	import SectionAffairesLiees from '#lib/components/SectionAffairesLiees.svelte';
@@ -83,8 +66,9 @@
 	import type { ConditionInactive, EntiteDeclaree } from '#lib/entites/types.ts';
 	import { pliageDe } from '#lib/pliage.ts';
 	import { SUITE } from '#lib/gestes.ts';
-	import type { AffaireLiee, ApercuDiffusion } from '#lib/api/index.ts';
+	import type { AffaireLiee } from '#lib/api/index.ts';
 	import { entreeNommee } from '#lib/apercu-perimetre.ts';
+	import type { DemandeApercuSuite } from '#lib/apercu.ts';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import { avecNouvelEtat, type ContexteAssistant } from '#lib/assistant.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -138,8 +122,8 @@
 	/**  L'état que les TROIS créneaux partagent : l'Équipement (avant le Suivi)
 	 *   propose l'Intervenant (après) — `#lib/suite-conseil`. */
 	const partage = writable<Record<string, unknown>>({});
-	/** Valeurs par défaut des notifications */
-	export let defaultPartagerWhatsapp = false;
+	/**  Valeurs par défaut des notifications. Le partage WhatsApp part toujours
+	 *   décoché : aucun appelant n'en demandait un autre (#3510). */
 	export let defaultEnvoyerSyndic = false;
 	export let defaultEnvoyerCs = false;
 	/** Afficher le champ email externe */
@@ -173,27 +157,9 @@
 	 *   départ du sélecteur, calculés une seule fois pour ne pas en montrer deux. */
 	export let perimetreCourant: string[] = [];
 	export let entrees: { perimetre_cible?: string[] | null }[] = [];
-	/**  Comment demander l'aperçu de ce qui partira — `null` = pas d'aperçu ici.
-	 *
-	 *   🔴 Fournie par l'APPELANT, jamais codée ici : ce formulaire sert quatre
-	 *   écrans (ticket, actualité, calendrier, espace CS), et chacun compose son
-	 *   message avec ses propres modèles. Un aperçu écrit ici ne pourrait montrer
-	 *   qu'un seul des quatre — donc mentir sur les trois autres.
-	 *
-	 *   ⚠️ AJOUTÉ le 19/08/2026 après un signalement : l'aperçu n'existait qu'à la
-	 *   création d'un ticket, et l'utilisateur l'a découvert en COMMENTANT — case
-	 *   « envoyer au syndic » cochée, rien ne s'est ouvert. Une fonctionnalité
-	 *   livrée à moitié ne se lit pas « la suite arrive », elle se lit « cassée »,
-	 *   et c'est la lecture juste du côté de l'écran. */
-	export let demanderApercu:
-		| ((saisie: {
-				contenu: string;
-				fichiers_urls: string[];
-				whatsapp: boolean;
-				syndic: boolean;
-				cs: boolean;
-		  }) => Promise<ApercuDiffusion>)
-		| null = null;
+	/**  Comment demander l'aperçu de ce qui partira — `null` = pas d'aperçu ici. Fournie
+	 *   par l'APPELANT, jamais codée ici : le contrat est `DemandeApercuSuite`. */
+	export let demanderApercu: DemandeApercuSuite | null = null;
 	/**  Le nom de l'auteur de l'OBJET commenté, jamais celui du commentaire —
 	 *   la règle vit dans `CanauxNotification.svelte`. */
 	export let auteurNom = '';
@@ -213,7 +179,7 @@
 	let assisteIA = false; // une proposition de l'assistant a été appliquée (#985)
 	let nouveauStatut = initialStatut;
 	let evolType: 'commentaire' | 'etat' = 'commentaire';
-	let partagerWhatsapp = defaultPartagerWhatsapp;
+	let partagerWhatsapp = false;
 	let envoyerSyndic = defaultEnvoyerSyndic;
 	let envoyerCs = defaultEnvoyerCs;
 	let envoyerAuteur = false;
@@ -297,9 +263,7 @@
 	$: canSubmit = !saving && entreeEnregistrable(evolType, contenu, allFichiersUrls.length);
 
 	// ── Aperçu avant diffusion (#498) ─────────────────────────────────────────
-	//  🔴 La saisie est PASSÉE à l'appelant, elle n'est pas lue depuis l'extérieur.
-	//  Ce formulaire tient son état ; une fermeture posée chez l'appelant lirait
-	//  des valeurs vides — première tentative, corrigée avant d'être livrée.
+	//  🔴 La saisie est PASSÉE à l'appelant (`DemandeApercuSuite`).
 	//  L'état et la modale vivent dans `SectionDiffusion` depuis le 20/08/2026 :
 	//  l'aperçu appartient à l'objet Diffusion, pas à ses appelants (#498). Ne
 	//  reste ici que la SAISIE à transmettre — ce formulaire seul la connaît.
@@ -367,16 +331,14 @@
 	{/if}
 
 	{#if sectionWorkflow}
-		<!--  Suivi : l'état COURANT actif à l'ouverture ; le garder tel quel fait
-		      de l'entrée un simple commentaire (R3, #423 · §9 septies et quater). -->
-		<SectionWorkflow
+		<SectionSuiviSuite
+			{idPrefixe}
+			{entite}
 			premiere={!sections.avantSuivi}
-			pliable={pliageDe(entite, 'suivi')}
-			idTitre="{idPrefixe}-workflow-titre"
 			options={statutOptions}
-			valeur={nouveauStatut || currentStatut}
+			courant={currentStatut}
+			bind:nouveauStatut
 			badge={editMode ? '' : libelleStatutActuel}
-			on:choisir={(e) => (nouveauStatut = e.detail)}
 		/>
 	{/if}
 
@@ -405,11 +367,7 @@
 		premiere={!avantPerimetre && !sections.perimetre}
 		titre={$t('Commentaire')}
 		requis={contenuRequis}
-		placeholder={editMode
-			? $t('Modifier le commentaire…')
-			: evolType === 'etat'
-				? $t('Précisions sur ce changement…')
-				: $t('Ajoutez un commentaire de suivi…')}
+		placeholder={aideDuCommentaire(editMode, evolType, $t)}
 		bind:valeur={contenu}
 		assistant={assistantEffectif}
 		assistantAvecTitre={false}

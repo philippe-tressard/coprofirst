@@ -281,7 +281,9 @@ ci_resumer_sauts() {
 # ── Self-test ────────────────────────────────────────────────────────────────
 ci_replay_selftest() {
   local st=0 got
-  t() { [ "$2" = "$3" ] && echo "PASS  $1" || { echo "FAIL  $1  attendu=[$3] obtenu=[$2]"; st=1; }; }
+  # shellcheck source=lib-autotest.sh
+  . "$(dirname "${BASH_SOURCE[0]}")/lib-autotest.sh"
+  t() { autotest_egal "$1" "$3" "$2" || st=1; }   # ses appels : obtenu, attendu (#3468)
 
   #  Un gabarit réduit, mais qui porte les cinq formes réellement présentes dans
   #  ci.yml : `uses` seul, bloc `run: |`, `run:` sur une ligne, `working-directory`

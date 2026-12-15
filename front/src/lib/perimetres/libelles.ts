@@ -12,7 +12,10 @@
  * ⚠️ Le paquet réexporte tout : `#lib/perimetres` continue de servir, et aucun
  * import du dépôt n'a changé.
  */
-import { PREFIXE_BATIMENT, carte, cle, type Perimetre } from './arbre';
+import { get } from 'svelte/store';
+import { t as traduction } from '#lib/i18n/index.ts';
+import { PREFIXE_BATIMENT, carte, type Perimetre } from './arbre';
+import { cle, estRegroupement } from './teinte';
 
 /** Sépare deux éléments de même niveau : « Bât. 1 · Parking ». */
 export const SEPARATEUR_ELEMENT = ' · ';
@@ -30,18 +33,6 @@ export const SEPARATEUR_ELEMENT = ' · ';
  * « Bât. 3 › Toit · Bât. 4 › Toit » ne change pas.
  */
 export const SEPARATEUR_GROUPE = ' — ';
-
-/**
- * Un nœud d'ORGANISATION : une racine qui ne se cible pas (« Bâtiments »).
- *
- * Il ne qualifie pas ses enfants — « Bâtiments › Bât. 4 » n'apprend rien et allonge
- * tout. Même définition que dans `PerimetrePicker.svelte` (`estGroupeRacine`), et
- * les deux doivent le rester : ce qui fait une pastille de premier niveau à la
- * saisie est exactement ce qui ne se préfixe pas à la lecture.
- */
-function estGroupeRacine(n: Perimetre | undefined): boolean {
-	return !!n && n.parent === null && !n.selectionnable;
-}
 
 /**
  * Le parent qui doit précéder ce nœud dans son libellé, ou `undefined`.
@@ -62,11 +53,15 @@ function estGroupeRacine(n: Perimetre | undefined): boolean {
  * perdait une information que la saisie affichait déjà.
  *
  * La condition porte donc sur ce que le parent EST — une cible, ou un simple
- * regroupement — et non sur ce qu'il contient.
+ * regroupement — et non sur ce qu'il contient. Un regroupement (« Bâtiments ») ne
+ * qualifie pas ses enfants : « Bâtiments › Bât. 4 » n'apprend rien et allonge tout.
+ * La notion est `estRegroupement` (`./teinte`), celle qui fait une pastille de tête à
+ * la saisie : elle était recopiée ici, renvoyant à un `estGroupeRacine` de
+ * `PerimetrePicker.svelte` qui n'existait plus (#3458).
  */
 function parentQualifiant(n: Perimetre): Perimetre | undefined {
 	const parent = n.parent ? carte[cle(n.parent)] : undefined;
-	return parent && !estGroupeRacine(parent) ? parent : undefined;
+	return parent && !estRegroupement(parent) ? parent : undefined;
 }
 
 /**
@@ -120,9 +115,11 @@ export function perimetreLabelUn(code: string): string {
 	//  Repli d'affichage, identique à celui du serveur : un contenu peut citer un
 	//  nœud supprimé depuis, et l'arborescence peut n'être pas encore chargée.
 	//  Ce n'est PAS une source de vérité — la convention `bat:N` est posée par le
-	//  seed, l'arbre reste seul juge.
+	//  seed, l'arbre reste seul juge. Dit dans la langue appliquée, comme au serveur
+	//  (« Block 5 », #3528) : un texte du code ; le libellé d'un nœud reste tel qu'écrit.
 	if (code && cle(code).startsWith(PREFIXE_BATIMENT)) {
-		return `Bât. ${code.slice(PREFIXE_BATIMENT.length)}`;
+		const t = get(traduction);
+		return t('Bât. {numero}', { numero: code.slice(PREFIXE_BATIMENT.length) });
 	}
 	return code;
 }

@@ -35,6 +35,7 @@
 	import FormulaireCreation from '#lib/components/FormulaireCreation.svelte';
 	import FormulaireUtilisateur from '#lib/components/FormulaireUtilisateur.svelte';
 	import Modale from '#lib/components/Modale.svelte';
+	import QuestionRole from '#lib/components/QuestionRole.svelte';
 	import ModaleAccueilArrivant from '#lib/components/ModaleAccueilArrivant.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import { confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
@@ -50,8 +51,6 @@
 	export let batimentsMap: Record<number, string> = {};
 	/** Relit la liste (la page la charge : l'onglet Site en lit aussi les comptes). */
 	export let recharger: () => unknown = () => {};
-
-	$: pourSoi = roleEnCours?.user.id === $currentUser?.id;
 
 	let userSearch = '';
 	let userStatutFilter = '';
@@ -376,22 +375,7 @@
 		classeBoite="modal-box card modal-sm"
 		on:fermer={() => (roleEnCours = null)}
 	>
-		<p class="question-role">
-			{roleEnCours.action === 'ajouter' ? $t('Ajouter le rôle') : $t('Retirer le rôle')}
-			<strong>{libelleRole(roleEnCours.role, $t)}</strong>
-			{roleEnCours.action === 'ajouter' ? $t('à') : $t('de')}
-			<strong>{pourSoi ? $t('votre compte') : roleEnCours.user.nom_affiche}</strong> ?
-			<br />
-			{#if pourSoi && roleEnCours.action === 'retirer' && roleEnCours.role === 'admin'}
-				<span class="text-muted-sm">
-					{aRole(roleEnCours.user, 'operateur')
-						? $t("Vous n'y garderez que la supervision de la plateforme.")
-						: $t("Vous perdrez aussitôt l'accès à l'administration.")}
-				</span>
-			{:else if !pourSoi}
-				<span class="text-muted-sm">{$t('Cette personne recevra une notification.')}</span>
-			{/if}
-		</p>
+		<QuestionRole demande={roleEnCours} />
 		<div class="modal-footer">
 			<button class="btn btn-outline" on:click={() => (roleEnCours = null)}>{$t('Annuler')}</button>
 			<button class="btn btn-primary" on:click={confirmerRole}>{$t('Confirmer')}</button>
@@ -488,9 +472,5 @@
 		display: flex;
 		gap: 0.3rem;
 		flex-wrap: wrap;
-	}
-	.question-role {
-		font-size: var(--fs-base);
-		margin-bottom: 1rem;
 	}
 </style>

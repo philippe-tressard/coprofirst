@@ -13,6 +13,14 @@ le droit d'EXPLIQUER, jamais celui de refuser : aucun n'est bloquant.
 
 La décision est PURE (`alertes_du_lot`) ; la lecture des sommes de clés vit dans
 `utils/lecture_lots`, qui l'appelle.
+
+## La langue (#3518)
+
+Chaque phrase est un gabarit entier de la section `patrimoine` du catalogue
+(`messages_api.formuler`), servie dans la langue du lecteur — un gabarit par variante
+(la cave ou la place, l'écart en moins ou en trop), jamais un fragment traduit seul. En
+français, le texte d'avant, au caractère près ; les nombres gardent la forme de
+`montant_fr`, comme l'explication du lot (`lots_explication`).
 """
 
 from __future__ import annotations
@@ -22,10 +30,12 @@ from typing import Optional
 from app.models.copropriete import NatureLot
 from app.utils.constats import AVERTISSEMENT, INFORMATION, Constat, constat
 from app.utils.designation_lot import NATURES_ANNEXES
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.messages_api import formuler
 from app.utils.montants import montant_fr
 
 
-def note_de_cle(denominateur: int, somme: int) -> str | None:
+def note_de_cle(denominateur: int, somme: int, langue: str = LANGUE_PAR_DEFAUT) -> str | None:
     """PURE. Ce qu'il faut savoir d'une clé dont les parts ne font pas le dénominateur (#2251).
 
     Dit une fois sous la clé, sans alarmer : c'est la copropriété qui n'est pas complète
@@ -35,15 +45,27 @@ def note_de_cle(denominateur: int, somme: int) -> str | None:
     ecart = denominateur - somme
     if ecart == 0:
         return None
-    sens = (
-        f"il en manque {montant_fr(ecart, '')}, encore à reporter depuis les actes"
-        if ecart > 0
-        else f"il y en a {montant_fr(-ecart, '')} de trop, à vérifier dans les actes"
-    )
-    return (
-        f"Les parts que le règlement attribue à l'ensemble des lots totalisent "
-        f"{montant_fr(somme, '')} pour {montant_fr(denominateur, '')} : {sens}. "
-        "Votre part, elle, est celle de l'acte."
+    valeurs = {
+        "somme": montant_fr(somme, ""),
+        "denominateur": montant_fr(denominateur, ""),
+        "ecart": montant_fr(abs(ecart), ""),
+    }
+    if ecart > 0:
+        return formuler(
+            "Les parts que le règlement attribue à l'ensemble des lots totalisent {somme} "
+            "pour {denominateur} : il en manque {ecart}, encore à reporter depuis les actes. "
+            "Votre part, elle, est celle de l'acte.",
+            langue,
+            "patrimoine",
+            **valeurs,
+        )
+    return formuler(
+        "Les parts que le règlement attribue à l'ensemble des lots totalisent {somme} "
+        "pour {denominateur} : il y en a {ecart} de trop, à vérifier dans les actes. "
+        "Votre part, elle, est celle de l'acte.",
+        langue,
+        "patrimoine",
+        **valeurs,
     )
 
 
@@ -56,8 +78,10 @@ def alertes_du_lot(
     voit_les_tantiemes: bool,
     parts: list[tuple[str, int, int]],
     numerotee: bool,
+    langue: str = LANGUE_PAR_DEFAUT,
 ) -> list[Constat]:
-    """Les constats d'un lot — fonction PURE, du plus important au moins important.
+    """Les constats d'un lot, dans la langue — fonction PURE, du plus important au moins
+    important.
 
     `nature_declaree` : celle que l'état descriptif a posée (`None` tant qu'il n'est pas
     appliqué) ; `nature` : la déclarée, sinon celle que le type désigne. `parts` : les
@@ -73,8 +97,12 @@ def alertes_du_lot(
             constat(
                 "designation_absente",
                 INFORMATION,
-                "La désignation de ce lot selon le règlement n'est pas encore importée : "
-                "porte ou place, desserte et tantièmes s'afficheront ici quand elle le sera.",
+                formuler(
+                    "La désignation de ce lot selon le règlement n'est pas encore importée : "
+                    "porte ou place, desserte et tantièmes s'afficheront ici quand elle le sera.",
+                    langue,
+                    "patrimoine",
+                ),
             )
         ]
     trouves: list[Constat] = []
@@ -83,9 +111,13 @@ def alertes_du_lot(
             constat(
                 "sans_circulation",
                 AVERTISSEMENT,
-                "Aucune circulation ne dessert ce lot dans l'application : il ne vous ouvre "
-                "ni ascenseur ni escalier. Signalez-le au conseil syndical si le règlement "
-                "en prévoit une.",
+                formuler(
+                    "Aucune circulation ne dessert ce lot dans l'application : il ne vous ouvre "
+                    "ni ascenseur ni escalier. Signalez-le au conseil syndical si le règlement "
+                    "en prévoit une.",
+                    langue,
+                    "patrimoine",
+                ),
             )
         )
     if voit_les_tantiemes and not parts:
@@ -93,25 +125,43 @@ def alertes_du_lot(
             constat(
                 "sans_tantieme",
                 AVERTISSEMENT,
-                "Aucun tantième n'est enregistré pour ce lot : ses charges ne peuvent pas "
-                "être expliquées ici.",
+                formuler(
+                    "Aucun tantième n'est enregistré pour ce lot : ses charges ne peuvent pas "
+                    "être expliquées ici.",
+                    langue,
+                    "patrimoine",
+                ),
             )
         )
     #  Seulement si la copropriété numérote ce genre de lot : un règlement qui ne numérote
     #  pas les caves les laisse toutes sans numéro, et l'alerte se lisait comme un oubli —
     #  « or le numéro de ma cave est renseigné : 417 », qui est celui du LOT (25/10/2026).
     if nature in NATURES_ANNEXES and not numero_usage and numerotee:
-        quoi = "de la place" if nature == NatureLot.parking else "de la cave"
         trouves.append(
             constat(
                 "sans_numero_usage",
                 INFORMATION,
-                f"Le numéro {quoi} (celui de sa porte ou de son marquage, distinct du numéro "
-                "de lot) n'est pas renseigné.",
+                formuler(
+                    "Le numéro de la place (celui de sa porte ou de son marquage, distinct du "
+                    "numéro de lot) n'est pas renseigné.",
+                    langue,
+                    "patrimoine",
+                )
+                if nature == NatureLot.parking
+                else formuler(
+                    "Le numéro de la cave (celui de sa porte ou de son marquage, distinct du "
+                    "numéro de lot) n'est pas renseigné.",
+                    langue,
+                    "patrimoine",
+                ),
             )
         )
     if etage is None:
         trouves.append(
-            constat("sans_niveau", INFORMATION, "Le niveau de ce lot n'est pas renseigné.")
+            constat(
+                "sans_niveau",
+                INFORMATION,
+                formuler("Le niveau de ce lot n'est pas renseigné.", langue, "patrimoine"),
+            )
         )
     return trouves
