@@ -24,8 +24,8 @@ on:
     branches: [main, dev]
   workflow_dispatch:
   #  Chaque nuit sur `main` (#3454, arbitrage du 13/12/2026) : la suite jouée deux ans
-  #  plus tard, seule (`scripts/ci/tranche-e2e.sh`) ; un rouge ouvre un ticket par
-  #  l'alerte d'échec. 03:07 UTC : dans la fenêtre sans MEP, hors des autres créneaux.
+  #  plus tard, et WebKit, qui écrit son cache sous `main` (`scripts/ci/tranche-e2e.sh`) ;
+  #  un rouge ouvre un ticket par l'alerte d'échec. 03:07 UTC : hors MEP et autres créneaux.
   schedule:
     - cron: "7 3 * * *"
 
@@ -3040,7 +3040,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       #  La suite avancée ne joue pas sur une PR vers `dev`, les tranches ordinaires
-      #  pas la nuit (#3454, arbitrage du 13/12/2026). Chaque étape suit `joue` ; une
+      #  pas la nuit, hors AMORCES_DE_NUIT (#3454). Chaque étape suit `joue` ; une
       #  tranche sautée conclut `success`, et le juge de l'arbre ne la prend pas pour
       #  preuve (`etape_tranche`). 🔒 `test_ci_suite_deux_ans.py`.
       - name: Cette tranche joue-t-elle ?
@@ -3071,8 +3071,8 @@ jobs:
       #  disait rien du code. En cache, apt n'a plus rien à télécharger. Clé : la
       #  version de Playwright installée — une montée repart d'un cache vide, une
       #  fois. Étape `uses:` : le rejeu du poste l'affiche sans la jouer.
-      #  Les NAVIGATEURS aussi (#3454) : chaque tranche les retéléchargeait (15 à
-      #  45 s) ; `playwright install` saute celui qu'il trouve à sa version.
+      #  Les NAVIGATEURS aussi (#3454). Une PR ne relit que sa ref ou `main`, où seule
+      #  la nuit écrit : chaque navigateur y a sa tranche (`test_ci_suite_deux_ans.py`).
       - name: Paquets système et navigateurs de Playwright (cache)
         if: steps.decision.outputs.joue == 'oui'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
