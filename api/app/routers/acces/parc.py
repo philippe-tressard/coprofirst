@@ -64,8 +64,7 @@ from app.utils.acces_gestes import (
     journaliser_acces,
 )
 from app.contrat import REPONSE_CSV
-from app.utils.noms import rangs_de_classement
-from app.utils.porteurs_acces import noms_des_porteurs
+from app.utils.porteurs_acces import colonne_porteurs
 from app.utils.resolution_acces import exiger_code_libre, synchroniser_import
 from app.utils.dates_fr import date_courte
 from app.utils.langue import LANGUE_PAR_DEFAUT
@@ -122,11 +121,15 @@ class AccesAdminOut(AccesPorteur):
     porteur_nom: str
     #: Qui l'a en main — inconnu pour un badge rattaché à un lot sans compte (#1194).
     porteur_id: Optional[int] = None
-    #: Le rang du porteur parmi les comptes, par NOM puis prénom — sans porteur, en
-    #: dernier (`utils/noms.rangs_de_classement`) :
+    #: Le rang du porteur affiché, par NOM puis prénom — compte, ou copropriétaire du
+    #: fichier des lots ; sans personne, en dernier (`porteurs_acces.colonne_porteurs`) :
     #: `porteur_nom` commence par le prénom, et trier dessus rangeait « Alain FAURE »
     #: à A. Servi pour que l'app classe comme le site sans recomposer (#2522).
     porteur_rang: int
+    #: Le porteur n'est nommé que par le fichier des lots : il n'a pas de compte, ne
+    #: voit pas ce badge et n'en déclarera pas la perte. Une pastille à l'écran ; il
+    #: était collé au nom, « (sans compte) », jusqu'au 16/12/2026.
+    porteur_sans_compte: bool = False
     lot_libelle: Optional[str] = None
 
 
@@ -140,20 +143,17 @@ def _acces_admin_out(objets, session: Session, type_acces: TypeAcces) -> list[Ac
     """
     sortie = []
     #  Les PORTEURS, déduits du lot (#1194) — le conjoint aussi ; sans compte,
-    #  le copropriétaire du fichier ; sans lot, « En stock ».
-    noms = noms_des_porteurs(session, objets)
-    #  Le rang parmi TOUS les comptes : l'écran mêle Vigik et télécommandes dans une
-    #  table, et deux rangs calculés chacun sur sa liste ne se comparent pas.
-    comptes = session.exec(select(Utilisateur)).all()
-    rangs = rangs_de_classement({u.id: (u.prenom, u.nom) for u in comptes})
-    sans_porteur = max(rangs.values(), default=-1) + 1
+    #  le copropriétaire du fichier ; sans lot, « En stock ». Leur rang parmi toutes
+    #  les personnes connues : comparable d'une liste à l'autre.
+    colonne = colonne_porteurs(session, objets)
     for o in objets:
         sortie.append(
             AccesAdminOut(
                 **AccesPorteur.champs_communs(session, type_acces, o),
-                porteur_nom=noms[o.id],
+                porteur_nom=colonne[o.id].nom,
                 porteur_id=o.user_id,
-                porteur_rang=rangs.get(o.user_id, sans_porteur),
+                porteur_rang=colonne[o.id].rang,
+                porteur_sans_compte=colonne[o.id].sans_compte,
             )
         )
     #  Par code : c'est ce qu'on a sous les yeux quand on cherche « à qui est ce
@@ -421,7 +421,10 @@ def _csv_du_parc(session: Session, type_acces: TypeAcces) -> str:
         lignes.append(
             [
                 fiche.code,
-                fiche.porteur_nom,
+                #  Un tableur n'a pas de pastille : la mention reste dans la cellule.
+                f"{fiche.porteur_nom} (sans compte)"
+                if fiche.porteur_sans_compte
+                else fiche.porteur_nom,
                 fiche.lot_libelle or "",
                 #  L'export est en français, comme ses en-têtes (#3528).
                 perimetre_label(fiche.perimetre_cible, LANGUE_PAR_DEFAUT)

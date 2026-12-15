@@ -14,7 +14,7 @@ jumeau du front (`nomAffiche`) et sa concordance exécutée sont retirés avec l
 
 from __future__ import annotations
 
-from app.utils.noms import nom_affiche, nom_du_fichier_affiche
+from app.utils.noms import nom_affiche, nom_du_fichier_affiche, personne_du_fichier
 
 from tests.aides_noms import CAS
 
@@ -78,3 +78,10 @@ def test_une_cellule_tout_en_capitales_reste_telle_quelle():
     """Ni le NOM ni la société ne s'y devinent : c'est la donnée qui se corrige."""
     for cellule in ("DUPONT JEAN MARCEL", "SCI DES TILLEULS", "S & S IMMO", "MOREL", "", None):
         assert nom_du_fichier_affiche(cellule) == (cellule or "")
+
+
+def test_une_cellule_du_syndic_se_classe_par_sa_premiere_personne():
+    assert personne_du_fichier("DUPONT Jean ; Elise") == ("Jean", "DUPONT")
+    assert personne_du_fichier("ROBIN c/o FAURE Sylvie") == (None, "ROBIN")
+    assert personne_du_fichier("SCI DES TILLEULS") == (None, "SCI DES TILLEULS")
+    assert personne_du_fichier(None) == (None, None)
