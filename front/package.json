@@ -35,7 +35,7 @@
 		"lint:perimetres": "node scripts/check-perimetres.mjs",
 		"lint:statuts": "node scripts/check-statuts.mjs --selftest && node scripts/check-statuts.mjs",
 		"lint:libelle-perimetre": "node scripts/check-libelle-perimetre.mjs",
-		"lint:entetes": "node scripts/check-entete-page.mjs",
+		"lint:entetes": "node scripts/check-entete-page.mjs --selftest && node scripts/check-entete-page.mjs",
 		"lint:api-svelte4": "node scripts/check-api-svelte4.mjs",
 		"lint:formulaires": "node scripts/check-formulaire-creation.mjs",
 		"lint:geste-edition": "node scripts/check-geste-edition.mjs",

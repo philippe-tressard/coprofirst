@@ -49,7 +49,6 @@ export const SANS_EPREUVE = [
 	'check-diffusion-auteur.mjs',
 	'check-ecrans-non-visites.mjs',
 	'check-editeur-riche.mjs',
-	'check-entete-page.mjs',
 	'check-eslint-ignore.mjs',
 	'check-etat-liste.mjs',
 	'check-etats.mjs',
