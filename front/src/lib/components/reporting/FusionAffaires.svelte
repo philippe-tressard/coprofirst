@@ -86,6 +86,10 @@
 		: [affaires[0], ...retenues];
 	$: ids = membres.map((a) => a.id);
 	$: principale = membres[0];
+	$: absorbees = membres
+		.slice(1)
+		.map((a) => a.numero)
+		.join(', ');
 	$: incomplet = refusees.some((v) => decisionIncomplete(v, decisions[v.id]));
 	$: assez = membres.length >= 2;
 
@@ -165,16 +169,18 @@
 				phrase={$t('Fusionnez seulement les affaires qui portent le {besoin}.')}
 				gras={{ besoin: $t('même besoin') }}
 			/>
-			<strong>{principale.numero}</strong>{inverseeId ? '' : $t(', la plus ancienne,')}
-			{$t(
-				'absorbe {autres} : leurs suites, pièces jointes et courriels la rejoignent, et elle reste ouverte.',
-				{
-					autres: membres
-						.slice(1)
-						.map((a) => a.numero)
-						.join(', '),
-				},
-			)}
+			<PhraseBalisee
+				phrase={inverseeId
+					? $t(
+							'{numero} absorbe {autres} : leurs suites, pièces jointes et courriels la rejoignent, et elle reste ouverte.',
+							{ autres: absorbees },
+						)
+					: $t(
+							'{numero}, la plus ancienne, absorbe {autres} : leurs suites, pièces jointes et courriels la rejoignent, et elle reste ouverte.',
+							{ autres: absorbees },
+						)}
+				gras={{ numero: principale.numero }}
+			/>
 			{$t('Une fusion ne se défait pas.')}
 		</p>
 		{#if proposition}

@@ -19,6 +19,9 @@ from __future__ import annotations
 
 from typing import Optional
 
+from app.utils.batiments import prefixe_batiment
+from app.utils.langue import LANGUE_PAR_DEFAUT
+
 from .arbre import (
     _PREFIXE_BATIMENT,
     Noeud,
@@ -50,7 +53,7 @@ def _est_groupe_racine(n: Noeud) -> bool:
 
     Il ne qualifie pas ses enfants — « Bâtiments › Bât. 4 » n'apprend rien et
     allonge tout. C'est mot pour mot la définition qu'emploie le sélecteur
-    (`front/src/lib/components/PerimetrePicker.svelte`, `estGroupeRacine`), et les
+    (`front/src/lib/perimetres/teinte.ts`, `estRegroupement`), et les
     deux doivent rester d'accord : ce qui fait une pastille de premier niveau à la
     saisie est exactement ce qui ne se préfixe pas à la lecture.
     """
@@ -135,7 +138,7 @@ def _chemin_ordre(n: Noeud, noeuds: dict[str, Noeud]) -> tuple[int, ...]:
     return tuple(reversed(chemin))
 
 
-def perimetre_label_un(perim: str) -> str:
+def perimetre_label_un(perim: str, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """Libellé d'un périmètre isolé. Ne renvoie jamais un code brut à l'écran.
 
     🔴 **Un espace est QUALIFIÉ par son parent** — « Bât. 3 › Toit », « AFUL › Voie
@@ -154,6 +157,13 @@ def perimetre_label_un(perim: str) -> str:
     défaut que ce commentaire doit empêcher de reproduire une troisième fois.
 
     Le test `api/tests/test_perimetre_label_batiment.py` verrouille les deux formes.
+
+    ## La langue (#3528)
+
+    Seul le REPLI la suit — « Bât. 5 », « Block 5 » (`prefixe_batiment`) : c'est un texte
+    du code. Le libellé d'un nœud est une donnée que l'administration écrit (Admin ›
+    Copropriété › Périmètres) : il reste tel qu'écrit, dans toutes les langues (#3518).
+    🔒 `test_perimetre_repli_langue.py`.
     """
     noeuds = arbre()
     n = noeuds.get((perim or "").strip().lower())
@@ -167,11 +177,11 @@ def perimetre_label_un(perim: str) -> str:
     #  l'arbre reste seul juge. Elle survit ici parce qu'un badge vide ou un
     #  `bat:5` brut sont deux façons de se voir en production.
     if perim and perim.lower().startswith(_PREFIXE_BATIMENT):
-        return f"Bât. {perim[len(_PREFIXE_BATIMENT) :]}"
+        return f"{prefixe_batiment(langue)} {perim[len(_PREFIXE_BATIMENT) :]}"
     return perim
 
 
-def perimetre_label(perims: list[str]) -> str:
+def perimetre_label(perims: list[str], langue: str = LANGUE_PAR_DEFAUT) -> str:
     """Le rendu commun à toutes les rubriques — trié, puis regroupé par parent.
 
     🔴 **L'ordre affiché ne suit plus l'ordre des clics** (27/08/2026, signalé à
@@ -192,7 +202,8 @@ def perimetre_label(perims: list[str]) -> str:
 
     Les codes INCONNUS de l'arbre (nœud supprimé depuis) sont conservés — un contenu
     ne perd pas son badge — mais rangés à la fin, dans leur ordre d'origine : ils
-    n'ont pas de position dans un arbre où ils ne figurent plus.
+    n'ont pas de position dans un arbre où ils ne figurent plus — et ce sont eux, seuls,
+    que `langue` change (`perimetre_label_un`, #3528).
     """
     noeuds = arbre()
     connus: list[Noeud] = []
@@ -216,7 +227,7 @@ def perimetre_label(perims: list[str]) -> str:
         else:
             groupes.append((parent, [n.libelle]))
     for p in inconnus:
-        groupes.append((None, [perimetre_label_un(p)]))
+        groupes.append((None, [perimetre_label_un(p, langue)]))
 
     sortie = ""
     for i, (parent, libelles) in enumerate(groupes):
@@ -230,7 +241,7 @@ def perimetre_label(perims: list[str]) -> str:
     return sortie
 
 
-def perimetre_badge(codes: Optional[list[str]]) -> str:
+def perimetre_badge(codes: Optional[list[str]], langue: str = LANGUE_PAR_DEFAUT) -> str:
     """Le libellé du badge 🔹 d'un contenu — `""` quand il ne se montre pas.
 
     La règle de `BadgePerimetre` (front) : le périmètre par défaut, ou une liste
@@ -240,7 +251,7 @@ def perimetre_badge(codes: Optional[list[str]]) -> str:
     """
     if est_perimetre_par_defaut(codes):
         return ""
-    return perimetre_label(codes)
+    return perimetre_label(codes, langue)
 
 
 def perimetre_label_liste(codes: list[str]) -> str:
@@ -250,7 +261,8 @@ def perimetre_label_liste(codes: list[str]) -> str:
     de codes — l'annonce de hall, dont le titre doit dire « Copropriété entière »
     plutôt que rien quand aucun périmètre n'est précisé.
     """
-    return perimetre_label(_avec_defaut(codes))
+    #  Le titre et le courriel de l'annonce de hall restent français (#3528, hors lot).
+    return perimetre_label(_avec_defaut(codes), LANGUE_PAR_DEFAUT)
 
 
 def perimetre_label_json(perimetre_cible: Optional[str], *, vide: str = "") -> str:
@@ -263,4 +275,5 @@ def perimetre_label_json(perimetre_cible: Optional[str], *, vide: str = "") -> s
     """
     if not perimetre_cible:
         return vide
-    return perimetre_label(parse_json_perimetres(perimetre_cible))
+    #  Les courriels d'une affaire restent français ici (#3528, hors lot).
+    return perimetre_label(parse_json_perimetres(perimetre_cible), LANGUE_PAR_DEFAUT)

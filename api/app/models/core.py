@@ -212,8 +212,8 @@ class Utilisateur(SQLModel, table=True):
 class UserLot(SQLModel, table=True):
     __tablename__ = "user_lot"
     id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="utilisateur.id")
-    lot_id: int = Field(foreign_key="lot.id")
+    user_id: int = Field(foreign_key="utilisateur.id", index=True)
+    lot_id: int = Field(foreign_key="lot.id", index=True)
     type_lien: TypeLien = TypeLien.propriétaire
     quote_part: Optional[float] = None  # en millièmes
     actif: bool = True

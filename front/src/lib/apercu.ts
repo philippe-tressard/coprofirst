@@ -49,6 +49,31 @@ export interface Apercu extends Readable<EtatApercu> {
 	fermer: () => void;
 }
 
+/**
+ * Comment une Suite (`EvolForm`) demande l'APERÇU de ce qui partira : la saisie est
+ * PASSÉE à l'appelant, elle n'est pas lue depuis l'extérieur. Le formulaire tient son
+ * état ; une fermeture posée chez l'appelant lirait des valeurs vides — première
+ * tentative, corrigée avant d'être livrée.
+ *
+ * 🔴 Fournie par l'APPELANT, jamais codée dans le formulaire : il sert quatre écrans
+ * (ticket, actualité, calendrier, espace CS), et chacun compose son message avec ses
+ * propres modèles. Un aperçu écrit dans le formulaire ne pourrait montrer qu'un seul
+ * des quatre — donc mentir sur les trois autres.
+ *
+ * ⚠️ AJOUTÉ le 19/08/2026 après un signalement : l'aperçu n'existait qu'à la création
+ * d'un ticket, et l'utilisateur l'a découvert en COMMENTANT — case « envoyer au
+ * syndic » cochée, rien ne s'est ouvert. Une fonctionnalité livrée à moitié ne se lit
+ * pas « la suite arrive », elle se lit « cassée », et c'est la lecture juste du côté
+ * de l'écran.
+ */
+export type DemandeApercuSuite = (saisie: {
+	contenu: string;
+	fichiers_urls: string[];
+	whatsapp: boolean;
+	syndic: boolean;
+	cs: boolean;
+}) => Promise<ApercuDiffusion>;
+
 const VIDE: EtatApercu = { ouvert: false, chargement: false, donnees: null };
 
 export function creerApercu(charger: () => Promise<ApercuDiffusion>): Apercu {

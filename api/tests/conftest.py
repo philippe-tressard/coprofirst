@@ -411,7 +411,7 @@ def utilisateur():
 
 
 @pytest.fixture(scope="module", autouse=True)
-def _base_du_processus_neuve():
+def _base_du_processus_neuve(request):
     """Chaque FICHIER de tests trouve la base partagée du processus neuve (#2223).
 
     Elle est la seule que voient TOUS les tests d'un processus : ce qu'un fichier
@@ -430,7 +430,9 @@ def _base_du_processus_neuve():
     """
     import sys
 
-    if _SCHEMA_DU_PROCESSUS is not None:
+    from tests.aides_balayages import remise_a_neuf_requise
+
+    if remise_a_neuf_requise(_SCHEMA_DU_PROCESSUS, str(request.path)):
         from tests.aides_purge import remettre_a_neuf
 
         remettre_a_neuf(os.environ["DATABASE_URL"])

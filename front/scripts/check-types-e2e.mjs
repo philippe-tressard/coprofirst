@@ -22,19 +22,64 @@
  * 🔴 CAS ZÉRO (`standards/04` §1) : une configuration qui ne lit plus rien rendrait
  * « 0 erreur ». Le nombre de fichiers de `e2e/` réellement inclus se compte par
  * `tsc --listFilesOnly`, après le `svelte-kit sync` du rapport ; sous `PLANCHER`, le verdict est INCONNU, jamais OK.
+ * Un rapport sans bilan lisible est INCONNU de même.
+ *
+ * Usage : npm run check:e2e   (`--selftest` : les quatre verdicts, `verdict` étant pure)
  */
 import { spawnSync } from 'node:child_process';
 import { resolve, sep } from 'node:path';
+import { autotest } from './lib-autotest.mjs';
 import { inconnu, lignesDuRapport } from './lib-svelte-check.mjs';
 
 const CONFIG = './e2e/tsconfig.json';
 /** Fichiers de `e2e/` le 13/12/2026 : 210. Le plancher laisse retirer des specs, pas tout. */
 const PLANCHER = 190;
 
+/**
+ * PURE. Le verdict d'un relevé : `inconnu` sous le plancher ou sans bilan lisible,
+ * `refus` s'il reste une erreur, `ok` sinon. Éprouvée par `--selftest`.
+ */
+export function verdict(inclus, rapport) {
+	if (inclus < PLANCHER) return { statut: 'inconnu', raison: 'plancher' };
+	const bilan = /svelte-check found (\d+) errors?/.exec(rapport);
+	if (!bilan) return { statut: 'inconnu', raison: 'bilan' };
+	const erreurs = Number(bilan[1]);
+	return erreurs > 0 ? { statut: 'refus', erreurs } : { statut: 'ok' };
+}
+
+if (process.argv.includes('--selftest')) {
+	const { cas, fin } = autotest('check:e2e', verdict);
+	cas(
+		'210 fichiers, aucune erreur',
+		{ statut: 'ok' },
+		210,
+		'svelte-check found 0 errors and 0 warnings',
+	);
+	cas(
+		'une erreur de contrat',
+		{ statut: 'refus', erreurs: 1 },
+		210,
+		'svelte-check found 1 error and 0 warnings',
+	);
+	cas(
+		'sous le plancher : jamais OK',
+		{ statut: 'inconnu', raison: 'plancher' },
+		3,
+		'svelte-check found 0 errors',
+	);
+	cas(
+		'rapport sans bilan',
+		{ statut: 'inconnu', raison: 'bilan' },
+		210,
+		'Error: Cannot find module',
+	);
+	fin();
+}
+
 //  Le rapport D'ABORD : `lignesDuRapport` passe `svelte-kit sync`, sans lequel la
 //  configuration héritée (`.svelte-kit/tsconfig.json`) manque sur un arbre neuf et
 //  `tsc` ne lirait rien — un INCONNU sans objet.
-const lignes = lignesDuRapport(CONFIG);
+const lignes = lignesDuRapport({ tsconfig: CONFIG });
 
 const liste = spawnSync(`npx tsc -p ${CONFIG} --listFilesOnly`, {
 	encoding: 'utf8',
@@ -48,16 +93,17 @@ const DOSSIER = resolve('e2e') + sep;
 const inclus = (liste.stdout || '')
 	.split('\n')
 	.filter((l) => resolve(l.trim()).startsWith(DOSSIER));
-if (inclus.length < PLANCHER) {
+const juge = verdict(inclus.length, lignes.join('\n'));
+if (juge.raison === 'plancher') {
 	inconnu(
 		`${inclus.length} fichier(s) de e2e/ inclus par ${CONFIG}, plancher ${PLANCHER}`,
 		`${liste.stdout || ''}${liste.stderr || ''}`.slice(-400),
 	);
 }
-
-const bilan = /svelte-check found (\d+) errors?/.exec(lignes.join('\n'));
-const erreurs = Number(bilan[1]);
-if (erreurs > 0) {
+if (juge.raison === 'bilan')
+	inconnu('le rapport de svelte-check ne porte pas son bilan', lignes.join('\n').slice(-400));
+const { erreurs } = juge;
+if (juge.statut === 'refus') {
 	console.error(lignes.filter((l) => l.trim()).join('\n'));
 	console.error(
 		`\n❌ ${erreurs} erreur(s) de types dans e2e/ (${inclus.length} fichiers lus).` +

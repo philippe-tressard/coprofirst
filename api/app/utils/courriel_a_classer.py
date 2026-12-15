@@ -20,7 +20,8 @@ pas une boîte de réception, et un prospectus n'y entre pas.
 ## Les trois gestes — Espace CS › Courriels affaires
 
 - **Rattacher** à une affaire ouverte : le message entre au fil comme un
-  transfert (« Mail reçu de X …, transféré par Y »), pièces jointes comprises ;
+  transfert (« Mail reçu de X …, transféré par Y »), pièces jointes comprises —
+  et chaque message qu'il cite, s'il vient d'ailleurs que du site (#3590) ;
 - **Créer une affaire** : celle d'un transfert — Étude & travaux, conseil seul,
   au nom de l'expéditeur (`courriel_affaire_du_fil`) ;
 - **Écarter** : rien n'est écrit.
@@ -147,23 +148,24 @@ def apercu(item: CourrielAClasser, longueur: int = 400) -> str:
 
 
 class NonClassable(Exception):
-    """Le geste ne peut pas avoir lieu — le motif est écrit pour l'écran."""
+    """Le geste ne peut pas avoir lieu — le motif est une phrase entière, servie telle
+    quelle en refus et traduite par le catalogue des refus (#3514)."""
 
 
 def _exiger_a_classer(item: CourrielAClasser) -> None:
     if item.statut != A_CLASSER:
-        raise NonClassable("ce message a déjà été classé")
+        raise NonClassable("Ce message a déjà été classé.")
     if not item.brut:
-        raise NonClassable("le message n'est plus disponible : il reste dans la boîte de réception")
+        raise NonClassable(
+            "Le message n'est plus disponible : il reste dans la boîte de réception."
+        )
 
 
 def _nom(session: Session, item: CourrielAClasser) -> tuple[str, str]:
     """(nom affiché, adresse) de l'expéditeur : celui du courriel, sinon du compte."""
-    nom, adresse = parseaddr(item.expediteur or "")
-    if not nom:
-        qui = compte_a_l_adresse(session, adresse) or membre_syndic_a_l_adresse(session, adresse)
-        nom = nom_affiche(qui.prenom, qui.nom) if qui else adresse
-    return nom, adresse
+    from app.utils.courriel_fil_cite import nom_et_adresse
+
+    return nom_et_adresse(session, item.expediteur)
 
 
 def _classer(session, item: CourrielAClasser, statut: str, qui: Utilisateur, ticket, motif):
@@ -199,15 +201,20 @@ def _verser_le_transfert(session, item, message, corps, qui, ticket, *, creer: b
     est décrite par le plus ancien message, au nom de son auteur, et les pièces
     entrent dans la Suite du message transféré.
 
+    Une RÉPONSE qui cite le fil s'y verse de même (`courriel_fil_cite`, #3590).
+
     Rend `(affaire, bilan)`, ou None si le message n'est pas un transfert ou ne
     se verse pas — la voie ordinaire le classe alors.
     """
     from app.utils import courriel_pieces_jointes as pj
     from app.utils.courriel_decodage import transfert_dans
+    from app.utils.courriel_fil_cite import fil_cite
     from app.utils.courriel_ingestion import REFUSE
     from app.utils.courriel_transfert import verser
 
-    transfert = transfert_dans(item.objet, corps, objet_exige=False)
+    transfert = transfert_dans(item.objet, corps, objet_exige=False) or fil_cite(
+        session, ticket, item.expediteur, item.envoye_le, corps, item.objet
+    )
     if transfert is None:
         return None
     decision, bilan, versee = verser(
@@ -225,7 +232,7 @@ def rattacher(session: Session, item: CourrielAClasser, ticket: Ticket, qui: Uti
 
     _exiger_a_classer(item)
     if valeur(ticket.statut) in STATUTS_TICKET_CLOS:
-        raise NonClassable(f"l'affaire #{ticket.numero} est close")
+        raise NonClassable(f"L'affaire #{ticket.numero} est close.")
     message = email.message_from_bytes(item.brut)
     corps = _corps_lisible(message)
     classe_par = nom_affiche(qui.prenom, qui.nom)

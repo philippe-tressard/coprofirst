@@ -58,8 +58,6 @@
 	/**  `fil` : la liste principale. `historique` : les archives — atténuées, et
 	 *   sans épingle ni « New », qui n'ont plus de sens sur une publication rangée. */
 	export let variante: 'fil' | 'historique' = 'fil';
-	/** Aperçu replié — la page le masque quand la liste devient longue. */
-	export let apercu = true;
 	/**  Les documents des ANCIENNES publications — des entités `Document`, que
 	 *   la 0210 a rattachées à l'affaire. Une actualité récente n'en a pas : ses
 	 *   documents sont dans `fichiers_urls`. */
@@ -133,7 +131,7 @@
 		      Rendu après `</EnteteCarte>`, il était le FRÈRE de l'en-tête — aucun
 		      ordre CSS ne fait passer un élément sous le frère d'un autre parent. -->
 		<svelte:fragment slot="apercu">
-			{#if !expanded && apercu}
+			{#if !expanded}
 				<ApercuCarte contenu={pub.description} photos={pub.photos_urls ?? []} dansLigne />
 			{/if}
 			{#if !expanded && correspondance}

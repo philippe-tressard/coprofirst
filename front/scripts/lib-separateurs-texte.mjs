@@ -46,40 +46,53 @@ const BALISE_FERMANTE = '\ue004';
 /** Remplace un fragment par `marque`, sauts de ligne gardés. PURE. */
 const masquer = (bloc, marque) => bloc.replace(/[^\n]/g, marque);
 
-/** Les expressions `{…}`, accolades équilibrées, blanchies. PURE. */
-function masquerExpressions(texte) {
-	let sortie = '';
-	let i = 0;
-	while (i < texte.length) {
-		if (texte[i] !== '{') {
-			sortie += texte[i++];
-			continue;
-		}
+/** Les expressions `{…}` de premier niveau, accolades équilibrées : `[début, fin]`. PURE. */
+function expressions(texte) {
+	const acc = [];
+	for (let i = texte.indexOf('{'); i !== -1; i = texte.indexOf('{', i)) {
 		let profondeur = 0;
 		let j = i;
 		for (; j < texte.length; j++) {
 			if (texte[j] === '{') profondeur++;
 			else if (texte[j] === '}' && --profondeur === 0) break;
 		}
-		const bloc = texte.slice(i, j + 1);
-		sortie += masquer(bloc, /^\{[#:/@]/.test(bloc) ? OUVRANT : MOT);
+		acc.push([i, j + 1]);
 		i = j + 1;
+	}
+	return acc;
+}
+
+/** Les expressions `{…}` blanchies. PURE. */
+function masquerExpressions(texte) {
+	let sortie = texte;
+	for (const [i, j] of expressions(texte)) {
+		const bloc = texte.slice(i, j);
+		sortie =
+			sortie.slice(0, i) + masquer(bloc, /^\{[#:/@]/.test(bloc) ? OUVRANT : MOT) + sortie.slice(j);
 	}
 	return sortie;
 }
 
-/** Le source, où seul le texte affiché reste lisible. PURE. */
-export function texteAffiche(source) {
-	let t = neutraliserCommentaires(source).replace(
-		/(<(script|style)\b[^>]*>)([\s\S]*?)(<\/\2>)/g,
+const SCRIPT_STYLE = /(<(script|style)\b[^>]*>)([\s\S]*?)(<\/\2>)/g;
+//  Les éléments dont le texte ne passe jamais à la ligne — et `<code>`, un mot de la phrase.
+const HORS_PHRASE = /<(option|textarea|pre|code|title)\b[\s\S]*?<\/\1>/g;
+//  Une balise, ouvrante ou fermante, une fois les expressions blanchies.
+const BALISE = /<\/?([A-Za-z][\w.:-]*)\b[^>]*>/g;
+
+/** Le balisage seul : commentaires, `<script>` et `<style>` blanchis. PURE. */
+const balisage = (source) =>
+	neutraliserCommentaires(source).replace(
+		SCRIPT_STYLE,
 		(_, a, _b, corps, z) => a + masquer(corps, ' ') + z,
 	);
-	t = masquerExpressions(t);
+
+/** Le source, où seul le texte affiché reste lisible. PURE. */
+export function texteAffiche(source) {
 	//  `<code>` se lit dans la phrase : un MOT ; les autres ne passent pas à la ligne.
-	t = t.replace(/<(option|textarea|pre|code|title)\b[\s\S]*?<\/\1>/g, (m, nom) =>
+	const t = masquerExpressions(balisage(source)).replace(HORS_PHRASE, (m, nom) =>
 		masquer(m, nom === 'code' ? MOT : FRONTIERE),
 	);
-	return t.replace(/<\/?([A-Za-z][\w.:-]*)\b[^>]*>/g, (m, nom) => {
+	return t.replace(BALISE, (m, nom) => {
 		if (!(EST_EN_LIGNE.test(nom) || /^[A-Z]/.test(nom))) return masquer(m, FRONTIERE);
 		if (m.startsWith('</')) return masquer(m, BALISE_FERMANTE);
 		return masquer(m, m.endsWith('/>') ? MOT : BALISE_OUVRANTE);
@@ -102,4 +115,67 @@ export function separateursDuTexte(source) {
 		fin: m.index + m[0].length,
 		separateur: m[1],
 	}));
+}
+
+//  La clé d'une traduction : ce qui suit `$t(` ou `$tn(` (et `t(`, `tn(` d'une table).
+const CLE = /(?:\$|\b)tn?\(\s*$/;
+
+/**
+ *  Les chaînes littérales d'un code : `{ debut, fin, cle }` de chaque morceau de
+ *  texte — un gabarit en donne un par morceau, ses `${…}` lus comme du code. PURE.
+ */
+function chaines(code, decalage = 0, acc = []) {
+	for (let i = 0; i < code.length; i++) {
+		const q = code[i];
+		if (q !== "'" && q !== '"' && q !== '`') continue;
+		const cle = CLE.test(code.slice(0, i));
+		let j = i + 1;
+		let debut = j;
+		while (j < code.length && code[j] !== q) {
+			if (code[j] === '\\') j += 2;
+			else if (q === '`' && code.startsWith('${', j)) {
+				acc.push({ debut: decalage + debut, fin: decalage + j, cle });
+				const [, f] = expressions(code.slice(j + 1))[0] ?? [0, code.length - j - 1];
+				chaines(code.slice(j + 2, j + f), decalage + j + 2, acc);
+				j += f + 1;
+				debut = j;
+			} else j++;
+		}
+		acc.push({ debut: decalage + debut, fin: decalage + j, cle });
+		i = j;
+	}
+	return acc;
+}
+
+/** Un séparateur écrit à la main entre deux espaces sécables, dans une chaîne. */
+const SEPARATEUR_ECRIT = /[ \t]+([·—→])[ \t]+/g;
+
+/**
+ *  Les séparateurs ÉCRITS DANS UNE EXPRESSION du texte affiché (#3521) :
+ *  `{nom ? ` · ${nom}` : ''}`, `{liste.join(' · ')}`, `{`${a} — `}`. Une chaîne
+ *  n'échappe pas à la règle du texte courant : elle s'affiche, et la ligne se coupe
+ *  après le séparateur. Ce qu'il laisse : les attributs (une infobulle, un nom
+ *  accessible ne passent pas à la ligne), `<option>`, `<textarea>`, `<pre>`,
+ *  `<code>` et `<title>`, les blocs (`{#if}`, `{@html}`), et la CLÉ d'une
+ *  traduction, qui se convertit avec son catalogue. Rend `{ debut, fin, separateur,
+ *  cle }`, `cle` vrai pour une clé : le contrôle les écarte, le relevé les compte. PURE.
+ */
+export function separateursDesExpressions(source) {
+	const t = balisage(source);
+	const masque = masquerExpressions(t);
+	const zones = [...masque.matchAll(HORS_PHRASE), ...masque.matchAll(BALISE)].map((m) => [
+		m.index,
+		m.index + m[0].length,
+	]);
+	const acc = [];
+	for (const [d, f] of expressions(t)) {
+		if (/^\{[#:/@]/.test(t.slice(d, d + 2)) || zones.some(([a, b]) => d >= a && d < b)) continue;
+		for (const c of chaines(t.slice(d + 1, f - 1), d + 1)) {
+			for (const m of t.slice(c.debut, c.fin).matchAll(SEPARATEUR_ECRIT)) {
+				const debut = c.debut + m.index;
+				acc.push({ debut, fin: debut + m[0].length, separateur: m[1], cle: c.cle });
+			}
+		}
+	}
+	return acc;
 }

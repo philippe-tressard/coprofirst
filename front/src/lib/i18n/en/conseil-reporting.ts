@@ -152,8 +152,8 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'Validation enregistrée pour ce présent': 'Approval recorded for this attendee',
 	'Envoyé aux présents': 'Sent to attendees',
 	'{valides} sur {total}': '{valides} of {total}',
-	'a validé.': 'has approved.',
-	'ont validé.': 'have approved.',
+	'{decompte} a validé.': '{decompte} has approved.',
+	'{decompte} ont validé.': '{decompte} have approved.',
 	'Un commentaire attend : la validation automatique est suspendue.':
 		'A comment is pending: automatic approval is suspended.',
 	'Sans réponse, il sera validé le {date}.': 'Without a response, it will be approved on {date}.',

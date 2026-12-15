@@ -36,6 +36,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
+from fastapi.concurrency import run_in_threadpool
 from sqlmodel import Session
 
 from app.utils.reponse_courriel import USAGE_REPONSE_COURRIEL
@@ -148,10 +149,11 @@ async def lire_un_courriel(session: Session, *, usage: str, texte: str):
         raise ValueError(f"l'usage {usage!r} ne lit pas de courriel")
     from app.utils.llm import config_llm, demander
 
+    cfg = await run_in_threadpool(config_llm, session, usage)
     return await demander(
         session,
         usage=usage,
         message=cadrer(texte),
-        consigne=consigne_cadree(config_llm(session, usage).prompt),
+        consigne=consigne_cadree(cfg.prompt),
         demandeur=None,
     )

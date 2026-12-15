@@ -17,6 +17,7 @@ import re
 
 from app.utils.arrivees_notification import SOURCE_WHATSAPP, etiqueter_lien
 from app.utils.liens import adresse_du_site, nom_site
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.perimetres import est_perimetre_par_defaut, perimetre_label
 
 #: La signature d'un message quand la configuration n'en porte pas — **neutre**.
@@ -62,7 +63,8 @@ def _libelle_perimetre(perimetre_cible: str | list | None) -> str:
         lieux = []
     if not isinstance(lieux, list) or est_perimetre_par_defaut(lieux):
         return "Copropriété"
-    return perimetre_label([str(lieu) for lieu in lieux])
+    #  Le groupe WhatsApp lit le français, comme « Copropriété » (#3528).
+    return perimetre_label([str(lieu) for lieu in lieux], LANGUE_PAR_DEFAUT)
 
 
 def _entete(titre: str, urgente: bool, perimetre_cible: str | list | None) -> str:

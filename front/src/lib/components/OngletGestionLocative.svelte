@@ -31,7 +31,7 @@
 <script lang="ts">
 	import FormulaireBail from '#lib/components/FormulaireBail.svelte';
 	import InventaireBail from '#lib/components/InventaireBail.svelte';
-	import { fmtDateShort as fmt } from '#lib/date.ts';
+	import { fmtDateShort } from '#lib/date.ts';
 	import { safeHtml } from '#lib/sanitize.ts';
 	import GesteEnPlace from '#lib/components/GesteEnPlace.svelte';
 	import Onglet from '#lib/components/Onglet.svelte';
@@ -359,7 +359,8 @@
 							{#if bailATerminer?.id === bail.id}
 								<GesteEnPlace
 									danger
-									question={`${$t('Confirmer la fin du bail de')} <strong>${nomLocataire(bail, $t)}</strong> ?`}
+									question={$t('Confirmer la fin du bail de {nom} ?')}
+									gras={{ nom: nomLocataire(bail, $t) }}
 									onAnnuler={() => (bailATerminer = null)}
 									onValider={confirmerTerminer}
 								>
@@ -371,12 +372,15 @@
 							{/if}
 
 							<div class="dates-bail">
-								<span><strong>{$t('Entrée :')}</strong> {fmt(bail.date_entree)}</span>
-								<span><strong>{$t('Sortie prévue :')}</strong> {fmt(bail.date_sortie_prevue)}</span>
+								<span><strong>{$t('Entrée :')}</strong> {fmtDateShort(bail.date_entree)}</span>
+								<span>
+									<strong>{$t('Sortie prévue :')}</strong>
+									{fmtDateShort(bail.date_sortie_prevue)}
+								</span>
 								{#if bail.date_sortie_reelle}
 									<span>
 										<strong>{$t('Sortie réelle :')}</strong>
-										{fmt(bail.date_sortie_reelle)}
+										{fmtDateShort(bail.date_sortie_reelle)}
 									</span>
 								{/if}
 							</div>

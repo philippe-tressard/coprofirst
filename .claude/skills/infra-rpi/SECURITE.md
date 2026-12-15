@@ -285,3 +285,6 @@ nocturne des vulnérabilités** (`.github/workflows/veille-securite.yml`) rejoue
 chaque nuit sur `main` l'audit Python et Node de la CI, Trivy sur les quatre images
 publiées et la vérification de leur attestation, et tient UNE issue « Veille
 sécurité nocturne » (`securite`) : ouverte au premier rouge, fermée au retour au vert.
+Elle attend la publication des images de SON commit (le run « Images », borné) ; une
+image pas encore publiée rend INCONNU, jamais un faux rouge, et l'issue le signale
+sans se fermer (#3552, règle dans l'en-tête de `scripts/ci/veille-securite.sh`).

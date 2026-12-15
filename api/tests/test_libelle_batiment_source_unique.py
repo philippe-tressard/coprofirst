@@ -63,12 +63,9 @@ EXCEPTIONS = {
         "un changement ». L'unifier ici changerait tous les badges de périmètre "
         "de la copropriété sans que personne l'ait demandé."
     ),
-    "utils/perimetres/libelles.py": (
-        "repli d'AFFICHAGE pour un contenu qui cite un nœud supprimé depuis : il "
-        "reconstruit « Bât. N » à partir du code `bat:N`, jamais d'un objet "
-        "`Batiment`. Ce n'est pas le même point de départ, donc pas la même "
-        "fonction."
-    ),
+    #  `utils/perimetres/libelles.py` en sortait (le repli « Bât. N » d'un nœud supprimé,
+    #  composé à partir du code `bat:N`) : depuis #3528, il prend le préfixe à
+    #  `batiments.prefixe_batiment`, dans la langue du lecteur — plus d'exception.
 }
 
 

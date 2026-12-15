@@ -352,7 +352,7 @@ def ticket_read(
         me_concerne=concerne(lecteur, perimetres) if lecteur else None,
         #  Ce que les deux clients affichent sans le recalculer (#2508) : le lieu
         #  lisible, et les gestes de CE lecteur — `auth/gestes_affaire`.
-        perimetre_libelle=perimetre_badge(perimetres),
+        perimetre_libelle=perimetre_badge(perimetres, langue),
         lecture=lecture_du_ticket(ticket, langue=langue),
         destinataires_par_etat=destinataires_par_etat(ticket),
         agenda_propose=agenda_propose(ticket),

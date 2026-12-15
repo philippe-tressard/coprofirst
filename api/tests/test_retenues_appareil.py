@@ -14,9 +14,12 @@ Ce que la TV REÇOIT, sur une base : `test_television_sondage.py`.
 
 from __future__ import annotations
 
+import inspect
+import pathlib
+
 from app.auth.jetons_appareil import PORTEES, Retenue, _route_de, projeter
 from app.main import app
-from tests.aides_sources import atteint, operations_montees
+from tests.aides_sources import APP, atteint, operations_montees
 
 PORTE = "projeter_pour_l_appareil"
 
@@ -29,6 +32,7 @@ def test_la_retenue_de_la_tv_est_declaree_dans_la_table():
         ),
         ("GET", "/idees"): Retenue(absents=frozenset({"[].mon_vote", "[].reponses"})),
         ("GET", "/annonces"): Retenue(absents=frozenset({"[].reponses"})),
+        ("GET", "/flux"): Retenue(nuls=frozenset({"sante.prochains[].description"})),
     }
     assert PORTEES["montre"].retenues == {}
     for nom, portee in PORTEES.items():
@@ -43,7 +47,10 @@ def test_chaque_route_retenue_passe_par_la_porte_unique():
     for nom, portee in PORTEES.items():
         for methode, gabarit in portee.retenues:
             (route,) = [r for m, c, r in montees if (m, c) == (methode, gabarit)]
-            rel = route.endpoint.__module__.removeprefix("app.").replace(".", "/") + ".py"
+            #  Le FICHIER de la route, paquet compris (`routers/flux/__init__.py`) : un nom de
+            #  module traduit en chemin manquait un paquet, et `atteint` n'y lisait rien.
+            source = pathlib.Path(inspect.getsourcefile(route.endpoint)).resolve()
+            rel = source.relative_to(APP.resolve()).as_posix()
             assert atteint(rel, route.endpoint.__name__, {PORTE}), (
                 f"{nom} : {methode} {gabarit} ({rel}) n'appelle pas `{PORTE}` — "
                 "sa retenue ne retiendrait rien"

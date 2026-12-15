@@ -28,6 +28,8 @@ RETARD=$(git rev-list --count "HEAD..origin/$BRANCHE" 2>/dev/null)
 #  disparaît alors, et il n'y a rien à rattraper. On distingue donc les trois
 #  états — présente, absente, indéterminable — au lieu de lire une mesure vide
 #  comme un INCONNU.
+#  La condition « sans apport » est la même que celle de `.githooks/pre-commit` :
+#  🔒 api/tests/test_jumeaux_poste.py les compare (#3469).
 if git rev-parse --verify --quiet "origin/$BRANCHE" >/dev/null 2>&1; then AMONT=present
 elif git rev-parse --verify --quiet origin/main >/dev/null 2>&1; then AMONT=absent
 else AMONT=inconnu; fi
@@ -94,7 +96,9 @@ case "$?" in
   1) V0B=FAIL ;;
   *) V0B=INCONNU ;;
 esac
-D0B=$(echo "$MOD" | grep -oE '[^ ]+ : [0-9]+ lignes \(plafond [0-9]+\)' | head -1)
+#  Un fichier au-dessus de son plafond, ou le plafond des fichiers SATURÉS (#3459) :
+#  sans ce second motif, un refus de saturation se disait « aucun fichier au-dessus ».
+D0B=$(echo "$MOD" | grep -oE '[^ ]+ : [0-9]+ lignes \(plafond [0-9]+\)|[0-9]+ fichiers saturés[^:]*' | head -1)
 rapporter 0b "$V0B" "Modularité (ce que la CI vérifiera)" "${D0B:-aucun fichier au-dessus de son plafond}"
 
 # 0c — la CI de la BRANCHE, pas seulement celle de la PR

@@ -84,7 +84,7 @@ from app.routers import (
 )
 from app.routers import uploads, faq, signalements, annonces_hall, patrimoine
 from app.routers import masquages
-from app.routers import patrimoine_branche
+from app.routers import patrimoine_branche, patrimoine_libelle
 from app.routers import equipements
 from app.routers import lectures, manuel, noms
 from app.routers import langue  # langue de l'interface et glossaire (#3296)
@@ -95,7 +95,7 @@ from app.installation_commune import fichiers as fichiers_commune  # /uploads/* 
 from app.routers import courriels_affaires
 from app.routers import partage
 from app.routers import assistant, config_llm, config_logo, config_services, reglement
-from app.routers import config_palette
+from app.routers import config_messagerie, config_palette
 from app.routers import textes_legaux
 from app.routers import suivi_affaires, suivi_affaires_fusions
 from app.routers import reporting_renouvellements
@@ -403,6 +403,7 @@ app.include_router(carnet.router)
 app.include_router(config.router)
 #  Même préfixe `/config` : l'assistant IA de l'administration (#984).
 app.include_router(config_llm.router)
+app.include_router(config_messagerie.router)  # même préfixe : essais SMTP et IMAP (#3500)
 app.include_router(config_services.router)
 app.include_router(config_logo.router)
 app.include_router(config_palette.router)
@@ -417,6 +418,7 @@ app.include_router(signalements.router)
 app.include_router(masquages.router)
 app.include_router(patrimoine.router)
 app.include_router(patrimoine_branche.router)
+app.include_router(patrimoine_libelle.router)  # nommer une sélection (#3528)
 app.include_router(equipements.router)
 #  L'assistant IA des formulaires (#985) : retravailler une description.
 app.include_router(assistant.router)

@@ -48,7 +48,6 @@
 	export let libelleAccepter: string | undefined = undefined;
 	/** Le bouton qui ouvre le motif — « Refuser », « ✗ Rejeter »… */
 	export let libelleRefuser: string | undefined = undefined;
-	export let placeholderMotif: string | undefined = undefined;
 	export let onAccepter: () => void;
 	/** Reçoit le motif saisi, vide si l'administrateur n'en a pas donné. */
 	export let onRefuser: (motif: string) => void;
@@ -71,12 +70,7 @@
 	</button>
 {:else}
 	<div class="refus-inline">
-		<input
-			type="text"
-			class="input-sm"
-			placeholder={placeholderMotif ?? $t('Motif du refus')}
-			bind:value={motif}
-		/>
+		<input type="text" class="input-sm" placeholder={$t('Motif du refus')} bind:value={motif} />
 		<button class="btn btn-outline btn-sm" on:click={annuler}>{$t('Annuler')}</button>
 		<button class="btn btn-danger btn-sm" on:click={() => onRefuser(motif)}>
 			{$t('Confirmer')}

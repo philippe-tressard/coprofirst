@@ -9,7 +9,6 @@ from app.utils.masquage import auteur_servi, auteurs_masques, garder
 from app.utils import horloge
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
-from sqlalchemy import func
 from sqlmodel import Session, select
 
 from app.auth.appartenance import exiger_objet_autorise
@@ -55,6 +54,7 @@ from app.utils.recuperer import ou_404
 from app.utils.pourcentages import part_en_pourcent
 from app.utils.cloche import sonner
 from app.utils.comptes import comptes_ouverts
+from app.utils.votes_communaute import votants_par_sondage
 
 router = APIRouter(prefix="/sondages", tags=["sondages"])
 
@@ -72,13 +72,7 @@ def list_sondages(
     if not accessible:
         return []
     # Compter les votants distincts par sondage en une seule requête
-    ids = [s.id for s in accessible]
-    counts = session.exec(
-        select(VoteSondage.sondage_id, func.count(func.distinct(VoteSondage.user_id)))
-        .where(VoteSondage.sondage_id.in_(ids))
-        .group_by(VoteSondage.sondage_id)
-    ).all()
-    count_map = {row[0]: row[1] for row in counts}
+    count_map = votants_par_sondage(session, [s.id for s in accessible])
     #  UN seul instant pour toute la liste : douze sondages qui appelleraient
     #  `utcnow()` chacun ne dateraient plus la même clôture. Même raison que
     #  `ContexteFlux.now` — c'est d'ailleurs pourquoi `sondage_clos` prend

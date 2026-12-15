@@ -204,7 +204,7 @@
 			<div class="header-summary">
 				<span>
 					{agAnnee ? $t('AG {annee}', { annee: agAnnee }) : $t('Année AG non renseignée')}{agDate
-						? ` · ${fmtDateShort(agDate)}`
+						? `${SEPARATEUR.point}${fmtDateShort(agDate)}`
 						: ''}
 				</span>
 				{#if whatsappUrl}<span class="lien-whatsapp">

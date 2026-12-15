@@ -274,7 +274,7 @@ s'écrit pas ici :
 | une **section** de formulaire | l'enveloppe est `SectionFormulaire` (intitulé, filet, pliage) ; le contenu partagé entre écrans est un `Section<Nom>` : `SectionQuand`, `SectionPerimetre`, `SectionEquipement`, `SectionDiffusion`, `SectionDestinataires`, `SectionAffairesLiees`, `SectionOptionsPublication`, `SectionDescription`…, et `SectionsSuiteConseil` pour ce que le conseil pose dans une Suite. Elle se **déclare** dans `#lib/entites/<entité>` (`ux-patterns`, checklist avant commit) | l'en-tête du composant |
 | un **onglet d'administration** | un composant `Onglet<Nom>` (`OngletSmtp`, `OngletWhatsApp`, `OngletConsommations`, `OngletPerimetres`, `OngletAcces`…) : l'état et les appels réseau vivent **dedans**, la page ne garde que le choix de l'onglet — c'est ce qui la garde sous le plafond de modularité. `Onglet.svelte` est, lui, le **bouton** d'une rangée | `OngletSmtp.svelte` (même forme que `OngletWhatsApp`) |
 | un onglet **qui n'est pas celui par défaut**, ou un formulaire qui ne s'ouvre qu'au geste (✏️, « Répondre », « Nouvelle… ») | `ChargementDiffere` : la page passe l'`import()`, le composant revient typé par le snippet `contenu`. Importé en tête de page, il entre dans l'**ouverture** de l'écran — `/admin` téléchargeait ses seize onglets pour en afficher un (298 → 94 Ko compressés, 11/10/2026). 🔒 `npm run lint:poids-ouverture` (après le build) refuse qu'un composant ainsi confié soit chargé d'emblée par un écran. ⚠️ Le parent ne lui parle que par des props liées : un `bind:this` vaut `null` tant que le morceau n'est pas arrivé, et la méthode appelée se perd (« Nouveau contrat », 12/10/2026). Le **corps déplié d'une carte** se diffère de même, son conteneur `.carte-corps` restant dans la carte (le fondu d'entrée) : le chargeur se NOMME (`const chargerCorps = () => import(…)`) et sert deux fois — `charger={chargerCorps}` et `CarteListe onApprocher={chargerCorps}`, qui le précharge à l'appui, au survol à la souris et au focus (`CarteTicket` → `CorpsCarteTicket`, #1860) | `ChargementDiffere.svelte` |
-| un **formulaire d'entité** | un `Formulaire<Entité>` qui sert la création **et** la correction (`FormulaireBail`, `FormulaireAnnonce`, `FormulaireSondage`, `FormulaireAnnonceHall`…) ; ses seules différences se passent par props (`avecLots`, `avecDateEntree`). Ne pas le réécrire dans un écran | `FormulaireBail.svelte` |
+| un **formulaire d'entité** | un `Formulaire<Entité>` qui sert la création **et** la correction (`FormulaireBail`, `FormulaireAnnonce`, `FormulaireSondage`, `FormulaireAnnonceHall`…) ; ses seules différences se passent par props (`edition`, `intitule`, `lots`). Ne pas le réécrire dans un écran | `FormulaireBail.svelte` |
 | « **qui est prévenu ?** » | `CanauxNotification` (WhatsApp, syndic, conseil), puis `ApercuDiffusion` pour voir ce qui partira avant de confirmer | `CanauxNotification.svelte` |
 | une **liste d'affaires** et ses gestes — déplier, Suite, correction, options, archiver — page Affaires **et** lien direct d'une affaire | `#lib/affaires-en-liste` (`affairesEnListe(liste)` → `etat`, `gestes`), rendu par `ListeTickets` ; la page ne garde que ses filtres | l'en-tête du module |
 | un bandeau « 📁 Historique (n) ▼ » | `SectionRepliee` | `SectionRepliee.svelte` |
@@ -305,7 +305,8 @@ Les formats de date et de montant sont **centralisés**. Une page qui redéfinit
 
 | Helper | Entrée → sortie |
 |---|---|
-| `fmtDate(d)` | `'2026-07-25'` → `25/07/2026` |
+| `fmtDate(d)` | `'2026-07-25'` → `25 juil. 2026` |
+| `fmtDateShort(d)` | `'2026-07-25'` → `25/07/2026` |
 | `fmtDatetime(d)` | horodatage → date + heure de Paris |
 | `fmtMontant(v)` | `1234` → `1 234 €` · `1234.5` → `1 234,50 €` · `null` → `—` |
 | `fmtNombre(v)` | `27054` → `27 054` · `3864.9` → `3 864,9` — **tout** nombre reçu de l'API (#2358) |
@@ -326,7 +327,9 @@ seul (sérialisation UTC d'un payload d'API) et `toLocaleString()` sur un **nomb
 ce n'est pas une date.
 
 Un alias local qui délègue au helper partagé (`const formatDate = fmtDatetimeShort`)
-est une indirection inutile : appeler directement le helper.
+est une indirection inutile : appeler directement le helper. L'alias d'import
+(`fmtDateShort as fmtDate`) est refusé par `npm run lint:dates` (`aliasDe`,
+`check-dates.mjs`, #3456) : un nom d'emprunt faisait lire un autre rendu.
 
 🔴 **Et il n'y a plus d'exception.** Cette section en déclarait une — le rendu
 d'une description mixte texte/HTML, « le seul helper qui reste légitimement

@@ -158,7 +158,7 @@ def pastilles_affaire(ticket, langue: str = LANGUE_PAR_DEFAUT) -> dict:
     #  l'arbre des périmètres, que `TicketRead` seul ne lit pas.
     rendu["lecture"] = lecture_du_ticket(ticket, langue=langue).model_dump()
     #  🔹 Le lieu de la ligne, servi comme sur la carte (`perimetre_badge`, #2633).
-    rendu["perimetre_libelle"] = perimetre_badge(rendu.get("perimetre_cible") or [])
+    rendu["perimetre_libelle"] = perimetre_badge(rendu.get("perimetre_cible") or [], langue)
     return rendu
 
 

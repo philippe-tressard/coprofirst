@@ -26,7 +26,9 @@ Une coroutine qui attend (le modèle d'IA, un courriel) ne lit ni n'écrit la ba
 son propre corps : un `session.…` y tournerait SUR la boucle, et figerait le site le
 temps de son aller-retour avec PostgreSQL. Vingt et une le faisaient (#3481) ; le motif
 qui les en a sorties est `run_in_threadpool(f, …)`, `f` une fonction `def` qui porte la
-lecture, la règle et le commit. Ce relevé ne voit que `session.…` : le FAIT — aucune
+lecture, la règle et le commit. Elle ne PASSE pas davantage la session à une fonction
+synchrone (`config_llm(session, …)`, `ou_404`) : onze le faisaient (#3500). Ces relevés
+ne voient que le code : le FAIT — aucune
 instruction SQL émise dans le fil de la boucle — se mesure dans
 `test_base_hors_boucle.py` et dans les tests qui jouent `aides_boucle`.
 """
@@ -49,6 +51,21 @@ EXCEPTIONS: dict[tuple[str, str], str] = {
 #: Coroutines qui appellent `session.…` dans leur propre corps : 21 au relevé du
 #: 13/12/2026, aucune depuis #3481. Le contrôle échoue au-dessus.
 PLAFOND_BASE_SUR_LA_BOUCLE = 0
+
+#: Coroutines qui PASSENT la session à une fonction synchrone dans leur propre corps
+#: (`config_llm(session, …)`, `ou_404(session, …)`) : la fonction lit la base sur la
+#: boucle, et `_touche_la_base` ne le voit pas. 11 au relevé du 13/12/2026 (#3500),
+#: aucune depuis. Le contrôle échoue au-dessus.
+PLAFOND_SESSION_PASSEE = 0
+
+#: (module, coroutine, fonction appelée) → pourquoi la passer n'émet aucune requête.
+SESSION_PASSEE_SANS_REQUETE: dict[tuple[str, str, str], str] = {
+    ("utils/email/__init__.py", nom, "_session_ou_neuve"): (
+        "rend la session reçue, ou en ouvre une sans requête ; le courriel est mesuré "
+        "hors de la boucle par `test_base_hors_boucle.py` (#3481)"
+    )
+    for nom in ("send_email", "send_email_group")
+}
 
 _ATTENTES = (ast.Await, ast.AsyncFor, ast.AsyncWith)
 _PORTEES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)
@@ -167,3 +184,78 @@ def test_le_releve_de_la_base_sait_refuser():
         "async def autre():\n    await y.commit()\n"
     )
     assert _base_sur_la_boucle(ast.parse(source)) == ["ecrit"]
+
+
+def _passe_la_session(fonction: ast.AsyncFunctionDef) -> list[str]:
+    """Les fonctions appelées SANS `await` dans le corps propre de la coroutine, qui
+    reçoivent `session` en argument — hors `run_in_threadpool`, qui l'emmène au pool.
+
+    Un appel attendu (`await demander(session, …)`) est une coroutine : elle répond
+    d'elle-même, et ce relevé la lit à son tour.
+    """
+    attendus: set[int] = set()
+    appelees: list[str] = []
+    pile = list(ast.iter_child_nodes(fonction))
+    while pile:
+        noeud = pile.pop()
+        if isinstance(noeud, ast.Await) and isinstance(noeud.value, ast.Call):
+            attendus.add(id(noeud.value))
+        if isinstance(noeud, ast.Call) and id(noeud) not in attendus:
+            nom = ast.unparse(noeud.func)
+            arguments = [*noeud.args, *(k.value for k in noeud.keywords)]
+            if not nom.endswith("run_in_threadpool") and any(
+                isinstance(a, ast.Name) and a.id == "session" for a in arguments
+            ):
+                appelees.append(nom)
+        if not isinstance(noeud, _PORTEES):
+            pile.extend(ast.iter_child_nodes(noeud))
+    return appelees
+
+
+def _sessions_passees() -> dict[tuple[str, str, str], None]:
+    return {
+        (m.rel, n.name, appelee): None
+        for m in modules_app("", minimum=100)
+        for n in ast.walk(m.arbre)
+        if isinstance(n, ast.AsyncFunctionDef)
+        for appelee in _passe_la_session(n)
+    }
+
+
+def test_la_session_ne_passe_pas_a_une_fonction_synchrone_sur_la_boucle():
+    coroutines = sorted(
+        {
+            f"app/{rel}:{nom} → {appelee}(session, …)"
+            for rel, nom, appelee in _sessions_passees()
+            if (rel, nom, appelee) not in SESSION_PASSEE_SANS_REQUETE
+        }
+    )
+    assert len({c.split(" → ")[0] for c in coroutines}) <= PLAFOND_SESSION_PASSEE, (
+        "Une coroutine passe la session à une fonction synchrone : celle-ci lit la base "
+        "SUR la boucle. La lecture, la règle et le commit vont dans une fonction `def` "
+        "passée à `run_in_threadpool` (api-scaffold §4) :\n" + "\n".join(coroutines)
+    )
+
+
+def test_chaque_session_passee_sans_requete_sert_encore():
+    inutiles = [c for c in SESSION_PASSEE_SANS_REQUETE if c not in _sessions_passees()]
+    assert not inutiles, f"exception(s) qui ne servent plus — les retirer : {inutiles}"
+
+
+def test_le_releve_des_sessions_passees_sait_refuser():
+    source = (
+        "async def lit():\n    cfg = config_llm(session, 'u')\n    await x()\n"
+        "async def pool():\n    await run_in_threadpool(config_llm, session, 'u')\n"
+        "async def attend():\n    await demander(session, usage='u')\n"
+        "async def nomme():\n    await x()\n    ou_404(session=session, m=1)\n"
+        "async def imbriquee():\n    def f():\n        lire(session)\n    await g(f)\n"
+    )
+    arbre = ast.parse(source)
+    vus = {n.name: _passe_la_session(n) for n in arbre.body}
+    assert vus == {
+        "lit": ["config_llm"],
+        "pool": [],
+        "attend": [],
+        "nomme": ["ou_404"],
+        "imbriquee": [],
+    }

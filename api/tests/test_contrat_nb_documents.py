@@ -22,13 +22,13 @@ import pytest
 from sqlmodel import Session
 
 from app.models.core import RoleUtilisateur
-from tests.aides_base import requetes_emises
 from tests.aides_contrats_documents import (
     categorie_reservee,
     contrats_temoins,
     document_de,
     peupler_regimes,
 )
+from tests.aides_requetes import compteur
 from tests.aides_http import base_http, client_http
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 from tests.aides_synthese_contrat import _config as configurer_assistant
@@ -95,7 +95,7 @@ def _requetes(n: int, role: RoleUtilisateur, assistant: bool) -> list[str]:
                 document_de(s, ident, f"doc-{i}")
                 document_de(s, ident, f"reglement-{i}", categorie_id=reservee)
             s.commit()
-        with requetes_emises(moteur) as vues:
+        with compteur(moteur) as vues:
             reponse = http.get("/prestataires/contrats")
         assert reponse.status_code == 200, reponse.text
         attendu = 2 if role == RoleUtilisateur.admin else 1

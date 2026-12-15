@@ -11,7 +11,8 @@ code de la règle, ce qu'elle peut rendre :
 - les deux branches d'un `a if c else b` et d'un `a or b` ;
 - l'élément d'un tuple rendu (`return STATUT, refus` lu au rang 1), et une variable locale
   par ses affectations ;
-- l'appel d'une autre fonction du même module, suivi (`_calculer(…)[1]`).
+- l'appel d'une autre fonction du même module, suivi (`_calculer(…)[1]`) ;
+- une liste littérale, et la jointure d'une liste (`", ".join(errors)`), élément par élément.
 
 Une forme qu'il ne sait pas lire est rendue comme `illisible` : le contrôle échoue au lieu de
 croire la règle couverte (`standards/04` §2).
@@ -77,6 +78,9 @@ SOURCES_DES_MOTIFS: dict[str, tuple[Source, ...]] = {
     "utils/fichiers.py:message_format_refuse(annonce, nom_origine, regles.extensions)": (
         Source("message_format_refuse"),
     ),
+    "utils/versement_transfert.py:refus_affaire_close(cible.numero)": (
+        Source("refus_affaire_close"),
+    ),
 }
 
 
@@ -121,6 +125,10 @@ class _Lecteur:
     def __init__(self) -> None:
         self.textes: list[tuple[str, str]] = []
         self.illisibles: list[str] = []
+        #: Les gabarits rendus, à relire valeur par valeur (`aides_valeurs_gabarits`, #3532) :
+        #: `(f-string, module, locales, première ligne de la fonction moins un)`.
+        self.gabarits: list[tuple[ast.JoinedStr, object, dict, int]] = []
+        self._decalage = 0
         self._vues: set[tuple[str, int | None]] = set()
 
     def fonction(self, fonction, rang: int | None) -> None:
@@ -131,9 +139,11 @@ class _Lecteur:
         arbre = _arbre(fonction)
         module = inspect.getmodule(fonction)
         locales = affectations(_propres(arbre))
+        decalage, self._decalage = self._decalage, inspect.getsourcelines(fonction)[1] - 1
         for noeud in _propres(arbre):
             if isinstance(noeud, ast.Return) and noeud.value is not None:
                 self.expression(noeud.value, module, locales, rang)
+        self._decalage = decalage
 
     def expression(self, expr: ast.expr, module, locales, rang: int | None) -> None:
         if rang is not None and isinstance(expr, ast.Tuple):
@@ -152,6 +162,7 @@ class _Lecteur:
                 self.textes.append(("phrase", texte))
             elif _MOT.search(re.sub(r"\{[a-z0-9_]+\}", "", texte)):
                 self.textes.append(("gabarit", texte))
+                self.gabarits.append((expr, module, locales, self._decalage))
             else:
                 self.illisibles.append(ast.unparse(expr))
             return
@@ -184,6 +195,20 @@ class _Lecteur:
                 self.expression(base, module, locales, indice.value)
                 return
             self.illisibles.append(ast.unparse(expr))
+            return
+        if isinstance(expr, ast.List):
+            #  Une liste de fragments (`errors = []` puis `errors.append(…)`, #3523).
+            for element in expr.elts:
+                self.expression(element, module, locales, None)
+            return
+        if (
+            isinstance(expr, ast.Call)
+            and isinstance(expr.func, ast.Attribute)
+            and expr.func.attr == "join"
+            and len(expr.args) == 1
+        ):
+            #  `", ".join(errors)` : chaque élément joint.
+            self.expression(expr.args[0], module, locales, None)
             return
         if isinstance(expr, ast.Call) and isinstance(expr.func, ast.Name):
             appelee = getattr(module, expr.func.id, None)

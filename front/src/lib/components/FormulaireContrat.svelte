@@ -108,7 +108,7 @@
 	2. la validation native (`required`) n'avait aucun événement où s'accrocher ;
 	3. 🔒 `lint:formulaires` ne regarde QUE les modales contenant un `<form>`.
 	   Sans lui, la déclaration `edition` de la modale appelante n'était surveillée
-	   par rien : on pouvait la retirer, `fermetureAuFond` redevenait vrai, et un
+	   par rien : on pouvait la retirer, le fond redevenait fermant, et un
 	   clic à côté effaçait une correction en cours — en silence. Le garde-fou et
 	   la sémantique correcte sont ici la même chose.
 -->

@@ -65,6 +65,7 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
+import { autotest } from './lib-autotest.mjs';
 
 const RACINE = 'src';
 
@@ -182,15 +183,7 @@ export function ecartsTaille(source, classes, reference) {
 }
 
 if (process.argv.includes('--selftest')) {
-	let ko = 0;
-	const t = (libelle, attendu, src) => {
-		const r = verdictCarte(src);
-		if (r === attendu) console.log(`PASS  ${libelle} → ${r}`);
-		else {
-			console.error(`FAIL  ${libelle}  attendu=${attendu} obtenu=${r}`);
-			ko = 1;
-		}
-	};
+	const { cas: t, verifier, fin } = autotest('lint:entete-carte', verdictCarte);
 	t(
 		'carte conforme',
 		'ok',
@@ -241,14 +234,12 @@ if (process.argv.includes('--selftest')) {
 		`import EnteteCarte from './x';
 <CarteListe><svelte:fragment slot="chevron">`,
 	);
-	const e = (libelle, attendu, src, classes) => {
-		const r = ecartsTaille(src, new Set(classes), '0.75rem').map((x) => x.classe);
-		if (JSON.stringify(r) === JSON.stringify(attendu)) console.log(`PASS  ${libelle} → [${r}]`);
-		else {
-			console.error(`FAIL  ${libelle}  attendu=[${attendu}] obtenu=[${r}]`);
-			ko = 1;
-		}
-	};
+	const e = (libelle, attendu, src, classes) =>
+		verifier(
+			libelle,
+			attendu,
+			ecartsTaille(src, new Set(classes), '0.75rem').map((x) => x.classe),
+		);
 	//  🔴 Les trois formes exactes d'avant #1308.
 	e('raccourci font: inherit', ['b'], '<style>.b { border: none; font: inherit; }</style>', ['b']);
 	e('taille propre', ['a'], '<style>.a { font-size: 0.78rem; }</style>', ['a']);
@@ -260,18 +251,14 @@ if (process.argv.includes('--selftest')) {
 	const frag = fragmentTags(
 		'<svelte:fragment slot="tags"><span class="x {y}">1</span><Pastille /></svelte:fragment>',
 	);
-	if (
-		!classesDe(frag).has('x') ||
-		classesDe(frag).has('{y}') ||
-		!composantsDe(frag).has('Pastille')
-	) {
-		console.error('FAIL  classes et composants du fragment');
-		ko = 1;
-	} else console.log('PASS  classes et composants du fragment');
+	verifier(
+		'classes et composants du fragment',
+		[true, false, true],
+		[classesDe(frag).has('x'), classesDe(frag).has('{y}'), composantsDe(frag).has('Pastille')],
+	);
 	//  Le cas zéro : une source vide ne rend pas « ok », elle rend « hors-sujet ».
 	t('source vide', 'hors-sujet', '');
-	console.log(ko ? '== ÉCHECS ==' : '== TOUS OK ==');
-	process.exit(ko);
+	fin();
 }
 
 const tous = fichiers(RACINE);

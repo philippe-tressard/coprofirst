@@ -104,7 +104,7 @@ test('rien ne dépasse de la gouttière, ni des libellés alignés sur elle', as
 	page,
 }, info) => {
 	await ouvrir(page);
-	if (info.project.name !== 'bureau') {
+	if (info.project.use.isMobile) {
 		//  Au téléphone, la colonne devient une LIGNE au-dessus du titre.
 		const placement = await page
 			.locator('.carte-liste[data-nature]')
@@ -166,7 +166,7 @@ test('rien ne dépasse de la gouttière, ni des libellés alignés sur elle', as
 test('une carte courte grandit avec sa gouttière, qui s’étire jusqu’à son bas', async ({
 	page,
 }, info) => {
-	test.skip(info.project.name !== 'bureau', 'au téléphone, la gouttière est une ligne');
+	test.skip(!!info.project.use.isMobile, 'au téléphone, la gouttière est une ligne');
 	const COURTE = { ...AFFAIRES[0], id: 9, titre: 'Ampoule', description: '' };
 	await simulerApi(page, (chemin) => (chemin === '/api/tickets' ? [COURTE] : undefined));
 	await page.goto('/tickets');

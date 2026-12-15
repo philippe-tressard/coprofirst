@@ -143,6 +143,29 @@ def test_en_demo_un_geste_ferme_recoit_403(moteur, en_demo):
     assert http.get("/config").json()[demo.CLE_PUBLIQUE] == "1"
 
 
+@pytest.mark.parametrize(
+    "langue, attendu",
+    [
+        (
+            "fr",
+            "Indisponible en démonstration. On entre dans la démo par un compte publié, sans "
+            "créer de compte.",
+        ),
+        (
+            "en",
+            "Unavailable in the demo. You enter the demo with a published account, without "
+            "creating one.",
+        ),
+    ],
+)
+def test_en_demo_le_refus_suit_la_langue_de_l_appareil(moteur, en_demo, langue, attendu):
+    """L'intergiciel passe avant l'authentification : la langue de l'appareil (#3532)."""
+    http, _ = client_http(moteur, None)
+    reponse = http.post("/auth/register", json={}, headers={"Accept-Language": langue})
+    assert reponse.status_code == 403
+    assert reponse.json()["detail"] == attendu
+
+
 def test_en_demo_l_administrateur_ne_reconfigure_rien(moteur, en_demo):
     http, _ = client_http(moteur, RoleUtilisateur.admin)
     assert http.put("/config", json={"smtp_server": "ailleurs.example"}).status_code == 403
