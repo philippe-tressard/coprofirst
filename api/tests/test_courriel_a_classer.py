@@ -25,6 +25,7 @@ from app.utils.courriel_ingestion import A_CLASSER, IGNORE, REFUSE
 from tests.aides_courriel import (  # noqa: F401 — `scene` est une fixture
     _AUTH_OK,
     _evolutions,
+    monde,
     _notifs,
     scene,
 )
@@ -272,3 +273,64 @@ def test_un_message_fait_d_une_seule_citation_ne_donne_jamais_une_description_vi
     assert "Le portillon reste bloqué." in neuve.description
     purger_ligne(session, Ticket, neuve.id)
     session.commit()
+
+
+# ── Une RÉPONSE qui cite le fil (#3590, 14/12/2026) ───────────────────────────
+
+#: Le cas réel : un membre du conseil répond au fil d'une affaire ; sa réponse
+#: cite celle d'un copropriétaire, qui citait le courriel du site. Le
+#: copropriétaire n'avait pas écrit à l'adresse des affaires. Noms fictifs.
+_REPONSE_QUI_CITE = (
+    "Pouvez-vous lancer la réinitialisation des badges ?\n\n"
+    "Membre du conseil\n\n"
+    "> Le 5 nov. 2026 à 11:58, Paul Morel <paul.morel@exemple.test> a écrit :\n"
+    "> \n"
+    "> Je laisse le conseil donner les suites à cette réinitialisation.\n"
+    "> \n"
+    ">> Le 5 nov. 2026 à 10:40, CoproFirst <noreply@5hostachy.fr> a écrit :\n"
+    ">> \n"
+    ">> Une suite a été ajoutée à l'affaire.\n"
+)
+
+
+def test_rattacher_une_reponse_verse_aussi_le_message_qu_elle_cite(file, monde):
+    """🔴 Seule la réponse entrait : le message cité restait dans « Message d'origine »."""
+    session, ticket, _syndic, cs = file
+    _recevoir(session, cs.email, sujet="Re: Badges - #TK-000001", texte=_REPONSE_QUI_CITE)
+    route.rattacher(
+        requete_de_test(), _item(session).id, route.Rattachement(numero=ticket.numero), cs, session
+    )
+    cite, reponse = _evolutions(session, ticket)
+    assert "Paul Morel" in cite.contenu and "donner les suites" in cite.contenu
+    assert "réinitialisation des badges" in reponse.contenu
+    #  Le courriel du site, cité tout au fond, n'entre pas : l'affaire l'a déjà.
+    assert all("Une suite a été ajoutée" not in e.contenu for e in (cite, reponse))
+    assert cite.cree_le < reponse.cree_le
+
+
+def test_une_reponse_qui_ne_cite_que_le_site_reste_une_seule_suite(file, monde):
+    session, ticket, _syndic, cs = file
+    texte = (
+        "Toujours bloqué.\n\n"
+        "> Le 5 nov. 2026 à 10:40, CoproFirst <noreply@5hostachy.fr> a écrit :\n"
+        "> \n> Une suite a été ajoutée à l'affaire.\n"
+    )
+    _recevoir(session, cs.email, sujet="Re: Portillon", texte=texte)
+    route.rattacher(
+        requete_de_test(), _item(session).id, route.Rattachement(numero=ticket.numero), cs, session
+    )
+    (suite,) = _evolutions(session, ticket)
+    assert "Toujours bloqué." in suite.contenu and "Une suite a été ajoutée" not in suite.contenu
+
+
+def test_creer_depuis_une_reponse_qui_cite_decrit_l_affaire_par_le_message_cite(file, monde):
+    """L'affaire d'un fil : décrite par son plus ancien message, au nom de son auteur."""
+    session, _ticket, _syndic, cs = file
+    _recevoir(session, cs.email, sujet="Re: Badges", texte=_REPONSE_QUI_CITE)
+    neuve = session.get(
+        Ticket, route.creer(requete_de_test(), _item(session).id, cs, session).ticket_id
+    )
+    assert "donner les suites" in neuve.description
+    assert neuve.saisi_pour_nom == "Paul Morel"
+    (suite,) = _evolutions(session, neuve)
+    assert "réinitialisation des badges" in suite.contenu

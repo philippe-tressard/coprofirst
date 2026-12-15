@@ -80,6 +80,7 @@ from app.utils.courriel_ingestion import (
     examiner,
 )
 from app.utils import courriel_a_classer
+from app.utils.courriel_fil_cite import verser_si_fil_cite
 from app.utils.cloche import sonner_systeme
 from app.utils.reponse_courriel import date_d_envoi, suite_de_reponse
 from app.utils.services import SERVICE_REPONSES_COURRIEL, cle_actif, service_actif
@@ -289,6 +290,13 @@ def _decider(session, entetes, corps, recu_le, plancher, authentification, piece
         _prevenir_le_cs(session, ticket, refus)
         return REFUSE, refus.motif, ticket
 
+    #  Un membre du conseil qui cite le fil le verse comme un transfert (#3590).
+    sujet = {k.lower(): v for k, v in entetes.items()}.get("subject", "")
+    cite = verser_si_fil_cite(
+        session, ticket, auteur, verdict.expediteur, recu_le, corps, sujet, pieces
+    )
+    if cite is not None:
+        return cite
     #  Texte nettoyé, mis en forme par l'assistant si l'usage est prêt, et daté
     #  de l'envoi — `utils/reponse_courriel` (#1322).
     suite = suite_de_reponse(
