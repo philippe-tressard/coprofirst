@@ -331,3 +331,44 @@ def test_le_titre_du_fil_garde_sa_forme(objet, titre):
     from app.utils.courriel_fil import titre_du_fil
 
     assert titre_du_fil(objet) == titre
+
+
+# ── Les fils LONGS, formes mêlées (#3590) ─────────────────────────────────────
+
+_A, _B, _C = "alice@exemple.test", "bob@exemple.test", "gestion@syndic.test"
+
+#: Chaque client cite à sa façon, et un fil passe de l'un à l'autre : une réponse
+#: d'Apple sous un bloc d'Outlook, un « a écrit » de Gmail sur deux lignes.
+_FILS_LONGS = [
+    pytest.param(
+        "TR: RE: Fuite",
+        "________________________________\n"
+        f"De : Gestion Syndic <{_C}>\nEnvoyé : lundi 14 décembre 2026 18:32\n"
+        f"À : Alice Martin <{_A}>\nObjet : RE: Fuite\n\nTroisième, du syndic.\n\n"
+        f"> Le 14 déc. 2026 à 10:05, Bob Durand <{_B}> a écrit :\n> \n"
+        "> Deuxième, de Bob.\n> \n"
+        f">> Le 13 déc. 2026 à 09:00, Alice Martin <{_A}> a écrit :\n>> \n"
+        ">> Premier, d'Alice.\n",
+        id="outlook-puis-apple",
+    ),
+    pytest.param(
+        "Fwd: Re: Fuite",
+        "---------- Forwarded message ---------\n"
+        f"De : Alice Martin <{_A}>\nDate: lun. 14 déc. 2026 à 18:32\n"
+        f"Subject: Re: Fuite\nTo: Bob Durand <{_B}>\n\n\nTroisième, d'Alice.\n\n"
+        f"Le lun. 14 déc. 2026 à 10:05, Gestion Syndic <{_C}> a écrit :\n\n"
+        "> Deuxième, du syndic.\n>\n"
+        f"> De : Alice Martin <{_A}>\n> Envoyé : dimanche 13 décembre 2026 09:00\n"
+        f"> À : Gestion Syndic <{_C}>\n> Objet : Fuite\n>\n> Premier, d'Alice.\n",
+        id="gmail-puis-outlook",
+    ),
+]
+
+
+@pytest.mark.parametrize("sujet, corps", _FILS_LONGS)
+def test_un_fil_de_trois_messages_donne_trois_messages(sujet, corps):
+    """Le corpus des clients ne porte que des fils de deux : une réponse perdue
+    au troisième message ne s'y voyait pas."""
+    messages = messages_du_fil(transfert_dans(sujet, corps))
+    assert [m.texte.split(",")[0] for m in messages] == ["Troisième", "Deuxième", "Premier"]
+    assert [m.envoye_le for m in messages] == sorted((m.envoye_le for m in messages), reverse=True)
