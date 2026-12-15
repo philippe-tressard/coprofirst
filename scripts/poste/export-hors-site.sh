@@ -107,7 +107,7 @@ EXPORT_SSH_USER="${EXPORT_SSH_USER:-ptressard}"
 #  dépôt : ils servent aussi aux scripts de cron, qui n'ont pas bougé (#337).
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
-log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"; }
+source "$SCRIPT_DIR/scripts/lib/lib-journal.sh" || { echo "ERREUR : lib-journal.sh illisible — log() manquerait (#3465)" >&2; exit 2; }  # log : la ligne datée
 
 #  Les DÉCISIONS pures vivent dans un module sourcé (#775, 05/09/2026) :
 #  elles s'éprouvent par `--selftest` sans les deux RPi. Ce script garde ce

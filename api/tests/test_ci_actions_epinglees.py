@@ -12,16 +12,24 @@ Une action locale (`./.github/actions/…`) n'a pas de version et n'est pas jug�
 Le commentaire de version est exigé : un SHA seul ne se relit pas, et Dependabot
 y lit la version qu'il met à jour.
 
+Les actions composites locales (`.github/actions/*/action.yml`, #3471) sont lues
+comme les workflows : un `uses:` tiers y vit aussi. Et Dependabot ne les lit pas
+seul — `directory: /` ne couvre que `.github/workflows` —, donc une action locale
+qui appelle une action tierce doit être nommée dans ses `directories`.
+
 Une exception se NOMME dans `EXCEPTIONS` avec sa raison, et une exception qui ne
 sert plus fait échouer le test (même règle que `test_ci_installations_epinglees`).
 """
 
 import re
 
+import yaml
+
 from tests.conftest import racine_depot
 
 RACINE = racine_depot()
-WORKFLOWS = sorted((RACINE / ".github" / "workflows").glob("*.yml"))
+ACTIONS_LOCALES = sorted((RACINE / ".github" / "actions").glob("*/action.yml"))
+WORKFLOWS = sorted((RACINE / ".github" / "workflows").glob("*.yml")) + ACTIONS_LOCALES
 
 #: `uses:` non épinglés tolérés : clé = la valeur de `uses:`, valeur = la raison.
 #: Vide, et c'est voulu : elle ne fait que baisser.
@@ -40,7 +48,7 @@ def _usages():
                 continue
             m = _USES.match(ligne)
             if m:
-                yield chemin.name, numero, m["ref"], m["reste"]
+                yield str(chemin.relative_to(RACINE)), numero, m["ref"], m["reste"]
 
 
 def test_les_workflows_sont_lus():
@@ -65,3 +73,23 @@ def test_les_exceptions_servent_encore():
     refs = {ref for _, _, ref, _ in _usages()}
     inutiles = sorted(set(EXCEPTIONS) - refs)
     assert not inutiles, f"exception(s) sur un `uses:` qui n'existe plus : {inutiles}"
+
+
+def _couvertes_par_dependabot() -> set[str]:
+    config = yaml.safe_load((RACINE / ".github" / "dependabot.yml").read_text(encoding="utf-8"))
+    (entree,) = [u for u in config["updates"] if u["package-ecosystem"] == "github-actions"]
+    return {d.strip("/") for d in entree.get("directories", [entree.get("directory", "/")])}
+
+
+def test_une_action_locale_qui_appelle_un_tiers_est_suivie_par_dependabot():
+    assert ACTIONS_LOCALES, "aucune action locale lue sous .github/actions"  # cas zéro
+    couvertes = _couvertes_par_dependabot()
+    fautives = [
+        str(a.parent.relative_to(RACINE))
+        for a in ACTIONS_LOCALES
+        if any(
+            not r.startswith("./") for f, _, r, _ in _usages() if f == str(a.relative_to(RACINE))
+        )
+        and str(a.parent.relative_to(RACINE)) not in couvertes
+    ]
+    assert not fautives, f"action(s) locale(s) hors de `directories` (dependabot.yml) : {fautives}"

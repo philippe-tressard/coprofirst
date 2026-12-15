@@ -56,11 +56,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/ci/plafonds_jobs.py --rapport
 
-      #  Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket
-      #  (#2988, `scripts/ci/signaler_echec_ci.py`) : le dernier pas du job, ou
-      #  l'avant-dernier devant la marque « arbre jugé vert », qui ne pose qu'un vert.
+      #  #3464 — l'arbre déjà jugé saute-t-il encore des jobs ? Zéro saut sur les cinq
+      #  derniers pushs verts de `main` : rouge, et l'alerte ouvre son ticket. Joué même
+      #  si l'étape précédente a échoué : ce sont deux constats indépendants.
+      - name: L'arbre déjà jugé saute des jobs
+        if: ${{ !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/ci/sauts_arbre.py
+
+      #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
       - name: Alerte d'échec
         if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
+        uses: ./.github/actions/alerte-echec

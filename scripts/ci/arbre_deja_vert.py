@@ -30,6 +30,14 @@ l'exécution elle-même, relue par l'API ; un job n'est sauté que si TOUT ceci 
    `MARGE_BASE_S` secondes qui la précèdent doit être un ancêtre de la tête ; un
    mouvement postérieur ne la change plus (11/11 : `dev` a bougé 73 s après, et une
    marge symétrique refusait une preuve juste).
+   La BRANCHE de base se lit dans `pull_requests` de l'exécution tant que la PR est
+   ouverte ; après sa fusion — le push sur `main` —, ce champ est vide, et elle se lit
+   dans les PR du commit de tête (`/commits/{sha}/pulls`, fermées comprises). Sans ce
+   repli, le push de `main` ne sautait AUCUN job (0 sur 531 relevés, #3464).
+
+La PR `dev → main` ne saute rien : le commit de version que `conduire-mep.sh` pose sur
+`dev` (#2631) change l'arbre que la PR du lot avait jugé. Le push de `main` qui suit,
+lui, porte l'arbre que la PR `dev → main` vient de juger.
 
 Dans le doute — API muette, exécution introuvable, arbre différent, champ absent —, le
 job JOUE, et le script dit pourquoi. Jamais un vert par absence de mesure
@@ -41,7 +49,11 @@ artefacts se listent pour tout le dépôt.
 
 HORS DE PORTÉE, par construction : seuls les jobs de `ci.yml` passent par ce juge. La
 suite PostgreSQL (`postgresql.yml`) et CodeQL (`codeql-avant-dev.yml`) n'en dépendent
-pas et jouent toujours.
+pas et jouent toujours. Pour `postgresql.yml`, c'est un choix, arbitré le 13/12/2026
+(#3464) : 13 min de runner au push de `main`, mais la seule suite complète sur la base
+avant la production — le choix prudent est qu'elle joue toujours, sans preuve à relire.
+La nuit (`schedule`) n'est pas non plus un événement retenu : elle rejoue exprès un arbre
+déjà jugé (#3454).
 
 Usage : arbre_deja_vert.py chercher   (dans Actions : GITHUB_TOKEN, GITHUB_REPOSITORY,
                                        GITHUB_REPOSITORY_ID, ARBRE, JOBS, GITHUB_OUTPUT)
@@ -82,6 +94,10 @@ JOBS_REQUIS: dict[str, dict[str, str]] = {
     "e2e-frontend": {
         "nom": "Tests de navigateur (Playwright)",
         "tranches": "Tests de navigateur — ",
+        #  #3454 : une tranche peut sauter ses tests et conclure `success` (la suite
+        #  avancée sur une PR vers `dev`, `tranche-e2e.sh`) — chaque tranche doit avoir
+        #  JOUÉ cette étape.
+        "etape_tranche": "Tests de navigateur (la tranche, ou toute la suite sur le poste)",
     },
 }
 
@@ -169,6 +185,10 @@ def juger(
         return "tête venue d'un autre dépôt (fourche)"
     if execution.get("event") not in EVENEMENTS:
         return f"événement {execution.get('event')!r} non retenu"
+    if execution.get("event") == "pull_request" and base_ancetre is None:
+        return (
+            "PR : base d'alors NON MESURÉE (branche ou journal illisible) — dans le doute, on joue"
+        )
     if execution.get("event") == "pull_request" and base_ancetre is not True:
         return (
             "PR dont la base n'est pas un ancêtre de la tête : la fusion jugée avait un autre arbre"
@@ -185,6 +205,10 @@ def juger(
         rouges = [j["name"] for j in tranches if j.get("conclusion") != "success"]
         if rouges:
             return f"tranche(s) non jouée(s) ou non verte(s) : {', '.join(rouges)}"
+        etape = regle.get("etape_tranche")
+        sans_tests = [j["name"] for j in tranches if etape and _reussi([j], j["name"], etape)]
+        if sans_tests:
+            return f"tranche(s) verte(s) sans tests joués : {', '.join(sans_tests)}"
     return None
 
 
@@ -204,6 +228,13 @@ def _lire(chemin: str, jeton: str) -> dict:
         return json.load(r)
 
 
+def _lire_liste(chemin: str, jeton: str) -> list[dict]:
+    lu = _lire(chemin, jeton)
+    if not isinstance(lu, list):
+        raise TypeError(f"{chemin} : une liste attendue")
+    return lu
+
+
 def _toutes_les_pages(chemin: str, cle: str, jeton: str) -> list[dict]:
     elements: list[dict] = []
     for page in range(1, 6):
@@ -220,12 +251,36 @@ def _arbre_du_commit(depot: str, sha: str, jeton: str) -> str | None:
     return (_lire(f"/repos/{depot}/git/commits/{sha}", jeton).get("tree") or {}).get("sha")
 
 
-def _base_ancetre(depot: str, execution: dict, jeton: str) -> bool | None:
+def base_de_la_pr(execution: dict, prs_du_commit: list[dict]) -> str | None:
+    """La BRANCHE de base de la PR qu'`execution` a jugée, ou None. PURE.
+
+    `pull_requests` de l'exécution tant que la PR est ouverte ; une fois fusionnée, ce
+    champ est vide (#3464) et la base se lit dans les PR dont le commit de tête est
+    celui de l'exécution (`prs_du_commit`). Deux bases possibles : inconnu.
+    """
     prs = execution.get("pull_requests") or []
-    if len(prs) != 1:
+    if len(prs) == 1:
+        return (prs[0].get("base") or {}).get("ref") or None
+    if prs:
         return None
+    tete = execution.get("head_sha")
+    refs = {
+        (p.get("base") or {}).get("ref")
+        for p in prs_du_commit
+        if (p.get("head") or {}).get("sha") == tete
+    }
+    return refs.pop() if len(refs) == 1 and None not in refs else None
+
+
+def _base_ancetre(depot: str, execution: dict, jeton: str) -> bool | None:
+    tete = execution.get("head_sha")
+    prs_du_commit = (
+        []
+        if execution.get("pull_requests") or not _SHA.match(tete or "")
+        else _lire_liste(f"/repos/{depot}/commits/{tete}/pulls?per_page=100", jeton)
+    )
     #  La BRANCHE de base seulement : sa pointe d'alors se lit dans son journal.
-    ref, tete = (prs[0].get("base") or {}).get("ref"), execution.get("head_sha")
+    ref = base_de_la_pr(execution, prs_du_commit)
     if not ref or not _SHA.match(tete or ""):
         return None
     activites: list[dict] = []
@@ -309,127 +364,11 @@ def chercher() -> int:
     return 0
 
 
-# ── Autotest ────────────────────────────────────────────────────────────────────
-
-
-def _selftest() -> int:
-    a, b, depot = "a" * 40, "b" * 40, 42
-    exe = {
-        "path": WORKFLOW,
-        "event": "push",
-        "head_sha": "c" * 40,
-        "repository": {"id": depot},
-        "head_repository": {"id": depot},
-    }
-    pr = {**exe, "event": "pull_request"}
-    ok = {"conclusion": "success"}
-    jobs = [
-        {**ok, "name": "Lint Python (Ruff)"},
-        {**ok, "name": "Tests Python (pytest)", "steps": [{**ok, "name": "Lancer pytest"}]},
-        {**ok, "name": "Tests de navigateur (Playwright)"},
-        {**ok, "name": "Tests de navigateur — Chromium 1/4"},
-        {**ok, "name": "Tests de navigateur — WebKit, mise en page"},
-    ]
-
-    def refus(job, execution=exe, liste=jobs, arbre_exe=a, base=None, arbre=a):
-        return juger(job, execution, liste, arbre_exe, base, arbre, depot)
-
-    sans_pytest = [
-        {**x, "steps": [{"name": "Lancer pytest", "conclusion": "skipped"}]}
-        if x["name"] == "Tests Python (pytest)"
-        else x
-        for x in jobs
-    ]
-    tranche_sautee = jobs[:4] + [{**jobs[4], "conclusion": "skipped"}]
-    sans_tete = {k: v for k, v in exe.items() if k != "head_repository"}
-    prouve = [
-        ("push du même arbre, job vert", refus("lint-backend")),
-        ("PR à base ancêtre de la tête", refus("lint-backend", pr, base=True)),
-        ("Playwright : agrégat et toutes les tranches verts", refus("e2e-frontend")),
-        ("pytest réellement joué", refus("test-backend")),
-    ]
-    # 🔒 Les cas fautifs exigés par la coordination (11/11/2026). Un artefact FORGÉ ne
-    # pèse rien : il ne fait que désigner une exécution, que l'on relit entière.
-    refuse = [
-        ("artefact forgé vers une exécution d'un autre arbre", refus("lint-backend", arbre_exe=b)),
-        ("arbre courant modifié : la marque ne sert pas", refus("lint-backend", arbre=b)),
-        ("arbre de l'exécution illisible", refus("lint-backend", arbre_exe=None)),
-        (
-            "autre fichier de workflow",
-            refus("lint-backend", {**exe, "path": ".github/workflows/autre.yml"}),
-        ),
-        ("exécution d'un autre dépôt", refus("lint-backend", {**exe, "repository": {"id": 99}})),
-        ("tête venue d'une fourche", refus("lint-backend", {**exe, "head_repository": {"id": 99}})),
-        ("champ du dépôt de tête absent", refus("lint-backend", sans_tete)),
-        ("événement non retenu (schedule)", refus("lint-backend", {**exe, "event": "schedule"})),
-        (
-            "PR à base non ancêtre : la fusion jugée avait un autre arbre",
-            refus("lint-backend", pr, base=False),
-        ),
-        ("PR, ancestralité inconnue", refus("lint-backend", pr, base=None)),
-        ("job rouge", refus("lint-backend", liste=[{**jobs[0], "conclusion": "failure"}])),
-        (
-            "job SAUTÉ : aucune chaîne de sauts",
-            refus("lint-backend", liste=[{**jobs[0], "conclusion": "skipped"}]),
-        ),
-        ("job absent de l'exécution", refus("build-frontend")),
-        ("job en double", refus("lint-backend", liste=jobs + [jobs[0]])),
-        ("pytest non joué (exécution vers main)", refus("test-backend", liste=sans_pytest)),
-        ("une tranche sautée", refus("e2e-frontend", liste=tranche_sautee)),
-        ("agrégat vert sans tranche", refus("e2e-frontend", liste=jobs[:3])),
-        ("job inconnu du juge (CodeQL)", refus("codeql")),
-        ("arbre courant illisible", refus("lint-backend", arbre="", arbre_exe="")),
-    ]
-    journal = [
-        {"timestamp": "2026-11-11T09:00:00Z", "after": "1" * 40},
-        {"timestamp": "2026-11-11T09:27:08Z", "after": "2" * 40},
-        {"timestamp": "2026-11-11T09:47:01Z", "after": "0" * 40},
-        {"timestamp": "2026-11-11T09:47:06Z", "after": "3" * 40},
-    ]
-    bases = [
-        (
-            "la pointe d'alors, pas l'actuelle",
-            bases_du_moment(journal, "2026-11-11T09:32:20Z"),
-            ["2" * 40],
-        ),
-        (
-            "une pointe posée dans la marge compte aussi",
-            bases_du_moment(journal, "2026-11-11T09:28:00Z"),
-            ["1" * 40, "2" * 40],
-        ),
-        (
-            "branche supprimée dans la marge : inconnu",
-            bases_du_moment(journal, "2026-11-11T09:47:03Z"),
-            None,
-        ),
-        (
-            "un mouvement APRÈS la création ne change plus la fusion",
-            bases_du_moment(journal, "2026-11-11T09:26:00Z"),
-            ["1" * 40],
-        ),
-        ("journal trop court : inconnu", bases_du_moment(journal, "2026-11-11T08:00:00Z"), None),
-        ("instant illisible : inconnu", bases_du_moment(journal, ""), None),
-        (
-            "horodatage illisible : inconnu",
-            bases_du_moment(
-                journal + [{"timestamp": "x", "after": "4" * 40}], "2026-11-11T09:32:20Z"
-            ),
-            None,
-        ),
-    ]
-    echecs = [f"ÉCHEC base — {n} : {o!r}" for n, o, x in bases if o != x]
-    echecs += [f"ÉCHEC prouvé attendu — {n} : {m}" for n, m in prouve if m is not None]
-    echecs += [f"ÉCHEC refus attendu — {n}" for n, m in refuse if m is None]
-    for e in echecs:
-        print(e)
-    total = len(bases) + len(prouve) + len(refuse)
-    print(f"selftest arbre_deja_vert : {total - len(echecs)}/{total} OK")
-    return 1 if echecs else 0
-
-
 if __name__ == "__main__":
     if sys.argv[1:] == ["--selftest"]:
-        sys.exit(_selftest())
+        from arbre_deja_vert_selftest import lancer
+
+        sys.exit(lancer())
     if sys.argv[1:] == ["chercher"]:
         sys.exit(chercher())
     print(__doc__.split("Usage :")[1].strip(), file=sys.stderr)

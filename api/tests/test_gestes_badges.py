@@ -157,17 +157,21 @@ def test_le_rattachement_deduit_ce_qu_ouvre_le_vigik(session):
 
 
 def test_sans_compte_le_parc_nomme_le_copropriétaire_du_fichier(session):
+    """Le fichier écrit « NOM Prénom » ; la colonne rend « Prénom NOM », comme un compte
+    (signalé le 15/12/2026)."""
     from app.utils.porteurs_acces import noms_des_porteurs
 
     lot = _lot(session, VIGIK, "205")
     session.add(
-        LotImport(numero="205", type_raw="AP", nom_coproprietaire="DURAND Paul", lot_id=lot.id)
+        LotImport(
+            numero="205", type_raw="AP", nom_coproprietaire="DURAND Paul ; Elise", lot_id=lot.id
+        )
     )
     session.commit()
     badge = _badge(session, VIGIK, lot=lot)
     stock = _badge(session, VIGIK, code="ST")
     noms = noms_des_porteurs(session, [badge, stock])
-    assert noms == {badge.id: "DURAND Paul (sans compte)", stock.id: "En stock"}
+    assert noms == {badge.id: "Paul DURAND ; Elise DURAND (sans compte)", stock.id: "En stock"}
 
 
 # ── 12. Le parc complète l'import ; supprimer une ligne erronée (23/09) ────

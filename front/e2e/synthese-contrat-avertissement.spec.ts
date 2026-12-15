@@ -45,6 +45,7 @@ const CONTRAT: ContratEntretien = {
 	reconduit: false,
 	echu: false,
 	synthese_disponible: true,
+	nb_documents: 0, //  aucun document servi par cette simulation
 	date_preavis: null,
 	urgence_echeance: null,
 	en_retard: false,

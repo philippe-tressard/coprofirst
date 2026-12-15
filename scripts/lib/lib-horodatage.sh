@@ -32,6 +32,11 @@
 TOLERANCE_HORLOGE_S=600
 HEURE_DOUBLE_S=3600
 
+#  L'âge maximal de la dernière exécution de check-reliability, en minutes : deux
+#  passages de 15 min manqués. Une déclaration, que lisent C15 (check-reliability,
+#  sur le pair) et le point 13 du pré-check (#3469) — elle vivait en deux lieux.
+CR_MAX_AGE_MIN=40
+
 # age_min_epoch E [MAINTENANT] — minutes écoulées depuis E (epoch lu sur un horodatage
 # local) ; -1 si E ou MAINTENANT ne sont pas des entiers, ou si E reste dans le futur.
 age_min_epoch() {
