@@ -46,6 +46,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { echapperMotif } from './lib-balises.mjs';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const FRONT = join(ICI, '..');
@@ -148,7 +149,7 @@ const RESERVES = [
  */
 export function emploieDependance(sourcePython, dependance) {
 	const code = sourcePython.replace(/"""[\s\S]*?"""|'''[\s\S]*?'''/g, '').replace(/#.*$/gm, '');
-	const d = dependance.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	const d = echapperMotif(dependance);
 	return new RegExp(`Depends\\(\\s*${d}\\s*\\)|\\b${d}\\(`).test(code);
 }
 
