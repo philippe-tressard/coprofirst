@@ -44,9 +44,9 @@ tranche_joue() {
     #  Les tranches ordinaires : pas la nuit, qui ne rejoue que la suite avancée — sauf
     #  l'amorce d'un navigateur qu'elle ne joue pas, pour écrire son cache sous `main`.
     if [ "$evenement" = schedule ]; then
-      case " $AMORCES_DE_NUIT " in
-        *" $navigateur "*) [ -n "$navigateur" ] && { echo oui; return 0; } ;;
-      esac
+      if [ -n "$navigateur" ] && [[ " $AMORCES_DE_NUIT " == *" $navigateur "* ]]; then
+        echo oui; return 0
+      fi
       echo non; return 0
     fi
   fi
