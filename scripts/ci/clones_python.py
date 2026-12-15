@@ -67,11 +67,12 @@ import tempfile
 PLAFOND_CLONES = 4
 
 #: Le plafond de chaque dossier, mesuré séparément, chemin depuis la racine du dépôt.
-#: `api/tests` : 37, `front/scripts` : 150, `front/e2e` : 62, le 13/12/2026.
+#: `api/tests` : 37, `front/scripts` : 150, `front/e2e` : 62, le 13/12/2026 ; `front/scripts` : 149
+#: le 14/12/2026, l'échappement des motifs passé par `echapperMotif` (#3516).
 PLAFONDS = {
     "api/app": PLAFOND_CLONES,
     "api/tests": 37,
-    "front/scripts": 150,
+    "front/scripts": 149,
     "front/e2e": 62,
 }
 

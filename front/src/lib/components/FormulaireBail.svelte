@@ -89,7 +89,7 @@
 	 *   ⚠️ Un bail existant ne change ni de lot ni de date d'entrée : le premier est
 	 *   sa raison d'être, la seconde un fait passé. Les masquer n'est pas un détail
 	 *   d'affichage — c'est ce qui distingue les deux gestes. */
-	export let avecDateEntree = !edition;
+	$: avecDateEntree = !edition;
 	/**  Les états du cadre : un bail se CRÉE (boîte dans la page) ou se CORRIGE. */
 	$: etat = (edition ? 'edition' : 'creation') as Etat;
 	/**  Les lots ne se choisissent qu'à la création — la déclaration `BAIL` le dit
