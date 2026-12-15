@@ -309,6 +309,11 @@ jobs:
         # On garde un garde-fou « erreurs réelles » (syntaxe, noms invalides, runtime)
         # sans bloquer le CI sur des règles de style legacy.
 
+      #  jscpd installé une fois, à la version épinglée : sans lui, chaque mesure le
+      #  retéléchargeait par `npx --yes`, et un hoquet du registre arrêtait le job (#3581).
+      - name: jscpd épinglé (mesure des clones)
+        uses: ./.github/actions/jscpd-epingle
+
       - name: Clones de code (plafond décroissant)
         # #1564 (02/10/2026) : aucune mesure de duplication Python n'existait —
         # 29 clones, dont sept vraies duplications, comptés à la main par l'audit.
@@ -422,6 +427,11 @@ jobs:
       #  rapide, au lieu d'attendre 13 min de CI pour refuser une copie.
       - name: Balayages du dépôt, sans base
         run: bash scripts/ci/balayages.sh
+
+      #  jscpd installé une fois, à la version épinglée : sans lui, chaque mesure le
+      #  retéléchargeait par `npx --yes`, et un hoquet du registre arrêtait le job (#3581).
+      - name: jscpd épinglé (mesure des clones)
+        uses: ./.github/actions/jscpd-epingle
 
       #  Vers `main` (PR et push), la suite tourne dans « Suite pytest sur
       #  PostgreSQL » (`postgresql.yml`), check requis lui aussi : la jouer ici

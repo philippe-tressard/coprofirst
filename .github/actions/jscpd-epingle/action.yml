@@ -1,0 +1,26 @@
+# jscpd, installé UNE fois par job à la version épinglée (#3581). `clones_python.mesurer`
+# le lit sur le PATH ; sans lui, chaque mesure passait par `npx --yes`, qui retélécharge
+# l'outil : un hoquet du registre npm rendait INCONNU le cas zéro de la suite pytest et
+# arrêtait la PR `dev → main` (#3580, 14/12/2026). Trois essais, puis un échec qui dit
+# que c'est le registre, et non le code.
+#
+#   - name: jscpd épinglé (mesure des clones)
+#     uses: ./.github/actions/jscpd-epingle
+#
+# 🔒 `api/tests/test_clones_plafond.py` (tout job qui mesure l'appelle avant).
+name: jscpd épinglé
+description: Installe jscpd à la version des devDependencies du front, et le met sur le PATH.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        version=$(python3 -c "import json; print(json.load(open('front/package.json'))['devDependencies']['jscpd'])")
+        dossier="$RUNNER_TEMP/jscpd"
+        for essai in 1 2 3; do
+          npm install --no-audit --no-fund --silent --prefix "$dossier" "jscpd@$version" && break
+          [ "$essai" = 3 ] && { echo "::error::jscpd@$version : le registre npm n'a pas répondu après trois essais"; exit 1; }
+          sleep $((essai * 15))
+        done
+        "$dossier/node_modules/.bin/jscpd" --version
+        echo "$dossier/node_modules/.bin" >> "$GITHUB_PATH"
