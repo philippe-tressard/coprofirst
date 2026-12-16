@@ -12,6 +12,7 @@ from datetime import date
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 import json
 
 
@@ -39,7 +40,7 @@ from app.models.core import (
 
 from app.utils.equipements import AUTRE, exiger_equipement
 from app.utils.noms import nom_auteur
-from app.utils.recuperer import ou_rien
+from app.utils.recuperer import ou_rien, precharger
 from app.utils.assiste_ia import marquer
 from app.utils.recuperer import ou_404
 from app.routers.prestataires_lecture import (
@@ -154,6 +155,19 @@ def list_contrats(
     return lister_contrats(session, archivees=False, lecteur=user)
 
 
+def _contrat_a_synthetiser(session: Session, c_id: int, lecteur: Utilisateur) -> ContratEntretien:
+    """Le contrat — ou le refus d'une synthèse qui n'aurait pas de sens."""
+    from app.utils.synthese_disponibilite import synthese_disponible
+
+    contrat = ou_404(session, ContratEntretien, c_id, "Contrat")
+    if not synthese_disponible(session, contrat, lecteur):
+        raise HTTPException(
+            400,
+            "L'assistant n'est pas configuré, ou ce contrat n'a pas de document joint.",
+        )
+    return contrat
+
+
 @router.post(
     "/contrats/{c_id}/synthese",
     response_model=SyntheseProposee,
@@ -178,14 +192,9 @@ async def proposer_synthese(
     modèle l'auteur d'un document réglementaire (décret n° 2001-477).
     """
     from app.utils.synthese_contrat import ErreurLLM, synthetiser
-    from app.utils.synthese_disponibilite import synthese_disponible
 
-    contrat = ou_404(session, ContratEntretien, c_id, "Contrat")
-    if not synthese_disponible(session, contrat, user):
-        raise HTTPException(
-            400,
-            "L'assistant n'est pas configuré, ou ce contrat n'a pas de document joint.",
-        )
+    #  Le contrat et la règle se lisent dans le pool de fils, jamais sur la boucle (#3500).
+    contrat = await run_in_threadpool(_contrat_a_synthetiser, session, c_id, user)
     try:
         texte, reserve = await synthetiser(session, contrat, demandeur=user)
     except ErreurLLM as exc:
@@ -309,6 +318,9 @@ def get_prestataire_synthese(
     ).all()
 
     note_moy = note_moyenne(sum(n.note for n in notations), len(notations))
+    #  Les auteurs des avis, lus d'UNE requête : `ou_rien` les trouve ensuite dans la session
+    #  (#3545, `api-scaffold` §4). La liste est GARDÉE tant que la boucle dure.
+    auteurs = precharger(session, Utilisateur, [n.auteur_id for n in notations])
     notations_read = []
     for n in notations:
         auteur = ou_rien(session, Utilisateur, n.auteur_id)
@@ -324,6 +336,7 @@ def get_prestataire_synthese(
             }
         )
 
+    del auteurs  # la boucle est finie : les lignes préchargées n'ont plus à être retenues
     prest_data = lire_prestataire(session, p).model_dump()
     return {
         **prest_data,

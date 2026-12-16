@@ -20,12 +20,14 @@ ce que FastAPI lui résout et jamais sur une liste, répond :
 - 403 à un compte de chaque statut externe, aux rôles que son statut lui confère ;
 - 401 à un visiteur anonyme ;
 avec des paramètres de chemin valides en forme (`1`) comme invalides (`x`), et un corps JSON
-lisible mais vide. Un 422 dirait que la requête a été jugée avant le droit.
+lisible mais vide, puis ILLISIBLE. Un 422 dirait que la requête a été jugée avant le droit.
+
+Le corps illisible (#3559) : FastAPI le décode avant toute dépendance, et répondait 422 même
+à un anonyme. Le gestionnaire du 422 (`erreurs_globales.erreur_validation`) résout alors les
+dépendances que la route déclare — les mêmes, aucune règle de plus — et rend leur refus.
 
 ## Ce qu'il ne tient pas
 
-- Un corps qui n'est pas du JSON : FastAPI le décode avant toute dépendance, et répond 422
-  même à un anonyme, sur toute route à corps (#3556, mesuré, laissé à trancher).
 - Les paramètres de requête et les corps multipart : non éprouvés.
 - Les routes ouvertes à tous les comptes : ce qu'un externe y lit dépend de la visibilité de
   chaque objet, que tiennent les tests de `utils/visibility`.
@@ -53,6 +55,9 @@ RESERVEES = {
     deps.require_proprietaire,
 }
 
+#: Un corps annoncé JSON qui ne se décode pas (#3559).
+CORPS_ILLISIBLE = {"content": b"{", "headers": {"content-type": "application/json"}}
+
 #: Les valeurs d'un paramètre de chemin : valide en forme, puis invalide pour tous.
 VALEURS_DU_CHEMIN = ("1", "x")
 
@@ -71,12 +76,16 @@ def _codes_inattendus(http, attendu: int) -> dict[str, int]:
     """Chaque opération réservée appelée par `http` ; rend celles qui ne répondent pas `attendu`."""
     ecarts = {}
     for methode, chemin in _operations_reservees():
-        corps = {"json": {}} if methode in ("POST", "PUT", "PATCH") else {}
+        corps = [{}]
+        if methode in ("POST", "PUT", "PATCH"):
+            corps = [{"json": {}}, CORPS_ILLISIBLE]
         for valeur in VALEURS_DU_CHEMIN:
             concret = re.sub(r"\{[^}]+\}", valeur, chemin)
-            code = http.request(methode, concret, **corps).status_code
-            if code != attendu:
-                ecarts[f"{methode} {concret}"] = code
+            for corps_ in corps:
+                code = http.request(methode, concret, **corps_).status_code
+                if code != attendu:
+                    illisible = " (corps illisible)" if corps_ is CORPS_ILLISIBLE else ""
+                    ecarts[f"{methode} {concret}{illisible}"] = code
     return ecarts
 
 
@@ -111,3 +120,11 @@ def test_le_conseil_garde_les_codes_de_l_export(moteur, role):
     assert http.get("/acces/admin/vigik/export.csv").status_code == 200
     inconnu = http.get("/acces/admin/x/export.csv")
     assert (inconnu.status_code, inconnu.json()["code"]) == (422, "type_invalide_types_acces")
+
+
+def test_qui_a_le_droit_recoit_le_422_d_un_corps_illisible(moteur):
+    """Le droit admis (`require_admin`), le corps illisible reste refusé en 422 (#3559)."""
+    http, _ = client_http(moteur, RoleUtilisateur.admin)
+    reponse = http.patch("/admin/modeles-email/1", **CORPS_ILLISIBLE)
+    assert reponse.status_code == 422, reponse.text
+    assert reponse.json()["detail"][0]["type"] == "json_invalid"

@@ -24,6 +24,7 @@ import html
 import logging
 from dataclasses import dataclass
 
+from fastapi.concurrency import run_in_threadpool
 from sqlmodel import Session, select
 
 from app.models.tickets import Ticket, TicketEvolution
@@ -132,17 +133,15 @@ def sans_assistant(tickets: list[Ticket]) -> Proposition:
     return Proposition(titre, description, False)
 
 
-async def proposer_fusion(
-    session: Session, tickets: list[Ticket], *, demandeur: int
-) -> Proposition:
-    """La proposition de l'assistant — ou, s'il n'est pas prêt, celle sans lui."""
+def _consigne_et_message(session: Session, tickets: list[Ticket]) -> tuple[str, str] | None:
+    """La consigne et le message de l'assistant — `None` s'il n'est pas prêt."""
     from app.routers.tickets.commun import STATUT_LABELS
-    from app.utils.llm import config_llm, demander
+    from app.utils.llm import config_llm
     from app.utils.synthese_affaire.rassemblement import fil_date, reconnaisseur_syndic
 
     cfg = config_llm(session, USAGE_FUSION_AFFAIRES)
     if not cfg.pret:
-        return sans_assistant(tickets)
+        return None
     est_syndic = reconnaisseur_syndic(session)
     message = construire_message(
         [
@@ -159,10 +158,24 @@ async def proposer_fusion(
             for t in tickets
         ]
     )
+    return cfg.prompt.rstrip() + "\n\n" + FORMAT_REPONSE, message
+
+
+async def proposer_fusion(
+    session: Session, tickets: list[Ticket], *, demandeur: int
+) -> Proposition:
+    """La proposition de l'assistant — ou, s'il n'est pas prêt, celle sans lui."""
+    from app.utils.llm import demander
+
+    #  Le réglage, les fils et les pièces se lisent dans le pool de fils (#3500).
+    preparee = await run_in_threadpool(_consigne_et_message, session, tickets)
+    if preparee is None:
+        return sans_assistant(tickets)
+    consigne, message = preparee
     reponse = await demander(
         session,
         usage=USAGE_FUSION_AFFAIRES,
-        consigne=cfg.prompt.rstrip() + "\n\n" + FORMAT_REPONSE,
+        consigne=consigne,
         message=message,
         demandeur=demandeur,
     )

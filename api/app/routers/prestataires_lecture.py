@@ -25,6 +25,7 @@ from app.utils.lecture import lire_objet
 from app.utils.notes_prestataires import SANS_AVIS, notes_des_prestataires
 from app.utils.recuperer import ou_rien, precharger
 from app.utils.remplacement_contrat import contrats_lies
+from app.utils.selection_documents import nb_documents_par_contrat
 from app.utils.echeance_contrat import resiliation_effective
 
 
@@ -120,6 +121,8 @@ def lire_contrats(
         session, Prestataire, [c.prestataire_id for c in [*contrats, *voisins]]
     )
     noms = {p.id: p.nom for p in prestataires}
+    #  Les documents que `lecteur` lit, comptés pour toute la liste en une requête (#3483).
+    nb_documents = nb_documents_par_contrat(session, lecteur, [c.id for c in contrats])
 
     def lie(c: ContratEntretien) -> ContratLie:
         return lire_objet(
@@ -136,6 +139,7 @@ def lire_contrats(
         lu.equipement_effectif = type_equipement_resolu(c, prest.specialite if prest else None)
         lu.remplace_par = lie(remplacants[c.id]) if c.id in remplacants else None
         lu.remplace = [lie(a) for a in remplaces.get(c.id, [])]
+        lu.nb_documents = nb_documents.get(c.id)
         lus.append(lu)
     del prestataires
     return lus

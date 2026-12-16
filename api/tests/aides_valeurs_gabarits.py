@@ -137,16 +137,16 @@ VALEURS_GARDEES: dict[str, str] = {
     "routers/admin/communications.py:Le champ « {champ} » contient du Jinja invalide : "
     "{cause}. Le modèle n'est pas enregistré — il ne pourrait plus être envoyé, et l'échec "
     "ne se verrait que dans l'historique.:cause": "le message de Jinja, texte étranger",
-    "routers/config.py:Dossier « {dossier} » introuvable sur ce compte.:dossier": (
+    "routers/config_messagerie.py:Dossier « {dossier} » introuvable sur ce compte.:dossier": (
         "le nom d'un dossier IMAP réglé, « INBOX » par défaut : un nom, pas du français"
     ),
     "routers/annonces_hall.py:Génération du PDF impossible : {exc}:exc": "message de WeasyPrint",
     "routers/manuel.py:Manuel indisponible : {exc}:exc": "message de WeasyPrint ou du disque",
-    "routers/config.py:Connexion au serveur impossible : {e}:e": "message du serveur IMAP",
-    "routers/config.py:Identifiants refusés par le serveur : {e}:e": "message du serveur IMAP",
+    "routers/config_messagerie.py:Connexion au serveur impossible : {e}:e": "message du serveur IMAP",
+    "routers/config_messagerie.py:Identifiants refusés par le serveur : {e}:e": "message du serveur IMAP",
     "routers/config.py:Impossible de joindre le bridge : {e}:e": "message de httpx",
-    "routers/config.py:Échec de l'envoi depuis {adresses}{deja} : {e}:e": "message SMTP",
-    "routers/config.py:Échec de l'envoi depuis {adresses}{deja} : {e}:deja": (
+    "routers/config_messagerie.py:Échec de l'envoi depuis {adresses}{deja} : {e}:e": "message SMTP",
+    "routers/config_messagerie.py:Échec de l'envoi depuis {adresses}{deja} : {e}:deja": (
         "« (2 déjà envoyé depuis … ) » : la phrase finit par le message SMTP, étranger ; "
         "écran de l'administrateur, à traduire avec lui"
     ),

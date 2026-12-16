@@ -309,15 +309,13 @@ jobs:
         # On garde un garde-fou « erreurs réelles » (syntaxe, noms invalides, runtime)
         # sans bloquer le CI sur des règles de style legacy.
 
+      #  jscpd épinglé (le compte en dépend), installé une fois, pas par `npx` à chaque mesure (#3581).
+      - name: jscpd épinglé (mesure des clones)
+        uses: ./.github/actions/jscpd-epingle
       - name: Clones de code (plafond décroissant)
-        # #1564 (02/10/2026) : aucune mesure de duplication Python n'existait —
-        # 29 clones, dont sept vraies duplications, comptés à la main par l'audit.
-        # `jscpd` est épinglé (le compte change d'une version à l'autre) ; le
-        # plafond échoue dans les DEUX sens, pour que la marge libérée par une
-        # factorisation ne serve pas à en écrire une autre. Ce qui reste est
-        # déclaré dans l'en-tête de `scripts/ci/clones_python.py`. `api/tests` a son
-        # propre plafond depuis #3462 (13/12/2026) ; `front/scripts` et `front/e2e`
-        # aussi, chacun lu dans son langage (#3450).
+        # #1564 : le plafond échoue dans les DEUX sens — la marge libérée par une
+        # factorisation ne sert pas à en écrire une autre. Ce qui reste, les dossiers
+        # mesurés et leur langage (#3462, #3450) : l'en-tête de `scripts/ci/clones_python.py`.
         run: python scripts/ci/clones_python.py
 
       #  Dernier pas (ou avant la marque « arbre jugé vert ») : #2988, #3471.
@@ -423,6 +421,8 @@ jobs:
       - name: Balayages du dépôt, sans base
         run: bash scripts/ci/balayages.sh
 
+      - name: jscpd épinglé (cas zéro des clones dans la suite, #3581)
+        uses: ./.github/actions/jscpd-epingle
       #  Vers `main` (PR et push), la suite tourne dans « Suite pytest sur
       #  PostgreSQL » (`postgresql.yml`), check requis lui aussi : la jouer ici
       #  la jouerait deux fois. Ici : les PR vers `dev`, et le lancement à la main.
