@@ -15,7 +15,7 @@ from app.utils import horloge
 from tests.aides_horloge import INSTANTS_HOSTILES
 
 #: Ce qui fait l'hostilité de chaque instant, à Paris : le mois et l'heure locale.
-HOSTILITE = {"hiver-23h30": (12, 23, 30), "ete-00h30": (7, 0, 30)}
+MOIS_ET_HEURE_DE_PARIS = {"hiver-23h30": (12, 23, 30), "ete-00h30": (7, 0, 30)}
 
 
 def _maintenant_reel() -> datetime:
@@ -32,8 +32,8 @@ def test_un_instant_hostile_reste_dans_le_futur(cle):
 @pytest.mark.parametrize("cle", sorted(INSTANTS_HOSTILES))
 def test_un_instant_hostile_garde_son_mois_et_son_heure_de_paris(cle):
     paris = horloge.a_paris(INSTANTS_HOSTILES[cle])
-    assert (paris.month, paris.hour, paris.minute) == HOSTILITE[cle]
+    assert (paris.month, paris.hour, paris.minute) == MOIS_ET_HEURE_DE_PARIS[cle]
 
 
 def test_la_fixture_et_la_table_ont_les_memes_cles():
-    assert set(HOSTILITE) == set(INSTANTS_HOSTILES)
+    assert set(MOIS_ET_HEURE_DE_PARIS) == set(INSTANTS_HOSTILES)
