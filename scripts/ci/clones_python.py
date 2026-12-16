@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Clones de code — un PLAFOND décroissant par dossier, mesuré par jscpd (#1564 pour
-`api/app`, #3462 pour `api/tests`, #3450 pour `front/scripts` et `front/e2e`).
+`api/app`, #3462 pour `api/tests` et `front/src`, #3450 pour `front/scripts` et `front/e2e`).
 
 ## Pourquoi
 
@@ -34,7 +34,20 @@ recopiées dans un même fichier : le plafond ne fait que baisser.
 Sans plafond jusqu'au 13/12/2026 : 150 clones dans les contrôles du front (parcours
 de fichiers, harnais d'autotest recopiés — `lib-autotest.mjs` les remplace), 62 dans
 les specs Playwright (aides et réponses simulées recopiées d'un lot à l'autre). Un
-dossier de plus est une ligne de `PLAFONDS` (`front/src`, au lot du front).
+dossier de plus est une ligne de `PLAFONDS`.
+
+## `front/src` (#3462) — une dette, à faire baisser
+
+Sans plafond jusqu'au 15/12/2026 : 67 clones. Lus en trois langages, parce qu'un
+`.svelte` se découpe par bloc (script, balisage, style). Six copies sont parties dans
+`basculerDans`, `remplacerParId` (`#lib/utils`), `clicHors` (`#lib/bulle-ancree`),
+`plusRecenteDabord` (`#lib/kanban`), la `.liste-bordee` et sa `.ligne-cliquable`
+(`styles/lignes.css`) : 63. Les deux `ChoixAffaire*` gardent chacun leur police, et
+c'est voulu : l'aligner changerait le rendu du choix de l'avis.
+Le compte garde des artefacts qui ne sont pas de la duplication, et qu'il ne faut pas
+« corriger » : le squelette d'un écran à onglets (`routes/(app)/admin/+page.svelte`
+face à six autres pages, lignes 1 à 281), `CadreFormulaire` face à lui-même (deux
+branches d'un même `{#if}`), et l'en-tête de licence des feuilles `styles/*.css`.
 
 ## Ce que mesure l'outil — et ce qu'il ne mesure pas
 
@@ -68,16 +81,23 @@ PLAFOND_CLONES = 4
 
 #: Le plafond de chaque dossier, mesuré séparément, chemin depuis la racine du dépôt.
 #: `api/tests` : 37, `front/scripts` : 150, `front/e2e` : 62, le 13/12/2026 ; `front/scripts` : 149
-#: le 14/12/2026, l'échappement des motifs passé par `echapperMotif` (#3516).
+#: le 14/12/2026, l'échappement des motifs passé par `echapperMotif` (#3516) ; `front/src` :
+#: 63 le 15/12/2026 (#3462).
 PLAFONDS = {
     "api/app": PLAFOND_CLONES,
     "api/tests": 37,
     "front/scripts": 149,
     "front/e2e": 62,
+    "front/src": 63,
 }
 
 #: Le langage que jscpd lit, par dossier de premier niveau ou par chemin complet.
-LANGAGES = {"api": "python", "front/scripts": "javascript", "front/e2e": "typescript"}
+LANGAGES = {
+    "api": "python",
+    "front/scripts": "javascript",
+    "front/e2e": "typescript",
+    "front/src": "svelte,typescript,css",
+}
 
 RACINE = pathlib.Path(__file__).resolve().parents[2]
 

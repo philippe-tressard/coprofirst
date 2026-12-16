@@ -40,6 +40,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { cssGlobal } from './lib-css-global.mjs';
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
+import { autotest } from './lib-autotest.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const ROUTES = join(RACINE, 'routes');
@@ -79,6 +80,90 @@ function fichiers(dir) {
 		else if (nom.endsWith('.svelte')) sortie.push(chemin);
 	}
 	return sortie;
+}
+
+//  ── Recherche ───────────────────────────────────────────────────────────────
+const MOTIFS = [
+	{
+		//  `(?![-\w])` : sans lui, `page-header-btn` — la classe du bouton d'action,
+		//  parfaitement légitime — serait pris pour le conteneur. Un contrôle qui crie
+		//  sur du légitime finit désarmé.
+		regex: /class="[^"]*\bpage-header(?![-\w])/g,
+		quoi: "l'en-tête est rendu à la main",
+		remede: '<EntetePage titre={…} icone={…} retour="/…"> … </EntetePage>',
+	},
+	{
+		regex: /^[\t ]*\.page-header[\s.,:[{]/gm,
+		quoi: '`.page-header` est redéfini en CSS local',
+		remede: "la règle vit dans `app.css` — n'écrire ici que ce qu'elle ne dit pas",
+	},
+	{
+		//  `style:font-size` aussi : la directive de Svelte est un style en ligne
+		//  comme un autre, et le motif ne lisait que l'attribut (#3452).
+		regex: /<h1[^>]*(style="[^"]*font-size|style:font-size\b)/g,
+		quoi: 'le style du titre est écrit en ligne',
+		remede: 'le composant porte la taille et la graisse du titre',
+	},
+	{
+		regex: /class="[^"]*\bpage-subtitle(?![-\w])/g,
+		quoi: 'le descriptif de page est rendu à la main',
+		remede: '<EntetePage titre={_pc.titre} descriptif={_pc.descriptif} …>',
+		composants: true,
+	},
+];
+
+/**
+ * Les motifs que porte un fichier, hors commentaires. PURE.
+ * Un composant n'est jugé que sur le descriptif (motif 4) : il n'a pas d'en-tête à lui.
+ */
+export function motifsTrouves(brut, estComposant = false) {
+	const contenu = sansCommentaires(brut);
+	const trouves = [];
+	for (const motif of MOTIFS) {
+		if (estComposant && !motif.composants) continue;
+		const m = contenu.match(motif.regex);
+		if (m) trouves.push({ ...motif, exemples: [...new Set(m.map((s) => s.trim()))].slice(0, 2) });
+	}
+	return trouves;
+}
+
+if (process.argv.includes('--selftest')) {
+	const { cas, fin } = autotest('lint:entete-page', (source, estComposant) =>
+		//  `trouves` porte une COPIE du motif : son rang se retrouve par `quoi`.
+		motifsTrouves(source, estComposant).map((m) => MOTIFS.findIndex((x) => x.quoi === m.quoi) + 1),
+	);
+	cas('la page qui passe par le composant est saine', [], '<EntetePage titre={_pc.titre} />');
+	cas('`class="page-header"` à la main : refusé', [1], '<div class="page-header"><h1>X</h1></div>');
+	cas(
+		'`page-header-btn`, le bouton d’action, n’est pas le conteneur',
+		[],
+		'<button class="page-header-btn">+</button>',
+	);
+	cas(
+		'`.page-header` redéfini en CSS local : refusé',
+		[2],
+		'<style>\n\t.page-header {\n\t\tgap: 1rem;\n\t}\n</style>',
+	);
+	cas('le titre stylé en ligne : refusé', [3], '<h1 style="font-size: 2rem">X</h1>');
+	cas(
+		'le titre stylé par la directive `style:` : refusé',
+		[3],
+		'<h1 style:font-size="2rem">X</h1>',
+	);
+	cas(
+		'`page-subtitle` à la main dans une page : refusé',
+		[4],
+		'<p class="page-subtitle">Texte</p>',
+	);
+	cas('`page-subtitle` dans un composant aussi', [4], '<p class="page-subtitle">Texte</p>', true);
+	cas(
+		'un composant peut porter `page-header` (motif de page seulement)',
+		[],
+		'<div class="page-header">',
+		true,
+	);
+	cas('le balisage commenté ne compte pas', [], '<!-- <div class="page-header"> -->');
+	fin();
 }
 
 //  ── Auto-contrôle (cas zéro) ────────────────────────────────────────────────
@@ -124,34 +209,6 @@ if (tous.length === 0) {
 	process.exit(1);
 }
 
-//  ── Recherche ───────────────────────────────────────────────────────────────
-const MOTIFS = [
-	{
-		//  `(?![-\w])` : sans lui, `page-header-btn` — la classe du bouton d'action,
-		//  parfaitement légitime — serait pris pour le conteneur. Un contrôle qui crie
-		//  sur du légitime finit désarmé.
-		regex: /class="[^"]*\bpage-header(?![-\w])/g,
-		quoi: "l'en-tête est rendu à la main",
-		remede: '<EntetePage titre={…} icone={…} retour="/…"> … </EntetePage>',
-	},
-	{
-		regex: /^[\t ]*\.page-header[\s.,:[{]/gm,
-		quoi: '`.page-header` est redéfini en CSS local',
-		remede: "la règle vit dans `app.css` — n'écrire ici que ce qu'elle ne dit pas",
-	},
-	{
-		regex: /<h1[^>]*style="[^"]*font-size/g,
-		quoi: 'le style du titre est écrit en ligne',
-		remede: 'le composant porte la taille et la graisse du titre',
-	},
-	{
-		regex: /class="[^"]*\bpage-subtitle(?![-\w])/g,
-		quoi: 'le descriptif de page est rendu à la main',
-		remede: '<EntetePage titre={_pc.titre} descriptif={_pc.descriptif} …>',
-		composants: true,
-	},
-];
-
 const fautifs = [];
 const exceptionsUtiles = new Set();
 let pagesAvecEntete = 0;
@@ -163,13 +220,7 @@ for (const f of [...tous, ...composants]) {
 		: relative(ROUTES, f).split(sep).join('/');
 	const brut = readFileSync(f, 'utf8');
 	if (brut.includes('<EntetePage')) pagesAvecEntete++;
-	const contenu = sansCommentaires(brut);
-	const trouves = [];
-	for (const motif of MOTIFS) {
-		if (estComposant && !motif.composants) continue;
-		const m = contenu.match(motif.regex);
-		if (m) trouves.push({ ...motif, exemples: [...new Set(m.map((s) => s.trim()))].slice(0, 2) });
-	}
+	const trouves = motifsTrouves(brut, estComposant);
 	if (trouves.length === 0) continue;
 	if (rel in EXCEPTIONS) {
 		exceptionsUtiles.add(rel);

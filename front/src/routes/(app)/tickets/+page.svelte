@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { plusRecenteDabord } from '#lib/kanban.ts';
 	import ChargementDiffere from '#lib/components/ChargementDiffere.svelte';
 	import EntetePage from '#lib/components/EntetePage.svelte';
 	import BoutonNouveau from '#lib/components/BoutonNouveau.svelte';
@@ -175,11 +176,7 @@
 
 	$: historyTickets = $ticketList
 		.filter((t) => estArchive(t) && new Date(t.mis_a_jour_le ?? t.cree_le) >= THREE_YEARS_AGO)
-		.sort(
-			(a, b) =>
-				new Date(b.mis_a_jour_le ?? b.cree_le).getTime() -
-				new Date(a.mis_a_jour_le ?? a.cree_le).getTime(),
-		);
+		.sort(plusRecenteDabord);
 
 	//  ⚠️ Le groupement par année vivait ici — troisième copie du même bloc,
 	//  avec l'Espace CS et `ArchivesParAnnee` lui-même. Il est parti dans le

@@ -19,6 +19,7 @@
   l'état d'une idée.
 -->
 <script lang="ts">
+	import { remplacerParId } from '#lib/utils.ts';
 	import ChargementDiffere from '#lib/components/ChargementDiffere.svelte';
 	import type { CibleSignalement, Idee } from '#lib/api/index.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
@@ -62,7 +63,7 @@
 	const modifier = (i: Idee) => (editIdee = editIdee?.id === i.id ? null : i);
 
 	function appliquerModification(maj: Idee) {
-		idees = idees.map((i) => (i.id === maj.id ? maj : i));
+		idees = remplacerParId(idees, maj);
 		editIdee = null;
 	}
 	//  ⚠️ Le message d'état vide ne cite PAS le délai. Il vaut 30 jours par

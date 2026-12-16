@@ -38,7 +38,9 @@
  * - un fichier qui accepte `--selftest` est LANCÉ avec, par une commande vivante
  *   ou par un script npm qu'elle lance — quatre ne l'étaient pas ;
  * - un `check-*.mjs` a son `--selftest`, ou il est déclaré dans
- *   `check-ci-complete.regles.mjs` avec sa raison : une liste qui ne fait que baisser.
+ *   `check-ci-complete.regles.mjs` avec sa raison : une liste qui ne fait que baisser ;
+ * - une `lib-*.mjs` qui lit `--selftest` le garde par `lanceDirectement(import.meta.url)`
+ *   (`lib-autotest`) : importée, elle détournait l'autotest de son importateur (15/12/2026).
  *
  * Usage : npm run lint:ci   (`--selftest` : les trois mutations, et les deux règles)
  */
@@ -166,6 +168,15 @@ export function verifier({
 		(f) => /^check-.*\.mjs$/.test(f) && !annexe(f) && !accepte(f) && !(f in dispenses),
 	);
 	const dispensesPerimees = Object.keys(dispenses).filter((f) => !(f in sources) || accepte(f));
+	//  Une bibliothèque qui lit `--selftest` sans se savoir lancée joue son autotest à la
+	//  place de celui du contrôle qui l'importe, puis sort en 0 (#3452).
+	const bibliothequesSansGarde = Object.keys(sources).filter((f) => {
+		if (!/^lib-.*\.mjs$/.test(f) || annexe(f)) return false;
+		const code = neutraliserCodeur(sources[f]);
+		return (
+			/['"`]--selftest['"`]/.test(code) && !/lanceDirectement\(\s*import\.meta\.url\s*\)/.test(code)
+		);
+	});
 	return {
 		commandes,
 		lances,
@@ -175,6 +186,7 @@ export function verifier({
 		autotestsNonLances,
 		sansEpreuve,
 		dispensesPerimees,
+		bibliothequesSansGarde,
 	};
 }
 
@@ -265,6 +277,14 @@ function controler() {
 			'ces dispenses d’autotest ne servent plus (fichier disparu, ou autotest écrit) :\n' +
 				r.dispensesPerimees.map((f) => `  ${f}`).join('\n') +
 				'\n  Retirer la ligne de `check-ci-complete.regles.mjs`.',
+		);
+	}
+	if (r.bibliothequesSansGarde.length) {
+		fautes.push(
+			'ces bibliothèques répondent à `--selftest` même importées — elles joueraient leur\n' +
+				'  autotest à la place de celui du contrôle qui les importe, puis sortiraient en 0 :\n' +
+				r.bibliothequesSansGarde.map((f) => `  scripts/${f}`).join('\n') +
+				'\n  Garder par `lanceDirectement(import.meta.url) &&` (`lib-autotest.mjs`).',
 		);
 	}
 	if (fautes.length) {

@@ -18,8 +18,8 @@ langue.
 5. **La relecture de l'administrateur se tient par langue**, et l'ancien format stocké en
    production se relit tel quel.
 6. **Le brouillon anglais suit le français** : mêmes champs, mêmes balises, mêmes nombres,
-   et aucune traduction que le glossaire a retirée (« co-ownership regulations »,
-   « council » seul, #3566).
+   aucune traduction que le glossaire a retirée (« co-ownership regulations »,
+   « council » seul, #3566), et chaque terme de copropriété dit par le glossaire (#3579).
 """
 
 from __future__ import annotations
@@ -270,3 +270,31 @@ def test_le_brouillon_anglais_porte_les_memes_champs_balises_et_nombres(cle):
 def test_le_brouillon_anglais_n_emploie_aucune_forme_retiree_du_glossaire(cle):
     """Le juriste relit le terme que l'interface emploie, jamais un synonyme (#3566)."""
     assert not aides_glossaire.formes_retirees(DEFAULT_LEGAL_EN[cle]), cle
+
+
+#: Les mots du glossaire qui, dans un texte légal, ne désignent pas leur notion — tranché
+#: ici, avec sa raison (#3579). Une entrée qui ne sert plus fait échouer le test.
+HORS_NOTION: dict[tuple[str, str], str] = {
+    ("mentions_legales", "titre"): "« à titre commercial » : une locution, aucun titre",
+    ("politique_confidentialite", "objet"): (
+        "l'objet d'un courriel, « fait l'objet de », « Objets d'accès » : jamais l'objet "
+        "remis au locataire (le glossaire le prévoit)"
+    ),
+}
+
+
+def _lisible(html: str) -> str:
+    return re.sub(r"<[^>]+>|\[\[\w+\]\]", " ", html).replace("’", "'")
+
+
+@pytest.mark.parametrize("cle", CLES)
+def test_le_brouillon_anglais_traduit_chaque_terme_par_le_glossaire(cle):
+    """Le juriste relit les mots de l'interface : chaque terme de copropriété du français a
+    sa traduction du glossaire dans le brouillon anglais (#3579)."""
+    francais = _lisible(DEFAULT_LEGAL[cle])
+    for cle_hors, fr in HORS_NOTION:
+        if cle_hors == cle:
+            assert aides_glossaire.occurrences(fr).search(francais), f"{fr} : exception inutile"
+            francais = aides_glossaire.occurrences(fr).sub(" ", francais)
+    fautes = aides_glossaire.fautes_de_terme(francais, _lisible(DEFAULT_LEGAL_EN[cle]))
+    assert not fautes, f"{cle} : " + " ; ".join(fautes)

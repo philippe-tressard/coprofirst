@@ -17,6 +17,7 @@
   l'assistant peut répondre (`disponible`) : rien de sa configuration ne sort.
 -->
 <script lang="ts">
+	import { remplacerParId } from '#lib/utils.ts';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import IconeIA from '#lib/components/IconeIA.svelte';
 	import { onMount } from 'svelte';
@@ -150,7 +151,7 @@
 				question: formFaq.question.trim(),
 				reponse: formFaq.reponse.trim(),
 			});
-			questions = questions.map((x) => (x.id === maj.id ? maj : x));
+			questions = remplacerParId(questions, maj);
 			publication = null;
 			toast('success', $t('Réponse publiée dans la FAQ.'));
 		} catch (e) {

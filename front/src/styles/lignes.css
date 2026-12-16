@@ -23,3 +23,37 @@
 .liste-lignes .btn {
 	margin-left: auto;
 }
+
+/*  LA LISTE BORDÉE — un cadre (filet, rayon), un séparateur entre deux lignes. Les
+    Affaires liées, les intervenants retenus et les propositions d'affaire (dans
+    `ChoixAffaire`, puis `ChoixAffaireAvis`) la recopiaient chacun (#3462). Ce que
+    chaque écran fait de ses lignes (grille, marges, bouton) reste dans son composant,
+    sous un nom à lui : les marges diffèrent exprès, chacune suit le champ qu'elle
+    accompagne. */
+.liste-bordee {
+	list-style: none;
+	padding: 0;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius);
+	overflow: hidden;
+	background: var(--color-surface);
+}
+.liste-bordee > li + li {
+	border-top: 1px solid var(--color-border);
+}
+/*  Une ligne entière cliquable de la liste bordée, à hauteur de pouce (`standards/11`
+    §10). Sa police reste au composant : `ChoixAffaire` hérite de la carte, le choix
+    de l'avis garde celle du bouton — l'aligner changerait son rendu. */
+.liste-bordee .ligne-cliquable {
+	width: 100%;
+	min-height: 44px;
+	padding: 0.5rem 0.75rem;
+	border: none;
+	background: var(--color-surface);
+	text-align: left;
+	cursor: pointer;
+}
+.liste-bordee .ligne-cliquable:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: -2px;
+}

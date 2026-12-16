@@ -18,6 +18,7 @@
  *
  * Self-test : node scripts/lib-analyse-styles.mjs --selftest
  */
+import { lanceDirectement } from './lib-autotest.mjs';
 
 import { BLOC_SCRIPT, BLOC_STYLE, COMMENTAIRE_HTML, blanchirBlocs } from './lib-blocs-script.mjs';
 
@@ -380,6 +381,6 @@ export function classesDe(attributs) {
 //  l'autre l'attend. Node l'a dit sans ambiguïté à l'écriture — « unsettled
 //  top-level await », code 13, aucun cas exécuté. Sans le `.then`, la commande
 //  que lance la CI ne testerait plus rien, et le dirait à peine.
-if (process.argv.includes('--selftest')) {
+if (lanceDirectement(import.meta.url) && process.argv.includes('--selftest')) {
 	import('./lib-analyse-styles.selftest.mjs').then((m) => m.selftest());
 }

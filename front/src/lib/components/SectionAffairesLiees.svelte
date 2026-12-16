@@ -113,7 +113,7 @@
 	pour="{idPrefixe}-affaires-liees"
 >
 	{#if liees.length > 0}
-		<ul class="liees" aria-label={$t('Affaires retenues')}>
+		<ul class="liees liste-bordee" aria-label={$t('Affaires retenues')}>
 			{#each liees as l (l.id)}
 				<li class="liee" class:entree={ajoutees.includes(l.id)}>
 					<span class="liee-numero">{l.numero}</span>
@@ -178,16 +178,7 @@
 	.liees {
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr) auto auto auto;
-		list-style: none;
 		margin: 0 0 0.5rem;
-		padding: 0;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
-		overflow: hidden;
-		background: var(--color-surface);
-	}
-	.liees li + li {
-		border-top: 1px solid var(--color-border);
 	}
 	/*  Une ligne : numéro · titre (il prend la place) · suivi · date · croix.
 	    Sans `subgrid`, la ligne garde ses colonnes à elle : seul l'alignement
