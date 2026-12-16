@@ -44,12 +44,97 @@
  *   exit 0 = aucune vulnérabilité hors exception
  *   exit 1 = vulnérabilité non couverte, ou exception périmée/inutile
  *   exit 2 = INCONNU (l'audit n'a pas pu être mesuré)
+ *         node scripts/check-audit.mjs --selftest   (la confrontation, sans réseau : #3452)
  */
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
+
+// ── La confrontation : pure, l’épreuve la rejoue ───────────────────────────────
+const CHAMPS_REQUIS = ['motif', 'leveeSi', 'revoirLe'];
+
+/**
+ * Le rapport est-il une mesure ? `null` s'il l'est, sinon la raison de l'INCONNU,
+ * en deux parties (raison, détail). PURE.
+ */
+function validerRapport(rapport) {
+	if (rapport.error) return ['`npm audit` a renvoyé une erreur', JSON.stringify(rapport.error)];
+	if (!rapport.vulnerabilities) return ['sortie de `npm audit` sans section `vulnerabilities`'];
+	return null;
+}
+
+/**
+ * Les avis du rapport, confrontés aux exceptions écrites, au jour `aujourdhui`
+ * (`AAAA-MM-JJ`). PURE : ni réseau ni horloge — l'épreuve la rejoue à date fixe.
+ */
+function confronter(rapport, exceptions, aujourdhui) {
+	/** Identifiants d'avis (GHSA-…) rencontrés, par paquet. */
+	const avisTrouves = new Map();
+
+	for (const [paquet, v] of Object.entries(rapport.vulnerabilities)) {
+		for (const via of v.via) {
+			// `via` est soit un nom de paquet (vulnérabilité héritée d'une dépendance,
+			// déjà comptée sur ELLE), soit l'avis lui-même. Seul le second cas est une
+			// mesure : compter les deux ferait échouer sur un avis déjà couvert.
+			if (typeof via === 'string') continue;
+			const id = (via.url || '').split('/').pop() || `sans-avis:${paquet}`;
+			if (!avisTrouves.has(id))
+				avisTrouves.set(id, { titre: via.title, severite: via.severity, paquets: new Set() });
+			avisTrouves.get(id).paquets.add(paquet);
+		}
+	}
+
+	const echecs = [];
+	const tolerees = [];
+
+	for (const [id, info] of avisTrouves) {
+		const exc = exceptions[id];
+		const paquets = [...info.paquets].join(', ');
+		if (!exc) {
+			echecs.push(
+				`${info.severite.toUpperCase()} — ${id} : ${info.titre}\n` +
+					`      paquets : ${paquets}\n` +
+					`      → corriger (npm audit fix, override, montée de version) ou écrire une exception motivée dans audit-exceptions.json`,
+			);
+			continue;
+		}
+		const manquants = CHAMPS_REQUIS.filter((c) => !exc[c]);
+		if (manquants.length) {
+			echecs.push(`${id} : exception incomplète — champ(s) manquant(s) : ${manquants.join(', ')}`);
+			continue;
+		}
+		if (exc.revoirLe < aujourdhui) {
+			echecs.push(
+				`${id} : exception PÉRIMÉE (à revoir le ${exc.revoirLe}) — ${info.titre}\n` +
+					`      levée si : ${exc.leveeSi}\n` +
+					`      → vérifier si la condition de levée est remplie, puis corriger ou repousser la date en le disant`,
+			);
+			continue;
+		}
+		tolerees.push(`${id} (${info.severite}) — ${exc.motif} · revue le ${exc.revoirLe}`);
+	}
+
+	// Une exception qui ne correspond à plus rien est un mensonge en attente : elle
+	// laisserait passer une vulnérabilité réapparue sous le même avis sans que
+	// personne ne l'ait décidé aujourd'hui.
+	for (const id of Object.keys(exceptions)) {
+		if (!avisTrouves.has(id))
+			echecs.push(
+				`${id} : exception INUTILE — cet avis n'apparaît plus dans l'arbre\n` +
+					`      → la retirer de audit-exceptions.json`,
+			);
+	}
+	return { echecs, tolerees, total: Object.keys(rapport.vulnerabilities).length };
+}
+
+//  L'épreuve passe AVANT tout : ni `package-lock.json` lu, ni `npm audit` lancé. Elle
+//  rejoue la confrontation sur des rapports écrits à la main, à une date fixée (#3452).
+if (process.argv.includes('--selftest')) {
+	const { autotestAudit } = await import('./check-audit.selftest.mjs');
+	autotestAudit({ validerRapport, confronter });
+}
 
 //  Le dossier audité : le front par défaut, ou `--dossier <chemin>` — le bridge
 //  WhatsApp n'avait que Trivy, la nuit, aux seuils CRITICAL et HIGH (#2962). Même
@@ -101,8 +186,8 @@ try {
 	inconnu('sortie de `npm audit` illisible (registre injoignable ?)', audit.stderr || audit.stdout);
 }
 
-if (rapport.error) inconnu('`npm audit` a renvoyé une erreur', JSON.stringify(rapport.error));
-if (!rapport.vulnerabilities) inconnu('sortie de `npm audit` sans section `vulnerabilities`');
+const invalide = validerRapport(rapport);
+if (invalide) inconnu(...invalide);
 
 // ── 2. Exceptions ──────────────────────────────────────────────────────────────
 let exceptions = {};
@@ -112,68 +197,13 @@ try {
 	if (e.code !== 'ENOENT') inconnu(`${FICHIER_EXCEPTIONS} illisible`, e.message);
 }
 
-const CHAMPS_REQUIS = ['motif', 'leveeSi', 'revoirLe'];
-const aujourdhui = new Date().toISOString().slice(0, 10);
+const { echecs, tolerees, total } = confronter(
+	rapport,
+	exceptions,
+	new Date().toISOString().slice(0, 10),
+);
 
-// ── 3. Confrontation ───────────────────────────────────────────────────────────
-/** Identifiants d'avis (GHSA-…) rencontrés, par paquet. */
-const avisTrouves = new Map();
-
-for (const [paquet, v] of Object.entries(rapport.vulnerabilities)) {
-	for (const via of v.via) {
-		// `via` est soit un nom de paquet (vulnérabilité héritée d'une dépendance,
-		// déjà comptée sur ELLE), soit l'avis lui-même. Seul le second cas est une
-		// mesure : compter les deux ferait échouer sur un avis déjà couvert.
-		if (typeof via === 'string') continue;
-		const id = (via.url || '').split('/').pop() || `sans-avis:${paquet}`;
-		if (!avisTrouves.has(id))
-			avisTrouves.set(id, { titre: via.title, severite: via.severity, paquets: new Set() });
-		avisTrouves.get(id).paquets.add(paquet);
-	}
-}
-
-const echecs = [];
-const tolerees = [];
-
-for (const [id, info] of avisTrouves) {
-	const exc = exceptions[id];
-	const paquets = [...info.paquets].join(', ');
-	if (!exc) {
-		echecs.push(
-			`${info.severite.toUpperCase()} — ${id} : ${info.titre}\n` +
-				`      paquets : ${paquets}\n` +
-				`      → corriger (npm audit fix, override, montée de version) ou écrire une exception motivée dans audit-exceptions.json`,
-		);
-		continue;
-	}
-	const manquants = CHAMPS_REQUIS.filter((c) => !exc[c]);
-	if (manquants.length) {
-		echecs.push(`${id} : exception incomplète — champ(s) manquant(s) : ${manquants.join(', ')}`);
-		continue;
-	}
-	if (exc.revoirLe < aujourdhui) {
-		echecs.push(
-			`${id} : exception PÉRIMÉE (à revoir le ${exc.revoirLe}) — ${info.titre}\n` +
-				`      levée si : ${exc.leveeSi}\n` +
-				`      → vérifier si la condition de levée est remplie, puis corriger ou repousser la date en le disant`,
-		);
-		continue;
-	}
-	tolerees.push(`${id} (${info.severite}) — ${exc.motif} · revue le ${exc.revoirLe}`);
-}
-
-// Une exception qui ne correspond à plus rien est un mensonge en attente : elle
-// laisserait passer une vulnérabilité réapparue sous le même avis sans que
-// personne ne l'ait décidé aujourd'hui.
-for (const id of Object.keys(exceptions)) {
-	if (!avisTrouves.has(id))
-		echecs.push(
-			`${id} : exception INUTILE — cet avis n'apparaît plus dans l'arbre\n` +
-				`      → la retirer de audit-exceptions.json`,
-		);
-}
-
-// ── 4. Verdict ─────────────────────────────────────────────────────────────────
+// ── 3. Verdict ─────────────────────────────────────────────────────────────────
 if (tolerees.length) {
 	console.log('Vulnérabilités tolérées par exception écrite :');
 	for (const l of tolerees) console.log(`  · ${l}`);
@@ -189,7 +219,6 @@ if (echecs.length) {
 	process.exit(1);
 }
 
-const total = Object.keys(rapport.vulnerabilities).length;
 console.log(
 	`✓ Aucune vulnérabilité connue hors exception (${total} paquet(s) signalé(s), ${tolerees.length} exception(s) en cours).`,
 );

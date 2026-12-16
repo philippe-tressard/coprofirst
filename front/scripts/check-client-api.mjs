@@ -255,6 +255,9 @@ function selftest() {
 }
 
 selftest();
+//  `--selftest` ne joue que les cas : c'est la forme que `lint:ci` reconnaît (#3452).
+//  Le relevé, lui, les rejoue à chaque passe, avant de lire le moindre fichier.
+if (process.argv.includes('--selftest')) process.exit(0);
 
 const ecarts = [];
 const fetchsVus = new Set();

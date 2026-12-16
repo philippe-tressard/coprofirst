@@ -83,11 +83,12 @@ PLAFOND_CLONES = 4
 #: `api/tests` : 37, `front/scripts` : 150, `front/e2e` : 62, le 13/12/2026 ; `front/scripts` : 149
 #: le 14/12/2026, l'échappement des motifs passé par `echapperMotif` (#3516) ; `front/src` :
 #: 63 le 15/12/2026 (#3462) ; `front/scripts` : 79 le 16/12/2026, cinquante contrôles passés sur
-#: `fichiersSources` (#3450).
+#: `fichiersSources` (#3450) ; 78 le même jour, la confrontation de `check-audit` et le relevé de
+#: `check-perimetres` sortis en fonctions éprouvées (#3452).
 PLAFONDS = {
     "api/app": PLAFOND_CLONES,
     "api/tests": 37,
-    "front/scripts": 79,
+    "front/scripts": 78,
     "front/e2e": 62,
     "front/src": 63,
 }
