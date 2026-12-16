@@ -6,7 +6,8 @@
 #
 #   - uses: ./.github/actions/miroir-demon
 #
-# Le démon REDÉMARRE : en tête de job, jamais dans un job qui a des `services:`.
+# Le démon REDÉMARRE : en tête de job, jamais dans un job qui a des `services:`. Le
+# script se lit dans le dépôt extrait : l'action vient après `actions/checkout`.
 # Le geste et son autotest : `scripts/ci/miroir-docker-hub.sh`.
 # 🔒 `api/tests/test_ci_sans_docker_hub.py`.
 name: Démon Docker par le miroir

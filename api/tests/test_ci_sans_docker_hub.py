@@ -50,7 +50,11 @@ _TIRE_PAR_LE_DEMON = re.compile(
     + "|".join(re.escape(s) for s in TIRENT_PAR_LE_DEMON)
     + r")(?!\s+--selftest)"
 )
-_DOCKER_PULL = re.compile(r"(?<![\w-])docker\s+pull\s+(?:--?[\w-]+(?:=\S+)?\s+)*([^\s$`'\"]+)")
+#: `--platform` prend une valeur, séparée ou non ; les autres options de `pull` n'en
+#: prennent pas. Une image entre guillemets se lit aussi ; une variable (`$IMAGE`), non.
+_DOCKER_PULL = re.compile(
+    r"(?<![\w-])docker\s+pull\s+(?:--platform(?:=|\s+)\S+\s+|--?[\w-]+\s+)*[\"']?([^\s$`'\"]+)"
+)
 
 
 def _images_du_job(job: dict) -> list[str]:
@@ -106,6 +110,7 @@ def test_la_decision_refuse_chaque_tirage_anonyme():
                     {"run": "docker pull --quiet moby/buildkit:buildx-stable-1"},
                     {"run": "python3 scripts/ci/caddy_variantes.py"},
                     {"run": "docker compose pull --quiet"},
+                    {"run": 'docker pull --platform linux/arm64 "caddy:2.11"'},
                 ],
             },
             "outil": {"container": {"image": "alpine:3.24"}},
@@ -123,6 +128,7 @@ def test_la_decision_refuse_chaque_tirage_anonyme():
         "a.yml:pytest — `docker pull moby/buildkit:buildx-stable-1` vise Docker Hub",
         f"a.yml:pytest — `scripts/ci/caddy_variantes.py` sans `{APPEL_DEMON}` avant lui",
         f"a.yml:pytest — `docker compose` sans `{APPEL_DEMON}` avant lui",
+        "a.yml:pytest — `docker pull caddy:2.11` vise Docker Hub",
         "a.yml:outil — image `alpine:3.24` tirée de Docker Hub",
         f"a.yml:base — `{APPEL_DEMON}` redémarre le démon de ses services",
     ]
@@ -137,6 +143,8 @@ def test_la_decision_permet_le_miroir_et_les_autres_registres():
                 "steps": [
                     {"uses": APPEL_BUILDX},
                     {"run": 'docker pull "$IMAGE:sha-$COMMIT"'},
+                    {"run": "docker pull --platform linux/arm64 ghcr.io/x/y:1"},
+                    {"run": "docker pull -q --platform=linux/amd64 ghcr.io/x/y:1"},
                     {"run": "docker buildx imagetools inspect ghcr.io/x/y:1"},
                     {"run": "python scripts/ci/caddy_variantes.py --selftest"},
                     {"run": "bash scripts/ci/essai-mise-a-jour.sh --selftest"},
