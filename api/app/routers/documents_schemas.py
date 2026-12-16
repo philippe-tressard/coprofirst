@@ -1,6 +1,6 @@
 """Le schéma de lecture d'un document de la bibliothèque.
 
-Sorti de `app/schemas.py` (#1566) : seul `routers/documents.py` le rend.
+Sorti de `app/schemas.py` (#1566) : seul `routers/documents.py` le rend, par `lire_document`.
 """
 
 import json
@@ -70,3 +70,9 @@ class DocumentRead(AvecPerimetreLibelle):
 
     class Config:
         from_attributes = True
+
+
+def lire_document(doc, langue: str) -> DocumentRead:
+    """Le document de la base, lu ; son lieu dans la langue du lecteur (#3534) — les quatre
+    routes qui le rendent passent par ici."""
+    return DocumentRead.model_validate(doc).dans_la_langue(langue)

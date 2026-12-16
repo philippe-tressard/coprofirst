@@ -56,9 +56,9 @@ def test_le_FIL_rend_les_champs_du_document():
 
 def test_la_NOTIFICATION_et_le_COURRIEL_rendent_les_champs_du_document():
     """Les deux partent du même point d'appel, et se lisent ensemble."""
-    from app.routers.documents import _notifier_document_publie
+    from app.routers.documents_publication import notifier_document_publie
 
-    source = inspect.getsource(_notifier_document_publie)
+    source = inspect.getsource(notifier_document_publie)
     for champ in CHAMPS_RENDUS:
         assert f"doc.{champ}" in source, f"ni la notification ni le courriel ne portent `{champ}`."
 
