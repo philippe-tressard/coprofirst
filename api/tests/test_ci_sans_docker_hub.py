@@ -17,12 +17,17 @@ CE QUE CE TEST TIENT, sur chaque workflow :
   miroir ET y redirige les `FROM` des Dockerfile ;
 - ce qui fait tirer le DÉMON — un `docker build` classique, `docker compose`, et les
   scripts déclarés dans `TIRENT_PAR_LE_DEMON` — vient, dans son job, après
-  l'action locale `miroir-demon`, qui pose depuis le miroir, sous leur nom d'origine,
-  les images de base des fichiers qu'elle nomme (`with: fichiers`) ;
+  l'action locale `miroir-demon`, qui donne le miroir au démon (`registry-mirrors`)
+  après avoir retiré les identifiants Docker Hub du runner — le démon les présentait
+  au miroir, qui répondait `unauthorized` (#3652) —, puis prouve le chemin en tirant
+  les images de base des fichiers qu'elle nomme (`with: fichiers`). Un `docker compose
+  pull`, qui interroge le registre de chaque image même présente, passe alors par le
+  miroir. Elle redémarre le démon : jamais dans un job qui a des `services:` ;
 - un `docker pull` écrit en clair ne vise pas Docker Hub ;
 - un `docker run` écrit en clair lance une image construite dans le job (`tags:` de
   `build-push-action`), posée par `miroir-demon`, ou d'un autre registre — jamais une
-  image nue de Docker Hub, que le démon irait chercher (le cas de `caddy:2.11`, #3651).
+  image nue de Docker Hub tant que `miroir-demon` n'est pas passé (le cas de
+  `caddy:2.11`, #3651).
 
 La décision est une fonction pure (`ecarts`), éprouvée sur un workflow fautif avant
 d'être jouée sur le dépôt.
@@ -122,8 +127,12 @@ def ecarts(nom: str, flux: dict) -> list[str]:
             run = pas.get("run", "")
             if uses == APPEL_DEMON:
                 tirage_pose = True
+                if job.get("services"):
+                    trouves.append(f"{lieu} — `{APPEL_DEMON}` redémarre le démon de ses services")
                 if not (pas.get("with") or {}).get("fichiers"):
-                    trouves.append(f"{lieu} — `{APPEL_DEMON}` sans `fichiers` : rien n'est posé")
+                    trouves.append(
+                        f"{lieu} — `{APPEL_DEMON}` sans `fichiers` : rien ne prouve le chemin"
+                    )
             tire = _TIRE_PAR_LE_DEMON.search(run)
             if tire and not tirage_pose:
                 trouves.append(f"{lieu} — `{tire[0]}` sans `{APPEL_DEMON}` avant lui")
@@ -162,6 +171,10 @@ def test_la_decision_refuse_chaque_tirage_anonyme():
             },
             "outil": {"container": {"image": "alpine:3.24"}},
             "base": {"steps": [{"uses": APPEL_DEMON}]},
+            "avec-base": {
+                "services": {"postgres": {"image": f"{MIROIR_DOCKER_HUB}/library/postgres:17.12"}},
+                "steps": [{"uses": APPEL_DEMON, "with": {"fichiers": "docker-compose.yml"}}],
+            },
         }
     }
     assert ecarts("a.yml", fautif) == [
@@ -175,7 +188,8 @@ def test_la_decision_refuse_chaque_tirage_anonyme():
         "a.yml:pytest — `docker pull caddy:2.11` vise Docker Hub",
         "a.yml:pytest — `docker run caddy:2.11` tire de Docker Hub",
         "a.yml:outil — image `alpine:3.24` tirée de Docker Hub",
-        f"a.yml:base — `{APPEL_DEMON}` sans `fichiers` : rien n'est posé",
+        f"a.yml:base — `{APPEL_DEMON}` sans `fichiers` : rien ne prouve le chemin",
+        f"a.yml:avec-base — `{APPEL_DEMON}` redémarre le démon de ses services",
     ]
 
 
@@ -257,3 +271,29 @@ def test_le_demon_prend_le_meme_miroir():
         "l'action `miroir-demon` ne lance plus le script qui pose le miroir"
     )
     assert f'MIROIR="{MIROIR_DOCKER_HUB}"' in (RACINE / TIRAGE).read_text(encoding="utf-8")
+
+
+#: Les gestes du script, dans l'ordre où le démon en a besoin (#3652) : les
+#: identifiants Docker Hub du runner retirés — le démon les présentait au miroir, qui
+#: répondait `unauthorized` —, le miroir donné au démon, le démon redémarré, puis le
+#: tirage réel de chaque image par son nom de Docker Hub, qui prouve le chemin.
+GESTES_DU_DEMON = (
+    "docker logout",
+    'sudo tee "$DAEMON_JSON"',  # `avec_miroir`, éprouvée par le --selftest du script
+    "systemctl restart docker",
+    'docker pull --quiet "$image"',
+)
+
+
+def test_le_demon_tire_par_le_miroir_sans_les_identifiants_du_runner():
+    code = "\n".join(
+        ligne
+        for ligne in (RACINE / TIRAGE).read_text(encoding="utf-8").splitlines()
+        if not ligne.lstrip().startswith("#")
+    )
+    positions = [code.find(geste) for geste in GESTES_DU_DEMON]
+    manquants = [g for g, p in zip(GESTES_DU_DEMON, positions, strict=True) if p < 0]
+    assert not manquants, f"{TIRAGE} ne fait plus : {manquants} — `compose pull` irait à Docker Hub"
+    assert positions == sorted(positions), (
+        f"{TIRAGE} : les gestes du démon hors d'ordre, {list(GESTES_DU_DEMON)} attendu"
+    )
