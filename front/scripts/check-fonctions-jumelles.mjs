@@ -18,8 +18,9 @@
  * expression, fléchée, méthode) est réduite à son arbre syntaxique : les commentaires
  * tombent, et chaque nom de variable est remplacé par son rang d'apparition — deux
  * copies ne diffèrent que par les noms qu'elles capturent (`maj`, `updated`, `reglee`).
- * Les noms de propriété, les clés d'un objet abrégé et les littéraux (chaînes, gabarits,
- * nombres, motifs) restent tels quels : deux appels à deux routes ne sont pas une copie.
+ * Les noms de propriété, de la fonction appelée, les clés d'un objet abrégé et les
+ * littéraux (chaînes, gabarits, nombres, motifs) restent tels quels : `supprimer(id)` et
+ * `archiver(id)`, ou deux appels à deux routes, ne sont pas une copie.
  * Les fonctions d'au moins `SEUIL` nœuds sont groupées par empreinte. Un groupe dont
  * chaque membre est contenu dans un membre d'un autre groupe n'est pas compté : deux
  * jumelles qui contiennent la même fléchée font une copie, pas deux.
@@ -55,7 +56,7 @@ const EXTENSIONS = ['.ts', '.js', '.svelte'];
 const SEUIL = 16;
 
 /** Le nombre de groupes de jumelles, mesuré le 16/12/2026 (#3588) — il ne fait que baisser. */
-const PLAFOND = 21;
+const PLAFOND = 18;
 
 /** Cas zéro : `front/src` portait 3 180 fonctions le 16/12/2026. */
 const PLANCHER_FONCTIONS = 2000;
@@ -91,6 +92,10 @@ function nommePropriete(n) {
 	return false;
 }
 
+/** Vrai si l'identifiant `n` est la fonction appelée (`f(…)`, `new F(…)`) : son nom reste. */
+const estAppele = (n) =>
+	(ts.isCallExpression(n.parent) || ts.isNewExpression(n.parent)) && n.parent.expression === n;
+
 /** L'empreinte d'une fonction et sa taille. PURE. */
 function empreinte(fn) {
 	const rangs = new Map();
@@ -107,7 +112,8 @@ function empreinte(fn) {
 			parts.push(`{${n.name.text}:${rang(n.name.text)}}`);
 			return;
 		}
-		if (ts.isIdentifier(n)) parts.push(nommePropriete(n) ? `.${n.text}` : rang(n.text));
+		if (ts.isIdentifier(n))
+			parts.push(nommePropriete(n) || estAppele(n) ? `.${n.text}` : rang(n.text));
 		else if (estLitteral(n)) parts.push(`${ts.SyntaxKind[n.kind]}:${JSON.stringify(n.text)}`);
 		else parts.push(ts.SyntaxKind[n.kind]);
 		parts.push('(');
@@ -211,6 +217,10 @@ if (process.argv.includes('--selftest')) {
 	cas('un objet abrégé garde ses clés', 0, {
 		'a.ts': 'const f = ([k, v]) => ({ k, v, total: k + v * 2, n: 1 });',
 		'b.ts': 'const g = ([a, b]) => ({ a, b, total: a + b * 2, n: 1 });',
+	});
+	cas('deux fonctions appelées différentes', 0, {
+		'a.ts': 'const f = async (id: number) => { await supprimer(id, true); recharger(); };',
+		'b.ts': 'const g = async (id: number) => { await archiver(id, true); recharger(); };',
 	});
 	cas('deux propriétés différentes', 0, {
 		'a.ts': 'liste.map((x) => (x.id === maj.id ? maj : x));',
