@@ -18,6 +18,7 @@ import { readFileSync } from 'node:fs';
 import { sep } from 'node:path';
 import { fichiersSources } from './lib-source-unique.mjs';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { autotest } from './lib-autotest.mjs';
 
 /** Fichier → animation(s) permise(s), et pourquoi : une ATTENTE en cours — ou un décor voulu. */
 const ATTENTES = {
@@ -50,18 +51,11 @@ export function infinies(source) {
 }
 
 if (process.argv.includes('--selftest')) {
-	let ko = 0;
-	const t = (libelle, attendu, src) => {
-		const r = JSON.stringify(infinies(src));
-		const ok = r === JSON.stringify(attendu);
-		console.log(`${ok ? 'PASS' : 'FAIL'}  ${libelle} → ${r}`);
-		if (!ok) ko = 1;
-	};
+	const { cas: t, fin } = autotest('lint:animations-infinies', (src) => infinies(src));
 	t('pulsation sans fin', ['new-pulse'], '.x { animation: new-pulse 2s ease-in-out infinite; }');
 	t('animation finie', [], '.x { animation: entree 200ms ease-out; }');
 	t('commentaire ignoré', [], '/* animation: pulse 1s infinite; */');
-	console.log(ko ? '== ÉCHECS ==' : '== TOUS OK ==');
-	process.exit(ko);
+	fin();
 }
 
 const fautifs = [];

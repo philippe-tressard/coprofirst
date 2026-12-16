@@ -31,6 +31,7 @@ import { readFileSync } from 'node:fs';
 import { sep } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
+import { autotest } from './lib-autotest.mjs';
 
 const CARTES = [
 	'lib/components/CarteTicket.svelte',
@@ -90,12 +91,7 @@ export function ecarts(rel, source) {
 }
 
 if (process.argv.includes('--selftest')) {
-	let ko = 0;
-	const t = (libelle, attendu, obtenu) => {
-		const ok = attendu === obtenu;
-		console.log(`${ok ? 'PASS' : 'FAIL'}  ${libelle} → ${obtenu}`);
-		if (!ok) ko = 1;
-	};
+	const { verifier: t, fin } = autotest('lint:pastilles');
 	const F = 'lib/components/FluxCard.svelte';
 	//  🔴 La forme du 27/09/2026 : le fil composait sa ligne à la main.
 	t('fil sans la ligne commune', 1, ecarts(F, '<span class="flux-auteur">x</span>').length);
@@ -131,8 +127,7 @@ if (process.argv.includes('--selftest')) {
 		0,
 		ecarts('lib/components/AnnonceCard.svelte', ligne + '<AuteurCarte nom={n} />').length,
 	);
-	console.log(ko ? '== ÉCHECS ==' : '== TOUS OK ==');
-	process.exit(ko);
+	fin();
 }
 
 const fautifs = [];
