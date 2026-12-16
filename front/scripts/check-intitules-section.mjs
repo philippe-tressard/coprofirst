@@ -12,6 +12,8 @@
  * ⚠️ Écrit à part de `check-etats.mjs`, qui a franchi ses 500 lignes en
  * l'accueillant : la modularité se règle au fil de l'eau, et cette règle-ci se
  * tient seule — elle ne lit que la table et les écrans.
+ *
+ * Usage : npm run lint:intitules-section   (`--selftest` : son épreuve, #3452)
  */
 import { readFileSync } from 'node:fs';
 import { relative, join, sep } from 'node:path';
@@ -61,22 +63,63 @@ const HORS_CADRE = {
 		'et Pièces jointes y portent le nom commun depuis #1329).',
 };
 
-const LIBELLES_CADRE = new Set(Object.values(LIBELLES));
-const ENDUR = [];
-for (const chemin of fichiersSources(RACINE, ['.svelte'])) {
-	const relatif = relative(RACINE, chemin).split(sep).join('/');
-	if (Object.keys(HORS_CADRE).some((f) => relatif.endsWith(f))) continue;
+/** Les intitulés du cadre écrits en dur dans une source, ligne par ligne. PURE (#3452). */
+function intitulesEnDur(relatif, texte, libellesCadre) {
+	const trouves = [];
 	//  Un intitulé traduit (`titre={$t('…')}`, #3300) se lit comme en clair.
-	const source = attributsEnClair(readFileSync(chemin, 'utf8'));
-	source.split('\n').forEach((ligne, i) => {
-		const m =
-			balisesOuvrantes(ligne, 'SectionFormulaire')
-				.map(({ balise }) => balise.match(/\btitre="([^"]+)"/))
-				.find(Boolean) ?? ligne.match(/^\s*titre="([^"]+)"/);
-		if (m && LIBELLES_CADRE.has(m[1])) {
-			ENDUR.push(`src/${relatif}:${i + 1}  titre="${m[1]}"`);
+	attributsEnClair(texte)
+		.split('\n')
+		.forEach((ligne, i) => {
+			const m =
+				balisesOuvrantes(ligne, 'SectionFormulaire')
+					.map(({ balise }) => balise.match(/\btitre="([^"]+)"/))
+					.find(Boolean) ?? ligne.match(/^\s*titre="([^"]+)"/);
+			if (m && libellesCadre.has(m[1])) {
+				trouves.push(`src/${relatif}:${i + 1}  titre="${m[1]}"`);
+			}
+		});
+	return trouves;
+}
+
+/**
+ * Les intitulés écrits en dur hors des écrans déclarés hors cadre, et les exceptions qui
+ * ne servent plus — un écran hors cadre qui n'écrit plus aucun intitulé du cadre, ou qui
+ * a disparu. `sources` : `[chemin depuis src/, texte]`. PURE — l'épreuve la rejoue (#3452).
+ */
+function relever(sources, libellesCadre, horsCadre) {
+	const endur = [];
+	const servies = new Set();
+	for (const [relatif, texte] of sources) {
+		const trouves = intitulesEnDur(relatif, texte, libellesCadre);
+		const exception = Object.keys(horsCadre).find((f) => relatif.endsWith(f));
+		if (exception) {
+			if (trouves.length) servies.add(exception);
+			continue;
 		}
-	});
+		endur.push(...trouves);
+	}
+	const mortes = Object.keys(horsCadre).filter((f) => !servies.has(f));
+	return { endur, mortes };
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestIntitulesSection } = await import('./check-intitules-section.selftest.mjs');
+	autotestIntitulesSection(relever);
+}
+
+const { endur: ENDUR, mortes } = relever(
+	fichiersSources(RACINE, ['.svelte']).map((chemin) => [
+		relative(RACINE, chemin).split(sep).join('/'),
+		readFileSync(chemin, 'utf8'),
+	]),
+	new Set(Object.values(LIBELLES)),
+	HORS_CADRE,
+);
+if (mortes.length > 0) {
+	console.error(`\n✗ ${mortes.length} écran(s) déclaré(s) hors cadre qui ne le sont plus :\n`);
+	for (const f of mortes) console.error(`  ${f} — ${HORS_CADRE[f]}`);
+	console.error('\n  → retirer l’entrée de HORS_CADRE.\n');
+	process.exit(1);
 }
 if (ENDUR.length > 0) {
 	console.error(`\n✗ ${ENDUR.length} intitulé(s) de section du cadre écrit(s) en dur :\n`);

@@ -122,7 +122,7 @@ du primaire PostgreSQL (port lié à l'IP du LAN, `infra/postgresql/pg_hba.conf`
 | Bascule, phases 3-4 | la réplique du pair rattrape, le primaire local s'arrête, le pair est **promu** |
 | Bascule, phase 7 | l'ancien primaire est reconstruit en réplique (`reconstruire-replique.sh`) |
 | Failover (`health-watch.sh`) | l'ancien actif est isolé, la réplique **promue** — à jour, au retard près |
-| Retour d'un nœud (`boot-role-guard.sh`) | sa base, si elle est encore primaire, est isolée puis reconstruite en réplique |
+| Retour d'un nœud (`boot-role-guard.sh`) | sa base, si elle est encore primaire, est isolée puis reconstruite en réplique ; dans le doute (pair muet, compte illisible, sonde LAN illisible), le nœud ne prend jamais le rôle actif (#3479) |
 | Surveillance | **C37** et le point 22 : rôle, réplication, retard |
 
 Le standby porte donc **un conteneur** (`hostachy_postgres`) : les comptes « le standby

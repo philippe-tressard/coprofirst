@@ -41,6 +41,8 @@
  * sous une section homonyme est redondant dans les deux cas. Le titre du champ
  * reste possible quand la section n'en a pas (`titre=""` sur la section), ce que
  * ce contrôle laisse passer.
+ *
+ * Usage : npm run lint:titre-double   (`--selftest` : son épreuve, #3452)
  */
 import { attributsEnClair } from './lib-vocabulaire.mjs';
 import { balisesOuvrantes, contenuDe } from './lib-balises.mjs';
@@ -72,18 +74,19 @@ const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]
  *   2. il expose `export let titre = 'X'` — `FichiersUpload`, `PerimetrePicker`,
  *      `DestinatairePicker`.
  *
+ * @param sources `[chemin, texte]` — PURE, l'épreuve la rejoue (#3452)
  * @returns Map<nom du composant, Set<intitulés qu'il pose, en minuscules>>
  */
-function porteursDIntitule(fichiers) {
+function porteursDIntitule(sources) {
 	const porteurs = new Map();
-	for (const chemin of fichiers) {
+	for (const [chemin, texte] of sources) {
 		const nom = chemin
 			.replace(/\\/g, '/')
 			.split('/')
 			.pop()
 			.replace(/\.svelte$/, '');
 		//  Un intitulé traduit (`titre={$t('…')}`, #3300) se lit comme en clair.
-		const source = attributsEnClair(readFileSync(chemin, 'utf8'));
+		const source = attributsEnClair(texte);
 		const titres = new Set();
 		for (const { balise } of balisesOuvrantes(source, 'SectionFormulaire')) {
 			const m = balise.match(/\stitre\s*=\s*"([^"]+)"/);
@@ -91,9 +94,12 @@ function porteursDIntitule(fichiers) {
 		}
 		for (const m of source.matchAll(/export let titre\s*=\s*'([^']+)'/g))
 			titres.add(m[1].trim().toLowerCase());
-		//  Le défaut d'un composant traduit vit au rendu : `titre ?? $t('…')` (#3300).
-		for (const m of source.matchAll(/\btitre \?\? \$t\('([^']+)'\)/g))
-			titres.add(m[1].trim().toLowerCase());
+		//  Le défaut d'un composant traduit vit au rendu : `titre ?? $t('…')` (#3300) —
+		//  et chaque `$t('…')` du repli, quand il dépend d'une condition. `FichiersUpload`
+		//  (`titre ?? (_nature === 'photos' ? $t('Photos') : …)`), le composant du premier
+		//  signalement, n'était plus reconnu porteur depuis sa traduction (#3452).
+		for (const repli of source.matchAll(/(?<![.\w$])titre\s*\?\?\s*([^;}]+)/g))
+			for (const m of repli[1].matchAll(/\$t\('([^']+)'\)/g)) titres.add(m[1].trim().toLowerCase());
 		if (titres.size > 0) porteurs.set(nom, titres);
 	}
 	return porteurs;
@@ -109,55 +115,73 @@ if (fichiers.length === 0) {
 	process.exit(1);
 }
 
-const PORTEURS = porteursDIntitule(fichiers);
-const erreurs = [];
-let sectionsVues = 0;
+/**
+ * Chaque composant porteur posé, sans `titre=""`, sous une section qui porte son
+ * intitulé. `sources` : `[chemin relatif, texte]`. PURE — l'épreuve la rejoue (#3452).
+ */
+function relever(sources, porteurs) {
+	const erreurs = [];
+	let sectionsVues = 0;
+	for (const [relatif, texte] of sources) {
+		//  Le titre d'une section traduite (`titre={$t('Photos')}`, #3300) se lit comme en
+		//  clair : lu brut, il échappait au contrôle (#3452).
+		const source = attributsEnClair(texte);
 
-for (const chemin of fichiers) {
-	const relatif = relative(RACINE, chemin).replace(/\\/g, '/');
-	const source = readFileSync(chemin, 'utf8');
+		//  Chaque `<SectionFormulaire …>`, ses attributs lus par `balisesOuvrantes` (un
+		//  attribut peut porter un `=>`), son contenu par `contenuDe`.
+		for (const section of balisesOuvrantes(source, 'SectionFormulaire')) {
+			const contenu = contenuDe(source, 'SectionFormulaire', section);
+			sectionsVues++;
 
-	//  Chaque `<SectionFormulaire …>`, ses attributs lus par `balisesOuvrantes` (un
-	//  attribut peut porter un `=>`), son contenu par `contenuDe`.
-	for (const section of balisesOuvrantes(source, 'SectionFormulaire')) {
-		const contenu = contenuDe(source, 'SectionFormulaire', section);
-		sectionsVues++;
+			//  Une section sans titre ne peut rien dupliquer.
+			const titre = /\btitre\s*=\s*"([^"]*)"/.exec(section.balise);
+			if (!titre || titre[1].trim() === '') continue;
 
-		//  Une section sans titre ne peut rien dupliquer.
-		const titre = /\btitre\s*=\s*"([^"]*)"/.exec(section.balise);
-		if (!titre || titre[1].trim() === '') continue;
+			for (const [porteur, titresPortes] of porteurs) {
+				//  ⚠️ On ne signale que l'HOMONYMIE. Un composant qui pose « Diffusion »
+				//  sous une section « Photos » n'est pas une redite : c'est un autre
+				//  intitulé, et crier dessus ferait un contrôle qu'on apprend à ignorer.
+				if (!titresPortes.has(titre[1].trim().toLowerCase())) continue;
+				//  🔴 `\\b` ET NON `\b` : dans un template literal, JavaScript
+				//  interprète `\b` comme le caractère BACKSPACE (U+0008). Le motif
+				//  cherchait donc `<SectionDiffusion␈`, qui ne correspond à rien.
+				//
+				//  ⚠️ Ce contrôle n'a JAMAIS rien pu trouver depuis son écriture — il
+				//  était vert parce qu'il ne mesurait rien. C'est la QUATRIÈME occurrence
+				//  de ce défaut dans le dépôt (#549, check-workflow-envoye, lib-cadres),
+				//  et la première de cette variante : les trois autres portaient un U+0008
+				//  écrit dans le FICHIER, que le contrôle du job test-scripts attrape. Ici
+				//  le fichier contient deux caractères parfaitement lisibles, et c'est
+				//  l'interprétation à l'exécution qui les transforme. Aucun octet suspect
+				//  à trouver, aucune relecture ne le voit.
+				for (const b of balisesOuvrantes(contenu, porteur)) {
+					//  `readonly` : le composant est en lecture, pas un champ de saisie.
+					if (/\breadonly\b/.test(b.balise)) continue;
+					if (/\btitre\s*=\s*""/.test(b.balise)) continue;
 
-		for (const [porteur, titresPortes] of PORTEURS) {
-			//  ⚠️ On ne signale que l'HOMONYMIE. Un composant qui pose « Diffusion »
-			//  sous une section « Photos » n'est pas une redite : c'est un autre
-			//  intitulé, et crier dessus ferait un contrôle qu'on apprend à ignorer.
-			if (!titresPortes.has(titre[1].trim().toLowerCase())) continue;
-			//  🔴 `\\b` ET NON `\b` : dans un template literal, JavaScript
-			//  interprète `\b` comme le caractère BACKSPACE (U+0008). Le motif
-			//  cherchait donc `<SectionDiffusion␈`, qui ne correspond à rien.
-			//
-			//  ⚠️ Ce contrôle n'a JAMAIS rien pu trouver depuis son écriture — il
-			//  était vert parce qu'il ne mesurait rien. C'est la QUATRIÈME occurrence
-			//  de ce défaut dans le dépôt (#549, check-workflow-envoye, lib-cadres),
-			//  et la première de cette variante : les trois autres portaient un U+0008
-			//  écrit dans le FICHIER, que le contrôle du job test-scripts attrape. Ici
-			//  le fichier contient deux caractères parfaitement lisibles, et c'est
-			//  l'interprétation à l'exécution qui les transforme. Aucun octet suspect
-			//  à trouver, aucune relecture ne le voit.
-			for (const b of balisesOuvrantes(contenu, porteur)) {
-				//  `readonly` : le composant est en lecture, pas un champ de saisie.
-				if (/\breadonly\b/.test(b.balise)) continue;
-				if (/\btitre\s*=\s*""/.test(b.balise)) continue;
-
-				const ligne = source.slice(0, section.fin + 1 + b.index).split('\n').length;
-				erreurs.push(
-					`${relatif}:${ligne} — <${porteur}> sous la section « ${titre[1]} » : ` +
-						"il pose DÉJÀ cet intitulé, qui s'affichera une seconde fois en dessous.",
-				);
+					const ligne = source.slice(0, section.fin + 1 + b.index).split('\n').length;
+					erreurs.push(
+						`${relatif}:${ligne} — <${porteur}> sous la section « ${titre[1]} » : ` +
+							"il pose DÉJÀ cet intitulé, qui s'affichera une seconde fois en dessous.",
+					);
+				}
 			}
 		}
 	}
+	return { erreurs, sectionsVues };
 }
+
+if (process.argv.includes('--selftest')) {
+	const { autotestTitreDouble } = await import('./check-titre-double.selftest.mjs');
+	autotestTitreDouble({ porteursDIntitule, relever });
+}
+
+const sources = fichiers.map((chemin) => [
+	relative(RACINE, chemin).replace(/\\/g, '/'),
+	readFileSync(chemin, 'utf8'),
+]);
+const PORTEURS = porteursDIntitule(sources);
+const { erreurs, sectionsVues } = relever(sources, PORTEURS);
 
 //  Cas zéro : un contrôle qui ne reconnaît presque rien ne conclut pas au vert.
 if (sectionsVues < SECTIONS_MINIMALES) {
