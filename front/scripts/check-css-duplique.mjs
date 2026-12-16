@@ -53,6 +53,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fichiersSources } from './lib-source-unique.mjs';
 import { neutraliserCommentairesCss } from './lib-commentaires.mjs';
+import { blocsStyle } from './lib-analyse-styles.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 
@@ -71,9 +72,9 @@ const BLOC = /([^{}@/]+?)\{([^{}]*)\}/gs;
 /** Les règles d'une source, en `[sélecteur, déclarations triées]`. */
 export function reglesDe(source, estSvelte = false) {
 	if (estSvelte) {
-		const m = source.match(/<style[^>]*>(.*?)<\/style>/s);
-		if (!m) return [];
-		source = m[1];
+		const [bloc] = blocsStyle(source);
+		if (!bloc) return [];
+		source = bloc.contenu;
 	}
 	source = neutraliserCommentairesCss(source);
 	const sorties = [];

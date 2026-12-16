@@ -43,6 +43,7 @@
 import { readFileSync } from 'node:fs';
 import { fichiersSources } from './lib-source-unique.mjs';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { blocsStyle } from './lib-analyse-styles.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
@@ -85,7 +86,7 @@ export function tableauxNus(source) {
 	//  Les retours à la ligne restent : sans eux, la ligne citée était fausse.
 	const sansCommentaires = neutraliserCommentaires(source);
 
-	const style = (sansCommentaires.match(/<style[^>]*>([\s\S]*?)<\/style>/) || [])[1] || '';
+	const style = blocsStyle(sansCommentaires)[0]?.contenu ?? '';
 	const rognent = classesQuiRognent(style);
 
 	const nus = [];
