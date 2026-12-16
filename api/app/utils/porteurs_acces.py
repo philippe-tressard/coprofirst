@@ -122,12 +122,15 @@ def noms_des_porteurs(session: Session, objets: Iterable) -> dict[int, str]:
 
     Les comptes porteurs d'abord. Sans compte, le copropriétaire tel que le
     FICHIER des lots le nomme, « (sans compte) » — c'était un tiret, sur la
-    plupart des badges importés (signalé le 23/09/2026). Sans lot ni
+    plupart des badges importés (signalé le 23/09/2026) —, rendu « Prénom NOM »
+    comme les comptes (`nom_du_fichier_affiche`, signalé le 15/12/2026). La liste
+    des lots à choisir garde l'ordre du fichier, NOM d'abord : on y cherche un
+    nom, et elle se trie par lui (`lots_a_choisir`). Sans lot ni
     porteur : « En stock ».
     """
     from app.models.core import Utilisateur
     from app.utils.lot_des_imports import nom_du_fichier_par_lot
-    from app.utils.noms import nom_affiche
+    from app.utils.noms import nom_affiche, nom_du_fichier_affiche
 
     objets = list(objets)
     par_objet = porteurs_par_acces(session, objets)
@@ -139,7 +142,7 @@ def noms_des_porteurs(session: Session, objets: Iterable) -> dict[int, str]:
         if affiches:
             noms[o.id] = ", ".join(affiches)
         elif o.lot_id and o.lot_id in fichier:
-            noms[o.id] = f"{fichier[o.lot_id]} (sans compte)"
+            noms[o.id] = f"{nom_du_fichier_affiche(fichier[o.lot_id])} (sans compte)"
         else:
             noms[o.id] = "—" if o.lot_id else "En stock"
     return noms

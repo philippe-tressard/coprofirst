@@ -54,7 +54,21 @@
 # vient de `lib-applicatifs.sh`, insérée telle quelle (concaténée hors des
 # apostrophes) — le pair n'a pas à porter le module pour être mesuré.
 . "$(dirname "${BASH_SOURCE[0]}")/lib-applicatifs.sh"
-COLLECT='
+#
+# ── Les fonctions EXPÉDIÉES au pair (#3469) ──────────────────────────────────
+# `extraire_rapports` (C19, `lib-verdicts.sh`) et `sudo_sans_borne` (C21,
+# `lib-verdicts-sudo.sh`) étaient RECOPIÉES dans la chaîne, et la copie « devait
+# rester identique » sans qu'aucun test ne la compare. Elles partent désormais
+# telles quelles, par `declare -f`, en tête de la chaîne — comme `pgq`
+# (`COLLECT_REPLICATION`). Absentes, l'assemblage s'arrête : le pair rendrait
+# « command not found », que C21 lirait comme « aucune règle sans borne ».
+for _fn in extraire_rapports sudo_sans_borne; do
+  declare -f "$_fn" >/dev/null || { echo "lib-collecte : $_fn absente — sourcer lib-verdicts.sh et lib-verdicts-sudo.sh avant (#3469)" >&2; return 2 2>/dev/null || exit 2; }
+done
+[ -n "${RAPPORTS_MOTIF:-}" ] || { echo "lib-collecte : RAPPORTS_MOTIF absent (#3469)" >&2; return 2 2>/dev/null || exit 2; }
+COLLECT_FONCTIONS="$(declare -p RAPPORTS_MOTIF)
+$(declare -f extraire_rapports sudo_sans_borne)"
+COLLECT="$COLLECT_FONCTIONS"'
 R=/opt/5hostachy
 echo "host=$(hostname)"
 echo "active=$(cat $R/.active 2>/dev/null | tr -d "[:space:]")"
@@ -147,15 +161,11 @@ fi
 # carte vide se confond avec « demande impossible » — et cette confusion a rendu
 # C19 muet le 11/08/2026 sur le cas meme que ce contrôle devait attraper (#305).
 #
-# Le motif vient de lib-verdicts.sh, injecté ici depuis le shell assembleur : une
-# SEULE definition sert la collecte et son self-test. Ecrit a la main, il oubliait
-# le Z final des horodatages ISO et ne pouvait jamais correspondre — la carte
-# revenait vide quoi que rende API. Un motif recopie est un motif qui diverge.
-# (Aucune apostrophe ici : ce bloc vit DANS une chaîne à quotes simples.)
-case "$REP" in
-  *"|200") echo "rapports=ok:$(echo "$REP" | tr -d "\" " | grep -oE "'"$RAPPORTS_MOTIF"'" | tr "\n" ";")" ;;
-  *)       echo "rapports=" ;;
-esac
+# La fonction et son motif viennent de lib-verdicts.sh, expediees en tete de la
+# chaine (#3469) : une SEULE definition sert la collecte et son self-test. Ecrit a
+# la main, le motif oubliait le Z final des horodatages ISO et ne pouvait jamais
+# correspondre. Un motif recopie est un motif qui diverge.
+echo "rapports=$(extraire_rapports "$REP")"
 # Crontab ROOT, et root seulement. Le test sur l'\''uid n'\''est pas une précaution
 # de style : ce bloc tourne en root en local (cron root) mais en `ptressard` sur le
 # peer (SSH). Un `crontab -l` nu y rendrait le crontab de `ptressard` — qui existe,
@@ -188,10 +198,9 @@ if [ "$(id -u)" = "0" ]; then
   # sur une ligne et ALL sur la suivante (ptressard ALL=(root) NOPASSWD: ...),
   # donc il posait le marqueur des quun noeud portait deux regles nominatives —
   # faux positif permanent, et donc controle incapable de virer au vert.
-  # Jumeau teste : sudo_sans_borne(), dans lib-verdicts-sudo.sh. Les deux
-  # expressions doivent rester identiques (meme contrainte que le motif de C18).
-  _nopasswd=$(echo "$RULES" | sed -n "s/.*NOPASSWD:[[:space:]]*//p")
-  RISK=$(grep -qE "^ALL([,[:space:]]|$)" <<<"$_nopasswd" && echo ALL || echo "")
+  # sudo_sans_borne : la fonction testee de lib-verdicts-sudo.sh, expediee en tete
+  # de la chaine (#3469) — plus une copie.
+  RISK=$(sudo_sans_borne "$RULES")
   for c in $(echo "$RULES" | grep -oE "/[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+" | sort -u); do
     [ -e "$c" ] || continue
     M=$(stat -c %A "$c" 2>/dev/null); O=$(stat -c %U "$c" 2>/dev/null); D=$(stat -c %U "$(dirname "$c")" 2>/dev/null)

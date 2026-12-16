@@ -20,17 +20,18 @@
  */
 import { lanceDirectement } from './lib-autotest.mjs';
 
+import { BLOC_SCRIPT, BLOC_STYLE, COMMENTAIRE_HTML, blanchirBlocs } from './lib-blocs-script.mjs';
+
 // ── CSS ──────────────────────────────────────────────────────────────────────
 
-/** Le contenu des blocs `<style>` d'un composant, avec le décalage de ligne. */
+/** Le contenu des blocs `<style>` d'un composant, avec le décalage de ligne. Les commentaires
+ *  HTML sont blanchis d'abord : un `<style>` qu'ils citent n'ouvre pas de bloc (#3575). */
 export function blocsStyle(source) {
-	const blocs = [];
-	const motif = /<style[^>]*>([\s\S]*?)<\/style>/g;
-	let m;
-	while ((m = motif.exec(source)) !== null) {
-		blocs.push({ contenu: m[1], ligneDebut: source.slice(0, m.index).split('\n').length });
-	}
-	return blocs;
+	const lu = blanchirBlocs(source, [COMMENTAIRE_HTML]);
+	return [...lu.matchAll(BLOC_STYLE)].map((m) => ({
+		contenu: m[2],
+		ligneDebut: source.slice(0, m.index).split('\n').length,
+	}));
 }
 
 /**
@@ -328,13 +329,10 @@ export function globalesDeFeuille(css) {
 
 // ── Balisage ─────────────────────────────────────────────────────────────────
 
-/** Neutralise ce qui n'est pas du balisage, en gardant le compte des lignes. */
+/** Neutralise ce qui n'est pas du balisage, en gardant le compte des lignes (#3575 :
+ *  les motifs de `lib-blocs-script`, capitales et fermetures à blanc comprises). */
 export function balisageSeul(source) {
-	const blanchir = (bloc) => bloc.replace(/[^\n]/g, ' ');
-	return source
-		.replace(/<!--[\s\S]*?-->/g, blanchir)
-		.replace(/<script[\s\S]*?<\/script>/g, blanchir)
-		.replace(/<style[\s\S]*?<\/style>/g, blanchir);
+	return blanchirBlocs(source, [COMMENTAIRE_HTML, BLOC_SCRIPT, BLOC_STYLE]);
 }
 
 /**

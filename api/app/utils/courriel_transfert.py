@@ -73,6 +73,7 @@ from app.utils.courriel_authenticite import domaine_de
 from app.utils.courriel_decodage import (
     Transfert,
     _html_en_texte,
+    _sans_citation,
     est_objet_de_transfert,
     transfert_dans,
 )
@@ -386,7 +387,9 @@ def texte_du_fil(session: Session, ticket: Ticket) -> str:
     ).all()
     morceaux = [ticket.description or ""]
     for e in evolutions:
-        morceaux += [e.contenu or "", e.contenu_origine or ""]
+        #  🔴 Sans citation (#3590) : une réponse gardée telle que reçue porte le
+        #  message qu'elle cite, qui passait alors pour « déjà dans l'affaire ».
+        morceaux += [e.contenu or "", _sans_citation(e.contenu_origine or "")]
     return texte_normalise(" ".join(_html_en_texte(m) for m in morceaux))
 
 
