@@ -38,10 +38,12 @@
 #:         Cloudflare sort au lieu d'entrer — le déclarer évite de crier si Caddy
 #:         ou un autre service y écoutait un jour ;
 #:   8080  List-dons, autre projet qui cohabite sur rpi2 (mémoire
-#:         `project_listdons_cohabite_sur_rpi2`).
+#:         `project_listdons_cohabite_sur_rpi2`) ; retiré quand List-dons#79 le ferme ;
+#:   8443  List-dons en HTTPS sur le LAN (Caddy `tls internal`, List-dons#48,
+#:         v0.2.22), sur rpi2 seulement comme 8080 (#3600).
 #: Tout ce que `docker-compose.yml` publie sur toutes les interfaces doit y
 #: figurer : l'autotest le vérifie sur le fichier du dépôt (`ports_publies_compose`).
-PORTS_ECOUTE_BLANCHE="${PORTS_ECOUTE_BLANCHE:-22 80 443 8080}"
+PORTS_ECOUTE_BLANCHE="${PORTS_ECOUTE_BLANCHE:-22 80 443 8080 8443}"
 
 # ── La collecte, exécutée sur CHAQUE nœud (reprise par COLLECT) ──────────────
 #  Même contrainte que `lib-collecte.sh` : chaîne entre guillemets SIMPLES, donc
@@ -161,6 +163,12 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     t "les ports hors liste, dans l'ordre"        "111,631"  ports_hors_liste "22,111,631,80" "$BL"
     t "…aucun si tout est déclaré"                ""         ports_hors_liste "22,80" "$BL"
 
+    echo "== la liste RÉELLEMENT déclarée (#3600), pas la copie BL ci-dessus =="
+    DECL="$PORTS_ECOUTE_BLANCHE"
+    t "rpi2 depuis List-dons#48 : 22, 8080 et 8443 (HTTPS) → OK"  OK         verdict_ports_ecoute "ok:22,8080,8443" "$DECL"
+    t "…un autre port non déclaré (8444) reste hors liste"        HORS_LISTE verdict_ports_ecoute "ok:22,8443,8444" "$DECL"
+    t "…et seul lui est nommé"                                     "8444"     ports_hors_liste "22,8080,8443,8444" "$DECL"
+
     echo "== le constat décrit la divergence =="
     t "111 sur rpi1 seul"                  "111 (absent de rpi2)"  ports_decrire_hors_liste "ok:22,80,111" "ok:22,8080" "$BL" rpi2
     t "111 des DEUX côtés"                 "111 (aussi sur rpi1)"  ports_decrire_hors_liste "ok:22,111" "ok:22,111" "$BL" rpi1
@@ -240,6 +248,14 @@ X
     S_ports_ecoute="ok:22,111"; PEER_OK=255; P_ports_ecoute=""; sortie=$(ports_ecoute_verdicts)
     t "pair injoignable : seul rpi1 est jugé, sans comparaison inventée" "1|0" \
       eval 'echo "$(grep -c "^WARN .* rpi1, hors liste blanche (22, 80, 443, 8080) : 111 — " <<< "$sortie")|$(grep -c "rpi2" <<< "$sortie")"'
+    #  #3600 : la liste DÉCLARÉE, au niveau des constats que lit le digest.
+    PORTS_ECOUTE_BLANCHE="$DECL" PEER_OK=0
+    S_ports_ecoute="ok:22,80" P_ports_ecoute="ok:22,8080,8443"; sortie=$(ports_ecoute_verdicts)
+    t "rpi2 avec 8443 (List-dons HTTPS) → deux OK, aucun WARN" "2|0" \
+      eval 'echo "$(grep -c "^OK Ports à l.écoute sur toutes les interfaces de rpi" <<< "$sortie")|$(grep -c "^WARN" <<< "$sortie")"'
+    P_ports_ecoute="ok:22,8443,8444"; sortie=$(ports_ecoute_verdicts)
+    t "…un autre port non déclaré (8444) sur rpi2 → UN WARN, qui ne nomme que lui" "1|1|0" \
+      eval 'echo "$(grep -c "^WARN" <<< "$sortie")|$(grep -c "^WARN .* de rpi2, .* : 8444 (absent de rpi1)" <<< "$sortie")|$(grep -c "^WARN .*: .*8443" <<< "$sortie")"'
     unset -f ok warn
 
     [ "$st" -eq 0 ] && echo "lib-ports-ecoute : tous les cas passent."

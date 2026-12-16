@@ -254,26 +254,32 @@ def perimetre_badge(codes: Optional[list[str]], langue: str = LANGUE_PAR_DEFAUT)
     return perimetre_label(codes, langue)
 
 
-def perimetre_label_liste(codes: list[str]) -> str:
+def perimetre_label_liste(codes: list[str], langue: str = LANGUE_PAR_DEFAUT) -> str:
     """Comme `perimetre_label`, mais une liste VIDE vaut le périmètre par défaut.
 
     Pendant de `perimetre_label_json` pour les appelants qui tiennent déjà la liste
     de codes — l'annonce de hall, dont le titre doit dire « Copropriété entière »
     plutôt que rien quand aucun périmètre n'est précisé.
     """
-    #  Le titre et le courriel de l'annonce de hall restent français (#3528, hors lot).
-    return perimetre_label(_avec_defaut(codes), LANGUE_PAR_DEFAUT)
+    #  `langue` ne change que le repli d'un nœud supprimé (`perimetre_label`) : le lieu
+    #  servi d'une affiche de hall la reçoit (#3534) ; son titre imprimé et son courriel
+    #  restent français, à leur défaut.
+    return perimetre_label(_avec_defaut(codes), langue)
 
 
-def perimetre_label_json(perimetre_cible: Optional[str], *, vide: str = "") -> str:
+def perimetre_label_json(
+    perimetre_cible: Optional[str], *, vide: str = "", langue: str = LANGUE_PAR_DEFAUT
+) -> str:
     """Libellé direct depuis un champ JSON.
 
     `vide` est rendu quand le champ est absent — l'e-mail de relance syndic
     n'affiche alors aucune ligne « périmètre », là où le fil affiche
     « Copropriété entière ». Deux besoins légitimes, un seul paramètre, plutôt
     que deux tables.
+
+    `langue` ne change que le repli d'un nœud supprimé (`perimetre_label`) : les courriels
+    d'une affaire la reçoivent de leur envoi, par `selon_langue` (#3537).
     """
     if not perimetre_cible:
         return vide
-    #  Les courriels d'une affaire restent français ici (#3528, hors lot).
-    return perimetre_label(parse_json_perimetres(perimetre_cible), LANGUE_PAR_DEFAUT)
+    return perimetre_label(parse_json_perimetres(perimetre_cible), langue)

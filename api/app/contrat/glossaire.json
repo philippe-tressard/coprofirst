@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "termes": {
     "affaire": {
       "fr": "affaire",
@@ -298,7 +298,10 @@
     "reglement_de_copropriete": {
       "fr": "règlement de copropriété",
       "en": "co-ownership rules",
-      "quoi": "l'acte qui fixe l'usage des parties et la répartition des charges"
+      "quoi": "l'acte qui fixe l'usage des parties et la répartition des charges",
+      "retirees": [
+        "co-ownership regulations"
+      ]
     },
     "relecture": {
       "fr": "relecture",

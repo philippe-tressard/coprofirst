@@ -7,7 +7,8 @@ existait (`libelle_etat(statut)` au lieu de `libelle_etat(statut, langue)`).
 
 Ce module relève ces appels sur l'AST — le nom appelé est RÉSOLU par les imports du module
 (`aides_sources._portee_des_noms`), pour qu'une fonction homonyme d'un autre module ne
-compte pas. `test_langue_explicite.py` les refuse au-delà de ce qui est déclaré.
+compte pas, et suivi jusqu'à sa définition quand un paquet le réexporte
+(`aides_sources.origine`, #3537). `test_langue_explicite.py` les refuse au-delà de ce qui est déclaré.
 """
 
 from __future__ import annotations
@@ -17,7 +18,16 @@ import importlib
 import re
 from collections import Counter
 
-from tests.aides_sources import PLANCHER_APP, Module, _portee_des_noms, modules_app
+from tests.aides_sources import (
+    PLANCHER_APP,
+    Module,
+    _est_une_route,
+    _fonction,
+    _index,
+    _portee_des_noms,
+    modules_app,
+    origine,
+)
 
 
 def _langue_par_defaut(fonction: ast.FunctionDef | ast.AsyncFunctionDef) -> int | None | bool:
@@ -65,26 +75,33 @@ def _langue_passee(appel: ast.Call, position: int | None) -> bool:
     return position is not None and len(appel.args) > position
 
 
-def appels_a_langue() -> list[tuple[str, str, bool]]:
-    """Chaque appel d'une fonction « à langue » : (fichier, fonction, langue passée ?)."""
-    modules = modules_app(minimum=PLANCHER_APP)
+def appels_a_langue(modules=None) -> list[tuple[str, str, bool]]:
+    """Chaque appel d'une fonction « à langue » : (fichier, fonction, langue passée ?).
+
+    `modules` : des modules forgés, pour les témoins ; par défaut, tout `app/`."""
+    modules = modules_app(minimum=PLANCHER_APP) if modules is None else tuple(modules)
     a_langue = fonctions_a_langue(modules)
     index = {m.rel: m for m in modules}
+    portees = {m.rel: _portee_des_noms(m, index) for m in modules}
     appels: list[tuple[str, str, bool]] = []
     for module in modules:
-        portee = _portee_des_noms(module, index)
+        portee = portees[module.rel]
         for noeud in ast.walk(module.arbre):
             if not isinstance(noeud, ast.Call):
                 continue
             cible = _cible(noeud, portee)
+            #  Un nom réexporté par un paquet se compte comme l'appel direct (#3537).
+            if cible is not None and cible not in a_langue:
+                cible = origine(index, *cible, portees)
             if cible in a_langue:
                 appels.append((module.rel, cible[1], _langue_passee(noeud, a_langue[cible])))
     return appels
 
 
-def appels_sans_langue() -> Counter[str]:
+def appels_sans_langue(modules=None) -> Counter[str]:
     """`fichier:fonction` → nombre d'appels qui laissent la langue à son défaut."""
-    return Counter(f"{rel}:{nom}" for rel, nom, passee in appels_a_langue() if not passee)
+    appels = appels_a_langue(modules)
+    return Counter(f"{rel}:{nom}" for rel, nom, passee in appels if not passee)
 
 
 def _sous_classes(classe: type) -> set[str]:
@@ -94,17 +111,69 @@ def _sous_classes(classe: type) -> set[str]:
     return trouvees
 
 
-def schemas_rendus_sans_langue() -> list[str]:
-    """Chaque `Schema.model_validate(…)` ou `lire_objet(Schema, …)` d'un schéma à libellés
-    calculés (`LibellesDansLaLangue`) qui n'est pas suivi de `.dans_la_langue(…)` : ses
-    libellés retomberaient sur le français sans un mot."""
-    #  Charger les modules qui mêlent le porteur, pour que `__subclasses__` les voie.
+#: Les schémas qui servent le lieu d'un contenu (`AvecPerimetreLibelle`, #3534) : ils vivent
+#: dans les modules de leurs routeurs, que `app.schemas` n'importe pas. Le contrôle exige de
+#: les voir — sans quoi il jugerait sans eux, et passerait.
+SCHEMAS_DU_LIEU = {
+    "AnnonceRead",
+    "IdeeRead",
+    "AnnonceHallRead",
+    "AccesAdminOut",
+    "AccesPorteur",
+    "SondageRead",
+    "AffaireOuverteRead",
+    "DocumentRead",
+}
+
+#: Le texte qui désigne un module à charger : il déclare (ou dérive) un porteur de libellés.
+_PORTEURS = ("LibellesDansLaLangue", "AvecPerimetreLibelle")
+
+
+def schemas_a_libelles() -> set[str]:
+    """Les noms des schémas à libellés calculés (`LibellesDansLaLangue`, de proche en proche).
+
+    `__subclasses__` ne voit qu'une classe CHARGÉE : chaque module de `app/` qui nomme un
+    porteur est importé d'abord (#3534 — huit schémas échappaient au contrôle, leurs modules
+    n'étant importés par personne avant lui)."""
     for nom in ("app.schemas", "app.routers.points_conseil_schemas"):
         importlib.import_module(nom)
+    for module in modules_app(minimum=PLANCHER_APP):
+        if any(porteur in module.source for porteur in _PORTEURS):
+            importlib.import_module("app." + module.rel.removesuffix(".py").replace("/", "."))
     from app.schemas_libelles_langue import LibellesDansLaLangue
 
     noms = _sous_classes(LibellesDansLaLangue)
-    assert {"TicketRead", "TicketEvolutionRead", "CrRead"} <= noms, noms
+    attendus = {"TicketRead", "TicketEvolutionRead", "CrRead"} | SCHEMAS_DU_LIEU
+    assert attendus <= noms, "schémas à libellés non vus : " + ", ".join(sorted(attendus - noms))
+    return noms
+
+
+def _est_un_rendu(noeud: ast.Call, noms: set[str]) -> bool:
+    """`Schema.model_validate(…)`, `lire_objet(Schema, …)` ou `Schema(…)`."""
+    f = noeud.func
+    return (
+        (
+            isinstance(f, ast.Attribute)
+            and f.attr == "model_validate"
+            and isinstance(f.value, ast.Name)
+            and f.value.id in noms
+        )
+        or (
+            isinstance(f, ast.Name)
+            and f.id == "lire_objet"
+            and bool(noeud.args)
+            and isinstance(noeud.args[0], ast.Name)
+            and noeud.args[0].id in noms
+        )
+        or (isinstance(f, ast.Name) and f.id in noms)
+    )
+
+
+def schemas_rendus_sans_langue() -> list[str]:
+    """Chaque `Schema.model_validate(…)`, `lire_objet(Schema, …)` ou `Schema(…)` d'un schéma à
+    libellés calculés (`LibellesDansLaLangue`) qui n'est pas suivi de `.dans_la_langue(…)` :
+    ses libellés retomberaient sur le français sans un mot."""
+    noms = schemas_a_libelles()
     fautifs: list[str] = []
     for module in modules_app(minimum=PLANCHER_APP):
         suivis = {
@@ -113,24 +182,89 @@ def schemas_rendus_sans_langue() -> list[str]:
             if isinstance(n, ast.Attribute) and n.attr == "dans_la_langue"
         }
         for noeud in ast.walk(module.arbre):
-            if not isinstance(noeud, ast.Call) or id(noeud) in suivis:
-                continue
-            f = noeud.func
-            rendu = (
-                isinstance(f, ast.Attribute)
-                and f.attr == "model_validate"
-                and isinstance(f.value, ast.Name)
-                and f.value.id in noms
-            ) or (
-                isinstance(f, ast.Name)
-                and f.id == "lire_objet"
-                and noeud.args
-                and isinstance(noeud.args[0], ast.Name)
-                and noeud.args[0].id in noms
-            )
-            if rendu:
+            if (
+                isinstance(noeud, ast.Call)
+                and id(noeud) not in suivis
+                and _est_un_rendu(noeud, noms)
+            ):
                 fautifs.append(f"{module.rel}:{noeud.lineno}")
     return fautifs
+
+
+def _noms_du_modele(route: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
+    """Les noms que cite le `response_model=` de la route (`list[X]` compris)."""
+    return {
+        n.id
+        for d in route.decorator_list
+        if isinstance(d, ast.Call)
+        for mot in d.keywords
+        if mot.arg == "response_model"
+        for n in ast.walk(mot.value)
+        if isinstance(n, ast.Name)
+    }
+
+
+def _methode(module: Module | None, classe: str, nom: str):
+    for noeud in module.arbre.body if module else ():
+        if isinstance(noeud, ast.ClassDef) and noeud.name == classe:
+            for membre in noeud.body:
+                if (
+                    isinstance(membre, (ast.FunctionDef, ast.AsyncFunctionDef))
+                    and membre.name == nom
+                ):
+                    return membre
+    return None
+
+
+def _pose_la_langue(index, rel: str, fonction, profondeur: int = 5) -> bool:
+    """La fonction, ou une fonction de `app/` qu'elle appelle, appelle-t-elle
+    `.dans_la_langue(…)` ? Les méthodes d'une classe nommée (`AccesPorteur.depuis`) sont
+    suivies, comme les fonctions."""
+    vus, a_voir = set(), [(rel, fonction, 0)]
+    while a_voir:
+        rel, fonction, niveau = a_voir.pop()
+        if fonction is None or id(fonction) in vus or niveau > profondeur:
+            continue
+        vus.add(id(fonction))
+        module = index.get(rel)
+        portee = _portee_des_noms(module, index)
+        for appel in (n for n in ast.walk(fonction) if isinstance(n, ast.Call)):
+            f = appel.func
+            if isinstance(f, ast.Attribute) and f.attr == "dans_la_langue":
+                return True
+            if isinstance(f, ast.Name) and f.id in portee:
+                cible_rel, cible_nom = portee[f.id]
+                a_voir.append((cible_rel, _fonction(index, cible_rel, cible_nom)[1], niveau + 1))
+            elif isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name):
+                cible_rel, cible_nom = portee.get(f.value.id, ("", ""))
+                if not cible_rel:
+                    continue
+                if cible_nom == "":  # `module.fonction(…)`
+                    suivante = _fonction(index, cible_rel, f.attr)[1]
+                else:  # `Classe.methode(…)`
+                    suivante = _methode(index.get(cible_rel), cible_nom, f.attr)
+                a_voir.append((cible_rel, suivante, niveau + 1))
+    return False
+
+
+def routes_rendues_sans_langue(modules=None, noms: set[str] | None = None) -> set[str]:
+    """`fichier:route` de chaque route dont le `response_model` est un schéma à libellés
+    calculés, et qui n'atteint aucun `.dans_la_langue(…)` : elle rend un objet de la base
+    ou un dictionnaire, que FastAPI convertit SANS langue — le français pour tous (#3534).
+    `schemas_rendus_sans_langue` ne le voit pas : aucun rendu n'y est écrit.
+
+    `modules` et `noms` : un index et des schémas forgés, pour les témoins."""
+    noms = schemas_a_libelles() if noms is None else noms
+    index = _index(modules)
+    return {
+        f"{module.rel}:{noeud.name}"
+        for module in index.values()
+        for noeud in module.arbre.body
+        if isinstance(noeud, (ast.FunctionDef, ast.AsyncFunctionDef))
+        and _est_une_route(noeud)
+        and _noms_du_modele(noeud) & noms
+        and not _pose_la_langue(index, module.rel, noeud)
+    }
 
 
 #: Une table de libellés FRANÇAIS lue en direct échappe au contrôle des fonctions « à
