@@ -37,8 +37,8 @@ from app.routers.prestataires_lecture import lister_contrats
 from app.routers.prestataires_schemas import ContratRead
 from app.utils import horloge
 from app.utils.echeance_contrat import PREAVIS_MOIS
-from app.utils.langue import langue_de_la_requete
 from app.utils.echeance_diagnostic import est_permanent, prochaine_echeance, urgence_diagnostic
+from app.utils.langue import langue_de_la_requete
 from app.utils.notes_prestataires import SANS_AVIS, notes_des_prestataires
 from app.utils.recuperer import precharger
 
