@@ -87,7 +87,8 @@ hote|allow out to 1.1.1.1 port 853 proto tcp|tunnel Cloudflare : le repli DNS-ov
 tous|allow out 587/tcp|SMTP d'OVH (MAIL_PORT) : courriels de l'API, alertes des scripts
 tous|allow out 993/tcp|IMAP d'OVH : relève des réponses par courriel
 hote|allow out to 224.0.0.0/24 proto igmp|IGMP : les rapports d'adhésion multicast du noyau vers 224.0.0.22 (TTL 1, ne quitte pas le LAN ; mesuré sur rpi1, 14 en 24 h)
-hote|allow out to 172.16.0.0/12 port 8080 proto tcp|List-dons sur rpi2 : l'hôte joint son port publié (localhost:8080) et Docker le traduit en l'adresse du conteneur (172.19.0.2) avant la sortie ; plage des ponts Docker, injoignable de l'extérieur (mesuré sur rpi2, 1 en 24 h)"
+hote|allow out to 172.16.0.0/12 port 8080 proto tcp|List-dons sur rpi2 : l'hôte joint son port publié (localhost:8080) et Docker le traduit en l'adresse du conteneur (172.19.0.2) avant la sortie ; plage des ponts Docker, injoignable de l'extérieur (mesuré sur rpi2, 1 en 24 h)
+hote|allow out to 172.16.0.0/12 port 8443 proto tcp|List-dons en HTTPS sur le LAN (List-dons#48) : son déploiement sonde https://localhost:8443, que Docker traduit en l'adresse de son Caddy (172.19.0.3) avant la sortie ; même plage, même portée que 8080 (mesuré sur rpi2 en refus, 11 le 15/12/2026, #3617)"
 
 #: La sortie ICMPv6 de l'HÔTE qu'ufw ne sait pas écrire : `ufw allow … proto` ne
 #: connaît pas ICMPv6. Ces règles se posent par un bloc d'`/etc/ufw/after6.rules`

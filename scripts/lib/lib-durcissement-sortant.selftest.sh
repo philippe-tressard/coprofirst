@@ -15,7 +15,7 @@
 #  première pose si la forme servie différait. La ligne 853 (repli DoT de
 #  cloudflared, 27/11/2026) non plus : elle prend la forme adresse-port-protocole
 #  de la ligne 8080, que S5 dit servie sur les deux nœuds en refus, et l'adresse
-#  nue des lignes des pairs.
+#  nue des lignes des pairs. La ligne 8443 (#3617) est celle de 8080, port changé.
 #  `ip6tables -S ufw6-after-output`
 #  (A6) est relevé au banc du 11/11/2026 (conteneur jetable sur le standby, ufw
 #  0.36.2-9, iptables 1.8.11) après `durcir-noeud.sh --sortant constat`.
@@ -49,6 +49,7 @@ ufw allow out 587/tcp comment 'sortie 2367'
 $L993
 ufw allow out to 224.0.0.0/24 proto igmp comment 'sortie 2367'
 ufw allow out to 172.16.0.0/12 port 8080 proto tcp comment 'sortie 2367'
+ufw allow out to 172.16.0.0/12 port 8443 proto tcp comment 'sortie 2367'
 ufw allow out to $IP1 comment 'sortie 2367'
 ufw allow out to $IP2 comment 'sortie 2367'"
   local A_CONSTAT="$ENTRANT
@@ -113,8 +114,12 @@ New profiles: skip"
     "$(durcissement_sortant_iptables_de 'allow out to 224.0.0.0/24 proto igmp')"
   v "liste : le port publié de List-dons (pont Docker, 8080) est déclaré à l'hôte" 1 \
     "$(durcissement_sortant_regles hote | grep -cxF 'allow out to 172.16.0.0/12 port 8080 proto tcp')"
+  v "liste : son HTTPS (8443, List-dons#48) aussi, à l'hôte (#3617)" 1 \
+    "$(durcissement_sortant_regles hote | grep -cxF 'allow out to 172.16.0.0/12 port 8443 proto tcp')"
   v "liste : et ne s'ouvre pas aux conteneurs (portée hôte)" 0 \
     "$(durcissement_sortant_regles conteneurs | grep -c '172.16.0.0/12')"
+  v "liste : la plage des ponts ne s'ouvre qu'à ces deux ports" 2 \
+    "$(durcissement_sortant_regles hote | grep -c '172.16.0.0/12')"
   v "liste : le repli DNS-over-TLS de cloudflared (1.1.1.1:853) est déclaré à l'hôte" 1 \
     "$(durcissement_sortant_regles hote | grep -cxF 'allow out to 1.1.1.1 port 853 proto tcp')"
   v "liste : 853 ne s'ouvre ni aux conteneurs ni vers une autre adresse" 0 \
