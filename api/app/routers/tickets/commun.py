@@ -348,7 +348,7 @@ def ticket_read(
         perime_le=perime_le(ticket, "ticket"),
         prestataire_nom=nom_prestataire(session, ticket.prestataire_id),
         prestataires=prestataires_lus(session, groupe.prestataires.get(ticket.id, [])),
-        contrat=contrat_de_l_affaire(session, ticket.contrat_id, lecteur),
+        contrat=contrat_de_l_affaire(session, ticket.contrat_id, lecteur, langue=langue),
         me_concerne=concerne(lecteur, perimetres) if lecteur else None,
         #  Ce que les deux clients affichent sans le recalculer (#2508) : le lieu
         #  lisible, et les gestes de CE lecteur — `auth/gestes_affaire`.
@@ -361,7 +361,11 @@ def ticket_read(
 
 
 def contrat_de_l_affaire(
-    session: Session, contrat_id: Optional[int], lecteur: Utilisateur | None
+    session: Session,
+    contrat_id: Optional[int],
+    lecteur: Utilisateur | None,
+    *,
+    langue: str = LANGUE_PAR_DEFAUT,
 ) -> Optional[ContratDeLAffaire]:
     """Le contrat qui cadre l'intervention (#1445) — lu même archivé, pour que
     l'histoire d'une affaire ne change pas quand le contrat s'arrête.
@@ -379,7 +383,7 @@ def contrat_de_l_affaire(
         numero_contrat=c.numero_contrat if conseil else None,
         frequence_type=c.frequence_type,
         frequence_valeur=c.frequence_valeur,
-        frequence_libelle=frequence_libelle(c.frequence_type, c.frequence_valeur),
+        frequence_libelle=frequence_libelle(c.frequence_type, c.frequence_valeur, langue),
     )
 
 
