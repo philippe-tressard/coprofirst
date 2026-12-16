@@ -2806,6 +2806,26 @@
     "fil_nouveau_membre_du_syndic_fonction": {
       "fr": "Nouveau membre du syndic — {fonction}",
       "en": "New member of the managing agent — {fonction}"
+    },
+    "frequence_semaines": {
+      "fr": "↺ {n} sem.",
+      "en": "↺ {n} wk"
+    },
+    "frequence_mensuelle": {
+      "fr": "↺ Mensuel",
+      "en": "↺ Monthly"
+    },
+    "frequence_fois_par_an": {
+      "fr": "↺ {n}×/an",
+      "en": "↺ {n}×/yr"
+    },
+    "frequence_ans_singulier": {
+      "fr": "↺ tous les {n} an",
+      "en": "↺ every {n} year"
+    },
+    "frequence_ans_pluriel": {
+      "fr": "↺ tous les {n} ans",
+      "en": "↺ every {n} years"
     }
   },
   "documents": {
