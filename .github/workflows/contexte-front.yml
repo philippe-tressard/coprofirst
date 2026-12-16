@@ -42,6 +42,11 @@ jobs:
           printf '#!/bin/sh\necho "node_modules du dossier de travail" >&2\nexit 3\n' > front/node_modules/.bin/vite
           chmod +x front/node_modules/.bin/vite
 
+      - name: Images de base par le miroir de Docker Hub (#3649)
+        uses: ./.github/actions/miroir-demon
+        with:
+          fichiers: front/Dockerfile
+
       - name: Cas fautif — sans .dockerignore, la construction échoue
         run: |
           mv front/.dockerignore /tmp/dockerignore
