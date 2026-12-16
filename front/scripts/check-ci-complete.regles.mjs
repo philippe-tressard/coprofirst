@@ -49,7 +49,6 @@ export const SANS_EPREUVE = [
 	'check-eslint-ignore.mjs',
 	'check-etat-liste.mjs',
 	'check-etats.mjs',
-	'check-fichiers.mjs',
 	'check-formulaire-creation.mjs',
 	'check-formulaire-dans-section.mjs',
 	'check-geste-edition.mjs',
