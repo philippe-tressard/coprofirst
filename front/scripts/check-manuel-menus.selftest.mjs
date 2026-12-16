@@ -28,7 +28,7 @@ const nature = (e) => NATURES.find(([motif]) => motif.test(e))?.[1] ?? e;
 
 const ORDRE = ['Accueil', 'Affaires', 'Mes lots & accès', 'Annonces', 'Documents'];
 const entrees = (noms) =>
-	noms.map((n) => `<li class="maq-item"><span>${n.replace('&', '&amp;')}</span></li>`).join('');
+	noms.map((n) => `<li class="maq-item"><span>${n.replaceAll('&', '&amp;')}</span></li>`).join('');
 const BOUTON = '<span class="maq-burger"><svg></svg></span>';
 const EXPLICATION = '<p class="maq-explication">Le bouton ouvre le menu.</p>';
 const manuelDe = ({ bureau = ORDRE, mobile = ORDRE, bouton = BOUTON, expl = EXPLICATION } = {}) =>
@@ -91,6 +91,23 @@ export function autotestManuelMenus(relever) {
 	});
 	cas('deux entrées interverties sur les deux maquettes', ['ordre', 'ordre'], {
 		manuel: manuelDe({ bureau: [...ORDRE].reverse(), mobile: [...ORDRE].reverse() }),
+	});
+	//  Les entités se décodent en UNE passe : « &amp;nbsp; » se lit « &nbsp; », jamais
+	//  une espace (CodeQL, double déséchappement) ; chaque « & » s'écrit échappé.
+	const ENTITES = [
+		'Accueil',
+		'Prix & charges & taxes',
+		'Le mot &nbsp; écrit',
+		'Annonces',
+		'Documents',
+	];
+	cas('deux « & » dans une entrée, une entité écrite en toutes lettres : lues telles quelles', [], {
+		manuel: manuelDe({ bureau: ENTITES, mobile: ENTITES }),
+		ordre: ENTITES,
+	});
+	cas('« &nbsp; » se lit comme l’espace insécable qu’il écrit', [], {
+		manuel: manuelDe().replaceAll('<span>Mes lots', '<span>Mes&nbsp;lots'),
+		ordre: ORDRE.map((n) => n.replace('Mes lots', 'Mes\u00a0lots')),
 	});
 	cas('le bouton du téléphone réduit à un caractère', ['bouton non dessiné'], {
 		manuel: manuelDe({ bouton: '<span class="maq-burger">☰</span>' }),

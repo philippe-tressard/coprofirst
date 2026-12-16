@@ -133,6 +133,9 @@ function ordreParDefaut() {
 	return noms;
 }
 
+//  Les entités que le manuel écrit dans les maquettes, et ce qu'elles valent.
+const ENTITES = { amp: '&', nbsp: '\u00a0' };
+
 /**
  * Le relevé : ce que le manuel annonce contre ce que le code déclare — routes citées,
  * public de chacune, rôles écrits dans le menu, maquettes et leur ordre. `cartes` :
@@ -231,12 +234,12 @@ function relever({ manuel, routes, cartes, publics, nav, ordre }) {
 			//  ⚠️ Les entités HTML se décodent avant de comparer : le manuel écrit
 			//  « Mes lots &amp; accès », le code « Mes lots & accès ». Sans cela, une
 			//  entrée correcte serait refusée pour une raison d'écriture.
+			//  ⚠️ En UNE passe : décodées l'une après l'autre, « &amp;nbsp; » devenait
+			//  « &nbsp; » puis une espace — un texte qui écrit l'entité en toutes
+			//  lettres était lu de travers (CodeQL, double déséchappement, #3452).
 			const libelles = (f) =>
 				[...f.matchAll(/class="maq-item"><span>([^<]+)<\/span>/g)].map((m) =>
-					m[1]
-						.trim()
-						.replace(/&amp;/g, '&')
-						.replace(/&nbsp;/g, ' '),
+					m[1].trim().replace(/&(amp|nbsp);/g, (_, nom) => ENTITES[nom]),
 				);
 			const attendus = ordre;
 			for (const [nom, figure] of [
