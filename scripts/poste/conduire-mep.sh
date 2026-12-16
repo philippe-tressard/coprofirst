@@ -109,8 +109,10 @@ fi
 # ── Mesures ──────────────────────────────────────────────────────────────────
 lire_version() { git show "$1:front/package.json" 2>/dev/null | grep -m1 '"version"' | cut -d'"' -f4; }
 etat_pr()      { g pr view "$1" --json state,baseRefName --jq '.state + " " + .baseRefName' 2>/dev/null; }
-checks_pr()    { g pr view "$1" --json statusCheckRollup,mergeStateStatus \
-                   --jq "[$COMPTES_CHECKS_JQ, .mergeStateStatus] | map(tostring) | join(\" \")" 2>/dev/null; }
+#  « nb en_cours rouges mergeStateStatus state » : l'état de la PR, lu dans la même
+#  requête que ses checks, dit une PR fusionnée ou fermée pendant l'attente (#3615).
+checks_pr()    { g pr view "$1" --json statusCheckRollup,mergeStateStatus,state \
+                   --jq "[$COMPTES_CHECKS_JQ, .mergeStateStatus, .state] | map(tostring) | join(\" \")" 2>/dev/null; }
 synchroniser() { timeout -k 5 60 git fetch -q origin --prune 2>/dev/null || dire "fetch en échec — la suite lit l'état d'avant"; }
 
 # consigne clé n° → oui | non : l'état du conducteur consigne-t-il `clé` pour la PR n° ?
@@ -151,8 +153,10 @@ reprendre_relance() {
   etat_ecrire rouverte "$n"
 }
 
-# attendre_fusionnable n° [une] → 0 quand FUSIONNER ; STOP sur un rouge, un état
-#  bloquant, une PR dont aucun run ne part même après sa relance, ou le délai
+# attendre_fusionnable n° [une] → 0 quand FUSIONNER, ou quand la PR a été fusionnée
+#  pendant l'attente (`fusionner` relit alors le fait et ne refusionne pas, #3615) ;
+#  STOP sur un rouge, un état bloquant, une PR fermée sans fusion, une PR dont aucun
+#  run ne part même après sa relance, ou le délai
 attendre_fusionnable() {
   local n=$1 une=${2:-} essais v
   CIBLE=$n; essais=$((DELAI_CHECKS_MIN * 60 / PAUSE_S)); [ -n "$une" ] && essais=1
@@ -160,6 +164,8 @@ attendre_fusionnable() {
         "$(( (SEUIL_SANS_RUN_MIN * 60 + PAUSE_S - 1) / PAUSE_S ))" "$(consigne relance "$n")")
   case "$v" in
     FUSIONNER)          return 0 ;;
+    FUSIONNEE)          dire "PR #$n fusionnée pendant l'attente, par un autre geste : la conduite poursuit (#3615)"; return 0 ;;
+    "STOP fermée"*)     stop "PR #$n ${v#STOP } — la rouvrir (\`gh pr reopen $n\`) ou la retirer du train, puis relancer le conducteur" ;;
     "STOP relance"*)    stop "PR #$n : ${v#STOP } — \`gh pr reopen $n\`, puis relancer le conducteur" ;;
     "STOP aucun run"*)  stop "PR #$n : ${v#STOP } — voir la page d'état de GitHub et l'onglet Actions (workflows actifs ?), puis \`gh pr close $n && gh pr reopen $n\` et relancer le conducteur" ;;
     STOP*)              stop "PR #$n non fusionnable (${v#STOP })" ;;
@@ -168,9 +174,14 @@ attendre_fusionnable() {
   stop "PR #$n : délai de $DELAI_CHECKS_MIN min dépassé"
 }
 
-# fusionner n° — squash, puis le FAIT : l'état MERGED relu, pas le code de retour
+# fusionner n° — le fait d'abord (`geste_fusion` : déjà fusionnée, rien à faire ; fermée,
+#  STOP), puis squash, puis le FAIT : l'état MERGED relu, pas le code de retour
 fusionner() {
   local n=$1 i
+  case "$(geste_fusion "$(etat_pr "$n" | cut -d' ' -f1)")" in
+    DEJA) dire "PR #$n déjà fusionnée : rien à fusionner"; return 0 ;;
+    STOP) stop "PR #$n fermée sans fusion : la rouvrir ou la retirer du train" ;;
+  esac
   agir "fusion de la PR #$n (squash)" g pr merge "$n" --squash || stop "fusion de #$n refusée"
   [ -n "$A_BLANC" ] && return 0
   for i in 1 2 3 4 5 6 7 8 9 10; do

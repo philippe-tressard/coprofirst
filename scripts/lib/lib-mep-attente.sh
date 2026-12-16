@@ -33,6 +33,32 @@ verdict_fusion() {
   esac
 }
 
+# verdict_etat_pr état_de_la_PR(OPEN|MERGED|CLOSED|'') → ATTENDRE | FUSIONNEE | FERMEE
+#  🔴 Une PR fusionnée garde `mergeStateStatus = UNKNOWN` pour toujours : `verdict_fusion`
+#  la lit « GitHub calcule encore ». Le 16/12 à 01:10, #3611 a été fusionnée par un autre
+#  geste deux secondes après l'entrée dans l'attente : 90 min, puis STOP sur le délai
+#  (#3615). L'état se juge donc AVANT les checks. 🔒 Un état illisible n'est jamais
+#  « fusionnée » : il fait attendre, le délai tranche.
+verdict_etat_pr() {
+  case "${1:-}" in
+    MERGED) echo FUSIONNEE ;;
+    CLOSED) echo FERMEE ;;
+    *)      echo ATTENDRE ;;
+  esac
+}
+
+# geste_fusion état_de_la_PR → FUSIONNER | DEJA | STOP
+#  Le fait avant le geste : une PR fusionnée ne se refusionne pas (`gh pr merge` y
+#  échoue), une PR fermée ne se fusionne pas. Un état illisible tente la fusion, dont
+#  le conducteur relit ensuite le fait (MERGED).
+geste_fusion() {
+  case "${1:-}" in
+    MERGED) echo DEJA ;;
+    CLOSED) echo STOP ;;
+    *)      echo FUSIONNER ;;
+  esac
+}
+
 # verdict_sans_run runs_de_la_tete deja_relancee(oui|non) → ATTENDRE | ROUVRIR | STOP
 #  Interrogé quand la PR est restée sans AUCUN check au-delà du seuil. `runs` : le
 #  nombre de runs `pull_request` pour la tête de la PR. 🔒 Seul un entier lu vaut
@@ -54,8 +80,11 @@ reprise_relance() {
 }
 
 # attendre_checks lecteur_checks lecteur_runs relancer journal essais pause seuil deja
-#   → FUSIONNER | STOP <raison> | DELAI
-#  `lecteur_checks` rend « nb en_cours rouges état » (`COMPTES_CHECKS_JQ`, lib-depot.sh),
+#   → FUSIONNER | FUSIONNEE | STOP <raison> | DELAI
+#  `lecteur_checks` rend « nb en_cours rouges état état_pr » (`COMPTES_CHECKS_JQ`,
+#  lib-depot.sh, puis `mergeStateStatus` et `state`) : l'état de la PR se juge d'abord
+#  (`verdict_etat_pr`) — fusionnée par un autre geste, elle n'est plus à attendre ni à
+#  relancer, même sous un check annulé ; fermée sans fusion, STOP (#3615).
 #  `lecteur_runs` le nombre de runs `pull_request` de la tête (vide si illisible),
 #  `relancer` ferme puis rouvre la PR (0 si elle est relue ouverte), `journal` reçoit
 #  chaque changement. Après `seuil` lectures consécutives à ZÉRO check, les runs se
@@ -65,10 +94,15 @@ reprise_relance() {
 #  `startup_failure`) ne se relancent pas : rouvrir n'y changerait rien, le délai tranche.
 attendre_checks() {
   local lc=$1 lr=$2 relancer=$3 journal=$4 essais=$5 pause=$6 seuil=$7 deja=${8:-non}
-  local i mesure nb cours rouges etat v precedent="" zero=0 runs
+  local i mesure nb cours rouges etat pr v precedent="" zero=0 runs
   case "$seuil" in ""|*[!0-9]*|0) seuil=1 ;; esac   # jamais sur une lecture qui n'est pas « 0 check »
   for ((i = 1; i <= essais; i++)); do
-    mesure=$("$lc"); read -r nb cours rouges etat <<<"$mesure"
+    mesure=$("$lc"); read -r nb cours rouges etat pr _ <<<"$mesure"
+    case "$(verdict_etat_pr "${pr:-}")" in
+      FUSIONNEE) "$journal" "PR fusionnée pendant l'attente (état MERGED) : plus rien à attendre (#3615)"
+                 echo FUSIONNEE; return ;;
+      FERMEE)    echo "STOP fermée sans fusion pendant l'attente"; return ;;
+    esac
     v=$(verdict_fusion "${nb:-}" "${cours:-}" "${rouges:-}" "${etat:-}")
     [ "$v $mesure" != "$precedent" ] && "$journal" "${nb:-?} check(s), ${cours:-?} en cours, ${rouges:-?} rouge(s), état ${etat:-?} → $v"
     precedent="$v $mesure"
@@ -179,8 +213,36 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   t "…sans relance"                            0        relances
   t "à blanc (une lecture) : délai"            DELAI \
     attendre_checks lire_checks_faux lire_runs_faux relancer_faux muet 1 0 3 non
+  #  L'ÉTAT de la PR, lu avec ses checks (#3615) : le 16/12 à 01:10, #3611 a été
+  #  fusionnée deux secondes après l'entrée dans l'attente — UNKNOWN pour toujours,
+  #  90 min d'attente, puis STOP sur le délai.
+  t "fusionnée : la PR n'est plus à attendre"  FUSIONNEE verdict_etat_pr MERGED
+  t "fermée sans fusion : stop"                FERMEE    verdict_etat_pr CLOSED
+  t "ouverte : attendre"                       ATTENDRE  verdict_etat_pr OPEN
+  t "🔒 état illisible : attendre, jamais « fusionnée »" ATTENDRE verdict_etat_pr ""
+  t "fusionner une PR ouverte"                 FUSIONNER geste_fusion OPEN
+  t "🔒 état illisible : la fusion se tente, puis le fait se relit" FUSIONNER geste_fusion ""
+  t "🔴 déjà fusionnée : ne pas refusionner"    DEJA      geste_fusion MERGED
+  t "fermée : stop"                            STOP      geste_fusion CLOSED
+  scenario 3 "22 0 0 UNKNOWN OPEN" "22 0 0 UNKNOWN MERGED" "22 0 0 UNKNOWN MERGED" "22 0 0 UNKNOWN MERGED"
+  t "🔴 fusionnée pendant l'attente (16/12) : constatée, pas de délai" FUSIONNEE \
+    attendre_checks lire_checks_faux lire_runs_faux relancer_faux muet 4 0 3 non
+  scenario 3 "38 0 1 UNKNOWN MERGED"
+  t "fusionnée avec un check annulé : constatée, pas « non fusionnable »" FUSIONNEE \
+    attendre_checks lire_checks_faux lire_runs_faux relancer_faux muet 5 0 3 non
+  scenario 0 "0 0 0 UNKNOWN MERGED" "0 0 0 UNKNOWN MERGED" "0 0 0 UNKNOWN MERGED" "0 0 0 UNKNOWN MERGED"
+  t "fusionnée sans aucun check : constatée" FUSIONNEE \
+    attendre_checks lire_checks_faux lire_runs_faux relancer_faux muet 5 0 3 non
+  t "…sans relance"                            0        relances
+  scenario 3 "22 3 0 BLOCKED OPEN" "22 0 0 CLEAN CLOSED"
+  t "fermée sans fusion pendant l'attente : stop" "STOP fermée" \
+    premier_deux_mots "$(attendre_checks lire_checks_faux lire_runs_faux relancer_faux muet 5 0 3 non)"
+  scenario 0 "$Z OPEN" "$Z OPEN" "$Z OPEN" "$Z OPEN" -- 3 "$Z OPEN" "3 3 0 BLOCKED OPEN" "3 0 0 CLEAN OPEN"
+  t "relance réussie puis relue ouverte : fusionner, aucun stop" FUSIONNER \
+    attendre_checks lire_checks_faux lire_runs_faux relancer_faux muet 20 0 3 non
+  t "…rouverte une seule fois"                 1        relances
   if [ "$echecs" -eq 0 ]; then
-    echo "✓ attente des checks : fusion sur CLEAN seulement, PR sans run rouverte une fois, puis stop."
+    echo "✓ attente des checks : fusion sur CLEAN seulement, PR sans run rouverte une fois, puis stop ; PR fusionnée pendant l'attente constatée, fermée arrêtée."
     exit 0
   fi
   echo "✗ $echecs décision(s) de l'attente en défaut."
