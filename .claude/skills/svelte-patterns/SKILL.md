@@ -283,7 +283,7 @@ s'écrit pas ici :
 | les actions d'une carte d'actualité | `ActionsActualite` | idem |
 | le tableau des tâches planifiées | `TachesPlanifiees` (prévu **et** arrivé, ensemble) | idem |
 | le **badge** d'un état dont la teinte vient d'une table | `Badge` (`teinte`, `compact`) — la teinte en `class:`, jamais une classe interpolée ; les teintes concordent avec les `.badge-*` des feuilles (`npm run lint:badge`, #1571) | `Badge.svelte` |
-| une case qui coche ou décoche dans un `Set`, une correction reportée dans la liste affichée, le tri « plus récemment active d'abord », le clic hors d'une bulle | `basculerDans`, `remplacerParId` (`#lib/utils`), `plusRecenteDabord` (`#lib/kanban`), `clicHors` (`#lib/bulle-ancree`) ; une liste encadrée à séparateurs : `.liste-bordee` et sa `.ligne-cliquable` (`styles/lignes.css`) — 🔒 le plafond de clones de `front/src` (`scripts/ci/clones_python.py`) | leur en-tête, #3462 |
+| une case qui coche ou décoche dans un `Set`, une correction reportée dans la liste affichée, le tri « plus récemment active d'abord », le clic hors d'une bulle | `basculerDans`, `remplacerParId` (`#lib/utils`), `plusRecenteDabord` (`#lib/kanban`), `clicHors` (`#lib/bulle-ancree`) ; une liste encadrée à séparateurs : `.liste-bordee` et sa `.ligne-cliquable` (`styles/lignes.css`) — 🔒 le plafond de clones de `front/src` (`scripts/ci/clones_python.py`) et `npm run lint:fonctions-jumelles`, qui voit les copies courtes (#3588) | leur en-tête, #3462 |
 | un **état** (libellé, classe de pastille, aide) qui se décline par clé | `#lib/table-statuts.ts` — une table, ses colonnes s'en déduisent | l'en-tête du module |
 | le **type d'un accès** (Vigik, télécommande) | `#lib/types-acces.ts` | idem |
 
