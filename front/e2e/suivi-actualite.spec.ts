@@ -11,6 +11,7 @@
  *  la Suite ne propose que les trois états — jamais ceux d'une affaire.
  */
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { sectionFormulaire } from './sections';
 
 const ACTUALITE = {
 	id: 51,
@@ -96,9 +97,7 @@ test('une actualité suivie montre son état, et sa Suite ne propose que trois �
 	await expect(page.locator('.carte-liste .badge', { hasText: 'Ouvert' }).first()).toBeVisible();
 
 	await page.getByRole('button', { name: 'Ajouter une suite', exact: true }).first().click();
-	const suivi = page.locator('.section-formulaire', {
-		has: page.locator('.section-titre-texte', { hasText: /^Suivi/ }),
-	});
+	const suivi = sectionFormulaire(page, /^Suivi/);
 	for (const etat of ['Ouvert', 'Résolu', 'Annulé']) {
 		await expect(suivi.getByRole('button', { name: new RegExp(etat) })).toHaveCount(1);
 	}

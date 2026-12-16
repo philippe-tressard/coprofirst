@@ -13,6 +13,7 @@
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { sectionAnnuaire } from './sections';
 import { attendreSansDefilementHorizontal } from './defilement';
 
 const GABARIT = {
@@ -48,11 +49,6 @@ async function ouvrir(page: Page): Promise<Envoi[]> {
 	return envois;
 }
 
-const section = (page: Page) =>
-	page.locator('section.annuaire-section', {
-		has: page.getByRole('heading', { name: 'Consignes de la fiche arrivant', exact: true }),
-	});
-
 test.beforeEach(async ({ page }, info) => {
 	//  Le téléphone le plus étroit que le site s'engage à tenir.
 	if (info.project.use.isMobile) await page.setViewportSize({ width: 375, height: 812 });
@@ -60,7 +56,7 @@ test.beforeEach(async ({ page }, info) => {
 
 test('la lecture dit que ce sont celles du modèle @mise-en-page', async ({ page }) => {
 	await ouvrir(page);
-	const bloc = section(page);
+	const bloc = sectionAnnuaire(page, 'Consignes de la fiche arrivant');
 	await expect(bloc).toContainText('Modèle générique');
 	await expect(bloc).toContainText(GABARIT.accueil);
 	await expect(bloc).toContainText('📦 1. Emménagement');
@@ -70,7 +66,7 @@ test('la lecture dit que ce sont celles du modèle @mise-en-page', async ({ page
 
 test('l’aperçu rend le gras servi, sans astérisques (#3357)', async ({ page }) => {
 	await ouvrir(page);
-	const bloc = section(page);
+	const bloc = sectionAnnuaire(page, 'Consignes de la fiche arrivant');
 	await expect(bloc.locator('.consigne-texte strong')).toHaveText('1 semaine');
 	await expect(bloc).toContainText('Prévenez le conseil 1 semaine avant.');
 	await expect(bloc).not.toContainText('**');
@@ -78,7 +74,7 @@ test('l’aperçu rend le gras servi, sans astérisques (#3357)', async ({ page 
 
 test('le crayon ouvre la saisie en place, et le texte part tel quel', async ({ page }) => {
 	const envois = await ouvrir(page);
-	const bloc = section(page);
+	const bloc = sectionAnnuaire(page, 'Consignes de la fiche arrivant');
 	await bloc.getByRole('button', { name: 'Modifier les consignes' }).click();
 
 	const titres = bloc.getByRole('textbox', { name: /Titre/ });
@@ -109,7 +105,7 @@ test('le crayon ouvre la saisie en place, et le texte part tel quel', async ({ p
 
 test('une rubrique vide empêche d’enregistrer, sans rien envoyer', async ({ page }) => {
 	const envois = await ouvrir(page);
-	const bloc = section(page);
+	const bloc = sectionAnnuaire(page, 'Consignes de la fiche arrivant');
 	await bloc.getByRole('button', { name: 'Modifier les consignes' }).click();
 	await bloc.getByRole('textbox', { name: /Titre/ }).first().fill('');
 	await expect(bloc.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
