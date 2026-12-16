@@ -1,0 +1,20 @@
+# L'alerte d'échec d'un job (#2988), écrite une fois (#3471) : seize jobs la
+# recopiaient à l'identique. Elle s'appelle en DERNIER pas, sous `if: failure()`
+# posé par l'appelant (une action composite ne lit pas l'état du job) :
+#
+#   - name: Alerte d'échec
+#     if: failure()
+#     uses: ./.github/actions/alerte-echec
+#
+# Une action locale se lit dans le dépôt extrait : un job sans extraction complète
+# en fait une partielle qui nomme `scripts/ci/signaler_echec_ci.py` et ce dossier.
+# 🔒 `api/tests/test_alerte_echec_ci.py` (branchement, essai à chaque PR).
+name: Alerte d'échec
+description: Un rouge de `main` ou d'un passage planifié ouvre (ou complète) un ticket.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: python3 "${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel)}/scripts/ci/signaler_echec_ci.py" --signaler
