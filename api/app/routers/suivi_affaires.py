@@ -193,7 +193,7 @@ def lire_suivi(
                 affaire_dans_la_langue(a, langue),
                 etat_par_defaut=etat_par_defaut(a.statut),
                 lecture=lecture_du_ticket(a, langue=langue),
-            )
+            ).dans_la_langue(langue)
             for a in r.affaires
         ],
         #  Pas de résumé en mode entretien : une visite se dit par son état (#2043).

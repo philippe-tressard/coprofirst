@@ -42,6 +42,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import { balisageSeul } from './lib-analyse-styles.mjs';
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
 import { etoiles, CAS_ETOILES } from './lib-etoiles.mjs';
 
@@ -156,15 +157,6 @@ function composants(dir) {
 	return sortie;
 }
 
-/** Neutralise script, style et commentaires SANS déplacer les numéros de ligne. */
-function gabarit(source) {
-	const blanc = (m) => m.replace(/[^\n]/g, ' ');
-	return source
-		.replace(/<script[\s\S]*?<\/script>/g, blanc)
-		.replace(/<style[\s\S]*?<\/style>/g, blanc)
-		.replace(/<!--[\s\S]*?-->/g, blanc);
-}
-
 const CLASSE = /class\s*=\s*"([^"]*)"|class\s*=\s*'([^']*)'/;
 const porteField = (classes) => classes.split(/\s+/).includes('field');
 
@@ -173,7 +165,7 @@ const porteField = (classes) => classes.split(/\s+/).includes('field');
  * Exporté de fait pour `--selftest` : c'est la fonction PURE du contrôle.
  */
 export function releve(source, chemin = '?') {
-	const src = gabarit(source);
+	const src = balisageSeul(source);
 	//  Les `for=` du fichier : ils désignent des champs FRÈRES, la 3ᵉ forme.
 	const cibles = new Set([...src.matchAll(/\bfor\s*=\s*["']([^"']+)["']/g)].map((m) => m[1]));
 	const pile = [];

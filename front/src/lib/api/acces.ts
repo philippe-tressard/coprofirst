@@ -58,9 +58,12 @@ export interface AccesPorteur {
 export interface AccesAdmin extends AccesPorteur {
 	porteur_nom: string;
 	porteur_id: number | null;
-	/** Le rang du porteur par NOM puis prénom — la colonne « Porteur » se trie
-	 *  sur lui, jamais sur `porteur_nom`, qui commence par le prénom (#2522). */
+	/** Le rang du porteur AFFICHÉ par NOM puis prénom — compte, ou copropriétaire du
+	 *  fichier des lots ; la colonne « Porteur » se trie sur lui, jamais sur
+	 *  `porteur_nom`, qui commence par le prénom (#2522). */
 	porteur_rang: number;
+	/** Porteur nommé par le fichier des lots, faute de compte : la pastille « Sans compte ». */
+	porteur_sans_compte: boolean;
 }
 
 /**  Un badge tel que sa TABLE le porte (`Vigik`, `Telecommande`) — ce que rend la

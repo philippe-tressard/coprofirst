@@ -9,7 +9,11 @@ vrai partout où il est rendu, sans qu'un appelant puisse l'oublier.
 
 from __future__ import annotations
 
-from pydantic import BaseModel, computed_field
+from typing import Optional
+
+from pydantic import PrivateAttr, computed_field, model_validator
+
+from app.schemas_libelles_langue import LibellesDansLaLangue
 
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.perimetres.arbre import parse_json_perimetres
@@ -23,20 +27,34 @@ def codes_de(perimetre) -> list[str]:
     return parse_json_perimetres(perimetre) if perimetre else []
 
 
-class AvecPerimetreLibelle(BaseModel):
-    """`perimetre_libelle` : le badge 🔹 du contenu (`perimetre_badge`)."""
+class AvecPerimetreLibelle(LibellesDansLaLangue):
+    """`perimetre_libelle` : le badge 🔹 du contenu (`perimetre_badge`), dans la langue que la
+    lecture pose (`dans_la_langue`, #3534) — seul le repli d'un nœud supprimé en dépend.
+
+    ⚠️ **Un dictionnaire déjà rendu garde sa langue.** Une route qui passe sa réponse par la
+    projection d'un appareil (`projeter_pour_l_appareil`) la rend en dictionnaires
+    (`model_dump`) : FastAPI en refait le schéma, sans la langue posée, et le lieu
+    retomberait sur le français. Le libellé déjà rendu que le dictionnaire apporte est donc
+    gardé tel quel ; un objet de la base, qui n'en porte pas, est calculé.
+    """
+
+    _libelle_rendu: Optional[str] = PrivateAttr(default=None)
+
+    @model_validator(mode="wrap")
+    @classmethod
+    def _garder_le_libelle_rendu(cls, donnees, suite):
+        lu = suite(donnees)
+        if isinstance(donnees, dict) and isinstance(donnees.get("perimetre_libelle"), str):
+            lu._libelle_rendu = donnees["perimetre_libelle"]
+        return lu
 
     @computed_field  # type: ignore[prop-decorator]
     @property
     def perimetre_libelle(self) -> str:
-        """« Bât. 2 › Toit » — `""` pour le périmètre par défaut, que le badge tait.
-
-        ⚠️ En français pour tout lecteur (#3528) : ce champ ne voit pas la requête, et les
-        huit schémas qui le mêlent ne portent pas encore `schemas_libelles_langue` — leurs
-        routes rendent souvent l'objet de la base, que FastAPI convertit sans langue.
-        Seul le repli d'un nœud supprimé en dépend : le libellé de l'arbre reste tel
-        qu'écrit dans toutes les langues."""
-        return perimetre_badge(codes_de(getattr(self, "perimetre_cible", None)), LANGUE_PAR_DEFAUT)
+        """« Bât. 2 › Toit » — `""` pour le périmètre par défaut, que le badge tait."""
+        if self._libelle_rendu is not None:
+            return self._libelle_rendu
+        return perimetre_badge(codes_de(getattr(self, "perimetre_cible", None)), self._langue)
 
 
 def libelle_complet(perimetre, langue: str = LANGUE_PAR_DEFAUT) -> str:

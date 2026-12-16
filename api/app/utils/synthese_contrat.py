@@ -64,6 +64,7 @@ from app.utils.synthese_provenance import entete_provenance
 from app.utils.stockage import stockage
 from app.utils.equipements import libelle_equipement
 from app.utils.llm_usages import USAGE_SYNTHESE_CONTRAT
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.perimetres import parse_json_perimetres, perimetre_label_liste
 from app.utils.synthese_format import CONSIGNE, CONSIGNE_CITATIONS, GABARIT
 from app.utils.visibility import document_visible, lu_par_le_conseil
@@ -209,7 +210,10 @@ def ce_que_la_base_sait(session: Session, contrat: ContratEntretien) -> str:
         ("Fréquence des visites", frequence),
         (
             "Périmètre couvert",
-            perimetre_label_liste(parse_json_perimetres(contrat.perimetre_cible)),
+            #  Lu par l'assistant, en français comme le reste de la fiche.
+            perimetre_label_liste(
+                parse_json_perimetres(contrat.perimetre_cible), LANGUE_PAR_DEFAUT
+            ),
         ),
     ]
     return "\n".join(f"- {k} : {v}" for k, v in lignes if v)

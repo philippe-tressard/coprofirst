@@ -32,7 +32,7 @@ regarder le parc : le conseil syndical voit tout, par ses propres routes.
 from __future__ import annotations
 
 from collections import defaultdict
-from typing import Iterable
+from typing import Iterable, NamedTuple
 
 from sqlmodel import Session, select
 
@@ -117,35 +117,82 @@ def acces_de(session: Session, type_acces, user_id: int) -> list:
     return [o for o in objets if user_id in par_objet[o.id]]
 
 
-def noms_des_porteurs(session: Session, objets: Iterable) -> dict[int, str]:
-    """`{id de l'objet: ce que la colonne « Porteurs » affiche}`.
+def _porteurs_affiches(session: Session, objets: list) -> dict[int, tuple]:
+    """`{id: (ce que la colonne affiche, la personne qui la classe, sans compte ?)}`.
 
-    Les comptes porteurs d'abord. Sans compte, le copropriétaire tel que le
-    FICHIER des lots le nomme, « (sans compte) » — c'était un tiret, sur la
-    plupart des badges importés (signalé le 23/09/2026) —, rendu « Prénom NOM »
-    comme les comptes (`nom_du_fichier_affiche`, signalé le 15/12/2026). La liste
-    des lots à choisir garde l'ordre du fichier, NOM d'abord : on y cherche un
-    nom, et elle se trie par lui (`lots_a_choisir`). Sans lot ni
-    porteur : « En stock ».
+    La personne est une clé de `colonne_porteurs` : `("compte", id)` ou
+    `("fichier", lot)` — son rang se lit parmi toutes, une fois.
+
+    Les comptes porteurs d'abord, classés par nom. Sans compte, le copropriétaire
+    tel que le FICHIER des lots le nomme — c'était un tiret, sur la plupart des
+    badges importés (signalé le 23/09/2026) —, rendu « Prénom NOM » comme les comptes
+    (`nom_du_fichier_affiche`, signalé le 15/12/2026) ; « sans compte » n'est plus
+    collé au nom mais servi à part, pour une pastille (arbitré le 16/12/2026). La liste
+    des lots à choisir garde l'ordre du fichier, NOM d'abord : on y cherche un nom,
+    et elle se trie par lui (`lots_a_choisir`). Sans lot ni porteur : « En stock ».
+
+    Une écriture pour le nom ET le rang : le rang lisait `user_id` (qui l'a en main)
+    quand la colonne montrait les porteurs du lot — trié, tout badge sans détenteur
+    retombait dans l'ordre des codes (signalé le 16/12/2026).
     """
     from app.models.core import Utilisateur
     from app.utils.lot_des_imports import nom_du_fichier_par_lot
-    from app.utils.noms import nom_affiche, nom_du_fichier_affiche
+    from app.utils.noms import (
+        cle_de_classement,
+        nom_affiche,
+        nom_du_fichier_affiche,
+    )
 
-    objets = list(objets)
     par_objet = porteurs_par_acces(session, objets)
     fichier = nom_du_fichier_par_lot(session)
-    noms: dict[int, str] = {}
+    lus: dict[int, tuple] = {}
     for o in objets:
-        comptes = [session.get(Utilisateur, uid) for uid in sorted(par_objet[o.id])]
-        affiches = [nom_affiche(u.prenom, u.nom) for u in comptes if u]
-        if affiches:
-            noms[o.id] = ", ".join(affiches)
+        comptes = [u for u in (session.get(Utilisateur, uid) for uid in par_objet[o.id]) if u]
+        comptes.sort(key=lambda u: cle_de_classement(u.prenom, u.nom))
+        if comptes:
+            affiches = [nom_affiche(u.prenom, u.nom) for u in comptes]
+            lus[o.id] = (", ".join(affiches), ("compte", comptes[0].id), False)
         elif o.lot_id and o.lot_id in fichier:
-            noms[o.id] = f"{nom_du_fichier_affiche(fichier[o.lot_id])} (sans compte)"
+            lus[o.id] = (nom_du_fichier_affiche(fichier[o.lot_id]), ("fichier", o.lot_id), True)
         else:
-            noms[o.id] = "—" if o.lot_id else "En stock"
-    return noms
+            lus[o.id] = ("—" if o.lot_id else "En stock", None, False)
+    return lus
+
+
+class Porteur(NamedTuple):
+    """Ce que la colonne « Porteurs » montre d'un badge."""
+
+    nom: str
+    #: Par NOM puis prénom, parmi toutes les personnes connues ; sans personne, après.
+    rang: int
+    #: Nommé par le fichier des lots, faute de compte : il ne voit pas ce badge.
+    sans_compte: bool
+
+
+def colonne_porteurs(session: Session, objets: Iterable) -> dict[int, Porteur]:
+    """`{id de l'objet: son Porteur}` — le nom affiché et son rang, par NOM puis prénom.
+
+    Le rang se lit parmi TOUTES les personnes connues (comptes et fichier des lots),
+    pas parmi la liste reçue : l'écran mêle Vigik et télécommandes dans une table,
+    et deux rangs calculés chacun sur sa liste ne se comparent pas. Sans personne à
+    nommer (« En stock », « — »), le rang suit le dernier.
+    """
+    from app.models.core import Utilisateur
+    from app.utils.lot_des_imports import nom_du_fichier_par_lot
+    from app.utils.noms import personne_du_fichier, rangs_de_classement
+
+    lus = _porteurs_affiches(session, list(objets))
+    personnes: dict = {}
+    for u in session.exec(select(Utilisateur)).all():
+        personnes[("compte", u.id)] = (u.prenom, u.nom)
+    for lot_id, cellule in nom_du_fichier_par_lot(session).items():
+        personnes[("fichier", lot_id)] = personne_du_fichier(cellule)
+    rangs = rangs_de_classement(personnes)
+    dernier = max(rangs.values(), default=-1) + 1
+    return {
+        i: Porteur(texte, rangs.get(personne, dernier), sans_compte)
+        for i, (texte, personne, sans_compte) in lus.items()
+    }
 
 
 def lot_unique_de_nature(session: Session, type_acces, user_id: int) -> int | None:
@@ -177,10 +224,11 @@ def ids_detenteurs(session: Session, type_acces) -> set[int]:
 
 __all__ = [
     "acces_de",
+    "colonne_porteurs",
     "copros_par_lot",
-    "noms_des_porteurs",
     "ids_detenteurs",
     "lot_unique_de_nature",
     "porteurs",
     "porteurs_par_acces",
+    "Porteur",
 ]

@@ -36,8 +36,9 @@ import { fileURLToPath } from 'node:url';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 
-/** Le compte du 13/12/2026, après #3445 (62), #3451 (61), puis `lib-blocs-script` (58, #3573) — il ne fait que baisser. */
-export const PLAFOND = 58;
+/** Le compte du 13/12/2026, après #3445 (62), #3451 (61), puis `lib-blocs-script` (58, #3573), puis
+ *  `blocsStyle` adossé à `BLOC_STYLE` (57, #3575) — il ne fait que baisser. */
+export const PLAFOND = 57;
 
 /** Cas zéro : `front/scripts` portait 239 scripts `.mjs` le 13/12/2026. */
 const SCRIPTS_MINIMUM = 150;

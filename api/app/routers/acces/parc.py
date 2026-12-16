@@ -40,7 +40,7 @@ import io
 from app.utils import horloge, valeurs
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlmodel import Session, select
@@ -64,11 +64,10 @@ from app.utils.acces_gestes import (
     journaliser_acces,
 )
 from app.contrat import REPONSE_CSV
-from app.utils.noms import rangs_de_classement
-from app.utils.porteurs_acces import noms_des_porteurs
+from app.utils.porteurs_acces import colonne_porteurs
 from app.utils.resolution_acces import exiger_code_libre, synchroniser_import
 from app.utils.dates_fr import date_courte
-from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.perimetres import perimetre_label
 from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, TypeAcces, VIGIK
 from app.utils.recuperer import ou_404
@@ -122,15 +121,21 @@ class AccesAdminOut(AccesPorteur):
     porteur_nom: str
     #: Qui l'a en main — inconnu pour un badge rattaché à un lot sans compte (#1194).
     porteur_id: Optional[int] = None
-    #: Le rang du porteur parmi les comptes, par NOM puis prénom — sans porteur, en
-    #: dernier (`utils/noms.rangs_de_classement`) :
+    #: Le rang du porteur affiché, par NOM puis prénom — compte, ou copropriétaire du
+    #: fichier des lots ; sans personne, en dernier (`porteurs_acces.colonne_porteurs`) :
     #: `porteur_nom` commence par le prénom, et trier dessus rangeait « Alain FAURE »
     #: à A. Servi pour que l'app classe comme le site sans recomposer (#2522).
     porteur_rang: int
+    #: Le porteur n'est nommé que par le fichier des lots : il n'a pas de compte, ne
+    #: voit pas ce badge et n'en déclarera pas la perte. Une pastille à l'écran ; il
+    #: était collé au nom, « (sans compte) », jusqu'au 16/12/2026.
+    porteur_sans_compte: bool = False
     lot_libelle: Optional[str] = None
 
 
-def _acces_admin_out(objets, session: Session, type_acces: TypeAcces) -> list[AccesAdminOut]:
+def _acces_admin_out(
+    objets, session: Session, type_acces: TypeAcces, langue: str
+) -> list[AccesAdminOut]:
     """Sérialise une liste de Vigik OU de Telecommande — les deux ont les mêmes
     champs utiles, et deux fonctions jumelles auraient divergé au premier ajout.
 
@@ -140,21 +145,18 @@ def _acces_admin_out(objets, session: Session, type_acces: TypeAcces) -> list[Ac
     """
     sortie = []
     #  Les PORTEURS, déduits du lot (#1194) — le conjoint aussi ; sans compte,
-    #  le copropriétaire du fichier ; sans lot, « En stock ».
-    noms = noms_des_porteurs(session, objets)
-    #  Le rang parmi TOUS les comptes : l'écran mêle Vigik et télécommandes dans une
-    #  table, et deux rangs calculés chacun sur sa liste ne se comparent pas.
-    comptes = session.exec(select(Utilisateur)).all()
-    rangs = rangs_de_classement({u.id: (u.prenom, u.nom) for u in comptes})
-    sans_porteur = max(rangs.values(), default=-1) + 1
+    #  le copropriétaire du fichier ; sans lot, « En stock ». Leur rang parmi toutes
+    #  les personnes connues : comparable d'une liste à l'autre.
+    colonne = colonne_porteurs(session, objets)
     for o in objets:
         sortie.append(
             AccesAdminOut(
                 **AccesPorteur.champs_communs(session, type_acces, o),
-                porteur_nom=noms[o.id],
+                porteur_nom=colonne[o.id].nom,
                 porteur_id=o.user_id,
-                porteur_rang=rangs.get(o.user_id, sans_porteur),
-            )
+                porteur_rang=colonne[o.id].rang,
+                porteur_sans_compte=colonne[o.id].sans_compte,
+            ).dans_la_langue(langue)  # le lieu, dans la langue du lecteur (#3534)
         )
     #  Par code : c'est ce qu'on a sous les yeux quand on cherche « à qui est ce
     #  badge ? », un numéro gravé sur un objet physique.
@@ -219,6 +221,7 @@ def creer_acces_admin(
     user: Utilisateur = Depends(require_cs_or_admin),
     type_acces: TypeAcces = Depends(type_acces_demande),
     session: Session = Depends(get_session),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Le conseil syndical enregistre un accès POUR un copropriétaire.
 
@@ -266,7 +269,7 @@ def creer_acces_admin(
     _tracer_sur_ticket(session, ticket, user, type_acces, objet, "enregistré")
     if porteur:
         _prevenir_porteur(session, porteur, type_acces, objet)
-    return _acces_admin_out([objet], session, type_acces)[0]
+    return _acces_admin_out([objet], session, type_acces, langue_de_la_requete(request))[0]
 
 
 @router.patch("/admin/{type_cle}/{objet_id}", response_model=AccesAdminOut)
@@ -276,6 +279,7 @@ def modifier_acces_admin(
     user: Utilisateur = Depends(require_cs_or_admin),
     type_acces: TypeAcces = Depends(type_acces_demande),
     session: Session = Depends(get_session),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Corriger un accès — tous ses champs, code compris (arbitré le 14/09/2026).
 
@@ -313,7 +317,7 @@ def modifier_acces_admin(
     session.commit()
     session.refresh(objet)
     _tracer_sur_ticket(session, ticket, user, type_acces, objet, "corrigé")
-    return _acces_admin_out([objet], session, type_acces)[0]
+    return _acces_admin_out([objet], session, type_acces, langue_de_la_requete(request))[0]
 
 
 @router.delete("/admin/{type_cle}/{objet_id}", status_code=204)
@@ -348,22 +352,22 @@ def supprimer_acces_admin(
 def list_vigiks(
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Tous les badges Vigik de la copropriété, avec leur porteur."""
-    return _acces_admin_out(session.exec(select(Vigik)).all(), session, VIGIK)
+    vigiks = session.exec(select(Vigik)).all()
+    return _acces_admin_out(vigiks, session, VIGIK, langue_de_la_requete(request))
 
 
 @router.get("/admin/telecommandes", response_model=list[AccesAdminOut])
 def list_telecommandes(
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Toutes les télécommandes de parking, avec leur porteur."""
-    return _acces_admin_out(
-        session.exec(select(Telecommande)).all(),
-        session,
-        TELECOMMANDE,
-    )
+    objets = session.exec(select(Telecommande)).all()
+    return _acces_admin_out(objets, session, TELECOMMANDE, langue_de_la_requete(request))
 
 
 #  🔴 TROIS ROUTES D'ÉCRITURE SUPPRIMÉES ICI le 06/09/2026 (#805), sur arbitrage :
@@ -417,11 +421,14 @@ def _csv_du_parc(session: Session, type_acces: TypeAcces) -> str:
     objets = session.exec(select(type_acces.modele)).all()
     lignes = []
     #  🔴 La fiche seule : un `zip` décalé donnait le périmètre d'un AUTRE badge (15/09).
-    for fiche in _acces_admin_out(objets, session, type_acces):
+    for fiche in _acces_admin_out(objets, session, type_acces, LANGUE_PAR_DEFAUT):
         lignes.append(
             [
                 fiche.code,
-                fiche.porteur_nom,
+                #  Un tableur n'a pas de pastille : la mention reste dans la cellule.
+                f"{fiche.porteur_nom} (sans compte)"
+                if fiche.porteur_sans_compte
+                else fiche.porteur_nom,
                 fiche.lot_libelle or "",
                 #  L'export est en français, comme ses en-têtes (#3528).
                 perimetre_label(fiche.perimetre_cible, LANGUE_PAR_DEFAUT)

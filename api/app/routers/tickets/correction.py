@@ -116,8 +116,9 @@ def _appliquer_contenu(body: TicketUpdate, ticket: Ticket, *, est_cs: bool = Fal
             changes.append(
                 modification(
                     "du périmètre",
-                    perimetre_label_liste(_liste_json(ticket.perimetre_cible)),
-                    perimetre_label_liste(body.perimetre_cible),
+                    #  En base, en français, comme la catégorie ci-dessus.
+                    perimetre_label_liste(_liste_json(ticket.perimetre_cible), LANGUE_PAR_DEFAUT),
+                    perimetre_label_liste(body.perimetre_cible, LANGUE_PAR_DEFAUT),
                 )
             )
         ticket.perimetre_cible = json.dumps(body.perimetre_cible)
