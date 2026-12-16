@@ -19,7 +19,10 @@ CE QUE CE TEST TIENT, sur chaque workflow :
   scripts déclarés dans `TIRENT_PAR_LE_DEMON` — vient, dans son job, après
   l'action locale `miroir-demon`, qui pose depuis le miroir, sous leur nom d'origine,
   les images de base des fichiers qu'elle nomme (`with: fichiers`) ;
-- un `docker pull` écrit en clair ne vise pas Docker Hub.
+- un `docker pull` écrit en clair ne vise pas Docker Hub ;
+- un `docker run` écrit en clair lance une image construite dans le job (`tags:` de
+  `build-push-action`), posée par `miroir-demon`, ou d'un autre registre — jamais une
+  image nue de Docker Hub, que le démon irait chercher (le cas de `caddy:2.11`, #3651).
 
 La décision est une fonction pure (`ecarts`), éprouvée sur un workflow fautif avant
 d'être jouée sur le dépôt.
@@ -57,6 +60,38 @@ _DOCKER_PULL = re.compile(
 )
 
 
+_DOCKER_RUN = re.compile(r"(?<![\w-])docker\s+(?:container\s+)?run\s+([^\n]*)")
+
+#: Les options de `docker run` dont la valeur suit, séparée par une espace.
+_RUN_A_VALEUR = {
+    "-e", "--env", "--env-file", "-v", "--volume", "--mount", "--network", "--net",
+    "-u", "--user", "-w", "--workdir", "--name", "--entrypoint", "--platform",
+    "-p", "--publish", "--add-host", "-l", "--label", "-m", "--memory", "--tmpfs",
+}  # fmt: skip
+
+
+def _image_lancee(arguments: str) -> str | None:
+    """L'image d'un `docker run`, lue après ses options ; `None` si elle est calculée."""
+    jetons = arguments.split()
+    i = 0
+    while i < len(jetons):
+        jeton = jetons[i]
+        if not jeton.startswith("-"):
+            image = jeton.strip("\"'")
+            return None if "$" in image else image
+        i += 2 if jeton in _RUN_A_VALEUR else 1
+    return None
+
+
+def _construites(job: dict) -> set[str]:
+    """Les étiquettes que `build-push-action` pose dans le job (`load: true`)."""
+    tags = set()
+    for pas in job.get("steps") or []:
+        if pas.get("uses", "").startswith("docker/build-push-action@"):
+            tags |= set(re.split(r"[,\s]+", str((pas.get("with") or {}).get("tags", ""))))
+    return tags - {""}
+
+
 def _images_du_job(job: dict) -> list[str]:
     images = []
     for service in (job.get("services") or {}).values():
@@ -79,6 +114,7 @@ def ecarts(nom: str, flux: dict) -> list[str]:
             if "${{" not in image and registre(image) is None:
                 trouves.append(f"{lieu} — image `{image}` tirée de Docker Hub")
         tirage_pose = False
+        construites = _construites(job)
         for pas in job.get("steps") or []:
             uses = pas.get("uses", "")
             if uses.startswith("docker/setup-buildx-action@"):
@@ -91,6 +127,15 @@ def ecarts(nom: str, flux: dict) -> list[str]:
             tire = _TIRE_PAR_LE_DEMON.search(run)
             if tire and not tirage_pose:
                 trouves.append(f"{lieu} — `{tire[0]}` sans `{APPEL_DEMON}` avant lui")
+            for arguments in _DOCKER_RUN.findall(run.replace("\\\n", " ")):
+                image = _image_lancee(arguments)
+                if (
+                    image
+                    and registre(image) is None
+                    and image not in construites
+                    and not tirage_pose
+                ):
+                    trouves.append(f"{lieu} — `docker run {image}` tire de Docker Hub")
             for image in _DOCKER_PULL.findall(run):
                 if registre(image) is None:
                     trouves.append(f"{lieu} — `docker pull {image}` vise Docker Hub")
@@ -110,6 +155,9 @@ def test_la_decision_refuse_chaque_tirage_anonyme():
                     {"run": "python3 scripts/ci/caddy_variantes.py"},
                     {"run": "docker compose pull --quiet"},
                     {"run": 'docker pull --platform linux/arm64 "caddy:2.11"'},
+                    {
+                        "run": "docker run --rm -v /x:/etc/caddy:ro -e A= \\\n  caddy:2.11 caddy adapt"
+                    },
                 ],
             },
             "outil": {"container": {"image": "alpine:3.24"}},
@@ -125,6 +173,7 @@ def test_la_decision_refuse_chaque_tirage_anonyme():
         f"a.yml:pytest — `scripts/ci/caddy_variantes.py` sans `{APPEL_DEMON}` avant lui",
         f"a.yml:pytest — `docker compose` sans `{APPEL_DEMON}` avant lui",
         "a.yml:pytest — `docker pull caddy:2.11` vise Docker Hub",
+        "a.yml:pytest — `docker run caddy:2.11` tire de Docker Hub",
         "a.yml:outil — image `alpine:3.24` tirée de Docker Hub",
         f"a.yml:base — `{APPEL_DEMON}` sans `fichiers` : rien n'est posé",
     ]
@@ -141,6 +190,13 @@ def test_la_decision_permet_le_miroir_et_les_autres_registres():
                     {"run": 'docker pull "$IMAGE:sha-$COMMIT"'},
                     {"run": "docker pull --platform linux/arm64 ghcr.io/x/y:1"},
                     {"run": "docker pull -q --platform=linux/amd64 ghcr.io/x/y:1"},
+                    {
+                        "uses": "docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc",
+                        "with": {"tags": "coprofirst-api:pr", "load": True},
+                    },
+                    {"run": "docker run --rm --network none coprofirst-api:pr sh -c 'true'"},
+                    {"run": 'docker run --rm "$IMAGE" true'},
+                    {"run": "docker run --rm --platform linux/arm64 ghcr.io/x/y:1 true"},
                     {"run": "docker buildx imagetools inspect ghcr.io/x/y:1"},
                     {"run": "python scripts/ci/caddy_variantes.py --selftest"},
                     {"run": "bash scripts/ci/essai-mise-a-jour.sh --selftest"},
