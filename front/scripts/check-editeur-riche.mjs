@@ -25,7 +25,7 @@
  * c'est écrit dans #724, et ce fichier ne le contredit pas. Il empêche seulement
  * les deux régressions qui, elles, sont mécanisables.
  *
- * Usage : npm run lint:editeur
+ * Usage : npm run lint:editeur   (`--selftest` : son épreuve, #3452)
  */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -55,15 +55,12 @@ if (incluses.size < 10) {
 	process.exit(1);
 }
 
-const fautes = [];
-let editeursVus = 0;
-
-for (const chemin of fichiersSources(RACINE, ['.svelte'])) {
-	const source = readFileSync(chemin, 'utf8');
-	if (!source.includes('@tiptap/')) continue;
-	editeursVus += 1;
-	const court = chemin.slice(RACINE.length + 1).replace(/\\/g, '/');
-
+/**
+ * Les fautes d'un composant qui emploie Tiptap. `incluses` : les extensions que le
+ * StarterKit installé apporte. PURE — l'épreuve la rejoue (#3452).
+ */
+function fautesDe(court, source, incluses) {
+	const fautes = [];
 	//  1. La forme Tiptap 2 de `setContent`.
 	for (const m of source.matchAll(/setContent\([^)]*,\s*(true|false)\s*\)/g)) {
 		fautes.push(
@@ -84,6 +81,22 @@ for (const chemin of fichiersSources(RACINE, ['.svelte'])) {
 			);
 		}
 	}
+	return fautes;
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestEditeurRiche } = await import('./check-editeur-riche.selftest.mjs');
+	autotestEditeurRiche(fautesDe, incluses);
+}
+
+const fautes = [];
+let editeursVus = 0;
+
+for (const chemin of fichiersSources(RACINE, ['.svelte'])) {
+	const source = readFileSync(chemin, 'utf8');
+	if (!source.includes('@tiptap/')) continue;
+	editeursVus += 1;
+	fautes.push(...fautesDe(chemin.slice(RACINE.length + 1).replace(/\\/g, '/'), source, incluses));
 }
 
 //  Cas zéro, second volet : aucun éditeur trouvé = le motif ne mord plus.

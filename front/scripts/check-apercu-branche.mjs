@@ -32,7 +32,7 @@
  * ⚠️ L'inverse est vérifié aussi : `ouvrirSiDiffusion` sans `demanderApercu`
  * ouvrirait une modale que rien ne remplit.
  *
- * Usage : node scripts/check-apercu-branche.mjs
+ * Usage : npm run lint:apercu   (`--selftest` : son épreuve, #3452)
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
@@ -67,8 +67,19 @@ if (tous.length < 50) {
 	process.exit(1);
 }
 
+/** Le nom de balise d'un composant : son fichier, sans dossier ni extension. */
+const nomDe = (rel) =>
+	rel
+		.split('/')
+		.pop()
+		.replace(/\.svelte$/, '');
+
 /**
- * Les composants qui interceptent eux-mêmes, indexés par leur nom de balise.
+ * Le relevé. `sources` : `[chemin relatif à src, texte]`. Rend les écrans qui
+ * fournissent l'aperçu, les fautifs, et le porteur ou le relais déclarés qui n'existent
+ * plus — une exception morte fait échouer (#3452). PURE : l'épreuve la rejoue.
+ *
+ * Les composants qui interceptent eux-mêmes sont indexés par leur nom de balise.
  *
  * 🔴 SANS CELA, LE CONTRÔLE ACCUSE LES RELAIS. `CarteTicket` et
  * `HistoriqueTicket` (retiré le 15/10/2026) passaient `demanderApercu` à `EvolForm`, qui porte le
@@ -78,58 +89,64 @@ if (tous.length < 50) {
  * ⚠️ La liste est **calculée**, jamais tenue à la main — une liste recopiée
  * diverge au premier composant ajouté, et c'est justement celui-là qui échappe.
  */
-function composantsQuiInterceptent(fichiers) {
-	const noms = new Set();
-	for (const chemin of fichiers) {
-		const source = sansCommentaires(readFileSync(chemin, 'utf8'));
-		if (/ouvrirSiDiffusion\s*\(/.test(source)) {
-			noms.add(
-				chemin
-					.split(sep)
-					.pop()
-					.replace(/\.svelte$/, ''),
-			);
+function relever(sources, porteur, relais) {
+	const lues = sources.map(([rel, texte]) => [rel, sansCommentaires(texte)]);
+	const intercepteurs = new Set(
+		lues.filter(([, source]) => /ouvrirSiDiffusion\s*\(/.test(source)).map(([rel]) => nomDe(rel)),
+	);
+	const fournissent = [];
+	const fautifs = [];
+	for (const [rel, source] of lues) {
+		if (rel === porteur || rel === relais) continue;
+		const fournit = /demanderApercu\s*=\s*\{/.test(source);
+		const ouvre = /ouvrirSiDiffusion\s*\(/.test(source);
+		//  Un RELAIS confie la prop à un composant qui, lui, intercepte. Il n'a donc
+		//  pas à le faire — c'est même ce qu'on veut : une seule interception par
+		//  formulaire, chez celui qui porte le geste.
+		const relaye = [...intercepteurs].some(
+			(n) => n !== nomDe(rel) && new RegExp(`<${n}\\b`).test(source),
+		);
+		if (fournit) fournissent.push(rel);
+		if (fournit && !ouvre && !relaye) {
+			fautifs.push({
+				rel,
+				quoi: "fournit `demanderApercu` mais n'appelle jamais `ouvrirSiDiffusion`",
+				remede: 'dans le geste de soumission : `if (refDiffusion?.ouvrirSiDiffusion()) return;`',
+			});
+		}
+		if (ouvre && !fournit) {
+			fautifs.push({
+				rel,
+				quoi: 'appelle `ouvrirSiDiffusion` sans fournir `demanderApercu`',
+				remede: 'la modale s’ouvrirait vide — passer `demanderApercu={…}` à la section',
+			});
 		}
 	}
-	return noms;
+	const chemins = new Set(sources.map(([rel]) => rel));
+	const exceptionsMortes = [porteur, relais].filter((r) => !chemins.has(r));
+	return { fournissent, fautifs, exceptionsMortes };
 }
 
-const INTERCEPTEURS = composantsQuiInterceptent(tous);
+if (process.argv.includes('--selftest')) {
+	const { autotestApercuBranche } = await import('./check-apercu-branche.selftest.mjs');
+	autotestApercuBranche(relever);
+}
 
-const fournissent = [];
-const fautifs = [];
-for (const chemin of tous) {
-	const rel = relative(SOURCE, chemin).split(sep).join('/');
-	if (rel === PORTEUR || rel === RELAIS) continue;
-	const source = sansCommentaires(readFileSync(chemin, 'utf8'));
-	const fournit = /demanderApercu\s*=\s*\{/.test(source);
-	const ouvre = /ouvrirSiDiffusion\s*\(/.test(source);
-	//  Un RELAIS confie la prop à un composant qui, lui, intercepte. Il n'a donc
-	//  pas à le faire — c'est même ce qu'on veut : une seule interception par
-	//  formulaire, chez celui qui porte le geste.
-	const relaye = [...INTERCEPTEURS].some(
-		(n) =>
-			n !==
-				chemin
-					.split(sep)
-					.pop()
-					.replace(/\.svelte$/, '') && new RegExp(`<${n}\\b`).test(source),
+const { fournissent, fautifs, exceptionsMortes } = relever(
+	tous.map((chemin) => [
+		relative(SOURCE, chemin).split(sep).join('/'),
+		readFileSync(chemin, 'utf8'),
+	]),
+	PORTEUR,
+	RELAIS,
+);
+
+if (exceptionsMortes.length > 0) {
+	console.error(
+		`✗ Porteur ou relais déclaré qui n'existe plus : ${exceptionsMortes.join(', ')} — ` +
+			'le retirer de PORTEUR / RELAIS, ou le renommer.',
 	);
-	if (fournit) fournissent.push(rel);
-	if (fournit && !ouvre && !relaye) {
-		fautifs.push({
-			rel,
-			quoi: "fournit `demanderApercu` mais n'appelle jamais `ouvrirSiDiffusion`",
-			remede: 'dans le geste de soumission : `if (refDiffusion?.ouvrirSiDiffusion()) return;`',
-		});
-	}
-	if (ouvre && !fournit) {
-		fautifs.push({
-			rel,
-			quoi: 'appelle `ouvrirSiDiffusion` sans fournir `demanderApercu`',
-			remede: 'la modale s’ouvrirait vide — passer `demanderApercu={…}` à la section',
-		});
-	}
+	process.exit(1);
 }
 
 //  🔴 Le relevé légitime de ce contrôle est VIDE : il ne peut donc pas
