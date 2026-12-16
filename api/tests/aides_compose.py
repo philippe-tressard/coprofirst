@@ -28,6 +28,37 @@ RACINE = Path(__file__).resolve().parents[2]
 COMPOSE = RACINE / "docker-compose.yml"
 
 
+#: Le miroir public de Docker Hub par lequel la CI tire ses images (#3649) : Docker Hub
+#: refuse les téléchargements anonymes des runners de GitHub (`toomanyrequests`), et
+#: un `docker login` demanderait un secret. Mêmes empreintes que Docker Hub, vérifiées
+#: le 16/12/2026.
+MIROIR_DOCKER_HUB = "mirror.gcr.io"
+
+#: Les noms sous lesquels Docker Hub se présente dans une référence d'image.
+_HOTES_DOCKER_HUB = {"docker.io", "index.docker.io", "registry-1.docker.io"}
+
+
+def registre(image: str) -> str | None:
+    """Le registre d'une référence d'image, `None` pour Docker Hub (implicite ou nommé).
+
+    Le premier segment est un registre s'il porte un point, un port ou vaut `localhost` :
+    `postgres:17.12` et `moby/buildkit` vont à Docker Hub, `ghcr.io/x/y` non."""
+    premier, _, reste = image.partition("/")
+    est_hote = bool(reste) and ("." in premier or ":" in premier or premier == "localhost")
+    if not est_hote or premier in _HOTES_DOCKER_HUB:
+        return None
+    return premier
+
+
+def sans_miroir(image: str) -> str:
+    """`mirror.gcr.io/library/postgres:17.12` → `postgres:17.12` : l'image de Docker Hub
+    que le miroir sert, pour la comparer à celle du compose."""
+    prefixe = f"{MIROIR_DOCKER_HUB}/"
+    if not image.startswith(prefixe):
+        return image
+    return image.removeprefix(prefixe).removeprefix("library/")
+
+
 def lire_yaml(chemin: Path) -> dict:
     return yaml.safe_load(chemin.read_text(encoding="utf-8"))
 
