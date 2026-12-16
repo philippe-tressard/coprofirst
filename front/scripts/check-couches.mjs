@@ -29,7 +29,7 @@
  * Le contrôle s'auto-contrôle (`standards/04-fiabilite-des-controles.md` §2,
  * cas zéro) : module absent, fonction renommée, ou plus aucun appelant → échec.
  *
- * Usage : npm run lint:couches
+ * Usage : npm run lint:couches   (`--selftest` : son épreuve, #3452)
  */
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -53,6 +53,44 @@ function fichiers(dir) {
 
 const rel = (f) => relative(RACINE, f).split(sep).join('/');
 
+/**
+ * Les écarts et les appelants de `poserCouche`, sur des sources `[chemin, texte]`
+ * (commentaires neutralisés ici) ; un appelant attendu qui manque est un écart.
+ * PURE — l'épreuve la rejoue (#3452).
+ */
+function relever(sources, attendus) {
+	const ecarts = [];
+	const appelants = new Set();
+	for (const [chemin, texte] of sources) {
+		const source = neutraliserCommentaires(texte);
+		if (/\bposerCouche\s*\(/.test(source)) appelants.add(chemin);
+		if (/body\.style\.overflow/.test(source)) {
+			ecarts.push(`${chemin} : écrit \`body.style.overflow\` — passer par poserCouche()`);
+		}
+		//  La balise entière, jusqu'à `/>` : `[^>]*` s'arrêtait au `=>` du premier
+		//  gestionnaire, et un `on:keydown` posé après lui passait (`PastilleLecture`,
+		//  jusqu'au 15/10/2026).
+		const fenetre = (source.match(/<svelte:window\b[\s\S]*?\/>/g) ?? []).join(' ');
+		if (/on:keydown/.test(fenetre) && /['"`]Escape['"`]/.test(source)) {
+			ecarts.push(
+				`${chemin} : traite Échap sur <svelte:window> — passer par poserCouche(fermer), ` +
+					'qui ne ferme que la couche du dessus',
+			);
+		}
+	}
+	for (const attendu of attendus) {
+		if (!appelants.has(attendu)) {
+			ecarts.push(`${attendu} : n'appelle plus poserCouche() — couche qui gère seule le document`);
+		}
+	}
+	return { ecarts, appelants };
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestCouches } = await import('./check-couches.selftest.mjs');
+	autotestCouches(relever);
+}
+
 //  ── Auto-contrôle (cas zéro) ────────────────────────────────────────────────
 if (!existsSync(MODULE)) {
 	console.error(`✗ Cas zéro : ${MODULE} est introuvable — contrôle inopérant.`);
@@ -71,30 +109,10 @@ if (tous.length === 0) {
 }
 
 //  ── Recherche ───────────────────────────────────────────────────────────────
-const ecarts = [];
-const appelants = new Set();
-for (const f of tous) {
-	const source = neutraliserCommentaires(readFileSync(f, 'utf8'));
-	if (/\bposerCouche\s*\(/.test(source)) appelants.add(rel(f));
-	if (/body\.style\.overflow/.test(source)) {
-		ecarts.push(`${rel(f)} : écrit \`body.style.overflow\` — passer par poserCouche()`);
-	}
-	//  La balise entière, jusqu'à `/>` : `[^>]*` s'arrêtait au `=>` du premier
-	//  gestionnaire, et un `on:keydown` posé après lui passait (`PastilleLecture`,
-	//  jusqu'au 15/10/2026).
-	const fenetre = (source.match(/<svelte:window\b[\s\S]*?\/>/g) ?? []).join(' ');
-	if (/on:keydown/.test(fenetre) && /['"`]Escape['"`]/.test(source)) {
-		ecarts.push(
-			`${rel(f)} : traite Échap sur <svelte:window> — passer par poserCouche(fermer), ` +
-				'qui ne ferme que la couche du dessus',
-		);
-	}
-}
-for (const attendu of APPELANTS_ATTENDUS) {
-	if (!appelants.has(attendu)) {
-		ecarts.push(`${attendu} : n'appelle plus poserCouche() — couche qui gère seule le document`);
-	}
-}
+const { ecarts, appelants } = relever(
+	tous.map((f) => [rel(f), readFileSync(f, 'utf8')]),
+	APPELANTS_ATTENDUS,
+);
 
 if (ecarts.length) {
 	console.error(`✗ ${ecarts.length} écart(s) — la couche passe par #lib/couche.ts :\n`);
