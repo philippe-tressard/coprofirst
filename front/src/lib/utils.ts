@@ -378,3 +378,24 @@ export function nombreOuNull(v: unknown): number | null {
 	if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) return null;
 	return Number(v);
 }
+
+/**
+ * La liste où l'élément de même `id` que `maj` est remplacé par lui — la réponse d'une
+ * correction reportée dans la liste affichée. Écrite une fois (#3462) : dix écrans en
+ * portaient chacun leur copie. Les autres éléments restent les mêmes objets.
+ */
+export function remplacerParId<T extends { id: unknown }>(liste: T[], maj: T): T[] {
+	return liste.map((x) => (x.id === maj.id ? maj : x));
+}
+
+/**
+ * Un ensemble NEUF où `id` est ajouté s'il manquait, retiré s'il y était : une case cochée
+ * ou décochée. Neuf pour que Svelte voie le changement ; l'ensemble reçu n'est pas touché.
+ * Six écrans écrivaient ces quatre lignes (#3462).
+ */
+export function basculerDans<T>(ensemble: Set<T>, id: T): Set<T> {
+	const s = new Set(ensemble);
+	if (s.has(id)) s.delete(id);
+	else s.add(id);
+	return s;
+}

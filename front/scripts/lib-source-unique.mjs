@@ -38,8 +38,8 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { lanceDirectement } from './lib-autotest.mjs';
 
 /**
  * Un catalogue de traduction (`src/lib/i18n/<langue>/`, #3300) : il porte les
@@ -273,6 +273,6 @@ export function rejouerAttendus(cas) {
 	return ko;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes('--selftest')) {
+if (lanceDirectement(import.meta.url) && process.argv.includes('--selftest')) {
 	process.exit(selftest());
 }

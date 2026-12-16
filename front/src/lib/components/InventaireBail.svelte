@@ -60,7 +60,7 @@
   la duplication que la table supprime. Le sujet est le CONTRÔLE, pas ce code.
 -->
 <script lang="ts">
-	import { fmtNombre } from '#lib/utils.ts';
+	import { fmtNombre, remplacerParId } from '#lib/utils.ts';
 	import Badge from '#lib/components/Badge.svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import { confirmer, SUPPRESSION } from '#lib/confirmation.ts';
@@ -150,7 +150,7 @@
 				toast('success', $t('Objet ajouté à l’inventaire.'));
 			} else {
 				const maj = await bailApi.updateObjet(bailId, saisie.id, corps);
-				objets = objets.map((o) => (o.id === maj.id ? maj : o));
+				objets = remplacerParId(objets, maj);
 				toast('success', $t('Objet corrigé.'));
 			}
 			saisie = null;
@@ -180,7 +180,7 @@
 				rendu_le: retourDate || null,
 				perdu: retourPerdu,
 			});
-			objets = objets.map((o) => (o.id === maj.id ? maj : o));
+			objets = remplacerParId(objets, maj);
 			objetRetour = null;
 			toast('success', retourPerdu ? $t('Objet marqué perdu') : $t('Retour enregistré'));
 			dispatch('change', objets);

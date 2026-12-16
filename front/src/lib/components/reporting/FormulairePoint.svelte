@@ -18,6 +18,7 @@
     autant qu'on veut.
 -->
 <script lang="ts">
+	import { basculerDans } from '#lib/utils.ts';
 	import Pastille from '#lib/components/Pastille.svelte';
 	import PastilleRetirable from '#lib/components/PastilleRetirable.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
@@ -64,10 +65,7 @@
 	>;
 
 	function basculer(cle: string) {
-		const s = new Set(coches);
-		if (s.has(cle)) s.delete(cle);
-		else s.add(cle);
-		coches = s;
+		coches = basculerDans(coches, cle);
 	}
 
 	function membres(): PresentEntree[] {

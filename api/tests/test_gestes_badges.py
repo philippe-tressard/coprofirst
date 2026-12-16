@@ -159,7 +159,7 @@ def test_le_rattachement_deduit_ce_qu_ouvre_le_vigik(session):
 def test_sans_compte_le_parc_nomme_le_copropriétaire_du_fichier(session):
     """Le fichier écrit « NOM Prénom » ; la colonne rend « Prénom NOM », comme un compte
     (signalé le 15/12/2026)."""
-    from app.utils.porteurs_acces import noms_des_porteurs
+    from app.utils.porteurs_acces import colonne_porteurs
 
     lot = _lot(session, VIGIK, "205")
     session.add(
@@ -170,8 +170,30 @@ def test_sans_compte_le_parc_nomme_le_copropriétaire_du_fichier(session):
     session.commit()
     badge = _badge(session, VIGIK, lot=lot)
     stock = _badge(session, VIGIK, code="ST")
-    noms = noms_des_porteurs(session, [badge, stock])
-    assert noms == {badge.id: "Paul DURAND ; Elise DURAND (sans compte)", stock.id: "En stock"}
+    colonne = colonne_porteurs(session, [badge, stock])
+    assert colonne[badge.id].nom == "Paul DURAND ; Elise DURAND"
+    assert colonne[badge.id].sans_compte, "la pastille « Sans compte » se lit à part du nom"
+    assert (colonne[stock.id].nom, colonne[stock.id].sans_compte) == ("En stock", False)
+
+
+def test_la_colonne_porteurs_se_classe_par_le_nom_qu_elle_affiche(session):
+    """🔴 Le rang lisait `user_id` (qui l'a en main) : trié, tout badge dont les
+    porteurs viennent du lot — compte ou fichier des lots — retombait dans l'ordre
+    des codes (signalé le 16/12/2026)."""
+    from app.utils.porteurs_acces import colonne_porteurs
+
+    lot_compte, lot_b, lot_c = (_lot(session, VIGIK, n) for n in ("101", "102", "103"))
+    _lier(session, _compte(session, "Morel"), lot_compte)
+    _copro_du_fichier(session, "LAMBERT Claire", lot_b)
+    _copro_du_fichier(session, "DURAND Paul", lot_c)
+    tenu = _badge(session, VIGIK, code="A1", detenteur=_compte(session, "Roy"))
+    par_le_lot = _badge(session, VIGIK, code="B1", lot=lot_compte)
+    lambert = _badge(session, VIGIK, code="C1", lot=lot_b)
+    durand = _badge(session, VIGIK, code="D1", lot=lot_c)
+    stock = _badge(session, VIGIK, code="E1")
+    colonne = colonne_porteurs(session, [tenu, par_le_lot, lambert, durand, stock])
+    ordre = sorted(colonne, key=lambda i: colonne[i].rang)
+    assert ordre == [durand.id, lambert.id, par_le_lot.id, tenu.id, stock.id], colonne
 
 
 # ── 12. Le parc complète l'import ; supprimer une ligne erronée (23/09) ────

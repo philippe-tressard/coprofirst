@@ -12,6 +12,7 @@
   problème s'ouvre en affaire, pas en avis —, les filtres, le formulaire, la liste.
 -->
 <script lang="ts">
+	import { remplacerParId } from '#lib/utils.ts';
 	import { onMount } from 'svelte';
 	import ChargementDiffere from './ChargementDiffere.svelte';
 	import ChoixPastilles from './ChoixPastilles.svelte';
@@ -72,7 +73,7 @@
 	});
 
 	function remplacer(maj: Avis) {
-		liste = liste.map((a) => (a.id === maj.id ? maj : a));
+		liste = remplacerParId(liste, maj);
 		enEdition = null;
 	}
 

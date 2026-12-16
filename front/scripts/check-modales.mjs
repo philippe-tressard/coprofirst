@@ -80,58 +80,6 @@ function fichiers(dir) {
 	return sortie;
 }
 
-//  ── Auto-contrôle (cas zéro) ────────────────────────────────────────────────
-if (!existsSync(COMPOSANT)) {
-	console.error(`✗ Cas zéro : ${COMPOSANT} est introuvable — contrôle inopérant.`);
-	process.exit(1);
-}
-const composant = readFileSync(COMPOSANT, 'utf8');
-//  `titre` devient l'`aria-label` de la boîte, `classeBoite` et `styleBoite` sa
-//  mise en page. Si l'un disparaît, ce contrôle interdirait des copies sans offrir
-//  de remplaçant. (Le clic sur le fond n'est plus une prop : le composant le décide
-//  d'après son contenu, #640 et #3460 — `check-fermeture-modale.mjs` en tient la règle.)
-for (const prop of ['titre', 'classeBoite', 'styleBoite']) {
-	if (!new RegExp(`export let ${prop}\\b`).test(composant)) {
-		console.error(
-			`✗ Cas zéro : Modale n'expose plus \`${prop}\`. Le contrat a changé — mettre ce ` +
-				'contrôle à jour, sinon il interdit un geste sans en offrir le remplaçant.',
-		);
-		process.exit(1);
-	}
-}
-//  Le fond, le rôle et `Échap` sont ce que les copies oubliaient. S'ils quittent
-//  le composant, interdire les copies ne protège plus de rien.
-for (const [motif, quoi] of [
-	[/class="modal-overlay"/, 'le fond'],
-	[/role="dialog"/, 'le rôle de dialogue'],
-	//  Échap passe par `#lib/couche.ts` depuis #1042 : c'est `poserCouche(fermer)`
-	//  qui porte la fermeture au clavier, et `lint:couches` en garde le module.
-	[/poserCouche\(\s*fermer\s*\)/, 'la fermeture au clavier (poserCouche)'],
-	[/class="modal-header"/, "l'en-tête"],
-	[/class="modal-titre"/, 'le titre affiché'],
-	[/class="modal-close"/, 'le bouton de fermeture'],
-]) {
-	if (!motif.test(composant)) {
-		console.error(`✗ Cas zéro : Modale ne porte plus ${quoi} — ce contrôle ne mesure plus rien.`);
-		process.exit(1);
-	}
-}
-if (!/^\.modal-overlay\s*\{/m.test(cssGlobal(RACINE))) {
-	console.error(
-		'✗ Cas zéro : la feuille commune ne porte plus `.modal-overlay`. Elle a déménagé, et ' +
-			"interdire les redéfinitions locales n'aurait plus de sens.",
-	);
-	process.exit(1);
-}
-
-const tous = [...fichiers(join(RACINE, 'routes')), ...fichiers(join(RACINE, 'lib'))].filter(
-	(f) => f !== COMPOSANT,
-);
-if (tous.length === 0) {
-	console.error("✗ Cas zéro : aucun fichier analysé — l'arborescence a changé.");
-	process.exit(1);
-}
-
 //  ── Recherche ───────────────────────────────────────────────────────────────
 const MOTIFS = [
 	{
@@ -199,6 +147,96 @@ function titresReecrits(contenu) {
 	return trouves;
 }
 
+/**
+ * Ce qu'un fichier recompose d'une modale, hors commentaires. PURE.
+ *
+ * @param {string} brut                  le texte du fichier
+ * @param {Set<string>} classesGlobales  les classes `.modal-…` de la feuille commune
+ * @returns {{ trouves: object[], modales: number }}
+ */
+export function fautesModale(brut, classesGlobales) {
+	const contenu = sansCommentaires(brut);
+	const trouves = [];
+	for (const motif of MOTIFS) {
+		const m = contenu.match(motif.regex);
+		if (m) trouves.push({ ...motif, exemples: [...new Set(m.map((s) => s.trim()))].slice(0, 3) });
+	}
+	const redefinies = reglesRedefinies(contenu, classesGlobales);
+	if (redefinies.length > 0) {
+		trouves.push({
+			quoi: 'une règle de modale est redéfinie en CSS local',
+			remede: 'elle vit dans `styles/composants.css` — passer par `classeBoite`/`styleBoite`',
+			exemples: [...new Set(redefinies)].slice(0, 3),
+		});
+	}
+	const reecrits = titresReecrits(contenu);
+	if (reecrits.length > 0) {
+		trouves.push({
+			quoi: 'le titre est réécrit dans le contenu, alors que <Modale> le reçoit déjà',
+			remede: 'le supprimer — la prop `titre` est affichée ; pour un rendu riche, le slot `titre`',
+			exemples: reecrits.slice(0, 3),
+		});
+	}
+	return { trouves, modales: compterModales(contenu) };
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestModales } = await import('./check-modales.selftest.mjs');
+	autotestModales({ fautesModale });
+}
+
+//  ── Auto-contrôle (cas zéro) ────────────────────────────────────────────────
+if (!existsSync(COMPOSANT)) {
+	console.error(`✗ Cas zéro : ${COMPOSANT} est introuvable — contrôle inopérant.`);
+	process.exit(1);
+}
+const composant = readFileSync(COMPOSANT, 'utf8');
+//  `titre` devient l'`aria-label` de la boîte, `classeBoite` et `styleBoite` sa
+//  mise en page. Si l'un disparaît, ce contrôle interdirait des copies sans offrir
+//  de remplaçant. (Le clic sur le fond n'est plus une prop : le composant le décide
+//  d'après son contenu, #640 et #3460 — `check-fermeture-modale.mjs` en tient la règle.)
+for (const prop of ['titre', 'classeBoite', 'styleBoite']) {
+	if (!new RegExp(`export let ${prop}\\b`).test(composant)) {
+		console.error(
+			`✗ Cas zéro : Modale n'expose plus \`${prop}\`. Le contrat a changé — mettre ce ` +
+				'contrôle à jour, sinon il interdit un geste sans en offrir le remplaçant.',
+		);
+		process.exit(1);
+	}
+}
+//  Le fond, le rôle et `Échap` sont ce que les copies oubliaient. S'ils quittent
+//  le composant, interdire les copies ne protège plus de rien.
+for (const [motif, quoi] of [
+	[/class="modal-overlay"/, 'le fond'],
+	[/role="dialog"/, 'le rôle de dialogue'],
+	//  Échap passe par `#lib/couche.ts` depuis #1042 : c'est `poserCouche(fermer)`
+	//  qui porte la fermeture au clavier, et `lint:couches` en garde le module.
+	[/poserCouche\(\s*fermer\s*\)/, 'la fermeture au clavier (poserCouche)'],
+	[/class="modal-header"/, "l'en-tête"],
+	[/class="modal-titre"/, 'le titre affiché'],
+	[/class="modal-close"/, 'le bouton de fermeture'],
+]) {
+	if (!motif.test(composant)) {
+		console.error(`✗ Cas zéro : Modale ne porte plus ${quoi} — ce contrôle ne mesure plus rien.`);
+		process.exit(1);
+	}
+}
+if (!/^\.modal-overlay\s*\{/m.test(cssGlobal(RACINE))) {
+	console.error(
+		'✗ Cas zéro : la feuille commune ne porte plus `.modal-overlay`. Elle a déménagé, et ' +
+			"interdire les redéfinitions locales n'aurait plus de sens.",
+	);
+	process.exit(1);
+}
+
+const tous = [...fichiers(join(RACINE, 'routes')), ...fichiers(join(RACINE, 'lib'))].filter(
+	(f) => f !== COMPOSANT,
+);
+if (tous.length === 0) {
+	console.error("✗ Cas zéro : aucun fichier analysé — l'arborescence a changé.");
+	process.exit(1);
+}
+
 //  Les classes `.modal-…` que la feuille commune définit. Redéfinir l'une d'elles
 //  dans un écran, c'est l'héritage PARTIEL que `standards/11` §1 bis décrit ;
 //  en définir une qu'elle ignore, c'est une classe propre à l'écran — permis.
@@ -226,29 +264,8 @@ for (const f of tous) {
 	//  `<Modale` puis l'attribut à la ligne dès qu'il y en a plusieurs, et le
 	//  contrôle annonçait alors « 0 fichier emploie <Modale> » (#419).
 	if (emploieComposant(brut, 'Modale')) fichiersAvecModale++;
-	const contenu = sansCommentaires(brut);
-	const trouves = [];
-	for (const motif of MOTIFS) {
-		const m = contenu.match(motif.regex);
-		if (m) trouves.push({ ...motif, exemples: [...new Set(m.map((s) => s.trim()))].slice(0, 3) });
-	}
-	const redefinies = reglesRedefinies(contenu, classesGlobalesModal);
-	if (redefinies.length > 0) {
-		trouves.push({
-			quoi: 'une règle de modale est redéfinie en CSS local',
-			remede: 'elle vit dans `styles/composants.css` — passer par `classeBoite`/`styleBoite`',
-			exemples: [...new Set(redefinies)].slice(0, 3),
-		});
-	}
-	const reecrits = titresReecrits(contenu);
-	titresRendus += compterModales(contenu);
-	if (reecrits.length > 0) {
-		trouves.push({
-			quoi: 'le titre est réécrit dans le contenu, alors que <Modale> le reçoit déjà',
-			remede: 'le supprimer — la prop `titre` est affichée ; pour un rendu riche, le slot `titre`',
-			exemples: reecrits.slice(0, 3),
-		});
-	}
+	const { trouves, modales: n } = fautesModale(brut, classesGlobalesModal);
+	titresRendus += n;
 	if (trouves.length === 0) continue;
 	if (rel in EXCEPTIONS) {
 		exceptionsUtiles.add(rel);

@@ -125,6 +125,18 @@ export function autotestCiComplete({ verifier }) {
 			).dispensesPerimees,
 	);
 	cas(
+		'une bibliothèque qui lit `--selftest` sans se savoir lancée est relevée',
+		['lib-a.mjs'],
+		() =>
+			verifierDe(SAIN, {
+				'lib-a.mjs': "if (process.argv.includes('--selftest')) { selftest(); }",
+				'lib-b.mjs':
+					"if (lanceDirectement(import.meta.url) && process.argv.includes('--selftest')) {}",
+				'lib-c.mjs': '// node scripts/lib-c.mjs --selftest\nexport const x = 1;',
+				'check-d.mjs': "if (process.argv.includes('--selftest')) {}",
+			}).bibliothequesSansGarde,
+	);
+	cas(
 		'l’annexe `.regles.mjs` n’est pas un contrôle',
 		[],
 		() => verifierDe(SAIN, { 'check-a.regles.mjs': 'export const X = 1;' }).sansEpreuve,

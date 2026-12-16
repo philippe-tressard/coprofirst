@@ -27,7 +27,7 @@
 -->
 <script lang="ts">
 	import type { ClasseGouttiere } from '#lib/gouttiere.ts';
-	import { nombreOuNull } from '#lib/utils.ts';
+	import { nombreOuNull, remplacerParId } from '#lib/utils.ts';
 	import { jourIso } from '#lib/date.ts';
 	import { onMount } from 'svelte';
 	import { documents as documentsApi, type Document } from '#lib/api/index.ts';
@@ -144,7 +144,7 @@
 				nom: doc.fichier_nom,
 				retirer: async () => {
 					const suivant = await documentsApi.retirerFichier(doc.id);
-					documents = documents.map((d) => (d.id === suivant.id ? suivant : d));
+					documents = remplacerParId(documents, suivant);
 					return { url: documentsApi.downloadUrl(suivant.id), nom: suivant.fichier_nom };
 				},
 			},

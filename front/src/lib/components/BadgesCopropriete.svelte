@@ -281,6 +281,9 @@
 		return a.code ?? '';
 	}
 
+	/** Ni lot ni détenteur : le badge attend en stock, sans porteur à nommer. */
+	const enStock = (a: AccesAdmin) => !a.lot_id && !a.porteur_id;
+
 	$: filtrees = toutes
 		.filter((a) => !filtreType || a.type === filtreType)
 		.filter((a) => contientTousLesMots([a.code, a.porteur_nom, a.lot_libelle], recherche))
@@ -291,12 +294,15 @@
 		//  rangeait Alain à la lettre A (signalé à l'écran le 15/09/2026).
 		//
 		//  Le RANG vient du serveur (`porteur_rang`, nom puis prénom, #2522) : l'app
-		//  iOS classe de même sans recomposer la règle. Une ligne sans porteur reste
-		//  à la fin dans les deux sens — elle n'a pas à ouvrir la liste.
+		//  iOS classe de même sans recomposer la règle. Il range le porteur AFFICHÉ —
+		//  ceux du lot compris, avec ou sans compte. Un badge en stock (ni lot ni
+		//  détenteur) reste à la fin dans les deux sens : il n'a pas à ouvrir la liste.
+		//  🔴 Ce test lisait `porteur_id` (qui l'a en main) : trié, tout badge posé
+		//  sur un lot retombait dans l'ordre des codes (signalé le 16/12/2026).
 		.sort((x, y) => {
 			const ordre = triAsc ? 1 : -1;
 			if (triCol === 'porteur') {
-				if (!x.porteur_id !== !y.porteur_id) return x.porteur_id ? -1 : 1;
+				if (enStock(x) !== enStock(y)) return enStock(x) ? 1 : -1;
 				return ordre * (x.porteur_rang - y.porteur_rang);
 			}
 			return ordre * cle(x).localeCompare(cle(y), 'fr', { sensitivity: 'base' });

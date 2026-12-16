@@ -144,6 +144,7 @@ export const CONSEIL: Record<string, string> = {
 	'Écarts entre les badges et leurs lots': 'Differences between access fobs and their units',
 	Porteur: 'Holder',
 	'Chez le locataire': 'With the tenant',
+	'Sans compte': 'No account',
 	'Corriger cet accès': 'Correct this access',
 	'4521, 417D5927…': '4521, 417D5927…',
 	"La référence gravée sur l'objet, telle qu'elle s'y lit.":
