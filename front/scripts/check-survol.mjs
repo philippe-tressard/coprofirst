@@ -23,6 +23,7 @@ import { readFileSync } from 'node:fs';
 import { sep } from 'node:path';
 import { fichiersSources } from './lib-source-unique.mjs';
 import { neutraliserCommentairesCss } from './lib-commentaires.mjs';
+import { blocsStyle } from './lib-analyse-styles.mjs';
 import { autotest } from './lib-autotest.mjs';
 
 //  Ce qui reste, et ne doit que baisser.
@@ -56,7 +57,9 @@ export function survolsNus(css) {
 
 function styles(source, fichier) {
 	if (fichier.endsWith('.css')) return source;
-	return [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+	return blocsStyle(source)
+		.map((b) => b.contenu)
+		.join('\n');
 }
 
 if (process.argv.includes('--selftest')) {

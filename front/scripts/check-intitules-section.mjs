@@ -18,6 +18,7 @@ import { relative, join, sep } from 'node:path';
 
 import { extraire } from './lib-lecture-source.mjs';
 import { attributsEnClair } from './lib-vocabulaire.mjs';
+import { balisesOuvrantes } from './lib-balises.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
@@ -69,7 +70,9 @@ for (const chemin of fichiersSources(RACINE, ['.svelte'])) {
 	const source = attributsEnClair(readFileSync(chemin, 'utf8'));
 	source.split('\n').forEach((ligne, i) => {
 		const m =
-			ligne.match(/<SectionFormulaire[^>]*\btitre="([^"]+)"/) ?? ligne.match(/^\s*titre="([^"]+)"/);
+			balisesOuvrantes(ligne, 'SectionFormulaire')
+				.map(({ balise }) => balise.match(/\btitre="([^"]+)"/))
+				.find(Boolean) ?? ligne.match(/^\s*titre="([^"]+)"/);
 		if (m && LIBELLES_CADRE.has(m[1])) {
 			ENDUR.push(`src/${relatif}:${i + 1}  titre="${m[1]}"`);
 		}

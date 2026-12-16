@@ -68,6 +68,7 @@ import { join, sep } from 'node:path';
 import { autotest } from './lib-autotest.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
 import { neutraliserCommentairesCss } from './lib-commentaires.mjs';
+import { blocsStyle } from './lib-analyse-styles.mjs';
 
 const RACINE = 'src';
 
@@ -158,7 +159,7 @@ export function composantsDe(balisage) {
 /**  Les écarts de taille d'un `<style>` pour un ensemble de classes, PUR.
  *   @returns {{classe: string, decl: string}[]} */
 export function ecartsTaille(source, classes, reference) {
-	const style = (source.match(/<style[^>]*>([\s\S]*?)<\/style>/) ?? [])[1] ?? '';
+	const style = blocsStyle(source)[0]?.contenu ?? '';
 	const sansCommentaires = neutraliserCommentairesCss(style);
 	const ecarts = [];
 	for (const m of sansCommentaires.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {

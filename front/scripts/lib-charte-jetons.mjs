@@ -7,6 +7,7 @@
  *  le même fichier de jetons ; elles vivent ensemble ici, le contrôle les appelle.
  */
 import { neutraliserCommentairesCss, neutraliserCommentairesHtml } from './lib-commentaires.mjs';
+import { blocsStyle } from './lib-analyse-styles.mjs';
 
 /**
  *  ## Une valeur ÉGALE à un jeton s'écrit par le jeton (#1571, 10/10/2026)
@@ -35,7 +36,7 @@ export function jetonsDe(socle) {
 /** Le CSS d'un composant : ses blocs `<style>` et ses attributs `style="…"`. */
 export function stylesDe(source) {
 	const sans = neutraliserCommentairesHtml(source);
-	const blocs = [...sans.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]);
+	const blocs = blocsStyle(sans).map((b) => b.contenu);
 	const attributs = [...sans.matchAll(/\bstyle="([^"]*)"/g)].map((m) => m[1]);
 	return neutraliserCommentairesCss([...blocs, ...attributs].join('\n'));
 }
