@@ -34,7 +34,6 @@ export const SANS_EPREUVE = [
 	'check-accordeon.mjs',
 	'check-apercu-branche.mjs',
 	'check-api-svelte4.mjs',
-	'check-audit.mjs',
 	'check-balises.mjs',
 	'check-cadre-geste.mjs',
 	'check-charte-recomposee.mjs',
