@@ -45,6 +45,39 @@ function fichiers(dir) {
 	return sortie;
 }
 
+/** Les libellés que la source unique déclare (`LIBELLE_TACHE`, `LIBELLE_ACTION`). PURE. */
+function libellesDe(source) {
+	return corpsDesTables(source, /export const (LIBELLE_TACHE|LIBELLE_ACTION)\b/g).flatMap((corps) =>
+		valeursDeclarees(corps, '[a-z_]+'),
+	);
+}
+
+/**
+ * Les libellés écrits en toutes lettres hors de la source unique, ligne par ligne,
+ * commentaires blanchis ; chemins depuis `src/`. PURE — l'épreuve le rejoue (#3452).
+ */
+function relever(sources, libelles) {
+	const fautes = [];
+	for (const [rel, texte] of sources) {
+		if (rel === SOURCE) continue;
+		if (estCatalogueTraduit(rel.split(sep).join('/'))) continue;
+		const lignes = neutraliserCommentaires(texte).split('\n');
+		lignes.forEach((ligne, i) => {
+			for (const libelle of libelles) {
+				if (ligne.includes(libelle)) {
+					fautes.push(`${rel.split(sep).join('/')}:${i + 1}  « ${libelle} »`);
+				}
+			}
+		});
+	}
+	return fautes;
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestLibellesTaches } = await import('./check-libelles-taches.selftest.mjs');
+	autotestLibellesTaches({ libellesDe, relever });
+}
+
 const tous = fichiers(RACINE);
 if (tous.length === 0) {
 	console.error('✗ check-libelles-taches : aucun fichier analysé — contrôle inopérant.');
@@ -85,9 +118,7 @@ try {
 //  voyait que les guillemets simples : le dépôt en portait de doubles à ces
 //  endroits-là, et le contrôle était vert par accident de citation. Prettier
 //  normalise les guillemets, ce qui a révélé l'angle mort (#419).
-const LIBELLES = corpsDesTables(source, /export const (LIBELLE_TACHE|LIBELLE_ACTION)\b/g).flatMap(
-	(corps) => valeursDeclarees(corps, '[a-z_]+'),
-);
+const LIBELLES = libellesDe(source);
 if (LIBELLES.length < 5) {
 	console.error(
 		`✗ check-libelles-taches : ${LIBELLES.length} libellé(s) extrait(s) de ${SOURCE} — ` +
@@ -96,37 +127,10 @@ if (LIBELLES.length < 5) {
 	process.exit(1);
 }
 
-const fautes = [];
-for (const chemin of tous) {
-	const rel = relative(RACINE, chemin);
-	if (rel === SOURCE) continue;
-	//  Le catalogue anglais (#3301) : ses CLÉS sont les libellés français, par
-	//  construction. Une clé qui diverge de la table n'est plus employée, et
-	//  `lint:catalogue` la refuse (« traduite, mais employée nulle part »).
-	if (estCatalogueTraduit(rel.split(sep).join('/'))) continue;
-	//  🔴 Les commentaires sont NEUTRALISÉS avant l'analyse, et non détectés
-	//  ligne par ligne.
-	//
-	//  La forme d'avant regardait si la ligne COMMENCE par `//`, `*` ou `<!--`.
-	//  Elle ne voyait donc qu'un commentaire dont chaque ligne s'ouvre ainsi —
-	//  or un commentaire Svelte de plusieurs lignes ne réouvre rien, et sa
-	//  deuxième ligne passait pour du code. C'est exactement ce qui a fait
-	//  refuser un lot le 20/08/2026, sur une phrase qui nommait
-	//  « Sauvegarde quotidienne » pour EXPLIQUER la règle.
-	//
-	//  Un contrôle qui interdit d'en parler oblige à taire la raison — et c'est
-	//  la raison qui se perd en premier. La parade vit dans
-	//  `lib-commentaires.mjs`, partagée par les cinq contrôles qui en ont besoin
-	//  (elle en avait quatre copies, écrites le même jour).
-	const lignes = neutraliserCommentaires(readFileSync(chemin, 'utf8')).split('\n');
-	lignes.forEach((ligne, i) => {
-		for (const libelle of LIBELLES) {
-			if (ligne.includes(libelle)) {
-				fautes.push(`${rel.split(sep).join('/')}:${i + 1}  « ${libelle} »`);
-			}
-		}
-	});
-}
+const fautes = relever(
+	tous.map((chemin) => [relative(RACINE, chemin), readFileSync(chemin, 'utf8')]),
+	LIBELLES,
+);
 
 if (fautes.length) {
 	console.error('✗ Libellé de tâche écrit en dur hors de lib/taches.ts :\n');

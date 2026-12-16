@@ -137,43 +137,57 @@ const SELECTEURS_NATIFS = {
 		'« Changer la photo » posé SUR la bannière : la photo se remplace là où on la voit',
 };
 const SELECTEUR_NATIF = /type\s*=\s*["']file["']/;
-const servis = new Set();
+/**
+ * Le relevé sur des sources `[chemin, texte]`, chemins depuis `front/` : les
+ * règles réécrites, et les exceptions de sélecteur natif qui ne servent plus.
+ * PURE — l'épreuve le rejoue (#3452).
+ */
+function relever(sources, natifs) {
+	const fautifs = [];
+	const servis = new Set();
+	for (const [rel, contenu] of sources) {
+		if (EXEMPTS.has(rel)) continue;
+		//  Longueurs conservées : la ligne i du texte neutralisé est la ligne i du fichier.
+		const neutre = neutraliserCommentaires(contenu).split('\n');
 
-const cibles = collecter(join(RACINE, 'src'));
-const fautifs = [];
+		for (const { ligne, condition } of galerieConditionneeALIdentite(contenu)) {
+			fautifs.push(
+				`  ${rel}:${ligne} — galerie de lecture conditionnée à l'identité : ` +
+					`déplier montre les photos à tout le monde, l'identité ne gouverne que les actions\n      ${condition}`,
+			);
+		}
 
-for (const p of cibles) {
-	const rel = relative(RACINE, p).replace(/\\/g, '/');
-	if (EXEMPTS.has(rel)) continue;
-	const contenu = readFileSync(p, 'utf-8');
-	//  Longueurs conservées : la ligne i du texte neutralisé est la ligne i du fichier.
-	const neutre = neutraliserCommentaires(contenu).split('\n');
-
-	for (const { ligne, condition } of galerieConditionneeALIdentite(contenu)) {
-		fautifs.push(
-			`  ${rel}:${ligne} — galerie de lecture conditionnée à l'identité : ` +
-				`déplier montre les photos à tout le monde, l'identité ne gouverne que les actions\n      ${condition}`,
-		);
+		contenu.split('\n').forEach((ligne, i) => {
+			if (estCommentaire(ligne)) return;
+			if (rel.endsWith('.svelte') && SELECTEUR_NATIF.test(neutre[i] ?? '')) {
+				if (natifs[rel]) servis.add(rel);
+				else
+					fautifs.push(
+						`  ${rel}:${i + 1} — sélecteur de fichiers natif : employer FichiersUpload (\`differe\` si l'objet n'existe pas encore)\n      ${ligne.trim()}`,
+					);
+			}
+			for (const { regex, message } of MOTIFS) {
+				if (regex.test(ligne))
+					fautifs.push(`  ${rel}:${i + 1} — ${message}\n      ${ligne.trim()}`);
+			}
+		});
 	}
-
-	contenu.split('\n').forEach((ligne, i) => {
-		if (estCommentaire(ligne)) return;
-		if (rel.endsWith('.svelte') && SELECTEUR_NATIF.test(neutre[i] ?? '')) {
-			if (SELECTEURS_NATIFS[rel]) servis.add(rel);
-			else
-				fautifs.push(
-					`  ${rel}:${i + 1} — sélecteur de fichiers natif : employer FichiersUpload (\`differe\` si l'objet n'existe pas encore)\n      ${ligne.trim()}`,
-				);
-		}
-		for (const { regex, message } of MOTIFS) {
-			if (regex.test(ligne)) fautifs.push(`  ${rel}:${i + 1} — ${message}\n      ${ligne.trim()}`);
-		}
-	});
+	for (const f of Object.keys(natifs))
+		if (!servis.has(f))
+			fautifs.push(`  ${f} — exception de sélecteur natif qui ne sert plus : la retirer`);
+	return fautifs;
 }
 
-for (const f of Object.keys(SELECTEURS_NATIFS))
-	if (!servis.has(f))
-		fautifs.push(`  ${f} — exception de sélecteur natif qui ne sert plus : la retirer`);
+if (process.argv.includes('--selftest')) {
+	const { autotestFichiers } = await import('./check-fichiers.selftest.mjs');
+	autotestFichiers({ relever });
+}
+
+const cibles = collecter(join(RACINE, 'src'));
+const fautifs = relever(
+	cibles.map((p) => [relative(RACINE, p).replace(/\\/g, '/'), readFileSync(p, 'utf-8')]),
+	SELECTEURS_NATIFS,
+);
 
 if (fautifs.length > 0) {
 	console.error(

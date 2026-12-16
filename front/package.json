@@ -1,6 +1,6 @@
 {
 	"name": "hostachy-front",
-	"version": "3.154.1",
+	"version": "3.154.2",
 	"private": true,
 	"imports": {
 		"#lib": "./src/lib/index.js",
@@ -28,9 +28,9 @@
 		"lint:optimize-deps": "node scripts/check-optimize-deps.mjs --selftest && node scripts/check-optimize-deps.mjs",
 		"lint:dates": "node scripts/check-dates.mjs --selftest && node scripts/check-dates.mjs && node scripts/check-jour-paris.mjs --selftest && node scripts/check-jour-paris.mjs && node scripts/check-formats.mjs --selftest && node scripts/check-formats.mjs && node scripts/check-nombres-bruts.mjs --selftest && node scripts/check-nombres-bruts.mjs",
 		"lint:sw": "node scripts/check-sw-url.mjs --selftest && node scripts/check-sw-url.mjs",
-		"lint:fichiers": "node scripts/check-fichiers.mjs",
-		"lint:notifications": "node scripts/check-notifications.mjs",
-		"lint:taches": "node scripts/check-libelles-taches.mjs",
+		"lint:fichiers": "node scripts/check-fichiers.mjs --selftest && node scripts/check-fichiers.mjs",
+		"lint:notifications": "node scripts/check-notifications.mjs --selftest && node scripts/check-notifications.mjs",
+		"lint:taches": "node scripts/check-libelles-taches.mjs --selftest && node scripts/check-libelles-taches.mjs",
 		"lint:routes": "node scripts/check-routes-atteignables.mjs",
 		"lint:perimetres": "node scripts/check-perimetres.mjs --selftest && node scripts/check-perimetres.mjs",
 		"lint:statuts": "node scripts/check-statuts.mjs --selftest && node scripts/check-statuts.mjs",
