@@ -385,7 +385,7 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Écarté** : l'intitulé « Qui le voit » (un lot).
 - **Tenu par** : `SECTIONS_ORDRE`, `npm run lint:ordre-sections`.
 
-### n° 49 · en vigueur — Un libellé nomme l'objet, et le mot vient de sa déclaration
+### n° 49 · remplacé par n° 91 — Un libellé nomme l'objet, et le mot vient de sa déclaration
 21/09/2026 · #1107 · non dit · §15
 - **Décidé** : « Affaire » et « Actualité » à l'écran (`libelle`, `libelleNouveau`, `libelleModifier`), jamais le nom du modèle.
 - **Pourquoi** : le mot de code fuyait jusqu'aux boutons — vingt libellés dans seize fichiers.
@@ -679,3 +679,10 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : un résident a répondu dans la Suite d'une affaire du conseil ; l'auteur a cherché deux fois sur la carte comment lui répondre, sans trouver le bouton, qui ne vit que sur la page de l'affaire.
 - **Écarté** : 1, une icône à côté du drapeau (muette, aussi peu visible qu'avant) ; 3, un bouton unique en bas de la Suite (loin du message auquel on répond) ; 4, la réponse écrite sur place dans la carte (un second endroit où écrire une réponse, à tenir à parité avec la page).
 - **Tenu par** : `front/e2e/repondre-depuis-la-suite.spec.ts`, `front/e2e/repondre-sous-le-fil.spec.ts`.
+
+### n° 91 · en vigueur — L'écran dit « Dossier », plus « Affaire »
+16/12/2026 · #3643 · l'utilisateur · §15
+- **Décidé** : l'objet suivi s'appelle « dossier » partout où on le lit — écran, courriels, cloches, PDF, manuel, README, messages de l'API, prompts de l'assistant, textes livrés en base (migration 0363) —, accords et pronoms au masculin (« Nouveau dossier », « dossier clos », « Lié au dossier »). Le mot vient toujours de la déclaration (`#lib/entites/ticket.ts`, n° 49), qui garde « affaire » dans `libelleAbandonne`. Les états communs à l'actualité et au dossier se disent en tampons invariables : « Épinglé », « Urgent », « Archivé » ; l'abrégé de gouttière devient « DOSS. » ; le dossier se lit « qui le lit », l'actualité « qui la lit ». « Dossier IMAP » devient « Répertoire IMAP ». Restent : les identifiants (`affaire`, `/suivi-affaires`, `TK-…`), l'adresse `affaire@`, la clé `affaire` du glossaire, et le mot dans l'historique déjà écrit ; les sujets « Affaire #TK-… » déjà partis restent reconnus à la relève.
+- **Pourquoi** : « affaire » porte des sens parasites (commerciale, judiciaire, « une bonne affaire ») ; « dossier » est le mot du syndic et de la copropriété.
+- **Écarté** : garder « affaire ».
+- **Tenu par** : `npm run lint:vocabulaire-ecran` (le mot abandonné compris), `api/tests/test_vocabulaire_dossier.py` (code de l'API, catalogue des messages, manuel, README), `test_courriel_reponse_ticket.py` (les trois mots du sujet relevés).

@@ -137,6 +137,38 @@ def test_le_catalogue_des_messages_dit_dossier():
     )
 
 
+#: Les documents qu'un résident lit, et le texte qui y garde le mot exprès → raison.
+DOCUMENTS = ("README.md", "docs/manuel-utilisateur.html")
+LOCUTIONS: dict[str, str] = {
+    "restent l'affaire de": "« c'est l'affaire de » : la locution, pas l'objet (README)",
+}
+
+
+def texte_lu(source: str) -> str:
+    """Le texte qu'on lit : sans feuille de style, script, balise, code ni attribut."""
+    source = re.sub(r"<(style|script)\b.*?</\1>", " ", source, flags=re.S)
+    source = re.sub(r"<[^>]+>", " ", source)
+    return re.sub(r"`[^`\n]*`", " ", source)
+
+
+def test_le_manuel_et_le_readme_disent_dossier():
+    servies = set()
+    fautives = []
+    for rel in DOCUMENTS:
+        for ligne in texte_lu((RACINE_API.parent / rel).read_text(encoding="utf-8")).splitlines():
+            if not MOT.search(ligne):
+                continue
+            cles = [c for c in LOCUTIONS if c in ligne]
+            servies.update(cles)
+            if not cles:
+                fautives.append(f"{rel} : {ligne.strip()[:120]}")
+    assert not fautives, "Le manuel et le README disent « dossier » (#3643) :\n  " + "\n  ".join(
+        fautives
+    )
+    mortes = sorted(set(LOCUTIONS) - servies)
+    assert not mortes, f"Locutions déclarées qui ne servent plus : {mortes}"
+
+
 def test_le_garde_fou_distingue_le_mot_d_un_identifiant():
     """Le contrôle lui-même : il voit le mot dans une phrase, pas dans un identifiant."""
     vus = ["Nouvelle affaire", "Affaire #TK-1", "des affaires closes", "l'affaire"]
@@ -146,3 +178,5 @@ def test_le_garde_fou_distingue_le_mot_d_un_identifiant():
     assert IDENTIFIANT.match("affaires_liees") and not IDENTIFIANT.match("Affaire")
     assert phrases_du_catalogue({"messages": {"x": {"fr": "Une affaire", "en": "A case"}}})
     assert phrases_du_catalogue({"textes": {"Affaire": "Case"}})
+    assert MOT.search(texte_lu("<p>Ouvrir une <strong>affaire</strong></p>"))
+    assert not MOT.search(texte_lu('<a href="#affaire" data-geste="x">Dossier</a> `affaires`'))
