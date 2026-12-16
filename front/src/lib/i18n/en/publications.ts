@@ -252,7 +252,7 @@ export const PUBLICATIONS: Record<string, string> = {
 		'The same account as for sending, with the same host.',
 	'Mot de passe de la boîte': 'Mailbox password',
 	'Requis pour relever les réponses.': 'Required to collect the replies.',
-	Dossier: 'Folder',
+	'Répertoire IMAP': 'IMAP folder',
 	'Ne rien relever avant le': 'Collect nothing before',
 	"Évite de rejouer d'anciens messages à la première relève.":
 		'Avoids replaying old messages on the first collection.',

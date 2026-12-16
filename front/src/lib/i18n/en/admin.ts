@@ -206,8 +206,8 @@ export const ADMIN: Record<string, string> = {
 	'Ses {membres}, eux, vivent dans {annuaire}': 'Its {membres}, for their part, live in {annuaire}',
 	'Le fichier cite : {lettres}.': 'The file cites: {lettres}.',
 	'le libellé, le code, la description': 'the label, the code, the description',
-	'Le numéro de dossier de la copropriété chez son syndic. Il préfixe les sujets des courriels qui lui sont envoyés.':
-		"The co-owned building's file number at its managing agent. It prefixes the subjects of emails sent to it.",
+	'Le numéro de la copropriété chez son syndic. Il préfixe les sujets des courriels qui lui sont envoyés.':
+		"The co-owned building's number at its managing agent. It prefixes the subjects of emails sent to it.",
 	'Le périmètre « {libelle} »': 'The scope “{libelle}”',
 	'Le périmètre « {libelle} » et ses {n} sous-périmètre(s), qui seront supprimés avec lui.':
 		'The scope “{libelle}” and its {n} sub-scope(s), which will be deleted with it.',

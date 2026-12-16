@@ -205,7 +205,7 @@
 				aide={$t('Requis pour relever les réponses.')}
 			/>
 			<label class="field champ-court">
-				{$t('Dossier')}
+				{$t('Répertoire IMAP')}
 				<input type="text" bind:value={imapConfig.dossier} placeholder={$t('INBOX')} />
 			</label>
 			<label class="field champ-court">

@@ -156,7 +156,7 @@ export const AFFAIRES: Record<string, string> = {
 	'Motif refus': 'Reason for refusal',
 	Kanban: 'Kanban',
 	'Voir le Kanban complet →': 'See the full Kanban →',
-	'Aucun dossier actif.': 'No active file.',
+	'Aucun dossier actif.': 'No active case.',
 	'Déplier cette étape': 'Expand this stage',
 	'Replier cette étape': 'Collapse this stage',
 	'Colonne précédente': 'Previous column',

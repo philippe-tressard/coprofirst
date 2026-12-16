@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.29.0",
+  "version": "1.30.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -591,7 +591,7 @@
         "Motif refus": "Reason for refusal",
         "Kanban": "Kanban",
         "Voir le Kanban complet →": "See the full Kanban →",
-        "Aucun dossier actif.": "No active file.",
+        "Aucun dossier actif.": "No active case.",
         "Déplier cette étape": "Expand this stage",
         "Replier cette étape": "Collapse this stage",
         "Colonne précédente": "Previous column",
@@ -1194,7 +1194,7 @@
         "Le même compte que l'envoi, chez le même hébergeur.": "The same account as for sending, with the same host.",
         "Mot de passe de la boîte": "Mailbox password",
         "Requis pour relever les réponses.": "Required to collect the replies.",
-        "Dossier": "Folder",
+        "Répertoire IMAP": "IMAP folder",
         "Ne rien relever avant le": "Collect nothing before",
         "Évite de rejouer d'anciens messages à la première relève.": "Avoids replaying old messages on the first collection.",
         "Messages affichés dans Espace CS › Courriels affaires": "Messages shown in Co-owners' council area › Case emails",
@@ -3143,7 +3143,7 @@
         "Ses {membres}, eux, vivent dans {annuaire}": "Its {membres}, for their part, live in {annuaire}",
         "Le fichier cite : {lettres}.": "The file cites: {lettres}.",
         "le libellé, le code, la description": "the label, the code, the description",
-        "Le numéro de dossier de la copropriété chez son syndic. Il préfixe les sujets des courriels qui lui sont envoyés.": "The co-owned building's file number at its managing agent. It prefixes the subjects of emails sent to it.",
+        "Le numéro de la copropriété chez son syndic. Il préfixe les sujets des courriels qui lui sont envoyés.": "The co-owned building's number at its managing agent. It prefixes the subjects of emails sent to it.",
         "Le périmètre « {libelle} »": "The scope “{libelle}”",
         "Le périmètre « {libelle} » et ses {n} sous-périmètre(s), qui seront supprimés avec lui.": "The scope “{libelle}” and its {n} sub-scope(s), which will be deleted with it.",
         "Le rattachement se fait automatiquement sur l’{adresse} du bail. Il échoue quand le locataire s’inscrit avec une autre adresse, ou quand le bail est créé après son inscription": "Linking is done automatically on the {adresse} of the lease. It fails when the tenant signs up with another address, or when the lease is created after they sign up",

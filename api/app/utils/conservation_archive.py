@@ -191,7 +191,7 @@ def sommaire_html(groupe: Echeance, lignes: list[list[str]], pieces: list[Piece]
         f"<h1>{titre}</h1>"
         f"<p>Affaires closes pendant l'exercice {escape(groupe.exercice_cloture)}, "
         f"conservées {groupe.type.exercices} exercices ({escape(groupe.type.fondement)}). "
-        "Leurs pièces jointes sont dans les dossiers de cette archive ; les auteurs "
+        "Leurs pièces jointes sont dans les répertoires de cette archive ; les auteurs "
         "n'y sont pas nommés.</p>"
         f"<table><tr>{entete}</tr>{corps}</table>"
         f"<h2>Fichiers</h2><table><tr><th>Fichier</th><th>Octets</th><th>SHA-256</th></tr>"

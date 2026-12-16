@@ -459,8 +459,8 @@
       "en": "At least two linked cases, all existing"
     },
     "dossier_dossier_introuvable_sur_ce_compte": {
-      "fr": "Dossier « {dossier} » introuvable sur ce compte.",
-      "en": "Folder “{dossier}” not found on this account."
+      "fr": "Répertoire « {dossier} » introuvable sur ce compte.",
+      "en": "IMAP folder “{dossier}” not found on this account."
     },
     "echec_de_l_envoi_depuis_adresses_deja_e": {
       "fr": "Échec de l'envoi depuis {adresses}{deja} : {e}",
