@@ -23,6 +23,7 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
+import { balisageSeul } from './lib-analyse-styles.mjs';
 
 const RACINE = 'src';
 const FEUILLE = 'src/styles/champs.css';
@@ -51,7 +52,7 @@ export function enfants(source) {
 
 /** La RACINE que rend un composant — sa première balise après le script. */
 export function racine(source) {
-	const gabarit = source.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<!--[\s\S]*?-->/g, '');
+	const gabarit = balisageSeul(source);
 	const t = gabarit.match(/<([a-z][\w-]*)([^>]*)>/);
 	if (!t) return null;
 	const cls = (t[2].match(/class="([^"]*)"/) ?? [])[1] ?? '';

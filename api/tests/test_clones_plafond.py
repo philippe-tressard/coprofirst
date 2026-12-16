@@ -14,11 +14,12 @@ est faite par le job `lint-backend` (`python scripts/ci/clones_python.py`), pas 
 tests unitaires n'ont pas à exiger.
 """
 
+import os
 import pathlib
-import shutil
 import sys
 
 import pytest
+import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts" / "ci"))
 import clones_python as clones  # noqa: E402
@@ -72,7 +73,7 @@ def test_chaque_dossier_a_son_plafond_son_langage_et_existe():
 
 
 @pytest.mark.skipif(
-    shutil.which("npx") is None, reason="Node absent : le cas zéro n'est pas mesurable"
+    clones.commande_jscpd() is None, reason="Node absent : le cas zéro n'est pas mesurable"
 )
 def test_cas_zero_jscpd_voit_un_clone_plante(tmp_path):
     """Deux fichiers qui recopient la même fonction : l'outil DOIT en compter un."""
@@ -90,7 +91,7 @@ def test_cas_zero_jscpd_voit_un_clone_plante(tmp_path):
 
 
 @pytest.mark.skipif(
-    shutil.which("npx") is None, reason="Node absent : le cas zéro n'est pas mesurable"
+    clones.commande_jscpd() is None, reason="Node absent : le cas zéro n'est pas mesurable"
 )
 def test_cas_zero_jscpd_voit_un_clone_javascript(tmp_path):
     """Le front se lit en JavaScript (#3450) : le même cas zéro, dans son langage."""
@@ -100,3 +101,52 @@ def test_cas_zero_jscpd_voit_un_clone_javascript(tmp_path):
             f"export function f(v0, c0) {{\n{corps}\n\treturn 1;\n}}\n", "utf-8"
         )
     assert clones.mesurer(".", tmp_path, "javascript") == 1
+
+
+# ── Un jscpd installé une fois, pas un téléchargement par mesure (#3581) ─────────────
+
+DEPOT = pathlib.Path(__file__).resolve().parents[2]
+
+
+def _faux_jscpd(dossier: pathlib.Path, version: str) -> pathlib.Path:
+    binaire = dossier / "jscpd"
+    binaire.write_text(f"#!/bin/sh\necho 'jscpd {version}'\n", "utf-8")
+    binaire.chmod(0o755)
+    return binaire
+
+
+def test_un_jscpd_local_a_la_version_epinglee_se_lance_sans_npx(tmp_path, monkeypatch):
+    """Le job installe jscpd une fois (`jscpd-epingle`) : la mesure ne passe plus par le
+    registre npm, dont un hoquet arrêtait la PR `dev → main` (#3581)."""
+    epingle = clones.jscpd_epingle()
+    binaire = _faux_jscpd(tmp_path, epingle.split("@", 1)[1])
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ.get('PATH', '')}")
+    assert clones.commande_jscpd(epingle) == [str(binaire)]
+
+
+def test_un_jscpd_local_d_une_autre_version_est_ecarte(tmp_path, monkeypatch):
+    """Le compte dépend de la version : un autre jscpd sur le PATH ne mesure rien."""
+    epingle = clones.jscpd_epingle()
+    binaire = _faux_jscpd(tmp_path, "0.0.1")
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ.get('PATH', '')}")
+    commande = clones.commande_jscpd(epingle)
+    assert commande is None or (str(binaire) not in commande and commande[-1] == epingle)
+
+
+def _pas(job: dict) -> list[str]:
+    return [p.get("uses", "") + " " + str(p.get("run", "")) for p in job.get("steps", [])]
+
+
+def test_chaque_job_qui_mesure_les_clones_installe_jscpd_avant():
+    """Un job qui lance la mesure (`clones_python.py`) ou la suite pytest, qui porte les
+    cas zéro, installe d'abord jscpd par `./.github/actions/jscpd-epingle` (#3581)."""
+    sans = []
+    for fichier in sorted((DEPOT / ".github" / "workflows").glob("*.yml")):
+        for nom, job in (yaml.safe_load(fichier.read_text("utf-8")).get("jobs") or {}).items():
+            pas = _pas(job)
+            mesure = [i for i, p in enumerate(pas) if "clones_python.py" in p
+                      or ("mesure-postgresql.sh" in p and "--selftest" not in p)]  # fmt: skip
+            pose = [i for i, p in enumerate(pas) if "./.github/actions/jscpd-epingle" in p]
+            if mesure and not (pose and pose[0] < mesure[0]):
+                sans.append(f"{fichier.name}:{nom}")
+    assert not sans, sans
