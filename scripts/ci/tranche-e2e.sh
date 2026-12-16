@@ -10,6 +10,14 @@
 #   - elle ne joue pas sur une PR vers `dev`.
 # La nuit ne rejoue que cette suite : les autres tranches ont jugé cet arbre au push.
 #
+# L'AMORCE DE NUIT (#3454, 15/12/2026) : le cache de Playwright (paquets apt, navigateurs)
+# n'est relu par une PR que sous sa propre ref ou sous `main`, et le push de `main` saute
+# la suite — seule la nuit peut l'écrire sous `main`, pour les navigateurs qu'elle
+# installe. Sans tranche WebKit la nuit, la clé `webkit` n'existait nulle part : deux PR
+# ont expiré sur un miroir apt lent, cache manqué. La tranche ordinaire d'un navigateur
+# d'AMORCES_DE_NUIT s'INSTALLE donc la nuit (son cache s'enregistre), sans jouer ses tests.
+# Deux sorties : `joue` (la tranche s'installe), `teste` (ses tests jouent).
+#
 # DANS LE DOUTE, ON JOUE : un événement inconnu fait jouer toutes les tranches. Seuls
 # deux cas, nommés, sautent les tests.
 #
@@ -17,9 +25,15 @@
 # et le juge de l'arbre déjà jugé exige que l'étape des tests ait conclu `success` dans
 # CHAQUE tranche : une tranche sautée ne prouve rien (`arbre_deja_vert.py`).
 #
-#   tranche-e2e.sh decider     # E2E_AVANCE_JOURS, GITHUB_EVENT_NAME, GITHUB_BASE_REF
+#   tranche-e2e.sh decider     # E2E_AVANCE_JOURS, GITHUB_EVENT_NAME, GITHUB_BASE_REF,
+#                              # E2E_NAVIGATEURS
+#   tranche-e2e.sh amorces     # AMORCES_DE_NUIT, que le garde-fou confronte à la matrice
 #   tranche-e2e.sh --selftest
 set -euo pipefail
+
+# Les navigateurs qu'aucune tranche avancée n'installe la nuit. 🔒 `test_ci_suite_deux_ans.py` :
+# chaque navigateur de la matrice s'installe la nuit, et une amorce sert.
+AMORCES_DE_NUIT="webkit"
 
 # PURE — « oui » ou « non ». $1 : jours d'avance de l'horloge (vide : l'horloge réelle),
 # $2 : l'événement, $3 : la branche visée par une PR.
@@ -33,6 +47,18 @@ tranche_joue() {
     if [ "$evenement" = schedule ]; then echo non; return 0; fi
   fi
   echo oui
+}
+
+# PURE — la tranche s'installe-t-elle (et enregistre-t-elle son cache) ? Partout où ses
+# tests jouent, et la nuit pour l'amorce de son navigateur. $4 : le navigateur.
+tranche_installe() {
+  local evenement="${2:-}" navigateur="${4:-}"
+  if [ "$(tranche_joue "$1" "$2" "$3")" = oui ]; then echo oui; return 0; fi
+  if [ "$evenement" = schedule ] && [ -z "${1:-}" ] && [ -n "$navigateur" ] \
+    && [[ " $AMORCES_DE_NUIT " == *" $navigateur "* ]]; then
+    echo oui; return 0
+  fi
+  echo non
 }
 
 if [ "${1:-}" = "--selftest" ]; then
@@ -50,17 +76,29 @@ if [ "${1:-}" = "--selftest" ]; then
   t "ordinaire, la nuit : sautée"           "$(tranche_joue '' schedule '')"        non
   t "événement inconnu : tout joue"         "$(tranche_joue 730 autre '')"          oui
   t "rien de connu (le poste) : joue"       "$(tranche_joue '' '' '')"              oui
+  i() { autotest_egal "$1" "$3" "$2" || st=1; }
+  i "amorce WebKit, la nuit : s'installe"   "$(tranche_installe '' schedule '' webkit)"   oui
+  i "Chromium ordinaire, la nuit : non"     "$(tranche_installe '' schedule '' chromium)" non
+  i "sans navigateur, la nuit : non"        "$(tranche_installe '' schedule '' '')"       non
+  i "sous-chaîne d'une amorce : non"        "$(tranche_installe '' schedule '' kit)"      non
+  i "deux ans, la nuit : s'installe"        "$(tranche_installe 730 schedule '' chromium)" oui
+  i "deux ans, PR vers dev : non"           "$(tranche_installe 730 pull_request dev chromium)" non
+  i "amorce, PR vers dev : s'installe"      "$(tranche_installe '' pull_request dev webkit)" oui
   [ "$st" = 0 ] && echo "== TOUS OK ==" || echo "== DES CAS ÉCHOUENT =="
   exit "$st"
 fi
 
 if [ "${1:-}" = "decider" ]; then
-  joue=$(tranche_joue "${E2E_AVANCE_JOURS:-}" "${GITHUB_EVENT_NAME:-}" "${GITHUB_BASE_REF:-}")
-  echo "Tranche : joue=$joue (avance=${E2E_AVANCE_JOURS:-aucune}, événement=${GITHUB_EVENT_NAME:-poste}, base=${GITHUB_BASE_REF:-—})"
+  set -- "${E2E_AVANCE_JOURS:-}" "${GITHUB_EVENT_NAME:-}" "${GITHUB_BASE_REF:-}" "${E2E_NAVIGATEURS:-}"
+  joue=$(tranche_installe "$@")
+  teste=$(tranche_joue "$1" "$2" "$3")
+  echo "Tranche : joue=$joue teste=$teste (avance=${1:-aucune}, événement=${2:-poste}, base=${3:-—}, navigateur=${4:-tous})"
   #  Hors d'Actions (le rejeu du poste), aucune sortie à écrire : la suite entière joue.
-  if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "joue=$joue" >> "${GITHUB_OUTPUT:-/dev/null}"; fi
+  if [ -n "${GITHUB_OUTPUT:-}" ]; then printf 'joue=%s\nteste=%s\n' "$joue" "$teste" >> "${GITHUB_OUTPUT:-/dev/null}"; fi
   exit 0
 fi
 
-echo "usage : $0 decider | --selftest" >&2
+if [ "${1:-}" = "amorces" ]; then echo "$AMORCES_DE_NUIT"; exit 0; fi
+
+echo "usage : $0 decider | amorces | --selftest" >&2
 exit 2
