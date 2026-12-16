@@ -1,0 +1,160 @@
+# SPDX-FileCopyrightText: 2026 Philippe Tressard
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""La CI ne tire aucune image anonymement de Docker Hub (#3649).
+
+POURQUOI (16/12/2026) — Docker Hub a refusé les téléchargements anonymes des runners
+de GitHub (`toomanyrequests: too many failed login attempts`) : `postgres:17.12`,
+service des deux suites pytest, et `moby/buildkit`, que `docker/setup-buildx-action`
+tire, ont mis huit checks au rouge sur la PR `dev → main` #3648 et arrêté toute MEP.
+Aucun workflow ne s'authentifie auprès de Docker Hub ; un `docker login` demanderait
+un secret, décision de l'exploitant. La CI passe donc par un miroir public,
+`aides_compose.MIROIR_DOCKER_HUB`, aux mêmes empreintes.
+
+CE QUE CE TEST TIENT, sur chaque workflow :
+
+- une image de service ou de conteneur nomme un registre, et ce n'est pas Docker Hub ;
+- buildx ne s'installe que par l'action locale `buildx-miroir`, qui tire buildkit du
+  miroir ET y redirige les `FROM` des Dockerfile ;
+- un `docker build` classique (le démon) est précédé, dans son job, de
+  `scripts/ci/tirer-par-miroir.sh`, qui pose ses images de base depuis le miroir ;
+- un `docker pull` écrit en clair ne vise pas Docker Hub.
+
+La décision est une fonction pure (`ecarts`), éprouvée sur un workflow fautif avant
+d'être jouée sur le dépôt.
+"""
+
+from __future__ import annotations
+
+import re
+
+from tests.aides_compose import MIROIR_DOCKER_HUB, RACINE, lire_yaml, registre, sans_miroir
+
+WORKFLOWS = RACINE / ".github" / "workflows"
+ACTION_BUILDX = RACINE / ".github" / "actions" / "buildx-miroir" / "action.yml"
+APPEL_BUILDX = "./.github/actions/buildx-miroir"
+TIRAGE = "scripts/ci/tirer-par-miroir.sh"
+
+_DOCKER_BUILD = re.compile(r"(?<![\w-])docker\s+build\b")
+_DOCKER_PULL = re.compile(r"(?<![\w-])docker\s+pull\s+(?:--?[\w-]+(?:=\S+)?\s+)*([^\s$`'\"]+)")
+
+
+def _images_du_job(job: dict) -> list[str]:
+    images = []
+    for service in (job.get("services") or {}).values():
+        if isinstance(service, dict) and service.get("image"):
+            images.append(service["image"])
+    conteneur = job.get("container")
+    if isinstance(conteneur, str):
+        images.append(conteneur)
+    elif isinstance(conteneur, dict) and conteneur.get("image"):
+        images.append(conteneur["image"])
+    return images
+
+
+def ecarts(nom: str, flux: dict) -> list[str]:
+    """Les tirages anonymes de Docker Hub d'un workflow lu par `lire_yaml`. PURE."""
+    trouves = []
+    for nom_job, job in (flux.get("jobs") or {}).items():
+        lieu = f"{nom}:{nom_job}"
+        for image in _images_du_job(job):
+            if "${{" not in image and registre(image) is None:
+                trouves.append(f"{lieu} — image `{image}` tirée de Docker Hub")
+        tirage_pose = False
+        for pas in job.get("steps") or []:
+            uses = pas.get("uses", "")
+            if uses.startswith("docker/setup-buildx-action@"):
+                trouves.append(f"{lieu} — buildx installé sans `{APPEL_BUILDX}`")
+            run = pas.get("run", "")
+            if TIRAGE in run:
+                tirage_pose = True
+            if _DOCKER_BUILD.search(run) and not tirage_pose:
+                trouves.append(f"{lieu} — `docker build` sans `{TIRAGE}` avant lui")
+            for image in _DOCKER_PULL.findall(run):
+                if registre(image) is None:
+                    trouves.append(f"{lieu} — `docker pull {image}` vise Docker Hub")
+    return trouves
+
+
+def test_la_decision_refuse_chaque_tirage_anonyme():
+    fautif = {
+        "jobs": {
+            "pytest": {
+                "services": {"postgres": {"image": "postgres:17.12"}},
+                "container": "node:26-alpine",
+                "steps": [
+                    {"uses": "docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069"},
+                    {"run": "docker build -f front/Dockerfile front"},
+                    {"run": "docker pull --quiet moby/buildkit:buildx-stable-1"},
+                ],
+            },
+            "outil": {"container": {"image": "alpine:3.24"}},
+        }
+    }
+    assert ecarts("a.yml", fautif) == [
+        "a.yml:pytest — image `postgres:17.12` tirée de Docker Hub",
+        "a.yml:pytest — image `node:26-alpine` tirée de Docker Hub",
+        f"a.yml:pytest — buildx installé sans `{APPEL_BUILDX}`",
+        f"a.yml:pytest — `docker build` sans `{TIRAGE}` avant lui",
+        "a.yml:pytest — `docker pull moby/buildkit:buildx-stable-1` vise Docker Hub",
+        "a.yml:outil — image `alpine:3.24` tirée de Docker Hub",
+    ]
+
+
+def test_la_decision_permet_le_miroir_et_les_autres_registres():
+    sain = {
+        "jobs": {
+            "pytest": {
+                "services": {"postgres": {"image": f"{MIROIR_DOCKER_HUB}/library/postgres:17.12"}},
+                "container": {"image": "ghcr.io/x/y:1"},
+                "steps": [
+                    {"uses": APPEL_BUILDX},
+                    {"run": f"bash {TIRAGE} front/Dockerfile"},
+                    {"run": "docker build -f front/Dockerfile front"},
+                    {"run": 'docker pull "$IMAGE:sha-$COMMIT"'},
+                    {"run": "docker buildx imagetools inspect ghcr.io/x/y:1"},
+                ],
+            }
+        }
+    }
+    assert ecarts("a.yml", sain) == []
+
+
+def test_un_nom_de_docker_hub_ecrit_en_toutes_lettres_reste_docker_hub():
+    assert registre("docker.io/library/postgres:17.12") is None
+    assert registre("registry-1.docker.io/moby/buildkit") is None
+    assert registre("localhost:5000/x") == "localhost:5000"
+    assert sans_miroir(f"{MIROIR_DOCKER_HUB}/library/postgres:17.12") == "postgres:17.12"
+    assert sans_miroir(f"{MIROIR_DOCKER_HUB}/moby/buildkit:1") == "moby/buildkit:1"
+
+
+def test_aucun_workflow_ne_tire_de_docker_hub():
+    flux = sorted(WORKFLOWS.glob("*.yml"))
+    assert len(flux) >= 8, "relevé des workflows vide : contrôle impossible"
+    trouves = [e for f in flux for e in ecarts(f.name, lire_yaml(f))]
+    assert not trouves, (
+        "tirage anonyme de Docker Hub en CI — refusé aux runners de GitHub (#3649) :\n  "
+        + "\n  ".join(trouves)
+        + f"\n  → passer par {MIROIR_DOCKER_HUB} (même étiquette, même empreinte)"
+    )
+
+
+def test_l_action_buildx_tire_buildkit_et_les_from_du_miroir():
+    action = lire_yaml(ACTION_BUILDX)
+    pas = [
+        p
+        for p in action["runs"]["steps"]
+        if p.get("uses", "").startswith("docker/setup-buildx-action@")
+    ]
+    assert len(pas) == 1, "l'action `buildx-miroir` n'installe plus buildx"
+    entrees = pas[0].get("with") or {}
+    assert f"image={MIROIR_DOCKER_HUB}/moby/buildkit:" in entrees.get("driver-opts", ""), (
+        "buildkit n'est plus tiré du miroir"
+    )
+    config = entrees.get("buildkitd-config-inline", "")
+    assert '[registry."docker.io"]' in config and f'"{MIROIR_DOCKER_HUB}"' in config, (
+        "les `FROM` des Dockerfile ne passent plus par le miroir"
+    )
+
+
+def test_le_tirage_par_miroir_nomme_le_meme_miroir():
+    assert f'MIROIR="{MIROIR_DOCKER_HUB}"' in (RACINE / TIRAGE).read_text(encoding="utf-8")

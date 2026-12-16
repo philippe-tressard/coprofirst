@@ -349,7 +349,9 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: postgres:17.12 # celle de la production (test_images_compose_suivies.py)
+        # celle de la production (test_images_compose_suivies.py), par le miroir de
+        # Docker Hub, qui refuse les runners anonymes (#3649, test_ci_sans_docker_hub.py)
+        image: mirror.gcr.io/library/postgres:17.12
         env:
           POSTGRES_USER: essai
           POSTGRES_PASSWORD: essai
@@ -671,6 +673,8 @@ jobs:
           python scripts/ci/sauts_arbre.py --selftest
           bash scripts/ci/tranche-e2e.sh --selftest
           bash scripts/ci/apt-ci.sh --selftest
+          # Les images de base tirées par le miroir de Docker Hub (#3649).
+          bash scripts/ci/tirer-par-miroir.sh --selftest
           # L'alerte d'échec (#2988) : décision et envoi, gh simulé.
           python scripts/ci/signaler_echec_ci.py --selftest
           # La lecture des routes de `caddy adapt` (claude-config#604) ; le binaire lui-même
