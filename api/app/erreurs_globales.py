@@ -7,16 +7,23 @@ y brancher une garde. Le comportement est inchangé.
 Le troisième, `erreur_http` (#3297), rend chaque refus (`HTTPException`) dans la langue
 de la réponse, avec son `code` : le catalogue est `utils/messages_api`, la langue
 `utils/langue.langue_de_la_requete`. En français, le `detail` est celui d'aujourd'hui.
+
+Le quatrième, `erreur_validation`, juge le DROIT avant un corps illisible (#3559) : FastAPI
+décode le corps JSON avant de résoudre les dépendances, et répondait 422 même à un anonyme.
+Il résout alors les dépendances que la route DÉCLARE (`_refus_des_dependances`) — les mêmes,
+dans le même ordre : aucune règle d'autorisation n'est écrite ici (`security-audit` §11) —
+et rend leur refus, 401 ou 403 ; sans refus, le 422 d'origine.
 """
 
 from __future__ import annotations
 
 import logging
 import traceback
-
+from contextlib import AsyncExitStack
 from typing import Any
 
 from fastapi import FastAPI, Request
+from fastapi.dependencies.utils import solve_dependencies
 from fastapi.encoders import jsonable_encoder
 from fastapi.exception_handlers import (
     http_exception_handler,
@@ -24,6 +31,7 @@ from fastapi.exception_handlers import (
 )
 from fastapi.exceptions import RequestValidationError, StarletteHTTPException
 from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
 from fastapi.utils import is_body_allowed_for_status_code
 from sqlalchemy.exc import OperationalError
 
@@ -127,12 +135,58 @@ def erreurs_traduites(erreurs: list[dict], langue_: str) -> list[dict]:
     return rendues
 
 
+def _route_effective(request: Request) -> Any | None:
+    """La route telle que FastAPI la sert : pour une route d'un routeur inclus, son contexte
+    effectif (dépendances du routeur, surcharges de l'application), sinon la route.
+
+    Lecture d'un détail interne de FastAPI (0.165). S'il change, la route seule : ses
+    dépendances propres, sans celles du routeur ni les surcharges — un refus moins précis
+    (401 pour 403 sous les tests), ou le 422 d'origine ; jamais la fonction de la route.
+    `test_externes_routes_reservees.py` le dit au relèvement de FastAPI.
+    """
+    contexte_ = (request.scope.get("fastapi") or {}).get("effective_route_context")
+    if contexte_ is not None and hasattr(contexte_, "dependant"):
+        return contexte_
+    route = request.scope.get("route")
+    return route if isinstance(route, APIRoute) else None
+
+
+async def _refus_des_dependances(request: Request) -> StarletteHTTPException | None:
+    """Le refus que les dépendances DÉCLARÉES par la route lèvent, sans le corps (#3559).
+
+    FastAPI les résout après le corps : un corps illisible les court-circuitait. On les
+    résout ici, sans corps — un paramètre de corps n'y rend qu'une erreur, ignorée —, dans
+    une pile qui les referme ; la fonction de la route ne s'exécute jamais.
+    """
+    route = _route_effective(request)
+    if route is None:
+        return None
+    async with AsyncExitStack() as pile:
+        try:
+            await solve_dependencies(
+                request=request,
+                dependant=route.dependant,
+                body=None,
+                dependency_overrides_provider=route.dependency_overrides_provider,
+                async_exit_stack=pile,
+                embed_body_fields=route._embed_body_fields,
+            )
+        except StarletteHTTPException as refus:
+            return refus
+    return None
+
+
 async def erreur_validation(request: Request, exc: RequestValidationError):
     """Un refus de validation (422), ses messages dans la langue de la réponse (#3307).
 
     En français, c'est le gestionnaire de FastAPI, à l'octet ; ailleurs, la même forme
-    (`{"detail": [...]}`), chaque message de validateur traduit.
+    (`{"detail": [...]}`), chaque message de validateur traduit. Un corps illisible
+    (`json_invalid`) cède d'abord au refus des dépendances de la route (#3559).
     """
+    if any(e.get("type") == "json_invalid" for e in exc.errors()):
+        refus = await _refus_des_dependances(request)
+        if refus is not None:
+            return await erreur_http(request, refus)
     langue_ = langue.langue_de_la_requete(request)
     if langue_ == langue.LANGUE_PAR_DEFAUT:
         return await request_validation_exception_handler(request, exc)
