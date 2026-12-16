@@ -88,8 +88,8 @@ def test_les_participants_d_un_point_se_disent_dans_la_langue(session):
 def test_la_phrase_d_un_suivi_qui_n_a_pas_pris_se_dit_entiere():
     """Deux phrases entières : l'anglais ne recolle pas un début et une fin."""
     for gabarit in (
-        "L'affaire est restée « {etat} » : une Suite plus récente a changé son état depuis.",
-        "L'affaire est restée « {etat} » : son état a été corrigé depuis, hors de l'Historique.",
+        "Le dossier est resté « {etat} » : une Suite plus récente a changé son état depuis.",
+        "Le dossier est resté « {etat} » : son état a été corrigé depuis, hors de l'Historique.",
     ):
         en = formuler(gabarit, "en", "messages", etat="With the managing agent")
         assert en.startswith("The case stayed “With the managing agent”"), en

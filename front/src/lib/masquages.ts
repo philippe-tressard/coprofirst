@@ -26,7 +26,7 @@ export async function masquer(auteurId: number, nom: string, apres?: () => void)
 		{
 			titre: t('Masquer ce que publie {nom} ?', { nom }),
 			message: t(
-				'Vous ne verrez plus ses annonces, ses réponses ni ses messages dans les affaires. Rien n’est supprimé, et cette personne n’en est pas avertie. Vous pourrez revenir sur ce choix dans votre profil.',
+				'Vous ne verrez plus ses annonces, ses réponses ni ses messages dans les dossiers. Rien n’est supprimé, et cette personne n’en est pas avertie. Vous pourrez revenir sur ce choix dans votre profil.',
 			),
 			libelleConfirmer: t('Masquer'),
 		},

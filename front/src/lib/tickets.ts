@@ -408,10 +408,10 @@ const PRIORITE = parAttribut({
 	basse: { bref: '', badge: 'badge-gray' },
 	normale: { bref: '', badge: 'badge-gray' },
 	//  Le glyphe est LU dans la table des options : il n'y est écrit qu'une fois.
-	haute: { bref: `${GLYPHE_URGENCE} Urgente`, badge: 'badge-orange' },
+	haute: { bref: `${GLYPHE_URGENCE} Urgent`, badge: 'badge-orange' },
 });
 
-/** « ⚡ Urgente » — la forme brève, pour une carte. **Vide** quand il n'y a rien
+/** « ⚡ Urgent » — la forme brève, pour une carte. **Vide** quand il n'y a rien
  *  à signaler : c'est ce qui permet à la carte de ne rien afficher sans reposer
  *  la question de son côté. */
 export const PRIORITE_BREVE: Record<string, string> = PRIORITE.bref;

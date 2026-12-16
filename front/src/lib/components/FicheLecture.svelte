@@ -126,7 +126,7 @@
 		<!--  Chaque affaire se reconnaît à son TITRE, pas à son seul numéro (#1342). -->
 		{#if affairesLiees?.length}
 			<p class="fiche-intervenant fiche-liees">
-				{$t('Affaires liées :')}
+				{$t('Dossiers liés :')}
 				{#each affairesLiees as a, i (a.id)}{i ? SEPARATEUR.point : ''}<a href="/tickets/{a.id}">
 						<strong>{a.numero}</strong>
 						{a.titre}

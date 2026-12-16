@@ -87,7 +87,7 @@ test.beforeEach(async ({ page }, info) => {
 test('rien n’est demandé avant de déplier la fiche', async ({ page }) => {
 	const demandes = await ouvrir(page);
 	await expect(page.locator('#presta-1')).toBeVisible(); //  cas zéro
-	await expect(page.getByText('Affaires traitées')).toHaveCount(0);
+	await expect(page.getByText('Dossiers traités')).toHaveCount(0);
 	expect(demandes).toEqual([]);
 });
 
@@ -97,8 +97,8 @@ test('dépliée : l’étape « Chez le prestataire », les tuiles et chaque exe
 	await ouvrir(page);
 	const carte = await deplier(page);
 	const bloc = carte.locator('section.metriques-presta');
-	await expect(bloc).toContainText('Affaires traitées — conseil syndical');
-	await expect(bloc).toContainText('3 affaires closes.');
+	await expect(bloc).toContainText('Dossiers traités — conseil syndical');
+	await expect(bloc).toContainText('3 dossiers clos.');
 	await expect(bloc).toContainText('Étape « Chez le prestataire » : 2 j en moyenne (jours ouvrés)');
 	await expect(bloc.getByRole('list', { name: /Moyennes/ })).toContainText('Durée moyenne');
 
@@ -115,9 +115,9 @@ test('dépliée : l’étape « Chez le prestataire », les tuiles et chaque exe
 	await expect(exercices.nth(0)).toHaveAttribute('aria-expanded', 'true');
 	const affaires = bloc.locator('.affaire');
 	await expect(affaires.nth(0)).toContainText('Remplacement du barillet');
-	await expect(affaires.nth(0)).toContainText('résolue');
+	await expect(affaires.nth(0)).toContainText('résolu');
 	await expect(affaires.nth(1)).toContainText('Fuite sur le chauffe-eau');
-	await expect(affaires.nth(1)).toContainText('annulée');
+	await expect(affaires.nth(1)).toContainText('annulé');
 
 	await elargirLeTexte(page);
 	await attendreSansDefilementHorizontal(page);
@@ -131,7 +131,7 @@ test('sans affaire close, la fiche le dit', async ({ page }) => {
 	});
 	const carte = await deplier(page);
 	await expect(
-		carte.getByText("Aucune affaire close où ce prestataire était l'intervenant désigné."),
+		carte.getByText("Aucun dossier clos où ce prestataire était l'intervenant désigné."),
 	).toBeVisible();
 	await expect(carte.locator('section.metriques-presta')).not.toContainText('0 j');
 });

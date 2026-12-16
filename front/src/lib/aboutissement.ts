@@ -20,8 +20,8 @@
 import { trackEvent } from '#lib/telemetry.ts';
 
 export const GESTES_MESURES = {
-	'affaire.creer': 'Créer une affaire',
-	'affaire.repondre': 'Répondre à une affaire',
+	'affaire.creer': 'Créer un dossier',
+	'affaire.repondre': 'Répondre à un dossier',
 	'sondage.voter': 'Voter à un sondage',
 	'document.deposer': 'Déposer un document',
 } as const;

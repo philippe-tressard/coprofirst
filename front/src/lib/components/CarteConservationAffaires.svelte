@@ -57,14 +57,14 @@
 	<SectionFormulaire titre={$t(LIBELLE_TACHE.conservation_affaires)} icone="archive" />
 	<p class="muted">
 		{$t(
-			'Une affaire close est gardée un nombre d’exercices complets selon sa catégorie. À l’échéance, elle perdra ses pièces jointes, archivées sur le PC, et ses auteurs ; son texte restera, et le carnet d’entretien avec lui.',
+			'Un dossier clos est gardé un nombre d’exercices complets selon sa catégorie. À l’échéance, il perdra ses pièces jointes, archivées sur le PC, et ses auteurs ; son texte restera, et le carnet d’entretien avec lui.',
 		)}
 	</p>
 	{#if constat}
 		<p class="aide">
 			{#if constat.application_active}
 				{$t(
-					'Appliquée chaque nuit : une affaire échue perd ses pièces jointes, archivées puis copiées sur le PC par la sauvegarde hors site, et ses auteurs.',
+					'Appliquée chaque nuit : un dossier échu perd ses pièces jointes, archivées puis copiées sur le PC par la sauvegarde hors site, et ses auteurs.',
 				)}
 			{:else}
 				<PhraseBalisee
@@ -98,8 +98,8 @@
 		{chargement}
 		{erreur}
 		vide={echeances.length === 0}
-		titreVide={$t('Aucune affaire close')}
-		messageVide={$t('Aucune affaire close n’a encore d’échéance.')}
+		titreVide={$t('Aucun dossier clos')}
+		messageVide={$t('Aucun dossier clos n’a encore d’échéance.')}
 	>
 		<div class="table-wrap">
 			<table class="table">
@@ -107,8 +107,8 @@
 					<tr>
 						<th>{$t('Échéance')}</th>
 						<th>{$t('Type')}</th>
-						<th>{$t('Closes en')}</th>
-						<th class="nombre">{$t('Affaires')}</th>
+						<th>{$t('Clos en')}</th>
+						<th class="nombre">{$t('Dossiers')}</th>
 						<th class="nombre">{$t('Pièces jointes')}</th>
 					</tr>
 				</thead>
@@ -153,7 +153,7 @@
 				<thead>
 					<tr>
 						<th>{$t('Archive')}</th>
-						<th class="nombre">{$t('Affaires')}</th>
+						<th class="nombre">{$t('Dossiers')}</th>
 						<th class="nombre">{$t('Pièces jointes')}</th>
 						<th>{$t('Produite le')}</th>
 						<th>{$t('Sur le PC')}</th>

@@ -62,7 +62,8 @@ lectures héritent, et les trois routeurs le posent par `noms_derives` :
 `api/tests/test_proprietaire_expose.py`.
 ### 🔴 Un libellé NOMME l'objet, et le nom vient de sa déclaration (21/09/2026, #1107)
 
-Le modèle s'appelle `Ticket`, l'écran dit **« Affaire »** — et **« Actualité »** pour
+Le modèle s'appelle `Ticket`, l'écran dit **« Dossier »** (« Affaire » jusqu'au 16/12/2026,
+arbitrage n° 91, #3643 : `libelleAbandonne`, que `lint:vocabulaire-ecran` refuse aussi) — et **« Actualité »** pour
 sa catégorie (le modèle `Publication` a été supprimé le 30/09/2026, #1177). Même distinction que `TicketEvolution`
 / « Suite » : le modèle garde son nom, l'écran parle français.
 

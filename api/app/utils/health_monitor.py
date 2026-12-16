@@ -342,8 +342,8 @@ def _check_reference_copro(session: Session) -> list[str]:
     return [
         "Référence de copropriété non renseignée : les messages adressés au "
         "syndic partent sans elle.\n"
-        "Le syndic identifie ses dossiers par cette référence ; sans elle, tickets "
-        "et publications transmis sortent de son tri par affaire.\n"
+        "Le syndic identifie la copropriété par cette référence ; sans elle, tickets "
+        "et publications transmis sortent de son tri par dossier.\n"
         "À renseigner dans Admin › Copropriété › Identité, champ « Référence syndic de la copropriété »."
     ]
 

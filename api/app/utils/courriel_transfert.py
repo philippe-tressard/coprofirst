@@ -119,7 +119,7 @@ _TRANSFERT_NON_RECONNU = (
     "aucun bloc « De : … » avec une adresse, suivi d'une date, dans le corps du courriel"
 )
 #: Ce que dit la notification d'un versement réussi : le geste qui le défait.
-_SI_ERREUR = "Une erreur ? Le transfert s'annule ou se déplace depuis l'affaire."
+_SI_ERREUR = "Une erreur ? Le transfert s'annule ou se déplace depuis le dossier."
 #: Un message plus court ne se cherche pas dans le fil : « Merci » y est partout.
 LONGUEUR_COMPARABLE = 40
 #: Le début d'un message suffit à le reconnaître ; sa fin (la signature) est
@@ -188,7 +188,7 @@ def decider_transfert(session, entetes, corps, recu_le, plancher, authentificati
                     session,
                     qui,
                     None,
-                    f"l'affaire {numero} n'existe pas{aide_au_numero(session, numero)}",
+                    f"le dossier {numero} n'existe pas{aide_au_numero(session, numero)}",
                 )
     return verser(session, transfert, sujet, qui, designe, creer=True, pieces=pieces)
 
@@ -255,13 +255,13 @@ def verser(
 
     #  Le rejeu d'un message déjà versé qui porte sa pièce (#2515) : la pièce entre.
     if not creee and not ajoutees and not jointes:
-        motif = f"rien de nouveau : les {deja} message(s) du fil sont déjà dans l'affaire"
+        motif = f"rien de nouveau : les {deja} message(s) du fil sont déjà dans le dossier"
         _prevenir(session, qui, ticket, f"Transfert déjà versé — #{ticket.numero}", motif)
         return IGNORE, motif, ticket
     ticket.mis_a_jour_le = horloge.maintenant()
     session.add(ticket)
     motif = _bilan(creee, ajoutees, deja, jointes)
-    titre = f"Affaire #{ticket.numero} créée" if creee else f"Transfert versé — #{ticket.numero}"
+    titre = f"Dossier #{ticket.numero} créé" if creee else f"Transfert versé — #{ticket.numero}"
     _prevenir(session, qui, ticket, titre, f"{motif}. {_SI_ERREUR}")
     return ACCEPTE, motif, ticket
 
@@ -315,14 +315,14 @@ def _ecrire_les_suites(session, ticket, qui, prets, versement) -> int:
 
 
 def _bilan(creee: bool, ajoutees: int, deja: int, jointes: int = 0) -> str:
-    morceaux = ["affaire créée — Étude & travaux, conseil syndical seul"] if creee else []
+    morceaux = ["dossier créé — Étude & travaux, conseil syndical seul"] if creee else []
     if ajoutees:
         morceaux.append(f"{ajoutees} suite(s) ajoutée(s)")
     if deja:
         morceaux.append(f"{deja} message(s) déjà présent(s), non doublé(s)")
     if jointes:
         morceaux.append(f"{jointes} pièce(s) jointe(s) versée(s)")
-    return " ; ".join(morceaux) or "affaire créée"
+    return " ; ".join(morceaux) or "dossier créé"
 
 
 def _avant_le_site(session: Session, messages: list[MessageDuFil]) -> list[MessageDuFil]:

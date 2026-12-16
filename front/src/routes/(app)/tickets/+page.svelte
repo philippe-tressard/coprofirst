@@ -270,7 +270,7 @@
 		{erreur}
 		vide={filtered.length === 0}
 		titreErreur={$t("Impossible d'afficher les demandes")}
-		titreVide={$moteur.terme ? $t('Aucune affaire trouvée') : $t('Aucune demande')}
+		titreVide={$moteur.terme ? $t('Aucun dossier trouvé') : $t('Aucune demande')}
 		messageVide={$moteur.terme
 			? $t('Essayez un autre mot, ou incluez les Archives.')
 			: $t('Signalez un problème ou posez une question au conseil syndical.')}
@@ -294,7 +294,7 @@
 		vide={historyTickets.length === 0}
 		titreErreur={$t("Impossible d'afficher les archives")}
 		titreVide={$t('Aucune archive')}
-		messageVide={$t('Les affaires closes et les actualités passées rejoignent cet onglet.')}
+		messageVide={$t('Les dossiers clos et les actualités passées rejoignent cet onglet.')}
 	>
 		<ArchivesParAnnee
 			items={historyTickets}

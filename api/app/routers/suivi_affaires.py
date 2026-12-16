@@ -158,7 +158,7 @@ def _mode(mode: str) -> str:
     return mode
 
 
-@router.get("", response_model=SuiviAffairesRead, summary="Les affaires non closes (CS/Admin)")
+@router.get("", response_model=SuiviAffairesRead, summary="Les dossiers non clos (CS/Admin)")
 def lire_suivi(
     mode: str = MODE_AFFAIRES,
     point: bool = False,
@@ -204,7 +204,7 @@ def lire_suivi(
 @router.post(
     "/resumes",
     response_model=ResumesRedigesRead,
-    summary="Résumé de chaque affaire en cours par l'assistant (CS/Admin)",
+    summary="Résumé de chaque dossier en cours par l'assistant (CS/Admin)",
 )
 @limiter.limit(LIMITE_APPEL_FACTURE)
 async def resumer(
@@ -231,7 +231,7 @@ def _a_resumer(session: Session, user: Utilisateur) -> Releve:
     return replace(tout, affaires=[a for a in tout.affaires if a.a_evolue])
 
 
-@router.post("/pdf", summary="Le rapport Suivi des affaires en PDF (CS/Admin)")
+@router.post("/pdf", summary="Le rapport Suivi des dossiers en PDF (CS/Admin)")
 def exporter_pdf(
     mode: str = MODE_AFFAIRES,
     session: Session = Depends(get_session),

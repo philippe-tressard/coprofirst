@@ -66,7 +66,7 @@ def test_actualites_et_affaires_sont_proposees(session):
 
     #  L'événement est parti le 23/09/2026 (#1092) : c'est une affaire.
     familles = {s.titre: s.famille for s in sources_disponibles(session)}
-    assert familles == {"Une actualité": "Actualité", "Un ticket": "Affaire"}, f"obtenu {familles}"
+    assert familles == {"Une actualité": "Actualité", "Un ticket": "Dossier"}, f"obtenu {familles}"
 
 
 def test_un_contenu_CONFIDENTIEL_n_est_jamais_proposé(session):

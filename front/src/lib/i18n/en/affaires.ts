@@ -6,15 +6,15 @@
  */
 export const AFFAIRES: Record<string, string> = {
 	"L'actualité « {titre} »": 'The news item “{titre}”',
-	"L'affaire {numero}": 'Case {numero}',
+	'Le dossier {numero}': 'Case {numero}',
 	'Commentaire ajouté': 'Comment added',
 	'Entrée corrigée': 'Entry corrected',
-	"L'affaire n'a pas suivi": 'The case did not follow',
+	"Le dossier n'a pas suivi": 'The case did not follow',
 	'Passer en « {etat} »': 'Move to “{etat}”',
 	'Laisser ainsi': 'Leave as is',
 	'Entrée supprimée': 'Entry deleted',
 	'Suppression effectuée': 'Deleted',
-	'Signaler cette affaire au conseil syndical':
+	'Signaler ce dossier au conseil syndical':
 		"Report an issue with this case to the co-owners' council",
 	'15 (SAMU), 17 (Police) ou 18 (Pompiers)': '15 (ambulance), 17 (police) or 18 (fire brigade)',
 	"📤 Avant d'envoyer": '📤 Before sending',
@@ -22,7 +22,7 @@ export const AFFAIRES: Record<string, string> = {
 		'This is what will be sent, as the recipients will receive it.',
 	'Composition du message…': 'Composing the message…',
 	'Aucun canal de diffusion coché': 'No sharing channel ticked',
-	"L'affaire sera créée sans notification.": 'The case will be created without notification.',
+	'Le dossier sera créé sans notification.': 'The case will be created without notification.',
 	Partira: 'Will be sent',
 	'Ne partira pas': 'Will not be sent',
 	'À :': 'To:',
@@ -54,21 +54,21 @@ export const AFFAIRES: Record<string, string> = {
 	'Description modifiée': 'Description changed',
 	'L’assistant n’a rien changé au texte.': 'The assistant changed nothing in the text.',
 	Appliquer: 'Apply',
-	'Avertissement affaires urgentes': 'Urgent cases notice',
-	'Affaires urgentes': 'Urgent cases',
+	'Avertissement dossiers urgents': 'Urgent cases notice',
+	'Dossiers urgents': 'Urgent cases',
 	'Avertissement légal': 'Legal disclaimer',
-	Fusionnée: 'Merged',
+	Fusionné: 'Merged',
 	'Fermer l’assistant': 'Close the assistant',
 	'Retravailler le titre et la description avec l’assistant':
 		'Rework the title and description with the assistant',
 	'Numéro ou mots du titre': 'Number or words from the title',
-	'Les plus récentes encore ouvertes :': 'Most recent still open:',
-	'Affaires proposées': 'Suggested cases',
-	'La liste des affaires n’a pas pu être chargée.': 'The list of cases could not be loaded.',
-	'Aucune affaire ne correspond.': 'No case matches.',
-	'Aucune affaire ouverte récente : tapez un numéro ou un mot du titre pour chercher parmi toutes.':
+	'Les plus récents encore ouverts :': 'Most recent still open:',
+	'Dossiers proposés': 'Suggested cases',
+	'La liste des dossiers n’a pas pu être chargée.': 'The list of cases could not be loaded.',
+	'Aucun dossier ne correspond.': 'No case matches.',
+	'Aucun dossier ouvert récent : tapez un numéro ou un mot du titre pour chercher parmi tous.':
 		'No recent open case: type a number or a word from the title to search them all.',
-	'Saisie d’une affaire': 'Case entry',
+	'Saisie d’un dossier': 'Case entry',
 	'{mode} aujourd’hui. En saisie essentielle, les autres sections se rangent dans « Plus de détails », avec leur valeur par défaut. Ce choix vaut pour votre compte, sur tous vos appareils.':
 		'{mode} today. In essential entry, the other sections are tucked into “More details”, with their default value. This choice applies to your account, on all your devices.',
 	'Comptes rendus indisponibles': 'Minutes unavailable',
@@ -79,15 +79,15 @@ export const AFFAIRES: Record<string, string> = {
 		"Last co-owners' council / managing agent meeting on {date}",
 	'Point CS / Syndic du {date}': "Co-owners' council / managing agent meeting of {date}",
 	'Compte rendu du point (PDF)': 'Meeting minutes (PDF)',
-	'Rendre ce compte rendu lisible de qui lit l’affaire':
+	'Rendre ce compte rendu lisible de qui lit le dossier':
 		'Make these minutes readable by whoever reads the case',
 	'Réserver ce compte rendu au conseil syndical et aux présents':
 		"Restrict these minutes to the co-owners' council and attendees",
-	'Rouvrir à qui lit l’affaire': 'Reopen to whoever reads the case',
+	'Rouvrir à qui lit le dossier': 'Reopen to whoever reads the case',
 	"{numero} n'est pas lue par les mêmes personnes que {principale} :":
 		'{numero} is not read by the same people as {principale}:',
 	'Conciliation de {numero}': 'Reconciliation of {numero}',
-	'La laisser hors de la fusion': 'Leave it out of the merge',
+	'Le laisser hors de la fusion': 'Leave it out of the merge',
 	'Impossible : {pourquoi}': 'Not possible: {pourquoi}',
 	"{numero} absorbe {principale} : plus personne ne lit ce qu'il ne lisait pas.":
 		'{numero} absorbs {principale}: nobody reads anything they did not read before.',
@@ -107,10 +107,11 @@ export const AFFAIRES: Record<string, string> = {
 	inconnu: 'unknown',
 	'Envoyé au syndic': 'Sent to the managing agent',
 	'La suite': 'The follow-up',
+	'Créé le {date}': 'Created on {date}',
 	'Créée le {date}': 'Created on {date}',
 	'Clore et fusionner ({n})': 'Close and merge ({n})',
 	'Clore sans fusionner': 'Close without merging',
-	'Fusionner les affaires liées ?': 'Merge the linked cases?',
+	'Fusionner les dossiers liés ?': 'Merge the linked cases?',
 	'même besoin': 'same need',
 	'même périmètre': 'same scope',
 	'Impossible : {motif}.': 'Not possible: {motif}.',
@@ -131,22 +132,23 @@ export const AFFAIRES: Record<string, string> = {
 	interne: 'internal',
 	'Modifier mon message': 'Edit my message',
 	'Supprimer mon message': 'Delete my message',
-	"Un mot, un nom, un n° d'affaire…": 'A word, a name, a case no.…',
+	'Un mot, un nom, un n° de dossier…': 'A word, a name, a case no.…',
 	'n°, titre, description, catégorie, lieu, auteur, prestataire, équipement, suites, messages et pièces jointes':
 		'no., title, description, category, location, author, contractor, equipment, follow-ups, messages and attachments',
 	Portée: 'Scope',
 	"La recherche n'a pas abouti : {erreur}": 'The search failed: {erreur}',
-	'{n} affaire': '{n} case',
-	'{n} affaires': '{n} cases',
+	'{n} dossier': '{n} case',
+	'{n} dossiers': '{n} cases',
 	'{nombre} pour « {terme} »': '{nombre} for “{terme}”',
 	'dont {n} aux Archives': 'including {n} in the Archives',
 	'{n} autre aux Archives': '{n} other in the Archives',
 	'{n} autres aux Archives': '{n} others in the Archives',
 	'Les inclure': 'Include them',
-	"Chargement de l'affaire…": 'Loading the case…',
+	'Chargement du dossier…': 'Loading the case…',
 	'{objet} modifiée': '{objet} updated',
+	'{objet} modifié': '{objet} updated',
 	'{objet} publiée': '{objet} published',
-	'{objet} {numero} créée': '{objet} {numero} created',
+	'{objet} {numero} créé': '{objet} {numero} created',
 	'Erreur lors de l’enregistrement': 'Error while saving',
 	'Erreur lors de la création': 'Error while creating',
 	'Ex : Ascenseur bâtiment A en panne': 'E.g.: Fault on the block A lift',
@@ -156,7 +158,7 @@ export const AFFAIRES: Record<string, string> = {
 	'Motif refus': 'Reason for refusal',
 	Kanban: 'Kanban',
 	'Voir le Kanban complet →': 'See the full Kanban →',
-	'Aucun dossier actif.': 'No active file.',
+	'Aucun dossier actif.': 'No active case.',
 	'Déplier cette étape': 'Expand this stage',
 	'Replier cette étape': 'Collapse this stage',
 	'Colonne précédente': 'Previous column',
@@ -164,29 +166,29 @@ export const AFFAIRES: Record<string, string> = {
 	'+{n} élément': '+{n} item',
 	'+{n} éléments': '+{n} items',
 	'voir tout': 'see all',
-	'Fusionner les affaires liées': 'Merge the linked cases',
+	'Fusionner les dossiers liés': 'Merge the linked cases',
 	'La fusion s’enregistre seule : ce que vous n’avez pas enregistré dans la correction est abandonné.':
 		'The merge saves on its own: whatever you have not saved in the correction is discarded.',
-	'Moyennes des affaires closes': 'Averages of closed cases',
+	'Moyennes des dossiers clos': 'Averages of closed cases',
 	'Durée moyenne': 'Average duration',
 	'aucune à mesurer': 'none to measure',
 	"en moyenne, après l'ouverture": 'on average, after opening',
 	'Relances au syndic': 'Reminders to the managing agent',
-	'{n} par affaire': '{n} per case',
+	'{n} par dossier': '{n} per case',
 	'Réaction après relance': 'Response after reminder',
 	'en moyenne, {sur}': 'on average, {sur}',
 	'Temps moyen par étape du kanban, en jours ouvrés':
 		'Average time per kanban stage, in working days',
 	Étape: 'Stage',
-	'Une synthèse validée accompagne cette affaire': 'An approved summary comes with this case',
-	'Affaires retenues': 'Selected cases',
-	'créée le {date}': 'created on {date}',
+	'Une synthèse validée accompagne ce dossier': 'An approved summary comes with this case',
+	'Dossiers retenus': 'Selected cases',
+	'créé le {date}': 'created on {date}',
 	'Retirer ce lien': 'Remove this link',
 	'Retirer le lien avec {numero} — {titre}': 'Remove the link with {numero} — {titre}',
 	Fusionner: 'Merge',
-	'Celle-ci et ses affaires liées enregistrées, si elles portent le même besoin.':
+	'Celui-ci et ses dossiers liés enregistrés, s’ils portent le même besoin.':
 		'This one and its saved linked cases, if they concern the same need.',
-	'Le lien vaut dans les deux sens : l’autre affaire citera celle-ci.':
+	'Le lien vaut dans les deux sens : l’autre dossier citera celui-ci.':
 		'The link works both ways: the other case will refer to this one.',
 	"rien ne part à l'extérieur": 'nothing goes out',
 	'{n} envoi(s) prévu(s)': '{n} send(s) planned',
@@ -196,7 +198,7 @@ export const AFFAIRES: Record<string, string> = {
 		'Files are not sent via WhatsApp, only the text.',
 	'ℹ️ En plus de ces cases, chacun est prévenu selon les réglages de son profil':
 		'ℹ️ On top of these boxes, everyone is notified according to their profile settings',
-	'dont le conseil syndical du périmètre pour chaque nouvelle affaire.':
+	'dont le conseil syndical du périmètre pour chaque nouveau dossier.':
 		"including the co-owners' council of the scope for each new case.",
 	'Notifier une adresse email externe': 'Notify an external email address',
 	'contact@example.com': 'contact@example.com',
@@ -214,16 +216,16 @@ export const AFFAIRES: Record<string, string> = {
 	'Hors contrat': 'Outside contract',
 	'Sous contrat : {libelle}': 'Under contract: {libelle}',
 	'Nom du prestataire': 'Contractor name',
-	"Fusionnez seulement les affaires qui portent le {besoin} sur le {perimetre}. Leurs suites rejoindront {numero} dans l'ordre chronologique, elles seront closes en même temps ({etat}), et la synthèse de clôture les couvrira toutes. Une fusion ne se défait pas.":
+	"Fusionnez seulement les dossiers qui portent le {besoin} sur le {perimetre}. Leurs suites rejoindront {numero} dans l'ordre chronologique, ils seront clos en même temps ({etat}), et la synthèse de clôture les couvrira tous. Une fusion ne se défait pas.":
 		'Only merge cases that concern the {besoin} in the {perimetre}. Their follow-ups will join {numero} in chronological order, they will be closed at the same time ({etat}), and the closing summary will cover them all. A merge cannot be undone.',
-	'Fusionnez seulement les affaires qui portent le {besoin}.':
+	'Fusionnez seulement les dossiers qui portent le {besoin}.':
 		'Only merge cases that concern the {besoin}.',
 	'Le conseil syndical et le syndic seront notifiés immédiatement. En cas de danger immédiat, composez le {numeros}.':
 		"The co-owners' council and the managing agent will be notified immediately. In case of immediate danger, call {numeros}.",
 	"Une affiche PDF sera générée à partir du titre, du contenu, du périmètre et de l'image de cette actualité, puis envoyée aux membres du CS du périmètre. Elle sera consultable dans {rubrique}.":
 		"A PDF notice will be generated from the title, content, scope and image of this news item, then sent to the co-owners' council members of the scope. It will be available in {rubrique}.",
-	'Fusionnée dans {affaire} : son suivi se poursuit là-bas.':
+	'Fusionné dans {affaire} : son suivi se poursuit là-bas.':
 		'Merged into {affaire}: its follow-up continues there.',
-	'Fusionnée dans une autre affaire, où son suivi se poursuit.':
+	'Fusionné dans un autre dossier, où son suivi se poursuit.':
 		'Merged into another case, where its follow-up continues.',
 };

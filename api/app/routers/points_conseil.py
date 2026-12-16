@@ -296,7 +296,7 @@ def corriger(
 @router.put(
     "/{point_id}/affaires/{ticket_id}",
     response_model=CompteRenduRead,
-    summary="Écrire le CR d'une affaire (CS/Admin)",
+    summary="Écrire le CR d'un dossier (CS/Admin)",
 )
 def ecrire_cr(
     point_id: int,
@@ -336,7 +336,7 @@ def ecrire_cr(
     "/{point_id}/affaires",
     response_model=CompteRenduRead,
     status_code=201,
-    summary="Ouvrir une affaire en séance (CS/Admin)",
+    summary="Ouvrir un dossier en séance (CS/Admin)",
 )
 def ouvrir_affaire(
     point_id: int,

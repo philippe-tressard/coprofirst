@@ -67,7 +67,7 @@ def _courante(session: Session, ticket: Ticket) -> SyntheseAffaire:
     """La synthèse affichée de l'affaire — brouillon ou validée."""
     synthese = synthese_courante(session, ticket.id)
     if synthese is None:
-        raise HTTPException(409, "Cette affaire n'a pas de synthèse à modifier")
+        raise HTTPException(409, "Ce dossier n'a pas de synthèse à modifier")
     return synthese
 
 
@@ -296,9 +296,9 @@ def _demande_de_synthese(session: Session, ticket_id: int, user):
     exiger_moderateur(user, _RESERVE)
     ticket = exiger_objet_autorise(session, Ticket, ticket_id, "Ticket", user, ticket_visible)
     if not peut_etre_produite(ticket):
-        raise HTTPException(422, "Seule une affaire close du carnet d'entretien a une synthèse")
+        raise HTTPException(422, "Seul un dossier clos du carnet d'entretien a une synthèse")
     if synthese_courante(session, ticket.id) is not None or _en_attente(session, ticket):
-        raise HTTPException(409, "Cette affaire a déjà une synthèse")
+        raise HTTPException(409, "Ce dossier a déjà une synthèse")
     demande = SyntheseAffaire(ticket_id=ticket.id, statut=A_PRODUIRE, cloture_le=ticket.ferme_le)
     session.add(demande)
     #  Validée AVANT l'appel : le journal des appels écrit dans sa propre

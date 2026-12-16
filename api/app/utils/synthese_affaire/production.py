@@ -63,7 +63,7 @@ from app.utils.valeurs import valeur
 
 #: L'issue d'une affaire close, telle que `synthese_a_valider` la dit (« est résolue ») —
 #: un texte du code, traduit au rendu (#3322) ; toute autre clôture se dit « annulée ».
-ISSUES_SYNTHESE: dict[str, str] = {"résolu": "résolue", "annulé": "annulée"}
+ISSUES_SYNTHESE: dict[str, str] = {"résolu": "résolu", "annulé": "annulé"}
 
 logger = logging.getLogger("hostachy.synthese")
 

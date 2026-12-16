@@ -36,12 +36,12 @@ async function nouvelleAffaire(page: Page) {
 	await simulerApi(page, (chemin) => (chemin === '/api/perimetres' ? ARBRE : undefined));
 	await page.goto('/tickets');
 	await attendreHydratation(page);
-	await page.getByRole('button', { name: /Nouvelle affaire/ }).click();
+	await page.getByRole('button', { name: /Nouveau dossier/ }).click();
 	await page
 		.getByText(/Ascenseur, chauffage, éclairage/)
 		.first()
 		.click();
-	return page.getByRole('group', { name: /^Nouvelle affaire$/ });
+	return page.getByRole('group', { name: /^Nouveau dossier$/ });
 }
 
 test('une rangée de niveau 3 s’ouvre sous un niveau 2, et pas de niveau 4', async ({ page }) => {

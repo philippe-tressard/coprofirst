@@ -44,19 +44,19 @@ async function corriger(page: Page, affaire: typeof AFFAIRE) {
 	await attendreHydratation(page);
 	await page.locator('.carte-liste').first().getByText(affaire.titre).click();
 	await page.getByRole('button', { name: 'Modifier', exact: true }).first().click();
-	await expect(sectionFormulaire(page, 'Affaires liées')).toBeVisible();
+	await expect(sectionFormulaire(page, 'Dossiers liés')).toBeVisible();
 }
 
 test('une affaire liée dit son numéro, son titre, son suivi et sa date — sans déborder @mise-en-page', async ({
 	page,
 }) => {
 	await corriger(page, AFFAIRE);
-	const ligne = sectionFormulaire(page, 'Affaires liées').locator('li.liee');
+	const ligne = sectionFormulaire(page, 'Dossiers liés').locator('li.liee');
 	await expect(ligne).toHaveCount(1);
 	await expect(ligne).toContainText(ANCIENNE.numero);
 	await expect(ligne).toContainText(ANCIENNE.titre);
 	await expect(ligne.locator('.badge')).toHaveText('Ouvert');
-	await expect(ligne).toContainText('créée le 10 sept. 2026');
+	await expect(ligne).toContainText('créé le 10 sept. 2026');
 	await expect(ligne.getByRole('button', { name: /Retirer le lien avec TK-A00061/ })).toBeVisible();
 
 	//  La ligne tient dans la section, et la page ne défile pas de côté.
@@ -70,15 +70,15 @@ test('« Fusionner » ouvre la boîte du Suivi, la plus ancienne absorbe, la pri
 	page,
 }) => {
 	await corriger(page, AFFAIRE);
-	await sectionFormulaire(page, 'Affaires liées')
+	await sectionFormulaire(page, 'Dossiers liés')
 		.getByRole('button', { name: 'Fusionner', exact: true })
 		.click();
 
-	const boite = page.getByRole('dialog', { name: 'Fusionner les affaires liées' });
+	const boite = page.getByRole('dialog', { name: 'Fusionner les dossiers liés' });
 	await expect(boite).toBeVisible();
 	//  La plus ancienne, nommée en tête, absorbe la plus récente.
 	await expect(boite).toContainText(
-		`${ANCIENNE.numero}, la plus ancienne, absorbe ${AFFAIRE.numero}`,
+		`${ANCIENNE.numero}, le plus ancien, absorbe ${AFFAIRE.numero}`,
 	);
 	await expect(boite.locator('input[type="text"]')).toHaveValue(PRINCIPALE.titre);
 
@@ -106,9 +106,9 @@ test('la correction s’ouvre dans la boîte de la page, comme la création — 
 
 test('une affaire close ne propose pas de fusion', async ({ page }) => {
 	await corriger(page, { ...AFFAIRE, statut: 'résolu', close: true });
-	await expect(sectionFormulaire(page, 'Affaires liées').locator('li.liee')).toHaveCount(1);
+	await expect(sectionFormulaire(page, 'Dossiers liés').locator('li.liee')).toHaveCount(1);
 	await expect(
-		sectionFormulaire(page, 'Affaires liées').getByRole('button', {
+		sectionFormulaire(page, 'Dossiers liés').getByRole('button', {
 			name: 'Fusionner',
 			exact: true,
 		}),
@@ -126,11 +126,11 @@ test('un lien collé dans la recherche propose l’affaire qu’il désigne', as
 	await attendreHydratation(page);
 	await page.locator('.carte-liste').first().getByText(AFFAIRE.titre).click();
 	await page.getByRole('button', { name: 'Modifier', exact: true }).first().click();
-	await sectionFormulaire(page, 'Affaires liées')
+	await sectionFormulaire(page, 'Dossiers liés')
 		.getByPlaceholder('Numéro ou mots du titre')
 		.fill('👉 Voir le contenu complet :\nhttps://5hostachy.fr/tickets/465?src=whatsapp');
-	const propositions = sectionFormulaire(page, 'Affaires liées').getByRole('list', {
-		name: 'Affaires proposées',
+	const propositions = sectionFormulaire(page, 'Dossiers liés').getByRole('list', {
+		name: 'Dossiers proposés',
 	});
 	await expect(propositions.getByRole('button')).toHaveCount(1);
 	await expect(propositions).toContainText(AUTRE.numero);
@@ -147,11 +147,11 @@ test('un numéro collé avec son « # » propose l’affaire, comme sans', async
 	await attendreHydratation(page);
 	await page.locator('.carte-liste').first().getByText(AFFAIRE.titre).click();
 	await page.getByRole('button', { name: 'Modifier', exact: true }).first().click();
-	const champ = sectionFormulaire(page, 'Affaires liées').getByPlaceholder(
+	const champ = sectionFormulaire(page, 'Dossiers liés').getByPlaceholder(
 		'Numéro ou mots du titre',
 	);
-	const propositions = sectionFormulaire(page, 'Affaires liées').getByRole('list', {
-		name: 'Affaires proposées',
+	const propositions = sectionFormulaire(page, 'Dossiers liés').getByRole('list', {
+		name: 'Dossiers proposés',
 	});
 	//  Le numéro se copie tel qu'on le lit (« Affaire #TK-E00036 ») : le dièse ne se retape pas.
 	for (const saisie of ['#TK-E00036', 'TK-E00036', '#tk-e00036']) {

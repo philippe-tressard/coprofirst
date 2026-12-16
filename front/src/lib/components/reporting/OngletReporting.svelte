@@ -69,7 +69,7 @@
 	//  quoi rafraîchir et si la page est vide avant d'exporter.
 	//  Traduit à l'appel (`$t`, #3301) : la table vit le temps du composant.
 	const VUES_AUTONOMES: Partial<Record<ReportVue, () => string>> = {
-		affaires: () => $t('Aucune affaire ouverte — rien à exporter.'),
+		affaires: () => $t('Aucun dossier ouvert — rien à exporter.'),
 	};
 	$: autonome = reportView in VUES_AUTONOMES;
 	//  `exporterPdf` : le Suivi des affaires seul a un PDF rendu par le serveur ;
@@ -139,7 +139,7 @@
 
 	function printCurrentReporting() {
 		const vues: Record<ReportVue, string> = {
-			affaires: $t('Suivi des affaires'),
+			affaires: $t('Suivi des dossiers'),
 			prestataires: $t('Synthèse prestataires'),
 			renouvellements: $t('Renouvellement contrats & audits'),
 		};
@@ -207,7 +207,7 @@
 	<div class="reporting-toolbar no-print">
 		<div class="reporting-switch">
 			<Pastille active={reportView === 'affaires'} on:click={() => (reportView = 'affaires')}>
-				{$t('📌 Suivi des affaires')}
+				{$t('📌 Suivi des dossiers')}
 			</Pastille>
 			<Pastille
 				active={reportView === 'prestataires'}

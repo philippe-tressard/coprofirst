@@ -75,7 +75,7 @@ export const VUE_PERIODIQUE = 'periodique';
 //  🔒 Table PUBLIÉE aux clients (`tables-clients.json`, #2634) — littérale ; la retirer
 //  ou en changer la forme s'annonce (`npm run lint:tables-clients`).
 export const MOTIFS_EVOLUTION: Record<string, string> = {
-	nouvelle: 'Nouvelle affaire, jamais résumée',
+	nouvelle: 'Nouveau dossier, jamais résumé',
 	commentaire: 'Nouvelle suite depuis le dernier résumé',
 	etat: 'Changement d’état depuis le dernier résumé',
 	reponse: 'Nouveau message depuis le dernier résumé',
@@ -169,7 +169,7 @@ export const TEINTE_AGE: Record<AffaireOuverte['anciennete'], string> = {
 //  🔒 Table PUBLIÉE aux clients (`tables-clients.json`, #2634) — littérale ; la retirer
 //  ou en changer la forme s'annonce (`npm run lint:tables-clients`).
 export const MODES_SUIVI = [
-	{ valeur: 'suivi', libelle: 'Suivi affaires' },
+	{ valeur: 'suivi', libelle: 'Suivi dossiers' },
 	{ valeur: 'entretien', libelle: 'Suivi entretiens périodiques' },
 	{ valeur: 'relance', libelle: 'Relancer le syndic' },
 ];

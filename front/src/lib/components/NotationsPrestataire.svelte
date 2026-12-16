@@ -110,7 +110,7 @@
 				cle: 'generaux',
 				date: null,
 				ticketId: null,
-				titre: $t('Avis sans affaire'),
+				titre: $t('Avis sans dossier'),
 				avis: ex.avis_generaux,
 			});
 		return l;

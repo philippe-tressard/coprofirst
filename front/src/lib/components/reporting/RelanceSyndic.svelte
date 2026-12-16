@@ -47,7 +47,7 @@
 		if (!ids.length) return;
 		if (
 			!(await confirmer(
-				$t('Envoyer la relance au syndic pour {n} affaire(s) ?', { n: ids.length }),
+				$t('Envoyer la relance au syndic pour {n} dossier(s) ?', { n: ids.length }),
 			))
 		)
 			return;
@@ -73,8 +73,8 @@
 	<section class="report-card groupe" aria-labelledby="titre-a-relancer">
 		<h3 id="titre-a-relancer" class="groupe-titre">
 			{$t('À relancer')}{SEPARATEUR.tiret}{$tn(
-				'{n} affaire sans avancée depuis {delai} jours ou plus',
-				'{n} affaires sans avancée depuis {delai} jours ou plus',
+				'{n} dossier sans avancée depuis {delai} jours ou plus',
+				'{n} dossiers sans avancée depuis {delai} jours ou plus',
 				aRelancer.length,
 				{ delai },
 			)}
@@ -83,7 +83,7 @@
 			<TableauAffaires affaires={aRelancer} relance bind:choisies />
 		{:else}
 			<p class="vide">
-				{$t('Aucune affaire ne dépasse le délai de {delai} jours pour l’instant.', { delai })}
+				{$t('Aucun dossier ne dépasse le délai de {delai} jours pour l’instant.', { delai })}
 			</p>
 		{/if}
 	</section>

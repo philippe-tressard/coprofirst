@@ -59,7 +59,7 @@ test('Espace CS › Courriels affaires : un message à classer se rattache à l�
 	await expect(lignes.nth(0).locator('summary .badge')).toHaveText('À classer');
 	await expect(lignes.nth(0).locator('summary .badge')).toHaveClass(/badge-orange/);
 	//  Classé, la ligne dit ce qui a été fait — et n'offre plus de geste.
-	await expect(lignes.nth(1).locator('summary .badge')).toHaveText('Affaire créée');
+	await expect(lignes.nth(1).locator('summary .badge')).toHaveText('Dossier créé');
 
 	await lignes.nth(0).locator('summary').click();
 	await expect(lignes.nth(0).locator('blockquote')).toHaveText(
@@ -72,10 +72,10 @@ test('Espace CS › Courriels affaires : un message à classer se rattache à l�
 	//  UN seul bouton plein, inactif tant que rien n'est choisi ; les autres issues
 	//  sont secondaires.
 	await expect(principal).toHaveCount(1);
-	await expect(principal).toHaveText('Rattacher à l’affaire choisie');
+	await expect(principal).toHaveText('Rattacher au dossier choisi');
 	await expect(principal).toBeDisabled();
 	await expect(proposee).toHaveAttribute('aria-pressed', 'false');
-	for (const nom of ['Créer une affaire', 'Écarter'])
+	for (const nom of ['Créer un dossier', 'Écarter'])
 		await expect(ligne.getByRole('button', { name: nom })).toHaveClass(/btn-outline/);
 
 	await attendreSansDefilementHorizontal(page, 'dans l’onglet Courriels, message à classer ouvert');
@@ -120,9 +120,9 @@ test('Espace CS › Courriels affaires : un message à classer se rattache à l�
 	});
 
 	//  Créer une affaire se confirme, et « Revenir » ne fait rien partir.
-	await ligne.getByRole('button', { name: 'Créer une affaire' }).click();
+	await ligne.getByRole('button', { name: 'Créer un dossier' }).click();
 	const boite = page.getByRole('dialog');
-	await expect(boite).toContainText('une affaire à part');
+	await expect(boite).toContainText('un dossier à part');
 	await boite.getByRole('button', { name: 'Revenir' }).click();
 	await expect(boite).toHaveCount(0);
 	expect(envois).toBe(0);
@@ -136,7 +136,7 @@ test('Espace CS › Courriels affaires : un message à classer se rattache à l�
 	expect((await envoi).postDataJSON()).toEqual({ numero: 'TK-570894' });
 
 	await lignes.nth(1).locator('summary').click();
-	await expect(lignes.nth(1).getByRole('button', { name: 'Créer une affaire' })).toHaveCount(0);
+	await expect(lignes.nth(1).getByRole('button', { name: 'Créer un dossier' })).toHaveCount(0);
 });
 
 test('Espace CS › Courriels affaires : un autre numéro se tape, Entrée le rattache', async ({
@@ -150,7 +150,7 @@ test('Espace CS › Courriels affaires : un autre numéro se tape, Entrée le ra
 	});
 	await page.goto('/espace-cs/courriels');
 	await page.locator('.jv-ligne summary').click();
-	const champ = page.getByLabel('Autre affaire');
+	const champ = page.getByLabel('Autre dossier');
 	await champ.fill('#TK-300601');
 	//  Le numéro tapé l'emporte sur toute proposition : le bouton le nomme.
 	await expect(page.locator('.classer .btn-primary')).toHaveText('Rattacher à #TK-300601');

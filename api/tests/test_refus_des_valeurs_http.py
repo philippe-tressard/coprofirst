@@ -57,13 +57,13 @@ def _en(detail: str) -> str:
 MOTIFS_DU_TRANSFERT = {
     "ce transfert a déjà été annulé": "this transfer has already been cancelled",
     "ce transfert a été validé": "this transfer has been confirmed",
-    "une suite a été écrite dans cette affaire depuis ce transfert": (
+    "une suite a été écrite dans ce dossier depuis ce transfert": (
         "a follow-up has been written in this case since this transfer"
     ),
-    "un transfert suivant a été validé dans cette affaire": (
+    "un transfert suivant a été validé dans ce dossier": (
         "a later transfer has been confirmed in this case"
     ),
-    "un transfert suivant a été versé dans cette affaire : annulez-le d'abord": (
+    "un transfert suivant a été versé dans ce dossier : annulez-le d'abord": (
         "a later transfer has been added to this case: cancel it first"
     ),
 }

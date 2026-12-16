@@ -39,7 +39,7 @@ test('la rangée : urgentes sur Affaires, relances sur Espace CS, plus d’Actua
 	page,
 }) => {
 	const rangee = await accueil(page, SANTE);
-	await expect(rangee.getByText('2 urgentes')).toBeVisible();
+	await expect(rangee.getByText('2 urgents')).toBeVisible();
 	await expect(rangee.getByRole('link', { name: '2 relances' })).toBeVisible();
 	await expect(rangee.getByRole('link', { name: /Actualités/ })).toHaveCount(0);
 	//  Le bandeau qui redisait la pastille est parti.
@@ -59,7 +59,7 @@ test('Calendrier montre le prochain rendez-vous et mène à son affaire', async 
 
 test('sans rendez-vous, la pastille Calendrier se tait', async ({ page }) => {
 	const rangee = await accueil(page, { ...SANTE, rendez_vous: null });
-	await expect(rangee.getByRole('link', { name: /Affaires/ })).toBeVisible();
+	await expect(rangee.getByRole('link', { name: /Dossiers/ })).toBeVisible();
 	await expect(rangee.getByRole('link', { name: /rendez-vous|Calendrier/ })).toHaveCount(0);
 });
 

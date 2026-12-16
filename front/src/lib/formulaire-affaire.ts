@@ -395,17 +395,19 @@ export async function alerteCorrection(
 	if (lecture)
 		phrases.push(
 			t(
-				'Qui la lit change : {lecture}. Cela vaut pour toute l’affaire et tout son fil, suites déjà écrites comprises.',
+				'Qui le lit change : {lecture}. Cela vaut pour tout le dossier et tout son fil, suites déjà écrites comprises.',
 				{ lecture },
 			),
 		);
 	const nature = natureDe(apres.categorie) === natureDe(avant.categorie);
 	return {
 		titre: nature
-			? t('Changer qui la lit')
+			? natureDe(apres.categorie) === 'actualite'
+				? t('Changer qui la lit')
+				: t('Changer qui le lit')
 			: natureDe(apres.categorie) === 'actualite'
 				? t('En faire une actualité')
-				: t('En faire une affaire suivie'),
+				: t('En faire un dossier suivi'),
 		message: phrases.join(' '),
 	};
 }

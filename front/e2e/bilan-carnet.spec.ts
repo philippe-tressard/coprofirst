@@ -121,14 +121,14 @@ test('ouvert : l’exercice, puis chaque catégorie en jours ouvrés @mise-en-pa
 	await page.getByRole('button', { name: /Bilan de l'exercice/ }).click();
 
 	await expect(page.getByText('Exercice 2026, du 1 janv. 2026 au 31 déc. 2026')).toBeVisible();
-	await expect(page.getByText('3 affaires closes, dont 1 annulée')).toBeVisible();
+	await expect(page.getByText('3 dossiers clos, dont 1 annulé')).toBeVisible();
 
 	const panne = page.locator('section.bilan-categorie', { hasText: 'Panne' });
-	await expect(panne.getByRole('heading')).toContainText('2 affaires closes');
+	await expect(panne.getByRole('heading')).toContainText('2 dossiers clos');
 	const tuiles = panne.getByRole('list', { name: /Moyennes/ });
 	await expect(tuiles).toContainText('Durée moyenne');
 	await expect(tuiles).toContainText('4 j');
-	await expect(tuiles).toContainText('0,5 par affaire');
+	await expect(tuiles).toContainText('0,5 par dossier');
 	await expect(
 		panne.getByRole('columnheader', { name: 'Durée moyenne (jours ouvrés)' }).first(),
 	).toBeVisible();
@@ -163,7 +163,7 @@ test('un exercice sans affaire le dit @mise-en-page', async ({ page }) => {
 	await ouvrir(page, MEMBRE_CS, { ...BILAN, categories: [], nombre: 0 });
 	await page.getByRole('button', { name: /Bilan de l'exercice/ }).click();
 	await expect(
-		page.getByText("Aucune affaire du carnet n'a été close sur l'exercice 2026."),
+		page.getByText("Aucun dossier du carnet n'a été clos sur l'exercice 2026."),
 	).toBeVisible();
 	await elargirLeTexte(page);
 	await attendreSansDefilementHorizontal(page);
@@ -174,7 +174,7 @@ test('@sombre — le bilan de l’exercice du carnet d’entretien, déplié se 
 }) => {
 	await ouvrir(page);
 	await page.getByRole('button', { name: /Bilan de l'exercice/ }).click();
-	await expect(page.getByText('3 affaires closes, dont 1 annulée')).toBeVisible();
+	await expect(page.getByText('3 dossiers clos, dont 1 annulé')).toBeVisible();
 	await forcerTheme(page, 'sombre');
 	await attendreLisible(page, '#contenu');
 });

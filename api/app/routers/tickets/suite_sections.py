@@ -205,9 +205,9 @@ def corriger_suivi(
         #  Deux phrases entières, jamais un début et une fin recollés : la traduction ne
         #  découpe pas une phrase (#3392, #3333). L'état se dit dans la langue du lecteur.
         libelle=formuler(
-            "L'affaire est restée « {etat} » : une Suite plus récente a changé son état depuis."
+            "Le dossier est resté « {etat} » : une Suite plus récente a changé son état depuis."
             if suivie_d_une_transition(evol.id, fil)
-            else "L'affaire est restée « {etat} » : son état a été corrigé depuis, hors de "
+            else "Le dossier est resté « {etat} » : son état a été corrigé depuis, hors de "
             "l'Historique.",
             langue,
             "messages",

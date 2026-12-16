@@ -207,7 +207,7 @@
 				/>
 				<span class="aide">
 					{$t(
-						"Employée dès qu'on attend quelque chose du destinataire : affaire au syndic, relance, demande d'accès, annonce de hall. Une adresse qui s'annonce « ne répondez pas » décourage la réponse qu'on sollicite.",
+						"Employée dès qu'on attend quelque chose du destinataire : dossier au syndic, relance, demande d'accès, annonce de hall. Une adresse qui s'annonce « ne répondez pas » décourage la réponse qu'on sollicite.",
 					)}
 					<PhraseBalisee
 						phrase={$t("{vide} : tout part de l'adresse ci-dessus, comme avant.")}
@@ -216,7 +216,7 @@
 				</span>
 			</label>
 			<label class="field">
-				{$t('Adresse des affaires{tiret}expédition ET réponses', { tiret: SEPARATEUR.tiret })}
+				{$t('Adresse des dossiers{tiret}expédition ET réponses', { tiret: SEPARATEUR.tiret })}
 				<input
 					type="email"
 					bind:value={smtpConfig.from_affaires}
@@ -225,7 +225,7 @@
 				<span class="aide">
 					<PhraseBalisee
 						phrase={$t(
-							"Un courriel d'affaire (au syndic, au conseil) part de cette adresse, et la réponse y revient : elle se rattache à l'affaire par son numéro « Affaire #TK-… » dans l'objet. La boîte qui la reçoit doit être celle de la {reception} ci-dessous (un alias qui y aboutit convient). {vide} : l'adresse des messages qui appellent une réponse.",
+							"Un courriel de dossier (au syndic, au conseil) part de cette adresse, et la réponse y revient : elle se rattache au dossier par son numéro « Dossier #TK-… » dans l'objet. La boîte qui la reçoit doit être celle de la {reception} ci-dessous (un alias qui y aboutit convient). {vide} : l'adresse des messages qui appellent une réponse.",
 						)}
 						gras={{ reception: $t('Réception des réponses'), vide: $t('Vide') }}
 					/>
@@ -325,17 +325,17 @@
 	/>
 
 	<!--  Ce que la relève a fait de chaque message, et pourquoi (#1447) : depuis le
-	      05/10/2026 le journal se lit dans Espace CS › Courriels affaires, où le conseil qui
+	      05/10/2026 le journal se lit dans Espace CS › Courriels dossiers, où le conseil qui
 	      transfère les messages le voit — il était réservé à cet écran-ci. -->
 	<SectionFormulaire icone="clipboard-list" titre={$t('Messages relevés')}>
 		<p class="aide largeur-saisie">
 			<PhraseBalisee
 				phrase={$t(
-					'Ce que la relève a fait de chaque message{tiret}ajouté à une affaire, refusé ou ignoré, et pourquoi{tiret}se lit dans {journal}.',
+					'Ce que la relève a fait de chaque message{tiret}ajouté à un dossier, refusé ou ignoré, et pourquoi{tiret}se lit dans {journal}.',
 					{ tiret: SEPARATEUR.tiret },
 				)}
 				liens={{
-					journal: { href: '/espace-cs/courriels', texte: $t('Espace CS › Courriels affaires') },
+					journal: { href: '/espace-cs/courriels', texte: $t('Espace CS › Courriels dossiers') },
 				}}
 			/>
 			{$t('Le nombre de messages affichés se règle ci-dessus.')}

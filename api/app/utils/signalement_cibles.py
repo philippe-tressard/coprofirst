@@ -142,14 +142,14 @@ CIBLES: dict[str, Cible] = {
         communaute=True,
     ),
     "affaire": Cible(
-        "Affaire",
+        "Dossier",
         Ticket,
         lambda s, o, u: ticket_visible(o, u),
         lambda o: o.titre,
         lambda o: lien_ticket(o.id),
     ),
     "suite": Cible(
-        "Suite d'une affaire",
+        "Suite d'un dossier",
         TicketEvolution,
         _suite_visible,
         lambda o: _court(o.contenu),

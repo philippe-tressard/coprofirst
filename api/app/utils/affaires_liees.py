@@ -148,12 +148,12 @@ def _cibles_lisibles(session: Session, ticket: Ticket, ids, lecteur: Utilisateur
     for i in cibles:
         t = session.get(Ticket, i)
         if t is None or not ticket_visible(t, lecteur):
-            raise HTTPException(422, f"Affaire liée introuvable (#{i})")
+            raise HTTPException(422, f"Dossier lié introuvable (#{i})")
     return cibles
 
 
 #: Relier des affaires est un geste du conseil ou de l'admin.
-_RELIER = "Seul le conseil syndical relie des affaires entre elles"
+_RELIER = "Seul le conseil syndical relie des dossiers entre eux"
 
 
 def poser_liens(session: Session, ticket: Ticket, ids, lecteur: Utilisateur) -> None:

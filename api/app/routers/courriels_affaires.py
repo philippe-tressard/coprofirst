@@ -1,6 +1,6 @@
 """Les courriels reçus à l'adresse des affaires — ce que la relève en a fait.
 
-Espace CS › Courriels affaires. Une ligne par message traité (`utils/courriel_journal`),
+Espace CS › Courriels dossiers. Une ligne par message traité (`utils/courriel_journal`),
 les plus récents d'abord, dans la limite du paramètre du site.
 
 ## Qui lit quoi (05/10/2026)
@@ -165,7 +165,7 @@ def rattacher(
     numero = repere_ecrit(corps.numero)
     ticket = present_ou_404(
         numero and affaire_du_numero(session, numero) or None,
-        f"Aucune affaire « {corps.numero.strip()} ».",
+        f"Aucun dossier « {corps.numero.strip()} ».",
     )
     return _geste(session, lambda: (a_classer.rattacher(session, item, ticket, user), ticket))
 
@@ -183,7 +183,7 @@ def creer(
 
     def faire():
         ticket = a_classer.creer(session, item, user)
-        return f"affaire #{ticket.numero} créée", ticket
+        return f"dossier #{ticket.numero} créé", ticket
 
     return _geste(session, faire)
 

@@ -87,7 +87,7 @@
 		<svelte:fragment slot="pied">
 			<p>
 				{$t(
-					'L’administration compte pour un seul écran : ses onglets ne se distinguent pas dans la mesure. Un écran de détail (une affaire, un sondage) n’est pas dans cette liste.',
+					'L’administration compte pour un seul écran : ses onglets ne se distinguent pas dans la mesure. Un écran de détail (un dossier, un sondage) n’est pas dans cette liste.',
 				)}
 			</p>
 		</svelte:fragment>

@@ -34,10 +34,10 @@ export const HOMONYMES_ADMIS = {
 	Company: SYNONYMES, // ["Compagnie","Entreprise","Société"]
 	Block: FORME_COURTE, // ["Bât.","Bâtiment"]
 	'Block {numero}': FORME_COURTE, // ["Bât. {numero}","Bâtiment {numero}"]
-	Case: SYNONYMES, // ["Affaire","Ticket"]
+	Case: SYNONYMES, // ["Dossier","Ticket"]
 	//  L'explication d'un lot (#3495) : « Ce logement » / « Cette place » contribue.
 	'It contributes to service charges: {parts}.': ACCORD, // ["Elle contribue aux charges {parts}.","Il contribue aux charges {parts}."]
-	'New case': SYNONYMES, // ["Nouveau ticket","Nouvelle affaire"] — le fil garde son mot français (#3392)
+	'New case': SYNONYMES, // ["Nouveau ticket","Nouveau dossier"] — le fil garde son mot français (#3392)
 	'All accounts': SYNONYMES, // ["Tous comptes","Tous les comptes"] — le filtre de l'écran et la ligne « Qui vient » du reporting (#3392)
 	"Reply from the co-owners' council": FORME_COURTE, // ["Réponse du CS","Réponse du conseil syndical"]
 	Approved: SYNONYMES, // ["Approuvée","Validé","Validée"]
@@ -70,7 +70,6 @@ export const HOMONYMES_ADMIS = {
 	'Co-ownership rules': FORME_COURTE, // ["Règlement","Règlement de copropriété"]
 	'Writing…': FORME_COURTE, // ["Rédaction en cours…","Rédaction…"]
 	Rating: SYNONYMES, // ["Notation","Note"]
-	case: SYNONYMES, // ["affaire","ticket"]
 	'Hall notice': SYNONYMES, // ["Affiche de hall","Annonce de hall"]
 	'from {date}': SYNONYMES, // ["dès le {date}","à partir du {date}"]
 	End: NOM_ET_VERBE, // ["Fin","Terminer"]
@@ -83,7 +82,7 @@ export const HOMONYMES_ADMIS = {
 	Search: NOM_ET_VERBE, // ["Chercher","Recherche"]
 	'Person helped': SYNONYMES, // ["Mandant","Personne aidée"]
 	Settings: SYNONYMES, // ["Paramétrage","Réglages"]
-	'Case tracking': FORME_COURTE, // ["Suivi affaires","Suivi des affaires"]
+	'Case tracking': FORME_COURTE, // ["Suivi dossiers","Suivi des dossiers"]
 	'Periodic maintenance tracking': FORME_COURTE, // ["Suivi des entretiens périodiques","Suivi entretiens périodiques"]
 	Refresh: SYNONYMES, // ["Actualiser","Rafraîchir"]
 	Flat: FORME_COURTE, // ["Appartement","Appt."]

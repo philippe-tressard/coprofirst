@@ -49,4 +49,4 @@
 	];
 </script>
 
-<TuilesChiffres {tuiles} libelle={$t("Chiffres de l'affaire")} />
+<TuilesChiffres {tuiles} libelle={$t('Chiffres du dossier')} />

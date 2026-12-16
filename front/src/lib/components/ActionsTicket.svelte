@@ -66,7 +66,7 @@
 {#if !peutCorriger && !archive}
 	<button
 		class="btn-icon"
-		aria-label={$t('Signaler cette affaire au conseil syndical')}
+		aria-label={$t('Signaler ce dossier au conseil syndical')}
 		title={$t('Signaler au conseil syndical')}
 		on:click|stopPropagation={() => signaler('affaire', ticket.id)}
 	>

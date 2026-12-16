@@ -88,7 +88,7 @@ def test_le_batiment_de_l_atelier_de_l_etat_descriptif(moteur, langue, francais)
     }
 
 
-@pytest.mark.parametrize("langue, attendu", [("fr", "Affaire"), ("en", "Case")])
+@pytest.mark.parametrize("langue, attendu", [("fr", "Dossier"), ("en", "Case")])
 def test_la_famille_d_un_element_que_l_affiche_reprend(moteur, langue, attendu):
     affaire_ouverte(moteur, "Ascenseur bloqué")
     with Session(moteur) as s:

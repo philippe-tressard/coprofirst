@@ -1,11 +1,11 @@
 {
   "format": 1,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "termes": {
     "affaire": {
-      "fr": "affaire",
+      "fr": "dossier",
       "en": "case",
-      "quoi": "un sujet suivi de bout en bout : panne, sinistre, dossier"
+      "quoi": "un sujet suivi de bout en bout : panne, sinistre, travaux"
     },
     "affiche_de_hall": {
       "fr": "affiche de hall",
@@ -255,7 +255,7 @@
     "panne": {
       "fr": "panne",
       "en": "fault",
-      "quoi": "la catégorie d'affaire : un équipement qui ne marche plus (#3362)",
+      "quoi": "la catégorie de dossier : un équipement qui ne marche plus (#3362)",
       "note": "« breakdown » reste la répartition (« breakdown by access »)"
     },
     "parties_communes": {
@@ -382,7 +382,7 @@
     "titre": {
       "fr": "titre",
       "en": "title",
-      "quoi": "le titre d'une affaire, d'une annonce, d'une page"
+      "quoi": "le titre d'un dossier, d'une annonce, d'une page"
     },
     "titre_de_rubrique": {
       "fr": "titre",

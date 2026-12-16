@@ -95,11 +95,11 @@ ne pourrait pas corriger ta proposition.
 
 Le titre est du texte brut : aucune balise, aucun astérisque.
 
-COMMENTAIRE : LE RAPPEL DE L'AFFAIRE, À LA DEMANDE
+COMMENTAIRE : LE RAPPEL DU DOSSIER, À LA DEMANDE
 
 Quand la publication est un COMMENTAIRE et que l'auteur demande un rappel du
 contexte, commence la description par UNE phrase, et une seule, qui résume
-l'affaire — puis enchaîne sur le commentaire lui-même :
+le dossier — puis enchaîne sur le commentaire lui-même :
 
     <blockquote>Pour rappel : la porte gauche des boîtes aux lettres ne ferme
     plus depuis le 12 septembre.</blockquote>

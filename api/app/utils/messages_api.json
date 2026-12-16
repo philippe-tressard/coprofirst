@@ -29,15 +29,15 @@
       "en": "Invalid email address."
     },
     "affaire_a_fusionner_introuvable_i": {
-      "fr": "Affaire à fusionner introuvable (#{i})",
+      "fr": "Dossier à fusionner introuvable (#{i})",
       "en": "Case to merge not found (#{i})"
     },
     "affaire_absente_de_ce_rapport": {
-      "fr": "Affaire absente de ce rapport",
+      "fr": "Dossier absent de ce rapport",
       "en": "Case not in this report"
     },
     "affaire_liee_introuvable_i": {
-      "fr": "Affaire liée introuvable (#{i})",
+      "fr": "Dossier lié introuvable (#{i})",
       "en": "Linked case not found (#{i})"
     },
     "appareil_introuvable": {
@@ -101,7 +101,7 @@
       "en": "No case selected"
     },
     "aucune_affaire_numero": {
-      "fr": "Aucune affaire « {numero} ».",
+      "fr": "Aucun dossier « {numero} ».",
       "en": "No case “{numero}”."
     },
     "aucune_copropriete_ne_correspond_a_ce_code_postal": {
@@ -137,7 +137,7 @@
       "en": "categorie_id, contrat_id, ticket_id, evenement_id or a record is required"
     },
     "categorie_inconnue_pour_une_affaire_ouverte_en_seance": {
-      "fr": "Catégorie inconnue pour une affaire ouverte en séance",
+      "fr": "Catégorie inconnue pour un dossier ouvert en séance",
       "en": "Unknown category for a case opened during a meeting"
     },
     "categorie_introuvable": {
@@ -217,7 +217,7 @@
       "en": "This attendee did not receive the minutes"
     },
     "ce_prestataire_n_est_pas_intervenant_de_cette": {
-      "fr": "Ce prestataire n'est pas intervenant de cette affaire : confirmez, il y sera ajouté.",
+      "fr": "Ce prestataire n'est pas intervenant de ce dossier : confirmez, il y sera ajouté.",
       "en": "This contractor is not working on this case: confirm, and they will be added."
     },
     "ce_que_publient_le_conseil_syndical_et_l": {
@@ -245,7 +245,7 @@
       "en": "This text is too short to be co-ownership rules."
     },
     "ce_transfert_a_deja_cree_son_affaire": {
-      "fr": "Ce transfert a déjà créé son affaire.",
+      "fr": "Ce transfert a déjà créé son dossier.",
       "en": "This transfer has already created its case."
     },
     "ce_transfert_a_deja_ete_annule": {
@@ -272,7 +272,7 @@
       "en": "This type of meter already exists"
     },
     "ces_affaires_ne_sont_pas_liees_entre_elles": {
-      "fr": "Ces affaires ne sont pas liées entre elles",
+      "fr": "Ces dossiers ne sont pas liés entre eux",
       "en": "These cases are not linked to each other"
     },
     "ces_lots_ne_vous_sont_pas_proposes": {
@@ -288,7 +288,7 @@
       "en": "This review is withdrawn: take it out of the Archives to edit it"
     },
     "cet_evenement_est_desormais_une_affaire": {
-      "fr": "Cet événement est désormais une affaire.",
+      "fr": "Cet événement est désormais un dossier.",
       "en": "This event is now a case."
     },
     "cet_identifiant_appartient_a_une_autre_cle": {
@@ -311,7 +311,7 @@
       "en": "This item cannot be sent by email."
     },
     "cette_actualite_est_desormais_une_affaire": {
-      "fr": "Cette actualité est désormais une affaire.",
+      "fr": "Cette actualité est désormais un dossier.",
       "en": "This news item is now a case."
     },
     "cette_actualite_n_est_pas_suivie_le_conseil": {
@@ -327,23 +327,23 @@
       "en": "This email address is now used by another account."
     },
     "cette_affaire_a_deja_une_synthese": {
-      "fr": "Cette affaire a déjà une synthèse",
+      "fr": "Ce dossier a déjà une synthèse",
       "en": "This case already has a summary"
     },
     "cette_affaire_a_ete_fusionnee_son_suivi_se": {
-      "fr": "Cette affaire a été fusionnée : son suivi se poursuit dans l'affaire principale",
+      "fr": "Ce dossier a été fusionné : son suivi se poursuit dans le dossier principal",
       "en": "This case was merged: its follow-up continues in the main case"
     },
     "cette_affaire_est_close_sa_discussion_ne_se": {
-      "fr": "Cette affaire est close : sa discussion ne se modifie plus",
+      "fr": "Ce dossier est clos : sa discussion ne se modifie plus",
       "en": "This case is closed: its discussion can no longer be edited"
     },
     "cette_affaire_n_a_pas_de_rendez_vous": {
-      "fr": "Cette affaire n'a pas de rendez-vous à venir",
+      "fr": "Ce dossier n'a pas de rendez-vous à venir",
       "en": "This case has no upcoming appointment"
     },
     "cette_affaire_n_a_pas_de_synthese_a": {
-      "fr": "Cette affaire n'a pas de synthèse à modifier",
+      "fr": "Ce dossier n'a pas de synthèse à modifier",
       "en": "This case has no summary to edit"
     },
     "cette_categorie_est_reservee_au_conseil_syndical": {
@@ -455,12 +455,12 @@
       "en": "Votes have already been cast: the closing date can be pushed back, never brought forward."
     },
     "deux_affaires_liees_au_moins_toutes_existantes": {
-      "fr": "Deux affaires liées au moins, toutes existantes",
+      "fr": "Deux dossiers liés au moins, tous existants",
       "en": "At least two linked cases, all existing"
     },
     "dossier_dossier_introuvable_sur_ce_compte": {
-      "fr": "Dossier « {dossier} » introuvable sur ce compte.",
-      "en": "Folder “{dossier}” not found on this account."
+      "fr": "Répertoire « {dossier} » introuvable sur ce compte.",
+      "en": "IMAP folder “{dossier}” not found on this account."
     },
     "echec_de_l_envoi_depuis_adresses_deja_e": {
       "fr": "Échec de l'envoi depuis {adresses}{deja} : {e}",
@@ -542,7 +542,7 @@
       "en": "Merge refused: {numero} would become readable by people the reconciliation did not confirm"
     },
     "fusion_refusee_numero_est_lue_par_moins_de": {
-      "fr": "Fusion refusée : {numero} est lue par moins de monde que l'affaire qui l'absorberait",
+      "fr": "Fusion refusée : {numero} est lu par moins de monde que le dossier qui l'absorberait",
       "en": "Merge refused: {numero} is read by fewer people than the case that would absorb it"
     },
     "generation_du_pdf_impossible_exc": {
@@ -879,11 +879,11 @@
       "en": "The title and the description are required"
     },
     "le_transfert_est_deja_dans_cette_affaire": {
-      "fr": "Le transfert est déjà dans cette affaire.",
+      "fr": "Le transfert est déjà dans ce dossier.",
       "en": "The transfer is already in this case."
     },
     "affaire_close_ne_recoit_plus_rien": {
-      "fr": "L'affaire #{numero} est close : elle ne reçoit plus rien.",
+      "fr": "Le dossier #{numero} est clos : il ne reçoit plus rien.",
       "en": "Case #{numero} is closed: it no longer receives anything."
     },
     "ce_message_a_deja_ete_classe": {
@@ -895,7 +895,7 @@
       "en": "The message is no longer available: it remains in the inbox."
     },
     "l_affaire_numero_est_close": {
-      "fr": "L'affaire #{numero} est close.",
+      "fr": "Le dossier #{numero} est clos.",
       "en": "Case #{numero} is closed."
     },
     "les_conditions_en_vigueur_sont_celles_de_la": {
@@ -944,7 +944,7 @@
       ]
     },
     "libelle_est_cite_par_contrats_contrat_s_affaires": {
-      "fr": "« {libelle} » est cité par {contrats} contrat(s), {affaires} affaire(s) et {prestataires} prestataire(s). Retirez-le de la saisie : ce qui le cite gardera son libellé.",
+      "fr": "« {libelle} » est cité par {contrats} contrat(s), {affaires} dossier(s) et {prestataires} prestataire(s). Retirez-le de la saisie : ce qui le cite gardera son libellé.",
       "en": "“{libelle}” is cited by {contrats} contract(s), {affaires} case(s) and {prestataires} contractor(s). Remove it from data entry: what cites it will keep its label."
     },
     "libelle_est_un_equipement_systeme_il_ne_se": {
@@ -1241,15 +1241,15 @@
       "en": "Only the co-owners' council moves a news item's follow-up forward"
     },
     "seul_le_conseil_syndical_fait_d_une_affaire": {
-      "fr": "Seul le conseil syndical fait d'une affaire une actualité, ou l'inverse",
+      "fr": "Seul le conseil syndical fait d'un dossier une actualité, ou l'inverse",
       "en": "Only the co-owners' council turns a case into a news item, or the reverse"
     },
     "seul_le_conseil_syndical_fusionne_des_affaires": {
-      "fr": "Seul le conseil syndical fusionne des affaires",
+      "fr": "Seul le conseil syndical fusionne des dossiers",
       "en": "Only the co-owners' council merges cases"
     },
     "seul_le_conseil_syndical_relie_des_affaires_entre": {
-      "fr": "Seul le conseil syndical relie des affaires entre elles",
+      "fr": "Seul le conseil syndical relie des dossiers entre eux",
       "en": "Only the co-owners' council links cases together"
     },
     "seul_le_cs_ou_un_administrateur_peut_modifier": {
@@ -1277,7 +1277,7 @@
       "en": "Only a My residence document has attachments"
     },
     "seule_une_affaire_close_du_carnet_d_entretien": {
-      "fr": "Seule une affaire close du carnet d'entretien a une synthèse",
+      "fr": "Seul un dossier clos du carnet d'entretien a une synthèse",
       "en": "Only a closed case in the maintenance log has a summary"
     },
     "seule_une_transcription_a_relire_ou_en_echec": {
@@ -1551,11 +1551,11 @@
       "en": "The English version must have as many sections as the French one"
     },
     "l_affaire_est_restee_etat_une_suite_plus_recente": {
-      "fr": "L'affaire est restée « {etat} » : une Suite plus récente a changé son état depuis.",
+      "fr": "Le dossier est resté « {etat} » : une Suite plus récente a changé son état depuis.",
       "en": "The case stayed “{etat}”: a more recent follow-up has changed its status since."
     },
     "l_affaire_est_restee_etat_son_etat_corrige": {
-      "fr": "L'affaire est restée « {etat} » : son état a été corrigé depuis, hors de l'Historique.",
+      "fr": "Le dossier est resté « {etat} » : son état a été corrigé depuis, hors de l'Historique.",
       "en": "The case stayed “{etat}”: its status has since been corrected outside the History."
     },
     "nom_n_est_pas_configure_definissez_une_valeur_aleatoire_d_au": {
@@ -1819,7 +1819,7 @@
       "en": "{libelle} requires the address of your endpoint."
     },
     "llm_aucune_affaire_nouvelle": {
-      "fr": "Aucune affaire nouvelle ni qui ait évolué depuis son résumé.",
+      "fr": "Aucun dossier nouveau ni qui ait évolué depuis son résumé.",
       "en": "No case is new or has changed since its summary."
     },
     "llm_aucune_cle": {
@@ -1979,7 +1979,7 @@
       "en": "Model response without a JSON object."
     },
     "illisible_reponse_sans_resume": {
-      "fr": "Réponse du modèle sans résumé d'affaire.",
+      "fr": "Réponse du modèle sans résumé de dossier.",
       "en": "Model response without a case summary."
     },
     "illisible_reponse_sans_synthese": {
@@ -2025,7 +2025,7 @@
     "Admin": "Admin",
     "Admin technique": "Technical admin",
     "Administrateur de la copropriété": "Administrator of the co-owned building",
-    "Affaire": "Case",
+    "Dossier": "Case",
     "Aidant": "Carer",
     "Aidant (proche)": "Carer (relative)",
     "Annonce": "Listing",
@@ -2083,7 +2083,7 @@
     "Haute": "High",
     "Idée": "Idea",
     "Import": "Import",
-    "Inverser : l'autre affaire absorbe": "Reverse: the other case absorbs",
+    "Inverser : l'autre dossier absorbe": "Reverse: the other case absorbs",
     "J-{jours}": "D-{jours}",
     "Jour J": "Today",
     "La configuration de la démo ne se modifie pas.": "The demo's settings cannot be changed.",
@@ -2134,7 +2134,7 @@
     "Question": "Question",
     "Rapport": "Report",
     "Relevé": "Reading",
-    "Restreindre à ce que les deux affaires avaient en commun": "Restrict to what both cases had in common",
+    "Restreindre à ce que les deux dossiers avaient en commun": "Restrict to what both cases had in common",
     "Règle": "Rule",
     "Réponse": "Reply",
     "Résident": "Resident",
@@ -2151,9 +2151,9 @@
     "ce transfert a déjà été annulé": "this transfer has already been cancelled",
     "ce transfert a été validé": "this transfer has been confirmed",
     "type inconnu": "unknown type",
-    "une suite a été écrite dans cette affaire depuis ce transfert": "a follow-up has been written in this case since this transfer",
-    "un transfert suivant a été validé dans cette affaire": "a later transfer has been confirmed in this case",
-    "un transfert suivant a été versé dans cette affaire : annulez-le d'abord": "a later transfer has been added to this case: cancel it first",
+    "une suite a été écrite dans ce dossier depuis ce transfert": "a follow-up has been written in this case since this transfer",
+    "un transfert suivant a été validé dans ce dossier": "a later transfer has been confirmed in this case",
+    "un transfert suivant a été versé dans ce dossier : annulez-le d'abord": "a later transfer has been added to this case: cancel it first",
     "le contenu ne correspond pas à un fichier {extension} (signature du fichier incohérente avec son extension)": "the content does not match a {extension} file (the file signature is inconsistent with its extension)",
     "au moins {longueur_min_mot_de_passe} caractères": "at least {longueur_min_mot_de_passe} characters",
     "une lettre majuscule": "an uppercase letter",
@@ -2225,8 +2225,8 @@
     "Sur place": "In person",
     "Visioconférence": "Video call",
     "Sur place et à distance": "Hybrid",
-    "résolue": "resolved",
-    "annulée": "cancelled",
+    "résolu": "resolved",
+    "annulé": "cancelled",
     "une petite annonce": "a listing",
     "une idée": "an idea",
     "une question de la FAQ": "a FAQ question",
@@ -2262,10 +2262,10 @@
     "Rédaction d'une description": "Writing a description",
     "Mise en forme des réponses par courriel": "Formatting email replies",
     "Tarif d'un modèle": "Model price",
-    "Synthèse d'une affaire close": "Summary of a closed case",
+    "Synthèse d'un dossier clos": "Summary of a closed case",
     "Question au règlement de copropriété": "Question on the co-ownership rules",
-    "Résumé des affaires en cours": "Summary of open cases",
-    "Fusion d'affaires liées": "Merging linked cases",
+    "Résumé des dossiers en cours": "Summary of open cases",
+    "Fusion de dossiers liés": "Merging linked cases",
     "Lecture de l'état descriptif du règlement": "Reading the schedule of units from the rules",
     "Transcription d'un PV d'assemblée générale": "Transcribing general meeting minutes",
     "Faible": "Low effort",
@@ -2273,12 +2273,12 @@
     "Élevé": "High effort",
     "L'icône ✨ dans l'en-tête d'un contrat propose une synthèse au format du carnet d'entretien, à relire avant d'enregistrer.": "The ✨ icon in the header of a contract suggests a summary in the maintenance log format, to review before saving.",
     "L'icône ✨ de la section Description — tickets, actualités, calendrier, sondages, idées, annonces, commentaires — retravaille le titre et le texte saisis. Réservé au conseil syndical et à l'administration.": "The ✨ icon in the Description section — cases, news items, calendar, polls, ideas, ads, comments — reworks the title and the text entered. Reserved for the co-owners' council and the administrator.",
-    "Automatique : quand le syndic répond par courriel à une affaire, sa réponse entre dans le fil débarrassée de la signature, des mentions légales et des lignes vides. Le texte reçu reste consultable sous « Message d'origine ».": "Automatic: when the managing agent replies to a case by email, the reply enters the thread stripped of its signature, legal notices and blank lines. The text received stays available under “Original message”.",
+    "Automatique : quand le syndic répond par courriel à un dossier, sa réponse entre dans le fil débarrassée de la signature, des mentions légales et des lignes vides. Le texte reçu reste consultable sous « Message d'origine ».": "Automatic: when the managing agent replies to a case by email, the reply enters the thread stripped of its signature, legal notices and blank lines. The text received stays available under “Original message”.",
     "L'icône ✨ à côté du modèle de chaque usage lit la grille tarifaire publiée par le fournisseur, y fait trouver ce modèle par l'assistant et enregistre ses trois prix, en dollars comme la grille : jetons envoyés, produits et lus en cache. Seuls le fournisseur, le nom du modèle et la grille publique sont transmis.": "The ✨ icon next to the model of each use reads the price list published by the provider, has the assistant find that model in it and saves its three prices, in dollars like the price list: tokens sent, produced and read from cache. Only the provider, the model name and the public price list are sent.",
-    "Automatique : trente minutes après la clôture d'une affaire du carnet d'entretien, l'assistant en rédige la synthèse — récit, difficultés, amélioration suggérée — à partir du fil et des métriques calculées. Le conseil syndical la relit, la relance ou la valide ; ni les messages internes ni les pièces jointes ne sont transmis.": "Automatic: thirty minutes after a maintenance log case is closed, the assistant writes its summary — account, difficulties, suggested improvement — from the thread and the computed metrics. The co-owners' council reviews it, reruns it or approves it; neither internal messages nor attachments are sent.",
+    "Automatique : trente minutes après la clôture d'un dossier du carnet d'entretien, l'assistant en rédige la synthèse — récit, difficultés, amélioration suggérée — à partir du fil et des métriques calculées. Le conseil syndical la relit, la relance ou la valide ; ni les messages internes ni les pièces jointes ne sont transmis.": "Automatic: thirty minutes after a maintenance log case is closed, the assistant writes its summary — account, difficulties, suggested improvement — from the thread and the computed metrics. The co-owners' council reviews it, reruns it or approves it; neither internal messages nor attachments are sent.",
     "Ma résidence › Règlement : le conseil syndical — et les copropriétaires si la case ci-dessous est cochée — pose une question (« ai-je le droit de… ? ») ; l'assistant, en juriste, répond d'après le texte du règlement chargé sur cette page et les décisions d'AG validées — verdict, ce que dit le règlement, ce que disent les AG, leur synthèse, extraits cités mot pour mot avec leur page ou leur résolution, réserves. Les textes entiers et la question sont transmis, jamais le nom de qui la pose. Délai d'attente d'au moins deux minutes.": "My residence › Rules: the co-owners' council — and the co-owners if the box below is ticked — asks a question (“am I allowed to…?”); the assistant, as a lawyer, answers from the text of the rules loaded on this page and the approved general meeting decisions — verdict, what the rules say, what the general meetings say, their summary, extracts quoted word for word with their page or resolution, reservations. The full texts and the question are sent, never the name of who asks it. Waiting time of at least two minutes.",
-    "Espace CS › Reporting › Suivi des affaires : « ✨ Résumer les affaires » rédige, pour chaque affaire ni résolue ni annulée, une ou deux phrases — où elle en est, ce qu'elle attend et de qui. Le résumé s'affiche sous son titre, part dans le PDF et dans le courriel de relance du syndic. Sont transmis le numéro, la catégorie, le périmètre, le titre, les dates, l'état, la description et le fil daté de chaque affaire, chaque personne désignée par son rôle ; jamais un nom, une pièce jointe ni un message interne au conseil. Réservé au conseil syndical et à l'administration.": "Co-owners' council area › Reporting › Case tracking: “✨ Summarise the cases” writes, for each case neither resolved nor cancelled, one or two sentences — where it stands, what it is waiting for and from whom. The summary shows under its title, goes into the PDF and into the reminder email to the managing agent. Sent: the number, category, scope, title, dates, status, description and dated thread of each case, each person named by their role; never a name, an attachment or a message internal to the co-owners' council. Reserved for the co-owners' council and the administrator.",
-    "Espace CS › Reporting › Suivi des affaires : « Fusionner » des affaires liées fait proposer par l'assistant le nouveau titre et la nouvelle description de l'affaire qui absorbe les autres, à relire avant de confirmer. Sont transmis le numéro, la catégorie, le titre, les dates, l'état, la description, le fil daté et le nom des pièces jointes de chaque affaire, chaque personne désignée par son rôle ; jamais un nom, le contenu d'une pièce jointe ni un message interne au conseil. Réservé au conseil syndical et à l'administration.": "Co-owners' council area › Reporting › Case tracking: “Merge” on linked cases has the assistant propose the new title and the new description of the case that absorbs the others, to review before confirming. Sent: the number, category, title, dates, status, description, dated thread and attachment names of each case, each person named by their role; never a name, the content of an attachment or a message internal to the co-owners' council. Reserved for the co-owners' council and the administrator.",
+    "Espace CS › Reporting › Suivi des dossiers : « ✨ Résumer les dossiers » rédige, pour chaque dossier ni résolu ni annulé, une ou deux phrases — où il en est, ce qu'il attend et de qui. Le résumé s'affiche sous son titre, part dans le PDF et dans le courriel de relance du syndic. Sont transmis le numéro, la catégorie, le périmètre, le titre, les dates, l'état, la description et le fil daté de chaque dossier, chaque personne désignée par son rôle ; jamais un nom, une pièce jointe ni un message interne au conseil. Réservé au conseil syndical et à l'administration.": "Co-owners' council area › Reporting › Case tracking: “✨ Summarise the cases” writes, for each case neither resolved nor cancelled, one or two sentences — where it stands, what it is waiting for and from whom. The summary shows under its title, goes into the PDF and into the reminder email to the managing agent. Sent: the number, category, scope, title, dates, status, description and dated thread of each case, each person named by their role; never a name, an attachment or a message internal to the co-owners' council. Reserved for the co-owners' council and the administrator.",
+    "Espace CS › Reporting › Suivi des dossiers : « Fusionner » des dossiers liés fait proposer par l'assistant le nouveau titre et la nouvelle description du dossier qui absorbe les autres, à relire avant de confirmer. Sont transmis le numéro, la catégorie, le titre, les dates, l'état, la description, le fil daté et le nom des pièces jointes de chaque dossier, chaque personne désignée par son rôle ; jamais un nom, le contenu d'une pièce jointe ni un message interne au conseil. Réservé au conseil syndical et à l'administration.": "Co-owners' council area › Reporting › Case tracking: “Merge” on linked cases has the assistant propose the new title and the new description of the case that absorbs the others, to review before confirming. Sent: the number, category, title, dates, status, description, dated thread and attachment names of each case, each person named by their role; never a name, the content of an attachment or a message internal to the co-owners' council. Reserved for the co-owners' council and the administrator.",
     "Admin › Imports › État descriptif : « Remplir depuis le règlement » fait lire à l'assistant le règlement versé dans Ma résidence › Règlement, et poser dans l'atelier une ligne par lot — nature, bâtiment, porte ou place, niveau, circulation qui le dessert, tantièmes par clé, avec le passage d'où il les tient. Rien ne touche au patrimoine avant « Appliquer » : les contrôles de l'atelier jugent la lecture comme un fichier. Seul le texte du règlement est transmis. Réservé au conseil syndical et à l'administration ; l'appel dure plusieurs minutes.": "Admin › Imports › Schedule of units: “Fill in from the co-ownership rules” has the assistant read the rules filed in My residence › Rules, and set down in the workshop one line per unit — type, block, door or space, level, circulation serving it, co-ownership shares per apportionment key, with the passage it takes them from. Nothing touches the property records before “Apply”: the workshop checks judge the reading like a file. Only the text of the rules is sent. Reserved for the co-owners' council and the administrator; the call takes several minutes.",
     "Ma résidence › Règlement : l'assistant transcrit les résolutions d'un PV d'AG déposé dans la Fiche — d'office pour un PV déposé depuis moins de deux mois, par « Transcrire » pour un plus ancien. Le PV entier est transmis (son fichier s'il est numérisé) ; la transcription, sans nom de personne, n'est lue des questions au règlement qu'une fois relue et validée par l'administration. Délai d'attente d'au moins cinq minutes.": "My residence › Rules: the assistant transcribes the resolutions of general meeting minutes filed in the building record — automatically for minutes filed less than two months ago, through “Transcribe” for older ones. The full minutes are sent (their file if scanned); the transcription, with no person's name, is read by the questions on the rules only once reviewed and approved by the administrator. Waiting time of at least five minutes.",
     "[nom masqué]": "[name withheld]"
@@ -2313,7 +2313,7 @@
       "en": "Urgent news from the residence."
     },
     "affaire_numero_creee": {
-      "fr": "Affaire #{numero} créée",
+      "fr": "Dossier #{numero} créé",
       "en": "Case #{numero} created"
     },
     "bienvenue_dans_la_residence": {
@@ -2354,10 +2354,10 @@
     },
     "expediteur_a_repondu_a_la_relance_portant_sur_liste_valeur_c": {
       "fr": "« {expediteur} » a répondu à la relance portant sur {liste}.\n\n{valeur}\n\nCette réponse n'a été ajoutée à aucun fil : elle parle de plusieurs dossiers à la fois. À reporter là où elle s'applique.",
-      "en": "“{expediteur}” replied to the reminder about {liste}.\n\n{valeur}\n\nThis reply was not added to any thread: it covers several matters at once. To be copied where it applies."
+      "en": "“{expediteur}” replied to the reminder about {liste}.\n\n{valeur}\n\nThis reply was not added to any thread: it covers several cases at once. To be copied where it applies."
     },
     "l_affaire_numero_est_close_elle_ne_recoit_plus_rien": {
-      "fr": "l'affaire #{numero} est close : elle ne reçoit plus rien",
+      "fr": "le dossier #{numero} est clos : il ne reçoit plus rien",
       "en": "case #{numero} is closed: it no longer receives anything"
     },
     "la_transcription_du_proces_verbal_titre_attend_votre_relectu": {
@@ -2379,7 +2379,7 @@
       ]
     },
     "le_suivi_de_votre_affaire_se_poursuit_dans_l_affaire_qui_l_a": {
-      "fr": "Le suivi de votre affaire se poursuit dans l'affaire qui l'a absorbée.",
+      "fr": "Le suivi de votre dossier se poursuit dans le dossier qui l'a absorbé.",
       "en": "Your case continues in the case that absorbed it."
     },
     "libelle_enregistre_a_votre_nom": {
@@ -2414,7 +2414,7 @@
       "en": "Profile change declined"
     },
     "motif_une_erreur_le_transfert_s_annule_ou_se_deplace_depuis": {
-      "fr": "{motif}. Une erreur ? Le transfert s'annule ou se déplace depuis l'affaire.",
+      "fr": "{motif}. Une erreur ? Le transfert s'annule ou se déplace depuis le dossier.",
       "en": "{motif}. A mistake? The forward can be cancelled or moved from the case."
     },
     "nom_affiche_a_ete_rattache_au_quoi_de_nom_affiche_2_d_apres": {
@@ -2508,7 +2508,7 @@
       "en": "nothing to add: the thread only holds messages from the site"
     },
     "rien_de_nouveau_les_deja_message_s_du_fil_sont_deja_dans_l_a": {
-      "fr": "rien de nouveau : les {deja} message(s) du fil sont déjà dans l'affaire",
+      "fr": "rien de nouveau : les {deja} message(s) du fil sont déjà dans le dossier",
       "en": "nothing new: the {deja} message(s) in the thread are already in the case"
     },
     "role_ajoute": {
@@ -2672,7 +2672,7 @@
       "en": "Reply"
     },
     "synthese_de_l_affaire": {
-      "fr": "Synthèse de l'affaire",
+      "fr": "Synthèse du dossier",
       "en": "Case summary"
     },
     "creation_du_ticket": {
@@ -2684,7 +2684,7 @@
       "en": "Case opened (status: {etat})"
     },
     "liee_a_l_affaire_numero_titre": {
-      "fr": "Liée à l’affaire #{numero} — {titre}",
+      "fr": "Lié au dossier #{numero} — {titre}",
       "en": "Linked to case #{numero} — {titre}"
     },
     "fil_resolu": {
@@ -2720,11 +2720,11 @@
       "en": "Co-owners' council / managing agent meeting of {date}"
     },
     "fil_compte_rendu_valide_n_affaire_abordee": {
-      "fr": "Compte rendu validé — {n} affaire abordée.",
+      "fr": "Compte rendu validé — {n} dossier abordé.",
       "en": "Minutes approved — {n} case discussed."
     },
     "fil_compte_rendu_valide_n_affaires_abordees": {
-      "fr": "Compte rendu validé — {n} affaires abordées.",
+      "fr": "Compte rendu validé — {n} dossiers abordés.",
       "en": "Minutes approved — {n} cases discussed."
     },
     "fil_votes_singulier": {
@@ -2776,7 +2776,7 @@
       "en": "Document added to Residence › Rules, among the general meeting decisions the assistant reads"
     },
     "fil_document_piece_jointe_affaire": {
-      "fr": "Pièce jointe ajoutée à une affaire",
+      "fr": "Pièce jointe ajoutée à un dossier",
       "en": "Attachment added to a case"
     },
     "fil_document_fiche_prestataire": {
@@ -2830,7 +2830,7 @@
   },
   "documents": {
     "suivi_des_affaires": {
-      "fr": "Suivi des affaires",
+      "fr": "Suivi des dossiers",
       "en": "Case tracking"
     },
     "suivi_des_entretiens": {
@@ -2842,11 +2842,11 @@
       "en": "Issued on {date}"
     },
     "affaire_non_fermee": {
-      "fr": "affaire non fermée",
+      "fr": "dossier non fermé",
       "en": "open case"
     },
     "affaires_non_fermees": {
-      "fr": "affaires non fermées",
+      "fr": "dossiers non fermés",
       "en": "open cases"
     },
     "plus_de_90_jours": {
@@ -2854,11 +2854,11 @@
       "en": "over 90 days old"
     },
     "affaire_fusionnee": {
-      "fr": "affaire fusionnée",
+      "fr": "dossier fusionné",
       "en": "merged case"
     },
     "affaires_fusionnees": {
-      "fr": "affaires fusionnées",
+      "fr": "dossiers fusionnés",
       "en": "merged cases"
     },
     "par_categorie": {
@@ -2878,7 +2878,7 @@
       "en": "Opened on"
     },
     "affaire": {
-      "fr": "Affaire",
+      "fr": "Dossier",
       "en": "Case"
     },
     "categorie": {
@@ -2894,7 +2894,7 @@
       "en": "Scope: {perimetre}"
     },
     "aucune_affaire_ouverte": {
-      "fr": "Aucune affaire ouverte.",
+      "fr": "Aucun dossier ouvert.",
       "en": "No open cases."
     },
     "manuel_titre_document": {

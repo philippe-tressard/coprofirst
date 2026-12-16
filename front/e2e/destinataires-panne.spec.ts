@@ -30,7 +30,7 @@ async function nouvelleAffaire(page: Page, description: RegExp) {
 	await simulerApi(page);
 	await page.goto('/tickets');
 	await attendreHydratation(page);
-	await page.getByRole('button', { name: /Nouvelle affaire/ }).click();
+	await page.getByRole('button', { name: /Nouveau dossier/ }).click();
 	//  Le bouton radio est masqué sous sa vignette : on clique ce qu'on voit.
 	await page.getByText(description).first().click();
 }

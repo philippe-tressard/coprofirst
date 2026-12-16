@@ -95,7 +95,7 @@ async function ouvrirLaBoite(page: Page, verdict = VERDICT_60) {
 	await page.locator('.carte-liste').first().getByText(AFFAIRE.titre).click();
 	await page.getByRole('button', { name: 'Modifier', exact: true }).first().click();
 	await page.getByRole('button', { name: 'Fusionner', exact: true }).first().click();
-	const boite = page.getByRole('dialog', { name: 'Fusionner les affaires liées' });
+	const boite = page.getByRole('dialog', { name: 'Fusionner les dossiers liés' });
 	await expect(boite).toBeVisible();
 	return boite;
 }
@@ -169,7 +169,7 @@ test('laisser l’affaire hors de la fusion : rien à fusionner, on ne continue 
 }) => {
 	const boite = await ouvrirLaBoite(page);
 	await boite.getByRole('radio', { name: /Élargir/ }).check();
-	await boite.getByRole('radio', { name: /La laisser hors de la fusion/ }).check();
+	await boite.getByRole('radio', { name: /Le laisser hors de la fusion/ }).check();
 	await expect(boite.getByRole('checkbox', { name: /Je confirme/ })).toHaveCount(0);
 	await expect(boite.getByRole('button', { name: 'Continuer' })).toBeDisabled();
 });

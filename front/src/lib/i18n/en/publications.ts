@@ -19,7 +19,7 @@ export const PUBLICATIONS: Record<string, string> = {
 	'{n} étoile sur 5': '{n} star out of 5',
 	"La rubrique Communauté n'est pas accessible à votre profil.":
 		'The Community section is not available to your profile.',
-	'Transformer en affaire': 'Turn into a case',
+	'Transformer en dossier': 'Turn into a case',
 	'Ce document': 'This document',
 	Négociable: 'Negotiable',
 	Gratuit: 'Free',
@@ -166,7 +166,7 @@ export const PUBLICATIONS: Record<string, string> = {
 	'Cet avis': 'This feedback',
 	Supprimé: 'Deleted',
 	"Retiré de l'export {vitrine}": 'Removed from the {vitrine} export',
-	'ouvrez une affaire': 'open a case',
+	'ouvrez un dossier': 'open a case',
 	'Exporter les avis retenus pour {vitrine}': 'Export the feedback selected for {vitrine}',
 	'{n} avis retenu': '{n} piece of feedback selected',
 	'{n} avis retenus': '{n} pieces of feedback selected',
@@ -241,8 +241,8 @@ export const PUBLICATIONS: Record<string, string> = {
 		'Server and username copied from the sending settings.',
 	'Réception des réponses enregistrée.': 'Reply collection saved.',
 	'Connexion à la boîte réussie.': 'Connection to the mailbox succeeded.',
-	'Réception des réponses aux affaires': 'Collecting replies to cases',
-	"Quand le syndic répond à un e-mail d'affaire, sa réponse arrive dans la boîte d'envoi et personne ne la voit. Activée, cette relève la dépose dans le fil de l'affaire concernée, toutes les 10 minutes.":
+	'Réception des réponses aux dossiers': 'Collecting replies to cases',
+	"Quand le syndic répond à un e-mail de dossier, sa réponse arrive dans la boîte d'envoi et personne ne la voit. Activée, cette relève la dépose dans le fil du dossier concerné, toutes les 10 minutes.":
 		'When the managing agent replies to a case email, the reply lands in the sending mailbox and nobody sees it. When enabled, this collection posts it to the thread of the relevant case, every 10 minutes.',
 	"Coupé, rien n'est relevé": 'Off, nothing is collected',
 	'vous pouvez régler et tester sans conséquence.': 'you can adjust and test without consequence.',
@@ -252,11 +252,11 @@ export const PUBLICATIONS: Record<string, string> = {
 		'The same account as for sending, with the same host.',
 	'Mot de passe de la boîte': 'Mailbox password',
 	'Requis pour relever les réponses.': 'Required to collect the replies.',
-	Dossier: 'Folder',
+	'Répertoire IMAP': 'IMAP folder',
 	'Ne rien relever avant le': 'Collect nothing before',
 	"Évite de rejouer d'anciens messages à la première relève.":
 		'Avoids replaying old messages on the first collection.',
-	'Messages affichés dans Espace CS › Courriels affaires':
+	'Messages affichés dans Espace CS › Courriels dossiers':
 		"Messages shown in Co-owners' council area › Case emails",
 	'Les plus récents ; de 1 à 100.': 'The most recent; from 1 to 100.',
 	'Signataires délégués': 'Delegated signers',
@@ -267,13 +267,13 @@ export const PUBLICATIONS: Record<string, string> = {
 	"Se connecte avec ce qui est {enregistre}, compte les messages non lus, et ne traite rien. Enregistrez d'abord.":
 		'Connects with what is {enregistre}, counts the unread messages, and processes nothing. Save first.',
 	enregistré: 'saved',
-	'En faire une {libelle}': 'Make it a {libelle}',
-	'« {titre} » deviendra une {libelle} à suivre. Le titre, la description et les pièces jointes restent — rien n’est à ressaisir, et son adresse ne change pas.':
-		'“{titre}” will become a {libelle} to follow up. The title, description and attachments remain — nothing needs re-entering, and its address does not change.',
-	'{libelle} ouverte — le suivi peut commencer.': '{libelle} opened — the follow-up can begin.',
+	'En faire un dossier': 'Make it a case',
+	'« {titre} » deviendra un dossier à suivre. Le titre, la description et les pièces jointes restent — rien n’est à ressaisir, et son adresse ne change pas.':
+		'“{titre}” will become a case to follow up. The title, description and attachments remain — nothing needs re-entering, and its address does not change.',
+	'Dossier ouvert — le suivi peut commencer.': 'Case opened — the follow-up can begin.',
 	'Impossible de promouvoir cette actualité': 'Unable to promote this news item',
 	'Redirection vers les actualités…': 'Redirecting to the news…',
-	'Redirection vers les affaires…': 'Redirecting to the cases…',
+	'Redirection vers les dossiers…': 'Redirecting to the cases…',
 	'Question et réponse sont obligatoires.': 'Question and answer are required.',
 	'La catégorie est obligatoire.': 'The category is required.',
 	'Élément mis à jour.': 'Item updated.',
@@ -286,7 +286,7 @@ export const PUBLICATIONS: Record<string, string> = {
 	"Aucune question pour l'instant": 'No questions yet',
 	'Renommer la catégorie': 'Rename the category',
 	'Vous ne trouvez pas la réponse ?': "Can't find the answer?",
-	'Créez une affaire via la rubrique {affaires} et le conseil syndical vous répondra dans les meilleurs délais.':
+	'Créez un dossier via la rubrique {affaires} et le conseil syndical vous répondra dans les meilleurs délais.':
 		"Create a case in the {affaires} section and the co-owners' council will reply as soon as possible.",
 	'Le {manuel} vous guide pas à pas, et existe {pdf}.':
 		'The {manuel} guides you step by step, and is also available {pdf}.',
@@ -365,6 +365,6 @@ export const PUBLICATIONS: Record<string, string> = {
 	'Joyeux Noël': 'Merry Christmas',
 	"Le périmètre en vigueur est repris tel quel : le corriger ici corrige l'actualité entière.":
 		'The current scope is kept as is: correcting it here corrects the whole news item.',
-	"Un problème, un bogue ? Les avis ne sont pas faits pour ça : {affaire}, elle sera suivie jusqu'à sa résolution.":
+	"Un problème, un bogue ? Les avis ne sont pas faits pour ça : {affaire}, il sera suivi jusqu'à sa résolution.":
 		'A problem, a bug? Feedback is not meant for that: {affaire}, it will be followed up until its resolution.',
 };

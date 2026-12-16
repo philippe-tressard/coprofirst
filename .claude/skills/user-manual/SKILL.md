@@ -119,7 +119,7 @@ docs/manuel-utilisateur.html
 │   ├── <section class="chapter" id="ecrans"> : « Le menu, écran par écran » —
 │   │     les deux maquettes du menu, puis une FICHE par écran (ci-dessous)
 │   ├── <section class="chapter" id="affaire" data-section="tickets"> :
-│   │     « Ouvrir une affaire » — catégories, pastille de lecture, sections du
+│   │     « Ouvrir un dossier » — catégories, pastille de lecture, sections du
 │   │     formulaire, fusion, synthèse
 │   ├── <section class="chapter" id="icones" data-section="tickets"> :
 │   │     « Les icônes d'une carte »
@@ -138,7 +138,7 @@ style sont mortes : ne pas s'en servir de modèle.
 ```html
 <div class="ecran-card" data-page="/tickets" data-acces="tous">
   <span class="ecran-icone" aria-hidden="true"><svg …/></span>
-  <h3>Affaires</h3>
+  <h3>Dossiers</h3>
   <p>Ce que l'écran permet, en une ou deux phrases.</p>
   <span class="ecran-acces ecran-acces-tous">Tous</span>
   <ul class="ecran-profils">
@@ -194,7 +194,8 @@ syndical tient en une phrase.
 | `test_manuel_ne_recopie_rien.py` | une valeur dont le code est la source : taille de fichier, nombre de pièces jointes, extensions, délai en jours, énumération de catégories |
 | `test_liens_api_du_manuel.py` | un lien `/api/…` vers une route qui n'est pas montée |
 | `test_manuel_pastilles_lecture.py` | une pastille dont la phrase n'est plus celle du site |
-| `test_vocabulaire_affaire.py` | « ticket » là où l'écran dit « affaire » (README et manuel compris) |
+| `test_vocabulaire_affaire.py` | « ticket » là où l'écran dit « dossier » (README et manuel compris) |
+| `test_vocabulaire_dossier.py` | « affaire » dans le texte lu du manuel et du README (et dans l'API), depuis #3643 |
 | `test_carte_reglages.py` | un chemin `Admin › …` vers un onglet que `pages-roles.ts` ne range pas |
 | `front/e2e/liens-manuel.spec.ts` | un lien interne du manuel vers une page qui ne répond pas |
 
@@ -239,7 +240,7 @@ l'écran. Le manuel n'a aucun bloc dépliable (`lint:manuel-volume`).
 - Une puce par entrée du menu et par capacité de premier niveau, sous son nom à
   l'écran ; le détail va au manuel.
 - Jamais d'énumération ni de compte des catégories d'affaire : il renvoie au
-  chapitre « Ouvrir une affaire » (`lint:manuel-profils`, #1540).
+  chapitre « Ouvrir un dossier » (`lint:manuel-profils`, #1540).
 - L'installation locale s'écrit **une fois**, dans « Démarrage rapide » ;
   `CONTRIBUTING.md` y renvoie.
 

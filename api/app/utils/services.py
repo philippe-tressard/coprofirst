@@ -99,12 +99,12 @@ SERVICES: dict[str, Service] = {
         code=SERVICE_IA,
         libelle="Assistant IA",
         description=(
-            "Rédaction d'une description, synthèse d'un contrat ou d'une affaire close, "
+            "Rédaction d'une description, synthèse d'un contrat ou d'un dossier clos, "
             "mise en forme des réponses par courriel, questions au règlement."
         ),
         perte=(
             "Les icônes ✨ disparaissent ; une réponse par courriel entre dans le fil sans "
-            "mise en forme, et la synthèse d'une affaire close naît vide, à rédiger."
+            "mise en forme, et la synthèse d'un dossier clos naît vide, à rédiger."
         ),
         onglet="ia",
         icone="lightbulb",
@@ -116,7 +116,7 @@ SERVICES: dict[str, Service] = {
     SERVICE_DIFFUSION: Service(
         code=SERVICE_DIFFUSION,
         libelle="Diffusion sur le groupe WhatsApp",
-        description="Annonces, affaires et messages planifiés envoyés au groupe de la résidence.",
+        description="Annonces, dossiers et messages planifiés envoyés au groupe de la résidence.",
         perte=(
             "Plus rien ne part au groupe : la case « WhatsApp » disparaît des formulaires "
             "et les messages planifiés ne s'envoient plus."
@@ -131,8 +131,8 @@ SERVICES: dict[str, Service] = {
         code=SERVICE_REPONSES_COURRIEL,
         libelle="Réponses par courriel",
         description=(
-            "La boîte des affaires est relevée toutes les dix minutes : une réponse du "
-            "syndic entre dans le fil de l'affaire qu'elle cite."
+            "La boîte des dossiers est relevée toutes les dix minutes : une réponse du "
+            "syndic entre dans le fil du dossier qu'elle cite."
         ),
         perte=(
             "Les réponses restent dans la boîte de réception ; il faut les recopier "
@@ -162,16 +162,16 @@ SERVICES: dict[str, Service] = {
     ),
     SERVICE_CONSERVATION: Service(
         code=SERVICE_CONSERVATION,
-        libelle="Conservation des affaires",
+        libelle="Conservation des dossiers",
         description=(
-            "Chaque nuit, une affaire close arrivée à son échéance (2, 5 ou 10 exercices "
+            "Chaque nuit, un dossier clos arrivé à son échéance (2, 5 ou 10 exercices "
             "selon sa catégorie) perd ses pièces jointes, archivées puis copiées sur le PC "
             "de l'administration, et ses auteurs ; son texte reste, et le carnet d'entretien "
             "avec lui. Les échéances se lisent dans Administration › Maintenance. Cocher la case "
             "ajoute à la politique de confidentialité la phrase qui annonce ces durées."
         ),
         perte=(
-            "Rien n'est archivé ni retiré : les affaires gardent leurs pièces jointes et "
+            "Rien n'est archivé ni retiré : les dossiers gardent leurs pièces jointes et "
             "leurs auteurs sans limite, et la politique de confidentialité ne peut annoncer "
             "aucune durée pour elles."
         ),

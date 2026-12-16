@@ -53,8 +53,8 @@ async function ouvrirLeMenu(page: import('@playwright/test').Page, affaire: obje
 	});
 	await page.goto('/tickets');
 	await attendreHydratation(page);
-	await page.getByRole('button', { name: 'Partager l’affaire' }).first().click();
-	return page.getByRole('dialog', { name: 'Partager cette affaire' });
+	await page.getByRole('button', { name: 'Partager le dossier' }).first().click();
+	return page.getByRole('dialog', { name: 'Partager ce dossier' });
 }
 
 test('affaire datée : l’agenda de l’appareil, puis les autres, par le serveur', async ({
@@ -79,7 +79,7 @@ test('affaire datée : l’agenda de l’appareil, puis les autres, par le serve
 	//  Échap ferme, et rend le focus à l'icône.
 	await page.keyboard.press('Escape');
 	await expect(menu).toHaveCount(0);
-	await expect(page.getByRole('button', { name: 'Partager l’affaire' }).first()).toBeFocused();
+	await expect(page.getByRole('button', { name: 'Partager le dossier' }).first()).toBeFocused();
 });
 
 test('affaire que le serveur ne propose pas : ni « Ajouter à », ni « Autre agenda »', async ({
