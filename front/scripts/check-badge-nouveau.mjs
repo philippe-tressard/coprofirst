@@ -15,6 +15,7 @@ import { readFileSync } from 'node:fs';
 import { sep } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
+import { autotest } from './lib-autotest.mjs';
 
 const SOURCE = 'lib/components/BadgeNouveau.svelte';
 const BADGE = />\s*(?:NEW|New|Nouveau)\s*</g;
@@ -26,20 +27,14 @@ export function badgesALaMain(source) {
 }
 
 if (process.argv.includes('--selftest')) {
-	let ko = 0;
-	const t = (libelle, attendu, src) => {
-		const r = badgesALaMain(src);
-		console.log(`${r === attendu ? 'PASS' : 'FAIL'}  ${libelle} → ${r}`);
-		if (r !== attendu) ko = 1;
-	};
+	const { cas: t, fin } = autotest('lint:badge-nouveau', (src) => badgesALaMain(src));
 	//  🔴 Les deux formes du 26/09/2026.
 	t('NEW du fil', 1, '{#if nouveau}<span class="new-badge">NEW</span>{/if}');
 	t('Nouveau gris', 1, '<span class="badge badge-gray">Nouveau</span>');
 	t('forme conforme', 0, '<BadgeNouveau le={t.cree_le} />');
 	t('mot dans une phrase', 0, '<p>Nouveau résident : bienvenue</p>');
 	t('libellé de bouton', 0, '<button>{libelleNouveau}</button>');
-	console.log(ko ? '== ÉCHECS ==' : '== TOUS OK ==');
-	process.exit(ko);
+	fin();
 }
 
 let emplois = 0;

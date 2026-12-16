@@ -12,6 +12,7 @@
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { sectionFormulaire } from './sections';
 
 const OTIS = { id: 1, nom: 'Otis', specialite: 'ascenseur', actif: true };
 const MARTIN = { id: 2, nom: 'Plomberie Martin', specialite: 'plomberie', actif: true };
@@ -27,11 +28,6 @@ const CONTRAT = {
 	actif: true,
 };
 
-const section = (page: Page, titre: string) =>
-	page.locator('section.section-formulaire', {
-		has: page.locator('.section-titre-texte', { hasText: titre }),
-	});
-
 async function nouvelEntretien(page: Page) {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/prestataires') return [OTIS, MARTIN];
@@ -44,7 +40,7 @@ async function nouvelEntretien(page: Page) {
 		.getByText(/Visite ou maintenance d’un prestataire/)
 		.first()
 		.click();
-	const intervenant = section(page, 'Intervenant');
+	const intervenant = sectionFormulaire(page, 'Intervenant');
 	//  Pliée quand elle est vide : on l'ouvre comme on le ferait. La section
 	//  rendue d'abord — sinon `isVisible` jugerait l'instant (#1830).
 	await expect(intervenant).toBeVisible();

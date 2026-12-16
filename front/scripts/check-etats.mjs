@@ -67,6 +67,7 @@ import {
 	EVOLFORM_TOLEREES,
 } from './lib-etats-evolution.mjs';
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
+import { balisesOuvrantes } from './lib-balises.mjs';
 import { extraire, preludePartage } from './lib-lecture-source.mjs';
 import { attributsEnClair } from './lib-vocabulaire.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
@@ -328,9 +329,13 @@ for (const chemin of tousSvelte) {
 	//  n'étaient PAS lus jusqu'au 27/09/2026 : en déclarant la FAQ, un intitulé
 	//  « Réponse » falsifié passait au vert (#1329). Les deux composants portent
 	//  pourtant une section du cadre, et leur intitulé est aussi libre qu'ailleurs.
+	const attribut = (nom, champ) =>
+		balisesOuvrantes(texte, nom)
+			.map(({ balise }) => balise.match(new RegExp(`\\b${champ}="([^"]*)"`)))
+			.filter(Boolean);
 	const intitules = [
-		...texte.matchAll(/<Section(?:Formulaire|Lecture|Description)\b[^>]*?\btitre="([^"]*)"/g),
-		...texte.matchAll(/<SectionTitre\b[^>]*?\blibelle="([^"]*)"/g),
+		...attribut('Section(?:Formulaire|Lecture|Description)', 'titre'),
+		...attribut('SectionTitre', 'libelle'),
 	];
 	for (const m of intitules) {
 		const titre = m[1].trim();

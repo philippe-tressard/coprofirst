@@ -16,42 +16,10 @@
 import type { Page } from '@playwright/test';
 import type { OptionConciliation } from '../src/lib/api/affaires-liees';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { AFFAIRE, ANCIENNE } from './affaires-liees-donnees';
 
 const NOMS = ['Résident Un', 'Résident Deux'];
 const PERSONNES = NOMS.map((nom, i) => ({ id: 7 + i, nom }));
-
-//  60 est corrigée (la plus récente) ; 61, la plus ancienne, absorberait.
-const ANCIENNE = {
-	id: 61,
-	numero: 'TK-A00061',
-	titre: 'Tache au plafond du logement du dessous',
-	statut: 'ouvert',
-	statut_libelle: 'Ouvert', // servi (#2633)
-	cree_le: '2026-09-10T08:00:00Z',
-};
-
-const AFFAIRE = {
-	id: 60,
-	numero: 'TK-A00060',
-	titre: 'Fuite sous l’évier du troisième',
-	description: '<p>De l’eau coule sous l’évier.</p>',
-	categorie: 'question',
-	statut: 'en_cours',
-	priorite: 'normale',
-	auteur_id: 1,
-	//  ✏️ Le crayon est SERVI (`peut_corriger`, #2633) : l'auteur le reçoit.
-	peut_corriger: true,
-	auteur_nom: 'CS Témoin',
-	perimetre_cible: ['résidence'],
-	public_cible: [],
-	photos_urls: [],
-	fichiers_urls: [],
-	archivee: false,
-	natures: ['activite'],
-	affaires_liees: [ANCIENNE],
-	cree_le: '2026-09-20T10:00:00Z',
-	mis_a_jour_le: '2026-09-20T10:00:00Z',
-};
 
 const OPTION_VIDE = {
 	disponible: true,

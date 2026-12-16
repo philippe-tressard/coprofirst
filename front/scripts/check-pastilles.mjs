@@ -30,7 +30,9 @@
 import { readFileSync } from 'node:fs';
 import { sep } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { balisesOuvrantes } from './lib-balises.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
+import { autotest } from './lib-autotest.mjs';
 
 const CARTES = [
 	'lib/components/CarteTicket.svelte',
@@ -73,7 +75,8 @@ export function ecarts(rel, source) {
 	if (CARTES_CIBLEES.includes(rel)) {
 		const lecture = s.search(/<PastilleLecture\b/);
 		if (lecture < 0) sortie.push('ne rend pas <PastilleLecture> : qui la lit ne se dit pas');
-		if (/<BadgePerimetre\b[^>]*\bton=/.test(s)) sortie.push('🔹 teinté : il a une couleur');
+		if (balisesOuvrantes(s, 'BadgePerimetre').some(({ balise }) => /\bton=/.test(balise)))
+			sortie.push('🔹 teinté : il a une couleur');
 		const ia = s.search(/<MarqueIA\b/);
 		if (ia >= 0 && lecture >= 0 && ia < lecture)
 			sortie.push('✨ avant la pastille de lecture : il ferme la ligne');
@@ -90,12 +93,7 @@ export function ecarts(rel, source) {
 }
 
 if (process.argv.includes('--selftest')) {
-	let ko = 0;
-	const t = (libelle, attendu, obtenu) => {
-		const ok = attendu === obtenu;
-		console.log(`${ok ? 'PASS' : 'FAIL'}  ${libelle} → ${obtenu}`);
-		if (!ok) ko = 1;
-	};
+	const { verifier: t, fin } = autotest('lint:pastilles');
 	const F = 'lib/components/FluxCard.svelte';
 	//  🔴 La forme du 27/09/2026 : le fil composait sa ligne à la main.
 	t('fil sans la ligne commune', 1, ecarts(F, '<span class="flux-auteur">x</span>').length);
@@ -125,14 +123,19 @@ if (process.argv.includes('--selftest')) {
 	);
 	t('✨ avant la lecture', 1, ecarts(I, '<MarqueIA /><PastilleLecture cible={i} />').length);
 	t('🔹 teinté', 1, ecarts(I, ligne.replace('perimetre={p}', 'perimetre={p} ton="blue"')).length);
+	//  Un attribut qui porte `=>` avant `ton` : `[^>]*` s'arrêtait au `>` (#3450).
+	t(
+		'🔹 teinté derrière une flèche',
+		1,
+		ecarts(I, ligne.replace('perimetre={p}', 'perimetre={p} on:clic={() => 1} ton="blue"')).length,
+	);
 	t('auteur d’une idée', 1, ecarts(I, ligne + '<AuteurCarte nom={n} />').length);
 	t(
 		'auteur d’une annonce admis',
 		0,
 		ecarts('lib/components/AnnonceCard.svelte', ligne + '<AuteurCarte nom={n} />').length,
 	);
-	console.log(ko ? '== ÉCHECS ==' : '== TOUS OK ==');
-	process.exit(ko);
+	fin();
 }
 
 const fautifs = [];

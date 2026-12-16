@@ -47,7 +47,6 @@ import {
 	resoudre,
 	stylesDe,
 	stylesDeFeuille,
-	sansCommentairesHtml,
 	sansVoilesSurPhoto,
 	VOILES_SUR_PHOTO,
 } from './lib-charte-jetons.mjs';
@@ -57,6 +56,7 @@ import {
 	TAILLES_HORS_ECHELLE,
 } from './lib-charte-interdits.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
+import { neutraliserCommentairesHtml } from './lib-commentaires.mjs';
 
 export { contraste, contrastesBadges, egalesAUnJeton, jetonsDe, repliMortsDe, resoudre };
 export { stylesDe, stylesDeFeuille };
@@ -131,7 +131,11 @@ if (process.argv.includes('--selftest')) {
 	cas('tailles en rem du bloc et de l’attribut', v.tailles, ['0.85', '.8']);
 	cas('une variable de charte ne compte pas', valeursEnDur('.b{color:var(--x)}').couleurs, []);
 	//  Un commentaire HTML que le retrait reformerait ne survit pas (CodeQL, #3087).
-	cas('commentaire HTML reformé, puis sans fin', sansCommentairesHtml('a<!<!---->--b<!-- c'), 'a');
+	cas(
+		'commentaire HTML reformé : rien ne survit',
+		neutraliserCommentairesHtml('a<!<!---->--b').includes('<!--'),
+		false,
+	);
 	//  🔴 #2946 : 22 couleurs en notation fonctionnelle passaient sous le relevé.
 	cas(
 		'rgb(), rgba(), hsl() comptent comme l’hexadécimal',

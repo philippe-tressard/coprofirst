@@ -125,6 +125,7 @@ const LF = String.fromCharCode(10);
 //  détection presque jamais. Deux rythmes, deux fichiers (07/09/2026).
 import { EXCEPTIONS } from './check-libelles-soumission.regles.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
+import { balisesOuvrantes } from './lib-balises.mjs';
 
 function abandonner(message) {
 	//  Un contrôle qui ne peut pas s'exécuter renvoie INCONNU, jamais OK.
@@ -173,13 +174,12 @@ function finBaliseOuvrante(src, debut) {
 function zonesFormulaireCreation(src) {
 	const zones = [];
 	//  ⚠️ Faux vert par RÉTRÉCISSEMENT — cf. en-tête de `zonesFormulaireCreation`.
-	const ouvrant = /<(FormulaireCreation|CadreFormulaire)\b[^>]*>/g;
-	let m;
-	while ((m = ouvrant.exec(src))) {
+	for (const { balise, index } of balisesOuvrantes(src, '(?:FormulaireCreation|CadreFormulaire)')) {
 		//  Auto-fermant (`<FormulaireCreation … />`) : pas de contenu à examiner.
-		if (m[0].endsWith('/>')) continue;
-		const fermant = src.indexOf(`</${m[1]}>`, m.index);
-		zones.push([m.index, fermant === -1 ? src.length : fermant]);
+		if (balise.endsWith('/>')) continue;
+		const nom = balise.match(/^<(\w+)/)[1];
+		const fermant = src.indexOf(`</${nom}>`, index);
+		zones.push([index, fermant === -1 ? src.length : fermant]);
 	}
 	return zones;
 }

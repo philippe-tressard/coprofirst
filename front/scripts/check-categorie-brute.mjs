@@ -51,6 +51,7 @@ import { readFileSync } from 'node:fs';
 import { sep } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
+import { autotest } from './lib-autotest.mjs';
 
 const RACINE = 'src';
 //  Le champ, puis un repli facultatif : `?? '—'`, `?? "N/A"`, `?? autre.chose`.
@@ -126,12 +127,7 @@ export function categoriesBrutes(source) {
 }
 
 if (process.argv.includes('--selftest')) {
-	let ko = 0;
-	const t = (libelle, attendu, src) => {
-		const r = categoriesBrutes(src);
-		console.log(`${r === attendu ? 'PASS' : 'FAIL'}  ${libelle} → ${r}`);
-		if (r !== attendu) ko = 1;
-	};
+	const { cas: t, fin } = autotest('lint:categorie-brute', (src) => categoriesBrutes(src));
 	//  🔴 Les trois formes trouvées le 26/09/2026.
 	t('infobulle brute', 1, '<span class="tk-cat" title={ticket.categorie}>🏗️</span>');
 	t('cellule brute', 1, '<tr><td>{row.categorie}</td><td>{row.total}</td></tr>');
@@ -189,8 +185,7 @@ if (process.argv.includes('--selftest')) {
 	t('gabarit conforme', 0, '<span title={`Accès ${typeAccesLabel(a.type)}`}>🔑</span>');
 	t('gabarit de clé', 0, '{#each l as m, i (`${i}|${m.role}`)}<li>{m.titre}</li>{/each}');
 	t('gabarit comparé', 0, '<button aria-pressed={editId === `${a.type}-${a.id}`}>x</button>');
-	console.log(ko ? '== ÉCHECS ==' : '== TOUS OK ==');
-	process.exit(ko);
+	fin();
 }
 
 const fautifs = [];

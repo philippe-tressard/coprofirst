@@ -19,6 +19,8 @@
 import { readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { fichiersSources } from './lib-source-unique.mjs';
+import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { autotest } from './lib-autotest.mjs';
 
 /** La porte : le seul fichier où l'encart s'écrit. */
 const PORTE = 'lib/components/EncartAvertissement.svelte';
@@ -52,26 +54,19 @@ const EMPRUNTS = {
 
 /** Le nombre de fonds d'avertissement d'une source. PURE. */
 export function fonds(source) {
-	const s = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '');
+	const s = neutraliserCommentaires(source);
 	return (s.match(/background(?:-color)?\s*:\s*var\(--color-warning-fond\)/g) ?? []).length;
 }
 
 if (process.argv.includes('--selftest')) {
-	let ko = 0;
-	const t = (libelle, attendu, src) => {
-		const r = fonds(src);
-		const ok = r === attendu;
-		console.log(`${ok ? 'PASS' : 'FAIL'}  ${libelle} → ${r}`);
-		if (!ok) ko = 1;
-	};
+	const { cas: t, fin } = autotest('lint:encart-avertissement', (src) => fonds(src));
 	t('encart recopié en CSS', 1, '.x { background: var(--color-warning-fond); }');
 	t('encart en style en ligne', 1, '<p style="background:var(--color-warning-fond)">');
 	t('background-color aussi', 1, '.x { background-color: var(--color-warning-fond); }');
 	t('commentaire CSS ignoré', 0, '/* background: var(--color-warning-fond); */');
 	t('commentaire HTML ignoré', 0, '<!-- background: var(--color-warning-fond) -->');
 	t('le filet seul ne compte pas', 0, '.x { border: 1px solid var(--color-warning-bordure); }');
-	console.log(ko ? '== ÉCHECS ==' : '== TOUS OK ==');
-	process.exit(ko);
+	fin();
 }
 
 const fautes = [];

@@ -15,51 +15,16 @@
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { AFFAIRE, ANCIENNE } from './affaires-liees-donnees';
+import { sectionFormulaire } from './sections';
 import { attendreSansDefilementHorizontal } from './defilement';
 
-const LIEE = {
-	id: 61,
-	numero: 'TK-A00061',
-	titre: 'Tache au plafond du logement du dessous',
-	statut: 'ouvert',
-	//  L'état en clair est SERVI avec l'affaire liée (`statut_libelle`, #2633).
-	statut_libelle: 'Ouvert',
-	//  Plus ancienne que l'affaire corrigée : c'est elle qui absorbera.
-	cree_le: '2026-09-10T08:00:00Z',
+const PRINCIPALE = {
+	...AFFAIRE,
+	...ANCIENNE,
+	affaires_liees: [],
+	titre: 'Fuite et tache au plafond',
 };
-
-const AFFAIRE = {
-	id: 60,
-	numero: 'TK-A00060',
-	titre: 'Fuite sous l’évier du troisième',
-	description: '<p>De l’eau coule sous l’évier.</p>',
-	categorie: 'question',
-	statut: 'en_cours',
-	priorite: 'normale',
-	auteur_id: 1,
-	//  ✏️ Le crayon est SERVI (`peut_corriger`, #2633) : l'auteur le reçoit.
-	peut_corriger: true,
-	auteur_nom: 'CS Témoin',
-	perimetre_cible: ['résidence'],
-	public_cible: [],
-	photos_urls: [],
-	fichiers_urls: [],
-	archivee: false,
-	//  `close` est SERVI avec chaque affaire (#2508) : celle-ci est ouverte.
-	close: false,
-	natures: ['activite'],
-	affaires_liees: [LIEE],
-	cree_le: '2026-09-20T10:00:00Z',
-	mis_a_jour_le: '2026-09-20T10:00:00Z',
-};
-
-const PRINCIPALE = { ...AFFAIRE, ...LIEE, affaires_liees: [], titre: 'Fuite et tache au plafond' };
-
-/** La section « Affaires liées » du formulaire. */
-const section = (page: Page) =>
-	page.locator('section.section-formulaire', {
-		has: page.locator('.section-titre-texte', { hasText: 'Affaires liées' }),
-	});
 
 async function corriger(page: Page, affaire: typeof AFFAIRE) {
 	await simulerApi(page, (chemin) => {
@@ -67,7 +32,7 @@ async function corriger(page: Page, affaire: typeof AFFAIRE) {
 		if (chemin === '/api/tickets/60') return affaire;
 		if (chemin === '/api/tickets/61') return PRINCIPALE;
 		if (chemin === '/api/tickets/60/fusion')
-			return [{ ...LIEE, fusionnable: true, motif: null, conciliation: null }];
+			return [{ ...ANCIENNE, fusionnable: true, motif: null, conciliation: null }];
 		//  Le verdict de la fusion : la plus ancienne (61) absorbe, 60 est lisible de ses lecteurs.
 		if (chemin === '/api/suivi-affaires/fusions/conciliation')
 			return [{ ...AFFAIRE, fusionnable: true, motif: null, conciliation: null }];
@@ -79,17 +44,17 @@ async function corriger(page: Page, affaire: typeof AFFAIRE) {
 	await attendreHydratation(page);
 	await page.locator('.carte-liste').first().getByText(affaire.titre).click();
 	await page.getByRole('button', { name: 'Modifier', exact: true }).first().click();
-	await expect(section(page)).toBeVisible();
+	await expect(sectionFormulaire(page, 'Affaires liées')).toBeVisible();
 }
 
 test('une affaire liée dit son numéro, son titre, son suivi et sa date — sans déborder @mise-en-page', async ({
 	page,
 }) => {
 	await corriger(page, AFFAIRE);
-	const ligne = section(page).locator('li.liee');
+	const ligne = sectionFormulaire(page, 'Affaires liées').locator('li.liee');
 	await expect(ligne).toHaveCount(1);
-	await expect(ligne).toContainText(LIEE.numero);
-	await expect(ligne).toContainText(LIEE.titre);
+	await expect(ligne).toContainText(ANCIENNE.numero);
+	await expect(ligne).toContainText(ANCIENNE.titre);
 	await expect(ligne.locator('.badge')).toHaveText('Ouvert');
 	await expect(ligne).toContainText('créée le 10 sept. 2026');
 	await expect(ligne.getByRole('button', { name: /Retirer le lien avec TK-A00061/ })).toBeVisible();
@@ -105,12 +70,16 @@ test('« Fusionner » ouvre la boîte du Suivi, la plus ancienne absorbe, la pri
 	page,
 }) => {
 	await corriger(page, AFFAIRE);
-	await section(page).getByRole('button', { name: 'Fusionner', exact: true }).click();
+	await sectionFormulaire(page, 'Affaires liées')
+		.getByRole('button', { name: 'Fusionner', exact: true })
+		.click();
 
 	const boite = page.getByRole('dialog', { name: 'Fusionner les affaires liées' });
 	await expect(boite).toBeVisible();
 	//  La plus ancienne, nommée en tête, absorbe la plus récente.
-	await expect(boite).toContainText(`${LIEE.numero}, la plus ancienne, absorbe ${AFFAIRE.numero}`);
+	await expect(boite).toContainText(
+		`${ANCIENNE.numero}, la plus ancienne, absorbe ${AFFAIRE.numero}`,
+	);
 	await expect(boite.locator('input[type="text"]')).toHaveValue(PRINCIPALE.titre);
 
 	const envoi = page.waitForRequest(
@@ -137,44 +106,53 @@ test('la correction s’ouvre dans la boîte de la page, comme la création — 
 
 test('une affaire close ne propose pas de fusion', async ({ page }) => {
 	await corriger(page, { ...AFFAIRE, statut: 'résolu', close: true });
-	await expect(section(page).locator('li.liee')).toHaveCount(1);
-	await expect(section(page).getByRole('button', { name: 'Fusionner', exact: true })).toHaveCount(
-		0,
-	);
+	await expect(sectionFormulaire(page, 'Affaires liées').locator('li.liee')).toHaveCount(1);
+	await expect(
+		sectionFormulaire(page, 'Affaires liées').getByRole('button', {
+			name: 'Fusionner',
+			exact: true,
+		}),
+	).toHaveCount(0);
 });
 
 test('un lien collé dans la recherche propose l’affaire qu’il désigne', async ({ page }) => {
-	const AUTRE = { ...LIEE, id: 465, numero: 'TK-E00036', titre: 'Vote du changement de laine' };
+	const AUTRE = { ...ANCIENNE, id: 465, numero: 'TK-E00036', titre: 'Vote du changement de laine' };
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/tickets') return [AFFAIRE];
 		if (chemin === '/api/tickets/60') return { ...AFFAIRE, affaires_liees: [] };
-		if (chemin === '/api/tickets/choix') return [LIEE, AUTRE];
+		if (chemin === '/api/tickets/choix') return [ANCIENNE, AUTRE];
 	});
 	await page.goto('/tickets');
 	await attendreHydratation(page);
 	await page.locator('.carte-liste').first().getByText(AFFAIRE.titre).click();
 	await page.getByRole('button', { name: 'Modifier', exact: true }).first().click();
-	await section(page)
+	await sectionFormulaire(page, 'Affaires liées')
 		.getByPlaceholder('Numéro ou mots du titre')
 		.fill('👉 Voir le contenu complet :\nhttps://5hostachy.fr/tickets/465?src=whatsapp');
-	const propositions = section(page).getByRole('list', { name: 'Affaires proposées' });
+	const propositions = sectionFormulaire(page, 'Affaires liées').getByRole('list', {
+		name: 'Affaires proposées',
+	});
 	await expect(propositions.getByRole('button')).toHaveCount(1);
 	await expect(propositions).toContainText(AUTRE.numero);
 });
 
 test('un numéro collé avec son « # » propose l’affaire, comme sans', async ({ page }) => {
-	const AUTRE = { ...LIEE, id: 465, numero: 'TK-E00036', titre: 'Vote du changement de laine' };
+	const AUTRE = { ...ANCIENNE, id: 465, numero: 'TK-E00036', titre: 'Vote du changement de laine' };
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/tickets') return [AFFAIRE];
 		if (chemin === '/api/tickets/60') return { ...AFFAIRE, affaires_liees: [] };
-		if (chemin === '/api/tickets/choix') return [LIEE, AUTRE];
+		if (chemin === '/api/tickets/choix') return [ANCIENNE, AUTRE];
 	});
 	await page.goto('/tickets');
 	await attendreHydratation(page);
 	await page.locator('.carte-liste').first().getByText(AFFAIRE.titre).click();
 	await page.getByRole('button', { name: 'Modifier', exact: true }).first().click();
-	const champ = section(page).getByPlaceholder('Numéro ou mots du titre');
-	const propositions = section(page).getByRole('list', { name: 'Affaires proposées' });
+	const champ = sectionFormulaire(page, 'Affaires liées').getByPlaceholder(
+		'Numéro ou mots du titre',
+	);
+	const propositions = sectionFormulaire(page, 'Affaires liées').getByRole('list', {
+		name: 'Affaires proposées',
+	});
 	//  Le numéro se copie tel qu'on le lit (« Affaire #TK-E00036 ») : le dièse ne se retape pas.
 	for (const saisie of ['#TK-E00036', 'TK-E00036', '#tk-e00036']) {
 		await champ.fill(saisie);
