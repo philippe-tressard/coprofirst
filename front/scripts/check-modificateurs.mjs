@@ -59,8 +59,8 @@
  * `app.css` — renommage, découpage de la feuille — le contrôle ne mesure plus
  * rien et le dirait en vert. Il échoue alors, bruyamment.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative } from 'node:path';
 import { cssGlobal } from './lib-css-global.mjs';
 import {
 	balisageSeul,
@@ -69,6 +69,7 @@ import {
 	reglesCss,
 	decouperDeclarations,
 } from './lib-analyse-styles.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
@@ -150,15 +151,6 @@ export function emploisNus(source, modificateurs, base) {
 	return trouves;
 }
 
-function fichiers(dir, sortie = []) {
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) fichiers(chemin, sortie);
-		else if (chemin.endsWith('.svelte')) sortie.push(chemin);
-	}
-	return sortie;
-}
-
 function principal() {
 	//  Tous les fragments de style, pas le seul `app.css` qui ne fait plus
 	//  qu'importer (#453).
@@ -187,7 +179,7 @@ function principal() {
 		}
 		modificateursTotal += modificateurs.length;
 
-		for (const chemin of fichiers(RACINE)) {
+		for (const chemin of fichiersSources(RACINE, ['.svelte'])) {
 			for (const t of emploisNus(readFileSync(chemin, 'utf8'), modificateurs, base)) {
 				defauts.push(
 					`${relative(RACINE, chemin)}:${t.ligne} — « ${t.classes.join(' ')} » sans « ${base} »`,

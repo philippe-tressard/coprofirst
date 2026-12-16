@@ -51,12 +51,13 @@
  *
  * Usage : node scripts/check-classe-relayee.mjs
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
 import { echapperMotif } from './lib-balises.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = join(RACINE, 'src');
@@ -66,16 +67,6 @@ const SOURCE = join(RACINE, 'src');
  * ferait s'accuser lui-même — comme `SectionDiffusion` pour `lint:apercu`.
  */
 const PORTEURS = new Set(['lib/components/LibelleGroupe.svelte']);
-
-function fichiers(dir) {
-	const out = [];
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) out.push(...fichiers(p));
-		else if (e.endsWith('.svelte')) out.push(p);
-	}
-	return out;
-}
 
 /** Les classes passées en prop `classe="…"` dans ce source. */
 function classesRelayees(source) {
@@ -89,7 +80,7 @@ function classesRelayees(source) {
 const fautifs = [];
 const conformes = [];
 
-for (const chemin of fichiers(SOURCE)) {
+for (const chemin of fichiersSources(SOURCE, ['.svelte'])) {
 	const rel = relative(SOURCE, chemin).split(sep).join('/');
 	if (PORTEURS.has(rel)) continue;
 
@@ -120,7 +111,7 @@ for (const chemin of fichiers(SOURCE)) {
 //  🔴 Le relevé légitime est VIDE. Sans témoin, ce contrôle ne peut pas distinguer
 //  « aucun défaut » de « le motif ne trouve plus rien » — le faux vert que
 //  `standards/04` §27 décrit. On affiche donc ce qu'on a EXAMINÉ.
-const relayeesTotal = fichiers(SOURCE)
+const relayeesTotal = fichiersSources(SOURCE, ['.svelte'])
 	.filter((c) => !PORTEURS.has(relative(SOURCE, c).split(sep).join('/')))
 	.reduce((n, c) => n + classesRelayees(sansCommentaires(readFileSync(c, 'utf8'))).size, 0);
 

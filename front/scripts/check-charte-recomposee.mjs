@@ -52,11 +52,12 @@
  *
  * Usage : npm run lint:charte   (exit 1 si violation)
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative } from 'node:path';
 import { blocsStyle, declarationsDe, reglesCss } from './lib-analyse-styles.mjs';
 import { cssGlobal } from './lib-css-global.mjs';
 import { TOLERANCES } from './check-charte-recomposee.regles.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
@@ -67,16 +68,6 @@ function abandonner(message) {
 	//  Un contrôle qui ne peut pas s'exécuter renvoie INCONNU, jamais OK.
 	console.error(`\n✗ lint:charte — ${message}\n`);
 	process.exit(1);
-}
-
-function fichiersSvelte(dossier) {
-	const trouves = [];
-	for (const entree of readdirSync(dossier)) {
-		const chemin = join(dossier, entree);
-		if (statSync(chemin).isDirectory()) trouves.push(...fichiersSvelte(chemin));
-		else if (entree.endsWith('.svelte')) trouves.push(chemin);
-	}
-	return trouves;
 }
 
 /**
@@ -138,7 +129,7 @@ if (CHARTE.size < PLANCHER_CLASSES_CHARTE) {
 	);
 }
 
-const fichiers = fichiersSvelte(RACINE);
+const fichiers = fichiersSources(RACINE, ['.svelte']);
 if (fichiers.length < 20) {
 	abandonner(`${fichiers.length} fichier(s) .svelte sous ${RACINE} : le contrôle n’a rien lu.`);
 }

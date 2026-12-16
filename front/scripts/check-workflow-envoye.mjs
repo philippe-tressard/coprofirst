@@ -46,9 +46,10 @@
  * aveugle que le code est bien découpé. La portée est donc désormais « tout
  * fichier qui rend `WorkflowPastilles` » — le FAIT, pas la convention.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative } from 'node:path';
 import { balisesOuvrantes } from './lib-balises.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
@@ -128,20 +129,10 @@ function selftest() {
 
 if (process.argv.includes('--selftest')) process.exit(selftest());
 
-function fichiersSvelte(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...fichiersSvelte(chemin));
-		else if (nom.endsWith('.svelte')) sortie.push(chemin);
-	}
-	return sortie;
-}
-
 //  Tout fichier qui REND la rangée, quel que soit son nom (voir l'en-tête).
 //  🔴 `SectionWorkflow` compte aussi (#1329) : l'affaire et l'annonce rendent
 //  leur Suivi par elle depuis le 25/09/2026, et le relevé tombait à deux rangées.
-const fichiers = fichiersSvelte(RACINE).filter((f) =>
+const fichiers = fichiersSources(RACINE, ['.svelte']).filter((f) =>
 	/<(WorkflowPastilles|SectionWorkflow)\b/.test(readFileSync(f, 'utf8')),
 );
 if (fichiers.length === 0) {
@@ -218,7 +209,7 @@ for (const chemin of fichiers) {
 				.split('/')
 				.pop()
 				.replace(/\.svelte$/, '');
-			const lieurs = fichiersSvelte(RACINE).filter((f) => {
+			const lieurs = fichiersSources(RACINE, ['.svelte']).filter((f) => {
 				const src = readFileSync(f, 'utf8');
 				return src.includes(`<${composant}`) && new RegExp(String.raw`\bbind:${nom}\b`).test(src);
 			});

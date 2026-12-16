@@ -48,9 +48,10 @@
  *
  *  Usage : node scripts/check-css-duplique.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 
@@ -65,15 +66,6 @@ const SEUIL_DECLARATIONS = 3;
 const EXCEPTIONS = {};
 
 const BLOC = /([^{}@/]+?)\{([^{}]*)\}/gs;
-
-function fichiers(dir, acc = []) {
-	for (const nom of readdirSync(dir)) {
-		const p = join(dir, nom);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (nom.endsWith('.svelte') || nom.endsWith('.css')) acc.push(p);
-	}
-	return acc;
-}
 
 /** Les règles d'une source, en `[sélecteur, déclarations triées]`. */
 export function reglesDe(source, estSvelte = false) {
@@ -136,7 +128,7 @@ function selftest() {
 selftest();
 if (process.argv.includes('--selftest')) process.exit(0);
 
-const tous = fichiers(RACINE);
+const tous = fichiersSources(RACINE, ['.svelte', '.css']);
 //  Cas zéro : l'arborescence a changé, le contrôle ne mesure plus rien.
 if (tous.length < 50) {
 	console.error(
