@@ -143,6 +143,10 @@ restée sans check au-delà de `SEUIL_SANS_RUN_MIN`, et sans aucun run pour sa t
 est fermée puis rouverte **une** fois, journalisé et consigné dans l'état ; toujours sans
 run ensuite, le conducteur s'arrête en le disant (`attendre_checks`, #3290). Une lecture
 des runs en échec ne vaut jamais « zéro run ».
+⚠️ L'attente lit l'**état** de la PR avec ses checks : une PR fusionnée par un autre geste
+pendant l'attente garde `UNKNOWN` pour toujours — le conducteur la constate et poursuit,
+sans la refusionner (`fusionner` relit le fait d'abord) ; fermée sans fusion, il s'arrête
+en la nommant (`verdict_etat_pr`, `geste_fusion`, #3615).
 **Tué, il se relance avec les mêmes arguments** : son état
 (`conduite-mep.etat`) et son verrou vivent dans le répertoire git commun, et chaque
 étape vérifie son fait avant d'agir. Ses décisions sont des fonctions pures de

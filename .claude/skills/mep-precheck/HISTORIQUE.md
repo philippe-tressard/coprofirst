@@ -438,3 +438,19 @@ vers `main` relues le 08/12) : le seuil de quelques minutes laisse une large mar
 Le conducteur lit désormais les runs de la tête, relance une fois, puis s'arrête en
 nommant le remède. Le banc d'essai a trouvé au passage qu'un seuil nul faisait relancer
 sur une lecture illisible : la relance exige une lecture « 0 check ».
+
+## Le conducteur — une PR fusionnée pendant l'attente (16/12/2026, #3615)
+
+`conduire-mep.sh --lot 3611`, relancé à 01:10:45 (v3.153.3), a lu la PR **OPEN** et est
+entré dans l'attente des checks ; la PR a été fusionnée à 01:10:47 par un autre geste.
+Le conducteur a attendu **90 minutes** (`22 check(s), 0 en cours, 0 rouge(s), état
+UNKNOWN → ATTENDRE`) avant de s'arrêter sur le délai.
+
+Le défaut : l'attente ne lisait que les checks et `mergeStateStatus`, et une PR fusionnée
+garde `UNKNOWN` pour toujours — « GitHub calcule encore ». L'état de la PR (`state`) se lit
+désormais dans la même requête, et se juge AVANT les checks : fusionnée, elle n'est plus à
+attendre, même sous un check annulé (#3631 en portait seize, ce que l'attente aurait lu
+« non fusionnable ») ; fermée, STOP qui le dit. Le banc d'essai a trouvé au passage
+qu'une PR fusionnée sans aucun check aurait été fermée puis rouverte par la relance de
+#3290. `fusionner` relit le fait avant d'agir : `gh pr merge` sur une PR fusionnée échoue,
+ce qui aurait arrêté la conduite juste après la fin de l'attente.
