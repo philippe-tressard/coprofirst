@@ -70,6 +70,7 @@ const EXCEPTIONS = {
 	'check-manuel-volume.mjs': LIT_LE_MANUEL,
 	'check-manuels.mjs': LIT_LE_MANUEL,
 	'check-parcours-maison.mjs': LIT_LES_SCRIPTS,
+	'check-commentaires-maison.mjs': LIT_LES_SCRIPTS,
 };
 
 /**

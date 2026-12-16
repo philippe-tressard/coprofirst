@@ -49,7 +49,7 @@ const blanchir = (bloc) => bloc.replace(/[^\n]/g, ' ');
  * `lint:exports-morts`). Le parcours se fait par positions, jamais par `.replace` : un retrait par motif laissait passer
  * un `<!--` reformé par le retrait lui-même (`<!<!---->--`), ce que CodeQL refuse
  * (js/incomplete-multi-character-sanitization) — le blanchiment, lui, n'en reforme
- * aucun. Écrit une fois le 16/12/2026 : trois contrôles le recopiaient (#3450).
+ * aucun. Écrit une fois le 16/12/2026 : les contrôles le recopiaient (#3450).
  */
 export function neutraliserCommentairesHtml(source) {
 	let sortie = '';
@@ -66,7 +66,7 @@ export function neutraliserCommentairesHtml(source) {
 
 /**
  * Les commentaires de bloc, `/* … *\/`, seuls — ce qu'on lit d'un CSS déjà
- * extrait, où `//` n'est pas un commentaire (`url(//…)`). Quatorze copies le
+ * extrait, où `//` n'est pas un commentaire (`url(//…)`). Les contrôles le
  * recopiaient, la moitié en RETIRANT le bloc : les lignes qui suivaient glissaient
  * (#3450).
  */
