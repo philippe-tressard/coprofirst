@@ -47,7 +47,6 @@ export const SANS_EPREUVE = [
 	'check-ecrans-non-visites.mjs',
 	'check-editeur-riche.mjs',
 	'check-eslint-ignore.mjs',
-	'check-etat-liste.mjs',
 	'check-etats.mjs',
 	'check-formulaire-creation.mjs',
 	'check-formulaire-dans-section.mjs',
