@@ -10,7 +10,7 @@
 #
 # Une action locale se lit dans le dépôt extrait : un job sans extraction complète en
 # fait une partielle qui nomme ce dossier. Le miroir est `MIROIR_DOCKER_HUB`
-# (`api/tests/aides_compose.py`), le même que `scripts/ci/tirer-par-miroir.sh`.
+# (`api/tests/aides_compose.py`), le même que `scripts/ci/miroir-docker-hub.sh`.
 # 🔒 `api/tests/test_ci_sans_docker_hub.py`.
 name: Buildx par le miroir
 description: Installe buildx avec buildkit et les images de base tirés de mirror.gcr.io.

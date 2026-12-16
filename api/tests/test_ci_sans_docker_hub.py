@@ -15,8 +15,10 @@ CE QUE CE TEST TIENT, sur chaque workflow :
 - une image de service ou de conteneur nomme un registre, et ce n'est pas Docker Hub ;
 - buildx ne s'installe que par l'action locale `buildx-miroir`, qui tire buildkit du
   miroir ET y redirige les `FROM` des Dockerfile ;
-- un `docker build` classique (le démon) est précédé, dans son job, de
-  `scripts/ci/tirer-par-miroir.sh`, qui pose ses images de base depuis le miroir ;
+- ce qui fait tirer le DÉMON — un `docker build` classique, `docker compose`, et les
+  scripts déclarés dans `TIRENT_PAR_LE_DEMON` — vient, dans son job, après
+  l'action locale `miroir-demon`, qui donne le miroir au démon ; elle le redémarre,
+  et n'est donc jamais appelée dans un job qui a des `services:` ;
 - un `docker pull` écrit en clair ne vise pas Docker Hub.
 
 La décision est une fonction pure (`ecarts`), éprouvée sur un workflow fautif avant
@@ -32,9 +34,22 @@ from tests.aides_compose import MIROIR_DOCKER_HUB, RACINE, lire_yaml, registre, 
 WORKFLOWS = RACINE / ".github" / "workflows"
 ACTION_BUILDX = RACINE / ".github" / "actions" / "buildx-miroir" / "action.yml"
 APPEL_BUILDX = "./.github/actions/buildx-miroir"
-TIRAGE = "scripts/ci/tirer-par-miroir.sh"
+ACTION_DEMON = RACINE / ".github" / "actions" / "miroir-demon" / "action.yml"
+APPEL_DEMON = "./.github/actions/miroir-demon"
+TIRAGE = "scripts/ci/miroir-docker-hub.sh"
 
-_DOCKER_BUILD = re.compile(r"(?<![\w-])docker\s+build\b")
+#: Les scripts qui font tirer le démon sans qu'un `docker …` se lise dans le pas, et
+#: ce qu'ils tirent. Leur `--selftest`, lui, ne touche pas à Docker.
+TIRENT_PAR_LE_DEMON = {
+    "scripts/ci/caddy_variantes.py": "`docker run` de l'image de Dockerfile.caddy",
+    "scripts/ci/essai-mise-a-jour.sh": "`docker compose pull|up`, PostgreSQL compris",
+}
+
+_TIRE_PAR_LE_DEMON = re.compile(
+    r"(?<![\w-])docker\s+(?:build|compose)\b|(?:"
+    + "|".join(re.escape(s) for s in TIRENT_PAR_LE_DEMON)
+    + r")(?!\s+--selftest)"
+)
 _DOCKER_PULL = re.compile(r"(?<![\w-])docker\s+pull\s+(?:--?[\w-]+(?:=\S+)?\s+)*([^\s$`'\"]+)")
 
 
@@ -60,15 +75,19 @@ def ecarts(nom: str, flux: dict) -> list[str]:
             if "${{" not in image and registre(image) is None:
                 trouves.append(f"{lieu} — image `{image}` tirée de Docker Hub")
         tirage_pose = False
+        avec_services = bool(job.get("services"))
         for pas in job.get("steps") or []:
             uses = pas.get("uses", "")
             if uses.startswith("docker/setup-buildx-action@"):
                 trouves.append(f"{lieu} — buildx installé sans `{APPEL_BUILDX}`")
             run = pas.get("run", "")
-            if TIRAGE in run:
+            if uses == APPEL_DEMON:
                 tirage_pose = True
-            if _DOCKER_BUILD.search(run) and not tirage_pose:
-                trouves.append(f"{lieu} — `docker build` sans `{TIRAGE}` avant lui")
+                if avec_services:
+                    trouves.append(f"{lieu} — `{APPEL_DEMON}` redémarre le démon de ses services")
+            tire = _TIRE_PAR_LE_DEMON.search(run)
+            if tire and not tirage_pose:
+                trouves.append(f"{lieu} — `{tire[0]}` sans `{APPEL_DEMON}` avant lui")
             for image in _DOCKER_PULL.findall(run):
                 if registre(image) is None:
                     trouves.append(f"{lieu} — `docker pull {image}` vise Docker Hub")
@@ -85,18 +104,27 @@ def test_la_decision_refuse_chaque_tirage_anonyme():
                     {"uses": "docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069"},
                     {"run": "docker build -f front/Dockerfile front"},
                     {"run": "docker pull --quiet moby/buildkit:buildx-stable-1"},
+                    {"run": "python3 scripts/ci/caddy_variantes.py"},
+                    {"run": "docker compose pull --quiet"},
                 ],
             },
             "outil": {"container": {"image": "alpine:3.24"}},
+            "base": {
+                "services": {"postgres": {"image": f"{MIROIR_DOCKER_HUB}/library/postgres:17.12"}},
+                "steps": [{"uses": APPEL_DEMON}],
+            },
         }
     }
     assert ecarts("a.yml", fautif) == [
         "a.yml:pytest — image `postgres:17.12` tirée de Docker Hub",
         "a.yml:pytest — image `node:26-alpine` tirée de Docker Hub",
         f"a.yml:pytest — buildx installé sans `{APPEL_BUILDX}`",
-        f"a.yml:pytest — `docker build` sans `{TIRAGE}` avant lui",
+        f"a.yml:pytest — `docker build` sans `{APPEL_DEMON}` avant lui",
         "a.yml:pytest — `docker pull moby/buildkit:buildx-stable-1` vise Docker Hub",
+        f"a.yml:pytest — `scripts/ci/caddy_variantes.py` sans `{APPEL_DEMON}` avant lui",
+        f"a.yml:pytest — `docker compose` sans `{APPEL_DEMON}` avant lui",
         "a.yml:outil — image `alpine:3.24` tirée de Docker Hub",
+        f"a.yml:base — `{APPEL_DEMON}` redémarre le démon de ses services",
     ]
 
 
@@ -108,12 +136,20 @@ def test_la_decision_permet_le_miroir_et_les_autres_registres():
                 "container": {"image": "ghcr.io/x/y:1"},
                 "steps": [
                     {"uses": APPEL_BUILDX},
-                    {"run": f"bash {TIRAGE} front/Dockerfile"},
-                    {"run": "docker build -f front/Dockerfile front"},
                     {"run": 'docker pull "$IMAGE:sha-$COMMIT"'},
                     {"run": "docker buildx imagetools inspect ghcr.io/x/y:1"},
+                    {"run": "python scripts/ci/caddy_variantes.py --selftest"},
+                    {"run": "bash scripts/ci/essai-mise-a-jour.sh --selftest"},
                 ],
-            }
+            },
+            "contexte": {
+                "steps": [
+                    {"uses": APPEL_DEMON},
+                    {"run": "docker build -f front/Dockerfile front"},
+                    {"run": "python3 scripts/ci/caddy_variantes.py"},
+                    {"run": 'bash scripts/ci/essai-mise-a-jour.sh "$DE" "$VERS"'},
+                ],
+            },
         }
     }
     assert ecarts("a.yml", sain) == []
@@ -156,5 +192,8 @@ def test_l_action_buildx_tire_buildkit_et_les_from_du_miroir():
     )
 
 
-def test_le_tirage_par_miroir_nomme_le_meme_miroir():
+def test_le_demon_prend_le_meme_miroir():
+    assert TIRAGE in lire_yaml(ACTION_DEMON)["runs"]["steps"][0]["run"], (
+        "l'action `miroir-demon` ne lance plus le script qui pose le miroir"
+    )
     assert f'MIROIR="{MIROIR_DOCKER_HUB}"' in (RACINE / TIRAGE).read_text(encoding="utf-8")

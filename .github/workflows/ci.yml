@@ -673,8 +673,8 @@ jobs:
           python scripts/ci/sauts_arbre.py --selftest
           bash scripts/ci/tranche-e2e.sh --selftest
           bash scripts/ci/apt-ci.sh --selftest
-          # Les images de base tirées par le miroir de Docker Hub (#3649).
-          bash scripts/ci/tirer-par-miroir.sh --selftest
+          # Le démon du runner tire Docker Hub par son miroir (#3649).
+          bash scripts/ci/miroir-docker-hub.sh --selftest
           # L'alerte d'échec (#2988) : décision et envoi, gh simulé.
           python scripts/ci/signaler_echec_ci.py --selftest
           # La lecture des routes de `caddy adapt` (claude-config#604) ; le binaire lui-même
