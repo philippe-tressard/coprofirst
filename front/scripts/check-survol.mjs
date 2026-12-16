@@ -19,8 +19,9 @@
  *
  *  Lancer : node scripts/check-survol.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { sep } from 'node:path';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 //  Ce qui reste, et ne doit que baisser.
 const PLAFOND = 0;
@@ -73,24 +74,15 @@ if (process.argv.includes('--selftest')) {
 	process.exit(ko);
 }
 
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (e.endsWith('.svelte') || e.endsWith('.css')) acc.push(p);
-	}
-	return acc;
-}
-
 const parFichier = [];
 let total = 0;
-for (const f of fichiers('src')) {
+for (const f of fichiersSources('src', ['.svelte', '.css'])) {
 	const n = survolsNus(styles(readFileSync(f, 'utf8'), f));
 	if (n) parFichier.push([f.split(sep).join('/'), n]);
 	total += n;
 }
 //  🔴 CAS ZÉRO : aucun fichier lu n'est pas « zéro survol ».
-if (!parFichier.length && total === 0 && fichiers('src').length < 50) {
+if (!parFichier.length && total === 0 && fichiersSources('src', ['.svelte', '.css']).length < 50) {
 	console.error('\n✗ INCONNU : le contrôle ne lit plus les styles — le mettre à jour.\n');
 	process.exit(2);
 }

@@ -58,9 +58,9 @@
  *
  *  Test : node front/scripts/check-etat-liste.mjs --selftest
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = 'src';
 
@@ -90,15 +90,6 @@ export const DETTES = {
 	'lib/components/ApercuDiffusion.svelte':
 		'FAUX POSITIF — les canaux viennent d’une prop, ce composant ne charge rien',
 };
-
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (e.endsWith('.svelte')) acc.push(p);
-	}
-	return acc;
-}
 
 /*  ⚠️ AUCUNE frontière de mot, d'aucun côté, et insensible à la casse : ces
     indicateurs se nomment d'après CE QU'ILS CHARGENT autant que d'après leur
@@ -195,7 +186,7 @@ selftest();
 const nouveaux = [];
 const dettesVues = new Set();
 
-for (const p of fichiers(RACINE)) {
+for (const p of fichiersSources(RACINE, ['.svelte'])) {
 	const chemin = p
 		.split('\\')
 		.join('/')

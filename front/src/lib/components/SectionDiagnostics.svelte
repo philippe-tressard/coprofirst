@@ -32,6 +32,7 @@
   état de chargement, qui est justement ce que #522 avait unifié.
 -->
 <script lang="ts">
+	import { remplacerParId } from '#lib/utils.ts';
 	import { onMount } from 'svelte';
 	import CarteListe from '#lib/components/CarteListe.svelte';
 	import ChampDateDocument from '#lib/components/ChampDateDocument.svelte';
@@ -90,7 +91,7 @@
 	function remplacerDans(rapport: RapportDiagnostic) {
 		types = types.map((t) => ({
 			...t,
-			rapports: t.rapports.map((r) => (r.id === rapport.id ? rapport : r)),
+			rapports: remplacerParId(t.rapports, rapport),
 		}));
 	}
 

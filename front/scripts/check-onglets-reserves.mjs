@@ -46,6 +46,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { echapperMotif } from './lib-balises.mjs';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const FRONT = join(ICI, '..');
@@ -138,61 +139,79 @@ const RESERVES = [
 	//  l'inscrire ici avec une dépendance inventée.
 ];
 
-//  Les pages vivent dans DEUX fichiers depuis le découpage de la table (`pages.ts`
-//  et `pages-roles.ts`, où sont les onglets d'administration) : lire l'un seul
-//  rendait invisible tout onglet de l'autre.
-const pages = ['src/lib/pages.ts', 'src/lib/pages-roles.ts']
-	.map((f) => readFileSync(join(FRONT, f), 'utf8'))
-	.join('\n');
-const fautes = [];
+/**
+ * Le routeur EMPLOIE-t-il la dépendance ? PURE.
+ *
+ * `Depends(dep)` ou un appel `dep(…)`, hors commentaires et chaînes de
+ * documentation. Jusqu'au 15/12/2026 (#3452), un `includes` suffisait : un import
+ * resté seul, ou la docstring qui la nomme, gardaient la réservation au vert
+ * alors que plus aucune route ne refusait.
+ */
+export function emploieDependance(sourcePython, dependance) {
+	const code = sourcePython.replace(/"""[\s\S]*?"""|'''[\s\S]*?'''/g, '').replace(/#.*$/gm, '');
+	const d = echapperMotif(dependance);
+	return new RegExp(`Depends\\(\\s*${d}\\s*\\)|\\b${d}\\(`).test(code);
+}
 
-for (const r of RESERVES) {
-	//  1. Le serveur refuse-t-il encore ?
-	const api = readFileSync(join(RACINE, r.routeurApi), 'utf8');
-	if (!api.includes(r.dependance)) {
-		fautes.push(
-			`${r.routeurApi} ne porte plus \`${r.dependance}\` : la réservation de l'onglet ` +
-				`« ${r.onglet} » n'a peut-être plus lieu d'être, ou le serveur s'est ouvert ` +
-				`sans que l'écran le sache.`,
-		);
-	}
+/**
+ * Les écarts entre la table et ce qui est écrit. PURE.
+ *
+ * @param {object[]} reserves         la table (`RESERVES`)
+ * @param {string} pages              `pages.ts` et `pages-roles.ts`, mis bout à bout
+ * @param {(chemin: string) => string} lireApi  le texte d'un routeur
+ */
+export function ecarts(reserves, pages, lireApi) {
+	const fautes = [];
+	for (const r of reserves) {
+		//  1. Le serveur refuse-t-il encore ?
+		if (!emploieDependance(lireApi(r.routeurApi), r.dependance)) {
+			fautes.push(
+				`${r.routeurApi} n'emploie plus \`${r.dependance}\` : la réservation de l'onglet ` +
+					`« ${r.onglet} » n'a peut-être plus lieu d'être, ou le serveur s'est ouvert ` +
+					`sans que l'écran le sache.`,
+			);
+		}
 
-	//  2. L'onglet existe-t-il encore ?
-	if (!new RegExp(`id:\\s*'${r.onglet}'`).test(pages)) {
-		fautes.push(
-			`l'onglet « ${r.onglet} » n'existe plus dans pages.ts : retirer son entrée de ` +
-				`RESERVES, sinon elle protège un écran disparu.`,
-		);
-	}
+		//  2. L'onglet existe-t-il encore ?
+		if (!new RegExp(`id:\\s*'${r.onglet}'`).test(pages)) {
+			fautes.push(
+				`l'onglet « ${r.onglet} » n'existe plus dans pages.ts : retirer son entrée de ` +
+					`RESERVES, sinon elle protège un écran disparu.`,
+			);
+		}
 
-	//  3. La réservation est-elle déclarée SUR l'onglet, avec le bon prédicat ?
-	//
-	//  Elle vivait d'abord dans la page, sous forme de `masques` — et ce contrôle
-	//  lisait alors la balise `<BarreOnglets>`. Deux défauts, tous deux réels :
-	//  la page pouvait calculer la liste dix lignes plus haut (le motif a rougi à
-	//  tort dès la première factorisation, `standards/04` §40), et surtout RIEN
-	//  n'obligeait une page à déclarer quoi que ce soit — `residence` ne masquait
-	//  pas, et il n'existait aucun endroit où cela se voyait.
-	//
-	//  Déclarée avec l'onglet, la réservation est là où celui qui ajoute un onglet
-	//  regarde. `BarreOnglets` l'applique des deux côtés, pour toutes les pages à
-	//  la fois.
-	//  ⚠️ L'onglet se désigne par PAGE **et** id : « archives » existe deux fois —
-	//  celui du calendrier, et un sous-onglet de « Mes lots & accès ». Chercher
-	//  l'id seul lisait le premier venu, et ce contrôle a rougi à tort là-dessus
-	//  avant d'être repris.
-	const segmentPage = pages.split(/\n\t\{\n/).find((b) => b.includes(`id: '${r.page}'`));
-	const bloc = segmentPage?.match(new RegExp(`id:\\s*'${r.onglet}'[\\s\\S]{0,800}?\\n\\t{3}\\}`));
-	if (!bloc) {
-		fautes.push(
-			`l'onglet « ${r.onglet} » de la page « ${r.page} » n'a pas pu être relu dans pages.ts.`,
-		);
-	} else if (!new RegExp(`reserve:\\s*'${r.predicat}'`).test(bloc[0])) {
-		fautes.push(
-			`pages.ts : l'onglet « ${r.onglet} » ne porte pas \`reserve: '${r.predicat}'\` — ` +
-				`il s'affichera à tout le monde, alors que sa route répond 403.`,
-		);
+		//  3. La réservation est-elle déclarée SUR l'onglet, avec le bon prédicat ?
+		//
+		//  Elle vivait d'abord dans la page, sous forme de `masques` — et ce contrôle
+		//  lisait alors la balise `<BarreOnglets>`. Deux défauts, tous deux réels :
+		//  la page pouvait calculer la liste dix lignes plus haut (le motif a rougi à
+		//  tort dès la première factorisation, `standards/04` §40), et surtout RIEN
+		//  n'obligeait une page à déclarer quoi que ce soit — `residence` ne masquait
+		//  pas, et il n'existait aucun endroit où cela se voyait.
+		//
+		//  ⚠️ L'onglet se désigne par PAGE **et** id : « archives » existe deux fois —
+		//  celui du calendrier, et un sous-onglet de « Mes lots & accès ». Chercher
+		//  l'id seul lisait le premier venu, et ce contrôle a rougi à tort là-dessus
+		//  avant d'être repris.
+		const segmentPage = pages.split(/\n\t\{\n/).find((b) => b.includes(`id: '${r.page}'`));
+		const bloc = segmentPage?.match(new RegExp(`id:\\s*'${r.onglet}'[\\s\\S]{0,800}?\\n\\t{3}\\}`));
+		if (!bloc) {
+			fautes.push(
+				`l'onglet « ${r.onglet} » de la page « ${r.page} » n'a pas pu être relu dans pages.ts.`,
+			);
+		} else if (!new RegExp(`reserve:\\s*'${r.predicat}'`).test(bloc[0])) {
+			fautes.push(
+				`pages.ts : l'onglet « ${r.onglet} » ne porte pas \`reserve: '${r.predicat}'\` — ` +
+					`il s'affichera à tout le monde, alors que sa route répond 403.`,
+			);
+		}
 	}
+	return fautes;
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestOngletsReserves } = await import('./check-onglets-reserves.selftest.mjs');
+	autotestOngletsReserves({ ecarts });
 }
 
 //  Auto-test : la table doit être non vide, sinon ce contrôle passe au vert en ne
@@ -203,14 +222,23 @@ if (RESERVES.length === 0) {
 }
 console.log(`✓ Auto-test : ${RESERVES.length} onglet(s) réservé(s) déclaré(s), table non vide.`);
 
+//  Les pages vivent dans DEUX fichiers depuis le découpage de la table (`pages.ts`
+//  et `pages-roles.ts`, où sont les onglets d'administration) : lire l'un seul
+//  rendait invisible tout onglet de l'autre.
+const pages = ['src/lib/pages.ts', 'src/lib/pages-roles.ts']
+	.map((f) => readFileSync(join(FRONT, f), 'utf8'))
+	.join('\n');
+const fautes = ecarts(RESERVES, pages, (chemin) => readFileSync(join(RACINE, chemin), 'utf8'));
+
 if (fautes.length > 0) {
 	console.error(
 		`\n✗ ${fautes.length} écart(s) entre ce que l'écran montre et ce que le serveur permet :\n`,
 	);
 	for (const f of fautes) console.error(`  • ${f}`);
 	console.error(
-		'\n  Un onglet réservé se masque par la prop `masques` de <BarreOnglets>, sur le\n' +
-			"  MÊME prédicat que la dépendance d'auth de sa route.\n",
+		"\n  Un onglet réservé porte `reserve: '<prédicat>'` dans pages.ts — `BarreOnglets` le\n" +
+			"  masque ET refuse sa route directe —, sur le MÊME prédicat que la dépendance d'auth\n" +
+			'  de sa route.\n',
 	);
 	process.exit(1);
 }

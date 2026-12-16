@@ -29,8 +29,9 @@
  *
  *  Lancer : node scripts/check-points-rupture.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { sep } from 'node:path';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = 'src';
 
@@ -112,15 +113,6 @@ const DETTES = {
 
 const REQUETE = /@media[^{]*\((?:min|max)-width:\s*(\d+)px\)/g;
 
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (e.endsWith('.svelte') || e.endsWith('.css')) acc.push(p);
-	}
-	return acc;
-}
-
 /** Les largeurs hors échelle d'une source. */
 function horsEchelle(source) {
 	const vues = new Set();
@@ -167,7 +159,7 @@ if (process.argv.includes('--selftest')) process.exit(0);
 
 const nouveaux = [];
 const dettesVues = new Set();
-const tous = fichiers(RACINE);
+const tous = fichiersSources(RACINE, ['.svelte', '.css']);
 
 //  🔴 CAS ZÉRO — ajouté le 14/09/2026 en vidant DETTES, et c'est le moment où il
 //  devenait indispensable : tant que la liste portait neuf entrées, une lecture à

@@ -244,6 +244,9 @@ function selftest() {
 		'await machin.commun();',
 		'const f = machin.parReference;',
 		'await monTrucApi.commun();',
+		//  L'appel PAR l'alias : il compte pour l'objet qu'il nomme. Sans ce cas, un
+		//  contrôle qui ignore les alias restait vert (mesuré le 16/12/2026, #3452).
+		'await trucApi.parAlias();',
 	].join('\n');
 	const resolus = appelsResolus(consommateur, objets);
 	const attendu = [
@@ -251,6 +254,7 @@ function selftest() {
 		['machin.parReference', true],
 		['truc.commun', false],
 		['truc.parReference', false],
+		['truc.parAlias', true],
 	];
 	for (const [cle, doitEtre] of attendu) {
 		if (resolus.has(cle) !== doitEtre) {
@@ -280,6 +284,9 @@ function selftest() {
 }
 
 selftest();
+//  `--selftest` ne joue que les cas : c'est la forme que `lint:ci` reconnaît (#3452).
+//  Le relevé, lui, les rejoue à chaque passe, avant de lire le moindre fichier.
+if (process.argv.includes('--selftest')) process.exit(0);
 
 const toutes = [];
 for (const f of readdirSync(API).filter((f) => f.endsWith('.ts') && !HORS_PERIMETRE.has(f))) {

@@ -16,8 +16,9 @@
  *
  *  Lancer : node scripts/check-encart-avertissement.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 /** La porte : le seul fichier où l'encart s'écrit. */
 const PORTE = 'lib/components/EncartAvertissement.svelte';
@@ -73,18 +74,9 @@ if (process.argv.includes('--selftest')) {
 	process.exit(ko);
 }
 
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (e.endsWith('.svelte') || e.endsWith('.css')) acc.push(p);
-	}
-	return acc;
-}
-
 const fautes = [];
 const vus = {};
-for (const f of fichiers('src')) {
+for (const f of fichiersSources('src', ['.svelte', '.css'])) {
 	const rel = f
 		.split(sep)
 		.join('/')

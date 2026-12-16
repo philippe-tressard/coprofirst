@@ -89,7 +89,8 @@ def contexte_annonce_hall(annonce: AnnonceHall, user: Utilisateur) -> dict:
         "annonce": {
             "id": annonce.id,
             "titre": annonce.titre,
-            "perimetre": perimetre_label_liste(perimetres),
+            #  Dans la langue de l'envoi, comme la date (#3537).
+            "perimetre": selon_langue(perimetre_label_liste, perimetres),
             "format": format_libelle(annonce.format_effectif),
             "date": selon_langue(date_longue, horloge.jour_civil(annonce.cree_le)),
             "apercu": texte_brut(annonce.message)[:APERCU_MAX],

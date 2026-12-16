@@ -32,6 +32,7 @@
  * l'eau (#1145) — les déplacer tous d'un coup dans un lot qui parle d'autre
  * chose est exactement ce qui rend une PR irrelisible.
  */
+import { lanceDirectement } from './lib-autotest.mjs';
 
 /**
  * Les balises ouvrantes de `nom` dans `source`.
@@ -141,11 +142,8 @@ export function contenuDe(source, nom, ouvrante) {
 //  ⚠️ Pas de `\` litteral dans ce fichier : il traverse des heredocs et des
 //  outils qui en mangent un sur deux, en silence. `String.fromCharCode(92)` dit
 //  la meme chose et survit a tout.
-const SEP_WINDOWS = String.fromCharCode(92);
-const EXECUTE =
-	!!process.argv[1] && import.meta.url.endsWith(process.argv[1].split(SEP_WINDOWS).join('/'));
-
-if (EXECUTE && process.argv.includes('--selftest')) {
+//  La garde s'écrit une fois : `lanceDirectement` (`lib-autotest`, #3452).
+if (lanceDirectement(import.meta.url) && process.argv.includes('--selftest')) {
 	const cas = [
 		//  🔴 LE CAS VÉCU : un `>` dans une expression ne ferme pas la balise.
 		['<S rempli={n > 0} pliable={p}>x</S>', 'S', '<S rempli={n > 0} pliable={p}>', 'x'],

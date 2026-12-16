@@ -34,6 +34,16 @@ import {
 	versAffaire,
 } from '../src/lib/init-prestataires.ts';
 
+//  Ce fichier n'est qu'une épreuve : il ne lit aucun écran, il éprouve la bibliothèque.
+//  Il se lance donc avec `--selftest`, la forme que `lint:ci` reconnaît (#3452) ; sans
+//  lui, il ne prétend rien avoir mesuré.
+if (!process.argv.includes('--selftest')) {
+	console.error(
+		'⚠️  INCONNU — check-init-prestataires est une épreuve : le lancer avec --selftest.',
+	);
+	process.exit(2);
+}
+
 const echecs = [];
 //  Compté, jamais écrit en dur : un nombre recopié dans le message de succès
 //  devient faux au premier cas ajouté, et un contrôle qui se décrit faux se lit
@@ -62,6 +72,9 @@ const source = (over) => ({
 verifier('frequenceAnnuelle : fois_par_an', frequenceAnnuelle('fois_par_an', 4), 4);
 verifier('frequenceAnnuelle : tous les 3 mois', frequenceAnnuelle('mois', 3), 4);
 verifier('frequenceAnnuelle : toutes les 26 semaines', frequenceAnnuelle('semaines', 26), 2);
+//  Une division inexacte s'arrondit par défaut : tous les 5 mois, c'est deux visites dans
+//  l'année, pas trois. Sans ce cas, `Math.ceil` passait l'épreuve (#3452, 16/12/2026).
+verifier('frequenceAnnuelle : tous les 5 mois', frequenceAnnuelle('mois', 5), 2);
 verifier('frequenceAnnuelle : type inconnu', frequenceAnnuelle('lunes', 2), 0);
 verifier('frequenceAnnuelle : type absent', frequenceAnnuelle(null, 2), 0);
 //  🔴 Le cas qui tenait par accident : `12 / 0` vaut Infinity, qui passe le test

@@ -41,6 +41,8 @@
 		optionsDuTicket,
 		optionsVersTicket,
 		STATUT_TICKET_LABELS,
+		gesteReponse,
+		lienRepondre,
 		type GestesTicket,
 	} from '#lib/tickets.ts';
 	import { basculer } from '#lib/accordeon.ts';
@@ -81,6 +83,14 @@
 
 	//  « La suite · n entrées » compte ce que le fil raconte — la même liste que lui.
 	$: suites = entreesDuFil(evolutions);
+	//  « Répondre » sous chaque réponse de la Suite (n° 90) : le geste du fil des
+	//  messages, mené à la page de l'affaire, formulaire ouvert.
+	$: geste = gesteReponse(ticket);
+	$: repondre = geste && {
+		libelle: $t(geste.libelle),
+		glyphe: geste.glyphe,
+		href: lienRepondre(ticket.id),
+	};
 
 	//  🔴 L'accordéon des trois rubriques (`#lib/accordeon`) : une ouverte, la
 	//  demande d'abord. Un identifiant, jamais un `Set`.
@@ -273,6 +283,7 @@
 				peutModifier={peutSuivre}
 				avecSuppression
 				avecSignalement
+				{repondre}
 				enEdition={evolEnEdition}
 				on:modifier={(e) => gestes.evolModifier(e.detail)}
 				on:supprimer={(e) => gestes.evolSupprimer({ ticket, evolId: e.detail })}

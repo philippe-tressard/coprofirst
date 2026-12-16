@@ -32,9 +32,10 @@
  *
  * Test : node front/scripts/check-archives.mjs --selftest
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const SRC = join(RACINE, 'src');
@@ -90,16 +91,6 @@ const MOTIFS = [
 ];
 
 const SUSPECT = /\b(Archive|Archives|Historique)\b/;
-
-function fichiers(dossier) {
-	const out = [];
-	for (const e of readdirSync(dossier)) {
-		const p = join(dossier, e);
-		if (statSync(p).isDirectory()) out.push(...fichiers(p));
-		else if (e.endsWith('.svelte')) out.push(p);
-	}
-	return out;
-}
 
 /** Les titres littéraux suspects d'un contenu. **Pure** — éprouvable sans dépôt. */
 export function titresSuspects(contenu) {
@@ -160,7 +151,7 @@ function main() {
 
 	const coupables = [];
 	const legitimesVus = new Set();
-	for (const f of fichiers(SRC)) {
+	for (const f of fichiersSources(SRC, ['.svelte'])) {
 		const rel = relative(RACINE, f).replace(/\\/g, '/');
 		const contenu = readFileSync(f, 'utf8');
 		for (const titre of Object.keys(TITRES_LEGITIMES)) {

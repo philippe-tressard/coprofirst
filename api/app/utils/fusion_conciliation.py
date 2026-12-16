@@ -47,6 +47,7 @@ from sqlmodel import Session, select
 from app.models.core import Ticket, TicketEvolution, Utilisateur
 from app.utils import horloge
 from app.utils.journal_securite import journaliser_securite
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.noms import nom_affiche
 from app.utils.perimetres import (
     couvre,
@@ -213,8 +214,9 @@ def ecarts(p: Ticket, a: Ticket) -> list[dict]:
         (
             "perimetre",
             "Périmètre",
-            perimetre_label_liste(parse_json_perimetres(p.perimetre_cible)),
-            perimetre_label_liste(parse_json_perimetres(a.perimetre_cible)),
+            #  En français, comme les libellés voisins (hors lot #3534).
+            perimetre_label_liste(parse_json_perimetres(p.perimetre_cible), LANGUE_PAR_DEFAUT),
+            perimetre_label_liste(parse_json_perimetres(a.perimetre_cible), LANGUE_PAR_DEFAUT),
         ),
         ("destinataires", "Destinataires", _public_libelle(p), _public_libelle(a)),
         ("acces", "Accès", _acces_libelle(p), _acces_libelle(a)),
@@ -253,7 +255,9 @@ def _entree(code: str, disponible: bool, pourquoi: Optional[str] = None, **suite
 def _lu(t: Ticket) -> dict:
     """Les trois sections d'accès d'une affaire, en toutes lettres."""
     return {
-        "perimetre": perimetre_label_liste(parse_json_perimetres(t.perimetre_cible)),
+        "perimetre": perimetre_label_liste(
+            parse_json_perimetres(t.perimetre_cible), LANGUE_PAR_DEFAUT
+        ),
         "destinataires": _public_libelle(t),
         "acces": _acces_libelle(t),
     }

@@ -9,7 +9,7 @@ Deux choses se vérifient ici, parce qu'un contrôle vert peut mentir :
    n'échouerait jamais : c'est la forme silencieuse du faux vert.
 
 La mesure du dépôt lui-même — `api/app`, `api/tests` (#3462), `front/scripts` et
-`front/e2e` (#3450), chacun son plafond —
+`front/e2e` (#3450), `front/src` (#3462), chacun son plafond —
 est faite par le job `lint-backend` (`python scripts/ci/clones_python.py`), pas ici : elle dépend d'un Node que les
 tests unitaires n'ont pas à exiger.
 """
@@ -59,8 +59,10 @@ def test_mesure_impossible_est_inconnue_jamais_ok():
 
 def test_chaque_dossier_a_son_plafond_son_langage_et_existe():
     """`api/tests` n'avait aucun plafond (#3462), ni les contrôles et les specs du front
-    (#3450) : 48, 150 et 62 clones que rien ne comptait."""
-    assert {"api/app", "api/tests", "front/scripts", "front/e2e"} <= set(clones.PLAFONDS)
+    (#3450), ni le front servi (#3462) : 48, 150, 62 et 67 clones que rien ne comptait."""
+    assert {"api/app", "api/tests", "front/scripts", "front/e2e", "front/src"} <= set(
+        clones.PLAFONDS
+    )
     assert clones.PLAFONDS["api/app"] == clones.PLAFOND_CLONES
     depot = pathlib.Path(__file__).resolve().parents[2]
     assert all((depot / cible).is_dir() for cible in clones.PLAFONDS)
@@ -69,6 +71,7 @@ def test_chaque_dossier_a_son_plafond_son_langage_et_existe():
         "api/tests": "python",
         "front/scripts": "javascript",
         "front/e2e": "typescript",
+        "front/src": "svelte,typescript,css",
     }
 
 

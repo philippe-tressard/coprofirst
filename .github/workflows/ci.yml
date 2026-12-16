@@ -24,8 +24,8 @@ on:
     branches: [main, dev]
   workflow_dispatch:
   #  Chaque nuit sur `main` (#3454, arbitrage du 13/12/2026) : la suite jouée deux ans
-  #  plus tard, seule (`scripts/ci/tranche-e2e.sh`) ; un rouge ouvre un ticket par
-  #  l'alerte d'échec. 03:07 UTC : dans la fenêtre sans MEP, hors des autres créneaux.
+  #  plus tard, seule ; WebKit s'y installe sans tests, son cache sous `main` (`tranche-e2e.sh`) ;
+  #  un rouge ouvre un ticket par l'alerte d'échec. 03:07 UTC : hors MEP et autres créneaux.
   schedule:
     - cron: "7 3 * * *"
 
@@ -1420,12 +1420,12 @@ jobs:
         working-directory: front
         run: npm run lint:ci
 
-      # Un contrôle qui ne lit plus rien ne dit pas ✓ : chaque `check-*.mjs` qui
-      # lit `src` est rejoué sur une copie du dépôt dont `src/` est vide, et doit
-      # refuser de conclure. Sept restaient verts le 13/12/2026 (#3449).
-      - name: Aucun contrôle ne conclut sur un src vide
+      # Un contrôle qui ne lit plus rien ne dit pas ✓ : rejoué sur un `src/` vide, il
+      # doit refuser de conclure (#3449) ; il lit ses fichiers par `fichiersSources`,
+      # jamais par un parcours recopié, et les parcours restants sont nommés (#3450).
+      - name: Aucun contrôle ne conclut sur un src vide, ni ne parcourt ses dossiers
         working-directory: front
-        run: npm run lint:sources-vides
+        run: npm run lint:sources-vides && npm run lint:parcours-maison
 
       - name: Aucun avertissement d'accessibilité non déclaré
         working-directory: front
@@ -1443,12 +1443,12 @@ jobs:
         working-directory: front
         run: npm run lint:charte
 
-      #  L'angle mort du précédent : il compare aux classes de la CHARTE, donc il
-      #  ne voit pas une règle dupliquée sous un nom qui n'y est pas. C'est ce
-      #  qu'était `.auth-wrapper`, resté deux consolidations durant.
-      - name: Aucune règle CSS écrite deux fois
+      #  L'angle mort du précédent : une règle dupliquée sous un nom hors de la CHARTE
+      #  (`.auth-wrapper`, deux consolidations durant) ; et une fonction courte au corps
+      #  identique, que jscpd ne voit pas sous 50 jetons (#3588).
+      - name: Aucune règle CSS ni fonction courte écrite deux fois
         working-directory: front
-        run: npm run lint:css-duplique
+        run: npm run lint:css-duplique && npm run lint:fonctions-jumelles
 
       - name: Aucune classe employée sans définition
         working-directory: front
@@ -3040,7 +3040,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       #  La suite avancée ne joue pas sur une PR vers `dev`, les tranches ordinaires
-      #  pas la nuit (#3454, arbitrage du 13/12/2026). Chaque étape suit `joue` ; une
+      #  pas la nuit (#3454). L'installation suit `joue`, les tests `teste` ; une
       #  tranche sautée conclut `success`, et le juge de l'arbre ne la prend pas pour
       #  preuve (`etape_tranche`). 🔒 `test_ci_suite_deux_ans.py`.
       - name: Cette tranche joue-t-elle ?
@@ -3071,8 +3071,8 @@ jobs:
       #  disait rien du code. En cache, apt n'a plus rien à télécharger. Clé : la
       #  version de Playwright installée — une montée repart d'un cache vide, une
       #  fois. Étape `uses:` : le rejeu du poste l'affiche sans la jouer.
-      #  Les NAVIGATEURS aussi (#3454) : chaque tranche les retéléchargeait (15 à
-      #  45 s) ; `playwright install` saute celui qu'il trouve à sa version.
+      #  Les NAVIGATEURS aussi (#3454). Une PR ne relit que sa ref ou `main`, où seule
+      #  la nuit écrit : chaque navigateur s'y installe (`test_ci_suite_deux_ans.py`).
       - name: Paquets système et navigateurs de Playwright (cache)
         if: steps.decision.outputs.joue == 'oui'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -3142,12 +3142,12 @@ jobs:
       # 🔴 Avant les tests, pas après : un serveur emprunté les ferait passer
       # sur le code d'un autre (#1150). Voir l'en-tête du script.
       - name: Les tests de navigateur lancent leur serveur, jamais un emprunté
-        if: steps.decision.outputs.joue == 'oui'
+        if: steps.decision.outputs.teste == 'oui'
         working-directory: front
         run: npm run lint:e2e-serveur
 
       - name: Tests de navigateur (la tranche, ou toute la suite sur le poste)
-        if: steps.decision.outputs.joue == 'oui'
+        if: steps.decision.outputs.teste == 'oui'
         working-directory: front
         # 🔒 Aucun rechargement de Vite pendant les tests (#1421, 28/09/2026). À
         # cache froid, une dépendance chargée par un `import()` dynamique n'est
@@ -3175,12 +3175,12 @@ jobs:
       #  Une seule tranche le joue (`service_worker`) : quatre fois le même
       #  build ne mesurerait rien de plus. Le poste, qui ignore `if:`, le joue.
       - name: Construire l'application (le service worker n'existe qu'au build)
-        if: matrix.tranche.service_worker && steps.decision.outputs.joue == 'oui'
+        if: matrix.tranche.service_worker && steps.decision.outputs.teste == 'oui'
         working-directory: front
         run: npm run build
 
       - name: Service worker enregistré (Chromium, application construite)
-        if: matrix.tranche.service_worker && steps.decision.outputs.joue == 'oui'
+        if: matrix.tranche.service_worker && steps.decision.outputs.teste == 'oui'
         working-directory: front
         run: npm run e2e:sw
 

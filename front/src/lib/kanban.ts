@@ -200,3 +200,18 @@ export const COLONNE_PAR_STATUT_TICKET: Record<string, string> = {
 //  (`colonne_kanban`, `kanban_tickets.colonne_du_ticket`, #2508) — `null` pour un
 //  statut qui n'en désigne aucune, jamais un repli sur `cs`. La table ci-dessus
 //  reste celle du GESTE : la colonne où l'on lâche une carte → l'état demandé.
+
+/** Ce qu'il faut d'une affaire pour la ranger par activité. */
+type Datee = { mis_a_jour_le?: string | null; cree_le: string };
+
+/**
+ * Comparateur : l'affaire la plus récemment active d'abord — sa mise à jour, sinon sa
+ * création. La colonne « Terminé » de l'accueil et l'historique des Affaires le
+ * recopiaient (#3462).
+ */
+export function plusRecenteDabord(a: Datee, b: Datee): number {
+	return (
+		new Date(b.mis_a_jour_le ?? b.cree_le).getTime() -
+		new Date(a.mis_a_jour_le ?? a.cree_le).getTime()
+	);
+}

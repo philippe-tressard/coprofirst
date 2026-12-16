@@ -22,6 +22,7 @@
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve, relative, join, sep } from 'node:path';
+import { autotest } from './lib-autotest.mjs';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const SOURCE = resolve(ICI, '..', 'src', 'lib', 'noms.ts');
@@ -70,15 +71,6 @@ const echecs = [];
 //  désarmerait le contrôle (la leçon de C16 et de `check-stack`).
 const COMPARAISON_NOM =
 	/\.nom\s*\?\?\s*''\)\s*\.localeCompare|\$\{[a-z.]*prenom\}[^`]*\$\{[a-z.]*nom\}`\s*\.localeCompare/;
-const recomposent = [];
-for (const chemin of fichiersSources(RACINE_SRC)) {
-	const rel = relative(RACINE_SRC, chemin).split(sep).join('/');
-	if (rel === 'lib/noms.ts') continue; // la source a le droit : c'est elle la règle
-	const source = readFileSync(chemin, 'utf8');
-	for (const ligne of source.split(SAUT)) {
-		if (COMPARAISON_NOM.test(ligne)) recomposent.push(`   ${rel} : ${ligne.trim().slice(0, 100)}`);
-	}
-}
 //  ── Et l'AFFICHAGE recomposé dans un écran ─────────────────────────────────
 //
 //  🔴 Signalé à l'écran le 17/10/2026 : le Qui du point CS / Syndic rendait
@@ -101,29 +93,86 @@ const COMPOSITION_NOM = new RegExp(
 		String.raw`\[\s*[\w.?]*prenom\s*,\s*\(?[\w.?]*\bnom\b[^\],]*\]\s*\.(filter|join)`,
 	].join('|'),
 );
-//  Cas zéro du motif : sans lui, le contrôle passe en ne trouvant jamais rien.
-for (const [texte, attendu] of [
-	['<dd>{i.contact.prenom} {i.contact.nom}</dd>', true],
-	['`${u.prenom} ${u.nom}`', true],
-	["[p.prenom, p.nom].filter(Boolean).join(' ')", true],
-	["[p.prenom, (p.nom ?? '').toUpperCase()].filter(Boolean).join(' ')", true],
-	['[c.prenom, c.nom, c.fonction, c.telephone]', false],
-	['{u.nom_affiche}', false],
-]) {
-	if (COMPOSITION_NOM.test(texte) !== attendu) {
-		echouer(`Cas zéro : le motif de composition juge mal ${JSON.stringify(texte)}.`);
-	}
-}
-const composent = [];
-for (const chemin of fichiersSources(RACINE_SRC)) {
-	const rel = relative(RACINE_SRC, chemin).split(sep).join('/');
-	if (rel === 'lib/noms.ts') continue;
-	const lignes = readFileSync(chemin, 'utf8').split(SAUT);
-	lignes.forEach((ligne, i) => {
+/**
+ * Ce qu'un fichier de `src/` fait du nom d'une personne. PURE.
+ *
+ * `composent` : « Prénom NOM » écrit à la main (hors ligne de commentaire) ;
+ * `recomposent` : un classement recopié au lieu de `comparerParNom`.
+ * `lib/noms.ts` est la règle : il a le droit.
+ */
+export function fautesNoms(rel, source) {
+	const composent = [];
+	const recomposent = [];
+	if (rel === 'lib/noms.ts') return { composent, recomposent };
+	source.split(SAUT).forEach((ligne, i) => {
+		if (COMPARAISON_NOM.test(ligne)) recomposent.push(`   ${rel} : ${ligne.trim().slice(0, 100)}`);
 		const nue = ligne.trim();
 		if (nue.startsWith('//') || nue.startsWith('*')) return; // un commentaire raconte
 		if (COMPOSITION_NOM.test(ligne)) composent.push(`   ${rel}:${i + 1} : ${nue.slice(0, 100)}`);
 	});
+	return { composent, recomposent };
+}
+
+if (process.argv.includes('--selftest')) {
+	const { cas, fin } = autotest('lint:noms', (source, rel = 'routes/x.svelte') => {
+		const { composent, recomposent } = fautesNoms(rel, source);
+		return [...composent.map(() => 'compose'), ...recomposent.map(() => 'classe')];
+	});
+	cas('le nom servi passe', [], '<dd>{u.nom_affiche}</dd>');
+	cas(
+		'le gabarit Svelte `{prenom} {nom}` est refusé',
+		['compose'],
+		'<dd>{i.contact.prenom} {i.contact.nom}</dd>',
+	);
+	cas(
+		'le littéral `${prenom} ${nom}` est refusé',
+		['compose'],
+		'const n = `${u.prenom} ${u.nom}`;',
+	);
+	cas('le tableau joint est refusé', ['compose'], "[p.prenom, p.nom].filter(Boolean).join(' ')");
+	cas(
+		'le tableau joint, nom en capitales, est refusé',
+		['compose'],
+		"[p.prenom, (p.nom ?? '').toUpperCase()].filter(Boolean).join(' ')",
+	);
+	cas(
+		'des champs de recherche rassemblés ne sont pas un nom',
+		[],
+		'[c.prenom, c.nom, c.fonction, c.telephone]',
+	);
+	cas('une ligne de commentaire raconte', [], '// avant : {u.prenom} {u.nom}');
+	cas(
+		'le classement par `.nom` est refusé',
+		['classe'],
+		"liste.sort((a, b) => (a.nom ?? '').localeCompare(b.nom ?? ''));",
+	);
+	cas(
+		'le classement sur « Prénom NOM » composé est refusé deux fois',
+		['compose', 'classe'],
+		'liste.sort((a, b) => `${a.prenom} ${a.nom}`.localeCompare(`${b.prenom} ${b.nom}`))',
+	);
+	cas('`comparerParNom` passe', [], 'liste.sort(comparerParNom);');
+	cas(
+		'`batiment_nom` n’est pas une personne',
+		[],
+		"(a.batiment_nom ?? '').localeCompare(b.batiment_nom)",
+	);
+	cas(
+		'`lib/noms.ts`, la règle, a le droit',
+		[],
+		"(a.nom ?? '').localeCompare(b.nom ?? '')",
+		'lib/noms.ts',
+	);
+	fin();
+}
+
+const composent = [];
+const recomposent = [];
+for (const chemin of fichiersSources(RACINE_SRC)) {
+	const rel = relative(RACINE_SRC, chemin).split(sep).join('/');
+	const f = fautesNoms(rel, readFileSync(chemin, 'utf8'));
+	composent.push(...f.composent);
+	recomposent.push(...f.recomposent);
 }
 if (composent.length) {
 	echecs.push(

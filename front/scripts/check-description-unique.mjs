@@ -23,8 +23,9 @@
  *
  * Usage : npm run lint:description-unique
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const COMPOSANT = join(RACINE, 'lib', 'components', 'SectionDescription.svelte');
@@ -45,16 +46,6 @@ const EXCEPTIONS = {
 const NOMME_UNE_DESCRIPTION =
 	/SECTIONS_LIBELLE\.description|titre=(?:"|\{\$t\(')(?:Description|Message)['"]|>\s*(?:\{\$t\(')?Description\b/;
 
-function fichiers(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...fichiers(chemin));
-		else if (nom.endsWith('.svelte')) sortie.push(chemin);
-	}
-	return sortie;
-}
-
 const rel = (f) => relative(RACINE, f).split(sep).join('/');
 
 //  Cas zéro : sans le composant, interdire les copies n'offrirait aucun remplaçant.
@@ -65,7 +56,7 @@ if (!/export let assistant\b/.test(readFileSync(COMPOSANT, 'utf8'))) {
 
 const fautifs = new Set();
 let editeurs = 0;
-for (const f of fichiers(RACINE)) {
+for (const f of fichiersSources(RACINE, ['.svelte'])) {
 	if (f === COMPOSANT) continue;
 	const src = readFileSync(f, 'utf8');
 	for (const m of src.matchAll(/<RichEditor\b/g)) {

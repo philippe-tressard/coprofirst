@@ -36,16 +36,10 @@ NEUTRES: dict[str, str] = {
 }
 
 #: Un texte SAISI par la copropriété, servi tel quel (`module:fonction`) : ce qu'elle écrit
-#: reste dans sa langue (décision du 09/12/2026, #3291). Le nom d'un lieu vient de l'arbre
-#: des périmètres (Admin › Périmètres), et le site le sert de même à un compte anglais
-#: (`perimetre_libelle`, sans langue) : le courriel dit ce que dit l'écran. Reclassé de
-#: `DETTE` le 13/12/2026 (#3322, validé par la coordination).
-_NOM_DE_LIEU = "nom de lieu de l'arbre des périmètres, saisi par la copropriété — 13/12/2026, #3322"
-SAISIS: dict[str, str] = {
-    "routers/annonces_hall_courriels.py:perimetre_label_liste": _NOM_DE_LIEU,
-    "routers/tickets/courriels.py:perimetre_label_json": _NOM_DE_LIEU,
-    "routers/tickets/relance.py:perimetre_label_json": _NOM_DE_LIEU,
-}
+#: reste dans sa langue (décision du 09/12/2026, #3291). Vide depuis #3537 : le nom d'un lieu,
+#: qui y figurait, se place par `selon_langue` — un lieu de l'arbre reste tel qu'écrit, seul
+#: le repli d'un nœud supprimé change de langue.
+SAISIS: dict[str, str] = {}
 
 #: La dette du chantier (#3291), `module:fonction`.
 DETTE: dict[str, str] = {}
@@ -125,13 +119,16 @@ def test_le_detecteur_voit_un_libelle_pose_et_laisse_selon_langue():
 
 
 def test_chaque_libelle_d_un_contexte_de_courriel_suit_la_langue():
-    trouves = {
-        f"{module.rel}:{fonction}"
-        for module in modules_app()
-        for fonction in libelles_poses(module.arbre)
-        if fonction not in NEUTRES
-    }
-    assert trouves, "cas zéro : l'extraction ne voit plus rien"
+    modules = modules_app()
+    #  Cas zéro : l'extraction lit les contextes de `app/` (74 le 14/12/2026) et y voit au
+    #  moins les neutres. Depuis #3537, plus aucun libellé non neutre n'y est posé : le relevé
+    #  ne peut plus se prouver par lui — c'est le contexte lu qui le fait.
+    assert sum(1 for m in modules for _ in _contextes(m.arbre)) >= 60, (
+        "cas zéro : l'extraction ne lit presque plus aucun contexte de courriel"
+    )
+    poses = {f"{m.rel}:{fonction}" for m in modules for fonction in libelles_poses(m.arbre)}
+    assert poses, "cas zéro : l'extraction ne voit plus rien"
+    trouves = {cle for cle in poses if cle.rsplit(":", 1)[1] not in NEUTRES}
     assert not set(SAISIS) - trouves, f"SAISIS ne sert plus : {sorted(set(SAISIS) - trouves)}"
     trouves -= set(SAISIS)
     nouveaux = sorted(trouves - set(DETTE))

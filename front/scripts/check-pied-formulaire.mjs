@@ -50,9 +50,10 @@
  *
  *  Test : node front/scripts/check-pied-formulaire.mjs --selftest
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = 'src';
 const SOURCE = 'src/lib/components/PiedFormulaire.svelte';
@@ -65,15 +66,6 @@ const SOURCE = 'src/lib/components/PiedFormulaire.svelte';
  *  pas — pas pourquoi il était plus rapide de recopier.
  */
 export const EXCEPTIONS = {};
-
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (e.endsWith('.svelte')) acc.push(p);
-	}
-	return acc;
-}
 
 /**
  *  Les lignes où s'ouvre une rangée `.form-actions` contenant la PAIRE.
@@ -154,7 +146,7 @@ selftest();
 const fautifs = [];
 let appels = 0;
 
-for (const p of fichiers(RACINE)) {
+for (const p of fichiersSources(RACINE, ['.svelte'])) {
 	const chemin = p.split('\\').join('/');
 	if (chemin === SOURCE) continue;
 	const src = readFileSync(p, 'utf8');
@@ -220,7 +212,7 @@ for (const [prop, attendu, motif] of [
 		);
 	}
 }
-for (const chemin of fichiers(RACINE)) {
+for (const chemin of fichiersSources(RACINE, ['.svelte'])) {
 	const rel = chemin.split('\\').join('/');
 	if (rel === SOURCE || rel.replace(/^src\//, '') in EXCEPTIONS) continue;
 	const src = readFileSync(chemin, 'utf-8');
@@ -272,7 +264,7 @@ if (fautifs.length || erreurs.length) {
 //  fonctionner ». Ce sens-ci ne produit aucun signal : ni erreur de
 //  compilation, ni avertissement. Juste un bouton mort.
 const INERTES = [];
-for (const chemin of fichiers(join(RACINE))) {
+for (const chemin of fichiersSources(join(RACINE), ['.svelte'])) {
 	//  🔴 SANS les commentaires, et ce n'est pas un détail : la première version
 	//  de ce contrôle lisait la source brute, et le commentaire qui EXPLIQUE le
 	//  défaut — « il compte sur le `<form>` parent » — comptait pour une balise

@@ -31,9 +31,10 @@
  *
  *  Lancer : node scripts/check-clamp.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = 'src';
 const SOURCE = 'styles/normes.css';
@@ -116,15 +117,6 @@ if (process.argv.includes('--selftest')) {
 	process.exit(ko);
 }
 
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (/\.(svelte|css)$/.test(e)) acc.push(p);
-	}
-	return acc;
-}
-
 //  🔴 LE CAS ZÉRO (`standards/04` §2) : la source doit définir les deux
 //  classes. Sinon ce contrôle vérifie qu'on ne recopie pas une règle… absente.
 const normes = neutraliserCommentaires(readFileSync(join(RACINE, SOURCE), 'utf8'));
@@ -138,7 +130,7 @@ if (manquantes.length || !PROPRIETE.test(normes)) {
 }
 
 const fautes = { 'propriete-recopiee': [], 'cinq-lignes': [] };
-for (const f of fichiers(RACINE)) {
+for (const f of fichiersSources(RACINE, ['.svelte', '.css'])) {
 	const rel = f
 		.split(sep)
 		.join('/')

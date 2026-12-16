@@ -27,9 +27,9 @@
  *
  * Usage : npm run lint:editeur
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const require = createRequire(import.meta.url);
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
@@ -41,16 +41,6 @@ function extensionsDuStarterKit() {
 	const sk = require('@tiptap/starter-kit');
 	const liste = sk.StarterKit.config.addExtensions.call({ options: {} });
 	return new Set(liste.map((e) => e.name.toLowerCase()));
-}
-
-function fichiersSvelte(dossier) {
-	const trouves = [];
-	for (const entree of readdirSync(dossier)) {
-		const chemin = join(dossier, entree);
-		if (statSync(chemin).isDirectory()) trouves.push(...fichiersSvelte(chemin));
-		else if (entree.endsWith('.svelte')) trouves.push(chemin);
-	}
-	return trouves;
 }
 
 const incluses = extensionsDuStarterKit();
@@ -68,7 +58,7 @@ if (incluses.size < 10) {
 const fautes = [];
 let editeursVus = 0;
 
-for (const chemin of fichiersSvelte(RACINE)) {
+for (const chemin of fichiersSources(RACINE, ['.svelte'])) {
 	const source = readFileSync(chemin, 'utf8');
 	if (!source.includes('@tiptap/')) continue;
 	editeursVus += 1;

@@ -40,8 +40,8 @@
  *
  * Usage : npm run lint:tableaux (`--selftest` rejoue les cas)
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
@@ -71,16 +71,6 @@ function classesQuiRognent(style) {
  * d'en dispenser un.
  */
 const EXCEPTIONS = new Set();
-
-function fichiersSvelte(dossier) {
-	const trouves = [];
-	for (const entree of readdirSync(dossier)) {
-		const chemin = join(dossier, entree);
-		if (statSync(chemin).isDirectory()) trouves.push(...fichiersSvelte(chemin));
-		else if (entree.endsWith('.svelte')) trouves.push(chemin);
-	}
-	return trouves;
-}
 
 /**
  * Les `<table>` réellement rendus — pas ceux cités dans un commentaire.
@@ -146,7 +136,7 @@ if (process.argv.includes('--selftest')) {
 const fautifs = [];
 let tableauxVus = 0;
 
-for (const chemin of fichiersSvelte(RACINE)) {
+for (const chemin of fichiersSources(RACINE, ['.svelte'])) {
 	const source = readFileSync(chemin, 'utf8');
 	if (!source.includes('<table')) continue;
 	const court = chemin.slice(RACINE.length + 1).replace(/\\/g, '/');

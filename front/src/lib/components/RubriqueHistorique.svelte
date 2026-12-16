@@ -115,6 +115,11 @@
 	 *  les affaires seules l'ouvrent — le serveur ne connaît pas les autres fils. */
 	export let avecSignalement = false;
 
+	/** « Répondre », écrit sous chaque réponse de la discussion (arbitrage n° 90,
+	 *  16/12/2026) : un lien vers le formulaire de la page de l'affaire. `null` : le
+	 *  fil n'est pas celui d'une affaire, ou on n'y répond pas (`gesteReponse`). */
+	export let repondre: { libelle: string; glyphe: string; href: string } | null = null;
+
 	const dispatch = createEventDispatcher<{ modifier: number; supprimer: number }>();
 
 	/**  🔴 Effacer est réservé à l'ADMINISTRATEUR (18/08/2026, demandé à l'écran :
@@ -328,6 +333,9 @@
 								<PiecesJointes urls={evol.fichiers_urls} format="grand" compact />
 							</div>
 						{/if}
+						{#if repondre && evol.type === 'reponse'}
+							<a class="evol-repondre" href={repondre.href}>{repondre.glyphe} {repondre.libelle}</a>
+						{/if}
 					{/if}
 				</div>
 			</div>
@@ -428,6 +436,11 @@
 	}
 	.evol-pj {
 		margin-top: 0.4rem;
+	}
+	.evol-repondre {
+		display: inline-block;
+		margin-top: 0.4rem;
+		font-size: var(--fs-sm);
 	}
 	.evol-edition {
 		margin: 0.4rem 0;

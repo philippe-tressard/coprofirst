@@ -30,9 +30,10 @@
  *
  * Lancer : node scripts/check-lecture-balises.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { dirname, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 
@@ -51,16 +52,6 @@ export function lignesFautives(source) {
 		.split('\n')
 		.map((texte, i) => ({ texte, ligne: i + 1 }))
 		.filter(({ texte }) => texte.includes(MOTIF) && !/^\s*(\/\/|\*|\/\*)/.test(texte));
-}
-
-function scripts(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...scripts(chemin));
-		else if (/\.(mjs|cjs|js)$/.test(nom)) sortie.push(chemin);
-	}
-	return sortie;
 }
 
 function selftest() {
@@ -83,7 +74,7 @@ function selftest() {
 if (process.argv.includes('--selftest')) process.exit(selftest());
 
 const CE_FICHIER = fileURLToPath(import.meta.url);
-const lus = scripts(ICI).filter((f) => f !== CE_FICHIER);
+const lus = fichiersSources(ICI, ['.mjs', '.cjs', '.js']).filter((f) => f !== CE_FICHIER);
 if (lus.length < SCRIPTS_MINIMUM) {
 	console.error(
 		`✗ Cas zéro : ${lus.length} script(s) lu(s) dans front/scripts, ${SCRIPTS_MINIMUM} attendus ` +

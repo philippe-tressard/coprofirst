@@ -103,7 +103,7 @@ def _deposer(session, user, **rattachement) -> Document:
         )
     )
     champs.update(rattachement)
-    return documents.upload_document(
+    lu = documents.upload_document(
         titre="Annexe",
         description="",
         perimetre="résidence",
@@ -113,6 +113,9 @@ def _deposer(session, user, **rattachement) -> Document:
         user=user,
         **champs,
     )
+    #  La ligne en base : la route rend le document LU (`DocumentRead`, #3534), qui ne
+    #  porte pas la clé du fichier — ce que ces tests suivent.
+    return session.get(Document, lu.id)
 
 
 def _lister(session, user, **filtres):
@@ -325,7 +328,8 @@ def test_retirer_le_fichier_d_un_plan_promeut_la_premiere_annexe(session, reside
     seconde = _deposer(session, r["cs"], document_parent_id=r["plan"].id)
     cle, premiere_id = premiere.fichier_cle, premiere.id
 
-    plan = documents.retirer_fichier_document(r["plan"].id, session=session, _=r["cs"])
+    lu = documents.retirer_fichier_document(r["plan"].id, session=session, _=r["cs"])
+    plan = session.get(Document, lu.id)
 
     assert plan.fichier_cle == cle
     assert plan.fichier_nom == "annexe.pdf"
