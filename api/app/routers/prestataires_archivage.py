@@ -21,7 +21,7 @@ Sorti de `prestataires.py`, qui approchait les 500 lignes (modularité, rang 1).
 Même préfixe : l'URL dit l'objet, le fichier dit le geste — comme `compteurs.py`.
 """
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 from sqlmodel import Session
 
@@ -30,6 +30,7 @@ from app.database import get_session
 from app.models.core import ContratEntretien, Prestataire, Utilisateur
 from app.routers.prestataires import ContratRead, lister_contrats, lister_prestataires
 from app.routers.prestataires_schemas import PrestataireRead
+from app.utils.langue import langue_de_la_requete
 from app.utils.recuperer import ou_404
 
 router = APIRouter(prefix="/prestataires", tags=["prestataires"])
@@ -59,8 +60,11 @@ def list_prestataires_archives(
 def list_contrats_archives(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
-    return lister_contrats(session, archivees=True, lecteur=user)
+    return lister_contrats(
+        session, archivees=True, lecteur=user, langue=langue_de_la_requete(request)
+    )
 
 
 #  ⚠️ Le contrat AVANT le prestataire : FastAPI retient la première route qui

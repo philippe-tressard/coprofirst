@@ -22,6 +22,7 @@ from fastapi import BackgroundTasks, HTTPException
 
 from app.models.core import RoleUtilisateur, Ticket
 from app.models.tickets import StatutTicket
+from app.routers.tickets.commun import ticket_read
 from app.utils.kanban_tickets import colonne_du_ticket
 from tests.aides_affaire import (  # noqa: F401
     _compte,
@@ -223,6 +224,24 @@ def test_sous_contrat_le_rythme_est_celui_du_contrat(session):
     assert (lu.contrat.frequence_type, lu.contrat.frequence_valeur) == ("mois", 3)
     #  Servi des deux côtés (#2633) : celui du contrat fait foi, l'affaire n'en a pas.
     assert (lu.contrat.frequence_libelle, lu.frequence_libelle) == ("↺ Mensuel", "")
+
+
+def test_le_rythme_se_lit_dans_la_langue_du_lecteur(session):
+    """Le détail d'une affaire servait « ↺ Mensuel » au lecteur anglais (#3596) : le rythme
+    du contrat ET celui saisi sur l'affaire suivent la langue de la lecture."""
+    cs = _compte(session, role=RoleUtilisateur.conseil_syndical)
+    p = _prestataire(session)
+    sous_contrat = _creer(
+        session, cs, categorie="entretien", prestataire_id=p.id, contrat_id=_contrat(session, p).id
+    )
+    hors_contrat = _creer(
+        session, cs, categorie="entretien", frequence_type="fois_par_an", frequence_valeur=4
+    )
+    lus = [
+        ticket_read(session.get(Ticket, t.id), session, cs, langue="en")
+        for t in (sous_contrat, hors_contrat)
+    ]
+    assert (lus[0].contrat.frequence_libelle, lus[1].frequence_libelle) == ("↺ Monthly", "↺ 4×/yr")
 
 
 @pytest.mark.parametrize(

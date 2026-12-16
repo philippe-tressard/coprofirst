@@ -21,6 +21,7 @@ from app.utils.archivage import est_archivable
 from app.utils.carnet_entretien import type_equipement_resolu
 from app.utils.echeance_contrat import poser_echeance
 from app.utils.frequence_contrat import frequence_libelle
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.lecture import lire_objet
 from app.utils.notes_prestataires import SANS_AVIS, notes_des_prestataires
 from app.utils.recuperer import ou_rien, precharger
@@ -85,7 +86,7 @@ def lister_prestataires(session: Session, archivees: bool) -> list[PrestataireRe
 
 
 def lister_contrats(
-    session: Session, archivees: bool, *, lecteur: Utilisateur
+    session: Session, archivees: bool, *, lecteur: Utilisateur, langue: str = LANGUE_PAR_DEFAUT
 ) -> list[ContratRead]:
     """Les contrats courants, ou ceux des Archives (`GET …/contrats/archives`), lus par
     `lecteur` (le ✨ se juge sur les documents qu'il lit)."""
@@ -94,11 +95,15 @@ def lister_contrats(
         for c in session.exec(select(ContratEntretien)).all()
         if est_archivable("contrat", c) == archivees
     ]
-    return lire_contrats(session, contrats, lecteur=lecteur)
+    return lire_contrats(session, contrats, lecteur=lecteur, langue=langue)
 
 
 def lire_contrats(
-    session: Session, contrats: list[ContratEntretien], *, lecteur: Utilisateur
+    session: Session,
+    contrats: list[ContratEntretien],
+    *,
+    lecteur: Utilisateur,
+    langue: str = LANGUE_PAR_DEFAUT,
 ) -> list[ContratRead]:
     """La lecture d'un contrat, ce qui s'en DÉDUIT compris : échéance, archivage, ✨.
 
@@ -134,7 +139,7 @@ def lire_contrats(
         lu = poser_echeance(ContratRead.model_validate(c), c)
         lu.archivee = est_archivable("contrat", c)
         lu.synthese_disponible = c.id in proposables
-        lu.frequence_libelle = frequence_libelle(c.frequence_type, c.frequence_valeur)
+        lu.frequence_libelle = frequence_libelle(c.frequence_type, c.frequence_valeur, langue)
         prest = ou_rien(session, Prestataire, c.prestataire_id)
         lu.equipement_effectif = type_equipement_resolu(c, prest.specialite if prest else None)
         lu.remplace_par = lie(remplacants[c.id]) if c.id in remplacants else None
@@ -145,9 +150,11 @@ def lire_contrats(
     return lus
 
 
-def lire_contrat(session: Session, c: ContratEntretien, *, lecteur: Utilisateur) -> ContratRead:
+def lire_contrat(
+    session: Session, c: ContratEntretien, *, lecteur: Utilisateur, langue: str = LANGUE_PAR_DEFAUT
+) -> ContratRead:
     """Un contrat, par le même chemin que la liste."""
-    return lire_contrats(session, [c], lecteur=lecteur)[0]
+    return lire_contrats(session, [c], lecteur=lecteur, langue=langue)[0]
 
 
 __all__ = [

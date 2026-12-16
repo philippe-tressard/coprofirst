@@ -273,13 +273,13 @@ def test_le_reporting_ne_relance_pas_un_contrat_deja_remplace(session, administr
     """Le renouvellement est fait : le successeur porte la question, pas l'ancien."""
     ancien = _contrat(session, _prestataire(session, "SPEM"), libelle="Ancien extincteurs")
     nouveau = _contrat(session, _prestataire(session, "BOUVIER"), libelle="Nouveau extincteurs")
-    assert {c.libelle for c in _contrats(session, 2026, administrateur)} >= {
+    assert {c.libelle for c in _contrats(session, 2026, administrateur, "fr")} >= {
         "Ancien extincteurs",
         "Nouveau extincteurs",
     }
 
     _poser_le_remplacement(session, ancien, nouveau, administrateur)
-    libelles = {c.libelle for c in _contrats(session, 2026, administrateur)}
+    libelles = {c.libelle for c in _contrats(session, 2026, administrateur, "fr")}
     assert "Ancien extincteurs" not in libelles and "Nouveau extincteurs" in libelles
 
 
