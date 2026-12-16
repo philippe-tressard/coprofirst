@@ -48,17 +48,10 @@
  *
  * Éprouvé en réintroduisant chaque forme, une par une — voir `--selftest`.
  */
-import {
-	readFileSync,
-	readdirSync,
-	statSync,
-	mkdtempSync,
-	mkdirSync,
-	writeFileSync,
-	rmSync,
-} from 'node:fs';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join, relative, basename, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
@@ -96,15 +89,6 @@ const TOLERANCES = {
 const PAIRES_CAPACITE = {
 	RubriqueHistorique: { prop: 'avecSuppression', evenement: 'supprimer' },
 };
-
-function fichiersSvelte(dir, out = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiersSvelte(p, out);
-		else if (e.endsWith('.svelte')) out.push(p);
-	}
-	return out;
-}
 
 /** Les `dispatch('X')` d'un fichier, avec leur ligne. */
 function evenementsDispatches(texte) {
@@ -168,7 +152,7 @@ function commentTraite(balise, evt) {
 /** Analyse une arborescence `.svelte`. Rend le relevé, sans rien afficher. */
 function analyser(racine, tolerances) {
 	const source = new Map(); // CHEMIN -> texte (jamais le basename : les routes s'appellent toutes `+page`)
-	for (const f of fichiersSvelte(racine))
+	for (const f of fichiersSources(racine, ['.svelte']))
 		source.set(f.replace(/\\/g, '/'), readFileSync(f, 'utf8'));
 	const importsPar = new Map();
 	for (const [chemin, texte] of source) importsPar.set(chemin, importsDe(racine, chemin, texte));

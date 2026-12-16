@@ -49,10 +49,11 @@
  * page utilisatrice → il ÉCHOUE au lieu de conclure au vert
  * (`standards/04-fiabilite-des-controles.md` §2, cas zéro).
  */
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
 import { modales } from './lib-cadres.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const ROUTES = join(RACINE, 'routes');
@@ -87,7 +88,7 @@ const CADRE_REL = 'lib/components/CadreFormulaire.svelte';
  */
 function composantsPorteursDeFormulaire() {
 	const noms = new Set();
-	for (const chemin of fichiers(COMPOSANTS)) {
+	for (const chemin of fichiersSources(COMPOSANTS, ['.svelte'])) {
 		if (/<form\b/.test(sansCommentaires(readFileSync(chemin, 'utf8')))) {
 			noms.add(
 				chemin
@@ -157,16 +158,6 @@ const EXCEPTIONS = {
 
 /** Retire commentaires et balisage commenté : expliquer la règle ne doit pas l'enfreindre. */
 
-function fichiers(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...fichiers(chemin));
-		else if (nom.endsWith('.svelte')) sortie.push(chemin);
-	}
-	return sortie;
-}
-
 //  ── Auto-contrôle (cas zéro) ────────────────────────────────────────────────
 if (!existsSync(COMPOSANT)) {
 	console.error(`✗ Cas zéro : ${COMPOSANT} est introuvable — contrôle inopérant.`);
@@ -195,7 +186,7 @@ if (!/export let titre\b/.test(readFileSync(COMPOSANT, 'utf8'))) {
 //  donc il mesurait la forme et non le fait.* La corriger AVANT de convertir est
 //  ce que #640 demande en premier, faute de quoi chaque écran converti devrait
 //  contourner le contrôle pour passer.
-const tous = [...fichiers(ROUTES), ...fichiers(COMPOSANTS)];
+const tous = [...fichiersSources(ROUTES, ['.svelte']), ...fichiersSources(COMPOSANTS, ['.svelte'])];
 if (tous.length === 0) {
 	console.error("✗ Cas zéro : aucun fichier analysé — l'arborescence a changé.");
 	process.exit(1);

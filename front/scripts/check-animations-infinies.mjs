@@ -14,8 +14,9 @@
  *
  *  Lancer : node scripts/check-animations-infinies.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { sep } from 'node:path';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 /** Fichier → animation(s) permise(s), et pourquoi : une ATTENTE en cours — ou un décor voulu. */
 const ATTENTES = {
@@ -62,18 +63,9 @@ if (process.argv.includes('--selftest')) {
 	process.exit(ko);
 }
 
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (e.endsWith('.svelte') || e.endsWith('.css')) acc.push(p);
-	}
-	return acc;
-}
-
 const fautifs = [];
 const servies = new Set();
-for (const f of fichiers('src')) {
+for (const f of fichiersSources('src', ['.svelte', '.css'])) {
 	const rel = f
 		.split(sep)
 		.join('/')

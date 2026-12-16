@@ -450,8 +450,10 @@ export function estActualite(t: { categorie?: string | null } | null | undefined
  * **Répondre à une affaire** — ce que le bouton dit, ou `null` s'il n'est pas offert.
  *
  * Offert sous le fil des messages de la page de l'affaire (`FilMessagesTicket`),
- * et seulement là : l'icône posée sur la carte le 23/10/2026 se confondait avec
- * la Suite, et l'a quittée le 15/11/2026 (#2733).
+ * et, écrit en toutes lettres, sous chaque réponse de la Suite de la carte, où il
+ * mène à ce même formulaire (`lienRepondre`, arbitrage n° 90, 16/12/2026). L'icône
+ * posée en tête de carte le 23/10/2026 se confondait avec la Suite, et l'a quittée
+ * le 15/11/2026 (#2733) : elle n'y revient pas.
  * Les mêmes règles que la route (`POST /tickets/{id}/messages`) : toute
  * personne qui LIT l'affaire peut y répondre — la liste ne montre que celles-là —,
  * sauf une affaire absorbée (#1704 : la discussion vit dans la principale). Une
@@ -465,3 +467,10 @@ export function gesteReponse(
 		? { libelle: 'Rouvrir la discussion', glyphe: '↩️', icone: 'undo-2' }
 		: { libelle: 'Répondre', glyphe: '💬', icone: 'message-square-text' };
 }
+
+/**  Le paramètre qui ouvre le formulaire de réponse de la page de l'affaire : posé
+ *   par le lien « Répondre » d'une réponse de la Suite, retiré à l'arrivée. */
+export const PARAMETRE_REPONDRE = 'repondre';
+
+/** L'adresse qui mène au formulaire de réponse d'une affaire (n° 90). */
+export const lienRepondre = (id: number): string => `/tickets/${id}?${PARAMETRE_REPONDRE}=1`;

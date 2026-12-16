@@ -11,9 +11,10 @@
  *
  *  Lancer : node scripts/check-badge-nouveau.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { sep } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const SOURCE = 'lib/components/BadgeNouveau.svelte';
 const BADGE = />\s*(?:NEW|New|Nouveau)\s*</g;
@@ -41,18 +42,9 @@ if (process.argv.includes('--selftest')) {
 	process.exit(ko);
 }
 
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (e.endsWith('.svelte')) acc.push(p);
-	}
-	return acc;
-}
-
 let emplois = 0;
 const fautifs = [];
-for (const f of fichiers('src')) {
+for (const f of fichiersSources('src', ['.svelte'])) {
 	const rel = f
 		.split(sep)
 		.join('/')

@@ -21,9 +21,10 @@
  *
  *  Lancer : node scripts/check-casse-libelles.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { balisageSeul } from './lib-analyse-styles.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = 'src';
 const FEUILLE = 'src/styles/champs.css';
@@ -123,14 +124,6 @@ if (!remis) {
 	);
 	process.exit(2);
 }
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (e.endsWith('.svelte')) acc.push(p);
-	}
-	return acc;
-}
 function lireRacine(nom) {
 	try {
 		return racine(readFileSync(join(RACINE, 'lib', 'components', `${nom}.svelte`), 'utf8'));
@@ -140,7 +133,7 @@ function lireRacine(nom) {
 }
 const fautes = new Set();
 let vus = 0;
-for (const f of fichiers(RACINE))
+for (const f of fichiersSources(RACINE, ['.svelte']))
 	for (const enfant of enfants(readFileSync(f, 'utf8'))) {
 		vus++;
 		if (!couvert(enfant, remis, lireRacine))
@@ -148,7 +141,7 @@ for (const f of fichiers(RACINE))
 				`${f.split(sep).join('/')}  <${enfant.balise}${enfant.classe ? ` class="${enfant.classe}"` : ''}>`,
 			);
 	}
-const casesLibelles = fichiers(RACINE).filter((f) =>
+const casesLibelles = fichiersSources(RACINE, ['.svelte']).filter((f) =>
 	/<label\s+class="(?=[^"]*\bfield\b)(?=[^"]*\bcase\b)[^"]*"/.test(readFileSync(f, 'utf8')),
 );
 if (casesLibelles.length && !CASE_LIBELLE.test(feuille)) {

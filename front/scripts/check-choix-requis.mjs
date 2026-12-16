@@ -33,9 +33,10 @@
  * c'est voulu : lire la catégorie pour en tirer une conséquence est le travail
  * normal de l'écran. Seule l'affectation d'une valeur de départ est refusée.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE_CATEGORIES = join(RACINE, 'src/lib/tickets-categories.ts');
@@ -54,16 +55,6 @@ function categories() {
  *   `===`, `!==` ni `==`, qui sont des lectures. */
 function motif(valeurs) {
 	return new RegExp(`(?<![=!<>])= *'(?:${valeurs.join('|')})'|[?][?] *'(?:${valeurs.join('|')})'`);
-}
-
-function fichiersSvelte(dossier) {
-	const sortie = [];
-	for (const nom of readdirSync(dossier)) {
-		const chemin = join(dossier, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...fichiersSvelte(chemin));
-		else if (nom.endsWith('.svelte')) sortie.push(chemin);
-	}
-	return sortie;
 }
 
 if (process.argv.includes('--selftest')) {
@@ -98,7 +89,7 @@ if (process.argv.includes('--selftest')) {
 const valeurs = categories();
 const m = motif(valeurs);
 const ecarts = [];
-for (const fichier of fichiersSvelte(join(RACINE, 'src'))) {
+for (const fichier of fichiersSources(join(RACINE, 'src'), ['.svelte'])) {
 	readFileSync(fichier, 'utf8')
 		.split(/\r?\n/)
 		.forEach((ligne, i) => {
