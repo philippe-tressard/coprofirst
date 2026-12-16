@@ -12,15 +12,21 @@ d'heure ne le déplace d'un jour. Pour une ancienneté que l'application compte 
 civils, c'est la seule écriture admise (`test_anciennete_jours_civils.py`).
 """
 
-from datetime import datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 from app.utils import horloge
+
+#: L'année qui suit celle de l'horloge RÉELLE : un instant hostile reste dans le futur.
+#: Écrit en date absolue, le soir d'hiver (15/12/2026) a expiré : un jeton émis à l'heure
+#: figée est jugé par PyJWT sur l'heure réelle, et naissait expiré (🔒
+#: `test_instants_hostiles.py`). L'hostilité tient au mois et à l'heure, jamais à l'année.
+_ANNEE = datetime.now(UTC).year + 1
 
 #: Les deux instants où 24 h × N et N jours civils diffèrent : le soir d'hiver (23 h 30 à
 #: Paris, 22 h 30 UTC) devant un passé d'été, et la nuit d'été (0 h 30) devant un passé d'hiver.
 INSTANTS_HOSTILES = {
-    "hiver-23h30": datetime(2026, 12, 15, 22, 30),
-    "ete-00h30": datetime(2027, 7, 15, 22, 30),
+    "hiver-23h30": datetime(_ANNEE, 12, 15, 22, 30),
+    "ete-00h30": datetime(_ANNEE, 7, 15, 22, 30),
 }
 
 

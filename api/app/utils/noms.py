@@ -32,9 +32,11 @@ qu'il a été saisi : c'est un rendu, pas une normalisation. Une particule
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from typing import Optional
 
+from app.utils.rapprochement_noms import _split_name_candidates
 from app.utils.valeurs import valeur
 
 
@@ -53,6 +55,45 @@ def nom_affiche(prenom: Optional[str], nom: Optional[str], civilite=None) -> str
     prenom = (prenom or "").strip()
     nom = (nom or "").strip().upper()
     return " ".join(p for p in (civilite, prenom, nom) if p)
+
+
+#  « SALEIX c/o BOUVET Martine » : un destinataire chez un autre. Le « / » est aussi un
+#  séparateur de personnes (`_split_name_candidates`) : on le traite avant de découper.
+_CHEZ = re.compile(r"\s+c/o\s+", re.IGNORECASE)
+
+
+def _est_nom_de_famille(mot: str) -> bool:
+    """Un mot en CAPITALES, d'au moins deux lettres : « DE », « ANDRIEU-SERRE »."""
+    return mot.isupper() and sum(c.isalpha() for c in mot) >= 2
+
+
+def nom_du_fichier_affiche(cellule: Optional[str]) -> str:
+    """La cellule du fichier des lots (« NOM Prénom ») rendue « Prénom NOM ».
+
+    « DUPONT Jean ; Marie » → « Jean DUPONT ; Marie DUPONT » : une personne par
+    séparateur, le conjoint cité sans nom prend celui qui le précède. Le syndic écrit
+    le nom de famille en tête, et c'est sur ce premier mot que le rapprochement lit la
+    famille (`lot_des_imports._famille`) : la donnée reste dans son ordre, seul le
+    rendu change.
+
+    Le NOM se reconnaît à ses capitales. Une cellule entièrement en capitales ne dit
+    donc pas où il s'arrête (« DUPONT JEAN MARIE », une société) : elle est rendue
+    telle quelle, et c'est la donnée qui se corrige — sa casse, jamais son ordre.
+    """
+    texte = (cellule or "").strip()
+    if not any(c.islower() for c in texte):
+        return texte
+    chez = _CHEZ.split(texte, maxsplit=1)
+    if len(chez) == 2:
+        return f"{nom_du_fichier_affiche(chez[0])} (c/o {nom_du_fichier_affiche(chez[1])})"
+
+    personnes, famille = [], ""
+    for personne in _split_name_candidates(texte):
+        mots = personne.split()
+        famille = " ".join(m for m in mots if _est_nom_de_famille(m)) or famille
+        prenom = " ".join(m for m in mots if not _est_nom_de_famille(m))
+        personnes.append(" ".join(p for p in (prenom, famille) if p))
+    return " ; ".join(personnes)
 
 
 def _cle_sans_casse(texte: Optional[str]) -> str:
