@@ -41,7 +41,8 @@ OPTIONS_TICKET = ("epingle", "urgente", "confidentiel", "suivi_kanban", "suivre_
 #: Les options qui appartiennent au CONSEIL, pas à l'auteur.
 #:
 #: `confidentiel` décide qui a le droit de lire — un auteur corrige son texte, il
-#: ne décide pas de son audience (#710). `epingle` ordonne la liste du conseil.
+#: ne décide pas de son audience (#710). `epingle` ordonne la liste du conseil, et place
+#: l'affaire non close au bandeau « Épinglé » de l'accueil (#3653).
 #:
 #: 🔴 `urgente` EN EST SORTIE le 07/09/2026, et c'est la réparation d'une
 #: régression que j'avais livrée le matin même.
