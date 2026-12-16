@@ -52,6 +52,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fichiersSources } from './lib-source-unique.mjs';
+import { neutraliserCommentairesCss } from './lib-commentaires.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 
@@ -74,7 +75,7 @@ export function reglesDe(source, estSvelte = false) {
 		if (!m) return [];
 		source = m[1];
 	}
-	source = source.replace(/\/\*.*?\*\//gs, '');
+	source = neutraliserCommentairesCss(source);
 	const sorties = [];
 	for (const [, sel, corps] of source.matchAll(BLOC)) {
 		const selecteur = sel.replace(/\s+/g, ' ').trim();

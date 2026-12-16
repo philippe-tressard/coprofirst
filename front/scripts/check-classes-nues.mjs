@@ -89,6 +89,7 @@ import { relative } from 'node:path';
 import { cssGlobal, fichiersCssGlobal } from './lib-css-global.mjs';
 import { balisageSeul, blocsStyle, globalesDeFeuille } from './lib-analyse-styles.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
+import { neutraliserCommentairesCss } from './lib-commentaires.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
@@ -180,13 +181,11 @@ try {
  * ⚠️ L'asymétrie est le vrai défaut : décaper d'un seul côté produit un FAUX
  * VERT, et c'est le côté dangereux. Ce dépôt écrit de longs commentaires qui
  * citent le vocabulaire qu'ils retirent — plus il documente, plus il s'aveuglait.
+ * Les deux côtés passent par la porte, `neutraliserCommentairesCss` (#3450).
  */
-function sansCommentairesCss(css) {
-	return css.replace(/\/\*[\s\S]*?\*\//g, ' ');
-}
 
 const definiesGlobal = new Set(
-	[...sansCommentairesCss(global).matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]),
+	[...neutraliserCommentairesCss(global).matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]),
 );
 if (definiesGlobal.size === 0) {
 	console.error(
@@ -209,7 +208,7 @@ for (const chemin of fichiers) {
 	//  Commentaires retirés ici AUSSI : un composant qui explique pourquoi il
 	//  n'emploie pas une classe la ferait passer pour définie chez lui.
 	const definiesLocal = new Set(
-		[...sansCommentairesCss(style).matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]),
+		[...neutraliserCommentairesCss(style).matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]),
 	);
 
 	//  Volet B — une définition qui déborde. Seule la fuite réduite à UNE classe

@@ -19,6 +19,7 @@
 import { readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { fichiersSources } from './lib-source-unique.mjs';
+import { neutraliserCommentaires } from './lib-commentaires.mjs';
 
 /** La porte : le seul fichier où l'encart s'écrit. */
 const PORTE = 'lib/components/EncartAvertissement.svelte';
@@ -52,7 +53,7 @@ const EMPRUNTS = {
 
 /** Le nombre de fonds d'avertissement d'une source. PURE. */
 export function fonds(source) {
-	const s = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '');
+	const s = neutraliserCommentaires(source);
 	return (s.match(/background(?:-color)?\s*:\s*var\(--color-warning-fond\)/g) ?? []).length;
 }
 

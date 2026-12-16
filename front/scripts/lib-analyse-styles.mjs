@@ -21,6 +21,7 @@
 import { lanceDirectement } from './lib-autotest.mjs';
 
 import { BLOC_SCRIPT, BLOC_STYLE, COMMENTAIRE_HTML, blanchirBlocs } from './lib-blocs-script.mjs';
+import { neutraliserCommentairesCss } from './lib-commentaires.mjs';
 
 // ── CSS ──────────────────────────────────────────────────────────────────────
 
@@ -43,7 +44,7 @@ export function blocsStyle(source) {
  * désarmé.
  */
 export function selecteursNus(css, elements) {
-	const sansCommentaires = css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
+	const sansCommentaires = neutraliserCommentairesCss(css);
 	const trouves = [];
 	const motif = /([^{}();@]+)\{/g;
 	let m;
@@ -85,7 +86,7 @@ export function selecteursNus(css, elements) {
  * @returns `[{ selecteur, element, declarations, ligne }]`, ligne relative au bloc
  */
 export function reglesDeSaisie(css, elements) {
-	const src = css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
+	const src = neutraliserCommentairesCss(css);
 	const trouvees = [];
 	let tete = '';
 	let i = 0;
@@ -174,7 +175,7 @@ function elementCible(selecteur, elements) {
  * c'est pour cela que la correction précède la correction.
  */
 export function reglesCss(source, { horsMedia = false } = {}) {
-	const src = source.replace(/\/\*[\s\S]*?\*\//g, '');
+	const src = neutraliserCommentairesCss(source);
 	const regles = [];
 	let tete = '';
 	let i = 0;

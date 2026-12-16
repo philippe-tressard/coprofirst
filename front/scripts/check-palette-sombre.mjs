@@ -40,7 +40,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { contraste, declarationsDe, resoudre } from './lib-charte-jetons.mjs';
-import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { neutraliserCommentaires, neutraliserCommentairesCss } from './lib-commentaires.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
 import { FAMILLES, IDENTIQUES, PAIRES } from './palette-sombre-paires.mjs';
 
@@ -54,7 +54,7 @@ export const SELECTEUR_SOMBRE = ":root[data-theme='dark']";
 
 /** Le corps de la règle sombre, commentaires retirés, ou null. PURE. */
 export function blocSombre(css) {
-	const sans = css.replace(/\/\*[\s\S]*?\*\//g, '');
+	const sans = neutraliserCommentairesCss(css);
 	const i = sans.indexOf(SELECTEUR_SOMBRE + ' {');
 	if (i < 0) return null;
 	const debut = i + SELECTEUR_SOMBRE.length + 2;
@@ -65,9 +65,9 @@ export function blocSombre(css) {
 /** Le corps de la PREMIÈRE règle `:root {` d'une feuille, ou null — `:root, .ilot-clair {`
  *  compris : l'îlot clair reprend les jetons du thème clair (`styles/ilots-clairs.css`). PURE. */
 export function blocRacine(css) {
-	const m = css
-		.replace(/\/\*[\s\S]*?\*\//g, '')
-		.match(/^:root(?:\s*,\s*\.ilot-clair)?\s*\{([\s\S]*?)^\}/m);
+	const m = neutraliserCommentairesCss(css).match(
+		/^:root(?:\s*,\s*\.ilot-clair)?\s*\{([\s\S]*?)^\}/m,
+	);
 	return m ? m[1] : null;
 }
 
@@ -158,7 +158,7 @@ export const JETONS_PALETTE_SOMBRE = [
 
 /** Les palettes de `palettes.css` : `{ code: { clair, sombre } }`, déclarations lues. PURE. */
 export function palettesDe(css) {
-	const sans = css.replace(/\/\*[\s\S]*?\*\//g, '');
+	const sans = neutraliserCommentairesCss(css);
 	const palettes = {};
 	const de = (code) => (palettes[code] ??= { clair: null, sombre: null });
 	const regleClaire =

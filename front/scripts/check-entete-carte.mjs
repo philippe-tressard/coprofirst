@@ -67,6 +67,7 @@ import { readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { autotest } from './lib-autotest.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
+import { neutraliserCommentairesCss } from './lib-commentaires.mjs';
 
 const RACINE = 'src';
 
@@ -158,7 +159,7 @@ export function composantsDe(balisage) {
  *   @returns {{classe: string, decl: string}[]} */
 export function ecartsTaille(source, classes, reference) {
 	const style = (source.match(/<style[^>]*>([\s\S]*?)<\/style>/) ?? [])[1] ?? '';
-	const sansCommentaires = style.replace(/\/\*[\s\S]*?\*\//g, '');
+	const sansCommentaires = neutraliserCommentairesCss(style);
 	const ecarts = [];
 	for (const m of sansCommentaires.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
 		const [selecteur, corps] = [m[1], m[2]];
