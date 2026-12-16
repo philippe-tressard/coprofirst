@@ -35,7 +35,7 @@ async function nouvelEntretien(page: Page) {
 	});
 	await page.goto('/tickets');
 	await attendreHydratation(page);
-	await page.getByRole('button', { name: /Nouvelle affaire/ }).click();
+	await page.getByRole('button', { name: /Nouveau dossier/ }).click();
 	await page
 		.getByText(/Visite ou maintenance d’un prestataire/)
 		.first()

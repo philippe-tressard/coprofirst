@@ -20,7 +20,7 @@ test('Nouvelle affaire : déplier une section replie celle qu’on avait dépli�
 	await simulerApi(page);
 	await page.goto('/tickets');
 	await attendreHydratation(page);
-	await page.getByRole('button', { name: /Nouvelle affaire/ }).click();
+	await page.getByRole('button', { name: /Nouveau dossier/ }).click();
 
 	//  Une section se lit PLIÉE à sa ligne de résumé (`button.section-pliee`) :
 	//  toutes en ont une, alors que le bouton « Replier » manque aux sections

@@ -89,7 +89,7 @@ async function ouvrir(page: Page, metriques: Record<string, unknown>) {
 	});
 	await page.goto('/residence/carnet');
 	await attendreHydratation(page);
-	await page.getByRole('button', { name: "Synthèse de l'affaire" }).click();
+	await page.getByRole('button', { name: 'Synthèse du dossier' }).click();
 }
 
 test('la récidive est dessinée : le constat, puis les autres affaires avec leurs liens', async ({
@@ -101,7 +101,7 @@ test('la récidive est dessinée : le constat, puis les autres affaires avec leu
 	await bloc.locator('summary').click();
 	await expect(bloc).toContainText('La récidive — le même équipement');
 	//  Les deux autres, plus celle-ci : la troisième.
-	await expect(bloc).toContainText('3ᵉ affaire résolue en 24 mois');
+	await expect(bloc).toContainText('3ᵉ dossier résolu en 24 mois');
 	await expect(bloc.getByRole('link', { name: 'TK-031' })).toHaveAttribute('href', '/tickets/31');
 	await expect(bloc.getByRole('link', { name: 'TK-017' })).toHaveAttribute('href', '/tickets/17');
 	await expect(bloc).toContainText('Ascenseur bloqué au 3e');

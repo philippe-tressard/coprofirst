@@ -153,7 +153,7 @@ test.describe('@sombre — la coque', () => {
 	test('le formulaire de création ouvert : sections, étoiles, pied', async ({ page }) => {
 		await ouvrir(page, '/tickets');
 		await page
-			.getByRole('button', { name: /Nouvelle affaire/ })
+			.getByRole('button', { name: /Nouveau dossier/ })
 			.first()
 			.click();
 		await expect(page.locator('.formulaire-creation')).toBeVisible();

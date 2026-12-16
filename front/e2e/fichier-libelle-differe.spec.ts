@@ -86,7 +86,7 @@ test('immédiat : le fichier envoyé pour une affaire porte toujours le libellé
 			});
 		},
 	);
-	const depot = await piecesJointes(page, '/tickets', /Nouvelle affaire/);
+	const depot = await piecesJointes(page, '/tickets', /Nouveau dossier/);
 
 	await depot.getByLabel('Libellé du document').fill('fuite-evier');
 	await depot.locator('input[type=file]').setInputFiles({

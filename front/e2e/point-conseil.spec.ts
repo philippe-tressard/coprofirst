@@ -280,7 +280,7 @@ test('ouvrir un point, puis saisir le compte rendu d’une affaire', async ({ pa
 	await expect(page.locator('.saisie-cr')).toHaveCount(0);
 	await expect(page.locator('table.affaires .cr')).toContainText('CR saisi');
 	const global = page.getByRole('region', { name: 'Compte rendu du point' });
-	await expect(global).toContainText('Les affaires abordées · 1');
+	await expect(global).toContainText('Les dossiers abordés · 1');
 	await expect(global).toContainText('Le syndic relance l’entreprise.');
 	//  L'espace avant la précision d'un présent (v2.174.1) : « Durand(Étanchéité… » se lisait collé.
 	await expect(global).toContainText('Jean DURAND (Étanchéité Sud)');
@@ -354,8 +354,8 @@ test('pendant le point, « Ouvrir une affaire en séance » la crée et l’ajou
 	await page.goto('/espace-cs/reporting');
 	await attendreHydratation(page);
 
-	await page.getByRole('button', { name: 'Ouvrir une affaire en séance' }).click();
-	await page.getByLabel('Titre de l’affaire').fill('Contrat ascenseur');
+	await page.getByRole('button', { name: 'Ouvrir un dossier en séance' }).click();
+	await page.getByLabel('Titre du dossier').fill('Contrat ascenseur');
 	await page.locator('#seance-categorie-5').selectOption('panne');
 	await page.locator('.seance').getByRole('button', { name: 'Enregistrer' }).click();
 	await expect.poll(() => envois.map((e) => e.quoi)).toContain('POST');

@@ -23,9 +23,9 @@ async function nouvelleAffaire(page: Page, compte: object, categorie: RegExp): P
 	await simulerApi(page, (chemin) => (chemin === '/api/auth/me' ? compte : undefined));
 	await page.goto('/tickets');
 	await attendreHydratation(page);
-	await page.getByRole('button', { name: /Nouvelle affaire/ }).click();
+	await page.getByRole('button', { name: /Nouveau dossier/ }).click();
 	await page.getByText(categorie).first().click();
-	return page.getByRole('group', { name: /^Nouvelle affaire$/ });
+	return page.getByRole('group', { name: /^Nouveau dossier$/ });
 }
 
 const PANNE = /Ascenseur, chauffage, éclairage/;
@@ -47,12 +47,12 @@ test('Essentielle : le reste est dans « Plus de détails », plié, et s’y d�
 	const groupe = f.getByRole('button', { name: /^Plus de détails \(\d+ sections?\)$/ });
 	await expect(groupe).toBeVisible();
 	await expect(groupe).toHaveAttribute('aria-expanded', 'false');
-	for (const nom of [/^Équipement/, /^Suivi/, /^Affaires liées/, /^Diffusion/]) {
+	for (const nom of [/^Équipement/, /^Suivi/, /^Dossiers liés/, /^Diffusion/]) {
 		await expect(titre(f, nom).first()).toBeHidden();
 	}
 	await groupe.click();
 	await expect(groupe).toHaveAttribute('aria-expanded', 'true');
-	for (const nom of [/^Équipement/, /^Suivi/, /^Affaires liées/, /^Diffusion/]) {
+	for (const nom of [/^Équipement/, /^Suivi/, /^Dossiers liés/, /^Diffusion/]) {
 		await expect(titre(f, nom).first()).toBeVisible();
 	}
 });
@@ -111,12 +111,12 @@ test('le Profil enregistre le choix sur le compte et affiche le mode qui s’app
 	await page.goto('/profil');
 	await attendreHydratation(page);
 
-	const carte = page.locator('section', { hasText: /Saisie d’une affaire/ });
+	const carte = page.locator('section', { hasText: /Saisie d’un dossier/ });
 	//  Deux pastilles seulement, Essentielle cochée d'office ; le titre n'est écrit qu'une fois.
 	await expect(carte.getByRole('radio')).toHaveCount(2);
 	await expect(carte.getByRole('radio', { name: /^Essentielle/ })).toBeChecked();
 	await expect(carte.getByText(/Selon mon rôle/)).toHaveCount(0);
-	await expect(carte.getByText(/^Saisie d’une affaire$/)).toHaveCount(1);
+	await expect(carte.getByText(/^Saisie d’un dossier$/)).toHaveCount(1);
 	await expect(carte.getByText(/Saisie essentielle aujourd’hui/)).toBeVisible();
 	await carte.getByRole('radio', { name: /^Complète/ }).check({ force: true });
 

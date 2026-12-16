@@ -115,14 +115,14 @@ test('un transfert se défait d’un geste, un transfert bloqué dit pourquoi', 
 	await expect(second.getByRole('button')).toHaveCount(1);
 	await expect(second.getByRole('button', { name: 'Garder ici' })).toBeVisible();
 	//  Retenu : ni question, ni choix d'une autre affaire — rien ne s'y déplace.
-	await expect(second.getByText('Ce courriel est-il dans la bonne affaire ?')).toHaveCount(0);
+	await expect(second.getByText('Ce courriel est-il dans le bon dossier ?')).toHaveCount(0);
 
 	await bloc.screenshot({
 		path: `test-results/transferts-verses-${test.info().project.name}.png`,
 	});
 
 	//  Le choix est là d'emblée : ni l'affaire ouverte, ni une affaire close.
-	await premier.getByLabel('Sinon, la bonne affaire').focus();
+	await premier.getByLabel('Sinon, le bon dossier').focus();
 	const propositions = premier.locator('.proposition');
 	await expect(propositions).toHaveCount(1);
 	await expect(propositions).toContainText('TK-200001');
@@ -133,7 +133,7 @@ test('un transfert se défait d’un geste, un transfert bloqué dit pourquoi', 
 	//  Annuler : une confirmation, puis la route du geste.
 	await premier.getByRole('button', { name: 'Annuler le transfert' }).click();
 	const boite = page.getByRole('dialog');
-	await expect(boite).toContainText('quitteront cette affaire');
+	await expect(boite).toContainText('quitteront ce dossier');
 	await boite.getByRole('button', { name: 'Annuler le transfert' }).click();
 	await expect.poll(() => appels).toEqual(['POST /api/tickets/7/transferts/11/annuler']);
 });
@@ -187,9 +187,9 @@ test('le parcours du 12/11 : un transfert qui a créé l’affaire se déplace p
 	await page.goto('/tickets/7');
 	const transfert = page.locator('section.transferts .transfert');
 	//  La question en tête, et le choix d'une autre affaire OUVERT d'emblée.
-	await expect(transfert.getByText('Ce courriel est-il dans la bonne affaire ?')).toBeVisible();
-	await expect(transfert).toContainText('Ce transfert a créé cette affaire');
-	const champ = transfert.getByLabel('Sinon, la bonne affaire');
+	await expect(transfert.getByText('Ce courriel est-il dans le bon dossier ?')).toBeVisible();
+	await expect(transfert).toContainText('Ce transfert a créé ce dossier');
+	const champ = transfert.getByLabel('Sinon, le bon dossier');
 	await expect(champ).toBeVisible();
 
 	//  UN seul bouton plein — le déplacement —, inactif tant que rien n'est choisi.
@@ -199,12 +199,12 @@ test('le parcours du 12/11 : un transfert qui a créé l’affaire se déplace p
 	await expect(principal).toBeDisabled();
 	//  Garder ici et Annuler sont secondaires ; une affaire créée ne se « recrée » pas.
 	await expect(transfert.getByRole('button', { name: 'Garder ici' })).toHaveClass(/btn-outline/);
-	await expect(transfert.getByRole('button', { name: /En faire une nouvelle/ })).toHaveCount(0);
+	await expect(transfert.getByRole('button', { name: /En faire un nouveau/ })).toHaveCount(0);
 
 	//  Garder ici le dit : l'affaire restera à part, et c'est définitif.
 	await transfert.getByRole('button', { name: 'Garder ici' }).click();
 	const boite = page.getByRole('dialog');
-	await expect(boite).toContainText('restera une affaire à part');
+	await expect(boite).toContainText('restera un dossier à part');
 	await expect(boite).toContainText('définitif');
 	await boite.getByRole('button', { name: 'Revenir' }).click();
 	expect(appels).toEqual([]);
@@ -217,7 +217,7 @@ test('le parcours du 12/11 : un transfert qui a créé l’affaire se déplace p
 	});
 	await expect(deplacer).toBeEnabled();
 	await expect(transfert).toContainText('La suite versée par ce transfert rejoindra TK-200001');
-	await expect(transfert).toContainText('sera archivée');
+	await expect(transfert).toContainText('sera archivé');
 	await transfert.screenshot({
 		path: `test-results/transferts-parcours-12-11-${test.info().project.name}.png`,
 	});

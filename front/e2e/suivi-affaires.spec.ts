@@ -157,10 +157,10 @@ test('le suivi montre toutes les affaires ouvertes, leur nombre et leur réparti
 	await attendreHydratation(page);
 
 	//  La première vue, sous son nouveau nom.
-	await expect(page.getByRole('button', { name: /Suivi des affaires/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /Suivi des dossiers/ })).toBeVisible();
 	const compteur = (libelle: string) =>
 		page.locator('.kpi-card').filter({ has: page.getByText(libelle, { exact: true }) });
-	await expect(compteur('affaires non fermées')).toContainText('3');
+	await expect(compteur('dossiers non fermés')).toContainText('3');
 	await expect(compteur('de plus de 90 jours')).toHaveClass(/kpi-alert/);
 
 	const categories = page.getByRole('region', { name: 'Par catégorie' }).locator('.barres li');
@@ -195,9 +195,9 @@ test('le suivi montre toutes les affaires ouvertes, leur nombre et leur réparti
 	await expect(lignes.nth(1).getByRole('link')).toHaveAttribute('href', '/tickets/31');
 	//  Le signal « a évolué » (#2044) : sous le titre des affaires qui ont du nouveau.
 	await expect(lignes.nth(0).locator('.evolution')).toHaveCount(0);
-	await expect(lignes.nth(1).locator('.evolution')).toContainText('Nouvelle affaire');
+	await expect(lignes.nth(1).locator('.evolution')).toContainText('Nouveau dossier');
 	await expect(lignes.nth(2).locator('.evolution')).toContainText('Changement d’état');
-	await expect(page.getByRole('button', { name: 'Résumer 2 affaires' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Résumer 2 dossiers' })).toBeVisible();
 });
 
 test('« Résumer les affaires » fait rédiger les résumés, puis les relit ; le PDF part sans synthèse', async ({
@@ -236,7 +236,7 @@ test('« Résumer les affaires » fait rédiger les résumés, puis les relit ; 
 
 	//  La synthèse d'ensemble n'existe plus (#2035).
 	await expect(page.getByText('Synthèse de l’assistant')).toHaveCount(0);
-	await page.getByRole('button', { name: /Résumer \d+ affaire/ }).click();
+	await page.getByRole('button', { name: /Résumer \d+ dossier/ }).click();
 	const ligne = page.locator('table.affaires tbody tr').nth(1);
 	await expect(ligne.locator('.descriptif')).toContainText('Le syndic attend le devis.');
 	await expect(ligne.locator('.ia-signe')).toBeVisible();
@@ -256,7 +256,7 @@ test('sans affaire ouverte, la vue le dit', async ({ page }) => {
 	);
 	await page.goto('/espace-cs/reporting');
 	await attendreHydratation(page);
-	await expect(page.getByText('Aucune affaire ouverte')).toBeVisible();
+	await expect(page.getByText('Aucun dossier ouvert')).toBeVisible();
 });
 
 test('relancer le syndic : la même liste, les relances envoyées, un pli et l’aperçu', async ({
@@ -302,14 +302,14 @@ test('relancer le syndic : la même liste, les relances envoyées, un pli et l�
 
 	//  L'aperçu : les déjà relancées d'abord, avec le numéro de la relance qui part.
 	const apercu = page.locator('section[aria-labelledby="titre-apercu-relance"]');
-	await expect(apercu).toContainText('Déjà relancées — 1');
+	await expect(apercu).toContainText('Déjà relancés — 1');
 	await expect(apercu).toContainText('Relance n°3');
 	await expect(apercu).toContainText('1ʳᵉ relance');
 
 	//  Décocher une affaire la retire de l'aperçu et de l'envoi.
 	await aRelancer.nth(1).locator('input[type=checkbox]').uncheck();
 	await expect(apercu).not.toContainText('1ʳᵉ relance');
-	await apercu.getByRole('button', { name: /Envoyer la relance \(1 affaire\)/ }).click();
+	await apercu.getByRole('button', { name: /Envoyer la relance \(1 dossier\)/ }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Confirmer' }).click();
 	await expect.poll(() => envoye).toEqual({ ticket_ids: [12] });
 });
@@ -346,11 +346,11 @@ test('les affaires liées se suivent ; « Fusionner » propose un titre, puis fu
 
 	const tete = page.locator('tr.groupe-tete');
 	await expect(tete).toHaveCount(1);
-	await expect(tete).toContainText('2 affaires liées');
+	await expect(tete).toContainText('2 dossiers liés');
 	await expect(page.locator('tr.liee')).toHaveCount(2);
 
 	await tete.getByRole('button', { name: 'Fusionner', exact: true }).click();
-	const titre = page.getByLabel('Titre de l’affaire fusionnée');
+	const titre = page.getByLabel('Titre du dossier fusionné');
 	await expect(titre).toHaveValue('Interphone et fuite colonne B');
 	await page.locator('form.fusion').getByRole('button', { name: 'Enregistrer' }).click();
 	await expect.poll(() => envois.map((e) => e.quoi)).toContain('/api/suivi-affaires/fusions');
