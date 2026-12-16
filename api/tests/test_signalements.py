@@ -71,7 +71,7 @@ def test_une_affaire_lisible_se_signale_et_porte_son_lien(moteur):
     assert r.status_code == 201, r.text
     cs, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
     (sig,) = cs.get("/signalements").json()
-    assert sig["cible_type_label"] == "Affaire"
+    assert sig["cible_type_label"] == "Dossier"
     assert sig["apercu"] == "Insultes dans le hall"
     assert sig["lien"] == f"/tickets/{affaire}"
 

@@ -189,7 +189,7 @@ def sommaire_html(groupe: Echeance, lignes: list[list[str]], pieces: list[Piece]
         "table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px;"
         "vertical-align:top}</style></head><body>"
         f"<h1>{titre}</h1>"
-        f"<p>Affaires closes pendant l'exercice {escape(groupe.exercice_cloture)}, "
+        f"<p>Dossiers clos pendant l'exercice {escape(groupe.exercice_cloture)}, "
         f"conservées {groupe.type.exercices} exercices ({escape(groupe.type.fondement)}). "
         "Leurs pièces jointes sont dans les répertoires de cette archive ; les auteurs "
         "n'y sont pas nommés.</p>"

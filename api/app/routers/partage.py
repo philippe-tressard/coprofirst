@@ -67,7 +67,7 @@ def partager_par_courriel(
     #  lit le contexte au point d'appel, et ne voit pas au travers d'un dict bâti avant.
     site = contexte_site(config_site(session))
     if body.objet == "ticket":
-        ticket = ou_404(session, Ticket, body.id, "Affaire")
+        ticket = ou_404(session, Ticket, body.id, "Dossier")
         if not ticket_visible(ticket, user):
             raise HTTPException(403, "Accès refusé")
         background_tasks.add_task(

@@ -92,7 +92,7 @@ export const FORMULAIRES: Record<string, string> = {
 		'A bug notifies the website administrator, and nobody else.',
 	'Sans objet : la confidentialité réserve déjà la lecture au conseil syndical.':
 		"Not applicable: confidentiality already keeps it for the co-owners' council.",
-	'ni épinglée ni urgente': 'neither pinned nor urgent',
+	'ni épinglé ni urgent': 'neither pinned nor urgent',
 	Épingler: 'Pin',
 	'Marquer urgent': 'Mark as urgent',
 	'Visibilité réservée au conseil syndical': "Visible to the co-owners' council only",

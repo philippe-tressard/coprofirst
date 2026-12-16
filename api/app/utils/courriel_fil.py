@@ -339,10 +339,12 @@ _PREFIXES = re.compile(
 #: 🔴 Aucune répétition d'espaces en TÊTE de motif (CodeQL, 05/11/2026) : un
 #: `\s*` facultatif au début se rejoue à chaque position d'une longue suite
 #: d'espaces — un objet ou un numéro de 50 000 espaces coûtait un temps
-#: quadratique. Le préfixe exige désormais un mot (« affaire », « ticket ») ou un
+#: quadratique. Le préfixe exige désormais un mot (« dossier », « affaire », « ticket ») ou un
 #: « # » AVANT ses espaces, et deux suites d'espaces ne se suivent jamais sans
 #: un « # » entre elles ; la recherche seule n'en a pas besoin du tout.
-_REPERE = re.compile(r"(?:(?:affaire|ticket)\s*(?:#\s*)?|#\s*)?\bTK-[0-9A-Za-z]{4,12}\b", re.I)
+_REPERE = re.compile(
+    r"(?:(?:dossier|affaire|ticket)\s*(?:#\s*)?|#\s*)?\bTK-[0-9A-Za-z]{4,12}\b", re.I
+)
 _REPERE_SEUL = re.compile(r"\b(TK-[0-9A-Za-z]{4,12})\b", re.I)
 
 

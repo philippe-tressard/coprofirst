@@ -91,7 +91,7 @@ export function surAffaires(n: number, tn: TraduirePluriel): string {
 	return tn('sur {n} dossier', 'sur {n} dossiers', n, { n: fmtNombre(n) });
 }
 
-/** « 1 affaire », « 3 affaires » — et « dont 1 annulée » quand il y en a. */
+/** « 1 dossier », « 3 dossiers » — et « dont 1 annulé » quand il y en a. */
 export function libelleAffaires(
 	r: Pick<ResumeAffaires, 'nombre' | 'annulees'>,
 	tn: TraduirePluriel,
@@ -100,7 +100,6 @@ export function libelleAffaires(
 	const close = tn('{n} dossier clos', '{n} dossiers clos', n, { n: fmtNombre(n) });
 	if (!r.annulees) return close;
 	return (
-		close +
-		tn(', dont {n} annulée', ', dont {n} annulées', r.annulees, { n: fmtNombre(r.annulees) })
+		close + tn(', dont {n} annulé', ', dont {n} annulés', r.annulees, { n: fmtNombre(r.annulees) })
 	);
 }

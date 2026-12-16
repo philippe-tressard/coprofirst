@@ -183,7 +183,7 @@ def update_ticket(
     nature_changee = change_de_nature(ticket, body.categorie)
     if nature_changee and not is_cs_admin:
         raise HTTPException(
-            403, "Seul le conseil syndical fait d'une affaire une actualité, ou l'inverse"
+            403, "Seul le conseil syndical fait d'un dossier une actualité, ou l'inverse"
         )
     #  Passer VERS une catégorie réservée (Étude & travaux, Entretien) est aussi
     #  un geste du conseil ; GARDER celle qu'on a ne l'est pas — l'auteur d'une

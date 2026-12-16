@@ -65,7 +65,7 @@
 		password: '',
 		dossier: 'INBOX',
 		plancher: '2026-09-02',
-		//  Combien de messages l'onglet Espace CS › Courriels affaires en montre (20 par défaut).
+		//  Combien de messages l'onglet Espace CS › Courriels dossiers en montre (20 par défaut).
 		affiches: 20 as number | null,
 		//  `domaine = signataire`, une par ligne (#2554) — `utils/courriel_delegation`.
 		delegues: '',

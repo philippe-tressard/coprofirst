@@ -51,7 +51,7 @@ FAQ_INITIALE = [
     (
         "🚗 Stationnement",
         "Un véhicule stationne illégalement dans ma place, que faire ?",
-        "Signalez-le d'abord au conseil syndical via cette application (Affaires). En cas d'urgence, vous pouvez contacter directement la fourrière municipale.",
+        "Signalez-le d'abord au conseil syndical via cette application (Dossiers). En cas d'urgence, vous pouvez contacter directement la fourrière municipale.",
         5,
     ),
     (
@@ -93,7 +93,7 @@ FAQ_INITIALE = [
     (
         CATEGORIE_APPLICATION,
         "L'application fonctionne-t-elle hors connexion ?",
-        "L'application est compatible PC, tablette et mobile nécessitant une connexion internet. Elle peut s'installer sur l'écran d'accueil de votre téléphone comme une vraie app, mais les fonctions principales (affaires, documents, accès) restent inaccessibles sans réseau.",
+        "L'application est compatible PC, tablette et mobile nécessitant une connexion internet. Elle peut s'installer sur l'écran d'accueil de votre téléphone comme une vraie app, mais les fonctions principales (dossiers, documents, accès) restent inaccessibles sans réseau.",
         12,
     ),
 ]
@@ -101,14 +101,14 @@ FAQ_INITIALE = [
 FAQ_COMPLEMENTAIRE = [
     (
         CATEGORIE_APPLICATION,
-        "Pourquoi mes anciennes affaires n'apparaissent plus dans la liste principale ?",
-        "Les affaires résolues ou annulées passent automatiquement dans l'onglet <strong>📁 Archives</strong> de la page Affaires, après un délai réglé par l'administrateur de la copropriété. Cela garde la liste principale centrée sur les demandes encore actives, sans rien perdre : tout reste consultable dans les archives.",
+        "Pourquoi mes anciens dossiers n'apparaissent plus dans la liste principale ?",
+        "Les dossiers résolus ou annulés passent automatiquement dans l'onglet <strong>📁 Archives</strong> de la page Dossiers, après un délai réglé par l'administrateur de la copropriété. Cela garde la liste principale centrée sur les demandes encore actives, sans rien perdre : tout reste consultable dans les archives.",
         13,
     ),
     (
         CATEGORIE_APPLICATION,
-        "Que voit le conseil syndical lorsqu'il traite mon affaire ?",
-        "Le conseil syndical traite les demandes depuis la page <strong>Affaires</strong>, où il voit le détail, l'historique, ainsi que le <strong>prénom / nom</strong> et le <strong>bâtiment</strong> du demandeur, afin de situer rapidement le contexte. Il peut y changer le statut et y ajouter une suite. L'<strong>Espace CS</strong>, lui, en donne la vue d'ensemble dans son onglet Reporting.",
+        "Que voit le conseil syndical lorsqu'il traite mon dossier ?",
+        "Le conseil syndical traite les demandes depuis la page <strong>Dossiers</strong>, où il voit le détail, l'historique, ainsi que le <strong>prénom / nom</strong> et le <strong>bâtiment</strong> du demandeur, afin de situer rapidement le contexte. Il peut y changer le statut et y ajouter une suite. L'<strong>Espace CS</strong>, lui, en donne la vue d'ensemble dans son onglet Reporting.",
         14,
     ),
     #  🔴 Cette question est APPELÉE par deux descriptifs d'écran (`pages.ts`,
@@ -134,7 +134,7 @@ FAQ_COMPLEMENTAIRE = [
     (
         CATEGORIE_APPLICATION,
         "Pourquoi mon nom apparaît-il sur une demande que je n'ai pas saisie ?",
-        "Le conseil syndical peut enregistrer une demande <strong>pour</strong> quelqu'un — ce que vous avez signalé par téléphone, par exemple. Le formulaire porte alors une section <strong>Au nom de</strong>, et c'est votre nom qui s'affiche sur la fiche : c'est bien de votre demande qu'il s'agit, et vous recevez les courriels de suivi. La personne qui a fait la saisie reste indiquée comme auteur — les deux informations coexistent parce qu'elles ne disent pas la même chose. Cela vaut pour les affaires comme pour les actualités.",
+        "Le conseil syndical peut enregistrer une demande <strong>pour</strong> quelqu'un — ce que vous avez signalé par téléphone, par exemple. Le formulaire porte alors une section <strong>Au nom de</strong>, et c'est votre nom qui s'affiche sur la fiche : c'est bien de votre demande qu'il s'agit, et vous recevez les courriels de suivi. La personne qui a fait la saisie reste indiquée comme auteur — les deux informations coexistent parce qu'elles ne disent pas la même chose. Cela vaut pour les dossiers comme pour les actualités.",
         15,
     ),
     #  Les lots selon le règlement (#2219, épopée #2220) : deux questions que le

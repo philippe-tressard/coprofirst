@@ -9,6 +9,8 @@ export const IDENTIQUES = {
 	Kanban: 'même mot dans les deux langues',
 	//  La priorité haute, tampon invariable depuis #3643 (« ⚡ Urgente » avant).
 	'⚡ Urgent': 'même mot dans les deux langues',
+	//  La pastille Dossiers de l'accueil, au masculin depuis #3643 (« {n} urgente » avant).
+	'{n} urgent': 'même mot dans les deux langues',
 	kanban: 'même mot dans les deux langues',
 	Date: 'même mot dans les deux langues',
 	'❓ Question': 'même mot dans les deux langues',

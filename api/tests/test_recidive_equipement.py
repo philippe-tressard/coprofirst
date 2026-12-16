@@ -150,7 +150,7 @@ def test_les_metriques_figees_portent_la_recidive_et_le_message_la_dit_sans_titr
     met = metriques_de(session, ticket, ticket.ferme_le)
     assert [a["numero"] for a in met[CLE]["autres"]] == ["TK-REC002", "TK-REC003"]
     message = construire_message(session, ticket, met, STATUT_LABELS)
-    assert "Récidive : 2 autres affaires résolues sur le même équipement" in message
+    assert "Récidive : 2 autres dossiers résolus sur le même équipement" in message
     assert "TK-REC002" in message and "TK-REC003" in message
     #  D'autres affaires : leur numéro suffit, leur titre n'a pas à partir chez l'assistant.
     assert "épisode 2" not in message and "épisode 3" not in message

@@ -2,7 +2,7 @@
   L'APERÇU de la relance du syndic, sous le tableau (#2035, maquette 3b) : ce que
   le courriel dira de chaque affaire cochée, avant qu'il parte.
 
-  Les affaires déjà relancées viennent en tête, avec leurs relances précédentes ;
+  Les dossiers déjà relancés viennent en tête, avec leurs relances précédentes ;
   puis les premières relances. Pour chacune, le numéro de la relance qui part et
   son aperçu — le résumé de l'assistant, que le courriel reprend sous « Point de
   situation », sinon le descriptif (`relance_syndic`, migration 0288).
@@ -28,7 +28,7 @@
 	$: dejaRelancees = affaires.filter((a) => a.relances.length > 0);
 	$: premieres = affaires.filter((a) => a.relances.length === 0);
 	$: groupes = [
-		{ titre: $t('Déjà relancées'), liste: dejaRelancees },
+		{ titre: $t('Déjà relancés'), liste: dejaRelancees },
 		{ titre: $t('Première relance'), liste: premieres },
 	].filter((g) => g.liste.length);
 

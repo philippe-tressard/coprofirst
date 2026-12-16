@@ -54,7 +54,7 @@ def ou_est_partie_la_publication(
     raise HTTPException(
         status_code=410,
         detail={
-            "message": "Cette actualité est désormais une affaire.",
+            "message": "Cette actualité est désormais un dossier.",
             "promu_en_affaire": affaire.id,
             "numero": affaire.numero,
         },

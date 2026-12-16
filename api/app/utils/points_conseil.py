@@ -222,8 +222,8 @@ def exiger_affaire_du_point(
 ) -> Ticket:
     """L'affaire, si le relevé du mode la montre à `user` — 404 sinon, sans rien dire de plus."""
     du_rapport = {a.id for a in releve_du_point(session, point, user).affaires}
-    present_ou_404(ticket_id if ticket_id in du_rapport else None, "Affaire absente de ce rapport")
-    return ou_404(session, Ticket, ticket_id, "Affaire")
+    present_ou_404(ticket_id if ticket_id in du_rapport else None, "Dossier absent de ce rapport")
+    return ou_404(session, Ticket, ticket_id, "Dossier")
 
 
 def exiger_cr_modifiable(

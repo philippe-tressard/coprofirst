@@ -103,7 +103,7 @@ def generer_numero(session: Session) -> str:
         numero = "TK-" + "".join(random.choices(string.digits, k=6))
         if session.exec(select(Ticket.id).where(Ticket.numero == numero)).first() is None:
             return numero
-    raise RuntimeError(f"Aucun numéro d'affaire libre en {ESSAIS_NUMERO} tirages.")
+    raise RuntimeError(f"Aucun numéro de dossier libre en {ESSAIS_NUMERO} tirages.")
 
 
 # ── Configuration du site ────────────────────────────────────────────────────
@@ -203,7 +203,7 @@ def libelle_evolution(
     if e.type == "reponse":
         return formuler("Réponse", langue)
     if e.type == "synthese":  # la Suite porteuse d'une synthèse (#1643) — sans texte
-        return formuler("Synthèse de l'affaire", langue)
+        return formuler("Synthèse du dossier", langue)
     return e.type
 
 

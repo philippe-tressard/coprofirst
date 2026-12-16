@@ -103,7 +103,7 @@ export const RACCOURCIS: Raccourci[] = [
 			{
 				valeur: s.tickets_urgents,
 				ton: 'urgent',
-				libelle: (n, tn) => tn('{n} urgente', '{n} urgentes', n),
+				libelle: (n, tn) => tn('{n} urgent', '{n} urgents', n),
 			},
 		],
 	},

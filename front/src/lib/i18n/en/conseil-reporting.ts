@@ -8,7 +8,7 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'Ouverture impossible': 'Could not open',
 	'Titre du dossier': 'Case title',
 	'Ouvrir un dossier en séance': 'Open a case during the meeting',
-	'Déjà relancées': 'Already reminded',
+	'Déjà relancés': 'Already reminded',
 	'Première relance': 'First reminder',
 	'Aperçu de la relance': 'Reminder preview',
 	À: 'To',

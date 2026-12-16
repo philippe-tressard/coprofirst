@@ -49,7 +49,7 @@ def est_actualite(objet: Any) -> bool:
 LIBELLES_NATURE: dict[str, str] = {
     "actualite": "Actualité",
     "calendrier": "Calendrier",
-    "activite": "Affaire",
+    "activite": "Dossier",
 }
 
 

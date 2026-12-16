@@ -75,7 +75,7 @@ def test_un_fil_sans_repere_cree_une_affaire_du_conseil_au_nom_du_premier_auteur
     assert {jean.auteur_id, syndic_suite.auteur_id} == {cs.id}
 
     (notif,) = [n for n in _notifs(session, cs) if affaire.numero in n.titre]
-    assert "créée" in notif.titre and "2 suite(s) ajoutée(s)" in notif.corps
+    assert "créé" in notif.titre and "2 suite(s) ajoutée(s)" in notif.corps
 
 
 def test_une_affaire_nee_d_un_message_du_SYNDIC_est_chez_le_syndic(monde):
@@ -134,7 +134,7 @@ def test_le_transfert_suivant_du_meme_fil_rejoint_l_affaire_sans_repere(monde):
     )
     assert _transferer(session, cs, objet, corps) == ACCEPTE
 
-    assert len(_affaires(session, objet)) == 1, "le fil ne crée pas une seconde affaire"
+    assert len(_affaires(session, objet)) == 1, "le fil ne crée pas un second dossier"
     nouvelles = _evolutions(session, affaire)[avant:]
     assert len(nouvelles) == 1 and "date de passage" in nouvelles[0].contenu
 
@@ -164,7 +164,7 @@ def test_un_fil_dont_les_suites_ont_ete_SUPPRIMEES_se_verse_de_nouveau(monde):
 
     assert _transferer(session, cs, objet, _fil(syndic.email, objet)) == ACCEPTE
     assert len(_evolutions(session, affaire)) == len(versees)
-    assert len(_affaires(session, objet)) == 1, "la description n'ouvre pas une autre affaire"
+    assert len(_affaires(session, objet)) == 1, "la description n'ouvre pas un autre dossier"
 
 
 # ── Une affaire désignée ──────────────────────────────────────────────────────
@@ -223,7 +223,7 @@ def test_une_affaire_CLOSE_designee_ne_recoit_rien_et_on_le_dit(monde):
     sujet = f"TR: RE: {objet} {ticket.numero}"
     assert _transferer(session, cs, objet, _fil(syndic.email, objet), sujet=sujet) == IGNORE
     assert _evolutions(session, ticket) == []
-    assert any("est close" in n.corps for n in _notifs(session, cs))
+    assert any("est clos" in n.corps for n in _notifs(session, cs))
 
 
 def test_un_fil_dont_l_affaire_est_close_en_ouvre_une_autre(monde):

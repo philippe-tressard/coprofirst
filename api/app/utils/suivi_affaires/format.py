@@ -34,26 +34,26 @@ USAGE_SYNTHESE_AFFAIRES_EN_COURS = "synthese_affaires_en_cours"
 
 #: Le prompt d'origine de l'usage — modifiable depuis l'administration.
 CONSIGNE = (
-    "Tu résumes, pour le conseil syndical d'une copropriété, chacune des affaires "
-    "encore ouvertes. Chaque résumé s'affiche sous le titre de l'affaire dans le "
-    "rapport « Suivi des affaires », et peut partir au syndic dans un courriel de relance.\n"
-    "- Pour CHAQUE affaire : une ou deux phrases, en français, au présent, sur un ton "
-    "factuel et sobre — où elle en est, ce qu'elle attend et de qui.\n"
+    "Tu résumes, pour le conseil syndical d'une copropriété, chacun des dossiers "
+    "encore ouverts. Chaque résumé s'affiche sous le titre du dossier dans le "
+    "rapport « Suivi des dossiers », et peut partir au syndic dans un courriel de relance.\n"
+    "- Pour CHAQUE dossier : une ou deux phrases, en français, au présent, sur un ton "
+    "factuel et sobre — où il en est, ce qu'il attend et de qui.\n"
     "- Appuie-toi sur toute sa matière : titre, périmètre, description et fil daté. "
     "Le dernier état du fil compte plus que la description d'origine.\n"
     "- Ne répète pas le titre. Les dates et les durées te sont DONNÉES : reprends-les "
     "telles quelles, n'en calcule et n'en invente aucune.\n"
     "- Ne cite aucun nom de personne, aucune adresse, aucun numéro de téléphone ; "
     "désigne les personnes par leur rôle (le syndic, le conseil syndical, l'auteur de "
-    "l'affaire, un résident, le prestataire)."
+    "le dossier, un résident, le prestataire)."
 )
 
 #: La forme de la réponse — tenue par le code, ajoutée APRÈS le prompt.
 FORMAT_REPONSE = (
     "Réponds UNIQUEMENT par un objet JSON, sans texte autour, à une clé :\n"
-    '{"affaires": {"<numéro de l’affaire, tel que donné>": "<son résumé, texte sans '
+    '{"affaires": {"<numéro du dossier, tel que donné>": "<son résumé, texte sans '
     'balise>", "...": "..."}}\n'
-    "Un résumé pour CHAQUE affaire listée, et aucune autre clé."
+    "Un résumé pour CHAQUE dossier listé, et aucune autre clé."
 )
 
 #: Ce qui part au modèle : au-delà, le message coûterait sans rien apprendre de plus.
@@ -75,7 +75,7 @@ def construire_message(jour: str, affaires: list[dict]) -> str:
     """
     lignes = [
         f"Date du rapport : {jour}.",
-        f"Affaires ouvertes : {len(affaires)}.",
+        f"Dossiers ouverts : {len(affaires)}.",
     ]
     if len(affaires) > MAX_AFFAIRES:
         lignes.append(f"Seules les {MAX_AFFAIRES} plus anciennes sont détaillées ci-dessous.")
@@ -107,7 +107,7 @@ def lire_reponse(texte: str) -> dict[str, str]:
     """
     affaires = lire_objet(texte).get("affaires")
     if not isinstance(affaires, dict):
-        raise ReponseIllisible("Réponse du modèle sans résumé d'affaire.")
+        raise ReponseIllisible("Réponse du modèle sans résumé de dossier.")
     return {
         str(numero).strip(): t.strip()[:MAX_CARACTERES_RESUME_AFFAIRE]
         for numero, t in affaires.items()

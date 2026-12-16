@@ -95,7 +95,7 @@ def test_chacun_des_QUATRE_verdicts_laisse_sa_ligne(scene):
             assert ligne.releve_le is not None
             assert ligne.envoye_le == _RECU
         assert lignes[0].ticket_id == ticket.id and lignes[0].affaire == ticket.numero
-        assert lignes[2].ticket_id == ticket.id, "un refus nomme l'affaire visée"
+        assert lignes[2].ticket_id == ticket.id, "un refus nomme le dossier visé"
         assert lignes[3].ticket_id is None
         assert lignes[3].objet == "Bonjour"
     finally:
@@ -135,7 +135,7 @@ def test_les_IGNORE_disent_POURQUOI_et_pas_tous_la_meme_chose(scene):
         lignes = _lignes(session, syndic.email) + _lignes(session, _INCONNU)
         motifs = [ligne.motif for ligne in lignes]
         assert len(motifs) == 3 and len(set(motifs)) == 3, motifs
-        assert any(ticket.numero in m and "close" in m for m in motifs), motifs
+        assert any(ticket.numero in m and "clos" in m for m in motifs), motifs
     finally:
         _purger(session, syndic.email)
         _purger(session, _INCONNU)

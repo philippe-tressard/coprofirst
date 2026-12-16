@@ -43,7 +43,7 @@ def ou_est_parti_l_evenement(
     raise HTTPException(
         status_code=410,
         detail={
-            "message": "Cet événement est désormais une affaire.",
+            "message": "Cet événement est désormais un dossier.",
             "promu_en_affaire": affaire.id,
             "numero": affaire.numero,
         },

@@ -224,7 +224,7 @@ def supprimer_equipement(
         raise HTTPException(
             409,
             f"« {e.libelle} » est cité par {cites['contrats']} contrat(s), "
-            f"{cites['affaires']} affaire(s) et {cites['prestataires']} prestataire(s). "
+            f"{cites['affaires']} dossier(s) et {cites['prestataires']} prestataire(s). "
             "Retirez-le de la saisie : ce qui le cite gardera son libellé.",
         )
     for lien in session.exec(

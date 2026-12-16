@@ -47,7 +47,7 @@ def test_la_rubrique_est_nommee_par_son_onglet(code, attendu):
 
 
 def test_affaire_et_prestataire_se_disent_tels_quels():
-    assert endroit_document(_doc(ticket_id=3), RESIDENT) == "Pièce jointe ajoutée à une affaire"
+    assert endroit_document(_doc(ticket_id=3), RESIDENT) == "Pièce jointe ajoutée à un dossier"
     contrat = _doc(contrat_id=4)
     assert endroit_document(contrat, ADMIN) == "Document ajouté à la fiche d'un prestataire"
     #  Comme le lien : le résident n'a pas accès à la fiche d'un prestataire.

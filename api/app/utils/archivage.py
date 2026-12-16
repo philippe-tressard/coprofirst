@@ -140,7 +140,7 @@ REGLES: dict[str, RegleArchivage] = {
         declencheur=(
             "30 jours après le passage en « Résolu ». « Annulé » : immédiat. "
             "📦 Archivée par le conseil : immédiat. "
-            "🔀 Fusionnée dans une autre affaire : immédiat."
+            "🔀 Fusionnée dans un autre dossier : immédiat."
         ),
     ),
     #  🔴 Une affaire de catégorie « Actualité » (#1091, 23/09/2026) : la règle

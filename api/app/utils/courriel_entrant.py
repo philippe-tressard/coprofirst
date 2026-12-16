@@ -121,7 +121,12 @@ def nouveau_jeton() -> str:
 #:
 #: « Case » (#3298) : un compte réglé en anglais reçoit « Case #TK-… » ; le test
 #: ci-dessus rend aussi les sujets anglais (`MODELES_EN`).
-_SUJET_NUMERO = re.compile(r"(?:affaire|ticket|case)\s*#?\s*(TK-[0-9A-Za-z]{4,12})", re.IGNORECASE)
+#:
+#: « Dossier » (#3643, 16/12/2026) : le mot des sujets depuis ; « affaire » reste, les
+#: courriels déjà envoyés le portent — un mot retiré d'ici ne se rajoute qu'après coup.
+_SUJET_NUMERO = re.compile(
+    r"(?:dossier|affaire|ticket|case)\s*#?\s*(TK-[0-9A-Za-z]{4,12})", re.IGNORECASE
+)
 
 
 def numero_dans_sujet(sujet: str | None) -> str | None:

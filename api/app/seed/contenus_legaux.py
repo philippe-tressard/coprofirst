@@ -114,7 +114,7 @@ CONSERVATION_COMPTES += COMPTES_FERMES
 #: au retour arrière. La liste exacte : `utils/suppression_compte.CONTENUS_GARDES`.
 ANONYMISATION_CONTENUS = (
     " Supprimer un compte, automatiquement ou à la demande, ne supprime pas ce qu'il "
-    "a apporté à la vie commune — affaires et leur suivi, documents, règles, sondages "
+    "a apporté à la vie commune — dossiers et leur suivi, documents, règles, sondages "
     "et votes, idées, réponses de la Communauté, notes des prestataires : ils "
     "restent à la copropriété, son nom remplacé par « Ancien résident ». Ses "
     "petites annonces, ses délégations et ses demandes partent avec lui. Les textes "
@@ -141,10 +141,10 @@ CONSERVATION_COURRIELS = (
 #: changement.
 CONSERVATION_RELEVES = (
     "<li>Journal des réponses reçues par courriel : adresse de l'expéditeur, objet, date "
-    "et suite donnée — ajoutée à l'affaire, refusée, écartée ou à classer —, <strong>jamais "
+    "et suite donnée — ajoutée au dossier, refusée, écartée ou à classer —, <strong>jamais "
     "le texte du message</strong>, sauf pour un message authentifié d'un correspondant connu "
-    "qu'aucune affaire ne désigne : il est gardé entier, pièces jointes comprises, "
-    "jusqu'à ce que le conseil syndical le classe — dans une affaire ou à l'écart —, puis "
+    "qu'aucun dossier ne désigne : il est gardé entier, pièces jointes comprises, "
+    "jusqu'à ce que le conseil syndical le classe — dans un dossier ou à l'écart —, puis "
     f"effacé. Conservé <strong>{CONSERVATION_RELEVES_JOURS} jours</strong> pour "
     "vérifier qu'une réponse a bien été reçue, puis <strong>supprimé automatiquement</strong>."
     "</li>"
@@ -158,25 +158,25 @@ CONSERVATION_RELEVES = (
 ASSISTANT_DEUX_AUTOMATIQUES = (
     "Rien n'est transmis si l'assistant est désactivé. Deux transmissions sont "
     "automatiques, chacune seulement si l'administration en active l'usage. La "
-    "première : la <strong>réponse reçue par courriel</strong> sur une affaire — sans "
+    "première : la <strong>réponse reçue par courriel</strong> sur un dossier — sans "
     "le message qu'elle cite — est transmise pour en retirer la signature, les mentions "
-    "légales et les lignes vides ; le texte reçu reste conservé tel quel dans l'affaire."
+    "légales et les lignes vides ; le texte reçu reste conservé tel quel dans le dossier."
 )
 #: Ce que la synthèse dit d'AUTRES affaires (#1647, 04/10/2026) : leur numéro et leur
 #: date de clôture, jamais leur contenu. Insérée dans le texte servi par la migration 0257.
 SYNTHESE_RECIDIVE = (
-    " — et, quand l'équipement a déjà fait l'objet d'au moins deux autres affaires "
-    "résolues sur le même périmètre en 24 mois, le numéro et la date de clôture de "
-    "celles-ci, jamais leur contenu —"
+    " — et, quand l'équipement a déjà fait l'objet d'au moins deux autres dossiers "
+    "résolus sur le même périmètre en 24 mois, le numéro et la date de clôture de "
+    "ceux-ci, jamais leur contenu —"
 )
 SYNTHESE_AFFAIRE_CLOSE = (
-    " La seconde : la <strong>synthèse d'une affaire close</strong> du carnet "
-    "d'entretien — une fois l'affaire résolue ou annulée, son titre, sa description, ses "
+    " La seconde : la <strong>synthèse d'un dossier clos</strong> du carnet "
+    "d'entretien — une fois le dossier résolu ou annulé, son titre, sa description, ses "
     "suites et relances datées et ses messages non réservés au conseil syndical, sans les "
     "pièces jointes ni les notes internes, les personnes désignées par leur rôle"
     + SYNTHESE_RECIDIVE
     + ", sont transmis pour en rédiger un bilan, que le conseil syndical relit et valide avant que "
-    "les autres lecteurs de l'affaire le voient."
+    "les autres lecteurs du dossier le voient."
 )
 
 #: Les questions au règlement de copropriété (03/10/2026) : le texte ENTIER du
@@ -201,9 +201,9 @@ QUESTION_REGLEMENT = (
 #: servi par la migration 0237.
 COURRIELS_TRANSFERES = (
     " Il en va de même des <strong>courriels transférés</strong> par un membre du "
-    "conseil syndical à l'adresse des affaires : chaque message du fil y est "
+    "conseil syndical à l'adresse des dossiers : chaque message du fil y est "
     "transmis séparément, puis versé avec le nom, l'adresse et la date de son auteur "
-    "dans une affaire réservée au conseil syndical."
+    "dans un dossier réservé au conseil syndical."
 )
 
 #: La mesure d'audience, telle que le code la collecte : RATTACHÉE AU COMPTE
@@ -259,7 +259,7 @@ TELEMETRIE_ARRIVEES = (
 #: texte servi par la migration 0261, juste après `TELEMETRIE_PERFORMANCE`.
 TELEMETRIE_GESTES = (
     "<li><strong>Formulaires ouverts et envoyés\xa0:</strong> pour quelques formulaires (créer "
-    "une affaire, répondre, voter, déposer un document), le nombre de fois où ils sont ouverts "
+    "un dossier, répondre, voter, déposer un document), le nombre de fois où ils sont ouverts "
     "puis envoyés, compté par jour <strong>sans rattachement à votre compte</strong> et sans "
     f"rien de ce que vous y saisissez, conservé {_duree(CONSERVATION_MESURES_JOURS)}. Il sert à repérer les formulaires "
     "qui découragent. Votre refus de la mesure d'audience le coupe aussi.</li>"

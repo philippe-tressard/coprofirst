@@ -62,8 +62,8 @@ INVERSER, RESTREINDRE, ELARGIR = "inverser", "restreindre", "elargir"
 OPTIONS = (INVERSER, RESTREINDRE, ELARGIR)
 
 _LIBELLES = {
-    INVERSER: "Inverser : l'autre affaire absorbe",
-    RESTREINDRE: "Restreindre à ce que les deux affaires avaient en commun",
+    INVERSER: "Inverser : l'autre dossier absorbe",
+    RESTREINDRE: "Restreindre à ce que les deux dossiers avaient en commun",
     ELARGIR: "Élargir à l'union des deux",
 }
 
@@ -285,7 +285,7 @@ def options(
     # inverser : l'absorbée absorbe, si plus aucun lecteur n'y gagne.
     if not inversion:
         rendu.append(
-            _entree(INVERSER, False, "À la clôture, l'affaire qu'on clôt absorbe les autres.")
+            _entree(INVERSER, False, "À la clôture, le dossier qu'on clôt absorbe les autres.")
         )
     elif la <= lp:
         rendu.append(_entree(INVERSER, True, perdants=len(lp - la)))
@@ -294,7 +294,7 @@ def options(
             _entree(
                 INVERSER,
                 False,
-                "L'autre affaire serait lue par des personnes qui ne lisent pas celle-ci.",
+                "L'autre dossier serait lu par des personnes qui ne lisent pas celui-ci.",
             )
         )
 
@@ -304,7 +304,7 @@ def options(
             motif = (
                 "Les deux périmètres n'ont rien en commun."
                 if code == RESTREINDRE
-                else "L'une des affaires est confidentielle : la rendre lisible est une autre décision."
+                else "L'un des dossiers est confidentiel : le rendre lisible est une autre décision."
             )
             rendu.append(_entree(code, False, motif))
             continue

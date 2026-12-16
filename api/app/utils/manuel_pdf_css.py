@@ -51,7 +51,7 @@ body {{
   border-left: 3px solid var(--gold);
   color: var(--muted);
 }}
-/*  🔴 Le premier libellé des tableaux d'affaires ne se coupe pas, à l'écran
+/*  🔴 Le premier libellé des tableaux de dossiers ne se coupe pas, à l'écran
     (`white-space: nowrap`) : dans la largeur d'une page, il débordait SUR la
     colonne voisine — « Copro-bailleurs, Bailleurs, Locataires… » imprimé par-dessus
     son explication (signalé le 23/10/2026). */

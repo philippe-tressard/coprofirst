@@ -325,7 +325,7 @@
 	/>
 
 	<!--  Ce que la relève a fait de chaque message, et pourquoi (#1447) : depuis le
-	      05/10/2026 le journal se lit dans Espace CS › Courriels affaires, où le conseil qui
+	      05/10/2026 le journal se lit dans Espace CS › Courriels dossiers, où le conseil qui
 	      transfère les messages le voit — il était réservé à cet écran-ci. -->
 	<SectionFormulaire icone="clipboard-list" titre={$t('Messages relevés')}>
 		<p class="aide largeur-saisie">

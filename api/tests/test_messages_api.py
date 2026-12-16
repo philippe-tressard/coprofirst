@@ -186,7 +186,7 @@ GLOSSAIRE_HORS_NOTION: dict[str, str] = {
     "Bailleurs (mandataires)": "les mandataires de la pastille de lecture (#3349)",
     #  Les notions tranchées par #3362, portées au glossaire par #3368 (12/12/2026).
     "Cet objet ne se transmet pas par courriel.": (
-        "un contenu transmis par lien (actualité, affaire), pas un objet remis (#3368)"
+        "un contenu transmis par lien (actualité, dossier), pas un objet remis (#3368)"
     ),
     "Ce site est servi par {plateforme}, un logiciel libre distribué sous la {licence} "
     "(<strong>{spdx}</strong>) : chacun peut l'utiliser, le modifier et le redistribuer, y "
