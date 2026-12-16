@@ -50,7 +50,7 @@ Compilés dans l'image, jamais pris en roue PyPI — `pillow-heif` : ses roues P
 
 Icônes de `front/src/lib/icones-svg.json` qui ne viennent pas de Lucide — `balcony` : absente de Lucide — dessinée pour le projet le 10/11/2026; `stairs` : absente de Lucide — présumée dessinée pour le projet, à confirmer par l'auteur; `whatsapp` : Simple Icons.
 
-## Dépendances — `front` (580 paquets)
+## Dépendances — `front` (579 paquets)
 
 | Paquet | Licence | Déclaré | Admise |
 |---|---|---|---|
@@ -281,7 +281,6 @@ Icônes de `front/src/lib/icones-svg.json` qui ne viennent pas de Lucide — `ba
 | `@tiptap/pm` | `MIT` | dependencies | oui |
 | `@tiptap/starter-kit` | `MIT` | dependencies | oui |
 | `@trickfilm400/rollup-plugin-off-main-thread` | `Apache-2.0` | devDependencies | oui |
-| `@types/esrecurse` | `MIT` | devDependencies | oui |
 | `@types/estree` | `MIT` | devDependencies | oui |
 | `@types/json-schema` | `MIT` | devDependencies | oui |
 | `@types/node` | `MIT` | devDependencies | oui |
