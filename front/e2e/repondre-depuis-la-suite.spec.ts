@@ -55,7 +55,12 @@ const entree = (id: number, type: string, contenu: string, auteur: string) => ({
 	fichiers_urls: [],
 	peut_modifier: false,
 });
-const REPONSE = entree(35, 'reponse', '<p>Je voterai pour la préinstallation.</p>', 'Voisin Témoin');
+const REPONSE = entree(
+	35,
+	'reponse',
+	'<p>Je voterai pour la préinstallation.</p>',
+	'Voisin Témoin',
+);
 const COMMENTAIRE = entree(32, 'commentaire', '<p>Périmètre précisé.</p>', 'CS Témoin');
 
 async function simuler(page: Page) {
