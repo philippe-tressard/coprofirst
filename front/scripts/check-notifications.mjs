@@ -54,13 +54,10 @@ const CASE_DE_CANAL = new RegExp(`bind:checked=\\{[^}]*\\b(${CANAUX.join('|')})\
  * Une exception se JUSTIFIE, sinon elle ne sert qu'à se taire.
  */
 const EXCEPTIONS = {
-	'lib/components/FormulaireAnnonceHall.svelte':
-		"affiche de hall : UN seul canal, et c'est un envoi INTERNE — le conseil " +
-		"syndical reçoit le PDF pour l'imprimer. `CanauxNotification` sert la " +
-		'diffusion EXTERNE (WhatsApp, syndic, CS) et ne sait pas masquer un canal ; ' +
-		"l'utiliser ici ouvrirait deux cases que le serveur n'accepte pas — ce que le " +
-		'cadre #430 interdit explicitement (vérifier que le serveur CONSOMME avant ' +
-		"d'ouvrir un champ).",
+	//  `lib/components/FormulaireAnnonceHall.svelte` RETIRÉ le 16/12/2026 (#3452) : sa case
+	//  « conseil syndical » est devenue une prop (`envoyerCs`), le fichier n'écrit plus
+	//  aucune case de canal. Rien ne le disait : une exception qui ne servait plus ne
+	//  faisait pas échouer — c'est l'épreuve écrite ce jour-là qui l'a montré.
 };
 
 /** Deux fragments distinctifs, un par tracé WhatsApp trouvé dans l'historique. */
@@ -76,46 +73,61 @@ function fichiers(dossier) {
 	return trouves;
 }
 
-const tous = fichiers(RACINE);
-const fautes = [];
-let usagesDuComposant = 0;
-let composantPresent = false;
+/**
+ * Le relevé sur des sources `[chemin, texte]`, chemins depuis `src/` : les cases et
+ * tracés recopiés, les écrans servis par le composant, sa présence, et les
+ * exceptions qui ne servent plus. PURE — l'épreuve le rejoue (#3452).
+ */
+function relever(sources, exceptions) {
+	const fautes = [];
+	const exceptionsUtiles = new Set();
+	let usagesDuComposant = 0;
+	let composantPresent = false;
+	for (const [rel, source] of sources) {
+		if (rel === COMPOSANT) {
+			composantPresent = true;
+			continue; // c'est LA définition : elle a le droit de tout faire
+		}
+		const cases = [...source.matchAll(CASE_DE_CANAL)];
+		if (exceptions[rel]) {
+			//  Déclarée et justifiée : on ne la juge pas, mais elle doit SERVIR — une
+			//  case de canal écrite à la main, sinon elle ne couvre plus rien.
+			if (cases.length) exceptionsUtiles.add(rel);
+			continue;
+		}
+		if (source.includes('CanauxNotification')) usagesDuComposant++;
 
-for (const chemin of tous) {
-	//  Normalisé en `/` : sur Windows, `relative()` rend des `\`, et une clé
-	//  d'exception écrite avec des `/` ne correspondrait jamais — l'exception
-	//  serait ignorée en silence, ce qui est le pire des deux mondes.
-	const rel = relative(RACINE, chemin).split(sep).join('/');
-	const source = readFileSync(chemin, 'utf8');
-
-	if (rel === COMPOSANT) {
-		composantPresent = true;
-		continue; // c'est LA définition : elle a le droit de tout faire
-	}
-	if (EXCEPTIONS[rel]) {
-		//  Déclarée et justifiée : on ne la relit pas, mais on la COMPTE — voir le
-		//  bilan, qui les nomme toutes.
-		continue;
-	}
-	if (source.includes('CanauxNotification')) usagesDuComposant++;
-
-	for (const m of source.matchAll(CASE_DE_CANAL)) {
-		fautes.push(
-			`${rel.split(sep).join('/')} — case « ${m[1]} » écrite à la main : ` +
-				'utiliser <CanauxNotification bind:whatsapp bind:syndic bind:cs />',
-		);
-	}
-	if (rel !== ICONE) {
-		for (const trace of TRACES_WHATSAPP) {
-			if (source.includes(trace)) {
-				fautes.push(
-					`${rel.split(sep).join('/')} — tracé SVG WhatsApp recopié : ` +
-						'utiliser <Icon name="whatsapp" />',
-				);
+		for (const m of cases) {
+			fautes.push(
+				`${rel} — case « ${m[1]} » écrite à la main : ` +
+					'utiliser <CanauxNotification bind:whatsapp bind:syndic bind:cs />',
+			);
+		}
+		if (rel !== ICONE) {
+			for (const trace of TRACES_WHATSAPP) {
+				if (source.includes(trace)) {
+					fautes.push(`${rel} — tracé SVG WhatsApp recopié : utiliser <Icon name="whatsapp" />`);
+				}
 			}
 		}
 	}
+	const inutiles = Object.keys(exceptions).filter((f) => !exceptionsUtiles.has(f));
+	return { fautes, usagesDuComposant, composantPresent, inutiles };
 }
+
+if (process.argv.includes('--selftest')) {
+	const { autotestNotifications } = await import('./check-notifications.selftest.mjs');
+	autotestNotifications({ relever });
+}
+
+const tous = fichiers(RACINE);
+//  Normalisé en `/` : sur Windows, `relative()` rend des `\`, et une clé
+//  d'exception écrite avec des `/` ne correspondrait jamais — l'exception
+//  serait ignorée en silence, ce qui est le pire des deux mondes.
+const { fautes, usagesDuComposant, composantPresent, inutiles } = relever(
+	tous.map((c) => [relative(RACINE, c).split(sep).join('/'), readFileSync(c, 'utf8')]),
+	EXCEPTIONS,
+);
 
 //  Planchers : un contrôle qui n'a rien examiné n'est pas un contrôle vert.
 if (tous.length < 50) {
@@ -133,6 +145,12 @@ if (usagesDuComposant < 5) {
 			'écriture à la main sous une autre forme ?',
 	);
 	process.exit(2);
+}
+
+if (inutiles.length) {
+	console.error('✗ Exception(s) qui ne servent plus — plus aucune case de canal écrite dedans :');
+	for (const f of inutiles) console.error(`   ${f} — retirer l'entrée de EXCEPTIONS`);
+	process.exit(1);
 }
 
 if (fautes.length) {
