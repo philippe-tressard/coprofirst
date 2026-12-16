@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.30.0",
+  "version": "1.31.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -438,7 +438,7 @@
         "Saisie essentielle": "Essential entry",
         "Services": "Services",
         "Seul le conseil syndical le voit. La notification du conseil à la création, elle, ne dépend pas de cette case.": "Only the co-owners' council sees it. The co-owners' council's notification on creation does not depend on this box.",
-        "Signalée par un bord rouge sur la carte.": "Marked by a red edge on the card.",
+        "Un bord rouge sur la carte.": "A red edge on the card.",
         "Signaler au conseil syndical": "Report an issue to the co-owners' council",
         "Sondage": "Poll",
         "Sondage clos": "Closed poll",
@@ -957,8 +957,8 @@
         "sur {n} dossiers": "over {n} cases",
         "{n} dossier clos": "{n} closed case",
         "{n} dossiers clos": "{n} closed cases",
-        ", dont {n} annulée": ", including {n} cancelled",
-        ", dont {n} annulées": ", including {n} cancelled",
+        ", dont {n} annulé": ", including {n} cancelled",
+        ", dont {n} annulés": ", including {n} cancelled",
         "Bloquant": "Blocking",
         "Inconnu": "Unknown",
         "À savoir": "Good to know",
@@ -1365,7 +1365,7 @@
         "Un bogue va au gestionnaire du site : ni épingle, ni urgence, ni réserve.": "A bug goes to the website administrator: no pin, no urgency, no restriction.",
         "Un bogue ne prévient que le gestionnaire du site, et lui seul.": "A bug notifies the website administrator, and nobody else.",
         "Sans objet : la confidentialité réserve déjà la lecture au conseil syndical.": "Not applicable: confidentiality already keeps it for the co-owners' council.",
-        "ni épinglée ni urgente": "neither pinned nor urgent",
+        "ni épinglé ni urgent": "neither pinned nor urgent",
         "Épingler": "Pin",
         "Marquer urgent": "Mark as urgent",
         "Visibilité réservée au conseil syndical": "Visible to the co-owners' council only",
@@ -2230,8 +2230,8 @@
         "Enregistré, mais la liste affichée n’a pas pu être relue — rechargez la page.": "Saved, but the list shown could not be read again — reload the page.",
         "Le serveur n’a pas répondu correctement.": "The server did not respond correctly.",
         "Impossible de joindre le serveur — vérifiez votre connexion.": "Cannot reach the server — check your connection.",
-        "{n} urgente": "{n} urgent",
-        "{n} urgentes": "{n} urgent",
+        "{n} urgent": "{n} urgent",
+        "{n} urgents": "{n} urgent",
         "{n} relance": "{n} reminder",
         "{n} relances": "{n} reminders",
         "Bât. {nom}": "Block {nom}",
@@ -2707,7 +2707,7 @@
         "Ouverture impossible": "Could not open",
         "Titre du dossier": "Case title",
         "Ouvrir un dossier en séance": "Open a case during the meeting",
-        "Déjà relancées": "Already reminded",
+        "Déjà relancés": "Already reminded",
         "Première relance": "First reminder",
         "Aperçu de la relance": "Reminder preview",
         "À": "To",
@@ -5401,7 +5401,7 @@
           "glyphe": "⚡",
           "action": "Marquer urgent",
           "etat": "Urgent",
-          "aide": "Signalée par un bord rouge sur la carte."
+          "aide": "Un bord rouge sur la carte."
         },
         {
           "cle": "brouillon",
