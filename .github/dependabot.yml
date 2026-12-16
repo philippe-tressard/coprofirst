@@ -293,7 +293,8 @@ updates:
   # Une action figée sur une version vulnérable a accès au dépôt et aux
   # secrets du workflow : elle mérite le même suivi que le code.
   - package-ecosystem: github-actions
-    directory: /
+    #  Une action locale qui appelle un tiers se nomme ici (test_ci_actions_epinglees.py).
+    directories: ["/", "/.github/actions/buildx-miroir"]
     target-branch: dev
     schedule:
       interval: monthly

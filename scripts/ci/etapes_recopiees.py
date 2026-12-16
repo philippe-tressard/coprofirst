@@ -34,7 +34,7 @@ from collections import defaultdict
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[2]
-PLAFOND = 32
+PLAFOND = 29  # 32 → 29 : les quatre installations de buildx, une action (#3649)
 IGNORES = ("name", "id")
 
 

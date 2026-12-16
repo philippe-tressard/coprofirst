@@ -37,7 +37,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.aides_compose import RACINE, images_tirees, lire_yaml, services_construits
+from tests.aides_compose import RACINE, images_tirees, lire_yaml, sans_miroir, services_construits
 
 MAINTENANCE = RACINE / "scripts" / "exploitation" / "maintenance.sh"
 LIB = RACINE / "scripts" / "lib" / "lib-images-base.sh"
@@ -164,13 +164,16 @@ def test_dependabot_lit_le_compose_sans_majeure_de_postgresql():
 
 
 def test_la_ci_juge_l_image_de_la_production():
-    """Un `services:` de workflow qui tire la même image que le compose porte son étiquette."""
+    """Un `services:` de workflow qui tire la même image que le compose porte son étiquette.
+
+    Le miroir de Docker Hub (#3649) sert la même image : on la juge sans son préfixe."""
     production = {_depot(img): img for img in images_tirees().values()}
     vus, ecarts = 0, []
     for flux in sorted(WORKFLOWS.glob("*.yml")):
         for job in (lire_yaml(flux).get("jobs") or {}).values():
             for service in (job.get("services") or {}).values():
                 image = service.get("image", "") if isinstance(service, dict) else ""
+                image = sans_miroir(image)
                 attendue = production.get(_depot(image))
                 if attendue:
                     vus += 1
