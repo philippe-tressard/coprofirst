@@ -39,8 +39,9 @@ const ICI = dirname(fileURLToPath(import.meta.url));
 
 /** Le compte du 13/12/2026, après #3445 (62), #3451 (61), puis `lib-blocs-script` (58, #3573), puis
  *  `blocsStyle` adossé à `BLOC_STYLE` (57, #3575), puis le 16/12 vingt-deux lectures passées par
- *  `balisesOuvrantes` et `blocsStyle` (35, #3450) — il ne fait que baisser. */
-export const PLAFOND = 35;
+ *  `balisesOuvrantes` et `blocsStyle` (35, #3450), puis `check-styles-en-ligne` passé par
+ *  `blanchirBlocs` (34, #3450) — il ne fait que baisser. */
+export const PLAFOND = 34;
 
 /** Cas zéro : `front/scripts` portait 239 scripts `.mjs` le 13/12/2026. */
 const SCRIPTS_MINIMUM = 150;
