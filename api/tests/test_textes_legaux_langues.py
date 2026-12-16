@@ -17,7 +17,9 @@ langue.
 4. **Un texte réécrit par la copropriété** reste dans sa langue : jamais l'anglais du gabarit.
 5. **La relecture de l'administrateur se tient par langue**, et l'ancien format stocké en
    production se relit tel quel.
-6. **Le brouillon anglais suit le français** : mêmes champs, mêmes balises, mêmes nombres.
+6. **Le brouillon anglais suit le français** : mêmes champs, mêmes balises, mêmes nombres,
+   et aucune traduction que le glossaire a retirée (« co-ownership regulations »,
+   « council » seul, #3566).
 """
 
 from __future__ import annotations
@@ -36,6 +38,7 @@ from app.utils.textes_legaux import relecture, traductions
 from app.utils.textes_legaux.champs import inconnus, rendre
 from app.utils.textes_legaux.empreinte import empreinte
 from app.utils.textes_legaux.identite import identite_legale
+from tests import aides_glossaire
 from tests.aides_base import compte
 from tests.aides_http import base_http, client_http
 
@@ -261,3 +264,9 @@ def test_le_brouillon_anglais_porte_les_memes_champs_balises_et_nombres(cle):
     assert _balises(anglais) == _balises(francais), "une section, une puce ou un lien diverge"
     assert _nombres(anglais) == _nombres(francais), "une durée, un article ou un délai diverge"
     assert set(DEFAULT_LEGAL_EN) == set(DEFAULT_LEGAL)
+
+
+@pytest.mark.parametrize("cle", CLES)
+def test_le_brouillon_anglais_n_emploie_aucune_forme_retiree_du_glossaire(cle):
+    """Le juriste relit le terme que l'interface emploie, jamais un synonyme (#3566)."""
+    assert not aides_glossaire.formes_retirees(DEFAULT_LEGAL_EN[cle]), cle
