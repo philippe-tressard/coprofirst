@@ -50,7 +50,6 @@ export const SANS_EPREUVE = [
 	'check-formulaire-creation.mjs',
 	'check-formulaire-dans-section.mjs',
 	'check-geste-edition.mjs',
-	'check-intitules-section.mjs',
 	'check-libelle-perimetre.mjs',
 	'check-libelles-associes.mjs',
 	'check-libelles-soumission.mjs',
@@ -65,5 +64,4 @@ export const SANS_EPREUVE = [
 	'check-seuils-affiche.mjs',
 	'check-styles-nus.mjs',
 	'check-teinte-perimetre.mjs',
-	'check-titre-double.mjs',
 ];
