@@ -28,6 +28,8 @@
  * ⚠️ Volontairement étroit. Un contrôle large sur du balisage produit des faux
  * positifs, et un contrôle qu'on apprend à ignorer ne garde plus rien
  * (`standards/04`). Celui-ci ne connaît qu'un défaut — celui qui est passé.
+ *
+ * Usage : npm run lint:balises   (`--selftest` : son épreuve, #3452)
  */
 import { readFileSync } from 'node:fs';
 import { relative } from 'node:path';
@@ -52,12 +54,13 @@ if (fichiers.length === 0) {
 	process.exit(1);
 }
 
-const erreurs = [];
-let lignesLues = 0;
-
-for (const chemin of fichiers) {
-	const lignes = readFileSync(chemin, 'utf8').split(/\r?\n/);
-	lignesLues += lignes.length;
+/**
+ * Les attributs d'une source qui suivent une balise déjà fermée : `[ligne fermée,
+ * ligne de l'attribut, attribut]`, numérotées à partir de 1. PURE (#3452).
+ */
+function fermeesTropTot(texte) {
+	const lignes = texte.split(/\r?\n/);
+	const trouves = [];
 	for (let i = 0; i < lignes.length - 1; i++) {
 		const ligne = lignes[i];
 		//  On ignore les commentaires et les balises fermantes.
@@ -69,12 +72,27 @@ for (const chemin of fichiers) {
 		while (j < lignes.length && lignes[j].trim() === '') j++;
 		if (j >= lignes.length) continue;
 
-		if (DEBUT_ATTRIBUT.test(lignes[j])) {
-			erreurs.push(
-				`${relative(RACINE, chemin)}:${j + 1} — « ${lignes[j].trim()} » suit une balise ` +
-					`déjà fermée (ligne ${i + 1}). Cet attribut sera affiché EN TEXTE à l'écran.`,
-			);
-		}
+		if (DEBUT_ATTRIBUT.test(lignes[j])) trouves.push([i + 1, j + 1, lignes[j].trim()]);
+	}
+	return trouves;
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestBalises } = await import('./check-balises.selftest.mjs');
+	autotestBalises(fermeesTropTot);
+}
+
+const erreurs = [];
+let lignesLues = 0;
+
+for (const chemin of fichiers) {
+	const texte = readFileSync(chemin, 'utf8');
+	lignesLues += texte.split(/\r?\n/).length;
+	for (const [fermee, ligne, attribut] of fermeesTropTot(texte)) {
+		erreurs.push(
+			`${relative(RACINE, chemin)}:${ligne} — « ${attribut} » suit une balise ` +
+				`déjà fermée (ligne ${fermee}). Cet attribut sera affiché EN TEXTE à l'écran.`,
+		);
 	}
 }
 
