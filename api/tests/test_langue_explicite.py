@@ -16,12 +16,16 @@ alors à l'appel.
 
 from __future__ import annotations
 
+import pathlib
+
 from tests.aides_langue_explicite import (
     appels_a_langue,
     appels_sans_langue,
     lectures_directes_de_tables,
+    routes_rendues_sans_langue,
     schemas_rendus_sans_langue,
 )
+from tests.aides_sources import Module
 
 #: `fichier:fonction` → appels tolérés sans langue. VIDE depuis le 13/12/2026 (#3392) : tous
 #: les libellés servis reçoivent la langue de la requête. Ce qui reste en français À DESSEIN
@@ -44,6 +48,38 @@ def test_la_detection_voit_les_appels_a_langue():
         f"relevé trop maigre ({len(appels)}) : la détection ne voit plus rien"
     )
     assert sum(passee for *_, passee in appels) >= 150, "aucun appel qui passe `langue` n'est vu"
+
+
+def _module(rel: str, source: str) -> Module:
+    return Module(pathlib.Path(rel), rel, source)
+
+
+def test_la_detection_suit_une_fonction_reexportee_par_un_paquet():
+    """Cas zéro (#3537) : `from app.utils.paquet import dire` — le nom vient du `__init__`
+    du paquet, qui le réexporte. L'appel qui oublie la langue est compté comme l'appel direct,
+    et sous la forme `paquet.dire(…)` aussi ; celui qui la passe ne l'est pas."""
+    modules = [
+        _module("utils/paquet/__init__.py", "from app.utils.paquet.libelles import dire\n"),
+        _module("utils/paquet/libelles.py", "def dire(x, langue='fr'):\n    return x\n"),
+        _module(
+            "routers/direct.py",
+            "from app.utils.paquet.libelles import dire\n\ndef f():\n    return dire(1)\n",
+        ),
+        _module(
+            "routers/reexport.py",
+            "from app.utils.paquet import dire\n\n"
+            "def f(langue):\n    return dire(1), dire(2, langue)\n",
+        ),
+        _module(
+            "routers/attribut.py",
+            "from app.utils import paquet\n\ndef f():\n    return paquet.dire(1)\n",
+        ),
+    ]
+    assert appels_sans_langue(modules) == {
+        "routers/direct.py:dire": 1,
+        "routers/reexport.py:dire": 1,
+        "routers/attribut.py:dire": 1,
+    }
 
 
 def test_aucun_appel_neuf_ne_laisse_la_langue_au_francais():
@@ -74,6 +110,49 @@ def test_un_schema_a_libelles_se_rend_dans_la_langue():
     (`schemas_libelles_langue`) : un schéma rendu sans elle parle français à tous."""
     fautifs = schemas_rendus_sans_langue()
     assert not fautifs, "schéma rendu sans `.dans_la_langue(langue)` :\n" + "\n".join(fautifs)
+
+
+#: `fichier:route` → pourquoi elle rend encore un schéma à libellés SANS langue (#3534) : elle
+#: rend l'objet de la base ou un dictionnaire, que FastAPI convertit au français. Le relevé
+#: doit ÉGALER cette table : une route de plus échoue, une route corrigée aussi — sa ligne
+#: se retire, et la table ne fait que baisser.
+ROUTES_SANS_LANGUE_TOLEREES: dict[str, str] = {}
+
+
+_TEMOIN = """
+@router.get("/brut", response_model=list[LuRead])
+def brut(session):
+    return session.exec(select(Objet)).all()
+
+def _lire(objet, langue):
+    return LuRead.model_validate(objet).dans_la_langue(langue)
+
+@router.get("/lu", response_model=LuRead)
+def lu(session, request: Request = None):
+    return _lire(session.get(Objet, 1), langue_de_la_requete(request))
+
+@router.get("/autre", response_model=AutreRead)
+def autre(session):
+    return session.get(Objet, 1)
+"""
+
+
+def test_la_detection_voit_une_route_rendue_sans_langue():
+    """Témoin : la route qui rend l'objet de la base est vue ; celle qui passe par une aide
+    qui pose la langue ne l'est pas, ni celle d'un schéma sans libellés calculés."""
+    temoin = Module(pathlib.Path("routers/temoin.py"), "routers/temoin.py", _TEMOIN)
+    trouvees = routes_rendues_sans_langue(modules=[temoin], noms={"LuRead"})
+    assert trouvees == {"routers/temoin.py:brut"}
+
+
+def test_une_route_a_libelles_les_rend_dans_la_langue():
+    """Une route dont le `response_model` porte des libellés calculés pose la langue sur ce
+    qu'elle rend — sinon FastAPI construit le schéma lui-même, en français pour tous."""
+    trouvees = routes_rendues_sans_langue()
+    neuves = sorted(trouvees - ROUTES_SANS_LANGUE_TOLEREES.keys())
+    corrigees = sorted(ROUTES_SANS_LANGUE_TOLEREES.keys() - trouvees)
+    assert not neuves, "route rendue sans `.dans_la_langue(langue)` :\n" + "\n".join(neuves)
+    assert not corrigees, "routes corrigées, à retirer de la table :\n" + "\n".join(corrigees)
 
 
 #: `fichier:TABLE` → lectures directes d'une table de libellés français tolérées dans un

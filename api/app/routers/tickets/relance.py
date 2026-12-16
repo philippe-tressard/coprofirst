@@ -92,7 +92,8 @@ def _contexte_ticket(session: Session, ticket: Ticket) -> dict:
         "priorite": selon_langue(libelle_priorite, ticket.priorite),
         #  `vide=""` : un ticket sans périmètre n'affiche aucune ligne, là où le
         #  fil d'activité afficherait « Copropriété entière ». Cf. utils/perimetres.
-        "perimetre": perimetre_label_json(ticket.perimetre_cible),
+        #  Dans la langue de l'envoi, comme la catégorie (#3537).
+        "perimetre": selon_langue(perimetre_label_json, ticket.perimetre_cible),
         "description": html_riche(ticket.description),
         #  Le résumé de l'assistant, montré dans l'aperçu avant l'envoi (#2035).
         "resume": (ticket.resume_ia or "").strip(),

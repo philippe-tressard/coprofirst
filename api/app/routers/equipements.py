@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, computed_field
 from sqlmodel import Session, select
 
@@ -22,6 +22,7 @@ from app.auth.deps import get_current_user, require_admin
 from app.database import get_session
 from app.models.core import Utilisateur
 from app.models.equipements import Equipement, EquipementPerimetre
+from app.schemas_libelles_langue import LibellesDansLaLangue
 from app.utils import horloge
 from app.utils.equipements import (
     CODES_SYSTEME,
@@ -32,7 +33,7 @@ from app.utils.equipements import (
     usages,
 )
 from app.utils.lecture import lire_objet
-from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.langue import langue_de_la_requete
 from app.utils.perimetres.servi import libelle_complet
 from app.utils.recuperer import ou_404
 from app.utils.slug import en_slug
@@ -45,7 +46,7 @@ _FORME_CODE = re.compile(r"^[a-z0-9]+(_[a-z0-9]+)*$")
 ABREVIATION_MAX = 8
 
 
-class EquipementRead(BaseModel):
+class EquipementRead(LibellesDansLaLangue):
     id: int
     code: str
     libelle: str
@@ -62,10 +63,9 @@ class EquipementRead(BaseModel):
     @computed_field  # type: ignore[prop-decorator]
     @property
     def perimetres_libelle(self) -> str:
-        """Où l'équipement se trouve, nommé — vide sans lieu lié (#2633)."""
-        #  Français pour tout lecteur : ce schéma ne porte pas `schemas_libelles_langue` ;
-        #  seul le repli d'un nœud supprimé en dépendrait (#3528).
-        return libelle_complet(self.perimetres, LANGUE_PAR_DEFAUT)
+        """Où l'équipement se trouve, nommé — vide sans lieu lié (#2633) ; dans la langue
+        que la lecture pose (#3534), dont seul le repli d'un nœud supprimé dépend."""
+        return libelle_complet(self.perimetres, self._langue)
 
     class Config:
         from_attributes = True
@@ -101,18 +101,18 @@ class UsagesRead(BaseModel):
     prestataires: int
 
 
-def _lire(e: Equipement, lies: dict[int, list[str]]) -> EquipementRead:
+def _lire(e: Equipement, lies: dict[int, list[str]], langue: str) -> EquipementRead:
     return lire_objet(
         EquipementRead,
         e,
         systeme=e.code in CODES_SYSTEME,
         pour_affaires=pour_affaires(e.code),
         perimetres=lies.get(e.id, []),
-    )
+    ).dans_la_langue(langue)
 
 
-def _un(session: Session, e: Equipement) -> EquipementRead:
-    return _lire(e, perimetres_lies(session, [e.id]))
+def _un(session: Session, e: Equipement, langue: str) -> EquipementRead:
+    return _lire(e, perimetres_lies(session, [e.id]), langue)
 
 
 def _nettoyer(donnees: dict) -> dict:
@@ -139,11 +139,13 @@ def _nettoyer(donnees: dict) -> dict:
 def lister_equipements(
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Tous, retirés compris : ce qui cite un équipement retiré l'affiche encore."""
     liste = tous(session)
     lies = perimetres_lies(session, [e.id for e in liste])
-    return [_lire(e, lies) for e in liste]
+    langue = langue_de_la_requete(request)
+    return [_lire(e, lies, langue) for e in liste]
 
 
 @router.get("/{equipement_id}/usages", response_model=UsagesRead)
@@ -162,6 +164,7 @@ def creer_equipement(
     body: EquipementCreate,
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     donnees = _nettoyer(body.model_dump(exclude={"perimetres", "code"}))
     code = (body.code or "").strip() or en_slug(donnees["libelle"]).replace("-", "_")
@@ -176,7 +179,7 @@ def creer_equipement(
     session.flush()
     poser_perimetres(session, e, body.perimetres)
     session.commit()
-    return _un(session, e)
+    return _un(session, e, langue_de_la_requete(request))
 
 
 @router.patch("/{equipement_id}", response_model=EquipementRead)
@@ -185,6 +188,7 @@ def modifier_equipement(
     body: EquipementUpdate,
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     e = ou_404(session, Equipement, equipement_id, "Équipement")
     donnees = _nettoyer(body.model_dump(exclude_unset=True))
@@ -200,7 +204,7 @@ def modifier_equipement(
     e.modifie_le = horloge.maintenant()
     session.add(e)
     session.commit()
-    return _un(session, e)
+    return _un(session, e, langue_de_la_requete(request))
 
 
 @router.delete("/{equipement_id}", status_code=204)

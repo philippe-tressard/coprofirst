@@ -13,6 +13,7 @@ neutralisé — WeasyPrint vit dans l'image, pas sur tous les postes.
 from __future__ import annotations
 
 from app.routers import annonces_hall
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from tests.aides_annonce_hall import contexte_fixture, creer  # noqa: F401 — la fixture `contexte`
 
 
@@ -20,14 +21,14 @@ def test_une_annonce_redigee_avec_l_assistant_en_porte_la_marque(contexte):
     session, cs = contexte
     annonce = creer(session, cs, assiste_ia=True)
     assert annonce.assiste_ia is True
-    assert annonces_hall._to_read(annonce, session, cs).assiste_ia is True
+    assert annonces_hall._to_read(annonce, session, cs, LANGUE_PAR_DEFAUT).assiste_ia is True
 
 
 def test_sans_l_assistant_la_marque_n_apparait_pas(contexte):
     session, cs = contexte
     annonce = creer(session, cs)
     assert annonce.assiste_ia is False
-    assert annonces_hall._to_read(annonce, session, cs).assiste_ia is False
+    assert annonces_hall._to_read(annonce, session, cs, LANGUE_PAR_DEFAUT).assiste_ia is False
 
 
 def test_la_route_transmet_la_marque():

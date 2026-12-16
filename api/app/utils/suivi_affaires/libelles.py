@@ -20,6 +20,7 @@ from dataclasses import replace
 
 from app.utils.categories_ticket import LIBELLES_CATEGORIE
 from app.utils.messages_api import texte
+from app.utils.perimetres import perimetre_label
 from sqlmodel import Session
 
 from app.utils.suivi_affaires.releve import AffaireOuverte, Releve, libelles_batiments
@@ -58,10 +59,15 @@ def barres_dans_la_langue(barres: list[Barre], langue: str) -> list[Barre]:
 
 
 def affaire_dans_la_langue(a: AffaireOuverte, langue: str) -> AffaireOuverte:
-    """PURE. L'affaire, sa catégorie et son état dans la langue ; ce que la copropriété a
-    écrit (titre, descriptif, résumé, périmètre) reste dans sa langue."""
+    """L'affaire, sa catégorie et son état dans la langue ; ce que la copropriété a écrit
+    (titre, descriptif, résumé) reste dans sa langue.
+
+    Le lieu se renomme de ses codes (`perimetre_label`, #3534) : un nœud de l'arbre reste
+    tel que l'administration l'a écrit, seul le repli d'un nœud supprimé change de langue
+    (« Bât. 99 » → « Block 99 ») ; un lieu vide — le périmètre par défaut — le reste."""
     return replace(
         a,
         libelle_categorie=texte(a.libelle_categorie, langue),
         libelle_statut=texte(a.libelle_statut, langue),
+        perimetre=perimetre_label(a.perimetre_cible, langue) if a.perimetre else "",
     )
