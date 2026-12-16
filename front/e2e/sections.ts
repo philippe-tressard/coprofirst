@@ -1,11 +1,11 @@
 /*
  *  **Une section d'écran, lue par son intitulé** — écrit une fois (#3450).
  *
- *  Neuf specs recopiaient la même lecture : la `section.section-formulaire` dont
+ *  Dix specs recopiaient la même lecture : la `section.section-formulaire` dont
  *  l'intitulé (`.section-titre-texte`) porte un texte, ou la `section.annuaire-section`
  *  dont le titre porte un nom. Une copie diverge comme une autre — l'une prenait
  *  `.section-formulaire` sans la balise, l'autre le titre exact ou non —, et le
- *  balisage de `SectionFormulaire` qui change se corrige ici, pas dans neuf specs.
+ *  balisage de `SectionFormulaire` qui change se corrige ici, pas dans dix specs.
  *  🔒 `npm run lint:sections-e2e` refuse la copie suivante.
  */
 import type { Locator, Page } from '@playwright/test';
