@@ -47,7 +47,9 @@
 import { readFileSync } from 'node:fs';
 import { sep } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { balisesOuvrantes } from './lib-balises.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
+import { autotest } from './lib-autotest.mjs';
 
 const RACINE = 'src';
 const SOURCE = 'lib/components/EtatListe.svelte';
@@ -58,7 +60,9 @@ const TEXTE = />\s*Chargement[^<{]*</g;
 //  plusieurs lignes (une énumération en prose : « … une clé de charges… ») : c'est
 //  un texte, pas un état. L'ellipse en trois points compte aussi.
 const ATTENTE = /<p\b[^>]*>[^<{\n]*(?:…|\.\.\.)[ \t]*<\/p>/g;
-const EMPLOI = /<EtatListe\b[^>]*\bchargement\b/;
+/** `<EtatListe … chargement …>`, lue par `balisesOuvrantes` : un attribut peut porter un `=>`. */
+const emploie = (code) =>
+	balisesOuvrantes(code, 'EtatListe').some(({ balise }) => /\bchargement\b/.test(balise));
 
 /**  Les états d'attente écrits à la main dans une source. PURE. */
 export function attentesManuelles(source) {
@@ -69,12 +73,7 @@ export function attentesManuelles(source) {
 }
 
 if (process.argv.includes('--selftest')) {
-	let ko = 0;
-	const t = (libelle, attendu, src) => {
-		const r = attentesManuelles(src);
-		console.log(`${r === attendu ? 'PASS' : 'FAIL'}  ${libelle} → ${r}`);
-		if (r !== attendu) ko = 1;
-	};
+	const { cas: t, fin } = autotest('lint:chargement', (src) => attentesManuelles(src));
 	//  🔴 La forme écrite 17 fois le 24/09/2026.
 	t('paragraphe à la main', 1, '<p style="color:var(--color-text-muted)">Chargement…</p>');
 	t('trois points', 1, '<p class="muted">Chargement...</p>');
@@ -99,8 +98,7 @@ if (process.argv.includes('--selftest')) {
 		0,
 		'<p class="muted">\n\tUn lot sans propriétaire, une place…\n</p>',
 	);
-	console.log(ko ? '== ÉCHECS ==' : '== TOUS OK ==');
-	process.exit(ko);
+	fin();
 }
 
 const fautifs = [];
@@ -117,7 +115,7 @@ for (const f of fichiersSources(RACINE, ['.svelte'])) {
 		ancre = /messageChargement\s*\?\?\s*\$t\(\s*'Chargement…'\s*\)/.test(source);
 		continue;
 	}
-	if (EMPLOI.test(neutraliserCommentaires(source))) emplois++;
+	if (emploie(neutraliserCommentaires(source))) emplois++;
 	const n = attentesManuelles(source);
 	if (n) fautifs.push(`${rel} (${n})`);
 }

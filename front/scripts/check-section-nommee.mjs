@@ -33,6 +33,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { balisesOuvrantes, contenuDe } from './lib-balises.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
@@ -40,18 +41,15 @@ const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]
 export function sectionsNommeesParUnChamp(source) {
 	const src = neutraliserCommentaires(source);
 	const fautes = [];
-	const motif = /<SectionFormulaire\b([^>]*)>([\s\S]*?)<\/SectionFormulaire>/g;
-	let m;
-	while ((m = motif.exec(src)) !== null) {
-		const attributs = m[1];
-		if (/\btitre\s*=|\{titre\}/.test(attributs)) continue;
-		const corps = m[2];
-		const libelles = [...corps.matchAll(/<label\b([^>]*)>/g)].filter(
-			(l) => !/checkbox-field/.test(l[1]),
+	for (const section of balisesOuvrantes(src, 'SectionFormulaire')) {
+		if (/\btitre\s*=|\{titre\}/.test(section.balise)) continue;
+		const corps = contenuDe(src, 'SectionFormulaire', section);
+		const libelles = balisesOuvrantes(corps, 'label').filter(
+			({ balise }) => !/checkbox-field/.test(balise),
 		);
 		if (libelles.length === 0) continue;
-		const ligne = src.slice(0, m.index).split('\n').length;
-		fautes.push({ ligne, extrait: m[0].split('\n')[0].trim() });
+		const ligne = src.slice(0, section.index).split('\n').length;
+		fautes.push({ ligne, extrait: section.balise.split('\n')[0].trim() });
 	}
 	return fautes;
 }
@@ -84,6 +82,12 @@ function selftest() {
 		'section titrée, le titre EST le libellé',
 		0,
 		'<SectionFormulaire premiere titre="Titre" pour="t">\n<div class="field"><input id="t" /></div>\n</SectionFormulaire>',
+	);
+	//  Un attribut qui porte `=>` : `[^>]*` coupait la balise au `>` (#3450).
+	t(
+		'section titrée derrière une flèche',
+		0,
+		'<SectionFormulaire on:plier={() => 1} titre="Titre"><label for="x">X</label></SectionFormulaire>',
 	);
 	t(
 		'titre passé en raccourci',

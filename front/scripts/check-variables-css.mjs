@@ -29,6 +29,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { neutraliserCommentaires } from './lib-commentaires.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 const EXTENSIONS = ['.svelte', '.css', '.ts', '.js'];
@@ -40,19 +41,9 @@ const EXTENSIONS = ['.svelte', '.css', '.ts', '.js'];
 const EXCEPTIONS = {};
 
 /** Un commentaire blanchi garde ses sauts de ligne : les numéros restent justes. */
-const blanchir = (bloc) => bloc.replace(/[^\n]/g, ' ');
-
-/** Le source sans ses commentaires CSS, HTML et JavaScript de ligne. */
-export function sansCommentaires(source) {
-	return source
-		.replace(/<!--[\s\S]*?-->/g, blanchir)
-		.replace(/\/\*[\s\S]*?\*\//g, blanchir)
-		.replace(/(^|[^:'"])\/\/.*$/gm, '$1');
-}
-
 /** Les noms de variables qu'un source DÉFINIT. */
 export function definitionsDe(source) {
-	const s = sansCommentaires(source);
+	const s = neutraliserCommentaires(source);
 	const noms = new Set();
 	for (const m of s.matchAll(/(--[a-z][a-z0-9-]*)\s*:/g)) noms.add(m[1]);
 	for (const m of s.matchAll(/style:(--[a-z][a-z0-9-]*)/g)) noms.add(m[1]);
@@ -62,7 +53,7 @@ export function definitionsDe(source) {
 
 /** Les emplois `var(--nom…)` d'un source, avec leur ligne. */
 export function emploisDe(source) {
-	const lignes = sansCommentaires(source).split('\n');
+	const lignes = neutraliserCommentaires(source).split('\n');
 	const emplois = [];
 	lignes.forEach((ligne, i) => {
 		for (const m of ligne.matchAll(/var\(\s*(--[a-z][a-z0-9-]*)/g))
