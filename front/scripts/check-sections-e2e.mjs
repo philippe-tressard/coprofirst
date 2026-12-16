@@ -7,11 +7,11 @@
  *
  * ## Le défaut (#3450, 13/12/2026)
  *
- * Neuf specs écrivaient chacune sa fonction `section` : la
+ * Dix specs recopiaient la lecture d'une section, huit dans une fonction `section` : la
  * `section.section-formulaire` qui porte un intitulé, ou la
  * `section.annuaire-section` qui porte un titre. Les copies divergeaient déjà —
  * la balise omise ici, le titre exact là —, et un balisage de `SectionFormulaire`
- * qui change se serait corrigé dans neuf fichiers. Elles passent par
+ * qui change se serait corrigé dans dix fichiers. Elles passent par
  * `sectionFormulaire` et `sectionAnnuaire` (`e2e/sections.ts`).
  *
  * ## Ce qu'il vérifie
