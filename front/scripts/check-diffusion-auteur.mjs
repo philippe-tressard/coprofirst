@@ -25,7 +25,7 @@
  * valeur en propriété. Exiger les deux ferait crier sur du légitime, et un
  * contrôle qui crie sur du légitime finit désarmé (leçon de C16).
  *
- * Usage : npm run lint:diffusion-auteur
+ * Usage : npm run lint:diffusion-auteur   (`--selftest` : son épreuve, #3452)
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
@@ -71,52 +71,83 @@ const DELEGUE = /\bchargeUtileAffaire\(/;
 const chargeAffaireEnvoie = /envoyer_auteur/.test(
 	sansCommentaires(readFileSync(join(SOURCE, 'lib/formulaire-affaire.ts'), 'utf8')),
 );
-const lient = [];
-const fautifs = [];
-//  🔴 LE TROU QUE CE CONTRÔLE N'A PAS VU (31/08/2026).
-//
-//  Il ne regardait QUE les écrans qui lient `bind:auteur`, et il écartait les
-//  relais. Or c'est le relais qui AFFICHE la case : un écran pouvait employer
-//  `ChampsCommuns avecDiffusion` sans jamais lier `auteur`, et la case
-//  s'affichait alors, se cochait, et n'allait nulle part — ni dans la charge
-//  utile, ni dans un champ du serveur.
-//
-//  C'était vrai de CINQ écrans — actualité, sondage, événement… — pendant que ce
-//  contrôle annonçait « 6 écrans lient la case, et tous l'envoient ». Il disait
-//  vrai, et il mesurait la mauvaise chose : *un contrôle qui ne regarde que ce
-//  qui est branché ne voit jamais ce qui ne l'est pas.*
-//
-//  Deux vérifications désormais : qui LIE la case l'envoie, et qui l'AFFICHE la lie.
-const orphelins = [];
-for (const chemin of tous) {
-	const rel = relative(SOURCE, chemin).split(sep).join('/');
-	const source = sansCommentaires(readFileSync(chemin, 'utf8'));
-	if (RELAIS.includes(rel)) continue;
-	//  ⚠️ La case n'apparaît QUE si les canaux sont rendus. `ChampsCommuns` les
-	//  rend par défaut (`avecCanaux = true`), et un écran peut les couper
-	//  explicitement — c'est le cas de l'annonce, dont la Diffusion ne porte
-	//  que l'affiche de hall. La couper est une décision légitime ; ne pas lier
-	//  la case tout en la montrant ne l'est pas.
+/**
+ * Qui LIE la case, qui la lie sans l'ENVOYER, qui l'AFFICHE sans la lier, et les relais
+ * déclarés qui ne sont plus dans les sources. `sources` : `[chemin depuis src/, texte]` ;
+ * `chargeAffaireEnvoie` : `chargeUtileAffaire` écrit-il `envoyer_auteur` ? PURE — l'épreuve
+ * la rejoue (#3452).
+ */
+function relever(sources, relais, chargeAffaireEnvoie) {
+	const lient = [];
+	const fautifs = [];
+	const orphelins = [];
+	//  🔴 LE TROU QUE CE CONTRÔLE N'A PAS VU (31/08/2026).
 	//
-	//  🔴 Sans cette nuance le contrôle criait sur du légitime — et un contrôle
-	//  qui crie sur du légitime finit désarmé (leçon de C16).
-	const montreLesCanaux =
-		/\bavecDiffusion\b|<SectionDiffusion|<CanauxNotification/.test(source) &&
-		!/avecCanaux={false}/.test(source);
-	if (montreLesCanaux && !/bind:auteur\b/.test(source)) {
-		orphelins.push(rel);
+	//  Il ne regardait QUE les écrans qui lient `bind:auteur`, et il écartait les
+	//  relais. Or c'est le relais qui AFFICHE la case : un écran pouvait employer
+	//  `ChampsCommuns avecDiffusion` sans jamais lier `auteur`, et la case
+	//  s'affichait alors, se cochait, et n'allait nulle part — ni dans la charge
+	//  utile, ni dans un champ du serveur.
+	//
+	//  C'était vrai de CINQ écrans — actualité, sondage, événement… — pendant que ce
+	//  contrôle annonçait « 6 écrans lient la case, et tous l'envoient ». Il disait
+	//  vrai, et il mesurait la mauvaise chose : *un contrôle qui ne regarde que ce
+	//  qui est branché ne voit jamais ce qui ne l'est pas.*
+	//
+	//  Deux vérifications désormais : qui LIE la case l'envoie, et qui l'AFFICHE la lie.
+	for (const [rel, texte] of sources) {
+		const source = sansCommentaires(texte);
+		if (relais.includes(rel)) continue;
+		//  ⚠️ La case n'apparaît QUE si les canaux sont rendus. `ChampsCommuns` les
+		//  rend par défaut (`avecCanaux = true`), et un écran peut les couper
+		//  explicitement — c'est le cas de l'annonce, dont la Diffusion ne porte
+		//  que l'affiche de hall. La couper est une décision légitime ; ne pas lier
+		//  la case tout en la montrant ne l'est pas.
+		//
+		//  🔴 Sans cette nuance le contrôle criait sur du légitime — et un contrôle
+		//  qui crie sur du légitime finit désarmé (leçon de C16).
+		const montreLesCanaux =
+			/\bavecDiffusion\b|<SectionDiffusion|<CanauxNotification/.test(source) &&
+			!/avecCanaux={false}/.test(source);
+		if (montreLesCanaux && !/bind:auteur\b/.test(source)) {
+			orphelins.push(rel);
+		}
+		//  🔴 LE SECOND SAUT. Un écran ne lie pas toujours `auteur` directement : il
+		//  peut lier la prop d'un relais (`bind:envoyerAuteur={…}`), et c'est LUI qui
+		//  compose la charge utile. Sans cette ligne, le relais serait exempté et son
+		//  hôte invisible — la case reviendrait à ne rien faire, par un chemin de plus.
+		if (!/bind:auteur\b|bind:envoyerAuteur\b/.test(source)) continue;
+		lient.push(rel);
+		//  Citer `envoyer_auteur` dans sa charge utile, OU composer celle-ci par
+		//  `chargeUtileAffaire` — qui l'écrit (#2595 : le formulaire d'affaire ne la compose plus).
+		if (!/envoyer_auteur/.test(source) && !(DELEGUE.test(source) && chargeAffaireEnvoie)) {
+			fautifs.push(rel);
+		}
 	}
-	//  🔴 LE SECOND SAUT. Un écran ne lie pas toujours `auteur` directement : il
-	//  peut lier la prop d'un relais (`bind:envoyerAuteur={…}`), et c'est LUI qui
-	//  compose la charge utile. Sans cette ligne, le relais serait exempté et son
-	//  hôte invisible — la case reviendrait à ne rien faire, par un chemin de plus.
-	if (!/bind:auteur\b|bind:envoyerAuteur\b/.test(source)) continue;
-	lient.push(rel);
-	//  Citer `envoyer_auteur` dans sa charge utile, OU composer celle-ci par
-	//  `chargeUtileAffaire` — qui l'écrit (#2595 : le formulaire d'affaire ne la compose plus).
-	if (!/envoyer_auteur/.test(source) && !(DELEGUE.test(source) && chargeAffaireEnvoie)) {
-		fautifs.push(rel);
-	}
+	const lus = new Set(sources.map(([rel]) => rel));
+	const relaisAbsents = relais.filter((r) => !lus.has(r));
+	return { lient, fautifs, orphelins, relaisAbsents };
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestDiffusionAuteur } = await import('./check-diffusion-auteur.selftest.mjs');
+	autotestDiffusionAuteur(relever);
+}
+
+const { lient, fautifs, orphelins, relaisAbsents } = relever(
+	tous.map((chemin) => [
+		relative(SOURCE, chemin).split(sep).join('/'),
+		readFileSync(chemin, 'utf8'),
+	]),
+	RELAIS,
+	chargeAffaireEnvoie,
+);
+
+//  Un relais déclaré qui a disparu ne dispense plus personne : il se retire de `RELAIS`.
+if (relaisAbsents.length) {
+	console.error('\n✗ Relais déclaré(s) qui n’existe(nt) plus — les retirer de RELAIS :\n');
+	for (const f of relaisAbsents) console.error(`   ${f}`);
+	process.exit(1);
 }
 
 //  🔴 Le relevé légitime est VIDE : il ne peut pas distinguer « rien trouvé » de
