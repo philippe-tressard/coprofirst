@@ -44,9 +44,10 @@
  *
  *  Lancer : node scripts/check-chargement.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { sep } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = 'src';
 const SOURCE = 'lib/components/EtatListe.svelte';
@@ -102,19 +103,10 @@ if (process.argv.includes('--selftest')) {
 	process.exit(ko);
 }
 
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (e.endsWith('.svelte')) acc.push(p);
-	}
-	return acc;
-}
-
 const fautifs = [];
 let emplois = 0;
 let ancre = false;
-for (const f of fichiers(RACINE)) {
+for (const f of fichiersSources(RACINE, ['.svelte'])) {
 	const rel = f
 		.split(sep)
 		.join('/')

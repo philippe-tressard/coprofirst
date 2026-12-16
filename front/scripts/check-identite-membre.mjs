@@ -29,9 +29,10 @@
  *
  *  Lancer : node scripts/check-identite-membre.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { sep } from 'node:path';
 import { autotest } from './lib-autotest.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = 'src';
 /** Le composant qui a le droit — et le devoir — de saisir une identité. */
@@ -52,15 +53,6 @@ const EMPLOI = /import\s+CarteMembre(\s*,\s*\{[^}]*\})?\s+from/;
  *  reconduite « au cas où » masquerait la suivante.
  */
 const EXCEPTIONS = {};
-
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (e.endsWith('.svelte')) acc.push(p);
-	}
-	return acc;
-}
 
 /**  La décision, PURE — testable sans toucher au disque.
  *   @returns {'ok'|'sans-composant'|'hors-sujet'} */
@@ -97,7 +89,7 @@ if (process.argv.includes('--selftest')) {
 	fin();
 }
 
-const tous = fichiers(RACINE);
+const tous = fichiersSources(RACINE, ['.svelte']);
 const fautifs = [];
 const exceptionsVues = new Set();
 let fiches = 0;

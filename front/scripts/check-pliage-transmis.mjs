@@ -47,22 +47,13 @@
  * section du cadre) doit donc passer `pliable={…}` — une valeur LUE, jamais
  * absente, jamais `pliable` nu ni `{true}`/`{false}`.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative, sep } from 'node:path';
 
 import { balisesOuvrantes, ligneDe } from './lib-balises.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
-
-function svelte(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...svelte(chemin));
-		else if (nom.endsWith('.svelte')) sortie.push(chemin);
-	}
-	return sortie;
-}
 
 /** Les manquements d'une source. PURE : éprouvable sans arborescence. */
 export function pliageManquant(source) {
@@ -246,7 +237,7 @@ const fautifs = [];
 let porteurs = 0;
 //  Les PORTEURS : ils acceptent `pliable` et rendent une section du cadre.
 const nomsPorteurs = [];
-for (const chemin of svelte(RACINE)) {
+for (const chemin of fichiersSources(RACINE, ['.svelte'])) {
 	const source = readFileSync(chemin, 'utf8');
 	if (/export\s+let\s+pliable\b/.test(source) && source.includes('<SectionFormulaire'))
 		nomsPorteurs.push(
@@ -258,7 +249,7 @@ for (const chemin of svelte(RACINE)) {
 }
 const horsCadreServis = new Set();
 let appels = 0;
-for (const chemin of svelte(RACINE)) {
+for (const chemin of fichiersSources(RACINE, ['.svelte'])) {
 	const source = readFileSync(chemin, 'utf8');
 	const relatif = relative(RACINE, chemin).split(sep).join('/');
 	const fautes = appelantsSansPliage(source, nomsPorteurs);
@@ -284,7 +275,7 @@ if (nomsPorteurs.length === 0 || appels === 0) {
 	);
 	process.exit(1);
 }
-for (const chemin of svelte(RACINE)) {
+for (const chemin of fichiersSources(RACINE, ['.svelte'])) {
 	const source = readFileSync(chemin, 'utf8');
 	if (!source.includes('SECTIONS_LIBELLE.')) continue;
 	if (!source.includes('<SectionFormulaire')) continue;

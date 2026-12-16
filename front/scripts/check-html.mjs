@@ -39,10 +39,11 @@
  * plus fait échouer le contrôle** : une dérogation oubliée est une porte qu'on croit
  * fermée (`standards/04-fiabilite-des-controles.md`).
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { autotest } from './lib-autotest.mjs';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
@@ -62,16 +63,6 @@ const EXCEPTIONS = {
 
 /** Nombre minimal d'occurrences attendues — voir « cas zéro » plus bas. */
 const PRISES_MINIMALES = 20;
-
-function fichiersSvelte(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...fichiersSvelte(chemin));
-		else if (nom.endsWith('.svelte')) sortie.push(chemin);
-	}
-	return sortie;
-}
 
 // ── 1. La liste des fonctions d'assainissement, lue à la source ──────────────
 const SOURCE_SANITIZE = join(RACINE, 'lib', 'sanitize.ts');
@@ -93,7 +84,7 @@ if (assainisseurs.size === 0) {
 }
 
 // ── 2. Le relevé ─────────────────────────────────────────────────────────────
-const fichiers = fichiersSvelte(RACINE);
+const fichiers = fichiersSources(RACINE, ['.svelte']);
 if (fichiers.length === 0) {
 	console.error("✗ Cas zéro : aucun composant analysé — l'arborescence a changé.");
 	console.error('Ne pas lire ceci comme un succès.');

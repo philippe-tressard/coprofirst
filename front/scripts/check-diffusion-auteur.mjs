@@ -27,11 +27,12 @@
  *
  * Usage : npm run lint:diffusion-auteur
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = join(RACINE, 'src');
@@ -53,17 +54,7 @@ const RELAIS = [
 	'lib/components/FormulaireAnnonceHall.svelte',
 ];
 
-function fichiers(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...fichiers(chemin));
-		else if (nom.endsWith('.svelte')) sortie.push(chemin);
-	}
-	return sortie;
-}
-
-const tous = fichiers(SOURCE);
+const tous = fichiersSources(SOURCE, ['.svelte']);
 //  Cas zéro : sans fichiers lus, « aucun écart » ne veut rien dire.
 if (tous.length < 50) {
 	console.error(

@@ -35,7 +35,7 @@
  *
  *  Lancer : node scripts/check-charte-valeurs.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -56,6 +56,7 @@ import {
 	interditsDe,
 	TAILLES_HORS_ECHELLE,
 } from './lib-charte-interdits.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 export { contraste, contrastesBadges, egalesAUnJeton, jetonsDe, repliMortsDe, resoudre };
 export { stylesDe, stylesDeFeuille };
@@ -256,15 +257,6 @@ if (process.argv.includes('--selftest')) {
 	process.exit(ko);
 }
 
-function fichiers(dir, acc = []) {
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) fichiers(chemin, acc);
-		else if (nom.endsWith('.svelte')) acc.push(chemin);
-	}
-	return acc;
-}
-
 const total = { couleurs: 0, tailles: 0 };
 const voilesServis = new Set();
 const parFichier = [];
@@ -275,7 +267,10 @@ const feuilles = readdirSync(STYLES)
 	.filter((n) => n.endsWith('.css'))
 	.map((n) => join(STYLES, n));
 const releves = [
-	...fichiers(RACINE).map((chemin) => [chemin, stylesDe(readFileSync(chemin, 'utf8'))]),
+	...fichiersSources(RACINE, ['.svelte']).map((chemin) => [
+		chemin,
+		stylesDe(readFileSync(chemin, 'utf8')),
+	]),
 	...feuilles
 		.filter((chemin) => !FEUILLES_DES_JETONS.some((f) => chemin.endsWith(sep + f)))
 		.map((chemin) => [chemin, stylesDeFeuille(readFileSync(chemin, 'utf8'))]),
@@ -306,7 +301,7 @@ let echec = 0;
 
 //  Les interdits se cherchent aussi dans `src/styles/`, `socle.css` compris : la
 //  charte elle-même ne doit pas les porter.
-const sources = [...fichiers(RACINE), ...feuilles];
+const sources = [...fichiersSources(RACINE, ['.svelte']), ...feuilles];
 const exceptionsServies = new Set();
 const interdits = [];
 for (const chemin of sources) {

@@ -84,10 +84,11 @@
  * `rejouer-ci.sh` — alors qu'il porte les fonctions pures de deux contrôles.
  * Ajouté au job « Auto-tests des garde-fous du front » le 28/08/2026.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative } from 'node:path';
 import { cssGlobal, fichiersCssGlobal } from './lib-css-global.mjs';
 import { balisageSeul, blocsStyle, globalesDeFeuille } from './lib-analyse-styles.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
@@ -150,17 +151,7 @@ const TOLEREES = {
 /** Un composant sans aucune classe reconnue signalerait une analyse cassée. */
 const CLASSES_MINIMALES = 400;
 
-function composants(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...composants(chemin));
-		else if (nom.endsWith('.svelte')) sortie.push(chemin);
-	}
-	return sortie;
-}
-
-const fichiers = composants(RACINE);
+const fichiers = fichiersSources(RACINE, ['.svelte']);
 if (fichiers.length === 0) {
 	console.error("✗ Cas zéro : aucun composant analysé — l'arborescence a changé.");
 	process.exit(1);
