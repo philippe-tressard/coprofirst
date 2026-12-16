@@ -140,8 +140,11 @@ deconnecter_docker_hub() {
 
 #  Tire l'image du premier candidat qui répond (deux tours), vérifie que son empreinte
 #  est celle que Docker Hub annonce, la pose sous son nom d'origine et écrit la
-#  référence tirée. Empreinte différente : échec. Docker Hub muet : avertissement,
-#  « non recoupée » — INCONNU, jamais un vert silencieux.
+#  référence tirée. Une empreinte différente (un miroir en retard sur une étiquette
+#  mobile) écarte CE candidat, et le suivant est essayé ; Docker Hub muet :
+#  avertissement « non recoupée » — INCONNU, jamais un vert silencieux. Éprouvée par
+#  `--selftest`, `docker` et Docker Hub simulés.
+PAUSE_ENTRE_TOURS=${PAUSE_ENTRE_TOURS:-15}
 tirer() {
     local image=$1 hub ref tour attendue presentes
     hub=$(candidats "$image" | tail -1)
@@ -150,25 +153,57 @@ tirer() {
             docker pull --quiet "$ref" >/dev/null 2>&1 || { echo "· $ref : pas de réponse" >&2; continue; }
             if [[ "$hub" == docker.io/* ]]; then
                 attendue=$(empreinte_docker_hub "${hub#docker.io/}")
-                presentes=$(docker image inspect --format '{{range .RepoDigests}}{{.}} {{end}}' "$ref")
+                presentes=$(docker image inspect --format '{{range .RepoDigests}}{{.}} {{end}}' "$ref") || presentes=""
                 case "$(verdict_empreinte "$attendue" "$presentes")" in
                     ok) ;;
                     inconnu) echo "::warning::$ref : Docker Hub muet, empreinte non recoupée (INCONNU)" >&2 ;;
                     *)
-                        echo "::error::$ref : empreinte ${presentes:-absente} ≠ celle de Docker Hub, $attendue" >&2
-                        return 1
+                        echo "::warning::$ref : empreinte ${presentes:-absente} ≠ celle de Docker Hub, $attendue — registre suivant" >&2
+                        continue
                         ;;
                 esac
             fi
-            [[ "$ref" == "$image" ]] || docker tag "$ref" "$image"
+            if [[ "$ref" != "$image" ]]; then
+                docker tag "$ref" "$image" || { echo "::error::$image : étiquette non posée sur $ref" >&2; return 1; }
+            fi
             printf '%s\n' "$ref"
             return 0
         done < <(candidats "$image")
-        [[ $tour == 2 ]] || sleep 15
+        [[ $tour == 2 ]] || sleep "$PAUSE_ENTRE_TOURS"
     done
-    echo "::error::$image : aucun registre n'a répondu — $(candidats "$image" | tr '\n' ' ')" >&2
+    echo "::error::$image : aucun registre n'a servi l'empreinte de Docker Hub — $(candidats "$image" | tr '\n' ' ')" >&2
     return 1
 }
+
+#  `tirer`, éprouvée sans réseau : `docker` et Docker Hub simulés. REPOND : les
+#  références qui répondent ; SERVIE : « référence=empreinte … », ce qu'elles servent
+#  (sha256:hub par défaut) ; HUB : l'empreinte annoncée ; TARDIF_APRES : tout répond
+#  passé ce nombre de tirages. Rend « <référence tirée>|
+#  <étiquettes posées>|<code> ».
+essai_tirer() (
+    PAUSE_ENTRE_TOURS=0
+    etiquettes="" tirages=0
+    docker() {
+        local e
+        case "$1" in
+            pull)
+                tirages=$((tirages + 1))
+                [[ " $REPOND " == *" $3 "* ]] || [[ $tirages -gt ${TARDIF_APRES:-999} ]]
+                ;;
+            image)
+                for e in $SERVIE; do [[ "${e%%=*}" == "$5" ]] && { echo "x@${e#*=} "; return 0; }; done
+                echo "x@sha256:hub "
+                ;;
+            tag) etiquettes+="$2>$3 " ;;
+        esac
+    }
+    empreinte_docker_hub() { echo "$HUB"; }
+    local sortie code=0
+    sortie=$(mktemp)
+    tirer "$1" >"$sortie" 2>/dev/null || code=$?
+    echo "$(cat "$sortie")|${etiquettes% }|$code"
+    rm -f "$sortie"
+)
 
 selftest() {
     local echecs=0 d
@@ -208,6 +243,23 @@ selftest() {
     verifier "empreinte : préfixe seulement → écart" ecart "$(verdict_empreinte "$h" "x@${h}f ")"
     verifier "empreinte : rien de tiré → écart" ecart "$(verdict_empreinte "$h" "")"
     verifier "empreinte : Docker Hub muet → inconnu" inconnu "$(verdict_empreinte "" "x@$h ")"
+    local m="$MIROIR/library/caddy:2.11" a="$MIROIR_AWS/caddy:2.11" h="docker.io/library/caddy:2.11"
+    HUB=sha256:hub SERVIE="" REPOND="$m $a $h"
+    verifier "tirer : le miroir répond, l'image posée sous son nom" "$m|$m>caddy:2.11|0" "$(essai_tirer caddy:2.11)"
+    REPOND="$a $h"
+    verifier "tirer : miroir muet → AWS" "$a|$a>caddy:2.11|0" "$(essai_tirer caddy:2.11)"
+    SERVIE="$m=sha256:vieille" REPOND="$m $a $h"
+    verifier "tirer : miroir en retard → AWS" "$a|$a>caddy:2.11|0" "$(essai_tirer caddy:2.11)"
+    SERVIE="$m=sha256:vieille $a=sha256:vieille $h=sha256:autre"
+    verifier "tirer : aucune empreinte juste → échec" "||1" "$(essai_tirer caddy:2.11)"
+    SERVIE="" REPOND=""
+    verifier "tirer : aucun registre → échec" "||1" "$(essai_tirer caddy:2.11)"
+    REPOND="" TARDIF_APRES=3
+    verifier "tirer : rien au premier tour, le second tour tire" "$m|$m>caddy:2.11|0" "$(essai_tirer caddy:2.11)"
+    TARDIF_APRES=999 HUB="" REPOND="$m"
+    verifier "tirer : Docker Hub muet → tiré, non recoupé" "$m|$m>caddy:2.11|0" "$(essai_tirer caddy:2.11)"
+    HUB=sha256:hub REPOND="ghcr.io/x/y:1"
+    verifier "tirer : autre registre, sans étiquette" "ghcr.io/x/y:1||0" "$(essai_tirer ghcr.io/x/y:1)"
     verifier "un autre registre : lui seul" "ghcr.io/x/y:1" "$(candidats ghcr.io/x/y:1)"
     verifier "un registre à port : lui seul" "localhost:5000/x:1" "$(candidats localhost:5000/x:1)"
     d=$(mktemp -d)
@@ -229,7 +281,8 @@ if [[ "${1:-}" == "--buildkit" ]]; then   # l'image de buildkit, pour `buildx-mi
     deconnecter_docker_hub
     ref=$(tirer "$2") || exit 1
     echo "✓ buildkit tiré de $ref"
-    [[ -z "${GITHUB_OUTPUT:-}" ]] || echo "ref=$ref" >>"$GITHUB_OUTPUT"
+    sortie=${GITHUB_OUTPUT:-}
+    [[ -z "$sortie" ]] || echo "ref=$ref" >>"$sortie"
     exit 0
 fi
 [[ $# -gt 0 ]] || { echo "usage : $0 <Dockerfile|compose.yml>… | --buildkit <image>" >&2; exit 2; }

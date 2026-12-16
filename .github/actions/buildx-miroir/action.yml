@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Buildx, sans tirer Docker Hub de front (#3649, #3652). buildkit vient du premier
 # registre qui répond — `mirror.gcr.io`, puis Docker Hub, identifiants du runner
-# retirés —, à l'empreinte que Docker Hub annonce (`miroir-docker-hub.sh --buildkit`) ;
+# retirés —, à l'empreinte que Docker Hub annonce (`miroir-docker-hub.sh --buildkit`),
+# et buildx se refait sur Docker Hub si son propre tirage échoue ;
 # les `FROM` des Dockerfile passent par le miroir, buildkit retombant sur Docker Hub
 # s'il ne répond pas (essayé, miroir coupé). Sans secret, sans `docker login`.
 #
@@ -20,9 +21,21 @@ runs:
     - id: buildkit
       shell: bash
       run: bash "$GITHUB_WORKSPACE/scripts/ci/miroir-docker-hub.sh" --buildkit moby/buildkit:buildx-stable-1
-    - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+    #  buildx retire l'image qu'on lui nomme, et échoue si ce tirage échoue (essayé) :
+    #  un registre qui vient de répondre peut refuser le second tirage (quota). Alors
+    #  buildx se refait sur Docker Hub, le dernier recours de la chaîne.
+    - id: buildx
+      continue-on-error: true
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       with:
         driver-opts: image=${{ steps.buildkit.outputs.ref }}
+        buildkitd-config-inline: |
+          [registry."docker.io"]
+            mirrors = ["mirror.gcr.io"]
+    - if: steps.buildx.outcome == 'failure'
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      with:
+        driver-opts: image=docker.io/moby/buildkit:buildx-stable-1
         buildkitd-config-inline: |
           [registry."docker.io"]
             mirrors = ["mirror.gcr.io"]
