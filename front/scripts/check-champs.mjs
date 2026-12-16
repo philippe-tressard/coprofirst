@@ -40,11 +40,12 @@
  * en ligne. Ce n'est pas un champ de formulaire, et l'y forcer donnerait des
  * dérogations à la pelle — donc un contrôle qu'on désarme (`standards/04`).
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative, sep } from 'node:path';
 import { balisageSeul } from './lib-analyse-styles.mjs';
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
 import { etoiles, CAS_ETOILES } from './lib-etoiles.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
@@ -146,16 +147,6 @@ const BALISES_VIDES = new Set([
 
 /** Nombre minimal de champs libellés attendus — cas zéro. */
 const PRISES_MINIMALES = 120;
-
-function composants(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...composants(chemin));
-		else if (nom.endsWith('.svelte')) sortie.push(chemin);
-	}
-	return sortie;
-}
 
 const CLASSE = /class\s*=\s*"([^"]*)"|class\s*=\s*'([^']*)'/;
 const porteField = (classes) => classes.split(/\s+/).includes('field');
@@ -330,7 +321,7 @@ if (process.argv.includes('--selftest')) {
 }
 
 // ── Le relevé ────────────────────────────────────────────────────────────────
-const fichiers = composants(RACINE);
+const fichiers = fichiersSources(RACINE, ['.svelte']);
 if (fichiers.length === 0) {
 	console.error("✗ Cas zéro : aucun composant analysé — l'arborescence a changé.");
 	console.error('Ne pas lire ceci comme un succès.');
@@ -435,7 +426,7 @@ if (optMortes.length) {
 
 //  L'astérisque tapée : trois formes, dans `lib-etoiles.mjs` (#1121, #1186, #1254).
 const ETOILES = [];
-for (const chemin of composants(RACINE)) {
+for (const chemin of fichiersSources(RACINE, ['.svelte'])) {
 	const relatif = relative(RACINE, chemin).split(sep).join('/');
 	if (relatif.endsWith('EtoileRequis.svelte')) continue;
 	for (const f of etoiles(readFileSync(chemin, 'utf8')))

@@ -1420,12 +1420,12 @@ jobs:
         working-directory: front
         run: npm run lint:ci
 
-      # Un contrôle qui ne lit plus rien ne dit pas ✓ : chaque `check-*.mjs` qui
-      # lit `src` est rejoué sur une copie du dépôt dont `src/` est vide, et doit
-      # refuser de conclure. Sept restaient verts le 13/12/2026 (#3449).
-      - name: Aucun contrôle ne conclut sur un src vide
+      # Un contrôle qui ne lit plus rien ne dit pas ✓ : rejoué sur un `src/` vide, il
+      # doit refuser de conclure (#3449) ; il lit ses fichiers par `fichiersSources`,
+      # jamais par un parcours recopié, et les parcours restants sont nommés (#3450).
+      - name: Aucun contrôle ne conclut sur un src vide, ni ne parcourt ses dossiers
         working-directory: front
-        run: npm run lint:sources-vides
+        run: npm run lint:sources-vides && npm run lint:parcours-maison
 
       - name: Aucun avertissement d'accessibilité non déclaré
         working-directory: front
@@ -1443,12 +1443,12 @@ jobs:
         working-directory: front
         run: npm run lint:charte
 
-      #  L'angle mort du précédent : il compare aux classes de la CHARTE, donc il
-      #  ne voit pas une règle dupliquée sous un nom qui n'y est pas. C'est ce
-      #  qu'était `.auth-wrapper`, resté deux consolidations durant.
-      - name: Aucune règle CSS écrite deux fois
+      #  L'angle mort du précédent : une règle dupliquée sous un nom hors de la CHARTE
+      #  (`.auth-wrapper`, deux consolidations durant) ; et une fonction courte au corps
+      #  identique, que jscpd ne voit pas sous 50 jetons (#3588).
+      - name: Aucune règle CSS ni fonction courte écrite deux fois
         working-directory: front
-        run: npm run lint:css-duplique
+        run: npm run lint:css-duplique && npm run lint:fonctions-jumelles
 
       - name: Aucune classe employée sans définition
         working-directory: front

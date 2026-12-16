@@ -81,7 +81,7 @@
  *
  * Usage : npm run lint:soumission   (exit 1 si violation)
  */
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 
 import { baliseFermante } from './lib-lecture-source.mjs';
 import { dirname, join, relative, sep } from 'node:path';
@@ -124,6 +124,7 @@ const LF = String.fromCharCode(10);
 //  Les exceptions vivent à côté : elles bougent à chaque écran repris, la
 //  détection presque jamais. Deux rythmes, deux fichiers (07/09/2026).
 import { EXCEPTIONS } from './check-libelles-soumission.regles.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 function abandonner(message) {
 	//  Un contrôle qui ne peut pas s'exécuter renvoie INCONNU, jamais OK.
@@ -286,16 +287,6 @@ function libellesDuBouton(contenu) {
 	return libelles;
 }
 
-function fichiersSvelte(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...fichiersSvelte(chemin));
-		else if (nom.endsWith('.svelte')) sortie.push(chemin);
-	}
-	return sortie;
-}
-
 // ── Cas zéro ─────────────────────────────────────────────────────────────────
 for (const [chemin, quoi] of [
 	[SOURCE, 'src'],
@@ -309,7 +300,7 @@ for (const [chemin, quoi] of [
 	}
 }
 
-const tous = fichiersSvelte(SOURCE);
+const tous = fichiersSources(SOURCE, ['.svelte']);
 if (tous.length === 0) abandonner("aucun fichier .svelte analysé — l'arborescence a changé.");
 
 // ── Relevé ───────────────────────────────────────────────────────────────────
