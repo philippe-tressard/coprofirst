@@ -21,7 +21,7 @@
  * Une « Réponse » de FAQ ou des « Notes » de bail ne sont pas des Descriptions
  * du cadre, et ne sont pas visées.
  *
- * Usage : npm run lint:description-unique
+ * Usage : npm run lint:description-unique   (`--selftest` : son épreuve, #3452)
  */
 import { readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -48,24 +48,57 @@ const NOMME_UNE_DESCRIPTION =
 
 const rel = (f) => relative(RACINE, f).split(sep).join('/');
 
+/**
+ * Les éditeurs riches lus, et les fichiers dont un éditeur suit de près un intitulé
+ * Description (600 caractères en amont). `sources` : `[chemin, texte]`, le composant
+ * exclu. PURE — l'épreuve la rejoue (#3452).
+ */
+function relever(sources) {
+	const fautifs = new Set();
+	let editeurs = 0;
+	for (const [chemin, src] of sources) {
+		for (const m of src.matchAll(/<RichEditor\b/g)) {
+			editeurs++;
+			if (NOMME_UNE_DESCRIPTION.test(src.slice(Math.max(0, m.index - 600), m.index))) {
+				fautifs.add(chemin);
+			}
+		}
+	}
+	return { editeurs, fautifs };
+}
+
+/** Les écarts : un fautif non déclaré, une exception qui ne sert plus. PURE (#3452). */
+function ecartsDe(fautifs, exceptions) {
+	const erreurs = [];
+	for (const f of fautifs) {
+		if (!exceptions[f]) {
+			erreurs.push(`${f} : une Description montée à la main — passer par <SectionDescription>`);
+		}
+	}
+	for (const f of Object.keys(exceptions)) {
+		if (!fautifs.has(f)) {
+			erreurs.push(`${f} : exception déclarée qui ne sert plus (${exceptions[f]}) — la retirer`);
+		}
+	}
+	return erreurs;
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestDescriptionUnique } = await import('./check-description-unique.selftest.mjs');
+	autotestDescriptionUnique({ relever, ecartsDe });
+}
+
 //  Cas zéro : sans le composant, interdire les copies n'offrirait aucun remplaçant.
 if (!/export let assistant\b/.test(readFileSync(COMPOSANT, 'utf8'))) {
 	console.error("✗ Cas zéro : SectionDescription n'expose plus `assistant` — le contrat a changé.");
 	process.exit(1);
 }
 
-const fautifs = new Set();
-let editeurs = 0;
-for (const f of fichiersSources(RACINE, ['.svelte'])) {
-	if (f === COMPOSANT) continue;
-	const src = readFileSync(f, 'utf8');
-	for (const m of src.matchAll(/<RichEditor\b/g)) {
-		editeurs++;
-		if (NOMME_UNE_DESCRIPTION.test(src.slice(Math.max(0, m.index - 600), m.index))) {
-			fautifs.add(rel(f));
-		}
-	}
-}
+const { editeurs, fautifs } = relever(
+	fichiersSources(RACINE, ['.svelte'])
+		.filter((f) => f !== COMPOSANT)
+		.map((f) => [rel(f), readFileSync(f, 'utf8')]),
+);
 if (editeurs === 0) {
 	console.error(
 		'✗ Cas zéro : aucun RichEditor trouvé hors du composant — la lecture ne mesure rien.',
@@ -73,17 +106,7 @@ if (editeurs === 0) {
 	process.exit(1);
 }
 
-const erreurs = [];
-for (const f of fautifs) {
-	if (!EXCEPTIONS[f]) {
-		erreurs.push(`${f} : une Description montée à la main — passer par <SectionDescription>`);
-	}
-}
-for (const f of Object.keys(EXCEPTIONS)) {
-	if (!fautifs.has(f)) {
-		erreurs.push(`${f} : exception déclarée qui ne sert plus (${EXCEPTIONS[f]}) — la retirer`);
-	}
-}
+const erreurs = ecartsDe(fautifs, EXCEPTIONS);
 if (erreurs.length) {
 	console.error(`✗ ${erreurs.length} écart(s) :\n`);
 	for (const e of erreurs) console.error(`  ${e}`);
