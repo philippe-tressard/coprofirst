@@ -2,9 +2,9 @@
 # =============================================================================
 #  lib-porteurs.sh — QUI porte la production, d'après le compte des conteneurs
 #
-#  Module SOURCÉ (`check-reliability.sh`, C2 et C4), et exécutable pour son
-#  autotest : bash scripts/lib/lib-porteurs.sh --selftest, que joue celui de
-#  `check-reliability.sh` (job test-scripts).
+#  Module SOURCÉ, jamais exécuté (`check-reliability.sh`, C2 et C4) : son
+#  autotest, `porteurs_selftest`, est joué par `check-reliability.sh --selftest`
+#  (job test-scripts), comme `points_entree_selftest`.
 #
 #  POURQUOI (#3479). Depuis #3463, `COMPTER_APPLICATIFS` (lib-applicatifs.sh) ne
 #  rend RIEN quand `docker ps` échoue, au lieu de `0`. `check-reliability` lisait
@@ -29,8 +29,8 @@ porteurs_prod() {
   if [ -n "$non_comptes" ]; then echo "NON_COMPTES$non_comptes"; else echo "COMPTES$porteurs"; fi
 }
 
-if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
-  echecs=0
+porteurs_selftest() {
+  local echecs=0
   t() { local libelle="$1" att="$2" obtenu; shift 2; obtenu=$("$@" 2>/dev/null)
         if [ "$obtenu" = "$att" ]; then echo "PASS  $libelle → $obtenu"
         else echo "FAIL  $libelle — attendu « $att », obtenu « $obtenu »"; echecs=$((echecs + 1)); fi; }
@@ -41,6 +41,6 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
   t "🔴 compte vide du nœud : non compté"     "NON_COMPTES rpi1"  porteurs_prod rpi1 "" rpi2 5
   t "compte non numérique : non compté"      "NON_COMPTES rpi2"  porteurs_prod rpi1 0 rpi2 erreur
   t "les deux non comptés"                   "NON_COMPTES rpi1 rpi2" porteurs_prod rpi1 "" rpi2 ""
-  if [ "$echecs" -eq 0 ]; then echo "✓ porteurs de la production : un compte non lu n'est jamais zéro."; exit 0; fi
-  echo "✗ $echecs décision(s) des porteurs en défaut."; exit 1
-fi
+  if [ "$echecs" -eq 0 ]; then echo "✓ porteurs de la production : un compte non lu n'est jamais zéro."; return 0; fi
+  echo "✗ $echecs décision(s) des porteurs en défaut."; return 1
+}
