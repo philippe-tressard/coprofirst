@@ -17,8 +17,8 @@ CE QUE CE TEST TIENT, sur chaque workflow :
   miroir ET y redirige les `FROM` des Dockerfile ;
 - ce qui fait tirer le DÉMON — un `docker build` classique, `docker compose`, et les
   scripts déclarés dans `TIRENT_PAR_LE_DEMON` — vient, dans son job, après
-  l'action locale `miroir-demon`, qui donne le miroir au démon ; elle le redémarre,
-  et n'est donc jamais appelée dans un job qui a des `services:` ;
+  l'action locale `miroir-demon`, qui pose depuis le miroir, sous leur nom d'origine,
+  les images de base des fichiers qu'elle nomme (`with: fichiers`) ;
 - un `docker pull` écrit en clair ne vise pas Docker Hub.
 
 La décision est une fonction pure (`ecarts`), éprouvée sur un workflow fautif avant
@@ -79,7 +79,6 @@ def ecarts(nom: str, flux: dict) -> list[str]:
             if "${{" not in image and registre(image) is None:
                 trouves.append(f"{lieu} — image `{image}` tirée de Docker Hub")
         tirage_pose = False
-        avec_services = bool(job.get("services"))
         for pas in job.get("steps") or []:
             uses = pas.get("uses", "")
             if uses.startswith("docker/setup-buildx-action@"):
@@ -87,8 +86,8 @@ def ecarts(nom: str, flux: dict) -> list[str]:
             run = pas.get("run", "")
             if uses == APPEL_DEMON:
                 tirage_pose = True
-                if avec_services:
-                    trouves.append(f"{lieu} — `{APPEL_DEMON}` redémarre le démon de ses services")
+                if not (pas.get("with") or {}).get("fichiers"):
+                    trouves.append(f"{lieu} — `{APPEL_DEMON}` sans `fichiers` : rien n'est posé")
             tire = _TIRE_PAR_LE_DEMON.search(run)
             if tire and not tirage_pose:
                 trouves.append(f"{lieu} — `{tire[0]}` sans `{APPEL_DEMON}` avant lui")
@@ -114,10 +113,7 @@ def test_la_decision_refuse_chaque_tirage_anonyme():
                 ],
             },
             "outil": {"container": {"image": "alpine:3.24"}},
-            "base": {
-                "services": {"postgres": {"image": f"{MIROIR_DOCKER_HUB}/library/postgres:17.12"}},
-                "steps": [{"uses": APPEL_DEMON}],
-            },
+            "base": {"steps": [{"uses": APPEL_DEMON}]},
         }
     }
     assert ecarts("a.yml", fautif) == [
@@ -130,7 +126,7 @@ def test_la_decision_refuse_chaque_tirage_anonyme():
         f"a.yml:pytest — `docker compose` sans `{APPEL_DEMON}` avant lui",
         "a.yml:pytest — `docker pull caddy:2.11` vise Docker Hub",
         "a.yml:outil — image `alpine:3.24` tirée de Docker Hub",
-        f"a.yml:base — `{APPEL_DEMON}` redémarre le démon de ses services",
+        f"a.yml:base — `{APPEL_DEMON}` sans `fichiers` : rien n'est posé",
     ]
 
 
@@ -152,7 +148,7 @@ def test_la_decision_permet_le_miroir_et_les_autres_registres():
             },
             "contexte": {
                 "steps": [
-                    {"uses": APPEL_DEMON},
+                    {"uses": APPEL_DEMON, "with": {"fichiers": "front/Dockerfile"}},
                     {"run": "docker build -f front/Dockerfile front"},
                     {"run": "python3 scripts/ci/caddy_variantes.py"},
                     {"run": 'bash scripts/ci/essai-mise-a-jour.sh "$DE" "$VERS"'},

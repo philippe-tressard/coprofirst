@@ -44,8 +44,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Docker Hub par son miroir, pour le démon (#3649)
+      - name: Images de base par le miroir de Docker Hub (#3649)
         uses: ./.github/actions/miroir-demon
+        with:
+          fichiers: Dockerfile.caddy
 
       - name: Les deux variantes chargées, et jugées à leurs réponses
         run: python3 scripts/ci/caddy_variantes.py
