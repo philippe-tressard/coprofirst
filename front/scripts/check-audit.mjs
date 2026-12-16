@@ -52,9 +52,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 
-//  Le dossier audité : le front par défaut, ou `--dossier <chemin>` — le bridge
-//  WhatsApp n'avait que Trivy, la nuit, aux seuils CRITICAL et HIGH (#2962). Même
-//  seuil, même mécanique d'exceptions nominatives, un fichier par dossier.
 // ── La confrontation : pure, l’épreuve la rejoue ───────────────────────────────
 const CHAMPS_REQUIS = ['motif', 'leveeSi', 'revoirLe'];
 
@@ -139,6 +136,9 @@ if (process.argv.includes('--selftest')) {
 	autotestAudit({ validerRapport, confronter });
 }
 
+//  Le dossier audité : le front par défaut, ou `--dossier <chemin>` — le bridge
+//  WhatsApp n'avait que Trivy, la nuit, aux seuils CRITICAL et HIGH (#2962). Même
+//  seuil, même mécanique d'exceptions nominatives, un fichier par dossier.
 const iDossier = process.argv.indexOf('--dossier');
 const RACINE =
 	iDossier > 0
