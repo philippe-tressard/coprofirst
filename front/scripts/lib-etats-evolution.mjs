@@ -33,6 +33,7 @@
  *
  * Self-test : node scripts/lib-etats-evolution.mjs --selftest
  */
+import { lanceDirectement } from './lib-autotest.mjs';
 
 /**
  * Les props d'`EvolForm` qui OUVRENT une section du cadre, et laquelle.
@@ -138,9 +139,7 @@ export function tolerancesMortes(servies) {
 // 🔴 `${BASH_SOURCE}` de bash n'a pas d'équivalent ici : on compare l'URL du
 // module au chemin lancé. Sans ce garde, un contrôle qui importe ce module en
 // ayant reçu `--selftest` verrait ces tests s'exécuter à sa place.
-const lanceDirectement =
-	process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop());
-if (lanceDirectement && process.argv.includes('--selftest')) {
+if (lanceDirectement(import.meta.url) && process.argv.includes('--selftest')) {
 	let fail = 0;
 	const verifier = (nom, obtenu, attendu) => {
 		const a = JSON.stringify(attendu);

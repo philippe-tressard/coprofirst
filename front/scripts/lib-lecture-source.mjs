@@ -30,6 +30,7 @@
  * défaut réel, et le protège toujours : on cesse d'exiger une disposition, pas
  * de vérifier une règle.
  */
+import { lanceDirectement } from './lib-autotest.mjs';
 
 /**
  * Les valeurs des déclarations `champ: 'valeur'`, quelle que soit la mise en page.
@@ -126,7 +127,7 @@ export function baliseFermante(source, nom, depuis = 0) {
 //  ⚠️ `.then(…)` et NON `await` : le module de test importe celui-ci en retour,
 //  et un `await` au niveau supérieur suspendrait l'évaluation d'ici pendant que
 //  l'autre l'attend — motif déjà éprouvé sur `lib-analyse-styles`.
-if (process.argv.includes('--selftest')) {
+if (lanceDirectement(import.meta.url) && process.argv.includes('--selftest')) {
 	import('./lib-lecture-source.selftest.mjs').then((m) => m.selftest());
 }
 

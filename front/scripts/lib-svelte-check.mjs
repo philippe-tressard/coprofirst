@@ -51,6 +51,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { lanceDirectement } from './lib-autotest.mjs';
 
 /** Ce qui décide du rapport : `include` de `tsconfig.json`, la configuration, les versions,
  *  et `package.json` (importé par `src`, il déclare `#lib`). */
@@ -289,10 +290,7 @@ export function avertissements(lignes, marqueur) {
 	return trouves;
 }
 
-if (
-	process.argv[1] &&
-	import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop())
-) {
+if (lanceDirectement(import.meta.url)) {
 	if (process.argv.includes('--types')) {
 		//  L'étape « Vérification des types » : les ERREURS du rapport partagé (#3453),
 		//  là où `npm run check` relançait une quatrième exécution.
