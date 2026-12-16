@@ -349,7 +349,7 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: postgres:17.12 # celle de la production (test_images_compose_suivies.py)
+        image: mirror.gcr.io/library/postgres:17.12 # la production, par le miroir (#3649)
         env:
           POSTGRES_USER: essai
           POSTGRES_PASSWORD: essai
@@ -671,10 +671,10 @@ jobs:
           python scripts/ci/sauts_arbre.py --selftest
           bash scripts/ci/tranche-e2e.sh --selftest
           bash scripts/ci/apt-ci.sh --selftest
+          bash scripts/ci/miroir-docker-hub.sh --selftest
           # L'alerte d'échec (#2988) : décision et envoi, gh simulé.
           python scripts/ci/signaler_echec_ci.py --selftest
-          # La lecture des routes de `caddy adapt` (claude-config#604) ; le binaire lui-même
-          # est joué par le workflow « Caddyfile », docker n'étant pas au poste.
+          # Les routes de `caddy adapt` (claude-config#604) ; le binaire : workflow « Caddyfile ».
           python scripts/ci/caddy_variantes.py --selftest
           python scripts/poste/verifier_migrations_texte.py --selftest
           bash scripts/lib/lib-role.sh              --selftest

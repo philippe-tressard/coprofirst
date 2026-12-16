@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 Philippe Tressard
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Les images de base d'un job, tirées du miroir public de Docker Hub et posées sous
+# leur nom d'origine (#3649) : le démon les trouve chez lui pour un `docker run`, un
+# `docker compose up` ou un `docker build` classique. Buildx a son action
+# (`buildx-miroir`), un service de job nomme le miroir dans son `image:`.
+#
+#   - uses: ./.github/actions/miroir-demon
+#     with:
+#       fichiers: Dockerfile.caddy
+#
+# Le script se lit dans le dépôt extrait : l'action vient après `actions/checkout`.
+# Le geste et son autotest : `scripts/ci/miroir-docker-hub.sh`.
+# 🔒 `api/tests/test_ci_sans_docker_hub.py`.
+name: Images de base par le miroir
+description: Pose depuis mirror.gcr.io les images de base des Dockerfile ou compose nommés.
+inputs:
+  fichiers:
+    description: Dockerfile ou compose dont les images de base se posent, séparés par une espace.
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        FICHIERS: ${{ inputs.fichiers }}
+      # shellcheck disable=SC2086 — une liste de chemins, découpée exprès
+      run: bash "$GITHUB_WORKSPACE/scripts/ci/miroir-docker-hub.sh" $FICHIERS
