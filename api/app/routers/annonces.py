@@ -120,11 +120,9 @@ def _enrich(
     """Une annonce telle que `user` la lit. Une LISTE passe ses réponses et son seuil
     d'archivage, lus une fois pour toutes (#3431) ; une annonce seule les lit."""
     auteur = session.get(Utilisateur, annonce.auteur_id)
-    if reponses is None:
-        reponses = _reponses_for(annonce.id, session, user, langue)
-    if seuil_jours is None:
-        seuil_jours = seuil_archivage_jours(session)
-    return {
+    reponses = _reponses_for(annonce.id, session, user, langue) if reponses is None else reponses
+    seuil_jours = seuil_archivage_jours(session) if seuil_jours is None else seuil_jours
+    donnees = {
         **annonce.model_dump(),
         #  Le prix en euros se calcule depuis les centimes : l'app iOS 1.0 le lit (#3011).
         "prix": prix_euros(annonce),
@@ -172,6 +170,8 @@ def _enrich(
         #  La corbeille : la règle même de la route qui supprime.
         "peut_supprimer": _can_manage(annonce, user),
     }
+    #  Remise en dictionnaire, le lieu dans la langue du lecteur (`AvecPerimetreLibelle`, #3534).
+    return AnnonceRead.model_validate(donnees).dans_la_langue(langue).model_dump()
 
 
 def est_gratuite(annonce: PetiteAnnonce) -> bool:
