@@ -57,6 +57,8 @@
  *  raison.
  *
  *  Test : node front/scripts/check-etat-liste.mjs --selftest
+ *
+ *  Usage : npm run lint:etat-liste   (`--selftest` : son épreuve, #3452)
  */
 import { readFileSync } from 'node:fs';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
@@ -135,67 +137,39 @@ export function fautes(source) {
 	return trouves;
 }
 
-//  ── Cas zéro ────────────────────────────────────────────────────────────────
-function selftest() {
-	const cas = [
-		//  🔴 Le motif à deux branches : chargement, puis vide. C'est #519.
-		[
-			'{#if loading}\n<p>…</p>\n{:else if items.length === 0}\n<div class="empty-state">a</div>\n{/if}',
-			1,
-		],
-		//  Trois branches : l'échec est distingué, et il passe AVANT le vide.
-		[
-			'{#if loading}\n<p>…</p>\n{:else if erreur}\n<p>{erreur}</p>\n{:else if items.length === 0}\n<div class="empty-state">a</div>\n{/if}',
-			0,
-		],
-		//  Une valeur DÉRIVÉE de données déjà chargées : aucun chargement à échouer.
-		['{#if col.items.length === 0}\n<div class="empty-state">a</div>\n{/if}', 0],
-		//  Une consigne, pas l'état d'une liste.
-		['{:else}\n<div class="empty-state">Cliquez sur Aperçu</div>\n{/if}', 0],
-		//  🔴 Le contrôle ne doit pas se déclencher sur sa PROPRE prose.
-		['<!-- {#if loading} puis <div class="empty-state"> : le motif refusé -->', 0],
-		//  🔴 Les deux moitiés du défaut de motif, une fois chacune (08/09/2026).
-		//  Sans ces deux cas, la correction du 07/09 se déferait en silence :
-		//  l'indicateur porte le nom de CE QU'IL charge, pas seulement sa nature.
-		[
-			'{#if lotsLoading}\n<p>…</p>\n{:else if items.length === 0}\n<div class="empty-state">a</div>\n{/if}',
-			1,
-		],
-		[
-			'{#if loading}\n<p>…</p>\n{:else if erreurLots}\n<p>{erreurLots}</p>\n{:else if items.length === 0}\n<div class="empty-state">a</div>\n{/if}',
-			0,
-		],
-	];
-	let ko = 0;
-	for (const [src, attendu] of cas) {
-		const n = fautes(src).length;
-		if (n !== attendu) {
-			console.error(`  ✗ ${n} faute(s) au lieu de ${attendu} : ${src.slice(0, 60)}…`);
-			ko++;
-		}
+/**
+ *  Le relevé : les écrans fautifs non déclarés, et les dettes déclarées qui ne
+ *  servent plus. `sources` : `[chemin relatif à src, texte]`. PURE (#3452).
+ */
+export function relever(sources, dettes) {
+	const nouveaux = [];
+	const dettesVues = new Set();
+	for (const [chemin, texte] of sources) {
+		const lignes = fautes(texte);
+		if (lignes.length === 0) continue;
+		if (chemin in dettes) dettesVues.add(chemin);
+		else nouveaux.push(`${chemin}:${lignes.join(',')}`);
 	}
-	if (ko) {
-		console.error(`\n✗ Auto-test : ${ko} cas en échec.`);
-		process.exit(1);
-	}
-	console.log('✓ Auto-test : le motif est reconnu, et lui seul.');
+	const perimees = Object.keys(dettes).filter((c) => !dettesVues.has(c));
+	return { nouveaux, dettesVues, perimees };
 }
 
-selftest();
-
-const nouveaux = [];
-const dettesVues = new Set();
-
-for (const p of fichiersSources(RACINE, ['.svelte'])) {
-	const chemin = p
-		.split('\\')
-		.join('/')
-		.replace(/^src\//, '');
-	const lignes = fautes(readFileSync(p, 'utf8'));
-	if (lignes.length === 0) continue;
-	if (chemin in DETTES) dettesVues.add(chemin);
-	else nouveaux.push(`${chemin}:${lignes.join(',')}`);
+//  L'épreuve (#3452) : le motif, ses deux moitiés, la prose, et les dettes.
+if (process.argv.includes('--selftest')) {
+	const { autotestEtatListe } = await import('./check-etat-liste.selftest.mjs');
+	autotestEtatListe({ fautes, relever });
 }
+
+const { nouveaux, dettesVues, perimees } = relever(
+	fichiersSources(RACINE, ['.svelte']).map((p) => [
+		p
+			.split('\\')
+			.join('/')
+			.replace(/^src\//, ''),
+		readFileSync(p, 'utf8'),
+	]),
+	DETTES,
+);
 
 let echec = false;
 
@@ -213,7 +187,6 @@ if (nouveaux.length) {
 	);
 }
 
-const perimees = Object.keys(DETTES).filter((c) => !dettesVues.has(c));
 if (perimees.length) {
 	echec = true;
 	console.error(`\n✗ ${perimees.length} dette(s) déclarée(s) qui ne servent plus :\n`);
