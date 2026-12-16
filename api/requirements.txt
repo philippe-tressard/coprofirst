@@ -1,5 +1,5 @@
-fastapi==0.165.1
-uvicorn[standard]==0.55.0
+fastapi==0.168.0
+uvicorn[standard]==0.56.0
 slowapi==0.1.10
 #  `limits` : le moteur de slowapi, importé directement par `utils/limiter`
 #  (`compter_tentative_secret`, 23/11/2026). Épinglé à la version que slowapi
@@ -18,12 +18,12 @@ pydantic-settings==2.16.4
 #  `fastapi-mail`. Épinglé à la version que l'image installait déjà (2.3.0,
 #  dernière publiée) : aucun changement (#1570, même cas que #1048).
 email-validator==2.4.0
-sqlalchemy==2.0.58
+sqlalchemy==2.0.59
 #  Le pilote PostgreSQL (#1759, DI-7) : l'image sait se brancher sur PostgreSQL
 #  dès que `DATABASE_URL` le désigne. Roues binaires (libpq embarquée, aarch64
 #  compris) ; LGPL-3.0. Celui des tests depuis P2-5 — pg8000 rendait une clé
 #  violée en `ProgrammingError`, et non en `IntegrityError`.
-psycopg[binary]==3.3.9
+psycopg[binary]==3.3.10
 alembic==1.20.1
 PyJWT==2.15.1
 passlib[bcrypt]==1.9.6
@@ -37,7 +37,7 @@ httpx[http2]==0.29.0
 #  Lecture du texte d'un PDF — la synthèse assistée d'un contrat (#899). Pur
 #  Python, aucune bibliothèque système : rien à ajouter au Dockerfile, à la
 #  différence de WeasyPrint qui, lui, ÉCRIT des PDF et réclame GTK.
-pypdf==7.2.0
+pypdf==7.3.1
 #  Jamais importé, et pourtant nécessaire : c'est lui qui lit `env_file = ".env"`
 #  pour pydantic-settings (`app/config.py`). Sans lui, le `.env` serait ignoré.
 #  `aiofiles`, qui le suivait ici, n'était ni importé ni requis par rien : retiré.
