@@ -82,11 +82,12 @@ PLAFOND_CLONES = 4
 #: Le plafond de chaque dossier, mesuré séparément, chemin depuis la racine du dépôt.
 #: `api/tests` : 37, `front/scripts` : 150, `front/e2e` : 62, le 13/12/2026 ; `front/scripts` : 149
 #: le 14/12/2026, l'échappement des motifs passé par `echapperMotif` (#3516) ; `front/src` :
-#: 63 le 15/12/2026 (#3462).
+#: 63 le 15/12/2026 (#3462) ; `front/scripts` : 148 le 16/12/2026, la confrontation de
+#: `check-audit` et le relevé de `check-perimetres` sortis en fonctions éprouvées (#3452).
 PLAFONDS = {
     "api/app": PLAFOND_CLONES,
     "api/tests": 37,
-    "front/scripts": 149,
+    "front/scripts": 148,
     "front/e2e": 62,
     "front/src": 63,
 }

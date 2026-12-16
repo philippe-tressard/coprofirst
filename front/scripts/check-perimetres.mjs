@@ -107,6 +107,42 @@ const EXCEPTIONS = {
  * l'analyse passe par l'AST pour la même raison.
  */
 
+/** Les codes écrits en dur dans une source, commentaires blanchis d'abord. PURE. */
+function codesEnDur(source) {
+	const contenu = sansCommentaires(source);
+	const trouves = [];
+	for (const motif of MOTIFS) {
+		const m = contenu.match(motif.regex);
+		if (m) trouves.push({ ...motif, exemples: [...new Set(m)].slice(0, 3) });
+	}
+	return trouves;
+}
+
+/**
+ * Le relevé sur des sources `[chemin, texte]` : les fichiers fautifs, et les
+ * exceptions qui ne servent plus. PURE — l'épreuve le rejoue (#3452).
+ */
+function relever(sources, exceptions) {
+	const fautifs = [];
+	const exceptionsUtiles = new Set();
+	for (const [rel, texte] of sources) {
+		const trouves = codesEnDur(texte);
+		if (trouves.length === 0) continue;
+		if (rel in exceptions) {
+			exceptionsUtiles.add(rel);
+			continue;
+		}
+		fautifs.push({ fichier: rel, trouves });
+	}
+	const inutiles = Object.keys(exceptions).filter((f) => !exceptionsUtiles.has(f));
+	return { fautifs, inutiles };
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestPerimetres } = await import('./check-perimetres.selftest.mjs');
+	autotestPerimetres({ relever });
+}
+
 function fichiers(dir) {
 	const sortie = [];
 	for (const nom of readdirSync(dir)) {
@@ -164,24 +200,10 @@ if (tous.length === 0) {
 }
 
 //  ── Recherche ───────────────────────────────────────────────────────────────
-const fautifs = [];
-const exceptionsUtiles = new Set();
-
-for (const f of tous) {
-	const rel = relative(RACINE, f).split(sep).join('/');
-	const contenu = sansCommentaires(readFileSync(f, 'utf8'));
-	const trouves = [];
-	for (const motif of MOTIFS) {
-		const m = contenu.match(motif.regex);
-		if (m) trouves.push({ ...motif, exemples: [...new Set(m)].slice(0, 3) });
-	}
-	if (trouves.length === 0) continue;
-	if (rel in EXCEPTIONS) {
-		exceptionsUtiles.add(rel);
-		continue;
-	}
-	fautifs.push({ fichier: rel, trouves });
-}
+const { fautifs, inutiles } = relever(
+	tous.map((f) => [relative(RACINE, f).split(sep).join('/'), readFileSync(f, 'utf8')]),
+	EXCEPTIONS,
+);
 
 if (fautifs.length > 0) {
 	console.error('✗ Code(s) de périmètre écrit(s) en dur dans le front :');
@@ -202,7 +224,6 @@ if (fautifs.length > 0) {
 
 //  Une tolérance qui n'a plus lieu d'être fait échouer, comme pour les routes
 //  admin : sinon la liste se remplit et ne protège plus rien.
-const inutiles = Object.keys(EXCEPTIONS).filter((f) => !exceptionsUtiles.has(f));
 if (inutiles.length > 0) {
 	console.error('✗ Exception(s) devenue(s) inutile(s) — plus aucun code en dur dedans :');
 	for (const f of inutiles) console.error(`    ${f} — retirer l'entrée de EXCEPTIONS`);

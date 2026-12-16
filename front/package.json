@@ -32,7 +32,7 @@
 		"lint:notifications": "node scripts/check-notifications.mjs",
 		"lint:taches": "node scripts/check-libelles-taches.mjs",
 		"lint:routes": "node scripts/check-routes-atteignables.mjs",
-		"lint:perimetres": "node scripts/check-perimetres.mjs",
+		"lint:perimetres": "node scripts/check-perimetres.mjs --selftest && node scripts/check-perimetres.mjs",
 		"lint:statuts": "node scripts/check-statuts.mjs --selftest && node scripts/check-statuts.mjs",
 		"lint:libelle-perimetre": "node scripts/check-libelle-perimetre.mjs",
 		"lint:entetes": "node scripts/check-entete-page.mjs --selftest && node scripts/check-entete-page.mjs",

@@ -65,7 +65,6 @@ export const SANS_EPREUVE = [
 	'check-notifications.mjs',
 	'check-options-publication.mjs',
 	'check-pages-surcharge.mjs',
-	'check-perimetres.mjs',
 	'check-pied-formulaire.mjs',
 	'check-plafond-liste.mjs',
 	'check-routes-atteignables.mjs',
