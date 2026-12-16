@@ -22,13 +22,16 @@
 import { readFileSync } from 'node:fs';
 import { sep } from 'node:path';
 import { fichiersSources } from './lib-source-unique.mjs';
+import { neutraliserCommentairesCss } from './lib-commentaires.mjs';
+import { blocsStyle } from './lib-analyse-styles.mjs';
+import { autotest } from './lib-autotest.mjs';
 
 //  Ce qui reste, et ne doit que baisser.
 const PLAFOND = 0;
 
 /** Les sélecteurs `:hover` hors d'un `@media (hover: hover)`. PURE. */
 export function survolsNus(css) {
-	const s = css.replace(/\/\*[\s\S]*?\*\//g, '');
+	const s = neutraliserCommentairesCss(css);
 	let n = 0;
 	const pile = []; // pour chaque `{` ouvert : est-ce un média de survol ?
 	let tampon = '';
@@ -54,24 +57,20 @@ export function survolsNus(css) {
 
 function styles(source, fichier) {
 	if (fichier.endsWith('.css')) return source;
-	return [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+	return blocsStyle(source)
+		.map((b) => b.contenu)
+		.join('\n');
 }
 
 if (process.argv.includes('--selftest')) {
-	let ko = 0;
-	const t = (libelle, attendu, css) => {
-		const r = survolsNus(css);
-		console.log(`${r === attendu ? 'PASS' : 'FAIL'}  ${libelle} → ${r}`);
-		if (r !== attendu) ko = 1;
-	};
+	const { cas: t, fin } = autotest('lint:survol', (css) => survolsNus(css));
 	t('survol nu', 1, '.btn:hover { background: red; }');
 	t('deux sélecteurs', 2, '.a:hover,\n.b:hover { color: red; }');
 	t('sous le média', 0, '@media (hover: hover) and (pointer: fine) { .a:hover { color: red; } }');
 	t('autre média', 1, '@media (max-width: 600px) { .a:hover { color: red; } }');
 	t('commentaire ignoré', 0, '/* .a:hover { } */');
 	t('après le média', 1, '@media (hover: hover) { .a:hover { x: 1; } } .b:hover { y: 2; }');
-	console.log(ko ? '== ÉCHECS ==' : '== TOUS OK ==');
-	process.exit(ko);
+	fin();
 }
 
 const parFichier = [];

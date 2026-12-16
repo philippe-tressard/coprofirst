@@ -24,12 +24,7 @@
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
-
-/** La section Destinataires du formulaire. */
-const section = (page: Page) =>
-	page.locator('section.section-formulaire', {
-		has: page.locator('.section-titre-texte', { hasText: 'Destinataires' }),
-	});
+import { sectionFormulaire } from './sections';
 
 async function nouvelleAffaire(page: Page, description: RegExp) {
 	await simulerApi(page);
@@ -49,7 +44,7 @@ test('Nouvelle affaire, Panne : copropriétaires et locataires cochés, la vigne
 	await nouvelleAffaire(page, /Ascenseur, chauffage, éclairage/);
 	await expect(page.getByRole('radio', { name: /Panne/ })).toBeChecked();
 
-	const s = section(page);
+	const s = sectionFormulaire(page, 'Destinataires');
 	await expect(s.locator('button.active', { hasText: /Copropriétaires occupants/ })).toHaveCount(1);
 	await expect(s.locator('button.active', { hasText: /Copropriétaires bailleurs/ })).toHaveCount(1);
 	await expect(s.locator('button.active', { hasText: /^\s*Locataires\s*$/ })).toHaveCount(1);
@@ -63,7 +58,7 @@ test('Nouvelle affaire, Étude & travaux : « Conseil syndical » est cochée (2
 	page,
 }) => {
 	await nouvelleAffaire(page, /Diagnostic, sondage, devis/);
-	const s = section(page);
+	const s = sectionFormulaire(page, 'Destinataires');
 	await expect(s.locator('button.active', { hasText: /Conseil syndical/ })).toHaveCount(1);
 	await expect(s.locator('button.active')).toHaveCount(1);
 	await expect(s.locator('.section-badge, .section-resume').first()).toHaveText(
@@ -81,7 +76,7 @@ test('Nouvelle affaire, Étude & travaux mise « À l’AG » : les copropriéta
 		.getByRole('button', { name: /À l’AG/ })
 		.first()
 		.click();
-	const s = section(page);
+	const s = sectionFormulaire(page, 'Destinataires');
 	await expect(s.locator('button.active', { hasText: /Copropriétaires occupants/ })).toHaveCount(1);
 	await expect(s.locator('button.active', { hasText: /Copropriétaires bailleurs/ })).toHaveCount(1);
 	await expect(s.locator('button.active')).toHaveCount(2);
@@ -94,7 +89,7 @@ test('Nouvelle affaire, Nuisance : « Résident concerné » est cochée, et la 
 	page,
 }) => {
 	await nouvelleAffaire(page, /Bruit, odeurs, stationnement/);
-	const s = section(page);
+	const s = sectionFormulaire(page, 'Destinataires');
 	const concerne = s.locator('button', { hasText: /Résident concerné/ });
 	await expect(concerne).toHaveClass(/active/);
 	await expect(s.locator('button.active')).toHaveCount(1);
@@ -115,7 +110,7 @@ test('Nouvelle affaire, Nuisance : « Résident concerné » est cochée, et la 
 //  copropriétaires — occupants et bailleurs — le lisent (conseil seul avant).
 test('Nouvelle affaire, Entretien : les copropriétaires sont cochés', async ({ page }) => {
 	await nouvelleAffaire(page, /Visite ou maintenance d’un prestataire/);
-	const s = section(page);
+	const s = sectionFormulaire(page, 'Destinataires');
 	await expect(s.locator('button.active', { hasText: /Copropriétaires occupants/ })).toHaveCount(1);
 	await expect(s.locator('button.active', { hasText: /Copropriétaires bailleurs/ })).toHaveCount(1);
 	await expect(s.locator('button.active')).toHaveCount(2);

@@ -15,6 +15,7 @@
  */
 import { Refus } from './tables-clients.lecture.mjs';
 import { echapperMotif } from './lib-balises.mjs';
+import { blocsStyle } from './lib-analyse-styles.mjs';
 
 /** `src/styles/x.css@sel` ou `src/lib/…/X.svelte@sel` : la forme d'une source CSS. */
 export const SOURCE_CSS = /^src\/(?:styles\/[\w-]+\.css|lib\/[\w/-]+\.svelte)@\S.*$/;
@@ -124,9 +125,9 @@ export function reglesCss(texte) {
 /** Le texte CSS d'un fichier : la feuille, ou le `<style>` d'un composant. PURE. */
 export function feuille(texte, chemin) {
 	if (!chemin.endsWith('.svelte')) return texte;
-	const m = /<style[^>]*>([\s\S]*?)<\/style>/.exec(texte);
-	if (!m) throw new Refus(`${chemin} : aucun <style>`);
-	return m[1];
+	const [bloc] = blocsStyle(texte);
+	if (!bloc) throw new Refus(`${chemin} : aucun <style>`);
+	return bloc.contenu;
 }
 
 /** La valeur publiée d'une source CSS `chemin@sélecteur`, lue dans `texte`. PURE. */

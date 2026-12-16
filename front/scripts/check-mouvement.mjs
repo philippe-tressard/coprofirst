@@ -29,6 +29,7 @@ import { readFileSync } from 'node:fs';
 import { sep } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
+import { autotest } from './lib-autotest.mjs';
 
 /** Fichier → [animation, raison] : une durée écrite, et pourquoi. */
 const EXCEPTIONS = {
@@ -95,13 +96,9 @@ export function ecarts(source) {
 }
 
 if (process.argv.includes('--selftest')) {
-	let ko = 0;
-	const t = (libelle, attendu, src) => {
-		const r = JSON.stringify(ecarts(src).map((e) => `${e.genre}:${e.detail}`));
-		const ok = r === JSON.stringify(attendu);
-		console.log(`${ok ? 'PASS' : 'FAIL'}  ${libelle} → ${r}`);
-		if (!ok) ko = 1;
-	};
+	const { cas: t, fin } = autotest('lint:mouvement', (src) =>
+		ecarts(src).map((e) => `${e.genre}:${e.detail}`),
+	);
 	//  🔴 La forme du 27/09/2026 : l'accueil en 350 ms, courbe molle.
 	t(
 		'durée écrite',
@@ -125,8 +122,7 @@ if (process.argv.includes('--selftest')) {
 	t('tout animé', ['mise-en-page:all'], '.x { transition: all var(--duree-geste); }');
 	t('commentaire ignoré', [], '/* transition: color 0.2s; */');
 	t('none', [], '.x { transition: none; }');
-	console.log(ko ? '== ÉCHECS ==' : '== TOUS OK ==');
-	process.exit(ko);
+	fin();
 }
 
 const fautifs = [];

@@ -14,7 +14,7 @@
  * tables, il rend des fautes. `check-catalogue.mjs` lit, et porte l'autotest.
  */
 import { MOTIF_CLE_PLURIEL, MOTIF_CLE_TRADUCTION, texteVisible } from './lib-vocabulaire.mjs';
-import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { neutraliserCommentaires, neutraliserCommentairesHtml } from './lib-commentaires.mjs';
 import { sansContexte } from '../src/lib/i18n/contexte.ts';
 import { echapperMotif } from './lib-balises.mjs';
 
@@ -352,11 +352,12 @@ export function texteEnDur(brut) {
 			const texte = ligne.trim();
 			if (/\p{L}/u.test(texte)) fautes.push({ ligne: i + 1, texte: texte.slice(0, 80) });
 		});
-	const balisage = source
-		//  La fin de balise admet des espaces et des attributs (`</script >`) : même motif que
-		//  `check-imports-rattrapes` et `check-vocabulaire-recopie` (CodeQL js/bad-tag-filter).
-		.replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, (m) => m.replace(/[^\n]/g, ' '))
-		.replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ' '));
+	const balisage = neutraliserCommentairesHtml(
+		source
+			//  La fin de balise admet des espaces et des attributs (`</script >`) : même motif que
+			//  `check-imports-rattrapes` et `check-vocabulaire-recopie` (CodeQL js/bad-tag-filter).
+			.replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, (m) => m.replace(/[^\n]/g, ' ')),
+	);
 	for (const m of balisage.matchAll(ATTRIBUTS_LUS))
 		fautes.push({ ligne: ligneDe(balisage, m.index), texte: `${m[1]}="${m[2]}"` });
 	return fautes.sort((a, b) => a.ligne - b.ligne);

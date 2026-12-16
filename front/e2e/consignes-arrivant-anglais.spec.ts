@@ -15,6 +15,7 @@
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { sectionAnnuaire } from './sections';
 import { attendreSansDefilementHorizontal } from './defilement';
 
 const FRANCAIS = {
@@ -56,14 +57,6 @@ async function ouvrir(page: Page, anglais: object): Promise<Envoi[]> {
 	return envois;
 }
 
-const section = (page: Page) =>
-	page.locator('section.annuaire-section', {
-		has: page.getByRole('heading', {
-			name: 'Consignes de la fiche arrivant, en anglais',
-			exact: true,
-		}),
-	});
-
 test.beforeEach(async ({ page }, info) => {
 	if (info.project.use.isMobile) await page.setViewportSize({ width: 375, height: 812 });
 });
@@ -72,7 +65,7 @@ test('une proposition se dit à relire, et se valide telle quelle @mise-en-page'
 	page,
 }) => {
 	const envois = await ouvrir(page, PROPOSEE);
-	const bloc = section(page);
+	const bloc = sectionAnnuaire(page, 'Consignes de la fiche arrivant, en anglais');
 	await expect(bloc).toContainText('À relire');
 	await expect(bloc).toContainText('pas encore servie');
 	//  Le gras servi, sans astérisques (#3357).
@@ -97,7 +90,7 @@ test('sans version, la saisie montre le français et ne part pas incomplète', a
 		consignes: [{ titre: '', contenu: '' }],
 		rendu: { accueil: '', consignes: [''] },
 	});
-	const bloc = section(page);
+	const bloc = sectionAnnuaire(page, 'Consignes de la fiche arrivant, en anglais');
 	await expect(bloc).toContainText('Aucune version anglaise');
 	await expect(bloc.getByRole('button', { name: 'Valider et servir' })).toHaveCount(0);
 	await bloc.getByRole('button', { name: 'Relire la version anglaise' }).click();
@@ -121,7 +114,7 @@ test('sans version, la saisie montre le français et ne part pas incomplète', a
 
 test('une version périmée le dit, et sa relecture reste validée', async ({ page }) => {
 	const envois = await ouvrir(page, { ...PROPOSEE, etat: 'validee', perimee: true, servie: true });
-	const bloc = section(page);
+	const bloc = sectionAnnuaire(page, 'Consignes de la fiche arrivant, en anglais');
 	await expect(bloc).toContainText('Périmée');
 	await expect(bloc).toContainText('Elle reste servie jusque-là.');
 	await bloc.getByRole('button', { name: 'Relire la version anglaise' }).click();

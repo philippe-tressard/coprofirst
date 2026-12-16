@@ -53,6 +53,7 @@
 import { readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { balisesOuvrantes } from './lib-balises.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = 'src';
@@ -216,7 +217,9 @@ for (const chemin of fichiersSources(RACINE, ['.svelte'])) {
 	const rel = chemin.split('\\').join('/');
 	if (rel === SOURCE || rel.replace(/^src\//, '') in EXCEPTIONS) continue;
 	const src = readFileSync(chemin, 'utf-8');
-	for (const m of src.matchAll(/<PiedFormulaire\b[^>]*?(libelle(?:Annuler)?)=/g)) {
+	for (const m of balisesOuvrantes(src, 'PiedFormulaire')
+		.map(({ balise }) => balise.match(/\b(libelle(?:Annuler)?)=/))
+		.filter(Boolean)) {
 		erreurs.push(
 			rel +
 				' — passe ' +

@@ -21,6 +21,7 @@
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { sectionAnnuaire } from './sections';
 import { nomServi } from './noms-servis';
 
 const CS = {
@@ -102,14 +103,9 @@ async function ouvrir(page: Page, syndic: typeof SYNDIC = SYNDIC): Promise<Envoi
 	return envois;
 }
 
-const section = (page: Page, titre: string) =>
-	page.locator('section.annuaire-section', {
-		has: page.getByRole('heading', { name: titre, exact: true }),
-	});
-
 test('les deux sections rendent leurs membres, pastilles de rôle habillées', async ({ page }) => {
 	await ouvrir(page);
-	const conseil = section(page, 'Conseil Syndical');
+	const conseil = sectionAnnuaire(page, 'Conseil Syndical');
 	await expect(conseil).toContainText('AG 2025');
 	await expect(conseil).toContainText('DURAND');
 	const president = conseil.locator('.summary-role-badge-president');
@@ -117,7 +113,7 @@ test('les deux sections rendent leurs membres, pastilles de rôle habillées', a
 	//  Habillée : fond de la teinte d'avertissement, pas le transparent d'une classe nue.
 	await expect(president).toHaveCSS('background-color', 'rgb(253, 243, 224)');
 
-	const syndic = section(page, 'Syndic');
+	const syndic = sectionAnnuaire(page, 'Syndic');
 	await expect(syndic).toContainText('MARTIN');
 	await expect(syndic.locator('.summary-role-badge-principal')).toHaveText(
 		/Interlocuteur principal/,
@@ -127,7 +123,7 @@ test('les deux sections rendent leurs membres, pastilles de rôle habillées', a
 
 test('un nom saisi lie l’inscrit, localise le membre, et c’est ce qui part', async ({ page }) => {
 	const envois = await ouvrir(page);
-	const conseil = section(page, 'Conseil Syndical');
+	const conseil = sectionAnnuaire(page, 'Conseil Syndical');
 	await conseil.getByRole('button', { name: /Nouveau membre CS/ }).click();
 	const nom = conseil.getByPlaceholder('NOM', { exact: true });
 	await nom.fill('Bernard');
@@ -144,7 +140,7 @@ test('un nom saisi lie l’inscrit, localise le membre, et c’est ce qui part',
 
 test('le syndic refuse un membre sans téléphone, et n’envoie rien', async ({ page }) => {
 	const envois = await ouvrir(page);
-	const syndic = section(page, 'Syndic');
+	const syndic = sectionAnnuaire(page, 'Syndic');
 	await syndic.getByRole('button', { name: /Nouveau membre Syndic/ }).click();
 	await syndic.getByPlaceholder('NOM', { exact: true }).fill('Petit');
 	await syndic.getByRole('button', { name: 'Enregistrer', exact: true }).click();
@@ -158,7 +154,7 @@ test('les téléphones du syndic s’éditent sans perdre le focus, et le retrai
 	//  La boucle est clée par l'INDEX (`svelte/require-each-key`, #1571) : une clé tirée de la
 	//  valeur recréerait le champ à chaque caractère, et le focus partirait.
 	await ouvrir(page);
-	const syndic = section(page, 'Syndic');
+	const syndic = sectionAnnuaire(page, 'Syndic');
 	await syndic.getByRole('button', { name: /Nouveau membre Syndic/ }).click();
 	const champs = syndic.getByPlaceholder('ex. 01 23 45 67 89');
 	await champs.first().click();
@@ -176,12 +172,12 @@ test('les téléphones du syndic s’éditent sans perdre le focus, et le retrai
 
 test('déplié, le conseil montre son détail et le syndic son résumé', async ({ page }) => {
 	await ouvrir(page);
-	const conseil = section(page, 'Conseil Syndical');
+	const conseil = sectionAnnuaire(page, 'Conseil Syndical');
 	await conseil.getByRole('button', { name: /DURAND/ }).click();
 	await expect(conseil.locator('.localisation-info')).toHaveCount(1);
 	await expect(conseil.locator('.membre-summary')).toHaveCount(0);
 
-	const syndic = section(page, 'Syndic');
+	const syndic = sectionAnnuaire(page, 'Syndic');
 	await syndic.getByRole('button', { name: /MARTIN/ }).click();
 	await expect(syndic.locator('.membre-summary .summary-fonction')).toHaveText('Gestionnaire');
 });
@@ -195,7 +191,7 @@ test('le syndic se réordonne, l’ordre part au serveur, un seul principal', as
 		est_principal: false,
 	};
 	const envois = await ouvrir(page, { ...SYNDIC, membres: [...SYNDIC.membres, morel] });
-	const syndic = section(page, 'Syndic');
+	const syndic = sectionAnnuaire(page, 'Syndic');
 	await syndic.getByRole('button', { name: 'Descendre' }).first().click();
 	await expect.poll(() => envois.length).toBe(1);
 	expect(envois[0].corps.membres.map((m) => m.nom)).toEqual(['Morel', 'Martin']);
@@ -208,7 +204,7 @@ test('le syndic se réordonne, l’ordre part au serveur, un seul principal', as
 
 test('l’en-tête du conseil s’enregistre avec la liste entière', async ({ page }) => {
 	const envois = await ouvrir(page);
-	const conseil = section(page, 'Conseil Syndical');
+	const conseil = sectionAnnuaire(page, 'Conseil Syndical');
 	await conseil.locator('.header-summary').getByRole('button', { name: 'Modifier' }).click();
 	await conseil.getByLabel('Voté en AG').fill('2026');
 	await conseil.getByRole('button', { name: 'Enregistrer', exact: true }).click();
@@ -228,7 +224,7 @@ test('enregistrer sans rien changer renvoie chaque membre avec son identifiant',
 	page,
 }) => {
 	const envois = await ouvrir(page);
-	const conseil = section(page, 'Conseil Syndical');
+	const conseil = sectionAnnuaire(page, 'Conseil Syndical');
 	await conseil.locator('.header-summary').getByRole('button', { name: 'Modifier' }).click();
 	await conseil.getByRole('button', { name: 'Enregistrer', exact: true }).click();
 	await expect.poll(() => envois.length).toBe(1);

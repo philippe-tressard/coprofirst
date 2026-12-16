@@ -48,6 +48,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { balisesOuvrantes } from './lib-balises.mjs';
 
 const FRONT = fileURLToPath(new URL('..', import.meta.url));
 const SRC = join(FRONT, 'src');
@@ -87,7 +88,10 @@ export function nomsIcones(source) {
 			for (const l of m[2].matchAll(LITTERAL)) trouves.push({ ligne: ligne(m.index), nom: l[1] });
 	};
 	//  1. `<Icon … name="x">` ou `name={… 'x' …}`
-	for (const m of source.matchAll(/<Icon\b[^>]*?\bname=(?:"([^"]*)"|\{([^}]*)\})/g)) lire(m);
+	for (const { balise, index } of balisesOuvrantes(source, 'Icon')) {
+		const m = balise.match(/\bname=(?:"([^"]*)"|\{([^}]*)\})/);
+		if (m) lire(Object.assign(m, { index }));
+	}
 	//  2. la prop relayée `icone="x"` ou `icone={… 'x' …}`
 	for (const m of source.matchAll(/\bicone=(?:"([^"]*)"|\{([^}]*)\})/g)) lire(m);
 	//  3. un champ de table `icon: 'x'` / `icone: 'x'`
@@ -106,8 +110,8 @@ export function nomsIcones(source) {
  */
 export function relaisMalNommes(source) {
 	const props = new Set([...source.matchAll(/export let (\w+)/g)].map((m) => m[1]));
-	return [...source.matchAll(/<Icon\b[^>]*?\bname=\{\s*(\w+)\s*\}/g)]
-		.map((m) => m[1])
+	return balisesOuvrantes(source, 'Icon')
+		.map(({ balise }) => balise.match(/\bname=\{\s*(\w+)\s*\}/)?.[1])
 		.filter((p) => props.has(p) && p !== 'icone');
 }
 
@@ -128,6 +132,10 @@ function selftest() {
 	};
 	const noms = (s) => nomsIcones(s).map((t) => t.nom);
 	verifier('voie 1 : littéral', noms('<Icon name="bell" size={16} />'), ['bell']);
+	//  Un attribut qui porte `=>` avant `name` : `[^>]*?` s'arrêtait au `>` (#3450).
+	verifier('voie 1 : derrière une flèche', noms('<Icon on:click={() => 1} name="bell" />'), [
+		'bell',
+	]);
 	verifier('voie 1 : ternaire', noms("<Icon name={v ? 'eye-off' : 'eye'} />"), ['eye-off', 'eye']);
 	verifier('voie 1 : repli dans la balise', noms("<Icon name={pg.icone || 'help-circle'} />"), [
 		'help-circle',

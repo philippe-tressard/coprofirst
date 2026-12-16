@@ -10,7 +10,10 @@
  * le rend éprouvable seul — `lib-vocabulaire.selftest.mjs` l'exerce sur des
  * chaînes, sans toucher au dépôt.
  */
-import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
+import {
+	neutraliserCommentaires as sansCommentaires,
+	neutraliserCommentairesHtml,
+} from './lib-commentaires.mjs';
 
 /**
  * Un appel de traduction à clé LITTÉRALE — `t('…')`, `$t("…")` — dont la clé est le
@@ -194,11 +197,12 @@ function blanchir(t) {
  */
 export function texteVisible(source) {
 	const espaces = (m) => m.replace(/[^\n]/g, ' ');
-	const sansBlocs = source
-		//  Une fin de balise admet espaces et attributs (`</script >`, CodeQL js/bad-tag-filter).
-		.replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, espaces)
-		.replace(/<style\b[^>]*>[\s\S]*?<\/style\b[^>]*>/gi, espaces)
-		.replace(/<!--[\s\S]*?-->/g, espaces);
+	const sansBlocs = neutraliserCommentairesHtml(
+		source
+			//  Une fin de balise admet espaces et attributs (`</script >`, CodeQL js/bad-tag-filter).
+			.replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, espaces)
+			.replace(/<style\b[^>]*>[\s\S]*?<\/style\b[^>]*>/gi, espaces),
+	);
 
 	//  🔴 Les balises ne se retirent PAS par `/<[^>]*>/`. Une balise de composant
 	//  s'étend sur plusieurs lignes et porte des `>` dans ses attributs —

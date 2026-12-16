@@ -1422,10 +1422,10 @@ jobs:
 
       # Un contrôle qui ne lit plus rien ne dit pas ✓ : rejoué sur un `src/` vide, il
       # doit refuser de conclure (#3449) ; il lit ses fichiers par `fichiersSources`,
-      # jamais par un parcours recopié, et les parcours restants sont nommés (#3450).
+      # jamais par un parcours recopié (les restants nommés), ni ne recopie la lecture des commentaires ni le harnais d'autotest ; une spec ne recopie pas la lecture d'une section (#3450).
       - name: Aucun contrôle ne conclut sur un src vide, ni ne parcourt ses dossiers
         working-directory: front
-        run: npm run lint:sources-vides && npm run lint:parcours-maison
+        run: npm run lint:sources-vides && npm run lint:parcours-maison && npm run lint:commentaires-maison && npm run lint:harnais-maison && npm run lint:sections-e2e
 
       - name: Aucun avertissement d'accessibilité non déclaré
         working-directory: front

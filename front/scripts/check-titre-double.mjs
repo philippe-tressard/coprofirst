@@ -43,6 +43,7 @@
  * ce contrôle laisse passer.
  */
 import { attributsEnClair } from './lib-vocabulaire.mjs';
+import { balisesOuvrantes, contenuDe } from './lib-balises.mjs';
 import { readFileSync } from 'node:fs';
 import { relative } from 'node:path';
 import { fichiersSources } from './lib-source-unique.mjs';
@@ -84,8 +85,10 @@ function porteursDIntitule(fichiers) {
 		//  Un intitulé traduit (`titre={$t('…')}`, #3300) se lit comme en clair.
 		const source = attributsEnClair(readFileSync(chemin, 'utf8'));
 		const titres = new Set();
-		for (const m of source.matchAll(/<SectionFormulaire[^>]*\stitre\s*=\s*"([^"]+)"/g))
-			titres.add(m[1].trim().toLowerCase());
+		for (const { balise } of balisesOuvrantes(source, 'SectionFormulaire')) {
+			const m = balise.match(/\stitre\s*=\s*"([^"]+)"/);
+			if (m) titres.add(m[1].trim().toLowerCase());
+		}
 		for (const m of source.matchAll(/export let titre\s*=\s*'([^']+)'/g))
 			titres.add(m[1].trim().toLowerCase());
 		//  Le défaut d'un composant traduit vit au rendu : `titre ?? $t('…')` (#3300).
@@ -110,22 +113,18 @@ const PORTEURS = porteursDIntitule(fichiers);
 const erreurs = [];
 let sectionsVues = 0;
 
-//  Une `<SectionFormulaire …>` … `</SectionFormulaire>` avec ses attributs et son
-//  contenu. Non imbriquée : le composant ne s'emboîte pas dans le dépôt.
-const SECTION = /<SectionFormulaire\b([^>]*)>([\s\S]*?)<\/SectionFormulaire>/g;
-
 for (const chemin of fichiers) {
 	const relatif = relative(RACINE, chemin).replace(/\\/g, '/');
 	const source = readFileSync(chemin, 'utf8');
 
-	let m;
-	SECTION.lastIndex = 0;
-	while ((m = SECTION.exec(source)) !== null) {
-		const [, attributs, contenu] = m;
+	//  Chaque `<SectionFormulaire …>`, ses attributs lus par `balisesOuvrantes` (un
+	//  attribut peut porter un `=>`), son contenu par `contenuDe`.
+	for (const section of balisesOuvrantes(source, 'SectionFormulaire')) {
+		const contenu = contenuDe(source, 'SectionFormulaire', section);
 		sectionsVues++;
 
 		//  Une section sans titre ne peut rien dupliquer.
-		const titre = /\btitre\s*=\s*"([^"]*)"/.exec(attributs);
+		const titre = /\btitre\s*=\s*"([^"]*)"/.exec(section.balise);
 		if (!titre || titre[1].trim() === '') continue;
 
 		for (const [porteur, titresPortes] of PORTEURS) {
@@ -145,14 +144,12 @@ for (const chemin of fichiers) {
 			//  le fichier contient deux caractères parfaitement lisibles, et c'est
 			//  l'interprétation à l'exécution qui les transforme. Aucun octet suspect
 			//  à trouver, aucune relecture ne le voit.
-			const balise = new RegExp(`<${porteur}\\b([^>]*)>`, 'g');
-			let b;
-			while ((b = balise.exec(contenu)) !== null) {
+			for (const b of balisesOuvrantes(contenu, porteur)) {
 				//  `readonly` : le composant est en lecture, pas un champ de saisie.
-				if (/\breadonly\b/.test(b[1])) continue;
-				if (/\btitre\s*=\s*""/.test(b[1])) continue;
+				if (/\breadonly\b/.test(b.balise)) continue;
+				if (/\btitre\s*=\s*""/.test(b.balise)) continue;
 
-				const ligne = source.slice(0, m.index + m[0].indexOf(b[0])).split('\n').length;
+				const ligne = source.slice(0, section.fin + 1 + b.index).split('\n').length;
 				erreurs.push(
 					`${relatif}:${ligne} — <${porteur}> sous la section « ${titre[1]} » : ` +
 						"il pose DÉJÀ cet intitulé, qui s'affichera une seconde fois en dessous.",

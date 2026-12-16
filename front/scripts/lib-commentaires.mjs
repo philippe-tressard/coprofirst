@@ -40,23 +40,58 @@ import { pathToFileURL } from 'node:url';
 const blanchir = (bloc) => bloc.replace(/[^\n]/g, ' ');
 
 /**
+ * Les commentaires HTML et Svelte, `<!-- … -->`, seuls — ce qu'on lit d'un
+ * balisage, où `/*` et `//` sont du texte (`accept="image/*"`).
+ *
+ * 🔴 Un `<!--` sans fin ne neutralise RIEN : la porte lit aussi du code, où il est
+ * une chaîne ou un motif (`sanitize.ts` en porte deux) — l'emporter jusqu'au bout
+ * rendait invisibles les trois assainisseurs du fichier (relevé le 16/12/2026,
+ * `lint:exports-morts`). Le parcours se fait par positions, jamais par `.replace` : un retrait par motif laissait passer
+ * un `<!--` reformé par le retrait lui-même (`<!<!---->--`), ce que CodeQL refuse
+ * (js/incomplete-multi-character-sanitization) — le blanchiment, lui, n'en reforme
+ * aucun. Écrit une fois le 16/12/2026 : les contrôles le recopiaient (#3450).
+ */
+export function neutraliserCommentairesHtml(source) {
+	let sortie = '';
+	let i = 0;
+	for (;;) {
+		const debut = source.indexOf('<!--', i);
+		if (debut < 0) return sortie + source.slice(i);
+		const fin = source.indexOf('-->', debut + 4);
+		if (fin < 0) return sortie + source.slice(i);
+		sortie += source.slice(i, debut) + blanchir(source.slice(debut, fin + 3));
+		i = fin + 3;
+	}
+}
+
+/**
+ * Les commentaires de bloc, `/* … *\/`, seuls — ce qu'on lit d'un CSS déjà
+ * extrait, où `//` n'est pas un commentaire (`url(//…)`). Les contrôles le
+ * recopiaient, la moitié en RETIRANT le bloc : les lignes qui suivaient glissaient
+ * (#3450).
+ */
+export function neutraliserCommentairesCss(source) {
+	return source.replace(/\/\*[\s\S]*?\*\//g, blanchir);
+}
+
+/**
  * Les commentaires de CODE — `/* … *\/` et `// …`.
  *
  * ⚠️ Le `//` d'une URL (`https://…`) n'est PAS un commentaire. Le motif exige
  * donc que le caractère précédent ne soit pas `:` — sans quoi une ligne
- * contenant une URL serait tronquée, et ce qui la suit deviendrait invisible.
+ * contenant une URL serait tronquée, et ce qui la suit deviendrait invisible. Ni
+ * un guillemet (16/12/2026, #3450) : `'//…'` ouvre une chaîne, pas un commentaire —
+ * deux copies le savaient, la porte non.
  *
  * Exportée pour un fichier qui n'est QUE du code (`.mjs`, `.ts`) et dont les
  * chaînes peuvent citer du balisage : `neutraliserCommentaires` y prendrait un
  * `'<script>…</script>'` littéral pour un bloc de composant (`lint:ci`, #3452).
  */
 export function neutraliserCodeur(source) {
-	return source
-		.replace(/\/\*[\s\S]*?\*\//g, blanchir)
-		.replace(
-			/(^|[^:])\/\/[^\n]*/g,
-			(bloc, avant) => avant + ' '.repeat(bloc.length - avant.length),
-		);
+	return neutraliserCommentairesCss(source).replace(
+		/(^|[^:'"])\/\/[^\n]*/g,
+		(bloc, avant) => avant + ' '.repeat(bloc.length - avant.length),
+	);
 }
 
 /**
@@ -91,7 +126,7 @@ export function neutraliserCodeur(source) {
 export function neutraliserCommentaires(source) {
 	//  Les commentaires HTML d'abord : ils peuvent en contenir d'autres, et ils
 	//  sont les seuls valables dans le balisage.
-	const sansHtml = source.replace(/<!--[\s\S]*?-->/g, blanchir);
+	const sansHtml = neutraliserCommentairesHtml(source);
 
 	const zones = [...sansHtml.matchAll(/<(script|style)\b[^>]*>([\s\S]*?)<\/\1>/g)];
 	if (zones.length === 0) return neutraliserCodeur(sansHtml);
@@ -121,8 +156,8 @@ function selftest() {
 	//
 	//  Les trois propriétés ci-dessous sont, elles, indiscutables — et ce sont
 	//  exactement celles dont dépendent les contrôles qui emploient ce module.
-	const t = (libelle, source, marqueur) => {
-		const obtenu = neutraliserCommentaires(source);
+	const t = (libelle, source, marqueur, neutraliser = neutraliserCommentaires) => {
+		const obtenu = neutraliser(source);
 		const soucis = [];
 		if (obtenu.length !== source.length) {
 			soucis.push(
@@ -160,6 +195,22 @@ function selftest() {
 	t('URL avec double barre', "const u = 'https://exemple.test/a';", null);
 	t('code sans commentaire', 'const a = 1;\nconst b = 2;', null);
 	t('barre oblique simple', 'const r = a / b;', null);
+	t('chaîne qui commence par //', "const u = '//exemple.test/a';", null);
+
+	//  Les deux lectures partielles : le CSS seul, le balisage seul.
+	const css = neutraliserCommentairesCss;
+	const html = neutraliserCommentairesHtml;
+	t('CSS : bloc', '.a {\n\t/* interdit */\n\tcolor: red;\n}', 'interdit', css);
+	t('CSS : // n’est pas un commentaire', '.a { background: url(//x.test/i.png); }', null, css);
+	t('balisage : commentaire', '<!-- interdit -->\n<p>ok</p>', 'interdit', html);
+	t('balisage : /* et // sont du texte', '<input accept="image/*" /> a // b', null, html);
+	t(
+		'balisage : un <!-- sans fin ne neutralise rien',
+		'const m = /<!' + '--/;\nexport const a = 1;',
+		null,
+		html,
+	);
+	t('balisage : un <!-- reformé ne survit pas', 'a<!<!---->--b', '<!--', html);
 
 	//  🔴 Le cas du 29/08/2026 : un `/*` dans le BALISAGE n'ouvre rien. Sans
 	//  cette règle, tout ce qui suit est blanchi jusqu'à la première fermeture de bloc du

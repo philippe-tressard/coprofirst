@@ -5,8 +5,8 @@
  *  le badge du titre disait « Tous » : la Suite n'a pas de `lecture`, et la liste
  *  vide valait « Tous » pour le badge.
  */
-import type { Page } from '@playwright/test';
 import { attendreHydratation, deplierEtape, expect, simulerApi, test } from './aides';
+import { sectionFormulaire } from './sections';
 
 const AFFAIRE = {
 	id: 8,
@@ -64,11 +64,6 @@ const SUITE = {
 	peut_modifier: true,
 };
 
-const section = (page: Page) =>
-	page.locator('section.section-formulaire', {
-		has: page.locator('.section-titre-texte', { hasText: 'Destinataires' }),
-	});
-
 test('Suite d’une Nuisance : la pastille « Résident concerné » et le badge du titre concordent', async ({
 	page,
 }) => {
@@ -80,7 +75,7 @@ test('Suite d’une Nuisance : la pastille « Résident concerné » et le badge
 	await attendreHydratation(page);
 	await deplierEtape(page, 'La suite');
 	await page.getByRole('button', { name: 'Modifier cette entrée' }).click();
-	const destinataires = section(page);
+	const destinataires = sectionFormulaire(page, 'Destinataires');
 	await expect(destinataires.locator('button', { hasText: /Résident concerné/ })).toHaveClass(
 		/active/,
 	);

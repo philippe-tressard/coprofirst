@@ -51,6 +51,7 @@
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { blocsDePages } from './lib-pages.mjs';
+import { balisesOuvrantes } from './lib-balises.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const ADMIN = join(RACINE, 'routes', '(app)', 'admin');
@@ -172,7 +173,13 @@ const declares = [...blocAdmin.matchAll(/^\t\t\t\tid: '([a-z_]+)',/gm)].map((m) 
 //  La page doit RENDRE la rangée de la table et LIRE sa liste — sans quoi un
 //  onglet déclaré n'aurait pas de bouton, ou ne s'ouvrirait pas par l'adresse.
 const lienTable = [
-	[/<BarreOnglets[^>]*pageId="admin"/, 'rendre sa rangée par <BarreOnglets pageId="admin">'],
+	[
+		{
+			test: (s) =>
+				balisesOuvrantes(s, 'BarreOnglets').some(({ balise }) => /pageId="admin"/.test(balise)),
+		},
+		'rendre sa rangée par <BarreOnglets pageId="admin">',
+	],
 	//  Par `ongletsOuverts` depuis #2029 : la table, filtrée par les droits de
 	//  qui regarde — l'opérateur qui n'est pas administrateur n'en a que deux.
 	[/ongletsOuverts\('admin',/, 'lire ses onglets dans la table (`ongletsOuverts`)'],
