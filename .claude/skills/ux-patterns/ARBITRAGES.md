@@ -618,12 +618,13 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Écarté** : compter le regroupement (« Bâtiment 1 » serait au niveau 2) ; supprimer ou masquer les nœuds déjà trop profonds (aucun en production le 10/11/2026) ; une règle de clic propre au niveau 3.
 - **Tenu par** : `api/tests/test_perimetres_niveaux.py`, `test_perimetre_label_batiment.py` et `npm run lint:libelle-perimetre` (même chaîne de niveau 3), `front/e2e/perimetre-niveau-3.spec.ts`.
 
-### n° 83 · en vigueur — « Répondre » vit sous le fil des messages, « Ajouter une suite » s'écrit sur la carte
+### n° 83 · révisé — « Répondre » vit sous le fil des messages, « Ajouter une suite » s'écrit sur la carte
 15/11/2026 · #2733 · l'utilisateur, sur maquette (A « Libellés écrits », parmi cinq, 14/11/2026, #2723) · §3
 - **Décidé** : la carte d'une affaire porte « + Ajouter une suite » écrit (« Suite » sous 480 px), et plus aucune icône Répondre. Répondre (ou ↩️ Rouvrir la discussion) n'est offert que par le bouton sous le fil des messages de la page de l'affaire (`FilMessagesTicket`, règle `gesteReponse`). La liste n'ouvre plus le formulaire à distance (`?repondre=1` retiré).
 - **Pourquoi** : « l'icône répondre et l'icône ajouter une suite sont trop confusantes ; j'ai par erreur fait répondre au lieu d'une suite » — deux icônes muettes côte à côte, même taille, même couleur.
 - **Écarté** : B, Répondre en champ dans le fil (la tête garde « Suite » seul, à peu près ce qui est retenu, sans le champ toujours ouvert) ; C, un menu « + Ajouter » (un clic de plus pour les deux gestes courants) ; D, deux familles visuelles (deux codes à apprendre) ; E, le choix au moment d'écrire (un clic de plus, un défaut qui peut tromper). Remplace l'icône 💬 de la carte posée le 23/10/2026.
 - **Tenu par** : `front/e2e/repondre-sous-le-fil.spec.ts`, `front/e2e/message-corriger-supprimer.spec.ts`.
+- **Historique** : 16/12/2026 — « Répondre » revient sur la carte, écrit en toutes lettres sous chaque réponse de la Suite, et rouvre `?repondre=1` vers le formulaire sous le fil (n° 90) ; l'en-tête de carte reste sans icône Répondre.
 
 ### n° 84 · en vigueur — Le pliage, sans exception sur l'affaire
 22/09/2026 · #1143 · l'utilisateur, à l'écran · §0 « Le pliage »
@@ -671,3 +672,10 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : « ajouter à son agenda, par défaut celui de sa plateforme, mais les autres aussi, avec le maximum d'infos » ; H garde la rangée d'actions à sa longueur et regroupe ce qui fait SORTIR l'affaire.
 - **Écarté** : neuf maquettes — une icône de plus après 🔗 (A, et J « choisir une fois puis un clic », recommandée), la vignette d'échéance cliquable (B), un bouton scindé à libellé (C), la liste toujours ouverte (D), un aperçu complet avant l'ajout (E), un bouton dans le corps (F), une capsule en dernière ligne (G), un bandeau d'invitation (I). Le 🔗 en un clic sur l'affaire (le prix de H, accepté). Les autres publications gardent le 🔗 (n° 5).
 - **Tenu par** : `e2e/agenda-affaire.spec.ts`, `e2e/partage-courriel-champ.spec.ts` ; `api/tests/test_rendez_vous_agenda.py` (échappement, réservée au conseil, 403, 404) ; `npm run lint:regles-partagees` (la règle `agenda_propose`, servie avec l'affaire).
+
+### n° 90 · en vigueur — « Répondre » s'écrit sous chaque réponse de la Suite
+16/12/2026 · #3622 · l'utilisateur, sur maquette (2 « Lien sous le message », parmi quatre) · §3 « La carte d'AFFAIRE »
+- **Décidé** : dans la Suite d'une affaire, sous chaque entrée de type réponse (un message de la discussion), un lien écrit « 💬 Répondre » (« ↩️ Rouvrir la discussion » sur une affaire close ; rien sur une affaire absorbée ni une actualité : `gesteReponse`). Il mène à la page de l'affaire, formulaire de réponse ouvert sous le fil, curseur dans le texte (`lienRepondre`, paramètre `repondre`, retiré à l'arrivée). Le bouton sous le fil des messages reste ; l'en-tête de carte ne reprend aucune icône Répondre (n° 83).
+- **Pourquoi** : un résident a répondu dans la Suite d'une affaire du conseil ; l'auteur a cherché deux fois sur la carte comment lui répondre, sans trouver le bouton, qui ne vit que sur la page de l'affaire.
+- **Écarté** : 1, une icône à côté du drapeau (muette, aussi peu visible qu'avant) ; 3, un bouton unique en bas de la Suite (loin du message auquel on répond) ; 4, la réponse écrite sur place dans la carte (un second endroit où écrire une réponse, à tenir à parité avec la page).
+- **Tenu par** : `front/e2e/repondre-depuis-la-suite.spec.ts`, `front/e2e/repondre-sous-le-fil.spec.ts`.

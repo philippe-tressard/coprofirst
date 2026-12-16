@@ -13,6 +13,7 @@
 	import { onMount, tick } from 'svelte';
 	import { writable } from 'svelte/store';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { lieu } from '#lib/lieu.svelte.ts';
 	import { isAdmin } from '#lib/stores/auth.ts';
 	import {
@@ -33,7 +34,7 @@
 	import { TICKET } from '#lib/entites/ticket.ts';
 	import { HREF_VERS_PAGE } from '#lib/pages.ts';
 	import { siteNomStore } from '#lib/stores/pageConfig.ts';
-	import { estActualite } from '#lib/tickets.ts';
+	import { estActualite, PARAMETRE_REPONDRE } from '#lib/tickets.ts';
 	import { aboutirGeste, ouvrirGeste } from '#lib/aboutissement.ts';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -65,6 +66,16 @@
 	let repondreOuvert = false;
 	$: if (repondreOuvert) ouvrirGeste('affaire.repondre'); //  Le geste mesuré (#1633).
 	let msgVise: number | null = null;
+
+	//  Le lien « Répondre » d'une réponse de la Suite (n° 90) mène ici, formulaire
+	//  ouvert ; le paramètre se retire, pour qu'un second clic le rouvre.
+	$: if (ticket && $lieu.url.searchParams.has(PARAMETRE_REPONDRE)) ouvrirDepuisLaSuite();
+	function ouvrirDepuisLaSuite() {
+		repondreOuvert = true;
+		const url = new URL(window.location.href);
+		url.searchParams.delete(PARAMETRE_REPONDRE);
+		queueMicrotask(() => goto(url, { state: page.state, shallow: true, replace: true }));
+	}
 
 	onMount(async () => {
 		// Ancre `#msg-42` : les notifications de réponse pointent sur le message
