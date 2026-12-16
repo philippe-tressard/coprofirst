@@ -34,6 +34,8 @@
  * une troncature de chaîne, pas un plafond de liste, et il y en a huit dans le
  * dépôt. Un contrôle qui les signalerait serait désarmé la semaine suivante
  * (`standards/04` §36) — c'est la conjonction qui porte le sens, pas l'appel.
+ *
+ * Usage : npm run lint:plafond-liste   (`--selftest` : son épreuve, #3452)
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -44,21 +46,39 @@ import { neutraliserCommentaires } from './lib-commentaires.mjs';
 const ICI = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ICI, '..', 'src');
 
-const fautes = [];
-let examines = 0;
+/**
+ * Les écrans qui coupent une liste, et chaque nombre qui coupe ET sert de seuil, sur des
+ * sources `[chemin, texte]` (commentaires neutralisés ici). PURE — l'épreuve la rejoue
+ * (#3452).
+ */
+function relever(sources) {
+	const fautes = [];
+	let examines = 0;
+	for (const [relatif, texte] of sources) {
+		const source = neutraliserCommentaires(texte);
+		const coupes = [...source.matchAll(/\.slice\(\s*0\s*,\s*(\d+)\s*\)/g)].map((m) => m[1]);
+		if (coupes.length === 0) continue;
+		examines++;
 
-for (const relatif of globSync('**/*.svelte', { cwd: SRC }).map((p) => p.split(sep).join('/'))) {
-	const source = neutraliserCommentaires(readFileSync(join(SRC, relatif), 'utf8'));
-	const coupes = [...source.matchAll(/\.slice\(\s*0\s*,\s*(\d+)\s*\)/g)].map((m) => m[1]);
-	if (coupes.length === 0) continue;
-	examines++;
-
-	for (const n of new Set(coupes)) {
-		//  Le même nombre sert-il aussi de seuil de comparaison ?
-		if (!new RegExp(`>=?\\s*${n}\\b`).test(source)) continue;
-		fautes.push({ relatif, n });
+		for (const n of new Set(coupes)) {
+			//  Le même nombre sert-il aussi de seuil de comparaison ?
+			if (!new RegExp(`>=?\\s*${n}\\b`).test(source)) continue;
+			fautes.push({ relatif, n });
+		}
 	}
+	return { examines, fautes };
 }
+
+if (process.argv.includes('--selftest')) {
+	const { autotestPlafondListe } = await import('./check-plafond-liste.selftest.mjs');
+	autotestPlafondListe(relever);
+}
+
+const { examines, fautes } = relever(
+	globSync('**/*.svelte', { cwd: SRC })
+		.map((p) => p.split(sep).join('/'))
+		.map((relatif) => [relatif, readFileSync(join(SRC, relatif), 'utf8')]),
+);
 
 //  Cas zéro : plus aucun `slice(0, N)` dans les écrans, c'est que le motif est
 //  périmé — pas que le dépôt est devenu parfait (`standards/04` §1 et §27).
