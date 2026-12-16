@@ -334,3 +334,32 @@ def test_creer_depuis_une_reponse_qui_cite_decrit_l_affaire_par_le_message_cite(
     assert neuve.saisi_pour_nom == "Paul Morel"
     (suite,) = _evolutions(session, neuve)
     assert "réinitialisation des badges" in suite.contenu
+
+
+def test_rattacher_un_message_deja_au_fil_ne_le_double_pas(file, monde):
+    """🔴 16/12/2026 : la réponse du syndic, entrée au fil par un transfert du matin,
+    attendait encore d'être classée ; rattachée, elle s'écrivait une seconde fois."""
+    session, ticket, syndic, cs = file
+    texte = "Notre service juridique étudie la procédure en référé et vous revient."
+    _recevoir(
+        session,
+        cs.email,
+        sujet="Badges",
+        texte=(
+            "\n\nDébut du message réexpédié :\n\n"
+            f"De: Gestion Syndic <{syndic.email}>\nObjet: Badges\n"
+            "Date: 5 novembre 2026 à 11:11:00 UTC+1\n\n" + texte + "\n"
+        ),
+    )
+    route.rattacher(
+        requete_de_test(), _item(session).id, route.Rattachement(numero=ticket.numero), cs, session
+    )
+    _recevoir(session, syndic.email, sujet="RE: Badges", texte=texte)
+    item = [
+        i for i in session.exec(select(CourrielAClasser)).all() if i.statut == a_classer.A_CLASSER
+    ][0]
+    bilan = route.rattacher(
+        requete_de_test(), item.id, route.Rattachement(numero=ticket.numero), cs, session
+    ).bilan
+    assert sum("service juridique" in e.contenu for e in _evolutions(session, ticket)) == 1
+    assert "pas doublé" in bilan
