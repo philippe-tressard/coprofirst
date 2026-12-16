@@ -25,6 +25,7 @@
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, choisirPastille, expect, simulerApi, test } from './aides';
+import { sectionFormulaire } from './sections';
 
 const QUESTION = {
 	id: 50,
@@ -57,14 +58,8 @@ const QUESTION = {
 	mis_a_jour_le: '2026-09-20T10:00:00',
 };
 
-/** La section Destinataires du formulaire. */
-const section = (page: Page) =>
-	page.locator('section.section-formulaire', {
-		has: page.locator('.section-titre-texte', { hasText: 'Destinataires' }),
-	});
-
 const pastille = (page: Page, libelle: RegExp) =>
-	section(page).locator('button', { hasText: libelle });
+	sectionFormulaire(page, 'Destinataires').locator('button', { hasText: libelle });
 
 /** La page répond-elle encore ? Un fil principal bloqué ne rend jamais la main. */
 async function repond(page: Page) {
@@ -111,5 +106,5 @@ test('Étude & travaux en correction : ajouter puis retirer un destinataire ne f
 	await pastille(page, /Copropriétaires occupants/).click();
 	await repond(page);
 	await expect(pastille(page, /Conseil syndical/)).toHaveClass(/active/);
-	await expect(section(page).locator('button.active')).toHaveCount(1);
+	await expect(sectionFormulaire(page, 'Destinataires').locator('button.active')).toHaveCount(1);
 });

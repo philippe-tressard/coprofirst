@@ -13,6 +13,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { Perimetre } from '../src/lib/perimetres';
 import { noeud } from './perimetres-temoins';
 import { attendreHydratation, EQUIPEMENTS_TEMOINS, expect, simulerApi, test } from './aides';
+import { sectionFormulaire } from './sections';
 
 const ARBRE: Perimetre[] = [
 	noeud({
@@ -49,10 +50,7 @@ async function nouvellePanne(
 		.click();
 	const formulaire = page.getByRole('group', { name: /^Nouvelle affaire$/ });
 	//  La section Équipement est pliée (facultative) : on l'ouvre comme le conseil.
-	await formulaire
-		.locator('section.section-formulaire', {
-			has: page.locator('.section-titre-texte', { hasText: /^Équipement$/ }),
-		})
+	await sectionFormulaire(formulaire, /^Équipement$/)
 		.locator('.section-titre-texte')
 		.click();
 	return {
