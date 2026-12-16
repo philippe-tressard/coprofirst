@@ -1,6 +1,6 @@
 {
-"version": "3.10.0",
-"empreinte": "e9119ea16c952daefb010f1b25be76d0b7abfbaeb2783e8db08894ece0df9138",
+"version": "3.11.0",
+"empreinte": "affe2aef0b71f7e50a24fefd89d3b35fe958d03046df1d7bd168a45358f6e7d6",
 "operations": {
   "GET /acces/admin/choix-acces": {"deprecie": false, "entree": [], "reponse": {"$": "dictionnaire", "$.{}": "objet", "$.{}.codes": "liste", "$.{}.codes[]": "string", "$.{}.suit_le_lot": "boolean"}},
   "GET /acces/admin/constats-badges": {"deprecie": false, "entree": [], "reponse": {"$": "liste", "$[]": "objet", "$[].code": "string", "$[].gravite": "string", "$[].lots": "liste?", "$[].lots[]": "string", "$[].message": "string"}},
@@ -262,7 +262,7 @@
   "DELETE /faq/{item_id}": {"deprecie": false, "entree": ["path:item_id"], "reponse": {}},
   "PATCH /faq/{item_id}": {"deprecie": false, "entree": ["corps", "path:item_id"], "reponse": {"$": "objet", "$.actif": "boolean", "$.categorie": "string", "$.categorie_libelle": "string", "$.cree_le": "string(date-time)", "$.id": "integer", "$.mis_a_jour_le": "string(date-time)", "$.ordre": "integer", "$.question": "string", "$.reponse": "string"}},
   "GET /flux": {"deprecie": false, "entree": [], "jeton_appareil": true, "reponse": {"$": "objet", "$.delai_recent_jours": "integer", "$.items": "liste?", "$.items[]": "objet", "$.items[].badges": "liste?", "$.items[].badges[]": "string", "$.items[].cree_le": "string(date-time)?", "$.items[].date": "string(date-time)", "$.items[].detail": "string?", "$.items[].etiquettes": "liste?", "$.items[].etiquettes[]": "objet", "$.items[].etiquettes[].teinte": "string", "$.items[].etiquettes[].texte": "string", "$.items[].icon": "string?", "$.items[].id": "string?", "$.items[].jour": "string(date)?", "$.items[].lien": "string?", "$.items[].me_concerne": "boolean?", "$.items[].meta": "dictionnaire?", "$.items[].rattachement": "string?", "$.items[].registre": "string?", "$.items[].titre": "string", "$.items[].type": "string", "$.sante": "objet?", "$.sante.prochains": "liste?", "$.sante.prochains[]": "dictionnaire", "$.sante.rendez_vous": "objet?", "$.sante.rendez_vous.debut": "string(date-time)", "$.sante.rendez_vous.fin": "string(date-time)?", "$.sante.rendez_vous.id": "integer", "$.sante.rendez_vous.titre": "string", "$.sante.resolution_moyenne_heures": "number?", "$.sante.sondages_actifs": "integer?", "$.sante.tickets_ouverts": "integer?", "$.sante.tickets_relance_syndic": "integer?", "$.sante.tickets_urgents": "integer?", "$.sante.validations_admin": "integer?", "$.sante.validations_cs": "integer?"}},
-  "GET /flux/epingles": {"deprecie": false, "entree": [], "reponse": {"$": "objet", "$.evenements": "integer?", "$.publications": "integer?", "$.total": "integer?"}},
+  "GET /flux/epingles": {"deprecie": false, "entree": [], "reponse": {"$": "objet", "$.affaires": "integer?", "$.evenements": "integer?", "$.publications": "integer?", "$.total": "integer?"}},
   "DELETE /flux/{item_id}": {"deprecie": false, "entree": ["path:item_id"], "reponse": {}},
   "GET /glossaire": {"deprecie": false, "entree": [], "reponse": {"$": "objet", "$.format": "integer", "$.termes": "dictionnaire", "$.termes.{}": "objet", "$.termes.{}.court": "string?", "$.termes.{}.en": "string", "$.termes.{}.fr": "string", "$.termes.{}.note": "string?", "$.termes.{}.quoi": "string", "$.termes.{}.retirees": "liste?", "$.termes.{}.retirees[]": "string", "$.version": "string"}},
   "GET /health": {"deprecie": false, "entree": [], "reponse": {"$": "libre"}},

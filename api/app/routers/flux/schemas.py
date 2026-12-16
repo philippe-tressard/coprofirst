@@ -93,3 +93,5 @@ class EpinglesCompte(BaseModel):
     total: int = 0
     publications: int = 0
     evenements: int = 0
+    #: Les affaires épinglées non closes, au bandeau depuis #3653.
+    affaires: int = 0

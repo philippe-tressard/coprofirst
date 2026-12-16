@@ -102,6 +102,24 @@ def fil_cite(
     )
 
 
+def deja_au_fil(session: Session, ticket, expediteur: str, envoye_le, texte: str) -> bool:
+    """Ce message est-il déjà dans l'affaire — versé par un transfert, ou présent
+    par son texte ? La règle de `courriel_transfert._a_verser`, pour UN message.
+
+    🔴 16/12/2026 : une réponse du syndic, entrée au fil par le transfert du matin,
+    attendait encore d'être classée ; la rattacher l'aurait écrite une seconde
+    fois — la voie ordinaire du classement ne comparait rien.
+    """
+    from app.utils.courriel_fil import MessageDuFil
+    from app.utils.courriel_transfert import _a_verser
+
+    if not texte:
+        return False
+    nom, adresse = nom_et_adresse(session, expediteur)
+    m = MessageDuFil(nom=nom, adresse=adresse.lower(), envoye_le=envoye_le, texte=texte, brut=texte)
+    return not _a_verser(session, ticket, [m])[0]
+
+
 def verser_si_fil_cite(session, ticket, auteur, expediteur, envoye_le, corps, objet, pieces):
     """La réponse DIRECTE d'un membre du conseil qui cite le fil : versée comme un
     transfert. Rend `(décision, motif, affaire)`, ou None pour la voie ordinaire."""
@@ -118,4 +136,4 @@ def verser_si_fil_cite(session, ticket, auteur, expediteur, envoye_le, corps, ob
     return None if issue[0] == REFUSE else issue
 
 
-__all__ = ["fil_cite", "nom_et_adresse", "verser_si_fil_cite"]
+__all__ = ["deja_au_fil", "fil_cite", "nom_et_adresse", "verser_si_fil_cite"]
