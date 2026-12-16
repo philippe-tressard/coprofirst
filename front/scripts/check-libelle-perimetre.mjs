@@ -44,6 +44,8 @@ const TEST_PYTHON = resolve(ICI, '..', '..', 'api', 'tests', 'test_perimetre_lab
 //  Le jumeau du repli dans la langue (#3528) : les mêmes chaînes, côté serveur.
 const TEST_REPLI = resolve(ICI, '..', '..', 'api', 'tests', 'test_perimetre_repli_langue.py');
 const [REPLI_FR, REPLI_EN] = ['Bât. 99', 'Block 99'];
+//  Le libellé d'un espace de niveau 3, le même au front et au serveur (#3452).
+const NIVEAU_3 = 'Bât. 4 › Logement › Terrasses Balcons';
 
 function echouer(message) {
 	console.error(`✗ ${message}`);
@@ -123,6 +125,13 @@ const verifier = (quoi, obtenu, attendu) => {
 verifier("un espace de l'AFUL", perimetreLabelUn('aful/voie'), "AFUL › Voie d'accès");
 //  2. Un regroupement ne se dit pas : la borne de l'élargissement.
 verifier('un bâtiment entier', perimetreLabelUn('bat'), 'Bâtiment 4');
+//  2 bis. Un espace de niveau 3 : son parent est lui-même qualifié, au libellé COURT
+//  (« Bât. 4 », pas « Bâtiment 4 »), et le regroupement n'y entre pas. L'arbre ci-dessus
+//  ne le mesurait pas : « AFUL » a le même libellé long et court, et un préfixe au
+//  libellé long passait (#3452). Le jumeau Python tient la même chaîne.
+verifier('un espace de niveau 3', perimetreLabelUn('bat/logement/terrasses'), NIVEAU_3);
+if (!readFileSync(TEST_PYTHON, 'utf8').includes(`"${NIVEAU_3}"`))
+	echecs.push(`le test jumeau n'attend plus « ${NIVEAU_3} » (${TEST_PYTHON})`);
 //  3. Un nœud supprimé : le repli, identique au serveur, dans la langue appliquée
 //  (`test_perimetre_repli_langue.py` tient les mêmes chaînes) — et le libellé d'un
 //  nœud, une donnée, reste tel qu'écrit en anglais.
