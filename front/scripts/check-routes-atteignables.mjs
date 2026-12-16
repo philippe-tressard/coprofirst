@@ -47,6 +47,8 @@
  * Le contrôle s'auto-contrôle : s'il n'analyse aucun fichier ou ne trouve aucune
  * route, il ÉCHOUE au lieu de conclure au vert
  * (`standards/04-fiabilite-des-controles.md` §2, cas zéro).
+ *
+ * Usage : npm run lint:routes-atteignables   (`--selftest` : son épreuve, #3452)
  */
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -104,21 +106,82 @@ if (tous.length === 0) {
 //  que les sept écrans sont devenus des onglets. Le cas zéro a déménagé avec le
 //  défaut — il porte maintenant sur le nombre d'ONGLETS (voir plus bas).
 
-const orphelines = [];
-const tolereesLiees = [];
+/**
+ * Volet A : les routes qu'aucun lien n'atteint, les tolérances devenues inutiles et
+ * celles qui désignent une route disparue. `sources` : `[chemin, texte]` ;
+ * `dossierDe(route)` : le préfixe des fichiers de la route, qui ne comptent pas.
+ * PURE — l'épreuve la rejoue (#3452).
+ */
+function voletRoutes(routes, sources, tolerees, dossierDe) {
+	const orphelines = [];
+	const tolereesLiees = [];
+	for (const route of routes) {
+		//  On cherche le lien PARTOUT sauf dans la route elle-même : une page qui
+		//  se cite (un onglet interne, un retour) ne la rend pas atteignable.
+		const dossier = dossierDe(route);
+		const motif = new RegExp(
+			`(href=["'\`][^"'\`]*|goto\\(\\s*["'\`][^"'\`]*)/admin/${route}(?![\\w-])`,
+		);
+		const lie = sources.some(([f, texte]) => !f.startsWith(dossier) && motif.test(texte));
 
-for (const route of routes) {
-	//  On cherche le lien PARTOUT sauf dans la route elle-même : une page qui
-	//  se cite (un onglet interne, un retour) ne la rend pas atteignable.
-	const dossier = join(ADMIN, route) + '/';
-	const motif = new RegExp(
-		`(href=["'\`][^"'\`]*|goto\\(\\s*["'\`][^"'\`]*)/admin/${route}(?![\\w-])`,
-	);
-	const lie = tous.some((f) => !f.startsWith(dossier) && motif.test(readFileSync(f, 'utf8')));
-
-	if (!lie && !(route in TOLEREES)) orphelines.push(route);
-	if (lie && route in TOLEREES) tolereesLiees.push(route);
+		if (!lie && !(route in tolerees)) orphelines.push(route);
+		if (lie && route in tolerees) tolereesLiees.push(route);
+	}
+	const tolereesFantomes = Object.keys(tolerees).filter((r) => !routes.includes(r));
+	return { orphelines, tolereesLiees, tolereesFantomes };
 }
+
+/**
+ * Volet B : ce que la page d'administration ne sait plus faire (rendre sa rangée par
+ * la table, lire ses onglets ouverts), et les onglets qu'elle rend — par une branche
+ * `onglet === '…'` ou par une table de chargeurs. PURE (#3452).
+ */
+function lectureDeLaPage(srcAdmin) {
+	const manques = [];
+	for (const [motif, attendu] of LIEN_TABLE) {
+		if (!motif.test(srcAdmin)) manques.push(attendu);
+	}
+	const rendus = new Set(
+		[...srcAdmin.matchAll(/\{(?:#if|:else if) onglet === '([a-z_]+)'\}/g)].map((m) => m[1]),
+	);
+	//  Les onglets qui ne reçoivent rien de la page passent par UNE branche et une
+	//  table de chargeurs (#2442) : `{:else if onglet in TABLE}` rend chaque clé de
+	//  `const TABLE = { cle: () => import(…), … }`. Une table que nulle branche ne lit
+	//  ne rend rien — ses clés restent alors « sans rendu ».
+	for (const [, table] of srcAdmin.matchAll(/\{(?:#if|:else if) onglet in (\w+)\}/g)) {
+		const debut = srcAdmin.search(new RegExp(`const\\s+${table}\\b[^{]*\\{`));
+		const corps = debut < 0 ? '' : srcAdmin.slice(debut, srcAdmin.indexOf('};', debut));
+		for (const [, cle] of corps.matchAll(/^\t+([a-z_]+): \(\) => import\(/gm)) rendus.add(cle);
+	}
+	return { manques, rendus };
+}
+
+//  La page doit RENDRE la rangée de la table et LIRE sa liste — sans quoi un
+//  onglet déclaré n'aurait pas de bouton, ou ne s'ouvrirait pas par l'adresse.
+const LIEN_TABLE = [
+	[
+		{
+			test: (s) =>
+				balisesOuvrantes(s, 'BarreOnglets').some(({ balise }) => /pageId="admin"/.test(balise)),
+		},
+		'rendre sa rangée par <BarreOnglets pageId="admin">',
+	],
+	//  Par `ongletsOuverts` depuis #2029 : la table, filtrée par les droits de
+	//  qui regarde — l'opérateur qui n'est pas administrateur n'en a que deux.
+	[/ongletsOuverts\('admin',/, 'lire ses onglets dans la table (`ongletsOuverts`)'],
+];
+
+if (process.argv.includes('--selftest')) {
+	const { autotestRoutesAtteignables } = await import('./check-routes-atteignables.selftest.mjs');
+	autotestRoutesAtteignables({ voletRoutes, lectureDeLaPage });
+}
+
+const { orphelines, tolereesLiees, tolereesFantomes } = voletRoutes(
+	routes,
+	tous.map((f) => [f, readFileSync(f, 'utf8')]),
+	TOLEREES,
+	(route) => join(ADMIN, route) + '/',
+);
 
 let echec = false;
 
@@ -132,7 +195,6 @@ if (orphelines.length > 0) {
 	);
 }
 
-const tolereesFantomes = Object.keys(TOLEREES).filter((r) => !routes.includes(r));
 if (tolereesFantomes.length > 0) {
 	echec = true;
 	console.error('\n✗ Tolérance(s) désignant une route qui n’existe plus :');
@@ -170,37 +232,10 @@ if (!blocAdmin) {
 	process.exit(1);
 }
 const declares = [...blocAdmin.matchAll(/^\t\t\t\tid: '([a-z_]+)',/gm)].map((m) => m[1]);
-//  La page doit RENDRE la rangée de la table et LIRE sa liste — sans quoi un
-//  onglet déclaré n'aurait pas de bouton, ou ne s'ouvrirait pas par l'adresse.
-const lienTable = [
-	[
-		{
-			test: (s) =>
-				balisesOuvrantes(s, 'BarreOnglets').some(({ balise }) => /pageId="admin"/.test(balise)),
-		},
-		'rendre sa rangée par <BarreOnglets pageId="admin">',
-	],
-	//  Par `ongletsOuverts` depuis #2029 : la table, filtrée par les droits de
-	//  qui regarde — l'opérateur qui n'est pas administrateur n'en a que deux.
-	[/ongletsOuverts\('admin',/, 'lire ses onglets dans la table (`ongletsOuverts`)'],
-];
-for (const [motif, attendu] of lienTable) {
-	if (!motif.test(srcAdmin)) {
-		echec = true;
-		console.error(`\n✗ admin/+page.svelte ne sait plus ${attendu}.`);
-	}
-}
-const rendus = new Set(
-	[...srcAdmin.matchAll(/\{(?:#if|:else if) onglet === '([a-z_]+)'\}/g)].map((m) => m[1]),
-);
-//  Les onglets qui ne reçoivent rien de la page passent par UNE branche et une
-//  table de chargeurs (#2442) : `{:else if onglet in TABLE}` rend chaque clé de
-//  `const TABLE = { cle: () => import(…), … }`. Une table que nulle branche ne lit
-//  ne rend rien — ses clés restent alors « sans rendu ».
-for (const [, table] of srcAdmin.matchAll(/\{(?:#if|:else if) onglet in (\w+)\}/g)) {
-	const debut = srcAdmin.search(new RegExp(`const\\s+${table}\\b[^{]*\\{`));
-	const corps = debut < 0 ? '' : srcAdmin.slice(debut, srcAdmin.indexOf('};', debut));
-	for (const [, cle] of corps.matchAll(/^\t+([a-z_]+): \(\) => import\(/gm)) rendus.add(cle);
+const { manques, rendus } = lectureDeLaPage(srcAdmin);
+for (const attendu of manques) {
+	echec = true;
+	console.error(`\n✗ admin/+page.svelte ne sait plus ${attendu}.`);
 }
 
 if (declares.length < ONGLETS_MINIMAUX) {
