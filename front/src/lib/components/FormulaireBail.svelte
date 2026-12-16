@@ -57,6 +57,7 @@
 </script>
 
 <script lang="ts">
+	import { basculerDans } from '#lib/utils.ts';
 	import { createEventDispatcher } from 'svelte';
 
 	import SectionFormulaire from '#lib/components/SectionFormulaire.svelte';
@@ -141,9 +142,7 @@
 	let compteAssocie = false;
 
 	function basculerLot(id: number) {
-		if (lotIds.has(id)) lotIds.delete(id);
-		else lotIds.add(id);
-		lotIds = new Set(lotIds);
+		lotIds = basculerDans(lotIds, id);
 	}
 
 	//  Le formulaire dit lui-même s'il est complet : la page n'a pas à redire la

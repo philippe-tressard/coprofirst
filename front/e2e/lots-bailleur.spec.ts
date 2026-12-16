@@ -9,19 +9,8 @@
  *  le lit tel quel, il ne le recompose plus.
  */
 import type { Page } from '@playwright/test';
-import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
-import { nomServi } from './noms-servis';
-
-const BAILLEUR = {
-	...MEMBRE_CS,
-	id: 30,
-	prenom: 'Claire',
-	nom: 'Bailleur',
-	nom_affiche: nomServi({ prenom: 'Claire', nom: 'Bailleur' }),
-	statut: 'copropriétaire_bailleur',
-	role: 'propriétaire',
-	roles: ['propriétaire'],
-};
+import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { BAIL, BAILLEUR } from './bail-donnees';
 
 const LOTS = [
 	{
@@ -45,18 +34,6 @@ const LOTS = [
 		libelle_type_complet: 'Local commercial',
 	},
 ];
-
-const BAIL = {
-	id: 7,
-	lot_id: 1,
-	statut: 'actif',
-	locataire_id: 55,
-	locataire_prenom: 'Paul',
-	locataire_nom: 'Durand',
-	locataire_nom_affiche: nomServi({ prenom: 'Paul', nom: 'Durand' }),
-	locataire_email: 'paul@exemple.test',
-	date_entree: '2026-01-01',
-};
 
 async function ouvrir(page: Page) {
 	await simulerApi(page, (chemin) => {

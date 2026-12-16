@@ -21,3 +21,13 @@ export function retournee(pos: PositionBulle, icone: HTMLElement, hauteur: numbe
 	const r = icone.getBoundingClientRect();
 	return { ...pos, haut: Math.max(8, r.top - 6 - hauteur), dessus: true };
 }
+
+/**
+ * Le clic est-il tombé hors de la bulle ET de l'icône qui l'a ouverte ? Lu par le chemin
+ * de l'événement (`composedPath`), qui tient même quand la bulle est portée ailleurs dans
+ * le document (`use:portail`). Écrit une fois pour `BoutonLien` et `MenuPartage` (#3462).
+ */
+export function clicHors(e: MouseEvent, ...zones: (Element | null | undefined)[]): boolean {
+	const chemin = e.composedPath();
+	return zones.every((z) => !z || !chemin.includes(z));
+}

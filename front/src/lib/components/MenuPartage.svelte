@@ -39,7 +39,7 @@
 		autresAgendas,
 		type Agenda,
 	} from '#lib/agendas.ts';
-	import { retournee, sousLIcone, type PositionBulle } from '#lib/bulle-ancree.ts';
+	import { clicHors, retournee, sousLIcone, type PositionBulle } from '#lib/bulle-ancree.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { portail } from '#lib/portail.ts';
 	import { adresseAbsolue, copierTexte } from '#lib/presse-papiers.ts';
@@ -115,8 +115,7 @@
 	/*  `composedPath()` : le champ courriel REMPLACE son bouton au clic, qui a quitté le
 	    DOM quand l'événement atteint la fenêtre (même piège que `BoutonLien`). */
 	function clicDehors(e: MouseEvent) {
-		const chemin = e.composedPath();
-		if (position && !chemin.includes(zone) && !chemin.includes(bouton)) fermer();
+		if (position && clicHors(e, zone, bouton)) fermer();
 	}
 	function clavier(e: KeyboardEvent) {
 		if (e.key === 'Escape') fermer(true);

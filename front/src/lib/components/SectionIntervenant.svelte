@@ -130,7 +130,7 @@
 		consequence={$t("Le menu des prestataires est vide : ce n'est pas qu'il n'en existe aucun.")}
 	/>
 	{#if retenus.length}
-		<ol class="retenus" aria-label={$t('Prestataires retenus')}>
+		<ol class="retenus liste-bordee" aria-label={$t('Prestataires retenus')}>
 			{#each retenus as p, i (p.id)}
 				<li class="retenu">
 					<span class="retenu-rang">{i + 1}</span>
@@ -239,16 +239,7 @@
 	/*  La liste a l'allure des Affaires liées (`SectionAffairesLiees`) : filet,
 	    rayon, séparateurs ; gestes de 44 px au doigt (`standards/11` §10). */
 	.retenus {
-		list-style: none;
 		margin: 0 0 0.5rem;
-		padding: 0;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
-		overflow: hidden;
-		background: var(--color-surface);
-	}
-	.retenu + .retenu {
-		border-top: 1px solid var(--color-border);
 	}
 	.retenu {
 		display: flex;
