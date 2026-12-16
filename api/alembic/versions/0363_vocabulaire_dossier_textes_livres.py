@@ -128,6 +128,22 @@ PASSAGES = [
     ('config_site', 'cle', 'llm_fusion_affaires_prompt', 'llm_fusion_affaires_prompt', 'valeur', 'commun à toutes les affaires, sans numéro', 'commun à tous les dossiers, sans numéro'),
     ('config_site', 'cle', 'llm_fusion_affaires_prompt', 'llm_fusion_affaires_prompt', 'valeur', 'que chaque affaire y apporte,', 'que chaque dossier y apporte,'),
     ('config_site', 'cle', 'llm_fusion_affaires_prompt', 'llm_fusion_affaires_prompt', 'valeur', "syndical, l'auteur de l'affaire, un résident,", "syndical, l'auteur du dossier, un résident,"),
+    #  Les réglages d'une page enregistrés par l'admin (Admin › Présentation › Menu et pages,
+    #  `page_config_<page>`, JSON) : enregistrer une page y fige ses libellés d'alors, que les
+    #  défauts de `pages.ts` ne remplacent plus. Seuls les fragments restés tels quels changent.
+    ('config_site', 'cle', 'page_config_mes-demandes', 'page_config_mes-demandes', 'valeur', '"titre":"Mes affaires"', '"titre":"Mes dossiers"'),
+    ('config_site', 'cle', 'page_config_mes-demandes', 'page_config_mes-demandes', 'valeur', '"navLabel":"Affaires"', '"navLabel":"Dossiers"'),
+    ('config_site', 'cle', 'page_config_mes-demandes', 'page_config_mes-demandes', 'valeur', 'conseil syndical et les affaires de la résidence', 'conseil syndical et les dossiers de la résidence'),
+    ('config_site', 'cle', 'page_config_espace-cs', 'page_config_espace-cs', 'valeur', 'Les affaires de la résidence se traitent depuis la page', 'Les dossiers de la résidence se traitent depuis la page'),
+    ('config_site', 'cle', 'page_config_espace-cs', 'page_config_espace-cs', 'valeur', '>Affaires</a>', '>Dossiers</a>'),
+    #  …et les onglets que la page enregistrée emporte (`configDepuisPage`).
+    ('config_site', 'cle', 'page_config_mes-demandes', 'page_config_mes-demandes', 'valeur', 'Les actualités et les affaires en cours.', 'Les actualités et les dossiers en cours.'),
+    ('config_site', 'cle', 'page_config_mes-demandes', 'page_config_mes-demandes', 'valeur', 'Les affaires suivies, par état.', 'Les dossiers suivis, par état.'),
+    ('config_site', 'cle', 'page_config_mes-demandes', 'page_config_mes-demandes', 'valeur', 'Les affaires closes et les actualités passées.', 'Les dossiers clos et les actualités passées.'),
+    ('config_site', 'cle', 'page_config_espace-cs', 'page_config_espace-cs', 'valeur', 'de l’état des affaires ouvertes aux', 'de l’état des dossiers ouverts aux'),
+    ('config_site', 'cle', 'page_config_espace-cs', 'page_config_espace-cs', 'valeur', 'Courriels affaires"', 'Courriels dossiers"'),
+    ('config_site', 'cle', 'page_config_espace-cs', 'page_config_espace-cs', 'valeur', "reçu à l'adresse des affaires", "reçu à l'adresse des dossiers"),
+    ('config_site', 'cle', 'page_config_espace-cs', 'page_config_espace-cs', 'valeur', 'ajouté à une affaire, refusé', 'ajouté à un dossier, refusé'),
     ('faq_item', 'question', "Que voit le conseil syndical lorsqu'il traite mon affaire ?", "Que voit le conseil syndical lorsqu'il traite mon dossier ?", 'question', 'traite mon affaire ?', 'traite mon dossier ?'),
     ('faq_item', 'question', "Pourquoi mes anciennes affaires n'apparaissent plus dans la liste principale ?", "Pourquoi mes anciens dossiers n'apparaissent plus dans la liste principale ?", 'question', "Pourquoi mes anciennes affaires n'apparaissent plus", "Pourquoi mes anciens dossiers n'apparaissent plus"),
 ]
