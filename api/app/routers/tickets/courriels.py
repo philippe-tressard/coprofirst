@@ -70,7 +70,8 @@ def _contexte_ticket(ticket) -> dict:
         #  Un syndic qui reçoit « ferme-porte explosif » sans savoir de quel
         #  bâtiment ni de quelle cage d'escalier doit rappeler pour le demander.
         #  L'écran l'affiche depuis toujours ; le courriel, jamais.
-        "perimetre": perimetre_label_json(getattr(ticket, "perimetre_cible", None)),
+        #  Dans la langue de l'envoi, comme la catégorie (#3537).
+        "perimetre": selon_langue(perimetre_label_json, getattr(ticket, "perimetre_cible", None)),
     }
 
 
@@ -198,7 +199,9 @@ def contexte_ticket_syndic(
                     #  faisait que ne rien préciser. C'est la même règle que le
                     #  serveur applique déjà à l'écriture : « laissé vide, le
                     #  périmètre du ticket ne bouge pas » (#497).
-                    "perimetre": perimetre_label_json(getattr(ev, "perimetre_cible", None)),
+                    "perimetre": selon_langue(
+                        perimetre_label_json, getattr(ev, "perimetre_cible", None)
+                    ),
                 }
             )
 
@@ -218,7 +221,7 @@ def contexte_ticket_syndic(
         #  comme toutes les autres, parce qu'une clé absente est très exactement
         #  la panne « X is undefined » que ce dépôt a vue trois fois.
         "commentaire_perimetre": (
-            perimetre_label_json(getattr(evolutions[-1], "perimetre_cible", None))
+            selon_langue(perimetre_label_json, getattr(evolutions[-1], "perimetre_cible", None))
             if evolutions
             else ""
         ),

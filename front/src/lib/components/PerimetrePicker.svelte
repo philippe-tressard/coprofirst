@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import Pastille from '#lib/components/Pastille.svelte';
 	import { relire } from '#lib/utils.ts';
 	import { perimetresStore } from '#lib/stores/perimetres.ts';
@@ -243,7 +244,9 @@
 	      la résidence » quand rien n'est précisé. Inauguré par le sondage, étendu
 	      au standard à la demande de l'utilisateur (skill ux-patterns §9 quater). -->
 	<div class="perimetre-titre">
-		{titreAffiche}{#if requis}*{/if}
+		<!--  Le défaut (toute la résidence) est une valeur ACTIVE : étoile noire. Ce titre ne
+		      se rend que sans `titre` passé : aucun appelant ne l'omet au 14/12/2026 (#3571). -->
+		{titreAffiche}{#if requis}<EtoileRequis vide={!estDefaut && !value.length} />{/if}
 		{#if estDefaut && noeudDefaut}<span class="badge badge-green perimetre-badge">
 				{noeudDefaut.libelle}
 			</span>{/if}

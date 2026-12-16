@@ -15,6 +15,7 @@ from fastapi import (
     BackgroundTasks,
     Depends,
     HTTPException,
+    Request,
 )
 from pydantic import BaseModel
 from sqlmodel import Session, select
@@ -44,7 +45,7 @@ from app.auth.appartenance import exiger_acces_du_porteur
 from app.utils.porteurs_acces import acces_de, lot_unique_de_nature, porteurs
 from app.utils.resolution_acces import exiger_code_libre, rattacher
 from app.utils.cloche import sonner
-from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 
 router = APIRouter()
 
@@ -66,7 +67,9 @@ router = APIRouter()
 #  divergent volontairement.
 
 
-def _mes_acces(session: Session, type_acces: TypeAcces, user: Utilisateur) -> list[AccesPorteur]:
+def _mes_acces(
+    session: Session, type_acces: TypeAcces, user: Utilisateur, langue: str
+) -> list[AccesPorteur]:
     """Les accès d'un porteur : les siens, plus ceux qui lui sont attribués.
 
     ⚠️ Le dédoublonnage n'est pas décoratif : un copropriétaire peut être à la
@@ -84,7 +87,7 @@ def _mes_acces(session: Session, type_acces: TypeAcces, user: Utilisateur) -> li
     #  liste lisait `user_id` plus les tables d'attribution, que sept chemins
     #  écrivaient et dont un seul servait le conjoint inscrit après coup.
     sortie = acces_de(session, type_acces, user.id)
-    return AccesPorteur.depuis(session, type_acces, sortie)
+    return AccesPorteur.depuis(session, type_acces, sortie, langue)
 
 
 def _signaler_perdu(
@@ -182,16 +185,18 @@ def _declarer_acces(
 def mes_vigiks(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
-    return _mes_acces(session, VIGIK, user)
+    return _mes_acces(session, VIGIK, user, langue_de_la_requete(request))
 
 
 @router.get("/mes-telecommandes", response_model=list[AccesPorteur])
 def mes_telecommandes(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
-    return _mes_acces(session, TELECOMMANDE, user)
+    return _mes_acces(session, TELECOMMANDE, user, langue_de_la_requete(request))
 
 
 @router.get("/mes-commandes", response_model=list[CommandeAccesRead])

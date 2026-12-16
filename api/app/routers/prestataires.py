@@ -40,7 +40,7 @@ from app.models.core import (
 
 from app.utils.equipements import AUTRE, exiger_equipement
 from app.utils.noms import nom_auteur
-from app.utils.recuperer import ou_rien
+from app.utils.recuperer import ou_rien, precharger
 from app.utils.assiste_ia import marquer
 from app.utils.recuperer import ou_404
 from app.routers.prestataires_lecture import (
@@ -318,6 +318,9 @@ def get_prestataire_synthese(
     ).all()
 
     note_moy = note_moyenne(sum(n.note for n in notations), len(notations))
+    #  Les auteurs des avis, lus d'UNE requête : `ou_rien` les trouve ensuite dans la session
+    #  (#3545, `api-scaffold` §4). La liste est GARDÉE tant que la boucle dure.
+    auteurs = precharger(session, Utilisateur, [n.auteur_id for n in notations])
     notations_read = []
     for n in notations:
         auteur = ou_rien(session, Utilisateur, n.auteur_id)
@@ -333,6 +336,7 @@ def get_prestataire_synthese(
             }
         )
 
+    del auteurs  # la boucle est finie : les lignes préchargées n'ont plus à être retenues
     prest_data = lire_prestataire(session, p).model_dump()
     return {
         **prest_data,
