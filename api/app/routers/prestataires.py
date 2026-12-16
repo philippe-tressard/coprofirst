@@ -58,6 +58,7 @@ from app.routers.prestataires_schemas import (
     SyntheseProposee,
 )
 from app.utils.carnet_entretien import type_equipement_resolu
+from app.utils.langue import langue_de_la_requete
 from app.utils.notes_prestataires import etat_de_note, note_moyenne
 from app.utils.remplacement_contrat import verifier_remplacement
 
@@ -151,8 +152,11 @@ class ContratCreate(BaseModel):
 def list_contrats(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
-    return lister_contrats(session, archivees=False, lecteur=user)
+    return lister_contrats(
+        session, archivees=False, lecteur=user, langue=langue_de_la_requete(request)
+    )
 
 
 def _contrat_a_synthetiser(session: Session, c_id: int, lecteur: Utilisateur) -> ContratEntretien:
@@ -237,6 +241,7 @@ def create_contrat(
     body: ContratCreate,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     exiger_equipement(session, body.type_equipement, "contrat")
     donnees = body.model_dump()
@@ -248,7 +253,7 @@ def create_contrat(
     session.add(c)
     session.commit()
     session.refresh(c)
-    return lire_contrat(session, c, lecteur=user)
+    return lire_contrat(session, c, lecteur=user, langue=langue_de_la_requete(request))
 
 
 @router.patch("/contrats/{c_id}", response_model=ContratRead)
@@ -257,6 +262,7 @@ def update_contrat(
     body: ContratCreate,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     c = ou_404(session, ContratEntretien, c_id, "Contrat")
     modifications = body.model_dump(exclude_unset=True)
@@ -280,7 +286,7 @@ def update_contrat(
     session.add(c)
     session.commit()
     session.refresh(c)
-    return lire_contrat(session, c, lecteur=user)
+    return lire_contrat(session, c, lecteur=user, langue=langue_de_la_requete(request))
 
 
 # ── Notations : dans `prestataires_notations` (module à part, modularité, 15/11/2026) ──
@@ -301,6 +307,7 @@ def get_prestataire_synthese(
     p_id: int,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Synthèse complète d'un prestataire pour le reporting CS."""
     p = ou_404(session, Prestataire, p_id, "Prestataire")
@@ -340,7 +347,12 @@ def get_prestataire_synthese(
     prest_data = lire_prestataire(session, p).model_dump()
     return {
         **prest_data,
-        "contrats": [lu.model_dump() for lu in lire_contrats(session, contrats, lecteur=user)],
+        "contrats": [
+            lu.model_dump()
+            for lu in lire_contrats(
+                session, contrats, lecteur=user, langue=langue_de_la_requete(request)
+            )
+        ],
         "notations": notations_read,
         "note_moyenne": note_moy,
         "nb_notations": len(notations),

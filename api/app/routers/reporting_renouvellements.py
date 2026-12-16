@@ -25,7 +25,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
@@ -38,6 +38,7 @@ from app.routers.prestataires_schemas import ContratRead
 from app.utils import horloge
 from app.utils.echeance_contrat import PREAVIS_MOIS
 from app.utils.echeance_diagnostic import est_permanent, prochaine_echeance, urgence_diagnostic
+from app.utils.langue import langue_de_la_requete
 from app.utils.notes_prestataires import SANS_AVIS, notes_des_prestataires
 from app.utils.recuperer import precharger
 
@@ -82,13 +83,15 @@ class ReleveRenouvellements(BaseModel):
     diagnostics: list[DiagnosticAEcheance]
 
 
-def _contrats(session: Session, annee: int, lecteur: Utilisateur) -> list[ContratARenouveler]:
+def _contrats(
+    session: Session, annee: int, lecteur: Utilisateur, langue: str
+) -> list[ContratARenouveler]:
     #  Un contrat REMPLACÉ est déjà renouvelé : son successeur porte désormais la
     #  question, et le relancer ferait deux lignes pour une seule décision
     #  (`utils/remplacement_contrat`). Résilié SANS suite, il reste : il manque un contrat.
     lus = [
         c
-        for c in lister_contrats(session, archivees=False, lecteur=lecteur)
+        for c in lister_contrats(session, archivees=False, lecteur=lecteur, langue=langue)
         if c.remplace_par_id is None
     ]
     ids = [c.prestataire_id for c in lus]
@@ -149,10 +152,12 @@ def _diagnostics(session: Session) -> list[DiagnosticAEcheance]:
 def releve_renouvellements(
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ) -> ReleveRenouvellements:
     """Les contrats et les diagnostics à renouveler, rangés et comptés (Reporting CS)."""
     annee = horloge.aujourd_hui().year
-    contrats = _contrats(session, annee, user)
+    #  Ses contrats servent leur fréquence en clair, dans la langue du lecteur (#3596).
+    contrats = _contrats(session, annee, user, langue_de_la_requete(request))
     diagnostics = _diagnostics(session)
     return ReleveRenouvellements(
         annee=annee,
