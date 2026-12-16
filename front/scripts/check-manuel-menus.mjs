@@ -51,7 +51,7 @@
  * ils rendent la table lisible par une machine sans contraindre le texte, qui
  * reste libre.
  *
- * Usage : npm run lint:manuel-menus
+ * Usage : npm run lint:manuel-menus   (`--selftest` : son épreuve, #3452)
  */
 import { readFileSync } from 'node:fs';
 import { FICHIERS_PAGES, blocsDePages } from './lib-pages.mjs';
@@ -87,9 +87,6 @@ const manuel = readFileSync(MANUEL, 'utf8');
 const pages = FICHIERS_PAGES.map((f) => readFileSync(f, 'utf8')).join('');
 const nav = readFileSync(NAV, 'utf8');
 
-const erreurs = [];
-const PUBLICS = publicsDeclares();
-
 // ── Les routes du site ──────────────────────────────────────────────────────
 const routes = new Set([...pages.matchAll(/^\t\thref: '([^']+)',$/gm)].map((m) => m[1]));
 //  🔴 CAS ZÉRO — sans routes, tout le reste serait vert sans rien lire.
@@ -113,55 +110,6 @@ if (cartes.size === 0) {
 	process.exit(1);
 }
 
-for (const route of routes) {
-	if (!cartes.has(route)) {
-		erreurs.push(`le menu ${route} existe dans pages.ts et le manuel ne le cite pas`);
-		continue;
-	}
-	const attendu = PUBLICS.get(route);
-	if (!attendu) {
-		erreurs.push(`le menu ${route} : sa page ne déclare pas son public (\`acces\`)`);
-	} else if (cartes.get(route) !== attendu) {
-		erreurs.push(
-			`le menu ${route} : le manuel annonce « ${cartes.get(route)} », ` +
-				`sa page déclare « ${attendu} »`,
-		);
-	}
-}
-for (const [route] of cartes) {
-	//  `profil` n'a pas de route de menu (href null) et c'est légitime : on y accède
-	//  par l'avatar. Il est cité parce que le lecteur le cherche.
-	if (route !== 'profil' && !routes.has(route)) {
-		erreurs.push(`le manuel cite ${route}, qui n'existe pas dans pages.ts`);
-	}
-}
-
-// ── Nav.svelte ne raisonne sur aucun rôle ni statut (#2969) ─────────────────
-//  Le menu LIT `acces_menu` ; une branche `href === '/x'`, ou un rôle, ou un
-//  statut écrit en littéral, referait la copie que les apps avaient recopiée.
-const LITTERAUX_INTERDITS =
-	/href === '|'(propriétaire|résident|externe|conseil_syndical|admin|operateur|syndic|mandataire|aidant|locataire|admin_technique)'/g;
-for (const m of nav.matchAll(LITTERAUX_INTERDITS)) {
-	erreurs.push(
-		`Nav.svelte écrit « ${m[0]} » : qui voit quelle entrée se lit dans \`acces_menu\` ` +
-			'(#lib/acces-menu), jamais dans un rôle ou un statut',
-	);
-}
-if (!/pageAuMenu\(/.test(nav)) {
-	erreurs.push(
-		'Nav.svelte ne filtre plus le menu par `pageAuMenu` — le contrôle ne mesure plus rien',
-	);
-}
-
-// ── Les DEUX MAQUETTES du menu (04/09/2026) ────────────────────────────────
-//  Elles montrent le même menu à deux endroits : celui de l'ordinateur, toujours
-//  affiché, et celui du téléphone, replié. C'est la COMPARAISON qui fait le
-//  propos — si les deux listes divergent, le lecteur ne compare plus rien, il lit
-//  deux menus dont l'un est faux, sans savoir lequel.
-//
-//  ⚠️ On ne vérifie PAS que les maquettes citent les mêmes routes que la grille :
-//  une maquette est une illustration, elle peut légitimement s'arrêter avant la
-//  fin. Ce qu'on exige, c'est qu'elles soient d'accord ENTRE ELLES.
 /**
  *  L'ordre du menu PAR DÉFAUT, dérivé des deux tables du code.
  *
@@ -185,93 +133,167 @@ function ordreParDefaut() {
 	return noms;
 }
 
-const duo = manuel.match(/<div class="maq-duo">([\s\S]*?)<\/div>\s*<p class="maq-note"/);
-if (!duo) {
-	erreurs.push('les deux maquettes du menu sont introuvables (`.maq-duo`)');
-} else {
-	const figures = duo[1].split('<figure class="maq">').slice(1);
-	if (figures.length !== 2) {
-		erreurs.push(`${figures.length} maquette(s) de menu au lieu de 2`);
-	} else {
-		const compte = (f) => (f.match(/class="maq-item/g) || []).length;
-		const [bureau, mobile] = figures.map(compte);
-		//  Cas zéro : deux listes vides seraient « d’accord », et ne montreraient rien.
-		if (bureau < 5 || mobile < 5) {
-			erreurs.push(`maquettes quasi vides (${bureau} et ${mobile} entrées) — rien à comparer`);
-		} else if (bureau !== mobile) {
-			erreurs.push(
-				`les deux maquettes divergent : ${bureau} entrées sur ordinateur, ` +
-					`${mobile} sur téléphone — c'est pourtant le même menu`,
-			);
+/**
+ * Le relevé : ce que le manuel annonce contre ce que le code déclare — routes citées,
+ * public de chacune, rôles écrits dans le menu, maquettes et leur ordre. `cartes` :
+ * route → public annoncé ; `publics` : route → `acces` déclaré ; `ordre` : les
+ * libellés du menu par défaut. PURE — l'épreuve la rejoue (#3452).
+ */
+function relever({ manuel, routes, cartes, publics, nav, ordre }) {
+	const erreurs = [];
+	for (const route of routes) {
+		if (!cartes.has(route)) {
+			erreurs.push(`le menu ${route} existe dans pages.ts et le manuel ne le cite pas`);
+			continue;
 		}
-
-		//  ════════════════════════════════════════════════════════════════════
-		//  L'ORDRE DES ENTRÉES (22/09/2026, signalé à l'écran)
-		//  ════════════════════════════════════════════════════════════════════
-		//
-		//  🔴 Les maquettes portaient un ordre écrit à la main, et il ne
-		//  correspondait plus à rien : ni au menu en service, ni au défaut du
-		//  code. L'en-tête de ce contrôle DÉCLARAIT ne pas vérifier l'ordre — au
-		//  motif qu'il vit dans `pages_order`, une clé administrable. C'était
-		//  vrai pour l'ordre SERVI ; ça ne l'était pas pour l'ordre PAR DÉFAUT,
-		//  que le code porte et que les maquettes annoncent en toutes lettres.
-		//
-		//  Ce qui est comparé est donc exactement ce que le manuel promet : « le
-		//  menu le plus complet, dans son ordre PAR DÉFAUT ».
-		//
-		//  ⚠️ Ce qui reste hors de portée : l'ordre réellement servi, s'il a été
-		//  réordonné en administration (#1114). Une limite nommée vaut mieux
-		//  qu'une limite tue.
-		//  ⚠️ Les entités HTML se décodent avant de comparer : le manuel écrit
-		//  « Mes lots &amp; accès », le code « Mes lots & accès ». Sans cela, une
-		//  entrée correcte serait refusée pour une raison d'écriture.
-		const libelles = (f) =>
-			[...f.matchAll(/class="maq-item"><span>([^<]+)<\/span>/g)].map((m) =>
-				m[1]
-					.trim()
-					.replace(/&amp;/g, '&')
-					.replace(/&nbsp;/g, ' '),
-			);
-		const attendus = ordreParDefaut();
-		for (const [nom, figure] of [
-			['ordinateur', figures[0]],
-			['téléphone', figures[1]],
-		]) {
-			const lus = libelles(figure);
-			if (lus.length === 0) {
-				erreurs.push(`maquette ${nom} : aucun libellé lisible — le motif a dérivé`);
-			} else if (lus.join(' · ') !== attendus.join(' · ')) {
-				erreurs.push(
-					`maquette ${nom} — l'ordre du menu ne suit pas le code :\n` +
-						`        manuel : ${lus.join(' · ')}\n` +
-						`        code   : ${attendus.join(' · ')}`,
-				);
-			}
-		}
-
-		//  🔴 LE BOUTON DU TÉLÉPHONE DOIT ÊTRE DESSINÉ ET EXPLIQUÉ (04/09/2026).
-		//  Il portait le caractère ☰, qui ne dit rien à qui n'a jamais fait le
-		//  rapprochement — c'est-à-dire au lecteur de ce guide, qui n'est pas
-		//  informaticien. Un symbole que le lecteur doit déjà connaître n'explique
-		//  rien : il trie ceux qui savaient déjà.
-		const tel = figures[1];
-		if (!/class="maq-burger"[^>]*>\s*<svg/.test(tel)) {
+		const attendu = publics.get(route);
+		if (!attendu) {
+			erreurs.push(`le menu ${route} : sa page ne déclare pas son public (\`acces\`)`);
+		} else if (cartes.get(route) !== attendu) {
 			erreurs.push(
-				"le bouton du menu téléphone n'est pas dessiné (un caractère ne s'imprime pas pareil, et ne s'explique pas)",
-			);
-		}
-		//  ⚠️ L'attribut ENTIER, pas la sous-chaîne : `maq-explication-icone` la
-		//  contient, et le contrôle restait vert sur une explication supprimée dont
-		//  il ne subsistait que l'icône. Trouvé en éprouvant le contrôle, pas en le
-		//  relisant.
-		if (!tel.includes('class="maq-explication"')) {
-			erreurs.push(
-				'le bouton du menu téléphone est montré sans être expliqué (`.maq-explication` dans sa figure)',
+				`le menu ${route} : le manuel annonce « ${cartes.get(route)} », ` +
+					`sa page déclare « ${attendu} »`,
 			);
 		}
 	}
+	for (const [route] of cartes) {
+		//  `profil` n'a pas de route de menu (href null) et c'est légitime : on y accède
+		//  par l'avatar. Il est cité parce que le lecteur le cherche.
+		if (route !== 'profil' && !routes.has(route)) {
+			erreurs.push(`le manuel cite ${route}, qui n'existe pas dans pages.ts`);
+		}
+	}
+
+	// ── Nav.svelte ne raisonne sur aucun rôle ni statut (#2969) ─────────────────
+	//  Le menu LIT `acces_menu` ; une branche `href === '/x'`, ou un rôle, ou un
+	//  statut écrit en littéral, referait la copie que les apps avaient recopiée.
+	const LITTERAUX_INTERDITS =
+		/href === '|'(propriétaire|résident|externe|conseil_syndical|admin|operateur|syndic|mandataire|aidant|locataire|admin_technique)'/g;
+	for (const m of nav.matchAll(LITTERAUX_INTERDITS)) {
+		erreurs.push(
+			`Nav.svelte écrit « ${m[0]} » : qui voit quelle entrée se lit dans \`acces_menu\` ` +
+				'(#lib/acces-menu), jamais dans un rôle ou un statut',
+		);
+	}
+	if (!/pageAuMenu\(/.test(nav)) {
+		erreurs.push(
+			'Nav.svelte ne filtre plus le menu par `pageAuMenu` — le contrôle ne mesure plus rien',
+		);
+	}
+
+	// ── Les DEUX MAQUETTES du menu (04/09/2026) ────────────────────────────────
+	//  Elles montrent le même menu à deux endroits : celui de l'ordinateur, toujours
+	//  affiché, et celui du téléphone, replié. C'est la COMPARAISON qui fait le
+	//  propos — si les deux listes divergent, le lecteur ne compare plus rien, il lit
+	//  deux menus dont l'un est faux, sans savoir lequel.
+	//
+	//  ⚠️ On ne vérifie PAS que les maquettes citent les mêmes routes que la grille :
+	//  une maquette est une illustration, elle peut légitimement s'arrêter avant la
+	//  fin. Ce qu'on exige, c'est qu'elles soient d'accord ENTRE ELLES.
+
+	const duo = manuel.match(/<div class="maq-duo">([\s\S]*?)<\/div>\s*<p class="maq-note"/);
+	if (!duo) {
+		erreurs.push('les deux maquettes du menu sont introuvables (`.maq-duo`)');
+	} else {
+		const figures = duo[1].split('<figure class="maq">').slice(1);
+		if (figures.length !== 2) {
+			erreurs.push(`${figures.length} maquette(s) de menu au lieu de 2`);
+		} else {
+			const compte = (f) => (f.match(/class="maq-item/g) || []).length;
+			const [bureau, mobile] = figures.map(compte);
+			//  Cas zéro : deux listes vides seraient « d’accord », et ne montreraient rien.
+			if (bureau < 5 || mobile < 5) {
+				erreurs.push(`maquettes quasi vides (${bureau} et ${mobile} entrées) — rien à comparer`);
+			} else if (bureau !== mobile) {
+				erreurs.push(
+					`les deux maquettes divergent : ${bureau} entrées sur ordinateur, ` +
+						`${mobile} sur téléphone — c'est pourtant le même menu`,
+				);
+			}
+
+			//  ════════════════════════════════════════════════════════════════════
+			//  L'ORDRE DES ENTRÉES (22/09/2026, signalé à l'écran)
+			//  ════════════════════════════════════════════════════════════════════
+			//
+			//  🔴 Les maquettes portaient un ordre écrit à la main, et il ne
+			//  correspondait plus à rien : ni au menu en service, ni au défaut du
+			//  code. L'en-tête de ce contrôle DÉCLARAIT ne pas vérifier l'ordre — au
+			//  motif qu'il vit dans `pages_order`, une clé administrable. C'était
+			//  vrai pour l'ordre SERVI ; ça ne l'était pas pour l'ordre PAR DÉFAUT,
+			//  que le code porte et que les maquettes annoncent en toutes lettres.
+			//
+			//  Ce qui est comparé est donc exactement ce que le manuel promet : « le
+			//  menu le plus complet, dans son ordre PAR DÉFAUT ».
+			//
+			//  ⚠️ Ce qui reste hors de portée : l'ordre réellement servi, s'il a été
+			//  réordonné en administration (#1114). Une limite nommée vaut mieux
+			//  qu'une limite tue.
+			//  ⚠️ Les entités HTML se décodent avant de comparer : le manuel écrit
+			//  « Mes lots &amp; accès », le code « Mes lots & accès ». Sans cela, une
+			//  entrée correcte serait refusée pour une raison d'écriture.
+			const libelles = (f) =>
+				[...f.matchAll(/class="maq-item"><span>([^<]+)<\/span>/g)].map((m) =>
+					m[1]
+						.trim()
+						.replace(/&amp;/g, '&')
+						.replace(/&nbsp;/g, ' '),
+				);
+			const attendus = ordre;
+			for (const [nom, figure] of [
+				['ordinateur', figures[0]],
+				['téléphone', figures[1]],
+			]) {
+				const lus = libelles(figure);
+				if (lus.length === 0) {
+					erreurs.push(`maquette ${nom} : aucun libellé lisible — le motif a dérivé`);
+				} else if (lus.join(' · ') !== attendus.join(' · ')) {
+					erreurs.push(
+						`maquette ${nom} — l'ordre du menu ne suit pas le code :\n` +
+							`        manuel : ${lus.join(' · ')}\n` +
+							`        code   : ${attendus.join(' · ')}`,
+					);
+				}
+			}
+
+			//  🔴 LE BOUTON DU TÉLÉPHONE DOIT ÊTRE DESSINÉ ET EXPLIQUÉ (04/09/2026).
+			//  Il portait le caractère ☰, qui ne dit rien à qui n'a jamais fait le
+			//  rapprochement — c'est-à-dire au lecteur de ce guide, qui n'est pas
+			//  informaticien. Un symbole que le lecteur doit déjà connaître n'explique
+			//  rien : il trie ceux qui savaient déjà.
+			const tel = figures[1];
+			if (!/class="maq-burger"[^>]*>\s*<svg/.test(tel)) {
+				erreurs.push(
+					"le bouton du menu téléphone n'est pas dessiné (un caractère ne s'imprime pas pareil, et ne s'explique pas)",
+				);
+			}
+			//  ⚠️ L'attribut ENTIER, pas la sous-chaîne : `maq-explication-icone` la
+			//  contient, et le contrôle restait vert sur une explication supprimée dont
+			//  il ne subsistait que l'icône. Trouvé en éprouvant le contrôle, pas en le
+			//  relisant.
+			if (!tel.includes('class="maq-explication"')) {
+				erreurs.push(
+					'le bouton du menu téléphone est montré sans être expliqué (`.maq-explication` dans sa figure)',
+				);
+			}
+		}
+	}
+
+	return erreurs;
 }
 
+if (process.argv.includes('--selftest')) {
+	const { autotestManuelMenus } = await import('./check-manuel-menus.selftest.mjs');
+	autotestManuelMenus(relever);
+}
+
+const erreurs = relever({
+	manuel,
+	routes,
+	cartes,
+	publics: publicsDeclares(),
+	nav,
+	ordre: ordreParDefaut(),
+});
 if (erreurs.length > 0) {
 	console.error('✗ Le manuel et le code ne disent pas la même chose des menus :');
 	for (const e of erreurs) console.error(`    ${e}`);

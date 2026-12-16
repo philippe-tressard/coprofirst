@@ -21,6 +21,9 @@ export const EPREUVE_A_CHAQUE_PASSE = {
 	'check-fermeture-modale.mjs': 'sa table `CAS` est rejouée avant chaque relevé',
 	'check-filtre-statuts.mjs': 'sa table `CAS` est rejouée avant chaque relevé',
 	'check-infobulles.mjs': 'sa table `CAS` est rejouée avant chaque relevé',
+	'check-libelle-perimetre.mjs':
+		'il EXÉCUTE le rendu du front sur un arbre fixe et lit les chaînes de ses jumeaux ' +
+		'Python : un rendu faux ou un jumeau qui diverge le fait échouer (7 mutants, #3452)',
 	'check-perimetre-herite.mjs': 'sa table `CAS` est rejouée avant chaque relevé',
 	'check-prompt-origine.mjs': 'sa table `CAS` est rejouée avant chaque relevé',
 };
@@ -49,11 +52,9 @@ export const SANS_EPREUVE = [
 	'check-formulaire-creation.mjs',
 	'check-formulaire-dans-section.mjs',
 	'check-geste-edition.mjs',
-	'check-libelle-perimetre.mjs',
 	'check-libelles-associes.mjs',
 	'check-libelles-soumission.mjs',
 	'check-liste-depliable.mjs',
-	'check-manuel-menus.mjs',
 	'check-manuel-profils.mjs',
 	'check-manuels.mjs',
 	'check-options-publication.mjs',

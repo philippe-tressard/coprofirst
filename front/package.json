@@ -98,7 +98,7 @@
 		"lint:largeur-saisie": "node scripts/check-largeur-saisie.mjs",
 		"lint:classe-relayee": "node scripts/check-classe-relayee.mjs",
 		"lint:cadre-geste": "node scripts/check-cadre-geste.mjs",
-		"lint:manuel-menus": "node scripts/check-manuel-menus.mjs",
+		"lint:manuel-menus": "node scripts/check-manuel-menus.mjs --selftest && node scripts/check-manuel-menus.mjs",
 		"lint:manuel-profils": "node scripts/check-manuel-profils.mjs",
 		"lint:init-prestataires": "node scripts/check-init-prestataires.mjs --selftest",
 		"lint:ecrans-non-visites": "node scripts/check-ecrans-non-visites.mjs --selftest",
