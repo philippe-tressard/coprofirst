@@ -56,7 +56,6 @@ export const SANS_EPREUVE = [
 	'check-libelle-perimetre.mjs',
 	'check-libelles-associes.mjs',
 	'check-libelles-soumission.mjs',
-	'check-libelles-taches.mjs',
 	'check-liste-depliable.mjs',
 	'check-manuel-menus.mjs',
 	'check-manuel-profils.mjs',

@@ -30,7 +30,7 @@
 		"lint:sw": "node scripts/check-sw-url.mjs --selftest && node scripts/check-sw-url.mjs",
 		"lint:fichiers": "node scripts/check-fichiers.mjs --selftest && node scripts/check-fichiers.mjs",
 		"lint:notifications": "node scripts/check-notifications.mjs --selftest && node scripts/check-notifications.mjs",
-		"lint:taches": "node scripts/check-libelles-taches.mjs",
+		"lint:taches": "node scripts/check-libelles-taches.mjs --selftest && node scripts/check-libelles-taches.mjs",
 		"lint:routes": "node scripts/check-routes-atteignables.mjs",
 		"lint:perimetres": "node scripts/check-perimetres.mjs --selftest && node scripts/check-perimetres.mjs",
 		"lint:statuts": "node scripts/check-statuts.mjs --selftest && node scripts/check-statuts.mjs",
