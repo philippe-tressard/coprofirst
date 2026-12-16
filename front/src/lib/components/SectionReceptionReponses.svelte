@@ -158,14 +158,14 @@
 	onMount(relire);
 </script>
 
-<SectionFormulaire icone="message-square-text" titre={$t('Réception des réponses aux affaires')}>
+<SectionFormulaire icone="message-square-text" titre={$t('Réception des réponses aux dossiers')}>
 	{#if erreurLecture}
 		<EtatListe erreur={erreurLecture} titreErreur={$t(TITRE_PARAMETRAGE_ILLISIBLE)} />
 	{:else}
 		<div class="largeur-saisie">
 			<p class="aide intro-reception">
 				{$t(
-					"Quand le syndic répond à un e-mail d'affaire, sa réponse arrive dans la boîte d'envoi et personne ne la voit. Activée, cette relève la dépose dans le fil de l'affaire concernée, toutes les 10 minutes.",
+					"Quand le syndic répond à un e-mail de dossier, sa réponse arrive dans la boîte d'envoi et personne ne la voit. Activée, cette relève la dépose dans le fil du dossier concerné, toutes les 10 minutes.",
 				)}
 			</p>
 		</div>
@@ -216,7 +216,7 @@
 				</span>
 			</label>
 			<label class="field champ-court">
-				{$t('Messages affichés dans Espace CS › Courriels affaires')}
+				{$t('Messages affichés dans Espace CS › Courriels dossiers')}
 				<input type="number" bind:value={imapConfig.affiches} min="1" max="100" placeholder="20" />
 				<span class="aide">{$t('Les plus récents ; de 1 à 100.')}</span>
 			</label>

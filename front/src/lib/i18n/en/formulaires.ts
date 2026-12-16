@@ -23,14 +23,12 @@ export const FORMULAIRES: Record<string, string> = {
 	'Visible des seuls résidents du périmètre sélectionné.':
 		'Visible only to residents in the selected scope.',
 	actualité: 'news item',
-	affaire: 'case',
 	'Le périmètre sélectionné concerne déjà tout le monde : il n’y a rien à restreindre.':
 		'The selected scope already covers everyone: there is nothing to restrict.',
 	'Réservé au périmètre sélectionné': 'Restricted to the selected scope',
-	'Le périmètre concerne déjà tout le monde : rien à restreindre. Choisissez un bâtiment, par exemple, pour que seuls ceux qui y sont la lisent.':
-		'The scope already covers everyone: nothing to restrict. Choose a block, for example, so that only those in it can read it.',
-	'Seuls ceux du périmètre sélectionné verront cette {objet}':
-		'Only those in the selected scope will see this {objet}',
+	'Le périmètre concerne déjà tout le monde : rien à restreindre. Choisissez un bâtiment, par exemple, pour en réserver la lecture à ceux qui y sont.':
+		'The scope already covers everyone: nothing to restrict. Choose a block, for example, to keep it for those in it.',
+	'Lecture réservée à ceux du périmètre sélectionné': 'Read only by those in the selected scope',
 	'ni dans le fil, ni par un lien direct pour les autres. Le réglage reste modifiable après publication.':
 		'not in the feed, nor through a direct link for others. The setting can still be changed after publication.',
 	"Ce qui sortira de l'application": 'What will leave the application',
@@ -64,7 +62,7 @@ export const FORMULAIRES: Record<string, string> = {
 	Intervenant: 'Contractor',
 	Périmètre: 'Scope',
 	Description: 'Description',
-	'Affaires liées': 'Linked cases',
+	'Dossiers liés': 'Linked cases',
 	'Mise en avant': 'Highlighting',
 	Destinataires: 'Recipients',
 	Diffusion: 'Distribution',
@@ -81,10 +79,10 @@ export const FORMULAIRES: Record<string, string> = {
 	'Le conseil syndical désigne l’intervenant.': "The co-owners' council designates the contractor.",
 	'Un bogue concerne le site, pas un lieu de la copropriété : le périmètre est verrouillé.':
 		'A bug concerns the site, not a place in the co-owned building: the scope is locked.',
-	'Le conseil syndical relie les affaires entre elles.':
+	'Le conseil syndical relie les dossiers entre eux.':
 		"The co-owners' council links cases together.",
 	'Un bogue se signale en son propre nom.': 'A bug is reported in your own name.',
-	'Le conseil syndical décide qui la lit. Sur la carte, la pastille de lecture le dit à tous.':
+	'Le conseil syndical décide qui le lit. Sur la carte, la pastille de lecture le dit à tous.':
 		"The co-owners' council decides who reads it. On the card, the reading badge shows it to everyone.",
 	'Un bogue va au gestionnaire du site : il n’a pas d’autre lecteur.':
 		'A bug goes to the website administrator: it has no other reader.',
@@ -92,10 +90,11 @@ export const FORMULAIRES: Record<string, string> = {
 		'A bug goes to the website administrator: no pin, no urgency, no restriction.',
 	'Un bogue ne prévient que le gestionnaire du site, et lui seul.':
 		'A bug notifies the website administrator, and nobody else.',
-	'Sans objet : elle est confidentielle.': 'Not applicable: it is confidential.',
+	'Sans objet : la confidentialité réserve déjà la lecture au conseil syndical.':
+		"Not applicable: confidentiality already keeps it for the co-owners' council.",
 	'ni épinglée ni urgente': 'neither pinned nor urgent',
 	Épingler: 'Pin',
-	'Marquer urgente': 'Mark as urgent',
+	'Marquer urgent': 'Mark as urgent',
 	'Visibilité réservée au conseil syndical': "Visible to the co-owners' council only",
 	'à partir du {date}': 'from {date}',
 	'sans date': 'no date',
@@ -109,7 +108,7 @@ export const FORMULAIRES: Record<string, string> = {
 	'{n} fichier': '{n} file',
 	'{n} fichiers': '{n} files',
 	'Ajouter une photo': 'Add a photo',
-	'Au carnet d’entretien, l’affaire résolue se range sous cet équipement.':
+	'Au carnet d’entretien, le dossier résolu se range sous cet équipement.':
 		'In the maintenance log, the resolved case is filed under this equipment.',
 	'Ajouter des photos': 'Add photos',
 	'Ajouter un document': 'Add a document',
@@ -135,9 +134,9 @@ export const FORMULAIRES: Record<string, string> = {
 	'Photo suivante': 'Next photo',
 	'Photo {rang} sur {total}': 'Photo {rang} of {total}',
 	'Partager l’actualité': 'Share the news item',
-	'Partager l’affaire': 'Share the case',
+	'Partager le dossier': 'Share the case',
 	'Partager cette actualité': 'Share this news item',
-	'Partager cette affaire': 'Share this case',
+	'Partager ce dossier': 'Share this case',
 	'Les agendas en ligne ne sont pas disponibles.': 'Online calendars are not available.',
 	Partager: 'Share',
 	'Envoyer par courriel': 'Send by email',

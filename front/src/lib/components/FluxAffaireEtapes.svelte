@@ -88,6 +88,6 @@
 		compact
 		chargement={!erreur}
 		{erreur}
-		messageChargement={$t("Chargement de l'affaire…")}
+		messageChargement={$t('Chargement du dossier…')}
 	/>
 {/if}

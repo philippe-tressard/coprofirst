@@ -17,14 +17,14 @@ export const INTERFACE_2: Record<string, string> = {
 	'⚖️ Règlement': '⚖️ Rules',
 	"Posez la question sur le règlement de copropriété (« ai-je le droit de… ? ») : l'assistant répond en juriste, d'après le texte chargé ici, avec les extraits et les pages qui justifient sa réponse. Une réponse relue pourra rejoindre la FAQ par le CS.":
 		"Ask a question about the co-ownership rules (“am I allowed to…?”): the assistant answers as a lawyer would, from the text uploaded here, with the excerpts and pages that support its answer. A reviewed answer can be added to the FAQ by the co-owners' council.",
-	'Mes affaires': 'My cases',
-	'Les actualités du conseil syndical et les affaires de la résidence : signalez un problème, posez une question, suivez l’avancement.':
+	'Mes dossiers': 'My cases',
+	'Les actualités du conseil syndical et les dossiers de la résidence : signalez un problème, posez une question, suivez l’avancement.':
 		"The co-owners' council's news and the residence's cases: report an issue, ask a question, follow progress.",
 	'📋 Liste': '📋 List',
-	'Les actualités et les affaires en cours.': 'News and open cases.',
+	'Les actualités et les dossiers en cours.': 'News and open cases.',
 	'🗃️ Kanban': '🗃️ Kanban',
-	'Les affaires suivies, par état.': 'Cases being followed, by status.',
-	'Les affaires closes et les actualités passées.': 'Closed cases and past news.',
+	'Les dossiers suivis, par état.': 'Cases being followed, by status.',
+	'Les dossiers clos et les actualités passées.': 'Closed cases and past news.',
 	'Vos lots (appartement, cave & parkings), vos badges Vigik et télécommandes de parking, et la gestion locative des lots que vous donnez en location.':
 		'Your units (flat, cellar & parking spaces), your Vigik access fobs and car park remotes, and the letting management of the units you let.',
 	'🏠 Mes lots': '🏠 My units',
@@ -69,7 +69,7 @@ export const INTERFACE_2: Record<string, string> = {
 	'Réponses aux questions fréquentes sur la vie en résidence, les services et la réglementation de la copropriété.':
 		'Answers to frequently asked questions about life in the residence, its services and the regulations of the co-owned building.',
 	'Espace Conseil Syndical (CS)': "Co-owners' council area",
-	'Tableau de bord des membres du Conseil Syndical (CS) : suivi des comptes, reporting, relance syndic et demandes d\'accès — réservé au Conseil Syndical. Les affaires de la résidence se traitent depuis la page <a href="/tickets">Affaires</a>.':
+	'Tableau de bord des membres du Conseil Syndical (CS) : suivi des comptes, reporting, relance syndic et demandes d\'accès — réservé au Conseil Syndical. Les dossiers de la résidence se traitent depuis la page <a href="/tickets">Dossiers</a>.':
 		"Dashboard for co-owners' council members: account follow-up, reporting, managing agent reminders and access requests — reserved for the co-owners' council. The residence's cases are handled from the <a href=\"/tickets\">Cases</a> page.",
 	'✅ Comptes & accès': '✅ Accounts & access',
 	"Comptes en attente, demandes d'accès et validations à traiter.":
@@ -78,7 +78,7 @@ export const INTERFACE_2: Record<string, string> = {
 	'Tous les badges Vigik et télécommandes de la copropriété, avec leur porteur et leur lot, à tenir à jour et à exporter. Le fichier du syndic s’importe depuis l’administration (Admin › Imports).':
 		"All Vigik access fobs and remotes of the co-owned building, with their holder and their unit, to keep up to date and export. The managing agent's file is imported from the administration (Admin › Imports).",
 	'📊 Reporting': '📊 Reporting',
-	'Synthèses et indicateurs du conseil syndical, de l’état des affaires ouvertes aux échéances des contrats — à consulter ou à exporter.':
+	'Synthèses et indicateurs du conseil syndical, de l’état des dossiers ouverts aux échéances des contrats — à consulter ou à exporter.':
 		"Summaries and indicators for the co-owners' council, from the status of open cases to contract end dates — to view or export.",
 	'📄 Annonces Hall': '📄 Hall notices',
 	"Créez une annonce à afficher dans le hall des bâtiments : PDF à la charte de la résidence, envoyé par mail aux membres du CS concernés, puis conservé dans l'historique.":
@@ -86,8 +86,8 @@ export const INTERFACE_2: Record<string, string> = {
 	'📒 Annuaire CS & Syndic': "📒 Co-owners' council & managing agent directory",
 	'Coordonnées des membres du CS et du syndic.':
 		"Contact details of the co-owners' council members and the managing agent.",
-	'📨 Courriels affaires': '📨 Case emails',
-	"Ce que le site a fait de chaque message reçu à l'adresse des affaires — réponses du syndic, fils transférés par le conseil : ajouté à une affaire, refusé ou ignoré, et pourquoi. Un message refusé se corrige puis se transfère de nouveau.":
+	'📨 Courriels dossiers': '📨 Case emails',
+	"Ce que le site a fait de chaque message reçu à l'adresse des dossiers — réponses du syndic, fils transférés par le conseil : ajouté à un dossier, refusé ou ignoré, et pourquoi. Un message refusé se corrige puis se transfère de nouveau.":
 		"What the site did with each message received at the cases address — replies from the managing agent, threads forwarded by the co-owners' council: added to a case, rejected or ignored, and why. A rejected message can be corrected and then forwarded again.",
 	Paramétrage: 'Settings',
 	'Administration de la plateforme, réservée aux admins : ce qui attend un geste, les utilisateurs et leur activité, la configuration du site et ses référentiels.':

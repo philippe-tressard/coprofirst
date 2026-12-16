@@ -202,7 +202,7 @@
 		vide={liste.length === 0}
 		titreErreur={$t('Impossible d’afficher les équipements')}
 		titreVide={recherche ? $t('Aucun équipement ne correspond') : $t('Aucun équipement')}
-		messageVide={$t('Ajoutez-en un : contrats et affaires le proposeront aussitôt.')}
+		messageVide={$t('Ajoutez-en un : contrats et dossiers le proposeront aussitôt.')}
 	/>
 {:else}
 	<ListeEtArchives

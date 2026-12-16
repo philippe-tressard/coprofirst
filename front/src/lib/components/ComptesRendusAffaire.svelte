@@ -113,10 +113,10 @@
 								class="btn-icon"
 								aria-pressed={cr.conseil_seul}
 								aria-label={cr.conseil_seul
-									? $t('Rendre ce compte rendu lisible de qui lit l’affaire')
+									? $t('Rendre ce compte rendu lisible de qui lit le dossier')
 									: $t('Réserver ce compte rendu au conseil syndical et aux présents')}
 								title={cr.conseil_seul
-									? $t('Rouvrir à qui lit l’affaire')
+									? $t('Rouvrir à qui lit le dossier')
 									: $t(LIBELLE_CS_ET_PRESENTS)}
 								on:click={() => basculerConfidentialite(cr)}
 							>

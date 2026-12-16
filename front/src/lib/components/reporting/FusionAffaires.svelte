@@ -114,7 +114,7 @@
 		try {
 			verdicts = await suiviAffaires.fusions.conciliation(affaires.map((a) => a.id));
 		} catch (e) {
-			toast('error', messageErreur(e, $t('Impossible de vérifier qui lirait ces affaires')));
+			toast('error', messageErreur(e, $t('Impossible de vérifier qui lirait ces dossiers')));
 			onAnnule();
 			return;
 		}
@@ -137,7 +137,7 @@
 				conciliations: choixPourServeur(refusees, decisions),
 			});
 			const fusion = { n: membres.length, numero: principale.numero };
-			toast('success', $t('{n} affaires fusionnées dans {numero}', fusion));
+			toast('success', $t('{n} dossiers fusionnés dans {numero}', fusion));
 			onFusionne(r);
 		} catch (e) {
 			toast('error', messageErreur(e, $t('Fusion impossible')));
@@ -150,7 +150,7 @@
 </script>
 
 {#if etape === 'verification'}
-	<EtatListe chargement messageChargement={$t('Vérification de qui lirait ces affaires…')} />
+	<EtatListe chargement messageChargement={$t('Vérification de qui lirait ces dossiers…')} />
 {:else if etape === 'conciliation'}
 	<EtapeConciliationFusion
 		numeroPrincipale={affaires[0].numero}
@@ -166,17 +166,17 @@
 	<form class="fusion" on:submit|preventDefault={fusionner}>
 		<p class="aide">
 			<PhraseBalisee
-				phrase={$t('Fusionnez seulement les affaires qui portent le {besoin}.')}
+				phrase={$t('Fusionnez seulement les dossiers qui portent le {besoin}.')}
 				gras={{ besoin: $t('même besoin') }}
 			/>
 			<PhraseBalisee
 				phrase={inverseeId
 					? $t(
-							'{numero} absorbe {autres} : leurs suites, pièces jointes et courriels la rejoignent, et elle reste ouverte.',
+							'{numero} absorbe {autres} : leurs suites, pièces jointes et courriels le rejoignent, et il reste ouvert.',
 							{ autres: absorbees },
 						)
 					: $t(
-							'{numero}, la plus ancienne, absorbe {autres} : leurs suites, pièces jointes et courriels la rejoignent, et elle reste ouverte.',
+							'{numero}, le plus ancien, absorbe {autres} : leurs suites, pièces jointes et courriels le rejoignent, et il reste ouvert.',
 							{ autres: absorbees },
 						)}
 				gras={{ numero: principale.numero }}
@@ -191,7 +191,7 @@
 		{:else}
 			<div class="field">
 				<label for="fusion-titre-{principale.id}">
-					{$t('Titre de l’affaire fusionnée')}<EtoileRequis vide={!titre.trim()} />
+					{$t('Titre du dossier fusionné')}<EtoileRequis vide={!titre.trim()} />
 				</label>
 				<input id="fusion-titre-{principale.id}" type="text" maxlength="200" bind:value={titre} />
 			</div>

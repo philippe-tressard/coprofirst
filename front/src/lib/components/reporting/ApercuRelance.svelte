@@ -49,7 +49,7 @@
 	</dl>
 
 	{#if affaires.length === 0}
-		<p class="vide">{$t('Cochez au moins une affaire pour composer la relance.')}</p>
+		<p class="vide">{$t('Cochez au moins un dossier pour composer la relance.')}</p>
 	{:else}
 		{#each groupes as g (g.titre)}
 			<p class="groupe">{g.titre}{SEPARATEUR.tiret}{g.liste.length}</p>
@@ -81,8 +81,8 @@
 			{envoi
 				? $t('Envoi…')
 				: $tn(
-						'Envoyer la relance ({n} affaire)',
-						'Envoyer la relance ({n} affaires)',
+						'Envoyer la relance ({n} dossier)',
+						'Envoyer la relance ({n} dossiers)',
 						affaires.length,
 					)}
 		</button>

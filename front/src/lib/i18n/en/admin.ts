@@ -10,9 +10,9 @@ export const ADMIN: Record<string, string> = {
 	'Admin — Identité': 'Admin — Identity',
 	'Administration › Services': 'Administration › Services',
 	'adresse e-mail': 'email address',
-	'{nombre} affaire sur {total} pourrait changer de catégorie.':
+	'{nombre} dossier sur {total} pourrait changer de catégorie.':
 		'{nombre} case out of {total} could change category.',
-	'{nombre} affaires sur {total} pourraient changer de catégorie.':
+	'{nombre} dossiers sur {total} pourraient changer de catégorie.':
 		'{nombre} cases out of {total} could change category.',
 	'Affichée sous le sélecteur, au moment où l’on choisit ce périmètre.':
 		'Shown under the selector, when this scope is being chosen.',
@@ -24,7 +24,7 @@ export const ADMIN: Record<string, string> = {
 	'Appliquer au patrimoine': 'Apply to the property records',
 	'Appliqué le {date}. Importez un nouveau fichier pour le remplacer.':
 		'Applied on {date}. Import a new file to replace it.',
-	'Appliquée chaque nuit : une affaire échue perd ses pièces jointes, archivées puis copiées sur le PC par la sauvegarde hors site, et ses auteurs.':
+	'Appliquée chaque nuit : un dossier échu perd ses pièces jointes, archivées puis copiées sur le PC par la sauvegarde hors site, et ses auteurs.':
 		'Applied every night: an expired case loses its attachments, archived then copied to the PC by the off-site backup, and its authors.',
 	'Appt.': 'Flat',
 	Archive: 'Archive',
@@ -42,7 +42,7 @@ export const ADMIN: Record<string, string> = {
 	'Aucun périmètre : recalculer les périmètres.': 'No scope: recalculate the scopes.',
 	'Aucun périmètre ne correspond': 'No scope matches',
 	'Aucun état descriptif': 'No schedule of units',
-	'Aucune affaire close n’a encore d’échéance.': 'No closed case has a deadline yet.',
+	'Aucun dossier clos n’a encore d’échéance.': 'No closed case has a deadline yet.',
 	'Aucune association trouvée.': 'No association found.',
 	'Aucune catégorie à revoir': 'No category to review',
 	'Aucune ligne pour cette recherche.': 'No row for this search.',
@@ -62,14 +62,14 @@ export const ADMIN: Record<string, string> = {
 	"c'est de là que partent les courriels au cabinet.":
 		'that is where emails to the firm are sent from.',
 	Cabinet: 'Firm',
-	'Catégories d’affaires à revoir': 'Case categories to review',
+	'Catégories de dossiers à revoir': 'Case categories to review',
 	'Ce périmètre porte lui-même la portée globale : visible de tous les résidents':
 		'This scope itself carries the global reach: visible to all residents',
 	'Ce périmètre s’ouvre avec tout accès du type coché, sans dépendre d’aucun lot':
 		'This scope opens with any access of the ticked type, without depending on any unit',
 	'Ce qui ne tombe pas juste dans le patrimoine : un lot sans propriétaire, une place sans circulation, une clé de charges dont la somme diffère de son dénominateur…':
 		'What does not add up in the property records: a unit without an owner, a space without an access route, a key for service charges whose total differs from its denominator…',
-	'Ce relevé ne modifie rien : il propose. La correction se fait affaire par affaire, depuis sa fiche.':
+	'Ce relevé ne modifie rien : il propose. La correction se fait dossier par dossier, depuis sa fiche.':
 		'This report changes nothing: it suggests. Corrections are made case by case, from its record.',
 	'Celui que représente la copie : ses résidents liront ce qui la cible.':
 		'The one the copy represents: its residents will read what targets it.',
@@ -77,13 +77,13 @@ export const ADMIN: Record<string, string> = {
 		'Each copy keeps the name “{libelle}”, its features and its fixed access; its code is derived from the chosen scope, and it is placed in the same position as here, after the same neighbour. Under a block, it inherits from it: its residents will read what targets it.',
 	'Choisir le lot': 'Choose the unit',
 	'Cité par des contenus publiés': 'Referred to by published content',
-	'Closes en': 'Closed in',
+	'Clos en': 'Closed in',
 	'Clés de charges': 'Keys for service charges',
 	'Colonnes attendues : {colonnes}': 'Expected columns: {colonnes}',
 	Compagnie: 'Company',
 	'Compte trouvé': 'Account found',
 	'Confiance haute': 'High confidence',
-	'Conservation des affaires': 'Case retention',
+	'Conservation des dossiers': 'Case retention',
 	'Constat seul : rien n’est archivé ni retiré tant que « {tache} » n’est pas activée dans {services}.':
 		'Report only: nothing is archived or removed until “{tache}” is enabled in {services}.',
 	Constats: 'Findings',
@@ -171,7 +171,7 @@ export const ADMIN: Record<string, string> = {
 	'Impossible d’afficher les baux': 'Unable to display the leases',
 	'Impossible d’afficher les lots': 'Unable to display the units',
 	'Impossible d’afficher l’arborescence': 'Unable to display the tree',
-	'Impossible d’analyser les affaires': 'Unable to analyse the cases',
+	'Impossible d’analyser les dossiers': 'Unable to analyse the cases',
 	'Indices du fichier': 'Clues from the file',
 	'Indices du fichier : {proprietaire}': 'Clues from the file: {proprietaire}',
 	Interlocuteur: 'Contact person',
@@ -221,7 +221,7 @@ export const ADMIN: Record<string, string> = {
 	'Lecture refusée': 'Reading refused',
 	'les en-têtes seuls, une colonne par clé de charges à ajouter sur le modèle de la dernière.':
 		'headers only, one column per key for service charges, to add following the last one.',
-	'Les {n} affaires existantes sont dans une catégorie cohérente avec leur contenu.':
+	'Les {n} dossiers existants sont dans une catégorie cohérente avec leur contenu.':
 		'The {n} existing cases are in a category consistent with their content.',
 	"Lettre de l'acte": 'Letter in the deed',
 	"Lettres de l'acte": 'Letters in the deed',

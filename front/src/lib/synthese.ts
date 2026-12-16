@@ -44,9 +44,9 @@ export function nomCategorie(code: string): string {
 	return CATEGORIES_TICKET.find((c) => c.value === code)?.label ?? code;
 }
 
-/** Une issue se dit au féminin : « résolue », « annulée ». */
+/** Une issue se dit du dossier, au masculin : « résolu », « annulé » (#3643). */
 export function libelleIssue(issue: string, t: Traduire): string {
-	return issue === 'annulé' ? t('annulée') : t('résolue');
+	return issue === 'annulé' ? t('annulé') : t('résolu');
 }
 
 /**
@@ -88,7 +88,7 @@ export function etapeMoyenne(r: ResumeAffaires, statut: string): EtapeMoyenne | 
 
 /** « sur 1 affaire », « sur 3 affaires » — l'effectif d'une moyenne partielle. */
 export function surAffaires(n: number, tn: TraduirePluriel): string {
-	return tn('sur {n} affaire', 'sur {n} affaires', n, { n: fmtNombre(n) });
+	return tn('sur {n} dossier', 'sur {n} dossiers', n, { n: fmtNombre(n) });
 }
 
 /** « 1 affaire », « 3 affaires » — et « dont 1 annulée » quand il y en a. */
@@ -97,7 +97,7 @@ export function libelleAffaires(
 	tn: TraduirePluriel,
 ): string {
 	const n = r.nombre;
-	const close = tn('{n} affaire close', '{n} affaires closes', n, { n: fmtNombre(n) });
+	const close = tn('{n} dossier clos', '{n} dossiers clos', n, { n: fmtNombre(n) });
 	if (!r.annulees) return close;
 	return (
 		close +

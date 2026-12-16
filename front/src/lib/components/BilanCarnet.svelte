@@ -74,7 +74,7 @@
 	<div class="bilan">
 		<p class="aide">
 			{$t(
-				"Les affaires du carnet closes pendant l'exercice comptable, résolues ou annulées, mesurées comme leur synthèse. Les durées sont en jours ouvrés : de 9 h à 17 h, hors week-ends et jours fériés. Réservé au conseil syndical.",
+				"Les dossiers du carnet clos pendant l'exercice comptable, résolus ou annulés, mesurés comme leur synthèse. Les durées sont en jours ouvrés : de 9 h à 17 h, hors week-ends et jours fériés. Réservé au conseil syndical.",
 			)}
 		</p>
 		{#if exercices.length > 1}
@@ -90,9 +90,9 @@
 			{chargement}
 			{erreur}
 			vide={!bilan?.categories.length}
-			titreVide={$t('Aucune affaire close')}
+			titreVide={$t('Aucun dossier clos')}
 			messageVide={bilan
-				? $t("Aucune affaire du carnet n'a été close sur l'exercice {exercice}.", {
+				? $t("Aucun dossier du carnet n'a été clos sur l'exercice {exercice}.", {
 						exercice: bilan.exercice.libelle,
 					})
 				: ''}
@@ -135,7 +135,7 @@
 										<tr>
 											<th scope="col">{$t('Intervenant')}</th>
 											<th scope="col" class="nombre">{$t('Durée moyenne (jours ouvrés)')}</th>
-											<th scope="col" class="nombre">{$t('Affaires')}</th>
+											<th scope="col" class="nombre">{$t('Dossiers')}</th>
 										</tr>
 									</thead>
 									<tbody>
@@ -150,7 +150,7 @@
 								</table>
 							</div>
 							<!--  #2704, Q8 : l'étape ne dit pas lequel a traîné. -->
-							<p class="aide">{$t('Une affaire à plusieurs intervenants compte pour chacun.')}</p>
+							<p class="aide">{$t('Un dossier à plusieurs intervenants compte pour chacun.')}</p>
 						{/if}
 					</section>
 				{/each}

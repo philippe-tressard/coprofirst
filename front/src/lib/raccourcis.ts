@@ -88,7 +88,7 @@ const HREF_RELANCE_SYNDIC = '/espace-cs/reporting?vue=relance';
 export const RACCOURCIS: Raccourci[] = [
 	{
 		id: 'tickets',
-		libelle: 'Affaires',
+		libelle: 'Dossiers',
 		href: '/tickets',
 		icone: 'ticket',
 		visible: TOUS,

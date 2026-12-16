@@ -4,10 +4,10 @@
  * Contrôle : `npm run lint:catalogue`.
  */
 export const CONSEIL_REPORTING: Record<string, string> = {
-	'Affaire ouverte en séance': 'Case opened during the meeting',
+	'Dossier ouvert en séance': 'Case opened during the meeting',
 	'Ouverture impossible': 'Could not open',
-	'Titre de l’affaire': 'Case title',
-	'Ouvrir une affaire en séance': 'Open a case during the meeting',
+	'Titre du dossier': 'Case title',
+	'Ouvrir un dossier en séance': 'Open a case during the meeting',
 	'Déjà relancées': 'Already reminded',
 	'Première relance': 'First reminder',
 	'Aperçu de la relance': 'Reminder preview',
@@ -15,10 +15,10 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'le syndic principal': 'the main managing agent',
 	Copie: 'Cc',
 	'les membres du conseil syndical': "the members of the co-owners' council",
-	'Cochez au moins une affaire pour composer la relance.':
+	'Cochez au moins un dossier pour composer la relance.':
 		'Tick at least one case to compose the reminder.',
-	'Envoyer la relance ({n} affaire)': 'Send the reminder ({n} case)',
-	'Envoyer la relance ({n} affaires)': 'Send the reminder ({n} cases)',
+	'Envoyer la relance ({n} dossier)': 'Send the reminder ({n} case)',
+	'Envoyer la relance ({n} dossiers)': 'Send the reminder ({n} cases)',
 	Légende: 'Legend',
 	'Bilan des visites indisponible': 'Visit summary unavailable',
 	'Visites {annee}': 'Visits {annee}',
@@ -27,9 +27,9 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'Le point': 'The meeting',
 	'{groupe} :': '{groupe}:',
 	'Aucun présent indiqué.': 'No attendees recorded.',
-	'Les affaires abordées': 'Cases discussed',
+	'Les dossiers abordés': 'Cases discussed',
 	'À la validation': 'On approval',
-	'Aucune affaire n’a encore de compte rendu.': 'No case has minutes yet.',
+	'Aucun dossier n’a encore de compte rendu.': 'No case has minutes yet.',
 	'Non traitées': 'Not dealt with',
 	Invité: 'Guest',
 	Lieu: 'Location',
@@ -50,15 +50,15 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'Étanchéité Sud': 'South Waterproofing',
 	'Tout est facultatif. L’invité figure au compte rendu ; il ne reçoit ni le compte rendu ni la demande de validation.':
 		'Everything is optional. The guest appears in the minutes; they receive neither the minutes nor the approval request.',
-	'Aucune affaire ouverte — rien à exporter.': 'No open case — nothing to export.',
+	'Aucun dossier ouvert — rien à exporter.': 'No open case — nothing to export.',
 	"Impression impossible — l'affichage a été rétabli.":
 		'Could not print — the display has been restored.',
-	'Suivi des affaires': 'Case tracking',
+	'Suivi des dossiers': 'Case tracking',
 	'Synthèse prestataires': 'Contractor overview',
 	'Renouvellement contrats & audits': 'Contract & audit renewals',
 	'Reporting CS — {vue}': "Co-owners' council reporting — {vue}",
 	'Erreur chargement reporting': 'Error loading the reporting',
-	'📌 Suivi des affaires': '📌 Case tracking',
+	'📌 Suivi des dossiers': '📌 Case tracking',
 	'🏢 Prestataires': '🏢 Contractors',
 	'📅 Renouvellements': '📅 Renewals',
 	'Rafraîchir les données': 'Refresh the data',
@@ -69,9 +69,9 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'aucune relance': 'no reminders',
 	'{relances} : {dates}': '{relances}: {dates}',
 	'Terminer le point': 'End the meeting',
-	'{n} affaire sans compte rendu sera listée comme non traitée.':
+	'{n} dossier sans compte rendu sera listé comme non traité.':
 		'{n} case without minutes will be listed as not dealt with.',
-	'{n} affaires sans compte rendu seront listées comme non traitées.':
+	'{n} dossiers sans compte rendu seront listés comme non traités.':
 		'{n} cases without minutes will be listed as not dealt with.',
 	'Le compte rendu part aux présents du conseil et du syndic pour validation ; sans réponse de tous, il sera validé dans 7 jours.':
 		"The minutes go to the co-owners' council and managing agent attendees for approval; without a response from everyone, they will be approved in 7 days.",
@@ -88,26 +88,26 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'Repris du point de {heure}, ouvert il y a moins de deux heures : même réunion, à corriger si besoin.':
 		'Carried over from the {heure} meeting, opened less than two hours ago: same meeting, correct it if needed.',
 	'Aucun présent indiqué': 'No attendees recorded',
-	'Ouvrez une affaire du tableau pour en saisir le compte rendu.':
+	'Ouvrez un dossier du tableau pour en saisir le compte rendu.':
 		'Open a case in the table to enter its minutes.',
 	'Ouvrir un nouveau point': 'Open a new meeting',
-	'Pendant une réunion avec le syndic, prenez le compte rendu en direct, affaire par affaire.':
+	'Pendant une réunion avec le syndic, prenez le compte rendu en direct, dossier par dossier.':
 		'During a meeting with the managing agent, take the minutes live, case by case.',
 	'Ouvrir un point CS / Syndic': "Open a co-owners' council / managing agent meeting",
-	'Envoyer la relance au syndic pour {n} affaire(s) ?':
+	'Envoyer la relance au syndic pour {n} dossier(s) ?':
 		'Send the reminder to the managing agent for {n} case(s)?',
 	'✅ Relance envoyée à {destinataire}': '✅ Reminder sent to {destinataire}',
 	'Erreur envoi relance': 'Error sending the reminder',
 	'À relancer': 'Reminder due',
-	'{n} affaire sans avancée depuis {delai} jours ou plus':
+	'{n} dossier sans avancée depuis {delai} jours ou plus':
 		'{n} case with no progress for {delai} days or more',
-	'{n} affaires sans avancée depuis {delai} jours ou plus':
+	'{n} dossiers sans avancée depuis {delai} jours ou plus':
 		'{n} cases with no progress for {delai} days or more',
-	'Aucune affaire ne dépasse le délai de {delai} jours pour l’instant.':
+	'Aucun dossier ne dépasse le délai de {delai} jours pour l’instant.':
 		'No case exceeds the {delai}-day limit for now.',
 	'Moins de {delai} jours sans avancée': 'Less than {delai} days without progress',
 	'📨 Réponses du syndic aux relances': '📨 Managing agent replies to reminders',
-	'Ces réponses portent sur {dossiers} : elles ne sont volontairement ajoutées à aucun fil. À reporter dans les affaires concernées.':
+	'Ces réponses portent sur {dossiers} : elles ne sont volontairement ajoutées à aucun fil. À reporter dans les dossiers concernés.':
 		'These replies concern {dossiers}: they are deliberately not added to any thread. Copy them into the cases concerned.',
 	'plusieurs dossiers à la fois': 'several cases at once',
 	'Relance portant sur': 'Reminder about',
@@ -120,13 +120,13 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'lu par le conseil syndical et les présents seulement':
 		"read by the co-owners' council and attendees only",
 	Âge: 'Age',
-	'Ouverte le': 'Opened on',
+	'Ouvert le': 'Opened on',
 	Visite: 'Visit',
 	'Relances envoyées': 'Reminders sent',
-	'{n} affaire liée': '{n} linked case',
-	'{n} affaires liées': '{n} linked cases',
+	'{n} dossier lié': '{n} linked case',
+	'{n} dossiers liés': '{n} linked cases',
 	'Ne pas fusionner': 'Do not merge',
-	'Relancer l’affaire {numero}': 'Send a reminder for case {numero}',
+	'Relancer le dossier {numero}': 'Send a reminder for case {numero}',
 	'{n} jour': '{n} day',
 	'{n} jours': '{n} days',
 	'🔀 Fusionne {numeros}': '🔀 Merges {numeros}',
@@ -140,7 +140,7 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'Compte rendu renvoyé aux présents': 'Minutes resent to attendees',
 	'Renvoi impossible': 'Could not resend',
 	'Valider le compte rendu': 'Approve the minutes',
-	'Le compte rendu sera validé en l’état : chaque affaire abordée reçoit le sien, et le fil l’annonce au conseil et au syndic.':
+	'Le compte rendu sera validé en l’état : chaque dossier abordé reçoit le sien, et le fil l’annonce au conseil et au syndic.':
 		"The minutes will be approved as they stand: each case discussed receives its own, and the thread announces it to the co-owners' council and the managing agent.",
 	'Compte rendu validé': 'Minutes approved',
 	'Validation impossible': 'Could not approve',
@@ -162,7 +162,7 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'Un présent': 'An attendee',
 	'accord écrit par l’administration': 'agreement written by the administration',
 	'Valider en l’état': 'Approve as it stands',
-	'Validé le {date} : chaque affaire abordée porte son compte rendu.':
+	'Validé le {date} : chaque dossier abordé porte son compte rendu.':
 		'Approved on {date}: each case discussed carries its minutes.',
 	'✅ Visites réalisées': '✅ Visits carried out',
 	'Réalisée le': 'Carried out on',
@@ -224,32 +224,32 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'⚠️ Dates manquantes ({n})': '⚠️ Missing dates ({n})',
 	'Début : {date}': 'Start: {date}',
 	'Durée non renseignée': 'Duration not given',
-	'Ces affaires gardent chacune leur suivi et leur compte rendu ; elles ne seront plus rassemblées, et leur fusion ne sera plus proposée — ni ici, ni à la clôture. Leur historique le dira.':
+	'Ces dossiers gardent chacun leur suivi et leur compte rendu ; ils ne seront plus rassemblés, et leur fusion ne sera plus proposée — ni ici, ni à la clôture. Leur historique le dira.':
 		'These cases each keep their follow-up and minutes; they will no longer be grouped together, and merging them will no longer be suggested — neither here nor at closure. Their history will say so.',
 	'Fusion écartée': 'Merge dismissed',
 	'Impossible d’écarter la fusion': 'Could not dismiss the merge',
 	'Rechargement impossible': 'Could not reload',
-	'✨ {n} affaire résumée': '✨ {n} case summarised',
-	'✨ {n} affaires résumées': '✨ {n} cases summarised',
+	'✨ {n} dossier résumé': '✨ {n} case summarised',
+	'✨ {n} dossiers résumés': '✨ {n} cases summarised',
 	'Résumé impossible': 'Could not summarise',
-	'L’assistant résume en une ou deux phrases chaque affaire nouvelle ou qui a évolué depuis son dernier résumé':
+	'L’assistant résume en une ou deux phrases chaque dossier nouveau ou qui a évolué depuis son dernier résumé':
 		'The assistant summarises in one or two sentences each case that is new or has changed since its last summary',
-	'Résumer {n} affaire': 'Summarise {n} case',
-	'Résumer {n} affaires': 'Summarise {n} cases',
-	'Mode du suivi des affaires': 'Case tracking mode',
+	'Résumer {n} dossier': 'Summarise {n} case',
+	'Résumer {n} dossiers': 'Summarise {n} cases',
+	'Mode du suivi des dossiers': 'Case tracking mode',
 	'Impossible d’afficher le suivi': 'Could not display the tracking',
 	'Aucun entretien périodique en cours': 'No periodic maintenance in progress',
-	'Aucune affaire ouverte': 'No open case',
+	'Aucun dossier ouvert': 'No open case',
 	'Toutes les visites d’entretien sont faites ou annulées.':
 		'All maintenance visits are done or cancelled.',
-	'Toutes les affaires sont résolues ou annulées.': 'All cases are resolved or cancelled.',
+	'Tous les dossiers sont résolus ou annulés.': 'All cases are resolved or cancelled.',
 	'entretien non clos': 'maintenance item not closed',
 	'entretiens non clos': 'maintenance items not closed',
-	'affaire non fermée': 'case not closed',
-	'affaires non fermées': 'cases not closed',
+	'dossier non fermé': 'case not closed',
+	'dossiers non fermés': 'cases not closed',
 	'de plus de 90 jours': 'over 90 days old',
-	'affaire fusionnée': 'merged case',
-	'affaires fusionnées': 'merged cases',
+	'dossier fusionné': 'merged case',
+	'dossiers fusionnés': 'merged cases',
 	'Par catégorie': 'By category',
 	'Par bâtiment': 'By block',
 	'CR saisi': 'Minutes entered',
@@ -262,8 +262,8 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'Ce lien ne mène à aucun compte rendu': 'This link does not lead to any minutes',
 	'Présents : {noms}': 'Attendees: {noms}',
 	'Révision {n} du compte rendu.': 'Revision {n} of the minutes.',
-	'Qui la lit': 'Who reads it',
-	'Aucune affaire abordée.': 'No case discussed.',
+	'Qui le lit': 'Who reads it',
+	'Aucun dossier abordé.': 'No case discussed.',
 	'Non traitées : {numeros}': 'Not dealt with: {numeros}',
 	'Ce compte rendu est validé.': 'These minutes are approved.',
 	'Merci : votre validation est enregistrée.': 'Thank you: your approval has been recorded.',
@@ -301,13 +301,13 @@ export const CONSEIL_REPORTING: Record<string, string> = {
 	'⏳ À venir': '⏳ Upcoming',
 	'📅 À planifier': '📅 To schedule',
 	Annulée: 'Cancelled',
-	'Nouvelle affaire, jamais résumée': 'New case, never summarised',
+	'Nouveau dossier, jamais résumé': 'New case, never summarised',
 	'Nouvelle suite depuis le dernier résumé': 'New follow-up since the last summary',
 	'Changement d’état depuis le dernier résumé': 'Status change since the last summary',
 	'Nouveau message depuis le dernier résumé': 'New message since the last summary',
 	'Relance envoyée depuis le dernier résumé': 'Reminder sent since the last summary',
 	'Du nouveau depuis le dernier résumé': 'Something new since the last summary',
-	'Suivi affaires': 'Case tracking',
+	'Suivi dossiers': 'Case tracking',
 	'Suivi entretiens périodiques': 'Periodic maintenance tracking',
 	'Relancer le syndic': 'Remind the managing agent',
 };

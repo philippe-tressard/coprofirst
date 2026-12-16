@@ -76,7 +76,7 @@
 	{/each}
 
 	<h4 class="partie">
-		2{SEPARATEUR.point}{$t('Les affaires abordées')}{SEPARATEUR.point}{compteRendu.abordees.length}
+		2{SEPARATEUR.point}{$t('Les dossiers abordés')}{SEPARATEUR.point}{compteRendu.abordees.length}
 	</h4>
 	{#each compteRendu.abordees as { affaire, cr, marque } (affaire.id)}
 		<article class="abordee">
@@ -84,6 +84,7 @@
 				<a href={lienTicket(affaire.id)}>{affaire.numero}{SEPARATEUR.point}{affaire.titre}</a>
 				{#if affaires.has(affaire.id)}<PastilleLecture
 						lecture={affaires.get(affaire.id)?.lecture}
+						masculin
 					/>{/if}
 				{#if cr.brouillon}<Badge teinte="badge-gray" compact>{$t('Brouillon')}</Badge>{/if}
 				{#if cr.conseil_seul}<Badge teinte="badge-purple" compact>
@@ -97,7 +98,7 @@
 			<div class="contenu">{@html safeHtml(cr.contenu)}</div>
 		</article>
 	{:else}
-		<p class="vide">{$t('Aucune affaire n’a encore de compte rendu.')}</p>
+		<p class="vide">{$t('Aucun dossier n’a encore de compte rendu.')}</p>
 	{/each}
 
 	{#if compteRendu.non_traitees.length}

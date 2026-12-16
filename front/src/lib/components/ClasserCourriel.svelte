@@ -67,9 +67,9 @@
 
 	async function creer() {
 		const ok = await confirmer({
-			titre: $t('Créer une affaire'),
+			titre: $t('Créer un dossier'),
 			message: $t(
-				'Le courriel deviendra une affaire à part, décrite par son message. S’il concerne une affaire existante, rattachez-le plutôt.',
+				'Le courriel deviendra un dossier à part, décrit par son message. S’il concerne un dossier existant, rattachez-le plutôt.',
 			),
 			libelleConfirmer: $t('Créer'),
 			libelleAnnuler: $t('Revenir'),
@@ -96,7 +96,7 @@
 	{/if}
 	<!--  UN geste, deux façons de désigner l'affaire : une proposition, ou un numéro
 	      tapé. Une seule colonne, un seul bord gauche et droit, une seule hauteur. -->
-	<LibelleGroupe titre={$t('Rattacher à une affaire')} id="classer-{message.id}" classe="groupe">
+	<LibelleGroupe titre={$t('Rattacher à un dossier')} id="classer-{message.id}" classe="groupe">
 		{#each message.suggestions as s (s.id)}
 			<button
 				class="btn btn-outline suggestion"
@@ -114,7 +114,7 @@
 		{/each}
 		<div class="field champ-en-ligne champ-numero">
 			<label for="classer-{message.id}-numero" class="libelle-numero">
-				{message.suggestions.length ? $t('Autre affaire') : $t('Numéro de l’affaire')}
+				{message.suggestions.length ? $t('Autre dossier') : $t('Numéro du dossier')}
 			</label>
 			<input
 				id="classer-{message.id}-numero"
@@ -142,14 +142,14 @@
 						</span>{/if}
 				</span>
 			{:else}
-				{$t('Rattacher à l’affaire choisie')}
+				{$t('Rattacher au dossier choisi')}
 			{/if}
 		</button>
 	</LibelleGroupe>
 	<!--  Les autres issues, secondaires et confirmées : elles ne rattachent rien. -->
 	<div class="autres-issues">
 		<button class="btn btn-outline" type="button" disabled={enCours} on:click={creer}>
-			{$t('Créer une affaire')}
+			{$t('Créer un dossier')}
 		</button>
 		<button class="btn btn-outline" type="button" disabled={enCours} on:click={ecarter}>
 			{$t('Écarter')}

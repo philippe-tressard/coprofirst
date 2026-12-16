@@ -207,7 +207,7 @@
 			phrase={$t(
 				"et ses images s'il s'agit d'une actualité. Tout reste modifiable ci-dessous : l'affiche est indépendante de son origine. Toutes les {sources} encore au fil sont proposées, les {epingles} (📌) en tête ; les archivés et les contenus confidentiels ne le sont pas.",
 			)}
-			gras={{ sources: $t('actualités, affaires et événements'), epingles: $t('épinglés') }}
+			gras={{ sources: $t('actualités, dossiers et événements'), epingles: $t('épinglés') }}
 		/>
 	</p>
 	<hr class="separateur-prefill" />

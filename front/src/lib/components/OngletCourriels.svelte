@@ -75,7 +75,7 @@
 		lien: r.ticket_id
 			? {
 					href: lienTicket(r.ticket_id),
-					libelle: $t('Affaire #{numero}', { numero: r.affaire ?? '' }),
+					libelle: $t('Dossier #{numero}', { numero: r.affaire ?? '' }),
 				}
 			: undefined,
 	}));
@@ -89,7 +89,7 @@
 	<p class="aide largeur-saisie">
 		<PhraseBalisee
 			phrase={$t(
-				"Les {limite} derniers messages reçus à l'adresse des affaires, du plus récent au plus ancien. Un message refusé n'est pas perdu : corrigez ce que le motif indique (le plus souvent le numéro d'affaire dans l'objet), puis transférez-le de nouveau. Un message {aClasser} vient d'un correspondant connu sans désigner d'affaire : ouvrez-le pour le rattacher à une affaire, en créer une ou l'écarter.",
+				"Les {limite} derniers messages reçus à l'adresse des dossiers, du plus récent au plus ancien. Un message refusé n'est pas perdu : corrigez ce que le motif indique (le plus souvent le numéro de dossier dans l'objet), puis transférez-le de nouveau. Un message {aClasser} vient d'un correspondant connu sans désigner de dossier : ouvrez-le pour le rattacher à un dossier, en créer un ou l'écarter.",
 				{ limite },
 			)}
 			gras={{ aClasser: $t('à classer') }}

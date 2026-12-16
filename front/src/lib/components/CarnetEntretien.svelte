@@ -129,7 +129,7 @@
 			classe: affaire
 				? { icone: affaire.icone, libelle: $t(affaire.libelle), abrege: $t(affaire.abrege) }
 				: null,
-			vers: $t("l'affaire"),
+			vers: $t('le dossier'),
 		},
 	};
 </script>
@@ -137,7 +137,7 @@
 <div class="carnet">
 	<p class="aide">
 		{$t(
-			"Ce que la copropriété a fait entretenir, réparer et contrôler. Il est constitué automatiquement à partir des contrats, des entretiens terminés et des affaires résolues du bâti, rangées sous l'équipement que le conseil syndical désigne",
+			"Ce que la copropriété a fait entretenir, réparer et contrôler. Il est constitué automatiquement à partir des contrats, des entretiens terminés et des dossiers résolus du bâti, rangés sous l'équipement que le conseil syndical désigne",
 		)}{SEPARATEUR.tiret}{$t(
 			"rien n'y est saisi à la main. Une question ou une nuisance n'y figure pas.",
 		)}
@@ -248,8 +248,8 @@
 													type="button"
 													class="btn-icon"
 													aria-expanded={ouverte === entree.lien}
-													aria-label={$t("Synthèse de l'affaire")}
-													title={$t("Synthèse de l'affaire")}
+													aria-label={$t('Synthèse du dossier')}
+													title={$t('Synthèse du dossier')}
 													on:click|stopPropagation={() =>
 														(ouverte = basculer(ouverte, entree.lien))}
 												>
@@ -296,7 +296,7 @@
 											on:keydown|stopPropagation
 										>
 											<SyntheseAffaire synthese={entree.synthese} />
-											<a class="vers-affaire" href={entree.lien}>{$t("Voir l'affaire →")}</a>
+											<a class="vers-affaire" href={entree.lien}>{$t('Voir le dossier →')}</a>
 										</div>
 									{/if}
 								</CarteListe>

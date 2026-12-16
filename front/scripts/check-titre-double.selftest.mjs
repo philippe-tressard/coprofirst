@@ -18,7 +18,7 @@ const PORTEURS_SOURCES = {
 		"<script>$: _titre =\n\ttitre ??\n\t(photos ? $t('Photos') : $t('Documents'));</script>",
 	'lib/components/Neutre.svelte': '<p>rien</p>',
 	//  Le titre d'un AUTRE objet (`ticket?.titre ?? …`) n'est pas un défaut de prop.
-	'lib/components/Fil.svelte': "<Ariane courant={ticket?.titre ?? $t('Affaire')} />",
+	'lib/components/Fil.svelte': "<Ariane courant={ticket?.titre ?? $t('Dossier')} />",
 };
 
 const ERREUR = (ligne, porteur, titre) =>

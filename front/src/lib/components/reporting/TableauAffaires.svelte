@@ -92,7 +92,7 @@
 				{#if relance}<th class="choix">
 						<span class="sr-only">{$t('Relancer|syndic')}</span>
 					</th>{/if}
-				<th>{$t('Âge')}</th><th>{$t('Ouverte le')}</th><th>{$t('Affaire')}</th><th>
+				<th>{$t('Âge')}</th><th>{$t('Ouvert le')}</th><th>{$t('Dossier')}</th><th>
 					{visites ? $t('Visite') : $t('Catégorie')}
 				</th>
 				{#if relance}<th>{$t('Relances envoyées')}</th>{/if}
@@ -105,7 +105,7 @@
 						<td colspan={colonnes}>
 							<span class="groupe-titre">
 								<Icon name="link" size={14} />
-								{$tn('{n} affaire liée', '{n} affaires liées', membres.get(a.id)?.length ?? 0)}
+								{$tn('{n} dossier lié', '{n} dossiers liés', membres.get(a.id)?.length ?? 0)}
 							</span>
 							<button
 								type="button"
@@ -138,7 +138,7 @@
 							<input
 								type="checkbox"
 								checked={choisies.has(a.id)}
-								aria-label={$t('Relancer l’affaire {numero}', { numero: a.numero })}
+								aria-label={$t('Relancer le dossier {numero}', { numero: a.numero })}
 								on:change={() => basculer(a.id)}
 							/>
 						</td>
@@ -156,7 +156,7 @@
 						<a href={lienTicket(a.id)} class="titre">{a.titre}</a>
 						<span class="vignettes">
 							<BadgeEtatAffaire statut={a.statut} libelle={a.libelle_statut} compact />
-							<PastilleLecture lecture={a.lecture} />
+							<PastilleLecture lecture={a.lecture} masculin />
 						</span>
 						{#if a.fusionnees.length}
 							<!--  L'historique de fusion, cité au point (#2083). -->

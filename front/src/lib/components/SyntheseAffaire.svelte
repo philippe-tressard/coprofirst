@@ -156,7 +156,7 @@
 	}
 </script>
 
-<section class="synthese" aria-label={$t("Synthèse de l'affaire")}>
+<section class="synthese" aria-label={$t('Synthèse du dossier')}>
 	<!--  L'EN-TÊTE porte l'intitulé, la validation et les gestes de l'objet —
 	      crayon puis corbeille, à droite, comme l'en-tête d'une carte (maquette A,
 	      15/10/2026). Ils étaient sous les graphiques, loin de ce qu'ils touchent.
@@ -212,7 +212,7 @@
 		      en assemblée générale. -->
 		<p class="aide">
 			✨ {$t(
-				'Ce texte a été produit par une intelligence artificielle et peut comporter des imprécisions : seul le fil de l’affaire fait foi.',
+				'Ce texte a été produit par une intelligence artificielle et peut comporter des imprécisions : seul le fil du dossier fait foi.',
 			)}
 		</p>
 	{/if}
@@ -290,7 +290,7 @@
 			<section class="bloc">
 				<h5 class="bloc-titre">
 					{$t('Face à la moyenne')}{SEPARATEUR.tiret}{$t(
-						"les affaires de même catégorie sur l'exercice",
+						"les dossiers de même catégorie sur l'exercice",
 					)}
 				</h5>
 				<SyntheseMoyenne metriques={m} />
@@ -326,7 +326,7 @@
 		{#if synthese.difficultes}
 			<section class="bloc">
 				<h5 class="bloc-titre">
-					{$t('Les difficultés')}{SEPARATEUR.tiret}{$t("ce qui a ralenti l'affaire")}
+					{$t('Les difficultés')}{SEPARATEUR.tiret}{$t('ce qui a ralenti le dossier')}
 				</h5>
 				<div class="rich-content texte">{@html safeDescription(synthese.difficultes)}</div>
 			</section>
@@ -334,7 +334,7 @@
 		{#if synthese.amelioration}
 			<section class="bloc">
 				<h5 class="bloc-titre">
-					{$t("L'amélioration suggérée")}{SEPARATEUR.tiret}{$t('pour la prochaine affaire')}
+					{$t("L'amélioration suggérée")}{SEPARATEUR.tiret}{$t('pour le prochain dossier')}
 				</h5>
 				<div class="rich-content texte">{@html safeDescription(synthese.amelioration)}</div>
 			</section>

@@ -39,4 +39,4 @@
 	});
 </script>
 
-<EtatListe chargement messageChargement={$t('Redirection vers les affaires…')} />
+<EtatListe chargement messageChargement={$t('Redirection vers les dossiers…')} />

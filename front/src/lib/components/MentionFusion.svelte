@@ -22,7 +22,7 @@
 	<p class="aide mention-fusion">
 		🔀 {#if ticket.fusionnee_dans}
 			<PhraseBalisee
-				phrase={$t('Fusionnée dans {affaire} : son suivi se poursuit là-bas.')}
+				phrase={$t('Fusionné dans {affaire} : son suivi se poursuit là-bas.')}
 				liens={{
 					affaire: {
 						href: lienTicket(ticket.fusionnee_dans.id),
@@ -31,7 +31,7 @@
 				}}
 			/>
 		{:else}
-			{$t('Fusionnée dans une autre affaire, où son suivi se poursuit.')}
+			{$t('Fusionné dans un autre dossier, où son suivi se poursuit.')}
 		{/if}
 	</p>
 {/if}

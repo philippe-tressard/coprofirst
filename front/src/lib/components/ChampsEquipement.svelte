@@ -53,7 +53,7 @@
 		<p class="aide code">
 			{#if code}
 				<PhraseBalisee phrase={$t('Code {code}')} code={{ code }} />{SEPARATEUR.tiret}{$t(
-					'non modifiable : il est enregistré dans les contrats, les affaires et les prestataires.',
+					'non modifiable : il est enregistré dans les contrats, les dossiers et les prestataires.',
 				)}
 			{:else if codePropose}
 				<PhraseBalisee
@@ -100,7 +100,7 @@
 				<PerimetrePicker bind:value={form.perimetres} titre="" requis={false} />
 				<p class="aide">
 					{$t(
-						'Où se trouve l’équipement. Dans une affaire, choisir l’un propose l’autre, jamais à la place d’un choix déjà fait.',
+						'Où se trouve l’équipement. Dans un dossier, choisir l’un propose l’autre, jamais à la place d’un choix déjà fait.',
 					)}
 				</p>
 			</SectionFormulaire>

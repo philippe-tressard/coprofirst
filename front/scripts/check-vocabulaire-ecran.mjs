@@ -109,6 +109,12 @@ const EXCEPTIONS = [
 			"annoncé à la voix, désigne l'élément quel qu'il soit — texte d'avant #3300, devenu " +
 			'visible au contrôle quand il est passé par `$t(…)`',
 	},
+	{
+		texte: 'affaire@example.com',
+		raison:
+			"l'exemple d'adresse de réception : la boîte réelle s'appelle `affaire@` et ne change " +
+			"pas avec le mot de l'écran (#3643) — c'est un nom de boîte, pas un libellé",
+	},
 ];
 
 function fichiers(dir) {
@@ -135,7 +141,7 @@ function selftest() {
 		vocabulaireDeclare([
 			{
 				fichier: 'ticket.ts',
-				source: `id: 'ticket',\nlibelle: 'Affaire',\nmotDeCode: 'ticket',\nlibelleNouveau: 'Signaler une affaire',\nlibelleModifier: "Modifier l'affaire",`,
+				source: `id: 'ticket',\nlibelle: 'Dossier',\nmotDeCode: 'ticket',\nlibelleNouveau: 'Signaler une affaire',\nlibelleModifier: "Modifier le dossier",`,
 			},
 			{
 				fichier: 'idee.ts',
@@ -145,10 +151,10 @@ function selftest() {
 		[
 			{
 				fichier: 'ticket.ts',
-				libelle: 'Affaire',
+				libelle: 'Dossier',
 				motDeCode: 'ticket',
 				libelleNouveau: 'Signaler une affaire',
-				libelleModifier: "Modifier l'affaire",
+				libelleModifier: 'Modifier le dossier',
 			},
 			{
 				fichier: 'idee.ts',
@@ -179,10 +185,10 @@ function selftest() {
 		incoherencesDeclaration([
 			{
 				fichier: 'x.ts',
-				libelle: 'Affaire',
+				libelle: 'Dossier',
 				motDeCode: 'ticket',
 				libelleNouveau: 'Signaler un problème',
-				libelleModifier: "Modifier l'affaire",
+				libelleModifier: 'Modifier le dossier',
 			},
 		]).length,
 		1,
@@ -206,13 +212,39 @@ function selftest() {
 		incoherencesDeclaration([
 			{
 				fichier: 'x.ts',
-				libelle: 'Affaire',
+				libelle: 'Dossier',
 				motDeCode: 'ticket',
-				libelleNouveau: 'Signaler une affaire',
-				libelleModifier: "Modifier l'affaire",
+				libelleNouveau: 'Nouveau dossier',
+				libelleModifier: 'Modifier le dossier',
 			},
 		]),
 		[],
+	);
+
+	//  L'ancien mot d'ÉCRAN se lit comme le mot de code (#3643).
+	verifier(
+		'l’ancien mot d’écran se lit dans la déclaration',
+		vocabulaireDeclare([
+			{ fichier: 't.ts', source: `libelle: 'Dossier',\nlibelleAbandonne: 'affaire',` },
+		]).map((e) => e.libelleAbandonne),
+		['affaire'],
+	);
+	verifier(
+		'l’ancien mot d’écran est trouvé dans une clé de traduction',
+		libellesFautifs("{$t('Nouvelle affaire')}", ['affaire']).length,
+		1,
+	);
+	//  🔴 Une expression Svelte sur plusieurs lignes est du code : ses variables ne
+	//  sont pas du texte lu (`{$t('…', {⏎ affaires: n })}`, `{#each … as affaire}`).
+	verifier(
+		'une expression sur plusieurs lignes n’est pas du texte affiché',
+		texteVisibleFautif("<p>\n{$t('{n} dossiers', {\n\taffaires: n,\n})}\n</p>", ['affaire']),
+		[],
+	);
+	verifier(
+		'le texte autour d’une expression reste lu',
+		texteVisibleFautif('<p>Une affaire {#if x}\n{x.affaire}\n{/if}</p>', ['affaire']).length,
+		1,
 	);
 
 	//  Les libellés visibles — et ce qui n'en est pas un.
@@ -417,6 +449,8 @@ if (incoherences.length) {
 
 const motsDeCode = [
 	...entites.map((e) => e.motDeCode).filter(Boolean),
+	//  L'ancien mot d'ÉCRAN d'une entité renommée (« affaire », #3643) : même refus.
+	...entites.map((e) => e.libelleAbandonne).filter(Boolean),
 	...motsAbandonnes,
 	...libellesAbandonnes,
 ];
@@ -457,14 +491,16 @@ const exceptionsMortes = EXCEPTIONS.filter((e) => !exceptionsVues.has(e.texte));
 if (bilanAnglais(anglais, exceptionsAnglaisVues, fichiersLus)) process.exit(1);
 
 if (fautifs.length) {
-	console.error(`\n✗ Le mot du MODÈLE sort dans ${libellesVus} libellé(s) que l’on lit :\n`);
+	console.error(
+		`\n✗ Le mot du MODÈLE, ou un mot que l’écran a abandonné, sort dans ${libellesVus} libellé(s) que l’on lit :\n`,
+	);
 	for (const f of fautifs) {
 		for (const o of f.fautes) console.error(`   ${f.rel}:${o.ligne}  (${o.porte})  « ${o.texte} »`);
 	}
 	console.error(
 		'\n  🔴 « Publication » et « Ticket » sont des noms de MODÈLE. L’écran dit' +
-			'\n  « Actualité » et « Affaire » — c’est la décision v2.0.0, et la FAQ, le' +
-			'\n  README et le manuel l’appliquent déjà. Le renommage v2.1.0 a traité les' +
+			'\n  « Actualité » et « Dossier » — décisions v2.0.0, puis #3643 (« Affaire »' +
+			'\n  jusqu’au 16/12/2026, `libelleAbandonne`). Le renommage v2.1.0 a traité les' +
 			'\n  écrans mais pas les VERBES D’ACTION : le mot de code a fui jusqu’au bouton.' +
 			'\n\n  Le bon mot se lit dans `lib/entites/<entité>.ts` — `libelle`,' +
 			'\n  `libelleNouveau`, `libelleModifier` — et ne se réécrit pas dans un écran.\n',

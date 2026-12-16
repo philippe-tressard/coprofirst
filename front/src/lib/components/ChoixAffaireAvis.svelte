@@ -78,15 +78,15 @@
 			titre: prestataireNom ? $t('Avec {nom}', { nom: prestataireNom }) : $t('Avec ce prestataire'),
 			liste: siennes,
 		},
-		{ cle: 'autres', titre: $t('Autres affaires'), liste: autres },
+		{ cle: 'autres', titre: $t('Autres dossiers'), liste: autres },
 	].filter((g) => g.liste.length > 0);
 
 	$: aide = $detail.enCours
 		? $t('Recherche dans le suivi, les messages et les pièces jointes…')
 		: actif && !groupes.length
-			? $t('Aucune affaire ne correspond.')
+			? $t('Aucun dossier ne correspond.')
 			: !actif
-				? $t('Sans affaire, l’avis porte sur le prestataire en général.')
+				? $t('Sans dossier, l’avis porte sur le prestataire en général.')
 				: '';
 
 	function choisir(a: AffaireAvis) {
@@ -96,7 +96,7 @@
 </script>
 
 <div class="choix-affaire-avis">
-	<span class="field-titre">{$t('Affaire concernée')}</span>
+	<span class="field-titre">{$t('Dossier concerné')}</span>
 	{#if choisie}
 		<div class="retenue">
 			<span class="cav-numero">{choisie.numero}</span>

@@ -358,7 +358,7 @@
 									)}
 									gras={{ documents: $t('tous les documents du contrat') }}
 								/>{SEPARATEUR.tiret}{$t(
-									'l’initial, ses avenants, ses conditions générales : n’en lire qu’un rendrait les montants faux dès le premier avenant. Rien d’autre ne part : ni pièce jointe d’une affaire, ni document d’un autre contrat.',
+									'l’initial, ses avenants, ses conditions générales : n’en lire qu’un rendrait les montants faux dès le premier avenant. Rien d’autre ne part : ni pièce jointe d’un dossier, ni document d’un autre contrat.',
 								)}
 							</span>
 						</label>

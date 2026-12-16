@@ -50,14 +50,17 @@ export async function enregistrerAffaire(
 ): Promise<Ticket> {
 	if (ticket) {
 		const maj = await ticketsApi.update(ticket.id, { ...charge, ...demande });
-		toast('success', t('{objet} modifiée', { objet: nom.objet }));
+		//  Le genre suit l'objet : « Actualité modifiée », « Dossier modifié » (#3643).
+		toast(
+			'success',
+			nom.actualite
+				? t('{objet} modifiée', { objet: nom.objet })
+				: t('{objet} modifié', { objet: nom.objet }),
+		);
 		return maj;
 	}
 	const cree = await ticketsApi.create(charge);
 	const nomme = { objet: nom.objet, numero: cree.numero };
-	toast(
-		'success',
-		nom.actualite ? t('{objet} publiée', nomme) : t('{objet} {numero} créée', nomme),
-	);
+	toast('success', nom.actualite ? t('{objet} publiée', nomme) : t('{objet} {numero} créé', nomme));
 	return cree;
 }

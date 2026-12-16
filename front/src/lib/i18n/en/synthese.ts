@@ -6,22 +6,22 @@
  */
 export const SYNTHESE: Record<string, string> = {
 	"📊 Bilan de l'exercice — conseil syndical": "📊 Financial year review — co-owners' council",
-	"Les affaires du carnet closes pendant l'exercice comptable, résolues ou annulées, mesurées comme leur synthèse. Les durées sont en jours ouvrés : de 9 h à 17 h, hors week-ends et jours fériés. Réservé au conseil syndical.":
+	"Les dossiers du carnet clos pendant l'exercice comptable, résolus ou annulés, mesurés comme leur synthèse. Les durées sont en jours ouvrés : de 9 h à 17 h, hors week-ends et jours fériés. Réservé au conseil syndical.":
 		"Cases in the log closed during the financial year, resolved or cancelled, measured like their summary. Durations are in working days: 9 am to 5 pm, excluding weekends and public holidays. Restricted to the co-owners' council.",
-	'Aucune affaire close': 'No closed case',
-	"Aucune affaire du carnet n'a été close sur l'exercice {exercice}.":
+	'Aucun dossier clos': 'No closed case',
+	"Aucun dossier du carnet n'a été clos sur l'exercice {exercice}.":
 		'No case in the log was closed in financial year {exercice}.',
 	'Exercice {exercice}, du {debut} au {fin}': 'Financial year {exercice}, from {debut} to {fin}',
 	'Moyennes — {categorie}': 'Averages — {categorie}',
 	'Intervenants les plus lents': 'Slowest contractors',
 	'étape « Chez le prestataire »': '“With the contractor” stage',
-	'Une affaire à plusieurs intervenants compte pour chacun.':
+	'Un dossier à plusieurs intervenants compte pour chacun.':
 		'A case with several contractors counts for each of them.',
 	Contrat: 'Contract',
 	Intervention: 'Service visit',
 	"l'intervention": 'the service visit',
-	"l'affaire": 'the case',
-	"Ce que la copropriété a fait entretenir, réparer et contrôler. Il est constitué automatiquement à partir des contrats, des entretiens terminés et des affaires résolues du bâti, rangées sous l'équipement que le conseil syndical désigne":
+	'le dossier': 'the case',
+	"Ce que la copropriété a fait entretenir, réparer et contrôler. Il est constitué automatiquement à partir des contrats, des entretiens terminés et des dossiers résolus du bâti, rangés sous l'équipement que le conseil syndical désigne":
 		"What the co-owned building has had maintained, repaired and inspected. It is built automatically from contracts, completed maintenance and resolved building cases, filed under the equipment the co-owners' council designates",
 	"rien n'y est saisi à la main. Une question ou une nuisance n'y figure pas.":
 		'nothing is entered by hand. A question or a nuisance does not appear in it.',
@@ -34,7 +34,7 @@ export const SYNTHESE: Record<string, string> = {
 		'No contract, completed service visit or resolved case for this scope.',
 	Ouvrir: 'Open',
 	'Ouvrir {vers} : {libelle}': 'Open {vers}: {libelle}',
-	"Voir l'affaire →": 'View case →',
+	'Voir le dossier →': 'View case →',
 	'Aucun constat.': 'No findings.',
 	'Aucun constat : le patrimoine tombe juste.': 'No findings: the property records add up.',
 	'Aucun constat : le fichier tombe juste.': 'No findings: the file adds up.',
@@ -62,7 +62,7 @@ export const SYNTHESE: Record<string, string> = {
 	'{n} entrées': '{n} entries',
 	'cette personne': 'this person',
 	'Supprimer cette entrée': 'Delete this entry',
-	'L’entrée du {date} disparaît du fil. L’état de l’affaire ne change pas.':
+	'L’entrée du {date} disparaît du fil. L’état du dossier ne change pas.':
 		'The entry of {date} disappears from the thread. The case status does not change.',
 	'Aucune avancée pour l’instant': 'No progress yet',
 	'le fil n’a que des échanges.': 'the thread only has exchanges.',
@@ -120,24 +120,24 @@ export const SYNTHESE: Record<string, string> = {
 	'« +N j » : jours ouvrés écoulés depuis le jalon précédent.':
 		'“+N d”: working days elapsed since the previous milestone.',
 	Validée: 'Approved',
-	'affaire close en {duree}': 'case closed in {duree}',
+	'dossier clos en {duree}': 'case closed in {duree}',
 	'Brouillon à relire, puis valider': 'Draft to review, then approve',
 	'En préparation': 'In preparation',
 	'À produire': 'To be produced',
 	'Synthèse produite — à relire, puis valider': 'Summary produced — review, then approve',
 	'Rédaction…': 'Writing…',
 	'Produire la synthèse': 'Produce the summary',
-	'La synthèse de l’affaire est en préparation : elle paraîtra ici sous quarante minutes.':
+	'La synthèse du dossier est en préparation : elle paraîtra ici sous quarante minutes.':
 		'The case summary is being prepared: it will appear here within forty minutes.',
 	'Durée totale': 'Total duration',
 	Relances: 'Reminders',
 	Suites: 'Follow-ups',
-	'cette affaire': 'this case',
-	"moyenne des {n} affaires « {categorie} » closes de l'exercice {exercice}":
+	'ce dossier': 'this case',
+	"moyenne des {n} dossiers « {categorie} » clos de l'exercice {exercice}":
 		'average of the {n} closed “{categorie}” cases in financial year {exercice}',
-	'{equipement} : {rang}ᵉ affaire résolue en {mois} mois':
+	'{equipement} : {rang}ᵉ dossier résolu en {mois} mois':
 		'{equipement}: {rang} resolved cases in {mois} months',
-	'{equipement} : {rang}ᵉ affaire résolue en {mois} mois|singulier':
+	'{equipement} : {rang}ᵉ dossier résolu en {mois} mois|singulier':
 		'{equipement}: {rang} resolved cases in {mois} month',
 	'{constat} sur le même périmètre. La question du remplacement se pose, plutôt qu’une réparation de plus.':
 		'{constat} in the same scope. Replacement should be considered, rather than one more repair.',
@@ -147,7 +147,7 @@ export const SYNTHESE: Record<string, string> = {
 	"après l'ouverture": 'after opening',
 	'Semaines muettes': 'Silent weeks',
 	'sur {n}': 'out of {n}',
-	"Chiffres de l'affaire": 'Case figures',
+	'Chiffres du dossier': 'Case figures',
 	"Voir l'actualité →": 'View news item →',
 	'Voir le sondage →': 'View poll →',
 	"Voir l'annonce →": 'View ad →',
@@ -157,14 +157,13 @@ export const SYNTHESE: Record<string, string> = {
 		'This would bring the number of pinned items to {total}. Beyond {plafond}, the “Pinned” banner stops catching the eye: pinning ten items is like pinning none.',
 	Hier: 'Yesterday',
 	'{n} j': '{n} d',
-	annulée: 'cancelled',
-	résolue: 'resolved',
+	résolu: 'resolved',
 	'{n} semaine muette sur {total}': '{n} silent week out of {total}',
 	'{n} semaines muettes sur {total}': '{n} silent weeks out of {total}',
-	'sur {n} affaire': 'over {n} case',
-	'sur {n} affaires': 'over {n} cases',
-	'{n} affaire close': '{n} closed case',
-	'{n} affaires closes': '{n} closed cases',
+	'sur {n} dossier': 'over {n} case',
+	'sur {n} dossiers': 'over {n} cases',
+	'{n} dossier clos': '{n} closed case',
+	'{n} dossiers clos': '{n} closed cases',
 	', dont {n} annulée': ', including {n} cancelled',
 	', dont {n} annulées': ', including {n} cancelled',
 	Bloquant: 'Blocking',
@@ -180,13 +179,13 @@ export const SYNTHESE: Record<string, string> = {
 	Entretien: 'Maintenance',
 	Bug: 'Bug',
 	'Modifier la suite': 'Edit the follow-up',
-	'Temps par étape : {resume}, puis affaire {issue}': 'Time per stage: {resume}, then case {issue}',
+	'Temps par étape : {resume}, puis dossier {issue}': 'Time per stage: {resume}, then case {issue}',
 	'Suites par semaine : {muettes}': 'Follow-ups per week: {muettes}',
 	'Semaine {semaine} : {n} suite': 'Week {semaine}: {n} follow-up',
 	'Semaine {semaine} : {n} suites': 'Week {semaine}: {n} follow-ups',
 	//  Les abrégés de la gouttière : même largeur que le français, la bande est étroite.
 	'ACTU.': 'NEWS',
-	'AFF.': 'CASE',
+	'DOSS.': 'CASE',
 	'ANN.': 'ADS',
 	'ANNU.': 'DIR.',
 	'CS/SYN.': 'MTG',

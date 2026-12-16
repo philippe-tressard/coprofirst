@@ -133,8 +133,8 @@
 		/>
 	</div>
 	{#if propositions.length > 0}
-		{#if !terme}<p class="aide">{$t('Les plus récentes encore ouvertes :')}</p>{/if}
-		<ul class="propositions liste-bordee" aria-label={$t('Affaires proposées')}>
+		{#if !terme}<p class="aide">{$t('Les plus récents encore ouverts :')}</p>{/if}
+		<ul class="propositions liste-bordee" aria-label={$t('Dossiers proposés')}>
 			{#each propositions as a (a.id)}
 				<li>
 					<button type="button" class="proposition ligne-cliquable" on:click={() => choisir(a)}>
@@ -148,11 +148,11 @@
 		<!--  Rien à proposer n'empêche jamais de chercher : on le dit. -->
 		<p class="aide">
 			{echec
-				? $t('La liste des affaires n’a pas pu être chargée.')
+				? $t('La liste des dossiers n’a pas pu être chargée.')
 				: terme
-					? $t('Aucune affaire ne correspond.')
+					? $t('Aucun dossier ne correspond.')
 					: $t(
-							'Aucune affaire ouverte récente : tapez un numéro ou un mot du titre pour chercher parmi toutes.',
+							'Aucun dossier ouvert récent : tapez un numéro ou un mot du titre pour chercher parmi tous.',
 						)}
 		</p>
 	{/if}

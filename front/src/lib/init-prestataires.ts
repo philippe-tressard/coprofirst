@@ -405,7 +405,7 @@ export function resumePlan(plan: Plan, exercice: number, t: Traduire = get(tradu
 			? t('Aucune source de maintenance récurrente pour {annee}.', { annee: exercice })
 			: t('Rien à créer pour {annee} — {detail}.', { annee: exercice, detail: parts.join(' · ') });
 	}
-	const entete = t('Créer {n} visite(s) prestataire pour {annee} (affaires Entretien) ?', {
+	const entete = t('Créer {n} visite(s) prestataire pour {annee} (dossiers Entretien) ?', {
 		n: plan.aCreer.length,
 		annee: exercice,
 	});

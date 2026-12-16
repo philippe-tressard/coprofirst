@@ -250,7 +250,7 @@
 				{$t(
 					'ℹ️ En plus de ces cases, chacun est prévenu selon les réglages de son profil',
 				)}{SEPARATEUR.tiret}{$t(
-					'dont le conseil syndical du périmètre pour chaque nouvelle affaire.',
+					'dont le conseil syndical du périmètre pour chaque nouveau dossier.',
 				)}
 			</p>
 		{/if}

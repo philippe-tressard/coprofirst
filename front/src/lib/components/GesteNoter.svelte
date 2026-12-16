@@ -70,7 +70,7 @@
 			return;
 		}
 		if (ajoutRequis && !confirmeAjout) {
-			toast('error', $t("Confirmez l'ajout de {nom} à l'affaire choisie", { nom: prestataireNom }));
+			toast('error', $t("Confirmez l'ajout de {nom} au dossier choisi", { nom: prestataireNom }));
 			return;
 		}
 		//  Capturés AVANT le rappel : à l'intérieur, rien ne garantit qu'ils n'ont pas changé.

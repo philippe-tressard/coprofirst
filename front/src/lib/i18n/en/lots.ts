@@ -228,12 +228,12 @@ export const LOTS: Record<string, string> = {
 	'renseignez manuellement ci-dessous.': 'fill in the details below.',
 	'{n} suite': '{n} follow-up',
 	'{n} suites': '{n} follow-ups',
-	'Cette {objet}, créée par le transfert, sera archivée.':
-		'This {objet}, created by the transfer, will be archived.',
-	'La suite versée par ce transfert quittera cette {objet}.':
-		'The follow-up added by this transfer will leave this {objet}.',
-	'Les {n} suites versées par ce transfert quitteront cette {objet}.':
-		'The {n} follow-ups added by this transfer will leave this {objet}.',
+	'Ce dossier, créé par le transfert, sera archivé.':
+		'This case, created by the transfer, will be archived.',
+	'La suite versée par ce transfert quittera ce dossier.':
+		'The follow-up added by this transfer will leave this case.',
+	'Les {n} suites versées par ce transfert quitteront ce dossier.':
+		'The {n} follow-ups added by this transfer will leave this case.',
 	'La suite versée par ce transfert rejoindra {numero}, sans doubler ce qui y est déjà.':
 		'The follow-up added by this transfer will join {numero}, without duplicating what is already there.',
 	'Les {n} suites versées par ce transfert rejoindront {numero}, sans doubler ce qui y est déjà.':
@@ -243,28 +243,26 @@ export const LOTS: Record<string, string> = {
 	'Le fil pourra être transféré de nouveau.': 'The thread can be transferred again.',
 	Garder: 'Keep',
 	'Transfert annulé': 'Transfer cancelled',
-	'Le courriel restera une {objet} à part : il ne pourra plus rejoindre une autre {objet}.':
-		'The email will remain a separate {objet}: it can no longer join another {objet}.',
+	'Le courriel restera un dossier à part : il ne pourra plus rejoindre un autre dossier.':
+		'The email will remain a separate case: it can no longer join another case.',
 	'Garder ici': 'Keep here',
-	'Le courriel reste dans cette {objet}.': 'The email stays in this {objet}.',
+	'Le courriel reste dans ce dossier.': 'The email stays in this case.',
 	'C’est définitif : ce transfert quitte cette liste et ne pourra plus être annulé ni déplacé.':
 		'This is final: this transfer leaves this list and can no longer be cancelled or moved.',
 	Revenir: 'Go back',
-	'Courriel gardé dans cette {objet}': 'Email kept in this {objet}',
-	'Une {objet} neuve les reçoit, décrite par le premier message, au nom de son auteur.':
-		'A new {objet} receives them, described by the first message, in its author’s name.',
-	'{Objet} créée': '{Objet} created',
+	'Courriel gardé dans ce dossier': 'Email kept in this case',
+	'Un dossier neuf les reçoit, décrit par le premier message, au nom de son auteur.':
+		'A new case receives them, described by the first message, in its author’s name.',
 	'Transferts de courriel': 'Email transfers',
 	'transféré par {nom}': 'transferred by {nom}',
-	'{objet} créée': '{objet} created',
 	'Ne se défait pas encore : {motif}.': 'Cannot be undone yet: {motif}.',
-	'Ce courriel est-il dans la bonne {objet} ?': 'Is this email in the right {objet}?',
-	'Ce transfert a créé cette {objet}. S’il concerne une {objet} existante, choisissez-la ci-dessous ; sinon, il restera une {objet} à part.':
-		'This transfer created this {objet}. If it concerns an existing {objet}, choose it below; otherwise it will remain a separate {objet}.',
-	'Sinon, la bonne {objet}': 'Otherwise, the right {objet}',
+	'Ce courriel est-il dans le bon dossier ?': 'Is this email in the right case?',
+	'Ce transfert a créé ce dossier. S’il concerne un dossier existant, choisissez-le ci-dessous ; sinon, il restera un dossier à part.':
+		'This transfer created this case. If it concerns an existing case, choose it below; otherwise it will remain a separate case.',
+	'Sinon, le bon dossier': 'Otherwise, the right case',
 	'Déplacer vers': 'Move to',
-	'Déplacer vers l’{objet} choisie': 'Move to the chosen {objet}',
-	'En faire une nouvelle {objet}': 'Make it a new {objet}',
+	'Déplacer vers le dossier choisi': 'Move to the chosen case',
+	'En faire un nouveau dossier': 'Make it a new case',
 	'{n} existant(s) ignoré(s)': '{n} existing, skipped',
 	'{titre} ({n}/an)': '{titre} ({n}/year)',
 	'{n} écarté(s) au-delà de {max}/an : {detail}': '{n} left out above {max}/year: {detail}',
@@ -273,7 +271,7 @@ export const LOTS: Record<string, string> = {
 	'Aucune source de maintenance récurrente pour {annee}.':
 		'No recurring maintenance source for {annee}.',
 	'Rien à créer pour {annee} — {detail}.': 'Nothing to create for {annee} — {detail}.',
-	'Créer {n} visite(s) prestataire pour {annee} (affaires Entretien) ?':
+	'Créer {n} visite(s) prestataire pour {annee} (dossiers Entretien) ?':
 		'Create {n} contractor visit(s) for {annee} (Maintenance cases)?',
 	'sous contrat n° {numero}': 'under contract no. {numero}',
 	'sous contrat « {libelle} »': 'under contract “{libelle}”',

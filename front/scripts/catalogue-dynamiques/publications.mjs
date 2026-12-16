@@ -148,11 +148,5 @@ export function declarations({ lire, valeur }) {
 				'le titre d’un paramétrage illisible (`TITRE_PARAMETRAGE_ILLISIBLE`, #lib/chargement)',
 			cles: () => [valeur('src/lib/chargement.ts', 'TITRE_PARAMETRAGE_ILLISIBLE', true)],
 		},
-		{
-			fichier: 'lib/gestes-actualite.ts',
-			raison:
-				'le nom d’une affaire, dans la confirmation de promotion (`TICKET`, #lib/entites/ticket)',
-			cles: entite('ticket', ['libelle']),
-		},
 	];
 }

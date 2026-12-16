@@ -65,17 +65,17 @@
 	$: moyennes = propositions.filter((p) => p.confiance !== 'haute');
 </script>
 
-<h3 class="section-title">{$t('Catégories d’affaires à revoir')}</h3>
+<h3 class="section-title">{$t('Catégories de dossiers à revoir')}</h3>
 
 {#if chargement || erreur || propositions.length === 0}
 	<EtatListe
 		{chargement}
 		{erreur}
 		vide={propositions.length === 0}
-		titreErreur={$t('Impossible d’analyser les affaires')}
+		titreErreur={$t('Impossible d’analyser les dossiers')}
 		titreVide={$t('Aucune catégorie à revoir')}
 		messageVide={releve
-			? $t('Les {n} affaires existantes sont dans une catégorie cohérente avec leur contenu.', {
+			? $t('Les {n} dossiers existants sont dans une catégorie cohérente avec leur contenu.', {
 					n: releve.total_tickets,
 				})
 			: ''}
@@ -84,8 +84,8 @@
 	<p class="muted bilan">
 		<PhraseBalisee
 			phrase={$tn(
-				'{nombre} affaire sur {total} pourrait changer de catégorie.',
-				'{nombre} affaires sur {total} pourraient changer de catégorie.',
+				'{nombre} dossier sur {total} pourrait changer de catégorie.',
+				'{nombre} dossiers sur {total} pourraient changer de catégorie.',
 				propositions.length,
 				{ total: fmtNombre(releve?.total_tickets) },
 			)}
@@ -102,7 +102,7 @@
 		<br />
 		<em>
 			{$t(
-				'Ce relevé ne modifie rien : il propose. La correction se fait affaire par affaire, depuis sa fiche.',
+				'Ce relevé ne modifie rien : il propose. La correction se fait dossier par dossier, depuis sa fiche.',
 			)}
 		</em>
 	</p>
@@ -124,7 +124,7 @@
 				<table class="table">
 					<thead>
 						<tr>
-							<th>{$t('Affaire')}</th><th>{$t('Aujourd’hui')}</th><th>{$t('Proposé')}</th><th>
+							<th>{$t('Dossier')}</th><th>{$t('Aujourd’hui')}</th><th>{$t('Proposé')}</th><th>
 								{$t('Pourquoi')}
 							</th>
 						</tr>

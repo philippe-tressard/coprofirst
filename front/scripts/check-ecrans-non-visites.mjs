@@ -43,7 +43,7 @@ const PAGES = [
 	{
 		id: 'tickets',
 		href: '/tickets',
-		navLabel: 'Affaires',
+		navLabel: 'Dossiers',
 		onglets: [
 			{ label: 'Liste', route: '/tickets' },
 			{ label: '🗂️ Kanban', route: '/tickets/kanban' },

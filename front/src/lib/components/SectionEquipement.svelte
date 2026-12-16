@@ -41,7 +41,7 @@
 	/** L'aide sous le champ — sans elle, celle de l'affaire, traduite au rendu ; `''` : aucune. */
 	export let aide: string | undefined = undefined;
 	$: aideAffichee =
-		aide ?? $t('Au carnet d’entretien, l’affaire résolue se range sous cet équipement.');
+		aide ?? $t('Au carnet d’entretien, le dossier résolu se range sous cet équipement.');
 </script>
 
 <SectionFormulaire

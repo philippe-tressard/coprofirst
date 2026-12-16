@@ -102,9 +102,7 @@
 		{:else if !$estModerateur}
 			<p class="aide">
 				{modeEdition
-					? $t('Seul le conseil syndical fait avancer le suivi d’une {objet}.', {
-							objet: $t(TICKET.libelle).toLowerCase(),
-						})
+					? $t('Seul le conseil syndical fait avancer le suivi d’un dossier.')
 					: $t(
 							'Votre demande part en « Ouvert ». Le conseil syndical fait ensuite avancer son suivi.',
 						)}
@@ -131,7 +129,7 @@
 					<input type="checkbox" bind:checked={options.suiviKanban} />
 					<span>
 						<PhraseBalisee
-							phrase={$t('Suivre cette affaire au {kanban}')}
+							phrase={$t('Suivre ce dossier au {kanban}')}
 							gras={{ kanban: $t('kanban') }}
 						/>
 					</span>
