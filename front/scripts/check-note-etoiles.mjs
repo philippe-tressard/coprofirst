@@ -18,23 +18,14 @@
  *
  *  Lancer : node scripts/check-note-etoiles.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, sep } from 'node:path';
-import { plancherAtteint } from './lib-source-unique.mjs';
+import { readFileSync } from 'node:fs';
+import { sep } from 'node:path';
+import { plancherAtteint, fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = 'src';
 const SOURCE = 'src/lib/components/NoteEtoiles.svelte';
 
 const APPEL = /\bstarsDisplay\s*\(/;
-
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (e.endsWith('.svelte')) acc.push(p);
-	}
-	return acc;
-}
 
 function fautes(source) {
 	return (
@@ -74,7 +65,7 @@ function selftest() {
 selftest();
 if (process.argv.includes('--selftest')) process.exit(0);
 
-const lus = fichiers(RACINE);
+const lus = fichiersSources(RACINE, ['.svelte']);
 if (!plancherAtteint('lint:note-etoiles', lus.length, 100)) process.exit(1);
 const fautifs = [];
 for (const p of lus) {

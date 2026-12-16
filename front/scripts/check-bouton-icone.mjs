@@ -30,22 +30,13 @@
  *
  * Usage : node scripts/check-bouton-icone.mjs [--selftest]
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, sep as sepOS } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative, sep as sepOS } from 'node:path';
 
 import { balisesOuvrantes, contenuDe, ligneDe, porteUnMot } from './lib-balises.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
-
-function svelte(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...svelte(chemin));
-		else if (nom.endsWith('.svelte')) sortie.push(chemin);
-	}
-	return sortie;
-}
 
 /**
  * Les exceptions, NOMMÉES avec leur raison — et le contrôle échoue si l'une
@@ -126,7 +117,7 @@ if (process.argv.includes('--selftest')) {
 	process.exit(0);
 }
 
-const fichiers = svelte(RACINE);
+const fichiers = fichiersSources(RACINE, ['.svelte']);
 //  🔴 CAS ZÉRO. Zéro fichier n'est pas « zéro faute » : c'est une lecture qui
 //  n'a pas eu lieu (`standards/04` §1).
 if (fichiers.length === 0) {

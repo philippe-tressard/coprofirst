@@ -30,24 +30,15 @@
  * Sans lui, le contrôle crierait sur un écran conforme — et un contrôle qui
  * crie sur du légitime finit désarmé.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative, sep } from 'node:path';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
 const FILTRE = /<ChoixPastilles\b|class="[^"]*\bfilters?\b|class="[^"]*\bfilter-select\b/;
 const FORMULAIRE = /<Formulaire[A-Z]\w*/;
 const BRANCHE_ONGLET = /\{[#:](?:else )?if\s+onglet\b/g;
-
-function svelte(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...svelte(chemin));
-		else if (nom.endsWith('.svelte')) sortie.push(chemin);
-	}
-	return sortie;
-}
 
 /** Les formulaires rendus avant le filtre de leur branche. PURE. */
 export function formulairesAvantFiltre(source) {
@@ -127,7 +118,7 @@ if (process.argv.includes('--selftest')) {
 
 const fautifs = [];
 let ecrans = 0;
-for (const chemin of svelte(RACINE)) {
+for (const chemin of fichiersSources(RACINE, ['.svelte'])) {
 	const source = readFileSync(chemin, 'utf8');
 	if (!FILTRE.test(source) || !FORMULAIRE.test(source)) continue;
 	ecrans++;

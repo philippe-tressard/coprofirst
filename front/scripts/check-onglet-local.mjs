@@ -24,9 +24,10 @@
  * formulaire passe par `ChoixPastilles`. Les commentaires qui NOMMENT la
  * classe ne sont pas visés.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -40,16 +41,6 @@ const BALISAGE = /class="[^"]*\btab-btn\b/;
 const REGLE = /^\s*\.tab-btn\b/;
 
 const fautive = (ligne) => BALISAGE.test(ligne) || REGLE.test(ligne);
-
-function fichiersSvelte(dossier) {
-	const sortie = [];
-	for (const nom of readdirSync(dossier)) {
-		const chemin = join(dossier, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...fichiersSvelte(chemin));
-		else if (nom.endsWith('.svelte')) sortie.push(chemin);
-	}
-	return sortie;
-}
 
 if (process.argv.includes('--selftest')) {
 	//  Le contrôle se prouve sur le cas fautif AVANT de servir (socle 04 §2).
@@ -79,7 +70,7 @@ if (process.argv.includes('--selftest')) {
 	process.exit(0);
 }
 
-const fichiers = fichiersSvelte(join(RACINE, 'src'));
+const fichiers = fichiersSources(join(RACINE, 'src'), ['.svelte']);
 //  Cas zéro : un parcours qui ne trouve rien ne prouve rien (socle 04 §2).
 if (fichiers.length < 100) {
 	console.error(`✗ Seulement ${fichiers.length} fichier(s) .svelte lus : le parcours a dérivé.`);

@@ -43,20 +43,10 @@
  *  et a compté cinq boutons « sans libellé » qui en avaient un ; c'est la même
  *  erreur que le motif qui exigeait `.<nom>(` dans #801.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
-import { plancherAtteint } from './lib-source-unique.mjs';
+import { readFileSync } from 'node:fs';
+import { plancherAtteint, fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = 'src';
-
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (e.endsWith('.svelte')) acc.push(p);
-	}
-	return acc;
-}
 
 /**
  *  Les balises `<button …>` d'une source, avec leur ligne.
@@ -138,7 +128,7 @@ const avecDataInfo = [];
 const sansNom = [];
 let icones = 0;
 
-const lus = fichiers(RACINE);
+const lus = fichiersSources(RACINE, ['.svelte']);
 if (!plancherAtteint('lint:infobulles', lus.length, 100)) process.exit(1);
 for (const p of lus) {
 	const chemin = p.split('\\').join('/');

@@ -13,11 +13,12 @@
  * l'accueillant : la modularité se règle au fil de l'eau, et cette règle-ci se
  * tient seule — elle ne lit que la table et les écrans.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { relative, join, sep } from 'node:path';
 
 import { extraire } from './lib-lecture-source.mjs';
 import { attributsEnClair } from './lib-vocabulaire.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const TYPES = join(RACINE, 'lib', 'entites', 'types.ts');
@@ -31,16 +32,6 @@ const LIBELLES = extraire(readFileSync(TYPES, 'utf8'), 'SECTIONS_LIBELLE', 'type
 		process.exit(1);
 	},
 });
-
-function svelte(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...svelte(chemin));
-		else if (nom.endsWith('.svelte')) sortie.push(chemin);
-	}
-	return sortie;
-}
 
 // ════════════════════════════════════════════════════════════════════════════
 //  UN INTITULÉ DE SECTION NE S'ÉCRIT PAS EN DUR (22/09/2026)
@@ -71,7 +62,7 @@ const HORS_CADRE = {
 
 const LIBELLES_CADRE = new Set(Object.values(LIBELLES));
 const ENDUR = [];
-for (const chemin of svelte(RACINE)) {
+for (const chemin of fichiersSources(RACINE, ['.svelte'])) {
 	const relatif = relative(RACINE, chemin).split(sep).join('/');
 	if (Object.keys(HORS_CADRE).some((f) => relatif.endsWith(f))) continue;
 	//  Un intitulé traduit (`titre={$t('…')}`, #3300) se lit comme en clair.
