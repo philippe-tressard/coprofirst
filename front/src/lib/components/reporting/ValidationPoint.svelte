@@ -74,7 +74,7 @@
 		const ok = await confirmer({
 			titre: $t('Valider le compte rendu'),
 			message: $t(
-				'Le compte rendu sera validé en l’état : chaque affaire abordée reçoit le sien, et le fil l’annonce au conseil et au syndic.',
+				'Le compte rendu sera validé en l’état : chaque dossier abordé reçoit le sien, et le fil l’annonce au conseil et au syndic.',
 			),
 			libelleConfirmer: $t('Valider|approbation'),
 		});
@@ -183,7 +183,7 @@
 		</div>
 	{:else if point.etat === 'valide'}
 		<p class="etat">
-			{$t('Validé le {date} : chaque affaire abordée porte son compte rendu.', {
+			{$t('Validé le {date} : chaque dossier abordé porte son compte rendu.', {
 				date: fmtDate(point.valide_le),
 			})}
 		</p>

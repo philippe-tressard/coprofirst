@@ -323,14 +323,14 @@ def confidentialite(
 @router.get(
     "/affaires/{ticket_id}",
     response_model=list[CrPublieRead],
-    summary="Les CR validés d'une affaire",
+    summary="Les CR validés d'un dossier",
 )
 def crs_de_l_affaire(
     ticket_id: int,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(get_current_user),
 ):
-    ticket = exiger_objet_autorise(session, Ticket, ticket_id, "Affaire", user, ticket_visible)
+    ticket = exiger_objet_autorise(session, Ticket, ticket_id, "Dossier", user, ticket_visible)
     du_seul_conseil = lecture_du_ticket(ticket, langue=LANGUE_PAR_DEFAUT).cle == CS.cle
     return [
         CrPublieRead(

@@ -29,8 +29,8 @@ def titre_point(debut, langue: str) -> str:
 def detail_point(n: int, langue: str) -> str:
     """« Compte rendu validé — 2 affaires abordées. », accordé selon la langue."""
     return formuler_selon_nombre(
-        "Compte rendu validé — {n} affaire abordée.",
-        "Compte rendu validé — {n} affaires abordées.",
+        "Compte rendu validé — {n} dossier abordé.",
+        "Compte rendu validé — {n} dossiers abordés.",
         n,
         langue,
     )

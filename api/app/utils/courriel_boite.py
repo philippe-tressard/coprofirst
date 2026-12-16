@@ -239,7 +239,7 @@ def _decider(session, entetes, corps, recu_le, plancher, authentification, piece
             #  n'importe quel `In-Reply-To`, jamais vérifié comme venant du site.
             refus = _refus(
                 verdict,
-                "ce message ne désigne aucune affaire, et son expéditeur n'a pas de compte "
+                "ce message ne désigne aucun dossier, et son expéditeur n'a pas de compte "
                 "sur le site",
                 jeton=verdict.jeton,
             )
@@ -248,7 +248,7 @@ def _decider(session, entetes, corps, recu_le, plancher, authentification, piece
 
         #  Jeton forgé, ou message sans rapport : rien à écrire, et personne de
         #  légitime à prévenir — prévenir ici ferait du bruit sur des tentatives.
-        return IGNORE, "aucune affaire ni relance ne correspond à ce message", None
+        return IGNORE, "aucun dossier ni relance ne correspond à ce message", None
 
     #  Une affaire close ne reçoit plus rien, pas même une alerte (28/09/2026).
     if valeur(ticket.statut) in STATUTS_TICKET_CLOS:
@@ -321,7 +321,7 @@ def _decider(session, entetes, corps, recu_le, plancher, authentification, piece
         ticket.statut = suite.nouveau_statut
     ticket.mis_a_jour_le = horloge.maintenant()
     session.add(ticket)
-    return ACCEPTE, f"ajouté au fil de l'affaire — {verdict.motif}", ticket
+    return ACCEPTE, f"ajouté au fil du dossier — {verdict.motif}", ticket
 
 
 #: `suite_de_reponse` rend None dans deux cas, qu'elle ne distingue pas.

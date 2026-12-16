@@ -125,7 +125,7 @@ def absorbees_par(session: Session, ids: list[int]) -> dict[int, list[Ticket]]:
 
 
 #: Fusionner des affaires est un geste du conseil ou de l'admin.
-FUSIONNER = "Seul le conseil syndical fusionne des affaires"
+FUSIONNER = "Seul le conseil syndical fusionne des dossiers"
 
 
 def affaires_du_groupe(
@@ -139,10 +139,10 @@ def affaires_du_groupe(
     uniques = list(dict.fromkeys(int(i) for i in ids))
     tickets = [session.get(Ticket, i) for i in uniques]
     if len(uniques) < 2 or any(t is None for t in tickets):
-        raise HTTPException(422, "Deux affaires liées au moins, toutes existantes")
+        raise HTTPException(422, "Deux dossiers liés au moins, tous existants")
     paires = [(lg.affaire_id, lg.liee_id) for lg in _liens_entre(session, uniques)]
     if set(composantes(paires, uniques)) != set(uniques):
-        raise HTTPException(422, "Ces affaires ne sont pas liées entre elles")
+        raise HTTPException(422, "Ces dossiers ne sont pas liés entre eux")
     rendu = sorted(tickets, key=lambda t: (t.cree_le, t.id))
     if principale_id is not None:
         if principale_id not in uniques:
@@ -187,7 +187,7 @@ def fusionner(
     while restantes:
         directes = sorted(restantes & ids_lies(session, principale.id))
         if not directes:
-            raise HTTPException(422, "Ces affaires ne sont pas liées entre elles")
+            raise HTTPException(422, "Ces dossiers ne sont pas liés entre eux")
         absorbees += absorber(session, principale, directes, lecteur, None, conciliations)
         restantes -= set(directes)
     e = html.escape
@@ -227,7 +227,7 @@ def ecarter(session: Session, ids: list[int], lecteur: Utilisateur) -> list[Tick
         session.add(
             _suite(
                 t,
-                f"<p><em>Fusion écartée par le conseil avec {autres} : chaque affaire "
+                f"<p><em>Fusion écartée par le conseil avec {autres} : chaque dossier "
                 "garde son suivi.</em></p>",
                 lecteur,
             )

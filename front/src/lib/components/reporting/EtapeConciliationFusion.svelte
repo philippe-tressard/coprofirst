@@ -35,7 +35,7 @@
 	<p class="aide">
 		<PhraseBalisee
 			phrase={$t(
-				"Fusionner verse les suites des autres affaires dans {numero} : toute personne qui la lit les lirait. Pour chaque affaire que cela ferait lire à quelqu'un qui ne la lisait pas, décidez comment concilier{tiret}ou laissez-la hors de la fusion.",
+				"Fusionner verse les suites des autres dossiers dans {numero} : toute personne qui le lit les lirait. Pour chaque dossier que cela ferait lire à quelqu'un qui ne le lisait pas, décidez comment concilier{tiret}ou laissez-le hors de la fusion.",
 				{ tiret: SEPARATEUR.tiret },
 			)}
 			gras={{ numero: numeroPrincipale }}
@@ -71,7 +71,7 @@
 	</div>
 	{#if !assez}
 		<p class="aide">
-			{$t("Aucune autre affaire à fusionner pour l'instant : choisissez une conciliation.")}
+			{$t("Aucun autre dossier à fusionner pour l'instant : choisissez une conciliation.")}
 		</p>
 	{/if}
 </div>

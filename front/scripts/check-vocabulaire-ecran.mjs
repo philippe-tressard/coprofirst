@@ -59,7 +59,6 @@ import {
 } from './lib-vocabulaire.mjs';
 import {
 	bilanAnglais,
-	casAnglais,
 	EXCEPTIONS_ANGLAIS,
 	MOTS_ANGLAIS,
 	motsAnglaisFautifs,
@@ -109,6 +108,12 @@ const EXCEPTIONS = [
 			"annoncé à la voix, désigne l'élément quel qu'il soit — texte d'avant #3300, devenu " +
 			'visible au contrôle quand il est passé par `$t(…)`',
 	},
+	{
+		texte: 'affaire@example.com',
+		raison:
+			"l'exemple d'adresse de réception : la boîte réelle s'appelle `affaire@` et ne change " +
+			"pas avec le mot de l'écran (#3643) — c'est un nom de boîte, pas un libellé",
+	},
 ];
 
 function fichiers(dir) {
@@ -121,249 +126,10 @@ function fichiers(dir) {
 	return sortie;
 }
 
-function selftest() {
-	const cas = [];
-	const verifier = (titre, obtenu, attendu) => {
-		const ok = JSON.stringify(obtenu) === JSON.stringify(attendu);
-		cas.push({ titre, ok, obtenu, attendu });
-		console.log(`${ok ? '  ✓' : '  ✗'} ${titre}`);
-	};
-
-	//  Le vocabulaire se LIT, et le mot de code est facultatif.
-	verifier(
-		'le vocabulaire se lit dans la déclaration',
-		vocabulaireDeclare([
-			{
-				fichier: 'ticket.ts',
-				source: `id: 'ticket',\nlibelle: 'Affaire',\nmotDeCode: 'ticket',\nlibelleNouveau: 'Signaler une affaire',\nlibelleModifier: "Modifier l'affaire",`,
-			},
-			{
-				fichier: 'idee.ts',
-				source: `id: 'idee',\nlibelle: 'Idée',\nlibelleNouveau: 'Nouvelle idée',\nlibelleModifier: "Modifier l'idée",`,
-			},
-		]),
-		[
-			{
-				fichier: 'ticket.ts',
-				libelle: 'Affaire',
-				motDeCode: 'ticket',
-				libelleNouveau: 'Signaler une affaire',
-				libelleModifier: "Modifier l'affaire",
-			},
-			{
-				fichier: 'idee.ts',
-				libelle: 'Idée',
-				motDeCode: undefined,
-				libelleNouveau: 'Nouvelle idée',
-				libelleModifier: "Modifier l'idée",
-			},
-		],
-	);
-
-	//  🔴 Le défaut d'origine : la SOURCE du bon mot affirmait le mauvais.
-	verifier(
-		'un libelle qui porte son propre mot de code est refusé',
-		incoherencesDeclaration([
-			{
-				fichier: 'x.ts',
-				libelle: 'Publication',
-				motDeCode: 'publication',
-				libelleNouveau: 'Nouvelle publication',
-				libelleModifier: 'Modifier la publication',
-			},
-		]).length,
-		1,
-	);
-	verifier(
-		'un libelleNouveau qui ne nomme pas son entité est refusé',
-		incoherencesDeclaration([
-			{
-				fichier: 'x.ts',
-				libelle: 'Affaire',
-				motDeCode: 'ticket',
-				libelleNouveau: 'Signaler un problème',
-				libelleModifier: "Modifier l'affaire",
-			},
-		]).length,
-		1,
-	);
-	//  🔴 La nuance mesurée le 21/09 : un nom FORMEL et un nom d'USAGE sont deux
-	//  noms justes. Sans mot de code, l'inclusion n'est pas exigée.
-	verifier(
-		'sans mot de code, un nom d’usage plus court passe',
-		incoherencesDeclaration([
-			{
-				fichier: 'annonce.ts',
-				libelle: 'Petite annonce',
-				libelleNouveau: 'Déposer une annonce',
-				libelleModifier: "Modifier l'annonce",
-			},
-		]),
-		[],
-	);
-	verifier(
-		'une déclaration cohérente passe',
-		incoherencesDeclaration([
-			{
-				fichier: 'x.ts',
-				libelle: 'Affaire',
-				motDeCode: 'ticket',
-				libelleNouveau: 'Signaler une affaire',
-				libelleModifier: "Modifier l'affaire",
-			},
-		]),
-		[],
-	);
-
-	//  Les libellés visibles — et ce qui n'en est pas un.
-	verifier(
-		'le bouton de création fautif est trouvé',
-		libellesFautifs('<BoutonNouveau libelle="Nouvelle publication" />', ['publication']).map(
-			(f) => f.porte,
-		),
-		['bouton de création'],
-	);
-	verifier(
-		'le pluriel aussi',
-		libellesFautifs('<SectionFormulaire titre="Réponses aux tickets" />', ['ticket']).length,
-		1,
-	);
-	//  🔴 Le cas que `test_vocabulaire_affaire.py` déclarait insoluble : le mot
-	//  est présent DEUX fois sur la ligne, en identifiant et en libellé.
-	verifier(
-		'un identifiant sur la même ligne n’est pas un libellé',
-		libellesFautifs('{#each tickets as ticket}<Carte titre={ticket.titre} />', ['ticket']),
-		[],
-	);
-	verifier(
-		'un commentaire qui cite le mot ne compte pas',
-		libellesFautifs('<!--  libelle="Nouvelle publication" est interdit -->', ['publication']),
-		[],
-	);
-	verifier(
-		'une exception déclarée passe',
-		libellesFautifs(
-			'<SectionFormulaire titre="Options de publication" />',
-			['publication'],
-			[{ texte: 'Options de publication' }],
-		),
-		[],
-	);
-	verifier(
-		'le corrigé passe',
-		libellesFautifs('<BoutonNouveau libelle="Nouvelle actualité" />', ['publication']),
-		[],
-	);
-	//  🔴 Le corrigé le plus courant EST une expression : le libellé vient de la
-	//  déclaration. Le signaler reviendrait à refuser le correctif.
-	verifier(
-		'une interpolation qui nomme la constante n’est pas un libellé',
-		libellesFautifs("toast('success', `${TICKET.libelle} supprimée`)", ['ticket']),
-		[],
-	);
-	verifier(
-		'une expression qui lit la déclaration non plus',
-		libellesFautifs(
-			'titreBoite = modeEdition ? PUBLICATION.libelleModifier : PUBLICATION.libelleNouveau',
-			['publication'],
-		),
-		[],
-	);
-	//  ⚠️ Mais le mot EN CLAIR à côté d'une interpolation compte toujours —
-	//  sinon il suffirait d'interpoler n'importe quoi pour se rendre invisible.
-	verifier(
-		'le mot en clair à côté d’une interpolation compte',
-		libellesFautifs("toast('success', `Ticket ${t.numero} créé`)", ['ticket']).length,
-		1,
-	);
-	//  Cas zéro : sans mot de code déclaré, le contrôle ne mesure rien.
-	verifier(
-		'aucun mot de code → aucun relevé (et le cas zéro le dira)',
-		libellesFautifs('<BoutonNouveau libelle="Nouvelle publication" />', []),
-		[],
-	);
-
-	//  ════════════════════════════════════════════════════════════════════════
-	//  LA PORTE DU TEXTE AFFICHÉ (#1123)
-	//  ════════════════════════════════════════════════════════════════════════
-	//
-	//  🔴 Ces cas ne sont pas décoratifs : la première écriture de cette porte
-	//  rendait un vert PARFAIT en ne refusant rien — un `\b` mal échappé dans un
-	//  gabarit, et le motif cherchait un caractère « retour arrière ». Le
-	//  contrôle a tourné sur 44 fautes réelles en annonçant « aucune ». Un
-	//  contrôle se prouve sur le cas fautif avant de servir (socle 04 §2).
-	//  L'INFOBULLE : la porte ajoutée le 21/09/2026, après « Modifier le ticket »
-	//  resté sur le crayon de chaque carte.
-	verifier(
-		'le mot du modèle dans une infobulle est refusé',
-		libellesFautifs('<button title="Modifier le ticket" />', ['ticket']).length,
-		1,
-	);
-	verifier(
-		'le mot du modèle dans un <p> est refusé',
-		texteVisibleFautif("<p>Le dépôt d'un ticket vaut traçabilité.</p>", ['ticket']).length,
-		1,
-	);
-	verifier(
-		'le pluriel aussi',
-		texteVisibleFautif('<h3>Catégories de tickets à revoir</h3>', ['ticket']).length,
-		1,
-	);
-	//  Le balisage lui-même n'est pas du texte : sans cela, chaque `<Ticket …/>`
-	//  crierait, et un contrôle qui crie sur du légitime finit désarmé.
-	verifier(
-		'un nom de composant ou une variable ne compte pas',
-		texteVisibleFautif('<CarteTicket {ticket} on:maj={majTicket} />', ['ticket']),
-		[],
-	);
-	//  ⚠️ Une balise de composant s'étend sur plusieurs lignes et porte des `>`
-	//  dans ses attributs : le motif naïf `/<[^>]*>/` s'y arrête, et la fin de la
-	//  balise repassait pour du texte affiché.
-	verifier(
-		'une balise multi-lignes à `>` dans un attribut reste du balisage',
-		texteVisibleFautif(
-			'<Bloc\n\tvisible={n > 1}\n\tidPrefixe="ticket"\n/>\n<p>rien à signaler</p>',
-			['ticket'],
-		),
-		[],
-	);
-	//  Le commentaire d'en-tête d'un composant parle du MODÈLE, et c'est sa
-	//  place : il documente le code, il ne s'affiche pas.
-	verifier(
-		'un commentaire HTML ne compte pas',
-		texteVisibleFautif('<!--\n  CarteTicket — la carte d’un ticket.\n-->\n<p>Bonjour</p>', [
-			'ticket',
-		]),
-		[],
-	);
-	verifier(
-		'le contenu d’un <script> ne compte pas',
-		texteVisibleFautif('<script>\n\tlet ticket = null;\n</script>\n<p>Bonjour</p>', ['ticket']),
-		[],
-	);
-	//  Et l'exception déclarée passe — mais seulement elle.
-	verifier(
-		'une exception déclarée laisse passer sa ligne',
-		texteVisibleFautif('<p>modifiable après publication</p>', ['publication'], EXCEPTIONS),
-		[],
-	);
-
-	//  Les mots anglais d'interface (#1579) : `lib-mots-anglais.mjs` porte ses cas.
-	casAnglais(verifier);
-
-	const echecs = cas.filter((c) => !c.ok);
-	if (echecs.length) {
-		for (const c of echecs) {
-			console.error(`\n✗ ${c.titre}\n  attendu : ${JSON.stringify(c.attendu)}`);
-			console.error(`  obtenu  : ${JSON.stringify(c.obtenu)}`);
-		}
-		process.exit(1);
-	}
-	console.log(`\n✓ selftest : ${cas.length} cas, tous vérifiés.`);
-	process.exit(0);
+if (process.argv.includes('--selftest')) {
+	const { selftestVocabulaire } = await import('./check-vocabulaire-ecran.selftest.mjs');
+	selftestVocabulaire(EXCEPTIONS);
 }
-
-if (process.argv.includes('--selftest')) selftest();
 
 const sources = readdirSync(ENTITES)
 	.filter((n) => n.endsWith('.ts') && n !== 'types.ts')
@@ -417,6 +183,8 @@ if (incoherences.length) {
 
 const motsDeCode = [
 	...entites.map((e) => e.motDeCode).filter(Boolean),
+	//  L'ancien mot d'ÉCRAN d'une entité renommée (« affaire », #3643) : même refus.
+	...entites.map((e) => e.libelleAbandonne).filter(Boolean),
 	...motsAbandonnes,
 	...libellesAbandonnes,
 ];
@@ -457,14 +225,16 @@ const exceptionsMortes = EXCEPTIONS.filter((e) => !exceptionsVues.has(e.texte));
 if (bilanAnglais(anglais, exceptionsAnglaisVues, fichiersLus)) process.exit(1);
 
 if (fautifs.length) {
-	console.error(`\n✗ Le mot du MODÈLE sort dans ${libellesVus} libellé(s) que l’on lit :\n`);
+	console.error(
+		`\n✗ Le mot du MODÈLE, ou un mot que l’écran a abandonné, sort dans ${libellesVus} libellé(s) que l’on lit :\n`,
+	);
 	for (const f of fautifs) {
 		for (const o of f.fautes) console.error(`   ${f.rel}:${o.ligne}  (${o.porte})  « ${o.texte} »`);
 	}
 	console.error(
 		'\n  🔴 « Publication » et « Ticket » sont des noms de MODÈLE. L’écran dit' +
-			'\n  « Actualité » et « Affaire » — c’est la décision v2.0.0, et la FAQ, le' +
-			'\n  README et le manuel l’appliquent déjà. Le renommage v2.1.0 a traité les' +
+			'\n  « Actualité » et « Dossier » — décisions v2.0.0, puis #3643 (« Affaire »' +
+			'\n  jusqu’au 16/12/2026, `libelleAbandonne`). Le renommage v2.1.0 a traité les' +
 			'\n  écrans mais pas les VERBES D’ACTION : le mot de code a fui jusqu’au bouton.' +
 			'\n\n  Le bon mot se lit dans `lib/entites/<entité>.ts` — `libelle`,' +
 			'\n  `libelleNouveau`, `libelleModifier` — et ne se réécrit pas dans un écran.\n',

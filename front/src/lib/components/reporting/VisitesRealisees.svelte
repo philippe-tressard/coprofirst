@@ -33,7 +33,7 @@
 			<table class="report-table compact">
 				<thead>
 					<tr>
-						<th>{$t('Réalisée le')}</th><th>{$t('Affaire')}</th><th>{$t('Prestataire')}</th>
+						<th>{$t('Réalisée le')}</th><th>{$t('Dossier')}</th><th>{$t('Prestataire')}</th>
 					</tr>
 				</thead>
 				<tbody>

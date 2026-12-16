@@ -269,9 +269,12 @@ def test_le_repli_reconnait_chaque_sujet_que_nous_envoyons():
 
 
 def test_un_ancien_sujet_ticket_reste_reconnu():
-    """Les courriels déjà partis disent « Ticket #TK-… » : on y répond encore."""
+    """Les courriels déjà partis disent « Ticket #TK-… », puis « Affaire #TK-… »
+    jusqu'au 16/12/2026 (#3643) : on y répond encore."""
     from app.utils.courriel_entrant import numero_dans_sujet
 
     assert numero_dans_sujet("Re: Ticket #TK-482910 — Fuite") == "TK-482910"
+    assert numero_dans_sujet("Re: Affaire #TK-482910 — Fuite") == "TK-482910"
+    assert numero_dans_sujet("Re: Dossier #TK-482910 — Fuite") == "TK-482910"
     assert numero_dans_sujet("Re: Case #TK-482910 — Leak") == "TK-482910"
     assert numero_dans_sujet("Re: votre facture TK-482910") is None

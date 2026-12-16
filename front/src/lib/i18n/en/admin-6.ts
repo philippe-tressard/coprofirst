@@ -36,7 +36,7 @@ export const ADMIN_6: Record<string, string> = {
 	'Lecture des usages…': 'Reading the uses…',
 	'Envoyer le document du contrat au service': 'Send the contract document to the service',
 	'tous les documents du contrat': 'all the contract documents',
-	'l’initial, ses avenants, ses conditions générales : n’en lire qu’un rendrait les montants faux dès le premier avenant. Rien d’autre ne part : ni pièce jointe d’une affaire, ni document d’un autre contrat.':
+	'l’initial, ses avenants, ses conditions générales : n’en lire qu’un rendrait les montants faux dès le premier avenant. Rien d’autre ne part : ni pièce jointe d’un dossier, ni document d’un autre contrat.':
 		'the original, its amendments, its general terms: reading only one would make the amounts wrong from the first amendment. Nothing else is sent: no attachment of a case, no document of another contract.',
 
 	// ── Un usage de l’assistant (`BlocUsageIA`, `TestUsageIA`)

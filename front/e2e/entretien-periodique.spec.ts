@@ -160,7 +160,7 @@ test('le mode entretien : le bilan des visites, puis les entretiens non clos', a
 	await expect(lignes).toHaveCount(2);
 	await expect(lignes.nth(0)).toContainText('⚠️ Non réalisée');
 	await expect(lignes.nth(1)).toContainText('⏳ À venir');
-	await expect(page.getByRole('button', { name: /Résumer les affaires/ })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /Résumer \d+ dossier/ })).toHaveCount(0);
 
 	//  Les visites RÉALISÉES, que le tableau des non closes ne montre plus, se
 	//  listent dans leur section — avant le point CS / Syndic (17/10/2026).
@@ -205,5 +205,5 @@ test('sans entretien en cours, le mode le dit et garde son sélecteur', async ({
 	await expect(page.getByText('Aucun entretien périodique en cours')).toBeVisible();
 	//  Aucune visite réalisée : la section se tait, le compteur dit déjà 0.
 	await expect(page.getByRole('region', { name: /Visites réalisées/ })).toHaveCount(0);
-	await expect(page.getByRole('button', { name: 'Suivi affaires' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Suivi dossiers' })).toBeVisible();
 });

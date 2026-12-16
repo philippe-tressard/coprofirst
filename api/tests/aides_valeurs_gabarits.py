@@ -137,7 +137,7 @@ VALEURS_GARDEES: dict[str, str] = {
     "routers/admin/communications.py:Le champ « {champ} » contient du Jinja invalide : "
     "{cause}. Le modèle n'est pas enregistré — il ne pourrait plus être envoyé, et l'échec "
     "ne se verrait que dans l'historique.:cause": "le message de Jinja, texte étranger",
-    "routers/config_messagerie.py:Dossier « {dossier} » introuvable sur ce compte.:dossier": (
+    "routers/config_messagerie.py:Répertoire « {dossier} » introuvable sur ce compte.:dossier": (
         "le nom d'un dossier IMAP réglé, « INBOX » par défaut : un nom, pas du français"
     ),
     "routers/annonces_hall.py:Génération du PDF impossible : {exc}:exc": "message de WeasyPrint",

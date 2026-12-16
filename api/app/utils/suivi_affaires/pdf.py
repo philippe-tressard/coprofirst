@@ -44,7 +44,7 @@ from app.utils.suivi_affaires.pdf_barres import CSS_BARRES, repartition_html
 from app.utils.suivi_affaires.releve import AffaireOuverte, Releve
 
 #: Le titre, selon le mode du relevé (#2043).
-TITRES = {"affaires": "Suivi des affaires", "entretien": "Suivi des entretiens périodiques"}
+TITRES = {"affaires": "Suivi des dossiers", "entretien": "Suivi des entretiens périodiques"}
 
 #: L'aperçu s'arrête à cinq lignes — `line-clamp`, que WeasyPrint applique (#2035).
 LIGNES_APERCU = 5
@@ -89,8 +89,8 @@ def tableau_html(
     *,
     sous_titre: Callable[[AffaireOuverte], str] = _rien,
     complement: Callable[[AffaireOuverte], str] = _rien,
-    entete: str = "Affaire",
-    vide: str = "Aucune affaire ouverte.",
+    entete: str = "Dossier",
+    vide: str = "Aucun dossier ouvert.",
     langue: str = LANGUE_PAR_DEFAUT,
 ) -> str:
     """Le tableau du rapport : âge, ouverte le, affaire (titre, périmètre — lu dans
@@ -132,7 +132,7 @@ def tete_html(r: Releve, libelle_total: str, langue: str = LANGUE_PAR_DEFAUT) ->
     """PURE. Les trois chiffres — affaires, de plus de 90 jours, fusionnées (#2083) —
     dans la hauteur où en tenaient deux, et les deux répartitions en couleur."""
     fusion = formuler_document(
-        "affaires fusionnées" if r.fusionnees > 1 else "affaire fusionnée", langue
+        "dossiers fusionnés" if r.fusionnees > 1 else "dossier fusionné", langue
     )
     return (
         '<div class="tete"><div class="chiffres">'
@@ -151,7 +151,7 @@ def html_rapport(
     r: Releve, *, site_nom: str, logo_png: bytes | None, langue: str = LANGUE_PAR_DEFAUT
 ) -> str:
     """PURE. Le document HTML autonome du rapport, dans la langue."""
-    total = "affaires non fermées" if r.total > 1 else "affaire non fermée"
+    total = "dossiers non fermés" if r.total > 1 else "dossier non fermé"
     titre = formuler_document(TITRES.get(r.mode, TITRES["affaires"]), langue)
     edite = formuler_document("Édité le {date}", langue, date=date_courte(r.jour))
     return document_html(

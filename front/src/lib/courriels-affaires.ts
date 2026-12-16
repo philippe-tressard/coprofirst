@@ -25,6 +25,6 @@ export const VERDICTS_RELEVE: Record<
 //  ou en changer la forme s'annonce (`npm run lint:tables-clients`).
 export const CLASSES_RELEVE: Record<string, { libelle: string; ton: TonVerdict }> = {
 	rattache: { libelle: 'Rattaché', ton: 'succes' },
-	cree: { libelle: 'Affaire créée', ton: 'succes' },
+	cree: { libelle: 'Dossier créé', ton: 'succes' },
 	ecarte: { libelle: 'Écarté', ton: 'neutre' },
 };

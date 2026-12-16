@@ -61,15 +61,15 @@ TACHES_PERMANENTES: dict[str, str] = {
     "la date : sans lui, le premier lecteur du jour repaie l'attente",
     "courriel_reponses": "la relève IMAP toutes les 10 minutes — les réponses du "
     "syndic par courriel n'entrent plus dans les tickets",
-    "synthese_affaires": "la file des synthèses d'affaires closes, toutes les 10 minutes "
-    "(#1643) — les affaires du carnet se closent sans synthèse, et le conseil n'est pas "
+    "synthese_affaires": "la file des synthèses de dossiers clos, toutes les 10 minutes "
+    "(#1643) — les dossiers du carnet se closent sans synthèse, et le conseil n'est pas "
     "avisé qu'il y en a une à relire",
-    "desepinglage_affaires_closes": "le retrait horaire de l'épingle des affaires closes "
-    "depuis 24 h (`utils/desepinglage`) — une affaire résolue ou annulée reste en tête de "
+    "desepinglage_affaires_closes": "le retrait horaire de l'épingle des dossiers clos "
+    "depuis 24 h (`utils/desepinglage`) — un dossier résolu ou annulé reste en tête de "
     "liste et dans le bandeau « Épinglé » jusqu'à ce que le conseil la désépingle",
     "validation_points_conseil": "la validation d'office, toutes les heures, du compte rendu "
     "d'un point CS / Syndic resté 7 jours sans réponse de tous les présents (#2042) — il reste "
-    "« à valider » : ses comptes rendus ne paraissent ni dans les affaires ni au fil",
+    "« à valider » : ses comptes rendus ne paraissent ni dans les dossiers ni au fil",
     "purge_comptes_inactifs": "la purge quotidienne des comptes inactifs (#1580) — plus "
     "aucun avertissement ni aucune suppression : la durée de conservation annoncée par la "
     "politique de confidentialité redevient fictive",
@@ -95,8 +95,8 @@ TACHES_PERMANENTES: dict[str, str] = {
     "canaux_registre": "la lecture horaire des versions publiées dans le registre (#2210, "
     "#2825) — les baux portent alors une version cible figée, et aucune réplique ne reçoit "
     "de nouvelle version",
-    "conservation_affaires": "l'archivage, à leur échéance, des pièces jointes des affaires "
-    "closes et le détachement de leurs auteurs (#2014), puis le retrait du serveur des "
+    "conservation_affaires": "l'archivage, à leur échéance, des pièces jointes des dossiers "
+    "clos et le détachement de leurs auteurs (#2014), puis le retrait du serveur des "
     "archives copiées sur le PC depuis 30 jours — les durées de conservation redeviennent "
     "fictives, et les archives s'accumulent sur les deux nœuds",
     "transcription_pv": "la transcription quotidienne des PV d'AG récents (29/10/2026) — le "

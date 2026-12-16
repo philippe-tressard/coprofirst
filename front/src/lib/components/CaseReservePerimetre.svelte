@@ -60,9 +60,6 @@
 	export let coche = false;
 	/** Le périmètre sélectionné, qui décide si la case a un sens. */
 	export let perimetreCible: string[] = [];
-	/** Le nom de l'objet, pour les libellés qui le nomment — déjà traduit par
-	 *  l'appelant ; sans lui, « actualité », traduit au rendu. */
-	export let objet: string | undefined = undefined;
 	/**  SANS OBJET — le motif quand « Confidentielle » est cochée : elle passe
 	 *   outre le périmètre. La valeur n'est pas effacée, elle revient au décoché. */
 	export let sansObjet = '';
@@ -72,7 +69,6 @@
 	//  Ce que la case fait, en une phrase. Écrit ICI : l'option `'confidentiel'`
 	//  de `#lib/options-publication` n'est plus rendue nulle part (#2144).
 	$: aide = $t('Visible des seuls résidents du périmètre sélectionné.');
-	$: objetAffiche = objet ?? $t('actualité');
 
 	//  « Rien à restreindre » : miroir de `a_portee_globale` côté serveur. La
 	//  question n'est pas « est-ce la copropriété entière ? » mais « cocher
@@ -107,14 +103,12 @@
 {:else if rienARestreindre}
 	<p class="aide" id={idAide}>
 		{$t(
-			'Le périmètre concerne déjà tout le monde : rien à restreindre. Choisissez un bâtiment, par exemple, pour que seuls ceux qui y sont la lisent.',
+			'Le périmètre concerne déjà tout le monde : rien à restreindre. Choisissez un bâtiment, par exemple, pour en réserver la lecture à ceux qui y sont.',
 		)}
 	</p>
 {:else if coche}
 	<p class="aide">
-		{$t('Seuls ceux du périmètre sélectionné verront cette {objet}', {
-			objet: objetAffiche,
-		})}{SEPARATEUR.tiret}{$t(
+		{$t('Lecture réservée à ceux du périmètre sélectionné')}{SEPARATEUR.tiret}{$t(
 			'ni dans le fil, ni par un lien direct pour les autres. Le réglage reste modifiable après publication.',
 		)}
 	</p>

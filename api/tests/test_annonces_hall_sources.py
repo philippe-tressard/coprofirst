@@ -46,7 +46,7 @@ def _affaire(moteur, titre="Réfection du hall", **champs) -> int:
         t = Ticket(
             numero=f"H-{_numero[0]:04d}",
             titre=titre,
-            description="Texte de l'affaire.",
+            description="Texte du dossier.",
             auteur_id=auteur.id,
             **champs,
         )
@@ -98,7 +98,7 @@ def test_la_liste_a_la_forme_que_lit_l_ecran(moteur):
         ident,
         "Réfection du hall",
     )
-    assert element["famille"] == "Affaire"
+    assert element["famille"] == "Dossier"
     assert element["epingle"] is False
 
 
@@ -151,7 +151,7 @@ def test_le_prefill_d_une_affaire_rend_les_champs_du_formulaire(moteur):
     corps = reponse.json()
     assert set(corps) == {"titre", "message", "perimetre_cible", "images"}
     assert corps["titre"] == "Réfection du hall"
-    assert corps["message"] == "Texte de l'affaire."
+    assert corps["message"] == "Texte du dossier."
     assert corps["perimetre_cible"] == ["résidence"]
     #  Les photos d'une affaire suivie sont des CONSTATS : on ne les reprend pas.
     assert corps["images"] == []

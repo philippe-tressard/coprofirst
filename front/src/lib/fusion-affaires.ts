@@ -163,7 +163,7 @@ export async function fusionnerLiees(affaire: AffaireLiee): Promise<FusionFaite 
 	if (!candidates.length) {
 		//  Au geste (« Fusionner ») : la langue est posée (`#lib/i18n`).
 		const t = get(traduction);
-		toast('info', t('Aucune affaire liée ne peut être fusionnée avec celle-ci.'));
+		toast('info', t('Aucun dossier lié ne peut être fusionné avec celui-ci.'));
 		return null;
 	}
 	return modaleImperative<FusionFaite | null>(

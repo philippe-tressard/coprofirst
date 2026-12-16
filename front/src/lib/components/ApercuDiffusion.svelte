@@ -73,7 +73,7 @@
 	{:else if canaux.length === 0}
 		<div class="empty-state">
 			<h3>{$t('Aucun canal de diffusion coché')}</h3>
-			<p>{$t("L'affaire sera créée sans notification.")}</p>
+			<p>{$t('Le dossier sera créé sans notification.')}</p>
 		</div>
 	{:else}
 		{#each canaux as canal (canal.canal)}

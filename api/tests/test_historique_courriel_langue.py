@@ -107,7 +107,7 @@ def test_l_historique_du_courriel_se_dit_dans_la_langue_servie(session):
         "Création du ticket",
         "Changement d'état : Ouvert → Chez le syndic",
         f"Commentaire : {COMMENTAIRE}",
-        f"Liée à l’affaire #{liee.numero} — {liee.titre}",
+        f"Lié au dossier #{liee.numero} — {liee.titre}",
     ):
         assert attendu in francais.replace("&#39;", "'"), attendu
 
@@ -119,7 +119,7 @@ def test_l_historique_du_courriel_se_dit_dans_la_langue_servie(session):
         f"Linked to case #{liee.numero} — {liee.titre}",
     ):
         assert attendu in anglais, attendu
-    for francais_du_code in ("Création du ticket", "Changement d'état", "Liée à l’affaire"):
+    for francais_du_code in ("Création du ticket", "Changement d'état", "Lié au dossier"):
         assert francais_du_code not in anglais, francais_du_code
 
 

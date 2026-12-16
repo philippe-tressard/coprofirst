@@ -217,15 +217,15 @@ def html_compte_rendu(doc: DocumentPoint, *, site_nom: str, logo_png: bytes | No
         '<div class="cote"><div class="point"><h3>Le point</h3>'
         f"<p>{escape(datetime_longue(point.debut, langue=LANGUE_PAR_DEFAUT))}{fin} · {escape(ou_du_point(point))}</p>"
         f"{_presents(cr)}</div>{_cartouche(doc)}</div>"
-        f"{tete_html(doc.releve, 'affaires à traiter', langue=LANGUE_PAR_DEFAUT)}"
-        f"<h2>Les affaires · {nb} — abordées {len(cr.abordees)}, "
+        f"{tete_html(doc.releve, 'dossiers à traiter', langue=LANGUE_PAR_DEFAUT)}"
+        f"<h2>Les dossiers · {nb} — abordés {len(cr.abordees)}, "
         f"non abordées {len(cr.non_traitees)}</h2>"
         + tableau_html(
             abordees,
             sous_titre=_sous_titre,
             complement=lambda a: _compte_rendu(doc, a.id, crs[a.id]),
-            entete="Affaire et compte rendu",
-            vide="Aucune affaire abordée.",
+            entete="Dossier et compte rendu",
+            vide="Aucun dossier abordé.",
             langue=LANGUE_PAR_DEFAUT,
         )
         + non_traitees,

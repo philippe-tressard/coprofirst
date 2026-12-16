@@ -99,7 +99,7 @@ export const ACCES: EntiteDeclaree = {
 		{
 			id: 'affaires_liees',
 			objet: 'Le numéro de l’affaire (TK-…) dont le geste relève',
-			titreEcran: ['Affaire liée'],
+			titreEcran: ['Dossier lié'],
 			pliee: true,
 		},
 		{

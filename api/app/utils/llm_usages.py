@@ -184,7 +184,7 @@ USAGES: dict[str, Usage] = {
         code=USAGE_REPONSE_COURRIEL,
         libelle="Mise en forme des réponses par courriel",
         description=(
-            "Automatique : quand le syndic répond par courriel à une affaire, sa "
+            "Automatique : quand le syndic répond par courriel à un dossier, sa "
             "réponse entre dans le fil débarrassée de la signature, des mentions "
             "légales et des lignes vides. Le texte reçu reste consultable sous "
             "« Message d'origine »."
@@ -218,9 +218,9 @@ USAGES: dict[str, Usage] = {
     #  L'effort d'origine (« moyen ») est posé par la migration 0255.
     USAGE_SYNTHESE_AFFAIRE: Usage(
         code=USAGE_SYNTHESE_AFFAIRE,
-        libelle="Synthèse d'une affaire close",
+        libelle="Synthèse d'un dossier clos",
         description=(
-            "Automatique : trente minutes après la clôture d'une affaire du carnet "
+            "Automatique : trente minutes après la clôture d'un dossier du carnet "
             "d'entretien, l'assistant en rédige la synthèse — récit, difficultés, "
             "amélioration suggérée — à partir du fil et des métriques calculées. Le "
             "conseil syndical la relit, la relance ou la valide ; ni les messages "
@@ -259,14 +259,14 @@ USAGES: dict[str, Usage] = {
     #  code garde son nom de naissance : les réglages sont déjà en base sous lui.
     USAGE_SYNTHESE_AFFAIRES_EN_COURS: Usage(
         code=USAGE_SYNTHESE_AFFAIRES_EN_COURS,
-        libelle="Résumé des affaires en cours",
+        libelle="Résumé des dossiers en cours",
         description=(
-            "Espace CS › Reporting › Suivi des affaires : « ✨ Résumer les affaires » "
-            "rédige, pour chaque affaire ni résolue ni annulée, une ou deux phrases — où "
-            "elle en est, ce qu'elle attend et de qui. Le résumé s'affiche sous son titre, "
+            "Espace CS › Reporting › Suivi des dossiers : « ✨ Résumer les dossiers » "
+            "rédige, pour chaque dossier ni résolu ni annulé, une ou deux phrases — où "
+            "il en est, ce qu'il attend et de qui. Le résumé s'affiche sous son titre, "
             "part dans le PDF et dans le courriel de relance du syndic. Sont transmis le "
             "numéro, la catégorie, le périmètre, le titre, les dates, l'état, la "
-            "description et le fil daté de chaque affaire, chaque personne désignée par "
+            "description et le fil daté de chaque dossier, chaque personne désignée par "
             "son rôle ; jamais un nom, une pièce jointe ni un message interne au conseil. "
             "Réservé au conseil syndical et à l'administration."
         ),
@@ -281,13 +281,13 @@ USAGES: dict[str, Usage] = {
     #  proposition est composée sans IA : la fusion n'en dépend pas.
     USAGE_FUSION_AFFAIRES: Usage(
         code=USAGE_FUSION_AFFAIRES,
-        libelle="Fusion d'affaires liées",
+        libelle="Fusion de dossiers liés",
         description=(
-            "Espace CS › Reporting › Suivi des affaires : « Fusionner » des affaires liées "
-            "fait proposer par l'assistant le nouveau titre et la nouvelle description de "
-            "l'affaire qui absorbe les autres, à relire avant de confirmer. Sont transmis le "
+            "Espace CS › Reporting › Suivi des dossiers : « Fusionner » des dossiers liés "
+            "fait proposer par l'assistant le nouveau titre et la nouvelle description du "
+            "dossier qui absorbe les autres, à relire avant de confirmer. Sont transmis le "
             "numéro, la catégorie, le titre, les dates, l'état, la description, le fil daté "
-            "et le nom des pièces jointes de chaque affaire, chaque personne désignée par son "
+            "et le nom des pièces jointes de chaque dossier, chaque personne désignée par son "
             "rôle ; jamais un nom, le contenu d'une pièce jointe ni un message interne au "
             "conseil. Réservé au conseil syndical et à l'administration."
         ),

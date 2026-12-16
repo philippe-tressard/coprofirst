@@ -1,7 +1,7 @@
 """Ce qu'on transmet, et l'issue d'une affaire, se disent dans la langue du courriel (#3322, (c)).
 
 `lien_partage` dit « X vous transmet une petite annonce » et `synthese_a_valider`
-« L'affaire ci-dessous est résolue ». Ces deux valeurs sont des textes du code : le
+« Le dossier ci-dessous est résolu ». Ces deux valeurs sont des textes du code : le
 courriel anglais les montrait en français. Balayage, sans base :
 
 1. chacune est au catalogue (`messages_api.json`, section `textes`) — sinon `texte` rend le
@@ -85,7 +85,7 @@ def test_le_courriel_anglais_les_dit_en_anglais():
     anglais = rendre("lien_partage", partage, "en")
     assert "a listing" in anglais and "une petite annonce" not in anglais
 
-    issue = {"issue": selon_langue(texte, "résolue")}
-    assert "résolue" in rendre("synthese_a_valider", issue, "fr")
+    issue = {"issue": selon_langue(texte, "résolu")}
+    assert "résolu" in rendre("synthese_a_valider", issue, "fr")
     anglais = rendre("synthese_a_valider", issue, "en")
-    assert "is resolved" in anglais and "résolue" not in anglais
+    assert "is resolved" in anglais and "résolu" not in anglais

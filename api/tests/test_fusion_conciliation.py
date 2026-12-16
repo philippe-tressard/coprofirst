@@ -304,7 +304,7 @@ def test_une_confidentielle_ne_s_elargit_pas(session, batiments):
     ajouter_liens(session, session.get(Ticket, p), [a], cs)
     session.commit()
     o = _option(session, p, a, "elargir")
-    assert o["disponible"] is False and "confidentielle" in o["pourquoi"]
+    assert o["disponible"] is False and "confidentiel" in o["pourquoi"]
     with pytest.raises(HTTPException) as exc:
         _clore(session, cs, p, [a], [ChoixConciliation(affaire_id=a, option="elargir")])
     assert exc.value.status_code == 422

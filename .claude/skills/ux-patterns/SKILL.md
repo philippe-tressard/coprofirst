@@ -196,7 +196,8 @@ détail de chaque motif est plus haut dans cette skill.
       lue par `pliageDe` (#1329)
 - [ ] Libellé qui NOMME un objet (bouton, titre de boîte, toast, confirmation) : le mot vient
       de `#lib/entites/<entité>` (`libelle`, `libelleNouveau`, `libelleModifier`). L'écran dit
-      « Affaire » et « Actualité », jamais « Ticket » (`npm run lint:vocabulaire-ecran`)
+      « Dossier » et « Actualité », jamais « Ticket » ni « Affaire » (arbitrage n° 91 ; `npm run
+      lint:vocabulaire-ecran`, et pour l'API, le manuel et le README `test_vocabulaire_dossier.py`)
 - [ ] Séparateur (— · →) entre deux éléments : `{SEPARATEUR.point|tiret|fleche}`
       (`#lib/separateurs`) — sécable avant, insécable après ; jamais `{#if x}&nbsp;· …` ni
       `{a} · {b}` entre deux espaces sécables, ni dans une chaîne d'une expression

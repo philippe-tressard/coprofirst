@@ -108,7 +108,7 @@ test('les interventions se rangent par exercice, notées ou non', async ({ page 
 	await expect(lignes).toHaveCount(3);
 	await expect(lignes.nth(0)).toContainText('Porte du hall bloquée');
 	await expect(lignes.nth(1)).toContainText('non notée');
-	await expect(lignes.nth(2)).toContainText('Avis sans affaire');
+	await expect(lignes.nth(2)).toContainText('Avis sans dossier');
 
 	await exercices.nth(1).click();
 	await expect(exercices.nth(1)).toHaveAttribute('aria-expanded', 'true');

@@ -48,7 +48,7 @@ def _en(detail: str) -> str:
         ),
         #  `FUSIONNER`, importé au module.
         (
-            "Seul le conseil syndical fusionne des affaires",
+            "Seul le conseil syndical fusionne des dossiers",
             "Only the co-owners' council merges cases",
         ),
         #  Un refus du registre (`DecisionRefusee`) : une donnée reste telle quelle.

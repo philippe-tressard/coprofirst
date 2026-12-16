@@ -88,7 +88,7 @@ const HREF_RELANCE_SYNDIC = '/espace-cs/reporting?vue=relance';
 export const RACCOURCIS: Raccourci[] = [
 	{
 		id: 'tickets',
-		libelle: 'Affaires',
+		libelle: 'Dossiers',
 		href: '/tickets',
 		icone: 'ticket',
 		visible: TOUS,
@@ -103,7 +103,7 @@ export const RACCOURCIS: Raccourci[] = [
 			{
 				valeur: s.tickets_urgents,
 				ton: 'urgent',
-				libelle: (n, tn) => tn('{n} urgente', '{n} urgentes', n),
+				libelle: (n, tn) => tn('{n} urgent', '{n} urgents', n),
 			},
 		],
 	},

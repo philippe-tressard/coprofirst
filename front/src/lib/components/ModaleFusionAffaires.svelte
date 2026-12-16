@@ -41,7 +41,7 @@
 	export let onReponse: (r: FusionFaite | null) => void;
 </script>
 
-<Modale titre={$t('Fusionner les affaires liées')} on:fermer={() => onReponse(null)}>
+<Modale titre={$t('Fusionner les dossiers liés')} on:fermer={() => onReponse(null)}>
 	<div class="modal-body">
 		<p class="aide">
 			{$t(

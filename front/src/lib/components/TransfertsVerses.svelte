@@ -65,10 +65,8 @@
 	/** L'affaire a changé sous les yeux : la page recharge ce qu'elle montre. */
 	const dispatch = createEventDispatcher<{ change: void }>();
 
-	//  Le nom de l'objet vient de sa déclaration (`TICKET`), traduit au rendu (#3300).
 	//  ⚠️ Le TransfertVerse s'appelle `transfert`, jamais `t` : `t` est la traduction.
-	$: libelleAffaire = $t(TICKET.libelle);
-	$: affaire = libelleAffaire.toLowerCase();
+	//  L'objet est toujours le dossier : ses phrases le nomment, sans `{objet}` à accorder (#3643).
 
 	let transferts: TransfertVerse[] = [];
 	/** L'affaire choisie pour chaque transfert : rien ne part avant le bouton. */
@@ -94,12 +92,11 @@
 	/** Ce qui arrive à l'affaire ouverte, dit avant le geste. */
 	function ceQuiReste(transfert: TransfertVerse): string {
 		return transfert.affaire_creee
-			? $t('Cette {objet}, créée par le transfert, sera archivée.', { objet: affaire })
+			? $t('Ce dossier, créé par le transfert, sera archivé.')
 			: $tn(
-					'La suite versée par ce transfert quittera cette {objet}.',
-					'Les {n} suites versées par ce transfert quitteront cette {objet}.',
+					'La suite versée par ce transfert quittera ce dossier.',
+					'Les {n} suites versées par ce transfert quitteront ce dossier.',
 					transfert.suites,
-					{ objet: affaire },
 				);
 	}
 
@@ -165,32 +162,32 @@
 	/** Garder ici est DÉFINITIF : la confirmation le dit, et dit l'affaire à part. */
 	async function garder(transfert: TransfertVerse) {
 		const aPart = transfert.affaire_creee
-			? ` ${$t('Le courriel restera une {objet} à part : il ne pourra plus rejoindre une autre {objet}.', { objet: affaire })}`
+			? ` ${$t('Le courriel restera un dossier à part : il ne pourra plus rejoindre un autre dossier.')}`
 			: '';
 		const ok = await confirmer({
 			titre: $t('Garder ici'),
-			message: `${$t('Le courriel reste dans cette {objet}.', { objet: affaire })}${aPart} ${$t('C’est définitif : ce transfert quitte cette liste et ne pourra plus être annulé ni déplacé.')}`,
+			message: `${$t('Le courriel reste dans ce dossier.')}${aPart} ${$t('C’est définitif : ce transfert quitte cette liste et ne pourra plus être annulé ni déplacé.')}`,
 			libelleConfirmer: $t('Garder ici'),
 			libelleAnnuler: $t('Revenir'),
 		});
 		if (ok)
 			await geste(
 				() => ticketsApi.validerTransfert(ticketId, transfert.id),
-				$t('Courriel gardé dans cette {objet}', { objet: affaire }),
+				$t('Courriel gardé dans ce dossier'),
 			);
 	}
 
 	async function versNouvelle(transfert: TransfertVerse) {
 		const ok = await confirmer({
 			titre: $t(TICKET.libelleNouveau),
-			message: `${ceQuiReste(transfert)} ${$t('Une {objet} neuve les reçoit, décrite par le premier message, au nom de son auteur.', { objet: affaire })}`,
+			message: `${ceQuiReste(transfert)} ${$t('Un dossier neuf les reçoit, décrit par le premier message, au nom de son auteur.')}`,
 			libelleConfirmer: $t('Créer'),
 			libelleAnnuler: $t('Revenir'),
 		});
 		if (ok)
 			await geste(
 				() => ticketsApi.deplacerTransfert(ticketId, transfert.id, null),
-				$t('{Objet} créée', { Objet: libelleAffaire }),
+				$t('Dossier créé'),
 			);
 	}
 </script>
@@ -214,7 +211,7 @@
 					{fmtDatetime(transfert.cree_le)}{SEPARATEUR.tiret}{$t('transféré par {nom}', {
 						nom: transfert.transfere_par_nom,
 					})}{SEPARATEUR.point}{suites(transfert)}{transfert.affaire_creee
-						? `${SEPARATEUR.point}${$t('{objet} créée', { objet: affaire })}`
+						? `${SEPARATEUR.point}${$t('Dossier créé')}`
 						: ''}
 				</p>
 				{#if transfert.bloque}
@@ -239,20 +236,19 @@
 						aria-labelledby="transfert-{transfert.id}-question"
 					>
 						<p id="transfert-{transfert.id}-question" class="transfert-question">
-							{$t('Ce courriel est-il dans la bonne {objet} ?', { objet: affaire })}
+							{$t('Ce courriel est-il dans le bon dossier ?')}
 						</p>
 						{#if transfert.affaire_creee}
 							<p class="aide">
 								{$t(
-									'Ce transfert a créé cette {objet}. S’il concerne une {objet} existante, choisissez-la ci-dessous ; sinon, il restera une {objet} à part.',
-									{ objet: affaire },
+									'Ce transfert a créé ce dossier. S’il concerne un dossier existant, choisissez-le ci-dessous ; sinon, il restera un dossier à part.',
 								)}
 							</p>
 						{/if}
 						{#if transfert.peut_deplacer}
 							<ChoixAffaire
 								id="transfert-{transfert.id}-cible"
-								libelle={$t('Sinon, la bonne {objet}', { objet: affaire })}
+								libelle={$t('Sinon, le bon dossier')}
 								exclure={[ticketId]}
 								sansCloses
 								on:choisir={(e) => choisir(transfert, e.detail)}
@@ -274,7 +270,7 @@
 										</span>
 									</span>
 								{:else}
-									{$t('Déplacer vers l’{objet} choisie', { objet: affaire })}
+									{$t('Déplacer vers le dossier choisi')}
 								{/if}
 							</button>
 							{#if cible}
@@ -299,7 +295,7 @@
 								disabled={enCours}
 								on:click={() => versNouvelle(transfert)}
 							>
-								{$t('En faire une nouvelle {objet}', { objet: affaire })}
+								{$t('En faire un nouveau dossier')}
 							</button>
 						{/if}
 						<button

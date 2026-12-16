@@ -36,7 +36,7 @@ from app.utils.visibility import ticket_visible
 router = APIRouter()
 
 #: Le 404 d'une affaire sans rendez-vous à proposer.
-SANS_RENDEZ_VOUS = "Cette affaire n'a pas de rendez-vous à venir"
+SANS_RENDEZ_VOUS = "Ce dossier n'a pas de rendez-vous à venir"
 
 
 def _rendez_vous(session: Session, ticket: Ticket) -> RendezVousAgenda:

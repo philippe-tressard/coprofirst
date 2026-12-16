@@ -197,7 +197,7 @@ def test_le_document_suit_l_ordre_arbitre_et_marque_le_projet(moteur, envois):
         html.index("Le point"),
         html.index("Validations"),
         html.index("Par catégorie"),
-        html.index("Les affaires · "),
+        html.index("Les dossiers · "),
         html.index("La platine ne sonne"),
         html.index("Devis attendu"),
         html.index("Non abordées"),

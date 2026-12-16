@@ -67,7 +67,7 @@
 		>
 			<label class="case">
 				<input type="radio" name={nom} checked={!decision} on:change={() => choisir(null)} />
-				<span>{$t('La laisser hors de la fusion')}</span>
+				<span>{$t('Le laisser hors de la fusion')}</span>
 			</label>
 			{#each conciliation.options as o (o.code)}
 				{@const indisponible =

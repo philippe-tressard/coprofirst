@@ -9,7 +9,7 @@ export const CONSEIL_2: Record<string, string> = {
 		'Takes the title, content and scope of the item',
 	"et ses images s'il s'agit d'une actualité. Tout reste modifiable ci-dessous : l'affiche est indépendante de son origine. Toutes les {sources} encore au fil sont proposées, les {epingles} (📌) en tête ; les archivés et les contenus confidentiels ne le sont pas.":
 		'and its images if it is a news item. Everything remains editable below: the notice is independent of its origin. All {sources} still in the feed are offered, with the {epingles} (📌) first; archived items and confidential content are not.',
-	'actualités, affaires et événements': 'news items, cases and events',
+	'actualités, dossiers et événements': 'news items, cases and events',
 	épinglés: 'pinned ones',
 	"Ex : Coupure d'eau — mardi 4 août": 'E.g. Water cut — Tuesday 4 August',
 	Format: 'Size',
@@ -86,8 +86,8 @@ export const CONSEIL_2: Record<string, string> = {
 		'Fill in the heading and message, then click {apercu} to see the notice as it will come out of the printer.',
 	'(sans objet)': '(no subject)',
 	'{expediteur} · envoyé le {date}': '{expediteur} · sent on {date}',
-	'Affaire #{numero}': 'Case #{numero}',
-	"Les {limite} derniers messages reçus à l'adresse des affaires, du plus récent au plus ancien. Un message refusé n'est pas perdu : corrigez ce que le motif indique (le plus souvent le numéro d'affaire dans l'objet), puis transférez-le de nouveau. Un message {aClasser} vient d'un correspondant connu sans désigner d'affaire : ouvrez-le pour le rattacher à une affaire, en créer une ou l'écarter.":
+	'Dossier #{numero}': 'Case #{numero}',
+	"Les {limite} derniers messages reçus à l'adresse des dossiers, du plus récent au plus ancien. Un message refusé n'est pas perdu : corrigez ce que le motif indique (le plus souvent le numéro de dossier dans l'objet), puis transférez-le de nouveau. Un message {aClasser} vient d'un correspondant connu sans désigner de dossier : ouvrez-le pour le rattacher à un dossier, en créer un ou l'écarter.":
 		'The last {limite} messages received at the cases address, newest first. A rejected message is not lost: correct what the reason indicates (most often the case number in the subject), then forward it again. A message {aClasser} comes from a known correspondent without naming a case: open it to link it to a case, create one or set it aside.',
 	'à classer': 'to sort',
 	'Aucun message relevé pour l’instant.': 'No message collected yet.',
@@ -98,19 +98,19 @@ export const CONSEIL_2: Record<string, string> = {
 	Ignoré: 'Ignored',
 	'À classer': 'To sort',
 	Rattaché: 'Linked',
-	'Affaire créée': 'Case created',
+	'Dossier créé': 'Case created',
 	Écarté: 'Set aside',
-	'Créer une affaire': 'Create a case',
-	'Le courriel deviendra une affaire à part, décrite par son message. S’il concerne une affaire existante, rattachez-le plutôt.':
+	'Créer un dossier': 'Create a case',
+	'Le courriel deviendra un dossier à part, décrit par son message. S’il concerne un dossier existant, rattachez-le plutôt.':
 		'The email will become a separate case, described by its message. If it concerns an existing case, link it instead.',
 	'Écarter le courriel': 'Set the email aside',
 	'Rien ne sera ajouté au site, et le message gardé sera effacé. Il reste dans la boîte de réception.':
 		'Nothing will be added to the site, and the stored message will be erased. It remains in the inbox.',
 	Écarter: 'Set aside',
-	'Rattacher à une affaire': 'Link to a case',
-	'Autre affaire': 'Other case',
-	'Numéro de l’affaire': 'Case number',
+	'Rattacher à un dossier': 'Link to a case',
+	'Autre dossier': 'Other case',
+	'Numéro du dossier': 'Case number',
 	'TK-123456': 'TK-123456',
 	'Rattacher à': 'Link to',
-	'Rattacher à l’affaire choisie': 'Link to the chosen case',
+	'Rattacher au dossier choisi': 'Link to the chosen case',
 };

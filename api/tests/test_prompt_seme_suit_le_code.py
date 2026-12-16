@@ -45,25 +45,25 @@ from tests.aides_migrations import sources_des_chaines
 #:
 #: | Usage | Migration qui a posé la valeur courante |
 #: |---|---|
-#: | `description` | 0197 (19/09/2026) — remplace les trois consignes antérieures |
+#: | `description` | 0197 (19/09/2026) — remplace les trois consignes antérieures ; 0363 (16/12/2026, #3643) — « le dossier » |
 #: | `synthese_contrat` | 0194 (17/09/2026) — ⚠️ voir l'écart connu ci-dessous |
-#: | `reponse_courriel` | 0224 (25/09/2026) — le troisième usage, semé à sa création (#1322) |
+#: | `reponse_courriel` | 0224 (25/09/2026) — le troisième usage, semé à sa création (#1322) ; 0363 (16/12/2026, #3643) — « dossier » |
 #: | `tarif_modele` | 0240 (30/09/2026) — le quatrième usage, semé à sa création |
-#: | `synthese_affaire` | 0255 (03/10/2026) — le cinquième usage, semé à sa création (#1643) |
+#: | `synthese_affaire` | 0255 (03/10/2026) — le cinquième usage, semé à sa création (#1643) ; 0363 (16/12/2026, #3643) — « dossier » |
 #: | `question_reglement` | 0256 (03/10/2026) — le sixième usage, semé à sa création |
-#: | `synthese_affaires_en_cours` | 0289 (16/10/2026, #2035) — le résumé de CHAQUE affaire remplace la synthèse d'ensemble ; né sans semis (la clé absente retombe sur l'origine, `config_llm`), la 0289 remplace une valeur enregistrée si elle est intacte |
-#: | `fusion_affaires` | aucune (20/10/2026, #2083) — né sans semis, comme le précédent : la clé absente retombe sur l'origine (`config_llm`) |
+#: | `synthese_affaires_en_cours` | 0289 (16/10/2026, #2035) — le résumé de CHAQUE affaire remplace la synthèse d'ensemble ; né sans semis (la clé absente retombe sur l'origine, `config_llm`), la 0289 remplace une valeur enregistrée si elle est intacte ; 0363 (16/12/2026, #3643) — « dossier » |
+#: | `fusion_affaires` | aucune (20/10/2026, #2083) — né sans semis, comme le précédent : la clé absente retombe sur l'origine (`config_llm`) ; 0363 (16/12/2026, #3643) — « dossier » |
 #: | `lecture_etat_descriptif` | 0315 (25/10/2026, #2251) — né sans semis (#2218) ; la 0315 remplace une valeur enregistrée intacte quand la consigne demande l'« objet » de chaque clé |
 #: | `transcription_pv_ag` | aucune (29/10/2026) — né sans semis, comme `fusion_affaires` : la clé absente retombe sur l'origine (`config_llm`) |
 EMPREINTES_SEMEES = {
-    "description": "a6bca9c941ff52c7b5f90108eccf8c0d0a1dbe2ced37f9ca41d621953b84528e",
+    "description": "65ac2b7a7c949814cd5576f837dffffab6401e4bb31ee9af408f17697021a059",
     "synthese_contrat": "35d2cc4c13b269dbfa80bb197fec7ade1b27278dc7152b4c3acbf21b2036f097",
-    "reponse_courriel": "43458295fafa66bddf159851d93c5854a26053b7a764aad682efd19dee6c51e2",
+    "reponse_courriel": "748cd2a23eb71cb5a5a88c819b6348c3ec3faab651a0813ab92326bef4bc952a",
     "tarif_modele": "28c905d1d9d27fd7120e92f663a30be9c3c4ebb70cbb2f743775d57f407c3e8d",
-    "synthese_affaire": "4c3731e49d70c7ecc87be0cf738963557edc6671694c661b4c7eaf10f323407c",
+    "synthese_affaire": "0f8dbb0658bb4847e968aba3cb1af4618abf5bd22bdf2dc8ec50486de46145a5",
     "question_reglement": "00e271b332d102aa58d6c548e06cd36dd5d8c662894d720aef2d61fea692bfe2",
-    "synthese_affaires_en_cours": "4ad57e8196cc222c81278d1ec0661cb7517d552b365b4f2da27303ba81c9a24d",
-    "fusion_affaires": "9378f0059fff3f1370dba2bda2633ed0d3f439c391383070f9db867687fd75f8",
+    "synthese_affaires_en_cours": "1b6e7cba7314be1591a9a5c92ad48717729eb6251834242c50dacedd03c2ea54",
+    "fusion_affaires": "5bf7a59c6b37391e8c68745c9766e9462769c03096b798139755b5749100679c",
     "lecture_etat_descriptif": "9834ce6fc6cb2977e0ffc396e91302b477893806ada224cbd7229d6008490196",
     "transcription_pv_ag": "7f1a1f87c35ace0c364880b2253bd09b01a5ed1c15c7a94909d92bdde13f7170",
 }

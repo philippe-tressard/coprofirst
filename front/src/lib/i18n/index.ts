@@ -96,7 +96,7 @@ function traducteur(catalogue: Catalogue | null): Traduire {
 	return (cle, valeurs) => remplir(catalogue?.[cle] ?? sansContexte(cle), valeurs);
 }
 
-/** `$tn('{n} affaire', '{n} affaires', n)` : les deux formes sont des clés françaises. */
+/** `$tn('{n} dossier', '{n} dossiers', n)` : les deux formes sont des clés françaises. */
 export type TraduirePluriel = (
 	singulier: string,
 	pluriel: string,
@@ -133,7 +133,7 @@ export const langue: Readable<Langue> = { subscribe: langueStore.subscribe };
 export const t: Readable<Traduire> = { subscribe: traduction.subscribe };
 
 /**
- *  `{$tn('{n} affaire', '{n} affaires', n)}` : l'accord en nombre, deux clés littérales
+ *  `{$tn('{n} dossier', '{n} dossiers', n)}` : l'accord en nombre, deux clés littérales
  *  (`lint:catalogue` lit les deux), `{n}` fourni d'office. Jamais `n > 1 ? 's' : ''` dans
  *  une zone traduite : l'anglais ne s'accorde pas comme le français.
  */

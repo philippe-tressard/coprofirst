@@ -50,7 +50,7 @@
 	let disclaimerOpen = false;
 </script>
 
-<div class="urgence-disclaimer" role="note" aria-label={$t('Avertissement affaires urgentes')}>
+<div class="urgence-disclaimer" role="note" aria-label={$t('Avertissement dossiers urgents')}>
 	<button
 		class="urgence-disclaimer-toggle"
 		on:click={() => (disclaimerOpen = !disclaimerOpen)}
@@ -58,7 +58,7 @@
 	>
 		<span class="urgence-disclaimer-title">
 			{GLYPHE_URGENCE}
-			{$t('Affaires urgentes')}{SEPARATEUR.tiret}{$t('Avertissement légal')}
+			{$t('Dossiers urgents')}{SEPARATEUR.tiret}{$t('Avertissement légal')}
 		</span>
 		<span class="urgence-disclaimer-chevron">{disclaimerOpen ? '▲' : '▼'}</span>
 	</button>
@@ -67,8 +67,8 @@
 		      traduction engagerait la responsabilité du syndicat sans relecture d'un
 		      juriste — la règle des textes légaux (`utils/textes_legaux/traductions`). -->
 		<p lang="fr">
-			Le dépôt d'une affaire marquée <strong>{GLYPHE_URGENCE} Urgent</strong> dans cette application
-			a pour seul objet la
+			Le dépôt d'un dossier marqué <strong>{GLYPHE_URGENCE} Urgent</strong> dans cette application a
+			pour seul objet la
 			<strong>traçabilité de votre signalement</strong>. Il ne constitue ni un moyen d'alerte des
 			secours, ni un engagement de prise en charge dans un délai déterminé, ni une garantie de
 			résultat de la part du conseil syndical ou du syndicat des copropriétaires.

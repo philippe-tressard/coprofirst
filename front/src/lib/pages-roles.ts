@@ -31,7 +31,7 @@ export const PAGES_ROLES: PageDef[] = [
 		navLabel: 'Espace CS',
 		icone: 'shield-half',
 		descriptif:
-			'Tableau de bord des membres du Conseil Syndical (CS) : suivi des comptes, reporting, relance syndic et demandes d\'accès — réservé au Conseil Syndical. Les affaires de la résidence se traitent depuis la page <a href="/tickets">Affaires</a>.',
+			'Tableau de bord des membres du Conseil Syndical (CS) : suivi des comptes, reporting, relance syndic et demandes d\'accès — réservé au Conseil Syndical. Les dossiers de la résidence se traitent depuis la page <a href="/tickets">Dossiers</a>.',
 		onglets: [
 			{
 				id: 'validations',
@@ -54,7 +54,7 @@ export const PAGES_ROLES: PageDef[] = [
 				route: '/espace-cs/reporting',
 				label: '\u{1F4CA} Reporting',
 				descriptif:
-					'Synthèses et indicateurs du conseil syndical, de l’état des affaires ouvertes aux échéances des contrats — à consulter ou à exporter.',
+					'Synthèses et indicateurs du conseil syndical, de l’état des dossiers ouverts aux échéances des contrats — à consulter ou à exporter.',
 			},
 			{
 				id: 'annonces-hall',
@@ -77,9 +77,9 @@ export const PAGES_ROLES: PageDef[] = [
 				//  l'adresse des affaires, avec ce que le site en a fait et pourquoi.
 				id: 'courriels',
 				route: '/espace-cs/courriels',
-				label: '\u{1F4E8} Courriels affaires',
+				label: '\u{1F4E8} Courriels dossiers',
 				descriptif:
-					"Ce que le site a fait de chaque message reçu à l'adresse des affaires — réponses du syndic, fils transférés par le conseil : ajouté à une affaire, refusé ou ignoré, et pourquoi. Un message refusé se corrige puis se transfère de nouveau.",
+					"Ce que le site a fait de chaque message reçu à l'adresse des dossiers — réponses du syndic, fils transférés par le conseil : ajouté à un dossier, refusé ou ignoré, et pourquoi. Un message refusé se corrige puis se transfère de nouveau.",
 			},
 		],
 	},

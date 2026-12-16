@@ -69,7 +69,7 @@ from app.utils.visibility import hors_du_hall
 #: Les familles reprenables, et leur libellé à l'écran. Une affaire de catégorie
 #: « Actualité » garde le sien (`SourceAffiche.famille`).
 FAMILLES: dict[str, str] = {
-    "ticket": "Affaire",
+    "ticket": "Dossier",
 }
 #  « evenement » est parti le 23/09/2026 (#1092, lot 5) : les événements du
 #  calendrier sont devenus des affaires, reprises par la famille « ticket ».

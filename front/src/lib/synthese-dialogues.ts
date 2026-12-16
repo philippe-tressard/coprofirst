@@ -40,7 +40,7 @@ export function dialoguesSynthese(t: Traduire) {
 		valider: {
 			titre: t('Valider la synthèse'),
 			message: t(
-				"Validée, la synthèse est lue par tous ceux qui lisent l'affaire, et versée au carnet d'entretien. Le conseil peut encore la corriger ou la supprimer.",
+				"Validée, la synthèse est lue par tous ceux qui lisent le dossier, et versée au carnet d'entretien. Le conseil peut encore la corriger ou la supprimer.",
 			),
 			libelleConfirmer: t('Valider'),
 		},

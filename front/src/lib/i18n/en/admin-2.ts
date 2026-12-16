@@ -19,11 +19,11 @@ export const ADMIN_2: Record<string, string> = {
 	'Recherche de ce qui le cite…': 'Looking for what refers to it…',
 	'Utilisé par': 'Used by',
 	'{n} contrat(s)': '{n} contract(s)',
-	'{n} affaire(s)': '{n} case(s)',
+	'{n} dossier(s)': '{n} case(s)',
 	'{n} prestataire(s)': '{n} contractor(s)',
-	'utilisé par {contrats} contrat(s), {affaires} affaire(s) et {prestataires} prestataire(s).':
+	'utilisé par {contrats} contrat(s), {affaires} dossier(s) et {prestataires} prestataire(s).':
 		'used by {contrats} contract(s), {affaires} case(s) and {prestataires} contractor(s).',
-	'non modifiable : il est enregistré dans les contrats, les affaires et les prestataires.':
+	'non modifiable : il est enregistré dans les contrats, les dossiers et les prestataires.':
 		'cannot be changed: it is stored in contracts, cases and contractors.',
 	'déduit du libellé, figé à l’enregistrement.': 'derived from the label, fixed when saved.',
 	'Icône et abréviation': 'Icon and abbreviation',
@@ -32,7 +32,7 @@ export const ADMIN_2: Record<string, string> = {
 	'{n} caractères au plus. Vide, c’est le début du libellé.':
 		'{n} characters at most. Left empty, it is the start of the label.',
 	'Périmètres concernés': 'Areas concerned',
-	'Où se trouve l’équipement. Dans une affaire, choisir l’un propose l’autre, jamais à la place d’un choix déjà fait.':
+	'Où se trouve l’équipement. Dans un dossier, choisir l’un propose l’autre, jamais à la place d’un choix déjà fait.':
 		'Where the equipment is. In a case, choosing one suggests the other, never in place of a choice already made.',
 	'rang {n}': 'rank {n}',
 	'Les plus petits d’abord, dans les listes où l’on choisit.':
@@ -44,7 +44,7 @@ export const ADMIN_2: Record<string, string> = {
 	'Impossible d’afficher les équipements': 'Unable to display the equipment',
 	'Aucun équipement ne correspond': 'No equipment matches',
 	'Aucun équipement': 'No equipment',
-	'Ajoutez-en un : contrats et affaires le proposeront aussitôt.':
+	'Ajoutez-en un : contrats et dossiers le proposeront aussitôt.':
 		'Add one: contracts and cases will offer it straight away.',
 	'Aucun équipement proposé à la saisie': 'No equipment offered for entry',
 	'Les équipements retirés sont rangés ci-dessous.': 'Withdrawn equipment is kept below.',

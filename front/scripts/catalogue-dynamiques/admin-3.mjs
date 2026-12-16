@@ -66,7 +66,7 @@ export const IDENTIQUES = {
 	'1234567890@g.us': 'un identifiant de groupe WhatsApp d’exemple : il ne se traduit pas',
 	Action: 'même mot dans les deux langues',
 	'Group JID': 'le nom technique de l’identifiant d’un groupe WhatsApp, déjà en anglais',
-	INBOX: 'le nom technique du dossier de réception IMAP',
+	INBOX: 'le nom technique du répertoire de réception IMAP',
 	Purges: 'même mot dans les deux langues',
 	'SSL/TLS (port 465)': 'un protocole et son port : rien à traduire',
 	'STARTTLS (port 587)': 'un protocole et son port : rien à traduire',

@@ -112,7 +112,7 @@
 					{:else}
 						<strong>{$t('Utilisé par')}</strong>
 						{$t('{n} contrat(s)', { n: fmtNombre(usages.contrats) })}{SEPARATEUR.point}{$t(
-							'{n} affaire(s)',
+							'{n} dossier(s)',
 							{ n: fmtNombre(usages.affaires) },
 						)}{SEPARATEUR.point}{$t('{n} prestataire(s)', { n: fmtNombre(usages.prestataires) })}
 					{/if}
@@ -129,7 +129,7 @@
 				phrase={$t('Code {code}')}
 				code={{ code: equipement.code }}
 			/>{#if usages}{SEPARATEUR.tiret}{$t(
-					'utilisé par {contrats} contrat(s), {affaires} affaire(s) et {prestataires} prestataire(s).',
+					'utilisé par {contrats} contrat(s), {affaires} dossier(s) et {prestataires} prestataire(s).',
 					{
 						contrats: fmtNombre(usages.contrats),
 						affaires: fmtNombre(usages.affaires),

@@ -99,7 +99,7 @@
 			//  seul un 404 constate une absence.
 			if (estAbsent(err)) toast('error', $t('{objet} introuvable', { objet: $t(TICKET.libelle) }));
 			else if (err instanceof ApiError) erreur = err.message;
-			else erreur = $t('Affaire illisible pour le moment — réessayez dans un instant.');
+			else erreur = $t('Dossier illisible pour le moment — réessayez dans un instant.');
 		} finally {
 			loading = false;
 		}
@@ -170,7 +170,7 @@
 	<!--  L'échec AVANT le vide : dire « introuvable » quand on n'a pas pu
 	      regarder, c'est affirmer une absence qu'on n'a pas constatée. -->
 	<div class="empty-state">
-		<h3>{$t('Impossible d’afficher cette affaire')}</h3>
+		<h3>{$t('Impossible d’afficher ce dossier')}</h3>
 		<p>{erreur}</p>
 	</div>
 {:else if !ticket}

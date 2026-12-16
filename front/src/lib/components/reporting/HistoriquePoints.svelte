@@ -84,7 +84,7 @@
 				<li>
 					<span class="quand">{fmtDatetime(p.debut)}</span>
 					<span class="muet">
-						{p.ou}{SEPARATEUR.point}{$tn('{n} affaire', '{n} affaires', p.abordees, {
+						{p.ou}{SEPARATEUR.point}{$tn('{n} dossier', '{n} dossiers', p.abordees, {
 							n: fmtNombre(p.abordees),
 						})}
 						{#if p.valide_le}{SEPARATEUR.point}{$t('validé le {date}', {

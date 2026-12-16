@@ -35,7 +35,7 @@ export const ADMIN_7: Record<string, string> = {
 		'The website administrator’s views are excluded from the indicators, the chart, the breakdown by access, the pages, the users, “Who comes” and arrivals by notification. Errors, actions and display times, which have no account, do not change.',
 	'Les {n} écrans du site ont tous été ouverts sur la période.':
 		'All {n} screens of the site were opened during the period.',
-	'L’administration compte pour un seul écran : ses onglets ne se distinguent pas dans la mesure. Un écran de détail (une affaire, un sondage) n’est pas dans cette liste.':
+	'L’administration compte pour un seul écran : ses onglets ne se distinguent pas dans la mesure. Un écran de détail (un dossier, un sondage) n’est pas dans cette liste.':
 		'Administration counts as a single screen: its tabs are not told apart in the measurement. A detail screen (a case, a poll) is not in this list.',
 	'Mois (30 j)': 'Month (30 d)',
 	'Mois avec activité': 'Months with activity',
@@ -53,7 +53,7 @@ export const ADMIN_7: Record<string, string> = {
 	'Pages vues (30 j)': 'Page views (30 d)',
 	'Pages vues (total)': 'Page views (total)',
 	"Pages vues aujourd'hui": 'Page views today',
-	'Répondre à une affaire': 'Reply to a case',
+	'Répondre à un dossier': 'Reply to a case',
 	'Sans le gestionnaire du site': 'Without the website administrator',
 	"Statistiques d'utilisation : qui utilise quoi et quand.":
 		'Usage statistics: who uses what, and when.',

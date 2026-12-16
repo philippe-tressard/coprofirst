@@ -85,7 +85,7 @@
 			<span class="aide">
 				<PhraseBalisee
 					phrase={$t(
-						"Un contenu terminé quitte les listes actives et bascule dans les {archives} après ce délai (défaut : 30 jours). Il s'applique à {site} : actualités, affaires résolues, petites annonces vendues ou données, idées décidées, sondages clôturés, événements passés et affiches de hall envoyées. Un contenu {annule} est archivé immédiatement, sans attendre{tiret}et le bouton 📦 archive à la main, quel que soit ce réglage.",
+						"Un contenu terminé quitte les listes actives et bascule dans les {archives} après ce délai (défaut : 30 jours). Il s'applique à {site} : actualités, dossiers résolus, petites annonces vendues ou données, idées décidées, sondages clôturés, événements passés et affiches de hall envoyées. Un contenu {annule} est archivé immédiatement, sans attendre{tiret}et le bouton 📦 archive à la main, quel que soit ce réglage.",
 						{ tiret: SEPARATEUR.tiret },
 					)}
 					gras={{ archives: $t('Archives'), site: $t('tout le site'), annule: $t('annulé') }}
@@ -103,18 +103,18 @@
 			/>
 			<span class="aide">
 				{$t(
-					"Nombre de jours sans mise à jour d'une affaire destinataire-syndic avant qu'elle apparaisse dans la liste de relance de l'Espace CS (défaut : 30 jours).",
+					"Nombre de jours sans mise à jour d'un dossier destinataire-syndic avant qu'il apparaisse dans la liste de relance de l'Espace CS (défaut : 30 jours).",
 				)}
 			</span>
 		</label>
 		<label class="field champ-double">
 			<span class="case">
 				<input type="checkbox" bind:checked={siteConfig.notify_ticket_bug_email} />
-				{$t('Notifier si un bug (Affaires)')}
+				{$t('Notifier si un bug (Dossiers)')}
 			</span>
 			<span class="aide">
 				{$t(
-					"Envoie un e-mail au gestionnaire du site sélectionné (ou à l'adresse administrateur de secours) uniquement pour les affaires de catégorie « Bug ». Une affaire marquée {urgence} Urgent ne déclenche pas cette notification{tiret}l'urgence est une case, pas une catégorie.",
+					"Envoie un e-mail au gestionnaire du site sélectionné (ou à l'adresse administrateur de secours) uniquement pour les dossiers de catégorie « Bug ». Un dossier marqué {urgence} Urgent ne déclenche pas cette notification{tiret}l'urgence est une case, pas une catégorie.",
 					{ urgence: GLYPHE_URGENCE, tiret: SEPARATEUR.tiret },
 				)}
 			</span>

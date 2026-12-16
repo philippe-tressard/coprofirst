@@ -24,7 +24,7 @@
 	<div
 		class="barre"
 		role="img"
-		aria-label={$t('Temps par étape : {resume}, puis affaire {issue}', {
+		aria-label={$t('Temps par étape : {resume}, puis dossier {issue}', {
 			resume,
 			issue: libelleIssue(metriques.issue, $t),
 		})}

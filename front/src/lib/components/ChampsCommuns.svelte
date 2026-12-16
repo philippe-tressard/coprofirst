@@ -344,8 +344,9 @@
 				badgeImpose={perimetreBadge}
 				reservable={avecReservePerimetre}
 				bind:reserve={reservePerimetre}
-				reserveObjet={lecture && !lecture.actualite ? $t('affaire') : $t('actualité')}
-				reserveSansObjet={lecture && brouillon ? $t('Sans objet : elle est confidentielle.') : ''}
+				reserveSansObjet={lecture && brouillon
+					? $t('Sans objet : la confidentialité réserve déjà la lecture au conseil syndical.')
+					: ''}
 				inactive={inactives.perimetre ?? ''}
 			>
 				<svelte:fragment slot="aidePerimetre">{@render creneauAidePerimetre?.()}</svelte:fragment>

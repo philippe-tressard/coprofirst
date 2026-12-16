@@ -86,14 +86,14 @@ test('le fil rend la ligne de la carte d’affaire, sans 📌', async ({ page })
 	const carte = await texte(page, '.carte-liste .ec-tags');
 	//  Cas zéro : la ligne de référence porte bien ce qu'on compare.
 	expect(carte, 'la carte d’affaire n’a pas rendu sa ligne').toContain('#TK-109008');
-	expect(carte).toContain('⚡ Urgente');
+	expect(carte).toContain('⚡ Urgent');
 	expect(carte).toContain(`✍️ ${AUTEUR}`);
 
 	await page.goto('/tableau-de-bord');
 	const fil = await texte(page, '.flux-groupes .ec-tags');
 	expect(fil).toBe(
 		carte
-			.replace(/📌 Épinglée ?/, '')
+			.replace(/📌 Épinglé ?/, '')
 			.replace(/\s+/g, ' ')
 			.trim(),
 	);

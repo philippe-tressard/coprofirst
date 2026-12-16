@@ -164,9 +164,9 @@ export const CONSEIL: Record<string, string> = {
 		"What the access fob opens. Left empty on creation, it is deduced: the unit's block, or the holder's if all their units are in the same one. The suggestion ticks nothing by itself: once taken up, it can be trimmed in the list before saving.",
 	"Ce que la télécommande ouvre. Laissé vide, elle reçoit les portails d'accès de la résidence.":
 		"What the remote opens. Left empty, it gets the residence's access gates.",
-	'Affaire liée': 'Linked case',
+	'Dossier lié': 'Linked case',
 	'TK-241422': 'TK-241422',
-	"Le geste s'inscrit alors dans le fil de cette affaire. Un numéro inconnu refuse l'enregistrement plutôt que de perdre le lien en silence.":
+	"Le geste s'inscrit alors dans le fil de ce dossier. Un numéro inconnu refuse l'enregistrement plutôt que de perdre le lien en silence.":
 		"The action is then recorded in this case's thread. An unknown number blocks saving rather than silently losing the link.",
 	'Lot et porteur': 'Unit and holder',
 	'— aucun lot —': '— no unit —',

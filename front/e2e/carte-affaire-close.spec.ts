@@ -60,7 +60,7 @@ test('dépliée, trois étapes dans l’ordre, une seule ouverte à la fois', as
 	await expect(etape(page, 'La suite')).toHaveAttribute('aria-expanded', 'false');
 	await expect(etape(page, 'La suite')).toContainText('Résolu le 21 oct. 2026');
 	await expect(etape(page, 'La synthèse')).toContainText(
-		'Validée le 22 oct. 2026 · affaire close en 8 j',
+		'Validée le 22 oct. 2026 · dossier clos en 8 j',
 	);
 	await expect(corps.getByText('Raccord de la colonne remplacé')).toBeHidden();
 
@@ -100,7 +100,7 @@ test('la corbeille d’une entrée demande confirmation avant d’effacer', asyn
 	await premiere.getByRole('button', { name: 'Supprimer cette entrée' }).click();
 
 	const boite = page.getByRole('dialog');
-	await expect(boite).toContainText('L’état de l’affaire ne change pas');
+	await expect(boite).toContainText('L’état du dossier ne change pas');
 	await boite.getByRole('button', { name: 'Annuler' }).click();
 	expect(effacees, 'Annuler n’efface rien').toHaveLength(0);
 

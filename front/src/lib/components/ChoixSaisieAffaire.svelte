@@ -49,13 +49,13 @@
 
 {#if $currentUser}
 	<section class="card carte-saisie">
-		<h2 class="section-title">{$t('Saisie d’une affaire')}</h2>
+		<h2 class="section-title">{$t('Saisie d’un dossier')}</h2>
 		<ChoixPastilles
 			{options}
 			bind:valeur
 			tous={false}
 			radio="saisie-affaire"
-			libelle={$t('Saisie d’une affaire')}
+			libelle={$t('Saisie d’un dossier')}
 			defilante={false}
 			avecDetail
 		/>

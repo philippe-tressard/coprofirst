@@ -94,9 +94,9 @@ export const ADMIN_5: Record<string, string> = {
 	'Un nom, un lot, un code…': 'A name, a unit, a code…',
 	'un portillon, un portail. Il est alors proposé, et accepté, pour chacun.':
 		'a side gate, a gate. It is then offered, and accepted, for everyone.',
-	'Une affaire close est gardée un nombre d’exercices complets selon sa catégorie. À l’échéance, elle perdra ses pièces jointes, archivées sur le PC, et ses auteurs ; son texte restera, et le carnet d’entretien avec lui.':
+	'Un dossier clos est gardé un nombre d’exercices complets selon sa catégorie. À l’échéance, il perdra ses pièces jointes, archivées sur le PC, et ses auteurs ; son texte restera, et le carnet d’entretien avec lui.':
 		'A closed case is kept for a number of full financial years depending on its category. When that period ends, it will lose its attachments, archived on the PC, and its authors; its text will remain, and the maintenance log with it.',
-	'une affaire, une actualité, un événement. Elle est propre à cette copropriété : renommez, réorganisez, ajoutez ou retirez ce qui n’existe pas ici.':
+	'un dossier, une actualité, un événement. Elle est propre à cette copropriété : renommez, réorganisez, ajoutez ou retirez ce qui n’existe pas ici.':
 		'a case, a news item, an event. It belongs to this co-owned building: rename, reorganise, add or remove what does not exist here.',
 	'URL publique': 'Public URL',
 	utilisé: 'in use',
