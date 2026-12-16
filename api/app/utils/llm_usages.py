@@ -284,8 +284,8 @@ USAGES: dict[str, Usage] = {
         libelle="Fusion de dossiers liés",
         description=(
             "Espace CS › Reporting › Suivi des dossiers : « Fusionner » des dossiers liés "
-            "fait proposer par l'assistant le nouveau titre et la nouvelle description de "
-            "le dossier qui absorbe les autres, à relire avant de confirmer. Sont transmis le "
+            "fait proposer par l'assistant le nouveau titre et la nouvelle description du "
+            "dossier qui absorbe les autres, à relire avant de confirmer. Sont transmis le "
             "numéro, la catégorie, le titre, les dates, l'état, la description, le fil daté "
             "et le nom des pièces jointes de chaque dossier, chaque personne désignée par son "
             "rôle ; jamais un nom, le contenu d'une pièce jointe ni un message interne au "

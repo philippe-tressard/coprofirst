@@ -169,6 +169,42 @@ def test_le_manuel_et_le_readme_disent_dossier():
     assert not mortes, f"Locutions déclarées qui ne servent plus : {mortes}"
 
 
+#: « dossier » est masculin : « de le » et « à les » se contractent. Le remplacement de
+#: « l'affaire » a laissé « l'auteur de le dossier » à cheval sur deux littéraux, qu'un
+#: `grep` ne voit pas et qu'`ast` recolle (#3643).
+CONTRACTION = re.compile(r"\b(?:[Dd]e|[Àà]) les? dossiers?\b")
+MIGRATION = "alembic/versions/0363_vocabulaire_dossier_textes_livres.py"
+
+
+def contractions_du_code(racine: Path, chemins: list[str]) -> list[str]:
+    """Chaque littéral (littéraux voisins recollés) qui ne contracte pas « de le »."""
+    return [
+        f"{rel}:{n.lineno} : {CONTRACTION.search(n.value).group()!r}"
+        for rel in chemins
+        for n in ast.walk(ast.parse((racine / rel).read_text(encoding="utf-8")))
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and CONTRACTION.search(n.value)
+    ]
+
+
+def test_le_dossier_se_contracte():
+    catalogue = (RACINE_API / "app" / "utils" / "messages_api.json").read_text(encoding="utf-8")
+    fautives = contractions_du_code(RACINE_API, [*_code_api(), MIGRATION])
+    fautives += [f"messages_api.json : {m}" for m in CONTRACTION.findall(catalogue)]
+    for rel in DOCUMENTS:
+        lu = texte_lu((RACINE_API.parent / rel).read_text(encoding="utf-8"))
+        fautives += [f"{rel} : {m}" for m in CONTRACTION.findall(lu)]
+    assert not fautives, "« du dossier », « aux dossiers » :\n  " + "\n  ".join(fautives)
+
+
+def test_le_garde_fou_voit_la_contraction_a_cheval_sur_deux_litteraux(tmp_path):
+    (tmp_path / "x.py").write_text('X = ("l\'auteur de "\n     "le dossier")\n', encoding="utf-8")
+    assert contractions_du_code(tmp_path, ["x.py"])
+    assert all(
+        CONTRACTION.search(v) for v in ["de le dossier", "À les dossiers", "de les dossiers"]
+    )
+    assert not any(CONTRACTION.search(v) for v in ["du dossier", "de le dire", "à le dossierX"])
+
+
 def test_le_garde_fou_distingue_le_mot_d_un_identifiant():
     """Le contrôle lui-même : il voit le mot dans une phrase, pas dans un identifiant."""
     vus = ["Nouvelle affaire", "Affaire #TK-1", "des affaires closes", "l'affaire"]

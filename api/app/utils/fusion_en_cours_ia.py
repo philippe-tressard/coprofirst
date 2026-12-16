@@ -55,8 +55,8 @@ CONSIGNE = (
     "- Appuie-toi sur toute leur matière : titres, descriptions, fils datés, noms des "
     "pièces jointes. Les dates te sont DONNÉES : reprends-les, n'en invente aucune.\n"
     "- Ne cite aucun nom de personne, aucune adresse, aucun numéro de téléphone ; "
-    "désigne les personnes par leur rôle (le syndic, le conseil syndical, l'auteur de "
-    "le dossier, un résident, le prestataire)."
+    "désigne les personnes par leur rôle (le syndic, le conseil syndical, l'auteur du "
+    "dossier, un résident, le prestataire)."
 )
 
 #: La forme de la réponse — tenue par le code, ajoutée APRÈS le prompt.

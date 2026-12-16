@@ -72,5 +72,5 @@ def test_la_tete_porte_trois_chiffres_dont_les_fusionnees():
     from app.utils.suivi_affaires.pdf import tete_html
     from app.utils.suivi_affaires.releve import Releve
 
-    html = tete_html(Releve(jour=__import__("datetime").date(2026, 10, 21)), "affaires")
-    assert html.count('<div class="chiffre') == 4 and "fusionnée" in html  # le conteneur + trois
+    html = tete_html(Releve(jour=__import__("datetime").date(2026, 10, 21)), "dossiers")
+    assert html.count('<div class="chiffre') == 4 and "fusionné" in html  # le conteneur + trois
