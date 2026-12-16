@@ -731,8 +731,6 @@ jobs:
           # L'exception DATÉE d'un point du pré-check : vérifiée par le point, FAIL
           # passée l'échéance ou au premier fait plus récent (#2631).
           bash scripts/lib/lib-precheck-exception.sh --selftest
-          # C2 et C4 : un compte de conteneurs non lu n'est jamais zéro (#3479).
-          bash scripts/lib/lib-porteurs.sh          --selftest
           # Point 20 : la sonde de l'ordre du menu servi (#1114), décision pure.
           node front/scripts/sonde-pages-order.mjs  --selftest
           # 🔒 Vérifie la FORME du geste d'installation dans un volume du peer :

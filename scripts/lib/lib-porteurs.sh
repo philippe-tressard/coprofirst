@@ -3,7 +3,8 @@
 #  lib-porteurs.sh — QUI porte la production, d'après le compte des conteneurs
 #
 #  Module SOURCÉ (`check-reliability.sh`, C2 et C4), et exécutable pour son
-#  autotest : bash scripts/lib/lib-porteurs.sh --selftest (job test-scripts).
+#  autotest : bash scripts/lib/lib-porteurs.sh --selftest, que joue celui de
+#  `check-reliability.sh` (job test-scripts).
 #
 #  POURQUOI (#3479). Depuis #3463, `COMPTER_APPLICATIFS` (lib-applicatifs.sh) ne
 #  rend RIEN quand `docker ps` échoue, au lieu de `0`. `check-reliability` lisait
