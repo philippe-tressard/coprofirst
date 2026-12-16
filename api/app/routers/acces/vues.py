@@ -136,6 +136,11 @@ class AccesPorteur(AvecPerimetreLibelle):
         }
 
     @classmethod
-    def depuis(cls, session: Session, type_acces: TypeAcces, objets) -> list["AccesPorteur"]:
-        """La liste, dans l'ordre reçu — le tri appartient à l'appelant."""
-        return [cls(**cls.champs_communs(session, type_acces, o)) for o in objets]
+    def depuis(
+        cls, session: Session, type_acces: TypeAcces, objets, langue: str
+    ) -> list["AccesPorteur"]:
+        """La liste, dans l'ordre reçu — le tri appartient à l'appelant ; le lieu, dans la
+        langue du lecteur (#3534)."""
+        return [
+            cls(**cls.champs_communs(session, type_acces, o)).dans_la_langue(langue) for o in objets
+        ]

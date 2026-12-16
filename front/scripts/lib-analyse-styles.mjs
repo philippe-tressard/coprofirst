@@ -22,6 +22,8 @@ import { lanceDirectement } from './lib-autotest.mjs';
 
 import { BLOC_SCRIPT, BLOC_STYLE, COMMENTAIRE_HTML, blanchirBlocs } from './lib-blocs-script.mjs';
 
+import { BLOC_SCRIPT, BLOC_STYLE, COMMENTAIRE_HTML, blanchirBlocs } from './lib-blocs-script.mjs';
+
 // ── CSS ──────────────────────────────────────────────────────────────────────
 
 /** Le contenu des blocs `<style>` d'un composant, avec le décalage de ligne. Les commentaires

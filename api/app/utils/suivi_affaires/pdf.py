@@ -93,8 +93,8 @@ def tableau_html(
     vide: str = "Aucune affaire ouverte.",
     langue: str = LANGUE_PAR_DEFAUT,
 ) -> str:
-    """PURE. Le tableau du rapport : âge, ouverte le, affaire (titre, périmètre,
-    résumé), catégorie. `sous_titre` s'insère sous le titre, `complement` sous le
+    """Le tableau du rapport : âge, ouverte le, affaire (titre, périmètre — lu dans
+    l'arbre —, résumé), catégorie. `sous_titre` s'insère sous le titre, `complement` sous le
     résumé — du HTML déjà échappé : le PDF du point y met ses vignettes et le
     compte rendu de chaque affaire (#2089)."""
     if not affaires:
@@ -114,10 +114,12 @@ def tableau_html(
         + (f'<div class="descriptif">{escape(a.apercu)}</div>' if a.apercu else "")
         + complement(a)
         + '</td><td class="categorie">'
-        + escape(affaire_dans_la_langue(a, langue).libelle_categorie)
+        + escape(a.libelle_categorie)
         + "</td>"
         "</tr>"
-        for a in affaires
+        #  Catégorie et lieu dans la langue ; les rappels `sous_titre` et `complement`
+        #  reçoivent la même affaire, qui ne diffère que par eux.
+        for a in (affaire_dans_la_langue(x, langue) for x in affaires)
     )
     return (
         f'<table class="affaires"><thead><tr><th>{formuler_document("Âge", langue)}</th>'

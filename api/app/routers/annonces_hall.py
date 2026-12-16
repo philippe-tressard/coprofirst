@@ -14,7 +14,7 @@ from datetime import datetime
 from app.utils import horloge
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 from sqlmodel import Session, select
 
@@ -75,6 +75,7 @@ DOSSIER_PDF = DOSSIER_AFFICHES
 #  modularité) : ce qui DÉCLARE part, ce qui DÉCIDE reste.
 from app.utils.liens import adresse_du_site, nom_site
 from app.utils.logo import logo_televerse_png
+from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
 from app.utils.lecture import lire_objet
 from app.utils.recuperer import fichier_ou_404, ou_404, ou_rien
 from app.routers.annonces_hall_schemas import (  # noqa: E402
@@ -123,7 +124,8 @@ def _html_params(
     return {
         "titre": body.titre.strip(),
         "message_html": body.message,
-        "perimetre_label": perimetre_label_liste(body.perimetre_cible),
+        #  L'affiche imprimée reste française (#3528) ; le lieu servi suit le lecteur (`_to_read`).
+        "perimetre_label": perimetre_label_liste(body.perimetre_cible, LANGUE_PAR_DEFAUT),
         "format_effectif": format_effectif,
         "site_nom": nom_site(cfg.get("site_nom")),
         "site_url": adresse_du_site(),
@@ -134,7 +136,10 @@ def _html_params(
     }
 
 
-def _to_read(annonce: AnnonceHall, session: Session, lecteur: Utilisateur) -> AnnonceHallRead:
+def _to_read(
+    annonce: AnnonceHall, session: Session, lecteur: Utilisateur, langue: str
+) -> AnnonceHallRead:
+    """L'affiche lue — son lieu calculé dans la langue du lecteur (#3534)."""
     auteur = ou_rien(session, Utilisateur, annonce.auteur_id)
     perimetres = parse_json_perimetres(annonce.perimetre_cible)
     #  🔴 EFFECTIF, et non la colonne : la règle du site archive une affiche
@@ -145,7 +150,7 @@ def _to_read(annonce: AnnonceHall, session: Session, lecteur: Utilisateur) -> An
         annonce,
         apercu=texte_brut(annonce.message)[:APERCU_MAX],
         perimetre_cible=perimetres,
-        perimetre_label=perimetre_label_liste(perimetres),
+        perimetre_label=perimetre_label_liste(perimetres, langue),
         format_label=format_libelle(annonce.format_effectif),
         images=json.loads(annonce.images_json or "[]"),
         destinataires=json.loads(annonce.destinataires or "[]"),
@@ -156,7 +161,7 @@ def _to_read(annonce: AnnonceHall, session: Session, lecteur: Utilisateur) -> An
         peut_archiver=not archivee,
         peut_restaurer=archivee and annonce.archivee,
         peut_supprimer=lecteur.has_role(RoleUtilisateur.admin),  # = `require_admin`
-    )
+    ).dans_la_langue(langue)
 
 
 def images_de(ticket, session: Session) -> list[str]:
@@ -205,6 +210,7 @@ def list_annonces_hall(
     archivees: bool = False,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     #  🔴 LE TRI SE FAIT EN PYTHON, plus en SQL (#515, 02/09/2026).
     #
@@ -223,7 +229,8 @@ def list_annonces_hall(
     retenues = [
         a for a in toutes if est_archivable("annonce_hall", a, seuil_jours=seuil_jours) == archivees
     ]
-    return [_to_read(a, session, user) for a in retenues]
+    langue = langue_de_la_requete(request)
+    return [_to_read(a, session, user, langue) for a in retenues]
 
 
 @router.post("/previsualiser", summary="Aperçu HTML de l'annonce avant envoi (CS/Admin)")
@@ -385,6 +392,7 @@ def create_annonce_hall(
     background_tasks: BackgroundTasks,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Génère le PDF et l'archive dans l'historique — sans aucun envoi (18/08/2026)."""
     annonce = creer_annonce_hall(
@@ -402,7 +410,7 @@ def create_annonce_hall(
         envoyer_auteur=body.envoyer_auteur,
         assiste_ia=body.assiste_ia,
     )
-    return _to_read(annonce, session, user)
+    return _to_read(annonce, session, user, langue_de_la_requete(request))
 
 
 @router.get("/{annonce_id}/pdf", summary="Télécharger le PDF d'une annonce (CS/Admin)")
@@ -455,13 +463,14 @@ def archiver_annonce(
     body: AnnonceHallArchive,
     session: Session = Depends(get_session),
     user: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     annonce = ou_404(session, AnnonceHall, annonce_id, "Annonce")
     annonce.archivee = body.archivee
     session.add(annonce)
     session.commit()
     session.refresh(annonce)
-    return _to_read(annonce, session, user)
+    return _to_read(annonce, session, user, langue_de_la_requete(request))
 
 
 @router.delete(
