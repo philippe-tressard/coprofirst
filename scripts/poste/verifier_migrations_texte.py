@@ -83,7 +83,9 @@ class TextesEnMemoire:
         effet = bool(actuel) and avant in actuel
         if effet:
             self.textes[nom] = actuel.replace(avant, apres)
-        if table == "config_site":
+        #  Seules les clés SERVIES se jugent : une autre clé de `config_site` (un prompt,
+        #  un réglage de page) n'est pas lue par la page publique (#3643).
+        if table == "config_site" and nom in CLES_SERVIES:
             self.journal.append((nom, avant, apres, effet))
         return int(effet)
 
@@ -292,6 +294,22 @@ def autotest() -> int:
     )
     ps, _ = jouer(remplace, {"politique_confidentialite": "Quatre fonctions"})
     attendu(ps == [], "remplacement qui prend → rien")
+    # 4 bis. Une clé de `config_site` que la page ne sert pas (un prompt, un réglage de
+    #        page) n'est pas mesurable ici : hors portée, jamais « sans prise » (#3643).
+    non_servie = _migration(
+        lambda m: m.remplacer_passage(
+            None,
+            "config_site",
+            {"cle": "llm_x_prompt"},
+            "valeur",
+            "une affaire",
+            "un dossier",
+        )
+    )
+    ps, _ = jouer(non_servie, servi_renseigne)
+    attendu(
+        ps == [], "clé non servie (prompt, réglage de page) → hors portée, rien à dire"
+    )
     # 5. Une migration qui fait autre chose : erreur nommée, jamais un OK silencieux.
     autre = _migration(lambda m: m.op.add_column("t", "c"))
     _, err = jouer(autre, servi_renseigne)
