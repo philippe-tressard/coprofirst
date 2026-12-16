@@ -40,7 +40,7 @@
 import { readFileSync } from 'node:fs';
 import { feuillesCssGlobal } from './lib-css-global.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
-import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { neutraliserCommentaires, neutraliserCommentairesCss } from './lib-commentaires.mjs';
 import { lanceDirectement } from './lib-autotest.mjs';
 
 /** Les sources où une classe globale peut être employée. */
@@ -63,7 +63,7 @@ const blanchir = (bloc) => bloc.replace(/[^\n]/g, ' ');
  * @returns {Map<string, number>} classe → ligne
  */
 export function classesDefinies(css) {
-	const src = css.replace(/\/\*[\s\S]*?\*\//g, blanchir);
+	const src = neutraliserCommentairesCss(css);
 	const definies = new Map();
 	let debut = 0;
 	let profondeurRegle = 0;

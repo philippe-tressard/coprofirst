@@ -33,7 +33,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { neutraliserCommentaires, neutraliserCommentairesCss } from './lib-commentaires.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
 
 const ICI = fileURLToPath(new URL('..', import.meta.url));
@@ -171,12 +171,11 @@ export function supportEnIlot(source, classe) {
 /** Les fautes de la définition de la classe. PURE. */
 export function fautesDefinition(socle, feuille) {
 	const fautes = [];
-	const sans = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
-	if (!/^:root\s*,\s*\.ilot-clair\s*\{/m.test(sans(socle)))
+	if (!/^:root\s*,\s*\.ilot-clair\s*\{/m.test(neutraliserCommentairesCss(socle)))
 		fautes.push(
 			'socle.css : la règle `:root` ne porte plus `.ilot-clair` — l’îlot perd les jetons clairs',
 		);
-	const regle = sans(feuille).match(/^\.ilot-clair\s*\{([^}]*)\}/m);
+	const regle = neutraliserCommentairesCss(feuille).match(/^\.ilot-clair\s*\{([^}]*)\}/m);
 	if (!regle || !/color-scheme\s*:\s*light\s*;/.test(regle[1]))
 		fautes.push('ilots-clairs.css : `.ilot-clair` ne pose pas `color-scheme: light`');
 	return fautes;

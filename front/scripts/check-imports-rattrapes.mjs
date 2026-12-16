@@ -46,6 +46,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import ts from 'typescript';
 import { BLOC_SCRIPT, blocsScript } from './lib-blocs-script.mjs';
+import { neutraliserCommentairesHtml } from './lib-commentaires.mjs';
 
 const RACINE = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const SRC = join(RACINE, 'src');
@@ -62,8 +63,6 @@ const EXCEPTIONS = [];
  *  ⚠️ Lecture d'un source, pas un assainissement : on BLANCHIT par positions
  *  (`blanchir`), jamais par `.replace` — CodeQL y lirait un filtre de balises.
  */
-const COMMENTAIRE_HTML = /<!--[\s\S]*?-->/g;
-
 /** Le texte, chaque correspondance du motif remplacée par autant d'espaces (positions gardées). */
 function blanchir(texte, motif) {
 	let sortie = '';
@@ -76,7 +75,7 @@ function blanchir(texte, motif) {
 }
 
 /** Le balisage d'un composant : sans ses scripts ni ses commentaires, positions gardées. */
-const balisageDe = (source) => blanchir(blanchir(source, BLOC_SCRIPT), COMMENTAIRE_HTML);
+const balisageDe = (source) => neutraliserCommentairesHtml(blanchir(source, BLOC_SCRIPT));
 
 /** Le numéro de ligne d'une position. */
 const ligneDe = (source, pos) => source.slice(0, pos).split('\n').length;

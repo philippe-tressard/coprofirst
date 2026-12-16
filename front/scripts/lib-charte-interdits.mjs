@@ -7,7 +7,7 @@
  *  relève ; le contrôle l'importe et la réexporte.
  */
 
-import { sansCommentairesHtml } from './lib-charte-jetons.mjs';
+import { neutraliserCommentaires } from './lib-commentaires.mjs';
 /**
  *  ## Ce qui est INTERDIT, sans plafond (arbitré le 27/09/2026, sur maquette)
  *
@@ -101,9 +101,7 @@ const RGB_ETAT =
  *  composée en JavaScript rend autant qu'un `<style>`.
  */
 export function interditsDe(source) {
-	const code = sansCommentairesHtml(source.replace(DEFINITION_CATEGORIELLE, ''))
-		.replace(/\/\*[\s\S]*?\*\//g, '')
-		.replace(/(^|[^:'"])\/\/.*$/gm, '$1');
+	const code = neutraliserCommentaires(source.replace(DEFINITION_CATEGORIELLE, ''));
 	const trouves = [];
 	for (const m of code.matchAll(/font-size\s*:\s*([0-9]*\.?[0-9]+)rem/g)) {
 		const jeton = TAILLES_HORS_ECHELLE[parseFloat(m[1])];

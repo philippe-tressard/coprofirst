@@ -33,6 +33,7 @@
 import { readFileSync } from 'node:fs';
 import { relative, sep } from 'node:path';
 import { fichiersSources } from './lib-source-unique.mjs';
+import { neutraliserCommentairesHtml } from './lib-commentaires.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
@@ -48,9 +49,10 @@ export function formulairesAvantFiltre(source) {
 	//  formulaire, pas un filtre (#1329) : les listes courtes des formulaires
 	//  sont passées en pastilles le 26/09/2026, et le contrôle les prenait pour
 	//  des filtres rendus après leur boîte. Neutralisées à longueur égale.
-	const balisage = (debut >= 0 ? source.slice(debut) : source)
-		.replace(/<!--[\s\S]*?-->/g, (c) => c.replace(/[^\n]/g, ' '))
-		.replace(/<ChoixPastilles\b[^>]*\blibelleVisible\b[^>]*>/g, (c) => c.replace(/[^\n]/g, ' '));
+	const balisage = neutraliserCommentairesHtml(debut >= 0 ? source.slice(debut) : source).replace(
+		/<ChoixPastilles\b[^>]*\blibelleVisible\b[^>]*>/g,
+		(c) => c.replace(/[^\n]/g, ' '),
+	);
 	const decalage = debut >= 0 ? source.slice(0, debut).split('\n').length - 1 : 0;
 	const coupes = [
 		0,

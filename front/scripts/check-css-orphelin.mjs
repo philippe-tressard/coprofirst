@@ -207,6 +207,7 @@ if (fautifs.length || inutiles.length) {
 //  concernés, dette qui se solde écran par écran (#810) — mais il ANNONCE
 //  désormais sa portée réelle, et c'est le minimum honnête.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { neutraliserCommentaires } from './lib-commentaires.mjs';
 
 function fichiersSvelte(dir, acc = []) {
 	for (const e of readdirSync(dir)) {
@@ -232,10 +233,7 @@ function sansCommentaires(source) {
 	//  Les blocs `/* … */` ENTIERS aussi (15/10/2026) : une ligne de suite qui ne
 	//  commence pas par `*` passait pour du code — `mon-lot` restait compté aveugle
 	//  pour un commentaire de sa `<style>` qui cite l'ancienne interpolation.
-	return source
-		.replace(/<!--[\s\S]*?-->/g, '')
-		.replace(/\/\*[\s\S]*?\*\//g, '')
-		.replace(/^\s*(\/\/|\*|\/\*).*$/gm, '');
+	return neutraliserCommentaires(source).replace(/^\s*(\/\/|\*|\/\*).*$/gm, '');
 }
 
 /**

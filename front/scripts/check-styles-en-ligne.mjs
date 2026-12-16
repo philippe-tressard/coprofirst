@@ -38,6 +38,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fichiersSources } from './lib-source-unique.mjs';
+import { neutraliserCommentairesHtml } from './lib-commentaires.mjs';
 
 /**
  *  Le compte autorisé, et son historique.
@@ -101,7 +102,7 @@ export function partieStatique(valeur) {
 export function stylesEnLigne(source) {
 	//  Le CSS du composant n'est pas du balisage : un commentaire qui y CITE un
 	//  `style="…"` (le récit d'une conversion) n'est pas un attribut.
-	const sans = source.replace(/<!--[\s\S]*?-->/g, '').replace(/<style[^>]*>[\s\S]*?<\/style>/g, '');
+	const sans = neutraliserCommentairesHtml(source).replace(/<style[^>]*>[\s\S]*?<\/style>/g, '');
 	return [...sans.matchAll(/\bstyle="([^"]*)"/g)].map((m) => partieStatique(m[1])).filter(Boolean);
 }
 

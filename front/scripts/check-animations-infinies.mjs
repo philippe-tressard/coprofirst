@@ -17,6 +17,7 @@
 import { readFileSync } from 'node:fs';
 import { sep } from 'node:path';
 import { fichiersSources } from './lib-source-unique.mjs';
+import { neutraliserCommentaires } from './lib-commentaires.mjs';
 
 /** Fichier → animation(s) permise(s), et pourquoi : une ATTENTE en cours — ou un décor voulu. */
 const ATTENTES = {
@@ -44,7 +45,7 @@ const admis = (rel) => [ATTENTES[rel]?.[0] ?? []].flat();
 
 /** Les animations `infinite` d'une source (nom de l'animation). PURE. */
 export function infinies(source) {
-	const s = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+	const s = neutraliserCommentaires(source);
 	return [...s.matchAll(/animation\s*:\s*([\w-]+)[^;]*\binfinite\b/g)].map((m) => m[1]);
 }
 

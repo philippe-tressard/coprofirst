@@ -22,13 +22,14 @@
 import { readFileSync } from 'node:fs';
 import { sep } from 'node:path';
 import { fichiersSources } from './lib-source-unique.mjs';
+import { neutraliserCommentairesCss } from './lib-commentaires.mjs';
 
 //  Ce qui reste, et ne doit que baisser.
 const PLAFOND = 0;
 
 /** Les sélecteurs `:hover` hors d'un `@media (hover: hover)`. PURE. */
 export function survolsNus(css) {
-	const s = css.replace(/\/\*[\s\S]*?\*\//g, '');
+	const s = neutraliserCommentairesCss(css);
 	let n = 0;
 	const pile = []; // pour chaque `{` ouvert : est-ce un média de survol ?
 	let tampon = '';
