@@ -66,6 +66,7 @@
 		"lint:echappement-motif": "node scripts/check-echappement-motif.mjs --selftest && node scripts/check-echappement-motif.mjs",
 		"lint:parcours-maison": "node scripts/check-parcours-maison.mjs --selftest && node scripts/check-parcours-maison.mjs",
 		"lint:commentaires-maison": "node scripts/check-commentaires-maison.mjs --selftest && node scripts/check-commentaires-maison.mjs",
+		"lint:harnais-maison": "node scripts/check-harnais-maison.mjs --selftest && node scripts/check-harnais-maison.mjs",
 		"lint:consignes": "node scripts/check-consignes.mjs",
 		"lint:arbitrages": "node scripts/check-arbitrages.mjs --selftest && node scripts/check-arbitrages.mjs",
 		"lint:session": "node scripts/check-renouvellement-session.mjs --selftest && node scripts/check-renouvellement-session.mjs",

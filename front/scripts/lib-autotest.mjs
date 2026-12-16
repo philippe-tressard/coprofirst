@@ -28,7 +28,8 @@
  * (`standards/04` §2, le cas zéro).
  *
  * Les contrôles qui ont encore leur copie passent sur ce harnais au fil de l'eau,
- * famille par famille (#3450).
+ * famille par famille (#3450) : `lint:harnais-maison` les nomme un par un, et refuse
+ * le suivant.
  *
  * ## Une bibliothèque ne répond à `--selftest` que lancée elle-même
  *
