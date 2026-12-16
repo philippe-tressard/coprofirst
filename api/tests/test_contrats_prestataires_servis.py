@@ -49,6 +49,24 @@ def test_la_frequence_en_clair(type_, valeur, attendu):
     assert frequence_libelle(type_, valeur) == attendu
 
 
+@pytest.mark.parametrize(
+    "type_, valeur, attendu",
+    [
+        ("semaines", 3, "↺ 3 wk"),
+        ("mois", 1, "↺ Monthly"),
+        ("fois_par_an", 4, "↺ 4×/yr"),
+        ("ans", 1, "↺ every 1 year"),
+        ("ans", 2, "↺ every 2 years"),
+        ("ans", None, "↺ every 0 years"),
+        ("autre", 2, ""),
+    ],
+)
+def test_la_frequence_dans_la_langue_du_lecteur(type_, valeur, attendu):
+    """« ↺ Mensuel » était servi au lecteur anglais (#3596) : la fréquence n'avait pas de
+    langue. Le français ci-dessus reste celui d'avant, au caractère près."""
+    assert frequence_libelle(type_, valeur, "en") == attendu
+
+
 def test_sans_frequence_rien_plutot_qu_une_pastille_vide():
     """🔴 Le cas que l'app ne savait pas : une chaîne vide, l'écran se tait."""
     assert frequence_libelle(None, None) == ""
@@ -142,6 +160,11 @@ def test_la_liste_des_contrats_sert_ce_qui_s_en_deduit(session, administrateur):
     assert (vmc.equipement_effectif, toiture.equipement_effectif) == ("vmc", "toiture")
     assert (vmc.en_retard, toiture.en_retard) == (True, False)
     assert (vmc.frequence_libelle, toiture.frequence_libelle) == ("↺ Mensuel", "")
+    #  Au lecteur anglais, la même liste dans sa langue (#3596).
+    assert (
+        lire_contrats(session, contrats, lecteur=administrateur, langue="en")[0].frequence_libelle
+        == "↺ Monthly"
+    )
     assert vmc.urgence_echeance in {"preavis", "annee", "futur"}
     assert vmc.date_preavis is not None
 

@@ -120,7 +120,9 @@ class AffaireServie(LibellesDansLaLangue, BaseModel):
         (`contrat.frequence_libelle`) : le client lit celui-là d'abord.
         """
         return _frequence_libelle(
-            getattr(self, "frequence_type", None), getattr(self, "frequence_valeur", None)
+            getattr(self, "frequence_type", None),
+            getattr(self, "frequence_valeur", None),
+            self._langue,
         )
 
     @computed_field  # type: ignore[prop-decorator]
