@@ -257,9 +257,21 @@ def test_l_action_buildx_tire_buildkit_et_les_from_du_miroir():
     ]
     assert len(pas) == 1, "l'action `buildx-miroir` n'installe plus buildx"
     entrees = pas[0].get("with") or {}
-    assert f"image={MIROIR_DOCKER_HUB}/moby/buildkit:" in entrees.get("driver-opts", ""), (
-        "buildkit n'est plus tiré du miroir"
+    #  buildkit par le repli des registres (#3652) : le quota de `mirror.gcr.io` a mis
+    #  le run Images de la v3.154.9 au rouge. buildx retire toujours l'image qu'on lui
+    #  nomme (une image seulement locale échoue, essayé) : on lui passe la référence du
+    #  registre qui a répondu.
+    tirage = [
+        p
+        for p in action["runs"]["steps"]
+        if TIRAGE in p.get("run", "") and "--buildkit moby/buildkit:" in p.get("run", "")
+    ]
+    assert len(tirage) == 1 and tirage[0].get("id"), (
+        "buildkit n'est plus tiré par le repli des registres (`--buildkit`, avec un `id`)"
     )
+    assert entrees.get("driver-opts", "") == (
+        f"image=${{{{ steps.{tirage[0]['id']}.outputs.ref }}}}"
+    ), "buildx ne reçoit plus la référence du registre qui a répondu"
     config = entrees.get("buildkitd-config-inline", "")
     assert '[registry."docker.io"]' in config and f'"{MIROIR_DOCKER_HUB}"' in config, (
         "les `FROM` des Dockerfile ne passent plus par le miroir"
@@ -281,7 +293,7 @@ GESTES_DU_DEMON = (
     "docker logout",
     'sudo tee "$DAEMON_JSON"',  # `avec_miroir`, éprouvée par le --selftest du script
     "systemctl restart docker",
-    'docker pull --quiet "$image"',
+    'tirer "$image"',  # le repli des registres et l'empreinte (`--selftest`)
 )
 
 

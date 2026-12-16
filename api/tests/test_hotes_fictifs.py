@@ -79,6 +79,8 @@ _PAR_RAISON: dict[str, tuple[str, ...]] = {
         "apps.apple.com",
         "api.push.apple.com",
         "api.sandbox.push.apple.com",
+        "auth.docker.io",  # l'empreinte que Docker Hub annonce (miroir-docker-hub.sh, #3652)
+        "registry-1.docker.io",
         "archive.raspberrypi.com",
         "archive.ubuntu.com",
         "azure.archive.ubuntu.com",
