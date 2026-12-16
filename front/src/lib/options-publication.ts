@@ -83,7 +83,7 @@ export const OPTIONS_PUBLICATION: readonly OptionPublication[] = [
 		etat: 'Urgent',
 		//  L'urgence se rend par un BORD ROUGE sur la carte, jamais par un badge
 		//  texte — décision d'affichage antérieure, conservée telle quelle.
-		aide: 'Signalée par un bord rouge sur la carte.',
+		aide: 'Un bord rouge sur la carte.',
 	},
 	{
 		//  🔴 LA MÊME NOTION DES DEUX CÔTÉS (05/09/2026), arbitrée à l'écran :
