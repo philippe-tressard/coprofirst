@@ -75,6 +75,7 @@ test('une actualité corrigée en Étude & travaux part « Ouvert », et s’enr
 
 	await expect.poll(() => corps).not.toBeNull();
 	expect(corps).toMatchObject({ categorie: 'etude_travaux', statut: 'ouvert' });
-	await expect(page.getByText(/modifiée/)).toBeVisible();
+	//  Devenue un dossier, elle s'accorde au masculin (#3643).
+	await expect(page.getByText(/Dossier modifié/)).toBeVisible();
 	await expect(page.getByText(/n’a pas d’état de suivi|n'a pas d'état de suivi/)).toHaveCount(0);
 });

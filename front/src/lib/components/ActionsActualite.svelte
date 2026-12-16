@@ -102,8 +102,8 @@
 	      l'actualité. Le libellé dit désormais ce que le geste FAIT. -->
 	<button
 		class="btn-icon"
-		aria-label={$t('Transformer en affaire')}
-		title={$t('Transformer en affaire')}
+		aria-label={$t('Transformer en dossier')}
+		title={$t('Transformer en dossier')}
 		on:click|stopPropagation={() => onPromouvoir(pub)}
 	>
 		<IconeAction icone="target" />

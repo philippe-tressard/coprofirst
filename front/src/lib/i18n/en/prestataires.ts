@@ -126,7 +126,7 @@ export const PRESTATAIRES: Record<string, string> = {
 		'Choose the rating: Poor, Neutral or Excellent',
 	'Un avis « Mauvais » doit être justifié par un commentaire':
 		'A “Poor” review must be justified with a comment',
-	"Confirmez l'ajout de {nom} à l'affaire choisie": 'Confirm adding {nom} to the chosen case',
+	"Confirmez l'ajout de {nom} au dossier choisi": 'Confirm adding {nom} to the chosen case',
 	'Avis modifié': 'Review updated',
 	'Notation enregistrée': 'Rating saved',
 	'Ajouter {nom} comme intervenant de « {titre} » (son avis y sera rattaché)':
@@ -141,18 +141,18 @@ export const PRESTATAIRES: Record<string, string> = {
 	'Rien de coché pour l’instant.': 'Nothing ticked yet.',
 	'Commentaire libre': 'Free comment',
 	'(facultatif, sauf pour « Mauvais »)': '(optional, except for “Poor”)',
-	'Affaire concernée': 'Case concerned',
+	'Dossier concerné': 'Case concerned',
 	'Avec {nom}': 'With {nom}',
 	'Avec ce prestataire': 'With this contractor',
-	'Autres affaires': 'Other cases',
+	'Autres dossiers': 'Other cases',
 	'Recherche dans le suivi, les messages et les pièces jointes…':
 		'Searching the follow-up, messages and attachments…',
-	'Sans affaire, l’avis porte sur le prestataire en général.':
+	'Sans dossier, l’avis porte sur le prestataire en général.':
 		'Without a case, the review concerns the contractor in general.',
 	'Numéro, titre, équipement, mot du suivi…': 'Number, title, equipment, word from the follow-up…',
 	'numéro, titre, lieu, équipement, description, suivi, messages, pièces jointes':
 		'number, title, location, equipment, description, follow-up, messages, attachments',
-	'Avis sans affaire': 'Reviews without a case',
+	'Avis sans dossier': 'Reviews without a case',
 	'Retirer cet avis': 'Remove this review',
 	'État « {etat} » de {auteur}': 'Rating “{etat}” by {auteur}',
 	'un membre du CS': "a co-owners' council member",
@@ -174,18 +174,18 @@ export const PRESTATAIRES: Record<string, string> = {
 	'Retirer l’avis de {auteur}': 'Remove the review by {auteur}',
 
 	// ── Les affaires traitées (`MetriquesPrestataire`)
-	'Affaires traitées': 'Cases handled',
+	'Dossiers traités': 'Cases handled',
 	'conseil syndical': "co-owners' council",
-	"Aucune affaire close où ce prestataire était l'intervenant désigné.":
+	"Aucun dossier clos où ce prestataire était l'intervenant désigné.":
 		'No closed case in which this contractor was the one assigned.',
 	'Étape « Chez le prestataire » : {duree} en moyenne (jours ouvrés), {sur}.':
 		'“With the contractor” stage: {duree} on average (working days), {sur}.',
 	"Aucune n'est passée par l'étape « Chez le prestataire ».":
 		'None went through the “With the contractor” stage.',
-	'Moyennes des affaires du prestataire': 'Averages of the contractor’s cases',
+	'Moyennes des dossiers du prestataire': 'Averages of the contractor’s cases',
 	'chez le prestataire {duree}': 'with the contractor {duree}',
 	'durée totale {duree}': 'total duration {duree}',
-	'Aucune affaire.': 'No cases.',
+	'Aucun dossier.': 'No cases.',
 
 	// ── Les consommations (`OngletConsommations`, `CategoriesCompteur`)
 	'Nouveau relevé': 'New reading',

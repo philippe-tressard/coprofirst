@@ -424,7 +424,7 @@ ANNONCE_DE_PIECE = re.compile(
 PIECE_ABSENTE = (
     "<p><em>Ce message annonce une pièce jointe que le courriel reçu ne portait pas "
     "(une réponse cite le message d'origine sans ses pièces). Pour la verser, "
-    "transférez le message qui la contient à l'adresse des affaires.</em></p>"
+    "transférez le message qui la contient à l'adresse des dossiers.</em></p>"
 )
 
 

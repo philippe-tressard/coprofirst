@@ -107,10 +107,10 @@
 	<EncartAvertissement role="note">
 		<PhraseBalisee
 			phrase={$t(
-				"Un problème, un bogue ? Les avis ne sont pas faits pour ça : {affaire}, elle sera suivie jusqu'à sa résolution.",
+				"Un problème, un bogue ? Les avis ne sont pas faits pour ça : {affaire}, il sera suivi jusqu'à sa résolution.",
 			)}
 			liens={{
-				affaire: { href: lienNouvelleAffaire(CATEGORIE_BUG), texte: $t('ouvrez une affaire') },
+				affaire: { href: lienNouvelleAffaire(CATEGORIE_BUG), texte: $t('ouvrez un dossier') },
 			}}
 		/>
 	</EncartAvertissement>

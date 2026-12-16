@@ -45,8 +45,8 @@ DIT_EFFACE: dict[tuple[str, str], str] = {
 
 #: Ce qui RESTE sans nom → le mot qui le dit dans la troisième phrase.
 DIT_GARDE: dict[tuple[str, str], str] = {
-    ("ticket", "auteur_id"): "affaires",
-    ("ticket_evolution", "auteur_id"): "affaires",
+    ("ticket", "auteur_id"): "dossiers",
+    ("ticket_evolution", "auteur_id"): "dossiers",
     ("message_ticket", "auteur_id"): "messages",
     ("document", "publie_par_id"): "documents",
     ("diagnostic_rapport", "publie_par_id"): "rapports",
@@ -67,8 +67,8 @@ OMIS: dict[tuple[str, str], str] = {
     ("password_reset_token", "user_id"): "un lien à usage unique, sans contenu",
     ("email_verification_token", "user_id"): "un lien à usage unique, sans contenu",
     ("demande_suppression_compte", "utilisateur_id"): "la demande même que la personne confirme",
-    ("evenement", "auteur_id"): "table ancienne, migrée dans les affaires (0212)",
-    ("evenement_evolution", "auteur_id"): "table ancienne, migrée dans les affaires (0212)",
+    ("evenement", "auteur_id"): "table ancienne, migrée dans les dossiers (0212)",
+    ("evenement_evolution", "auteur_id"): "table ancienne, migrée dans les dossiers (0212)",
     ("delegation", "cree_par_id"): (
         "qui a créé une délégation : la délégation elle-même est dite effacée"
     ),

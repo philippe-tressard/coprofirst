@@ -195,7 +195,7 @@ def _role(user: Optional[Utilisateur], ticket: Ticket, est_syndic: Callable[[int
     if user.has_role(RoleUtilisateur.admin):
         return "l'administration"
     if user.id in (ticket.auteur_id, ticket.saisi_pour_user_id):
-        return "l'auteur de l'affaire"
+        return "l'auteur du dossier"
     return "un résident"
 
 
@@ -224,7 +224,7 @@ def _lignes_metriques(met: dict, libelles: dict[str, str]) -> list[str]:
     comp = met.get("comparaison")
     if comp:
         lignes.append(
-            f"- Moyenne des {comp['nombre']} autres affaires de la même catégorie closes sur "
+            f"- Moyenne des {comp['nombre']} autres dossiers de la même catégorie clos sur "
             f"l'exercice {comp['exercice']} : durée {libelle_jours(comp['duree_totale'])}, "
             f"première réponse {libelle_jours(comp['premiere_reponse_syndic'])}, "
             f"{comp['relances']} relance(s), {comp['suites']} suite(s)"
@@ -242,7 +242,7 @@ def _lignes_recidive(recid: Optional[dict]) -> list[str]:
         for a in recid["autres"]
     )
     return [
-        f"- Récidive : {len(recid['autres'])} autres affaires résolues sur le même équipement "
+        f"- Récidive : {len(recid['autres'])} autres dossiers résolus sur le même équipement "
         f"et le même périmètre dans les {recid['mois']} mois précédents — {autres}"
     ]
 
@@ -252,17 +252,17 @@ def construire_message(
 ) -> str:
     """Le message envoyé à l'assistant — écrit par le code, chiffres compris."""
     est_syndic = reconnaisseur_syndic(session)
-    issue = "résolue" if met["issue"] == "résolu" else "annulée"
+    issue = "résolu" if met["issue"] == "résolu" else "annulé"
     intervenants = noms(session, prestataires_de(session, ticket))  # tous (#2704)
     tete = [
-        f"Affaire {ticket.numero} — « {ticket.titre} »",
+        f"Dossier {ticket.numero} — « {ticket.titre} »",
         f"Catégorie : {libelle_categorie(ticket.categorie, langue=LANGUE_PAR_DEFAUT)}"
         + (
             f" · équipement : {libelle_equipement(session, ticket.equipement)}"
             if ticket.equipement
             else ""
         ),
-        f"Ouverte le {date_courte(horloge.jour_civil(ouverture_effective(session, ticket)))}, "
+        f"Ouvert le {date_courte(horloge.jour_civil(ouverture_effective(session, ticket)))}, "
         f"{issue} le {date_courte(horloge.jour_civil(ticket.ferme_le))}.",
     ]
     #  🔀 Le bilan couvre TOUTES les affaires fusionnées (#1704) : leurs Suites
@@ -270,7 +270,7 @@ def construire_message(
     absorbees = session.exec(select(Ticket).where(Ticket.fusionnee_dans_id == ticket.id)).all()
     if absorbees:
         tete.append(
-            "Elle réunit les affaires fusionnées à sa clôture : "
+            "Il réunit les dossiers fusionnés à sa clôture : "
             + ", ".join(a.numero for a in absorbees)
             + " — le fil daté les couvre toutes."
         )
@@ -280,7 +280,7 @@ def construire_message(
         )
     if met["reouvertures"]:
         tete.append(
-            f"L'affaire a été rouverte {met['reouvertures']} fois : la synthèse couvre toute sa vie."
+            f"Le dossier a été rouvert {met['reouvertures']} fois : la synthèse couvre toute sa vie."
         )
     tete += ["", "Description :", _texte(ticket.description) or "(aucune)", ""]
     tete.append("Métriques calculées (jours ouvrés, 9 h–17 h, hors week-ends et jours fériés) :")

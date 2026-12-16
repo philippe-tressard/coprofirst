@@ -20,7 +20,7 @@ export const GLOSSAIRE_HORS_NOTION = {
 		'abrégé de gouttière (une réunion, « MTG ») : CS n’a pas de forme courte au glossaire (11/12/2026)',
 	//  Les notions de #3358 et #3362, au glossaire depuis #3368 (12/12/2026).
 	'Objet :': 'l’objet d’un courriel (« subject »), pas un objet remis (#3368)',
-	"Fusionnez seulement les affaires qui portent le {besoin} sur le {perimetre}. Leurs suites rejoindront {numero} dans l'ordre chronologique, elles seront closes en même temps ({etat}), et la synthèse de clôture les couvrira toutes. Une fusion ne se défait pas.":
+	"Fusionnez seulement les dossiers qui portent le {besoin} sur le {perimetre}. Leurs suites rejoindront {numero} dans l'ordre chronologique, ils seront clos en même temps ({etat}), et la synthèse de clôture les couvrira tous. Une fusion ne se défait pas.":
 		'une suite ou une consigne (« order »), pas l’ordre d’affichage (#3368)',
 	"L'objet": 'l’objet d’une annonce (« item »), pas un objet remis (#3368)',
 	"Décrivez l'objet, son état, conditions de remise…":
@@ -33,7 +33,7 @@ export const GLOSSAIRE_HORS_NOTION = {
 	'Signaler cet accès comme perdu ?':
 		'un accès déclaré perdu (« report lost »), pas la modération (#3368)',
 	'Signalement enregistré': 'un accès déclaré perdu (« report lost »), pas la modération (#3368)',
-	"Un courriel d'affaire (au syndic, au conseil) part de cette adresse, et la réponse y revient : elle se rattache à l'affaire par son numéro « Affaire #TK-… » dans l'objet. La boîte qui la reçoit doit être celle de la {reception} ci-dessous (un alias qui y aboutit convient). {vide} : l'adresse des messages qui appellent une réponse.":
+	"Un courriel de dossier (au syndic, au conseil) part de cette adresse, et la réponse y revient : elle se rattache au dossier par son numéro « Dossier #TK-… » dans l'objet. La boîte qui la reçoit doit être celle de la {reception} ci-dessous (un alias qui y aboutit convient). {vide} : l'adresse des messages qui appellent une réponse.":
 		'l’objet d’un courriel (« subject »), pas un objet remis (#3368)',
 	'Vos badges Vigik : ceux que vous détenez (tableau ci-dessous), vos demandes (bouton « + Nouvel accès », en haut à droite, pour obtenir un badge supplémentaire) et vos déclarations (bouton « + Déclarer un accès », pour signaler un badge que vous détenez déjà). <a href="/faq#badge-prix" style="font-size:.85rem">Quel prix pour un badge ou une télécommande ?</a>':
 		'déclarer un accès détenu, pas la modération (#3368)',
@@ -53,7 +53,7 @@ export const GLOSSAIRE_HORS_NOTION = {
 	'Ce texte est identique au prompt d’origine, mais il en est une {copie} : il ne suivra pas ses évolutions. « Rétablir le prompt d’origine » vide le champ, et c’est alors la version livrée par l’application qui sert':
 		'les changements d’un texte (« changes »), pas la catégorie du fil (#3368)',
 	'(sans objet)': 'l’objet vide d’un courriel (« no subject ») (#3368)',
-	"Les {limite} derniers messages reçus à l'adresse des affaires, du plus récent au plus ancien. Un message refusé n'est pas perdu : corrigez ce que le motif indique (le plus souvent le numéro d'affaire dans l'objet), puis transférez-le de nouveau. Un message {aClasser} vient d'un correspondant connu sans désigner d'affaire : ouvrez-le pour le rattacher à une affaire, en créer une ou l'écarter.":
+	"Les {limite} derniers messages reçus à l'adresse des dossiers, du plus récent au plus ancien. Un message refusé n'est pas perdu : corrigez ce que le motif indique (le plus souvent le numéro de dossier dans l'objet), puis transférez-le de nouveau. Un message {aClasser} vient d'un correspondant connu sans désigner de dossier : ouvrez-le pour le rattacher à un dossier, en créer un ou l'écarter.":
 		'l’objet d’un courriel (« subject »), pas un objet remis (#3368)',
 };
 

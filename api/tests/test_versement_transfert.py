@@ -141,9 +141,9 @@ def test_annuler_une_affaire_creee_l_archive_sans_la_supprimer(lieu):
     session.refresh(affaire)
     assert affaire.archive_manuel, "archivée — elle reste aux Archives"
     lien = session.exec(select(FilCourriel).where(FilCourriel.ticket_id == affaire.id)).first()
-    assert lien is None, "le fil ne suit plus l'affaire annulée"
+    assert lien is None, "le fil ne suit plus le dossier annulé"
     assert _transferer(session, cs, objet, _fil(syndic.email, objet)) == ACCEPTE
-    assert len(_affaires(session, objet)) == 2, "renvoyé, il ouvre une autre affaire"
+    assert len(_affaires(session, objet)) == 2, "renvoyé, il ouvre un autre dossier"
 
 
 # ── Réaffecter ────────────────────────────────────────────────────────────────
@@ -162,7 +162,7 @@ def test_reaffecter_deplace_les_suites_et_le_fil_vers_l_autre_affaire(lieu):
     assert _evolutions(session, ticket) == []
     assert ticket.statut == StatutTicket.ouvert, "la source revient à son statut"
     assert len(_evolutions(session, cible)) == 3
-    assert cible.statut == StatutTicket.en_cours, "le syndic fait avancer l'affaire qui le reçoit"
+    assert cible.statut == StatutTicket.en_cours, "le syndic fait avancer le dossier qui le reçoit"
     lien = session.exec(select(FilCourriel).where(FilCourriel.cle.is_not(None))).all()
     assert any(f.ticket_id == cible.id for f in lien)
     assert v.ticket_id == cible.id and v.statut_avant == StatutTicket.ouvert.value
@@ -222,7 +222,7 @@ def test_on_ne_reaffecte_ni_vers_une_affaire_close_ni_vers_soi(lieu):
             versements.reaffecter(session, v, cible, cs)
         assert e.value.status_code == 422
     #  Le refus se lit dans la langue de la réponse (#3514) ; en français, tel qu'avant.
-    fr = f"L'affaire #{close.numero} est close : elle ne reçoit plus rien."
+    fr = f"Le dossier #{close.numero} est clos : il ne reçoit plus rien."
     with pytest.raises(HTTPException) as e:
         versements.reaffecter(session, v, close, cs)
     assert corps_du_refus(e.value, "fr")["detail"] == fr
@@ -357,7 +357,7 @@ def test_valider_le_plus_recent_ne_rouvre_pas_le_precedent(lieu):
     #  14/10/2026 : il restait à l'écran sous « annulez-le d'abord », que le
     #  suivant validé refuse, avec « Valider » pour seul bouton.
     assert versements.motif_bloquant(session, premier) == (
-        "un transfert suivant a été validé dans cette affaire"
+        "un transfert suivant a été validé dans ce dossier"
     )
     assert versements.a_proposer(session, ticket.id) == []
     with pytest.raises(HTTPException) as e:

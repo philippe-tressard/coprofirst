@@ -102,7 +102,7 @@ CONSTANTES: dict[str, Constante] = {
     "modesSaisie": Constante(
         "app.utils.saisie_affaire",
         "MODES",
-        "les modes de saisie d'une affaire que le serveur enregistre, dans l'ordre (#2686)",
+        "les modes de saisie d'un dossier que le serveur enregistre, dans l'ordre (#2686)",
     ),
     "sectionsDeBase": Constante(
         "app.utils.saisie_affaire",

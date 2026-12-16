@@ -202,7 +202,7 @@ def test_on_ne_rattache_pas_a_une_affaire_close_ni_inconnue(file):
         )
     assert close.value.status_code == 409
     #  Le numéro garde sa casse : `capitalize()` l'écrivait « #tk-… » avant #3514.
-    assert corps_du_refus(close.value, "fr")["detail"] == f"L'affaire #{ticket.numero} est close."
+    assert corps_du_refus(close.value, "fr")["detail"] == f"Le dossier #{ticket.numero} est clos."
     assert corps_du_refus(close.value, "en")["detail"] == f"Case #{ticket.numero} is closed."
 
 
@@ -289,7 +289,7 @@ _REPONSE_QUI_CITE = (
     "> \n"
     ">> Le 5 nov. 2026 à 10:40, CoproFirst <noreply@5hostachy.fr> a écrit :\n"
     ">> \n"
-    ">> Une suite a été ajoutée à l'affaire.\n"
+    ">> Une suite a été ajoutée au dossier.\n"
 )
 
 
@@ -313,7 +313,7 @@ def test_une_reponse_qui_ne_cite_que_le_site_reste_une_seule_suite(file, monde):
     texte = (
         "Toujours bloqué.\n\n"
         "> Le 5 nov. 2026 à 10:40, CoproFirst <noreply@5hostachy.fr> a écrit :\n"
-        "> \n> Une suite a été ajoutée à l'affaire.\n"
+        "> \n> Une suite a été ajoutée au dossier.\n"
     )
     _recevoir(session, cs.email, sujet="Re: Portillon", texte=texte)
     route.rattacher(

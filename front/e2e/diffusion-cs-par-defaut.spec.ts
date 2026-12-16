@@ -16,7 +16,7 @@ async function nouvelleAffaire(page: Page) {
 	await simulerApi(page);
 	await page.goto('/tickets');
 	await attendreHydratation(page);
-	await page.getByRole('button', { name: /Nouvelle affaire/ }).click();
+	await page.getByRole('button', { name: /Nouveau dossier/ }).click();
 	await page
 		.getByText(/Ascenseur, chauffage, éclairage/)
 		.first()

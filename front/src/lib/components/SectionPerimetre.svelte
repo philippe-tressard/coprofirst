@@ -44,9 +44,6 @@
 	 *   partait `false` et ne protégeait rien. */
 	export let reservable = false;
 	export let reserve = false;
-	/** Le nom de l'objet, que l'aide de la case nomme — traduit par l'appelant ;
-	 *  sans lui, la case dit « actualité ». */
-	export let reserveObjet: string | undefined = undefined;
 	/** Le motif qui la rend sans objet — « Confidentielle » cochée. */
 	export let reserveSansObjet = '';
 
@@ -82,7 +79,6 @@
 		<CaseReservePerimetre
 			bind:coche={reserve}
 			perimetreCible={perimetre}
-			objet={reserveObjet}
 			sansObjet={reserveSansObjet}
 		/>
 	{/if}

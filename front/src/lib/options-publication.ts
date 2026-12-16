@@ -63,8 +63,13 @@ export const OPTIONS_PUBLICATION: readonly OptionPublication[] = [
 		icone: 'pin',
 		glyphe: '\u{1F4CC}',
 		action: 'Épingler',
-		etat: 'Épinglée',
-		aide: 'Maintenue en tête du fil d’activité.',
+		//  🔴 « Épinglé » s'écrit comme un tampon, invariable (16/12/2026, #3643) :
+		//  l'état se lit sur un DOSSIER (masculin) comme sur une actualité (féminin).
+		//  Même réponse qu'au libellé du brouillon ci-dessous — supprimer le besoin
+		//  d'un genre, jamais une table de genres. Le tableau de bord titrait déjà
+		//  « 📌 Épinglé ».
+		etat: 'Épinglé',
+		aide: 'Reste en tête du fil d’activité.',
 	},
 	{
 		cle: 'urgente',
@@ -72,11 +77,13 @@ export const OPTIONS_PUBLICATION: readonly OptionPublication[] = [
 		//  ⚡ et non plus la sirène (27/09/2026, arbitré à l'écran) : la carte
 		//  disait déjà « ⚡ Urgente ». Un seul glyphe pour l'urgence, écrit ICI.
 		glyphe: '\u{26A1}',
-		action: 'Marquer urgente',
-		etat: 'Urgente',
+		//  « Urgent » s'écrit comme un tampon, invariable (16/12/2026, #3643) : il
+		//  se pose sur un dossier comme sur une actualité, sans accord à faire.
+		action: 'Marquer urgent',
+		etat: 'Urgent',
 		//  L'urgence se rend par un BORD ROUGE sur la carte, jamais par un badge
 		//  texte — décision d'affichage antérieure, conservée telle quelle.
-		aide: 'Signalée par un bord rouge sur la carte.',
+		aide: 'Un bord rouge sur la carte.',
 	},
 	{
 		//  🔴 LA MÊME NOTION DES DEUX CÔTÉS (05/09/2026), arbitrée à l'écran :

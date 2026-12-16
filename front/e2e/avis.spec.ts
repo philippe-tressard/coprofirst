@@ -57,7 +57,7 @@ test('la note fait paraître la remarque puis la question, sans réponse d’off
 test('un problème renvoie vers une affaire « Bogue », pas vers un avis', async ({ page }) => {
 	await simulerApi(page, (chemin) => (chemin === '/api/avis' ? LISTE_VIDE : undefined));
 	await page.goto('/avis');
-	const lien = page.getByRole('link', { name: 'ouvrez une affaire' });
+	const lien = page.getByRole('link', { name: 'ouvrez un dossier' });
 	await expect(lien).toHaveAttribute('href', '/tickets?nouveau=1&categorie=bug');
 });
 

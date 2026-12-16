@@ -256,7 +256,7 @@ test('Nouvelle affaire : rien de coché, rien de restreint', async ({ page }) =>
 //  l'affaire, passée « En AG », n'a jamais paru au kanban (12/12/2026).
 
 const ETUDE = /Diagnostic, sondage, devis/;
-const SUIVRE_AU_KANBAN = /Suivre cette affaire au/;
+const SUIVRE_AU_KANBAN = /Suivre ce dossier au/;
 
 test('Nouvelle « Étude & travaux » : la case kanban est cochée d’office, et part', async ({
 	page,

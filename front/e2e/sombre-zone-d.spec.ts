@@ -83,7 +83,7 @@ test('@sombre l’aperçu du courriel de la Diffusion est un îlot clair', async
 	});
 	await page.goto('/tickets');
 	await attendreHydratation(page);
-	await page.getByRole('button', { name: /Nouvelle affaire/ }).click();
+	await page.getByRole('button', { name: /Nouveau dossier/ }).click();
 	await page
 		.getByText(/Ascenseur, chauffage, éclairage/)
 		.first()
@@ -104,8 +104,8 @@ test('@sombre l’aperçu du courriel de la Diffusion est un îlot clair', async
 const MODELE: ModeleEmail = {
 	id: 1,
 	code: 'affaire_creee',
-	libelle: 'Affaire créée',
-	sujet: 'Affaire',
+	libelle: 'Dossier créé',
+	sujet: 'Dossier',
 	corps_html: '<p>Bonjour,</p><blockquote><p>Une affaire a été ouverte.</p></blockquote>',
 	variables_disponibles: '[]',
 	intention: '',
@@ -276,7 +276,7 @@ test('@sombre l’éditeur riche se lit au sombre, mise en forme comprise', asyn
 	await simulerApi(page);
 	await page.goto('/tickets');
 	await attendreHydratation(page);
-	await page.getByRole('button', { name: /Nouvelle affaire/ }).click();
+	await page.getByRole('button', { name: /Nouveau dossier/ }).click();
 	await page.locator('.rich-content-editable .tiptap').first().click();
 	await page.keyboard.type('Texte avec ');
 	await page.keyboard.press('Control+b');

@@ -60,7 +60,7 @@
 					return o ? $t(o.etat) : c;
 				})
 				.join(' · ')
-		: $t('ni épinglée ni urgente');
+		: $t('ni épinglé ni urgent');
 	/** Le motif d'extinction de la section, ou `''` (`inactivePour`, #1191). */
 	export let inactive = '';
 </script>

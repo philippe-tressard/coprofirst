@@ -37,7 +37,7 @@
 	import AuteurCarte from '#lib/components/AuteurCarte.svelte';
 	import MarqueIA from '#lib/components/MarqueIA.svelte';
 	import PiedCarte from '#lib/components/PiedCarte.svelte';
-	import { BADGE_PRIORITE, PRIORITE_BREVE, optionsEnBadge } from '#lib/tickets.ts';
+	import { BADGE_PRIORITE, PRIORITE_BREVE, estActualite, optionsEnBadge } from '#lib/tickets.ts';
 	import type { Ticket } from '#lib/api/index.ts';
 	import { etatAffiche, libelleEtatAffiche } from '#lib/suivi-actualite.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -69,7 +69,7 @@
 		/>
 	{/if}
 	<BadgePerimetre libelle={affaire.perimetre_libelle} />
-	<PastilleLecture lecture={affaire.lecture} />
+	<PastilleLecture lecture={affaire.lecture} masculin={!estActualite(affaire)} />
 	{#if affaire.urgente}
 		<Badge teinte={BADGE_PRIORITE[affaire.priorite] ?? 'badge-gray'}>
 			{$t(PRIORITE_BREVE[affaire.priorite])}
@@ -81,7 +81,7 @@
 	<!--  🧾 Une synthèse VALIDÉE l'accompagne (maquette A, 15/10/2026) : la carte
 	      repliée le dit, comme un marqueur. Le serveur en décide (`synthese_validee`). -->
 	{#if affaire.synthese_validee}
-		<span class="badge badge-gray" title={$t('Une synthèse validée accompagne cette affaire')}>
+		<span class="badge badge-gray" title={$t('Une synthèse validée accompagne ce dossier')}>
 			🧾 {$t('Synthèse')}
 		</span>
 	{/if}

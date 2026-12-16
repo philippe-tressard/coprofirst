@@ -80,13 +80,13 @@ test('la liste ne garde que ce que le serveur a trouvé, et dit où', async ({ p
 
 	//  L'archivée est signalée, pas montrée — puis ajoutée sur demande.
 	const bilan = page.locator('.bilan-recherche');
-	await expect(bilan).toContainText('1 affaire');
+	await expect(bilan).toContainText('1 dossier');
 	await expect(bilan).toContainText('1 autre aux Archives');
 	await bilan.getByRole('button', { name: 'Les inclure' }).click();
 	await expect(page.locator('.carte-liste')).toHaveCount(2);
-	await expect(page.locator('.carte-liste').nth(1).locator('.badge')).toContainText(['Archivée']);
+	await expect(page.locator('.carte-liste').nth(1).locator('.badge')).toContainText(['Archivé']);
 	//  Plus de case : l'inclusion se lit dans le bilan (28/09/2026).
-	await expect(bilan).toContainText('2 affaires');
+	await expect(bilan).toContainText('2 dossiers');
 	await expect(bilan).toContainText('dont 1 aux Archives');
 	await expect(bilan.getByRole('button', { name: 'Les inclure' })).toHaveCount(0);
 	await expect(page.getByRole('checkbox')).toHaveCount(0);

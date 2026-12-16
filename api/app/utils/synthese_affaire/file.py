@@ -106,11 +106,11 @@ def traiter_file(session: Optional[Session] = None) -> dict[str, int]:
             except Exception as exc:  # noqa: BLE001 — une demande ne bloque pas la file
                 session.rollback()
                 compte["echecs"] += 1
-                logger.warning("Synthèse d'affaire %s non produite : %s", demande.id, exc)
+                logger.warning("Synthèse de dossier %s non produite : %s", demande.id, exc)
         #  Une trace à CHAQUE passage, file vide comprise : un battement qu'on
         #  n'entend pas ne se distingue pas d'une tâche morte (`standards/07`).
         logger.info(
-            "Synthèses d'affaires : %d produite(s), %d périmée(s), %d en échec",
+            "Synthèses de dossiers : %d produite(s), %d périmée(s), %d en échec",
             compte["produites"],
             compte["perimees"],
             compte["echecs"],

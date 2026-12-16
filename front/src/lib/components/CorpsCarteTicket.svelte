@@ -38,6 +38,7 @@
 	import { TICKET } from '#lib/entites/ticket.ts';
 	import {
 		OPTIONS_TICKET,
+		estActualite,
 		optionsDuTicket,
 		optionsVersTicket,
 		STATUT_TICKET_LABELS,
@@ -325,7 +326,9 @@
 	/>
 	<!--  Le NUMÉRO est dans l'en-tête : pas deux fois le même fait. -->
 	<p class="tk-meta">
-		{$t('Créée le {date}', { date: fmtDate(ticket.cree_le) })}{cloture
+		{estActualite(ticket)
+			? $t('Créée le {date}', { date: fmtDate(ticket.cree_le) })
+			: $t('Créé le {date}', { date: fmtDate(ticket.cree_le) })}{cloture
 			? `${SEPARATEUR.point}${$t('{etat} le {date}', { etat: ticket.statut_libelle, date: fmtDate(cloture.cree_le) })}`
 			: ''}
 	</p>

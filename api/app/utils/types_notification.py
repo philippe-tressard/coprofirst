@@ -21,7 +21,7 @@ déclare dynamique ; chaque clé sert ; chaque pictogramme est au catalogue.
 from __future__ import annotations
 
 TYPES_NOTIFICATION: dict[str, dict[str, str]] = {
-    "ticket_update": {"pictogramme": "ticket", "libelle": "Affaire"},
+    "ticket_update": {"pictogramme": "ticket", "libelle": "Dossier"},
     "document": {"pictogramme": "file-text", "libelle": "Document"},
     "sondage": {"pictogramme": "bar-chart-3", "libelle": "Sondage"},
     "communaute_reponse": {"pictogramme": "message-square-text", "libelle": "Réponse"},

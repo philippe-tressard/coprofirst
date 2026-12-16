@@ -134,7 +134,7 @@ def imap_test(
             raise HTTPException(401, f"Identifiants refusés par le serveur : {e}")
         statut, _ = boite.select(dossier, readonly=True)
         if statut != "OK":
-            raise HTTPException(404, f"Dossier « {dossier} » introuvable sur ce compte.")
+            raise HTTPException(404, f"Répertoire « {dossier} » introuvable sur ce compte.")
         _st, donnees = boite.search(None, "UNSEEN")
         non_lus = len(donnees[0].split()) if donnees and donnees[0] else 0
     finally:

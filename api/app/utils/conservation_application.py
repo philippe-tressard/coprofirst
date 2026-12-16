@@ -208,7 +208,7 @@ def appliquer_conservation(
                     )
         rendu["archives_retirees"] = retirer_copies_echues(session, maintenant)
         logger.info(
-            "Conservation des affaires : %s, %d groupe(s) traité(s), %d en échec, "
+            "Conservation des dossiers : %s, %d groupe(s) traité(s), %d en échec, "
             "%d archive(s) retirée(s) du serveur après leur copie",
             "appliquée" if rendu["active"] else "case coupée (constat seul)",
             len(rendu["groupes"]),
@@ -217,7 +217,7 @@ def appliquer_conservation(
         )
     except Exception as exc:  # noqa: BLE001 — la tâche planifiée ne meurt pas  # pragma: no cover
         session.rollback()
-        logger.warning("Conservation des affaires non traitée : %s", exc)
+        logger.warning("Conservation des dossiers non traitée : %s", exc)
     finally:
         if propre:
             session.close()

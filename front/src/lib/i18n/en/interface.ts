@@ -78,8 +78,8 @@ export const INTERFACE: Record<string, string> = {
 	'Le serveur n’a pas répondu correctement.': 'The server did not respond correctly.',
 	'Impossible de joindre le serveur — vérifiez votre connexion.':
 		'Cannot reach the server — check your connection.',
-	'{n} urgente': '{n} urgent',
-	'{n} urgentes': '{n} urgent',
+	'{n} urgent': '{n} urgent',
+	'{n} urgents': '{n} urgent',
 	'{n} relance': '{n} reminder',
 	'{n} relances': '{n} reminders',
 	'Bât. {nom}': 'Block {nom}',

@@ -5,7 +5,7 @@ entre deux points.
 |---|---|
 | `POST /suivi-affaires/fusions/proposition` | le titre et la description proposés (assistant, sinon sans lui) — n'écrit rien |
 | `POST /suivi-affaires/fusions/conciliation` | pour chaque affaire du groupe, la fusion est-elle possible — sinon l'écart et les options pour l'autoriser (`utils/fusion_conciliation`) — n'écrit rien |
-| `POST /suivi-affaires/fusions` | la plus ancienne absorbe les autres (ou celle que la conciliation désigne), et prend le titre et la description relus |
+| `POST /suivi-affaires/fusions` | le plus ancien absorbe les autres (ou celle que la conciliation désigne), et prend le titre et la description relus |
 | `POST /suivi-affaires/fusions/ecarter` | « Ne pas fusionner » : la paire ne se rassemble plus, ni ne se propose à la clôture |
 
 Réservé au conseil syndical et à l'administration ; la proposition est un appel
@@ -104,7 +104,7 @@ def conciliation(
     return [c for c in lues if c["id"] in voulues]
 
 
-@router.post("", response_model=FusionRead, summary="Fusionner des affaires liées (CS/Admin)")
+@router.post("", response_model=FusionRead, summary="Fusionner des dossiers liés (CS/Admin)")
 def fusionner(
     body: FusionEntree,
     background_tasks: BackgroundTasks,
@@ -128,7 +128,7 @@ def fusionner(
     return FusionRead(principale_id=principale.id, absorbees=[a.id for a, _ in absorbees])
 
 
-@router.post("/ecarter", status_code=204, summary="Ne pas fusionner des affaires liées (CS/Admin)")
+@router.post("/ecarter", status_code=204, summary="Ne pas fusionner des dossiers liés (CS/Admin)")
 def ecarter(
     body: GroupeEntree,
     session: Session = Depends(get_session),

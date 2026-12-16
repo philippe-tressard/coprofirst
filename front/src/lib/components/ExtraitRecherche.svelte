@@ -40,7 +40,7 @@
 		<span class="pastille-trouve">
 			{$t('Trouvé dans {ou}', { ou: $t(TROUVE_DANS[correspondance.ou]) })}
 		</span>
-		{#if archivee}<span class="badge badge-gray">{$t('Archivée')}</span>{/if}
+		{#if archivee}<span class="badge badge-gray">{$t('Archivé')}</span>{/if}
 	</div>
 	{#if correspondance.extrait.length}
 		<p class="passage">

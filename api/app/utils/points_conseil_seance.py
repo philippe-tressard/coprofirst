@@ -69,7 +69,7 @@ def creer_affaire(
     from app.routers.tickets.commun import generer_numero
 
     if categorie not in CATEGORIES_SEANCE:
-        raise HTTPException(422, "Catégorie inconnue pour une affaire ouverte en séance")
+        raise HTTPException(422, "Catégorie inconnue pour un dossier ouvert en séance")
     maintenant = horloge.maintenant()
     ticket = Ticket(
         numero=generer_numero(session),
@@ -96,8 +96,8 @@ def _description_annexe(session: Session, point: PointConseil) -> str:
     return (
         f"<p>Point CS / Syndic du {e(datetime_longue(point.debut, langue=LANGUE_PAR_DEFAUT))} — {e(ou_du_point(point))}.</p>"
         + (f"<p>Présents : {e(presents)}.</p>" if presents else "")
-        + "<p>Les points abordés en dehors des affaires en cours se notent dans le "
-        "compte rendu de cette affaire.</p>"
+        + "<p>Les points abordés en dehors des dossiers en cours se notent dans le "
+        "compte rendu de ce dossier.</p>"
     )
 
 

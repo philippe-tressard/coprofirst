@@ -359,9 +359,9 @@
 	<p>
 		<PhraseBalisee
 			phrase={$t(
-				'Créez une affaire via la rubrique {affaires} et le conseil syndical vous répondra dans les meilleurs délais.',
+				'Créez un dossier via la rubrique {affaires} et le conseil syndical vous répondra dans les meilleurs délais.',
 			)}
-			liens={{ affaires: { href: '/tickets', texte: $t('Affaires') } }}
+			liens={{ affaires: { href: '/tickets', texte: $t('Dossiers') } }}
 		/>
 	</p>
 	<p class="renvoi-manuel">

@@ -33,7 +33,7 @@
 
 	/** La pastille servie avec l'objet — absente (réponse ancienne) : rien. */
 	export let lecture: Lecture | null | undefined;
-	/** Un sondage : « Qui le lit ». */
+	/** Un sondage, un dossier : « Qui le lit » (#3643). */
 	export let masculin = false;
 </script>
 

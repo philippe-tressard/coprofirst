@@ -158,7 +158,7 @@
 				{/each}
 			</select>
 			<span class="aide">
-				{$t("La synthèse d'une affaire close se compare aux affaires de cet exercice.")}
+				{$t("La synthèse d'un dossier clos se compare aux dossiers de cet exercice.")}
 			</span>
 		</label>
 	</div>

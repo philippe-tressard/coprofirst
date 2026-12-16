@@ -180,7 +180,7 @@ def test_les_identifiants_sont_bien_epargnes():
         "tickets+{{ jeton }}@5hostachy.fr",
         "def _bouton_ticket(libelle: str) -> str:",
         "class TicketEvolution(EvolutionMixin, table=True):",
-        "L'affaire TK-417640 est close.",
+        "Le dossier TK-417640 est clos.",
     ]
     for ligne in epargnes:
         assert not MOT.search(IDENTIFIANTS.sub("", ligne)), (

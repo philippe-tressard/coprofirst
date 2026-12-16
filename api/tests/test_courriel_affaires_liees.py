@@ -111,15 +111,15 @@ def test_l_historique_trace_le_lien_et_chaque_liee_porte_le_sien(session):
     #  Le contexte tel qu'il se rend en français : ses libellés se calculent au rendu (#3322).
     ctx = resoudre(contexte_ticket_syndic(principale, cs, session, pieces_jointes=[]), "fr")
 
-    traces = [h["label"] for h in ctx["historique"] if h["label"].startswith("Liée à")]
+    traces = [h["label"] for h in ctx["historique"] if h["label"].startswith("Lié au")]
     assert traces == [
-        f"Liée à l’affaire #{recente.numero} — {recente.titre}",
-        f"Liée à l’affaire #{ancienne.numero} — {ancienne.titre}",
+        f"Lié au dossier #{recente.numero} — {recente.titre}",
+        f"Lié au dossier #{ancienne.numero} — {ancienne.titre}",
     ]
     #  La création reste la première ligne, le lien le plus récent la dernière.
     assert ctx["historique"][0]["label"] == "Création du ticket"
     assert (
-        ctx["historique"][-1]["label"].startswith("Liée à")
+        ctx["historique"][-1]["label"].startswith("Lié au")
         and ancienne.titre in (ctx["historique"][-1]["label"])
     )
 
@@ -136,9 +136,9 @@ def test_le_courriel_rendu_place_les_liees_apres_l_historique(session):
     code, _l, sujet, corps, _d = next(m for m in MODELES if m[0] == "ticket_syndic")
     html = _rendre(session, code, sujet, corps, ctx)
 
-    assert html.index("Historique") < html.index("Affaires liées")
+    assert html.index("Historique") < html.index("Dossiers liés")
     #  Ordre de CRÉATION des affaires, pas du lien : l'ancienne d'abord.
-    bloc = html[html.index("Affaires liées") :]
+    bloc = html[html.index("Dossiers liés") :]
     #  Le corps s'échappe (#2150) : « Colonne d'eau » s'écrit « Colonne d&#39;eau ».
     assert bloc.index(escape(ancienne.titre)) < bloc.index(escape(recente.titre))
     assert "Le plombier passe lundi" in bloc
@@ -152,7 +152,7 @@ def test_sans_lien_rien_ne_change(session):
     code, _l, sujet, corps, _d = next(m for m in MODELES if m[0] == "ticket_syndic")
     html = _rendre(session, code, sujet, corps, ctx)
     assert ctx["affaires_liees"] == []
-    assert "Affaires liées" not in html
+    assert "Dossiers liés" not in html
 
 
 def test_historique_courriel_les_liees_montrables_et_l_ordre_des_lignes(session):
@@ -175,9 +175,9 @@ def test_historique_courriel_les_liees_montrables_et_l_ordre_des_lignes(session)
     lignes = resoudre(lignes_historique(principale, [evolution], liees), "fr")
     labels = [h["label"] for h in lignes]
     assert labels[0] == "Création du ticket"
-    assert labels[1].startswith("Liée à") and recente.titre in labels[1]
+    assert labels[1].startswith("Lié au") and recente.titre in labels[1]
     assert labels[2].startswith("Commentaire")
-    assert labels[3].startswith("Liée à") and ancienne.titre in labels[3]
+    assert labels[3].startswith("Lié au") and ancienne.titre in labels[3]
 
     #  Un ticket non persisté (aperçu d'une création) n'a aucun lien.
     neuf = Ticket(numero="TK-neuf", titre="t", description="d", auteur_id=principale.auteur_id)

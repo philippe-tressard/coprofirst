@@ -29,14 +29,14 @@ _EQUIPEMENTS: list[tuple[str, str, str, str, str | None]] = [
         "Assurance",
         "shield",
         "ASSUR.",
-        "Classe les contrats d'assurance de l'immeuble. Jamais proposé dans une affaire.",
+        "Classe les contrats d'assurance de l'immeuble. Jamais proposé dans un dossier.",
     ),
     (
         "syndic",
         "Syndic",
         "building-2",
         "SYNDIC",
-        "Classe le mandat du syndic. Jamais proposé dans une affaire.",
+        "Classe le mandat du syndic. Jamais proposé dans un dossier.",
     ),
     (
         "autre",

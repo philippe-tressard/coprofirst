@@ -256,7 +256,7 @@ def _message_de_l_auteur(
     if not est_auteur(msg, user):
         raise HTTPException(403, "Seul l'auteur d'un message peut le modifier ou le supprimer")
     if affaire_close(ticket.statut):
-        raise HTTPException(409, "Cette affaire est close : sa discussion ne se modifie plus")
+        raise HTTPException(409, "Ce dossier est clos : sa discussion ne se modifie plus")
     return msg
 
 

@@ -64,9 +64,9 @@ export async function ouvrirNouvelleAffaire(
 	);
 	await page.goto('/tickets');
 	await attendreHydratation(page);
-	await page.getByRole('button', { name: /Nouvelle affaire/ }).click();
+	await page.getByRole('button', { name: /Nouveau dossier/ }).click();
 	await page.getByText(nature).first().click();
-	const formulaire = page.getByRole('group', { name: /^Nouvelle (affaire|actualité)$/ });
+	const formulaire = page.getByRole('group', { name: /^(Nouveau dossier|Nouvelle actualité)$/ });
 	return { formulaire, envois };
 }
 

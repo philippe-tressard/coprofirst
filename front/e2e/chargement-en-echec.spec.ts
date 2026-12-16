@@ -88,7 +88,7 @@ test('Admin : la réception des réponses illisible ne s’offre pas en formulai
 	//  Les sections s'imbriquent : la plus profonde qui porte le titre est la bonne.
 	const section = page
 		.locator('section')
-		.filter({ hasText: 'Réception des réponses aux affaires' })
+		.filter({ hasText: 'Réception des réponses aux dossiers' })
 		.last();
 	await expect(section.getByRole('button', { name: 'Enregistrer' })).toBeVisible();
 

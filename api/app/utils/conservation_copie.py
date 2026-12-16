@@ -69,7 +69,7 @@ def accuser_copies(session: Session, copies: dict[str, str], maintenant: datetim
     session.commit()
     if rendu["refusees"]:
         logger.warning(
-            "Copie d'archive d'affaires REFUSÉE (empreinte différente de celle du serveur) : %s",
+            "Copie d'archive de dossiers REFUSÉE (empreinte différente de celle du serveur) : %s",
             ", ".join(rendu["refusees"]),
         )
     return rendu
@@ -104,12 +104,12 @@ def archives_en_retard(session: Session, maintenant: datetime) -> list[str]:
     ).all():
         if not st.existe(archive.cle):
             constats.append(
-                f"Archive d'affaires {archive.nom} absente du serveur et jamais copiée sur le PC"
+                f"Archive de dossiers {archive.nom} absente du serveur et jamais copiée sur le PC"
             )
         elif archive.cree_le <= limite:
             jours = (maintenant - archive.cree_le).days
             constats.append(
-                f"Archive d'affaires {archive.nom} produite il y a {jours} jours et pas "
+                f"Archive de dossiers {archive.nom} produite il y a {jours} jours et pas "
                 "encore copiée sur le PC — lancer la sauvegarde hors site"
             )
     return constats

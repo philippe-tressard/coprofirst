@@ -43,7 +43,7 @@ const PAGES = [
 	{
 		id: 'tickets',
 		href: '/tickets',
-		navLabel: 'Affaires',
+		navLabel: 'Dossiers',
 		onglets: [
 			{ label: 'Liste', route: '/tickets' },
 			{ label: '🗂️ Kanban', route: '/tickets/kanban' },
@@ -94,7 +94,7 @@ verifier(
 verifier(
 	'le libellé d’un onglet est « Page › Onglet », sans pictogramme',
 	declares.find((e) => e.route === '/tickets/kanban')?.libelle,
-	'Affaires › Kanban',
+	'Dossiers › Kanban',
 );
 verifier(
 	'une page sans route (profil) n’est pas comparable : elle est absente',

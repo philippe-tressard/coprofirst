@@ -97,6 +97,6 @@ def trace_lecture_par_defaut(ticket: Ticket, avant: list[str]) -> list[str]:
         return []
     ligne = (
         f"🔒 Lue par défaut : {_libelle(avant, '—')} → {_libelle(apres, '—')}"
-        " — toute l'affaire et tout son fil"
+        " — toute le dossier et tout son fil"
     )
     return [escape(ligne, quote=False)]

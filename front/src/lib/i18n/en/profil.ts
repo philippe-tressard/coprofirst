@@ -79,14 +79,14 @@ export const PROFIL: Record<string, string> = {
 		'Used for messages that only inform: account activated, status change, new document. It is the only address that can be called “noreply”.',
 	'Adresse expéditeur{tiret}messages qui APPELLENT une réponse':
 		'Sender address{tiret}messages that CALL FOR a reply',
-	"Employée dès qu'on attend quelque chose du destinataire : affaire au syndic, relance, demande d'accès, annonce de hall. Une adresse qui s'annonce « ne répondez pas » décourage la réponse qu'on sollicite.":
+	"Employée dès qu'on attend quelque chose du destinataire : dossier au syndic, relance, demande d'accès, annonce de hall. Une adresse qui s'annonce « ne répondez pas » décourage la réponse qu'on sollicite.":
 		'Used whenever something is expected from the recipient: case sent to the managing agent, reminder, access request, hall notice. An address that says “do not reply” discourages the reply being asked for.',
 	Vide: 'Empty',
 	"{vide} : tout part de l'adresse ci-dessus, comme avant.":
 		'{vide}: everything is sent from the address above, as before.',
-	'Adresse des affaires{tiret}expédition ET réponses': 'Case address{tiret}sending AND replies',
+	'Adresse des dossiers{tiret}expédition ET réponses': 'Case address{tiret}sending AND replies',
 	'Réception des réponses': 'Reply collection',
-	"Un courriel d'affaire (au syndic, au conseil) part de cette adresse, et la réponse y revient : elle se rattache à l'affaire par son numéro « Affaire #TK-… » dans l'objet. La boîte qui la reçoit doit être celle de la {reception} ci-dessous (un alias qui y aboutit convient). {vide} : l'adresse des messages qui appellent une réponse.":
+	"Un courriel de dossier (au syndic, au conseil) part de cette adresse, et la réponse y revient : elle se rattache au dossier par son numéro « Dossier #TK-… » dans l'objet. La boîte qui la reçoit doit être celle de la {reception} ci-dessous (un alias qui y aboutit convient). {vide} : l'adresse des messages qui appellent une réponse.":
 		"A case email (to the managing agent, to the co-owners' council) is sent from this address, and the reply comes back to it: it is linked to the case by its number “Affaire #TK-…” in the subject. The mailbox that receives it must be the one set in {reception} below (an alias that delivers to it will do). {vide}: the address for messages that call for a reply.",
 	'Nom expéditeur': 'Sender name',
 	"Nom d'utilisateur SMTP": 'SMTP username',
@@ -106,7 +106,7 @@ export const PROFIL: Record<string, string> = {
 	"celle qui n'attend pas de réponse et celle qui en attend une. Un serveur peut accepter l'une et refuser l'autre, surtout si la seconde est un {alias} : il faut recevoir les deux messages.":
 		'the one that expects no reply and the one that expects one. A server may accept one and refuse the other, especially if the second is an {alias}: both messages must arrive.',
 	'Messages relevés': 'Collected messages',
-	'Espace CS › Courriels affaires': "Co-owners' council area › Case emails",
+	'Espace CS › Courriels dossiers': "Co-owners' council area › Case emails",
 	'Le nombre de messages affichés se règle ci-dessus.':
 		'The number of messages shown is set above.',
 	'Signature des e-mails': 'Email signature',
@@ -114,7 +114,7 @@ export const PROFIL: Record<string, string> = {
 		'Text added automatically at the bottom of every email sent by the platform.',
 	'Vous voyez de nouveau ce que publie {nom}': 'You can see what {nom} posts again',
 	'Personnes masquées': 'Hidden people',
-	'Vous ne voyez plus les annonces, les réponses ni les messages dans les affaires de ces personnes. Elles n’en sont pas averties, et rien n’est supprimé.':
+	'Vous ne voyez plus les annonces, les réponses ni les messages dans les dossiers de ces personnes. Elles n’en sont pas averties, et rien n’est supprimé.':
 		'You no longer see these people’s ads, replies or messages in cases. They are not told, and nothing is deleted.',
 	'Personne n’est masqué': 'Nobody is hidden',
 	'Le geste « Masquer ce que publie… » se trouve sur une annonce, une réponse ou un message.':
@@ -170,7 +170,7 @@ export const PROFIL: Record<string, string> = {
 	'Un lien de confirmation a été envoyé à {adresse}. Votre adresse actuelle reste celle du compte jusqu’à ce que vous cliquiez dessus.':
 		'A confirmation link has been sent to {adresse}. Your current address remains the account’s address until you click it.',
 	'Masquer ce que publie {nom} ?': 'Hide what {nom} posts?',
-	'Vous ne verrez plus ses annonces, ses réponses ni ses messages dans les affaires. Rien n’est supprimé, et cette personne n’en est pas avertie. Vous pourrez revenir sur ce choix dans votre profil.':
+	'Vous ne verrez plus ses annonces, ses réponses ni ses messages dans les dossiers. Rien n’est supprimé, et cette personne n’en est pas avertie. Vous pourrez revenir sur ce choix dans votre profil.':
 		'You will no longer see their ads, replies or messages in cases. Nothing is deleted, and this person is not told. You can undo this choice in your profile.',
 	'Ce que publie {nom} est masqué pour vous': 'What {nom} posts is now hidden for you',
 	Erreur: 'Error',
@@ -240,7 +240,7 @@ export const PROFIL: Record<string, string> = {
 		'{titre} These settings can be viewed, but not saved or tested: nothing is sent from the demo.',
 	'Envoie un e-mail de test avec la configuration SMTP actuellement enregistrée en base, {adresses}':
 		'Sends a test email with the SMTP settings currently saved in the database, {adresses}',
-	'Ce que la relève a fait de chaque message{tiret}ajouté à une affaire, refusé ou ignoré, et pourquoi{tiret}se lit dans {journal}.':
+	'Ce que la relève a fait de chaque message{tiret}ajouté à un dossier, refusé ou ignoré, et pourquoi{tiret}se lit dans {journal}.':
 		'What the collection did with each message{tiret}added to a case, refused or ignored, and why{tiret}can be read in {journal}.',
 	'Il s’active et se coupe dans {services}.': 'It is turned on and off in {services}.',
 };

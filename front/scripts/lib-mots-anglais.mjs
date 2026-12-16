@@ -108,8 +108,8 @@ export function motsAnglaisFautifs(
 }
 
 /**
- * Les cas d'autotest — appelés par `check-vocabulaire-ecran.mjs --selftest`, qui
- * porte le journal (`verifier(titre, obtenu, attendu)`).
+ * Les cas d'autotest — appelés par `check-vocabulaire-ecran.mjs --selftest`
+ * (`check-vocabulaire-ecran.selftest.mjs`), qui porte le journal (`verifier(titre, obtenu, attendu)`).
  *
  * 🔴 Le premier est le CAS FAUTIF : un contrôle se prouve sur ce qu'il doit
  * refuser avant de servir (`standards/04` §2). Les deux suivants sont les

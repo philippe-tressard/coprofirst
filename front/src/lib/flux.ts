@@ -61,25 +61,25 @@ import type { ClasseGouttiere } from '#lib/gouttiere.ts';
 //  ou en changer la forme s'annonce (`npm run lint:tables-clients`).
 export const NATURES_DU_FIL = {
 	ticket_resolu: {
-		libelle: 'Affaire résolue',
+		libelle: 'Dossier résolu',
 		couleur: 'var(--fil-rouge)',
 		fond: 'var(--fil-rouge-fond)',
 		icone: 'circle-check',
-		abrege: 'AFF.',
+		abrege: 'DOSS.',
 	}, //   0° rouge
 	ticket_ouvert: {
-		libelle: 'Affaire',
+		libelle: 'Dossier',
 		couleur: 'var(--fil-rouge)',
 		fond: 'var(--fil-rouge-fond)',
 		icone: 'wrench',
-		abrege: 'AFF.',
+		abrege: 'DOSS.',
 	},
 	ticket_mis_a_jour: {
-		libelle: 'Affaire mise à jour',
+		libelle: 'Dossier mis à jour',
 		couleur: 'var(--fil-rouge)',
 		fond: 'var(--fil-rouge-fond)',
 		icone: 'refresh-cw',
-		abrege: 'AFF.',
+		abrege: 'DOSS.',
 	},
 	annonce: {
 		libelle: 'Petite annonce',
@@ -177,7 +177,7 @@ export const TYPE_LABELS: Record<string, string> = L;
  *   fil, choisie à l'écran) : le pictogramme et l'abrégé de sa rubrique, le
  *   libellé entier en infobulle. Écrits dans la table des rubriques, avec le
  *   libellé et la teinte — une rubrique neuve sans marque ne compile pas.
- *   Le libellé (l'infobulle) et l'abrégé se traduisent (#3300) : « AFF. » ne dit
+ *   Le libellé (l'infobulle) et l'abrégé se traduisent (#3300) : « DOSS. » ne dit
  *   rien à qui lit l'anglais. */
 export function classeFlux(type: string, t: Traduire): ClasseGouttiere | null {
 	return I[type] ? { icone: I[type], abrege: t(A[type]), libelle: t(typeLibelle(type)) } : null;
@@ -185,7 +185,7 @@ export function classeFlux(type: string, t: Traduire): ClasseGouttiere | null {
 /**  Ce qui classe une CARTE du fil. Une affaire se classe par sa NATURE — celle que
  *   le serveur dérive (`meta.affaire.natures`, la même que la liste des affaires) —
  *   et non par le type de l'événement : une affaire à laquelle on ajoute une date
- *   devient « CAL. » au fil comme aux Affaires, au lieu de rester « AFF. ». Les
+ *   devient « CAL. » au fil comme aux Dossiers, au lieu de rester « DOSS. ». Les
  *   autres rubriques gardent leur table (`classeFlux`). */
 export function classeDuFlux(item: FluxItem, t: Traduire): ClasseGouttiere | null {
 	const affaire = item.meta?.affaire as { natures?: string[] } | undefined;
@@ -251,7 +251,7 @@ export function typeLink(item: FluxItem): string | null {
 
 export function typeVoirLabel(item: FluxItem, t: Traduire): string {
 	if (['ticket_ouvert', 'ticket_resolu', 'ticket_mis_a_jour'].includes(item.type))
-		return t("Voir l'affaire →");
+		return t('Voir le dossier →');
 	if (item.type === 'publication') return t("Voir l'actualité →");
 	if (item.type === 'sondage_ouvert' || item.type === 'sondage_clos') return t('Voir le sondage →');
 	if (item.type === 'annonce') return t("Voir l'annonce →");

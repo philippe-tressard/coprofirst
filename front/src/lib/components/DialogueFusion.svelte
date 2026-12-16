@@ -64,12 +64,12 @@
 	}
 </script>
 
-<Modale titre={$t('Fusionner les affaires liées ?')} on:fermer={() => onReponse(null)}>
+<Modale titre={$t('Fusionner les dossiers liés ?')} on:fermer={() => onReponse(null)}>
 	<div class="modal-body">
 		<p class="fusion-message">
 			<PhraseBalisee
 				phrase={$t(
-					"Fusionnez seulement les affaires qui portent le {besoin} sur le {perimetre}. Leurs suites rejoindront {numero} dans l'ordre chronologique, elles seront closes en même temps ({etat}), et la synthèse de clôture les couvrira toutes. Une fusion ne se défait pas.",
+					"Fusionnez seulement les dossiers qui portent le {besoin} sur le {perimetre}. Leurs suites rejoindront {numero} dans l'ordre chronologique, ils seront clos en même temps ({etat}), et la synthèse de clôture les couvrira tous. Une fusion ne se défait pas.",
 					{ numero, etat },
 				)}
 				gras={{ besoin: $t('même besoin'), perimetre: $t('même périmètre') }}

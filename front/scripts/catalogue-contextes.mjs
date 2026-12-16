@@ -16,7 +16,7 @@ export const CLES_A_CONTEXTE = {
 		raison: '« (1 avis) » / « (3 avis) » : « (1 review) » / « (3 reviews) » (#3333)',
 		fichiers: ['lib/components/NoteEtoiles.svelte', 'lib/components/NotationsPrestataire.svelte'],
 	},
-	'{equipement} : {rang}ᵉ affaire résolue en {mois} mois|singulier': {
+	'{equipement} : {rang}ᵉ dossier résolu en {mois} mois|singulier': {
 		raison: '« en 1 mois » / « en 5 mois » : « in 1 month » / « in 5 months » (#3333)',
 		fichiers: ['lib/components/SyntheseRecidive.svelte'],
 	},

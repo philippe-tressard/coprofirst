@@ -168,7 +168,7 @@ test('les affaires du prestataire se proposent d’abord, et la recherche fouill
 	await carte.getByRole('button', { name: '⭐ Noter' }).click();
 
 	const siennes = carte.getByRole('list', { name: 'Avec Ascenseurs Témoin' });
-	const autres = carte.getByRole('list', { name: 'Autres affaires' });
+	const autres = carte.getByRole('list', { name: 'Autres dossiers' });
 	await expect(siennes).toContainText('Barillet de la porte du parking');
 	await expect(autres).toContainText('Fuite sur le chauffe-eau');
 

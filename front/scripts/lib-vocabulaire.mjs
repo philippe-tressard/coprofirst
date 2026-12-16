@@ -24,7 +24,7 @@ export const MOTIF_CLE_TRADUCTION =
 	/(?<![\w$.])\$?tn?\(\s*(?:'((?:[^'\\\n]|\\.)+)'|"((?:[^"\\\n]|\\.)+)")/g;
 
 /**
- * La SECONDE clé d'un accord en nombre — `$tn('{n} affaire', '{n} affaires', n)`, #3300 —,
+ * La SECONDE clé d'un accord en nombre — `$tn('{n} dossier', '{n} dossiers', n)`, #3300 —,
  * au groupe 1 ou 2 comme la première : le pluriel français est une clé à part entière.
  */
 export const MOTIF_CLE_PLURIEL =
@@ -97,7 +97,7 @@ const PORTES = [
 /**
  * Le vocabulaire déclaré, LU dans `entites/` — jamais recopié.
  *
- * @returns `[{ fichier, libelle, motDeCode, libelleNouveau, libelleModifier }]`
+ * @returns `[{ fichier, libelle, motDeCode, libelleAbandonne, libelleNouveau, libelleModifier }]`
  */
 export function vocabulaireDeclare(sources) {
 	const champ = (s, nom) => {
@@ -109,6 +109,7 @@ export function vocabulaireDeclare(sources) {
 			fichier,
 			libelle: champ(source, 'libelle'),
 			motDeCode: champ(source, 'motDeCode'),
+			libelleAbandonne: champ(source, 'libelleAbandonne'),
 			libelleNouveau: champ(source, 'libelleNouveau'),
 			libelleModifier: champ(source, 'libelleModifier'),
 		}))
@@ -195,6 +196,23 @@ function blanchir(t) {
  * du texte), les commentaires HTML, puis les balises — leurs attributs relèvent
  * des portes ci-dessus. Ce qui reste est ce qu'un œil lit.
  */
+/** L'indice de l'accolade qui ferme l'expression ouverte en `i` (chaînes et
+ *  accolades imbriquées comprises) — la fin du texte si elle ne se ferme pas. */
+function finExpression(texte, i) {
+	let quote = '';
+	let profondeur = 0;
+	for (let j = i; j < texte.length; j += 1) {
+		const d = texte[j];
+		if (quote) {
+			if (d === '\\') j += 1;
+			else if (d === quote) quote = '';
+		} else if (d === '"' || d === "'" || d === '`') quote = d;
+		else if (d === '{') profondeur += 1;
+		else if (d === '}' && --profondeur === 0) return j;
+	}
+	return texte.length - 1;
+}
+
 export function texteVisible(source) {
 	const espaces = (m) => m.replace(/[^\n]/g, ' ');
 	const sansBlocs = neutraliserCommentairesHtml(
@@ -217,6 +235,16 @@ export function texteVisible(source) {
 	let i = 0;
 	while (i < sansBlocs.length) {
 		const c = sansBlocs[i];
+		//  🔴 Une EXPRESSION Svelte (`{…}`, `{#each … as affaire}`) est du code, même
+		//  étalée sur plusieurs lignes : `blanchir` ne la voyait que sur une ligne, et
+		//  les noms de variables d'un appel `$t('…', {⏎ affaires: … })` remontaient
+		//  comme du texte lu (#3643). Ses clés de traduction passent par les PORTES.
+		if (c === '{') {
+			const j = finExpression(sansBlocs, i);
+			sortie += espaces(sansBlocs.slice(i, j + 1));
+			i = j + 1;
+			continue;
+		}
 		if (c !== '<' || !/[a-zA-Z/!]/.test(sansBlocs[i + 1] ?? '')) {
 			sortie += c;
 			i += 1;

@@ -34,8 +34,8 @@
 			)}
 			gras={{
 				constat: $tn(
-					'{equipement} : {rang}ᵉ affaire résolue en {mois} mois|singulier',
-					'{equipement} : {rang}ᵉ affaire résolue en {mois} mois',
+					'{equipement} : {rang}ᵉ dossier résolu en {mois} mois|singulier',
+					'{equipement} : {rang}ᵉ dossier résolu en {mois} mois',
 					recidive.mois,
 					{
 						equipement: $libelleEquipement(recidive.equipement),

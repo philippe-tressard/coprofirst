@@ -73,7 +73,7 @@ test('le panneau rend chaque canal et ses envois', async ({ page }) => {
 					{
 						canal: 'courriel',
 						modele: 'ticket_nouveau',
-						libelle: 'Nouvelle affaire',
+						libelle: 'Nouveau dossier',
 						arrivees: 3,
 						comptes: 2,
 						envois: 2,
@@ -95,7 +95,7 @@ test('le panneau rend chaque canal et ses envois', async ({ page }) => {
 	const section = await deplierSectionTelemetrie(page, 'Arrivées par notification');
 
 	await expect(
-		section.getByRole('row', { name: /Courriel\s+Nouvelle affaire\s+3\s+2\s+2/ }),
+		section.getByRole('row', { name: /Courriel\s+Nouveau dossier\s+3\s+2\s+2/ }),
 	).toBeVisible();
 	await expect(
 		section.getByRole('row', { name: /WhatsApp\s+Groupe de la résidence\s+1\s+0\s+1/ }),

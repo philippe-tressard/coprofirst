@@ -62,7 +62,7 @@ test('seule la pastille retenue compte son choix, les autres filtres retenus', a
 
 	await expect(compte(page, 'Nature', /^Tous/)).toHaveText('5');
 	await expect(compte(page, 'Suivi', /^Tous/)).toHaveText('5');
-	for (const nom of [/Actualité/, /Calendrier/, /Affaire/])
+	for (const nom of [/Actualité/, /Calendrier/, /Dossier/])
 		await expect(compte(page, 'Nature', nom)).toHaveCount(0);
 	for (const nom of [/Ouvert/, /En cours/]) await expect(compte(page, 'Suivi', nom)).toHaveCount(0);
 

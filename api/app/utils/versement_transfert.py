@@ -188,12 +188,12 @@ def motif_bloquant(session: Session, v: VersementCourriel) -> str | None:
     if v.valide_le is not None:
         return "ce transfert a été validé"
     if _suite_ecrite_depuis(session, v):
-        return "une suite a été écrite dans cette affaire depuis ce transfert"
+        return "une suite a été écrite dans ce dossier depuis ce transfert"
     suivants = _suivants(session, v)
     if any(w.valide_le is not None for w in suivants):
-        return "un transfert suivant a été validé dans cette affaire"
+        return "un transfert suivant a été validé dans ce dossier"
     if suivants:
-        return "un transfert suivant a été versé dans cette affaire : annulez-le d'abord"
+        return "un transfert suivant a été versé dans ce dossier : annulez-le d'abord"
     return None
 
 
@@ -275,7 +275,7 @@ def detacher(session: Session, v: VersementCourriel, qui: Utilisateur) -> Ticket
 
     _exiger_defaisable(session, v)
     if v.affaire_creee:
-        raise HTTPException(409, "Ce transfert a déjà créé son affaire.")
+        raise HTTPException(409, "Ce transfert a déjà créé son dossier.")
     suites = suites_du(session, v)
     if not suites:
         raise HTTPException(409, "Ce transfert n'a écrit aucune suite.")
@@ -319,7 +319,7 @@ def _marques(session: Session, v: VersementCourriel) -> list[MessageVerse]:
 def refus_affaire_close(numero: int) -> str:
     """Pourquoi rien n'est versé à une affaire close, en phrase entière : le refus que le
     catalogue des refus traduit (#3514). La seule écriture du constat."""
-    return f"L'affaire #{numero} est close : elle ne reçoit plus rien."
+    return f"Le dossier #{numero} est clos : il ne reçoit plus rien."
 
 
 def motif_affaire_close(numero: int) -> str:
@@ -330,7 +330,7 @@ def motif_affaire_close(numero: int) -> str:
 
 def _exiger_cible(v: VersementCourriel, cible: Ticket) -> None:
     if cible.id == v.ticket_id:
-        raise HTTPException(422, "Le transfert est déjà dans cette affaire.")
+        raise HTTPException(422, "Le transfert est déjà dans ce dossier.")
     if valeur(cible.statut) in STATUTS_TICKET_CLOS:
         raise HTTPException(422, refus_affaire_close(cible.numero))
 

@@ -43,12 +43,12 @@ async function nouvellePanne(
 	});
 	await page.goto('/tickets');
 	await attendreHydratation(page);
-	await page.getByRole('button', { name: /Nouvelle affaire/ }).click();
+	await page.getByRole('button', { name: /Nouveau dossier/ }).click();
 	await page
 		.getByText(/Ascenseur, chauffage, éclairage/)
 		.first()
 		.click();
-	const formulaire = page.getByRole('group', { name: /^Nouvelle affaire$/ });
+	const formulaire = page.getByRole('group', { name: /^Nouveau dossier$/ });
 	//  La section Équipement est pliée (facultative) : on l'ouvre comme le conseil.
 	await sectionFormulaire(formulaire, /^Équipement$/)
 		.locator('.section-titre-texte')
@@ -93,7 +93,7 @@ test('jamais par-dessus un choix déjà fait, dans un sens comme dans l’autre'
 test('le formulaire s’ouvre sur le périmètre que le serveur désigne', async ({ page }) => {
 	const aful = noeud({ id: 3, code: 'aful', libelle: 'AFUL', portee_globale: true });
 	await nouvellePanne(page, [aful, ...ARBRE]);
-	const formulaire = page.getByRole('group', { name: /^Nouvelle affaire$/ });
+	const formulaire = page.getByRole('group', { name: /^Nouveau dossier$/ });
 	await expect(formulaire.getByRole('button', { name: 'Résidence' })).toHaveClass(/active/);
 	await expect(formulaire.getByRole('button', { name: 'AFUL' })).not.toHaveClass(/active/);
 });

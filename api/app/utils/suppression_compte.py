@@ -57,9 +57,9 @@ from app.utils.acces_bail import objets_remis
 #: 10/10/2026) : la référence est facultative, la purge la délie, l'écran dit
 #: « Ancien résident » (`utils/noms.nom_auteur`).
 CONTENUS_GARDES: dict[tuple[str, str], str] = {
-    ("ticket", "auteur_id"): "une affaire — la mémoire de la copropriété, le carnet d'entretien",
-    ("ticket_evolution", "auteur_id"): "le fil d'une affaire",
-    ("message_ticket", "auteur_id"): "un message dans une affaire",
+    ("ticket", "auteur_id"): "un dossier — la mémoire de la copropriété, le carnet d'entretien",
+    ("ticket_evolution", "auteur_id"): "le fil d'un dossier",
+    ("message_ticket", "auteur_id"): "un message dans un dossier",
     ("evenement", "auteur_id"): "un évènement (table ancienne, migrée en 0212)",
     ("evenement_evolution", "auteur_id"): "le fil d'un évènement",
     ("document", "publie_par_id"): "un document de la copropriété",
