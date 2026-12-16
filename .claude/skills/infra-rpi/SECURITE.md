@@ -163,7 +163,13 @@ root qui lit l'état d'un nœud passe par `lib-durcissement.sh`, qui complète l
   Déclaré : `allow out to 172.16.0.0/12 port 8080 proto tcp`, portée hôte — la plage des
   ponts Docker (l'adresse du conteneur change à sa recréation), injoignable de
   l'extérieur. Un autre port publié joint depuis l'hôte se déclare de même, avec son
-  port : la plage ne s'ouvre pas à tout.
+  port : la plage ne s'ouvre pas à tout. **8443** l'a été ainsi (16/12/2026, #3617) :
+  le HTTPS de List-dons (List-dons#48), que son `deploy-rpi2.sh` sonde par
+  `https://localhost:8443` — refusé, la sonde échouait (« 11 172.19.0.3 8443/tcp hôte »).
+  La liste vaut pour les deux nœuds, tous deux en refus : une règle déclarée que le nœud
+  ne sert pas encore fait dire à S5 « manquantes » (FAIL) et à la sonde continue une
+  ALERTE, jusqu'à `durcir-noeud.sh --sortant refus` posé sur chacun, juste après le
+  `Déployé:` de la MEP.
 - **Le repli DNS-over-TLS de cloudflared** (27/11/2026, #3147) : quand le résolveur du
   nœud échoue la requête SRV de l'edge (`_v2-origintunneld._tcp.argotunnel.com`),
   cloudflared la rejoue en DoT vers une adresse codée en dur, `1.1.1.1:853`
