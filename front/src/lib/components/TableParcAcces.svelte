@@ -80,7 +80,12 @@
 					<td>
 						{a.porteur_nom}
 						{#if a.chez_locataire}
-							<span class="badge badge-blue bc-chez">{$t('Chez le locataire')}</span>
+							<span class="badge badge-blue bc-pastille">{$t('Chez le locataire')}</span>
+						{/if}
+						<!--  Nommé par le fichier des lots, faute de compte : il ne voit pas ce
+						      badge. Une pastille, plus une mention collée au nom (16/12/2026). -->
+						{#if a.porteur_sans_compte}
+							<span class="badge badge-gray bc-pastille">{$t('Sans compte')}</span>
 						{/if}
 					</td>
 					<td>{a.lot_libelle ?? '—'}</td>
@@ -171,7 +176,7 @@
 	.bc-code {
 		font-family: monospace;
 	}
-	.bc-chez {
+	.bc-pastille {
 		font-size: var(--fs-2xs);
 		margin-left: 0.35rem;
 	}

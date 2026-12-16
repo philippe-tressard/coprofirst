@@ -67,6 +67,16 @@ def _est_nom_de_famille(mot: str) -> bool:
     return mot.isupper() and sum(c.isalpha() for c in mot) >= 2
 
 
+def _personnes_du_fichier(texte: str) -> list[tuple[str, str]]:
+    """`(prénom, NOM)` de chaque personne d'une cellule en casse mixte."""
+    personnes, famille = [], ""
+    for personne in _split_name_candidates(texte):
+        mots = personne.split()
+        famille = " ".join(m for m in mots if _est_nom_de_famille(m)) or famille
+        personnes.append((" ".join(m for m in mots if not _est_nom_de_famille(m)), famille))
+    return personnes
+
+
 def nom_du_fichier_affiche(cellule: Optional[str]) -> str:
     """La cellule du fichier des lots (« NOM Prénom ») rendue « Prénom NOM ».
 
@@ -86,14 +96,19 @@ def nom_du_fichier_affiche(cellule: Optional[str]) -> str:
     chez = _CHEZ.split(texte, maxsplit=1)
     if len(chez) == 2:
         return f"{nom_du_fichier_affiche(chez[0])} (c/o {nom_du_fichier_affiche(chez[1])})"
+    return " ; ".join(nom_affiche(p, n) for p, n in _personnes_du_fichier(texte))
 
-    personnes, famille = [], ""
-    for personne in _split_name_candidates(texte):
-        mots = personne.split()
-        famille = " ".join(m for m in mots if _est_nom_de_famille(m)) or famille
-        prenom = " ".join(m for m in mots if not _est_nom_de_famille(m))
-        personnes.append(" ".join(p for p in (prenom, famille) if p))
-    return " ; ".join(personnes)
+
+def personne_du_fichier(cellule: Optional[str]) -> tuple[Optional[str], Optional[str]]:
+    """`(prénom, nom)` par lequel une cellule du fichier des lots se CLASSE.
+
+    La première personne nommée, comme le rendu la montre en tête ; une cellule tout
+    en capitales (une société) se classe par son texte entier, comme un nom.
+    """
+    texte = _CHEZ.split((cellule or "").strip(), maxsplit=1)[0]
+    if any(c.islower() for c in texte) and (personnes := _personnes_du_fichier(texte)):
+        return personnes[0]
+    return None, texte or None
 
 
 def _cle_sans_casse(texte: Optional[str]) -> str:
