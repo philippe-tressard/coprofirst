@@ -34,9 +34,10 @@
  *
  *  Lancer : node scripts/check-styles-en-ligne.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 /**
  *  Le compte autorisé, et son historique.
@@ -140,19 +141,10 @@ if (process.argv.includes('--selftest')) {
 	process.exit(ko);
 }
 
-function fichiers(dir, acc = []) {
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) fichiers(chemin, acc);
-		else if (nom.endsWith('.svelte')) acc.push(chemin);
-	}
-	return acc;
-}
-
 let total = 0;
 let lus = 0;
 const parFichier = [];
-for (const chemin of fichiers(RACINE)) {
+for (const chemin of fichiersSources(RACINE, ['.svelte'])) {
 	lus++;
 	const n = stylesEnLigne(readFileSync(chemin, 'utf8')).length;
 	total += n;

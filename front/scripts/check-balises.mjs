@@ -29,8 +29,9 @@
  * positifs, et un contrôle qu'on apprend à ignorer ne garde plus rien
  * (`standards/04`). Celui-ci ne connaît qu'un défaut — celui qui est passé.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative } from 'node:path';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
@@ -41,17 +42,7 @@ const DEBUT_ATTRIBUT =
 /** Une ligne qui ferme une balise ouvrante : se termine par `>` sans être `/>`. */
 const FIN_DE_BALISE = /[^/\s]>\s*$/;
 
-function svelte(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...svelte(chemin));
-		else if (nom.endsWith('.svelte')) sortie.push(chemin);
-	}
-	return sortie;
-}
-
-const fichiers = svelte(RACINE);
+const fichiers = fichiersSources(RACINE, ['.svelte']);
 
 //  Cas zéro : un contrôle qui n'a rien lu ne conclut pas au vert
 //  (`standards/04-fiabilite-des-controles.md` §2).

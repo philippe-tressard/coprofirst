@@ -69,6 +69,7 @@ const EXCEPTIONS = {
 	'check-lock-coherent.mjs': LIT_LES_MANIFESTES,
 	'check-manuel-volume.mjs': LIT_LE_MANUEL,
 	'check-manuels.mjs': LIT_LE_MANUEL,
+	'check-parcours-maison.mjs': LIT_LES_SCRIPTS,
 };
 
 /**
