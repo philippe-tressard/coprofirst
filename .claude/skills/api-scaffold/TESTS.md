@@ -139,7 +139,7 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   une acceptation, et s'enchaîne dans le script npm — ou il se déclare dans
   `check-ci-complete.regles.mjs` (`SANS_EPREUVE`, une dette qui ne fait que baisser). Un
   contrôle lit ses fichiers par `fichiersSources` (`lib-source-unique.mjs`), jamais par un parcours
-  à lui (`readdirSync`, `globSync`) hors des `lib-*.mjs` : `npm run lint:parcours-maison` le refuse et nomme
+  à lui (`readdirSync`, `globSync`, `opendirSync`) hors des `lib-*.mjs` : `npm run lint:parcours-maison` le refuse et nomme
   les parcours restants (`PARCOURS_A_MIGRER`, une liste qui ne fait que baisser, #3450). Il a
   un plancher (`plancherAtteint`) : `npm run lint:sources-vides` le rejoue sur un `src/` vide
   et refuse qu'il conclue (#3449).
