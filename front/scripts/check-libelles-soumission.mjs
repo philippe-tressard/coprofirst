@@ -135,33 +135,6 @@ function abandonner(message) {
 
 // ── Lecture du balisage ──────────────────────────────────────────────────────
 
-/**
- * Fin de la balise ouvrante commencée en `debut`. Un `>` ne ferme la balise que
- * hors chaîne et hors expression Svelte : `on:click={() => saveEdit(t)}` en
- * contient un, et le lire naïvement coupait le bouton en deux — le libellé
- * passait alors pour un attribut, et le contrôle concluait « aucun libellé
- * lisible » sur des boutons parfaitement corrects.
- */
-function finBaliseOuvrante(src, debut) {
-	let profondeur = 0;
-	let guillemet = null;
-	for (let i = debut; i < src.length; i++) {
-		const c = src[i];
-		if (guillemet) {
-			if (c === guillemet) guillemet = null;
-		} else if (c === '"' || c === "'") {
-			guillemet = c;
-		} else if (c === '{') {
-			profondeur++;
-		} else if (c === '}') {
-			profondeur--;
-		} else if (c === '>' && profondeur === 0) {
-			return i;
-		}
-	}
-	return -1;
-}
-
 /** Les zones `<FormulaireCreation …>` / `<CadreFormulaire …>` et leur contenu.
  *
  * 🔴 DEUX défauts corrigés le 06/09/2026, tous deux invisibles :
@@ -209,28 +182,25 @@ function blocsFormActions(src) {
 function boutonsDeSoumission(src) {
 	const zones = blocsFormActions(src);
 	const trouves = [];
-	const ouverture = /<button\b/g;
-	let m;
-	while ((m = ouverture.exec(src))) {
-		const finOuvrante = finBaliseOuvrante(src, m.index);
-		if (finOuvrante < 0) continue;
+	//  La fin de l'ouvrante est lue par `balisesOuvrantes` : un `>` ne la ferme que hors
+	//  chaîne et hors expression — `on:click={() => saveEdit(t)}` en contient un.
+	for (const { balise, index, fin: finOuvrante } of balisesOuvrantes(src, 'button')) {
 		//  ⚠️ `indexOf('</button>')` supposait la balise fermante D'UN SEUL
 		//  TENANT. Prettier écrit `</button` puis `>` à la ligne quand l'ouvrante
 		//  déborde, et ce contrôle annonçait alors « aucun bouton repérable » (#419).
 		const fermante = baliseFermante(src, 'button', finOuvrante);
 		if (!fermante) continue;
 		const finContenu = fermante.debut;
-		const balise = src.slice(m.index, finOuvrante + 1);
 		const submit = /type=["']submit["']/.test(balise);
 		//  `class:btn-primary={…}` aussi : la classe posée par directive n'en est pas
 		//  moins le bouton principal — la confirmation y est passée le 08/10/2026, et
 		//  son exception ne « servait plus » qu'en apparence (#1571).
 		const primaireDansActions =
 			/class="[^"]*\bbtn-primary\b|\bclass:btn-primary\b/.test(balise) &&
-			zones.some(([a, z]) => m.index >= a && m.index < z);
+			zones.some(([a, z]) => index >= a && index < z);
 		if (!submit && !primaireDansActions) continue;
 		trouves.push({
-			ligne: src.slice(0, m.index).split('\n').length,
+			ligne: src.slice(0, index).split('\n').length,
 			contenu: src.slice(finOuvrante + 1, finContenu),
 		});
 	}
