@@ -79,7 +79,7 @@
  * les en-têtes (#363) puis pour les formulaires (#367), les deux fois trouvé par
  * un contrôle et non par la relecture.
  *
- * Usage : npm run lint:soumission   (exit 1 si violation)
+ * Usage : npm run lint:soumission   (exit 1 si violation ; `--selftest` : son épreuve, #3452)
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 
@@ -287,6 +287,61 @@ function libellesDuBouton(contenu) {
 	return libelles;
 }
 
+/**
+ * A. Un formulaire sans bouton de soumission repérable qui ne délègue pas son pied —
+ * à `<PiedFormulaire>` (#822) ou à un `<Formulaire…>` qu'il enveloppe (#852) — en
+ * rédige un qui échappe au contrôle. Rend vrai s'il en hérite. PURE (#3452).
+ */
+function heriteSonPied(source) {
+	return /<PiedFormulaire\b/.test(source) || /<Formulaire[A-Z]\w*\b/.test(source);
+}
+
+/** B. Les écarts au verbe commun des boutons de soumission relevés. PURE (#3452). */
+function ecartsDeVerbe(boutons) {
+	const ecarts = [];
+	for (const { ligne, contenu } of boutons) {
+		const libelles = libellesDuBouton(contenu);
+		if (libelles.length === 0) {
+			ecarts.push(`l. ${ligne} : aucun libellé lisible — contrôle impossible`);
+			continue;
+		}
+		const inattendus = libelles.filter((t) => t !== LIBELLE && t !== ATTENTE);
+		if (inattendus.length > 0) {
+			ecarts.push(`l. ${ligne} : ${inattendus.map((t) => `« ${t} »`).join(', ')}`);
+		}
+	}
+	return ecarts;
+}
+
+/** C. « Annuler » avant la soumission, dans un formulaire qui s'ouvre. PURE (#3452). */
+function ecartsAnnuler(src) {
+	const zones = zonesFormulaireCreation(src);
+	if (zones.length === 0) return [];
+	const ecarts = [];
+	for (const [debut, fin] of blocsFormActions(src)) {
+		//  🔒 Seulement les rangées DANS un formulaire qui s'ouvre (cf. plus haut).
+		if (!zones.some(([d, f]) => debut >= d && debut < f)) continue;
+		const bloc = src.slice(debut, fin);
+		const ligne = src.slice(0, debut).split(LF).length;
+		const posSoumission = bloc.indexOf('btn-primary');
+		//  Une rangée sans bouton primaire n'est pas une rangée de soumission
+		//  (barre d'outils, actions d'une carte) : rien à exiger d'elle.
+		if (posSoumission === -1) continue;
+		const posAnnuler = bloc.indexOf('>Annuler<');
+		if (posAnnuler === -1) {
+			ecarts.push(`l. ${ligne} : pas de bouton « Annuler » à côté d'« Enregistrer »`);
+		} else if (posAnnuler > posSoumission) {
+			ecarts.push(`l. ${ligne} : « Annuler » est APRÈS « Enregistrer » — il vient avant`);
+		}
+	}
+	return ecarts;
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestLibellesSoumission } = await import('./check-libelles-soumission.selftest.mjs');
+	autotestLibellesSoumission({ boutonsDeSoumission, heriteSonPied, ecartsDeVerbe, ecartsAnnuler });
+}
+
 // ── Cas zéro ─────────────────────────────────────────────────────────────────
 for (const [chemin, quoi] of [
 	[SOURCE, 'src'],
@@ -351,9 +406,7 @@ for (const nom of readdirSync(COMPOSANTS)) {
 	//  seconde « sans bouton repérable ». C'est `standards/04` §40 : la portée
 	//  d'un contrôle décrit la NOTION, jamais la forme déjà rencontrée. La
 	//  déclarer en exception aurait rangé une conformité parmi les dérogations.
-	const source = readFileSync(join(COMPOSANTS, nom), 'utf-8');
-	if (/<PiedFormulaire\b/.test(source)) continue;
-	if (/<Formulaire[A-Z]\w*\b/.test(source)) continue;
+	if (heriteSonPied(readFileSync(join(COMPOSANTS, nom), 'utf-8'))) continue;
 	if (EXCEPTIONS[rel]) {
 		exceptionsUtiles.add(rel);
 		continue;
@@ -367,18 +420,7 @@ for (const nom of readdirSync(COMPOSANTS)) {
 
 /** B. §9 quinquies bis — le verbe commun, au repos comme pendant l'envoi. */
 for (const [rel, boutons] of releve) {
-	const ecarts = [];
-	for (const { ligne, contenu } of boutons) {
-		const libelles = libellesDuBouton(contenu);
-		if (libelles.length === 0) {
-			ecarts.push(`l. ${ligne} : aucun libellé lisible — contrôle impossible`);
-			continue;
-		}
-		const inattendus = libelles.filter((t) => t !== LIBELLE && t !== ATTENTE);
-		if (inattendus.length > 0) {
-			ecarts.push(`l. ${ligne} : ${inattendus.map((t) => `« ${t} »`).join(', ')}`);
-		}
-	}
+	const ecarts = ecartsDeVerbe(boutons);
 	if (ecarts.length === 0) continue;
 	if (EXCEPTIONS[rel]) {
 		exceptionsUtiles.add(rel);
@@ -401,26 +443,7 @@ for (const [rel, boutons] of releve) {
  * et elle vaut pour le contrôle qu'on vient d'écrire.
  */
 for (const rel of releve.keys()) {
-	const src = readFileSync(join(SOURCE, rel), 'utf8');
-	const zones = zonesFormulaireCreation(src);
-	if (zones.length === 0) continue;
-	const ecarts = [];
-	for (const [debut, fin] of blocsFormActions(src)) {
-		//  🔒 Seulement les rangées DANS un formulaire qui s'ouvre (cf. plus haut).
-		if (!zones.some(([d, f]) => debut >= d && debut < f)) continue;
-		const bloc = src.slice(debut, fin);
-		const ligne = src.slice(0, debut).split(LF).length;
-		const posSoumission = bloc.indexOf('btn-primary');
-		//  Une rangée sans bouton primaire n'est pas une rangée de soumission
-		//  (barre d'outils, actions d'une carte) : rien à exiger d'elle.
-		if (posSoumission === -1) continue;
-		const posAnnuler = bloc.indexOf('>Annuler<');
-		if (posAnnuler === -1) {
-			ecarts.push(`l. ${ligne} : pas de bouton « Annuler » à côté d'« Enregistrer »`);
-		} else if (posAnnuler > posSoumission) {
-			ecarts.push(`l. ${ligne} : « Annuler » est APRÈS « Enregistrer » — il vient avant`);
-		}
-	}
+	const ecarts = ecartsAnnuler(readFileSync(join(SOURCE, rel), 'utf8'));
 	if (ecarts.length === 0) continue;
 	if (EXCEPTIONS[rel]) {
 		exceptionsUtiles.add(rel);

@@ -48,6 +48,8 @@
  * Le contrôle s'auto-contrôle : composant absent, prop disparue ou plus aucune
  * page utilisatrice → il ÉCHOUE au lieu de conclure au vert
  * (`standards/04-fiabilite-des-controles.md` §2, cas zéro).
+ *
+ * Usage : npm run lint:formulaires   (`--selftest` : son épreuve, #3452)
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -213,6 +215,7 @@ const MOTIFS = [
 		//  contrôle criait sur elles — et un contrôle qui crie sur du légitime finit
 		//  désarmé.
 		regex: /class="[^"]*\bcard\b[^"]*\blargeur-saisie\b[^"]*"[\s\S]{0,400}?<form/g,
+		code: 'cadre-a-la-main',
 		quoi: 'un cadre de formulaire est rendu à la main',
 		remede: '<FormulaireCreation titre="…"> … </FormulaireCreation>',
 	},
@@ -245,6 +248,7 @@ const MOTIFS = [
 		//  nommer ce ternaire (il est écarté du relevé plus bas). Ailleurs, c'est
 		//  une sixième copie.
 		regex: /(?:Modale\s*:\s*FormulaireCreation|FormulaireCreation\s*:\s*Modale)/g,
+		code: 'choix-recopie',
 		quoi: 'le CHOIX du cadre (boîte ou fenêtre) est recopié',
 		remede: '<CadreFormulaire {edition} titre="…"> … </CadreFormulaire>',
 	},
@@ -310,6 +314,34 @@ function modaleSansEdition(contenu, porteurs) {
 		.map((m) => m.balise.slice(0, 80).replace(/\s+/g, ' '));
 }
 
+/** Les défauts d'un fichier, commentaires retirés : motifs et modale de création. PURE (#3452). */
+function defauts(contenu, porteurs) {
+	const trouves = [];
+	for (const motif of MOTIFS) {
+		const m = contenu.match(motif.regex);
+		if (m) trouves.push({ ...motif, exemples: [...new Set(m.map((s) => s.trim()))].slice(0, 2) });
+	}
+	const creationEnModale = modaleSansEdition(contenu, porteurs);
+	if (creationEnModale.length > 0) {
+		trouves.push({
+			code: 'modale-de-creation',
+			quoi: 'un formulaire est rendu dans une MODALE sans se déclarer `edition`',
+			remede:
+				'créer → <FormulaireCreation titre="…"> (la boîte dans la page) · ' +
+				'corriger un objet existant → <Modale edition …> (`ux-patterns` §14 bis)',
+			exemples: creationEnModale.slice(0, 2),
+		});
+	}
+	return trouves;
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestFormulaireCreation } = await import('./check-formulaire-creation.selftest.mjs');
+	autotestFormulaireCreation((source, porteurs = []) =>
+		defauts(sansCommentaires(source), new Set(porteurs)).map((t) => t.code),
+	);
+}
+
 const fautifs = [];
 const exceptionsUtiles = new Set();
 let pagesAvecFormulaire = 0;
@@ -326,21 +358,7 @@ for (const f of tous) {
 	const contenu = sansCommentaires(brut);
 	modalesLues += modales(contenu).length;
 	if (rel !== CADRE_REL) cadresLus += (contenu.match(/<CadreFormulaire(?=[\s>])/g) ?? []).length;
-	const trouves = [];
-	for (const motif of MOTIFS) {
-		const m = contenu.match(motif.regex);
-		if (m) trouves.push({ ...motif, exemples: [...new Set(m.map((s) => s.trim()))].slice(0, 2) });
-	}
-	const creationEnModale = modaleSansEdition(contenu, PORTEURS);
-	if (creationEnModale.length > 0) {
-		trouves.push({
-			quoi: 'un formulaire est rendu dans une MODALE sans se déclarer `edition`',
-			remede:
-				'créer → <FormulaireCreation titre="…"> (la boîte dans la page) · ' +
-				'corriger un objet existant → <Modale edition …> (`ux-patterns` §14 bis)',
-			exemples: creationEnModale.slice(0, 2),
-		});
-	}
+	const trouves = defauts(contenu, PORTEURS);
 	//  `CadreFormulaire` porte le ternaire par construction : le lui reprocher
 	//  reviendrait à interdire la factorisation qu'on vient de faire. Le cas zéro
 	//  ci-dessous vérifie qu'il le porte TOUJOURS — donc la tolérance ne peut pas
