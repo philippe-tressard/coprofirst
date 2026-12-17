@@ -50,7 +50,7 @@
  * valeur MOBILE devient la référence, et le contrôle annoncerait des
  * recompositions qui n'existent pas. C'est ce qui faussait le premier relevé.
  *
- * Usage : npm run lint:charte   (exit 1 si violation)
+ * Usage : npm run lint:charte   (exit 1 si violation ; `--selftest` : son épreuve, #3452)
  */
 import { readFileSync } from 'node:fs';
 import { relative } from 'node:path';
@@ -102,6 +102,51 @@ function classeSeule(selecteur) {
 	return descendant ? `${descendant[1]} ${descendant[2]}` : null;
 }
 
+/** Les classes de la charte et leurs déclarations, lues hors `@media`. PURE (#3452). */
+function charteDe(css) {
+	//  🔴 Hors `@media` : c'est la valeur de BASE qui fait référence. Voir l'en-tête.
+	const regles = reglesCss(css, { horsMedia: true });
+	const charte = new Map();
+	for (const [tete] of regles) {
+		for (const part of tete.split(',')) {
+			const nom = classeSeule(part);
+			if (nom && !charte.has(nom)) charte.set(nom, declarationsDe(regles, `.${nom}`));
+		}
+	}
+	return charte;
+}
+
+/**
+ * Les règles d'un `<style>` d'écran confrontées à la charte : `lues` (celles qui visent
+ * une classe de la charte) et `ecarts` (`{ nom, redites: [[propriété, locale, charte]] }`,
+ * celles qui en redéclarent une propriété). PURE (#3452).
+ */
+function confronter(charte, style) {
+	let lues = 0;
+	const ecarts = [];
+	//  Hors `@media` là aussi : une règle responsive d'écran est une VARIATION
+	//  assumée — c'est même le seul endroit où réécrire une classe est normal.
+	for (const [tete, corps] of reglesCss(style, { horsMedia: true })) {
+		for (const part of tete.split(',')) {
+			const nom = classeSeule(part);
+			const deLaCharte = nom === null ? undefined : charte.get(nom);
+			if (!deLaCharte) continue;
+			lues++;
+			const locales = declarationsDe([[part.trim(), corps]], `.${nom}`);
+			const redites = [...locales.keys()].filter((p) => deLaCharte.has(p));
+			//  N'ajoute que du neuf : légitime.
+			if (redites.length)
+				ecarts.push({ nom, redites: redites.map((p) => [p, locales.get(p), deLaCharte.get(p)]) });
+		}
+	}
+	return { lues, ecarts };
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestCharteRecomposee } = await import('./check-charte-recomposee.selftest.mjs');
+	autotestCharteRecomposee({ classeSeule, charteDe, confronter });
+}
+
 // ── Cas zéro ────────────────────────────────────────────────────────────────
 
 const CSS_GLOBAL = cssGlobal(RACINE);
@@ -112,15 +157,7 @@ if (!CSS_GLOBAL.trim()) {
 	);
 }
 
-//  🔴 Hors `@media` : c'est la valeur de BASE qui fait référence. Voir l'en-tête.
-const REGLES_CHARTE = reglesCss(CSS_GLOBAL, { horsMedia: true });
-const CHARTE = new Map();
-for (const [tete] of REGLES_CHARTE) {
-	for (const part of tete.split(',')) {
-		const nom = classeSeule(part);
-		if (nom && !CHARTE.has(nom)) CHARTE.set(nom, declarationsDe(REGLES_CHARTE, `.${nom}`));
-	}
-}
+const CHARTE = charteDe(CSS_GLOBAL);
 if (CHARTE.size < PLANCHER_CLASSES_CHARTE) {
 	abandonner(
 		`${CHARTE.size} classe(s) de charte lue(s), au moins ${PLANCHER_CLASSES_CHARTE} attendues.\n` +
@@ -143,36 +180,25 @@ let reglesLues = 0;
 for (const fichier of fichiers) {
 	const relatif = relative(RACINE, fichier).split(/[\\/]/).join('/');
 	for (const { contenu } of blocsStyle(readFileSync(fichier, 'utf8'))) {
-		//  Hors `@media` là aussi : une règle responsive d'écran est une VARIATION
-		//  assumée — c'est même le seul endroit où réécrire une classe est normal.
-		for (const [tete, corps] of reglesCss(contenu, { horsMedia: true })) {
-			for (const part of tete.split(',')) {
-				const nom = classeSeule(part);
-				if (nom === null) continue;
-				const charte = CHARTE.get(nom);
-				if (!charte) continue;
-				reglesLues++;
-				const locales = declarationsDe([[part.trim(), corps]], `.${nom}`);
-				const redites = [...locales.keys()].filter((p) => charte.has(p));
-				if (!redites.length) continue; // n'ajoute que du neuf : légitime
-
-				const cle = `${relatif}::${nom}`;
-				if (cle in TOLERANCES) {
-					tolerancesVues.add(cle);
-					continue;
-				}
-				const detail = redites
-					.map((p) =>
-						locales.get(p) === charte.get(p)
-							? `${p}: ${locales.get(p)} (IDENTIQUE — la règle ne sert à rien)`
-							: `${p}: ${locales.get(p)} (charte ${charte.get(p)})`,
-					)
-					.join('\n        ');
-				fautes.push(
-					`${relatif} — \`.${nom}\` redéfinit ${redites.length} propriété(s) de la charte\n` +
-						`        ${detail}`,
-				);
+		const { lues, ecarts } = confronter(CHARTE, contenu);
+		reglesLues += lues;
+		for (const { nom, redites } of ecarts) {
+			const cle = `${relatif}::${nom}`;
+			if (cle in TOLERANCES) {
+				tolerancesVues.add(cle);
+				continue;
 			}
+			const detail = redites
+				.map(([p, locale, charte]) =>
+					locale === charte
+						? `${p}: ${locale} (IDENTIQUE — la règle ne sert à rien)`
+						: `${p}: ${locale} (charte ${charte})`,
+				)
+				.join('\n        ');
+			fautes.push(
+				`${relatif} — \`.${nom}\` redéfinit ${redites.length} propriété(s) de la charte\n` +
+					`        ${detail}`,
+			);
 		}
 	}
 }

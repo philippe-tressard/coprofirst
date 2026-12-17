@@ -83,6 +83,8 @@
  * Ce module exposait un `--selftest` que **rien ne lançait** — ni la CI, ni
  * `rejouer-ci.sh` — alors qu'il porte les fonctions pures de deux contrôles.
  * Ajouté au job « Auto-tests des garde-fous du front » le 28/08/2026.
+ *
+ * Usage : npm run lint:classes-nues   (`--selftest` : l'épreuve du relevé, #3452)
  */
 import { readFileSync } from 'node:fs';
 import { relative } from 'node:path';
@@ -149,6 +151,57 @@ const TOLEREES = {
 	//  une qui compte.
 };
 
+/** Les classes qu'une feuille DÉFINIT, commentaires retirés (29/08/2026, ci-dessous). PURE. */
+function classesDefinies(css) {
+	return new Set(
+		[...neutraliserCommentairesCss(css).matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]),
+	);
+}
+
+/**
+ * Le relevé d'un composant : les classes qu'il `employees`, celles qui y restent `nues`
+ * (définies ni chez lui ni dans la charte) et les `fuites` (`:global(.x)` de premier
+ * niveau sur une classe de la charte). PURE (#3452).
+ */
+function bilan(source, definiesGlobal) {
+	const style = blocsStyle(source)[0]?.contenu ?? '';
+	//  Commentaires retirés ici AUSSI : un composant qui explique pourquoi il
+	//  n'emploie pas une classe la ferait passer pour définie chez lui.
+	const definiesLocal = classesDefinies(style);
+
+	//  Volet B — une définition qui déborde. Seule la fuite réduite à UNE classe
+	//  déjà portée par la charte est refusée : c'est une redéfinition, pas un
+	//  besoin. Voir `globalesDeFeuille` pour les trois formes et leurs portées.
+	const fuites = globalesDeFeuille(style)
+		.fuites.filter(({ classeSeule }) => classeSeule && definiesGlobal.has(classeSeule))
+		.map(({ selecteur }) => selecteur);
+
+	//  Les COMMENTAIRES sont retirés : ce dépôt en écrit de longs, qui citent le
+	//  balisage qu'ils interdisent — `FormulaireAnnonceHall` explique pourquoi il
+	//  n'emploie PAS `<button class="pill">`. Les lire comme du balisage produit un
+	//  faux positif, et un garde-fou qui crie sur du légitime finit désarmé.
+	const gabarit = balisageSeul(source);
+
+	//  `class="a b"` littéral, et `class:x={…}`. Les classes calculées
+	//  (`class="{expr}"`) ne sont PAS lues : on ne devine pas une expression.
+	const employees = new Set();
+	for (const m of gabarit.matchAll(/class="([^"{]*)"/g)) {
+		for (const c of m[1].split(/\s+/)) if (c) employees.add(c);
+	}
+	for (const m of gabarit.matchAll(/class:([\w-]+)/g)) employees.add(m[1]);
+
+	return {
+		employees: [...employees],
+		nues: [...employees].filter((c) => !definiesLocal.has(c) && !definiesGlobal.has(c)),
+		fuites,
+	};
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestClassesNues } = await import('./check-classes-nues.selftest.mjs');
+	autotestClassesNues({ classesDefinies, bilan });
+}
+
 /** Un composant sans aucune classe reconnue signalerait une analyse cassée. */
 const CLASSES_MINIMALES = 400;
 
@@ -184,9 +237,7 @@ try {
  * Les deux côtés passent par la porte, `neutraliserCommentairesCss` (#3450).
  */
 
-const definiesGlobal = new Set(
-	[...neutraliserCommentairesCss(global).matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]),
-);
+const definiesGlobal = classesDefinies(global);
 if (definiesGlobal.size === 0) {
 	console.error(
 		`✗ Cas zéro : aucune classe trouvée dans ${fichiersCssGlobal(RACINE).join(', ') || '(aucun fichier)'}.`,
@@ -204,38 +255,12 @@ for (const chemin of fichiers) {
 	const relatif = relative(RACINE, chemin).replace(/\\/g, '/');
 	const source = readFileSync(chemin, 'utf8');
 
-	const style = blocsStyle(source)[0]?.contenu ?? '';
-	//  Commentaires retirés ici AUSSI : un composant qui explique pourquoi il
-	//  n'emploie pas une classe la ferait passer pour définie chez lui.
-	const definiesLocal = new Set(
-		[...neutraliserCommentairesCss(style).matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]),
-	);
-
-	//  Volet B — une définition qui déborde. Seule la fuite réduite à UNE classe
-	//  déjà portée par la charte est refusée : c'est une redéfinition, pas un
-	//  besoin. Voir `globalesDeFeuille` pour les trois formes et leurs portées.
-	for (const { selecteur, classeSeule } of globalesDeFeuille(style).fuites) {
-		if (classeSeule && definiesGlobal.has(classeSeule)) fuites.push(`${relatif} — ${selecteur}`);
-	}
-
-	//  Les COMMENTAIRES sont retirés : ce dépôt en écrit de longs, qui citent le
-	//  balisage qu'ils interdisent — `FormulaireAnnonceHall` explique pourquoi il
-	//  n'emploie PAS `<button class="pill">`. Les lire comme du balisage produit un
-	//  faux positif, et un garde-fou qui crie sur du légitime finit désarmé.
-	const gabarit = balisageSeul(source);
-
-	//  `class="a b"` littéral, et `class:x={…}`. Les classes calculées
-	//  (`class="{expr}"`) ne sont PAS lues : on ne devine pas une expression.
-	const employees = new Set();
-	for (const m of gabarit.matchAll(/class="([^"{]*)"/g)) {
-		for (const c of m[1].split(/\s+/)) if (c) employees.add(c);
-	}
-	for (const m of gabarit.matchAll(/class:([\w-]+)/g)) employees.add(m[1]);
-	employeesTotal += employees.size;
+	const { employees, nues, fuites: debordees } = bilan(source, definiesGlobal);
+	employeesTotal += employees.length;
+	for (const selecteur of debordees) fuites.push(`${relatif} — ${selecteur}`);
 
 	const tolerees = TOLEREES[relatif] ?? [];
-	for (const c of employees) {
-		if (definiesLocal.has(c) || definiesGlobal.has(c)) continue;
+	for (const c of nues) {
 		if (tolerees.includes(c)) {
 			toleranceServies.add(`${relatif}::${c}`);
 			continue;

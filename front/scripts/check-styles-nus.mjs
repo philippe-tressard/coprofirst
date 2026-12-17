@@ -109,7 +109,7 @@
  *   • `lib-analyse-styles.mjs`       — l'ANALYSE, fonctions PURES, éprouvées seules
  *                                      par `node scripts/lib-analyse-styles.mjs --selftest`.
  *
- * Usage : npm run lint:styles   (exit 1 si violation)
+ * Usage : npm run lint:styles   (exit 1 si violation ; `--selftest` : son épreuve, #3452)
  */
 import { readFileSync } from 'node:fs';
 import { relative, sep } from 'node:path';
@@ -133,6 +133,8 @@ import {
 	decouperDeclarations,
 	reglesCss,
 	reglesDeSaisie,
+	recompose,
+	resoudreVariables,
 	selecteursNus,
 } from './lib-analyse-styles.mjs';
 import { cssGlobal } from './lib-css-global.mjs';
@@ -170,6 +172,11 @@ function abandonner(message) {
 	process.exit(1);
 }
 
+if (process.argv.includes('--selftest')) {
+	const { autotestStylesNus } = await import('./check-styles-nus.selftest.mjs');
+	autotestStylesNus({ releveDuFichier, recompose, resoudreVariables });
+}
+
 // ── Cas zéro : un contrôle qui n'a rien lu ne dit pas « tout va bien » ───────
 
 const CSS_GLOBAL = cssGlobal(RACINE);
@@ -183,30 +190,7 @@ if (!CSS_GLOBAL.trim()) {
 
 const REGLES_APP = reglesCss(CSS_GLOBAL);
 
-/**
- * Résout un `var(--jeton)` contre les variables de `:root`.
- *
- * ⚠️ **Pourquoi ce détour existe (18/08/2026).** `.largeur-saisie` portait
- * `max-width: 720px` ; la valeur est devenue `var(--largeur-saisie)` quand la
- * largeur de saisie est passée au squelette (R1). La référence lue ici valait
- * alors la CHAÎNE « var(--largeur-saisie) », qu'aucune page n'écrit jamais : le
- * contrôle a cessé de voir les 720 px en dur — et il l'a signalé de la seule
- * façon dont il pouvait, en disant qu'une tolérance ne servait plus.
- *
- * C'est le piège du garde-fou dont on lit le VERDICT au lieu de la PORTÉE :
- * « une tolérance de moins » se lit comme un progrès, alors que c'était une
- * détection en moins. Ne jamais retirer une tolérance sans avoir vérifié que
- * l'écran est devenu conforme.
- */
-function resoudreVariables(decl) {
-	const racine = declarationsDe(REGLES_APP, ':root');
-	const resolue = new Map();
-	for (const [propriete, valeur] of decl) {
-		const m = /^var\(\s*(--[\w-]+)\s*\)$/.exec(valeur.trim());
-		resolue.set(propriete, m && racine.has(m[1]) ? racine.get(m[1]) : valeur);
-	}
-	return resolue;
-}
+const RACINE_CSS = declarationsDe(REGLES_APP, ':root');
 
 for (const sig of SIGNATURES) {
 	const decl = declarationsDe(REGLES_APP, sig.regle);
@@ -223,7 +207,7 @@ for (const sig of SIGNATURES) {
 				'  si la classe qu’elle défend n’existe plus.',
 		);
 	}
-	sig.reference = resoudreVariables(decl);
+	sig.reference = resoudreVariables(decl, RACINE_CSS);
 
 	//  Cas zéro : une référence restée en `var(…)` ne correspondra à rien qu'une
 	//  page écrive — le contrôle passerait au vert sans rien contrôler.
@@ -277,58 +261,29 @@ if (inconnues.length) {
 
 // ── Relevé ───────────────────────────────────────────────────────────────────
 
-const fautes = [];
-const tolerancesVues = new Set();
-let stylesLus = 0;
-let reglesSaisieLues = 0;
-const balisesIllisibles = [];
-
 /**
- * Les propriétés par lesquelles `declarations` recompose `sig`, ou `[]`.
- *
- * ⚠️ Écrit une seule fois pour les DEUX volets qui comparent à `app.css` — le
- * `style="…"` en ligne (B) et la règle de feuille (C). C'est la demande explicite
- * de #593 : *« c'est la distinction que le volet B fait déjà pour les styles en
- * ligne — la REPRENDRE, pas en inventer une seconde »*. Deux copies de ce tri
- * divergeraient, et le jour où elles divergent l'une des deux se tait.
+ * Le relevé d'un composant, sans disque ni sortie : ses `fautes`
+ * (`{ suffixe, ligne, quoi, detail, remede }`, la clé de tolérance étant
+ * `<fichier><suffixe>`), les `style="…"` et règles de saisie lus, et les lignes dont la
+ * balise porteuse est illisible. Les signatures portent leur `reference` résolue. PURE (#3452).
  */
-function recompose(sig, parPropriete) {
-	if (sig.mode === 'valeurs') {
-		//  Toutes les propriétés, ET la même valeur qu'`app.css` : c'est cette
-		//  double exigence qui distingue la recomposition de l'ajustement.
-		const identiques = sig.proprietes.filter(
-			(p) => parPropriete.has(p) && parPropriete.get(p) === sig.reference.get(p),
-		);
-		return identiques.length === sig.proprietes.length ? identiques : [];
-	}
-	return sig.proprietes.filter((p) => parPropriete.has(p));
-}
+function releveDuFichier(source, signatures, structure) {
+	const fautes = [];
+	const illisibles = [];
+	let stylesLus = 0;
+	let reglesSaisieLues = 0;
+	const faute = (suffixe, ligne, quoi, detail, remede) =>
+		fautes.push({ suffixe, ligne, quoi, detail, remede });
 
-/** Enregistre une faute, ou la tolérance qui la couvre. */
-function signaler(relatif, cle, ligne, quoi, remede, detail) {
-	if (cle in TOLERANCES) {
-		tolerancesVues.add(cle);
-		return;
-	}
-	fautes.push(`${relatif}:${ligne} — ${quoi}\n      ${detail}\n      → ${remede}`);
-}
-
-for (const fichier of fichiers) {
-	const relatif = relative(RACINE, fichier).split(sep).join('/');
-	const source = readFileSync(fichier, 'utf8');
-
-	//  Volet A — les sélecteurs d'élément nus des blocs `<style>`.
 	for (const { contenu, ligneDebut } of blocsStyle(source)) {
+		//  Volet A — les sélecteurs d'élément nus des blocs `<style>`.
 		for (const { selecteur, ligne } of selecteursNus(contenu, ELEMENTS)) {
-			const cle = `${relatif}:${selecteur}`;
-			if (cle in TOLERANCES) {
-				tolerancesVues.add(cle);
-				continue;
-			}
-			fautes.push(
-				`${relatif}:${ligneDebut + ligne - 1} — sélecteur d’ÉLÉMENT nu « ${selecteur} »\n` +
-					`      il atteint TOUS les <${selecteur}> du composant, y compris ceux qu’on n’avait pas en tête\n` +
-					'      → qualifier le sélecteur (`.mon-champ input`, `input[type="range"]`) ou porter la règle dans `app.css`',
+			faute(
+				`:${selecteur}`,
+				ligneDebut + ligne - 1,
+				`sélecteur d’ÉLÉMENT nu « ${selecteur} »`,
+				`il atteint TOUS les <${selecteur}> du composant, y compris ceux qu’on n’avait pas en tête`,
+				'qualifier le sélecteur (`.mon-champ input`, `input[type="range"]`) ou porter la règle dans `app.css`',
 			);
 		}
 
@@ -338,21 +293,20 @@ for (const fichier of fichiers) {
 		for (const { selecteur, element, declarations, ligne } of reglesDeSaisie(contenu, CONTROLES)) {
 			reglesSaisieLues++;
 			const parPropriete = new Map(declarations.map((d) => [d.propriete, d.valeur]));
-			for (const sig of SIGNATURES) {
+			for (const sig of signatures) {
 				//  Seules les signatures qui visent un élément de saisie s'appliquent ici :
 				//  `.field label` ou `.form-actions` ne se recomposent pas sur un `<input>`.
 				if (!sig.elements || !sig.elements.includes(element)) continue;
 				const touchees = recompose(sig, parPropriete);
 				if (!touchees.length) continue;
-				signaler(
-					relatif,
-					`${relatif}::style:${sig.nom}`,
+				faute(
+					`::style:${sig.nom}`,
 					ligneDebut + ligne - 1,
 					`« ${selecteur} » recompose ${sig.quoi}`,
-					sig.remede,
 					`${touchees.map((p) => `${p}:${parPropriete.get(p)}`).join(' ; ')}  ` +
 						`(déjà porté par \`${sig.regle}\` dans app.css — et la classe de portée que Svelte ` +
 						'ajoute rend cette règle-ci PLUS spécifique, donc gagnante)',
+					sig.remede,
 				);
 			}
 		}
@@ -367,43 +321,61 @@ for (const fichier of fichiers) {
 		const ligne = balisage.slice(0, m.index).split('\n').length;
 		const balise = baliseAvant(balisage, m.index);
 		if (!balise) {
-			balisesIllisibles.push(`${relatif}:${ligne}`);
+			illisibles.push(ligne);
 			continue;
 		}
 		const declarations = decouperDeclarations(m[1]);
 		const parPropriete = new Map(declarations.map((d) => [d.propriete, d.valeur]));
 
-		for (const sig of SIGNATURES) {
+		for (const sig of signatures) {
 			if (sig.elements && !sig.elements.includes(balise.nom)) continue;
 			const touchees = recompose(sig, parPropriete);
 			if (!touchees.length) continue;
-			signaler(
-				relatif,
-				`${relatif}::${sig.nom}`,
+			faute(
+				`::${sig.nom}`,
 				ligne,
 				`<${balise.nom}> recompose ${sig.quoi}`,
-				sig.remede,
 				`${touchees.map((p) => `${p}:${parPropriete.get(p)}`).join(' ; ')}  ` +
 					`(déjà porté par \`${sig.regle}\` dans app.css)`,
+				sig.remede,
 			);
 		}
 
 		//  Volet B bis — la classe est DÉJÀ là, et le style la redit.
 		for (const classe of classesDe(balise.attributs)) {
-			const portees = PROPS_STRUCTURE[classe];
+			const portees = structure[classe];
 			if (!portees) continue;
 			const redites = declarations.map((d) => d.propriete).filter((p) => portees.includes(p));
 			if (!redites.length) continue;
-			signaler(
-				relatif,
-				`${relatif}::redite-classe`,
+			faute(
+				'::redite-classe',
 				ligne,
 				`<${balise.nom} class="${classe}"> redit une propriété que \`.${classe}\` porte déjà`,
+				redites.map((p) => `${p}:${parPropriete.get(p)}`).join(' ; '),
 				`retirer \`${redites.join('`, `')}\` du style en ligne — la valeur vit dans \`.${classe}\` (app.css), ` +
 					'et une seconde écriture est exactement ce qui finit par diverger',
-				redites.map((p) => `${p}:${parPropriete.get(p)}`).join(' ; '),
 			);
 		}
+	}
+	return { fautes, stylesLus, reglesSaisieLues, illisibles };
+}
+
+const fautes = [];
+const tolerancesVues = new Set();
+let stylesLus = 0;
+let reglesSaisieLues = 0;
+const balisesIllisibles = [];
+
+for (const fichier of fichiers) {
+	const relatif = relative(RACINE, fichier).split(sep).join('/');
+	const releve = releveDuFichier(readFileSync(fichier, 'utf8'), SIGNATURES, PROPS_STRUCTURE);
+	stylesLus += releve.stylesLus;
+	reglesSaisieLues += releve.reglesSaisieLues;
+	for (const ligne of releve.illisibles) balisesIllisibles.push(`${relatif}:${ligne}`);
+	for (const { suffixe, ligne, quoi, detail, remede } of releve.fautes) {
+		const cle = `${relatif}${suffixe}`;
+		if (cle in TOLERANCES) tolerancesVues.add(cle);
+		else fautes.push(`${relatif}:${ligne} — ${quoi}\n      ${detail}\n      → ${remede}`);
 	}
 }
 

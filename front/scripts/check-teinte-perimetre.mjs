@@ -36,7 +36,7 @@
  *  exactement celui de `api/app/seed/patrimoine.py` : ses deux formes de racine,
  *  ses dix têtes, et le gabarit sous les bâtiments.
  *
- *  Lancer : npm run lint:teinte
+ *  Lancer : npm run lint:teinte   (`--selftest` : l'épreuve du relevé des écritures, #3452)
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -102,6 +102,33 @@ const fichiersSource = (dossier, acc = []) => {
 	}
 	return acc;
 };
+//  🔴 UNE SEULE ÉCRITURE DU PRÉDICAT DE TÊTE (#3458).
+//  `estRegroupement` était recopié dans `libelles.ts` (« même définition que… »), et
+//  le prédicat composé de la tête écrit deux fois — `premierNiveauDe` ici, que la
+//  production n'appelait pas, et `perimetresNiveau1` dans `arbre.ts`. La notion a déjà
+//  divergé une fois (13/09/2026) : chaque corps ne s'écrit qu'à `teinte.ts`.
+const ECRITURES_UNIQUES = [
+	['le corps d’`estRegroupement`', /\bparent === null && !\s*\w+\.selectionnable\b/],
+	['le prédicat de tête', /\bparent === null \|\|\s*estRegroupement\(/],
+	//  #3510 : `cle()` s'écrivait aussi dans `arbre.ts`. `teinte.ts`, que Node lit tel quel
+	//  et qui n'importe rien, la porte ; `arbre.ts` et `libelles.ts` l'importent.
+	['la normalisation d’un code (`cle`)', /\(code \?\? ''\)\.trim\(\)\.toLowerCase\(\)/],
+];
+/**
+ * Les corps écrits ailleurs qu'à leur porte, ou nulle part : `[[nom, chemins]]`, sur des
+ * sources `[[chemin, texte sans commentaires]]`. PURE (#3452).
+ */
+function ecrituresHorsPorte(sources) {
+	return ECRITURES_UNIQUES.map(([nom, corps]) => [
+		nom,
+		sources.filter(([, texte]) => corps.test(texte)).map(([chemin]) => chemin),
+	]).filter(([, ou]) => !(ou.length === 1 && ou[0].endsWith(join('perimetres', 'teinte.ts'))));
+}
+if (process.argv.includes('--selftest')) {
+	const { autotestTeintePerimetre } = await import('./check-teinte-perimetre.selftest.mjs');
+	autotestTeintePerimetre(ecrituresHorsPorte);
+}
+
 //  🔴 LA RANGÉE QUE L'ÉCRAN SERT (#3458) : `perimetresNiveau1`, celle du sélecteur, du
 //  filtre et de `codesPremierNiveau` — jamais une seconde fonction écrite pour le test.
 const rangee = (arbre, exclure) =>
@@ -275,28 +302,19 @@ if (!/^var\(--teinte-\d+\)$/.test(teinteDuCode('x', 0))) {
 }
 cas++;
 
-//  ── 🔴 UNE SEULE ÉCRITURE DU PRÉDICAT DE TÊTE (#3458) ───────────────────────
-//  `estRegroupement` était recopié dans `libelles.ts` (« même définition que… »), et
-//  le prédicat composé de la tête écrit deux fois — `premierNiveauDe` ici, que la
-//  production n'appelait pas, et `perimetresNiveau1` dans `arbre.ts`. La notion a déjà
-//  divergé une fois (13/09/2026) : chaque corps ne s'écrit qu'à `teinte.ts`.
-const SOURCES = fichiersSource(fileURLToPath(new URL('../src', import.meta.url)));
-for (const [nom, corps] of [
-	['le corps d’`estRegroupement`', /\bparent === null && !\s*\w+\.selectionnable\b/],
-	['le prédicat de tête', /\bparent === null \|\|\s*estRegroupement\(/],
-	//  #3510 : `cle()` s'écrivait aussi dans `arbre.ts`. `teinte.ts`, que Node lit tel quel
-	//  et qui n'importe rien, la porte ; `arbre.ts` et `libelles.ts` l'importent.
-	['la normalisation d’un code (`cle`)', /\(code \?\? ''\)\.trim\(\)\.toLowerCase\(\)/],
-]) {
-	const ou = SOURCES.filter((f) => corps.test(neutraliserCommentaires(readFileSync(f, 'utf8'))));
-	cas++;
-	if (ou.length === 1 && ou[0].endsWith(join('perimetres', 'teinte.ts'))) continue;
+//  ── 🔴 UNE SEULE ÉCRITURE DU PRÉDICAT DE TÊTE (#3458) — voir `ecrituresHorsPorte`.
+const SOURCES = fichiersSource(fileURLToPath(new URL('../src', import.meta.url))).map((f) => [
+	f,
+	neutraliserCommentaires(readFileSync(f, 'utf8')),
+]);
+for (const [nom, ou] of ecrituresHorsPorte(SOURCES)) {
 	echecs++;
 	console.error(
 		`  ✗ ${nom} s’écrit ${ou.length} fois — attendu une, à src/lib/perimetres/teinte.ts :\n      ` +
 			ou.map((f) => relative(process.cwd(), f)).join('\n      '),
 	);
 }
+cas += ECRITURES_UNIQUES.length;
 
 if (echecs) {
 	console.error(`\n✗ Teinte de périmètre : ${echecs} cas en échec sur ${cas}.\n`);
