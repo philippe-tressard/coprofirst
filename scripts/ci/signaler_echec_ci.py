@@ -17,6 +17,12 @@ DÉDOUBLONNAGE : un ticket ouvert par workflow, reconnu à son titre exact ; un 
 suivant y ajoute un commentaire, au plus un toutes les DELAI_HEURES. Le ticket se
 ferme à la main, avec le passage revenu au vert qui le prouve.
 
+LA COURSE (#3665, 16/12/2026) : chaque job appelle ce pas, et deux jambes d'une
+matrice qui échouent ensemble lisent toutes deux « aucun ticket » avant que l'une
+ait créé le sien — #3654 et #3655, à une seconde d'écart. Après une création, la
+liste est donc RELUE : le plus ancien ticket du titre est gardé, les autres sont
+fermés en doublon. Celui des deux qui relit en dernier voit forcément les deux.
+
     python3 scripts/ci/signaler_echec_ci.py --signaler    # pas final `if: failure()`
     python3 scripts/ci/signaler_echec_ci.py --selftest
 
@@ -31,12 +37,14 @@ import json
 import os
 import subprocess
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 
 SCRIPT = "scripts/ci/signaler_echec_ci.py"
 ETIQUETTES = ("bug", "priorité haute")
 DELAI_HEURES = 12
 PRODUCTION = "refs/heads/main"
+ATTENTE_RELECTURE_S = 5  # laisse au job concurrent le temps de créer le sien
 
 
 def titre(workflow: str) -> str:
@@ -76,6 +84,57 @@ def decider(
     return "creer", titre(workflow)
 
 
+def doublons(workflow: str, ouverts: list[dict]) -> tuple[int | None, list[int]]:
+    """PURE. (ticket gardé, tickets à fermer) parmi les ouverts du titre : le plus ancien reste."""
+    numeros = sorted(t["number"] for t in ouverts if t.get("title") == titre(workflow))
+    return (numeros[0], numeros[1:]) if numeros else (None, [])
+
+
+def _lister(gh, depot: str) -> list[dict]:
+    return json.loads(
+        gh(
+            [
+                "issue",
+                "list",
+                "-R",
+                depot,
+                "--state",
+                "open",
+                "--limit",
+                "200",
+                "--json",
+                "number,title,updatedAt",
+            ]
+        )
+    )
+
+
+def _fermer_doublons(gh, depot: str, workflow: str, dormir) -> None:
+    """Après une création : relire, garder le plus ancien, fermer les autres (#3665).
+    Une relecture en panne ne défait rien : le ticket créé reste, l'alerte a eu lieu."""
+    dormir(ATTENTE_RELECTURE_S)
+    try:
+        garde, a_fermer = doublons(workflow, _lister(gh, depot))
+        for numero in a_fermer:
+            gh(
+                [
+                    "issue",
+                    "close",
+                    str(numero),
+                    "-R",
+                    depot,
+                    "--reason",
+                    "not planned",
+                    "--comment",
+                    f"Doublon de #{garde} : deux jobs du même passage ont signalé "
+                    f"le même rouge en même temps ({SCRIPT}, #3665).",
+                ]
+            )
+            print(f"signaler_echec_ci : #{numero} fermé, doublon de #{garde}")
+    except (OSError, ValueError, subprocess.CalledProcessError) as e:
+        print(f"::warning::signaler_echec_ci : relecture des doublons impossible ({e})")
+
+
 def corps(env: dict) -> str:
     """L'exécution courante, et elle seule (`standards/07` §4)."""
     adresse = f"{env.get('GITHUB_SERVER_URL', 'https://github.com')}/{env.get('GITHUB_REPOSITORY', '?')}"
@@ -89,8 +148,8 @@ def corps(env: dict) -> str:
     )
 
 
-def signaler(env: dict, gh) -> int:
-    """gh(arguments) → stdout, ou lève CalledProcessError. Injecté pour l'autotest."""
+def signaler(env: dict, gh, dormir=time.sleep) -> int:
+    """gh(arguments) → stdout, ou lève CalledProcessError ; `dormir` : injectés pour l'autotest."""
     oui, raison = concerne(env)
     if not oui:
         print(f"signaler_echec_ci : rien à signaler ({raison})")
@@ -102,22 +161,7 @@ def signaler(env: dict, gh) -> int:
         )
         return 1
     try:
-        ouverts = json.loads(
-            gh(
-                [
-                    "issue",
-                    "list",
-                    "-R",
-                    depot,
-                    "--state",
-                    "open",
-                    "--limit",
-                    "200",
-                    "--json",
-                    "number,title,updatedAt",
-                ]
-            )
-        )
+        ouverts = _lister(gh, depot)
         geste, valeur = decider(workflow, ouverts, datetime.now(timezone.utc))
         if geste == "rien":
             print(f"signaler_echec_ci : {valeur}")
@@ -141,6 +185,7 @@ def signaler(env: dict, gh) -> int:
         except subprocess.CalledProcessError:
             #  Une étiquette renommée ne doit pas taire l'alerte : le ticket part sans elle.
             print(gh(base).strip())
+        _fermer_doublons(gh, depot, workflow, dormir)
         return 0
     except (OSError, ValueError, subprocess.CalledProcessError) as e:
         print(f"::error::signaler_echec_ci : le ticket n'a pas pu être ouvert ({e})")
@@ -225,38 +270,90 @@ def autotest() -> int:
         "GITHUB_JOB": "j",
     }
 
-    def simule(ouverts, refuse_etiquette=False, panne=False, e=env):
-        appels = []
+    def simule(
+        ouverts,
+        refuse_etiquette=False,
+        panne=False,
+        e=env,
+        relus=None,
+        relecture_en_panne=False,
+    ):
+        """`relus` : ce que rend la relecture après la création (défaut : `ouverts`)."""
+        appels, listes = [], []
 
         def gh(args):
             appels.append(args)
             if panne:
                 raise subprocess.CalledProcessError(1, "gh")
             if args[:2] == ["issue", "list"]:
-                return json.dumps(ouverts)
+                listes.append(args)
+                if len(listes) == 1:
+                    return json.dumps(ouverts)
+                if relecture_en_panne:
+                    raise subprocess.CalledProcessError(1, "gh")
+                return json.dumps(ouverts if relus is None else relus)
             if refuse_etiquette and "--label" in args:
                 raise subprocess.CalledProcessError(1, "gh")
             return "https://github.com/o/d/issues/9\n"
 
-        return signaler(e, gh), appels
+        return signaler(e, gh, dormir=lambda s: None), appels
+
+    def creation(appels):
+        return [a for a in appels if a[:2] == ["issue", "create"]][-1]
+
+    def fermetures(appels):
+        return [a[2] for a in appels if a[:2] == ["issue", "close"]]
 
     code, appels = simule([])
     cas(
         "création : la commande part, étiquetée",
-        (code, appels[-1][:2], "--label" in appels[-1]),
-        (0, ["issue", "create"], True),
+        (code, "--label" in creation(appels)),
+        (0, True),
     )
     cas(
         "création : le corps cite le passage",
-        "/o/d/actions/runs/42" in appels[-1][appels[-1].index("--body") + 1],
+        "/o/d/actions/runs/42"
+        in creation(appels)[creation(appels).index("--body") + 1],
         True,
     )
     cas("dédoublonnage : commentaire", simule(hier)[1][-1][:2], ["issue", "comment"])
     code, appels = simule([], refuse_etiquette=True)
     cas(
         "étiquette refusée : le ticket part sans elle",
-        (code, "--label" in appels[-1]),
+        (code, "--label" in creation(appels)),
         (0, False),
+    )
+
+    #  La course (#3665) : deux jobs du même passage créent chacun un ticket à la
+    #  même seconde. Celui qui relit en dernier voit les deux et ferme le plus récent.
+    deux = [
+        {"number": 3654, "title": titre("CI"), "updatedAt": "2026-12-16T22:12:16Z"},
+        {"number": 3655, "title": titre("CI"), "updatedAt": "2026-12-16T22:12:17Z"},
+        {"number": 3600, "title": "autre", "updatedAt": "2026-12-16T22:00:00Z"},
+    ]
+    cas("doublons : le plus ancien est gardé", doublons("CI", deux), (3654, [3655]))
+    cas(
+        "doublons : un seul ticket, rien à fermer", doublons("CI", deux[:1]), (3654, [])
+    )
+    cas("doublons : aucun ticket", doublons("CI", []), (None, []))
+    code, appels = simule([], relus=deux)
+    cas(
+        "course : le plus récent est fermé, en doublon",
+        (code, fermetures(appels)),
+        (0, ["3655"]),
+    )
+    ferme = [a for a in appels if a[:2] == ["issue", "close"]]
+    cas(
+        "course : la fermeture nomme le ticket gardé",
+        bool(ferme) and "#3654" in ferme[0][ferme[0].index("--comment") + 1],
+        True,
+    )
+    cas("sans course : aucune fermeture", fermetures(simule([], relus=deux[:1])[1]), [])
+    code, appels = simule([], relecture_en_panne=True)
+    cas(
+        "relecture en panne : le ticket créé reste, sortie 0",
+        (code, fermetures(appels), any(a[:2] == ["issue", "create"] for a in appels)),
+        (0, [], True),
     )
     cas("gh en panne : sortie 1, jamais un faux succès", simule([], panne=True)[0], 1)
     cas(
