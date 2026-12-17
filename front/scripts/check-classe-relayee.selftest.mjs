@@ -47,6 +47,17 @@ export function autotestClasseRelayee(verdict) {
 		{ fautives: [], nues: ['lot-checklist'], conformes: [] },
 		`${appel}<style>\n.env h2, :global(.lot-checklist) { margin: 0; }\n</style>`,
 	);
+	//  Un ancêtre lui-même en `:global()` n'est pas scopé : il ne borne rien.
+	cas(
+		'#3675 : borné par un ancêtre en `:global()`, refusé',
+		{ fautives: ['lot-checklist'], nues: ['lot-checklist'], conformes: [] },
+		`${appel}<style>\n.lot-checklist { gap: 0; }\n:global(.theme) :global(.lot-checklist) { display: flex; }\n</style>`,
+	);
+	cas(
+		'un ancêtre scopé devant un `:global()` : conforme',
+		{ fautives: [], nues: [], conformes: [] },
+		`<div class="env">${appel}</div><style>\n:global(.theme) .env :global(.lot-checklist) { display: flex; }\n</style>`,
+	);
 	cas(
 		'borné par un combinateur d’enfant : conforme',
 		{ fautives: [], nues: [], conformes: [] },

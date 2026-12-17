@@ -79,9 +79,9 @@ function classesRelayees(source) {
 
 /**
  * Les `:global(…)` d'une feuille qui atteignent `.classe`, rangés par leur borne : un
- * ancêtre devant eux dans le même sélecteur (`.env :global(.x)`, `.env > :global(.x)`)
- * les borne ; rien devant — début de règle, d'un `@media`, ou après une virgule — les
- * laisse NUS (#3675). PURE.
+ * ancêtre SCOPÉ devant eux dans le même sélecteur (`.env :global(.x)`,
+ * `.env > :global(.x)`) les borne ; rien devant — début de règle, d'un `@media`, après
+ * une virgule — ou un ancêtre lui-même en `:global()` les laisse NUS (#3675). PURE.
  */
 function globalesDe(style, echappee) {
 	const bornees = [];
@@ -89,7 +89,9 @@ function globalesDe(style, echappee) {
 	for (const m of style.matchAll(new RegExp(`:global\\([^)]*\\.${echappee}(?![\\w-])`, 'g'))) {
 		const avant = style.slice(0, m.index);
 		const debut = Math.max(...['{', '}', ';', ','].map((c) => avant.lastIndexOf(c)));
-		(avant.slice(debut + 1).trim() ? bornees : nues).push(m.index);
+		//  Un ancêtre lui-même en `:global()` n'est pas scopé : il ne borne rien.
+		const ancetre = avant.slice(debut + 1).replace(/:global\([^)]*\)/g, '');
+		(/[^\s>+~]/.test(ancetre) ? bornees : nues).push(m.index);
 	}
 	return { bornees: bornees.length, nues: nues.length };
 }
