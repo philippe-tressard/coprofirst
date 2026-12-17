@@ -21,6 +21,12 @@
 #  klauspost/compress monté en 1.20.2 le 11/12/2026 (#3341) : CVE-2026-116591,
 #  HIGH, dans son paquet `zstd` (1.20.1, celle du go.mod de Caddy), trouvé par
 #  la veille. Le Caddyfile sert `encode zstd gzip`.
+#
+#  x/net monté en 0.65.0 le 17/12/2026 (#3662) : CVE-2026-97044 (conversion
+#  d'un nom d'hôte Unicode en ASCII sans borne de taille) et CVE-2026-97047
+#  (un amont qui renvoie un nombre démesuré de trailers — Caddy est le
+#  `reverse_proxy` de l'API et du front), HIGH toutes deux, corrigées en 0.64.0 ;
+#  trouvées par la veille. Caddy 2.11.9 reste en 0.60.0 (#3666).
 FROM golang:1.27-alpine AS construction
 ARG CADDY_VERSION=v2.11.7
 WORKDIR /src
@@ -34,7 +40,7 @@ RUN printf '%s\n' 'package main' 'import (' '	_ "time/tzdata"' \
     && go mod init caddy \
     && go get "github.com/caddyserver/caddy/v2@${CADDY_VERSION}" \
         github.com/go-jose/go-jose/v4@v4.1.6 \
-        golang.org/x/net@v0.62.0 \
+        golang.org/x/net@v0.65.0 \
         github.com/klauspost/compress@v1.20.2 \
     && go mod tidy \
     && CGO_ENABLED=0 go build -trimpath -ldflags '-s -w' -o /caddy . \
