@@ -57,6 +57,10 @@
  * consommateur, une entité que personne ne consomme, un littéral qu'il n'arrive
  * pas à lire → il ÉCHOUE au lieu de conclure au vert
  * (`standards/04-fiabilite-des-controles.md` §2, cas zéro).
+ *
+ * Ses décisions vivent dans `lib-etats-declaration.mjs`, PURES.
+ *
+ * Usage : npm run lint:etats   (`--selftest` : ses décisions, #3452)
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -66,8 +70,8 @@ import {
 	ENTITE_REQUISE,
 	EVOLFORM_TOLEREES,
 } from './lib-etats-evolution.mjs';
+import { ecartsConsommateur, ecartsDeclaration, fautesDePliage } from './lib-etats-declaration.mjs';
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
-import { balisesOuvrantes } from './lib-balises.mjs';
 import { extraire, preludePartage } from './lib-lecture-source.mjs';
 import { attributsEnClair } from './lib-vocabulaire.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
@@ -76,26 +80,10 @@ const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]
 const DOSSIER_ENTITES = join(RACINE, 'lib', 'entites');
 const TYPES = join(DOSSIER_ENTITES, 'types.ts');
 
-//  🔴 `categorie` est entré le 21/09/2026 (#1095) : une section que la CATÉGORIE
-//  de l'objet n'appelle pas — l'Équipement et l'Intervenant ne concernent que le
-//  bâti. Distinct de `sansObjet` (« cet objet ne porte jamais la notion ») et
-//  d'`api` (« on ne sait pas encore le faire », donc une dette avec son ticket).
-const MOTIFS_ADMIS = ['geste', 'hérité', 'categorie', 'api'];
-
-/**  Les six sections que `ChampsCommuns` sait rendre, et le nom de la prop qui
- *   les ouvre. Ce sont elles qui doivent passer par `sectionPresente`. */
-const PROPS_SECTION = {
-	avecPerimetre: 'perimetre',
-	avecDestinataires: 'destinataires',
-	avecDescription: 'description',
-	//  Deux props pour UNE section depuis #1095 : l'objet garde deux réservoirs
-	//  — des URLs de photos, des entités `Document` — parce que le SERVEUR les
-	//  distingue, mais l'écran n'en rend qu'une section. Les deux doivent donc
-	//  passer par `sectionPresente('pieces_jointes')`.
-	avecPhotos: 'pieces_jointes',
-	avecDocuments: 'pieces_jointes',
-	avecDiffusion: 'diffusion',
-};
+if (process.argv.includes('--selftest')) {
+	const { autotestEtats } = await import('./check-etats.selftest.mjs');
+	autotestEtats({ ecartsDeclaration, ecartsConsommateur, fautesDePliage });
+}
 
 const erreurs = [];
 const echec = (m) => erreurs.push(m);
@@ -174,58 +162,7 @@ for (const nomFichier of fichiersEntites) {
 	if (!decl) continue;
 	entites.push({ nom, decl, court });
 
-	const ids = (decl.sections ?? []).map((s) => s.id);
-	if (ids.length !== ORDRE.length || ids.some((id, i) => id !== ORDRE[i])) {
-		echec(
-			`${court} (${nom}) — les sections ne sont pas celles de SECTIONS_ORDRE, dans son ordre.\n` +
-				`      déclarées : ${ids.join(' · ') || '(aucune)'}\n` +
-				`      attendues : ${ORDRE.join(' · ')}`,
-		);
-		continue;
-	}
-
-	for (const s of decl.sections) {
-		const ou = `${court} (${nom} › ${s.id})`;
-		if (!s.objet && !s.sansObjet) {
-			echec(`${ou} — ni \`objet\` ni \`sansObjet\` : on ne sait pas ce que porte la section.`);
-		}
-		if (s.sansObjet && s.absente) {
-			echec(
-				`${ou} — \`sansObjet\` ET \`absente\` : une notion que l'entité n'a pas ne diverge de rien. ` +
-					'Choisir.',
-			);
-		}
-		for (const [etat, div] of Object.entries(s.absente ?? {})) {
-			if (!div || typeof div !== 'object') {
-				echec(`${ou} — divergence illisible pour l'état « ${etat} ».`);
-				continue;
-			}
-			if (!div.motif) {
-				echec(
-					`${ou} — ABSENTE en « ${etat} » SANS MOTIF. R4 : toute divergence entre deux états ` +
-						`se déclare avec son motif (${MOTIFS_ADMIS.join(' · ')}).`,
-				);
-				continue;
-			}
-			if (!MOTIFS_ADMIS.includes(div.motif)) {
-				echec(
-					`${ou} — motif « ${div.motif} » inconnu pour l'état « ${etat} ». ` +
-						`Quatre motifs, quatre seulement : ${MOTIFS_ADMIS.join(' · ')}.`,
-				);
-			}
-			if (!div.explication || !String(div.explication).trim()) {
-				echec(
-					`${ou} — divergence en « ${etat} » sans \`explication\` : un motif nu ne se relit pas.`,
-				);
-			}
-			if (div.motif === 'api' && !/^#\d+$/.test(String(div.ticket ?? ''))) {
-				echec(
-					`${ou} — motif \`api\` en « ${etat} » SANS TICKET. C'est un marqueur de DETTE, jamais ` +
-						"de conception : il doit citer l'issue qui la fera tomber (forme « #431 »).",
-				);
-			}
-		}
-	}
+	for (const e of ecartsDeclaration(court, nom, decl, ORDRE)) echec(e);
 }
 
 //  ── Les consommateurs : ce qui est rendu doit venir de la déclaration ───────
@@ -278,75 +215,8 @@ for (const chemin of tousSvelte) {
 	//  exception, le contrôle refuserait la centralisation qu'il réclame.
 	const estPointEntree = court.replace(/\\/g, '/').endsWith('lib/components/EvolForm.svelte');
 
-	// 5. les six sections de `ChampsCommuns` passent par `sectionPresente`
-	for (const [prop, id] of Object.entries(estPointEntree ? {} : PROPS_SECTION)) {
-		//  🔴 Un fichier qui DÉCLARE la prop ne la pose pas : il la reçoit, et c'est
-		//  son appelant qui doit la gouverner — vérifié chez lui, comme pour le
-		//  point d'entrée ci-dessus.
-		//
-		//  ⚠️ Sans cette règle, `SectionsPiecesJointes` a été refusé le 21/09/2026
-		//  pour ses PROPRES `{#if avecPhotos}`, le jour où il a importé
-		//  `SECTIONS_LIBELLE` — donc le jour où il a CESSÉ de recopier un libellé
-		//  que la table déclare. Le contrôle punissait la centralisation qu'il
-		//  réclame. C'est la forme générale de l'exception d'`EvolForm` : elle se
-		//  lit dans le fichier, et ne nomme personne.
-		if (texte.includes('export let ' + prop)) continue;
-		const re = new RegExp(`\\b${prop}\\b(\\s*=\\s*\\{([^}]*)\\})?`, 'g');
-		let m;
-		while ((m = re.exec(texte))) {
-			if (!m[1]) {
-				echec(
-					`${court} — \`${prop}\` est posée en dur (section toujours rendue). ` +
-						`Elle doit être gouvernée par la déclaration : ${prop}={sectionPresente(…, '${id}')}.`,
-				);
-				continue;
-			}
-			const expr = m[2];
-			if (!expr.includes('sectionPresente(') || !expr.includes(`'${id}'`)) {
-				echec(
-					`${court} — \`${prop}\` est gouvernée par « ${expr.trim()} », hors déclaration. ` +
-						`R4 : la présence d'une section se DÉCLARE, avec son motif — ` +
-						`attendu \`sectionPresente(<ENTITE>, <état>, '${id}')\`.`,
-				);
-			}
-		}
-	}
-
-	// 7. l'état et la section cités doivent exister
-	for (const m of texte.matchAll(
-		/sectionPresente\(\s*([A-Za-z_$][\w$]*)\s*,\s*([^,]+),\s*'([^']+)'\s*\)/g,
-	)) {
-		if (!ORDRE.includes(m[3])) {
-			echec(`${court} — \`sectionPresente(…, '${m[3]}')\` : section inconnue du cadre.`);
-		}
-		if (!estPointEntree && nomsEntites.size && !nomsEntites.has(m[1])) {
-			echec(`${court} — \`sectionPresente(${m[1]}, …)\` : ce n'est pas une entité déclarée.`);
-		}
-	}
-
-	// 6. les intitulés de section
-	//  ⚠️ `SectionDescription` (prop `titre`) et `SectionTitre` (prop `libelle`)
-	//  n'étaient PAS lus jusqu'au 27/09/2026 : en déclarant la FAQ, un intitulé
-	//  « Réponse » falsifié passait au vert (#1329). Les deux composants portent
-	//  pourtant une section du cadre, et leur intitulé est aussi libre qu'ailleurs.
-	const attribut = (nom, champ) =>
-		balisesOuvrantes(texte, nom)
-			.map(({ balise }) => balise.match(new RegExp(`\\b${champ}="([^"]*)"`)))
-			.filter(Boolean);
-	const intitules = [
-		...attribut('Section(?:Formulaire|Lecture|Description)', 'titre'),
-		...attribut('SectionTitre', 'libelle'),
-	];
-	for (const m of intitules) {
-		const titre = m[1].trim();
-		if (titre && !titresAdmis.has(titre)) {
-			echec(
-				`${court} — intitulé de section « ${titre} » absent de la déclaration. ` +
-					"R3 : le libellé est le même d'un formulaire à l'autre — le nommer dans " +
-					'`SECTIONS_LIBELLE` ou dans le `titreEcran` de la section.',
-			);
-		}
-	}
+	const contexte = { estPointEntree, nomsEntites, ORDRE, titresAdmis };
+	for (const e of ecartsConsommateur(court, texte, contexte)) echec(e);
 }
 
 //  ── 8. `EvolForm` — le quatrième état, confronté à son rendu (#463) ─────────
@@ -431,38 +301,9 @@ if (erreurs.length) {
 	process.exit(1);
 }
 
-//  ════════════════════════════════════════════════════════════════════════════
-//  LE PLIAGE — un 3e état de présence, et sa règle (#1095, 21/09/2026)
-//  ════════════════════════════════════════════════════════════════════════════
-//
-//  🔴 La règle est CALCULÉE, pas déclarée :
-//
-//      obligatoire → déplié   ·   facultatif → plié
-//
-//  Un pliage conforme n'a donc rien à écrire. Un pliage qui s'en écarte exige
-//  `exceptionPliage`, et l'on refuse dans les DEUX sens : une exception qui ne
-//  sert plus est aussi grave qu'une exception qui manque — c'est ainsi qu'une
-//  liste de justifications devient une liste de passe-droits.
-const fautesPliage = [];
-for (const { nom, decl } of entites) {
-	for (const sec of decl.sections ?? []) {
-		if (sec.sansObjet) continue;
-		const conforme = sec.requis ? !sec.pliee : !!sec.pliee;
-		const exception = String(sec.exceptionPliage ?? '').trim();
-		if (!conforme && !exception) {
-			fautesPliage.push(
-				`${nom} · ${sec.id} — ${sec.requis ? 'obligatoire mais PLIÉE' : 'facultative mais DÉPLIÉE'}, ` +
-					'sans `exceptionPliage`. La règle est : obligatoire → déplié, facultatif → plié.',
-			);
-		}
-		if (conforme && exception) {
-			fautesPliage.push(
-				`${nom} · ${sec.id} — \`exceptionPliage\` déclarée alors que le pliage SUIT la règle. ` +
-					'Une exception qui ne sert plus couvre le défaut suivant : la retirer.',
-			);
-		}
-	}
-}
+//  ── LE PLIAGE (#1095) — obligatoire → déplié · facultatif → plié, ou son
+//  `exceptionPliage`, refusée dans les deux sens : `fautesDePliage`. ─────────
+const fautesPliage = fautesDePliage(entites);
 if (fautesPliage.length) {
 	console.error('\n✗ Cadre d’interface — le PLIAGE s’écarte de la règle sans le dire :\n');
 	for (const f of fautesPliage) console.error(`  • ${f}`);

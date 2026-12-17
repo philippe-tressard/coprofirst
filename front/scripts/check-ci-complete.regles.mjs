@@ -34,15 +34,10 @@ export const EPREUVE_A_CHAQUE_PASSE = {
  * puis ceux des règles de rang 1 (#3452).
  */
 export const SANS_EPREUVE = [
-	'check-accordeon.mjs',
 	'check-api-svelte4.mjs',
-	'check-cadre-geste.mjs',
 	'check-consignes.mjs',
 	'check-ecrans-non-visites.mjs',
 	'check-eslint-ignore.mjs',
-	'check-etats.mjs',
-	'check-geste-edition.mjs',
-	'check-liste-depliable.mjs',
 	'check-manuel-profils.mjs',
 	'check-manuels.mjs',
 	'check-pages-surcharge.mjs',
