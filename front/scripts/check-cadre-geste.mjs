@@ -56,6 +56,8 @@
  * un composant `Formulaire*`. Rien dans le balisage ne distingue ce dépliement
  * d'un panneau de lecture ; c'est la même raison qui a fait écarter le motif sur
  * `<h2 style="font-size…">` de `check-formulaire-creation`.
+ *
+ * Usage : npm run lint:cadre-geste   (`--selftest` : son relevé, #3452)
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -79,6 +81,36 @@ const CADRE = join(COMPOSANTS, 'CadreFormulaire.svelte');
  */
 const EXCEPTIONS = {};
 
+//  Un formulaire « connaît le geste » s'il porte `modeEdition` ou expose `edition`.
+//  Les deux formes sont en service ; en chercher une seule aurait laissé la moitié
+//  des composants hors du contrôle.
+const CONNAIT_LE_GESTE = /\bmodeEdition\b|export let edition\b/;
+
+/** Les fichiers de `lib/components` que la règle regarde : les `Formulaire*`, hors la boîte. */
+const estFormulaire = (nom) =>
+	nom.startsWith('Formulaire') && nom.endsWith('.svelte') && nom !== 'FormulaireCreation.svelte';
+
+/**
+ * Le relevé, sur des `[nom, source sans commentaires]` : `examines` (ceux qui
+ * connaissent le geste), `conformes`, `fautifs`, et les exceptions qui ont servi. PURE.
+ */
+function releve(formulaires, exceptions) {
+	const r = { examines: 0, conformes: 0, fautifs: [], exceptionsUtiles: [] };
+	for (const [nom, contenu] of formulaires) {
+		if (!CONNAIT_LE_GESTE.test(contenu)) continue;
+		r.examines++;
+		if (/<CadreFormulaire(?=[\s>])/.test(contenu)) r.conformes++;
+		else if (nom in exceptions) r.exceptionsUtiles.push(nom);
+		else r.fautifs.push(nom);
+	}
+	return r;
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestCadreGeste } = await import('./check-cadre-geste.selftest.mjs');
+	autotestCadreGeste({ estFormulaire, releve, sansCommentaires });
+}
+
 if (!existsSync(CADRE)) {
 	console.error(
 		'✗ Cas zéro : lib/components/CadreFormulaire.svelte est introuvable. Le cadre ' +
@@ -87,32 +119,12 @@ if (!existsSync(CADRE)) {
 	process.exit(1);
 }
 
-//  Un formulaire « connaît le geste » s'il porte `modeEdition` ou expose `edition`.
-//  Les deux formes sont en service ; en chercher une seule aurait laissé la moitié
-//  des composants hors du contrôle.
-const CONNAIT_LE_GESTE = /\bmodeEdition\b|export let edition\b/;
-
-const fautifs = [];
-const exceptionsUtiles = new Set();
-let examines = 0;
-let conformes = 0;
-
-for (const nom of readdirSync(COMPOSANTS)) {
-	if (!nom.startsWith('Formulaire') || !nom.endsWith('.svelte')) continue;
-	if (nom === 'FormulaireCreation.svelte') continue;
-	const contenu = sansCommentaires(readFileSync(join(COMPOSANTS, nom), 'utf8'));
-	if (!CONNAIT_LE_GESTE.test(contenu)) continue;
-	examines++;
-	if (/<CadreFormulaire(?=[\s>])/.test(contenu)) {
-		conformes++;
-		continue;
-	}
-	if (nom in EXCEPTIONS) {
-		exceptionsUtiles.add(nom);
-		continue;
-	}
-	fautifs.push(nom);
-}
+const { examines, conformes, fautifs, exceptionsUtiles } = releve(
+	readdirSync(COMPOSANTS)
+		.filter(estFormulaire)
+		.map((nom) => [nom, sansCommentaires(readFileSync(join(COMPOSANTS, nom), 'utf8'))]),
+	EXCEPTIONS,
+);
 
 //  🔴 CAS ZÉRO. Le relevé légitime de ce contrôle est VIDE : sans compter ce qu'il
 //  a LU, il ne peut pas distinguer « rien trouvé » de « rien lu » (`standards/04`
@@ -145,7 +157,7 @@ if (fautifs.length > 0) {
 	process.exit(1);
 }
 
-const inutiles = Object.keys(EXCEPTIONS).filter((f) => !exceptionsUtiles.has(f));
+const inutiles = Object.keys(EXCEPTIONS).filter((f) => !exceptionsUtiles.includes(f));
 if (inutiles.length > 0) {
 	console.error('✗ Exception(s) devenue(s) inutile(s) :');
 	for (const f of inutiles) {

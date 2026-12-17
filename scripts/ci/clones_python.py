@@ -87,11 +87,13 @@ PLAFOND_CLONES = 4
 #: `check-perimetres` sortis en fonctions éprouvées (#3452) ; `front/e2e` : 61 le même jour, les
 #: sections et les affaires liées des specs mises en commun (#3450) ; `front/scripts` : 77 le même
 #: jour, l'autotest du vocabulaire sorti dans son fichier (#3643) ; 76 le 17/12/2026, la fin de
-#: balise de `check-libelles-soumission` lue par `balisesOuvrantes` (#3452).
+#: balise de `check-libelles-soumission` lue par `balisesOuvrantes` (#3452) ; 72 le même jour,
+#: les six règles de `check-geste-edition` et les décisions de `check-etats` sorties en fonctions
+#: (#3452).
 PLAFONDS = {
     "api/app": PLAFOND_CLONES,
     "api/tests": 37,
-    "front/scripts": 76,
+    "front/scripts": 72,
     "front/e2e": 61,
     "front/src": 63,
 }

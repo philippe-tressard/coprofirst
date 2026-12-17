@@ -87,6 +87,8 @@
  * la correction) restent séparés — mais le second doit alors se ramener à
  * l'écran, ce que `FormulaireCreation` fait par sa `cle`. Le contrôle exige donc
  * cette clé, pas la fusion.
+ *
+ * Usage : npm run lint:geste-edition   (`--selftest` : ses six règles, #3452)
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, relative, sep as SEP } from 'node:path';
@@ -127,37 +129,25 @@ const MODALES = {
 		'ce n’est PAS la correction d’un objet de liste mais un sous-écran entier (accès Vigik et télécommandes d’un bail, plusieurs listes et plusieurs gestes). À trancher devant l’écran. #889',
 };
 
-const tous = fichiersSources(SRC, ['.svelte']);
-const fautes = [];
-const exceptionsVues = new Set();
+//  Chaque règle est une fonction PURE d'un source : elle rend ses fautes, sans le
+//  fichier, que la boucle ajoute (`--selftest`, #3452).
+const ligneDe = (src, index) => src.slice(0, index).split('\n').length;
 
 //  ── A. Le crayon seul ───────────────────────────────────────────────────────
 const MOT = /(?:✏️|✏|&#x270F;&#xFE0F;|&#x270F;)\s*Modifier/g;
-for (const f of tous) {
-	const rel = relative(SRC, f).replace(/\\/g, '/');
-	const src = readFileSync(f, 'utf8');
-	const trouve = [...src.matchAll(MOT)];
-	if (trouve.length === 0) continue;
-	if (rel in EXCEPTIONS) {
-		exceptionsVues.add(rel);
-		continue;
-	}
-	for (const m of trouve) {
-		fautes.push({
-			regle: 'A',
-			fichier: rel,
-			ligne: src.slice(0, m.index).split('\n').length,
-			quoi: 'le mot « Modifier » accompagne l’icône',
-			remede: 'le crayon SEUL, le sens dans `title` et `aria-label` — `btn-icon-edit`',
-		});
-	}
+function regleA(src) {
+	return [...src.matchAll(MOT)].map((m) => ({
+		regle: 'A',
+		ligne: ligneDe(src, m.index),
+		quoi: 'le mot « Modifier » accompagne l’icône',
+		remede: 'le crayon SEUL, le sens dans `title` et `aria-label` — `btn-icon-edit`',
+	}));
 }
 
 //  ── B. Un formulaire, un endroit ────────────────────────────────────────────
 const COMPOSANT = /<(Formulaire[A-Z][A-Za-z]*)\b/g;
-for (const f of tous) {
-	const rel = relative(SRC, f).replace(/\\/g, '/');
-	const src = readFileSync(f, 'utf8');
+function regleB(src) {
+	const fautes = [];
 	const parNom = new Map();
 	for (const m of src.matchAll(COMPOSANT)) {
 		const ligne = src.slice(0, m.index).split('\n').length;
@@ -177,7 +167,6 @@ for (const f of tous) {
 		if (/\bcle=\{/.test(zone)) continue;
 		fautes.push({
 			regle: 'B',
-			fichier: rel,
 			ligne: Math.max(...lignes),
 			quoi: `<${nom}> rendu aux lignes ${lignes.join(', ')} — ${ecart} lignes d’écart`,
 			remede:
@@ -185,14 +174,15 @@ for (const f of tous) {
 				'ramène à l’écran (`FormulaireCreation`)',
 		});
 	}
+	return fautes;
 }
 
 //  ── C. Un identifiant d'édition ne gouverne qu'un rendu ─────────────────────
 const IDENT_EDITION = /\bedit[A-Z][A-Za-z]*Id\b/;
 
-for (const f of tous) {
-	const rel = relative(SRC, f).replace(/\\/g, '/');
-	const lignes = readFileSync(f, 'utf8').split('\n');
+function regleC(src) {
+	const fautes = [];
+	const lignes = src.split('\n');
 
 	for (let i = 0; i < lignes.length; i++) {
 		const ouverture = lignes[i].match(/\{#if\s[^}]*/);
@@ -225,7 +215,6 @@ for (const f of tous) {
 
 		fautes.push({
 			regle: 'C',
-			fichier: rel,
 			ligne: i + 1,
 			quoi:
 				`\`${nom}\` ouvre un formulaire ici ET est confié à un composant ` +
@@ -235,22 +224,18 @@ for (const f of tous) {
 				"l'objet ouvre sa CORRECTION",
 		});
 	}
+	return fautes;
 }
 
 //  ── D. Le formulaire ne défile que s'il porte une `cle` ─────────────────────
-{
-	const f = join(SRC, 'lib', 'components', 'FormulaireCreation.svelte');
-	const src = readFileSync(f, 'utf8');
+//  `defile` faux : le composant ne défile plus du tout, la règle n'a plus d'objet.
+function regleD(src) {
+	const fautes = [];
 	//  Cas zéro : si ce composant cesse de défiler du tout, la règle n'a plus
 	//  d'objet — et un contrôle sans objet doit le DIRE, pas rendre vert.
 	//  Le défilement passe par `amenerEnVue` (`#lib/accordeon`) depuis le
 	//  30/09/2026 : la règle y a été extraite quand l'accordéon en a eu besoin.
-	if (!src.includes('scrollIntoView') && !/amenerEnVue\(/.test(src)) {
-		console.error(
-			'✗ Cas zéro : FormulaireCreation ne défile plus du tout — la règle D ne mesure rien.',
-		);
-		process.exit(1);
-	}
+	const defile = src.includes('scrollIntoView') || /amenerEnVue\(/.test(src);
 	src.split('\n').forEach((ligne, i) => {
 		//  ⚠️ Les COMMENTAIRES parlent de `ramener()` — c'est même là que
 		//  l'intention est écrite. Les compter serait le faux positif de l'audit du
@@ -263,7 +248,6 @@ for (const f of tous) {
 		if (/cle !== undefined\).*ramener\(/.test(ligne)) return;
 		fautes.push({
 			regle: 'D',
-			fichier: 'lib/components/FormulaireCreation.svelte',
 			ligne: i + 1,
 			quoi: 'appel à `ramener()` hors de la garde `cle !== undefined`',
 			remede:
@@ -271,14 +255,13 @@ for (const f of tous) {
 				'demande à être ramené à l’écran',
 		});
 	});
+	return { defile, fautes };
 }
 
 //  ── E. La correction ne s'ouvre pas dans une fenêtre ────────────────────────
-const modalesVues = new Set();
-
-for (const f of tous) {
-	const rel = relative(SRC, f).split(SEP).join('/');
-	const src = readFileSync(f, 'utf8');
+//  Les lignes des `<Modale edition>` d'un source, hors commentaires.
+function regleE(src) {
+	const lignes = [];
 	//  Balayage littéral, sans expression rationnelle : la précédente portait
 	//  un vrai caractère BACKSPACE à la place de la limite de mot, avalé à
 	//  l'écriture — et ne correspondait à rien, en silence. Une chaîne cherchée
@@ -296,24 +279,10 @@ for (const f of tous) {
 		const balise = fin === -1 ? src.slice(i) : src.slice(i, fin + 1);
 		//  `edition` en tant que PROPRIÉTÉ, pas au milieu d'un autre mot.
 		const estEdition = new RegExp('\\sedition(?:\\s|=|>|$)').test(balise);
-		if (estEdition && !estCommentaire) {
-			const ligne = src.slice(0, i).split('\n').length;
-			if (rel in MODALES) {
-				modalesVues.add(rel);
-			} else {
-				fautes.push({
-					regle: 'E',
-					fichier: rel,
-					ligne,
-					quoi: '<Modale edition> — la correction s’ouvre dans une fenêtre',
-					remede:
-						'la boîte s’ouvre DANS la carte de l’objet, à la place de son corps ' +
-						'(`FormulaireCreation encadre={false}`) — le motif des tickets',
-				});
-			}
-		}
+		if (estEdition && !estCommentaire) lignes.push(ligneDe(src, i));
 		i = src.indexOf('<Modale', i + 7);
 	}
+	return lignes;
 }
 
 //  ── F. Le formulaire s'ouvre LOIN du geste qui le déclenche ────────────────
@@ -341,9 +310,8 @@ for (const f of tous) {
 //  fait jamais sauter une page.
 const OUVERTURE = /^[ \t]*(?:if\s*\(.*\)\s*)?([A-Za-z_$][\w$]*)\s*=\s*true\s*;/gm;
 
-for (const f of tous) {
-	const rel = relative(SRC, f).split(SEP).join('/');
-	const src = readFileSync(f, 'utf8');
+function regleF(src) {
+	const fautes = [];
 	const lignes = src.split('\n');
 
 	//  Où chaque drapeau passe-t-il à `true` ?
@@ -353,7 +321,7 @@ for (const f of tous) {
 		if (!poses.has(m[1])) poses.set(m[1], []);
 		poses.get(m[1]).push(ligne);
 	}
-	if (poses.size === 0) continue;
+	if (poses.size === 0) return fautes;
 
 	//  Où un formulaire est-il rendu, et sous quel `{#if}` ?
 	for (const m of src.matchAll(/<(Formulaire[A-Z][A-Za-z]*)\b/g)) {
@@ -392,7 +360,6 @@ for (const f of tous) {
 
 		fautes.push({
 			regle: 'F',
-			fichier: rel,
 			ligne: ligneRendu,
 			quoi: `<${m[1]}> rendu à ${ecart} lignes du geste qui l’ouvre (\`${garde} = true\`)`,
 			remede:
@@ -400,7 +367,58 @@ for (const f of tous) {
 				'à l’écran, et seulement s’il en est sorti',
 		});
 	}
+	return fautes;
 }
+
+if (process.argv.includes('--selftest')) {
+	const { autotestGesteEdition } = await import('./check-geste-edition.selftest.mjs');
+	autotestGesteEdition({ regleA, regleB, regleC, regleD, regleE, regleF });
+}
+
+//  ── Le relevé : règle par règle, fichier par fichier ────────────────────────
+const SOURCES = fichiersSources(SRC, ['.svelte']).map((f) => [
+	relative(SRC, f).split(SEP).join('/'),
+	readFileSync(f, 'utf8'),
+]);
+const fautes = [];
+const exceptionsVues = new Set();
+const modalesVues = new Set();
+const dans = (rel, liste) => liste.map((d) => ({ ...d, fichier: rel }));
+
+for (const [rel, src] of SOURCES) {
+	const trouve = regleA(src);
+	if (trouve.length && rel in EXCEPTIONS) exceptionsVues.add(rel);
+	else fautes.push(...dans(rel, trouve));
+}
+for (const [rel, src] of SOURCES) fautes.push(...dans(rel, regleB(src)));
+for (const [rel, src] of SOURCES) fautes.push(...dans(rel, regleC(src)));
+{
+	const creation = 'lib/components/FormulaireCreation.svelte';
+	const d = regleD(readFileSync(join(SRC, creation), 'utf8'));
+	if (!d.defile) {
+		console.error(
+			'✗ Cas zéro : FormulaireCreation ne défile plus du tout — la règle D ne mesure rien.',
+		);
+		process.exit(1);
+	}
+	fautes.push(...dans(creation, d.fautes));
+}
+for (const [rel, src] of SOURCES) {
+	for (const ligne of regleE(src)) {
+		if (rel in MODALES) modalesVues.add(rel);
+		else
+			fautes.push({
+				regle: 'E',
+				fichier: rel,
+				ligne,
+				quoi: '<Modale edition> — la correction s’ouvre dans une fenêtre',
+				remede:
+					'la boîte s’ouvre DANS la carte de l’objet, à la place de son corps ' +
+					'(`FormulaireCreation encadre={false}`) — le motif des tickets',
+			});
+	}
+}
+for (const [rel, src] of SOURCES) fautes.push(...dans(rel, regleF(src)));
 
 const modalesInutiles = Object.keys(MODALES).filter((f) => !modalesVues.has(f));
 if (modalesInutiles.length > 0) {
@@ -411,8 +429,8 @@ if (modalesInutiles.length > 0) {
 }
 
 //  ── Cas zéro : le contrôle regarde-t-il quelque chose ? ─────────────────────
-if (tous.length < 50) {
-	console.error(`✗ Cas zéro : ${tous.length} composant(s) analysé(s) — le relevé est cassé.`);
+if (SOURCES.length < 50) {
+	console.error(`✗ Cas zéro : ${SOURCES.length} composant(s) analysé(s) — le relevé est cassé.`);
 	process.exit(1);
 }
 
@@ -439,6 +457,6 @@ if (fautes.length > 0) {
 }
 
 console.log(
-	`✓ Geste d’édition : ${tous.length} composant(s) vérifié(s) — crayon seul partout, ` +
+	`✓ Geste d’édition : ${SOURCES.length} composant(s) vérifié(s) — crayon seul partout, ` +
 		`aucun formulaire rendu loin de son jumeau NI du geste qui l’ouvre, aucun identifiant d’édition à deux rendus, défilement gardé par une clé, ${Object.keys(MODALES).length} fenêtre(s) d’édition déclarée(s), ${Object.keys(EXCEPTIONS).length} exception(s) déclarée(s).`,
 );

@@ -78,25 +78,48 @@ function classesRelayees(source) {
 }
 
 /**
+ * Les `:global(…)` d'une feuille qui atteignent `.classe`, rangés par leur borne : un
+ * ancêtre SCOPÉ devant eux dans le même sélecteur (`.env :global(.x)`,
+ * `.env > :global(.x)`) les borne ; rien devant — début de règle, d'un `@media`, après
+ * une virgule — ou un ancêtre lui-même en `:global()` les laisse NUS (#3675). PURE.
+ */
+function globalesDe(style, echappee) {
+	const bornees = [];
+	const nues = [];
+	for (const m of style.matchAll(new RegExp(`:global\\([^)]*\\.${echappee}(?![\\w-])`, 'g'))) {
+		const avant = style.slice(0, m.index);
+		const debut = Math.max(...['{', '}', ';', ','].map((c) => avant.lastIndexOf(c)));
+		//  Un ancêtre lui-même en `:global()` n'est pas scopé : il ne borne rien.
+		const ancetre = avant.slice(debut + 1).replace(/:global\([^)]*\)/g, '');
+		(/[^\s>+~]/.test(ancetre) ? bornees : nues).push(m.index);
+	}
+	return { bornees: bornees.length, nues: nues.length };
+}
+
+/**
  * Les classes relayées d'un source, commentaires retirés, rangées : `fautives` (à plat,
- * sans `:global(`), `conformes` (à plat et en `:global(`). PURE (#3452).
+ * sans `:global()` borné), `nues` (un `:global()` sans ancêtre, qui fuit vers tout le
+ * site, #3675), `conformes` (à plat et en `:global()` borné). PURE (#3452).
  */
 function verdict(source) {
 	const fautives = [];
+	const nues = [];
 	const conformes = [];
 	//  On ne lit que le bloc <style> : une classe peut légitimement apparaître
 	//  ailleurs dans le balisage sans que cela dise quoi que ce soit du style.
 	const i = source.indexOf('<style');
-	const style = i === -1 ? '' : source.slice(i);
+	//  Après la balise ouvrante : `<style>` n'est pas l'ancêtre d'une règle (#3675).
+	const style = i === -1 ? '' : source.slice(source.indexOf('>', i) + 1);
 	for (const classe of classesRelayees(source)) {
 		const echappee = echapperMotif(classe);
 		//  Défini à plat : le sélecteur commence la règle, sans `:global(` avant.
 		const plat = new RegExp(`(^|[\\s,>])\\.${echappee}(?![\\w-])[^{;]*\\{`, 'm');
-		const enGlobal = new RegExp(`:global\\([^)]*\\.${echappee}(?![\\w-])`);
+		const globales = globalesDe(style, echappee);
+		if (globales.nues) nues.push(classe);
 		if (!plat.test(style)) continue;
-		(enGlobal.test(style) ? conformes : fautives).push(classe);
+		(globales.bornees ? conformes : fautives).push(classe);
 	}
-	return { fautives, conformes };
+	return { fautives, nues, conformes };
 }
 
 if (process.argv.includes('--selftest')) {
@@ -105,15 +128,21 @@ if (process.argv.includes('--selftest')) {
 }
 
 const fautifs = [];
+const fuites = [];
 const conformes = [];
 
 for (const chemin of fichiersSources(SOURCE, ['.svelte'])) {
 	const rel = relative(SOURCE, chemin).split(sep).join('/');
 	if (PORTEURS.has(rel)) continue;
 
-	const { fautives, conformes: bonnes } = verdict(sansCommentaires(readFileSync(chemin, 'utf8')));
+	const {
+		fautives,
+		nues,
+		conformes: bonnes,
+	} = verdict(sansCommentaires(readFileSync(chemin, 'utf8')));
 	for (const classe of bonnes) conformes.push(`${rel} → .${classe}`);
 	for (const classe of fautives) fautifs.push({ fichier: rel, classe });
+	for (const classe of nues) fuites.push({ fichier: rel, classe });
 }
 
 //  🔴 Le relevé légitime est VIDE. Sans témoin, ce contrôle ne peut pas distinguer
@@ -145,8 +174,22 @@ if (fautifs.length > 0) {
 	process.exit(1);
 }
 
+if (fuites.length > 0) {
+	console.error(
+		'✗ Classe relayée stylée en `:global()` NU (#3675) — SvelteKit charge la feuille\n' +
+			'  d’une route à la visite et ne la décharge jamais : la règle fuit vers tout le\n' +
+			'  site, une page à la fois.\n',
+	);
+	for (const f of fuites) {
+		console.error(`  ${f.fichier}`);
+		console.error(`    .${f.classe} — borner par l’enveloppe qui porte le composant :`);
+		console.error(`      .mon-enveloppe :global(.${f.classe}) { … }\n`);
+	}
+	process.exit(1);
+}
+
 console.log(
 	`✓ ${relayeesTotal} classe(s) relayée(s) examinée(s)` +
 		(conformes.length ? ` — ${conformes.length} stylée(s) en \`:global()\` borné` : '') +
-		', aucune définie à plat.',
+		', aucune définie à plat ni en `:global()` nu.',
 );
