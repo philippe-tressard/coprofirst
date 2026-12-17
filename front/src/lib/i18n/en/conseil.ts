@@ -146,6 +146,7 @@ export const CONSEIL: Record<string, string> = {
 	'Chez le locataire': 'With the tenant',
 	'Sans compte': 'No account',
 	'Corriger cet accès': 'Correct this access',
+	Modifié: 'Modified',
 	'4521, 417D5927…': '4521, 417D5927…',
 	"La référence gravée sur l'objet, telle qu'elle s'y lit.":
 		'The reference engraved on the item, as it reads.',

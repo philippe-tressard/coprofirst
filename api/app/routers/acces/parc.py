@@ -37,6 +37,7 @@ pour voir et corriger, `require_admin` pour supprimer définitivement.
 
 import csv
 import io
+from datetime import datetime
 from app.utils import horloge, valeurs
 from typing import Optional
 
@@ -61,7 +62,9 @@ from app.utils.acces_gestes import (
     _acces_json,
     _prevenir_porteur,
     _tracer_sur_ticket,
+    etat_avant,
     journaliser_acces,
+    noter_si_modifie,
 )
 from app.contrat import REPONSE_CSV
 from app.utils.porteurs_acces import colonne_porteurs
@@ -131,6 +134,8 @@ class AccesAdminOut(AccesPorteur):
     #: était collé au nom, « (sans compte) », jusqu'au 16/12/2026.
     porteur_sans_compte: bool = False
     lot_libelle: Optional[str] = None
+    #: La dernière modification par une personne ; `None` = jamais (`acces_gestes`).
+    modifie_le: Optional[datetime] = None
 
 
 def _acces_admin_out(
@@ -156,6 +161,7 @@ def _acces_admin_out(
                 porteur_id=o.user_id,
                 porteur_rang=colonne[o.id].rang,
                 porteur_sans_compte=colonne[o.id].sans_compte,
+                modifie_le=o.modifie_le,
             ).dans_la_langue(langue)  # le lieu, dans la langue du lecteur (#3534)
         )
     #  Par code : c'est ce qu'on a sous les yeux quand on cherche « à qui est ce
@@ -289,7 +295,7 @@ def modifier_acces_admin(
     changement de code, pas de retirer le geste.
     """
     objet = _acces_admin(session, type_acces, objet_id)
-    avant = objet.perimetre_cible
+    avant, etat = objet.perimetre_cible, etat_avant(objet)
     ticket = _ticket_par_numero(session, body.ticket_numero)
     #  🔒 La MÊME validation qu'à la création, et c'est tout l'intérêt de la
     #  sortir du formulaire : une restriction qui ne vivrait que dans l'écran
@@ -312,6 +318,7 @@ def modifier_acces_admin(
     if body.perimetre_cible is not None:
         objet.perimetre_cible = _acces_json(session, type_acces, body.perimetre_cible, None, None)
     journaliser_acces(user, type_acces, objet, avant)
+    noter_si_modifie(objet, etat)
     session.add(objet)
     synchroniser_import(session, type_acces, objet)  # le parc complète l'import
     session.commit()

@@ -28,6 +28,7 @@ from app.utils.acces_bail import (
     remettre,
     rendre_au_bailleur,
 )
+from app.utils.acces_gestes import etat_avant, noter_modifie, noter_si_modifie
 from app.utils.etages import etage_label
 from app.utils import noms
 from app.utils.lecture import lire_objet
@@ -219,7 +220,9 @@ def transferer_acces(
             motif = _motif_non_transferable(t.cle, o, bail, nature_bail, lot_map)
             if motif:
                 raise HTTPException(400, motif)
+            etat = etat_avant(o)
             remettre(o, bail)
+            noter_si_modifie(o, etat)
             session.add(o)
             updated.append(_sortie(session, lot_map, t.cle, o, langue=langue))
     session.commit()
@@ -246,6 +249,8 @@ def recuperer_acces(
         choix = {cle: getattr(data, champ) for cle, champ in _CHAMP_IDS.items()}
     lot_map = {lot.id: lot for lot in session.exec(select(Lot)).all()}
     rendus = rendre_au_bailleur(session, bail, choix)
+    for _, o in rendus:
+        noter_modifie(o)
     session.commit()
     return [_sortie(session, lot_map, cle, o, langue=langue) for cle, o in rendus]
 

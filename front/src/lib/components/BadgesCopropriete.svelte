@@ -255,7 +255,7 @@
 	 *  ⚠️ Un tri, pas un regroupement : les lignes restent des lignes. Grouper
 	 *  demanderait de décider ce qu'on affiche pour un porteur sans badge, et la
 	 *  table ne répond pas à cette question-là. */
-	let triCol: 'porteur' | 'type' | 'code' | 'lot' | 'acces' | 'statut' = 'porteur';
+	let triCol: 'porteur' | 'type' | 'code' | 'lot' | 'acces' | 'statut' | 'modifie' = 'porteur';
 	let triAsc = true;
 
 	function trierPar(col: typeof triCol) {
@@ -278,6 +278,8 @@
 		//  sous les yeux. Les codes, eux, arrivent avec la ligne.
 		if (triCol === 'acces') return (a.perimetre_cible ?? []).join(' ');
 		if (triCol === 'statut') return a.statut ?? '';
+		//  Un instant ISO se range comme une chaîne ; jamais modifié = vide, en tête.
+		if (triCol === 'modifie') return a.modifie_le ?? '';
 		return a.code ?? '';
 	}
 
