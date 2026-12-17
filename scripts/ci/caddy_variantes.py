@@ -310,24 +310,17 @@ def relais_deplace(caddyfile: str) -> str:
     return sans[:fin] + IMPORT_RELAIS + sans[fin:]
 
 
-def version_servie(image: str) -> str:
-    """La version que dit le binaire de l'image — celle qu'on éprouve, jamais supposée."""
-    sortie = _docker("run", "--rm", "--entrypoint", "caddy", image, "version")
-    return sortie.split(" ")[0]
-
-
 def principal() -> int:
     image = image_caddy()
     if os.environ.get("GITHUB_ACTIONS") and not os.environ.get("IMAGE_CADDY"):
-        print(
-            "INCONNU — la CI éprouve l'image construite de Dockerfile.caddy : IMAGE_CADDY absent"
-        )
+        print("INCONNU — IMAGE_CADDY absent : la CI éprouve Dockerfile.caddy")
         return 1
-    print(f"image éprouvée : {image}, {version_servie(image)}")
+    #  La version que dit le binaire éprouvé, jamais supposée.
+    version = _docker("run", "--rm", "--entrypoint", "caddy", image, "version")
+    print(f"image éprouvée : {image}, {version.split()[0]}")
     fautes = []
-    #  Les deux derniers passages sont les contrôles qui s'éprouvent, et DOIVENT
-    #  échouer — sinon les requêtes ne jugent rien : le relais placé après la racine
-    #  (variante commune), le plafond de Caddy abaissé sous celui de l'API (#3666).
+    #  Les deux derniers passages DOIVENT échouer, sinon les requêtes ne jugent rien :
+    #  relais placé après la racine (commune), plafond abaissé sous l'API (#3666).
     for variante in ("propre", "commune", "temoin-fautif", "plafond-abaisse"):
         with tempfile.TemporaryDirectory() as tmp:
             dossier = Path(tmp)
