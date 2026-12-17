@@ -47,7 +47,7 @@
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EPREUVE_A_CHAQUE_PASSE, SANS_EPREUVE } from './check-ci-complete.regles.mjs';
+import { EPREUVE_A_CHAQUE_PASSE } from './check-ci-complete.regles.mjs';
 import { neutraliserCodeur } from './lib-commentaires.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
 import { commandesLancees } from './lib-workflow-ci.mjs';
@@ -114,10 +114,7 @@ export function accepteAutotest(source) {
 }
 
 /** Les `check-*.mjs` dispensés d'autotest, et pourquoi (`check-ci-complete.regles.mjs`). */
-const DISPENSES = {
-	...EPREUVE_A_CHAQUE_PASSE,
-	...Object.fromEntries(SANS_EPREUVE.map((f) => [f, 'sans épreuve (#3452)'])),
-};
+const DISPENSES = EPREUVE_A_CHAQUE_PASSE;
 
 /**
  * Le relevé, sans entrée ni sortie. PURE.
@@ -294,6 +291,6 @@ function controler() {
 	console.log(
 		`✓ lint:ci — ${r.declares.length} contrôle(s) déclaré(s), tous lancés par une commande ` +
 			`vivante (${r.commandes.length} lue(s), ${Object.keys(EXCEPTIONS).length} exception(s)) ; ` +
-			`autotests lancés ; ${SANS_EPREUVE.length} contrôle(s) encore sans épreuve (#3452).`,
+			`autotests lancés ; chacun éprouvé (#3452).`,
 	);
 }

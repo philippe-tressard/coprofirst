@@ -26,7 +26,7 @@
  * un contrôle qui ne regarderait que la source croirait sur parole que la copie lui
  * ressemble.
  *
- * Usage : npm run lint:manuels   (exit 1 si un manuel est mal formé)
+ * Usage : npm run lint:manuels   (exit 1 si un manuel est mal formé ; `--selftest` : sa décision, #3452)
  */
 
 import { readFileSync } from 'node:fs';
@@ -48,6 +48,26 @@ const MANUELS = [
 	'front/static/manuel-utilisateur.en.html',
 ];
 
+/**
+ * Le balisage d'un document se PARSE-t-il ? `null` s'il est bien formé, sinon le lieu et
+ * la première ligne de l'erreur du parseur HTML de Prettier. Le résultat du formatage
+ * est jeté : seul compte le fait que le document se parse.
+ */
+async function erreurDeBalisage(contenu, filepath) {
+	try {
+		await prettier.format(contenu, { parser: 'html', filepath });
+		return null;
+	} catch (e) {
+		const lieu = e.loc?.start ? ` (ligne ${e.loc.start.line}, colonne ${e.loc.start.column})` : '';
+		return `${lieu} : ${String(e.message).split('\n')[0]}`;
+	}
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestManuels } = await import('./check-manuels.selftest.mjs');
+	await autotestManuels(erreurDeBalisage);
+}
+
 const echecs = [];
 
 for (const chemin of MANUELS) {
@@ -62,13 +82,8 @@ for (const chemin of MANUELS) {
 		echecs.push(`${chemin} : illisible — ${e.code === 'ENOENT' ? 'fichier absent' : e.message}`);
 		continue;
 	}
-	try {
-		// Le résultat est jeté : seul compte le fait que le document se PARSE.
-		await prettier.format(contenu, { parser: 'html', filepath: absolu });
-	} catch (e) {
-		const lieu = e.loc?.start ? ` (ligne ${e.loc.start.line}, colonne ${e.loc.start.column})` : '';
-		echecs.push(`${chemin}${lieu} : ${String(e.message).split('\n')[0]}`);
-	}
+	const erreur = await erreurDeBalisage(contenu, absolu);
+	if (erreur) echecs.push(`${chemin}${erreur}`);
 }
 
 if (echecs.length) {

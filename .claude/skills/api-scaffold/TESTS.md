@@ -138,8 +138,8 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   (cas zéro, témoin, exceptions déclarées, une racine vide = INCONNU) (#779, #3449).
 - Tout `check-*.mjs` du front (`npm run lint:ci`, #3448 #3452) : lancé par une étape vivante de
   `ci.yml` (`npm run <nom>`) ; son `--selftest`, sur `lib-autotest.mjs`, prouve un refus et
-  une acceptation, et s'enchaîne dans le script npm — ou il se déclare dans
-  `check-ci-complete.regles.mjs` (`SANS_EPREUVE`, une dette qui ne fait que baisser). Un
+  une acceptation, et s'enchaîne dans le script npm — sauf s'il rejoue sa table de cas à
+  chaque passe (`EPREUVE_A_CHAQUE_PASSE`, `check-ci-complete.regles.mjs`). Un
   contrôle lit ses fichiers par `fichiersSources` (`lib-source-unique.mjs`), jamais par un parcours
   à lui (`readdirSync`, `globSync`, `opendirSync`) hors des `lib-*.mjs` : `npm run lint:parcours-maison` le refuse et nomme
   les parcours restants (`PARCOURS_A_MIGRER`, une liste qui ne fait que baisser, #3450). Il a
