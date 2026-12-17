@@ -19,6 +19,7 @@ Le `max_size` se lit dans la sortie de `caddy adapt`, en octets — jamais dans 
 
 from __future__ import annotations
 
+import http.client
 import re
 import select
 import socket
@@ -89,16 +90,15 @@ def poster(port: str, taille: int) -> tuple[int | None, int]:
                     reste -= n
             except OSError:
                 pass
-        lecture = s.makefile("rb")
-        ligne = lecture.readline().split()
-        statut = int(ligne[1]) if len(ligne) > 1 else None
-        while lecture.readline() not in (b"\r\n", b""):
-            pass
-        recu = 0
-        while morceau := lecture.read(1 << 20):
+        #  `HTTPResponse` défait l'encodage par morceaux : on compte le corps, pas
+        #  ses en-têtes de morceau.
+        reponse = http.client.HTTPResponse(s)
+        reponse.begin()
+        statut, recu = reponse.status, 0
+        while morceau := reponse.read(1 << 20):
             recu += len(morceau)
         return statut, recu
-    except OSError:
+    except (OSError, http.client.HTTPException):
         return None, 0
     finally:
         s.close()
