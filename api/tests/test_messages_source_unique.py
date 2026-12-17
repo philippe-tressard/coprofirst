@@ -34,7 +34,7 @@ MESSAGES = {
     "contrôle d'intégrité en échec": "utils/backup.py",
     "Supprimer les imports en_attente avant ré-import": "utils/import_xlsx.py",
     "Ignoré automatiquement (hors résidents)": "utils/import_xlsx.py",
-    "est close : elle ne reçoit plus rien": "utils/versement_transfert.py",
+    "est clos : il ne reçoit plus rien": "utils/versement_transfert.py",
     "Le service n'a pas pu être joint.": "utils/llm_modeles.py",
     "installation d'essai : la référence n'est pas appelée": "inscription/constat.py",
     #  Des noms, sans espace : le relevé général (`test_copies_de_code_api.py`) ne les

@@ -114,9 +114,9 @@ EXIGENCES = [
     ),
     (
         #  #1643 : la SECONDE transmission sans geste — le fil d'une affaire close.
-        "la synthèse automatique d'une affaire close",
+        "la synthèse automatique d'un dossier clos",
         ("utils/synthese_affaire/production.py", "async def produire"),
-        ("synthèse d'une affaire close",),
+        ("synthèse d'un dossier clos",),
     ),
     (
         #  #2218 : le texte du règlement part aussi pour lire l'état descriptif.

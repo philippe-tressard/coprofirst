@@ -43,7 +43,7 @@
 	<h2 class="section-title">{$t('Personnes masquées')}</h2>
 	<p class="aide">
 		{$t(
-			'Vous ne voyez plus les annonces, les réponses ni les messages dans les affaires de ces personnes. Elles n’en sont pas averties, et rien n’est supprimé.',
+			'Vous ne voyez plus les annonces, les réponses ni les messages dans les dossiers de ces personnes. Elles n’en sont pas averties, et rien n’est supprimé.',
 		)}
 	</p>
 	<EtatListe

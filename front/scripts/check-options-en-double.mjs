@@ -19,7 +19,7 @@
  *  2. Un badge dédié rendu par une carte sans que son option figure dans
  *     `OPTIONS_RENDUES_AILLEURS` : c'est ce qui fait tenir la liste à jour.
  *  3. Le COMPORTEMENT, exécuté et non relu (`standards/04` §22) : une affaire
- *     urgente, épinglée et confidentielle ne rend que « Épinglée » dans sa
+ *     urgente, épinglée et confidentielle ne rend que « Épinglé » dans sa
  *     rangée, et sa forme brève de priorité dit bien l'urgence.
  *
  *  Lancer : node scripts/check-options-en-double.mjs [--selftest]
@@ -139,7 +139,8 @@ else {
 		erreurs.push(
 			`optionsEnBadge(affaire urgente, épinglée, confidentielle) → ${JSON.stringify(rangee)}, attendu ["epingle"]`,
 		);
-	if (!/Urgente/.test(PRIORITE_BREVE.haute ?? ''))
+	//  « Urgent », tampon invariable depuis #3643 (un dossier, une actualité).
+	if (!/\bUrgent\b/.test(PRIORITE_BREVE.haute ?? ''))
 		erreurs.push(
 			`PRIORITE_BREVE.haute = « ${PRIORITE_BREVE.haute} » : la carte ne dit plus l'urgence`,
 		);

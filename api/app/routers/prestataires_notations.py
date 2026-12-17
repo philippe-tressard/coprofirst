@@ -108,7 +108,7 @@ def _affaire_pour_avis(
 ) -> Ticket:
     """L'affaire jugée. Si le prestataire n'y intervient pas : sans confirmation, 409 ;
     confirmé, il est ajouté à l'affaire, et l'ajout s'inscrit au suivi (15/11/2026)."""
-    ticket = ou_404(session, Ticket, ticket_id, "Affaire")
+    ticket = ou_404(session, Ticket, ticket_id, "Dossier")
     actuelle = prestataires_de(session, ticket)
     if prestataire_id in actuelle:
         return ticket
@@ -117,7 +117,7 @@ def _affaire_pour_avis(
             409,
             {
                 "code": "ajout_intervenant",
-                "message": "Ce prestataire n'est pas intervenant de cette affaire : confirmez, "
+                "message": "Ce prestataire n'est pas intervenant de ce dossier : confirmez, "
                 "il y sera ajouté.",
             },
         )

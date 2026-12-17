@@ -84,7 +84,7 @@ from app.utils.affaires_liees import liaisons_de
 #: Ce que dit une affaire liée qu'on ne peut pas absorber sans fuite — à la
 #: clôture comme depuis la correction (#2173), d'où « qui l'absorberait » et
 #: non plus « qu'on clôt ».
-MOTIF_LECTEURS = "lue par moins de monde que l'affaire qui l'absorberait"
+MOTIF_LECTEURS = "lu par moins de monde que le dossier qui l'absorberait"
 
 #: Les tables qui suivent l'affaire, par leur colonne `ticket_id`. La Suite et
 #: le message ont leur traitement (marque, Suite d'ouverture) ; celles-ci
@@ -118,7 +118,7 @@ def refuser_si_absorbee(ticket: Ticket) -> None:
     """Une absorbée ne reçoit plus de Suite ni d'état : son fil vit ailleurs (422)."""
     if ticket.fusionnee_dans_id is not None:
         raise HTTPException(
-            422, "Cette affaire a été fusionnée : son suivi se poursuit dans l'affaire principale"
+            422, "Ce dossier a été fusionné : son suivi se poursuit dans le dossier principal"
         )
 
 
@@ -200,7 +200,7 @@ def _absorbables(
     for i in sorted({int(x) for x in ids}):
         c = admises.get(i)
         if c is None:
-            raise HTTPException(422, f"Affaire à fusionner introuvable (#{i})")
+            raise HTTPException(422, f"Dossier à fusionner introuvable (#{i})")
         absorbee = session.get(Ticket, i)
         choix = conciliations.get(i)
         if not c["fusionnable"]:
@@ -390,6 +390,6 @@ def prevenir_auteurs(
             destinataire_id=a.auteur_id,
             type="ticket_update",
             titre=f"Ticket #{a.numero} — statut : {libelle} (fusionnée)",
-            corps="Le suivi de votre affaire se poursuit dans l'affaire qui l'a absorbée.",
+            corps="Le suivi de votre dossier se poursuit dans le dossier qui l'a absorbé.",
             lien=lien_ticket(a.id),
         )

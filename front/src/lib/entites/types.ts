@@ -144,7 +144,7 @@ export const SECTIONS_LIBELLE: Readonly<Record<IdSection, string>> = {
 	perimetre: 'Périmètre',
 	description: 'Description',
 	pieces_jointes: 'Pièces jointes',
-	affaires_liees: 'Affaires liées',
+	affaires_liees: 'Dossiers liés',
 	au_nom_de: 'Au nom de',
 	mise_en_avant: 'Mise en avant',
 	destinataires: 'Destinataires',
@@ -379,6 +379,15 @@ export interface EntiteDeclaree {
 	 * recopiée dans le contrôle aurait divergé au premier.
 	 */
 	motDeCode?: string;
+	/**
+	 * Le mot que l'ÉCRAN a dit avant un renommage, et qu'il ne doit plus montrer.
+	 *
+	 * « Affaire » est devenu « Dossier » le 16/12/2026 (#3643) : l'ancien mot
+	 * d'écran rejoint le mot de code dans ce que `npm run lint:vocabulaire-ecran`
+	 * refuse — même règle que `motAbandonne` (`lib/gestes.ts`) et
+	 * `SECTIONS_LIBELLE_ABANDONNE`, une ligne par renommage.
+	 */
+	libelleAbandonne?: string;
 	/** Le bouton de création — ex. « Nouvelle actualité ». */
 	libelleNouveau: string;
 	/** Le titre de la boîte d'édition — ex. « Modifier l'actualité ».

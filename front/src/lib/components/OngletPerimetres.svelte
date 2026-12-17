@@ -244,7 +244,7 @@
 
 <p class="page-desc">
 	{$t('L’arborescence qui sert à localiser une demande')}{SEPARATEUR.tiret}{$t(
-		'une affaire, une actualité, un événement. Elle est propre à cette copropriété : renommez, réorganisez, ajoutez ou retirez ce qui n’existe pas ici.',
+		'un dossier, une actualité, un événement. Elle est propre à cette copropriété : renommez, réorganisez, ajoutez ou retirez ce qui n’existe pas ici.',
 	)}
 </p>
 

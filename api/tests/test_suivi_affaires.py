@@ -176,7 +176,7 @@ def test_le_resume_part_de_toute_la_matiere_jamais_d_un_nom(moteur, monkeypatch)
     message = envoye["message"]
     assert f"### {numero} — « Interphone muet »" in message and "(12 jours)" in message
     #  Le FIL part, par rôles ; jamais un nom, jamais un message interne.
-    assert "Suite (l'auteur de l'affaire) : Le technicien passe jeudi." in message
+    assert "Suite (l'auteur du dossier) : Le technicien passe jeudi." in message
     assert "Note du conseil seul" not in message
     assert "Durand" not in message and "Reine" not in message
     assert "JSON" in envoye["consigne"]
@@ -186,7 +186,7 @@ def test_sans_affaire_le_resume_le_dit(moteur):
     http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
     reponse = http.post("/suivi-affaires/resumes")
     assert reponse.status_code == 400
-    assert "Aucune affaire" in reponse.json()["detail"]
+    assert "Aucun dossier" in reponse.json()["detail"]
 
 
 def test_la_synthese_d_ensemble_n_existe_plus(moteur):
@@ -234,7 +234,7 @@ def test_le_message_se_borne_aux_plus_anciennes():
         for i in range(160)
     ]
     message = construire_message("16/10/2026", affaires)
-    assert "Affaires ouvertes : 160." in message
+    assert "Dossiers ouverts : 160." in message
     assert "« A149 »" in message and "« A150 »" not in message
 
 

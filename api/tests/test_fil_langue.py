@@ -118,7 +118,7 @@ def test_les_cartes_en_anglais():
         "Co-owners' council / managing agent meeting of "
     )
     assert points_conseil.detail_point(1, "en") == "Minutes approved — 1 case discussed."
-    assert points_conseil.detail_point(2, "fr") == "Compte rendu validé — 2 affaires abordées."
+    assert points_conseil.detail_point(2, "fr") == "Compte rendu validé — 2 dossiers abordés."
 
 
 def test_les_libelles_des_mises_a_jour_sont_au_catalogue():

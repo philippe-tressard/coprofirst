@@ -80,7 +80,7 @@ test('Espace CS › Courriels affaires : une pliure par message, verdict et moti
 
 	//  Un seul bloc ouvert à la fois (règle 17) : ouvrir la suivante referme la première.
 	await lignes.nth(3).locator('summary').click();
-	await expect(lignes.nth(3).getByRole('link', { name: 'Affaire #TK-121048' })).toHaveAttribute(
+	await expect(lignes.nth(3).getByRole('link', { name: 'Dossier #TK-121048' })).toHaveAttribute(
 		'href',
 		'/tickets/7',
 	);
@@ -133,12 +133,12 @@ test('Paramétrage › SMTP : le journal renvoie vers Espace CS, le nombre affic
 		return undefined;
 	});
 	await page.goto('/admin?onglet=smtp');
-	await expect(page.getByRole('link', { name: 'Espace CS › Courriels affaires' })).toHaveAttribute(
+	await expect(page.getByRole('link', { name: 'Espace CS › Courriels dossiers' })).toHaveAttribute(
 		'href',
 		'/espace-cs/courriels',
 	);
 	await expect(
-		page.getByLabel('Messages affichés dans Espace CS › Courriels affaires'),
+		page.getByLabel('Messages affichés dans Espace CS › Courriels dossiers'),
 	).toBeVisible();
 	await expect(page.locator('.jv-liste')).toHaveCount(0);
 	//  Les signataires délégués (#2554) se règlent dans la même grille.

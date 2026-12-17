@@ -37,12 +37,15 @@ import { DIFFUSION_NE_SE_LIT_PAS } from './types';
 
 export const TICKET: EntiteDeclaree = {
 	id: 'ticket',
-	libelle: 'Affaire',
+	libelle: 'Dossier',
 	motDeCode: 'ticket',
-	//  « Nouvelle affaire », le mot du bouton qui l'ouvre : la boîte disait
+	//  « Affaire » jusqu'au 16/12/2026 : « dossier » est le mot du métier, sans
+	//  les sens parasites d'« affaire » (litige, commerce, effets personnels) — #3643.
+	libelleAbandonne: 'affaire',
+	//  « Nouveau dossier », le mot du bouton qui l'ouvre : la boîte disait
 	//  « Signaler une affaire » sous un bouton « Nouvelle affaire » (#1329).
-	libelleNouveau: 'Nouvelle affaire',
-	libelleModifier: "Modifier l'affaire",
+	libelleNouveau: 'Nouveau dossier',
+	libelleModifier: 'Modifier le dossier',
 	sections: [
 		{
 			//  🔴 Le TITRE, et lui seul. La catégorie a longtemps partagé cette
@@ -208,7 +211,7 @@ export const TICKET: EntiteDeclaree = {
 			id: 'affaires_liees',
 			objet: 'SectionAffairesLiees — numéro et titre de chaque affaire liée',
 			pliee: true,
-			inactivePour: { resident: 'Le conseil syndical relie les affaires entre elles.' },
+			inactivePour: { resident: 'Le conseil syndical relie les dossiers entre eux.' },
 		},
 		{
 			//  ✅ OUVERT à l'édition depuis le 18/08/2026. Il en était absent parce
@@ -262,7 +265,7 @@ export const TICKET: EntiteDeclaree = {
 				'Qui la lit — Confidentielle (actualité) ou Résident concerné (affaire), puis DestinatairePicker, présélectionné par la nature (#1343)',
 			inactivePour: {
 				resident:
-					'Le conseil syndical décide qui la lit. Sur la carte, la pastille de lecture le dit à tous.',
+					'Le conseil syndical décide qui le lit. Sur la carte, la pastille de lecture le dit à tous.',
 				bug: 'Un bogue va au gestionnaire du site : il n’a pas d’autre lecteur.',
 			},
 		},

@@ -106,10 +106,10 @@ def test_le_motif_d_une_affaire_close_reste_celui_d_avant():
     """Le refus est désormais la seule écriture du constat ; le motif placé dans le relevé et
     la cloche (`courriel_boite`, `courriel_transfert`) en dérive, à l'octet d'avant #3514."""
     assert versements.motif_affaire_close("TK-123456") == (
-        "l'affaire #TK-123456 est close : elle ne reçoit plus rien"
+        "le dossier #TK-123456 est clos : il ne reçoit plus rien"
     )
     assert versements.refus_affaire_close("TK-123456") == (
-        "L'affaire #TK-123456 est close : elle ne reçoit plus rien."
+        "Le dossier #TK-123456 est clos : il ne reçoit plus rien."
     )
 
 

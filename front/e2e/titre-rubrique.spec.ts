@@ -39,7 +39,7 @@ async function nouvelleAffaire(page: Page, bouton: RegExp, nature: RegExp) {
 
 for (const [langue, affaire, affiche, bouton, nature] of [
 	['anglais', 'Title', 'Heading', /New case/, /Lift, heating, lighting/],
-	['français', 'Titre', 'Titre', /Nouvelle affaire/, /Ascenseur, chauffage, éclairage/],
+	['français', 'Titre', 'Titre', /Nouveau dossier/, /Ascenseur, chauffage, éclairage/],
 ] as const) {
 	test.describe(`En ${langue}`, () => {
 		test(`le titre d'une affaire se lit « ${affaire} »`, async ({ page }) => {

@@ -10,11 +10,11 @@ export const AFFAIRES_2: Record<string, string> = {
 	'Activer le suivi': 'Turn on follow-up',
 	'Seul le conseil syndical suit une actualité.':
 		"Only the co-owners' council follows up a news item.",
-	'Seul le conseil syndical fait avancer le suivi d’une {objet}.':
-		"Only the co-owners' council moves the follow-up of a {objet} forward.",
+	'Seul le conseil syndical fait avancer le suivi d’un dossier.':
+		"Only the co-owners' council moves the follow-up of a case forward.",
 	'Votre demande part en « Ouvert ». Le conseil syndical fait ensuite avancer son suivi.':
 		"Your request starts as “Open”. The co-owners' council then moves its follow-up forward.",
-	'Suivre cette affaire au {kanban}': 'Follow this case on the {kanban}',
+	'Suivre ce dossier au {kanban}': 'Follow this case on the {kanban}',
 	kanban: 'kanban',
 	'Coché d’office pour « Étude & travaux ». La carte se range d’après le statut ci-dessus :':
 		'Ticked by default for “Study & works”. The card is placed according to the status above:',
@@ -28,7 +28,7 @@ export const AFFAIRES_2: Record<string, string> = {
 	'Validée le {date} par {nom}': 'Approved on {date} by {nom}',
 	'Modifier la synthèse': 'Edit the summary',
 	'Supprimer la synthèse': 'Delete the summary',
-	'Ce texte a été produit par une intelligence artificielle et peut comporter des imprécisions : seul le fil de l’affaire fait foi.':
+	'Ce texte a été produit par une intelligence artificielle et peut comporter des imprécisions : seul le fil du dossier fait foi.':
 		'This text was produced by artificial intelligence and may contain inaccuracies: only the case thread is authoritative.',
 	'Synthèse à rédiger': 'Summary to be written',
 	"l'assistant n'a rien rédigé": 'the assistant wrote nothing',
@@ -43,7 +43,7 @@ export const AFFAIRES_2: Record<string, string> = {
 	'La frise': 'The timeline',
 	'jours ouvrés passés à chaque étape': 'working days spent at each stage',
 	'Face à la moyenne': 'Against the average',
-	"les affaires de même catégorie sur l'exercice":
+	"les dossiers de même catégorie sur l'exercice":
 		'cases of the same category over the financial year',
 	'Le rythme': 'The pace',
 	'suites par semaine, semaines muettes': 'follow-ups per week, silent weeks',
@@ -53,9 +53,9 @@ export const AFFAIRES_2: Record<string, string> = {
 	'le même équipement, déjà réparé': 'the same equipment, already repaired',
 	'états datés, relances et réouverture': 'dated statuses, reminders and reopening',
 	'Les difficultés': 'Difficulties',
-	"ce qui a ralenti l'affaire": 'what slowed the case down',
+	'ce qui a ralenti le dossier': 'what slowed the case down',
 	"L'amélioration suggérée": 'Suggested improvement',
-	'pour la prochaine affaire': 'for the next case',
+	'pour le prochain dossier': 'for the next case',
 	"Proposition de l'assistant": 'Assistant’s proposal',
 	'à appliquer ou annuler': 'apply or cancel',
 	Relancer: 'Rerun',
@@ -65,24 +65,24 @@ export const AFFAIRES_2: Record<string, string> = {
 	'En cours ({debut}–{fin})': 'In progress ({debut}–{fin})',
 	URGENCE: 'URGENT',
 	'Concerne votre bâtiment': 'Concerns your block',
-	'{n} affaire suivie': '{n} case followed',
-	'{n} affaires suivies': '{n} cases followed',
+	'{n} dossier suivi': '{n} case followed',
+	'{n} dossiers suivis': '{n} cases followed',
 	'Hors fusion :': 'Left out of the merge:',
-	"Aucune autre affaire à fusionner pour l'instant : choisissez une conciliation.":
+	"Aucun autre dossier à fusionner pour l'instant : choisissez une conciliation.":
 		'No other case to merge for now: choose a reconciliation.',
 	'Proposition impossible': 'Proposal not possible',
-	'Impossible de vérifier qui lirait ces affaires': 'Unable to check who would read these cases',
-	'{n} affaires fusionnées dans {numero}': '{n} cases merged into {numero}',
+	'Impossible de vérifier qui lirait ces dossiers': 'Unable to check who would read these cases',
+	'{n} dossiers fusionnés dans {numero}': '{n} cases merged into {numero}',
 	'Fusion impossible': 'Merge not possible',
-	'Vérification de qui lirait ces affaires…': 'Checking who would read these cases…',
-	'{numero} absorbe {autres} : leurs suites, pièces jointes et courriels la rejoignent, et elle reste ouverte.':
+	'Vérification de qui lirait ces dossiers…': 'Checking who would read these cases…',
+	'{numero} absorbe {autres} : leurs suites, pièces jointes et courriels le rejoignent, et il reste ouvert.':
 		'{numero} absorbs {autres}: their follow-ups, attachments and emails join it, and it stays open.',
-	'{numero}, la plus ancienne, absorbe {autres} : leurs suites, pièces jointes et courriels la rejoignent, et elle reste ouverte.':
+	'{numero}, le plus ancien, absorbe {autres} : leurs suites, pièces jointes et courriels le rejoignent, et il reste ouvert.':
 		'{numero}, the oldest, absorbs {autres}: their follow-ups, attachments and emails join it, and it stays open.',
 	'Une fusion ne se défait pas.': 'A merge cannot be undone.',
 	'L’assistant propose un titre et une description…':
 		'The assistant is proposing a title and a description…',
-	'Titre de l’affaire fusionnée': 'Title of the merged case',
+	'Titre du dossier fusionné': 'Title of the merged case',
 	'Nouvelle proposition': 'New proposal',
 	'Contenu de l’actualité…': 'News item content…',
 	'Décrivez le problème avec le maximum de détails (localisation, depuis quand, fréquence…)':
@@ -101,14 +101,15 @@ export const AFFAIRES_2: Record<string, string> = {
 	'l’état de suivi': 'the follow-up status',
 	'l’inscription au kanban': 'the kanban entry',
 	'Ce changement de catégorie efface {pertes}.': 'This category change erases {pertes}.',
-	'Qui la lit change : {lecture}. Cela vaut pour toute l’affaire et tout son fil, suites déjà écrites comprises.':
+	'Qui le lit change : {lecture}. Cela vaut pour tout le dossier et tout son fil, suites déjà écrites comprises.':
 		'Who reads it changes: {lecture}. This applies to the whole case and its whole thread, including follow-ups already written.',
 	'Changer qui la lit': 'Change who reads it',
+	'Changer qui le lit': 'Change who reads it',
 	'Qui la lit : {titre}. {phrase}': 'Who reads it: {titre}. {phrase}',
 	'Qui le lit : {titre}. {phrase}': 'Who reads it: {titre}. {phrase}',
 	'En faire une actualité': 'Make it a news item',
-	'En faire une affaire suivie': 'Make it a tracked case',
-	'Aucune affaire liée ne peut être fusionnée avec celle-ci.':
+	'En faire un dossier suivi': 'Make it a tracked case',
+	'Aucun dossier lié ne peut être fusionné avec celui-ci.':
 		'No linked case can be merged with this one.',
 	'Le réglage de la saisie n’a pas pu être enregistré': 'The entry setting could not be saved',
 	'Le motif sera transmis au conseil syndical, avec le contenu concerné.':
@@ -128,19 +129,19 @@ export const AFFAIRES_2: Record<string, string> = {
 	'Aucune activité récente': 'No recent activity',
 	'Les mouvements de la résidence apparaîtront ici.': 'Activity in the residence will appear here.',
 	"Impossible d'afficher les demandes": 'Unable to display the requests',
-	'Aucune affaire trouvée': 'No case found',
+	'Aucun dossier trouvé': 'No case found',
 	'Aucune demande': 'No requests',
 	'Essayez un autre mot, ou incluez les Archives.': 'Try another word, or include the Archives.',
 	'Signalez un problème ou posez une question au conseil syndical.':
 		"Report an issue or ask the co-owners' council a question.",
 	"Impossible d'afficher les archives": 'Unable to display the archives',
 	'Aucune archive': 'No archives',
-	'Les affaires closes et les actualités passées rejoignent cet onglet.':
+	'Les dossiers clos et les actualités passées rejoignent cet onglet.':
 		'Closed cases and past news items move to this tab.',
 	'{objet} introuvable': '{objet} not found',
-	'Affaire illisible pour le moment — réessayez dans un instant.':
+	'Dossier illisible pour le moment — réessayez dans un instant.':
 		'Case cannot be read at the moment — try again shortly.',
-	'Impossible d’afficher cette affaire': 'Unable to display this case',
+	'Impossible d’afficher ce dossier': 'Unable to display this case',
 	'Relancer la synthèse': 'Rerun the summary',
 	"L'assistant propose une nouvelle rédaction, que vous appliquerez ou annulerez. Votre consigne s'ajoute au prompt de l'usage ; appliquée, elle est gardée pour la prochaine relance.":
 		'The assistant proposes a new draft, which you will apply or cancel. Your instruction is added to the prompt for this use; once applied, it is kept for the next rerun.',
@@ -153,7 +154,7 @@ export const AFFAIRES_2: Record<string, string> = {
 	"La synthèse et son entrée de l'historique sont retirées, y compris du carnet d'entretien. Vous pourrez en produire une nouvelle.":
 		'The summary and its history entry are removed, including from the maintenance log. You can produce a new one.',
 	'Valider la synthèse': 'Approve the summary',
-	"Validée, la synthèse est lue par tous ceux qui lisent l'affaire, et versée au carnet d'entretien. Le conseil peut encore la corriger ou la supprimer.":
+	"Validée, la synthèse est lue par tous ceux qui lisent le dossier, et versée au carnet d'entretien. Le conseil peut encore la corriger ou la supprimer.":
 		"Once approved, the summary is read by everyone who reads the case, and added to the maintenance log. The co-owners' council can still correct or delete it.",
 	Essentielle: 'Essential',
 	'Les champs qu’il faut, rien de plus': 'The fields you need, nothing more',
@@ -163,7 +164,7 @@ export const AFFAIRES_2: Record<string, string> = {
 	'Rouvrir la discussion': 'Reopen the discussion',
 	'📰 Actualité': '📰 News',
 	'📅 Calendrier': '📅 Calendar',
-	'🛠️ Affaire': '🛠️ Case',
+	'🛠️ Dossier': '🛠️ Case',
 	'🔵 Ouvert': '🔵 Open',
 	'🟣 À l’AG': '🟣 At the general meeting',
 	'🟡 Chez le syndic': '🟡 With the managing agent',
@@ -174,11 +175,11 @@ export const AFFAIRES_2: Record<string, string> = {
 	'Ce qui me concerne': 'What concerns me',
 	'Nouvelle actualité': 'New news item',
 	AG: 'General meeting',
-	'Aucune affaire': 'No cases',
+	'Aucun dossier': 'No cases',
 	'CS (en cours)': "Co-owners' council (in progress)",
 	'Syndic (en cours)': 'Managing agent (in progress)',
 	'Prestataire (en cours)': 'Contractor (in progress)',
-	'⚡ Urgente': '⚡ Urgent',
+	'⚡ Urgent': '⚡ Urgent',
 	'Elle part en « Ouvert », ou dans l’état choisi ci-dessus — « Résolu » si tout est déjà réglé. Une Suite trace ensuite son avancée au fil. Un repère seulement — ni kanban, ni relance. « Annulé » la range aussitôt aux archives, « Résolu » trente jours après.':
 		'It starts as “Open”, or in the status chosen above — “Resolved” if everything is already settled. A follow-up then records its progress in the thread. Just a marker — no kanban, no reminder. “Cancelled” files it straight away in the archives, “Resolved” thirty days later.',
 	'🛠️ Panne': '🛠️ Fault',
@@ -204,14 +205,14 @@ export const AFFAIRES_2: Record<string, string> = {
 	'Pb technique sur le site': 'Technical problem on the site',
 	'Information — suivi optionnel': 'Information — optional follow-up',
 	'consignée au carnet d’entretien': 'recorded in the maintenance log',
-	'Les catégories marquées d’un liseré doré alimentent le carnet d’entretien : une affaire résolue dans l’une d’elles y est consignée, rangée sous l’équipement que le conseil syndical désigne, consultable par tout copropriétaire (décret n° 2001-477).':
+	'Les catégories marquées d’un liseré doré alimentent le carnet d’entretien : un dossier résolu dans l’une d’elles y est consigné, rangé sous l’équipement que le conseil syndical désigne, consultable par tout copropriétaire (décret n° 2001-477).':
 		"Categories marked with a gold edge feed the maintenance log: a case resolved in one of them is recorded there, filed under the equipment the co-owners' council designates, and can be consulted by any co-owner (decree no. 2001-477).",
 	'Bonne nuit': 'Good night',
 	Bonjour: 'Hello',
 	'Bon après-midi': 'Good afternoon',
 	Bonsoir: 'Good evening',
 	"Fil d'activité": 'Activity feed',
-	"Fusionner verse les suites des autres affaires dans {numero} : toute personne qui la lit les lirait. Pour chaque affaire que cela ferait lire à quelqu'un qui ne la lisait pas, décidez comment concilier{tiret}ou laissez-la hors de la fusion.":
+	"Fusionner verse les suites des autres dossiers dans {numero} : toute personne qui le lit les lirait. Pour chaque dossier que cela ferait lire à quelqu'un qui ne le lisait pas, décidez comment concilier{tiret}ou laissez-le hors de la fusion.":
 		'Merging moves the follow-ups of the other cases into {numero}: anyone who reads it would read them. For each case this would expose to someone who did not read it, decide how to reconcile{tiret}or leave it out of the merge.',
 	'{brouillon}, visible du conseil syndical seulement : à relire, puis valider.':
 		"{brouillon}, visible to the co-owners' council only: to be reread, then approved.",

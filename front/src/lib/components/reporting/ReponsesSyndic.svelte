@@ -41,7 +41,7 @@
 		<p class="rep-aide">
 			<PhraseBalisee
 				phrase={$t(
-					'Ces réponses portent sur {dossiers} : elles ne sont volontairement ajoutées à aucun fil. À reporter dans les affaires concernées.',
+					'Ces réponses portent sur {dossiers} : elles ne sont volontairement ajoutées à aucun fil. À reporter dans les dossiers concernés.',
 				)}
 				gras={{ dossiers: $t('plusieurs dossiers à la fois') }}
 			/>

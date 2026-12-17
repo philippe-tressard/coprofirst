@@ -58,14 +58,14 @@
 
 <section class="metriques-presta" aria-labelledby="metriques-presta-{prestataireId}">
 	<span class="detail-label" id="metriques-presta-{prestataireId}">
-		📊 {$t('Affaires traitées')}{SEPARATEUR.tiret}{$t('conseil syndical')}
+		📊 {$t('Dossiers traités')}{SEPARATEUR.tiret}{$t('conseil syndical')}
 	</span>
 	<EtatListe
 		{chargement}
 		{erreur}
 		vide={!ensemble?.nombre}
 		compact
-		messageVide={$t("Aucune affaire close où ce prestataire était l'intervenant désigné.")}
+		messageVide={$t("Aucun dossier clos où ce prestataire était l'intervenant désigné.")}
 	>
 		{#if ensemble}
 			<p class="metriques-resume">
@@ -84,7 +84,7 @@
 					{$t("Aucune n'est passée par l'étape « Chez le prestataire ».")}
 				{/if}
 			</p>
-			<MoyennesAffaires resume={ensemble} libelle={$t('Moyennes des affaires du prestataire')} />
+			<MoyennesAffaires resume={ensemble} libelle={$t('Moyennes des dossiers du prestataire')} />
 			<ul class="exercices" role="list">
 				{#each donnees?.exercices ?? [] as e (e.annee)}
 					<li class="exercice">
@@ -116,7 +116,7 @@
 										<span class="affaire-issue">{libelleIssue(a.issue, $t)}</span>
 									</li>
 								{:else}
-									<li class="affaire">{$t('Aucune affaire.')}</li>
+									<li class="affaire">{$t('Aucun dossier.')}</li>
 								{/each}
 							</ul>
 						{/if}

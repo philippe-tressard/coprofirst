@@ -44,19 +44,19 @@ USAGE_FUSION_AFFAIRES = "fusion_affaires"
 
 #: Le prompt d'origine de l'usage — modifiable depuis l'administration.
 CONSIGNE = (
-    "Tu aides le conseil syndical d'une copropriété à FUSIONNER des affaires liées "
-    "qui traitent du même besoin : la plus ancienne absorbe les autres, et prend un "
+    "Tu aides le conseil syndical d'une copropriété à FUSIONNER des dossiers liés "
+    "qui traitent du même besoin : le plus ancien absorbe les autres, et prend un "
     "nouveau titre et une nouvelle description.\n"
-    "- Le TITRE : court (80 caractères au plus), il nomme le besoin commun à toutes "
-    "les affaires, sans numéro ni date.\n"
+    "- Le TITRE : court (80 caractères au plus), il nomme le besoin commun à tous "
+    "les dossiers, sans numéro ni date.\n"
     "- La DESCRIPTION : en français, factuelle et sobre, quelques paragraphes — le "
-    "besoin, ce que chaque affaire y apporte, où en est le dossier, ce qui reste à "
+    "besoin, ce que chaque dossier y apporte, où en est le dossier, ce qui reste à "
     "faire, et les pièces jointes utiles par leur nom.\n"
     "- Appuie-toi sur toute leur matière : titres, descriptions, fils datés, noms des "
     "pièces jointes. Les dates te sont DONNÉES : reprends-les, n'en invente aucune.\n"
     "- Ne cite aucun nom de personne, aucune adresse, aucun numéro de téléphone ; "
-    "désigne les personnes par leur rôle (le syndic, le conseil syndical, l'auteur de "
-    "l'affaire, un résident, le prestataire)."
+    "désigne les personnes par leur rôle (le syndic, le conseil syndical, l'auteur du "
+    "dossier, un résident, le prestataire)."
 )
 
 #: La forme de la réponse — tenue par le code, ajoutée APRÈS le prompt.
@@ -96,7 +96,7 @@ def _pieces(session: Session, t: Ticket) -> list[str]:
 
 def construire_message(blocs: list[dict]) -> str:
     """PURE. Un bloc par affaire, la plus ancienne en tête (elle absorbe)."""
-    lignes = [f"Affaires à fusionner : {len(blocs)}. La première absorbe les autres."]
+    lignes = [f"Dossiers à fusionner : {len(blocs)}. Le premier absorbe les autres."]
     for b in blocs:
         lignes += [
             "",
@@ -184,6 +184,6 @@ async def proposer_fusion(
     except ReponseIllisible as exc:
         from app.utils.llm import ErreurLLM
 
-        logger.warning("Fusion d'affaires : %s", exc)
+        logger.warning("Fusion de dossiers : %s", exc)
         raise ErreurLLM(FORMAT_INATTENDU) from exc
     return Proposition(titre, en_paragraphes(description), True)

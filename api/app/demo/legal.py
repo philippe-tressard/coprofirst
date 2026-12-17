@@ -73,7 +73,7 @@ def mentions_legales() -> str:
     return (
         "<h2>Objet du site</h2>"
         "<p>Ce site est une <strong>démonstration</strong> du logiciel CoproFirst, sur une "
-        "résidence <strong>fictive</strong>. Les personnes, lots, affaires et documents "
+        "résidence <strong>fictive</strong>. Les personnes, lots, dossiers et documents "
         "qu'il présente sont inventés ; tout ce qu'on y saisit est effacé chaque nuit.</p>"
         "<h2>Éditeur et directeur de la publication</h2>"
         + editeur

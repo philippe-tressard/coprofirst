@@ -115,7 +115,7 @@ def endroit_document(doc: Document, user: Utilisateur, langue: str = LANGUE_PAR_
 
 def _endroit_en_francais(doc: Document, user: Utilisateur) -> str:
     if doc.ticket_id:
-        return "Pièce jointe ajoutée à une affaire"
+        return "Pièce jointe ajoutée à un dossier"
     if doc.contrat_id:
         if est_moderateur(user):
             return "Document ajouté à la fiche d'un prestataire"

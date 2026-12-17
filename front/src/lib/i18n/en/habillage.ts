@@ -6,7 +6,7 @@
 export const HABILLAGE: Record<string, string> = {
 	Accueil: 'Home',
 	Résidence: 'Residence',
-	Affaires: 'Cases',
+	Dossiers: 'Cases',
 	'Mes lots & accès': 'My units & access',
 	Annuaire: 'Directory',
 	Prestataires: 'Contractors',

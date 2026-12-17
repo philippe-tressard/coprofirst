@@ -397,7 +397,7 @@ def test_le_controle_de_l_espace_cs_voit_un_onglet_renomme():
     assert chemins_espace_cs_inconnus("se lit dans Espace CS › Courriels.", onglets)
     assert chemins_espace_cs_inconnus("le conseil (Espace CS › Écrans)", onglets)
     for juste in (
-        '<a href="/espace-cs/courriels">Espace CS › Courriels affaires</a>',
+        '<a href="/espace-cs/courriels">Espace CS › Courriels dossiers</a>',
         "<em>Espace CS › 📄 Annonces Hall</em>",
         "Espace CS › Reporting › Point conseil",
     ):

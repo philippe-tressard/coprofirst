@@ -70,7 +70,9 @@ from app.seed import EMAIL_TEMPLATES
 #: ⬇️ Mise à jour le 13/12/2026 (#3324) : `point_conseil_validation` écrit enfin la forme
 #: de la 0303 (`default('')`) — le seed portait `default() }}}}` — migration **0360**.
 #: Seul ce corps diffère.
-EMPREINTE = "5fe51b86a26d4a767f40fbb044373d6ae7f9ce4431a10194e314d5fa5dd0a8d8"
+#: ⬇️ Mise à jour le 16/12/2026 (#3643) : les modèles disent « dossier » et non
+#: plus « affaire » — migration **0363**.
+EMPREINTE = "c1218da454f089d2fbdccacc8cb57b060bdd7f6d05e040d734ddff80e9320bc2"
 NOMBRE_ATTENDU = 38  # + ticket_partage, lien_partage (#1357), adresse_changement_avis (#1549),
 #  synthese_a_valider (#1643), ticket_copie_auteur, publication_copie_auteur,
 #  compte_inactif_avertissement (#1580), point_conseil_validation (#2042),

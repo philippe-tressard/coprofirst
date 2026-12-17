@@ -1,5 +1,5 @@
 <!--
-  Espace CS › Courriels affaires — ce que la relève a fait de chaque message reçu à
+  Espace CS › Courriels dossiers — ce que la relève a fait de chaque message reçu à
   l'adresse des affaires, et pourquoi (#1447, ouvert au conseil le 05/10/2026).
 
   🔴 Un transfert du conseil a été refusé parce que son objet portait `TK-E000066`
@@ -75,7 +75,7 @@
 		lien: r.ticket_id
 			? {
 					href: lienTicket(r.ticket_id),
-					libelle: $t('Affaire #{numero}', { numero: r.affaire ?? '' }),
+					libelle: $t('Dossier #{numero}', { numero: r.affaire ?? '' }),
 				}
 			: undefined,
 	}));
@@ -89,7 +89,7 @@
 	<p class="aide largeur-saisie">
 		<PhraseBalisee
 			phrase={$t(
-				"Les {limite} derniers messages reçus à l'adresse des affaires, du plus récent au plus ancien. Un message refusé n'est pas perdu : corrigez ce que le motif indique (le plus souvent le numéro d'affaire dans l'objet), puis transférez-le de nouveau. Un message {aClasser} vient d'un correspondant connu sans désigner d'affaire : ouvrez-le pour le rattacher à une affaire, en créer une ou l'écarter.",
+				"Les {limite} derniers messages reçus à l'adresse des dossiers, du plus récent au plus ancien. Un message refusé n'est pas perdu : corrigez ce que le motif indique (le plus souvent le numéro de dossier dans l'objet), puis transférez-le de nouveau. Un message {aClasser} vient d'un correspondant connu sans désigner de dossier : ouvrez-le pour le rattacher à un dossier, en créer un ou l'écarter.",
 				{ limite },
 			)}
 			gras={{ aClasser: $t('à classer') }}

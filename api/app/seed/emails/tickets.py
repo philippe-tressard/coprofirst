@@ -37,14 +37,14 @@ ROUGE = "#c0392b"
 
 
 #: Le lien vers un ticket, employé par cinq modèles.
-def _bouton_ticket(libelle: str = "Consulter l’affaire", **kw) -> str:
+def _bouton_ticket(libelle: str = "Consulter le dossier", **kw) -> str:
     return bouton("{{ app.url }}/tickets/{{ ticket.id }}", libelle, **kw)
 
 
 #: La ligne de méta d'un ticket — numéro, catégorie, et ce que l'appelant ajoute.
 def _meta_ticket(suffixe: str = "") -> str:
     return (
-        f'<p style="margin:0 0 4px;font-size:13px;color:{GRIS}">Affaire #{{{{ ticket.numero }}}}'
+        f'<p style="margin:0 0 4px;font-size:13px;color:{GRIS}">Dossier #{{{{ ticket.numero }}}}'
         "{% if ticket.categorie %} · {{ ticket.categorie }}{% endif %}"
         f"{suffixe}</p>"
     )
@@ -95,10 +95,10 @@ def _tableau_historique(source: str, *, marge: str = "0 0 20px") -> str:
 #: ancienne à la plus récente (l'ordre est celui du contexte, pas du gabarit).
 _AFFAIRES_LIEES = (
     "{% if affaires_liees %}"
-    f'<h3 style="margin:12px 0 8px;font-size:15px;color:{BLEU}">Affaires liées</h3>'
+    f'<h3 style="margin:12px 0 8px;font-size:15px;color:{BLEU}">Dossiers liés</h3>'
     "{% for a in affaires_liees %}"
     + encart(
-        f'<p style="margin:0 0 4px;font-size:13px;color:{GRIS}">Affaire #{{{{ a.numero }}}} · créée le {{{{ a.date_creation }}}}</p>'
+        f'<p style="margin:0 0 4px;font-size:13px;color:{GRIS}">Dossier #{{{{ a.numero }}}} · créé le {{{{ a.date_creation }}}}</p>'
         f'<p style="margin:0 0 8px;font-weight:700;font-size:15px;color:{BLEU}">{{{{ a.titre }}}}</p>'
         + _tableau_historique("a.historique", marge="0"),
         marge="0 0 12px",
@@ -184,10 +184,10 @@ def _modele_ticket_transmis(
 MODELES = [
     (
         "ticket_bug_admin",
-        "Affaire de type Bug — notification admin site",
-        "Bug signalé via les Affaires — {{ ticket.titre }} — {{ residence.nom }}",
+        "Dossier de type Bug — notification admin site",
+        "Bug signalé via les Dossiers — {{ ticket.titre }} — {{ residence.nom }}",
         titre("⚠ Bug signalé", couleur=ROUGE)
-        + '<p style="margin:0 0 12px">Une affaire de type <strong style="color:#c0392b">Bug</strong> a été soumis par <strong>{{ auteur.affiche }}</strong>{% if auteur.email %} (<a href="mailto:{{ auteur.email }}" style="color:#1E3A5F">{{ auteur.email }}</a>){% endif %}.</p>'
+        + '<p style="margin:0 0 12px">Un dossier de type <strong style="color:#c0392b">Bug</strong> a été soumis par <strong>{{ auteur.affiche }}</strong>{% if auteur.email %} (<a href="mailto:{{ auteur.email }}" style="color:#1E3A5F">{{ auteur.email }}</a>){% endif %}.</p>'
         + encart(
             f'<p style="margin:0 0 4px;font-weight:700;font-size:16px;color:{TEXTE}">{{{{ ticket.titre }}}}</p>'
             f'<p style="margin:0;font-size:14px;color:{GRIS}">{{{{ ticket.description }}}}</p>',
@@ -199,32 +199,32 @@ MODELES = [
     ),
     _modele_ticket_transmis(
         "ticket_syndic",
-        "Affaire transmise au syndic",
-        "{% if is_commentaire %}{{ prefixe_copro }}💬 Commentaire — Affaire #{{ ticket.numero }} — {{ ticket.titre }} — {{ residence.nom }}{% else %}{{ prefixe_copro }}Affaire #{{ ticket.numero }} — {{ ticket.titre }} — {{ residence.nom }}{% endif %}",
-        "📋 Affaire transmise par le conseil syndical",
-        "Une affaire a été transmise à votre attention par le conseil syndical de <strong>{{ residence.nom }}</strong>{% if reference_copro %} — réf. {{ reference_copro }}{% endif %}.",
-        "Un nouveau commentaire a été ajouté sur l’affaire <strong>#{{ ticket.numero }} — {{ ticket.titre }}</strong> par {{ auteur.affiche }}{% if reference_copro %} — réf. {{ reference_copro }}{% endif %}.",
+        "Dossier transmis au syndic",
+        "{% if is_commentaire %}{{ prefixe_copro }}💬 Commentaire — Dossier #{{ ticket.numero }} — {{ ticket.titre }} — {{ residence.nom }}{% else %}{{ prefixe_copro }}Dossier #{{ ticket.numero }} — {{ ticket.titre }} — {{ residence.nom }}{% endif %}",
+        "📋 Dossier transmis par le conseil syndical",
+        "Un dossier a été transmis à votre attention par le conseil syndical de <strong>{{ residence.nom }}</strong>{% if reference_copro %} — réf. {{ reference_copro }}{% endif %}.",
+        "Un nouveau commentaire a été ajouté sur le dossier <strong>#{{ ticket.numero }} — {{ ticket.titre }}</strong> par {{ auteur.affiche }}{% if reference_copro %} — réf. {{ reference_copro }}{% endif %}.",
     ),
     #  🔴 LA COPIE DE L'AUTEUR, cochée SEULE (03/10/2026). Pas de `prefixe_copro` : le
     #  message ne s'adresse pas au syndic, la référence de copropriété n'a rien à
     #  faire dans l'objet d'un résident. « Information » : rien n'est attendu.
     _modele_ticket_transmis(
         "ticket_copie_auteur",
-        "Copie de votre affaire",
-        "{% if is_commentaire %}💬 Commentaire — Affaire #{{ ticket.numero }} — {{ ticket.titre }} — {{ residence.nom }}{% else %}Copie de votre affaire #{{ ticket.numero }} — {{ ticket.titre }} — {{ residence.nom }}{% endif %}",
-        "📋 Copie de votre affaire",
-        "Voici une copie de l’affaire <strong>#{{ ticket.numero }} — {{ ticket.titre }}</strong> qui vous concerne, déposée sur le site de <strong>{{ residence.nom }}</strong>.",
-        "Un nouveau commentaire a été ajouté sur l’affaire <strong>#{{ ticket.numero }} — {{ ticket.titre }}</strong> qui vous concerne, par {{ auteur.affiche }}.",
+        "Copie de votre dossier",
+        "{% if is_commentaire %}💬 Commentaire — Dossier #{{ ticket.numero }} — {{ ticket.titre }} — {{ residence.nom }}{% else %}Copie de votre dossier #{{ ticket.numero }} — {{ ticket.titre }} — {{ residence.nom }}{% endif %}",
+        "📋 Copie de votre dossier",
+        "Voici une copie du dossier <strong>#{{ ticket.numero }} — {{ ticket.titre }}</strong> qui vous concerne, déposé sur le site de <strong>{{ residence.nom }}</strong>.",
+        "Un nouveau commentaire a été ajouté sur le dossier <strong>#{{ ticket.numero }} — {{ ticket.titre }}</strong> qui vous concerne, par {{ auteur.affiche }}.",
     ),
     (
         "ticket_statut_change",
-        "Statut d’affaire modifié",
-        "Affaire #{{ ticket.numero }} mise à jour — {{ ticket.titre }} — {{ residence.nom }}",
-        titre("Mise à jour de votre affaire")
+        "Statut de dossier modifié",
+        "Dossier #{{ ticket.numero }} mis à jour — {{ ticket.titre }} — {{ residence.nom }}",
+        titre("Mise à jour de votre dossier")
         + '<p style="margin:0 0 12px">Bonjour {{ destinataire.prenom }},</p>'
-        + '<p style="margin:0 0 16px">Le statut de votre affaire a été mis à jour :</p>'
+        + '<p style="margin:0 0 16px">Le statut de votre dossier a été mis à jour :</p>'
         + encart(
-            f'<p style="margin:0 0 4px;font-size:13px;color:{GRIS}">Affaire #{{{{ ticket.numero }}}}</p>'
+            f'<p style="margin:0 0 4px;font-size:13px;color:{GRIS}">Dossier #{{{{ ticket.numero }}}}</p>'
             + _TITRE_TICKET
             + '<p style="margin:0"><span style="display:inline-block;background:#3D6B4F;color:#fff;padding:4px 12px;border-radius:4px;font-size:13px;font-weight:600">{{ ticket.statut }}</span></p>'
         ),
@@ -243,9 +243,9 @@ MODELES = [
     #  la fonction prévue pour ça (cf. le tableau « Destinataires » de la skill api-scaffold §8).
     (
         "ticket_nouveau_cs",
-        "Nouvelle affaire — notification du conseil syndical",
-        "🎫 Affaire #{{ ticket.numero }} — {{ ticket.titre }} — {{ residence.nom }}",
-        titre("🎫 Nouvelle affaire") + '<p style="margin:0 0 16px">Une affaire vient d'
+        "Nouveau dossier — notification du conseil syndical",
+        "🎫 Dossier #{{ ticket.numero }} — {{ ticket.titre }} — {{ residence.nom }}",
+        titre("🎫 Nouveau dossier") + '<p style="margin:0 0 16px">Un dossier vient d'
         "'"
         "être déposé par <strong>{{ auteur.affiche }}</strong>.</p>"
         + encart(
@@ -266,25 +266,25 @@ MODELES = [
     ),
     (
         "ticket_nouveau_message",
-        "Nouveau message sur une affaire",
-        "Nouveau message — Affaire #{{ ticket.numero }} — {{ ticket.titre }} — {{ residence.nom }}",
-        titre("💬 Nouveau message sur votre affaire")
-        + '<p style="margin:0 0 16px">Un nouveau message a été ajouté sur l’affaire <strong>#{{ ticket.numero }} — {{ ticket.titre }}</strong> par {{ auteur_action.affiche }} :</p>'
+        "Nouveau message sur un dossier",
+        "Nouveau message — Dossier #{{ ticket.numero }} — {{ ticket.titre }} — {{ residence.nom }}",
+        titre("💬 Nouveau message sur votre dossier")
+        + '<p style="margin:0 0 16px">Un nouveau message a été ajouté sur le dossier <strong>#{{ ticket.numero }} — {{ ticket.titre }}</strong> par {{ auteur_action.affiche }} :</p>'
         + encart(f'<p style="margin:0;font-size:14px;color:{TEXTE}">{{{{ message.contenu }}}}</p>')
-        + _bouton_ticket("Voir l’affaire"),
+        + _bouton_ticket("Voir le dossier"),
         True,
     ),
     (
         "relance_syndic",
-        "Relance des affaires syndic non résolues",
-        "{{ prefixe_copro }}Relance d’affaire(s) sans avancée depuis {{ anciennete }}",
-        titre("🔔 Relance d’affaire(s) sans avancée depuis {{ anciennete }}")
+        "Relance des dossiers syndic non résolus",
+        "{{ prefixe_copro }}Relance de dossier(s) sans avancée depuis {{ anciennete }}",
+        titre("🔔 Relance de dossier(s) sans avancée depuis {{ anciennete }}")
         + '<p style="margin:0 0 20px">{{ interlocuteurs }},</p>'
         # Préambule partenarial (choisi le 01/08/2026) : poser l’ancienneté réelle
         # et le mécontentement qu’elle nourrit, sans mettre le gestionnaire en
         # accusation — la relance reste un outil de travail, pas un grief.
         + '<p style="margin:0 0 16px">Le Conseil Syndical de la copropriété <strong>{{ residence.nom }}</strong> '
-        "se permet de revenir vers vous concernant les affaires ci-dessous, transmises au syndic "
+        "se permet de revenir vers vous concernant les dossiers ci-dessous, transmis au syndic "
         "et toujours <strong>sans avancée après {{ anciennete }}</strong>.</p>"
         '<p style="margin:0 0 16px">Nous mesurons la charge qui pèse sur la gestion d’un '
         "portefeuille de copropriétés. C’est précisément pour vous éviter des "
@@ -345,15 +345,15 @@ MODELES = [
     ),
     (
         "ticket_externe",
-        "Notification d’affaire (email externe)",
+        "Notification de dossier (email externe)",
         #  Ce canal vise « le syndic ou un tiers » (cf. l'en-tête de ce module) :
         #  l'adresse est saisie à la main et rien ne dit laquelle des deux. Il porte
         #  donc la référence lui aussi — inoffensive pour un prestataire,
         #  indispensable pour le syndic, et c'est la seule façon de tenir « sans
         #  exception » sur un destinataire que le code ne peut pas identifier.
-        "{% if is_commentaire %}{{ prefixe_copro }}Relance — Affaire #{{ ticket.numero }} — {{ ticket.titre }}{% else %}{{ prefixe_copro }}Affaire #{{ ticket.numero }} — {{ ticket.titre }}{% endif %}",
+        "{% if is_commentaire %}{{ prefixe_copro }}Relance — Dossier #{{ ticket.numero }} — {{ ticket.titre }}{% else %}{{ prefixe_copro }}Dossier #{{ ticket.numero }} — {{ ticket.titre }}{% endif %}",
         titre(
-            "{% if is_commentaire %}💬 Nouveau commentaire{% else %}🔧 Affaire{% endif %} : {{ ticket.titre }}"
+            "{% if is_commentaire %}💬 Nouveau commentaire{% else %}🔧 Dossier{% endif %} : {{ ticket.titre }}"
         )
         + "{% if is_commentaire %}"
         + cadre_commentaire(voir_pj=True, langue=LANGUE_PAR_DEFAUT)
@@ -377,15 +377,15 @@ MODELES = [
     #  lit l'affaire que s'il en a le droit.
     (
         "ticket_partage",
-        "Affaire transmise par un résident",
-        "{{ auteur_action.affiche }} vous transmet l’affaire #{{ ticket.numero }} — {{ ticket.titre }}",
-        titre("🔗 Une affaire vous est transmise")
-        + '<p style="margin:0 0 16px">{{ auteur_action.affiche }} vous transmet l’affaire '
+        "Dossier transmis par un résident",
+        "{{ auteur_action.affiche }} vous transmet le dossier #{{ ticket.numero }} — {{ ticket.titre }}",
+        titre("🔗 Un dossier vous est transmis")
+        + '<p style="margin:0 0 16px">{{ auteur_action.affiche }} vous transmet le dossier '
         "<strong>#{{ ticket.numero }} — {{ ticket.titre }}</strong> de la résidence "
         "{{ residence.nom }}.</p>"
         + f'<p style="margin:0 0 20px;font-size:13px;color:{GRIS}">Le lien demande de vous '
-        "connecter : vous ne verrez l’affaire que si votre compte peut la lire.</p>"
-        + _bouton_ticket("Voir l’affaire"),
+        "connecter : vous ne verrez le dossier que si votre compte peut le lire.</p>"
+        + _bouton_ticket("Voir le dossier"),
         True,
     ),
     #  🔗 Tout AUTRE objet transmis (#1357) : ce qu'il est et le lien, sans titre
@@ -407,17 +407,17 @@ MODELES = [
     #  production (`synthese_affaire.production.envoyer_avis`).
     (
         "synthese_a_valider",
-        "Synthèse d’une affaire close à valider",
-        "Synthèse à valider — Affaire #{{ ticket.numero }} — {{ ticket.titre }} — {{ residence.nom }}",
+        "Synthèse d’un dossier clos à valider",
+        "Synthèse à valider — Dossier #{{ ticket.numero }} — {{ ticket.titre }} — {{ residence.nom }}",
         titre("🧾 Synthèse à valider")
-        + '<p style="margin:0 0 16px">L’affaire ci-dessous est {{ issue }}. '
+        + '<p style="margin:0 0 16px">Le dossier ci-dessous est {{ issue }}. '
         "{% if synthese.vide %}L’assistant n’a pas pu en rédiger la synthèse : elle est à "
-        "rédiger depuis la Suite « Synthèse de l’affaire ».{% else %}Sa synthèse a été "
+        "rédiger depuis la Suite « Synthèse du dossier ».{% else %}Sa synthèse a été "
         "rédigée par l’assistant : relisez-la, modifiez-la ou relancez-la, puis validez-la "
         "pour qu’elle soit lue des copropriétaires et versée au carnet d’entretien."
         "{% endif %}</p>"
         + encart(
-            f'<p style="margin:0 0 4px;font-size:13px;color:{GRIS}">Affaire #{{{{ ticket.numero }}}}</p>'
+            f'<p style="margin:0 0 4px;font-size:13px;color:{GRIS}">Dossier #{{{{ ticket.numero }}}}</p>'
             + _TITRE_TICKET
         )
         + _bouton_ticket("Relire la synthèse"),

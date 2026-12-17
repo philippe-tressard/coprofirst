@@ -46,11 +46,11 @@
 	import { lienTicket } from '#lib/tickets.ts';
 	import { t } from '#lib/i18n/index.ts';
 
-	/** L'affaire partagée. */
+	/** Le dossier partagé. */
 	export let id: number;
-	/**  Ce qu'elle est pour le lecteur — une actualité EST une affaire (#1091), et la
-	 *  page Affaires les montre ensemble : même menu, son nom à l'écran. */
-	export let nom: 'affaire' | 'actualité' = 'affaire';
+	/**  Ce qu'il est pour le lecteur — une actualité EST un dossier (#1091), et la
+	 *  page Dossiers les montre ensemble : même menu, son nom à l'écran. */
+	export let nom: 'dossier' | 'actualité' = 'dossier';
 	/** « Ajouter à mon agenda » — SERVI (`agenda_propose`), jamais recalculé ici. */
 	export let agendaPropose = false;
 
@@ -68,10 +68,10 @@
 	$: chemin = lienTicket(id);
 	$: ics = agendaApi.icsUrl(id);
 	$: liste = defaut ? autresAgendas(defaut) : [];
-	//  Une phrase par nom : l'élision et le genre ne se composent pas (« l’affaire »).
-	$: partagerLe = nom === 'actualité' ? $t('Partager l’actualité') : $t('Partager l’affaire');
+	//  Une phrase par nom : l'élision et le genre ne se composent pas (« l’actualité », « le dossier »).
+	$: partagerLe = nom === 'actualité' ? $t('Partager l’actualité') : $t('Partager le dossier');
 	$: partagerCette =
-		nom === 'actualité' ? $t('Partager cette actualité') : $t('Partager cette affaire');
+		nom === 'actualité' ? $t('Partager cette actualité') : $t('Partager ce dossier');
 
 	async function ouvrir() {
 		defaut ??= agendaParDefaut({

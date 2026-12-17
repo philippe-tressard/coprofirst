@@ -39,7 +39,7 @@
 </script>
 
 {#if fusionnee}
-	<Badge teinte="badge-gray" {compact}>🔀 {$t('Fusionnée')}</Badge>
+	<Badge teinte="badge-gray" {compact}>🔀 {$t('Fusionné')}</Badge>
 {:else}
 	<Badge teinte={STATUT_TICKET_BADGE[statut ?? ''] ?? 'badge-gray'} {compact}>{libelle}</Badge>
 {/if}

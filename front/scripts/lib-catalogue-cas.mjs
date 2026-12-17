@@ -236,8 +236,8 @@ export function casCatalogue(verifier) {
 	);
 	verifier(
 		'la seconde clé d’un accord en nombre est lue',
-		appelsDeTraduction("{$tn('{n} affaire', '{n} affaires', n)}").cles.map((c) => c.cle),
-		['{n} affaire', '{n} affaires'],
+		appelsDeTraduction("{$tn('{n} dossier', '{n} dossiers', n)}").cles.map((c) => c.cle),
+		['{n} dossier', '{n} dossiers'],
 	);
 	verifier(
 		'… et un accord à clé non littérale est refusé',

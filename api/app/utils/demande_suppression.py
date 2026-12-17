@@ -66,7 +66,7 @@ CONSEQUENCES: tuple[str, ...] = (
     "petites annonces, avis, délégations et mandats, baux de vos lots, signalements et "
     "masques, historique de navigation.",
     "Les badges d'accès restent attachés à leur lot : seul le lien à votre nom est retiré.",
-    "Ce que vous avez écrit ou publié dans la vie collective de la résidence — affaires "
+    "Ce que vous avez écrit ou publié dans la vie collective de la résidence — dossiers "
     "et leurs messages, consultations et votes, idées et soutiens, réponses dans les échanges, documents "
     "et rapports, règles de la résidence, annonces du hall, questions au règlement, "
     "évaluations des prestataires — reste, sans votre nom : il est attribué à "

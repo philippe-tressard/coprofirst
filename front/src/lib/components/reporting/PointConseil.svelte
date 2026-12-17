@@ -135,8 +135,8 @@
 			message:
 				(n
 					? $tn(
-							'{n} affaire sans compte rendu sera listée comme non traitée.',
-							'{n} affaires sans compte rendu seront listées comme non traitées.',
+							'{n} dossier sans compte rendu sera listé comme non traité.',
+							'{n} dossiers sans compte rendu seront listés comme non traités.',
 							n,
 						) + ' '
 					: '') +
@@ -245,7 +245,7 @@
 			<div class="gestes">
 				{#if enSaisie}
 					<span class="muet">
-						{$t('Ouvrez une affaire du tableau pour en saisir le compte rendu.')}
+						{$t('Ouvrez un dossier du tableau pour en saisir le compte rendu.')}
 					</span>
 					<button type="button" class="btn btn-sm btn-outline" on:click={abandonner}>
 						{$t('Abandonner')}
@@ -269,7 +269,7 @@
 			<div class="gestes">
 				<span class="muet">
 					{$t(
-						'Pendant une réunion avec le syndic, prenez le compte rendu en direct, affaire par affaire.',
+						'Pendant une réunion avec le syndic, prenez le compte rendu en direct, dossier par dossier.',
 					)}
 				</span>
 				<button

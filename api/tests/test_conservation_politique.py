@@ -42,7 +42,7 @@ def test_la_phrase_se_compose_de_la_table_des_durees():
 
 def test_une_phrase_collee_dans_l_editeur_compte_comme_annoncee(session: Session):
     """Le constat lit le texte, pas le balisage : gras perdu, apostrophes droites, <p>."""
-    collee = "<p>Affaires (pannes, travaux, questions…) : " + CONSERVATION_AFFAIRES.split(
+    collee = "<p>Dossiers (pannes, travaux, questions…) : " + CONSERVATION_AFFAIRES.split(
         "</strong>\xa0: ", 1
     )[1].replace("’", "'").replace("\xa0", " ").replace("</li>", "</p>")
     session.add(ConfigSite(cle=CLE, valeur=GABARIT + collee))

@@ -31,7 +31,7 @@ export const LIBELLE_TACHE: Record<string, string> = {
 	export_hors_site: 'Copie hors site (manuelle)',
 	mise_a_jour: 'Mise à jour de la version',
 	remise_a_zero_demo: 'Remise à zéro de la démo',
-	conservation_affaires: 'Conservation des affaires',
+	conservation_affaires: 'Conservation des dossiers',
 	correctifs_systeme: 'Correctifs du système',
 	audit_securite: 'Audit de sécurité nocturne',
 	canari_ia: "Canari de l'assistant IA",

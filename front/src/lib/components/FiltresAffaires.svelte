@@ -85,7 +85,7 @@
 	<ChampRecherche
 		id="recherche-affaires"
 		bind:valeur={recherche}
-		placeholder={$t("Un mot, un nom, un n° d'affaire…")}
+		placeholder={$t('Un mot, un nom, un n° de dossier…')}
 		dans={$t(
 			'n°, titre, description, catégorie, lieu, auteur, prestataire, équipement, suites, messages et pièces jointes',
 		)}
@@ -127,7 +127,7 @@
 		{:else}
 			<PhraseBalisee
 				phrase={$t('{nombre} pour « {terme} »', { terme: etat.terme })}
-				gras={{ nombre: $tn('{n} affaire', '{n} affaires', affichees) }}
+				gras={{ nombre: $tn('{n} dossier', '{n} dossiers', affichees) }}
 			/>
 			{#if archivees && inclureArchives}{SEPARATEUR.point}{$t('dont {n} aux Archives', {
 					n: archivees,

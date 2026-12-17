@@ -100,7 +100,7 @@
 				<section class="abordee">
 					<h2>{a.numero}{SEPARATEUR.point}{a.titre}</h2>
 					<p class="marques">
-						{#if a.lecture}<Badge teinte="badge-blue" compact title={$t('Qui la lit')}>
+						{#if a.lecture}<Badge teinte="badge-blue" compact title={$t('Qui le lit')}>
 								{a.lecture}
 							</Badge>{/if}
 						{#if a.conseil_seul}<Badge teinte="badge-purple" compact>
@@ -111,7 +111,7 @@
 					<div class="contenu">{@html safeHtml(a.contenu)}</div>
 				</section>
 			{:else}
-				<p class="muet">{$t('Aucune affaire abordée.')}</p>
+				<p class="muet">{$t('Aucun dossier abordé.')}</p>
 			{/each}
 			{#if cr.non_traitees.length}
 				<p class="muet">

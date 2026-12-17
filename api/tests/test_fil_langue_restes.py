@@ -65,7 +65,7 @@ def test_chaque_rubrique_a_sa_phrase_anglaise():
         (
             _doc(ticket_id=3),
             RESIDENT,
-            "Pièce jointe ajoutée à une affaire",
+            "Pièce jointe ajoutée à un dossier",
             "Attachment added to a case",
         ),
         (

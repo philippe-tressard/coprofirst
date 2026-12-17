@@ -36,9 +36,9 @@ def _duree(type_conservation) -> str:
 #: L'entrée de la section « Durée de conservation » — en langage courant, la rigueur
 #: (exercices, fondements) se lit dans `DUREES` et à l'écran d'administration.
 CONSERVATION_AFFAIRES = (
-    "<li><strong>Affaires (pannes, travaux, questions…)</strong>\xa0: quand une affaire est "
-    "terminée, nous la gardons un certain temps, puis nous retirons les photos et documents "
-    "joints ainsi que le nom des personnes concernées. Le texte de l’affaire reste. Les durées, "
+    "<li><strong>Dossiers (pannes, travaux, questions…)</strong>\xa0: quand un dossier est "
+    "terminé, nous le gardons un certain temps, puis nous retirons les photos et documents "
+    "joints ainsi que le nom des personnes concernées. Le texte du dossier reste. Les durées, "
     "comptées en années civiles complètes après l’année de clôture\xa0: "
     + ", ".join(_duree(t) for t in sorted(TYPES, key=lambda t: t.exercices))
     + ". Les photos et documents retirés sont mis de côté hors ligne par le responsable du "

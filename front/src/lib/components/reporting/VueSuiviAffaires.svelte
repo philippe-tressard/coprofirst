@@ -141,7 +141,7 @@
 		const ok = await confirmer({
 			titre: $t('Ne pas fusionner'),
 			message: $t(
-				'Ces affaires gardent chacune leur suivi et leur compte rendu ; elles ne seront plus rassemblées, et leur fusion ne sera plus proposée — ni ici, ni à la clôture. Leur historique le dira.',
+				'Ces dossiers gardent chacun leur suivi et leur compte rendu ; ils ne seront plus rassemblés, et leur fusion ne sera plus proposée — ni ici, ni à la clôture. Leur historique le dira.',
 			),
 			libelleConfirmer: $t('Ne pas fusionner'),
 		});
@@ -227,7 +227,7 @@
 		try {
 			const { rediges } = await suiviApi.resumer();
 			await relire();
-			toast('success', $tn('✨ {n} affaire résumée', '✨ {n} affaires résumées', rediges));
+			toast('success', $tn('✨ {n} dossier résumé', '✨ {n} dossiers résumés', rediges));
 		} catch (e) {
 			toast('error', messageErreur(e, $t('Résumé impossible')));
 		} finally {
@@ -269,15 +269,15 @@
 			disabled={redaction}
 			aria-busy={redaction}
 			title={$t(
-				'L’assistant résume en une ou deux phrases chaque affaire nouvelle ou qui a évolué depuis son dernier résumé',
+				'L’assistant résume en une ou deux phrases chaque dossier nouveau ou qui a évolué depuis son dernier résumé',
 			)}
 		>
 			<IconeIA enCours={redaction} />
-			{redaction ? $t('Rédaction…') : $tn('Résumer {n} affaire', 'Résumer {n} affaires', aResumer)}
+			{redaction ? $t('Rédaction…') : $tn('Résumer {n} dossier', 'Résumer {n} dossiers', aResumer)}
 		</button>
 	{/if}
 	<SelecteurMode
-		libelle={$t('Mode du suivi des affaires')}
+		libelle={$t('Mode du suivi des dossiers')}
 		options={MODES_SUIVI.map((o) => ({ ...o, libelle: $t(o.libelle) }))}
 		bind:valeur={mode}
 	/>
@@ -293,10 +293,10 @@
 		{erreur}
 		vide={!suivi || suivi.total === 0}
 		titreErreur={$t('Impossible d’afficher le suivi')}
-		titreVide={entretien ? $t('Aucun entretien périodique en cours') : $t('Aucune affaire ouverte')}
+		titreVide={entretien ? $t('Aucun entretien périodique en cours') : $t('Aucun dossier ouvert')}
 		messageVide={entretien
 			? $t('Toutes les visites d’entretien sont faites ou annulées.')
-			: $t('Toutes les affaires sont résolues ou annulées.')}
+			: $t('Tous les dossiers sont résolus ou annulés.')}
 	/>
 	{#if entretien && !enCours}
 		<VisitesRealisees {visites} />
@@ -309,7 +309,7 @@
 				<div class="kpi-label">
 					{entretien
 						? $tn('entretien non clos', 'entretiens non clos', suivi.total)
-						: $tn('affaire non fermée', 'affaires non fermées', suivi.total)}
+						: $tn('dossier non fermé', 'dossiers non fermés', suivi.total)}
 				</div>
 			</div>
 			<div class="kpi-card" class:kpi-alert={suivi.anciennes > 0}>
@@ -319,7 +319,7 @@
 			<div class="kpi-card">
 				<div class="kpi-value">{fmtNombre(suivi.fusionnees)}</div>
 				<div class="kpi-label">
-					{$tn('affaire fusionnée', 'affaires fusionnées', suivi.fusionnees)}
+					{$tn('dossier fusionné', 'dossiers fusionnés', suivi.fusionnees)}
 				</div>
 			</div>
 		</div>

@@ -101,7 +101,7 @@
 	<InitPrestataires {tickets} on:cree />
 {/if}
 <p class="kanban-count-total">
-	{$tn('{n} affaire suivie', '{n} affaires suivies', suivis.length)}
+	{$tn('{n} dossier suivi', '{n} dossiers suivis', suivis.length)}
 </p>
 <div class="kanban">
 	{#each colonnes as col (col.id)}

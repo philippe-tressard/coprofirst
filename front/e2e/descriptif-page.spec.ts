@@ -39,6 +39,6 @@ test('Affaires : un descriptif d’onglet DIFFÉRENT reste affiché sous la rang
 	await page.goto('/tickets');
 	await expect(page.locator('.page-subtitle')).toHaveCount(1);
 	await expect(page.locator('.tab-descriptif')).toHaveText(
-		'Les actualités et les affaires en cours.',
+		'Les actualités et les dossiers en cours.',
 	);
 });

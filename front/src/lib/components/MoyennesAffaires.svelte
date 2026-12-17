@@ -19,7 +19,7 @@
 
 	export let resume: ResumeAffaires;
 	/** Le nom de la liste de tuiles, pour un lecteur d'écran. */
-	export let libelle = $t('Moyennes des affaires closes');
+	export let libelle = $t('Moyennes des dossiers clos');
 
 	$: tuiles = [
 		{
@@ -41,7 +41,7 @@
 			detail:
 				resume.relances_par_affaire === null
 					? ''
-					: $t('{n} par affaire', { n: fmtNombre(resume.relances_par_affaire) }),
+					: $t('{n} par dossier', { n: fmtNombre(resume.relances_par_affaire) }),
 		},
 		{
 			libelle: $t('Réaction après relance'),
@@ -63,7 +63,7 @@
 				<tr>
 					<th scope="col">{$t('Étape')}</th>
 					<th scope="col" class="nombre">{$t('Durée moyenne (jours ouvrés)')}</th>
-					<th scope="col" class="nombre">{$t('Affaires')}</th>
+					<th scope="col" class="nombre">{$t('Dossiers')}</th>
 				</tr>
 			</thead>
 			<tbody>

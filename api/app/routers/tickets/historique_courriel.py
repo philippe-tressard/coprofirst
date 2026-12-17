@@ -76,7 +76,7 @@ def _ligne_evolution(ev: EvolutionFigee, langue: str = LANGUE_PAR_DEFAUT) -> str
 
 
 def _ligne_lien(numero, titre: str, langue: str = LANGUE_PAR_DEFAUT) -> str:
-    return formuler("Liée à l’affaire #{numero} — {titre}", langue, numero=numero, titre=titre)
+    return formuler("Lié au dossier #{numero} — {titre}", langue, numero=numero, titre=titre)
 
 
 def lignes_historique(

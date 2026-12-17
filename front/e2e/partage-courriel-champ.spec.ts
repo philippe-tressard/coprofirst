@@ -81,7 +81,7 @@ test('menu « Partager » d’une affaire : « Envoyer par courriel » ouvre le 
 	await page.goto('/tickets');
 	await attendreHydratation(page);
 	await page.locator('.carte-liste').first().getByText(AFFAIRE.titre).click();
-	await page.getByRole('button', { name: 'Partager l’affaire' }).first().click();
+	await page.getByRole('button', { name: 'Partager le dossier' }).first().click();
 	await page.getByRole('button', { name: 'Envoyer par courriel' }).click();
 	await expect(page.getByRole('textbox', { name: 'Adresse du destinataire' })).toBeVisible();
 	await expect(page.getByRole('textbox', { name: 'Adresse du destinataire' })).toBeFocused();

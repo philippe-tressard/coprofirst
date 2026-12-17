@@ -53,7 +53,7 @@ test('le lien montre le compte rendu sans rien valider, puis « Je valide » val
 
 	await expect(page.getByRole('heading', { name: 'TK-000031 · Interphone muet' })).toBeVisible();
 	await expect(page.getByText('Devis attendu.')).toBeVisible();
-	await expect(page.getByTitle('Qui la lit')).toHaveText('Tous les résidents');
+	await expect(page.getByTitle('Qui le lit')).toHaveText('Tous les résidents');
 	await expect(page.getByText('Non traitées : TK-000040 Fuite colonne B')).toBeVisible();
 	await expect(page.getByText(/sera validé le 26 oct\. 2026/)).toBeVisible();
 	//  L'ouverture n'a rien envoyé : un scanner de messagerie ne valide pas.

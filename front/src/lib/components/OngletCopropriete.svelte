@@ -245,7 +245,7 @@
 						<input type="text" bind:value={referenceCopro} placeholder="00213" />
 						<span class="aide">
 							{$t(
-								'Le numéro de dossier de la copropriété chez son syndic. Il préfixe les sujets des courriels qui lui sont envoyés.',
+								'Le numéro de la copropriété chez son syndic. Il préfixe les sujets des courriels qui lui sont envoyés.',
 							)}
 						</span>
 					</label>

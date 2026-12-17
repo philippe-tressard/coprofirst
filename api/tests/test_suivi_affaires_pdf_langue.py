@@ -35,11 +35,11 @@ from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur
 
 #: Les textes fixes du rapport, tels qu'on les lisait avant #3298.
 FRANCAIS = (
-    "Suivi des affaires",
+    "Suivi des dossiers",
     "Édité le",
-    "affaires non fermées",
+    "dossiers non fermés",
     "de plus de 90 jours",
-    "affaires fusionnées",
+    "dossiers fusionnés",
     "Par catégorie",
     "Par bâtiment",
     "Âge",
@@ -115,7 +115,7 @@ def test_le_rapport_anglais_traduit_ses_textes_et_garde_ceux_de_la_copropriete()
 
 def test_un_rapport_vide_dit_qu_il_n_y_a_rien_dans_la_langue():
     vide = Releve(jour=horloge.aujourd_hui())
-    assert "Aucune affaire ouverte." in pdf.html_rapport(vide, site_nom="R", logo_png=None)
+    assert "Aucun dossier ouvert." in pdf.html_rapport(vide, site_nom="R", logo_png=None)
     assert "No open cases." in pdf.html_rapport(vide, site_nom="R", logo_png=None, langue="en")
 
 
@@ -143,7 +143,7 @@ def _textes_fixes() -> set[str]:
 def test_chaque_texte_fixe_du_rapport_est_au_catalogue():
     textes = _textes_fixes()
     #  Le relevé lui-même doit voir les textes : un analyseur qui ne trouve rien est muet.
-    assert {"Âge", "Suivi des affaires", "affaire fusionnée", "Aucune affaire ouverte."} <= textes
+    assert {"Âge", "Suivi des dossiers", "dossier fusionné", "Aucun dossier ouvert."} <= textes
     connus = catalogue("documents").par_phrase
     absents = sorted(t for t in textes if t not in connus)
     assert not absents, f"Au catalogue (section documents) : {absents}"

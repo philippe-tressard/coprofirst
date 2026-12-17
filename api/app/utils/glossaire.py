@@ -289,8 +289,10 @@ TERMES: dict[str, Terme] = {
         note="à distinguer du fonds de travaux, obligatoire",
     ),
     # ── Ce que l'application suit ──
+    #  La CLÉ reste « affaire » (les apps et le site la lisent) ; le mot d'écran est
+    #  « dossier » depuis le 16/12/2026 (#3643) — « affaire » portait des sens parasites.
     "affaire": Terme(
-        "affaire", "case", "un sujet suivi de bout en bout : panne, sinistre, dossier"
+        "dossier", "case", "un sujet suivi de bout en bout : panne, sinistre, travaux"
     ),
     "badge": Terme(
         "badge",
@@ -328,7 +330,7 @@ TERMES: dict[str, Terme] = {
     "panne": Terme(
         "panne",
         "fault",
-        "la catégorie d'affaire : un équipement qui ne marche plus (#3362)",
+        "la catégorie de dossier : un équipement qui ne marche plus (#3362)",
         note="« breakdown » reste la répartition (« breakdown by access »)",
     ),
     "signalement": Terme(
@@ -354,7 +356,7 @@ TERMES: dict[str, Terme] = {
         "la mention d'un champ ou d'un geste qui ne s'applique pas (#3368)",
         note="l'objet vide d'un courriel se dit « no subject » : une autre notion",
     ),
-    "titre": Terme("titre", "title", "le titre d'une affaire, d'une annonce, d'une page"),
+    "titre": Terme("titre", "title", "le titre d'un dossier, d'une annonce, d'une page"),
     "titre_de_rubrique": Terme(
         "titre",
         "heading",

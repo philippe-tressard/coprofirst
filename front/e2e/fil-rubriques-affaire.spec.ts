@@ -158,7 +158,7 @@ test('une affaire résolue rend ses trois étapes, la suite ouverte, chacune ave
 	await expect(tete('La suite')).toHaveAttribute('aria-expanded', 'true');
 	await expect(tete('La demande')).toHaveAttribute('aria-expanded', 'false');
 	await expect(tete('La synthèse')).toHaveAttribute('aria-expanded', 'false');
-	await expect(tete('La synthèse')).toContainText('Validée le 22 oct. 2026 · affaire close en 8 j');
+	await expect(tete('La synthèse')).toContainText('Validée le 22 oct. 2026 · dossier clos en 8 j');
 
 	//  La suite : trois entrées, puis « plus anciennes ». La clôture porte SES photos…
 	await expect(corps.locator('.evol-item')).toHaveCount(3);

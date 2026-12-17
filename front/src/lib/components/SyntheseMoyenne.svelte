@@ -68,11 +68,11 @@
 		</dl>
 		<figcaption class="graphique-legende">
 			<span class="graphique-cle">
-				<span class="graphique-pastille affaire" aria-hidden="true"></span>{$t('cette affaire')}
+				<span class="graphique-pastille affaire" aria-hidden="true"></span>{$t('ce dossier')}
 			</span>
 			<span class="graphique-cle">
 				<span class="graphique-pastille moyenne-barre" aria-hidden="true"></span>{$t(
-					"moyenne des {n} affaires « {categorie} » closes de l'exercice {exercice}",
+					"moyenne des {n} dossiers « {categorie} » clos de l'exercice {exercice}",
 					{
 						n: fmtNombre(comparaison.nombre),
 						categorie: $t(nomCategorie(comparaison.categorie)),

@@ -6,7 +6,7 @@
  *
  *  24/09/2026 : la gouttière teintée écrivait sa nature à la verticale, et
  *  « CALENDRIER » dépassait d'une carte d'une ligne. Le mot a été couché, puis
- *  abrégé (ACTU. · CAL. · AFF.) — ce test mesurait qu'il tenait dans la bande.
+ *  abrégé (ACTU. · CAL. · AFF., DOSS. depuis #3643) — ce test mesurait qu'il tenait dans la bande.
  *
  *  10/10/2026 : la maquette B (« Gouttière », choisie parmi cinq) y fait monter
  *  la DATE, et y aligne les libellés des filtres. Trois risques neufs, que rien

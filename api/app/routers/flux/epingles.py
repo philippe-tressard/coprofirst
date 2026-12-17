@@ -7,10 +7,11 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func
 from sqlmodel import Session, select
 
+from app.utils.affaire_absorbee import pas_absorbee
 from app.utils.nature_affaire import ACTUALITE
 from app.auth.deps import require_cs_or_admin
 from app.database import get_session
-from app.models.core import Ticket, Utilisateur
+from app.models.core import STATUTS_TICKET_CLOS, Ticket, Utilisateur
 
 from .schemas import EpinglesCompte
 
@@ -48,8 +49,24 @@ def compter_epingles(
     #  aucun à compter. Le champ reste dans la réponse, à zéro, pour un onglet
     #  resté ouvert sur l'ancienne version.
     evenements = 0
+    #  Une affaire épinglée NON CLOSE occupe le bandeau depuis #3653 (`utils/registre_fil`) :
+    #  la laisser hors du compte avertirait trop tard. Une absorbée est racontée par sa
+    #  principale, comme au Fil.
+    affaires = (
+        session.exec(
+            select(func.count(Ticket.id)).where(
+                Ticket.categorie != ACTUALITE,
+                Ticket.epingle,
+                ~Ticket.archive_manuel,
+                Ticket.statut.not_in(STATUTS_TICKET_CLOS),
+                pas_absorbee(),
+            )
+        ).one()
+        or 0
+    )
     return EpinglesCompte(
-        total=publications + evenements,
+        total=publications + evenements + affaires,
         publications=publications,
         evenements=evenements,
+        affaires=affaires,
     )

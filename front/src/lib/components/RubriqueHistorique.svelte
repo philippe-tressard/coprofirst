@@ -165,7 +165,7 @@
 	async function effacer(evol: TicketEvolution) {
 		const ok = await confirmer({
 			titre: $t('Supprimer cette entrée'),
-			message: $t('L’entrée du {date} disparaît du fil. L’état de l’affaire ne change pas.', {
+			message: $t('L’entrée du {date} disparaît du fil. L’état du dossier ne change pas.', {
 				date: fmtDate(evol.cree_le),
 			}),
 			libelleConfirmer: $t('Supprimer'),

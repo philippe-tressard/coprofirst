@@ -33,7 +33,7 @@ test('ouvrir « Nouvelle affaire » compte une ouverture, sans rien de saisi', a
 	await expect.poll(() => recus.length).toBeGreaterThan(0);
 	expect(gestes(recus)).toEqual([]);
 
-	await page.getByRole('button', { name: /Nouvelle affaire/ }).click();
+	await page.getByRole('button', { name: /Nouveau dossier/ }).click();
 	await viderLaFile(page);
 	await expect
 		.poll(() => gestes(recus))
@@ -56,9 +56,7 @@ test('le panneau rend les gestes déclarés, leur taux, et tait un inconnu', asy
 	await attendreHydratation(page);
 	const section = await deplierSectionTelemetrie(page, 'Gestes aboutis');
 
-	await expect(
-		section.getByRole('row', { name: /Créer une affaire\s+8\s+2\s+25 %/ }),
-	).toBeVisible();
+	await expect(section.getByRole('row', { name: /Créer un dossier\s+8\s+2\s+25 %/ })).toBeVisible();
 	//  Déclaré, jamais ouvert : à zéro, sans taux.
 	await expect(section.getByRole('row', { name: /Voter à un sondage\s+0\s+0\s+—/ })).toBeVisible();
 	await expect(section.getByText('inconnu.geste')).toHaveCount(0);

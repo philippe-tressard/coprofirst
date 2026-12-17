@@ -81,7 +81,7 @@
 			const duree = s.metriques?.duree_totale;
 			return [
 				s.validee_le ? t('Validée le {date}', { date: fmtDate(s.validee_le) }) : t('Validée'),
-				duree != null ? t('affaire close en {duree}', { duree: fmtJours(duree, t) }) : '',
+				duree != null ? t('dossier clos en {duree}', { duree: fmtJours(duree, t) }) : '',
 			]
 				.filter(Boolean)
 				.join(' · ');
@@ -133,9 +133,7 @@
 			</div>
 		{:else if enAttente}
 			<p class="aide">
-				{$t(
-					'La synthèse de l’affaire est en préparation : elle paraîtra ici sous quarante minutes.',
-				)}
+				{$t('La synthèse du dossier est en préparation : elle paraîtra ici sous quarante minutes.')}
 			</p>
 		{/if}
 		{#if etat?.synthese}

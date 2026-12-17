@@ -32,7 +32,6 @@ import {
 } from '#lib/api/index.ts';
 import type { Ticket } from '#lib/api/types.ts';
 import { confirmerPuis } from '#lib/confirmation.ts';
-import { TICKET } from '#lib/entites/ticket.ts';
 import { lienTicket } from '#lib/tickets.ts';
 import { t as traduction } from '#lib/i18n/index.ts';
 
@@ -60,17 +59,16 @@ export async function promouvoirActualite(
 ): Promise<boolean> {
 	//  La langue de l'écran, lue au geste (un clic) — jamais à la portée du module (#3300).
 	const t = get(traduction);
-	const libelle = t(TICKET.libelle);
 	const fait = await confirmerPuis(
 		{
-			titre: t('En faire une {libelle}', { libelle: libelle.toLowerCase() }),
+			titre: t('En faire un dossier'),
 			message: t(
-				'« {titre} » deviendra une {libelle} à suivre. Le titre, la description et les pièces jointes restent — rien n’est à ressaisir, et son adresse ne change pas.',
-				{ titre: pub.titre, libelle: libelle.toLowerCase() },
+				'« {titre} » deviendra un dossier à suivre. Le titre, la description et les pièces jointes restent — rien n’est à ressaisir, et son adresse ne change pas.',
+				{ titre: pub.titre },
 			),
-			libelleConfirmer: t('En faire une {libelle}', { libelle: libelle.toLowerCase() }),
+			libelleConfirmer: t('En faire un dossier'),
 		},
-		t('{libelle} ouverte — le suivi peut commencer.', { libelle }),
+		t('Dossier ouvert — le suivi peut commencer.'),
 		async () => {
 			remplacer(await ticketsApi.update(pub.id, { categorie: CATEGORIE_DE_PROMOTION }));
 		},

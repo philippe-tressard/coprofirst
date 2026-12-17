@@ -25,8 +25,12 @@ prévaut (`standards/02` §4 bis), enrichie d'un cas :
   *Enrichi* : une affaire CLOSE n'est jamais urgente. Le site voulait l'écrire pour une
   actualité (`statut !== 'resolu'`) mais comparait un mot sans accent qu'aucun statut ne
   porte (`résolu`) : la condition ne servait jamais.
-- **épinglé** : une actualité épinglée. Une affaire suivie épinglée reste au fil, comme sur
-  le site, où seule l'actualité porte `meta.epingle`.
+- **épinglé** : une actualité épinglée, ou une affaire épinglée NON CLOSE (#3653). La règle
+  de #3169 laissait l'affaire épinglée au fil — seule l'actualité portait l'épingle au Fil du
+  site. Signalé à l'écran le 16/12/2026 : une affaire épinglée et urgente, dont l'urgence
+  avait cessé à sa première suite, ne paraissait nulle part en haut de l'accueil, alors que
+  le manuel y promet « ce que le conseil syndical a épinglé ». Une affaire close n'y est plus :
+  elle n'est plus à garder en vue (`utils/desepinglage` la dépingle ensuite).
 
 `registre_de` est PURE ; `routers/flux.get_flux` lui fournit ce que dit la carte
 (`registre_de_la_carte`). Le plafond (3 urgences) n'est PAS la règle : c'est la taille d'un
@@ -54,4 +58,4 @@ def registre_de(
     """Le registre d'un élément du Fil. PURE."""
     if priorite_haute and not close and (actualite or sans_suite):
         return "urgent"
-    return "epingle" if actualite and epingle else "fil"
+    return "epingle" if epingle and (actualite or not close) else "fil"

@@ -74,8 +74,8 @@ export interface CategorieTicket {
  *   ⚠️ Une légende qui décrirait encore l'emoji renverrait à un signe absent :
  *   c'est le genre de texte qu'on ne relit jamais, parce qu'il a été juste. */
 export const LEGENDE_CARNET =
-	'Les catégories marquées d’un liseré doré alimentent le carnet d’entretien : une ' +
-	'affaire résolue dans l’une d’elles y est consignée, rangée sous l’équipement ' +
+	'Les catégories marquées d’un liseré doré alimentent le carnet d’entretien : un ' +
+	'dossier résolu dans l’une d’elles y est consigné, rangé sous l’équipement ' +
 	'que le conseil syndical désigne, consultable par tout copropriétaire ' +
 	'(décret n° 2001-477).';
 
@@ -331,7 +331,7 @@ export const NATURES = [
 		libelle: 'Calendrier',
 		abrege: 'CAL.',
 	},
-	{ val: 'activite', emoji: '\u{1F6E0}️', icone: 'wrench', libelle: 'Affaire', abrege: 'AFF.' },
+	{ val: 'activite', emoji: '\u{1F6E0}️', icone: 'wrench', libelle: 'Dossier', abrege: 'DOSS.' },
 ] as const;
 
 export const OPTIONS_FILTRE_NATURE = NATURES.map((n) => ({

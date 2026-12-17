@@ -29,7 +29,7 @@ test('Nouvelle affaire : une section au défaut actif a son étoile noire', asyn
 	await simulerApi(page);
 	await page.goto('/tickets');
 	await attendreHydratation(page);
-	await page.getByRole('button', { name: /Nouvelle affaire/ }).click();
+	await page.getByRole('button', { name: /Nouveau dossier/ }).click();
 
 	//  Sans défaut, vide : rouge. C'est le cas qui prouve que le test sait voir le rouge.
 	await expect(etoile(page, 'Titre')).toHaveClass(/requis--vide/);
@@ -50,7 +50,7 @@ test('Nouvelle actualité : « Tous » est actif, l’étoile de Destinataires e
 	await simulerApi(page);
 	await page.goto('/tickets');
 	await attendreHydratation(page);
-	await page.getByRole('button', { name: /Nouvelle affaire/ }).click();
+	await page.getByRole('button', { name: /Nouveau dossier/ }).click();
 	//  Une actualité est une affaire de catégorie « Actualité », choisie en tête.
 	await page
 		.getByText(/Information — suivi optionnel/)

@@ -68,7 +68,7 @@ DUREE_PAR_DEFAUT = timedelta(hours=1)
 #: Ce que la description garde dans l'adresse d'un agenda en ligne (arbitré le 28/11/2026).
 DESCRIPTION_EN_LIGNE_MAX = 1000
 #: L'identifiant du produit qui écrit le fichier (RFC 5545 §3.7.3).
-PRODID = "-//coproFirst//Agenda des affaires//FR"
+PRODID = "-//coproFirst//Agenda des dossiers//FR"
 #: Une ligne iCalendar se plie au-delà de 75 octets (RFC 5545 §3.1).
 LARGEUR_LIGNE = 75
 
@@ -138,7 +138,7 @@ def rendez_vous_de(session: Session, ticket: Ticket) -> RendezVousAgenda | None:
     ]
     return RendezVousAgenda(
         uid=f"affaire-{ticket.id}@{urlsplit(lien).hostname or 'coprofirst'}",
-        titre=(ticket.titre or "").strip() or f"Affaire n° {ticket.numero}",
+        titre=(ticket.titre or "").strip() or f"Dossier n° {ticket.numero}",
         debut=ticket.debut,
         fin=_fin(ticket),
         lieu=" — ".join(x for x in lieux if x),

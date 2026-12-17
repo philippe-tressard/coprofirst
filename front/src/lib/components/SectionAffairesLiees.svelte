@@ -113,7 +113,7 @@
 	pour="{idPrefixe}-affaires-liees"
 >
 	{#if liees.length > 0}
-		<ul class="liees liste-bordee" aria-label={$t('Affaires retenues')}>
+		<ul class="liees liste-bordee" aria-label={$t('Dossiers retenus')}>
 			{#each liees as l (l.id)}
 				<li class="liee" class:entree={ajoutees.includes(l.id)}>
 					<span class="liee-numero">{l.numero}</span>
@@ -127,7 +127,7 @@
 								compact
 							/>
 						</span>
-						<span class="liee-date">{$t('créée le {date}', { date: fmtDate(l.cree_le) })}</span>
+						<span class="liee-date">{$t('créé le {date}', { date: fmtDate(l.cree_le) })}</span>
 					</span>
 					<button
 						type="button"
@@ -157,7 +157,7 @@
 				{$t('Fusionner')}
 			</button>
 			<p class="aide">
-				{$t('Celle-ci et ses affaires liées enregistrées, si elles portent le même besoin.')}
+				{$t('Celui-ci et ses dossiers liés enregistrés, s’ils portent le même besoin.')}
 			</p>
 		</div>
 	{/if}
@@ -166,7 +166,7 @@
 		exclure={ecartees}
 		on:choisir={(e) => retenir(e.detail)}
 	/>
-	<p class="aide">{$t('Le lien vaut dans les deux sens : l’autre affaire citera celle-ci.')}</p>
+	<p class="aide">{$t('Le lien vaut dans les deux sens : l’autre dossier citera celui-ci.')}</p>
 </SectionFormulaire>
 
 <style>

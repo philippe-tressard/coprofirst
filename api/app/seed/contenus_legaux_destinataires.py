@@ -36,7 +36,7 @@ QUI_LIT_QUOI = (
     "<li><strong>le conseil syndical et l'administrateur</strong> accèdent aux données "
     "nécessaires à la gestion de la copropriété\xa0;</li>"
     "<li><strong>les autres comptes de la copropriété</strong> peuvent lire votre nom, et ce "
-    "que vous publiez pour eux\xa0: une affaire, avec votre nom et votre bâtiment\xa0; une "
+    "que vous publiez pour eux\xa0: un dossier, avec votre nom et votre bâtiment\xa0; une "
     "actualité, avec votre nom\xa0; une annonce, avec votre nom et votre adresse "
     "électronique, sauf si vous décochez cette option\xa0; une réponse ou un commentaire, "
     "avec votre nom, votre bâtiment et votre qualité (copropriétaire, locataire…)\xa0; un "

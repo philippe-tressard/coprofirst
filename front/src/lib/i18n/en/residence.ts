@@ -62,7 +62,7 @@ export const RESIDENCE: Record<string, string> = {
 	'ex : D75010800001': 'e.g. D75010800001',
 	"Début de l'exercice comptable": 'Start of the financial year',
 	'{mois} (année civile)': '{mois} (calendar year)',
-	"La synthèse d'une affaire close se compare aux affaires de cet exercice.":
+	"La synthèse d'un dossier clos se compare aux dossiers de cet exercice.":
 		'The summary of a closed case is compared with the cases of this financial year.',
 	janvier: 'January',
 	février: 'February',
@@ -80,7 +80,7 @@ export const RESIDENCE: Record<string, string> = {
 	'Équipement : {equipement}': 'Equipment: {equipement}',
 	'Intervenant : {intervenant}': 'Contractor: {intervenant}',
 	'Intervenants : {intervenant}': 'Contractors: {intervenant}',
-	'Affaires liées :': 'Linked cases:',
+	'Dossiers liés :': 'Linked cases:',
 	'Couleur de chaque bâtiment': 'Colour of each block',
 	'Aucun document.': 'No documents.',
 	'N° immatriculation': 'Registration no.',

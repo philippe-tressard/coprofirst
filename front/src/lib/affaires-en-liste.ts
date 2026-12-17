@@ -76,7 +76,7 @@ const designation = (t: Ticket) => {
 	const $t = get(traduction);
 	return estActualite(t)
 		? $t("L'actualité « {titre} »", { titre: t.titre })
-		: $t("L'affaire {numero}", { numero: t.numero });
+		: $t('Le dossier {numero}', { numero: t.numero });
 };
 
 /**
@@ -235,7 +235,7 @@ export function affairesEnListe(liste: Writable<Ticket[]>, reglages: ReglagesAff
 		if (!lue.etat_propose) return toast('info', message);
 		const $t = get(traduction);
 		const appliquer = await confirmer({
-			titre: $t("L'affaire n'a pas suivi"),
+			titre: $t("Le dossier n'a pas suivi"),
 			message,
 			libelleConfirmer: $t('Passer en « {etat} »', { etat: lue.etat_propose_libelle ?? '' }),
 			libelleAnnuler: $t('Laisser ainsi'),
@@ -265,7 +265,7 @@ export function affairesEnListe(liste: Writable<Ticket[]>, reglages: ReglagesAff
 	//  📦 Archiver, et non supprimer, depuis la liste (24/09/2026, `ux-patterns` §8).
 	async function archiver(t: Ticket) {
 		const $t = get(traduction);
-		await confirmerPuis(ARCHIVAGE(designation(t)), $t('Archivée'), async () => {
+		await confirmerPuis(ARCHIVAGE(designation(t)), $t('Archivé'), async () => {
 			recoudre(await ticketsApi.update(t.id, { archive_manuel: true }));
 		});
 	}

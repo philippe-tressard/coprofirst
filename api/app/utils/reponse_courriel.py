@@ -50,7 +50,7 @@ USAGE_REPONSE_COURRIEL = "reponse_courriel"
 
 #: Le prompt d'origine de l'usage — modifiable depuis l'administration.
 CONSIGNE = (
-    "Tu reçois le texte d'une réponse envoyée par courriel sur une affaire de "
+    "Tu reçois le texte d'une réponse envoyée par courriel sur un dossier de "
     "copropriété, le plus souvent par le syndic. Rends UNIQUEMENT la réponse utile, "
     "mise en forme :\n"
     "- retire la signature, les coordonnées, les mentions légales ou de "

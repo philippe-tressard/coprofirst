@@ -17,7 +17,7 @@ Un message **authentifié** (DKIM, `courriel_authenticite`) dont l'expéditeur e
 désigne ni affaire ni relance. Un inconnu reste refusé ou ignoré : la file n'est
 pas une boîte de réception, et un prospectus n'y entre pas.
 
-## Les trois gestes — Espace CS › Courriels affaires
+## Les trois gestes — Espace CS › Courriels dossiers
 
 - **Rattacher** à une affaire ouverte : le message entre au fil comme un
   transfert (« Mail reçu de X …, transféré par Y »), pièces jointes comprises —
@@ -62,7 +62,7 @@ ECARTE = "ecarte"
 STATUTS = (A_CLASSER, RATTACHE, CREE, ECARTE)
 
 #: Le motif du journal — écrit pour le conseil, qui le lit dans l'onglet.
-MOTIF = "aucune affaire n'est désignée : le message attend d'être classé ci-dessous"
+MOTIF = "aucun dossier n'est désigné : le message attend d'être classé ci-dessous"
 
 #: Combien d'affaires se proposent, au plus.
 SUGGESTIONS_MAX = 3
@@ -70,7 +70,7 @@ SUGGESTIONS_MAX = 3
 #: Les mots qui ne disent rien d'un sujet : ils ne rapprochent pas deux titres.
 _MOTS_VIDES = frozenset(
     "les des une pour par sur dans avec sans aux est sont pas que qui son ses leur "
-    "vos votre nos notre affaire courriel message residence".split()
+    "vos votre nos notre affaire dossier courriel message residence".split()
 )
 
 
@@ -228,31 +228,37 @@ def _verser_le_transfert(session, item, message, corps, qui, ticket, *, creer: b
 def rattacher(session: Session, item: CourrielAClasser, ticket: Ticket, qui: Utilisateur) -> str:
     """Verse le message au fil de `ticket`, comme un transfert de `qui`. Rend le bilan."""
     from app.utils import courriel_pieces_jointes as pj
+    from app.utils.courriel_fil_cite import deja_au_fil
     from app.utils.reponse_courriel import suite_d_un_message
 
     _exiger_a_classer(item)
     if valeur(ticket.statut) in STATUTS_TICKET_CLOS:
-        raise NonClassable(f"L'affaire #{ticket.numero} est close.")
+        raise NonClassable(f"Le dossier #{ticket.numero} est clos.")
     message = email.message_from_bytes(item.brut)
     corps = _corps_lisible(message)
     classe_par = nom_affiche(qui.prenom, qui.nom)
     transfere = _verser_le_transfert(session, item, message, corps, qui, ticket, creer=False)
     if transfere is not None:
-        bilan = f"rattaché à l'affaire #{ticket.numero} par {classe_par} — {transfere[1]}"
+        bilan = f"rattaché au dossier #{ticket.numero} par {classe_par} — {transfere[1]}"
         _classer(session, item, RATTACHE, qui, ticket, bilan)
         return bilan
     nom, _adresse = _nom(session, item)
-    suite = suite_d_un_message(
-        session,
-        ticket,
-        qui,
-        expediteur=item.expediteur,
-        nom=nom,
-        texte=_texte(corps),
-        recu=corps,
-        envoye_le=item.envoye_le,
-        transfere_par=classe_par,
-    )
+    texte = _texte(corps)
+    #  Déjà au fil (#3590) : seules ses pièces nouvelles entrent, s'il en porte.
+    deja = deja_au_fil(session, ticket, item.expediteur, item.envoye_le, texte)
+    suite = None
+    if not deja:
+        suite = suite_d_un_message(
+            session,
+            ticket,
+            qui,
+            expediteur=item.expediteur,
+            nom=nom,
+            texte=texte,
+            recu=corps,
+            envoye_le=item.envoye_le,
+            transfere_par=classe_par,
+        )
     suite = pj.joindre(
         session,
         ticket,
@@ -268,7 +274,9 @@ def rattacher(session: Session, item: CourrielAClasser, ticket: Ticket, qui: Uti
             ticket.statut = suite.nouveau_statut
     ticket.mis_a_jour_le = horloge.maintenant()
     session.add(ticket)
-    bilan = f"rattaché à l'affaire #{ticket.numero} par {classe_par}"
+    bilan = f"rattaché au dossier #{ticket.numero} par {classe_par}"
+    if deja:
+        bilan += " — le message y était déjà, il n'est pas doublé"
     _classer(session, item, RATTACHE, qui, ticket, bilan)
     return bilan
 
@@ -290,7 +298,7 @@ def creer(session: Session, item: CourrielAClasser, qui: Utilisateur) -> Ticket:
     if transfere is not None:
         ticket = transfere[0]
         _classer(
-            session, item, CREE, qui, ticket, f"affaire #{ticket.numero} créée par {classe_par}"
+            session, item, CREE, qui, ticket, f"dossier #{ticket.numero} créé par {classe_par}"
         )
         return ticket
     texte = _texte(corps)
@@ -320,7 +328,7 @@ def creer(session: Session, item: CourrielAClasser, qui: Utilisateur) -> Ticket:
     )
     if pieces is not None:
         session.add(pieces)
-    _classer(session, item, CREE, qui, ticket, f"affaire #{ticket.numero} créée par {classe_par}")
+    _classer(session, item, CREE, qui, ticket, f"dossier #{ticket.numero} créé par {classe_par}")
     return ticket
 
 

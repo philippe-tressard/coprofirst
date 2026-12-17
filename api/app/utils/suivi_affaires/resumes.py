@@ -88,7 +88,7 @@ async def rediger(session: Session, r: Releve, *, demandeur: int) -> dict[str, s
     N'enregistre rien : l'appelant garde les résumés par `enregistrer_resumes`.
     """
     if not r.affaires:
-        raise ErreurLLM("Aucune affaire nouvelle ni qui ait évolué depuis son résumé.")
+        raise ErreurLLM("Aucun dossier nouveau ni qui ait évolué depuis son résumé.")
     #  Le réglage et le fil se lisent dans le pool de fils, jamais sur la boucle (#3500).
     consigne, message = await run_in_threadpool(_matiere, session, r)
     reponse = await demander(
@@ -101,7 +101,7 @@ async def rediger(session: Session, r: Releve, *, demandeur: int) -> dict[str, s
     try:
         return lire_reponse(reponse.texte)
     except ReponseIllisible as exc:
-        logger.warning("Résumé des affaires en cours : %s", exc)
+        logger.warning("Résumé des dossiers en cours : %s", exc)
         raise ErreurLLM(FORMAT_INATTENDU) from exc
 
 

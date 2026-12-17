@@ -277,7 +277,7 @@
 	<!--  Sans « Facultatif. » : l'absence d'étoile le dit (cadre R3). -->
 	{#if sectionPresente(ACCES, etat, 'affaires_liees')}
 		<SectionFormulaire
-			titre={$t('Affaire liée')}
+			titre={$t('Dossier lié')}
 			pour="acces-affaire"
 			pliable={pliageDe(ACCES, 'affaires_liees')}
 			valeurModifiee={!!saisie.ticket_numero.trim()}
@@ -292,7 +292,7 @@
 				/>
 				<span class="aide">
 					{$t(
-						"Le geste s'inscrit alors dans le fil de cette affaire. Un numéro inconnu refuse l'enregistrement plutôt que de perdre le lien en silence.",
+						"Le geste s'inscrit alors dans le fil de ce dossier. Un numéro inconnu refuse l'enregistrement plutôt que de perdre le lien en silence.",
 					)}
 				</span>
 			</div>

@@ -139,7 +139,7 @@ export const MAX_CARTES_ACCUEIL = 3;
  * commentaire qui décrit une copie ne l'empêche pas de diverger : il note qu'elle
  * existe (`standards/02` §1 ter).
  */
-export const MOT_COLONNE_VIDE = 'Aucune affaire';
+export const MOT_COLONNE_VIDE = 'Aucun dossier';
 
 /** Retourne true si la colonne doit être affichée pour cet utilisateur. */
 export function kanbanColVisible(colId: string, ctx: KanbanCtx): boolean {

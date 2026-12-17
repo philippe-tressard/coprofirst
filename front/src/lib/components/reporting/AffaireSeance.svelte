@@ -53,7 +53,7 @@
 					description,
 				}),
 			);
-			toast('success', $t('Affaire ouverte en séance'));
+			toast('success', $t('Dossier ouvert en séance'));
 			vider();
 			ouvert = false;
 		} catch (e) {
@@ -69,7 +69,7 @@
 		<form class="formulaire" on:submit|preventDefault={ouvrir}>
 			<div class="field">
 				<label for="seance-titre-{pointId}">
-					{$t('Titre de l’affaire')}<EtoileRequis vide={!titre.trim()} />
+					{$t('Titre du dossier')}<EtoileRequis vide={!titre.trim()} />
 				</label>
 				<input id="seance-titre-{pointId}" type="text" maxlength="200" bind:value={titre} />
 			</div>
@@ -103,7 +103,7 @@
 	{:else}
 		<button type="button" class="btn btn-sm btn-outline" on:click={() => (ouvert = true)}>
 			<IconeAction icone="plus" />
-			{$t('Ouvrir une affaire en séance')}
+			{$t('Ouvrir un dossier en séance')}
 		</button>
 	{/if}
 </div>
