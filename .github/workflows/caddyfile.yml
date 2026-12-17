@@ -10,7 +10,9 @@ name: Caddyfile
 #  Aucun test qui lit le texte ne prouve l'un ni l'autre, ni même `caddy adapt` :
 #  deux `handle` de même matcher y sont FUSIONNÉS en une route. Le script lance donc
 #  Caddy entre deux amonts factices (la même image) et le juge à ses réponses :
-#  propre, le témoin servi après `forward_auth` ; commune, relayé à l'API.
+#  propre, le témoin servi après `forward_auth` ; commune, relayé à l'API. Et le
+#  plafond du corps (#3666) : le plus gros fichier admis par l'API passe, au-delà
+#  de `max_size` 413 — sur le binaire construit par `Dockerfile.caddy`.
 #
 #  Hors de `ci.yml` : le rejeu du poste n'a pas docker. L'autotest de la lecture,
 #  lui, est joué par `ci.yml` (`caddy_variantes.py --selftest`).
@@ -22,6 +24,8 @@ on:
       - "Dockerfile.caddy"
       - "deploiement/standard/commune/**"
       - "scripts/ci/caddy_variantes.py"
+      - "scripts/ci/caddy_plafond.py"
+      - "api/app/utils/fichiers.py"
       - ".github/workflows/caddyfile.yml"
   workflow_dispatch:
 
@@ -38,7 +42,7 @@ jobs:
   variantes:
     name: Caddyfile (installation propre et commune)
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -49,5 +53,12 @@ jobs:
         with:
           fichiers: Dockerfile.caddy
 
+      #  Le binaire SERVI, pas celui de l'image officielle (#3666) : c'est lui que la
+      #  production fait tourner, et la montée de Caddy se prouve sur lui.
+      - name: Image construite par Dockerfile.caddy
+        run: docker build -f Dockerfile.caddy -t caddy-epreuve:local .
+
       - name: Les deux variantes chargées, et jugées à leurs réponses
+        env:
+          IMAGE_CADDY: caddy-epreuve:local
         run: python3 scripts/ci/caddy_variantes.py
