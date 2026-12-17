@@ -36,7 +36,6 @@ export const EPREUVE_A_CHAQUE_PASSE = {
 export const SANS_EPREUVE = [
 	'check-accordeon.mjs',
 	'check-api-svelte4.mjs',
-	'check-balises.mjs',
 	'check-cadre-geste.mjs',
 	'check-charte-recomposee.mjs',
 	'check-classe-relayee.mjs',
@@ -57,7 +56,6 @@ export const SANS_EPREUVE = [
 	'check-options-publication.mjs',
 	'check-pages-surcharge.mjs',
 	'check-pied-formulaire.mjs',
-	'check-seuils-affiche.mjs',
 	'check-styles-nus.mjs',
 	'check-teinte-perimetre.mjs',
 ];
