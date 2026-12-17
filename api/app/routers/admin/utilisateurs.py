@@ -42,6 +42,7 @@ from app.utils import horloge
 from typing import Optional
 from app.utils.communaute import notification_de_ban
 from app.utils.recuperer import ou_404
+from app.utils.noms import cle_de_classement
 from app.utils.etages import ETAGE_HORS_BORNES, etage_hors_bornes
 from app.schemas_communs import NomMajuscules
 from app.utils.cloche import sonner_systeme
@@ -102,7 +103,11 @@ def list_utilisateurs(
     requete = select(Utilisateur).order_by(Utilisateur.cree_le.desc())
     if not appelant.has_role(RoleUtilisateur.admin):
         requete = requete.where(condition_hors_comptes_techniques())
-    users = session.exec(requete).all()
+    #  Servie CLASSÉE par nom de famille, puis prénom (`noms.cle_de_classement`) :
+    #  elle alimente les choix de personne (« En main » d'un badge, Délégations,
+    #  correction d'un import), qui l'affichaient dans l'ordre d'inscription. Le
+    #  tri reste stable : deux homonymes gardent le plus récent d'abord.
+    users = sorted(session.exec(requete).all(), key=lambda u: cle_de_classement(u.prenom, u.nom))
     comptes_par_role = titulaires(session)
     par_admin = appelant.has_role(RoleUtilisateur.admin)
 
