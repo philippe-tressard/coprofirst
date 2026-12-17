@@ -55,7 +55,7 @@ from app.models.core import (
     Vigik,
 )
 from app.routers.acces.vues import AccesPorteur
-from app.utils.acces_choix import valider_acces
+from app.utils.acces_choix import completer_acces, valider_acces
 from app.utils.acces_detachement import detacher_acces
 from app.utils.acces_gestes import (
     _acces_json,
@@ -257,6 +257,7 @@ def creer_acces_admin(
             body.perimetre_cible,
             body.lot_id,
             porteur.id if porteur else None,
+            body.statut or StatutAcces.actif,
         ),
     )
     session.add(objet)
@@ -311,6 +312,10 @@ def modifier_acces_admin(
         objet.statut = body.statut
     if body.perimetre_cible is not None:
         objet.perimetre_cible = _acces_json(session, type_acces, body.perimetre_cible, None, None)
+    #  Après TOUS les champs : un badge qui redevient actif reçoit ses portillons.
+    objet.perimetre_cible = completer_acces(
+        session, type_acces, objet.perimetre_cible, objet.statut
+    )
     journaliser_acces(user, type_acces, objet, avant)
     session.add(objet)
     synchroniser_import(session, type_acces, objet)  # le parc complète l'import

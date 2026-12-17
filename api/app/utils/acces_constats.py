@@ -14,7 +14,9 @@ sans accès enregistré (« on ne sait pas », #953) n'est pas un écart : il es
 
 Seuls les BÂTIMENTS se comparent : la racine (« toute la copropriété ») est une
 décision délibérée du conseil, et les portillons configurés ne dépendent d'aucun
-lot (`acces_choix`). 🔴 Aucune donnée personnelle : des numéros de lots et des
+lot (`acces_choix`). Depuis le 17/12/2026, la racine s'enregistre développée en
+TOUS les bâtiments (`acces_choix.codes_complets`) : un badge qui les ouvre tous se
+lit comme elle, jamais comme un excès. 🔴 Aucune donnée personnelle : des numéros de lots et des
 codes de périmètre.
 """
 
@@ -60,9 +62,11 @@ def constater_badges(session: Session) -> list[Constat]:
             continue
         ouvertes = set(json.loads(badge.perimetre_cible) or [])
         #  La racine ouvre tout : rien n'y manque, et elle n'est pas un bâtiment.
-        if justifiees - ouvertes and racine not in ouvertes:
+        #  Tous les bâtiments, c'est elle développée (17/12/2026).
+        partout = racine in ouvertes or (bool(batiments) and batiments <= ouvertes)
+        if justifiees - ouvertes and not partout:
             manque.append(_repere(session, badge))
-        if (ouvertes & batiments) - justifiees:
+        if (ouvertes & batiments) - justifiees and not partout:
             exces.append(_repere(session, badge))
 
     trouves: list[Constat] = []

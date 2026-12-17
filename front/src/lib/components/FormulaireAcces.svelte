@@ -263,7 +263,7 @@
 			<p class="aide">
 				{#if accesSuitLeLot}
 					{$t(
-						"Ce que le badge ouvre. Laissé vide à la création, il est déduit : le bâtiment du lot, ou celui du porteur si tous ses lots sont dans le même. La proposition ne coche rien d'elle-même : reprise, elle se retranche dans la liste avant d'enregistrer.",
+						"Ce que le badge ouvre. Laissé vide à la création, il est déduit : le bâtiment du lot, ou celui du porteur si tous ses lots sont dans le même. Actif, il reçoit aussi d'office les accès fixes, comme les portillons, et la copropriété entière s'enregistre bâtiment par bâtiment. La proposition ne coche rien d'elle-même : reprise, elle se retranche dans la liste avant d'enregistrer.",
 					)}
 				{:else}
 					{$t(

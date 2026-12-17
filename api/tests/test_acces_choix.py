@@ -175,12 +175,11 @@ def test_les_portails_sont_aussi_la_valeur_par_defaut(arbre_dessai):
     assert acces_par_defaut(session, TELECOMMANDE) == PORTAILS
 
 
-def test_un_portillon_nest_pas_un_defaut_de_vigik(arbre_dessai):
-    """🔴 Autorisé n'est pas attribué.
+def test_un_vigik_actif_recoit_les_portillons_d_office(arbre_dessai):
+    """🔴 Les portillons s'ajoutent au bâtiment déduit (arbitré le 17/12/2026).
 
-    Poser les portillons d'office sur tout le parc élargirait un droit d'accès
-    physique que personne n'a décidé — et un accès élargi par erreur ne se voit
-    pas : la porte s'ouvre quand même.
+    Remplace « autorisé n'est pas attribué » du 15/09/2026 : *« L'accès des badges
+    Actif doit avoir en plus d'un ou plusieurs bâtiments, les Portillons »*.
     """
     session, batiments = arbre_dessai
     porteur = Utilisateur(
@@ -197,7 +196,10 @@ def test_un_portillon_nest_pas_un_defaut_de_vigik(arbre_dessai):
     session.commit()
     session.refresh(lot)
 
-    assert json.loads(_acces_json(session, VIGIK, None, lot.id, porteur.id)) == ["copro:b1"]
+    assert json.loads(_acces_json(session, VIGIK, None, lot.id, porteur.id)) == [
+        "copro:b1",
+        *PORTILLONS,
+    ]
 
     session.delete(lot)
     session.delete(porteur)
@@ -270,7 +272,7 @@ def test_une_telecommande_ignore_le_batiment_du_lot(arbre_dessai):
     vu_par_un_vigik = _acces_json(session, VIGIK, None, lot.id, porteur.id)
     vu_par_une_telecommande = _acces_json(session, TELECOMMANDE, None, lot.id, porteur.id)
 
-    assert json.loads(vu_par_un_vigik) == ["copro:b1"]
+    assert json.loads(vu_par_un_vigik) == ["copro:b1", *PORTILLONS]
     assert json.loads(vu_par_une_telecommande) == PORTAILS
 
     session.delete(session.exec(select(UserLot).where(UserLot.user_id == porteur.id)).first())

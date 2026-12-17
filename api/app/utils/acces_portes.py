@@ -21,6 +21,10 @@ dans `tests/test_acces_portes.py`.
 
 Le constat (`utils/acces_constats`) compare ce que le badge ouvre à ce que ses lots
 justifient : il signale, il ne corrige rien.
+
+⚠️ « Proposer, jamais poser » vaut pour les BÂTIMENTS, que les lots justifient. Les
+portillons ne dépendent d'aucun lot : depuis le 17/12/2026, un Vigik actif les reçoit
+d'office à l'enregistrement (`acces_choix.completer_acces`), sur décision de Philippe.
 """
 
 from __future__ import annotations

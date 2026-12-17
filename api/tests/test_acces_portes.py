@@ -162,7 +162,9 @@ def test_un_lien_inactif_ne_propose_rien(session):
 def test_le_constat_signale_le_manque_et_l_exces_sans_jamais_bloquer(session, monkeypatch):
     from app.utils import acces_constats
 
-    monkeypatch.setattr(acces_constats, "codes_batiments", lambda: ["bat:1", "bat:2", "bat:4"])
+    monkeypatch.setattr(
+        acces_constats, "codes_batiments", lambda: ["bat:1", "bat:2", "bat:3", "bat:4"]
+    )
     monkeypatch.setattr(acces_constats, "code_par_defaut", lambda: "residence")
     resident = _compte(session, "Arnaud")
     logement = _lot(session, "911", L, batiment_id=1)
@@ -175,6 +177,12 @@ def test_le_constat_signale_le_manque_et_l_exces_sans_jamais_bloquer(session, mo
             Vigik(code="V1", lot_id=logement.id, perimetre_cible='["bat:1"]'),  # manque bat:4
             Vigik(code="V2", lot_id=logement.id, perimetre_cible='["bat:1","bat:2","bat:4"]'),
             Vigik(code="V3", lot_id=logement.id, perimetre_cible='["residence"]'),  # tout : rien
+            #  Tous les bâtiments : la racine développée (17/12/2026), jamais un excès.
+            Vigik(
+                code="V6",
+                lot_id=logement.id,
+                perimetre_cible='["bat:1","bat:2","bat:3","bat:4"]',
+            ),
             Vigik(code="V4", perimetre_cible='["bat:2"]'),  # ni lot ni porteur : INCONNU
             Vigik(code="V5", lot_id=orphelin.id),  # sans accès : compté
         ]

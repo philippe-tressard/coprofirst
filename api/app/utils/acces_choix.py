@@ -39,6 +39,13 @@ vigik : copropriété entière ou bâtiment x et Extérieurs / portillons »*. U
 seconde clé plutôt qu'une règle en dur — parce que la première version de ce
 lot avait justement fait l'erreur inverse pour les télécommandes.
 
+🔴 **Depuis le 17/12/2026, un Vigik actif ouvre ses bâtiments ET les portillons**
+(*« L'accès des badges Actif doit avoir en plus d'un ou plusieurs bâtiments, les
+Portillons »*), et « Copropriété entière » s'enregistre développée : tous les
+bâtiments, puis les portillons — *« c'est plus explicite »*. Une écriture,
+`completer_acces`, que suivent toutes les écritures d'un accès et la migration de
+rattrapage 0364. Les télécommandes n'en sont pas.
+
 ⚠️ Aucun code de périmètre n'est écrit ici. « Parking résidence », « AFUL » et
 « Bâtiment 1 » sont des nœuds de CETTE arborescence : les nommer serait la faute
 déjà corrigée pour l'AFUL (0189) et pour le nom du site (v1.36.7) — le produit
@@ -63,6 +70,7 @@ from app.models.core import ConfigSite
 from app.utils.config_site import ecrire_cle
 from app.utils.perimetres import arbre, code_par_defaut
 from app.utils.types_acces import TYPES_ACCES, TypeAcces
+from app.utils.valeurs import valeur
 
 
 def cle_config(type_acces: TypeAcces) -> str:
@@ -125,6 +133,22 @@ def fixer_acces(session: Session, code: str, types: list[str]) -> None:
             continue
         codes = codes + [code] if voulu else [c for c in codes if c != code]
         ecrire_cle(session, cle_config(type_acces), json.dumps(codes, ensure_ascii=False))
+        if voulu:
+            completer_parc(session, type_acces)
+
+
+def completer_parc(session: Session, type_acces: TypeAcces) -> None:
+    """Un portillon devenu fixe s'ajoute aux Vigik actifs du parc (règle du 17/12/2026).
+
+    Sans quoi la règle ne vaudrait que pour les badges écrits APRÈS le geste. Un
+    portillon RETIRÉ des fixes n'est pas retranché des badges : retirer une porte
+    se décide badge par badge. Sans valider la transaction.
+    """
+    for objet in session.exec(select(type_acces.modele)).all():
+        complet = completer_acces(session, type_acces, objet.perimetre_cible, objet.statut)
+        if complet != objet.perimetre_cible:
+            objet.perimetre_cible = complet
+            session.add(objet)
 
 
 def codes_batiments() -> list[str]:
@@ -170,9 +194,9 @@ def acces_par_defaut(session: Session, type_acces: TypeAcces) -> Optional[list[s
     séparément les ferait diverger au premier portail ajouté.
 
     ⚠️ Réservé aux types dont l'accès ne suit PAS le lot. Pour un vigik, le défaut
-    se déduit du bâtiment (`utils/acces_perimetre`) : ses portillons sont une
-    faculté, pas une valeur par défaut — les lui poser d'office attribuerait un
-    accès que personne n'a décidé.
+    se déduit du bâtiment (`utils/acces_perimetre`), et ses portillons s'y ajoutent
+    d'office quand il est actif — `completer_acces` (arbitré le 17/12/2026, qui
+    remplace « une faculté, pas une valeur par défaut » du 15/09/2026).
     """
     codes = _codes_configures(session, cle_config(type_acces))
     return codes or None
@@ -199,3 +223,66 @@ def valider_acces(session: Session, type_acces: TypeAcces, codes: Optional[list[
             422,
             f"Accès impossible pour un(e) {type_acces.libelle} : {', '.join(intrus)}",
         )
+
+
+def codes_complets(
+    codes: list[str], racine: Optional[str], batiments: list[str], fixes: list[str]
+) -> list[str]:
+    """PURE. Les codes d'un Vigik actif, complétés : la racine développée, les fixes ajoutés.
+
+    >>> codes_complets(["bat:2"], "res", ["bat:1", "bat:2"], ["port"])
+    ['bat:2', 'port']
+    >>> codes_complets(["res"], "res", ["bat:1", "bat:2"], ["port"])
+    ['bat:1', 'bat:2', 'port']
+    >>> codes_complets(["port"], "res", ["bat:1"], ["port"])
+    ['port']
+    >>> codes_complets([], "res", ["bat:1"], ["port"])
+    []
+
+    - **La racine** (« Copropriété entière ») devient **tous les bâtiments** — sur un
+      arbre sans bâtiment, elle reste ce qu'elle est : rien à développer.
+    - **Les fixes** (les portillons) s'ajoutent dès qu'un bâtiment est ouvert. Sans
+      bâtiment — une liste vide, « on ne sait pas » (#953), ou des portillons seuls —
+      rien ne s'ajoute : on ne complète pas un accès que personne n'a décidé.
+    - **L'ordre** est celui de l'écran — les bâtiments dans l'ordre de l'arbre, puis
+      les fixes —, un code inconnu de ces listes gardant sa place à la fin.
+
+    ⚠️ La migration 0364 en porte l'équivalent, et ne peut pas importer cette
+    fonction ; `test_acces_portillons.py` éprouve les deux sur les mêmes cas.
+    """
+    developpes: list[str] = []
+    for code in codes:
+        for c in batiments if (code == racine and batiments) else [code]:
+            if c not in developpes:
+                developpes.append(c)
+    if not any(c in batiments for c in developpes):
+        return developpes
+    for c in fixes:
+        if c not in developpes:
+            developpes.append(c)
+    ordre = {c: i for i, c in enumerate(batiments + fixes)}
+    return sorted(developpes, key=lambda c: ordre.get(c, len(ordre)))
+
+
+def completer_acces(
+    session: Session, type_acces: TypeAcces, perimetre: Optional[str], statut
+) -> Optional[str]:
+    """L'accès à ENREGISTRER pour cet objet : complété s'il s'agit d'un Vigik actif.
+
+    La porte unique de la règle du 17/12/2026 (`codes_complets`) : toute écriture
+    d'un accès y passe — la création, la correction (un badge qui redevient actif
+    compris), le rattachement d'un import, la commande acceptée. Une télécommande, un
+    badge perdu ou suspendu, un accès inconnu (`None`) sont rendus tels quels.
+    """
+    if not perimetre or not type_acces.acces_suit_le_lot or valeur(statut) != "actif":
+        return perimetre
+    codes = json.loads(perimetre) or []
+    complets = codes_complets(
+        codes,
+        code_par_defaut(),
+        codes_batiments(),
+        _codes_configures(session, cle_config(type_acces)),
+    )
+    if complets == codes:
+        return perimetre
+    return json.dumps(complets, ensure_ascii=False)
