@@ -1,25 +1,41 @@
 # SPDX-FileCopyrightText: 2026 Philippe Tressard
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Buildx, tiré du miroir public de Docker Hub (#3649, 16/12/2026). Docker Hub refuse
-# les téléchargements anonymes des runners de GitHub (`toomanyrequests`) : buildkit
-# lui-même, que `setup-buildx-action` tire, puis chaque `FROM` des Dockerfile. Les
-# deux passent ici par `mirror.gcr.io`, aux mêmes empreintes — sans secret, sans
-# `docker login`.
+# Buildx, sans tirer Docker Hub de front (#3649, #3652). buildkit vient du premier
+# registre qui répond — `mirror.gcr.io`, puis Docker Hub, identifiants du runner
+# retirés —, à l'empreinte que Docker Hub annonce (`miroir-docker-hub.sh --buildkit`),
+# et buildx se refait sur Docker Hub si son propre tirage échoue ;
+# les `FROM` des Dockerfile passent par le miroir, buildkit retombant sur Docker Hub
+# s'il ne répond pas (essayé, miroir coupé). Sans secret, sans `docker login`.
 #
 #   - uses: ./.github/actions/buildx-miroir
 #
-# Une action locale se lit dans le dépôt extrait : un job sans extraction complète en
-# fait une partielle qui nomme ce dossier. Le miroir est `MIROIR_DOCKER_HUB`
-# (`api/tests/aides_compose.py`), le même que `scripts/ci/miroir-docker-hub.sh`.
-# 🔒 `api/tests/test_ci_sans_docker_hub.py`.
+# Une action locale se lit dans le dépôt extrait, et son script aussi : un job sans
+# extraction complète en fait une partielle qui nomme ce dossier, le script et
+# `scripts/lib/lib-images-base.sh`. Le miroir est `MIROIR_DOCKER_HUB`
+# (`api/tests/aides_compose.py`). 🔒 `api/tests/test_ci_sans_docker_hub.py`.
 name: Buildx par le miroir
-description: Installe buildx avec buildkit et les images de base tirés de mirror.gcr.io.
+description: Installe buildx, buildkit tiré par le repli des registres et les images de base par mirror.gcr.io.
 runs:
   using: composite
   steps:
-    - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+    - id: buildkit
+      shell: bash
+      run: bash "$GITHUB_WORKSPACE/scripts/ci/miroir-docker-hub.sh" --buildkit moby/buildkit:buildx-stable-1
+    #  buildx retire l'image qu'on lui nomme, et échoue si ce tirage échoue (essayé) :
+    #  un registre qui vient de répondre peut refuser le second tirage (quota). Alors
+    #  buildx se refait sur Docker Hub, le dernier recours de la chaîne.
+    - id: buildx
+      continue-on-error: true
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       with:
-        driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+        driver-opts: image=${{ steps.buildkit.outputs.ref }}
+        buildkitd-config-inline: |
+          [registry."docker.io"]
+            mirrors = ["mirror.gcr.io"]
+    - if: steps.buildx.outcome == 'failure'
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      with:
+        driver-opts: image=docker.io/moby/buildkit:buildx-stable-1
         buildkitd-config-inline: |
           [registry."docker.io"]
             mirrors = ["mirror.gcr.io"]

@@ -168,11 +168,15 @@ jobs:
       matrix:
         service: [api, front, caddy, whatsapp-bridge]
     steps:
-      #  Ce job ne récupère pas le dépôt : buildx-miroir est une action locale (#3649).
-      #  Extraite AVANT les empreintes, que le nettoyage de checkout effacerait.
+      #  Ce job ne récupère pas le dépôt : buildx-miroir est une action locale, et son
+      #  script (#3649, #3652). Extraits AVANT les empreintes, que le nettoyage de
+      #  checkout effacerait.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          sparse-checkout: .github/actions/buildx-miroir
+          sparse-checkout: |
+            .github/actions/buildx-miroir
+            scripts/ci/miroir-docker-hub.sh
+            scripts/lib/lib-images-base.sh
           sparse-checkout-cone-mode: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
