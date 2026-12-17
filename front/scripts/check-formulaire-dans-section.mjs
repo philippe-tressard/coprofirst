@@ -29,6 +29,8 @@
  * formulaire de création pleine page, `/tickets/nouveau`) n'a pas de « section
  * d'appartenance ». La question ne s'y pose pas, et l'y poser donnerait des
  * dérogations à la pelle — donc un contrôle qu'on désarme.
+ *
+ * Usage : npm run lint:section-formulaire   (`--selftest` : son épreuve, #3452)
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -56,6 +58,23 @@ function pages(dossier) {
 	return trouves;
 }
 
+/**
+ * Les formulaires qu'une page rend à la MARGE (aucune indentation devant eux), ou
+ * `null` si elle ne rend aucune section — hors sujet. PURE (#3452).
+ */
+function formulairesALaMarge(source) {
+	const corps = balisageSeul(source);
+	//  Une page sans section n'a pas de « section d'appartenance » : hors sujet.
+	if (!/<section\b|<Section[A-Z]\w*\b/.test(corps)) return null;
+	return [...corps.matchAll(/^<(Formulaire[A-Z]\w*)\b/gm)].map((m) => m[1]);
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestFormulaireDansSection } =
+		await import('./check-formulaire-dans-section.selftest.mjs');
+	autotestFormulaireDansSection(formulairesALaMarge);
+}
+
 const fautifs = [];
 const exceptionsUtiles = new Set();
 let pagesAvecSections = 0;
@@ -65,14 +84,9 @@ for (const chemin of pages(ROUTES)) {
 		.split(sep)
 		.join('/')
 		.replace(/^src\//, '');
-	const corps = balisageSeul(readFileSync(chemin, 'utf-8'));
-
-	//  Une page sans section n'a pas de « section d'appartenance » : hors sujet.
-	if (!/<section\b|<Section[A-Z]\w*\b/.test(corps)) continue;
+	const horsSection = formulairesALaMarge(readFileSync(chemin, 'utf-8'));
+	if (horsSection === null) continue;
 	pagesAvecSections++;
-
-	//  Un formulaire monté à la MARGE : aucune indentation devant lui.
-	const horsSection = [...corps.matchAll(/^<(Formulaire[A-Z]\w*)\b/gm)].map((m) => m[1]);
 	if (horsSection.length === 0) continue;
 
 	if (EXCEPTIONS[rel]) {

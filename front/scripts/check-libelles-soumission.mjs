@@ -79,7 +79,7 @@
  * les en-têtes (#363) puis pour les formulaires (#367), les deux fois trouvé par
  * un contrôle et non par la relecture.
  *
- * Usage : npm run lint:soumission   (exit 1 si violation)
+ * Usage : npm run lint:soumission   (exit 1 si violation ; `--selftest` : son épreuve, #3452)
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 
@@ -135,33 +135,6 @@ function abandonner(message) {
 
 // ── Lecture du balisage ──────────────────────────────────────────────────────
 
-/**
- * Fin de la balise ouvrante commencée en `debut`. Un `>` ne ferme la balise que
- * hors chaîne et hors expression Svelte : `on:click={() => saveEdit(t)}` en
- * contient un, et le lire naïvement coupait le bouton en deux — le libellé
- * passait alors pour un attribut, et le contrôle concluait « aucun libellé
- * lisible » sur des boutons parfaitement corrects.
- */
-function finBaliseOuvrante(src, debut) {
-	let profondeur = 0;
-	let guillemet = null;
-	for (let i = debut; i < src.length; i++) {
-		const c = src[i];
-		if (guillemet) {
-			if (c === guillemet) guillemet = null;
-		} else if (c === '"' || c === "'") {
-			guillemet = c;
-		} else if (c === '{') {
-			profondeur++;
-		} else if (c === '}') {
-			profondeur--;
-		} else if (c === '>' && profondeur === 0) {
-			return i;
-		}
-	}
-	return -1;
-}
-
 /** Les zones `<FormulaireCreation …>` / `<CadreFormulaire …>` et leur contenu.
  *
  * 🔴 DEUX défauts corrigés le 06/09/2026, tous deux invisibles :
@@ -209,28 +182,25 @@ function blocsFormActions(src) {
 function boutonsDeSoumission(src) {
 	const zones = blocsFormActions(src);
 	const trouves = [];
-	const ouverture = /<button\b/g;
-	let m;
-	while ((m = ouverture.exec(src))) {
-		const finOuvrante = finBaliseOuvrante(src, m.index);
-		if (finOuvrante < 0) continue;
+	//  La fin de l'ouvrante est lue par `balisesOuvrantes` : un `>` ne la ferme que hors
+	//  chaîne et hors expression — `on:click={() => saveEdit(t)}` en contient un.
+	for (const { balise, index, fin: finOuvrante } of balisesOuvrantes(src, 'button')) {
 		//  ⚠️ `indexOf('</button>')` supposait la balise fermante D'UN SEUL
 		//  TENANT. Prettier écrit `</button` puis `>` à la ligne quand l'ouvrante
 		//  déborde, et ce contrôle annonçait alors « aucun bouton repérable » (#419).
 		const fermante = baliseFermante(src, 'button', finOuvrante);
 		if (!fermante) continue;
 		const finContenu = fermante.debut;
-		const balise = src.slice(m.index, finOuvrante + 1);
 		const submit = /type=["']submit["']/.test(balise);
 		//  `class:btn-primary={…}` aussi : la classe posée par directive n'en est pas
 		//  moins le bouton principal — la confirmation y est passée le 08/10/2026, et
 		//  son exception ne « servait plus » qu'en apparence (#1571).
 		const primaireDansActions =
 			/class="[^"]*\bbtn-primary\b|\bclass:btn-primary\b/.test(balise) &&
-			zones.some(([a, z]) => m.index >= a && m.index < z);
+			zones.some(([a, z]) => index >= a && index < z);
 		if (!submit && !primaireDansActions) continue;
 		trouves.push({
-			ligne: src.slice(0, m.index).split('\n').length,
+			ligne: src.slice(0, index).split('\n').length,
 			contenu: src.slice(finOuvrante + 1, finContenu),
 		});
 	}
@@ -285,6 +255,61 @@ function libellesDuBouton(contenu) {
 		}
 	}
 	return libelles;
+}
+
+/**
+ * A. Un formulaire sans bouton de soumission repérable qui ne délègue pas son pied —
+ * à `<PiedFormulaire>` (#822) ou à un `<Formulaire…>` qu'il enveloppe (#852) — en
+ * rédige un qui échappe au contrôle. Rend vrai s'il en hérite. PURE (#3452).
+ */
+function heriteSonPied(source) {
+	return /<PiedFormulaire\b/.test(source) || /<Formulaire[A-Z]\w*\b/.test(source);
+}
+
+/** B. Les écarts au verbe commun des boutons de soumission relevés. PURE (#3452). */
+function ecartsDeVerbe(boutons) {
+	const ecarts = [];
+	for (const { ligne, contenu } of boutons) {
+		const libelles = libellesDuBouton(contenu);
+		if (libelles.length === 0) {
+			ecarts.push(`l. ${ligne} : aucun libellé lisible — contrôle impossible`);
+			continue;
+		}
+		const inattendus = libelles.filter((t) => t !== LIBELLE && t !== ATTENTE);
+		if (inattendus.length > 0) {
+			ecarts.push(`l. ${ligne} : ${inattendus.map((t) => `« ${t} »`).join(', ')}`);
+		}
+	}
+	return ecarts;
+}
+
+/** C. « Annuler » avant la soumission, dans un formulaire qui s'ouvre. PURE (#3452). */
+function ecartsAnnuler(src) {
+	const zones = zonesFormulaireCreation(src);
+	if (zones.length === 0) return [];
+	const ecarts = [];
+	for (const [debut, fin] of blocsFormActions(src)) {
+		//  🔒 Seulement les rangées DANS un formulaire qui s'ouvre (cf. plus haut).
+		if (!zones.some(([d, f]) => debut >= d && debut < f)) continue;
+		const bloc = src.slice(debut, fin);
+		const ligne = src.slice(0, debut).split(LF).length;
+		const posSoumission = bloc.indexOf('btn-primary');
+		//  Une rangée sans bouton primaire n'est pas une rangée de soumission
+		//  (barre d'outils, actions d'une carte) : rien à exiger d'elle.
+		if (posSoumission === -1) continue;
+		const posAnnuler = bloc.indexOf('>Annuler<');
+		if (posAnnuler === -1) {
+			ecarts.push(`l. ${ligne} : pas de bouton « Annuler » à côté d'« Enregistrer »`);
+		} else if (posAnnuler > posSoumission) {
+			ecarts.push(`l. ${ligne} : « Annuler » est APRÈS « Enregistrer » — il vient avant`);
+		}
+	}
+	return ecarts;
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestLibellesSoumission } = await import('./check-libelles-soumission.selftest.mjs');
+	autotestLibellesSoumission({ boutonsDeSoumission, heriteSonPied, ecartsDeVerbe, ecartsAnnuler });
 }
 
 // ── Cas zéro ─────────────────────────────────────────────────────────────────
@@ -351,9 +376,7 @@ for (const nom of readdirSync(COMPOSANTS)) {
 	//  seconde « sans bouton repérable ». C'est `standards/04` §40 : la portée
 	//  d'un contrôle décrit la NOTION, jamais la forme déjà rencontrée. La
 	//  déclarer en exception aurait rangé une conformité parmi les dérogations.
-	const source = readFileSync(join(COMPOSANTS, nom), 'utf-8');
-	if (/<PiedFormulaire\b/.test(source)) continue;
-	if (/<Formulaire[A-Z]\w*\b/.test(source)) continue;
+	if (heriteSonPied(readFileSync(join(COMPOSANTS, nom), 'utf-8'))) continue;
 	if (EXCEPTIONS[rel]) {
 		exceptionsUtiles.add(rel);
 		continue;
@@ -367,18 +390,7 @@ for (const nom of readdirSync(COMPOSANTS)) {
 
 /** B. §9 quinquies bis — le verbe commun, au repos comme pendant l'envoi. */
 for (const [rel, boutons] of releve) {
-	const ecarts = [];
-	for (const { ligne, contenu } of boutons) {
-		const libelles = libellesDuBouton(contenu);
-		if (libelles.length === 0) {
-			ecarts.push(`l. ${ligne} : aucun libellé lisible — contrôle impossible`);
-			continue;
-		}
-		const inattendus = libelles.filter((t) => t !== LIBELLE && t !== ATTENTE);
-		if (inattendus.length > 0) {
-			ecarts.push(`l. ${ligne} : ${inattendus.map((t) => `« ${t} »`).join(', ')}`);
-		}
-	}
+	const ecarts = ecartsDeVerbe(boutons);
 	if (ecarts.length === 0) continue;
 	if (EXCEPTIONS[rel]) {
 		exceptionsUtiles.add(rel);
@@ -401,26 +413,7 @@ for (const [rel, boutons] of releve) {
  * et elle vaut pour le contrôle qu'on vient d'écrire.
  */
 for (const rel of releve.keys()) {
-	const src = readFileSync(join(SOURCE, rel), 'utf8');
-	const zones = zonesFormulaireCreation(src);
-	if (zones.length === 0) continue;
-	const ecarts = [];
-	for (const [debut, fin] of blocsFormActions(src)) {
-		//  🔒 Seulement les rangées DANS un formulaire qui s'ouvre (cf. plus haut).
-		if (!zones.some(([d, f]) => debut >= d && debut < f)) continue;
-		const bloc = src.slice(debut, fin);
-		const ligne = src.slice(0, debut).split(LF).length;
-		const posSoumission = bloc.indexOf('btn-primary');
-		//  Une rangée sans bouton primaire n'est pas une rangée de soumission
-		//  (barre d'outils, actions d'une carte) : rien à exiger d'elle.
-		if (posSoumission === -1) continue;
-		const posAnnuler = bloc.indexOf('>Annuler<');
-		if (posAnnuler === -1) {
-			ecarts.push(`l. ${ligne} : pas de bouton « Annuler » à côté d'« Enregistrer »`);
-		} else if (posAnnuler > posSoumission) {
-			ecarts.push(`l. ${ligne} : « Annuler » est APRÈS « Enregistrer » — il vient avant`);
-		}
-	}
+	const ecarts = ecartsAnnuler(readFileSync(join(SOURCE, rel), 'utf8'));
 	if (ecarts.length === 0) continue;
 	if (EXCEPTIONS[rel]) {
 		exceptionsUtiles.add(rel);

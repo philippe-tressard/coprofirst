@@ -97,52 +97,69 @@ export function pieds(source) {
 	return trouves;
 }
 
-//  ── Cas zéro ────────────────────────────────────────────────────────────────
-function selftest() {
-	const cas = [
-		//  🔴 Le motif écrit neuf fois — celui qu'on vient de retirer.
-		[
-			'<div class="form-actions">\n<button type="button" class="btn btn-outline">Annuler</button>\n<button class="btn btn-primary">Enregistrer</button>\n</div>',
-			1,
-		],
-		//  Une rangée d'actions QUI N'EST PAS un pied de formulaire : un seul bouton.
-		['<div class="form-actions">\n<button class="btn">Fermer</button>\n</div>', 0],
-		//  « Annuler » seul, sans enregistrement en face — un panneau qu'on referme.
-		['<div class="form-actions">\n<button class="btn">Annuler</button>\n</div>', 0],
-		//  🔴 Le pied resté sous le nom de la fenêtre qu'il a quittée (#1329).
-		[
-			'<div class="modal-footer">\n<button type="button" class="btn btn-outline">Annuler</button>\n<button class="btn btn-primary">Enregistrer</button>\n</div>',
-			1,
-		],
-		//  L'appel au composant passe, évidemment.
-		['<PiedFormulaire enCours={saving} on:annule />', 0],
-		//  🔴 Le contrôle ne doit pas se déclencher sur sa PROPRE prose.
-		['<!--  `<div class="form-actions">` avec Annuler et Enregistrer : refusé -->', 0],
-		//  🔴 LA DIXIÈME COPIE, sous sa propre classe : elle passait avant le
-		//  12/09/2026, et c'est l'utilisateur qui l'a vue.
-		[
-			'<div class="options-actions">\n<button class="btn btn-primary btn-sm">Enregistrer</button>\n<button class="btn btn-outline btn-sm">Annuler</button>\n</div>',
-			1,
-		],
-		//  Une rangée dont le nom ne parle pas d'actions n'est pas examinée.
-		['<div class="cases">\n<button>Annuler</button>\n<button>Enregistrer</button>\n</div>', 0],
-	];
-	let ko = 0;
-	for (const [src, attendu] of cas) {
-		const n = pieds(src).length;
-		if (n !== attendu) {
-			console.error(`  ✗ ${n} au lieu de ${attendu} : ${src.slice(0, 60)}…`);
-			ko++;
-		}
+/**
+ *  Les props de verbe dont le repli de `PiedFormulaire` manque ou diffère du verbe
+ *  commun : `[prop, valeur lue | null, verbe attendu]`. PURE (#3452).
+ */
+export function replisFaux(sourcePied) {
+	//  Le verbe de l'attente n'a plus de prop (#3460, aucun appelant ne la passait) :
+	//  il se lit tel quel, `enCours ? $t('Enregistrement…')`.
+	const ecarts = [];
+	for (const [prop, attendu, motif] of [
+		['libelle', 'Enregistrer'],
+		['enCours', 'Enregistrement…', /\benCours \? \$t\('([^']*)'\)/],
+		['libelleAnnuler', 'Annuler'],
+	]) {
+		//  Le repli rendu, `prop ?? $t('…')` : le verbe se lit dans la langue de l'interface.
+		const m = sourcePied.match(motif ?? new RegExp('\\b' + prop + " \\?\\? \\$t\\('([^']*)'\\)"));
+		if (!m) ecarts.push([prop, null, attendu]);
+		else if (m[1] !== attendu) ecarts.push([prop, m[1], attendu]);
 	}
-	if (ko) {
-		console.error(`\n✗ Auto-test : ${ko} cas en échec.`);
-		process.exit(1);
-	}
-	console.log('✓ Auto-test : la paire est reconnue, et elle seule.');
+	return ecarts;
 }
 
-selftest();
+/** Les props de verbe qu'un écran passe à `PiedFormulaire`. PURE (#3452). */
+export function libellesPasses(source) {
+	return balisesOuvrantes(source, 'PiedFormulaire')
+		.map(({ balise }) => balise.match(/\b(libelle(?:Annuler)?)=/))
+		.filter(Boolean)
+		.map((m) => m[1]);
+}
+
+/**
+ *  Les lignes des `PiedFormulaire` qui écoutent `enregistre` en `submit` hors de
+ *  tout `<form>` : un bouton inerte (#1132). PURE (#3452).
+ *
+ *  🔴 SANS les commentaires, et ce n'est pas un détail : la première version de ce
+ *  contrôle lisait la source brute, et le commentaire qui EXPLIQUE le défaut — « il
+ *  compte sur le `<form>` parent » — comptait pour une balise ouverte. Le contrôle
+ *  se taisait donc précisément sur le fichier qu'il venait d'être écrit pour
+ *  surveiller.
+ */
+export function boutonsInertes(brut) {
+	const source = neutraliserCommentaires(brut);
+	const re = /<PiedFormulaire\b[\s\S]*?\/>/g;
+	const lignes = [];
+	let m;
+	while ((m = re.exec(source))) {
+		const balise = m[0];
+		//  Qui n'écoute pas le clic n'a rien à en attendre.
+		if (!/on:enregistre\b/.test(balise)) continue;
+		if (/soumission=\{false\}/.test(balise)) continue;
+		//  Un `<form>` ouvert et non refermé avant l'appel : le submit a sa cible.
+		const avant = source.slice(0, m.index);
+		const ouverts = (avant.match(/<form\b/g) || []).length;
+		const fermes = (avant.match(/<\/form>/g) || []).length;
+		if (ouverts > fermes) continue;
+		lignes.push(avant.split(String.fromCharCode(10)).length);
+	}
+	return lignes;
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestPiedFormulaire } = await import('./check-pied-formulaire.selftest.mjs');
+	autotestPiedFormulaire({ pieds, replisFaux, libellesPasses, boutonsInertes });
+}
 
 const fautifs = [];
 let appels = 0;
@@ -178,34 +195,23 @@ const erreurs = [];
  *  arbitrage que partout ici — une exception réelle se déclare, elle ne se prend
  *  pas en silence.
  */
-const sourcePied = readFileSync(SOURCE, 'utf-8');
-//  Le verbe de l'attente n'a plus de prop (#3460, aucun appelant ne la passait) :
-//  il se lit tel quel, `enCours ? $t('Enregistrement…')`.
-for (const [prop, attendu, motif] of [
-	['libelle', 'Enregistrer'],
-	['enCours', 'Enregistrement…', /\benCours \? \$t\('([^']*)'\)/],
-	['libelleAnnuler', 'Annuler'],
-]) {
-	//  Le repli rendu, `prop ?? $t('…')` : le verbe se lit dans la langue de l'interface.
-	const m = sourcePied.match(motif ?? new RegExp('\\b' + prop + " \\?\\? \\$t\\('([^']*)'\\)"));
-	if (!m) {
-		//  Pas de valeur par defaut : le verbe n'est plus garanti nulle part — ni
-		//  par le balisage (c'est une variable), ni par le defaut (il n'y en a plus).
+for (const [prop, lu, attendu] of replisFaux(readFileSync(SOURCE, 'utf-8'))) {
+	if (lu === null) {
+		//  Pas de valeur par défaut : le verbe n'est plus garanti nulle part — ni
+		//  par le balisage (c'est une variable), ni par le défaut (il n'y en a plus).
 		erreurs.push(
 			prop +
 				" n'a plus de repli `?? $t('…')` dans " +
 				SOURCE +
 				'.\n      Le verbe générique ne serait alors garanti par rien.',
 		);
-		continue;
-	}
-	if (m[1] !== attendu) {
+	} else {
 		erreurs.push(
 			SOURCE +
 				' — ' +
 				prop +
 				' vaut « ' +
-				m[1] +
+				lu +
 				' », attendu « ' +
 				attendu +
 				' ».\n' +
@@ -217,13 +223,11 @@ for (const chemin of fichiersSources(RACINE, ['.svelte'])) {
 	const rel = chemin.split('\\').join('/');
 	if (rel === SOURCE || rel.replace(/^src\//, '') in EXCEPTIONS) continue;
 	const src = readFileSync(chemin, 'utf-8');
-	for (const m of balisesOuvrantes(src, 'PiedFormulaire')
-		.map(({ balise }) => balise.match(/\b(libelle(?:Annuler)?)=/))
-		.filter(Boolean)) {
+	for (const prop of libellesPasses(src)) {
 		erreurs.push(
 			rel +
 				' — passe ' +
-				m[1] +
+				prop +
 				' à PiedFormulaire.\n' +
 				'      Le verbe est GÉNÉRIQUE partout (#396) : sept formulaires portaient six\n' +
 				"      libellés différents, aucun faux, l'ensemble sans logique.",
@@ -268,25 +272,8 @@ if (fautifs.length || erreurs.length) {
 //  compilation, ni avertissement. Juste un bouton mort.
 const INERTES = [];
 for (const chemin of fichiersSources(join(RACINE), ['.svelte'])) {
-	//  🔴 SANS les commentaires, et ce n'est pas un détail : la première version
-	//  de ce contrôle lisait la source brute, et le commentaire qui EXPLIQUE le
-	//  défaut — « il compte sur le `<form>` parent » — comptait pour une balise
-	//  ouverte. Le contrôle se taisait donc précisément sur le fichier qu'il
-	//  venait d'être écrit pour surveiller.
-	const source = neutraliserCommentaires(readFileSync(chemin, 'utf8'));
-	const re = /<PiedFormulaire\b[\s\S]*?\/>/g;
-	let m;
-	while ((m = re.exec(source))) {
-		const balise = m[0];
-		//  Qui n'écoute pas le clic n'a rien à en attendre.
-		if (!/on:enregistre\b/.test(balise)) continue;
-		if (/soumission=\{false\}/.test(balise)) continue;
-		//  Un `<form>` ouvert et non refermé avant l'appel : le submit a sa cible.
-		const avant = source.slice(0, m.index);
-		const ouverts = (avant.match(/<form\b/g) || []).length;
-		const fermes = (avant.match(/<\/form>/g) || []).length;
-		if (ouverts > fermes) continue;
-		INERTES.push(`${chemin.split(sep).join('/')}:${avant.split(String.fromCharCode(10)).length}`);
+	for (const ligne of boutonsInertes(readFileSync(chemin, 'utf8'))) {
+		INERTES.push(`${chemin.split(sep).join('/')}:${ligne}`);
 	}
 }
 if (INERTES.length > 0) {

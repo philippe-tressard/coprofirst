@@ -48,12 +48,15 @@
  * Le contrôle s'auto-contrôle : composant absent, prop disparue ou plus aucune
  * page utilisatrice → il ÉCHOUE au lieu de conclure au vert
  * (`standards/04-fiabilite-des-controles.md` §2, cas zéro).
+ *
+ * Usage : npm run lint:formulaires   (`--selftest` : son épreuve, #3452)
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
 import { modales } from './lib-cadres.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
+import { EXCEPTIONS } from './check-formulaire-creation.regles.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const ROUTES = join(RACINE, 'routes');
@@ -100,61 +103,6 @@ function composantsPorteursDeFormulaire() {
 	}
 	return noms;
 }
-
-/**
- * Emplois légitimes hors du composant, avec leur raison.
- *
- * Une tolérance sans raison devient un dépotoir : chacune est nommée, et le
- * contrôle échoue si l'une cesse de servir.
- */
-const EXCEPTIONS = {
-	//  ✅ VIDE, et c'est l'aboutissement de #672 — clos le 01/09/2026.
-	//
-	//  Le 31/08, l'élargissement de ce contrôle aux champs nus (`.field`, pas
-	//  `<form>`) avait trouvé QUATRE écrans portant sept modales de création : le
-	//  paradigme que #367 a supprimé après trois signalements de l'utilisateur.
-	//  Ils y avaient échappé parce que le contrôle ne cherchait qu'un `<form>`,
-	//  qu'aucun de ces formulaires ne porte.
-	//
-	//  `delegations`, `residence` et `OngletPerimetres` sont sortis le jour même.
-	//  `mon-lot` a demandé un lot à lui : « Nouveau bail » vivait dans un fichier
-	//  de 2 229 lignes, et le contrôle de modularité refusait d'y ajouter une
-	//  ligne. Le corps est dans `FormulaireBail.svelte`, et la page est passée
-	//  sous les 1 700.
-	//
-	//  ⚠️ Ne rien remettre ici sans un ticket et une date. Une exception sans
-	//  échéance fait croire que la règle a des trous qu'elle n'a pas — et ce
-	//  contrôle échoue si l'une d'elles cesse de servir, précisément pour que
-	//  personne n'ait à y penser.
-	//
-	//  ── 12/09/2026, TRANCHÉE le 14/09 — ce n'est plus une attente (#931) ────
-	//  🔴 `Saisie.svelte` n'est NI une création NI une édition : c'est une
-	//  question posée avant un geste, la jumelle de `Confirmation.svelte` — qui
-	//  passe ce contrôle pour la seule raison qu'elle n'a pas de champ.
-	//
-	//  Le ticket cherchait une TROISIÈME forme à arbitrer. Il n'y en a pas :
-	//  `ux-patterns` §14 bis énonce depuis le 06/09 que la fenêtre reste légitime
-	//  pour « ce qui n'est pas un formulaire d'entité », et sa liste nomme
-	//  désormais la saisie qui accompagne un geste. Les deux règles qui
-	//  interdisent la fenêtre parlent l'une et l'autre d'un OBJET — créé (#367)
-	//  ou corrigé (§14 ter) ; aucune ne recouvre ce cas.
-	//
-	//  ⚠️ L'entrée RESTE, et ce n'est pas un oubli : ce contrôle lit une FORME
-	//  (un champ dans une modale), pas une intention. Il ne peut pas distinguer
-	//  « question posée avant un geste » d'un « formulaire d'entité », et lui
-	//  apprendre à le faire reviendrait à lui confier l'arbitrage. La déclaration
-	//  est donc l'endroit juste — elle nomme la décision au lieu de la cacher.
-	'lib/components/Saisie.svelte':
-		'saisie qui accompagne un geste, comme Confirmation — forme déclarée par ux-patterns §14 bis (#931, tranché le 14/09/2026)',
-	//  ── 23/10/2026 (#2173) ───────────────────────────────────────────────────
-	//  Fusionner les affaires liées DEPUIS la correction d'une affaire : la boîte
-	//  du Suivi (`FusionAffaires`, un `<form>`) ne peut pas s'ouvrir dans la
-	//  section, qui vit dans le `<form>` de la correction — deux formulaires
-	//  imbriqués sont invalides. Ni création ni correction d'un objet : un geste
-	//  (fusionner) et sa saisie, comme `Saisie`.
-	'lib/components/ModaleFusionAffaires.svelte':
-		'fusion depuis la correction : la boîte du Suivi, hors du <form> de la correction qui la contiendrait — saisie qui accompagne un geste, ux-patterns §14 bis (#2173)',
-};
 
 /** Retire commentaires et balisage commenté : expliquer la règle ne doit pas l'enfreindre. */
 
@@ -213,6 +161,7 @@ const MOTIFS = [
 		//  contrôle criait sur elles — et un contrôle qui crie sur du légitime finit
 		//  désarmé.
 		regex: /class="[^"]*\bcard\b[^"]*\blargeur-saisie\b[^"]*"[\s\S]{0,400}?<form/g,
+		code: 'cadre-a-la-main',
 		quoi: 'un cadre de formulaire est rendu à la main',
 		remede: '<FormulaireCreation titre="…"> … </FormulaireCreation>',
 	},
@@ -245,6 +194,7 @@ const MOTIFS = [
 		//  nommer ce ternaire (il est écarté du relevé plus bas). Ailleurs, c'est
 		//  une sixième copie.
 		regex: /(?:Modale\s*:\s*FormulaireCreation|FormulaireCreation\s*:\s*Modale)/g,
+		code: 'choix-recopie',
 		quoi: 'le CHOIX du cadre (boîte ou fenêtre) est recopié',
 		remede: '<CadreFormulaire {edition} titre="…"> … </CadreFormulaire>',
 	},
@@ -310,6 +260,34 @@ function modaleSansEdition(contenu, porteurs) {
 		.map((m) => m.balise.slice(0, 80).replace(/\s+/g, ' '));
 }
 
+/** Les défauts d'un fichier, commentaires retirés : motifs et modale de création. PURE (#3452). */
+function defauts(contenu, porteurs) {
+	const trouves = [];
+	for (const motif of MOTIFS) {
+		const m = contenu.match(motif.regex);
+		if (m) trouves.push({ ...motif, exemples: [...new Set(m.map((s) => s.trim()))].slice(0, 2) });
+	}
+	const creationEnModale = modaleSansEdition(contenu, porteurs);
+	if (creationEnModale.length > 0) {
+		trouves.push({
+			code: 'modale-de-creation',
+			quoi: 'un formulaire est rendu dans une MODALE sans se déclarer `edition`',
+			remede:
+				'créer → <FormulaireCreation titre="…"> (la boîte dans la page) · ' +
+				'corriger un objet existant → <Modale edition …> (`ux-patterns` §14 bis)',
+			exemples: creationEnModale.slice(0, 2),
+		});
+	}
+	return trouves;
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestFormulaireCreation } = await import('./check-formulaire-creation.selftest.mjs');
+	autotestFormulaireCreation((source, porteurs = []) =>
+		defauts(sansCommentaires(source), new Set(porteurs)).map((t) => t.code),
+	);
+}
+
 const fautifs = [];
 const exceptionsUtiles = new Set();
 let pagesAvecFormulaire = 0;
@@ -326,21 +304,7 @@ for (const f of tous) {
 	const contenu = sansCommentaires(brut);
 	modalesLues += modales(contenu).length;
 	if (rel !== CADRE_REL) cadresLus += (contenu.match(/<CadreFormulaire(?=[\s>])/g) ?? []).length;
-	const trouves = [];
-	for (const motif of MOTIFS) {
-		const m = contenu.match(motif.regex);
-		if (m) trouves.push({ ...motif, exemples: [...new Set(m.map((s) => s.trim()))].slice(0, 2) });
-	}
-	const creationEnModale = modaleSansEdition(contenu, PORTEURS);
-	if (creationEnModale.length > 0) {
-		trouves.push({
-			quoi: 'un formulaire est rendu dans une MODALE sans se déclarer `edition`',
-			remede:
-				'créer → <FormulaireCreation titre="…"> (la boîte dans la page) · ' +
-				'corriger un objet existant → <Modale edition …> (`ux-patterns` §14 bis)',
-			exemples: creationEnModale.slice(0, 2),
-		});
-	}
+	const trouves = defauts(contenu, PORTEURS);
 	//  `CadreFormulaire` porte le ternaire par construction : le lui reprocher
 	//  reviendrait à interdire la factorisation qu'on vient de faire. Le cas zéro
 	//  ci-dessous vérifie qu'il le porte TOUJOURS — donc la tolérance ne peut pas
