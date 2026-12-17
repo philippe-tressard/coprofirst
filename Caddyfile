@@ -161,7 +161,8 @@
 		# Le corps d'une requête est plafonné (#2164) : la plus grosse famille de
 		# fichiers reçus (`document_prive`, 30 Mo — `api/app/utils/fichiers.py`,
 		# FAMILLES) plus l'enveloppe multipart. Au-delà, Caddy refuse (413) avant
-		# que l'API ne reçoive un octet. 🔒 test_televersement_source_unique.
+		# que l'API ne reçoive un octet. 🔒 test_televersement_source_unique ; le plus
+		# gros fichier admis passe, au-delà 413 : scripts/ci/caddy_plafond.py (#3666).
 		request_body {
 			max_size 40MB
 		}
