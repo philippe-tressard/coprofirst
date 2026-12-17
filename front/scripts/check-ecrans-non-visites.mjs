@@ -12,7 +12,7 @@
  * soient toutes absolues, sans quoi la comparaison les prendrait pour des écrans
  * introuvables.
  *
- * Usage : node scripts/check-ecrans-non-visites.mjs --selftest
+ * Usage : npm run lint:ecrans-non-visites   (`--selftest` : l'épreuve, seule mesure de ce fichier)
  */
 import { readFileSync } from 'node:fs';
 import {
@@ -20,15 +20,16 @@ import {
 	ecransDeclares,
 	ecransNonVisites,
 } from '../src/lib/ecrans-non-visites.ts';
+import { autotest } from './lib-autotest.mjs';
 
-const echecs = [];
-let cas = 0;
-const verifier = (nom, obtenu, attendu) => {
-	cas++;
-	const a = JSON.stringify(attendu);
-	const o = JSON.stringify(obtenu);
-	if (o !== a) echecs.push(`${nom}\n      attendu ${a}\n      obtenu  ${o}`);
-};
+//  Ce fichier n'est QUE l'épreuve du module : hors `--selftest`, il n'a rien à mesurer,
+//  et se taire vaudrait un vert (#3452). Le harnais est `lib-autotest`.
+if (!process.argv.includes('--selftest')) {
+	console.error('✗ lint:ecrans-non-visites — rien à mesurer hors de `--selftest` : INCONNU.');
+	process.exit(2);
+}
+const harnais = autotest('lint:ecrans-non-visites', (obtenu) => obtenu);
+const verifier = (nom, obtenu, attendu) => harnais.cas(nom, attendu, obtenu);
 
 // ── La normalisation ────────────────────────────────────────────────────────────
 verifier('la requête s’enlève', cheminNormalise('/admin?onglet=telemetry'), '/admin');
@@ -90,6 +91,11 @@ verifier(
 	'un onglet de l’administration se replie sur /admin (la requête n’est pas collectée)',
 	routes.filter((r) => r === '/admin').length,
 	1,
+);
+verifier(
+	'la page passe avant son onglet : le premier nom fait foi',
+	declares.find((e) => e.route === '/admin')?.libelle,
+	'Admin',
 );
 verifier(
 	'le libellé d’un onglet est « Page › Onglet », sans pictogramme',
@@ -183,8 +189,4 @@ verifier(
 	[],
 );
 
-if (echecs.length) {
-	console.error(`✗ ${echecs.length} cas en échec sur ${cas} :\n  - ${echecs.join('\n  - ')}`);
-	process.exit(1);
-}
-console.log(`✓ Écrans non visités : ${cas} cas passent.`);
+harnais.fin();

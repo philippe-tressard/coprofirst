@@ -32,6 +32,8 @@
  * ⚠️ L'inverse n'est PAS exigé : ESLint ignore aussi `static/`, qui est versionné
  * (manuels et ressources tierces, non écrits ici). Ignorer plus que le produit est
  * une décision ; en ignorer moins est un accident.
+ *
+ * Usage : npm run lint:eslint-ignore   (`--selftest` : ses trois décisions, #3452)
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -40,46 +42,45 @@ import { dirname, join } from 'node:path';
 const ICI = dirname(fileURLToPath(import.meta.url));
 const RACINE = join(ICI, '..', '..');
 
-/** Les répertoires que git ignore sous `front/`, sans le préfixe. */
-function repertoiresIgnoresParGit() {
-	return readFileSync(join(RACINE, '.gitignore'), 'utf8')
+/** Les répertoires que git ignore sous `front/`, sans le préfixe. PURE. */
+function repertoiresIgnores(gitignore) {
+	return gitignore
 		.split(/\r?\n/)
 		.map((l) => l.trim())
 		.filter((l) => l.startsWith('front/') && l.endsWith('/'))
 		.map((l) => l.slice('front/'.length));
 }
 
-/** Les motifs de la clause `ignores` d'`eslint.config.js`. */
-function ignoresDEslint() {
-	const source = readFileSync(join(ICI, '..', 'eslint.config.js'), 'utf8');
-	const clause = source.match(/ignores:\s*\[([^\]]*)\]/);
-	if (!clause) {
-		console.error(
-			'✗ Aucune clause `ignores: [...]` trouvée dans eslint.config.js — ce contrôle\n' +
-				'  ne mesure plus rien. La clause a changé de forme : reprendre le motif.',
-		);
-		process.exit(2);
-	}
-	return [...clause[1].matchAll(/['"]([^'"]+)['"]/g)].map((m) => m[1]);
+/** Les motifs de la clause `ignores` d'`eslint.config.js` ; `null` sans clause. PURE. */
+function ignoresDe(config) {
+	const clause = config.match(/ignores:\s*\[([^\]]*)\]/);
+	return clause ? [...clause[1].matchAll(/['"]([^'"]+)['"]/g)].map((m) => m[1]) : null;
 }
 
-const attendus = repertoiresIgnoresParGit();
-const declares = ignoresDEslint();
+/** Les répertoires produits qu'ESLint lirait quand même. PURE. */
+const manquantsDe = (attendus, declares) => attendus.filter((d) => !declares.includes(d));
+
+if (process.argv.includes('--selftest')) {
+	const { autotestEslintIgnore } = await import('./check-eslint-ignore.selftest.mjs');
+	autotestEslintIgnore({ repertoiresIgnores, ignoresDe, manquantsDe });
+}
+
+const attendus = repertoiresIgnores(readFileSync(join(RACINE, '.gitignore'), 'utf8'));
+const declares = ignoresDe(readFileSync(join(ICI, '..', 'eslint.config.js'), 'utf8'));
+if (!declares) {
+	console.error(
+		'✗ Aucune clause `ignores: [...]` trouvée dans eslint.config.js — ce contrôle\n' +
+			'  ne mesure plus rien. La clause a changé de forme : reprendre le motif.',
+	);
+	process.exit(2);
+}
 
 if (attendus.length === 0) {
 	console.error('✗ Aucun répertoire `front/…/` dans .gitignore : le motif ne lit plus rien.');
 	process.exit(2);
 }
 
-//  Auto-test : la sonde doit être vue manquante quand elle n'est pas déclarée.
-const SONDE = '__sonde-inexistante__/';
-if (declares.includes(SONDE)) {
-	console.error('✗ Auto-test : la sonde figure dans les `ignores`, le contrôle ne prouve rien.');
-	process.exit(2);
-}
-console.log('✓ Auto-test : un répertoire non déclaré est bien vu comme manquant.');
-
-const manquants = attendus.filter((d) => !declares.includes(d));
+const manquants = manquantsDe(attendus, declares);
 if (manquants.length > 0) {
 	console.error(
 		`\n✗ ${manquants.length} répertoire(s) produit(s) qu'ESLint analyse quand même :\n` +

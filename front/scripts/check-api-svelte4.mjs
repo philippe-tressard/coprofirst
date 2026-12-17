@@ -37,7 +37,7 @@
  *
  * Un contrôle qui crierait sur eux serait désarmé dans la semaine.
  *
- * Usage : node scripts/check-api-svelte4.mjs
+ * Usage : npm run lint:api-svelte4   (`--selftest` : son relevé, #3452)
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -54,12 +54,6 @@ function fichiers(dir) {
 		else if (nom.endsWith('.svelte') || nom.endsWith('.ts')) sortie.push(chemin);
 	}
 	return sortie;
-}
-
-const tous = fichiers(RACINE);
-if (tous.length < 50) {
-	console.error(`✗ Cas zéro : ${tous.length} fichier(s) analysé(s) — le parcours a changé.`);
-	process.exit(1);
 }
 
 /** Les identifiants importés depuis un `.svelte` — les seuls que ce contrôle regarde. */
@@ -140,24 +134,44 @@ const FORMES = [
 	},
 ];
 
+/**
+ * Le relevé d'un source sans commentaires : importe-t-il un composant, et quelles formes
+ * retirées emploie-t-il (`nom` : le composant instancié). PURE (#3452).
+ */
+function releve(source) {
+	const composants = composantsSvelteImportes(source);
+	const fautes = [];
+	for (const forme of FORMES) {
+		if (forme.global) {
+			if (forme.motif().test(source)) fautes.push({ ...forme });
+			continue;
+		}
+		for (const nom of composants) {
+			if (forme.motif(nom).test(source)) fautes.push({ ...forme, nom });
+		}
+	}
+	return { avecComposant: composants.size > 0, fautes };
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestApiSvelte4 } = await import('./check-api-svelte4.selftest.mjs');
+	autotestApiSvelte4((source) => releve(sansCommentaires(source)));
+}
+
+const tous = fichiers(RACINE);
+if (tous.length < 50) {
+	console.error(`✗ Cas zéro : ${tous.length} fichier(s) analysé(s) — le parcours a changé.`);
+	process.exit(1);
+}
+
 const fautifs = [];
 let fichiersAvecComposant = 0;
 
 for (const chemin of tous) {
 	const rel = relative(RACINE, chemin).split(sep).join('/');
-	const source = sansCommentaires(readFileSync(chemin, 'utf8'));
-	const composants = composantsSvelteImportes(source);
-	if (composants.size) fichiersAvecComposant++;
-
-	for (const forme of FORMES) {
-		if (forme.global) {
-			if (forme.motif().test(source)) fautifs.push({ rel, ...forme });
-			continue;
-		}
-		for (const nom of composants) {
-			if (forme.motif(nom).test(source)) fautifs.push({ rel, ...forme, nom });
-		}
-	}
+	const { avecComposant, fautes } = releve(sansCommentaires(readFileSync(chemin, 'utf8')));
+	if (avecComposant) fichiersAvecComposant++;
+	for (const f of fautes) fautifs.push({ rel, ...f });
 }
 
 //  Le relevé légitime de ce contrôle est VIDE : il ne peut donc pas distinguer
