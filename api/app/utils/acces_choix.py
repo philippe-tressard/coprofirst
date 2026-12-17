@@ -151,6 +151,15 @@ def completer_parc(session: Session, type_acces: TypeAcces) -> None:
             session.add(objet)
 
 
+def codes_fixes(session: Session, type_acces: TypeAcces) -> list[str]:
+    """Les accès FIXES de ce type — les portillons d'un Vigik, les portails d'une télécommande.
+
+    Ceux qui ne dépendent d'aucun lot : ce que `completer_acces` ajoute à un Vigik actif,
+    et ce que le constat des badges (`acces_constats`) y cherche.
+    """
+    return _codes_configures(session, cle_config(type_acces))
+
+
 def codes_batiments() -> list[str]:
     """Les nœuds de l'arbre qui SONT un bâtiment, dans l'ordre de l'arbre.
 
@@ -281,7 +290,7 @@ def completer_acces(
         codes,
         code_par_defaut(),
         codes_batiments(),
-        _codes_configures(session, cle_config(type_acces)),
+        codes_fixes(session, type_acces),
     )
     if complets == codes:
         return perimetre

@@ -88,7 +88,8 @@ def fusionner(portes: Iterable[Porte]) -> list[Porte]:
     return [Porte(code, " · ".join(r)) for code, r in raisons.items()]
 
 
-def _portes_de(session: Session, lot: Lot) -> list[Porte]:
+def portes_de_lot(session: Session, lot: Lot) -> list[Porte]:
+    """Les portes d'UN lot en base — son bâtiment, ou la circulation qui dessert l'annexe."""
     circulation = (
         session.get(Perimetre, lot.circulation_perimetre_id)
         if lot.circulation_perimetre_id
@@ -128,7 +129,7 @@ def lots_du_badge(session: Session, badge) -> list[Lot]:
 def portes_de_badge(session: Session, badge) -> list[Porte]:
     """Ce que les lots d'un badge justifient — la PROPOSITION, et la mesure du constat."""
     return fusionner(
-        porte for lot in lots_du_badge(session, badge) for porte in _portes_de(session, lot)
+        porte for lot in lots_du_badge(session, badge) for porte in portes_de_lot(session, lot)
     )
 
 

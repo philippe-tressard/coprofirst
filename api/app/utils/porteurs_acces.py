@@ -95,6 +95,12 @@ def copros_par_lot(session: Session) -> dict[int, set[int]]:
     return _Liens(session).copros_du_lot
 
 
+def locataires_par_lot(session: Session) -> dict[int, set[int]]:
+    """`{lot: ses locataires}` — lien `user_lot` actif ou bail en cours : qui peut tenir
+    un badge remis « chez le locataire »."""
+    return _Liens(session).locataires_du_lot
+
+
 def porteurs_par_acces(session: Session, objets: Iterable) -> dict[int, set[int]]:
     """`{id de l'objet: identifiants de ses porteurs}` — la règle, en lot."""
     liens = _Liens(session)
