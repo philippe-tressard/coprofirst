@@ -1,5 +1,5 @@
 /**
- * Les contrôles du front qui n'ont pas de `--selftest`, et pourquoi — lu par
+ * Les contrôles du front dispensés de `--selftest`, et pourquoi — lu par
  * `check-ci-complete.mjs` (#3452, audit du 13/12/2026).
  *
  * Un contrôle prouve qu'il refuse ce qu'il doit refuser (`standards/04` §11 et
@@ -8,9 +8,14 @@
  * `check-ci-complete` (vert sur trois mutations du workflow), `check-gardes-auth`
  * (premier bloc `<script>` seul).
  *
- * 🔴 Les deux listes ne font que BAISSER. Un contrôle neuf a son `--selftest`, ou
- * il ne passe pas `lint:ci`. Une entrée qui ne sert plus — le fichier a disparu, ou
- * il a reçu son autotest — fait échouer : retirer la ligne.
+ * 🔴 La liste ne fait que BAISSER. Un contrôle neuf a son `--selftest`, ou il ne
+ * passe pas `lint:ci`. Une entrée qui ne sert plus — le fichier a disparu, ou il a
+ * reçu son autotest — fait échouer : retirer la ligne.
+ *
+ * La dette, `SANS_EPREUVE` — les contrôles dont aucun cas fautif ni sain n'était
+ * joué —, comptait 51 entrées à sa création (#3452) ; la tranche 12 l'a soldée et retirée le
+ * 17/12/2026. Elle ne se recrée pas : un contrôle sans épreuve n'a plus de case où
+ * se déclarer.
  */
 
 /** Ceux qui rejouent leurs cas à CHAQUE passe — vérifié le 13/12/2026, fichier par fichier. */
@@ -27,18 +32,3 @@ export const EPREUVE_A_CHAQUE_PASSE = {
 	'check-perimetre-herite.mjs': 'sa table `CAS` est rejouée avant chaque relevé',
 	'check-prompt-origine.mjs': 'sa table `CAS` est rejouée avant chaque relevé',
 };
-
-/**
- * La dette : aucun cas fautif ni sain n'est joué. Chaque autotest écrit retire sa
- * ligne. L'ordre de traitement : ceux qui lisent une balise ou un bloc par motif,
- * puis ceux des règles de rang 1 (#3452).
- */
-export const SANS_EPREUVE = [
-	'check-api-svelte4.mjs',
-	'check-consignes.mjs',
-	'check-ecrans-non-visites.mjs',
-	'check-eslint-ignore.mjs',
-	'check-manuel-profils.mjs',
-	'check-manuels.mjs',
-	'check-pages-surcharge.mjs',
-];

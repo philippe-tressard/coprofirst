@@ -20,20 +20,22 @@
  * Le pattern est celui de `check-liste-depliable.mjs` : fonction PURE +
  * `--selftest`, sur le module que le site embarque, pas une copie.
  *
- * Usage : node scripts/check-pages-surcharge.mjs --selftest
+ * Usage : npm run lint:pages-surcharge   (`--selftest` : l'épreuve, seule mesure de ce fichier)
  */
 import { fusionnerSurcharge } from '../src/lib/pages-surcharge.ts';
+import { autotest } from './lib-autotest.mjs';
 
-const echecs = [];
-//  Compté, jamais écrit en dur : un nombre recopié dans le message de succès
-//  devient faux au premier cas ajouté.
-let cas = 0;
-const verifier = (nom, obtenu, attendu) => {
-	cas++;
-	const a = JSON.stringify(obtenu);
-	const b = JSON.stringify(attendu);
-	if (a !== b) echecs.push(`  ✗ ${nom}\n      attendu ${b}\n      obtenu  ${a}`);
-};
+//  Ce fichier n'est QUE l'épreuve du module : hors `--selftest`, il n'a rien à mesurer,
+//  et se taire vaudrait un vert (#3452). Le harnais est `lib-autotest`.
+if (!process.argv.includes('--selftest')) {
+	console.error('✗ lint:pages-surcharge — rien à mesurer hors de `--selftest` : INCONNU.');
+	process.exit(2);
+}
+//  🔴 Un cas en échec dit qu'une surcharge absente ne retombe plus sur la SOURCE : c'est
+//  le défaut #1105 — `nom` n'étant pas administrable, il ne figure pas dans
+//  l'enregistrement, et partir de l'enregistrement le perdait pour toute page éditée.
+const harnais = autotest('lint:pages-surcharge', (obtenu) => obtenu);
+const verifier = (nom, obtenu, attendu) => harnais.cas(nom, attendu, obtenu);
 
 const DEFAUTS = {
 	titre: 'Tableau de bord',
@@ -153,16 +155,4 @@ verifier(
 	{ devis: { label: 'Devis', descriptif: 'd' } },
 );
 
-if (echecs.length) {
-	console.error(`\n✗ Repli des surcharges de page : ${echecs.length} cas sur ${cas} en échec.\n`);
-	for (const e of echecs) console.error(e);
-	console.error(
-		'\n  🔴 Une surcharge absente doit retomber sur la SOURCE, jamais effacer.' +
-			'\n  C’est le défaut #1105 : `nom` n’étant pas administrable, il ne figure' +
-			'\n  pas dans l’enregistrement — et partir de l’enregistrement le perdait' +
-			'\n  pour toute page déjà éditée.\n',
-	);
-	process.exit(1);
-}
-
-console.log(`✓ Repli des surcharges de page : ${cas} cas, tous vérifiés.`);
+harnais.fin();
