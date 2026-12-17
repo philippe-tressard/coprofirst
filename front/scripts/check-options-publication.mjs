@@ -41,6 +41,8 @@
  * leurs commentaires CITENT les glyphes pour expliquer la divergence qu'il
  * empêche. Un garde-fou qui interdit d'écrire son propre motif se fait contourner
  * en effaçant l'explication — l'inverse exact du but.
+ *
+ * Usage : npm run lint:options-publication   (`--selftest` : son épreuve, #3452)
  */
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -92,6 +94,61 @@ function echec(...lignes) {
  */
 
 // ── 1. Cas zéro : la source existe et dit ce qu'elle doit dire ───────────────
+/**
+ * Le glyphe déclaré pour `cle` dans la table, échappement résolu — `null` si la clé
+ * ou son glyphe manque : la table a changé de forme. PURE (#3452).
+ *
+ * On lit le littéral tel qu'il est écrit, sans exécuter le module — même parti pris
+ * que `lint:etats` : une déclaration doit rester lisible telle quelle, et un
+ * contrôle qui exécute finit par mesurer autre chose.
+ *
+ * Recherche LITTÉRALE et non par expression régulière : le motif est fixe, et un
+ * regex écrit ici a déjà été aplati en un motif inerte lors d'une copie — il
+ * trouvait alors zéro option et criait sur une table saine.
+ */
+function glypheDe(source, cle) {
+	const debut = source.indexOf(`cle: '${cle}'`);
+	const marque = debut === -1 ? -1 : source.indexOf("glyphe: '", debut);
+	const fin = marque === -1 ? -1 : source.indexOf("'", marque + 9);
+	if (debut === -1 || marque === -1 || fin === -1 || marque - debut > 400) return null;
+	const brut = source.slice(marque + 9, fin);
+	//  La table écrit ses glyphes en échappement, pour rester lisibles en diff :
+	//  on en déduit le caractère réel.
+	return brut.startsWith(PREFIXE_ECHAPPE)
+		? String.fromCodePoint(parseInt(brut.slice(PREFIXE_ECHAPPE.length, -1), 16))
+		: brut;
+}
+
+/** Les deux clés qui partagent un glyphe (`[[clé, glyphe]…]`), ou `null`. PURE. */
+function doublon(entrees) {
+	const vus = new Map();
+	for (const [cle, g] of entrees) {
+		if (vus.has(g)) return [vus.get(g), cle];
+		vus.set(g, cle);
+	}
+	return null;
+}
+
+/** Les clés dont le glyphe est écrit hors commentaire dans `texte`. PURE. */
+function enDur(texte, entrees) {
+	const rendu = sansCommentaires(texte);
+	return entrees.filter(([, g]) => rendu.includes(g)).map(([cle]) => cle);
+}
+
+/** Les lignes (à partir de 1), hors commentaire, où le crayon dit « Brouillon ». PURE. */
+function crayonsBrouillon(texte) {
+	return sansCommentaires(texte)
+		.split('\n')
+		.flatMap((ligne, i) =>
+			ligne.includes(CRAYON) && ligne.toLowerCase().includes('brouillon') ? [i + 1] : [],
+		);
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestOptionsPublication } = await import('./check-options-publication.selftest.mjs');
+	autotestOptionsPublication({ glypheDe, doublon, enDur, crayonsBrouillon });
+}
+
 if (!existsSync(SOURCE)) {
 	echec(
 		'✗ `lib/options-publication.ts` est introuvable.',
@@ -102,29 +159,14 @@ const source = readFileSync(SOURCE, 'utf8');
 
 const glyphes = new Map();
 for (const cle of CLES_ATTENDUES) {
-	//  On lit le littéral tel qu'il est écrit, sans exécuter le module — même
-	//  parti pris que `lint:etats` : une déclaration doit rester lisible telle
-	//  quelle, et un contrôle qui exécute finit par mesurer autre chose.
-	//
-	//  Recherche LITTÉRALE et non par expression régulière : le motif est fixe,
-	//  et un regex écrit ici a déjà été aplati en un motif inerte lors d'une
-	//  copie — il trouvait alors zéro option et criait sur une table saine.
-	const debut = source.indexOf(`cle: '${cle}'`);
-	const marque = debut === -1 ? -1 : source.indexOf("glyphe: '", debut);
-	const fin = marque === -1 ? -1 : source.indexOf("'", marque + 9);
-	if (debut === -1 || marque === -1 || fin === -1 || marque - debut > 400) {
+	const glyphe = glypheDe(source, cle);
+	if (glyphe === null) {
 		echec(
 			`✗ L'option « ${cle} » n'est plus déclarée avec un glyphe dans la table.`,
 			'  Soit la table a changé de forme, soit une option a disparu : dans les deux',
 			"  cas ce contrôle ne mesure plus ce qu'il croit mesurer.",
 		);
 	}
-	const brut = source.slice(marque + 9, fin);
-	//  La table écrit ses glyphes en échappement, pour rester lisibles en diff :
-	//  on en déduit le caractère réel.
-	const glyphe = brut.startsWith(PREFIXE_ECHAPPE)
-		? String.fromCodePoint(parseInt(brut.slice(PREFIXE_ECHAPPE.length, -1), 16))
-		: brut;
 	glyphes.set(cle, glyphe);
 }
 //  …et la table n'en déclare PAS d'autre : une option qui y revient sans être
@@ -139,22 +181,19 @@ if (inattendues.length > 0) {
 }
 
 // ── 2. Les glyphes sont distincts ────────────────────────────────────────────
-const vus = new Map();
-for (const [cle, g] of glyphes) {
-	if (vus.has(g)) {
-		echec(
-			`✗ Deux options partagent le glyphe ${g} : « ${vus.get(g)} » et « ${cle} ».`,
-			"  Le bouton d'options affiche les glyphes des options actives — deux",
-			'  identiques y seraient indiscernables, et le libellé seul ne rattrape pas',
-			"  ce que l'œil lit en premier.",
-		);
-	}
-	vus.set(g, cle);
+const partage = doublon([...glyphes]);
+if (partage) {
+	echec(
+		`✗ Deux options partagent le glyphe ${glyphes.get(partage[1])} : « ${partage[0]} » et « ${partage[1]} ».`,
+		"  Le bouton d'options affiche les glyphes des options actives — deux",
+		'  identiques y seraient indiscernables, et le libellé seul ne rattrape pas',
+		"  ce que l'œil lit en premier.",
+	);
 }
 
 // ── 3. Les consommateurs importent la table ─────────────────────────────────
 const sansImport = [];
-const enDur = [];
+const glyphesEcrits = [];
 for (const rel of CONSOMMATEURS) {
 	const chemin = join(RACINE, rel);
 	if (!existsSync(chemin)) {
@@ -166,9 +205,8 @@ for (const rel of CONSOMMATEURS) {
 	const texte = readFileSync(chemin, 'utf8');
 	if (!texte.includes("from '#lib/options-publication.ts'")) sansImport.push(rel);
 	//  Le glyphe écrit en dur ALORS QUE la table existe : c'est la recopie.
-	const rendu = sansCommentaires(texte);
-	for (const [cle, g] of glyphes) {
-		if (rendu.includes(g)) enDur.push({ rel, cle, g });
+	for (const cle of enDur(texte, [...glyphes])) {
+		glyphesEcrits.push({ rel, cle, g: glyphes.get(cle) });
 	}
 }
 if (sansImport.length > 0) {
@@ -178,10 +216,10 @@ if (sansImport.length > 0) {
 		'  → importer depuis `#lib/options-publication` (glyphe, action, état, aide).',
 	);
 }
-if (enDur.length > 0) {
+if (glyphesEcrits.length > 0) {
 	echec(
 		'✗ Glyphe(s) d’option écrit(s) en dur alors que la table les porte :',
-		...enDur.map(({ rel, cle, g }) => `    ${rel} — ${g} (« ${cle} »)`),
+		...glyphesEcrits.map(({ rel, cle, g }) => `    ${rel} — ${g} (« ${cle} »)`),
 		"  → `optionPublication('<clé>')?.glyphe`. Un glyphe recopié diverge : celui",
 		"  de l'épinglage l'avait déjà fait entre la carte et le formulaire.",
 	);
@@ -197,11 +235,8 @@ function parcourir(dir) {
 			continue;
 		}
 		if (!/\.(svelte|ts)$/.test(nom)) continue;
-		const texte = sansCommentaires(readFileSync(p, 'utf8'));
-		for (const [i, ligne] of texte.split('\n').entries()) {
-			if (ligne.includes(CRAYON) && ligne.toLowerCase().includes('brouillon')) {
-				fautifs.push(`${relative(RACINE, p).split(sep).join('/')}:${i + 1}`);
-			}
+		for (const ligne of crayonsBrouillon(readFileSync(p, 'utf8'))) {
+			fautifs.push(`${relative(RACINE, p).split(sep).join('/')}:${ligne}`);
 		}
 	}
 }

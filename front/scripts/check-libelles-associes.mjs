@@ -44,6 +44,7 @@
  *   exit 0 = aucun libellé orphelin hors exception
  *   exit 1 = libellé orphelin, ou exception devenue inutile
  *   exit 2 = INCONNU (`svelte-check` n'a pas pu être mesuré)
+ *   `--selftest` : son épreuve (#3452)
  */
 import { avertissements, lignesDuRapport } from './lib-svelte-check.mjs';
 
@@ -61,15 +62,29 @@ const TOLERANCES = {};
 
 const MARQUEUR = 'A form label must be associated with a control';
 
-const trouves = avertissements(lignesDuRapport(), MARQUEUR);
-const cle = (a) => `${a.fichier}:${a.ligne}`;
+/**
+ * Le bilan d'un rapport de `svelte-check` : les libellés orphelins hors tolérance
+ * (`fichier:ligne`), et les tolérances qui ne servent plus. PURE (#3452).
+ */
+function bilan(lignes, tolerances) {
+	const cle = (a) => `${a.fichier}:${a.ligne}`;
+	const trouves = avertissements(lignes, MARQUEUR);
+	return {
+		fautifs: trouves.filter((a) => !(cle(a) in tolerances)).map(cle),
+		inutiles: Object.keys(tolerances).filter((k) => !trouves.some((a) => cle(a) === k)),
+	};
+}
 
-const fautifs = trouves.filter((a) => !(cle(a) in TOLERANCES));
-const inutiles = Object.keys(TOLERANCES).filter((k) => !trouves.some((a) => cle(a) === k));
+if (process.argv.includes('--selftest')) {
+	const { autotestLibellesAssocies } = await import('./check-libelles-associes.selftest.mjs');
+	autotestLibellesAssocies(bilan);
+}
+
+const { fautifs, inutiles } = bilan(lignesDuRapport(), TOLERANCES);
 
 if (fautifs.length || inutiles.length) {
 	console.error(`\n✗ ${fautifs.length} libellé(s) qui ne nomment rien\n`);
-	for (const a of fautifs) console.error(`   ${a.fichier}:${a.ligne}`);
+	for (const a of fautifs) console.error(`   ${a}`);
 	for (const k of inutiles) {
 		console.error(`   ✗ tolérance « ${k} » devenue inutile : la retirer de TOLERANCES`);
 	}
