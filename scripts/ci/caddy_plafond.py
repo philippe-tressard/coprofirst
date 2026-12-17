@@ -104,6 +104,26 @@ def poster(port: str, taille: int) -> tuple[int | None, int]:
         s.close()
 
 
+def juger(
+    taille: int, refus: bool, statut: int | None, recu: int, limite: int
+) -> str | None:
+    """PURE. La faute d'un envoi, ou None : refusé à tort, relayé incomplet, accepté à tort."""
+    if refus:
+        return (
+            None
+            if statut == 413
+            else f"{taille} octets au-delà de max_size → {statut}, attendu 413"
+        )
+    if statut != 200:
+        return (
+            f"le plus gros fichier admis par l'API ({taille} octets) refusé → {statut} "
+            f"(max_size {limite})"
+        )
+    if recu != taille:
+        return f"le plus gros fichier admis par l'API relayé incomplet : {recu}/{taille} octets"
+    return None
+
+
 def eprouver_envois(port: str, config: dict, variante: str) -> list[str]:
     """Les envois de `envois()`, jugés à leurs réponses : la liste des fautes."""
     limite = max_size(config)
@@ -116,15 +136,9 @@ def eprouver_envois(port: str, config: dict, variante: str) -> list[str]:
         print(
             f"{variante} : corps de {taille} octets (max_size {limite}) → {statut}, {recu} relayés"
         )
-        if refus and statut != 413:
-            fautes.append(
-                f"{variante} : {taille} octets au-delà de max_size → {statut}, attendu 413"
-            )
-        if not refus and (statut != 200 or recu != taille):
-            fautes.append(
-                f"{variante} : le plus gros fichier admis par l'API ({taille} octets) "
-                f"→ {statut}, {recu} octets relayés — max_size {limite} le refuse"
-            )
+        faute = juger(taille, refus, statut, recu, limite)
+        if faute:
+            fautes.append(f"{variante} : {faute}")
     return fautes
 
 
@@ -152,6 +166,23 @@ def autotest() -> list[tuple[str, bool]]:
             "témoin : max_size abaissé sous l'API",
             plafond_abaisse("\tmax_size 40MB\n")
             == f"\tmax_size {plafond_api(FICHIERS_API.read_text(encoding='utf-8')) // 2}\n",
+        ),
+        (
+            "juger : relayé en entier → aucune faute",
+            juger(10, False, 200, 10, 20) is None,
+        ),
+        (
+            "juger : 200 mais incomplet → faute",
+            "incomplet" in (juger(10, False, 200, 9, 20) or ""),
+        ),
+        (
+            "juger : plus gros refusé → faute",
+            "refusé" in (juger(10, False, 413, 0, 20) or ""),
+        ),
+        ("juger : au-delà, 413 → aucune faute", juger(21, True, 413, 0, 20) is None),
+        (
+            "juger : au-delà accepté → faute",
+            "attendu 413" in (juger(21, True, 200, 21, 20) or ""),
         ),
         (
             "envois : le plus gros passe, au-delà 413",
