@@ -12,14 +12,12 @@ Ce fichier tient les trois faces de la règle :
   portillon ajouté aux fixes, la migration sur un parc déjà enregistré ;
 * ce qu'elles ne touchent pas : une télécommande, un badge perdu, un accès inconnu.
 
-L'arbre d'essai est celui de `test_acces_choix.py` : aucun code du seed réel.
+L'arbre d'essai est celui de `aides_arbre_acces.py` : aucun code du seed réel.
 """
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import pathlib
 from types import SimpleNamespace
 
 import pytest
@@ -30,20 +28,14 @@ from app.utils.acces_choix import codes_complets, completer_acces, fixer_acces
 from app.utils.acces_gestes import _acces_json
 from app.utils.perimetres import invalider_cache
 from app.utils.types_acces import TELECOMMANDE, VIGIK
-from tests.test_acces_choix import PORTAILS, PORTILLONS, arbre_dessai  # noqa: F401
+from tests.aides_arbre_acces import PORTAILS, PORTILLONS, fixture_arbre_dessai  # noqa: F401 — la fixture
+from tests.aides_migrations import charger_migration
 
 TOUS = ["copro:b1", "copro:b2"]
 
-_MIGRATION = (
-    pathlib.Path(__file__).resolve().parents[1] / "alembic/versions/0364_vigik_actifs_portillons.py"
-)
-
 
 def _migration():
-    spec = importlib.util.spec_from_file_location("migration_0364", _MIGRATION)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return charger_migration("0364")
 
 
 #: (codes enregistrés, codes complets) — racine « r », bâtiments b1 b2, portillon p.
