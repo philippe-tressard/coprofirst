@@ -37,11 +37,7 @@ export const SANS_EPREUVE = [
 	'check-accordeon.mjs',
 	'check-api-svelte4.mjs',
 	'check-cadre-geste.mjs',
-	'check-charte-recomposee.mjs',
-	'check-classe-relayee.mjs',
-	'check-classes-nues.mjs',
 	'check-consignes.mjs',
-	'check-css-orphelin.mjs',
 	'check-ecrans-non-visites.mjs',
 	'check-eslint-ignore.mjs',
 	'check-etats.mjs',
@@ -50,6 +46,4 @@ export const SANS_EPREUVE = [
 	'check-manuel-profils.mjs',
 	'check-manuels.mjs',
 	'check-pages-surcharge.mjs',
-	'check-styles-nus.mjs',
-	'check-teinte-perimetre.mjs',
 ];

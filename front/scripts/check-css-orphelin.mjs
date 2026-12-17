@@ -60,7 +60,7 @@
  * 🔴 Jusqu'au 02/10/2026, seule la première existait, et le verdict disait
  * « CSS : aucun sélecteur orphelin » — 23 classes globales étaient mortes.
  *
- * Usage : `npm run lint:css-orphelin`
+ * Usage : `npm run lint:css-orphelin`   (`--selftest` : son épreuve, #3452)
  *   exit 0 = aucun sélecteur orphelin hors exception, dans les deux portées
  *   exit 1 = sélecteur orphelin, ou exception devenue inutile
  *   exit 2 = INCONNU (svelte-check n'a pas pu être mesuré, ou le relevé des
@@ -68,6 +68,33 @@
  */
 import { avertissements, lignesDuRapport } from './lib-svelte-check.mjs';
 import { releveDuDepot } from './lib-classes-globales.mjs';
+
+/**
+ * Les orphelins d'un rapport de svelte-check confrontés aux tolérances : `fautifs`
+ * (`{ fichier, ligne, selecteur }`) et `inutiles` (tolérances qui ne servent plus). PURE.
+ */
+function bilanOrphelins(lignes, tolerances) {
+	const orphelins = avertissements(lignes, 'Unused CSS selector').map((a) => {
+		const selecteur = /"([^"]+)"/.exec(a.message);
+		return { fichier: a.fichier, ligne: a.ligne, selecteur: selecteur ? selecteur[1] : a.message };
+	});
+	return {
+		orphelins,
+		fautifs: orphelins.filter((o) => !(o.selecteur in tolerances)),
+		inutiles: Object.keys(tolerances).filter((s) => !orphelins.some((o) => o.selecteur === s)),
+	};
+}
+
+/** Un composant que svelte-check ne mesure pas : un `<style>` et une classe interpolée. PURE. */
+function aveugle(texte) {
+	const source = sansCommentaires(texte);
+	return /<style[\s>]/.test(source) && /class="[^"]*\{/.test(source);
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestCssOrphelin } = await import('./check-css-orphelin.selftest.mjs');
+	autotestCssOrphelin({ bilanOrphelins, aveugle });
+}
 
 //  ══ 1. LES FEUILLES GLOBALES (#1537, 02/10/2026) ════════════════════════════
 //
@@ -165,13 +192,7 @@ const TOLERANCES = {};
 //  besoin (`lint:libelles`, #561). Deux de ces quatre gestes ont déjà coûté un
 //  défaut à ce dépôt : recopiés, ils divergent, et c'est du côté non testé qu'ils
 //  sont faux. Le module porte leur `--selftest`.
-const orphelins = avertissements(lignesDuRapport(), 'Unused CSS selector').map((a) => {
-	const selecteur = /"([^"]+)"/.exec(a.message);
-	return { fichier: a.fichier, ligne: a.ligne, selecteur: selecteur ? selecteur[1] : a.message };
-});
-
-const fautifs = orphelins.filter((o) => !(o.selecteur in TOLERANCES));
-const inutiles = Object.keys(TOLERANCES).filter((s) => !orphelins.some((o) => o.selecteur === s));
+const { orphelins, fautifs, inutiles } = bilanOrphelins(lignesDuRapport(), TOLERANCES);
 
 if (fautifs.length || inutiles.length) {
 	console.error(`\n✗ ${fautifs.length} sélecteur(s) CSS orphelin(s)\n`);
@@ -243,10 +264,7 @@ function sansCommentaires(source) {
  *  laisse tout son rendu à `normes.css` — le compter « non mesurable » aurait
  *  fait monter le plafond pour une mesure qui n'existe pas.
  */
-const aveugles = tous.filter((f) => {
-	const source = sansCommentaires(readFileSync(f, 'utf8'));
-	return /<style[\s>]/.test(source) && /class="[^"]*\{/.test(source);
-});
+const aveugles = tous.filter((f) => aveugle(readFileSync(f, 'utf8')));
 
 /**
  *  Le nombre de fichiers que ce contrôle ne peut PAS mesurer. Il ne peut que

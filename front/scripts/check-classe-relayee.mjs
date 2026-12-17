@@ -49,7 +49,7 @@
  * feuille d'une route à la visite et ne la décharge jamais, donc il fuirait vers
  * tout le site, une page à la fois (mémoire `project_css_route_fuite_globale`).
  *
- * Usage : node scripts/check-classe-relayee.mjs
+ * Usage : npm run lint:classe-relayee   (`--selftest` : son épreuve, #3452)
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
@@ -77,6 +77,33 @@ function classesRelayees(source) {
 	return trouvees;
 }
 
+/**
+ * Les classes relayées d'un source, commentaires retirés, rangées : `fautives` (à plat,
+ * sans `:global(`), `conformes` (à plat et en `:global(`). PURE (#3452).
+ */
+function verdict(source) {
+	const fautives = [];
+	const conformes = [];
+	//  On ne lit que le bloc <style> : une classe peut légitimement apparaître
+	//  ailleurs dans le balisage sans que cela dise quoi que ce soit du style.
+	const i = source.indexOf('<style');
+	const style = i === -1 ? '' : source.slice(i);
+	for (const classe of classesRelayees(source)) {
+		const echappee = echapperMotif(classe);
+		//  Défini à plat : le sélecteur commence la règle, sans `:global(` avant.
+		const plat = new RegExp(`(^|[\\s,>])\\.${echappee}(?![\\w-])[^{;]*\\{`, 'm');
+		const enGlobal = new RegExp(`:global\\([^)]*\\.${echappee}(?![\\w-])`);
+		if (!plat.test(style)) continue;
+		(enGlobal.test(style) ? conformes : fautives).push(classe);
+	}
+	return { fautives, conformes };
+}
+
+if (process.argv.includes('--selftest')) {
+	const { autotestClasseRelayee } = await import('./check-classe-relayee.selftest.mjs');
+	autotestClasseRelayee((source) => verdict(sansCommentaires(source)));
+}
+
 const fautifs = [];
 const conformes = [];
 
@@ -84,28 +111,9 @@ for (const chemin of fichiersSources(SOURCE, ['.svelte'])) {
 	const rel = relative(SOURCE, chemin).split(sep).join('/');
 	if (PORTEURS.has(rel)) continue;
 
-	const brut = readFileSync(chemin, 'utf8');
-	const source = sansCommentaires(brut);
-	const relayees = classesRelayees(source);
-	if (relayees.size === 0) continue;
-
-	//  On ne lit que le bloc <style> : une classe peut légitimement apparaître
-	//  ailleurs dans le balisage sans que cela dise quoi que ce soit du style.
-	const i = source.indexOf('<style');
-	const style = i === -1 ? '' : source.slice(i);
-
-	for (const classe of relayees) {
-		const echappee = echapperMotif(classe);
-		//  Défini à plat : le sélecteur commence la règle, sans `:global(` avant.
-		const plat = new RegExp(`(^|[\\s,>])\\.${echappee}(?![\\w-])[^{;]*\\{`, 'm');
-		const enGlobal = new RegExp(`:global\\([^)]*\\.${echappee}(?![\\w-])`);
-		if (!plat.test(style)) continue;
-		if (enGlobal.test(style)) {
-			conformes.push(`${rel} → .${classe}`);
-			continue;
-		}
-		fautifs.push({ fichier: rel, classe });
-	}
+	const { fautives, conformes: bonnes } = verdict(sansCommentaires(readFileSync(chemin, 'utf8')));
+	for (const classe of bonnes) conformes.push(`${rel} → .${classe}`);
+	for (const classe of fautives) fautifs.push({ fichier: rel, classe });
 }
 
 //  🔴 Le relevé légitime est VIDE. Sans témoin, ce contrôle ne peut pas distinguer
