@@ -370,6 +370,54 @@ export function classesDe(attributs) {
 		.filter(Boolean);
 }
 
+// ── Recomposition de la charte (venues de `check-styles-nus.mjs`, #3452) ────────────────
+
+/**
+ * Résout un `var(--jeton)` contre les variables de `:root` (`racine`, ses déclarations).
+ * PURE ; l'emploi : `check-styles-nus.mjs`.
+ *
+ * ⚠️ **Pourquoi ce détour existe (18/08/2026).** `.largeur-saisie` portait
+ * `max-width: 720px` ; la valeur est devenue `var(--largeur-saisie)` quand la
+ * largeur de saisie est passée au squelette (R1). La référence lue ici valait
+ * alors la CHAÎNE « var(--largeur-saisie) », qu'aucune page n'écrit jamais : le
+ * contrôle a cessé de voir les 720 px en dur — et il l'a signalé de la seule
+ * façon dont il pouvait, en disant qu'une tolérance ne servait plus.
+ *
+ * C'est le piège du garde-fou dont on lit le VERDICT au lieu de la PORTÉE :
+ * « une tolérance de moins » se lit comme un progrès, alors que c'était une
+ * détection en moins. Ne jamais retirer une tolérance sans avoir vérifié que
+ * l'écran est devenu conforme.
+ */
+export function resoudreVariables(decl, racine) {
+	const resolue = new Map();
+	for (const [propriete, valeur] of decl) {
+		const m = /^var\(\s*(--[\w-]+)\s*\)$/.exec(valeur.trim());
+		resolue.set(propriete, m && racine.has(m[1]) ? racine.get(m[1]) : valeur);
+	}
+	return resolue;
+}
+
+/**
+ * Les propriétés par lesquelles `declarations` recompose `sig`, ou `[]`.
+ *
+ * ⚠️ Écrit une seule fois pour les DEUX volets qui comparent à `app.css` — le
+ * `style="…"` en ligne (B) et la règle de feuille (C). C'est la demande explicite
+ * de #593 : *« c'est la distinction que le volet B fait déjà pour les styles en
+ * ligne — la REPRENDRE, pas en inventer une seconde »*. Deux copies de ce tri
+ * divergeraient, et le jour où elles divergent l'une des deux se tait.
+ */
+export function recompose(sig, parPropriete) {
+	if (sig.mode === 'valeurs') {
+		//  Toutes les propriétés, ET la même valeur qu'`app.css` : c'est cette
+		//  double exigence qui distingue la recomposition de l'ajustement.
+		const identiques = sig.proprietes.filter(
+			(p) => parPropriete.has(p) && parPropriete.get(p) === sig.reference.get(p),
+		);
+		return identiques.length === sig.proprietes.length ? identiques : [];
+	}
+	return sig.proprietes.filter((p) => parPropriete.has(p));
+}
+
 // ── Self-test ─────────────────────────────────────────────────────────────────────────────
 
 //  Les cas vivent dans `lib-analyse-styles.selftest.mjs` depuis le 28/08/2026
