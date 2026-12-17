@@ -26,9 +26,18 @@
 #  d'un nom d'hôte Unicode en ASCII sans borne de taille) et CVE-2026-97047
 #  (un amont qui renvoie un nombre démesuré de trailers — Caddy est le
 #  `reverse_proxy` de l'API et du front), HIGH toutes deux, corrigées en 0.64.0 ;
-#  trouvées par la veille. Caddy 2.11.9 reste en 0.60.0 (#3666).
+#  trouvées par la veille.
+#
+#  Caddy monté en 2.11.9 le 17/12/2026 (#3666) : l'amont, pour ses correctifs
+#  propres — aucune faille connue n'en dépendait. Son go.mod porte go-jose
+#  4.1.6, dont le `go get` est retiré ; il reste en x/net 0.60.0 et
+#  klauspost/compress 1.20.1, que nous montons toujours. Ses changements
+#  cassants relus contre le Caddyfile : `request_body max_size` refuse en 413
+#  dès l'en-tête Content-Length (le plafond de /api/*, voulu tel), `encode`
+#  compresse malgré un `no-transform` de la requête ; aucune autre directive
+#  touchée (ni `php_fastcgi`, ni `try_files`, ni `expression`, ni `vars`).
 FROM golang:1.27-alpine AS construction
-ARG CADDY_VERSION=v2.11.7
+ARG CADDY_VERSION=v2.11.9
 WORKDIR /src
 #  Le `main` de Caddy (cmd/caddy/main.go), tel quel : c'est aussi ce qu'écrit
 #  xcaddy. Un module à part, et non un clone du dépôt : `caddy version` lit sa
@@ -39,7 +48,6 @@ RUN printf '%s\n' 'package main' 'import (' '	_ "time/tzdata"' \
         'func main() { caddycmd.Main() }' > main.go \
     && go mod init caddy \
     && go get "github.com/caddyserver/caddy/v2@${CADDY_VERSION}" \
-        github.com/go-jose/go-jose/v4@v4.1.6 \
         golang.org/x/net@v0.65.0 \
         github.com/klauspost/compress@v1.20.2 \
     && go mod tidy \

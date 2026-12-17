@@ -22,6 +22,7 @@ routes : c'est cet ordre qu'on lit, pas le texte. L'image est celle d'exécution
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -29,13 +30,18 @@ import sys
 import tempfile
 from pathlib import Path
 
+import caddy_plafond
+
 RACINE = Path(__file__).resolve().parents[2]
 COMMUNE = RACINE / "deploiement" / "standard" / "commune"
 FRAGMENTS = ("fichiers.caddy", "garde-des-pages.caddy")
 
 
 def image_caddy() -> str:
-    """L'image d'exécution de `Dockerfile.caddy` : la dernière ligne `FROM caddy:…`."""
+    """L'image éprouvée : `IMAGE_CADDY` (le job construit `Dockerfile.caddy`, #3666),
+    sinon l'image d'exécution de `Dockerfile.caddy`, sa dernière ligne `FROM caddy:…`."""
+    if os.environ.get("IMAGE_CADDY"):
+        return os.environ["IMAGE_CADDY"]
     texte = (RACINE / "Dockerfile.caddy").read_text(encoding="utf-8")
     images = re.findall(r"^FROM\s+(caddy:\S+)", texte, re.M)
     if not images:
@@ -167,6 +173,9 @@ FAUX_API = """{
 \thandle /plateforme/aiguillage/hote {
 \t\trespond 204
 \t}
+\thandle /echo-corps {
+\t\trespond "{http.request.body}" 200
+\t}
 \thandle {
 \t\trespond "relais-api" 200
 \t}
@@ -209,7 +218,7 @@ def attendus(variante: str) -> list[tuple[str, bool, int, str]]:
     return [(fichier, True, 200, "relais-api"), ("/", True, 200, "front")]
 
 
-def eprouver(dossier: Path, image: str, variante: str) -> list[str]:
+def eprouver(dossier: Path, image: str, variante: str, config: dict) -> list[str]:
     """Lance Caddy sur `dossier` entre deux amonts factices, et le juge à ses réponses."""
     nom = f"caddy-variante-{variante}"
     amonts = Path(tempfile.mkdtemp())
@@ -272,6 +281,7 @@ def eprouver(dossier: Path, image: str, variante: str) -> list[str]:
                 fautes.append(
                     f"{variante} : {chemin} (session={session}) → {recu}, attendu {statut} {corps!r}"
                 )
+        fautes += caddy_plafond.eprouver_envois(port, config, variante)
         journal = _docker("logs", f"{nom}-api", verifier=False)
         if variante == "commune" and "/auth/verifier-acces" in journal:
             fautes.append(
@@ -302,32 +312,39 @@ def relais_deplace(caddyfile: str) -> str:
 
 def principal() -> int:
     image = image_caddy()
+    if os.environ.get("GITHUB_ACTIONS") and not os.environ.get("IMAGE_CADDY"):
+        print("INCONNU — IMAGE_CADDY absent : la CI éprouve Dockerfile.caddy")
+        return 1
+    #  La version que dit le binaire éprouvé, jamais supposée.
+    version = _docker("run", "--rm", "--entrypoint", "caddy", image, "version")
+    print(f"image éprouvée : {image}, {version.split()[0]}")
     fautes = []
-    #  Le troisième passage est le contrôle qui s'éprouve : relais placé après la
-    #  racine, la variante commune DOIT échouer — sinon les requêtes ne jugent rien.
-    for variante in ("propre", "commune", "temoin-fautif"):
+    #  Les deux derniers passages DOIVENT échouer, sinon les requêtes ne jugent rien :
+    #  relais placé après la racine (commune), plafond abaissé sous l'API (#3666).
+    for variante in ("propre", "commune", "temoin-fautif", "plafond-abaisse"):
         with tempfile.TemporaryDirectory() as tmp:
             dossier = Path(tmp)
             texte = (RACINE / "Caddyfile").read_text(encoding="utf-8")
             if variante == "temoin-fautif":
                 texte = relais_deplace(texte)
+            if variante == "plafond-abaisse":
+                texte = caddy_plafond.plafond_abaisse(texte)
             (dossier / "Caddyfile").write_text(texte, encoding="utf-8")
-            if variante != "propre":
+            if variante in ("commune", "temoin-fautif"):
                 (dossier / "commune").mkdir()
                 for nom in FRAGMENTS:
                     shutil.copy(COMMUNE / nom, dossier / "commune" / nom)
             dossier.chmod(0o755)
             config = adapter(dossier, image)
-            if variante == "temoin-fautif":
-                if eprouver(dossier, image, "commune"):
-                    print("témoin fautif : refusé, le contrôle discrimine")
+            if variante in ("temoin-fautif", "plafond-abaisse"):
+                jouee = "commune" if variante == "temoin-fautif" else "propre"
+                if eprouver(dossier, image, jouee, config):
+                    print(f"{variante} : refusé, le contrôle discrimine")
                 else:
-                    fautes.append(
-                        "le relais placé après la racine passe : le contrôle ne juge rien"
-                    )
+                    fautes.append(f"{variante} passe : le contrôle ne juge rien")
                 continue
             fautes_variante = verdicts(config, variante) + eprouver(
-                dossier, image, variante
+                dossier, image, variante, config
             )
             fautes += fautes_variante
         print(f"{variante} : chargée par {image}")
@@ -443,6 +460,7 @@ def _autotest() -> int:
             else ["x"],
             0,
         ),
+        *((nom, [] if ok else ["x"], 0) for nom, ok in caddy_plafond.autotest()),
         (
             "image lue dans Dockerfile.caddy",
             [] if image_caddy().startswith("caddy:") else ["x"],
