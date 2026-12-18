@@ -37,6 +37,7 @@
 	import { MORCEAU_NON_CHARGE } from '#lib/chargement.ts';
 	import { onMount, onDestroy, createEventDispatcher } from 'svelte';
 	import { t } from '#lib/i18n/index.ts';
+	import { aplatirTitresColles } from '#lib/collage.ts';
 	//  🔴 TIPTAP SE CHARGE À LA DEMANDE, jamais par un import statique (04/10/2026).
 	//
 	//  Tiptap et ProseMirror pèsent 389 Ko de JavaScript (121 Ko compressés) : plus
@@ -73,7 +74,8 @@
 	export let ariaLabelledby: string | undefined = undefined;
 	/**  Les titres H2 / H3 et le filet de séparation dans la barre — pour un
 	 *   document long et structuré (mentions légales, confidentialité). Une
-	 *   description n'en a pas l'usage. */
+	 *   description n'en a pas l'usage — et sans eux, un texte COLLÉ les perd
+	 *   aussi (`#lib/collage`). */
 	export let titres = false;
 	/**  Le bouton `</>` : corriger le HTML à la main. Réservé à l'administration,
 	 *   qui colle parfois un texte juridique déjà mis en forme. */
@@ -143,6 +145,11 @@
 					...(id ? { id } : {}),
 					...(ariaLabelledby ? { 'aria-labelledby': ariaLabelledby } : {}),
 				},
+				//  Un texte COLLÉ n'apporte que ce que la barre permet (18/12/2026) :
+				//  sans `titres`, ses titres deviennent des paragraphes et ses filets
+				//  tombent. Le chargement d'un texte enregistré n'y passe pas — voir
+				//  `#lib/collage`.
+				...(titres ? {} : { transformPastedHTML: aplatirTitresColles }),
 			},
 			content: value,
 			onUpdate: ({ editor }) => {
@@ -416,8 +423,12 @@
 		color: var(--color-text-muted);
 		margin: 0.4rem 0;
 	}
-	/*  Titres et filet : la barre ne les propose qu'avec `titres`, mais un texte
-	    collé peut en porter partout — ils ont donc leur rendu partout. */
+	/*  Titres et filet : la barre ne les propose qu'avec `titres`. Un texte collé
+	    n'en apporte plus ailleurs (18/12/2026, `#lib/collage` — l'arbitrage
+	    inverse, « un texte collé peut en porter partout », est renversé à la
+	    demande de Philippe) ; mais un texte ENREGISTRÉ en porte encore — la
+	    synthèse d'un contrat, un `<h3>` par section (#992) —, d'où un rendu
+	    partout. */
 	:global(.rich-content-editable .tiptap h2) {
 		font-size: var(--fs-titre);
 		font-weight: 600;
