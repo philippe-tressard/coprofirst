@@ -54,20 +54,20 @@ test('Badges & TC : le commentaire vit sous son accès, sur toute la largeur', a
 	//  Elle suit la ligne de SON accès, et la cellule couvre toute la largeur.
 	const precedente = commentaire.locator('xpath=preceding-sibling::tr[1]');
 	await expect(precedente).toContainText('V-0007');
-	const mesure = await commentaire.evaluate((tr) => {
-		const td = tr.querySelector('td')!;
-		const ligneAcces = tr.previousElementSibling as HTMLElement;
-		return {
-			largeur: Math.round(td.getBoundingClientRect().width),
-			ligne: Math.round(tr.getBoundingClientRect().width),
-			filetAcces: getComputedStyle(ligneAcces.querySelector('td')!).borderBottomWidth,
-			filetCommentaire: getComputedStyle(td).borderBottomWidth,
-		};
-	});
-	expect(mesure).toEqual({
-		largeur: mesure.ligne,
-		ligne: mesure.ligne,
-		filetAcces: '0px',
-		filetCommentaire: '1px',
-	});
+	//  Mesuré dans un `poll` : la mise en page peut encore bouger (#1830).
+	await expect
+		.poll(() =>
+			commentaire.evaluate((tr) => {
+				const td = tr.querySelector('td')!;
+				const ligneAcces = tr.previousElementSibling as HTMLElement;
+				return {
+					pleineLargeur:
+						Math.round(td.getBoundingClientRect().width) ===
+						Math.round(tr.getBoundingClientRect().width),
+					filetAcces: getComputedStyle(ligneAcces.querySelector('td')!).borderBottomWidth,
+					filetCommentaire: getComputedStyle(td).borderBottomWidth,
+				};
+			}),
+		)
+		.toEqual({ pleineLargeur: true, filetAcces: '0px', filetCommentaire: '1px' });
 });
