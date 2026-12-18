@@ -65,11 +65,16 @@ test('l’éditeur légal garde ses titres, son filet et sa source HTML', async 
 		.toBe(true);
 });
 
+/**  Ouvre le formulaire d'un nouveau prestataire et déplie sa Description —
+ *   section facultative, donc pliée : l'éditeur de description type. */
+async function deplierDescription(page: Page): Promise<void> {
+	await page.getByRole('button', { name: 'Nouveau prestataire' }).click();
+	await page.getByRole('button', { name: /^Description/ }).click();
+}
+
 test('un éditeur de description n’a ni titres ni source', async ({ page }) => {
 	await ouvrir(page, '/prestataires');
-	await page.getByRole('button', { name: 'Nouveau prestataire' }).click();
-	//  Section facultative, donc pliée : on la déplie.
-	await page.getByRole('button', { name: /^Description/ }).click();
+	await deplierDescription(page);
 	const editeur = page.locator('.editeur-cadre').first();
 	await expect(editeur.getByRole('button', { name: 'Gras', exact: true })).toBeVisible();
 	await expect(editeur.getByRole('button', { name: 'Titre H2' })).toHaveCount(0);
@@ -100,8 +105,7 @@ const COLLE =
 
 test('un texte collé dans une description n’apporte ni titre ni filet', async ({ page }) => {
 	await ouvrir(page, '/prestataires');
-	await page.getByRole('button', { name: 'Nouveau prestataire' }).click();
-	await page.getByRole('button', { name: /^Description/ }).click();
+	await deplierDescription(page);
 	const zone = '.editeur-cadre .tiptap';
 	await coller(page, zone, COLLE);
 	const editeur = page.locator(zone).first();
@@ -134,8 +138,7 @@ test('l’éditeur ne se télécharge qu’à l’ouverture d’un formulaire', 
 	await expect(page.getByRole('button', { name: 'Nouveau prestataire' })).toBeVisible();
 	expect(tiptap, 'Tiptap téléchargé à l’ouverture de l’écran').toEqual([]);
 
-	await page.getByRole('button', { name: 'Nouveau prestataire' }).click();
-	await page.getByRole('button', { name: /^Description/ }).click();
+	await deplierDescription(page);
 	const zone = page.locator('.editeur-cadre .tiptap').first();
 	await expect(zone).toBeVisible();
 	expect(tiptap.length).toBeGreaterThan(0);
