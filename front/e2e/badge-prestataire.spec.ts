@@ -21,7 +21,7 @@ test('Badges & TC : un badge enregistré pour un prestataire part sans lot ni po
 	});
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/prestataires')
-			return [{ id: 4, nom: 'Entretien Alpha', specialite: 'autre', type_prestataire: 'autre' }];
+			return [{ id: 4, nom: 'Ascenseurs Exemple', specialite: 'autre', type_prestataire: 'autre' }];
 		if (chemin === '/api/admin/utilisateurs') return [{ id: 12, nom_affiche: 'Camille Exemple' }];
 		return undefined;
 	});

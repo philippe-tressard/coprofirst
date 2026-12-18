@@ -32,8 +32,6 @@ from app.utils.porteurs_acces import porteurs
 from tests.aides_badges import TYPES, _compte, _lier, lot_de_nature
 from tests.aides_http import base_http, client_http
 
-pytestmark = pytest.mark.avec_base
-
 _LISTE = {"vigik": "vigiks", "telecommande": "telecommandes"}
 _MES = {"vigik": "mes-vigiks", "telecommande": "mes-telecommandes"}
 
