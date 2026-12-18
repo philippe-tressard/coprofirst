@@ -9,7 +9,8 @@
  *  - l'éditeur légal garde ses titres, son filet et son mode « source HTML » ;
  *  - un texte corrigé dans la source revient dans l'éditeur visuel, et c'est
  *    lui qui part à l'enregistrement ;
- *  - un éditeur de description, lui, n'a ni titres ni source.
+ *  - un éditeur de description, lui, n'a ni titres ni source — et un texte
+ *    collé ne lui en apporte pas (`#lib/collage`, 18/12/2026).
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
@@ -64,15 +65,63 @@ test('l’éditeur légal garde ses titres, son filet et sa source HTML', async 
 		.toBe(true);
 });
 
+/**  Ouvre le formulaire d'un nouveau prestataire et déplie sa Description —
+ *   section facultative, donc pliée : l'éditeur de description type. */
+async function deplierDescription(page: Page): Promise<void> {
+	await page.getByRole('button', { name: 'Nouveau prestataire' }).click();
+	await page.getByRole('button', { name: /^Description/ }).click();
+}
+
 test('un éditeur de description n’a ni titres ni source', async ({ page }) => {
 	await ouvrir(page, '/prestataires');
-	await page.getByRole('button', { name: 'Nouveau prestataire' }).click();
-	//  Section facultative, donc pliée : on la déplie.
-	await page.getByRole('button', { name: /^Description/ }).click();
+	await deplierDescription(page);
 	const editeur = page.locator('.editeur-cadre').first();
 	await expect(editeur.getByRole('button', { name: 'Gras', exact: true })).toBeVisible();
 	await expect(editeur.getByRole('button', { name: 'Titre H2' })).toHaveCount(0);
 	await expect(editeur.getByRole('button', { name: 'Source HTML' })).toHaveCount(0);
+});
+
+/**  Colle `html` dans la zone éditable, comme le presse-papiers d'un document
+ *   extérieur : un `paste` porteur de `text/html`, que ProseMirror lit. */
+async function coller(page: Page, zone: string, html: string): Promise<void> {
+	await page.locator(zone).click();
+	await page.locator(zone).evaluate((el, contenu) => {
+		const donnees = new DataTransfer();
+		donnees.setData('text/html', contenu);
+		donnees.setData(
+			'text/plain',
+			el.ownerDocument.createRange().createContextualFragment(contenu).textContent ?? '',
+		);
+		el.dispatchEvent(
+			new ClipboardEvent('paste', { clipboardData: donnees, bubbles: true, cancelable: true }),
+		);
+	}, html);
+}
+
+//  Un document extérieur collé dans un dossier apportait ses `<h1>` : la carte
+//  repliée les montrait en grands caractères à empattements (18/12/2026).
+const COLLE =
+	'<h1><u>A ETUDIER</u> :</h1><h2>Le but est de <strong>se préparer</strong>.</h2><hr><p>Suite</p>';
+
+test('un texte collé dans une description n’apporte ni titre ni filet', async ({ page }) => {
+	await ouvrir(page, '/prestataires');
+	await deplierDescription(page);
+	const zone = '.editeur-cadre .tiptap';
+	await coller(page, zone, COLLE);
+	const editeur = page.locator(zone).first();
+	await expect(editeur).toContainText('Le but est de se préparer.');
+	await expect(editeur.locator('h1, h2, h3, h4, h5, h6, hr')).toHaveCount(0);
+	//  Le texte et ses mises en valeur permises restent.
+	await expect(editeur.locator('u')).toHaveText('A ETUDIER');
+	await expect(editeur.locator('strong')).toHaveText('se préparer');
+	await expect(editeur.locator('p')).toHaveCount(3);
+});
+
+test('un texte collé dans l’éditeur légal garde ses titres', async ({ page }) => {
+	await ouvrir(page, '/admin?onglet=legal');
+	const zone = '.editeur-cadre .tiptap >> nth=0';
+	await coller(page, zone, '<h2>Hébergement</h2><p>Chez nous.</p>');
+	await expect(page.locator(zone).locator('h2', { hasText: 'Hébergement' })).toHaveCount(1);
 });
 
 test('l’éditeur ne se télécharge qu’à l’ouverture d’un formulaire', async ({ page }) => {
@@ -89,8 +138,7 @@ test('l’éditeur ne se télécharge qu’à l’ouverture d’un formulaire', 
 	await expect(page.getByRole('button', { name: 'Nouveau prestataire' })).toBeVisible();
 	expect(tiptap, 'Tiptap téléchargé à l’ouverture de l’écran').toEqual([]);
 
-	await page.getByRole('button', { name: 'Nouveau prestataire' }).click();
-	await page.getByRole('button', { name: /^Description/ }).click();
+	await deplierDescription(page);
 	const zone = page.locator('.editeur-cadre .tiptap').first();
 	await expect(zone).toBeVisible();
 	expect(tiptap.length).toBeGreaterThan(0);
