@@ -13,8 +13,7 @@
   fois chacune), et c'est le genre d'écart qui finit par diverger le jour où l'on
   ne pense qu'à l'un des deux.
 
-  ⚠️ Le balisage part AVEC ses règles CSS (`.pub-row*`, `.pub-body`,
-  `.pin-badge`…). Svelte scope les styles au composant : les laisser derrière
+  ⚠️ Le balisage part AVEC ses règles CSS (`.pub-row*`, `.pub-body`…). Svelte scope les styles au composant : les laisser derrière
   reproduirait la régression du 14/08/2026 (#344), où le balisage était parti
   dans un composant et les règles étaient restées dans la page.
 
@@ -41,9 +40,6 @@
 	} from '#lib/api/index.ts';
 	import { safeHtml } from '#lib/sanitize.ts';
 	import { attributsNature, gouttiereAffaire } from '#lib/tickets.ts';
-	//  Glyphes et intitulés des quatre options : source unique. Ils étaient
-	//  écrits ici ET dans les cases du formulaire, et avaient divergé.
-	import { optionPublication } from '#lib/options-publication.ts';
 	import { fmtDateLong } from '#lib/date.ts';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -97,11 +93,9 @@
 	{onApprocher}
 	{...attributsNature(pub)}
 >
-	{#if estFil && pub.epingle}
-		{@const o = optionPublication('epingle')}
-		<span class="pin-badge" title={o && $t(o.aide)} aria-label={o && $t(o.etat)}>{o?.glyphe}</span>
-	{/if}
-
+	<!--  L'épinglé se dit UNE fois, par la pastille « Épinglé » de la dernière ligne
+	      (`PastillesAffaire`), comme sur la carte d'un dossier : le badge flottant
+	      que seule l'actualité portait est retiré (18/12/2026, arbitrage n° 93). -->
 	<!--  Titre sur sa propre ligne, puis tags à gauche / date + actions à droite :
 	      la norme de toutes les cartes du site depuis le 18/08/2026. Elle vit dans
 	      `EnteteCarte`, pas ici — chaque carte qui recomposait son en-tête avait sa
@@ -202,22 +196,6 @@
 <style>
 	/*  Conteneur, survol, urgence et espacement : `.carte-liste` (app.css). Ne
 	    reste ici que ce qui est propre à la publication. */
-	.pin-badge {
-		position: absolute;
-		top: -9px;
-		left: 8px;
-		display: inline-flex;
-		align-items: center;
-		background: var(--color-primary-plein);
-		color: var(--color-sur-plein);
-		font-size: var(--fs-2xs);
-		padding: 0.1rem 0.35rem;
-		border-radius: 8px;
-		line-height: 1.6;
-		z-index: 1;
-		pointer-events: none;
-	}
-
 	/*  L'en-tête vit dans `EnteteCarte` — titre, tags, date, actions et leur repli.
 	    Ne reste ici que ce qui est propre à une publication. */
 

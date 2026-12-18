@@ -41,9 +41,10 @@
 	import { t } from '#lib/i18n/index.ts';
 
 	export let item: FluxItem;
-	//  Le liseré rouge : la carte d'une affaire au registre urgent (servi, #3169). Une
-	//  actualité urgente porte son marqueur « 🔴 Urgent » et garde sa carte ordinaire.
-	$: urgente = item.registre === 'urgent' && item.type === 'ticket_ouvert';
+	//  Le liseré rouge dit ce que dit la pastille « ⚡ Urgent » : l'affaire presse
+	//  (`urgente`, servi). La MÊME règle que la carte de la liste Dossiers
+	//  (`CarteTicket`, `CarteActualite`) — le registre (#3169) range la carte dans un
+	//  bandeau, il ne colore pas son bord (18/12/2026, arbitrage n° 93).
 	export let expanded = false;
 	/** Rendue aux Archives du fil : l'allure de toute carte archivée (`CarteListe`). */
 	export let archive = false;
@@ -93,6 +94,7 @@
 	/**  La ligne de pastilles d'une affaire, telle que le serveur la rend
 	 *   (`flux/commun.pastilles_affaire`) — absente sur les autres cartes. */
 	$: affaire = item.meta?.affaire as Ticket | undefined;
+	$: urgente = affaire?.urgente ?? false;
 	$: auteur = item.meta?.auteur as string | undefined;
 	//  Le libellé d'un équipement vient d'un cache chargé après la page (#2442) :
 	//  le citer repeint la pastille quand il arrive (`relire`).
