@@ -545,7 +545,7 @@ revient à son exploitant — la référence n'y a aucun accès.
      reçoit ses correctifs. **Révisé le 24/10/2026 (#2210)** : le canal n'est
      plus une branche mais **Urgence** (la dernière version publiée de `main`) ou
      **une version choisie** parmi les publiées (les 5 dernières mineures, chacune
-     à son dernier correctif) ; la **vague** dit quand : *Urgence* aussitôt,
+     à son dernier correctif) ; la **vague** dit quand : *Urgence* dès la nuit suivante,
      *Standard* (le défaut) le dernier
      correctif de plus de 7 jours de la mineure y-1 (à défaut, d'une antérieure), *Fixe* la version choisie
      7 jours après sa publication — plus ancienne, c'est l'**ordre de revenir**,
