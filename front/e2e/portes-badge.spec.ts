@@ -56,6 +56,15 @@ async function ouvrir(page: Page) {
 	await attendreHydratation(page);
 }
 
+/** Ouvre « Enregistrer un accès », saisit le code, choisit le lot et déplie « Accès ». */
+async function saisirUnBadge(page: Page, code: string) {
+	await ouvrir(page);
+	await page.getByRole('button', { name: 'Enregistrer un accès' }).click();
+	await page.locator('#acces-code').fill(code);
+	await page.getByRole('combobox').filter({ hasText: '— aucun lot —' }).selectOption('31');
+	await page.getByRole('button', { name: /^Accès/ }).click();
+}
+
 test('les écarts entre les badges et leurs lots se lisent en tête du parc', async ({ page }) => {
 	await ouvrir(page);
 	await expect(page.getByText('Écarts entre les badges et leurs lots')).toBeVisible();
@@ -65,11 +74,7 @@ test('les écarts entre les badges et leurs lots se lisent en tête du parc', as
 test('la proposition ne coche rien : elle part seulement si le conseil la reprend', async ({
 	page,
 }) => {
-	await ouvrir(page);
-	await page.getByRole('button', { name: 'Enregistrer un accès' }).click();
-	await page.locator('#acces-code').fill('V-931');
-	await page.getByRole('combobox').filter({ hasText: '— aucun lot —' }).selectOption('31');
-	await page.getByRole('button', { name: /^Accès/ }).click();
+	await saisirUnBadge(page, 'V-931');
 
 	const encart = page.locator('.proposition');
 	await expect(encart).toContainText('dessert votre place');
@@ -87,11 +92,7 @@ test('la proposition ne coche rien : elle part seulement si le conseil la repren
 });
 
 test('sans reprise, rien de la proposition ne part', async ({ page }) => {
-	await ouvrir(page);
-	await page.getByRole('button', { name: 'Enregistrer un accès' }).click();
-	await page.locator('#acces-code').fill('V-932');
-	await page.getByRole('combobox').filter({ hasText: '— aucun lot —' }).selectOption('31');
-	await page.getByRole('button', { name: /^Accès/ }).click();
+	await saisirUnBadge(page, 'V-932');
 	await expect(page.locator('.proposition')).toContainText('dessert votre place');
 
 	const envoi = page.waitForRequest(
@@ -113,11 +114,7 @@ test('les écarts des télécommandes se lisent à part, sous ceux des badges', 
 test("l'exception du conseil et son commentaire partent dans la requête (18/12/2026)", async ({
 	page,
 }) => {
-	await ouvrir(page);
-	await page.getByRole('button', { name: 'Enregistrer un accès' }).click();
-	await page.locator('#acces-code').fill('V-933');
-	await page.getByRole('combobox').filter({ hasText: '— aucun lot —' }).selectOption('31');
-	await page.getByRole('button', { name: /^Accès/ }).click();
+	await saisirUnBadge(page, 'V-933');
 	await page.getByRole('checkbox', { name: 'Exception décidée par le conseil syndical' }).check();
 	await page.getByRole('button', { name: /^Commentaire/ }).click();
 	await page.locator('#acces-commentaire').fill('  portillon refusé  ');

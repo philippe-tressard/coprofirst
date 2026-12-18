@@ -32,6 +32,8 @@ from app.utils.types_acces import VIGIK
 from tests.aides_badges import TYPES, _badge, _compte, _lier, lot_de_nature
 from tests.aides_http import base_http, client_http
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt (la borne du front) ET exige la base (#3172)
+
 L, C = NatureLot.logement, NatureLot.cave
 
 #: La route de la liste du conseil, par type ; celle du porteur.

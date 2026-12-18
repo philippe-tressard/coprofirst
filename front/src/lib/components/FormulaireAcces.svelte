@@ -276,7 +276,7 @@
 			<!--  L'exception du conseil (18/12/2026) : l'objet s'écarte EXPRÈS de la règle de
 			      la copropriété. Les accès fixes ne s'y ajoutent plus d'office, et le constat
 			      le range parmi les exceptions au lieu de le signaler. -->
-			<label class="field-check">
+			<label class="field case">
 				<input type="checkbox" bind:checked={saisie.exception_cs} />
 				{$t('Exception décidée par le conseil syndical')}
 			</label>
@@ -285,6 +285,28 @@
 					"Ce qu'il ouvre n'est alors ni complété ni jugé sur la règle de la copropriété. Le motif se note dans le commentaire.",
 				)}
 			</p>
+		</SectionFormulaire>
+	{/if}
+
+	{#if sectionPresente(ACCES, etat, 'description')}
+		<SectionFormulaire
+			titre={$t('Commentaire')}
+			pour="acces-commentaire"
+			pliable={pliageDe(ACCES, 'description')}
+			valeurModifiee={!!saisie.commentaire.trim()}
+			resume={saisie.commentaire.trim() ? $t('renseigné') : $t('aucun')}
+		>
+			<div class="field champ-large">
+				<textarea
+					id="acces-commentaire"
+					bind:value={saisie.commentaire}
+					maxlength={COMMENTAIRE_ACCES_MAX}
+					rows="3"
+					placeholder={$t("Le motif d'une exception, une difficulté…")}></textarea>
+				<span class="aide">
+					{$t('Lu par le conseil syndical seul : le porteur ne le voit pas.')}
+				</span>
+			</div>
 		</SectionFormulaire>
 	{/if}
 
@@ -308,28 +330,6 @@
 					{$t(
 						"Le geste s'inscrit alors dans le fil de ce dossier. Un numéro inconnu refuse l'enregistrement plutôt que de perdre le lien en silence.",
 					)}
-				</span>
-			</div>
-		</SectionFormulaire>
-	{/if}
-
-	{#if sectionPresente(ACCES, etat, 'description')}
-		<SectionFormulaire
-			titre={$t('Commentaire')}
-			pour="acces-commentaire"
-			pliable={pliageDe(ACCES, 'description')}
-			valeurModifiee={!!saisie.commentaire.trim()}
-			resume={saisie.commentaire.trim() ? $t('renseigné') : $t('aucun')}
-		>
-			<div class="field champ-large">
-				<textarea
-					id="acces-commentaire"
-					bind:value={saisie.commentaire}
-					maxlength={COMMENTAIRE_ACCES_MAX}
-					rows="3"
-					placeholder={$t("Le motif d'une exception, une difficulté…")}></textarea>
-				<span class="aide">
-					{$t('Lu par le conseil syndical seul : le porteur ne le voit pas.')}
 				</span>
 			</div>
 		</SectionFormulaire>

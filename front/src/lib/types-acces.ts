@@ -59,3 +59,7 @@ export function statutAccesBadge(val: string | null | undefined): string {
  * le serveur oppose (`COMMENTAIRE_MAX`, `app/models/acces.py`, 18/12/2026).
  */
 export const COMMENTAIRE_ACCES_MAX = 1000;
+
+/** Les colonnes du parc « Badges & TC » qui se trient — l'écran et sa table. */
+export type ColonneParc =
+	'porteur' | 'type' | 'code' | 'lot' | 'acces' | 'statut' | 'modifie' | 'commentaire';

@@ -56,7 +56,7 @@
 -->
 <script lang="ts">
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
-	import { TYPES_ACCES } from '#lib/types-acces.ts';
+	import { TYPES_ACCES, type ColonneParc } from '#lib/types-acces.ts';
 	import { onMount } from 'svelte';
 	import ConstatsBadges from '#lib/components/ConstatsBadges.svelte';
 	import {
@@ -183,8 +183,7 @@
 				statut: saisie.statut,
 				ticket_numero: saisie.ticket_numero.trim() || null,
 				exception_cs: saisie.exception_cs,
-				//  Vide efface en correction ; le serveur le ramène à « aucun ».
-				commentaire: saisie.commentaire.trim(),
+				commentaire: saisie.commentaire.trim(), // vide : efface en correction
 			};
 			if (editId) {
 				const [type, id] = editId.split('-');
@@ -262,8 +261,7 @@
 	 *  ⚠️ Un tri, pas un regroupement : les lignes restent des lignes. Grouper
 	 *  demanderait de décider ce qu'on affiche pour un porteur sans badge, et la
 	 *  table ne répond pas à cette question-là. */
-	let triCol: 'porteur' | 'type' | 'code' | 'lot' | 'acces' | 'statut' | 'modifie' | 'commentaire' =
-		'porteur';
+	let triCol: ColonneParc = 'porteur';
 	let triAsc = true;
 
 	function trierPar(col: typeof triCol) {
