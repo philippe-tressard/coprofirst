@@ -147,6 +147,20 @@ EN_CIRCULATION: tuple[VersionPubliee, ...] = (
         "v0.8.173",
         "Google Play, test fermé",
     ),
+    VersionPubliee(
+        "coprofirst-android",
+        "0.8.336",
+        "v3.155.0",
+        "`contrat/plancher.env` à l'étiquette v0.8.336 de coprofirst-android "
+        "(`PLANCHER=v3.155.0`, contrat 3.11.0, commit 24efc4b) ; envoyée à l'examen "
+        "de Google sur la piste Alpha (test fermé) le 18/12/2026 (#3717). Sa greffe "
+        "au-dessus du plancher (`AU_DESSUS=v3.158.1` : `/acces/admin/constats-telecommandes`, "
+        "champs facultatifs d'`AccesAdminOut` et `Constat.objets`) n'entre pas au contrat "
+        "figé, qui est la référence du plancher à l'octet ; l'app ne l'appelle que "
+        "derrière une porte de version",
+        "v0.8.336",
+        "Google Play, test fermé",
+    ),
 )
 
 #: Les versions qui ne circulent plus, et la preuve qui l'établit (voir « Quand une
