@@ -53,7 +53,7 @@
 	const NB_COLONNES = 8;
 </script>
 
-<div class="table-wrap">
+<div class="table-wrap bc-cadre">
 	<table class="table table-parc">
 		<thead>
 			<!--  🔴 De vrais `<button>` dans les `<th>` : un `<th>` cliquable sans
@@ -165,9 +165,11 @@
 					      un seul bloc. -->
 					<tr class="bc-ligne-commentaire">
 						<td colspan={NB_COLONNES} class="bc-commentaire">
-							<span aria-hidden="true">💬</span>
-							<span class="sr-only">{$t('Commentaire')}</span>
-							{commentaire}
+							<div class="bc-commentaire-texte">
+								<span aria-hidden="true">💬</span>
+								<span class="sr-only">{$t('Commentaire')}</span>
+								{commentaire}
+							</div>
 						</td>
 					</tr>
 				{/if}
@@ -240,6 +242,18 @@
 		font-size: var(--fs-sm);
 		white-space: normal;
 		overflow-wrap: anywhere;
+	}
+	/*  Sur un téléphone, le tableau DÉFILE (`normes.css`) : la cellule prend sa
+	    largeur, pas celle de l'écran, et le commentaire sortait à moitié du
+	    cadre. Le texte se tient à la largeur VISIBLE du cadre (`cqi`, le cadre
+	    est un conteneur) et reste collé à son bord gauche quand on fait défiler. */
+	.bc-cadre {
+		container-type: inline-size;
+	}
+	.bc-commentaire-texte {
+		position: sticky;
+		left: 0;
+		max-width: calc(100cqi - 1.5rem);
 	}
 	/*  Le survol éclaire le bloc entier, par l'une ou l'autre de ses deux lignes. */
 	@media (hover: hover) and (pointer: fine) {

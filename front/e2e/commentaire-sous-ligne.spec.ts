@@ -71,3 +71,35 @@ test('Badges & TC : le commentaire vit sous son accès, sur toute la largeur', a
 		)
 		.toEqual({ pleineLargeur: true, filetAcces: '0px', filetCommentaire: '1px' });
 });
+
+//  Sur un téléphone, le tableau défile : la cellule prend la largeur du tableau,
+//  le texte, celle du cadre VISIBLE — il ne sort pas de l'écran.
+test('Badges & TC : sur téléphone, le commentaire tient dans le cadre visible', async ({
+	page,
+}) => {
+	const long = {
+		...BADGE,
+		commentaire: 'Badge abîmé, à remplacer au prochain passage. '.repeat(12),
+	};
+	await simulerApi(page, (chemin) => {
+		if (chemin === '/api/acces/admin/vigiks') return [long];
+	});
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/espace-cs/badges');
+	await attendreHydratation(page);
+	const texte = page.locator('.bc-commentaire-texte');
+	await expect(texte).toBeVisible();
+	await expect
+		.poll(() =>
+			texte.evaluate((el) => {
+				const cadre = el.closest('.table-wrap')!.getBoundingClientRect();
+				const boite = el.getBoundingClientRect();
+				const table = el.closest('table')!.getBoundingClientRect();
+				return {
+					tableDefile: table.width > cadre.width,
+					dansLeCadre: boite.left >= cadre.left && boite.right <= cadre.right + 1,
+				};
+			}),
+		)
+		.toEqual({ tableDefile: true, dansLeCadre: true });
+});
