@@ -1,4 +1,4 @@
-"""Ce qu'un badge OUVRE : les choix permis, la proposition tirée des lots, le constat (#2217).
+"""Ce qu'un badge OUVRE : les choix permis, la proposition tirée des lots, les constats (#2217).
 
 Sorti de `parc.py` le 25/10/2026 — le plafond de modularité l'imposait au premier
 geste ajouté, et ces trois lectures répondent à une même question, que le parc
@@ -20,6 +20,7 @@ from app.database import get_session
 from app.models.core import Utilisateur
 from app.utils.acces_choix import codes_autorises
 from app.utils.acces_constats import constater_badges
+from app.utils.acces_constats_telecommandes import constater_telecommandes
 from app.utils.acces_portes import portes_proposees
 from app.utils.constats import Constat
 from app.utils.langue import langue_de_la_requete
@@ -99,3 +100,13 @@ def constats_badges(
 ):
     """Les badges dont l'accès diffère de ce que leurs lots justifient — jamais bloquant."""
     return constater_badges(session, langue_de_la_requete(request))
+
+
+@router.get("/admin/constats-telecommandes", response_model=list[Constat])
+def constats_telecommandes(
+    request: Request,
+    session: Session = Depends(get_session),
+    _: Utilisateur = Depends(require_cs_or_admin),
+):
+    """Les télécommandes dont l'accès s'écarte des accès fixes réglés — jamais bloquant."""
+    return constater_telecommandes(session, langue_de_la_requete(request))

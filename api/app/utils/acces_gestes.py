@@ -24,6 +24,7 @@ from app.models.core import TicketEvolution, Utilisateur
 from app.utils import horloge
 from app.utils.acces_choix import acces_par_defaut, completer_acces
 from app.utils.acces_perimetre import acces_deduit
+from app.utils.designation_lot import est_annexe
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.perimetres import parse_json_perimetres, perimetre_label
 from app.utils.types_acces import TypeAcces
@@ -42,6 +43,7 @@ def _acces_json(
     lot_id: Optional[int],
     porteur_id: Optional[int],
     statut=StatutAcces.actif,
+    exception: bool = False,
 ) -> Optional[str]:
     """Le périmètre à enregistrer : celui qu'on a saisi, sinon celui qu'on déduit.
 
@@ -59,13 +61,13 @@ def _acces_json(
     `utils/acces_choix` qui sait où sont ces portails.
 
     La règle de déduction vit dans `utils/acces_perimetre` : le bâtiment du lot,
-    ou celui des lots du porteur s'ils sont tous dans le même. La migration 0190
-    en porte l'équivalent SQL, la 0191 la corrige pour les télécommandes, et
-    `test_acces_perimetre.py` vérifie que les deux disent la même chose.
+    sinon le ou les bâtiments des lots du porteur (18/12/2026 ; « on ne sait pas »
+    quand ils étaient deux, avant). `exception` : l'objet est une exception décidée
+    par le conseil, que `completer_acces` ne complète pas.
     """
     if donne is not None:
         saisi = json.dumps(donne, ensure_ascii=False) if donne else None
-        return completer_acces(session, type_acces, saisi, statut)
+        return completer_acces(session, type_acces, saisi, statut, exception)
 
     if not type_acces.acces_suit_le_lot:
         fixe = acces_par_defaut(session, type_acces)
@@ -79,10 +81,17 @@ def _acces_json(
     if not batiments:
         #  Rangés par lot depuis #3428 : la chaîne stockée peut changer d'ordre,
         #  jamais de sens (`acces_deduit` lit des bâtiments).
-        batiments = [lot.batiment_id for lot in lots_du_compte(session, porteur_id)]
+        lots = lots_du_compte(session, porteur_id)
+        #  Le ou les bâtiments (18/12/2026) : ceux des logements et des locaux, pas
+        #  celui où l'acte situe une cave ou une place — une annexe ouvre la circulation
+        #  qui la dessert (`acces_portes`), et le constat dirait « excès » d'un bâtiment
+        #  qu'elle seule apporterait. Un porteur qui n'a que des annexes garde la règle
+        #  d'avant : leurs bâtiments.
+        principaux = [lot for lot in lots if not est_annexe(lot)] or lots
+        batiments = [lot.batiment_id for lot in principaux]
     deduit = acces_deduit(batiments)
     deduit_json = json.dumps(deduit, ensure_ascii=False) if deduit else None
-    return completer_acces(session, type_acces, deduit_json, statut)
+    return completer_acces(session, type_acces, deduit_json, statut, exception)
 
 
 def _tracer_sur_ticket(
@@ -144,16 +153,23 @@ def _prevenir_porteur(session: Session, porteur: Utilisateur, type_acces: TypeAc
 
 
 def journaliser_acces(
-    acteur: Utilisateur, type_acces: TypeAcces, objet, avant: Optional[str]
+    acteur: Utilisateur,
+    type_acces: TypeAcces,
+    objet,
+    avant: Optional[str],
+    exception_avant: bool = False,
 ) -> None:
     """Le conseil a posé ou changé ce qu'un badge OUVRE : la trace de qui, et sur quoi (#2217).
 
     Une porte physique ne s'ajoute pas sans laisser de ligne — c'est le pendant de
     « proposer, jamais poser » (`utils/acces_portes`). Rien n'est écrit si l'accès
     n'a pas changé. 🔴 Sans donnée personnelle : des identifiants et des codes de
-    périmètre, jamais un nom.
+    périmètre, jamais un nom — ni le commentaire du conseil, texte libre.
+
+    L'exception décidée par le conseil (18/12/2026) s'y inscrit aussi : c'est elle qui
+    laisse un badge s'écarter de la règle de la copropriété.
     """
-    if objet.perimetre_cible == avant:
+    if objet.perimetre_cible == avant and objet.exception_cs == exception_avant:
         return
     journaliser_securite(
         "acces_perimetre_pose",
@@ -162,7 +178,8 @@ def journaliser_acces(
         detail=(
             f"type={type_acces.cle} objet={objet.id} "
             f"avant={','.join(json.loads(avant)) if avant else '-'} "
-            f"apres={','.join(json.loads(objet.perimetre_cible)) if objet.perimetre_cible else '-'}"
+            f"apres={','.join(json.loads(objet.perimetre_cible)) if objet.perimetre_cible else '-'} "
+            f"exception={'oui' if objet.exception_cs else 'non'}"
         ),
     )
 
@@ -179,6 +196,8 @@ _CHAMPS_MODIFIABLES = (
     "chez_locataire",
     "bail_id",
     "perimetre_cible",
+    "exception_cs",
+    "commentaire",
 )
 
 

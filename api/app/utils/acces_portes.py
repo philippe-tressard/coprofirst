@@ -15,9 +15,10 @@ Un badge ouvre des portes PHYSIQUES. Cette dérivation ne sert qu'à PROPOSER, a
 la raison de chaque porte, dans le formulaire du conseil syndical ; c'est le
 conseil qui reprend la proposition, la retranche, et enregistre. Les chemins
 silencieux — import, acceptation d'une commande, déclaration — gardent la règle de
-#953 (`utils/acces_perimetre`) à l'identique : deux bâtiments y rendent « on ne
-sait pas ». Les cas où la proposition ouvre PLUS que #953 sont énumérés et nommés
-dans `tests/test_acces_portes.py`.
+#953 (`utils/acces_perimetre`) — élargie le 18/12/2026 : le ou les bâtiments des lots
+possédés, là où deux bâtiments rendaient « on ne sait pas ». Les cas où la proposition
+ouvre PLUS que cette règle (la circulation d'une annexe) sont énumérés et nommés dans
+`tests/test_acces_portes.py`.
 
 Le constat (`utils/acces_constats`) compare ce que le badge ouvre à ce que ses lots
 justifient : il signale, il ne corrige rien.

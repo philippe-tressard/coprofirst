@@ -42,7 +42,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
 from app.auth.deps import require_admin, require_cs_or_admin
@@ -54,9 +54,11 @@ from app.models.core import (
     Utilisateur,
     Vigik,
 )
+from app.models.acces import COMMENTAIRE_MAX
 from app.routers.acces.vues import AccesAdminOut, _acces_admin_out
-from app.utils.acces_choix import completer_acces, valider_acces
+from app.utils.acces_choix import completer_objet, valider_acces
 from app.utils.acces_detachement import detacher_acces
+from app.utils.acces_prestataire import corriger_detenteur, exiger_detenteur, verifier_exclusif
 from app.utils.acces_gestes import (
     _acces_json,
     _prevenir_porteur,
@@ -112,6 +114,9 @@ class AccesAdminBody(BaseModel):
     #: tickets, appliqué à un objet physique.
     porteur_id: Optional[int] = None
     lot_id: Optional[int] = None
+    #: Le prestataire qui le détient — le ménage, l'ascensoriste (18/12/2026) : sans lot
+    #: ni porteur (`utils/acces_prestataire`). `None` = ne pas changer ; `0` = délier.
+    prestataire_id: Optional[int] = None
     #: 🔹 Ce que le badge ouvre. `None` = ne pas changer ; `[]` = « on ne sait pas ».
     perimetre_cible: Optional[list[str]] = None
     statut: Optional[StatutAcces] = None
@@ -120,6 +125,16 @@ class AccesAdminBody(BaseModel):
     #: le badge sans le lien. Un rattachement silencieusement perdu est pire
     #: qu'une erreur affichée.
     ticket_numero: Optional[str] = None
+    #: Une exception décidée par le conseil : l'objet s'écarte exprès de la règle
+    #: (`Vigik.exception_cs`). `None` = ne pas changer.
+    exception_cs: Optional[bool] = None
+    #: Ce que le conseil note sur l'objet. `None` = ne pas changer ; vide = effacer.
+    commentaire: Optional[str] = Field(default=None, max_length=COMMENTAIRE_MAX)
+
+
+def _commentaire(texte: Optional[str]) -> Optional[str]:
+    """Le commentaire à enregistrer — un texte vide l'efface."""
+    return (texte or "").strip() or None
 
 
 def _acces_admin(session: Session, type_acces: TypeAcces, objet_id: int):
@@ -172,9 +187,9 @@ def creer_acces_admin(
     code = (body.code or "").strip()
     if not code:
         raise HTTPException(422, "Code vide")
-    #  Le badge appartient au lot (#1194) : un lot SUFFIT, un porteur aussi.
-    if not body.porteur_id and not body.lot_id:
-        raise HTTPException(422, "Lot ou porteur requis")
+    #  Le badge appartient au lot (#1194) : un lot SUFFIT, un porteur aussi — ou, sans
+    #  l'un ni l'autre, un prestataire (`utils/acces_prestataire`).
+    exiger_detenteur(session, body.lot_id, body.porteur_id, body.prestataire_id)
     porteur = ou_404(session, Utilisateur, body.porteur_id, "Porteur") if body.porteur_id else None
     exiger_code_libre(session, type_acces, code)
 
@@ -185,7 +200,10 @@ def creer_acces_admin(
         code=code,
         user_id=porteur.id if porteur else None,
         lot_id=body.lot_id,
+        prestataire_id=body.prestataire_id or None,
         statut=body.statut or StatutAcces.actif,
+        exception_cs=bool(body.exception_cs),
+        commentaire=_commentaire(body.commentaire),
         perimetre_cible=_acces_json(
             session,
             type_acces,
@@ -193,6 +211,7 @@ def creer_acces_admin(
             body.lot_id,
             porteur.id if porteur else None,
             body.statut or StatutAcces.actif,
+            bool(body.exception_cs),
         ),
     )
     session.add(objet)
@@ -225,12 +244,14 @@ def modifier_acces_admin(
     changement de code, pas de retirer le geste.
     """
     objet = _acces_admin(session, type_acces, objet_id)
-    avant, etat = objet.perimetre_cible, etat_avant(objet)
+    avant, exception_avant, etat = objet.perimetre_cible, objet.exception_cs, etat_avant(objet)
     ticket = _ticket_par_numero(session, body.ticket_numero)
     #  🔒 La MÊME validation qu'à la création, et c'est tout l'intérêt de la
     #  sortir du formulaire : une restriction qui ne vivrait que dans l'écran
     #  laisserait la correction ouverte à ce que la création refuse.
     valider_acces(session, type_acces, body.perimetre_cible)
+    #  Avant le lot et le porteur : désigner un prestataire détache l'objet de son lot.
+    corriger_detenteur(session, objet, body.lot_id, body.porteur_id, body.prestataire_id)
 
     if body.code is not None:
         code = body.code.strip()
@@ -245,13 +266,19 @@ def modifier_acces_admin(
         objet.lot_id = body.lot_id or None
     if body.statut is not None:
         objet.statut = body.statut
+    verifier_exclusif(objet)
+    if body.exception_cs is not None:
+        objet.exception_cs = body.exception_cs
+    if body.commentaire is not None:
+        objet.commentaire = _commentaire(body.commentaire)
     if body.perimetre_cible is not None:
-        objet.perimetre_cible = _acces_json(session, type_acces, body.perimetre_cible, None, None)
-    #  Après TOUS les champs : un badge qui redevient actif reçoit ses portillons.
-    objet.perimetre_cible = completer_acces(
-        session, type_acces, objet.perimetre_cible, objet.statut
-    )
-    journaliser_acces(user, type_acces, objet, avant)
+        objet.perimetre_cible = _acces_json(
+            session, type_acces, body.perimetre_cible, None, None, exception=objet.exception_cs
+        )
+    #  Après TOUS les champs : un badge qui redevient actif reçoit ses accès fixes — sauf
+    #  l'exception décidée par le conseil, qui garde ce qu'il a enregistré.
+    completer_objet(session, type_acces, objet)
+    journaliser_acces(user, type_acces, objet, avant, exception_avant)
     noter_si_modifie(objet, etat)
     session.add(objet)
     synchroniser_import(session, type_acces, objet)  # le parc complète l'import
@@ -369,6 +396,8 @@ def _csv_du_parc(session: Session, type_acces: TypeAcces) -> str:
                 #  Un tableur n'a pas de pastille : la mention reste dans la cellule.
                 f"{fiche.porteur_nom} (sans compte)"
                 if fiche.porteur_sans_compte
+                else f"{fiche.porteur_nom} (prestataire)"
+                if fiche.prestataire_id
                 else fiche.porteur_nom,
                 fiche.lot_libelle or "",
                 #  L'export est en français, comme ses en-têtes (#3528).
