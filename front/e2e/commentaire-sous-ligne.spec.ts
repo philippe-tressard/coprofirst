@@ -1,0 +1,73 @@
+/*
+ *  **Le commentaire d'un accès prend sa ligne, pas une colonne** — Espace CS ›
+ *  Badges & TC (18/12/2026).
+ *
+ *  Une colonne « Commentaire » prenait la place des autres pour des lignes qui, le
+ *  plus souvent, n'en ont pas. Le commentaire passe sous l'accès, sur toute la
+ *  largeur du tableau, et seulement s'il est rempli ; le filet de l'accès passe
+ *  sous lui. La spec tient les quatre faits : plus d'en-tête, une ligne pour le
+ *  badge commenté et aucune pour l'autre, la pleine largeur, le filet.
+ *
+ *  Codes, lots et porteurs fictifs.
+ */
+import type { AccesAdmin } from '../src/lib/api/acces';
+import { attendreHydratation, expect, simulerApi, test } from './aides';
+
+const BADGE: AccesAdmin = {
+	id: 7,
+	code: 'V-0007',
+	statut: 'actif',
+	chez_locataire: false,
+	bail_id: null,
+	lot_id: 31,
+	perimetre_cible: ['bat:3'],
+	perimetre_libelle: 'Bâtiment 3',
+	lot_libelle: 'Appartement 931',
+	cree_le: '2026-11-02T08:00:00',
+	porteur_nom: 'Jean-Baptiste MARTIN-LEROY',
+	porteur_id: 12,
+	porteur_rang: 0,
+	porteur_sans_compte: false,
+	prestataire_id: null,
+	modifie_le: '2026-12-17T09:30:00',
+	exception_cs: false,
+	commentaire: 'Remis en main propre au gardien, à restituer au départ.',
+};
+const SANS_COMMENTAIRE: AccesAdmin = { ...BADGE, id: 8, code: 'V-0008', commentaire: '  ' };
+
+test('Badges & TC : le commentaire vit sous son accès, sur toute la largeur', async ({ page }) => {
+	await simulerApi(page, (chemin) => {
+		if (chemin === '/api/acces/admin/vigiks') return [BADGE, SANS_COMMENTAIRE];
+	});
+	await page.setViewportSize({ width: 1100, height: 900 });
+	await page.goto('/espace-cs/badges');
+	await attendreHydratation(page);
+
+	const table = page.locator('table.table-parc');
+	await expect(table.locator('thead th', { hasText: 'Commentaire' })).toHaveCount(0);
+
+	//  Une seule ligne de commentaire : un commentaire blanc n'en ouvre pas.
+	const commentaire = table.locator('tr.bc-ligne-commentaire');
+	await expect(commentaire).toHaveCount(1);
+	await expect(commentaire).toContainText(BADGE.commentaire!);
+
+	//  Elle suit la ligne de SON accès, et la cellule couvre toute la largeur.
+	const precedente = commentaire.locator('xpath=preceding-sibling::tr[1]');
+	await expect(precedente).toContainText('V-0007');
+	const mesure = await commentaire.evaluate((tr) => {
+		const td = tr.querySelector('td')!;
+		const ligneAcces = tr.previousElementSibling as HTMLElement;
+		return {
+			largeur: Math.round(td.getBoundingClientRect().width),
+			ligne: Math.round(tr.getBoundingClientRect().width),
+			filetAcces: getComputedStyle(ligneAcces.querySelector('td')!).borderBottomWidth,
+			filetCommentaire: getComputedStyle(td).borderBottomWidth,
+		};
+	});
+	expect(mesure).toEqual({
+		largeur: mesure.ligne,
+		ligne: mesure.ligne,
+		filetAcces: '0px',
+		filetCommentaire: '1px',
+	});
+});
