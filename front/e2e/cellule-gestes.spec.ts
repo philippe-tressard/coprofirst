@@ -7,11 +7,26 @@
  *  celui des autres colonnes dès qu'une ligne tenait sur deux. La spec donne à la
  *  ligne un contenu qui passe à la ligne, puis compare le bas de la cellule des
  *  gestes à celui de sa ligne. `lint:cellules` refuse la forme ; ceci tient l'effet.
+ *  Mes lots & accès portait la même cellule (« Signaler perdu ») : même mesure.
  *
  *  Codes, lots et porteur fictifs.
  */
-import type { AccesAdmin } from '../src/lib/api/acces';
+import type { Locator } from '@playwright/test';
+import type { AccesAdmin, AccesPorteur } from '../src/lib/api/acces';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+
+const MON_BADGE: AccesPorteur = {
+	id: 8,
+	code: 'V-0008',
+	statut: 'actif',
+	chez_locataire: false,
+	bail_id: null,
+	lot_id: 31,
+	perimetre_cible: ['bat:1', 'bat:2', 'bat:3'],
+	perimetre_libelle: 'Parking résidence › Portail privé · AFUL › Portail public › Bâtiment 3',
+	lot_libelle: 'Appartement 931',
+	cree_le: '2026-11-02T08:00:00',
+};
 
 const BADGE: AccesAdmin = {
 	id: 7,
@@ -24,34 +39,46 @@ const BADGE: AccesAdmin = {
 	perimetre_libelle: 'Parking résidence › Portail privé · AFUL › Portail public',
 	lot_libelle: 'Appartement 931',
 	cree_le: '2026-11-02T08:00:00',
-	porteur_nom: 'Porteur fictif au libellé long',
+	porteur_nom: 'Jean-Baptiste MARTIN-LEROY',
 	porteur_id: 12,
 	porteur_rang: 0,
 	porteur_sans_compte: false,
 	modifie_le: '2026-12-17T09:30:00',
 };
 
-test('la cellule des gestes a la hauteur de sa ligne', async ({ page }) => {
+/**  Le bas de la cellule et celui de sa ligne, au pixel près : le filet est continu.
+ *   `haute` prouve que la ligne passe bien sur plusieurs hauteurs de texte. */
+async function attendreFiletContinu(cellule: Locator) {
+	await expect(cellule).toBeVisible();
+	await expect
+		.poll(() =>
+			cellule.evaluate((td) => {
+				const ligne = td.closest('tr')!.getBoundingClientRect();
+				const bas = td.getBoundingClientRect().bottom;
+				return { haute: ligne.height > 60, ecart: Math.round(Math.abs(ligne.bottom - bas)) };
+			}),
+		)
+		.toEqual({ haute: true, ecart: 0 });
+}
+
+test('Badges & TC : la cellule des gestes a la hauteur de sa ligne', async ({ page }) => {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/acces/admin/vigiks') return [BADGE];
 	});
 	await page.setViewportSize({ width: 1100, height: 900 });
 	await page.goto('/espace-cs/badges');
 	await attendreHydratation(page);
+	await attendreFiletContinu(page.locator('td.bc-gestes').first());
+});
 
-	const gestes = page.locator('td.bc-gestes').first();
-	await expect(gestes).toBeVisible();
-	//  Le bas de la cellule et celui de sa ligne, au pixel près : le filet est continu.
-	await expect
-		.poll(() =>
-			gestes.evaluate((td) => {
-				const ligne = td.closest('tr')!.getBoundingClientRect();
-				const cellule = td.getBoundingClientRect();
-				return {
-					haute: ligne.height > 60,
-					ecart: Math.round(Math.abs(ligne.bottom - cellule.bottom)),
-				};
-			}),
-		)
-		.toEqual({ haute: true, ecart: 0 });
+test('Mes lots & accès : la cellule « Signaler perdu » a la hauteur de sa ligne', async ({
+	page,
+}) => {
+	await simulerApi(page, (chemin) => {
+		if (chemin === '/api/acces/mes-vigiks') return [MON_BADGE];
+	});
+	await page.setViewportSize({ width: 900, height: 900 });
+	await page.goto('/mon-lot/badges');
+	await attendreHydratation(page);
+	await attendreFiletContinu(page.locator('td:has(> .mes-acces-actions)').first());
 });

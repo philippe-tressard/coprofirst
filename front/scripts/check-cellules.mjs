@@ -29,6 +29,7 @@ import { readFileSync } from 'node:fs';
 import { fichiersSources } from './lib-source-unique.mjs';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
 import { blocsStyle, reglesCss, classesDe } from './lib-analyse-styles.mjs';
+import { balisesOuvrantes } from './lib-balises.mjs';
 
 const ADMIS = new Set(['table-cell', 'none']);
 
@@ -43,8 +44,10 @@ const EXCEPTIONS = {
 /** Les classes littérales des `<td>` et `<th>` d'un balisage. */
 export function classesDeCellules(balisage) {
 	const classes = new Set();
-	for (const [, attributs] of balisage.matchAll(/<t[dh]\b([^>]*)>/g)) {
-		for (const c of classesDe(attributs)) classes.add(c);
+	for (const nom of ['td', 'th']) {
+		for (const { balise } of balisesOuvrantes(balisage, nom)) {
+			for (const c of classesDe(balise)) classes.add(c);
+		}
 	}
 	return classes;
 }
@@ -83,8 +86,11 @@ export function fautes(source) {
 }
 
 const CAS = [
-	//  Le défaut de #3695.
-	['<td class="bc-gestes"></td><style>.bc-gestes { display: flex; gap: 0.3rem; }</style>', 1],
+	//  Le défaut de #3695 — un `=>` dans un attribut ne coupe pas la lecture.
+	[
+		'<td on:click={() => x} class="bc-gestes"></td><style>.bc-gestes { display: flex; gap: 0.3rem; }</style>',
+		1,
+	],
 	['<th class="a"></th><style>.t .a { display: grid; }</style>', 1],
 	['<td></td><style>td { display: block; }</style>', 1],
 	[
