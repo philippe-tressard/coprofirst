@@ -52,7 +52,8 @@ def sans_arbre():
         ([2], ["bat:2"]),
         ([2, 2, 2], ["bat:2"]),
         ([7, 7], ["bat:7"]),
-        ([2, 3], None),
+        ([2, 3], ["bat:2", "bat:3"]),  # le ou les bâtiments (18/12/2026)
+        ([3, 2, 3], ["bat:3", "bat:2"]),
         ([], None),
         ([None], None),
         ([2, None], ["bat:2"]),

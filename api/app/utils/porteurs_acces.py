@@ -135,13 +135,16 @@ def _porteurs_affiches(session: Session, objets: list) -> dict[int, tuple]:
     (`nom_du_fichier_affiche`, signalé le 15/12/2026) ; « sans compte » n'est plus
     collé au nom mais servi à part, pour une pastille (arbitré le 16/12/2026). La liste
     des lots à choisir garde l'ordre du fichier, NOM d'abord : on y cherche un nom,
-    et elle se trie par lui (`lots_a_choisir`). Sans lot ni porteur : « En stock ».
+    et elle se trie par lui (`lots_a_choisir`). Le badge d'un prestataire nomme
+    l'entreprise, classée par son nom (18/12/2026, `acces_prestataire`). Sans lot ni
+    porteur : « En stock ».
 
     Une écriture pour le nom ET le rang : le rang lisait `user_id` (qui l'a en main)
     quand la colonne montrait les porteurs du lot — trié, tout badge sans détenteur
     retombait dans l'ordre des codes (signalé le 16/12/2026).
     """
     from app.models.core import Utilisateur
+    from app.utils.acces_prestataire import noms_des_prestataires
     from app.utils.lot_des_imports import nom_du_fichier_par_lot
     from app.utils.noms import (
         cle_de_classement,
@@ -151,8 +154,13 @@ def _porteurs_affiches(session: Session, objets: list) -> dict[int, tuple]:
 
     par_objet = porteurs_par_acces(session, objets)
     fichier = nom_du_fichier_par_lot(session)
+    entreprises = noms_des_prestataires(session, objets)
     lus: dict[int, tuple] = {}
     for o in objets:
+        if o.prestataire_id in entreprises:
+            nom = entreprises[o.prestataire_id]
+            lus[o.id] = (nom, ("prestataire", nom), False)
+            continue
         comptes = [u for u in (session.get(Utilisateur, uid) for uid in par_objet[o.id]) if u]
         comptes.sort(key=lambda u: cle_de_classement(u.prenom, u.nom))
         if comptes:
@@ -196,6 +204,9 @@ def colonne_porteurs(session: Session, objets: Iterable) -> dict[int, Porteur]:
         personnes[("compte", u.id)] = (u.prenom, u.nom)
     for lot_id, cellule in nom_du_fichier_par_lot(session).items():
         personnes[("fichier", lot_id)] = personne_du_fichier(cellule)
+    for texte, personne, _ in lus.values():
+        if personne and personne[0] == "prestataire":
+            personnes[personne] = (None, texte)  # une entreprise se classe par son nom
     rangs = rangs_de_classement(personnes)
     dernier = max(rangs.values(), default=-1) + 1
     return {

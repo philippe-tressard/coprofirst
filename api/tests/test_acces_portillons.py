@@ -107,3 +107,35 @@ def test_un_portillon_devenu_fixe_s_ajoute_aux_vigik_actifs(arbre_dessai):
     for objet in (actif, perdu, tc):
         session.delete(objet)
     session.commit()
+
+
+#  ── L'exception décidée par le conseil (18/12/2026) ─────────────────────────
+
+
+def test_une_exception_du_conseil_n_est_pas_completee(arbre_dessai):
+    """Le conseil retire les portillons d'un badge : l'enregistrement ne les rend pas."""
+    session, _ = arbre_dessai
+    assert json.loads(_acces_json(session, VIGIK, ["copro:b1"], None, None, exception=True)) == [
+        "copro:b1"
+    ]
+    assert json.loads(
+        completer_acces(session, VIGIK, '["copro:b1"]', StatutAcces.actif, exception=True)
+    ) == ["copro:b1"]
+
+
+def test_un_portillon_devenu_fixe_ne_touche_pas_une_exception(arbre_dessai):
+    session, _ = arbre_dessai
+    dehors = session.exec(Perimetre.__table__.select().where(Perimetre.code == "dehors")).first()
+    session.add(Perimetre(code="dehors:tiers", libelle="Troisième portillon", parent_id=dehors.id))
+    exception = Vigik(code="EX1", perimetre_cible='["copro:b1"]', exception_cs=True)
+    session.add(exception)
+    session.commit()
+    invalider_cache()
+
+    fixer_acces(session, "dehors:tiers", ["vigik"])
+    session.commit()
+
+    session.refresh(exception)
+    assert json.loads(exception.perimetre_cible) == ["copro:b1"]
+    session.delete(exception)
+    session.commit()

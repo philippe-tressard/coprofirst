@@ -46,6 +46,11 @@ bâtiments, puis les portillons — *« c'est plus explicite »*. Une écriture,
 `completer_acces`, que suivent toutes les écritures d'un accès et la migration de
 rattrapage 0364. Les télécommandes n'en sont pas.
 
+🔴 **Une exception décidée par le conseil n'est pas complétée** (18/12/2026) : un objet
+marqué `exception_cs` garde exactement ce que le conseil a enregistré —
+`completer_objet`, que suivent la correction, l'import et `completer_parc`. Sans quoi
+le badge à qui le conseil retire un portillon le retrouverait au premier enregistrement.
+
 ⚠️ Aucun code de périmètre n'est écrit ici. « Parking résidence », « AFUL » et
 « Bâtiment 1 » sont des nœuds de CETTE arborescence : les nommer serait la faute
 déjà corrigée pour l'AFUL (0189) et pour le nom du site (v1.36.7) — le produit
@@ -145,9 +150,9 @@ def completer_parc(session: Session, type_acces: TypeAcces) -> None:
     se décide badge par badge. Sans valider la transaction.
     """
     for objet in session.exec(select(type_acces.modele)).all():
-        complet = completer_acces(session, type_acces, objet.perimetre_cible, objet.statut)
-        if complet != objet.perimetre_cible:
-            objet.perimetre_cible = complet
+        avant = objet.perimetre_cible
+        completer_objet(session, type_acces, objet)
+        if objet.perimetre_cible != avant:
             session.add(objet)
 
 
@@ -274,16 +279,21 @@ def codes_complets(
 
 
 def completer_acces(
-    session: Session, type_acces: TypeAcces, perimetre: Optional[str], statut
+    session: Session,
+    type_acces: TypeAcces,
+    perimetre: Optional[str],
+    statut,
+    exception: bool = False,
 ) -> Optional[str]:
     """L'accès à ENREGISTRER pour cet objet : complété s'il s'agit d'un Vigik actif.
 
     La porte unique de la règle du 17/12/2026 (`codes_complets`) : toute écriture
     d'un accès y passe — la création, la correction (un badge qui redevient actif
     compris), le rattachement d'un import, la commande acceptée. Une télécommande, un
-    badge perdu ou suspendu, un accès inconnu (`None`) sont rendus tels quels.
+    badge perdu ou suspendu, un accès inconnu (`None`) sont rendus tels quels — et une
+    exception décidée par le conseil (`exception`), qui s'écarte EXPRÈS de la règle.
     """
-    if not perimetre or not type_acces.acces_suit_le_lot or valeur(statut) != "actif":
+    if exception or not perimetre or not type_acces.acces_suit_le_lot or valeur(statut) != "actif":
         return perimetre
     codes = json.loads(perimetre) or []
     complets = codes_complets(
@@ -295,3 +305,15 @@ def completer_acces(
     if complets == codes:
         return perimetre
     return json.dumps(complets, ensure_ascii=False)
+
+
+def completer_objet(session: Session, type_acces: TypeAcces, objet) -> None:
+    """L'accès d'un objet EN BASE, complété selon son statut et son exception.
+
+    La forme de `completer_acces` pour qui tient l'objet : le statut et l'exception se
+    lisent sur lui, jamais recopiés par l'appelant — un appel qui oublierait l'exception
+    rendrait au badge le portillon que le conseil lui a retiré. Sans valider la transaction.
+    """
+    objet.perimetre_cible = completer_acces(
+        session, type_acces, objet.perimetre_cible, objet.statut, objet.exception_cs
+    )

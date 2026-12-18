@@ -24,12 +24,14 @@ export function declarations({ valeur }) {
 			fichier: 'lib/components/FormulaireAcces.svelte',
 			raison:
 				'le titre du formulaire (`ACCES`), les pastilles du type (`TYPES_ACCES`) et de ' +
-				'l’état (`STATUT_ACCES_OPTIONS` : pictogramme et libellé de `STATUTS_ACCES`)',
+				'l’état (`STATUT_ACCES_OPTIONS` : pictogramme et libellé de `STATUTS_ACCES`), et du ' +
+				'détenteur (`DETENTEURS_ACCES`, #lib/saisie-acces)',
 			cles: () => [
 				acces().libelleNouveau,
 				acces().libelleModifier,
 				...typesAcces(),
 				...statutsAcces().map((s) => `${s.emoji} ${s.label}`),
+				...valeur('src/lib/saisie-acces.ts', 'DETENTEURS_ACCES', true).map((x) => x.label),
 			],
 		},
 		{

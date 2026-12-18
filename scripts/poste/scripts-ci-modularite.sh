@@ -68,7 +68,7 @@ poste_gnu_poser "$@"   # macOS : les outils GNU en tête du PATH, comme Git Bash
 PLAFOND=500
 PLAFOND_STYLE=1500
 SEUIL_SATURE=480
-PLAFOND_SATURES=50   # #3459 : 67 le 13/12/2026, 64 après le découpage de trois fichiers à 500 ; 61 avec #3499 (OngletUtilisateurs, RubriqueHistorique, TachesPlanifiees) ; 59 avec #3510 (ChampsCommuns, tickets.ts) ; 57 avec #3500 (config.py, synthese_contrat.py) ; 56 avec #3483 (routers/documents.py) ; 54 avec #3450 (check-ordre-sections, check-styles-nus) ; 53 avec #3643 (check-vocabulaire-ecran) ; 52 avec #3452 (check-etats) ; 51 avec #3452 (check-consignes) ; 50 avec #3685 (routers/acces/parc.py)
+PLAFOND_SATURES=49   # #3459 : 67 le 13/12/2026, 64 après le découpage de trois fichiers à 500 ; 61 avec #3499 (OngletUtilisateurs, RubriqueHistorique, TachesPlanifiees) ; 59 avec #3510 (ChampsCommuns, tickets.ts) ; 57 avec #3500 (config.py, synthese_contrat.py) ; 56 avec #3483 (routers/documents.py) ; 54 avec #3450 (check-ordre-sections, check-styles-nus) ; 53 avec #3643 (check-vocabulaire-ecran) ; 52 avec #3452 (check-etats) ; 51 avec #3452 (check-consignes) ; 50 avec #3685 (routers/acces/parc.py) ; 49 avec les badges de prestataires (BadgesCopropriete)
 
 #  Les fichiers admis au-dessus de 500 lignes ont un PLAFOND à leur longueur du jour
 #  — nominatif, chiffré, daté, jamais une extension entière. Il ne se relève jamais :
