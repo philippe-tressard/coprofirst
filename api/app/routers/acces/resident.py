@@ -37,6 +37,7 @@ from app.routers.acces.resident_schemas import (
     DeclarerBadgeBody,
 )
 from app.routers.acces.vues import AccesPorteur
+from app.utils.acces_gestes import etat_avant, noter_si_modifie
 from app.utils.email.langue_envoi import selon_langue
 from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, TypeAcces, VIGIK, libelle_type_acces
 from app.utils.destinataires import membres_cs_notifiables
@@ -94,7 +95,9 @@ def _signaler_perdu(
     session: Session, type_acces: TypeAcces, objet_id: int, user: Utilisateur
 ) -> AccesSignalePerdu:
     objet = exiger_acces_du_porteur(session, type_acces, objet_id, user)
+    etat = etat_avant(objet)
     objet.statut = StatutAcces.perdu
+    noter_si_modifie(objet, etat)
     session.add(objet)
     session.commit()
     return AccesSignalePerdu(statut=objet.statut)

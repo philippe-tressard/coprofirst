@@ -21,6 +21,7 @@ from sqlmodel import Session
 from app.models.acces import StatutAcces
 from app.models.copropriete import Lot
 from app.models.core import TicketEvolution, Utilisateur
+from app.utils import horloge
 from app.utils.acces_choix import acces_par_defaut, completer_acces
 from app.utils.acces_perimetre import acces_deduit
 from app.utils.langue import LANGUE_PAR_DEFAUT
@@ -164,3 +165,47 @@ def journaliser_acces(
             f"apres={','.join(json.loads(objet.perimetre_cible)) if objet.perimetre_cible else '-'}"
         ),
     )
+
+
+#  ── Quand l'objet a été modifié en dernier (17/12/2026) ────────────────────
+
+#: Ce qu'une personne peut changer d'un badge. `cree_le` et `modifie_le` n'en sont pas :
+#: ce sont des dates, pas l'objet.
+_CHAMPS_MODIFIABLES = (
+    "code",
+    "lot_id",
+    "user_id",
+    "statut",
+    "chez_locataire",
+    "bail_id",
+    "perimetre_cible",
+)
+
+
+def etat_avant(objet) -> tuple:
+    """Ce que l'objet est avant le geste — à comparer après lui par `noter_si_modifie`."""
+    return tuple(getattr(objet, c) for c in _CHAMPS_MODIFIABLES)
+
+
+def noter_si_modifie(objet, avant: tuple) -> None:
+    """Le geste d'une personne a changé l'objet : `modifie_le` prend l'heure.
+
+    🔴 **Seuls les gestes d'une personne la posent** (décidé le 17/12/2026) : la correction
+    du conseil (« Badges & TC »), la perte signalée, la remise au locataire et la
+    récupération par le bailleur (« Mes lots & accès »). L'import, la fin ou la suppression
+    d'un bail ne la touchent pas : la colonne dit « quelqu'un y a touché à cette date ».
+
+    ⚠️ Un enregistrement qui ne change rien ne la pose pas : la date mentirait sur un
+    objet resté tel quel.
+    """
+    if etat_avant(objet) != avant:
+        noter_modifie(objet)
+
+
+def noter_modifie(objet) -> None:
+    """Le geste d'une personne a changé l'objet, c'est déjà su : il prend l'heure.
+
+    Pour un geste qui change toujours l'objet — la récupération d'un badge du bail, qui le
+    détache du bail (`acces_bail.rendre_au_bailleur`). Sinon : `noter_si_modifie`.
+    """
+    objet.modifie_le = horloge.maintenant()

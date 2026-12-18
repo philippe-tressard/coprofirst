@@ -54,17 +54,18 @@ from app.models.core import (
     Utilisateur,
     Vigik,
 )
-from app.routers.acces.vues import AccesPorteur
+from app.routers.acces.vues import AccesAdminOut, _acces_admin_out
 from app.utils.acces_choix import completer_acces, valider_acces
 from app.utils.acces_detachement import detacher_acces
 from app.utils.acces_gestes import (
     _acces_json,
     _prevenir_porteur,
     _tracer_sur_ticket,
+    etat_avant,
     journaliser_acces,
+    noter_si_modifie,
 )
 from app.contrat import REPONSE_CSV
-from app.utils.porteurs_acces import colonne_porteurs
 from app.utils.resolution_acces import exiger_code_libre, synchroniser_import
 from app.utils.dates_fr import date_courte
 from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
@@ -95,72 +96,6 @@ def type_acces_demande(type_cle: str) -> TypeAcces:
     if type_acces is None:
         raise HTTPException(422, f"Type invalide : {' ou '.join(TYPES_ACCES)}")
     return type_acces
-
-
-class AccesAdminOut(AccesPorteur):
-    """Un badge tel que le conseil syndical a besoin de le VOIR.
-
-    🔴 Les deux listes rendaient l'objet BRUT (`select(Vigik)`), donc `user_id`
-    et `lot_id` — deux nombres. Un écran bâti dessus aurait affiché « badge 4521
-    → utilisateur 37 », c'est-à-dire rien : la question qu'on pose à cette liste
-    est *« qui a ce badge ? »*, et elle n'y répondait pas.
-
-    C'est pourquoi enrichir la lecture faisait partie du lot qui l'expose : une
-    route sans appelant n'est jamais mise à l'épreuve de la question à laquelle
-    elle est censée répondre (#805).
-
-    ## Ce qu'elle AJOUTE, et rien d'autre (15/09/2026)
-
-    Elle **dérive** de la vue du porteur (`routers/acces/vues`) depuis que
-    celui-ci a besoin de voir ce que son badge ouvre : les champs communs sont
-    déclarés une fois, et seuls les trois qui répondent à « qui détient quoi ? »
-    sont ici. Deux modèles jumeaux auraient divergé au premier ajout — c'est
-    exactement ce qui était arrivé au `lot_id`.
-    """
-
-    porteur_nom: str
-    #: Qui l'a en main — inconnu pour un badge rattaché à un lot sans compte (#1194).
-    porteur_id: Optional[int] = None
-    #: Le rang du porteur affiché, par NOM puis prénom — compte, ou copropriétaire du
-    #: fichier des lots ; sans personne, en dernier (`porteurs_acces.colonne_porteurs`) :
-    #: `porteur_nom` commence par le prénom, et trier dessus rangeait « Alain FAURE »
-    #: à A. Servi pour que l'app classe comme le site sans recomposer (#2522).
-    porteur_rang: int
-    #: Le porteur n'est nommé que par le fichier des lots : il n'a pas de compte, ne
-    #: voit pas ce badge et n'en déclarera pas la perte. Une pastille à l'écran ; il
-    #: était collé au nom, « (sans compte) », jusqu'au 16/12/2026.
-    porteur_sans_compte: bool = False
-    lot_libelle: Optional[str] = None
-
-
-def _acces_admin_out(
-    objets, session: Session, type_acces: TypeAcces, langue: str
-) -> list[AccesAdminOut]:
-    """Sérialise une liste de Vigik OU de Telecommande — les deux ont les mêmes
-    champs utiles, et deux fonctions jumelles auraient divergé au premier ajout.
-
-    ⚠️ Le TYPE est requis depuis le 15/09/2026 : la colonne « Lot » dépend de
-    la NATURE de l'accès (`libelle_lots`), et la déduire de la classe de l'objet
-    ferait une seconde table de correspondance à côté de `TYPES_ACCES`.
-    """
-    sortie = []
-    #  Les PORTEURS, déduits du lot (#1194) — le conjoint aussi ; sans compte,
-    #  le copropriétaire du fichier ; sans lot, « En stock ». Leur rang parmi toutes
-    #  les personnes connues : comparable d'une liste à l'autre.
-    colonne = colonne_porteurs(session, objets)
-    for o in objets:
-        sortie.append(
-            AccesAdminOut(
-                **AccesPorteur.champs_communs(session, type_acces, o),
-                porteur_nom=colonne[o.id].nom,
-                porteur_id=o.user_id,
-                porteur_rang=colonne[o.id].rang,
-                porteur_sans_compte=colonne[o.id].sans_compte,
-            ).dans_la_langue(langue)  # le lieu, dans la langue du lecteur (#3534)
-        )
-    #  Par code : c'est ce qu'on a sous les yeux quand on cherche « à qui est ce
-    #  badge ? », un numéro gravé sur un objet physique.
-    return sorted(sortie, key=lambda a: a.code)
 
 
 class AccesAdminBody(BaseModel):
@@ -290,7 +225,7 @@ def modifier_acces_admin(
     changement de code, pas de retirer le geste.
     """
     objet = _acces_admin(session, type_acces, objet_id)
-    avant = objet.perimetre_cible
+    avant, etat = objet.perimetre_cible, etat_avant(objet)
     ticket = _ticket_par_numero(session, body.ticket_numero)
     #  🔒 La MÊME validation qu'à la création, et c'est tout l'intérêt de la
     #  sortir du formulaire : une restriction qui ne vivrait que dans l'écran
@@ -317,6 +252,7 @@ def modifier_acces_admin(
         session, type_acces, objet.perimetre_cible, objet.statut
     )
     journaliser_acces(user, type_acces, objet, avant)
+    noter_si_modifie(objet, etat)
     session.add(objet)
     synchroniser_import(session, type_acces, objet)  # le parc complète l'import
     session.commit()

@@ -64,6 +64,9 @@ export interface AccesAdmin extends AccesPorteur {
 	porteur_rang: number;
 	/** Porteur nommé par le fichier des lots, faute de compte : la pastille « Sans compte ». */
 	porteur_sans_compte: boolean;
+	/** La dernière modification par une personne — le conseil ici, le porteur depuis
+	 *  « Mes lots & accès » ; `null` = jamais modifié depuis sa création. */
+	modifie_le: string | null;
 }
 
 /**  Un badge tel que sa TABLE le porte (`Vigik`, `Telecommande`) — ce que rend la

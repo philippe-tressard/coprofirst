@@ -69,6 +69,10 @@ class _ObjetAcces(SQLModel):
     #: quatre fois le jour où ce champ est né (#953).
     perimetre_cible: Optional[str] = Field(default=None)
     cree_le: NaiveDatetime = Field(default_factory=horloge.maintenant)
+    #: La dernière modification faite par une PERSONNE — le conseil depuis « Badges &
+    #: TC », le porteur depuis « Mes lots & accès » (`acces_gestes.noter_si_modifie`).
+    #: `None` = jamais modifié. L'import et la fin d'un bail ne la posent pas.
+    modifie_le: Optional[NaiveDatetime] = None
 
 
 class Vigik(_ObjetAcces, table=True):
