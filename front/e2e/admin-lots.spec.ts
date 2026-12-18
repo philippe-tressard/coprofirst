@@ -69,6 +69,7 @@ const CONSTATS: ConstatPatrimoine[] = [
 		gravite: 'avertissement',
 		message: 'Lot sans propriétaire actif : personne n’y est rattaché comme copropriétaire.',
 		lots: ['902'],
+		objets: [],
 	},
 ];
 

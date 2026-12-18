@@ -3447,6 +3447,10 @@
     "tc_par_code": {
       "fr": "télécommande {code}",
       "en": "remote control {code}"
+    },
+    "tc_lot_et_nombre": {
+      "fr": "{lot} ({n} télécommandes)",
+      "en": "{lot} ({n} remote controls)"
     }
   }
 }

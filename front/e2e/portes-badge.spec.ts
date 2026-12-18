@@ -31,6 +31,7 @@ const CONSTATS: ConstatPatrimoine[] = [
 		gravite: 'avertissement',
 		message: "Badge qui n'ouvre pas une circulation de ses lots.",
 		lots: ['931'],
+		objets: [],
 	},
 ];
 
@@ -40,6 +41,7 @@ const CONSTATS_TC: ConstatPatrimoine[] = [
 		gravite: 'avertissement',
 		message: "Télécommande active qui n'ouvre pas tous les accès fixes des télécommandes.",
 		lots: ['941'],
+		objets: ['télécommande TC-0003'],
 	},
 ];
 
@@ -110,6 +112,9 @@ test('les écarts des télécommandes se lisent à part, sous ceux des badges', 
 	await expect(
 		page.getByText("Télécommande active qui n'ouvre pas tous les accès fixes des télécommandes."),
 	).toBeVisible();
+	//  Une TC sans lot se cite par son code, jamais sous « Lot » (#3702).
+	await expect(page.getByText('Lot 941 · télécommande TC-0003')).toBeVisible();
+	await expect(page.getByText('Lot télécommande')).toHaveCount(0);
 });
 
 test("l'exception du conseil et son commentaire partent dans la requête (18/12/2026)", async ({
