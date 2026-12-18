@@ -1928,7 +1928,7 @@ jobs:
         working-directory: front
         run: npm run lint:largeur-saisie
 
-      - name: Tableaux dans un conteneur défilant (responsive)
+      - name: Tableaux dans un conteneur défilant, cellules restées cellules (#3695)
         # 🔴 Un `<table>` ne se comprime pas, et `normes.css` pose même
         # `white-space: nowrap` sur ses cellules sous 767 px — à raison, une date
         # coupée en deux est illisible. Sa largeur est donc incompressible.
@@ -1941,7 +1941,7 @@ jobs:
         # Cinq tableaux y échappaient au 04/09/2026. Personne ne l'avait vu :
         # sur un grand écran, tout va bien.
         working-directory: front
-        run: npm run lint:tableaux
+        run: npm run lint:tableaux && npm run lint:cellules
 
       - name: L'éditeur riche suit l'API de la version de Tiptap installée
         # 🔴 La montée 2 → 3 (#724, correctif de GHSA-cp6q-959q-f8rh) a cassé deux

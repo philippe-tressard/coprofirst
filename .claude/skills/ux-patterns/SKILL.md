@@ -292,3 +292,6 @@ détail de chaque motif est plus haut dans cette skill.
 - [ ] Tout champ libellé dans un `.field`, y compris celui dont l'intitulé de section est le
       libellé ; une étoile dans un `label.field` enveloppant se tient dans un `<span>` avec son
       texte (#1230, `npm run lint:champs`)
+- [ ] Cellule de tableau (`<td>`, `<th>`) : jamais en `display: flex` ni `grid` — elle quitte le
+      tableau et brise le filet de sa ligne ; la rangée de boutons vit dans un `<div>` à
+      l'intérieur (#3695, `npm run lint:cellules`)

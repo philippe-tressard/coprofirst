@@ -104,12 +104,17 @@
 									<span class="mes-acces-vide">—</span>
 								</BadgePerimetre>
 							</td>
-							<td class="mes-acces-actions">
-								{#if item.statut === 'actif'}
-									<button class="btn btn-sm btn-outline" on:click={() => onSignalerPerdu(item.id)}>
-										{$t('Signaler perdu')}
-									</button>
-								{/if}
+							<td>
+								<div class="mes-acces-actions">
+									{#if item.statut === 'actif'}
+										<button
+											class="btn btn-sm btn-outline"
+											on:click={() => onSignalerPerdu(item.id)}
+										>
+											{$t('Signaler perdu')}
+										</button>
+									{/if}
+								</div>
 							</td>
 						</tr>
 					{/each}
