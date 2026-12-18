@@ -6,19 +6,20 @@
 
 Ce fichier tient les trois faces de la règle :
 
-* la fonction PURE (`codes_complets`) et sa copie dans la migration 0364, sur les
-  mêmes cas — la migration ne peut pas importer le code de l'application ;
+* la fonction PURE (`codes_complets`) ;
 * les ÉCRITURES : la création, la correction (un badge qui redevient actif), le
-  portillon ajouté aux fixes, la migration sur un parc déjà enregistré ;
+  portillon ajouté aux fixes ;
 * ce qu'elles ne touchent pas : une télécommande, un badge perdu, un accès inconnu.
 
 L'arbre d'essai est celui de `aides_arbre_acces.py` : aucun code du seed réel.
+
+La migration 0364, qui a rattrapé le parc déjà enregistré, est livrée (v3.155.12) :
+son test est retiré, elle ne se rejoue plus (#3439, #3691).
 """
 
 from __future__ import annotations
 
 import json
-from types import SimpleNamespace
 
 import pytest
 
@@ -29,13 +30,8 @@ from app.utils.acces_gestes import _acces_json
 from app.utils.perimetres import invalider_cache
 from app.utils.types_acces import TELECOMMANDE, VIGIK
 from tests.aides_arbre_acces import PORTAILS, PORTILLONS, fixture_arbre_dessai  # noqa: F401 — la fixture
-from tests.aides_migrations import charger_migration
 
 TOUS = ["copro:b1", "copro:b2"]
-
-
-def _migration():
-    return charger_migration("0364")
 
 
 #: (codes enregistrés, codes complets) — racine « r », bâtiments b1 b2, portillon p.
@@ -53,10 +49,8 @@ CAS = [
 
 
 @pytest.mark.parametrize("codes,attendus", CAS)
-def test_la_regle_et_sa_copie_dans_la_migration_disent_la_meme_chose(codes, attendus):
-    args = (codes, "r", ["b1", "b2"], ["p"])
-    assert codes_complets(*args) == attendus
-    assert _migration()._codes_complets(*args) == attendus
+def test_la_regle_complete_les_batiments_par_les_portillons(codes, attendus):
+    assert codes_complets(codes, "r", ["b1", "b2"], ["p"]) == attendus
 
 
 def test_cas_zero_sans_batiment_dans_l_arbre_la_racine_reste():
@@ -111,36 +105,5 @@ def test_un_portillon_devenu_fixe_s_ajoute_aux_vigik_actifs(arbre_dessai):
     assert json.loads(perdu.perimetre_cible) == ["copro:b1"]
     assert json.loads(tc.perimetre_cible) == PORTAILS
     for objet in (actif, perdu, tc):
-        session.delete(objet)
-    session.commit()
-
-
-def test_la_migration_rattrape_le_parc_deja_enregistre(arbre_dessai):
-    session, _ = arbre_dessai
-    badges = {
-        "M1": Vigik(code="M1", perimetre_cible='["copro:b2"]'),
-        "M2": Vigik(code="M2", perimetre_cible='["copro:tout"]'),
-        "M3": Vigik(code="M3", perimetre_cible='["copro:b1"]', statut=StatutAcces.perdu),
-        "M4": Vigik(code="M4", perimetre_cible=None),
-        "M5": Vigik(code="M5", perimetre_cible="[]"),
-    }
-    tc = Telecommande(code="M6", perimetre_cible=json.dumps(PORTAILS[:1]))
-    session.add_all([*badges.values(), tc])
-    session.commit()
-
-    migration = _migration()
-    migration.op = SimpleNamespace(get_bind=session.connection)
-    migration.upgrade()
-    session.commit()
-
-    for objet in (*badges.values(), tc):
-        session.refresh(objet)
-    lus = {code: b.perimetre_cible for code, b in badges.items()}
-    assert json.loads(lus["M1"]) == ["copro:b2", *PORTILLONS]
-    assert json.loads(lus["M2"]) == [*TOUS, *PORTILLONS]
-    assert json.loads(lus["M3"]) == ["copro:b1"]  # perdu : son histoire reste
-    assert lus["M4"] is None and lus["M5"] == "[]"  # « on ne sait pas »
-    assert json.loads(tc.perimetre_cible) == PORTAILS[:1]
-    for objet in (*badges.values(), tc):
         session.delete(objet)
     session.commit()
