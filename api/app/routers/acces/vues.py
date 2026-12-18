@@ -37,10 +37,12 @@ from typing import Optional
 from sqlmodel import Session
 
 from app.models.copropriete import Lot
-from app.models.core import StatutAcces
+from app.models.core import StatutAcces, Utilisateur
 from app.utils.batiments import libelle_lot
 from app.utils.lots_rattaches import lots_du_compte
+from app.utils.noms import nom_affiche
 from app.utils.porteurs_acces import colonne_porteurs
+from app.utils.recuperer import precharger
 from app.utils.perimetres import SEPARATEUR_ELEMENT, parse_json_perimetres
 from app.utils.types_acces import TypeAcces
 from app.utils.valeurs import valeur
@@ -186,6 +188,9 @@ class AccesAdminOut(AccesPorteur):
     lot_libelle: Optional[str] = None
     #: La dernière modification par une personne ; `None` = jamais (`acces_gestes`).
     modifie_le: Optional[datetime] = None
+    #: Qui l'a faite, nommé comme le parc nomme une personne ; `None` = inconnu (une
+    #: modification d'avant le 18/12/2026, ou un compte supprimé depuis).
+    modifie_par_nom: Optional[str] = None
     #: Une exception décidée par le conseil (`Vigik.exception_cs`, 18/12/2026).
     exception_cs: bool = False
     #: 🔒 Le commentaire du conseil — ICI seulement, jamais dans la vue du porteur
@@ -208,6 +213,11 @@ def _acces_admin_out(
     #  le copropriétaire du fichier ; sans lot, « En stock ». Leur rang parmi toutes
     #  les personnes connues : comparable d'une liste à l'autre.
     colonne = colonne_porteurs(session, objets)
+    #  Les auteurs des modifications, lus en une fois pour toute la liste (#1838).
+    auteurs = {
+        u.id: nom_affiche(u.prenom, u.nom)
+        for u in precharger(session, Utilisateur, [o.modifie_par_id for o in objets])
+    }
     for o in objets:
         sortie.append(
             AccesAdminOut(
@@ -218,6 +228,7 @@ def _acces_admin_out(
                 porteur_sans_compte=colonne[o.id].sans_compte,
                 prestataire_id=o.prestataire_id,
                 modifie_le=o.modifie_le,
+                modifie_par_nom=auteurs.get(o.modifie_par_id),
                 exception_cs=o.exception_cs,
                 commentaire=o.commentaire,
             ).dans_la_langue(langue)  # le lieu, dans la langue du lecteur (#3534)

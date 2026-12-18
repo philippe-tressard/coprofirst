@@ -8,7 +8,9 @@ dernier. Ce que le fichier tient, par de VRAIES requêtes :
 3. un enregistrement qui ne change rien ne la pose pas ;
 4. les trois gestes de « Mes lots & accès » la posent : la perte signalée, la remise au
    locataire, la récupération par le bailleur ;
-5. la fin d'un bail ne la pose pas : seuls les gestes d'une personne sur le badge comptent.
+5. la fin d'un bail ne la pose pas : seuls les gestes d'une personne sur le badge comptent ;
+6. chaque geste retient aussi QUI l'a fait (18/12/2026), que la liste du conseil nomme
+   (`modifie_par_nom`, l'infobulle de la date).
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ import pytest
 from sqlmodel import Session
 
 from app.models.core import RoleUtilisateur, Utilisateur
+from app.utils.noms import nom_affiche
 from app.utils.types_acces import TYPES_ACCES, VIGIK
 from tests.aides_badges import TYPES, _badge, _bail, _compte, _lier, _lot
 from tests.aides_http import base_http, client_http
@@ -25,6 +28,11 @@ from tests.aides_http import base_http, client_http
 def _date(moteur, type_acces, objet_id):
     with Session(moteur) as s:
         return s.get(type_acces.modele, objet_id).modifie_le
+
+
+def _auteur(moteur, type_acces, objet_id):
+    with Session(moteur) as s:
+        return s.get(type_acces.modele, objet_id).modifie_par_id
 
 
 #: La route de la liste du conseil, par type — et le segment du geste « perdu » du porteur.
@@ -55,6 +63,14 @@ def test_la_correction_du_conseil_pose_la_date_et_la_liste_la_sert(type_acces):
         assert reponse.status_code == 200
         assert reponse.json()["modifie_le"] is not None
         assert _servi(http, type_acces, cree["id"]) == reponse.json()["modifie_le"]
+        #  …et qui l'a faite : le conseiller, nommé dans la liste.
+        assert _auteur(moteur, type_acces, cree["id"]) == ident
+        with Session(moteur) as s:
+            u = s.get(Utilisateur, ident)
+            attendu = nom_affiche(u.prenom, u.nom)
+        liste = http.get(f"/acces/admin/{_LISTE[type_acces.cle]}").json()
+        assert next(a for a in liste if a["id"] == cree["id"])["modifie_par_nom"] == attendu
+        assert reponse.json()["modifie_par_nom"] == attendu
 
 
 @pytest.mark.parametrize("type_acces", TYPES)
@@ -68,6 +84,7 @@ def test_la_perte_signalee_par_le_porteur_pose_la_date(type_acces):
             == 200
         )
         assert _date(moteur, type_acces, badge.id) is not None
+        assert _auteur(moteur, type_acces, badge.id) == ident  # le porteur lui-même
 
 
 def test_remise_et_recuperation_posent_la_date_la_fin_du_bail_non():
@@ -88,18 +105,22 @@ def test_remise_et_recuperation_posent_la_date_la_fin_du_bail_non():
         assert remis.status_code == 200, remis.text
         apres_remise = _date(moteur, VIGIK, badge_id)
         assert apres_remise is not None
+        assert _auteur(moteur, VIGIK, badge_id) == ident
 
         with Session(moteur) as s:
-            s.get(VIGIK.modele, badge_id).modifie_le = None
+            objet = s.get(VIGIK.modele, badge_id)
+            objet.modifie_le = objet.modifie_par_id = None
             s.commit()
         repris = http.post(f"/bailleur/baux/{bail_id}/recuperer-acces", json={})
         assert repris.status_code == 200, repris.text
         assert _date(moteur, VIGIK, badge_id) is not None
+        assert _auteur(moteur, VIGIK, badge_id) == ident
 
         #  Remis de nouveau, la date effacée : la fin du bail rend le badge sans la poser.
         http.post(f"/bailleur/baux/{bail_id}/transferer-acces", json={"vigik_ids": [badge_id]})
         with Session(moteur) as s:
-            s.get(VIGIK.modele, badge_id).modifie_le = None
+            objet = s.get(VIGIK.modele, badge_id)
+            objet.modifie_le = objet.modifie_par_id = None
             s.commit()
         fin = http.post(f"/bailleur/baux/{bail_id}/terminer", json={})
         assert fin.status_code == 200, fin.text
@@ -107,6 +128,7 @@ def test_remise_et_recuperation_posent_la_date_la_fin_du_bail_non():
             objet = s.get(VIGIK.modele, badge_id)
             assert objet.chez_locataire is False  # le badge est bien revenu…
             assert objet.modifie_le is None  # …sans que la date bouge
+            assert objet.modifie_par_id is None  # …ni l'auteur
 
 
 def test_les_deux_types_sont_couverts():

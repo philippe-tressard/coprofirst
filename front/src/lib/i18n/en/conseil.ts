@@ -196,4 +196,5 @@ export const CONSEIL: Record<string, string> = {
 	'à choisir': 'to be chosen',
 	"Ce que le badge du prestataire ouvre, choisi par le conseil : rien ne se déduit, il n'a pas de lot. Un Vigik actif qui ouvre un bâtiment reçoit aussi d'office les accès fixes des badges, réglés dans Admin › Copropriété › Périmètres.":
 		"What the contractor's access fob opens, chosen by the co-owners' council: nothing is deduced, it has no unit. An active Vigik access fob that opens a block also automatically receives the fixed accesses of access fobs, set in Admin › Co-owned building › Scopes.",
+	'Modifié le {date} par {nom}': 'Modified on {date} by {nom}',
 };
