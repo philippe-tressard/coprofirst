@@ -63,6 +63,22 @@ def test_manque_et_exces_se_signalent(session, fixes):
     assert {c.gravite for c in constats.values()} == {AVERTISSEMENT}
 
 
+def test_une_tc_sans_lot_est_citee_par_son_code_jamais_comme_un_lot(session, fixes):
+    """#3702 : « Lot télécommande TC-0003 » — les clients préfixent `lots` de « Lot ». Un
+    constat qui cite à la fois des lots et une TC sans lot les range chacun à sa place, et le
+    compte d'un lot dit des télécommandes, pas des badges."""
+    lot = _lot(session, "705")
+    _tc(session, "T5", lot, '["portail"]')
+    _tc(session, "T6", lot, '["portail"]')
+    session.add(Telecommande(code="TC-0003", perimetre_cible='["portail"]'))
+    session.commit()
+    manque = _constats(session)["tc_sans_acces_fixe"]
+    assert manque.lots == ["705 (2 télécommandes)"]
+    assert manque.objets == ["télécommande TC-0003"]
+    en = _constats(session, "en")["tc_sans_acces_fixe"]
+    assert (en.lots, en.objets) == (["705 (2 remote controls)"], ["remote control TC-0003"])
+
+
 def test_un_lot_du_conseil_n_est_pas_en_exces(session, fixes):
     _tc(
         session,

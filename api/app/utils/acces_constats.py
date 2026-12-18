@@ -62,6 +62,7 @@ import json
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable
+from typing import NamedTuple
 
 from sqlmodel import Session, select
 
@@ -129,13 +130,20 @@ def _cle_lot(repere: str) -> tuple:
     return tuple((0, int(p), "") if p.isdigit() else (1, 0, p) for p in re.split(r"(\d+)", repere))
 
 
-def _regrouper(reperes: Iterable[str], langue: str) -> list[str]:
-    """Un lot une fois, avec son nombre de badges : « 110 (5 badges) », jamais « 110, 110… »."""
+def _regrouper(reperes: Iterable[str], gabarit_nombre: str, langue: str) -> list[str]:
+    """Un lot une fois, avec son nombre d'objets : « 110 (5 badges) », jamais « 110, 110… »."""
     comptes = Counter(reperes)
     return [
-        r if n == 1 else formuler("{lot} ({n} badges)", langue, "patrimoine", lot=r, n=str(n))
+        r if n == 1 else formuler(gabarit_nombre, langue, "patrimoine", lot=r, n=str(n))
         for r, n in sorted(comptes.items(), key=lambda rn: _cle_lot(rn[0]))
     ]
+
+
+class Repere(NamedTuple):
+    """Ce que le conseil retrouve dans le parc : le numéro du lot, sinon le code de l'objet."""
+
+    texte: str
+    est_un_lot: bool
 
 
 def du_conseil(session: Session, porteurs: dict[int, set[int]]) -> set[int]:
@@ -148,19 +156,26 @@ def du_conseil(session: Session, porteurs: dict[int, set[int]]) -> set[int]:
     }
 
 
-def repere(session: Session, objet, gabarit_code: str, langue: str) -> str:
+def repere(session: Session, objet, gabarit_code: str, langue: str) -> Repere:
     """Le lot de l'objet, sinon son code — ce que le conseil retrouve dans le parc."""
     lot = session.get(Lot, objet.lot_id) if objet.lot_id else None
     if lot:
-        return lot.numero
-    return formuler(gabarit_code, langue, "patrimoine", code=objet.code)
+        return Repere(lot.numero, True)
+    return Repere(formuler(gabarit_code, langue, "patrimoine", code=objet.code), False)
 
 
-def rediger(ecarts: dict[str, tuple[str, str]], reperes: dict, langue: str) -> list[Constat]:
-    """Les écarts relevés, dans l'ordre de la table, chacun avec ses lots regroupés."""
+def rediger(
+    ecarts: dict[str, tuple[str, str]], reperes: dict, gabarit_nombre: str, langue: str
+) -> list[Constat]:
+    """Les écarts relevés, dans l'ordre de la table : les lots regroupés et comptés, puis les
+    objets sans lot, cités par leur code (#3702)."""
     return [
         constat(
-            code, gravite, formuler(phrase, langue, "patrimoine"), _regrouper(reperes[code], langue)
+            code,
+            gravite,
+            formuler(phrase, langue, "patrimoine"),
+            _regrouper([r.texte for r in reperes[code] if r.est_un_lot], gabarit_nombre, langue),
+            sorted({r.texte for r in reperes[code] if not r.est_un_lot}, key=_cle_lot),
         )
         for code, (gravite, phrase) in ecarts.items()
         if reperes.get(code)
@@ -198,7 +213,7 @@ class _Lecture:
             codes |= self.batiments
         return codes
 
-    def repere(self, badge: Vigik, langue: str) -> str:
+    def repere(self, badge: Vigik, langue: str) -> Repere:
         """Le lot du badge, sinon son code."""
         return repere(self.session, badge, "badge {code}", langue)
 
@@ -252,7 +267,7 @@ def _sans_portillon(lu: _Lecture, ouvertes: set[str]) -> list[str]:
 def constater_badges(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> list[Constat]:
     """Les écarts des badges Vigik actifs — avertissements et inconnus, jamais bloquants."""
     lu = _Lecture(session)
-    reperes: dict[str, list[str]] = defaultdict(list)
+    reperes: dict[str, list[Repere]] = defaultdict(list)
     sans_acces = prestataires = 0
     for badge in lu.badges:
         ecarts = _detention(lu, badge)
@@ -268,9 +283,9 @@ def constater_badges(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> list[
         for code in ecarts:
             reperes[code].append(lu.repere(badge, langue))
 
-    trouves = rediger(_ECARTS, reperes, langue)
+    trouves = rediger(_ECARTS, reperes, "{lot} ({n} badges)", langue)
     tres_dotes = [
-        lu.repere(badges[0], langue)
+        lu.repere(badges[0], langue).texte  # un lot : `par_lot` ne range que les badges à lot
         for badges in lu.par_lot.values()
         if len(badges) > SEUIL_BADGES_PAR_LOT
     ]

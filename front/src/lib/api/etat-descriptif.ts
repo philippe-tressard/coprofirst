@@ -12,6 +12,9 @@ export interface ConstatPatrimoine {
 	gravite: 'bloquant' | 'inconnu' | 'avertissement' | 'information';
 	message: string;
 	lots: string[];
+	/** Ce qui n'a pas de lot, cité par son code et rédigé par le serveur (« télécommande
+	 *  TC-0003 ») : jamais préfixé de « Lot » (#3702). */
+	objets: string[];
 }
 
 /** Une ligne de l'état descriptif, telle que le fichier l'écrit — `LigneLue`. */
