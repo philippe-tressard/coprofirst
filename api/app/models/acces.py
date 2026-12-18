@@ -82,6 +82,10 @@ class _ObjetAcces(SQLModel):
     #: TC », le porteur depuis « Mes lots & accès » (`acces_gestes.noter_si_modifie`).
     #: `None` = jamais modifié. L'import et la fin d'un bail ne la posent pas.
     modifie_le: Optional[NaiveDatetime] = None
+    #: Qui l'a faite (demande du 18/12/2026) : le conseil la lit en infobulle sur la date.
+    #: `None` = personne de connu — une modification d'avant cette colonne, ou un compte
+    #: supprimé depuis (la purge la délie, `suppression_compte`).
+    modifie_par_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id", index=True)
     #: 🔹 **Exception décidée par le conseil syndical** (demande du 18/12/2026) : ce que
     #: l'objet ouvre s'écarte EXPRÈS de la règle de la copropriété (les accès fixes
     #: réglés dans Périmètres, les bâtiments des lots). Les accès fixes ne s'y ajoutent

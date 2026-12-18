@@ -279,7 +279,7 @@ def modifier_acces_admin(
     #  l'exception décidée par le conseil, qui garde ce qu'il a enregistré.
     completer_objet(session, type_acces, objet)
     journaliser_acces(user, type_acces, objet, avant, exception_avant)
-    noter_si_modifie(objet, etat)
+    noter_si_modifie(objet, etat, user)
     session.add(objet)
     synchroniser_import(session, type_acces, objet)  # le parc complète l'import
     session.commit()

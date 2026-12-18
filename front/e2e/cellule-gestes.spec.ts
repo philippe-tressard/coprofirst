@@ -11,7 +11,7 @@
  *
  *  Codes, lots et porteur fictifs.
  */
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { AccesAdmin, AccesPorteur } from '../src/lib/api/acces';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
 
@@ -45,6 +45,7 @@ const BADGE: AccesAdmin = {
 	porteur_sans_compte: false,
 	prestataire_id: null,
 	modifie_le: '2026-12-17T09:30:00',
+	modifie_par_nom: 'Jean-Baptiste MARTIN-LEROY',
 	exception_cs: false,
 	commentaire: null,
 };
@@ -64,14 +65,29 @@ async function attendreFiletContinu(cellule: Locator) {
 		.toEqual({ haute: true, ecart: 0 });
 }
 
-test('Badges & TC : la cellule des gestes a la hauteur de sa ligne', async ({ page }) => {
+/**  Le parc « Badges & TC » du conseil, avec le badge de démonstration. */
+async function ouvrirLeParc(page: Page) {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/acces/admin/vigiks') return [BADGE];
 	});
 	await page.setViewportSize({ width: 1100, height: 900 });
 	await page.goto('/espace-cs/badges');
 	await attendreHydratation(page);
+}
+
+test('Badges & TC : la cellule des gestes a la hauteur de sa ligne', async ({ page }) => {
+	await ouvrirLeParc(page);
 	await attendreFiletContinu(page.locator('td.bc-gestes').first());
+});
+
+test('Badges & TC : la date « Modifié » dit qui, au toucher comme au clic (18/12/2026)', async ({
+	page,
+}) => {
+	await ouvrirLeParc(page);
+	const date = page.locator('td.bc-date').getByRole('button');
+	await expect(date).toHaveAccessibleName(/Modifié le .* par Jean-Baptiste MARTIN-LEROY/);
+	await date.click();
+	await expect(page.locator('td.bc-date')).toContainText('par Jean-Baptiste MARTIN-LEROY');
 });
 
 test('Mes lots & accès : la cellule « Signaler perdu » a la hauteur de sa ligne', async ({
