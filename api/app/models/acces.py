@@ -37,6 +37,10 @@ class StatutAcces(str, Enum):
     perdu = "perdu"
 
 
+#: La longueur d'un commentaire du conseil sur un badge — quelques phrases, pas un dossier.
+COMMENTAIRE_MAX = 1000
+
+
 class _ObjetAcces(SQLModel):
     """Les champs que partagent `Vigik` et `Telecommande` — écrits UNE fois (#1564).
 
@@ -73,6 +77,16 @@ class _ObjetAcces(SQLModel):
     #: TC », le porteur depuis « Mes lots & accès » (`acces_gestes.noter_si_modifie`).
     #: `None` = jamais modifié. L'import et la fin d'un bail ne la posent pas.
     modifie_le: Optional[NaiveDatetime] = None
+    #: 🔹 **Exception décidée par le conseil syndical** (demande du 18/12/2026) : ce que
+    #: l'objet ouvre s'écarte EXPRÈS de la règle de la copropriété (les accès fixes
+    #: réglés dans Périmètres, les bâtiments des lots). Les accès fixes ne s'y ajoutent
+    #: plus d'office (`acces_choix.completer_acces`), et le constat le range parmi les
+    #: exceptions au lieu de le signaler (`acces_constats`).
+    exception_cs: bool = Field(default=False, sa_column_kwargs={"server_default": "false"})
+    #: Ce que le conseil note sur l'objet — le motif d'une exception, une difficulté.
+    #: 🔒 Lu par le conseil SEUL (`AccesAdminOut`), jamais par le porteur, jamais dans un
+    #: constat ni une ligne de journal : un texte libre parle de personnes.
+    commentaire: Optional[str] = None
 
 
 class Vigik(_ObjetAcces, table=True):

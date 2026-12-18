@@ -42,7 +42,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
 from app.auth.deps import require_admin, require_cs_or_admin
@@ -54,8 +54,9 @@ from app.models.core import (
     Utilisateur,
     Vigik,
 )
+from app.models.acces import COMMENTAIRE_MAX
 from app.routers.acces.vues import AccesAdminOut, _acces_admin_out
-from app.utils.acces_choix import completer_acces, valider_acces
+from app.utils.acces_choix import completer_objet, valider_acces
 from app.utils.acces_detachement import detacher_acces
 from app.utils.acces_gestes import (
     _acces_json,
@@ -120,6 +121,16 @@ class AccesAdminBody(BaseModel):
     #: le badge sans le lien. Un rattachement silencieusement perdu est pire
     #: qu'une erreur affichée.
     ticket_numero: Optional[str] = None
+    #: Une exception décidée par le conseil : l'objet s'écarte exprès de la règle
+    #: (`Vigik.exception_cs`). `None` = ne pas changer.
+    exception_cs: Optional[bool] = None
+    #: Ce que le conseil note sur l'objet. `None` = ne pas changer ; vide = effacer.
+    commentaire: Optional[str] = Field(default=None, max_length=COMMENTAIRE_MAX)
+
+
+def _commentaire(texte: Optional[str]) -> Optional[str]:
+    """Le commentaire à enregistrer — un texte vide l'efface."""
+    return (texte or "").strip() or None
 
 
 def _acces_admin(session: Session, type_acces: TypeAcces, objet_id: int):
@@ -186,6 +197,8 @@ def creer_acces_admin(
         user_id=porteur.id if porteur else None,
         lot_id=body.lot_id,
         statut=body.statut or StatutAcces.actif,
+        exception_cs=bool(body.exception_cs),
+        commentaire=_commentaire(body.commentaire),
         perimetre_cible=_acces_json(
             session,
             type_acces,
@@ -193,6 +206,7 @@ def creer_acces_admin(
             body.lot_id,
             porteur.id if porteur else None,
             body.statut or StatutAcces.actif,
+            bool(body.exception_cs),
         ),
     )
     session.add(objet)
@@ -225,7 +239,7 @@ def modifier_acces_admin(
     changement de code, pas de retirer le geste.
     """
     objet = _acces_admin(session, type_acces, objet_id)
-    avant, etat = objet.perimetre_cible, etat_avant(objet)
+    avant, exception_avant, etat = objet.perimetre_cible, objet.exception_cs, etat_avant(objet)
     ticket = _ticket_par_numero(session, body.ticket_numero)
     #  🔒 La MÊME validation qu'à la création, et c'est tout l'intérêt de la
     #  sortir du formulaire : une restriction qui ne vivrait que dans l'écran
@@ -245,13 +259,18 @@ def modifier_acces_admin(
         objet.lot_id = body.lot_id or None
     if body.statut is not None:
         objet.statut = body.statut
+    if body.exception_cs is not None:
+        objet.exception_cs = body.exception_cs
+    if body.commentaire is not None:
+        objet.commentaire = _commentaire(body.commentaire)
     if body.perimetre_cible is not None:
-        objet.perimetre_cible = _acces_json(session, type_acces, body.perimetre_cible, None, None)
-    #  Après TOUS les champs : un badge qui redevient actif reçoit ses portillons.
-    objet.perimetre_cible = completer_acces(
-        session, type_acces, objet.perimetre_cible, objet.statut
-    )
-    journaliser_acces(user, type_acces, objet, avant)
+        objet.perimetre_cible = _acces_json(
+            session, type_acces, body.perimetre_cible, None, None, exception=objet.exception_cs
+        )
+    #  Après TOUS les champs : un badge qui redevient actif reçoit ses accès fixes — sauf
+    #  l'exception décidée par le conseil, qui garde ce qu'il a enregistré.
+    completer_objet(session, type_acces, objet)
+    journaliser_acces(user, type_acces, objet, avant, exception_avant)
     noter_si_modifie(objet, etat)
     session.add(objet)
     synchroniser_import(session, type_acces, objet)  # le parc complète l'import

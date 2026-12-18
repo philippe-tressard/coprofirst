@@ -686,3 +686,10 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : « affaire » porte des sens parasites (commerciale, judiciaire, « une bonne affaire ») ; « dossier » est le mot du syndic et de la copropriété.
 - **Écarté** : garder « affaire ».
 - **Tenu par** : `npm run lint:vocabulaire-ecran` (le mot abandonné compris), `api/tests/test_vocabulaire_dossier.py` (code de l'API, catalogue des messages, manuel, README), `test_courriel_reponse_ticket.py` (les trois mots du sujet relevés).
+
+### n° 92 · en vigueur — Badges et TC : la règle de la copropriété, ses exceptions, un commentaire
+18/12/2026 · l'utilisateur · §15
+- **Décidé** : un nouveau badge Vigik ouvre le ou les bâtiments des lots de son porteur (les logements ; une annexe ouvre sa circulation), plus les accès fixes des badges ; une nouvelle télécommande ouvre les accès fixes des télécommandes. Les accès fixes se règlent par copropriété dans Admin › Copropriété › Périmètres (case « Accès fixes »), jamais en dur. Deux exceptions du conseil, cumulées : le profil du porteur (un lot du conseil n'est pas en « excès ») et la case « Exception décidée par le conseil syndical » posée sur l'objet — ni complété, ni jugé, rangé parmi les exceptions du constat. Un champ « Commentaire » (section Description du cadre, pliée) note un motif ou une difficulté, lu par le conseil seul.
+- **Pourquoi** : la règle variait d'une copropriété à l'autre, et le constat exigeait déjà les bâtiments de tous les lots que la déduction refusait de poser (« deux bâtiments = on ne sait pas »).
+- **Remplace** : « deux bâtiments rendent *on ne sait pas* » (#953) et « proposer, jamais poser » pour les bâtiments des logements (25/10/2026, #2217) ; la section Description de l'accès, « sans objet » depuis #1329.
+- **Tenu par** : `api/tests/test_acces_exceptions_cs.py`, `test_acces_constats_telecommandes.py`, `test_acces_portillons.py`, `front/e2e/portes-badge.spec.ts`.

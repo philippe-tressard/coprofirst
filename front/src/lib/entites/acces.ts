@@ -87,10 +87,13 @@ export const ACCES: EntiteDeclaree = {
 			pliee: true,
 		},
 		{
+			//  🔴 Sans objet jusqu'au 18/12/2026 (« un commentaire libre en ferait une seconde
+			//  source ») ; demandé par Philippe : noter une exception du conseil ou une
+			//  difficulté. Lu par le conseil SEUL — jamais servi au porteur (`AccesAdminOut`).
 			id: 'description',
-			sansObjet:
-				'Un accès se dit par son type, son code et ce qu’il ouvre ; un commentaire libre ' +
-				'en ferait une seconde source, que personne ne tiendrait à jour.',
+			objet: 'Le commentaire du conseil — le motif d’une exception, une difficulté',
+			titreEcran: ['Commentaire'],
+			pliee: true,
 		},
 		{
 			id: 'pieces_jointes',

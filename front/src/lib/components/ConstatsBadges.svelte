@@ -1,6 +1,8 @@
 <!--
   **Les badges dont l'accès diffère de ce que leurs lots justifient** — Espace CS ›
-  Badges & accès (#2217).
+  Badges & accès (#2217) —, **et les télécommandes qui s'écartent de leurs accès fixes**
+  (18/12/2026, `utils/acces_constats_telecommandes`). Deux lectures, deux encarts : un
+  échec de l'une ne tait pas l'autre.
 
   Un badge « mal doté » ne se voyait qu'à la porte fermée, un badge « trop doté »
   jamais. Le constat se calcule côté serveur (`utils/acces_constats`) ; cet encart
@@ -17,13 +19,18 @@
 	import { t } from '#lib/i18n/index.ts';
 
 	let constats: ConstatPatrimoine[] | null = null;
+	let constatsTc: ConstatPatrimoine[] | null = null;
 
-	onMount(async () => {
-		try {
-			constats = await acces.constatsBadges();
-		} catch {
-			constats = null; // l'encart se tait : le parc reste utilisable
-		}
+	onMount(() => {
+		//  Chaque encart se tait s'il n'a pas pu lire : le parc reste utilisable.
+		acces.constatsBadges().then(
+			(c) => (constats = c),
+			() => (constats = null),
+		);
+		acces.constatsTelecommandes().then(
+			(c) => (constatsTc = c),
+			() => (constatsTc = null),
+		);
 	});
 </script>
 
@@ -31,6 +38,14 @@
 	<div class="constats-badges">
 		<p class="constats-badges-titre">{$t('Écarts entre les badges et leurs lots')}</p>
 		<ConstatsLots {constats} />
+	</div>
+{/if}
+{#if constatsTc && constatsTc.length}
+	<div class="constats-badges">
+		<p class="constats-badges-titre">
+			{$t('Écarts entre les télécommandes et leurs accès fixes')}
+		</p>
+		<ConstatsLots constats={constatsTc} />
 	</div>
 {/if}
 

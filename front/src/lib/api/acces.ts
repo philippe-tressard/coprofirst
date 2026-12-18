@@ -67,6 +67,11 @@ export interface AccesAdmin extends AccesPorteur {
 	/** La dernière modification par une personne — le conseil ici, le porteur depuis
 	 *  « Mes lots & accès » ; `null` = jamais modifié depuis sa création. */
 	modifie_le: string | null;
+	/** Une exception décidée par le conseil : ce que l'objet ouvre s'écarte exprès de la
+	 *  règle de la copropriété — ni complété, ni jugé par le constat (18/12/2026). */
+	exception_cs: boolean;
+	/** Le commentaire du conseil — servi à lui seul, jamais au porteur. */
+	commentaire: string | null;
 }
 
 /**  Un badge tel que sa TABLE le porte (`Vigik`, `Telecommande`) — ce que rend la
@@ -271,6 +276,7 @@ export const acces = {
 	},
 	//  Les badges dont l'accès diffère de ce que leurs lots justifient — jamais bloquant.
 	constatsBadges: () => api.get<ConstatPatrimoine[]>('/acces/admin/constats-badges'),
+	constatsTelecommandes: () => api.get<ConstatPatrimoine[]>('/acces/admin/constats-telecommandes'),
 	listVigiks: () => api.get<AccesAdmin[]>('/acces/admin/vigiks'),
 	listTelecommandes: () => api.get<AccesAdmin[]>('/acces/admin/telecommandes'),
 	//  Le TYPE est un paramètre de chemin, pas deux méthodes : `vigik` et

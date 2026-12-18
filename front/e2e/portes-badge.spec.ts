@@ -4,7 +4,8 @@
  *  « Proposer, jamais poser » : les portes que les lots justifient s'affichent avec
  *  leur raison, ne cochent rien d'elles-mêmes, et ne partent dans la requête que si
  *  le conseil les REPREND — ce que l'écran montre est ce qui part. Les écarts entre
- *  les badges et leurs lots se lisent en tête du parc.
+ *  les badges et leurs lots se lisent en tête du parc, ceux des télécommandes à part ;
+ *  l'exception du conseil et son commentaire partent avec l'accès (18/12/2026).
  *
  *  Lots, codes et comptes fictifs.
  */
@@ -33,12 +34,22 @@ const CONSTATS: ConstatPatrimoine[] = [
 	},
 ];
 
+const CONSTATS_TC: ConstatPatrimoine[] = [
+	{
+		code: 'tc_sans_acces_fixe',
+		gravite: 'avertissement',
+		message: "Télécommande active qui n'ouvre pas tous les accès fixes des télécommandes.",
+		lots: ['941'],
+	},
+];
+
 async function ouvrir(page: Page) {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/acces/admin/choix-acces') return CHOIX;
 		if (chemin === '/api/acces/admin/imports-lots') return LOTS;
 		if (chemin.startsWith('/api/acces/admin/portes-proposees')) return PROPOSITION;
 		if (chemin === '/api/acces/admin/constats-badges') return CONSTATS;
+		if (chemin === '/api/acces/admin/constats-telecommandes') return CONSTATS_TC;
 		if (chemin === '/api/acces/admin/vigik') return { id: 1, code: 'V-931' };
 	});
 	await page.goto('/espace-cs/badges');
@@ -89,4 +100,33 @@ test('sans reprise, rien de la proposition ne part', async ({ page }) => {
 	await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
 	const corps = (await envoi).postDataJSON();
 	expect(corps.perimetre_cible ?? []).toEqual([]);
+});
+
+test('les écarts des télécommandes se lisent à part, sous ceux des badges', async ({ page }) => {
+	await ouvrir(page);
+	await expect(page.getByText('Écarts entre les télécommandes et leurs accès fixes')).toBeVisible();
+	await expect(
+		page.getByText("Télécommande active qui n'ouvre pas tous les accès fixes des télécommandes."),
+	).toBeVisible();
+});
+
+test("l'exception du conseil et son commentaire partent dans la requête (18/12/2026)", async ({
+	page,
+}) => {
+	await ouvrir(page);
+	await page.getByRole('button', { name: 'Enregistrer un accès' }).click();
+	await page.locator('#acces-code').fill('V-933');
+	await page.getByRole('combobox').filter({ hasText: '— aucun lot —' }).selectOption('31');
+	await page.getByRole('button', { name: /^Accès/ }).click();
+	await page.getByRole('checkbox', { name: 'Exception décidée par le conseil syndical' }).check();
+	await page.getByRole('button', { name: /^Commentaire/ }).click();
+	await page.locator('#acces-commentaire').fill('  portillon refusé  ');
+
+	const envoi = page.waitForRequest(
+		(r) => r.url().endsWith('/api/acces/admin/vigik') && r.method() === 'POST',
+	);
+	await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+	const corps = (await envoi).postDataJSON();
+	expect(corps.exception_cs).toBe(true);
+	expect(corps.commentaire).toBe('portillon refusé');
 });

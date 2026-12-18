@@ -130,6 +130,8 @@
 		perimetre_cible: [] as string[],
 		statut: 'actif',
 		ticket_numero: '',
+		exception_cs: false,
+		commentaire: '',
 	});
 	let saisie = SAISIE_VIERGE();
 
@@ -148,6 +150,8 @@
 			perimetre_cible: [...(a.perimetre_cible ?? [])],
 			statut: String(a.statut),
 			ticket_numero: '',
+			exception_cs: a.exception_cs,
+			commentaire: a.commentaire ?? '',
 		};
 		editId = `${a.type}-${a.id}`;
 		formOuvert = false;
@@ -178,6 +182,9 @@
 				perimetre_cible: saisie.perimetre_cible,
 				statut: saisie.statut,
 				ticket_numero: saisie.ticket_numero.trim() || null,
+				exception_cs: saisie.exception_cs,
+				//  Vide efface en correction ; le serveur le ramène à « aucun ».
+				commentaire: saisie.commentaire.trim(),
 			};
 			if (editId) {
 				const [type, id] = editId.split('-');
@@ -255,7 +262,8 @@
 	 *  ⚠️ Un tri, pas un regroupement : les lignes restent des lignes. Grouper
 	 *  demanderait de décider ce qu'on affiche pour un porteur sans badge, et la
 	 *  table ne répond pas à cette question-là. */
-	let triCol: 'porteur' | 'type' | 'code' | 'lot' | 'acces' | 'statut' | 'modifie' = 'porteur';
+	let triCol: 'porteur' | 'type' | 'code' | 'lot' | 'acces' | 'statut' | 'modifie' | 'commentaire' =
+		'porteur';
 	let triAsc = true;
 
 	function trierPar(col: typeof triCol) {
@@ -280,6 +288,7 @@
 		if (triCol === 'statut') return a.statut ?? '';
 		//  Un instant ISO se range comme une chaîne ; jamais modifié = vide, en tête.
 		if (triCol === 'modifie') return a.modifie_le ?? '';
+		if (triCol === 'commentaire') return a.commentaire ?? '';
 		return a.code ?? '';
 	}
 

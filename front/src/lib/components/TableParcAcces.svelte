@@ -58,7 +58,7 @@
 			      actionnable (`CLAUDE.md`, règle 3). `aria-sort` dit au lecteur
 			      d'écran ce que la flèche montre à l'œil. -->
 			<tr>
-				{#each [['type', $t('Type')], ['code', $t('Code')], ['porteur', $t('Porteur')], ['lot', $t('Lot')], ['acces', $t('Accès')], ['statut', $t('Statut')], ['modifie', $t('Modifié')]] as [col, libelle] (col)}
+				{#each [['type', $t('Type')], ['code', $t('Code')], ['porteur', $t('Porteur')], ['lot', $t('Lot')], ['acces', $t('Accès')], ['statut', $t('Statut')], ['modifie', $t('Modifié')], ['commentaire', $t('Commentaire')]] as [col, libelle] (col)}
 					<th aria-sort={triCol === col ? (triAsc ? 'ascending' : 'descending') : 'none'}>
 						<button type="button" class="th-tri" on:click={() => dispatch('trier', col)}>
 							{libelle}<span class="th-fleche" aria-hidden="true">
@@ -98,6 +98,11 @@
 						<BadgePerimetre libelle={a.perimetre_libelle}>
 							<span class="bc-vide">—</span>
 						</BadgePerimetre>
+						<!--  Une exception décidée par le conseil (18/12/2026) : ce que l'objet
+						      ouvre s'écarte exprès de la règle de la copropriété. -->
+						{#if a.exception_cs}
+							<span class="badge badge-orange bc-pastille">{$t('Exception CS')}</span>
+						{/if}
 					</td>
 					<td>
 						<Badge teinte={statutAccesBadge(a.statut)}>{$t(statutAccesLabel(a.statut))}</Badge>
@@ -111,6 +116,8 @@
 							</time>
 						{/if}
 					</td>
+					<!--  Le commentaire du conseil — lu par lui seul (18/12/2026). -->
+					<td class="bc-commentaire">{a.commentaire ?? ''}</td>
 					<!--  Crayon puis corbeille, au trait — l'ordre arrêté par la carte de ticket. La
 					      corbeille n'apparaît que pour l'admin : l'écran dit alors
 					      la même chose que le serveur, ni plus ni moins. -->
@@ -146,7 +153,7 @@
 					      sans déplacer ce qu'on regarde (`ux-patterns` §14 ter).
 					      Aucune `cle` n'est nécessaire : rien n'a bougé. -->
 					<tr>
-						<td colspan="8" class="bc-edition">
+						<td colspan="9" class="bc-edition">
 							<slot name="edition" />
 						</td>
 					</tr>
@@ -188,6 +195,11 @@
 	}
 	.bc-date {
 		white-space: nowrap;
+	}
+	.bc-commentaire {
+		max-width: 18rem;
+		color: var(--color-text-muted);
+		overflow-wrap: anywhere;
 	}
 	.bc-pastille {
 		font-size: var(--fs-2xs);

@@ -157,14 +157,24 @@ export const CONSEIL: Record<string, string> = {
 		'A lost or suspended access fob stays in the inventory: that is how we know it is in circulation. Only an administrator can remove a line entered by mistake.',
 	'{n} lieu(x)': '{n} place(s)',
 	'déduit du lot': 'deduced from the unit',
-	'les portails de la résidence': 'the residence gates',
 	'Ce que ses lots justifient': 'What their units justify',
 	'Proposition reprise': 'Suggestion taken up',
 	'Reprendre la proposition': 'Take up the suggestion',
-	"Ce que le badge ouvre. Laissé vide à la création, il est déduit : le bâtiment du lot, ou celui du porteur si tous ses lots sont dans le même. Actif, il reçoit aussi d'office les accès fixes, comme les portillons, et la copropriété entière s'enregistre bâtiment par bâtiment. La proposition ne coche rien d'elle-même : reprise, elle se retranche dans la liste avant d'enregistrer.":
-		"What the access fob opens. Left empty on creation, it is deduced: the unit's block, or the holder's if all their units are in the same one. When active, it also gets the fixed access, such as the side gates, by default, and the whole co-owned building is saved block by block. The suggestion ticks nothing by itself: once taken up, it can be trimmed in the list before saving.",
-	"Ce que la télécommande ouvre. Laissé vide, elle reçoit les portails d'accès de la résidence.":
-		"What the remote opens. Left empty, it gets the residence's access gates.",
+	"Ce que le badge ouvre. Laissé vide à la création, il est déduit : le ou les bâtiments des lots du porteur. Actif, il reçoit aussi d'office les accès fixes des badges, réglés dans Admin › Copropriété › Périmètres, et la copropriété entière s'enregistre bâtiment par bâtiment. La proposition ne coche rien d'elle-même : reprise, elle se retranche dans la liste avant d'enregistrer.":
+		"What the access fob opens. Left empty on creation, it is deduced: the block or blocks of the holder's units. When active, it also gets the fixed access of access fobs by default, set in Admin › Co-owned building › Scopes, and the whole co-owned building is saved block by block. The suggestion ticks nothing by itself: once taken up, it can be trimmed in the list before saving.",
+	'Ce que la télécommande ouvre. Laissé vide, elle reçoit les accès fixes des télécommandes, réglés dans Admin › Copropriété › Périmètres.':
+		'What the remote opens. Left empty, it gets the fixed access of remote controls, set in Admin › Co-owned building › Scopes.',
+	'Exception décidée par le conseil syndical': "Exception decided by the co-owners' council",
+	"Ce qu'il ouvre n'est alors ni complété ni jugé sur la règle de la copropriété. Le motif se note dans le commentaire.":
+		"What it opens is then neither completed nor assessed against the co-owned building's rule. The reason goes in the comment.",
+	"Le motif d'une exception, une difficulté…": 'The reason for an exception, a difficulty…',
+	'Lu par le conseil syndical seul : le porteur ne le voit pas.':
+		"Read by the co-owners' council only: the holder does not see it.",
+	'Exception CS': "Co-owners' council exception",
+	'Écarts entre les télécommandes et leurs accès fixes':
+		'Differences between remote controls and their fixed access',
+	renseigné: 'filled in',
+	'ses accès fixes': 'its fixed access',
 	'Dossier lié': 'Linked case',
 	'TK-241422': 'TK-241422',
 	"Le geste s'inscrit alors dans le fil de ce dossier. Un numéro inconnu refuse l'enregistrement plutôt que de perdre le lien en silence.":

@@ -55,7 +55,6 @@ CAS = {
 PROPOSENT_PLUS = {
     "b_place_desservie_par_un_autre_batiment",
     "c_exterieur_une_seule_place",
-    "e_logements_dans_deux_batiments",
 }
 
 
@@ -158,15 +157,30 @@ def test_la_ligne_de_journal_dit_qui_et_quoi_sans_donnee_personnelle(caplog):
     from app.utils.acces_gestes import journaliser_acces
     from app.utils.types_acces import VIGIK
 
-    objet = SimpleNamespace(id=7, user_id=12, perimetre_cible='["bat:1","bat:4"]', code="V9")
+    objet = SimpleNamespace(
+        id=7,
+        user_id=12,
+        perimetre_cible='["bat:1","bat:4"]',
+        code="V9",
+        exception_cs=False,
+        commentaire="refuse le portillon, voir le syndic",  # texte libre : jamais journalisé
+    )
     with caplog.at_level(logging.INFO, logger="securite"):
         journaliser_acces(SimpleNamespace(id=3), VIGIK, objet, '["bat:1"]')
         journaliser_acces(SimpleNamespace(id=3), VIGIK, objet, objet.perimetre_cible)  # inchangé
-    (ligne,) = [r for r in caplog.records if "acces_perimetre_pose" in r.getMessage()]
-    assert ligne.levelno == logging.WARNING
-    assert ligne.getMessage().endswith(
-        "acteur=3 cible=12 type=vigik objet=7 avant=bat:1 apres=bat:1,bat:4"
+        objet.exception_cs = True  # l'exception seule change : elle s'inscrit aussi
+        journaliser_acces(SimpleNamespace(id=3), VIGIK, objet, objet.perimetre_cible, False)
+    lignes = [r for r in caplog.records if "acces_perimetre_pose" in r.getMessage()]
+    assert [r.levelno for r in lignes] == [logging.WARNING, logging.WARNING]
+    assert (
+        lignes[0]
+        .getMessage()
+        .endswith(
+            "acteur=3 cible=12 type=vigik objet=7 avant=bat:1 apres=bat:1,bat:4 exception=non"
+        )
     )
+    assert lignes[1].getMessage().endswith("exception=oui")
+    assert not any("syndic" in r.getMessage() for r in caplog.records)
 
 
 def test_un_badge_chez_le_locataire_ne_se_justifie_pas_par_les_autres_lots_du_bailleur(session):

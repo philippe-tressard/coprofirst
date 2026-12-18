@@ -3353,8 +3353,8 @@
       "en": "Access fob that opens a block none of its units justifies (all blocks included, except for a unit of the co-owners' council)."
     },
     "badge_sans_portillon": {
-      "fr": "Badge actif qui ouvre un bâtiment mais pas les portillons.",
-      "en": "Active access fob that opens a block but not the side gates."
+      "fr": "Badge actif qui ouvre un bâtiment mais pas tous les accès fixes des badges (réglés dans Admin › Copropriété › Périmètres).",
+      "en": "Active access fob that opens a block but not all the fixed accesses of access fobs (set in Admin › Co-owned building › Scopes)."
     },
     "badge_lot_sans_proprietaire": {
       "fr": "Badge actif sur un lot qui n'a plus de copropriétaire actif : badge à reprendre ?",
@@ -3367,6 +3367,10 @@
     "badge_non_juge": {
       "fr": "Badge qu'on ne peut pas juger : aucun lot actif, ou des lots sans bâtiment ni circulation (état descriptif non appliqué).",
       "en": "Access fob that cannot be assessed: no active unit, or units with neither a block nor an access route (schedule of units not applied)."
+    },
+    "badge_exception": {
+      "fr": "Badge en exception décidée par le conseil syndical : ce qu'il ouvre n'est pas jugé.",
+      "en": "Access fob under an exception decided by the co-owners' council: what it opens is not assessed."
     },
     "badge_nombreux": {
       "fr": "Lot qui a plus de {seuil} badges actifs : à vérifier dans le parc.",
@@ -3387,6 +3391,34 @@
     "badge_par_code": {
       "fr": "badge {code}",
       "en": "access fob {code}"
+    },
+    "tc_sans_acces_fixe": {
+      "fr": "Télécommande active qui n'ouvre pas tous les accès fixes des télécommandes (réglés dans Admin › Copropriété › Périmètres).",
+      "en": "Active remote control that does not open all the fixed accesses of remote controls (set in Admin › Co-owned building › Scopes)."
+    },
+    "tc_exces": {
+      "fr": "Télécommande qui ouvre un accès hors des accès fixes des télécommandes, sauf pour un lot du conseil syndical.",
+      "en": "Remote control that opens an access outside the fixed accesses of remote controls, except for a unit of the co-owners' council."
+    },
+    "tc_exception": {
+      "fr": "Télécommande en exception décidée par le conseil syndical : ce qu'elle ouvre n'est pas jugé.",
+      "en": "Remote control under an exception decided by the co-owners' council: what it opens is not assessed."
+    },
+    "tc_non_juge": {
+      "fr": "Aucun accès fixe n'est réglé pour les télécommandes (Admin › Copropriété › Périmètres) : elles ne peuvent pas être jugées.",
+      "en": "No fixed access is set for remote controls (Admin › Co-owned building › Scopes): they cannot be assessed."
+    },
+    "tc_sans_acces_un": {
+      "fr": "{n} télécommande active sans accès enregistré : le conseil syndical le décide dans le parc.",
+      "en": "{n} active remote control with no recorded access: the co-owners' council decides it in the inventory."
+    },
+    "tc_sans_acces_plusieurs": {
+      "fr": "{n} télécommandes actives sans accès enregistré : le conseil syndical le décide dans le parc.",
+      "en": "{n} active remote controls with no recorded access: the co-owners' council decides it in the inventory."
+    },
+    "tc_par_code": {
+      "fr": "télécommande {code}",
+      "en": "remote control {code}"
     }
   }
 }

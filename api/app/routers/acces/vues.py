@@ -183,6 +183,11 @@ class AccesAdminOut(AccesPorteur):
     lot_libelle: Optional[str] = None
     #: La dernière modification par une personne ; `None` = jamais (`acces_gestes`).
     modifie_le: Optional[datetime] = None
+    #: Une exception décidée par le conseil (`Vigik.exception_cs`, 18/12/2026).
+    exception_cs: bool = False
+    #: 🔒 Le commentaire du conseil — ICI seulement, jamais dans la vue du porteur
+    #: (`AccesPorteur`) : un texte libre parle de personnes.
+    commentaire: Optional[str] = None
 
 
 def _acces_admin_out(
@@ -209,6 +214,8 @@ def _acces_admin_out(
                 porteur_rang=colonne[o.id].rang,
                 porteur_sans_compte=colonne[o.id].sans_compte,
                 modifie_le=o.modifie_le,
+                exception_cs=o.exception_cs,
+                commentaire=o.commentaire,
             ).dans_la_langue(langue)  # le lieu, dans la langue du lecteur (#3534)
         )
     #  Par code : c'est ce qu'on a sous les yeux quand on cherche « à qui est ce

@@ -1,6 +1,6 @@
 """Ce qu'un badge OUVRE, et comment on le devine quand personne ne l'a dit.
 
-## La règle (14/09/2026, #953)
+## La règle (14/09/2026, #953 ; élargie le 18/12/2026 : le ou les bâtiments)
 
 > « par défaut le bâtiment du logement possédé ; exceptionnellement certains
 >   badges ont accès à tous les bâtiments »
@@ -60,14 +60,14 @@ def code_batiment(batiment_id: int) -> str:
 
 
 def acces_deduit(batiments: Iterable[Optional[int]]) -> Optional[list[str]]:
-    """L'accès déduit des bâtiments où la personne a des lots.
+    """L'accès déduit des bâtiments où la personne a des lots — le ou les bâtiments.
 
     >>> acces_deduit([2])
     ['bat:2']
     >>> acces_deduit([2, 2, 2])
     ['bat:2']
-    >>> acces_deduit([2, 3]) is None
-    True
+    >>> acces_deduit([3, 2, 3])
+    ['bat:3', 'bat:2']
     >>> acces_deduit([]) is None
     True
     >>> acces_deduit([None]) is None
@@ -75,24 +75,21 @@ def acces_deduit(batiments: Iterable[Optional[int]]) -> Optional[list[str]]:
     >>> acces_deduit([2, None])
     ['bat:2']
 
-    🔴 **UN SEUL bâtiment, pas un seul appartement** — et c'est un élargissement
-    assumé de la consigne, qui disait « sauf s'il possède plusieurs appartements ».
+    🔴 **Le ou les bâtiments des lots possédés** (règle de la copropriété du 18/12/2026,
+    qui remplace « deux bâtiments rendent *on ne sait pas* » de #953) : le propriétaire
+    d'un logement au bâtiment 1 et d'un autre au bâtiment 2 reçoit les deux. C'est aussi
+    ce que le constat exige (`acces_constats`, « manque ») : la déduction et le constat
+    disaient deux choses sur le même badge.
 
-    Un accès ouvre un **bâtiment**, pas une porte d'appartement : quelqu'un qui
-    possède les lots 210 et 212 du bâtiment 2 n'introduit aucune ambiguïté sur ce
-    que son badge doit ouvrir. Refuser là perdrait une information pour rien.
+    Dans l'ordre d'arrivée, chacun une fois ; `completer_acces` les range ensuite dans
+    l'ordre de l'arbre.
 
-    ⚠️ Deux bâtiments rendent le choix impossible, et on rend alors **`None`** —
-    *« on ne sait pas »*. Choisir le premier serait une décision déguisée en
-    donnée, sur un droit d'accès physique. C'est le seul sens dans lequel se
-    tromper est rattrapable : une case vide se remarque, un mauvais bâtiment non.
-
-    ⚠️ Les lots **sans bâtiment** (une place de parking) sont ignorés, pas
-    comptés comme une seconde valeur : ils ne disent rien du bâtiment, et les
-    compter ferait échouer la déduction pour un propriétaire d'appartement qui a
-    aussi un parking — c'est-à-dire presque tout le monde.
+    ⚠️ Les lots **sans bâtiment** (une place de parking) sont ignorés : ils ne disent
+    rien du bâtiment. Sans aucun bâtiment, **`None`** — *« on ne sait pas »* (#953) :
+    une case vide se remarque, une porte posée au hasard non.
     """
-    distincts = {b for b in batiments if b is not None}
-    if len(distincts) != 1:
-        return None
-    return [code_batiment(distincts.pop())]
+    codes: list[str] = []
+    for b in batiments:
+        if b is not None and (code := code_batiment(b)) not in codes:
+            codes.append(code)
+    return codes or None

@@ -93,7 +93,7 @@ def rattacher(type_acces, imp, session: Session):
     #  rattachement ne le posait pas, et la colonne « Accès » restait vide sur
     #  tout le parc importé (signalé le 23/09/2026). Une valeur déjà posée ne
     #  se remplace pas.
-    from app.utils.acces_choix import completer_acces
+    from app.utils.acces_choix import completer_objet
     from app.utils.acces_gestes import _acces_json
 
     if objet.perimetre_cible is None:
@@ -101,9 +101,7 @@ def rattacher(type_acces, imp, session: Session):
             session, type_acces, None, objet.lot_id, objet.user_id, objet.statut
         )
     #  Une valeur déjà posée reçoit ses portillons, si le badge est actif (17/12/2026).
-    objet.perimetre_cible = completer_acces(
-        session, type_acces, objet.perimetre_cible, objet.statut
-    )
+    completer_objet(session, type_acces, objet)
     session.add(objet)
     session.flush()
 

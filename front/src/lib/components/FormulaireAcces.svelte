@@ -32,7 +32,7 @@
 	import { libelleLotPourBadge, lotsPourBadge, type LotPourBadge } from '#lib/imports-acces.ts';
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
 	import { ACCES } from '#lib/entites/acces.ts';
-	import { STATUT_ACCES_OPTIONS } from '#lib/types-acces.ts';
+	import { COMMENTAIRE_ACCES_MAX, STATUT_ACCES_OPTIONS } from '#lib/types-acces.ts';
 	import { sectionPresente, type Etat } from '#lib/entites/types.ts';
 	import { pliageDe, requisDe } from '#lib/pliage.ts';
 	import { acces as apiAcces, type ChoixAcces, type PorteProposee } from '#lib/api/acces.ts';
@@ -74,6 +74,8 @@
 		perimetre_cible: string[];
 		statut: string;
 		ticket_numero: string;
+		exception_cs: boolean;
+		commentaire: string;
 	};
 
 	/** `true` quand on corrige : le TYPE ne se change plus, il identifie l'objet. */
@@ -229,7 +231,7 @@
 				? $t('{n} lieu(x)', { n: saisie.perimetre_cible.length })
 				: accesSuitLeLot
 					? $t('déduit du lot')
-					: $t('les portails de la résidence')}
+					: $t('ses accès fixes')}
 		>
 			<PerimetrePicker
 				bind:value={saisie.perimetre_cible}
@@ -263,13 +265,25 @@
 			<p class="aide">
 				{#if accesSuitLeLot}
 					{$t(
-						"Ce que le badge ouvre. Laissé vide à la création, il est déduit : le bâtiment du lot, ou celui du porteur si tous ses lots sont dans le même. Actif, il reçoit aussi d'office les accès fixes, comme les portillons, et la copropriété entière s'enregistre bâtiment par bâtiment. La proposition ne coche rien d'elle-même : reprise, elle se retranche dans la liste avant d'enregistrer.",
+						"Ce que le badge ouvre. Laissé vide à la création, il est déduit : le ou les bâtiments des lots du porteur. Actif, il reçoit aussi d'office les accès fixes des badges, réglés dans Admin › Copropriété › Périmètres, et la copropriété entière s'enregistre bâtiment par bâtiment. La proposition ne coche rien d'elle-même : reprise, elle se retranche dans la liste avant d'enregistrer.",
 					)}
 				{:else}
 					{$t(
-						"Ce que la télécommande ouvre. Laissé vide, elle reçoit les portails d'accès de la résidence.",
+						'Ce que la télécommande ouvre. Laissé vide, elle reçoit les accès fixes des télécommandes, réglés dans Admin › Copropriété › Périmètres.',
 					)}
 				{/if}
+			</p>
+			<!--  L'exception du conseil (18/12/2026) : l'objet s'écarte EXPRÈS de la règle de
+			      la copropriété. Les accès fixes ne s'y ajoutent plus d'office, et le constat
+			      le range parmi les exceptions au lieu de le signaler. -->
+			<label class="field-check">
+				<input type="checkbox" bind:checked={saisie.exception_cs} />
+				{$t('Exception décidée par le conseil syndical')}
+			</label>
+			<p class="aide">
+				{$t(
+					"Ce qu'il ouvre n'est alors ni complété ni jugé sur la règle de la copropriété. Le motif se note dans le commentaire.",
+				)}
 			</p>
 		</SectionFormulaire>
 	{/if}
@@ -294,6 +308,28 @@
 					{$t(
 						"Le geste s'inscrit alors dans le fil de ce dossier. Un numéro inconnu refuse l'enregistrement plutôt que de perdre le lien en silence.",
 					)}
+				</span>
+			</div>
+		</SectionFormulaire>
+	{/if}
+
+	{#if sectionPresente(ACCES, etat, 'description')}
+		<SectionFormulaire
+			titre={$t('Commentaire')}
+			pour="acces-commentaire"
+			pliable={pliageDe(ACCES, 'description')}
+			valeurModifiee={!!saisie.commentaire.trim()}
+			resume={saisie.commentaire.trim() ? $t('renseigné') : $t('aucun')}
+		>
+			<div class="field champ-large">
+				<textarea
+					id="acces-commentaire"
+					bind:value={saisie.commentaire}
+					maxlength={COMMENTAIRE_ACCES_MAX}
+					rows="3"
+					placeholder={$t("Le motif d'une exception, une difficulté…")}></textarea>
+				<span class="aide">
+					{$t('Lu par le conseil syndical seul : le porteur ne le voit pas.')}
 				</span>
 			</div>
 		</SectionFormulaire>
