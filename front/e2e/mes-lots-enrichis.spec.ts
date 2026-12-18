@@ -85,6 +85,7 @@ function lot(champs: Partial<MonLot>): MonLot {
 				message:
 					'Le numéro de la cave (celui de sa porte ou de son marquage, distinct du numéro de lot) n’est pas renseigné.',
 				lots: [],
+				objets: [],
 			},
 		],
 		...champs,

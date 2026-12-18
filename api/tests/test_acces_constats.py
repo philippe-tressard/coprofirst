@@ -170,7 +170,8 @@ def test_inconnu_compte_ordre_des_lots_et_jamais_bloquant(session):
     trouves = _constats(session)
     assert trouves["badge_manque"].lots == ["15", "109", "110"]
     assert trouves["badge_non_juge"].gravite == INCONNU
-    assert trouves["badge_non_juge"].lots == ["badge V4"]
+    assert trouves["badge_non_juge"].lots == []  # sans lot : cité par son code, sans « Lot »
+    assert trouves["badge_non_juge"].objets == ["badge V4"]
     assert trouves["badge_sans_acces"].message.startswith("1 badge actif sans accès")
     assert trouves["badge_manque"].gravite == AVERTISSEMENT
     assert all(c.gravite != BLOQUANT for c in trouves.values())
@@ -184,5 +185,5 @@ def test_le_constat_se_dit_dans_la_langue_de_la_requete(session):
     trouves = _constats(session, "en")
     assert trouves["badge_manque"].message.startswith("Access fob that does not open")
     assert trouves["badge_manque"].lots == ["911 (2 access fobs)"]
-    assert trouves["badge_non_juge"].lots == ["access fob V4"]
+    assert trouves["badge_non_juge"].objets == ["access fob V4"]
     assert trouves["badge_sans_acces"].message.startswith("1 active access fob")

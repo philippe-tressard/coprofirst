@@ -31,7 +31,7 @@ from sqlmodel import Session, select
 
 from app.models.acces import StatutAcces, Telecommande
 from app.utils.acces_choix import codes_fixes
-from app.utils.acces_constats import du_conseil, rediger, repere
+from app.utils.acces_constats import Repere, du_conseil, rediger, repere
 from app.utils.acces_prestataire import archives_parmi
 from app.utils.constats import AVERTISSEMENT, INCONNU, INFORMATION, Constat, constat
 from app.utils.langue import LANGUE_PAR_DEFAUT
@@ -108,7 +108,7 @@ def constater_telecommandes(session: Session, langue: str = LANGUE_PAR_DEFAUT) -
     porteurs = porteurs_par_acces(session, objets)
     conseil = du_conseil(session, porteurs)
     archive = archives_parmi(session, objets)
-    reperes: dict[str, list[str]] = defaultdict(list)
+    reperes: dict[str, list[Repere]] = defaultdict(list)
     sans_acces = 0
     for tc in objets:
         if tc.id in archive:
@@ -126,7 +126,7 @@ def constater_telecommandes(session: Session, langue: str = LANGUE_PAR_DEFAUT) -
         for code in ecarts:
             reperes[code].append(repere(session, tc, "télécommande {code}", langue))
 
-    trouves = rediger(_ECARTS, reperes, langue)
+    trouves = rediger(_ECARTS, reperes, "{lot} ({n} télécommandes)", langue)
     if sans_acces:
         trouves.append(
             constat(
