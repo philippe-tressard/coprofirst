@@ -257,8 +257,9 @@ const ECRANS: {
 		temoin: '.carte-corps',
 		geste: async (p) => {
 			//  Le TITRE, non le centre de la carte : selon la rangée d'actions, le centre
-			//  tombait sur une icône (le lien copié, au lieu de la carte dépliée).
-			await p.locator('.carte-liste .ec-titre').first().click();
+			//  tombait sur une icône (le lien copié, au lieu de la carte dépliée). Et
+			//  l'affaire par son NOM, non la première : l'épinglée passe en tête (#3713).
+			await p.locator('.carte-liste', { hasText: AFFAIRE.titre }).locator('.ec-titre').click();
 			await p.getByRole('button', { name: /La synthèse/ }).click();
 		},
 	},
