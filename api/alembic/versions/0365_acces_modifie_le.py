@@ -7,8 +7,8 @@ ne se reconstitue (on ne sait pas ce qui les a changés avant).
 
 Un AJOUT seul (#1757) : une colonne nullable, que l'image précédente ignore.
 
-Revision ID: 0364
-Revises: 0363
+Revision ID: 0365
+Revises: 0364
 """
 
 import sqlalchemy as sa
@@ -16,8 +16,8 @@ from alembic import op
 
 from app.utils.colonnes_presentes import colonnes_presentes
 
-revision = "0364"
-down_revision = "0363"
+revision = "0365"
+down_revision = "0364"
 branch_labels = None
 depends_on = None
 
