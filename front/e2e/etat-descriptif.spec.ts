@@ -66,6 +66,7 @@ function etat(applicable: boolean): EtatDescriptif {
 						gravite: 'bloquant',
 						message: 'Lettre de bâtiment sans correspondance : saisir la lettre de l’acte.',
 						lots: [],
+						objets: [],
 					},
 				],
 		lettres_citees: ['X'],
@@ -135,6 +136,7 @@ function etatIncomplet(): EtatDescriptif {
 				gravite: 'avertissement',
 				message: '« Charges générales » : il en manque 1.',
 				lots: [],
+				objets: [],
 			},
 		],
 	};
