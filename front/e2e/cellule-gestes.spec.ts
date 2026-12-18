@@ -44,6 +44,8 @@ const BADGE: AccesAdmin = {
 	porteur_rang: 0,
 	porteur_sans_compte: false,
 	modifie_le: '2026-12-17T09:30:00',
+	exception_cs: false,
+	commentaire: null,
 };
 
 /**  Le bas de la cellule et celui de sa ligne, au pixel près : le filet est continu.
