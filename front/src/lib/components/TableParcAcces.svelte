@@ -27,6 +27,7 @@
 	import { statutAccesBadge, statutAccesLabel } from '#lib/types-acces.ts';
 	import type { AccesAdmin } from '#lib/api/index.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import { fmtDateShort, fmtDatetime } from '#lib/date.ts';
 
 	type Ligne = AccesAdmin & { type: string };
 
@@ -57,7 +58,7 @@
 			      actionnable (`CLAUDE.md`, règle 3). `aria-sort` dit au lecteur
 			      d'écran ce que la flèche montre à l'œil. -->
 			<tr>
-				{#each [['type', $t('Type')], ['code', $t('Code')], ['porteur', $t('Porteur')], ['lot', $t('Lot')], ['acces', $t('Accès')], ['statut', $t('Statut')]] as [col, libelle] (col)}
+				{#each [['type', $t('Type')], ['code', $t('Code')], ['porteur', $t('Porteur')], ['lot', $t('Lot')], ['acces', $t('Accès')], ['statut', $t('Statut')], ['modifie', $t('Modifié')]] as [col, libelle] (col)}
 					<th aria-sort={triCol === col ? (triAsc ? 'ascending' : 'descending') : 'none'}>
 						<button type="button" class="th-tri" on:click={() => dispatch('trier', col)}>
 							{libelle}<span class="th-fleche" aria-hidden="true">
@@ -101,6 +102,15 @@
 					<td>
 						<Badge teinte={statutAccesBadge(a.statut)}>{$t(statutAccesLabel(a.statut))}</Badge>
 					</td>
+					<!--  La dernière modification par une personne (conseil ou porteur) ; vide
+					      si personne n'y a touché depuis sa création. L'heure, au survol. -->
+					<td class="bc-date">
+						{#if a.modifie_le}
+							<time datetime={a.modifie_le} title={fmtDatetime(a.modifie_le)}>
+								{fmtDateShort(a.modifie_le)}
+							</time>
+						{/if}
+					</td>
 					<!--  Crayon puis corbeille, au trait — l'ordre arrêté par la carte de ticket. La
 					      corbeille n'apparaît que pour l'admin : l'écran dit alors
 					      la même chose que le serveur, ni plus ni moins. -->
@@ -136,7 +146,7 @@
 					      sans déplacer ce qu'on regarde (`ux-patterns` §14 ter).
 					      Aucune `cle` n'est nécessaire : rien n'a bougé. -->
 					<tr>
-						<td colspan="7" class="bc-edition">
+						<td colspan="8" class="bc-edition">
 							<slot name="edition" />
 						</td>
 					</tr>
@@ -175,6 +185,9 @@
 	}
 	.bc-code {
 		font-family: monospace;
+	}
+	.bc-date {
+		white-space: nowrap;
 	}
 	.bc-pastille {
 		font-size: var(--fs-2xs);
