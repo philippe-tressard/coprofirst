@@ -95,6 +95,12 @@ def copros_par_lot(session: Session) -> dict[int, set[int]]:
     return _Liens(session).copros_du_lot
 
 
+def locataires_par_lot(session: Session) -> dict[int, set[int]]:
+    """`{lot: ses locataires}` — lien `user_lot` actif ou bail en cours : qui peut tenir
+    un badge remis « chez le locataire »."""
+    return _Liens(session).locataires_du_lot
+
+
 def porteurs_par_acces(session: Session, objets: Iterable) -> dict[int, set[int]]:
     """`{id de l'objet: identifiants de ses porteurs}` — la règle, en lot."""
     liens = _Liens(session)
@@ -150,7 +156,10 @@ def _porteurs_affiches(session: Session, objets: list) -> dict[int, tuple]:
         comptes = [u for u in (session.get(Utilisateur, uid) for uid in par_objet[o.id]) if u]
         comptes.sort(key=lambda u: cle_de_classement(u.prenom, u.nom))
         if comptes:
-            affiches = [nom_affiche(u.prenom, u.nom) for u in comptes]
+            #  Un nom une fois (signalé le 17/12/2026) : deux comptes au même
+            #  « Prénom NOM » sur un lot — un doublon d'inscription — se lisaient
+            #  « X, X ». Un conjoint, un parent, autrement nommé, reste.
+            affiches = list(dict.fromkeys(nom_affiche(u.prenom, u.nom) for u in comptes))
             lus[o.id] = (", ".join(affiches), ("compte", comptes[0].id), False)
         elif o.lot_id and o.lot_id in fichier:
             lus[o.id] = (nom_du_fichier_affiche(fichier[o.lot_id]), ("fichier", o.lot_id), True)

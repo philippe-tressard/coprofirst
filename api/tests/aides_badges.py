@@ -10,9 +10,11 @@ le compte de `aides_base.compte` (#1495).
 from __future__ import annotations
 
 import pytest
+from sqlmodel import select
 
-from app.models.copropriete import Lot
+from app.models.copropriete import Lot, NatureLot, TypeLot
 from app.models.core import LotImport, StatutAcces, StatutImport, UserLot, Utilisateur
+from app.models.perimetre import Perimetre
 from app.utils.types_acces import TELECOMMANDE, VIGIK
 from tests.aides_base import compte
 
@@ -31,6 +33,33 @@ def _compte(session, nom: str) -> Utilisateur:
 
 def _lot(session, type_acces, numero="12", batiment_id=None) -> Lot:
     lot = Lot(numero=numero, type=type_acces.types_lot[0], batiment_id=batiment_id)
+    session.add(lot)
+    session.commit()
+    session.refresh(lot)
+    return lot
+
+
+def lot_de_nature(session, numero, nature, batiment_id=None, circulation=None) -> Lot:
+    """Un lot de cette nature, situé dans un bâtiment ou desservi par une circulation.
+
+    La circulation est un nœud de l'arbre, créé à la demande par son code (« bat:4 ») :
+    les portes d'un badge (`test_acces_portes.py`) et son constat
+    (`test_acces_constats.py`) en parlent de la même façon.
+    """
+    noeud = None
+    if circulation:
+        noeud = session.exec(select(Perimetre).where(Perimetre.code == circulation)).first()
+        if noeud is None:
+            noeud = Perimetre(code=circulation, libelle=circulation)
+            session.add(noeud)
+            session.flush()
+    lot = Lot(
+        numero=numero,
+        type=TypeLot.parking if nature is NatureLot.parking else TypeLot.appartement,
+        nature=nature,
+        batiment_id=batiment_id,
+        circulation_perimetre_id=noeud.id if noeud else None,
+    )
     session.add(lot)
     session.commit()
     session.refresh(lot)
