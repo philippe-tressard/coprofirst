@@ -11,6 +11,10 @@
  *
  *  Désormais : le liseré dit `urgente` (servi), sur les deux écrans ; l'épinglé se
  *  dit une fois, par la pastille, sur toutes les cartes.
+ *
+ *  **Puis les épinglés se regroupent en tête de Dossiers, sous le bandeau de
+ *  l'accueil** (18/12/2026, arbitrage n° 94, #3713) : « on ne comprend pas que ces
+ *  2 affaires sont épinglées » — la pastille seule ne suffisait pas à la liste.
  */
 import type { Page } from '@playwright/test';
 import { expect, simulerApi, test } from './aides';
@@ -57,6 +61,16 @@ const ACTUALITE = {
 	cree_le: '2026-12-08T10:00:00',
 	mis_a_jour_le: '2026-12-08T10:00:00',
 };
+//  Un dossier NON épinglé, servi en tête : le regroupement ne se fie pas à l'ordre reçu.
+const AUTRE = {
+	...DOSSIER,
+	id: 9,
+	numero: 'TK-100200',
+	titre: 'Ampoule du hall',
+	priorite: 'normale',
+	urgente: false,
+	epingle: false,
+};
 const FLUX = {
 	items: [
 		{
@@ -76,11 +90,15 @@ const FLUX = {
 	sante: {},
 };
 
-const simuler = (page: Page) =>
+const simuler = (page: Page, tickets: object[] = [DOSSIER, ACTUALITE]) =>
 	simulerApi(page, (chemin) => {
 		if (chemin === '/api/flux') return FLUX;
-		if (chemin === '/api/tickets') return [DOSSIER, ACTUALITE];
+		if (chemin === '/api/tickets') return tickets;
+		if (chemin === '/api/tickets/7') return DOSSIER;
 	});
+
+/** Le bandeau « 📌 Épinglé » — le même composant à l'accueil et dans Dossiers. */
+const bandeau = (page: Page) => page.locator('.epingle-bloc');
 
 const carteDe = (page: Page, titre: string) =>
 	page.locator('.carte-liste', { hasText: titre }).first();
@@ -110,4 +128,33 @@ test('l’épinglé se dit une fois, par la pastille, sur toutes les cartes', as
 		//  Le seul 📌 de la carte est celui de sa pastille — une assertion qui attend (#1830).
 		await expect(carte, titre).toHaveText(/^[^📌]*📌[^📌]*$/u);
 	}
+});
+
+test('les épinglés se regroupent en tête de Dossiers, sous le bandeau de l’accueil', async ({
+	page,
+}) => {
+	await simuler(page, [AUTRE, DOSSIER, ACTUALITE]);
+	await page.goto('/tickets');
+
+	await expect(bandeau(page).getByRole('heading', { name: '📌 Épinglé' })).toBeVisible();
+	for (const titre of [DOSSIER.titre, ACTUALITE.titre])
+		await expect(bandeau(page).locator('.carte-liste', { hasText: titre })).toBeVisible();
+	//  L'autre reste dans la liste, hors du bandeau, et après lui.
+	const autre = carteDe(page, AUTRE.titre);
+	await expect(autre).toBeVisible();
+	await expect(bandeau(page).locator('.carte-liste', { hasText: AUTRE.titre })).toHaveCount(0);
+	const haut = async (l: ReturnType<Page['locator']>) => (await l.boundingBox())?.y ?? NaN;
+	expect(await haut(bandeau(page))).toBeLessThan(await haut(autre));
+});
+
+test('pas de bandeau sans épinglé, ni sur la page d’un dossier', async ({ page }) => {
+	await simuler(page, [AUTRE]);
+	await page.goto('/tickets');
+	//  Cas zéro : la liste est rendue avant qu'on juge l'absence du bandeau.
+	await expect(carteDe(page, AUTRE.titre)).toBeVisible();
+	await expect(bandeau(page)).toHaveCount(0);
+
+	await page.goto('/tickets/7');
+	await expect(carteDe(page, DOSSIER.titre)).toBeVisible();
+	await expect(bandeau(page)).toHaveCount(0);
 });
