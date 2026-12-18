@@ -262,8 +262,8 @@ export const ADMIN_2: Record<string, string> = {
 		'A fixed version is installed 7 days after its release',
 	'plus ancienne que celle qui tourne, c’est un ordre d’y revenir, sûr une version à la fois, les migrations n’étant compatibles qu’avec la précédente.':
 		'older than the one running, it is an order to go back to it, safe one version at a time, since migrations are only compatible with the previous one.',
-	'Urgence et Standard suivent les versions publiées, jamais en arrière : Urgence prend la dernière aussitôt, Standard attend ses 7 jours.':
-		'Urgence and Standard follow published versions, never backwards: Urgence takes the latest straight away, Standard waits its 7 days.',
+	'Urgence et Standard suivent les versions publiées, jamais en arrière : Urgence prend la dernière dès la nuit suivante, Standard attend ses 7 jours.':
+		'Urgence and Standard follow published versions, never backwards: Urgence takes the latest the following night, Standard waits its 7 days.',
 	'Seule une version publiée s’installe : elle a son archive de déploiement.':
 		'Only a published version is installed: it has its deployment archive.',
 

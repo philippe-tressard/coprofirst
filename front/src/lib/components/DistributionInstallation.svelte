@@ -6,7 +6,7 @@
   Un seul réglage, la **vague**, et la version cible qui en découle — calculée par le
   SERVEUR (`registre/canaux.version_cible`) et relue après chaque enregistrement ;
   l'écran n'en tient pas de seconde règle :
-  - **Urgence** : la dernière version publiée, aussitôt ;
+  - **Urgence** : la dernière version publiée, installée la nuit suivante ;
   - **Standard** : le dernier correctif de 7 jours de la mineure précédente ;
   - **Fixe** : une version choisie parmi les publiées — une liste construite sur les
     données, donc une liste déroulante (`ux-patterns`, seuil des listes courtes).
@@ -119,7 +119,7 @@
 		)}
 	{:else}
 		{$t(
-			'Urgence et Standard suivent les versions publiées, jamais en arrière : Urgence prend la dernière aussitôt, Standard attend ses 7 jours.',
+			'Urgence et Standard suivent les versions publiées, jamais en arrière : Urgence prend la dernière dès la nuit suivante, Standard attend ses 7 jours.',
 		)}
 	{/if}
 	{$t('Seule une version publiée s’installe : elle a son archive de déploiement.')}

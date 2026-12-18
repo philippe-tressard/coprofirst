@@ -146,7 +146,7 @@ L'application est accessible sur `http://localhost`.
 > `gh attestation verify oci://ghcr.io/philippe-tressard/coprofirst-api:<version> --owner philippe-tressard`.
 > **Ce que reçoit une installation** se décide à la référence, dans son **bail**
 > d'inscription au registre : son **canal** — *Urgence*, la dernière version publiée,
-> ou une version choisie — et sa **vague** — *Urgence* (aussitôt), *Standard* (le
+> ou une version choisie — et sa **vague** — *Urgence* (dès la nuit suivante), *Standard* (le
 > défaut : le dernier correctif de plus de 7 jours de la mineure qui précède la
 > dernière) ou *Fixe* (la version choisie, 7 jours après sa publication). La mise à
 > jour nocturne installe la version que le bail porte, et rien sans bail valide
