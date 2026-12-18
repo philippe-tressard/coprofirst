@@ -693,3 +693,10 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : la règle variait d'une copropriété à l'autre, et le constat exigeait déjà les bâtiments de tous les lots que la déduction refusait de poser (« deux bâtiments = on ne sait pas »).
 - **Remplace** : « deux bâtiments rendent *on ne sait pas* » (#953) et « proposer, jamais poser » pour les bâtiments des logements (25/10/2026, #2217) ; la section Description de l'accès, « sans objet » depuis #1329.
 - **Tenu par** : `api/tests/test_acces_exceptions_cs.py`, `test_acces_constats_telecommandes.py`, `test_acces_portillons.py`, `front/e2e/portes-badge.spec.ts`.
+
+### n° 93 · en vigueur — Un commentaire de ligne de tableau prend sa propre ligne, pas une colonne
+18/12/2026 · — · l'utilisateur, sur capture d'Espace CS › Badges & TC · non écrit dans `SKILL.md` (un seul tableau le porte)
+- **Décidé** : le commentaire d'un badge ou d'une télécommande s'affiche sur une ligne pleine largeur (`colspan` sur toutes les colonnes), sous la ligne de l'accès et au-dessus du filet, **seulement s'il est rempli** (un commentaire blanc n'en ouvre pas). Le filet de l'accès passe sous son commentaire ; le survol éclaire les deux lignes ensemble. En correction, la ligne se tait : le formulaire montre déjà le commentaire. La colonne ne se trie plus.
+- **Pourquoi** : une colonne « Commentaire » prenait la place des autres (Porteur, Lot, Accès passaient sur trois lignes) pour des accès qui, le plus souvent, n'en ont pas.
+- **Remplace** : la colonne « Commentaire » de n° 92 (même jour).
+- **Tenu par** : `front/e2e/commentaire-sous-ligne.spec.ts`.
