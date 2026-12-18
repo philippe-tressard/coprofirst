@@ -28,14 +28,14 @@ export const MARGE = 20;
 export const PLAFONDS = {
 	//  Le manuel entier : 27 137 mots le 24/11/2026, 15 520 le 25/11/2026,
 	//  3 888 le 26/11/2026 — pour 3 042 le 07/09/2026.
-	total: 3883,
+	total: 3881,
 	//  Les blocs dépliables (« En savoir plus ») : plus aucun depuis le 26/11/2026.
 	blocs: 0,
 	sections: {
 		intro: 94,
 		apropos: 208,
 		express: 466,
-		ecrans: 1216,
+		ecrans: 1215,
 		affaire: 1350,
 		icones: 311,
 		'logiciel-libre': 120,

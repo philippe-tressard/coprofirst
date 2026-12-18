@@ -56,6 +56,10 @@
       "fr": "Au moins un téléphone requis pour {nom_affiche}",
       "en": "At least one phone number required for {nom_affiche}"
     },
+    "ce_prestataire_est_archive_le_ressortir_avant": {
+      "fr": "Ce prestataire est archivé : le ressortir avant de lui remettre un badge",
+      "en": "This contractor is archived: restore it before giving it an access fob"
+    },
     "il_ne_peut_y_avoir_qu_un_seul_president_du_conseil_syndical": {
       "fr": "Il ne peut y avoir qu'un seul président du Conseil Syndical.",
       "en": "There can be only one chair of the co-owners' council."
@@ -67,6 +71,14 @@
     "aucun_etat_descriptif_en_attente": {
       "fr": "Aucun état descriptif en attente.",
       "en": "No schedule of units is pending."
+    },
+    "lot_porteur_ou_prestataire_requis": {
+      "fr": "Lot, porteur ou prestataire requis",
+      "en": "Unit, holder or contractor required"
+    },
+    "un_badge_de_prestataire_n_a_ni_lot_ni_porteur": {
+      "fr": "Un badge de prestataire n'a ni lot ni porteur",
+      "en": "A contractor's access fob has neither a unit nor a holder"
     },
     "un_controle_bloque_l_application": {
       "fr": "Un contrôle bloque l'application.",
@@ -3364,6 +3376,10 @@
       "fr": "Badge remis au locataire, alors que le lot n'a plus ce locataire (ni lien actif ni bail en cours) : badge à reprendre ?",
       "en": "Access fob handed to the tenant, although the unit no longer has this tenant (neither an active link nor a current lease): access fob to take back?"
     },
+    "badge_prestataire_archive": {
+      "fr": "Badge actif d'un prestataire archivé au carnet d'entretien : badge à reprendre ?",
+      "en": "Active access fob of a contractor archived in the maintenance log: access fob to take back?"
+    },
     "badge_non_juge": {
       "fr": "Badge qu'on ne peut pas juger : aucun lot actif, ou des lots sans bâtiment ni circulation (état descriptif non appliqué).",
       "en": "Access fob that cannot be assessed: no active unit, or units with neither a block nor an access route (schedule of units not applied)."
@@ -3384,6 +3400,14 @@
       "fr": "{n} badges actifs sans accès enregistré : le conseil syndical le décide dans le parc.",
       "en": "{n} active access fobs with no recorded access: the co-owners' council decides it in the inventory."
     },
+    "badge_prestataire_un": {
+      "fr": "{n} badge actif de prestataire : sans lot, ce qu'il ouvre n'est jugé que sur les accès fixes.",
+      "en": "{n} active contractor's access fob: with no unit, what it opens is assessed only against the fixed accesses."
+    },
+    "badge_prestataire_plusieurs": {
+      "fr": "{n} badges actifs de prestataires : sans lot, ce qu'ils ouvrent n'est jugé que sur les accès fixes.",
+      "en": "{n} active contractors' access fobs: with no unit, what they open is assessed only against the fixed accesses."
+    },
     "badge_lot_et_nombre": {
       "fr": "{lot} ({n} badges)",
       "en": "{lot} ({n} access fobs)"
@@ -3399,6 +3423,10 @@
     "tc_exces": {
       "fr": "Télécommande qui ouvre un accès hors des accès fixes des télécommandes, sauf pour un lot du conseil syndical.",
       "en": "Remote control that opens an access outside the fixed accesses of remote controls, except for a unit of the co-owners' council."
+    },
+    "tc_prestataire_archive": {
+      "fr": "Télécommande active d'un prestataire archivé au carnet d'entretien : télécommande à reprendre ?",
+      "en": "Active remote control of a contractor archived in the maintenance log: remote control to take back?"
     },
     "tc_exception": {
       "fr": "Télécommande en exception décidée par le conseil syndical : ce qu'elle ouvre n'est pas jugé.",

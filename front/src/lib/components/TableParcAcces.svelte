@@ -88,6 +88,10 @@
 						{#if a.porteur_sans_compte}
 							<span class="badge badge-gray bc-pastille">{$t('Sans compte')}</span>
 						{/if}
+						<!--  L'entreprise qui le détient (18/12/2026) : ni lot ni compte. -->
+						{#if a.prestataire_id}
+							<span class="badge badge-gray bc-pastille">{$t('Prestataire')}</span>
+						{/if}
 					</td>
 					<td>{a.lot_libelle ?? '—'}</td>
 					<!--  🔹 `BadgePerimetre` : le composant qui rend ce badge partout

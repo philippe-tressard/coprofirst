@@ -62,10 +62,12 @@
 	import {
 		acces as accesApi,
 		admin as adminApi,
+		prestataires as prestatairesApi,
 		type AccesAdmin,
 		type ChoixAcces,
 		type LotPourBadge,
 	} from '#lib/api/index.ts';
+	import { corpsDeSaisie, saisieDepuis, saisieVierge } from '#lib/saisie-acces.ts';
 	import { isAdmin } from '#lib/stores/auth.ts';
 	import BoutonNouveau from '#lib/components/BoutonNouveau.svelte';
 	import FormulaireAcces from '#lib/components/FormulaireAcces.svelte';
@@ -118,41 +120,23 @@
 	 *   sait faire. */
 	let choixAcces: Record<string, ChoixAcces> = {};
 	let lots: LotPourBadge[] = [];
+	/** Les prestataires du carnet, pour le badge du ménage ou de l'ascensoriste (18/12/2026). */
+	let prestataires: { id: number; nom: string }[] = [];
 	let formOuvert = false;
 	let editId: string | null = null;
 	let enregistrement = false;
 
-	const SAISIE_VIERGE = () => ({
-		type: 'vigik',
-		code: '',
-		porteur_id: null as number | null,
-		lot_id: null as number | null,
-		perimetre_cible: [] as string[],
-		statut: 'actif',
-		ticket_numero: '',
-		exception_cs: false,
-		commentaire: '',
-	});
-	let saisie = SAISIE_VIERGE();
+	//  La saisie, sa reprise et son corps vivent dans `#lib/saisie-acces` (18/12/2026).
+	let saisie = saisieVierge();
 
 	function ouvrirCreation() {
-		saisie = SAISIE_VIERGE();
+		saisie = saisieVierge();
 		editId = null;
 		formOuvert = true;
 	}
 
 	function ouvrirEdition(a: AccesAdmin & { type: string }) {
-		saisie = {
-			type: a.type,
-			code: a.code,
-			porteur_id: a.porteur_id ?? null,
-			lot_id: a.lot_id ?? null,
-			perimetre_cible: [...(a.perimetre_cible ?? [])],
-			statut: String(a.statut),
-			ticket_numero: '',
-			exception_cs: a.exception_cs,
-			commentaire: a.commentaire ?? '',
-		};
+		saisie = saisieDepuis(a);
 		editId = `${a.type}-${a.id}`;
 		formOuvert = false;
 	}
@@ -174,17 +158,7 @@
 		//  ⚠️ `tenter` porte le message d'erreur : un `try/catch` local serait la
 		//  soixante-huitième écriture de ce ternaire (`lint:message-erreur`).
 		await tenter(async () => {
-			const corps = {
-				code: saisie.code.trim(),
-				porteur_id: saisie.porteur_id,
-				//  `0` DÉLIE en correction ; à la création, « aucun » s'envoie vide.
-				lot_id: saisie.lot_id ?? (editId ? 0 : null),
-				perimetre_cible: saisie.perimetre_cible,
-				statut: saisie.statut,
-				ticket_numero: saisie.ticket_numero.trim() || null,
-				exception_cs: saisie.exception_cs,
-				commentaire: saisie.commentaire.trim(), // vide : efface en correction
-			};
+			const corps = corpsDeSaisie(saisie, !!editId);
 			if (editId) {
 				const [type, id] = editId.split('-');
 				await accesApi.modifierAcces(type, Number(id), corps);
@@ -235,6 +209,7 @@
 			}));
 			choixAcces = await accesApi.choixAcces();
 			lots = await accesApi.lotsImports();
+			prestataires = (await prestatairesApi.list()).map((p) => ({ id: p.id, nom: p.nom }));
 		} catch (e) {
 			erreur = messageErreur(e, $t('Chargement impossible'));
 		} finally {
@@ -290,8 +265,8 @@
 		return a.code ?? '';
 	}
 
-	/** Ni lot ni détenteur : le badge attend en stock, sans porteur à nommer. */
-	const enStock = (a: AccesAdmin) => !a.lot_id && !a.porteur_id;
+	/** Ni lot, ni détenteur, ni prestataire : le badge attend en stock, sans porteur à nommer. */
+	const enStock = (a: AccesAdmin) => !a.lot_id && !a.porteur_id && !a.prestataire_id;
 
 	$: filtrees = toutes
 		.filter((a) => !filtreType || a.type === filtreType)
@@ -342,7 +317,7 @@
 	<p class="bc-aide">
 		<PhraseBalisee
 			phrase={$t(
-				"Qui détient quoi, badges Vigik et télécommandes confondus. Le conseil syndical peut {enregistrer} un accès pour un copropriétaire, le {corriger} et l'{exporter} ; un résident déclare les siens depuis son espace, et l'import Excel les enregistre en masse.",
+				"Qui détient quoi, badges Vigik et télécommandes confondus. Le conseil syndical peut {enregistrer} un accès pour un copropriétaire ou un prestataire, le {corriger} et l'{exporter} ; un résident déclare les siens depuis son espace, et l'import Excel les enregistre en masse.",
 			)}
 			gras={{ enregistrer: $t('enregistrer'), corriger: $t('corriger'), exporter: $t('exporter') }}
 		/>
@@ -401,6 +376,7 @@
 		<FormulaireAcces
 			types={TYPES}
 			{porteurs}
+			{prestataires}
 			{lots}
 			{choixAcces}
 			bind:saisie
@@ -442,6 +418,7 @@
 					<FormulaireAcces
 						types={TYPES}
 						{porteurs}
+						{prestataires}
 						{lots}
 						{choixAcces}
 						bind:saisie

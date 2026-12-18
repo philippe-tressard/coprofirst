@@ -64,6 +64,9 @@ export interface AccesAdmin extends AccesPorteur {
 	porteur_rang: number;
 	/** Porteur nommé par le fichier des lots, faute de compte : la pastille « Sans compte ». */
 	porteur_sans_compte: boolean;
+	/** Le prestataire qui le détient — le ménage, l'ascensoriste : `porteur_nom` le nomme,
+	 *  et le badge n'a ni lot ni porteur (18/12/2026). */
+	prestataire_id: number | null;
 	/** La dernière modification par une personne — le conseil ici, le porteur depuis
 	 *  « Mes lots & accès » ; `null` = jamais modifié depuis sa création. */
 	modifie_le: string | null;

@@ -55,6 +55,11 @@ class _ObjetAcces(SQLModel):
     #: se déduisent du lot (`utils/porteurs_acces`, #1194). Facultatif : un
     #: badge rattaché à un lot sans compte n'est dans la main de personne.
     user_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id")
+    #: 🔹 **Le prestataire qui le détient** (demande du 18/12/2026) — le ménage,
+    #: l'ascensoriste : ni lot ni compte, une fiche du carnet d'entretien. Exclusif du
+    #: lot et de « en main » (`acces_prestataire`) : un badge appartient à un lot OU à
+    #: un prestataire. Rien ne s'en déduit — ce qu'il ouvre, le conseil le choisit.
+    prestataire_id: Optional[int] = Field(default=None, foreign_key="prestataire.id", index=True)
     statut: StatutAcces = StatutAcces.actif
     chez_locataire: bool = False  # True = en possession du locataire
     bail_id: Optional[int] = Field(

@@ -38,6 +38,7 @@
 	import { acces as apiAcces, type ChoixAcces, type PorteProposee } from '#lib/api/acces.ts';
 	import { perimetreLabelUn } from '#lib/perimetres/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { DETENTEURS_ACCES, saisieIncomplete, type SaisieAcces } from '#lib/saisie-acces.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	const dispatch = createEventDispatcher<{ annule: void; enregistre: void }>();
@@ -49,6 +50,9 @@
 	export let types: readonly { val: string; label: string }[] = [];
 	/** Les comptes de la copropriété — pour dire qui a l'objet en main. */
 	export let porteurs: { id: number; affiche: string }[] = [];
+	/**  Les prestataires du carnet d'entretien (18/12/2026) : le ménage, l'ascensoriste
+	 *   détiennent des badges sans lot ni compte. */
+	export let prestataires: { id: number; nom: string }[] = [];
 	/**  🔴 Les lots, avec le copropriétaire que le fichier leur donne (#1194) :
 	 *   un badge appartient au LOT, et ses porteurs s'en déduisent. */
 	export let lots: LotPourBadge[] = [];
@@ -66,17 +70,7 @@
 	 *   copropriété ». Le serveur le distingue : champ absent ⇒ il déduit le
 	 *   bâtiment ; liste vide ⇒ il respecte le vide. Une valeur généreuse par
 	 *   défaut sur un droit d'accès se lirait comme une décision. */
-	export let saisie: {
-		type: string;
-		code: string;
-		porteur_id: number | null;
-		lot_id: number | null;
-		perimetre_cible: string[];
-		statut: string;
-		ticket_numero: string;
-		exception_cs: boolean;
-		commentaire: string;
-	};
+	export let saisie: SaisieAcces;
 
 	/** `true` quand on corrige : le TYPE ne se change plus, il identifie l'objet. */
 	export let modeEdition = false;
@@ -90,8 +84,9 @@
 	/** `false` quand le formulaire s'ouvre DANS une ligne : pas de cadre imbriqué. */
 	export let encadre = true;
 
-	//  Un lot OU un détenteur : le serveur accepte l'un ou l'autre (#1194).
-	$: incomplet = !saisie.code.trim() || (!saisie.lot_id && !saisie.porteur_id);
+	//  Un lot OU un détenteur (#1194) — ou, seul, un prestataire (`#lib/saisie-acces`).
+	$: incomplet = saisieIncomplete(saisie);
+	$: parPrestataire = saisie.detenteur === 'prestataire';
 	//  Les lots de la nature du badge d'abord : l'appartement pour un Vigik,
 	//  le parking pour une télécommande — ce que dit le serveur (`types_lot`).
 	$: natureLot = saisie.type === 'vigik' ? 'appartement' : 'parking';
@@ -127,7 +122,7 @@
 			proposition = []; // une proposition absente ne bloque aucun geste
 		}
 	}
-	$: proposer(accesSuitLeLot, saisie.porteur_id, saisie.lot_id);
+	$: proposer(accesSuitLeLot && !parPrestataire, saisie.porteur_id, saisie.lot_id);
 	$: dejaRepris =
 		proposition.length > 0 && proposition.every((p) => saisie.perimetre_cible.includes(p.code));
 	function reprendre() {
@@ -229,9 +224,11 @@
 			valeurModifiee={saisie.perimetre_cible.length > 0 || saisie.exception_cs}
 			resume={saisie.perimetre_cible.length
 				? $t('{n} lieu(x)', { n: saisie.perimetre_cible.length })
-				: accesSuitLeLot
-					? $t('déduit du lot')
-					: $t('ses accès fixes')}
+				: parPrestataire
+					? $t('à choisir')
+					: accesSuitLeLot
+						? $t('déduit du lot')
+						: $t('ses accès fixes')}
 		>
 			<PerimetrePicker
 				bind:value={saisie.perimetre_cible}
@@ -242,7 +239,7 @@
 			<!--  🔒 Les choix sont RESTREINTS par type (15/09/2026) : un badge ne
 			      commande pas un local à poubelles. La liste vient du serveur, qui
 			      l'oppose aussi à la requête — l'écran propose, il ne protège pas. -->
-			{#if accesSuitLeLot && proposition.length}
+			{#if accesSuitLeLot && !parPrestataire && proposition.length}
 				<div class="proposition" aria-live="polite">
 					<p class="proposition-titre">{$t('Ce que ses lots justifient')}</p>
 					<ul>
@@ -263,7 +260,11 @@
 				</div>
 			{/if}
 			<p class="aide">
-				{#if accesSuitLeLot}
+				{#if parPrestataire}
+					{$t(
+						"Ce que le badge du prestataire ouvre, choisi par le conseil : rien ne se déduit, il n'a pas de lot. Un Vigik actif qui ouvre un bâtiment reçoit aussi d'office les accès fixes des badges, réglés dans Admin › Copropriété › Périmètres.",
+					)}
+				{:else if accesSuitLeLot}
 					{$t(
 						"Ce que le badge ouvre. Laissé vide à la création, il est déduit : le ou les bâtiments des lots du porteur. Actif, il reçoit aussi d'office les accès fixes des badges, réglés dans Admin › Copropriété › Périmètres, et la copropriété entière s'enregistre bâtiment par bâtiment. La proposition ne coche rien d'elle-même : reprise, elle se retranche dans la liste avant d'enregistrer.",
 					)}
@@ -343,35 +344,61 @@
 			titre={$t('Lot et porteur')}
 			requis={requisDe(ACCES, 'au_nom_de')}
 			pliable={pliageDe(ACCES, 'au_nom_de')}
-			rempli={!!saisie.lot_id || !!saisie.porteur_id}
+			rempli={parPrestataire ? !!saisie.prestataire_id : !!saisie.lot_id || !!saisie.porteur_id}
 		>
-			<label class="field champ-large">
-				<span>{$t('Lot')}<EtoileRequis vide={!saisie.lot_id && !saisie.porteur_id} /></span>
-				<select bind:value={saisie.lot_id}>
-					<option value={null}>{$t('— aucun lot —')}</option>
-					{#each lotsTries as l (l.id)}
-						<option value={l.id}>{libelleLotPourBadge(l)}</option>
-					{/each}
-				</select>
-				<span class="aide">
-					{$t(
-						'Le badge appartient au lot : tous ses copropriétaires en sont porteurs, conjoint compris.',
-					)}
-				</span>
-			</label>
+			<!--  Qui détient l'objet (18/12/2026) : un badge appartient à un lot, OU à un
+			      prestataire — jamais aux deux : seul le choix retenu part au serveur (`corpsDeSaisie`). -->
+			<ChoixPastilles
+				options={DETENTEURS_ACCES.map((o) => ({ ...o, label: $t(o.label) }))}
+				bind:valeur={saisie.detenteur}
+				tous={false}
+				libelle={$t('Détenu par')}
+				libelleDevant
+			/>
+			{#if parPrestataire}
+				<label class="field champ-large">
+					<span>{$t('Prestataire')}<EtoileRequis vide={!saisie.prestataire_id} /></span>
+					<select bind:value={saisie.prestataire_id}>
+						<option value={null}>{$t('— choisir un prestataire —')}</option>
+						{#each prestataires as p (p.id)}
+							<option value={p.id}>{p.nom}</option>
+						{/each}
+					</select>
+					<span class="aide">
+						{$t(
+							"Le ménage, l'ascensoriste : ni lot ni compte. La fiche se crée dans le carnet d'entretien, onglet Prestataires ; personne n'est prévenu dans l'application.",
+						)}
+					</span>
+				</label>
+			{:else}
+				<label class="field champ-large">
+					<span>{$t('Lot')}<EtoileRequis vide={!saisie.lot_id && !saisie.porteur_id} /></span>
+					<select bind:value={saisie.lot_id}>
+						<option value={null}>{$t('— aucun lot —')}</option>
+						{#each lotsTries as l (l.id)}
+							<option value={l.id}>{libelleLotPourBadge(l)}</option>
+						{/each}
+					</select>
+					<span class="aide">
+						{$t(
+							'Le badge appartient au lot : tous ses copropriétaires en sont porteurs, conjoint compris.',
+						)}
+					</span>
+				</label>
 
-			<label class="field champ-large">
-				{$t('En main')}
-				<select bind:value={saisie.porteur_id}>
-					<option value={null}>{$t('— personne de connu —')}</option>
-					{#each porteurs as p (p.id)}
-						<option value={p.id}>{p.affiche}</option>
-					{/each}
-				</select>
-				<span class="aide">
-					{$t("Qui a l'objet en main, s'il est connu. Il en est prévenu dans l'application.")}
-				</span>
-			</label>
+				<label class="field champ-large">
+					{$t('En main')}
+					<select bind:value={saisie.porteur_id}>
+						<option value={null}>{$t('— personne de connu —')}</option>
+						{#each porteurs as p (p.id)}
+							<option value={p.id}>{p.affiche}</option>
+						{/each}
+					</select>
+					<span class="aide">
+						{$t("Qui a l'objet en main, s'il est connu. Il en est prévenu dans l'application.")}
+					</span>
+				</label>
+			{/if}
 		</SectionFormulaire>
 	{/if}
 

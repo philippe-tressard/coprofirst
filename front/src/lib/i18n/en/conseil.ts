@@ -119,8 +119,8 @@ export const CONSEIL: Record<string, string> = {
 	'Codes, séparés par des virgules': 'Codes, separated by commas',
 	'Tous les badges de la copropriété': 'All the access fobs of the co-owned building',
 	enregistrer: 'record',
-	"Qui détient quoi, badges Vigik et télécommandes confondus. Le conseil syndical peut {enregistrer} un accès pour un copropriétaire, le {corriger} et l'{exporter} ; un résident déclare les siens depuis son espace, et l'import Excel les enregistre en masse.":
-		"Who holds what, Vigik access fobs and remotes alike. The co-owners' council can {enregistrer} an access for a co-owner, {corriger} it and {exporter} it; a resident declares their own from their space, and the Excel import records them in bulk.",
+	"Qui détient quoi, badges Vigik et télécommandes confondus. Le conseil syndical peut {enregistrer} un accès pour un copropriétaire ou un prestataire, le {corriger} et l'{exporter} ; un résident déclare les siens depuis son espace, et l'import Excel les enregistre en masse.":
+		"Who holds what, Vigik access fobs and remotes alike. The co-owners' council can {enregistrer} an access for a co-owner or a contractor, {corriger} it and {exporter} it; a resident declares their own from their space, and the Excel import records them in bulk.",
 	corriger: 'correct',
 	exporter: 'export',
 	'Seul un administrateur retire définitivement une ligne.':
@@ -187,4 +187,13 @@ export const CONSEIL: Record<string, string> = {
 	'— personne de connu —': '— nobody known —',
 	"Qui a l'objet en main, s'il est connu. Il en est prévenu dans l'application.":
 		'Who has the item in hand, if known. They are notified in the app.',
+	'Détenu par': 'Held by',
+	'Un lot ou un résident': 'A unit or a resident',
+	'Un prestataire': 'A contractor',
+	'— choisir un prestataire —': '— choose a contractor —',
+	"Le ménage, l'ascensoriste : ni lot ni compte. La fiche se crée dans le carnet d'entretien, onglet Prestataires ; personne n'est prévenu dans l'application.":
+		'The cleaning company, the lift contractor: neither a unit nor an account. The record is created in the maintenance log, Contractors tab; no one is notified in the app.',
+	'à choisir': 'to be chosen',
+	"Ce que le badge du prestataire ouvre, choisi par le conseil : rien ne se déduit, il n'a pas de lot. Un Vigik actif qui ouvre un bâtiment reçoit aussi d'office les accès fixes des badges, réglés dans Admin › Copropriété › Périmètres.":
+		"What the contractor's access fob opens, chosen by the co-owners' council: nothing is deduced, it has no unit. An active Vigik access fob that opens a block also automatically receives the fixed accesses of access fobs, set in Admin › Co-owned building › Scopes.",
 };

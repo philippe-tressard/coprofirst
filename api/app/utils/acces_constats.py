@@ -26,6 +26,13 @@ plus — l'« excès » ne se dit pas), et la **décision** posée sur l'objet
 exceptions, que le conseil voit. Elle ne couvre que l'OUVERTURE : un badge d'un lot vendu
 ressort toujours. Le commentaire du conseil n'apparaît jamais ici.
 
+## Les badges de prestataires (18/12/2026)
+
+Le badge du ménage ou de l'ascensoriste n'a pas de lot (`acces_prestataire`) : il ne se
+juge pas sur des lots — ni « manque » ni « excès », que le conseil a choisis —, il est
+compté. Les accès fixes s'y exigent comme ailleurs (« sans portillon »), et un badge
+actif dont le prestataire est archivé ressort, comme celui d'un lot vendu.
+
 Les télécommandes ont leur constat, bâti sur les mêmes aides :
 `acces_constats_telecommandes`.
 
@@ -62,6 +69,7 @@ from app.models.acces import StatutAcces, Vigik
 from app.models.copropriete import Lot
 from app.models.core import RoleUtilisateur, Utilisateur
 from app.utils.acces_choix import codes_batiments, codes_fixes
+from app.utils.acces_prestataire import archives_parmi
 from app.utils.acces_portes import lots_du_badge, portes_de_lot
 from app.utils.constats import AVERTISSEMENT, INCONNU, INFORMATION, Constat, constat
 from app.utils.langue import LANGUE_PAR_DEFAUT
@@ -94,6 +102,10 @@ _ECARTS: dict[str, tuple[str, str]] = {
     "badge_lot_sans_proprietaire": (
         AVERTISSEMENT,
         "Badge actif sur un lot qui n'a plus de copropriétaire actif : badge à reprendre ?",
+    ),
+    "badge_prestataire_archive": (
+        AVERTISSEMENT,
+        "Badge actif d'un prestataire archivé au carnet d'entretien : badge à reprendre ?",
     ),
     "badge_locataire_parti": (
         AVERTISSEMENT,
@@ -177,6 +189,7 @@ class _Lecture:
             if b.perimetre_cible is not None
         }
         self.du_conseil = du_conseil(session, self.porteurs)
+        self.prestataire_archive = archives_parmi(session, self.badges)
 
     def _developper(self, perimetre: str) -> set[str]:
         """Les codes ouverts, la racine développée en tous les bâtiments."""
@@ -191,7 +204,10 @@ class _Lecture:
 
 
 def _detention(lu: _Lecture, badge: Vigik) -> list[str]:
-    """Ce que le badge est devenu : lot sans copropriétaire, locataire parti."""
+    """Ce que le badge est devenu : lot sans copropriétaire, locataire parti, prestataire
+    archivé."""
+    if badge.id in lu.prestataire_archive:
+        return ["badge_prestataire_archive"]
     if not badge.lot_id:
         return []
     ecarts = []
@@ -223,22 +239,30 @@ def _ouverture(lu: _Lecture, badge: Vigik) -> list[str]:
             ecarts.append("badge_manque")
     if (ouvertes & lu.batiments) - toutes and not (lu.porteurs[badge.id] & lu.du_conseil):
         ecarts.append("badge_exces")
+    return ecarts + _sans_portillon(lu, ouvertes)
+
+
+def _sans_portillon(lu: _Lecture, ouvertes: set[str]) -> list[str]:
+    """Un bâtiment ouvert sans tous les accès fixes — la règle, badge de lot ou de prestataire."""
     if lu.fixes and ouvertes & lu.batiments and lu.fixes - ouvertes:
-        ecarts.append("badge_sans_portillon")
-    return ecarts
+        return ["badge_sans_portillon"]
+    return []
 
 
 def constater_badges(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> list[Constat]:
     """Les écarts des badges Vigik actifs — avertissements et inconnus, jamais bloquants."""
     lu = _Lecture(session)
     reperes: dict[str, list[str]] = defaultdict(list)
-    sans_acces = 0
+    sans_acces = prestataires = 0
     for badge in lu.badges:
         ecarts = _detention(lu, badge)
         if badge.perimetre_cible is None:
             sans_acces += 1
         elif badge.exception_cs:
             ecarts.append("badge_exception")  # décidée par le conseil : rangée, pas jugée
+        elif badge.prestataire_id:
+            prestataires += 1  # sans lot : compté, jugé sur ses seuls accès fixes
+            ecarts += _sans_portillon(lu, lu.ouvertes[badge.id])
         else:
             ecarts += _ouverture(lu, badge)
         for code in ecarts:
@@ -262,6 +286,22 @@ def constater_badges(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> list[
                     seuil=str(SEUIL_BADGES_PAR_LOT),
                 ),
                 sorted(tres_dotes, key=_cle_lot),
+            )
+        )
+    if prestataires:
+        trouves.append(
+            constat(
+                "badge_prestataire",
+                INFORMATION,
+                formuler_selon_nombre(
+                    "{n} badge actif de prestataire : sans lot, ce qu'il ouvre n'est jugé que "
+                    "sur les accès fixes.",
+                    "{n} badges actifs de prestataires : sans lot, ce qu'ils ouvrent n'est jugé "
+                    "que sur les accès fixes.",
+                    prestataires,
+                    langue,
+                    "patrimoine",
+                ),
             )
         )
     if sans_acces:

@@ -10,6 +10,9 @@ reçoit à sa création (`acces_choix.acces_par_defaut`), et ce que ce constat y
 - **sans accès fixe** : une télécommande active qui n'ouvre pas l'un d'eux ;
 - **excès** : une télécommande qui ouvre autre chose — sauf pour un lot du conseil
   syndical, comme l'excès des badges (`acces_constats`) ;
+- **prestataire archivé** : une télécommande active dont le prestataire (le ménage,
+  l'ascensoriste — sans lot, `acces_prestataire`) a été archivé au carnet. Elle se juge
+  sur les accès fixes comme les autres ;
 - **exception** : l'objet que le conseil a mis en exception (`exception_cs`) n'est pas
   jugé, il est rangé — une information.
 
@@ -29,6 +32,7 @@ from sqlmodel import Session, select
 from app.models.acces import StatutAcces, Telecommande
 from app.utils.acces_choix import codes_fixes
 from app.utils.acces_constats import du_conseil, rediger, repere
+from app.utils.acces_prestataire import archives_parmi
 from app.utils.constats import AVERTISSEMENT, INCONNU, INFORMATION, Constat, constat
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.messages_api import formuler, formuler_selon_nombre
@@ -46,6 +50,11 @@ _ECARTS: dict[str, tuple[str, str]] = {
         AVERTISSEMENT,
         "Télécommande qui ouvre un accès hors des accès fixes des télécommandes, sauf pour "
         "un lot du conseil syndical.",
+    ),
+    "tc_prestataire_archive": (
+        AVERTISSEMENT,
+        "Télécommande active d'un prestataire archivé au carnet d'entretien : télécommande à "
+        "reprendre ?",
     ),
     "tc_exception": (
         INFORMATION,
@@ -98,9 +107,14 @@ def constater_telecommandes(session: Session, langue: str = LANGUE_PAR_DEFAUT) -
         ]
     porteurs = porteurs_par_acces(session, objets)
     conseil = du_conseil(session, porteurs)
+    archive = archives_parmi(session, objets)
     reperes: dict[str, list[str]] = defaultdict(list)
     sans_acces = 0
     for tc in objets:
+        if tc.id in archive:
+            reperes["tc_prestataire_archive"].append(
+                repere(session, tc, "télécommande {code}", langue)
+            )
         if tc.perimetre_cible is None:
             sans_acces += 1
             continue
