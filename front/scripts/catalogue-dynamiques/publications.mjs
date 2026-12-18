@@ -135,14 +135,6 @@ export function declarations({ lire, valeur }) {
 			cles: () => [valeur('src/lib/gestes.ts', 'SUITE', true).libelle],
 		},
 		{
-			fichier: 'lib/components/CarteActualite.svelte',
-			raison: 'l’état et l’aide de l’épinglage (`OPTIONS_PUBLICATION`, #lib/options-publication)',
-			cles: () =>
-				valeur('src/lib/options-publication.ts', 'OPTIONS_PUBLICATION', true)
-					.filter((o) => o.cle === 'epingle')
-					.flatMap((o) => [o.etat, o.aide]),
-		},
-		{
 			fichier: 'lib/components/SectionReceptionReponses.svelte',
 			raison:
 				'le titre d’un paramétrage illisible (`TITRE_PARAMETRAGE_ILLISIBLE`, #lib/chargement)',

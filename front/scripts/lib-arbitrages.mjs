@@ -5,6 +5,10 @@
  * éprouve chaque refus. Le « pourquoi » est dans l'en-tête de `check-arbitrages.mjs`.
  */
 export const REGISTRE = '.claude/skills/ux-patterns/ARBITRAGES.md';
+/** Les tranches fermées du registre, scindé à 700 lignes par tranche de numéros
+ *  (18/12/2026, #2910) — lues AVANT lui, dans l'ordre des numéros : la continuité se
+ *  juge sur le tout. */
+export const TRANCHES = ['.claude/skills/ux-patterns/ARBITRAGES-001-049.md'];
 export const PACKAGE = 'front/package.json';
 
 /** Les n° 1 à 21 viennent de l'ancien tableau et sont cités ailleurs : ils restent. */

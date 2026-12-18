@@ -58,7 +58,9 @@ const SOURCE = join(RACINE, 'lib', 'options-publication.ts');
  */
 const CONSOMMATEURS = [
 	join('lib', 'components', 'OptionsPublication.svelte'),
-	join('lib', 'components', 'CarteActualite.svelte'),
+	//  `CarteActualite` a quitté la liste le 18/12/2026 (arbitrage n° 93) : son
+	//  épingle flottante est retirée, l'épinglé se dit par la pastille de
+	//  `PastillesAffaire`, qui lit la table par `optionsEnBadge` (#lib/tickets).
 	//  `ActualiteEnListe` a quitté la liste le 01/10/2026 (#1520) : sa Suite passe
 	//  par `SuiteAffaire` et sa Mise en avant par `OptionsEvolutionTicket`, comme
 	//  une affaire ; il ne rend plus d'option lui-même, il passe `OPTIONS_TICKET`
