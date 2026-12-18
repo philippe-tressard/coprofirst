@@ -122,27 +122,29 @@
 					      corbeille n'apparaît que pour l'admin : l'écran dit alors
 					      la même chose que le serveur, ni plus ni moins. -->
 					<td class="bc-gestes">
-						<button
-							class="btn-icon btn-icon-edit"
-							type="button"
-							title={$t('Corriger cet accès')}
-							aria-label={$t('Corriger cet accès')}
-							aria-pressed={editId === `${a.type}-${a.id}`}
-							on:click={() => dispatch('editer', a)}
-						>
-							<IconeAction icone="pencil" />
-						</button>
-						{#if estAdmin}
+						<div class="bc-gestes-rangee">
 							<button
-								class="btn-icon btn-icon-danger"
+								class="btn-icon btn-icon-edit"
 								type="button"
-								title={$t('Supprimer définitivement')}
-								aria-label={$t('Supprimer définitivement')}
-								on:click={() => dispatch('supprimer', a)}
+								title={$t('Corriger cet accès')}
+								aria-label={$t('Corriger cet accès')}
+								aria-pressed={editId === `${a.type}-${a.id}`}
+								on:click={() => dispatch('editer', a)}
 							>
-								<IconeAction icone="trash-2" />
+								<IconeAction icone="pencil" />
 							</button>
-						{/if}
+							{#if estAdmin}
+								<button
+									class="btn-icon btn-icon-danger"
+									type="button"
+									title={$t('Supprimer définitivement')}
+									aria-label={$t('Supprimer définitivement')}
+									on:click={() => dispatch('supprimer', a)}
+								>
+									<IconeAction icone="trash-2" />
+								</button>
+							{/if}
+						</div>
 					</td>
 				</tr>
 				{#if editId === `${a.type}-${a.id}`}
@@ -164,10 +166,15 @@
 </div>
 
 <style>
+	/*  La cellule reste une cellule : en `display: flex`, elle sortait du tableau,
+	    ne prenait plus la hauteur de sa ligne et décalait le filet (#3695). La
+	    rangée de gestes vit DANS la cellule. 🔒 `npm run lint:cellules`. */
 	.bc-gestes {
+		white-space: nowrap;
+	}
+	.bc-gestes-rangee {
 		display: flex;
 		gap: 0.3rem;
-		white-space: nowrap;
 	}
 	.bc-vide {
 		color: var(--color-text-muted);
