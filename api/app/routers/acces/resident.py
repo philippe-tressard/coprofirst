@@ -97,7 +97,7 @@ def _signaler_perdu(
     objet = exiger_acces_du_porteur(session, type_acces, objet_id, user)
     etat = etat_avant(objet)
     objet.statut = StatutAcces.perdu
-    noter_si_modifie(objet, etat)
+    noter_si_modifie(objet, etat, user)
     session.add(objet)
     session.commit()
     return AccesSignalePerdu(statut=objet.statut)

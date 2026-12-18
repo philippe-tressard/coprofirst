@@ -206,8 +206,9 @@ def etat_avant(objet) -> tuple:
     return tuple(getattr(objet, c) for c in _CHAMPS_MODIFIABLES)
 
 
-def noter_si_modifie(objet, avant: tuple) -> None:
-    """Le geste d'une personne a changé l'objet : `modifie_le` prend l'heure.
+def noter_si_modifie(objet, avant: tuple, acteur: Utilisateur) -> None:
+    """Le geste d'une personne a changé l'objet : `modifie_le` prend l'heure, et
+    `modifie_par_id` la personne (18/12/2026).
 
     🔴 **Seuls les gestes d'une personne la posent** (décidé le 17/12/2026) : la correction
     du conseil (« Badges & TC »), la perte signalée, la remise au locataire et la
@@ -218,13 +219,14 @@ def noter_si_modifie(objet, avant: tuple) -> None:
     objet resté tel quel.
     """
     if etat_avant(objet) != avant:
-        noter_modifie(objet)
+        noter_modifie(objet, acteur)
 
 
-def noter_modifie(objet) -> None:
+def noter_modifie(objet, acteur: Utilisateur) -> None:
     """Le geste d'une personne a changé l'objet, c'est déjà su : il prend l'heure.
 
     Pour un geste qui change toujours l'objet — la récupération d'un badge du bail, qui le
     détache du bail (`acces_bail.rendre_au_bailleur`). Sinon : `noter_si_modifie`.
     """
     objet.modifie_le = horloge.maintenant()
+    objet.modifie_par_id = acteur.id
