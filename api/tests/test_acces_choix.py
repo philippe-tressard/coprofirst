@@ -29,98 +29,17 @@ from fastapi import HTTPException
 from sqlmodel import select
 
 from app import contexte
-from app.models.copropriete import Batiment, Copropriete, Lot
-from app.models.core import ConfigSite, UserLot, Utilisateur
-from app.models.perimetre import Perimetre
+from app.models.copropriete import Lot
+from app.models.core import UserLot, Utilisateur
 from app.utils.acces_choix import (
     acces_par_defaut,
-    cle_config,
     codes_autorises,
     valider_acces,
 )
 from app.utils.acces_gestes import _acces_json
 from app.utils.perimetres import invalider_cache
 from app.utils.types_acces import TELECOMMANDE, VIGIK
-from tests.aides_purge import vider_patrimoine
-
-#: Les portails de l'arbre d'essai — deux nœuds de second niveau, sous deux
-#: parents différents : c'est la forme exacte de la demande (« parking » ET
-#: « AFUL »), et elle interdit de s'en tirer avec un seul parent.
-PORTAILS = ["parc:portail", "tiers:portail"]
-
-#: Ce qu'un vigik ouvre **en plus** de son bâtiment — ajouté le 15/09/2026 sur
-#: correction. Un portillon ne dépend d'aucun lot : il s'ouvre pareil pour tout le
-#: monde, et c'est ce que « accès fixe » veut dire.
-PORTILLONS = ["dehors:portillon"]
-
-
-@pytest.fixture()
-def arbre_dessai():
-    """Une copropriété complète en base : deux bâtiments, deux portails.
-
-    ⚠️ Les lignes sont **retirées** à la fin, et le cache de l'arbre invalidé des
-    deux côtés : `arbre()` est un état de module, et un test qui le laisserait
-    chargé ferait passer — ou échouer — le suivant pour une raison qui ne le
-    concerne pas.
-    """
-    invalider_cache()
-    with contexte.nouvelle_session() as s:
-        copro = Copropriete(nom="Essai", adresse="1 rue de l'Essai")
-        s.add(copro)
-        s.commit()
-        s.refresh(copro)
-
-        batiments = []
-        for numero in (1, 2):
-            b = Batiment(copropriete_id=copro.id, numero=numero, nb_etages=4)
-            s.add(b)
-            s.commit()
-            s.refresh(b)
-            batiments.append(b)
-
-        def noeud(code, libelle, **kw):
-            n = Perimetre(code=code, libelle=libelle, **kw)
-            s.add(n)
-            s.commit()
-            s.refresh(n)
-            return n
-
-        noeud("copro:tout", "Copropriété entière", portee_globale=True, ordre=0)
-        groupe = noeud("copro:bats", "Bâtiments", selectionnable=False, ordre=1)
-        for rang, b in enumerate(batiments):
-            noeud(
-                f"copro:b{b.numero}",
-                f"Bâtiment {b.numero}",
-                parent_id=groupe.id,
-                batiment_id=b.id,
-                ordre=10 + rang,
-            )
-        parc = noeud("parc", "Parking résidence", ordre=20)
-        noeud("parc:portail", "Portail d'accès", parent_id=parc.id, ordre=21)
-        tiers = noeud("tiers", "AFUL", hors_copropriete=True, ordre=30)
-        noeud("tiers:portail", "Portail public", parent_id=tiers.id, ordre=31)
-        dehors = noeud("dehors", "Extérieurs", ordre=40)
-        noeud("dehors:portillon", "Portillons", parent_id=dehors.id, ordre=41)
-
-        for type_acces, codes in ((TELECOMMANDE, PORTAILS), (VIGIK, PORTILLONS)):
-            s.add(
-                ConfigSite(
-                    cle=cle_config(type_acces),
-                    valeur=json.dumps(codes, ensure_ascii=False),
-                )
-            )
-        s.commit()
-        invalider_cache()
-        yield s, batiments
-
-        for ligne in s.exec(select(ConfigSite)).all():
-            s.delete(ligne)
-        #  Le patrimoine ENTIER — arbre, bâtiments, copropriété : la fixture ne
-        #  retirait que l'arbre, et la copropriété et ses deux bâtiments restaient
-        #  dans la base du processus pour le test suivant (#2223). L'arbre part
-        #  par vagues, des enfants vers les parents (`vider_perimetres`).
-        vider_patrimoine(s)
-    invalider_cache()
+from tests.aides_arbre_acces import PORTAILS, PORTILLONS, fixture_arbre_dessai  # noqa: F401 — la fixture
 
 
 def test_un_vigik_ouvre_la_copropriete_un_batiment_ou_un_portillon(arbre_dessai):
@@ -175,12 +94,11 @@ def test_les_portails_sont_aussi_la_valeur_par_defaut(arbre_dessai):
     assert acces_par_defaut(session, TELECOMMANDE) == PORTAILS
 
 
-def test_un_portillon_nest_pas_un_defaut_de_vigik(arbre_dessai):
-    """🔴 Autorisé n'est pas attribué.
+def test_un_vigik_actif_recoit_les_portillons_d_office(arbre_dessai):
+    """🔴 Les portillons s'ajoutent au bâtiment déduit (arbitré le 17/12/2026).
 
-    Poser les portillons d'office sur tout le parc élargirait un droit d'accès
-    physique que personne n'a décidé — et un accès élargi par erreur ne se voit
-    pas : la porte s'ouvre quand même.
+    Remplace « autorisé n'est pas attribué » du 15/09/2026 : *« L'accès des badges
+    Actif doit avoir en plus d'un ou plusieurs bâtiments, les Portillons »*.
     """
     session, batiments = arbre_dessai
     porteur = Utilisateur(
@@ -197,7 +115,10 @@ def test_un_portillon_nest_pas_un_defaut_de_vigik(arbre_dessai):
     session.commit()
     session.refresh(lot)
 
-    assert json.loads(_acces_json(session, VIGIK, None, lot.id, porteur.id)) == ["copro:b1"]
+    assert json.loads(_acces_json(session, VIGIK, None, lot.id, porteur.id)) == [
+        "copro:b1",
+        *PORTILLONS,
+    ]
 
     session.delete(lot)
     session.delete(porteur)
@@ -270,7 +191,7 @@ def test_une_telecommande_ignore_le_batiment_du_lot(arbre_dessai):
     vu_par_un_vigik = _acces_json(session, VIGIK, None, lot.id, porteur.id)
     vu_par_une_telecommande = _acces_json(session, TELECOMMANDE, None, lot.id, porteur.id)
 
-    assert json.loads(vu_par_un_vigik) == ["copro:b1"]
+    assert json.loads(vu_par_un_vigik) == ["copro:b1", *PORTILLONS]
     assert json.loads(vu_par_une_telecommande) == PORTAILS
 
     session.delete(session.exec(select(UserLot).where(UserLot.user_id == porteur.id)).first())

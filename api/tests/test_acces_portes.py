@@ -18,13 +18,10 @@ import pytest
 from sqlmodel import select
 
 import app.models.core  # relations entre modèles
-from app.models.acces import Vigik
-from app.models.copropriete import Lot, NatureLot, TypeLot
-from app.models.perimetre import Perimetre
+from app.models.copropriete import NatureLot
 from app.utils import acces_perimetre, acces_portes
 from app.utils.acces_portes import Porte, fusionner, portes_du_lot
-from app.utils.constats import AVERTISSEMENT, INCONNU, applicable
-from tests.aides_badges import _compte, _lier
+from tests.aides_badges import _compte, _lier, lot_de_nature
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
@@ -106,25 +103,7 @@ def test_chaque_porte_dit_sa_raison_et_une_porte_ne_paraît_qu_une_fois():
 # ── Sur la base : les lots d'un compte, liens actifs seulement ─────────────────
 
 
-def _lot(session, numero, nature, batiment_id=None, circulation=None):
-    noeud = None
-    if circulation:
-        noeud = session.exec(select(Perimetre).where(Perimetre.code == circulation)).first()
-        if noeud is None:
-            noeud = Perimetre(code=circulation, libelle=circulation)
-            session.add(noeud)
-            session.flush()
-    lot = Lot(
-        numero=numero,
-        type=TypeLot.parking if nature is P else TypeLot.appartement,
-        nature=nature,
-        batiment_id=batiment_id,
-        circulation_perimetre_id=noeud.id if noeud else None,
-    )
-    session.add(lot)
-    session.commit()
-    session.refresh(lot)
-    return lot
+_lot = lot_de_nature
 
 
 def test_un_compte_recoit_les_portes_de_ses_liens_actifs_et_d_aucun_autre(session):
@@ -154,43 +133,6 @@ def test_un_lien_inactif_ne_propose_rien(session):
         session.add(lien)
     session.commit()
     assert acces_portes.portes_proposees(session, ancien.id, None) == []
-
-
-# ── Le constat : jamais bloquant ──────────────────────────────────────────────
-
-
-def test_le_constat_signale_le_manque_et_l_exces_sans_jamais_bloquer(session, monkeypatch):
-    from app.utils import acces_constats
-
-    monkeypatch.setattr(acces_constats, "codes_batiments", lambda: ["bat:1", "bat:2", "bat:4"])
-    monkeypatch.setattr(acces_constats, "code_par_defaut", lambda: "residence")
-    resident = _compte(session, "Arnaud")
-    logement = _lot(session, "911", L, batiment_id=1)
-    place = _lot(session, "912", P, circulation="bat:4")
-    _lier(session, resident, logement)
-    _lier(session, resident, place)
-    orphelin = _lot(session, "913", L, batiment_id=2)
-    session.add_all(
-        [
-            Vigik(code="V1", lot_id=logement.id, perimetre_cible='["bat:1"]'),  # manque bat:4
-            Vigik(code="V2", lot_id=logement.id, perimetre_cible='["bat:1","bat:2","bat:4"]'),
-            Vigik(code="V3", lot_id=logement.id, perimetre_cible='["residence"]'),  # tout : rien
-            Vigik(code="V4", perimetre_cible='["bat:2"]'),  # ni lot ni porteur : INCONNU
-            Vigik(code="V5", lot_id=orphelin.id),  # sans accès : compté
-        ]
-    )
-    session.commit()
-
-    trouves = {c.code: c for c in acces_constats.constater_badges(session)}
-    assert trouves["badge_manque"].lots == ["911"]
-    assert trouves["badge_exces"].lots == ["911"]
-    assert trouves["badge_manque"].gravite == trouves["badge_exces"].gravite == AVERTISSEMENT
-    assert trouves["badge_non_juge"].gravite == INCONNU and trouves["badge_non_juge"].lots == [
-        "badge V4"
-    ]
-    assert "1 badge(s)" in trouves["badge_sans_acces"].message
-    #  Un constat de badge ne bloque rien : aucun BLOQUANT parmi eux.
-    assert applicable([c for c in trouves.values() if c.gravite != INCONNU])
 
 
 # ── Le journal : une porte posée par le conseil laisse sa trace ───────────────

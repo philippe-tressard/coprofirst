@@ -92,11 +92,18 @@ def rattacher(type_acces, imp, session: Session):
     #  🔴 Ce que le badge OUVRE, déduit de son lot comme partout ailleurs : le
     #  rattachement ne le posait pas, et la colonne « Accès » restait vide sur
     #  tout le parc importé (signalé le 23/09/2026). Une valeur déjà posée ne
-    #  se touche pas.
-    if objet.perimetre_cible is None:
-        from app.utils.acces_gestes import _acces_json
+    #  se remplace pas.
+    from app.utils.acces_choix import completer_acces
+    from app.utils.acces_gestes import _acces_json
 
-        objet.perimetre_cible = _acces_json(session, type_acces, None, objet.lot_id, objet.user_id)
+    if objet.perimetre_cible is None:
+        objet.perimetre_cible = _acces_json(
+            session, type_acces, None, objet.lot_id, objet.user_id, objet.statut
+        )
+    #  Une valeur déjà posée reçoit ses portillons, si le badge est actif (17/12/2026).
+    objet.perimetre_cible = completer_acces(
+        session, type_acces, objet.perimetre_cible, objet.statut
+    )
     session.add(objet)
     session.flush()
 

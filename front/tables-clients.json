@@ -2693,7 +2693,7 @@
         "Ce que ses lots justifient": "What their units justify",
         "Proposition reprise": "Suggestion taken up",
         "Reprendre la proposition": "Take up the suggestion",
-        "Ce que le badge ouvre. Laissé vide à la création, il est déduit : le bâtiment du lot, ou celui du porteur si tous ses lots sont dans le même. La proposition ne coche rien d'elle-même : reprise, elle se retranche dans la liste avant d'enregistrer.": "What the access fob opens. Left empty on creation, it is deduced: the unit's block, or the holder's if all their units are in the same one. The suggestion ticks nothing by itself: once taken up, it can be trimmed in the list before saving.",
+        "Ce que le badge ouvre. Laissé vide à la création, il est déduit : le bâtiment du lot, ou celui du porteur si tous ses lots sont dans le même. Actif, il reçoit aussi d'office les accès fixes, comme les portillons, et la copropriété entière s'enregistre bâtiment par bâtiment. La proposition ne coche rien d'elle-même : reprise, elle se retranche dans la liste avant d'enregistrer.": "What the access fob opens. Left empty on creation, it is deduced: the unit's block, or the holder's if all their units are in the same one. When active, it also gets the fixed access, such as the side gates, by default, and the whole co-owned building is saved block by block. The suggestion ticks nothing by itself: once taken up, it can be trimmed in the list before saving.",
         "Ce que la télécommande ouvre. Laissé vide, elle reçoit les portails d'accès de la résidence.": "What the remote opens. Left empty, it gets the residence's access gates.",
         "Dossier lié": "Linked case",
         "TK-241422": "TK-241422",

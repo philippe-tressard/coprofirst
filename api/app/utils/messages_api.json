@@ -3343,6 +3343,50 @@
     "cle_parts_en_trop": {
       "fr": "Les parts que le règlement attribue à l'ensemble des lots totalisent {somme} pour {denominateur} : il y en a {ecart} de trop, à vérifier dans les actes. Votre part, elle, est celle de l'acte.",
       "en": "The shares that the co-ownership rules allocate to all units total {somme} out of {denominateur}: there are {ecart} too many, to be checked in the deeds. Your own share is the one in your deed."
+    },
+    "badge_manque": {
+      "fr": "Badge qui n'ouvre pas une circulation de ses lots : la porte de son propre lot, ou celle d'un autre lot du ménage (place, cave, second logement) qu'aucun de ses badges n'ouvre.",
+      "en": "Access fob that does not open an access route of its units: the door of its own unit, or that of another unit of the household (space, cellar, second home) that none of its access fobs opens."
+    },
+    "badge_exces": {
+      "fr": "Badge qui ouvre un bâtiment qu'aucun de ses lots ne justifie (tous les bâtiments compris, sauf pour un lot du conseil syndical).",
+      "en": "Access fob that opens a block none of its units justifies (all blocks included, except for a unit of the co-owners' council)."
+    },
+    "badge_sans_portillon": {
+      "fr": "Badge actif qui ouvre un bâtiment mais pas les portillons.",
+      "en": "Active access fob that opens a block but not the side gates."
+    },
+    "badge_lot_sans_proprietaire": {
+      "fr": "Badge actif sur un lot qui n'a plus de copropriétaire actif : badge à reprendre ?",
+      "en": "Active access fob on a unit that no longer has an active co-owner: access fob to take back?"
+    },
+    "badge_locataire_parti": {
+      "fr": "Badge remis au locataire, alors que le lot n'a plus ce locataire (ni lien actif ni bail en cours) : badge à reprendre ?",
+      "en": "Access fob handed to the tenant, although the unit no longer has this tenant (neither an active link nor a current lease): access fob to take back?"
+    },
+    "badge_non_juge": {
+      "fr": "Badge qu'on ne peut pas juger : aucun lot actif, ou des lots sans bâtiment ni circulation (état descriptif non appliqué).",
+      "en": "Access fob that cannot be assessed: no active unit, or units with neither a block nor an access route (schedule of units not applied)."
+    },
+    "badge_nombreux": {
+      "fr": "Lot qui a plus de {seuil} badges actifs : à vérifier dans le parc.",
+      "en": "Unit with more than {seuil} active access fobs: to be checked in the inventory."
+    },
+    "badge_sans_acces_un": {
+      "fr": "{n} badge actif sans accès enregistré : le conseil syndical le décide dans le parc.",
+      "en": "{n} active access fob with no recorded access: the co-owners' council decides it in the inventory."
+    },
+    "badge_sans_acces_plusieurs": {
+      "fr": "{n} badges actifs sans accès enregistré : le conseil syndical le décide dans le parc.",
+      "en": "{n} active access fobs with no recorded access: the co-owners' council decides it in the inventory."
+    },
+    "badge_lot_et_nombre": {
+      "fr": "{lot} ({n} badges)",
+      "en": "{lot} ({n} access fobs)"
+    },
+    "badge_par_code": {
+      "fr": "badge {code}",
+      "en": "access fob {code}"
     }
   }
 }

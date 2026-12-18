@@ -11,7 +11,7 @@ ce sont les deux gestes du parc, validés par `valider_acces` et journalisés
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 from sqlmodel import Session
 
@@ -22,6 +22,7 @@ from app.utils.acces_choix import codes_autorises
 from app.utils.acces_constats import constater_badges
 from app.utils.acces_portes import portes_proposees
 from app.utils.constats import Constat
+from app.utils.langue import langue_de_la_requete
 from app.utils.types_acces import TYPES_ACCES
 
 router = APIRouter()
@@ -92,8 +93,9 @@ def portes_proposees_route(
 
 @router.get("/admin/constats-badges", response_model=list[Constat])
 def constats_badges(
+    request: Request,
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_cs_or_admin),
 ):
     """Les badges dont l'accès diffère de ce que leurs lots justifient — jamais bloquant."""
-    return constater_badges(session)
+    return constater_badges(session, langue_de_la_requete(request))

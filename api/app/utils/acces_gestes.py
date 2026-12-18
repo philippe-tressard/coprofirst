@@ -18,10 +18,11 @@ from typing import Optional
 
 from sqlmodel import Session
 
+from app.models.acces import StatutAcces
 from app.models.copropriete import Lot
 from app.models.core import TicketEvolution, Utilisateur
 from app.utils import horloge
-from app.utils.acces_choix import acces_par_defaut
+from app.utils.acces_choix import acces_par_defaut, completer_acces
 from app.utils.acces_perimetre import acces_deduit
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.perimetres import parse_json_perimetres, perimetre_label
@@ -40,8 +41,13 @@ def _acces_json(
     donne: Optional[list[str]],
     lot_id: Optional[int],
     porteur_id: Optional[int],
+    statut=StatutAcces.actif,
 ) -> Optional[str]:
     """Le périmètre à enregistrer : celui qu'on a saisi, sinon celui qu'on déduit.
+
+    🔴 Complété pour un Vigik actif (`acces_choix.completer_acces`, 17/12/2026) : la
+    racine développée en bâtiments, les portillons ajoutés. `statut` est celui de
+    l'objet écrit — actif par défaut, comme le modèle.
 
     ⚠️ **Une liste VIDE est une décision**, pas une absence : elle dit « on ne
     sait pas », et on n'essaie alors pas de deviner à la place de qui l'a
@@ -58,7 +64,8 @@ def _acces_json(
     `test_acces_perimetre.py` vérifie que les deux disent la même chose.
     """
     if donne is not None:
-        return json.dumps(donne, ensure_ascii=False) if donne else None
+        saisi = json.dumps(donne, ensure_ascii=False) if donne else None
+        return completer_acces(session, type_acces, saisi, statut)
 
     if not type_acces.acces_suit_le_lot:
         fixe = acces_par_defaut(session, type_acces)
@@ -74,7 +81,8 @@ def _acces_json(
         #  jamais de sens (`acces_deduit` lit des bâtiments).
         batiments = [lot.batiment_id for lot in lots_du_compte(session, porteur_id)]
     deduit = acces_deduit(batiments)
-    return json.dumps(deduit, ensure_ascii=False) if deduit else None
+    deduit_json = json.dumps(deduit, ensure_ascii=False) if deduit else None
+    return completer_acces(session, type_acces, deduit_json, statut)
 
 
 def _tracer_sur_ticket(
