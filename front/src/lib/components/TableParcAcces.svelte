@@ -21,6 +21,7 @@
 -->
 <script lang="ts">
 	import Badge from '#lib/components/Badge.svelte';
+	import Infobulle from '#lib/components/Infobulle.svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import { createEventDispatcher } from 'svelte';
 	import BadgePerimetre from '#lib/components/BadgePerimetre.svelte';
@@ -120,9 +121,20 @@
 						<Badge teinte={statutAccesBadge(a.statut)}>{$t(statutAccesLabel(a.statut))}</Badge>
 					</td>
 					<!--  La dernière modification par une personne (conseil ou porteur) ; vide
-					      si personne n'y a touché depuis sa création. L'heure, au survol. -->
+					      si personne n'y a touché depuis sa création. L'heure et son auteur en
+					      infobulle (18/12/2026) — au toucher aussi ; l'heure seule au survol
+					      quand l'auteur n'est pas connu (avant cette date). -->
 					<td class="bc-date">
-						{#if a.modifie_le}
+						{#if a.modifie_le && a.modifie_par_nom}
+							{@const qui = $t('Modifié le {date} par {nom}', {
+								date: fmtDatetime(a.modifie_le),
+								nom: a.modifie_par_nom,
+							})}
+							<Infobulle libelle={qui} titre={qui}>
+								<time datetime={a.modifie_le}>{fmtDateShort(a.modifie_le)}</time>
+								<svelte:fragment slot="bulle">{qui}</svelte:fragment>
+							</Infobulle>
+						{:else if a.modifie_le}
 							<time datetime={a.modifie_le} title={fmtDatetime(a.modifie_le)}>
 								{fmtDateShort(a.modifie_le)}
 							</time>

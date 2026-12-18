@@ -30,6 +30,7 @@ const BADGE: AccesAdmin = {
 	porteur_sans_compte: false,
 	prestataire_id: null,
 	modifie_le: '2026-12-17T09:30:00',
+	modifie_par_nom: null,
 	exception_cs: false,
 	commentaire: 'Remis en main propre au gardien, à restituer au départ.',
 };

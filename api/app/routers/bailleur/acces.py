@@ -222,7 +222,7 @@ def transferer_acces(
                 raise HTTPException(400, motif)
             etat = etat_avant(o)
             remettre(o, bail)
-            noter_si_modifie(o, etat)
+            noter_si_modifie(o, etat, user)
             session.add(o)
             updated.append(_sortie(session, lot_map, t.cle, o, langue=langue))
     session.commit()
@@ -250,7 +250,7 @@ def recuperer_acces(
     lot_map = {lot.id: lot for lot in session.exec(select(Lot)).all()}
     rendus = rendre_au_bailleur(session, bail, choix)
     for _, o in rendus:
-        noter_modifie(o)
+        noter_modifie(o, user)
     session.commit()
     return [_sortie(session, lot_map, cle, o, langue=langue) for cle, o in rendus]
 

@@ -70,6 +70,8 @@ export interface AccesAdmin extends AccesPorteur {
 	/** La dernière modification par une personne — le conseil ici, le porteur depuis
 	 *  « Mes lots & accès » ; `null` = jamais modifié depuis sa création. */
 	modifie_le: string | null;
+	/** Qui l'a faite ; `null` = inconnu (avant le 18/12/2026, ou compte supprimé). */
+	modifie_par_nom: string | null;
 	/** Une exception décidée par le conseil : ce que l'objet ouvre s'écarte exprès de la
 	 *  règle de la copropriété — ni complété, ni jugé par le constat (18/12/2026). */
 	exception_cs: boolean;
