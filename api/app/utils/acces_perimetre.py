@@ -19,11 +19,10 @@ arrivé au `lot_id` de la télécommande, recopié d'un côté et pas de l'autre
 Isolée ici, elle s'éprouve sans base ni session — le motif que `standards/04` §11
 impose aux décisions d'infra, appliqué à une règle métier.
 
-⚠️ La migration 0190 en porte l'équivalent **en SQL**, et ne peut pas appeler
-cette fonction : une migration ne doit pas importer le code de l'application, qui
-change alors qu'elle non. Les deux écritures sont donc assumées, et
-`test_acces_perimetre.py` vérifie qu'elles décrivent le même comportement sur les
-mêmes cas.
+⚠️ La migration 0190 en a porté l'équivalent **en SQL** pour la reprise de 2026 ;
+livrée, elle ne se rejoue plus, et elle garde la règle d'alors (« deux bâtiments =
+on ne sait pas »). Depuis le 18/12/2026 seule cette fonction fait foi, éprouvée par
+`test_acces_perimetre.py`.
 """
 
 from __future__ import annotations

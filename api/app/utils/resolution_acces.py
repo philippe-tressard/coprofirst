@@ -98,7 +98,13 @@ def rattacher(type_acces, imp, session: Session):
 
     if objet.perimetre_cible is None:
         objet.perimetre_cible = _acces_json(
-            session, type_acces, None, objet.lot_id, objet.user_id, objet.statut
+            session,
+            type_acces,
+            None,
+            objet.lot_id,
+            objet.user_id,
+            objet.statut,
+            objet.exception_cs,
         )
     #  Une valeur déjà posée reçoit ses portillons, si le badge est actif (17/12/2026).
     completer_objet(session, type_acces, objet)

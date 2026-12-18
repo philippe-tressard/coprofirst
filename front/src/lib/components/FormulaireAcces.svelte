@@ -226,7 +226,7 @@
 			titre={$t('Accès')}
 			idTitre="acces-perimetre-titre"
 			pliable={pliageDe(ACCES, 'perimetre')}
-			valeurModifiee={saisie.perimetre_cible.length > 0}
+			valeurModifiee={saisie.perimetre_cible.length > 0 || saisie.exception_cs}
 			resume={saisie.perimetre_cible.length
 				? $t('{n} lieu(x)', { n: saisie.perimetre_cible.length })
 				: accesSuitLeLot
