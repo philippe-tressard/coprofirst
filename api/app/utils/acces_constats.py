@@ -1,98 +1,233 @@
 """Le constat des badges : ce qu'un badge ouvre, confronté à ce que ses lots justifient (#2217).
 
-Deux écarts, jamais bloquants — un badge se règle à la main, par le conseil :
+Des écarts, jamais bloquants — un badge se règle à la main, par le conseil.
 
-- **manque** : une circulation des lots du badge (son lot, ceux de son porteur)
-  qu'il n'ouvre pas — un badge « mal doté », qui ne se voyait qu'à la porte fermée ;
-- **excès** : un bâtiment qu'aucun de ses lots ne justifie — un badge « trop doté »,
-  qui ne se voyait jamais.
+## Ce que le badge ouvre (règles du 18/12/2026, #3682)
 
-Ce qui ne se juge pas le dit (`standards/04` §1) : un badge sans lot ni porteur
-rattaché, ou dont les lots n'ont ni bâtiment ni circulation (l'état descriptif
-n'est pas encore appliqué), rend INCONNU — jamais « rien à signaler ». Un badge
-sans accès enregistré (« on ne sait pas », #953) n'est pas un écart : il est compté.
+- **manque** : la porte de SON lot (le bâtiment du logement, la circulation de la place
+  ou de la cave sur laquelle il est posé) s'exige de CHAQUE badge. Les portes des AUTRES
+  lots du ménage — une place, une cave, un second logement, souvent dans un autre
+  bâtiment — s'exigent du ménage : un seul de ses badges suffit. Cinq badges d'un lot ne
+  sortent plus cinq fois parce qu'aucun n'ouvre la cage de la place du voisin d'en face ;
+- **excès** : un bâtiment qu'aucun de ses lots ne justifie. « Tous les bâtiments » (ou la
+  copropriété entière) n'est plus une exception : *« sauf s'il a un profil de conseil
+  syndical »*. Le profil se lit au LOT — tous les badges du lot d'un conseiller,
+  *« on n'entre pas dans cette finesse »* —, et en direct : un ancien conseiller qui
+  ouvre encore tout ressort en excès ;
+- **sans portillon** : un Vigik actif qui ouvre un bâtiment reçoit d'office les portillons
+  (`acces_choix.completer_acces`) ; celui qui ne les a pas est une dérive à corriger.
 
-Seuls les BÂTIMENTS se comparent : la racine (« toute la copropriété ») est une
-décision délibérée du conseil, et les portillons configurés ne dépendent d'aucun
-lot (`acces_choix`). 🔴 Aucune donnée personnelle : des numéros de lots et des
-codes de périmètre.
+## Ce que le badge est devenu
+
+- **lot sans copropriétaire actif** : un lot vendu dont le badge n'a pas été repris ;
+- **locataire parti** : un badge remis au locataire, alors que le lot n'a plus ce locataire
+  (ni lien actif ni bail en cours) ;
+- **lot très doté** : plus de `SEUIL_BADGES_PAR_LOT` badges actifs sur un lot — à vérifier,
+  pas une faute.
+
+Un même code de badge deux fois ne se constate pas : la base le refuse (`code` unique).
+
+Ce qui ne se juge pas le dit (`standards/04` §1) : un badge sans lot ni porteur rattaché,
+ou dont les lots n'ont ni bâtiment ni circulation (l'état descriptif n'est pas encore
+appliqué), rend INCONNU — jamais « rien à signaler ». Un badge sans accès enregistré
+(« on ne sait pas », #953) n'est pas un écart : il est compté.
+
+Un lot cité plusieurs fois se dit une fois, avec son nombre de badges. Les phrases sont au
+catalogue (`messages_api`, section `patrimoine`), servies dans la langue de la requête.
+🔴 Aucune donnée personnelle : des numéros de lots et des codes de badges.
 """
 
 from __future__ import annotations
 
 import json
+import re
+from collections import Counter, defaultdict
+from collections.abc import Iterable
 
 from sqlmodel import Session, select
 
 from app.models.acces import StatutAcces, Vigik
 from app.models.copropriete import Lot
-from app.utils.acces_choix import codes_batiments
-from app.utils.acces_portes import lots_du_badge, portes_de_badge
+from app.models.core import RoleUtilisateur, Utilisateur
+from app.utils.acces_choix import codes_batiments, codes_fixes
+from app.utils.acces_portes import lots_du_badge, portes_de_lot
 from app.utils.constats import AVERTISSEMENT, INCONNU, INFORMATION, Constat, constat
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.messages_api import formuler, formuler_selon_nombre
 from app.utils.perimetres import code_par_defaut
+from app.utils.porteurs_acces import copros_par_lot, locataires_par_lot, porteurs_par_acces
+from app.utils.types_acces import VIGIK
+
+#: Au-delà, un lot « très doté » se signale — une information, pas une faute.
+SEUIL_BADGES_PAR_LOT = 4
+
+#: Les écarts, dans l'ordre où l'écran les montre, avec leur gravité et leur phrase.
+_ECARTS: dict[str, tuple[str, str]] = {
+    "badge_manque": (
+        AVERTISSEMENT,
+        "Badge qui n'ouvre pas une circulation de ses lots : la porte de son propre lot, "
+        "ou celle d'un autre lot du ménage (place, cave, second logement) qu'aucun de ses "
+        "badges n'ouvre.",
+    ),
+    "badge_exces": (
+        AVERTISSEMENT,
+        "Badge qui ouvre un bâtiment qu'aucun de ses lots ne justifie (tous les bâtiments "
+        "compris, sauf pour un lot du conseil syndical).",
+    ),
+    "badge_sans_portillon": (
+        AVERTISSEMENT,
+        "Badge actif qui ouvre un bâtiment mais pas les portillons.",
+    ),
+    "badge_lot_sans_proprietaire": (
+        AVERTISSEMENT,
+        "Badge actif sur un lot qui n'a plus de copropriétaire actif : badge à reprendre ?",
+    ),
+    "badge_locataire_parti": (
+        AVERTISSEMENT,
+        "Badge remis au locataire, alors que le lot n'a plus ce locataire (ni lien actif "
+        "ni bail en cours) : badge à reprendre ?",
+    ),
+    "badge_non_juge": (
+        INCONNU,
+        "Badge qu'on ne peut pas juger : aucun lot actif, ou des lots sans "
+        "bâtiment ni circulation (état descriptif non appliqué).",
+    ),
+}
 
 
-def _repere(session: Session, badge: Vigik) -> str:
-    """Le lot du badge, sinon son code — ce que le conseil retrouve dans le parc."""
-    lot = session.get(Lot, badge.lot_id) if badge.lot_id else None
-    return lot.numero if lot else f"badge {badge.code}"
+def _cle_lot(repere: str) -> tuple:
+    """Les numéros dans l'ordre des nombres : 15 avant 109, et 109 avant 110."""
+    return tuple((0, int(p), "") if p.isdigit() else (1, 0, p) for p in re.split(r"(\d+)", repere))
 
 
-def constater_badges(session: Session) -> list[Constat]:
+def _regrouper(reperes: Iterable[str], langue: str) -> list[str]:
+    """Un lot une fois, avec son nombre de badges : « 110 (5 badges) », jamais « 110, 110… »."""
+    comptes = Counter(reperes)
+    return [
+        r if n == 1 else formuler("{lot} ({n} badges)", langue, "patrimoine", lot=r, n=str(n))
+        for r, n in sorted(comptes.items(), key=lambda rn: _cle_lot(rn[0]))
+    ]
+
+
+class _Lecture:
+    """Ce que le constat lit UNE fois pour tout le parc des Vigik actifs."""
+
+    def __init__(self, session: Session):
+        self.session = session
+        self.batiments = set(codes_batiments())
+        self.racine = code_par_defaut()
+        self.fixes = set(codes_fixes(session, VIGIK))
+        self.badges = session.exec(select(Vigik).where(Vigik.statut == StatutAcces.actif)).all()
+        self.porteurs = porteurs_par_acces(session, self.badges)
+        self.copros = copros_par_lot(session)
+        self.locataires = locataires_par_lot(session)
+        self.par_lot: dict[int, list[Vigik]] = defaultdict(list)
+        for badge in self.badges:
+            if badge.lot_id:
+                self.par_lot[badge.lot_id].append(badge)
+        self.ouvertes = {
+            b.id: self._developper(b.perimetre_cible)
+            for b in self.badges
+            if b.perimetre_cible is not None
+        }
+        ids = set().union(*self.porteurs.values()) if self.porteurs else set()
+        self.du_conseil = {
+            u.id
+            for u in (session.get(Utilisateur, i) for i in ids)
+            if u and u.has_role(RoleUtilisateur.conseil_syndical)
+        }
+
+    def _developper(self, perimetre: str) -> set[str]:
+        """Les codes ouverts, la racine développée en tous les bâtiments."""
+        codes = set(json.loads(perimetre) or [])
+        if self.racine in codes:
+            codes |= self.batiments
+        return codes
+
+    def repere(self, badge: Vigik, langue: str) -> str:
+        """Le lot du badge, sinon son code — ce que le conseil retrouve dans le parc."""
+        lot = self.session.get(Lot, badge.lot_id) if badge.lot_id else None
+        if lot:
+            return lot.numero
+        return formuler("badge {code}", langue, "patrimoine", code=badge.code)
+
+
+def _detention(lu: _Lecture, badge: Vigik) -> list[str]:
+    """Ce que le badge est devenu : lot sans copropriétaire, locataire parti."""
+    if not badge.lot_id:
+        return []
+    ecarts = []
+    if not lu.copros.get(badge.lot_id):
+        ecarts.append("badge_lot_sans_proprietaire")
+    if badge.chez_locataire:
+        locataires = lu.locataires.get(badge.lot_id, set())
+        if (badge.user_id not in locataires) if badge.user_id else not locataires:
+            ecarts.append("badge_locataire_parti")
+    return ecarts
+
+
+def _ouverture(lu: _Lecture, badge: Vigik) -> list[str]:
+    """Ce que le badge ouvre, confronté à ses lots — `badge_non_juge` s'il ne se juge pas."""
+    lots = lots_du_badge(lu.session, badge)
+    toutes = {p.code for lot in lots for p in portes_de_lot(lu.session, lot)}
+    if not toutes:
+        return ["badge_non_juge"]
+    propres = {
+        p.code for lot in lots if lot.id == badge.lot_id for p in portes_de_lot(lu.session, lot)
+    }
+    ouvertes = lu.ouvertes[badge.id]
+    ecarts = []
+    if not (lu.batiments and lu.batiments <= ouvertes):
+        menage = set(ouvertes).union(
+            *(lu.ouvertes.get(b.id, ()) for lot in lots for b in lu.par_lot.get(lot.id, ()))
+        )
+        if propres - ouvertes or (toutes - propres) - menage:
+            ecarts.append("badge_manque")
+    if (ouvertes & lu.batiments) - toutes and not (lu.porteurs[badge.id] & lu.du_conseil):
+        ecarts.append("badge_exces")
+    if lu.fixes and ouvertes & lu.batiments and lu.fixes - ouvertes:
+        ecarts.append("badge_sans_portillon")
+    return ecarts
+
+
+def constater_badges(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> list[Constat]:
     """Les écarts des badges Vigik actifs — avertissements et inconnus, jamais bloquants."""
-    batiments = set(codes_batiments())
-    racine = code_par_defaut()
-    manque: list[str] = []
-    exces: list[str] = []
-    inconnus: list[str] = []
+    lu = _Lecture(session)
+    reperes: dict[str, list[str]] = defaultdict(list)
     sans_acces = 0
-    badges = session.exec(select(Vigik).where(Vigik.statut == StatutAcces.actif)).all()
-    for badge in badges:
+    for badge in lu.badges:
+        ecarts = _detention(lu, badge)
         if badge.perimetre_cible is None:
             sans_acces += 1
-            continue
-        if not lots_du_badge(session, badge):
-            inconnus.append(_repere(session, badge))
-            continue
-        justifiees = {p.code for p in portes_de_badge(session, badge)}
-        if not justifiees:
-            inconnus.append(_repere(session, badge))
-            continue
-        ouvertes = set(json.loads(badge.perimetre_cible) or [])
-        #  La racine ouvre tout : rien n'y manque, et elle n'est pas un bâtiment.
-        if justifiees - ouvertes and racine not in ouvertes:
-            manque.append(_repere(session, badge))
-        if (ouvertes & batiments) - justifiees:
-            exces.append(_repere(session, badge))
+        else:
+            ecarts += _ouverture(lu, badge)
+        for code in ecarts:
+            reperes[code].append(lu.repere(badge, langue))
 
-    trouves: list[Constat] = []
-    if manque:
-        trouves.append(
-            constat(
-                "badge_manque",
-                AVERTISSEMENT,
-                "Badge qui n'ouvre pas une circulation de ses lots (la porte de son "
-                "logement, ou celle qui dessert sa place ou sa cave).",
-                manque,
-            )
+    trouves = [
+        constat(
+            code, gravite, formuler(phrase, langue, "patrimoine"), _regrouper(reperes[code], langue)
         )
-    if exces:
+        for code, (gravite, phrase) in _ECARTS.items()
+        if reperes[code]
+    ]
+    tres_dotes = [
+        lu.repere(badges[0], langue)
+        for badges in lu.par_lot.values()
+        if len(badges) > SEUIL_BADGES_PAR_LOT
+    ]
+    if tres_dotes:
         trouves.append(
             constat(
-                "badge_exces",
-                AVERTISSEMENT,
-                "Badge qui ouvre un bâtiment qu'aucun de ses lots ne justifie.",
-                exces,
-            )
-        )
-    if inconnus:
-        trouves.append(
-            constat(
-                "badge_non_juge",
-                INCONNU,
-                "Badge qu'on ne peut pas juger : aucun lot actif, ou des lots sans "
-                "bâtiment ni circulation (état descriptif non appliqué).",
-                inconnus,
+                "badge_nombreux",
+                INFORMATION,
+                formuler(
+                    "Lot qui a plus de {seuil} badges actifs : à vérifier dans le parc.",
+                    langue,
+                    "patrimoine",
+                    seuil=str(SEUIL_BADGES_PAR_LOT),
+                ),
+                sorted(tres_dotes, key=_cle_lot),
             )
         )
     if sans_acces:
@@ -100,8 +235,15 @@ def constater_badges(session: Session) -> list[Constat]:
             constat(
                 "badge_sans_acces",
                 INFORMATION,
-                f"{sans_acces} badge(s) actif(s) sans accès enregistré : le conseil le "
-                "décide dans le parc.",
+                formuler_selon_nombre(
+                    "{n} badge actif sans accès enregistré : le conseil syndical le décide "
+                    "dans le parc.",
+                    "{n} badges actifs sans accès enregistré : le conseil syndical le décide "
+                    "dans le parc.",
+                    sans_acces,
+                    langue,
+                    "patrimoine",
+                ),
             )
         )
     return trouves

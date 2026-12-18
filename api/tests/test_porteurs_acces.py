@@ -32,6 +32,7 @@ from app.utils.lot_des_imports import trouveur_de_lot
 from app.utils.porteurs_acces import acces_de, ids_detenteurs, porteurs
 from app.utils.resolution_acces import exiger_code_libre, rattacher, rattacher_les_reconnues
 from app.utils.types_acces import TELECOMMANDE, VIGIK
+from tests.aides_base import compte
 from tests.aides_badges import (
     TYPES,
     _badge,
@@ -296,3 +297,21 @@ def test_le_conjoint_peut_signaler_la_perte_du_badge_du_menage(session):
     with pytest.raises(HTTPException) as refus:
         exiger_acces_du_porteur(session, VIGIK, badge.id, voisin)
     assert refus.value.status_code == 404
+
+
+# ── La colonne « Porteurs » ─────────────────────────────────────────────────
+
+
+def test_deux_comptes_au_meme_nom_ne_s_affichent_qu_une_fois(session):
+    """Signalé le 17/12/2026 : un doublon d'inscription se lisait « X, X ».
+
+    Un autre membre du ménage, autrement nommé, reste affiché.
+    """
+    from app.utils.porteurs_acces import colonne_porteurs
+
+    lot = _lot(session, VIGIK, "1907")
+    for prenom, nom in (("Zoé", "Fictif"), ("Zoé", "FICTIF"), ("Hugo", "Fictif")):
+        _lier(session, compte(session, prenom=prenom, nom=nom, actif=False), lot)
+    badge = _badge(session, VIGIK, code="DBL1", lot=lot)
+
+    assert colonne_porteurs(session, [badge])[badge.id].nom == "Hugo FICTIF, Zoé FICTIF"
