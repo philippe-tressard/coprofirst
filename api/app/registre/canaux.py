@@ -7,7 +7,7 @@ version) — le canal en découle :
 
 | Canal     | Vague      | Version cible                                              |
 |-----------|------------|------------------------------------------------------------|
-| Urgence   | Urgence    | la dernière version publiée, aussitôt                      |
+| Urgence   | Urgence    | la dernière version publiée, installée la nuit suivante    |
 | Urgence   | Standard   | le dernier correctif de 7 jours de la mineure qui PRÉCÈDE la dernière (y-1) ; à défaut, d'une mineure antérieure |
 | X.Y.Z     | Fixe       | X.Y.Z, une fois publiée depuis 7 jours ; d'ici là, rien ne bouge |
 
@@ -101,7 +101,10 @@ class Vague:
 #: Les vagues — la seule liste ; l'écran lit ce que le serveur rend.
 VAGUES: dict[int, Vague] = {
     VAGUE_URGENCE: Vague(
-        "urgence", "Urgence", "la dernière version, aussitôt publiée", avec_urgence=True
+        "urgence",
+        "Urgence",
+        "la dernière version publiée, installée la nuit suivante",
+        avec_urgence=True,
     ),
     VAGUE_STANDARD: Vague(
         "standard",
