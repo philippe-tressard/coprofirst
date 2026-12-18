@@ -60,6 +60,12 @@ APT_SECU_VU="${APT_SECU_VU:-/var/lib/hostachy/apt-secu-vu}"
 #: défaut. 30 h = ce régime, plus un passage de C30 et un démarrage lent
 #: (`standards/04` §18 ; le cas « 24 h 59 » de l'autotest le tient).
 APT_SECU_DELAI_S=${APT_SECU_DELAI_S:-108000}
+#: Le témoin que systemd pose à chaque déclenchement du minuteur (`Persistent=true`) :
+#: sa date survit au redémarrage, quand `ExecMainStartTimestamp` du service reste
+#: vide jusqu'au premier passage qui suit. Le 17/12/2026, rpi2 a gelé puis
+#: redémarré à 18:53 : deux correctifs apparus dans la nuit ont rendu C30
+#: « INCONNU » (passage vide) jusqu'au passage de 06:03, qui les a posés.
+APT_PASSAGE_TEMOIN="${APT_PASSAGE_TEMOIN:-/var/lib/systemd/timers/stamp-apt-daily-upgrade.timer}"
 
 #  La collecte des correctifs de sécurité (paramétrée pour l'autotest).
 #  Même contrainte que COLLECT_APT : aucune apostrophe dans la chaîne.
@@ -68,7 +74,9 @@ APT_SECU_DELAI_S=${APT_SECU_DELAI_S:-108000}
 #   - apt_secu_vu_s : depuis combien de secondes le PLUS ANCIEN est en attente ;
 #   - apt_passage_s : depuis combien de secondes le dernier passage
 #     d'installation (`apt-daily-upgrade`) a DÉMARRÉ — un correctif vu avant ce
-#     démarrage a été vu par lui ;
+#     démarrage a été vu par lui. Le service ne le sait plus après un
+#     redémarrage : repli sur le témoin du minuteur (APT_PASSAGE_TEMOIN) ;
+#     vide seulement si les deux se taisent (INCONNU) ;
 #   - apt_prochain : l'heure du prochain passage, pour le dire.
 #  L'ancienneté se relit dans le FICHIER, après son écriture : un relevé qui ne
 #  s'écrit pas (disque plein, pair sans droit) rend un âge vide, donc INCONNU —
@@ -101,6 +109,7 @@ else
 echo "apt_secu="
 fi
 _d=$(systemctl show --timestamp=unix -p ExecMainStartTimestamp --value apt-daily-upgrade.service 2>/dev/null)
+case "$_d" in @[0-9]*) ;; *) _d=$(stat -c @%Y '"$APT_PASSAGE_TEMOIN"' 2>/dev/null) ;; esac
 _a=""; case "$_d" in @[0-9]*) _a=$(( _n - ${_d#@} )) ;; esac
 echo "apt_passage_s=$_a"
 echo "apt_prochain=$(systemctl show -p NextElapseUSecRealtime --value apt-daily-upgrade.timer 2>/dev/null | awk "{ print substr(\$3, 1, 5) }")"
@@ -239,6 +248,23 @@ if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     t "collecte : relevé écrit, répertoire créé" "libheif1=1.23.4-1~deb13u1" eval 'cut -d" " -f2 "$vuf"'
     t "collecte : début du dernier passage" 36000 champ apt_passage_s
     t "collecte : heure du prochain passage" 06:39 champ apt_prochain
+    #  Après un redémarrage, le service ne sait plus quand il a démarré : le
+    #  témoin du minuteur le dit (rpi2 le 18/12/2026, passage du 17 à 06:09).
+    stat() { case "$*" in *"$APT_PASSAGE_TEMOIN"*) [ -n "$temoin" ] && echo "@$temoin" ;; esac; }
+    temoin=$(( now - 72000 ))
+    t "collecte : le service renseigné l'emporte sur le témoin" 36000 champ apt_passage_s
+    systemctl() { case "$*" in
+        *ExecMainStartTimestamp*) echo "" ;;
+        *NextElapseUSecRealtime*) echo "Tue 2026-09-29 06:39:48 CEST" ;; esac; }
+    t "collecte : service vide après redémarrage → témoin du minuteur" 72000 champ apt_passage_s
+    t "après redémarrage : correctif vu cette nuit → ATTENTE, jamais INCONNU" ATTENTE \
+      eval 'verdict_apt 0 0 2 9900 "$(champ apt_passage_s)"'
+    temoin=""
+    t "collecte : service et témoin muets → vide (INCONNU)" "" champ apt_passage_s
+    unset -f stat; unset temoin
+    systemctl() { case "$*" in
+        *ExecMainStartTimestamp*) echo "@$(( now - 36000 ))" ;;
+        *NextElapseUSecRealtime*) echo "Tue 2026-09-29 06:39:48 CEST" ;; esac; }
     #  Un paquet bloqué garde SON ancienneté quand un autre correctif arrive.
     echo "$(( now - 50000 )) libheif1=1.23.4-1~deb13u1" > "$vuf"
     apt() { printf '%s\nlibfoo/stable-security 2.0-1 arm64 [upgradable from: 1.0-1]\n' "$heif"; }
