@@ -65,6 +65,15 @@ async function saisirUnBadge(page: Page, code: string) {
 	await page.getByRole('button', { name: /^Accès/ }).click();
 }
 
+/** Enregistre la saisie et rend le corps de la requête partie — ce que l'écran a envoyé. */
+async function enregistrerEtLire(page: Page) {
+	const envoi = page.waitForRequest(
+		(r) => r.url().endsWith('/api/acces/admin/vigik') && r.method() === 'POST',
+	);
+	await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+	return (await envoi).postDataJSON();
+}
+
 test('les écarts entre les badges et leurs lots se lisent en tête du parc', async ({ page }) => {
 	await ouvrir(page);
 	await expect(page.getByText('Écarts entre les badges et leurs lots')).toBeVisible();
@@ -83,11 +92,7 @@ test('la proposition ne coche rien : elle part seulement si le conseil la repren
 	await encart.getByRole('button', { name: 'Reprendre la proposition' }).click();
 	await expect(encart.getByRole('button', { name: 'Proposition reprise' })).toBeDisabled();
 
-	const envoi = page.waitForRequest(
-		(r) => r.url().endsWith('/api/acces/admin/vigik') && r.method() === 'POST',
-	);
-	await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-	const corps = (await envoi).postDataJSON();
+	const corps = await enregistrerEtLire(page);
 	expect(corps.perimetre_cible).toEqual(['bat:1', 'bat:4']);
 });
 
@@ -95,11 +100,7 @@ test('sans reprise, rien de la proposition ne part', async ({ page }) => {
 	await saisirUnBadge(page, 'V-932');
 	await expect(page.locator('.proposition')).toContainText('dessert votre place');
 
-	const envoi = page.waitForRequest(
-		(r) => r.url().endsWith('/api/acces/admin/vigik') && r.method() === 'POST',
-	);
-	await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-	const corps = (await envoi).postDataJSON();
+	const corps = await enregistrerEtLire(page);
 	expect(corps.perimetre_cible ?? []).toEqual([]);
 });
 
@@ -119,11 +120,7 @@ test("l'exception du conseil et son commentaire partent dans la requête (18/12/
 	await page.getByRole('button', { name: /^Commentaire/ }).click();
 	await page.locator('#acces-commentaire').fill('  portillon refusé  ');
 
-	const envoi = page.waitForRequest(
-		(r) => r.url().endsWith('/api/acces/admin/vigik') && r.method() === 'POST',
-	);
-	await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-	const corps = (await envoi).postDataJSON();
+	const corps = await enregistrerEtLire(page);
 	expect(corps.exception_cs).toBe(true);
 	expect(corps.commentaire).toBe('portillon refusé');
 });
