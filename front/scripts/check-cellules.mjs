@@ -28,7 +28,7 @@
 import { readFileSync } from 'node:fs';
 import { fichiersSources } from './lib-source-unique.mjs';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
-import { blocsStyle, reglesCss, classesDe } from './lib-analyse-styles.mjs';
+import { balisageSeul, blocsStyle, reglesCss, classesDe } from './lib-analyse-styles.mjs';
 import { balisesOuvrantes } from './lib-balises.mjs';
 
 const ADMIS = new Set(['table-cell', 'none']);
@@ -69,7 +69,7 @@ function viseUneCellule(simple, classes) {
 /** Les fautes d'un fichier `.svelte` : `[sélecteur, valeur]`. */
 export function fautes(source) {
 	const propre = neutraliserCommentaires(source);
-	const classes = classesDeCellules(propre.replace(/<style[\s\S]*?<\/style>/g, ''));
+	const classes = classesDeCellules(balisageSeul(propre));
 	const trouvees = [];
 	for (const { contenu: style } of blocsStyle(propre)) {
 		for (const [selecteurs, corps] of reglesCss(style)) {
