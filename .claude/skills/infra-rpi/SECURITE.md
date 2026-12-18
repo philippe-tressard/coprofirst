@@ -19,6 +19,12 @@ Chaque nœud relève désormais, **par paquet**, depuis quand il attend
 | WARN « vus par le passage … sans être posés » | un passage les a eus sous les yeux | `sudo unattended-upgrade -v` dit pourquoi — souvent un fichier de configuration modifié (`initramfs-tools-core` sur rpi2) |
 | WARN « … au-delà des 25 h » | attente plus longue qu'un passage, aucun ne les a vus | `systemctl status apt-daily-upgrade.timer` |
 
+Le début du dernier passage se lit sur le service (`ExecMainStartTimestamp`), vide
+après un redémarrage jusqu'au passage suivant ; il se lit alors sur le témoin du
+minuteur (`APT_PASSAGE_TEMOIN`, `Persistent=true`), qui survit au redémarrage. Sans
+ce repli, rpi2 a dit « Mises à jour système INCONNUES … passage='vide' » toute la
+nuit du 17 au 18/12/2026, après un gel. WARN « INCONNUES » : service **et** témoin muets.
+
 Collecte et décision : `scripts/lib/lib-apt.sh` (`--selftest`). Messages : la
 boucle par nœud de `lib-mises-a-jour.sh`.
 
