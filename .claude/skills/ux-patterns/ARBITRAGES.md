@@ -695,3 +695,10 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Tenu par** : `api/tests/test_acces_exceptions_cs.py`, `test_acces_constats_telecommandes.py`, `test_acces_portillons.py`, `front/e2e/portes-badge.spec.ts`, `front/e2e/commentaire-sous-ligne.spec.ts`.
 - **Historique** : 18/12/2026 — le commentaire quitte sa colonne pour une ligne sous l'accès (l'utilisateur, sur capture : la colonne prenait la place des autres).
 
+
+### n° 93 · en vigueur — Épinglé et urgent se lisent pareil à l'accueil et dans Dossiers
+18/12/2026 · — · l'utilisateur, sur capture · §3 Règles
+- **Décidé** : le liseré rouge d'une carte dit l'urgence de l'affaire (`urgente`, servi) — la même règle sur la carte du Fil (`FluxCard`) que sur celles de la liste (`CarteTicket`, `CarteActualite`) ; le registre (#3169) range la carte dans un bandeau, il ne colore pas son bord. L'épinglé se dit une fois, par la pastille « 📌 Épinglé » : l'épingle flottante (`.pin-badge`) que seule l'actualité portait est retirée. Un dossier épinglé échappe à la fenêtre du Fil comme une actualité : il reste au bandeau « Épinglé » tant qu'il n'est pas clos.
+- **Pourquoi** : le même dossier épinglé et urgent avait le liseré dans Dossiers et pas à l'accueil, qui montrait pourtant sa pastille « ⚡ Urgent » ; seule l'actualité épinglée portait l'épingle flottante, en plus de sa pastille.
+- **Écarté** : poser l'épingle flottante aussi sur les dossiers (l'épinglé dit deux fois) ; colorer le bord selon le registre dans la liste.
+- **Tenu par** : `front/e2e/epingle-urgence-deux-rendus.spec.ts`, `api/tests/test_registre_fil_http.py`.

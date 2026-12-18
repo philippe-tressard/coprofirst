@@ -19,6 +19,7 @@ table, pas un quatrième bloc à recopier.
 
 from functools import partial
 
+from sqlalchemy import or_
 from sqlmodel import select
 
 from app.models.core import (
@@ -200,7 +201,11 @@ def _evolutions(ctx: ContexteFlux, type_evolution: str):
         .join(Ticket, TicketEvolution.ticket_id == Ticket.id)
         .where(
             TicketEvolution.type == type_evolution,
-            TicketEvolution.cree_le >= ctx.since,
+            #  📌 Une affaire ÉPINGLÉE échappe à la fenêtre, comme une actualité
+            #  (`publications`) : sans quoi, restée sans suite plus de `_FENETRE_JOURS`,
+            #  elle quittait le bandeau « Épinglé » de l'accueil en gardant sa pastille
+            #  dans la liste Dossiers (18/12/2026). 🔒 `test_flux_epingle_ancienne.py`.
+            or_(TicketEvolution.cree_le >= ctx.since, Ticket.epingle),
             #  Une actualité a sa rubrique (`publications`) : ici, elle
             #  paraîtrait une seconde fois, sous une autre forme (#1091).
             Ticket.categorie != ACTUALITE,
@@ -333,7 +338,11 @@ def collecter(ctx: ContexteFlux) -> list[FluxItem]:
     # ── Tickets récemment créés, sans aucune évolution ───────────────────────
     for tk in ctx.session.exec(
         select(Ticket)
-        .where(Ticket.cree_le >= ctx.since, Ticket.categorie != ACTUALITE, pas_absorbee())
+        .where(
+            or_(Ticket.cree_le >= ctx.since, Ticket.epingle),
+            Ticket.categorie != ACTUALITE,
+            pas_absorbee(),
+        )
         .order_by(Ticket.cree_le.desc())
     ).all():
         if tk.id in vus or not ticket_visible(tk, ctx.user):
