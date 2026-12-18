@@ -48,9 +48,12 @@
 	 *   ⚠️ La table ne lit PAS le magasin d'authentification : elle rendrait alors
 	 *   une décision d'accès, et il y aurait deux endroits où la lire. */
 	export let estAdmin = false;
+
+	/** Sept colonnes de données et celle des gestes : la largeur d'une ligne pleine. */
+	const NB_COLONNES = 8;
 </script>
 
-<div class="table-wrap">
+<div class="table-wrap bc-cadre">
 	<table class="table table-parc">
 		<thead>
 			<!--  🔴 De vrais `<button>` dans les `<th>` : un `<th>` cliquable sans
@@ -58,7 +61,7 @@
 			      actionnable (`CLAUDE.md`, règle 3). `aria-sort` dit au lecteur
 			      d'écran ce que la flèche montre à l'œil. -->
 			<tr>
-				{#each [['type', $t('Type')], ['code', $t('Code')], ['porteur', $t('Porteur')], ['lot', $t('Lot')], ['acces', $t('Accès')], ['statut', $t('Statut')], ['modifie', $t('Modifié')], ['commentaire', $t('Commentaire')]] as [col, libelle] (col)}
+				{#each [['type', $t('Type')], ['code', $t('Code')], ['porteur', $t('Porteur')], ['lot', $t('Lot')], ['acces', $t('Accès')], ['statut', $t('Statut')], ['modifie', $t('Modifié')]] as [col, libelle] (col)}
 					<th aria-sort={triCol === col ? (triAsc ? 'ascending' : 'descending') : 'none'}>
 						<button type="button" class="th-tri" on:click={() => dispatch('trier', col)}>
 							{libelle}<span class="th-fleche" aria-hidden="true">
@@ -75,7 +78,12 @@
 		</thead>
 		<tbody>
 			{#each lignes as a (a.type + a.id)}
-				<tr>
+				{@const enCorrection = editId === `${a.type}-${a.id}`}
+				<!--  Le commentaire n'a pas de colonne : il prend sa propre ligne, sous
+				      l'accès, et seulement s'il est rempli (18/12/2026). En correction,
+				      le formulaire le montre déjà : la ligne se tait. -->
+				{@const commentaire = enCorrection ? '' : (a.commentaire?.trim() ?? '')}
+				<tr class:bc-suivie={!!commentaire}>
 					<td>{labelType[a.type]}</td>
 					<td class="bc-code">{a.code}</td>
 					<td>
@@ -120,8 +128,6 @@
 							</time>
 						{/if}
 					</td>
-					<!--  Le commentaire du conseil — lu par lui seul (18/12/2026). -->
-					<td class="bc-commentaire">{a.commentaire ?? ''}</td>
 					<!--  Crayon puis corbeille, au trait — l'ordre arrêté par la carte de ticket. La
 					      corbeille n'apparaît que pour l'admin : l'écran dit alors
 					      la même chose que le serveur, ni plus ni moins. -->
@@ -151,7 +157,23 @@
 						</div>
 					</td>
 				</tr>
-				{#if editId === `${a.type}-${a.id}`}
+				{#if commentaire}
+					<!--  Le commentaire du conseil — lu par lui seul (18/12/2026) — sur toute
+					      la largeur : une colonne prenait la place des autres pour des
+					      lignes qui, le plus souvent, n'en ont pas. Le filet de l'accès
+					      passe sous lui (`bc-suivie`) : l'accès et son commentaire font
+					      un seul bloc. -->
+					<tr class="bc-ligne-commentaire">
+						<td colspan={NB_COLONNES} class="bc-commentaire">
+							<div class="bc-commentaire-texte">
+								<span aria-hidden="true">💬</span>
+								<span class="sr-only">{$t('Commentaire')}</span>
+								{commentaire}
+							</div>
+						</td>
+					</tr>
+				{/if}
+				{#if enCorrection}
 					<!--  🔴 La correction s'ouvre À LA PLACE de l'objet — ici, sous sa
 					      ligne, sur toute la largeur. La règle dit « dans la carte, à
 					      la place de son corps » ; une ligne de tableau n'a pas de
@@ -159,7 +181,7 @@
 					      sans déplacer ce qu'on regarde (`ux-patterns` §14 ter).
 					      Aucune `cle` n'est nécessaire : rien n'a bougé. -->
 					<tr>
-						<td colspan="9" class="bc-edition">
+						<td colspan={NB_COLONNES} class="bc-edition">
 							<slot name="edition" />
 						</td>
 					</tr>
@@ -207,10 +229,38 @@
 	.bc-date {
 		white-space: nowrap;
 	}
+	/*  L'accès suivi de son commentaire perd son filet : il passe sous le
+	    commentaire, qui se colle à la ligne qu'il complète. */
+	.bc-suivie > td {
+		border-bottom: 0;
+	}
+	/*  `white-space: normal` : sur un téléphone, les cellules du tableau sont en
+	    `nowrap` (`normes.css`) — le commentaire, lui, revient à la ligne. */
 	.bc-commentaire {
-		max-width: 18rem;
+		padding-top: 0;
 		color: var(--color-text-muted);
+		font-size: var(--fs-sm);
+		white-space: normal;
 		overflow-wrap: anywhere;
+	}
+	/*  Sur un téléphone, le tableau DÉFILE (`normes.css`) : la cellule prend sa
+	    largeur, pas celle de l'écran, et le commentaire sortait à moitié du
+	    cadre. Le texte se tient à la largeur VISIBLE du cadre (`cqi`, le cadre
+	    est un conteneur) et reste collé à son bord gauche quand on fait défiler. */
+	.bc-cadre {
+		container-type: inline-size;
+	}
+	.bc-commentaire-texte {
+		position: sticky;
+		left: 0;
+		max-width: calc(100cqi - 1.5rem);
+	}
+	/*  Le survol éclaire le bloc entier, par l'une ou l'autre de ses deux lignes. */
+	@media (hover: hover) and (pointer: fine) {
+		.bc-suivie:hover + .bc-ligne-commentaire,
+		.bc-suivie:has(+ .bc-ligne-commentaire:hover) {
+			background: var(--color-bg);
+		}
 	}
 	.bc-pastille {
 		font-size: var(--fs-2xs);

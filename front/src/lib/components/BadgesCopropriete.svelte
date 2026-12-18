@@ -261,7 +261,6 @@
 		if (triCol === 'statut') return a.statut ?? '';
 		//  Un instant ISO se range comme une chaîne ; jamais modifié = vide, en tête.
 		if (triCol === 'modifie') return a.modifie_le ?? '';
-		if (triCol === 'commentaire') return a.commentaire ?? '';
 		return a.code ?? '';
 	}
 

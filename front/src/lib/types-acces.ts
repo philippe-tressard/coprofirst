@@ -61,5 +61,4 @@ export function statutAccesBadge(val: string | null | undefined): string {
 export const COMMENTAIRE_ACCES_MAX = 1000;
 
 /** Les colonnes du parc « Badges & TC » qui se trient — l'écran et sa table. */
-export type ColonneParc =
-	'porteur' | 'type' | 'code' | 'lot' | 'acces' | 'statut' | 'modifie' | 'commentaire';
+export type ColonneParc = 'porteur' | 'type' | 'code' | 'lot' | 'acces' | 'statut' | 'modifie';
