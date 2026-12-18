@@ -25,7 +25,7 @@ Attendre le tick, puis :
 | P9 | Parité du standby | Point 10 | HEAD identiques, **ou** noter que le standby s'alignera seul au prochain passage d'`auto-deploy` (≤ 5 min, #448) |
 | P10 | **Bilan mémoire du lot** — 🟡 priorité 3 | Relire les activités de la PR : qu'a-t-on appris qui n'est écrit nulle part ? Voir « P10 » | Chaque leçon est **écrite** (socle ou banque projet), ou explicitement écartée |
 | P11 | **Clore les tickets du lot** — après P7, jamais avant | `gh issue close <n> --comment "…"` avec la preuve observée | Chaque ticket du lot est clos **ou** dit ce qu'il attend encore |
-| P12 | **Retirer la copie de travail du lot** — en dernier | Depuis le clone principal : `bash scripts/poste/retirer-worktree.sh ../5hostachy-<lot>` — voir « P12 » | `RETIRÉE`, ou `GARDÉE` avec son motif, traité ou dit dans le compte rendu |
+| P12 | **Retirer la copie de travail du lot, puis sa branche** — en dernier | Depuis le clone principal : `bash scripts/poste/retirer-worktree.sh ../5hostachy-<lot>`, puis `ACCORD_PHILIPPE=1 git branch -D <branche>` sans demander — voir « P12 » | `RETIRÉE` et branche supprimée, ou `GARDÉE` avec son motif, traité ou dit dans le compte rendu |
 
 > **⏱ Attendre la BONNE condition (constaté le 26/07/2026, en utilisant ce
 > post-check pour la première fois).** Ne pas attendre que `HEAD` change : dans
@@ -249,3 +249,14 @@ principal**, jamais depuis la copie elle-même. `GARDÉE` sort en code 1 avec so
 motif. Le stock d'une session qui n'a pas fini proprement :
 `bash scripts/poste/retirer-worktree.sh --inactifs` (24 h par défaut ; `--voir`
 liste sans retirer).
+
+**Puis la branche du lot, sans demander (18/12/2026).** La copie retirée, la branche
+locale du lot reste, et le squash la rend invisible à `git branch -d` : le garde-fou
+refuse sa suppression sans `ACCORD_PHILIPPE=1`. Cet accord est **permanent** pour
+l'obsolète prouvé — la règle et ses preuves vivent dans `traiter-issues`, étape 13,
+qui vaut aussi pour un lot conduit hors de cette skill. Le lot vérifié (P1 à P11),
+la branche se supprime **d'office**, sans demander confirmation à Philippe. Un geste que
+la session ne peut pas faire (mode qui refuse `branch -D` même avec l'accord) se
+confie au **coordinateur** (`coordonne-sessions`), jamais à Philippe. Il avait été
+redemandé à Philippe pour une branche squash-fusionnée, vérifiée à l'écran : « je ne
+devrais pas avoir à te le confirmer, demande au coordinateur ».
