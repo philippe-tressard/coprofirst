@@ -31,7 +31,13 @@
 	import { aboutirGeste, ouvrirGeste } from '#lib/aboutissement.ts';
 	import AvertissementUrgence from '#lib/components/AvertissementUrgence.svelte';
 	import { OPTIONS_FILTRE_NATURE, statutsPresents } from '#lib/tickets.ts';
-	import { estArchive, filtrerAffaires, rechercheAffaires } from '#lib/recherche-affaires.ts';
+	import {
+		epingleesEnTete,
+		estArchive,
+		filtrerAffaires,
+		rechercheAffaires,
+	} from '#lib/recherche-affaires.ts';
+	import BandeauEpingle from '#lib/components/BandeauEpingle.svelte';
 	import { offrirLaPastille, selonPortee } from '#lib/me-concerne.ts';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -167,6 +173,8 @@
 		portee,
 	);
 	$: correspondances = new Map(($moteur.resultats ?? []).map((r) => [r.ticket_id, r]));
+	//  📌 Les épinglées sous le bandeau de l'accueil, hors d'une recherche (n° 94).
+	$: ({ epinglees, suite } = epingleesEnTete(filtered, !!$moteur.resultats));
 
 	// Historique : tickets clôturés depuis plus de 7 jours, limité à 3 ans, groupés par année décroissante
 	//  Un INSTANT, pas une date du calendrier : son fuseau ne change rien, il se
@@ -275,7 +283,12 @@
 			? $t('Essayez un autre mot, ou incluez les Archives.')
 			: $t('Signalez un problème ou posez une question au conseil syndical.')}
 	>
-		<ListeTickets tickets={filtered} {correspondances} {...etatListe} {gestes} />
+		{#if epinglees.length > 0}
+			<BandeauEpingle>
+				<ListeTickets tickets={epinglees} {correspondances} {...etatListe} {gestes} />
+			</BandeauEpingle>
+		{/if}
+		<ListeTickets tickets={suite} {correspondances} {...etatListe} {gestes} />
 	</EtatListe>
 {/if}
 

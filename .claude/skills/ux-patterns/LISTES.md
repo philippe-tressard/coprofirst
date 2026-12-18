@@ -212,7 +212,8 @@ fait foi depuis le 27/09/2026 : le bord rouge **et** un seul glyphe, ⚡
 - **L'ordre** des pastilles, la ligne d'auteur et l'urgence : §3 — une seule
   écriture, ne pas la recomposer ici.
 - Badges : toujours **après** le titre.
-- Épingle : la pastille « 📌 Épinglé » de la dernière ligne, seule — plus de badge flottant (arbitrage n° 93).
+- Épingle : la pastille « 📌 Épinglé » de la dernière ligne — plus de badge flottant (arbitrage n° 93) ; la liste
+  Dossiers regroupe en plus ses épinglées sous le bandeau « Épinglé » de l'accueil (`BandeauEpingle`, n° 94).
 
 ## 7. Prévisualisation — 3 lignes dans une CARTE, 5 ailleurs
 

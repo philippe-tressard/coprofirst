@@ -363,9 +363,17 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Historique** : 18/12/2026 — le commentaire quitte sa colonne pour une ligne sous l'accès (l'utilisateur, sur capture : la colonne prenait la place des autres).
 
 
-### n° 93 · en vigueur — Épinglé et urgent se lisent pareil à l'accueil et dans Dossiers
+### n° 93 · révisé — Épinglé et urgent se lisent pareil à l'accueil et dans Dossiers
 18/12/2026 · — · l'utilisateur, sur capture · §3 Règles
 - **Décidé** : le liseré rouge d'une carte dit l'urgence de l'affaire (`urgente`, servi) — la même règle sur la carte du Fil (`FluxCard`) que sur celles de la liste (`CarteTicket`, `CarteActualite`) ; le registre (#3169) range la carte dans un bandeau, il ne colore pas son bord. L'épinglé se dit une fois, par la pastille « 📌 Épinglé » : l'épingle flottante (`.pin-badge`) que seule l'actualité portait est retirée. Un dossier épinglé échappe à la fenêtre du Fil comme une actualité : il reste au bandeau « Épinglé » tant qu'il n'est pas clos.
 - **Pourquoi** : le même dossier épinglé et urgent avait le liseré dans Dossiers et pas à l'accueil, qui montrait pourtant sa pastille « ⚡ Urgent » ; seule l'actualité épinglée portait l'épingle flottante, en plus de sa pastille.
 - **Écarté** : poser l'épingle flottante aussi sur les dossiers (l'épinglé dit deux fois) ; colorer le bord selon le registre dans la liste.
 - **Tenu par** : `front/e2e/epingle-urgence-deux-rendus.spec.ts`, `api/tests/test_registre_fil_http.py`.
+- **Historique** : 18/12/2026, même soir (#3713) — la pastille seule ne suffisait pas à la liste : la liste Dossiers regroupe aussi ses épinglées sous le bandeau de l'accueil (n° 94). La carte, elle, dit toujours l'épinglé une fois, par sa pastille.
+
+### n° 94 · en vigueur — Dossiers regroupe ses épinglées sous le bandeau « Épinglé » de l'accueil
+18/12/2026 · #3713 · l'utilisateur, sur capture (le constat) ; règle dérivée (le regroupement) · §6 Listes
+- **Décidé** : l'onglet Liste de Dossiers montre ses affaires épinglées en tête, sous le bandeau « 📌 Épinglé » de l'accueil — un seul composant, `BandeauEpingle` —, le reste après lui ; l'option décide (`epingleesEnTete`), jamais l'ordre reçu. Pas de bandeau dans une recherche (la liste suit la pertinence), aux Archives, au Kanban ni sur la page d'un dossier. La pastille « 📌 Épinglé » reste sur chaque carte. Le bouton des options garde son sens : il ouvre le panneau, `aria-pressed` y dit « panneau ouvert ».
+- **Pourquoi** : « On ne comprend pas que ces 2 affaires sont épinglées » — la liste les tenait en tête sans le dire, et le retrait de l'épingle flottante (n° 93) avait ôté le seul signal fort, qui ne valait que pour les actualités.
+- **Écarté** : un état « épinglé » du bouton des options (icône pleine, `aria-pressed`, « Désépingler ») — il n'apparaît que si une option est active, il ne désépingle pas, et `aria-pressed` y dit déjà le panneau ouvert ; un intitulé propre à la liste (« Épinglés ») — les deux écrans diraient la même chose de deux façons.
+- **Tenu par** : `front/e2e/epingle-urgence-deux-rendus.spec.ts`.
