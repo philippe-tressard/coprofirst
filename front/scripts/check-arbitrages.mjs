@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Garde-fou — **le registre des arbitrages d'interface** tient sa forme et ses
- * renvois (`.claude/skills/ux-patterns/ARBITRAGES.md`, 18/10/2026).
+ * renvois (`.claude/skills/ux-patterns/ARBITRAGES.md`, 18/10/2026), tranches
+ * comprises (`TRANCHES`, scindé le 18/12/2026).
  *
  * ## Pourquoi il existe
  *
@@ -68,6 +69,7 @@ import {
 	REGISTRE,
 	TAILLE_MAX,
 	TEMOIN,
+	TRANCHES,
 	citations,
 	fautesDeCitation,
 	fautesDuRegistre,
@@ -96,7 +98,9 @@ function controler() {
 	} catch (e) {
 		return inconnu(`\`git ls-files\` impossible (${e.message.split('\n')[0]})`);
 	}
-	if (!existsSync(join(RACINE_DEPOT, REGISTRE))) return inconnu(`${REGISTRE} introuvable`);
+	for (const f of [...TRANCHES, REGISTRE]) {
+		if (!existsSync(join(RACINE_DEPOT, f))) return inconnu(`${f} introuvable`);
+	}
 	let scripts;
 	try {
 		scripts = JSON.parse(readFileSync(join(RACINE_DEPOT, PACKAGE), 'utf8')).scripts ?? {};
@@ -104,7 +108,10 @@ function controler() {
 		return inconnu(`${PACKAGE} illisible : ${e.message}`);
 	}
 
-	const texte = readFileSync(join(RACINE_DEPOT, REGISTRE), 'utf8');
+	//  Les tranches d'abord, puis le registre : les numéros se suivent d'un fichier à l'autre.
+	const texte = [...TRANCHES, REGISTRE]
+		.map((f) => readFileSync(join(RACINE_DEPOT, f), 'utf8'))
+		.join('\n');
 	const ensemble = new Set(fichiers);
 	const fautes = fautesDuRegistre(texte, { scripts, fichiers: ensemble, minimum: ENTREES_MINIMUM });
 	const numeros = new Set([...texte.matchAll(/^### n° (\d+) · /gm)].map((m) => Number(m[1])));

@@ -93,9 +93,9 @@
 	{onApprocher}
 	{...attributsNature(pub)}
 >
-	<!--  📌 L'épinglé se dit UNE fois, par la pastille « 📌 Épinglé » de la dernière
-	      ligne, comme sur la carte d'un dossier : le badge flottant que seule
-	      l'actualité portait est retiré (18/12/2026, arbitrage n° 93). -->
+	<!--  L'épinglé se dit UNE fois, par la pastille « Épinglé » de la dernière ligne
+	      (`PastillesAffaire`), comme sur la carte d'un dossier : le badge flottant
+	      que seule l'actualité portait est retiré (18/12/2026, arbitrage n° 93). -->
 	<!--  Titre sur sa propre ligne, puis tags à gauche / date + actions à droite :
 	      la norme de toutes les cartes du site depuis le 18/08/2026. Elle vit dans
 	      `EnteteCarte`, pas ici — chaque carte qui recomposait son en-tête avait sa

@@ -12,6 +12,7 @@ gardant sa pastille « 📌 Épinglé » dans la liste Dossiers.
 
 from __future__ import annotations
 
+import pytest
 from sqlmodel import Session
 
 from app.models.core import RoleUtilisateur, TicketEvolution
@@ -20,6 +21,10 @@ from tests.aides_http import client_http
 from tests.aides_horloge import il_y_a_jours
 from tests.aides_suivi import affaire_ouverte
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
+
+#  Les anciennetés au-delà de la fenêtre se posent en jours civils (`il_y_a_jours`) : ces
+#  tests-là se rejouent à l'heure hostile (`test_anciennete_jours_civils.py`).
+heure_hostile = pytest.mark.usefixtures("heure_hostile")
 
 
 def _registre(moteur, ident: int) -> str:
@@ -68,6 +73,7 @@ def test_close_elle_retourne_au_fil(moteur):
     assert _registre(moteur, ident) == "fil"
 
 
+@heure_hostile
 def test_epinglee_au_dela_de_la_fenetre_elle_reste_au_bandeau(moteur):
     ancienne = _FENETRE_JOURS + 30
     ident = affaire_ouverte(moteur, "Portillon à reprendre", jours=ancienne, epingle=True)
@@ -76,6 +82,7 @@ def test_epinglee_au_dela_de_la_fenetre_elle_reste_au_bandeau(moteur):
     assert _registre(moteur, ident) == "epingle"
 
 
+@heure_hostile
 def test_epinglee_sans_suite_au_dela_de_la_fenetre_elle_reste_au_bandeau(moteur):
     ident = affaire_ouverte(
         moteur, "Portillon à reprendre", jours=_FENETRE_JOURS + 30, epingle=True
@@ -84,6 +91,7 @@ def test_epinglee_sans_suite_au_dela_de_la_fenetre_elle_reste_au_bandeau(moteur)
     assert _registre(moteur, ident) == "epingle"
 
 
+@heure_hostile
 def test_non_epinglee_au_dela_de_la_fenetre_elle_quitte_le_fil(moteur):
     """Le témoin : la fenêtre vaut toujours pour ce qui n'est pas épinglé."""
     ancienne = _FENETRE_JOURS + 30

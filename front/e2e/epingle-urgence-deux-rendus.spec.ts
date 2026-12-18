@@ -107,7 +107,7 @@ test('l’épinglé se dit une fois, par la pastille, sur toutes les cartes', as
 	for (const titre of [DOSSIER.titre, ACTUALITE.titre]) {
 		const carte = carteDe(page, titre);
 		await expect(carte).toContainText('📌 Épinglé');
-		//  Le seul 📌 de la carte est celui de sa pastille.
-		expect((await carte.innerText()).match(/📌/g) ?? [], titre).toHaveLength(1);
+		//  Le seul 📌 de la carte est celui de sa pastille — une assertion qui attend (#1830).
+		await expect(carte, titre).toHaveText(/^[^📌]*📌[^📌]*$/u);
 	}
 });
