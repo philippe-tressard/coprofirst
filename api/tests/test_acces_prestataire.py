@@ -146,8 +146,8 @@ def test_le_constat_ne_juge_pas_le_badge_d_un_prestataire_sur_des_lots(session, 
     session.commit()
 
     constats = {c.code: c for c in acces_constats.constater_badges(session, "fr")}
-    assert constats["badge_sans_portillon"].lots == ["badge PR-8"]
-    assert constats["badge_prestataire_archive"].lots == ["badge PR-9"]
+    assert constats["badge_sans_portillon"].objets == ["badge PR-8"]  # sans lot (#3702)
+    assert constats["badge_prestataire_archive"].objets == ["badge PR-9"]
     assert constats["badge_prestataire"].message.startswith("3 badges actifs de prestataires")
     for ecart in ("badge_exces", "badge_manque", "badge_non_juge"):
         assert ecart not in constats, ecart
@@ -163,7 +163,7 @@ def test_la_telecommande_d_un_prestataire_archive_ressort(session, monkeypatch):
     constats = {
         c.code: c for c in acces_constats_telecommandes.constater_telecommandes(session, "fr")
     }
-    assert constats["tc_prestataire_archive"].lots == ["télécommande PR-10"]
+    assert constats["tc_prestataire_archive"].objets == ["télécommande PR-10"]
     assert "tc_exces" not in constats
 
 
