@@ -33,6 +33,7 @@
 	} from '#lib/stores/pageConfig.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import EnteteAccueil from '#lib/components/EnteteAccueil.svelte';
+	import BandeauEpingle from '#lib/components/BandeauEpingle.svelte';
 	import FriseDuFil from '#lib/components/FriseDuFil.svelte';
 	import RaccourcisRapides from '#lib/components/RaccourcisRapides.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
@@ -254,16 +255,13 @@
 	{/if}
 
 	<!-- ═══ ÉPINGLÉ ═══════════════════════════════════════════════════════
-	     Registre volontairement CALME : ni rouge ni alerte. Les urgences
-	     au-dessus signalent ce qui brûle ; ce bandeau-ci répond à « qu'est-ce
-	     qu'il ne faut pas perdre de vue ? ». Le fondre dans les urgences les
-	     userait : un épinglé ne s'auto-périme pas, il resterait indéfiniment
-	     dans un bandeau d'alerte, et le plafond de 3 des urgences finirait par
-	     évincer une urgence réelle. -->
+	     Le bandeau est `BandeauEpingle`, le même que la liste Dossiers (n° 94).
+	     Le fondre dans les urgences les userait : un épinglé ne s'auto-périme
+	     pas, il resterait indéfiniment dans un bandeau d'alerte, et le plafond
+	     de 3 des urgences finirait par évincer une urgence réelle. -->
 	{#if pinnedItems.length > 0}
 		<div class="section-reveal delai-4" class:section-visible={ready}>
-			<div class="epingle-bloc">
-				<h2 class="epingle-titre">📌 {$t('Épinglé')}</h2>
+			<BandeauEpingle>
 				<FriseDuFil
 					groupes={[{ label: null, items: pinnedItems }]}
 					variante="epingle"
@@ -271,7 +269,7 @@
 					onBasculer={toggleItem}
 					onMasquer={masquerItem}
 				/>
-			</div>
+			</BandeauEpingle>
 		</div>
 	{/if}
 
@@ -406,27 +404,6 @@
 	/* Mobile */
 
 	/* ═══ FLUX TIMELINE ═════════════════════════════════════════════════ */
-	/* ═══ ÉPINGLÉ ═══════════════════════════════════════════════════════
-	   Délibérément sobre : gris et bleu de la charte, aucun rouge, aucune
-	   animation. Ce bandeau doit se distinguer de la chronologie sans entrer
-	   en concurrence avec les urgences au-dessus — c'est un pense-bête, pas
-	   une alerte. */
-	.epingle-bloc {
-		background: var(--color-bg);
-		border: 1px solid var(--color-border);
-		border-left: 4px solid var(--color-primary);
-		border-radius: var(--radius);
-		padding: 0.75rem 1rem 1rem;
-		margin-bottom: 1rem;
-	}
-	.epingle-titre {
-		font-size: var(--fs-2xs);
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
-		color: var(--color-text-muted);
-		margin: 0 0 0.25rem;
-	}
 	/*  La frise elle-même — celle du bandeau comme celle du fil et des Archives —
 	    est `FriseDuFil` (#779), variante `epingle` ici. */
 	.delai-3 {
