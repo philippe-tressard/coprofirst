@@ -66,8 +66,8 @@ def test_chaque_greffe_figee_est_celle_declaree():
         figees = circ.greffes_figees(v)
         assert [g["au_dessus"] for g in figees] == [g.au_dessus for g in v.greffes], v.nom
         for g in figees:
-            assert set(g) == {"au_dessus", "operations", "reponses"}, v.nom
-            assert g["operations"] or g["reponses"], f"{v.nom} : greffe vide"
+            assert set(g) == {"au_dessus", "operations", "reponses", "jetons"}, v.nom
+            assert g["operations"] or g["reponses"] or g["jetons"], f"{v.nom} : greffe vide"
 
 
 # ── Les étiquettes des apps : une version distribuée est déclarée (#2919) ─────
@@ -128,7 +128,7 @@ def version_essai(tmp_path, monkeypatch):
         )
         if greffe_figee:
             v.fichier_greffes.write_text(
-                json.dumps({"greffes": [{"au_dessus": "v9.9.9", **greffe_figee}]})
+                json.dumps({"greffes": [{"au_dessus": "v9.9.9", "jetons": [], **greffe_figee}]})
             )
         return v
 
@@ -215,3 +215,34 @@ def test_un_champ_greffe_retire_ou_retype_est_refuse(version_essai):
     ]
     retype = {"GET /a": _op({"$": "objet", "$.neuf": "integer?"}, entree=["query:x"])}
     assert any("GET /a → $.neuf" in m for m in circ.ruptures(retype, (v,), {}))
+
+
+#: Les fautes injectées sur les greffes de l'iOS (#3748) : (version, opération, chemin de
+#: réponse retiré, ou `jeton_appareil`, ou None pour la route entière).
+FAUTES_IOS = (
+    ("coprofirst-ios 1.0", "GET /prestataires/contrats", "$[].remplace_par"),
+    ("coprofirst-ios 1.0", "PATCH /tickets/{ticket_id}/evolutions/{evol_id}", "$.affaire_suivie"),
+    ("coprofirst-ios 1.0", "GET /tickets", "$[].prestataires[].nom"),
+    ("coprofirst-ios 1.3", "GET /tickets/{ticket_id}", "$.agenda_propose"),
+    ("coprofirst-ios 1.3", "POST /ecrans/appairage/jeton", "$.portee"),
+    ("coprofirst-ios 1.3", "GET /flux", "$.items[].registre"),
+    ("coprofirst-ios 1.3", "GET /televisions", None),
+    ("coprofirst-ios 1.3", "GET /tickets/{ticket_id}/agenda", None),
+    ("coprofirst-ios 1.3", "GET /flux", "jeton_appareil"),
+    ("coprofirst-ios 1.3", "POST /telemetry/collect", "jeton_appareil"),
+)
+
+
+def test_une_greffe_de_l_ios_retiree_est_refusee_sur_le_vrai_contrat(courant):
+    """Boucle sur la table, jamais `parametrize` : la version sortie, la faute s'en retire."""
+    for nom, op, cible in FAUTES_IOS:
+        v = next(v for v in circ.EN_CIRCULATION if v.nom == nom)
+        if cible is None:
+            ampute = {k: o for k, o in courant.items() if k != op}
+        elif cible == "jeton_appareil":
+            ampute = {**courant, op: {k: x for k, x in courant[op].items() if k != cible}}
+        else:
+            reponse = {c: t for c, t in courant[op]["reponse"].items() if c != cible}
+            ampute = {**courant, op: {**courant[op], "reponse": reponse}}
+        attendu = op if cible is None else f"{op} → {cible}"
+        assert any(attendu in m for m in circ.ruptures(ampute, (v,))), (nom, attendu)

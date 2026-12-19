@@ -17,7 +17,7 @@ que cette version circule. Le jugement est celui du contrat lui-même
 `circulation/<app>-<version>.json`, la référence du serveur à son plancher, à l'octet
 (`git show <plancher>:api/app/contrat/reference.json`), augmenté de ce que la version
 GREFFE au-dessus de son plancher, figé à part (`<app>-<version>.au-dessus.json`,
-`greffe.py`, #3722). Ce que ce juge ne voit pas est déclaré, et vérifié aveugle :
+`greffe.py`, #3722, #3748). Ce que ce juge ne voit pas est déclaré, et vérifié aveugle :
 `inventaire.LIMITES` (#2970).
 
 ## Ce qui est « publié » (#2919, tranché le 23/11/2026)
@@ -117,6 +117,56 @@ EN_CIRCULATION: tuple[VersionPubliee, ...] = (
         "constate la publication de la 1.0 (App Store)",
         "v1.0.0",
         "App Store",
+        #  Relues hors du client (`Relecture.auDessusDuPlancher`), relevées à l'étiquette
+        #  v1.0.0 (#3748) : les prestataires d'une affaire (contrat 1.28.0, #181), le
+        #  remplacement d'un contrat (1.29.0, #185), l'issue d'une correction (1.30.0, #187).
+        greffes=(
+            Greffe(
+                "v3.90.0",
+                reponses=tuple(
+                    f"{op} → {racine}{c}"
+                    for op, racine in (("GET /tickets", "$[]."), ("GET /tickets/{ticket_id}", "$."))
+                    for c in (
+                        "prestataires",
+                        "prestataires[]",
+                        "prestataires[].id",
+                        "prestataires[].nom",
+                        "peut_changer_prestataires",
+                    )
+                ),
+            ),
+            Greffe(
+                "v3.91.0",
+                reponses=tuple(
+                    f"GET /prestataires/contrats → $[].{c}"
+                    for c in ("resilie_le", "resilie", "remplace_par", "remplace", "remplace[]")
+                )
+                + tuple(
+                    f"GET /prestataires/contrats → $[].{lien}.{c}"
+                    for lien in ("remplace_par", "remplace[]")
+                    for c in (
+                        "id",
+                        "libelle",
+                        "prestataire_id",
+                        "prestataire_nom",
+                        "date_debut",
+                        "resilie_le",
+                    )
+                ),
+            ),
+            Greffe(
+                "v3.91.1",
+                reponses=tuple(
+                    f"PATCH /tickets/{{ticket_id}}/evolutions/{{evol_id}} → $.{c}"
+                    for c in (
+                        "affaire_suivie",
+                        "affaire_suivie_libelle",
+                        "etat_propose",
+                        "etat_propose_libelle",
+                    )
+                ),
+            ),
+        ),
     ),
     VersionPubliee(
         "coprofirst-ios",
@@ -148,6 +198,33 @@ EN_CIRCULATION: tuple[VersionPubliee, ...] = (
         "à la revue de l'App Store le 30/11/2026, Apple TV seule (#3208)",
         "v1.3.0",
         "App Store",
+        #  Ses portes (`AU_DESSUS_DU_PLANCHER` de `scripts/generateurs/contrat.py` à
+        #  l'étiquette) et ce qu'elle relit hors du client (#3748) : la TV du compte lit le
+        #  Fil, la cloche et la Communauté, et mesure l'audience, par son jeton (2.19.0).
+        greffes=(
+            Greffe(
+                "v3.128.0",
+                ("/tickets/{ticket_id}/agenda",),
+                reponses=("GET /tickets/{ticket_id} → $.agenda_propose",),
+            ),
+            Greffe("v3.130.0", reponses=("GET /flux → $.items[].registre",)),
+            Greffe(
+                "v3.131.0",
+                ("/televisions", "/televisions/{television_id}"),
+                reponses=("POST /ecrans/appairage/jeton → $.portee",),
+            ),
+            Greffe(
+                "v3.132.0",
+                jetons=(
+                    "GET /annonces",
+                    "GET /flux",
+                    "GET /idees",
+                    "GET /notifications",
+                    "GET /sondages",
+                    "POST /telemetry/collect",
+                ),
+            ),
+        ),
     ),
     VersionPubliee(
         "coprofirst-ios",
