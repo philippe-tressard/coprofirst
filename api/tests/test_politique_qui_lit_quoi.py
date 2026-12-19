@@ -144,6 +144,7 @@ FAMILLES_AU_CONTRAT = {
     "acheminement des courriels": "envoi et réception des courriels",
     "réception des courriels": "envoi et réception des courriels",
     "notifications sur téléphone (applications ios et android)": "notifications sur téléphone",
+    "remontée des bugs à l'éditeur": "remontée des bugs",
 }
 
 

@@ -41,6 +41,7 @@ from app.seed.contenus_legaux_avis import AVIS_SITE_PRESENTATION
 from app.seed.contenus_legaux_cookies import COOKIES
 from app.seed.contenus_legaux_decisions_ag import DECISIONS_AG
 from app.seed.contenus_legaux_noms_proteges import NOMS_PROTEGES
+from app.seed.contenus_legaux_signalements import SIGNALEMENTS_EDITEUR
 from app.seed.contenus_legaux_destinataires import CONSERVATION_BAUX, PERSONNES_SANS_COMPTE
 from app.seed.contenus_legaux_etat_descriptif import LECTURE_ETAT_DESCRIPTIF
 from app.seed.contenus_legaux_canal import TELEMETRIE_ACCES
@@ -281,10 +282,10 @@ JOURNAL_SECURITE = (
 #: Les services tiers de la section 4 (#1585). La politique en comptait TROIS qui
 #: transmettent ; le code en a une quatrième, de RÉCEPTION (`utils/courriel_boite`
 #: relève une boîte hébergée chez un tiers). Le nombre s'écrit une fois — le test de
-#: la politique compare le mot au nombre d'éléments de la liste ; la migration 0329
-#: lit la phrase.
+#: la politique compare le mot au nombre d'éléments de la liste ; les migrations 0329
+#: et 0370 lisent la phrase. Six depuis la remontée des bugs à l'éditeur (#3736).
 FONCTIONS_TIERS = (
-    "Cinq fonctions font passer des informations par un service tiers lorsqu'elles sont activées"
+    "Six fonctions font passer des informations par un service tiers lorsqu'elles sont activées"
 )
 ACHEMINEMENT_COURRIELS = (
     "<li><strong>Acheminement des courriels</strong> — les notifications partent par un "
@@ -400,6 +401,7 @@ DEFAULT_LEGAL = {
         + ACHEMINEMENT_COURRIELS
         + RECEPTION_COURRIELS
         + NOTIFICATIONS_PUSH
+        + SIGNALEMENTS_EDITEUR
         + "</ul><h2>5. Durée de conservation</h2><ul><li>"
         + CONSERVATION_COMPTES
         + ANONYMISATION_CONTENUS

@@ -98,6 +98,15 @@ GitHub devient sous-traitant (transfert hors de l'UE) : mention dans la politiqu
 confidentialité et ligne au registre des traitements (`standards/14`), **livrées avant
 l'activation du service** en production.
 
+Livré par #3736 : la puce « Remontée des bugs à l'éditeur » des services tiers
+(`seed/contenus_legaux_signalements`, migration 0370), l'article 4.5 et l'annexe 3 du
+contrat de sous-traitance modèle (`docs/contrat-sous-traitance-modele.md`), la ligne
+« Bug » du manuel. **Restent** : la durée de conservation, qui ne s'écrira qu'avec la
+purge du lot 4 (une durée qu'aucune purge n'applique est fictive, `standards/14` §1) ;
+le registre des traitements, tenu par chaque responsable hors du dépôt ; et la
+qualification de l'éditeur et la garantie du transfert vers GitHub, notées « À vérifier »
+au contrat modèle.
+
 ## 9. Les lots
 
 | Lot | Contenu |
