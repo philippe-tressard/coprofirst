@@ -97,8 +97,9 @@ def extraire(
                 continue
             ajoutes = set(complet[op]["reponse"]) - set(sans.get(op, {}).get("reponse", {}))
             if op in operations:
+                #  Lu par une route greffée : la route, figée entière, le protège déjà.
                 lu = lu or bool(ajoutes)
-                continue  # la route greffée est figée entière
+                continue
             for c in sorted(ajoutes - set(plancher[op]["reponse"])):
                 type_ = reference.get(op, {}).get("reponse", {}).get(c)
                 if type_ is None:
@@ -125,11 +126,17 @@ def promis(plancher: dict[str, dict], greffes: list[dict]) -> dict[str, dict]:
     return contrat
 
 
+#: Les clés d'un `plancher.env` que la déclaration recopie ; les autres (RAISON…) ne se
+#: lisent pas : une citation mal fermée y rendrait tout le contrôle INCONNU.
+CLES_PLANCHER_ENV = ("PLANCHER", "AU_DESSUS", "GREFFES", "CHAMPS")
+
+
 def lire_plancher_env(texte: str) -> dict[str, str]:
-    """PURE. Les affectations `CLE=valeur` d'un `plancher.env` (shell), sans les commentaires."""
+    """PURE. Les affectations de `CLES_PLANCHER_ENV` d'un `plancher.env` (shell), sans les
+    commentaires."""
     valeurs = {}
     for ligne in texte.splitlines():
-        m = re.match(r"^([A-Z_]+)=(.*)$", ligne)
+        m = re.match(rf"^({'|'.join(CLES_PLANCHER_ENV)})=(.*)$", ligne)
         if m:
             valeurs[m.group(1)] = " ".join(shlex.split(m.group(2), comments=True))
     return valeurs
@@ -143,7 +150,7 @@ def ecarts_au_depot(
     la même."""
     if len(greffes) > 1:
         return [f"{nom} : plusieurs greffes déclarées, `plancher.env` n'en porte qu'une"]
-    declare = {"PLANCHER": plancher, "AU_DESSUS": "", "GREFFES": "", "CHAMPS": ""}
+    declare = dict.fromkeys(CLES_PLANCHER_ENV, "") | {"PLANCHER": plancher}
     for g in greffes:
         declare.update(
             AU_DESSUS=g.au_dessus, GREFFES=" ".join(g.chemins), CHAMPS=" ".join(g.champs)

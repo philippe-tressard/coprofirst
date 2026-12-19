@@ -127,6 +127,13 @@ def test_le_plancher_env_se_lit_sans_ses_commentaires():
     assert gr.lire_plancher_env('AU_DESSUS=""\nGREFFES=""')["AU_DESSUS"] == ""
 
 
+def test_une_autre_ligne_du_plancher_env_ne_rend_pas_le_controle_inconnu():
+    """Seules les quatre clés de la greffe se lisent : une RAISON mal citée n'y est pour rien."""
+    valeurs = gr.lire_plancher_env("RAISON=l'installation connue\n" + PLANCHER_ENV)
+    assert valeurs["PLANCHER"] == "v3.155.0"
+    assert "RAISON" not in valeurs
+
+
 def test_une_declaration_conforme_au_depot_passe():
     greffe = gr.Greffe("v3.158.1", ("/greffee",), ("Fiche.neuf", "Fiche.autre"))
     valeurs = gr.lire_plancher_env(PLANCHER_ENV)
