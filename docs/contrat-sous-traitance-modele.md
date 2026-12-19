@@ -126,13 +126,20 @@ Le responsable du traitement :
 4. répond aux demandes d'exercice des droits, avec l'aide du sous-traitant ;
 5. décide seul des **services tiers** de l'application qu'il active — diffusion sur
    une messagerie instantanée, assistant de rédaction, envoi et réception des
-   courriels, notifications sur téléphone — et de leurs fournisseurs, lorsqu'il les
-   configure lui-même.
+   courriels, notifications sur téléphone, remontée des bugs à l'éditeur — et de
+   leurs fournisseurs, lorsqu'il les configure lui-même.
 
    > **À vérifier** : la qualification de ces fournisseurs. Configurés par la
    > copropriété avec ses propres comptes, ils paraissent être ses sous-traitants
    > directs, et non des sous-traitants ultérieurs de l'opérateur ; fournis par
    > l'opérateur, ils relèvent de l'annexe 3.
+
+   > **À vérifier** : la remontée des bugs (#3736). Le titre, la description et le
+   > contexte d'un dossier « Bug » partent vers l'**éditeur de CoproFirst**, qui les
+   > garde dans un dépôt privé hébergé par GitHub, Inc. (États-Unis) pour corriger le
+   > logiciel. L'éditeur y est-il un sous-traitant ultérieur, ou un destinataire qui
+   > poursuit sa propre finalité ? Et quelle garantie du chapitre V couvre le transfert
+   > vers GitHub ? Ces deux réponses conditionnent l'accord écrit de l'article 5.
 
 ## Article 5 — Localisation des données et transferts
 
@@ -216,6 +223,7 @@ Mesures propres à l'exploitation, **à compléter par l'opérateur** :
 | [intermédiaire technique, le cas échéant] | nom de domaine, acheminement des connexions | [pays, garanties du chapitre V s'il opère hors UE] |
 | [service d'envoi de courriels, s'il est fourni par l'opérateur] | acheminement des notifications | [pays] |
 | [relais de notifications de CoproFirst, s'il est fourni par l'opérateur] | acheminement des notifications sur téléphone vers Apple (APNs) ou Google (FCM) | [pays] |
+| [éditeur de CoproFirst, si la remontée des bugs est activée] | analyse des dossiers « Bug », dans un dépôt privé hébergé par GitHub, Inc. | États-Unis — [garantie du chapitre V] |
 
 ## Annexe 4 — Contacts
 
