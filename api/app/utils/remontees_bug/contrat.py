@@ -77,13 +77,13 @@ def corps_du_ticket(sig: Signalement) -> str:
     cloture = _cloture(texte)
     lignes = [
         f"<!-- {sig.reference} -->",
-        f"**Affaire** : {sig.numero_affaire} — {sig.lien}",
+        f"**Dossier** : {sig.numero_affaire} — {sig.lien}",
         f"**Résidence** : {sig.residence}",
         f"**Installation** : {sig.installation} · version {sig.version} · commit {sig.commit}",
         f"**Appareil** : {sig.agent or 'inconnu'}",
         f"**Auteur** : {sig.role_auteur}",
         f"**Créée le** : {sig.cree_le} (UTC)",
-        f"**Pièces jointes** : {sig.pieces_jointes} — non transmises, à lire dans l'affaire",
+        f"**Pièces jointes** : {sig.pieces_jointes} — non transmises, à lire dans le dossier",
         "",
         f"> ⚠️ {AVERTISSEMENT}",
         "",

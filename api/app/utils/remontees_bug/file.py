@@ -109,11 +109,12 @@ def composer(session: Session, ticket: Ticket, ligne: RemonteeBug) -> Signalemen
     from app.utils.annonce_hall import texte_brut
     from app.utils.config_site import config_site
     from app.utils.langue import LANGUE_PAR_DEFAUT
+    from app.utils.recuperer import ou_rien
     from app.utils.liens import adresse_du_site, lien_ticket, nom_site
     from app.utils.roles_libelles import libelle_role
 
     reglages = get_settings()
-    auteur = session.get(Utilisateur, ticket.auteur_id) if ticket.auteur_id else None
+    auteur = ou_rien(session, Utilisateur, ticket.auteur_id)
     copro = contexte.courante()
     return Signalement(
         reference=f"remontee:{reglages.instance_id or 'installation'}:{copro.identifiant}:{ticket.id}",
@@ -137,7 +138,7 @@ def _echec(ligne: RemonteeBug, motif: str, maintenant: datetime) -> None:
     ligne.motif = motif[:200]
     if ligne.tentatives >= ESSAIS_MAX:
         ligne.statut = ABANDONNE
-        logger.warning("Remontée du bug de l'affaire %s abandonnée : %s", ligne.ticket_id, motif)
+        logger.warning("Remontée du bug du dossier %s abandonnée : %s", ligne.ticket_id, motif)
         return
     ligne.prochain_essai_le = maintenant + DELAIS[min(ligne.tentatives, len(DELAIS)) - 1]
 
