@@ -1,0 +1,64 @@
+{
+ "greffes": [
+  {
+   "au_dessus": "v3.90.0",
+   "jetons": [],
+   "operations": {},
+   "reponses": {
+    "GET /tickets": {
+     "$[].peut_changer_prestataires": "boolean?",
+     "$[].prestataires": "liste?",
+     "$[].prestataires[]": "objet",
+     "$[].prestataires[].id": "integer",
+     "$[].prestataires[].nom": "string"
+    },
+    "GET /tickets/{ticket_id}": {
+     "$.peut_changer_prestataires": "boolean?",
+     "$.prestataires": "liste?",
+     "$.prestataires[]": "objet",
+     "$.prestataires[].id": "integer",
+     "$.prestataires[].nom": "string"
+    }
+   }
+  },
+  {
+   "au_dessus": "v3.91.0",
+   "jetons": [],
+   "operations": {},
+   "reponses": {
+    "GET /prestataires/contrats": {
+     "$[].remplace": "liste?",
+     "$[].remplace[]": "objet",
+     "$[].remplace[].date_debut": "string(date)",
+     "$[].remplace[].id": "integer",
+     "$[].remplace[].libelle": "string",
+     "$[].remplace[].prestataire_id": "integer",
+     "$[].remplace[].prestataire_nom": "string",
+     "$[].remplace[].resilie_le": "string(date)?",
+     "$[].remplace_par": "objet?",
+     "$[].remplace_par.date_debut": "string(date)",
+     "$[].remplace_par.id": "integer",
+     "$[].remplace_par.libelle": "string",
+     "$[].remplace_par.prestataire_id": "integer",
+     "$[].remplace_par.prestataire_nom": "string",
+     "$[].remplace_par.resilie_le": "string(date)?",
+     "$[].resilie": "boolean?",
+     "$[].resilie_le": "string(date)?"
+    }
+   }
+  },
+  {
+   "au_dessus": "v3.91.1",
+   "jetons": [],
+   "operations": {},
+   "reponses": {
+    "PATCH /tickets/{ticket_id}/evolutions/{evol_id}": {
+     "$.affaire_suivie": "boolean?",
+     "$.affaire_suivie_libelle": "string?",
+     "$.etat_propose": "string?",
+     "$.etat_propose_libelle": "string"
+    }
+   }
+  }
+ ]
+}

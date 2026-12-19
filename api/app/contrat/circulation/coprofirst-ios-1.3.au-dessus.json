@@ -1,0 +1,102 @@
+{
+ "greffes": [
+  {
+   "au_dessus": "v3.128.0",
+   "jetons": [],
+   "operations": {
+    "GET /tickets/{ticket_id}/agenda": {
+     "deprecie": false,
+     "entree": [
+      "path:ticket_id"
+     ],
+     "reponse": {
+      "$": "objet",
+      "$.debut": "string(date-time)",
+      "$.description": "string",
+      "$.fin": "string(date-time)",
+      "$.lien": "string",
+      "$.liens": "objet",
+      "$.liens.google": "string",
+      "$.liens.microsoft365": "string",
+      "$.liens.outlook": "string",
+      "$.liens.yahoo": "string",
+      "$.lieu": "string",
+      "$.titre": "string",
+      "$.uid": "string"
+     }
+    }
+   },
+   "reponses": {
+    "GET /tickets/{ticket_id}": {
+     "$.agenda_propose": "boolean?"
+    }
+   }
+  },
+  {
+   "au_dessus": "v3.130.0",
+   "jetons": [],
+   "operations": {},
+   "reponses": {
+    "GET /flux": {
+     "$.items[].registre": "string?"
+    }
+   }
+  },
+  {
+   "au_dessus": "v3.131.0",
+   "jetons": [],
+   "operations": {
+    "DELETE /televisions/{television_id}": {
+     "deprecie": false,
+     "entree": [
+      "path:television_id"
+     ],
+     "reponse": {}
+    },
+    "GET /televisions": {
+     "deprecie": false,
+     "entree": [],
+     "reponse": {
+      "$": "liste",
+      "$[]": "objet",
+      "$[].cree_le": "string(date-time)",
+      "$[].expire_le": "string(date-time)",
+      "$[].id": "integer",
+      "$[].nom": "string",
+      "$[].vu_le": "string(date-time)?"
+     }
+    },
+    "POST /televisions": {
+     "deprecie": false,
+     "entree": [
+      "corps",
+      "corps.code_court",
+      "corps.nom"
+     ],
+     "reponse": {
+      "$": "objet",
+      "$.nom": "string"
+     }
+    }
+   },
+   "reponses": {
+    "POST /ecrans/appairage/jeton": {
+     "$.portee": "string"
+    }
+   }
+  },
+  {
+   "au_dessus": "v3.132.0",
+   "jetons": [
+    "GET /annonces",
+    "GET /flux",
+    "GET /idees",
+    "GET /notifications",
+    "GET /sondages",
+    "POST /telemetry/collect"
+   ],
+   "operations": {},
+   "reponses": {}
+  }
+ ]
+}
