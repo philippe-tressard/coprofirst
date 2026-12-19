@@ -183,6 +183,7 @@ _Aucun écart connu entre un écran et sa route._
 | `imap_enabled` | texte | — | non |
 | `llm_actif` | texte | — | non |
 | `push_actif` | texte | — | non |
+| `remontee_bugs_actif` | texte | — | non |
 | `verification_version_active` | texte | — | non |
 | `whatsapp_enabled` | texte | — | non |
 
@@ -281,6 +282,9 @@ Les champs de `Settings` (`api/app/config.py`). Un `.env` qui porte une variable
 | `FCM_COMPTE_SERVICE` | str | secret |
 | `APNS_CLE` | str | secret |
 | `APNS_ID_CLE` | str | vide |
+| `REMONTEE_GITHUB_APP_ID` | str | vide |
+| `REMONTEE_GITHUB_INSTALLATION_ID` | str | vide |
+| `REMONTEE_GITHUB_CLE` | str | secret |
 | `REGISTRE_URL` | str | `https://registre.coprofirst.fr` |
 | `INSTALLATION_DIR` | str | `/app/data/installation` |
 | `INSTALLATION_ESSAI` | bool | `False` |

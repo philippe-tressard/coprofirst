@@ -37,6 +37,7 @@ from app.models import points_conseil
 from app.utils import courriel_a_classer, llm_journal, whatsapp
 from app.utils.points_conseil_etats import ETATS_A_LA_VALIDATION
 from app.utils.question_reglement import transcription
+from app.utils.remontees_bug import file as remontees_file
 
 #: (table, colonne) → les valeurs que le code écrit, lues à leur source.
 VALEURS_ADMISES: dict[tuple[str, str], tuple[str, ...]] = {
@@ -63,6 +64,7 @@ VALEURS_ADMISES: dict[tuple[str, str], tuple[str, ...]] = {
     ("demande_suppression_compte", "statut"): tuple(e.value for e in StatutDemandeSuppression),
     ("demande_modification_profil", "statut_souhaite"): tuple(e.value for e in StatutUtilisateur),
     ("versement_courriel", "statut_avant"): tuple(e.value for e in StatutTicket),
+    ("remontee_bug", "statut"): tuple(remontees_file.STATUTS),
 }
 
 #: (table, colonne) → où vit son vocabulaire, faute de liste dans le code.

@@ -102,6 +102,10 @@ TACHES_PERMANENTES: dict[str, str] = {
     "transcription_pv": "la transcription quotidienne des PV d'AG récents (29/10/2026) — le "
     "PV de l'année n'est plus proposé à la relecture : les questions au règlement ignorent "
     "ses décisions tant que personne ne le transcrit par le bouton",
+    "remontees_bug": "l'envoi, toutes les dix minutes, des bugs remontés à l'éditeur "
+    "(`utils/remontees_bug`) — les dossiers « Bug » n'ouvrent plus de ticket dans le dépôt "
+    "des signalements : personne ne les trie ni ne les corrige d'office ; le gestionnaire du "
+    "site les reçoit toujours",
     "canari_ia": "le canari nocturne de l'assistant IA (#2369) — plus rien ne prouve que le "
     "modèle qui lit les courriels reçus refuse d'obéir à un courriel piégé, ni que la porte "
     "écarte ce qu'il écrirait ; le contrôle de 06:00 le dit alors INCONNU",
