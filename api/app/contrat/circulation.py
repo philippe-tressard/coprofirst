@@ -15,8 +15,10 @@ de façon incompatible — opération, champ de réponse, entrée requise neuve 
 que cette version circule. Le jugement est celui du contrat lui-même
 (`inventaire.comparer`), contre le contrat FIGÉ de chaque version :
 `circulation/<app>-<version>.json`, la référence du serveur à son plancher, à l'octet
-(`git show <plancher>:api/app/contrat/reference.json`). Ce que ce juge ne voit pas
-est déclaré, et vérifié aveugle : `inventaire.LIMITES` (#2970).
+(`git show <plancher>:api/app/contrat/reference.json`), augmenté de ce que la version
+GREFFE au-dessus de son plancher, figé à part (`<app>-<version>.au-dessus.json`,
+`greffe.py`, #3722). Ce que ce juge ne voit pas est déclaré, et vérifié aveugle :
+`inventaire.LIMITES` (#2970).
 
 ## Ce qui est « publié » (#2919, tranché le 23/11/2026)
 
@@ -55,7 +57,9 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
+from app.contrat import greffe as gr
 from app.contrat import inventaire as inv
+from app.contrat.greffe import Greffe
 from app.utils import horloge
 
 DOSSIER = Path(__file__).with_name("circulation")
@@ -77,6 +81,9 @@ class VersionPubliee:
     canal: str  #: le magasin et la piste qui la distribuent
     #: Elle lit `version_minimale_<app>` de `GET /config` et invite à la mise à jour.
     lit_version_minimale: bool = False
+    #: Ce qu'elle greffe au-dessus de son plancher, recopié de son dépôt à l'étiquette
+    #: (`greffe.py`) ; figé dans `fichier_greffes`.
+    greffes: tuple[Greffe, ...] = ()
 
     @property
     def nom(self) -> str:
@@ -85,6 +92,10 @@ class VersionPubliee:
     @property
     def fichier(self) -> Path:
         return DOSSIER / f"{self.app}-{self.version}.json"
+
+    @property
+    def fichier_greffes(self) -> Path:
+        return DOSSIER / f"{self.app}-{self.version}.au-dessus.json"
 
 
 @dataclass(frozen=True)
@@ -164,12 +175,22 @@ EN_CIRCULATION: tuple[VersionPubliee, ...] = (
         "`contrat/plancher.env` à l'étiquette v0.8.336 de coprofirst-android "
         "(`PLANCHER=v3.155.0`, contrat 3.11.0, commit 24efc4b) ; envoyée à l'examen "
         "de Google sur la piste Alpha (test fermé) le 18/12/2026 (#3717). Sa greffe "
-        "au-dessus du plancher (`AU_DESSUS=v3.158.1` : `/acces/admin/constats-telecommandes`, "
-        "champs facultatifs d'`AccesAdminOut` et `Constat.objets`) n'entre pas au contrat "
-        "figé, qui est la référence du plancher à l'octet ; l'app ne l'appelle que "
-        "derrière une porte de version",
+        "(`AU_DESSUS`, `GREFFES`, `CHAMPS` du même fichier) est figée à part (#3722)",
         "v0.8.336",
         "Google Play, test fermé",
+        greffes=(
+            Greffe(
+                "v3.158.1",
+                ("/acces/admin/constats-telecommandes",),
+                (
+                    "AccesAdminOut.exception_cs",
+                    "AccesAdminOut.commentaire",
+                    "AccesAdminOut.prestataire_id",
+                    "AccesAdminOut.modifie_le",
+                    "Constat.objets",
+                ),
+            ),
+        ),
     ),
     VersionPubliee(
         "coprofirst-android",
@@ -196,6 +217,17 @@ def contrat_fige(version: VersionPubliee) -> dict:
     return json.loads(version.fichier.read_text(encoding="utf-8"))
 
 
+def greffes_figees(version: VersionPubliee) -> list[dict]:
+    if not version.greffes:
+        return []
+    return json.loads(version.fichier_greffes.read_text(encoding="utf-8"))["greffes"]
+
+
+def contrat_promis(version: VersionPubliee) -> dict[str, dict]:
+    """Ce que la version compile : le figé de son plancher, augmenté de ses greffes."""
+    return gr.promis(contrat_fige(version)["operations"], greffes_figees(version))
+
+
 def ruptures(
     courant: dict[str, dict],
     versions: tuple[VersionPubliee, ...] = EN_CIRCULATION,
@@ -208,7 +240,7 @@ def ruptures(
     aujourd_hui = aujourd_hui or horloge.aujourd_hui()
     messages, servies = [], set()
     for v in versions:
-        ecarts = inv.comparer(contrat_fige(v)["operations"], courant)
+        ecarts = inv.comparer(contrat_promis(v), courant)
         for cible in ecarts.retraits + ecarts.exigences:
             cle = (v.nom, cible)
             if cle in derogations:
