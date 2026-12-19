@@ -101,9 +101,18 @@ l'activation du service** en production.
 Livré par #3736 : la puce « Remontée des bugs à l'éditeur » des services tiers
 (`seed/contenus_legaux_signalements`, migration 0370), l'article 4.5 et l'annexe 3 du
 contrat de sous-traitance modèle (`docs/contrat-sous-traitance-modele.md`), la ligne
-« Bug » du manuel. **Restent** : la durée de conservation, qui ne s'écrira qu'avec la
-purge du lot 4 (une durée qu'aucune purge n'applique est fictive, `standards/14` §1) ;
-le registre des traitements, tenu par chaque responsable hors du dépôt ; et la
+« Bug » du manuel.
+
+**Conservation** (décision de Philippe du 19/12/2026) : un ticket est **supprimé** du
+dépôt privé `CONSERVATION_JOURS` jours (12 mois) après sa création, ou plus tôt à la
+demande de l'auteur. Supprimé, pas modifié : une modification laisse l'ancien titre et
+l'ancien corps dans l'historique du ticket (constaté sur un ticket d'essai). La purge est
+un workflow planifié du dépôt privé (source : `infra/signalements/purge-signalements.yml`),
+porté par une seconde App, « CoproFirst Purge Signalements », qui a le droit d'administrer
+ce seul dépôt et dont la clé ne vit que dans ses secrets — la clé des nœuds garde le seul
+droit « Issues ». Les avis déjà reçus par courriel par l'éditeur restent hors de sa portée.
+
+**Restent** : le registre des traitements, tenu par chaque responsable hors du dépôt ; et la
 qualification de l'éditeur et la garantie du transfert vers GitHub, notées « À vérifier »
 au contrat modèle.
 

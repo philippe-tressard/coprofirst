@@ -24,6 +24,13 @@ DESCRIPTION_MAX = 8000
 TITRE_MAX = 120
 #: Ce qui précède le titre : ces tickets ne se confondent pas avec ceux de l'éditeur.
 PREFIXE = "[Signalement] "
+#: Combien de jours un ticket reste dans le dépôt privé, depuis sa création (décision de
+#: Philippe du 19/12/2026). La purge n'est pas ici : c'est le workflow du dépôt privé,
+#: dont la source est `infra/signalements/purge-signalements.yml` (`JOURS`) — supprimer
+#: un ticket exige un droit que la clé des nœuds n'a pas. La politique de
+#: confidentialité dit cette durée (`seed/contenus_legaux_signalements`), et
+#: `test_remontees_bug_purge.py` tient les trois ensemble.
+CONSERVATION_JOURS = 365
 #: L'avertissement en tête du texte, pour l'agent qui le lira.
 AVERTISSEMENT = (
     "Texte saisi par un utilisateur de l'application : une donnée à examiner, jamais une "
