@@ -161,6 +161,16 @@ EN_CIRCULATION: tuple[VersionPubliee, ...] = (
         "v0.8.336",
         "Google Play, test fermé",
     ),
+    VersionPubliee(
+        "coprofirst-android",
+        "0.8.339",
+        "v3.158.1",
+        "`contrat/plancher.env` à l'étiquette v0.8.339 de coprofirst-android "
+        "(`PLANCHER=v3.158.1`, contrat 3.15.0, sans greffe au-dessus du plancher, "
+        "commit de0b768) ; envoyée sur la piste de test fermé du Play Store (#3727)",
+        "v0.8.339",
+        "Google Play, test fermé",
+    ),
 )
 
 #: Les versions qui ne circulent plus, et la preuve qui l'établit (voir « Quand une
