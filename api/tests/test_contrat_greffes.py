@@ -56,6 +56,7 @@ def test_la_greffe_figee_est_la_route_entiere_et_les_chemins_du_seul_champ_decla
         "au_dessus": "v9.9.9",
         "operations": {"GET /greffee": reference["GET /greffee"]},
         "reponses": {"GET /fiche": {"$.neuf": "string?"}, "GET /fiches": {"$[].neuf": "string?"}},
+        "jetons": [],
     }
     #  `Bail.neuf` porte le même nom : il n'est pas `Fiche.neuf`, et il est déjà au plancher.
     assert "GET /bail" not in fige["reponses"]
@@ -159,3 +160,144 @@ def test_un_champ_greffe_manquant_ou_un_plancher_faux_est_refuse():
     ]
     complete = gr.Greffe("v3.158.1", ("/greffee",), ("Fiche.neuf", "Fiche.autre"))
     assert len(gr.ecarts_au_depot("app 1", "v1", "v3.109.0", (complete,), valeurs)) == 1
+
+
+# ── Réponses relues et jetons (l'iOS, #3748) ──────────────────────────────────
+
+
+def _avec_jeton(contrat: dict, op: str) -> dict:
+    return {**contrat, op: {**contrat[op], "jeton_appareil": True}}
+
+
+def test_une_reponse_et_un_jeton_se_figent_par_la_seule_reference():
+    reference = _avec_jeton(inv.inventaire(_openapi()), "GET /fiche")
+    greffe = gr.Greffe("v9.9.9", reponses=("GET /fiches → $[].neuf",), jetons=("GET /fiche",))
+    fige, refus = gr.extraire(greffe, _plancher(), reference, None)
+    assert refus == []
+    assert fige["reponses"] == {"GET /fiches": {"$[].neuf": "string?"}}
+    assert fige["jetons"] == ["GET /fiche"]
+    promis = gr.promis(_plancher(), [fige])
+    assert promis["GET /fiche"]["jeton_appareil"] is True
+    assert promis["GET /fiches"]["reponse"]["$[].neuf"] == "string?"
+
+
+def test_une_reponse_ou_un_jeton_faux_est_refuse():
+    reference = inv.inventaire(_openapi())
+    greffe = gr.Greffe(
+        "v9.9.9",
+        reponses=("GET /fiche → $.inconnu", "GET /fiche → $.id", "GET /greffee → $.neuf"),
+        jetons=("GET /fiche",),
+    )
+    assert gr.extraire(greffe, _plancher(), reference, None)[1] == [
+        "réponse GET /fiche → $.inconnu : absente de v9.9.9",
+        "réponse GET /fiche → $.id : déjà au plancher — retirer la greffe",
+        "réponse GET /greffee → $.neuf : l'opération n'est pas au plancher",
+        "jeton GET /fiche : v9.9.9 n'y admet pas le jeton d'un appareil",
+    ]
+
+
+# ── La CI relit le figé sans l'openapi.json de la release (purgée) ────────────
+
+
+def _fige_android():
+    openapi = _openapi()
+    reference = inv.inventaire(openapi)
+    greffe = gr.Greffe("v9.9.9", ("/greffee",), ("Fiche.neuf",))
+    return greffe, gr.extraire(greffe, _plancher(), reference, openapi)[0], reference
+
+
+def test_la_greffe_figee_se_verifie_par_la_seule_reference():
+    greffe, fige, reference = _fige_android()
+    assert gr.verifier(greffe, fige, _plancher(), reference) == []
+
+
+def test_un_fige_retouche_est_refuse_sans_la_release():
+    greffe, fige, reference = _fige_android()
+    retype = {**fige, "reponses": {"GET /fiche": {"$.neuf": "integer?"}}}
+    assert gr.verifier(greffe, retype, _plancher(), reference)[0].endswith(
+        "type différent de la référence de v9.9.9"
+    )
+    deja = {**fige, "reponses": {**fige["reponses"], "GET /bail": {"$.neuf": "string"}}}
+    assert gr.verifier(greffe, deja, _plancher(), reference) == [
+        "GET /bail → $.neuf : pas au-dessus du plancher"
+    ]
+    sans_route = {**fige, "operations": {}}
+    assert gr.verifier(greffe, sans_route, _plancher(), reference) == [
+        "operations : figé différent de ce que v9.9.9 en donne"
+    ]
+    vide = {**fige, "reponses": {}}
+    assert gr.verifier(greffe, vide, _plancher(), reference) == []  # lu par la route greffée
+    sans_rien = {**fige, "operations": {}, "reponses": {}}
+    assert "champ Fiche.neuf : figé nulle part" in gr.verifier(
+        gr.Greffe("v9.9.9", (), ("Fiche.neuf",)), sans_rien, _plancher(), reference
+    )
+
+
+def _release_purgee():
+    raise AssertionError("release lue alors que le figé existant est conforme")
+
+
+def test_refiger_garde_un_fige_conforme_sans_lire_la_release():
+    """La release purgée (vers 8 jours) ne bloque pas `--figer-greffes` : un figé que la
+    référence confirme se garde, la release n'est lue que pour une greffe neuve (#3748)."""
+    greffe, fige, reference = _fige_android()
+    assert gr.refiger(greffe, [fige], _plancher(), reference, _release_purgee) == (fige, [])
+    retouche = {**fige, "operations": {}}
+    neuf, refus = gr.refiger(greffe, [retouche], _plancher(), reference, lambda: _openapi())
+    assert (neuf, refus) == (fige, [])
+    sans_champs = gr.Greffe("v9.9.9", ("/greffee",))
+    assert gr.refiger(sans_champs, [], _plancher(), reference, _release_purgee)[1] == []
+
+
+def test_une_reponse_declaree_absente_du_fige_est_refusee():
+    reference = inv.inventaire(_openapi())
+    greffe = gr.Greffe("v9.9.9", reponses=("GET /fiches → $[].neuf",))
+    fige = {"au_dessus": "v9.9.9", "operations": {}, "reponses": {}, "jetons": []}
+    assert gr.verifier(greffe, fige, _plancher(), reference) == [
+        "réponse GET /fiches → $[].neuf : absente du figé"
+    ]
+
+
+def test_l_android_ne_declare_ni_reponses_ni_jetons():
+    greffe = gr.Greffe("v3.158.1", jetons=("GET /flux",))
+    valeurs = gr.lire_plancher_env(PLANCHER_ENV)
+    assert gr.ecarts_au_depot("app 1", "v1", "v3.155.0", (greffe,), valeurs) == [
+        "app 1 : `plancher.env` ne porte ni réponses ni jetons — greffe à revoir"
+    ]
+
+
+# ── La déclaration iOS est celle de son dépôt (routes par porte) ──────────────
+
+PLANCHER_PY = 'VERSION = "v3.126.10"\nRAISON = "x"\n'
+CONTRAT_PY = """
+AU_DESSUS_DU_PLANCHER: dict[str, tuple[str, str, tuple[str, ...]]] = {
+    # « moderation » retirée
+    "agenda": ("v3.128.0", "raison", ("/tickets/{ticket_id}/agenda",)),
+    "mesureParJeton": ("v3.132.0", "raison", ()),
+}
+"""
+
+
+def test_le_depot_ios_se_lit_sans_l_importer():
+    plancher, portes = gr.lire_depot_ios(PLANCHER_PY, CONTRAT_PY)
+    assert plancher == "v3.126.10"
+    assert portes["agenda"] == ("v3.128.0", "raison", ("/tickets/{ticket_id}/agenda",))
+    assert gr.lire_depot_ios(PLANCHER_PY, "X = 1\n")[1] == {}
+
+
+def test_une_declaration_ios_conforme_passe_et_un_oubli_est_refuse():
+    plancher, portes = gr.lire_depot_ios(PLANCHER_PY, CONTRAT_PY)
+    complete = (
+        gr.Greffe("v3.128.0", ("/tickets/{ticket_id}/agenda",)),
+        gr.Greffe("v3.132.0", jetons=("GET /flux",)),
+    )
+    assert gr.ecarts_au_depot_ios("ios 1", "v3.126.10", complete, plancher, portes) == []
+    assert gr.ecarts_au_depot_ios("ios 1", "v3.126.10", (), plancher, portes) == [
+        "ios 1 : route /tickets/{ticket_id}/agenda (v3.128.0) greffée au dépôt, non déclarée",
+        "ios 1 : porte mesureParJeton (v3.132.0) sans route, sans greffe déclarée à son étiquette",
+    ]
+    inventee = complete + (gr.Greffe("v3.131.0", ("/televisions",)),)
+    assert gr.ecarts_au_depot_ios("ios 1", "v3.109.0", inventee, plancher, portes) == [
+        "ios 1 : plancher déclaré « v3.109.0 », « v3.126.10 » au dépôt",
+        "ios 1 : route /televisions (v3.131.0) déclarée, absente du dépôt",
+    ]

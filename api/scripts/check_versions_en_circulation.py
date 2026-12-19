@@ -12,13 +12,16 @@ qui n'a pas d'entrée. Il relit aussi chaque contrat figé contre la référence
 l'étiquette du serveur qu'il nomme : un contrat figé recopié d'un autre plancher
 jugerait l'app contre ce qu'elle n'a pas compilé.
 
-Les GREFFES au-dessus du plancher (#3722, `app/contrat/greffe.py`) se relisent aussi :
-chaque fichier `<app>-<version>.au-dessus.json` doit être ce que `greffe.extraire` tire
-de la release `au_dessus` (sa référence, et l'`openapi.json` joint à la release, qui
-seul nomme les schémas), sans refus ; et la greffe déclarée doit être celle du dépôt de
-l'app à l'étiquette — pour l'Android, `AU_DESSUS`, `GREFFES` et `CHAMPS` de
-`contrat/plancher.env` (`PLANCHER` aussi). Une greffe oubliée dans la déclaration ne
-serait protégée par rien.
+Les GREFFES au-dessus du plancher (#3722, #3748, `app/contrat/greffe.py`) se relisent
+aussi : chaque fichier `<app>-<version>.au-dessus.json` doit être ce que la référence
+de `au_dessus` en donne (`greffe.verifier`) — la référence seule, jamais l'`openapi.json`
+de la release, que la purge retire (`purge-paquets.sh`) ; et la greffe déclarée doit
+être celle du dépôt de l'app à l'étiquette :
+- l'Android : `PLANCHER`, `AU_DESSUS`, `GREFFES` et `CHAMPS` de `contrat/plancher.env` ;
+- l'iOS : `VERSION` de `scripts/generateurs/_plancher.py` et les routes des portes de
+  `AU_DESSUS_DU_PLANCHER` (`contrat.py`), lus par l'arbre syntaxique ; ses réponses
+  relues hors du client ne se lisent nulle part (`greffe.LIMITE_IOS`).
+Une greffe oubliée dans la déclaration ne serait protégée par rien.
 
 🔴 Un dépôt illisible ou une étiquette du serveur introuvable rend **INCONNU** et
 sort en **2** — jamais OK (`standards/04` §1).
@@ -27,7 +30,8 @@ Usage (depuis `api/`, dans la CI : job « Tests Python ») :
     python scripts/check_versions_en_circulation.py
     0 = conforme · 1 = écart · 2 = INCONNU
     python scripts/check_versions_en_circulation.py --figer-greffes
-    écrit le fichier figé des greffes de chaque version qui en déclare
+    écrit le fichier figé des greffes de chaque version qui en déclare : un figé conforme
+    se garde, l'`openapi.json` de la release n'est lu que pour extraire des `champs`
 """
 
 from __future__ import annotations
@@ -49,11 +53,8 @@ REFERENCE = "api/app/contrat/reference.json"
 OPENAPI_DE_LA_RELEASE = (
     "https://github.com/philippe-tressard/coprofirst/releases/download/{etiquette}/openapi.json"
 )
-#: Le fichier où l'app Android déclare son plancher et sa greffe, lu à l'étiquette.
-PLANCHER_ANDROID = (
-    "https://raw.githubusercontent.com/philippe-tressard/coprofirst-android/{etiquette}/"
-    "contrat/plancher.env"
-)
+#: Un fichier du dépôt d'une app, lu à l'étiquette : où elle déclare plancher et greffes.
+SOURCE_DE_L_APP = "https://raw.githubusercontent.com/philippe-tressard/{app}/{etiquette}/{chemin}"
 
 
 class Inconnu(Exception):
@@ -99,16 +100,8 @@ def _lire(url: str) -> str:
         raise Inconnu(f"{url} : {e}") from e
 
 
-def greffes_figees_attendues(v: circ.VersionPubliee) -> tuple[list[dict], list[str]]:
-    plancher = circ.contrat_fige(v)["operations"]
-    figees, refus = [], []
-    for g in v.greffes:
-        reference = reference_au_plancher(g.au_dessus)["operations"]
-        openapi = json.loads(_lire(OPENAPI_DE_LA_RELEASE.format(etiquette=g.au_dessus)))
-        fige, r = gr.extraire(g, plancher, reference, openapi)
-        figees.append(fige)
-        refus += [f"{v.nom} : greffe {g.au_dessus}, {m}" for m in r]
-    return figees, refus
+def _openapi(g) -> dict:
+    return json.loads(_lire(OPENAPI_DE_LA_RELEASE.format(etiquette=g.au_dessus)))
 
 
 def greffes_fausses() -> list[str]:
@@ -116,36 +109,52 @@ def greffes_fausses() -> list[str]:
     for v in circ.EN_CIRCULATION:
         if not v.greffes:
             continue
-        attendues, refus = greffes_figees_attendues(v)
-        ecarts += refus
-        if not refus and circ.greffes_figees(v) != attendues:
-            ecarts.append(
-                f"{v.nom} : {v.fichier_greffes.name} n'est pas la greffe tirée de sa release — "
-                "python scripts/check_versions_en_circulation.py --figer-greffes"
-            )
+        plancher = circ.contrat_fige(v)["operations"]
+        figees = circ.greffes_figees(v)
+        if len(figees) != len(v.greffes):
+            ecarts.append(f"{v.nom} : {v.fichier_greffes.name} ne porte pas chaque greffe déclarée")
+            continue
+        for g, fige in zip(v.greffes, figees, strict=True):
+            reference = reference_au_plancher(g.au_dessus)["operations"]
+            ecarts += [
+                f"{v.nom} : greffe {g.au_dessus}, {m} — python scripts/"
+                "check_versions_en_circulation.py --figer-greffes"
+                for m in gr.verifier(g, fige, plancher, reference)
+            ]
     return ecarts
 
 
+def _source(app: str, etiquette: str, chemin: str) -> str:
+    return _lire(SOURCE_DE_L_APP.format(app=app, etiquette=etiquette, chemin=chemin))
+
+
 def greffes_hors_depot() -> list[str]:
-    return [
-        e
-        for v in circ.EN_CIRCULATION
-        if v.app == "coprofirst-android"
-        for e in gr.ecarts_au_depot(
-            v.nom,
-            v.etiquette,
-            v.plancher,
-            v.greffes,
-            gr.lire_plancher_env(_lire(PLANCHER_ANDROID.format(etiquette=v.etiquette))),
-        )
-    ]
+    ecarts = []
+    for v in circ.EN_CIRCULATION:
+        if v.app == "coprofirst-android":
+            valeurs = gr.lire_plancher_env(_source(v.app, v.etiquette, "contrat/plancher.env"))
+            ecarts += gr.ecarts_au_depot(v.nom, v.etiquette, v.plancher, v.greffes, valeurs)
+        elif v.app == "coprofirst-ios":
+            plancher_lu, portes = gr.lire_depot_ios(
+                _source(v.app, v.etiquette, "scripts/generateurs/_plancher.py"),
+                _source(v.app, v.etiquette, "scripts/generateurs/contrat.py"),
+            )
+            ecarts += gr.ecarts_au_depot_ios(v.nom, v.plancher, v.greffes, plancher_lu, portes)
+    return ecarts
 
 
 def figer_greffes() -> int:
     for v in circ.EN_CIRCULATION:
         if not v.greffes:
             continue
-        figees, refus = greffes_figees_attendues(v)
+        plancher = circ.contrat_fige(v)["operations"]
+        existants = circ.greffes_figees(v) if v.fichier_greffes.exists() else []
+        figees, refus = [], []
+        for g in v.greffes:
+            reference = reference_au_plancher(g.au_dessus)["operations"]
+            fige, r = gr.refiger(g, existants, plancher, reference, lambda g=g: _openapi(g))
+            figees.append(fige)
+            refus += [f"{v.nom} : greffe {g.au_dessus}, {m}" for m in r]
         if refus:
             print("\n".join(f"ÉCART — {m}" for m in refus))
             return 1
@@ -185,6 +194,7 @@ def main() -> int:
         f"OK — {len(circ.EN_CIRCULATION)} version(s) en circulation, étiquettes, planchers "
         "et greffes concordants"
     )
+    print(f"LIMITE — iOS : {gr.LIMITE_IOS}")
     return 0
 
 
