@@ -33,7 +33,6 @@ def upgrade() -> None:
             sa.Column("motif", sa.String(), nullable=True),
             sa.Column("numero_ticket", sa.Integer(), nullable=True),
             sa.Column("envoye_le", sa.DateTime(), nullable=True),
-            sa.Column("agent", sa.String(), nullable=True),
         )
         op.create_index("ix_remontee_bug_ticket_id", TABLE, ["ticket_id"], unique=True)
         op.create_index("ix_remontee_bug_statut", TABLE, ["statut"])

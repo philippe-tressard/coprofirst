@@ -66,8 +66,6 @@ DELAIS = (
 )
 #: Au-delà, la ligne est abandonnée : un peu plus de quatre jours d'essais.
 ESSAIS_MAX = 8
-#: Le plafond de l'agent de l'appareil conservé.
-AGENT_MAX = 300
 
 
 def service_ouvert(session: Session) -> bool:
@@ -81,11 +79,15 @@ def service_ouvert(session: Session) -> bool:
     return service_actif(cfg, SERVICE_REMONTEE_BUGS)
 
 
-def mettre_en_file(session: Session, ticket: Ticket, agent: Optional[str]) -> Optional[RemonteeBug]:
-    """Pose la remontée d'une affaire Bug, SANS valider : la création de l'affaire valide."""
+def mettre_en_file(session: Session, ticket: Ticket) -> Optional[RemonteeBug]:
+    """Pose la remontée d'une affaire Bug, SANS valider : la création de l'affaire valide.
+
+    L'appareil n'est pas relevé : le seul en-tête qui le dit, `User-Agent`, n'est posé
+    que par un navigateur, et aucune route ne le lit (`test_client_hors_navigateur`).
+    """
     if ticket.id is None or not service_ouvert(session):
         return None
-    ligne = RemonteeBug(ticket_id=ticket.id, agent=plafonner(agent or "", AGENT_MAX) or None)
+    ligne = RemonteeBug(ticket_id=ticket.id)
     session.add(ligne)
     return ligne
 
@@ -123,10 +125,11 @@ def composer(session: Session, ticket: Ticket, ligne: RemonteeBug) -> Signalemen
         titre=plafonner(ticket.titre or "", 500),
         description=plafonner(texte_brut(ticket.description or ""), DESCRIPTION_MAX),
         residence=nom_site(config_site(session).get("site_nom")),
-        installation=installation.role_installation(),
+        #  Le service ne s'ouvre que sur la référence (`service_ouvert`) ; le rôle d'une
+        #  réplique viendra avec le relais (lot 3).
+        installation="référence" if installation.est_reference() else "réplique",
         version=installation.version_logicielle(),
         commit=(reglages.git_hash or "inconnu")[:12],
-        agent=ligne.agent,
         role_auteur=libelle_role(auteur.role, LANGUE_PAR_DEFAUT) if auteur else "inconnu",
         cree_le=ticket.cree_le.strftime("%Y-%m-%d %H:%M") if ticket.cree_le else "inconnu",
         pieces_jointes=_nombre(ticket.photos_urls) + _nombre(ticket.fichiers_urls),

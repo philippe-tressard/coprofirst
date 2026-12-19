@@ -19,9 +19,10 @@ correctifs importants ou sensibles.
 ## 2. Ce qui part (`utils/remontees_bug/contrat.py`)
 
 Numéro et lien du dossier, titre, description en texte brut (8 000 caractères au plus),
-résidence, installation, version et commit, appareil (l'en-tête `User-Agent` reçu à la
-création : aucun autre en-tête ne porte la plateforme), date, **rôle** de l'auteur, nombre de
-pièces jointes.
+résidence, installation, version et commit, date, **rôle** de l'auteur, nombre de pièces
+jointes. L'appareil n'y est pas : le seul en-tête qui le dirait, `User-Agent`, n'est posé que par
+un navigateur, et aucune route ne lit un tel en-tête (`test_client_hors_navigateur`) ; s'il
+manque au diagnostic, il se demande à l'auteur (lot 2b).
 
 - **Ni le nom ni l'adresse de l'auteur** : le robot n'en a pas besoin (minimisation), GitHub
   est un sous-traitant hors de l'UE, et sur une réplique ce ne sont pas les résidents de

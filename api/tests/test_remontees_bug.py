@@ -54,7 +54,6 @@ def _signalement(**champs) -> Signalement:
         installation="reference",
         version="4.0.1",
         commit="5cdee8995abc",
-        agent="Mozilla/5.0 (iPhone)",
         role_auteur="Résident",
         cree_le="2026-12-19 10:00",
         pieces_jointes=2,
@@ -114,7 +113,7 @@ def test_le_titre_est_plafonne():
 
 def test_le_corps_porte_le_contexte_sans_rien_de_personnel():
     corps = corps_du_ticket(_signalement())
-    for attendu in ("TK-0007", "Résidence Exemple", "4.0.1", "iPhone", "Résident", "remontee:"):
+    for attendu in ("TK-0007", "Résidence Exemple", "4.0.1", "Résident", "remontee:"):
         assert attendu in corps
     assert "@" not in corps.split("```")[0]  # aucune adresse dans le cadre
 
@@ -143,13 +142,13 @@ def test_le_contrat_refuse_un_champ_de_plus():
 
 def test_service_coupe_rien_en_file(session, reference):
     ticket = _affaire_bug(session)
-    assert file.mettre_en_file(session, ticket, "agent") is None
+    assert file.mettre_en_file(session, ticket) is None
 
 
 def test_une_replique_ne_met_rien_en_file(session, monkeypatch):
     monkeypatch.setattr(installation, "role_installation", lambda valeur=None: "replique")
     _ouvrir_le_service(session)
-    assert file.mettre_en_file(session, _affaire_bug(session), "agent") is None
+    assert file.mettre_en_file(session, _affaire_bug(session)) is None
 
 
 def test_la_creation_d_un_bug_le_met_en_file(moteur, reference):
@@ -159,7 +158,6 @@ def test_la_creation_d_un_bug_le_met_en_file(moteur, reference):
     cree = http.post(
         "/tickets",
         json={"titre": "Écran blanc", "description": "Rien ne s'affiche.", "categorie": "bug"},
-        headers={"User-Agent": "CoproFirst-iOS/1.4"},
     )
     assert cree.status_code == 201, cree.text
     autre = http.post(
@@ -168,9 +166,7 @@ def test_la_creation_d_un_bug_le_met_en_file(moteur, reference):
     assert autre.status_code == 201, autre.text
     with Session(moteur) as s:
         lignes = s.exec(select(RemonteeBug)).all()
-    assert [(ligne.ticket_id, ligne.agent) for ligne in lignes] == [
-        (cree.json()["id"], "CoproFirst-iOS/1.4")
-    ]
+    assert [ligne.ticket_id for ligne in lignes] == [cree.json()["id"]]
 
 
 def test_la_remontee_part_avec_l_affaire(moteur, reference):
@@ -192,7 +188,7 @@ def test_la_remontee_part_avec_l_affaire(moteur, reference):
 def _en_file(session: Session) -> RemonteeBug:
     auteur = compte(session, prefixe="auteur", nom="Exemple", prenom="Camille")
     ticket = _affaire_bug(session, auteur.id)
-    ligne = RemonteeBug(ticket_id=ticket.id, agent="Mozilla/5.0", prochain_essai_le=MAINTENANT)
+    ligne = RemonteeBug(ticket_id=ticket.id, prochain_essai_le=MAINTENANT)
     session.add(ligne)
     session.commit()
     return ligne

@@ -36,6 +36,3 @@ class RemonteeBug(SQLModel, table=True):
     #  Le numéro du ticket ouvert dans le dépôt privé.
     numero_ticket: Optional[int] = None
     envoye_le: Optional[NaiveDatetime] = None
-    #  L'agent de l'appareil qui a créé l'affaire (navigateur, app iOS ou Android), tronqué :
-    #  la plateforme se lit là, faute d'un en-tête qui la porte.
-    agent: Optional[str] = None

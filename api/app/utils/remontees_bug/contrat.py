@@ -15,7 +15,6 @@ Le même schéma servira au relais des répliques (lot 3) : un transport de plus
 from __future__ import annotations
 
 import re
-from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -47,7 +46,6 @@ class Signalement(BaseModel):
     installation: str = Field(max_length=40)
     version: str = Field(max_length=40)
     commit: str = Field(max_length=64)
-    agent: Optional[str] = Field(default=None, max_length=300)
     role_auteur: str = Field(max_length=80)
     cree_le: str = Field(max_length=40)
     pieces_jointes: int = 0
@@ -80,7 +78,6 @@ def corps_du_ticket(sig: Signalement) -> str:
         f"**Dossier** : {sig.numero_affaire} — {sig.lien}",
         f"**Résidence** : {sig.residence}",
         f"**Installation** : {sig.installation} · version {sig.version} · commit {sig.commit}",
-        f"**Appareil** : {sig.agent or 'inconnu'}",
         f"**Auteur** : {sig.role_auteur}",
         f"**Créée le** : {sig.cree_le} (UTC)",
         f"**Pièces jointes** : {sig.pieces_jointes} — non transmises, à lire dans le dossier",

@@ -268,7 +268,7 @@ def create_ticket(
     if bug:
         _alerter_bug(session, ticket, user, background_tasks)
         #  Et l'éditeur, si le service est ouvert : validée avec l'affaire (`remontees_bug`).
-        mettre_en_file(session, ticket, request.headers.get("user-agent") if request else None)
+        mettre_en_file(session, ticket)
 
     #  🔴 CE QUI EST RÉSERVÉ AU CONSEIL NE PART PAS SUR LE GROUPE (05/09/2026),
     #  demandé à l'écran : *« si "Visibilité du ticket au seul conseil syndical"
