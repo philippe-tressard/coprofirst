@@ -18,6 +18,11 @@ description: Installe buildx, buildkit tiré par le repli des registres et les i
 runs:
   using: composite
   steps:
+    #  Le « build record » que `build-push-action` dépose en artefact à chaque image :
+    #  rien ne le lit, et il en restait 6 346 (#3744). Posé ici, il vaut pour tout job
+    #  qui construit, puisque buildx ne s'installe que par cette action.
+    - shell: bash
+      run: echo "DOCKER_BUILD_RECORD_UPLOAD=false" >> "$GITHUB_ENV"
     - id: buildkit
       shell: bash
       run: bash "$GITHUB_WORKSPACE/scripts/ci/miroir-docker-hub.sh" --buildkit moby/buildkit:buildx-stable-1
