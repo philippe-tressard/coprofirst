@@ -35,6 +35,7 @@ from app.utils.purge_comptes.regles import (
     INACTIVITE_ANS,
 )
 from app.utils.purge_notifications import CONSERVATION_JOURS as CONSERVATION_NOTIFICATIONS_JOURS
+from app.utils.remontees_bug.contrat import CONSERVATION_JOURS as CONSERVATION_SIGNALEMENTS_JOURS
 from app.utils.push.appareils import ABANDON_JOURS
 from app.utils.telemetry_aggregation import (
     RETENTION_DAILY_JOURS,
@@ -294,8 +295,9 @@ _TIERS = (
     "records them in a private repository hosted by <strong>GitHub, Inc.</strong> (United "
     "States), to analyse and fix the defect. <strong>Neither the author's name nor address, "
     "nor the attachments</strong> are sent; the description is sent as it was written: do not "
-    "put personal data in it. This text stays in the publisher's repository until the "
-    "publisher deletes it; you can ask the site's administration for this deletion.</li></ul>"
+    "put personal data in it. The issue is <strong>deleted from the repository "
+    f"{_duree(CONSERVATION_SIGNALEMENTS_JOURS)} after its creation</strong>, or "
+    "earlier at your request to the site's administration.</li></ul>"
 )
 
 _CONSERVATION = (
