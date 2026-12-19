@@ -255,7 +255,7 @@ _ASSISTANT = (
 )
 
 _TIERS = (
-    "<p><strong>Third-party services that receive data.</strong> Five functions pass "
+    "<p><strong>Third-party services that receive data.</strong> Six functions pass "
     "information through a third-party service when they are enabled — which the "
     "administrator decides case by case:</p><ul>"
     "<li><strong>Broadcast on an instant messaging service</strong> — when a publication is "
@@ -285,7 +285,17 @@ _TIERS = (
     "notification” —, the “urgent” level and <strong>nothing else</strong>: neither your "
     "name, nor the residence, nor the content of the notice, which the application then "
     "reads on this site. A watch paired with the phone repeats the notice, without receiving "
-    "anything more. You can turn these notifications off in the phone's settings.</li></ul>"
+    "anything more. You can turn these notifications off in the phone's settings.</li>"
+    "<li><strong>Bug reports to the publisher</strong> — a service off by default, which the "
+    "administrator can enable. When a case in the “Bug” category is created, its title and "
+    "description, the name of the residence, the software version, the <strong>role</strong> "
+    "of its author (resident, co-owners' council…), its date, its link and the number of its "
+    "attachments are sent to the <strong>publisher of the CoproFirst software</strong>, which "
+    "records them in a private repository hosted by <strong>GitHub, Inc.</strong> (United "
+    "States), to analyse and fix the defect. <strong>Neither the author's name nor address, "
+    "nor the attachments</strong> are sent; the description is sent as it was written: do not "
+    "put personal data in it. This text stays in the publisher's repository until the "
+    "publisher deletes it; you can ask the site's administration for this deletion.</li></ul>"
 )
 
 _CONSERVATION = (

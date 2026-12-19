@@ -139,6 +139,13 @@ EXIGENCES = [
         ("noms protégés",),
     ),
     (
+        #  19/12/2026 (#3736) : un dossier Bug part vers le dépôt privé de l'éditeur,
+        #  hébergé par GitHub.
+        "la remontée des bugs à l'éditeur",
+        ("utils/remontees_bug/github.py", "def ouvrir_ticket"),
+        ("github",),
+    ),
+    (
         "l'acheminement des courriels par un tiers",
         ("utils/smtp.py", "def "),
         #  ⚠️ Pas « courriel » ni « e-mail » seuls : le texte les emploie déjà
