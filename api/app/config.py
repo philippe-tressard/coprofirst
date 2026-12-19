@@ -106,6 +106,14 @@ class Settings(BaseSettings):
     # seulement. Vides → aucun iPhone n'est averti (le relais refuse, la cloche reste).
     apns_cle: str = ""
     apns_id_cle: str = ""
+    # La GitHub App « CoproFirst Signalements » qui ouvre les tickets des bugs remontés
+    # (spec `remontee-bugs.md`), chez la référence SEULE, dans le `.env` des deux nœuds :
+    # son identifiant, celui de son installation sur le dépôt privé, et sa clé privée (le
+    # `.pem` en base64, sur une ligne). Lus par `utils/remontees_bug/github` seulement.
+    # Vides → aucun ticket ne s'ouvre ; la file garde les bugs, le courriel au gestionnaire part.
+    remontee_github_app_id: str = ""
+    remontee_github_installation_id: str = ""
+    remontee_github_cle: str = ""
 
     # CÔTÉ INSTALLATION (R2 #1878) : où joindre le registre de la référence (son nom
     # dédié, D17), où ranger la clé et l'état d'inscription de CETTE installation —

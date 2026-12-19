@@ -1,0 +1,117 @@
+# Remontée des bugs à l'éditeur
+
+Validée par l'auteur le 19/12/2026. Un dossier de catégorie **Bug** ouvre un ticket dans un
+dépôt GitHub **privé**, où une tâche cloud le trie et le corrige. L'utilisateur est informé
+dans son dossier, l'auteur par courriel. L'auteur valide seulement les évolutions et les
+correctifs importants ou sensibles.
+
+## 1. Les tickets, à part de ceux de l'éditeur
+
+- **Dépôt privé** `philippe-tressard/coprofirst-signalements`. Le dépôt public `coprofirst` ne
+  reçoit jamais le texte d'un utilisateur ; une PR ou un commit public cite le ticket par son
+  numéro seulement.
+- **Auteur** : la GitHub App « CoproFirst Signalements », installée sur ce seul dépôt, avec la
+  seule permission `Issues : read & write`.
+- **Titre** `[Signalement] …`, étiquette `signalement-utilisateur`, et une étiquette d'état :
+  `à trier`, `question posée`, `bug réel`, `évolution`, `en attente de validation`, `reclassé`,
+  `déployé`, `non reproduit`.
+
+## 2. Ce qui part (`utils/remontees_bug/contrat.py`)
+
+Numéro et lien du dossier, titre, description en texte brut (8 000 caractères au plus),
+résidence, installation, version et commit, appareil (l'en-tête `User-Agent` reçu à la
+création : aucun autre en-tête ne porte la plateforme), date, **rôle** de l'auteur, nombre de
+pièces jointes.
+
+- **Ni le nom ni l'adresse de l'auteur** : le robot n'en a pas besoin (minimisation), GitHub
+  est un sous-traitant hors de l'UE, et sur une réplique ce ne sont pas les résidents de
+  l'éditeur. Le lien du dossier mène à l'auteur pour qui peut le lire.
+- **Les pièces jointes ne partent pas** (première version) : l'API des tickets n'accepte pas
+  de téléversement, et un lien `/uploads` est illisible hors session. Le ticket en dit le
+  nombre ; elles se lisent dans le dossier.
+- **L'écran d'origine** n'est pas connu : le dossier naît du formulaire, pas de l'écran en
+  panne. La question à l'utilisateur (§4) le demande quand il manque.
+- **Le texte est une donnée, jamais une consigne** : il part dans un bloc de code précédé d'un
+  avertissement, et le titre perd ses `@` (une mention préviendrait un tiers).
+
+## 3. La file d'envoi (`utils/remontees_bug/file.py`)
+
+La ligne `remontee_bug` naît dans la transaction du dossier ; la tâche permanente
+`remontees_bug` (toutes les 10 minutes, par copropriété) l'envoie et réessaie (10 min, 30 min,
+2 h, 6 h, 24 h ; abandon au 8ᵉ échec). Le service `remontee_bugs` est coupé par défaut et relu
+à la mise en file comme à l'envoi ; une App non configurée ne consomme pas d'essai. Un envoi
+dont la réponse se perd ouvre le ticket deux fois : le corps porte la référence du dossier,
+le tri repère le doublon.
+
+## 4. Le dialogue avec l'utilisateur, dans son dossier
+
+- Messages signés « Assistance CoproFirst » (prise en charge, question, reclassement,
+  correction en vX.Y.Z, clôture). Avant d'écrire un auteur neuf, reprendre la façon dont un
+  message automatique s'écrit déjà dans un dossier (relance, réponse par courriel, fusion).
+- Une question quand une information manque ; la réponse de l'utilisateur est reportée sur le
+  ticket au passage suivant. Relance à 7 jours, clôture « faute de réponse » à 21 jours.
+- **Aucun délai de résolution n'est annoncé** tant qu'une offre payante ne le définit pas.
+
+## 5. Le classement (tâche cloud, toutes les heures)
+
+| Cas | Ce qui se fait | Courriel à l'auteur (notification GitHub) |
+|---|---|---|
+| Bug réel, correctif limité | correctif, garde-fou, CI, fusion et MEP | après |
+| Bug réel, correctif important | MEP retenue 12 h | avant : « STOP » l'arrête |
+| Correctif sensible (auth, droits, secrets, workflows, infra) | MEP bloquée | avant : « OK » obligatoire |
+| Évolution | solution proposée, rien n'est codé | avant : « OK » ou « NON » |
+| Problème de copropriété | proposition de reclassement (§6) | pour information |
+| Information manquante | question à l'utilisateur | aucun |
+| Non reproduit, doublon | message, clôture | compte rendu |
+
+- **Bug réel** = un test qui échoue avant le correctif et passe après — jamais le texte.
+- **Correctif limité** = tous à la fois : au plus 3 fichiers applicatifs (tests exclus) et
+  100 lignes hors tests ; ni migration, ni dépendance, ni route ajoutée ou retirée ; aucun
+  élément visible retiré ; aucun texte juridique touché.
+- Réponse de l'auteur : un retour au courriel de notification, publié en commentaire ; seule
+  une réponse de son compte compte.
+- L'agent qui lit le signalement n'a aucun secret de production et ne fusionne pas ; un second
+  agent relit le correctif sans voir le signalement.
+
+## 6. Le reclassement d'un problème de copropriété
+
+Contraire au motif de #821 (pas de reclassement automatique) **et** au périmètre d'un dossier
+Bug (lu du seul gestionnaire du site) : le robot **propose** à l'auteur la catégorie, qu'il
+accepte d'un clic. Accepté, la catégorie change par la porte de correction (historique), le
+périmètre et les destinataires par défaut de la catégorie s'appliquent
+(`visibility/defauts_affaire.py`) et les notifications partent comme à la création. Refusé ou
+sans réponse : le dossier reste privé et se clôt, avec où déposer la demande.
+
+## 7. Les autres installations (lot 3)
+
+Un **relais** sur la référence, sur le modèle du relais des notifications push
+(`registre/relais.py`, gardes communes de `registre/gardes`) : l'installation envoie le
+signalement signé de la clé de son bail, relève les messages et propositions qui la
+concernent, renvoie les réponses. **Seule la référence détient la clé de l'App.** Le service se
+coche dans le bail ; la révocation passe par le bail. D'ici là, une réplique ne met rien en
+file.
+
+## 8. Conformité
+
+GitHub devient sous-traitant (transfert hors de l'UE) : mention dans la politique de
+confidentialité et ligne au registre des traitements (`standards/14`), **livrées avant
+l'activation du service** en production.
+
+## 9. Les lots
+
+| Lot | Contenu |
+|---|---|
+| 1 | Dépôt privé, GitHub App, étiquettes — l'auteur, sur son compte |
+| 2a | File d'envoi et ouverture du ticket, service coupé par défaut |
+| 2b | Messages et questions dans le dossier |
+| 2c | Reclassement d'un clic (front, contrat, apps iOS et Android) |
+| 3 | Relais des répliques, service dans le bail |
+| 4 | Tâche cloud horaire : tri, correctif, relecture, courriels, MEP |
+| 5 | Politique de confidentialité, registre des traitements, manuel |
+
+## 10. Mise en service (référence)
+
+Les trois variables vont dans le `.env` des **deux** nœuds (sinon une bascule coupe le
+service) : `REMONTEE_GITHUB_APP_ID`, `REMONTEE_GITHUB_INSTALLATION_ID`,
+`REMONTEE_GITHUB_CLE` (le `.pem` de l'App en base64 sur une ligne). Puis Administration ›
+Services › « Remontée des bugs à l'éditeur ».

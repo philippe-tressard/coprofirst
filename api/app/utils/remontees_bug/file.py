@@ -1,0 +1,223 @@
+"""QUAND un bug remonte : la file posée avec l'affaire, puis la tâche qui l'envoie.
+
+## Les règles
+
+1. **La ligne naît dans la transaction de l'affaire** (`mettre_en_file`, appelée par la
+   création d'une affaire Bug) : l'affaire et sa remontée existent ensemble, ou aucune.
+   Un envoi direct perdrait le signalement si GitHub ou le nœud tombe, et l'affaire ne
+   doit jamais échouer à cause de GitHub.
+2. **Rien ne sort sans accord** : le service `remontee_bugs` est coupé par défaut, relu à
+   la mise en file ET à l'envoi. Coupé entre-temps, la ligne attend, sans rien consommer.
+3. **La référence seule** envoie, dans ce lot : une réplique ne détient pas la clé de l'App
+   et passera par le relais de la plateforme (lot 3) — d'ici là, elle ne met rien en file.
+4. **Un échec repousse l'essai** (`DELAIS`), et après `ESSAIS_MAX` la ligne est abandonnée
+   et le dit au journal ; le gestionnaire du site a reçu le bug par sa cloche dans tous les
+   cas. Une App non configurée ne consomme pas d'essai : c'est une attente, pas un échec.
+5. **L'affaire est relue à l'envoi** : la ligne ne porte rien de personnel, et une affaire
+   supprimée emporte sa remontée (`oublier`, appelée par `delete_ticket`).
+
+⚠️ Un envoi accepté par GitHub dont la réponse se perd laisse la ligne en attente : le
+ticket s'ouvrira deux fois. Le corps porte la référence de l'affaire, et le tri repère le
+doublon — un ticket de trop vaut mieux qu'un bug perdu.
+
+🔒 `tests/test_remontees_bug.py`.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from datetime import datetime, timedelta
+from typing import Callable, Optional
+
+from sqlmodel import Session, col, delete, select
+
+from app.config import get_settings
+from app.models.core import Ticket, Utilisateur
+from app.models.remontees import RemonteeBug
+from app.utils import horloge, installation
+from app.utils.remontees_bug import github
+from app.utils.remontees_bug.contrat import (
+    DESCRIPTION_MAX,
+    Signalement,
+    corps_du_ticket,
+    plafonner,
+    titre_du_ticket,
+)
+
+logger = logging.getLogger("hostachy.remontees_bug")
+
+#: L'identifiant de la tâche permanente (`TACHES_PERMANENTES`).
+ID_TACHE = "remontees_bug"
+
+EN_ATTENTE = "en_attente"
+ENVOYE = "envoye"
+ABANDONNE = "abandonne"
+#: Les états d'une ligne — `test_colonnes_etat_fermees.VALEURS_ADMISES`.
+STATUTS = (EN_ATTENTE, ENVOYE, ABANDONNE)
+
+#: L'attente avant l'essai suivant, selon le nombre d'échecs déjà subis.
+DELAIS = (
+    timedelta(minutes=10),
+    timedelta(minutes=30),
+    timedelta(hours=2),
+    timedelta(hours=6),
+    timedelta(hours=24),
+)
+#: Au-delà, la ligne est abandonnée : un peu plus de quatre jours d'essais.
+ESSAIS_MAX = 8
+#: Le plafond de l'agent de l'appareil conservé.
+AGENT_MAX = 300
+
+
+def service_ouvert(session: Session) -> bool:
+    """Le service est-il activé ici, et cette installation est-elle la référence ?"""
+    from app.utils.config_site import config_site
+    from app.utils.services import SERVICE_REMONTEE_BUGS, cle_actif, service_actif
+
+    if not installation.est_reference():
+        return False
+    cfg = config_site(session, cle_actif(SERVICE_REMONTEE_BUGS))
+    return service_actif(cfg, SERVICE_REMONTEE_BUGS)
+
+
+def mettre_en_file(session: Session, ticket: Ticket, agent: Optional[str]) -> Optional[RemonteeBug]:
+    """Pose la remontée d'une affaire Bug, SANS valider : la création de l'affaire valide."""
+    if ticket.id is None or not service_ouvert(session):
+        return None
+    ligne = RemonteeBug(ticket_id=ticket.id, agent=plafonner(agent or "", AGENT_MAX) or None)
+    session.add(ligne)
+    return ligne
+
+
+def oublier(session: Session, ticket_id: int) -> None:
+    """La remontée part avec son affaire — SANS valider."""
+    session.exec(delete(RemonteeBug).where(col(RemonteeBug.ticket_id) == ticket_id))
+
+
+def _nombre(json_liste: Optional[str]) -> int:
+    try:
+        valeur = json.loads(json_liste or "[]")
+    except (TypeError, ValueError):
+        return 0
+    return len(valeur) if isinstance(valeur, list) else 0
+
+
+def composer(session: Session, ticket: Ticket, ligne: RemonteeBug) -> Signalement:
+    """Le signalement d'une affaire, relue à l'instant — rien de personnel n'y entre."""
+    from app import contexte
+    from app.utils.annonce_hall import texte_brut
+    from app.utils.config_site import config_site
+    from app.utils.langue import LANGUE_PAR_DEFAUT
+    from app.utils.liens import adresse_du_site, lien_ticket, nom_site
+    from app.utils.roles_libelles import libelle_role
+
+    reglages = get_settings()
+    auteur = session.get(Utilisateur, ticket.auteur_id) if ticket.auteur_id else None
+    copro = contexte.courante()
+    return Signalement(
+        reference=f"remontee:{reglages.instance_id or 'installation'}:{copro.identifiant}:{ticket.id}",
+        numero_affaire=ticket.numero,
+        lien=adresse_du_site() + lien_ticket(ticket.id),
+        titre=plafonner(ticket.titre or "", 500),
+        description=plafonner(texte_brut(ticket.description or ""), DESCRIPTION_MAX),
+        residence=nom_site(config_site(session).get("site_nom")),
+        installation=installation.role_installation(),
+        version=installation.version_logicielle(),
+        commit=(reglages.git_hash or "inconnu")[:12],
+        agent=ligne.agent,
+        role_auteur=libelle_role(auteur.role, LANGUE_PAR_DEFAUT) if auteur else "inconnu",
+        cree_le=ticket.cree_le.strftime("%Y-%m-%d %H:%M") if ticket.cree_le else "inconnu",
+        pieces_jointes=_nombre(ticket.photos_urls) + _nombre(ticket.fichiers_urls),
+    )
+
+
+def _echec(ligne: RemonteeBug, motif: str, maintenant: datetime) -> None:
+    ligne.tentatives += 1
+    ligne.motif = motif[:200]
+    if ligne.tentatives >= ESSAIS_MAX:
+        ligne.statut = ABANDONNE
+        logger.warning("Remontée du bug de l'affaire %s abandonnée : %s", ligne.ticket_id, motif)
+        return
+    ligne.prochain_essai_le = maintenant + DELAIS[min(ligne.tentatives, len(DELAIS)) - 1]
+
+
+def envoyer_en_attente(
+    session: Optional[Session] = None,
+    maintenant: Optional[datetime] = None,
+    ouvrir: Callable[[str, str], int] = github.ouvrir_ticket,
+) -> int:
+    """La tâche permanente : envoie les remontées échues. Rend le nombre de tickets ouverts.
+
+    ⚠️ Ne lève jamais : sous le planificateur, une exception tuerait la tâche pour de bon.
+    """
+    from app import contexte
+
+    propre = session is None
+    session = session or contexte.nouvelle_session()
+    maintenant = maintenant or horloge.maintenant()
+    ouverts = 0
+    try:
+        if not service_ouvert(session) or not github.configuree():
+            #  Un battement à chaque passage : une tâche muette ne se distingue pas d'une morte.
+            logger.info("Remontées de bugs : service coupé ou App non configurée, rien n'est parti")
+            return 0
+        lignes = session.exec(
+            select(RemonteeBug).where(
+                RemonteeBug.statut == EN_ATTENTE,
+                col(RemonteeBug.prochain_essai_le) <= maintenant,
+            )
+        ).all()
+        for ligne in lignes:
+            ticket = session.get(Ticket, ligne.ticket_id)
+            if ticket is None:
+                session.delete(ligne)
+                continue
+            sig = composer(session, ticket, ligne)
+            try:
+                ligne.numero_ticket = ouvrir(titre_du_ticket(sig), corps_du_ticket(sig))
+            except github.RemonteeImpossible as exc:
+                _echec(ligne, str(exc), maintenant)
+            else:
+                ligne.statut, ligne.envoye_le, ligne.motif = ENVOYE, maintenant, None
+                ouverts += 1
+            session.add(ligne)
+            #  Ligne par ligne : un ticket ouvert ne se rouvre pas si la suivante échoue.
+            session.commit()
+        logger.info("Remontées de bugs : %d ticket(s) ouvert(s)", ouverts)
+    except Exception as exc:  # noqa: BLE001 — la tâche planifiée ne meurt pas  # pragma: no cover
+        session.rollback()
+        logger.warning("Remontées de bugs non faites : %s", type(exc).__name__)
+    finally:
+        if propre:
+            session.close()
+    return ouverts
+
+
+def enregistrer(planificateur) -> None:
+    """La tâche permanente, toutes les dix minutes, jouée pour chaque copropriété."""
+    from app import contexte
+
+    planificateur.add_job(
+        contexte.pour_chaque_copropriete(envoyer_en_attente, ID_TACHE),
+        "interval",
+        minutes=10,
+        id="remontees_bug",  # littéral : `test_taches_planifiees_declarees` lit les add_job
+    )
+
+
+__all__ = [
+    "ABANDONNE",
+    "DELAIS",
+    "ENVOYE",
+    "EN_ATTENTE",
+    "ESSAIS_MAX",
+    "ID_TACHE",
+    "STATUTS",
+    "composer",
+    "enregistrer",
+    "envoyer_en_attente",
+    "mettre_en_file",
+    "oublier",
+    "service_ouvert",
+]

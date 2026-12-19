@@ -66,6 +66,7 @@ from .courriels import (
     envoyer_email_syndic_cs,
 )
 from app.utils.categories_ticket import ticket_urgent
+from app.utils.remontees_bug.file import mettre_en_file, oublier as oublier_remontee
 from app.utils.recuperer import ou_404
 
 #  Seul sous-router à porter le préfixe : ses deux routes de collection ont un
@@ -266,6 +267,8 @@ def create_ticket(
 
     if bug:
         _alerter_bug(session, ticket, user, background_tasks)
+        #  Et l'éditeur, si le service est ouvert : validée avec l'affaire (`remontees_bug`).
+        mettre_en_file(session, ticket, request.headers.get("user-agent") if request else None)
 
     #  🔴 CE QUI EST RÉSERVÉ AU CONSEIL NE PART PAS SUR LE GROUPE (05/09/2026),
     #  demandé à l'écran : *« si "Visibilité du ticket au seul conseil syndical"
@@ -339,6 +342,7 @@ def delete_ticket(
     #  Le `flush()` ordonne les DELETE — pourquoi : `utils/suppression_liee.py`.
     enfants = supprimer_lignes_liees(session, ticket.evolutions, ticket.messages)
     supprimer_liens_de(session, ticket_id)  # ses affaires liées (#1342)
+    oublier_remontee(session, ticket_id)  # sa remontée vers l'éditeur (`remontees_bug`)
     enfants += supprimer_prestataires_de(session, ticket_id)  # sa liste (#2704)
     docs = supprimer_documents_de(session, "ticket_id", ticket_id)
     flush_si_necessaire(session, enfants, docs)
