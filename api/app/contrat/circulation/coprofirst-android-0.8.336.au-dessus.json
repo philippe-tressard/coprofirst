@@ -1,0 +1,90 @@
+{
+ "greffes": [
+  {
+   "au_dessus": "v3.158.1",
+   "operations": {
+    "GET /acces/admin/constats-telecommandes": {
+     "deprecie": false,
+     "entree": [],
+     "reponse": {
+      "$": "liste",
+      "$[]": "objet",
+      "$[].code": "string",
+      "$[].gravite": "string",
+      "$[].lots": "liste?",
+      "$[].lots[]": "string",
+      "$[].message": "string",
+      "$[].objets": "liste?",
+      "$[].objets[]": "string"
+     }
+    }
+   },
+   "reponses": {
+    "GET /acces/admin/constats-badges": {
+     "$[].objets": "liste?",
+     "$[].objets[]": "string"
+    },
+    "GET /acces/admin/telecommandes": {
+     "$[].commentaire": "string?",
+     "$[].exception_cs": "boolean?",
+     "$[].modifie_le": "string(date-time)?",
+     "$[].prestataire_id": "integer?"
+    },
+    "GET /acces/admin/vigiks": {
+     "$[].commentaire": "string?",
+     "$[].exception_cs": "boolean?",
+     "$[].modifie_le": "string(date-time)?",
+     "$[].prestataire_id": "integer?"
+    },
+    "GET /lots/admin/constats": {
+     "$[].objets": "liste?",
+     "$[].objets[]": "string"
+    },
+    "GET /lots/admin/etat-descriptif": {
+     "$.constats[].objets": "liste?",
+     "$.constats[].objets[]": "string"
+    },
+    "GET /lots/admin/tous": {
+     "$[].alertes[].objets": "liste?",
+     "$[].alertes[].objets[]": "string"
+    },
+    "GET /lots/ma-location/propositions": {
+     "$.appartement[].alertes[].objets": "liste?",
+     "$.appartement[].alertes[].objets[]": "string",
+     "$.cave[].alertes[].objets": "liste?",
+     "$.cave[].alertes[].objets[]": "string",
+     "$.parking[].alertes[].objets": "liste?",
+     "$.parking[].alertes[].objets[]": "string"
+    },
+    "GET /lots/mes-lots": {
+     "$[].alertes[].objets": "liste?",
+     "$[].alertes[].objets[]": "string"
+    },
+    "PATCH /acces/admin/{type_cle}/{objet_id}": {
+     "$.commentaire": "string?",
+     "$.exception_cs": "boolean?",
+     "$.modifie_le": "string(date-time)?",
+     "$.prestataire_id": "integer?"
+    },
+    "POST /acces/admin/{type_cle}": {
+     "$.commentaire": "string?",
+     "$.exception_cs": "boolean?",
+     "$.modifie_le": "string(date-time)?",
+     "$.prestataire_id": "integer?"
+    },
+    "POST /lots/admin/etat-descriptif": {
+     "$.constats[].objets": "liste?",
+     "$.constats[].objets[]": "string"
+    },
+    "POST /lots/admin/etat-descriptif/lire-reglement": {
+     "$.constats[].objets": "liste?",
+     "$.constats[].objets[]": "string"
+    },
+    "PUT /lots/admin/etat-descriptif/lettres": {
+     "$.constats[].objets": "liste?",
+     "$.constats[].objets[]": "string"
+    }
+   }
+  }
+ ]
+}

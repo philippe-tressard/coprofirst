@@ -1,0 +1,154 @@
+"""Les greffes au-dessus du plancher se figent sans rien inventer (#3722).
+
+`greffe.extraire` tire la greffe déclarée d'une release : ses routes entières, et les
+chemins de réponse qu'un champ facultatif ajoute aux opérations de l'app. Il refuse ce
+qui ne protégerait rien ou mentirait ; `greffe.ecarts_au_depot` refuse une déclaration
+qui n'est pas celle du dépôt de l'app.
+"""
+
+from __future__ import annotations
+
+from app.contrat import greffe as gr
+from app.contrat import inventaire as inv
+
+
+def _openapi(avec_neuf: bool = True, neuf_requis: bool = False) -> dict:
+    """Une release : `Fiche` (lue par GET /fiche et GET /fiches) gagne `neuf` ; `Bail`, lu
+    par GET /bail, a lui aussi un champ `neuf`, qui n'est pas celui de `Fiche`."""
+    proprietes = {"id": {"type": "integer"}}
+    if avec_neuf:
+        proprietes["neuf"] = {"anyOf": [{"type": "string"}, {"type": "null"}]}
+    fiche = {
+        "type": "object",
+        "properties": proprietes,
+        "required": ["id"] + (["neuf"] if neuf_requis else []),
+    }
+    bail = {"type": "object", "properties": {"neuf": {"type": "string"}}, "required": ["neuf"]}
+
+    def lecture(sch):
+        return {"get": {"responses": {"200": {"content": {"application/json": {"schema": sch}}}}}}
+
+    return {
+        "paths": {
+            "/fiche": lecture({"$ref": "#/components/schemas/Fiche"}),
+            "/fiches": lecture({"type": "array", "items": {"$ref": "#/components/schemas/Fiche"}}),
+            "/bail": lecture({"$ref": "#/components/schemas/Bail"}),
+            "/greffee": lecture({"$ref": "#/components/schemas/Fiche"}),
+        },
+        "components": {"schemas": {"Fiche": fiche, "Bail": bail}},
+    }
+
+
+def _plancher() -> dict:
+    """Le contrat figé de l'app : la release, sans `Fiche.neuf` ni la route greffée."""
+    contrat = inv.inventaire(_openapi(avec_neuf=False))
+    del contrat["GET /greffee"]
+    return contrat
+
+
+def test_la_greffe_figee_est_la_route_entiere_et_les_chemins_du_seul_champ_declare():
+    openapi = _openapi()
+    reference = inv.inventaire(openapi)
+    greffe = gr.Greffe("v9.9.9", ("/greffee",), ("Fiche.neuf",))
+    fige, refus = gr.extraire(greffe, _plancher(), reference, openapi)
+    assert refus == []
+    assert fige == {
+        "au_dessus": "v9.9.9",
+        "operations": {"GET /greffee": reference["GET /greffee"]},
+        "reponses": {"GET /fiche": {"$.neuf": "string?"}, "GET /fiches": {"$[].neuf": "string?"}},
+    }
+    #  `Bail.neuf` porte le même nom : il n'est pas `Fiche.neuf`, et il est déjà au plancher.
+    assert "GET /bail" not in fige["reponses"]
+
+
+def test_le_contrat_promis_augmente_le_plancher_sans_toucher_aux_entrees():
+    openapi = _openapi()
+    plancher = _plancher()
+    plancher["GET /fiche"]["entree"] = ["query:x"]
+    fige, _ = gr.extraire(
+        gr.Greffe("v9.9.9", ("/greffee",), ("Fiche.neuf",)),
+        plancher,
+        inv.inventaire(openapi),
+        openapi,
+    )
+    promis = gr.promis(plancher, [fige])
+    assert promis["GET /fiche"]["entree"] == ["query:x"]
+    assert promis["GET /fiche"]["reponse"]["$.neuf"] == "string?"
+    assert "GET /greffee" in promis
+    assert "$.neuf" not in plancher["GET /fiche"]["reponse"], "le plancher n'est pas modifié"
+
+
+def _refus(greffe: gr.Greffe, openapi: dict | None = None, plancher: dict | None = None):
+    openapi = openapi or _openapi()
+    return gr.extraire(greffe, plancher or _plancher(), inv.inventaire(openapi), openapi)[1]
+
+
+def test_une_greffe_absente_de_la_release_est_refusee():
+    assert _refus(gr.Greffe("v9.9.9", ("/inconnue",))) == ["route /inconnue : absente de v9.9.9"]
+    assert _refus(gr.Greffe("v9.9.9", (), ("Fiche.inconnu",))) == [
+        "champ Fiche.inconnu : absent de v9.9.9"
+    ]
+    assert _refus(gr.Greffe("v9.9.9", (), ("Inconnu.neuf",))) == [
+        "champ Inconnu.neuf : absent de v9.9.9"
+    ]
+
+
+def test_un_champ_greffe_requis_est_refuse():
+    assert _refus(gr.Greffe("v9.9.9", (), ("Fiche.neuf",)), _openapi(neuf_requis=True)) == [
+        "champ Fiche.neuf : requis à v9.9.9 — une greffe est facultative"
+    ]
+
+
+def test_une_greffe_deja_au_plancher_est_refusee():
+    plancher = inv.inventaire(_openapi())
+    assert _refus(gr.Greffe("v9.9.9", ("/greffee",)), plancher=plancher) == [
+        "route GET /greffee : déjà au plancher — retirer la greffe"
+    ]
+    assert _refus(gr.Greffe("v9.9.9", (), ("Fiche.neuf",)), plancher=plancher) == [
+        "champ Fiche.neuf : aucune réponse de l'app ne le lit, ou déjà au plancher"
+    ]
+
+
+# ── La déclaration est celle du dépôt de l'app (Android : contrat/plancher.env) ──
+
+PLANCHER_ENV = """# PLANCHER=v0.0.0 dans un commentaire ne compte pas
+PLANCHER=v3.155.0
+RAISON="du texte, #471"
+AU_DESSUS=v3.158.1
+GREFFES="/greffee"
+CHAMPS="Fiche.neuf Fiche.autre"
+"""
+
+
+def test_le_plancher_env_se_lit_sans_ses_commentaires():
+    valeurs = gr.lire_plancher_env(PLANCHER_ENV)
+    assert valeurs["PLANCHER"] == "v3.155.0"
+    assert valeurs["CHAMPS"] == "Fiche.neuf Fiche.autre"
+    assert gr.lire_plancher_env('AU_DESSUS=""\nGREFFES=""')["AU_DESSUS"] == ""
+
+
+def test_une_declaration_conforme_au_depot_passe():
+    greffe = gr.Greffe("v3.158.1", ("/greffee",), ("Fiche.neuf", "Fiche.autre"))
+    valeurs = gr.lire_plancher_env(PLANCHER_ENV)
+    assert gr.ecarts_au_depot("app 1", "v1", "v3.155.0", (greffe,), valeurs) == []
+
+
+def test_une_greffe_oubliee_dans_la_declaration_est_refusee():
+    valeurs = gr.lire_plancher_env(PLANCHER_ENV)
+    ecarts = gr.ecarts_au_depot("app 1", "v1", "v3.155.0", (), valeurs)
+    assert [e.split(" déclaré")[0] for e in ecarts] == [
+        "app 1 : AU_DESSUS",
+        "app 1 : GREFFES",
+        "app 1 : CHAMPS",
+    ]
+
+
+def test_un_champ_greffe_manquant_ou_un_plancher_faux_est_refuse():
+    valeurs = gr.lire_plancher_env(PLANCHER_ENV)
+    partielle = gr.Greffe("v3.158.1", ("/greffee",), ("Fiche.neuf",))
+    assert gr.ecarts_au_depot("app 1", "v1", "v3.155.0", (partielle,), valeurs) == [
+        "app 1 : CHAMPS déclaré « Fiche.neuf », « Fiche.neuf Fiche.autre » à l'étiquette v1 "
+        "(contrat/plancher.env)"
+    ]
+    complete = gr.Greffe("v3.158.1", ("/greffee",), ("Fiche.neuf", "Fiche.autre"))
+    assert len(gr.ecarts_au_depot("app 1", "v1", "v3.109.0", (complete,), valeurs)) == 1
