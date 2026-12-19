@@ -30,8 +30,8 @@ Usage (depuis `api/`, dans la CI : job « Tests Python ») :
     python scripts/check_versions_en_circulation.py
     0 = conforme · 1 = écart · 2 = INCONNU
     python scripts/check_versions_en_circulation.py --figer-greffes
-    écrit le fichier figé des greffes de chaque version qui en déclare (l'`openapi.json`
-    de la release n'est lu que pour les `champs`, tant que la release existe)
+    écrit le fichier figé des greffes de chaque version qui en déclare : un figé conforme
+    se garde, l'`openapi.json` de la release n'est lu que pour extraire des `champs`
 """
 
 from __future__ import annotations
@@ -100,9 +100,7 @@ def _lire(url: str) -> str:
         raise Inconnu(f"{url} : {e}") from e
 
 
-def _openapi(g) -> dict | None:
-    if not g.champs:
-        return None
+def _openapi(g) -> dict:
     return json.loads(_lire(OPENAPI_DE_LA_RELEASE.format(etiquette=g.au_dessus)))
 
 
@@ -150,10 +148,11 @@ def figer_greffes() -> int:
         if not v.greffes:
             continue
         plancher = circ.contrat_fige(v)["operations"]
+        existants = circ.greffes_figees(v) if v.fichier_greffes.exists() else []
         figees, refus = [], []
         for g in v.greffes:
             reference = reference_au_plancher(g.au_dessus)["operations"]
-            fige, r = gr.extraire(g, plancher, reference, _openapi(g))
+            fige, r = gr.refiger(g, existants, plancher, reference, lambda g=g: _openapi(g))
             figees.append(fige)
             refus += [f"{v.nom} : greffe {g.au_dessus}, {m}" for m in r]
         if refus:
@@ -195,6 +194,7 @@ def main() -> int:
         f"OK — {len(circ.EN_CIRCULATION)} version(s) en circulation, étiquettes, planchers "
         "et greffes concordants"
     )
+    print(f"LIMITE — iOS : {gr.LIMITE_IOS}")
     return 0
 
 

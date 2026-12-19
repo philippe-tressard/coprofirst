@@ -233,6 +233,22 @@ def test_un_fige_retouche_est_refuse_sans_la_release():
     )
 
 
+def _release_purgee():
+    raise AssertionError("release lue alors que le figé existant est conforme")
+
+
+def test_refiger_garde_un_fige_conforme_sans_lire_la_release():
+    """La release purgée (vers 8 jours) ne bloque pas `--figer-greffes` : un figé que la
+    référence confirme se garde, la release n'est lue que pour une greffe neuve (#3748)."""
+    greffe, fige, reference = _fige_android()
+    assert gr.refiger(greffe, [fige], _plancher(), reference, _release_purgee) == (fige, [])
+    retouche = {**fige, "operations": {}}
+    neuf, refus = gr.refiger(greffe, [retouche], _plancher(), reference, lambda: _openapi())
+    assert (neuf, refus) == (fige, [])
+    sans_champs = gr.Greffe("v9.9.9", ("/greffee",))
+    assert gr.refiger(sans_champs, [], _plancher(), reference, _release_purgee)[1] == []
+
+
 def test_une_reponse_declaree_absente_du_fige_est_refusee():
     reference = inv.inventaire(_openapi())
     greffe = gr.Greffe("v9.9.9", reponses=("GET /fiches → $[].neuf",))

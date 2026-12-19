@@ -62,7 +62,9 @@ class Greffe:
     au_dessus: str  #: l'étiquette de la release du serveur d'où vient la greffe
     chemins: tuple[str, ...] = ()  #: les routes greffées (`/acces/admin/x`), toutes méthodes
     champs: tuple[str, ...] = ()  #: les champs facultatifs greffés, `Schéma.champ`
-    reponses: tuple[str, ...] = ()  #: les chemins relus hors du client, `GET /x → $.chemin`
+    #: les chemins relus hors du client, `GET /x → $.chemin` — figés au type de la référence,
+    #: requis compris : plus strict que le décodage facultatif de l'app, sans risque pour elle
+    reponses: tuple[str, ...] = ()
     jetons: tuple[str, ...] = ()  #: les opérations où l'app présente un jeton d'appareil
 
 
@@ -283,6 +285,25 @@ def ecarts_au_depot(
         for cle, attendu in declare.items()
         if valeurs.get(cle, "") != attendu
     ]
+
+
+def refiger(
+    greffe: Greffe,
+    existants: list[dict],
+    plancher: dict[str, dict],
+    reference: dict[str, dict],
+    lire_openapi,
+) -> tuple[dict, list[str]]:
+    """Le figé d'une greffe pour `--figer-greffes` : l'existant de même `au_dessus` s'il est
+    conforme (`verifier`), sinon extrait — l'`openapi.json` de la release n'est lu
+    (`lire_openapi()`) que pour des `champs` à extraire : une release purgée ne bloque pas
+    le figement des autres greffes (#3748)."""
+    for fige in existants:
+        if fige.get("au_dessus") == greffe.au_dessus and not verifier(
+            greffe, fige, plancher, reference
+        ):
+            return fige, []
+    return extraire(greffe, plancher, reference, lire_openapi() if greffe.champs else None)
 
 
 #: Ce que le dépôt de l'iOS ne déclare pas de façon lisible : les champs relus par
