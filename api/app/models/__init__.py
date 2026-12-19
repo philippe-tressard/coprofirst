@@ -64,4 +64,5 @@ from app.models.reglages import ConfigSite as ConfigSite
 from app.models.ecrans import AppairageEcran as AppairageEcran
 from app.models.ecrans import Ecran as Ecran
 from app.models.ecrans import Television as Television
+from app.models.remontees import RemonteeBug as RemonteeBug
 from app.models.masquages import MasquageAuteur as MasquageAuteur

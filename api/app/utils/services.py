@@ -59,6 +59,7 @@ SERVICE_VERIF_VERSION = "verification_version"
 SERVICE_CONSERVATION = "conservation_affaires"
 SERVICE_DECOR_FETES = "decor_fetes"
 SERVICE_PUSH = "notifications_push"
+SERVICE_REMONTEE_BUGS = "remontee_bugs"
 INFRA_SMTP = "envoi_courriels"
 
 #: La valeur qui dit « activé ». Une seule, pour toutes les clés.
@@ -211,6 +212,23 @@ SERVICES: dict[str, Service] = {
         onglet="services",
         icone="bell",
         cle_actif="push_actif",
+    ),
+    SERVICE_REMONTEE_BUGS: Service(
+        code=SERVICE_REMONTEE_BUGS,
+        libelle="Remontée des bugs à l'éditeur",
+        description=(
+            "Un dossier de catégorie « Bug » ouvre un ticket dans le dépôt PRIVÉ des "
+            "signalements de CoproFirst, où il est trié et corrigé. Part : le titre, la "
+            "description, la résidence, la version, l'appareil et le rôle de l'auteur — jamais "
+            "son nom ni son adresse. Le courriel au gestionnaire du site part comme avant."
+        ),
+        perte=(
+            "Les bugs ne vont plus qu'au gestionnaire du site : personne chez l'éditeur ne "
+            "les voit ni ne les corrige d'office."
+        ),
+        onglet="services",
+        icone="bug",
+        cle_actif="remontee_bugs_actif",
     ),
     INFRA_SMTP: Service(
         code=INFRA_SMTP,

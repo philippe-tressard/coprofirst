@@ -292,6 +292,9 @@ async def lifespan(app: FastAPI):
     from app.utils.canari_ia import enregistrer as _canari_ia
 
     _canari_ia(scheduler)  # 05:40, un courriel piégé par la porte de la relève (#2369)
+    from app.utils.remontees_bug.file import enregistrer as _remontees_bug
+
+    _remontees_bug(scheduler)  # toutes les 10 min, les bugs remontés à l'éditeur
 
     #  🔴 Ce qui tourne VRAIMENT est comparé à ce qui est déclaré (#1047). Un
     #  `add_job` supprimé par mégarde — refactor, fusion, condition mal placée —
