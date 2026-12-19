@@ -14,6 +14,7 @@ from datetime import date
 import pytest
 
 from app.contrat import circulation as circ
+from app.contrat import greffe as gr
 from app.contrat import inventaire as inv
 
 
@@ -50,9 +51,23 @@ def test_chaque_contrat_fige_est_une_reference_bien_formee():
 
 
 def test_aucun_contrat_fige_orphelin():
-    """Un fichier figé sans entrée ne protège rien, et laisse croire le contraire."""
-    attendus = {v.fichier.name for v in circ.EN_CIRCULATION}
+    """Un fichier figé sans entrée ne protège rien, et laisse croire le contraire ; une
+    greffe déclarée sans son fichier figé ne protégerait rien non plus (#3722)."""
+    attendus = {v.fichier.name for v in circ.EN_CIRCULATION} | {
+        v.fichier_greffes.name for v in circ.EN_CIRCULATION if v.greffes
+    }
     assert {f.name for f in circ.DOSSIER.glob("*.json")} == attendus
+
+
+def test_chaque_greffe_figee_est_celle_declaree():
+    """Le fichier figé porte les greffes déclarées, dans l'ordre. Qu'il soit celui que la
+    release `au_dessus` donne se vérifie par `scripts/check_versions_en_circulation.py`."""
+    for v in circ.EN_CIRCULATION:
+        figees = circ.greffes_figees(v)
+        assert [g["au_dessus"] for g in figees] == [g.au_dessus for g in v.greffes], v.nom
+        for g in figees:
+            assert set(g) == {"au_dessus", "operations", "reponses"}, v.nom
+            assert g["operations"] or g["reponses"], f"{v.nom} : greffe vide"
 
 
 # ── Les étiquettes des apps : une version distribuée est déclarée (#2919) ─────
@@ -100,14 +115,21 @@ def test_une_version_sortie_n_est_plus_reclamee():
 
 @pytest.fixture
 def version_essai(tmp_path, monkeypatch):
-    """Une version publiée dont on écrit le contrat figé."""
+    """Une version publiée dont on écrit le contrat figé — et, si elle greffe, ses greffes."""
     monkeypatch.setattr(circ, "DOSSIER", tmp_path)
-    v = circ.VersionPubliee("app-essai", "9.9", "v0.0.0", "essai", "v9.9.0", "essai")
 
-    def figer(operations):
+    def figer(operations, greffe_figee=None):
+        greffes = (gr.Greffe("v9.9.9", ("/greffee",)),) if greffe_figee else ()
+        v = circ.VersionPubliee(
+            "app-essai", "9.9", "v0.0.0", "essai", "v9.9.0", "essai", greffes=greffes
+        )
         v.fichier.write_text(
             json.dumps({"version": "1.0.0", "empreinte": "", "operations": operations})
         )
+        if greffe_figee:
+            v.fichier_greffes.write_text(
+                json.dumps({"greffes": [{"au_dessus": "v9.9.9", **greffe_figee}]})
+            )
         return v
 
     return figer
@@ -147,3 +169,49 @@ def test_une_derogation_declaree_passe_puis_echoit_et_ne_sert_plus(version_essai
     assert any("échue" in m for m in circ.ruptures(courant, (v,), derog, date(2027, 1, 1)))
     inutile = circ.ruptures({"GET /a": _op(), "GET /b": _op()}, (v,), derog, date(2026, 11, 15))
     assert any("ne sert plus" in m for m in inutile)
+
+
+# ── Les greffes au-dessus du plancher (#3722) ──────────────────────────────────
+#  Boucle, jamais `parametrize` : quand la dernière version greffée sortira, un
+#  paramétrage vide SAUTERAIT le test — et un test sauté fait échouer la CI (#2952).
+
+
+def test_une_route_greffee_retiree_est_refusee_sur_le_vrai_contrat(courant):
+    v = next(v for v in circ.EN_CIRCULATION if v.nom == "coprofirst-android 0.8.336")
+    route = "GET /acces/admin/constats-telecommandes"
+    ampute = {k: op for k, op in courant.items() if k != route}
+    assert f"{v.nom} : {route} — la version publiée s'en sert peut-être" in circ.ruptures(
+        ampute, (v,)
+    )
+
+
+def test_un_champ_greffe_retire_est_refuse_sur_le_vrai_contrat(courant):
+    v = next(v for v in circ.EN_CIRCULATION if v.nom == "coprofirst-android 0.8.336")
+    op = "GET /acces/admin/telecommandes"
+    ampute = dict(courant)
+    ampute[op] = {
+        **courant[op],
+        "reponse": {c: t for c, t in courant[op]["reponse"].items() if c != "$[].exception_cs"},
+    }
+    assert any(f"{op} → $[].exception_cs" in m for m in circ.ruptures(ampute, (v,)))
+
+
+def test_une_route_greffee_retiree_est_refusee(version_essai):
+    v = version_essai({"GET /a": _op()}, {"operations": {"GET /greffee": _op()}, "reponses": {}})
+    assert circ.ruptures({"GET /a": _op()}, (v,), {}) == [
+        "app-essai 9.9 : GET /greffee — la version publiée s'en sert peut-être"
+    ]
+    assert circ.ruptures({"GET /a": _op(), "GET /greffee": _op()}, (v,), {}) == []
+
+
+def test_un_champ_greffe_retire_ou_retype_est_refuse(version_essai):
+    greffe = {"operations": {}, "reponses": {"GET /a": {"$.neuf": "string?"}}}
+    v = version_essai({"GET /a": _op(entree=["query:x"])}, greffe)
+    servi = {"GET /a": _op({"$": "objet", "$.neuf": "string?"}, entree=["query:x"])}
+    assert circ.ruptures(servi, (v,), {}) == []
+    sans = {"GET /a": _op(entree=["query:x"])}
+    assert circ.ruptures(sans, (v,), {}) == [
+        "app-essai 9.9 : GET /a → $.neuf — la version publiée s'en sert peut-être"
+    ]
+    retype = {"GET /a": _op({"$": "objet", "$.neuf": "integer?"}, entree=["query:x"])}
+    assert any("GET /a → $.neuf" in m for m in circ.ruptures(retype, (v,), {}))

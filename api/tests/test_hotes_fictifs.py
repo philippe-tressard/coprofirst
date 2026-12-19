@@ -68,6 +68,7 @@ _PAR_RAISON: dict[str, tuple[str, ...]] = {
         "github.com",
         "api.github.com",
         "users.noreply.github.com",
+        "raw.githubusercontent.com",  # plancher.env d'une app, à l'étiquette (#3722)
         "fcm.googleapis.com",  # FCM HTTP v1 (#2789)
         "www.googleapis.com",  # la portée OAuth de FCM (#2789)
         "ghcr.io",
