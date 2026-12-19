@@ -5,18 +5,26 @@ vers un ticket du dépôt PRIVÉ de l'éditeur, hébergé par GitHub (`utils/rem
 spécification `specs/architecture/remontee-bugs.md` §8). La puce dit ce que
 `remontees_bug.contrat.corps_du_ticket` envoie réellement, et ce qui ne part pas.
 
-🔴 Aucune durée de conservation n'y est écrite : l'effacement du texte d'un ticket est
-le lot 4 (#3735), qui n'existe pas encore. Une durée qu'aucune purge n'applique est
-fictive (`standards/14` §1) : le chiffre viendra avec la purge, lu ici depuis sa
-constante, et la migration de ce lot-là remplacera la dernière phrase.
+La durée de conservation est celle que la purge applique : le workflow du dépôt privé
+supprime un ticket `remontees_bug.contrat.CONSERVATION_JOURS` jours après sa création
+(`infra/signalements/purge-signalements.yml`) — une suppression, car une modification
+laisse l'ancien texte dans l'historique du ticket. Les avis déjà reçus par courriel par
+l'éditeur ne sont pas à sa portée : la puce dit « supprimé du dépôt », rien de plus.
 
-Une seule rédaction, lue par `contenus_legaux.DEFAULT_LEGAL` (bases neuves) et par la
-migration 0370 (textes déjà servis). La version anglaise vit dans
+`SIGNALEMENTS_EDITEUR_ANCIEN`, la rédaction de la v4.2 sans durée, reste littérale pour
+la migration 0371 qui la remplace dans le texte servi. Une seule rédaction en cours, lue
+par `contenus_legaux.DEFAULT_LEGAL` (bases neuves) et par les migrations 0370 et 0371. La version anglaise vit dans
 `contenus_legaux_en`, qui n'est servie que relue par un juriste (#3303).
 """
 
-#: Elle suit la puce des notifications sur téléphone, dernière des services tiers.
-SIGNALEMENTS_EDITEUR = (
+from app.utils.dates_fr import duree_conservation
+from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.remontees_bug.contrat import CONSERVATION_JOURS
+
+_INSECABLE = "\xa0"
+
+#: La rédaction de la v4.2 (0370) : sans durée, puisqu'aucune purge n'existait.
+SIGNALEMENTS_EDITEUR_ANCIEN = (
     "<li><strong>Remontée des bugs à l'éditeur</strong> — service coupé par défaut, que "
     "l'administration peut activer. Lorsqu'un dossier de la catégorie «\xa0Bug\xa0» est "
     "créé, son titre et sa description, le nom de la résidence, la version du logiciel, le "
@@ -29,5 +37,13 @@ SIGNALEMENTS_EDITEUR = (
     "donnée personnelle. Ce texte reste dans le dépôt de l'éditeur jusqu'à ce qu'il "
     "l'efface\xa0; vous pouvez demander cet effacement à l'administration du site.</li>"
 )
+#: Elle suit la puce des notifications sur téléphone, dernière des services tiers.
+SIGNALEMENTS_EDITEUR = SIGNALEMENTS_EDITEUR_ANCIEN.replace(
+    "Ce texte reste dans le dépôt de l'éditeur jusqu'à ce qu'il l'efface\xa0; vous pouvez "
+    "demander cet effacement à l'administration du site.",
+    "Le signalement est <strong>supprimé du dépôt "
+    f"{duree_conservation(CONSERVATION_JOURS, _INSECABLE, langue=LANGUE_PAR_DEFAUT)} après sa création</strong>, ou "
+    "plus tôt à votre demande auprès de l'administration du site.",
+)
 
-__all__ = ["SIGNALEMENTS_EDITEUR"]
+__all__ = ["SIGNALEMENTS_EDITEUR", "SIGNALEMENTS_EDITEUR_ANCIEN"]
