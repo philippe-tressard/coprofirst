@@ -139,6 +139,16 @@ EN_CIRCULATION: tuple[VersionPubliee, ...] = (
         "App Store",
     ),
     VersionPubliee(
+        "coprofirst-ios",
+        "1.4",
+        "v3.158.1",
+        "`scripts/generateurs/_plancher.py` à l'étiquette v1.4.0 de coprofirst-ios "
+        '(`VERSION = "v3.158.1"`, contrat 3.15.0, commit b21396a, sans greffe) ; '
+        "build 7 soumise à la revue de l'App Store (#3728)",
+        "v1.4.0",
+        "App Store",
+    ),
+    VersionPubliee(
         "coprofirst-android",
         "0.8.173",
         "v3.109.0",
