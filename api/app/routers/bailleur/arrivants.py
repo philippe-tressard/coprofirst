@@ -29,7 +29,7 @@ from datetime import date
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlmodel import Session, select
 
 from app.auth.adresse_compte import compte_par_adresse
@@ -53,15 +53,29 @@ router = APIRouter()
 
 
 class ArrivantCreate(BaseModel):
-    """Le locataire qui vient d'emménager, tel que le conseil le saisit."""
+    """Le locataire qui vient d'emménager, tel que le conseil le saisit.
 
-    lot_id: int
-    locataire_nom: str = Field(min_length=1)
+    Plusieurs lots : l'appartement, sa cave, son parking — un bail par lot, comme
+    `creer-multi`.
+    """
+
+    lot_ids: List[int] = Field(min_length=1)
+    #  Le nom, sauf si un compte est choisi : c'est alors lui qui le dit.
+    locataire_nom: Optional[str] = None
     locataire_prenom: Optional[str] = None
     locataire_email: Optional[str] = None
     locataire_telephone: Optional[str] = None
+    #  Le compte choisi par la recherche du formulaire de bail, s'il est déjà inscrit.
+    locataire_id: Optional[int] = None
     date_entree: date
+    date_sortie_prevue: Optional[date] = None
     notes: Optional[str] = None
+
+    @model_validator(mode="after")
+    def _un_nom_ou_un_compte(self):
+        if self.locataire_id is None and not (self.locataire_nom or "").strip():
+            raise ValueError("le nom du locataire, ou son compte")
+        return self
 
 
 def _compte_du_courriel(session: Session, courriel: Optional[str]) -> Optional[int]:
@@ -84,7 +98,7 @@ def baux_du_conseil(
     return lire_baux(session, baux, BailArrivantOut)
 
 
-@router.post("/arrivants", response_model=BailArrivantOut, status_code=201)
+@router.post("/arrivants", response_model=List[BailArrivantOut], status_code=201)
 @limiter.limit(LIMITE_RECHERCHE_DE_PERSONNES)
 def enregistrer_arrivant(
     request: Request,
@@ -92,42 +106,51 @@ def enregistrer_arrivant(
     user: Utilisateur = Depends(require_cs_or_admin),
     session: Session = Depends(get_session),
 ):
-    """Le conseil enregistre le locataire arrivant d'un lot — et termine le bail qu'il remplace."""
-    lot = ou_404(session, Lot, data.lot_id, "Lot")
-    for en_cours in session.exec(
-        select(LocationBail).where(
-            LocationBail.lot_id == lot.id,
-            LocationBail.statut.in_([StatutBail.actif, StatutBail.en_cours_sortie]),  # type: ignore[attr-defined]
-        )
-    ).all():
-        terminer(session, en_cours, data.date_entree)
-
+    """Le conseil enregistre le locataire arrivant de ces lots — et termine les baux qu'il remplace."""
+    lots = [ou_404(session, Lot, lot_id, "Lot") for lot_id in dict.fromkeys(data.lot_ids)]
+    #  Déjà inscrit — choisi, ou à ce courriel : son compte fait foi, la saisie s'efface.
+    exiger_locataire(session, data.locataire_id)
+    compte = data.locataire_id or _compte_du_courriel(session, data.locataire_email)
     maintenant = horloge.maintenant()
-    bail = LocationBail(
-        lot_id=lot.id,
-        bailleur_id=bailleur_du_lot(session, lot.id),
-        locataire_nom=data.locataire_nom.strip(),
-        locataire_prenom=data.locataire_prenom,
-        locataire_email=data.locataire_email,
-        locataire_telephone=data.locataire_telephone,
-        date_entree=data.date_entree,
-        notes=data.notes,
-        statut=StatutBail.actif,
-        cree_le=maintenant,
-        mis_a_jour_le=maintenant,
-    )
-    #  Déjà inscrit à ce courriel : son compte fait foi, la saisie s'efface.
-    rattacher_compte(bail, _compte_du_courriel(session, data.locataire_email))
-    session.add(bail)
+    crees: list[LocationBail] = []
+    for lot in lots:
+        for en_cours in session.exec(
+            select(LocationBail).where(
+                LocationBail.lot_id == lot.id,
+                LocationBail.statut.in_([StatutBail.actif, StatutBail.en_cours_sortie]),  # type: ignore[attr-defined]
+            )
+        ).all():
+            terminer(session, en_cours, data.date_entree)
+        bail = LocationBail(
+            lot_id=lot.id,
+            bailleur_id=bailleur_du_lot(session, lot.id),
+            locataire_nom=(data.locataire_nom or "").strip() or None,
+            locataire_prenom=data.locataire_prenom,
+            locataire_email=data.locataire_email,
+            locataire_telephone=data.locataire_telephone,
+            date_entree=data.date_entree,
+            date_sortie_prevue=data.date_sortie_prevue,
+            notes=data.notes,
+            statut=StatutBail.actif,
+            cree_le=maintenant,
+            mis_a_jour_le=maintenant,
+        )
+        rattacher_compte(bail, compte)
+        session.add(bail)
+        crees.append(bail)
     session.flush()
-    adopter_declares(session, bail)
+    for bail in crees:
+        adopter_declares(session, bail)
     #  Des IDENTIFIANTS, jamais un nom (`test_journal_securite.py`).
     journaliser_securite(
-        "arrivant_saisi", acteur_id=user.id, detail=f"lot {lot.id} · bail {bail.id}"
+        "arrivant_saisi",
+        acteur_id=user.id,
+        detail="baux " + ",".join(str(b.id) for b in crees),
     )
     session.commit()
-    session.refresh(bail)
-    return lire_baux(session, [bail], BailArrivantOut)[0]
+    for bail in crees:
+        session.refresh(bail)
+    return lire_baux(session, crees, BailArrivantOut)
 
 
 @router.patch("/arrivants/{bail_id}", response_model=BailArrivantOut)

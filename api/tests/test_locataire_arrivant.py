@@ -76,9 +76,10 @@ def _conseil(session):
 
 def _arrivant(session, auteur, lot, **champs):
     data = ArrivantCreate(
-        lot_id=lot.id, date_entree=ARRIVEE, **{"locataire_nom": "Durand", **champs}
+        lot_ids=[lot.id], date_entree=ARRIVEE, **{"locataire_nom": "Durand", **champs}
     )
-    return enregistrer_arrivant(requete_de_test("/bailleur/arrivants"), data, auteur, session)
+    (servi,) = enregistrer_arrivant(requete_de_test("/bailleur/arrivants"), data, auteur, session)
+    return servi
 
 
 # ── Le bailleur : le seul copropriétaire inscrit, sinon personne ──────────────
@@ -292,7 +293,7 @@ def test_seuls_le_conseil_et_l_administration_enregistrent_un_arrivant(role, att
         http, _ = client_http(moteur, role)
         with Session(moteur) as s:
             lot = _lot(s, "G-1")
-            corps = {"lot_id": lot.id, "locataire_nom": "Durand", "date_entree": "2026-12-15"}
+            corps = {"lot_ids": [lot.id], "locataire_nom": "Durand", "date_entree": "2026-12-15"}
         assert http.post("/bailleur/arrivants", json=corps).status_code == attendu
         assert http.get("/bailleur/baux-du-conseil").status_code == attendu
         with Session(moteur) as s:
@@ -304,8 +305,9 @@ def test_le_conseil_enregistre_par_la_route():
         http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
         with Session(moteur) as s:
             lot = _lot(s, "G-2")
-            corps = {"lot_id": lot.id, "locataire_nom": "Durand", "date_entree": "2026-12-15"}
+            corps = {"lot_ids": [lot.id], "locataire_nom": "Durand", "date_entree": "2026-12-15"}
         reponse = http.post("/bailleur/arrivants", json=corps)
         assert reponse.status_code == 201, reponse.text
-        assert reponse.json()["bailleur_id"] is None
-        assert http.post("/bailleur/arrivants", json={**corps, "lot_id": 987654}).status_code == 404
+        assert reponse.json()[0]["bailleur_id"] is None
+        inconnu = {**corps, "lot_ids": [987654]}
+        assert http.post("/bailleur/arrivants", json=inconnu).status_code == 404

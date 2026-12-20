@@ -41,11 +41,14 @@ export interface ObjetRemis {
 export interface Bail {
 	id: number;
 	lot_id: number;
-	bailleur_id: number;
+	/**  Vide : le lot n'a pas de copropriétaire inscrit — le locataire arrivant que
+	 *   saisit le conseil (#3778). Seules les routes du conseil en servent. */
+	bailleur_id: number | null;
 	locataire_id: number | null;
 	locataire_nom: string | null;
 	locataire_prenom: string | null;
-	/** « Prénom NOM » du locataire saisi, rendu par le serveur — vide s'il manque (#2633). */
+	/** « Prénom NOM » du locataire — celui de son compte s'il en a un (#3778), sinon
+	 *  celui saisi ; rendu par le serveur, vide s'il manque (#2633). */
 	locataire_nom_affiche: string;
 	locataire_email: string | null;
 	locataire_telephone: string | null;
@@ -141,7 +144,7 @@ export const bailleur = {
 	//  Créer un bail sur un lot, c'est `creerBailMulti({ lot_ids: [id], … })`.
 	creerBailMulti: (data: unknown) => api.post<Bail[]>('/bailleur/baux/creer-multi', data),
 	//  🔴 `getBail` A ÉTÉ RETIRÉE (#801) : l'écran `mon-lot` tient déjà ses baux
-	//  par `mesBaux()` / `tousBaux()` / `monBail()`, et travaille dessus. Relire
+	//  par `mesBaux()` / `bauxDuConseil()` / `monBail()`, et travaille dessus. Relire
 	//  un bail seul depuis le serveur donnerait un second exemplaire du même
 	//  objet, libre de diverger de celui de la liste affichée.
 	updateBail: (id: number, data: unknown) => api.patch<Bail>(`/bailleur/baux/${id}`, data),
@@ -168,7 +171,15 @@ export const bailleur = {
 	supprimerObjet: (bail_id: number, obj_id: number) =>
 		api.delete(`/bailleur/baux/${bail_id}/objets/${obj_id}`),
 	supprimerBail: (bail_id: number) => api.delete(`/bailleur/baux/${bail_id}`),
-	tousBaux: () => api.get<Bail[]>('/bailleur/tous-les-baux'),
+	//  🔴 `tousBaux` a quitté le site (#3778) : la route des applications
+	//  ne sert pas les baux sans bailleur, que les apps publiées ne savent pas
+	//  décoder. Le conseil lit `bauxDuConseil`, qui les sert tous.
+	bauxDuConseil: () => api.get<Bail[]>('/bailleur/baux-du-conseil'),
+	enregistrerArrivant: (data: unknown) => api.post<Bail[]>('/bailleur/arrivants', data),
+	corrigerArrivant: (id: number, data: unknown) =>
+		api.patch<Bail>(`/bailleur/arrivants/${id}`, data),
+	terminerArrivant: (id: number, data: unknown) =>
+		api.post<Bail>(`/bailleur/arrivants/${id}/terminer`, data),
 	// Recherche locataire & gestion accès
 	searchLocataire: (q: string) =>
 		api.get<LocataireTrouve[]>(`/bailleur/search-locataire?q=${encodeURIComponent(q)}`),
@@ -181,3 +192,24 @@ export const bailleur = {
 	mesAccesRecus: () => api.get<AccesBail[]>('/bailleur/mes-acces-recus'),
 	monBail: () => api.get<BailLocataire | null>('/bailleur/mon-bail'),
 };
+
+/**
+ *  Les gestes d'un bail selon QUI les fait (#3778) — écrits une fois pour l'onglet
+ *  et la page. Le conseil passe par `/bailleur/arrivants` : il y crée le locataire
+ *  arrivant (le bailleur et le remplacement se décident au serveur) et y corrige ou
+ *  termine tout bail, ceux sans bailleur compris, que les routes du bailleur
+ *  refusent (409) parce que les apps publiées les lisent.
+ */
+export function gestesBail(conseil: boolean) {
+	return conseil
+		? {
+				creer: bailleur.enregistrerArrivant,
+				corriger: bailleur.corrigerArrivant,
+				terminer: bailleur.terminerArrivant,
+			}
+		: {
+				creer: bailleur.creerBailMulti,
+				corriger: bailleur.updateBail,
+				terminer: bailleur.terminerBail,
+			};
+}

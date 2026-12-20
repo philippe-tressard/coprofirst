@@ -36,7 +36,7 @@ function bailDe(locataire: string) {
 function reponses(locataire: string) {
 	return (chemin: string) => {
 		if (chemin === '/api/lots/mes-lots') return LOTS;
-		if (chemin === '/api/bailleur/mes-baux' || chemin === '/api/bailleur/tous-les-baux')
+		if (chemin === '/api/bailleur/mes-baux' || chemin === '/api/bailleur/baux-du-conseil')
 			return [bailDe(locataire)];
 	};
 }

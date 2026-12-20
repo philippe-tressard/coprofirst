@@ -46,6 +46,9 @@ SANS_CONSOMMATEUR_FRONT = {
     "l'écran lit la même mesure par le contrôle de santé (`health_monitor`)",
     "/acces/admin/imports/{import_id}/refuser-locataire": "pendant de `resoudre` documenté dans specs/architecture/api.md, "
     "conservé pour l'exploitation manuelle des imports Vigik",
+    "/bailleur/tous-les-baux": "lue par les applications iOS et Android (liste du conseil), "
+    "clients générés du contrat publié ; le site lit `/bailleur/baux-du-conseil`, qui sert "
+    "aussi les baux sans bailleur que ces applications ne savent pas décoder (#3778)",
     "/appareils": "appelée par l'application iOS seule, dont le client se génère du contrat "
     "publié (#2456) — la PWA n'enregistre pas d'appareil (spec notifications-push §6.2, #2493)",
     "/appareils/{abonnement}": "idem : le retrait de l'appareil à la déconnexion de l'application iOS",

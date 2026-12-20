@@ -121,7 +121,7 @@ test('supprimer un bail : confirmation partagée, rien n’est envoyé sans elle
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/lots/mes-lots') return LOTS;
 		//  Un CS copropriétaire lit SES baux (`lireBaux`), un CS seul les lit tous.
-		if (chemin === '/api/bailleur/mes-baux' || chemin === '/api/bailleur/tous-les-baux')
+		if (chemin === '/api/bailleur/mes-baux' || chemin === '/api/bailleur/baux-du-conseil')
 			return [BAIL];
 	});
 	const ecritures = suivreEcritures(page);

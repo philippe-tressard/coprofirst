@@ -8,9 +8,9 @@
  *  `LotRead` (type `MonLot`).
  */
 import type { Page } from '@playwright/test';
-import type { MonLot } from '../src/lib/api/patrimoine';
 import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
 import { chargesSimulees } from './charges-simulees';
+import { lot } from './lot-donnees';
 
 const RESIDENT = { ...MEMBRE_CS, role: 'résident', roles: ['résident'] };
 const BAILLEUR = {
@@ -23,44 +23,6 @@ const BAILLEUR = {
 const PHRASE =
 	'Cette place (SS 2) est desservie par Bât. 3 › Ascenseur et Bât. 3 › Escaliers. ' +
 	'Elle contribue aux charges Générales pour 8/10 000.';
-
-function lot(champs: Partial<MonLot>): MonLot {
-	return {
-		id: 1,
-		numero: '901',
-		type: 'appartement',
-		type_appartement: 'T3',
-		etage: 1,
-		superficie: null,
-		batiment_id: 1,
-		batiment_nom: 'Bât. 1',
-		est_logement_de_reference: true,
-		type_lien: 'propriétaire',
-		nature: 'logement',
-		numero_usage: null,
-		circulation: null,
-		perimetres: [
-			{ code: 'bat:1', libelle: 'Bât. 1', relation: 'situe_dans', derive: true },
-			{
-				code: 'bat:1/escaliers',
-				libelle: 'Bât. 1 › Escaliers',
-				relation: 'desservi_par',
-				derive: true,
-			},
-		],
-		quotes_parts: [],
-		explication: 'Ce logement est desservi par Bât. 1 › Escaliers.',
-		alertes: [],
-		//  Les libellés que l'API sert (#2507).
-		libelle_type: 'Appartement',
-		libelle_type_complet: 'Appartement – T3',
-		libelle_nature: 'Logement',
-		nom_du_lot: 'Logement 901',
-		etage_libelle: '1er',
-		etage_libelle_complet: '1er étage',
-		...champs,
-	};
-}
 
 const PLACE = lot({
 	id: 2,

@@ -11,6 +11,7 @@
 	import {
 		lots as lotsApi,
 		bailleur as bailApi,
+		gestesBail,
 		type Bail,
 		type BailLocataire,
 		type MonLot,
@@ -155,8 +156,9 @@
 	 *   aucun sinon. Écrit une fois — le chargement et l'affectation automatique
 	 *   des accès le recopiaient (#779). */
 	function lireBaux(): Promise<Bail[]> | null {
+		//  Le conseil d'abord (#3778) : il gère TOUS les baux, ceux sans bailleur compris.
+		if ($estModerateur) return bailApi.bauxDuConseil();
 		if ($isCoproprietaire) return bailApi.mesBaux();
-		if ($estModerateur) return bailApi.tousBaux();
 		return null;
 	}
 
@@ -200,7 +202,7 @@
 		if (!bailEdite) return;
 		const cible = bailEdite;
 		await tenter(async () => {
-			const updated = await bailApi.updateBail(cible.id, {
+			const updated = await gestesBail($estModerateur).corriger(cible.id, {
 				...editLocataire,
 				date_sortie_prevue: editLocataire.date_sortie_prevue || null,
 				locataire_id: editLocataireId ?? null,
@@ -227,7 +229,7 @@
 	{#if mainTab === 'location'}
 		<BoutonNouveau
 			ouvert={showNewBail}
-			libelle={$t('Nouveau bail')}
+			libelle={$estModerateur ? $t('Nouvel arrivant') : $t('Nouveau bail')}
 			on:basculer={() => (showNewBail = true)}
 		/>
 	{/if}
@@ -305,7 +307,7 @@
 			<!-- ── Vue bailleur : lots possédés + locataires ── -->
 			<LotsBailleur
 				{lots}
-				{bauxActifs}
+				bauxActifs={bauxActifs.filter((b) => lots.some((l) => l.id === b.lot_id))}
 				routeGestion={ROUTE_BAUX_ACTIFS}
 				onCreerBail={(lotId) => {
 					newBailLotIds = new Set([lotId]);

@@ -25,6 +25,8 @@
 
 import { parAttribut } from '#lib/table-statuts.ts';
 import type { Traduire } from '#lib/i18n/index.ts';
+import type { MonLot } from '#lib/api/index.ts';
+import { SEPARATEUR } from '#lib/separateurs.ts';
 
 /** Ce qui identifie et joint un locataire — commun aux deux gestes. */
 export interface ChampsLocataire {
@@ -164,3 +166,40 @@ const STATUT_OBJET = parAttribut(STATUTS_OBJET_BAIL);
 /** Le libellé et la teinte de l'état d'un objet remis. */
 export const LIBELLE_STATUT_OBJET: Record<string, string> = STATUT_OBJET.libelle;
 export const BADGE_STATUT_OBJET: Record<string, string> = STATUT_OBJET.badge;
+
+/**
+ *  Les lots tels que `FormulaireBail` les attend : un libellé et un état.
+ *
+ *  Venu d'`OngletGestionLocative` (#3778), qui frôlait le plafond de modularité.
+ *  Le libellé lit le type que l'API sert en clair (`libelle_type_complet`, #2507).
+ *
+ *  `conseil` : le conseil enregistre un locataire ARRIVANT, qui remplace celui en
+ *  place — un lot loué n'est donc pas verrouillé, il dit qui sera remplacé.
+ */
+export function lotsACocher(
+	lots: MonLot[],
+	bauxActifs: { lot_id: number; locataire_nom_affiche?: string | null }[],
+	conseil: boolean,
+	t: Traduire,
+): { id: number; libelle: string; occupe: boolean }[] {
+	return lots.map((l) => {
+		const bail = bauxActifs.find((b) => b.lot_id === l.id);
+		const remplace =
+			conseil && bail
+				? `${SEPARATEUR.tiret}${t('remplace {nom}', { nom: nomLocataire(bail, t) })}`
+				: '';
+		return { id: l.id, libelle: `${lotLabel(l, t)}${remplace}`, occupe: !conseil && !!bail };
+	});
+}
+
+function lotLabel(lot: MonLot, t: Traduire): string {
+	const bat = lot.batiment_nom ?? '—';
+	const type = lot.libelle_type_complet;
+	//  ⚠️ SEPTIÈME écriture du libellé d'étage, et quatrième rendu (« Ét. 2 »).
+	//  Trouvée par `lint:etage-libelle`, pas par une relecture : elle est dans une
+	//  fonction, pas dans un gabarit, et le relevé à la main l'avait sautée.
+	const etiquette = lot.etage_libelle;
+	const etage = etiquette ? ` · ${etiquette}` : '';
+	const surface = lot.superficie ? ` · ${lot.superficie} m²` : '';
+	return `${t('{batiment} — {type} n°{numero}', { batiment: bat, type, numero: lot.numero })}${etage}${surface}`;
+}
