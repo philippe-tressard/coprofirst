@@ -107,7 +107,8 @@ def _acces_remissibles(session: Session, lot_ids: list[int]):
     """Les badges que la location de ces lots met en main du locataire.
 
     Un badge perdu n'est chez personne ; un badge déjà remis par un BAIL
-    appartient à ce bail, qui le rendra à sa fin.
+    appartient à ce bail, qui le rendra à sa fin ; un badge qu'une personne
+    extérieure a en main (l'infirmière, #3777) n'est pas dans le lot.
     """
     if not lot_ids:
         return
@@ -121,6 +122,8 @@ def _acces_remissibles(session: Session, lot_ids: list[int]):
                 t.modele.lot_id.in_(lot_ids),  # type: ignore[attr-defined]
                 t.modele.statut != StatutAcces.perdu,
                 t.modele.bail_id == None,  # noqa: E711
+                #  En main d'une personne extérieure (#3777) : pas dans celle du lot.
+                t.modele.personne_exterieure_id == None,  # noqa: E711
             )
         ).all():
             if natures.get(objet.lot_id) in t.types_lot:

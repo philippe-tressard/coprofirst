@@ -57,7 +57,7 @@ from sqlmodel import Session, select
 from app.auth.deps import est_auteur, est_moderateur, est_rattache_au_lot
 from app.models.core import LocationBail, Lot, RoleUtilisateur, StatutUtilisateur, Utilisateur
 from app.utils.comptes import condition_hors_comptes_techniques
-from app.utils.recuperer import ou_404
+from app.utils.recuperer import ou_404, present_ou_404
 
 
 def exiger_bail_du_bailleur(session: Session, bail_id: int, user: Utilisateur) -> LocationBail:
@@ -225,6 +225,42 @@ def exiger_acces_du_porteur(session: Session, type_acces, objet_id: int, user: U
     objet = session.get(type_acces.modele, objet_id)
     if not objet or user.id not in porteurs(session, objet):
         raise HTTPException(404, f"{type_acces.libelle} introuvable")
+    return objet
+
+
+def peut_confier_badge(user: Utilisateur, objet) -> bool:
+    """Ce badge, cette personne peut-elle le confier à une personne extérieure ? (#3777)
+
+    Le conseil, sur tout badge d'un lot ; un copropriétaire, sur un badge de son lot. Le
+    PRÉDICAT que la liste de « Mes lots & accès » lit pour proposer le geste, et que
+    `exiger_badge_a_remettre` lit pour le refuser — un seul endroit pour les deux.
+    """
+    from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
+
+    if not objet.lot_id or objet.prestataire_id:
+        return False
+    return est_moderateur(user) or est_rattache_au_lot(
+        user, objet.lot_id, comme=TYPES_COPROPRIETAIRES
+    )
+
+
+def exiger_badge_a_remettre(session: Session, type_acces, objet_id: int, user: Utilisateur):
+    """Le badge que cette personne peut remettre à une personne extérieure, ou reprendre.
+
+    Le conseil syndical, sur tout le parc ; un copropriétaire, sur un badge de son lot —
+    le conjoint compris (#3777, arbitré par Philippe le 20/12/2026). Le locataire qui
+    tient un badge du lot ne le confie pas à un tiers : ce badge est au propriétaire.
+
+    🔴 **404** à qui n'est pas porteur, comme `exiger_acces_du_porteur` : un refus
+    confirmerait l'existence d'un badge qui n'est pas le sien. **403** au porteur qui
+    n'est pas copropriétaire du lot : il le voit, il sait qu'il existe.
+    """
+    if est_moderateur(user):
+        libelle = type_acces.libelle
+        return present_ou_404(session.get(type_acces.modele, objet_id), f"{libelle} introuvable")
+    objet = exiger_acces_du_porteur(session, type_acces, objet_id, user)
+    if not peut_confier_badge(user, objet):
+        raise HTTPException(403, "Seuls les copropriétaires du lot confient son badge")
     return objet
 
 

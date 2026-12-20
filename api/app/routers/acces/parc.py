@@ -59,6 +59,7 @@ from app.routers.acces.vues import AccesAdminOut, _acces_admin_out
 from app.utils.acces_choix import completer_objet, valider_acces
 from app.utils.acces_detachement import detacher_acces
 from app.utils.acces_prestataire import corriger_detenteur, exiger_detenteur, verifier_exclusif
+from app.utils.acces_personne_exterieure import PersonneExterieureBody, exiger_seule_main, remettre
 from app.utils.acces_gestes import (
     _acces_json,
     _prevenir_porteur,
@@ -117,6 +118,10 @@ class AccesAdminBody(BaseModel):
     #: Le prestataire qui le détient — le ménage, l'ascensoriste (18/12/2026) : sans lot
     #: ni porteur (`utils/acces_prestataire`). `None` = ne pas changer ; `0` = délier.
     prestataire_id: Optional[int] = None
+    #: La personne extérieure qui l'a en main — l'infirmière, le proche, l'artisan (#3777) :
+    #: le badge reste au lot. `None` = ne pas changer ; la reprendre :
+    #: `DELETE /acces/{type}/{id}/personne-exterieure`.
+    personne_exterieure: Optional[PersonneExterieureBody] = None
     #: 🔹 Ce que le badge ouvre. `None` = ne pas changer ; `[]` = « on ne sait pas ».
     perimetre_cible: Optional[list[str]] = None
     statut: Optional[StatutAcces] = None
@@ -190,6 +195,7 @@ def creer_acces_admin(
     #  Le badge appartient au lot (#1194) : un lot SUFFIT, un porteur aussi — ou, sans
     #  l'un ni l'autre, un prestataire (`utils/acces_prestataire`).
     exiger_detenteur(session, body.lot_id, body.porteur_id, body.prestataire_id)
+    exiger_seule_main(body.personne_exterieure, body.porteur_id, body.prestataire_id)
     porteur = ou_404(session, Utilisateur, body.porteur_id, "Porteur") if body.porteur_id else None
     exiger_code_libre(session, type_acces, code)
 
@@ -216,6 +222,8 @@ def creer_acces_admin(
     )
     session.add(objet)
     session.flush()
+    if body.personne_exterieure:
+        remettre(session, objet, body.personne_exterieure)
     journaliser_acces(user, type_acces, objet, None)  # une porte posée laisse sa trace
     synchroniser_import(session, type_acces, objet)  # le parc complète l'import
     session.commit()
@@ -224,7 +232,7 @@ def creer_acces_admin(
     _tracer_sur_ticket(session, ticket, user, type_acces, objet, "enregistré")
     if porteur:
         _prevenir_porteur(session, porteur, type_acces, objet)
-    return _acces_admin_out([objet], session, type_acces, langue_de_la_requete(request))[0]
+    return _acces_admin_out([objet], session, type_acces, langue_de_la_requete(request), user)[0]
 
 
 @router.patch("/admin/{type_cle}/{objet_id}", response_model=AccesAdminOut)
@@ -252,6 +260,7 @@ def modifier_acces_admin(
     valider_acces(session, type_acces, body.perimetre_cible)
     #  Avant le lot et le porteur : désigner un prestataire détache l'objet de son lot.
     corriger_detenteur(session, objet, body.lot_id, body.porteur_id, body.prestataire_id)
+    exiger_seule_main(body.personne_exterieure, body.porteur_id, body.prestataire_id)
 
     if body.code is not None:
         code = body.code.strip()
@@ -267,6 +276,9 @@ def modifier_acces_admin(
     if body.statut is not None:
         objet.statut = body.statut
     verifier_exclusif(objet)
+    if body.personne_exterieure:
+        #  Après le lot et le statut : la remise les lit (`exiger_remissible`).
+        remettre(session, objet, body.personne_exterieure)
     if body.exception_cs is not None:
         objet.exception_cs = body.exception_cs
     if body.commentaire is not None:
@@ -285,7 +297,7 @@ def modifier_acces_admin(
     session.commit()
     session.refresh(objet)
     _tracer_sur_ticket(session, ticket, user, type_acces, objet, "corrigé")
-    return _acces_admin_out([objet], session, type_acces, langue_de_la_requete(request))[0]
+    return _acces_admin_out([objet], session, type_acces, langue_de_la_requete(request), user)[0]
 
 
 @router.delete("/admin/{type_cle}/{objet_id}", status_code=204)
@@ -319,23 +331,23 @@ def supprimer_acces_admin(
 @router.get("/admin/vigiks", response_model=list[AccesAdminOut])
 def list_vigiks(
     session: Session = Depends(get_session),
-    _: Utilisateur = Depends(require_cs_or_admin),
+    user: Utilisateur = Depends(require_cs_or_admin),
     request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Tous les badges Vigik de la copropriété, avec leur porteur."""
     vigiks = session.exec(select(Vigik)).all()
-    return _acces_admin_out(vigiks, session, VIGIK, langue_de_la_requete(request))
+    return _acces_admin_out(vigiks, session, VIGIK, langue_de_la_requete(request), user)
 
 
 @router.get("/admin/telecommandes", response_model=list[AccesAdminOut])
 def list_telecommandes(
     session: Session = Depends(get_session),
-    _: Utilisateur = Depends(require_cs_or_admin),
+    user: Utilisateur = Depends(require_cs_or_admin),
     request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Toutes les télécommandes de parking, avec leur porteur."""
     objets = session.exec(select(Telecommande)).all()
-    return _acces_admin_out(objets, session, TELECOMMANDE, langue_de_la_requete(request))
+    return _acces_admin_out(objets, session, TELECOMMANDE, langue_de_la_requete(request), user)
 
 
 #  🔴 TROIS ROUTES D'ÉCRITURE SUPPRIMÉES ICI le 06/09/2026 (#805), sur arbitrage :
