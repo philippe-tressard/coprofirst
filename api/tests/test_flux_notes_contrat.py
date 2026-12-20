@@ -36,8 +36,13 @@ NOTES = "Témoin des notes du contrat"
 #: exemples que la synthèse IA d'un contrat pose au modèle (demandeur : un modérateur).
 LECTEURS_DES_NOTES = {"utils/visibility/contrats.py", "utils/synthese_contrat.py"}
 #: Des `.notes` qui ne sont pas celles d'un contrat : le corps reçu d'un bail et d'un objet
-#: remis au locataire, écrit par le bailleur sur son propre bail.
-AUTRES_NOTES = {"routers/bailleur/baux.py", "routers/bailleur/objets.py"}
+#: remis au locataire, écrit par le bailleur sur son propre bail ; et les notes d'un bail que
+#: le PDF de la fiche du conseil reprend (#3780) — le conseil lit déjà ce bail (`BailOut`).
+AUTRES_NOTES = {
+    "routers/bailleur/baux.py",
+    "routers/bailleur/objets.py",
+    "routers/admin/fiches_pdf.py",
+}
 
 
 @pytest.fixture()
