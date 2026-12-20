@@ -73,6 +73,13 @@ _NIVEAUX: dict[str, int] = {
     #  Un bail demandé sur un lot dont on n'est pas copropriétaire (#1535) :
     #  l'écran ne le propose pas, la requête a donc été forgée.
     "bail_hors_de_ses_lots": logging.WARNING,
+    #  Le locataire arrivant que le conseil saisit sur un lot (#3778) : ses
+    #  coordonnées, données d'une personne sans compte, saisies par un tiers.
+    #  Puis le bail qu'un copropriétaire reprend en se rattachant au lot, et le
+    #  locataire inscrit rattaché au bail saisi à son nom : il en reçoit les badges.
+    "arrivant_saisi": logging.WARNING,
+    "bail_repris": logging.WARNING,
+    "rattachement_bail_saisi": logging.WARNING,
     #  Le cycle de vie d'un compte (#1548) : qui l'a ouvert, fermé, effacé.
     #  Après une suppression, cette ligne est la SEULE trace de qui l'a faite.
     "compte_valide": logging.WARNING,

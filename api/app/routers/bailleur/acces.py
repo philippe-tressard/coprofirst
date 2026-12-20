@@ -320,7 +320,8 @@ def mon_bail(
     bail = next(iter(baux_en_cours_du_locataire(session, user.id)), None)
     if not bail:
         return None
-    bailleur = session.get(Utilisateur, bail.bailleur_id)
+    #  Un bail sans bailleur inscrit (#3778) : les champs du bailleur restent vides.
+    bailleur = session.get(Utilisateur, bail.bailleur_id) if bail.bailleur_id else None
     bail_lot = session.get(Lot, bail.lot_id)
     bail_bat = (
         session.get(Batiment, bail_lot.batiment_id) if (bail_lot and bail_lot.batiment_id) else None

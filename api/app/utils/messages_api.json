@@ -799,6 +799,14 @@
       "fr": "Le lot {numero} a déjà un bail en cours",
       "en": "Unit {numero} already has a current lease"
     },
+    "ce_bail_n_a_pas_de_bailleur_inscrit": {
+      "fr": "Ce bail n'a pas de bailleur inscrit : il se gère comme un nouvel arrivant",
+      "en": "This lease has no registered landlord: manage it as a new arrival"
+    },
+    "ce_lot_n_a_pas_de_coproprietaire_inscrit": {
+      "fr": "Ce lot n'a pas de copropriétaire inscrit : enregistrez un nouvel arrivant",
+      "en": "This unit has no registered co-owner: record a new arrival"
+    },
     "le_lot_numero_n_est_pas_le_votre": {
       "fr": "Le lot {numero} n'est pas le vôtre",
       "en": "Unit {numero} is not yours"
