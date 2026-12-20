@@ -9,7 +9,7 @@ dépôt privé dont la source vit ici.
 from __future__ import annotations
 
 import ast
-import importlib.util
+import importlib
 import json
 import pathlib
 import re
@@ -24,11 +24,11 @@ WORKFLOW = RACINE / "infra" / "signalements" / "tri-signalements.yml"
 SCRIPT = RACINE / "api" / "scripts" / "trier_signalement.py"
 
 
-def _script():
-    spec = importlib.util.spec_from_file_location("trier_signalement", SCRIPT)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+@pytest.fixture
+def script(monkeypatch):
+    """Le script du workflow, importé comme un module (il vit hors du paquet `app`)."""
+    monkeypatch.syspath_prepend(str(SCRIPT.parent))
+    return importlib.import_module(SCRIPT.stem)
 
 
 def _verdict(**champs) -> str:
@@ -177,8 +177,7 @@ def test_un_agent_indisponible_ne_se_confond_pas_avec_un_verdict_non_conforme(so
     assert lu == issue and (verdict is not None) == (issue == tri.RECU)
 
 
-def test_un_agent_indisponible_ne_consomme_aucun_ticket(monkeypatch):
-    script = _script()
+def test_un_agent_indisponible_ne_consomme_aucun_ticket(script, monkeypatch):
     joues = []
 
     class Faux:
@@ -240,8 +239,8 @@ def test_le_texte_de_l_utilisateur_arrive_a_l_agent_en_bloc_averti():
 # ── L'agent : lecture seule, sans jeton ─────────────────────────────────────
 
 
-def test_l_agent_ne_recoit_que_la_lecture():
-    commande = _script().commande_agent("sonnet")
+def test_l_agent_ne_recoit_que_la_lecture(script):
+    commande = script.commande_agent("sonnet")
     assert commande[commande.index("--tools") + 1] == "Read,Grep,Glob"
     for option in ("--bare", "--restricted", "--strict-mcp-config", "--no-session-persistence"):
         assert option in commande
@@ -259,17 +258,17 @@ def test_le_schema_de_l_agent_est_celui_du_verdict_sans_ce_que_l_api_refuse():
     assert not re.search(r'"(minLength|maxLength|default|title)"', json.dumps(schema))
 
 
-def test_l_agent_ne_recoit_aucun_jeton_github(monkeypatch):
+def test_l_agent_ne_recoit_aucun_jeton_github(script, monkeypatch):
     monkeypatch.setenv("GH_TOKEN", "jeton-de-l-app")
     monkeypatch.setenv("GITHUB_TOKEN", "jeton-du-workflow")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "cle")
-    env = _script().environnement_agent()
+    env = script.environnement_agent()
     assert env.get("ANTHROPIC_API_KEY") == "cle"
     assert not {"GH_TOKEN", "GITHUB_TOKEN"} & set(env)
 
 
-def test_la_consigne_de_l_agent_existe():
-    assert _script().CONSIGNE.is_file()
+def test_la_consigne_de_l_agent_existe(script):
+    assert script.CONSIGNE.is_file()
 
 
 # ── Le workflow du dépôt privé, dont la source vit ici ──────────────────────

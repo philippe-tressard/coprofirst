@@ -189,16 +189,17 @@ def ecrire_entrant(entrant: Entrant) -> str:
     Une valeur qu'il refuserait lève : le robot n'écrit jamais un message que le relais
     ignorerait en silence.
     """
-    lignes = [f"<!-- coprofirst:{entrant.type} -->"]
+    # Des codes du protocole, lus par une machine : jamais un libellé pour une personne.
+    lignes = ["<!-- coprofirst:" + entrant.type + " -->"]
     if entrant.type == CORRECTION:
-        lignes.append(f"version: {entrant.version}")
+        lignes.append("version: " + entrant.version)
     elif entrant.type == RECLASSEMENT:
-        lignes.append(f"categorie: {entrant.categorie}")
+        lignes.append("categorie: " + entrant.categorie)
     elif entrant.type in TYPES_A_TEXTE:
         lignes.append(entrant.texte)
     corps = "\n".join(lignes)
     if lire_entrant(corps) != entrant:
-        raise ValueError(f"message illisible au relais : {entrant.type}")
+        raise ValueError("message que le relais ne relirait pas")
     return corps
 
 
