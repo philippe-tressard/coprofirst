@@ -173,7 +173,7 @@ def _acces(acces: list[AccesFiche], t: Texte) -> str:
             t("Lot"),
             t("Porteurs"),
             t("État"),
-            t("Ouvre"),
+            t("Accès"),
             t("Note du conseil syndical"),
         ],
         [
@@ -182,8 +182,7 @@ def _acces(acces: list[AccesFiche], t: Texte) -> str:
                 _e(a.code),
                 _e(a.lot_libelle),
                 _e(a.porteur_nom) + _confie_a(a, t),
-                _e(a.statut_libelle)
-                + (f"<br>{t('Exception du conseil syndical')}" if a.exception_cs else ""),
+                _e(a.statut_libelle) + (f"<br>{t('Exception CS')}" if a.exception_cs else ""),
                 _e(a.perimetre_libelle),
                 _e(a.commentaire),
             ]

@@ -3247,10 +3247,6 @@
       "fr": "Porteurs",
       "en": "Holders"
     },
-    "fiche_cs_ouvre": {
-      "fr": "Ouvre",
-      "en": "Opens"
-    },
     "fiche_cs_note_du_conseil_syndical": {
       "fr": "Note du conseil syndical",
       "en": "Co-owners' council note"
@@ -3507,10 +3503,6 @@
       "fr": "{surface} m²",
       "en": "{surface} m²"
     },
-    "fiche_cs_exception_du_conseil_syndical": {
-      "fr": "Exception du conseil syndical",
-      "en": "Co-owners' council exception"
-    },
     "fiche_cs_acces_ouvert": {
       "fr": "Accès ouvert",
       "en": "Access open"
@@ -3530,6 +3522,14 @@
     "fiche_cs_confie_a_une_personne_exterieure": {
       "fr": "Confié à une personne extérieure",
       "en": "Entrusted to an outside person"
+    },
+    "fiche_cs_acces": {
+      "fr": "Accès",
+      "en": "Access"
+    },
+    "fiche_cs_exception_cs": {
+      "fr": "Exception CS",
+      "en": "Co-owners' council exception"
     }
   },
   "lectures": {

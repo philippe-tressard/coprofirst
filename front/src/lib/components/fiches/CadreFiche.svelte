@@ -1,0 +1,109 @@
+<!--
+  **Le cadre d'une fiche du conseil** (#3780, maquette A arbitrée le 20/12/2026) : le titre
+  et ses pastilles, les deux gestes — copier le lien de la fiche, l'exporter en PDF —, le sommaire numéroté, les sections, et le rappel de confidentialité.
+
+  La fiche d'une personne et celle d'un lot ne diffèrent que par leurs sections.
+
+  🔗 L'export est un LIEN (`download`), comme celui du parc des badges : la réponse est un
+  fichier, que le navigateur reçoit avec la session.
+-->
+<script lang="ts">
+	import BoutonLien from '#lib/components/BoutonLien.svelte';
+	import { fmtDate, jourIso } from '#lib/date.ts';
+	import { lienDeFiche, type SectionDeFiche, type TypeFiche } from '#lib/fiches.ts';
+	import { t } from '#lib/i18n/index.ts';
+	import { SEPARATEUR } from '#lib/separateurs.ts';
+
+	export let type: TypeFiche;
+	export let id: number;
+	export let titre: string;
+	/** Ce qui situe la fiche sous son titre — « Bât. 1 · 3ème étage ». */
+	export let sousTitre = '';
+	export let urlPdf: string;
+	export let sections: SectionDeFiche[];
+</script>
+
+<header class="entete">
+	<div>
+		<h2 class="titre">{titre}</h2>
+		{#if sousTitre}
+			<p class="sous-titre">{sousTitre}</p>
+		{/if}
+		<div class="pastilles"><slot name="pastilles" /></div>
+	</div>
+	<div class="gestes-fiche">
+		<BoutonLien chemin={lienDeFiche(type, id)} quoi={$t('la fiche')} />
+		<a class="btn btn-outline" href={urlPdf} download>{$t('Exporter en PDF')}</a>
+	</div>
+</header>
+
+<nav class="sommaire" aria-label={$t('Sommaire de la fiche')}>
+	<ol>
+		{#each sections as s (s.code)}
+			<li>
+				<a href="#fiche-{s.code}">{s.titre}</a>
+				{#if s.compte != null}
+					<span class="compte">({s.compte})</span>
+				{/if}
+			</li>
+		{/each}
+	</ol>
+</nav>
+
+<slot />
+
+<p class="pied">
+	{$t('Fiche établie le {date}', { date: fmtDate(jourIso()) })}{SEPARATEUR.point}{$t(
+		'confidentielle, réservée au conseil syndical',
+	)}
+</p>
+
+<style>
+	.entete {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 0.75rem 1rem;
+	}
+	.titre {
+		font-size: var(--fs-titre);
+		font-weight: 600;
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+	.sous-titre {
+		margin: 0.15rem 0 0;
+		color: var(--color-text-muted);
+	}
+	.pastilles {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.3rem;
+		margin-top: 0.4rem;
+	}
+	.gestes-fiche {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.sommaire ol {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.2rem 1.25rem;
+		margin: 1rem 0 0;
+		padding-left: 1.25rem;
+		font-size: var(--fs-sm);
+	}
+	.sommaire a {
+		color: var(--color-primary);
+	}
+	.compte {
+		color: var(--color-text-muted);
+	}
+	.pied {
+		margin: 1.25rem 0 0;
+		font-size: var(--fs-sm);
+		color: var(--color-text-muted);
+	}
+</style>

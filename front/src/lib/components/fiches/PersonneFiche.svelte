@@ -1,0 +1,48 @@
+<!--
+  **Une personne qu'une fiche NOMME** (#3780) — son nom, lien vers sa fiche si elle a un
+  compte ; « Sans compte » quand on ne la connaît que par un bail ou par le fichier des
+  lots ; ses coordonnées si l'appelant les demande.
+
+  Un compte technique cité par un lot arrive ici sans `id` ni `source` : ni lien, ni
+  pastille, ni coordonnées — le serveur ne les sert pas au conseil.
+-->
+<script lang="ts">
+	import type { PersonneLiee } from '#lib/api/index.ts';
+	import { versFiche } from '#lib/fiches.ts';
+	import { t } from '#lib/i18n/index.ts';
+	import { lieu } from '#lib/lieu.svelte.ts';
+
+	export let personne: PersonneLiee;
+	/** Le téléphone et l'adresse, sous le nom. */
+	export let coordonnees = false;
+</script>
+
+{#if personne.id}
+	<a href={versFiche($lieu.url, 'personne', personne.id)}>{personne.nom}</a>
+{:else}
+	{personne.nom}
+{/if}
+{#if !personne.id && personne.source}
+	<span class="badge badge-gray">{$t('Sans compte')}</span>
+{/if}
+{#if coordonnees && (personne.telephone || personne.courriel)}
+	<span class="coordonnees">
+		{#if personne.telephone}
+			<a href="tel:{personne.telephone}">{personne.telephone}</a>
+		{/if}
+		{#if personne.courriel}
+			<a href="mailto:{personne.courriel}">{personne.courriel}</a>
+		{/if}
+	</span>
+{/if}
+
+<style>
+	.coordonnees {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.15rem 0.6rem;
+		margin-top: 0.2rem;
+		font-size: var(--fs-sm);
+		overflow-wrap: anywhere;
+	}
+</style>
