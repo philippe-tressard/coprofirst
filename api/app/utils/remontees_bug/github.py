@@ -16,8 +16,8 @@ jeton, ni le texte envoyé — un motif d'échec ne cite que le statut HTTP.
 from __future__ import annotations
 
 import base64
-from datetime import timedelta, timezone
-from typing import Optional
+from datetime import datetime, timedelta, timezone
+from typing import Callable, NamedTuple, Optional, TypeVar
 
 import httpx
 import jwt
@@ -36,6 +36,7 @@ ENTETES = {
     "User-Agent": "CoproFirst-Remontees",
 }
 DELAI_S = 15
+T = TypeVar("T")
 
 
 class RemonteeImpossible(Exception):
@@ -80,24 +81,124 @@ def _jeton_d_installation(client: httpx.Client) -> str:
     return r.json()["token"]
 
 
-def ouvrir_ticket(titre: str, corps: str, *, client: Optional[httpx.Client] = None) -> int:
-    """Ouvre le ticket dans le dépôt privé et rend son numéro — ou lève `RemonteeImpossible`."""
+class TicketDisparu(RemonteeImpossible):
+    """Le ticket n'existe plus (purgé, supprimé) : son suivi s'arrête, sans réessayer."""
+
+
+def _appeler(geste: Callable[[httpx.Client, dict], T], client: Optional[httpx.Client]) -> T:
+    """Le seul chemin vers l'API : la configuration, le jeton, les erreurs de transport."""
     if not configuree():
         raise RemonteeImpossible("App GitHub non configurée")
     propre = client is None
     client = client or httpx.Client(timeout=DELAI_S)
     try:
-        jeton = _jeton_d_installation(client)
-        r = client.post(
-            f"{API}/repos/{DEPOT}/issues",
-            headers={**ENTETES, "Authorization": f"Bearer {jeton}"},
-            json={"title": titre, "body": corps, "labels": list(ETIQUETTES)},
-        )
-        if r.status_code != 201:
-            raise RemonteeImpossible(f"ticket refusé (HTTP {r.status_code})")
-        return int(r.json()["number"])
+        entetes = {**ENTETES, "Authorization": f"Bearer {_jeton_d_installation(client)}"}
+        return geste(client, entetes)
     except httpx.HTTPError as exc:
         raise RemonteeImpossible(f"GitHub injoignable ({type(exc).__name__})") from exc
     finally:
         if propre:
             client.close()
+
+
+def _exiger(r: httpx.Response, attendu: int, quoi: str) -> httpx.Response:
+    if r.status_code in (404, 410):
+        raise TicketDisparu(f"{quoi} : ticket introuvable (HTTP {r.status_code})")
+    if r.status_code != attendu:
+        raise RemonteeImpossible(f"{quoi} refusé (HTTP {r.status_code})")
+    return r
+
+
+def ouvrir_ticket(titre: str, corps: str, *, client: Optional[httpx.Client] = None) -> int:
+    """Ouvre le ticket dans le dépôt privé et rend son numéro — ou lève `RemonteeImpossible`."""
+
+    def geste(c: httpx.Client, entetes: dict) -> int:
+        r = c.post(
+            f"{API}/repos/{DEPOT}/issues",
+            headers=entetes,
+            json={"title": titre, "body": corps, "labels": list(ETIQUETTES)},
+        )
+        return int(_exiger(r, 201, "ticket").json()["number"])
+
+    return _appeler(geste, client)
+
+
+class Commentaire(NamedTuple):
+    """Ce que le relais lit d'un commentaire — rien d'autre n'en sort de ce module."""
+
+    id: int
+    numero: int
+    corps: str
+    association: str
+    auteur: str
+
+
+#: Au plus autant de pages de commentaires par passage : la fenêtre est courte.
+PAGES_MAX = 5
+
+
+def commentaires_depuis(
+    depuis: datetime, *, client: Optional[httpx.Client] = None
+) -> list[Commentaire]:
+    """Les commentaires du dépôt écrits ou modifiés depuis `depuis` (UTC naïf) — UN appel
+    par page pour tout le dépôt, et non un par ticket."""
+
+    def geste(c: httpx.Client, entetes: dict) -> list[Commentaire]:
+        rendus: list[Commentaire] = []
+        for page in range(1, PAGES_MAX + 1):
+            r = c.get(
+                f"{API}/repos/{DEPOT}/issues/comments",
+                headers=entetes,
+                params={
+                    "since": depuis.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "sort": "created",
+                    "direction": "asc",
+                    "per_page": 100,
+                    "page": page,
+                },
+            )
+            lus = _exiger(r, 200, "commentaires").json()
+            for brut in lus:
+                numero = str(brut.get("issue_url", "")).rsplit("/", 1)[-1]
+                if not numero.isdigit():
+                    continue
+                rendus.append(
+                    Commentaire(
+                        id=int(brut["id"]),
+                        numero=int(numero),
+                        corps=str(brut.get("body") or ""),
+                        association=str(brut.get("author_association") or ""),
+                        auteur=str((brut.get("user") or {}).get("login") or ""),
+                    )
+                )
+            if len(lus) < 100:
+                break
+        return rendus
+
+    return _appeler(geste, client)
+
+
+def commenter(numero: int, corps: str, *, client: Optional[httpx.Client] = None) -> int:
+    """Ajoute un commentaire au ticket et rend son identifiant."""
+
+    def geste(c: httpx.Client, entetes: dict) -> int:
+        r = c.post(
+            f"{API}/repos/{DEPOT}/issues/{numero}/comments", headers=entetes, json={"body": corps}
+        )
+        return int(_exiger(r, 201, "commentaire").json()["id"])
+
+    return _appeler(geste, client)
+
+
+def clore(numero: int, *, client: Optional[httpx.Client] = None) -> None:
+    """Ferme le ticket, « non planifié » : l'auteur n'a pas répondu."""
+
+    def geste(c: httpx.Client, entetes: dict) -> None:
+        r = c.patch(
+            f"{API}/repos/{DEPOT}/issues/{numero}",
+            headers=entetes,
+            json={"state": "closed", "state_reason": "not_planned"},
+        )
+        _exiger(r, 200, "clôture")
+
+    _appeler(geste, client)

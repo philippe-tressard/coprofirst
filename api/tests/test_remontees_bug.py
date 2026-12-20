@@ -14,15 +14,12 @@ Ce que ces tests tiennent :
 
 from __future__ import annotations
 
-import base64
 import json
 from datetime import timedelta
 
 import httpx
 import jwt
 import pytest
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
 from sqlmodel import Session, select
 
 from app.config import get_settings
@@ -38,6 +35,7 @@ from app.utils.remontees_bug.contrat import (
     titre_du_ticket,
 )
 from tests.aides_base import compte
+from tests.aides_remontees_bug import client_github as _client, cle_rsa  # noqa: F401 — la fixture
 from tests.aides_http import client_http, moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 MAINTENANT = horloge.maintenant()
@@ -262,28 +260,6 @@ def test_rien_ne_part_ni_ne_se_consomme(session, reference, monkeypatch, cause):
 
 
 # ── Le transport ────────────────────────────────────────────────────────────
-
-
-@pytest.fixture()
-def cle_rsa(monkeypatch):
-    privee = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    pem = privee.private_bytes(
-        serialization.Encoding.PEM,
-        serialization.PrivateFormat.PKCS8,
-        serialization.NoEncryption(),
-    )
-    monkeypatch.setattr(get_settings(), "remontee_github_app_id", "123")
-    monkeypatch.setattr(get_settings(), "remontee_github_installation_id", "456")
-    monkeypatch.setattr(get_settings(), "remontee_github_cle", base64.b64encode(pem).decode())
-    return privee.public_key()
-
-
-def _client(reponses: dict[str, httpx.Response], vues: list[httpx.Request]) -> httpx.Client:
-    def repondre(requete: httpx.Request) -> httpx.Response:
-        vues.append(requete)
-        return reponses[requete.url.path]
-
-    return httpx.Client(transport=httpx.MockTransport(repondre))
 
 
 def test_le_ticket_s_ouvre_dans_le_depot_prive(cle_rsa):

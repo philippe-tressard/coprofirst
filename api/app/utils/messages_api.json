@@ -2368,13 +2368,29 @@
       "fr": "« {expediteur} » a répondu à la relance portant sur {liste}.\n\n{valeur}\n\nCette réponse n'a été ajoutée à aucun fil : elle parle de plusieurs dossiers à la fois. À reporter là où elle s'applique.",
       "en": "“{expediteur}” replied to the reminder about {liste}.\n\n{valeur}\n\nThis reply was not added to any thread: it covers several cases at once. To be copied where it applies."
     },
+    "faute_de_reponse_l_editeur_a_arrete_l_examen_de_ce_dossier_s": {
+      "fr": "Faute de réponse, l'éditeur a arrêté l'examen de ce dossier. Si le problème revient, ouvrez un nouveau dossier.",
+      "en": "Without a reply, the publisher has stopped looking into this case. If the problem comes back, open a new case."
+    },
     "l_affaire_numero_est_close_elle_ne_recoit_plus_rien": {
       "fr": "le dossier #{numero} est clos : il ne reçoit plus rien",
       "en": "case #{numero} is closed: it no longer receives anything"
     },
+    "l_editeur_a_besoin_d_une_precision": {
+      "fr": "L'éditeur a besoin d'une précision :",
+      "en": "The publisher needs a clarification:"
+    },
+    "l_editeur_a_termine_l_examen_de_ce_dossier_merci_de_l_avoir": {
+      "fr": "L'éditeur a terminé l'examen de ce dossier. Merci de l'avoir signalé.",
+      "en": "The publisher has finished looking into this case. Thank you for reporting it."
+    },
     "la_transcription_du_proces_verbal_titre_attend_votre_relectu": {
       "fr": "La transcription du procès-verbal « {titre} » attend votre relecture.",
       "en": "The transcription of the minutes “{titre}” is awaiting your review."
+    },
+    "le_probleme_est_corrige_dans_la_version_version_de_coprofirs": {
+      "fr": "Le problème est corrigé dans la version {version} de CoproFirst.",
+      "en": "The problem is fixed in version {version} of CoproFirst."
     },
     "le_role_libelle_role_vous_a_ete_attribue": {
       "fr": "Le rôle {libelle_role} vous a été attribué.",
@@ -2416,6 +2432,10 @@
     "merci_d_ajouter_le_nom_nom_complet_bat_str_ancien_str_sur_l": {
       "fr": "Merci d'ajouter le nom **{nom_complet}**{bat_str}{ancien_str} sur l'interphone du bâtiment concerné.",
       "en": "Please add the name **{nom_complet}**{bat_str}{ancien_str} to the intercom of the block concerned."
+    },
+    "message_de_l_assistance_coprofirst_sur_le_dossier_numero": {
+      "fr": "Message de l'Assistance CoproFirst sur le dossier {numero}",
+      "en": "Message from Assistance CoproFirst on case {numero}"
     },
     "modification_de_profil_approuvee": {
       "fr": "Modification de profil approuvée",
@@ -2502,6 +2522,14 @@
     "pieces_jointes_non_reprises_sur_le_ticket_numero": {
       "fr": "Pièces jointes non reprises sur le ticket #{numero}",
       "en": "Attachments not added to case #{numero}"
+    },
+    "rappel_une_precision_vous_a_ete_demandee_plus_haut_sans_repo": {
+      "fr": "Rappel : une précision vous a été demandée plus haut. Sans réponse sous {jours} jours, l'examen de ce dossier s'arrêtera.",
+      "en": "Reminder: a clarification was requested from you above. Without a reply within {jours} days, the review of this case will stop."
+    },
+    "repondez_dans_ce_dossier_votre_reponse_lui_sera_transmise_sa": {
+      "fr": "Répondez dans ce dossier : votre réponse lui sera transmise, sans votre nom.",
+      "en": "Reply in this case: your reply will be passed on to them, without your name."
     },
     "reponse_a_votre_avis": {
       "fr": "Réponse à votre avis",
@@ -2612,6 +2640,10 @@
     "votre_demande_de_modification_de_profil_a_ete_refusee": {
       "fr": "Votre demande de modification de profil a été refusée.",
       "en": "Your profile change request has been declined."
+    },
+    "votre_dossier_a_ete_transmis_a_l_editeur_de_coprofirst_qui_v": {
+      "fr": "Votre dossier a été transmis à l'éditeur de CoproFirst, qui va l'examiner. Il pourra vous poser une question ici ; votre réponse, écrite dans ce dossier, lui sera transmise, sans votre nom.",
+      "en": "Your case has been passed on to the publisher of CoproFirst, who will look into it. They may ask you a question here; your reply, written in this case, will be passed on to them, without your name."
     }
   },
   "courriels": {

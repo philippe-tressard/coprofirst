@@ -295,7 +295,9 @@ _TIERS = (
     "records them in a private repository hosted by <strong>GitHub, Inc.</strong> (United "
     "States), to analyse and fix the defect. <strong>Neither the author's name nor address, "
     "nor the attachments</strong> are sent; the description is sent as it was written: do not "
-    "put personal data in it. The issue is <strong>deleted from the repository "
+    "put personal data in it. The publisher may ask you a question in the case; "
+    "<strong>the replies you write there</strong> are sent to them in the same way, without "
+    "your name. The issue is <strong>deleted from the repository "
     f"{_duree(CONSERVATION_SIGNALEMENTS_JOURS)} after its creation</strong>, or "
     "earlier at your request to the site's administration.</li></ul>"
 )
