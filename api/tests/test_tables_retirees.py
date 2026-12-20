@@ -61,3 +61,14 @@ def test_canal_distribution_d_une_sauvegarde_d_avant_se_relit(archive, tmp_path)
     ajouter_table(archive, ancienne, "canal_distribution", [LIGNE_D_AVANT])
     bilan = im.importer(ancienne, moteur_de_test())
     assert bilan.tables_ecartees == ["canal_distribution"]
+
+
+def test_ecran_d_une_sauvegarde_d_avant_se_relit(archive, tmp_path):
+    """L'écran de hall, coupé par #3183 : chaque sauvegarde d'une copropriété faite avant
+    #3271 porte la table `ecran` (lignes archivées) ; elle se restaure en l'écartant."""
+    ancienne = tmp_path / "copropriete-d-avant.tar.gz"
+    ligne = {"id": 1, "nom": "Hall 2", "perimetre": "résidence", "empreinte": "e" * 64}
+    ajouter_table(archive, ancienne, "ecran", [ligne])
+    bilan = im.importer(ancienne, moteur_de_test())
+    assert bilan.tables_ecartees == ["ecran"]
+    assert bilan.ecarts == []
