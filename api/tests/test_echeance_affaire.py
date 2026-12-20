@@ -13,6 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.models.core import Ticket
+from app.models.tickets import CategorieTicket, StatutTicket
 from app.routers.flux.commun import pastilles_affaire
 from app.utils.echeance_affaire import LIBELLES_ETAT, echeance
 
@@ -73,8 +74,8 @@ def test_le_fil_sert_l_echeance_et_la_fin():
         titre="Vérification incendie",
         description="Visite du prestataire",
         auteur_id=1,
-        categorie="entretien",
-        statut="annulé",
+        categorie=CategorieTicket.entretien,
+        statut=StatutTicket.annulé,
         debut=datetime(2026, 11, 17, 9),
         fin=datetime(2026, 11, 19, 17),
     )
