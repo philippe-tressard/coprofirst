@@ -87,6 +87,10 @@ GESTES_FERMES: tuple[Famille, ...] = (
         (
             ("PATCH", "/auth/me"),
             ("POST", "/auth/change-password"),
+            #  Une passkey posée sur un compte publié serait celle d'UN visiteur (#3775).
+            ("POST", "/auth/passkeys/defi"),
+            ("POST", "/auth/passkeys"),
+            ("DELETE", "/auth/passkeys/{passkey_id}"),
             ("PATCH", "/admin/utilisateurs/{user_id}"),
             ("DELETE", "/admin/utilisateurs/{user_id}"),
             ("POST", "/admin/utilisateurs/{user_id}/ajouter-role"),
@@ -192,6 +196,9 @@ OUVERTS_EXPRES: dict[tuple[str, str], str] = {
     ("POST", "/auth/login"): "la page de connexion reste servie",
     ("POST", "/auth/logout"): "un visiteur se déconnecte",
     ("POST", "/auth/refresh"): "la session d'un compte publié se renouvelle",
+    ("POST", "/auth/passkeys/connexion/defi"): "la page de connexion reste servie : aucun "
+    "compte publié n'a de passkey, la tentative est refusée comme partout (#3775)",
+    ("POST", "/auth/passkeys/connexion"): "idem — rien à présenter, rien n'entre",
     ("POST", "/auth/me/demande-modification"): "une demande au conseil, montrée par la démo",
     ("POST", "/auth/demande-suppression"): "la revue de l'App Store voit le geste aboutir ; "
     "le traitement n'efface jamais en démo (#2699)",

@@ -59,6 +59,12 @@ def compter_tentative_secret(request: Request) -> None:
         raise HTTPException(429, "Trop de tentatives : réessayez dans une minute.")
 
 
+#: Le **défi** d'une passkey (`auth/passkeys_defis`, #3775) : public pour la connexion, et
+#: il ÉCRIT une ligne. Aucun secret ne s'y éprouve — le défi ne vaut rien sans la clé
+#: privée de l'appareil — : la limite borne la table, que chaque tirage vide de ses défis
+#: échus. Une personne en tire un par tentative ; dix par minute laissent recommencer.
+LIMITE_DEFI_PASSKEY = "10/minute;60/hour"
+
 #: Une requête qui présente la **clé partagée** des tâches planifiées des nœuds
 #: (`auth/cle_maintenance`). La clé n'est pas devinable comme un mot de passe : ce
 #: plafond borne une rafale et la rend visible (429), sans gêner les scripts — un nœud

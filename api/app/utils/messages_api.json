@@ -64,6 +64,10 @@
       "fr": "Ce prestataire est archivé : le ressortir avant de lui remettre un badge",
       "en": "This contractor is archived: restore it before giving it an access fob"
     },
+    "cette_passkey_n_a_pas_pu_etre_enregistree_recommencez_l_ajout": {
+      "fr": "Cette passkey n’a pas pu être enregistrée. Recommencez l’ajout.",
+      "en": "This passkey could not be saved. Start adding it again."
+    },
     "il_ne_peut_y_avoir_qu_un_seul_president_du_conseil_syndical": {
       "fr": "Il ne peut y avoir qu'un seul président du Conseil Syndical.",
       "en": "There can be only one chair of the co-owners' council."
@@ -76,9 +80,21 @@
       "fr": "Aucun état descriptif en attente.",
       "en": "No schedule of units is pending."
     },
+    "les_passkeys_ne_sont_pas_disponibles_a_cette_adresse": {
+      "fr": "Les passkeys ne sont pas disponibles à cette adresse.",
+      "en": "Passkeys are not available at this address."
+    },
     "lot_porteur_ou_prestataire_requis": {
       "fr": "Lot, porteur ou prestataire requis",
       "en": "Unit, holder or contractor required"
+    },
+    "passkey_introuvable": {
+      "fr": "Passkey introuvable",
+      "en": "Passkey not found"
+    },
+    "passkey_non_reconnue": {
+      "fr": "Passkey non reconnue.",
+      "en": "Passkey not recognised."
     },
     "un_badge_de_prestataire_n_a_ni_lot_ni_porteur": {
       "fr": "Un badge de prestataire n'a ni lot ni porteur",
@@ -1557,6 +1573,10 @@
     "votre_propre_demande_se_traite_par_un_autre": {
       "fr": "Votre propre demande se traite par un autre administrateur.",
       "en": "Your own request is handled by another administrator."
+    },
+    "vous_avez_atteint_le_nombre_maximal_de_passkeys_retirez_en_une_d_abord": {
+      "fr": "Vous avez atteint le nombre maximal de passkeys : retirez-en une d’abord.",
+      "en": "You have reached the maximum number of passkeys: remove one first."
     },
     "vous_avez_deja_donne_votre_avis_modifiez_le": {
       "fr": "Vous avez déjà donné votre avis : modifiez-le plutôt",

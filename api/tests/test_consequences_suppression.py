@@ -67,6 +67,9 @@ OMIS: dict[tuple[str, str], str] = {
     ("password_reset_token", "user_id"): "un lien à usage unique, sans contenu",
     ("email_verification_token", "user_id"): "un lien à usage unique, sans contenu",
     ("demande_suppression_compte", "utilisateur_id"): "la demande même que la personne confirme",
+    ("passkey", "utilisateur_id"): (
+        "un moyen de se connecter, sans contenu : il part avec le compte, comme son mot de passe"
+    ),
     ("evenement", "auteur_id"): "table ancienne, migrée dans les dossiers (0212)",
     ("evenement_evolution", "auteur_id"): "table ancienne, migrée dans les dossiers (0212)",
     ("delegation", "cree_par_id"): (

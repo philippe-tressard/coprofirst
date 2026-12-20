@@ -53,6 +53,11 @@ dkimpy==1.1.8
 #  parce que le code l'importe désormais directement (#1048). Apache-2.0 ou BSD.
 cryptography==51.0.1
 dnspython==2.9.2
+#  Les passkeys (WebAuthn, #3775) : la vérification des réponses de l'appareil
+#  (`app/auth/passkeys`). BSD-3-Clause ; il tire `cbor2` (MIT), `pyasn1` et
+#  `pyasn1-modules` (BSD-2-Clause), `pyOpenSSL` (Apache-2.0) et `cryptography`, déjà là.
+#  Roues arm64 et amd64 pour Python 3.12 : rien à compiler dans l'image.
+webauthn==3.1.0
 Pillow==13.0.0
 #  Les photos HEIC/HEIF d'iPhone (#2389), DÉCODÉES seulement. 🔴 Dans l'image, ce
 #  paquet est compilé contre la libheif de Debian (`api/Dockerfile`, étape

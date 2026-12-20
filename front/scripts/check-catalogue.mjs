@@ -106,6 +106,7 @@ const IDENTIQUES = {
 	Menu: 'même mot dans les deux langues',
 	Email: 'même mot dans les deux langues',
 	Guide: 'même mot dans les deux langues — le manuel anglais existe depuis #3339',
+	Passkeys: 'le mot des navigateurs et des appareils, dans les deux langues (#3775)',
 };
 
 /**
