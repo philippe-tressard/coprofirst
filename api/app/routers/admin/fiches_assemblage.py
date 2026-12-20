@@ -54,7 +54,7 @@ from app.routers.delegations import lire_delegation
 from app.routers.lots import lot_read
 from app.utils.acces_constats import cle_de_lot
 from app.utils.batiments import libelle_batiment
-from app.utils.communaute import ban_en_cours
+from app.utils.communaute import ban_en_cours, fin_du_ban
 from app.utils.comptes import est_compte_technique
 from app.utils.etages import etage_label
 from app.utils.lecture import lire_objet
@@ -86,9 +86,7 @@ def compte_fiche(session: Session, compte: Utilisateur, langue: str) -> CompteFi
         batiment_nom=libelle_batiment(batiment, langue) if batiment else None,
         etage_libelle=etage_label(compte.etage, langue=langue),
         communaute_exclusion=exclusion,
-        communaute_exclu_jusqu_au=(
-            compte.communaute_ban_jusqu_au if exclusion == "probatoire" else None
-        ),
+        communaute_exclu_jusqu_au=fin_du_ban(compte),
     )
 
 

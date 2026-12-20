@@ -35,8 +35,8 @@ from app.utils.dates_fr import date_courte, datetime_longue_paris
 from app.utils.messages_api import formuler_document
 from app.utils.palettes import recolorer
 from app.utils.pdf_theme import (
+    CSS_CORPS_RAPPORT,
     CSS_ENTETE_RAPPORT,
-    FONT_SANS,
     PALETTE_CSS,
     document_html,
     entete_rapport,
@@ -47,8 +47,7 @@ from app.utils.pdf_theme import (
 CSS_FICHE = f"""
 {PALETTE_CSS}
 {regle_page()}
-body {{ font-family: {FONT_SANS}; font-size: 9.5pt; color: var(--ink); margin: 0; }}
-{CSS_ENTETE_RAPPORT}.confidentiel {{ border: 1px solid #c0392b; color: #c0392b; border-radius: 4pt;
+{CSS_CORPS_RAPPORT}{CSS_ENTETE_RAPPORT}.confidentiel {{ border: 1px solid #c0392b; color: #c0392b; border-radius: 4pt;
   padding: 3pt 8pt; font-size: 8pt; margin-bottom: 10pt; }}
 .sous-titre {{ color: var(--muted); margin: -4pt 0 10pt; }}
 h2 {{ color: var(--navy); font-size: 11pt; margin: 12pt 0 4pt; border-bottom: 1px solid var(--border);

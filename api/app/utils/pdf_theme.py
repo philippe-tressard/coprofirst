@@ -228,6 +228,12 @@ def logo_html(logo_png: bytes | None, size: int = 36, sombre: bool = False) -> s
 #: une mention à droite (« Édité le », « Validé le »), un filet — et son titre.
 #: Le Suivi des affaires et le compte rendu d'un point CS / Syndic (#2042) le
 #: recopiaient à l'identique : il s'écrit ici, avec `entete_rapport`.
+#: Le corps d'un rapport du conseil — police, taille, encre. Le Suivi des dossiers et la
+#: fiche du conseil (#3780) l'écrivaient chacun : il se lit ici.
+CSS_CORPS_RAPPORT = (
+    f"body {{ font-family: {FONT_SANS}; font-size: 9.5pt; color: var(--ink); margin: 0; }}\n"
+)
+
 CSS_ENTETE_RAPPORT = """.entete { display: flex; justify-content: space-between; align-items: center;
   border-bottom: 2px solid var(--navy); padding-bottom: 6pt; margin-bottom: 10pt; }
 .marque { display: flex; align-items: center; gap: 8pt; font-weight: 700; color: var(--navy); }

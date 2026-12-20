@@ -10,14 +10,17 @@ une seule écriture pour l'écran et pour le PDF. Leur anglais vit dans `textes`
 
 from __future__ import annotations
 
+from app.models.core import StatutUtilisateur
 from app.utils import messages_api
 from app.utils.langue import LANGUE_PAR_DEFAUT
+from app.utils.roles_libelles import LIBELLES_STATUT
 from app.utils.valeurs import valeur
 
-#: `TypeLien` — les mots de la liste déroulante du site (`#lib/liens-lot`).
+#: `TypeLien` — les mots de la liste déroulante du site (`#lib/liens-lot`). Un copropriétaire
+#: s'y dit par son STATUT : la phrase vient de `roles_libelles`, jamais réécrite ici.
 LIBELLES_LIEN: dict[str, str] = {
-    "propriétaire": "Copropriétaire résident",
-    "bailleur": "Copropriétaire bailleur",
+    "propriétaire": LIBELLES_STATUT[StatutUtilisateur.copropriétaire_résident.value],
+    "bailleur": LIBELLES_STATUT[StatutUtilisateur.copropriétaire_bailleur.value],
     "locataire": "Locataire",
     "mandataire": "Mandataire (gestion)",
 }
