@@ -36,6 +36,12 @@ nœuds *entre eux* et laisse donc passer la dérive commune — il compare au **
 Rien n'est posé automatiquement : installer reste un geste explicite, un nœud à la
 fois.
 
+**Une tâche neuve se versionne AVEC sa pose**, jamais avant : le point 17 rend FAIL
+dès que le dépôt attend une ligne qu'un nœud n'a pas, et il bloquerait toutes les MEP
+jusqu'au geste root. Le script part dans un lot ; le ticket donne la ligne et la
+commande de pose ; la ligne entre dans `cron-root.crontab` dans le commit qui suit la
+pose sur les deux nœuds. En attente de pose : `temoin-gel.sh` (#3148), chaque minute.
+
 ## Crontabs (sudo root — identiques sur les 2 RPi)
 
 **Quand** chacun tourne se lit dans `infra/points-entree/cron-root.crontab` (root) et

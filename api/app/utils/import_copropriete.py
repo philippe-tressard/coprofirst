@@ -43,6 +43,7 @@ from app.utils.export_copropriete import (
 #: et réciproquement : 🔒 `test_migrations_compatibles.py`, `test_tables_retirees.py`.
 TABLES_RETIREES: dict[str, str] = {
     "canal_distribution": "registre — canal-branche plus lu depuis #2210, retiré (#3098)",
+    "ecran": "écran de hall coupé par #3183, son modèle retiré (#3271)",
 }
 
 

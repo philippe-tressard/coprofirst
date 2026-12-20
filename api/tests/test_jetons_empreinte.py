@@ -181,8 +181,8 @@ def test_la_table_des_jetons_se_derive_du_schema():
         "PasswordResetToken": "token",
         "EmailVerificationToken": "token",
         "JetonMontre": "empreinte",
-        "Ecran": "empreinte",
         "AppairageEcran": "empreinte_code_appareil",
+        "Television": "empreinte",
         "PresentPoint": "jeton_empreinte",
     }
     manquants = {m: c for m, c in attendus.items() if c not in MODELES.get(m, ())}
@@ -202,7 +202,7 @@ def test_le_detecteur_voit_CHAQUE_forme_en_clair():
             "ligne.token = empreinte(brut)",  # passe
             "present.jeton_empreinte = None",  # passe : on efface
             "select(PresentPoint).where(PresentPoint.jeton_empreinte == jeton)",  # 6
-            "select(Ecran).where(jeton == Ecran.empreinte)",  # 7 — dans l'autre sens
+            "select(Television).where(jeton == Television.empreinte)",  # 7 — dans l'autre sens
             "PresentPoint(jeton_empreinte=jeton)",  # 8
             "trace.empreinte: str = brut",  # 9 — annotée
             "FichierRecu(empreinte=somme)",  # passe : pas un jeton

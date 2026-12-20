@@ -73,17 +73,6 @@ updates:
       #  deux ensemble (relire alors les notes de passage de SQLAlchemy 2.1).
       - dependency-name: sqlalchemy
         versions: [">=2.1.0"]
-      #  ── cryptography 51 : IMPOSSIBLE tant que fastapi-mail l'exclut (#3280) ──
-      #  Mesuré le 07/12/2026 (#3277) : fastapi-mail 1.6.8, dernière publiée,
-      #  exige « cryptography<51.0.0,>=50.0.0 » — pip refuse de résoudre, et les
-      #  deux images comme pytest et Ruff tombent à l'installation. Aucun avis de
-      #  sécurité sur la 50.x ce jour-là. Condition de levée, par commande :
-      #    pip download --no-deps -d /tmp/fm fastapi-mail
-      #    unzip -p /tmp/fm/fastapi_mail-*.whl '*/METADATA' | grep cryptography
-      #  → dès que la borne haute admet 51, monter fastapi-mail, retirer cette
-      #  règle et laisser la montée de cryptography se construire.
-      - dependency-name: cryptography
-        versions: [">=51.0.0"]
 
   # ── Les outils Python de la CI — ajouté le 24/11/2026 (#2962) ───────────────
   # `ruff`, `pip-audit`, `reuse` : épinglés une fois, dans ce dossier. Avant, dans
