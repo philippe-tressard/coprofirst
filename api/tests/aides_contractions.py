@@ -72,6 +72,20 @@ CONTRACTIONS: dict[str, tuple[str, str]] = {
         "canal-branche plus lu depuis #2210 ; le workflow qui l'avançait est retiré en "
         "v3.125.1 (#3009) ; le modèle quitte le registre (#3098)",
     ),
+    #  L'écran de hall, coupé par #3183 (v3.134.0) : ses routes, gardées au contrat tant
+    #  qu'une app publiée les compile, ne lisent plus la table ; le modèle `Ecran` et
+    #  `AppairageEcran.perimetre` quittent le code (#3271). Version : la dernière posée
+    #  par un train quand l'annonce part (#2631).
+    "ecran": (
+        "4.3.3",
+        "écran de hall coupé par #3183 : lignes archivées, lues par aucune route ; "
+        "le modèle quitte le code (#3271)",
+    ),
+    "appairage_ecran.perimetre": (
+        "4.3.3",
+        "ne servait qu'à l'écran de hall, plus écrit depuis #3183 ; le champ quitte le "
+        "modèle (#3271)",
+    ),
 }
 
 #: La preuve, lue SUR LA PRODUCTION, qu'un retrait ne perd rien (#2937) :
