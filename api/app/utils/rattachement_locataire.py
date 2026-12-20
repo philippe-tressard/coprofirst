@@ -172,6 +172,10 @@ def rattacher_lots_declares(
     (`rattacher_d_office`). Ne committe pas : l'appelant le fait.
     """
     remis = lier_locataire(session, user.id, lots)
+    #  Les baux que le conseil a saisis à son nom sur ces lots deviennent les siens (#3778).
+    from app.utils.locataire_du_bail import rattacher_aux_baux_saisis
+
+    rattacher_aux_baux_saisis(session, user, [lot.id for lot in lots])
 
     numeros = ", ".join(lot.numero for lot in lots)
     #  Des IDENTIFIANTS, jamais un nom : le journal ne porte aucune donnée
@@ -197,8 +201,14 @@ def rattacher_lots_declares(
     return {"lots": len(lots), **remis}
 
 
-def _deja_loue(session: Session, lot_ids: list[int], user_id: int) -> bool:
-    """Un de ces lots a-t-il déjà un AUTRE locataire — lien actif ou bail en cours ?"""
+def _deja_loue(
+    session: Session, lot_ids: list[int], user_id: int, *, sauf_baux: list[int] = ()
+) -> bool:
+    """Un de ces lots a-t-il déjà un AUTRE locataire — lien actif ou bail en cours ?
+
+    `sauf_baux` : les baux que le conseil a saisis au nom de CE locataire (#3778) — ils
+    ne sont pas « un autre » locataire, c'est lui.
+    """
     autre = session.exec(
         select(UserLot).where(
             UserLot.lot_id.in_(lot_ids),  # type: ignore[union-attr]
@@ -211,6 +221,7 @@ def _deja_loue(session: Session, lot_ids: list[int], user_id: int) -> bool:
         select(LocationBail).where(
             LocationBail.lot_id.in_(lot_ids),  # type: ignore[union-attr]
             LocationBail.statut != StatutBail.termine,
+            LocationBail.id.not_in(list(sauf_baux) or [-1]),  # type: ignore[union-attr]
         )
     ).first()
     return autre is not None or bail is not None
@@ -236,7 +247,11 @@ def rattacher_d_office(user: Utilisateur, session: Session) -> int:
     if len(proposes["appartement"]) != 1:
         return 0
     lots = [lot for n in NATURES for lot in proposes[n]]
-    if _deja_loue(session, [lot.id for lot in lots], user.id):
+    from app.utils.locataire_du_bail import baux_saisis_pour
+
+    ids = [lot.id for lot in lots]
+    saisis = [b.id for b in baux_saisis_pour(session, user, ids)]
+    if _deja_loue(session, ids, user.id, sauf_baux=saisis):
         return 0
     rattacher_lots_declares(user, lots, session, d_office=True)
     return len(lots)

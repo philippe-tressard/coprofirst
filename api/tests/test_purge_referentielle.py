@@ -109,11 +109,13 @@ def test_une_reference_NULLABLE_est_deliee_et_sa_ligne_reste(session_fk):
 
 
 def test_la_purge_descend_sur_plusieurs_etages(session_fk):
-    """Un bail porte ses objets remis : les deux partent avec le bailleur.
+    """Un lot porte ses baux, un bail ses objets remis : tout part avec le lot.
 
     Les affaires (#1688) puis les sondages (#1821) ne servent plus d'exemple :
-    leur auteur est facultatif, ils restent. Le bail est PERSONNEL — et l'objet
-    remis n'a pas d'existence hors du bail qui le porte.
+    leur auteur est facultatif, ils restent. Le bailleur non plus depuis #3778 :
+    un bail peut n'en avoir aucun, la purge le délie (l'étape 10 de
+    `supprimer_compte` supprime le bail, `test_locataire_arrivant`). Le lot, lui,
+    est obligatoire — et l'objet remis n'existe pas hors du bail qui le porte.
     """
     from datetime import date
 
@@ -121,9 +123,8 @@ def test_la_purge_descend_sur_plusieurs_etages(session_fk):
     from app.models.copropriete import Lot
 
     bailleur = Utilisateur(email="a@test", hashed_password="x", prenom="A", nom="B")
-    autre = Utilisateur(email="b@test", hashed_password="x", prenom="C", nom="D")
-    lot = Lot(numero="12")
-    for ligne in (bailleur, autre, lot):
+    lot, autre = Lot(numero="12"), Lot(numero="13")
+    for ligne in (bailleur, lot, autre):
         session_fk.add(ligne)
     session_fk.commit()
     bail = LocationBail(lot_id=lot.id, bailleur_id=bailleur.id, date_entree=date(2026, 1, 1))
@@ -132,14 +133,15 @@ def test_la_purge_descend_sur_plusieurs_etages(session_fk):
     session_fk.add(RemiseObjet(bail_id=bail.id, libelle="Clé porte palière"))
     session_fk.commit()
 
-    purger(session_fk, "utilisateur", bailleur.id)
+    purger(session_fk, "lot", lot.id)
     session_fk.commit()
 
     assert session_fk.exec(select(LocationBail)).all() == []
     assert session_fk.exec(select(RemiseObjet)).all() == [], (
         "l'objet remis part avec le bail : il n'existe pas sans lui"
     )
-    assert session_fk.exec(select(Utilisateur)).all() != [], "l'autre compte devait rester"
+    assert session_fk.exec(select(Lot)).all() != [], "l'autre lot devait rester"
+    assert session_fk.exec(select(Utilisateur)).all() != [], "le bailleur devait rester"
 
 
 def test_purger_une_ligne_inexistante_ne_fait_rien_et_ne_leve_pas(session_fk):

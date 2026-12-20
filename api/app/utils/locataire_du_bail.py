@@ -1,0 +1,156 @@
+"""Le locataire d'un bail : un compte, ou des coordonnées saisies — jamais les deux (#3778).
+
+## Pourquoi une seule porte
+
+Le conseil syndical enregistre le locataire qui vient d'emménager, avant qu'il ait un
+compte : nom, prénom, courriel, téléphone, date d'arrivée. Quand ce locataire s'inscrit,
+**son inscription fait foi** (arbitré le 20/12/2026, choix (a)) : les coordonnées saisies
+par un tiers sont EFFACÉES, et c'est le compte qui dit son nom.
+
+Quatre chemins posaient `locataire_id` : le courriel saisi au bail
+(`auto_match_service`), le nom du bailleur déclaré à l'inscription
+(`rattachement_bailleur`), le choix d'un compte par le bailleur ou le conseil
+(`PATCH /bailleur/baux/{id}`, `creer-multi`), et désormais le lot que le locataire
+déclare lui-même (`rattachement_locataire`). Chacun aurait effacé — ou oublié
+d'effacer — à sa façon. 🔒 `test_locataire_du_bail_source_unique.py` refuse un
+`locataire_id` écrit ailleurs qu'ici (le détachement d'un compte supprimé excepté).
+
+## Le nom affiché
+
+`nom_affiche_locataire` : le compte s'il y en a un, sinon le nom saisi. ⚠️ Les baux
+rattachés AVANT ce lot gardent encore leurs coordonnées saisies ; leur effacement est
+un second temps, une version plus tard (`standards/06` §3) : la version précédente du
+code tire le nom de ces champs, et un retour arrière les afficherait vides.
+"""
+
+from __future__ import annotations
+
+from typing import Iterable, Optional
+
+from sqlmodel import Session, select
+
+from app.models.core import LocationBail, StatutBail, Utilisateur
+from app.utils.noms import nom_affiche
+from app.utils.rapprochement_noms import _matches_user, _user_keys
+from app.utils.recuperer import precharger
+
+#: Les coordonnées saisies par un tiers, que l'inscription remplace.
+COORDONNEES_SAISIES = (
+    "locataire_nom",
+    "locataire_prenom",
+    "locataire_email",
+    "locataire_telephone",
+)
+
+
+def rattacher_compte(bail: LocationBail, user_id: Optional[int]) -> None:
+    """LA porte : ce compte devient le locataire du bail, et ce qui était saisi s'efface.
+
+    `user_id` vide ne détache rien ici : un bail sans compte garde ce qu'on y a saisi.
+    Ne committe pas.
+    """
+    if user_id is None or bail.locataire_id == user_id:
+        return
+    bail.locataire_id = user_id
+    for champ in COORDONNEES_SAISIES:
+        setattr(bail, champ, None)
+
+
+def detacher_compte(bail: LocationBail) -> None:
+    """Le bail n'a plus de compte pour locataire — le bailleur ou le conseil l'a retiré.
+
+    Ce qu'on saisit ensuite redevient le locataire. Ne committe pas.
+    """
+    bail.locataire_id = None
+
+
+def noms_affiches(session: Session, baux: Iterable[LocationBail]) -> dict[int, str]:
+    """« Prénom NOM » du locataire de chaque bail — le compte d'abord, d'UNE requête (#1838)."""
+    baux = list(baux)
+    comptes = {
+        u.id: u
+        for u in precharger(session, Utilisateur, {b.locataire_id for b in baux if b.locataire_id})
+    }
+    noms = {}
+    for bail in baux:
+        compte = comptes.get(bail.locataire_id) if bail.locataire_id else None
+        if compte is not None:
+            noms[bail.id] = nom_affiche(compte.prenom, compte.nom)
+        else:
+            noms[bail.id] = nom_affiche(bail.locataire_prenom, bail.locataire_nom)
+    return noms
+
+
+def baux_saisis_pour(session: Session, user: Utilisateur, lot_ids: list[int]) -> list[LocationBail]:
+    """Les baux en cours, sans compte, que le conseil a saisis au nom de ce locataire sur ces lots.
+
+    Le nom saisi doit répondre au sien (`rapprochement_noms`, la règle des imports). Un
+    arrivant saisi sur plusieurs lots (logement, cave, parking) a un bail par lot, de même
+    identité et de même entrée : c'est UN foyer, et tous ses baux sont rendus. Deux
+    identités candidates, et aucune n'est retenue — on ne choisit pas entre deux foyers.
+    """
+    if not lot_ids:
+        return []
+    cles = _user_keys(user.nom or "", user.prenom or "")
+    candidats = [
+        b
+        for b in session.exec(
+            select(LocationBail).where(
+                LocationBail.lot_id.in_(lot_ids),  # type: ignore[union-attr]
+                LocationBail.locataire_id.is_(None),  # type: ignore[union-attr]
+                LocationBail.statut != StatutBail.termine,
+            )
+        ).all()
+        if b.locataire_nom
+        and _matches_user(" ".join(filter(None, (b.locataire_nom, b.locataire_prenom))), cles)
+    ]
+    foyers = {_foyer(b) for b in candidats}
+    return sorted(candidats, key=lambda b: b.id) if len(foyers) == 1 else []
+
+
+def _foyer(bail: LocationBail) -> tuple:
+    """Ce qui fait d'une saisie un même arrivant : son identité saisie et son entrée."""
+    return (
+        *((v or "").strip().casefold() for v in (bail.locataire_nom, bail.locataire_prenom)),
+        (bail.locataire_email or "").strip().casefold(),
+        bail.date_entree,
+    )
+
+
+def rattacher_aux_baux_saisis(
+    session: Session, user: Utilisateur, lot_ids: list[int]
+) -> list[LocationBail]:
+    """Le locataire qui déclare ses lots devient le locataire des baux que le conseil a saisis.
+
+    Ses badges, qu'il vient de recevoir hors bail, deviennent ceux du bail de leur lot : sa
+    fin les rendra (`acces_bail.adopter_declares`). Rend les baux. Ne committe pas.
+    """
+    from app.utils.acces_bail import adopter_declares
+    from app.utils.journal_securite import journaliser_securite
+
+    baux = baux_saisis_pour(session, user, lot_ids)
+    for bail in baux:
+        rattacher_compte(bail, user.id)
+        session.add(bail)
+    if not baux:
+        return []
+    session.flush()
+    for bail in baux:
+        adopter_declares(session, bail)
+    #  Des IDENTIFIANTS, jamais un nom (`test_journal_securite.py`).
+    journaliser_securite(
+        "rattachement_bail_saisi",
+        acteur_id=user.id,
+        cible_id=user.id,
+        detail="baux " + ", ".join(str(b.id) for b in baux),
+    )
+    return baux
+
+
+__all__ = [
+    "COORDONNEES_SAISIES",
+    "baux_saisis_pour",
+    "rattacher_aux_baux_saisis",
+    "noms_affiches",
+    "rattacher_compte",
+]

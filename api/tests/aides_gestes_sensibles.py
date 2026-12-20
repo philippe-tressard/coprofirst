@@ -112,6 +112,13 @@ GESTES_SENSIBLES = {
     "NOM d'un présent (#2082) — un geste pour autrui, qui doit se relire",
     ("utils/points_conseil_validation.py", "auto_valider"): "un compte rendu validé d'office "
     "au bout de sept jours (#2042), sans acteur — ses textes deviennent lisibles à l'affaire",
+    ("routers/bailleur/arrivants.py", "enregistrer_arrivant"): "le conseil saisit le "
+    "locataire arrivant d'un lot (#3778) : les coordonnées d'une personne sans compte, "
+    "saisies par un tiers, et le bail qu'il remplace terminé",
+    ("utils/bailleur_du_lot.py", "adopter_baux_sans_bailleur"): "un copropriétaire devient "
+    "le bailleur d'un bail saisi par le conseil (#3778) : les badges lui reviendront",
+    ("utils/locataire_du_bail.py", "rattacher_aux_baux_saisis"): "un locataire inscrit "
+    "rattaché au bail que le conseil a saisi à son nom (#3778) : il en garde les badges",
     ("utils/rattachement_bailleur.py", "rattacher_au_bailleur"): "un locataire rattaché "
     "d'office au bail ou au logement de son bailleur, par le seul nom (#1136) : il en "
     "reçoit les badges",

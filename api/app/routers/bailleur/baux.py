@@ -29,7 +29,11 @@ from app.utils.limiter import LIMITE_RECHERCHE_DE_PERSONNES, limiter
 from app.utils.recuperer import ou_404, ou_rien, present_ou_404
 from app.schemas_nom_servi import NomServi
 
-from .commun import BailCreateMulti, BailOut, BailTerminer, BailUpdate
+from .commun import BailCreateMulti, BailOut, BailTerminer, BailUpdate, lire_baux
+from app.auth.deps import est_moderateur, est_rattache_au_lot
+from app.utils.bailleur_du_lot import bailleur_du_lot
+from app.utils.locataire_du_bail import COORDONNEES_SAISIES, detacher_compte, rattacher_compte
+from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
 from app.utils.acces_bail import adopter_declares, objets_remis, rendre_au_bailleur
 from app.auth.appartenance import (
     clause_locataire_designable,
@@ -53,7 +57,7 @@ def mes_baux(
         .where(LocationBail.bailleur_id == user.id)
         .order_by(LocationBail.cree_le.desc())
     ).all()
-    return baux
+    return lire_baux(session, baux)
 
 
 @router.get("/tous-les-baux", response_model=List[BailOut])
@@ -61,8 +65,21 @@ def tous_les_baux(
     user: Utilisateur = Depends(require_cs_or_admin),
     session: Session = Depends(get_session),
 ):
-    """Admin / CS : liste de tous les baux (tous statuts, tous bailleurs)."""
-    return session.exec(select(LocationBail).order_by(LocationBail.cree_le.desc())).all()
+    """Admin / CS : tous les baux qui ONT un bailleur (tous statuts).
+
+    ⚠️ Divergence déclarée (#3778) : les baux sans bailleur — le locataire arrivant
+    saisi par le conseil sur le lot d'un copropriétaire sans compte — n'y sont pas.
+    Les apps publiées lisent cette route et décodent `bailleur_id` comme un entier ;
+    le site lit `GET /bailleur/baux-du-conseil`, qui les sert tous.
+    """
+    return lire_baux(
+        session,
+        session.exec(
+            select(LocationBail)
+            .where(LocationBail.bailleur_id.is_not(None))  # type: ignore[union-attr]
+            .order_by(LocationBail.cree_le.desc())
+        ).all(),
+    )
 
 
 @router.delete("/baux/{bail_id}", status_code=204)
@@ -93,7 +110,68 @@ def supprimer_bail(
 #  `lot_ids`. Une seule garde, une seule construction.
 
 
-def _exiger_locataire(
+def bail_avec_bailleur(session: Session, bail_id: int, user: Utilisateur) -> LocationBail:
+    """Le bail, s'il est le vôtre (`exiger_bail_du_bailleur`) ET qu'il a un bailleur — **409** sinon.
+
+    Un bail sans bailleur (#3778) ne se lit ni ne se corrige par ces routes, que les
+    apps publiées décodent avec un bailleur obligatoire : le conseil passe par
+    `/bailleur/arrivants/{id}`.
+    """
+    bail = exiger_bail_du_bailleur(session, bail_id, user)
+    if bail.bailleur_id is None:
+        raise HTTPException(
+            status_code=409,
+            detail="Ce bail n'a pas de bailleur inscrit : il se gère comme un nouvel arrivant",
+        )
+    return bail
+
+
+def bailleur_du_bail_cree(session: Session, lot, user: Utilisateur) -> Optional[int]:
+    """Qui est le bailleur d'un bail que CE compte pose sur ce lot.
+
+    Le copropriétaire du lot, c'est lui. Le conseil, sur le lot d'un autre : le seul
+    copropriétaire inscrit du lot (`utils/bailleur_du_lot`), ou personne — jamais le
+    membre du conseil qui saisit (il devenait jusqu'ici le bailleur du lot d'un autre).
+    """
+    if est_rattache_au_lot(user, lot.id, comme=TYPES_COPROPRIETAIRES) or not est_moderateur(user):
+        return user.id
+    return bailleur_du_lot(session, lot.id)
+
+
+def modifier_bail(session: Session, bail: LocationBail, data: BailUpdate) -> None:
+    """Corriger un bail — par la porte unique du locataire (`utils/locataire_du_bail`).
+
+    Un compte rattaché fait foi : les coordonnées envoyées avec lui sont ignorées.
+    Désigner `locataire_id: null` détache le compte, et ce qui est saisi redevient
+    le locataire. Ne committe pas.
+    """
+    champs = data.model_dump(exclude_unset=True)
+    if "locataire_id" in champs:
+        compte = champs.pop("locataire_id")
+        if compte is None:
+            detacher_compte(bail)
+    else:
+        compte = bail.locataire_id
+    if compte is not None:
+        for champ in COORDONNEES_SAISIES:
+            champs.pop(champ, None)
+    for k, v in champs.items():
+        setattr(bail, k, v)
+    rattacher_compte(bail, compte)
+    bail.mis_a_jour_le = horloge.maintenant()
+    session.add(bail)
+
+
+def terminer(session: Session, bail: LocationBail, date_sortie) -> None:
+    """Terminer un bail : ses badges reviennent au bailleur (`utils/acces_bail`). Ne committe pas."""
+    rendre_au_bailleur(session, bail)
+    bail.statut = StatutBail.termine
+    bail.date_sortie_reelle = date_sortie or horloge.aujourd_hui()
+    bail.mis_a_jour_le = horloge.maintenant()
+    session.add(bail)
+
+
+def exiger_locataire(
     session: Session, locataire_id: Optional[int], *, deja: Optional[int] = None
 ) -> None:
     """Le compte désigné comme locataire est de ceux que la recherche rendrait — **404** sinon.
@@ -131,7 +209,7 @@ def creer_bail_multi(
     #  🔒 « Ce lot est-il le vôtre ? » AVANT toute écriture, pour TOUS les lots :
     #  la demande est refusée entière, jamais un bail posé à moitié (#1535).
     lots = [exiger_lot_du_bailleur(session, lot_id, user) for lot_id in data.lot_ids]
-    _exiger_locataire(session, data.locataire_id)
+    exiger_locataire(session, data.locataire_id)
 
     created: List[LocationBail] = []
     now = horloge.maintenant()
@@ -147,9 +225,15 @@ def creer_bail_multi(
                 status_code=409,
                 detail=f"Le lot {lot.numero} a déjà un bail en cours",
             )
+        bailleur_id = bailleur_du_bail_cree(session, lot, user)
+        if bailleur_id is None:
+            raise HTTPException(
+                status_code=409,
+                detail="Ce lot n'a pas de copropriétaire inscrit : enregistrez un nouvel arrivant",
+            )
         bail = LocationBail(
             lot_id=lot.id,
-            bailleur_id=user.id,
+            bailleur_id=bailleur_id,
             locataire_id=data.locataire_id,
             locataire_nom=data.locataire_nom,
             locataire_prenom=data.locataire_prenom,
@@ -162,6 +246,8 @@ def creer_bail_multi(
             cree_le=now,
             mis_a_jour_le=now,
         )
+        #  Un compte désigné fait foi : la saisie qui l'accompagne s'efface (#3778).
+        rattacher_compte(bail, data.locataire_id)
         session.add(bail)
         created.append(bail)
     session.flush()
@@ -170,7 +256,7 @@ def creer_bail_multi(
     session.commit()
     for b in created:
         session.refresh(b)
-    return created
+    return lire_baux(session, created)
 
 
 @router.get("/baux/{bail_id}", response_model=BailOut)
@@ -179,7 +265,7 @@ def get_bail(
     user: Utilisateur = Depends(require_proprietaire),
     session: Session = Depends(get_session),
 ):
-    return exiger_bail_du_bailleur(session, bail_id, user)
+    return lire_baux(session, [bail_avec_bailleur(session, bail_id, user)])[0]
 
 
 @router.patch("/baux/{bail_id}", response_model=BailOut)
@@ -191,15 +277,12 @@ def update_bail(
     user: Utilisateur = Depends(require_proprietaire),
     session: Session = Depends(get_session),
 ):
-    bail = exiger_bail_du_bailleur(session, bail_id, user)
-    _exiger_locataire(session, data.locataire_id, deja=bail.locataire_id)
-    for k, v in data.model_dump(exclude_unset=True).items():
-        setattr(bail, k, v)
-    bail.mis_a_jour_le = horloge.maintenant()
-    session.add(bail)
+    bail = bail_avec_bailleur(session, bail_id, user)
+    exiger_locataire(session, data.locataire_id, deja=bail.locataire_id)
+    modifier_bail(session, bail, data)
     session.commit()
     session.refresh(bail)
-    return bail
+    return lire_baux(session, [bail])[0]
 
 
 @router.post("/baux/{bail_id}/terminer", response_model=BailOut)
@@ -209,16 +292,11 @@ def terminer_bail(
     user: Utilisateur = Depends(require_proprietaire),
     session: Session = Depends(get_session),
 ):
-    bail = exiger_bail_du_bailleur(session, bail_id, user)
-    #  Retour automatique de tous les accès confiés — la règle : `utils/acces_bail`.
-    rendre_au_bailleur(session, bail)
-    bail.statut = StatutBail.termine
-    bail.date_sortie_reelle = data.date_sortie_reelle or horloge.aujourd_hui()
-    bail.mis_a_jour_le = horloge.maintenant()
-    session.add(bail)
+    bail = bail_avec_bailleur(session, bail_id, user)
+    terminer(session, bail, data.date_sortie_reelle)
     session.commit()
     session.refresh(bail)
-    return bail
+    return lire_baux(session, [bail])[0]
 
 
 # ── Recherche locataire inscrit ────────────────────────────────────────────────
@@ -249,7 +327,7 @@ def _info(u: Utilisateur) -> LocataireInfo:
 #  « Ce compte peut-il être le locataire d'un bail ? » — `appartenance.clause_locataire_designable`
 #  (#2153) : la recherche portait sur tous les comptes — conseil, administration,
 #  syndic, autres copropriétaires. La recherche, ses suggestions et la désignation
-#  au bail (`_exiger_locataire`) lisent la même règle.
+#  au bail (`exiger_locataire`) lisent la même règle.
 
 
 @router.get("/locataires-suggeres", response_model=List[LocataireInfo])

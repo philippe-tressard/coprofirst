@@ -76,4 +76,35 @@ CONSERVATION_BAUX = (
 )
 
 
-__all__ = ["ACCES_ANCIEN", "CONSERVATION_BAUX", "PERSONNES_SANS_COMPTE", "QUI_LIT_QUOI"]
+#: Les mêmes puces depuis le locataire arrivant que saisit le conseil (#3778, migration
+#: 0379) : le conseil enregistre lui aussi l'identité d'un locataire sans compte, son
+#: inscription l'efface (aucun bail rattaché n'en gardait en production le 20/12/2026,
+#: compté sur l'actif), et un bail peut n'avoir aucun bailleur inscrit. Les deux
+#: précédentes restent, telles que la 0349 les a posées : c'est elles que la 0379
+#: remplace, et la 0349 ne change pas.
+PERSONNES_SANS_COMPTE_ARRIVANT = (
+    "<li><strong>Personnes sans compte\xa0:</strong> un copropriétaire bailleur, ou le "
+    "conseil syndical à l'arrivée d'un locataire, peut enregistrer l'identité de ce "
+    "locataire (nom, prénom, adresse électronique, téléphone) pour un bail, que ce "
+    "locataire ait un compte ou non\xa0; quand il s'inscrit, son compte remplace "
+    "l'identité saisie, qui est effacée. L'administration de la copropriété tient les "
+    "coordonnées des membres du syndic et des contacts des prestataires. Ces personnes "
+    "ont les mêmes droits que les titulaires d'un compte (point\xa06).</li>"
+)
+CONSERVATION_BAUX_ARRIVANT = (
+    "<li>Baux enregistrés par un bailleur, avec l'identité du locataire qu'il y a saisie\xa0: "
+    "conservés tant que le compte du bailleur existe, et supprimés avec lui. Un bail que le "
+    "conseil syndical enregistre pour un lot dont le copropriétaire n'a pas de compte est "
+    "conservé jusqu'à ce que ce copropriétaire le reprenne en s'inscrivant, ou que le "
+    "conseil le supprime.</li>"
+)
+
+
+__all__ = [
+    "ACCES_ANCIEN",
+    "CONSERVATION_BAUX",
+    "CONSERVATION_BAUX_ARRIVANT",
+    "PERSONNES_SANS_COMPTE",
+    "PERSONNES_SANS_COMPTE_ARRIVANT",
+    "QUI_LIT_QUOI",
+]

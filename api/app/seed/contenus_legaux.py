@@ -43,7 +43,10 @@ from app.seed.contenus_legaux_decisions_ag import DECISIONS_AG
 from app.seed.contenus_legaux_noms_proteges import NOMS_PROTEGES
 from app.seed.contenus_legaux_passkeys import DONNEES_TECHNIQUES
 from app.seed.contenus_legaux_signalements import SIGNALEMENTS_EDITEUR
-from app.seed.contenus_legaux_destinataires import CONSERVATION_BAUX, PERSONNES_SANS_COMPTE
+from app.seed.contenus_legaux_destinataires import (
+    CONSERVATION_BAUX_ARRIVANT,
+    PERSONNES_SANS_COMPTE_ARRIVANT,
+)
 from app.seed.contenus_legaux_personnes_exterieures import (
     CONSERVATION_PERSONNES_EXTERIEURES,
     PERSONNES_EXTERIEURES,
@@ -367,7 +370,7 @@ DEFAULT_LEGAL = {
         + TELEMETRIE_ACCES
         + TELEMETRIE_GESTES
         + JOURNAL_SECURITE
-        + PERSONNES_SANS_COMPTE
+        + PERSONNES_SANS_COMPTE_ARRIVANT
         + PERSONNES_EXTERIEURES
         + "</ul><h2>3. Finalités et bases légales</h2><ul><li><strong>Gestion de la copropriété</strong> — base\xa0: "
         "intérêt légitime (art.\xa06-1-f).</li><li><strong>Authentification et sécurité</strong> — "
@@ -419,7 +422,7 @@ DEFAULT_LEGAL = {
         + "</li>"
         + CONSERVATION_RELEVES
         + CONSERVATION_NOTIFICATIONS
-        + CONSERVATION_BAUX
+        + CONSERVATION_BAUX_ARRIVANT
         + CONSERVATION_PERSONNES_EXTERIEURES
         + "</ul><h2>6. Vos droits</h2><p>Conformément au RGPD vous disposez "
         "des droits d'accès (art.\xa015), rectification (art.\xa016), effacement (art.\xa017), portabilité "

@@ -48,10 +48,10 @@ from app.models.core import (
     StatutLotImport,
     UserLot,
 )
+from app.utils.acces_bail import objets_remis
 from app.utils.purge_referentielle import purger
 from app.utils.telemetrie_compte import effacer_telemetrie
 from app.utils.types_acces import TYPES_ACCES
-from app.utils.acces_bail import objets_remis
 
 #: Ce qu'un compte supprimé LAISSE, sans nom (#1688, #1821 — arbitrages du
 #: 10/10/2026) : la référence est facultative, la purge la délie, l'écran dit
@@ -114,6 +114,16 @@ CONTENUS_PERSONNELS: dict[tuple[str, str], str] = {
     ("masquage_auteur", "auteur_id"): "un masque posé sur la personne : il ne vise plus personne",
     ("avis", "auteur_id"): (
         "un avis nominatif sur l'application, publié avec l'accord de son auteur (#2075)"
+    ),
+}
+
+
+#: Les contenus PERSONNELS dont la référence est facultative : la purge les délierait,
+#: c'est une étape de `supprimer_compte` qui les supprime. Chacun dit laquelle.
+SUPPRIMES_PAR_UNE_ETAPE: dict[tuple[str, str], str] = {
+    ("location_bail", "bailleur_id"): (
+        "facultative depuis #3778 (le bail d'un lot sans copropriétaire inscrit) ; "
+        "l'étape 10 supprime les baux de la personne"
     ),
 }
 
