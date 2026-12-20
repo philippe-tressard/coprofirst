@@ -10,6 +10,7 @@
 	import type { PersonneLiee } from '#lib/api/index.ts';
 	import { versFiche } from '#lib/fiches.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import LiensContact from '#lib/components/LiensContact.svelte';
 	import { lieu } from '#lib/lieu.svelte.ts';
 
 	export let personne: PersonneLiee;
@@ -27,12 +28,7 @@
 {/if}
 {#if coordonnees && (personne.telephone || personne.courriel)}
 	<span class="coordonnees">
-		{#if personne.telephone}
-			<a href="tel:{personne.telephone}">{personne.telephone}</a>
-		{/if}
-		{#if personne.courriel}
-			<a href="mailto:{personne.courriel}">{personne.courriel}</a>
-		{/if}
+		<LiensContact telephone={personne.telephone} courriel={personne.courriel} />
 	</span>
 {/if}
 

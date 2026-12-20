@@ -9,7 +9,6 @@
 	import { fiches, type FicheLot } from '#lib/api/index.ts';
 	import Badge from '#lib/components/Badge.svelte';
 	import CaracteristiquesLot from '#lib/components/CaracteristiquesLot.svelte';
-	import ConstatsLots from '#lib/components/ConstatsLots.svelte';
 	import { fmtDate } from '#lib/date.ts';
 	import type { SectionDeFiche } from '#lib/fiches.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -35,8 +34,8 @@
 		{ code: 'acces', titre: $t('Badges et télécommandes'), compte: fiche.acces.length },
 		{ code: 'dossiers', titre: $t('Dossiers'), compte: fiche.affaires.length },
 		{ code: 'documents', titre: $t('Documents'), compte: fiche.documents.length },
-		{ code: 'a-verifier', titre: $t('À vérifier'), compte: fiche.a_verifier.length },
 	];
+	import TableFiche from './TableFiche.svelte';
 </script>
 
 <CadreFiche
@@ -46,14 +45,10 @@
 	sousTitre={[lot.batiment_nom, lot.etage_libelle_complet].filter(Boolean).join(SEPARATEUR.point)}
 	urlPdf={fiches.urlPdfLot(lot.id)}
 	{sections}
+	aVerifier={fiche.a_verifier}
 >
 	<svelte:fragment slot="pastilles">
 		<Badge teinte="badge-blue">{lot.libelle_nature}</Badge>
-		{#if fiche.a_verifier.length}
-			<Badge teinte="badge-orange">
-				{$t('{n} à vérifier', { n: fiche.a_verifier.length })}
-			</Badge>
-		{/if}
 	</svelte:fragment>
 
 	<SectionFiche {sections} code="bien">
@@ -88,30 +83,23 @@
 	</SectionFiche>
 
 	<SectionFiche {sections} code="personnes">
-		{#if fiche.personnes.length === 0}
-			<p class="muted">{$t('Personne n’est rattaché à ce lot.')}</p>
-		{:else}
-			<div class="table-wrap">
-				<table class="table">
-					<thead>
-						<tr>
-							<th>{$t('Personne')}</th>
-							<th>{$t('Lien')}</th>
-							<th>{$t('Autres lots')}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each fiche.personnes as p, i (`${p.id ?? 'sans'}-${p.lien}-${i}`)}
-							<tr>
-								<td><PersonneFiche personne={p} coordonnees /></td>
-								<td>{p.lien_libelle}</td>
-								<td>{p.autres_lots.join(', ')}</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-		{/if}
+		<TableFiche
+			vide={fiche.personnes.length === 0}
+			messageVide={$t('Personne n’est rattaché à ce lot.')}
+		>
+			<svelte:fragment slot="entetes">
+				<th>{$t('Personne')}</th>
+				<th>{$t('Lien')}</th>
+				<th>{$t('Autres lots')}</th>
+			</svelte:fragment>
+			{#each fiche.personnes as p, i (`${p.id ?? 'sans'}-${p.lien}-${i}`)}
+				<tr>
+					<td><PersonneFiche personne={p} coordonnees /></td>
+					<td>{p.lien_libelle}</td>
+					<td>{p.autres_lots.join(', ')}</td>
+				</tr>
+			{/each}
+		</TableFiche>
 	</SectionFiche>
 
 	<SectionFiche {sections} code="baux">
@@ -131,32 +119,18 @@
 	</SectionFiche>
 
 	<SectionFiche {sections} code="documents">
-		{#if fiche.documents.length === 0}
-			<p class="muted">{$t('Aucun document rattaché.')}</p>
-		{:else}
-			<div class="table-wrap">
-				<table class="table">
-					<thead>
-						<tr>
-							<th>{$t('Document')}</th>
-							<th>{$t('Publié le')}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each fiche.documents as d (d.id)}
-							<tr>
-								<td>{d.titre}</td>
-								<td>{fmtDate(d.publie_le)}</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-		{/if}
-	</SectionFiche>
-
-	<SectionFiche {sections} code="a-verifier">
-		<ConstatsLots constats={fiche.a_verifier} videTexte={$t('Rien à vérifier.')} />
+		<TableFiche vide={fiche.documents.length === 0} messageVide={$t('Aucun document rattaché.')}>
+			<svelte:fragment slot="entetes">
+				<th>{$t('Document')}</th>
+				<th>{$t('Publié le')}</th>
+			</svelte:fragment>
+			{#each fiche.documents as d (d.id)}
+				<tr>
+					<td>{d.titre}</td>
+					<td>{fmtDate(d.publie_le)}</td>
+				</tr>
+			{/each}
+		</TableFiche>
 	</SectionFiche>
 </CadreFiche>
 

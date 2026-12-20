@@ -16,65 +16,56 @@
 	export let acces: AccesFiche[];
 	/** Le compte dont on lit la fiche : son nom ne renvoie pas à lui-même. */
 	export let lecteurDe: number | null = null;
+	import TableFiche from './TableFiche.svelte';
 </script>
 
-{#if acces.length === 0}
-	<p class="muted">{$t('Aucun badge ni télécommande.')}</p>
-{:else}
-	<div class="table-wrap">
-		<table class="table">
-			<thead>
-				<tr>
-					<th>{$t('Type')}</th>
-					<th>{$t('Code')}</th>
-					<th>{$t('Lot')}</th>
-					<th>{$t('Porteur')}</th>
-					<th>{$t('Accès')}</th>
-					<th>{$t('Statut')}</th>
-					<th>{$t('Note du conseil syndical')}</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each acces as a (`${a.type_acces}-${a.id}`)}
-					<tr>
-						<td>{a.type_libelle}</td>
-						<td class="code">{a.code}</td>
-						<td>
-							{#if a.lot_id}
-								<a href={versFiche($lieu.url, 'lot', a.lot_id)}>{a.lot_libelle ?? '—'}</a>
-							{:else}
-								{a.lot_libelle ?? '—'}
-							{/if}
-						</td>
-						<td>
-							<PorteurAcces acces={a}>
-								{#if a.porteur_id && a.porteur_id !== lecteurDe}
-									<a href={versFiche($lieu.url, 'personne', a.porteur_id)}>{a.porteur_nom}</a>
-								{:else}
-									{a.porteur_nom}
-								{/if}
-							</PorteurAcces>
-						</td>
-						<td class="acces">
-							<BadgePerimetre libelle={a.perimetre_libelle}>
-								<span class="muted">—</span>
-							</BadgePerimetre>
-							{#if a.exception_cs}
-								<span class="badge badge-orange">{$t('Exception CS')}</span>
-							{/if}
-						</td>
-						<td>
-							<Badge teinte={statutAccesBadge(a.statut)} compact>
-								{$t(statutAccesLabel(a.statut))}
-							</Badge>
-						</td>
-						<td class="note">{a.commentaire ?? ''}</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-	</div>
-{/if}
+<TableFiche vide={acces.length === 0} messageVide={$t('Aucun badge ni télécommande.')}>
+	<svelte:fragment slot="entetes">
+		<th>{$t('Type')}</th>
+		<th>{$t('Code')}</th>
+		<th>{$t('Lot')}</th>
+		<th>{$t('Porteur')}</th>
+		<th>{$t('Accès')}</th>
+		<th>{$t('Statut')}</th>
+		<th>{$t('Note du conseil syndical')}</th>
+	</svelte:fragment>
+	{#each acces as a (`${a.type_acces}-${a.id}`)}
+		<tr>
+			<td>{a.type_libelle}</td>
+			<td class="code">{a.code}</td>
+			<td>
+				{#if a.lot_id}
+					<a href={versFiche($lieu.url, 'lot', a.lot_id)}>{a.lot_libelle ?? '—'}</a>
+				{:else}
+					{a.lot_libelle ?? '—'}
+				{/if}
+			</td>
+			<td>
+				<PorteurAcces acces={a}>
+					{#if a.porteur_id && a.porteur_id !== lecteurDe}
+						<a href={versFiche($lieu.url, 'personne', a.porteur_id)}>{a.porteur_nom}</a>
+					{:else}
+						{a.porteur_nom}
+					{/if}
+				</PorteurAcces>
+			</td>
+			<td class="acces">
+				<BadgePerimetre libelle={a.perimetre_libelle}>
+					<span class="muted">—</span>
+				</BadgePerimetre>
+				{#if a.exception_cs}
+					<span class="badge badge-orange">{$t('Exception CS')}</span>
+				{/if}
+			</td>
+			<td>
+				<Badge teinte={statutAccesBadge(a.statut)} compact>
+					{$t(statutAccesLabel(a.statut))}
+				</Badge>
+			</td>
+			<td class="note">{a.commentaire ?? ''}</td>
+		</tr>
+	{/each}
+</TableFiche>
 
 <style>
 	.code {

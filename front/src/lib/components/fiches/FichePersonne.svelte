@@ -11,7 +11,6 @@
 	import { fiches, type FichePersonne } from '#lib/api/index.ts';
 	import Badge from '#lib/components/Badge.svelte';
 	import BadgeStatutCompte from '#lib/components/BadgeStatutCompte.svelte';
-	import ConstatsLots from '#lib/components/ConstatsLots.svelte';
 	import { fmtDate, fmtDatetime } from '#lib/date.ts';
 	import { versFiche, type SectionDeFiche } from '#lib/fiches.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -45,10 +44,10 @@
 		{ code: 'dossiers', titre: $t('Dossiers'), compte: fiche.affaires.length },
 		{ code: 'participation', titre: $t('Participation') },
 		{ code: 'compte', titre: $t('Compte') },
-		{ code: 'a-verifier', titre: $t('À vérifier'), compte: fiche.a_verifier.length },
 	];
 	$: habite = [c.batiment_nom, c.etage_libelle].filter(Boolean).join(SEPARATEUR.point);
 	$: societe = [c.societe, c.fonction].filter(Boolean).join(SEPARATEUR.tiret);
+	import TableFiche from './TableFiche.svelte';
 </script>
 
 <CadreFiche
@@ -57,6 +56,7 @@
 	titre={c.nom_affiche}
 	urlPdf={fiches.urlPdfPersonne(c.id)}
 	{sections}
+	aVerifier={fiche.a_verifier}
 >
 	<svelte:fragment slot="pastilles">
 		<BadgeStatutCompte statut={c.statut} />
@@ -66,11 +66,6 @@
 		{#each c.roles_libelles as role (role)}
 			<Badge teinte="badge-blue">{role}</Badge>
 		{/each}
-		{#if fiche.a_verifier.length}
-			<Badge teinte="badge-orange">
-				{$t('{n} à vérifier', { n: fiche.a_verifier.length })}
-			</Badge>
-		{/if}
 	</svelte:fragment>
 
 	<SectionFiche {sections} code="identite">
@@ -99,40 +94,28 @@
 	</SectionFiche>
 
 	<SectionFiche {sections} code="lots">
-		{#if fiche.lots.length === 0}
-			<p class="muted">{$t('Aucun lot rattaché.')}</p>
-		{:else}
-			<div class="table-wrap">
-				<table class="table">
-					<thead>
-						<tr>
-							<th>{$t('Lot')}</th>
-							<th>{$t('Nature')}</th>
-							<th>{$t('Situation')}</th>
-							<th>{$t('Lien')}</th>
-							<th>{$t('Occupant')}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each fiche.lots as lot (lot.id)}
-							<tr>
-								<td><a href={versFiche($lieu.url, 'lot', lot.id)}>{lot.nom_du_lot}</a></td>
-								<td>{lot.libelle_type_complet}</td>
-								<td>
-									{[lot.batiment_nom, lot.etage_libelle_complet]
-										.filter(Boolean)
-										.join(SEPARATEUR.point)}
-								</td>
-								<td>{lot.type_lien_libelle}</td>
-								<td>
-									{#if lot.occupant}<PersonneFiche personne={lot.occupant} />{/if}
-								</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-		{/if}
+		<TableFiche vide={fiche.lots.length === 0} messageVide={$t('Aucun lot rattaché.')}>
+			<svelte:fragment slot="entetes">
+				<th>{$t('Lot')}</th>
+				<th>{$t('Nature')}</th>
+				<th>{$t('Situation')}</th>
+				<th>{$t('Lien')}</th>
+				<th>{$t('Occupant')}</th>
+			</svelte:fragment>
+			{#each fiche.lots as lot (lot.id)}
+				<tr>
+					<td><a href={versFiche($lieu.url, 'lot', lot.id)}>{lot.nom_du_lot}</a></td>
+					<td>{lot.libelle_type_complet}</td>
+					<td>
+						{[lot.batiment_nom, lot.etage_libelle_complet].filter(Boolean).join(SEPARATEUR.point)}
+					</td>
+					<td>{lot.type_lien_libelle}</td>
+					<td>
+						{#if lot.occupant}<PersonneFiche personne={lot.occupant} />{/if}
+					</td>
+				</tr>
+			{/each}
+		</TableFiche>
 	</SectionFiche>
 
 	<SectionFiche {sections} code="baux">
@@ -141,44 +124,34 @@
 
 	<SectionFiche {sections} code="mandats">
 		<TableMandatsFiche mandats={fiche.mandats} />
-		{#if fiche.delegations.length === 0}
-			<p class="muted suite">{$t('Aucune délégation.')}</p>
-		{:else}
-			<div class="table-wrap suite">
-				<table class="table">
-					<thead>
-						<tr>
-							<th>{$t('Personne aidée')}</th>
-							<th>{$t('Aidant')}</th>
-							<th>{$t('Période')}</th>
-							<th>{$t('État')}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each fiche.delegations as d (d.id)}
-							<tr>
-								<td>
-									{#if d.mandant_id === c.id}
-										{d.mandant_nom}
-									{:else}
-										<a href={versFiche($lieu.url, 'personne', d.mandant_id)}>{d.mandant_nom}</a>
-									{/if}
-								</td>
-								<td>
-									{#if d.aidant_id === c.id}
-										{d.aidant_nom}
-									{:else}
-										<a href={versFiche($lieu.url, 'personne', d.aidant_id)}>{d.aidant_nom}</a>
-									{/if}
-								</td>
-								<td>{fmtDate(d.date_debut)}{SEPARATEUR.fleche}{fmtDate(d.date_fin)}</td>
-								<td>{d.statut_libelle}</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-		{/if}
+		<TableFiche vide={fiche.delegations.length === 0} messageVide={$t('Aucune délégation.')} suite>
+			<svelte:fragment slot="entetes">
+				<th>{$t('Personne aidée')}</th>
+				<th>{$t('Aidant')}</th>
+				<th>{$t('Période')}</th>
+				<th>{$t('État')}</th>
+			</svelte:fragment>
+			{#each fiche.delegations as d (d.id)}
+				<tr>
+					<td>
+						{#if d.mandant_id === c.id}
+							{d.mandant_nom}
+						{:else}
+							<a href={versFiche($lieu.url, 'personne', d.mandant_id)}>{d.mandant_nom}</a>
+						{/if}
+					</td>
+					<td>
+						{#if d.aidant_id === c.id}
+							{d.aidant_nom}
+						{:else}
+							<a href={versFiche($lieu.url, 'personne', d.aidant_id)}>{d.aidant_nom}</a>
+						{/if}
+					</td>
+					<td>{fmtDate(d.date_debut)}{SEPARATEUR.fleche}{fmtDate(d.date_fin)}</td>
+					<td>{d.statut_libelle}</td>
+				</tr>
+			{/each}
+		</TableFiche>
 	</SectionFiche>
 
 	<SectionFiche {sections} code="acces">
@@ -240,16 +213,9 @@
 			{/if}
 		</ChampsFiche>
 	</SectionFiche>
-
-	<SectionFiche {sections} code="a-verifier">
-		<ConstatsLots constats={fiche.a_verifier} videTexte={$t('Rien à vérifier.')} />
-	</SectionFiche>
 </CadreFiche>
 
 <style>
-	.suite {
-		margin-top: 0.75rem;
-	}
 	.note {
 		margin: 0.6rem 0 0;
 		font-size: var(--fs-sm);

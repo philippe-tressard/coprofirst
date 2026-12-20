@@ -2,17 +2,22 @@
   **Le cadre d'une fiche du conseil** (#3780, maquette A arbitrée le 20/12/2026) : le titre
   et ses pastilles, les deux gestes — copier le lien de la fiche, l'exporter en PDF —, le sommaire numéroté, les sections, et le rappel de confidentialité.
 
-  La fiche d'une personne et celle d'un lot ne diffèrent que par leurs sections.
+  La fiche d'une personne et celle d'un lot ne diffèrent que par leurs sections ; la
+  dernière, « À vérifier », et sa pastille sont les mêmes : elles s'écrivent ici.
 
   🔗 L'export est un LIEN (`download`), comme celui du parc des badges : la réponse est un
   fichier, que le navigateur reçoit avec la session.
 -->
 <script lang="ts">
+	import type { ConstatPatrimoine } from '#lib/api/index.ts';
+	import Badge from '#lib/components/Badge.svelte';
 	import BoutonLien from '#lib/components/BoutonLien.svelte';
+	import ConstatsLots from '#lib/components/ConstatsLots.svelte';
 	import { fmtDate, jourIso } from '#lib/date.ts';
 	import { lienDeFiche, type SectionDeFiche, type TypeFiche } from '#lib/fiches.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import SectionFiche from './SectionFiche.svelte';
 
 	export let type: TypeFiche;
 	export let id: number;
@@ -20,7 +25,15 @@
 	/** Ce qui situe la fiche sous son titre — « Bât. 1 · 3ème étage ». */
 	export let sousTitre = '';
 	export let urlPdf: string;
+	/** Les sections propres à la fiche ; « À vérifier » s'y ajoute, la dernière. */
 	export let sections: SectionDeFiche[];
+	export let aVerifier: ConstatPatrimoine[];
+
+	let toutes: SectionDeFiche[];
+	$: toutes = [
+		...sections,
+		{ code: 'a-verifier', titre: $t('À vérifier'), compte: aVerifier.length },
+	];
 </script>
 
 <header class="entete">
@@ -29,7 +42,12 @@
 		{#if sousTitre}
 			<p class="sous-titre">{sousTitre}</p>
 		{/if}
-		<div class="pastilles"><slot name="pastilles" /></div>
+		<div class="pastilles">
+			<slot name="pastilles" />
+			{#if aVerifier.length}
+				<Badge teinte="badge-orange">{$t('{n} à vérifier', { n: aVerifier.length })}</Badge>
+			{/if}
+		</div>
 	</div>
 	<div class="gestes-fiche">
 		<BoutonLien chemin={lienDeFiche(type, id)} quoi={$t('la fiche')} />
@@ -39,7 +57,7 @@
 
 <nav class="sommaire" aria-label={$t('Sommaire de la fiche')}>
 	<ol>
-		{#each sections as s (s.code)}
+		{#each toutes as s (s.code)}
 			<li>
 				<a href="#fiche-{s.code}">{s.titre}</a>
 				{#if s.compte != null}
@@ -51,6 +69,10 @@
 </nav>
 
 <slot />
+
+<SectionFiche sections={toutes} code="a-verifier">
+	<ConstatsLots constats={aVerifier} videTexte={$t('Rien à vérifier.')} />
+</SectionFiche>
 
 <p class="pied">
 	{$t('Fiche établie le {date}', { date: fmtDate(jourIso()) })}{SEPARATEUR.point}{$t(

@@ -11,39 +11,30 @@
 
 	export let mandats: MandatFiche[];
 	export let sansLot = false;
+	import TableFiche from './TableFiche.svelte';
 </script>
 
-{#if mandats.length === 0}
-	<p class="muted">{$t('Aucun mandat de gestion.')}</p>
-{:else}
-	<div class="table-wrap">
-		<table class="table">
-			<thead>
-				<tr>
-					{#if !sansLot}<th>{$t('Lot')}</th>{/if}
-					<th>{$t('Mandataire')}</th>
-					<th>{$t('Pour')}</th>
-					<th>{$t('Période')}</th>
-					<th>{$t('État')}</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each mandats as m (m.id)}
-					<tr>
-						{#if !sansLot}
-							<td><a href={versFiche($lieu.url, 'lot', m.lot_id)}>{m.lot_nom}</a></td>
-						{/if}
-						<td><PersonneFiche personne={m.mandataire} coordonnees /></td>
-						<td><PersonneFiche personne={m.bailleur} /></td>
-						<td>{fmtDate(m.date_debut)}{SEPARATEUR.fleche}{fmtDate(m.date_fin)}</td>
-						<td>
-							<Badge teinte={m.actif ? 'badge-green' : 'badge-gray'} compact>
-								{m.actif ? $t('En cours') : $t('Terminé')}
-							</Badge>
-						</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-	</div>
-{/if}
+<TableFiche vide={mandats.length === 0} messageVide={$t('Aucun mandat de gestion.')}>
+	<svelte:fragment slot="entetes">
+		{#if !sansLot}<th>{$t('Lot')}</th>{/if}
+		<th>{$t('Mandataire')}</th>
+		<th>{$t('Pour')}</th>
+		<th>{$t('Période')}</th>
+		<th>{$t('État')}</th>
+	</svelte:fragment>
+	{#each mandats as m (m.id)}
+		<tr>
+			{#if !sansLot}
+				<td><a href={versFiche($lieu.url, 'lot', m.lot_id)}>{m.lot_nom}</a></td>
+			{/if}
+			<td><PersonneFiche personne={m.mandataire} coordonnees /></td>
+			<td><PersonneFiche personne={m.bailleur} /></td>
+			<td>{fmtDate(m.date_debut)}{SEPARATEUR.fleche}{fmtDate(m.date_fin)}</td>
+			<td>
+				<Badge teinte={m.actif ? 'badge-green' : 'badge-gray'} compact>
+					{m.actif ? $t('En cours') : $t('Terminé')}
+				</Badge>
+			</td>
+		</tr>
+	{/each}
+</TableFiche>
