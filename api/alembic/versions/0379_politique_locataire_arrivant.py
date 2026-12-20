@@ -6,7 +6,7 @@ chacune par un remplacement exact (`seed/contenus_legaux_destinataires`) : un te
 porte plus la phrase d'avant (réécrit par l'administrateur) ne change pas.
 
 - « 2. Données collectées » : le conseil, comme le bailleur, enregistre l'identité d'un
-  locataire sans compte.
+  locataire sans compte ; son inscription l'efface au profit de son compte.
 - « 5. Durée de conservation » : un bail sans bailleur inscrit est conservé jusqu'à ce que
   le copropriétaire le reprenne, ou que le conseil le supprime.
 

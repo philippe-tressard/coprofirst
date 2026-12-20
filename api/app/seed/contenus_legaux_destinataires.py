@@ -77,17 +77,17 @@ CONSERVATION_BAUX = (
 
 
 #: Les mêmes puces depuis le locataire arrivant que saisit le conseil (#3778, migration
-#: 0379) : le conseil enregistre lui aussi l'identité d'un locataire sans compte, et un
-#: bail peut n'avoir aucun bailleur inscrit. « Son inscription l'efface » n'est pas écrit :
-#: vrai des baux rattachés depuis #3778, pas encore de ceux d'avant — la phrase viendra
-#: avec l'effacement de leurs coordonnées. Les deux
+#: 0379) : le conseil enregistre lui aussi l'identité d'un locataire sans compte, son
+#: inscription l'efface (aucun bail rattaché n'en gardait en production le 20/12/2026,
+#: compté sur l'actif), et un bail peut n'avoir aucun bailleur inscrit. Les deux
 #: précédentes restent, telles que la 0349 les a posées : c'est elles que la 0379
 #: remplace, et la 0349 ne change pas.
 PERSONNES_SANS_COMPTE_ARRIVANT = (
     "<li><strong>Personnes sans compte\xa0:</strong> un copropriétaire bailleur, ou le "
     "conseil syndical à l'arrivée d'un locataire, peut enregistrer l'identité de ce "
     "locataire (nom, prénom, adresse électronique, téléphone) pour un bail, que ce "
-    "locataire ait un compte ou non\xa0; l'administration de la copropriété tient les "
+    "locataire ait un compte ou non\xa0; quand il s'inscrit, son compte remplace "
+    "l'identité saisie, qui est effacée. L'administration de la copropriété tient les "
     "coordonnées des membres du syndic et des contacts des prestataires. Ces personnes "
     "ont les mêmes droits que les titulaires d'un compte (point\xa06).</li>"
 )
