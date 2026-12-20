@@ -44,14 +44,33 @@ La ligne `remontee_bug` naît dans la transaction du dossier ; la tâche permane
 dont la réponse se perd ouvre le ticket deux fois : le corps porte la référence du dossier,
 le tri repère le doublon.
 
-## 4. Le dialogue avec l'utilisateur, dans son dossier
+## 4. Le dialogue avec l'utilisateur, dans son dossier (`utils/remontees_bug/dialogue.py`, #3732)
 
-- Messages signés « Assistance CoproFirst » (prise en charge, question, reclassement,
-  correction en vX.Y.Z, clôture). Avant d'écrire un auteur neuf, reprendre la façon dont un
-  message automatique s'écrit déjà dans un dossier (relance, réponse par courriel, fusion).
-- Une question quand une information manque ; la réponse de l'utilisateur est reportée sur le
-  ticket au passage suivant. Relance à 7 jours, clôture « faute de réponse » à 21 jours.
+La production est le seul **relais** : elle détient la clé de l'App, l'agent de tri n'a aucun
+secret de production. Le même passage de la tâche `remontees_bug` envoie, puis relaie.
+
+- **Signature** : une Suite `commentaire` sans compte, `auteur_qualite = "assistance"`, rendue
+  « Assistance CoproFirst » (`noms.QUALITE_ASSISTANCE`) — comme la Suite du syndic sans compte
+  (#2554). Aucun type d'évolution neuf : les apps publiées ne le connaîtraient pas. La cloche
+  de l'auteur sonne (`ticket_update`).
+- **Prise en charge** : écrite quand le ticket s'ouvre.
+- **Ticket → dossier, contrat FERMÉ** (`contrat.lire_entrant`) : un commentaire dont la
+  première ligne est `<!-- coprofirst:<type> -->`, écrit par le propriétaire du dépôt ou par
+  l'App. Types : `question` et `information` (texte libre, échappé, 2 000 caractères au plus),
+  `correction` (`version: X.Y.Z` en deuxième ligne), `cloture`. Tout autre commentaire —
+  l'analyse du robot, les « OK » / « STOP » de l'éditeur — ne sort pas du ticket. Les phrases
+  fixes se disent dans la langue de l'auteur (catalogue, section `notifications`).
+- **Dossier → ticket** : seuls les écrits PUBLICS de l'auteur du dossier (message ou Suite),
+  et seulement pendant qu'une question est ouverte — ni le gestionnaire du site, ni une note
+  interne, ni un nom, ni une pièce jointe. En bloc averti, comme la description.
+- **Relance à 7 jours, clôture « faute de réponse » à 21 jours**, côté production : le ticket
+  se ferme (« non planifié »), le dossier le dit ; son statut reste au gestionnaire du site.
+- **Idempotent** : `remontee_message` garde les identifiants relayés (commentaire GitHub,
+  Suite), uniques en base — un passage rejoué ne prévient pas deux fois. Les commentaires
+  se relisent sur une fenêtre de 3 jours, en un appel par page pour tout le dépôt.
+- **Fin du suivi** : clôture, ticket disparu (404, 410), purge échue (`CONSERVATION_JOURS`).
 - **Aucun délai de résolution n'est annoncé** tant qu'une offre payante ne le définit pas.
+- Le reclassement (`reclassement`, §6) viendra avec le lot 2c.
 
 ## 5. Le classement (tâche cloud, toutes les heures)
 
