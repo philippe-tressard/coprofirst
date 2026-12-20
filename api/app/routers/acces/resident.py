@@ -88,7 +88,7 @@ def _mes_acces(
     #  liste lisait `user_id` plus les tables d'attribution, que sept chemins
     #  écrivaient et dont un seul servait le conjoint inscrit après coup.
     sortie = acces_de(session, type_acces, user.id)
-    return AccesPorteur.depuis(session, type_acces, sortie, langue)
+    return AccesPorteur.depuis(session, type_acces, sortie, langue, user)
 
 
 def _signaler_perdu(

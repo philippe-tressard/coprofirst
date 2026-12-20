@@ -172,6 +172,12 @@ TERMES: dict[str, Terme] = {
         note="le nom (la procuration), jamais le verbe",
     ),
     "aidant": Terme("aidant", "carer", "qui lit ce que reçoit une personne qu'il aide"),
+    "personne_exterieure": Terme(
+        "personne extérieure",
+        "outside person",
+        "qui a en main un badge du lot sans avoir de compte : infirmier, proche, artisan",
+        note="« aidant » est le compte d'une délégation : écarté (#3777)",
+    ),
     "syndic": Terme("syndic", "managing agent", "le gestionnaire mandaté par la copropriété"),
     "conseil_syndical": Terme(
         "conseil syndical",

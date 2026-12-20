@@ -41,7 +41,14 @@ import re
 
 from fastapi.routing import APIRoute
 
-from app.routers.acces import imports_telecommandes, imports_vigik, parc, portes, resident
+from app.routers.acces import (
+    imports_telecommandes,
+    imports_vigik,
+    parc,
+    personne_exterieure,
+    portes,
+    resident,
+)
 
 #: L'ordre d'inclusion réel, lu dans `routers/acces/__init__.py`.
 #:
@@ -51,6 +58,8 @@ from app.routers.acces import imports_telecommandes, imports_vigik, parc, portes
 #: donc cette liste au FICHIER, pour qu'une divergence échoue.
 ORDRE = [
     ("resident", resident),
+    #  La personne extérieure (#3777) : trois segments dont le dernier est fixe.
+    ("personne_exterieure", personne_exterieure),
     #  🔴 Les imports AVANT `parc` depuis le 22/09/2026 : son joker
     #  `/admin/{type_cle}/{objet_id}` avalait `PATCH /admin/imports/{id}`.
     ("imports_vigik", imports_vigik),

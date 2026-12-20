@@ -127,8 +127,8 @@ def test_le_PDF_imprime_tout_le_manuel_qui_n_a_plus_de_bloc_deplie(document, man
     assert "<details" not in manuel and "<summary" not in manuel
     assert "<details" not in document and "<summary" not in document
     #  Le résumé d'une carte est imprimé — le cas zéro : on lit bien une carte.
-    assert "Vos lots, vos badges Vigik" in manuel
-    assert "Vos lots, vos badges Vigik" in document
+    assert "Vos lots, badges Vigik" in manuel
+    assert "Vos lots, badges Vigik" in document
     #  Le sommaire dit où lire la version toujours à jour, à l'adresse du site.
     assert "https://5hostachy.fr" + m.CHEMIN_MANUEL_EN_LIGNE in document
 
