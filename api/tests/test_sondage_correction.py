@@ -227,3 +227,91 @@ def test_le_schema_rend_l_ajout_d_option_impossible(base):
     """
     with pytest.raises(Exception):
         SondageUpdate(options=[{"libelle": "Option ajoutée en douce"}])
+
+
+# ── La clôture telle que le fil la porte : un instant CONSCIENT (#3796) ───────
+#
+#  Depuis #3474, le formulaire envoie `cloture_le` en ISO avec fuseau (`…Z`). Les
+#  tests ci-dessus passaient une date naïve, la forme de la base : aucun ne voyait
+#  la comparaison naïf / conscient lever une 500 dès le premier vote. Ceux-ci
+#  valident le corps comme FastAPI le reçoit.
+
+
+def _patch_fil(session, sondage, user, corps: dict):
+    return modifier_sondage(
+        sondage_id=sondage.id,
+        body=SondageUpdate.model_validate(corps),
+        session=session,
+        user=user,
+    )
+
+
+def _fil(instant) -> str:
+    """Un instant UTC naïf de la base, écrit comme le front l'envoie."""
+    return instant.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+
+def _a_la_minute(instant):
+    return instant.replace(second=0, microsecond=0)
+
+
+def test_corriger_un_sondage_vote_sans_toucher_a_la_cloture(base):
+    """Le cas du 21/12/2026 : la question corrigée, la clôture renvoyée inchangée."""
+    cs = compte(base, prefixe="cs", roles_json="conseil_syndical")
+    votant = compte(base, prefixe="votant", roles_json="résident")
+    fin = _a_la_minute(horloge.maintenant() + timedelta(days=30))
+    s = _sondage(base, cs, cloture_le=fin)
+    _voter(base, s, votant)
+
+    _patch_fil(base, s, cs, {"question": "Question corrigée", "cloture_le": _fil(fin)})
+
+    base.refresh(s)
+    assert s.question == "Question corrigée"
+    assert s.cloture_le == fin and s.cloture_le.tzinfo is None
+
+
+def test_reculer_la_cloture_recue_avec_fuseau_apres_un_vote(base):
+    cs = compte(base, prefixe="cs", roles_json="conseil_syndical")
+    votant = compte(base, prefixe="votant", roles_json="résident")
+    fin = _a_la_minute(horloge.maintenant() + timedelta(days=2))
+    s = _sondage(base, cs, cloture_le=fin)
+    _voter(base, s, votant)
+
+    _patch_fil(base, s, cs, {"cloture_le": _fil(fin + timedelta(days=7))})
+
+    base.refresh(s)
+    assert s.cloture_le == fin + timedelta(days=7)
+    assert s.cloture_le.tzinfo is None, "la base reçoit de l'UTC naïf"
+
+
+def test_avancer_la_cloture_recue_avec_fuseau_reste_refuse(base):
+    """Un décalage horaire explicite est ramené en UTC avant la comparaison."""
+    cs = compte(base, prefixe="cs", roles_json="conseil_syndical")
+    votant = compte(base, prefixe="votant", roles_json="résident")
+    fin = _a_la_minute(horloge.maintenant() + timedelta(days=10))
+    s = _sondage(base, cs, cloture_le=fin)
+    _voter(base, s, votant)
+    #  La même heure MURALE à Paris (+01:00) est une heure plus tôt en UTC.
+    plus_tot = fin.strftime("%Y-%m-%dT%H:%M:%S+01:00")
+
+    with pytest.raises(HTTPException) as err:
+        _patch_fil(base, s, cs, {"cloture_le": plus_tot})
+    assert err.value.status_code == 400
+    base.refresh(s)
+    assert s.cloture_le == fin
+
+
+def test_la_creation_ramene_la_cloture_en_utc_naif():
+    """Le même type à la création : la base ne reçoit jamais d'instant conscient."""
+    from datetime import datetime
+
+    from app.routers.sondages.commun import SondageCreate
+
+    corps = SondageCreate.model_validate(
+        {
+            "question": "Peinture du hall ?",
+            "cloture_le": "2027-04-30T11:50:00.000Z",
+            "options": [{"libelle": "Oui"}, {"libelle": "Non"}],
+        }
+    )
+    assert corps.cloture_le == datetime(2027, 4, 30, 11, 50)
