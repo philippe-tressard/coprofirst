@@ -173,10 +173,14 @@ ANCIEN_RESIDENT = "Ancien résident"
 #: (#2554) : sa réponse par courriel entre au fil, son nom dans l'en-tête de la
 #: Suite, et l'auteur affiché est « Le syndic » — jamais « Ancien résident ».
 QUALITE_SYNDIC = "syndic"
+#: Et celle d'un message de l'éditeur du logiciel dans un dossier « Bug » (#3732) :
+#: aucun compte n'écrit, le nom est celui du service — un nom propre, le même en anglais.
+QUALITE_ASSISTANCE = "assistance"
 QUALITES_AUTEUR = {
     "resident": "Un résident",
     "conseil": "Le conseil syndical",
     QUALITE_SYNDIC: "Le syndic",
+    QUALITE_ASSISTANCE: "Assistance CoproFirst",
 }
 
 

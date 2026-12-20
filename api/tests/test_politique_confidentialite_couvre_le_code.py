@@ -146,6 +146,13 @@ EXIGENCES = [
         ("github",),
     ),
     (
+        #  20/12/2026 (#3732) : les réponses de l'auteur aux questions de l'éditeur partent
+        #  vers le même dépôt.
+        "les réponses de l'auteur relayées à l'éditeur",
+        ("utils/remontees_bug/github.py", "def commenter"),
+        ("les réponses que vous y écrivez",),
+    ),
+    (
         "l'acheminement des courriels par un tiers",
         ("utils/smtp.py", "def "),
         #  ⚠️ Pas « courriel » ni « e-mail » seuls : le texte les emploie déjà

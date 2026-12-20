@@ -11,9 +11,10 @@ supprime un ticket `remontees_bug.contrat.CONSERVATION_JOURS` jours après sa cr
 laisse l'ancien texte dans l'historique du ticket. Les avis déjà reçus par courriel par
 l'éditeur ne sont pas à sa portée : la puce dit « supprimé du dépôt », rien de plus.
 
-`SIGNALEMENTS_EDITEUR_ANCIEN`, la rédaction de la v4.2 sans durée, reste littérale pour
-la migration 0371 qui la remplace dans le texte servi. Une seule rédaction en cours, lue
-par `contenus_legaux.DEFAULT_LEGAL` (bases neuves) et par les migrations 0370 et 0371. La version anglaise vit dans
+`SIGNALEMENTS_EDITEUR_ANCIEN`, la rédaction de la v4.2 sans durée, reste pour la
+migration 0371 qui la remplace dans le texte servi ; `SIGNALEMENTS_EDITEUR_V43`, sans le
+dialogue, pour la migration 0374. Une seule rédaction en cours, lue par
+`contenus_legaux.DEFAULT_LEGAL` (bases neuves) et par les migrations 0370, 0371 et 0374. La version anglaise vit dans
 `contenus_legaux_en`, qui n'est servie que relue par un juriste (#3303).
 """
 
@@ -37,13 +38,21 @@ SIGNALEMENTS_EDITEUR_ANCIEN = (
     "donnée personnelle. Ce texte reste dans le dépôt de l'éditeur jusqu'à ce qu'il "
     "l'efface\xa0; vous pouvez demander cet effacement à l'administration du site.</li>"
 )
-#: Elle suit la puce des notifications sur téléphone, dernière des services tiers.
-SIGNALEMENTS_EDITEUR = SIGNALEMENTS_EDITEUR_ANCIEN.replace(
+#: La rédaction de la v4.3 (0371) : la durée, sans le dialogue avec l'auteur.
+SIGNALEMENTS_EDITEUR_V43 = SIGNALEMENTS_EDITEUR_ANCIEN.replace(
     "Ce texte reste dans le dépôt de l'éditeur jusqu'à ce qu'il l'efface\xa0; vous pouvez "
     "demander cet effacement à l'administration du site.",
     "Le signalement est <strong>supprimé du dépôt "
     f"{duree_conservation(CONSERVATION_JOURS, _INSECABLE, langue=LANGUE_PAR_DEFAUT)} après sa création</strong>, ou "
     "plus tôt à votre demande auprès de l'administration du site.",
 )
+#: Elle suit la puce des notifications sur téléphone, dernière des services tiers. Le
+#: dialogue (#3732, `remontees_bug.dialogue`) relaie au dépôt les réponses de l'auteur.
+SIGNALEMENTS_EDITEUR = SIGNALEMENTS_EDITEUR_V43.replace(
+    "n'y mettez pas de donnée personnelle. ",
+    "n'y mettez pas de donnée personnelle. L'éditeur peut vous poser une question dans le "
+    "dossier\xa0; <strong>les réponses que vous y écrivez</strong> lui sont transmises de "
+    "la même façon, sans votre nom. ",
+)
 
-__all__ = ["SIGNALEMENTS_EDITEUR", "SIGNALEMENTS_EDITEUR_ANCIEN"]
+__all__ = ["SIGNALEMENTS_EDITEUR", "SIGNALEMENTS_EDITEUR_ANCIEN", "SIGNALEMENTS_EDITEUR_V43"]

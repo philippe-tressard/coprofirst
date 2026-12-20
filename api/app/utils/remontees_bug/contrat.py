@@ -76,10 +76,15 @@ def titre_du_ticket(sig: Signalement) -> str:
     return plafonner(PREFIXE + titre, TITRE_MAX)
 
 
+def _en_bloc(texte: str) -> list[str]:
+    """PURE. L'avertissement, puis le texte d'un utilisateur dans un bloc de code."""
+    cloture = _cloture(texte)
+    return [f"> ⚠️ {AVERTISSEMENT}", "", f"{cloture}text", texte, cloture]
+
+
 def corps_du_ticket(sig: Signalement) -> str:
     """PURE. Le corps : le contexte en clair, puis le texte de l'utilisateur en bloc."""
     texte = f"{sig.titre}\n\n{sig.description}".strip()
-    cloture = _cloture(texte)
     lignes = [
         f"<!-- {sig.reference} -->",
         f"**Dossier** : {sig.numero_affaire} — {sig.lien}",
@@ -89,10 +94,73 @@ def corps_du_ticket(sig: Signalement) -> str:
         f"**Créée le** : {sig.cree_le} (UTC)",
         f"**Pièces jointes** : {sig.pieces_jointes} — non transmises, à lire dans le dossier",
         "",
-        f"> ⚠️ {AVERTISSEMENT}",
-        "",
-        f"{cloture}text",
-        texte,
-        cloture,
+        *_en_bloc(texte),
     ]
     return "\n".join(lignes)
+
+
+# ── Le dialogue avec l'auteur, dans son dossier (spec §4, lot 2b) ─────────────
+#
+# 🔴 Le ticket portera aussi l'analyse du robot et les « OK » / « STOP » de l'éditeur :
+# RIEN n'en part vers le dossier, sauf un commentaire au format FERMÉ ci-dessous, écrit
+# par un auteur de confiance. Le texte libre (question, information) vient d'un agent
+# qui a lu un texte d'utilisateur : il entre en texte brut, plafonné, échappé — jamais
+# en HTML. Les autres messages sont des phrases DU CODE, dans la langue de l'auteur.
+
+#: La première ligne d'un commentaire destiné à l'auteur : `<!-- coprofirst:question -->`.
+MARQUE = re.compile(r"^<!--\s*coprofirst:([a-z_]+)\s*-->$")
+QUESTION, INFORMATION, CORRECTION, CLOTURE = "question", "information", "correction", "cloture"
+#: Ce que le robot peut dire à l'auteur — un type inconnu n'est pas relayé.
+TYPES_ENTRANTS = (QUESTION, INFORMATION, CORRECTION, CLOTURE)
+#: Ceux qui portent un texte libre ; les autres sont des phrases du code.
+TYPES_A_TEXTE = (QUESTION, INFORMATION)
+#: Le plafond d'un texte libre relayé au dossier, et d'une réponse relayée au ticket.
+MESSAGE_MAX = 2000
+#: La correction nomme sa version : `version: 4.3.1`, en deuxième ligne.
+VERSION = re.compile(r"^version\s*:\s*(\d+\.\d+\.\d+)$", re.IGNORECASE)
+#: Les auteurs dont un commentaire peut atteindre le dossier : l'éditeur, propriétaire du
+#: dépôt, et l'App elle-même (la tâche de tri du lot 4 écrira par elle). Les réponses que
+#: l'App relaie ne portent jamais la marque : elles commencent par l'avertissement.
+ASSOCIATIONS_DE_CONFIANCE = ("OWNER",)
+APP_DE_CONFIANCE = "coprofirst-signalements[bot]"
+
+
+class Entrant(BaseModel):
+    """Un message du robot pour l'auteur, lu sur le ticket."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    type: str
+    texte: str = ""
+    version: str = ""
+
+
+def de_confiance(association: str, auteur: str) -> bool:
+    """PURE. Le commentaire vient-il de l'éditeur ou de l'App ?"""
+    return association in ASSOCIATIONS_DE_CONFIANCE or auteur == APP_DE_CONFIANCE
+
+
+def lire_entrant(corps: str) -> Entrant | None:
+    """PURE. Le message que porte un commentaire du ticket — ou `None` s'il n'en porte pas.
+
+    Fermé : la première ligne est la marque d'un type connu ; une correction nomme une
+    version bien formée ; un message à texte en porte un. Tout le reste est ignoré.
+    """
+    lignes = (corps or "").replace("\r\n", "\n").strip().split("\n")
+    marque = MARQUE.match(lignes[0].strip())
+    if marque is None or marque[1] not in TYPES_ENTRANTS:
+        return None
+    type_, reste = marque[1], lignes[1:]
+    if type_ == CORRECTION:
+        version = VERSION.match(reste[0].strip()) if reste else None
+        return Entrant(type=type_, version=version[1]) if version else None
+    if type_ in TYPES_A_TEXTE:
+        texte = plafonner("\n".join(reste), MESSAGE_MAX)
+        return Entrant(type=type_, texte=texte) if texte else None
+    return Entrant(type=type_)
+
+
+def corps_de_reponse(texte: str) -> str:
+    """PURE. La réponse de l'auteur, relayée au ticket : en bloc, comme sa description."""
+    texte = plafonner(texte, MESSAGE_MAX)
+    return "\n".join(["**Réponse de l'auteur, depuis le dossier**", "", *_en_bloc(texte)])

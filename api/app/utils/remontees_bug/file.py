@@ -15,6 +15,8 @@
    cas. Une App non configurée ne consomme pas d'essai : c'est une attente, pas un échec.
 5. **L'affaire est relue à l'envoi** : la ligne ne porte rien de personnel, et une affaire
    supprimée emporte sa remontée (`oublier`, appelée par `delete_ticket`).
+6. **Le même passage relaie le dialogue** (`dialogue.relayer`, #3732) : un ticket ouvert
+   prévient l'auteur dans son dossier, puis les messages vont et viennent.
 
 ⚠️ Un envoi accepté par GitHub dont la réponse se perd laisse la ligne en attente : le
 ticket s'ouvrira deux fois. Le corps porte la référence de l'affaire, et le tri repère le
@@ -34,9 +36,9 @@ from sqlmodel import Session, col, delete, select
 
 from app.config import get_settings
 from app.models.core import Ticket, Utilisateur
-from app.models.remontees import RemonteeBug
+from app.models.remontees import RemonteeBug, RemonteeMessage
 from app.utils import horloge, installation
-from app.utils.remontees_bug import github
+from app.utils.remontees_bug import dialogue, github
 from app.utils.remontees_bug.contrat import (
     DESCRIPTION_MAX,
     Signalement,
@@ -93,7 +95,9 @@ def mettre_en_file(session: Session, ticket: Ticket) -> Optional[RemonteeBug]:
 
 
 def oublier(session: Session, ticket_id: int) -> None:
-    """La remontée part avec son affaire — SANS valider."""
+    """La remontée part avec son affaire, et la trace de son dialogue — SANS valider."""
+    ids = select(RemonteeBug.id).where(col(RemonteeBug.ticket_id) == ticket_id)
+    session.exec(delete(RemonteeMessage).where(col(RemonteeMessage.remontee_id).in_(ids)))
     session.exec(delete(RemonteeBug).where(col(RemonteeBug.ticket_id) == ticket_id))
 
 
@@ -150,6 +154,7 @@ def envoyer_en_attente(
     session: Optional[Session] = None,
     maintenant: Optional[datetime] = None,
     ouvrir: Callable[[str, str], int] = github.ouvrir_ticket,
+    relais: Optional[dict] = None,
 ) -> int:
     """La tâche permanente : envoie les remontées échues. Rend le nombre de tickets ouverts.
 
@@ -185,10 +190,22 @@ def envoyer_en_attente(
             else:
                 ligne.statut, ligne.envoye_le, ligne.motif = ENVOYE, maintenant, None
                 ouverts += 1
+                dialogue.prendre_en_charge(session, ligne, maintenant)
             session.add(ligne)
             #  Ligne par ligne : un ticket ouvert ne se rouvre pas si la suivante échoue.
             session.commit()
         logger.info("Remontées de bugs : %d ticket(s) ouvert(s)", ouverts)
+        try:
+            ecrits, relayees = dialogue.relayer(session, maintenant, **(relais or {}))
+        except github.RemonteeImpossible as exc:
+            session.rollback()
+            logger.warning("Remontées de bugs : dialogue non relayé (%s)", exc)
+        else:
+            logger.info(
+                "Remontées de bugs : %d message(s) au dossier, %d réponse(s) au ticket",
+                ecrits,
+                relayees,
+            )
     except Exception as exc:  # noqa: BLE001 — la tâche planifiée ne meurt pas  # pragma: no cover
         session.rollback()
         logger.warning("Remontées de bugs non faites : %s", type(exc).__name__)
