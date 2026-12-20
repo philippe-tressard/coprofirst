@@ -15,14 +15,12 @@
 	import {
 		auth as authApi,
 		lots as lotsApi,
-		uploads as uploadsApi,
 		type MaDemandeProfil,
 		type MonLot,
 		type User,
 	} from '#lib/api/index.ts';
 	import { tenter } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
-	import ImageUpload from '#lib/components/ImageUpload.svelte';
 	import {
 		getPageConfig,
 		configStore,
@@ -37,34 +35,13 @@
 	import PersonnesMasquees from '#lib/components/PersonnesMasquees.svelte';
 	import MesTelevisions from '#lib/components/MesTelevisions.svelte';
 	import InformationsCompte from '#lib/components/InformationsCompte.svelte';
-	import ChampsEtage from '#lib/components/ChampsEtage.svelte';
-	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
+	import InformationsPersonnelles from '#lib/components/InformationsPersonnelles.svelte';
 	import DemarcheArrivant from '#lib/components/DemarcheArrivant.svelte';
 	import EncartAvertissement from '#lib/components/EncartAvertissement.svelte';
-	import ChampAdresseCompte from '#lib/components/ChampAdresseCompte.svelte';
-	import { adresseChangee, annonceLienEnvoye } from '#lib/comptes.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	$: _pc = getPageConfig($configStore, 'profil', defautsDePage('profil'), $t);
 	$: _siteNom = $siteNomStore;
-
-	// ── Infos personnelles ─────────────────────────────────────────────────────
-	let prenom = '';
-	let nom = '';
-	let telephone = '';
-	/**  L'étage de CHAQUE lot, par identifiant — `Lot.etage`, donc une donnée de
-	 *   PATRIMOINE, distincte de la précédente : un bailleur a un lot au 4ᵉ et
-	 *   habite ailleurs. Écrite par son occupant depuis le 09/09/2026 (#835) —
-	 *   c'est lui qui sait à quel étage il vit. */
-	let etagesLot: Record<number, number | null> = {};
-	let champsEtage: ChampsEtage;
-	let societe = '';
-	let fonction = '';
-	let email = '';
-	/** Exigé seulement si l'adresse change (#1549) — puis vidé, jamais gardé. */
-	let motDePasseAdresse = '';
-	let saving = false;
-	let uploadingAvatar = false;
 
 	// ── Notifications ─────────────────────────────────────────────────────────
 	let valeursNotifs: Record<string, boolean> = { ...DEFAUTS_NOTIFS };
@@ -101,12 +78,8 @@
 	//  extraite — la page s'en sert aussi, quarante lignes plus haut.
 
 	// ── Init ──────────────────────────────────────────────────────────────────
-	//  L'initialisation suit le STORE, pas le montage : le layout `(app)` peuple
-	//  `currentUser` dans SON `onMount`, et les `onMount` des enfants s'exécutent
-	//  AVANT ceux du parent. Sur un rechargement direct de /profil, cette page
-	//  lisait donc un store vide et laissait prénom, nom et e-mail blancs —
-	//  « Enregistrer » aurait écrasé les vraies valeurs (signalé le 14/08/2026).
-	//  Le drapeau évite d'écraser une saisie en cours quand `setUser` réassigne.
+	//  L'initialisation suit le STORE, pas le montage — la raison est écrite dans
+	//  `InformationsPersonnelles`, qui en fait autant pour l'identité et le contact.
 	let champsInitialises = false;
 	$: if ($currentUser && !champsInitialises) {
 		champsInitialises = true;
@@ -114,12 +87,6 @@
 	}
 
 	function initialiserDepuis(u: User) {
-		prenom = u.prenom ?? '';
-		nom = u.nom ?? '';
-		telephone = u.telephone ?? '';
-		societe = u.societe ?? '';
-		fonction = u.fonction ?? '';
-		email = u.email ?? '';
 		//  La démarche « Nouvel arrivant » s'initialise dans `DemarcheArrivant`.
 
 		//  Préférences d'e-mail. L'ancien format (huit clés `*_app` / `*_mail`) est
@@ -151,7 +118,6 @@
 		]);
 		mesLots = lots;
 		batiments = bats;
-		etagesLot = Object.fromEntries(mesLots.map((l) => [l.id, l.etage ?? null]));
 
 		const [dem, eDem] = await essayer<MaDemandeProfil[]>(authApi.mesDemandes(), []);
 		demandes = dem;
@@ -160,51 +126,6 @@
 	});
 
 	// ── Actions ───────────────────────────────────────────────────────────────
-	async function saveProfile() {
-		saving = true;
-		//  🔴 Une autre adresse n'est qu'une DEMANDE (#1549) : le serveur éprouve le
-		//  mot de passe, envoie le lien à la nouvelle adresse et l'avis à l'actuelle,
-		//  qui reste celle du compte jusqu'au clic. L'écran le dit, au lieu
-		//  d'annoncer « mis à jour » une adresse qui ne l'est pas encore.
-		const emailChanged = adresseChangee(email, $currentUser?.email);
-		const annonce = emailChanged ? annonceLienEnvoye(email) : $t('Profil mis à jour');
-		await tenter(async () => {
-			const updated = await authApi.updateMe({
-				prenom,
-				nom,
-				telephone: telephone || null,
-				societe: societe || null,
-				fonction: fonction || null,
-				...(emailChanged ? { email, mot_de_passe_actuel: motDePasseAdresse } : {}),
-			});
-			//  Les DEUX étages s'écrivent dans le composant qui les saisit : `Lot.etage`
-			//  est une autre table avec une autre règle d'accès (#835), et l'étage
-			//  personnel part par `PATCH /auth/me` — lequel prévient le gestionnaire du
-			//  site quand la saisie contredit le lot.
-			mesLots = await champsEtage.enregistrerEtagesDeLots();
-			setUser((await champsEtage.enregistrerEtagePersonnel()) ?? updated);
-			//  Le champ revient à l'adresse du compte — toujours l'ancienne — et le
-			//  mot de passe ne reste pas dans la page.
-			email = updated.email ?? email;
-			motDePasseAdresse = '';
-		}, annonce);
-		saving = false;
-	}
-
-	async function handleAvatarChange(e: CustomEvent<File>) {
-		uploadingAvatar = true;
-		await tenter(
-			async () => {
-				const { url } = await uploadsApi.avatar(e.detail);
-				const updated = { ...$currentUser!, photo_url: url };
-				setUser(updated);
-			},
-			$t('Photo de profil mise à jour'),
-			$t('Erreur lors de l’envoi du fichier'),
-		);
-		uploadingAvatar = false;
-	}
-
 	async function saveNotifs(valeurs: Record<string, boolean>, restreindre: boolean) {
 		const prefs = JSON.stringify(valeurs);
 		await tenter(
@@ -263,66 +184,7 @@
 <div class="largeur-saisie">
 	<!-- ── Avatar + Infos personnelles ──────────────────────────────────────── -->
 	<section class="card carte-profil">
-		<h2 class="section-title">{$t('Informations personnelles')}</h2>
-
-		<div class="avatar-profil">
-			<ImageUpload
-				currentUrl={$currentUser?.photo_url}
-				placeholder="👤"
-				label={$t('Changer la photo')}
-				shape="circle"
-				previewSize="100px"
-				uploading={uploadingAvatar}
-				on:change={handleAvatarChange}
-			/>
-		</div>
-
-		<form on:submit|preventDefault={saveProfile}>
-			<div class="form-grid">
-				<div class="field">
-					<label for="p-prenom">{$t('Prénom')}<EtoileRequis vide={!prenom} /></label>
-					<input id="p-prenom" type="text" bind:value={prenom} required />
-				</div>
-				<div class="field">
-					<label for="p-nom">{$t('Nom')}<EtoileRequis vide={!nom} /></label>
-					<input id="p-nom" type="text" bind:value={nom} required />
-				</div>
-			</div>
-			<ChampAdresseCompte
-				id="p-email"
-				bind:adresse={email}
-				adresseActuelle={$currentUser?.email ?? ''}
-				bind:motDePasse={motDePasseAdresse}
-			/>
-			<div class="field">
-				<label for="p-tel">{$t('Téléphone')}</label>
-				<input id="p-tel" type="tel" bind:value={telephone} placeholder="+33 6 00 00 00 00" />
-			</div>
-			<ChampsEtage bind:this={champsEtage} bind:etagesLot lots={mesLots} />
-			<div class="field">
-				<label for="p-societe">{$t('Société')}</label>
-				<input
-					id="p-societe"
-					type="text"
-					bind:value={societe}
-					placeholder={$t('Ex : Agence Dupont, Cabinet ABC…')}
-				/>
-			</div>
-			<div class="field">
-				<label for="p-fonction">{$t('Fonction')}</label>
-				<input
-					id="p-fonction"
-					type="text"
-					bind:value={fonction}
-					placeholder={$t('Ex : Gestionnaire, Mandataire…')}
-				/>
-			</div>
-			<div class="form-actions">
-				<button type="submit" class="btn btn-primary" disabled={saving}>
-					{saving ? $t('Enregistrement…') : $t('Enregistrer')}
-				</button>
-			</div>
-		</form>
+		<InformationsPersonnelles bind:lots={mesLots} />
 	</section>
 
 	<!-- ── Informations résidence ────────────────────────────────────────────── -->
@@ -454,11 +316,6 @@
 	}
 	.carte-profil {
 		margin-bottom: 1.5rem;
-	}
-	.avatar-profil {
-		display: flex;
-		justify-content: center;
-		margin-bottom: 1.25rem;
 	}
 	.bloc-demande {
 		margin-top: 1rem;
