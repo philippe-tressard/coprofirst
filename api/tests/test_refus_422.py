@@ -27,6 +27,12 @@ TECHNIQUES: dict[str, str] = {
     ),
     "utils/push/envoi.py:jeton non conforme au motif de {plateforme}": "jeton envoyé par l'app",
     "config.py:defaut": "réglage lu au démarrage, jamais une requête",
+    #  Le verdict du robot de tri (#3735) : rendu par un agent, jugé dans le workflow du
+    #  dépôt privé, jamais par une requête de l'API.
+    "utils/remontees_bug/tri.py:une question, et elle seule, porte un message": "verdict d'agent",
+    "utils/remontees_bug/tri.py:une proposition de copropriété, et elle seule, porte une "
+    "catégorie": "verdict d'agent",
+    "utils/remontees_bug/tri.py:catégorie hors de la liste fermée": "verdict d'agent",
     "config.py:DATABASE_URL doit désigner un serveur PostgreSQL "
     "(postgresql+psycopg://utilisateur:mot-de-passe@hôte:5432/base).": "réglage lu au démarrage",
 }
