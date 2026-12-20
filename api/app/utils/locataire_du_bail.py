@@ -81,16 +81,16 @@ def noms_affiches(session: Session, baux: Iterable[LocationBail]) -> dict[int, s
     return noms
 
 
-def bail_saisi_pour(
-    session: Session, user: Utilisateur, lot_ids: list[int]
-) -> Optional[LocationBail]:
-    """Le bail en cours, sans compte, que le conseil a saisi au nom de ce locataire sur ces lots.
+def baux_saisis_pour(session: Session, user: Utilisateur, lot_ids: list[int]) -> list[LocationBail]:
+    """Les baux en cours, sans compte, que le conseil a saisis au nom de ce locataire sur ces lots.
 
-    Le nom saisi doit répondre au sien (`rapprochement_noms`, la règle des imports) ; deux
-    baux candidats, et aucun n'est retenu — on ne choisit pas entre deux foyers.
+    Le nom saisi doit répondre au sien (`rapprochement_noms`, la règle des imports). Un
+    arrivant saisi sur plusieurs lots (logement, cave, parking) a un bail par lot, de même
+    identité et de même entrée : c'est UN foyer, et tous ses baux sont rendus. Deux
+    identités candidates, et aucune n'est retenue — on ne choisit pas entre deux foyers.
     """
     if not lot_ids:
-        return None
+        return []
     cles = _user_keys(user.nom or "", user.prenom or "")
     candidats = [
         b
@@ -104,38 +104,53 @@ def bail_saisi_pour(
         if b.locataire_nom
         and _matches_user(" ".join(filter(None, (b.locataire_nom, b.locataire_prenom))), cles)
     ]
-    return candidats[0] if len(candidats) == 1 else None
+    foyers = {_foyer(b) for b in candidats}
+    return sorted(candidats, key=lambda b: b.id) if len(foyers) == 1 else []
 
 
-def rattacher_au_bail_saisi(
+def _foyer(bail: LocationBail) -> tuple:
+    """Ce qui fait d'une saisie un même arrivant : son identité saisie et son entrée."""
+    return (
+        *((v or "").strip().casefold() for v in (bail.locataire_nom, bail.locataire_prenom)),
+        (bail.locataire_email or "").strip().casefold(),
+        bail.date_entree,
+    )
+
+
+def rattacher_aux_baux_saisis(
     session: Session, user: Utilisateur, lot_ids: list[int]
-) -> Optional[LocationBail]:
-    """Le locataire qui déclare ses lots devient le locataire du bail que le conseil a saisi.
+) -> list[LocationBail]:
+    """Le locataire qui déclare ses lots devient le locataire des baux que le conseil a saisis.
 
-    Ses badges, qu'il vient de recevoir hors bail, deviennent ceux du bail : sa fin
-    les rendra (`acces_bail.adopter_declares`). Rend le bail, ou `None`. Ne committe pas.
+    Ses badges, qu'il vient de recevoir hors bail, deviennent ceux du bail de leur lot : sa
+    fin les rendra (`acces_bail.adopter_declares`). Rend les baux. Ne committe pas.
     """
     from app.utils.acces_bail import adopter_declares
     from app.utils.journal_securite import journaliser_securite
 
-    bail = bail_saisi_pour(session, user, lot_ids)
-    if bail is None:
-        return None
-    rattacher_compte(bail, user.id)
-    session.add(bail)
+    baux = baux_saisis_pour(session, user, lot_ids)
+    for bail in baux:
+        rattacher_compte(bail, user.id)
+        session.add(bail)
+    if not baux:
+        return []
     session.flush()
-    adopter_declares(session, bail)
+    for bail in baux:
+        adopter_declares(session, bail)
     #  Des IDENTIFIANTS, jamais un nom (`test_journal_securite.py`).
     journaliser_securite(
-        "rattachement_bail_saisi", acteur_id=user.id, cible_id=user.id, detail=f"bail {bail.id}"
+        "rattachement_bail_saisi",
+        acteur_id=user.id,
+        cible_id=user.id,
+        detail="baux " + ", ".join(str(b.id) for b in baux),
     )
-    return bail
+    return baux
 
 
 __all__ = [
     "COORDONNEES_SAISIES",
-    "bail_saisi_pour",
-    "rattacher_au_bail_saisi",
+    "baux_saisis_pour",
+    "rattacher_aux_baux_saisis",
     "noms_affiches",
     "rattacher_compte",
 ]

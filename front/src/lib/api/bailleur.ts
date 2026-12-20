@@ -192,24 +192,3 @@ export const bailleur = {
 	mesAccesRecus: () => api.get<AccesBail[]>('/bailleur/mes-acces-recus'),
 	monBail: () => api.get<BailLocataire | null>('/bailleur/mon-bail'),
 };
-
-/**
- *  Les gestes d'un bail selon QUI les fait (#3778) — écrits une fois pour l'onglet
- *  et la page. Le conseil passe par `/bailleur/arrivants` : il y crée le locataire
- *  arrivant (le bailleur et le remplacement se décident au serveur) et y corrige ou
- *  termine tout bail, ceux sans bailleur compris, que les routes du bailleur
- *  refusent (409) parce que les apps publiées les lisent.
- */
-export function gestesBail(conseil: boolean) {
-	return conseil
-		? {
-				creer: bailleur.enregistrerArrivant,
-				corriger: bailleur.corrigerArrivant,
-				terminer: bailleur.terminerArrivant,
-			}
-		: {
-				creer: bailleur.creerBailMulti,
-				corriger: bailleur.updateBail,
-				terminer: bailleur.terminerBail,
-			};
-}

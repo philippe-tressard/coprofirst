@@ -46,6 +46,10 @@ from app.seed.contenus_legaux_destinataires import (
     CONSERVATION_BAUX_ARRIVANT,
     PERSONNES_SANS_COMPTE_ARRIVANT,
 )
+from app.seed.contenus_legaux_personnes_exterieures import (
+    CONSERVATION_PERSONNES_EXTERIEURES,
+    PERSONNES_EXTERIEURES,
+)
 from app.seed.contenus_legaux_etat_descriptif import LECTURE_ETAT_DESCRIPTIF
 from app.seed.contenus_legaux_canal import TELEMETRIE_ACCES
 from app.seed.contenus_legaux_licence import PARAGRAPHE_LICENCE
@@ -367,6 +371,7 @@ DEFAULT_LEGAL = {
         + TELEMETRIE_GESTES
         + JOURNAL_SECURITE
         + PERSONNES_SANS_COMPTE_ARRIVANT
+        + PERSONNES_EXTERIEURES
         + "</ul><h2>3. Finalités et bases légales</h2><ul><li><strong>Gestion de la copropriété</strong> — base\xa0: "
         "intérêt légitime (art.\xa06-1-f).</li><li><strong>Authentification et sécurité</strong> — "
         "base\xa0: intérêt légitime (art.\xa06-1-f).</li><li><strong>Communication résidents/CS</strong> — "
@@ -418,6 +423,7 @@ DEFAULT_LEGAL = {
         + CONSERVATION_RELEVES
         + CONSERVATION_NOTIFICATIONS
         + CONSERVATION_BAUX_ARRIVANT
+        + CONSERVATION_PERSONNES_EXTERIEURES
         + "</ul><h2>6. Vos droits</h2><p>Conformément au RGPD vous disposez "
         "des droits d'accès (art.\xa015), rectification (art.\xa016), effacement (art.\xa017), portabilité "
         "(art.\xa020), opposition (art.\xa021) et retrait du consentement (art.\xa07-3). Pour les exercer, "

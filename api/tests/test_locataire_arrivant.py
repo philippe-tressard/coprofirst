@@ -21,6 +21,7 @@ from datetime import date
 
 import pytest
 from fastapi import HTTPException
+from pydantic import ValidationError
 from sqlmodel import Session, select
 
 from app.models.core import (
@@ -44,7 +45,7 @@ from app.routers.bailleur.commun import BailTerminer, BailUpdate
 from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur, bailleur_du_lot
 from app.utils.locataire_du_bail import (
     COORDONNEES_SAISIES,
-    bail_saisi_pour,
+    baux_saisis_pour,
     noms_affiches,
     rattacher_compte,
 )
@@ -210,6 +211,42 @@ def test_un_compte_déjà_inscrit_au_courriel_saisi_est_rattaché_tout_de_suite(
     assert servi.locataire_nom is None and servi.locataire_email is None
 
 
+def test_le_compte_choisi_à_la_saisie_fait_foi(session):
+    cs = _conseil(session)
+    loc = compte(session, prefixe="loc", statut=StatutUtilisateur.locataire)
+
+    servi = _arrivant(session, cs, _lot(session, "D-4"), locataire_id=loc.id, locataire_nom=None)
+
+    assert servi.locataire_id == loc.id
+    assert servi.locataire_nom is None
+
+
+def test_ni_nom_ni_compte_l_arrivant_est_refusé():
+    with pytest.raises(ValidationError):
+        ArrivantCreate(lot_ids=[1], date_entree=ARRIVEE, locataire_nom="  ")
+
+
+def test_un_arrivant_sur_plusieurs_lots_a_un_bail_par_lot_tous_rattachés_au_courriel(session):
+    cs = _conseil(session)
+    loc = compte(session, prefixe="loc", statut=StatutUtilisateur.locataire)
+    lots = [_lot(session, "D-5"), _lot(session, "D-6")]
+
+    servis = enregistrer_arrivant(
+        requete_de_test("/bailleur/arrivants"),
+        ArrivantCreate(
+            lot_ids=[lot.id for lot in lots],
+            date_entree=ARRIVEE,
+            locataire_nom="Durand",
+            locataire_email=loc.email,
+        ),
+        cs,
+        session,
+    )
+
+    assert sorted(b.lot_id for b in servis) == sorted(lot.id for lot in lots)
+    assert {(b.locataire_id, b.locataire_nom) for b in servis} == {(loc.id, None)}
+
+
 def test_corriger_un_bail_rattaché_ignore_les_coordonnées_envoyées(session):
     """L'écran renvoie toujours les champs saisis : un compte rattaché les ignore."""
     cs = _conseil(session)
@@ -259,9 +296,9 @@ def test_le_locataire_qui_déclare_son_lot_reçoit_le_bail_saisi_à_son_nom(sess
         nom_proprietaire="Martin",
     )
 
-    assert bail_saisi_pour(session, loc, [lot.id]).id == servi.id
+    assert [b.id for b in baux_saisis_pour(session, loc, [lot.id])] == [servi.id]
     #  Le bail saisi à son nom n'est pas « un autre locataire » : il ne bloque pas.
-    assert not _deja_loue(session, [lot.id], loc.id, sauf_bail=servi.id)
+    assert not _deja_loue(session, [lot.id], loc.id, sauf_baux=[servi.id])
 
     rattacher_lots_declares(loc, [lot], session)
     session.commit()
@@ -271,13 +308,62 @@ def test_le_locataire_qui_déclare_son_lot_reçoit_le_bail_saisi_à_son_nom(sess
     assert bail.locataire_nom is None
 
 
+def test_le_locataire_saisi_sur_son_logement_et_sa_cave_reçoit_les_deux_baux(session):
+    """Un arrivant saisi sur plusieurs lots est UN foyer : ses baux viennent ensemble."""
+    cs = _conseil(session)
+    lots = [_lot(session, "F-3"), _lot(session, "F-4")]
+    servis = enregistrer_arrivant(
+        requete_de_test("/bailleur/arrivants"),
+        ArrivantCreate(
+            lot_ids=[lot.id for lot in lots],
+            date_entree=ARRIVEE,
+            locataire_nom="Durand",
+            locataire_prenom="Alice",
+        ),
+        cs,
+        session,
+    )
+    ids = [b.id for b in servis]
+    loc = compte(
+        session, prefixe="loc", prenom="Alice", nom="Durand", statut=StatutUtilisateur.locataire
+    )
+
+    assert sorted(b.id for b in baux_saisis_pour(session, loc, [lot.id for lot in lots])) == sorted(
+        ids
+    )
+    assert not _deja_loue(session, [lot.id for lot in lots], loc.id, sauf_baux=ids)
+
+    rattacher_lots_declares(loc, lots, session)
+    session.commit()
+
+    for bail_id in ids:
+        bail = session.get(LocationBail, bail_id)
+        assert (bail.locataire_id, bail.locataire_nom) == (loc.id, None)
+
+
+def test_deux_arrivées_du_même_nom_ne_sont_pas_un_foyer(session):
+    """Même nom, deux entrées : on ne choisit pas entre deux foyers."""
+    cs = _conseil(session)
+    un, deux = _lot(session, "F-5"), _lot(session, "F-6")
+    _arrivant(session, cs, un)
+    enregistrer_arrivant(
+        requete_de_test("/bailleur/arrivants"),
+        ArrivantCreate(lot_ids=[deux.id], date_entree=date(2026, 12, 1), locataire_nom="Durand"),
+        cs,
+        session,
+    )
+    loc = compte(session, prefixe="loc", nom="Durand", statut=StatutUtilisateur.locataire)
+
+    assert baux_saisis_pour(session, loc, [un.id, deux.id]) == []
+
+
 def test_un_autre_nom_ne_reçoit_pas_le_bail_saisi(session):
     cs = _conseil(session)
     lot = _lot(session, "F-2")
     _arrivant(session, cs, lot)
     autre = compte(session, prefixe="loc", nom="Martin", statut=StatutUtilisateur.locataire)
 
-    assert bail_saisi_pour(session, autre, [lot.id]) is None
+    assert baux_saisis_pour(session, autre, [lot.id]) == []
     assert _deja_loue(session, [lot.id], autre.id)
 
 

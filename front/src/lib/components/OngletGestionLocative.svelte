@@ -40,13 +40,12 @@
 	import { TITRE_ARCHIVES } from '#lib/archives.ts';
 	import {
 		bailleur as bailApi,
-		gestesBail,
 		lots as lotsApi,
 		type Bail,
 		type MonLot,
 		type ObjetRemis,
 	} from '#lib/api/index.ts';
-	import { bailVierge, lotsACocher, nomLocataire } from '#lib/bail.ts';
+	import { bailVierge, gestesBail, lotsACocher, nomLocataire } from '#lib/bail.ts';
 	import { confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
@@ -100,6 +99,11 @@
 	async function creerBail() {
 		if (newBailLotIds.size === 0 || !newBail.date_entree) {
 			toast('error', $t("Sélectionnez au moins un lot et renseignez la date d'entrée"));
+			return;
+		}
+		//  Le conseil enregistre une PERSONNE : son nom, ou son compte (#3778).
+		if ($estModerateur && !newBailLocataireId && !newBail.locataire_nom?.trim()) {
+			toast('error', $t('Renseignez le nom du locataire'));
 			return;
 		}
 		savingBail = true;
@@ -306,15 +310,19 @@
 							>
 								&#x270F;&#xFE0F;
 							</button>
-							<button class="btn btn-sm" on:click={() => ouvrirAccesBail(premierBail)}>
-								🔑 {$t('Accès')}
-							</button>
+							<!--  Les badges se confient DEPUIS le bailleur : sans bailleur inscrit
+							      (#3778), personne n'en porte à remettre. -->
+							{#if premierBail.bailleur_id !== null}
+								<button class="btn btn-sm" on:click={() => ouvrirAccesBail(premierBail)}>
+									🔑 {$t('Accès')}
+								</button>
+							{/if}
 						</div>
 					{/if}
 
 					<!-- Détails par bail (lot) -->
 					{#each group.baux as bail (bail.id)}
-						{@const lot = lots.find((l) => l.id === bail.lot_id)}
+						{@const lot = [...lots, ...lotsDuConseil].find((l) => l.id === bail.lot_id)}
 						<div class="bloc-bail">
 							<div class="entete-bail">
 								<div class="lot-bail">
@@ -327,13 +335,15 @@
 									{/if}
 								</div>
 								{#if bail.statut !== 'termine'}
-									<button
-										class="btn btn-xs btn-outline"
-										on:click={() => affecterAuto(bail)}
-										title={$t('Affecter automatiquement les accès recommandés')}
-									>
-										🪄 {$t('Auto')}
-									</button>
+									{#if bail.bailleur_id !== null}
+										<button
+											class="btn btn-xs btn-outline"
+											on:click={() => affecterAuto(bail)}
+											title={$t('Affecter automatiquement les accès recommandés')}
+										>
+											🪄 {$t('Auto')}
+										</button>
+									{/if}
 									<!--  Le MODE se lit sur le bouton qui l'a ouvert
 									      (`aria-pressed`, `ux-patterns` §13 bis). -->
 									<button

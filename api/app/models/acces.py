@@ -27,6 +27,8 @@ from app.utils import horloge
 from enum import Enum
 from typing import Optional
 
+from sqlalchemy import event, inspect
+from sqlalchemy.orm import Session as SessionOrm
 from sqlmodel import Field, SQLModel
 from pydantic import NaiveDatetime
 
@@ -60,6 +62,14 @@ class _ObjetAcces(SQLModel):
     #: lot et de « en main » (`acces_prestataire`) : un badge appartient à un lot OU à
     #: un prestataire. Rien ne s'en déduit — ce qu'il ouvre, le conseil le choisit.
     prestataire_id: Optional[int] = Field(default=None, foreign_key="prestataire.id", index=True)
+    #: 🔹 **La personne extérieure qui l'a en main** (demande du 20/12/2026, #3777) —
+    #: l'infirmier, le proche, l'artisan venu chez un résident : ni compte ni fiche du
+    #: carnet. Le badge reste au LOT ; elle exclut le prestataire, le compte « en main » et
+    #: la remise au locataire (`utils/acces_personne_exterieure`). `ON DELETE SET NULL` :
+    #: sa fiche s'efface avec la remise, dans n'importe quel ordre du flush.
+    personne_exterieure_id: Optional[int] = Field(
+        default=None, foreign_key="personne_exterieure.id", index=True, ondelete="SET NULL"
+    )
     statut: StatutAcces = StatutAcces.actif
     chez_locataire: bool = False  # True = en possession du locataire
     bail_id: Optional[int] = Field(
@@ -98,6 +108,36 @@ class _ObjetAcces(SQLModel):
     commentaire: Optional[str] = None
 
 
+#: Les longueurs d'une personne extérieure — une fonction et un nom, pas un dossier.
+FONCTION_MAX = 80
+NOM_PERSONNE_MAX = 120
+TELEPHONE_MAX = 30
+COURRIEL_MAX = 254
+
+
+class PersonneExterieure(SQLModel, table=True):
+    """La personne SANS compte qui a un badge du lot en main (#3777, 20/12/2026).
+
+    Une fiche par badge : elle naît à la remise et s'efface à la reprise, ou dès que le
+    badge change de mains (`utils/acces_personne_exterieure`). Une table à part, et non
+    des colonnes sur `vigik` : ces deux tables se lisent brutes en beaucoup d'endroits
+    (imports, bail, exports), où des coordonnées posées dessus fuiraient.
+
+    🔒 Lue par le conseil et par les copropriétaires du lot seulement — jamais par un
+    constat, une ligne de journal, une cloche ni une trace sur une affaire.
+    """
+
+    __tablename__ = "personne_exterieure"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    #: Ce qu'elle est pour le résident : « infirmière », « fils », « plombier ».
+    fonction: str = Field(max_length=FONCTION_MAX)
+    nom: str = Field(max_length=NOM_PERSONNE_MAX)
+    telephone: Optional[str] = Field(default=None, max_length=TELEPHONE_MAX)
+    courriel: Optional[str] = Field(default=None, max_length=COURRIEL_MAX)
+    cree_le: NaiveDatetime = Field(default_factory=horloge.maintenant)
+
+
 class Vigik(_ObjetAcces, table=True):
     __tablename__ = "vigik"
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -106,6 +146,56 @@ class Vigik(_ObjetAcces, table=True):
 class Telecommande(_ObjetAcces, table=True):
     __tablename__ = "telecommande"
     id: Optional[int] = Field(default=None, primary_key=True)
+
+
+# ── La garde : un badge qui change de mains délie sa personne extérieure (#3777) ──
+#
+#  Les règles vivent dans `utils/acces_personne_exterieure` ; la garde vit ICI, avec
+#  le modèle, pour valoir sur toute session — l'API, les tâches planifiées, les tests.
+#  Sept chemins écrivent le détenteur d'un badge (import, bail, correction du conseil) :
+#  aucun n'a à penser à la personne extérieure.
+
+
+def _a_change(objet, champ: str) -> bool:
+    historique = inspect(objet).attrs[champ].history
+    return bool(historique.deleted) and historique.added != historique.deleted
+
+
+def _change_de_mains(objet) -> bool:
+    """Le badge est passé à quelqu'un d'autre que sa personne extérieure."""
+    return bool(
+        objet.user_id
+        or objet.chez_locataire
+        or objet.prestataire_id
+        or not objet.lot_id
+        or objet.statut == StatutAcces.perdu
+        or _a_change(objet, "lot_id")
+    )
+
+
+def _avant_flush(session, _contexte_flush, _instances) -> None:
+    """Efface la fiche d'un badge supprimé, ou passé à quelqu'un d'autre."""
+    badges = (Vigik, Telecommande)
+    a_effacer = [
+        o.personne_exterieure_id
+        for o in session.deleted
+        if isinstance(o, badges) and o.personne_exterieure_id
+    ]
+    for o in session.dirty:
+        if isinstance(o, badges) and o.personne_exterieure_id and _change_de_mains(o):
+            a_effacer.append(o.personne_exterieure_id)
+            o.personne_exterieure_id = None
+    if not a_effacer:
+        return
+    with session.no_autoflush:
+        for ident in a_effacer:
+            personne = session.get(PersonneExterieure, ident)
+            if personne is not None and personne not in session.deleted:
+                session.delete(personne)
+
+
+if not event.contains(SessionOrm, "before_flush", _avant_flush):
+    event.listen(SessionOrm, "before_flush", _avant_flush)
 
 
 #  🔴 `UserVigik` et `UserTelecommande` ont été RETIRÉS le 23/09/2026 (#1194) :

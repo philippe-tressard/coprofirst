@@ -31,6 +31,7 @@
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import { libelleLotPourBadge, lotsPourBadge, type LotPourBadge } from '#lib/imports-acces.ts';
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
+	import ChampsPersonneExterieure from '#lib/components/ChampsPersonneExterieure.svelte';
 	import { ACCES } from '#lib/entites/acces.ts';
 	import { COMMENTAIRE_ACCES_MAX, STATUT_ACCES_OPTIONS } from '#lib/types-acces.ts';
 	import { sectionPresente, type Etat } from '#lib/entites/types.ts';
@@ -87,6 +88,7 @@
 	//  Un lot OU un détenteur (#1194) — ou, seul, un prestataire (`#lib/saisie-acces`).
 	$: incomplet = saisieIncomplete(saisie);
 	$: parPrestataire = saisie.detenteur === 'prestataire';
+	$: parPersonne = saisie.detenteur === 'personne';
 	//  Les lots de la nature du badge d'abord : l'appartement pour un Vigik,
 	//  le parking pour une télécommande — ce que dit le serveur (`types_lot`).
 	$: natureLot = saisie.type === 'vigik' ? 'appartement' : 'parking';
@@ -344,7 +346,7 @@
 			titre={$t('Lot et porteur')}
 			requis={requisDe(ACCES, 'au_nom_de')}
 			pliable={pliageDe(ACCES, 'au_nom_de')}
-			rempli={parPrestataire ? !!saisie.prestataire_id : !!saisie.lot_id || !!saisie.porteur_id}
+			rempli={!incomplet}
 		>
 			<!--  Qui détient l'objet (18/12/2026) : un badge appartient à un lot, OU à un
 			      prestataire — jamais aux deux : seul le choix retenu part au serveur (`corpsDeSaisie`). -->
@@ -372,7 +374,9 @@
 				</label>
 			{:else}
 				<label class="field champ-large">
-					<span>{$t('Lot')}<EtoileRequis vide={!saisie.lot_id && !saisie.porteur_id} /></span>
+					<span>
+						{$t('Lot')}<EtoileRequis vide={!saisie.lot_id && (parPersonne || !saisie.porteur_id)} />
+					</span>
 					<select bind:value={saisie.lot_id}>
 						<option value={null}>{$t('— aucun lot —')}</option>
 						{#each lotsTries as l (l.id)}
@@ -386,18 +390,24 @@
 					</span>
 				</label>
 
-				<label class="field champ-large">
-					{$t('En main')}
-					<select bind:value={saisie.porteur_id}>
-						<option value={null}>{$t('— personne de connu —')}</option>
-						{#each porteurs as p (p.id)}
-							<option value={p.id}>{p.affiche}</option>
-						{/each}
-					</select>
-					<span class="aide">
-						{$t("Qui a l'objet en main, s'il est connu. Il en est prévenu dans l'application.")}
-					</span>
-				</label>
+				<!--  La personne extérieure (#3777) a le badge du lot en main à la place d'un
+				      compte : l'infirmière, le proche, l'artisan. -->
+				{#if parPersonne}
+					<ChampsPersonneExterieure bind:personne={saisie.personne} prefixe="acces-personne" />
+				{:else}
+					<label class="field champ-large">
+						{$t('En main')}
+						<select bind:value={saisie.porteur_id}>
+							<option value={null}>{$t('— personne de connu —')}</option>
+							{#each porteurs as p (p.id)}
+								<option value={p.id}>{p.affiche}</option>
+							{/each}
+						</select>
+						<span class="aide">
+							{$t("Qui a l'objet en main, s'il est connu. Il en est prévenu dans l'application.")}
+						</span>
+					</label>
+				{/if}
 			{/if}
 		</SectionFormulaire>
 	{/if}

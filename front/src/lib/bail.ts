@@ -25,7 +25,7 @@
 
 import { parAttribut } from '#lib/table-statuts.ts';
 import type { Traduire } from '#lib/i18n/index.ts';
-import type { MonLot } from '#lib/api/index.ts';
+import { bailleur as bailApi, type MonLot } from '#lib/api/index.ts';
 import { SEPARATEUR } from '#lib/separateurs.ts';
 
 /** Ce qui identifie et joint un locataire — commun aux deux gestes. */
@@ -202,4 +202,25 @@ function lotLabel(lot: MonLot, t: Traduire): string {
 	const etage = etiquette ? ` · ${etiquette}` : '';
 	const surface = lot.superficie ? ` · ${lot.superficie} m²` : '';
 	return `${t('{batiment} — {type} n°{numero}', { batiment: bat, type, numero: lot.numero })}${etage}${surface}`;
+}
+
+/**
+ *  Les gestes d'un bail selon QUI les fait (#3778) — écrits une fois pour l'onglet
+ *  et la page. Le conseil passe par `/bailleur/arrivants` : il y crée le locataire
+ *  arrivant (le bailleur et le remplacement se décident au serveur) et y corrige ou
+ *  termine tout bail, ceux sans bailleur compris, que les routes du bailleur
+ *  refusent (409) parce que les apps publiées les lisent.
+ */
+export function gestesBail(conseil: boolean) {
+	return conseil
+		? {
+				creer: bailApi.enregistrerArrivant,
+				corriger: bailApi.corrigerArrivant,
+				terminer: bailApi.terminerArrivant,
+			}
+		: {
+				creer: bailApi.creerBailMulti,
+				corriger: bailApi.updateBail,
+				terminer: bailApi.terminerBail,
+			};
 }

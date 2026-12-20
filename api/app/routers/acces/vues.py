@@ -38,6 +38,8 @@ from sqlmodel import Session
 
 from app.models.copropriete import Lot
 from app.models.core import StatutAcces, Utilisateur
+from app.auth.appartenance import peut_confier_badge
+from app.utils.acces_personne_exterieure import PersonneExterieureOut, personnes_des
 from app.utils.batiments import libelle_lot
 from app.utils.lots_rattaches import lots_du_compte
 from app.utils.noms import nom_affiche
@@ -117,6 +119,13 @@ class AccesPorteur(AvecPerimetreLibelle):
     #: de NATURE, qui est tout le sujet de cette colonne.
     lot_libelle: Optional[str] = None
     cree_le: datetime
+    #: La personne extérieure qui l'a en main (#3777) — lue par le conseil et par les
+    #: copropriétaires du lot. Un locataire ne la lit jamais : elle exclut la remise au
+    #: locataire, et un badge chez lui n'en a pas.
+    personne_exterieure: Optional[PersonneExterieureOut] = None
+    #: Le lecteur peut-il confier ce badge à une personne extérieure, ou le reprendre ?
+    #: Le prédicat du geste (`auth/appartenance.peut_confier_badge`), lu par l'écran.
+    peut_confier: bool = False
 
     @classmethod
     def champs_communs(cls, session: Session, type_acces: TypeAcces, objet) -> dict:
@@ -140,12 +149,18 @@ class AccesPorteur(AvecPerimetreLibelle):
 
     @classmethod
     def depuis(
-        cls, session: Session, type_acces: TypeAcces, objets, langue: str
+        cls, session: Session, type_acces: TypeAcces, objets, langue: str, lecteur: Utilisateur
     ) -> list["AccesPorteur"]:
         """La liste, dans l'ordre reçu — le tri appartient à l'appelant ; le lieu, dans la
         langue du lecteur (#3534)."""
+        personnes = personnes_des(session, objets)
         return [
-            cls(**cls.champs_communs(session, type_acces, o)).dans_la_langue(langue) for o in objets
+            cls(
+                **cls.champs_communs(session, type_acces, o),
+                personne_exterieure=personnes.get(o.id),
+                peut_confier=peut_confier_badge(lecteur, o),
+            ).dans_la_langue(langue)
+            for o in objets
         ]
 
 
@@ -199,7 +214,11 @@ class AccesAdminOut(AccesPorteur):
 
 
 def _acces_admin_out(
-    objets, session: Session, type_acces: TypeAcces, langue: str
+    objets,
+    session: Session,
+    type_acces: TypeAcces,
+    langue: str,
+    lecteur: Optional[Utilisateur] = None,
 ) -> list[AccesAdminOut]:
     """Sérialise une liste de Vigik OU de Telecommande — les deux ont les mêmes
     champs utiles, et deux fonctions jumelles auraient divergé au premier ajout.
@@ -214,6 +233,7 @@ def _acces_admin_out(
     #  les personnes connues : comparable d'une liste à l'autre.
     colonne = colonne_porteurs(session, objets)
     #  Les auteurs des modifications, lus en une fois pour toute la liste (#1838).
+    personnes = personnes_des(session, objets)  # lues une fois pour la liste
     auteurs = {
         u.id: nom_affiche(u.prenom, u.nom)
         for u in precharger(session, Utilisateur, [o.modifie_par_id for o in objets])
@@ -227,6 +247,8 @@ def _acces_admin_out(
                 porteur_rang=colonne[o.id].rang,
                 porteur_sans_compte=colonne[o.id].sans_compte,
                 prestataire_id=o.prestataire_id,
+                personne_exterieure=personnes.get(o.id),
+                peut_confier=bool(lecteur) and peut_confier_badge(lecteur, o),
                 modifie_le=o.modifie_le,
                 modifie_par_nom=auteurs.get(o.modifie_par_id),
                 exception_cs=o.exception_cs,

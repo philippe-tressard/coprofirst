@@ -11,7 +11,6 @@
 	import {
 		lots as lotsApi,
 		bailleur as bailApi,
-		gestesBail,
 		type Bail,
 		type BailLocataire,
 		type MonLot,
@@ -39,7 +38,7 @@
 	import BoutonNouveau from '#lib/components/BoutonNouveau.svelte';
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
 	import { routeOnglet, routeSousOnglet } from '#lib/routes-onglets.ts';
-	import { bailEnCours, champsLocataire, nomLocataire } from '#lib/bail.ts';
+	import { bailEnCours, champsLocataire, gestesBail, nomLocataire } from '#lib/bail.ts';
 	import LotsBailleur from '#lib/components/LotsBailleur.svelte';
 	import LotsLocataire from '#lib/components/LotsLocataire.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';

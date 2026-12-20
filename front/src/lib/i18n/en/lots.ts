@@ -303,6 +303,7 @@ export const LOTS: Record<string, string> = {
 	'Impossible de relire vos lots': 'Could not reload your units',
 	'Impossible de relire les lots': 'Could not reload the units',
 	'remplace {nom}': 'replaces {nom}',
+	'Renseignez le nom du locataire': "Enter the tenant's name",
 	'Impossible de charger votre bail': 'Could not load your lease',
 	'Erreur de chargement des baux': 'Error loading the leases',
 	'Informations mises à jour': 'Details updated',
@@ -333,4 +334,20 @@ export const LOTS: Record<string, string> = {
 	Révoquée: 'Revoked',
 	Expirée: 'Expired',
 	'En cours de sortie': 'Moving out',
+	// La personne extérieure qui a en main un badge du lot (#3777)
+	'Infirmière, fils, plombier…': 'Nurse, son, plumber…',
+	'Infirmier ou infirmière': 'Nurse',
+	'Aide à domicile': 'Home help',
+	'Auxiliaire de vie': 'Care assistant',
+	Proche: 'Relative',
+	Artisan: 'Tradesperson',
+	"Lu par le conseil syndical et les copropriétaires du lot seulement. La fiche s'efface dès que le badge est repris ou change de mains.":
+		"Read only by the co-owners' council and the unit's co-owners. The record is erased as soon as the access fob is taken back or changes hands.",
+	'Badge confié': 'Access fob handed over',
+	'La personne extérieure a rendu le badge ? Sa fiche sera effacée.':
+		'Has the outside person returned the access fob? Their record will be erased.',
+	'Badge repris': 'Access fob taken back',
+	'Modifier la personne': 'Edit the person',
+	Confier: 'Hand over',
+	Reprendre: 'Take back',
 };

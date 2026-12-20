@@ -32,6 +32,9 @@ test('le conseil enregistre un arrivant sur un lot loué, qui dit qui il remplac
 
 	await page.getByLabel("Date d'entrée").fill('2026-12-01');
 	await loue.check();
+	//  Une personne, pas un lot : sans nom ni compte, rien ne part.
+	await page.getByRole('button', { name: 'Enregistrer' }).click();
+	await expect(page.getByText('Renseignez le nom du locataire')).toBeVisible();
 	await page.getByLabel('Nom', { exact: true }).fill('Martin');
 	const envoi = page.waitForRequest(
 		(r) => r.method() === 'POST' && new URL(r.url()).pathname === '/api/bailleur/arrivants',
@@ -41,4 +44,18 @@ test('le conseil enregistre un arrivant sur un lot loué, qui dit qui il remplac
 	expect(corps.lot_ids).toEqual([1]);
 	expect(corps.locataire_nom).toBe('Martin');
 	expect(corps.date_entree).toBe('2026-12-01');
+});
+
+test('sans bailleur inscrit, le bail n’offre pas les badges à confier', async ({ page }) => {
+	//  Les badges se confient DEPUIS le bailleur : sans lui, personne n'en porte.
+	await simulerApi(page, (chemin) => {
+		if (chemin === '/api/lots/admin/tous') return LOTS;
+		if (chemin === '/api/bailleur/baux-du-conseil')
+			return [BAIL, { ...BAIL, id: 8, lot_id: 2, locataire_id: null, bailleur_id: null }];
+	});
+	await page.goto('/mon-lot/location');
+	await attendreHydratation(page);
+	await expect(page.locator('.carte-locataire')).toHaveCount(2);
+	await expect(page.getByRole('button', { name: /Accès/ })).toHaveCount(1);
+	await expect(page.getByRole('button', { name: /Auto/ })).toHaveCount(1);
 });

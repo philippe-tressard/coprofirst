@@ -6,7 +6,7 @@ chacune par un remplacement exact (`seed/contenus_legaux_destinataires`) : un te
 porte plus la phrase d'avant (réécrit par l'administrateur) ne change pas.
 
 - « 2. Données collectées » : le conseil, comme le bailleur, enregistre l'identité d'un
-  locataire sans compte ; son inscription l'efface au profit de son compte.
+  locataire sans compte.
 - « 5. Durée de conservation » : un bail sans bailleur inscrit est conservé jusqu'à ce que
   le copropriétaire le reprenne, ou que le conseil le supprime.
 
@@ -14,8 +14,8 @@ Deux formes de texte servi, comme la 0349 : celle du gabarit, et celle de l'édi
 d'Admin › Pages légales (`&nbsp;`, puces en `<li><p>…</p></li>`). Données seules :
 l'image précédente lit les mêmes clés (#1757).
 
-Revision ID: 0377
-Revises: 0376
+Revision ID: 0379
+Revises: 0378
 """
 
 from alembic import op
@@ -28,8 +28,8 @@ from app.seed.contenus_legaux_destinataires import (
 )
 from app.utils.textes_livres import forme_editeur, lire_texte, remplacer_passage
 
-revision = "0377"
-down_revision = "0376"
+revision = "0379"
+down_revision = "0378"
 branch_labels = None
 depends_on = None
 

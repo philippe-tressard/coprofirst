@@ -107,7 +107,8 @@ def _acces_remissibles(session: Session, lot_ids: list[int]):
     """Les badges que la location de ces lots met en main du locataire.
 
     Un badge perdu n'est chez personne ; un badge déjà remis par un BAIL
-    appartient à ce bail, qui le rendra à sa fin.
+    appartient à ce bail, qui le rendra à sa fin ; un badge qu'une personne
+    extérieure a en main (l'infirmière, #3777) n'est pas dans le lot.
     """
     if not lot_ids:
         return
@@ -121,6 +122,8 @@ def _acces_remissibles(session: Session, lot_ids: list[int]):
                 t.modele.lot_id.in_(lot_ids),  # type: ignore[attr-defined]
                 t.modele.statut != StatutAcces.perdu,
                 t.modele.bail_id == None,  # noqa: E711
+                #  En main d'une personne extérieure (#3777) : pas dans celle du lot.
+                t.modele.personne_exterieure_id == None,  # noqa: E711
             )
         ).all():
             if natures.get(objet.lot_id) in t.types_lot:
@@ -169,10 +172,10 @@ def rattacher_lots_declares(
     (`rattacher_d_office`). Ne committe pas : l'appelant le fait.
     """
     remis = lier_locataire(session, user.id, lots)
-    #  Le bail que le conseil a saisi à son nom sur ces lots devient le sien (#3778).
-    from app.utils.locataire_du_bail import rattacher_au_bail_saisi
+    #  Les baux que le conseil a saisis à son nom sur ces lots deviennent les siens (#3778).
+    from app.utils.locataire_du_bail import rattacher_aux_baux_saisis
 
-    rattacher_au_bail_saisi(session, user, [lot.id for lot in lots])
+    rattacher_aux_baux_saisis(session, user, [lot.id for lot in lots])
 
     numeros = ", ".join(lot.numero for lot in lots)
     #  Des IDENTIFIANTS, jamais un nom : le journal ne porte aucune donnée
@@ -199,12 +202,12 @@ def rattacher_lots_declares(
 
 
 def _deja_loue(
-    session: Session, lot_ids: list[int], user_id: int, *, sauf_bail: int | None = None
+    session: Session, lot_ids: list[int], user_id: int, *, sauf_baux: list[int] = ()
 ) -> bool:
     """Un de ces lots a-t-il déjà un AUTRE locataire — lien actif ou bail en cours ?
 
-    `sauf_bail` : le bail que le conseil a saisi au nom de CE locataire (#3778) — il
-    n'est pas « un autre » locataire, c'est lui.
+    `sauf_baux` : les baux que le conseil a saisis au nom de CE locataire (#3778) — ils
+    ne sont pas « un autre » locataire, c'est lui.
     """
     autre = session.exec(
         select(UserLot).where(
@@ -218,7 +221,7 @@ def _deja_loue(
         select(LocationBail).where(
             LocationBail.lot_id.in_(lot_ids),  # type: ignore[union-attr]
             LocationBail.statut != StatutBail.termine,
-            LocationBail.id != (sauf_bail or -1),
+            LocationBail.id.not_in(list(sauf_baux) or [-1]),  # type: ignore[union-attr]
         )
     ).first()
     return autre is not None or bail is not None
@@ -244,11 +247,11 @@ def rattacher_d_office(user: Utilisateur, session: Session) -> int:
     if len(proposes["appartement"]) != 1:
         return 0
     lots = [lot for n in NATURES for lot in proposes[n]]
-    from app.utils.locataire_du_bail import bail_saisi_pour
+    from app.utils.locataire_du_bail import baux_saisis_pour
 
     ids = [lot.id for lot in lots]
-    saisi = bail_saisi_pour(session, user, ids)
-    if _deja_loue(session, ids, user.id, sauf_bail=saisi.id if saisi else None):
+    saisis = [b.id for b in baux_saisis_pour(session, user, ids)]
+    if _deja_loue(session, ids, user.id, sauf_baux=saisis):
         return 0
     rattacher_lots_declares(user, lots, session, d_office=True)
     return len(lots)

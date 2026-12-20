@@ -98,5 +98,12 @@ export function declarations({ valeur }) {
 					(x) => x.libelle,
 				),
 		},
+		{
+			fichier: 'lib/components/ChampsPersonneExterieure.svelte',
+			raison:
+				'les fonctions proposées à la saisie d’une personne extérieure ' +
+				'(`FONCTIONS_SUGGEREES`, #lib/personne-exterieure, #3777)',
+			cles: () => valeur('src/lib/personne-exterieure.ts', 'FONCTIONS_SUGGEREES', true),
+		},
 	];
 }

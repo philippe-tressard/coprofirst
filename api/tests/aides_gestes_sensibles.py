@@ -109,7 +109,7 @@ GESTES_SENSIBLES = {
     "saisies par un tiers, et le bail qu'il remplace terminé",
     ("utils/bailleur_du_lot.py", "adopter_baux_sans_bailleur"): "un copropriétaire devient "
     "le bailleur d'un bail saisi par le conseil (#3778) : les badges lui reviendront",
-    ("utils/locataire_du_bail.py", "rattacher_au_bail_saisi"): "un locataire inscrit "
+    ("utils/locataire_du_bail.py", "rattacher_aux_baux_saisis"): "un locataire inscrit "
     "rattaché au bail que le conseil a saisi à son nom (#3778) : il en garde les badges",
     ("utils/rattachement_bailleur.py", "rattacher_au_bailleur"): "un locataire rattaché "
     "d'office au bail ou au logement de son bailleur, par le seul nom (#1136) : il en "

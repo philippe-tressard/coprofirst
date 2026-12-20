@@ -11,15 +11,15 @@ les baux sans bailleur posés depuis : `tous-les-baux` les servirait avec un vid
 son schéma refuse. Un retour arrière se fait donc AVEC la suppression de ces baux, ou
 pas du tout ; `downgrade` refuse tant qu'il en reste.
 
-Revision ID: 0376
-Revises: 0375
+Revision ID: 0378
+Revises: 0377
 """
 
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0376"
-down_revision = "0375"
+revision = "0378"
+down_revision = "0377"
 branch_labels = None
 depends_on = None
 
