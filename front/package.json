@@ -1,6 +1,6 @@
 {
 	"name": "hostachy-front",
-	"version": "4.3.4",
+	"version": "4.4.2",
 	"private": true,
 	"imports": {
 		"#lib": "./src/lib/index.js",

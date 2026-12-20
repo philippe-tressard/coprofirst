@@ -29,7 +29,7 @@ PyJWT==2.15.1
 passlib[bcrypt]==1.9.6
 bcrypt==5.1.0
 python-multipart==0.0.34
-fastapi-mail==1.6.8
+fastapi-mail==1.6.9
 apscheduler==3.11.3
 #  `[http2]` : APNs n'accepte que HTTP/2 (`utils/push/apns`, #2494) — h2, hpack et
 #  hyperframe, sous licence MIT.
@@ -51,16 +51,16 @@ dkimpy==1.1.8
 #  Les signatures Ed25519 du registre des installations (`app/registre/signature`,
 #  #1877). Déjà dans l'image par `fastapi-mail`, à la même version : épinglé ici
 #  parce que le code l'importe désormais directement (#1048). Apache-2.0 ou BSD.
-cryptography==50.0.2
+cryptography==51.0.1
 dnspython==2.9.2
 Pillow==13.0.0
 #  Les photos HEIC/HEIF d'iPhone (#2389), DÉCODÉES seulement. 🔴 Dans l'image, ce
 #  paquet est compilé contre la libheif de Debian (`api/Dockerfile`, étape
 #  « heif ») : ses roues PyPI embarquent libx265 (GPLv2) et n'y entrent jamais.
 #  La CI et le poste prennent la roue pour les tests, qui ne se distribuent pas.
-#  Retenu à 1.8.1 : 1.9 exige libheif ≥ 1.23.7, que trixie n'a pas encore (#3204) —
-#  règle `ignore` et condition de levée dans `.github/dependabot.yml`.
-pillow-heif==1.8.1
+#  1.9 exige libheif ≥ 1.23.7 : trixie-security la sert depuis le 19/12/2026
+#  (1.23.7-2~deb13u1, #3204).
+pillow-heif==1.9.0
 qrcode[pil]==8.2
 jinja2==3.1.6
 #  `Markup` : un champ riche entre marqué sûr dans un courriel qui s'échappe
