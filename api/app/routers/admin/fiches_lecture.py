@@ -30,6 +30,7 @@ from app.routers.admin.fiches_schemas import (
 )
 from app.utils.acces_constats import ecart_de_badge, ecarts_par_badge
 from app.utils.acces_constats_telecommandes import ecart_de_telecommande, ecarts_par_telecommande
+from app.utils.alertes_lot import pour_le_conseil
 from app.utils.comptes import est_compte_technique
 from app.utils.constats import AVERTISSEMENT, INFORMATION, Constat, constat
 from app.utils.etat_affaire import affaire_close, libelle_etat
@@ -259,7 +260,7 @@ class Verifications:
     def _du_lot_seul(self, lot_id: int, alertes: Iterable[Constat]) -> list[Constat]:
         numero = self.numeros.get(lot_id)
         return [
-            c.model_copy(update={"lots": [numero] if numero else []})
+            pour_le_conseil(c, self.langue).model_copy(update={"lots": [numero] if numero else []})
             for c in alertes
             if c.gravite != INFORMATION
         ]

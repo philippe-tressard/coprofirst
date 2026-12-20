@@ -3782,6 +3782,10 @@
       "fr": "Aucune circulation ne dessert ce lot dans l'application : il ne vous ouvre ni ascenseur ni escalier. Signalez-le au conseil syndical si le règlement en prévoit une.",
       "en": "No access route serves this unit in the application: it opens neither a lift nor a staircase for you. Tell the co-owners' council if the co-ownership rules provide for one."
     },
+    "lot_sans_circulation_conseil": {
+      "fr": "Aucune circulation ne dessert ce lot dans l'application : il n'ouvre ni ascenseur ni escalier. À compléter si le règlement en prévoit une.",
+      "en": "No access route serves this unit in the application: it opens neither a lift nor a staircase. To be completed if the co-ownership rules provide for one."
+    },
     "lot_sans_tantieme": {
       "fr": "Aucun tantième n'est enregistré pour ce lot : ses charges ne peuvent pas être expliquées ici.",
       "en": "No co-ownership share is recorded for this unit: its service charges cannot be explained here."

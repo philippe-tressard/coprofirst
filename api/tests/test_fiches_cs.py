@@ -310,6 +310,23 @@ def test_a_verifier_compte_ce_que_la_fiche_liste(moteur):
             assert len(fiche["a_verifier"]) == ligne["nb_a_verifier"], ligne["titre"]
 
 
+def test_une_alerte_de_lot_se_dit_au_conseil_pas_au_proprietaire(moteur):
+    """« Mes lots » dit « il ne vous ouvre… signalez-le au conseil » : la fiche, lue par le
+    conseil, garde le constat et perd l'adresse (`alertes_lot.pour_le_conseil`)."""
+    ids = dossier_d_essai(moteur)
+    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+    for langue, debut, adresses in (
+        ("fr", "Aucune circulation", (" vous ", "Signalez")),
+        ("en", "No access route", (" for you", "Tell the")),
+    ):
+        fiche = http.get(
+            f"/admin/fiches/personnes/{ids['claire']}", headers={"Accept-Language": langue}
+        ).json()
+        messages = [c["message"] for c in fiche["a_verifier"] if c["code"] == "sans_circulation"]
+        assert messages and all(m.startswith(debut) for m in messages), fiche["a_verifier"]
+        assert not [m for m in messages for mot in adresses if mot in m], messages
+
+
 def test_la_fiche_et_la_liste_des_utilisateurs_disent_les_memes_manques(moteur):
     """Loti, TC, Vigik, Bail : UNE lecture (`utils/liaisons_comptes`), que la liste des
     utilisateurs sert en étiquettes et la fiche en constats « à vérifier »."""

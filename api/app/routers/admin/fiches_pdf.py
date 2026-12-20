@@ -58,7 +58,7 @@ th {{ text-align: left; font-size: 7.5pt; text-transform: uppercase; letter-spac
 td {{ border-bottom: 1px solid var(--border); padding: 4pt; vertical-align: top; }}
 tr {{ break-inside: avoid; }}
 table.champs td:first-child {{ color: var(--muted); width: 32%; }}
-.note {{ color: var(--muted); font-size: 8.5pt; }}
+.note {{ color: var(--muted); font-size: 8.5pt; break-before: avoid; }}
 .vide {{ color: var(--muted); font-style: italic; margin: 2pt 0; }}
 ul.constats {{ margin: 2pt 0; padding-left: 14pt; }}
 ul.constats li {{ margin-bottom: 3pt; }}
