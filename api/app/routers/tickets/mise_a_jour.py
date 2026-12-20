@@ -37,7 +37,6 @@ from app.database import get_session
 from app.models.core import (
     STATUTS_TICKET_CLOS,
     Ticket,
-    TicketEvolution,
     Utilisateur,
 )
 from app.schemas import TicketRead, TicketUpdate
@@ -68,15 +67,16 @@ from .commun import (
     ticket_read,
     pieces_du_ticket,
 )
-from .correction import _appliquer_contenu, _appliquer_quand, _appliquer_relations, _envoye
+from .correction import (
+    _appliquer_contenu,
+    _appliquer_quand,
+    _appliquer_relations,
+    _envoye,
+    ligne_de_correction,
+)
 from .courriels import (
     _partager_sur_le_groupe,
     envoyer_email_syndic_cs,
-)
-from app.utils.corrections import (
-    PREFIXE_CORRECTION,
-    PREFIXE_CORRECTION_AUTEUR,
-    SEPARATEUR_CORRECTION,
 )
 from app.utils.cloche import sonner
 
@@ -375,16 +375,7 @@ def update_ticket(
         #  Le préfixe et son assemblage viennent de `app/utils/corrections.py` :
         #  la chaîne était écrite quatre fois, et le fil avait besoin d'un
         #  cinquième pour la RECONNAÎTRE (01/09/2026).
-        session.add(
-            TicketEvolution(
-                ticket_id=ticket.id,
-                type="commentaire",
-                contenu=(PREFIXE_CORRECTION if is_cs_admin else PREFIXE_CORRECTION_AUTEUR)
-                + SEPARATEUR_CORRECTION.join(changes),
-                auteur_id=user.id,
-                cree_le=horloge.maintenant(),
-            )
-        )
+        session.add(ligne_de_correction(ticket, changes, user.id, est_cs=is_cs_admin))
 
     #  🔀 Une correction qui CLÔT peut absorber des affaires liées (#1704) —
     #  sans courriel, comme toute correction : la cloche seule.

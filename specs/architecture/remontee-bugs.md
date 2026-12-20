@@ -57,7 +57,8 @@ secret de production. Le même passage de la tâche `remontees_bug` envoie, puis
 - **Ticket → dossier, contrat FERMÉ** (`contrat.lire_entrant`) : un commentaire dont la
   première ligne est `<!-- coprofirst:<type> -->`, écrit par le propriétaire du dépôt ou par
   l'App. Types : `question` et `information` (texte libre, échappé, 2 000 caractères au plus),
-  `correction` (`version: X.Y.Z` en deuxième ligne), `cloture`. Tout autre commentaire —
+  `correction` (`version: X.Y.Z` en deuxième ligne), `cloture`, `reclassement`
+  (`categorie: <code>` en deuxième ligne, §6). Tout autre commentaire —
   l'analyse du robot, les « OK » / « STOP » de l'éditeur — ne sort pas du ticket. Les phrases
   fixes se disent dans la langue de l'auteur (catalogue, section `notifications`).
 - **Dossier → ticket** : seuls les écrits PUBLICS de l'auteur du dossier (message ou Suite),
@@ -70,7 +71,8 @@ secret de production. Le même passage de la tâche `remontees_bug` envoie, puis
   se relisent sur une fenêtre de 3 jours, en un appel par page pour tout le dépôt.
 - **Fin du suivi** : clôture, ticket disparu (404, 410), purge échue (`CONSERVATION_JOURS`).
 - **Aucun délai de résolution n'est annoncé** tant qu'une offre payante ne le définit pas.
-- Le reclassement (`reclassement`, §6) viendra avec le lot 2c.
+- **Le relais suit un Bug** : un dossier recatégorisé sur le site — par l'auteur (§6) ou
+  par une correction du gestionnaire — ne relaie plus rien, et le ticket l'apprend.
 
 ## 5. Le classement (tâche cloud, toutes les heures)
 
@@ -93,14 +95,32 @@ secret de production. Le même passage de la tâche `remontees_bug` envoie, puis
 - L'agent qui lit le signalement n'a aucun secret de production et ne fusionne pas ; un second
   agent relit le correctif sans voir le signalement.
 
-## 6. Le reclassement d'un problème de copropriété
+## 6. Le reclassement d'un problème de copropriété (`remontees_bug/reclassement.py`, #3733)
 
 Contraire au motif de #821 (pas de reclassement automatique) **et** au périmètre d'un dossier
-Bug (lu du seul gestionnaire du site) : le robot **propose** à l'auteur la catégorie, qu'il
-accepte d'un clic. Accepté, la catégorie change par la porte de correction (historique), le
-périmètre et les destinataires par défaut de la catégorie s'appliquent
-(`visibility/defauts_affaire.py`) et les notifications partent comme à la création. Refusé ou
-sans réponse : le dossier reste privé et se clôt, avec où déposer la demande.
+Bug (lu du seul gestionnaire du site) : l'éditeur ou son robot **propose** la catégorie sur le
+ticket (`<!-- coprofirst:reclassement -->`, puis `categorie: panne`), et l'auteur seul décide,
+d'un clic, dans son dossier — c'est la lecture de SON dossier qui change.
+
+- **Liste fermée, jugée sur l'auteur** : ni Bug, ni Actualité (`CATEGORIES_PROPOSABLES`), et
+  une catégorie qu'il peut poser (`categorie_permise`), au relais comme au clic. Une
+  proposition irrecevable n'atteint pas le dossier.
+- **Servie à l'auteur seul** : `GET /tickets/{id}/reclassement` rend la catégorie, son libellé
+  et la pastille de qui lira (`null` sinon). L'écran du dossier montre un encart, et une
+  confirmation qui dit qui lira tout le fil.
+- **Accepter** (`POST …/reclassement`, `accepter: true`) : la catégorie change par la porte
+  de la correction (une ligne d'Historique, qui dit aussi qui lit désormais), le Kanban
+  suit sa catégorie, les destinataires par défaut s'appliquent d'eux-mêmes
+  (`visibility/defauts_affaire.py`), et le conseil l'apprend comme à la création
+  (`arrivee.annoncer_au_conseil`), sans retirer d'adresse « déjà servie » : aucun autre
+  courriel ne part à ce geste. Le relais s'arrête dans la même transaction.
+- **Refuser, ou se taire 21 jours : le dossier se clôt** (« Annulé », signé de l'Assistance),
+  en disant où déposer la demande — décision de Philippe du 20/12/2026. La relance à 7 jours
+  est celle d'une question (§4).
+- **Le ticket l'apprend au passage suivant** : la décision s'écrit en base (`remontee_message`,
+  sortant, sans commentaire) ; le relais ferme le ticket, puis le commente d'une phrase du code.
+- Les apps iOS et Android publiées n'ont pas le bouton : le message du dossier se lit seul, et
+  le geste viendra avec leur version suivante.
 
 ## 7. Les autres installations (lot 3)
 

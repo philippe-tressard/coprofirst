@@ -216,4 +216,17 @@ export const AFFAIRES_2: Record<string, string> = {
 		'Merging moves the follow-ups of the other cases into {numero}: anyone who reads it would read them. For each case this would expose to someone who did not read it, decide how to reconcile{tiret}or leave it out of the merge.',
 	'{brouillon}, visible du conseil syndical seulement : à relire, puis valider.':
 		"{brouillon}, visible to the co-owners' council only: to be reread, then approved.",
+	//  Le reclassement d'un dossier Bug proposé par l'éditeur (#3733).
+	'Reclasser ce dossier': 'Reclassify this case',
+	'Il passera en « {categorie} » et sera lu comme les autres dossiers de cette catégorie, avec tout son fil : {qui}.':
+		'It will move to “{categorie}” and be read like the other cases of that category, with its whole thread: {qui}.',
+	Reclasser: 'Reclassify',
+	'Garder ce dossier privé': 'Keep this case private',
+	'Il restera lu du seul gestionnaire du site, et il sera clos. Pour une demande à la copropriété, vous ouvrirez un nouveau dossier.':
+		'It will stay read by the website administrator only, and it will be closed. For a request to the co-owned building, you will open a new case.',
+	'Garder privé': 'Keep private',
+	'L’éditeur propose de reclasser ce dossier en « {categorie} » : il ne semble pas concerner le site, mais la copropriété.':
+		'The publisher suggests reclassifying this case as “{categorie}”: it does not seem to be about the website, but about the co-owned building.',
+	'Reclassé, il sera lu par : {qui}.': 'Once reclassified, it will be read by: {qui}.',
+	'Reclasser en « {categorie} »': 'Reclassify as “{categorie}”',
 };
