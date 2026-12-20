@@ -740,12 +740,12 @@ jobs:
           bash scripts/lib/lib-volumes.sh           --selftest
           bash scripts/lib/lib-image-utilitaire.sh  --selftest
           bash scripts/exploitation/boot-role-guard.sh   --selftest
-          # Le failover (#1997, #2000) : décider, PUIS isoler l'ancien actif sous
-          # son verrou de déploiement, PUIS promouvoir — `health-watch.sh
-          # --selftest` relaie `lib-failover.sh --selftest`, qui exécute la sonde
-          # et l'isolement sur un vrai verrou (`flock`).
+          # Le failover (#1997, #2000) : décider, PUIS isoler l'ancien actif sous son verrou de
+          # déploiement, PUIS promouvoir — `health-watch.sh --selftest` relaie `lib-failover.sh
+          # --selftest`, qui exécute la sonde et l'isolement sur un vrai verrou (`flock`).
           bash scripts/exploitation/health-watch.sh      --selftest
           bash scripts/lib/lib-failover.sh          --selftest
+          bash scripts/exploitation/temoin-gel.sh        --selftest
           # C31 (#1586) : health-watch écrit son battement AVANT de décider, la
           # collecte le lit, et un silence rend FAIL sur le nœud qu'il concerne.
           bash scripts/lib/lib-health-watch.sh      --selftest
