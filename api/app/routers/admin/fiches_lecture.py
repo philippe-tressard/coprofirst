@@ -35,6 +35,7 @@ from app.utils.comptes import est_compte_technique
 from app.utils.constats import AVERTISSEMENT, INFORMATION, Constat, constat
 from app.utils.etat_affaire import affaire_close, libelle_etat
 from app.utils.lecture import lire_objet
+from app.utils.locataire_du_bail import noms_affiches
 from app.utils.liaisons_comptes import Liaisons
 from app.utils.libelles_fiche import libelle_lien, libelle_statut_acces, libelle_statut_bail
 from app.utils.libelles_lot import nom_du_lot
@@ -92,6 +93,15 @@ class Nommeur:
             **coordonnees,
         )
 
+    def bailleur(self, bail: LocationBail) -> PersonneLiee:
+        """Le bailleur d'un bail — personne, quand le lot n'a pas de copropriétaire inscrit
+        (#3778) : le dire, pas « Ancien résident », qui parle d'un compte supprimé."""
+        if bail.bailleur_id is None:
+            return self.sans_compte(
+                formuler("Aucun copropriétaire inscrit", self.langue, "patrimoine"), "bailleur"
+            )
+        return self.compte(bail.bailleur_id, "bailleur")
+
     def locataire(self, bail: LocationBail) -> PersonneLiee:
         """Le locataire d'un bail : son compte, sinon ce que le bail en dit."""
         if bail.locataire_id:
@@ -116,13 +126,15 @@ def baux_fiche(nommeur: Nommeur, baux: Iterable[LocationBail]) -> list[BailFiche
         comptes=[i for b in baux for i in (b.bailleur_id, b.locataire_id)],
         lots=[b.lot_id for b in baux],
     )
+    noms_locataires = noms_affiches(nommeur.session, baux)
     return [
         lire_objet(
             BailFiche,
             b,
+            locataire_nom_affiche=noms_locataires[b.id],
             lot_nom=nommeur.lot(b.lot_id),
             statut_libelle=libelle_statut_bail(b.statut, nommeur.langue),
-            bailleur=nommeur.compte(b.bailleur_id, "bailleur"),
+            bailleur=nommeur.bailleur(b),
             locataire=nommeur.locataire(b),
         )
         for b in baux

@@ -34,7 +34,13 @@ class Liaisons:
         self.avec_tc = ids_detenteurs(session, TELECOMMANDE)
         self.avec_vigik = ids_detenteurs(session, VIGIK)
         #  Lié par un bail, comme bailleur ou comme locataire.
-        self.avec_bail = set(session.exec(select(LocationBail.bailleur_id).distinct()).all()) | set(
+        self.avec_bail = set(
+            session.exec(
+                select(LocationBail.bailleur_id)
+                .where(LocationBail.bailleur_id != None)  # noqa: E711 — un bail sans bailleur (#3778)
+                .distinct()
+            ).all()
+        ) | set(
             session.exec(
                 select(LocationBail.locataire_id)
                 .where(LocationBail.locataire_id != None)  # noqa: E711

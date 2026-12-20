@@ -114,7 +114,10 @@ def rattacher_au_bailleur(user: Utilisateur, session: Session) -> int:
         )
     ).all()
     if len(baux) == 1:
-        baux[0].locataire_id = user.id
+        #  La porte unique : l'inscription fait foi, la saisie s'efface (#3778).
+        from app.utils.locataire_du_bail import rattacher_compte
+
+        rattacher_compte(baux[0], user.id)
         session.add(baux[0])
         quoi = f"bail {baux[0].id}"
     else:

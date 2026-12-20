@@ -198,6 +198,35 @@ def test_la_fiche_d_un_lot_nomme_ceux_qui_n_ont_pas_de_compte(moteur):
     ]
 
 
+def test_un_bail_sans_bailleur_se_lit_sur_la_fiche_du_lot(moteur):
+    """Le locataire arrivant d'un lot sans copropriétaire inscrit (#3778) : son bail n'a pas
+    de bailleur. La fiche se lit, et le dit — jamais « Ancien résident »."""
+    ids = dossier_d_essai(moteur)
+    with Session(moteur) as s:
+        s.add(
+            LocationBail(
+                lot_id=ids["place"],
+                bailleur_id=None,
+                locataire_prenom="Lucie",
+                locataire_nom="FAURE",
+                date_entree=date(2026, 12, 1),
+            )
+        )
+        s.commit()
+    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+
+    for langue, attendu in (
+        ("fr", "Aucun copropriétaire inscrit"),
+        ("en", "No co-owner registered"),
+    ):
+        rep = http.get(f"/admin/fiches/lots/{ids['place']}", headers={"Accept-Language": langue})
+        assert rep.status_code == 200, rep.text
+        (bail,) = rep.json()["baux"]
+        assert bail["bailleur_id"] is None
+        assert (bail["bailleur"]["nom"], bail["bailleur"]["id"]) == (attendu, None)
+        assert bail["locataire"]["nom"] == "Lucie FAURE"
+
+
 # ── 3. Les comptes techniques ──────────────────────────────────────────────────
 
 

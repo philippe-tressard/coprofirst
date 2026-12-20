@@ -25,7 +25,7 @@ from typing import Optional
 from pydantic import BaseModel
 
 from app.routers.acces.vues import AccesAdminOut
-from app.routers.bailleur.commun import BailOut
+from app.routers.bailleur.commun import BailArrivantOut
 from app.routers.delegations import DelegationRead
 from app.routers.lots import LotRead
 from app.schemas_nom_servi import NomServi
@@ -94,9 +94,10 @@ class LotDeLaPersonne(LotRead):
     occupant: Optional[PersonneLiee] = None
 
 
-class BailFiche(BailOut):
+class BailFiche(BailArrivantOut):
     """Un bail, situé : le lot NOMMÉ et ses deux parties, pour une fiche qui en liste
-    plusieurs. Le locataire sans compte est celui que le bail décrit (`source="bail"`)."""
+    plusieurs. Le locataire sans compte est celui que le bail décrit (`source="bail"`).
+    Lu par le conseil : le bailleur peut manquer (`BailArrivantOut`, #3778)."""
 
     lot_nom: str = ""
     statut_libelle: str = ""
