@@ -16,30 +16,18 @@
 import type { Request } from '@playwright/test';
 import type { AccesAdmin, AccesPorteur, PersonneExterieure } from '../src/lib/api/acces';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { nouvelAccesAvecPorteur } from './parc-acces';
 
 test('Badges & TC : un badge confié à une personne extérieure part avec son lot, sans porteur', async ({
 	page,
 }) => {
-	const ecritures: Request[] = [];
-	page.on('request', (r) => {
-		if (r.url().includes('/api/acces/admin/vigik') && r.method() === 'POST') ecritures.push(r);
-	});
-	await simulerApi(page, (chemin) => {
-		if (chemin === '/api/acces/admin/imports-lots')
-			return [
-				{ id: 7, libelle: 'Appartement 12', type: 'appartement', coproprietaire: 'FAURE Luc' },
-			];
-		if (chemin === '/api/admin/utilisateurs') return [{ id: 12, nom_affiche: 'Camille Exemple' }];
-		return undefined;
-	});
-	await page.goto('/espace-cs/badges');
-	await attendreHydratation(page);
-
-	await page.getByRole('button', { name: 'Enregistrer un accès' }).click();
-	await page.locator('#acces-code').fill('V-0077');
-	await page.getByRole('combobox').filter({ hasText: 'aucun lot' }).selectOption('7');
 	//  Un porteur choisi d'abord, puis le détenteur changé : il ne part pas.
-	await page.getByRole('combobox').filter({ hasText: 'personne de connu' }).selectOption('12');
+	const ecritures = await nouvelAccesAvecPorteur(page, 'V-0077', (chemin) =>
+		chemin === '/api/acces/admin/imports-lots'
+			? [{ id: 7, libelle: 'Appartement 12', type: 'appartement', coproprietaire: 'FAURE Luc' }]
+			: undefined,
+	);
+	await page.getByRole('combobox').filter({ hasText: 'aucun lot' }).selectOption('7');
 	await page.getByRole('button', { name: 'Une personne extérieure' }).click();
 
 	const enregistrer = page.getByRole('button', { name: 'Enregistrer', exact: true });

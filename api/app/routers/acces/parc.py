@@ -61,9 +61,8 @@ from app.utils.acces_detachement import detacher_acces
 from app.utils.acces_prestataire import corriger_detenteur, exiger_detenteur, verifier_exclusif
 from app.utils.acces_personne_exterieure import (
     PersonneExterieureBody,
+    corriger_personne,
     exiger_seule_main,
-    remettre,
-    reprendre,
 )
 from app.utils.acces_gestes import (
     _acces_json,
@@ -228,8 +227,7 @@ def creer_acces_admin(
     )
     session.add(objet)
     session.flush()
-    if body.personne_exterieure:
-        remettre(session, objet, body.personne_exterieure)
+    corriger_personne(session, objet, body.personne_exterieure, sans=False)
     journaliser_acces(user, type_acces, objet, None)  # une porte posée laisse sa trace
     synchroniser_import(session, type_acces, objet)  # le parc complète l'import
     session.commit()
@@ -282,11 +280,7 @@ def modifier_acces_admin(
     if body.statut is not None:
         objet.statut = body.statut
     verifier_exclusif(objet)
-    if body.personne_exterieure:
-        #  Après le lot et le statut : la remise les lit (`exiger_remissible`).
-        remettre(session, objet, body.personne_exterieure)
-    elif body.sans_personne_exterieure:
-        reprendre(session, objet)
+    corriger_personne(session, objet, body.personne_exterieure, body.sans_personne_exterieure)
     if body.exception_cs is not None:
         objet.exception_cs = body.exception_cs
     if body.commentaire is not None:

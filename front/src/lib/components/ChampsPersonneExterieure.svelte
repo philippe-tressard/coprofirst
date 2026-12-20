@@ -86,6 +86,5 @@
 	}
 	.aide {
 		grid-column: 1 / -1;
-		margin: 0;
 	}
 </style>

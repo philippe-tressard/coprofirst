@@ -157,6 +157,18 @@ def reprendre(session: Session, objet) -> bool:
     return True
 
 
+def corriger_personne(
+    session: Session, objet, personne: Optional[PersonneExterieureBody], sans: bool
+) -> None:
+    """La saisie du parc (création et correction) : la confier, ou la reprendre (`sans`).
+
+    Après le lot et le statut, que la remise lit (`exiger_remissible`)."""
+    if personne:
+        remettre(session, objet, personne)
+    elif sans:
+        reprendre(session, objet)
+
+
 def personnes_des(session: Session, objets) -> dict[int, PersonneExterieureOut]:
     """`{id du badge: sa personne extérieure}` pour ces badges — lus une fois (#1838)."""
     from app.utils.recuperer import precharger
@@ -173,6 +185,7 @@ def personnes_des(session: Session, objets) -> dict[int, PersonneExterieureOut]:
 __all__ = [
     "PersonneExterieureBody",
     "PersonneExterieureOut",
+    "corriger_personne",
     "exiger_remissible",
     "exiger_seule_main",
     "personnes_des",

@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.37.0",
+  "version": "1.38.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -1989,6 +1989,19 @@
         "Révoquée": "Revoked",
         "Expirée": "Expired",
         "En cours de sortie": "Moving out",
+        "Infirmière, fils, plombier…": "Nurse, son, plumber…",
+        "Infirmier ou infirmière": "Nurse",
+        "Aide à domicile": "Home help",
+        "Auxiliaire de vie": "Care assistant",
+        "Proche": "Relative",
+        "Artisan": "Tradesperson",
+        "Lu par le conseil syndical et les copropriétaires du lot seulement. La fiche s'efface dès que le badge est repris ou change de mains.": "Read only by the co-owners' council and the unit's co-owners. The record is erased as soon as the access fob is taken back or changes hands.",
+        "Badge confié": "Access fob handed over",
+        "La personne extérieure a rendu le badge ? Sa fiche sera effacée.": "Has the outside person returned the access fob? Their record will be erased.",
+        "Badge repris": "Access fob taken back",
+        "Modifier la personne": "Edit the person",
+        "Confier": "Hand over",
+        "Reprendre": "Take back",
         "Un lien de confirmation partira à la nouvelle adresse et un avis à l’actuelle, qui reste celle du compte jusqu’à ce que son titulaire clique sur le lien.": "A confirmation link will be sent to the new address and a notice to the current one, which remains the account’s address until its holder clicks the link.",
         "Un lien de confirmation partira à la nouvelle adresse et un avis à l’actuelle, qui reste celle de votre compte{tiret}connexion comprise{tiret}jusqu’à ce que vous cliquiez sur le lien.": "A confirmation link will be sent to the new address and a notice to the current one, which remains your account’s address{tiret}sign-in included{tiret}until you click the link.",
         "Valeur masquée": "Hidden value",

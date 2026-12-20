@@ -9,29 +9,18 @@
  *
  *  Entreprise, compte et lot fictifs.
  */
-import type { Request } from '@playwright/test';
-import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { expect, test } from './aides';
+import { nouvelAccesAvecPorteur } from './parc-acces';
 
 test('Badges & TC : un badge enregistré pour un prestataire part sans lot ni porteur', async ({
 	page,
 }) => {
-	const ecritures: Request[] = [];
-	page.on('request', (r) => {
-		if (r.url().includes('/api/acces/admin/vigik') && r.method() === 'POST') ecritures.push(r);
-	});
-	await simulerApi(page, (chemin) => {
-		if (chemin === '/api/prestataires')
-			return [{ id: 4, nom: 'Ascenseurs Exemple', specialite: 'autre', type_prestataire: 'autre' }];
-		if (chemin === '/api/admin/utilisateurs') return [{ id: 12, nom_affiche: 'Camille Exemple' }];
-		return undefined;
-	});
-	await page.goto('/espace-cs/badges');
-	await attendreHydratation(page);
-
-	await page.getByRole('button', { name: 'Enregistrer un accès' }).click();
-	await page.locator('#acces-code').fill('V-0042');
 	//  Un porteur choisi d'abord, puis le détenteur changé : il ne part pas.
-	await page.getByRole('combobox').filter({ hasText: 'personne de connu' }).selectOption('12');
+	const ecritures = await nouvelAccesAvecPorteur(page, 'V-0042', (chemin) =>
+		chemin === '/api/prestataires'
+			? [{ id: 4, nom: 'Ascenseurs Exemple', specialite: 'autre', type_prestataire: 'autre' }]
+			: undefined,
+	);
 	await page.getByRole('button', { name: 'Un prestataire' }).click();
 	await page.getByRole('combobox').filter({ hasText: 'choisir un prestataire' }).selectOption('4');
 	await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
