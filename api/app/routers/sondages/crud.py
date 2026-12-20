@@ -37,6 +37,7 @@ from app.utils.diffusion import config_diffusion
 
 from .groupe import diffuser_le_sondage
 from .commun import (
+    arreter,
     GestesSondages,
     SondageCreate,
     SondageDetail,
@@ -471,14 +472,7 @@ def cloturer_sondage(
     #  L'auteur ou un admin — `peut_editer`, du module central.
     if not peut_editer(s, user):
         raise HTTPException(403, "Seul l'auteur ou un admin peut clôturer ce sondage")
-    s.cloture_forcee = True
-    #  Arrêter, c'est avancer l'échéance à maintenant (#3795). Les Archives ne lisent
-    #  que `cloture_le` (`utils/archivage.REGLES["sondage"]`), le fil aussi pour dater
-    #  la carte : sans elle, un sondage arrêté sans échéance n'y arrivait jamais, et
-    #  un sondage arrêté avant la sienne attendait 30 jours après une date future.
-    maintenant = horloge.maintenant()
-    if s.cloture_le is None or s.cloture_le > maintenant:
-        s.cloture_le = maintenant
+    arreter(s, horloge.maintenant())
     session.add(s)
     session.commit()
     return {"message": "Sondage clôturé"}

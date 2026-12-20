@@ -13,12 +13,31 @@ from pydantic import BaseModel
 from app.utils.lecture_pastille.modele import Lecture
 from app.utils.assiste_ia import AssisteIACorrection, AssisteIAEntree, AssisteIASortie
 
+from app.models.communaute import Sondage
 from app.schemas import ListeJson
 from app.schemas_communaute import ReponseCommunauteRead
 from app.utils.perimetres.servi import AvecPerimetreLibelle
 
 
 # ── helpers ──────────────────────────────────────────────────────────────────
+
+
+def arreter(sondage: Sondage, maintenant: datetime) -> None:
+    """Arrêter un sondage à la main, c'est avancer son échéance à `maintenant` (#3795).
+
+    Les Archives ne lisent que `cloture_le` (`utils/archivage.REGLES["sondage"]`), et le
+    fil y date la carte d'un sondage clos. Ne poser que `cloture_forcee` laissait un
+    sondage arrêté sans échéance hors des Archives pour toujours, et celui arrêté avant
+    la sienne n'y entrait que 30 jours après une date qu'il n'atteindrait jamais.
+
+    Une échéance FUTURE est remplacée — `standards/06` §5 : la date que l'auteur avait
+    prévue se perd, mais plus rien ne la lit une fois le sondage arrêté (`sondage_clos`
+    passe par `cloture_forcee`), et la fiche l'affichait comme « Clôturé le ». Une
+    échéance passée est gardée : le sondage était déjà clos à cette date.
+    """
+    sondage.cloture_forcee = True
+    if sondage.cloture_le is None or sondage.cloture_le > maintenant:
+        sondage.cloture_le = maintenant
 
 
 # ── schémas ──────────────────────────────────────────────────────────────────
