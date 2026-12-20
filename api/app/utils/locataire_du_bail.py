@@ -17,10 +17,15 @@ d'effacer — à sa façon. 🔒 `test_locataire_du_bail_source_unique.py` refus
 
 ## Le nom affiché
 
-`nom_affiche_locataire` : le compte s'il y en a un, sinon le nom saisi. ⚠️ Les baux
-rattachés AVANT ce lot gardent encore leurs coordonnées saisies ; leur effacement est
-un second temps, une version plus tard (`standards/06` §3) : la version précédente du
-code tire le nom de ces champs, et un retour arrière les afficherait vides.
+`nom_affiche_locataire` : le compte s'il y en a un, sinon le nom saisi. Aucun bail
+rattaché avant la v4.9.0 ne gardait de saisie en production (compté le 20/12/2026).
+
+## La fin du bail
+
+`effacer_contact` : le courriel et le téléphone saisis partent à la fin du bail ; le nom
+et le prénom restent, pour l'historique du lot et la passation des badges (arbitré le
+21/12/2026, option 2, minimisation). La fin de bail l'appelle (`routers/bailleur/baux.
+terminer`) ; la 0380 a rattrapé les baux terminés avant.
 """
 
 from __future__ import annotations
@@ -42,6 +47,9 @@ COORDONNEES_SAISIES = (
     "locataire_telephone",
 )
 
+#: Ce qui sert à JOINDRE le locataire : rien après son départ (#3778, 21/12/2026).
+COORDONNEES_DE_CONTACT = ("locataire_email", "locataire_telephone")
+
 
 def rattacher_compte(bail: LocationBail, user_id: Optional[int]) -> None:
     """LA porte : ce compte devient le locataire du bail, et ce qui était saisi s'efface.
@@ -62,6 +70,12 @@ def detacher_compte(bail: LocationBail) -> None:
     Ce qu'on saisit ensuite redevient le locataire. Ne committe pas.
     """
     bail.locataire_id = None
+
+
+def effacer_contact(bail: LocationBail) -> None:
+    """Le bail se termine : on ne joint plus son locataire, on garde son nom. Ne committe pas."""
+    for champ in COORDONNEES_DE_CONTACT:
+        setattr(bail, champ, None)
 
 
 def noms_affiches(session: Session, baux: Iterable[LocationBail]) -> dict[int, str]:
@@ -148,8 +162,10 @@ def rattacher_aux_baux_saisis(
 
 
 __all__ = [
+    "COORDONNEES_DE_CONTACT",
     "COORDONNEES_SAISIES",
     "baux_saisis_pour",
+    "effacer_contact",
     "rattacher_aux_baux_saisis",
     "noms_affiches",
     "rattacher_compte",
