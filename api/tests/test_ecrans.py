@@ -20,7 +20,7 @@ from app.auth.empreinte_jeton import est_empreinte
 from app.auth.jetons_appareil import PORTEES
 from app.main import app
 from app.models.core import RoleUtilisateur
-from app.models.ecrans import AppairageEcran, Ecran, Television
+from app.models.ecrans import AppairageEcran, Television
 from app.utils import horloge
 from tests.aides_appareils import jeton_d_ecran_d_avant
 from tests.aides_http import client_http
@@ -38,7 +38,7 @@ def _porteur(brut: str) -> TestClient:
 
 def test_un_ancien_jeton_d_ecran_recoit_401_partout(moteur):
     assert "ecran" not in PORTEES, "la portée de l'écran de hall est encore dans la table"
-    ecran = _porteur(jeton_d_ecran_d_avant(moteur))
+    ecran = _porteur(jeton_d_ecran_d_avant())
     for chemin in ("/ecrans/moi/affiches", "/ecrans/moi/affiches/1/images/0", "/notifications"):
         assert ecran.get(chemin).status_code == 401, chemin
     #  Les lectures d'écran que le contrat garde : 401 à tout appelant, même connecté.
@@ -47,7 +47,6 @@ def test_un_ancien_jeton_d_ecran_recoit_401_partout(moteur):
 
 
 def test_le_conseil_n_appaire_plus_ni_ne_voit_d_ecran(moteur):
-    jeton_d_ecran_d_avant(moteur)
     code = TestClient(app).post("/ecrans/appairage").json()["code_court"]
     conseil, _ = client_http(moteur, CS)
     assert conseil.get("/ecrans").json() == []
@@ -104,23 +103,22 @@ def test_l_appairage_rfc_8628_de_bout_en_bout(moteur):
         (t,) = s.exec(select(Television)).all()
         assert est_empreinte(t.empreinte) and t.empreinte != jeton
         assert s.exec(select(AppairageEcran)).all() == []
-        assert s.exec(select(Ecran)).all() == [], "l'appairage a fait naître un écran de hall"
 
 
 def test_une_demande_confirmee_par_le_conseil_avant_la_coupure_ne_rend_rien(moteur):
-    """Une demande que le conseil a confirmée juste avant la MEP (un périmètre, aucun
-    compte) ne fait plus naître d'écran : elle se perd, et la TV recommence."""
+    """Une demande que le conseil a confirmée juste avant la MEP (un nom, aucun compte) ne
+    fait naître ni écran ni TV : elle se perd, et la TV recommence."""
     tv = TestClient(app)
     corps = tv.post("/ecrans/appairage").json()
     with Session(moteur) as s:
         d = s.exec(select(AppairageEcran)).one()
-        d.nom, d.perimetre, d.confirme_le = "Hall", "résidence", horloge.maintenant()
+        d.nom, d.confirme_le = "Hall", horloge.maintenant()
         s.add(d)
         s.commit()
     r = tv.post("/ecrans/appairage/jeton", json={"code_appareil": corps["code_appareil"]})
     assert (r.status_code, r.json()["detail"]) == (400, "inconnu")
     with Session(moteur) as s:
-        assert s.exec(select(Ecran)).all() == []
+        assert s.exec(select(Television)).all() == []
 
 
 def test_une_demande_echue_ne_se_confirme_plus_et_se_purge(moteur):

@@ -7,10 +7,11 @@
 - `Television` : la TV d'une PERSONNE (#3182) — elle lit ce que son compte voit, en lecture
   seule (`jetons_appareil.PORTEES["tv"]`). Elle part avec son compte
   (`suppression_compte.CONTENUS_PERSONNELS`).
-- `Ecran` : l'écran de hall d'avant (#2770), appairé par le conseil, sans personne
-  derrière lui. COUPÉ par #3183 : ses lignes sont gardées, archivées (`coupe_le`), et son
-  jeton ne trouve plus de portée. La table se retirera dans un second temps
-  (`CONTRACTIONS`), avec `AppairageEcran.perimetre` : #3271.
+- L'écran de hall d'avant (#2770), appairé par le conseil, a été COUPÉ par #3183 : son
+  modèle `Ecran` et `AppairageEcran.perimetre` ont quitté le code (#3271), annoncés dans
+  `CONTRACTIONS` ; la migration qui retire la table `ecran` et la colonne vient au lot
+  suivant. Ses routes restent au contrat tant qu'une app publiée les compile
+  (`routers/ecrans`).
 
 Les règles — portée, échéance, révocation — vivent dans `auth/jetons_appareil.py` (le
 mécanisme commun aux montres et aux TV) et `auth/appairage_ecran.py` (l'appairage). Une TV
@@ -27,25 +28,6 @@ from sqlmodel import Field, SQLModel
 from app.utils import horloge
 
 
-class Ecran(SQLModel, table=True):
-    __tablename__ = "ecran"
-    id: Optional[int] = Field(default=None, primary_key=True)
-    #  « Hall bât. 2 » — choisi par le conseil à l'appairage.
-    nom: str
-    #  UN code de l'arbre des périmètres : l'écran montre les affiches qui le couvrent.
-    perimetre: str
-    cree_le: NaiveDatetime = Field(default_factory=horloge.maintenant)
-    #  L'empreinte du jeton d'écran (`auth/empreinte_jeton`) — le brut ne vit que sur l'écran.
-    empreinte: str = Field(unique=True)
-    #  Glissante tant que l'écran était servi : chaque lecture la repoussait (#2770).
-    expire_le: NaiveDatetime
-    #  La dernière lecture des affiches par l'écran — `None` tant qu'il n'a rien lu.
-    vu_le: Optional[NaiveDatetime] = None
-    #  L'écran de hall est COUPÉ (#3183) : sa ligne est gardée, archivée à cette date ; son
-    #  jeton ne trouve plus de portée. `None` pour une ligne d'avant la coupure.
-    coupe_le: Optional[NaiveDatetime] = None
-
-
 class AppairageEcran(SQLModel, table=True):
     __tablename__ = "appairage_ecran"
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -60,9 +42,8 @@ class AppairageEcran(SQLModel, table=True):
     intervalle: int = 5
     interroge_le: Optional[NaiveDatetime] = None
     #  Posés à la confirmation : ce que deviendra la TV (`utilisateur_id`, depuis son profil,
-    #  #3182). `perimetre` ne servait qu'à l'écran de hall, coupé (#3183) : plus écrit.
+    #  #3182).
     nom: Optional[str] = None
-    perimetre: Optional[str] = None
     confirme_le: Optional[NaiveDatetime] = None
     #  Facultatif : un compte supprimé le délie, et la demande ne rend plus rien.
     utilisateur_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id")
