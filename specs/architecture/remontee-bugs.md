@@ -1,7 +1,7 @@
 # Remontée des bugs à l'éditeur
 
 Validée par l'auteur le 19/12/2026. Un dossier de catégorie **Bug** ouvre un ticket dans un
-dépôt GitHub **privé**, où une tâche cloud le trie et le corrige. L'utilisateur est informé
+dépôt GitHub **privé**, où un robot le trie et le corrige. L'utilisateur est informé
 dans son dossier, l'auteur par courriel. L'auteur valide seulement les évolutions et les
 correctifs importants ou sensibles.
 
@@ -42,7 +42,7 @@ La ligne `remontee_bug` naît dans la transaction du dossier ; la tâche permane
 2 h, 6 h, 24 h ; abandon au 8ᵉ échec). Le service `remontee_bugs` est coupé par défaut et relu
 à la mise en file comme à l'envoi ; une App non configurée ne consomme pas d'essai. Un envoi
 dont la réponse se perd ouvre le ticket deux fois : le corps porte la référence du dossier,
-le tri repère le doublon.
+qui le fera repérer (le robot de tri ne lit pas encore les doublons, §5).
 
 ## 4. Le dialogue avec l'utilisateur, dans son dossier (`utils/remontees_bug/dialogue.py`, #3732)
 
@@ -74,7 +74,7 @@ secret de production. Le même passage de la tâche `remontees_bug` envoie, puis
 - **Le relais suit un Bug** : un dossier recatégorisé sur le site — par l'auteur (§6) ou
   par une correction du gestionnaire — ne relaie plus rien, et le ticket l'apprend.
 
-## 5. Le classement (tâche cloud, toutes les heures)
+## 5. Le classement (robot de tri, workflow du dépôt privé)
 
 | Cas | Ce qui se fait | Courriel à l'auteur (notification GitHub) |
 |---|---|---|
@@ -94,6 +94,47 @@ secret de production. Le même passage de la tâche `remontees_bug` envoie, puis
   une réponse de son compte compte.
 - L'agent qui lit le signalement n'a aucun secret de production et ne fusionne pas ; un second
   agent relit le correctif sans voir le signalement.
+
+### Le robot (`remontees_bug/tri.py`, `api/scripts/trier_signalement.py`, #3735)
+
+**Identité** (décision de Philippe du 20/12/2026) : un workflow du dépôt privé
+(source : `infra/signalements/tri-signalements.yml`), sous une troisième App, « CoproFirst Tri
+Signalements » (`contrat.ROBOT_DE_TRI`, Issues sur ce seul dépôt), dont la clé ne vit que dans
+les secrets du dépôt privé. Une tâche cloud de claude.ai a été écartée : elle écrit sous le
+compte de l'éditeur, qui ne recevrait aucun avis par courriel et dont l'« OK » ne se
+distinguerait pas d'un commentaire du robot. L'agent s'appelle par une clé API Anthropic
+(secret `ANTHROPIC_API_KEY`), facturée à l'usage.
+
+**Quand** : à l'ouverture d'un ticket « à trier », quand l'App des nœuds y relaie une réponse
+de l'auteur (`question posée`), quand l'éditeur repose « à trier » à la main, et une fois par
+jour en rattrapage — au plus 5 tickets par passage. Un évènement qui ne le concerne pas ne
+démarre aucune machine.
+
+**Trois barrières, dans le code et non dans la consigne** :
+1. l'agent (`claude -p`) n'a que la lecture du dépôt public (`--restricted`, `--tools
+   Read,Grep,Glob`), ni jeton GitHub ni réseau, et un plafond de dépense par ticket ;
+2. il ne rend qu'un `Verdict` au format fermé (`--json-schema`, puis rejugé) : cas d'une
+   liste, question plafonnée, catégorie de la liste du contrat ;
+3. seuls les gestes de `tri.planifier` sont joués : l'analyse reste dans le ticket, en bloc
+   averti sous une ligne fixe ; ce qui atteint le dossier est un message du contrat
+   (`contrat.ecrire_entrant`, que `lire_entrant` relit) ; `signalement-utilisateur` n'est
+   jamais retirée. Un verdict non conforme n'écrit rien au dossier et attend l'éditeur ;
+   au-delà de deux questions, l'auteur n'est plus questionné.
+
+L'agent ne lit que le signalement trié, jamais le titre d'un autre : sa question part au
+dossier de l'auteur, et une consigne ne suffit pas à l'empêcher d'y recopier ce qu'il a lu.
+Le doublon attend donc un palier où sa détection ne peut rien écrire au dossier. Un agent
+indisponible (clé refusée, API en panne, délai dépassé) ne touche à rien : le ticket reste
+en attente et le passage échoue, ce qui avertit l'éditeur par GitHub.
+
+**Paliers** : 1. le tri, **à blanc** tant que la variable `TRI_ACTIF` du dépôt privé ne vaut
+pas `true` (le robot juge et le journal le dit, rien n'est écrit) ; 2. le correctif et sa
+relecture ; 3. la fusion, la retenue de 12 h, les « OK » / « STOP » et la MEP. Activer le
+service, le tri, puis la MEP sans validation sont trois accords distincts de l'éditeur.
+
+Le journal d'Actions (gardé 90 jours) ne porte que des numéros, des cas et des comptes. Le
+workflow fait tourner `main` ; un lancement manuel peut nommer une branche, pour éprouver un
+correctif du robot avant sa MEP.
 
 ## 6. Le reclassement d'un problème de copropriété (`remontees_bug/reclassement.py`, #3733)
 
@@ -164,7 +205,7 @@ au contrat modèle.
 | 2b | Messages et questions dans le dossier |
 | 2c | Reclassement d'un clic (front, contrat, apps iOS et Android) |
 | 3 | Relais des répliques, service dans le bail |
-| 4 | Tâche cloud horaire : tri, correctif, relecture, courriels, MEP |
+| 4 | Robot de tri (workflow du dépôt privé) : tri, correctif, relecture, courriels, MEP — par paliers |
 | 5 | Politique de confidentialité, registre des traitements, manuel |
 
 ## 10. Mise en service (référence)
