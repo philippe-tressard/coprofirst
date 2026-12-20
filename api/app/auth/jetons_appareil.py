@@ -14,8 +14,8 @@ de `PORTEES`.
 | `tv` | un compte (et son installation) | les routes de LECTURE du compte que la TV montre : la cloche, le Fil, la Communauté, et les fichiers qu'ils citent (#3182) ; la mesure d'audience (#3195) ; la langue (#3296) | l'appairage RFC 8628, confirmé par la personne depuis son profil (`POST /televisions`) | glissante : chaque lecture la repousse |
 
 La portée « écran » (l'écran de hall, sans personne, #2770) est COUPÉE depuis #3183 : la
-TV d'un compte l'a remplacée. Ses lignes sont gardées, archivées (`Ecran.coupe_le`) ; son
-jeton ne trouve plus de portée, et le défaut fermé le refuse (401).
+TV d'un compte l'a remplacée. Son modèle a quitté le code (#3271) : son jeton ne trouve
+plus de table ni de portée, et le défaut fermé le refuse (401).
 
 La portée « tv » ouvre les routes que le compte lit déjà : la TV reçoit ce que reçoit son
 téléphone — aucune route parallèle à tenir en accord —, MOINS ce que sa portée RETIENT.
