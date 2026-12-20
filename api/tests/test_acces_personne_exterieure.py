@@ -279,6 +279,32 @@ def test_la_location_du_lot_ne_donne_pas_au_locataire_le_badge_de_l_infirmiere(t
         assert _fiches(moteur) == 1
 
 
+@pytest.mark.parametrize("type_acces", TYPES)
+def test_la_fiche_ne_se_lit_que_du_conseil_et_des_porteurs_du_lot(type_acces):
+    """Le locataire du lot et un voisin lisent leurs badges : ni celui-là, ni la fiche."""
+    with base_http() as moteur:
+        cs_http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+        porteur_http, porteur_id = client_http(moteur, RoleUtilisateur.propriétaire)
+        locataire_http, locataire_id = client_http(moteur, RoleUtilisateur.résident)
+        voisin_http, voisin_id = client_http(moteur, RoleUtilisateur.propriétaire)
+        with Session(moteur) as s:
+            lot = _lot(s, type_acces)
+            _lier(s, s.get(Utilisateur, porteur_id), lot)
+            _lier(s, s.get(Utilisateur, locataire_id), lot, type_lien="locataire")
+            _lier(s, s.get(Utilisateur, voisin_id), _lot(s, type_acces, "13"))
+            badge = _badge(s, type_acces, code="PE-25", lot=lot).id
+        assert cs_http.put(_chemin(type_acces, badge), json=INFIRMIERE).status_code == 200
+        mes = porteur_http.get(f"/acces/{_MES[type_acces.cle]}").json()
+        assert next(a for a in mes if a["id"] == badge)["personne_exterieure"]["nom"] == (
+            "Odile MERCIER"
+        )
+        for http in (locataire_http, voisin_http):
+            lu = http.get(f"/acces/{_MES[type_acces.cle]}")
+            assert lu.status_code == 200
+            assert all(a["id"] != badge for a in lu.json())
+            assert "MERCIER" not in lu.text
+
+
 # ── 5. Rien de la personne dans le journal ────────────────────────────────────
 
 

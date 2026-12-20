@@ -14,7 +14,7 @@
  *  Personne, compte et lot fictifs.
  */
 import type { Request } from '@playwright/test';
-import type { AccesPorteur } from '../src/lib/api/acces';
+import type { AccesAdmin, AccesPorteur, PersonneExterieure } from '../src/lib/api/acces';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
 
 test('Badges & TC : un badge confié à une personne extérieure part avec son lot, sans porteur', async ({
@@ -111,4 +111,79 @@ test('Mes lots & accès : sans le droit servi, « Confier » ne s’offre pas', 
 	await attendreHydratation(page);
 	await expect(page.getByText('V-0008')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Confier', exact: true })).toHaveCount(0);
+});
+
+const INFIRMIERE: PersonneExterieure = {
+	id: 3,
+	fonction: 'Infirmière',
+	nom: 'Odile MERCIER',
+	telephone: '01 23 45 67 89',
+	courriel: null,
+};
+
+test('Mes lots & accès : la personne extérieure se lit, et « Reprendre » efface sa fiche', async ({
+	page,
+}) => {
+	const reprises: Request[] = [];
+	page.on('request', (r) => {
+		if (r.url().endsWith('/api/acces/vigik/8/personne-exterieure') && r.method() === 'DELETE')
+			reprises.push(r);
+	});
+	await simulerApi(page, (chemin) => {
+		if (chemin === '/api/acces/mes-vigiks')
+			return [{ ...MON_BADGE, personne_exterieure: INFIRMIERE }];
+		if (chemin.endsWith('/personne-exterieure')) return {};
+	});
+	await page.goto('/mon-lot/badges');
+	await attendreHydratation(page);
+
+	await expect(page.getByText('Odile MERCIER')).toBeVisible();
+	await expect(page.getByRole('link', { name: '01 23 45 67 89' })).toHaveAttribute('href', /^tel:/);
+	await expect(page.getByRole('button', { name: 'Modifier la personne' })).toBeVisible();
+	await page.getByRole('button', { name: 'Reprendre', exact: true }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Confirmer' }).click();
+	await expect.poll(() => reprises.length).toBe(1);
+});
+
+const BADGE_CONFIE: AccesAdmin = {
+	...MON_BADGE,
+	personne_exterieure: INFIRMIERE,
+	porteur_nom: '',
+	porteur_id: null,
+	porteur_rang: 0,
+	porteur_sans_compte: false,
+	prestataire_id: null,
+	modifie_le: '2026-12-20T09:30:00',
+	modifie_par_nom: 'Camille Exemple',
+	exception_cs: false,
+	commentaire: null,
+};
+
+test('Badges & TC : la personne se lit dans la colonne Porteur, et rendre le badge au lot efface sa fiche', async ({
+	page,
+}) => {
+	const corrections: Request[] = [];
+	page.on('request', (r) => {
+		if (r.url().endsWith('/api/acces/admin/vigik/8') && r.method() === 'PATCH') corrections.push(r);
+	});
+	await simulerApi(page, (chemin) => {
+		if (chemin === '/api/acces/admin/vigiks') return [BADGE_CONFIE];
+		if (chemin === '/api/acces/admin/imports-lots')
+			return [{ id: 31, libelle: 'Appartement 931', type: 'appartement', coproprietaire: null }];
+	});
+	await page.goto('/espace-cs/badges');
+	await attendreHydratation(page);
+
+	await expect(page.locator('table').getByText('Odile MERCIER')).toBeVisible();
+	await page.getByRole('button', { name: 'Corriger cet accès' }).click();
+	await expect(page.locator('#acces-personne-nom')).toHaveValue('Odile MERCIER');
+	await page.getByRole('button', { name: 'Un lot ou un résident', exact: true }).click();
+	await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+
+	await expect.poll(() => corrections.length).toBe(1);
+	expect(corrections[0].postDataJSON()).toMatchObject({
+		lot_id: 31,
+		personne_exterieure: null,
+		sans_personne_exterieure: true,
+	});
 });
