@@ -105,6 +105,17 @@ PREUVES_SANS_PERTE: dict[str, str] = {
         "retiré par #3009, lu par aucun code depuis #2210 ; la sauvegarde du registre du "
         "27/11 l'écarte déjà, `ignorees`)"
     ),
+    "ecran": (
+        "20/12/2026 10:25 — rpi2 (actif, primaire), v4.4.2, alembic 0371 : select count(*), "
+        "count(*) filter (where coupe_le is null) from ecran → 1|0 ; aucune contrainte de "
+        "pg_constraint ne vise ecran (confrelid) — l'unique ligne est un écran de hall coupé "
+        "par #3183, que les routes /ecrans refusent (401) : ne se perdent que son nom et "
+        "l'empreinte d'un jeton révoqué, lus par aucun code depuis v4.3.4 (#3271)"
+    ),
+    "appairage_ecran.perimetre": (
+        "20/12/2026 10:25 — rpi2 (actif, primaire), v4.4.2, alembic 0371 : select "
+        "count(perimetre) from appairage_ecran → 0 (#3271)"
+    ),
 }
 
 #: La règle de la preuve naît avec #2937 : les retraits d'avant (0308, 0311) sont en
