@@ -1,0 +1,246 @@
+"""La fiche d'une personne ou d'un lot, telle que le conseil syndical la lit (#3780).
+
+Un dossier : tout ce que l'application sait d'une personne ou d'un bien, déplié dans un
+ordre fixe. Ces schémas ne RECOPIENT aucune lecture existante — ils en composent :
+`LotRead` (le lot et sa désignation), `BailOut` (un bail et les objets remis),
+`AccesAdminOut` (un badge tel que le conseil le voit, commentaire compris),
+`DelegationRead`, `Constat`.
+
+## Ce que la fiche montre, et ce qu'elle ne montre pas (arbitré le 20/12/2026)
+
+- montré, au-delà de ce que le conseil lisait déjà : les coordonnées d'un locataire sans
+  compte (celles du bail), la dernière connexion, la participation (des NOMBRES, jamais
+  le sens d'un vote), l'exclusion de la Communauté, le commentaire du conseil sur un badge ;
+- jamais : mot de passe, sessions et jetons, préférences d'affichage, mesure d'audience,
+  notifications, appareils appairés. C'est pourquoi `CompteFiche` n'hérite pas de
+  `UserRead` : ce qu'elle sert est une liste écrite, pas « tout sauf ».
+  🔒 `test_fiches_cs.py` (`CHAMPS_EXCLUS`) refuse leur retour.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Optional
+
+from pydantic import BaseModel
+
+from app.routers.acces.vues import AccesAdminOut
+from app.routers.bailleur.commun import BailOut
+from app.routers.delegations import DelegationRead
+from app.routers.lots import LotRead
+from app.schemas_nom_servi import NomServi
+from app.utils import constats
+
+
+class PersonneLiee(BaseModel):
+    """Quelqu'un que la fiche NOMME — et, s'il a un compte, vers la fiche de qui elle mène."""
+
+    #: `None` : la personne n'a pas de compte (un locataire connu par son bail, un
+    #: copropriétaire nommé par le seul fichier des lots) — aucune fiche à ouvrir.
+    id: Optional[int] = None
+    nom: str
+    #: Le lien au lot (`TypeLien`), le rôle dans un bail ou un mandat — un CODE, que
+    #: l'écran rend par sa table (`#lib/liens-lot`).
+    lien: Optional[str] = None
+    #: Le même, en clair (`utils/libelles_fiche.libelle_lien`).
+    lien_libelle: str = ""
+    courriel: Optional[str] = None
+    telephone: Optional[str] = None
+    #: D'où vient ce qu'on en sait quand elle n'a pas de compte : `bail` ou `fichier`.
+    source: Optional[str] = None
+    #: Sur la fiche d'un lot : les AUTRES lots de ce compte, nommés (« Cave 412 »).
+    autres_lots: list[str] = []
+
+
+class CompteFiche(NomServi):
+    """Le compte d'une personne — une liste ÉCRITE de champs (cf. l'en-tête du module)."""
+
+    id: int
+    prenom: str
+    nom: str
+    email: str
+    telephone: Optional[str] = None
+    photo_url: Optional[str] = None
+    societe: Optional[str] = None
+    fonction: Optional[str] = None
+    statut: str
+    statut_libelle: str = ""
+    roles: list[str] = []
+    roles_libelles: list[str] = []
+    actif: bool
+    email_verifie: bool = False
+    #: `refus` ou `desactivation` quand le compte est fermé, et depuis quand.
+    fermeture_compte: Optional[str] = None
+    compte_ferme_le: Optional[datetime] = None
+    cree_le: datetime
+    derniere_connexion: Optional[datetime] = None
+    #: Où la personne HABITE (facultatif) — distinct des lots qu'elle possède.
+    batiment_nom: Optional[str] = None
+    etage_libelle: str = ""
+    #: `fr`, `en`, ou `None` = selon son appareil.
+    langue: Optional[str] = None
+    #: Pour un locataire : le propriétaire qu'il a déclaré à l'inscription.
+    nom_proprietaire: Optional[str] = None
+    #: `"definitif"`, `"probatoire"` ou `None` (`utils/communaute.ban_en_cours`).
+    communaute_exclusion: Optional[str] = None
+    communaute_exclu_jusqu_au: Optional[datetime] = None
+
+
+class LotDeLaPersonne(LotRead):
+    """Un lot de la personne — `type_lien` (hérité) dit son lien, ici en clair aussi."""
+
+    type_lien_libelle: str = ""
+    #: Qui l'occupe à ce titre : le locataire du bail en cours, s'il y en a un.
+    occupant: Optional[PersonneLiee] = None
+
+
+class BailFiche(BailOut):
+    """Un bail, situé : le lot NOMMÉ et ses deux parties, pour une fiche qui en liste
+    plusieurs. Le locataire sans compte est celui que le bail décrit (`source="bail"`)."""
+
+    lot_nom: str = ""
+    statut_libelle: str = ""
+    bailleur: PersonneLiee
+    locataire: PersonneLiee
+
+
+class MandatFiche(BaseModel):
+    """Un mandat de gestion : qui gère quel lot, pour qui, depuis quand."""
+
+    id: int
+    lot_id: int
+    lot_nom: str = ""
+    mandataire: PersonneLiee
+    bailleur: PersonneLiee
+    type_mandat: str
+    date_debut: date
+    date_fin: Optional[date] = None
+    actif: bool
+
+
+class DelegationFiche(DelegationRead):
+    """Une délégation, son état en clair."""
+
+    statut_libelle: str = ""
+
+
+class AccesFiche(AccesAdminOut):
+    """Un badge ou une télécommande sur la fiche : la vue du conseil, et son type."""
+
+    #: `vigik` ou `telecommande` (`utils/types_acces`) : la fiche mêle les deux.
+    type_acces: str
+    type_libelle: str = ""
+    statut_libelle: str = ""
+
+
+class AffaireFiche(BaseModel):
+    """Un dossier (affaire) sur la fiche : de quoi le reconnaître et l'ouvrir."""
+
+    id: int
+    numero: str
+    titre: str
+    statut: str
+    etat_libelle: str = ""
+    close: bool = False
+    lot_id: Optional[int] = None
+    lot_nom: Optional[str] = None
+    auteur_nom: str = ""
+    cree_le: datetime
+    #: Quand le dossier s'est clos — `None` tant qu'il est ouvert.
+    ferme_le: Optional[datetime] = None
+
+
+class DocumentFiche(BaseModel):
+    """Un document rattaché au lot."""
+
+    id: int
+    titre: str
+    publie_le: datetime
+
+
+class CommandeFiche(BaseModel):
+    """Une commande de badge ou de télécommande encore en attente."""
+
+    id: int
+    type_libelle: str
+    quantite: int
+    lot_nom: str = ""
+    cree_le: datetime
+
+
+class Participation(BaseModel):
+    """Ce que la personne a FAIT dans la Communauté — des nombres, jamais un contenu.
+
+    🔴 `sondages_votes` compte des sondages : la requête ne joint aucune option, et
+    rien ici ne dit pour quoi la personne a voté.
+    """
+
+    sondages_votes: int = 0
+    idees: int = 0
+    annonces: int = 0
+
+
+class FichePersonne(BaseModel):
+    """Le dossier d'une personne, dans l'ordre de ses sections."""
+
+    compte: CompteFiche
+    lots: list[LotDeLaPersonne] = []
+    baux: list[BailFiche] = []
+    mandats: list[MandatFiche] = []
+    delegations: list[DelegationFiche] = []
+    acces: list[AccesFiche] = []
+    affaires: list[AffaireFiche] = []
+    participation: Participation = Participation()
+    commandes: list[CommandeFiche] = []
+    #: Une demande de changement de profil attend-elle le conseil ?
+    demande_profil_en_attente: bool = False
+    a_verifier: list[constats.Constat] = []
+
+
+class FicheLot(BaseModel):
+    """Le dossier d'un lot, dans l'ordre de ses sections."""
+
+    lot: LotRead
+    personnes: list[PersonneLiee] = []
+    baux: list[BailFiche] = []
+    mandats: list[MandatFiche] = []
+    acces: list[AccesFiche] = []
+    affaires: list[AffaireFiche] = []
+    documents: list[DocumentFiche] = []
+    a_verifier: list[constats.Constat] = []
+
+
+class LigneRecherche(BaseModel):
+    """Une ligne de la recherche — une personne ou un lot, et ce qui la résume."""
+
+    #: `personne` ou `lot` : vers quelle fiche la ligne mène.
+    type: str
+    id: int
+    titre: str
+    sous_titre: str = ""
+    #: Les personnes d'un lot (copropriétaire, occupant), les lots d'une personne.
+    liens: list[str] = []
+    #: Une personne SANS compte (locataire d'un bail, copropriétaire du fichier des lots) :
+    #: la ligne mène à la fiche de son lot, la seule qui la décrive.
+    sans_compte: bool = False
+    nb_a_verifier: int = 0
+
+
+class Choix(BaseModel):
+    """Une valeur proposée par un filtre, avec son libellé dans la langue."""
+
+    valeur: str
+    libelle: str
+
+
+class FiltresRecherche(BaseModel):
+    """Les valeurs que les filtres proposent — celles que la copropriété CONTIENT."""
+
+    batiments: list[Choix] = []
+    etages: list[Choix] = []
+    natures: list[Choix] = []
+
+
+class ResultatRecherche(BaseModel):
+    lignes: list[LigneRecherche] = []
+    filtres: FiltresRecherche = FiltresRecherche()

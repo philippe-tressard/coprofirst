@@ -152,7 +152,7 @@ def test_un_type_inconnu_est_refuse():
 def test_chaque_ligne_porte_SON_PROPRE_perimetre(parc_dessai):
     """🔴 Le défaut du 15/09/2026 : l'export portait le périmètre d'un AUTRE badge.
 
-    `_acces_admin_out` **trie par code** ; la liste lue en base ne l'est pas. La
+    `acces_admin_out` **trie par code** ; la liste lue en base ne l'est pas. La
     boucle les appariait par `zip`, si bien que chaque ligne recevait le
     périmètre de son voisin de rang. Constaté en comparant l'export à l'écran :
     le même code y affichait deux bâtiments différents.

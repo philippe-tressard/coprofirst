@@ -1,0 +1,64 @@
+"""Le PDF d'une fiche du conseil (#3780) : il échappe tout ce qu'il reçoit, se rédige dans la
+langue du demandeur, ne dit jamais le sens d'un vote, et s'exporte.
+
+Les deux premiers tests lisent le HTML que `fiches_pdf` compose — WeasyPrint n'est pas
+requis ; le dernier rend le PDF (`besoin_weasyprint`), que la CI joue. ⚠️ Aucun ne juge la
+MISE EN PAGE : elle se vérifie par un rendu réel dans l'image de l'API.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from app.models.core import RoleUtilisateur
+from app.routers.admin.fiches_pdf import html_fiche_lot, html_fiche_personne
+from app.routers.admin.fiches_schemas import FicheLot, FichePersonne
+from tests.aides_fiches_cs import dossier_d_essai
+from tests.aides_http import base_http, client_http
+from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
+from tests.aides_pdf import besoin_weasyprint
+
+
+def test_le_pdf_echappe_tout_ce_qu_il_recoit(moteur):
+    ids = dossier_d_essai(moteur)
+    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+    personne = FichePersonne.model_validate(
+        http.get(f"/admin/fiches/personnes/{ids['claire']}").json()
+    )
+    html = html_fiche_personne(personne, site_nom="Résidence <Test>", logo_png=None, langue="fr")
+    assert "Résidence &lt;Test&gt;" in html
+    assert "<script>" not in html and "Remis en main propre &lt;script&gt;" in html
+    assert "<b>versée</b>" not in html and "Caution &lt;b&gt;versée&lt;/b&gt;" in html
+    assert "Confidentiel" in html and "Fiche de Claire MERCIER" in html
+    assert "Paul ROUSSEL" in html and "paul.roussel@exemple.test" in html
+    #  La personne extérieure à qui le lot a confié le badge : nommée, échappée.
+    assert "Infirmière — Inès &lt;DUPONT&gt;" in html and "06 00 00 00 03" in html
+    #  Le vote : un nombre, jamais l'option.
+    assert "vert sapin" not in html
+
+    lot = FicheLot.model_validate(http.get(f"/admin/fiches/lots/{ids['logement']}").json())
+    html = html_fiche_lot(lot, site_nom="R", logo_png=None, langue="fr")
+    assert "Fiche du lot — Logement 214" in html and "Personnes liées" in html
+    assert "<script>" not in html
+
+
+def test_le_pdf_se_redige_en_anglais():
+    with base_http() as moteur:
+        ids = dossier_d_essai(moteur)
+        http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+        lot = FicheLot.model_validate(http.get(f"/admin/fiches/lots/{ids['logement']}").json())
+    html = html_fiche_lot(lot, site_nom="R", logo_png=None, langue="en")
+    assert "Confidential" in html and "Confidentiel" not in html
+    assert "Personnes liées" not in html
+
+
+@besoin_weasyprint
+@pytest.mark.parametrize("route", ["personnes/{claire}", "lots/{logement}"])
+def test_l_export_rend_un_pdf(moteur, route):
+    ids = dossier_d_essai(moteur)
+    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+    reponse = http.get(f"/admin/fiches/{route.format(**ids)}/pdf")
+    assert reponse.status_code == 200, reponse.text
+    assert reponse.headers["content-type"] == "application/pdf"
+    assert reponse.content.startswith(b"%PDF")
+    assert "fiche-" in reponse.headers["content-disposition"]

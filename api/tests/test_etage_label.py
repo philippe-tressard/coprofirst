@@ -114,9 +114,9 @@ _RELEVES = [
 @pytest.mark.parametrize("etage,court,complet", _RELEVES)
 def test_un_lot_sert_son_etage_en_clair(etage, court, complet):
     from app.models.copropriete import Lot, TypeLot
-    from app.routers.lots import _lot_read
+    from app.routers.lots import lot_read
 
-    lu = _lot_read(Lot(id=1, numero="12", type=TypeLot.appartement, etage=etage), langue="fr")
+    lu = lot_read(Lot(id=1, numero="12", type=TypeLot.appartement, etage=etage), langue="fr")
     assert (lu.etage_libelle, lu.etage_libelle_complet) == (court, complet)
 
 

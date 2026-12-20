@@ -55,7 +55,7 @@ from app.models.core import (
     Vigik,
 )
 from app.models.acces import COMMENTAIRE_MAX
-from app.routers.acces.vues import AccesAdminOut, _acces_admin_out
+from app.routers.acces.vues import AccesAdminOut, acces_admin_out
 from app.utils.acces_choix import completer_objet, valider_acces
 from app.utils.acces_detachement import detacher_acces
 from app.utils.acces_prestataire import corriger_detenteur, exiger_detenteur, verifier_exclusif
@@ -236,7 +236,7 @@ def creer_acces_admin(
     _tracer_sur_ticket(session, ticket, user, type_acces, objet, "enregistré")
     if porteur:
         _prevenir_porteur(session, porteur, type_acces, objet)
-    return _acces_admin_out([objet], session, type_acces, langue_de_la_requete(request), user)[0]
+    return acces_admin_out([objet], session, type_acces, langue_de_la_requete(request), user)[0]
 
 
 @router.patch("/admin/{type_cle}/{objet_id}", response_model=AccesAdminOut)
@@ -299,7 +299,7 @@ def modifier_acces_admin(
     session.commit()
     session.refresh(objet)
     _tracer_sur_ticket(session, ticket, user, type_acces, objet, "corrigé")
-    return _acces_admin_out([objet], session, type_acces, langue_de_la_requete(request), user)[0]
+    return acces_admin_out([objet], session, type_acces, langue_de_la_requete(request), user)[0]
 
 
 @router.delete("/admin/{type_cle}/{objet_id}", status_code=204)
@@ -338,7 +338,7 @@ def list_vigiks(
 ):
     """Tous les badges Vigik de la copropriété, avec leur porteur."""
     vigiks = session.exec(select(Vigik)).all()
-    return _acces_admin_out(vigiks, session, VIGIK, langue_de_la_requete(request), user)
+    return acces_admin_out(vigiks, session, VIGIK, langue_de_la_requete(request), user)
 
 
 @router.get("/admin/telecommandes", response_model=list[AccesAdminOut])
@@ -349,7 +349,7 @@ def list_telecommandes(
 ):
     """Toutes les télécommandes de parking, avec leur porteur."""
     objets = session.exec(select(Telecommande)).all()
-    return _acces_admin_out(objets, session, TELECOMMANDE, langue_de_la_requete(request), user)
+    return acces_admin_out(objets, session, TELECOMMANDE, langue_de_la_requete(request), user)
 
 
 #  🔴 TROIS ROUTES D'ÉCRITURE SUPPRIMÉES ICI le 06/09/2026 (#805), sur arbitrage :
@@ -403,7 +403,7 @@ def _csv_du_parc(session: Session, type_acces: TypeAcces) -> str:
     objets = session.exec(select(type_acces.modele)).all()
     lignes = []
     #  🔴 La fiche seule : un `zip` décalé donnait le périmètre d'un AUTRE badge (15/09).
-    for fiche in _acces_admin_out(objets, session, type_acces, LANGUE_PAR_DEFAUT):
+    for fiche in acces_admin_out(objets, session, type_acces, LANGUE_PAR_DEFAUT):
         lignes.append(
             [
                 fiche.code,
