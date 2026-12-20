@@ -746,6 +746,8 @@ jobs:
           # et l'isolement sur un vrai verrou (`flock`).
           bash scripts/exploitation/health-watch.sh      --selftest
           bash scripts/lib/lib-failover.sh          --selftest
+          # Le témoin des gels (#3148) : décodage de get_throttled, tension, bornage.
+          bash scripts/exploitation/temoin-gel.sh        --selftest
           # C31 (#1586) : health-watch écrit son battement AVANT de décider, la
           # collecte le lit, et un silence rend FAIL sur le nœud qu'il concerne.
           bash scripts/lib/lib-health-watch.sh      --selftest
