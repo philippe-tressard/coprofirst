@@ -74,7 +74,7 @@ def test_le_refus_du_profil_vaut_pour_l_appareil(moteur):
 
 
 def test_l_ecran_de_hall_n_est_jamais_compte(moteur):
-    ecran = _appareil(jeton_d_ecran_d_avant(moteur))
+    ecran = _appareil(jeton_d_ecran_d_avant())
     limiter.reset()
     assert ecran.post(ROUTE, json=_lot("apple_tv", "/ecrans/moi/affiches")).status_code == 401
     assert _evenements(moteur) == []
