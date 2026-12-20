@@ -1,6 +1,8 @@
-"""Les aides des tests de la remontée des bugs : une clé d'App jetable, un GitHub simulé.
+"""Les aides des tests de la remontée des bugs : une clé d'App jetable, un GitHub simulé,
+un dossier Bug suivi.
 
-Lues par `test_remontees_bug.py` et `test_remontees_bug_dialogue.py`. Aucun appel réseau
+Lues par `test_remontees_bug.py`, `test_remontees_bug_dialogue.py` et
+`test_remontees_bug_reclassement.py`. Aucun appel réseau
 ne part : `httpx.MockTransport` répond à la place de GitHub.
 """
 
@@ -13,7 +15,14 @@ import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
+from sqlmodel import select
+
 from app.config import get_settings
+from app.models.core import Ticket, TicketEvolution
+from app.models.remontees import RemonteeBug
+from app.utils import horloge
+from app.utils.remontees_bug import file, github
+from tests.aides_base import compte
 
 
 @pytest.fixture()
@@ -36,3 +45,71 @@ def client_github(reponses: dict[str, httpx.Response], vues: list[httpx.Request]
         return reponses[requete.url.path]
 
     return httpx.Client(transport=httpx.MockTransport(repondre))
+
+
+MAINTENANT = horloge.maintenant()
+NUMERO = 42
+
+
+def commentaire(id_, corps, *, numero=NUMERO, association="OWNER", auteur="editeur"):
+    return github.Commentaire(
+        id=id_, numero=numero, corps=corps, association=association, auteur=auteur
+    )
+
+
+def question(texte="Sur quel écran ?"):
+    return f"<!-- coprofirst:question -->\n{texte}"
+
+
+class Faux:
+    """GitHub, tel que le relais le voit : des commentaires lus, des gestes notés."""
+
+    def __init__(self, commentaires=()):
+        self.commentaires = list(commentaires)
+        self.commentes: list[tuple[int, str]] = []
+        self.clos: list[int] = []
+        self.lectures = 0
+
+    def lire(self, depuis):
+        self.lectures += 1
+        return self.commentaires
+
+    def commenter(self, numero, corps):
+        self.commentes.append((numero, corps))
+        return 900_000 + len(self.commentes)
+
+    def clore(self, numero):
+        self.clos.append(numero)
+
+    def gestes(self):
+        return dict(lire=self.lire, commenter=self.commenter, clore=self.clore)
+
+
+@pytest.fixture()
+def suivi(session):
+    """Un dossier Bug, son auteur, et sa remontée envoyée (ticket n° 42)."""
+    auteur = compte(session, prefixe="auteur", nom="Exemple", prenom="Camille")
+    ticket = Ticket(
+        numero="TK-0007",
+        titre="Écran blanc",
+        description="<p>Rien.</p>",
+        categorie="bug",
+        statut="ouvert",
+        auteur_id=auteur.id,
+    )
+    session.add(ticket)
+    session.commit()
+    ligne = RemonteeBug(
+        ticket_id=ticket.id, statut=file.ENVOYE, numero_ticket=NUMERO, envoye_le=MAINTENANT
+    )
+    session.add(ligne)
+    session.commit()
+    return ticket, auteur, ligne
+
+
+def suites(session, ticket):
+    return session.exec(
+        select(TicketEvolution)
+        .where(TicketEvolution.ticket_id == ticket.id)
+        .order_by(TicketEvolution.id)
+    ).all()

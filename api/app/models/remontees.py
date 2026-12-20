@@ -42,6 +42,9 @@ class RemonteeBug(SQLModel, table=True):
     question_posee_le: Optional[NaiveDatetime] = None
     relance_le: Optional[NaiveDatetime] = None
     suivi_clos: bool = Field(default=False, sa_column_kwargs={"server_default": sa.false()})
+    #: La catégorie que l'éditeur propose à l'auteur (`contrat.RECLASSEMENT`, #3733), tant
+    #: qu'il n'a pas répondu — le bouton du dossier ne s'offre que là.
+    reclassement_propose: Optional[str] = None
 
 
 class RemonteeMessage(SQLModel, table=True):

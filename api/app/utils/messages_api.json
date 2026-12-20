@@ -56,6 +56,10 @@
       "fr": "Au moins un téléphone requis pour {nom_affiche}",
       "en": "At least one phone number required for {nom_affiche}"
     },
+    "aucun_reclassement_n_est_propose_pour_ce_dossier": {
+      "fr": "Aucun reclassement n'est proposé pour ce dossier",
+      "en": "No reclassification is offered for this case"
+    },
     "ce_prestataire_est_archive_le_ressortir_avant": {
       "fr": "Ce prestataire est archivé : le ressortir avant de lui remettre un badge",
       "en": "This contractor is archived: restore it before giving it an access fob"
@@ -2340,6 +2344,14 @@
       "fr": "Bogue signalé : {titre}",
       "en": "Bug reported: {titre}"
     },
+    "ce_dossier_ne_semble_pas_concerner_le_site_mais_la_coproprie": {
+      "fr": "Ce dossier ne semble pas concerner le site, mais la copropriété : il relève de la catégorie « {categorie} ». Avec le bouton « Reclasser » de ce dossier, il sera lu comme les autres dossiers de cette catégorie. Sinon, il sera clos.",
+      "en": "This case does not seem to be about the website but about the co-owned building: it belongs to the “{categorie}” category. With the “Reclassify” button of this case, it will be read like the other cases of that category. Otherwise, it will be closed."
+    },
+    "ce_dossier_reste_prive_et_il_est_clos_pour_une_demande_a_la": {
+      "fr": "Ce dossier reste privé et il est clos. Pour une demande à la copropriété, ouvrez un nouveau dossier de catégorie « {categorie} ».",
+      "en": "This case remains private and is closed. For a request to the co-owned building, open a new case in the “{categorie}” category."
+    },
     "commande_libelle_type_acces_libelle_statut_commande": {
       "fr": "Commande {libelle_type_acces} : {libelle_statut_commande}",
       "en": "{libelle_type_acces} order: {libelle_statut_commande}",
@@ -2367,6 +2379,10 @@
     "expediteur_a_repondu_a_la_relance_portant_sur_liste_valeur_c": {
       "fr": "« {expediteur} » a répondu à la relance portant sur {liste}.\n\n{valeur}\n\nCette réponse n'a été ajoutée à aucun fil : elle parle de plusieurs dossiers à la fois. À reporter là où elle s'applique.",
       "en": "“{expediteur}” replied to the reminder about {liste}.\n\n{valeur}\n\nThis reply was not added to any thread: it covers several cases at once. To be copied where it applies."
+    },
+    "faute_de_reponse_ce_dossier_reste_prive_et_il_est_clos_pour": {
+      "fr": "Faute de réponse, ce dossier reste privé et il est clos. Pour une demande à la copropriété, ouvrez un nouveau dossier de catégorie « {categorie} ».",
+      "en": "Without a reply, this case remains private and is closed. For a request to the co-owned building, open a new case in the “{categorie}” category."
     },
     "faute_de_reponse_l_editeur_a_arrete_l_examen_de_ce_dossier_s": {
       "fr": "Faute de réponse, l'éditeur a arrêté l'examen de ce dossier. Si le problème revient, ouvrez un nouveau dossier.",

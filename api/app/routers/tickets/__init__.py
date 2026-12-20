@@ -72,6 +72,7 @@ from . import (
     messages,
     mise_a_jour,
     recherche,
+    reclassement,
     referentiels,
     relance,
     synthese,
@@ -100,6 +101,7 @@ for _sous_router in (
     fusion.router,  # les affaires liées à absorber en clôturant (#1704)
     lot.router,
     agenda.router,  # ajouter l'affaire à son agenda (#3164)
+    reclassement.router,  # reclasser son dossier Bug (#3733)
 ):
     _a_prefixer.include_router(_sous_router)
 

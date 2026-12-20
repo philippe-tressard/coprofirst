@@ -45,7 +45,7 @@ pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 @pytest.fixture()
 def session(monkeypatch, batiments):
     #  Les envois ont leurs propres tests : ici, les règles.
-    monkeypatch.setattr(crud, "_notifier_cs_creation", lambda *a, **k: None, raising=False)
+    monkeypatch.setattr(crud, "annoncer_au_conseil", lambda *a, **k: None)
     arbre()  # chargé AVANT les transactions (base `:memory:` à connexion unique)
     with Session(engine) as s:
         yield s
