@@ -25,6 +25,8 @@
 
 import { parAttribut } from '#lib/table-statuts.ts';
 import type { Traduire } from '#lib/i18n/index.ts';
+import { bailleur as bailApi, type MonLot } from '#lib/api/index.ts';
+import { SEPARATEUR } from '#lib/separateurs.ts';
 
 /** Ce qui identifie et joint un locataire — commun aux deux gestes. */
 export interface ChampsLocataire {
@@ -164,3 +166,79 @@ const STATUT_OBJET = parAttribut(STATUTS_OBJET_BAIL);
 /** Le libellé et la teinte de l'état d'un objet remis. */
 export const LIBELLE_STATUT_OBJET: Record<string, string> = STATUT_OBJET.libelle;
 export const BADGE_STATUT_OBJET: Record<string, string> = STATUT_OBJET.badge;
+
+/**
+ *  Les lots tels que `FormulaireBail` les attend : un libellé et un état.
+ *
+ *  Venu d'`OngletGestionLocative` (#3778), qui frôlait le plafond de modularité.
+ *  Le libellé lit le type que l'API sert en clair (`libelle_type_complet`, #2507).
+ *
+ *  `conseil` : le conseil enregistre un locataire ARRIVANT, qui remplace celui en
+ *  place — un lot loué n'est donc pas verrouillé, il dit qui sera remplacé.
+ */
+export function lotsACocher(
+	lots: MonLot[],
+	bauxActifs: { lot_id: number; locataire_nom_affiche?: string | null }[],
+	conseil: boolean,
+	t: Traduire,
+): { id: number; libelle: string; occupe: boolean }[] {
+	return lots.map((l) => {
+		const bail = bauxActifs.find((b) => b.lot_id === l.id);
+		const remplace =
+			conseil && bail
+				? `${SEPARATEUR.tiret}${t('remplace {nom}', { nom: nomLocataire(bail, t) })}`
+				: '';
+		return { id: l.id, libelle: `${lotLabel(l, t)}${remplace}`, occupe: !conseil && !!bail };
+	});
+}
+
+function lotLabel(lot: MonLot, t: Traduire): string {
+	const bat = lot.batiment_nom ?? '—';
+	const type = lot.libelle_type_complet;
+	//  ⚠️ SEPTIÈME écriture du libellé d'étage, et quatrième rendu (« Ét. 2 »).
+	//  Trouvée par `lint:etage-libelle`, pas par une relecture : elle est dans une
+	//  fonction, pas dans un gabarit, et le relevé à la main l'avait sautée.
+	const etiquette = lot.etage_libelle;
+	const etage = etiquette ? ` · ${etiquette}` : '';
+	const surface = lot.superficie ? ` · ${lot.superficie} m²` : '';
+	return `${t('{batiment} — {type} n°{numero}', { batiment: bat, type, numero: lot.numero })}${etage}${surface}`;
+}
+
+/**
+ *  Les gestes d'un bail selon QUI les fait (#3778) — écrits une fois pour l'onglet
+ *  et la page. Le conseil passe par `/bailleur/arrivants` : il y crée le locataire
+ *  arrivant (le bailleur et le remplacement se décident au serveur) et y corrige ou
+ *  termine tout bail, ceux sans bailleur compris, que les routes du bailleur
+ *  refusent (409) parce que les apps publiées les lisent.
+ */
+export function gestesBail(conseil: boolean) {
+	return conseil
+		? {
+				creer: bailApi.enregistrerArrivant,
+				corriger: bailApi.corrigerArrivant,
+				terminer: bailApi.terminerArrivant,
+			}
+		: {
+				creer: bailApi.creerBailMulti,
+				corriger: bailApi.updateBail,
+				terminer: bailApi.terminerBail,
+			};
+}
+
+/**
+ *  Ce qui manque pour enregistrer un bail neuf, dit à l'écran — `null` s'il ne manque
+ *  rien. Le conseil enregistre une PERSONNE (#3778) : son nom, ou son compte.
+ */
+export function refusBailNeuf(
+	conseil: boolean,
+	lotIds: Set<number>,
+	bail: { date_entree?: string | null; locataire_nom?: string | null },
+	locataireId: number | null,
+	t: Traduire,
+): string | null {
+	if (lotIds.size === 0 || !bail.date_entree)
+		return t("Sélectionnez au moins un lot et renseignez la date d'entrée");
+	if (conseil && !locataireId && !bail.locataire_nom?.trim())
+		return t('Renseignez le nom du locataire');
+	return null;
+}

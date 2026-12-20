@@ -122,7 +122,13 @@ def list_utilisateurs(
     tc_ids = ids_detenteurs(session, TELECOMMANDE)
     vigik_ids = ids_detenteurs(session, VIGIK)
     # Batch : user_ids liés via un bail (bailleur ou locataire)
-    bail_bailleur_ids = set(session.exec(select(LocationBail.bailleur_id).distinct()).all())
+    bail_bailleur_ids = set(
+        session.exec(
+            select(LocationBail.bailleur_id)
+            .where(LocationBail.bailleur_id != None)  # noqa: E711 — un bail sans bailleur (#3778)
+            .distinct()
+        ).all()
+    )
     bail_locataire_ids = set(
         session.exec(
             select(LocationBail.locataire_id).where(LocationBail.locataire_id != None).distinct()  # noqa: E711

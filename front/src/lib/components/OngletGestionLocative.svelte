@@ -36,10 +36,16 @@
 	import { safeHtml } from '#lib/sanitize.ts';
 	import GesteEnPlace from '#lib/components/GesteEnPlace.svelte';
 	import Onglet from '#lib/components/Onglet.svelte';
-	import { estModerateur } from '#lib/stores/auth.ts';
+	import { estModerateur, quandAuthResolue } from '#lib/stores/auth.ts';
 	import { TITRE_ARCHIVES } from '#lib/archives.ts';
-	import { bailleur as bailApi, type Bail, type MonLot, type ObjetRemis } from '#lib/api/index.ts';
-	import { bailVierge, nomLocataire } from '#lib/bail.ts';
+	import {
+		bailleur as bailApi,
+		lots as lotsApi,
+		type Bail,
+		type MonLot,
+		type ObjetRemis,
+	} from '#lib/api/index.ts';
+	import { bailVierge, gestesBail, lotsACocher, nomLocataire, refusBailNeuf } from '#lib/bail.ts';
 	import { confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
@@ -50,7 +56,7 @@
 	import { routeSousOnglet } from '#lib/routes-onglets.ts';
 	import BadgeStatutBail from '#lib/components/BadgeStatutBail.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
-	import { t, tn, type Traduire } from '#lib/i18n/index.ts';
+	import { t, tn } from '#lib/i18n/index.ts';
 
 	/**  Les baux — LIÉS : la vue bailleur de la page les lit aussi, et chaque
 	 *   geste d'ici les met à jour. */
@@ -59,6 +65,15 @@
 	export let bauxTermines: Bail[] = [];
 	export let bauxLoading = false;
 	export let lots: MonLot[] = [];
+	let lotsDuConseil: MonLot[] = []; //  où le conseil enregistre un arrivant (#3778)
+	quandAuthResolue(async () => {
+		if (!$estModerateur) return;
+		try {
+			lotsDuConseil = await lotsApi.tous();
+		} catch (e) {
+			toast('error', messageErreur(e, $t('Impossible de relire les lots')));
+		}
+	});
 
 	/** Le sous-onglet courant — « actif » ou « archives ». */
 	export let bailTab = 'actif';
@@ -81,19 +96,18 @@
 	let dateSortie = '';
 
 	async function creerBail() {
-		if (newBailLotIds.size === 0 || !newBail.date_entree) {
-			toast('error', $t("Sélectionnez au moins un lot et renseignez la date d'entrée"));
-			return;
-		}
+		const refus = refusBailNeuf($estModerateur, newBailLotIds, newBail, newBailLocataireId, $t);
+		if (refus) return toast('error', refus);
 		savingBail = true;
 		try {
-			const nouvellesBaux = await bailApi.creerBailMulti({
+			const nouvellesBaux = await gestesBail($estModerateur).creer({
 				lot_ids: [...newBailLotIds],
 				...newBail,
 				locataire_id: newBailLocataireId ?? null,
 				date_sortie_prevue: newBail.date_sortie_prevue || null,
 			});
-			baux = [...nouvellesBaux, ...baux];
+			const relus = $estModerateur ? lireBaux() : null; //  le remplacé est terminé
+			baux = relus ? await relus : [...nouvellesBaux, ...baux];
 			showNewBail = false;
 			newBailLotIds = new Set();
 			newBail = bailVierge();
@@ -119,7 +133,7 @@
 		if (!bailATerminer) return;
 		const cible = bailATerminer;
 		await tenter(async () => {
-			const updated = await bailApi.terminerBail(cible.id, {
+			const updated = await gestesBail($estModerateur).terminer(cible.id, {
 				date_sortie_reelle: dateSortie || null,
 			});
 			baux = remplacerParId(baux, updated);
@@ -188,27 +202,10 @@
 	//  ternaire. Le libellé et la couleur d'un état sont deux attributs d'une
 	//  même chose : ils se déclarent ensemble, dans `#lib/bail`.
 
-	//  Les lots tels que `FormulaireBail` les attend : un libellé et un état.
-	//  La préparation vit ICI, pas dans le composant : le libellé lit le type que
-	//  l'API sert en clair (`libelle_type_complet`, #2507).
-	$: lotsACocher = lots.map((l) => ({
-		id: l.id,
-		libelle: lotLabel(l, $t),
-		occupe: !!bauxActifs.find((b) => b.lot_id === l.id),
-	}));
-
-	//  La traduction est reçue de l'instruction `$:` : le libellé suit la langue appliquée.
-	function lotLabel(lot: MonLot, t: Traduire): string {
-		const bat = lot.batiment_nom ?? '—';
-		const type = lot.libelle_type_complet;
-		//  ⚠️ SEPTIÈME écriture du libellé d'étage, et quatrième rendu (« Ét. 2 »).
-		//  Trouvée par `lint:etage-libelle`, pas par ma relecture : elle est dans
-		//  une fonction, pas dans le gabarit, et le relevé à la main l'avait sautée.
-		const etiquette = lot.etage_libelle;
-		const etage = etiquette ? ` · ${etiquette}` : '';
-		const surface = lot.superficie ? ` · ${lot.superficie} m²` : '';
-		return `${t('{batiment} — {type} n°{numero}', { batiment: bat, type, numero: lot.numero })}${etage}${surface}`;
-	}
+	//  Ceux du bailleur, ou TOUS ceux de la résidence pour le conseil (#3778).
+	$: lotsCoches = $estModerateur
+		? lotsACocher(lotsDuConseil, bauxActifs, true, $t)
+		: lotsACocher(lots, bauxActifs, false, $t);
 </script>
 
 <div class="colonne">
@@ -225,7 +222,8 @@
 	      baux, les accès et les diagnostics. -->
 	{#if showNewBail}
 		<FormulaireBail
-			lots={lotsACocher}
+			lots={lotsCoches}
+			intitule={$estModerateur ? $t('Nouvel arrivant') : null}
 			bind:lotIds={newBailLotIds}
 			bind:bail={newBail}
 			bind:locataireId={newBailLocataireId}
@@ -302,15 +300,17 @@
 							>
 								&#x270F;&#xFE0F;
 							</button>
-							<button class="btn btn-sm" on:click={() => ouvrirAccesBail(premierBail)}>
-								🔑 {$t('Accès')}
-							</button>
+							{#if premierBail.bailleur_id !== null}
+								<button class="btn btn-sm" on:click={() => ouvrirAccesBail(premierBail)}>
+									🔑 {$t('Accès')}
+								</button>
+							{/if}
 						</div>
 					{/if}
 
 					<!-- Détails par bail (lot) -->
 					{#each group.baux as bail (bail.id)}
-						{@const lot = lots.find((l) => l.id === bail.lot_id)}
+						{@const lot = [...lots, ...lotsDuConseil].find((l) => l.id === bail.lot_id)}
 						<div class="bloc-bail">
 							<div class="entete-bail">
 								<div class="lot-bail">
@@ -323,13 +323,15 @@
 									{/if}
 								</div>
 								{#if bail.statut !== 'termine'}
-									<button
-										class="btn btn-xs btn-outline"
-										on:click={() => affecterAuto(bail)}
-										title={$t('Affecter automatiquement les accès recommandés')}
-									>
-										🪄 {$t('Auto')}
-									</button>
+									{#if bail.bailleur_id !== null}
+										<button
+											class="btn btn-xs btn-outline"
+											on:click={() => affecterAuto(bail)}
+											title={$t('Affecter automatiquement les accès recommandés')}
+										>
+											🪄 {$t('Auto')}
+										</button>
+									{/if}
 									<!--  Le MODE se lit sur le bouton qui l'a ouvert
 									      (`aria-pressed`, `ux-patterns` §13 bis). -->
 									<button

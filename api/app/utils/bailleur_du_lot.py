@@ -1,0 +1,78 @@
+"""Le bailleur d'un lot loué : son SEUL copropriétaire inscrit, ou personne (#3778).
+
+## Pourquoi
+
+Le conseil syndical enregistre le locataire qui vient d'emménager — c'est lui qui
+change le nom sur la platine Vigik ; le propriétaire ne le fait jamais. Souvent, ce
+propriétaire n'a pas de compte : le bail se rattache alors au lot seul
+(`LocationBail.bailleur_id` vide, arbitré le 20/12/2026), et le copropriétaire le
+**reprend** le jour où il est rattaché à ce lot.
+
+## La règle, écrite une fois
+
+Le bailleur est le copropriétaire (lien actif de nature copropriétaire,
+`TYPES_COPROPRIETAIRES`, compte ouvert) du lot — s'il est **seul**. Deux
+copropriétaires inscrits (une indivision, un couple), et le bail reste sans bailleur :
+on ne choisit pas qui reçoit les badges en retour. Un bail sans bailleur est un état
+de repos valide ; ses badges, à la fin du bail, reviennent au lot sans porteur, comme
+ceux d'un propriétaire sans compte (`rattachement_locataire.rendre_acces_declares`).
+
+La reprise est un BALAYAGE, rejouable sans effet : elle passe à la validation d'un
+compte (`auto_match_pour_utilisateur`) et à la résolution des imports, les deux gestes
+qui rattachent un copropriétaire à ses lots.
+"""
+
+from __future__ import annotations
+
+from typing import Optional
+
+from sqlmodel import Session, select
+
+from app.models.core import LocationBail, StatutBail, UserLot, Utilisateur
+from app.utils.journal_securite import journaliser_securite
+from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
+from app.utils.valeurs import valeur
+
+
+def bailleur_du_lot(session: Session, lot_id: int) -> Optional[int]:
+    """L'identifiant du SEUL copropriétaire inscrit et ouvert de ce lot, ou `None`."""
+    ids = {
+        ul.user_id
+        for ul, compte in session.exec(
+            select(UserLot, Utilisateur)
+            .join(Utilisateur, Utilisateur.id == UserLot.user_id)
+            .where(
+                UserLot.lot_id == lot_id,
+                UserLot.actif == True,  # noqa: E712
+                Utilisateur.actif == True,  # noqa: E712
+            )
+        ).all()
+        if valeur(ul.type_lien) in TYPES_COPROPRIETAIRES
+    }
+    return next(iter(ids)) if len(ids) == 1 else None
+
+
+def adopter_baux_sans_bailleur(session: Session) -> int:
+    """Chaque bail en cours sans bailleur reçoit le seul copropriétaire inscrit de son lot.
+
+    Rend le nombre de baux repris. Ne committe pas.
+    """
+    repris = 0
+    for bail in session.exec(
+        select(LocationBail).where(
+            LocationBail.bailleur_id.is_(None),  # type: ignore[union-attr]
+            LocationBail.statut != StatutBail.termine,
+        )
+    ).all():
+        bailleur = bailleur_du_lot(session, bail.lot_id)
+        if bailleur is None:
+            continue
+        bail.bailleur_id = bailleur
+        session.add(bail)
+        #  Des IDENTIFIANTS, jamais un nom (`test_journal_securite.py`).
+        journaliser_securite("bail_repris", cible_id=bailleur, detail=f"bail {bail.id}")
+        repris += 1
+    return repris
+
+
+__all__ = ["adopter_baux_sans_bailleur", "bailleur_du_lot"]

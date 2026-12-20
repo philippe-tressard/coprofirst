@@ -50,7 +50,7 @@ async function ouvrir(page: Page): Promise<Envoi[]> {
 	});
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/lots/mes-lots') return LOTS;
-		if (chemin === '/api/bailleur/mes-baux' || chemin === '/api/bailleur/tous-les-baux')
+		if (chemin === '/api/bailleur/mes-baux' || chemin === '/api/bailleur/baux-du-conseil')
 			return [BAIL];
 		if (chemin === '/api/bailleur/baux/7/objets/3') return OBJET;
 	});
