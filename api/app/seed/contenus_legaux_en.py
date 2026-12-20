@@ -16,6 +16,10 @@ la copropriété, et le constat de relecture la compte (`champs.A_RENSEIGNER`).
 """
 
 from app.config import Settings
+from app.seed.contenus_legaux_personnes_exterieures import (
+    CONSERVATION_PERSONNES_EXTERIEURES_EN,
+    PERSONNES_EXTERIEURES_EN,
+)
 from app.utils.courriel_journal import CONSERVATION_RELEVES_JOURS
 from app.utils.dates_fr import duree_conservation
 from app.utils.delais_rgpd import DELAI_TRAITEMENT_DEMANDE_JOURS
@@ -154,7 +158,9 @@ _COLLECTE = (
     "identity of their tenant (surname, first name, e-mail address, telephone) for a lease, "
     "whether or not that tenant has an account; the legal entity's administration keeps the "
     "contact details of the managing agent's staff and of the contractors' contacts. "
-    "These people have the same rights as account holders (point\xa06).</li></ul>"
+    "These people have the same rights as account holders (point\xa06).</li>"
+    + PERSONNES_EXTERIEURES_EN
+    + "</ul>"
 )
 
 _FINALITES = (
@@ -352,7 +358,9 @@ _CONSERVATION = (
     f"account is deleted, and after <strong>{_jours(ABANDON_JOURS)}</strong> without the "
     "application renewing it.</li>"
     "<li>Leases recorded by a landlord, with the tenant's identity entered in them: kept as "
-    "long as the landlord's account exists, and deleted with it.</li></ul>"
+    "long as the landlord's account exists, and deleted with it.</li>"
+    + CONSERVATION_PERSONNES_EXTERIEURES_EN
+    + "</ul>"
 )
 
 _DROITS_ET_COOKIES = (

@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.4.0",
+  "version": "1.5.0",
   "termes": {
     "affaire": {
       "fr": "dossier",
@@ -267,6 +267,12 @@
       "fr": "parties privatives",
       "en": "private parts",
       "quoi": "ce qui appartient à un seul copropriétaire"
+    },
+    "personne_exterieure": {
+      "fr": "personne extérieure",
+      "en": "outside person",
+      "quoi": "qui a en main un badge du lot sans avoir de compte : infirmier, proche, artisan",
+      "note": "« aidant » est le compte d'une délégation : écarté (#3777)"
     },
     "pouvoir": {
       "fr": "pouvoir",

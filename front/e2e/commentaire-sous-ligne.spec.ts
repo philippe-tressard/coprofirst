@@ -24,6 +24,8 @@ const BADGE: AccesAdmin = {
 	perimetre_libelle: 'Bâtiment 3',
 	lot_libelle: 'Appartement 931',
 	cree_le: '2026-11-02T08:00:00',
+	personne_exterieure: null,
+	peut_confier: false,
 	porteur_nom: 'Jean-Baptiste MARTIN-LEROY',
 	porteur_id: 12,
 	porteur_rang: 0,

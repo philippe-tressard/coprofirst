@@ -84,6 +84,34 @@
       "fr": "Un badge de prestataire n'a ni lot ni porteur",
       "en": "A contractor's access fob has neither a unit nor a holder"
     },
+    "un_badge_de_prestataire_n_est_remis_a_personne_d_autre": {
+      "fr": "Un badge de prestataire n'est remis à personne d'autre",
+      "en": "A contractor's access fob is not handed to anyone else"
+    },
+    "un_badge_remis_a_une_personne_exterieure_reste_a_un_lot": {
+      "fr": "Un badge remis à une personne extérieure reste à un lot",
+      "en": "An access fob handed to an outside person stays with a unit"
+    },
+    "ce_badge_est_chez_le_locataire_le_reprendre_d_abord": {
+      "fr": "Ce badge est chez le locataire : le reprendre d'abord",
+      "en": "The tenant has this access fob: take it back first"
+    },
+    "un_badge_perdu_n_est_en_main_de_personne": {
+      "fr": "Un badge perdu n'est en main de personne",
+      "en": "Nobody holds a lost access fob"
+    },
+    "une_personne_exterieure_a_le_badge_en_main_ni_porteur_ni_prestataire": {
+      "fr": "Une personne extérieure a le badge en main : ni porteur ni prestataire",
+      "en": "An outside person holds the access fob: no holder and no contractor"
+    },
+    "adresse_electronique_invalide": {
+      "fr": "adresse électronique invalide",
+      "en": "invalid email address"
+    },
+    "seuls_les_coproprietaires_du_lot_confient_son_badge": {
+      "fr": "Seuls les copropriétaires du lot confient son badge",
+      "en": "Only the unit's co-owners can hand over its access fob"
+    },
     "un_controle_bloque_l_application": {
       "fr": "Un contrôle bloque l'application.",
       "en": "A check prevents the schedule from being applied."

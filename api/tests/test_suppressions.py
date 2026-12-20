@@ -63,6 +63,11 @@ SUPPRESSIONS: dict[str, tuple[str, str]] = {
     "/acces/admin/imports-vigik/{import_id}": (ADMINISTRATION, "une ligne d'import Vigik"),
     "/acces/admin/imports/{import_id}": (ADMINISTRATION, "une ligne d'import des télécommandes"),
     "/acces/admin/{type_cle}/{objet_id}": (ADMINISTRATION, "un badge du parc"),
+    "/acces/{type_cle}/{objet_id}/personne-exterieure": (
+        TITULAIRE,
+        "la fiche de la personne extérieure qui rend le badge — le copropriétaire du lot, "
+        "ou le conseil (#3777)",
+    ),
     "/admin/user-lots/{user_lot_id}": (CONSEIL, "le rattachement d'un compte à un lot"),
     "/admin/utilisateurs/{user_id}": (ADMINISTRATION, "un compte (`utils/suppression_compte`)"),
     "/annonces-hall/{annonce_id}": (ADMINISTRATION, "une affiche de hall"),

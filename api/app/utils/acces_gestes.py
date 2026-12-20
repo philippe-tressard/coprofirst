@@ -192,6 +192,7 @@ _CHAMPS_MODIFIABLES = (
     "code",
     "lot_id",
     "user_id",
+    "personne_exterieure_id",
     "statut",
     "chez_locataire",
     "bail_id",

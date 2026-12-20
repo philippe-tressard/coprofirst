@@ -119,6 +119,14 @@
 		submitting = false;
 	}
 
+	//  Après un badge confié ou repris (#3777) : la fiche de la personne se relit au serveur.
+	async function relireMesBadges() {
+		[vigiks, telecommandes] = await Promise.all([
+			accesApi.mesVigiks(),
+			accesApi.mesTelecommandes(),
+		]);
+	}
+
 	async function signalerPerdu(id: number, typeAcces: 'vigik' | 'tc') {
 		await confirmerPuis(
 			$t('Signaler cet accès comme perdu ?'),
@@ -251,7 +259,9 @@
 			titre={$t("Badges d'accès (Vigik)")}
 			messageVide={$t('Aucun badge enregistré.')}
 			items={vigiks}
+			typeCle="vigik"
 			onSignalerPerdu={(id) => signalerPerdu(id, 'vigik')}
+			onModifie={relireMesBadges}
 		/>
 	{/if}
 
@@ -260,7 +270,9 @@
 			titre={$t('Télécommandes de parking')}
 			messageVide={$t('Aucune télécommande enregistrée.')}
 			items={telecommandes}
+			typeCle="telecommande"
 			onSignalerPerdu={(id) => signalerPerdu(id, 'tc')}
+			onModifie={relireMesBadges}
 		/>
 	{/if}
 
