@@ -44,6 +44,32 @@ export interface AccesPorteur {
 	/** Le ou les lots de sa NATURE (`libelle_lots`), séparés comme partout ailleurs. */
 	lot_libelle: string | null;
 	cree_le: string;
+	/** La personne extérieure qui l'a en main — l'infirmière, le proche, l'artisan
+	 *  (#3777) ; lue par le conseil et les copropriétaires du lot seulement. */
+	personne_exterieure: PersonneExterieure | null;
+	/** Le lecteur peut-il la confier ou la reprendre ? Le prédicat du geste, SERVI
+	 *  (`auth/appartenance.peut_confier_badge`) : l'écran ne le recompose pas. */
+	peut_confier: boolean;
+}
+
+/**  La personne SANS compte qui a un badge du lot en main — `PersonneExterieureOut`
+ *   (`utils/acces_personne_exterieure.py`). */
+export interface PersonneExterieure {
+	id: number;
+	/** Ce qu'elle est pour le résident : « infirmière », « fils », « plombier ». */
+	fonction: string;
+	nom: string;
+	telephone: string | null;
+	courriel: string | null;
+}
+
+/**  Ce qu'on saisit d'elle — `PersonneExterieureBody` : un champ facultatif vide
+ *   arrive en chaîne vide, et le serveur le lit comme « rien ». */
+export interface PersonneExterieureSaisie {
+	fonction: string;
+	nom: string;
+	telephone: string;
+	courriel: string;
 }
 
 /**
@@ -242,6 +268,13 @@ export const acces = {
 	//  La suppression définitive reste à l'administrateur (`supprimerAcces`).
 	declarerBadge: (data: { type: string; code: string }) =>
 		api.post<BadgeDeclare>('/acces/declarer-badge', data),
+	/** Confier le badge à une personne extérieure, ou corriger sa fiche (#3777) —
+	 *  le conseil, ou un copropriétaire du lot. `type` : `vigik` ou `telecommande`. */
+	remettrePersonneExterieure: (type: string, id: number, data: PersonneExterieureSaisie) =>
+		api.put<PersonneExterieure>(`/acces/${type}/${id}/personne-exterieure`, data),
+	/** Elle rend le badge : sa fiche s'efface. */
+	reprendrePersonneExterieure: (type: string, id: number) =>
+		api.delete(`/acces/${type}/${id}/personne-exterieure`),
 	//  ── CS/Admin — LE PARC : qui a quoi, et que peut-on en faire ──────────────
 	//
 	//  🔴 Cet écran a été **en lecture seule du 06/09 au 14/09/2026**, et ce

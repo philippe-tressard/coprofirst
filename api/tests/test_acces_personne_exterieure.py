@@ -236,6 +236,10 @@ def test_un_badge_qui_change_de_mains_efface_la_fiche(type_acces):
         )
         assert http.patch(f"{patch}/{badges[2]}", json={"lot_id": autre_lot_id}).status_code == 200
         assert _fiches(moteur) == 1
+        #  La correction du conseil la reprend d'un geste.
+        reprise = http.patch(f"{patch}/{badges[3]}", json={"sans_personne_exterieure": True})
+        assert reprise.status_code == 200 and reprise.json()["personne_exterieure"] is None
+        assert _fiches(moteur) == 0
 
         #  Le parc sert le badge sans elle.
         liste = http.get(f"/acces/admin/{_LISTE[type_acces.cle]}").json()

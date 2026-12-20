@@ -53,6 +53,9 @@
 <script lang="ts">
 	import Badge from '#lib/components/Badge.svelte';
 	import BadgePerimetre from '#lib/components/BadgePerimetre.svelte';
+	import ConfierBadge from '#lib/components/ConfierBadge.svelte';
+	import MentionPersonneExterieure from '#lib/components/MentionPersonneExterieure.svelte';
+	import type { AccesPorteur } from '#lib/api/acces.ts';
 	import { statutAccesBadge, statutAccesLabel } from '#lib/types-acces.ts';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -60,15 +63,19 @@
 	export let titre: string;
 	/** Ce qu'on affiche quand la personne n'en a aucun. */
 	export let messageVide: string;
-	export let items: {
-		id: number;
-		code: string;
-		statut: string;
-		perimetre_cible?: string[];
-		perimetre_libelle?: string;
-	}[] = [];
+	export let items: AccesPorteur[] = [];
+	/** `vigik` ou `telecommande` : la route du geste « Confier » (#3777) le lit. */
+	export let typeCle: string;
 
 	export let onSignalerPerdu: (id: number) => void;
+	/** Après un geste qui change le badge (le confier, le reprendre) : la liste se relit. */
+	export let onModifie: () => Promise<void>;
+
+	//  Un seul formulaire « Confier » ouvert à la fois, sous la ligne de son badge.
+	let ouvertId: number | null = null;
+	//  Confier : le serveur le permet (`peut_confier`) à un badge qu'on a en main.
+	const confiable = (a: AccesPorteur) =>
+		a.peut_confier && a.statut !== 'perdu' && !a.chez_locataire;
 </script>
 
 <section class="card mes-acces-carte">
@@ -91,7 +98,10 @@
 				<tbody>
 					{#each items as item (item.id)}
 						<tr>
-							<td class="mes-acces-code">{item.code}</td>
+							<td>
+								<span class="mes-acces-code">{item.code}</span>
+								<MentionPersonneExterieure personne={item.personne_exterieure} />
+							</td>
 							<td>
 								<Badge teinte={statutAccesBadge(item.statut)}>
 									{$t(statutAccesLabel(item.statut))}
@@ -114,9 +124,30 @@
 											{$t('Signaler perdu')}
 										</button>
 									{/if}
+									{#if confiable(item) && ouvertId !== item.id}
+										<ConfierBadge
+											{typeCle}
+											{item}
+											{onModifie}
+											onOuvrir={() => (ouvertId = item.id)}
+										/>
+									{/if}
 								</div>
 							</td>
 						</tr>
+						{#if ouvertId === item.id}
+							<tr>
+								<td colspan="4">
+									<ConfierBadge
+										{typeCle}
+										{item}
+										{onModifie}
+										formulaire
+										onFermer={() => (ouvertId = null)}
+									/>
+								</td>
+							</tr>
+						{/if}
 					{/each}
 				</tbody>
 			</table>

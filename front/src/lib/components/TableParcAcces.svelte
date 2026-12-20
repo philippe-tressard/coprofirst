@@ -21,6 +21,7 @@
 -->
 <script lang="ts">
 	import Badge from '#lib/components/Badge.svelte';
+	import MentionPersonneExterieure from '#lib/components/MentionPersonneExterieure.svelte';
 	import Infobulle from '#lib/components/Infobulle.svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import { createEventDispatcher } from 'svelte';
@@ -101,6 +102,8 @@
 						{#if a.prestataire_id}
 							<span class="badge badge-gray bc-pastille">{$t('Prestataire')}</span>
 						{/if}
+						<!--  La personne extérieure à qui le lot l'a confié (#3777). -->
+						<MentionPersonneExterieure personne={a.personne_exterieure} />
 					</td>
 					<td>{a.lot_libelle ?? '—'}</td>
 					<!--  🔹 `BadgePerimetre` : le composant qui rend ce badge partout

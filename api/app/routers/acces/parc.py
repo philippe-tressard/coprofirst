@@ -59,7 +59,12 @@ from app.routers.acces.vues import AccesAdminOut, _acces_admin_out
 from app.utils.acces_choix import completer_objet, valider_acces
 from app.utils.acces_detachement import detacher_acces
 from app.utils.acces_prestataire import corriger_detenteur, exiger_detenteur, verifier_exclusif
-from app.utils.acces_personne_exterieure import PersonneExterieureBody, exiger_seule_main, remettre
+from app.utils.acces_personne_exterieure import (
+    PersonneExterieureBody,
+    exiger_seule_main,
+    remettre,
+    reprendre,
+)
 from app.utils.acces_gestes import (
     _acces_json,
     _prevenir_porteur,
@@ -119,9 +124,10 @@ class AccesAdminBody(BaseModel):
     #: ni porteur (`utils/acces_prestataire`). `None` = ne pas changer ; `0` = délier.
     prestataire_id: Optional[int] = None
     #: La personne extérieure qui l'a en main — l'infirmière, le proche, l'artisan (#3777) :
-    #: le badge reste au lot. `None` = ne pas changer ; la reprendre :
-    #: `DELETE /acces/{type}/{id}/personne-exterieure`.
+    #: le badge reste au lot. `None` = ne pas changer.
     personne_exterieure: Optional[PersonneExterieureBody] = None
+    #: À la correction : `True` = la personne extérieure rend le badge, sa fiche s'efface.
+    sans_personne_exterieure: bool = False
     #: 🔹 Ce que le badge ouvre. `None` = ne pas changer ; `[]` = « on ne sait pas ».
     perimetre_cible: Optional[list[str]] = None
     statut: Optional[StatutAcces] = None
@@ -279,6 +285,8 @@ def modifier_acces_admin(
     if body.personne_exterieure:
         #  Après le lot et le statut : la remise les lit (`exiger_remissible`).
         remettre(session, objet, body.personne_exterieure)
+    elif body.sans_personne_exterieure:
+        reprendre(session, objet)
     if body.exception_cs is not None:
         objet.exception_cs = body.exception_cs
     if body.commentaire is not None:
