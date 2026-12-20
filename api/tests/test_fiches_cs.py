@@ -207,7 +207,7 @@ def test_un_bail_sans_bailleur_se_lit_sur_la_fiche_du_lot(moteur):
             LocationBail(
                 lot_id=ids["place"],
                 bailleur_id=None,
-                locataire_prenom="Lucie",
+                locataire_prenom="Odile",
                 locataire_nom="FAURE",
                 date_entree=date(2026, 12, 1),
             )
@@ -224,7 +224,7 @@ def test_un_bail_sans_bailleur_se_lit_sur_la_fiche_du_lot(moteur):
         (bail,) = rep.json()["baux"]
         assert bail["bailleur_id"] is None
         assert (bail["bailleur"]["nom"], bail["bailleur"]["id"]) == (attendu, None)
-        assert bail["locataire"]["nom"] == "Lucie FAURE"
+        assert bail["locataire"]["nom"] == "Odile FAURE"
 
 
 # ── 3. Les comptes techniques ──────────────────────────────────────────────────
