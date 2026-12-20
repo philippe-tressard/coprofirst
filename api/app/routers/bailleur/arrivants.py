@@ -74,7 +74,7 @@ class ArrivantCreate(BaseModel):
     @model_validator(mode="after")
     def _un_nom_ou_un_compte(self):
         if self.locataire_id is None and not (self.locataire_nom or "").strip():
-            raise ValueError("le nom du locataire, ou son compte")
+            raise ValueError("Renseignez le nom du locataire, ou choisissez son compte")
         return self
 
 

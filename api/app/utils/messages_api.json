@@ -831,6 +831,10 @@
       "fr": "Ce bail n'a pas de bailleur inscrit : il se gère comme un nouvel arrivant",
       "en": "This lease has no registered landlord: manage it as a new arrival"
     },
+    "renseignez_le_nom_du_locataire_ou_choisissez_son_compte": {
+      "fr": "Renseignez le nom du locataire, ou choisissez son compte",
+      "en": "Enter the tenant's name, or choose their account"
+    },
     "ce_lot_n_a_pas_de_coproprietaire_inscrit": {
       "fr": "Ce lot n'a pas de copropriétaire inscrit : enregistrez un nouvel arrivant",
       "en": "This unit has no registered co-owner: record a new arrival"

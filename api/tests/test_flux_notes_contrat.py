@@ -24,8 +24,10 @@ from app.models.copropriete import Copropriete
 from app.models.core import RoleUtilisateur, StatutUtilisateur
 from app.models.prestataires import ContratEntretien, Prestataire
 from tests.aides_appareils import jeton_de_tv
-from tests.aides_http import client_http
-from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
+from tests.aides_http import (
+    client_http,
+    moteur_fixture,  # noqa: F401 — la fixture `moteur`
+)
 from tests.aides_sources import modules_app
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
@@ -36,8 +38,13 @@ NOTES = "Témoin des notes du contrat"
 #: exemples que la synthèse IA d'un contrat pose au modèle (demandeur : un modérateur).
 LECTEURS_DES_NOTES = {"utils/visibility/contrats.py", "utils/synthese_contrat.py"}
 #: Des `.notes` qui ne sont pas celles d'un contrat : le corps reçu d'un bail et d'un objet
-#: remis au locataire, écrit par le bailleur sur son propre bail.
-AUTRES_NOTES = {"routers/bailleur/baux.py", "routers/bailleur/objets.py"}
+#: remis au locataire, écrit par le bailleur sur son propre bail — ou par le conseil sur
+#: le bail du locataire arrivant (#3778).
+AUTRES_NOTES = {
+    "routers/bailleur/baux.py",
+    "routers/bailleur/objets.py",
+    "routers/bailleur/arrivants.py",
+}
 
 
 @pytest.fixture()
