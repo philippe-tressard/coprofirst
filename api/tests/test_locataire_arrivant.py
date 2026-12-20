@@ -49,6 +49,7 @@ from app.utils.locataire_du_bail import (
     rattacher_compte,
 )
 from app.utils.rattachement_locataire import _deja_loue, rattacher_lots_declares
+from app.utils.suppression_compte import supprimer_compte
 from tests.aides_base import compte
 from tests.aides_http import base_http, client_http
 from tests.aides_location import lot_neuf, rattacher_au_lot
@@ -272,6 +273,21 @@ def test_le_copropriétaire_qui_se_rattache_reprend_le_bail(session):
     assert session.get(LocationBail, servi.id).bailleur_id == proprio.id
     #  Rejouable : rien de plus la seconde fois.
     assert adopter_baux_sans_bailleur(session) == 0
+
+
+def test_le_bail_part_avec_le_compte_de_son_bailleur(session):
+    """`bailleur_id` est facultatif depuis #3778 : la purge le délierait. L'étape 10 de
+    `supprimer_compte` supprime le bail, comme avant (`SUPPRIMES_PAR_UNE_ETAPE`)."""
+    cs = _conseil(session)
+    proprio = compte(session, prefixe="proprio", roles_json="propriétaire")
+    lot = _lot(session, "E-9")
+    _rattacher(session, proprio, lot)
+    servi = _arrivant(session, cs, lot)
+
+    supprimer_compte(session, proprio.id)
+    session.commit()
+
+    assert session.get(LocationBail, servi.id) is None
 
 
 # ── Le locataire qui déclare son lot ───────────────────────────────────────────

@@ -11,9 +11,9 @@ champ d'un compte supprimé.
 from __future__ import annotations
 
 import ast
-from pathlib import Path
 
-APP = Path(__file__).resolve().parents[1] / "app"
+from tests.aides_sources import modules_app
+
 PORTE = "utils/locataire_du_bail.py"
 
 #: Ceux qui VIDENT le champ, avec leur raison.
@@ -47,12 +47,11 @@ def _ecritures(arbre: ast.AST) -> list[int]:
 
 def ecritures_hors_porte() -> list[str]:
     fautes = []
-    for chemin in sorted(APP.rglob("*.py")):
-        relatif = chemin.relative_to(APP).as_posix()
-        if relatif == PORTE or relatif in DETACHEMENTS:
+    for module in modules_app():
+        if module.rel == PORTE or module.rel in DETACHEMENTS:
             continue
-        for ligne in _ecritures(ast.parse(chemin.read_text(encoding="utf-8"))):
-            fautes.append(f"{relatif}:{ligne}")
+        for ligne in _ecritures(module.arbre):
+            fautes.append(f"{module.rel}:{ligne}")
     return fautes
 
 
@@ -73,4 +72,5 @@ def test_le_controle_voit_une_affectation_et_un_setattr():
 def test_les_detachements_declares_ecrivent_encore():
     """Une exception qui ne sert plus se retire (elle masquerait une récidive)."""
     for relatif in DETACHEMENTS:
-        assert _ecritures(ast.parse((APP / relatif).read_text(encoding="utf-8"))), relatif
+        (module,) = [m for m in modules_app() if m.rel == relatif]
+        assert _ecritures(module.arbre), relatif
