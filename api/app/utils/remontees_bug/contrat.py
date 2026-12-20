@@ -78,7 +78,7 @@ def titre_du_ticket(sig: Signalement) -> str:
     return plafonner(PREFIXE + titre, TITRE_MAX)
 
 
-def _en_bloc(texte: str) -> list[str]:
+def en_bloc(texte: str) -> list[str]:
     """PURE. L'avertissement, puis le texte d'un utilisateur dans un bloc de code."""
     cloture = _cloture(texte)
     return [f"> ⚠️ {AVERTISSEMENT}", "", f"{cloture}text", texte, cloture]
@@ -96,7 +96,7 @@ def corps_du_ticket(sig: Signalement) -> str:
         f"**Créée le** : {sig.cree_le} (UTC)",
         f"**Pièces jointes** : {sig.pieces_jointes} — non transmises, à lire dans le dossier",
         "",
-        *_en_bloc(texte),
+        *en_bloc(texte),
     ]
     return "\n".join(lignes)
 
@@ -124,8 +124,8 @@ MESSAGE_MAX = 2000
 #: La correction nomme sa version : `version: 4.3.1`, en deuxième ligne.
 VERSION = re.compile(r"^version\s*:\s*(\d+\.\d+\.\d+)$", re.IGNORECASE)
 #: Les auteurs dont un commentaire peut atteindre le dossier : l'éditeur, propriétaire du
-#: dépôt, et l'App elle-même (la tâche de tri du lot 4 écrira par elle). Les réponses que
-#: l'App relaie ne portent jamais la marque : elles commencent par l'avertissement.
+#: dépôt, l'App des nœuds et celle du robot de tri (lot 4, #3735). Les réponses que l'App
+#: des nœuds relaie ne portent jamais la marque : elles commencent par l'avertissement.
 ASSOCIATIONS_DE_CONFIANCE = ("OWNER",)
 #: La catégorie proposée : `categorie: panne`. Une liste FERMÉE — la valeur vient d'un
 #: agent qui a lu un texte d'utilisateur. Ni Bug, ni Actualité (le conseil la publie) ;
@@ -135,7 +135,11 @@ CATEGORIE = re.compile(r"^categorie\s*:\s*([a-z_]+)$", re.IGNORECASE)
 CATEGORIES_PROPOSABLES = tuple(
     c.value for c in CategorieTicket if c not in (CategorieTicket.bug, CategorieTicket.actualite)
 )
-APP_DE_CONFIANCE = "coprofirst-signalements[bot]"
+APP_DES_NOEUDS = "coprofirst-signalements[bot]"
+#: Le robot de tri écrit sous sa propre App, « CoproFirst Tri Signalements » : sa clé ne vit
+#: que dans les secrets du dépôt privé, jamais sur un nœud (spec §5).
+ROBOT_DE_TRI = "coprofirst-tri-signalements[bot]"
+APPS_DE_CONFIANCE = (APP_DES_NOEUDS, ROBOT_DE_TRI)
 
 
 class Entrant(BaseModel):
@@ -151,7 +155,7 @@ class Entrant(BaseModel):
 
 def de_confiance(association: str, auteur: str) -> bool:
     """PURE. Le commentaire vient-il de l'éditeur ou de l'App ?"""
-    return association in ASSOCIATIONS_DE_CONFIANCE or auteur == APP_DE_CONFIANCE
+    return association in ASSOCIATIONS_DE_CONFIANCE or auteur in APPS_DE_CONFIANCE
 
 
 def lire_entrant(corps: str) -> Entrant | None:
@@ -179,7 +183,30 @@ def lire_entrant(corps: str) -> Entrant | None:
     return Entrant(type=type_)
 
 
+def ecrire_entrant(entrant: Entrant) -> str:
+    """PURE. Le commentaire qui porte ce message — l'écriture que `lire_entrant` relit.
+
+    Une valeur qu'il refuserait lève : le robot n'écrit jamais un message que le relais
+    ignorerait en silence.
+    """
+    lignes = [f"<!-- coprofirst:{entrant.type} -->"]
+    if entrant.type == CORRECTION:
+        lignes.append(f"version: {entrant.version}")
+    elif entrant.type == RECLASSEMENT:
+        lignes.append(f"categorie: {entrant.categorie}")
+    elif entrant.type in TYPES_A_TEXTE:
+        lignes.append(entrant.texte)
+    corps = "\n".join(lignes)
+    if lire_entrant(corps) != entrant:
+        raise ValueError(f"message illisible au relais : {entrant.type}")
+    return corps
+
+
+#: La première ligne d'une réponse relayée : le robot de tri la reconnaît (`tri.a_trier`).
+ENTETE_REPONSE = "**Réponse de l'auteur, depuis le dossier**"
+
+
 def corps_de_reponse(texte: str) -> str:
     """PURE. La réponse de l'auteur, relayée au ticket : en bloc, comme sa description."""
     texte = plafonner(texte, MESSAGE_MAX)
-    return "\n".join(["**Réponse de l'auteur, depuis le dossier**", "", *_en_bloc(texte)])
+    return "\n".join([ENTETE_REPONSE, "", *en_bloc(texte)])

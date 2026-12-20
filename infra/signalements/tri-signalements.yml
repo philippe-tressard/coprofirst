@@ -1,0 +1,114 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Tri des signalements par le robot — SOURCE du workflow du dépôt PRIVÉ
+# `coprofirst-signalements` (#3735, lot 4 ; spec `remontee-bugs.md` §5).
+#
+# Il ne tourne PAS ici : copié tel quel dans le dépôt privé, sous
+# `.github/workflows/tri-signalements.yml`, comme la purge. Il vit dans ce dépôt public
+# pour que ses barrières soient tenues par des tests (`test_remontees_bug_tri.py`).
+#
+# Quand : à l'ouverture d'un ticket « à trier », quand l'App des nœuds y relaie une
+# réponse de l'auteur, et une fois par jour en rattrapage. Pas toutes les heures : un
+# passage à vide coûte une minute d'Actions, et l'évènement arrive plus tôt.
+#
+# Qui : l'App « CoproFirst Tri Signalements » (Issues : lecture et écriture, sur ce seul
+# dépôt). Ses commentaires sont ceux d'un `[bot]` : l'éditeur en reçoit l'avis par
+# courriel, et son « OK » ne se confond jamais avec eux.
+#
+# L'agent ne reçoit ni le jeton de l'App ni aucun outil qui exécute : le script
+# (`api/scripts/trier_signalement.py` du dépôt public) le lance en lecture seule et ne
+# joue que les gestes que son verdict, rejugé, commande.
+#
+# Réglages du dépôt privé : variable `TRI_APP_ID`, secrets `TRI_APP_CLE` et
+# `ANTHROPIC_API_KEY`, variable `TRI_ACTIF` — tant qu'elle ne vaut pas `true`, le robot
+# trie À BLANC (il juge, n'écrit rien). Le journal ne porte que des numéros et des cas.
+
+name: Tri des signalements
+
+on:
+  issues:
+    types: [opened, labeled]
+  issue_comment:
+    types: [created]
+  schedule:
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+    inputs:
+      numero:
+        description: "Numéro du ticket (vide : tous ceux qui attendent)"
+        type: string
+        default: ""
+      a_blanc:
+        description: "Juger sans rien écrire"
+        type: boolean
+        default: true
+      branche:
+        description: "Branche du logiciel à faire tourner (essai d'un correctif avant sa MEP)"
+        type: string
+        default: main
+
+permissions: {}
+
+concurrency:
+  group: tri-signalements-${{ github.event.issue.number || 'tous' }}
+  cancel-in-progress: false
+
+jobs:
+  trier:
+    # Un évènement qui ne concerne pas le robot ne démarre aucune machine. « À trier »
+    # reposé à la main relance le tri ; les étiquettes qu'une App pose ne relancent rien.
+    if: >-
+      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      (github.event.action == 'opened' && contains(github.event.issue.labels.*.name, 'à trier')) ||
+      (github.event.action == 'labeled' && github.event.label.name == 'à trier'
+       && github.event.sender.type != 'Bot') ||
+      (github.event_name == 'issue_comment' && github.event.comment.user.login == 'coprofirst-signalements[bot]'
+       && contains(github.event.issue.labels.*.name, 'question posée'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Jeton de l'App robot
+        id: jeton
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.TRI_APP_ID }}
+          private-key: ${{ secrets.TRI_APP_CLE }}
+
+      - name: Cloner le logiciel (dépôt public, sans jeton)
+        env:
+          BRANCHE: ${{ inputs.branche || 'main' }}
+        run: git clone --depth 1 --branch "$BRANCHE" https://github.com/philippe-tressard/coprofirst.git logiciel
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "26"
+
+      - name: Installer le robot
+        env:
+          CLAUDE_CODE: "2.1.322"
+        run: |
+          set -euo pipefail
+          pip install --quiet -r logiciel/api/requirements.txt
+          npm install --global --no-fund --no-audit "@anthropic-ai/claude-code@${CLAUDE_CODE}"
+
+      - name: Trier
+        working-directory: logiciel/api
+        env:
+          GH_TOKEN: ${{ steps.jeton.outputs.token }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DEPOT: ${{ github.repository }}
+          DEPOT_LOGICIEL: ${{ github.workspace }}/logiciel
+          TRI_MODELE: ${{ vars.TRI_MODELE || 'sonnet' }}
+          NUMERO: ${{ inputs.numero || github.event.issue.number || '' }}
+          # À blanc tant que l'éditeur n'a pas posé TRI_ACTIF, et sur demande manuelle.
+          ECRIRE: ${{ vars.TRI_ACTIF == 'true' && inputs.a_blanc != true }}
+        run: |
+          set -euo pipefail
+          args=()
+          [ -n "$NUMERO" ] && args+=(--numero "$NUMERO")
+          [ "$ECRIRE" = "true" ] && args+=(--ecrire)
+          python scripts/trier_signalement.py "${args[@]}"
