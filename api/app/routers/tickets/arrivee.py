@@ -43,6 +43,7 @@ from .commun import destinataires_syndic_cs
 #  deux gestes, et c'est justement ce que ce découpage sépare.
 from .courriels import _contexte_ticket
 from app.utils.cloche import sonner
+from app.utils.categories_ticket import ticket_urgent
 
 
 def _notifier_cs_creation(
@@ -110,6 +111,38 @@ def _notifier_cs_creation(
         urgence,
         background_tasks,
         deja_servies=deja_servies,
+    )
+
+
+def annoncer_au_conseil(
+    session: Session,
+    ticket: Ticket,
+    auteur: Utilisateur,
+    background_tasks: Optional[BackgroundTasks],
+    *,
+    est_cs: bool,
+    deja_servies: Optional[set[str]] = None,
+) -> None:
+    """« Nouvelle affaire » au conseil — à la création, et quand l'auteur d'un bug remonté
+    accepte de le reclasser en affaire de la copropriété (`remontees_bug/reclassement`,
+    #3733) : pour le conseil, elle arrive à cet instant.
+
+    Le conseil diffuse par SA Diffusion : sans la case « Conseil syndical », aucun
+    courriel ne part vers lui. Un résident n'a pas cette case (`par_courriel`).
+
+    `deja_servies` : les adresses qu'un autre courriel du même geste sert déjà — par défaut
+    ceux de la création ; un geste qui n'en envoie aucun autre passe un ensemble vide.
+    """
+    if deja_servies is None:
+        deja_servies = adresses_deja_servies(session, ticket, categorie=ticket.categorie)
+    _notifier_cs_creation(
+        session,
+        ticket,
+        urgence=ticket_urgent(ticket),
+        auteur=auteur,
+        background_tasks=background_tasks,
+        deja_servies=deja_servies,
+        par_courriel=not est_cs,
     )
 
 

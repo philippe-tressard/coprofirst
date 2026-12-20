@@ -35,7 +35,7 @@ from app.routers.tickets.commun import OPTIONS_TICKET
 
 @pytest.fixture()
 def session(monkeypatch, batiments):
-    monkeypatch.setattr(crud, "_notifier_cs_creation", lambda *a, **k: None, raising=False)
+    monkeypatch.setattr(crud, "annoncer_au_conseil", lambda *a, **k: None)
     arbre()
     with Session(engine) as s:
         #  Les équipements de départ, comme le seed les pose en production (#2442) :

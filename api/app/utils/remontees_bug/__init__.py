@@ -9,6 +9,8 @@ le texte d'un utilisateur.
 | `contrat` | ce qui part — un schéma FERMÉ : ni nom ni adresse de l'auteur, le texte en bloc |
 | `github` | comment cela part — la GitHub App, chez la référence seule |
 | `file` | QUAND cela part — la file posée avec l'affaire, envoyée et réessayée par une tâche |
+| `dialogue` | ce que l'éditeur dit à l'auteur dans son dossier, et ce qui lui revient (#3732) |
+| `reclassement` | un faux bug proposé dans une catégorie de la copropriété, que l'auteur accepte ou non (#3733) |
 
 Le service `remontee_bugs` est coupé par défaut (« rien ne sort sans accord ») et ne
 part, dans ce lot, que de la RÉFÉRENCE : une réplique passera par le relais de la

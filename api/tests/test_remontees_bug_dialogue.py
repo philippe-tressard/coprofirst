@@ -21,81 +21,23 @@ import httpx
 import pytest
 from sqlmodel import select
 
-from app.models.core import MessageTicket, Notification, Ticket, TicketEvolution
+from app.models.core import MessageTicket, Notification, TicketEvolution
 from app.models.remontees import RemonteeBug, RemonteeMessage
-from app.utils import horloge
 from app.utils.noms import QUALITE_ASSISTANCE, nom_auteur
 from app.utils.remontees_bug import contrat, dialogue, file, github
 from app.utils.remontees_bug.contrat import CONSERVATION_JOURS
 from tests.aides_base import compte
-from tests.aides_remontees_bug import client_github as _client, cle_rsa  # noqa: F401 — la fixture
-
-MAINTENANT = horloge.maintenant()
-NUMERO = 42
-
-
-def _commentaire(id_, corps, *, numero=NUMERO, association="OWNER", auteur="editeur"):
-    return github.Commentaire(
-        id=id_, numero=numero, corps=corps, association=association, auteur=auteur
-    )
-
-
-def _question(texte="Sur quel écran ?"):
-    return f"<!-- coprofirst:question -->\n{texte}"
-
-
-class Faux:
-    """GitHub, tel que le relais le voit : des commentaires lus, des gestes notés."""
-
-    def __init__(self, commentaires=()):
-        self.commentaires = list(commentaires)
-        self.commentes: list[tuple[int, str]] = []
-        self.clos: list[int] = []
-        self.lectures = 0
-
-    def lire(self, depuis):
-        self.lectures += 1
-        return self.commentaires
-
-    def commenter(self, numero, corps):
-        self.commentes.append((numero, corps))
-        return 900_000 + len(self.commentes)
-
-    def clore(self, numero):
-        self.clos.append(numero)
-
-    def gestes(self):
-        return dict(lire=self.lire, commenter=self.commenter, clore=self.clore)
-
-
-@pytest.fixture()
-def suivi(session):
-    """Un dossier Bug, son auteur, et sa remontée envoyée (ticket n° 42)."""
-    auteur = compte(session, prefixe="auteur", nom="Exemple", prenom="Camille")
-    ticket = Ticket(
-        numero="TK-0007",
-        titre="Écran blanc",
-        description="<p>Rien.</p>",
-        categorie="bug",
-        statut="ouvert",
-        auteur_id=auteur.id,
-    )
-    session.add(ticket)
-    session.commit()
-    ligne = RemonteeBug(
-        ticket_id=ticket.id, statut=file.ENVOYE, numero_ticket=NUMERO, envoye_le=MAINTENANT
-    )
-    session.add(ligne)
-    session.commit()
-    return ticket, auteur, ligne
-
-
-def _suites(session, ticket):
-    return session.exec(
-        select(TicketEvolution)
-        .where(TicketEvolution.ticket_id == ticket.id)
-        .order_by(TicketEvolution.id)
-    ).all()
+from tests.aides_remontees_bug import (  # noqa: F401 — les fixtures `cle_rsa`, `suivi`
+    MAINTENANT,
+    NUMERO,
+    Faux,
+    client_github as _client,
+    cle_rsa,
+    commentaire as _commentaire,
+    question as _question,
+    suites as _suites,
+    suivi,
+)
 
 
 def _repondre(session, ticket, auteur_id, contenu, quand, *, interne=False):

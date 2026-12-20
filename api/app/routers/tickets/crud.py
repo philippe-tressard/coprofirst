@@ -58,14 +58,13 @@ from .commun import (
     pieces_du_ticket,
 )
 from .lecture_groupee import lecture_groupee
-from .arrivee import _notifier_cs_creation, adresses_deja_servies
+from .arrivee import annoncer_au_conseil
 from .courriels import (
     _alerter_bug,
     _partager_sur_le_groupe,
     envoyer_email_externe,
     envoyer_email_syndic_cs,
 )
-from app.utils.categories_ticket import ticket_urgent
 from app.utils.remontees_bug.file import mettre_en_file, oublier as oublier_remontee
 from app.utils.recuperer import ou_404
 
@@ -253,17 +252,7 @@ def create_ticket(
     #  affaire » lui renverrait sa propre information (#1091, « jamais deux fois »).
     #  Un BOGUE ne prévient que le gestionnaire du site (#1191) : `_alerter_bug`.
     if not est_actualite(ticket) and not bug:
-        _notifier_cs_creation(
-            session,
-            ticket,
-            urgence=ticket_urgent(ticket),
-            auteur=user,
-            background_tasks=background_tasks,
-            deja_servies=adresses_deja_servies(session, ticket, categorie=body.categorie),
-            #  Le conseil diffuse par SA Diffusion : sans la case « Conseil syndical »,
-            #  aucun courriel ne part vers lui. Un résident n'a pas cette case.
-            par_courriel=not est_cs,
-        )
+        annoncer_au_conseil(session, ticket, user, background_tasks, est_cs=est_cs)
 
     if bug:
         _alerter_bug(session, ticket, user, background_tasks)

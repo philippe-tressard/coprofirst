@@ -19,7 +19,9 @@
 	import {
 		tickets as ticketsApi,
 		messagesTicket,
+		reclassement as reclassementApi,
 		ApiError,
+		type PropositionReclassement as PropositionReclassementServie,
 		type Ticket,
 		type TicketMessage,
 	} from '#lib/api/index.ts';
@@ -30,6 +32,7 @@
 	import ListeTickets from '#lib/components/ListeTickets.svelte';
 	import FilMessagesTicket from '#lib/components/FilMessagesTicket.svelte';
 	import FilAriane from '#lib/components/FilAriane.svelte';
+	import PropositionReclassement from '#lib/components/PropositionReclassement.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { TICKET } from '#lib/entites/ticket.ts';
 	import { HREF_VERS_PAGE } from '#lib/pages.ts';
@@ -52,6 +55,8 @@
 	$: ticket = $liste[0] ?? null;
 
 	let messages: TicketMessage[] = [];
+	//  Un dossier Bug dont l'éditeur propose la catégorie (#3733) : servie à l'auteur seul.
+	let proposition: PropositionReclassementServie | null = null;
 	let loading = true;
 	/**  Non vide = on n'a PAS pu lire l'affaire. Distinct de « elle n'existe pas ». */
 	let erreur = '';
@@ -89,6 +94,9 @@
 			]);
 			liste.set([lu]);
 			messages = lus;
+			//  Une lecture de plus, pour un dossier Bug seulement ; muette si elle échoue.
+			if (lu.categorie === 'bug')
+				proposition = await reclassementApi.get(ticketId).catch(() => null);
 			await affaires.deplier(lu);
 			if (msgVise !== null) {
 				await tick();
@@ -144,6 +152,14 @@
 			return false;
 		}
 	}
+	//  La décision rend le dossier : reclassé, il change de catégorie ; gardé privé, il
+	//  est clos. Le fil de la carte se relit, comme après une réponse.
+	async function apresReclassement(maj: Ticket) {
+		proposition = null;
+		liste.set([maj]);
+		await affaires.chargerFil(ticketId);
+	}
+
 	async function retirerMessage(id: number) {
 		try {
 			await messagesTicket.supprimerMessage(ticketId, id);
@@ -190,6 +206,12 @@
 			{gestes}
 		/>
 	</div>
+
+	{#if proposition}
+		<div class="colonne-lecture">
+			<PropositionReclassement {ticketId} {proposition} decide={apresReclassement} />
+		</div>
+	{/if}
 
 	<!--  LE FIL DES MESSAGES — à ne pas confondre avec le fil de la carte, au-dessus :
 	      deux tables, deux fils. Pas de messages sur une actualité : elle informe,

@@ -190,8 +190,7 @@ def test_le_releve_voit_une_route_sans_controle():
 @pytest.fixture()
 def creation(monkeypatch):
     #  Les envois de la création ont leurs propres tests : ici, ce qui est ÉCRIT.
-    monkeypatch.setattr(crud, "_notifier_cs_creation", lambda *a, **k: None)
-    monkeypatch.setattr(crud, "adresses_deja_servies", lambda *a, **k: set())
+    monkeypatch.setattr(crud, "annoncer_au_conseil", lambda *a, **k: None)
 
 
 def _creer(session, user, **options):

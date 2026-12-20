@@ -18,6 +18,8 @@ import re
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.models.tickets import CategorieTicket
+
 #: Le plafond de la description transmise — au-delà, la suite se lit dans l'affaire.
 DESCRIPTION_MAX = 8000
 #: Le plafond du titre du ticket, préfixe compris.
@@ -110,8 +112,11 @@ def corps_du_ticket(sig: Signalement) -> str:
 #: La première ligne d'un commentaire destiné à l'auteur : `<!-- coprofirst:question -->`.
 MARQUE = re.compile(r"^<!--\s*coprofirst:([a-z_]+)\s*-->$")
 QUESTION, INFORMATION, CORRECTION, CLOTURE = "question", "information", "correction", "cloture"
+#: Le dossier ne parle pas du site mais de la copropriété : la catégorie est proposée à
+#: l'auteur, qui accepte d'un clic (spec §6, #3733) — `categorie: panne`, en deuxième ligne.
+RECLASSEMENT = "reclassement"
 #: Ce que le robot peut dire à l'auteur — un type inconnu n'est pas relayé.
-TYPES_ENTRANTS = (QUESTION, INFORMATION, CORRECTION, CLOTURE)
+TYPES_ENTRANTS = (QUESTION, INFORMATION, CORRECTION, CLOTURE, RECLASSEMENT)
 #: Ceux qui portent un texte libre ; les autres sont des phrases du code.
 TYPES_A_TEXTE = (QUESTION, INFORMATION)
 #: Le plafond d'un texte libre relayé au dossier, et d'une réponse relayée au ticket.
@@ -122,6 +127,14 @@ VERSION = re.compile(r"^version\s*:\s*(\d+\.\d+\.\d+)$", re.IGNORECASE)
 #: dépôt, et l'App elle-même (la tâche de tri du lot 4 écrira par elle). Les réponses que
 #: l'App relaie ne portent jamais la marque : elles commencent par l'avertissement.
 ASSOCIATIONS_DE_CONFIANCE = ("OWNER",)
+#: La catégorie proposée : `categorie: panne`. Une liste FERMÉE — la valeur vient d'un
+#: agent qui a lu un texte d'utilisateur. Ni Bug, ni Actualité (le conseil la publie) ;
+#: une catégorie réservée au conseil ne vaut que pour un auteur qui peut la poser, jugé
+#: au relais et au clic (`gestes_affaire.categorie_permise`).
+CATEGORIE = re.compile(r"^categorie\s*:\s*([a-z_]+)$", re.IGNORECASE)
+CATEGORIES_PROPOSABLES = tuple(
+    c.value for c in CategorieTicket if c not in (CategorieTicket.bug, CategorieTicket.actualite)
+)
 APP_DE_CONFIANCE = "coprofirst-signalements[bot]"
 
 
@@ -133,6 +146,7 @@ class Entrant(BaseModel):
     type: str
     texte: str = ""
     version: str = ""
+    categorie: str = ""
 
 
 def de_confiance(association: str, auteur: str) -> bool:
@@ -144,7 +158,8 @@ def lire_entrant(corps: str) -> Entrant | None:
     """PURE. Le message que porte un commentaire du ticket — ou `None` s'il n'en porte pas.
 
     Fermé : la première ligne est la marque d'un type connu ; une correction nomme une
-    version bien formée ; un message à texte en porte un. Tout le reste est ignoré.
+    version bien formée, un reclassement une catégorie proposable ; un message à texte en
+    porte un. Tout le reste est ignoré.
     """
     lignes = (corps or "").replace("\r\n", "\n").strip().split("\n")
     marque = MARQUE.match(lignes[0].strip())
@@ -154,6 +169,10 @@ def lire_entrant(corps: str) -> Entrant | None:
     if type_ == CORRECTION:
         version = VERSION.match(reste[0].strip()) if reste else None
         return Entrant(type=type_, version=version[1]) if version else None
+    if type_ == RECLASSEMENT:
+        categorie = CATEGORIE.match(reste[0].strip()) if reste else None
+        code = categorie[1].lower() if categorie else ""
+        return Entrant(type=type_, categorie=code) if code in CATEGORIES_PROPOSABLES else None
     if type_ in TYPES_A_TEXTE:
         texte = plafonner("\n".join(reste), MESSAGE_MAX)
         return Entrant(type=type_, texte=texte) if texte else None

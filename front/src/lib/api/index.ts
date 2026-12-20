@@ -37,6 +37,7 @@ export type { Equipement } from '#lib/equipements.ts';
 export * from './client';
 export * from './types';
 export { agenda, type AgendaAffaire } from './agenda';
+export { reclassement, type PropositionReclassement } from './reclassement';
 //  La conciliation d'une fusion refusée (27/10/2026) : ses types vivent avec les
 //  affaires liées, et `types.ts` est au plafond de modularité. Seuls ceux qu'un écran
 //  nomme sont réexportés (#3510) ; les autres se lisent à travers `Conciliation`.

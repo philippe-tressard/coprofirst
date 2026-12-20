@@ -39,8 +39,10 @@ from typing import Callable, Optional
 from sqlmodel import Session, col, select
 
 from app.models.core import MessageTicket, Ticket, TicketEvolution, Utilisateur
+from app.models.tickets import StatutTicket
 from app.models.remontees import RemonteeBug, RemonteeMessage
 from app.utils.remontees_bug import contrat, github
+from app.utils.valeurs import valeur
 
 logger = logging.getLogger("hostachy.remontees_bug")
 
@@ -53,8 +55,18 @@ PRISE_EN_CHARGE, REPONSE, RELANCE_TYPE, SANS_REPONSE = (
     "relance",
     "cloture_sans_reponse",
 )
+#: Le dossier se clôt quand l'auteur garde privé un dossier qu'on lui proposait de
+#: reclasser, ou ne répond pas (`reclassement`, #3733 ; décision de Philippe du 20/12/2026).
+GARDE_PRIVE, SANS_RECLASSEMENT = "garde_prive", "cloture_sans_reclassement"
 #: Les messages que le site écrit de lui-même — `contrat.TYPES_ENTRANTS` sont ceux du robot.
-TYPES_DU_SITE = (PRISE_EN_CHARGE, REPONSE, RELANCE_TYPE, SANS_REPONSE)
+TYPES_DU_SITE = (
+    PRISE_EN_CHARGE,
+    REPONSE,
+    RELANCE_TYPE,
+    SANS_REPONSE,
+    GARDE_PRIVE,
+    SANS_RECLASSEMENT,
+)
 
 #: Une question sans réponse est rappelée, puis le dossier est clos faute de réponse.
 RELANCE = timedelta(days=7)
@@ -82,6 +94,19 @@ _SANS_REPONSE = (
     "Faute de réponse, l'éditeur a arrêté l'examen de ce dossier. Si le problème revient, "
     "ouvrez un nouveau dossier."
 )
+_RECLASSEMENT = (
+    "Ce dossier ne semble pas concerner le site, mais la copropriété\xa0: il relève de la "
+    "catégorie «\xa0{categorie}\xa0». Avec le bouton «\xa0Reclasser\xa0» de ce dossier, il "
+    "sera lu comme les autres dossiers de cette catégorie. Sinon, il sera clos."
+)
+_GARDE_PRIVE = (
+    "Ce dossier reste privé et il est clos. Pour une demande à la copropriété, ouvrez un "
+    "nouveau dossier de catégorie «\xa0{categorie}\xa0»."
+)
+_SANS_RECLASSEMENT = (
+    "Faute de réponse, ce dossier reste privé et il est clos. Pour une demande à la "
+    "copropriété, ouvrez un nouveau dossier de catégorie «\xa0{categorie}\xa0»."
+)
 
 
 def _phrase(gabarit: str, langue: str, **valeurs: str) -> str:
@@ -90,8 +115,13 @@ def _phrase(gabarit: str, langue: str, **valeurs: str) -> str:
     return formuler(gabarit, langue, "notifications", **valeurs)
 
 
-def rediger(type_: str, langue: str, *, texte: str = "", version: str = "") -> str:
+def rediger(
+    type_: str, langue: str, *, texte: str = "", version: str = "", categorie: str = ""
+) -> str:
     """PURE. Le message au dossier, en HTML : phrases du code, texte libre échappé."""
+    from html import escape
+
+    from app.utils.categories_ticket import libelle_categorie
     from app.utils.fusion_en_cours_ia import en_paragraphes
 
     if type_ == contrat.QUESTION:
@@ -109,11 +139,18 @@ def rediger(type_: str, langue: str, *, texte: str = "", version: str = "") -> s
         RELANCE_TYPE: (_RELANCE, {"jours": str((CLOTURE - RELANCE).days)}),
         SANS_REPONSE: (_SANS_REPONSE, {}),
     }
+    if categorie:
+        nom = {"categorie": escape(libelle_categorie(categorie, langue), quote=False)}
+        gabarits |= {
+            contrat.RECLASSEMENT: (_RECLASSEMENT, nom),
+            GARDE_PRIVE: (_GARDE_PRIVE, nom),
+            SANS_RECLASSEMENT: (_SANS_RECLASSEMENT, nom),
+        }
     gabarit, valeurs = gabarits[type_]
     return f"<p>{_phrase(gabarit, langue, **valeurs)}</p>"
 
 
-def _dossier(session: Session, ligne: RemonteeBug) -> Optional[Ticket]:
+def dossier_de(session: Session, ligne: RemonteeBug) -> Optional[Ticket]:
     """Le dossier où écrire : le sien, ou celui qui l'a absorbé à la clôture (#1704)."""
     ticket = session.get(Ticket, ligne.ticket_id)
     if ticket is not None and ticket.fusionnee_dans_id:
@@ -129,30 +166,46 @@ def ecrire(
     *,
     entrant: Optional[contrat.Entrant] = None,
     commentaire_id: Optional[int] = None,
+    clore: bool = False,
 ) -> Optional[TicketEvolution]:
     """Écrit au dossier, signé « Assistance CoproFirst », et fait sonner la cloche de
-    l'auteur — SANS valider. Rend la Suite, ou `None` si le dossier n'existe plus."""
+    l'auteur — SANS valider. Rend la Suite, ou `None` si le dossier n'existe plus.
+
+    `clore` : la Suite ANNULE le dossier — une transition, avec ce qu'un changement d'état
+    emporte (`suite_sections.appliquer_statut`), sans synthèse : il n'a rien à raconter.
+    """
     from app.utils.cloche import sonner
     from app.utils.langue import langue_des_envois
     from app.utils.liens import lien_ticket
     from app.utils.noms import QUALITE_ASSISTANCE
     from app.utils.recuperer import ou_rien
 
-    ticket = _dossier(session, ligne)
+    ticket = dossier_de(session, ligne)
     if ticket is None:
         return None
     auteur = ou_rien(session, Utilisateur, ticket.auteur_id)
     langue = langue_des_envois(auteur)
-    texte, version = (entrant.texte, entrant.version) if entrant else ("", "")
+    entrant = entrant or contrat.Entrant(type=type_)
+    contenu = rediger(
+        type_, langue, texte=entrant.texte, version=entrant.version, categorie=entrant.categorie
+    )
     suite = TicketEvolution(
         ticket_id=ticket.id,
-        type="commentaire",
-        contenu=rediger(type_, langue, texte=texte, version=version),
+        type="etat" if clore else "commentaire",
+        ancien_statut=valeur(ticket.statut) if clore else None,
+        nouveau_statut=StatutTicket.annulé.value if clore else None,
+        contenu=contenu,
         auteur_id=None,
         auteur_qualite=QUALITE_ASSISTANCE,
         cree_le=maintenant,
     )
     session.add(suite)
+    if clore:
+        from app.routers.tickets.suite_sections import appliquer_statut
+
+        appliquer_statut(
+            session, ticket, suite, StatutTicket.annulé.value, maintenant, synthese=False
+        )
     ticket.mis_a_jour_le = maintenant
     session.add(ticket)
     session.flush()
@@ -214,7 +267,11 @@ def _entrants(
             continue
         if _deja(session, RemonteeMessage.commentaire_id, c.id):
             continue
-        if ecrire(session, ligne, entrant.type, maintenant, entrant=entrant, commentaire_id=c.id):
+        if entrant.type == contrat.RECLASSEMENT:
+            from app.utils.remontees_bug import reclassement
+
+            ecrits += reclassement.recevoir(session, ligne, entrant, maintenant, c.id)
+        elif ecrire(session, ligne, entrant.type, maintenant, entrant=entrant, commentaire_id=c.id):
             ecrits += 1
         if entrant.type == contrat.QUESTION:
             ligne.question_posee_le, ligne.relance_le = maintenant, None
@@ -227,7 +284,7 @@ def _entrants(
 
 def _reponses(session: Session, ligne: RemonteeBug) -> list[TicketEvolution]:
     """Les écrits publics de l'auteur depuis la question, pas encore relayés."""
-    ticket = _dossier(session, ligne)
+    ticket = dossier_de(session, ligne)
     if ticket is None or ticket.auteur_id is None or ligne.question_posee_le is None:
         return []
     suites = session.exec(
@@ -296,7 +353,14 @@ def _sortants(
                 ligne.numero_ticket, f"Clos faute de réponse de l'auteur ({CLOTURE.days} jours)."
             )
             clore(ligne.numero_ticket)
-            ecrire(session, ligne, SANS_REPONSE, maintenant)
+            if ligne.reclassement_propose:
+                proposee = contrat.Entrant(
+                    type=SANS_RECLASSEMENT, categorie=ligne.reclassement_propose
+                )
+                ecrire(session, ligne, SANS_RECLASSEMENT, maintenant, entrant=proposee, clore=True)
+                ligne.reclassement_propose = None
+            else:
+                ecrire(session, ligne, SANS_REPONSE, maintenant)
             _arreter(ligne, "sans réponse")
         elif question is not None and ligne.relance_le is None and maintenant >= question + RELANCE:
             ecrire(session, ligne, RELANCE_TYPE, maintenant)
@@ -323,24 +387,42 @@ def relayer(
     """
     from app.utils.remontees_bug.contrat import CONSERVATION_JOURS
 
+    from app.utils.nature_affaire import est_bug
+    from app.utils.remontees_bug import reclassement
+
     echue = maintenant - timedelta(days=CONSERVATION_JOURS)
     suivies = {}
     for ligne in _lignes_suivies(session):
+        dossier = dossier_de(session, ligne)
         if ligne.envoye_le is not None and ligne.envoye_le < echue:
             _arreter(ligne, "purgé du dépôt")
-            session.add(ligne)
+        elif dossier is not None and not est_bug(dossier.categorie):
+            #  Recatégorisé sur le site (correction) : il ne relève plus de l'éditeur, et
+            #  le fil, désormais lu par d'autres, ne lui part plus (#3733).
+            reclassement.annoncer(session, ligne, reclassement.RECLASSE_SUR_LE_SITE, maintenant)
+            _arreter(ligne, "reclassé sur le site")
         else:
             suivies[ligne.numero_ticket] = ligne
+        session.add(ligne)
     session.commit()
+    decisions = reclassement.relayer_decisions(session, commenter, clore)
     if not suivies:
-        return 0, 0
+        return 0, decisions
     ecrits = _entrants(session, suivies, lire(maintenant - FENETRE), maintenant)
     relayees = sum(
         _sortants(session, ligne, maintenant, commenter, clore)
         for ligne in suivies.values()
         if not ligne.suivi_clos
     )
-    return ecrits, relayees
+    return ecrits, relayees + decisions
 
 
-__all__ = ["prendre_en_charge", "relayer", "rediger", "ecrire", "SENS", "TYPES_DU_SITE"]
+__all__ = [
+    "dossier_de",
+    "prendre_en_charge",
+    "relayer",
+    "rediger",
+    "ecrire",
+    "SENS",
+    "TYPES_DU_SITE",
+]

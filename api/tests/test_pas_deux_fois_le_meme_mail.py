@@ -110,13 +110,15 @@ def test_la_notification_d_arrivee_CEDE_aux_envois_plus_disants():
     """
     from app.routers.tickets import arrivee, crud
 
-    source_crud = inspect.getsource(crud)
-    assert "deja_servies=adresses_deja_servies(" in source_crud, (
+    #  La création annonce au conseil par `annoncer_au_conseil` (#3733 : le reclassement
+    #  d'un bug remonté l'appelle aussi, sans autre envoi), qui calcule par défaut les
+    #  adresses déjà servies.
+    assert "annoncer_au_conseil(" in inspect.getsource(crud)
+    source_courriels = inspect.getsource(arrivee)
+    assert "deja_servies = adresses_deja_servies(" in source_courriels, (
         "la création ne calcule plus les adresses déjà servies : le conseiller du "
         "bâtiment visé recevrait de nouveau deux courriels."
     )
-
-    source_courriels = inspect.getsource(arrivee)
     assert "sans_les_deja_servies(destinataires, deja_servies)" in source_courriels, (
         "`ticket_nouveau_cs` ne retire plus les adresses déjà servies."
     )
@@ -135,7 +137,7 @@ def test_les_TROIS_envois_du_ticket_sont_bien_recenses():
     envois = [
         nom
         for nom in (
-            "_notifier_cs_creation",
+            "annoncer_au_conseil",
             "envoyer_email_syndic_cs",
             "_alerter_bug",
             "envoyer_email_externe",

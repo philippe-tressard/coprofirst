@@ -19,7 +19,7 @@ import json
 
 from sqlmodel import Session
 
-from app.models.core import Ticket
+from app.models.core import Ticket, TicketEvolution
 from app.schemas import TicketUpdate
 from app.utils.categories_ticket import libelle_categorie
 from app.utils.corrections_texte import (
@@ -36,6 +36,28 @@ from app.utils.roles_libelles import libelle_role
 from app.utils.photos import photos_internes, photos_json
 from app.utils.assiste_ia import marquer as marquer_assiste_ia
 from app.utils.saisi_pour import corriger as corriger_saisi_pour
+from app.utils import horloge
+from app.utils.corrections import (
+    PREFIXE_CORRECTION,
+    PREFIXE_CORRECTION_AUTEUR,
+    SEPARATEUR_CORRECTION,
+)
+
+
+def ligne_de_correction(
+    ticket: Ticket, changes: list[str], auteur_id: int, *, est_cs: bool
+) -> TicketEvolution:
+    """La ligne d'Historique d'une correction : une Suite `commentaire`, jamais une
+    transition (#431, #2886). Écrite par la correction (`PATCH`) et par le reclassement
+    qu'accepte l'auteur d'un bug remonté (`remontees_bug/reclassement`, #3733)."""
+    return TicketEvolution(
+        ticket_id=ticket.id,
+        type="commentaire",
+        contenu=(PREFIXE_CORRECTION if est_cs else PREFIXE_CORRECTION_AUTEUR)
+        + SEPARATEUR_CORRECTION.join(changes),
+        auteur_id=auteur_id,
+        cree_le=horloge.maintenant(),
+    )
 
 
 def _liste_json(brut: str | None) -> list:
