@@ -48,7 +48,11 @@ class LocationBail(SQLModel, table=True):
 
     id: Optional[int] = Field(default=None, primary_key=True)
     lot_id: int = Field(foreign_key="lot.id", index=True)
-    bailleur_id: int = Field(foreign_key="utilisateur.id", index=True)
+    #  Vide : le lot n'a pas de copropriétaire inscrit — le locataire arrivant que
+    #  saisit le CS (#3778). Le copropriétaire le reprend en se rattachant au lot
+    #  (`utils/bailleur_du_lot`). ⚠️ Les routes que lisent les apps publiées ne
+    #  servent jamais un bail sans bailleur : leur contrat dit `integer`.
+    bailleur_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id", index=True)
 
     # Locataire — soit un compte enregistré, soit des coordonnées libres
     locataire_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id", index=True)

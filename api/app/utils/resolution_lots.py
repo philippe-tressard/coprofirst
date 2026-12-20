@@ -191,6 +191,12 @@ def resoudre_imports(session: Session, *, pour_user=None) -> dict:
         imp.resolu_le = horloge.maintenant()
         session.add(imp)
         stats["resolus"] += 1
+    #  Un copropriétaire vient peut-être d'être rattaché au lot d'un locataire
+    #  arrivant que le conseil a saisi : il en reprend le bail (#3778).
+    from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur
+
+    session.flush()
+    stats["baux_repris"] = adopter_baux_sans_bailleur(session)
     return stats
 
 

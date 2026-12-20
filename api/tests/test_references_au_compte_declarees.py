@@ -15,7 +15,11 @@ facultative. Les deux listes se lisent contre le modèle, dans les deux sens.
 from __future__ import annotations
 
 from app.utils.purge_referentielle import references_entrantes
-from app.utils.suppression_compte import CONTENUS_GARDES, CONTENUS_PERSONNELS
+from app.utils.suppression_compte import (
+    CONTENUS_GARDES,
+    CONTENUS_PERSONNELS,
+    SUPPRIMES_PAR_UNE_ETAPE,
+)
 
 
 def _references() -> dict[tuple[str, str], bool]:
@@ -48,7 +52,17 @@ def test_un_contenu_personnel_existe_et_reste_obligatoire():
     refs = _references()
     for cle in CONTENUS_PERSONNELS:
         assert cle in refs, f"{cle} n'existe plus dans le modèle — à retirer de CONTENUS_PERSONNELS"
-        assert refs[cle], f"{cle} est facultatif : il ne part plus avec le compte, le reclasser"
+        assert refs[cle] or cle in SUPPRIMES_PAR_UNE_ETAPE, (
+            f"{cle} est facultatif : il ne part plus avec le compte, le reclasser"
+        )
+
+
+def test_un_contenu_supprime_par_une_etape_est_personnel_et_facultatif():
+    """Une déclaration qui ne sert plus (référence redevenue obligatoire) se retire."""
+    refs = _references()
+    for cle in SUPPRIMES_PAR_UNE_ETAPE:
+        assert cle in CONTENUS_PERSONNELS, cle
+        assert not refs[cle], f"{cle} est redevenu obligatoire : retirer la déclaration"
 
 
 def test_aucune_reference_n_est_dans_les_deux_listes():

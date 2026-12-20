@@ -51,21 +51,16 @@ from app.routers.bailleur.baux import (
 from app.routers.bailleur.commun import BailCreateMulti, BailUpdate
 from tests.aides_base import compte
 from tests.aides_http import base_http, client_http
+from tests.aides_location import lot_neuf, rattacher_au_lot
 from tests.conftest import requete_de_test
 
 
 def _lot(session, numero: str) -> Lot:
-    lot = Lot(numero=numero)
-    session.add(lot)
-    session.commit()
-    session.refresh(lot)
-    return lot
+    return lot_neuf(session, numero)
 
 
 def _rattacher(session, user, lot, type_lien=TypeLien.bailleur, actif=True) -> None:
-    session.add(UserLot(user_id=user.id, lot_id=lot.id, type_lien=type_lien, actif=actif))
-    session.commit()
-    session.refresh(user)
+    rattacher_au_lot(session, user, lot, type_lien, actif)
 
 
 def _proprio(session):
@@ -74,7 +69,9 @@ def _proprio(session):
 
 def _creer(session, user, lot_ids, **champs):
     data = BailCreateMulti(lot_ids=lot_ids, date_entree=date(2026, 10, 2), **champs)
-    return creer_bail_multi(requete_de_test("/bailleur/baux/creer-multi"), data, user, session)
+    servis = creer_bail_multi(requete_de_test("/bailleur/baux/creer-multi"), data, user, session)
+    #  La route sert des `BailOut` (#3778) ; les tests relisent les lignes.
+    return [session.get(LocationBail, b.id) for b in servis]
 
 
 def _baux(session):
@@ -151,11 +148,31 @@ def test_le_coproprietaire_du_lot_pose_son_bail(session, type_lien):
 
 @pytest.mark.parametrize("role", ["conseil_syndical", "admin"])
 def test_le_conseil_et_l_administration_restent_admis(session, role):
-    """Comme pour tout bail : ils arbitrent la gestion locative."""
-    moderateur = compte(session, roles_json=role)
-    lot = _lot(session, "24")
+    """Comme pour tout bail : ils arbitrent la gestion locative.
 
-    assert len(_creer(session, moderateur, [lot.id])) == 1
+    🔴 Le bailleur est le copropriétaire du lot, jamais le membre du conseil qui
+    saisit (#3778) : celui-ci devenait le bailleur — et le porteur des badges
+    rendus — du lot d'un autre.
+    """
+    moderateur = compte(session, roles_json=role)
+    proprio = _proprio(session)
+    lot = _lot(session, "24")
+    _rattacher(session, proprio, lot)
+
+    (bail,) = _creer(session, moderateur, [lot.id])
+    assert bail.bailleur_id == proprio.id
+
+
+def test_le_conseil_sur_un_lot_sans_copropriétaire_inscrit_est_renvoyé_aux_arrivants(session):
+    """Sans copropriétaire inscrit, `creer-multi` ne peut pas répondre (`bailleur_id` entier) :
+    409, et le conseil enregistre un nouvel arrivant (`/bailleur/arrivants`, #3778)."""
+    moderateur = compte(session, roles_json="conseil_syndical")
+    lot = _lot(session, "25")
+
+    with pytest.raises(HTTPException) as refus:
+        _creer(session, moderateur, [lot.id])
+    assert refus.value.status_code == 409
+    assert _baux(session) == []
 
 
 def test_un_locataire_qui_n_existe_pas_est_refuse(session):

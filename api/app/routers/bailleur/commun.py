@@ -11,9 +11,10 @@ du module central).
 from datetime import date, datetime
 from typing import List, Optional
 
-from pydantic import BaseModel, computed_field
+from pydantic import BaseModel
 
-from app.utils import noms
+from app.utils.lecture import lire_objet
+from app.utils.locataire_du_bail import noms_affiches
 from app.models.core import (
     StatutBail,
     StatutObjet,
@@ -68,14 +69,32 @@ class BailOut(BaseModel):
     mis_a_jour_le: datetime
     objets: List[ObjetOut] = []
 
+    #  « Prénom NOM » du locataire (#2633) : celui de son COMPTE s'il en a un — son
+    #  inscription fait foi —, sinon celui saisi au bail ; `''` s'il manque (#3778).
+    #  Posé par `lire_baux`, qui lit les comptes d'une requête.
+    locataire_nom_affiche: str
+
     class Config:
         from_attributes = True
 
-    @computed_field  # type: ignore[prop-decorator]
-    @property
-    def locataire_nom_affiche(self) -> str:
-        """« Prénom NOM » du locataire saisi au bail (`utils/noms`) — `''` s'il manque (#2633)."""
-        return noms.nom_affiche(self.locataire_prenom, self.locataire_nom)
+
+class BailArrivantOut(BailOut):
+    """Un bail tel que le CONSEIL le lit : son bailleur peut manquer (#3778).
+
+    Le locataire arrivant que le conseil saisit sur le lot d'un copropriétaire sans
+    compte n'a pas de bailleur. ⚠️ `BailOut` le dit `int`, et les apps publiées le
+    décodent ainsi : un vide les casserait. Ces baux ne passent donc QUE par les
+    routes du conseil (`routers/bailleur/arrivants`), sous ce schéma-ci.
+    """
+
+    bailleur_id: Optional[int] = None
+
+
+def lire_baux(session, baux, schema: type[BailOut] = BailOut) -> list[BailOut]:
+    """Les baux servis, le nom de chaque locataire lu d'UNE requête (`utils/locataire_du_bail`)."""
+    baux = list(baux)
+    noms_locataires = noms_affiches(session, baux)
+    return [lire_objet(schema, b, locataire_nom_affiche=noms_locataires[b.id]) for b in baux]
 
 
 #  🔴 `BailCreate` A ÉTÉ RETIRÉ le 12/09/2026 (#932), avec l'endpoint qu'il

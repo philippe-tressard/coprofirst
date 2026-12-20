@@ -408,9 +408,12 @@ def _auto_match_baux_locataire(user, session: Session) -> int:
         )
     ).all()
 
+    from app.utils.locataire_du_bail import rattacher_compte
+
     matched = 0
     for bail in baux:
-        bail.locataire_id = user.id
+        #  La porte unique : l'inscription fait foi, la saisie s'efface (#3778).
+        rattacher_compte(bail, user.id)
         session.add(bail)
         matched += 1
     return matched

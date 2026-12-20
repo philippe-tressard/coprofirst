@@ -48,7 +48,10 @@ def test_chaque_personne_lue_sert_son_nom(schema):
     ],
 )
 def test_une_personne_aplatie_dans_son_porteur_sert_son_nom(schema, champ):
-    assert champ in schema.model_computed_fields
+    """Calculé par le schéma, ou OBLIGATOIRE : le bail le reçoit de `lire_baux`, qui lit
+    le nom du compte du locataire s'il en a un (#3778) — aucune route ne peut l'omettre."""
+    requis = champ in schema.model_fields and schema.model_fields[champ].is_required()
+    assert champ in schema.model_computed_fields or requis
 
 
 @pytest.mark.parametrize(("prenom", "nom", "attendu"), CAS)
