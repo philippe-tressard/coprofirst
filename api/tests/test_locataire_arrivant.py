@@ -31,7 +31,6 @@ from app.models.core import (
     StatutBail,
     StatutUtilisateur,
     TypeLien,
-    UserLot,
 )
 from app.routers.bailleur.arrivants import (
     ArrivantCreate,
@@ -52,23 +51,18 @@ from app.utils.locataire_du_bail import (
 from app.utils.rattachement_locataire import _deja_loue, rattacher_lots_declares
 from tests.aides_base import compte
 from tests.aides_http import base_http, client_http
+from tests.aides_location import lot_neuf, rattacher_au_lot
 from tests.conftest import requete_de_test
 
 ARRIVEE = date(2026, 12, 15)
 
 
 def _lot(session, numero: str) -> Lot:
-    lot = Lot(numero=numero)
-    session.add(lot)
-    session.commit()
-    session.refresh(lot)
-    return lot
+    return lot_neuf(session, numero)
 
 
 def _rattacher(session, user, lot, type_lien=TypeLien.propriétaire) -> None:
-    session.add(UserLot(user_id=user.id, lot_id=lot.id, type_lien=type_lien, actif=True))
-    session.commit()
-    session.refresh(user)
+    rattacher_au_lot(session, user, lot, type_lien)
 
 
 def _conseil(session):

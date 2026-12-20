@@ -51,21 +51,16 @@ from app.routers.bailleur.baux import (
 from app.routers.bailleur.commun import BailCreateMulti, BailUpdate
 from tests.aides_base import compte
 from tests.aides_http import base_http, client_http
+from tests.aides_location import lot_neuf, rattacher_au_lot
 from tests.conftest import requete_de_test
 
 
 def _lot(session, numero: str) -> Lot:
-    lot = Lot(numero=numero)
-    session.add(lot)
-    session.commit()
-    session.refresh(lot)
-    return lot
+    return lot_neuf(session, numero)
 
 
 def _rattacher(session, user, lot, type_lien=TypeLien.bailleur, actif=True) -> None:
-    session.add(UserLot(user_id=user.id, lot_id=lot.id, type_lien=type_lien, actif=actif))
-    session.commit()
-    session.refresh(user)
+    rattacher_au_lot(session, user, lot, type_lien, actif)
 
 
 def _proprio(session):

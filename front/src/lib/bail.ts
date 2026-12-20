@@ -224,3 +224,21 @@ export function gestesBail(conseil: boolean) {
 				terminer: bailApi.terminerBail,
 			};
 }
+
+/**
+ *  Ce qui manque pour enregistrer un bail neuf, dit à l'écran — `null` s'il ne manque
+ *  rien. Le conseil enregistre une PERSONNE (#3778) : son nom, ou son compte.
+ */
+export function refusBailNeuf(
+	conseil: boolean,
+	lotIds: Set<number>,
+	bail: { date_entree?: string | null; locataire_nom?: string | null },
+	locataireId: number | null,
+	t: Traduire,
+): string | null {
+	if (lotIds.size === 0 || !bail.date_entree)
+		return t("Sélectionnez au moins un lot et renseignez la date d'entrée");
+	if (conseil && !locataireId && !bail.locataire_nom?.trim())
+		return t('Renseignez le nom du locataire');
+	return null;
+}

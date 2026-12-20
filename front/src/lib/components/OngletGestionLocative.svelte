@@ -45,7 +45,7 @@
 		type MonLot,
 		type ObjetRemis,
 	} from '#lib/api/index.ts';
-	import { bailVierge, gestesBail, lotsACocher, nomLocataire } from '#lib/bail.ts';
+	import { bailVierge, gestesBail, lotsACocher, nomLocataire, refusBailNeuf } from '#lib/bail.ts';
 	import { confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
@@ -65,8 +65,7 @@
 	export let bauxTermines: Bail[] = [];
 	export let bauxLoading = false;
 	export let lots: MonLot[] = [];
-	/**  Tous les lots de la résidence — le conseil y enregistre un arrivant (#3778). */
-	let lotsDuConseil: MonLot[] = [];
+	let lotsDuConseil: MonLot[] = []; //  où le conseil enregistre un arrivant (#3778)
 	quandAuthResolue(async () => {
 		if (!$estModerateur) return;
 		try {
@@ -97,15 +96,8 @@
 	let dateSortie = '';
 
 	async function creerBail() {
-		if (newBailLotIds.size === 0 || !newBail.date_entree) {
-			toast('error', $t("Sélectionnez au moins un lot et renseignez la date d'entrée"));
-			return;
-		}
-		//  Le conseil enregistre une PERSONNE : son nom, ou son compte (#3778).
-		if ($estModerateur && !newBailLocataireId && !newBail.locataire_nom?.trim()) {
-			toast('error', $t('Renseignez le nom du locataire'));
-			return;
-		}
+		const refus = refusBailNeuf($estModerateur, newBailLotIds, newBail, newBailLocataireId, $t);
+		if (refus) return toast('error', refus);
 		savingBail = true;
 		try {
 			const nouvellesBaux = await gestesBail($estModerateur).creer({
@@ -114,8 +106,7 @@
 				locataire_id: newBailLocataireId ?? null,
 				date_sortie_prevue: newBail.date_sortie_prevue || null,
 			});
-			//  Le conseil a pu remplacer un locataire : relire, l'ancien bail est terminé.
-			const relus = $estModerateur ? lireBaux() : null;
+			const relus = $estModerateur ? lireBaux() : null; //  le remplacé est terminé
 			baux = relus ? await relus : [...nouvellesBaux, ...baux];
 			showNewBail = false;
 			newBailLotIds = new Set();
@@ -211,8 +202,7 @@
 	//  ternaire. Le libellé et la couleur d'un état sont deux attributs d'une
 	//  même chose : ils se déclarent ensemble, dans `#lib/bail`.
 
-	//  Les lots à cocher : ceux du bailleur, ou TOUS ceux de la résidence pour le
-	//  conseil, qui enregistre le locataire arrivant (#3778) — `#lib/bail`.
+	//  Ceux du bailleur, ou TOUS ceux de la résidence pour le conseil (#3778).
 	$: lotsCoches = $estModerateur
 		? lotsACocher(lotsDuConseil, bauxActifs, true, $t)
 		: lotsACocher(lots, bauxActifs, false, $t);
@@ -310,8 +300,6 @@
 							>
 								&#x270F;&#xFE0F;
 							</button>
-							<!--  Les badges se confient DEPUIS le bailleur : sans bailleur inscrit
-							      (#3778), personne n'en porte à remettre. -->
 							{#if premierBail.bailleur_id !== null}
 								<button class="btn btn-sm" on:click={() => ouvrirAccesBail(premierBail)}>
 									🔑 {$t('Accès')}
