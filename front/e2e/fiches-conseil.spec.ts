@@ -23,7 +23,7 @@ import type {
 	PersonneLiee,
 	ResultatRecherche,
 } from '../src/lib/api';
-import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
 import { attendreSansDefilementHorizontal, elargirLeTexte } from './defilement';
 
 const LOGEMENT: MonLot = {
@@ -258,9 +258,13 @@ const RECHERCHE: ResultatRecherche = {
 };
 
 /** L'API des fiches, et la liste des recherches que l'écran a demandées. */
-async function simulerFiches(page: import('@playwright/test').Page): Promise<string[]> {
+async function simulerFiches(
+	page: import('@playwright/test').Page,
+	compte: typeof MEMBRE_CS = MEMBRE_CS,
+): Promise<string[]> {
 	const recherches: string[] = [];
 	await simulerApi(page, (chemin, adresse) => {
+		if (chemin === '/api/auth/me') return compte;
 		if (chemin === '/api/admin/fiches/recherche') {
 			recherches.push(new URL(adresse).search);
 			return RECHERCHE;
@@ -378,6 +382,22 @@ test('la fiche d’un lot s’ouvre par son adresse et nomme ceux qui n’ont pa
 		'href',
 		'/api/admin/fiches/lots/12/pdf',
 	);
+});
+
+//  Arbitré le 20/12/2026 : la fiche s'ouvre au conseil ET à l'administrateur. Tous les autres
+//  tests prennent un membre du conseil ; celui-ci prend un administrateur sans rôle au conseil.
+test('un administrateur sans rôle au conseil ouvre la recherche et une fiche', async ({ page }) => {
+	await simulerFiches(page, { ...MEMBRE_CS, role: 'admin', roles: ['admin'] });
+	await page.goto('/espace-cs/fiches');
+	await attendreHydratation(page);
+	await expect(
+		page.getByRole('list', { name: 'Fiches trouvées' }).getByRole('listitem'),
+	).toHaveCount(2);
+
+	await page.goto('/espace-cs/fiches?personne=7');
+	await attendreHydratation(page);
+	await expect(page.getByRole('heading', { name: 'Claire MERCIER' })).toBeVisible();
+	await expect(page).toHaveURL(/\/espace-cs\/fiches\?personne=7$/);
 });
 
 test('une fiche absente dit son erreur et garde le retour', async ({ page }) => {
