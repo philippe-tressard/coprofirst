@@ -91,7 +91,7 @@ def test_les_messages_du_contrat_se_lisent():
 
 def test_seuls_l_editeur_et_l_app_sont_de_confiance():
     assert contrat.de_confiance("OWNER", "editeur")
-    assert contrat.de_confiance("NONE", contrat.APP_DE_CONFIANCE)
+    assert contrat.de_confiance("NONE", contrat.APP_DES_NOEUDS)
     assert not contrat.de_confiance("CONTRIBUTOR", "quelqu-un")
 
 
