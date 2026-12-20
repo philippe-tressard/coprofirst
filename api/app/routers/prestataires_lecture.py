@@ -16,7 +16,12 @@ from sqlalchemy import func
 from sqlmodel import Session, select
 
 from app.models.core import ContratEntretien, Prestataire, Utilisateur
-from app.routers.prestataires_schemas import ContratLie, ContratRead, PrestataireRead
+from app.routers.prestataires_schemas import (
+    ContratLie,
+    ContratRead,
+    PrestataireContactLu,
+    PrestataireRead,
+)
 from app.utils.archivage import est_archivable
 from app.utils.carnet_entretien import type_equipement_resolu
 from app.utils.echeance_contrat import poser_echeance
@@ -55,9 +60,15 @@ def lire_prestataires(session: Session, prests: list[Prestataire]) -> list[Prest
         data = PrestataireRead.model_validate(p)
         #  Calculé par la règle déclarée, jamais relu de `actif` par l'écran (#1538).
         data.archivee = est_archivable("prestataire", p)
+        #  🔴 Validés, jamais affectés bruts (#3789) : une affectation sur un schéma déjà
+        #  construit ne revalide rien, et des dictionnaires servis sans leur `nom_affiche`
+        #  calculé faisaient échouer le décodage de l'app iOS, qui l'exige — les trois
+        #  onglets de Prestataires restaient vides ; le site perdait le nom du contact.
         if p.contacts_json:
             try:
-                data.contacts = json.loads(p.contacts_json)
+                data.contacts = [
+                    PrestataireContactLu.model_validate(c) for c in json.loads(p.contacts_json)
+                ]
             except Exception:  # noqa: BLE001 — un JSON abîmé en base ne casse pas la lecture
                 data.contacts = []
         data.note_moyenne, data.nb_notations = notes.get(p.id, SANS_AVIS)
