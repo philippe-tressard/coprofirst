@@ -26,3 +26,12 @@ def colonnes_presentes(conn, table: str) -> set[str]:
     Dans une migration : `colonnes_presentes(op.get_bind(), TABLE)`.
     """
     return {c["name"] for c in sa.inspect(conn).get_columns(table)}
+
+
+def tables_presentes(conn) -> set[str]:
+    """Les noms des tables de la base, lus par la connexion donnée — pour une migration
+    qui retire une table (`drop_table`) ou la recrée au retour, rejouable (#3271).
+
+    Dans une migration : `tables_presentes(op.get_bind())`.
+    """
+    return set(sa.inspect(conn).get_table_names())
