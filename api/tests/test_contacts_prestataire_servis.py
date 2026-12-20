@@ -59,8 +59,8 @@ def test_chaque_contact_servi_porte_son_nom_affiche(moteur):
 def test_un_json_abime_en_base_ne_casse_pas_la_liste(moteur):
     poser(
         moteur,
-        Prestataire(nom="Toitures Exemple", specialite="toiture", contacts_json="{pas du json"),
-        Prestataire(nom="Vitres Exemple", specialite="vitres", contacts_json='["un texte"]'),
+        Prestataire(nom="Ascenseurs Durand", specialite="ascenseur", contacts_json="{pas du json"),
+        Prestataire(nom="Ascenseurs Exemple", specialite="ascenseur", contacts_json='["un texte"]'),
     )
     http, _ = client_http(moteur, RoleUtilisateur.admin)
     reponse = http.get("/prestataires")
