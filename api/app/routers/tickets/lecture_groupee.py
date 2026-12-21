@@ -34,6 +34,7 @@ from app.models.prestataires import ContratEntretien, Prestataire
 from app.models.synthese import VALIDEE, SyntheseAffaire
 from app.utils.affaires_liees import index_des_liens
 from app.utils.archivage import seuil_archivage_jours
+from app.utils.nombre_suites import nombre_de_suites
 from app.utils.photos import parse_photos
 from app.utils.prestataires_affaire import par_affaire
 from app.utils.recuperer import precharger
@@ -50,6 +51,8 @@ class LectureGroupee:
     tickets: dict[int, Ticket]
     #: Le nombre de relances syndic de chaque affaire.
     relances: Counter
+    #: Le nombre de suites que le lecteur voit, par affaire (gouttière, #3853).
+    suites: Counter
     #: Les pièces de l'entrée de fil la plus RÉCENTE qui en porte (#464).
     pieces_du_fil: dict[int, list[str]]
     seuil_jours: int
@@ -113,8 +116,12 @@ def syntheses_validees(session: Session, ids) -> frozenset[int]:
     )
 
 
-def lecture_groupee(session: Session, tickets: list[Ticket]) -> LectureGroupee:
-    """Tout ce que `ticket_read` lit autour de ces affaires, en un nombre fixe de requêtes."""
+def lecture_groupee(
+    session: Session, tickets: list[Ticket], lecteur: Utilisateur | None = None
+) -> LectureGroupee:
+    """Tout ce que `ticket_read` lit autour de ces affaires, en un nombre fixe de requêtes.
+
+    `lecteur` : à qui l'on répond — le nombre de suites ne compte pas ce qu'il a masqué."""
     ids = [t.id for t in tickets]
     connus = {t.id: t for t in tickets}
     liens = index_des_liens(session)
@@ -135,6 +142,7 @@ def lecture_groupee(session: Session, tickets: list[Ticket]) -> LectureGroupee:
         liens=liens,
         tickets=connus,
         relances=relances_par_affaire(session, ids),
+        suites=nombre_de_suites(session, ids, lecteur),
         pieces_du_fil=pieces_du_fil(session, ids),
         seuil_jours=seuil_archivage_jours(session),
         syntheses_validees=syntheses_validees(session, ids),
