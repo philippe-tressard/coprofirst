@@ -178,6 +178,9 @@ export interface Ticket extends PorteSaisiPourLu {
 	 *   recevra le courriel (12/09/2026). */
 	proprietaire_nom?: string | null;
 	relance_count?: number;
+	/**  Les suites que ce lecteur voit, hors synthèse — servi pour la gouttière (#3853),
+	 *   au Fil dans `meta.affaire`. */
+	nombre_suites?: number;
 	cree_le: string;
 	mis_a_jour_le: string;
 	/**  Ce que la carte repliée montre en vignette : les pièces du ticket, ou
