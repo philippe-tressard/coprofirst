@@ -209,7 +209,18 @@ const FICHE_PERSONNE: FichePersonne = {
 	delegations: [],
 	acces: [BADGE],
 	affaires: [AFFAIRE],
-	participation: { sondages_votes: 4, idees: 1, annonces: 0 },
+	participation: {
+		sondages_votes: 1,
+		idees: 1,
+		annonces: 0,
+		sondages: [
+			{ id: 5, titre: 'Repeindre le hall ?', date: '2026-11-03T09:00:00', lien: '/sondages/5' },
+		],
+		liste_idees: [
+			{ id: 8, titre: 'Un composteur', date: '2026-10-20T09:00:00', lien: '/idees#idee-8' },
+		],
+		liste_annonces: [],
+	},
 	commandes: [],
 	demande_profil_en_attente: false,
 	a_verifier: [A_VERIFIER],
@@ -339,9 +350,24 @@ test('la fiche d’une personne rend ses sections, le locataire sans compte et s
 	await expect(acces).toContainText('Inès DUPONT');
 	await expect(acces).toContainText('Remis en main propre');
 
-	//  Des NOMBRES de participation, et la phrase qui dit ce qu'on ne lit pas.
+	//  Le numéro d'un dossier mène au dossier, comme son titre.
+	const dossiers = page.getByRole('region', { name: /Dossiers/ });
+	await expect(dossiers.getByRole('link', { name: '2026-090' })).toHaveAttribute(
+		'href',
+		'/tickets/90',
+	);
+
+	//  La participation, détaillée : chaque objet par le lien servi, jamais le sens d'un vote.
 	const participation = page.getByRole('region', { name: /Participation/ });
 	await expect(participation).toContainText('Sondages auxquels la personne a voté');
+	await expect(participation.getByRole('link', { name: 'Repeindre le hall ?' })).toHaveAttribute(
+		'href',
+		'/sondages/5',
+	);
+	await expect(participation.getByRole('link', { name: 'Un composteur' })).toHaveAttribute(
+		'href',
+		'/idees#idee-8',
+	);
 	await expect(participation).toContainText('Le sens des votes n’est jamais consulté.');
 
 	//  L'export est un LIEN vers le PDF de la fiche ; le lot mène à sa fiche.
