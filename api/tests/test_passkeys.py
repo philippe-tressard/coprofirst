@@ -41,7 +41,6 @@ from tests.aides_passkeys import defi_de_connexion as _defi_de_connexion
 from tests.aides_passkeys import origine as _origine
 from tests.aides_sources import appelants
 
-pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
 MOT_DE_PASSE = "Passkey-Essai-1"
 ADRESSE = "https://testserver"

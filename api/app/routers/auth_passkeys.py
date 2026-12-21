@@ -43,7 +43,7 @@ from app.utils.limiter import (
     LIMITE_SECRET_EPROUVE,
     limiter,
 )
-from app.utils.mots_de_passe import MOT_DE_PASSE_INCORRECT
+from app.utils.mots_de_passe import IDENTIFIANTS_INCORRECTS, MOT_DE_PASSE_INCORRECT
 from app.utils.recuperer import present_ou_404
 
 router = APIRouter(prefix="/auth/passkeys", tags=["auth"])
@@ -210,7 +210,7 @@ def demander_le_lien_de_secours(
         journaliser_securite(
             "connexion_refusee", cible_id=user.id if user else None, detail="lien de secours"
         )
-        raise HTTPException(401, "Email ou mot de passe incorrect.")
+        raise HTTPException(401, IDENTIFIANTS_INCORRECTS)
     if passkey_admin.passkey_exigee(user) and passkey_admin.a_une_passkey(session, user):
         envoyer_le_lien_de_secours(
             session, user, passkey_admin.jeton_de_secours(session, user), background_tasks

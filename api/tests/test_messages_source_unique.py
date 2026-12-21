@@ -42,6 +42,7 @@ MESSAGES = {
     "https://api.github.com/repos/": "utils/installation.py",
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "utils/fichiers.py",
     "SELECT version_num FROM alembic_version": "utils/revision_base.py",
+    "Email ou mot de passe incorrect.": "utils/mots_de_passe.py",
 }
 
 

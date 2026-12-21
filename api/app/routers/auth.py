@@ -59,6 +59,7 @@ from app.utils.limiter import (
     LIMITE_SESSION,
     limiter,
 )
+from app.utils.mots_de_passe import IDENTIFIANTS_INCORRECTS
 from app.utils.mots_de_passe import verifier_robustesse as _check_password_strength
 from app.utils.liens import adresse_du_site, nom_site
 
@@ -216,17 +217,17 @@ def login(
         #  Le faux compte (#2365) : personne de légitime ne s'y connecte. Le même
         #  401 qu'un mauvais mot de passe — rien ne dit au visiteur qu'il est vu.
         journaliser_securite("connexion_leurre")
-        raise HTTPException(status_code=401, detail="Email ou mot de passe incorrect.")
+        raise HTTPException(status_code=401, detail=IDENTIFIANTS_INCORRECTS)
     user = compte_par_adresse(session, body.email)
     if not user or not user.hashed_password:
         #  🔴 L'adresse essayée ne s'écrit PAS dans le journal (#777) : la ligne dit
         #  qu'une tentative a échoué sur un compte inconnu, et cela suffit.
         journaliser_securite("connexion_refusee", detail="compte inconnu")
-        raise HTTPException(status_code=401, detail="Email ou mot de passe incorrect.")
+        raise HTTPException(status_code=401, detail=IDENTIFIANTS_INCORRECTS)
     valid, new_hash = verify_and_rehash(body.password, user.hashed_password)
     if not valid:
         journaliser_securite("connexion_refusee", cible_id=user.id, detail="mot de passe")
-        raise HTTPException(status_code=401, detail="Email ou mot de passe incorrect.")
+        raise HTTPException(status_code=401, detail=IDENTIFIANTS_INCORRECTS)
     exiger_compte_ouvert(user)
     #  L'administrateur inscrit après le lot 1b entre par sa passkey (#3775).
     exiger_passkey_a_la_connexion(session, user)
