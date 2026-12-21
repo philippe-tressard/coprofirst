@@ -133,7 +133,7 @@
 	{#if publication}
 		<!--  Le formulaire ne referme pas la carte qu'on publie. -->
 		<div
-			class="carte-corps corps"
+			class="carte-corps carte-corps-aligne"
 			role="presentation"
 			on:click|stopPropagation
 			on:keydown|stopPropagation
@@ -142,7 +142,11 @@
 		</div>
 	{:else if ouvert}
 		<!--  Le corps ne referme pas la carte : on lit, on sélectionne, on copie. -->
-		<div class="carte-corps corps lecture" role="presentation" on:click|stopPropagation>
+		<div
+			class="carte-corps carte-corps-aligne lecture"
+			role="presentation"
+			on:click|stopPropagation
+		>
 			<!--  La mention en TÊTE, en italique (arbitré sur maquette le 11/10/2026) :
 			      on sait ce qu'on lit avant de le lire. Ni le coût — l'exploitation
 			      se lit dans Admin › Assistant IA —, ni la date de chargement des
@@ -195,10 +199,6 @@
 </CarteListe>
 
 <style>
-	/*  Le retrait de l'en-tête (`EnteteCarte`, 0,7 rem) : le corps s'aligne sur le titre. */
-	.corps {
-		padding: 0 0.7rem 0.75rem;
-	}
 	/*  La phrase grise est `.aide` (`ux-patterns` §9 bis bis) ; en tête, elle
 	    prend l'italique et sa marge passe dessous. */
 	.mention {

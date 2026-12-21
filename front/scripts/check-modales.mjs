@@ -49,12 +49,16 @@
  * n'est plus employé, il ÉCHOUE au lieu de conclure au vert
  * (`standards/04-fiabilite-des-controles.md` §2, cas zéro).
  */
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { cssGlobal } from './lib-css-global.mjs';
 import { FORMES_CADRES, modales } from './lib-cadres.mjs';
 import { emploieComposant } from './lib-lecture-source.mjs';
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte'];
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const COMPOSANT = join(RACINE, 'lib', 'components', 'Modale.svelte');
@@ -69,16 +73,6 @@ const COMPOSANT = join(RACINE, 'lib', 'components', 'Modale.svelte');
 const EXCEPTIONS = {};
 
 /** Retire commentaires et balisage commenté : expliquer la règle ne doit pas l'enfreindre. */
-
-function fichiers(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...fichiers(chemin));
-		else if (nom.endsWith('.svelte')) sortie.push(chemin);
-	}
-	return sortie;
-}
 
 //  ── Recherche ───────────────────────────────────────────────────────────────
 const MOTIFS = [
@@ -229,9 +223,10 @@ if (!/^\.modal-overlay\s*\{/m.test(cssGlobal(RACINE))) {
 	process.exit(1);
 }
 
-const tous = [...fichiers(join(RACINE, 'routes')), ...fichiers(join(RACINE, 'lib'))].filter(
-	(f) => f !== COMPOSANT,
-);
+const tous = [
+	...fichiersSources(join(RACINE, 'routes'), EXTENSIONS),
+	...fichiersSources(join(RACINE, 'lib'), EXTENSIONS),
+].filter((f) => f !== COMPOSANT);
 if (tous.length === 0) {
 	console.error("✗ Cas zéro : aucun fichier analysé — l'arborescence a changé.");
 	process.exit(1);

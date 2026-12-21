@@ -261,25 +261,19 @@ export function sectionsDe(brut, titresEntite = {}) {
 	//  dans l'écran qui les appelle, donc aucun `titre=` ne les trahit. Ils
 	//  étaient invisibles au contrôle — et « Au nom de », rendu en troisième
 	//  position au lieu de la dixième, l'est resté (#1124, 21/09/2026).
-	for (const [balise, id] of COMPOSANTS_SECTION) {
-		const re = new RegExp(`<${balise}\\b`, 'g');
+	const relever = (re, id, quoi) => {
 		let x;
 		while ((x = re.exec(source))) {
-			if (!ignoree(x.index)) {
-				trouvees.push({ position: x.index, rang: RANGS_PAR_ID[id], quoi: balise });
-			}
+			if (!ignoree(x.index)) trouvees.push({ position: x.index, rang: RANGS_PAR_ID[id], quoi });
 		}
+	};
+	for (const [balise, id] of COMPOSANTS_SECTION) {
+		relever(new RegExp(`<${balise}\\b`, 'g'), id, balise);
 	}
 	//  Les créneaux d'`EvolForm`, à leur rang — dans l'hôte (`<slot name>`) comme
 	//  chez qui les remplit (`slot=`).
 	for (const [nom, id] of CRENEAUX) {
-		const re = new RegExp(String.raw`<slot name="${nom}"|slot="${nom}"`, 'g');
-		let x;
-		while ((x = re.exec(source))) {
-			if (!ignoree(x.index)) {
-				trouvees.push({ position: x.index, rang: RANGS_PAR_ID[id], quoi: `créneau ${nom}` });
-			}
-		}
+		relever(new RegExp(String.raw`<slot name="${nom}"|slot="${nom}"`, 'g'), id, `créneau ${nom}`);
 	}
 	const reCiblage = /<SectionsCiblageEvolution\b/g;
 	while ((m = reCiblage.exec(source))) {

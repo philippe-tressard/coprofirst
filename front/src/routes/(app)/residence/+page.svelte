@@ -291,7 +291,9 @@
 	<!-- ── Section : Résidence ───────────────────────────────────────────── -->
 	<section class="section-residence">
 		<div class="section-header">
-			<h2 class="section-title">{$t('Résidence : {nom}', { nom: copropriete.nom })}</h2>
+			<h2 class="section-title section-title-nu">
+				{$t('Résidence : {nom}', { nom: copropriete.nom })}
+			</h2>
 			<!--  La fiche s'écrit par `PATCH /copropriete`, réservé à l'administrateur : le
 			      conseil syndical la lit, sans crayon qui finirait en 403 (#2096). -->
 			{#if $isAdmin && !editing}
@@ -448,10 +450,6 @@
 	    `SectionDocuments` et dans `acces-securite` — et un quatrième écran qui
 	    l'employait l'aurait rendue NUE. C'est `lint:classes-nues` qui l'a dit, et
 	    c'est le moment où une copie devient une règle. */
-	/*  Seul `margin: 0` differe : la charte pose `margin-bottom` (#607, 28/08/2026). */
-	.section-title {
-		margin: 0;
-	}
 
 	/* ── Bâtiments / lot counts ─────────────────────────────────── */
 

@@ -40,8 +40,9 @@
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { buildDeCetteSource, CODE_INCONNU } from './lib-build-a-jour.mjs';
+import { lanceDirectement } from './lib-autotest.mjs';
 
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const ROUTE = '/auth/connexion';
@@ -230,7 +231,6 @@ function autotest() {
 	return ko;
 }
 
-const _lance = process.argv[1] ? pathToFileURL(process.argv[1]).href : '';
-if (import.meta.url === _lance) {
+if (lanceDirectement(import.meta.url)) {
 	process.exit(process.argv.includes('--selftest') ? autotest() : await mesurer());
 }

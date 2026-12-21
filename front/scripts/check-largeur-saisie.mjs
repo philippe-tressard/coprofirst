@@ -53,9 +53,9 @@
  */
 import { readFileSync } from 'node:fs';
 import { relative, sep } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
+import { lanceDirectement } from './lib-autotest.mjs';
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
@@ -198,7 +198,6 @@ function controler() {
 	return 0;
 }
 
-const _lance = process.argv[1] ? pathToFileURL(process.argv[1]).href : '';
-if (import.meta.url === _lance) {
+if (lanceDirectement(import.meta.url)) {
 	process.exit(process.argv.includes('--selftest') ? selftest() : controler());
 }

@@ -41,9 +41,10 @@
  */
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { buildDeCetteSource, CODE_INCONNU } from './lib-build-a-jour.mjs';
 import { echapperMotif } from './lib-balises.mjs';
+import { lanceDirectement } from './lib-autotest.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CLIENT = join(RACINE, 'build', 'client');
@@ -375,7 +376,6 @@ function mesurer() {
 	return 0;
 }
 
-const _lance = process.argv[1] ? pathToFileURL(process.argv[1]).href : '';
-if (import.meta.url === _lance) {
+if (lanceDirectement(import.meta.url)) {
 	process.exit(process.argv.includes('--selftest') ? autotest() : mesurer());
 }
