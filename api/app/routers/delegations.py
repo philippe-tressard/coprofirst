@@ -233,6 +233,8 @@ def revoquer_delegation(
     d.statut = StatutDelegation.revoquee
     d.revoque_le = horloge.maintenant()
     d.revoque_par_id = user.id
+    #  Le motif peut révéler une situation de santé : il ne sert plus (#3803).
+    d.motif = ""
     session.add(d)
     session.commit()
     invalider_statuts_lus(d.aidant_id)  # l'héritage cesse avec elle (#1303)
