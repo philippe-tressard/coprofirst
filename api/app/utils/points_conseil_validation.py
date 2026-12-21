@@ -137,7 +137,7 @@ def etat_validation(
     """PURE. Où en est la validation d'un point."""
     recus = [p for p in presents if est_destinataire(p)]
     #  Un accord écrit par l'administrateur (dérogation) n'est pas une objection.
-    objections = [c for c in commentaires if c.saisi_par_id is None]
+    objections = [c for c in commentaires if not c.par_derogation]
     suspendue = bool(point.envoye_le and any(c.cree_le >= point.envoye_le for c in objections))
     echeance = (
         point.envoye_le + timedelta(days=DELAI_VALIDATION_JOURS)
@@ -345,6 +345,7 @@ def valider_point(session: Session, point: PointConseil, par: Optional[Utilisate
     point.etat = VALIDE
     point.valide_le = point.mis_a_jour_le = horloge.maintenant()
     point.valide_par_id = par.id if par else None
+    point.valide_en_l_etat = par is not None
     session.add(point)
     if par:
         journaliser_securite("cr_valide_force", acteur_id=par.id, cible_id=point.id)
@@ -366,6 +367,7 @@ def valider_pour(
         raise HTTPException(409, "Ce présent a déjà validé")
     present.valide_le = horloge.maintenant()
     present.valide_par_id = admin.id
+    present.par_derogation = True
     session.add(present)
     if commentaire and commentaire.strip():
         session.add(
@@ -374,6 +376,7 @@ def valider_pour(
                 present_id=present.id,
                 contenu=commentaire.strip(),
                 saisi_par_id=admin.id,
+                par_derogation=True,
             )
         )
     journaliser_securite(

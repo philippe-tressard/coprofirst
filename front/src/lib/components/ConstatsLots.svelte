@@ -47,7 +47,9 @@
 	<p class="muted">{videTexte ?? $t('Aucun constat.')}</p>
 {:else}
 	<ul class="constats">
-		{#each ordonnes as c (c.code + c.message)}
+		<!-- Le rang dans la clé : la fiche d'une personne cite le même écart une fois par lot
+		     ou par badge — même code, même message —, et une clé répétée est fatale en Svelte. -->
+		{#each ordonnes as c, i (`${i}|${c.code}`)}
 			<li>
 				<Badge teinte={BADGE_GRAVITE[c.gravite]}>
 					{$t(LIBELLE_GRAVITE[c.gravite] ?? c.gravite)}

@@ -407,6 +407,8 @@ Chacun porte, en tête de fichier, le pourquoi et la règle arbitrée :
 | lire ou refuser un équipement (la liste vit en base) | `utils/equipements` |
 | fermer un geste en mode démo (`MODE_DEMO`) | `utils/demo` |
 | dire **qui une réponse dans la discussion d'une affaire prévient** (l'auteur, ceux qui y ont écrit, le conseil si un résident écrit) | `utils/participants_affaire` — lu à l'envoi : qui ne lit plus l'affaire ou a masqué celui qui écrit n'en reçoit rien |
+| un geste **hors de la base** (effacer un fichier, avertir un téléphone) qui ne doit partir **qu'après le `commit`** | `utils/apres_validation` (`retenir`) — un `rollback` l'oublie |
+| supprimer un compte, et classer une colonne qui désigne un compte **sans clé étrangère** | `utils/suppression_compte` (`COMPTES_SANS_CLE`, 🔒 `test_suppression_compte_restes.py`) |
 | prévenir quelqu'un **dans l'application** (la cloche) | `utils/cloche` (`sonner`, `sonner_systeme`) — la porte unique, qui obéit au profil ; jamais une ligne écrite dans la table à la main |
 | savoir **ce qu'est** une affaire (actualité, affaire suivie, catégorie réservée, statut de départ) | `utils/nature_affaire` — dérivé, jamais saisi ; `utils/categories_ticket.libelle_categorie` pour le libellé français d'une catégorie |
 | marquer un texte « Rédigé avec l'assistant IA » | `utils/assiste_ia` (`marquer`) ; les usages de l'assistant (modèle, prompt, plafond) se déclarent dans `utils/llm_usages` |
