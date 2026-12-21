@@ -32,11 +32,8 @@ down_revision = "0385"
 branch_labels = None
 depends_on = None
 
-#: Les délégations finies avant `:instant` (révocation) ou `:jour` (date de fin).
-FINIE_AVANT = (
-    "((CAST(statut AS TEXT) IN ('revoquee', 'expiree') AND revoque_le < :instant) "
-    "OR date_fin < :jour)"
-)
+#: Les délégations finies avant `:instant` (révocation) ou `:jour` (date de fin) : la
+#: condition est écrite en littéral dans chaque requête, jamais interpolée (S608).
 
 
 def upgrade() -> None:
@@ -60,12 +57,18 @@ def upgrade() -> None:
         ).bindparams(limite=maintenant - timedelta(days=90))
     )
     op.execute(
-        text(f"UPDATE delegation SET motif = '' WHERE {FINIE_AVANT} AND motif <> ''").bindparams(
-            instant=maintenant, jour=aujourd_hui
-        )
+        text(
+            "UPDATE delegation SET motif = '' WHERE motif <> '' AND "
+            "((CAST(statut AS TEXT) IN ('revoquee', 'expiree') AND revoque_le < :instant) "
+            "OR date_fin < :jour)"
+        ).bindparams(instant=maintenant, jour=aujourd_hui)
     )
     op.execute(
-        text(f"DELETE FROM delegation WHERE {FINIE_AVANT}").bindparams(
+        text(
+            "DELETE FROM delegation WHERE "
+            "((CAST(statut AS TEXT) IN ('revoquee', 'expiree') AND revoque_le < :instant) "
+            "OR date_fin < :jour)"
+        ).bindparams(
             instant=maintenant - timedelta(days=365), jour=aujourd_hui - timedelta(days=365)
         )
     )
