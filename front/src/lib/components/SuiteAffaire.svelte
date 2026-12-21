@@ -50,6 +50,8 @@
 	import { estModerateur } from '#lib/stores/auth.ts';
 	import { equipementDansLaSuite } from '#lib/suite-conseil.ts';
 	import { demanderFusion, SANS_FUSION } from '#lib/fusion-affaires.ts';
+	import { erreurPrestataireEnAttente } from '#lib/prestataires.ts';
+	import { toast } from '#lib/components/Toast.svelte';
 	import {
 		STATUT_TICKET_LABELS,
 		estActualite,
@@ -102,7 +104,14 @@
 
 	//  🔀 Une Suite qui CLÔT demande s'il faut absorber les affaires liées encore
 	//  ouvertes (#1704) — jamais une correction : la clôture a déjà eu lieu.
+	let prestataireEnAttente = '';
 	async function soumettre(charge: ChargeUtileEvolution) {
+		//  Un prestataire saisi mais pas créé ne part pas sans un mot (21/12/2026).
+		const enAttente = erreurPrestataireEnAttente(prestataireEnAttente, $t);
+		if (enAttente) {
+			toast('error', enAttente);
+			return;
+		}
 		//  Une actualité ne fusionne pas : son suivi est un repère, pas une clôture.
 		const demande =
 			correction || actu ? SANS_FUSION : await demanderFusion(ticket, charge.nouveau_statut);
@@ -158,7 +167,7 @@
 		<SuiteConseilEquipement {ticket} {partage} />
 	</svelte:fragment>
 	<svelte:fragment slot="specifiques" let:premiere let:partage>
-		<SectionsSuiteConseil {ticket} {premiere} {partage} bind:options />
+		<SectionsSuiteConseil {ticket} {premiere} {partage} bind:options bind:prestataireEnAttente />
 	</svelte:fragment>
 	<svelte:fragment slot="mise_en_avant">
 		<OptionsEvolutionTicket bind:options />

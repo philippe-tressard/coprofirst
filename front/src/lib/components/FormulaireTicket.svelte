@@ -54,7 +54,12 @@
 	import { lueDuSeulConseil, natureLue } from '#lib/lecture-ticket.ts';
 	import SectionAffairesLiees from '#lib/components/SectionAffairesLiees.svelte';
 	import SectionIntervenant from '#lib/components/SectionIntervenant.svelte';
-	import { contratDeLaSaisie, idsDesPrestataires, type ContratEnCours } from '#lib/prestataires.ts';
+	import {
+		contratDeLaSaisie,
+		erreurPrestataireEnAttente,
+		idsDesPrestataires,
+		type ContratEnCours,
+	} from '#lib/prestataires.ts';
 	import ChampFrequence from '#lib/components/ChampFrequence.svelte';
 	import { essayer } from '#lib/chargement.ts';
 	import { pliageDe } from '#lib/pliage.ts';
@@ -163,6 +168,7 @@
 	let frequenceValeur: number | string | null = ticket?.frequence_valeur ?? null;
 	let prestataires: { id: number; nom: string; actif?: boolean }[] = [];
 	let erreurPrestataires = '';
+	let prestataireEnAttente = ''; // saisi, pas encore créé (21/12/2026)
 	let erreurResidents = '';
 
 	//  ── Ce que la NATURE décide (formulaire unique, 23/09/2026) ─────────────
@@ -268,7 +274,10 @@
 
 	/** Contrôles de saisie — communs à la soumission directe et à l'aperçu. */
 	function saisieValide(): boolean {
-		error = erreurDeSaisie(saisie, $estModerateur, $t);
+		//  Le prestataire saisi d'abord : c'est la seule erreur qui PERD une saisie.
+		error =
+			erreurPrestataireEnAttente(prestataireEnAttente, $t) ||
+			erreurDeSaisie(saisie, $estModerateur, $t);
 		return !error;
 	}
 
@@ -420,6 +429,7 @@
 						bind:prestataireIds
 						{contrats}
 						bind:contratId
+						bind:saisieEnAttente={prestataireEnAttente}
 					/>
 				{/if}
 			{/snippet}
