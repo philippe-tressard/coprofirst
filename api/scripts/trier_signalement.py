@@ -9,9 +9,10 @@ Sans `--numero`, il trie les tickets qui l'attendent (au plus `PAR_PASSAGE`). Sa
 `--ecrire`, il est À BLANC : il lit, fait juger l'agent, et n'écrit rien.
 
 Les trois barrières, dans l'ordre :
-1. l'agent (`claude -p`) ne reçoit que la lecture du dépôt public — ni jeton GitHub, ni
-   outil qui exécute, ni réseau (`--restricted`, `--tools Read,Grep,Glob`), et un
-   environnement réduit à sa clé ;
+1. l'agent (`claude -p`) ne reçoit que la lecture des sources publiques — le logiciel et
+   ses deux apps —, ni jeton GitHub, ni outil qui exécute, ni réseau (`--restricted`,
+   `--tools Read,Grep,Glob`), et un environnement réduit à sa clé ; les outils qu'il a
+   réellement reçus se relisent dans sa sortie (`tri.OUTILS_AGENT`) ;
 2. son verdict est rejugé par `tri.Verdict` (format fermé) ;
 3. seuls les gestes de `tri.planifier` sont joués, sous l'identité de l'App robot.
 
@@ -19,8 +20,8 @@ Le journal ne porte que des numéros, des cas et des comptes — jamais un titre
 un titre est le texte d'un utilisateur, et le journal d'Actions se garde 90 jours.
 
 Environnement : `GH_TOKEN` (jeton d'installation de l'App robot), `ANTHROPIC_API_KEY`,
-`DEPOT` (le dépôt privé), `DEPOT_LOGICIEL` (le clone du dépôt public, lu par l'agent),
-`TRI_MODELE` (défaut `sonnet`).
+`DEPOT` (le dépôt privé), `SOURCES` (le répertoire des clones lus par l'agent :
+`coprofirst`, `coprofirst-ios`, `coprofirst-android`), `TRI_MODELE` (défaut `sonnet`).
 """
 
 from __future__ import annotations
@@ -42,25 +43,33 @@ from app.utils.remontees_bug import tri  # noqa: E402
 from app.utils.remontees_bug.github import API, ENTETES  # noqa: E402
 
 #: Un passage trie au plus ce nombre de tickets : un afflux ne vide pas le budget.
-PAR_PASSAGE = 5
+PAR_PASSAGE = 3
 #: Le plafond de dépense de l'agent, par ticket (estimation du CLI).
 BUDGET_USD = "2"
 CONSIGNE = Path(__file__).resolve().parents[2] / "infra" / "signalements" / "tri" / "consigne.md"
 #: Le délai d'un passage de l'agent : `PAR_PASSAGE` fois lui tient sous le `timeout-minutes`
-#: du workflow.
-DELAI_AGENT_S = 300
+#: du workflow. Il lit trois dépôts : cinq minutes ne suffisaient plus.
+DELAI_AGENT_S = 600
 
 
 def commande_agent(modele: str) -> list[str]:
-    """PURE. L'agent : lecture seule, sans réglages ni serveurs du dépôt, sortie au schéma."""
+    """PURE. L'agent : lecture seule, sans réglages ni serveurs du dépôt, sortie au schéma.
+
+    🔴 Jamais `--bare` (#3735) : il pose `CLAUDE_CODE_SIMPLE`, qui ne laisse que `Read` —
+    l'agent du 21/12/2026 n'a pu ni lister ni chercher. `--restricted` ignore déjà les
+    réglages du dépôt, `--strict-mcp-config` ses serveurs ; les outils sont accordés par
+    `--allowedTools`, seule voie que `dontAsk` laisse passer.
+    """
+    outils = ",".join(tri.OUTILS_AGENT)
     return [
         "claude",
-        "--bare",
         "--restricted",
         "--strict-mcp-config",
         "-p",
         "--tools",
-        "Read,Grep,Glob",
+        outils,
+        "--allowedTools",
+        outils,
         "--permission-mode",
         "dontAsk",
         "--model",
@@ -69,21 +78,26 @@ def commande_agent(modele: str) -> list[str]:
         BUDGET_USD,
         "--no-session-persistence",
         "--output-format",
-        "json",
+        "stream-json",
+        "--verbose",
         "--json-schema",
         json.dumps(tri.schema_du_verdict()),
     ]
 
 
 def environnement_agent() -> dict[str, str]:
-    """L'environnement de l'agent : sa clé, et rien d'autre de secret."""
+    """L'environnement de l'agent : sa clé, et rien d'autre de secret — ni télémétrie ni mise
+    à jour du CLI pendant le passage."""
     garde = ("PATH", "HOME", "LANG", "ANTHROPIC_API_KEY")
-    return {k: os.environ[k] for k in garde if k in os.environ}
+    return {
+        **{k: os.environ[k] for k in garde if k in os.environ},
+        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+    }
 
 
-def juger(donnees: str, depot_logiciel: str, modele: str) -> tuple[str, Optional[tri.Verdict]]:
-    """L'issue du passage de l'agent (`tri.lire_sortie_agent`) — un délai dépassé ou un CLI
-    absent rendent `INDISPONIBLE`, comme une erreur de l'API."""
+def juger(donnees: str, sources: str, modele: str) -> tuple[str, Optional[tri.Verdict], str]:
+    """L'issue du passage de l'agent (`tri.lire_sortie_agent`) et son bilan chiffré — un délai
+    dépassé ou un CLI absent rendent `INDISPONIBLE`, comme une erreur de l'API."""
     invite = f"{CONSIGNE.read_text(encoding='utf-8')}\n\n{donnees}"
     try:
         r = subprocess.run(  # commande fixe : aucune valeur du signalement n’y entre
@@ -91,14 +105,14 @@ def juger(donnees: str, depot_logiciel: str, modele: str) -> tuple[str, Optional
             input=invite,
             capture_output=True,
             text=True,
-            cwd=depot_logiciel,
+            cwd=sources,
             env=environnement_agent(),
             timeout=DELAI_AGENT_S,
             check=False,
         )
     except (subprocess.TimeoutExpired, OSError):
-        return tri.INDISPONIBLE, None
-    return tri.lire_sortie_agent(r.stdout)
+        return tri.INDISPONIBLE, None, "délai dépassé ou CLI absent"
+    return (*tri.lire_sortie_agent(r.stdout), tri.bilan_agent(r.stdout))
 
 
 class Depot:
@@ -165,9 +179,10 @@ def trier(depot: Depot, numero_demande: Optional[int], ecrire: bool) -> int:
         donnees = tri.donnees_pour_l_agent(
             str(ticket["title"]), tri.Ecrit(auteur=auteur, corps=ticket["body"] or ""), commentaires
         )
-        issue, verdict = juger(
-            donnees, os.environ["DEPOT_LOGICIEL"], os.environ.get("TRI_MODELE") or "sonnet"
+        issue, verdict, bilan = juger(
+            donnees, os.environ["SOURCES"], os.environ.get("TRI_MODELE") or "sonnet"
         )
+        print(f"#{numero} : agent — {bilan}")
         if issue == tri.INDISPONIBLE:
             print(f"#{numero} : agent indisponible — rien n’est touché")
             manques += 1
