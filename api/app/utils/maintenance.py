@@ -12,8 +12,10 @@ from app.auth.jetons_appareil import purger_echus as purger_appareils_appaires
 from app.auth.jetons_rafraichissement import purger as purger_jetons
 from app.utils.noeud import noeud_courant
 from app.utils.push.appareils import purger_abandonnes as purger_appareils
+from app.utils.purge_notifications import purger_notifications_lues
 from app.utils.requete_liee import requete_liee
 from app.utils.declenchement import AUTOMATIQUE
+from app.utils.conservation_donnees import purger as purger_conservation
 from app.utils.llm_journal import limite_conservation
 from app.utils.courriel_journal import CONSERVATION_RELEVES_JOURS
 from app import contexte
@@ -52,7 +54,6 @@ def purger() -> tuple[dict[str, int], list[str]]:
     #  UTC NAÏF, la forme des dates en base — et des `datetime`, jamais leur
     #  `isoformat()` : comparées en chaînes, elles se trompaient d'un jour (#1298).
     maintenant = horloge.maintenant()
-    il_y_a_90_j = maintenant - timedelta(days=90)
     comptes = dict.fromkeys(
         (
             "tokens",
@@ -66,6 +67,12 @@ def purger() -> tuple[dict[str, int], list[str]]:
             "releves",
             "a_classer",
             "appareils",
+            "relances",
+            "versements",
+            "delegations",
+            "imports",
+            "presents",
+            "comptes_rendus",
         ),
         0,
     )
@@ -95,6 +102,20 @@ def purger() -> tuple[dict[str, int], list[str]]:
     except Exception as exc:  # noqa: BLE001 — une étape en échec n'arrête pas la maintenance
         erreurs.append(f"purge appareils: {exc}")
 
+    #  Les notifications lues (#3800) : la règle vit avec elles, à la durée que la politique
+    #  annonce (`purge_notifications`, décision du 08/11/2026). Cette étape retirait à 90
+    #  jours ce que le texte promettait de garder 365 ; elle ne recopie plus la règle.
+    comptes["notifications"] = purger_notifications_lues(maintenant=maintenant)
+
+    #  Les durées arbitrées le 21/12/2026 (#3803) : relances, versements, délégations,
+    #  noms d'import, contact des présents.
+    try:
+        with contexte.nouvelle_session() as s:
+            comptes.update(purger_conservation(s, maintenant, horloge.aujourd_hui()))
+            s.commit()
+    except Exception as exc:  # noqa: BLE001 — une étape en échec n'arrête pas la maintenance
+        erreurs.append(f"purge conservation: {exc}")
+
     #  `TRUE`, jamais `1` : PostgreSQL ne compare pas un booléen à un entier.
     etapes = (
         (
@@ -110,12 +131,6 @@ def purger() -> tuple[dict[str, int], list[str]]:
             "purge email verification tokens",
             "DELETE FROM email_verification_token WHERE expires_at < :now OR used = TRUE",
             {"now": maintenant},
-        ),
-        (
-            "notifications",
-            "purge notifications",
-            "DELETE FROM notification WHERE lue = TRUE AND cree_le < :cutoff",
-            {"cutoff": il_y_a_90_j},
         ),
         (
             "historique",
