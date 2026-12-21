@@ -396,6 +396,11 @@ test('la fiche d’un lot s’ouvre par son adresse et nomme ceux qui n’ont pa
 	).toHaveCount(8);
 	const bien = page.getByRole('region', { name: /Le bien/ });
 	await expect(bien).toContainText('Charges générales : 152 / 27 054');
+	//  La fiche ramène au plan des lots, ce lot allumé (#3855).
+	await expect(bien.getByRole('link', { name: /Voir sur le plan des lots/ })).toHaveAttribute(
+		'href',
+		'/espace-cs/plan-lots?lot=12',
+	);
 
 	const personnes = page.getByRole('region', { name: /Personnes liées/ });
 	await expect(personnes.getByRole('link', { name: 'Claire MERCIER' })).toHaveAttribute(
