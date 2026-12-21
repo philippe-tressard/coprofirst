@@ -13,7 +13,8 @@
  *      (la carte archivée y a déjà perdu un cinquième de son contraste, #2296).
  */
 import type { Page } from '@playwright/test';
-import { expect, simulerApi, test } from './aides';
+import { expect, test } from './aides';
+import { ouvrirFilSimule } from './fil-simule';
 import { attendreFinDesAnimations, forcerTheme, releverContrastes } from './contraste-ecran';
 
 const LIGNE = {
@@ -68,13 +69,7 @@ test.beforeEach(async ({ page }) => {
 	await page.clock.setFixedTime(new Date('2026-12-21T11:00:00+01:00'));
 });
 
-const ouvrir = async (page: Page) => {
-	await simulerApi(page, (chemin) => {
-		if (chemin === '/api/flux') return FLUX;
-	});
-	await page.goto('/tableau-de-bord');
-	await expect(page.locator('.flux-groupes .carte-liste')).toHaveCount(2);
-};
+const ouvrir = (page: Page) => ouvrirFilSimule(page, FLUX, 2);
 const carteDe = (page: Page, titre: string) =>
 	page.locator('.flux-groupes .carte-liste', { hasText: titre });
 

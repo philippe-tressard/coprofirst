@@ -14,7 +14,8 @@
  *    • une affaire SANS date qui gagnerait un étage vide.
  */
 import type { Page } from '@playwright/test';
-import { expect, simulerApi, test } from './aides';
+import { expect, test } from './aides';
+import { ouvrirFilSimule } from './fil-simule';
 import { attendreSansDefilementHorizontal } from './defilement';
 
 const REDACTEUR = 'Jean-Hervé KERBRAT';
@@ -82,13 +83,7 @@ test.beforeEach(async ({ page }) => {
 	await page.clock.setFixedTime(new Date('2026-11-09T17:00:00+01:00'));
 });
 
-const ouvrir = async (page: Page) => {
-	await simulerApi(page, (chemin) => {
-		if (chemin === '/api/flux') return FLUX;
-	});
-	await page.goto('/tableau-de-bord');
-	await expect(page.locator('.flux-groupes .carte-liste')).toHaveCount(4);
-};
+const ouvrir = (page: Page) => ouvrirFilSimule(page, FLUX, 4);
 const gouttiere = (page: Page, titre: string) =>
 	page.locator('.flux-groupes .carte-liste', { hasText: titre }).locator('.gouttiere');
 
