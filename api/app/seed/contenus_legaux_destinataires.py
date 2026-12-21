@@ -100,10 +100,25 @@ CONSERVATION_BAUX_ARRIVANT = (
 )
 
 
+#: La fin du bail (#3778, arbitré le 21/12/2026, migration 0384) : le courriel et le
+#: téléphone saisis s'effacent, le nom reste (`utils/locataire_du_bail.effacer_contact`,
+#: rattrapage des baux déjà terminés par la 0383). La précédente reste, telle que la 0379
+#: l'a posée : c'est elle que la 0384 remplace.
+CONSERVATION_BAUX_FIN = (
+    "<li>Baux enregistrés par un bailleur, avec l'identité du locataire qu'il y a saisie\xa0: "
+    "conservés tant que le compte du bailleur existe, et supprimés avec lui. À la fin du "
+    "bail, l'adresse électronique et le téléphone saisis sont effacés\xa0; le nom et le "
+    "prénom restent, pour l'historique du lot. Un bail que le conseil syndical enregistre "
+    "pour un lot dont le copropriétaire n'a pas de compte est conservé jusqu'à ce que ce "
+    "copropriétaire le reprenne en s'inscrivant, ou que le conseil le supprime.</li>"
+)
+
+
 __all__ = [
     "ACCES_ANCIEN",
     "CONSERVATION_BAUX",
     "CONSERVATION_BAUX_ARRIVANT",
+    "CONSERVATION_BAUX_FIN",
     "PERSONNES_SANS_COMPTE",
     "PERSONNES_SANS_COMPTE_ARRIVANT",
     "QUI_LIT_QUOI",
