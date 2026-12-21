@@ -7,7 +7,8 @@
  *  charge ne porte que le code et le nom, et le retrait se confirme puis part.
  */
 import type { Page } from '@playwright/test';
-import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { attendreHydratation, expect, test } from './aides';
+import { simulerRessource } from './ressource-simulee';
 
 const SALON = {
 	id: 7,
@@ -19,19 +20,10 @@ const SALON = {
 
 /** Ouvre le profil ; l'API simulée rend `liste()` à chaque lecture et note les écritures. */
 async function ouvrirProfil(page: Page, liste: () => unknown[]) {
-	const ecritures: { methode: string; chemin: string; corps: unknown }[] = [];
-	await simulerApi(page);
-	await page.route(
-		(url) => url.pathname.startsWith('/api/televisions'),
-		async (route) => {
-			const requete = route.request();
-			const chemin = new URL(requete.url()).pathname;
-			if (requete.method() === 'GET') return route.fulfill({ status: 200, json: liste() });
-			ecritures.push({ methode: requete.method(), chemin, corps: requete.postDataJSON() });
-			return requete.method() === 'POST'
-				? route.fulfill({ status: 201, json: { nom: 'Chambre' } })
-				: route.fulfill({ status: 204, body: '' });
-		},
+	const ecritures = await simulerRessource(page, '/api/televisions', liste, ({ methode }, route) =>
+		methode === 'POST'
+			? route.fulfill({ status: 201, json: { nom: 'Chambre' } })
+			: route.fulfill({ status: 204, body: '' }),
 	);
 	await page.goto('/profil');
 	await attendreHydratation(page);

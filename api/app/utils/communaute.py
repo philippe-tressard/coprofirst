@@ -139,6 +139,13 @@ def ban_en_cours(user: Utilisateur, maintenant: Optional[datetime] = None) -> Op
     return None
 
 
+def fin_du_ban(user: Utilisateur, maintenant: Optional[datetime] = None) -> Optional[datetime]:
+    """La date où une suspension PROBATOIRE prend fin — `None` hors de ce cas (#3780)."""
+    if ban_en_cours(user, maintenant) != "probatoire":
+        return None
+    return user.communaute_ban_jusqu_au
+
+
 def acces_ouvert(user: Utilisateur, maintenant: Optional[datetime] = None) -> bool:
     """L'accès est-il ouvert ? La forme que lisent les compteurs."""
     return motif_de_refus(user, maintenant) is None

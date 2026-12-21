@@ -74,7 +74,7 @@ avalait `PATCH /admin/imports/{id}`. L'ordre est désormais inverse, et un test
 le tient — voir le commentaire de l'inclusion, plus bas.
 
 ⚠️ Ce qui reste dupliqué est le **décorateur**, c'est-à-dire précisément ce
-qui distingue les deux routes ; leur corps passe déjà par `_acces_admin_out`.
+qui distingue les deux routes ; leur corps passe déjà par `acces_admin_out`.
 Une divergence légitime qui ne se déclare pas est indistinguable d'un oubli
 (`standards/02` §4).
 """

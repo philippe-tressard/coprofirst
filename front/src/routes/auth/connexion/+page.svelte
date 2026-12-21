@@ -3,6 +3,14 @@
 	import { goto } from '$app/navigation';
 	import { auth as authApi, aiguillage, ApiError } from '#lib/api/index.ts';
 	import { REFUS } from '#lib/api/refus.ts';
+	import { passkeys as passkeysApi } from '#lib/api/passkeys.ts';
+	import type { User } from '#lib/api/types.ts';
+	import {
+		PasskeyAnnulee,
+		messageAppareil,
+		passkeysDisponibles,
+		presenterPasskey,
+	} from '#lib/passkeys.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { setUser } from '#lib/stores/auth.ts';
 	import { destinationApresConnexion } from '#lib/redirection.ts';
@@ -28,8 +36,13 @@
 	//  échec le laisse aussi.
 	let hoteCommun = false;
 
+	//  Les passkeys (#3775) : le bouton ne s'offre que là où le navigateur sait les
+	//  présenter — lu au montage, il n'y a pas de fenêtre au rendu du serveur.
+	let passkeysOffertes = false;
+
 	onMount(async () => {
 		loadSiteConfig();
+		passkeysOffertes = passkeysDisponibles();
 		try {
 			hoteCommun = (await aiguillage.etat()).hote_commun === true;
 		} catch {
@@ -57,6 +70,34 @@
 	let resendDone = false;
 	let resendLoading = false;
 
+	/**  Ce qui suit une session ouverte — par mot de passe ou par passkey, le même chemin. */
+	function entrer(user: User) {
+		setUser(user);
+		//  Un mot de passe temporaire (#3019) se change avant d'entrer.
+		if (user.mot_de_passe_a_changer) menerAuChangement();
+		else goto(destinationApresConnexion());
+	}
+
+	let passkeyEnCours = false;
+
+	/**  Entrer par passkey : aucune adresse à saisir, l'appareil propose les siennes. */
+	async function entrerParPasskey() {
+		error = '';
+		emailNotVerified = false;
+		passkeyEnCours = true;
+		try {
+			const options = await passkeysApi.defiConnexion();
+			entrer(await passkeysApi.entrer(await presenterPasskey(options)));
+		} catch (e) {
+			//  Une fenêtre fermée n'est pas une erreur : l'écran reste tel qu'il était. Un refus
+			//  du navigateur (autre adresse que celle du site) se dit.
+			if (!(e instanceof PasskeyAnnulee))
+				error = messageAppareil(e) ?? messageErreur(e, $t('Erreur de connexion'));
+		} finally {
+			passkeyEnCours = false;
+		}
+	}
+
 	async function submit() {
 		error = '';
 		emailNotVerified = false;
@@ -64,11 +105,7 @@
 		loading = true;
 		email = email.trim().toLowerCase();
 		try {
-			const user = await authApi.login(email, password);
-			setUser(user);
-			//  Un mot de passe temporaire (#3019) se change avant d'entrer.
-			if (user.mot_de_passe_a_changer) menerAuChangement();
-			else goto(destinationApresConnexion());
+			entrer(await authApi.login(email, password));
 		} catch (e) {
 			if (e instanceof ApiError && e.code === REFUS.adresseNonVerifiee) emailNotVerified = true;
 			error = messageErreur(e, $t('Erreur de connexion'));
@@ -155,6 +192,22 @@
 				</div>
 			</form>
 
+			<!--  Facultatif (#3775) : le mot de passe ouvre toujours la session. Fermé en
+			      démo, où personne ne peut enregistrer de passkey. -->
+			{#if passkeysOffertes && !$modeDemoStore}
+				<div class="btn-wrapper autre-entree">
+					<button
+						class="btn btn-outline"
+						type="button"
+						disabled={passkeyEnCours || loading}
+						aria-busy={passkeyEnCours}
+						on:click={entrerParPasskey}
+					>
+						{passkeyEnCours ? $t('Connexion…') : $t('Se connecter avec une passkey')}
+					</button>
+				</div>
+			{/if}
+
 			{#if !$modeDemoStore}
 				<div class="auth-links">
 					<a href="/auth/mot-de-passe-oublie">{$t('Mot de passe oublié ?')}</a>
@@ -183,6 +236,10 @@
 	.btn-wrapper .btn {
 		padding-left: 2.5rem;
 		padding-right: 2.5rem;
+	}
+
+	.autre-entree {
+		margin-top: 0.75rem;
 	}
 
 	.auth-links {

@@ -195,10 +195,10 @@ def _lot_et_batiment(session):
 
 
 def test_lot_read(session):
-    from app.routers.lots import _lot_read
+    from app.routers.lots import lot_read
 
     _, lot = _lot_et_batiment(session)
-    assert _json(_lot_read(lot, langue="fr")) == {
+    assert _json(lot_read(lot, langue="fr")) == {
         **ATTENDU_LOT,
         "id": lot.id,
         "batiment_id": lot.batiment_id,

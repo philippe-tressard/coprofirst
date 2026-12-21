@@ -21,7 +21,7 @@
 -->
 <script lang="ts">
 	import Badge from '#lib/components/Badge.svelte';
-	import MentionPersonneExterieure from '#lib/components/MentionPersonneExterieure.svelte';
+	import PorteurAcces from '#lib/components/PorteurAcces.svelte';
 	import Infobulle from '#lib/components/Infobulle.svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import { createEventDispatcher } from 'svelte';
@@ -89,21 +89,9 @@
 					<td>{labelType[a.type]}</td>
 					<td class="bc-code">{a.code}</td>
 					<td>
-						{a.porteur_nom}
-						{#if a.chez_locataire}
-							<span class="badge badge-blue bc-pastille">{$t('Chez le locataire')}</span>
-						{/if}
-						<!--  Nommé par le fichier des lots, faute de compte : il ne voit pas ce
-						      badge. Une pastille, plus une mention collée au nom (16/12/2026). -->
-						{#if a.porteur_sans_compte}
-							<span class="badge badge-gray bc-pastille">{$t('Sans compte')}</span>
-						{/if}
-						<!--  L'entreprise qui le détient (18/12/2026) : ni lot ni compte. -->
-						{#if a.prestataire_id}
-							<span class="badge badge-gray bc-pastille">{$t('Prestataire')}</span>
-						{/if}
-						<!--  La personne extérieure à qui le lot l'a confié (#3777). -->
-						<MentionPersonneExterieure personne={a.personne_exterieure} />
+						<!--  Le nom et ce qui le nuance — locataire, sans compte, prestataire,
+						      personne extérieure : `PorteurAcces`, lu aussi par la fiche du conseil. -->
+						<PorteurAcces acces={a} />
 					</td>
 					<td>{a.lot_libelle ?? '—'}</td>
 					<!--  🔹 `BadgePerimetre` : le composant qui rend ce badge partout

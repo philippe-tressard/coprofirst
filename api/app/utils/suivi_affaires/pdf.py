@@ -30,8 +30,8 @@ from app.utils.dates_fr import date_courte
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.messages_api import formuler_document
 from app.utils.pdf_theme import (
+    CSS_CORPS_RAPPORT,
     CSS_ENTETE_RAPPORT,
-    FONT_SANS,
     PALETTE_CSS,
     document_html,
     entete_rapport,
@@ -54,8 +54,7 @@ LIGNES_APERCU = 5
 CSS_RAPPORT = f"""
 {PALETTE_CSS}
 {regle_page()}
-body {{ font-family: {FONT_SANS}; font-size: 9.5pt; color: var(--ink); margin: 0; }}
-{CSS_ENTETE_RAPPORT}.tete {{ display: flex; gap: 10pt; margin-bottom: 10pt; }}
+{CSS_CORPS_RAPPORT}{CSS_ENTETE_RAPPORT}.tete {{ display: flex; gap: 10pt; margin-bottom: 10pt; }}
 .chiffres {{ display: flex; flex-direction: column; gap: 4pt; }}
 .chiffre {{ border: 1px solid var(--border); border-radius: 5pt; padding: 2pt 9pt; min-width: 90pt; }}
 .chiffre.fort {{ border-color: var(--navy); background: #eef2f7; }}

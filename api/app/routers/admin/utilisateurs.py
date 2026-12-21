@@ -15,10 +15,8 @@ from app.auth.deps import require_admin, require_cs_or_admin
 from app.database import get_session
 from app.utils.journal_securite import journaliser_securite
 from app.models.core import (
-    LocationBail,
     RoleUtilisateur,
     StatutUtilisateur,
-    UserLot,
     Utilisateur,
 )
 from app.schemas import UserRead
@@ -28,15 +26,12 @@ from app.utils.comptes import (
     marquer_decide,
     comptes_ouverts,
 )
-from app.utils.porteurs_acces import ids_detenteurs
-from app.utils.etiquettes_compte import etiquettes
-from app.models.copropriete import Lot
+from app.utils.liaisons_comptes import Liaisons
 from app.models.roles import ROLE_OPERATEUR
 from app.utils.valeurs import valeur
 from app.utils.suppression_compte import supprimer_compte
 from app.auth.appareils_du_compte import retirer_du_compte
 from app.models.appareils import Appareil
-from app.utils.types_acces import TELECOMMANDE, VIGIK
 from app.utils.roles_libelles import libelle_role
 from app.utils import horloge
 from typing import Optional
@@ -111,57 +106,14 @@ def list_utilisateurs(
     comptes_par_role = titulaires(session)
     par_admin = appelant.has_role(RoleUtilisateur.admin)
 
-    # Batch : user_ids ayant au moins 1 lot lié
-    loti_ids = set(
-        session.exec(
-            select(UserLot.user_id).where(UserLot.actif == True).distinct()  # noqa: E712
-        ).all()
-    )
-    #  « A un badge » : UNE définition, `utils/porteurs_acces` (#1194). Celle
-    #  d'ici comptait aussi les badges perdus et ignorait le conjoint.
-    tc_ids = ids_detenteurs(session, TELECOMMANDE)
-    vigik_ids = ids_detenteurs(session, VIGIK)
-    # Batch : user_ids liés via un bail (bailleur ou locataire)
-    bail_bailleur_ids = set(
-        session.exec(
-            select(LocationBail.bailleur_id)
-            .where(LocationBail.bailleur_id != None)  # noqa: E711 — un bail sans bailleur (#3778)
-            .distinct()
-        ).all()
-    )
-    bail_locataire_ids = set(
-        session.exec(
-            select(LocationBail.locataire_id).where(LocationBail.locataire_id != None).distinct()  # noqa: E711
-        ).all()
-    )
-    lie_ids = bail_bailleur_ids | bail_locataire_ids
-    #  Les TYPES de lot de chaque compte : ce qui rend une étiquette « sans objet »
-    #  (`utils/etiquettes_compte`) — pas de parking, pas de télécommande à porter.
-    types_lots: dict[int, set[str]] = {}
-    for user_id, type_lot in session.exec(
-        select(UserLot.user_id, Lot.type)
-        .join(Lot, Lot.id == UserLot.lot_id)
-        .where(UserLot.actif == True)  # noqa: E712
-    ).all():
-        types_lots.setdefault(user_id, set()).add(valeur(type_lot))
+    #  Lot, télécommande, badge, bail : lus une fois pour tous (`utils/liaisons_comptes`).
+    liaisons = Liaisons(session)
 
     result = []
     for u in users:
         d = UserRead.from_orm_with_roles(u).model_dump()
-        d["has_lots"] = u.id in loti_ids
-        d["has_tc"] = u.id in tc_ids
-        d["has_vigik"] = u.id in vigik_ids
-        d["has_bail"] = u.id in lie_ids
-        d["etiquettes"] = etiquettes(
-            a_lot=d["has_lots"],
-            a_tc=d["has_tc"],
-            a_vigik=d["has_vigik"],
-            a_bail=d["has_bail"],
-            types_lots=types_lots.get(u.id, set()),
-            statut=valeur(u.statut),
-            types_tc=TELECOMMANDE.types_lot,
-            types_vigik=VIGIK.types_lot,
-        )
+        d.update(liaisons.faits(u))
+        d["etiquettes"] = liaisons.etiquettes(u)
         d["gestes_roles"] = gestes_roles(u, comptes_par_role, par_admin=par_admin)
         result.append(d)
     return result

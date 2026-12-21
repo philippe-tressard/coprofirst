@@ -64,6 +64,10 @@
       "fr": "Ce prestataire est archivé : le ressortir avant de lui remettre un badge",
       "en": "This contractor is archived: restore it before giving it an access fob"
     },
+    "cette_passkey_n_a_pas_pu_etre_enregistree_recommencez_l_ajout": {
+      "fr": "Cette passkey n’a pas pu être enregistrée. Recommencez l’ajout.",
+      "en": "This passkey could not be saved. Start adding it again."
+    },
     "il_ne_peut_y_avoir_qu_un_seul_president_du_conseil_syndical": {
       "fr": "Il ne peut y avoir qu'un seul président du Conseil Syndical.",
       "en": "There can be only one chair of the co-owners' council."
@@ -76,9 +80,21 @@
       "fr": "Aucun état descriptif en attente.",
       "en": "No schedule of units is pending."
     },
+    "les_passkeys_ne_sont_pas_disponibles_a_cette_adresse": {
+      "fr": "Les passkeys ne sont pas disponibles à cette adresse.",
+      "en": "Passkeys are not available at this address."
+    },
     "lot_porteur_ou_prestataire_requis": {
       "fr": "Lot, porteur ou prestataire requis",
       "en": "Unit, holder or contractor required"
+    },
+    "passkey_introuvable": {
+      "fr": "Passkey introuvable",
+      "en": "Passkey not found"
+    },
+    "passkey_non_reconnue": {
+      "fr": "Passkey non reconnue.",
+      "en": "Passkey not recognised."
     },
     "un_badge_de_prestataire_n_a_ni_lot_ni_porteur": {
       "fr": "Un badge de prestataire n'a ni lot ni porteur",
@@ -1570,6 +1586,10 @@
       "fr": "Votre propre demande se traite par un autre administrateur.",
       "en": "Your own request is handled by another administrator."
     },
+    "vous_avez_atteint_le_nombre_maximal_de_passkeys_retirez_en_une_d_abord": {
+      "fr": "Vous avez atteint le nombre maximal de passkeys : retirez-en une d’abord.",
+      "en": "You have reached the maximum number of passkeys: remove one first."
+    },
     "vous_avez_deja_donne_votre_avis_modifiez_le": {
       "fr": "Vous avez déjà donné votre avis : modifiez-le plutôt",
       "en": "You have already given your review: edit it instead"
@@ -2337,7 +2357,17 @@
     "Espace CS › Reporting › Suivi des dossiers : « Fusionner » des dossiers liés fait proposer par l'assistant le nouveau titre et la nouvelle description du dossier qui absorbe les autres, à relire avant de confirmer. Sont transmis le numéro, la catégorie, le titre, les dates, l'état, la description, le fil daté et le nom des pièces jointes de chaque dossier, chaque personne désignée par son rôle ; jamais un nom, le contenu d'une pièce jointe ni un message interne au conseil. Réservé au conseil syndical et à l'administration.": "Co-owners' council area › Reporting › Case tracking: “Merge” on linked cases has the assistant propose the new title and the new description of the case that absorbs the others, to review before confirming. Sent: the number, category, title, dates, status, description, dated thread and attachment names of each case, each person named by their role; never a name, the content of an attachment or a message internal to the co-owners' council. Reserved for the co-owners' council and the administrator.",
     "Admin › Imports › État descriptif : « Remplir depuis le règlement » fait lire à l'assistant le règlement versé dans Ma résidence › Règlement, et poser dans l'atelier une ligne par lot — nature, bâtiment, porte ou place, niveau, circulation qui le dessert, tantièmes par clé, avec le passage d'où il les tient. Rien ne touche au patrimoine avant « Appliquer » : les contrôles de l'atelier jugent la lecture comme un fichier. Seul le texte du règlement est transmis. Réservé au conseil syndical et à l'administration ; l'appel dure plusieurs minutes.": "Admin › Imports › Schedule of units: “Fill in from the co-ownership rules” has the assistant read the rules filed in My residence › Rules, and set down in the workshop one line per unit — type, block, door or space, level, circulation serving it, co-ownership shares per apportionment key, with the passage it takes them from. Nothing touches the property records before “Apply”: the workshop checks judge the reading like a file. Only the text of the rules is sent. Reserved for the co-owners' council and the administrator; the call takes several minutes.",
     "Ma résidence › Règlement : l'assistant transcrit les résolutions d'un PV d'AG déposé dans la Fiche — d'office pour un PV déposé depuis moins de deux mois, par « Transcrire » pour un plus ancien. Le PV entier est transmis (son fichier s'il est numérisé) ; la transcription, sans nom de personne, n'est lue des questions au règlement qu'une fois relue et validée par l'administration. Délai d'attente d'au moins cinq minutes.": "My residence › Rules: the assistant transcribes the resolutions of general meeting minutes filed in the building record — automatically for minutes filed less than two months ago, through “Transcribe” for older ones. The full minutes are sent (their file if scanned); the transcription, with no person's name, is read by the questions on the rules only once reviewed and approved by the administrator. Waiting time of at least five minutes.",
-    "[nom masqué]": "[name withheld]"
+    "[nom masqué]": "[name withheld]",
+    "Actif": "Active",
+    "Suspendu": "Suspended",
+    "Perdu": "Lost",
+    "En attente": "Pending",
+    "Active": "Active",
+    "Révoquée": "Revoked",
+    "Expirée": "Expired",
+    "Mandataire (gestion)": "Letting agent (management)",
+    "En cours de sortie": "Moving out",
+    "Bail terminé": "Lease ended"
   },
   "notifications": {
     "a_traiter_sous_delai_traitement_jours_jours_au_plus": {
@@ -3168,6 +3198,370 @@
     "fiche_whatsapp": {
       "fr": "WhatsApp de la Copro",
       "en": "The building's WhatsApp"
+    },
+    "fiche_cs_confidentiel_donnees_personnelles_reservees_au_conseil_syndi": {
+      "fr": "Confidentiel — données personnelles réservées au conseil syndical. Ne pas diffuser ; détruire après usage.",
+      "en": "Confidential — personal data reserved for the co-owners' council. Do not circulate; destroy after use."
+    },
+    "fiche_cs_aucun_bail_enregistre": {
+      "fr": "Aucun bail enregistré.",
+      "en": "No lease recorded."
+    },
+    "fiche_cs_aucun_mandat_de_gestion": {
+      "fr": "Aucun mandat de gestion.",
+      "en": "No management mandate."
+    },
+    "fiche_cs_aucun_badge_ni_telecommande": {
+      "fr": "Aucun badge ni télécommande.",
+      "en": "No access fob or remote."
+    },
+    "fiche_cs_aucun_dossier": {
+      "fr": "Aucun dossier.",
+      "en": "No case."
+    },
+    "fiche_cs_oui": {
+      "fr": "Oui",
+      "en": "Yes"
+    },
+    "fiche_cs_non": {
+      "fr": "Non",
+      "en": "No"
+    },
+    "fiche_cs_fiche_de_nom": {
+      "fr": "Fiche de {nom}",
+      "en": "Record of {nom}"
+    },
+    "fiche_cs_fiche_du_lot_nom": {
+      "fr": "Fiche du lot — {nom}",
+      "en": "Unit record — {nom}"
+    },
+    "fiche_cs_lot": {
+      "fr": "Lot",
+      "en": "Unit"
+    },
+    "fiche_cs_locataire": {
+      "fr": "Locataire",
+      "en": "Tenant"
+    },
+    "fiche_cs_bailleur": {
+      "fr": "Bailleur",
+      "en": "Landlord"
+    },
+    "fiche_cs_periode": {
+      "fr": "Période",
+      "en": "Period"
+    },
+    "fiche_cs_etat": {
+      "fr": "État",
+      "en": "Status"
+    },
+    "fiche_cs_coordonnees_objets_remis_notes": {
+      "fr": "Coordonnées, objets remis, notes",
+      "en": "Contact details, handover items, notes"
+    },
+    "fiche_cs_mandataire": {
+      "fr": "Mandataire",
+      "en": "Letting agent"
+    },
+    "fiche_cs_pour": {
+      "fr": "Pour",
+      "en": "For"
+    },
+    "fiche_cs_type": {
+      "fr": "Type",
+      "en": "Type"
+    },
+    "fiche_cs_code": {
+      "fr": "Code",
+      "en": "Code"
+    },
+    "fiche_cs_porteurs": {
+      "fr": "Porteurs",
+      "en": "Holders"
+    },
+    "fiche_cs_note_du_conseil_syndical": {
+      "fr": "Note du conseil syndical",
+      "en": "Co-owners' council note"
+    },
+    "fiche_cs_n": {
+      "fr": "N°",
+      "en": "No."
+    },
+    "fiche_cs_ouvert_le": {
+      "fr": "Ouvert le",
+      "en": "Opened on"
+    },
+    "fiche_cs_auteur": {
+      "fr": "Auteur",
+      "en": "Author"
+    },
+    "fiche_cs_identite_et_contact": {
+      "fr": "Identité et contact",
+      "en": "Identity and contact"
+    },
+    "fiche_cs_lots_et_liens": {
+      "fr": "Lots et liens",
+      "en": "Units and links"
+    },
+    "fiche_cs_baux": {
+      "fr": "Baux",
+      "en": "Leases"
+    },
+    "fiche_cs_mandats_et_delegations": {
+      "fr": "Mandats et délégations",
+      "en": "Mandates and delegations"
+    },
+    "fiche_cs_badges_et_telecommandes": {
+      "fr": "Badges et télécommandes",
+      "en": "Access fobs and remotes"
+    },
+    "fiche_cs_dossiers": {
+      "fr": "Dossiers",
+      "en": "Cases"
+    },
+    "fiche_cs_participation": {
+      "fr": "Participation",
+      "en": "Participation"
+    },
+    "fiche_cs_compte": {
+      "fr": "Compte",
+      "en": "Account"
+    },
+    "fiche_cs_a_verifier": {
+      "fr": "À vérifier",
+      "en": "To check"
+    },
+    "fiche_cs_le_bien": {
+      "fr": "Le bien",
+      "en": "The property"
+    },
+    "fiche_cs_personnes_liees": {
+      "fr": "Personnes liées",
+      "en": "Linked people"
+    },
+    "fiche_cs_mandats_de_gestion": {
+      "fr": "Mandats de gestion",
+      "en": "Management mandates"
+    },
+    "fiche_cs_documents": {
+      "fr": "Documents",
+      "en": "Documents"
+    },
+    "fiche_cs_sans_compte": {
+      "fr": "sans compte",
+      "en": "no account"
+    },
+    "fiche_cs_rien_a_verifier": {
+      "fr": "Rien à vérifier.",
+      "en": "Nothing to check."
+    },
+    "fiche_cs_exclusion_definitive": {
+      "fr": "Exclusion définitive",
+      "en": "Permanent exclusion"
+    },
+    "fiche_cs_suspension_jusqu_au_date": {
+      "fr": "Suspension jusqu'au {date}",
+      "en": "Suspended until {date}"
+    },
+    "fiche_cs_aucun_lot_rattache": {
+      "fr": "Aucun lot rattaché.",
+      "en": "No unit linked."
+    },
+    "fiche_cs_personne_n_est_rattache_a_ce_lot": {
+      "fr": "Personne n'est rattaché à ce lot.",
+      "en": "No one is linked to this unit."
+    },
+    "fiche_cs_aucun_document_rattache": {
+      "fr": "Aucun document rattaché.",
+      "en": "No document attached."
+    },
+    "fiche_cs_en_cours": {
+      "fr": "En cours",
+      "en": "Ongoing"
+    },
+    "fiche_cs_termine": {
+      "fr": "Terminé",
+      "en": "Ended"
+    },
+    "fiche_cs_nature": {
+      "fr": "Nature",
+      "en": "Kind"
+    },
+    "fiche_cs_situation": {
+      "fr": "Situation",
+      "en": "Location"
+    },
+    "fiche_cs_lien": {
+      "fr": "Lien",
+      "en": "Link"
+    },
+    "fiche_cs_aucune_delegation": {
+      "fr": "Aucune délégation.",
+      "en": "No delegation."
+    },
+    "fiche_cs_personne": {
+      "fr": "Personne",
+      "en": "Person"
+    },
+    "fiche_cs_coordonnees": {
+      "fr": "Coordonnées",
+      "en": "Contact details"
+    },
+    "fiche_cs_publie_le": {
+      "fr": "Publié le",
+      "en": "Published on"
+    },
+    "fiche_cs_profil": {
+      "fr": "Profil",
+      "en": "Profile"
+    },
+    "fiche_cs_roles": {
+      "fr": "Rôles",
+      "en": "Roles"
+    },
+    "fiche_cs_courriel": {
+      "fr": "Courriel",
+      "en": "Email"
+    },
+    "fiche_cs_telephone": {
+      "fr": "Téléphone",
+      "en": "Phone"
+    },
+    "fiche_cs_societe": {
+      "fr": "Société",
+      "en": "Company"
+    },
+    "fiche_cs_habite": {
+      "fr": "Habite",
+      "en": "Lives in"
+    },
+    "fiche_cs_proprietaire_declare": {
+      "fr": "Propriétaire déclaré",
+      "en": "Declared owner"
+    },
+    "fiche_cs_personne_aidee": {
+      "fr": "Personne aidée",
+      "en": "Person assisted"
+    },
+    "fiche_cs_aidant": {
+      "fr": "Aidant",
+      "en": "Carer"
+    },
+    "fiche_cs_le_sens_des_votes_nest_jamais_consulte": {
+      "fr": "Le sens des votes n’est jamais consulté.",
+      "en": "How the person voted is never looked up."
+    },
+    "fiche_cs_cree_le": {
+      "fr": "Créé le",
+      "en": "Created on"
+    },
+    "fiche_cs_derniere_connexion": {
+      "fr": "Dernière connexion",
+      "en": "Last sign-in"
+    },
+    "fiche_cs_compte_actif": {
+      "fr": "Compte actif",
+      "en": "Account active"
+    },
+    "fiche_cs_adresse_verifiee": {
+      "fr": "Adresse vérifiée",
+      "en": "Address verified"
+    },
+    "fiche_cs_compte_ferme_le": {
+      "fr": "Compte fermé le",
+      "en": "Account closed on"
+    },
+    "fiche_cs_commandes_en_attente": {
+      "fr": "Commandes en attente",
+      "en": "Pending orders"
+    },
+    "fiche_cs_changement_de_profil": {
+      "fr": "Changement de profil",
+      "en": "Profile change"
+    },
+    "fiche_cs_batiment": {
+      "fr": "Bâtiment",
+      "en": "Block"
+    },
+    "fiche_cs_etage": {
+      "fr": "Étage",
+      "en": "Floor"
+    },
+    "fiche_cs_porte_ou_place": {
+      "fr": "Porte ou place",
+      "en": "Door or space"
+    },
+    "fiche_cs_superficie": {
+      "fr": "Superficie",
+      "en": "Floor area"
+    },
+    "fiche_cs_desservi_par": {
+      "fr": "Desservi par",
+      "en": "Served by"
+    },
+    "fiche_cs_tantiemes": {
+      "fr": "Tantièmes",
+      "en": "Co-ownership shares"
+    },
+    "fiche_cs_en_bref": {
+      "fr": "En bref",
+      "en": "In short"
+    },
+    "fiche_cs_sondages_auxquels_la_personne_a_vote": {
+      "fr": "Sondages auxquels la personne a voté",
+      "en": "Polls the person voted in"
+    },
+    "fiche_cs_idees_proposees": {
+      "fr": "Idées proposées",
+      "en": "Ideas submitted"
+    },
+    "fiche_cs_petites_annonces": {
+      "fr": "Petites annonces",
+      "en": "Classified ads"
+    },
+    "fiche_cs_communaute": {
+      "fr": "Communauté",
+      "en": "Community"
+    },
+    "fiche_cs_jamais": {
+      "fr": "Jamais",
+      "en": "Never"
+    },
+    "fiche_cs_une_demande_attend_le_conseil_syndical": {
+      "fr": "Une demande attend le conseil syndical",
+      "en": "A request is waiting for the co-owners' council"
+    },
+    "fiche_cs_surface_m2": {
+      "fr": "{surface} m²",
+      "en": "{surface} m²"
+    },
+    "fiche_cs_acces_ouvert": {
+      "fr": "Accès ouvert",
+      "en": "Access open"
+    },
+    "fiche_cs_clos_le": {
+      "fr": "Clos le",
+      "en": "Closed on"
+    },
+    "fiche_cs_occupant": {
+      "fr": "Occupant",
+      "en": "Occupant"
+    },
+    "fiche_cs_autres_lots": {
+      "fr": "Autres lots",
+      "en": "Other units"
+    },
+    "fiche_cs_confie_a_une_personne_exterieure": {
+      "fr": "Confié à une personne extérieure",
+      "en": "Entrusted to an outside person"
+    },
+    "fiche_cs_acces": {
+      "fr": "Accès",
+      "en": "Access"
+    },
+    "fiche_cs_exception_cs": {
+      "fr": "Exception CS",
+      "en": "Co-owners' council exception"
     }
   },
   "lectures": {
@@ -3420,6 +3814,14 @@
       "fr": "Aucune circulation ne dessert ce lot dans l'application : il ne vous ouvre ni ascenseur ni escalier. Signalez-le au conseil syndical si le règlement en prévoit une.",
       "en": "No access route serves this unit in the application: it opens neither a lift nor a staircase for you. Tell the co-owners' council if the co-ownership rules provide for one."
     },
+    "fiche_cs_aucun_coproprietaire_inscrit": {
+      "fr": "Aucun copropriétaire inscrit",
+      "en": "No co-owner registered"
+    },
+    "lot_sans_circulation_conseil": {
+      "fr": "Aucune circulation ne dessert ce lot dans l'application : il n'ouvre ni ascenseur ni escalier. À compléter si le règlement en prévoit une.",
+      "en": "No access route serves this unit in the application: it opens neither a lift nor a staircase. To be completed if the co-ownership rules provide for one."
+    },
     "lot_sans_tantieme": {
       "fr": "Aucun tantième n'est enregistré pour ce lot : ses charges ne peuvent pas être expliquées ici.",
       "en": "No co-ownership share is recorded for this unit: its service charges cannot be explained here."
@@ -3539,6 +3941,26 @@
     "tc_lot_et_nombre": {
       "fr": "{lot} ({n} télécommandes)",
       "en": "{lot} ({n} remote controls)"
+    },
+    "fiche_cs_compte_sans_lot_rattache_tout_compte_resident_est_cense_en_a": {
+      "fr": "Compte sans lot rattaché : tout compte résident est censé en avoir un.",
+      "en": "Account with no unit linked: every resident account is expected to have one."
+    },
+    "fiche_cs_compte_qui_a_une_place_de_parking_sans_telecommande_connue": {
+      "fr": "Compte qui a une place de parking, sans télécommande connue.",
+      "en": "Account with a parking space and no known remote."
+    },
+    "fiche_cs_compte_qui_a_un_logement_sans_badge_connu": {
+      "fr": "Compte qui a un logement, sans badge connu.",
+      "en": "Account with a dwelling and no known access fob."
+    },
+    "fiche_cs_compte_de_bailleur_ou_de_locataire_sans_bail_enregistre": {
+      "fr": "Compte de bailleur ou de locataire, sans bail enregistré.",
+      "en": "Landlord or tenant account with no lease recorded."
+    },
+    "fiche_cs_sans_compte": {
+      "fr": "Sans compte",
+      "en": "No account"
     }
   }
 }
