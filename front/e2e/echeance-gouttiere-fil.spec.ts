@@ -16,6 +16,7 @@
 import type { Page } from '@playwright/test';
 import { expect, simulerApi, test } from './aides';
 import { attendreSansDefilementHorizontal } from './defilement';
+import { etagesEnOrdre } from './gouttiere';
 
 const REDACTEUR = 'Jean-Hervé KERBRAT';
 const LIGNE = {
@@ -101,22 +102,7 @@ test('le délai servi, puis la date, sous le classement', async ({ page }) => {
 
 	//  L'ordre : quand on en a parlé · ce que c'est · quand ça se passe — de haut
 	//  en bas dans la colonne, de gauche à droite sur la ligne du téléphone.
-	const place = async (selecteur: string) => {
-		const colonne = await g.boundingBox();
-		const boite = await g.locator(selecteur).boundingBox();
-		if (!colonne || !boite) return -1;
-		return colonne.height > colonne.width ? boite.y : boite.x;
-	};
-	await expect
-		.poll(async () => {
-			const [date, nature, echeance] = [
-				await place('.g-date'),
-				await place('.g-nature'),
-				await place('.echeance'),
-			];
-			return date >= 0 && date < nature && nature < echeance;
-		})
-		.toBe(true);
+	await expect.poll(() => etagesEnOrdre(g, ['.g-date', '.g-nature', '.echeance'])).toBe(true);
 });
 
 test('une plage montre ses deux dates, une affaire close perd son délai', async ({ page }) => {

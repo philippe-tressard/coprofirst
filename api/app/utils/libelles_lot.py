@@ -9,6 +9,11 @@ Une règle que deux clients affichent se calcule au serveur (`standards/09` §8,
 règle 1) : l'API la SERT, champ par champ (`LotRead.libelle_type`…), et le site
 la lit. 🔒 `npm run lint:regles-partagees`.
 
+🔒 **Le nom d'un lot ne se compose qu'ici** (`nom_du_lot`, #3784) : le parc des accès le
+formait lui-même (`batiments.libelle_lot`, retirée), sans langue et autrement — « Appartement
+214 » là où la fiche disait « Logement 214 ». `test_nom_du_lot_source_unique.py` refuse sa
+réapparition et toute chaîne qui pose le numéro d'un lot à côté de son type.
+
 ⚠️ Une valeur inconnue n'est pas remplacée par « — » : un type ajouté doit
 s'afficher plutôt que disparaître. Elle est seulement mise en forme — soulignés en
 espaces, initiale en majuscule (`local_commercial` → « Local commercial »). Seule
