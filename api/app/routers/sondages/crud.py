@@ -37,6 +37,7 @@ from app.utils.diffusion import config_diffusion
 
 from .groupe import diffuser_le_sondage
 from .commun import (
+    arreter,
     GestesSondages,
     SondageCreate,
     SondageDetail,
@@ -471,7 +472,7 @@ def cloturer_sondage(
     #  L'auteur ou un admin — `peut_editer`, du module central.
     if not peut_editer(s, user):
         raise HTTPException(403, "Seul l'auteur ou un admin peut clôturer ce sondage")
-    s.cloture_forcee = True
+    arreter(s, horloge.maintenant())
     session.add(s)
     session.commit()
     return {"message": "Sondage clôturé"}
