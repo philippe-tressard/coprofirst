@@ -29,7 +29,12 @@ POINT_0A = RACINE / "scripts" / "lib" / "lib-precheck-lot.sh"
 LIB_EXPORT = RACINE / "scripts" / "lib" / "lib-export-hors-site.sh"
 API_ARCHIVE = RACINE / "api" / "app" / "utils" / "conservation_archive.py"
 #: Le script partagé vit dans ~/.claude, absent de la CI : les cas qui le lisent sont alors INCONNUS, pas verts.
-SCRIPT_PARTAGE = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "skills" / "nouveau-projet" / "retard-amont.sh"
+SCRIPT_PARTAGE = (
+    Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    / "skills"
+    / "nouveau-projet"
+    / "retard-amont.sh"
+)
 
 #: « l'amont n'apporte que ce que main contient, et nous descendons de main ».
 CONDITION = re.compile(
@@ -44,20 +49,30 @@ def conditions(texte: str) -> list[tuple[str, str, str]]:
 
 
 def _code(chemin: Path) -> list[str]:
-    return [l for l in chemin.read_text(encoding="utf-8").splitlines() if l.strip() and not l.lstrip().startswith("#")]
+    return [
+        l
+        for l in chemin.read_text(encoding="utf-8").splitlines()
+        if l.strip() and not l.lstrip().startswith("#")
+    ]
 
 
 def test_le_hook_appelle_le_script_partage_avec_dev_et_main_sans_copie():
     code = _code(HOOK)
     assert any("retard-amont.sh" in l for l in code), "le hook n'appelle plus le script partagé"
     assert "BRANCHE_TRAVAIL=dev" in code and "BRANCHE_PRODUCTION=main" in code
-    copies = [l for l in code if re.search(r"git\s+fetch|rev-list\s+--count|@\{u(?:pstream)?\}|is-ancestor", l)]
+    copies = [
+        l
+        for l in code
+        if re.search(r"git\s+fetch|rev-list\s+--count|@\{u(?:pstream)?\}|is-ancestor", l)
+    ]
     assert copies == [], f"le hook mesure le retard lui-même : {copies}"
 
 
 def test_le_script_partage_et_le_point_0a_jugent_le_retard_par_la_meme_condition():
     if not SCRIPT_PARTAGE.is_file():
-        pytest.skip(f"INCONNU : {SCRIPT_PARTAGE} absent — la condition du script n'a pas pu être comparée")
+        pytest.skip(
+            f"INCONNU : {SCRIPT_PARTAGE} absent — la condition du script n'a pas pu être comparée"
+        )
     point = conditions(POINT_0A.read_text(encoding="utf-8"))
     assert len(point) == 1, f"{POINT_0A.name} : {len(point)} condition(s) lue(s), 1 attendue"
     assert point[0] == ("origin/main", "origin/main", "HEAD")
