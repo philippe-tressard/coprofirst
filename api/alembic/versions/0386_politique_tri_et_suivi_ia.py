@@ -12,8 +12,8 @@ le gabarit, ou celle de l'éditeur d'Admin › Pages légales (`&nbsp;`) — : u
 ne change pas, une seconde passe n'écrit rien. Données seules : l'image précédente lit
 les mêmes clés.
 
-Revision ID: 0385
-Revises: 0384
+Revision ID: 0386
+Revises: 0385
 """
 
 from alembic import op
@@ -23,8 +23,8 @@ from app.seed.contenus_legaux_signalements import ANCRE_TRI, TRI_PAR_L_EDITEUR
 from app.seed.contenus_legaux_suivi_affaires import RESUME_ET_FUSION
 from app.utils.textes_livres import inserer_apres, lire_texte, remplacer_passage
 
-revision = "0385"
-down_revision = "0384"
+revision = "0386"
+down_revision = "0385"
 branch_labels = None
 depends_on = None
 

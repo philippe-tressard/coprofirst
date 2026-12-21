@@ -1,4 +1,4 @@
-"""La migration 0385 porte au texte servi le tri des signalements et le Suivi (#3799 #3801).
+"""La migration 0386 porte au texte servi le tri des signalements et le Suivi (#3799 #3801).
 
 Joue la migration sur la politique d'AVANT, sous ses deux formes — le gabarit, et celle de
 l'éditeur d'Admin › Pages légales (`&nbsp;`, `<li><p>`) — : le texte d'après est celui
@@ -15,7 +15,7 @@ from app.seed.contenus_legaux import DEFAULT_LEGAL
 from tests.aides_base import moteur_de_test
 from tests.aides_migrations import charger_migration, jouer_pas
 
-M = charger_migration("0385")
+M = charger_migration("0386")
 
 
 def _avant(apres: str) -> str:
