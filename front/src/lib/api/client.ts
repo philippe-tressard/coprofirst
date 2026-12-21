@@ -68,7 +68,8 @@ export class ApiError extends Error {
  * dont l'API renvoie 401 comme réponse métier :
  *   - `/auth/refresh` : c'est lui qui renouvelle — s'y rappeler serait une récursion ;
  *   - `/auth/login`   : 401 = identifiants refusés, à afficher tel quel ;
- *   - `/auth/logout`  : on quitte la session, la renouveler n'aurait aucun sens.
+ *   - `/auth/logout`  : on quitte la session, la renouveler n'aurait aucun sens ;
+ *   - `/auth/passkeys/connexion` : 401 = passkey non reconnue, comme `/auth/login` (#3775).
  *
  * Tout autre 401 signifie « cette session n'est plus valide » : on tente de la
  * renouveler, et on n'envoie vers la mire que si le renouvellement échoue.
@@ -76,7 +77,12 @@ export class ApiError extends Error {
  * `npm run lint:session` vérifie qu'aucun préfixe ne revient, que `/auth/me` n'y
  * entre pas, et qu'une entrée devenue inutile fait échouer le contrôle.
  */
-export const CHEMINS_SANS_RENOUVELLEMENT = ['/auth/refresh', '/auth/login', '/auth/logout'];
+export const CHEMINS_SANS_RENOUVELLEMENT = [
+	'/auth/refresh',
+	'/auth/login',
+	'/auth/logout',
+	'/auth/passkeys/connexion',
+];
 
 /** Chemin sans sa chaîne de requête — `/auth/verifier-email?token=…` porte la sienne. */
 function cheminNu(path: string): string {

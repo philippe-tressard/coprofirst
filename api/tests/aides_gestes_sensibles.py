@@ -89,6 +89,14 @@ GESTES_SENSIBLES = {
     "dans la pièce — la ligne nomme le compte qui l'a admise",
     ("routers/televisions.py", "retirer_television"): "une TV retirée par son compte — la "
     "fin de la fenêtre qu'ouvrait la ligne `television_appairee`",
+    ("auth/passkeys.py", "enregistrer"): "une passkey ajoutée au compte (#3775) : un moyen "
+    "DURABLE d'entrer, posé depuis une session — c'est ce que poserait d'abord qui l'a prise",
+    ("auth/passkeys.py", "retirer"): "une passkey retirée par son titulaire, et le nombre de "
+    "sessions fermées avec elle — la fin de la fenêtre qu'ouvrait `passkey_ajoutee`",
+    ("auth/passkeys.py", "_refuser"): "une connexion par passkey refusée (#3775) : passkey "
+    "inconnue, défi échu ou rejoué, signature fausse — le pendant du mot de passe faux",
+    ("routers/auth_passkeys.py", "demander_un_defi_d_enregistrement"): "le mot de passe "
+    "redemandé avant d'ajouter une passkey, et faux — quelqu'un tient la session sans le secret",
     ("utils/demande_suppression.py", "deposer_demande"): "la suppression de son compte "
     "demandée (#2699), ou refusée sur un mot de passe faux — sur un compte volé, le premier "
     "geste pour effacer ses traces",

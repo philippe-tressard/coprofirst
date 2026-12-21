@@ -41,6 +41,7 @@ from app.seed.contenus_legaux_avis import AVIS_SITE_PRESENTATION
 from app.seed.contenus_legaux_cookies import COOKIES
 from app.seed.contenus_legaux_decisions_ag import DECISIONS_AG
 from app.seed.contenus_legaux_noms_proteges import NOMS_PROTEGES
+from app.seed.contenus_legaux_passkeys import DONNEES_TECHNIQUES
 from app.seed.contenus_legaux_signalements import SIGNALEMENTS_EDITEUR
 from app.seed.contenus_legaux_destinataires import (
     CONSERVATION_BAUX_ARRIVANT,
@@ -356,8 +357,7 @@ DEFAULT_LEGAL = {
         "d'identification\xa0:</strong> nom, prénom, adresse e-mail, téléphone "
         "(facultatif).</li><li><strong>Données de résidence\xa0:</strong> lot(s) associé(s), bâtiment, "
         "tantièmes.</li><li><strong>Données d'usage\xa0:</strong> tickets soumis, messages échangés, "
-        "documents téléchargés.</li><li><strong>Données techniques\xa0:</strong> tokens "
-        "d'authentification (cookies HttpOnly), date de connexion.</li><li><strong>Photos et "
+        "documents téléchargés.</li>" + DONNEES_TECHNIQUES + "<li><strong>Photos et "
         "pièces jointes\xa0:</strong> images et documents que vous déposez sur un ticket, une actualité,"
         " une annonce ou un contrat. Les métadonnées de prise de vue (EXIF, dont la géolocalisation) "
         "sont <strong>retirées</strong> au téléversement.</li><li><strong>Objets d'accès\xa0:</strong> "
