@@ -140,3 +140,17 @@ def test_un_second_effacement_de_la_meme_cle_date_la_note_de_nouveau(deux_noeuds
     s.expire_all()
     assert s.exec(select(FichierEfface.efface_le)).one() >= premiere
     assert len(s.exec(select(FichierEfface)).all()) == 1
+
+
+def test_un_fichier_a_la_racine_du_volume_ne_laisse_pas_son_nom_au_journal(deux_noeuds, caplog):
+    s, a, b = deux_noeuds
+    racine = "3878_proces_verbal_nominatif.pdf"
+    _poser(a, racine), _poser(b, racine)
+    caplog.set_level(logging.INFO)
+    stockage().supprimer(racine)
+
+    rendu = rejouer_effacements(s, racine=b, appliquer=True)
+
+    assert not (b / racine).exists()
+    assert rendu["fichiers"] == {"(racine)": 1}
+    assert "nominatif" not in caplog.text

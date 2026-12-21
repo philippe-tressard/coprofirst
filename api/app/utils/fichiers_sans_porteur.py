@@ -50,8 +50,9 @@ def effacer_apres_validation(session: Session, urls: Iterable[str | None]) -> No
 
 
 def dossier(cle: str) -> str:
-    """Ce qu'un journal peut dire d'une clé : son dossier, jamais le nom du fichier."""
-    return cle.split("/", 1)[0]
+    """Ce qu'un journal peut dire d'une clé : son dossier, jamais le nom du fichier — et
+    « (racine) » pour un fichier posé à la racine du volume, dont la clé EST le nom (#3878)."""
+    return cle.split("/", 1)[0] if "/" in cle else "(racine)"
 
 
 def fichiers_du_volume(
