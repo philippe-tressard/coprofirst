@@ -51,7 +51,9 @@ from app.utils.photos import citations
 
 logger = logging.getLogger(__name__)
 
-#: L'identifiant de la tâche permanente (`TACHES_PERMANENTES`) et de sa ligne au journal.
+#: L'identifiant de la tâche permanente (`TACHES_PERMANENTES`) et de sa ligne au journal —
+#: écrit en littéral aux appels : les deux relevés (`test_taches_planifiees_declarees`,
+#: `test_journal_securite`) lisent le code.
 ID_TACHE = "effacements_rejoues"
 
 #: Le rejeu attend que l'API ait démarré : il lit la base et parcourt le volume.
@@ -140,7 +142,7 @@ def rejouer_effacements(
         #  Toujours écrit, rien à rejouer compris : un battement qu'on n'entend pas ne se
         #  distingue pas d'une tâche morte (`standards/07`).
         journaliser_securite(
-            ID_TACHE,
+            "effacements_rejoues",
             detail=(
                 f"{rendu['mode']} : {sum(rendu['fichiers'].values())} fichier(s) effacé(s) "
                 f"ailleurs {rendu['fichiers']}, {rendu['fichiers_effaces']} effacé(s) ici, "
@@ -160,11 +162,11 @@ def enregistrer(planificateur) -> None:
     from app import contexte
 
     planificateur.add_job(
-        contexte.pour_chaque_copropriete(rejouer_effacements, ID_TACHE),
+        contexte.pour_chaque_copropriete(rejouer_effacements, "effacements_rejoues"),
         "date",
         #  Conscient, donc indépendant du fuseau du planificateur (#1565).
         run_date=horloge.a_paris(horloge.maintenant()) + timedelta(seconds=DELAI_SECONDES),
-        id=ID_TACHE,
+        id="effacements_rejoues",
     )
 
 
