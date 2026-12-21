@@ -11,6 +11,7 @@
 	import type { PersonneExterieure } from '#lib/api/acces.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import LiensContact from './LiensContact.svelte';
 
 	export let personne: PersonneExterieure | null;
 </script>
@@ -19,12 +20,7 @@
 	<span class="mention-personne">
 		<span class="badge badge-gray">{$t('Personne extérieure')}</span>
 		<span>{personne.fonction}{SEPARATEUR.tiret}{personne.nom}</span>
-		{#if personne.telephone}
-			<a href="tel:{personne.telephone}">{personne.telephone}</a>
-		{/if}
-		{#if personne.courriel}
-			<a href="mailto:{personne.courriel}">{personne.courriel}</a>
-		{/if}
+		<LiensContact telephone={personne.telephone} courriel={personne.courriel} />
 	</span>
 {/if}
 
@@ -37,7 +33,7 @@
 		margin-top: 0.2rem;
 		font-size: var(--fs-sm);
 	}
-	.mention-personne a {
+	.mention-personne :global(a) {
 		color: var(--color-primary);
 	}
 </style>

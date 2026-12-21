@@ -128,6 +128,15 @@ COPIES_ADMISES: dict[frozenset[str], str] = {
         "la règle vit dans `reponses_de` ; le corps lit la `RUBRIQUE` de SON module "
         "(annonces, idées) : même texte, deux rubriques"
     ),
+    frozenset(
+        {
+            "utils/acces_constats.py:ecart_de_badge",
+            "utils/acces_constats_telecommandes.py:ecart_de_telecommande",
+        }
+    ): (
+        "la règle vit dans `phrase_de_l_ecart` ; chaque corps lit la table `_ECARTS` de SON "
+        "module (badges, télécommandes) : même texte, deux tables (#3780)"
+    ),
     frozenset({"utils/mes_batiments.py:invalider_cache", "utils/statuts_lus.py:invalider_cache"}): (
         "chacun vide le cache de SON module (`_cache()`), deux mémoires distinctes"
     ),
