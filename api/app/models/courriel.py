@@ -185,7 +185,8 @@ class VersementCourriel(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     #: L'affaire où ses Suites sont AUJOURD'HUI — elle suit une réaffectation.
     ticket_id: int = Field(index=True)
-    transfere_par_id: int
+    #: Qui a versé — `None` quand son compte a été supprimé (#3805).
+    transfere_par_id: Optional[int] = None
     #: Le versement a créé l'affaire : l'annuler l'archive.
     affaire_creee: bool = False
     #: Le statut de l'affaire avant le versement — une réponse du syndic la
