@@ -33,6 +33,8 @@ import {
 	type MonLot,
 } from '#lib/api/index.ts';
 import { SEPARATEUR } from '#lib/separateurs.ts';
+import { toast } from '#lib/components/Toast.svelte';
+import { messageErreur } from '#lib/erreurs.ts';
 
 /** Ce qui identifie et joint un locataire — commun aux deux gestes. */
 export interface ChampsLocataire {
@@ -182,27 +184,38 @@ export interface LotACocher {
 	noms?: string[];
 }
 
-/**
- *  Les lots où le conseil enregistre un arrivant, et ce que la recherche des Fiches dit de
- *  chacun (#3883) : qui y est lié, et le rang de son copropriétaire. Les deux routes sont
- *  ouvertes aux mêmes rôles que l'enregistrement (`require_cs_or_admin`).
- *
- *  ⚠️ Les noms sont un confort, les lots un besoin : la recherche en échec ne retire pas la
- *  liste des lots — son erreur revient à part (`erreurNoms`), pour que l'écran la dise.
- */
-export async function lotsDuConseil(): Promise<{
+/** Les lots où le conseil enregistre un arrivant (#3778), et qui est lié à chacun (#3883). */
+export interface LotsDuConseil {
 	lots: MonLot[];
 	nommes: LigneRecherche[];
-	erreurNoms: unknown;
-}> {
+}
+
+/**
+ *  Les lots du conseil, et ce que la recherche des Fiches dit de chacun : qui y est lié, et
+ *  le rang de son copropriétaire. Les deux routes sont ouvertes aux mêmes rôles que
+ *  l'enregistrement (`require_cs_or_admin`). Chaque échec se DIT, par son message.
+ *
+ *  ⚠️ Les noms sont un confort, les lots un besoin : la recherche en échec ne retire pas la
+ *  liste des lots.
+ */
+export async function lotsDuConseil(t: Traduire): Promise<LotsDuConseil> {
 	const [lots, recherche] = await Promise.allSettled([
 		lotsApi.tous(),
 		fiches.rechercher({ objet: 'lots' }),
 	]);
-	if (lots.status === 'rejected') throw lots.reason;
-	return recherche.status === 'fulfilled'
-		? { lots: lots.value, nommes: recherche.value.lignes, erreurNoms: null }
-		: { lots: lots.value, nommes: [], erreurNoms: recherche.reason };
+	if (lots.status === 'rejected') {
+		toast('error', messageErreur(lots.reason, t('Impossible de relire les lots')));
+		return { lots: [], nommes: [] };
+	}
+	if (recherche.status === 'rejected')
+		toast(
+			'error',
+			messageErreur(recherche.reason, t('La recherche par personne est indisponible')),
+		);
+	return {
+		lots: lots.value,
+		nommes: recherche.status === 'fulfilled' ? recherche.value.lignes : [],
+	};
 }
 
 /**

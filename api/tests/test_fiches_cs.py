@@ -353,7 +353,7 @@ def test_les_filtres_se_cumulent(moteur):
 def test_un_lot_se_classe_par_son_coproprietaire(moteur):
     """Le choix des lots d'un nouvel arrivant se reclasse par copropriétaire (#3883) : le
     serveur sert le RANG, nom puis prénom — inscrit d'abord, sinon le fichier des lots."""
-    ids = dossier_d_essai(moteur)
+    dossier_d_essai(moteur)
     with Session(moteur) as s:
         s.add(Lot(numero="999", type=TypeLot.cave, nature=NatureLot.cave, batiment_id=1))
         s.commit()

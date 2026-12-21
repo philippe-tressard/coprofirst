@@ -38,20 +38,15 @@
 	import Onglet from '#lib/components/Onglet.svelte';
 	import { estModerateur, quandAuthResolue } from '#lib/stores/auth.ts';
 	import { TITRE_ARCHIVES } from '#lib/archives.ts';
-	import {
-		bailleur as bailApi,
-		type Bail,
-		type LigneRecherche,
-		type MonLot,
-		type ObjetRemis,
-	} from '#lib/api/index.ts';
+	import { bailleur as bailApi, type Bail, type MonLot, type ObjetRemis } from '#lib/api/index.ts';
 	import {
 		bailVierge,
 		gestesBail,
 		lotsACocher,
-		lotsDuConseil as lireLotsDuConseil,
+		lotsDuConseil,
 		nomLocataire,
 		refusBailNeuf,
+		type LotsDuConseil,
 	} from '#lib/bail.ts';
 	import { confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
@@ -72,21 +67,10 @@
 	export let bauxTermines: Bail[] = [];
 	export let bauxLoading = false;
 	export let lots: MonLot[] = [];
-	let lotsDuConseil: MonLot[] = []; //  où le conseil enregistre un arrivant (#3778)
-	let nommes: LigneRecherche[] = []; //  qui est lié à chacun, pour le chercher (#3883)
+	//  Où le conseil enregistre un arrivant (#3778), et qui est lié à chacun (#3883).
+	let duConseil: LotsDuConseil = { lots: [], nommes: [] };
 	quandAuthResolue(async () => {
-		if (!$estModerateur) return;
-		try {
-			const lu = await lireLotsDuConseil();
-			({ lots: lotsDuConseil, nommes } = lu);
-			if (lu.erreurNoms)
-				toast(
-					'error',
-					messageErreur(lu.erreurNoms, $t('La recherche par personne est indisponible')),
-				);
-		} catch (e) {
-			toast('error', messageErreur(e, $t('Impossible de relire les lots')));
-		}
+		if ($estModerateur) duConseil = await lotsDuConseil($t);
 	});
 
 	/** Le sous-onglet courant — « actif » ou « archives ». */
@@ -218,7 +202,7 @@
 
 	//  Ceux du bailleur, ou TOUS ceux de la résidence pour le conseil (#3778).
 	$: lotsCoches = $estModerateur
-		? lotsACocher(lotsDuConseil, bauxActifs, true, $t, nommes)
+		? lotsACocher(duConseil.lots, bauxActifs, true, $t, duConseil.nommes)
 		: lotsACocher(lots, bauxActifs, false, $t);
 </script>
 
@@ -324,7 +308,7 @@
 
 					<!-- Détails par bail (lot) -->
 					{#each group.baux as bail (bail.id)}
-						{@const lot = [...lots, ...lotsDuConseil].find((l) => l.id === bail.lot_id)}
+						{@const lot = [...lots, ...duConseil.lots].find((l) => l.id === bail.lot_id)}
 						<div class="bloc-bail">
 							<div class="entete-bail">
 								<div class="lot-bail">
