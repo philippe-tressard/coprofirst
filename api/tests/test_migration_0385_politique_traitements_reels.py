@@ -3,7 +3,8 @@
 Joue la migration sur la politique d'AVANT, sous ses deux formes — le gabarit, et celle de
 l'éditeur d'Admin › Pages légales (`&nbsp;`, `<li><p>`) — : le texte d'après est celui
 du gabarit, une seconde passe n'écrit rien, et le retour arrière rend le texte d'avant. Le
-passage propre à l'instance de référence (Cloudflare) est joué dans le même texte.
+passage propre à l'instance de référence (Cloudflare) est joué dans le même texte, et
+l'entrée des dossiers y est, comme là où la conservation est cochée (`conservation_politique`).
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from sqlmodel import Session
 
 from app.models.reglages import ConfigSite
 from app.seed.contenus_legaux import DEFAULT_LEGAL
+from app.seed.contenus_legaux_conservation import AVANT_CONSERVATION, CONSERVATION_AFFAIRES
 from tests.aides_base import moteur_de_test
 from tests.aides_migrations import charger_migration, jouer_pas
 
@@ -36,7 +38,8 @@ def _forme_editeur(texte: str) -> str:
 
 
 def _gabarit() -> str:
-    return DEFAULT_LEGAL["politique_confidentialite"] + REFERENCE.format(M.CLOUDFLARE_NOUVEAU)
+    texte = DEFAULT_LEGAL["politique_confidentialite"] + REFERENCE.format(M.CLOUDFLARE_NOUVEAU)
+    return texte.replace(AVANT_CONSERVATION, CONSERVATION_AFFAIRES + AVANT_CONSERVATION)
 
 
 def _lire(moteur) -> str:
@@ -51,6 +54,9 @@ def test_la_migration_pose_les_passages_une_fois_et_se_defait(forme):
     assert avant != apres
     for _, ajout in M.INSERTIONS:
         assert M._selon(apres, ajout) not in avant, "le texte d'avant porte déjà l'ajout"
+    for ancien, nouveau in M.REMPLACEMENTS:
+        assert M._selon(avant, ancien) in avant, f"passage sans prise : {ancien[:60]}"
+        assert M._selon(apres, nouveau) not in avant, f"déjà servi : {nouveau[:60]}"
     moteur = moteur_de_test()
     with Session(moteur) as s:
         s.add(ConfigSite(cle="politique_confidentialite", valeur=avant))

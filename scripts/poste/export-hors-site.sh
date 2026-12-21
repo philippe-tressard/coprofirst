@@ -367,7 +367,7 @@ fi
 copier_plateforme "$SOURCE_IP"
 
 # ── 6 ter. Les archives d'affaires échues (#2014) ───────────────────────────
-# Toutes, sans rotation ; l'accusé part avec le rapport, qui a la clé.
+# Toutes, gardées CONSERVATION_AFFAIRES_ANS ans ; l'accusé part avec le rapport, qui a la clé.
 copier_archives_affaires "$SOURCE_IP"
 
 # ── 7. Rapport à l'API (canal cron existant) ─────────────────────────────────
@@ -427,7 +427,7 @@ if [ "$STATUT" = "succes" ]; then
   echo "     Vérifiée    : empreinte identique à la source, export : chaque table compte ses lignes"
   echo "     Source      : $SOURCE_NOEUD ($SOURCE_IP)"
   echo "     Registre    : ${PLATEFORME_ARCHIVE:-—} ($PLATEFORME_INTEGRITE)"
-  echo "     Affaires    : $AFFAIRES_RESUME (archives conservées sans rotation)"
+  echo "     Affaires    : $AFFAIRES_RESUME (gardées $CONSERVATION_AFFAIRES_ANS ans sur le poste)"
 else
   echo "  ❌ EXPORT ÉCHOUÉ — AUCUNE COPIE FIABLE N'A ÉTÉ PRODUITE"
   echo "     Motif : $MESSAGE"

@@ -6,7 +6,9 @@ Cinq écarts entre le code et la politique de confidentialité, relevés le 21/1
   (`seed/contenus_legaux_signalements.TRI_PAR_L_EDITEUR`) ;
 - #3801 : « Résumé des dossiers en cours » et « Fusion de dossiers » transmettent des
   dossiers à l'assistant (`seed/contenus_legaux_suivi_affaires.RESUME_ET_FUSION`) ;
-- #3802 : la rotation des sauvegardes (`seed/contenus_legaux_sauvegardes.SAUVEGARDES`) ;
+- #3802 : la rotation des sauvegardes (`seed/contenus_legaux_sauvegardes.SAUVEGARDES`), et la
+  fin de la garde hors ligne des pièces retirées (`seed/contenus_legaux_conservation.HORS_LIGNE`,
+  dans l'entrée des dossiers, servie seulement là où la conservation est cochée) ;
 - #3804 : les intervenants extérieurs d'un point du conseil
   (`seed/contenus_legaux_destinataires.SYNDIC_PRESTATAIRES_ET_INTERVENANTS`) ;
 - #3806 : la phrase de l'instance de référence qui disait Cloudflare acheminer « des flux
@@ -26,6 +28,7 @@ Revises: 0384
 
 from alembic import op
 
+from app.seed.contenus_legaux_conservation import HORS_LIGNE, HORS_LIGNE_ANCIEN
 from app.seed.contenus_legaux_destinataires import (
     SYNDIC_ET_PRESTATAIRES,
     SYNDIC_PRESTATAIRES_ET_INTERVENANTS,
@@ -71,6 +74,7 @@ INSERTIONS = (
 #: (avant, après) : un passage réécrit.
 REMPLACEMENTS = (
     (SAUVEGARDES_ANCIEN, SAUVEGARDES),
+    (HORS_LIGNE_ANCIEN, HORS_LIGNE),
     (SYNDIC_ET_PRESTATAIRES, SYNDIC_PRESTATAIRES_ET_INTERVENANTS),
     (CLOUDFLARE_ANCIEN, CLOUDFLARE_NOUVEAU),
 )

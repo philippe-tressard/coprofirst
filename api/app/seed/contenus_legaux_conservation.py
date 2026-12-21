@@ -33,6 +33,18 @@ def _duree(type_conservation) -> str:
     return f"{type_conservation.exercices} ans pour {_EN_CLAIR[type_conservation.code]}"
 
 
+#: Les années de garde, sur le poste, des photos et documents retirés (#3802, arbitré le
+#: 21/12/2026) — le chiffre qu'applique `scripts/lib/lib-export-hors-site.sh`
+#: (`CONSERVATION_AFFAIRES_ANS`) : 🔒 `test_conservation_politique.py` les tient égaux.
+CONSERVATION_HORS_LIGNE_ANS = 5
+#: La phrase d'avant, telle que servie jusqu'au 21/12/2026, et celle qui la remplace.
+HORS_LIGNE_ANCIEN = (
+    "Les photos et documents retirés sont mis de côté hors ligne par le responsable du site."
+)
+HORS_LIGNE = (
+    HORS_LIGNE_ANCIEN[:-1] + f", qui les supprime {CONSERVATION_HORS_LIGNE_ANS} ans plus tard."
+)
+
 #: L'entrée de la section « Durée de conservation » — en langage courant, la rigueur
 #: (exercices, fondements) se lit dans `DUREES` et à l'écran d'administration.
 CONSERVATION_AFFAIRES = (
@@ -41,8 +53,9 @@ CONSERVATION_AFFAIRES = (
     "joints ainsi que le nom des personnes concernées. Le texte du dossier reste. Les durées, "
     "comptées en années civiles complètes après l’année de clôture\xa0: "
     + ", ".join(_duree(t) for t in sorted(TYPES, key=lambda t: t.exercices))
-    + ". Les photos et documents retirés sont mis de côté hors ligne par le responsable du "
-    "site. Pour faire retirer un passage ou une photo qui vous identifie, écrivez à l’adresse "
+    + ". "
+    + HORS_LIGNE
+    + " Pour faire retirer un passage ou une photo qui vous identifie, écrivez à l’adresse "
     "de contact du site.</li>"
 )
 

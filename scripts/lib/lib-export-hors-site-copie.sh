@@ -146,9 +146,10 @@ copier_plateforme() { # $1=ip du nœud source
 
 # ── Les archives d'affaires échues (#2014, lot L3) ──────────────────────────
 # L'API les range dans le volume des FICHIERS, sous `$DOSSIER_AFFAIRES`. Le poste
-# les tire TOUTES — aucune rotation : c'est l'archive hors ligne de la
-# conservation, arbitrée le 16/10/2026 — dans `$EXPORT_DEST/archives-affaires/`,
-# rangée à part des sauvegardes tournantes.
+# les tire TOUTES — c'est l'archive hors ligne de la conservation, arbitrée le
+# 16/10/2026 — dans `$EXPORT_DEST/archives-affaires/`, rangée à part des
+# sauvegardes tournantes, et chacune y reste `CONSERVATION_AFFAIRES_ANS` ans,
+# puis elle est supprimée (arbitré le 21/12/2026, #3802).
 #
 # ⚠️ Comme le registre, cette passe ne fait JAMAIS échouer l'export. Une archive
 # qu'on n'a pas su copier n'est simplement pas accusée : le serveur la garde, et
@@ -167,13 +168,14 @@ copier_archives_affaires() { # $1=ip du nœud source
   local ip="$1" liste n dest local_ sha_src sha_dst neuves=0 echecs=0 copiees
   AFFAIRES_COPIEES=""
   AFFAIRES_RESUME="aucune archive"
+  dest="$EXPORT_DEST/archives-affaires"
+  supprimer_archives_affaires_echues "$dest"
   if ! liste=$($SSH_CMD "$EXPORT_SSH_USER@$ip" \
       "$LIRE_FICHIERS sh -c 'ls -1 /u/$DOSSIER_AFFAIRES 2>/dev/null || true'" 2>/dev/null); then
-    AFFAIRES_RESUME="INCONNU : lecture du volume des fichiers impossible"
+    AFFAIRES_RESUME="INCONNU : lecture du volume des fichiers impossible$AFFAIRES_SUPPRIMEES"
     log "  ! Archives d'affaires : lecture impossible — copie INCONNUE."
     return 0
   fi
-  dest="$EXPORT_DEST/archives-affaires"
   for n in $(printf '%s\n' "$liste" | tr -d '\r'); do
     nom_archive_affaires_valide "$n" || continue
     mkdir -p "$dest" || { AFFAIRES_RESUME="destination inaccessible"; return 0; }
@@ -198,8 +200,24 @@ copier_archives_affaires() { # $1=ip du nœud source
     AFFAIRES_COPIEES="$AFFAIRES_COPIEES$n $sha_dst"$'\n'
   done
   copiees=$(printf '%s' "$AFFAIRES_COPIEES" | grep -c . || true)
-  AFFAIRES_RESUME="$copiees copiée(s), dont $neuves nouvelle(s), $echecs en échec"
-  log "  Archives d'affaires : $AFFAIRES_RESUME — aucune rotation."
+  AFFAIRES_RESUME="$copiees copiée(s), dont $neuves nouvelle(s), $echecs en échec$AFFAIRES_SUPPRIMEES"
+  log "  Archives d'affaires : $AFFAIRES_RESUME."
+}
+
+# La fin de la garde : une archive copiée il y a plus de `CONSERVATION_AFFAIRES_ANS`
+# ans quitte le poste. Locale, elle passe même quand le serveur ne répond pas.
+# Pose AFFAIRES_SUPPRIMEES (vide, ou « , N supprimée(s) après X ans »).
+supprimer_archives_affaires_echues() { # $1=dossier
+  local n compte=0
+  AFFAIRES_SUPPRIMEES=""
+  while IFS= read -r n; do
+    [ -n "$n" ] || continue
+    if rm -f "$1/$n"; then
+      compte=$((compte + 1))
+      log "  Archive d'affaires $n : gardée $CONSERVATION_AFFAIRES_ANS ans, supprimée."
+    fi
+  done < <(archives_affaires_echues "$1" "$(jours_de_garde "$CONSERVATION_AFFAIRES_ANS")")
+  [ "$compte" -eq 0 ] || AFFAIRES_SUPPRIMEES=", $compte supprimée(s) après $CONSERVATION_AFFAIRES_ANS ans"
 }
 
 # L'accusé : le serveur note « copiée le » chaque archive dont il reconnaît

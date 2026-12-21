@@ -196,7 +196,8 @@ lit sur ses deux Raspberry Pi.
 - **Archives de conservation des affaires** — la sauvegarde hors site les copie
   sur le poste, sous `archives-affaires/` de sa destination
   (`scripts/poste/export-hors-site.sh` : `/Volumes/Data/Backup` sur le Mac,
-  `C:\Backup` sous Windows) ; le serveur retire sa copie 30 jours après.
+  `C:\Backup` sous Windows) ; le serveur retire sa copie 30 jours après, le
+  poste supprime la sienne 5 ans après l'avoir reçue (#3802).
 - **Bâtiments** — la légende du kanban de l'accueil et les périmètres disent
   « Bât. 1 (D) » à « Bât. 4 (A) » : la lettre de l'acte, saisie dans *Imports ›
   État descriptif*.
