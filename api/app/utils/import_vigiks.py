@@ -36,6 +36,7 @@ from app.utils.import_xlsx import (  # ré-export de `normaliser`
 )
 
 from app.models.core import Batiment, Lot, StatutImport, VigikImport
+from app.utils.conservation_donnees import meme_proprietaire
 
 
 # ── Noms à ignorer automatiquement ────────────────────────────────────────
@@ -95,11 +96,11 @@ def _traiter_rows(rows: list, session: Session, remplacer: bool) -> dict:
         if nom_loc_raw and normaliser(nom_loc_raw) == nom_prop_norm:
             nom_loc_raw = None
 
-        # Éviter les doublons exacts (même propriétaire + même code)
+        # Éviter les doublons exacts (même propriétaire, ou nom effacé, + même code)
         if code_raw:
             doublon = session.exec(
                 select(VigikImport).where(
-                    VigikImport.nom_proprietaire == nom_prop_raw,
+                    meme_proprietaire(VigikImport.nom_proprietaire, nom_prop_raw),
                     VigikImport.code == code_raw,
                 )
             ).first()

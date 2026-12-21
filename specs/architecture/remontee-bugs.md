@@ -107,12 +107,15 @@ distinguerait pas d'un commentaire du robot. L'agent s'appelle par une clé API 
 
 **Quand** : à l'ouverture d'un ticket « à trier », quand l'App des nœuds y relaie une réponse
 de l'auteur (`question posée`), quand l'éditeur repose « à trier » à la main, et une fois par
-jour en rattrapage — au plus 5 tickets par passage. Un évènement qui ne le concerne pas ne
+jour en rattrapage — au plus 3 tickets par passage. Un évènement qui ne le concerne pas ne
 démarre aucune machine.
 
 **Trois barrières, dans le code et non dans la consigne** :
-1. l'agent (`claude -p`) n'a que la lecture du dépôt public (`--restricted`, `--tools
-   Read,Grep,Glob`), ni jeton GitHub ni réseau, et un plafond de dépense par ticket ;
+1. l'agent (`claude -p`) n'a que la lecture des trois dépôts publics — le logiciel et ses
+   apps iOS et Android, clonés côte à côte — (`--restricted`, `--tools Read,Grep,Glob`), ni
+   jeton GitHub ni réseau, et un plafond de dépense par ticket. Les outils qu'il a reçus se
+   relisent dans sa sortie (`tri.OUTILS_AGENT`) : `--bare` ne lui laissait que `Read`, et le
+   premier tri réel (21/12/2026) n'a rien pu chercher ;
 2. il ne rend qu'un `Verdict` au format fermé (`--json-schema`, puis rejugé) : cas d'une
    liste, question plafonnée, catégorie de la liste du contrat ;
 3. seuls les gestes de `tri.planifier` sont joués : l'analyse reste dans le ticket, en bloc
@@ -124,15 +127,18 @@ démarre aucune machine.
 L'agent ne lit que le signalement trié, jamais le titre d'un autre : sa question part au
 dossier de l'auteur, et une consigne ne suffit pas à l'empêcher d'y recopier ce qu'il a lu.
 Le doublon attend donc un palier où sa détection ne peut rien écrire au dossier. Un agent
-indisponible (clé refusée, API en panne, délai dépassé) ne touche à rien : le ticket reste
-en attente et le passage échoue, ce qui avertit l'éditeur par GitHub.
+indisponible (clé refusée, API en panne, délai dépassé, outils manquants) ne touche à rien :
+le ticket reste en attente et le passage échoue, ce qui avertit l'éditeur par GitHub. Un
+passage arrêté par son plafond (budget, tours) a coûté : il part à l'éditeur comme un verdict
+non conforme, au lieu d'être rejoué et refacturé à chaque passage.
 
 **Paliers** : 1. le tri, **à blanc** tant que la variable `TRI_ACTIF` du dépôt privé ne vaut
 pas `true` (le robot juge et le journal le dit, rien n'est écrit) ; 2. le correctif et sa
 relecture ; 3. la fusion, la retenue de 12 h, les « OK » / « STOP » et la MEP. Activer le
 service, le tri, puis la MEP sans validation sont trois accords distincts de l'éditeur.
 
-Le journal d'Actions (gardé 90 jours) ne porte que des numéros, des cas et des comptes. Le
+Le journal d'Actions (gardé 90 jours) ne porte que des numéros, des cas et des comptes — dont
+le bilan de l'agent : outils, appels, tours, refus, coût (`tri.bilan_agent`). Le
 workflow fait tourner `main` ; un lancement manuel peut nommer une branche, pour éprouver un
 correctif du robot avant sa MEP.
 
@@ -182,6 +188,11 @@ Livré par #3736 : la puce « Remontée des bugs à l'éditeur » des services t
 (`seed/contenus_legaux_signalements`, migration 0370), l'article 4.5 et l'annexe 3 du
 contrat de sous-traitance modèle (`docs/contrat-sous-traitance-modele.md`), la ligne
 « Bug » du manuel.
+
+Le robot de tri (#3735) fait lire chaque ticket, réponses comprises, par un modèle
+d'Anthropic (`claude -p`), essai à blanc compris : la même puce et l'annexe 3 le disent
+depuis #3799 (`TRI_PAR_L_EDITEUR`), et `aides_exigences_politique.EXIGENCES` exige
+« Anthropic » tant que `api/scripts/trier_signalement.py` porte sa clé.
 
 **Conservation** (décision de Philippe du 19/12/2026) : un ticket est **supprimé** du
 dépôt privé `CONSERVATION_JOURS` jours (12 mois) après sa création, ou plus tôt à la

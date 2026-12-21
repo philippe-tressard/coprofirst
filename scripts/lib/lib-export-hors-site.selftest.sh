@@ -230,5 +230,17 @@ affaires-p-2025-breves.zip pas-un-sha
 ' "$SHA" | charge_accuse_affaires)"
   check "accusé : rien à accuser" '{"copies":{}}' "$(printf '' | charge_accuse_affaires)"
 
+  # ── Fin de la garde des archives d'affaires (#3802) ──────────────────────
+  check "garde : 5 ans, bissextiles comptées" 1827 "$(jours_de_garde 5)"
+  check "garde : 1 an, jamais moins"          366  "$(jours_de_garde 1)"
+  GARDE=$(mktemp -d)
+  touch -t 201901010000 "$GARDE/affaires-p-2018-travaux.zip" "$GARDE/affaires-a_b.zip" \
+        "$GARDE/sauvegarde_copropriete_x.tar.gz"
+  touch "$GARDE/affaires-p-2025-breves.zip"
+  check "garde : seule l'archive échue et bien nommée part" "affaires-p-2018-travaux.zip" \
+        "$(archives_affaires_echues "$GARDE" "$(jours_de_garde 5)")"
+  check "garde : dossier absent, rien" "" "$(archives_affaires_echues "$GARDE/absent" 1827)"
+  rm -rf "$GARDE"
+
   [ $st_fail -eq 0 ] && echo "== TOUS OK ==" || echo "== ÉCHECS =="
   exit $st_fail

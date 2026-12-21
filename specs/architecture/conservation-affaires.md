@@ -115,7 +115,11 @@ seul accès est un téléchargement réservé à l'**administrateur**.
 
 Les archives suivent **le même mécanisme que la copie hors site**
 (`scripts/poste/export-hors-site.sh`), **sans rotation** : toutes sont conservées
-sur le PC, alors que la copie ordinaire n'en garde que `EXPORT_KEEP` (2).
+sur le PC, alors que la copie ordinaire n'en garde que `EXPORT_KEEP` (2). **Chacune y
+reste 5 ans après sa copie, puis elle est supprimée**, quelle que soit la nature du
+dossier (arbitré le 21/12/2026, #3802) : `CONSERVATION_AFFAIRES_ANS` dans
+`scripts/lib/lib-export-hors-site.sh`, que la politique de confidentialité annonce
+(`HORS_LIGNE`, 🔒 `test_conservation_politique.py` tient les deux chiffres égaux).
 
 - Le script tire, en plus de la sauvegarde, les archives d'affaires **qu'il n'a
   pas encore**, dans un dossier à part (`$EXPORT_DEST/archives-affaires/`), et
@@ -175,7 +179,7 @@ Le retrait est **irréversible** sur le serveur : il se livre en deux temps.
 |---|---|---|
 | **L1** ✅ | `DUREES`, calcul des échéances, route de constat (admin), carte **Conservation des affaires** d'Admin › Maintenance | aucun : on voit ce qui partira |
 | **L2** ✅ | colonne `conservee_le`, tâche nocturne, archive et sommaire, retrait des pièces jointes, détachement des auteurs, case d'application (coupée), politique de confidentialité | aucun tant que la case est coupée |
-| **L3** ✅ | copie sur le PC sans rotation, accusé de copie, retrait différé côté serveur, contrôle d'âge | le PC reçoit les archives |
+| **L3** ✅ | copie sur le PC sans rotation (supprimée après 5 ans, #3802), accusé de copie, retrait différé côté serveur, contrôle d'âge | le PC reçoit les archives |
 
 **Garde-fous** : chaque catégorie a sa durée ; les bornes d'exercice
 (31/12 et 1/1, et un `mois_debut_exercice` à 7) ; archive vérifiée avant tout

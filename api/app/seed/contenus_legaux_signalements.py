@@ -14,7 +14,7 @@ l'éditeur ne sont pas à sa portée : la puce dit « supprimé du dépôt », r
 `SIGNALEMENTS_EDITEUR_ANCIEN`, la rédaction de la v4.2 sans durée, reste pour la
 migration 0371 qui la remplace dans le texte servi ; `SIGNALEMENTS_EDITEUR_V43`, sans le
 dialogue, pour la migration 0374. Une seule rédaction en cours, lue par
-`contenus_legaux.DEFAULT_LEGAL` (bases neuves) et par les migrations 0370, 0371 et 0374. La version anglaise vit dans
+`contenus_legaux.DEFAULT_LEGAL` (bases neuves) et par les migrations 0370, 0371, 0374 et celle de #3799. La version anglaise vit dans
 `contenus_legaux_en`, qui n'est servie que relue par un juriste (#3303).
 """
 
@@ -46,13 +46,34 @@ SIGNALEMENTS_EDITEUR_V43 = SIGNALEMENTS_EDITEUR_ANCIEN.replace(
     f"{duree_conservation(CONSERVATION_JOURS, _INSECABLE, langue=LANGUE_PAR_DEFAUT)} après sa création</strong>, ou "
     "plus tôt à votre demande auprès de l'administration du site.",
 )
-#: Elle suit la puce des notifications sur téléphone, dernière des services tiers. Le
-#: dialogue (#3732, `remontees_bug.dialogue`) relaie au dépôt les réponses de l'auteur.
-SIGNALEMENTS_EDITEUR = SIGNALEMENTS_EDITEUR_V43.replace(
+#: La rédaction de la v4.5 (0374) : le dialogue (#3732, `remontees_bug.dialogue`), qui
+#: relaie au dépôt les réponses de l'auteur.
+SIGNALEMENTS_EDITEUR_V45 = SIGNALEMENTS_EDITEUR_V43.replace(
     "n'y mettez pas de donnée personnelle. ",
     "n'y mettez pas de donnée personnelle. L'éditeur peut vous poser une question dans le "
     "dossier\xa0; <strong>les réponses que vous y écrivez</strong> lui sont transmises de "
     "la même façon, sans votre nom. ",
 )
 
-__all__ = ["SIGNALEMENTS_EDITEUR", "SIGNALEMENTS_EDITEUR_ANCIEN", "SIGNALEMENTS_EDITEUR_V43"]
+#: #3799 : le robot de tri de l'éditeur (`api/scripts/trier_signalement.py`, workflow
+#: `infra/signalements/tri-signalements.yml`) fait lire chaque ticket du dépôt — le texte
+#: transmis et les réponses — par `claude -p`, chez Anthropic, essai à blanc compris. La
+#: phrase suit celle de la finalité ; aucune durée n'est affirmée chez Anthropic.
+ANCRE_TRI = "pour analyser et corriger le défaut."
+TRI_PAR_L_EDITEUR = (
+    " Pour trier les signalements reçus, l'éditeur fait lire chacun d'eux, réponses "
+    "comprises, par un modèle de langage d'<strong>Anthropic PBC</strong> (États-Unis), "
+    "distinct de l'assistant de rédaction de la copropriété\xa0; Anthropic traite ce texte "
+    "selon ses propres conditions."
+)
+#: Elle suit la puce des notifications sur téléphone, dernière des services tiers.
+SIGNALEMENTS_EDITEUR = SIGNALEMENTS_EDITEUR_V45.replace(ANCRE_TRI, ANCRE_TRI + TRI_PAR_L_EDITEUR)
+
+__all__ = [
+    "ANCRE_TRI",
+    "SIGNALEMENTS_EDITEUR",
+    "SIGNALEMENTS_EDITEUR_ANCIEN",
+    "SIGNALEMENTS_EDITEUR_V43",
+    "SIGNALEMENTS_EDITEUR_V45",
+    "TRI_PAR_L_EDITEUR",
+]
