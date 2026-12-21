@@ -34,6 +34,7 @@ from app.utils.import_xlsx import (  # ré-export de `normaliser`
 )
 
 from app.models.core import StatutImport, TelecommandeImport
+from app.utils.conservation_donnees import meme_proprietaire
 
 
 # ── Noms à ignorer automatiquement (accès non-résidents) ──────────────────
@@ -90,7 +91,7 @@ def _traiter_rows(rows: list, session: Session, remplacer: bool) -> dict:
         if reference_raw:
             doublon = session.exec(
                 select(TelecommandeImport).where(
-                    TelecommandeImport.nom_proprietaire == nom_prop_raw,
+                    meme_proprietaire(TelecommandeImport.nom_proprietaire, nom_prop_raw),
                     TelecommandeImport.reference == reference_raw,
                 )
             ).first()

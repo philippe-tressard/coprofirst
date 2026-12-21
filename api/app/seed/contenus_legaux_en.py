@@ -16,6 +16,7 @@ la copropriété, et le constat de relecture la compte (`champs.A_RENSEIGNER`).
 """
 
 from app.config import Settings
+from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES_EN
 from app.seed.contenus_legaux_sauvegardes import (
     COPIES_HORS_SITE_GARDEES,
     EXPORTS_GARDES,
@@ -392,6 +393,7 @@ _CONSERVATION = (
     "<li>Leases recorded by a landlord, with the tenant's identity entered in them: kept as "
     "long as the landlord's account exists, and deleted with it.</li>"
     + CONSERVATION_PERSONNES_EXTERIEURES_EN
+    + CONSERVATION_DONNEES_EN
     + "</ul>"
 )
 
