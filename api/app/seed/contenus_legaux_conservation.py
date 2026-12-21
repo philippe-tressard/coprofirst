@@ -33,9 +33,22 @@ def _duree(type_conservation) -> str:
     return f"{type_conservation.exercices} ans pour {_EN_CLAIR[type_conservation.code]}"
 
 
+#: Les années de garde, sur le poste, des photos et documents retirés (#3802, arbitré le
+#: 21/12/2026) — le chiffre qu'applique `scripts/lib/lib-export-hors-site.sh`
+#: (`CONSERVATION_AFFAIRES_ANS`) : 🔒 `test_conservation_politique.py` les tient égaux.
+CONSERVATION_HORS_LIGNE_ANS = 5
+#: La fin de cette garde, en puce À PART, après l'entrée des dossiers : l'entrée garde sa
+#: rédaction d'avant, que l'image précédente reconnaît encore (`politique_annonce`) — un
+#: retour arrière ne la croit pas absente et ne la colle pas une seconde fois (#1757).
+HORS_LIGNE = (
+    "<li>Photos et documents retirés des dossiers, mis de côté hors ligne\xa0: supprimés "
+    f"par le responsable du site <strong>{CONSERVATION_HORS_LIGNE_ANS}\xa0ans</strong> "
+    "après leur mise de côté.</li>"
+)
+
 #: L'entrée de la section « Durée de conservation » — en langage courant, la rigueur
 #: (exercices, fondements) se lit dans `DUREES` et à l'écran d'administration.
-CONSERVATION_AFFAIRES = (
+ENTREE_DOSSIERS = (
     "<li><strong>Dossiers (pannes, travaux, questions…)</strong>\xa0: quand un dossier est "
     "terminé, nous le gardons un certain temps, puis nous retirons les photos et documents "
     "joints ainsi que le nom des personnes concernées. Le texte du dossier reste. Les durées, "
@@ -45,6 +58,11 @@ CONSERVATION_AFFAIRES = (
     "site. Pour faire retirer un passage ou une photo qui vous identifie, écrivez à l’adresse "
     "de contact du site.</li>"
 )
+#: La fin de l'entrée, à laquelle la migration accroche la puce de la garde : l'éditeur
+#: réécrit le début (`</strong> : ` sans espace insécable), pas cette phrase.
+ANCRE_GARDE = ENTREE_DOSSIERS[ENTREE_DOSSIERS.index("Pour faire retirer") :]
+#: Ce que l'administration annonce en cochant la conservation : l'entrée, puis sa garde.
+CONSERVATION_AFFAIRES = ENTREE_DOSSIERS + HORS_LIGNE
 
 #: La durée des jetons de rafraîchissement, composée du réglage qui l'applique (#2959).
 #: ⚠️ Son DÉFAUT : une installation peut la changer (`REFRESH_TOKEN_EXPIRE_DAYS`), et le
