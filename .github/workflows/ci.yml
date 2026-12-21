@@ -346,7 +346,9 @@ jobs:
     permissions:
       contents: read
       issues: write  # l'alerte d'échec ouvre un ticket (#2988)
-    timeout-minutes: 30
+    #  Plafond 35 min (#3816, 21/12/2026) : 38 exécutions réussies, médiane 15,5 min, p95 25,2 min,
+    #  soit 32,8 min exigées par la marge (`plafonds_jobs.py`, p95 × 1,30). 30 min la franchissaient.
+    timeout-minutes: 35
     services:
       postgres:
         image: mirror.gcr.io/library/postgres:17.12 # la production, par le miroir (#3649)
