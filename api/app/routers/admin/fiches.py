@@ -32,7 +32,7 @@ from app.utils.comptes import condition_hors_comptes_techniques
 from app.utils.config_site import config_site
 from app.utils.en_tete_fichier import en_tete_fichier
 from app.utils.langue import langue_de_la_requete, langue_des_envois
-from app.utils.liens import nom_site
+from app.utils.liens import adresse_du_site, nom_site
 from app.utils.logo import logo_televerse_png
 from app.utils.palettes import CLE_PALETTE
 from app.utils.recuperer import ou_404
@@ -126,6 +126,7 @@ def exporter_fiche_personne(
         site_nom=nom_site(config_site(session).get("site_nom")),
         logo_png=logo_televerse_png(session),
         langue=langue,
+        site_url=adresse_du_site(),
     )
     return _pdf(session, html, f"fiche-personne-{compte_id}")
 
@@ -154,5 +155,6 @@ def exporter_fiche_lot(
         site_nom=nom_site(config_site(session).get("site_nom")),
         logo_png=logo_televerse_png(session),
         langue=langue,
+        site_url=adresse_du_site(),
     )
     return _pdf(session, html, f"fiche-lot-{lot.numero}")

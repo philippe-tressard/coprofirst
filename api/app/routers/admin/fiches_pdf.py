@@ -32,6 +32,7 @@ from app.routers.admin.fiches_schemas import (
 from app.utils import horloge
 from app.utils.constats import Constat
 from app.utils.dates_fr import date_courte, datetime_longue_paris
+from app.utils.liens import lien_ticket
 from app.utils.messages_api import formuler_document
 from app.utils.palettes import recolorer
 from app.utils.pdf_theme import (
@@ -84,6 +85,11 @@ def _table(entetes: Iterable[str], lignes: list[list[str]], vide: str) -> str:
     tete = "".join(f"<th>{e}</th>" for e in entetes)
     corps = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in ligne) + "</tr>" for ligne in lignes)
     return f"<table><thead><tr>{tete}</tr></thead><tbody>{corps}</tbody></table>"
+
+
+def _lien(site_url: str, chemin: str, texte: str) -> str:
+    """`texte` (DÉJÀ échappé) en lien vers `chemin` sur le site — sans adresse, le texte seul."""
+    return f'<a href="{_e(site_url.rstrip("/") + chemin)}">{texte}</a>' if site_url else texte
 
 
 def _champs(paires: list[tuple[str, str]]) -> str:
@@ -191,12 +197,12 @@ def _acces(acces: list[AccesFiche], t: Texte) -> str:
     )
 
 
-def _affaires(affaires: list[AffaireFiche], t: Texte) -> str:
+def _affaires(affaires: list[AffaireFiche], t: Texte, site_url: str) -> str:
     return _table(
         [t("N°"), t("Dossier"), t("État"), t("Ouvert le"), t("Clos le"), t("Auteur")],
         [
             [
-                _e(a.numero),
+                _lien(site_url, lien_ticket(a.id), _e(a.numero)),
                 _e(a.titre),
                 _e(a.etat_libelle),
                 _jour(a.cree_le),
@@ -251,7 +257,7 @@ def _document(
 
 
 def html_fiche_personne(
-    f: FichePersonne, *, site_nom: str, logo_png: bytes | None, langue: str
+    f: FichePersonne, *, site_nom: str, logo_png: bytes | None, langue: str, site_url: str = ""
 ) -> str:
     """PURE. Le document HTML de la fiche d'une personne, dans la langue."""
 
@@ -326,16 +332,26 @@ def html_fiche_personne(
             ),
         ),
         (t("Badges et télécommandes"), _acces(f.acces, t)),
-        (t("Dossiers"), _affaires(f.affaires, t)),
+        (t("Dossiers"), _affaires(f.affaires, t, site_url)),
         (
             t("Participation"),
             _champs(
                 [
-                    (t("Sondages auxquels la personne a voté"), str(p.sondages_votes)),
-                    (t("Idées proposées"), str(p.idees)),
-                    (t("Petites annonces"), str(p.annonces)),
                     (t("Communauté"), exclusion or t("Accès ouvert")),
                 ]
+            )
+            + _table(
+                [t("Participation"), t("Titre"), t("Date")],
+                [
+                    [genre, _lien(site_url, el.lien, _e(el.titre)), _jour(el.date)]
+                    for genre, liste in (
+                        (t("Sondages auxquels la personne a voté"), p.sondages),
+                        (t("Idées proposées"), p.liste_idees),
+                        (t("Petites annonces"), p.liste_annonces),
+                    )
+                    for el in liste
+                ],
+                t("Aucune participation."),
             )
             + f'<p class="note">{t("Le sens des votes n’est jamais consulté.")}</p>',
         ),
@@ -376,7 +392,9 @@ def html_fiche_personne(
     )
 
 
-def html_fiche_lot(f: FicheLot, *, site_nom: str, logo_png: bytes | None, langue: str) -> str:
+def html_fiche_lot(
+    f: FicheLot, *, site_nom: str, logo_png: bytes | None, langue: str, site_url: str = ""
+) -> str:
     """PURE. Le document HTML de la fiche d'un lot, dans la langue."""
 
     def t(gabarit: str, **valeurs: str) -> str:
@@ -426,7 +444,7 @@ def html_fiche_lot(f: FicheLot, *, site_nom: str, logo_png: bytes | None, langue
         (t("Baux"), _baux(f.baux, t)),
         (t("Mandats de gestion"), _mandats(f.mandats, t)),
         (t("Badges et télécommandes"), _acces(f.acces, t)),
-        (t("Dossiers"), _affaires(f.affaires, t)),
+        (t("Dossiers"), _affaires(f.affaires, t, site_url)),
         (
             t("Documents"),
             _table(

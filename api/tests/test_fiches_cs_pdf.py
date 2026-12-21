@@ -25,7 +25,13 @@ def test_le_pdf_echappe_tout_ce_qu_il_recoit(moteur):
     personne = FichePersonne.model_validate(
         http.get(f"/admin/fiches/personnes/{ids['claire']}").json()
     )
-    html = html_fiche_personne(personne, site_nom="Résidence <Test>", logo_png=None, langue="fr")
+    html = html_fiche_personne(
+        personne,
+        site_nom="Résidence <Test>",
+        logo_png=None,
+        langue="fr",
+        site_url="https://exemple.test",
+    )
     assert "Résidence &lt;Test&gt;" in html
     assert "<script>" not in html and "Remis en main propre &lt;script&gt;" in html
     assert "<b>versée</b>" not in html and "Caution &lt;b&gt;versée&lt;/b&gt;" in html
@@ -33,8 +39,12 @@ def test_le_pdf_echappe_tout_ce_qu_il_recoit(moteur):
     assert "Paul ROUSSEL" in html and "paul.roussel@exemple.test" in html
     #  La personne extérieure à qui le lot a confié le badge : nommée, échappée.
     assert "Infirmière — Inès &lt;DUPONT&gt;" in html and "06 00 00 00 03" in html
-    #  Le vote : un nombre, jamais l'option.
+    #  Le vote : le sondage, jamais l'option.
     assert "vert sapin" not in html
+    #  Le numéro d'un dossier et le titre d'un sondage voté mènent à l'objet, sur le site.
+    affaire, sondage = personne.affaires[0], personne.participation.sondages[0]
+    assert f'<a href="https://exemple.test/tickets/{affaire.id}">{affaire.numero}</a>' in html
+    assert f'<a href="https://exemple.test/sondages/{sondage.id}">' in html
 
     lot = FicheLot.model_validate(http.get(f"/admin/fiches/lots/{ids['logement']}").json())
     html = html_fiche_lot(lot, site_nom="R", logo_png=None, langue="fr")

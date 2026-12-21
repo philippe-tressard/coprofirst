@@ -122,11 +122,23 @@ export interface CommandeFiche {
 	cree_le: string;
 }
 
-/** Des NOMBRES, jamais un contenu : le sens d'un vote n'est pas servi. */
+/** Un sondage voté, une idée ou une annonce : son titre, sa date, le lien SERVI qui l'ouvre. */
+export interface ElementParticipation {
+	id: number;
+	titre: string;
+	/** Le dernier vote pour un sondage ; la publication pour une idée ou une annonce. */
+	date: string;
+	lien: string;
+}
+
+/** Ce que la personne a voté ou publié — jamais le sens d'un vote, que le serveur ne lit pas. */
 export interface Participation {
 	sondages_votes: number;
 	idees: number;
 	annonces: number;
+	sondages: ElementParticipation[];
+	liste_idees: ElementParticipation[];
+	liste_annonces: ElementParticipation[];
 }
 
 export interface FichePersonne {

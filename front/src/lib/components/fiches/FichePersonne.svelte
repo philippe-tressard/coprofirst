@@ -25,6 +25,7 @@
 	import TableAffairesFiche from './TableAffairesFiche.svelte';
 	import TableBauxFiche from './TableBauxFiche.svelte';
 	import TableMandatsFiche from './TableMandatsFiche.svelte';
+	import TableParticipationFiche from './TableParticipationFiche.svelte';
 
 	export let fiche: FichePersonne;
 
@@ -42,7 +43,11 @@
 		},
 		{ code: 'acces', titre: $t('Badges et télécommandes'), compte: fiche.acces.length },
 		{ code: 'dossiers', titre: $t('Dossiers'), compte: fiche.affaires.length },
-		{ code: 'participation', titre: $t('Participation') },
+		{
+			code: 'participation',
+			titre: $t('Participation'),
+			compte: p.sondages_votes + p.idees + p.annonces,
+		},
 		{ code: 'compte', titre: $t('Compte') },
 	];
 	$: habite = [c.batiment_nom, c.etage_libelle].filter(Boolean).join(SEPARATEUR.point);
@@ -164,12 +169,6 @@
 
 	<SectionFiche {sections} code="participation">
 		<ChampsFiche>
-			<dt>{$t('Sondages auxquels la personne a voté')}</dt>
-			<dd>{fmtNombre(p.sondages_votes)}</dd>
-			<dt>{$t('Idées proposées')}</dt>
-			<dd>{fmtNombre(p.idees)}</dd>
-			<dt>{$t('Petites annonces')}</dt>
-			<dd>{fmtNombre(p.annonces)}</dd>
 			<dt>{$t('Communauté')}</dt>
 			<dd>
 				{#if c.communaute_exclusion === 'definitif'}
@@ -181,6 +180,7 @@
 				{/if}
 			</dd>
 		</ChampsFiche>
+		<TableParticipationFiche participation={p} />
 		<p class="muted note">{$t('Le sens des votes n’est jamais consulté.')}</p>
 	</SectionFiche>
 

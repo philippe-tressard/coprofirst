@@ -3523,6 +3523,18 @@
       "fr": "Communauté",
       "en": "Community"
     },
+    "fiche_cs_titre": {
+      "fr": "Titre",
+      "en": "Title"
+    },
+    "fiche_cs_date": {
+      "fr": "Date",
+      "en": "Date"
+    },
+    "fiche_cs_aucune_participation": {
+      "fr": "Aucune participation.",
+      "en": "No participation."
+    },
     "fiche_cs_jamais": {
       "fr": "Jamais",
       "en": "Never"
