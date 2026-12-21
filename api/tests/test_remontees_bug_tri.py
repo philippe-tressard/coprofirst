@@ -179,7 +179,10 @@ VERDICT_RECU = {"cas": "bug_reel", "analyse": "x"}
         (_sortie(is_error=False, structured_output={"cas": "inconnu"}), tri.NON_CONFORME),
         (_sortie(is_error=False, structured_output=VERDICT_RECU), tri.RECU),
         # Le 21/12/2026 : `--bare` ne laissait que Read — un verdict sans lecture n'en est pas un.
-        (_sortie(outils=SEUL_READ, is_error=False, structured_output=VERDICT_RECU), tri.INDISPONIBLE),
+        (
+            _sortie(outils=SEUL_READ, is_error=False, structured_output=VERDICT_RECU),
+            tri.INDISPONIBLE,
+        ),
         (_sortie(outils=None, is_error=False, structured_output=VERDICT_RECU), tri.INDISPONIBLE),
         # Un passage arrêté par son plafond a coûté : il part à l'éditeur, il ne se rejoue pas.
         (_sortie(is_error=True, subtype="error_max_budget_usd"), tri.NON_CONFORME),
@@ -306,7 +309,9 @@ def test_la_consigne_de_l_agent_existe(script):
 
 def test_la_consigne_presente_chaque_depot_que_le_workflow_clone(script):
     """L'agent du 21/12/2026 cherchait une app iPad dans le seul dépôt du site."""
-    etape = next(e for e in _workflow()["jobs"]["trier"]["steps"] if "git clone" in e.get("run", ""))
+    etape = next(
+        e for e in _workflow()["jobs"]["trier"]["steps"] if "git clone" in e.get("run", "")
+    )
     clones = re.findall(r"\bsources/([\w-]+)", etape["run"])
     assert set(clones) == {"coprofirst", "coprofirst-ios", "coprofirst-android"}
     consigne = script.CONSIGNE.read_text(encoding="utf-8")

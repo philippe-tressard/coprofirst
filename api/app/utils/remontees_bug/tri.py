@@ -170,7 +170,9 @@ def _evenements(sortie: str) -> list[dict]:
 
 def _outils_recus(evenements: list[dict]) -> Optional[set[str]]:
     """PURE. Les outils que le CLI a donnés à l'agent (évènement `init`), sans l'outil du schéma."""
-    init = next((e for e in evenements if e.get("type") == "system" and e.get("subtype") == "init"), None)
+    init = next(
+        (e for e in evenements if e.get("type") == "system" and e.get("subtype") == "init"), None
+    )
     outils = init.get("tools") if init else None
     return set(outils) - {OUTIL_DU_SCHEMA} if isinstance(outils, list) else None
 
