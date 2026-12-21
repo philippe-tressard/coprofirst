@@ -3569,6 +3569,10 @@
       "fr": "Occupant",
       "en": "Occupant"
     },
+    "fiche_cs_coproprietaire": {
+      "fr": "Copropriétaire",
+      "en": "Co-owner"
+    },
     "fiche_cs_autres_lots": {
       "fr": "Autres lots",
       "en": "Other units"
@@ -3881,8 +3885,8 @@
       "en": "Active access fob that opens a block but not all the fixed accesses of access fobs (set in Admin › Co-owned building › Scopes)."
     },
     "badge_lot_sans_proprietaire": {
-      "fr": "Badge actif sur un lot qui n'a plus de copropriétaire actif : badge à reprendre ?",
-      "en": "Active access fob on a unit that no longer has an active co-owner: access fob to take back?"
+      "fr": "Badge actif sur un lot qui n'a aucun copropriétaire inscrit : lot vendu (badge à reprendre) ou propriétaire pas encore inscrit ?",
+      "en": "Active access fob on a unit with no registered co-owner: unit sold (access fob to take back) or owner not registered yet?"
     },
     "badge_locataire_parti": {
       "fr": "Badge remis au locataire, alors que le lot n'a plus ce locataire (ni lien actif ni bail en cours) : badge à reprendre ?",

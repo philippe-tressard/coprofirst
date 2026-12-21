@@ -224,6 +224,29 @@ def test_la_fiche_d_un_lot_nomme_ceux_qui_n_ont_pas_de_compte(moteur):
     ]
 
 
+def test_la_fiche_d_un_locataire_dit_a_qui_est_son_lot(moteur):
+    """Un locataire : la fiche nomme le copropriétaire de chaque lot qu'il occupe — son
+    compte, sinon le fichier des lots. Une copropriétaire ne se le voit pas redire."""
+    ids = dossier_d_essai(moteur)
+    with Session(moteur) as s:
+        paul = compte(s, prefixe="paul", prenom="Paul", nom="ROUSSEL")
+        for lot in ("logement", "place"):
+            s.add(
+                UserLot(user_id=paul.id, lot_id=ids[lot], type_lien=TypeLien.locataire, actif=True)
+            )
+        s.commit()
+        paul_id = paul.id
+    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+
+    lots = http.get(f"/admin/fiches/personnes/{paul_id}").json()["lots"]
+    assert [[(p["nom"], p["id"], p["source"]) for p in lot["coproprietaires"]] for lot in lots] == [
+        [("Claire MERCIER", ids["claire"], None)],
+        [("Sophie LAMBERT", None, "fichier")],
+    ]
+    claire = http.get(f"/admin/fiches/personnes/{ids['claire']}").json()["lots"]
+    assert all(lot["coproprietaires"] == [] for lot in claire)
+
+
 def test_un_bail_sans_bailleur_se_lit_sur_la_fiche_du_lot(moteur):
     """Le locataire arrivant d'un lot sans copropriétaire inscrit (#3778) : son bail n'a pas
     de bailleur. La fiche se lit, et le dit — jamais « Ancien résident »."""
