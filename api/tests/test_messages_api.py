@@ -269,6 +269,10 @@ TABLES_DE_LIBELLES: tuple[tuple[str, str], ...] = (
     ("app.utils.badges_fil", "LIBELLES_BADGE_ANNONCE"),
     ("app.utils.badges_fil", "LIBELLES_BADGE_IDEE"),
     ("app.utils.badges_fil", "LIBELLES_BADGE_FIL"),
+    ("app.utils.libelles_fiche", "LIBELLES_LIEN"),
+    ("app.utils.libelles_fiche", "LIBELLES_STATUT_BAIL"),
+    ("app.utils.libelles_fiche", "LIBELLES_STATUT_ACCES"),
+    ("app.utils.libelles_fiche", "LIBELLES_STATUT_DELEGATION"),
 )
 
 _NOM_DE_TABLE = re.compile(r"^_?[A-Z_]*LIBELLES?(_[A-Z_]+)?$")

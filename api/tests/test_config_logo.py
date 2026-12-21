@@ -273,7 +273,12 @@ SUR_FOND_SOMBRE = (
     ("utils/manuel_pdf.py", "utils/manuel_pdf_pages.py"),
 )
 #: Qui le pose sur un fond BLANC : le logo, jamais la variante.
-SUR_FOND_BLANC = ("routers/suivi_affaires.py", "utils/points_conseil_expedition.py")
+SUR_FOND_BLANC = (
+    "routers/suivi_affaires.py",
+    "utils/points_conseil_expedition.py",
+    #  La fiche du conseil (#3780) : l'en-tête des rapports (`entete_rapport`), sur blanc.
+    "routers/admin/fiches.py",
+)
 
 
 def _source(rel: str) -> str:

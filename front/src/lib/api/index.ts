@@ -67,6 +67,7 @@ export * from './administration';
 export * from './annuaire-admin';
 export * from './textes-legaux';
 export * from './courriels';
+export * from './fiches';
 export * from './telemetrie';
 export * from './synthese';
 export * from './reglement';

@@ -81,6 +81,17 @@ export const PAGES_ROLES: PageDef[] = [
 				descriptif:
 					"Ce que le site a fait de chaque message reçu à l'adresse des dossiers — réponses du syndic, fils transférés par le conseil : ajouté à un dossier, refusé ou ignoré, et pourquoi. Un message refusé se corrige puis se transfère de nouveau.",
 			},
+			{
+				//  Né le 20/12/2026 (#3780) : tout ce que le site sait d'une personne ou
+				//  d'un lot, réuni sur une fiche — et la recherche à filtres combinés qui
+				//  y mène. La fiche n'a pas de route à elle : `?personne=` ou `?lot=`
+				//  (`#lib/fiches`).
+				id: 'fiches',
+				route: '/espace-cs/fiches',
+				label: '🗂️ Fiches',
+				descriptif:
+					"La fiche complète d'une personne ou d'un lot : identité, lots, baux, mandats, badges, dossiers, participation — et ce qui reste à vérifier. La recherche combine ses filtres : bâtiment, étage, nature du lot, lien, bail, badge.",
+			},
 		],
 	},
 	{

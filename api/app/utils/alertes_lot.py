@@ -35,6 +35,24 @@ from app.utils.messages_api import formuler
 from app.utils.montants import montant_fr
 
 
+def pour_le_conseil(c: Constat, langue: str = LANGUE_PAR_DEFAUT) -> Constat:
+    """PURE. Le même constat, dit au CONSEIL (#3780).
+
+    Une alerte s'adresse au propriétaire du lot (« il ne vous ouvre… », « signalez-le au
+    conseil syndical ») : sur la fiche que le conseil lit, cette adresse n'a plus de sens.
+    Seule la phrase change ; code et gravité restent ceux de l'alerte.
+    """
+    if c.code != "sans_circulation":
+        return c
+    phrase = formuler(
+        "Aucune circulation ne dessert ce lot dans l'application : il n'ouvre ni ascenseur ni "
+        "escalier. À compléter si le règlement en prévoit une.",
+        langue,
+        "patrimoine",
+    )
+    return c.model_copy(update={"message": phrase})
+
+
 def note_de_cle(denominateur: int, somme: int, langue: str = LANGUE_PAR_DEFAUT) -> str | None:
     """PURE. Ce qu'il faut savoir d'une clé dont les parts ne font pas le dénominateur (#2251).
 

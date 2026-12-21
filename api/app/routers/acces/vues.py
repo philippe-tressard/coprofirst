@@ -213,7 +213,7 @@ class AccesAdminOut(AccesPorteur):
     commentaire: Optional[str] = None
 
 
-def _acces_admin_out(
+def acces_admin_out(
     objets,
     session: Session,
     type_acces: TypeAcces,

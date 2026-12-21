@@ -1,0 +1,300 @@
+"""L'assemblage de la fiche d'une personne et de celle d'un lot (#3780) — écrit UNE fois.
+
+La route JSON et l'export PDF lisent `fiche_personne` et `fiche_lot` : le PDF ne
+réassemble rien, il rend ce que l'écran a reçu. Chaque section compose une lecture qui
+existait (`lot_read`, `BailOut`, `acces_admin_out`, `lire_delegation`) ; ce module ne
+décide que de ce qui ENTRE dans la fiche.
+
+Ce qui n'y entre pas par règle :
+
+- une affaire que le lecteur ne peut pas lire (`visibility.ticket_visible`) ;
+- un document que son profil d'accès lui ferme (`visibility.document_visible`) ;
+- un compte technique, pour qui n'est pas administrateur (`comptes.est_compte_technique`) ;
+- le SENS d'un vote : la participation compte des sondages, sans joindre une option.
+"""
+
+from __future__ import annotations
+
+from sqlalchemy import func, or_
+from sqlmodel import Session, select
+
+from app.auth.operateur import roles_effectifs
+from app.models.bailleur import LocationBail, StatutBail
+from app.models.communaute import Idee, PetiteAnnonce, VoteSondage
+from app.models.copropriete import Batiment, Lot
+from app.models.core import Mandat, RoleUtilisateur, Ticket, UserLot, Utilisateur
+from app.models.delegations import Delegation
+from app.models.documents import Document
+from app.models.validations import (
+    CommandeAcces,
+    DemandeModificationProfil,
+    StatutCommande,
+    StatutDemandeProfil,
+)
+from app.routers.admin.fiches_lecture import (
+    Nommeur,
+    Verifications,
+    acces_fiche,
+    affaires_fiche,
+    baux_fiche,
+    mandats_fiche,
+)
+from app.routers.admin.fiches_schemas import (
+    CommandeFiche,
+    CompteFiche,
+    DelegationFiche,
+    DocumentFiche,
+    FicheLot,
+    FichePersonne,
+    LotDeLaPersonne,
+    Participation,
+    PersonneLiee,
+)
+from app.routers.delegations import lire_delegation
+from app.routers.lots import lot_read
+from app.utils.acces_constats import cle_de_lot
+from app.utils.batiments import libelle_batiment
+from app.utils.communaute import ban_en_cours, fin_du_ban
+from app.utils.comptes import est_compte_technique
+from app.utils.etages import etage_label
+from app.utils.lecture import lire_objet
+from app.utils.lecture_lots import designations
+from app.utils.libelles_fiche import libelle_lien, libelle_statut_delegation
+from app.utils.libelles_lot import nom_du_lot
+from app.utils.lot_des_imports import nom_du_fichier_par_lot
+from app.utils.lots_rattaches import rattachements_du_compte
+from app.utils.noms import cle_de_classement, nom_du_fichier_affiche
+from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
+from app.utils.roles_libelles import libelle_role, libelle_statut
+from app.utils.types_acces import libelle_type_acces
+from app.utils.valeurs import valeur
+from app.utils.visibility import document_visible
+
+
+def compte_fiche(session: Session, compte: Utilisateur, langue: str) -> CompteFiche:
+    """Le compte, par sa liste ÉCRITE de champs (`CompteFiche`)."""
+    roles = roles_effectifs(compte)
+    batiment = session.get(Batiment, compte.batiment_id) if compte.batiment_id else None
+    exclusion = ban_en_cours(compte)
+    return lire_objet(
+        CompteFiche,
+        compte,
+        statut=str(valeur(compte.statut)),
+        statut_libelle=libelle_statut(compte.statut, langue),
+        roles=[str(valeur(r)) for r in roles],
+        roles_libelles=[libelle_role(r, langue) for r in roles],
+        batiment_nom=libelle_batiment(batiment, langue) if batiment else None,
+        etage_libelle=etage_label(compte.etage, langue=langue),
+        communaute_exclusion=exclusion,
+        communaute_exclu_jusqu_au=fin_du_ban(compte),
+    )
+
+
+def _participation(session: Session, user_id: int) -> Participation:
+    """Des NOMBRES. 🔴 Le vote se compte par sondage : aucune option n'est lue."""
+
+    def _compte(colonne, condition) -> int:
+        return session.exec(select(func.count(colonne)).where(condition)).one()
+
+    return Participation(
+        sondages_votes=_compte(
+            func.distinct(VoteSondage.sondage_id), VoteSondage.user_id == user_id
+        ),
+        idees=_compte(Idee.id, Idee.auteur_id == user_id),
+        annonces=_compte(PetiteAnnonce.id, PetiteAnnonce.auteur_id == user_id),
+    )
+
+
+def _commandes(nommeur: Nommeur, user_id: int) -> list[CommandeFiche]:
+    """Les commandes de badge ou de télécommande que le conseil n'a pas encore traitées."""
+    commandes = nommeur.session.exec(
+        select(CommandeAcces)
+        .where(CommandeAcces.user_id == user_id, CommandeAcces.statut == StatutCommande.en_attente)
+        .order_by(CommandeAcces.cree_le)
+    ).all()
+    nommeur.precharger(lots=[c.lot_id for c in commandes])
+    return [
+        lire_objet(
+            CommandeFiche,
+            c,
+            type_libelle=libelle_type_acces(c.type, nommeur.langue),
+            lot_nom=nommeur.lot(c.lot_id),
+        )
+        for c in commandes
+    ]
+
+
+def _baux_en_cours(session: Session, lot_ids: list[int]) -> dict[int, LocationBail]:
+    """Le bail en cours de chaque lot — le plus récent s'il y en a deux (`statut`, la
+    règle de `#lib/bail` : tout ce qui n'est pas terminé)."""
+    baux = session.exec(
+        select(LocationBail)
+        .where(LocationBail.lot_id.in_(lot_ids), LocationBail.statut != StatutBail.termine)  # type: ignore[attr-defined]
+        .order_by(LocationBail.date_entree)
+    ).all()
+    return {bail.lot_id: bail for bail in baux}
+
+
+def _autres_lots(nommeur: Nommeur, lot: Lot, comptes: list[int]) -> dict[int, list[str]]:
+    """Les AUTRES lots de chacun de ces comptes, nommés — ce que la fiche d'un lot dit de
+    ses personnes (« possède aussi… »), lu en une requête pour toutes."""
+    liens = nommeur.session.exec(
+        select(UserLot.user_id, UserLot.lot_id).where(
+            UserLot.user_id.in_(comptes),  # type: ignore[attr-defined]
+            UserLot.lot_id != lot.id,
+            UserLot.actif == True,  # noqa: E712
+        )
+    ).all()
+    nommeur.precharger(lots=[lot_id for _, lot_id in liens])
+    par_compte: dict[int, dict[int, Lot]] = {}
+    for user_id, lot_id in liens:
+        if autre := nommeur.session.get(Lot, lot_id):
+            par_compte.setdefault(user_id, {})[lot_id] = autre
+    return {
+        user_id: [
+            nom_du_lot(autre, nommeur.langue)
+            for autre in sorted(lots.values(), key=lambda x: cle_de_lot(x.numero))
+        ]
+        for user_id, lots in par_compte.items()
+    }
+
+
+def fiche_personne(
+    session: Session, compte: Utilisateur, lecteur: Utilisateur, langue: str
+) -> FichePersonne:
+    """Tout ce que l'application sait de cette personne, dans l'ordre de ses sections."""
+    nommeur = Nommeur(session, langue, lecteur)
+    verifications = Verifications(session, langue)
+    rattachements = rattachements_du_compte(session, compte.id)
+    lues = designations(session, [lot for lot, _ in rattachements], lambda _lot: True, langue)
+    en_cours = _baux_en_cours(session, [lot.id for lot, _ in rattachements])
+    nommeur.precharger(comptes=[b.locataire_id for b in en_cours.values()])
+    lots = []
+    for lot, lien in rattachements:
+        type_lien = str(valeur(lien.type_lien))
+        bail = en_cours.get(lot.id)
+        lots.append(
+            LotDeLaPersonne(
+                **lot_read(lot, lues.get(lot.id), langue=langue).model_dump(),
+                type_lien_libelle=libelle_lien(type_lien, langue),
+                occupant=nommeur.locataire(bail) if bail else None,
+            ).model_copy(update={"type_lien": type_lien})
+        )
+    baux = session.exec(
+        select(LocationBail).where(
+            or_(LocationBail.locataire_id == compte.id, LocationBail.bailleur_id == compte.id)
+        )
+    ).all()
+    mandats = session.exec(
+        select(Mandat).where(
+            or_(Mandat.mandataire_id == compte.id, Mandat.bailleur_id == compte.id)
+        )
+    ).all()
+    delegations = session.exec(
+        select(Delegation)
+        .where(or_(Delegation.mandant_id == compte.id, Delegation.aidant_id == compte.id))
+        .order_by(Delegation.id.desc())  # type: ignore[union-attr]
+    ).all()
+    nommeur.precharger(comptes=[i for d in delegations for i in (d.mandant_id, d.aidant_id)])
+    tickets = session.exec(
+        select(Ticket).where(
+            or_(Ticket.auteur_id == compte.id, Ticket.saisi_pour_user_id == compte.id)
+        )
+    ).all()
+    demande = session.exec(
+        select(DemandeModificationProfil.id).where(
+            DemandeModificationProfil.utilisateur_id == compte.id,
+            DemandeModificationProfil.statut_demande == StatutDemandeProfil.en_attente,
+        )
+    ).first()
+    return FichePersonne(
+        compte=compte_fiche(session, compte, langue),
+        lots=lots,
+        baux=baux_fiche(nommeur, baux),
+        mandats=mandats_fiche(nommeur, mandats),
+        delegations=[
+            DelegationFiche(
+                **lire_delegation(d, session, lecteur).model_dump(),
+                statut_libelle=libelle_statut_delegation(d.statut, langue),
+            )
+            for d in delegations
+        ],
+        acces=acces_fiche(session, verifications.objets_de(compte.id), langue),
+        affaires=affaires_fiche(nommeur, tickets, lecteur),
+        participation=_participation(session, compte.id),
+        commandes=_commandes(nommeur, compte.id),
+        demande_profil_en_attente=demande is not None,
+        a_verifier=verifications.de_la_personne(
+            compte, {lot.id: lues[lot.id].alertes for lot, _ in rattachements if lot.id in lues}
+        ),
+    )
+
+
+def personnes_du_lot(
+    session: Session, nommeur: Nommeur, lot: Lot, lecteur: Utilisateur
+) -> list[PersonneLiee]:
+    """Qui est lié à ce lot : les comptes d'un lien actif, classés par nom ; puis ceux que
+    l'application ne connaît que par un bail en cours, ou par le fichier des lots.
+
+    Le copropriétaire du FICHIER ne se montre que si aucun compte de copropriétaire n'est
+    lié : sinon il redirait, sous une autre graphie, quelqu'un déjà nommé.
+    """
+    liens = session.exec(
+        select(UserLot).where(UserLot.lot_id == lot.id, UserLot.actif == True)  # noqa: E712
+    ).all()
+    nommeur.precharger(comptes=[lien.user_id for lien in liens])
+    par_admin = lecteur.has_role(RoleUtilisateur.admin)
+    personnes: list[tuple[tuple, PersonneLiee]] = []
+    a_un_copro = False
+    for lien in liens:
+        compte = session.get(Utilisateur, lien.user_id)
+        if compte is None or (est_compte_technique(compte) and not par_admin):
+            continue
+        type_lien = str(valeur(lien.type_lien))
+        a_un_copro = a_un_copro or type_lien in TYPES_COPROPRIETAIRES
+        personnes.append(
+            (cle_de_classement(compte.prenom, compte.nom), nommeur.compte(compte.id, type_lien))
+        )
+    lies = [personne for _, personne in sorted(personnes, key=lambda p: p[0])]
+    autres = _autres_lots(nommeur, lot, [p.id for p in lies if p.id])
+    lies = [p.model_copy(update={"autres_lots": autres.get(p.id, [])}) for p in lies]
+    connus = {p.id for p in lies}
+    for bail in session.exec(
+        select(LocationBail).where(
+            LocationBail.lot_id == lot.id, LocationBail.statut != StatutBail.termine
+        )
+    ).all():
+        locataire = nommeur.locataire(bail)
+        if locataire.id is None and locataire.nom:
+            lies.append(locataire)
+        elif locataire.id is not None and locataire.id not in connus:
+            connus.add(locataire.id)
+            lies.append(locataire)
+    if not a_un_copro and (cellule := nom_du_fichier_par_lot(session).get(lot.id)):
+        lies.append(nommeur.sans_compte(nom_du_fichier_affiche(cellule), "propriétaire", "fichier"))
+    return lies
+
+
+def fiche_lot(session: Session, lot: Lot, lecteur: Utilisateur, langue: str) -> FicheLot:
+    """Tout ce que l'application sait de ce lot, dans l'ordre de ses sections."""
+    nommeur = Nommeur(session, langue, lecteur)
+    verifications = Verifications(session, langue)
+    designation = designations(session, [lot], lambda _lot: True, langue).get(lot.id)
+    baux = session.exec(select(LocationBail).where(LocationBail.lot_id == lot.id)).all()
+    mandats = session.exec(select(Mandat).where(Mandat.lot_id == lot.id)).all()
+    tickets = session.exec(select(Ticket).where(Ticket.lot_id == lot.id)).all()
+    documents = session.exec(
+        select(Document).where(Document.lot_id == lot.id).order_by(Document.publie_le.desc())  # type: ignore[attr-defined]
+    ).all()
+    return FicheLot(
+        lot=lot_read(lot, designation, langue=langue),
+        personnes=personnes_du_lot(session, nommeur, lot, lecteur),
+        baux=baux_fiche(nommeur, baux),
+        mandats=mandats_fiche(nommeur, mandats),
+        acces=acces_fiche(session, verifications.objets_du_lot(lot.id), langue),
+        affaires=affaires_fiche(nommeur, tickets, lecteur),
+        documents=[
+            lire_objet(DocumentFiche, d) for d in documents if document_visible(lecteur, d, session)
+        ],
+        a_verifier=verifications.du_lot(lot.id, designation.alertes if designation else []),
+    )

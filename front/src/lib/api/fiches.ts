@@ -1,0 +1,207 @@
+//  Le domaine **Fiches du conseil** (#3780) : la fiche d'une personne ou d'un lot,
+//  et la recherche à filtres combinés qui y mène — `routers/admin/fiches*.py`.
+//
+//  Réservé au conseil syndical et à l'administrateur. Les types COMPOSENT ceux des
+//  lectures existantes (`MonLot`, `Bail`, `AccesAdmin`, `Delegation`,
+//  `ConstatPatrimoine`), comme les schémas du serveur composent les leurs : une
+//  fiche ne redéclare ni un lot ni un bail.
+import { api, BASE } from './client';
+import type { AccesAdmin } from './acces';
+import type { Bail } from './bailleur';
+import type { ConstatPatrimoine } from './etat-descriptif';
+import type { MonLot } from './patrimoine';
+import type { Delegation } from './types-administration';
+
+/** Quelqu'un que la fiche NOMME — `PersonneLiee`. `id` nul : sans compte, aucune fiche à ouvrir. */
+export interface PersonneLiee {
+	id: number | null;
+	nom: string;
+	/** Le lien au lot, le rôle dans un bail ou un mandat — un code ; son libellé est servi. */
+	lien: string | null;
+	lien_libelle: string;
+	courriel: string | null;
+	telephone: string | null;
+	/** D'où vient ce qu'on en sait quand elle n'a pas de compte : le bail, ou le fichier des lots. */
+	source: 'bail' | 'fichier' | null;
+	/** Sur la fiche d'un lot : les AUTRES lots de ce compte, nommés. */
+	autres_lots: string[];
+}
+
+/** Le compte d'une personne — `CompteFiche`, une liste écrite de champs. */
+export interface CompteFiche {
+	id: number;
+	prenom: string;
+	nom: string;
+	nom_affiche: string;
+	email: string;
+	telephone: string | null;
+	photo_url: string | null;
+	societe: string | null;
+	fonction: string | null;
+	statut: string;
+	statut_libelle: string;
+	roles: string[];
+	roles_libelles: string[];
+	actif: boolean;
+	email_verifie: boolean;
+	fermeture_compte: string | null;
+	compte_ferme_le: string | null;
+	cree_le: string;
+	derniere_connexion: string | null;
+	batiment_nom: string | null;
+	etage_libelle: string;
+	langue: string | null;
+	nom_proprietaire: string | null;
+	communaute_exclusion: 'definitif' | 'probatoire' | null;
+	communaute_exclu_jusqu_au: string | null;
+}
+
+/** Un lot de la personne : son lien en clair, et qui l'occupe au titre d'un bail en cours. */
+export interface LotDeLaPersonne extends MonLot {
+	type_lien_libelle: string;
+	occupant: PersonneLiee | null;
+}
+
+/** Un bail situé — `BailFiche` : le lot nommé et ses deux parties. */
+export interface BailFiche extends Bail {
+	lot_nom: string;
+	statut_libelle: string;
+	bailleur: PersonneLiee;
+	locataire: PersonneLiee;
+}
+
+export interface MandatFiche {
+	id: number;
+	lot_id: number;
+	lot_nom: string;
+	mandataire: PersonneLiee;
+	bailleur: PersonneLiee;
+	type_mandat: string;
+	date_debut: string;
+	date_fin: string | null;
+	actif: boolean;
+}
+
+export interface DelegationFiche extends Delegation {
+	statut_libelle: string;
+}
+
+/** Un badge ou une télécommande sur la fiche : la vue du conseil, et son type. */
+export interface AccesFiche extends AccesAdmin {
+	type_acces: 'vigik' | 'telecommande';
+	type_libelle: string;
+	statut_libelle: string;
+}
+
+export interface AffaireFiche {
+	id: number;
+	numero: string;
+	titre: string;
+	statut: string;
+	etat_libelle: string;
+	close: boolean;
+	lot_id: number | null;
+	lot_nom: string | null;
+	auteur_nom: string;
+	cree_le: string;
+	/** Quand le dossier s'est clos — `null` tant qu'il est ouvert. */
+	ferme_le: string | null;
+}
+
+export interface DocumentFiche {
+	id: number;
+	titre: string;
+	publie_le: string;
+}
+
+export interface CommandeFiche {
+	id: number;
+	type_libelle: string;
+	quantite: number;
+	lot_nom: string;
+	cree_le: string;
+}
+
+/** Des NOMBRES, jamais un contenu : le sens d'un vote n'est pas servi. */
+export interface Participation {
+	sondages_votes: number;
+	idees: number;
+	annonces: number;
+}
+
+export interface FichePersonne {
+	compte: CompteFiche;
+	lots: LotDeLaPersonne[];
+	baux: BailFiche[];
+	mandats: MandatFiche[];
+	delegations: DelegationFiche[];
+	acces: AccesFiche[];
+	affaires: AffaireFiche[];
+	participation: Participation;
+	commandes: CommandeFiche[];
+	demande_profil_en_attente: boolean;
+	a_verifier: ConstatPatrimoine[];
+}
+
+export interface FicheLot {
+	lot: MonLot;
+	personnes: PersonneLiee[];
+	baux: BailFiche[];
+	mandats: MandatFiche[];
+	acces: AccesFiche[];
+	affaires: AffaireFiche[];
+	documents: DocumentFiche[];
+	a_verifier: ConstatPatrimoine[];
+}
+
+/** Une ligne de la recherche. Une personne SANS compte mène à la fiche de son lot. */
+export interface LigneRecherche {
+	type: 'personne' | 'lot';
+	id: number;
+	titre: string;
+	sous_titre: string;
+	liens: string[];
+	sans_compte: boolean;
+	nb_a_verifier: number;
+}
+
+export interface ChoixFiltre {
+	valeur: string;
+	libelle: string;
+}
+
+export interface ResultatRecherche {
+	lignes: LigneRecherche[];
+	filtres: { batiments: ChoixFiltre[]; etages: ChoixFiltre[]; natures: ChoixFiltre[] };
+}
+
+/** Ce que la recherche filtre — les noms des paramètres de la route, et de l'adresse. */
+export interface CriteresFiches {
+	objet: 'personnes' | 'lots';
+	batiment?: string;
+	etage?: string;
+	nature?: string;
+	lien?: string;
+	bail?: string;
+	badge?: string;
+	a_verifier?: string;
+}
+
+function requete(criteres: CriteresFiches): string {
+	const params = new URLSearchParams();
+	for (const [cle, valeur] of Object.entries(criteres)) {
+		if (valeur) params.set(cle, valeur);
+	}
+	return params.toString();
+}
+
+export const fiches = {
+	rechercher: (criteres: CriteresFiches) =>
+		api.get<ResultatRecherche>(`/admin/fiches/recherche?${requete(criteres)}`),
+	personne: (id: number) => api.get<FichePersonne>(`/admin/fiches/personnes/${id}`),
+	lot: (id: number) => api.get<FicheLot>(`/admin/fiches/lots/${id}`),
+	//  🔗 Des LIENS, comme l'export du parc (`acces.urlExportParc`) : la réponse est un
+	//  fichier, que le navigateur sait recevoir, cookies de session compris.
+	urlPdfPersonne: (id: number) => `${BASE}/admin/fiches/personnes/${id}/pdf`,
+	urlPdfLot: (id: number) => `${BASE}/admin/fiches/lots/${id}/pdf`,
+};

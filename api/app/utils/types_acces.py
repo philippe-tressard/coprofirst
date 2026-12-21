@@ -8,7 +8,7 @@ la même chose deux fois, à trois mots près — le modèle, sa table de liaiso
 le nom du champ qui porte la référence (``code`` pour le vigik, ``reference``
 pour la télécommande).
 
-Le dépôt savait déjà que c'était un défaut : ``_acces_admin_out`` porte, écrit à
+Le dépôt savait déjà que c'était un défaut : ``acces_admin_out`` porte, écrit à
 la main, *« les deux ont les mêmes champs utiles, et deux fonctions jumelles
 auraient divergé au premier ajout »*. Et ``detacher_acces`` avait été factorisé
 pour la même raison (#546) — au prix de **six paramètres** que chaque appelant

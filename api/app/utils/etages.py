@@ -102,7 +102,7 @@ def type_de_lot(lot) -> str:
     dictionnaire de test où le type est une chaîne. `auto_match_service` fait déjà
     ce `hasattr(..., "value")` sur un statut : la forme est celle du projet.
 
-    ⚠️ Publique, et employée par `_lot_read` : la même ligne y était écrite en
+    ⚠️ Publique, et employée par `lot_read` : la même ligne y était écrite en
     clair, et c'est la deuxième écriture qui aurait figé la première.
     """
     brut = getattr(lot, "type", None)
