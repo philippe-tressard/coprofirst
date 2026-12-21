@@ -210,6 +210,24 @@ EXIGENCES = [
         ("utils/purge_notifications.py", "def purger_notifications_lues"),
         ("notification lue",),
     ),
+    (
+        #  #3803 : les réponses du syndic aux relances, déclarées avec leur durée.
+        "la durée de conservation des réponses aux relances, appliquée par leur purge",
+        ("utils/conservation_donnees.py", "CONSERVATION_RELANCES_JOURS"),
+        ("réponses du syndic aux relances",),
+    ),
+    (
+        #  #3803 : le nom et l'adresse du premier auteur d'un courriel versé.
+        "l'effacement de l'auteur d'un courriel versé",
+        ("utils/conservation_donnees.py", "CONSERVATION_VERSEMENTS_JOURS"),
+        ("premier auteur",),
+    ),
+    (
+        #  #3803 : le motif et la délégation, après sa fin.
+        "la durée de conservation des délégations terminées",
+        ("utils/conservation_donnees.py", "CONSERVATION_DELEGATIONS_JOURS"),
+        ("délégations à un aidant",),
+    ),
 ]
 
 __all__ = ["EXIGENCES"]
