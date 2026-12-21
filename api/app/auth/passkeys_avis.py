@@ -27,11 +27,10 @@ def prevenir_de_l_ajout(
     (`test_courriels_transactionnels.py`)."""
     from app.utils.email import send_email
 
+    contexte = contexte_passkey(session, user)
+    contexte["passkey_nom"] = nom_passkey
     background_tasks.add_task(
-        send_email,
-        code="passkey_ajoutee_avis",
-        to=user.email,
-        context={**_contexte(session, user), "passkey_nom": nom_passkey},
+        send_email, code="passkey_ajoutee_avis", to=user.email, context=contexte
     )
 
 
@@ -42,18 +41,16 @@ def envoyer_le_lien_de_secours(
     à l'adresse du compte seulement, sans préférence qui le coupe."""
     from app.utils.email import send_email
 
+    contexte = contexte_passkey(session, user)
+    contexte["lien"] = f"{adresse_du_site()}/auth/passkeys-secours?jeton={jeton}"
     background_tasks.add_task(
-        send_email,
-        code="passkeys_lien_de_secours",
-        to=user.email,
-        context={
-            **_contexte(session, user),
-            "lien": f"{adresse_du_site()}/auth/passkeys-secours?jeton={jeton}",
-        },
+        send_email, code="passkeys_lien_de_secours", to=user.email, context=contexte
     )
 
 
-def _contexte(session: Session, user: Utilisateur) -> dict:
+def contexte_passkey(session: Session, user: Utilisateur) -> dict:
+    """Ce que les deux courriels des passkeys partagent — une fonction `contexte_*`, que
+    `test_email_contexte_appel.py` sait lire."""
     return {
         "destinataire": {"prenom": user.prenom},
         "residence": {"nom": nom_site(lire_cles(session, ("site_nom",)).get("site_nom"))},

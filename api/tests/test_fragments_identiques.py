@@ -74,7 +74,7 @@ from app.seed import EMAIL_TEMPLATES
 #: plus « affaire » — migration **0363**.
 #: ⬇️ Mise à jour le 21/12/2026 (#3775, lot 1b) : un modèle AJOUTÉ, `passkeys_lien_de_secours`,
 #: posé par le seed. Les autres corps sont inchangés.
-EMPREINTE = "e46fe66290bb53fe6ca6cc37bc23dd02e15882f3e17e2d46cf3649ad61ef2d5a"
+EMPREINTE = "4a51cb1c5008e8250695fc0d3d7d7d6232e05f2f07b8d94d0c4ee4d55c04b306"
 NOMBRE_ATTENDU = 40  # + passkeys_lien_de_secours (#3775, lot 1b), passkey_ajoutee_avis (#3775), ticket_partage, lien_partage (#1357), adresse_changement_avis (#1549),
 #  synthese_a_valider (#1643), ticket_copie_auteur, publication_copie_auteur,
 #  compte_inactif_avertissement (#1580), point_conseil_validation (#2042),
