@@ -32,7 +32,12 @@ from app.schemas_nom_servi import NomServi
 from .commun import BailCreateMulti, BailOut, BailTerminer, BailUpdate, lire_baux
 from app.auth.deps import est_moderateur, est_rattache_au_lot
 from app.utils.bailleur_du_lot import bailleur_du_lot
-from app.utils.locataire_du_bail import COORDONNEES_SAISIES, detacher_compte, rattacher_compte
+from app.utils.locataire_du_bail import (
+    COORDONNEES_SAISIES,
+    detacher_compte,
+    effacer_contact,
+    rattacher_compte,
+)
 from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
 from app.utils.acces_bail import adopter_declares, objets_remis, rendre_au_bailleur
 from app.auth.appartenance import (
@@ -163,8 +168,10 @@ def modifier_bail(session: Session, bail: LocationBail, data: BailUpdate) -> Non
 
 
 def terminer(session: Session, bail: LocationBail, date_sortie) -> None:
-    """Terminer un bail : ses badges reviennent au bailleur (`utils/acces_bail`). Ne committe pas."""
+    """Terminer un bail : ses badges reviennent au bailleur (`utils/acces_bail`), le courriel
+    et le téléphone du locataire s'effacent, son nom reste (`effacer_contact`). Ne committe pas."""
     rendre_au_bailleur(session, bail)
+    effacer_contact(bail)
     bail.statut = StatutBail.termine
     bail.date_sortie_reelle = date_sortie or horloge.aujourd_hui()
     bail.mis_a_jour_le = horloge.maintenant()
