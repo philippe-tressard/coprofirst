@@ -9,21 +9,7 @@
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
-
-const BASE = {
-	description: null,
-	cloture_le: '2027-04-30T10:00:00',
-	cloture_forcee: false,
-	resultats_publics: true,
-	auteur_id: 1,
-	cree_le: '2026-05-01T10:00:00',
-	perimetre_cible: ['résidence'],
-	public_cible: ['résidents'],
-	nb_votants: 4,
-	cloture: false,
-	archivee: false,
-	assiste_ia: false,
-};
+import { cliquerAuCentre, ligneSondage } from './sondage-simule';
 
 const RESULTATS = [
 	{ id: 31, libelle: 'Favorable', ordre: 0, champ_libre: false, nb_votes: 2, part: 50 },
@@ -31,22 +17,20 @@ const RESULTATS = [
 	{ id: 33, libelle: 'Sans avis', ordre: 2, champ_libre: false, nb_votes: 1, part: 25 },
 ];
 
-const OUVERT = { ...BASE, id: 7, question: 'Des bornes au parking ?', resultats: RESULTATS };
-const MASQUE = {
-	...BASE,
+const OUVERT = ligneSondage({ question: 'Des bornes au parking ?', resultats: RESULTATS });
+const MASQUE = ligneSondage({
 	id: 8,
 	question: 'Repeindre le hall ?',
 	resultats_publics: false,
 	resultats: null,
-};
-const CLOS = {
-	...BASE,
+});
+const CLOS = ligneSondage({
 	id: 9,
 	question: 'Changer le digicode ?',
 	cloture: true,
 	cloture_le: '2026-11-30T10:00:00',
 	resultats: RESULTATS,
-};
+});
 
 const carte = (page: Page, question: string) =>
 	page.locator('.sondage-card').filter({ hasText: question });
@@ -70,9 +54,7 @@ test('un sondage ouvert trace ses barres, marquées provisoires', async ({ page 
 	await expect(premiere.locator('.result-bar')).toHaveAttribute('style', /width:\s*50%/);
 });
 
-test('résultats retenus par la case décochée : aucune barre, aucun message', async ({
-	page,
-}) => {
+test('résultats retenus par la case décochée : aucune barre, aucun message', async ({ page }) => {
 	const c = carte(page, MASQUE.question);
 	await expect(c).toBeVisible();
 	await expect(c.locator('.result-row')).toHaveCount(0);
@@ -86,8 +68,6 @@ test('un sondage clos trace ses barres sans la mention provisoire', async ({ pag
 });
 
 test('un clic sur les barres ouvre la fiche (#3828)', async ({ page }) => {
-	const boite = await carte(page, OUVERT.question).locator('.result-row').first().boundingBox();
-	expect(boite).not.toBeNull();
-	await page.mouse.click(boite!.x + boite!.width / 2, boite!.y + boite!.height / 2);
+	await cliquerAuCentre(page, carte(page, OUVERT.question).locator('.result-row').first());
 	await expect(page).toHaveURL(/\/sondages\/7$/);
 });
