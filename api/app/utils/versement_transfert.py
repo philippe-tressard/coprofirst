@@ -67,6 +67,7 @@ from app.models.core import Ticket, TicketEvolution, Utilisateur
 from app.models.courriel import FilCourriel, MessageVerse, VersementCourriel
 from app.models.tickets import STATUTS_TICKET_CLOS, StatutTicket
 from app.utils import horloge
+from app.utils.recuperer import ou_rien
 from app.utils.valeurs import valeur
 
 
@@ -280,7 +281,7 @@ def detacher(session: Session, v: VersementCourriel, qui: Utilisateur) -> Ticket
     if not suites:
         raise HTTPException(409, "Ce transfert n'a écrit aucune suite.")
     premiere = suites[0]
-    auteur = session.get(Utilisateur, v.transfere_par_id) or qui
+    auteur = ou_rien(session, Utilisateur, v.transfere_par_id) or qui
     nouvelle = creer_affaire_du_fil(
         session,
         auteur,
