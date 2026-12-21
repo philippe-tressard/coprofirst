@@ -50,21 +50,27 @@
  *
  * Usage : npm run lint:nom-proprietaire  ·  --selftest pour exercer le contrôle
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
 import { echapperMotif } from './lib-balises.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte', '.ts'];
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = join(RACINE, 'src');
 //  `types.ts` et les modules qu'il ré-exporte (`types-affaire.ts`, `types-fil.ts`…) :
 //  un type porteur sorti de `types.ts` reste lu (#3853).
 const DOSSIER_API = join(SOURCE, 'lib', 'api');
-const TYPES = readdirSync(DOSSIER_API)
-	.filter((nom) => /^types(-[\w-]+)?\.ts$/.test(nom))
-	.map((nom) => join(DOSSIER_API, nom));
+const TYPES = fichiersSources(DOSSIER_API, ['.ts']).filter(
+	(chemin) =>
+		dirname(chemin) === DOSSIER_API &&
+		/^types(-[\w-]+)?\.ts$/.test(chemin.slice(DOSSIER_API.length + 1)),
+);
 
 /**
  * Les écrans qui rendent un porteur **sans que leur type le dise**.
@@ -98,16 +104,6 @@ const EXCEPTIONS = [
 		raison: 'la phrase « Saisi par … pour … » nomme explicitement les deux rôles',
 	},
 ];
-
-function fichiers(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...fichiers(chemin));
-		else if (/\.(svelte|ts)$/.test(nom)) sortie.push(chemin);
-	}
-	return sortie;
-}
 
 /**
  * Les types porteurs, LUS dans `types*.ts` — jamais recopiés ici.
@@ -315,7 +311,7 @@ const exceptionsVues = new Set();
 const porteursNonTypesVus = new Set();
 let controles = 0;
 
-for (const chemin of fichiers(SOURCE)) {
+for (const chemin of fichiersSources(SOURCE, EXTENSIONS)) {
 	const rel = relative(SOURCE, chemin).split(sep).join('/');
 	if (rel === 'lib/api/types.ts' || rel === 'lib/saisi-pour.ts') continue;
 

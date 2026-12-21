@@ -335,6 +335,11 @@ cascade. Le deplacer changerait le rendu sans changer une regle.
 		animation: none;
 	}
 }
+/*  Le retrait de l'en-tête (`EnteteCarte`, 0,7 rem) : le corps d'une carte s'aligne sur le titre
+    (#3820 : trois cartes le redisaient chacune chez soi). */
+.carte-corps-aligne {
+	padding: 0 0.7rem 0.75rem;
+}
 .btn-icon-warn {
 	background: transparent;
 	border: none;
@@ -531,6 +536,11 @@ cascade. Le deplacer changerait le rendu sans changer une regle.
 	letter-spacing: 0.06em;
 	color: var(--color-text-muted);
 	margin-bottom: 0.75rem;
+}
+/*  Sans la marge basse de la charte : le titre est seul dans son bloc (#3820 : trois écrans
+    le redisaient chacun chez soi). */
+.section-title-nu {
+	margin: 0;
 }
 
 /* ── L’action primaire d’un ONGLET qui n’a pas d’en-tête à lui ──

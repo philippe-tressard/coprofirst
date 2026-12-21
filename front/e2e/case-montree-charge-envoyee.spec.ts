@@ -140,6 +140,14 @@ async function ouvrirLaReponse(page: Page): Promise<{ formulaire: Locator; envoi
 	return { formulaire, envois };
 }
 
+/** La réponse ouverte, un commentaire saisi et le panneau « Diffusion » déplié. */
+async function ouvrirLaDiffusion(page: Page) {
+	const { formulaire, envois } = await ouvrirLaReponse(page);
+	await formulaire.getByRole('textbox', { name: /Commentaire/ }).fill('Réponse');
+	await formulaire.getByRole('button', { name: /^Diffusion/ }).click();
+	return { formulaire, envois };
+}
+
 test('« Répondre » ne montre ni Périmètre, ni Destinataires, ni les canaux de diffusion', async ({
 	page,
 }) => {
@@ -167,9 +175,7 @@ test('« Répondre » : chaque case rendue est déclarée, et part dans la charg
 
 for (const c of CASES_REPONSE) {
 	test(`« Répondre » : ${c.libelle.source} cochée part dans la charge`, async ({ page }) => {
-		const { formulaire, envois } = await ouvrirLaReponse(page);
-		await formulaire.getByRole('textbox', { name: /Commentaire/ }).fill('Réponse');
-		await formulaire.getByRole('button', { name: /^Diffusion/ }).click();
+		const { formulaire, envois } = await ouvrirLaDiffusion(page);
 		await formulaire.getByRole('checkbox', { name: c.libelle }).check();
 		await formulaire.getByRole('button', { name: 'Enregistrer' }).click();
 		await expect.poll(() => envois.length).toBe(1);
@@ -178,9 +184,7 @@ for (const c of CASES_REPONSE) {
 }
 
 test('« Répondre » : l’adresse externe saisie part dans la charge', async ({ page }) => {
-	const { formulaire, envois } = await ouvrirLaReponse(page);
-	await formulaire.getByRole('textbox', { name: /Commentaire/ }).fill('Réponse');
-	await formulaire.getByRole('button', { name: /^Diffusion/ }).click();
+	const { formulaire, envois } = await ouvrirLaDiffusion(page);
 	await formulaire
 		.getByRole('textbox', { name: /Notifier une adresse email externe/ })
 		.fill('gardien@exemple.test');

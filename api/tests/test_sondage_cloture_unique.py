@@ -51,11 +51,16 @@ def _sondage(session: Session, auteur_id: int, question: str, **kw) -> Sondage:
     return s
 
 
+def _ouvert_et_echeance_passee(base, cs) -> None:
+    """Un sondage ouvert et un dont l'échéance est passée (#3820 : deux tests le recopiaient)."""
+    _sondage(base, cs.id, "ouvert")
+    _sondage(base, cs.id, "echeance-passee", cloture_le=horloge.maintenant() - timedelta(days=1))
+
+
 def test_la_liste_transporte_la_cloture_sur_les_deux_voies(base):
     """Échéance passée ET clôture forcée : la liste le DIT, elle ne le suggère pas."""
     cs = compte(base, prefixe="cs", roles_json="conseil_syndical")
-    _sondage(base, cs.id, "ouvert")
-    _sondage(base, cs.id, "echeance-passee", cloture_le=horloge.maintenant() - timedelta(days=1))
+    _ouvert_et_echeance_passee(base, cs)
     _sondage(base, cs.id, "echeance-future", cloture_le=horloge.maintenant() + timedelta(days=7))
     _sondage(base, cs.id, "force", cloture_forcee=True)
 
@@ -74,8 +79,7 @@ def test_la_liste_transporte_la_cloture_sur_les_deux_voies(base):
 def test_la_liste_et_la_fiche_ne_se_contredisent_jamais(base):
     """Le défaut du 17/07/2026, en germe : visible dans une vue, absent de l'autre."""
     cs = compte(base, prefixe="cs", roles_json="conseil_syndical")
-    _sondage(base, cs.id, "ouvert")
-    _sondage(base, cs.id, "echeance-passee", cloture_le=horloge.maintenant() - timedelta(days=1))
+    _ouvert_et_echeance_passee(base, cs)
     _sondage(base, cs.id, "force", cloture_forcee=True)
 
     for lu in list_sondages(session=base, user=cs):
