@@ -16,6 +16,7 @@ from app.utils.assiste_ia import AssisteIACorrection, AssisteIAEntree, AssisteIA
 from app.models.communaute import Sondage
 from app.schemas import ListeJson
 from app.schemas_communaute import ReponseCommunauteRead
+from app.utils import horloge
 from app.utils.perimetres.servi import AvecPerimetreLibelle
 
 
@@ -52,7 +53,8 @@ class OptionCreate(BaseModel):
 class SondageCreate(AssisteIAEntree):
     question: str
     description: Optional[str] = None
-    cloture_le: Optional[datetime] = None
+    #: UTC naïf, comme en base, quelle que soit la forme reçue (#3796).
+    cloture_le: Optional[horloge.InstantRecu] = None
     resultats_publics: bool = True
     options: list[OptionCreate]
     #  MÊMES deux champs que les publications : codes de périmètre et codes de
@@ -160,7 +162,9 @@ class SondageUpdate(AssisteIACorrection):
 
     question: Optional[str] = None
     description: Optional[str] = None
-    cloture_le: Optional[datetime] = None
+    #: UTC naïf : la garde « la clôture recule » le compare à la date de la base,
+    #: et un instant conscient y levait une 500 (#3796).
+    cloture_le: Optional[horloge.InstantRecu] = None
     resultats_publics: Optional[bool] = None
     options: Optional[List[OptionCorrection]] = None
 
