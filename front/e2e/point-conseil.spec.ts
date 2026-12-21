@@ -12,6 +12,7 @@
  *  SUIVANTE se déplie et son titre se place en haut de l'écran.
  */
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { releverEnvois } from './releves';
 import type { CompteRenduPoint, CrAffaire, ParticipantsPoint, SuiviAffaires } from '../src/lib/api';
 import { avecNomServi, nomServi } from './noms-servis';
 
@@ -173,12 +174,7 @@ const CR: CrAffaire = {
 };
 
 test('ouvrir un point, puis saisir le compte rendu d’une affaire', async ({ page }) => {
-	const envois: { quoi: string; corps: unknown }[] = [];
-	page.on('request', (r) => {
-		const url = new URL(r.url());
-		if (url.pathname.startsWith('/api/points-conseil') && r.method() !== 'GET')
-			envois.push({ quoi: `${r.method()} ${url.pathname}`, corps: r.postDataJSON() });
-	});
+	const envois = releverEnvois(page, '/api/points-conseil');
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/suivi-affaires') return RELEVE;
 		if (chemin === '/api/points-conseil/participants') return ANNUAIRE;

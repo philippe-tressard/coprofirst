@@ -29,6 +29,7 @@ export const CONSEIL_FICHES: Record<string, string> = {
 	'Clos le': 'Closed on',
 	'Commandes en attente': 'Pending orders',
 	'Compte fermé le': 'Account closed on',
+	Copropriétaire: 'Co-owner',
 	'Créé le': 'Created on',
 	'Exclusion définitive': 'Permanent exclusion',
 	'Fiche établie le {date}': 'Record drawn up on {date}',

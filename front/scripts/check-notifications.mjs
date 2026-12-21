@@ -23,8 +23,12 @@
  * plus le composant partagé ni un seul de ses usages, il ÉCHOUE au lieu de
  * conclure au vert (`standards/04-fiabilite-des-controles.md` §2, cas zéro).
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative, sep } from 'node:path';
+import { fichiersSources } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte', '.ts', '.js'];
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const COMPOSANT = 'lib/components/CanauxNotification.svelte';
@@ -62,16 +66,6 @@ const EXCEPTIONS = {
 
 /** Deux fragments distinctifs, un par tracé WhatsApp trouvé dans l'historique. */
 const TRACES_WHATSAPP = ['M17.472 14.382', 'M12 2C6.477 2 2 6.237'];
-
-function fichiers(dossier) {
-	const trouves = [];
-	for (const entree of readdirSync(dossier)) {
-		const chemin = join(dossier, entree);
-		if (statSync(chemin).isDirectory()) trouves.push(...fichiers(chemin));
-		else if (/\.(svelte|ts|js)$/.test(entree)) trouves.push(chemin);
-	}
-	return trouves;
-}
 
 /**
  * Le relevé sur des sources `[chemin, texte]`, chemins depuis `src/` : les cases et
@@ -120,7 +114,7 @@ if (process.argv.includes('--selftest')) {
 	autotestNotifications({ relever });
 }
 
-const tous = fichiers(RACINE);
+const tous = fichiersSources(RACINE, EXTENSIONS);
 //  Normalisé en `/` : sur Windows, `relative()` rend des `\`, et une clé
 //  d'exception écrite avec des `/` ne correspondrait jamais — l'exception
 //  serait ignorée en silence, ce qui est le pire des deux mondes.

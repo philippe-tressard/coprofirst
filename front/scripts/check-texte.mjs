@@ -36,11 +36,15 @@
  *
  *  Le module est en TypeScript : Node le lit sans drapeau depuis 22.18 (#2293).
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 
 import { contientTousLesMots, replier, sansAccents, slug } from '../src/lib/texte.ts';
 import { autotest } from './lib-autotest.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte', '.ts'];
 
 const RACINE = 'src';
 /** Le fichier qui a le droit — et le devoir — de l'écrire. */
@@ -58,15 +62,6 @@ const DEPLIEMENT = /\.normalize\(\s*['"]NFD['"]\s*\)/;
  *  une exception reconduite « au cas où » masquerait la suivante.
  */
 const EXCEPTIONS = {};
-
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (e.endsWith('.svelte') || e.endsWith('.ts')) acc.push(p);
-	}
-	return acc;
-}
 
 /**  La décision, PURE — testable sans toucher au disque.
  *   @returns {'ok'|'recopie'} */
@@ -171,7 +166,7 @@ if (casVus === 0) {
 	process.exit(2);
 }
 
-const tous = fichiers(RACINE);
+const tous = fichiersSources(RACINE, EXTENSIONS);
 const fautifs = [];
 const exceptionsVues = new Set();
 

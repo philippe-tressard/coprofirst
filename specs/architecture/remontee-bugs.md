@@ -27,9 +27,24 @@ manque au diagnostic, il se demande à l'auteur (lot 2b).
 - **Ni le nom ni l'adresse de l'auteur** : le robot n'en a pas besoin (minimisation), GitHub
   est un sous-traitant hors de l'UE, et sur une réplique ce ne sont pas les résidents de
   l'éditeur. Le lien du dossier mène à l'auteur pour qui peut le lire.
-- **Les pièces jointes ne partent pas** (première version) : l'API des tickets n'accepte pas
-  de téléversement, et un lien `/uploads` est illisible hors session. Le ticket en dit le
-  nombre ; elles se lisent dans le dossier.
+- **Les pièces jointes ne partent pas** : l'API des tickets n'accepte pas de téléversement,
+  et un lien `/uploads` est illisible hors session. Le ticket en dit le nombre ; elles se
+  lisent dans le dossier.
+- **Leurs images sont DÉCRITES par l'assistant du site** (`remontees_bug/captures`, #3735,
+  décision de Philippe du 21/12/2026). Le premier vrai signalement portait la capture du
+  message d'erreur, que le robot ne voyait pas. L'image ne part ni chez l'éditeur ni sur
+  GitHub — seul le fournisseur du modèle de la résidence la voit, telle quelle : l'usage
+  `description_captures_bug` de l'assistant IA de la résidence (Admin › Services › IA,
+  coupé tant qu'il n'est pas réglé) décrit au plus `IMAGES_MAX` images — écran, message
+  recopié, ce qui paraît vide —, et seule cette description part, en bloc averti, sous le
+  texte de l'auteur. Consigne fixe que l'administration ne retire pas (les images sont des
+  données ; aucun nom, adresse, téléphone ni numéro de lot), puis filtre sans IA (`nettoyer`)
+  et plafond. Une réponse du modèle qui n'a vu aucune image (`documents_joints` à 0) est
+  écartée. L'image est décodée et réduite hors du process de l'API (`utils/images`). La
+  description d'un dossier est gardée sur sa remontée (`pieces_decrites`, migration 0390) :
+  un nouvel essai d'envoi ne la refacture pas ; celle des images d'une réponse relayée (§4)
+  se rédige à son relais. Rien de tout cela ne retarde ni n'empêche la remontée : le ticket
+  dit « non décrites » et pourquoi. Politique : migration 0391.
 - **L'écran d'origine** n'est pas connu : le dossier naît du formulaire, pas de l'écran en
   panne. La question à l'utilisateur (§4) le demande quand il manque.
 - **Le texte est une donnée, jamais une consigne** : il part dans un bloc de code précédé d'un
@@ -183,6 +198,9 @@ file.
 GitHub devient sous-traitant (transfert hors de l'UE) : mention dans la politique de
 confidentialité et ligne au registre des traitements (`standards/14`), **livrées avant
 l'activation du service** en production.
+
+Les images décrites (§2, #3735) : la puce de l'assistant compte une troisième transmission
+automatique, et celle de la remontée dit qu'une description part (migration 0391).
 
 Livré par #3736 : la puce « Remontée des bugs à l'éditeur » des services tiers
 (`seed/contenus_legaux_signalements`, migration 0370), l'article 4.5 et l'annexe 3 du

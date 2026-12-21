@@ -68,8 +68,12 @@
  *  constate : si la forme des imports change, le compte s'effondre et le
  *  contrôle le dit — au lieu de déclarer tout le client mort.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { fichiersSources } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte', '.ts'];
 
 const RACINE = 'src';
 const API = join(RACINE, 'lib', 'api');
@@ -83,15 +87,6 @@ const MOTIFS = ['@sans-appelant-direct', '@sans-appelant-declare', '@sans-appela
 //  `lib/api/`. L'y soumettre reviendrait à demander à la fondation de déclarer
 //  qu'elle ne porte rien.
 const HORS_PERIMETRE = new Set(['client.ts']);
-
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (/\.(svelte|ts)$/.test(e)) acc.push(p);
-	}
-	return acc;
-}
 
 /**  Les méthodes de premier niveau d'un `export const <objet> = { … }`, avec la
  *   déclaration qui les précède (le bloc de commentaires qui les surplombe). */
@@ -295,7 +290,9 @@ for (const f of readdirSync(API).filter((f) => f.endsWith('.ts') && !HORS_PERIME
 
 const objets = new Set(toutes.map((m) => m.objet));
 const appelees = new Set();
-for (const p of fichiers(RACINE).filter((p) => !p.split('\\').join('/').includes('src/lib/api/'))) {
+for (const p of fichiersSources(RACINE, EXTENSIONS).filter(
+	(p) => !p.split('\\').join('/').includes('src/lib/api/'),
+)) {
 	for (const cle of appelsResolus(readFileSync(p, 'utf8'), objets)) appelees.add(cle);
 }
 

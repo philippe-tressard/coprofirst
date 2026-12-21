@@ -137,7 +137,9 @@ Le responsable du traitement :
    > **À vérifier** : la remontée des bugs (#3736). Le titre, la description et le
    > contexte d'un dossier « Bug » partent vers l'**éditeur de CoproFirst**, qui les
    > garde dans un dépôt privé hébergé par GitHub, Inc. (États-Unis) pour corriger le
-   > logiciel. L'éditeur y est-il un sous-traitant ultérieur, ou un destinataire qui
+   > logiciel. Ses images n'y partent pas : si l'assistant de rédaction est réglé pour cet
+   > usage, il en rédige une description — avec pour consigne de n'y recopier ni nom ni
+   > coordonnée —, et seule elle part (#3735). L'éditeur y est-il un sous-traitant ultérieur, ou un destinataire qui
    > poursuit sa propre finalité ? Et quelle garantie du chapitre V couvre le transfert
    > vers GitHub ? Ces deux réponses conditionnent l'accord écrit de l'article 5.
    > Pour trier ces signalements, l'éditeur les fait lire, réponses de l'auteur

@@ -65,7 +65,7 @@ const personne = (p: Partial<PersonneLiee> & { nom: string }): PersonneLiee => (
 	...p,
 });
 
-const BAILLERESSE = personne({
+export const BAILLERESSE = personne({
 	id: 7,
 	nom: 'Claire MERCIER',
 	lien: 'bailleur',
@@ -191,7 +191,14 @@ export const FICHE_PERSONNE: FichePersonne = {
 		communaute_exclusion: null,
 		communaute_exclu_jusqu_au: null,
 	},
-	lots: [{ ...LOGEMENT, type_lien_libelle: 'Copropriétaire bailleur', occupant: LOCATAIRE }],
+	lots: [
+		{
+			...LOGEMENT,
+			type_lien_libelle: 'Copropriétaire bailleur',
+			occupant: LOCATAIRE,
+			coproprietaires: [],
+		},
+	],
 	baux: [BAIL],
 	mandats: [],
 	delegations: [],

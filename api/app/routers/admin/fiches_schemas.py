@@ -92,6 +92,9 @@ class LotDeLaPersonne(LotRead):
     type_lien_libelle: str = ""
     #: Qui l'occupe à ce titre : le locataire du bail en cours, s'il y en a un.
     occupant: Optional[PersonneLiee] = None
+    #: Quand la personne n'en est pas copropriétaire (locataire, occupant…) : à qui est ce
+    #: lot — ses comptes copropriétaires, sinon le nom du fichier des lots. Vide sinon.
+    coproprietaires: list[PersonneLiee] = []
 
 
 class BailFiche(BailArrivantOut):

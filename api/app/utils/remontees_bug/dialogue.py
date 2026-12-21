@@ -41,7 +41,7 @@ from sqlmodel import Session, col, select
 from app.models.core import MessageTicket, Ticket, TicketEvolution, Utilisateur
 from app.models.tickets import StatutTicket
 from app.models.remontees import RemonteeBug, RemonteeMessage
-from app.utils.remontees_bug import contrat, github
+from app.utils.remontees_bug import captures, contrat, github
 from app.utils.valeurs import valeur
 
 logger = logging.getLogger("hostachy.remontees_bug")
@@ -330,8 +330,15 @@ def _sortants(
     relayees = 0
     try:
         for suite in _reponses(session, ligne):
+            #  Ses images, décrites par l'assistant du site — jamais les fichiers (#3735).
+            etat, images = captures.decrire(session, captures.images_de(suite.fichiers_urls))
             numero = commenter(
-                ligne.numero_ticket, contrat.corps_de_reponse(texte_brut(suite.contenu or ""))
+                ligne.numero_ticket,
+                contrat.corps_de_reponse(
+                    texte_brut(suite.contenu or ""),
+                    "" if etat == captures.AUCUNE else etat,
+                    images,
+                ),
             )
             session.add(
                 RemonteeMessage(
