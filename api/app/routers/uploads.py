@@ -14,6 +14,7 @@ from app.auth.deps import get_current_user, require_cs_or_admin
 from app.database import get_session
 from app.models.core import Copropriete, Utilisateur
 from app.utils.stockage import stockage
+from app.utils.fichiers_sans_porteur import effacer_apres_validation
 from app.utils.fichiers import (
     FAMILLES,
     enregistrer_fichier_recu,
@@ -77,6 +78,8 @@ def upload_avatar(
 ):
     """Upload et sauvegarde la photo de profil de l'utilisateur connecté."""
     url = _save_image(file, "avatars", session, user, max_dim=400)
+    #  L'ancienne photo part après la validation (#3832) : elle restait sur le disque.
+    effacer_apres_validation(session, [user.photo_url])
     user.photo_url = url
     session.add(user)
     session.commit()

@@ -63,7 +63,7 @@ class PieceJointe:
     """Un fichier à faire lire au modèle, décrit sans forme de transport.
 
     Le métier (la synthèse d'un contrat) dit QUOI joindre ; c'est le fournisseur
-    qui sait sous quelle forme — `bloc_document()`. Sans cette séparation, la
+    qui sait sous quelle forme — `bloc_joint()`. Sans cette séparation, la
     synthèse connaîtrait le format de message d'OpenAI, et un quatrième
     fournisseur obligerait à rouvrir un fichier qui parle de contrats.
     """
@@ -94,6 +94,17 @@ class Fournisseur:
 
     def entetes(self, cle: str) -> dict[str, str]:
         return {"Authorization": f"Bearer {cle}", "Content-Type": "application/json"}
+
+    def bloc_joint(self, piece: PieceJointe) -> dict[str, Any]:
+        """Le bloc d'une pièce jointe : une IMAGE se regarde, un document se lit — deux
+        formes chez chaque fournisseur (#3735 : les captures d'un dossier Bug)."""
+        if piece.mime.startswith("image/"):
+            return self.bloc_image(piece.mime, piece.donnees_b64)
+        return self.bloc_document(piece.nom, piece.mime, piece.donnees_b64)
+
+    def bloc_image(self, mime: str, donnees_b64: str) -> dict[str, Any]:
+        """Une image jointe au message (format d'OpenAI, qu'Azure partage)."""
+        return {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{donnees_b64}"}}
 
     def bloc_document(self, nom: str, mime: str, donnees_b64: str) -> dict[str, Any]:
         """Un fichier JOINT au message, pour que le modèle le lise lui-même.
@@ -328,6 +339,13 @@ class FournisseurAnthropic(Fournisseur):
             "x-api-key": cle,
             "anthropic-version": "2023-06-01",
             "Content-Type": "application/json",
+        }
+
+    def bloc_image(self, mime: str, donnees_b64: str) -> dict[str, Any]:
+        """Même intention qu'OpenAI, autre forme — d'où la redéfinition."""
+        return {
+            "type": "image",
+            "source": {"type": "base64", "media_type": mime, "data": donnees_b64},
         }
 
     def bloc_document(self, nom: str, mime: str, donnees_b64: str) -> dict[str, Any]:
