@@ -1,8 +1,9 @@
 """Les durées arbitrées le 21/12/2026, dans la politique (#3803, migration 0387).
 
-Trois puces de « 5. Durée de conservation », après la personne extérieure : les
+Cinq puces de « 5. Durée de conservation », après la personne extérieure : les
 réponses du syndic aux relances (que la politique ne déclarait pas), le nom et
-l'adresse d'un versement de courriel, les délégations terminées. Chaque durée se
+l'adresse d'un versement de courriel, les délégations terminées, le contact des
+présents à un point du conseil, les noms des tableaux importés. Chaque durée se
 compose de la constante qui l'applique (`utils/conservation_donnees`), jamais en clair.
 
 L'anglais suit le français ; il n'est servi que relu par un juriste
@@ -11,6 +12,7 @@ L'anglais suit le français ; il n'est servi que relu par un juriste
 
 from app.utils.conservation_donnees import (
     CONSERVATION_DELEGATIONS_JOURS,
+    CONSERVATION_NOMS_IMPORT_JOURS,
     CONSERVATION_RELANCES_JOURS,
     CONSERVATION_VERSEMENTS_JOURS,
 )
@@ -37,6 +39,14 @@ CONSERVATION_DONNEES = (
     "<li>Délégations à un aidant\xa0: le motif est effacé dès que la délégation prend fin "
     "(révocation, ou date de fin passée)\xa0; la délégation est <strong>supprimée "
     f"automatiquement {_fr(CONSERVATION_DELEGATIONS_JOURS)}</strong> après sa fin.</li>"
+    "<li>Personnes présentes à un point du conseil syndical avec le syndic (téléphone et "
+    "courriel)\xa0: ils servent seulement à envoyer le lien qui valide le compte rendu, et "
+    "sont <strong>effacés dès sa validation</strong>. Le nom, l'entreprise et la fonction "
+    "restent dans le compte rendu.</li>"
+    "<li>Noms des tableaux importés par l'administrateur (lots, badges, télécommandes de "
+    "parking)\xa0: ils servent à rattacher chaque ligne au compte de la personne qui "
+    f"s'inscrit, et sont <strong>effacés {_fr(CONSERVATION_NOMS_IMPORT_JOURS)}</strong> "
+    "après l'import.</li>"
 )
 
 CONSERVATION_DONNEES_EN = (
@@ -50,6 +60,14 @@ CONSERVATION_DONNEES_EN = (
     "<li>Delegations to a carer: the reason is erased as soon as the delegation ends "
     "(revoked, or end date passed); the delegation is <strong>deleted automatically "
     f"{_en(CONSERVATION_DELEGATIONS_JOURS)}</strong> after its end.</li>"
+    "<li>People present at a meeting between the co-owners' council and the managing agent "
+    "(telephone and email): they serve only to send the link that confirms the minutes, and "
+    "are <strong>erased as soon as they are confirmed</strong>. The name, company and role "
+    "remain in the minutes.</li>"
+    "<li>Names in the spreadsheets imported by the administrator (units, access fobs, car "
+    "park remotes): they serve to link each row to the account of the person who signs up, "
+    f"and are <strong>erased {_en(CONSERVATION_NOMS_IMPORT_JOURS)}</strong> after the "
+    "import.</li>"
 )
 
 __all__ = ["CONSERVATION_DONNEES", "CONSERVATION_DONNEES_EN"]

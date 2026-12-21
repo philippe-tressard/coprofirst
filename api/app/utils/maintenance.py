@@ -70,6 +70,8 @@ def purger() -> tuple[dict[str, int], list[str]]:
             "relances",
             "versements",
             "delegations",
+            "imports",
+            "presents",
         ),
         0,
     )
@@ -99,7 +101,8 @@ def purger() -> tuple[dict[str, int], list[str]]:
     except Exception as exc:  # noqa: BLE001 — une étape en échec n'arrête pas la maintenance
         erreurs.append(f"purge appareils: {exc}")
 
-    #  Les durées arbitrées le 21/12/2026 (#3803) : relances, versements, délégations.
+    #  Les durées arbitrées le 21/12/2026 (#3803) : relances, versements, délégations,
+    #  noms d'import, contact des présents.
     try:
         with contexte.nouvelle_session() as s:
             comptes.update(purger_conservation(s, maintenant, horloge.aujourd_hui()))

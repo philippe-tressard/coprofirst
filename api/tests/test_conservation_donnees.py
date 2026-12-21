@@ -123,7 +123,7 @@ def test_une_seconde_purge_ne_trouve_plus_rien(session):
         session, statut=StatutDelegation.revoquee, revoque_le=MAINTENANT - timedelta(days=3)
     )
     _purger(session)
-    assert _purger(session) == {"relances": 0, "versements": 0, "delegations": 0}
+    assert set(_purger(session).values()) == {0}
 
 
 def test_revoquer_efface_le_motif_tout_de_suite():

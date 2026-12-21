@@ -228,6 +228,18 @@ EXIGENCES = [
         ("utils/conservation_donnees.py", "CONSERVATION_DELEGATIONS_JOURS"),
         ("délégations à un aidant",),
     ),
+    (
+        #  #3803 : le contact des présents, effacé à la validation du compte rendu.
+        "l'effacement du contact des présents à un point du conseil",
+        ("utils/conservation_donnees.py", "def effacer_contact_des_presents"),
+        ("effacés dès sa validation",),
+    ),
+    (
+        #  #3803 : les noms des tableaux importés, effacés après deux ans.
+        "la durée de conservation des noms importés",
+        ("utils/conservation_donnees.py", "CONSERVATION_NOMS_IMPORT_JOURS"),
+        ("noms des tableaux importés",),
+    ),
 ]
 
 __all__ = ["EXIGENCES"]

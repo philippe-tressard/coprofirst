@@ -311,7 +311,8 @@
 								<td class="texte-sm">{champDe(imp, c.cle) ?? '—'}</td>
 							{/each}
 							<td>
-								<span class="proprietaire">{imp.nom_proprietaire}</span>
+								<!-- Effacé deux ans après l'import (#3803) : le tiret, comme l'import des lots. -->
+								<span class="proprietaire">{imp.nom_proprietaire || '—'}</span>
 								{#if imp.nom_locataire}
 									<span class="muted texte-sm">
 										{SEPARATEUR.point}{$t('loc. {nom}', {

@@ -1,16 +1,18 @@
 """Les durées de conservation arbitrées le 21/12/2026 (#3803) — et la purge qui les applique.
 
-Trois données personnelles n'avaient ni durée ni purge (`standards/14` §1 : une durée
-écrite sans purge est fictive). Philippe a validé ces durées le 21/12/2026 :
+Cinq données personnelles n'avaient ni durée ni purge (`standards/14` §1 : une durée
+écrite sans purge est fictive). Philippe a validé ces durées le 21/12/2026 (les deux dernières à 13:00) :
 
 | Donnée | Règle |
 |---|---|
 | réponses du syndic aux relances (expéditeur, texte entier) | la relance et ses réponses partent **3 ans** après l'envoi de la relance |
 | nom et adresse du premier auteur d'un versement de courriel | vidés à la **validation** du versement, sinon **90 jours** après lui ; la ligne reste, sans nom |
 | délégation terminée (révoquée, expirée, ou dont la date de fin est passée) | le **motif** s'efface à la fin ; la ligne part **1 an** après la fin |
+| noms d'une ligne de classeur importée (lots, Vigik, télécommandes) | effacés **2 ans** après l'import, résolue ou non ; la ligne reste |
+| téléphone et courriel d'un présent à un point du conseil | effacés à la **validation** du compte rendu ; le jeton reste |
 
-Le geste efface ce qu'il peut au moment où il a lieu : `versement_transfert.valider`
-et la révocation d'une délégation. Cette purge, lancée chaque semaine par
+Le geste efface ce qu'il peut au moment où il a lieu : `versement_transfert.valider`,
+la révocation d'une délégation, `points_conseil_validation.valider_point`. Cette purge, lancée chaque semaine par
 `maintenance.purger`, couvre le reste : les durées échues, les délégations arrivées
 à leur date de fin sans geste, et les lignes d'avant ce lot.
 
@@ -26,8 +28,11 @@ from datetime import date, datetime, timedelta
 from sqlalchemy import and_, delete, or_, select, update
 from sqlmodel import Session
 
+from app.models.acces import TelecommandeImport, VigikImport
 from app.models.courriel import RelanceCourriel, ReponseRelance, VersementCourriel
 from app.models.delegations import Delegation, StatutDelegation
+from app.models.lot_import import LotImport
+from app.models.points_conseil import VALIDE, PointConseil, PresentPoint
 
 #: Les réponses du syndic à une relance — et la relance avec elles.
 CONSERVATION_RELANCES_JOURS = 3 * 365
@@ -35,6 +40,12 @@ CONSERVATION_RELANCES_JOURS = 3 * 365
 CONSERVATION_VERSEMENTS_JOURS = 90
 #: Une délégation, après sa fin.
 CONSERVATION_DELEGATIONS_JOURS = 365
+#: Les noms d'une ligne de classeur, après son import : ils servent au rapprochement
+#: avec les inscriptions tardives (`auto_match_service`) et au repérage des doublons.
+CONSERVATION_NOMS_IMPORT_JOURS = 2 * 365
+
+#: Le nom du propriétaire effacé : la colonne est obligatoire, la chaîne vide la remplit.
+NOM_EFFACE = ""
 
 #: Une délégation finie par un geste. Celle dont la date de fin est passée l'est aussi,
 #: sans que son statut le dise : `fin_de_delegation` la lit.
@@ -48,6 +59,50 @@ def vider_auteur_du_versement(v: VersementCourriel) -> None:
     v.premier_adresse = None
 
 
+def meme_proprietaire(colonne, nom: str):
+    """Au réimport, une ligne déjà là porte ce nom, ou un nom effacé : le code la
+    reconnaît alors seul (décision du 21/12/2026)."""
+    return or_(colonne == nom, colonne == NOM_EFFACE)
+
+
+def effacer_contact_des_presents(session: Session, points) -> int:
+    """Le téléphone et le courriel des présents des points désignés (`points` : un
+    identifiant, ou une sous-requête d'identifiants). Ils ne servaient qu'à envoyer le
+    lien de validation ; le jeton reste, il dit qui était destinataire."""
+    cible = (
+        PresentPoint.point_id.in_(points)  # type: ignore[attr-defined]
+        if not isinstance(points, int)
+        else PresentPoint.point_id == points
+    )
+    return session.execute(
+        update(PresentPoint)
+        .where(
+            cible,
+            or_(PresentPoint.telephone.is_not(None), PresentPoint.email.is_not(None)),  # type: ignore[union-attr]
+        )
+        .values(telephone=None, email=None)
+    ).rowcount
+
+
+def _effacer_noms_importes(session: Session, limite: datetime) -> int:
+    effaces = 0
+    for table in (VigikImport, TelecommandeImport):
+        effaces += session.execute(
+            update(table)
+            .where(
+                table.importe_le < limite,
+                or_(table.nom_proprietaire != NOM_EFFACE, table.nom_locataire.is_not(None)),  # type: ignore[union-attr]
+            )
+            .values(nom_proprietaire=NOM_EFFACE, nom_locataire=None)
+        ).rowcount
+    effaces += session.execute(
+        update(LotImport)
+        .where(LotImport.importe_le < limite, LotImport.nom_coproprietaire.is_not(None))  # type: ignore[operator, union-attr]
+        .values(nom_coproprietaire=None)
+    ).rowcount
+    return effaces
+
+
 def _fin_avant(limite_instant: datetime, limite_jour: date):
     """Le prédicat « finie avant la limite » : révoquée avant elle, ou dont la date de
     fin est passée avant elle."""
@@ -58,7 +113,7 @@ def _fin_avant(limite_instant: datetime, limite_jour: date):
 
 
 def purger(session: Session, maintenant: datetime, aujourd_hui: date) -> dict[str, int]:
-    """Applique les trois règles. Sans `commit` : l'appelant valide. Rend les comptes."""
+    """Applique les cinq règles. Sans `commit` : l'appelant valide. Rend les comptes."""
     limite_relances = maintenant - timedelta(days=CONSERVATION_RELANCES_JOURS)
     anciennes = select(RelanceCourriel.id).where(RelanceCourriel.cree_le < limite_relances)
     reponses = session.execute(
@@ -98,8 +153,18 @@ def purger(session: Session, maintenant: datetime, aujourd_hui: date) -> dict[st
         )
     ).rowcount
 
+    imports = _effacer_noms_importes(
+        session, maintenant - timedelta(days=CONSERVATION_NOMS_IMPORT_JOURS)
+    )
+    presents = effacer_contact_des_presents(
+        session,
+        select(PointConseil.id).where(PointConseil.etat == VALIDE),
+    )
+
     return {
         "relances": relances + reponses,
         "versements": versements,
         "delegations": delegations + motifs,
+        "imports": imports,
+        "presents": presents,
     }

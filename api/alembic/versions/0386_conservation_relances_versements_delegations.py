@@ -1,7 +1,8 @@
-"""Rattrapage des durées arbitrées le 21/12/2026 (#3803) : relances, versements, délégations.
+"""Rattrapage des durées arbitrées le 21/12/2026 (#3803) : relances, versements, délégations,
+noms d'import, contact des présents.
 
 Le code applique désormais ces règles : au geste (validation d'un versement,
-révocation d'une délégation), et chaque semaine (`utils/conservation_donnees.purger`,
+révocation d'une délégation, validation d'un point du conseil), et chaque semaine (`utils/conservation_donnees.purger`,
 lancée par `maintenance.purger`). Cette migration les applique UNE fois à la MEP, aux
 lignes d'avant, sans attendre le dimanche :
 
@@ -9,7 +10,10 @@ lignes d'avant, sans attendre le dimanche :
 - un versement validé, ou vieux de plus de 90 jours, perd le nom et l'adresse de son
   premier auteur ; la ligne reste ;
 - une délégation finie (révoquée, expirée, ou dont la date de fin est passée) perd son
-  motif, et part si elle est finie depuis plus d'un an.
+  motif, et part si elle est finie depuis plus d'un an ;
+- une ligne de classeur importée depuis plus de 2 ans perd ses noms (la chaîne vide
+  pour le nom du propriétaire, obligatoire) ; la ligne reste ;
+- un présent à un point du conseil validé perd son téléphone et son courriel.
 
 Les règles sont recopiées ici en SQL, figées : une migration ne suit pas le code qui
 évolue après elle. Idempotente : un second passage ne trouve plus rien. Compatible avec
@@ -71,6 +75,23 @@ def upgrade() -> None:
         ).bindparams(
             instant=maintenant - timedelta(days=365), jour=aujourd_hui - timedelta(days=365)
         )
+    )
+
+
+    deux_ans = maintenant - timedelta(days=2 * 365)
+    for sql in (
+        "UPDATE vigik_import SET nom_proprietaire = '', nom_locataire = NULL "
+        "WHERE importe_le < :limite AND (nom_proprietaire <> '' OR nom_locataire IS NOT NULL)",
+        "UPDATE telecommande_import SET nom_proprietaire = '', nom_locataire = NULL "
+        "WHERE importe_le < :limite AND (nom_proprietaire <> '' OR nom_locataire IS NOT NULL)",
+        "UPDATE lot_import SET nom_coproprietaire = NULL "
+        "WHERE importe_le < :limite AND nom_coproprietaire IS NOT NULL",
+    ):
+        op.execute(text(sql).bindparams(limite=deux_ans))
+    op.execute(
+        "UPDATE point_conseil_present SET telephone = NULL, email = NULL "
+        "WHERE (telephone IS NOT NULL OR email IS NOT NULL) "
+        "AND point_id IN (SELECT id FROM point_conseil WHERE etat = 'valide')"
     )
 
 

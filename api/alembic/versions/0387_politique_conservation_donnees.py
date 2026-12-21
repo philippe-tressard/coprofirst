@@ -1,6 +1,6 @@
-"""La politique dit les durées arbitrées le 21/12/2026 : relances, versements, délégations (#3803).
+"""La politique dit les durées arbitrées le 21/12/2026 : relances, versements, délégations, présents, imports (#3803).
 
-Trois puces de « 5. Durée de conservation », insérées après la personne extérieure
+Cinq puces de « 5. Durée de conservation », insérées après la personne extérieure
 (`seed/contenus_legaux_conservation_donnees`). Elles entrent dans le texte servi avec la
 purge qui les applique (`utils/conservation_donnees`, rattrapage par la 0386) : jamais
 avant, sans quoi la durée annoncée serait fictive. La première déclare aussi les
