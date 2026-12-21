@@ -84,7 +84,6 @@ def _presents_read(presents: list[PresentPoint]) -> list[PresentRead]:
             PresentRead,
             p,
             destinataire=validation.est_destinataire(p),
-            par_derogation=p.valide_par_id is not None,
         )
         for p in presents
     ]
@@ -123,7 +122,7 @@ def _compte_rendu_read(session: Session, point: PointConseil, user: Utilisateur,
                 auteur=regles.nom_present(noms[c.present_id]) if c.present_id in noms else "",
                 contenu=c.contenu,
                 cree_le=c.cree_le,
-                par_derogation=c.saisi_par_id is not None,
+                par_derogation=c.par_derogation,
             )
             for c in commentaires
         ],

@@ -210,6 +210,63 @@ EXIGENCES = [
         ("utils/purge_notifications.py", "def purger_notifications_lues"),
         ("notification lue",),
     ),
+    (
+        #  #3803 : les réponses du syndic aux relances, déclarées avec leur durée.
+        "la durée de conservation des réponses aux relances, appliquée par leur purge",
+        ("utils/conservation_donnees.py", "CONSERVATION_RELANCES_JOURS"),
+        ("réponses du syndic aux relances",),
+    ),
+    (
+        #  #3803 : le nom et l'adresse du premier auteur d'un courriel versé.
+        "l'effacement de l'auteur d'un courriel versé",
+        ("utils/conservation_donnees.py", "CONSERVATION_VERSEMENTS_JOURS"),
+        ("premier auteur",),
+    ),
+    (
+        #  #3803 : le motif et la délégation, après sa fin.
+        "la durée de conservation des délégations terminées",
+        ("utils/conservation_donnees.py", "CONSERVATION_DELEGATIONS_JOURS"),
+        ("délégations à un aidant",),
+    ),
+    (
+        #  #3803 : le contact des présents, effacé à la validation du compte rendu.
+        "l'effacement du contact des présents à un point du conseil",
+        ("utils/conservation_donnees.py", "def effacer_contact_des_presents"),
+        ("effacés dès sa validation",),
+    ),
+    (
+        #  #3803 : les noms des tableaux importés, effacés après deux ans.
+        "la durée de conservation des noms importés",
+        ("utils/conservation_donnees.py", "CONSERVATION_NOMS_IMPORT_JOURS"),
+        ("noms des tableaux importés",),
+    ),
+    (
+        #  #3799 : l'éditeur fait trier les signalements reçus par un modèle d'Anthropic
+        #  (`claude -p`), à blanc compris. Le déclencheur vit hors d'`app/`, sous `api/`.
+        "le tri des signalements par le robot de l'éditeur, chez Anthropic",
+        ("../scripts/trier_signalement.py", "ANTHROPIC_API_KEY"),
+        ("anthropic",),
+    ),
 ]
 
-__all__ = ["EXIGENCES"]
+#: #3801 : CHAQUE usage de l'assistant (`utils/llm_usages.USAGES`) a sa mention dans la
+#: politique — un usage neuf ne se livre plus sans elle. Code de l'usage → passage attendu.
+MENTIONS_PAR_USAGE = {
+    "synthese_contrat": "synthèse d'un contrat",
+    "description": "reformulation",
+    "reponse_courriel": "réponse reçue par courriel",
+    "synthese_affaire": "synthèse d'un dossier clos",
+    "question_reglement": "question au règlement de copropriété",
+    "synthese_affaires_en_cours": "résumer les dossiers en cours",
+    "fusion_affaires": "fusion de dossiers",
+    "lecture_etat_descriptif": "lire l'état descriptif",
+    "transcription_pv_ag": "transcrire un procès-verbal",
+}
+
+#: Les usages qui ne transmettent AUCUNE donnée de personne, et pourquoi (21/12/2026).
+USAGES_SANS_MENTION = {
+    #  le nom d'un modèle et la grille de prix publique de son fournisseur, rien d'autre.
+    "tarif_modele": "nom du modèle et grille publique du fournisseur",
+}
+
+__all__ = ["EXIGENCES", "MENTIONS_PAR_USAGE", "USAGES_SANS_MENTION"]

@@ -183,6 +183,11 @@ Livré par #3736 : la puce « Remontée des bugs à l'éditeur » des services t
 contrat de sous-traitance modèle (`docs/contrat-sous-traitance-modele.md`), la ligne
 « Bug » du manuel.
 
+Le robot de tri (#3735) fait lire chaque ticket, réponses comprises, par un modèle
+d'Anthropic (`claude -p`), essai à blanc compris : la même puce et l'annexe 3 le disent
+depuis #3799 (`TRI_PAR_L_EDITEUR`), et `aides_exigences_politique.EXIGENCES` exige
+« Anthropic » tant que `api/scripts/trier_signalement.py` porte sa clé.
+
 **Conservation** (décision de Philippe du 19/12/2026) : un ticket est **supprimé** du
 dépôt privé `CONSERVATION_JOURS` jours (12 mois) après sa création, ou plus tôt à la
 demande de l'auteur. Supprimé, pas modifié : une modification laisse l'ancien titre et
