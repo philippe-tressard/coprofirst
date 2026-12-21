@@ -3559,6 +3559,10 @@
       "fr": "Occupant",
       "en": "Occupant"
     },
+    "fiche_cs_coproprietaire": {
+      "fr": "Copropriétaire",
+      "en": "Co-owner"
+    },
     "fiche_cs_autres_lots": {
       "fr": "Autres lots",
       "en": "Other units"

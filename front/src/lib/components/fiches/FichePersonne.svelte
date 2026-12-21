@@ -31,6 +31,8 @@
 
 	$: c = fiche.compte;
 	$: p = fiche.participation;
+	/** Un locataire, un occupant : à qui est le lot — la colonne ne paraît que pour lui. */
+	$: avecCopro = fiche.lots.some((lot) => lot.coproprietaires.length > 0);
 	let sections: SectionDeFiche[];
 	$: sections = [
 		{ code: 'identite', titre: $t('Identité et contact') },
@@ -106,6 +108,7 @@
 				<th>{$t('Situation')}</th>
 				<th>{$t('Lien')}</th>
 				<th>{$t('Occupant')}</th>
+				{#if avecCopro}<th>{$t('Copropriétaire')}</th>{/if}
 			</svelte:fragment>
 			{#each fiche.lots as lot (lot.id)}
 				<tr>
@@ -118,6 +121,13 @@
 					<td>
 						{#if lot.occupant}<PersonneFiche personne={lot.occupant} />{/if}
 					</td>
+					{#if avecCopro}
+						<td>
+							{#each lot.coproprietaires as copro, i (copro.id ?? copro.nom)}
+								{#if i > 0}<br />{/if}<PersonneFiche personne={copro} />
+							{/each}
+						</td>
+					{/if}
 				</tr>
 			{/each}
 		</TableFiche>

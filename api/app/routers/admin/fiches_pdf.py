@@ -265,6 +265,8 @@ def html_fiche_personne(
         return formuler_document(gabarit, langue, **valeurs)
 
     c, p = f.compte, f.participation
+    #  La colonne « Copropriétaire » ne paraît que si un lot de la personne n'est pas le sien.
+    copro = any(lot.coproprietaires for lot in f.lots)
     oui, non = t("Oui"), t("Non")
     exclusion = {
         "definitif": t("Exclusion définitive"),
@@ -295,7 +297,8 @@ def html_fiche_personne(
         (
             t("Lots et liens"),
             _table(
-                [t("Lot"), t("Nature"), t("Situation"), t("Lien"), t("Occupant")],
+                [t("Lot"), t("Nature"), t("Situation"), t("Lien"), t("Occupant")]
+                + ([t("Copropriétaire")] if copro else []),
                 [
                     [
                         _e(lot.nom_du_lot),
@@ -308,6 +311,7 @@ def html_fiche_personne(
                         _e(lot.type_lien_libelle),
                         _personne(lot.occupant, t) if lot.occupant else "",
                     ]
+                    + (["<br>".join(_personne(p, t) for p in lot.coproprietaires)] if copro else [])
                     for lot in f.lots
                 ],
                 t("Aucun lot rattaché."),
