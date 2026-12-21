@@ -229,9 +229,13 @@
 	}
 	/*  44 px : une cible tactile est une taille PHYSIQUE, celle d'un pouce — elle
 	    ne suit pas la typographie (#839, où `2.75rem` avait rendu 33 px, la racine
-	    valant alors 12 px en émulation mobile, 14 depuis #2165). */
-	.etage-lot input {
-		min-height: 44px;
+	    valant alors 12 px en émulation mobile, 14 depuis #2165).
+	    Au doigt SEULEMENT (20/12/2026) : à la souris, le champ dépassait d'un tiers
+	    ses voisins du profil, posés depuis sur la même grille. */
+	@media (pointer: coarse) {
+		.etage-lot input {
+			min-height: 44px;
+		}
 	}
 	/*  Sous 480 px, la grille à deux colonnes serre le champ : on empile. */
 	@media (max-width: 480px) {
