@@ -63,6 +63,8 @@
 	let prestataires: { id: number; nom: string; actif?: boolean; specialite?: string | null }[] = [];
 	let contrats: ContratEnCours[] = [];
 	let erreur = '';
+	/** Le prestataire saisi, pas encore créé : la suite refuse de partir (21/12/2026). */
+	export let prestataireEnAttente = '';
 
 	onMount(async () => {
 		if (!bati) return;
@@ -113,6 +115,7 @@
 			bind:prestataireIds={$etat.prestataireIds}
 			{contrats}
 			bind:contratId={$etat.contratId}
+			bind:saisieEnAttente={prestataireEnAttente}
 		/>
 	{/if}
 {/if}
