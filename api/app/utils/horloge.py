@@ -62,7 +62,10 @@ planificateur (`backup.setup_scheduler`) compris.
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
+from typing import Annotated
 from zoneinfo import ZoneInfo
+
+from pydantic import AfterValidator
 
 #: Le fuseau du résident — et du planificateur. Nommé ici, et nulle part ailleurs.
 TZ_PARIS = ZoneInfo("Europe/Paris")
@@ -96,6 +99,14 @@ def utc_naif(instant: datetime) -> datetime:
     if instant.tzinfo is None:
         return instant
     return instant.astimezone(timezone.utc).replace(tzinfo=None)
+
+
+#: Un instant REÇU d'un client, pour un champ d'entrée : ramené en UTC naïf à la
+#: validation, quelle que soit sa forme sur le fil (`…Z`, `…+01:00` ou naïf).
+#: Le formulaire de sondage envoie un instant conscient depuis #3474 : resté tel
+#: quel, il levait à la première comparaison avec la date de la base — une 500
+#: sur la correction d'un sondage déjà voté (#3796).
+InstantRecu = Annotated[datetime, AfterValidator(utc_naif)]
 
 
 def de_paris(heure_murale: datetime) -> datetime:
