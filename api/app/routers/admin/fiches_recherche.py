@@ -25,7 +25,7 @@ la seule qui les décrive. Les filtres « badge » et « à vérifier » ne les 
 compte, rien ne s'en dit, et ils sortent de la liste plutôt que d'y passer pour « sans ».
 
 🔴 Rien ne se relit par ligne : lots, liens, comptes, baux et désignations sont lus une
-fois (🔒 `test_fiches_cs.py` : même nombre de requêtes pour 5 et 40 lignes).
+fois (🔒 `test_fiches_cs_recherche.py` : même nombre de requêtes pour 5 et 40 lignes).
 """
 
 from __future__ import annotations
