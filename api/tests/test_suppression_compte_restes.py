@@ -32,7 +32,6 @@ from datetime import datetime
 from sqlalchemy import func, insert, select as sa_select
 from sqlmodel import SQLModel
 
-from app.models.affaires_liees import AffaireLiee
 from app.models.communaute import PetiteAnnonce
 from app.models.core import RoleUtilisateur, Utilisateur
 from app.models.points_conseil import CommentairePoint, PointConseil, PresentPoint
