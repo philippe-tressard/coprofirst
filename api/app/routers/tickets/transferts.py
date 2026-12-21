@@ -32,7 +32,7 @@ from app.utils import messages_api
 from app.utils import versement_transfert as versements
 from app.utils.langue import langue_de_la_requete
 from app.utils.noms import nom_auteur
-from app.utils.recuperer import ou_404
+from app.utils.recuperer import ou_404, ou_rien
 from app.utils.visibility import ticket_visible
 
 router = APIRouter()
@@ -89,7 +89,7 @@ def lister_transferts(
         #  La liste et le geste posent la même question (#1551).
         if not peut_defaire_le_versement(v, user, deplacer=False):
             continue
-        auteur = session.get(Utilisateur, v.transfere_par_id)
+        auteur = ou_rien(session, Utilisateur, v.transfere_par_id)
         rendus.append(
             TransfertLu(
                 id=v.id,

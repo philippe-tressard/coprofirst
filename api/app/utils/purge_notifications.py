@@ -22,6 +22,9 @@ un battement qu'on n'entend pas ne se distingue pas d'une tâche morte
 
 ⚠️ La durée est ANNONCÉE aux utilisateurs par la politique de confidentialité
 (lot #2495) : la changer ici, c'est changer ce texte aussi.
+
+C'est la SEULE règle des notifications lues : la maintenance du dimanche
+(`maintenance.purger`) passe par elle depuis #3800 — elle les retirait à 90 jours.
 """
 
 from __future__ import annotations

@@ -91,6 +91,21 @@ PERSONNES_SANS_COMPTE_ARRIVANT = (
     "coordonnées des membres du syndic et des contacts des prestataires. Ces personnes "
     "ont les mêmes droits que les titulaires d'un compte (point\xa06).</li>"
 )
+#: #3804 : un point du conseil garde ses intervenants extérieurs (`models/points_conseil`,
+#: `PresentPoint`, nature « invité ») — prénom, nom, entreprise, fonction, téléphone,
+#: courriel —, saisis par le conseil. La puce les nomme ; leur durée est #3803.
+SYNDIC_ET_PRESTATAIRES = (
+    "L'administration de la copropriété tient les coordonnées des membres du syndic et des "
+    "contacts des prestataires."
+)
+SYNDIC_PRESTATAIRES_ET_INTERVENANTS = SYNDIC_ET_PRESTATAIRES.removesuffix(".") + (
+    ", et le conseil syndical celles des <strong>intervenants extérieurs</strong> présents à "
+    "un point du conseil (prénom, nom, entreprise, fonction et, s'ils sont donnés, téléphone "
+    "et adresse électronique)."
+)
+PERSONNES_SANS_COMPTE_POINTS = PERSONNES_SANS_COMPTE_ARRIVANT.replace(
+    SYNDIC_ET_PRESTATAIRES, SYNDIC_PRESTATAIRES_ET_INTERVENANTS
+)
 CONSERVATION_BAUX_ARRIVANT = (
     "<li>Baux enregistrés par un bailleur, avec l'identité du locataire qu'il y a saisie\xa0: "
     "conservés tant que le compte du bailleur existe, et supprimés avec lui. Un bail que le "
@@ -121,5 +136,8 @@ __all__ = [
     "CONSERVATION_BAUX_FIN",
     "PERSONNES_SANS_COMPTE",
     "PERSONNES_SANS_COMPTE_ARRIVANT",
+    "PERSONNES_SANS_COMPTE_POINTS",
+    "SYNDIC_ET_PRESTATAIRES",
+    "SYNDIC_PRESTATAIRES_ET_INTERVENANTS",
     "QUI_LIT_QUOI",
 ]
