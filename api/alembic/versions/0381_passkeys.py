@@ -4,8 +4,8 @@ Un AJOUT seul (#1757) : deux tables neuves, que la version précédente du code 
 pas — revenir à son image ne demande aucune restauration, et aucun compte existant
 n'est touché : une passkey ne naît que d'un geste de la personne, depuis son Profil.
 
-Revision ID: 0380
-Revises: 0379
+Revision ID: 0381
+Revises: 0380
 """
 
 import sqlalchemy as sa
@@ -13,8 +13,8 @@ from alembic import op
 
 from app.utils.colonnes_presentes import tables_presentes
 
-revision = "0380"
-down_revision = "0379"
+revision = "0381"
+down_revision = "0380"
 branch_labels = None
 depends_on = None
 

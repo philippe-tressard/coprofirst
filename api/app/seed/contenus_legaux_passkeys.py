@@ -5,7 +5,7 @@ le nom que la personne lui donne et la date de son dernier usage (`models/passke
 l'empreinte, ni le visage, ni le code ne quittent l'appareil : la puce le dit, parce que
 c'est la première question qu'on se pose devant « connexion par empreinte ».
 
-`DONNEES_TECHNIQUES_V49`, la rédaction d'avant, reste pour la migration 0381 qui la
+`DONNEES_TECHNIQUES_V49`, la rédaction d'avant, reste pour la migration 0382 qui la
 remplace dans le texte servi. Une seule rédaction en cours, lue par
 `contenus_legaux.DEFAULT_LEGAL` (bases neuves) et par la migration. La version anglaise vit
 dans `contenus_legaux_en`, qui n'est servie que relue par un juriste (#3303).
