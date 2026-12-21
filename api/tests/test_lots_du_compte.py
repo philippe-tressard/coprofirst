@@ -13,6 +13,7 @@ from types import SimpleNamespace
 from app.models.copropriete import Lot
 from app.models.core import TypeLien, UserLot
 from app.routers.acces.vues import libelle_lots
+from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.lots_rattaches import lots_du_compte
 from app.utils.porteurs_acces import lot_unique_de_nature
 from app.utils.types_acces import TELECOMMANDE
@@ -48,7 +49,8 @@ def test_un_lot_une_fois_range_par_lot(session):
 
 def test_le_libelle_des_acces_ne_repete_pas_un_lien_en_double(session):
     user, p1, p2 = _compte_a_deux_parkings(session)
-    libelle = libelle_lots(session, TELECOMMANDE, SimpleNamespace(lot_id=None, user_id=user.id))
+    objet = SimpleNamespace(lot_id=None, user_id=user.id)
+    libelle = libelle_lots(session, TELECOMMANDE, objet, LANGUE_PAR_DEFAUT)
     assert libelle is not None
     assert libelle.count("P2") == 1 and libelle.index("P1") < libelle.index("P2"), libelle
 
