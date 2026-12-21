@@ -39,13 +39,13 @@ from __future__ import annotations
 
 import json
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from sqlalchemy import exists, func, select, update
 from sqlmodel import Session, SQLModel
 
 from app.utils import horloge
-from app.utils.fichiers_sans_porteur import dossier
+from app.utils.fichiers_sans_porteur import dossier, fichiers_du_volume
 from app.utils.journal_securite import journaliser_securite
 from app.utils.photos import citations
 from app.utils.stockage import stockage
@@ -68,22 +68,14 @@ def _orphelins(table: str, colonne: str):
 
 def _fichiers(cles_citees: set[str], maintenant: datetime) -> tuple[list[str], int]:
     """Les clés sans porteur des `DOSSIERS`, et le nombre de fichiers récents épargnés."""
-    racine = stockage().racine
     sans_porteur, recents = [], 0
-    for nom in DOSSIERS:
-        if not (racine / nom).is_dir():
+    for cle, _chemin, ecrit in fichiers_du_volume(stockage().racine, DOSSIERS):
+        if cle in cles_citees:
             continue
-        for chemin in sorted((racine / nom).rglob("*")):
-            if chemin.is_symlink() or not chemin.is_file():
-                continue
-            cle = chemin.relative_to(racine).as_posix()
-            if cle in cles_citees:
-                continue
-            ecrit = datetime.fromtimestamp(chemin.stat().st_mtime, timezone.utc)
-            if maintenant - ecrit.replace(tzinfo=None) < timedelta(hours=AGE_MINIMUM_HEURES):
-                recents += 1
-            else:
-                sans_porteur.append(cle)
+        if maintenant - ecrit < timedelta(hours=AGE_MINIMUM_HEURES):
+            recents += 1
+        else:
+            sans_porteur.append(cle)
     return sans_porteur, recents
 
 
