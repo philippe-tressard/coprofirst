@@ -6,14 +6,13 @@ son départ ; son nom et son prénom gardent l'historique du lot et la passation
 badges. L'effacement se fait par la porte de la fin de bail
 (`routers/bailleur/baux.terminer`), que les trois chemins appellent : le bailleur qui
 termine, le conseil qui termine, et l'arrivant qui remplace le bail en cours. Les
-baux terminés avant la version se rattrapent par la migration 0383.
+baux terminés avant la version ont été rattrapés par la migration 0383, livrée en
+v4.13.0 : son test de transition est retiré (#3439).
 """
 
 from __future__ import annotations
 
 from datetime import date
-
-from sqlmodel import select
 
 from app.models.core import LocationBail, StatutBail
 from app.routers.bailleur.arrivants import ArrivantCreate, enregistrer_arrivant, terminer_arrivant
@@ -21,7 +20,6 @@ from app.routers.bailleur.commun import BailTerminer
 from app.utils.locataire_du_bail import COORDONNEES_DE_CONTACT
 from tests.aides_base import compte
 from tests.aides_location import lot_neuf
-from tests.aides_migrations import charger_migration, jouer_pas
 from tests.conftest import requete_de_test
 
 ARRIVEE = date(2026, 12, 15)
@@ -76,21 +74,3 @@ def test_le_bail_en_cours_garde_son_contact(session):
 
     assert bail.locataire_email == SAISIE["locataire_email"]
     assert bail.locataire_telephone == SAISIE["locataire_telephone"]
-
-
-def test_la_0383_rattrape_les_baux_deja_termines_et_se_rejoue(session):
-    lot = lot_neuf(session, "F-4")
-    termine = LocationBail(lot_id=lot.id, date_entree=ARRIVEE, statut=StatutBail.termine, **SAISIE)
-    actif = LocationBail(lot_id=lot.id, date_entree=ARRIVEE, **SAISIE)
-    session.add_all([termine, actif])
-    session.commit()
-    migration = charger_migration("0383")
-
-    for _ in range(2):  # idempotente : un second passage ne change rien
-        jouer_pas(session.get_bind(), migration.upgrade)
-
-    session.expire_all()
-    baux = {b.statut: b for b in session.exec(select(LocationBail)).all()}
-    _sans_contact_avec_son_nom(baux[StatutBail.termine])
-    assert baux[StatutBail.actif].locataire_email == SAISIE["locataire_email"]
-    assert baux[StatutBail.actif].locataire_telephone == SAISIE["locataire_telephone"]
