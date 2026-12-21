@@ -8,7 +8,7 @@ sa limite.
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import timedelta
 
 from sqlmodel import select
 
@@ -17,16 +17,7 @@ from app.models.delegations import Delegation, StatutDelegation
 from app.utils import conservation_donnees as conservation
 from app.utils.versement_transfert import valider
 from tests.aides_affaire import _compte, _creer, session  # noqa: F401
-
-MAINTENANT = datetime(2026, 12, 21, 12, 0)
-AUJOURD_HUI = date(2026, 12, 21)
-
-
-def _purger(session):
-    comptes = conservation.purger(session, MAINTENANT, AUJOURD_HUI)
-    session.commit()
-    session.expire_all()
-    return comptes
+from tests.aides_conservation import AUJOURD_HUI, MAINTENANT, purger_et_relire
 
 
 def test_les_reponses_aux_relances_partent_avec_la_relance_a_trois_ans(session):
@@ -41,7 +32,7 @@ def test_les_reponses_aux_relances_partent_avec_la_relance_a_trois_ans(session):
         session.add(ReponseRelance(relance_id=r.id, expediteur="syndic@example.com", contenu="Vu."))
     session.commit()
 
-    assert _purger(session)["relances"] == 2
+    assert purger_et_relire(session)["relances"] == 2
     assert {r.jeton for r in session.exec(select(RelanceCourriel))} == {"recente"}
     assert len(session.exec(select(ReponseRelance)).all()) == 1
 
@@ -72,7 +63,7 @@ def test_le_versement_perd_son_auteur_a_la_validation_ou_a_quatre_vingt_dix_jour
     session.commit()
     assert (valide.premier_nom, valide.premier_adresse) == (None, None)
 
-    _purger(session)
+    purger_et_relire(session)
     lus = {
         v.id: (v.premier_nom, v.premier_adresse) for v in session.exec(select(VersementCourriel))
     }
@@ -110,7 +101,7 @@ def test_la_delegation_finie_perd_son_motif_puis_part_a_un_an(session):
     en_cours = _delegation(session, statut=StatutDelegation.active, date_fin=AUJOURD_HUI)
     sans_fin = _delegation(session, statut=StatutDelegation.active)
 
-    _purger(session)
+    purger_et_relire(session)
     restantes = {d.id: d.motif for d in session.exec(select(Delegation))}
     assert revoquee_vieille not in restantes and echue_vieille not in restantes
     assert restantes[revoquee_recente] == "" and restantes[echue_hier] == ""
@@ -122,8 +113,8 @@ def test_une_seconde_purge_ne_trouve_plus_rien(session):
     _delegation(
         session, statut=StatutDelegation.revoquee, revoque_le=MAINTENANT - timedelta(days=3)
     )
-    _purger(session)
-    assert set(_purger(session).values()) == {0}
+    purger_et_relire(session)
+    assert set(purger_et_relire(session).values()) == {0}
 
 
 def test_revoquer_efface_le_motif_tout_de_suite():

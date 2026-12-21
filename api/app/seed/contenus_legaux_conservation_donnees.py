@@ -19,54 +19,51 @@ from app.utils.conservation_donnees import (
 from app.utils.dates_fr import duree_conservation
 
 
-def _fr(jours: int) -> str:
-    return duree_conservation(jours, "\xa0", "fr")
-
-
-def _en(jours: int) -> str:
-    return duree_conservation(jours, "\xa0", "en")
+def _duree(jours: int, langue: str) -> str:
+    """Une durée de la constante qui l'applique, l'espace insécable avant l'unité."""
+    return duree_conservation(jours, "\xa0", langue)
 
 
 CONSERVATION_DONNEES = (
     "<li>Réponses du syndic aux relances du conseil syndical (adresse de l'expéditeur et "
     "texte de la réponse)\xa0: lues par le conseil syndical sous la relance qui les a "
-    f"provoquées, conservées <strong>{_fr(CONSERVATION_RELANCES_JOURS)}</strong> après "
+    f"provoquées, conservées <strong>{_duree(CONSERVATION_RELANCES_JOURS, 'fr')}</strong> après "
     "l'envoi de la relance, puis <strong>supprimées automatiquement</strong> avec elle.</li>"
     "<li>Courriels transférés et versés dans un dossier\xa0: le nom et l'adresse de leur "
     "premier auteur, gardés tant que le versement peut être défait, sont effacés dès qu'il est "
-    f"validé, et au plus tard <strong>{_fr(CONSERVATION_VERSEMENTS_JOURS)}</strong> après "
+    f"validé, et au plus tard <strong>{_duree(CONSERVATION_VERSEMENTS_JOURS, 'fr')}</strong> après "
     "lui.</li>"
     "<li>Délégations à un aidant\xa0: le motif est effacé dès que la délégation prend fin "
     "(révocation, ou date de fin passée)\xa0; la délégation est <strong>supprimée "
-    f"automatiquement {_fr(CONSERVATION_DELEGATIONS_JOURS)}</strong> après sa fin.</li>"
+    f"automatiquement {_duree(CONSERVATION_DELEGATIONS_JOURS, 'fr')}</strong> après sa fin.</li>"
     "<li>Personnes présentes à un point du conseil syndical avec le syndic (téléphone et "
     "courriel)\xa0: ils servent seulement à envoyer le lien qui valide le compte rendu, et "
     "sont <strong>effacés dès sa validation</strong>. Le nom, l'entreprise et la fonction "
     "restent dans le compte rendu.</li>"
     "<li>Noms des tableaux importés par l'administrateur (lots, badges, télécommandes de "
     "parking)\xa0: ils servent à rattacher chaque ligne au compte de la personne qui "
-    f"s'inscrit, et sont <strong>effacés {_fr(CONSERVATION_NOMS_IMPORT_JOURS)}</strong> "
+    f"s'inscrit, et sont <strong>effacés {_duree(CONSERVATION_NOMS_IMPORT_JOURS, 'fr')}</strong> "
     "après l'import.</li>"
 )
 
 CONSERVATION_DONNEES_EN = (
     "<li>The managing agent's replies to the co-owners' council's reminders (sender's address "
     "and text of the reply): read by the co-owners' council under the reminder that "
-    f"prompted them, kept <strong>{_en(CONSERVATION_RELANCES_JOURS)}</strong> after the "
+    f"prompted them, kept <strong>{_duree(CONSERVATION_RELANCES_JOURS, 'en')}</strong> after the "
     "reminder was sent, then <strong>deleted automatically</strong> with it.</li>"
     "<li>Forwarded emails filed in a case: the name and address of their first author, "
     "kept so that the filing can be undone, are erased as soon as it is confirmed, and at "
-    f"the latest <strong>{_en(CONSERVATION_VERSEMENTS_JOURS)}</strong> after it.</li>"
+    f"the latest <strong>{_duree(CONSERVATION_VERSEMENTS_JOURS, 'en')}</strong> after it.</li>"
     "<li>Delegations to a carer: the reason is erased as soon as the delegation ends "
     "(revoked, or end date passed); the delegation is <strong>deleted automatically "
-    f"{_en(CONSERVATION_DELEGATIONS_JOURS)}</strong> after its end.</li>"
+    f"{_duree(CONSERVATION_DELEGATIONS_JOURS, 'en')}</strong> after its end.</li>"
     "<li>People present at a meeting between the co-owners' council and the managing agent "
     "(telephone and email): they serve only to send the link that confirms the minutes, and "
     "are <strong>erased as soon as they are confirmed</strong>. The name, company and role "
     "remain in the minutes.</li>"
     "<li>Names in the spreadsheets imported by the administrator (units, access fobs, car "
     "park remotes): they serve to link each row to the account of the person who signs up, "
-    f"and are <strong>erased {_en(CONSERVATION_NOMS_IMPORT_JOURS)}</strong> after the "
+    f"and are <strong>erased {_duree(CONSERVATION_NOMS_IMPORT_JOURS, 'en')}</strong> after the "
     "import.</li>"
 )
 

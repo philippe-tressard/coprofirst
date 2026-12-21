@@ -8,7 +8,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 
 from sqlmodel import select
@@ -21,17 +21,9 @@ from app.utils import import_telecommandes, import_vigiks
 from app.utils.points_conseil_pdf import _presents
 from app.utils.points_conseil_validation import valider_point
 from tests.aides_affaire import session  # noqa: F401
+from tests.aides_conservation import MAINTENANT, purger_et_relire
 
-MAINTENANT = datetime(2026, 12, 21, 12, 0)
-AUJOURD_HUI = date(2026, 12, 21)
 LIMITE = MAINTENANT - timedelta(days=conservation.CONSERVATION_NOMS_IMPORT_JOURS)
-
-
-def _purger(session):
-    comptes = conservation.purger(session, MAINTENANT, AUJOURD_HUI)
-    session.commit()
-    session.expire_all()
-    return comptes
 
 
 def test_les_noms_d_import_s_effacent_a_deux_ans_resolus_ou_non(session):
@@ -42,7 +34,7 @@ def test_les_noms_d_import_s_effacent_a_deux_ans_resolus_ou_non(session):
         session.add(
             VigikImport(
                 nom_proprietaire="Alix Exemple",
-                nom_locataire="Sam Exemple",
+                nom_locataire="Zoe Exemple",
                 code=jeton,
                 importe_le=importe,
                 statut="resolu",
@@ -51,7 +43,7 @@ def test_les_noms_d_import_s_effacent_a_deux_ans_resolus_ou_non(session):
         session.add(
             TelecommandeImport(
                 nom_proprietaire="Alix Exemple",
-                nom_locataire="Sam Exemple",
+                nom_locataire="Zoe Exemple",
                 reference=jeton,
                 importe_le=importe,
             )
@@ -63,7 +55,7 @@ def test_les_noms_d_import_s_effacent_a_deux_ans_resolus_ou_non(session):
         )
     session.commit()
 
-    assert _purger(session)["imports"] == 3
+    assert purger_et_relire(session)["imports"] == 3
 
     vigiks = {v.code: v for v in session.exec(select(VigikImport))}
     assert (vigiks["vieux"].nom_proprietaire, vigiks["vieux"].nom_locataire) == (
@@ -76,11 +68,11 @@ def test_les_noms_d_import_s_effacent_a_deux_ans_resolus_ou_non(session):
         conservation.NOM_EFFACE,
         None,
     )
-    assert tcs["recent"].nom_locataire == "Sam Exemple"
+    assert tcs["recent"].nom_locataire == "Zoe Exemple"
     lots = {lot.numero: lot for lot in session.exec(select(LotImport))}
     assert lots["vieux"].nom_coproprietaire is None
     assert lots["recent"].nom_coproprietaire == "Alix Exemple"
-    assert _purger(session)["imports"] == 0  # idempotente
+    assert purger_et_relire(session)["imports"] == 0  # idempotente
 
 
 def test_au_reimport_un_nom_efface_se_reconnait_par_son_code(session):
@@ -115,7 +107,7 @@ def _point_avec_present(session, etat: str):
         nature="invite",
         prenom="Alix",
         nom="Exemple",
-        entreprise="Exemple SARL",
+        entreprise="Exemple",
         telephone="01 23 45 67 89",
         email="alix@example.com",
         jeton_empreinte="empreinte",
@@ -134,7 +126,7 @@ def test_la_validation_efface_le_contact_des_presents_et_garde_le_jeton(session)
     assert (present.telephone, present.email) == (None, None)
     assert (present.nom, present.entreprise, present.jeton_empreinte) == (
         "Exemple",
-        "Exemple SARL",
+        "Exemple",
         "empreinte",
     )
 
@@ -142,7 +134,7 @@ def test_la_validation_efface_le_contact_des_presents_et_garde_le_jeton(session)
 def test_la_purge_rattrape_les_points_valides_et_laisse_les_autres(session):
     _, valide = _point_avec_present(session, "valide")
     _, en_cours = _point_avec_present(session, "en_cours")
-    assert _purger(session)["presents"] == 1
+    assert purger_et_relire(session)["presents"] == 1
     assert session.get(PresentPoint, valide.id).email is None
     assert session.get(PresentPoint, en_cours.id).email == "alix@example.com"
 
