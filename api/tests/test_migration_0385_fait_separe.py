@@ -25,7 +25,7 @@ AVANT = (
 
 
 def _faits(conn, table: str, fait: str) -> dict[int, bool]:
-    return dict(conn.execute(text(f"SELECT id, {fait} FROM {table} ORDER BY id")).all())  # noqa: S608
+    return dict(conn.execute(text(f"SELECT id, {fait} FROM {table} ORDER BY id")).all())
 
 
 def test_le_fait_est_repris_et_l_identifiant_garde():
