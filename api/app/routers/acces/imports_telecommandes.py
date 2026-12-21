@@ -9,7 +9,7 @@ cycle lui-même — appariement, correction, résolution — vit dans `socle_imp
 avec le récit de ce qu'il a coûté d'en avoir eu deux copies (#847).
 """
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 from pydantic import BaseModel
 from sqlmodel import Session
 
@@ -27,6 +27,7 @@ from .commun import (
     _remettre_en_attente_import,
     _stats_socle,
 )
+from app.utils.langue import langue_de_la_requete
 from app.utils.resolution_acces import rattacher_les_reconnues
 from app.utils.types_acces import TELECOMMANDE
 from app.utils.fichiers import lire_tableur_recu
@@ -61,12 +62,13 @@ def upload_import_excel(
 
 @router.get("/admin/imports")
 def list_imports(
+    request: Request,
     statut: str = Query(None),
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_admin),
 ):
     """Liste les imports, optionnellement filtrés par statut."""
-    return _lister_imports(TELECOMMANDE, statut, session)
+    return _lister_imports(TELECOMMANDE, statut, session, langue_de_la_requete(request))
 
 
 @router.post("/admin/imports/auto-match")
