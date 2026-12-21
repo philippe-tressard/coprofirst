@@ -64,6 +64,19 @@ MODELES = [
         False,
     ),
     (
+        #  Le lien de secours de l'administrateur qui a perdu l'appareil de sa passkey
+        #  (#3775, lot 1b) : demandé sur la preuve du mot de passe, il retire ses passkeys.
+        "passkeys_lien_de_secours",
+        "Passkeys : lien de secours",
+        "Retirer les passkeys de votre compte — {{ residence.nom }}",
+        '<h2 style="margin:0 0 16px;font-family:Georgia,serif;font-size:20px;color:#1E3A5F">Retirer les passkeys de votre compte</h2>'
+        '<p style="margin:0 0 12px">Bonjour {{ destinataire.prenom }},</p>'
+        '<p style="margin:0 0 24px">Vous avez indiqué ne plus pouvoir présenter la passkey de votre compte d’administrateur sur <strong>{{ residence.nom }}</strong>. Ce lien retire toutes ses passkeys et déconnecte tous vos appareils ; à la connexion suivante, avec votre mot de passe, vous enregistrerez une passkey neuve.</p>'
+        '<p style="text-align:center;margin:0 0 16px"><a href="{{ lien }}" style="display:inline-block;background:#C9983A;color:#ffffff;font-weight:600;font-size:15px;padding:12px 32px;border-radius:6px;text-decoration:none">Retirer mes passkeys</a></p>'
+        '<p style="margin:0;font-size:13px;color:#5A6070">Ce lien est valable <strong>30 minutes</strong> et ne sert qu’une fois. Si vous n’avez pas fait cette demande, quelqu’un connaît votre mot de passe : changez-le sans attendre et prévenez le conseil syndical.</p>',
+        False,
+    ),
+    (
         "compte_en_attente",
         "Compte en attente",
         "Nouvelle demande de compte — {{ residence.nom }}",

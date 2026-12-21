@@ -18,9 +18,7 @@ la réponse faussée qui passerait si le serveur cessait de poser la question.
 
 from __future__ import annotations
 
-import ast
 from functools import partial
-from urllib.parse import urlsplit
 
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -31,7 +29,6 @@ from sqlmodel import Session, select
 from app import contexte
 from app.auth import passkeys
 from app.auth.jwt import hash_password
-from app.config import get_settings
 from app.main import app
 from app.models.core import Utilisateur
 from app.models.passkeys import DefiPasskey, Passkey
@@ -39,18 +36,15 @@ from tests.aides_base import compte
 from tests.aides_envois import courriels  # noqa: F401 — la fixture
 from tests.aides_http import connecter
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
-from tests.aides_passkeys import Appareil
-from tests.aides_sources import modules_app
+from tests.aides_passkeys import Appareil, enregistrer
+from tests.aides_passkeys import defi_de_connexion as _defi_de_connexion
+from tests.aides_passkeys import origine as _origine
+from tests.aides_sources import appelants
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
 MOT_DE_PASSE = "Passkey-Essai-1"
 ADRESSE = "https://testserver"
-
-
-def _origine() -> str:
-    morceaux = urlsplit(get_settings().origin)
-    return f"{morceaux.scheme}://{morceaux.netloc}"
 
 
 def _compte(moteur, **champs) -> tuple[int, str]:
@@ -64,20 +58,7 @@ def _compte(moteur, **champs) -> tuple[int, str]:
 _connecter = partial(connecter, mot_de_passe=MOT_DE_PASSE)
 
 
-def _enregistrer(http: TestClient, appareil: Appareil, libelle: str = "téléphone") -> dict:
-    options = http.post("/auth/passkeys/defi", json={"mot_de_passe": MOT_DE_PASSE})
-    assert options.status_code == 200, options.text
-    r = http.post(
-        "/auth/passkeys", json={"nom": libelle, "reponse": appareil.creer(options.json())}
-    )
-    assert r.status_code == 201, r.text
-    return r.json()
-
-
-def _defi_de_connexion(http: TestClient) -> dict:
-    r = http.post("/auth/passkeys/connexion/defi")
-    assert r.status_code == 200, r.text
-    return r.json()
+_enregistrer = partial(enregistrer, mot_de_passe=MOT_DE_PASSE)
 
 
 def _visiteur() -> TestClient:
@@ -388,22 +369,12 @@ def test_qui_ouvre_une_session_sur_une_preuve_juge_d_abord_le_compte():
     règle (compte validé, adresse vérifiée) vivait dans `login` seul : une seconde façon
     d'entrer l'aurait oubliée sans un mot."""
     renouvellements = {("routers/auth.py", "refresh")}
-    fautives, vues = [], set()
-    for module in modules_app():
-        for fonction in ast.walk(module.arbre):
-            if not isinstance(fonction, ast.FunctionDef | ast.AsyncFunctionDef):
-                continue
-            appels = {
-                n.func.id if isinstance(n.func, ast.Name) else getattr(n.func, "attr", "")
-                for n in ast.walk(fonction)
-                if isinstance(n, ast.Call)
-            }
-            if "ouvrir_session" not in appels:
-                continue
-            cle = (module.rel, fonction.name)
-            vues.add(cle)
-            if cle not in renouvellements and "exiger_compte_ouvert" not in appels:
-                fautives.append(cle)
+    vues = appelants("ouvrir_session")
+    fautives = [
+        cle
+        for cle, appels in vues.items()
+        if cle not in renouvellements and "exiger_compte_ouvert" not in appels
+    ]
     assert not fautives, f"ouvrent une session sans juger le compte : {fautives}"
-    assert renouvellements <= vues, "un renouvellement déclaré n'ouvre plus de session"
+    assert renouvellements <= vues.keys(), "un renouvellement déclaré n'ouvre plus de session"
     assert len(vues) >= 3, f"le relevé ne voit plus les appelants de `ouvrir_session` : {vues}"

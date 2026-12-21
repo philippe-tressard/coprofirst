@@ -60,6 +60,11 @@ class UserRead(NomServi):
     #  Le mot de passe est temporaire (#3019) : le site et les apps mènent au changement
     #  et n'ouvrent rien d'autre — l'API refuse le reste (`auth/mot_de_passe_a_changer`).
     mot_de_passe_a_changer: bool = False
+    #  La passkey de l'administrateur inscrit après le lot 1b (#3775, `auth/passkey_admin`) :
+    #  exigée à chaque connexion ; à enregistrer avant tout autre geste. Servis au TITULAIRE
+    #  (`lecture_utilisateur.construire_user_read`) ; ailleurs, faux.
+    passkey_exigee: bool = False
+    passkey_a_enregistrer: bool = False
     onboarding_complete: bool
     onboarding_etape: int
     photo_url: Optional[str] = None

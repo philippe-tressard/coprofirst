@@ -12,7 +12,8 @@ connexion :
 
 1. **Le balayage** : chaque opération montée qui résout la dépendance d'auth est
    appelée par un compte marqué ; hors des deux routes admises, chacune rend le refus.
-2. **La sortie** : changer son mot de passe lève le drapeau, et tout s'ouvre.
+2. **La sortie** : changer son mot de passe lève le drapeau ; la passkey enregistrée
+   ensuite (administrateur d'une installation neuve, #3775), tout s'ouvre.
 3. **Le même mot de passe** ne lève rien : le mot de passe du journal resterait valide.
 4. **Un compte non marqué** : rien ne change.
 """
@@ -37,6 +38,7 @@ from tests.aides_http import (
     client_http,
     moteur_et_batiments_fixture,  # noqa: F401 — la fixture `moteur`
 )
+from tests.aides_passkeys import Appareil, enregistrer, origine
 from tests.aides_sources import chemin_concret, operations_montees, resout
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
@@ -163,6 +165,10 @@ def test_changer_son_mot_de_passe_leve_le_drapeau_et_ouvre_tout(moteur, caplog):
     #  Le jeton d'accès est tombé avec l'empreinte du compte (#1063) : la session se renouvelle.
     assert http.post("/auth/refresh").status_code == 200
     assert http.get("/auth/me").json()["mot_de_passe_a_changer"] is False
+    #  Administrateur d'une installation neuve : sa passkey s'enregistre ENSUITE (#3775,
+    #  lot 1b, `auth/passkey_admin`) — les deux obligations s'enchaînent, celle-ci d'abord.
+    assert http.get(LECTURES[0]).json()["detail"]["code"] == "passkey_a_enregistrer"
+    enregistrer(http, Appareil(origine()), mot_de_passe=NOUVEAU)
     for chemin in LECTURES:
         r = http.get(chemin)
         assert r.status_code == 200, f"GET {chemin} : {r.status_code} {r.text[:200]}"

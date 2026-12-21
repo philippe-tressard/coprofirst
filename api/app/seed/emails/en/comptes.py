@@ -43,6 +43,14 @@ MODELES: dict[str, tuple[str, str]] = {
         '<p style="margin:0 0 12px">If this was you, there is nothing to do: your password remains valid.</p>'
         '<p style="margin:0;font-size:13px;color:#5A6070">If you did not add it, sign in, remove this passkey from your profile, change your password and inform the co-owners’ council.</p>',
     ),
+    "passkeys_lien_de_secours": (
+        "Remove the passkeys from your account — {{ residence.nom }}",
+        '<h2 style="margin:0 0 16px;font-family:Georgia,serif;font-size:20px;color:#1E3A5F">Remove the passkeys from your account</h2>'
+        '<p style="margin:0 0 12px">Hello {{ destinataire.prenom }},</p>'
+        '<p style="margin:0 0 24px">You said you can no longer present the passkey of your administrator account on <strong>{{ residence.nom }}</strong>. This link removes all its passkeys and signs out all your devices; when you next sign in with your password, you will register a new passkey.</p>'
+        '<p style="text-align:center;margin:0 0 16px"><a href="{{ lien }}" style="display:inline-block;background:#C9983A;color:#ffffff;font-weight:600;font-size:15px;padding:12px 32px;border-radius:6px;text-decoration:none">Remove my passkeys</a></p>'
+        '<p style="margin:0;font-size:13px;color:#5A6070">This link is valid for <strong>30 minutes</strong> and can be used once. If you did not make this request, someone knows your password: change it straight away and let the co-owners’ council know.</p>',
+    ),
     "compte_en_attente": (
         "New account request — {{ residence.nom }}",
         '<h2 style="margin:0 0 16px;font-family:Georgia,serif;font-size:20px;color:#1E3A5F">New account request</h2>'

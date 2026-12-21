@@ -28,6 +28,7 @@ from app.auth.jwt import (
     verify_and_rehash,
 )
 from app.auth.adresse_compte import compte_par_adresse
+from app.auth.passkey_admin import exiger_passkey_a_la_connexion
 from app.auth.session_ouverte import exiger_compte_ouvert, ouvrir_session
 from app.auth.deps import lecteur_du_compte
 from app.auth.empreinte_jeton import empreinte
@@ -139,6 +140,8 @@ def register(
         nom_proprietaire=body.nom_proprietaire or None,
         nom_aide=body.nom_aide or None,
         prenom_aide=body.prenom_aide or None,
+        #  Inscrit après le lot 1b : promu Admin, sa passkey sera exigée (#3775).
+        passkey_exigible=True,
     )
     #  Les rôles que le statut confère : `utils/roles_du_statut`, la même règle
     #  qu'au changement de statut (#2161). Le syndic, le mandataire et l'aidant
@@ -225,6 +228,8 @@ def login(
         journaliser_securite("connexion_refusee", cible_id=user.id, detail="mot de passe")
         raise HTTPException(status_code=401, detail="Email ou mot de passe incorrect.")
     exiger_compte_ouvert(user)
+    #  L'administrateur inscrit après le lot 1b entre par sa passkey (#3775).
+    exiger_passkey_a_la_connexion(session, user)
     if new_hash:
         user.hashed_password = new_hash  # rehash silencieux 12→10 rounds
 

@@ -11,6 +11,10 @@ signe, le navigateur rapporte la réponse :
   puis `POST /auth/passkeys` ;
 - **entrer** (public) : `POST /auth/passkeys/connexion/defi` puis
   `POST /auth/passkeys/connexion`, qui ouvre la même session que `POST /auth/login`.
+
+Et le lien de secours de l'administrateur qui doit présenter sa passkey (lot 1b,
+`auth/passkey_admin`) : `POST /auth/passkeys/secours` l'envoie sur la preuve du mot de
+passe, `POST /auth/passkeys/secours/servir` retire ses passkeys.
 """
 
 from typing import Any
@@ -19,11 +23,12 @@ from fastapi import APIRouter, BackgroundTasks, Cookie, Depends, HTTPException, 
 from pydantic import BaseModel, ConfigDict, Field, NaiveDatetime
 from sqlmodel import Session
 
-from app.auth import passkeys
+from app.auth import passkey_admin, passkeys
 from app.auth.appartenance import appareil_du_compte
 from app.auth.deps import get_current_user
 from app.auth.jwt import verify_password
-from app.auth.passkeys_avis import prevenir_de_l_ajout
+from app.auth.adresse_compte import compte_par_adresse
+from app.auth.passkeys_avis import envoyer_le_lien_de_secours, prevenir_de_l_ajout
 from app.auth.session_ouverte import exiger_compte_ouvert, ouvrir_session
 from app.database import get_session
 from app.models.core import Utilisateur
@@ -68,6 +73,15 @@ class PasskeyAEnregistrer(BaseModel):
 
 class PasskeyPresentee(BaseModel):
     reponse: dict[str, Any]
+
+
+class DemandeDeSecours(BaseModel):
+    email: str
+    mot_de_passe: str
+
+
+class LienDeSecours(BaseModel):
+    jeton: str
 
 
 @router.get("", response_model=list[PasskeyLue])
@@ -135,6 +149,8 @@ def retirer_une_passkey(
     passkey = present_ou_404(
         appareil_du_compte(session, Passkey, passkey_id, user), "Passkey introuvable"
     )
+    #  L'administrateur inscrit après le lot 1b garde au moins une passkey (#3775).
+    passkey_admin.exiger_une_passkey_restante(session, user)
     passkeys.retirer(session, user, passkey, refresh_token)
     session.commit()
     return Response(status_code=204)
@@ -172,3 +188,46 @@ def entrer_par_passkey(
     #  `ouvrir_session` committe : le compteur et la date d'usage de la passkey partent avec.
     ouvrir_session(session, user, response)
     return construire_user_read(user, session, request)
+
+
+@router.post("/secours", status_code=204, response_class=Response)
+@limiter.limit(LIMITE_SECRET_EPROUVE)
+def demander_le_lien_de_secours(
+    request: Request,
+    body: DemandeDeSecours,
+    background_tasks: BackgroundTasks,
+    session: Session = Depends(get_session),
+):
+    """L'appareil perdu : sur la preuve du mot de passe, un lien part à l'adresse du compte
+    pour retirer ses passkeys. Le refus d'un mot de passe faux est celui de la connexion ;
+    un compte qui n'exige pas de passkey ne reçoit rien, sans que la réponse le dise."""
+    user = compte_par_adresse(session, body.email)
+    if (
+        user is None
+        or not user.hashed_password
+        or not verify_password(body.mot_de_passe, user.hashed_password)
+    ):
+        journaliser_securite(
+            "connexion_refusee", cible_id=user.id if user else None, detail="lien de secours"
+        )
+        raise HTTPException(401, "Email ou mot de passe incorrect.")
+    if passkey_admin.passkey_exigee(user) and passkey_admin.a_une_passkey(session, user):
+        envoyer_le_lien_de_secours(
+            session, user, passkey_admin.jeton_de_secours(session, user), background_tasks
+        )
+        journaliser_securite("lien_de_secours_envoye", acteur_id=user.id, cible_id=user.id)
+    return Response(status_code=204)
+
+
+@router.post("/secours/servir", status_code=204, response_class=Response)
+@limiter.limit(LIMITE_SECRET_EPROUVE)
+def servir_le_lien_de_secours(
+    request: Request, body: LienDeSecours, session: Session = Depends(get_session)
+):
+    """Retire les passkeys du compte que le lien désigne et ferme toutes ses sessions : la
+    connexion suivante, par mot de passe, mène à l'enregistrement d'une passkey neuve.
+    Appelée par un geste de la page, jamais à l'ouverture du lien : une messagerie qui
+    analyse les liens reçus l'ouvre avant la personne (#1549)."""
+    passkey_admin.servir_secours(session, body.jeton)
+    session.commit()
+    return Response(status_code=204)
