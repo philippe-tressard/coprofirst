@@ -17,7 +17,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Optional
 
-from fastapi import Response
+from fastapi import HTTPException, Response
 from sqlmodel import Session
 
 from app.auth.empreinte_jeton import empreinte
@@ -32,6 +32,25 @@ settings = get_settings()
 
 #: Les drapeaux des deux cookies de session — la seule écriture.
 COOKIE_OPTS = dict(httponly=True, secure=settings.cookie_secure, samesite="strict", path="/")
+
+
+COMPTE_EN_ATTENTE = "Compte en attente de validation."
+ADRESSE_A_VERIFIER = "Veuillez vérifier votre adresse e-mail. Consultez votre boîte de réception."
+
+
+def exiger_compte_ouvert(user: Utilisateur) -> None:
+    """Ce compte peut-il ouvrir une session ? 403 s'il attend sa validation par le
+    conseil, ou la vérification de son adresse.
+
+    Appelée APRÈS la preuve d'identité — mot de passe (`routers/auth.login`) ou passkey
+    (`routers/auth_passkeys`, #3775) —, jamais avant : elle dit l'état du compte, ce
+    qu'on ne révèle qu'à son titulaire. Écrite dans `login` seul avant la seconde
+    façon d'entrer ; une troisième (Google, Apple) l'appellera de même.
+    """
+    if not user.actif:
+        raise HTTPException(status_code=403, detail=COMPTE_EN_ATTENTE)
+    if not user.email_verifie:
+        raise HTTPException(status_code=403, detail=ADRESSE_A_VERIFIER)
 
 
 def ouvrir_session(

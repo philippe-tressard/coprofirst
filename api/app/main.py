@@ -45,11 +45,8 @@ from app.utils.reponse_utc import UTCJSONResponse
 
 from app import contexte, contrat, erreurs_globales, intergiciels
 from app.routers import (
-    auth,
-    auth_mot_de_passe,
-    auth_profil,
+    auth_montage,
     auth_suppression,
-    auth_telemetrie,
     tickets,
     publications,
     documents,
@@ -361,16 +358,7 @@ erreurs_globales.installer(app)
 intergiciels.installer(app)
 
 # Routeurs
-app.include_router(auth.router)
-#  Même préfixe `/auth`, monté à part : FastAPI additionne les routers, les URL
-#  publiques sont donc inchangées (cf. en-tête de `routers/auth_mot_de_passe.py`).
-app.include_router(auth_mot_de_passe.router)
-#  Idem pour le bloc PROFIL, sorti d'`auth.py` le 09/09/2026 : même préfixe, mêmes URL.
-app.include_router(auth_profil.router)
-#  Idem pour les trois routes RGPD sur la télémétrie, sorties d'`auth.py` le
-#  08/09/2026 : elles ne parlent pas d'authentification, seulement d'une donnée
-#  que le site collecte.
-app.include_router(auth_telemetrie.router)
+auth_montage.installer(app)  # tout le préfixe `/auth`, passkeys comprises (#3775)
 app.include_router(lots.router)
 app.include_router(tickets.router)
 app.include_router(partage.router)  # 🔗 → courriel (#1357)

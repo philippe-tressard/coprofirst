@@ -47,6 +47,10 @@ CONTEXTES = {
         "nouvelle_adresse": "nouvelle@example.com",
         "par_un_administrateur": False,
     },
+    "passkey_ajoutee_avis": {
+        "destinataire": {"prenom": "Prénom", "nom": "Nom"},
+        "passkey_nom": "téléphone",
+    },
     "suppression_compte_demandee": {
         "destinataire": {"prenom": "Prénom", "nom": "Nom"},
         "delai_jours": 30,

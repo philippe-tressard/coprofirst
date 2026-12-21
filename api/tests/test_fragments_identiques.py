@@ -72,8 +72,10 @@ from app.seed import EMAIL_TEMPLATES
 #: Seul ce corps diffère.
 #: ⬇️ Mise à jour le 16/12/2026 (#3643) : les modèles disent « dossier » et non
 #: plus « affaire » — migration **0363**.
-EMPREINTE = "c1218da454f089d2fbdccacc8cb57b060bdd7f6d05e040d734ddff80e9320bc2"
-NOMBRE_ATTENDU = 38  # + ticket_partage, lien_partage (#1357), adresse_changement_avis (#1549),
+#: ⬇️ Mise à jour le 20/12/2026 (#3775) : un modèle AJOUTÉ, `passkey_ajoutee_avis`, posé
+#: par le seed. Les autres corps sont inchangés.
+EMPREINTE = "efd71159793f678486b56143f074bc758e0b99231b701fdc8bbf5d777853fe81"
+NOMBRE_ATTENDU = 39  # + passkey_ajoutee_avis (#3775), ticket_partage, lien_partage (#1357), adresse_changement_avis (#1549),
 #  synthese_a_valider (#1643), ticket_copie_auteur, publication_copie_auteur,
 #  compte_inactif_avertissement (#1580), point_conseil_validation (#2042),
 #  point_conseil_valide (#2082), suppression_compte_demandee et

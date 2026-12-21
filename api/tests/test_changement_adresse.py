@@ -48,6 +48,7 @@ from app.routers.admin import utilisateurs as admin_utilisateurs
 from app.routers.auth_schemas import LoginRequest
 from app.utils import horloge
 from tests.aides_base import compte
+from tests.aides_envois import courriels  # noqa: F401 — la fixture
 from tests.aides_sources import modules_app
 from tests.conftest import requete_de_test
 
@@ -55,18 +56,6 @@ pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
 MDP = "Mdp-Actuel-1"
 NOUVELLE = "nouvelle.adresse@exemple.test"
-
-
-@pytest.fixture()
-def courriels(monkeypatch) -> list[tuple[str, str, dict]]:
-    """Les courriels « envoyés » : (code, destinataire, contexte) — rien ne part."""
-    envois: list[tuple[str, str, dict]] = []
-
-    async def _intercepter(code, to, context, *args, **kwargs):
-        envois.append((code, to, context))
-
-    monkeypatch.setattr("app.utils.email.send_email", _intercepter)
-    return envois
 
 
 def _titulaire(session, **champs):

@@ -94,3 +94,12 @@ def schema_servi(chemin: str, methode: str, code: str = "200") -> str:
     reponse = app.openapi()["paths"][chemin][methode]["responses"][code]
     schema = reponse["content"]["application/json"]["schema"]
     return schema.get("$ref") or schema["items"]["$ref"]
+
+
+def connecter(email: str, mot_de_passe: str, adresse: str = "https://testserver") -> TestClient:
+    """Un client dont la session est ouverte par `POST /auth/login` — la VRAIE connexion,
+    cookies compris. Écrite dans deux fichiers de tests avant #3775."""
+    http = TestClient(app, base_url=adresse)
+    r = http.post("/auth/login", json={"email": email, "password": mot_de_passe})
+    assert r.status_code == 200, r.text
+    return http
