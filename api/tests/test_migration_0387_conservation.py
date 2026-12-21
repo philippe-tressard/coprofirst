@@ -1,6 +1,6 @@
-"""La migration 0386 rattrape les durées de #3803 sur les lignes d'avant.
+"""La migration 0387 rattrape les durées de #3803 sur les lignes d'avant.
 
-Test de transition : il se retire après la MEP qui applique la 0386
+Test de transition : il se retire après la MEP qui applique la 0387
 (`test_migrations_livrees_sans_test.py` le rappelle au train suivant).
 """
 
@@ -90,7 +90,7 @@ def test_les_trois_regles_sont_rattrapees_une_fois():
             )
         )
 
-    migration = charger_migration("0386")
+    migration = charger_migration("0387")
     jouer_pas(moteur, migration.upgrade)
     jouer_pas(moteur, migration.upgrade)  # idempotente
 

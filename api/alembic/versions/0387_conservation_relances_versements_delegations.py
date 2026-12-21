@@ -22,8 +22,8 @@ Les règles sont recopiées ici en SQL, figées : une migration ne suit pas le c
 la version précédente du code, qui lit ces champs comme facultatifs. Le retour arrière
 ne rend pas ce qui est effacé : c'est le but.
 
-Revision ID: 0386
-Revises: 0385
+Revision ID: 0387
+Revises: 0386
 """
 
 from datetime import timedelta
@@ -33,8 +33,8 @@ from sqlalchemy import text
 
 from app.utils import horloge
 
-revision = "0386"
-down_revision = "0385"
+revision = "0387"
+down_revision = "0386"
 branch_labels = None
 depends_on = None
 

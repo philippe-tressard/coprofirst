@@ -1,4 +1,4 @@
-"""Les durées arbitrées le 21/12/2026, dans la politique (#3803, migration 0387).
+"""Les durées arbitrées le 21/12/2026, dans la politique (#3803, migration 0388).
 
 Cinq puces de « 5. Durée de conservation », après la personne extérieure : les
 réponses du syndic aux relances (que la politique ne déclarait pas), le nom et

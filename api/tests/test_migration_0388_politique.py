@@ -1,6 +1,6 @@
-"""La migration 0387 insère les durées de #3803 dans la politique servie.
+"""La migration 0388 insère les durées de #3803 dans la politique servie.
 
-Test de transition : il se retire après la MEP qui applique la 0387
+Test de transition : il se retire après la MEP qui applique la 0388
 (`test_migrations_livrees_sans_test.py` le rappelle au train suivant).
 """
 
@@ -37,7 +37,7 @@ def test_les_trois_puces_entrent_apres_l_ancre_puis_repartent(editeur):
             {"v": initial},
         )
 
-    migration = charger_migration("0387")
+    migration = charger_migration("0388")
     jouer_pas(moteur, migration.upgrade)
     jouer_pas(moteur, migration.upgrade)  # idempotente
     servi = _servi(moteur)
@@ -58,5 +58,5 @@ def test_un_texte_reecrit_sans_l_ancre_ne_change_pas():
     with moteur.begin() as c:
         c.execute(text("CREATE TABLE config_site (cle VARCHAR PRIMARY KEY, valeur TEXT)"))
         c.execute(text("INSERT INTO config_site VALUES ('politique_confidentialite', '<p>x</p>')"))
-    jouer_pas(moteur, charger_migration("0387").upgrade)
+    jouer_pas(moteur, charger_migration("0388").upgrade)
     assert _servi(moteur) == "<p>x</p>"
