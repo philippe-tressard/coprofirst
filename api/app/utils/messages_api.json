@@ -2373,6 +2373,8 @@
     "Espace CS › Reporting › Suivi des dossiers : « Fusionner » des dossiers liés fait proposer par l'assistant le nouveau titre et la nouvelle description du dossier qui absorbe les autres, à relire avant de confirmer. Sont transmis le numéro, la catégorie, le titre, les dates, l'état, la description, le fil daté et le nom des pièces jointes de chaque dossier, chaque personne désignée par son rôle ; jamais un nom, le contenu d'une pièce jointe ni un message interne au conseil. Réservé au conseil syndical et à l'administration.": "Co-owners' council area › Reporting › Case tracking: “Merge” on linked cases has the assistant propose the new title and the new description of the case that absorbs the others, to review before confirming. Sent: the number, category, title, dates, status, description, dated thread and attachment names of each case, each person named by their role; never a name, the content of an attachment or a message internal to the co-owners' council. Reserved for the co-owners' council and the administrator.",
     "Admin › Imports › État descriptif : « Remplir depuis le règlement » fait lire à l'assistant le règlement versé dans Ma résidence › Règlement, et poser dans l'atelier une ligne par lot — nature, bâtiment, porte ou place, niveau, circulation qui le dessert, tantièmes par clé, avec le passage d'où il les tient. Rien ne touche au patrimoine avant « Appliquer » : les contrôles de l'atelier jugent la lecture comme un fichier. Seul le texte du règlement est transmis. Réservé au conseil syndical et à l'administration ; l'appel dure plusieurs minutes.": "Admin › Imports › Schedule of units: “Fill in from the co-ownership rules” has the assistant read the rules filed in My residence › Rules, and set down in the workshop one line per unit — type, block, door or space, level, circulation serving it, co-ownership shares per apportionment key, with the passage it takes them from. Nothing touches the property records before “Apply”: the workshop checks judge the reading like a file. Only the text of the rules is sent. Reserved for the co-owners' council and the administrator; the call takes several minutes.",
     "Ma résidence › Règlement : l'assistant transcrit les résolutions d'un PV d'AG déposé dans la Fiche — d'office pour un PV déposé depuis moins de deux mois, par « Transcrire » pour un plus ancien. Le PV entier est transmis (son fichier s'il est numérisé) ; la transcription, sans nom de personne, n'est lue des questions au règlement qu'une fois relue et validée par l'administration. Délai d'attente d'au moins cinq minutes.": "My residence › Rules: the assistant transcribes the resolutions of general meeting minutes filed in the building record — automatically for minutes filed less than two months ago, through “Transcribe” for older ones. The full minutes are sent (their file if scanned); the transcription, with no person's name, is read by the questions on the rules only once reviewed and approved by the administrator. Waiting time of at least five minutes.",
+    "Description des images d'un dossier Bug": "Describing the images of a Bug case",
+    "Automatique, quand la remontée des bugs à l'éditeur est activée : les images jointes à un dossier Bug, ou à une réponse de son auteur, sont transmises au service pour être décrites en texte — écran, message affiché —, avec pour consigne de n'y recopier ni nom ni coordonnée. Seule cette description part chez l'éditeur ; les images restent dans le dossier. Le modèle choisi doit savoir lire une image.": "Automatic, when bug reports to the publisher are enabled: the images attached to a Bug case, or to a reply from its author, are sent to the service to be described in text — screen, message displayed —, with the instruction not to copy any name or contact details into it. Only this description goes to the publisher; the images stay in the case. The chosen model must be able to read an image.",
     "[nom masqué]": "[name withheld]",
     "Actif": "Active",
     "Suspendu": "Suspended",
@@ -3523,17 +3525,29 @@
       "fr": "En bref",
       "en": "In short"
     },
-    "fiche_cs_sondages_auxquels_la_personne_a_vote": {
-      "fr": "Sondages auxquels la personne a voté",
-      "en": "Polls the person voted in"
+    "fiche_cs_sondages_votes": {
+      "fr": "Sondages votés ({n})",
+      "en": "Polls voted in ({n})"
     },
     "fiche_cs_idees_proposees": {
-      "fr": "Idées proposées",
-      "en": "Ideas submitted"
+      "fr": "Idées proposées ({n})",
+      "en": "Ideas submitted ({n})"
     },
     "fiche_cs_petites_annonces": {
-      "fr": "Petites annonces",
-      "en": "Classified ads"
+      "fr": "Petites annonces ({n})",
+      "en": "Classified ads ({n})"
+    },
+    "fiche_cs_aucun_sondage_vote": {
+      "fr": "Aucun sondage voté.",
+      "en": "No poll voted in."
+    },
+    "fiche_cs_aucune_idee_proposee": {
+      "fr": "Aucune idée proposée.",
+      "en": "No idea submitted."
+    },
+    "fiche_cs_aucune_petite_annonce": {
+      "fr": "Aucune petite annonce.",
+      "en": "No classified ad."
     },
     "fiche_cs_communaute": {
       "fr": "Communauté",
@@ -3546,10 +3560,6 @@
     "fiche_cs_date": {
       "fr": "Date",
       "en": "Date"
-    },
-    "fiche_cs_aucune_participation": {
-      "fr": "Aucune participation.",
-      "en": "No participation."
     },
     "fiche_cs_jamais": {
       "fr": "Jamais",
@@ -3574,6 +3584,10 @@
     "fiche_cs_occupant": {
       "fr": "Occupant",
       "en": "Occupant"
+    },
+    "fiche_cs_coproprietaire": {
+      "fr": "Copropriétaire",
+      "en": "Co-owner"
     },
     "fiche_cs_autres_lots": {
       "fr": "Autres lots",
@@ -3887,8 +3901,8 @@
       "en": "Active access fob that opens a block but not all the fixed accesses of access fobs (set in Admin › Co-owned building › Scopes)."
     },
     "badge_lot_sans_proprietaire": {
-      "fr": "Badge actif sur un lot qui n'a plus de copropriétaire actif : badge à reprendre ?",
-      "en": "Active access fob on a unit that no longer has an active co-owner: access fob to take back?"
+      "fr": "Badge actif sur un lot qui n'a aucun copropriétaire inscrit : lot vendu (badge à reprendre) ou propriétaire pas encore inscrit ?",
+      "en": "Active access fob on a unit with no registered co-owner: unit sold (access fob to take back) or owner not registered yet?"
     },
     "badge_locataire_parti": {
       "fr": "Badge remis au locataire, alors que le lot n'a plus ce locataire (ni lien actif ni bail en cours) : badge à reprendre ?",

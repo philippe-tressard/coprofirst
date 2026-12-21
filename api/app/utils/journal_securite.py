@@ -110,6 +110,9 @@ _NIVEAUX: dict[str, int] = {
     "compte_purge_inactivite": logging.WARNING,
     "compte_purge_epargne": logging.WARNING,
     "compte_purge_fermeture": logging.WARNING,
+    #  Le rattrapage des restes des comptes supprimés avant #3805 (#3832) : à blanc
+    #  ou appliqué, des nombres seulement. Appliqué, il efface — la ligne le date.
+    "restes_comptes_rattrapes": logging.WARNING,
     #  Le compte rendu d'un point CS / Syndic validé (#2042) : par le lien d'un
     #  présent (sans compte — le jeton seul l'identifie), par le conseil, ou
     #  d'office au bout de 7 jours. Il rend des textes lisibles à l'affaire.

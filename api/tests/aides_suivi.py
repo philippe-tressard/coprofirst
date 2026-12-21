@@ -10,8 +10,8 @@ import json
 
 from sqlmodel import Session
 
-from app.models.tickets import Ticket
-from tests.aides_base import compte
+from app.models.tickets import Ticket, TicketEvolution
+from tests.aides_base import compte, poser
 from tests.aides_horloge import il_y_a_jours
 
 _numero = [0]
@@ -37,3 +37,17 @@ def affaire_ouverte(moteur, titre="Interphone muet", *, jours=0, **champs) -> in
         s.add(t)
         s.commit()
         return t.id
+
+
+def suites_du_voisin_et_d_un_autre(moteur, affaire: int, voisin: int, *autres) -> None:
+    """Deux suites d'une affaire — l'une du voisin, l'autre sans auteur — et `autres` (des
+    lignes posées avec elles) : le cas d'un auteur qu'un lecteur masque (#2861), lu par les
+    masquages et par le nombre de suites de la gouttière (#3853)."""
+    poser(
+        moteur,
+        TicketEvolution(
+            ticket_id=affaire, type="commentaire", contenu="Du voisin", auteur_id=voisin
+        ),
+        TicketEvolution(ticket_id=affaire, type="commentaire", contenu="D'un autre"),
+        *autres,
+    )

@@ -31,8 +31,8 @@ from __future__ import annotations
 
 import json
 
-from sqlalchemy import or_
-from sqlmodel import Session, select
+from sqlalchemy import or_, update
+from sqlmodel import Session, SQLModel, select
 
 from app.models.core import (
     CommandeAcces,
@@ -47,8 +47,12 @@ from app.models.core import (
     StatutImport,
     StatutLotImport,
     UserLot,
+    Utilisateur,
 )
+from app.models.communaute import PetiteAnnonce
 from app.utils.acces_bail import objets_remis
+from app.utils.fichiers_sans_porteur import effacer_apres_validation
+from app.utils.photos import parse_photos
 from app.utils.purge_referentielle import purger
 from app.utils.telemetrie_compte import effacer_telemetrie
 from app.utils.types_acces import TYPES_ACCES
@@ -124,6 +128,33 @@ SUPPRIMES_PAR_UNE_ETAPE: dict[tuple[str, str], str] = {
     ("location_bail", "bailleur_id"): (
         "facultative depuis #3778 (le bail d'un lot sans copropriétaire inscrit) ; "
         "l'étape 10 supprime les baux de la personne"
+    ),
+}
+
+
+#: Ce que la suppression fait d'une colonne SANS clé étrangère qui désigne un compte.
+DELIEE = "déliée par l'étape 12 : l'identifiant passe à vide, le fait reste"
+EFFACEE_AVEC_LA_MESURE = "la ligne part avec la mesure d'audience (étape 0, `effacer_telemetrie`)"
+
+#: Les colonnes qui désignent un compte SANS clé étrangère (#3805) : `purger` ne voit
+#: que les clés déclarées, et ces colonnes gardaient l'identifiant d'un compte supprimé,
+#: qu'une sauvegarde restaurée relie à nouveau à la personne. Chacune dit ce que la
+#: suppression en fait. 🔒 `test_suppression_compte_restes.py` refuse une colonne
+#: `*_id` sans clé que personne n'a classée, et vérifie par le geste qu'aucune ne
+#: garde l'identifiant.
+COMPTES_SANS_CLE: dict[tuple[str, str], str] = {
+    ("versement_courriel", "transfere_par_id"): DELIEE,
+    ("versement_courriel", "valide_par_id"): DELIEE,
+    ("courriel_a_classer", "classe_par_id"): DELIEE,
+    ("point_conseil", "valide_par_id"): DELIEE,
+    ("point_conseil_present", "valide_par_id"): DELIEE,
+    ("point_conseil_commentaire", "saisi_par_id"): DELIEE,
+    ("affaire_liee", "fusion_ecartee_par_id"): DELIEE,
+    ("evenement", "saisi_pour_user_id"): DELIEE,
+    ("telemetry_event", "user_id"): EFFACEE_AVEC_LA_MESURE,
+    ("presence_mensuelle", "user_id"): EFFACEE_AVEC_LA_MESURE,
+    ("defi_passkey", "utilisateur_id"): (
+        "un défi de cinq minutes, qui part de lui-même (`auth/passkeys_defis`)"
     ),
 }
 
@@ -233,6 +264,15 @@ def supprimer_compte(session: Session, user_id: int) -> dict[str, int]:
         h.declenchee_par_user_id = None
         session.add(h)
 
+    # 12. Les colonnes SANS clé étrangère qui désignent le compte (#3805) : `purger`
+    #  ne les voit pas. Le fait qu'elles portaient (une dérogation, une validation en
+    #  l'état) vit dans sa propre colonne : seul l'identifiant part.
+    _delier_sans_cle(session, user_id)
+
+    # 13. Ses fichiers — photo de profil, photos de ses petites annonces —, relevés
+    #  AVANT que `purger` emporte les annonces, effacés après la validation.
+    _effacer_ses_fichiers(session, user_id)
+
     #  🔴 Le reste — et « le reste » est la majorité (#546, 28/08/2026).
     #
     #  Le modèle compte plus de cinquante références à `utilisateur`, dont une
@@ -245,6 +285,24 @@ def supprimer_compte(session: Session, user_id: int) -> dict[str, int]:
     #  passé. `purger` LIT les métadonnées au lieu de les réciter.
     session.flush()
     return purger(session, "utilisateur", user_id)
+
+
+def _delier_sans_cle(session: Session, user_id: int) -> None:
+    tables = SQLModel.metadata.tables
+    for (table, colonne), traitement in COMPTES_SANS_CLE.items():
+        if traitement == DELIEE:
+            t = tables[table]
+            session.execute(update(t).where(t.c[colonne] == user_id).values({colonne: None}))
+
+
+def _effacer_ses_fichiers(session: Session, user_id: int) -> None:
+    """Relevés avant que `purger` emporte les annonces ; partis après la validation, s'ils
+    ne sont plus cités (`fichiers_sans_porteur`, la règle de tout geste qui lâche un fichier)."""
+    compte = session.get(Utilisateur, user_id)
+    urls = [compte.photo_url] if compte else []
+    for annonce in session.exec(select(PetiteAnnonce).where(PetiteAnnonce.auteur_id == user_id)):
+        urls += parse_photos(annonce.photos_json)
+    effacer_apres_validation(session, urls)
 
 
 __all__ = ["supprimer_compte"]

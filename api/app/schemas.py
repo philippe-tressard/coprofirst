@@ -288,6 +288,9 @@ class TicketRead(SaisiPourSortie, AssisteIASortie, ChampsIntervenant, AffaireSer
     #  rédacteur. Les trois schémas héritent de la même classe — c'est ce qui
     #  rend la règle vraie partout d'une seule ligne.
     relance_count: int = 0
+    #: Les suites que CE lecteur voit, hors synthèse — le « La suite · n » de la carte
+    #: dépliée, lu sur la carte repliée (gouttière, #3853). `utils/nombre_suites`.
+    nombre_suites: int = 0
     #: Règle du SITE (`utils/archivage`, #515) — l'écran en appliquait une autre.
     archivee: bool = False
     #: ✨ Une synthèse VALIDÉE l'accompagne (#1643) : la carte repliée le dit.
