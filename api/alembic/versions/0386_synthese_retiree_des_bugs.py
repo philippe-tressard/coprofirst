@@ -31,15 +31,9 @@ down_revision = "0385"
 branch_labels = None
 depends_on = None
 
-#: Les synthèses vivantes d'un bug — la même sélection pour les deux gestes. Une
-#: constante de ce fichier, concaténée (jamais une valeur : celles-ci sont liées).
-_VIVANTES_DE_BUGS = """
-    SELECT s.id FROM synthese_affaire s
-    JOIN ticket t ON t.id = s.ticket_id
-    WHERE CAST(t.categorie AS TEXT) = :bug
-      AND s.statut IN (:a_produire, :brouillon, :validee)
-"""
-
+#  Les synthèses visées : celles, vivantes, d'une affaire Bug — la même sélection,
+#  écrite en clair dans les deux requêtes (une concaténation de SQL est refusée, S608).
+#
 #  La Suite porteuse d'abord : la synthèse annulée n'y pointera plus. Une Suite
 #  qu'un message citerait (`message_ticket.evolution_id`, jamais une Suite
 #  `synthese` en pratique) reste, plutôt que de casser la clé étrangère.
@@ -49,9 +43,12 @@ RETIRER_LES_SUITES = text(
     WHERE e.type = :type_synthese
       AND e.id IN (
         SELECT s.evolution_id FROM synthese_affaire s
-        WHERE s.evolution_id IS NOT NULL AND s.id IN ("""
-    + _VIVANTES_DE_BUGS
-    + """)
+        WHERE s.evolution_id IS NOT NULL AND s.id IN (
+          SELECT v.id FROM synthese_affaire v
+          JOIN ticket t ON t.id = v.ticket_id
+          WHERE CAST(t.categorie AS TEXT) = :bug
+            AND v.statut IN (:a_produire, :brouillon, :validee)
+        )
       )
       AND NOT EXISTS (SELECT 1 FROM message_ticket m WHERE m.evolution_id = e.id)
     """
@@ -73,9 +70,12 @@ ANNULER_LES_SYNTHESES = text(
           WHEN EXISTS (SELECT 1 FROM ticket_evolution e WHERE e.id = s.evolution_id)
           THEN s.evolution_id ELSE NULL END,
         mis_a_jour_le = CURRENT_TIMESTAMP AT TIME ZONE 'UTC'
-    WHERE s.id IN ("""
-    + _VIVANTES_DE_BUGS
-    + """)
+    WHERE s.id IN (
+      SELECT v.id FROM synthese_affaire v
+      JOIN ticket t ON t.id = v.ticket_id
+      WHERE CAST(t.categorie AS TEXT) = :bug
+        AND v.statut IN (:a_produire, :brouillon, :validee)
+    )
     """
 ).bindparams(
     annulee="annulee",
