@@ -9,7 +9,7 @@ Cinq données personnelles n'avaient ni durée ni purge (`standards/14` §1 : un
 | nom et adresse du premier auteur d'un versement de courriel | vidés à la **validation** du versement, sinon **90 jours** après lui ; la ligne reste, sans nom |
 | délégation terminée (révoquée, expirée, ou dont la date de fin est passée) | le **motif** s'efface à la fin ; la ligne part **1 an** après la fin |
 | noms d'une ligne de classeur importée (lots, Vigik, télécommandes) | effacés **2 ans** après l'import, résolue ou non ; la ligne reste |
-| téléphone et courriel d'un présent à un point du conseil | effacés à la **validation** du compte rendu ; le jeton reste |
+| téléphone et courriel d'un présent à un point du conseil | effacés à la **validation** du compte rendu ; le jeton reste ; un PDF déjà rangé qui les imprime se refait d'abord (`points_conseil_regeneration`) |
 
 Le geste efface ce qu'il peut au moment où il a lieu : `versement_transfert.valider`,
 la révocation d'une délégation, `points_conseil_validation.valider_point`. Cette purge, lancée chaque semaine par
@@ -23,6 +23,7 @@ Les phrases de la politique de confidentialité se composent de ces constantes
 
 from __future__ import annotations
 
+import logging
 from datetime import date, datetime, timedelta
 
 from sqlalchemy import and_, delete, or_, select, update
@@ -33,6 +34,8 @@ from app.models.courriel import RelanceCourriel, ReponseRelance, VersementCourri
 from app.models.delegations import Delegation, StatutDelegation
 from app.models.lot_import import LotImport
 from app.models.points_conseil import VALIDE, PointConseil, PresentPoint
+
+logger = logging.getLogger(__name__)
 
 #: Les réponses du syndic à une relance — et la relance avec elles.
 CONSERVATION_RELANCES_JOURS = 3 * 365
@@ -103,6 +106,44 @@ def _effacer_noms_importes(session: Session, limite: datetime) -> int:
     return effaces
 
 
+def _refaire_les_comptes_rendus(session: Session) -> tuple[int, set[int]]:
+    """Les PDF rangés qui impriment encore un contact se refont AVANT qu'il s'efface
+    (décision du 21/12/2026, 14:55) : il dit ce qui reste à refaire. Rend le nombre de
+    PDF refaits, et les points gardés tels quels (document changé ailleurs, rendu en
+    échec), dont le contact reste."""
+    #  Import tardif : la régénération lit l'expédition, qui lit la validation, qui
+    #  efface par ce module.
+    from app.utils.points_conseil_regeneration import regenerer_sans_contact
+
+    a_refaire = (
+        session.execute(
+            select(PointConseil).where(
+                PointConseil.etat == VALIDE,
+                PointConseil.pdf_cle.is_not(None),  # type: ignore[union-attr]
+                PointConseil.id.in_(  # type: ignore[union-attr]
+                    select(PresentPoint.point_id).where(
+                        or_(PresentPoint.telephone.is_not(None), PresentPoint.email.is_not(None))  # type: ignore[union-attr]
+                    )
+                ),
+            )
+        )
+        .scalars()
+        .all()
+    )
+    refaits, gardes = 0, set()
+    for point in a_refaire:
+        try:
+            refait = regenerer_sans_contact(session, point)
+        except Exception:  # un rendu en échec garde son PDF et son contact
+            logger.exception("points conseil : compte rendu du point %s non refait", point.id)
+            refait = False
+        if refait:
+            refaits += 1
+        else:
+            gardes.add(point.id)
+    return refaits, gardes
+
+
 def _fin_avant(limite_instant: datetime, limite_jour: date):
     """Le prédicat « finie avant la limite » : révoquée avant elle, ou dont la date de
     fin est passée avant elle."""
@@ -156,10 +197,11 @@ def purger(session: Session, maintenant: datetime, aujourd_hui: date) -> dict[st
     imports = _effacer_noms_importes(
         session, maintenant - timedelta(days=CONSERVATION_NOMS_IMPORT_JOURS)
     )
-    presents = effacer_contact_des_presents(
-        session,
-        select(PointConseil.id).where(PointConseil.etat == VALIDE),
-    )
+    refaits, gardes = _refaire_les_comptes_rendus(session)
+    valides = select(PointConseil.id).where(PointConseil.etat == VALIDE)
+    if gardes:
+        valides = valides.where(PointConseil.id.not_in(gardes))  # type: ignore[union-attr]
+    presents = effacer_contact_des_presents(session, valides)
 
     return {
         "relances": relances + reponses,
@@ -167,4 +209,5 @@ def purger(session: Session, maintenant: datetime, aujourd_hui: date) -> dict[st
         "delegations": delegations + motifs,
         "imports": imports,
         "presents": presents,
+        "comptes_rendus": refaits,
     }

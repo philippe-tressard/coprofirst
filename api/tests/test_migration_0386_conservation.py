@@ -27,7 +27,7 @@ TABLES = (
     "nom_proprietaire VARCHAR NOT NULL, nom_locataire VARCHAR)",
     "CREATE TABLE lot_import (id INTEGER PRIMARY KEY, importe_le TIMESTAMP, "
     "nom_coproprietaire VARCHAR)",
-    "CREATE TABLE point_conseil (id INTEGER PRIMARY KEY, etat VARCHAR)",
+    "CREATE TABLE point_conseil (id INTEGER PRIMARY KEY, etat VARCHAR, pdf_cle VARCHAR)",
     "CREATE TABLE point_conseil_present (id INTEGER PRIMARY KEY, point_id INTEGER, "
     "telephone VARCHAR, email VARCHAR)",
 )
@@ -77,11 +77,16 @@ def test_les_trois_regles_sont_rattrapees_une_fois():
             text("INSERT INTO lot_import VALUES (1, :vieux, 'N'), (2, :recent, 'N')"),
             {"vieux": m - d(days=2 * 365 + 1), "recent": m - d(days=10)},
         )
-        c.execute(text("INSERT INTO point_conseil VALUES (1, 'valide'), (2, 'en_cours')"))
+        c.execute(
+            text(
+                "INSERT INTO point_conseil VALUES (1, 'valide', NULL), (2, 'en_cours', NULL), "
+                "(3, 'valide', 'prive/points-conseil/p.pdf')"
+            )
+        )
         c.execute(
             text(
                 "INSERT INTO point_conseil_present VALUES (1, 1, '01', 'a@example.com'), "
-                "(2, 2, '02', 'b@example.com')"
+                "(2, 2, '02', 'b@example.com'), (3, 3, '03', 'c@example.com')"
             )
         )
 
@@ -102,4 +107,4 @@ def test_les_trois_regles_sont_rattrapees_une_fois():
         lots = dict(c.execute(text("SELECT id, nom_coproprietaire FROM lot_import")).all())
         assert lots == {1: None, 2: "N"}
         contacts = dict(c.execute(text("SELECT id, email FROM point_conseil_present")).all())
-        assert contacts == {1: None, 2: "b@example.com"}
+        assert contacts == {1: None, 2: "b@example.com", 3: "c@example.com"}

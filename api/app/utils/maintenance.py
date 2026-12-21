@@ -72,6 +72,7 @@ def purger() -> tuple[dict[str, int], list[str]]:
             "delegations",
             "imports",
             "presents",
+            "comptes_rendus",
         ),
         0,
     )

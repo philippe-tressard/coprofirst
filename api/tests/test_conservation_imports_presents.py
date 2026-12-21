@@ -134,7 +134,9 @@ def test_la_validation_efface_le_contact_des_presents_et_garde_le_jeton(session)
 def test_la_purge_rattrape_les_points_valides_et_laisse_les_autres(session):
     _, valide = _point_avec_present(session, "valide")
     _, en_cours = _point_avec_present(session, "en_cours")
-    assert purger_et_relire(session)["presents"] == 1
+    assert (
+        purger_et_relire(session)["presents"] >= 1
+    )  # base partagée : ce point-ci est jugé dessous
     assert session.get(PresentPoint, valide.id).email is None
     assert session.get(PresentPoint, en_cours.id).email == "alix@example.com"
 

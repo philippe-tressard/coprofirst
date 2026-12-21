@@ -13,7 +13,9 @@ lignes d'avant, sans attendre le dimanche :
   motif, et part si elle est finie depuis plus d'un an ;
 - une ligne de classeur importée depuis plus de 2 ans perd ses noms (la chaîne vide
   pour le nom du propriétaire, obligatoire) ; la ligne reste ;
-- un présent à un point du conseil validé perd son téléphone et son courriel.
+- un présent à un point du conseil validé SANS PDF rangé perd son téléphone et son
+  courriel. Un PDF rangé qui les imprime se refait d'abord : la purge s'en charge
+  (`points_conseil_regeneration`, WeasyPrint hors d'une migration), puis efface.
 
 Les règles sont recopiées ici en SQL, figées : une migration ne suit pas le code qui
 évolue après elle. Idempotente : un second passage ne trouve plus rien. Compatible avec
@@ -91,7 +93,7 @@ def upgrade() -> None:
     op.execute(
         "UPDATE point_conseil_present SET telephone = NULL, email = NULL "
         "WHERE (telephone IS NOT NULL OR email IS NOT NULL) "
-        "AND point_id IN (SELECT id FROM point_conseil WHERE etat = 'valide')"
+        "AND point_id IN (SELECT id FROM point_conseil WHERE etat = 'valide' AND pdf_cle IS NULL)"
     )
 
 
