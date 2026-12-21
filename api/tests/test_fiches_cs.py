@@ -10,7 +10,8 @@ Ce que ce fichier tient :
 3. **un compte technique** répond 404 au conseil, comme un compte absent ;
 4. **ce qu'elle montre de neuf** (arbitré le 20/12/2026) : les coordonnées d'un locataire
    sans compte, le copropriétaire que seul le fichier des lots nomme, le commentaire du
-   conseil sur un badge, la participation en nombres ;
+   conseil sur un badge, la participation détaillée (ce qu'elle a voté ou publié, et le
+   lien qui l'ouvre — jamais le sens d'un vote) ;
 5. **« à vérifier »** : la ligne de la recherche compte ce que la fiche liste ;
 6. **la recherche** : les filtres se cumulent, et son nombre de requêtes ne croît pas avec
    le nombre de lignes ;
@@ -29,7 +30,7 @@ from datetime import date
 import pytest
 from sqlmodel import Session
 
-from app.models.communaute import VoteSondage
+from app.models.communaute import Idee, PetiteAnnonce, VoteSondage
 from app.models.copropriete import Lot, NatureLot, TypeLot
 from app.models.core import (
     LocationBail,
@@ -137,7 +138,32 @@ def test_la_fiche_d_une_personne_reunit_ses_sections(moteur):
     assert fiche["acces"][0]["commentaire"].startswith("Remis en main propre")
     assert [a["titre"] for a in fiche["affaires"]] == ["Porte du hall"]
     assert fiche["affaires"][0]["close"] is False and fiche["affaires"][0]["ferme_le"] is None
-    assert fiche["participation"] == {"sondages_votes": 1, "idees": 0, "annonces": 0}
+    participation = fiche["participation"]
+    assert (participation["sondages_votes"], participation["idees"]) == (1, 0)
+    assert [x["titre"] for x in participation["sondages"]] == ["Repeindre le hall ?"]
+
+
+def test_la_participation_se_detaille_et_mene_a_chaque_objet(moteur):
+    """Chaque sondage voté, idée, annonce : son titre et le lien SERVI qui l'ouvre."""
+    ids = dossier_d_essai(moteur)
+    with Session(moteur) as s:
+        idee = Idee(titre="Un composteur", description="Au jardin", auteur_id=ids["claire"])
+        annonce = PetiteAnnonce(titre="Vélo", description="Bon état", auteur_id=ids["claire"])
+        s.add_all([idee, annonce])
+        s.commit()
+        idee_id, annonce_id = idee.id, annonce.id
+    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+    p = http.get(f"/admin/fiches/personnes/{ids['claire']}").json()["participation"]
+
+    (sondage,) = p["sondages"]
+    assert sondage["lien"] == f"/sondages/{sondage['id']}"
+    assert [(x["titre"], x["lien"]) for x in p["liste_idees"]] == [
+        ("Un composteur", f"/idees#idee-{idee_id}")
+    ]
+    assert [(x["titre"], x["lien"]) for x in p["liste_annonces"]] == [
+        ("Vélo", f"/annonces#annonce-{annonce_id}")
+    ]
+    assert (p["sondages_votes"], p["idees"], p["annonces"]) == (1, 1, 1)
 
 
 def test_aucune_fiche_ne_sert_un_champ_exclu_ni_le_sens_d_un_vote(moteur):

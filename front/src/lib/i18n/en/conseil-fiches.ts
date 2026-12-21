@@ -46,6 +46,7 @@ export const CONSEIL_FICHES: Record<string, string> = {
 		'The full record of a person or a unit: identity, units, leases, mandates, access fobs, cases, participation — and what still needs checking. The search combines its filters: block, floor, kind of unit, link, lease, access fob.',
 	'Le bien': 'The property',
 	'Le sens des votes n’est jamais consulté.': 'How the person voted is never looked up.',
+	'Aucune participation.': 'No participation.',
 	'Lots et liens': 'Units and links',
 	'Mandats de gestion': 'Management mandates',
 	'Mandats et délégations': 'Mandates and delegations',

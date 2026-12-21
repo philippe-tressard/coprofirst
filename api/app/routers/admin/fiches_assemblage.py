@@ -10,17 +10,17 @@ Ce qui n'y entre pas par règle :
 - une affaire que le lecteur ne peut pas lire (`visibility.ticket_visible`) ;
 - un document que son profil d'accès lui ferme (`visibility.document_visible`) ;
 - un compte technique, pour qui n'est pas administrateur (`comptes.est_compte_technique`) ;
-- le SENS d'un vote : la participation compte des sondages, sans joindre une option.
+- le SENS d'un vote : la participation dit quels sondages, sans lire une option
+  (`fiches_participation`).
 """
 
 from __future__ import annotations
 
-from sqlalchemy import func, or_
+from sqlalchemy import or_
 from sqlmodel import Session, select
 
 from app.auth.operateur import roles_effectifs
 from app.models.bailleur import LocationBail, StatutBail
-from app.models.communaute import Idee, PetiteAnnonce, VoteSondage
 from app.models.copropriete import Batiment, Lot
 from app.models.core import Mandat, RoleUtilisateur, Ticket, UserLot, Utilisateur
 from app.models.delegations import Delegation
@@ -39,6 +39,7 @@ from app.routers.admin.fiches_lecture import (
     baux_fiche,
     mandats_fiche,
 )
+from app.routers.admin.fiches_participation import participation
 from app.routers.admin.fiches_schemas import (
     CommandeFiche,
     CompteFiche,
@@ -47,7 +48,6 @@ from app.routers.admin.fiches_schemas import (
     FicheLot,
     FichePersonne,
     LotDeLaPersonne,
-    Participation,
     PersonneLiee,
 )
 from app.routers.delegations import lire_delegation
@@ -87,21 +87,6 @@ def compte_fiche(session: Session, compte: Utilisateur, langue: str) -> CompteFi
         etage_libelle=etage_label(compte.etage, langue=langue),
         communaute_exclusion=exclusion,
         communaute_exclu_jusqu_au=fin_du_ban(compte),
-    )
-
-
-def _participation(session: Session, user_id: int) -> Participation:
-    """Des NOMBRES. 🔴 Le vote se compte par sondage : aucune option n'est lue."""
-
-    def _compte(colonne, condition) -> int:
-        return session.exec(select(func.count(colonne)).where(condition)).one()
-
-    return Participation(
-        sondages_votes=_compte(
-            func.distinct(VoteSondage.sondage_id), VoteSondage.user_id == user_id
-        ),
-        idees=_compte(Idee.id, Idee.auteur_id == user_id),
-        annonces=_compte(PetiteAnnonce.id, PetiteAnnonce.auteur_id == user_id),
     )
 
 
@@ -221,7 +206,7 @@ def fiche_personne(
         ],
         acces=acces_fiche(session, verifications.objets_de(compte.id), langue),
         affaires=affaires_fiche(nommeur, tickets, lecteur),
-        participation=_participation(session, compte.id),
+        participation=participation(session, compte.id),
         commandes=_commandes(nommeur, compte.id),
         demande_profil_en_attente=demande is not None,
         a_verifier=verifications.de_la_personne(

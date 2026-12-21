@@ -1,7 +1,7 @@
 <!--
   Les DOSSIERS d'une fiche du conseil (#3780) : ceux que la personne a ouverts, ou ceux
   qui portent sur le lot. Le serveur ne rend que ceux que le lecteur peut lire
-  (`ticket_visible`) ; le titre mène au dossier.
+  (`ticket_visible`) ; le numéro et le titre mènent au dossier.
 -->
 <script lang="ts">
 	import type { AffaireFiche } from '#lib/api/index.ts';
@@ -28,7 +28,7 @@
 	</svelte:fragment>
 	{#each affaires as a (a.id)}
 		<tr>
-			<td class="numero">{a.numero}</td>
+			<td class="numero"><a href={lienTicket(a.id)}>{a.numero}</a></td>
 			<td><a href={lienTicket(a.id)}>{a.titre}</a></td>
 			{#if !sansLot}<td>{a.lot_nom ?? '—'}</td>{/if}
 			<td>

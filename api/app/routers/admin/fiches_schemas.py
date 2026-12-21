@@ -9,8 +9,8 @@ ordre fixe. Ces schémas ne RECOPIENT aucune lecture existante — ils en compos
 ## Ce que la fiche montre, et ce qu'elle ne montre pas (arbitré le 20/12/2026)
 
 - montré, au-delà de ce que le conseil lisait déjà : les coordonnées d'un locataire sans
-  compte (celles du bail), la dernière connexion, la participation (des NOMBRES, jamais
-  le sens d'un vote), l'exclusion de la Communauté, le commentaire du conseil sur un badge ;
+  compte (celles du bail), la dernière connexion, la participation (ce qu'elle a voté ou
+  publié, jamais le sens d'un vote), l'exclusion de la Communauté, le commentaire du conseil sur un badge ;
 - jamais : mot de passe, sessions et jetons, préférences d'affichage, mesure d'audience,
   notifications, appareils appairés. C'est pourquoi `CompteFiche` n'hérite pas de
   `UserRead` : ce qu'elle sert est une liste écrite, pas « tout sauf ».
@@ -169,16 +169,29 @@ class CommandeFiche(BaseModel):
     cree_le: datetime
 
 
-class Participation(BaseModel):
-    """Ce que la personne a FAIT dans la Communauté — des nombres, jamais un contenu.
+class ElementParticipation(BaseModel):
+    """Un sondage voté, une idée ou une annonce : son titre, sa date, le lien qui l'ouvre."""
 
-    🔴 `sondages_votes` compte des sondages : la requête ne joint aucune option, et
-    rien ici ne dit pour quoi la personne a voté.
+    id: int
+    titre: str
+    #: Le dernier vote pour un sondage ; la publication pour une idée ou une annonce.
+    date: datetime
+    lien: str
+
+
+class Participation(BaseModel):
+    """Ce que la personne a FAIT dans la Communauté — le détail et ses nombres.
+
+    🔴 Un sondage dit qu'elle a voté, jamais pour quoi : la requête ne lit aucune option
+    (`fiches_participation`).
     """
 
     sondages_votes: int = 0
     idees: int = 0
     annonces: int = 0
+    sondages: list[ElementParticipation] = []
+    liste_idees: list[ElementParticipation] = []
+    liste_annonces: list[ElementParticipation] = []
 
 
 class FichePersonne(BaseModel):
