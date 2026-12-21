@@ -3872,6 +3872,18 @@
       "fr": "Badge qui n'ouvre pas une circulation de ses lots : la porte de son propre lot, ou celle d'un autre lot du ménage (place, cave, second logement) qu'aucun de ses badges n'ouvre.",
       "en": "Access fob that does not open an access route of its units: the door of its own unit, or that of another unit of the household (space, cellar, second home) that none of its access fobs opens."
     },
+    "badge_manque_propre": {
+      "fr": "Badge qui n'ouvre pas la porte de son propre lot : {porte}.",
+      "en": "Access fob that does not open the door of its own unit: {porte}."
+    },
+    "badge_manque_menage": {
+      "fr": "Aucun badge du ménage n'ouvre {porte}, la porte du lot {lots}.",
+      "en": "No access fob of the household opens {porte}, the door of unit {lots}."
+    },
+    "badge_manque_menage_lots": {
+      "fr": "Aucun badge du ménage n'ouvre {porte}, la porte des lots {lots}.",
+      "en": "No access fob of the household opens {porte}, the door of units {lots}."
+    },
     "badge_exces": {
       "fr": "Badge qui ouvre un bâtiment qu'aucun de ses lots ne justifie (tous les bâtiments compris, sauf pour un lot du conseil syndical).",
       "en": "Access fob that opens a block none of its units justifies (all blocks included, except for a unit of the co-owners' council)."

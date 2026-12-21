@@ -75,7 +75,7 @@ from app.utils.acces_portes import lots_du_badge, portes_de_lot
 from app.utils.constats import AVERTISSEMENT, INCONNU, INFORMATION, Constat, constat
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.messages_api import formuler, formuler_selon_nombre
-from app.utils.perimetres import code_par_defaut
+from app.utils.perimetres import code_par_defaut, perimetre_label
 from app.utils.porteurs_acces import copros_par_lot, locataires_par_lot, porteurs_par_acces
 from app.utils.types_acces import VIGIK
 
@@ -235,23 +235,51 @@ def _detention(lu: _Lecture, badge: Vigik) -> list[str]:
     return ecarts
 
 
+class Manque(NamedTuple):
+    """Ce qu'un badge n'ouvre pas (`badge_manque`), porte par porte.
+
+    `propres` : les portes de SON lot qu'il n'ouvre pas ; `menage` : chaque porte d'un autre
+    lot du ménage qu'aucun de ses badges n'ouvre, avec les numéros des lots qui la demandent.
+    """
+
+    propres: tuple[str, ...]
+    menage: dict[str, list[str]]
+
+
+def _manque(lu: _Lecture, badge: Vigik, lots: list[Lot]) -> Manque:
+    """La règle du manque (#3682) : la porte de son lot s'exige de CHAQUE badge, celles des
+    autres lots du ménage d'un seul ; un badge qui ouvre tous les bâtiments ne manque rien."""
+    ouvertes = lu.ouvertes[badge.id]
+    if lu.batiments and lu.batiments <= ouvertes:
+        return Manque((), {})
+    propres = {
+        p.code for lot in lots if lot.id == badge.lot_id for p in portes_de_lot(lu.session, lot)
+    }
+    menage = set(ouvertes).union(
+        *(lu.ouvertes.get(b.id, ()) for lot in lots for b in lu.par_lot.get(lot.id, ()))
+    )
+    autres: dict[str, list[str]] = defaultdict(list)
+    for lot in lots:
+        for porte in portes_de_lot(lu.session, lot):
+            if porte.code not in propres | menage and lot.numero not in autres[porte.code]:
+                autres[porte.code].append(lot.numero)
+    return Manque(
+        tuple(sorted(propres - ouvertes)),
+        {code: sorted(numeros, key=cle_de_lot) for code, numeros in sorted(autres.items())},
+    )
+
+
 def _ouverture(lu: _Lecture, badge: Vigik) -> list[str]:
     """Ce que le badge ouvre, confronté à ses lots — `badge_non_juge` s'il ne se juge pas."""
     lots = lots_du_badge(lu.session, badge)
     toutes = {p.code for lot in lots for p in portes_de_lot(lu.session, lot)}
     if not toutes:
         return ["badge_non_juge"]
-    propres = {
-        p.code for lot in lots if lot.id == badge.lot_id for p in portes_de_lot(lu.session, lot)
-    }
     ouvertes = lu.ouvertes[badge.id]
     ecarts = []
-    if not (lu.batiments and lu.batiments <= ouvertes):
-        menage = set(ouvertes).union(
-            *(lu.ouvertes.get(b.id, ()) for lot in lots for b in lu.par_lot.get(lot.id, ()))
-        )
-        if propres - ouvertes or (toutes - propres) - menage:
-            ecarts.append("badge_manque")
+    manque = _manque(lu, badge, lots)
+    if manque.propres or manque.menage:
+        ecarts.append("badge_manque")
     if (ouvertes & lu.batiments) - toutes and not (lu.porteurs[badge.id] & lu.du_conseil):
         ecarts.append("badge_exces")
     return ecarts + _sans_portillon(lu, ouvertes)
@@ -266,7 +294,7 @@ def _sans_portillon(lu: _Lecture, ouvertes: set[str]) -> list[str]:
 
 def _ecarts_du_badge(lu: _Lecture, badge: Vigik) -> list[str]:
     """Les écarts d'UN badge actif — la règle, lue par le constat du parc et par la fiche
-    du conseil (`ecarts_par_badge`, #3780). Sans accès enregistré, seule la détention se juge."""
+    du conseil (`ecarts_dits_par_badge`, #3780). Sans accès enregistré, seule la détention se juge."""
     ecarts = _detention(lu, badge)
     if badge.perimetre_cible is None:
         return ecarts
@@ -277,12 +305,62 @@ def _ecarts_du_badge(lu: _Lecture, badge: Vigik) -> list[str]:
     return ecarts + _ouverture(lu, badge)
 
 
-def ecarts_par_badge(session: Session) -> dict[int, list[str]]:
-    """`{id du badge actif: les codes de ses écarts}` — ce que le constat du parc regroupe
-    par lot, rendu par objet. Un badge sans écart n'y figure pas."""
+def _manque_dit(lu: _Lecture, badge: Vigik, langue: str) -> list[Constat]:
+    """`badge_manque`, porte par porte et nommée : la fiche dit QUELLE porte manque et pour
+    quel lot (21/12/2026) ; le parc, qui regroupe des lots, garde la phrase générale."""
+    manque = _manque(lu, badge, lots_du_badge(lu.session, badge))
+    gravite = _ECARTS["badge_manque"][0]
+    dits = [
+        constat(
+            "badge_manque",
+            gravite,
+            formuler(
+                "Badge qui n'ouvre pas la porte de son propre lot : {porte}.",
+                langue,
+                "patrimoine",
+                porte=perimetre_label([code], langue),
+            ),
+        )
+        for code in manque.propres
+    ]
+    dits += [
+        constat(
+            "badge_manque",
+            gravite,
+            formuler_selon_nombre(
+                "Aucun badge du ménage n'ouvre {porte}, la porte du lot {lots}.",
+                "Aucun badge du ménage n'ouvre {porte}, la porte des lots {lots}.",
+                len(numeros),
+                langue,
+                "patrimoine",
+                porte=perimetre_label([code], langue),
+                lots=", ".join(numeros),
+            ),
+        )
+        for code, numeros in manque.menage.items()
+    ]
+    return dits
+
+
+def ecarts_dits_par_badge(session: Session, langue: str) -> dict[int, list[Constat]]:
+    """`{id du badge actif: ses écarts, dits}` — ce que le constat du parc regroupe par lot,
+    rendu par objet pour la fiche du conseil (#3780), le manque nommé porte par porte. Un
+    badge sans écart n'y figure pas ; `lots` et `objets` restent à l'appelant."""
     lu = _Lecture(session)
-    par_badge = {b.id: _ecarts_du_badge(lu, b) for b in lu.badges}
-    return {i: ecarts for i, ecarts in par_badge.items() if ecarts}
+    dits: dict[int, list[Constat]] = {}
+    for badge in lu.badges:
+        ecarts = [
+            dit
+            for code in _ecarts_du_badge(lu, badge)
+            for dit in (
+                _manque_dit(lu, badge, langue)
+                if code == "badge_manque"
+                else [constat(code, *ecart_de_badge(code, langue))]
+            )
+        ]
+        if ecarts:
+            dits[badge.id] = ecarts
+    return dits
 
 
 def phrase_de_l_ecart(
