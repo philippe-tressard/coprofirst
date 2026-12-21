@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.41.0",
+  "version": "1.42.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -547,6 +547,9 @@
         "inconnu": "unknown",
         "Envoyé au syndic": "Sent to the managing agent",
         "La suite": "The follow-up",
+        "Suites du dossier": "Follow-ups on this case",
+        "suite": "follow-up",
+        "suites": "follow-ups",
         "Créé le {date}": "Created on {date}",
         "Créée le {date}": "Created on {date}",
         "Clore et fusionner ({n})": "Close and merge ({n})",

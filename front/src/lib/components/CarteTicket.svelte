@@ -140,7 +140,9 @@
 >
 	<!--  🔄 Le nombre de suites, servi, sous le classement de la gouttière (maquette B,
 	      21/12/2026, #3853) — le même composant qu'au Fil. -->
-	<svelte:fragment slot="gouttiere"><SuitesGouttiere nombre={ticket.nombre_suites} /></svelte:fragment>
+	<svelte:fragment slot="gouttiere">
+		<SuitesGouttiere nombre={ticket.nombre_suites} />
+	</svelte:fragment>
 	<!--  Le geste de dépliage vit dans `EnteteCarte` : le TITRE plie, avec un
 	      survol qui le dit (18/08/2026). Le conteneur ne porte plus
 	      `role="button"` — il interceptait la sélection de texte, et obligeait

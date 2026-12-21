@@ -15,6 +15,7 @@ import type { Locator, Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
 import { AFFAIRE } from './affaire-close-donnees';
 import { attendreSansDefilementHorizontal } from './defilement';
+import { etagesEnOrdre } from './gouttiere';
 
 const OUVERTE = {
 	...AFFAIRE,
@@ -88,7 +89,7 @@ async function contenu(cadre: Locator, interieur: Locator): Promise<boolean> {
 	return i.x >= c.x - 1 && i.y >= c.y - 1 && i.x + i.width <= c.x + c.width + 1;
 }
 
-test('Dossiers : le nombre servi, accordé, et rien sans suite', async ({ page }) => {
+test('Dossiers : le nombre servi, accordé, et rien sans suite @mise-en-page', async ({ page }) => {
 	await page.goto('/tickets');
 	await attendreHydratation(page);
 	await expect(gouttiere(page, 'Fuite au plafond du parking').locator('.suites')).toHaveText(
@@ -102,7 +103,9 @@ test('Dossiers : le nombre servi, accordé, et rien sans suite', async ({ page }
 	await attendreSansDefilementHorizontal(page);
 });
 
-test('Fil : sous le classement et sous l’échéance, dans la colonne', async ({ page }) => {
+test('Fil : sous le classement et sous l’échéance, dans la colonne @mise-en-page', async ({
+	page,
+}) => {
 	await page.goto('/tableau-de-bord');
 	await expect(page.locator('.flux-groupes .carte-liste')).toHaveCount(2);
 	const g = gouttiere(page, 'Vérification incendie');
@@ -111,22 +114,7 @@ test('Fil : sous le classement et sous l’échéance, dans la colonne', async (
 
 	//  De haut en bas dans la colonne, de gauche à droite sur la ligne du téléphone :
 	//  ce que c'est · quand ça se passe · combien de suites.
-	const place = async (selecteur: string) => {
-		const colonne = await g.boundingBox();
-		const boite = await g.locator(selecteur).boundingBox();
-		if (!colonne || !boite) return -1;
-		return colonne.height > colonne.width ? boite.y : boite.x;
-	};
-	await expect
-		.poll(async () => {
-			const [nature, echeance, suites] = [
-				await place('.g-nature'),
-				await place('.echeance'),
-				await place('.suites'),
-			];
-			return nature >= 0 && nature < echeance && echeance < suites;
-		})
-		.toBe(true);
+	await expect.poll(() => etagesEnOrdre(g, ['.g-nature', '.echeance', '.suites'])).toBe(true);
 	await expect.poll(() => contenu(g, g.locator('.suites'))).toBe(true);
 	await attendreSansDefilementHorizontal(page);
 });

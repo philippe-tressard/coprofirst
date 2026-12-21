@@ -12,22 +12,21 @@ masquage d'un auteur (#2861), qui retire ses suites du fil comme du compte.
 
 from __future__ import annotations
 
-import pytest
 from sqlmodel import Session
 
 from app.models.core import RoleUtilisateur
 from app.models.tickets import TicketEvolution
 from tests.aides_base import compte, poser
-from tests.aides_http import client_http
-from tests.aides_suivi import affaire_ouverte
-from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
-
-pytestmark = pytest.mark.avec_base
+from tests.aides_http import (
+    client_http,
+    moteur_fixture,  # noqa: F401 — la fixture `moteur`
+)
+from tests.aides_suivi import affaire_ouverte, suites_du_voisin_et_d_un_autre
 
 
 def _voisin(moteur) -> int:
     with Session(moteur) as s:
-        return compte(s, prefixe="voisin", nom="Morel", prenom="Aline").id
+        return compte(s, prefixe="voisin", nom="Morel", prenom="Alice").id
 
 
 def _suites_vues(http, affaire: int) -> int:
@@ -80,13 +79,7 @@ def test_les_suites_d_un_auteur_masque_ne_comptent_pas(moteur):
     http, _ = client_http(moteur, RoleUtilisateur.propriétaire)
     voisin = _voisin(moteur)
     affaire = affaire_ouverte(moteur, "Fuite au 3e")
-    poser(
-        moteur,
-        TicketEvolution(
-            ticket_id=affaire, type="commentaire", contenu="Du voisin", auteur_id=voisin
-        ),
-        TicketEvolution(ticket_id=affaire, type="commentaire", contenu="D'un autre"),
-    )
+    suites_du_voisin_et_d_un_autre(moteur, affaire, voisin)
     assert _servi(http, affaire)[:2] == (2, 2)
     masque = http.post("/masquages", json={"auteur_id": voisin})
     #  Le masque ne se pose que sur un auteur lu : il l'est, par sa suite.
