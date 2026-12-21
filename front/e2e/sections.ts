@@ -9,6 +9,7 @@
  *  🔒 `npm run lint:sections-e2e` refuse la copie suivante.
  */
 import type { Locator, Page } from '@playwright/test';
+import { attendreHydratation } from './aides';
 
 /** La page d'un lieu de recherche : elle-même, ou celle d'un locator. */
 const pageDe = (dans: Page | Locator): Page => ('page' in dans ? dans.page() : dans);
@@ -29,4 +30,20 @@ export function sectionAnnuaire(page: Page, titre: string): Locator {
 	return page.locator('section.annuaire-section', {
 		has: page.getByRole('heading', { name: titre, exact: true }),
 	});
+}
+
+/**
+ *  La section Intervenant d'un NOUVEAU dossier d'entretien, rendue — le formulaire
+ *  ouvert depuis la page des dossiers, catégorie « Visite ou maintenance » choisie.
+ *  Écrite une fois : deux specs recopiaient l'ouverture (21/12/2026).
+ */
+export async function intervenantDUnNouvelEntretien(page: Page): Promise<Locator> {
+	await page.goto('/tickets');
+	await attendreHydratation(page);
+	await page.getByRole('button', { name: /Nouveau dossier/ }).click();
+	await page
+		.getByText(/Visite ou maintenance d’un prestataire/)
+		.first()
+		.click();
+	return sectionFormulaire(page, 'Intervenant');
 }
