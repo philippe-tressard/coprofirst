@@ -247,6 +247,19 @@ EXIGENCES = [
         ("../scripts/trier_signalement.py", "ANTHROPIC_API_KEY"),
         ("anthropic",),
     ),
+    (
+        #  #3804 : un point du conseil garde les coordonnées de ses intervenants extérieurs.
+        "les intervenants extérieurs présents à un point du conseil",
+        ("models/points_conseil.py", "class PresentPoint"),
+        ("intervenants extérieurs",),
+    ),
+    (
+        #  #3806 : le chiffrement se termine chez le relais (Cloudflare Tunnel) ; le gabarit
+        #  demande de dire ce qu'un tel relais voit. Le déclencheur est le `Caddyfile` du dépôt.
+        "un relais qui termine le chiffrement des connexions",
+        ("../../Caddyfile", "TLS géré par Cloudflare"),
+        ("termine le chiffrement",),
+    ),
 ]
 
 #: #3801 : CHAQUE usage de l'assistant (`utils/llm_usages.USAGES`) a sa mention dans la
