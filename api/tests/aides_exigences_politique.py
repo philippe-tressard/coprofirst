@@ -210,6 +210,46 @@ EXIGENCES = [
         ("utils/purge_notifications.py", "def purger_notifications_lues"),
         ("notification lue",),
     ),
+    (
+        #  #3799 : l'éditeur fait trier les signalements reçus par un modèle d'Anthropic
+        #  (`claude -p`), à blanc compris. Le déclencheur vit hors d'`app/`, sous `api/`.
+        "le tri des signalements par le robot de l'éditeur, chez Anthropic",
+        ("../scripts/trier_signalement.py", "ANTHROPIC_API_KEY"),
+        ("anthropic",),
+    ),
+    (
+        #  #3804 : un point du conseil garde les coordonnées de ses intervenants extérieurs.
+        "les intervenants extérieurs présents à un point du conseil",
+        ("models/points_conseil.py", "class PresentPoint"),
+        ("intervenants extérieurs",),
+    ),
+    (
+        #  #3806 : le chiffrement se termine chez le relais (Cloudflare Tunnel) ; le gabarit
+        #  demande de dire ce qu'un tel relais voit. Le déclencheur est le `Caddyfile` du dépôt.
+        "un relais qui termine le chiffrement des connexions",
+        ("../../Caddyfile", "TLS géré par Cloudflare"),
+        ("termine le chiffrement",),
+    ),
 ]
 
-__all__ = ["EXIGENCES"]
+#: #3801 : CHAQUE usage de l'assistant (`utils/llm_usages.USAGES`) a sa mention dans la
+#: politique — un usage neuf ne se livre plus sans elle. Code de l'usage → passage attendu.
+MENTIONS_PAR_USAGE = {
+    "synthese_contrat": "synthèse d'un contrat",
+    "description": "reformulation",
+    "reponse_courriel": "réponse reçue par courriel",
+    "synthese_affaire": "synthèse d'un dossier clos",
+    "question_reglement": "question au règlement de copropriété",
+    "synthese_affaires_en_cours": "résumer les dossiers en cours",
+    "fusion_affaires": "fusion de dossiers",
+    "lecture_etat_descriptif": "lire l'état descriptif",
+    "transcription_pv_ag": "transcrire un procès-verbal",
+}
+
+#: Les usages qui ne transmettent AUCUNE donnée de personne, et pourquoi (21/12/2026).
+USAGES_SANS_MENTION = {
+    #  le nom d'un modèle et la grille de prix publique de son fournisseur, rien d'autre.
+    "tarif_modele": "nom du modèle et grille publique du fournisseur",
+}
+
+__all__ = ["EXIGENCES", "MENTIONS_PAR_USAGE", "USAGES_SANS_MENTION"]

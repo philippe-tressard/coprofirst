@@ -115,3 +115,33 @@ def test_les_jetons_de_verification_perimes_ou_utilises_sont_purges(moteur):
     #  Un lien de vérification encore valide, dans une boîte de réception,
     #  doit continuer de marcher.
     assert restants == {"en-attente"}
+
+
+def test_la_maintenance_garde_une_notification_lue_la_duree_annoncee(moteur):
+    """🔴 #3800 : la maintenance du dimanche retirait les notifications lues à 90 jours,
+    quand la politique en annonce 365 (décision du 08/11/2026, `purge_notifications`). Une
+    seule règle : la maintenance passe par la purge de la tâche nocturne."""
+    from app.models.core import Notification
+    from app.utils.purge_notifications import CONSERVATION_JOURS
+
+    maintenant = datetime.now(timezone.utc).replace(tzinfo=None)
+    with Session(moteur) as s:
+        dest = compte(
+            s, prefixe="n", nom="N", prenom="N", roles_json=RoleUtilisateur.résident.value
+        )
+        for titre, age in (("recente", 120), ("echue", CONSERVATION_JOURS + 30)):
+            s.add(
+                Notification(
+                    destinataire_id=dest.id,
+                    type="system",
+                    titre=titre,
+                    lue=True,
+                    cree_le=maintenant - timedelta(days=age),
+                )
+            )
+        s.commit()
+    corps = TestClient(app).post(ROUTE, headers={"x-maintenance-key": CLE}).json()
+    assert corps["erreurs"] == []
+    assert corps["comptes"]["notifications"] == 1
+    with Session(moteur) as s:
+        assert {n.titre for n in s.exec(select(Notification)).all()} == {"recente"}
