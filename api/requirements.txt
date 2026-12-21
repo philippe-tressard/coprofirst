@@ -1,11 +1,11 @@
-fastapi==0.168.0
-uvicorn[standard]==0.56.0
+fastapi==0.168.3
+uvicorn[standard]==0.58.0
 slowapi==0.1.10
 #  `limits` : le moteur de slowapi, importé directement par `utils/limiter`
 #  (`compter_tentative_secret`, 23/11/2026). Épinglé à la version que slowapi
 #  installait déjà : aucun changement. MIT.
 limits==5.8.0
-sqlmodel==0.0.50
+sqlmodel==0.0.51
 #  Importés DIRECTEMENT par le code — pydantic ~50 fois, sqlalchemy ~250 fois,
 #  pydantic_settings par `config.py` — mais qui n'arrivaient ici que par
 #  transitivité (fastapi, sqlmodel, fastapi-mail). Une montée de l'un de ceux-là
@@ -28,7 +28,7 @@ alembic==1.20.1
 PyJWT==2.15.1
 passlib[bcrypt]==1.9.6
 bcrypt==5.1.0
-python-multipart==0.0.34
+python-multipart==0.0.36
 fastapi-mail==1.6.9
 apscheduler==3.11.3
 #  `[http2]` : APNs n'accepte que HTTP/2 (`utils/push/apns`, #2494) — h2, hpack et
@@ -37,7 +37,7 @@ httpx[http2]==0.29.0
 #  Lecture du texte d'un PDF — la synthèse assistée d'un contrat (#899). Pur
 #  Python, aucune bibliothèque système : rien à ajouter au Dockerfile, à la
 #  différence de WeasyPrint qui, lui, ÉCRIT des PDF et réclame GTK.
-pypdf==7.3.1
+pypdf==7.4.1
 #  Jamais importé, et pourtant nécessaire : c'est lui qui lit `env_file = ".env"`
 #  pour pydantic-settings (`app/config.py`). Sans lui, le `.env` serait ignoré.
 #  `aiofiles`, qui le suivait ici, n'était ni importé ni requis par rien : retiré.
@@ -61,7 +61,7 @@ Pillow==13.0.0
 #  1.9 exige libheif ≥ 1.23.7 : trixie-security la sert depuis le 19/12/2026
 #  (1.23.7-2~deb13u1, #3204).
 pillow-heif==1.9.0
-qrcode[pil]==8.2
+qrcode[pil]==8.3.1
 jinja2==3.1.6
 #  `Markup` : un champ riche entre marqué sûr dans un courriel qui s'échappe
 #  (`utils/html_sur`, #2150). Arrivait déjà par `jinja2`, à la même version :
