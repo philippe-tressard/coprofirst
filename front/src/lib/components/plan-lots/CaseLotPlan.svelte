@@ -22,7 +22,7 @@
 
 <a
 	id="lot-{lot.id}"
-	class="case"
+	class="case-lot"
 	class:allume
 	href={lienDeFiche('lot', lot.id)}
 	aria-label={nom}
@@ -36,7 +36,7 @@
 </a>
 
 <style>
-	.case {
+	.case-lot {
 		display: inline-flex;
 		flex-direction: column;
 		align-items: center;
@@ -59,20 +59,20 @@
 		font-size: var(--fs-2xs);
 		color: var(--color-text-muted);
 	}
-	.case:focus-visible {
+	.case-lot:focus-visible {
 		outline: 2px solid var(--color-primary);
 		outline-offset: 2px;
 	}
-	.case.allume {
+	.case-lot.allume {
 		border-color: var(--color-accent);
 		background: var(--color-accent);
 		color: var(--color-sur-accent);
 	}
-	.case.allume .detail {
+	.case-lot.allume .detail {
 		color: var(--color-sur-accent);
 	}
 	@media (hover: hover) and (pointer: fine) {
-		.case:hover {
+		.case-lot:hover {
 			border-color: var(--color-primary);
 		}
 	}

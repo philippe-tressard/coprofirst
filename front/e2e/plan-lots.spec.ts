@@ -53,7 +53,11 @@ const SCHEMA: SchemaCoupe = {
 			etage: -1,
 			libelle: 'SS 1',
 			circulations: [
-				{ code: 'bat:3/ascenseur', libelle: 'Bât. 3 › Ascenseur', lots: [lot(31, '417', 'cave', null)] },
+				{
+					code: 'bat:3/ascenseur',
+					libelle: 'Bât. 3 › Ascenseur',
+					lots: [lot(31, '417', 'cave', null)],
+				},
 			],
 		},
 		{
