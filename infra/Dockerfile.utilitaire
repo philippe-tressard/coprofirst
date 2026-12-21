@@ -16,4 +16,4 @@
 #  à chaque passage qu'elle est sur le nœud : la bascule de 02:00 ne la tire pas.
 #
 #  🔒 `api/tests/test_image_utilitaire.py`.
-FROM alpine:3.24
+FROM alpine:3.25
