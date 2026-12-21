@@ -17,7 +17,7 @@
 	/** Le nombre de colonnes du tableau : la cellule les prend toutes. */
 	export let colonnes: number;
 	/** Un émoji, dit muet au lecteur d'écran : le libellé porte le sens. */
-	export let icone: string;
+	export let symbole: string;
 	/** Ce qu'est le texte — lu par le lecteur d'écran, ou affiché si `libelleVisible`. */
 	export let libelle: string;
 	export let texte: string;
@@ -29,7 +29,7 @@
 <tr class="ligne-note" class:ligne-note-suivie={suivie}>
 	<td colspan={colonnes} class="ligne-note-cellule">
 		<div class="ligne-note-texte">
-			<span aria-hidden="true">{icone}</span>
+			<span aria-hidden="true">{symbole}</span>
 			{#if libelleVisible}
 				<span class="ligne-note-libelle">{libelle}</span>
 			{:else}
@@ -41,6 +41,11 @@
 </tr>
 
 <style>
+	/*  La classe que l'appelant vise au survol (`TableParcAcces`), pour éclairer la ligne
+	    et son badge ensemble ; définie ici, où elle est posée. */
+	.ligne-note {
+		vertical-align: top;
+	}
 	.ligne-note-suivie > td {
 		border-bottom: 0;
 	}

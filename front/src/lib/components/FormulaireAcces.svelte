@@ -295,7 +295,7 @@
 		<!--  Deux textes, deux lecteurs (21/12/2026) : la note pour l'occupant, lue dans
 		      « Mes lots & accès », et le commentaire du conseil, qui reste à lui seul. -->
 		<SectionFormulaire
-			titre={$t('Commentaires')}
+			titre={$t('Commentaire')}
 			pour="acces-note-occupant"
 			pliable={pliageDe(ACCES, 'description')}
 			valeurModifiee={!!(saisie.commentaire.trim() || saisie.note_occupant.trim())}

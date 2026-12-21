@@ -178,7 +178,7 @@
 						{#if note}
 							<LigneNoteAcces
 								colonnes={NB_COLONNES}
-								icone="📝"
+								symbole="📝"
 								libelle={$t('Note du conseil syndical :')}
 								libelleVisible
 								texte={note}

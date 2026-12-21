@@ -171,7 +171,6 @@ export const CONSEIL: Record<string, string> = {
 	'Lu par le conseil syndical seul : le porteur ne le voit pas.':
 		"Read by the co-owners' council only: the holder does not see it.",
 	'Exception CS': "Co-owners' council exception",
-	Commentaires: 'Comments',
 	"Note pour l'occupant": 'Note for the occupant',
 	"Ce qu'il ouvre depuis sa reprogrammation, où le rapporter…":
 		'What it opens since it was reprogrammed, where to return it…',

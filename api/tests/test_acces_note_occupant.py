@@ -28,7 +28,6 @@ from app.models.core import RoleUtilisateur, Utilisateur
 from tests.aides_badges import TYPES, _badge
 from tests.aides_http import base_http, client_http
 
-pytestmark = pytest.mark.avec_base
 
 _LISTE = {"vigik": "vigiks", "telecommande": "telecommandes"}
 _MES = {"vigik": "mes-vigiks", "telecommande": "mes-telecommandes"}

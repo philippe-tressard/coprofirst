@@ -171,7 +171,7 @@
 					      un seul bloc. -->
 					<LigneNoteAcces
 						colonnes={NB_COLONNES}
-						icone="💬"
+						symbole="💬"
 						libelle={$t('Commentaire du conseil')}
 						texte={commentaire}
 						suivie={!!note}
@@ -182,7 +182,7 @@
 					      commentaire, puisque l'occupant la lit. -->
 					<LigneNoteAcces
 						colonnes={NB_COLONNES}
-						icone="📝"
+						symbole="📝"
 						libelle={$t("Pour l'occupant :")}
 						libelleVisible
 						texte={note}

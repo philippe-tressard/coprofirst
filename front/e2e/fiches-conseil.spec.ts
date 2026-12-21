@@ -148,6 +148,7 @@ const BADGE: FicheLot['acces'][number] = {
 	modifie_par_nom: null,
 	exception_cs: false,
 	commentaire: 'Remis en main propre',
+	note_occupant: null,
 	type_acces: 'vigik',
 	type_libelle: 'Badge Vigik',
 	statut_libelle: 'Actif',

@@ -12,10 +12,10 @@
  *
  *  Codes, lots et comptes fictifs.
  */
-import type { Request } from '@playwright/test';
 import type { AccesPorteur } from '../src/lib/api/acces';
 import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
-import { nouvelAccesAvecPorteur } from './parc-acces';
+import { attendreNoteDansLeCadre } from './ligne-note';
+import { enregistrerUneFois, nouvelAccesAvecPorteur } from './parc-acces';
 
 const NOTE = 'Reprogrammé : il ouvre désormais le local vélos.';
 
@@ -79,15 +79,12 @@ test('Mes lots & accès : le locataire ne lit pas « Chez le locataire » sur se
 test('Badges & TC : le conseil saisit la note pour l’occupant à part de son commentaire', async ({
 	page,
 }) => {
-	const ecritures: Request[] = await nouvelAccesAvecPorteur(page, 'V-0078', () => undefined);
+	const ecritures = await nouvelAccesAvecPorteur(page, 'V-0078', () => undefined);
 	//  La section est facultative, donc pliée : on la déplie.
-	await page.getByRole('button', { name: /Commentaires/ }).click();
+	await page.getByRole('button', { name: /^Commentaire/ }).click();
 	await page.locator('#acces-note-occupant').fill(NOTE);
 	await page.locator('#acces-commentaire').fill('Difficulté à la remise');
-	await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-
-	await expect.poll(() => ecritures.length).toBe(1);
-	expect(ecritures[0].postDataJSON()).toMatchObject({
+	expect(await enregistrerUneFois(page, ecritures)).toMatchObject({
 		note_occupant: NOTE,
 		commentaire: 'Difficulté à la remise',
 	});
@@ -102,25 +99,14 @@ test('Mes lots & accès : sur téléphone, le tableau défile et rien ne se chev
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/acces/mes-vigiks') return [BADGE];
 	});
-	await page.setViewportSize({ width: 390, height: 844 });
-	await page.goto('/mon-lot/badges');
-	await attendreHydratation(page);
-	const texte = page.locator('.ligne-note-texte');
-	await expect(texte).toBeVisible();
-	await expect
-		.poll(() =>
-			texte.evaluate((el) => {
-				const cadre = el.closest('.table-wrap')!.getBoundingClientRect();
-				const boite = el.getBoundingClientRect();
-				const table = el.closest('table')!;
-				const pastille = table.querySelector('.mes-acces-pastille')!.getBoundingClientRect();
-				const cellule = table.querySelector('tbody td')!.getBoundingClientRect();
-				return {
-					tableDefile: table.getBoundingClientRect().width > cadre.width,
-					dansLeCadre: boite.left >= cadre.left && boite.right <= cadre.right + 1,
-					pastilleDansSaColonne: pastille.right <= cellule.right + 1,
-				};
-			}),
-		)
-		.toEqual({ tableDefile: true, dansLeCadre: true, pastilleDansSaColonne: true });
+	await attendreNoteDansLeCadre(page, '/mon-lot/badges');
+	//  « Chez le locataire » reste dans la colonne du code.
+	const debords = await page
+		.locator('table.table-acces')
+		.first()
+		.evaluate((table) => {
+			const pastille = table.querySelector('.mes-acces-pastille')!.getBoundingClientRect();
+			return pastille.right - table.querySelector('tbody td')!.getBoundingClientRect().right;
+		});
+	expect(debords).toBeLessThanOrEqual(1);
 });
