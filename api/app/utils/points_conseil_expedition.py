@@ -69,7 +69,7 @@ def _nom_compte(session: Session, user_id: Optional[int]) -> str:
 
 def _validation_present(session: Session, point: PointConseil, p: PresentPoint) -> str:
     nom = nom_present(p)
-    if p.valide_le and p.valide_par_id:
+    if p.valide_le and p.par_derogation:
         return (
             f"{nom} — validé le {date_courte(p.valide_le)}, par dérogation "
             f"(accord recueilli par {_nom_compte(session, p.valide_par_id)})"
@@ -84,7 +84,7 @@ def _validation_du_point(session: Session, point: PointConseil, tous: bool) -> s
         jour = date_courte(point.valide_le)
         if tous:
             return f"Validé le {jour} par tous les présents destinataires."
-        if point.valide_par_id:
+        if point.valide_en_l_etat:
             return f"Validé le {jour} en l’état par {_nom_compte(session, point.valide_par_id)}."
         return f"Validé d’office le {jour}, sept jours après l’envoi."
     if point.etat == A_VALIDER and point.envoye_le:
