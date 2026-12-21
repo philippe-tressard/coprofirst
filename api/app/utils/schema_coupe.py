@@ -11,12 +11,14 @@ montrent le même schéma (`CLAUDE.md`, « une règle d'affichage que le site et
 montrent se calcule dans l'API »).
 
 - **Au-dessus du sol** (étage ≥ 0, bâtiment connu) : un schéma par bâtiment, les étages
-  du plus haut au rez-de-chaussée.
+  du plus haut au rez-de-chaussée. Un lot de bâtiment connu dont l'étage manque y figure
+  aussi, sur une dernière rangée sans étage : c'est son bâtiment qu'on cherche d'abord
+  (un bâtiment entier sans étages saisis restait sinon hors de tout bloc).
 - **Sous le sol** (étage < 0) : un schéma par niveau, les lots regroupés par la
   circulation qui les dessert. C'est elle qui mène à la place, et non le bâtiment du
   propriétaire (spec `lots-et-perimetres.md` §1).
-- **Non situés** : un lot sans étage, ou au-dessus du sol sans bâtiment. Il reste visible :
-  un lot ne disparaît jamais du schéma.
+- **Non situés** : un lot sans bâtiment connu, hors sous-sol. Il reste visible : un lot
+  ne disparaît jamais du schéma.
 
 Seule la SITUATION des lots est servie : ni personne ni tantième. C'est ce qui permettra
 d'ouvrir un jour le schéma à d'autres lecteurs sans rien retirer de la réponse.
@@ -57,8 +59,9 @@ class CaseLot(BaseModel):
 class Niveau(BaseModel):
     """Un étage d'un bâtiment, au-dessus du sol."""
 
-    etage: int
-    #: « RDC », « 2ème étage ».
+    #: `None` : les lots du bâtiment dont l'étage n'est pas saisi, en dernière rangée.
+    etage: Optional[int]
+    #: « RDC », « 2ème étage » ; vide sans étage (l'écran dit « étage non renseigné »).
     libelle: str
     lots: list[CaseLot]
 
@@ -133,14 +136,12 @@ def schema_en_coupe(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> Schema
     batiments = {b.id: b for b in session.exec(select(Batiment)).all()}
     noeuds = {n.id: n for n in arbre().values() if n.id is not None}
 
-    etages: dict[int, dict[int, list[CaseLot]]] = {}
+    etages: dict[int, dict[Optional[int], list[CaseLot]]] = {}
     sous_sols: dict[int, dict[Optional[int], list[CaseLot]]] = {}
     non_situes: list[CaseLot] = []
     for lot in lots:
         case = _case(lot, langue)
-        if lot.etage is None:
-            non_situes.append(case)
-        elif lot.etage < 0:
+        if lot.etage is not None and lot.etage < 0:
             #  Une circulation inconnue de l'arbre vaut « sans circulation » : jamais un code brut.
             circulation = lot.circulation_perimetre_id
             cle = circulation if circulation in noeuds else None
@@ -150,14 +151,16 @@ def schema_en_coupe(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> Schema
         else:
             non_situes.append(case)
 
-    def _niveaux(par_etage: dict[int, list[CaseLot]]) -> list[Niveau]:
+    def _niveaux(par_etage: dict[Optional[int], list[CaseLot]]) -> list[Niveau]:
+        #  Du plus haut au rez-de-chaussée ; l'étage inconnu en dernier.
+        ordre = sorted(par_etage, key=lambda e: (e is None, -(e or 0)))
         return [
             Niveau(
                 etage=etage,
                 libelle=etage_label(etage, suffixe=True, langue=langue),
-                lots=sorted(cases, key=_ordre),
+                lots=sorted(par_etage[etage], key=_ordre),
             )
-            for etage, cases in sorted(par_etage.items(), reverse=True)
+            for etage in ordre
         ]
 
     def _circulations(par_noeud: dict[Optional[int], list[CaseLot]]) -> list[GroupeCirculation]:

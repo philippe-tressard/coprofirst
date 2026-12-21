@@ -98,8 +98,12 @@
 		{#each schema.batiments as batiment (batiment.id)}
 			<section class="card bloc">
 				<h2>{batiment.libelle}</h2>
-				{#each batiment.niveaux as niveau (niveau.etage)}
-					<RangeeLots intitule={niveau.libelle} lots={niveau.lots} {allumes} />
+				{#each batiment.niveaux as niveau (niveau.etage ?? 'sans-etage')}
+					<RangeeLots
+						intitule={niveau.libelle || $t('Étage non renseigné')}
+						lots={niveau.lots}
+						{allumes}
+					/>
 				{/each}
 			</section>
 		{/each}
@@ -121,7 +125,7 @@
 			<section class="card bloc">
 				<h2>{$t('Non situés')}</h2>
 				<p class="aide">
-					{$t('Ni étage, ni bâtiment connu : la fiche du lot dit ce qui manque.')}
+					{$t('Bâtiment non renseigné : la fiche du lot dit ce qui manque.')}
 				</p>
 				<RangeeLots lots={schema.non_situes} {allumes} />
 			</section>

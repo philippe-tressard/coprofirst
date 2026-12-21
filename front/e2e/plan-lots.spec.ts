@@ -45,7 +45,10 @@ const SCHEMA: SchemaCoupe = {
 		{
 			id: 2,
 			libelle: 'Bât. 2 (C)',
-			niveaux: [{ etage: 1, libelle: '1er étage', lots: [lot(21, '305', 'logement', '7')] }],
+			niveaux: [
+				{ etage: 1, libelle: '1er étage', lots: [lot(21, '305', 'logement', '7')] },
+				{ etage: null, libelle: '', lots: [lot(22, '306', 'logement', null)] },
+			],
 		},
 	],
 	sous_sols: [
@@ -90,7 +93,10 @@ test('le schéma rend les bâtiments, les sous-sols par circulation et les lots 
 	const bat1 = page.locator('section', { has: page.getByRole('heading', { name: 'Bât. 1 (D)' }) });
 	await expect(bat1).toContainText('2ème étage');
 	await expect(bat1).toContainText('RDC');
-	await expect(page.getByRole('heading', { name: 'Bât. 2 (C)' })).toBeVisible();
+	//  Un lot sans étage reste dans son bâtiment, sur la rangée « Étage non renseigné ».
+	const bat2 = page.locator('section', { has: page.getByRole('heading', { name: 'Bât. 2 (C)' }) });
+	await expect(bat2).toContainText('Étage non renseigné');
+	await expect(bat2.getByRole('link', { name: /306/ })).toBeVisible();
 
 	const ss2 = page.locator('section', { has: page.getByRole('heading', { name: 'SS 2' }) });
 	await expect(ss2).toContainText('Bât. 3 › Ascenseur');

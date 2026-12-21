@@ -39,7 +39,7 @@ def _numeros(cases, poses) -> list[str]:
 
 
 def test_chaque_lot_trouve_sa_place(batiments):
-    """Bâtiment et étage, niveau et circulation, ou « non situés » — jamais nulle part."""
+    """Bâtiment et étage (même inconnu), niveau et circulation, ou « non situés »."""
     ascenseurs = sorted(
         (n for n in arbre().values() if n.code.lower().endswith("ascenseur")),
         key=lambda n: n.code,
@@ -59,6 +59,7 @@ def test_chaque_lot_trouve_sa_place(batiments):
         _lot("909", NatureLot.cave, -1, circulation=un.id),
         _lot("910", NatureLot.logement, None, b2),
         _lot("911", NatureLot.commerce, 0),
+        _lot("912", NatureLot.cave, None),
     ]
     with Session(engine) as s:
         s.add_all(poses)
@@ -79,6 +80,10 @@ def test_chaque_lot_trouve_sa_place(batiments):
     assert premier.niveaux[0].libelle == "2ème étage"
     assert _numeros(premier.niveaux[0].lots, ids) == ["902", "901"]
     assert _numeros(par_bat[b2].niveaux[0].lots, ids) == ["904"]
+    #  Un lot de bâtiment connu sans étage reste dans son bâtiment, en dernière rangée.
+    sans_etage = par_bat[b2].niveaux[-1]
+    assert (sans_etage.etage, sans_etage.libelle) == (None, "")
+    assert _numeros(sans_etage.lots, ids) == ["910"]
     #  Les bâtiments dans l'ordre de leur numéro.
     assert [b.id for b in schema.batiments][:2] == [b1, b2]
 
@@ -94,7 +99,8 @@ def test_chaque_lot_trouve_sa_place(batiments):
     assert _numeros(sous_sols[-2].circulations[-1].lots, ids) == ["908"]
     assert _numeros(sous_sols[-1].circulations[0].lots, ids) == ["909"]
 
-    assert _numeros(schema.non_situes, ids) == ["910", "911"]
+    #  Sans bâtiment, hors sous-sol : non situé, qu'il ait un étage ou non.
+    assert _numeros(schema.non_situes, ids) == ["911", "912"]
     #  Aucun lot perdu, aucun lot compté deux fois.
     vus = [c.id for b in schema.batiments for n in b.niveaux for c in n.lots]
     vus += [c.id for n in schema.sous_sols for g in n.circulations for c in g.lots]

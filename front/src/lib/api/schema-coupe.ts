@@ -21,8 +21,9 @@ export interface CaseLotCoupe {
 
 /** Un étage d'un bâtiment, au-dessus du sol. */
 export interface NiveauCoupe {
-	etage: number;
-	/** « RDC », « 2ème étage », servi. */
+	/** `null` : les lots du bâtiment dont l'étage n'est pas saisi, en dernière rangée. */
+	etage: number | null;
+	/** « RDC », « 2ème étage », servi ; vide sans étage (l'écran dit « Étage non renseigné »). */
 	libelle: string;
 	lots: CaseLotCoupe[];
 }

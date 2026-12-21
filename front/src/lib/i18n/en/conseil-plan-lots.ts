@@ -21,7 +21,8 @@ export const CONSEIL_PLAN_LOTS: Record<string, string> = {
 	'Aucun lot enregistré.': 'No unit recorded.',
 	'Sans circulation': 'No access route',
 	'Non situés': 'Not located',
-	'Ni étage, ni bâtiment connu : la fiche du lot dit ce qui manque.':
-		'No known floor or block: the unit’s record says what is missing.',
+	'Étage non renseigné': 'Floor not recorded',
+	'Bâtiment non renseigné : la fiche du lot dit ce qui manque.':
+		'Block not recorded: the unit’s record says what is missing.',
 	'Voir sur le plan des lots': 'See on the unit map',
 };
