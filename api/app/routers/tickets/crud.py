@@ -107,7 +107,7 @@ def list_tickets(
     #  Ce qui se lit autour de chaque affaire, lu UNE fois pour la liste (#1838) :
     #  le compte de requêtes ne croît plus avec le nombre d'affaires. Les liens
     #  restent filtrés par ce lecteur — un lien ne révèle rien (#1342).
-    groupe = lecture_groupee(session, tickets)
+    groupe = lecture_groupee(session, tickets, user)
     return [
         ticket_read(ticket, session, user, groupe=groupe, langue=langue_de_la_requete(request))
         for ticket in tickets

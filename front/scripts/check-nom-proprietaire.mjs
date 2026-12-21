@@ -29,7 +29,7 @@
  * (`#lib/saisi-pour`) — deux questions, une seule composition, au serveur.
  *
  * 🔴 **La liste des types porteurs n'est pas écrite ici** : elle se lit dans
- * `src/lib/api/types.ts`, où ce sont les interfaces qui `extends
+ * `src/lib/api/types*.ts`, où ce sont les interfaces qui `extends
  * PorteSaisiPourLu`. Une liste recopiée diverge au premier type ajouté — et
  * c'est précisément le type ajouté qui n'aurait aucun contrôle.
  *
@@ -59,7 +59,12 @@ import { echapperMotif } from './lib-balises.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = join(RACINE, 'src');
-const TYPES = join(SOURCE, 'lib', 'api', 'types.ts');
+//  `types.ts` et les modules qu'il ré-exporte (`types-affaire.ts`, `types-fil.ts`…) :
+//  un type porteur sorti de `types.ts` reste lu (#3853).
+const DOSSIER_API = join(SOURCE, 'lib', 'api');
+const TYPES = readdirSync(DOSSIER_API)
+	.filter((nom) => /^types(-[\w-]+)?\.ts$/.test(nom))
+	.map((nom) => join(DOSSIER_API, nom));
 
 /**
  * Les écrans qui rendent un porteur **sans que leur type le dise**.
@@ -105,7 +110,7 @@ function fichiers(dir) {
 }
 
 /**
- * Les types porteurs, LUS dans `types.ts` — jamais recopiés ici.
+ * Les types porteurs, LUS dans `types*.ts` — jamais recopiés ici.
  *
  * Le marqueur est l'héritage de `PorteSaisiPourLu`, qui existe précisément
  * pour que la notion ne soit écrite qu'une fois (types.ts, 15/09/2026).
@@ -291,7 +296,7 @@ function selftest() {
 
 if (process.argv.includes('--selftest')) selftest();
 
-const types = typesPorteurs(readFileSync(TYPES, 'utf8'));
+const types = typesPorteurs(TYPES.map((f) => readFileSync(f, 'utf8')).join('\n'));
 
 //  🔴 Cas zéro : un relevé vide ne se distingue pas d'une lecture ratée. Le
 //  témoin est le nombre de types porteurs — s'il tombe à zéro, c'est le
@@ -299,7 +304,7 @@ const types = typesPorteurs(readFileSync(TYPES, 'utf8'));
 if (!types.length) {
 	console.error(
 		'\n✗ Cas zéro : aucune interface n’hérite de `PorteSaisiPourLu` dans\n' +
-			`  ${relative(RACINE, TYPES)}. Soit le marqueur a été renommé, soit la notion\n` +
+			`  ${relative(RACINE, DOSSIER_API)}/types*.ts. Soit le marqueur a été renommé, soit la notion\n` +
 			'  a disparu — ne pas lire ceci comme un succès.\n',
 	);
 	process.exit(1);
