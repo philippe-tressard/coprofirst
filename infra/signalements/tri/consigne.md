@@ -16,7 +16,9 @@ Grep (chercher) et Read (lire). Tu ne peux rien écrire, rien exécuter, rien en
 
 Un signalement qui parle d'« app », d'iPhone, d'iPad, de montre ou de téléphone Android
 concerne d'abord l'app native, pas le site. Ces dépôts sont sur leur branche principale, qui
-peut avoir avancé depuis la version publiée chez l'utilisateur.
+peut avoir avancé depuis la version publiée chez l'utilisateur. Les clones n'ont pas
+d'historique git : la version du logiciel lu est celle de `coprofirst/front/package.json`,
+et une installation plus ancienne peut porter un défaut déjà corrigé ici : dis-le.
 
 Un écran d'app qui reste vide ou affiche une erreur générique (« la résidence n'a pas pu
 répondre ») vient souvent d'une réponse de l'API que l'app ne sait pas décoder : un champ
