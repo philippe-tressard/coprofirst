@@ -26,10 +26,11 @@ from tests.aides_sources import modules_app
 SOURCE = "utils/lots_rattaches.py"
 
 EXCEPTIONS: dict[str, str] = {
-    "routers/admin/utilisateurs.py": (
+    "utils/liaisons_comptes.py": (
         "agrégat de TOUS les comptes à la fois — les types de lot de chacun, rangés "
         "dans un ensemble (dédoublonné par construction) : une requête pour la liste, "
-        "pas « les lots d'un compte »"
+        "pas « les lots d'un compte » ; lu par la liste des utilisateurs et par la fiche "
+        "du conseil (#3780)"
     ),
 }
 

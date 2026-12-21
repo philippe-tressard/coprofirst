@@ -31,7 +31,7 @@ from sqlmodel import Session, select
 
 from app.models.acces import StatutAcces, Telecommande
 from app.utils.acces_choix import codes_fixes
-from app.utils.acces_constats import Repere, du_conseil, rediger, repere
+from app.utils.acces_constats import Repere, du_conseil, phrase_de_l_ecart, rediger, repere
 from app.utils.acces_prestataire import archives_parmi
 from app.utils.constats import AVERTISSEMENT, INCONNU, INFORMATION, Constat, constat
 from app.utils.langue import LANGUE_PAR_DEFAUT
@@ -84,6 +84,44 @@ def ecarts_telecommande(ouvertes: set[str], fixes: set[str], du_conseil_: bool) 
     return ecarts
 
 
+def _ecarts_des_objets(session: Session, objets: list, fixes: set[str]) -> dict[int, list[str]]:
+    """`{id: les codes de ses écarts}` pour ces télécommandes actives — la règle, lue par le
+    constat du parc et par la fiche du conseil (`ecarts_par_telecommande`, #3780)."""
+    porteurs = porteurs_par_acces(session, objets)
+    conseil = du_conseil(session, porteurs)
+    archive = archives_parmi(session, objets)
+    par_objet: dict[int, list[str]] = {}
+    for tc in objets:
+        ecarts = ["tc_prestataire_archive"] if tc.id in archive else []
+        if tc.perimetre_cible is None:
+            pass  # « on ne sait pas » : compté par le parc, jamais un écart
+        elif tc.exception_cs:
+            ecarts.append("tc_exception")
+        else:
+            ouvertes = set(json.loads(tc.perimetre_cible) or [])
+            ecarts += ecarts_telecommande(ouvertes, fixes, bool(porteurs[tc.id] & conseil))
+        par_objet[tc.id] = ecarts
+    return par_objet
+
+
+def ecarts_par_telecommande(session: Session) -> dict[int, list[str]]:
+    """`{id de la télécommande active: les codes de ses écarts}` ; vide tant qu'aucun accès
+    fixe n'est réglé (elles ne se jugent pas, et le parc le dit). Sans écart, pas d'entrée."""
+    objets = session.exec(
+        select(Telecommande).where(Telecommande.statut == StatutAcces.actif)
+    ).all()
+    fixes = set(codes_fixes(session, TELECOMMANDE))
+    if not objets or not fixes:
+        return {}
+    par_objet = _ecarts_des_objets(session, list(objets), fixes)
+    return {i: ecarts for i, ecarts in par_objet.items() if ecarts}
+
+
+def ecart_de_telecommande(code: str, langue: str = LANGUE_PAR_DEFAUT) -> tuple[str, str]:
+    """`(gravité, phrase)` d'un écart de télécommande."""
+    return phrase_de_l_ecart(_ECARTS, code, langue)
+
+
 def constater_telecommandes(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> list[Constat]:
     """Les écarts des télécommandes actives — avertissements, inconnus, jamais bloquants."""
     objets = session.exec(
@@ -105,25 +143,13 @@ def constater_telecommandes(session: Session, langue: str = LANGUE_PAR_DEFAUT) -
                 ),
             )
         ]
-    porteurs = porteurs_par_acces(session, objets)
-    conseil = du_conseil(session, porteurs)
-    archive = archives_parmi(session, objets)
+    par_objet = _ecarts_des_objets(session, objets, fixes)
     reperes: dict[str, list[Repere]] = defaultdict(list)
     sans_acces = 0
     for tc in objets:
-        if tc.id in archive:
-            reperes["tc_prestataire_archive"].append(
-                repere(session, tc, "télécommande {code}", langue)
-            )
         if tc.perimetre_cible is None:
             sans_acces += 1
-            continue
-        if tc.exception_cs:
-            ecarts = ["tc_exception"]
-        else:
-            ouvertes = set(json.loads(tc.perimetre_cible) or [])
-            ecarts = ecarts_telecommande(ouvertes, fixes, bool(porteurs[tc.id] & conseil))
-        for code in ecarts:
+        for code in par_objet[tc.id]:
             reperes[code].append(repere(session, tc, "télécommande {code}", langue))
 
     trouves = rediger(_ECARTS, reperes, "{lot} ({n} télécommandes)", langue)

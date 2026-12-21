@@ -66,6 +66,7 @@ from . import (
     demandes_suppression,
     exploitation,
     export_copropriete,
+    fiches,
     inscription,
     installation,
     installations,
@@ -95,6 +96,7 @@ for _sous_router in (
     rapports_scripts.router,
     communications.router,
     acces.router,
+    fiches.router,
 ):
     router.include_router(_sous_router)
 

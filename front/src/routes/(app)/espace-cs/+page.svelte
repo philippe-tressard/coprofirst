@@ -344,6 +344,12 @@
 			<OngletCourriels />
 		{/snippet}
 	</ChargementDiffere>
+{:else if onglet === 'fiches'}
+	<ChargementDiffere charger={() => import('#lib/components/fiches/OngletFiches.svelte')}>
+		{#snippet contenu(OngletFiches)}
+			<OngletFiches />
+		{/snippet}
+	</ChargementDiffere>
 {:else if onglet === 'annuaire'}
 	<ChargementDiffere charger={() => import('#lib/components/OngletAnnuaireCS.svelte')}>
 		{#snippet contenu(OngletAnnuaireCS)}

@@ -125,7 +125,7 @@ _ECARTS: dict[str, tuple[str, str]] = {
 }
 
 
-def _cle_lot(repere: str) -> tuple:
+def cle_de_lot(repere: str) -> tuple:
     """Les numéros dans l'ordre des nombres : 15 avant 109, et 109 avant 110."""
     return tuple((0, int(p), "") if p.isdigit() else (1, 0, p) for p in re.split(r"(\d+)", repere))
 
@@ -135,7 +135,7 @@ def _regrouper(reperes: Iterable[str], gabarit_nombre: str, langue: str) -> list
     comptes = Counter(reperes)
     return [
         r if n == 1 else formuler(gabarit_nombre, langue, "patrimoine", lot=r, n=str(n))
-        for r, n in sorted(comptes.items(), key=lambda rn: _cle_lot(rn[0]))
+        for r, n in sorted(comptes.items(), key=lambda rn: cle_de_lot(rn[0]))
     ]
 
 
@@ -175,7 +175,7 @@ def rediger(
             gravite,
             formuler(phrase, langue, "patrimoine"),
             _regrouper([r.texte for r in reperes[code] if r.est_un_lot], gabarit_nombre, langue),
-            sorted({r.texte for r in reperes[code] if not r.est_un_lot}, key=_cle_lot),
+            sorted({r.texte for r in reperes[code] if not r.est_un_lot}, key=cle_de_lot),
         )
         for code, (gravite, phrase) in ecarts.items()
         if reperes.get(code)
@@ -264,23 +264,51 @@ def _sans_portillon(lu: _Lecture, ouvertes: set[str]) -> list[str]:
     return []
 
 
+def _ecarts_du_badge(lu: _Lecture, badge: Vigik) -> list[str]:
+    """Les écarts d'UN badge actif — la règle, lue par le constat du parc et par la fiche
+    du conseil (`ecarts_par_badge`, #3780). Sans accès enregistré, seule la détention se juge."""
+    ecarts = _detention(lu, badge)
+    if badge.perimetre_cible is None:
+        return ecarts
+    if badge.exception_cs:
+        return [*ecarts, "badge_exception"]  # décidée par le conseil : rangée, pas jugée
+    if badge.prestataire_id:  # sans lot : jugé sur ses seuls accès fixes
+        return ecarts + _sans_portillon(lu, lu.ouvertes[badge.id])
+    return ecarts + _ouverture(lu, badge)
+
+
+def ecarts_par_badge(session: Session) -> dict[int, list[str]]:
+    """`{id du badge actif: les codes de ses écarts}` — ce que le constat du parc regroupe
+    par lot, rendu par objet. Un badge sans écart n'y figure pas."""
+    lu = _Lecture(session)
+    par_badge = {b.id: _ecarts_du_badge(lu, b) for b in lu.badges}
+    return {i: ecarts for i, ecarts in par_badge.items() if ecarts}
+
+
+def phrase_de_l_ecart(
+    ecarts: dict[str, tuple[str, str]], code: str, langue: str
+) -> tuple[str, str]:
+    """`(gravité, phrase)` d'un écart, dans la langue — la phrase que le parc écrit."""
+    gravite, phrase = ecarts[code]
+    return gravite, formuler(phrase, langue, "patrimoine")
+
+
+def ecart_de_badge(code: str, langue: str = LANGUE_PAR_DEFAUT) -> tuple[str, str]:
+    """`(gravité, phrase)` d'un écart de badge."""
+    return phrase_de_l_ecart(_ECARTS, code, langue)
+
+
 def constater_badges(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> list[Constat]:
     """Les écarts des badges Vigik actifs — avertissements et inconnus, jamais bloquants."""
     lu = _Lecture(session)
     reperes: dict[str, list[Repere]] = defaultdict(list)
     sans_acces = prestataires = 0
     for badge in lu.badges:
-        ecarts = _detention(lu, badge)
         if badge.perimetre_cible is None:
             sans_acces += 1
-        elif badge.exception_cs:
-            ecarts.append("badge_exception")  # décidée par le conseil : rangée, pas jugée
-        elif badge.prestataire_id:
+        elif badge.prestataire_id and not badge.exception_cs:
             prestataires += 1  # sans lot : compté, jugé sur ses seuls accès fixes
-            ecarts += _sans_portillon(lu, lu.ouvertes[badge.id])
-        else:
-            ecarts += _ouverture(lu, badge)
-        for code in ecarts:
+        for code in _ecarts_du_badge(lu, badge):
             reperes[code].append(lu.repere(badge, langue))
 
     trouves = rediger(_ECARTS, reperes, "{lot} ({n} badges)", langue)
@@ -300,7 +328,7 @@ def constater_badges(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> list[
                     "patrimoine",
                     seuil=str(SEUIL_BADGES_PAR_LOT),
                 ),
-                sorted(tres_dotes, key=_cle_lot),
+                sorted(tres_dotes, key=cle_de_lot),
             )
         )
     if prestataires:

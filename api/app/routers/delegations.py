@@ -73,7 +73,7 @@ def _en_attente(d: Delegation) -> bool:
     return d.statut == StatutDelegation.en_attente
 
 
-def _lire(d: Delegation, session: Session, lecteur: Utilisateur) -> DelegationRead:
+def lire_delegation(d: Delegation, session: Session, lecteur: Utilisateur) -> DelegationRead:
     """La délégation, et ses gestes pour `lecteur` — par les prédicats des refus.
 
     🔴 Le site décidait les deux gestes lui-même (`statut === 'en_attente' &&
@@ -114,7 +114,7 @@ def list_delegations(
             .where(or_(Delegation.aidant_id == user.id, Delegation.mandant_id == user.id))
             .order_by(Delegation.cree_le.desc())
         ).all()
-    return [_lire(d, session, user) for d in delegations]
+    return [lire_delegation(d, session, user) for d in delegations]
 
 
 @router.post("", status_code=201, response_model=DelegationRead)
@@ -159,7 +159,7 @@ def create_delegation(
         cible_id=delegation.mandant_id,
         detail=f"aidant={delegation.aidant_id}",
     )
-    return _lire(delegation, session, user)
+    return lire_delegation(delegation, session, user)
 
 
 #  🔴 `PATCH /delegations/{id}` A ÉTÉ RETIRÉ LE 13/09/2026, SUR ARBITRAGE (#934).
@@ -211,7 +211,7 @@ def accepter_delegation(
         detail=f"aidant={d.aidant_id}",
     )
     session.refresh(d)
-    return _lire(d, session, user)
+    return lire_delegation(d, session, user)
 
 
 # ── Révocation ──────────────────────────────────────────────────────────────
@@ -243,7 +243,7 @@ def revoquer_delegation(
         detail=f"aidant={d.aidant_id}",
     )
     session.refresh(d)
-    return _lire(d, session, user)
+    return lire_delegation(d, session, user)
 
 
 # ── « Agir en tant que » — retiré (#1534) ───────────────────────────────────

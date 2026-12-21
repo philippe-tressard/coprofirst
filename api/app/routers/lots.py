@@ -111,7 +111,7 @@ class LotRead(Designation):
     etage_libelle_complet: str = ""
 
 
-def _lot_read(lot: Lot, designation: Optional[Designation] = None, *, langue: str) -> LotRead:
+def lot_read(lot: Lot, designation: Optional[Designation] = None, *, langue: str) -> LotRead:
     nature = nature_du_lot(lot)
     lu = lire_objet(
         LotRead,
@@ -144,7 +144,7 @@ def _mes_lectures(session: Session, user: Utilisateur, langue: str) -> list[LotR
 
     #  Le logement de référence est désigné ICI, sur la liste entière : la règle
     #  porte sur l'ENSEMBLE des lots (« un seul logement »), donc elle ne peut pas
-    #  se calculer lot par lot dans `_lot_read`.
+    #  se calculer lot par lot dans `lot_read`.
     reference = logement_de_reference(lots)
     liens = {lot.id: lien for lot, lien in rattachements}
     lues = designations(
@@ -152,7 +152,7 @@ def _mes_lectures(session: Session, user: Utilisateur, langue: str) -> list[LotR
     )
     lectures = []
     for lot, lien in rattachements:
-        lecture = _lot_read(lot, lues.get(lot.id), langue=langue)
+        lecture = lot_read(lot, lues.get(lot.id), langue=langue)
         lecture.est_logement_de_reference = reference is not None and lot.id == reference.id
         lecture.type_lien = valeur(lien.type_lien)
         lectures.append(lecture)
@@ -216,7 +216,7 @@ def tous_les_lots(
     #  Le conseil et l'administration lisent le patrimoine entier, tantièmes compris.
     langue = langue_de_la_requete(request)
     lues = designations(session, lots, lambda _lot: True, langue)
-    return [_lot_read(lot, lues.get(lot.id), langue=langue) for lot in lots]
+    return [lot_read(lot, lues.get(lot.id), langue=langue) for lot in lots]
 
 
 #  🔴 `_lot_rattache` a été SUPPRIMÉE le 19/09/2026 (#1028), pas renommée : sa
@@ -293,7 +293,7 @@ def maj_etage_de_mon_lot(
     session.add(lot)
     session.commit()
     session.refresh(lot)
-    return _lot_read(lot, langue=langue_de_la_requete(request))
+    return lot_read(lot, langue=langue_de_la_requete(request))
 
 
 #  Ce que LOUE un locataire, d'après le fichier des lots du syndic (04/10/2026).
@@ -333,7 +333,7 @@ def propositions_de_location(
         proprietaire=user.nom_proprietaire,
         **{
             nature: [
-                LotPropose(**_lot_read(lot, langue=langue).model_dump(), acces=acces[lot.id])
+                LotPropose(**lot_read(lot, langue=langue).model_dump(), acces=acces[lot.id])
                 for lot in lots
             ]
             for nature, lots in par_nature.items()
