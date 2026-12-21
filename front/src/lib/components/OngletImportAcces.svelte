@@ -311,7 +311,8 @@
 								<td class="texte-sm">{champDe(imp, c.cle) ?? '—'}</td>
 							{/each}
 							<td>
-								<span class="proprietaire">{imp.nom_proprietaire}</span>
+								<!-- Effacé deux ans après l'import (#3803) : le tiret, comme l'import des lots. -->
+								<span class="proprietaire">{imp.nom_proprietaire || '—'}</span>
 								{#if imp.nom_locataire}
 									<span class="muted texte-sm">
 										{SEPARATEUR.point}{$t('loc. {nom}', {
@@ -406,7 +407,7 @@
 										<p class="aide">
 											<PhraseBalisee
 												phrase={$t('Indices du fichier : {proprietaire}')}
-												gras={{ proprietaire: imp.nom_proprietaire }}
+												gras={{ proprietaire: imp.nom_proprietaire || '—' }}
 											/>{imp.nom_locataire
 												? `${SEPARATEUR.point}${$t('locataire {nom}', { nom: imp.nom_locataire })}`
 												: ''}{SEPARATEUR.point}{$t(modele.colonneCle.entete).toLowerCase()}

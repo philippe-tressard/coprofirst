@@ -283,3 +283,29 @@ charge_accuse_affaires() {
   done
   printf '{"copies":{%s}}' "$corps"
 }
+
+# ── La durée de garde des archives d'affaires sur le poste (#3802) ──────────
+# Arbitré le 21/12/2026 : chaque archive se garde sur le poste ce nombre d'années
+# après sa mise de côté, quelle que soit la nature du dossier, puis elle est
+# supprimée. La politique de confidentialité l'annonce
+# (`seed/contenus_legaux_conservation.CONSERVATION_HORS_LIGNE_ANS`) :
+# 🔒 `api/tests/test_conservation_politique.py` tient les deux chiffres égaux.
+CONSERVATION_AFFAIRES_ANS=5
+
+# PURE. Des années en jours, jamais moins : chaque année bissextile possible
+# comptée, pour qu'une archive ne parte jamais avant la durée annoncée.
+jours_de_garde() { # $1 = années → jours
+  echo $(( $1 * 365 + ($1 + 3) / 4 ))
+}
+
+# Les archives d'affaires du dossier copiées depuis plus de $2 jours (la date du
+# fichier est celle de sa copie, jamais antérieure à l'archivage) ; un nom hors
+# liste blanche n'en est jamais une.
+archives_affaires_echues() { # $1=dossier $2=jours → noms, un par ligne
+  local f n
+  [ -d "$1" ] || return 0
+  while IFS= read -r f; do
+    n=$(basename "$f")
+    nom_archive_affaires_valide "$n" && echo "$n"
+  done < <(find "$1" -maxdepth 1 -type f -name 'affaires-*.zip' -mtime "+$2" 2>/dev/null | sort)
+}
