@@ -66,9 +66,11 @@ const SOURCE = join(RACINE, 'src');
 //  `types.ts` et les modules qu'il ré-exporte (`types-affaire.ts`, `types-fil.ts`…) :
 //  un type porteur sorti de `types.ts` reste lu (#3853).
 const DOSSIER_API = join(SOURCE, 'lib', 'api');
-const TYPES = readdirSync(DOSSIER_API)
-	.filter((nom) => /^types(-[\w-]+)?\.ts$/.test(nom))
-	.map((nom) => join(DOSSIER_API, nom));
+const TYPES = fichiersSources(DOSSIER_API, ['.ts']).filter(
+	(chemin) =>
+		dirname(chemin) === DOSSIER_API &&
+		/^types(-[\w-]+)?\.ts$/.test(chemin.slice(DOSSIER_API.length + 1)),
+);
 
 /**
  * Les écrans qui rendent un porteur **sans que leur type le dise**.
