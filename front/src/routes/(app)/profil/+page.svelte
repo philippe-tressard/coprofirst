@@ -26,6 +26,7 @@
 	import {
 		getPageConfig,
 		configStore,
+		modeDemoStore,
 		siteNomStore,
 		defautsDePage,
 	} from '#lib/stores/pageConfig.ts';
@@ -36,6 +37,7 @@
 	import DroitsRgpd from '#lib/components/DroitsRgpd.svelte';
 	import PersonnesMasquees from '#lib/components/PersonnesMasquees.svelte';
 	import MesTelevisions from '#lib/components/MesTelevisions.svelte';
+	import MesPasskeys from '#lib/components/MesPasskeys.svelte';
 	import InformationsCompte from '#lib/components/InformationsCompte.svelte';
 	import ChampsEtage from '#lib/components/ChampsEtage.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
@@ -416,6 +418,11 @@
 	<DemarcheArrivant {batiments} />
 
 	<ChangementMotDePasse />
+
+	<!-- ── Passkeys : une autre façon d'entrer, facultative (#3775) ────────── -->
+	{#if !$modeDemoStore}
+		<MesPasskeys />
+	{/if}
 
 	<!-- ── La saisie d'une affaire, pour tous mes appareils (#2595) ────────── -->
 	<ChoixSaisieAffaire />

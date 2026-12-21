@@ -106,6 +106,11 @@ _PUBLICS_ASSUMES = {
     #  courriel qui le fait, et sa vérification est dans l'endpoint lui-même.
     ("routers/auth_mot_de_passe.py", "request_password_reset"),
     ("routers/auth_mot_de_passe.py", "reset_password"),
+    #  Entrer par passkey (#3775) : la même pré-authentification que `login`. Le défi ne
+    #  reçoit aucune adresse et ne nomme aucune passkey ; la preuve est la signature de
+    #  l'appareil, vérifiée dans la route (`auth/passkeys.compte_de_la_passkey`).
+    ("routers/auth_passkeys.py", "demander_un_defi_de_connexion"),
+    ("routers/auth_passkeys.py", "entrer_par_passkey"),
     # Liste des bâtiments : alimente le formulaire d'inscription.
     ("routers/auth.py", "list_batiments"),
     #  Le manuel utilisateur en PDF (#651). Public, comme

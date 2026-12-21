@@ -146,6 +146,10 @@ _NIVEAUX: dict[str, int] = {
     "television_appairee": logging.WARNING,
     "television_reliee": logging.INFO,
     "television_retiree": logging.INFO,
+    #  Une passkey du compte (#3775) : un moyen DURABLE d'entrer, posé depuis une session
+    #  — c'est ce que poserait d'abord qui a pris le compte. Son retrait ferme la fenêtre.
+    "passkey_ajoutee": logging.WARNING,
+    "passkey_retiree": logging.INFO,
     "connexion_leurre": logging.WARNING,
     "cle_maintenance_leurre": logging.WARNING,
     #  Une clé partagée présentée et fausse : compté par l'audit de la nuit (S6).

@@ -88,6 +88,8 @@ EXPECTED_VARS: dict[str, set[str]] = {
     "verification_email": {"expire_heures", "lien", "prenom"},
     #  L'avis à l'ancienne adresse d'un compte dont l'adresse va changer (#1549).
     "adresse_changement_avis": {"destinataire", "nouvelle_adresse", "par_un_administrateur"},
+    #  L'avis d'une passkey ajoutée au compte (#3775).
+    "passkey_ajoutee_avis": {"destinataire", "passkey_nom"},
     #  La suppression de son compte (#2699) : l'accusé dit le délai, l'effacement rien de plus.
     "suppression_compte_demandee": {"destinataire", "delai_jours"},
     "suppression_compte_effectuee": {"destinataire"},

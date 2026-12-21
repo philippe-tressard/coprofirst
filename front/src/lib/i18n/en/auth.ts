@@ -9,6 +9,7 @@ export const AUTH: Record<string, string> = {
 	Connexion: 'Sign in',
 	'Connexion…': 'Signing in…',
 	'Se connecter': 'Sign in',
+	'Se connecter avec une passkey': 'Sign in with a passkey',
 	'Un nouveau lien a été envoyé si un compte non vérifié existe pour cette adresse.':
 		'A new link has been sent if an unverified account exists for this address.',
 	'Envoi…': 'Sending…',

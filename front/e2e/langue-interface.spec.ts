@@ -45,7 +45,7 @@ test.describe('Sans choix, tout reste en français', () => {
 		await simulerApi(page);
 		await page.goto('/auth/connexion');
 		await attendreHydratation(page);
-		await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Se connecter', exact: true })).toBeVisible();
 		await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
 	});
 
@@ -76,7 +76,7 @@ test.describe('Un appareil en anglais, sans choix du compte', () => {
 		await simulerAppareilAnglais(page);
 		await page.goto('/auth/connexion');
 		await attendreHydratation(page);
-		await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
 		await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 	});
 
@@ -108,7 +108,7 @@ test.describe('Un compte qui a choisi l’anglais', () => {
 		await simulerAnglais(page);
 		await page.goto('/auth/connexion');
 		await attendreHydratation(page);
-		await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Forgot your password?' })).toBeVisible();
 		await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 	});
