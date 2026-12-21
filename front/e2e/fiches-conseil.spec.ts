@@ -444,6 +444,21 @@ test('une fiche absente dit son erreur et garde le retour', async ({ page }) => 
 	await expect(page.getByRole('link', { name: /Retour à la recherche/ })).toBeVisible();
 });
 
+test('un même écart sur deux lots : deux constats, pas de page d’erreur (#3839)', async ({
+	page,
+}) => {
+	//  Un constat par lot : même code, même message. Une clé répétée est fatale en Svelte.
+	await simulerFiches(page);
+	const ecart = (lot: string) => ({ ...A_VERIFIER, lots: [lot] });
+	const fiche = { ...FICHE_PERSONNE, a_verifier: [ecart('214'), ecart('316')] };
+	await page.route('**/api/admin/fiches/personnes/8', (route) => route.fulfill({ json: fiche }));
+	await page.goto('/espace-cs/fiches?personne=8');
+	await attendreHydratation(page);
+	const aVerifier = page.getByRole('region', { name: /À vérifier/ });
+	await expect(aVerifier.getByRole('listitem')).toHaveCount(2);
+	await expect(aVerifier).toContainText('Lot 316');
+});
+
 test('la recherche et la fiche tiennent dans la largeur de l’écran @mise-en-page', async ({
 	page,
 }) => {
