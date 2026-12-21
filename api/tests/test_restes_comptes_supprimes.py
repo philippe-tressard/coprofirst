@@ -149,3 +149,24 @@ def test_une_valeur_illisible_suspend_l_effacement_des_fichiers(session, disque_
 
 def test_la_commande_refuse_un_argument_inconnu():
     assert _principal(["--appliqer"]) == 2
+
+
+def test_un_fichier_qui_resiste_n_empeche_ni_les_autres_ni_le_journal(
+    session, disque_jetable, monkeypatch, caplog
+):
+    cles = _fichiers(session)
+    from app.utils.stockage import StockageDisque
+
+    vrai = StockageDisque.supprimer
+
+    def supprimer(self, cle):
+        if cle.startswith("avatars/"):
+            raise PermissionError(cle)
+        vrai(self, cle)
+
+    monkeypatch.setattr(StockageDisque, "supprimer", supprimer)
+    with caplog.at_level(logging.INFO):
+        rendu = rattraper(session, appliquer=True)
+    assert rendu["fichiers_en_echec"] == 1 and rendu["fichiers_effaces"] == 1
+    assert not stockage().existe(cles["annonce_orpheline"])
+    assert "restes_comptes_rattrapes" in caplog.text and "1 en échec" in caplog.text

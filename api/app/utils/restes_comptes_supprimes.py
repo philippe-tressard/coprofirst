@@ -117,20 +117,28 @@ def rattraper(
         "fichiers_recents_epargnes": recents,
         "valeurs_illisibles": illisibles,
         "fichiers_effaces": 0,
+        "fichiers_en_echec": 0,
     }
-    if appliquer and not illisibles:
-        st = stockage()
-        for cle in sans_porteur:
-            st.supprimer(cle)
-        rendu["fichiers_effaces"] = len(sans_porteur)
-    journaliser_securite(
-        "restes_comptes_rattrapes",
-        detail=(
-            f"{rendu['mode']} : {sum(identifiants.values())} identifiant(s), "
-            f"{len(sans_porteur)} fichier(s) sans porteur, {rendu['fichiers_effaces']} "
-            f"effacé(s), {recents} récent(s), {illisibles} illisible(s)"
-        ),
-    )
+    try:
+        if appliquer and not illisibles:
+            st = stockage()
+            for cle in sans_porteur:
+                try:
+                    st.supprimer(cle)
+                    rendu["fichiers_effaces"] += 1
+                except OSError:
+                    rendu["fichiers_en_echec"] += 1
+    finally:
+        #  Toujours écrit : les identifiants sont déjà vidés, la ligne date ce qui l'a été.
+        journaliser_securite(
+            "restes_comptes_rattrapes",
+            detail=(
+                f"{rendu['mode']} : {sum(identifiants.values())} identifiant(s), "
+                f"{len(sans_porteur)} fichier(s) sans porteur, {rendu['fichiers_effaces']} "
+                f"effacé(s), {rendu['fichiers_en_echec']} en échec, {recents} récent(s), "
+                f"{illisibles} illisible(s)"
+            ),
+        )
     return rendu
 
 
@@ -144,8 +152,8 @@ def _principal(arguments: list[str]) -> int:
     with contexte.nouvelle_session() as session:
         rendu = rattraper(session, appliquer="--appliquer" in arguments)
     print(json.dumps(rendu, ensure_ascii=False, indent=1))
-    if rendu["valeurs_illisibles"]:
-        print("Fichiers NON effacés : des valeurs illisibles en base (INCONNU).", file=sys.stderr)
+    if rendu["valeurs_illisibles"] or rendu["fichiers_en_echec"]:
+        print("Fichiers NON effacés : valeurs illisibles ou échecs (INCONNU).", file=sys.stderr)
         return 1
     return 0
 

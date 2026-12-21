@@ -53,9 +53,16 @@ def dossier(cle: str) -> str:
 
 
 def _effacer(moteur, cles: set[str]) -> None:
-    """Après la validation, sur une session neuve : la transaction validée ne lit plus."""
-    with Session(moteur) as s:
-        citees, illisibles = citations(s)
+    """Après la validation, sur une session neuve : la transaction validée ne lit plus.
+
+    Ne lève jamais : le geste est déjà validé, et une exception sortirait de son `commit`
+    — une réponse 500 pour un geste fait, et les autres actions retenues jamais parties."""
+    try:
+        with Session(moteur) as s:
+            citees, illisibles = citations(s)
+    except Exception as exc:  # noqa: BLE001 — base illisible : on garde tout, on le dit
+        logger.warning("%d fichier(s) lâché(s) gardé(s) : %s", len(cles), type(exc).__name__)
+        return
     if illisibles:
         logger.warning(
             "%d fichier(s) lâché(s) gardé(s) : %d valeur(s) illisible(s) en base",

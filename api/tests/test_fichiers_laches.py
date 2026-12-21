@@ -100,3 +100,21 @@ def test_supprimer_une_annonce_efface_ses_photos_sauf_celles_citees_ailleurs(
         "la photo de l'annonce supprimée est restée"
     )
     assert stockage().existe("annonces/partagee.webp"), "une photo citée ailleurs a été effacée"
+
+
+def test_une_base_illisible_apres_la_validation_ne_fait_pas_echouer_le_geste(
+    moteur, disque_jetable, monkeypatch
+):
+    from app.utils import fichiers_sans_porteur
+
+    def panne(_session):
+        raise RuntimeError("base injoignable")
+
+    monkeypatch.setattr(fichiers_sans_porteur, "citations", panne)
+    http, ident = client_http(moteur, RoleUtilisateur.résident)
+    annonce_id = _annonce(moteur, ident, _ecrire("annonces/gardee-par-prudence.webp"))
+
+    r = http.delete(f"/annonces/{annonce_id}")
+
+    assert r.status_code == 200, r.text
+    assert stockage().existe("annonces/gardee-par-prudence.webp")
