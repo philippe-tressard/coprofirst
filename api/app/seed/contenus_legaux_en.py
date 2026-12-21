@@ -17,6 +17,11 @@ la copropriété, et le constat de relecture la compte (`champs.A_RENSEIGNER`).
 
 from app.config import Settings
 from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES_EN
+from app.seed.contenus_legaux_sauvegardes import (
+    COPIES_HORS_SITE_GARDEES,
+    EXPORTS_GARDES,
+    VERSIONS_SAUVEGARDE,
+)
 from app.seed.contenus_legaux_personnes_exterieures import (
     CONSERVATION_PERSONNES_EXTERIEURES_EN,
     PERSONNES_EXTERIEURES_EN,
@@ -160,7 +165,10 @@ _COLLECTE = (
     "<li><strong>People without an account:</strong> a landlord co-owner may record the "
     "identity of their tenant (surname, first name, e-mail address, telephone) for a lease, "
     "whether or not that tenant has an account; the legal entity's administration keeps the "
-    "contact details of the managing agent's staff and of the contractors' contacts. "
+    "contact details of the managing agent's staff and of the contractors' contacts, and the "
+    "co-owners' council those of the <strong>outside participants</strong> present at a "
+    "co-owners' council / managing agent meeting (first name, surname, company, position "
+    "and, if given, telephone and e-mail address). "
     "These people have the same rights as account holders (point\xa06).</li>"
     + PERSONNES_EXTERIEURES_EN
     + "</ul>"
@@ -216,7 +224,9 @@ _DESTINATAIRES = (
     "intermediary (CDN, proxy, DNS resolver) relays connections: name it and say where it "
     "operates from, or remove this sentence. A relay outside the EU processes at least the "
     "visitors' IP addresses, and keeping silent about it would make this paragraph "
-    "inaccurate.</p>"
+    "inaccurate. If it terminates the encryption of connections (HTTPS) before relaying them "
+    "to the server, it also sees their content pass through — pages, documents sent or "
+    "downloaded, login cookies —, and the paragraph must say so.</p>"
 )
 
 _ASSISTANT = (
@@ -342,7 +352,15 @@ _CONSERVATION = (
     "given in point\xa01.</li>"
     "<li>Refresh tokens: "
     + duree_conservation(Settings.model_fields["refresh_token_expire_days"].default, " ", "en")
-    + " rolling.</li><li>Backups: according to the configuration.</li></ul><ul>"
+    + " rolling.</li>"
+    "<li>Backups: a copy of the database and of the uploaded files is made every day, and "
+    f"each server keeps the <strong>{VERSIONS_SAUVEGARDE}\xa0most recent</strong> — a number "
+    "the administration can set —, then replaces them. Full exports of the co-owned "
+    "building, made at the administration's request, keep only the "
+    f"<strong>{EXPORTS_GARDES}\xa0most recent</strong>, and the off-site copy that the "
+    "site's manager takes of the backups, the "
+    f"<strong>{COPIES_HORS_SITE_GARDEES}\xa0most recent</strong> by default. Data deleted "
+    "from the application remains in these copies until they are replaced.</li></ul><ul>"
     "<li>Audience measurement: detailed events "
     f"<strong>{_duree(RETENTION_EVENEMENTS_JOURS)}</strong>; then, for "
     f"<strong>{_duree(RETENTION_DAILY_JOURS)}</strong>, only the months in which your "
