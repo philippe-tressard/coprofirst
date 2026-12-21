@@ -15,6 +15,7 @@
 	import { setUser } from '#lib/stores/auth.ts';
 	import { destinationApresConnexion } from '#lib/redirection.ts';
 	import { menerAuChangement } from '#lib/mot-de-passe-temporaire.ts';
+	import { menerALaPasskey } from '#lib/passkey-obligatoire.ts';
 	import {
 		loadSiteConfig,
 		configStore,
@@ -69,12 +70,19 @@
 	let emailNotVerified = false;
 	let resendDone = false;
 	let resendLoading = false;
+	//  Le mot de passe seul d'un administrateur qui entre par sa passkey (#3775) : l'écran
+	//  dit d'utiliser la passkey, et offre le lien de secours si l'appareil est perdu.
+	let passkeyExigee = false;
+	let secoursEnCours = false;
+	let secoursEnvoye = false;
 
 	/**  Ce qui suit une session ouverte — par mot de passe ou par passkey, le même chemin. */
 	function entrer(user: User) {
 		setUser(user);
 		//  Un mot de passe temporaire (#3019) se change avant d'entrer.
 		if (user.mot_de_passe_a_changer) menerAuChangement();
+		//  L'administrateur inscrit après le lot 1b enregistre d'abord sa passkey (#3775).
+		else if (user.passkey_a_enregistrer) menerALaPasskey();
 		else goto(destinationApresConnexion());
 	}
 
@@ -101,6 +109,8 @@
 	async function submit() {
 		error = '';
 		emailNotVerified = false;
+		passkeyExigee = false;
+		secoursEnvoye = false;
 		resendDone = false;
 		loading = true;
 		email = email.trim().toLowerCase();
@@ -108,9 +118,25 @@
 			entrer(await authApi.login(email, password));
 		} catch (e) {
 			if (e instanceof ApiError && e.code === REFUS.adresseNonVerifiee) emailNotVerified = true;
+			if (e instanceof ApiError && e.code === REFUS.passkeyExigee) passkeyExigee = true;
 			error = messageErreur(e, $t('Erreur de connexion'));
 		} finally {
 			loading = false;
+		}
+	}
+
+	/**  L'appareil de la passkey est perdu : un lien part à l'adresse du compte, sur la
+	 *  preuve du mot de passe saisi, pour retirer ses passkeys. */
+	async function demanderSecours() {
+		secoursEnCours = true;
+		try {
+			await passkeysApi.demanderSecours(email, password);
+			secoursEnvoye = true;
+		} catch (e) {
+			error = messageErreur(e, $t('Erreur de connexion'));
+			passkeyExigee = false;
+		} finally {
+			secoursEnCours = false;
 		}
 	}
 
@@ -165,6 +191,26 @@
 									on:click={resendVerification}
 								>
 									{resendLoading ? $t('Envoi…') : $t('Renvoyer le lien de vérification')}
+								</button>
+							{/if}
+						</div>
+					{/if}
+					{#if passkeyExigee}
+						<div class="renvoi">
+							{#if secoursEnvoye}
+								<span class="text-muted-md">
+									{$t(
+										'Un lien vient de partir à votre adresse : il retire les passkeys de votre compte. Il est valable 30 minutes.',
+									)}
+								</span>
+							{:else}
+								<button
+									type="button"
+									class="btn btn-sm btn-outline btn-renvoi"
+									disabled={secoursEnCours}
+									on:click={demanderSecours}
+								>
+									{secoursEnCours ? $t('Envoi…') : $t('J’ai perdu l’appareil de ma passkey')}
 								</button>
 							{/if}
 						</div>

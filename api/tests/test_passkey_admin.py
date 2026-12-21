@@ -18,6 +18,8 @@ de passe, qui retire les passkeys.
 from __future__ import annotations
 
 from functools import partial
+import re
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -25,7 +27,7 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
-from app.auth import passkeys
+from app.auth import passkey_admin, passkeys
 from app.auth.jwt import hash_password
 from app.main import app
 from app.models.core import Utilisateur
@@ -273,3 +275,14 @@ def test_qui_ouvre_une_session_pose_la_question_de_la_passkey():
     ]
     assert not fautives, f"ouvrent une session sans demander la passkey : {fautives}"
     assert dispensees <= vues.keys(), "une dispense déclarée n'ouvre plus de session"
+
+
+def test_le_site_reconnait_le_meme_motif():
+    """Le site en tient une copie (front et API ne partagent aucun fichier, #335) : elle doit
+    être celle-ci, sinon le refus n'y mène plus à l'enregistrement."""
+    source = (
+        Path(__file__).resolve().parents[2] / "front" / "src" / "lib" / "passkey-obligatoire.ts"
+    ).read_text(encoding="utf-8")
+    copie = re.search(r"MOTIF_PASSKEY_A_ENREGISTRER = '([^']+)'", source)
+    assert copie, "le site ne déclare plus MOTIF_PASSKEY_A_ENREGISTRER — cas zéro"
+    assert copie.group(1) == passkey_admin.MOTIF == MOTIF

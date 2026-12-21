@@ -23,6 +23,10 @@ export interface User {
 	actif: boolean;
 	/** Mot de passe TEMPORAIRE (#3019) : l'écran mène au changement, l'API refuse le reste. */
 	mot_de_passe_a_changer?: boolean;
+	/**  La passkey de l'administrateur inscrit après le lot 1b (#3775) : exigée à chaque
+	 *  connexion ; à enregistrer avant tout autre geste (`#lib/passkey-obligatoire`). */
+	passkey_exigee?: boolean;
+	passkey_a_enregistrer?: boolean;
 	opt_out_telemetrie?: boolean;
 	// Modération de la Communauté, que `UserRead` renvoie : déclarés pour que TypeScript
 	// vérifie le nom du champ — une faute de frappe rouvrait l'accès à un membre banni.
