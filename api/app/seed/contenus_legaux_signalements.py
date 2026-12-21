@@ -13,8 +13,10 @@ l'éditeur ne sont pas à sa portée : la puce dit « supprimé du dépôt », r
 
 `SIGNALEMENTS_EDITEUR_ANCIEN`, la rédaction de la v4.2 sans durée, reste pour la
 migration 0371 qui la remplace dans le texte servi ; `SIGNALEMENTS_EDITEUR_V43`, sans le
-dialogue, pour la migration 0374. Une seule rédaction en cours, lue par
-`contenus_legaux.DEFAULT_LEGAL` (bases neuves) et par les migrations 0370, 0371, 0374 et celle de #3799. La version anglaise vit dans
+dialogue, pour la migration 0374 ; `SIGNALEMENTS_EDITEUR_V414`, sans les images décrites
+par l'assistant (#3735), pour la migration qui les annonce. Une seule rédaction en cours, lue par
+`contenus_legaux.DEFAULT_LEGAL` (bases neuves) et par les migrations 0370, 0371, 0374, celle de #3799
+et celle des images. La version anglaise vit dans
 `contenus_legaux_en`, qui n'est servie que relue par un juriste (#3303).
 """
 
@@ -66,14 +68,47 @@ TRI_PAR_L_EDITEUR = (
     "distinct de l'assistant de rédaction de la copropriété\xa0; Anthropic traite ce texte "
     "selon ses propres conditions."
 )
+#: La rédaction de la v4.14 (#3799, migration 0389) : le tri chez Anthropic, sans les images
+#: décrites.
+SIGNALEMENTS_EDITEUR_V414 = SIGNALEMENTS_EDITEUR_V45.replace(
+    ANCRE_TRI, ANCRE_TRI + TRI_PAR_L_EDITEUR
+)
+
+#: Les images d'un dossier Bug, décrites par l'assistant du site avant la remontée (#3735,
+#: décision de Philippe du 21/12/2026) : la phrase suit ce passage, présent une fois dans
+#: le texte servi par la référence (vérifié le 21/12/2026), quelle que soit la forme de la
+#: puce — il ne porte aucune espace insécable, l'ajout non plus.
+ANCRE_IMAGES = "n'y mettez pas de donnée personnelle. "
+#: Ce qui suit l'ancre — inséré par `textes_livres.inserer_apres`, qui ne l'écrit pas deux
+#: fois : une base neuve reçoit déjà la puce entière de la migration 0374.
+AJOUT_IMAGES = (
+    "Des images jointes ne part qu'une <strong>description</strong>, rédigée par l'assistant "
+    "IA du site quand l'administration en a activé l'usage, avec pour consigne de n'y "
+    "recopier ni nom ni coordonnée. "
+)
 #: Elle suit la puce des notifications sur téléphone, dernière des services tiers.
-SIGNALEMENTS_EDITEUR = SIGNALEMENTS_EDITEUR_V45.replace(ANCRE_TRI, ANCRE_TRI + TRI_PAR_L_EDITEUR)
+SIGNALEMENTS_EDITEUR = SIGNALEMENTS_EDITEUR_V414.replace(ANCRE_IMAGES, ANCRE_IMAGES + AJOUT_IMAGES)
+
+#: La troisième transmission automatique à l'assistant, après la synthèse d'un dossier
+#: clos (`contenus_legaux.SYNTHESE_AFFAIRE_CLOSE`), dans la puce de l'assistant.
+CAPTURES_BUG = (
+    " La troisième\xa0: les <strong>images jointes à un dossier «\xa0Bug\xa0»</strong> ou "
+    "à une réponse de son auteur, quand la remontée des bugs à l'éditeur est activée, sont "
+    "transmises telles quelles — avec ce qu'elles montrent, noms compris s'il y en a — pour "
+    "en rédiger une description (écran, message affiché), avec pour consigne de n'y recopier "
+    "ni nom ni coordonnée\xa0; seule cette description part chez l'éditeur, les images "
+    "restent dans le dossier."
+)
 
 __all__ = [
+    "AJOUT_IMAGES",
+    "ANCRE_IMAGES",
     "ANCRE_TRI",
+    "CAPTURES_BUG",
     "SIGNALEMENTS_EDITEUR",
     "SIGNALEMENTS_EDITEUR_ANCIEN",
     "SIGNALEMENTS_EDITEUR_V43",
+    "SIGNALEMENTS_EDITEUR_V414",
     "SIGNALEMENTS_EDITEUR_V45",
     "TRI_PAR_L_EDITEUR",
 ]

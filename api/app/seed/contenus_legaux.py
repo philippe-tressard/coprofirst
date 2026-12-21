@@ -43,7 +43,7 @@ from app.seed.contenus_legaux_cookies import COOKIES
 from app.seed.contenus_legaux_decisions_ag import DECISIONS_AG
 from app.seed.contenus_legaux_noms_proteges import NOMS_PROTEGES
 from app.seed.contenus_legaux_passkeys import DONNEES_TECHNIQUES
-from app.seed.contenus_legaux_signalements import SIGNALEMENTS_EDITEUR
+from app.seed.contenus_legaux_signalements import CAPTURES_BUG, SIGNALEMENTS_EDITEUR
 from app.seed.contenus_legaux_destinataires import (
     CONSERVATION_BAUX_FIN,
     PERSONNES_SANS_COMPTE_POINTS,
@@ -173,6 +173,11 @@ ASSISTANT_DEUX_AUTOMATIQUES = (
     "première : la <strong>réponse reçue par courriel</strong> sur un dossier — sans "
     "le message qu'elle cite — est transmise pour en retirer la signature, les mentions "
     "légales et les lignes vides ; le texte reçu reste conservé tel quel dans le dossier."
+)
+#: Une troisième depuis #3735 (21/12/2026) : les images d'un dossier Bug, décrites avant
+#: la remontée (`contenus_legaux_signalements.CAPTURES_BUG`). Posée par la migration 0391.
+ASSISTANT_TROIS_AUTOMATIQUES = ASSISTANT_DEUX_AUTOMATIQUES.replace(
+    "Deux transmissions sont", "Trois transmissions sont"
 )
 #: Ce que la synthèse dit d'AUTRES affaires (#1647, 04/10/2026) : leur numéro et leur
 #: date de clôture, jamais leur contenu. Insérée dans le texte servi par la migration 0257.
@@ -406,9 +411,10 @@ DEFAULT_LEGAL = {
         + DECISIONS_AG
         + LECTURE_ETAT_DESCRIPTIF
         + RESUME_ET_FUSION
-        + ASSISTANT_DEUX_AUTOMATIQUES
+        + ASSISTANT_TROIS_AUTOMATIQUES
         + COURRIELS_TRANSFERES
         + SYNTHESE_AFFAIRE_CLOSE
+        + CAPTURES_BUG
         + "</li>"
         + ACHEMINEMENT_COURRIELS
         + RECEPTION_COURRIELS

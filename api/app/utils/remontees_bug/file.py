@@ -38,7 +38,7 @@ from app.config import get_settings
 from app.models.core import Ticket, Utilisateur
 from app.models.remontees import RemonteeBug, RemonteeMessage
 from app.utils import horloge, installation
-from app.utils.remontees_bug import dialogue, github
+from app.utils.remontees_bug import captures, dialogue, github
 from app.utils.remontees_bug.contrat import (
     DESCRIPTION_MAX,
     Signalement,
@@ -109,6 +109,21 @@ def _nombre(json_liste: Optional[str]) -> int:
     return len(valeur) if isinstance(valeur, list) else 0
 
 
+def decrire_images(session: Session, ticket: Ticket, ligne: RemonteeBug) -> tuple[str, str]:
+    """Les images du dossier décrites, une seule fois par remontée (`captures`) — SANS
+    valider : la ligne est commitée avec son envoi, réussi ou non. Seul un résultat
+    définitif se garde (`captures.DEFINITIFS`) : un échec passager ou un usage pas encore
+    réglé se retente au prochain essai."""
+    garde = captures.decoder(ligne.pieces_decrites)
+    if garde is None:
+        garde = captures.decrire(
+            session, captures.images_de(ticket.photos_urls, ticket.fichiers_urls)
+        )
+        if garde[0] in captures.DEFINITIFS:
+            ligne.pieces_decrites = captures.encoder(*garde)
+    return garde
+
+
 def composer(session: Session, ticket: Ticket, ligne: RemonteeBug) -> Signalement:
     """Le signalement d'une affaire, relue à l'instant — rien de personnel n'y entre."""
     from app import contexte
@@ -122,6 +137,9 @@ def composer(session: Session, ticket: Ticket, ligne: RemonteeBug) -> Signalemen
     reglages = get_settings()
     auteur = ou_rien(session, Utilisateur, ticket.auteur_id)
     copro = contexte.courante()
+    etat_images, images_decrites = decrire_images(session, ticket, ligne)
+    if etat_images == captures.AUCUNE:
+        etat_images = ""
     return Signalement(
         reference=f"remontee:{reglages.instance_id or 'installation'}:{copro.identifiant}:{ticket.id}",
         numero_affaire=ticket.numero,
@@ -137,6 +155,8 @@ def composer(session: Session, ticket: Ticket, ligne: RemonteeBug) -> Signalemen
         role_auteur=libelle_role(auteur.role, LANGUE_PAR_DEFAUT) if auteur else "inconnu",
         cree_le=ticket.cree_le.strftime("%Y-%m-%d %H:%M") if ticket.cree_le else "inconnu",
         pieces_jointes=_nombre(ticket.photos_urls) + _nombre(ticket.fichiers_urls),
+        etat_images=etat_images,
+        images_decrites=images_decrites,
     )
 
 
