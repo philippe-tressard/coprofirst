@@ -862,7 +862,7 @@ Seules les dépendances **directes** de l'API sont figées ici : les transitives
 | `pyphen` | `GPL-2.0-or-later OR LGPL-2.1-or-later OR MPL-1.1` | directe | **exception** |
 | `python-dotenv` | `BSD-3-Clause` | directe | oui |
 | `python-multipart` | `Apache-2.0` | directe | oui |
-| `qrcode` | `BSD` | directe | oui |
+| `qrcode` | `BSD-3-Clause` | directe | oui |
 | `slowapi` | `MIT` | directe | oui |
 | `sqlalchemy` | `MIT` | directe | oui |
 | `sqlmodel` | `MIT` | directe | oui |
