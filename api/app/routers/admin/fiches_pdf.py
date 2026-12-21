@@ -27,6 +27,7 @@ from app.routers.admin.fiches_schemas import (
     FicheLot,
     FichePersonne,
     MandatFiche,
+    Participation,
     PersonneLiee,
 )
 from app.utils import horloge
@@ -53,6 +54,7 @@ CSS_FICHE = f"""
 .sous-titre {{ color: var(--muted); margin: -4pt 0 10pt; }}
 h2 {{ color: var(--navy); font-size: 11pt; margin: 12pt 0 4pt; border-bottom: 1px solid var(--border);
   padding-bottom: 2pt; break-after: avoid; }}
+h3 {{ font-size: 9.5pt; margin: 8pt 0 3pt; break-after: avoid; }}
 table {{ width: 100%; border-collapse: collapse; }}
 th {{ text-align: left; font-size: 7.5pt; text-transform: uppercase; letter-spacing: .05em;
   color: var(--muted); border-bottom: 1.5pt solid var(--border); padding: 3pt 4pt; }}
@@ -215,6 +217,30 @@ def _affaires(affaires: list[AffaireFiche], t: Texte, site_url: str) -> str:
     )
 
 
+def _participation(p: Participation, t: Texte, site_url: str) -> str:
+    """Une sous-section par nature (#3840), toujours les trois et dans l'ordre de l'écran
+    (`TableParticipationFiche`) : son intitulé et son compte, puis ses objets ou sa phrase."""
+    natures = (
+        (t("Sondages votés ({n})", n=str(p.sondages_votes)), t("Aucun sondage voté."), p.sondages),
+        (t("Idées proposées ({n})", n=str(p.idees)), t("Aucune idée proposée."), p.liste_idees),
+        (
+            t("Petites annonces ({n})", n=str(p.annonces)),
+            t("Aucune petite annonce."),
+            p.liste_annonces,
+        ),
+    )
+    html = ""
+    for rang, (intitule, vide, liste) in enumerate(natures):
+        html += f"<h3>{intitule}</h3>" + _table(
+            [t("Titre"), t("Date")],
+            [[_lien(site_url, el.lien, _e(el.titre)), _jour(el.date)] for el in liste],
+            vide,
+        )
+        if rang == 0:
+            html += f'<p class="note">{t("Le sens des votes n’est jamais consulté.")}</p>'
+    return html
+
+
 def _constats(constats: list[Constat], t: Texte) -> str:
     if not constats:
         return f'<p class="vide">{t("Rien à vérifier.")}</p>'
@@ -335,25 +361,8 @@ def html_fiche_personne(
         (t("Dossiers"), _affaires(f.affaires, t, site_url)),
         (
             t("Participation"),
-            _champs(
-                [
-                    (t("Communauté"), exclusion or t("Accès ouvert")),
-                ]
-            )
-            + _table(
-                [t("Participation"), t("Titre"), t("Date")],
-                [
-                    [genre, _lien(site_url, el.lien, _e(el.titre)), _jour(el.date)]
-                    for genre, liste in (
-                        (t("Sondages auxquels la personne a voté"), p.sondages),
-                        (t("Idées proposées"), p.liste_idees),
-                        (t("Petites annonces"), p.liste_annonces),
-                    )
-                    for el in liste
-                ],
-                t("Aucune participation."),
-            )
-            + f'<p class="note">{t("Le sens des votes n’est jamais consulté.")}</p>',
+            _champs([(t("Communauté"), exclusion or t("Accès ouvert"))])
+            + _participation(p, t, site_url),
         ),
         (
             t("Compte"),

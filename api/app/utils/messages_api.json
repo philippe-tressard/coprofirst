@@ -3507,17 +3507,29 @@
       "fr": "En bref",
       "en": "In short"
     },
-    "fiche_cs_sondages_auxquels_la_personne_a_vote": {
-      "fr": "Sondages auxquels la personne a voté",
-      "en": "Polls the person voted in"
+    "fiche_cs_sondages_votes": {
+      "fr": "Sondages votés ({n})",
+      "en": "Polls voted in ({n})"
     },
     "fiche_cs_idees_proposees": {
-      "fr": "Idées proposées",
-      "en": "Ideas submitted"
+      "fr": "Idées proposées ({n})",
+      "en": "Ideas submitted ({n})"
     },
     "fiche_cs_petites_annonces": {
-      "fr": "Petites annonces",
-      "en": "Classified ads"
+      "fr": "Petites annonces ({n})",
+      "en": "Classified ads ({n})"
+    },
+    "fiche_cs_aucun_sondage_vote": {
+      "fr": "Aucun sondage voté.",
+      "en": "No poll voted in."
+    },
+    "fiche_cs_aucune_idee_proposee": {
+      "fr": "Aucune idée proposée.",
+      "en": "No idea submitted."
+    },
+    "fiche_cs_aucune_petite_annonce": {
+      "fr": "Aucune petite annonce.",
+      "en": "No classified ad."
     },
     "fiche_cs_communaute": {
       "fr": "Communauté",
@@ -3530,10 +3542,6 @@
     "fiche_cs_date": {
       "fr": "Date",
       "en": "Date"
-    },
-    "fiche_cs_aucune_participation": {
-      "fr": "Aucune participation.",
-      "en": "No participation."
     },
     "fiche_cs_jamais": {
       "fr": "Jamais",

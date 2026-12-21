@@ -357,9 +357,16 @@ test('la fiche d’une personne rend ses sections, le locataire sans compte et s
 		'/tickets/90',
 	);
 
-	//  La participation, détaillée : chaque objet par le lien servi, jamais le sens d'un vote.
+	//  La participation, détaillée : une sous-section par nature, toujours les trois et dans
+	//  cet ordre, chacune avec son compte — une nature vide le dit (#3840) ; chaque objet par
+	//  le lien servi, jamais le sens d'un vote.
 	const participation = page.getByRole('region', { name: /Participation/ });
-	await expect(participation).toContainText('Sondages auxquels la personne a voté');
+	await expect(participation.getByRole('heading', { level: 4 })).toHaveText([
+		'Sondages votés (1)',
+		'Idées proposées (1)',
+		'Petites annonces (0)',
+	]);
+	await expect(participation).toContainText('Aucune petite annonce.');
 	await expect(participation.getByRole('link', { name: 'Repeindre le hall ?' })).toHaveAttribute(
 		'href',
 		'/sondages/5',
