@@ -279,6 +279,32 @@ EN_CIRCULATION: tuple[VersionPubliee, ...] = (
         "v0.8.339",
         "Google Play, test fermé",
     ),
+    VersionPubliee(
+        "coprofirst-android",
+        "0.8.352",
+        "v4.5.0",
+        "`contrat/plancher.env` à l'étiquette v0.8.352 de coprofirst-android "
+        "(`PLANCHER=v4.5.0`, contrat 3.16.0, commit 88fb971) ; envoyée sur la piste de "
+        "test fermé du Play Store le 21/12/2026 (#3838). Sa greffe (`AU_DESSUS`, `GREFFES`, "
+        "`CHAMPS` du même fichier) est figée à part",
+        "v0.8.352",
+        "Google Play, test fermé",
+        greffes=(
+            Greffe(
+                "v4.7.0",
+                (
+                    "/tickets/{ticket_id}/reclassement",
+                    "/acces/{type_cle}/{objet_id}/personne-exterieure",
+                ),
+                (
+                    "AccesPorteur.personne_exterieure",
+                    "AccesPorteur.peut_confier",
+                    "AccesAdminOut.personne_exterieure",
+                    "AccesAdminOut.peut_confier",
+                ),
+            ),
+        ),
+    ),
 )
 
 #: Les versions qui ne circulent plus, et la preuve qui l'établit (voir « Quand une
