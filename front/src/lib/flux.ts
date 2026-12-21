@@ -182,6 +182,17 @@ export const TYPE_LABELS: Record<string, string> = L;
 export function classeFlux(type: string, t: Traduire): ClasseGouttiere | null {
 	return I[type] ? { icone: I[type], abrege: t(A[type]), libelle: t(typeLibelle(type)) } : null;
 }
+/**  🐛 La carte d'une affaire s'EFFACE-t-elle au fil ? — un bug (#3848, arbitrage
+ *   n° 96). La règle est SERVIE (`meta.affaire.discret`, `nature_affaire.discret_au_fil`),
+ *   jamais redérivée de la catégorie : les apps la lisent aussi. La carte prend alors
+ *   le fond neutre de la carte archivée, et sa gouttière « BUG » en gris
+ *   (`TEINTE_DISCRETE`) au lieu de la nature de l'affaire. */
+export function estDiscretAuFil(item: FluxItem): boolean {
+	return (item.meta?.affaire as { discret?: boolean } | undefined)?.discret === true;
+}
+/**  La teinte de la gouttière d'une carte discrète : le gris des textes secondaires,
+ *   déjà AA sur le fond neutre dans les deux thèmes. */
+export const TEINTE_DISCRETE = 'var(--color-text-muted)';
 /**  Ce qui classe une CARTE du fil. Une affaire se classe par sa NATURE — celle que
  *   le serveur dérive (`meta.affaire.natures`, la même que la liste des affaires) —
  *   et non par le type de l'événement : une affaire à laquelle on ajoute une date
@@ -189,6 +200,7 @@ export function classeFlux(type: string, t: Traduire): ClasseGouttiere | null {
  *   autres rubriques gardent leur table (`classeFlux`). */
 export function classeDuFlux(item: FluxItem, t: Traduire): ClasseGouttiere | null {
 	const affaire = item.meta?.affaire as { natures?: string[] } | undefined;
+	if (estDiscretAuFil(item)) return { icone: 'bug', abrege: t('BUG'), libelle: t('Bug') };
 	if (!affaire?.natures?.length) return classeFlux(item.type, t);
 	const { icone, abrege, libelle } = natureDe(affaire);
 	return { icone, abrege: t(abrege), libelle: t(libelle) };

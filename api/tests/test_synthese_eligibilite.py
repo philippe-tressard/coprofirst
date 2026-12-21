@@ -3,6 +3,9 @@
 Arbitré le 03/10/2026 : « uniquement les affaires du carnet sont éligibles » —
 remplacé le 21/10/2026 : **toute affaire close** reçoit sa synthèse (une
 question close au point CS / Syndic n'en avait pas, lu comme une anomalie).
+Sauf un BUG (21/12/2026, #3848, arbitrage n° 95) : « ça n'a rien à voir avec les
+autres types d'affaires ». L'exception se demande à `nature_affaire.est_bug`, dans
+`production` seulement — la condition commune à la file, au bouton et à la route.
 Le carnet ne range toujours que les catégories du bâti, et c'est sa règle
 (`carnet_entretien` : `est_du_bati`, `contribue_au_carnet`) qui fait les
 moyennes de son bilan (`synthese_affaire/agregats`).
@@ -11,8 +14,10 @@ Ce contrôle lit l'AST de `app/` :
 
 1. `CATEGORIES_BATI` n'est lu que dans `utils/carnet_entretien.py` ;
 2. le paquet `utils/synthese_affaire/` ne nomme aucune catégorie
-   (`CategorieTicket`) ; seul `agregats` lit la règle du carnet ;
-3. une affaire close d'une catégorie hors du bâti peut être produite.
+   (`CategorieTicket`) ; seul `agregats` lit la règle du carnet, seul
+   `production` demande `est_bug` ;
+3. une affaire close d'une catégorie hors du bâti peut être produite ; un bug
+   clos, non.
 """
 
 from __future__ import annotations
@@ -63,6 +68,11 @@ def test_la_synthese_ne_nomme_aucune_categorie_et_seul_le_bilan_lit_le_carnet():
         "la règle du carnet ne fait que les moyennes du bilan ; l'éligibilité d'une "
         f"synthèse ne la lit plus (21/10/2026) : {appels}"
     )
+    bug = [m.rel for m in modules if "est_bug" in _noms(m.arbre)]
+    assert bug == [f"{PAQUET}/production.py"], (
+        "l'exception du bug (#3848) vit dans `peut_etre_produite`, et nulle part "
+        f"ailleurs dans la synthèse : {bug}"
+    )
 
 
 def test_toute_affaire_close_peut_etre_produite():
@@ -76,3 +86,16 @@ def test_toute_affaire_close_peut_etre_produite():
         t.ferme_le = datetime(2026, 10, 21, 4, 4)
         assert peut_etre_produite(t), categorie
     assert not peut_etre_produite(Ticket(numero="Y", titre="y", statut="en_cours"))
+
+
+def test_un_bug_clos_ne_recoit_pas_de_synthese():
+    """#3848 : la file, le bouton du conseil et la route lisent `peut_etre_produite`."""
+    from datetime import datetime
+
+    from app.models.tickets import Ticket
+    from app.utils.synthese_affaire.production import peut_etre_produite
+
+    for statut in ("résolu", "annulé"):
+        t = Ticket(numero="B", titre="b", categorie="bug", statut=statut)
+        t.ferme_le = datetime(2026, 12, 21, 9, 0)
+        assert not peut_etre_produite(t), statut

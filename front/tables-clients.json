@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.41.0",
+  "version": "1.42.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -989,6 +989,7 @@
         "Semaine {semaine} : {n} suites": "Week {semaine}: {n} follow-ups",
         "ACTU.": "NEWS",
         "DOSS.": "CASE",
+        "BUG": "BUG",
         "ANN.": "ADS",
         "ANNU.": "DIR.",
         "CS/SYN.": "MTG",
