@@ -40,12 +40,19 @@
 	import { TITRE_ARCHIVES } from '#lib/archives.ts';
 	import {
 		bailleur as bailApi,
-		lots as lotsApi,
 		type Bail,
+		type LigneRecherche,
 		type MonLot,
 		type ObjetRemis,
 	} from '#lib/api/index.ts';
-	import { bailVierge, gestesBail, lotsACocher, nomLocataire, refusBailNeuf } from '#lib/bail.ts';
+	import {
+		bailVierge,
+		gestesBail,
+		lotsACocher,
+		lotsDuConseil as lireLotsDuConseil,
+		nomLocataire,
+		refusBailNeuf,
+	} from '#lib/bail.ts';
 	import { confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
@@ -66,10 +73,17 @@
 	export let bauxLoading = false;
 	export let lots: MonLot[] = [];
 	let lotsDuConseil: MonLot[] = []; //  où le conseil enregistre un arrivant (#3778)
+	let nommes: LigneRecherche[] = []; //  qui est lié à chacun, pour le chercher (#3883)
 	quandAuthResolue(async () => {
 		if (!$estModerateur) return;
 		try {
-			lotsDuConseil = await lotsApi.tous();
+			const lu = await lireLotsDuConseil();
+			({ lots: lotsDuConseil, nommes } = lu);
+			if (lu.erreurNoms)
+				toast(
+					'error',
+					messageErreur(lu.erreurNoms, $t('La recherche par personne est indisponible')),
+				);
 		} catch (e) {
 			toast('error', messageErreur(e, $t('Impossible de relire les lots')));
 		}
@@ -204,7 +218,7 @@
 
 	//  Ceux du bailleur, ou TOUS ceux de la résidence pour le conseil (#3778).
 	$: lotsCoches = $estModerateur
-		? lotsACocher(lotsDuConseil, bauxActifs, true, $t)
+		? lotsACocher(lotsDuConseil, bauxActifs, true, $t, nommes)
 		: lotsACocher(lots, bauxActifs, false, $t);
 </script>
 

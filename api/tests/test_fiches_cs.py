@@ -350,6 +350,24 @@ def test_les_filtres_se_cumulent(moteur):
     assert [ligne["titre"] for ligne in avec_badge] == ["Claire MERCIER"]
 
 
+def test_un_lot_se_classe_par_son_coproprietaire(moteur):
+    """Le choix des lots d'un nouvel arrivant se reclasse par copropriétaire (#3883) : le
+    serveur sert le RANG, nom puis prénom — inscrit d'abord, sinon le fichier des lots."""
+    ids = dossier_d_essai(moteur)
+    with Session(moteur) as s:
+        s.add(Lot(numero="999", type=TypeLot.cave, nature=NatureLot.cave, batiment_id=1))
+        s.commit()
+    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+
+    lots = {ligne["titre"]: ligne for ligne in _lignes(http, objet="lots")}
+    rangs = {titre: ligne["rang_coproprietaire"] for titre, ligne in lots.items()}
+    #  LAMBERT (fichier, la place) avant MERCIER (inscrite, bailleresse ou propriétaire).
+    assert rangs["Place 450"] < rangs["Logement 214"] == rangs["Cave 412"]
+    assert lots["Place 450"]["coproprietaire"] == "Sophie LAMBERT"
+    assert lots["Logement 214"]["coproprietaire"] == "Claire MERCIER"
+    assert (rangs["Cave 999"], lots["Cave 999"]["coproprietaire"]) == (None, "")
+
+
 def test_a_verifier_compte_ce_que_la_fiche_liste(moteur):
     dossier_d_essai(moteur)
     http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
