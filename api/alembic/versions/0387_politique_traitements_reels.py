@@ -1,11 +1,8 @@
 """La politique servie dit les traitements réels relevés par le registre (#3563).
 
-Cinq écarts entre le code et la politique de confidentialité, relevés le 21/12/2026 :
+Trois écarts entre le code et la politique de confidentialité, relevés le 21/12/2026 (les
+deux autres, #3799 et #3801, sont portés par la 0386) :
 
-- #3799 : le robot de tri de l'éditeur fait lire les signalements par un modèle d'Anthropic
-  (`seed/contenus_legaux_signalements.TRI_PAR_L_EDITEUR`) ;
-- #3801 : « Résumé des dossiers en cours » et « Fusion de dossiers » transmettent des
-  dossiers à l'assistant (`seed/contenus_legaux_suivi_affaires.RESUME_ET_FUSION`) ;
 - #3802 : la rotation des sauvegardes (`seed/contenus_legaux_sauvegardes.SAUVEGARDES`), et la
   fin de la garde hors ligne des pièces retirées (`seed/contenus_legaux_conservation.HORS_LIGNE`,
   dans l'entrée des dossiers, servie seulement là où la conservation est cochée) ;
@@ -22,8 +19,8 @@ Chaque passage change par un remplacement exact, sous les deux formes du texte s
 gabarit et celle de l'éditeur (`&nbsp;`, `<li><p>`) — : un texte réécrit ne change pas.
 Rejouée, elle n'écrit rien de plus. Données seules : l'image précédente lit les mêmes clés.
 
-Revision ID: 0385
-Revises: 0384
+Revision ID: 0387
+Revises: 0386
 """
 
 from alembic import op
@@ -33,19 +30,11 @@ from app.seed.contenus_legaux_destinataires import (
     SYNDIC_ET_PRESTATAIRES,
     SYNDIC_PRESTATAIRES_ET_INTERVENANTS,
 )
-from app.seed.contenus_legaux_etat_descriptif import LECTURE_ETAT_DESCRIPTIF
 from app.seed.contenus_legaux_sauvegardes import SAUVEGARDES, SAUVEGARDES_ANCIEN
-from app.seed.contenus_legaux_signalements import ANCRE_TRI, TRI_PAR_L_EDITEUR
-from app.seed.contenus_legaux_suivi_affaires import RESUME_ET_FUSION
-from app.utils.textes_livres import (
-    forme_editeur,
-    inserer_apres,
-    lire_texte,
-    remplacer_passage,
-)
+from app.utils.textes_livres import forme_editeur, lire_texte, remplacer_passage
 
-revision = "0385"
-down_revision = "0384"
+revision = "0387"
+down_revision = "0386"
 branch_labels = None
 depends_on = None
 
@@ -63,14 +52,6 @@ CLOUDFLARE_NOUVEAU = (
     "n'accède pas à la base, et traite ce trafic selon ses propres conditions"
 )
 
-#: La fin de la phrase de l'état descriptif, après laquelle vient celle du Suivi.
-ANCRE_SUIVI = LECTURE_ETAT_DESCRIPTIF[LECTURE_ETAT_DESCRIPTIF.index("qu'une ") :]
-
-#: (ancre, ajout) : une phrase neuve après son voisinage.
-INSERTIONS = (
-    (ANCRE_TRI, TRI_PAR_L_EDITEUR),
-    (ANCRE_SUIVI, RESUME_ET_FUSION),
-)
 #: (avant, après) : un passage réécrit.
 REMPLACEMENTS = (
     (SAUVEGARDES_ANCIEN, SAUVEGARDES),
@@ -94,8 +75,6 @@ def upgrade() -> None:
     texte = lire_texte(conn, TABLE, CLE, COLONNE)
     if not texte:
         return  # rien en base : le gabarit est servi, et il porte déjà la rédaction
-    for ancre, ajout in INSERTIONS:
-        inserer_apres(conn, TABLE, CLE, COLONNE, _selon(texte, ancre), _selon(texte, ajout))
     for avant, apres in REMPLACEMENTS:
         remplacer_passage(conn, TABLE, CLE, COLONNE, _selon(texte, avant), _selon(texte, apres))
 
@@ -105,8 +84,5 @@ def downgrade() -> None:
     texte = lire_texte(conn, TABLE, CLE, COLONNE)
     if not texte:
         return
-    for ancre, ajout in INSERTIONS:
-        a, b = _selon(texte, ancre), _selon(texte, ajout)
-        remplacer_passage(conn, TABLE, CLE, COLONNE, a + b, a)
     for avant, apres in REMPLACEMENTS:
         remplacer_passage(conn, TABLE, CLE, COLONNE, _selon(texte, apres), _selon(texte, avant))

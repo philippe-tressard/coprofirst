@@ -1,4 +1,4 @@
-"""La migration 0385 porte au texte servi les traitements réels (#3799 #3801 #3802 #3804 #3806).
+"""La migration 0387 porte au texte servi les traitements réels (#3802 #3804 #3806).
 
 Joue la migration sur la politique d'AVANT, sous ses deux formes — le gabarit, et celle de
 l'éditeur d'Admin › Pages légales (`&nbsp;`, `<li><p>`) — : le texte d'après est celui
@@ -18,15 +18,13 @@ from app.seed.contenus_legaux_conservation import AVANT_CONSERVATION, CONSERVATI
 from tests.aides_base import moteur_de_test
 from tests.aides_migrations import charger_migration, jouer_pas
 
-M = charger_migration("0385")
+M = charger_migration("0387")
 #: Une phrase écrite à la main par la référence, autour du passage Cloudflare.
 REFERENCE = "<p>Cette société traite les adresses IP des visiteurs et {} .</p>"
 
 
 def _avant(apres: str) -> str:
     """Le texte d'avant le lot, rendu depuis celui d'après."""
-    for ancre, ajout in M.INSERTIONS:
-        apres = apres.replace(M._selon(apres, ancre + ajout), M._selon(apres, ancre))
     for avant, nouveau in M.REMPLACEMENTS:
         apres = apres.replace(M._selon(apres, nouveau), M._selon(apres, avant))
     return apres
@@ -52,8 +50,6 @@ def test_la_migration_pose_les_passages_une_fois_et_se_defait(forme):
     apres = forme(_gabarit())
     avant = _avant(apres)
     assert avant != apres
-    for _, ajout in M.INSERTIONS:
-        assert M._selon(apres, ajout) not in avant, "le texte d'avant porte déjà l'ajout"
     for ancien, nouveau in M.REMPLACEMENTS:
         assert M._selon(avant, ancien) in avant, f"passage sans prise : {ancien[:60]}"
         assert M._selon(apres, nouveau) not in avant, f"déjà servi : {nouveau[:60]}"
