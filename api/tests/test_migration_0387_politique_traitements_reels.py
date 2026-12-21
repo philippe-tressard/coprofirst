@@ -25,6 +25,8 @@ REFERENCE = "<p>Cette société traite les adresses IP des visiteurs et {} .</p>
 
 def _avant(apres: str) -> str:
     """Le texte d'avant le lot, rendu depuis celui d'après."""
+    for ancre, ajout in M.INSERTIONS:
+        apres = apres.replace(M._selon(apres, ancre) + M._selon(apres, ajout), M._selon(apres, ancre))
     for avant, nouveau in M.REMPLACEMENTS:
         apres = apres.replace(M._selon(apres, nouveau), M._selon(apres, avant))
     return apres
@@ -50,6 +52,8 @@ def test_la_migration_pose_les_passages_une_fois_et_se_defait(forme):
     apres = forme(_gabarit())
     avant = _avant(apres)
     assert avant != apres
+    for _, ajout in M.INSERTIONS:
+        assert M._selon(apres, ajout) not in avant, "le texte d'avant porte déjà l'ajout"
     for ancien, nouveau in M.REMPLACEMENTS:
         assert M._selon(avant, ancien) in avant, f"passage sans prise : {ancien[:60]}"
         assert M._selon(apres, nouveau) not in avant, f"déjà servi : {nouveau[:60]}"

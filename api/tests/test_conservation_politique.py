@@ -54,7 +54,18 @@ def test_la_garde_hors_ligne_annoncee_est_celle_que_le_poste_applique():
         r"^CONSERVATION_AFFAIRES_ANS=(\d+)$", script.read_text("utf-8"), re.MULTILINE
     )
     assert trouve == [str(CONSERVATION_HORS_LIGNE_ANS)], trouve
-    assert f"qui les supprime {CONSERVATION_HORS_LIGNE_ANS} ans plus tard" in CONSERVATION_AFFAIRES
+    assert f"{CONSERVATION_HORS_LIGNE_ANS}\xa0ans</strong> après leur mise de côté" in (
+        CONSERVATION_AFFAIRES
+    )
+
+
+def test_l_entree_d_avant_reste_reconnue_apres_la_garde():
+    """#3802, retour arrière (#1757) : la garde s'ajoute en puce à part, l'entrée des dossiers
+    garde la rédaction que l'image précédente cherche — elle ne la colle pas deux fois."""
+    from app.seed.contenus_legaux_conservation import ENTREE_DOSSIERS, HORS_LIGNE
+
+    assert CONSERVATION_AFFAIRES == ENTREE_DOSSIERS + HORS_LIGNE
+    assert "mis de côté hors ligne par le responsable du site. Pour faire" in ENTREE_DOSSIERS
 
 
 def test_une_phrase_collee_dans_l_editeur_compte_comme_annoncee(session: Session):
