@@ -12,9 +12,8 @@ fait échouer le contrôle : elle se retire.
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
-APP = Path(__file__).resolve().parents[1] / "app"
+from tests.aides_sources import modules_app
 
 #: Un effacement de fichier écrit en Python.
 EFFACEMENT = re.compile(r"\.unlink\(|\bos\.remove\(|\bos\.unlink\(|\brmtree\(")
@@ -30,11 +29,7 @@ HORS_DU_VOLUME = {
 
 
 def _effaceurs() -> set[str]:
-    return {
-        f.relative_to(APP).as_posix()
-        for f in APP.rglob("*.py")
-        if EFFACEMENT.search(f.read_text(encoding="utf-8"))
-    }
+    return {m.rel for m in modules_app() if EFFACEMENT.search(m.source)}
 
 
 def test_aucun_effacement_hors_de_la_porte_du_stockage():
