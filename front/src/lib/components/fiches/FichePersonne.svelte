@@ -191,7 +191,6 @@
 			</dd>
 		</ChampsFiche>
 		<TableParticipationFiche participation={p} />
-		<p class="muted note">{$t('Le sens des votes n’est jamais consulté.')}</p>
 	</SectionFiche>
 
 	<SectionFiche {sections} code="compte">
@@ -224,10 +223,3 @@
 		</ChampsFiche>
 	</SectionFiche>
 </CadreFiche>
-
-<style>
-	.note {
-		margin: 0.6rem 0 0;
-		font-size: var(--fs-sm);
-	}
-</style>

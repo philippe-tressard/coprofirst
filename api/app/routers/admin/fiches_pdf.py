@@ -5,8 +5,9 @@ l'écran a reçus (`fiches_assemblage`). Une section vide se dit (« Rien à sig
 lieu de disparaître : sur un dossier imprimé, l'absence d'une rubrique se lirait comme un
 oubli.
 
-- 🔴 Tout texte est ÉCHAPPÉ par `_e` : noms, notes d'un bail, commentaire du conseil sur un
-  badge, titres d'affaires viennent de personnes.
+- 🔴 Tout texte est ÉCHAPPÉ par `_e` (`fiches_pdf_blocs`, avec les blocs de chaque
+  section) : noms, notes d'un bail, commentaire du conseil sur un badge, titres d'affaires
+  viennent de personnes.
 - Les textes fixes viennent de la section `documents` du catalogue (`formuler_document`),
   dans la langue du compte qui demande l'export ; ce que la copropriété a écrit reste tel.
 - Le document porte la mention « Confidentiel » : il réunit des données personnelles, à
@@ -16,23 +17,27 @@ oubli.
 
 from __future__ import annotations
 
-from datetime import date, datetime
-from html import escape
-from typing import Callable, Iterable, Optional
-
+from app.routers.admin.fiches_pdf_blocs import (
+    Texte,
+    _acces,
+    _affaires,
+    _baux,
+    _champs,
+    _constats,
+    _coordonnees,
+    _e,
+    _jour,
+    _mandats,
+    _participation,
+    _personne,
+    _table,
+)
 from app.routers.admin.fiches_schemas import (
-    AccesFiche,
-    AffaireFiche,
-    BailFiche,
     FicheLot,
     FichePersonne,
-    MandatFiche,
-    PersonneLiee,
 )
 from app.utils import horloge
-from app.utils.constats import Constat
 from app.utils.dates_fr import date_courte, datetime_longue_paris
-from app.utils.liens import lien_ticket
 from app.utils.messages_api import formuler_document
 from app.utils.palettes import recolorer
 from app.utils.pdf_theme import (
@@ -53,6 +58,7 @@ CSS_FICHE = f"""
 .sous-titre {{ color: var(--muted); margin: -4pt 0 10pt; }}
 h2 {{ color: var(--navy); font-size: 11pt; margin: 12pt 0 4pt; border-bottom: 1px solid var(--border);
   padding-bottom: 2pt; break-after: avoid; }}
+h3 {{ font-size: 9.5pt; margin: 8pt 0 3pt; break-after: avoid; }}
 table {{ width: 100%; border-collapse: collapse; }}
 th {{ text-align: left; font-size: 7.5pt; text-transform: uppercase; letter-spacing: .05em;
   color: var(--muted); border-bottom: 1.5pt solid var(--border); padding: 3pt 4pt; }}
@@ -64,169 +70,6 @@ table.champs td:first-child {{ color: var(--muted); width: 32%; }}
 ul.constats {{ margin: 2pt 0; padding-left: 14pt; }}
 ul.constats li {{ margin-bottom: 3pt; }}
 """
-
-Texte = Callable[..., str]
-
-
-def _e(valeur) -> str:
-    """Tout ce qui s'écrit dans le document passe par ici."""
-    return escape("" if valeur is None else str(valeur))
-
-
-def _jour(d: Optional[date | datetime]) -> str:
-    """Le jour qu'il était À PARIS — un instant de la base est en UTC (`horloge.jour_civil`)."""
-    return date_courte(horloge.jour_civil(d)) if d else ""
-
-
-def _table(entetes: Iterable[str], lignes: list[list[str]], vide: str) -> str:
-    """Un tableau — cellules DÉJÀ échappées par l'appelant ; `vide` quand il n'y a rien."""
-    if not lignes:
-        return f'<p class="vide">{vide}</p>'
-    tete = "".join(f"<th>{e}</th>" for e in entetes)
-    corps = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in ligne) + "</tr>" for ligne in lignes)
-    return f"<table><thead><tr>{tete}</tr></thead><tbody>{corps}</tbody></table>"
-
-
-def _lien(site_url: str, chemin: str, texte: str) -> str:
-    """`texte` (DÉJÀ échappé) en lien vers `chemin` sur le site — sans adresse, le texte seul."""
-    return f'<a href="{_e(site_url.rstrip("/") + chemin)}">{texte}</a>' if site_url else texte
-
-
-def _champs(paires: list[tuple[str, str]]) -> str:
-    """Libellé / valeur — une ligne sans valeur ne s'écrit pas."""
-    lignes = "".join(f"<tr><td>{lib}</td><td>{val}</td></tr>" for lib, val in paires if val)
-    return f'<table class="champs"><tbody>{lignes}</tbody></table>'
-
-
-def _personne(p: PersonneLiee, t: Texte) -> str:
-    """Un nom, et « sans compte » quand la personne n'en a pas."""
-    suffixe = (
-        f' <span class="note">({t("sans compte")})</span>' if p.id is None and p.source else ""
-    )
-    return _e(p.nom) + suffixe
-
-
-def _coordonnees(p: PersonneLiee) -> str:
-    return "<br>".join(_e(v) for v in (p.courriel, p.telephone) if v)
-
-
-def _baux(baux: list[BailFiche], t: Texte) -> str:
-    lignes = []
-    for b in baux:
-        periode = f"{_jour(b.date_entree)} → {_jour(b.date_sortie_reelle or b.date_sortie_prevue)}"
-        objets = ", ".join(f"{o.quantite} × {_e(o.libelle)}" for o in b.objets)
-        details = "<br>".join(
-            x for x in (_coordonnees(b.locataire), objets, _e(b.notes) if b.notes else "") if x
-        )
-        lignes.append(
-            [
-                _e(b.lot_nom),
-                _personne(b.locataire, t),
-                _personne(b.bailleur, t),
-                periode,
-                _e(b.statut_libelle),
-                details,
-            ]
-        )
-    return _table(
-        [
-            t("Lot"),
-            t("Locataire"),
-            t("Bailleur"),
-            t("Période"),
-            t("État"),
-            t("Coordonnées, objets remis, notes"),
-        ],
-        lignes,
-        t("Aucun bail enregistré."),
-    )
-
-
-def _mandats(mandats: list[MandatFiche], t: Texte) -> str:
-    return _table(
-        [t("Lot"), t("Mandataire"), t("Pour"), t("Période"), t("État")],
-        [
-            [
-                _e(m.lot_nom),
-                _personne(m.mandataire, t),
-                _personne(m.bailleur, t),
-                f"{_jour(m.date_debut)} → {_jour(m.date_fin)}",
-                t("En cours") if m.actif else t("Terminé"),
-            ]
-            for m in mandats
-        ],
-        t("Aucun mandat de gestion."),
-    )
-
-
-def _confie_a(a: AccesFiche, t: Texte) -> str:
-    """La personne extérieure à qui le lot a confié le badge (#3777), sous son porteur."""
-    p = a.personne_exterieure
-    if p is None:
-        return ""
-    lignes = [f"{_e(p.fonction)} — {_e(p.nom)}", _e(p.telephone), _e(p.courriel)]
-    return f'<br><span class="note">{t("Confié à une personne extérieure")}</span><br>' + (
-        "<br>".join(x for x in lignes if x)
-    )
-
-
-def _acces(acces: list[AccesFiche], t: Texte) -> str:
-    return _table(
-        [
-            t("Type"),
-            t("Code"),
-            t("Lot"),
-            t("Porteurs"),
-            t("État"),
-            t("Accès"),
-            t("Note du conseil syndical"),
-        ],
-        [
-            [
-                _e(a.type_libelle),
-                _e(a.code),
-                _e(a.lot_libelle),
-                _e(a.porteur_nom) + _confie_a(a, t),
-                _e(a.statut_libelle) + (f"<br>{t('Exception CS')}" if a.exception_cs else ""),
-                _e(a.perimetre_libelle),
-                _e(a.commentaire),
-            ]
-            for a in acces
-        ],
-        t("Aucun badge ni télécommande."),
-    )
-
-
-def _affaires(affaires: list[AffaireFiche], t: Texte, site_url: str) -> str:
-    return _table(
-        [t("N°"), t("Dossier"), t("État"), t("Ouvert le"), t("Clos le"), t("Auteur")],
-        [
-            [
-                _lien(site_url, lien_ticket(a.id), _e(a.numero)),
-                _e(a.titre),
-                _e(a.etat_libelle),
-                _jour(a.cree_le),
-                _jour(a.ferme_le),
-                _e(a.auteur_nom),
-            ]
-            for a in affaires
-        ],
-        t("Aucun dossier."),
-    )
-
-
-def _constats(constats: list[Constat], t: Texte) -> str:
-    if not constats:
-        return f'<p class="vide">{t("Rien à vérifier.")}</p>'
-    lignes = []
-    for c in constats:
-        reperes = ", ".join(_e(r) for r in [*c.lots, *c.objets])
-        lignes.append(
-            f"<li>{_e(c.message)}"
-            + (f' <span class="note">({reperes})</span>' if reperes else "")
-            + "</li>"
-        )
-    return f'<ul class="constats">{"".join(lignes)}</ul>'
 
 
 def _document(
@@ -339,25 +182,8 @@ def html_fiche_personne(
         (t("Dossiers"), _affaires(f.affaires, t, site_url)),
         (
             t("Participation"),
-            _champs(
-                [
-                    (t("Communauté"), exclusion or t("Accès ouvert")),
-                ]
-            )
-            + _table(
-                [t("Participation"), t("Titre"), t("Date")],
-                [
-                    [genre, _lien(site_url, el.lien, _e(el.titre)), _jour(el.date)]
-                    for genre, liste in (
-                        (t("Sondages auxquels la personne a voté"), p.sondages),
-                        (t("Idées proposées"), p.liste_idees),
-                        (t("Petites annonces"), p.liste_annonces),
-                    )
-                    for el in liste
-                ],
-                t("Aucune participation."),
-            )
-            + f'<p class="note">{t("Le sens des votes n’est jamais consulté.")}</p>',
+            _champs([(t("Communauté"), exclusion or t("Accès ouvert"))])
+            + _participation(p, t, site_url),
         ),
         (
             t("Compte"),

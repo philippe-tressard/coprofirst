@@ -49,6 +49,13 @@ def test_le_pdf_echappe_tout_ce_qu_il_recoit(moteur):
     affaire, sondage = personne.affaires[0], personne.participation.sondages[0]
     assert f'<a href="https://exemple.test/tickets/{affaire.id}">{affaire.numero}</a>' in html
     assert f'<a href="https://exemple.test/sondages/{sondage.id}">' in html
+    #  Une sous-section par nature, les trois toujours et dans l'ordre de l'écran ; une
+    #  nature vide le dit (#3840).
+    intitules = ["<h3>Sondages votés (1)</h3>", "<h3>Idées proposées (0)</h3>"]
+    intitules.append("<h3>Petites annonces (0)</h3>")
+    rangs = [html.index(i) for i in intitules]
+    assert rangs == sorted(rangs)
+    assert "Aucune idée proposée." in html and "Aucune petite annonce." in html
 
     lot = FicheLot.model_validate(http.get(f"/admin/fiches/lots/{ids['logement']}").json())
     html = html_fiche_lot(lot, site_nom="R", logo_png=None, langue="fr")

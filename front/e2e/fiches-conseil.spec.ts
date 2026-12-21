@@ -13,30 +13,11 @@
  *    5. une fiche absente dit son erreur et garde le retour ; un locataire, son copropriétaire ;
  *    6. rien ne déborde en largeur au téléphone (`@mise-en-page`).
  *
- *  Les réponses simulées vivent dans `fiches-temoins.ts`, au TYPE du client (#3446).
+ *  Les réponses simulées vivent dans `fiches-conseil-donnees.ts`.
  */
-import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
+import { attendreHydratation, expect, MEMBRE_CS, test } from './aides';
 import { attendreSansDefilementHorizontal, elargirLeTexte } from './defilement';
-import { BAILLERESSE, A_VERIFIER, FICHE_PERSONNE, FICHE_LOT, RECHERCHE } from './fiches-temoins';
-
-/** L'API des fiches, et la liste des recherches que l'écran a demandées. */
-async function simulerFiches(
-	page: import('@playwright/test').Page,
-	compte: typeof MEMBRE_CS = MEMBRE_CS,
-): Promise<string[]> {
-	const recherches: string[] = [];
-	await simulerApi(page, (chemin, adresse) => {
-		if (chemin === '/api/auth/me') return compte;
-		if (chemin === '/api/admin/fiches/recherche') {
-			recherches.push(new URL(adresse).search);
-			return RECHERCHE;
-		}
-		if (chemin === '/api/admin/fiches/personnes/7') return FICHE_PERSONNE;
-		if (chemin === '/api/admin/fiches/lots/12') return FICHE_LOT;
-		return undefined;
-	});
-	return recherches;
-}
+import { A_VERIFIER, BAILLERESSE, FICHE_PERSONNE, simulerFiches } from './fiches-conseil-donnees';
 
 test('les filtres se cumulent dans l’adresse, et la ligne ouvre la fiche', async ({ page }) => {
 	const recherches = await simulerFiches(page);
@@ -108,9 +89,16 @@ test('la fiche d’une personne rend ses sections, le locataire sans compte et s
 		'/tickets/90',
 	);
 
-	//  La participation, détaillée : chaque objet par le lien servi, jamais le sens d'un vote.
+	//  La participation, détaillée : une sous-section par nature, toujours les trois et dans
+	//  cet ordre, chacune avec son compte — une nature vide le dit (#3840) ; chaque objet par
+	//  le lien servi, jamais le sens d'un vote.
 	const participation = page.getByRole('region', { name: /Participation/ });
-	await expect(participation).toContainText('Sondages auxquels la personne a voté');
+	await expect(participation.getByRole('heading', { level: 4 })).toHaveText([
+		'Sondages votés (1)',
+		'Idées proposées (1)',
+		'Petites annonces (0)',
+	]);
+	await expect(participation).toContainText('Aucune petite annonce.');
 	await expect(participation.getByRole('link', { name: 'Repeindre le hall ?' })).toHaveAttribute(
 		'href',
 		'/sondages/5',

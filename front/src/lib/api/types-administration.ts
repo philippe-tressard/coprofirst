@@ -173,7 +173,7 @@ export interface CommandeAccesEnAttente extends CommandeAcces {
 	traite_le: string | null;
 	/** « ? » quand le compte ou le lot a disparu — vaut pour le suivant. */
 	demandeur_nom: string;
-	/** « Parking 12 ». */
+	/** « Place 12 » — le nom du lot, comme partout (`nom_du_lot`, #3784). */
 	lot: string;
 	/** « Bât. 4 », `null` pour un lot sans bâtiment. */
 	batiment: string | null;

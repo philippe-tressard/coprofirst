@@ -1,8 +1,9 @@
 /*
- *  La fiche d'une personne et celle d'un lot, telles que `GET /admin/fiches/…` les rend
- *  (#3780) : les témoins de `fiches-conseil.spec.ts`, sortis du spec pour qu'il reste sous
- *  le plafond de modularité. Ils ont le TYPE du client (`#lib/api/fiches`) : un champ que
- *  le serveur ajoute s'ajoute ici, sinon le test éprouve un écran qui n'existe pas (#3446).
+ *  **Les réponses simulées des fiches du conseil** (#3780) — une personne, un lot, la
+ *  recherche, et `simulerFiches` qui les sert ; partagées par `fiches-conseil.spec.ts`.
+ *  Elles ont le TYPE du client (`#lib/api/fiches`) : un champ que le serveur ajoute
+ *  s'ajoute ici, sinon le test éprouve un écran qui n'existe pas (#3446). Personnes et
+ *  lots FICTIFS.
  */
 import type {
 	FicheLot,
@@ -11,8 +12,9 @@ import type {
 	PersonneLiee,
 	ResultatRecherche,
 } from '../src/lib/api';
+import { MEMBRE_CS, simulerApi } from './aides';
 
-export const LOGEMENT: MonLot = {
+const LOGEMENT: MonLot = {
 	id: 12,
 	numero: '214',
 	type: 'appartement',
@@ -52,7 +54,7 @@ export const LOGEMENT: MonLot = {
 	etage_libelle_complet: '3ème étage',
 };
 
-export const personne = (p: Partial<PersonneLiee> & { nom: string }): PersonneLiee => ({
+const personne = (p: Partial<PersonneLiee> & { nom: string }): PersonneLiee => ({
 	id: null,
 	lien: null,
 	lien_libelle: '',
@@ -72,7 +74,7 @@ export const BAILLERESSE = personne({
 	autres_lots: ['Cave 412'],
 });
 //  Le locataire n'a pas de compte : le bail est tout ce qu'on en sait.
-export const LOCATAIRE = personne({
+const LOCATAIRE = personne({
 	nom: 'Paul ROUSSEL',
 	lien: 'locataire',
 	lien_libelle: 'Locataire',
@@ -81,7 +83,7 @@ export const LOCATAIRE = personne({
 	source: 'bail',
 });
 
-export const BAIL: FicheLot['baux'][number] = {
+const BAIL: FicheLot['baux'][number] = {
 	id: 3,
 	lot_id: 12,
 	bailleur_id: 7,
@@ -105,7 +107,7 @@ export const BAIL: FicheLot['baux'][number] = {
 	locataire: LOCATAIRE,
 };
 
-export const BADGE: FicheLot['acces'][number] = {
+const BADGE: FicheLot['acces'][number] = {
 	id: 42,
 	code: 'V-0042',
 	statut: 'actif',
@@ -139,7 +141,7 @@ export const BADGE: FicheLot['acces'][number] = {
 	statut_libelle: 'Actif',
 };
 
-export const AFFAIRE: FicheLot['affaires'][number] = {
+const AFFAIRE: FicheLot['affaires'][number] = {
 	id: 90,
 	numero: '2026-090',
 	titre: 'Porte du hall',
@@ -219,7 +221,7 @@ export const FICHE_PERSONNE: FichePersonne = {
 	a_verifier: [A_VERIFIER],
 };
 
-export const FICHE_LOT: FicheLot = {
+const FICHE_LOT: FicheLot = {
 	lot: LOGEMENT,
 	personnes: [BAILLERESSE, LOCATAIRE],
 	baux: [BAIL],
@@ -230,7 +232,7 @@ export const FICHE_LOT: FicheLot = {
 	a_verifier: [A_VERIFIER],
 };
 
-export const RECHERCHE: ResultatRecherche = {
+const RECHERCHE: ResultatRecherche = {
 	lignes: [
 		{
 			type: 'personne',
@@ -260,3 +262,22 @@ export const RECHERCHE: ResultatRecherche = {
 		natures: [{ valeur: 'logement', libelle: 'Logement' }],
 	},
 };
+
+/** L'API des fiches, et la liste des recherches que l'écran a demandées. */
+export async function simulerFiches(
+	page: import('@playwright/test').Page,
+	compte: typeof MEMBRE_CS = MEMBRE_CS,
+): Promise<string[]> {
+	const recherches: string[] = [];
+	await simulerApi(page, (chemin, adresse) => {
+		if (chemin === '/api/auth/me') return compte;
+		if (chemin === '/api/admin/fiches/recherche') {
+			recherches.push(new URL(adresse).search);
+			return RECHERCHE;
+		}
+		if (chemin === '/api/admin/fiches/personnes/7') return FICHE_PERSONNE;
+		if (chemin === '/api/admin/fiches/lots/12') return FICHE_LOT;
+		return undefined;
+	});
+	return recherches;
+}
