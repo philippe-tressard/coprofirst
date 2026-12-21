@@ -12,8 +12,7 @@ règlement, « Place 450 » pour un parking). Deux noms pour un lot, dont un fra
    forme qui refait le nom d'un lot à côté de la porte. Les exceptions sont NOMMÉES, avec
    leur raison, et le contrôle échoue quand l'une cesse de servir (`standards/05` §7).
 
-Puis le comportement : le parc servi en anglais ne rend aucun nom de lot français, et il
-nomme le lot comme la fiche du lot le nomme.
+Le comportement — le parc servi en anglais, un seul nom — est dans `test_parc_acces_nom_du_lot.py`.
 """
 
 from __future__ import annotations
@@ -21,14 +20,6 @@ from __future__ import annotations
 import ast
 import re
 
-import pytest
-from sqlmodel import Session, select
-
-from app.models.copropriete import Lot, NatureLot, TypeLot
-from app.models.core import RoleUtilisateur, Telecommande, Vigik
-from app.utils.libelles_lot import nom_du_lot
-from tests.aides_base import rattacher_un_lot
-from tests.aides_http import base_http, client_http
 from tests.aides_sources import modules_app
 
 _SOURCE = "utils/libelles_lot.py"
@@ -143,47 +134,3 @@ def test_les_detecteurs_voient_la_forme_refusee():
 
 def test_la_porte_existe_et_repond():
     assert "def nom_du_lot" in next(m for m in modules_app("") if m.rel == _SOURCE).source
-
-
-# ── Le comportement : la langue du lecteur, et un seul nom ─────────────────────────
-
-
-def _parc(langue: str) -> tuple[dict, set[str]]:
-    """Le parc des badges lu par le conseil — un Vigik sur un logement, une télécommande sur
-    une place de parking — et les noms que la porte donne aux deux lots."""
-    with base_http() as moteur:
-        http, moi = client_http(moteur, RoleUtilisateur.conseil_syndical, langue=langue)
-        with Session(moteur) as s:
-            logement = rattacher_un_lot(s, moi, numero="214")
-            place = Lot(numero="450", type=TypeLot.parking, nature=NatureLot.parking)
-            s.add(place)
-            s.flush()
-            s.add(Vigik(code="V-214", user_id=moi, lot_id=logement.id))
-            s.add(Telecommande(code="T-450", user_id=moi, lot_id=place.id))
-            s.commit()
-            noms = {nom_du_lot(lot, langue) for lot in s.exec(select(Lot)).all()}
-        vigik = http.get("/acces/admin/vigiks")
-        telecommande = http.get("/acces/admin/telecommandes")
-    assert vigik.status_code == telecommande.status_code == 200, (vigik.text, telecommande.text)
-    return {
-        "vigik": vigik.json()[0]["lot_libelle"],
-        "telecommande": telecommande.json()[0]["lot_libelle"],
-    }, noms
-
-
-@pytest.mark.parametrize(
-    ("langue", "attendu"),
-    [
-        ("fr", {"vigik": "Logement 214", "telecommande": "Place 450"}),
-        ("en", {"vigik": "Dwelling 214", "telecommande": "Space 450"}),
-    ],
-)
-def test_le_parc_nomme_le_lot_dans_la_langue_du_lecteur(langue, attendu):
-    assert _parc(langue)[0] == attendu
-
-
-@pytest.mark.parametrize("langue", ["fr", "en"])
-def test_le_parc_nomme_le_lot_comme_la_porte(langue):
-    """Un seul nom : celui de `nom_du_lot`, celui de la fiche du lot et des charges."""
-    lu, noms = _parc(langue)
-    assert set(lu.values()) == noms

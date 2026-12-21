@@ -39,7 +39,6 @@ from typing import Optional
 
 from app.utils.glossaire import TERMES
 from app.utils.langue import LANGUE_PAR_DEFAUT
-from app.utils.valeurs import valeur
 
 
 def prefixe_batiment(langue: str = LANGUE_PAR_DEFAUT) -> str:
