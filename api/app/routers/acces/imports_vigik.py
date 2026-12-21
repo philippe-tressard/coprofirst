@@ -9,14 +9,15 @@ Ce qui reste ici et **nulle part ailleurs** : la résolution du lot par
 fichier des télécommandes ne les a pas.
 """
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 from sqlmodel import Session, select
 
 from app.auth.deps import require_admin, require_cs_or_admin
 from app.database import get_session
 from app.models.copropriete import Lot
 from app.models.core import Utilisateur, VigikImport
-from app.utils.batiments import libelle_lot
+from app.utils.langue import langue_de_la_requete
+from app.utils.libelles_lot import nom_du_lot
 from app.utils.valeurs import valeur
 
 from .commun import (
@@ -73,16 +74,18 @@ def stats_imports_vigik(
 
 @router.get("/admin/imports-vigik")
 def list_imports_vigik(
+    request: Request,
     statut: str = Query(None),
     session: Session = Depends(get_session),
     _: Utilisateur = Depends(require_admin),
 ):
     """Liste les imports vigik, optionnellement filtrés par statut."""
-    return _lister_imports(VIGIK, statut, session)
+    return _lister_imports(VIGIK, statut, session, langue_de_la_requete(request))
 
 
 @router.get("/admin/imports-lots")
 def lots_a_choisir(
+    request: Request,
     session: Session = Depends(get_session),
     #  Le CONSEIL aussi : l'Espace CS (`BadgesCopropriete`) choisit un lot dans cette
     #  liste. Les imports eux-mêmes sont réservés à l'administrateur (#3012).
@@ -97,10 +100,11 @@ def lots_a_choisir(
     fichiers du syndic.
     """
     noms = nom_du_fichier_par_lot(session)
+    langue = langue_de_la_requete(request)
     return [
         {
             "id": lot.id,
-            "libelle": libelle_lot(lot),
+            "libelle": nom_du_lot(lot, langue),
             "type": valeur(lot.type),
             "coproprietaire": noms.get(lot.id),
         }
