@@ -129,6 +129,11 @@ class Settings(BaseSettings):
     # faux positif, sans nouvelle image : `.env`, puis l'API recréée. Les services
     # restent ceux du bail (#1947). Lu par `app/inscription/regime.py` seul.
     registre_constat: bool = False
+    # Le REJEU DES EFFACEMENTS (#3878, `utils/effacements`) : vrai, le nœud qui prend la
+    # main efface de son volume les fichiers effacés sur l'autre ; faux (défaut), il les
+    # compte seulement. Un effacement sans témoin s'arme sur l'accord écrit de
+    # l'administrateur : `.env`, puis l'API recréée. Lu par `utils/effacements` seul.
+    rejeu_effacements: bool = False
 
     # Le cache du manuel PDF (`utils/manuel_pdf_cache`) : dans le volume `app_data`,
     # jamais sous `uploads`, servi en statique. Vide : pas de cache (les tests).

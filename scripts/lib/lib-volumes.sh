@@ -51,6 +51,10 @@
 #  peer sur une source vide (rsync interrompu, temporaire nettoyé par un tiers) ;
 #  aucun appelant n'en a besoin, aucune n'est donc écrite.
 #
+#  Ce que l'application efface sur l'actif ne part donc pas du peer par ici : elle
+#  le note en base, répliquée, et le peer le rejoue sur son volume quand il prend
+#  la main (`api/app/utils/effacements.py`, #3878).
+#
 #  ## Ordre de conversion imposé par #582
 #
 #  Un appel à la fois, en observant une bascule entre chaque : uploads (fait et

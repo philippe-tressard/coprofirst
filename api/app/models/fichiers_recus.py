@@ -37,6 +37,23 @@ class FichierRecu(SQLModel, table=True):
     empreinte: Optional[str] = Field(default=None, index=True)
 
 
+class FichierEfface(SQLModel, table=True):
+    """Un fichier que l'application a effacé : l'EMPREINTE de sa clé (#3878).
+
+    La base est répliquée vers le pair, ses volumes non : le nœud qui prend la main rejoue
+    ces notes sur son propre volume (`utils/effacements`). L'empreinte, jamais la clé : la
+    clé d'une photo de profil porte le nom du fichier envoyé, souvent celui de la personne.
+    """
+
+    __tablename__ = "fichier_efface"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    #: SHA-256 de la clé normalisée (`stockage.cle_valide`).
+    empreinte: str = Field(index=True, unique=True)
+    #: Le DERNIER effacement : un fichier écrit après lui sous la même clé se garde.
+    efface_le: NaiveDatetime = Field(default_factory=horloge.maintenant)
+
+
 def noter_auteur(session: Session | None, user: object, cle: str) -> None:
     """Note l'auteur d'un fichier reçu dans un dossier SERVI — appelée par la seule
     porte d'écriture (`utils/fichiers.enregistrer_fichier_recu`).
