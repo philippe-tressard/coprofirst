@@ -10,7 +10,7 @@
  *       bail, la personne extérieure qui a un badge en main, et l'export PDF est un lien ;
  *    4. la fiche d'un lot s'ouvre par son adresse directe, et nomme ceux qui n'ont pas de
  *       compte sans leur offrir de fiche ;
- *    5. une fiche absente dit son erreur, et garde le retour ;
+ *    5. une fiche absente dit son erreur et garde le retour ; un locataire, son copropriétaire ;
  *    6. rien ne déborde en largeur au téléphone (`@mise-en-page`).
  *
  *  Les réponses simulées ont le TYPE du client (`#lib/api/fiches`) : un champ que le
@@ -203,7 +203,14 @@ const FICHE_PERSONNE: FichePersonne = {
 		communaute_exclusion: null,
 		communaute_exclu_jusqu_au: null,
 	},
-	lots: [{ ...LOGEMENT, type_lien_libelle: 'Copropriétaire bailleur', occupant: LOCATAIRE }],
+	lots: [
+		{
+			...LOGEMENT,
+			type_lien_libelle: 'Copropriétaire bailleur',
+			occupant: LOCATAIRE,
+			coproprietaires: [],
+		},
+	],
 	baux: [BAIL],
 	mandats: [],
 	delegations: [],
@@ -457,6 +464,21 @@ test('un même écart sur deux lots : deux constats, pas de page d’erreur (#38
 	const aVerifier = page.getByRole('region', { name: /À vérifier/ });
 	await expect(aVerifier.getByRole('listitem')).toHaveCount(2);
 	await expect(aVerifier).toContainText('Lot 316');
+});
+
+test('la fiche d’un locataire nomme le copropriétaire du lot', async ({ page }) => {
+	await simulerFiches(page);
+	const lot = { ...FICHE_PERSONNE.lots[0], type_lien: 'locataire', coproprietaires: [BAILLERESSE] };
+	const fiche = { ...FICHE_PERSONNE, lots: [lot] };
+	await page.route('**/api/admin/fiches/personnes/9', (route) => route.fulfill({ json: fiche }));
+	await page.goto('/espace-cs/fiches?personne=9');
+	await attendreHydratation(page);
+	const lots = page.getByRole('region', { name: /Lots et liens/ });
+	await expect(lots.getByRole('columnheader', { name: 'Copropriétaire' })).toBeVisible();
+	await expect(lots.getByRole('link', { name: 'Claire MERCIER' })).toBeVisible();
+	await page.goto('/espace-cs/fiches?personne=7'); //  une bailleresse : pas de colonne
+	await expect(page.getByRole('heading', { name: 'Claire MERCIER' })).toBeVisible();
+	await expect(lots.getByRole('columnheader', { name: 'Copropriétaire' })).toHaveCount(0);
 });
 
 test('la recherche et la fiche tiennent dans la largeur de l’écran @mise-en-page', async ({

@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.41.0",
+  "version": "1.42.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -4515,6 +4515,7 @@
         "Clos le": "Closed on",
         "Commandes en attente": "Pending orders",
         "Compte fermé le": "Account closed on",
+        "Copropriétaire": "Co-owner",
         "Créé le": "Created on",
         "Exclusion définitive": "Permanent exclusion",
         "Fiche établie le {date}": "Record drawn up on {date}",
