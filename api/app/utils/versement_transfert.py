@@ -67,6 +67,8 @@ from app.models.core import Ticket, TicketEvolution, Utilisateur
 from app.models.courriel import FilCourriel, MessageVerse, VersementCourriel
 from app.models.tickets import STATUTS_TICKET_CLOS, StatutTicket
 from app.utils import horloge
+from app.utils.conservation_donnees import vider_auteur_du_versement
+from app.utils.recuperer import ou_rien
 from app.utils.valeurs import valeur
 
 
@@ -213,6 +215,8 @@ def valider(session: Session, v: VersementCourriel, qui: Utilisateur) -> Ticket:
     if v.valide_le is None:
         v.valide_le = horloge.maintenant()
         v.valide_par_id = qui.id
+        #  Validé, il ne s'offre plus à « Détacher » : le nom et l'adresse partent (#3803).
+        vider_auteur_du_versement(v)
         session.add(v)
     return session.get(Ticket, v.ticket_id)
 
@@ -280,7 +284,7 @@ def detacher(session: Session, v: VersementCourriel, qui: Utilisateur) -> Ticket
     if not suites:
         raise HTTPException(409, "Ce transfert n'a écrit aucune suite.")
     premiere = suites[0]
-    auteur = session.get(Utilisateur, v.transfere_par_id) or qui
+    auteur = ou_rien(session, Utilisateur, v.transfere_par_id) or qui
     nouvelle = creer_affaire_du_fil(
         session,
         auteur,

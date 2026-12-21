@@ -64,6 +64,12 @@
 	//  ouverte qu'au conseil (`inactivePour.resident`).
 	let creation = false;
 	let nouveauNom = '';
+	/**  Le nom SAISI dans la boîte de création, tant que « Créer » n'est pas cliqué — vide
+	 *   sinon. L'appelant refuse d'enregistrer tant qu'il ne l'est pas
+	 *   (`erreurPrestataireEnAttente`, `#lib/prestataires`) : l'enregistrement de
+	 *   l'affaire ou de sa suite jetait la saisie sans un mot (21/12/2026). */
+	export let saisieEnAttente = '';
+	$: saisieEnAttente = creation ? nouveauNom.trim() : '';
 	let nouvelEquipement = '';
 	let contact = { nom: '', telephone: '', email: '' };
 	function ouvrirCreation() {
@@ -122,7 +128,7 @@
 	resume={retenus.length
 		? [retenus.map((p) => p.nom).join(', '), cadre].filter(Boolean).join(' · ')
 		: $t('aucun')}
-	valeurModifiee={prestataireIds.length > 0}
+	valeurModifiee={prestataireIds.length > 0 || !!saisieEnAttente}
 	pour="{idPrefixe}-prestataire"
 >
 	<ChargementPartiel
