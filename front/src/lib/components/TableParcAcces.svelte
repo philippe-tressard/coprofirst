@@ -26,6 +26,7 @@
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import { createEventDispatcher } from 'svelte';
 	import BadgePerimetre from '#lib/components/BadgePerimetre.svelte';
+	import LigneNoteAcces from '#lib/components/LigneNoteAcces.svelte';
 	import { statutAccesBadge, statutAccesLabel } from '#lib/types-acces.ts';
 	import type { AccesAdmin } from '#lib/api/index.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -82,10 +83,12 @@
 			{#each lignes as a (a.type + a.id)}
 				{@const enCorrection = editId === `${a.type}-${a.id}`}
 				<!--  Le commentaire n'a pas de colonne : il prend sa propre ligne, sous
-				      l'accès, et seulement s'il est rempli (18/12/2026). En correction,
-				      le formulaire le montre déjà : la ligne se tait. -->
+				      l'accès, et seulement s'il est rempli (18/12/2026) ; la note pour
+				      l'occupant de même (21/12/2026). En correction, le formulaire les
+				      montre déjà : les lignes se taisent. -->
 				{@const commentaire = enCorrection ? '' : (a.commentaire?.trim() ?? '')}
-				<tr class:bc-suivie={!!commentaire}>
+				{@const note = enCorrection ? '' : (a.note_occupant?.trim() ?? '')}
+				<tr class:bc-suivie={!!(commentaire || note)}>
 					<td>{labelType[a.type]}</td>
 					<td class="bc-code">{a.code}</td>
 					<td>
@@ -166,15 +169,24 @@
 					      lignes qui, le plus souvent, n'en ont pas. Le filet de l'accès
 					      passe sous lui (`bc-suivie`) : l'accès et son commentaire font
 					      un seul bloc. -->
-					<tr class="bc-ligne-commentaire">
-						<td colspan={NB_COLONNES} class="bc-commentaire">
-							<div class="bc-commentaire-texte">
-								<span aria-hidden="true">💬</span>
-								<span class="sr-only">{$t('Commentaire')}</span>
-								{commentaire}
-							</div>
-						</td>
-					</tr>
+					<LigneNoteAcces
+						colonnes={NB_COLONNES}
+						icone="💬"
+						libelle={$t('Commentaire du conseil')}
+						texte={commentaire}
+						suivie={!!note}
+					/>
+				{/if}
+				{#if note}
+					<!--  La note pour l'occupant, nommée : le conseil la distingue de son
+					      commentaire, puisque l'occupant la lit. -->
+					<LigneNoteAcces
+						colonnes={NB_COLONNES}
+						icone="📝"
+						libelle={$t("Pour l'occupant :")}
+						libelleVisible
+						texte={note}
+					/>
 				{/if}
 				{#if enCorrection}
 					<!--  🔴 La correction s'ouvre À LA PLACE de l'objet — ici, sous sa
@@ -233,35 +245,19 @@
 		white-space: nowrap;
 	}
 	/*  L'accès suivi de son commentaire perd son filet : il passe sous le
-	    commentaire, qui se colle à la ligne qu'il complète. */
+	    commentaire, qui se colle à la ligne qu'il complète (`LigneNoteAcces`). */
 	.bc-suivie > td {
 		border-bottom: 0;
 	}
-	/*  `white-space: normal` : sur un téléphone, les cellules du tableau sont en
-	    `nowrap` (`normes.css`) — le commentaire, lui, revient à la ligne. */
-	.bc-commentaire {
-		padding-top: 0;
-		color: var(--color-text-muted);
-		font-size: var(--fs-sm);
-		white-space: normal;
-		overflow-wrap: anywhere;
-	}
-	/*  Sur un téléphone, le tableau DÉFILE (`normes.css`) : la cellule prend sa
-	    largeur, pas celle de l'écran, et le commentaire sortait à moitié du
-	    cadre. Le texte se tient à la largeur VISIBLE du cadre (`cqi`, le cadre
-	    est un conteneur) et reste collé à son bord gauche quand on fait défiler. */
+	/*  Le cadre est le conteneur que `LigneNoteAcces` mesure (`100cqi`) : sur un
+	    téléphone, le tableau défile, et le texte se tient à la largeur visible. */
 	.bc-cadre {
 		container-type: inline-size;
 	}
-	.bc-commentaire-texte {
-		position: sticky;
-		left: 0;
-		max-width: calc(100cqi - 1.5rem);
-	}
 	/*  Le survol éclaire le bloc entier, par l'une ou l'autre de ses deux lignes. */
 	@media (hover: hover) and (pointer: fine) {
-		.bc-suivie:hover + .bc-ligne-commentaire,
-		.bc-suivie:has(+ .bc-ligne-commentaire:hover) {
+		.bc-suivie:hover + :global(.ligne-note),
+		.bc-suivie:has(+ :global(.ligne-note:hover)) {
 			background: var(--color-bg);
 		}
 	}

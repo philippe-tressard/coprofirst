@@ -35,6 +35,7 @@ const BADGE: AccesAdmin = {
 	modifie_par_nom: null,
 	exception_cs: false,
 	commentaire: 'Remis en main propre au gardien, à restituer au départ.',
+	note_occupant: null,
 };
 const SANS_COMMENTAIRE: AccesAdmin = { ...BADGE, id: 8, code: 'V-0008', commentaire: '  ' };
 
@@ -50,7 +51,7 @@ test('Badges & TC : le commentaire vit sous son accès, sur toute la largeur', a
 	await expect(table.locator('thead th', { hasText: 'Commentaire' })).toHaveCount(0);
 
 	//  Une seule ligne de commentaire : un commentaire blanc n'en ouvre pas.
-	const commentaire = table.locator('tr.bc-ligne-commentaire');
+	const commentaire = table.locator('tr.ligne-note');
 	await expect(commentaire).toHaveCount(1);
 	await expect(commentaire).toContainText(BADGE.commentaire!);
 
@@ -90,7 +91,7 @@ test('Badges & TC : sur téléphone, le commentaire tient dans le cadre visible'
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/espace-cs/badges');
 	await attendreHydratation(page);
-	const texte = page.locator('.bc-commentaire-texte');
+	const texte = page.locator('.ligne-note-texte');
 	await expect(texte).toBeVisible();
 	await expect
 		.poll(() =>

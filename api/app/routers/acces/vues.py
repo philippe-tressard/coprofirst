@@ -123,6 +123,13 @@ class AccesPorteur(AvecPerimetreLibelle):
     #: copropriétaires du lot. Un locataire ne la lit jamais : elle exclut la remise au
     #: locataire, et un badge chez lui n'en a pas.
     personne_exterieure: Optional[PersonneExterieureOut] = None
+    #: Ce que le conseil dit à l'occupant (`Vigik.note_occupant`, 21/12/2026) — l'AUTRE
+    #: texte que `commentaire`, qui reste au conseil seul (`AccesAdminOut`).
+    note_occupant: Optional[str] = None
+    #: La dernière modification par une personne — le conseil ou le porteur ; `None` =
+    #: jamais (`acces_gestes`). Servie à l'occupant sans son auteur : `modifie_par_nom`
+    #: reste au conseil. ⚠️ Elle bouge aussi quand le conseil touche son commentaire.
+    modifie_le: Optional[datetime] = None
     #: Le lecteur peut-il confier ce badge à une personne extérieure, ou le reprendre ?
     #: Le prédicat du geste (`auth/appartenance.peut_confier_badge`), lu par l'écran.
     peut_confier: bool = False
@@ -145,6 +152,8 @@ class AccesPorteur(AvecPerimetreLibelle):
             "perimetre_cible": parse_json_perimetres(objet.perimetre_cible),
             "lot_libelle": libelle_lots(session, type_acces, objet),
             "cree_le": objet.cree_le,
+            "note_occupant": objet.note_occupant,
+            "modifie_le": objet.modifie_le,
         }
 
     @classmethod
@@ -201,10 +210,9 @@ class AccesAdminOut(AccesPorteur):
     #: le nomme alors, et le badge n'a ni lot ni porteur.
     prestataire_id: Optional[int] = None
     lot_libelle: Optional[str] = None
-    #: La dernière modification par une personne ; `None` = jamais (`acces_gestes`).
-    modifie_le: Optional[datetime] = None
-    #: Qui l'a faite, nommé comme le parc nomme une personne ; `None` = inconnu (une
-    #: modification d'avant le 18/12/2026, ou un compte supprimé depuis).
+    #: Qui a fait la dernière modification (`modifie_le`, commune aux deux vues), nommé
+    #: comme le parc nomme une personne ; `None` = inconnu (une modification d'avant le
+    #: 18/12/2026, ou un compte supprimé depuis).
     modifie_par_nom: Optional[str] = None
     #: Une exception décidée par le conseil (`Vigik.exception_cs`, 18/12/2026).
     exception_cs: bool = False
@@ -249,7 +257,6 @@ def acces_admin_out(
                 prestataire_id=o.prestataire_id,
                 personne_exterieure=personnes.get(o.id),
                 peut_confier=bool(lecteur) and peut_confier_badge(lecteur, o),
-                modifie_le=o.modifie_le,
                 modifie_par_nom=auteurs.get(o.modifie_par_id),
                 exception_cs=o.exception_cs,
                 commentaire=o.commentaire,
