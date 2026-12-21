@@ -100,13 +100,14 @@ test('Mes lots & accès : sur téléphone, le tableau défile et rien ne se chev
 		if (chemin === '/api/acces/mes-vigiks') return [BADGE];
 	});
 	await attendreNoteDansLeCadre(page, '/mon-lot/badges');
-	//  « Chez le locataire » reste dans la colonne du code.
-	const debords = await page
-		.locator('table.table-acces')
-		.first()
-		.evaluate((table) => {
-			const pastille = table.querySelector('.mes-acces-pastille')!.getBoundingClientRect();
-			return pastille.right - table.querySelector('tbody td')!.getBoundingClientRect().right;
-		});
-	expect(debords).toBeLessThanOrEqual(1);
+	//  « Chez le locataire » reste dans la colonne du code — mesuré dans un `poll` (#1830).
+	const table = page.locator('table.table-acces').first();
+	await expect
+		.poll(() =>
+			table.evaluate((t) => {
+				const pastille = t.querySelector('.mes-acces-pastille')!.getBoundingClientRect();
+				return pastille.right <= t.querySelector('tbody td')!.getBoundingClientRect().right + 1;
+			}),
+		)
+		.toBe(true);
 });
