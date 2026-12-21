@@ -67,3 +67,5 @@ from app.models.ecrans import Television as Television
 from app.models.remontees import RemonteeBug as RemonteeBug
 from app.models.remontees import RemonteeMessage as RemonteeMessage
 from app.models.masquages import MasquageAuteur as MasquageAuteur
+from app.models.passkeys import DefiPasskey as DefiPasskey
+from app.models.passkeys import Passkey as Passkey

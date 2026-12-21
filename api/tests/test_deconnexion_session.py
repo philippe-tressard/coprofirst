@@ -20,6 +20,7 @@ même compte. Le jeton d'accès se relève AVANT la déconnexion, qui vide le ja
 from __future__ import annotations
 
 import ast
+from functools import partial
 import logging
 
 import pytest
@@ -31,6 +32,7 @@ from app.main import app
 from app.models.core import Utilisateur
 from tests.aides_base import compte
 from tests.aides_sources import modules_app
+from tests.aides_http import connecter
 from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
@@ -50,11 +52,7 @@ def _compte(moteur) -> tuple[int, str]:
         return u.id, u.email
 
 
-def _connecter(email: str) -> TestClient:
-    http = TestClient(app, base_url=ADRESSE)
-    r = http.post("/auth/login", json={"email": email, "password": MOT_DE_PASSE})
-    assert r.status_code == 200, r.text
-    return http
+_connecter = partial(connecter, mot_de_passe=MOT_DE_PASSE)
 
 
 def _porteur(jeton_acces: str) -> TestClient:

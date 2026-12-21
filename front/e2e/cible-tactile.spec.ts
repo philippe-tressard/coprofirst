@@ -155,7 +155,7 @@ async function mesurerBoutonsTexte(page: import('@playwright/test').Page) {
 		}
 	});
 	const boites: Record<string, { width: number; height: number } | null> = {
-		connexion: await page.getByRole('button', { name: 'Se connecter' }).boundingBox(),
+		connexion: await page.getByRole('button', { name: 'Se connecter', exact: true }).boundingBox(),
 	};
 	for (const cran of ['btn', 'btn-sm', 'btn-xs']) {
 		boites[cran] = await page.locator(`[data-temoin="${cran}"]`).boundingBox();

@@ -1,0 +1,37 @@
+"""Prévenir la personne qu'une passkey vient d'être ajoutée à son compte (#3775).
+
+Une passkey est un moyen DURABLE d'entrer : qui tient une session ouverte et le mot de
+passe peut en poser une et revenir quand il veut. Le courriel part donc à chaque ajout,
+à l'adresse du compte, et aucune préférence de notification ne le coupe — même famille
+que l'avis de changement d'adresse (`utils/verification_adresse`, #1549).
+"""
+
+from __future__ import annotations
+
+from fastapi import BackgroundTasks
+from sqlmodel import Session
+
+from app.models.core import Utilisateur
+from app.utils.config_site import lire_cles
+from app.utils.liens import adresse_du_site, nom_site
+
+
+def prevenir_de_l_ajout(
+    session: Session, user: Utilisateur, nom_passkey: str, background_tasks: BackgroundTasks
+) -> None:
+    """Met en file l'avis « passkey ajoutée » — sans `destinataire_id` : comme le mot de
+    passe oublié, il ne se laisse couper par aucune préférence
+    (`test_courriels_transactionnels.py`)."""
+    from app.utils.email import send_email
+
+    background_tasks.add_task(
+        send_email,
+        code="passkey_ajoutee_avis",
+        to=user.email,
+        context={
+            "destinataire": {"prenom": user.prenom},
+            "passkey_nom": nom_passkey,
+            "residence": {"nom": nom_site(lire_cles(session, ("site_nom",)).get("site_nom"))},
+            "app": {"url": adresse_du_site()},
+        },
+    )

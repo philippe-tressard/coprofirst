@@ -49,6 +49,21 @@ MODELES = [
         False,
     ),
     (
+        #  L'avis d'une passkey AJOUTÉE au compte (#3775) : un moyen durable d'entrer,
+        #  que poserait d'abord qui a pris une session. Sans bouton, comme l'avis de
+        #  changement d'adresse : une alerte qui porte un lien ressemble à
+        #  l'hameçonnage qu'elle dénonce.
+        "passkey_ajoutee_avis",
+        "Passkey ajoutée",
+        "Une passkey a été ajoutée à votre compte — {{ residence.nom }}",
+        '<h2 style="margin:0 0 16px;font-family:Georgia,serif;font-size:20px;color:#1E3A5F">Passkey ajoutée à votre compte</h2>'
+        '<p style="margin:0 0 12px">Bonjour {{ destinataire.prenom }},</p>'
+        '<p style="margin:0 0 12px">Une passkey nommée <strong>{{ passkey_nom }}</strong> vient d’être ajoutée à votre compte sur <strong>{{ residence.nom }}</strong>. Elle permet de s’y connecter sans mot de passe, avec le visage, l’empreinte ou le code de l’appareil qui la garde.</p>'
+        '<p style="margin:0 0 12px">Si c’est bien vous, vous n’avez rien à faire : votre mot de passe reste valable.</p>'
+        '<p style="margin:0;font-size:13px;color:#5A6070">Si vous n’êtes pas à l’origine de cet ajout, connectez-vous, retirez cette passkey depuis votre profil, changez votre mot de passe et prévenez le conseil syndical.</p>',
+        False,
+    ),
+    (
         "compte_en_attente",
         "Compte en attente",
         "Nouvelle demande de compte — {{ residence.nom }}",
