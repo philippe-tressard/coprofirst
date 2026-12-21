@@ -1,4 +1,4 @@
-"""La migration 0387 porte au texte servi les traitements réels (#3802 #3804 #3806).
+"""La migration 0389 porte au texte servi les traitements réels (#3802 #3804 #3806).
 
 Joue la migration sur la politique d'AVANT, sous ses deux formes — le gabarit, et celle de
 l'éditeur d'Admin › Pages légales (`&nbsp;`, `<li><p>`) — : le texte d'après est celui
@@ -18,7 +18,7 @@ from app.seed.contenus_legaux_conservation import AVANT_CONSERVATION, CONSERVATI
 from tests.aides_base import moteur_de_test
 from tests.aides_migrations import charger_migration, jouer_pas
 
-M = charger_migration("0387")
+M = charger_migration("0389")
 #: Une phrase écrite à la main par la référence, autour du passage Cloudflare.
 REFERENCE = "<p>Cette société traite les adresses IP des visiteurs et {} .</p>"
 

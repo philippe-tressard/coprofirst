@@ -20,8 +20,8 @@ Chaque passage change par un remplacement exact, sous les deux formes du texte s
 gabarit et celle de l'éditeur (`&nbsp;`, `<li><p>`) — : un texte réécrit ne change pas.
 Rejouée, elle n'écrit rien de plus. Données seules : l'image précédente lit les mêmes clés.
 
-Revision ID: 0387
-Revises: 0386
+Revision ID: 0389
+Revises: 0388
 """
 
 from alembic import op
@@ -34,8 +34,8 @@ from app.seed.contenus_legaux_destinataires import (
 from app.seed.contenus_legaux_sauvegardes import SAUVEGARDES, SAUVEGARDES_ANCIEN
 from app.utils.textes_livres import forme_editeur, inserer_apres, lire_texte, remplacer_passage
 
-revision = "0387"
-down_revision = "0386"
+revision = "0389"
+down_revision = "0388"
 branch_labels = None
 depends_on = None
 
