@@ -9,8 +9,8 @@ du lot. La puce « 5. Durée de conservation » des baux change par un remplacem
 Deux formes de texte servi, comme la 0379 : celle du gabarit, et celle de l'éditeur
 d'Admin › Pages légales. Données seules : l'image précédente lit les mêmes clés (#1757).
 
-Revision ID: 0381
-Revises: 0380
+Revision ID: 0384
+Revises: 0383
 """
 
 from alembic import op
@@ -21,8 +21,8 @@ from app.seed.contenus_legaux_destinataires import (
 )
 from app.utils.textes_livres import forme_editeur, lire_texte, remplacer_passage
 
-revision = "0381"
-down_revision = "0380"
+revision = "0384"
+down_revision = "0383"
 branch_labels = None
 depends_on = None
 

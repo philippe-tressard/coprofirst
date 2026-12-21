@@ -100,10 +100,10 @@ CONSERVATION_BAUX_ARRIVANT = (
 )
 
 
-#: La fin du bail (#3778, arbitré le 21/12/2026, migration 0381) : le courriel et le
+#: La fin du bail (#3778, arbitré le 21/12/2026, migration 0384) : le courriel et le
 #: téléphone saisis s'effacent, le nom reste (`utils/locataire_du_bail.effacer_contact`,
-#: rattrapage des baux déjà terminés par la 0380). La précédente reste, telle que la 0379
-#: l'a posée : c'est elle que la 0381 remplace.
+#: rattrapage des baux déjà terminés par la 0383). La précédente reste, telle que la 0379
+#: l'a posée : c'est elle que la 0384 remplace.
 CONSERVATION_BAUX_FIN = (
     "<li>Baux enregistrés par un bailleur, avec l'identité du locataire qu'il y a saisie\xa0: "
     "conservés tant que le compte du bailleur existe, et supprimés avec lui. À la fin du "

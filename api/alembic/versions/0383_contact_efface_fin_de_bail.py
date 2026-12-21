@@ -9,15 +9,15 @@ déjà terminés. Idempotente : un second passage ne trouve plus rien.
 Compatible avec la version précédente du code, qui lit ces champs comme facultatifs.
 Le retour arrière ne rend pas ce qui est effacé : c'est le but.
 
-Revision ID: 0380
-Revises: 0379
+Revision ID: 0383
+Revises: 0382
 """
 
 from alembic import op
 from sqlalchemy import text
 
-revision = "0380"
-down_revision = "0379"
+revision = "0383"
+down_revision = "0382"
 branch_labels = None
 depends_on = None
 

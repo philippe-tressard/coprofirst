@@ -6,7 +6,7 @@ son départ ; son nom et son prénom gardent l'historique du lot et la passation
 badges. L'effacement se fait par la porte de la fin de bail
 (`routers/bailleur/baux.terminer`), que les trois chemins appellent : le bailleur qui
 termine, le conseil qui termine, et l'arrivant qui remplace le bail en cours. Les
-baux terminés avant la version se rattrapent par la migration 0380.
+baux terminés avant la version se rattrapent par la migration 0383.
 """
 
 from __future__ import annotations
@@ -78,13 +78,13 @@ def test_le_bail_en_cours_garde_son_contact(session):
     assert bail.locataire_telephone == SAISIE["locataire_telephone"]
 
 
-def test_la_0380_rattrape_les_baux_deja_termines_et_se_rejoue(session):
+def test_la_0383_rattrape_les_baux_deja_termines_et_se_rejoue(session):
     lot = lot_neuf(session, "F-4")
     termine = LocationBail(lot_id=lot.id, date_entree=ARRIVEE, statut=StatutBail.termine, **SAISIE)
     actif = LocationBail(lot_id=lot.id, date_entree=ARRIVEE, **SAISIE)
     session.add_all([termine, actif])
     session.commit()
-    migration = charger_migration("0380")
+    migration = charger_migration("0383")
 
     for _ in range(2):  # idempotente : un second passage ne change rien
         jouer_pas(session.get_bind(), migration.upgrade)
