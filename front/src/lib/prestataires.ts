@@ -165,6 +165,19 @@ export function deplacerDansLaListe<T>(liste: readonly T[], i: number, sens: -1 
 	return suite;
 }
 
+/**  Le refus d'enregistrer une affaire, ou sa suite, qui porte un prestataire SAISI dans
+ *   « ＋ Nouveau prestataire » mais pas encore créé (21/12/2026). « Créer » est un geste à
+ *   part : sans lui, l'enregistrement jetait la saisie sans un mot, et la fiche n'arrivait
+ *   jamais dans l'annuaire (signalé à l'écran). `nom` vide : rien en attente. */
+export function erreurPrestataireEnAttente(nom: string, t: Traduire): string {
+	return nom
+		? t(
+				'Le prestataire « {nom} » n’est pas encore créé : cliquez « Créer » sous son nom, ou « Annuler ».',
+				{ nom },
+			)
+		: '';
+}
+
 /**  Les identifiants des prestataires d'une affaire, dans l'ordre (#2704) — la liste
  *   servie, sinon le seul `prestataire_id` d'une réponse antérieure. */
 export function idsDesPrestataires(t: {
