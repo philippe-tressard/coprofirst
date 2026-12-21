@@ -54,6 +54,10 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { blocsDePages } from './lib-pages.mjs';
 import { balisesOuvrantes } from './lib-balises.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte', '.ts', '.js'];
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const ADMIN = join(RACINE, 'routes', '(app)', 'admin');
@@ -76,16 +80,6 @@ const ADMIN = join(RACINE, 'routes', '(app)', 'admin');
  */
 const TOLEREES = {};
 
-function fichiers(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...fichiers(chemin));
-		else if (/\.(svelte|ts|js)$/.test(nom)) sortie.push(chemin);
-	}
-	return sortie;
-}
-
 if (!existsSync(ADMIN)) {
 	console.error(`✗ Routes admin introuvables (${ADMIN}) — contrôle inopérant.`);
 	process.exit(1);
@@ -96,7 +90,7 @@ const routes = readdirSync(ADMIN).filter(
 	(nom) => statSync(join(ADMIN, nom)).isDirectory() && existsSync(join(ADMIN, nom, '+page.svelte')),
 );
 
-const tous = fichiers(RACINE);
+const tous = fichiersSources(RACINE, EXTENSIONS);
 if (tous.length === 0) {
 	console.error("✗ Cas zéro : aucun fichier analysé — l'arborescence a changé.");
 	process.exit(1);

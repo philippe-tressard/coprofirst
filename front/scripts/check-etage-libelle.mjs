@@ -19,9 +19,11 @@
  *
  *  Lancer : node scripts/check-etage-libelle.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, sep } from 'node:path';
-import { plancherAtteint } from './lib-source-unique.mjs';
+import { readFileSync } from 'node:fs';
+import { fichiersSources, plancherAtteint } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte', '.ts'];
 
 const RACINE = 'src';
 const SOURCE = 'src/lib/utils.ts';
@@ -49,15 +51,6 @@ const COMPARAISON = /\betage\s*(===|==)\s*0\b[^\n]{0,40}['"`]/;
  *  ci-dessous plutôt que par le motif : une exclusion dans une expression
  *  régulière se lit mal et se contourne sans qu'on s'en aperçoive. */
 const INTERPOLATION = /[ÉéE]tage[^\n]{0,8}[{$][^\n]{0,30}\betage\b/i;
-
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (e.endsWith('.svelte') || e.endsWith('.ts')) acc.push(p);
-	}
-	return acc;
-}
 
 function fautes(source) {
 	return (
@@ -128,13 +121,12 @@ function selftest() {
 selftest();
 if (process.argv.includes('--selftest')) process.exit(0);
 
-const lus = fichiers(RACINE);
+const lus = fichiersSources(RACINE, EXTENSIONS);
 if (!plancherAtteint('lint:etage-libelle', lus.length, 100)) process.exit(1);
 const fautifs = [];
-for (const p of lus) {
-	const chemin = p.split(sep).join('/');
+for (const chemin of lus) {
 	if (chemin === SOURCE) continue;
-	const lignes = fautes(readFileSync(p, 'utf8'));
+	const lignes = fautes(readFileSync(chemin, 'utf8'));
 	if (lignes.length) fautifs.push(`${chemin}:${lignes.join(',')}`);
 }
 
