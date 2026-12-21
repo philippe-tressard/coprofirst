@@ -50,20 +50,22 @@ def conditions(texte: str) -> list[tuple[str, str, str]]:
 
 def _code(chemin: Path) -> list[str]:
     return [
-        l
-        for l in chemin.read_text(encoding="utf-8").splitlines()
-        if l.strip() and not l.lstrip().startswith("#")
+        ligne
+        for ligne in chemin.read_text(encoding="utf-8").splitlines()
+        if ligne.strip() and not ligne.lstrip().startswith("#")
     ]
 
 
 def test_le_hook_appelle_le_script_partage_avec_dev_et_main_sans_copie():
     code = _code(HOOK)
-    assert any("retard-amont.sh" in l for l in code), "le hook n'appelle plus le script partagé"
+    assert any("retard-amont.sh" in ligne for ligne in code), (
+        "le hook n'appelle plus le script partagé"
+    )
     assert "BRANCHE_TRAVAIL=dev" in code and "BRANCHE_PRODUCTION=main" in code
     copies = [
-        l
-        for l in code
-        if re.search(r"git\s+fetch|rev-list\s+--count|@\{u(?:pstream)?\}|is-ancestor", l)
+        ligne
+        for ligne in code
+        if re.search(r"git\s+fetch|rev-list\s+--count|@\{u(?:pstream)?\}|is-ancestor", ligne)
     ]
     assert copies == [], f"le hook mesure le retard lui-même : {copies}"
 
