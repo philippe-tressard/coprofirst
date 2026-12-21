@@ -18,6 +18,9 @@ dépôt privé (`api/scripts/trier_signalement.py`) les joue sous l'identité de
    échoue (`INDISPONIBLE`). Seul un verdict reçu mais non conforme part à l'éditeur.
 6. **L'étiquette `signalement-utilisateur` n'est jamais retirée** : la purge la lit (§8).
 7. Ce palier trie et propose ; il ne corrige ni ne déploie (correctif : palier suivant).
+8. **Un agent qui ne peut pas lire n'a pas jugé** (#3735) : ses outils se relisent dans la
+   sortie du CLI (`OUTILS_AGENT`). Le 21/12/2026, `--bare` ne lui laissait que `Read` : sans
+   Glob ni Grep, il n'a rien trouvé et a reposé une question. Un écart rend `INDISPONIBLE`.
 """
 
 from __future__ import annotations
@@ -60,6 +63,11 @@ ASSEZ_DE_QUESTIONS = (
 
 #: L'issue d'un passage de l'agent.
 RECU, NON_CONFORME, INDISPONIBLE = "reçu", "non conforme", "indisponible"
+
+#: Les outils de l'agent, et eux seuls : lire, chercher, lister — dans l'ordre de `--tools`.
+OUTILS_AGENT = ("Read", "Grep", "Glob")
+#: L'outil que le CLI ajoute pour rendre la sortie au schéma (`--json-schema`).
+OUTIL_DU_SCHEMA = "StructuredOutput"
 
 
 class Verdict(BaseModel):
@@ -147,22 +155,69 @@ def lire_verdict(brut: str) -> Optional[Verdict]:
         return None
 
 
-def lire_sortie_agent(sortie: str) -> tuple[str, Optional[Verdict]]:
-    """PURE. L'issue d'un passage de `claude -p --output-format json`.
+def _evenements(sortie: str) -> list[dict]:
+    """PURE. Les évènements du flux `--output-format stream-json`, un objet JSON par ligne."""
+    lus = []
+    for ligne in (sortie or "").splitlines():
+        try:
+            evenement = json.loads(ligne)
+        except ValueError:
+            continue
+        if isinstance(evenement, dict):
+            lus.append(evenement)
+    return lus
 
-    Une sortie illisible ou une erreur (clé refusée, API en panne, plafond atteint) rend
-    `INDISPONIBLE` : rien ne se joue, et le ticket reste en attente. Seule une réponse
-    menée à son terme dont le verdict n'est pas conforme rend `NON_CONFORME`.
+
+def _outils_recus(evenements: list[dict]) -> Optional[set[str]]:
+    """PURE. Les outils que le CLI a donnés à l'agent (évènement `init`), sans l'outil du schéma."""
+    init = next((e for e in evenements if e.get("type") == "system" and e.get("subtype") == "init"), None)
+    outils = init.get("tools") if init else None
+    return set(outils) - {OUTIL_DU_SCHEMA} if isinstance(outils, list) else None
+
+
+def lire_sortie_agent(sortie: str) -> tuple[str, Optional[Verdict]]:
+    """PURE. L'issue d'un passage de `claude -p --output-format stream-json --verbose`.
+
+    Une sortie illisible, une erreur (clé refusée, API en panne) ou des outils qui ne sont
+    pas exactement `OUTILS_AGENT` rendent `INDISPONIBLE` : rien ne se joue, et le ticket
+    reste en attente. Une réponse menée à son terme dont le verdict n'est pas conforme, ou
+    un passage arrêté par son plafond (budget, tours) — il a coûté, le rejouer coûterait
+    encore —, rendent `NON_CONFORME` : le signalement part à l'éditeur.
     """
-    try:
-        lu = json.loads(sortie or "")
-    except ValueError:
+    evenements = _evenements(sortie)
+    if _outils_recus(evenements) != set(OUTILS_AGENT):
         return INDISPONIBLE, None
-    if not isinstance(lu, dict) or lu.get("is_error") is not False:
+    lu = next((e for e in reversed(evenements) if e.get("type") == "result"), None)
+    if lu is None:
+        return INDISPONIBLE, None
+    if str(lu.get("subtype") or "").startswith("error_max"):
+        return NON_CONFORME, None
+    if lu.get("is_error") is not False:
         return INDISPONIBLE, None
     structure = lu.get("structured_output")
     verdict = lire_verdict(json.dumps(structure)) if isinstance(structure, dict) else None
     return (RECU, verdict) if verdict else (NON_CONFORME, None)
+
+
+def bilan_agent(sortie: str) -> str:
+    """PURE. Ce que le passage a fait, en chiffres seulement — le journal d'Actions se garde
+    90 jours : ni un chemin lu, ni un mot du signalement."""
+    evenements = _evenements(sortie)
+    outils = _outils_recus(evenements)
+    appels = sum(
+        1
+        for e in evenements
+        if e.get("type") == "assistant"
+        for b in ((e.get("message") or {}).get("content") or [])
+        if isinstance(b, dict) and b.get("type") == "tool_use"
+    )
+    lu = next((e for e in reversed(evenements) if e.get("type") == "result"), {})
+    cout = lu.get("total_cost_usd")
+    return (
+        f"{len(outils) if outils is not None else '?'} outil(s), {appels} appel(s) d'outil,"
+        f" {lu.get('num_turns', '?')} tour(s), {len(lu.get('permission_denials') or [])} refus,"
+        f" {f'{cout:.2f}' if isinstance(cout, (int, float)) else '?'} $"
+    )
 
 
 # ── Quand le robot passe, et ce qu'il fait ──────────────────────────────────
