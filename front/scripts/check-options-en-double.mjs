@@ -24,11 +24,14 @@
  *
  *  Lancer : node scripts/check-options-en-double.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
 import { chargerModule } from './lib/charger-module.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte'];
 
 const TICKETS = 'src/lib/tickets.ts';
 const CARTE = 'src/lib/components/PastillesAffaire.svelte';
@@ -96,18 +99,9 @@ if (process.argv.includes('--selftest')) {
 	process.exit(ko);
 }
 
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (e.endsWith('.svelte')) acc.push(p.split(sep).join('/'));
-	}
-	return acc;
-}
-
 const erreurs = [];
 const servies = new Set();
-for (const f of fichiers('src')) {
+for (const f of fichiersSources('src', EXTENSIONS)) {
 	if (!appelleOptionsActives(readFileSync(f, 'utf8'))) continue;
 	if (EXCEPTIONS[f]) servies.add(f);
 	else

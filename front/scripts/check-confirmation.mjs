@@ -24,12 +24,16 @@
  *
  * Usage : npm run lint:confirmation   (exit 1 au premier `confirm()` natif)
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 
 import { autotest } from './lib-autotest.mjs';
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fichiersSources } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte', '.ts'];
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = join(RACINE, 'src');
@@ -54,17 +58,7 @@ const HORS_RELEVE = [
 	'lib/modale-imperative.ts',
 ];
 
-function fichiers(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...fichiers(chemin));
-		else if (nom.endsWith('.svelte') || nom.endsWith('.ts')) sortie.push(chemin);
-	}
-	return sortie;
-}
-
-const tous = fichiers(SOURCE);
+const tous = fichiersSources(SOURCE, EXTENSIONS);
 //  Cas zéro : l'arborescence a changé, le contrôle ne mesure plus rien.
 if (tous.length < 50) {
 	console.error(

@@ -31,6 +31,7 @@
 		type EtatConsignesAnglais,
 	} from '#lib/api/index.ts';
 	import Badge from '#lib/components/Badge.svelte';
+	import ChampsRubriqueConsigne from '#lib/components/ChampsRubriqueConsigne.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -147,15 +148,7 @@
 								{@html safeHtml(lues.francais.rendu.consignes[i])}
 							</span>
 						</p>
-						<label class="field">
-							<span>{$t('Titre|rubrique')}<EtoileRequis vide={!saisie[i].titre.trim()} /></span>
-							<input type="text" maxlength="120" lang="en" bind:value={saisie[i].titre} />
-						</label>
-						<label class="field">
-							<span>{$t('Texte')}<EtoileRequis vide={!saisie[i].contenu.trim()} /></span>
-							<textarea rows="5" maxlength="4000" lang="en" bind:value={saisie[i].contenu}
-							></textarea>
-						</label>
+						<ChampsRubriqueConsigne bind:rubrique={saisie[i]} lang="en" />
 					</div>
 				{/each}
 				<label class="checkbox-field">
