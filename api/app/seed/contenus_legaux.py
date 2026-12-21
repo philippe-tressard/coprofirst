@@ -38,6 +38,7 @@ changement de la purge (#2959).
 """
 
 from app.seed.contenus_legaux_avis import AVIS_SITE_PRESENTATION
+from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES
 from app.seed.contenus_legaux_cookies import COOKIES
 from app.seed.contenus_legaux_decisions_ag import DECISIONS_AG
 from app.seed.contenus_legaux_noms_proteges import NOMS_PROTEGES
@@ -426,6 +427,7 @@ DEFAULT_LEGAL = {
         + CONSERVATION_NOTIFICATIONS
         + CONSERVATION_BAUX_FIN
         + CONSERVATION_PERSONNES_EXTERIEURES
+        + CONSERVATION_DONNEES
         + "</ul><h2>6. Vos droits</h2><p>Conformément au RGPD vous disposez "
         "des droits d'accès (art.\xa015), rectification (art.\xa016), effacement (art.\xa017), portabilité "
         "(art.\xa020), opposition (art.\xa021) et retrait du consentement (art.\xa07-3). Pour les exercer, "
