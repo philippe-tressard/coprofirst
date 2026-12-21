@@ -26,7 +26,9 @@ REFERENCE = "<p>Cette société traite les adresses IP des visiteurs et {} .</p>
 def _avant(apres: str) -> str:
     """Le texte d'avant le lot, rendu depuis celui d'après."""
     for ancre, ajout in M.INSERTIONS:
-        apres = apres.replace(M._selon(apres, ancre) + M._selon(apres, ajout), M._selon(apres, ancre))
+        apres = apres.replace(
+            M._selon(apres, ancre) + M._selon(apres, ajout), M._selon(apres, ancre)
+        )
     for avant, nouveau in M.REMPLACEMENTS:
         apres = apres.replace(M._selon(apres, nouveau), M._selon(apres, avant))
     return apres

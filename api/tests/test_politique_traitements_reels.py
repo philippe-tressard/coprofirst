@@ -59,3 +59,20 @@ def test_la_conservation_annoncee_des_sauvegardes_est_celle_du_code():
     politique = DEFAULT_LEGAL["politique_confidentialite"]
     assert s.SAUVEGARDES in politique
     assert s.SAUVEGARDES_ANCIEN not in politique
+
+
+def test_la_garde_hors_ligne_annoncee_est_celle_que_le_poste_applique():
+    """#3802 : le poste supprime chaque archive au bout de N ans, la politique dit N."""
+    from app.seed.contenus_legaux_conservation import (
+        CONSERVATION_AFFAIRES,
+        CONSERVATION_HORS_LIGNE_ANS,
+    )
+
+    script = _RACINE / "scripts/lib/lib-export-hors-site.sh"
+    trouve = re.findall(
+        r"^CONSERVATION_AFFAIRES_ANS=(\d+)$", script.read_text("utf-8"), re.MULTILINE
+    )
+    assert trouve == [str(CONSERVATION_HORS_LIGNE_ANS)], trouve
+    assert f"{CONSERVATION_HORS_LIGNE_ANS}\xa0ans</strong> après leur mise de côté" in (
+        CONSERVATION_AFFAIRES
+    )

@@ -7,18 +7,11 @@ durées annoncées seraient fictives, `standards/14`). Elle se compose de `DUREE
 
 from __future__ import annotations
 
-import re
-from pathlib import Path
-
 from sqlmodel import Session
 
 from app.models.core import ConfigSite, RoleUtilisateur
 from app.seed.contenus_legaux import DEFAULT_LEGAL
-from app.seed.contenus_legaux_conservation import (
-    AVANT_CONSERVATION,
-    CONSERVATION_AFFAIRES,
-    CONSERVATION_HORS_LIGNE_ANS,
-)
+from app.seed.contenus_legaux_conservation import AVANT_CONSERVATION, CONSERVATION_AFFAIRES
 from app.utils import conservation_affaires as ca
 from app.utils.conservation_politique import CLE, annoncer, politique_annonce
 from app.utils.services import SERVICE_CONSERVATION, cle_actif
@@ -45,18 +38,6 @@ def test_la_phrase_se_compose_de_la_table_des_durees():
         assert f"{t.exercices} ans pour" in CONSERVATION_AFFAIRES
     assert "mis de côté hors ligne" in CONSERVATION_AFFAIRES
     assert "qui vous identifie" in CONSERVATION_AFFAIRES
-
-
-def test_la_garde_hors_ligne_annoncee_est_celle_que_le_poste_applique():
-    """#3802 : le poste supprime chaque archive au bout de N ans, la politique dit N."""
-    script = Path(__file__).resolve().parents[2] / "scripts/lib/lib-export-hors-site.sh"
-    trouve = re.findall(
-        r"^CONSERVATION_AFFAIRES_ANS=(\d+)$", script.read_text("utf-8"), re.MULTILINE
-    )
-    assert trouve == [str(CONSERVATION_HORS_LIGNE_ANS)], trouve
-    assert f"{CONSERVATION_HORS_LIGNE_ANS}\xa0ans</strong> après leur mise de côté" in (
-        CONSERVATION_AFFAIRES
-    )
 
 
 def test_l_entree_d_avant_reste_reconnue_apres_la_garde():
