@@ -11,8 +11,8 @@
  *  d'offrir le choix, et de taire la fréquence — aucun test unitaire ne le voit.
  */
 import type { Page } from '@playwright/test';
-import { attendreHydratation, expect, simulerApi, test } from './aides';
-import { sectionFormulaire } from './sections';
+import { expect, simulerApi, test } from './aides';
+import { intervenantDUnNouvelEntretien } from './sections';
 
 const OTIS = { id: 1, nom: 'Otis', specialite: 'ascenseur', actif: true };
 const MARTIN = { id: 2, nom: 'Plomberie Martin', specialite: 'plomberie', actif: true };
@@ -33,14 +33,7 @@ async function nouvelEntretien(page: Page) {
 		if (chemin === '/api/prestataires') return [OTIS, MARTIN];
 		if (chemin === '/api/prestataires/contrats') return [CONTRAT];
 	});
-	await page.goto('/tickets');
-	await attendreHydratation(page);
-	await page.getByRole('button', { name: /Nouveau dossier/ }).click();
-	await page
-		.getByText(/Visite ou maintenance d’un prestataire/)
-		.first()
-		.click();
-	const intervenant = sectionFormulaire(page, 'Intervenant');
+	const intervenant = await intervenantDUnNouvelEntretien(page);
 	//  Pliée quand elle est vide : on l'ouvre comme on le ferait. La section
 	//  rendue d'abord — sinon `isVisible` jugerait l'instant (#1830).
 	await expect(intervenant).toBeVisible();

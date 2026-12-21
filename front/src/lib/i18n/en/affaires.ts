@@ -216,6 +216,8 @@ export const AFFAIRES: Record<string, string> = {
 	'Hors contrat': 'Outside contract',
 	'Sous contrat : {libelle}': 'Under contract: {libelle}',
 	'Nom du prestataire': 'Contractor name',
+	'Le prestataire « {nom} » n’est pas encore créé : cliquez « Créer » sous son nom, ou « Annuler ».':
+		'The contractor “{nom}” has not been created yet: click “Create” below its name, or “Cancel”.',
 	"Fusionnez seulement les dossiers qui portent le {besoin} sur le {perimetre}. Leurs suites rejoindront {numero} dans l'ordre chronologique, ils seront clos en même temps ({etat}), et la synthèse de clôture les couvrira tous. Une fusion ne se défait pas.":
 		'Only merge cases that concern the {besoin} in the {perimetre}. Their follow-ups will join {numero} in chronological order, they will be closed at the same time ({etat}), and the closing summary will cover them all. A merge cannot be undone.',
 	'Fusionnez seulement les dossiers qui portent le {besoin}.':
