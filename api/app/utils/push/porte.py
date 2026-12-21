@@ -35,11 +35,11 @@ from __future__ import annotations
 import logging
 import threading
 
-from sqlalchemy import event
 from sqlmodel import Session, select
 
 from app import contexte
 from app.models.appareils import Appareil
+from app.utils.apres_validation import retenir
 from app.utils.config_site import config_site
 from app.utils.push import transport
 from app.utils.push.envoi import envoi_pour
@@ -66,21 +66,12 @@ def noter(session: Session, destinataire_id: int, *, urgente: bool, type_notific
     l'alerte (`TYPE_POUSSE`) seulement, et si le service est allumé."""
     if type_notification != TYPE_POUSSE or not _service_actif(session):
         return
-    en_attente = session.info.setdefault(_EN_ATTENTE, {})
+    en_attente = retenir(session, _EN_ATTENTE, dict, _apres_commit)
     en_attente[destinataire_id] = en_attente.get(destinataire_id, False) or urgente
-    if not event.contains(session, "after_commit", _apres_commit):
-        event.listen(session, "after_commit", _apres_commit)
-        event.listen(session, "after_rollback", _apres_rollback)
 
 
-def _apres_rollback(session: Session) -> None:
-    session.info.pop(_EN_ATTENTE, None)
-
-
-def _apres_commit(session: Session) -> None:
-    en_attente = session.info.pop(_EN_ATTENTE, None)
-    if en_attente:
-        lancer(contexte.courante(), en_attente)
+def _apres_commit(en_attente: dict[int, bool]) -> None:
+    lancer(contexte.courante(), en_attente)
 
 
 def lancer(copro: contexte.Copropriete, en_attente: dict[int, bool]) -> None:

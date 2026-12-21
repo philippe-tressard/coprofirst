@@ -121,6 +121,9 @@ class PointConseil(SQLModel, table=True):
     envoye_le: Optional[NaiveDatetime] = None
     valide_le: Optional[NaiveDatetime] = None
     valide_par_id: Optional[int] = None
+    #: Validé EN L'ÉTAT par un administrateur, et non d'office (#3805) : le fait vit
+    #: ici, pas dans `valide_par_id`, que la suppression du compte délie.
+    valide_en_l_etat: bool = Field(default=False, sa_column_kwargs={"server_default": "false"})
     #: Les affaires à traiter, figées à l'ouverture : tableau JSON de
     #: `{"id", "numero", "titre"}` (#2082). `None` : un point d'avant.
     affaires_initiales_json: Optional[str] = None
@@ -162,8 +165,11 @@ class PresentPoint(IdentitePresent, table=True):
     #: Quand il a cliqué « Je valide » — remis à `None` à chaque nouvel envoi.
     valide_le: Optional[NaiveDatetime] = None
     #: L'administrateur qui a validé POUR lui, avec son accord (#2082) ; `None`
-    #: quand il a validé lui-même, par son lien.
+    #: quand il a validé lui-même, par son lien — ou quand ce compte a été supprimé.
     valide_par_id: Optional[int] = None
+    #: Validé POUR lui, par dérogation (#3805) : le fait vit ici, pas dans
+    #: `valide_par_id`, que la suppression du compte délie.
+    par_derogation: bool = Field(default=False, sa_column_kwargs={"server_default": "false"})
 
 
 class CommentairePoint(SQLModel, table=True):
@@ -176,6 +182,10 @@ class CommentairePoint(SQLModel, table=True):
     #: L'administrateur qui l'a écrit POUR le présent, avec la dérogation
     #: (#2082) — il ne suspend pas la validation d'office : c'est un accord.
     saisi_par_id: Optional[int] = None
+    #: Écrit POUR le présent, par dérogation (#3805) : le fait vit ici, pas dans
+    #: `saisi_par_id`, que la suppression du compte délie — sans quoi l'accord
+    #: deviendrait une objection.
+    par_derogation: bool = Field(default=False, sa_column_kwargs={"server_default": "false"})
     cree_le: NaiveDatetime = Field(default_factory=horloge.maintenant)
 
 
