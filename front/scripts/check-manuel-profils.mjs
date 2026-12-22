@@ -46,7 +46,8 @@ const RESERVES_ECRITES_DANS_LA_PAGE = {
 	'/mon-lot#location': {
 		reserve: 'bailleur',
 		fichier: 'src/routes/(app)/mon-lot/+page.svelte',
-		preuve: "masques={peutGererLocation ? [] : ['location']}",
+		//  Le bailleur, ou l'ancien bailleur qui relit ses baux — le conseil n'y est plus (#3918).
+		preuve: '$: peutGererLocation = $isBailleur || ($isResident && bauxTermines.length > 0);',
 	},
 };
 

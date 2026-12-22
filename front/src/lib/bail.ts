@@ -133,6 +133,14 @@ export function bailEnCours(bail: { statut?: string | null } | null | undefined)
  *
  *  La traduction `t` est reçue de l'écran (`$t`, #3300) : le repli se lit au rendu.
  */
+/**  Les baux en cours et les terminés — les deux sous-onglets d'un écran de baux,
+ *   Mes lots comme l'Espace CS (#3918). */
+export function bauxParEtat<B extends { statut?: string | null }>(
+	baux: B[],
+): { actifs: B[]; termines: B[] } {
+	return { actifs: baux.filter(bailEnCours), termines: baux.filter((b) => b.statut === 'termine') };
+}
+
 export function nomLocataire(bail: { locataire_nom_affiche?: string | null }, t: Traduire): string {
 	//  « Prénom NOM » rendu par le serveur (`BailOut.locataire_nom_affiche`, #2633).
 	return bail.locataire_nom_affiche || t('Locataire non renseigné');
