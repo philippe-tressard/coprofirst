@@ -634,7 +634,7 @@ Icônes de `front/src/lib/icones-svg.json` qui ne viennent pas de Lucide — `ba
 | `yocto-queue` | `MIT` | devDependencies | oui |
 | `zimmerframe` | `MIT` | devDependencies | oui |
 
-## Dépendances — `whatsapp-bridge` (190 paquets)
+## Dépendances — `whatsapp-bridge` (189 paquets)
 
 | Paquet | Licence | Déclaré | Admise |
 |---|---|---|---|
@@ -782,7 +782,6 @@ Icônes de `front/src/lib/icones-svg.json` qui ne viennent pas de Lucide — `ba
 | `process-warning` | `MIT` | dependencies | oui |
 | `protobufjs` | `BSD-3-Clause` | dependencies | oui |
 | `proxy-addr` | `MIT` | dependencies | oui |
-| `proxy-from-env` | `MIT` | dependencies | oui |
 | `qified` | `MIT` | dependencies | oui |
 | `qrcode` | `MIT` | dependencies | oui |
 | `qs` | `BSD-3-Clause` | dependencies | oui |
