@@ -93,14 +93,14 @@ def test_une_personne_sans_compte_sort_une_fois(moteur):
         s.add(
             LocationBail(
                 lot_id=autre.id,
-                locataire_prenom="Albert",
-                locataire_nom="XAVIER",
+                locataire_prenom="Marcel",
+                locataire_nom="ROBIN",
                 date_entree=date(2026, 9, 1),
             )
         )
         s.commit()
-        _copro_du_fichier(s, "VASSEUR Odile", place, logement, cave)
-        _copro_du_fichier(s, "BERTIN Zoé", autre)
+        _copro_du_fichier(s, "ZELLER Odile", place, logement, cave)
+        _copro_du_fichier(s, "DELMAS Zoé", autre)
         ids = {"logement": logement.id, "place": place.id, "autre": autre.id}
     http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
 
@@ -113,15 +113,15 @@ def test_une_personne_sans_compte_sort_une_fois(moteur):
 
     tous = ["Logement 301", "Cave 330", "Place 460"]
     assert resume() == [
-        ("Zoé BERTIN", ids["autre"], ["Logement 120"]),
-        ("Odile VASSEUR", ids["logement"], tous),
-        ("Albert XAVIER", ids["autre"], ["Logement 120"]),
+        ("Zoé DELMAS", ids["autre"], ["Logement 120"]),
+        ("Marcel ROBIN", ids["autre"], ["Logement 120"]),
+        ("Odile ZELLER", ids["logement"], tous),
     ]
     #  Retenue par un seul de ses lots : la ligne mène à celui-là, et dit tous les autres.
-    assert resume(batiment=2) == [("Odile VASSEUR", ids["place"], tous)]
+    assert resume(batiment=2) == [("Odile ZELLER", ids["place"], tous)]
     #  Le bail se dit de la personne, comme pour un compte.
-    assert [titre for titre, *_ in resume(bail="true")] == ["Albert XAVIER"]
-    assert [titre for titre, *_ in resume(bail="false")] == ["Zoé BERTIN", "Odile VASSEUR"]
+    assert [titre for titre, *_ in resume(bail="true")] == ["Marcel ROBIN"]
+    assert [titre for titre, *_ in resume(bail="false")] == ["Zoé DELMAS", "Odile ZELLER"]
 
 
 def test_un_lot_se_classe_par_son_coproprietaire(moteur):
