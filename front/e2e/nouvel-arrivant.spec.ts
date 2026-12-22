@@ -21,7 +21,7 @@ async function ouvrirNouvelArrivant(page: Page, lire: (chemin: string) => unknow
 	await simulerApi(page, (chemin) =>
 		chemin === '/api/bailleur/arrivants' ? [{ ...BAIL, id: 8, bailleur_id: null }] : lire(chemin),
 	);
-	await page.goto('/mon-lot/location');
+	await page.goto('/espace-cs/baux');
 	await attendreHydratation(page);
 	await page.getByRole('button', { name: /Nouvel arrivant/ }).click();
 }
@@ -65,7 +65,7 @@ test('sans bailleur inscrit, le bail n’offre pas les badges à confier', async
 		if (chemin === '/api/bailleur/baux-du-conseil')
 			return [BAIL, { ...BAIL, id: 8, lot_id: 2, locataire_id: null, bailleur_id: null }];
 	});
-	await page.goto('/mon-lot/location');
+	await page.goto('/espace-cs/baux');
 	await attendreHydratation(page);
 	await expect(page.locator('.carte-locataire')).toHaveCount(2);
 	await expect(page.getByRole('button', { name: /Accès/ })).toHaveCount(1);

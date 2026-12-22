@@ -10,12 +10,15 @@
    NOM de famille, puis par code — et sans bâtiment (en stock), après tous ;
 4. une télécommande de PARKING, lot sans bâtiment, se range sous le bâtiment du
    logement de son porteur — sans quoi toutes les télécommandes tomberaient à la fin ;
-5. la route sert un classeur au conseil, et le type inconnu reste un 422.
+5. la route sert un classeur au conseil, et le type inconnu reste un 422 ;
+6. la colonne Accès dit ce que dit l'écran : vide sous le périmètre par défaut comme
+   sous un accès sans périmètre, là où elle écrivait « Copropriété entière » (#3916).
 """
 
 from __future__ import annotations
 
 import io
+import sys
 
 import openpyxl
 import pytest
@@ -157,6 +160,34 @@ def test_une_telecommande_de_parking_suit_le_batiment_de_son_porteur():
         "La télécommande d'une place de parking doit prendre le bâtiment du logement "
         "de son porteur : la place n'en a pas."
     )
+
+
+def test_la_colonne_acces_se_tait_comme_l_ecran_sous_le_perimetre_par_defaut(monkeypatch):
+    """🔴 #3916 : l'écran montre « — », l'export écrivait « Copropriété entière ».
+
+    L'écran lit le libellé SERVI (`perimetre_libelle`), muet pour le périmètre par
+    défaut ; l'export le recomposait par `perimetre_label`, qui nomme la racine. Un
+    accès qui nomme un autre lieu, lui, garde son libellé.
+    """
+    #  La racine de l'arbre livré, sans charger tout l'arbre (#3916).
+    #  Le module par `sys.modules` : le paquet `perimetres` exporte une fonction `arbre`.
+    monkeypatch.setattr(
+        sys.modules["app.utils.perimetres.arbre"], "code_par_defaut", lambda: "residence"
+    )
+    with base_http() as moteur, Session(moteur) as s:
+        poses = {"D-DEF": '["residence"]', "D-VIDE": None, "D-ZONE": '["zone-z"]'}
+        for code, perimetre in poses.items():
+            _badge(s, VIGIK, code=code).perimetre_cible = perimetre
+        s.commit()
+
+        feuille = _feuille(parc_export.xlsx_du_parc(s, VIGIK))
+
+    acces = dict(zip(_colonne(feuille, "Code"), _colonne(feuille, "Accès")))
+    assert (acces["D-DEF"] or "", acces["D-VIDE"] or "") == ("", ""), (
+        f"Accès sans périmètre propre : « {acces['D-DEF']} », « {acces['D-VIDE']} » — "
+        "l'écran montre « — », l'export ne doit rien nommer."
+    )
+    assert "zone-z" in acces["D-ZONE"]
 
 
 @pytest.mark.parametrize("role", [RoleUtilisateur.conseil_syndical, RoleUtilisateur.admin])

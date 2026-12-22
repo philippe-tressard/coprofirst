@@ -53,7 +53,7 @@ from app.seed.contenus_legaux_personnes_exterieures import (
     PERSONNES_EXTERIEURES,
 )
 from app.seed.contenus_legaux_etat_descriptif import LECTURE_ETAT_DESCRIPTIF
-from app.seed.contenus_legaux_sauvegardes import SAUVEGARDES
+from app.seed.contenus_legaux_sauvegardes import SAUVEGARDES, SERVEUR_DE_SECOURS
 from app.seed.contenus_legaux_suivi_affaires import RESUME_ET_FUSION
 from app.seed.contenus_legaux_canal import TELEMETRIE_ACCES
 from app.seed.contenus_legaux_licence import PARAGRAPHE_LICENCE
@@ -426,6 +426,7 @@ DEFAULT_LEGAL = {
         + "</li>"
         + JETONS_RAFRAICHISSEMENT
         + SAUVEGARDES
+        + SERVEUR_DE_SECOURS
         + "</ul><ul>"
         + TELEMETRIE_CONSERVATION
         + TELEMETRIE_DERNIERE_VISITE
