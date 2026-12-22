@@ -343,7 +343,11 @@ export const acces = {
 	//  vigik et une télécommande n'ont ni les mêmes accès possibles, ni le même
 	//  rapport au lot. La fonction reste **une seule**, paramétrée — deux
 	//  fonctions jumelles auraient divergé au premier ajustement d'URL.
-	urlExportParc: (type: string) => `${BASE}/acces/admin/${type}/export.csv`,
+	//
+	//  📊 **Un classeur Excel depuis le 22/12/2026 (#3903)** : un CSV ne type aucune
+	//  colonne, et Excel lisait un code comme `719869E08` en nombre (`7,19869E+08`).
+	//  Le classeur garde le code en texte, et range les lignes par bâtiment puis par nom.
+	urlExportParc: (type: string) => `${BASE}/acces/admin/${type}/export.xlsx`,
 	// CS/Admin — import vigik
 	uploadImportVigik: (file: File, remplacer = false) =>
 		uploadExcel('/acces/admin/imports-vigik/upload', file, remplacer),

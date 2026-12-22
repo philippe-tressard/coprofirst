@@ -34,7 +34,7 @@ from sqlmodel import Session, select
 
 from app.database import engine
 from app.models.core import Telecommande, Utilisateur, Vigik
-from app.routers.acces import parc
+from app.routers.acces import parc, parc_export
 from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, VIGIK
 
 
@@ -72,7 +72,8 @@ def test_il_y_a_une_route_par_type_et_plus_de_route_globale():
     première colonne ajoutée : c'est le défaut que `TYPES_ACCES` corrige partout
     ailleurs dans ce module.
     """
-    chemins = [r.path for r in parc.router.routes]
+    chemins = [r.path for r in parc_export.router.routes]
+    assert "/admin/{type_cle}/export.xlsx" in chemins
     assert "/admin/{type_cle}/export.csv" in chemins
     assert "/admin/export.csv" not in chemins, (
         "La route globale subsiste : un export unique et un export par type "
@@ -86,12 +87,13 @@ def test_le_type_est_resolu_par_la_dependance_partagee():
     Elle était recopiée dans les trois routes paramétrées, et l'export allait en
     faire une quatrième.
     """
-    params = inspect.signature(parc.exporter_parc).parameters
-    assert "type_acces" in params, "l'export doit recevoir un TypeAcces résolu"
-    assert "type_cle" not in params, (
-        "l'export valide encore la clé lui-même : c'est la quatrième copie de la "
-        "garde que `type_acces_demande` existe pour supprimer."
-    )
+    for route in (parc_export.exporter_parc, parc_export.exporter_parc_csv):
+        params = inspect.signature(route).parameters
+        assert "type_acces" in params, "l'export doit recevoir un TypeAcces résolu"
+        assert "type_cle" not in params, (
+            "l'export valide encore la clé lui-même : c'est la quatrième copie de la "
+            "garde que `type_acces_demande` existe pour supprimer."
+        )
 
 
 @pytest.mark.parametrize(
@@ -100,7 +102,7 @@ def test_le_type_est_resolu_par_la_dependance_partagee():
 )
 def test_un_export_ne_porte_que_son_type(parc_dessai, type_acces, present, absent):
     """Chacun son fichier — c'est tout l'objet de la demande."""
-    csv_rendu = parc._csv_du_parc(parc_dessai, type_acces)
+    csv_rendu = parc_export.csv_du_parc(parc_dessai, type_acces)
     assert present in csv_rendu
     assert absent not in csv_rendu, (
         f"L'export {type_acces.cle} contient {absent}, qui n'est pas de son type."
@@ -112,9 +114,9 @@ def test_plus_de_colonne_type(parc_dessai):
 
     Le nom du fichier porte le type ; la colonne ne servait qu'au fichier unique.
     """
-    assert "Type" not in parc.COLONNES_EXPORT
-    entete = parc._csv_du_parc(parc_dessai, VIGIK).splitlines()[0]
-    assert entete.lstrip("﻿") == ";".join(parc.COLONNES_EXPORT)
+    assert "Type" not in parc_export.COLONNES_EXPORT
+    entete = parc_export.csv_du_parc(parc_dessai, VIGIK).splitlines()[0]
+    assert entete.lstrip("﻿") == ";".join(parc_export.COLONNES_EXPORT)
 
 
 def test_le_format_reste_lisible_par_un_tableur_francais(parc_dessai):
@@ -125,7 +127,7 @@ def test_le_format_reste_lisible_par_un_tableur_francais(parc_dessai):
     Ce fichier est fait pour être ouvert dans un tableur, pas relu par une
     machine — et c'est ce qui justifie des choix qu'on ne ferait pas autrement.
     """
-    rendu = parc._csv_du_parc(parc_dessai, VIGIK)
+    rendu = parc_export.csv_du_parc(parc_dessai, VIGIK)
     assert rendu.startswith("﻿"), "BOM absent : les accents casseront dans Excel"
     assert "\r\n" in rendu, "fins de ligne CRLF attendues"
     assert ";" in rendu.splitlines()[0], "séparateur point-virgule attendu"
@@ -180,11 +182,11 @@ def test_chaque_ligne_porte_SON_PROPRE_perimetre(parc_dessai):
         parc_dessai.add(Vigik(code=code, user_id=porteur.id, perimetre_cible=perimetre))
     parc_dessai.commit()
 
-    lignes = parc._csv_du_parc(parc_dessai, VIGIK).splitlines()[1:]
+    lignes = parc_export.csv_du_parc(parc_dessai, VIGIK).splitlines()[1:]
     vus = {}
     for ligne in lignes:
         cellules = ligne.split(";")
-        vus[cellules[0].lstrip("\ufeff")] = cellules[3]
+        vus[cellules[0].lstrip("\ufeff")] = cellules[parc_export.COLONNES_EXPORT.index("Accès")]
 
     for code, brut in pose.items():
         attendu = brut.strip('[]"')
@@ -195,7 +197,7 @@ def test_chaque_ligne_porte_SON_PROPRE_perimetre(parc_dessai):
             "badge le périmètre d'un autre, c'est-à-dire une autre serrure."
         )
 
-    #  …et l'ordre du fichier est bien celui du tri par code : c'est ce qui rend
-    #  un export relisible d'un mois sur l'autre.
+    #  …et, à bâtiment et porteur égaux, l'ordre du fichier est celui du code : c'est
+    #  ce qui rend un export relisible d'un mois sur l'autre.
     codes = [c for c in vus if c in pose]
     assert codes == sorted(codes), f"ordre inattendu : {codes}"
