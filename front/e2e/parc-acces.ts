@@ -8,7 +8,7 @@
  *  Compte fictif.
  */
 import type { Page, Request } from '@playwright/test';
-import { attendreHydratation, simulerApi } from './aides';
+import { attendreHydratation, expect, simulerApi } from './aides';
 
 /** Le porteur choisi avant de changer de détenteur. */
 export const PORTEUR = { id: 12, nom_affiche: 'Camille Exemple' };
@@ -36,4 +36,12 @@ export async function nouvelAccesAvecPorteur(
 		.filter({ hasText: 'personne de connu' })
 		.selectOption(String(PORTEUR.id));
 	return ecritures;
+}
+
+/**  Enregistre la saisie et rend le corps de l'UNIQUE écriture partie — ce que les
+ *   specs du parc comparent à ce qu'elles ont saisi. */
+export async function enregistrerUneFois(page: Page, ecritures: Request[]): Promise<unknown> {
+	await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+	await expect.poll(() => ecritures.length).toBe(1);
+	return ecritures[0].postDataJSON();
 }
