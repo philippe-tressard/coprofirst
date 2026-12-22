@@ -168,8 +168,9 @@
 	    valeur dont elles héritaient. C'est `lint:charte` qui l'a dit, en refusant
 	    la règle que j'avais reprise d'elles. */
 	.tabs {
-		/*  Les onglets DÉFILENT plutôt que de se replier — même parti que les tags
-		    d'`EnteteCarte`. C'était l'écart de `/prestataires`, seule page à trois
+		/*  Les onglets DÉFILENT plutôt que de se replier (la ligne de pastilles
+		    d'`EnteteCarte`, qui suivait le même parti, passe à la ligne depuis le
+		    22/12/2026 : elle cachait le n° du dossier). C'était l'écart de `/prestataires`, seule page à trois
 		    onglets longs ; il n'a plus de raison d'être propre à un écran. */
 		overflow-x: auto;
 		/*  🔴 `overflow-y: hidden` N'EST PAS DÉCORATIF (14/09/2026, signalé à

@@ -29,10 +29,12 @@ de quoi elle parlait.
   puis coupé) ;
 - puis l'**aperçu**, **trois** lignes (`.clamp-3`) ;
 - **en dernier** : tags à gauche (workflow, périmètre, confidentiel, auteur),
-  **date à droite**. Au bureau la ligne défile si elle déborde ; **au téléphone
-  (≤ 767 px) elle passe à la ligne**, date alignée sur la dernière — la barre de
-  défilement masquée cachait l'auteur (27/09/2026, arbitré à l'écran ;
-  🔒 `e2e/ligne-pastilles.spec.ts`).
+  **date à droite**. Quand elle déborde, **la ligne passe à la ligne, à toutes
+  les largeurs**, date alignée sur la dernière : la barre de défilement masquée
+  cachait l'auteur au téléphone (27/09/2026), puis le n° du dossier au bureau
+  derrière un long 🔹 (22/12/2026). Le 🔹 est le seul badge qui se comprime : plus
+  large que la ligne, il coupe son texte (arbitrage n° 4 ;
+  🔒 `e2e/ligne-pastilles.spec.ts`, page Dossiers et fil, pliée et dépliée).
   🔒 **Toute la ligne est à UNE taille**, celle d'un `.badge` (0,75 rem), posée
   sur `.ec-tags` et héritée : état, périmètre, pastille de lecture, numéro,
   auteur. Ils en avaient quatre (#1308). `lint:entete-carte` refuse une autre
