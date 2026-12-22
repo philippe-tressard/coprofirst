@@ -51,7 +51,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { lanceDirectement } from './lib-autotest.mjs';
+import { inconnu, lanceDirectement } from './lib-autotest.mjs';
 
 /** Ce qui décide du rapport : `include` de `tsconfig.json`, la configuration, les versions,
  *  et `package.json` (importé par `src`, il déclare `#lib`). */
@@ -75,16 +75,6 @@ const rapportGardeDe = (tsconfig) =>
 				/\.json$/,
 				`-${createHash('sha256').update(tsconfig).digest('hex').slice(0, 8)}.json`,
 			);
-
-/** Sortie INCONNU normalisée — ni succès ni échec, code 2 (`standards/04` §1). */
-export function inconnu(raison, detail) {
-	console.error(`\n⚠️  INCONNU — ${raison}`);
-	if (detail) console.error(`   ${String(detail).trim().split('\n').slice(0, 5).join('\n   ')}`);
-	console.error(
-		"   Le relevé n'a PAS été mesuré : ce n'est ni un succès ni un échec. Relancer le job.\n",
-	);
-	process.exit(2);
-}
 
 /**
  * Les lignes du rapport, couleurs retirées.

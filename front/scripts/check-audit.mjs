@@ -50,6 +50,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { inconnu } from './lib-autotest.mjs';
 import { dirname, join, resolve } from 'node:path';
 
 // ── La confrontation : pure, l’épreuve la rejoue ───────────────────────────────
@@ -151,15 +152,8 @@ if (!existsSync(join(RACINE, 'package-lock.json'))) {
 	process.exit(2);
 }
 
-/** Rend INCONNU : le contrôle n'a pas pu mesurer, ce qui n'est pas un succès. */
-function inconnu(raison, detail) {
-	console.error(`\n⚠️  INCONNU — ${raison}`);
-	if (detail) console.error(`   ${String(detail).trim().split('\n').slice(0, 5).join('\n   ')}`);
-	console.error(
-		"   L'audit n'a PAS été mesuré : ce n'est ni un succès ni un échec. Relancer le job.\n",
-	);
-	process.exit(2);
-}
+/** Ce qui n'a pas pu être mesuré, dit à `inconnu` (ce qui n'est pas un succès). */
+const MESURE = "L'audit";
 
 // ── 1. Mesure ──────────────────────────────────────────────────────────────────
 // `npm audit` sort en 1 dès qu'il trouve quelque chose : le code de sortie ne
@@ -177,24 +171,28 @@ const audit = spawnSync('npm audit --json', {
 	maxBuffer: 32 * 1024 * 1024,
 });
 
-if (audit.error) inconnu("`npm audit` n'a pas pu être lancé", audit.error.message);
+if (audit.error) inconnu("`npm audit` n'a pas pu être lancé", audit.error.message, MESURE);
 
 let rapport;
 try {
 	rapport = JSON.parse(audit.stdout);
 } catch {
-	inconnu('sortie de `npm audit` illisible (registre injoignable ?)', audit.stderr || audit.stdout);
+	inconnu(
+		'sortie de `npm audit` illisible (registre injoignable ?)',
+		audit.stderr || audit.stdout,
+		MESURE,
+	);
 }
 
 const invalide = validerRapport(rapport);
-if (invalide) inconnu(...invalide);
+if (invalide) inconnu(invalide[0], invalide[1], MESURE);
 
 // ── 2. Exceptions ──────────────────────────────────────────────────────────────
 let exceptions = {};
 try {
 	exceptions = JSON.parse(readFileSync(FICHIER_EXCEPTIONS, 'utf8')).exceptions ?? {};
 } catch (e) {
-	if (e.code !== 'ENOENT') inconnu(`${FICHIER_EXCEPTIONS} illisible`, e.message);
+	if (e.code !== 'ENOENT') inconnu(`${FICHIER_EXCEPTIONS} illisible`, e.message, MESURE);
 }
 
 const { echecs, tolerees, total } = confronter(

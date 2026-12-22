@@ -44,11 +44,15 @@
  *
  * Usage : npm run lint:icones            (auto-test : --selftest)
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
 import { balisesOuvrantes } from './lib-balises.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte', '.ts'];
 
 const FRONT = fileURLToPath(new URL('..', import.meta.url));
 const SRC = join(FRONT, 'src');
@@ -113,14 +117,6 @@ export function relaisMalNommes(source) {
 	return balisesOuvrantes(source, 'Icon')
 		.map(({ balise }) => balise.match(/\bname=\{\s*(\w+)\s*\}/)?.[1])
 		.filter((p) => props.has(p) && p !== 'icone');
-}
-
-function fichiers(dossier) {
-	return readdirSync(dossier, { withFileTypes: true }).flatMap((d) => {
-		const chemin = join(dossier, d.name);
-		if (d.isDirectory()) return fichiers(chemin);
-		return /\.(svelte|ts)$/.test(d.name) ? [chemin] : [];
-	});
 }
 
 function selftest() {
@@ -201,7 +197,7 @@ const svg = [];
 const dessinsServis = new Set();
 let enveloppe = false;
 let lus = 0;
-for (const f of fichiers(SRC)) {
+for (const f of fichiersSources(SRC, EXTENSIONS)) {
 	const source = readFileSync(f, 'utf8');
 	const chemin = relative(FRONT, f).split('\\').join('/');
 	const lignesSvg = f.endsWith('.svelte') ? svgEcrits(source) : [];

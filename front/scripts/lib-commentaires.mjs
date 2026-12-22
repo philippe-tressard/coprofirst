@@ -34,7 +34,7 @@
  *
  * Test : node front/scripts/lib-commentaires.mjs --selftest
  */
-import { pathToFileURL } from 'node:url';
+import { lanceDirectement } from './lib-autotest.mjs';
 
 /** Blanchit un fragment en gardant sa longueur et ses sauts de ligne. */
 const blanchir = (bloc) => bloc.replace(/[^\n]/g, ' ');
@@ -259,5 +259,4 @@ function selftest() {
 
 //  Ne s'exécute QUE si le fichier est lancé, jamais s'il est importé — sans quoi
 //  un module qu'on ne peut pas importer est un module qu'on ne peut pas éprouver.
-const _lance = process.argv[1] ? pathToFileURL(process.argv[1]).href : '';
-if (import.meta.url === _lance) process.exit(selftest());
+if (lanceDirectement(import.meta.url)) process.exit(selftest());
