@@ -35,6 +35,7 @@ import re
 
 import pytest
 
+from app.auth.origines_apps import EMPREINTES_GOOGLE_PLAY
 from tests.aides_caddy import bloc_handle, caddyfile, chemins_du_matcher
 
 _WELL_KNOWN = pathlib.Path(__file__).resolve().parents[2] / "front" / "static" / ".well-known"
@@ -50,8 +51,9 @@ FICHIERS = ("apple-app-site-association", "assetlinks.json")
 IDENTIFIANT_APP = "fr.coprofirst.app"
 
 #: La clé de signature d'application de Google Play, celle que la Play Console met
-#: dans son propre extrait d'`assetlinks.json` (#2860).
-EMPREINTE_GOOGLE_PLAY = "6F:9E:CD:9F:D5:30:CC:3B:18:AE:5E:70:D9:B6:41:90:C2:6A:7E:09:0D:F3:28:92:53:B4:BC:E8:9C:A9:59:6C"
+#: dans son propre extrait d'`assetlinks.json` (#2860). Les clés de Google Play
+#: s'écrivent dans `app/auth/origines_apps` : les passkeys de l'app en dépendent (#3904).
+EMPREINTE_GOOGLE_PLAY = EMPREINTES_GOOGLE_PLAY[0]
 
 #: Celle du certificat de débogage du poste : pour les essais, toujours en dernier.
 EMPREINTE_DEBOGAGE = "DC:C2:DA:73:1A:A7:D7:FB:39:BA:36:67:DC:24:13:45:8D:B8:0F:78:C1:BA:CD:A8:90:86:9B:79:04:9E:1A:B1"
@@ -102,9 +104,9 @@ def test_caddy_le_sert_en_json_sans_redirection(nom):
     assert "redir" not in bloc
 
 
-def test_android_delegue_l_ouverture_de_tous_les_liens_a_l_app():
+def test_android_delegue_l_ouverture_des_liens_et_les_passkeys_a_l_app():
     declaration = _declaration_android()
-    assert declaration["relation"] == ["delegate_permission/common.handle_all_urls"]
+    assert "delegate_permission/common.handle_all_urls" in declaration["relation"]
     cible = declaration["target"]
     assert cible["namespace"] == "android_app"
     assert cible["package_name"] == IDENTIFIANT_APP
@@ -134,3 +136,28 @@ def test_ios_et_android_ouvrent_la_meme_app():
     assert detail["appIDs"], "aucune app dans l'AASA"
     for app_id in detail["appIDs"]:
         assert app_id.split(".", 1)[1] == IDENTIFIANT_APP, app_id
+
+
+def test_android_partage_les_passkeys_du_site_avec_l_app():
+    """Sans `get_login_creds`, Credential Manager refuse à l'app la passkey du site :
+    l'administrateur, à qui elle est obligatoire, n'entre plus dans l'app (#3904)."""
+    relations = _declaration_android()["relation"]
+    assert relations == [
+        "delegate_permission/common.handle_all_urls",
+        "delegate_permission/common.get_login_creds",
+    ]
+
+
+def test_les_empreintes_android_sont_celles_de_l_api_plus_le_debogage():
+    """L'API admet l'origine des seules clés de Google Play (`origines_apps`) : le fichier
+    servi porte exactement celles-ci, dans leur ordre, puis la clé de débogage du poste."""
+    empreintes = _declaration_android()["target"]["sha256_cert_fingerprints"]
+    assert empreintes == [*EMPREINTES_GOOGLE_PLAY, EMPREINTE_DEBOGAGE]
+    assert EMPREINTE_DEBOGAGE not in EMPREINTES_GOOGLE_PLAY
+
+
+def test_ios_partage_ses_passkeys_avec_la_meme_app_que_ses_liens():
+    """`webcredentials` et `applinks` nomment la même app : une seule identité iOS (#3904)."""
+    document = _document("apple-app-site-association")
+    (detail,) = document["applinks"]["details"]
+    assert document["webcredentials"]["apps"] == detail["appIDs"]

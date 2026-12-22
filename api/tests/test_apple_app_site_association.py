@@ -121,3 +121,9 @@ def test_la_racine_est_couverte_seule_pour_le_qr_de_la_fiche_arrivant():
     assert _couvert("/")
     assert not _couvert("/mentions-legales")
     assert not _couvert("/politique-de-confidentialite")
+
+
+def test_l_app_ios_recoit_les_passkeys_du_site():
+    """Sans `webcredentials`, iOS refuse à l'app la passkey du site : l'administrateur,
+    à qui elle est obligatoire depuis #3775, n'entre plus dans l'app (#3904)."""
+    assert _document()["webcredentials"]["apps"] == [APP_ID]
