@@ -169,6 +169,15 @@ def create_refresh_token(data: dict) -> str:
     return jwt.encode(to_encode, contexte.courante().secret, algorithm=settings.algorithm)
 
 
+def creer_jeton_court(type_: str, charge: dict, duree: timedelta) -> str:
+    """Un jeton signé à usage étroit — son `type` le distingue des jetons de session, que
+    `_get_current_user` et `refresh` refusent sur ce champ. Il n'est stocké nulle part :
+    ce qu'il désigne (un compte, son mot de passe, ses passkeys) est relu à son usage.
+    Premier usage : le lien de secours des passkeys (`auth/passkey_admin`, #3775)."""
+    to_encode = {**charge, "exp": horloge.maintenant() + duree, "type": type_}
+    return jwt.encode(to_encode, contexte.courante().secret, algorithm=settings.algorithm)
+
+
 def decode_token(token: str) -> Optional[dict]:
     try:
         payload = jwt.decode(token, contexte.courante().secret, algorithms=[settings.algorithm])

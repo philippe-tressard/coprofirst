@@ -66,6 +66,12 @@ CONSTANTES: dict[str, Constante] = {
         "le `detail.code` du 403 qu'un compte au mot de passe temporaire reçoit partout "
         "sauf `GET /auth/me` et `POST /auth/change-password` : mener au changement (#3019)",
     ),
+    "motifPasskeyAEnregistrer": Constante(
+        "app.auth.passkey_admin",
+        "MOTIF",
+        "le `detail.code` du 403 qu'un administrateur inscrit après le lot 1b reçoit tant "
+        "qu'il n'a pas enregistré sa passkey : la page web de l'installation l'enregistre (#3775)",
+    ),
     "motifImage": Constante(
         "app.utils.fichiers",
         "_EXTENSIONS_IMAGE",
