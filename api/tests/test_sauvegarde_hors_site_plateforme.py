@@ -13,11 +13,8 @@ exécutée sur une archive du registre réellement produite.
 
 from __future__ import annotations
 
-import io
 import json
 import re
-import subprocess
-import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -30,13 +27,13 @@ from app.models.core import HistoriqueMaintenance, TachePlanifiee
 from app.registre import sauvegarde
 from app.utils import backup, health_monitor, horloge, sante_plateforme
 from tests.aides_registre import registre_reference_fixture  # noqa: F401 — la fixture `registre`
+from tests.aides_sauvegarde import relire_avec_le_code_du_poste
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
 
 RACINE = Path(__file__).resolve().parents[2]
 SCRIPT = RACINE / "scripts" / "poste" / "export-hors-site.sh"
 LIB = RACINE / "scripts" / "lib" / "lib-export-hors-site.sh"
-COPIE = RACINE / "scripts" / "lib" / "lib-export-hors-site-copie.sh"
 
 
 def _rapport(session, *, archive_plateforme="", integrite_plateforme="ok", archive_quand=None):
@@ -153,13 +150,7 @@ def test_le_script_remonte_les_cles_que_le_controle_relit():
 def test_le_poste_relit_l_archive_du_registre(registre):
     """Le Python de `relire_export`, sur une archive du registre réellement produite."""
     archive = sauvegarde.sauvegarder()
-    code = re.search(r"<<'PYTHON'\n(.*?)\nPYTHON\n", COPIE.read_text(encoding="utf-8"), re.S)
-    assert code, "le code de relecture n'est plus dans lib-export-hors-site-copie.sh"
-    sortie = subprocess.run(
-        [sys.executable, "-", str(archive)], input=code.group(1), capture_output=True, text=True
-    )
-    assert sortie.returncode == 0, sortie.stderr
-    lignes = [li.split() for li in io.StringIO(sortie.stdout) if li.strip()]
+    lignes = relire_avec_le_code_du_poste(archive)
     assert ["installation", "1", "1"] in lignes, lignes
     assert all(lues == annoncees for _t, lues, annoncees in lignes)
 

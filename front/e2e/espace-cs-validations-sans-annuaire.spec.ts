@@ -14,6 +14,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, MEMBRE_CS, retenirApi, simulerApi, test } from './aides';
+import { releverDemandes } from './releves';
 
 const COMMANDE = {
 	id: 5,
@@ -35,8 +36,7 @@ const REFERENCE = ['/api/admin/utilisateurs', '/api/lots/admin/tous', '/api/lots
 
 /** Retient `/lots/admin/imports` jusqu'à `relacher()`, et note les chemins demandés. */
 async function retenirImports(page: Page) {
-	const demandes: string[] = [];
-	page.on('request', (r) => demandes.push(new URL(r.url()).pathname));
+	const demandes = releverDemandes(page);
 	await simulerApi(page, (chemin) =>
 		chemin === '/api/admin/commandes-acces' ? [COMMANDE] : undefined,
 	);

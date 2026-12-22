@@ -45,10 +45,14 @@
  *
  *  Lancer : node scripts/check-types-locaux.mjs [--selftest]
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { sep } from 'node:path';
 import ts from 'typescript';
 import { blocsScript } from './lib-blocs-script.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte', '.ts'];
 
 const RACINES = ['src/routes', 'src/lib/components'];
 
@@ -121,17 +125,7 @@ if (process.argv.includes('--selftest')) {
 	process.exit(ko);
 }
 
-function fichiers(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...fichiers(chemin));
-		else if (/\.(svelte|ts)$/.test(nom)) sortie.push(chemin);
-	}
-	return sortie;
-}
-
-const tous = RACINES.flatMap(fichiers);
+const tous = RACINES.flatMap((r) => fichiersSources(r, EXTENSIONS));
 //  Cas zéro : l'arborescence a changé, le contrôle ne mesure plus rien.
 if (tous.length < 100) {
 	console.error(`✗ Cas zéro : ${tous.length} fichier(s), au moins 100 attendus.`);

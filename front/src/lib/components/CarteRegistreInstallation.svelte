@@ -113,7 +113,7 @@
 
 	{#if ouvert}
 		<!--  Le corps ne referme pas la carte : on lit, on sélectionne, on copie. -->
-		<div class="carte-corps corps" role="presentation" on:click|stopPropagation>
+		<div class="carte-corps carte-corps-aligne" role="presentation" on:click|stopPropagation>
 			{#if fiche}
 				<FicheRegistreInstallation
 					{fiche}
@@ -138,10 +138,6 @@
 </CarteListe>
 
 <style>
-	/*  Le retrait de l'en-tête (`EnteteCarte`, 0,7 rem) : le corps s'aligne sur le titre. */
-	.corps {
-		padding: 0 0.7rem 0.75rem;
-	}
 	.apercu {
 		margin: 0;
 		color: var(--color-text-muted);

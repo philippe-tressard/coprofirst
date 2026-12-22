@@ -77,6 +77,23 @@ def _corriger(session, cs, ticket, evol, **champs):
     return lu
 
 
+def _corriger_l_unique_suite(session, cs, ticket, nouveau_statut: str):
+    """Une Suite « ouvert → en cours », corrigée vers `nouveau_statut` : rend la Suite
+    et l'affaire relues (#3820 : la mise en place que trois tests recopiaient)."""
+    e = _entree(session, ticket, cs.id, 1, "ouvert", "en_cours")
+    _corriger(session, cs, ticket, e, type="etat", nouveau_statut=nouveau_statut)
+    return session.get(TicketEvolution, e.id), session.get(Ticket, ticket.id)
+
+
+def _affaire_resolue_apres_une_vieille_suite(session, cs):
+    """Une affaire `résolu` dont la Suite la plus récente a posé l'état : rend l'affaire
+    et la vieille Suite (« ouvert → en cours »), celle qu'un test corrige."""
+    t = _affaire(session, cs.id, "résolu")
+    vieille = _entree(session, t, cs.id, 1, "ouvert", "en_cours")
+    _entree(session, t, cs.id, 2, "en_cours", "résolu")
+    return t, vieille
+
+
 def _crayon_du_titre(session, cs, ticket, statut: str) -> None:
     """L'état posé HORS du fil : le `PATCH` de l'affaire écrit une correction, pas
     une transition (`test_correction_pas_transition.py`)."""
@@ -96,9 +113,7 @@ def test_corriger_la_derniere_transition_change_l_affaire_sans_ajouter_d_etape(c
     with Session(engine) as session:
         t = _affaire(session, cs.id, "en_cours")
         try:
-            e = _entree(session, t, cs.id, 1, "ouvert", "en_cours")
-            _corriger(session, cs, t, e, type="etat", nouveau_statut="résolu")
-            e, t = session.get(TicketEvolution, e.id), session.get(Ticket, t.id)
+            e, t = _corriger_l_unique_suite(session, cs, t, "résolu")
             assert (e.type, e.ancien_statut, e.nouveau_statut) == ("etat", "ouvert", "résolu")
             assert t.statut == "résolu"
             #  La clôture est datée de la Suite, pas de la correction.
@@ -112,9 +127,7 @@ def test_revenir_a_l_etat_d_avant_ramene_la_suite_a_un_commentaire(cs):
     with Session(engine) as session:
         t = _affaire(session, cs.id, "en_cours")
         try:
-            e = _entree(session, t, cs.id, 1, "ouvert", "en_cours")
-            _corriger(session, cs, t, e, type="etat", nouveau_statut="ouvert")
-            e, t = session.get(TicketEvolution, e.id), session.get(Ticket, t.id)
+            e, t = _corriger_l_unique_suite(session, cs, t, "ouvert")
             assert (e.type, e.ancien_statut, e.nouveau_statut) == ("commentaire", None, None)
             assert t.statut == "ouvert"
         finally:
@@ -123,10 +136,8 @@ def test_revenir_a_l_etat_d_avant_ramene_la_suite_a_un_commentaire(cs):
 
 def test_une_correction_ancienne_ne_defait_pas_un_etat_recent(cs):
     with Session(engine) as session:
-        t = _affaire(session, cs.id, "résolu")
+        t, vieille = _affaire_resolue_apres_une_vieille_suite(session, cs)
         try:
-            vieille = _entree(session, t, cs.id, 1, "ouvert", "en_cours")
-            _entree(session, t, cs.id, 2, "en_cours", "résolu")
             _corriger(session, cs, t, vieille, type="etat", nouveau_statut="annulé")
             assert session.get(TicketEvolution, vieille.id).nouveau_statut == "annulé"
             assert session.get(Ticket, t.id).statut == "résolu"
@@ -244,10 +255,8 @@ def test_la_derniere_suite_corrigee_l_emporte_sur_l_etat_pose_au_crayon(cs):
 def test_une_suite_qui_n_est_pas_la_derniere_n_ecrase_rien_et_le_dit(cs):
     """🔴 Ne pas écraser un état plus récent reste garanti — mais plus en silence."""
     with Session(engine) as session:
-        t = _affaire(session, cs.id, "résolu")
+        t, vieille = _affaire_resolue_apres_une_vieille_suite(session, cs)
         try:
-            vieille = _entree(session, t, cs.id, 1, "ouvert", "en_cours")
-            _entree(session, t, cs.id, 2, "en_cours", "résolu")
             lu = _corriger(session, cs, t, vieille, type="etat", nouveau_statut="annulé")
             assert session.get(Ticket, t.id).statut == "résolu"
             assert lu.affaire_suivie is False
@@ -265,10 +274,8 @@ def test_l_etat_reste_dans_la_langue_du_lecteur(cs):
 
     requete = SimpleNamespace(state=SimpleNamespace(), headers={"accept-language": "en"})
     with Session(engine) as session:
-        t = _affaire(session, cs.id, "résolu")
+        t, vieille = _affaire_resolue_apres_une_vieille_suite(session, cs)
         try:
-            vieille = _entree(session, t, cs.id, 1, "ouvert", "en_cours")
-            _entree(session, t, cs.id, 2, "en_cours", "résolu")
             lu = update_evolution(
                 t.id,
                 vieille.id,

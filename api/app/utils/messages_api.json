@@ -96,6 +96,22 @@
       "fr": "Passkey non reconnue.",
       "en": "Passkey not recognised."
     },
+    "passkey_exigee_a_la_connexion": {
+      "fr": "Ce compte d’administrateur se connecte avec sa passkey : utilisez « Se connecter avec une passkey ».",
+      "en": "This administrator account signs in with its passkey: use “Sign in with a passkey”."
+    },
+    "passkey_a_enregistrer": {
+      "fr": "Votre compte d’administrateur exige une passkey : enregistrez-la pour continuer.",
+      "en": "Your administrator account requires a passkey: register it to continue."
+    },
+    "passkey_derniere_a_garder": {
+      "fr": "Votre compte d’administrateur exige une passkey : ajoutez-en une autre avant de retirer celle-ci.",
+      "en": "Your administrator account requires a passkey: add another one before removing this one."
+    },
+    "lien_de_secours_plus_valable": {
+      "fr": "Ce lien n’est plus valable : demandez-en un nouveau depuis la page de connexion.",
+      "en": "This link is no longer valid: request a new one from the sign-in page."
+    },
     "un_badge_de_prestataire_n_a_ni_lot_ni_porteur": {
       "fr": "Un badge de prestataire n'a ni lot ni porteur",
       "en": "A contractor's access fob has neither a unit nor a holder"
