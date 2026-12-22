@@ -84,11 +84,18 @@ DESTINATAIRES = (
     "publicitaires.</p>"
 )
 
+#: #3806 : un relais qui termine le chiffrement (Cloudflare Tunnel : le `Caddyfile` sert en
+#: HTTP derrière lui) déchiffre chaque connexion à sa bordure, et en voit le contenu.
+RELAIS_TLS = (
+    " S'il termine le chiffrement des connexions (HTTPS) avant de les relayer au serveur, il "
+    "voit aussi passer leur contenu — pages, documents envoyés ou téléchargés, cookies de "
+    "connexion —, et le paragraphe doit le dire."
+)
 HEBERGEMENT = (
     "<p><strong>Hébergement et "
     "acheminement.</strong> Les données sont stockées par [[hebergeur]] — pays des "
     "données\xa0: [[pays_donnees]]. <strong>À RENSEIGNER</strong> si un intermédiaire "
     "technique (CDN, proxy, résolveur DNS) relaie les connexions : nommez-le et dites d'où "
     "il opère, ou retirez cette phrase. Un relais hors UE traite au minimum les adresses IP "
-    "des visiteurs, et le taire rendrait ce paragraphe inexact.</p>"
+    "des visiteurs, et le taire rendrait ce paragraphe inexact." + RELAIS_TLS + "</p>"
 )

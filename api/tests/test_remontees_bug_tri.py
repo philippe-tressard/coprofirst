@@ -155,8 +155,16 @@ def test_apres_deux_questions_l_auteur_n_est_plus_questionne():
 # ── L'issue d'un passage de l'agent ─────────────────────────────────────────
 
 
-def _sortie(**champs) -> str:
-    return json.dumps({"type": "result", **champs})
+INIT = {"type": "system", "subtype": "init", "tools": [*tri.OUTILS_AGENT, tri.OUTIL_DU_SCHEMA]}
+
+
+def _sortie(*, outils=INIT, **champs) -> str:
+    """Le flux `stream-json` du CLI : l'évènement `init`, puis le résultat."""
+    return "\n".join(json.dumps(e) for e in (outils, {"type": "result", **champs}) if e)
+
+
+SEUL_READ = {**INIT, "tools": ["Read", tri.OUTIL_DU_SCHEMA]}
+VERDICT_RECU = {"cas": "bug_reel", "analyse": "x"}
 
 
 @pytest.mark.parametrize(
@@ -169,7 +177,16 @@ def _sortie(**champs) -> str:
         (_sortie(structured_output={"cas": "bug_reel", "analyse": "x"}), tri.INDISPONIBLE),
         (_sortie(is_error=False), tri.NON_CONFORME),
         (_sortie(is_error=False, structured_output={"cas": "inconnu"}), tri.NON_CONFORME),
-        (_sortie(is_error=False, structured_output={"cas": "bug_reel", "analyse": "x"}), tri.RECU),
+        (_sortie(is_error=False, structured_output=VERDICT_RECU), tri.RECU),
+        # Le 21/12/2026 : `--bare` ne laissait que Read — un verdict sans lecture n'en est pas un.
+        (
+            _sortie(outils=SEUL_READ, is_error=False, structured_output=VERDICT_RECU),
+            tri.INDISPONIBLE,
+        ),
+        (_sortie(outils=None, is_error=False, structured_output=VERDICT_RECU), tri.INDISPONIBLE),
+        # Un passage arrêté par son plafond a coûté : il part à l'éditeur, il ne se rejoue pas.
+        (_sortie(is_error=True, subtype="error_max_budget_usd"), tri.NON_CONFORME),
+        (_sortie(is_error=True, subtype="error_max_turns"), tri.NON_CONFORME),
     ],
 )
 def test_un_agent_indisponible_ne_se_confond_pas_avec_un_verdict_non_conforme(sortie, issue):
@@ -190,8 +207,8 @@ def test_un_agent_indisponible_ne_consomme_aucun_ticket(script, monkeypatch):
         def jouer(self, numero, plan):
             joues.append(numero)
 
-    monkeypatch.setenv("DEPOT_LOGICIEL", ".")
-    monkeypatch.setattr(script, "juger", lambda *a: (tri.INDISPONIBLE, None))
+    monkeypatch.setenv("SOURCES", ".")
+    monkeypatch.setattr(script, "juger", lambda *a: (tri.INDISPONIBLE, None, "bilan"))
     assert script.trier(Faux(), None, ecrire=True) == 1
     assert joues == []
 
@@ -242,11 +259,30 @@ def test_le_texte_de_l_utilisateur_arrive_a_l_agent_en_bloc_averti():
 def test_l_agent_ne_recoit_que_la_lecture(script):
     commande = script.commande_agent("sonnet")
     assert commande[commande.index("--tools") + 1] == "Read,Grep,Glob"
-    for option in ("--bare", "--restricted", "--strict-mcp-config", "--no-session-persistence"):
+    assert commande[commande.index("--allowedTools") + 1] == "Read,Grep,Glob"
+    assert commande[commande.index("--output-format") + 1] == "stream-json"
+    for option in ("--restricted", "--strict-mcp-config", "--no-session-persistence", "--verbose"):
         assert option in commande
+    # `--bare` ne laisse que Read : l'agent du 21/12/2026 n'a pu ni lister ni chercher.
+    assert "--bare" not in commande
     assert "--dangerously-skip-permissions" not in commande
     schema = json.loads(commande[commande.index("--json-schema") + 1])
     assert schema == tri.schema_du_verdict()
+
+
+def test_le_bilan_de_l_agent_ne_porte_que_des_chiffres():
+    appel = {"type": "tool_use", "name": "Grep", "input": {"pattern": "Prestataire Dupont"}}
+    flux = "\n".join(
+        json.dumps(e)
+        for e in (
+            INIT,
+            {"type": "assistant", "message": {"content": [appel, {"type": "text", "text": "x"}]}},
+            {"type": "result", "num_turns": 7, "permission_denials": [{}], "total_cost_usd": 0.4},
+        )
+    )
+    bilan = tri.bilan_agent(flux)
+    assert bilan == "3 outil(s), 1 appel(s) d'outil, 7 tour(s), 1 refus, 0.40 $"
+    assert tri.bilan_agent("") == "? outil(s), 0 appel(s) d'outil, ? tour(s), 0 refus, ? $"
 
 
 def test_le_schema_de_l_agent_est_celui_du_verdict_sans_ce_que_l_api_refuse():
@@ -269,6 +305,21 @@ def test_l_agent_ne_recoit_aucun_jeton_github(script, monkeypatch):
 
 def test_la_consigne_de_l_agent_existe(script):
     assert script.CONSIGNE.is_file()
+
+
+def test_la_consigne_presente_chaque_depot_que_le_workflow_clone(script):
+    """L'agent du 21/12/2026 cherchait une app iPad dans le seul dépôt du site."""
+    etape = next(
+        e for e in _workflow()["jobs"]["trier"]["steps"] if "git clone" in e.get("run", "")
+    )
+    clones = re.findall(r"\bsources/([\w-]+)", etape["run"])
+    assert set(clones) == {"coprofirst", "coprofirst-ios", "coprofirst-android"}
+    consigne = script.CONSIGNE.read_text(encoding="utf-8")
+    for depot in clones:
+        assert f"`{depot}/`" in consigne, depot
+    assert "api/app/contrat/circulation/" in consigne
+    trier = next(e for e in _workflow()["jobs"]["trier"]["steps"] if e.get("name") == "Trier")
+    assert trier["env"]["SOURCES"].endswith("/sources")
 
 
 # ── Le workflow du dépôt privé, dont la source vit ici ──────────────────────

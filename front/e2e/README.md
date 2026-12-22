@@ -30,7 +30,9 @@ Le serveur de développement démarre tout seul (`webServer` dans
    `MEMBRE_CS` à `/api/auth/me`, la forme déclarée dans `REPONSES_PAR_DEFAUT` pour
    les chemins dont la forme ne se devine pas, un objet vide pour une
    configuration et une liste vide pour le reste ; un test qui veut autre chose
-   le déclare à l'appel. La plupart des specs de ce dossier sont de cette
+   le déclare à l'appel. Ce que la page envoie ou demande se relève par
+   `releverEnvois` et `releverDemandes` (`e2e/releves.ts`), plutôt que par un
+   `page.on('request')` recopié (#3820). La plupart des specs de ce dossier sont de cette
    famille — leur nombre se lit par `ls`, il ne s'écrit pas ici.
 
 ⚠️ **Ce que l'API simulée ne prouve PAS** — et c'est ce qui borne ces tests :

@@ -117,7 +117,9 @@ class DocumentPoint:
     projet: bool = False
 
 
-def _presents(cr: CrGlobal) -> str:
+def _presents(cr: CrGlobal, projet: bool) -> str:
+    """Les présents par groupe. Leur contact ne s'imprime que sur un projet : validé,
+    le compte rendu ne le porte plus, et la validation l'efface (#3803)."""
     lignes = []
     for nature, libelle in GROUPES:
         noms = [
@@ -129,7 +131,7 @@ def _presents(cr: CrGlobal) -> str:
             )
             + (
                 f' <span class="precision">— {escape(", ".join(x for x in (p.telephone, p.email) if x))}</span>'
-                if p.telephone or p.email
+                if projet and (p.telephone or p.email)
                 else ""
             )
             for p in cr.presents
@@ -216,7 +218,7 @@ def html_compte_rendu(doc: DocumentPoint, *, site_nom: str, logo_png: bytes | No
         f"<h1>{TITRE} du {escape(date_longue(point.debut, langue=LANGUE_PAR_DEFAUT))}</h1>"
         '<div class="cote"><div class="point"><h3>Le point</h3>'
         f"<p>{escape(datetime_longue(point.debut, langue=LANGUE_PAR_DEFAUT))}{fin} · {escape(ou_du_point(point))}</p>"
-        f"{_presents(cr)}</div>{_cartouche(doc)}</div>"
+        f"{_presents(cr, doc.projet)}</div>{_cartouche(doc)}</div>"
         f"{tete_html(doc.releve, 'dossiers à traiter', langue=LANGUE_PAR_DEFAUT)}"
         f"<h2>Les dossiers · {nb} — abordés {len(cr.abordees)}, "
         f"non abordées {len(cr.non_traitees)}</h2>"

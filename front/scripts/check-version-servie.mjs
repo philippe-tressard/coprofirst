@@ -58,8 +58,8 @@
  */
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { buildDeCetteSource, CODE_INCONNU } from './lib-build-a-jour.mjs';
+import { lanceDirectement } from './lib-autotest.mjs';
 
 const RACINE = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
@@ -375,8 +375,7 @@ async function selftest() {
 	return ko;
 }
 
-const _lance = process.argv[1] ? pathToFileURL(process.argv[1]).href : '';
-if (import.meta.url === _lance) {
+if (lanceDirectement(import.meta.url)) {
 	const args = process.argv.slice(2);
 	const iSite = args.indexOf('--site');
 	const iClient = args.indexOf('--client');

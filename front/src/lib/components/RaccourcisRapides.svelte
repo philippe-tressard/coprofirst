@@ -73,24 +73,17 @@
 				</a>
 				{#each r.compteurs(sante) as c (c)}
 					{#if c.valeur > 0}
-						{#if c.href}
-							<a
-								href={c.href}
-								class="quick-count quick-count-lien"
-								class:quick-count-urgent={c.ton === 'urgent'}
-								class:quick-count-orange={c.ton === 'orange'}
-							>
-								{c.libelle ? c.libelle(c.valeur, $tn) : c.valeur}
-							</a>
-						{:else}
-							<span
-								class="quick-count"
-								class:quick-count-urgent={c.ton === 'urgent'}
-								class:quick-count-orange={c.ton === 'orange'}
-							>
-								{c.libelle ? c.libelle(c.valeur, $tn) : c.valeur}
-							</span>
-						{/if}
+						<!--  Un lien quand le compteur mène quelque part, sinon une simple pastille. -->
+						<svelte:element
+							this={c.href ? 'a' : 'span'}
+							href={c.href}
+							class="quick-count"
+							class:quick-count-lien={!!c.href}
+							class:quick-count-urgent={c.ton === 'urgent'}
+							class:quick-count-orange={c.ton === 'orange'}
+						>
+							{c.libelle ? c.libelle(c.valeur, $tn) : c.valeur}
+						</svelte:element>
 					{/if}
 				{/each}
 			</div>

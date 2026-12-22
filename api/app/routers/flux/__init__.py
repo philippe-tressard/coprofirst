@@ -97,7 +97,7 @@ from . import (
     sante,
     tickets,
 )
-from .commun import ContexteFlux, registre_de_la_carte
+from .commun import ContexteFlux, registre_de_la_carte, servir_nombre_de_suites
 from .schemas import EpinglesCompte, FluxItem, FluxResponse, FluxSante
 
 #: Fenêtre glissante du fil, en jours — valeur reprise telle quelle du fichier
@@ -169,6 +169,8 @@ def get_flux(
     #  qui regarde le bâtiment, reste au fil, et une idée ou un sondage, dont l'auteur
     #  n'est jamais affiché, aussi (`utils/masquage`).
     items = garder(items, auteurs_masques(session, user), lambda i: i.meta.get("auteur_id"))
+    #  Le nombre de suites de chaque dossier, pour sa gouttière (#3853) : une requête.
+    servir_nombre_de_suites(session, items, user)
     #  « Ce qui me concerne » (#2215), au même point d'assemblage et pour la même
     #  raison : la règle de l'accès (`visibility.concerne`), une fois, sur chaque
     #  élément qui porte un lieu. Ceux qui n'en portent pas restent `None` : ils

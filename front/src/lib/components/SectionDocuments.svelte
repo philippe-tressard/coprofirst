@@ -101,7 +101,7 @@
 		      emoji. Passer par `{@html}` aurait exigé un assainisseur pour un
 		      titre que la page écrit elle-même — une exception de plus à la
 		      règle XSS, pour rien. -->
-		<h2 class="section-title">{titre}</h2>
+		<h2 class="section-title section-title-nu">{titre}</h2>
 		{#if peutModifier}
 			<button class="btn btn-sm" on:click={onAjouter}>+ {$t('Ajouter')}</button>
 		{/if}
@@ -205,9 +205,5 @@
 <style>
 	.section-documents {
 		margin-bottom: 2.5rem;
-	}
-	/*  Seul `margin: 0` differe : la charte pose `margin-bottom` (#607, 28/08/2026). */
-	.section-title {
-		margin: 0;
 	}
 </style>

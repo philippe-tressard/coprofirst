@@ -28,8 +28,8 @@
  */
 import { spawnSync } from 'node:child_process';
 import { resolve, sep } from 'node:path';
-import { autotest } from './lib-autotest.mjs';
-import { inconnu, lignesDuRapport } from './lib-svelte-check.mjs';
+import { autotest, inconnu } from './lib-autotest.mjs';
+import { lignesDuRapport } from './lib-svelte-check.mjs';
 
 const CONFIG = './e2e/tsconfig.json';
 /** Fichiers de `e2e/` le 13/12/2026 : 210. Le plancher laisse retirer des specs, pas tout. */

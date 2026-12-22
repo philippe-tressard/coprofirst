@@ -9,7 +9,7 @@
  *  d'assemblée (et ne part pas sans elles), le règlement ne décrit aucun
  *  périmètre. La copie du plan avait déjà divergé une fois (#470).
  */
-import type { Page, Request } from '@playwright/test';
+import type { Locator, Page, Request } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
 
 const CATEGORIES = [
@@ -71,12 +71,20 @@ function champs(requete: Request): Record<string, string> {
 	return sortie;
 }
 
+/** Enregistre la section, attend l'unique dépôt qui en part et rend ses champs. */
+async function enregistrerLeDepot(
+	section: Locator,
+	depots: Request[],
+): Promise<Record<string, string>> {
+	await section.getByRole('button', { name: /Enregistrer/ }).click();
+	await expect.poll(() => depots.length).toBe(1);
+	return champs(depots[0]);
+}
+
 test('le plan part dans SA catégorie, sans année ni date d’AG', async ({ page }) => {
 	const depots = await residence(page);
 	const section = await remplir(page, /Plans/, 'Ajouter un plan', 'Plan de masse');
-	await section.getByRole('button', { name: /Enregistrer/ }).click();
-	await expect.poll(() => depots.length).toBe(1);
-	const c = champs(depots[0]);
+	const c = await enregistrerLeDepot(section, depots);
 	expect(c.categorie_id).toBe('11');
 	expect(c.titre).toBe('Plan de masse');
 	expect(c.annee).toBeUndefined();
@@ -91,9 +99,7 @@ test('le règlement part dans SA catégorie, sans périmètre décrit', async ({
 		'Ajouter un règlement',
 		'Règlement 2024',
 	);
-	await section.getByRole('button', { name: /Enregistrer/ }).click();
-	await expect.poll(() => depots.length).toBe(1);
-	const c = champs(depots[0]);
+	const c = await enregistrerLeDepot(section, depots);
 	expect(c.categorie_id).toBe('12');
 	expect(c.perimetre_cible).toBeUndefined();
 });
