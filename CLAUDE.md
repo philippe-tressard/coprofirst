@@ -131,7 +131,9 @@ Les portes du code : `api-scaffold` §0.3, que le hook charge avant d'écrire so
 - La CI (`.github/workflows/ci.yml`) joue à chaque PR : pytest sur PostgreSQL, lints du
   front et du backend, Playwright (bureau et mobile, Chromium et WebKit), self-tests des
   scripts d'infra. Les checks requis se lisent dans la protection de `main`. En CI, un test
-  SAUTÉ fait échouer la suite (`scripts/ci/mesure-postgresql.sh`, `issue_sauts`, #2952).
+  SAUTÉ fait échouer la suite (`scripts/ci/mesure-postgresql.sh`, `issue_sauts`, #2952). Un test qui ne vaut qu'au poste
+  (il lit l'outillage de `~/.claude`) se marque `@pytest.mark.poste` : la CI le retire de la collecte
+  (`api/tests/aides_poste.py`, #3877).
 - **Rejouer la CI en local** : `REJEU_PROPRIETAIRE="<lot> #<ticket>" bash
   scripts/poste/rejouer-ci.sh --attendre` (sur le Mac, `--venv` et `TESTS_BASE_URL`). Le
   rejeu s'arrête à la phase rapide ; pytest et Playwright sont confiés à la CI de la PR

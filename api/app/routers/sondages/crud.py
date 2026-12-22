@@ -39,6 +39,7 @@ from .groupe import diffuser_le_sondage
 from .commun import (
     arreter,
     GestesSondages,
+    resultats_servis,
     SondageCreate,
     SondageDetail,
     SondageRead,
@@ -52,10 +53,13 @@ from app.utils.assiste_ia import marquer as marquer_assiste_ia
 from app.utils.langue import langue_de_la_requete
 from app.utils.lecture_pastille.objets import lecture_du_ciblage
 from app.utils.recuperer import ou_404
-from app.utils.pourcentages import part_en_pourcent
 from app.utils.cloche import sonner
 from app.utils.comptes import comptes_ouverts
-from app.utils.votes_communaute import votants_par_sondage
+from app.utils.votes_communaute import (
+    reponses_libres_par_option,
+    resultats_par_sondage,
+    votants_par_sondage,
+)
 
 router = APIRouter(prefix="/sondages", tags=["sondages"])
 
@@ -74,12 +78,12 @@ def list_sondages(
         return []
     # Compter les votants distincts par sondage en une seule requête
     count_map = votants_par_sondage(session, [s.id for s in accessible])
-    #  UN seul instant pour toute la liste : douze sondages qui appelleraient
-    #  `utcnow()` chacun ne dateraient plus la même clôture. Même raison que
-    #  `ContexteFlux.now` — c'est d'ailleurs pourquoi `sondage_clos` prend
-    #  `maintenant` en paramètre au lieu de le lire lui-même.
+    #  UN seul instant pour toute la liste, sinon deux sondages ne dateraient plus la
+    #  même clôture (`ContexteFlux.now`) : `sondage_clos` le prend en paramètre.
     maintenant = horloge.maintenant()
     seuil_jours = seuil_archivage_jours(session)
+    clos = {s.id: sondage_clos(s, maintenant) for s in accessible}
+    decomptes = resultats_servis(session, accessible, clos)  # les barres de la carte (#3829)
     result = []
     for s in accessible:
         d = SondageRead.model_validate(s).dans_la_langue(langue)
@@ -87,7 +91,8 @@ def list_sondages(
         d.nb_votants = count_map.get(s.id, 0)
         #  La liste ne laisse plus l'écran conclure : c'est la MÊME fonction que
         #  la fiche, le vote, la modification et le fil (#468).
-        d.cloture = sondage_clos(s, maintenant)
+        d.cloture = clos[s.id]
+        d.resultats = decomptes.get(s.id)
         #  Idem pour l'archivage : la règle du site, transportée. Le seuil est
         #  lu UNE fois hors de la boucle — deux sondages du même appel ne
         #  peuvent pas être tranchés sur des seuils différents.
@@ -146,12 +151,17 @@ def get_sondage(
 
     cloture = sondage_clos(s, horloge.maintenant())
 
-    #  Le filtrage est ICI, pas côté front : un masquage d'affichage laisse les
-    #  décomptes dans la réponse réseau. La règle elle-même vit dans
-    #  `utils/visibility.py`, à côté de `sondage_accessible` — et elle y est
-    #  testée (tests/test_resultats_sondage.py), point d'appel compris.
+    #  Filtré ICI, pas côté front (un masquage laisse les décomptes dans la réponse) ;
+    #  la règle vit dans `utils/visibility.py` (tests/test_resultats_sondage.py).
     resultats_visibles = resultats_sondage_visibles(s.resultats_publics, cloture)
 
+    #  Les décomptes et la PART de chaque option (#3060) se calculent une fois, pour la
+    #  fiche et la carte (`resultats_par_sondage`, #3829) : le site et les apps la lisent,
+    #  aucun ne la recompose. Sous la même décision que `nb_votes` : la part révèle autant.
+    decomptes, libres = {}, {}
+    if resultats_visibles:
+        decomptes = {o["id"]: o for o in resultats_par_sondage(session, [s.id])[s.id]}
+        libres = reponses_libres_par_option(session, s.id)
     options_out = []
     for opt in sorted(options_db, key=lambda o: o.ordre):
         option = {
@@ -161,25 +171,13 @@ def get_sondage(
             "champ_libre": opt.champ_libre,
         }
         if resultats_visibles:
-            votes_opt = session.exec(
-                select(VoteSondage).where(VoteSondage.option_id == opt.id)
-            ).all()
-            option["nb_votes"] = len(votes_opt)
-            option["reponses_libres"] = [
-                v.reponse_libre for v in votes_opt if v.reponse_libre and v.reponse_libre.strip()
-            ]
+            option["nb_votes"] = decomptes[opt.id]["nb_votes"]
+            option["part"] = decomptes[opt.id]["part"]
+            option["reponses_libres"] = libres.get(opt.id, [])
         #  Clés ABSENTES et non mises à zéro quand les résultats sont masqués :
         #  « 0 vote » se lirait comme « personne n'a voté », ce qui est une autre
         #  information, et fausse.
         options_out.append(option)
-
-    if resultats_visibles:
-        #  La part de chaque option, en pour cent, se calcule ICI (#3060) : le site
-        #  et les apps la lisent, aucun ne la recompose, et l'arrondi est le même
-        #  partout. Sous la même décision que `nb_votes` : la part révèle autant.
-        total_votes = sum(option["nb_votes"] for option in options_out)
-        for option in options_out:
-            option["part"] = part_en_pourcent(option["nb_votes"], total_votes)
 
     # Enrichissement partagé (nom + bâtiment + rôle, CS mis en avant) — même helper
     # que idées/annonces pour une UX cohérente. CS/admin d'abord, puis chronologique.
