@@ -125,7 +125,7 @@ test('supprimer un bail : confirmation partagée, rien n’est envoyé sans elle
 			return [BAIL];
 	});
 	const ecritures = suivreEcritures(page);
-	await page.goto('/mon-lot/location');
+	await page.goto('/espace-cs/baux');
 	await attendreHydratation(page);
 
 	await page

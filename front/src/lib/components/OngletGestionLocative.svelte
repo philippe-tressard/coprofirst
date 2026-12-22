@@ -1,6 +1,8 @@
 <!--
   **L'onglet « Gestion locative »** de « Mes lots & accès » : les baux d'un
-  bailleur, ses locataires, et ce qu'il leur a confié.
+  bailleur, ses locataires, et ce qu'il leur a confié. En mode `conseil`, l'onglet
+  « Baux » de l'Espace CS : tous les baux. Le mode est un paramètre, jamais le rôle
+  de qui regarde (#3918) : le conseil qui loue son lot ne voit ici que ses baux.
 
   ## Pourquoi extrait (12/09/2026, #928)
 
@@ -23,10 +25,8 @@
   confirme EN PLACE dans la carte (`GesteEnPlace`), et supprimer passe par
   `confirmerPuis(SUPPRESSION(…))`.
 
-  ⚠️ Ce qui reste à la page, et pourquoi : la liste des baux (`bind:baux`), que
-  la vue bailleur lit aussi ; l'ouverture de la création et les lots cochés,
-  que l'en-tête et la vue bailleur posent ; la correction d'un locataire et ses
-  accès, qui s'ouvrent aussi depuis la vue bailleur.
+  ⚠️ Restent à l'écran hôte la liste des baux, l'ouverture de la création et la
+  correction et les accès d'un bail (`GestesBail`), qu'ouvre aussi la vue bailleur.
 -->
 <script lang="ts">
 	import { remplacerParId } from '#lib/utils.ts';
@@ -36,7 +36,7 @@
 	import { safeHtml } from '#lib/sanitize.ts';
 	import GesteEnPlace from '#lib/components/GesteEnPlace.svelte';
 	import Onglet from '#lib/components/Onglet.svelte';
-	import { estModerateur, quandAuthResolue } from '#lib/stores/auth.ts';
+	import { quandAuthResolue } from '#lib/stores/auth.ts';
 	import { TITRE_ARCHIVES } from '#lib/archives.ts';
 	import { bailleur as bailApi, type Bail, type MonLot, type ObjetRemis } from '#lib/api/index.ts';
 	import {
@@ -53,8 +53,13 @@
 	import { toast } from '#lib/components/Toast.svelte';
 
 	//  Les routes viennent de la TABLE, jamais écrites ici (`lint:pages`).
-	const ROUTE_BAUX_ACTIFS = routeSousOnglet('mon-lot', 'location', 'actif');
-	const ROUTE_BAUX_ARCHIVES = routeSousOnglet('mon-lot', 'location', 'archives');
+	//  Les sous-onglets de l'écran qui l'accueille : l'Espace CS ou Mes lots.
+	$: ROUTE_BAUX_ACTIFS = conseil
+		? routeSousOnglet('espace-cs', 'baux', 'actif')
+		: routeSousOnglet('mon-lot', 'location', 'actif');
+	$: ROUTE_BAUX_ARCHIVES = conseil
+		? routeSousOnglet('espace-cs', 'baux', 'archives')
+		: routeSousOnglet('mon-lot', 'location', 'archives');
 	import { routeSousOnglet } from '#lib/routes-onglets.ts';
 	import BadgeStatutBail from '#lib/components/BadgeStatutBail.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
@@ -67,10 +72,12 @@
 	export let bauxTermines: Bail[] = [];
 	export let bauxLoading = false;
 	export let lots: MonLot[] = [];
+	/**  L'Espace CS (tous les baux, routes du conseil) ou Mes lots (les siens). */
+	export let conseil = false;
 	//  Où le conseil enregistre un arrivant (#3778), et qui est lié à chacun (#3883).
 	let duConseil: LotsDuConseil = { lots: [], nommes: [] };
 	quandAuthResolue(async () => {
-		if ($estModerateur) duConseil = await lotsDuConseil($t);
+		if (conseil) duConseil = await lotsDuConseil($t);
 	});
 
 	/** Le sous-onglet courant — « actif » ou « archives ». */
@@ -94,17 +101,17 @@
 	let dateSortie = '';
 
 	async function creerBail() {
-		const refus = refusBailNeuf($estModerateur, newBailLotIds, newBail, newBailLocataireId, $t);
+		const refus = refusBailNeuf(conseil, newBailLotIds, newBail, newBailLocataireId, $t);
 		if (refus) return toast('error', refus);
 		savingBail = true;
 		try {
-			const nouvellesBaux = await gestesBail($estModerateur).creer({
+			const nouvellesBaux = await gestesBail(conseil).creer({
 				lot_ids: [...newBailLotIds],
 				...newBail,
 				locataire_id: newBailLocataireId ?? null,
 				date_sortie_prevue: newBail.date_sortie_prevue || null,
 			});
-			const relus = $estModerateur ? lireBaux() : null; //  le remplacé est terminé
+			const relus = conseil ? lireBaux() : null; //  le remplacé est terminé
 			baux = relus ? await relus : [...nouvellesBaux, ...baux];
 			showNewBail = false;
 			newBailLotIds = new Set();
@@ -131,7 +138,7 @@
 		if (!bailATerminer) return;
 		const cible = bailATerminer;
 		await tenter(async () => {
-			const updated = await gestesBail($estModerateur).terminer(cible.id, {
+			const updated = await gestesBail(conseil).terminer(cible.id, {
 				date_sortie_reelle: dateSortie || null,
 			});
 			baux = remplacerParId(baux, updated);
@@ -195,13 +202,10 @@
 	//  produit un tableau nu chez le voisin — le défaut de `standards/02` §4 ter,
 	//  celui qui ne casse rien et qui se voit en production.
 
-	//  🔴 La table des libellés vivait ICI, puis descendait en prop chez
-	//  `OngletGestionLocative`, qui recomposait la TEINTE du même état en
-	//  ternaire. Le libellé et la couleur d'un état sont deux attributs d'une
-	//  même chose : ils se déclarent ensemble, dans `#lib/bail`.
+	//  🔴 Libellé et teinte d'un état se déclarent ensemble, dans `#lib/bail`.
 
 	//  Ceux du bailleur, ou TOUS ceux de la résidence pour le conseil (#3778).
-	$: lotsCoches = $estModerateur
+	$: lotsCoches = conseil
 		? lotsACocher(duConseil.lots, bauxActifs, true, $t, duConseil.nommes)
 		: lotsACocher(lots, bauxActifs, false, $t);
 </script>
@@ -221,7 +225,7 @@
 	{#if showNewBail}
 		<FormulaireBail
 			lots={lotsCoches}
-			intitule={$estModerateur ? $t('Nouvel arrivant') : null}
+			intitule={conseil ? $t('Nouvel arrivant') : null}
 			bind:lotIds={newBailLotIds}
 			bind:bail={newBail}
 			bind:locataireId={newBailLocataireId}
@@ -343,7 +347,7 @@
 										{bailATerminer?.id === bail.id ? $t('Annuler') : $t('Terminer')}
 									</button>
 								{/if}
-								{#if $estModerateur}
+								{#if conseil}
 									<button
 										class="btn btn-xs btn-danger"
 										on:click={() => {
