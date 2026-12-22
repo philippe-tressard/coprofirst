@@ -99,6 +99,15 @@ DU_PROCESSUS = {
         "la configuration de la plateforme, lue une fois ; ce qui est propre à une "
         "copropriété en sort par le module contexte (#1744)"
     ),
+    ("requetes_en_cours.py", "_en_cours"): (
+        "les requêtes HTTP en cours DU PROCESSUS, toutes copropriétés : la boucle est "
+        "partagée, et son gel se dit pour elle entière ; rien n'en sort que méthode, "
+        "gabarit et âge (#3900)"
+    ),
+    ("requetes_en_cours.py", "_surveillee"): (
+        "la boucle d'événements du processus, son fil et son battement (#3900)"
+    ),
+    ("requetes_en_cours.py", "_garde"): ("le fil de garde de la boucle, un par processus (#3900)"),
     ("utils/recherche_affaires.py", "_plat()"): (
         "le repli d'UN caractère (accents, casse) : fonction pure d'un caractère"
     ),
