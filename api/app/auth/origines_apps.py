@@ -10,10 +10,11 @@ L'app iOS (ASAuthorization) présente, elle, `https://<hôte>` : rien à ajouter
 
 ## La liste est fermée
 
-- **Les clés de signature de Google Play seules** (Play App Signing) : l'app installée
-  depuis Google Play porte la signature de Google, jamais celle du poste. Ce sont les
-  trois premières empreintes de `front/static/.well-known/assetlinks.json`, dans son
-  ordre (l'actuelle, classique et post-quantique, puis la précédente).
+- **La clé de signature actuelle de Google Play, seule** (Play App Signing) : l'app
+  installée depuis Google Play porte la signature de Google, jamais celle du poste, et
+  c'est l'actuelle, classique, qu'elle présente. Les deux autres clés de la Play Console
+  (post-quantique, précédente) figurent dans `assetlinks.json` pour les liens, mais
+  aucun appareil ne les a présentées : les admettre ici se décide sur un constat réel.
 - **Jamais la clé de débogage du poste** : `assetlinks.json` la déclare pour ouvrir les
   liens dans les essais, mais une app de débogage n'entre pas avec la passkey d'un
   compte réel.
@@ -47,5 +48,8 @@ def origine_android(empreinte: str) -> str:
     return PREFIXE_ANDROID + base64.urlsafe_b64encode(octets).rstrip(b"=").decode("ascii")
 
 
+#: La clé que présente une installation depuis Google Play : l'actuelle, classique.
+EMPREINTE_SIGNATURE_PLAY = EMPREINTES_GOOGLE_PLAY[0]
+
 #: Les origines des apps admises, calculées une fois.
-ORIGINES_ANDROID: tuple[str, ...] = tuple(origine_android(e) for e in EMPREINTES_GOOGLE_PLAY)
+ORIGINES_ANDROID: tuple[str, ...] = (origine_android(EMPREINTE_SIGNATURE_PLAY),)

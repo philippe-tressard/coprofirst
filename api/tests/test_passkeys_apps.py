@@ -2,7 +2,7 @@
 
 L'app Android (Credential Manager) écrit dans sa réponse l'origine
 `android:apk-key-hash:<empreinte du signataire>` ; l'app iOS, `https://<hôte>` comme le
-navigateur. La liste est fermée (`app/auth/origines_apps`) : les clés de Google Play,
+navigateur. La liste est fermée (`app/auth/origines_apps`) : la clé actuelle de Google Play,
 jamais celle de débogage du poste, jamais une origine `android:` reçue pour sa forme.
 Les deux cérémonies (enregistrer, entrer) se jugent sur la même liste.
 
@@ -35,12 +35,15 @@ MOT_DE_PASSE = "Passkey-Apps-1"
 #: les liens dans les essais, il n'ouvre jamais une session.
 EMPREINTE_DEBOGAGE = "DC:C2:DA:73:1A:A7:D7:FB:39:BA:36:67:DC:24:13:45:8D:B8:0F:78:C1:BA:CD:A8:90:86:9B:79:04:9E:1A:B1"
 
-ORIGINE_PLAY = origines_apps.origine_android(origines_apps.EMPREINTES_GOOGLE_PLAY[0])
+ORIGINE_PLAY = origines_apps.origine_android(origines_apps.EMPREINTE_SIGNATURE_PLAY)
 
 #: Des origines qu'aucune app admise ne présente : la clé de débogage, une empreinte
 #: inventée de la bonne forme, une chaîne `android:` quelconque, un autre site.
 ORIGINES_REFUSEES = {
     "debogage": origines_apps.origine_android(EMPREINTE_DEBOGAGE),
+    #  Clés de la Play Console qu'aucun appareil n'a présentées : refusées jusqu'au constat.
+    "play-post-quantique": origines_apps.origine_android(origines_apps.EMPREINTES_GOOGLE_PLAY[1]),
+    "play-precedente": origines_apps.origine_android(origines_apps.EMPREINTES_GOOGLE_PLAY[2]),
     "empreinte-inconnue": origines_apps.origine_android("AB:" * 31 + "AB"),
     "android-arbitraire": "android:apk-key-hash:n-importe-quoi",
     "prefixe-seul": origines_apps.PREFIXE_ANDROID,
@@ -85,12 +88,10 @@ def test_une_empreinte_qui_n_est_pas_un_sha256_est_refusee():
         origines_apps.origine_android("AB:CD")
 
 
-def test_les_origines_admises_sont_le_site_et_les_cles_de_google_play_seules():
+def test_les_origines_admises_sont_le_site_et_la_cle_actuelle_de_google_play():
     admises = passkeys.origines_admises("https://residence.example")
     assert admises[0] == "https://residence.example"
-    assert admises[1:] == [
-        origines_apps.origine_android(e) for e in origines_apps.EMPREINTES_GOOGLE_PLAY
-    ]
+    assert admises[1:] == [ORIGINE_PLAY]
     assert EMPREINTE_DEBOGAGE not in origines_apps.EMPREINTES_GOOGLE_PLAY
     assert not set(ORIGINES_REFUSEES.values()) & set(admises)
 

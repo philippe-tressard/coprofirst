@@ -23,7 +23,7 @@ passe. Rotation, rejeu, `sid`, jetons d'appareil : tout reste où il était.
   site (identifiant résident). La route publique ne dit donc de personne s'il a un
   compte, ni s'il a une passkey.
 - **Les origines admises sont fermées** : `https://<hôte>` (le navigateur, l'app iOS) et
-  l'origine de l'app Android signée par Google Play (`origines_apps`, #3904) — rien
+  l'origine de l'app Android installée par Google Play (`origines_apps`, #3904) — rien
   d'autre, ni la clé de débogage, ni une origine `android:` arbitraire.
 - **La personne est vérifiée** (`user_verification` exigée) : un appareil déverrouillé
   qui traîne ne suffit pas, il faut le visage, l'empreinte ou le code.
