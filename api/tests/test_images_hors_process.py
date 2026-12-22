@@ -100,6 +100,48 @@ def test_pillow_ne_s_emploie_que_dans_le_moteur():
     )
 
 
+#: Les modules de Pillow que l'API n'emploie pas : un avis sans correctif les vise, et
+#: son exception (`api/audit-exceptions.json`) repose sur leur absence (#3891).
+MODULES_PIL_SOUS_AVIS = {
+    "ImageMath": "CVE-2026-137940 — division et modulo d'entiers 32 bits : SIGFPE",
+    "_imagingmath": "CVE-2026-137940 — le module C qu'ImageMath appelle",
+}
+
+
+def _noms_employes(arbre: ast.AST):
+    for n in ast.walk(arbre):
+        for nom in _importe(n):
+            yield from nom.split(".")
+        if isinstance(n, ast.Attribute):
+            yield n.attr
+        elif isinstance(n, ast.Name):
+            yield n.id
+        elif isinstance(n, ast.Constant) and isinstance(n.value, str):
+            yield from n.value.split(".")  # importlib.import_module("PIL.ImageMath")
+
+
+def test_aucun_module_de_pillow_sous_avis():
+    """Ni le moteur, ni la démonstration, ni personne : l'exception de l'audit
+    deviendrait fausse au premier appel."""
+    moteur = next(m for m in modules_app() if m.rel == MOTEUR_REL)
+    assert "ImageOps" in set(_noms_employes(moteur.arbre)), (
+        "le balayage ne voit plus les modules de Pillow du moteur : il ne mesure plus rien"
+    )
+    employes = sorted(
+        {
+            (m.rel, nom)
+            for m in modules_app()
+            for nom in _noms_employes(m.arbre)
+            if nom in MODULES_PIL_SOUS_AVIS
+        }
+    )
+    assert not employes, (
+        f"un module de Pillow visé par un avis sans correctif est employé : {employes}. "
+        "Retirer l'appel, ou retirer l'exception de `audit-exceptions.json` une fois "
+        "Pillow corrigé."
+    )
+
+
 def test_cas_zero_et_exceptions_qui_servent():
     usages = set(_usages())
     assert (MOTEUR_REL, "Image.open") in usages and (MOTEUR_REL, "pillow_heif") in usages, (
