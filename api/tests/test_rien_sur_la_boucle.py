@@ -20,6 +20,8 @@ Ce fichier tient :
 from __future__ import annotations
 
 import asyncio
+import threading
+import contextvars
 import logging
 import time
 from types import SimpleNamespace
@@ -145,6 +147,9 @@ def test_vingt_requetes_d_un_coup_l_arbre_oublie(
     equipements_de_la_base_servie, caplog, monkeypatch
 ):
     jeton, code = equipements_de_la_base_servie
+    #  Le VRAI pool, exprès : c'est lui que l'incident a épuisé. Il tient ici jusqu'à
+    #  quinze connexions, une seconde au plus — prises sur les trente que la CI réserve
+    #  hors de ses workers (`mesure-postgresql.sh`), ce test étant le seul à le faire.
     #  Un défaut revenu attendrait le délai du pool à chaque libellé : deux secondes
     #  suffisent à le voir, sans faire durer le test une demi-heure.
     monkeypatch.setattr(database.engine.pool, "_timeout", DELAI_DU_POOL)
@@ -320,3 +325,26 @@ def test_le_demarrage_n_est_pas_une_requete():
     asyncio.run(contexte.ResolutionCopropriete(temoin)({"type": "lifespan"}, None, None))
     assert vues == [False]
     assert boucle.retient_le_service() is False  # un fil sans boucle
+
+
+def test_la_boucle_privee_d_un_fil_ne_retient_personne():
+    """Un fil de la requête qui joue `asyncio.run(...)` — l'expédition d'un compte rendu,
+    une transcription — hérite du marqueur de la requête et fait tourner SA boucle : elle
+    ne retient pas le serveur, et la base s'y attend comme dans tout fil."""
+    vues: list[bool] = []
+
+    async def dans_sa_boucle():
+        vues.append(boucle.retient_le_service())
+
+    async def servir():
+        with boucle.requete_servie():
+            fil = threading.Thread(
+                target=contextvars.copy_context().run, args=(asyncio.run, dans_sa_boucle())
+            )
+            fil.start()
+            await asyncio.get_running_loop().run_in_executor(None, fil.join)
+            vues.append(boucle.retient_le_service())
+
+    with aides_boucle.fautes_attendues():
+        asyncio.run(servir())
+    assert vues == [False, True]

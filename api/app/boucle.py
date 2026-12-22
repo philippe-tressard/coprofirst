@@ -27,7 +27,9 @@ d'une requête passe par elle —, puis a recommencé au champ suivant. Le site 
 Le démarrage (`lifespan`) tourne lui aussi dans ce fil, et il lit la base : rien n'est
 encore servi, il ne retient personne. La règle ne vaut donc que sous
 `requete_servie()`, que l'intergiciel le plus extérieur pose pour chaque requête
-(`contexte.ResolutionCopropriete`) ; ses tâches de fond en héritent.
+(`contexte.ResolutionCopropriete`) ; ses tâches de fond en héritent. Et que dans SA
+boucle : un fil de la requête qui joue `asyncio.run(...)` fait tourner la sienne, où
+la base s'attend comme dans tout fil.
 
 🔒 `tests/aides_boucle.py` fait échouer tout test dont une requête lit la base, prend
 une connexion ou consulte un cache relu dans ce fil.
@@ -40,14 +42,21 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 
-_requete: ContextVar[bool] = ContextVar("requete_servie", default=False)
+#: La boucle qui sert la requête en cours — `None` hors de toute requête. La BOUCLE, et
+#: non un drapeau : le contexte d'une requête suit ses fils, et un fil qui joue
+#: `asyncio.run(...)` fait tourner la sienne, qui ne retient personne.
+_requete: ContextVar[asyncio.AbstractEventLoop | None] = ContextVar("requete_servie", default=None)
 
 
 @contextmanager
 def requete_servie() -> Iterator[None]:
     """Le bloc sert une requête : ce qui s'y exécute dans le fil de la boucle retient
     les autres. Posé par `contexte.ResolutionCopropriete`, et par lui seul."""
-    jeton = _requete.set(True)
+    try:
+        boucle_du_service = asyncio.get_running_loop()
+    except RuntimeError:  # posé hors de toute boucle : rien à retenir
+        boucle_du_service = None
+    jeton = _requete.set(boucle_du_service)
     try:
         yield
     finally:
@@ -74,7 +83,13 @@ def retient_le_service() -> bool:
     (`cache_relu.valeur`, `database.ReserveBornee`) — par ce module, jamais importée
     seule : le garde-fou de la suite s'y branche.
     """
-    return _requete.get() and dans_le_fil()
+    boucle_du_service = _requete.get()
+    if boucle_du_service is None:
+        return False
+    try:
+        return asyncio.get_running_loop() is boucle_du_service
+    except RuntimeError:
+        return False
 
 
 __all__ = ["dans_le_fil", "requete_servie", "retient_le_service"]
