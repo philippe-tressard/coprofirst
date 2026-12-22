@@ -356,6 +356,13 @@ Le code de départ : `GABARIT.md`, §4.
   repli) ; le pool y refuse une connexion plutôt que de l'attendre
   (`database.ReserveBornee`, `ConnexionRefusee`) ; 🔒 `aides_boucle.rien_sur_la_boucle`
   fait échouer tout test dont une requête y touche la base (`TESTS.md`).
+- **Une requête ne prend pas une seconde connexion** (#3899) : une lecture appelée par
+  une route reçoit la session de la route, jamais `contexte.nouvelle_session()` pendant
+  que celle-ci tient la sienne. Quinze requêtes qui attendent chacune leur seconde ne
+  rendent jamais la première : le pool (`database.ReserveBornee`) ne l'attend donc
+  qu'`ATTENTE_SECONDE` (`app/connexions_tenues`), puis la refuse. 🔒
+  `tests/aides_connexions.py`, sur toute la suite : une nouvelle se refuse, les
+  connues se déclarent dans `SECONDES_CONNEXIONS`, avec leur raison.
 - Une règle d'appartenance (« cet objet est-il le mien ? ») va dans
   `auth/appartenance.py`, jamais dans le routeur (#1028).
 
