@@ -96,8 +96,13 @@ test('toutes les barres partent du même bord, quel que soit le libellé (#3902)
 }) => {
 	const pistes = carte(page, LONG.question).locator('.result-bar-wrap');
 	await expect(pistes).toHaveCount(3);
-	const bords = await pistes.evaluateAll((els) =>
-		els.map((el) => Math.round(el.getBoundingClientRect().left)),
-	);
-	expect(new Set(bords).size, `bords gauches : ${bords.join(', ')}`).toBe(1);
+	//  Mesurée dans un `expect.poll` : le premier rendu peut encore bouger (#1830).
+	await expect
+		.poll(async () => {
+			const bords = await pistes.evaluateAll((els) =>
+				els.map((el) => Math.round(el.getBoundingClientRect().left)),
+			);
+			return bords.join(', ');
+		})
+		.toMatch(/^(\d+), \1, \1$/);
 });
