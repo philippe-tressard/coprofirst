@@ -14,6 +14,7 @@ import type { Page } from '@playwright/test';
 import { MEMBRE_CS, expect, simulerApi, test } from './aides';
 import { simulerAnglais } from './anglais';
 import { lectureServie } from './apercus-lecture';
+import { ETIQUETTE_MISE_EN_PAGE } from './mise-en-page';
 
 const LIGNE = {
 	numero: 'TK-109008',
@@ -102,8 +103,8 @@ test('le fil rend la ligne de la carte d’affaire, sans 📌', async ({ page })
 /*
  *  **Rien ne sort de la ligne, au téléphone compris** (27/09/2026, arbitré à
  *  l'écran) : la ligne défilait sans barre visible, et l'auteur — son dernier
- *  élément — se lisait « ✍️ Jear ». Au téléphone elle passe désormais à la ligne
- *  (`EnteteCarte`). Mesuré sur la carte la plus chargée du fichier : urgente,
+ *  élément — se lisait « ✍️ Jear ». Elle passe désormais à la ligne (au bureau
+ *  aussi depuis le 22/12/2026, `EnteteCarte`). Mesuré sur la carte la plus chargée du fichier : urgente,
  *  épinglée, périmètre, IA, et un nom d'auteur long.
  */
 test('l’auteur se lit en entier sur la dernière ligne', async ({ page }) => {
@@ -117,6 +118,65 @@ test('l’auteur se lit en entier sur la dernière ligne', async ({ page }) => {
 	const auteur = await tags.getByText(`✍️ ${AUTEUR}`).boundingBox();
 	expect(auteur!.x + auteur!.width).toBeLessThanOrEqual(carte!.x + carte!.width);
 });
+
+/*
+ *  **Un périmètre long ne pousse rien hors de la carte** (22/12/2026, signalé à
+ *  l'écran) : au bureau la ligne défilait sans barre, et derrière un 🔹 de cinq
+ *  lieux le n° du dossier et l'auteur sortaient du cadre — carte pliée comme
+ *  dépliée, sur la page Dossiers comme au fil. La ligne passe désormais à la ligne à toutes les largeurs, et le 🔹
+ *  plus large qu'elle coupe son propre texte. Mesuré au bureau ET au téléphone.
+ */
+const PERIMETRE_LONG =
+	'Bât. 1 › Hall d’entrée · Bât. 2 › Hall d’entrée · Bât. 3 › Hall d’entrée · ' +
+	'Bât. 4 › Hall d’entrée · Extérieurs › Portillons';
+
+const LIGNE_LONGUE = { ...LIGNE, perimetre_libelle: PERIMETRE_LONG };
+for (const [ecran, route, selecteur] of [
+	['la page Dossiers', '/tickets', '.carte-liste'],
+	['le fil d’actualité', '/tableau-de-bord', '.flux-groupes .carte-liste'],
+] as const) {
+	test(`${ecran} : un périmètre long laisse le n° et l’auteur dans la carte, pliée et dépliée ${ETIQUETTE_MISE_EN_PAGE}`, async ({
+		page,
+	}) => {
+		await simulerApi(page, (chemin) => {
+			if (chemin === '/api/tickets') return [{ ...AFFAIRE, ...LIGNE_LONGUE }];
+			if (chemin === '/api/flux')
+				return {
+					...FLUX,
+					items: [{ ...FLUX.items[0], meta: { ...FLUX.items[0].meta, affaire: LIGNE_LONGUE } }],
+				};
+		});
+		await page.goto(route);
+		const carte = page.locator(selecteur).first();
+		const tags = carte.locator('.ec-tags').first();
+		const dansLaCarte = async (etat: string) => {
+			//  Cas zéro : le 🔹 long est bien rendu, sinon rien ne déborderait.
+			await expect(tags.locator('.badge-perimetre'), `${etat} : 🔹 absent`).toContainText(
+				'Portillons',
+			);
+			const debord = await tags.evaluate((el) => el.scrollWidth - el.clientWidth);
+			expect(
+				debord,
+				`${etat} : la ligne déborde, ce qui dépasse ne se voit pas`,
+			).toBeLessThanOrEqual(1);
+			const cadre = (await carte.boundingBox())!;
+			for (const element of [
+				tags.locator('.badge-perimetre'),
+				tags.getByText('#TK-109008'),
+				tags.getByText(`✍️ ${AUTEUR}`),
+			]) {
+				const boite = (await element.boundingBox())!;
+				expect(boite.x + boite.width, `${etat} : sorti de la carte`).toBeLessThanOrEqual(
+					cadre.x + cadre.width,
+				);
+			}
+		};
+		await dansLaCarte('pliée');
+		await carte.locator('.ec-titre-btn').click();
+		await expect(carte).toHaveClass(/\bexpanded\b/);
+		await dansLaCarte('dépliée');
+	});
+}
 
 /*
  *  **Les cartes de la communauté disent qui les lit** (#1373, arbitré le

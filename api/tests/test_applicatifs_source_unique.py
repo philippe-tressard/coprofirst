@@ -34,11 +34,12 @@ COMPOSE = yaml.safe_load((RACINE / "docker-compose.yml").read_text(encoding="utf
 #: La base : le seul service qui n'est pas de l'application.
 BASE = "postgres"
 
-#: Un `docker compose up|stop|down` en position de commande, SANS service nommé :
+#: Un `docker compose up|stop|down|restart` en position de commande, SANS service nommé
+#: (`restart` DÉMARRE aussi un conteneur arrêté, #3898) :
 #: le verbe, ses options (`-d`, `--no-recreate`, `-t 30`…), puis la fin de la
 #: commande. Un service, une variable de liste ou `"$@"` (la porte) le satisfont.
 SANS_LISTE = re.compile(
-    r"docker\s+compose(?:\s+-f\s+\S+)?\s+(?:up|stop|down)((?:\s+-[-\w]+(?:\s+\d+)?)*)"
+    r"docker\s+compose(?:\s+-f\s+\S+)?\s+(?:up|stop|down|restart)((?:\s+-[-\w]+(?:\s+\d+)?)*)"
     #  Fin de commande — un guillemet qui FERME (pas celui qui ouvre `"$@"`).
     r"\s*(?:$|[;&|>)`]|2>|[\"'](?![$\w]))"
 )
@@ -150,6 +151,7 @@ def test_le_motif_voit_les_gestes_du_15_10():
         '    docker compose -f "$REPO/docker-compose.yml" up -d',  # MaJ (#1999)
         '"cd /opt/5hostachy && docker compose stop 2>/dev/null"',  # health-watch, isolement
         "docker compose down -t 30;",
+        "docker compose restart -t 10 >/dev/null",  # redémarre — et démarre — tout (#3898)
     ]
     assert all(SANS_LISTE.search(f) for f in fautives), [
         f for f in fautives if not SANS_LISTE.search(f)
@@ -160,6 +162,7 @@ def test_le_motif_voit_les_gestes_du_15_10():
         'docker compose up -d --no-recreate "$SERVICE_BASE"',
         "docker compose stop postgres >/dev/null",
         "docker compose ps",
+        "docker compose restart -t ${3:-10} api >/dev/null 2>&1",  # lib-redemarrage-api
     ]
     assert not any(SANS_LISTE.search(i) for i in innocentes)
     assert DEMARRER_NU.search("  if demarrer_conteneurs; then")
@@ -173,7 +176,7 @@ def test_le_motif_voit_les_gestes_du_15_10():
 #: Le geste NOMMÉ, sans rien autour — « un `docker compose up -d` complet démarre la
 #: base » : une mention, pas une commande à recopier.
 MENTION_DU_GESTE = re.compile(
-    r"docker\s+compose\s+(?:up|stop|down)(?:\|(?:up|stop|down))*(?:\s+-[-\w]+(?:\s+\d+)?)*",
+    r"docker\s+compose\s+(?:up|stop|down|restart)(?:\|(?:up|stop|down|restart))*(?:\s+-[-\w]+(?:\s+\d+)?)*",
     re.IGNORECASE,
 )
 #: Un paragraphe : une apostrophe inverse orpheline ne décale pas tout le fichier.
