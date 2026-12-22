@@ -6,16 +6,16 @@ elle, est répliquée — le pair y lit ce qui a été effacé, et le rejoue sur
 quand il prend la main (`utils/effacements`). Table neuve : l'image précédente l'ignore,
 revenir en arrière reste un changement d'image (#1757).
 
-Revision ID: 0392
-Revises: 0391
+Revision ID: 0393
+Revises: 0392
 """
 
 import sqlalchemy as sa
 
 from alembic import op
 
-revision = "0392"
-down_revision = "0391"
+revision = "0393"
+down_revision = "0392"
 branch_labels = None
 depends_on = None
 
