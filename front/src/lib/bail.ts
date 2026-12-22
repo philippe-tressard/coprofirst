@@ -25,8 +25,16 @@
 
 import { parAttribut } from '#lib/table-statuts.ts';
 import type { Traduire } from '#lib/i18n/index.ts';
-import { bailleur as bailApi, type MonLot } from '#lib/api/index.ts';
+import {
+	bailleur as bailApi,
+	fiches,
+	lots as lotsApi,
+	type LigneRecherche,
+	type MonLot,
+} from '#lib/api/index.ts';
 import { SEPARATEUR } from '#lib/separateurs.ts';
+import { toast } from '#lib/components/Toast.svelte';
+import { messageErreur } from '#lib/erreurs.ts';
 
 /** Ce qui identifie et joint un locataire — commun aux deux gestes. */
 export interface ChampsLocataire {
@@ -167,6 +175,49 @@ const STATUT_OBJET = parAttribut(STATUTS_OBJET_BAIL);
 export const LIBELLE_STATUT_OBJET: Record<string, string> = STATUT_OBJET.libelle;
 export const BADGE_STATUT_OBJET: Record<string, string> = STATUT_OBJET.badge;
 
+/** Un lot proposé à la sélection. `occupe` grise la ligne ; `noms`, pour le conseil seul :
+ *  qui y est lié, son copropriétaire en tête — ce sur quoi la recherche du formulaire lit. */
+export interface LotACocher {
+	id: number;
+	libelle: string;
+	occupe: boolean;
+	noms?: string[];
+}
+
+/** Les lots où le conseil enregistre un arrivant (#3778), et qui est lié à chacun (#3883). */
+export interface LotsDuConseil {
+	lots: MonLot[];
+	nommes: LigneRecherche[];
+}
+
+/**
+ *  Les lots du conseil, et ce que la recherche des Fiches dit de chacun : qui y est lié, et
+ *  le rang de son copropriétaire. Les deux routes sont ouvertes aux mêmes rôles que
+ *  l'enregistrement (`require_cs_or_admin`). Chaque échec se DIT, par son message.
+ *
+ *  ⚠️ Les noms sont un confort, les lots un besoin : la recherche en échec ne retire pas la
+ *  liste des lots.
+ */
+export async function lotsDuConseil(t: Traduire): Promise<LotsDuConseil> {
+	const [lots, recherche] = await Promise.allSettled([
+		lotsApi.tous(),
+		fiches.rechercher({ objet: 'lots' }),
+	]);
+	if (lots.status === 'rejected') {
+		toast('error', messageErreur(lots.reason, t('Impossible de relire les lots')));
+		return { lots: [], nommes: [] };
+	}
+	if (recherche.status === 'rejected')
+		toast(
+			'error',
+			messageErreur(recherche.reason, t('La recherche par personne est indisponible')),
+		);
+	return {
+		lots: lots.value,
+		nommes: recherche.status === 'fulfilled' ? recherche.value.lignes : [],
+	};
+}
+
 /**
  *  Les lots tels que `FormulaireBail` les attend : un libellé et un état.
  *
@@ -175,14 +226,20 @@ export const BADGE_STATUT_OBJET: Record<string, string> = STATUT_OBJET.badge;
  *
  *  `conseil` : le conseil enregistre un locataire ARRIVANT, qui remplace celui en
  *  place — un lot loué n'est donc pas verrouillé, il dit qui sera remplacé.
+ *
+ *  `nommes` (le conseil, #3883) : chaque lot reçoit ses `noms`, et la liste se CLASSE par
+ *  copropriétaire — sur le rang servi, jamais sur le nom affiché (« Prénom NOM » ne se trie
+ *  pas par nom de famille). Sans copropriétaire connu, en fin de liste, dans l'ordre des
+ *  Fiches : par numéro de lot.
  */
 export function lotsACocher(
 	lots: MonLot[],
 	bauxActifs: { lot_id: number; locataire_nom_affiche?: string | null }[],
 	conseil: boolean,
 	t: Traduire,
-): { id: number; libelle: string; occupe: boolean }[] {
-	return lots.map((l) => {
+	nommes: LigneRecherche[] = [],
+): LotACocher[] {
+	const coches: LotACocher[] = lots.map((l) => {
 		const bail = bauxActifs.find((b) => b.lot_id === l.id);
 		const remplace =
 			conseil && bail
@@ -190,6 +247,25 @@ export function lotsACocher(
 				: '';
 		return { id: l.id, libelle: `${lotLabel(l, t)}${remplace}`, occupe: !conseil && !!bail };
 	});
+	if (!nommes.length) return coches;
+	const APRES = Number.MAX_SAFE_INTEGER;
+	const lu = new Map(nommes.map((ligne, rang) => [ligne.id, { ligne, rang }]));
+	const cle = (id: number) => {
+		const trouve = lu.get(id);
+		return [trouve?.ligne.rang_coproprietaire ?? APRES, trouve?.rang ?? APRES];
+	};
+	return coches
+		.map((c) => {
+			const ligne = lu.get(c.id)?.ligne;
+			const copro = ligne?.coproprietaire;
+			const autres = (ligne?.liens ?? []).filter((nom) => nom !== copro);
+			return { ...c, noms: copro ? [copro, ...autres] : autres };
+		})
+		.sort((a, b) => {
+			const [ra, ia] = cle(a.id);
+			const [rb, ib] = cle(b.id);
+			return ra - rb || ia - ib;
+		});
 }
 
 function lotLabel(lot: MonLot, t: Traduire): string {

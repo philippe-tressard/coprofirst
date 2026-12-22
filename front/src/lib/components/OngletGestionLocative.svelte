@@ -38,14 +38,16 @@
 	import Onglet from '#lib/components/Onglet.svelte';
 	import { estModerateur, quandAuthResolue } from '#lib/stores/auth.ts';
 	import { TITRE_ARCHIVES } from '#lib/archives.ts';
+	import { bailleur as bailApi, type Bail, type MonLot, type ObjetRemis } from '#lib/api/index.ts';
 	import {
-		bailleur as bailApi,
-		lots as lotsApi,
-		type Bail,
-		type MonLot,
-		type ObjetRemis,
-	} from '#lib/api/index.ts';
-	import { bailVierge, gestesBail, lotsACocher, nomLocataire, refusBailNeuf } from '#lib/bail.ts';
+		bailVierge,
+		gestesBail,
+		lotsACocher,
+		lotsDuConseil,
+		nomLocataire,
+		refusBailNeuf,
+		type LotsDuConseil,
+	} from '#lib/bail.ts';
 	import { confirmerPuis, SUPPRESSION } from '#lib/confirmation.ts';
 	import { messageErreur, tenter } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
@@ -65,14 +67,10 @@
 	export let bauxTermines: Bail[] = [];
 	export let bauxLoading = false;
 	export let lots: MonLot[] = [];
-	let lotsDuConseil: MonLot[] = []; //  où le conseil enregistre un arrivant (#3778)
+	//  Où le conseil enregistre un arrivant (#3778), et qui est lié à chacun (#3883).
+	let duConseil: LotsDuConseil = { lots: [], nommes: [] };
 	quandAuthResolue(async () => {
-		if (!$estModerateur) return;
-		try {
-			lotsDuConseil = await lotsApi.tous();
-		} catch (e) {
-			toast('error', messageErreur(e, $t('Impossible de relire les lots')));
-		}
+		if ($estModerateur) duConseil = await lotsDuConseil($t);
 	});
 
 	/** Le sous-onglet courant — « actif » ou « archives ». */
@@ -204,7 +202,7 @@
 
 	//  Ceux du bailleur, ou TOUS ceux de la résidence pour le conseil (#3778).
 	$: lotsCoches = $estModerateur
-		? lotsACocher(lotsDuConseil, bauxActifs, true, $t)
+		? lotsACocher(duConseil.lots, bauxActifs, true, $t, duConseil.nommes)
 		: lotsACocher(lots, bauxActifs, false, $t);
 </script>
 
@@ -310,7 +308,7 @@
 
 					<!-- Détails par bail (lot) -->
 					{#each group.baux as bail (bail.id)}
-						{@const lot = [...lots, ...lotsDuConseil].find((l) => l.id === bail.lot_id)}
+						{@const lot = [...lots, ...duConseil.lots].find((l) => l.id === bail.lot_id)}
 						<div class="bloc-bail">
 							<div class="entete-bail">
 								<div class="lot-bail">
