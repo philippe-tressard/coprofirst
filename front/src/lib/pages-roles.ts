@@ -92,6 +92,16 @@ export const PAGES_ROLES: PageDef[] = [
 				descriptif:
 					"La fiche complète d'une personne ou d'un lot : identité, lots, baux, mandats, badges, dossiers, participation — et ce qui reste à vérifier. La recherche combine ses filtres : bâtiment, étage, nature du lot, lien, bail, badge.",
 			},
+			{
+				//  Né le 21/12/2026 (#3855) : où se trouve un lot. Faute de plans scannés, un
+				//  schéma construit à partir des lots et rangé par le serveur ; chaque case
+				//  mène à la fiche du lot, et la fiche y ramène (`?lot=`).
+				id: 'plan-lots',
+				route: '/espace-cs/plan-lots',
+				label: '🏢 Plan des lots',
+				descriptif:
+					'Où se trouve chaque lot : les bâtiments étage par étage, les sous-sols niveau par niveau, les places et les caves groupées par l’ascenseur ou l’escalier qui y mène. Un schéma, pas un plan à l’échelle.',
+			},
 		],
 	},
 	{
