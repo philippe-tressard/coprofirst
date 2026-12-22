@@ -139,7 +139,9 @@ dernier_redemarrage() {  # $1 actif
 # ── Autotest (job CI `test-scripts`) ──────────────────────────────────────────
 if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     fail=0
-    ok_ko() { if [ "$2" = "$3" ]; then echo "PASS  $1  → $3"; else echo "FAIL  $1  attendu=$2 obtenu=$3"; fail=1; fi; }
+    # shellcheck source=lib-autotest.sh
+    source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-autotest.sh"
+    ok_ko() { autotest_egal "$@" || fail=1; }   # l'aide partagée (#3468), l'attendu d'abord
     #  L'horloge est INJECTÉE : aucun cas ne dépend de la date du jour.
     T0=1797931631
 
