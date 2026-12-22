@@ -46,6 +46,7 @@ from app.models.copropriete import Lot
 from app.models.core import LotImport
 from app.utils.rapprochement_noms import _cle_de_nom
 from app.utils.import_xlsx import normaliser
+from app.utils.tri_naturel import cle_naturelle
 from app.utils.valeurs import valeur
 
 #: Les mots d'un nom qui ne désignent personne en particulier. Sans eux,
@@ -170,19 +171,15 @@ def _par_coproprietaire(session: Session, nature: str) -> Callable[[object], int
 
     def premier(lots: set[int]) -> int | None:
         """Le premier parking par numéro, à défaut le premier lot."""
-        ordre = sorted(lots, key=lambda i: (natures.get(i) != nature, _cle_numero(numeros.get(i))))
+        ordre = sorted(
+            lots, key=lambda i: (natures.get(i) != nature, cle_naturelle(numeros.get(i)))
+        )
         return ordre[0] if ordre else None
 
     def trouver(imp) -> int | None:
         return premier(lots_de(imp.nom_proprietaire))
 
     return trouver
-
-
-def _cle_numero(numero: str | None) -> tuple:
-    """« 9 » avant « 10 » : un numéro de lot se trie comme un nombre quand il en est un."""
-    n = (numero or "").strip()
-    return (0, int(n), "") if n.isdigit() else (1, 0, n)
 
 
 def trouveur_de_lot(type_acces, session: Session) -> Callable[[object], bool]:
