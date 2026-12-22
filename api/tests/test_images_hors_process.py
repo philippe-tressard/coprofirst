@@ -116,6 +116,8 @@ def _noms_employes(arbre: ast.AST):
             yield n.attr
         elif isinstance(n, ast.Name):
             yield n.id
+        elif isinstance(n, ast.Constant) and isinstance(n.value, str):
+            yield from n.value.split(".")  # importlib.import_module("PIL.ImageMath")
 
 
 def test_aucun_module_de_pillow_sous_avis():
