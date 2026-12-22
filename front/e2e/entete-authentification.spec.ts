@@ -20,6 +20,7 @@ const ECRANS: [chemin: string, sousTitre: string][] = [
 	['/auth/mot-de-passe-oublie', 'Mot de passe oublié'],
 	['/auth/reinitialisation-mdp?token=jeton-temoin', 'Nouveau mot de passe'],
 	['/auth/verifier-email?token=jeton-temoin', 'Vérification de l’adresse e-mail'],
+	['/auth/passkeys-secours?jeton=jeton-temoin', 'Passkey perdue'],
 ];
 
 for (const [chemin, sousTitre] of ECRANS) {

@@ -26,4 +26,10 @@ export const passkeys = {
 	retirer: (id: number) => api.delete(`/auth/passkeys/${id}`),
 	defiConnexion: () => api.post<OptionsPasskey>('/auth/passkeys/connexion/defi'),
 	entrer: (reponse: ReponsePasskey) => api.post<User>('/auth/passkeys/connexion', { reponse }),
+	/**  L'appareil perdu d'un administrateur qui doit présenter sa passkey (lot 1b) : un lien
+	 *  part à l'adresse du compte, sur la preuve du mot de passe. */
+	demanderSecours: (email: string, mot_de_passe: string) =>
+		api.post('/auth/passkeys/secours', { email, mot_de_passe }),
+	/**  Le lien servi : les passkeys du compte sont retirées, ses sessions fermées. */
+	servirSecours: (jeton: string) => api.post('/auth/passkeys/secours/servir', { jeton }),
 };
