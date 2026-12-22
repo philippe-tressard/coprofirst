@@ -265,22 +265,18 @@
 	    ligne. Le titre ayant la sienne, il ne reste plus rien à protéger, et deux
 	    lignes de méta sous une carte repliée coûtent plus qu'elles ne rapportent.
 
-	    Les tags DÉFILENT horizontalement plutôt que de se replier : rien n'est
-	    perdu, la date et les actions restent ancrées à droite, et la carte garde
-	    sa hauteur. Même parti que la barre de filtres de /prestataires.
-
-	    🔴 SAUF AU TÉLÉPHONE, quand la ligne déborde (27/09/2026, arbitré à
-	    l'écran). « Rien n'est perdu » n'était vrai qu'en théorie : la barre de
-	    défilement est masquée, et le dernier élément de la ligne — l'AUTEUR,
-	    depuis que `PastillesAffaire` fait la norme — se lisait « ✍️ Jear ». Sur
-	    une carte chargée (état, périmètre, lecteurs, ⚡, numéro, auteur, date),
-	    aucune largeur de téléphone ne suffit. La ligne y passe donc à la ligne,
-	    et seulement quand il le faut ; la date s'aligne sur la dernière.
-	    🔒 `e2e/ligne-pastilles.spec.ts` : rien ne sort de la ligne. */
+	    Les tags DÉFILAIENT horizontalement plutôt que de se replier, « rien n'est
+	    perdu ». Ce n'était vrai qu'en théorie : la barre de défilement est
+	    masquée, et ce qui suit un long élément ne se voit plus. Au téléphone
+	    d'abord (27/09/2026, l'auteur se lisait « ✍️ Jear »), au bureau ensuite
+	    (22/12/2026 : derrière un 🔹 de cinq lieux, le n° du dossier sortait de la
+	    carte). La ligne passe donc à la ligne, à toutes les largeurs et seulement
+	    quand il le faut ; la date s'aligne sur la dernière.
+	    🔒 `e2e/ligne-pastilles.spec.ts` : rien ne sort de la ligne ni de la carte. */
 	.ec-meta {
 		margin-top: 0.6rem;
 		display: flex;
-		align-items: center;
+		align-items: flex-end;
 		justify-content: space-between;
 		gap: 0.4rem 0.6rem;
 		flex-wrap: nowrap;
@@ -338,21 +334,26 @@
 		font-size: var(--fs-xs);
 		display: flex;
 		align-items: center;
-		gap: 0.35rem;
-		flex-wrap: nowrap;
+		gap: 0.25rem 0.35rem;
 		min-width: 0;
-		/*  Barre de défilement masquée : elle apparaîtrait sous chaque carte et
-		    ferait du bruit pour trois badges. */
-		overflow-x: auto;
-		scrollbar-width: none;
-	}
-	.ec-tags::-webkit-scrollbar {
-		display: none;
+		/*  🔴 LA LIGNE PASSE À LA LIGNE, à toutes les largeurs (22/12/2026, signalé
+		    à l'écran). Au bureau elle défilait sous une barre masquée : derrière un
+		    🔹 de cinq lieux, le n° du dossier et l'auteur sortaient du cadre, carte
+		    pliée comme dépliée — le défaut que le téléphone avait déjà eu pour
+		    l'auteur (27/09/2026). Rien de ce qu'elle porte ne se cache plus. */
+		flex-wrap: wrap;
 	}
 	/*  Les badges ne se compriment pas : un « Confidentiel » réduit à « Confid… »
-	    ne dit plus rien, alors qu'un badge sorti du cadre se ramène d'un geste. */
+	    ne dit plus rien. */
 	.ec-tags :global(> *) {
 		flex-shrink: 0;
+	}
+	/*  … sauf le 🔹, le seul dont la longueur vient des données : plus large que la
+	    ligne entière, il coupe SON texte au lieu de sortir de la carte. Sa prise
+	    stable est `badge-perimetre` ; la règle bat `.pa > *` de `PiedCarte`. */
+	.ec-tags :global(.badge-perimetre) {
+		flex-shrink: 1;
+		min-width: 0;
 	}
 	.ec-droite {
 		display: flex;
@@ -365,17 +366,6 @@
 		font-size: var(--fs-sm);
 		color: var(--color-text-muted);
 		white-space: nowrap;
-	}
-	/*  Au téléphone, la ligne se replie au lieu de défiler — voir `.ec-meta`. */
-	@media (max-width: 767px) {
-		.ec-meta {
-			align-items: flex-end;
-		}
-		.ec-tags {
-			flex-wrap: wrap;
-			row-gap: 0.25rem;
-			overflow-x: visible;
-		}
 	}
 
 	/*  L'aperçu de la carte aérée — sa typographie vit dans `ApercuCarte` ;
