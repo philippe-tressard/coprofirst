@@ -136,6 +136,28 @@ dernier_redemarrage() {  # $1 actif
     case "$v" in ''|*[!0-9]*) echo "" ;; *) echo "$v" ;; esac
 }
 
+# ── Les gestes réels, pour `health-watch.sh` (l'autotest les remplace) ───────
+#  Lisent `ACTIVE` et `ACTIVE_IP` de l'appelant ; `ssh_noeud_cmd` (lib-ssh-noeuds)
+#  et `http_code` (lib-sonde) y sont chargés. L'appel SSH est borné : une commande
+#  qui ne rend rien vaut `injoignable`, et le failover suit.
+redemarrer_api_distant() {
+    local sortie code
+    sortie=$(timeout 90 $(ssh_noeud_cmd 8) ptressard@"$ACTIVE_IP" "$(redemarrer_api_sh "$ACTIVE")" 2>/dev/null); code=$?
+    bilan_redemarrage "$sortie" "$code"
+}
+sonder_api_lan()    { [ "$(http_code "http://$ACTIVE_IP/api/health" 5)" = 200 ]; }
+attendre()          { sleep "$1"; }
+noter_redemarrage() { mkdir -p "${REDEMARRAGE_ETAT%/*}" && date +%s > "$REDEMARRAGE_ETAT-$ACTIVE"; }
+
+#  Le courriel d'un redémarrage réussi. $1 actif · $2 code public · $3 journal gardé
+courriel_sur_place() {
+    printf '%s\n' \
+        "Le site public ne répondait plus (HTTP $2) et l'API de $1 ne répondait pas en LAN, sur un nœud sain." \
+        "L'API a été redémarrée sur $1 ; elle répond de nouveau. Aucun failover : la réplique est intacte." \
+        "" "Ses 400 dernières lignes d'avant le redémarrage, sur $1 : $3" \
+        "Un second gel dans l'heure fera basculer." "" "Date : $(date '+%d/%m/%Y à %H:%M')"
+}
+
 # ── Autotest (job CI `test-scripts`) ──────────────────────────────────────────
 if [ "${BASH_SOURCE[0]}" = "$0" ] && [ "${1:-}" = "--selftest" ]; then
     fail=0
@@ -222,6 +244,10 @@ redemarree /tmp/j.log" 0)"
     sp "redémarrage refusé par docker : failover"    "redemarrer" "basculer:echec:redémarrage"  tenter "echec:redémarrage /tmp/j.log" ""
     sp "décision « passer » : aucun geste"           ""           "basculer:non-tente"          "passer:x" ""
     unset -f redemarrer_api_distant noter_redemarrage attendre sonder_api_lan
+
+    echo "== courriel_sur_place =="
+    c=$(courriel_sur_place rpi2 000 /tmp/hostachy-api-figee-x.log)
+    case "$c" in *"/tmp/hostachy-api-figee-x.log"*"second gel"*) echo "PASS  le courriel nomme le journal et la règle" ;; *) echo "FAIL  courriel : $c"; fail=1 ;; esac
 
     echo "== dernier_redemarrage =="
     d=$(mktemp -d); REDEMARRAGE_ETAT="$d/api-redemarree"
