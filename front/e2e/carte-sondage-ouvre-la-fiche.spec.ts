@@ -7,32 +7,19 @@
  *  La carte ne s'ouvrait plus — ni par le titre, ni par l'aperçu, ni par la date —, et
  *  la fiche, seule à montrer les résultats provisoires, était devenue inaccessible.
  *
- *  Le clic se fait AU POINTEUR, au centre de chaque zone : un `locator.click()` viserait
- *  l'élément lui-même et ne dirait rien de ce qui le recouvre. Les gestes de la carte
- *  restent au-dessus du lien : ils sont éprouvés aussi.
+ *  Le clic se fait AU POINTEUR (`cliquerAuCentre`). Les gestes de la carte restent
+ *  au-dessus du lien : ils sont éprouvés aussi.
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { cliquerAuCentre, ligneSondage } from './sondage-simule';
 
 const QUESTION = 'Faut-il repeindre le hall ?';
 
-const LIGNE = {
-	id: 7,
+const LIGNE = ligneSondage({
 	question: QUESTION,
 	description: '<p>Un avis général, sans engagement.</p>',
-	cloture_le: '2027-04-30T10:00:00',
-	cloture_forcee: false,
-	resultats_publics: true,
-	//  Le compte simulé (`MEMBRE_CS`, id 1) en est l'auteur : les gestes sont offerts.
-	auteur_id: 1,
-	cree_le: '2026-05-01T10:00:00',
-	perimetre_cible: ['résidence'],
-	public_cible: ['résidents'],
-	nb_votants: 4,
-	cloture: false,
-	archivee: false,
-	assiste_ia: false,
-};
+});
 
 const FICHE = {
 	...LIGNE,
@@ -55,13 +42,6 @@ async function simulerSondage(page: Page) {
 			body: JSON.stringify(FICHE),
 		}),
 	);
-}
-
-/** Clique au pointeur, au centre de la zone : ce qui la recouvre reçoit le clic. */
-async function cliquerAuCentre(page: Page, zone: ReturnType<Page['locator']>) {
-	const boite = await zone.boundingBox();
-	expect(boite, 'la zone visée est affichée').not.toBeNull();
-	await page.mouse.click(boite!.x + boite!.width / 2, boite!.y + boite!.height / 2);
 }
 
 const carte = (page: Page) => page.locator('.sondage-card').filter({ hasText: QUESTION });

@@ -9,6 +9,7 @@ from datetime import datetime
 from typing import List, Optional
 
 from pydantic import BaseModel
+from sqlmodel import Session
 
 from app.utils.lecture_pastille.modele import Lecture
 from app.utils.assiste_ia import AssisteIACorrection, AssisteIAEntree, AssisteIASortie
@@ -18,9 +19,28 @@ from app.schemas import ListeJson
 from app.schemas_communaute import ReponseCommunauteRead
 from app.utils import horloge
 from app.utils.perimetres.servi import AvecPerimetreLibelle
+from app.utils.visibility import resultats_sondage_visibles
+from app.utils.votes_communaute import resultats_par_sondage
 
 
 # ── helpers ──────────────────────────────────────────────────────────────────
+
+
+def resultats_servis(
+    session: Session, sondages: list[Sondage], clos: dict[int, bool]
+) -> "dict[int, list[ResultatOption]]":
+    """Les décomptes que la LISTE sert, pour les barres de la carte (#3829).
+
+    Sous la règle de la fiche, `resultats_sondage_visibles` (#397) : un sondage dont la
+    case « Afficher les résultats avant la clôture » est décochée n'en sert aucun tant
+    qu'il est ouvert. Le calcul est celui de la fiche (`resultats_par_sondage`)."""
+    visibles = [
+        s.id for s in sondages if resultats_sondage_visibles(s.resultats_publics, clos[s.id])
+    ]
+    return {
+        i: [ResultatOption(**o) for o in options]
+        for i, options in resultats_par_sondage(session, visibles).items()
+    }
 
 
 def arreter(sondage: Sondage, maintenant: datetime) -> None:
@@ -80,6 +100,18 @@ class GestesSondages(BaseModel):
     peut_creer: bool
 
 
+class ResultatOption(BaseModel):
+    """Une réponse et son décompte, tels que `votes_communaute.resultats_par_sondage`
+    les calcule : la fiche et la carte lisent la même part (#3060, #3829)."""
+
+    id: int
+    libelle: str
+    ordre: int = 0
+    champ_libre: bool = False
+    nb_votes: int = 0
+    part: int = 0
+
+
 class SondageRead(AssisteIASortie, AvecPerimetreLibelle):
     id: int
     question: str
@@ -114,6 +146,9 @@ class SondageRead(AssisteIASortie, AvecPerimetreLibelle):
     nouveau: bool = False
     #: Qui le lit (`utils/lecture_pastille`, #2633) — posé par la liste.
     lecture: Optional[Lecture] = None
+    #: Les décomptes, pour les barres de la carte (#3829) — `None` tant que
+    #: `resultats_sondage_visibles` les retient, comme sur la fiche (#397).
+    resultats: Optional[List[ResultatOption]] = None
 
     class Config:
         from_attributes = True
