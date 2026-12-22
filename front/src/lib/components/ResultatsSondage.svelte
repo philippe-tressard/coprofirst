@@ -15,6 +15,12 @@
   `provisoires` (16/11/2026, demandé à l'écran) : tant que le sondage est ouvert,
   les barres le disent — elles se montrent désormais AVANT le vote, au-dessus du
   formulaire, et un décompte en cours ne doit pas se lire comme un résultat.
+
+  Une grille, pas une rangée flex par ligne (#3902, 22/12/2026, constaté à l'écran) :
+  un libellé plus long que la colonne (« Favorable sous conditions ✏️ ») poussait sa
+  barre, qui partait plus à droite que les autres. Les lignes partagent désormais les
+  colonnes de la grille (`subgrid`) : la colonne des libellés prend la largeur du plus
+  long, bornée à la moitié du bloc, et toutes les barres partent du même bord.
 -->
 <script lang="ts">
 	import { fmtNombre, fmtPourcent } from '#lib/utils.ts';
@@ -43,49 +49,56 @@
 			{$t('Résultats provisoires : le sondage est encore ouvert.')}
 		</p>
 	{/if}
-	{#each options as opt (opt.id)}
-		<div class="result-row" class:winner={opt.id === monVote}>
-			<div class="result-label">
-				{opt.libelle}
-				{#if opt.champ_libre}<span class="champ-libre-badge" title={$t('Champ de précision')}>
-						✏️
-					</span>{/if}
-				{#if opt.id === monVote}<span class="badge badge-blue mon-vote">
-						{$t('Mon vote ✓')}
-					</span>{/if}
+	<div class="resultats-grille">
+		{#each options as opt (opt.id)}
+			<div class="result-row" class:winner={opt.id === monVote}>
+				<div class="result-label">
+					{opt.libelle}
+					{#if opt.champ_libre}<span class="champ-libre-badge" title={$t('Champ de précision')}>
+							✏️
+						</span>{/if}
+					{#if opt.id === monVote}<span class="badge badge-blue mon-vote">
+							{$t('Mon vote ✓')}
+						</span>{/if}
+				</div>
+				<div class="result-bar-wrap">
+					<div class="result-bar" style="width:{opt.part ?? 0}%"></div>
+				</div>
+				<div class="result-pct">{fmtPourcent(opt.part)}</div>
+				<div class="result-votes">{fmtNombre(opt.nb_votes)}</div>
 			</div>
-			<div class="result-bar-wrap">
-				<div class="result-bar" style="width:{opt.part ?? 0}%"></div>
-			</div>
-			<div class="result-pct">{fmtPourcent(opt.part)}</div>
-			<div class="result-votes">{fmtNombre(opt.nb_votes)}</div>
-		</div>
-		{#if opt.champ_libre && opt.reponses_libres?.length}
-			<div class="reponses-libres-list">
-				{#each opt.reponses_libres as rep, ri (`${ri}|${rep}`)}
-					<blockquote class="reponse-libre-item">«&#160;{rep}&#160;»</blockquote>
-				{/each}
-			</div>
-		{/if}
-	{/each}
+			{#if opt.champ_libre && opt.reponses_libres?.length}
+				<div class="reponses-libres-list">
+					{#each opt.reponses_libres as rep, ri (`${ri}|${rep}`)}
+						<blockquote class="reponse-libre-item">«&#160;{rep}&#160;»</blockquote>
+					{/each}
+				</div>
+			{/if}
+		{/each}
+	</div>
 {/if}
 
 <style>
-	.result-row {
-		display: flex;
+	.resultats-grille {
+		display: grid;
+		grid-template-columns: fit-content(50%) minmax(3rem, 1fr) auto auto;
+		column-gap: 0.75rem;
+		row-gap: 0.6rem;
 		align-items: center;
-		gap: 0.75rem;
-		margin-bottom: 0.6rem;
+	}
+	.result-row {
+		display: grid;
+		grid-template-columns: subgrid;
+		grid-column: 1 / -1;
+		align-items: center;
 	}
 	.result-label {
-		min-width: 10rem;
 		font-size: var(--fs-base);
 	}
 	.mon-vote {
 		margin-left: 0.5rem;
 	}
 	.result-bar-wrap {
-		flex: 1;
 		height: 0.7rem;
 		background: var(--color-bg);
 		border-radius: 99px;
@@ -128,7 +141,8 @@
 		background: var(--color-success);
 	}
 	.reponses-libres-list {
-		padding: 0.35rem 0 0.6rem 1rem;
+		grid-column: 1 / -1;
+		padding: 0 0 0 1rem;
 	}
 	.reponse-libre-item {
 		margin: 0.25rem 0;
