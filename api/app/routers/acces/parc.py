@@ -35,13 +35,9 @@ Ce choix est **renversé, sur demande explicite** :
 pour voir et corriger, `require_admin` pour supprimer définitivement.
 """
 
-import csv
-import io
-from app.utils import horloge, valeurs
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
@@ -72,14 +68,10 @@ from app.utils.acces_gestes import (
     journaliser_acces,
     noter_si_modifie,
 )
-from app.contrat import REPONSE_CSV
 from app.utils.resolution_acces import exiger_code_libre, synchroniser_import
-from app.utils.dates_fr import date_courte
-from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
-from app.utils.perimetres import perimetre_label
+from app.utils.langue import langue_de_la_requete
 from app.utils.types_acces import TELECOMMANDE, TYPES_ACCES, TypeAcces, VIGIK
 from app.utils.recuperer import ou_404
-from app.utils.en_tete_fichier import en_tete_fichier
 
 router = APIRouter()
 
@@ -385,96 +377,5 @@ def list_telecommandes(
 #  chez qui ? ». C'est le seul trou réel qu'avait ce domaine.
 
 
-#: Les colonnes d'un export, dans l'ordre.
-#:
-#: ⚠️ Pas de colonne « Type » : chaque fichier ne porte qu'une nature d'accès,
-#: et son nom la dit. Une colonne dont toutes les lignes ont la même valeur
-#: n'apprend rien et se trie pour rien.
-COLONNES_EXPORT = ["Code", "Porteur", "Lot", "Accès", "Statut", "Créé le"]
-
-
-def _csv_du_parc(session: Session, type_acces: TypeAcces) -> str:
-    """Le CSV d'UN type — la seule écriture du format, quel que soit le type.
-
-    ⚠️ **Séparateur `;` et BOM UTF-8**, et ce n'est pas un détail de confort :
-    Excel en configuration française lit la virgule comme un séparateur décimal
-    et ouvre alors tout le fichier dans une seule colonne. Le BOM lui dit que le
-    fichier est en UTF-8 — sans lui, « Bâtiment » s'affiche « BÃ¢timent ». Le
-    fichier est destiné à être ouvert dans un tableur, pas relu par une machine.
-
-    ⚠️ Les dates passent par `date_courte` : c'est la règle du dépôt, et un
-    `strftime` local ici serait la trente-deuxième écriture d'un format.
-    """
-    objets = session.exec(select(type_acces.modele)).all()
-    lignes = []
-    #  🔴 La fiche seule : un `zip` décalé donnait le périmètre d'un AUTRE badge (15/09).
-    for fiche in acces_admin_out(objets, session, type_acces, LANGUE_PAR_DEFAUT):
-        lignes.append(
-            [
-                fiche.code,
-                #  Un tableur n'a pas de pastille : la mention reste dans la cellule.
-                f"{fiche.porteur_nom} (sans compte)"
-                if fiche.porteur_sans_compte
-                else f"{fiche.porteur_nom} (prestataire)"
-                if fiche.prestataire_id
-                else fiche.porteur_nom,
-                fiche.lot_libelle or "",
-                #  L'export est en français, comme ses en-têtes (#3528).
-                perimetre_label(fiche.perimetre_cible, LANGUE_PAR_DEFAUT)
-                if fiche.perimetre_cible
-                else "",
-                str(valeurs.valeur(fiche.statut)),
-                date_courte(fiche.cree_le),
-            ]
-        )
-
-    tampon = io.StringIO()
-    graveur = csv.writer(tampon, delimiter=";", lineterminator="\r\n")
-    graveur.writerow(COLONNES_EXPORT)
-    graveur.writerows(lignes)
-
-    #  ⚠️ `\ufeff` en tête : c'est le BOM. Il est écrit ICI et nulle part
-    #  ailleurs — le dépôt refuse les BOM dans ses SOURCES, ce qui est une autre
-    #  question : là il est une donnée du fichier produit, pas un artefact
-    #  d'éditeur.
-    return "\ufeff" + tampon.getvalue()
-
-
-@router.get("/admin/{type_cle}/export.csv", response_class=StreamingResponse, responses=REPONSE_CSV)
-def exporter_parc(
-    _: Utilisateur = Depends(require_cs_or_admin),
-    type_acces: TypeAcces = Depends(type_acces_demande),
-    session: Session = Depends(get_session),
-):
-    """Le parc d'UN type, en CSV — une ligne par accès.
-
-    ## Deux fichiers, et non plus un (15/09/2026)
-
-    Le 14/09, un fichier unique avait été arbitré : *« un fichier se trie et se
-    filtre dans un tableur ; deux obligent à les rapprocher à la main »*.
-    L'usage a tranché l'inverse :
-
-    > « ne fais pas qu'un seul export en format CSV, mais 2 : l'un pour les vigik
-    >   et l'autre pour les télécommandes »
-
-    Et c'est cohérent avec ce que le reste du produit dit de ces deux objets :
-    ils n'ont ni les mêmes accès possibles (`codes_autorises`), ni le même
-    rapport au lot (`acces_suit_le_lot`), ni les mêmes colonnes utiles. Les
-    empiler dans un tableur obligeait à filtrer sur « Type » avant tout usage.
-
-    🔒 **Une seule écriture du format.** La route est paramétrée par le
-    descripteur, comme les trois autres de ce fichier : ajouter un troisième
-    type d'accès — une clé, un bip — donnera son export sans qu'on touche ici.
-    Deux fonctions `exporter_vigiks` / `exporter_telecommandes` auraient divergé
-    à la première colonne ajoutée.
-    """
-    horodatage = horloge.maintenant().strftime("%Y-%m-%d")
-    #  Le nom du fichier porte le type : c'est ce qui remplace la colonne
-    #  « Type », et c'est ce que l'utilisateur lit dans son dossier de
-    #  téléchargements six mois plus tard.
-    nom = f"{type_acces.cle}-{horodatage}.csv"
-    return StreamingResponse(
-        iter([_csv_du_parc(session, type_acces)]),
-        media_type="text/csv; charset=utf-8",
-        headers=en_tete_fichier(nom),
-    )
+#  📤 L'EXPORT du parc (CSV puis classeur Excel) vit dans `parc_export` depuis le 22/12/2026
+#  (#3903) : il gagnait un format, un tri et une colonne, et ce fichier touchait les 500 lignes.
