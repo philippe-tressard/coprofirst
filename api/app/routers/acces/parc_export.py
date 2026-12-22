@@ -55,7 +55,6 @@ from app.utils.dates_fr import date_courte
 from app.utils.en_tete_fichier import en_tete_fichier
 from app.utils.fichiers import TYPE_XLSX
 from app.utils.langue import LANGUE_PAR_DEFAUT
-from app.utils.perimetres import perimetre_label
 from app.utils.types_acces import TypeAcces, libelle_type_acces
 
 router = APIRouter()
@@ -95,10 +94,10 @@ def lignes_du_parc(session: Session, type_acces: TypeAcces) -> list[list[str]]:
             else fiche.porteur_nom,
             libelle_batiment(batiment, LANGUE_PAR_DEFAUT),
             fiche.lot_libelle or "",
-            #  L'export est en français, comme ses en-têtes (#3528).
-            perimetre_label(fiche.perimetre_cible, LANGUE_PAR_DEFAUT)
-            if fiche.perimetre_cible
-            else "",
+            #  Le libellé SERVI à l'écran, en français comme les en-têtes (#3528) : vide
+            #  pour le périmètre par défaut, que l'écran montre « — ». Recomposé ici, il
+            #  écrivait « Copropriété entière » sous un accès sans périmètre (#3916).
+            fiche.perimetre_libelle,
             str(valeurs.valeur(fiche.statut)),
             date_courte(fiche.cree_le),
         ]
