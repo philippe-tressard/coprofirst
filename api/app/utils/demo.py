@@ -91,6 +91,10 @@ GESTES_FERMES: tuple[Famille, ...] = (
             ("POST", "/auth/passkeys/defi"),
             ("POST", "/auth/passkeys"),
             ("DELETE", "/auth/passkeys/{passkey_id}"),
+            #  Le lien de secours retirerait les passkeys d'un compte publié — et aucun
+            #  n'en a : la demande comme le service n'ont rien à faire en démo.
+            ("POST", "/auth/passkeys/secours"),
+            ("POST", "/auth/passkeys/secours/servir"),
             ("PATCH", "/admin/utilisateurs/{user_id}"),
             ("DELETE", "/admin/utilisateurs/{user_id}"),
             ("POST", "/admin/utilisateurs/{user_id}/ajouter-role"),

@@ -146,3 +146,40 @@ class Appareil:
                 "userHandle": cle.poignee.decode(),
             },
         }
+
+
+# ── Les cérémonies par HTTP, pour les suites qui en ont besoin ───────────────
+
+
+def origine() -> str:
+    """L'origine que le serveur attend : celle de l'adresse servie dans les tests."""
+    from urllib.parse import urlsplit
+
+    from app.config import get_settings
+
+    morceaux = urlsplit(get_settings().origin)
+    return f"{morceaux.scheme}://{morceaux.netloc}"
+
+
+def enregistrer(http, appareil: Appareil, mot_de_passe: str, libelle: str = "téléphone") -> dict:
+    """Ajoute une passkey au compte de la session `http` — le mot de passe redemandé."""
+    options = http.post("/auth/passkeys/defi", json={"mot_de_passe": mot_de_passe})
+    assert options.status_code == 200, options.text
+    r = http.post(
+        "/auth/passkeys", json={"nom": libelle, "reponse": appareil.creer(options.json())}
+    )
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def defi_de_connexion(http) -> dict:
+    r = http.post("/auth/passkeys/connexion/defi")
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def entrer(http, appareil: Appareil):
+    """Ouvre la session de `http` par la passkey que l'appareil présente."""
+    return http.post(
+        "/auth/passkeys/connexion", json={"reponse": appareil.presenter(defi_de_connexion(http))}
+    )

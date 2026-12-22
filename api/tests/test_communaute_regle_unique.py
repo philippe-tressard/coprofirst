@@ -161,7 +161,7 @@ def test_les_deux_formes_disent_la_meme_chose(utilisateur, attendu_ouvert):
 _FRONT_SRC = pathlib.Path(__file__).resolve().parents[2] / "front" / "src"
 
 _EXCEPTIONS_FRONT = {
-    "lib/api/types.ts": "déclaration des champs — ne décide de rien",
+    "lib/api/types-compte.ts": "déclaration des champs — ne décide de rien",
     #  Suivie du balisage le 30/09/2026 (#779) : l'onglet Utilisateurs a quitté la page.
     "lib/components/OngletUtilisateurs.svelte": "écran d'administration : pose et lève les bans",
 }
