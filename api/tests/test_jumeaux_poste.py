@@ -4,7 +4,10 @@ Chacune se dit « la même que » l'autre dans un commentaire ; ce test le véri
 
 - le hook `pre-commit` et le point 0a du pré-check (`lib-precheck-lot.sh`) jugent un
   retard « sans apport » par la même condition — sinon l'un autorise ce que l'autre
-  refuse. Le hook ne peut rien sourcer pendant un commit : la comparaison se fait ici ;
+  refuse. Le hook n'a plus la condition : il appelle le script partagé de claude-config
+  (`retard-amont.sh`, claude-config#836, coprofirst#3877) avec `dev` et `main` ; c'est CE
+  script que le point 0a doit suivre. Il est éprouvé là-bas par de vrais `git commit` ; ici,
+  que le hook l'appelle bien, et que la condition du script soit celle du point 0a ;
 - la liste blanche du nom d'une archive d'affaires : `nom_archive_affaires_valide`
   (`lib-export-hors-site.sh`, le poste) et `MOTIF_NOM` (`conservation_archive.py`,
   l'API) acceptent et refusent les mêmes noms — jugés sur une batterie, pas sur le texte.
@@ -13,15 +16,25 @@ Chacune se dit « la même que » l'autre dans un commentaire ; ce test le véri
 from __future__ import annotations
 
 import ast
+import os
 import re
 import subprocess
 from pathlib import Path
+
+import pytest
 
 RACINE = Path(__file__).resolve().parents[2]
 HOOK = RACINE / ".githooks" / "pre-commit"
 POINT_0A = RACINE / "scripts" / "lib" / "lib-precheck-lot.sh"
 LIB_EXPORT = RACINE / "scripts" / "lib" / "lib-export-hors-site.sh"
 API_ARCHIVE = RACINE / "api" / "app" / "utils" / "conservation_archive.py"
+#: Le script partagé vit dans ~/.claude, absent de la CI : les cas qui le lisent sont alors INCONNUS, pas verts.
+SCRIPT_PARTAGE = (
+    Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    / "skills"
+    / "nouveau-projet"
+    / "retard-amont.sh"
+)
 
 #: « l'amont n'apporte que ce que main contient, et nous descendons de main ».
 CONDITION = re.compile(
@@ -35,13 +48,41 @@ def conditions(texte: str) -> list[tuple[str, str, str]]:
     return [(m["base"], m["ancetre"], m["tete"]) for m in CONDITION.finditer(texte)]
 
 
-def test_le_hook_et_le_point_0a_jugent_le_retard_par_la_meme_condition():
-    hook = conditions(HOOK.read_text(encoding="utf-8"))
+def _code(chemin: Path) -> list[str]:
+    return [
+        ligne
+        for ligne in chemin.read_text(encoding="utf-8").splitlines()
+        if ligne.strip() and not ligne.lstrip().startswith("#")
+    ]
+
+
+def test_le_hook_appelle_le_script_partage_avec_dev_et_main_sans_copie():
+    code = _code(HOOK)
+    assert any("retard-amont.sh" in ligne for ligne in code), (
+        "le hook n'appelle plus le script partagé"
+    )
+    assert "BRANCHE_TRAVAIL=dev" in code and "BRANCHE_PRODUCTION=main" in code
+    copies = [
+        ligne
+        for ligne in code
+        if re.search(r"git\s+fetch|rev-list\s+--count|@\{u(?:pstream)?\}|is-ancestor", ligne)
+    ]
+    assert copies == [], f"le hook mesure le retard lui-même : {copies}"
+
+
+@pytest.mark.poste
+def test_le_script_partage_et_le_point_0a_jugent_le_retard_par_la_meme_condition():
+    if not SCRIPT_PARTAGE.is_file():
+        pytest.skip(
+            f"INCONNU : {SCRIPT_PARTAGE} absent — la condition du script n'a pas pu être comparée"
+        )
     point = conditions(POINT_0A.read_text(encoding="utf-8"))
-    assert len(hook) == 1, f"{HOOK.name} : {len(hook)} condition « sans apport » lue(s), 1 attendue"
     assert len(point) == 1, f"{POINT_0A.name} : {len(point)} condition(s) lue(s), 1 attendue"
-    assert hook == point, (
-        f"le hook juge {hook}, le point 0a {point} — l'un autorise ce que l'autre refuse"
+    assert point[0] == ("origin/main", "origin/main", "HEAD")
+    script = " ".join(SCRIPT_PARTAGE.read_text(encoding="utf-8").replace("\\\n", " ").split())
+    assert 'git diff --quiet "refs/remotes/$origine" "$production"' in script
+    assert 'git merge-base --is-ancestor "$production" HEAD' in script, (
+        "le script partagé et le point 0a ne jugent plus le retard « sans apport » pareil"
     )
 
 

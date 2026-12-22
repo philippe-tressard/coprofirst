@@ -25,6 +25,7 @@ from sqlalchemy import func, insert, select
 from sqlmodel import SQLModel
 
 from app.models.communaute import PetiteAnnonce
+from app.models.fichiers_recus import FichierRecu
 from app.utils.restes_comptes_supprimes import AGE_MINIMUM_HEURES, _principal, rattraper
 from app.utils.stockage import stockage
 from tests.aides_base import compte
@@ -145,6 +146,27 @@ def test_une_valeur_illisible_suspend_l_effacement_des_fichiers(session, disque_
     assert rendu["valeurs_illisibles"] == 1
     assert rendu["fichiers_effaces"] == 0
     assert all(stockage().existe(c) for c in cles.values())
+
+
+def test_une_ligne_fichier_recu_sans_fichier_se_compte_puis_part(session, disque_jetable):
+    """#3888 : la ligne d'un fichier effacé avant le correctif garde sa clé en clair."""
+    ancienne = datetime(2026, 12, 1)
+    lignes = {
+        "orpheline": FichierRecu(cle="avatars/3888_Prenom_Nom.jpg", cree_le=ancienne),
+        "recente": FichierRecu(cle="fichiers/3888_envoi_en_cours.jpg"),
+        "presente": FichierRecu(cle="fichiers/3888_present.jpg", cree_le=ancienne),
+    }
+    stockage().ecrire(lignes["presente"].cle, b"x")
+    session.add_all(lignes.values())
+    session.commit()
+
+    assert rattraper(session)["cles_sans_fichier"] == 1
+    assert len(session.exec(select(FichierRecu.cle)).all()) == 3, "à blanc a retiré"
+
+    assert rattraper(session, appliquer=True)["cles_sans_fichier"] == 1
+    restantes = set(session.execute(select(FichierRecu.cle)).scalars())
+    assert restantes == {lignes["recente"].cle, lignes["presente"].cle}
+    assert rattraper(session, appliquer=True)["cles_sans_fichier"] == 0
 
 
 def test_la_commande_refuse_un_argument_inconnu():

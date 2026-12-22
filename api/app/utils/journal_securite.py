@@ -113,6 +113,9 @@ _NIVEAUX: dict[str, int] = {
     #  Le rattrapage des restes des comptes supprimés avant #3805 (#3832) : à blanc
     #  ou appliqué, des nombres seulement. Appliqué, il efface — la ligne le date.
     "restes_comptes_rattrapes": logging.WARNING,
+    #  Le rejeu, sur le nœud qui prend la main, des fichiers effacés sur l'autre (#3878) :
+    #  à blanc tant qu'il n'est pas armé ; armé, il efface — la ligne le date.
+    "effacements_rejoues": logging.WARNING,
     #  Le compte rendu d'un point CS / Syndic validé (#2042) : par le lien d'un
     #  présent (sans compte — le jeton seul l'identifie), par le conseil, ou
     #  d'office au bout de 7 jours. Il rend des textes lisibles à l'affaire.
