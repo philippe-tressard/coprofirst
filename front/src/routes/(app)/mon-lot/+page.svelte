@@ -37,8 +37,7 @@
 	import BoutonNouveau from '#lib/components/BoutonNouveau.svelte';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { routeOnglet, routeSousOnglet } from '#lib/routes-onglets.ts';
-	import { bailEnCours } from '#lib/bail.ts';
-	import GestesBail from '#lib/components/GestesBail.svelte';
+	import { bauxParEtat } from '#lib/bail.ts';
 	import LotsBailleur from '#lib/components/LotsBailleur.svelte';
 	import LotsLocataire from '#lib/components/LotsLocataire.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
@@ -119,8 +118,7 @@
 	let bailAcces: Bail | null = null;
 
 	// ── Derived ────────────────────────────────────────────────────────────────
-	$: bauxActifs = baux.filter(bailEnCours);
-	$: bauxTermines = baux.filter((b) => b.statut === 'termine');
+	$: ({ actifs: bauxActifs, termines: bauxTermines } = bauxParEtat(baux));
 
 	// ── Init ───────────────────────────────────────────────────────────────────
 	onMount(async () => {
@@ -353,7 +351,13 @@
 {/if}
 
 <!-- ── Correction d'un bail et ses accès : ouverts aussi depuis la vue bailleur ── -->
-<GestesBail bind:baux bind:bailEdite bind:bailAcces {lots} />
+{#if bailEdite || bailAcces}
+	<ChargementDiffere charger={() => import('#lib/components/GestesBail.svelte')}>
+		{#snippet contenu(GestesBail)}
+			<GestesBail bind:baux bind:bailEdite bind:bailAcces {lots} />
+		{/snippet}
+	</ChargementDiffere>
+{/if}
 
 <!-- ── Modal : retour objet ─────────────────────────────────────────── -->
 <!--  🔴 La modale « Retour — … » A DÉMÉNAGÉ dans `InventaireBail` (#806) : elle

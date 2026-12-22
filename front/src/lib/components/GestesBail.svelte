@@ -10,6 +10,9 @@
 <script lang="ts">
 	import FormulaireCreation from '#lib/components/FormulaireCreation.svelte';
 	import ChargementDiffere from '#lib/components/ChargementDiffere.svelte';
+	//  Statique : l'écran de baux l'a déjà (`OngletGestionLocative`), et Mes lots
+	//  diffère ce composant entier, chargé au premier geste.
+	import FormulaireBail from '#lib/components/FormulaireBail.svelte';
 	import { tenter } from '#lib/erreurs.ts';
 	import { champsLocataire, gestesBail, nomLocataire } from '#lib/bail.ts';
 	import type { Bail, MonLot } from '#lib/api/index.ts';
@@ -55,18 +58,14 @@
       (`FormulaireCreation` le fait venir sous les yeux). -->
 {#if bailEdite}
 	<FormulaireCreation titre={$t('Modifier les informations')} cle={bailEdite.id}>
-		<ChargementDiffere charger={() => import('#lib/components/FormulaireBail.svelte')}>
-			{#snippet contenu(FormulaireBail)}
-				<FormulaireBail
-					edition
-					intitule=""
-					bind:bail={editLocataire}
-					bind:locataireId={editLocataireId}
-					on:annuler={() => (bailEdite = null)}
-					on:enregistrer={sauvegarderLocataire}
-				/>
-			{/snippet}
-		</ChargementDiffere>
+		<FormulaireBail
+			edition
+			intitule=""
+			bind:bail={editLocataire}
+			bind:locataireId={editLocataireId}
+			on:annuler={() => (bailEdite = null)}
+			on:enregistrer={sauvegarderLocataire}
+		/>
 	</FormulaireCreation>
 {/if}
 

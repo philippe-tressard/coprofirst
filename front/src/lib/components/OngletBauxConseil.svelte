@@ -10,7 +10,7 @@
 	import OngletGestionLocative from '#lib/components/OngletGestionLocative.svelte';
 	import GestesBail from '#lib/components/GestesBail.svelte';
 	import { bailleur as bailApi, type Bail } from '#lib/api/index.ts';
-	import { bailEnCours } from '#lib/bail.ts';
+	import { bauxParEtat } from '#lib/bail.ts';
 	import { quandAuthResolue } from '#lib/stores/auth.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
@@ -27,8 +27,7 @@
 	let bailEdite: Bail | null = null;
 	let bailAcces: Bail | null = null;
 
-	$: bauxActifs = baux.filter(bailEnCours);
-	$: bauxTermines = baux.filter((b) => b.statut === 'termine');
+	$: ({ actifs: bauxActifs, termines: bauxTermines } = bauxParEtat(baux));
 
 	const lireBaux = () => bailApi.bauxDuConseil();
 
