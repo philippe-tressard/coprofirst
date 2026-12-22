@@ -8,6 +8,7 @@
  *  quoi un nom changé sur un seul scinderait le bloc. Règle serveur :
  *  `api/tests/test_baux_par_personne.py`.
  */
+import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
 import { BAIL } from './bail-donnees';
 import { lot } from './lot-donnees';
@@ -28,20 +29,48 @@ const PERSONNE = {
 	objets: [],
 };
 const BAUX = [1, 2, 3].map((n) => ({ ...BAIL, ...PERSONNE, id: 20 + n, lot_id: n }));
-const AUTRE = { ...BAIL, id: 30, lot_id: 1, statut: 'termine', locataire_cle: 'compte:55' };
+const AUTRE: (typeof BAUX)[number] = {
+	...BAIL,
+	...PERSONNE,
+	id: 30,
+	lot_id: 1,
+	statut: 'termine',
+	locataire_cle: 'compte:55',
+};
+
+/**  L'écran des baux du conseil sur ces baux ; une correction rend le bail demandé, `nom`
+ *   changé. Rend les identifiants des baux corrigés, dans l'ordre des requêtes. */
+async function ouvrirBaux(page: Page, baux: typeof BAUX) {
+	await simulerApi(page, (chemin) => {
+		if (chemin === '/api/lots/admin/tous') return LOTS;
+		if (chemin === '/api/bailleur/baux-du-conseil') return baux;
+		const corrige = CORRECTION.exec(chemin);
+		if (corrige)
+			return { ...baux.find((b) => b.id === Number(corrige[1])), locataire_nom: 'Modèle' };
+	});
+	const corrections: number[] = [];
+	page.on('request', (r) => {
+		const m = CORRECTION.exec(new URL(r.url()).pathname);
+		if (r.method() === 'PATCH' && m) corrections.push(Number(m[1]));
+	});
+	await page.goto('/espace-cs/baux');
+	await attendreHydratation(page);
+	return corrections;
+}
+
+/**  Corriger le nom de la personne depuis le crayon de son bloc. */
+async function corrigerLeNom(page: Page) {
+	await page.getByRole('button', { name: 'Modifier' }).click();
+	await page.getByLabel('Nom', { exact: true }).fill('Modèle');
+	await page.getByRole('button', { name: 'Enregistrer' }).click();
+}
+
+const CORRECTION = /^\/api\/bailleur\/arrivants\/(\d+)$/;
 
 test('trois baux d’une même personne sans compte font un seul bloc, corrigé d’un geste', async ({
 	page,
 }) => {
-	await simulerApi(page, (chemin) => {
-		if (chemin === '/api/lots/admin/tous') return LOTS;
-		if (chemin === '/api/bailleur/baux-du-conseil') return [...BAUX, AUTRE];
-		const corrige = /^\/api\/bailleur\/arrivants\/(\d+)$/.exec(chemin);
-		if (corrige)
-			return { ...BAUX.find((b) => b.id === Number(corrige[1])), locataire_nom: 'Modèle' };
-	});
-	await page.goto('/espace-cs/baux');
-	await attendreHydratation(page);
+	const corrections = await ouvrirBaux(page, [...BAUX, AUTRE]);
 
 	const cartes = page.locator('.carte-locataire');
 	await expect(cartes).toHaveCount(1);
@@ -49,14 +78,7 @@ test('trois baux d’une même personne sans compte font un seul bloc, corrigé 
 	for (const numero of ['910', '911', '912'])
 		await expect(cartes.first().getByText(`/ ${numero}`)).toBeVisible();
 
-	const corrections: number[] = [];
-	page.on('request', (r) => {
-		const m = /\/api\/bailleur\/arrivants\/(\d+)$/.exec(new URL(r.url()).pathname);
-		if (r.method() === 'PATCH' && m) corrections.push(Number(m[1]));
-	});
-	await page.getByRole('button', { name: 'Modifier' }).click();
-	await page.getByLabel('Nom', { exact: true }).fill('Modèle');
-	await page.getByRole('button', { name: 'Enregistrer' }).click();
+	await corrigerLeNom(page);
 	await expect.poll(() => corrections.sort()).toEqual([21, 22, 23]);
 });
 
@@ -65,26 +87,10 @@ test('deux homonymes saisis par le conseil : corriger l’un ne touche pas l’a
 }) => {
 	//  Le même nom fait un bloc (limite assumée : le conseil peut ne saisir qu'un nom), mais
 	//  la correction ne suit que les baux de saisie identique — la règle du foyer.
-	const homonymes = [
+	const corrections = await ouvrirBaux(page, [
 		{ ...BAIL, ...PERSONNE, id: 41, lot_id: 1 },
 		{ ...BAIL, ...PERSONNE, id: 42, lot_id: 3, locataire_telephone: '0611111111' },
-	];
-	await simulerApi(page, (chemin) => {
-		if (chemin === '/api/lots/admin/tous') return LOTS;
-		if (chemin === '/api/bailleur/baux-du-conseil') return homonymes;
-		const corrige = /^\/api\/bailleur\/arrivants\/(\d+)$/.exec(chemin);
-		if (corrige) return homonymes.find((b) => b.id === Number(corrige[1]));
-	});
-	await page.goto('/espace-cs/baux');
-	await attendreHydratation(page);
-
-	const corrections: number[] = [];
-	page.on('request', (r) => {
-		const m = /\/api\/bailleur\/arrivants\/(\d+)$/.exec(new URL(r.url()).pathname);
-		if (r.method() === 'PATCH' && m) corrections.push(Number(m[1]));
-	});
-	await page.getByRole('button', { name: 'Modifier' }).click();
-	await page.getByLabel('Nom', { exact: true }).fill('Modèle');
-	await page.getByRole('button', { name: 'Enregistrer' }).click();
+	]);
+	await corrigerLeNom(page);
 	await expect.poll(() => corrections).toEqual([41]);
 });
