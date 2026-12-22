@@ -28,7 +28,7 @@ from app.routers.admin.fiches_schemas import (
     MandatFiche,
     PersonneLiee,
 )
-from app.utils.acces_constats import ecart_de_badge, ecarts_par_badge
+from app.utils.acces_constats import ecarts_dits_par_badge
 from app.utils.acces_constats_telecommandes import ecart_de_telecommande, ecarts_par_telecommande
 from app.utils.alertes_lot import pour_le_conseil
 from app.utils.comptes import est_compte_technique
@@ -217,7 +217,9 @@ class Verifications:
     section de la fiche ne peuvent pas diverger. Rien n'est jugé dans ce module :
 
     - un badge ou une télécommande : les règles du constat du parc, rendues par objet
-      (`acces_constats.ecarts_par_badge`, `…telecommandes.ecarts_par_telecommande`) ; une
+      (`acces_constats.ecarts_dits_par_badge`, `…telecommandes.ecarts_par_telecommande`) ;
+      les badges d'un même lot qu'un même écart vise se citent sur UNE ligne — un manque
+      du ménage ne se répète plus une fois par badge (21/12/2026) ; une
       exception décidée par le conseil est une information, lue sur la ligne du badge ;
     - un lot : ses alertes (`Designation.alertes`, `utils/alertes_lot`) ;
     - un compte : ses étiquettes attendues et absentes (`utils/liaisons_comptes`).
@@ -226,9 +228,12 @@ class Verifications:
     def __init__(self, session: Session, langue: str):
         self.langue = langue
         self.liaisons = Liaisons(session)
-        self._ecarts = {
-            VIGIK.cle: (ecarts_par_badge(session), ecart_de_badge),
-            TELECOMMANDE.cle: (ecarts_par_telecommande(session), ecart_de_telecommande),
+        self._ecarts: dict[str, dict[int, list[Constat]]] = {
+            VIGIK.cle: ecarts_dits_par_badge(session, langue),
+            TELECOMMANDE.cle: {
+                i: [constat(code, *ecart_de_telecommande(code, langue)) for code in codes]
+                for i, codes in ecarts_par_telecommande(session).items()
+            },
         }
         self.numeros = dict(session.exec(select(Lot.id, Lot.numero)).all())
         self._du_lot: dict[int, list[tuple[TypeAcces, object]]] = defaultdict(list)
@@ -255,19 +260,24 @@ class Verifications:
         return self._par_type(self._du_porteur.get(user_id, []))
 
     def _des_objets(self, paires: list[tuple[TypeAcces, object]]) -> list[Constat]:
-        trouves = []
+        """Un écart par ligne : même code, même phrase, même lot — les codes des objets
+        qu'il vise réunis, dans l'ordre où ils arrivent."""
+        lignes: dict[tuple[str, str, Optional[str]], Constat] = {}
         for type_acces, objet in paires:
             if objet.statut != StatutAcces.actif:
                 continue
-            codes, phrase = self._ecarts[type_acces.cle]
             numero = self.numeros.get(objet.lot_id)
-            for code in codes.get(objet.id, []):
-                gravite, message = phrase(code, self.langue)
-                if gravite != INFORMATION:
-                    trouves.append(
-                        constat(code, gravite, message, [numero] if numero else [], [objet.code])
+            for dit in self._ecarts[type_acces.cle].get(objet.id, []):
+                if dit.gravite == INFORMATION:
+                    continue
+                cle = (dit.code, dit.message, numero)
+                if cle in lignes:
+                    lignes[cle].objets.append(objet.code)
+                else:
+                    lignes[cle] = dit.model_copy(
+                        update={"lots": [numero] if numero else [], "objets": [objet.code]}
                     )
-        return trouves
+        return list(lignes.values())
 
     def _du_lot_seul(self, lot_id: int, alertes: Iterable[Constat]) -> list[Constat]:
         numero = self.numeros.get(lot_id)

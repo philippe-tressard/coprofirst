@@ -82,3 +82,10 @@ def dossier_d_essai(moteur) -> dict:
         ids = {"claire": claire.id, "logement": logement.id, "place": place.id, "cave": cave.id}
     affaire_en_base(moteur, ids["claire"])
     return ids
+
+
+def lignes_recherche(http, **filtres) -> list[dict]:
+    """Les lignes de `GET /admin/fiches/recherche` pour ces filtres — la réponse doit être 200."""
+    reponse = http.get("/admin/fiches/recherche", params=filtres)
+    assert reponse.status_code == 200, reponse.text
+    return reponse.json()["lignes"]

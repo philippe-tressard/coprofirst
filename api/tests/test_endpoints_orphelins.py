@@ -38,6 +38,9 @@ ROUTEURS = RACINE / "api" / "app" / "routers"
 #: ici est une décision consciente : si la raison ne tient pas en une ligne,
 #: c'est probablement que la route doit être supprimée.
 SANS_CONSOMMATEUR_FRONT = {
+    "/acces/admin/{type_cle}/export.csv": "dépréciée : le site exporte en classeur Excel depuis "
+    "#3903, mais la route est au contrat des apps en circulation (`contrat/circulation/`), qui ne "
+    "perd rien tant qu'elles circulent",
     #  Chantier bilingue (#3291) : `/langue` est lue par le front depuis le lot 4 (#3299,
     #  `lib/api/langue.ts`, `lib/server/langue.ts`). `/glossaire` n'est pas déclarée : le
     #  motif la voit dans `contrat/glossaire.json`, que `lib-contrat-version.sh` joint à la

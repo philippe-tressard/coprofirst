@@ -26,7 +26,6 @@ d'ouvrir un jour le schéma à d'autres lecteurs sans rien retirer de la répons
 
 from __future__ import annotations
 
-import re
 from typing import Optional
 
 from pydantic import BaseModel
@@ -38,6 +37,7 @@ from app.utils.etages import etage_label
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.libelles_lot import libelle_type_lot, nature_ou_type, nom_du_lot
 from app.utils.perimetres import arbre, perimetre_label_un
+from app.utils.tri_naturel import cle_naturelle
 
 
 class CaseLot(BaseModel):
@@ -98,19 +98,13 @@ class SchemaCoupe(BaseModel):
     non_situes: list[CaseLot]
 
 
-def _cle_naturelle(texte: Optional[str]) -> tuple:
-    """« 2 » avant « 10 », « 5 & 6 » avant « 7 » : les nombres se comparent comme des nombres."""
-    morceaux = re.split(r"(\d+)", texte or "")
-    return tuple((0, int(m), "") if m.isdigit() else (1, 0, m.casefold()) for m in morceaux if m)
-
-
 def _ordre(case: CaseLot) -> tuple:
     #  Une porte connue range le lot ; sinon son numéro d'acte. Les lots sans porte
     #  passent après, pour que la suite des portes se lise d'un trait.
     return (
         case.numero_usage is None,
-        _cle_naturelle(case.numero_usage),
-        _cle_naturelle(case.numero),
+        cle_naturelle(case.numero_usage),
+        cle_naturelle(case.numero),
     )
 
 
@@ -173,7 +167,7 @@ def schema_en_coupe(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> Schema
             for ident, cases in par_noeud.items()
         ]
         #  Les circulations par leur nom ; les lots sans circulation à la fin.
-        return sorted(groupes, key=lambda g: (g.code is None, _cle_naturelle(g.libelle)))
+        return sorted(groupes, key=lambda g: (g.code is None, cle_naturelle(g.libelle)))
 
     return SchemaCoupe(
         batiments=[
@@ -183,7 +177,7 @@ def schema_en_coupe(session: Session, langue: str = LANGUE_PAR_DEFAUT) -> Schema
                 niveaux=_niveaux(par_etage),
             )
             for ident, par_etage in sorted(
-                etages.items(), key=lambda e: _cle_naturelle(batiments[e[0]].numero)
+                etages.items(), key=lambda e: cle_naturelle(batiments[e[0]].numero)
             )
         ],
         sous_sols=[

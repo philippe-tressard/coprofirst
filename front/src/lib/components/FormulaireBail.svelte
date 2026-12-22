@@ -66,14 +66,18 @@
 	import { pliageDe, requisDe } from '#lib/pliage.ts';
 	import CadreFormulaire from '#lib/components/CadreFormulaire.svelte';
 	import RechercheLocataire from '#lib/components/RechercheLocataire.svelte';
+	import ChampRecherche from '#lib/components/ChampRecherche.svelte';
+	import type { LotACocher } from '#lib/bail.ts';
+	import { contientTousLesMots } from '#lib/texte.ts';
 	import SectionDescription from '#lib/components/SectionDescription.svelte';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
 
-	/** Un lot proposé à la sélection. `occupe` grise la ligne et la verrouille. */
-	export let lots: { id: number; libelle: string; occupe: boolean }[] = [];
+	/** Un lot proposé à la sélection. `occupe` grise la ligne et la verrouille ; `noms`
+	 *  (le conseil, qui choisit parmi TOUS les lots) ouvre la recherche par personne (#3883). */
+	export let lots: LotACocher[] = [];
 
 	/**  Le geste : `false` on crée (boîte dans la page), `true` on corrige un bail
 	 *   existant (modale). C'est la seule chose qui change de cadre. */
@@ -141,6 +145,14 @@
 	//  que ce formulaire n'a pas à renommer au passage.
 	let compteAssocie = false;
 
+	//  🔴 Un lot COCHÉ reste affiché quoi que dise la recherche : ce que l'écran montre est
+	//  ce qui part (#2142), et le compte « n lots sélectionnés » se vérifie à l'œil.
+	let rechercheLots = '';
+	$: avecRecherche = lots.some((l) => l.noms);
+	$: lotsAffiches = lots.filter(
+		(l) => lotIds.has(l.id) || contientTousLesMots([l.libelle, ...(l.noms ?? [])], rechercheLots),
+	);
+
 	function basculerLot(id: number) {
 		lotIds = basculerDans(lotIds, id);
 	}
@@ -203,29 +215,44 @@
 			pliable={pliageDe(BAIL, 'perimetre')}
 			rempli={lotIds.size > 0}
 		>
+			{#if avecRecherche}
+				<ChampRecherche
+					id="{uid}-lots-recherche"
+					bind:valeur={rechercheLots}
+					placeholder={$t('Dupont, 214, bâtiment 2…')}
+					dans={$t('copropriétaire, personnes liées et lot')}
+				/>
+			{/if}
 			<div class="field bail-lots">
-				<div class="lot-checklist" role="group" aria-labelledby="{uid}-lots-titre">
-					{#each lots as lot (lot.id)}
-						<label
-							class="lot-check-item"
-							class:disabled={lot.occupe}
-							title={lot.occupe ? $t('Ce lot a déjà un bail actif') : undefined}
-						>
-							<input
-								type="checkbox"
-								checked={lotIds.has(lot.id)}
-								disabled={lot.occupe}
-								on:change={() => basculerLot(lot.id)}
-							/>
-							<span class="lot-check-label">
-								<span class="lot-check-name">{lot.libelle}</span>
-								{#if lot.occupe}<span class="badge badge-yellow bail-actif">
-										{$t('Bail actif')}
-									</span>{/if}
-							</span>
-						</label>
-					{/each}
-				</div>
+				{#if !lotsAffiches.length}
+					<p class="muted">{$t('Aucun lot pour cette recherche.')}</p>
+				{:else}
+					<div class="lot-checklist" role="group" aria-labelledby="{uid}-lots-titre">
+						{#each lotsAffiches as lot (lot.id)}
+							<label
+								class="lot-check-item"
+								class:disabled={lot.occupe}
+								title={lot.occupe ? $t('Ce lot a déjà un bail actif') : undefined}
+							>
+								<input
+									type="checkbox"
+									checked={lotIds.has(lot.id)}
+									disabled={lot.occupe}
+									on:change={() => basculerLot(lot.id)}
+								/>
+								<span class="lot-check-label">
+									<span class="lot-check-name">{lot.libelle}</span>
+									{#if lot.occupe}<span class="badge badge-yellow bail-actif">
+											{$t('Bail actif')}
+										</span>{/if}
+									{#if lot.noms?.length}
+										<span class="lot-check-noms">{lot.noms.join(SEPARATEUR.point)}</span>
+									{/if}
+								</span>
+							</label>
+						{/each}
+					</div>
+				{/if}
 				{#if lotIds.size > 0}
 					<p class="lot-selection-hint">
 						{$tn('{n} lot sélectionné', '{n} lots sélectionnés', lotIds.size)}{SEPARATEUR.tiret}{$t(
@@ -367,6 +394,13 @@
 	}
 	.lot-check-name {
 		flex: 1;
+	}
+	/*  Qui est lié au lot, son copropriétaire en tête : sous le libellé, sur sa ligne. */
+	.lot-check-noms {
+		flex-basis: 100%;
+		font-size: var(--fs-sm);
+		color: var(--color-text-muted);
+		overflow-wrap: anywhere;
 	}
 	.lot-selection-hint {
 		font-size: var(--fs-sm);

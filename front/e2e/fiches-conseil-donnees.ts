@@ -243,6 +243,9 @@ const RECHERCHE: ResultatRecherche = {
 			liens: ['Logement 214', 'Cave 412'],
 			sans_compte: false,
 			nb_a_verifier: 1,
+
+			rang_coproprietaire: null,
+			coproprietaire: '',
 		},
 		{
 			type: 'lot',
@@ -252,6 +255,9 @@ const RECHERCHE: ResultatRecherche = {
 			liens: ['Locataire — Logement 214'],
 			sans_compte: true,
 			nb_a_verifier: 0,
+
+			rang_coproprietaire: null,
+			coproprietaire: '',
 		},
 	],
 	filtres: {
