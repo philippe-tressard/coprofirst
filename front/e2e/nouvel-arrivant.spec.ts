@@ -16,14 +16,14 @@ import { lot } from './lot-donnees';
 
 const LOTS = [lot({ id: 1, numero: '901' }), lot({ id: 2, numero: '902' })];
 
-/** L'écran du conseil, la boîte « Nouvel arrivant » ouverte — `lire` répond au reste. */
+/** L'écran du conseil, la boîte « Nouveau locataire » ouverte — `lire` répond au reste. */
 async function ouvrirNouvelArrivant(page: Page, lire: (chemin: string) => unknown) {
 	await simulerApi(page, (chemin) =>
 		chemin === '/api/bailleur/arrivants' ? [{ ...BAIL, id: 8, bailleur_id: null }] : lire(chemin),
 	);
 	await page.goto('/espace-cs/baux');
 	await attendreHydratation(page);
-	await page.getByRole('button', { name: /Nouvel arrivant/ }).click();
+	await page.getByRole('button', { name: /Nouveau locataire/ }).click();
 }
 
 /** Enregistrer, et rendre ce qui part vers la route du conseil. */
@@ -63,7 +63,17 @@ test('sans bailleur inscrit, le bail n’offre pas les badges à confier', async
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/lots/admin/tous') return LOTS;
 		if (chemin === '/api/bailleur/baux-du-conseil')
-			return [BAIL, { ...BAIL, id: 8, lot_id: 2, locataire_id: null, bailleur_id: null }];
+			return [
+				BAIL,
+				{
+					...BAIL,
+					id: 8,
+					lot_id: 2,
+					locataire_id: null,
+					bailleur_id: null,
+					locataire_cle: 'nom:autre',
+				},
+			];
 	});
 	await page.goto('/espace-cs/baux');
 	await attendreHydratation(page);

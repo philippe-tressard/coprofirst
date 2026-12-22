@@ -29,6 +29,7 @@ export const LOTS: Record<string, string> = {
 	'Vous venez de créer un compte sur la plateforme.':
 		'You have just created an account on the platform.',
 	'Nouvel arrivant': 'Newcomer',
+	'Nouveau locataire': 'New tenant',
 	'{arrivant} : vous emménagez réellement dans la résidence (Démarches nouvel arrivant : interphone, BAL, ...)':
 		'{arrivant}: you are actually moving into the residence (newcomer steps: intercom, letterbox, ...)',
 	'Déjà résident': 'Already a resident',

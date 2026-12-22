@@ -63,6 +63,7 @@ from app.utils.lot_des_imports import nom_du_fichier_par_lot
 from app.utils.messages_api import formuler
 from app.utils.noms import (
     cle_de_classement,
+    cle_de_personne,
     nom_affiche,
     nom_du_fichier_affiche,
     personne_du_fichier,
@@ -307,10 +308,10 @@ def _lignes_sans_compte(lu: _Lecture, criteres: Criteres) -> list[tuple[tuple, L
     if criteres.juge_un_compte:
         return []
     #  Le même nom complet, à la casse et aux accents près, est la même personne.
-    par_nom: dict[tuple, list[tuple[Lot, SansCompte]]] = defaultdict(list)
+    par_nom: dict[str, list[tuple[Lot, SansCompte]]] = defaultdict(list)
     for lot in sorted(lu.lots.values(), key=lambda lot: cle_de_lot(lot.numero)):
         for personne in lu.sans_compte(lot):
-            par_nom[cle_de_classement(None, personne.nom)].append((lot, personne))
+            par_nom[cle_de_personne(personne.nom)].append((lot, personne))
     sous_titre = formuler("Sans compte", lu.langue, "patrimoine")
     classees = []
     for nommes in par_nom.values():

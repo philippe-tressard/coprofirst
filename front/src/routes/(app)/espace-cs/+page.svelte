@@ -45,7 +45,9 @@
 	//  onglet. Une liste locale rouvrirait la divergence avec l'adresse.
 	export let data: { onglet: string; sous: string | null };
 	$: onglet = data.onglet;
-	/**  « + Nouvel arrivant » de l'onglet Baux : l'en-tête l'ouvre (#3918). */
+	/**  « + Nouveau locataire » de l'onglet Baux : l'en-tête l'ouvre (#3918). Il disait
+	 *   « Nouvel arrivant », le nom de la démarche du Profil, qui vaut pour tout résident :
+	 *   ici, c'est un locataire qu'on enregistre. */
 	let nouvelArrivant = false;
 	/** Vue de reporting demandée par l'URL — c'est `OngletReporting` qui la valide.
 	 *
@@ -182,7 +184,7 @@
 	{#if onglet === 'baux'}
 		<BoutonNouveau
 			ouvert={nouvelArrivant}
-			libelle={$t('Nouvel arrivant')}
+			libelle={$t('Nouveau locataire')}
 			on:basculer={() => (nouvelArrivant = true)}
 		/>
 	{/if}

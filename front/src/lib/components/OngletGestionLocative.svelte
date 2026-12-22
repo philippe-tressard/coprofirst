@@ -45,6 +45,7 @@
 		lotsACocher,
 		lotsDuConseil,
 		nomLocataire,
+		parPersonne,
 		refusBailNeuf,
 		type LotsDuConseil,
 	} from '#lib/bail.ts';
@@ -225,7 +226,7 @@
 	{#if showNewBail}
 		<FormulaireBail
 			lots={lotsCoches}
-			intitule={conseil ? $t('Nouvel arrivant') : null}
+			intitule={conseil ? $t('Nouveau locataire') : null}
 			bind:lotIds={newBailLotIds}
 			bind:bail={newBail}
 			bind:locataireId={newBailLocataireId}
@@ -253,22 +254,14 @@
 		<EtatListe chargement />
 	{:else}
 		{@const displayed = bailTab === 'actif' ? bauxActifs : bauxTermines}
-		{@const grouped = (() => {
-			const map = new Map();
-			for (const b of displayed) {
-				const key = b.locataire_id ?? `ext_${b.id}`;
-				if (!map.has(key)) map.set(key, { bail: b, baux: [] });
-				map.get(key).baux.push(b);
-			}
-			return [...map.values()];
-		})()}
+		{@const grouped = parPersonne(displayed)}
 
 		{#if grouped.length === 0}
 			<div class="empty-state">
 				<p>{bailTab === 'actif' ? $t('Aucun bail actif.') : $t('Aucun bail terminé.')}</p>
 			</div>
 		{:else}
-			{#each grouped as group (group)}
+			{#each grouped as group (group.cle)}
 				{@const premierBail = group.bail}
 				<div class="card carte-locataire">
 					<!-- En-tête locataire -->
@@ -324,39 +317,43 @@
 										<BadgeStatutBail statut={bail.statut} compact />
 									{/if}
 								</div>
-								{#if bail.statut !== 'termine'}
-									{#if bail.bailleur_id !== null}
+								<!--  Les gestes du bail, ensemble à droite : trois enfants d'un
+								      `space-between` posaient « Terminer » au milieu de la ligne. -->
+								<div class="gestes-bail">
+									{#if bail.statut !== 'termine'}
+										{#if bail.bailleur_id !== null}
+											<button
+												class="btn btn-xs btn-outline"
+												on:click={() => affecterAuto(bail)}
+												title={$t('Affecter automatiquement les accès recommandés')}
+											>
+												🪄 {$t('Auto')}
+											</button>
+										{/if}
+										<!--  Le MODE se lit sur le bouton qui l'a ouvert
+									      (`aria-pressed`, `ux-patterns` §13 bis). -->
 										<button
-											class="btn btn-xs btn-outline"
-											on:click={() => affecterAuto(bail)}
-											title={$t('Affecter automatiquement les accès recommandés')}
+											class="btn btn-xs btn-danger"
+											aria-pressed={bailATerminer?.id === bail.id}
+											on:click={() => {
+												bailATerminer = bailATerminer?.id === bail.id ? null : bail;
+												dateSortie = '';
+											}}
 										>
-											🪄 {$t('Auto')}
+											{bailATerminer?.id === bail.id ? $t('Annuler') : $t('Terminer')}
 										</button>
 									{/if}
-									<!--  Le MODE se lit sur le bouton qui l'a ouvert
-									      (`aria-pressed`, `ux-patterns` §13 bis). -->
-									<button
-										class="btn btn-xs btn-danger"
-										aria-pressed={bailATerminer?.id === bail.id}
-										on:click={() => {
-											bailATerminer = bailATerminer?.id === bail.id ? null : bail;
-											dateSortie = '';
-										}}
-									>
-										{bailATerminer?.id === bail.id ? $t('Annuler') : $t('Terminer')}
-									</button>
-								{/if}
-								{#if conseil}
-									<button
-										class="btn btn-xs btn-danger"
-										on:click={() => {
-											void supprimerBail(bail);
-										}}
-									>
-										🗑️ {$t('Supprimer')}
-									</button>
-								{/if}
+									{#if conseil}
+										<button
+											class="btn btn-xs btn-danger"
+											on:click={() => {
+												void supprimerBail(bail);
+											}}
+										>
+											🗑️ {$t('Supprimer')}
+										</button>
+									{/if}
+								</div>
 							</div>
 
 							<!--  Le geste s'ouvre DANS la carte du bail (#889) : il était en
@@ -452,6 +449,11 @@
 		margin-bottom: 0.6rem;
 		flex-wrap: wrap;
 		gap: 0.5rem;
+	}
+	.gestes-bail {
+		display: flex;
+		gap: 0.5rem;
+		flex-wrap: wrap;
 	}
 	.lot-bail {
 		display: flex;

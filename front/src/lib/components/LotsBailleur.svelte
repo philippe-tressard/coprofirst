@@ -10,7 +10,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import type { Bail, MonLot } from '#lib/api/index.ts';
-	import { nomLocataire } from '#lib/bail.ts';
+	import { nomLocataire, parPersonne } from '#lib/bail.ts';
 	import BadgeStatutBail from '#lib/components/BadgeStatutBail.svelte';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import DetailReglementLot from '#lib/components/DetailReglementLot.svelte';
@@ -33,17 +33,8 @@
 		...l,
 		bail: bauxActifs.find((b) => b.lot_id === l.id) ?? null,
 	}));
-	//  Un locataire par carte, ses baux regroupés ; un locataire sans compte se
-	//  reconnaît à son bail.
-	$: locatairesMap = (() => {
-		const map = new Map<number | string, { bail: Bail; baux: Bail[] }>();
-		for (const b of bauxActifs) {
-			const key = b.locataire_id ?? `ext_${b.id}`;
-			if (!map.has(key)) map.set(key, { bail: b, baux: [] });
-			map.get(key)!.baux.push(b);
-		}
-		return [...map.values()];
-	})();
+	//  Un locataire par carte, ses baux regroupés (`parPersonne`, la clé servie).
+	$: locatairesMap = parPersonne(bauxActifs);
 	$: lotsVacants = lots.filter((l) => !bauxActifs.find((b) => b.lot_id === l.id));
 </script>
 
@@ -95,7 +86,7 @@
 	<div class="lots-section-label label-suivant">
 		👥 {$t('Locataires ({n})', { n: locatairesMap.length })}
 	</div>
-	{#each locatairesMap as loc (loc.bail.locataire_id ?? `ext_${loc.bail.id}`)}
+	{#each locatairesMap as loc (loc.cle)}
 		{@const premierBail = loc.bail}
 		<div class="locataire-card card">
 			<div class="loc-header">

@@ -14,7 +14,7 @@ from typing import List, Optional
 from pydantic import BaseModel
 
 from app.utils.lecture import lire_objet
-from app.utils.locataire_du_bail import noms_affiches
+from app.utils.locataire_du_bail import champs_du_locataire
 from app.models.core import (
     StatutBail,
     StatutObjet,
@@ -73,6 +73,9 @@ class BailOut(BaseModel):
     #  inscription fait foi —, sinon celui saisi au bail ; `''` s'il manque (#3778).
     #  Posé par `lire_baux`, qui lit les comptes d'une requête.
     locataire_nom_affiche: str
+    #  La PERSONNE du locataire : les baux de même clé forment un bloc à l'écran
+    #  (`utils/locataire_du_bail.champs_du_locataire`). Posée par `lire_baux`.
+    locataire_cle: str
 
     class Config:
         from_attributes = True
@@ -91,10 +94,10 @@ class BailArrivantOut(BailOut):
 
 
 def lire_baux(session, baux, schema: type[BailOut] = BailOut) -> list[BailOut]:
-    """Les baux servis, le nom de chaque locataire lu d'UNE requête (`utils/locataire_du_bail`)."""
+    """Les baux servis, le locataire de chacun lu d'UNE requête (`utils/locataire_du_bail`)."""
     baux = list(baux)
-    noms_locataires = noms_affiches(session, baux)
-    return [lire_objet(schema, b, locataire_nom_affiche=noms_locataires[b.id]) for b in baux]
+    locataires = champs_du_locataire(session, baux)
+    return [lire_objet(schema, b, **locataires[b.id]) for b in baux]
 
 
 #  🔴 `BailCreate` A ÉTÉ RETIRÉ le 12/09/2026 (#932), avec l'endpoint qu'il
