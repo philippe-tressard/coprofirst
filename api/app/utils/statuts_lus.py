@@ -15,35 +15,41 @@ pas lire ce que lit le conseil.
 
 ## Le cache
 
-Même montage que `mes_batiments` : la règle d'accès est appelée pour chaque
-objet d'une liste, et la délégation change rarement. 30 secondes de TTL ;
-`invalider_cache` pour qui modifie une délégation.
+Celui de `utils/cache_relu`, comme `mes_batiments` : la règle d'accès est appelée
+pour chaque objet d'une liste, et la délégation change rarement. `invalider_cache`
+pour qui modifie une délégation.
 """
 
 from __future__ import annotations
 
 import logging
-import time
 from typing import Optional
 
-from app import contexte
+from app.utils import cache_relu
 from app.utils.valeurs import valeur
 
 logger = logging.getLogger(__name__)
 
-_TTL_SECONDES = 30.0
-
-
-def _cache() -> dict[int, tuple[float, frozenset[str]]]:
-    """Le cache de LA copropriété servie, indexé par `user_id` (#1744, spec §4.5)."""
-    return contexte.etat("statuts_lus")
+#: Le cache de LA copropriété servie, indexé par `user_id` (#1744, spec §4.5).
+_CACHE = "statuts_lus"
 
 
 def invalider_cache(user_id: Optional[int] = None) -> None:
-    if user_id is None:
-        _cache().clear()
-    else:
-        _cache().pop(user_id, None)
+    cache_relu.oublier(_CACHE, user_id)
+
+
+def _herites(session, user_id: int) -> frozenset[str]:
+    """Les statuts des personnes que ce compte aide, par ses délégations actives."""
+    from app.models.core import Utilisateur
+    from app.utils.delegations_actives import delegations_de_l_aidant
+
+    return frozenset(
+        str(valeur(m.statut))
+        for d in delegations_de_l_aidant(session, user_id)
+        if (m := session.get(Utilisateur, d.mandant_id)) is not None
+        and m.actif
+        and m.statut is not None
+    )
 
 
 def statuts_lus(user) -> frozenset[str]:
@@ -54,25 +60,15 @@ def statuts_lus(user) -> frozenset[str]:
     if propre != "aidant" or user_id is None:
         return statuts
 
-    entree = _cache().get(user_id)
-    if entree is not None and (time.monotonic() - entree[0]) < _TTL_SECONDES:
-        return statuts | entree[1]
-    try:
-        from app.models.core import Utilisateur
-        from app.utils.delegations_actives import delegations_de_l_aidant
-
-        with contexte.nouvelle_session() as session:
-            herites = frozenset(
-                str(valeur(m.statut))
-                for d in delegations_de_l_aidant(session, user_id)
-                if (m := session.get(Utilisateur, d.mandant_id)) is not None
-                and m.actif
-                and m.statut is not None
-            )
-    except Exception as exc:  # noqa: BLE001 — base indisponible : l'aidant lit à son seul titre
-        #  Pas de cache : la base reviendra. Sans héritage, l'aidant lit à son
+    def _illisible(exc: Exception) -> None:
+        #  Rien n'est gardé : la base reviendra. Sans héritage, l'aidant lit à son
         #  seul titre — le sens fermé, jamais l'ouvert.
         logger.error("Délégations de l'aidant %s illisibles (%s)", user_id, exc)
-        return statuts
-    _cache()[user_id] = (time.monotonic(), herites)
-    return statuts | herites
+
+    return statuts | cache_relu.valeur(
+        _CACHE,
+        user_id,
+        lambda session: _herites(session, user_id),
+        repli=frozenset(),
+        illisible=_illisible,
+    )
