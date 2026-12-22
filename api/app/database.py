@@ -1,9 +1,104 @@
 import logging
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+
+from sqlalchemy import exc, util
 from sqlalchemy.exc import OperationalError
+from sqlalchemy.pool import QueuePool
+from sqlalchemy.util import queue as file_d_attente
 from sqlmodel import create_engine, Session, SQLModel
+
+from app import boucle
 from app.contexte import de_la_configuration
 
 logger = logging.getLogger("hostachy.db")
+
+#: L'attente qu'un fil s'accorde pour une connexion, dans un bloc `attente_bornee` —
+#: `None` hors d'un tel bloc : le délai du pool.
+_attente: ContextVar[float | None] = ContextVar("attente_bornee", default=None)
+
+
+class ConnexionRefusee(exc.TimeoutError):
+    """Aucune connexion libre, et l'appelant ne pouvait pas l'attendre (`ReserveBornee`)."""
+
+
+@contextmanager
+def attente_bornee(secondes: float) -> Iterator[None]:
+    """Dans ce bloc, ce fil n'attend pas une connexion plus de `secondes`.
+
+    Pour une lecture faite par un fil qui TIENT déjà une connexion (un cache relu
+    pendant une requête, `utils/cache_relu`) : attendre le délai du pool, c'est retenir
+    trente secondes la connexion que d'autres attendent — et, si tous attendent la
+    même chose, personne ne rend rien (#3897).
+    """
+    jeton = _attente.set(secondes)
+    try:
+        yield
+    finally:
+        _attente.reset(jeton)
+
+
+class ReserveBornee(QueuePool):
+    """Le pool de la production, où le fil de la boucle n'ATTEND jamais (#3897).
+
+    `QueuePool` fait patienter l'appelant jusqu'à son délai (30 s) quand tout est pris.
+    Dans un fil du pool de fils, c'est une file d'attente. Dans le fil de la boucle,
+    c'est l'arrêt du site : rendre la session d'une requête passe par la boucle, qui
+    attend donc une connexion qu'elle seule peut faire rendre. Ici elle prend une
+    connexion libre, en ouvre une tant que le débordement le permet, sinon reçoit
+    `ConnexionRefusee` sur-le-champ : une réponse en erreur, jamais un site figé.
+
+    Rien ne DOIT lire la base dans ce fil pendant qu'une requête est servie
+    (`app/boucle`) ; cette classe borne le coût du chemin qu'aucun test n'aurait vu.
+    Le démarrage, qui tourne dans ce fil sans rien retenir, garde le délai du pool.
+    Un bloc `attente_bornee` donne la même prise, avec un délai court, au fil qui
+    tient déjà une connexion.
+
+    Elle s'appuie sur les rouages de `QueuePool._do_get` : 🔒
+    `tests/test_reserve_bornee.py` joue ses trois issues sur un vrai serveur, et tombe
+    à la montée de version qui les déplacerait.
+    """
+
+    def _do_get(self):
+        attente = 0.0 if boucle.retient_le_service() else _attente.get()
+        if attente is None:
+            return super()._do_get()
+        prise = self._prise_sans_attendre()
+        if prise is None and attente > 0:
+            try:
+                prise = self._pool.get(True, attente)
+            except file_d_attente.Empty:
+                #  Rien de rendu — mais une connexion a pu être FERMÉE entre-temps,
+                #  ce qui libère une place sans rien remettre dans la file.
+                prise = self._prise_sans_attendre()
+        if prise is None:
+            raise ConnexionRefusee(
+                f"Les {self.size()} connexions et leurs {self._max_overflow} de débordement "
+                "sont prises : connexion refusée "
+                + (
+                    f"après {attente:.1f} s (attente bornée)"
+                    if attente > 0
+                    else "sans attendre (fil de la boucle)"
+                ),
+                code="3o7r",
+            )
+        return prise
+
+    def _prise_sans_attendre(self):
+        """Une connexion libre, sinon une neuve si le débordement le permet, sinon `None`."""
+        try:
+            return self._pool.get(False)
+        except file_d_attente.Empty:
+            pass
+        if not self._inc_overflow():
+            return None
+        try:
+            return self._create_connection()
+        except BaseException:
+            with util.safe_reraise():
+                self._dec_overflow()
+            raise
 
 
 def creer_moteur(url: str):
@@ -17,6 +112,7 @@ def creer_moteur(url: str):
         url,
         echo=False,
         pool_pre_ping=True,  # Teste chaque connexion avant usage : un serveur redémarré ne laisse pas de connexion morte
+        poolclass=ReserveBornee,  # le fil de la boucle n'attend jamais une connexion (#3897)
     )
 
 

@@ -12,7 +12,7 @@ ce routeur ne fait que les appliquer.
 from __future__ import annotations
 
 import re
-from typing import Optional
+from typing import ClassVar, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, computed_field
@@ -22,7 +22,6 @@ from app.auth.deps import get_current_user, require_admin
 from app.database import get_session
 from app.models.core import Utilisateur
 from app.models.equipements import Equipement, EquipementPerimetre
-from app.schemas_libelles_langue import LibellesDansLaLangue
 from app.utils import horloge
 from app.utils.equipements import (
     CODES_SYSTEME,
@@ -34,7 +33,7 @@ from app.utils.equipements import (
 )
 from app.utils.lecture import lire_objet
 from app.utils.langue import langue_de_la_requete
-from app.utils.perimetres.servi import libelle_complet
+from app.utils.perimetres.servi import LieuxServis, Rendu, libelle_complet
 from app.utils.recuperer import ou_404
 from app.utils.slug import en_slug
 
@@ -46,7 +45,11 @@ _FORME_CODE = re.compile(r"^[a-z0-9]+(_[a-z0-9]+)*$")
 ABREVIATION_MAX = 8
 
 
-class EquipementRead(LibellesDansLaLangue):
+class EquipementRead(LieuxServis):
+    LIEUX: ClassVar[dict[str, tuple[str, Rendu]]] = {
+        "perimetres_libelle": ("perimetres", libelle_complet)
+    }
+
     id: int
     code: str
     libelle: str
@@ -65,7 +68,7 @@ class EquipementRead(LibellesDansLaLangue):
     def perimetres_libelle(self) -> str:
         """Où l'équipement se trouve, nommé — vide sans lieu lié (#2633) ; dans la langue
         que la lecture pose (#3534), dont seul le repli d'un nœud supprimé dépend."""
-        return libelle_complet(self.perimetres, self._langue)
+        return self._lieu("perimetres_libelle")
 
     class Config:
         from_attributes = True
