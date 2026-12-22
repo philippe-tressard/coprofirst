@@ -13,4 +13,12 @@
     "",
     "Le pendant Node vit dans `front/audit-exceptions.json`, même mécanique (#411)."
   ],
-  "exceptions": {}}
+  "exceptions": {
+    "CVE-2026-137940": {
+      "paquet": "pillow",
+      "motif": "GHSA-rr9w-vmjp-9cg9 (publié le 22/12/2026) : `ImageMath` divise ou prend le modulo d'entiers 32 bits sans écarter `INT32_MIN / -1`, qui déborde et lève SIGFPE (`src/_imagingmath.c`, macros `DIV_I` et `MOD_I`). Une image de mode `I` peut venir d'un TIFF piégé, mais l'exploitation EXIGE qu'une application appelle `ImageMath` avec une division ou un modulo. VÉRIFIÉ le 22/12/2026 : `git grep -nE 'ImageMath|lambda_eval|unsafe_eval|_imagingmath'` ne rend rien dans le dépôt, et dans `site-packages` (les paquets de `requirements.txt`, ceux de l'image) seuls les fichiers de `PIL` lui-même nomment `ImageMath` ; aucun autre module de `PIL`, ni `pillow_heif`, ni `weasyprint`, ni `qrcode` ne l'importe. Ouvrir, convertir ou réduire une image n'y passe donc pas. `api/tests/test_images_hors_process.py` (`test_aucun_module_de_pillow_sous_avis`) refuse son emploi dans `app/`, ce qui rendrait ce motif faux. Deuxième couche, qui ne fonde pas le motif : toute lecture d'une image téléversée se fait dans un enfant `spawn` jetable (`utils/images_moteur`, #2396). Ticket : #3891.",
+      "leveeSi": "Une version de Pillow au-dessus de 13.0.0 qui porte le correctif amont (python-pillow/Pillow#10641, commit f1d7ae1). Vérifier avec `python -m pip index versions pillow`, puis monter `Pillow==` dans `requirements.txt` et retirer cette ligne. Le contrôle échoue de lui-même quand l'avis cesse d'être rapporté.",
+      "revoirLe": "2027-01-12"
+    }
+  }
+}

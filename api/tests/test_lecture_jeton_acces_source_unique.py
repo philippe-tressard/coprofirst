@@ -37,6 +37,10 @@ DECODAGES_DECLARES = {
     #  Le jeton de RAFRAÎCHISSEMENT, qui n'est pas le cookie d'accès : il se
     #  vérifie contre sa ligne en base (empreinte, rotation, rejeu — #1389).
     "routers/auth.py",
+    #  Le jeton du lien de secours d'une passkey (#3775, lot 1b), qui n'est pas le cookie
+    #  d'accès : de type `secours_passkey`, il porte l'empreinte du compte et celle des
+    #  passkeys, et ne sert qu'à les retirer (`servir_secours`).
+    "auth/passkey_admin.py",
 }
 
 
