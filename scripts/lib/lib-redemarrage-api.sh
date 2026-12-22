@@ -137,12 +137,12 @@ dernier_redemarrage() {  # $1 actif
 }
 
 # ── Les gestes réels, pour `health-watch.sh` (l'autotest les remplace) ───────
-#  Lisent `ACTIVE` et `ACTIVE_IP` de l'appelant ; `ssh_noeud_cmd` (lib-ssh-noeuds)
+#  Lisent `ACTIVE` et `ACTIVE_IP` de l'appelant ; `ssh_noeud_cmd` (lib-ssh-noeuds), `noeud_ssh` (lib-role)
 #  et `http_code` (lib-sonde) y sont chargés. L'appel SSH est borné : une commande
 #  qui ne rend rien vaut `injoignable`, et le failover suit.
 redemarrer_api_distant() {
     local sortie code
-    sortie=$(timeout 90 $(ssh_noeud_cmd 8) ptressard@"$ACTIVE_IP" "$(redemarrer_api_sh "$ACTIVE")" 2>/dev/null); code=$?
+    sortie=$(timeout 90 $(ssh_noeud_cmd 8) "$(noeud_ssh "$ACTIVE")" "$(redemarrer_api_sh "$ACTIVE")" 2>/dev/null); code=$?
     bilan_redemarrage "$sortie" "$code"
 }
 sonder_api_lan()    { [ "$(http_code "http://$ACTIVE_IP/api/health" 5)" = 200 ]; }
