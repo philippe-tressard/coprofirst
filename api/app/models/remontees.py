@@ -45,6 +45,10 @@ class RemonteeBug(SQLModel, table=True):
     #: La catégorie que l'éditeur propose à l'auteur (`contrat.RECLASSEMENT`, #3733), tant
     #: qu'il n'a pas répondu — le bouton du dossier ne s'offre que là.
     reclassement_propose: Optional[str] = None
+    #: Les images du dossier décrites par l'assistant IA du site, une fois pour toutes
+    #: (`remontees_bug.captures.encoder`, #3735) : un nouvel essai d'envoi ne les refacture
+    #: pas. `None` : pas encore décrites.
+    pieces_decrites: Optional[str] = None
 
 
 class RemonteeMessage(SQLModel, table=True):

@@ -24,9 +24,12 @@
  *
  * Usage : node scripts/check-optimize-deps.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.ts', '.js', '.svelte'];
 
 const SRC = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const VITE = new URL('../vite.config.ts', import.meta.url);
@@ -56,15 +59,6 @@ export function declares(config) {
 
 export function oublis(importes, declaresVite) {
 	return [...importes].filter((p) => !declaresVite.has(p)).sort();
-}
-
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (/\.(ts|js|svelte)$/.test(e)) acc.push(p);
-	}
-	return acc;
 }
 
 function selftest() {
@@ -114,7 +108,7 @@ if (process.argv.includes('--selftest')) {
 		process.exit(2);
 	}
 	const importes = new Set();
-	for (const f of fichiers(SRC)) {
+	for (const f of fichiersSources(SRC, EXTENSIONS)) {
 		for (const p of paquetsImportesALaDemande(readFileSync(f, 'utf8'))) importes.add(p);
 	}
 	//  Cas zéro : le source charge des paquets à la demande (l'éditeur riche,

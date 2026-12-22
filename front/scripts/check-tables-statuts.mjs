@@ -31,9 +31,11 @@
  * clés, volontairement à part des énumérations du serveur, et ne doit pas
  * fondre dans elles.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, sep } from 'node:path';
-import { plancherAtteint } from './lib-source-unique.mjs';
+import { readFileSync } from 'node:fs';
+import { fichiersSources, plancherAtteint } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte', '.ts'];
 
 const RACINE = 'src';
 //: Le module qui porte la solution parle forcément du problème.
@@ -103,16 +105,6 @@ export function paires(source) {
 		}
 	}
 	return fautes;
-}
-
-function fichiers(dir) {
-	const sortie = [];
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) sortie.push(...fichiers(p));
-		else if (/\.(ts|svelte)$/.test(e)) sortie.push(p);
-	}
-	return sortie;
 }
 
 function selftest() {
@@ -194,13 +186,12 @@ function selftest() {
 selftest();
 if (process.argv.includes('--selftest')) process.exit(0);
 
-const lus = fichiers(RACINE);
+const lus = fichiersSources(RACINE, EXTENSIONS);
 if (!plancherAtteint('lint:tables-statuts', lus.length, 100)) process.exit(1);
 const fautifs = [];
-for (const p of lus) {
-	const chemin = p.split(sep).join('/');
+for (const chemin of lus) {
 	if (chemin === SOURCE) continue;
-	for (const f of paires(readFileSync(p, 'utf8'))) fautifs.push(`${chemin} — ${f}`);
+	for (const f of paires(readFileSync(chemin, 'utf8'))) fautifs.push(`${chemin} — ${f}`);
 }
 
 if (fautifs.length) {

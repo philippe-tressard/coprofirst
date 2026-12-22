@@ -39,22 +39,16 @@
  *
  * Usage : npm run lint:api-svelte4   (`--selftest` : son relevé, #3452)
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative, sep } from 'node:path';
 
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte', '.ts'];
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
-
-function fichiers(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...fichiers(chemin));
-		else if (nom.endsWith('.svelte') || nom.endsWith('.ts')) sortie.push(chemin);
-	}
-	return sortie;
-}
 
 /** Les identifiants importés depuis un `.svelte` — les seuls que ce contrôle regarde. */
 function composantsSvelteImportes(source) {
@@ -158,7 +152,7 @@ if (process.argv.includes('--selftest')) {
 	autotestApiSvelte4((source) => releve(sansCommentaires(source)));
 }
 
-const tous = fichiers(RACINE);
+const tous = fichiersSources(RACINE, EXTENSIONS);
 if (tous.length < 50) {
 	console.error(`✗ Cas zéro : ${tous.length} fichier(s) analysé(s) — le parcours a changé.`);
 	process.exit(1);

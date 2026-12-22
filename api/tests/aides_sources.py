@@ -111,6 +111,25 @@ def modules_app(
     return trouves
 
 
+def appelants(nom: str) -> dict[tuple[str, str], set[str]]:
+    """Les fonctions de `app/` qui appellent `nom` — `(module, fonction)` → les noms
+    qu'elles appellent. Pour une règle « qui appelle X appelle aussi Y » (#3775 : qui
+    ouvre une session juge le compte, et pose la question de la passkey)."""
+    trouvees: dict[tuple[str, str], set[str]] = {}
+    for module in modules_app():
+        for fonction in ast.walk(module.arbre):
+            if not isinstance(fonction, ast.FunctionDef | ast.AsyncFunctionDef):
+                continue
+            appels = {
+                n.func.id if isinstance(n.func, ast.Name) else getattr(n.func, "attr", "")
+                for n in ast.walk(fonction)
+                if isinstance(n, ast.Call)
+            }
+            if nom in appels:
+                trouvees[(module.rel, fonction.name)] = appels
+    return trouvees
+
+
 def docstrings(arbre: ast.AST) -> set[int]:
     """Les `id()` des nœuds qui sont des docstrings — module, classe, fonction.
 

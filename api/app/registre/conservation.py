@@ -29,11 +29,11 @@ ailleurs : c'est lui qui dit quand.
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional
 
 from sqlalchemy.exc import SQLAlchemyError
-from sqlmodel import Session, delete, func, select
+from sqlmodel import Session, col, delete, func, select
 
 from app.registre import base, decisions
 from app.registre.modeles import (
@@ -43,6 +43,7 @@ from app.registre.modeles import (
     EtatInscription,
     Installation,
     RapportInstallation,
+    SignalementRelaye,
 )
 from app.utils import horloge
 
@@ -118,6 +119,20 @@ def purger(session: Session, maintenant: datetime) -> dict[str, int]:
     return bilan
 
 
+def oublier_signalements(session: Session, maintenant: datetime) -> int:
+    """Oublie les tickets relayés que le dépôt des signalements a déjà supprimés (#3734) :
+    sa conservation (`remontees_bug.contrat.CONSERVATION_JOURS`), plus un mois de marge."""
+    from app.utils.remontees_bug.contrat import CONSERVATION_JOURS
+
+    limite = maintenant - timedelta(days=CONSERVATION_JOURS + 30)
+    echus = session.exec(
+        select(SignalementRelaye).where(col(SignalementRelaye.cree_le) < limite)
+    ).all()
+    for ligne in echus:
+        session.delete(ligne)
+    return len(echus)
+
+
 def run_conservation_registre() -> None:
     """La purge nocturne — sans objet hors de la référence dont le registre est allumé."""
     if not base.registre_actif():
@@ -125,6 +140,8 @@ def run_conservation_registre() -> None:
     try:
         with Session(base.moteur()) as session:
             bilan = purger(session, horloge.maintenant())
+            #  Les tickets que le dépôt des signalements a déjà supprimés (#3734).
+            bilan["signalements_oublies"] = oublier_signalements(session, horloge.maintenant())
             session.commit()
     except SQLAlchemyError as exc:
         logger.warning("registre : purge des échéances non faite (%s)", type(exc).__name__)

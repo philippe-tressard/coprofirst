@@ -10,7 +10,7 @@
  *  Entreprise, compte et lot fictifs.
  */
 import { expect, test } from './aides';
-import { nouvelAccesAvecPorteur } from './parc-acces';
+import { enregistrerUneFois, nouvelAccesAvecPorteur } from './parc-acces';
 
 test('Badges & TC : un badge enregistré pour un prestataire part sans lot ni porteur', async ({
 	page,
@@ -23,10 +23,7 @@ test('Badges & TC : un badge enregistré pour un prestataire part sans lot ni po
 	);
 	await page.getByRole('button', { name: 'Un prestataire' }).click();
 	await page.getByRole('combobox').filter({ hasText: 'choisir un prestataire' }).selectOption('4');
-	await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-
-	await expect.poll(() => ecritures.length).toBe(1);
-	expect(ecritures[0].postDataJSON()).toMatchObject({
+	expect(await enregistrerUneFois(page, ecritures)).toMatchObject({
 		code: 'V-0042',
 		prestataire_id: 4,
 		porteur_id: null,

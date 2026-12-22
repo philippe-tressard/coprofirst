@@ -14,6 +14,7 @@
 import type { Page } from '@playwright/test';
 import type { Passkey } from '../src/lib/api/passkeys';
 import { attendreHydratation, expect, MEMBRE_CS, test } from './aides';
+import { DEFI, poserAppareil, REPONSE } from './appareil-passkey';
 import { simulerRessource } from './ressource-simulee';
 
 const TELEPHONE: Passkey = {
@@ -22,42 +23,6 @@ const TELEPHONE: Passkey = {
 	cree_le: '2026-12-01T18:00:00',
 	utilisee_le: '2026-12-19T08:30:00',
 };
-const DEFI = {
-	rp: { id: '127.0.0.1', name: 'Résidence' },
-	user: { id: 'cGFzc2tleQ', name: 'compte', displayName: 'Compte' },
-	challenge: 'ZGVmaQ',
-	rpId: '127.0.0.1',
-	pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
-	userVerification: 'required',
-};
-/**  Ce que l'appareil simulé rend : le site le transmet sans y toucher. */
-const REPONSE = { id: 'cle-de-l-appareil', type: 'public-key', response: { signature: 'c2ln' } };
-
-type Appareil = 'present' | 'annule' | 'autre-adresse' | 'absent';
-
-/**  Pose l'appareil AVANT le chargement : présent, qui annule, ou navigateur sans passkeys. */
-async function poserAppareil(page: Page, appareil: Appareil) {
-	await page.addInitScript(
-		({ appareil, reponse }) => {
-			if (appareil === 'absent') {
-				Object.defineProperty(window, 'PublicKeyCredential', { value: undefined });
-				return;
-			}
-			const refus = { annule: 'NotAllowedError', 'autre-adresse': 'SecurityError' } as const;
-			const geste = () =>
-				appareil === 'present'
-					? Promise.resolve({ toJSON: () => reponse })
-					: Promise.reject(new DOMException('Refus de l’appareil', refus[appareil]));
-			//  Sans les conversions natives, le site emploie les siennes (`#lib/passkeys`).
-			Object.defineProperty(window, 'PublicKeyCredential', { value: function () {} });
-			Object.defineProperty(navigator, 'credentials', {
-				value: { create: geste, get: geste },
-			});
-		},
-		{ appareil, reponse: REPONSE },
-	);
-}
-
 /**  L'API des passkeys, simulée : rend `liste()` aux lectures et note les écritures. */
 const simulerPasskeys = (page: Page, liste: () => Passkey[] = () => []) =>
 	simulerRessource(page, '/api/auth/passkeys', liste, ({ methode, chemin }, route) => {

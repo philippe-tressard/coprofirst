@@ -49,10 +49,14 @@
  *
  * Test : node front/scripts/check-catch-vide.mjs --selftest
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
 import { litteralApres } from './lib-lecture-source.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte', '.ts'];
 
 const RACINE = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const SRC = join(RACINE, 'src');
@@ -126,16 +130,6 @@ const MUETS_DECLARES = [
 			'la page a son texte légal par défaut ; un incident affiché sur une page légale serait pire',
 	},
 ];
-
-function fichiers(dossier) {
-	const out = [];
-	for (const e of readdirSync(dossier)) {
-		const p = join(dossier, e);
-		if (statSync(p).isDirectory()) out.push(...fichiers(p));
-		else if (/\.(svelte|ts)$/.test(e)) out.push(p);
-	}
-	return out;
-}
 
 /**
  * Les occurrences fautives d'un contenu. **Pure** : éprouvable sans dépôt.
@@ -299,7 +293,7 @@ function main() {
 	const muets = [];
 	const exceptionsVues = new Set();
 	const muetsVus = new Set();
-	for (const f of fichiers(SRC)) {
+	for (const f of fichiersSources(SRC, EXTENSIONS)) {
 		const rel = relative(RACINE, f).replace(/\\/g, '/');
 		const contenu = readFileSync(f, 'utf8');
 		for (const { ligne, affecte } of catchMuets(contenu)) {

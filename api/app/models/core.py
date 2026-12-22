@@ -107,6 +107,10 @@ class Utilisateur(SQLModel, table=True):
     #  initiaux, retiré par `utils/mots_de_passe.poser_mot_de_passe`. Tant qu'il tient,
     #  le compte ne fait que changer son mot de passe (`auth/mot_de_passe_a_changer`).
     mot_de_passe_a_changer: bool = Field(default=False)
+    #  Compte créé après le lot 1b des passkeys (#3775) : posé par l'inscription et le seed,
+    #  jamais sur un compte d'avant (migration 0385). S'il porte le rôle Admin, sa passkey
+    #  est exigée à chaque connexion (`auth/passkey_admin`).
+    passkey_exigible: bool = Field(default=False)
     statut: StatutUtilisateur = StatutUtilisateur.copropriétaire_résident
     role: RoleUtilisateur = RoleUtilisateur.résident  # rôle principal (legacy + fallback)
     roles_json: str = Field(
@@ -476,6 +480,7 @@ from app.models.exploitation import (  # noqa: E402
     TachePlanifiee as TachePlanifiee,
 )
 from app.models.affaires_liees import AffaireLiee as AffaireLiee  # noqa: E402
+from app.models.fichiers_recus import FichierEfface as FichierEfface  # noqa: E402
 from app.models.fichiers_recus import FichierRecu as FichierRecu  # noqa: E402
 
 #  La synthèse d'une affaire close (#1643) — importée ici pour qu'Alembic la voie.

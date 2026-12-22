@@ -15,6 +15,7 @@
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, retenirApi, retenirModule, simulerApi, test } from './aides';
+import { releverDemandes } from './releves';
 
 const PRESTATAIRE = {
 	id: 1,
@@ -35,8 +36,7 @@ const CONTRAT = {
 
 /** Simule l'API et note les chemins demandés — `__data.json` compris. */
 async function simuler(page: Page) {
-	const demandes: string[] = [];
-	page.on('request', (r) => demandes.push(new URL(r.url()).pathname));
+	const demandes = releverDemandes(page);
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/prestataires') return [PRESTATAIRE];
 		if (chemin === '/api/prestataires/contrats') return [CONTRAT];

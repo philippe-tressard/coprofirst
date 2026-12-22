@@ -43,7 +43,7 @@
  *
  * Lancer : node scripts/check-catalogue.mjs [--selftest]
  */
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
@@ -72,6 +72,10 @@ import { fautesHomonymes, pairesDeLApi } from './lib-homonymes.mjs';
 import { CLES_A_CONTEXTE } from './catalogue-contextes.mjs';
 import { fautesDesContextes, pluriels } from './lib-contextes.mjs';
 import { lecteur } from './tables-clients.lecture.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte', '.ts'];
 
 const FRONT = fileURLToPath(new URL('../', import.meta.url));
 const SOURCE = join(FRONT, 'src');
@@ -149,16 +153,6 @@ if (process.argv.includes('--selftest')) {
 	process.exit(echecs.length ? 1 : 0);
 }
 
-function fichiers(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...fichiers(chemin));
-		else if (/\.(svelte|ts)$/.test(nom)) sortie.push(chemin);
-	}
-	return sortie;
-}
-
 const fautes = [];
 
 //  Le catalogue : un fichier par domaine, une constante exportée chacun, réunis dans
@@ -183,7 +177,7 @@ const utilisees = [];
 const dynamiques = [];
 let lus = 0;
 const coupees = {};
-for (const chemin of fichiers(SOURCE)) {
+for (const chemin of fichiersSources(SOURCE, EXTENSIONS)) {
 	const rel = relative(SOURCE, chemin).split(sep).join('/');
 	if (estCatalogueTraduit(rel)) continue;
 	lus += 1;
@@ -236,7 +230,7 @@ for (const dossier of Object.keys(EN_ATTENTE))
 	if (!existsSync(join(SOURCE, dossier)))
 		fautes.push(`EN_ATTENTE : « ${dossier} » n'existe plus — retirer l'entrée`);
 const parChemin = new Map(
-	fichiers(SOURCE).map((f) => [relative(SOURCE, f).split(sep).join('/'), f]),
+	fichiersSources(SOURCE, EXTENSIONS).map((f) => [relative(SOURCE, f).split(sep).join('/'), f]),
 );
 const resoudre = (depuis, module) =>
 	resoudreModule(depuis, module, (c) => parChemin.has(c), {

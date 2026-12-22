@@ -132,6 +132,22 @@ def test_un_badge_sur_un_lot_sans_copropriétaire_actif_est_a_reprendre(session)
     assert _constats(session)["badge_lot_sans_proprietaire"].lots == ["920 (2 badges)"]
 
 
+def test_un_lot_dont_seul_le_locataire_est_inscrit_ne_se_dit_pas_vendu(session):
+    """Le propriétaire sans compte, son locataire inscrit : le constat ne sait pas si le lot
+    a été vendu, et la phrase le dit — « n'a plus de copropriétaire » accusait une vente qui
+    n'avait pas eu lieu (fiche du conseil, 21/12/2026)."""
+    loue = lot_de_nature(session, "921", L, batiment_id=2)
+    locataire = _compte(session, "Locataire")
+    _lier(session, locataire, loue, type_lien="locataire")
+    _badges(session, loue, '["bat:2"]', chez_locataire=True, user_id=locataire.id)
+    constat = _constats(session)["badge_lot_sans_proprietaire"]
+    assert constat.lots == ["921"]
+    assert "n'a plus" not in constat.message
+    assert "lot vendu" in constat.message and "pas encore inscrit" in constat.message
+    anglais = _constats(session, "en")["badge_lot_sans_proprietaire"].message
+    assert "no longer" not in anglais and "not registered yet" in anglais
+
+
 def test_un_badge_remis_a_un_locataire_parti_est_a_reprendre(session):
     _, logement = _menage(session)
     parti = _compte(session, "Locataire")

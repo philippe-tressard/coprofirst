@@ -11,8 +11,8 @@ from typing import Any, Optional
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from pydantic import BaseModel, NaiveDatetime
 from sqlmodel import Session, select
-from app.utils.batiments import libelle_batiment_ou, libelle_lot
-from app.utils.libelles_lot import SANS_TYPE, libelle_type_lot
+from app.utils.batiments import libelle_batiment_ou
+from app.utils.libelles_lot import SANS_TYPE, libelle_type_lot, nom_du_lot
 from app.auth.deps import require_cs_or_admin
 from app.database import get_session
 from app.models.core import (
@@ -104,7 +104,7 @@ def list_commandes_acces(
         bat = session.get(Batiment, lot.batiment_id) if lot and lot.batiment_id else None
         item = cmd.model_dump()
         item["demandeur_nom"] = nom_affiche(demandeur.prenom, demandeur.nom) if demandeur else "?"
-        item["lot"] = libelle_lot(lot) if lot else "?"
+        item["lot"] = nom_du_lot(lot, langue) if lot else "?"
         item["batiment"] = libelle_batiment_ou(bat, None, langue=langue)
         result.append(item)
     return result
@@ -298,6 +298,7 @@ def audit_baux_sans_locataire(
 
     #  Les comptes candidats : on cherche par NOM, pas par e-mail — c'est
     #  justement l'e-mail qui a échoué, le redemander ne trouverait rien.
+    langue = langue_de_la_requete(request)
     result = []
     for bail in baux:
         lot = session.get(Lot, bail.lot_id)
@@ -313,8 +314,8 @@ def audit_baux_sans_locataire(
         result.append(
             {
                 "bail_id": bail.id,
-                "lot": libelle_lot(lot) if lot else "?",
-                "batiment": libelle_batiment_ou(bat, "—", langue=langue_de_la_requete(request)),
+                "lot": nom_du_lot(lot, langue) if lot else "?",
+                "batiment": libelle_batiment_ou(bat, "—", langue=langue),
                 "locataire_nom": nom_affiche(bail.locataire_prenom, bail.locataire_nom)
                 if (bail.locataire_nom or bail.locataire_prenom)
                 else "—",

@@ -131,7 +131,7 @@ ILLISIBLES_EN_PLACE: dict[str, dict[str, str]] = {
 #: d'une bibliothèque, d'un serveur distant), ou un texte français dont la traduction
 #: attend son lot. Une entrée qui ne sert plus fait échouer le test.
 VALEURS_GARDEES: dict[str, str] = {
-    "registre/relais.py:Bail non admis : {raison}.:raison": (
+    "registre/gardes.py:Bail non admis : {raison}.:raison": (
         "le registre répond à une installation, un programme sans langue (comme `gardes`)"
     ),
     "routers/admin/communications.py:Le champ « {champ} » contient du Jinja invalide : "

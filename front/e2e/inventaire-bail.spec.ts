@@ -13,6 +13,7 @@
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { type Envoi, releverEnvois } from './releves';
 
 const OBJET = {
 	id: 3,
@@ -39,15 +40,8 @@ const BAIL = {
 };
 const LOTS = [{ id: 1, numero: '12', batiment_nom: 'Bât. 2', type: 'appartement', etage: 2 }];
 
-type Envoi = { quoi: string; corps: unknown };
-
 async function ouvrir(page: Page): Promise<Envoi[]> {
-	const envois: Envoi[] = [];
-	page.on('request', (r) => {
-		const url = new URL(r.url());
-		if (url.pathname.startsWith('/api/') && r.method() !== 'GET')
-			envois.push({ quoi: `${r.method()} ${url.pathname}`, corps: r.postDataJSON() });
-	});
+	const envois = releverEnvois(page);
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/lots/mes-lots') return LOTS;
 		if (chemin === '/api/bailleur/mes-baux' || chemin === '/api/bailleur/baux-du-conseil')

@@ -219,8 +219,9 @@ SERVICES: dict[str, Service] = {
         description=(
             "Un dossier de catégorie « Bug » ouvre un ticket dans le dépôt PRIVÉ des "
             "signalements de CoproFirst, où il est trié et corrigé. Part : le titre, la "
-            "description, la résidence, la version, l'appareil et le rôle de l'auteur — jamais "
-            "son nom ni son adresse. Le courriel au gestionnaire du site part comme avant."
+            "description, la résidence, la version et le rôle de l'auteur — jamais son nom ni "
+            "son adresse ; de ses images, seulement leur description par l'assistant IA du "
+            "site, si cet usage est réglé. Le courriel au gestionnaire du site part comme avant."
         ),
         perte=(
             "Les bugs ne vont plus qu'au gestionnaire du site : personne chez l'éditeur ne "
@@ -253,6 +254,7 @@ COURRIELS_DE_SECURITE = frozenset(
         "verification_email",
         "adresse_changement_avis",
         "passkey_ajoutee_avis",
+        "passkeys_lien_de_secours",
         "suppression_compte_demandee",
         "suppression_compte_effectuee",
         "alerte_systeme",

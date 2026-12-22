@@ -83,6 +83,7 @@ from app.models.tickets import Ticket
 from app.utils import horloge
 from app.utils.annonce_hall import texte_brut
 from app.utils.cloche import sonner_systeme
+from app.utils.conservation_donnees import effacer_contact_des_presents
 from app.utils.dates_fr import date_longue, datetime_longue
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.destinataires import membres_cs_ou_admin, motif_injoignable
@@ -347,6 +348,8 @@ def valider_point(session: Session, point: PointConseil, par: Optional[Utilisate
     point.valide_par_id = par.id if par else None
     point.valide_en_l_etat = par is not None
     session.add(point)
+    #  Le contact des présents ne servait qu'au lien de validation (#3803).
+    effacer_contact_des_presents(session, point.id)
     if par:
         journaliser_securite("cr_valide_force", acteur_id=par.id, cible_id=point.id)
 

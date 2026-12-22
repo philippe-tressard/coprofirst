@@ -46,7 +46,7 @@ AUTRES_NOTES = {
     "routers/bailleur/baux.py",
     "routers/bailleur/objets.py",
     "routers/bailleur/arrivants.py",
-    "routers/admin/fiches_pdf.py",
+    "routers/admin/fiches_pdf_blocs.py",
 }
 
 

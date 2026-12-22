@@ -32,7 +32,7 @@ INSTANTS = {
     "test_relance_syndic_affaires_suivies.py": 2,
     "test_rendez_vous_agenda.py": 1,  # la fin d'un évènement, un instant (#3164)
     "test_sauvegarde_hors_site.py": 3,
-    "test_sondage_cloture_unique.py": 2,
+    "test_sondage_cloture_unique.py": 1,
     "test_sources_affiche.py": 2,
 }
 

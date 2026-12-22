@@ -126,13 +126,14 @@ DU_PROCESSUS = {
     ("utils/pdf_rendu.py", "dernier_journal"): (
         "journal technique du dernier rendu PDF, lu par les tests seulement"
     ),
-    ("registre/relais.py", "_nonces"): (
-        "les nonces des envois vus par le relais de la plateforme, cinq minutes "
-        "(notifications-push.md §4) : ni un jeton ni une donnée de copropriété (#2494)"
+    ("registre/gardes.py", "_nonces"): (
+        "les nonces des envois vus par les deux relais de la plateforme, par service, cinq "
+        "minutes (notifications-push.md §4, remontee-bugs.md §7) : ni un jeton ni une donnée "
+        "de copropriété (#2494, #3734)"
     ),
-    ("registre/relais.py", "_envois"): (
-        "les instants des derniers envois au relais, par identifiant d'INSTALLATION "
-        "(le plafond par installation, #2494)"
+    ("registre/gardes.py", "_envois"): (
+        "les instants des derniers envois aux relais, par service puis par identifiant "
+        "d'INSTALLATION (le plafond par installation, #2494, #3734)"
     ),
     ("utils/push/relais.py", "_transports"): (
         "les transports FCM et APNs de la plateforme et leurs jetons d'accès d'une heure "

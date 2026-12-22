@@ -16,6 +16,7 @@ from app.auth.deps_appareil import (  # noqa: F401 — réexportés
 from app.auth.jetons_rafraichissement import session_encore_ouverte
 from app.auth.jwt import decode_token, empreinte_du_compte
 from app.auth.mot_de_passe_a_changer import exiger_mot_de_passe_change
+from app.auth.passkey_admin import exiger_passkey_enregistree
 from app.database import get_session
 from app.utils.nature_affaire import est_actualite
 from app.utils import langue
@@ -70,7 +71,9 @@ def get_current_user(
     #  La langue des refus de cette requête : celle du compte (#3297).
     langue.retenir_le_compte(request, user)
     #  Un mot de passe temporaire ne sert qu'à en changer (#3019) : la règle vit à côté.
-    return exiger_mot_de_passe_change(user, request)
+    exiger_mot_de_passe_change(user, request)
+    #  L'administrateur inscrit après le lot 1b enregistre sa passkey d'abord (#3775).
+    return exiger_passkey_enregistree(user, request)
 
 
 def lecteur_du_compte(
