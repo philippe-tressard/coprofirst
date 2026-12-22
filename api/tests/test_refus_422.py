@@ -33,6 +33,11 @@ TECHNIQUES: dict[str, str] = {
     "utils/remontees_bug/tri.py:une proposition de copropriété, et elle seule, porte une "
     "catégorie": "verdict d'agent",
     "utils/remontees_bug/tri.py:catégorie hors de la liste fermée": "verdict d'agent",
+    #  Un écrit au ticket (#3734) : envoyé par une installation au relais, un programme
+    #  sans langue, comme les refus du registre (`gardes`).
+    "utils/remontees_bug/sortants.py:état des images inconnu": "écrit d'une installation",
+    "utils/remontees_bug/sortants.py:décision inconnue": "écrit d'une installation",
+    "utils/remontees_bug/sortants.py:catégorie mal formée": "écrit d'une installation",
     "config.py:DATABASE_URL doit désigner un serveur PostgreSQL "
     "(postgresql+psycopg://utilisateur:mot-de-passe@hôte:5432/base).": "réglage lu au démarrage",
 }

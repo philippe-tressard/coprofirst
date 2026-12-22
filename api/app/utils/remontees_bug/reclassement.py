@@ -43,24 +43,17 @@ from app.models.core import STATUTS_TICKET_CLOS, Ticket, Utilisateur
 from app.models.remontees import RemonteeBug, RemonteeMessage
 from app.utils.lecture_pastille.modele import Lecture
 from app.utils.nature_affaire import est_bug
-from app.utils.remontees_bug import contrat, dialogue, github
+from app.utils.remontees_bug import contrat, dialogue, github, sortants
 from app.utils.valeurs import valeur
 
 logger = logging.getLogger("hostachy.remontees_bug")
 
+#  Les trois décisions et ce que le ticket en lit vivent dans `sortants` (#3734).
 ACCEPTE, REFUSE, RECLASSE_SUR_LE_SITE = (
-    "reclassement_accepte",
-    "reclassement_refuse",
-    "reclasse_sur_le_site",
+    sortants.ACCEPTE,
+    sortants.REFUSE,
+    sortants.RECLASSE_SUR_LE_SITE,
 )
-#: Ce que le relais dit au ticket, une fois la décision prise — des phrases du code.
-_AU_TICKET = {
-    ACCEPTE: "L'auteur a accepté le reclassement en « {categorie} » : le dossier suit son "
-    "cours sur le site, il ne relève plus de l'éditeur.",
-    REFUSE: "L'auteur a gardé son dossier privé : il est clos sur le site.",
-    RECLASSE_SUR_LE_SITE: "Le dossier a changé de catégorie sur le site (« {categorie} ») : "
-    "il ne relève plus de l'éditeur.",
-}
 
 
 class PropositionReclassement(BaseModel):
@@ -227,14 +220,14 @@ def refuser(session: Session, ligne: RemonteeBug, maintenant: datetime) -> None:
     session.commit()
 
 
-def _au_ticket(session: Session, message: RemonteeMessage, ligne: RemonteeBug) -> str:
+def _au_ticket(session: Session, message: RemonteeMessage, ligne: RemonteeBug) -> sortants.Sortant:
     dossier = dialogue.dossier_de(session, ligne)
-    return _AU_TICKET[message.type].format(categorie=valeur(dossier.categorie) if dossier else "?")
+    return sortants.decision(message.type, valeur(dossier.categorie) if dossier else "?")
 
 
 def relayer_decisions(
     session: Session,
-    commenter: Callable[[int, str], int],
+    commenter: Callable[[int, sortants.Sortant], int],
     clore: Callable[[int], None],
 ) -> int:
     """Dit au ticket les décisions prises depuis le passage précédent, et le ferme.
@@ -247,7 +240,7 @@ def relayer_decisions(
         .where(
             RemonteeMessage.sens == dialogue.SORTANT,
             col(RemonteeMessage.commentaire_id).is_(None),
-            col(RemonteeMessage.type).in_(tuple(_AU_TICKET)),
+            col(RemonteeMessage.type).in_(tuple(sortants.AU_TICKET)),
         )
         .order_by(col(RemonteeMessage.id))
     ).all()

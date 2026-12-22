@@ -26,7 +26,7 @@ from app.inscription import client, depot
 from app.inscription.depot import Contact
 from app.main import app
 from app.registre import relais as route_relais
-from app.registre import signature
+from app.registre import gardes, signature
 from app.registre.contrat import EN_TETE_SIGNATURE, DemandeNotification
 from app.registre.modeles import EtatInscription
 from app.utils import horloge, installation
@@ -86,8 +86,8 @@ def _en_base64(compte: dict) -> str:
 @pytest.fixture(autouse=True)
 def _etat_vierge(monkeypatch):
     """Ni nonce, ni envoi d'un test à l'autre ; le transport FCM est un double."""
-    monkeypatch.setattr(route_relais, "_nonces", {})
-    monkeypatch.setattr(route_relais, "_envois", {})
+    monkeypatch.setattr(gardes, "_nonces", {})
+    monkeypatch.setattr(gardes, "_envois", {})
     monkeypatch.setattr(relais, "_transports", {})
     monkeypatch.setattr(relais, "TransportFcm", FcmDouble)
     FcmDouble.instances = []
