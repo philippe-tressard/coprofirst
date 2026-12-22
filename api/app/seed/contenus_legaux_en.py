@@ -20,6 +20,7 @@ from app.seed.contenus_legaux_conservation_donnees import CONSERVATION_DONNEES_E
 from app.seed.contenus_legaux_sauvegardes import (
     COPIES_HORS_SITE_GARDEES,
     EXPORTS_GARDES,
+    SERVEUR_DE_SECOURS_EN,
     VERSIONS_SAUVEGARDE,
 )
 from app.seed.contenus_legaux_personnes_exterieures import (
@@ -368,7 +369,9 @@ _CONSERVATION = (
     f"<strong>{EXPORTS_GARDES}\xa0most recent</strong>, and the off-site copy that the "
     "site's manager takes of the backups, the "
     f"<strong>{COPIES_HORS_SITE_GARDEES}\xa0most recent</strong> by default. Data deleted "
-    "from the application remains in these copies until they are replaced.</li></ul><ul>"
+    "from the application remains in these copies until they are replaced.</li>"
+    + SERVEUR_DE_SECOURS_EN
+    + "</ul><ul>"
     "<li>Audience measurement: detailed events "
     f"<strong>{_duree(RETENTION_EVENEMENTS_JOURS)}</strong>; then, for "
     f"<strong>{_duree(RETENTION_DAILY_JOURS)}</strong>, only the months in which your "
