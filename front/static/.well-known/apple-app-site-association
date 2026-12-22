@@ -15,5 +15,8 @@
         ]
       }
     ]
+  },
+  "webcredentials": {
+    "apps": ["GUX8KASNTG.fr.coprofirst.app"]
   }
 }
