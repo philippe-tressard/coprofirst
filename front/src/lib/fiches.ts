@@ -52,3 +52,7 @@ export const versRecherche = (url: Adresse): string => adresse(url);
 /** L'adresse qu'on COPIE : la fiche seule, sans les filtres de celui qui la lisait. */
 export const lienDeFiche = (type: TypeFiche, id: number): string =>
 	`${routeOnglet('espace-cs', 'fiches')}?${type}=${id}`;
+
+/** Le lot allumé sur le plan des lots (#3855) : la fiche y mène, chaque case ramène ici. */
+export const lienDuPlan = (lotId: number): string =>
+	`${routeOnglet('espace-cs', 'plan-lots')}?lot=${lotId}`;

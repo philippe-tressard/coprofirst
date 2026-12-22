@@ -52,6 +52,7 @@ export * from './documents';
 export * from './communaute';
 export * from './avis';
 export * from './patrimoine';
+export * from './schema-coupe';
 export * from './carnet';
 export * from './lectures';
 export * from './manuel';
