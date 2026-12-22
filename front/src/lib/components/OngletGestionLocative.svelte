@@ -63,6 +63,7 @@
 		: routeSousOnglet('mon-lot', 'location', 'archives');
 	import { routeSousOnglet } from '#lib/routes-onglets.ts';
 	import BadgeStatutBail from '#lib/components/BadgeStatutBail.svelte';
+	import EntetePersonneBail from '#lib/components/EntetePersonneBail.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { t, tn } from '#lib/i18n/index.ts';
 
@@ -72,6 +73,8 @@
 	export let bauxActifs: Bail[] = [];
 	export let bauxTermines: Bail[] = [];
 	export let bauxLoading = false;
+	/**  Non vide : les baux n'ont pas pu être lus — jamais « aucun bail » (#519). */
+	export let bauxErreur = '';
 	export let lots: MonLot[] = [];
 	/**  L'Espace CS (tous les baux, routes du conseil) ou Mes lots (les siens). */
 	export let conseil = false;
@@ -205,6 +208,9 @@
 
 	//  🔴 Libellé et teinte d'un état se déclarent ensemble, dans `#lib/bail`.
 
+	//  Un bloc par PERSONNE, ses lots dedans (`parPersonne`, la clé servie).
+	$: grouped = parPersonne(bailTab === 'actif' ? bauxActifs : bauxTermines);
+
 	//  Ceux du bailleur, ou TOUS ceux de la résidence pour le conseil (#3778).
 	$: lotsCoches = conseil
 		? lotsACocher(duConseil.lots, bauxActifs, true, $t, duConseil.nommes)
@@ -250,161 +256,118 @@
 		</Onglet>
 	</nav>
 
-	{#if bauxLoading}
-		<EtatListe chargement />
-	{:else}
-		{@const displayed = bailTab === 'actif' ? bauxActifs : bauxTermines}
-		{@const grouped = parPersonne(displayed)}
+	<EtatListe
+		chargement={bauxLoading}
+		erreur={bauxErreur}
+		vide={grouped.length === 0}
+		titreVide={bailTab === 'actif' ? $t('Aucun bail actif.') : $t('Aucun bail terminé.')}
+	>
+		{#each grouped as group (group.cle)}
+			{@const premierBail = group.bail}
+			<div class="card carte-locataire">
+				<EntetePersonneBail bail={premierBail} {ouvrirEditionLocataire} {ouvrirAccesBail} />
 
-		{#if grouped.length === 0}
-			<div class="empty-state">
-				<p>{bailTab === 'actif' ? $t('Aucun bail actif.') : $t('Aucun bail terminé.')}</p>
-			</div>
-		{:else}
-			{#each grouped as group (group.cle)}
-				{@const premierBail = group.bail}
-				<div class="card carte-locataire">
-					<!-- En-tête locataire -->
-					<div class="entete-locataire">
-						<div>
-							<div class="nom-locataire">{nomLocataire(premierBail, $t)}</div>
-							{#if premierBail.locataire_email}
-								<div class="text-muted-md">
-									{premierBail.locataire_email}
-								</div>
-							{/if}
-							{#if premierBail.locataire_telephone}
-								<div class="text-muted-md">
-									{premierBail.locataire_telephone}
-								</div>
-							{/if}
-						</div>
-						<div class="form-actions">
-							<BadgeStatutBail statut={premierBail.statut} />
-						</div>
-					</div>
-
-					<!-- Actions globales locataire -->
-					{#if premierBail.statut !== 'termine'}
-						<div class="gestes">
-							<button
-								class="btn-icon-edit"
-								aria-label={$t('Modifier')}
-								title={$t('Modifier')}
-								on:click={() => ouvrirEditionLocataire(premierBail)}
-							>
-								&#x270F;&#xFE0F;
-							</button>
-							{#if premierBail.bailleur_id !== null}
-								<button class="btn btn-sm" on:click={() => ouvrirAccesBail(premierBail)}>
-									🔑 {$t('Accès')}
-								</button>
-							{/if}
-						</div>
-					{/if}
-
-					<!-- Détails par bail (lot) -->
-					{#each group.baux as bail (bail.id)}
-						{@const lot = [...lots, ...duConseil.lots].find((l) => l.id === bail.lot_id)}
-						<div class="bloc-bail">
-							<div class="entete-bail">
-								<div class="lot-bail">
-									{#if lot}
-										<span class="lbc-lot-badge">{lot.batiment_nom ?? '—'} / {lot.numero}</span>
-										<span class="badge badge-gray type-lot">{lot.libelle_type_complet}</span>
-									{/if}
-									{#if group.baux.length > 1}
-										<BadgeStatutBail statut={bail.statut} compact />
-									{/if}
-								</div>
-								<!--  Les gestes du bail, ensemble à droite : trois enfants d'un
-								      `space-between` posaient « Terminer » au milieu de la ligne. -->
-								<div class="gestes-bail">
-									{#if bail.statut !== 'termine'}
-										{#if bail.bailleur_id !== null}
-											<button
-												class="btn btn-xs btn-outline"
-												on:click={() => affecterAuto(bail)}
-												title={$t('Affecter automatiquement les accès recommandés')}
-											>
-												🪄 {$t('Auto')}
-											</button>
-										{/if}
-										<!--  Le MODE se lit sur le bouton qui l'a ouvert
-									      (`aria-pressed`, `ux-patterns` §13 bis). -->
-										<button
-											class="btn btn-xs btn-danger"
-											aria-pressed={bailATerminer?.id === bail.id}
-											on:click={() => {
-												bailATerminer = bailATerminer?.id === bail.id ? null : bail;
-												dateSortie = '';
-											}}
-										>
-											{bailATerminer?.id === bail.id ? $t('Annuler') : $t('Terminer')}
-										</button>
-									{/if}
-									{#if conseil}
-										<button
-											class="btn btn-xs btn-danger"
-											on:click={() => {
-												void supprimerBail(bail);
-											}}
-										>
-											🗑️ {$t('Supprimer')}
-										</button>
-									{/if}
-								</div>
-							</div>
-
-							<!--  Le geste s'ouvre DANS la carte du bail (#889) : il était en
-							      fenêtre, pour UN champ de date sur un objet de liste. -->
-							{#if bailATerminer?.id === bail.id}
-								<GesteEnPlace
-									danger
-									question={$t('Confirmer la fin du bail de {nom} ?')}
-									gras={{ nom: nomLocataire(bail, $t) }}
-									onAnnuler={() => (bailATerminer = null)}
-									onValider={confirmerTerminer}
-								>
-									<label class="field champ-moyen">
-										{$t('Date de sortie réelle')}
-										<input type="date" bind:value={dateSortie} />
-									</label>
-								</GesteEnPlace>
-							{/if}
-
-							<div class="dates-bail">
-								<span><strong>{$t('Entrée :')}</strong> {fmtDateShort(bail.date_entree)}</span>
-								<span>
-									<strong>{$t('Sortie prévue :')}</strong>
-									{fmtDateShort(bail.date_sortie_prevue)}
-								</span>
-								{#if bail.date_sortie_reelle}
-									<span>
-										<strong>{$t('Sortie réelle :')}</strong>
-										{fmtDateShort(bail.date_sortie_reelle)}
-									</span>
+				<!-- Détails par bail (lot) -->
+				{#each group.baux as bail (bail.id)}
+					{@const lot = [...lots, ...duConseil.lots].find((l) => l.id === bail.lot_id)}
+					<div class="bloc-bail">
+						<div class="entete-bail">
+							<div class="lot-bail">
+								{#if lot}
+									<span class="lbc-lot-badge">{lot.batiment_nom ?? '—'} / {lot.numero}</span>
+									<span class="badge badge-gray type-lot">{lot.libelle_type_complet}</span>
+								{/if}
+								{#if group.baux.length > 1}
+									<BadgeStatutBail statut={bail.statut} compact />
 								{/if}
 							</div>
-
-							{#if bail.notes}
-								<div class="rich-content notes-bail">
-									{@html safeHtml(bail.notes)}
-								</div>
-							{/if}
-
-							<InventaireBail
-								bailId={bail.id}
-								objets={bail.objets}
-								modifiable={bail.statut !== 'termine'}
-								on:change={(e) => majObjets(bail.id, e.detail)}
-							/>
+							<!--  Les gestes du bail, ensemble à droite : trois enfants d'un
+								      `space-between` posaient « Terminer » au milieu de la ligne. -->
+							<div class="gestes-bail">
+								{#if bail.statut !== 'termine'}
+									{#if bail.bailleur_id !== null}
+										<button
+											class="btn btn-xs btn-outline"
+											on:click={() => affecterAuto(bail)}
+											title={$t('Affecter automatiquement les accès recommandés')}
+										>
+											🪄 {$t('Auto')}
+										</button>
+									{/if}
+									<!--  Le MODE se lit sur le bouton qui l'a ouvert
+									      (`aria-pressed`, `ux-patterns` §13 bis). -->
+									<button
+										class="btn btn-xs btn-danger"
+										aria-pressed={bailATerminer?.id === bail.id}
+										on:click={() => {
+											bailATerminer = bailATerminer?.id === bail.id ? null : bail;
+											dateSortie = '';
+										}}
+									>
+										{bailATerminer?.id === bail.id ? $t('Annuler') : $t('Terminer')}
+									</button>
+								{/if}
+								{#if conseil}
+									<button
+										class="btn btn-xs btn-danger"
+										on:click={() => {
+											void supprimerBail(bail);
+										}}
+									>
+										🗑️ {$t('Supprimer')}
+									</button>
+								{/if}
+							</div>
 						</div>
-					{/each}
-				</div>
-			{/each}
-		{/if}
-	{/if}
+
+						<!--  Le geste s'ouvre DANS la carte du bail (#889) : il était en
+							      fenêtre, pour UN champ de date sur un objet de liste. -->
+						{#if bailATerminer?.id === bail.id}
+							<GesteEnPlace
+								danger
+								question={$t('Confirmer la fin du bail de {nom} ?')}
+								gras={{ nom: nomLocataire(bail, $t) }}
+								onAnnuler={() => (bailATerminer = null)}
+								onValider={confirmerTerminer}
+							>
+								<label class="field champ-moyen">
+									{$t('Date de sortie réelle')}
+									<input type="date" bind:value={dateSortie} />
+								</label>
+							</GesteEnPlace>
+						{/if}
+
+						<div class="dates-bail">
+							<span><strong>{$t('Entrée :')}</strong> {fmtDateShort(bail.date_entree)}</span>
+							<span>
+								<strong>{$t('Sortie prévue :')}</strong>
+								{fmtDateShort(bail.date_sortie_prevue)}
+							</span>
+							{#if bail.date_sortie_reelle}
+								<span>
+									<strong>{$t('Sortie réelle :')}</strong>
+									{fmtDateShort(bail.date_sortie_reelle)}
+								</span>
+							{/if}
+						</div>
+
+						{#if bail.notes}
+							<div class="rich-content notes-bail">
+								{@html safeHtml(bail.notes)}
+							</div>
+						{/if}
+
+						<InventaireBail
+							bailId={bail.id}
+							objets={bail.objets}
+							modifiable={bail.statut !== 'termine'}
+							on:change={(e) => majObjets(bail.id, e.detail)}
+						/>
+					</div>
+				{/each}
+			</div>
+		{/each}
+	</EtatListe>
 </div>
 
 <style>
@@ -420,22 +383,6 @@
 	.carte-locataire {
 		margin-bottom: 1.5rem;
 		padding: 1.25rem;
-	}
-	.entete-locataire {
-		display: flex;
-		align-items: flex-start;
-		justify-content: space-between;
-		margin-bottom: 1rem;
-	}
-	.nom-locataire {
-		font-weight: 700;
-		font-size: var(--fs-xl);
-	}
-	.gestes {
-		display: flex;
-		gap: 0.5rem;
-		margin-bottom: 1.25rem;
-		flex-wrap: wrap;
 	}
 	.bloc-bail {
 		border-top: 1px solid var(--color-border);

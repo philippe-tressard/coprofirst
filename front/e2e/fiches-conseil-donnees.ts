@@ -91,6 +91,7 @@ const BAIL: FicheLot['baux'][number] = {
 	locataire_nom: 'ROUSSEL',
 	locataire_prenom: 'Paul',
 	locataire_nom_affiche: 'Paul ROUSSEL',
+	locataire_cle: 'nom:paul roussel',
 	locataire_email: 'paul.roussel@exemple.test',
 	locataire_telephone: '06 00 00 00 01',
 	date_entree: '2026-03-01',

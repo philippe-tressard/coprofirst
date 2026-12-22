@@ -20,10 +20,10 @@ const LOTS = [
 const PERSONNE = {
 	locataire_id: null,
 	bailleur_id: null,
-	locataire_prenom: 'Léa',
+	locataire_prenom: 'Alice',
 	locataire_nom: 'Exemple',
-	locataire_nom_affiche: 'Léa EXEMPLE',
-	locataire_cle: 'nom:lea exemple',
+	locataire_nom_affiche: 'Alice EXEMPLE',
+	locataire_cle: 'nom:alice exemple',
 	locataire_telephone: '0600000000',
 	objets: [],
 };
@@ -45,7 +45,7 @@ test('trois baux d’une même personne sans compte font un seul bloc, corrigé 
 
 	const cartes = page.locator('.carte-locataire');
 	await expect(cartes).toHaveCount(1);
-	await expect(cartes.first().getByText('Léa EXEMPLE')).toHaveCount(1);
+	await expect(cartes.first().getByText('Alice EXEMPLE')).toHaveCount(1);
 	for (const numero of ['910', '911', '912'])
 		await expect(cartes.first().getByText(`/ ${numero}`)).toBeVisible();
 

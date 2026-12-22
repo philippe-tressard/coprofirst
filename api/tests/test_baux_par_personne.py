@@ -34,7 +34,7 @@ def test_un_arrivant_saisi_sur_trois_lots_est_une_seule_personne(session):
     cs = _conseil(session)
     lots = [lot_neuf(session, n) for n in ("P-10", "P-421", "P-452")]
 
-    servis = _saisir(session, cs, lots, locataire_nom="Exemple", locataire_prenom="Léa")
+    servis = _saisir(session, cs, lots, locataire_nom="Exemple", locataire_prenom="Alice")
 
     assert len(servis) == 3
     assert len({b.locataire_cle for b in servis}) == 1
@@ -44,10 +44,10 @@ def test_un_arrivant_saisi_sur_trois_lots_est_une_seule_personne(session):
 def test_la_casse_et_les_accents_ne_font_pas_deux_personnes(session):
     cs = _conseil(session)
     (un,) = _saisir(
-        session, cs, [lot_neuf(session, "P-1")], locataire_nom="Ébert", locataire_prenom="Léa"
+        session, cs, [lot_neuf(session, "P-1")], locataire_nom="Ébert", locataire_prenom="Alice"
     )
     (deux,) = _saisir(
-        session, cs, [lot_neuf(session, "P-2")], locataire_nom="EBERT", locataire_prenom="lea"
+        session, cs, [lot_neuf(session, "P-2")], locataire_nom="EBERT", locataire_prenom="alice"
     )
 
     assert un.locataire_cle == deux.locataire_cle
