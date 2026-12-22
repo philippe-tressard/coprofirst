@@ -56,20 +56,17 @@ from __future__ import annotations
 
 import json
 import logging
-import time
 from typing import NamedTuple, Optional
 
-from app import contexte
+from app.utils import cache_relu
 from app.utils.valeurs import valeur
 
 logger = logging.getLogger("hostachy.perimetres")
 
-#: Durée de vie du cache. Le cache est vidé explicitement à chaque écriture
-#: (`invalider_cache`), mais uvicorn peut servir plusieurs *workers* : une
-#: invalidation dans l'un n'atteint pas les autres. Ce délai garantit la
-#: convergence sans bus de messages — un libellé corrigé dans l'administration
-#: apparaît partout en moins d'une demi-minute.
-_TTL_SECONDES = 30.0
+#: Le cache de l'arbre de LA copropriété servie (#1744, spec §4.5) : gardé, relu et
+#: oublié par `utils/cache_relu`, qui en porte les règles — jamais relu dans le fil
+#: de la boucle, un seul fil à la fois (#3897).
+_CACHE = "perimetres.arbre"
 
 _PREFIXE_BATIMENT = "bat:"
 
@@ -98,17 +95,62 @@ class Noeud(NamedTuple):
     id: Optional[int] = None
 
 
-def _cache() -> dict:
-    """L'arbre de LA copropriété servie et l'instant où il a été lu (#1744, spec §4.5).
-
-    Clés `arbre` et `pose` ; vide tant que rien n'est lu ou après `invalider_cache`.
-    """
-    return contexte.etat("perimetres.arbre")
-
-
 def invalider_cache() -> None:
     """À appeler après toute écriture dans la table `perimetre`."""
-    _cache().clear()
+    cache_relu.oublier(_CACHE)
+
+
+def _lire(session) -> dict[str, Noeud]:
+    """L'arbre tel que la base le donne — des `Noeud` immuables, détachés de la session."""
+    #  Imports différés : ce module est importé par `utils/visibility.py`, lui-même
+    #  importé très tôt. Charger la base au moment de l'appel, pas de l'import.
+    from sqlmodel import select
+
+    from app.models.perimetre import Perimetre
+
+    lignes = session.exec(select(Perimetre)).all()
+    #  Le parent est exposé par son CODE et non son id : tout le reste du
+    #  produit raisonne en codes, et un cache qui mélangerait les deux
+    #  obligerait chaque appelant à faire la conversion.
+    code_par_id = {ligne.id: ligne.code.lower() for ligne in lignes}
+    return {
+        ligne.code.lower(): Noeud(
+            code=ligne.code,
+            libelle=ligne.libelle,
+            libelle_court=ligne.libelle_court or ligne.libelle,
+            description=ligne.description or "",
+            icone=ligne.icone,
+            parent=code_par_id.get(ligne.parent_id),
+            batiment_id=ligne.batiment_id,
+            portee_globale=bool(ligne.portee_globale),
+            selectionnable=bool(ligne.selectionnable),
+            hors_copropriete=bool(getattr(ligne, "hors_copropriete", False)),
+            actif=bool(ligne.actif),
+            ordre=ligne.ordre or 0,
+            desserte=valeur(ligne.desserte),
+            id=ligne.id,
+        )
+        for ligne in lignes
+    }
+
+
+def _illisible(exc: Exception) -> None:
+    #  Table absente, base indisponible, ou connexion refusée. Le résultat n'est pas
+    #  gardé : `cache_relu` ne retient l'échec que deux secondes, pour ne pas masquer
+    #  le rétablissement.
+    #
+    #  Conséquence à connaître, et c'est pourquoi ce journal est en `error` :
+    #  un arbre illisible ne permet plus de résoudre un périmètre, donc les
+    #  contenus qui en citent un deviennent invisibles des résidents (le
+    #  conseil syndical et l'administration continuent de tout voir). C'est le
+    #  sens choisi : un contrôle qui ne peut pas s'exécuter ne renvoie pas OK
+    #  (`standards/04`). L'inverse aurait rendu lisible, sur un simple hoquet
+    #  de base, un document réservé à un autre bâtiment.
+    logger.error(
+        "Arbre des périmètres illisible (%s) — les contenus à périmètre "
+        "deviennent invisibles des résidents jusqu'au rétablissement",
+        exc,
+    )
 
 
 def arbre() -> dict[str, Noeud]:
@@ -118,65 +160,12 @@ def arbre() -> dict[str, Noeud]:
     démarrage, avant `create_db_and_tables`) ou si elle est vide — et c'est un état
     valide, pas une erreur : une copropriété qui n'a pas encore configuré ses
     périmètres n'en restreint aucun.
+
+    Relu en base toutes les trente secondes au plus, et à l'entrée de chaque requête
+    s'il a vécu (`contexte.ResolutionCopropriete`) : plus tard, le fil qui le relirait
+    tiendrait déjà la connexion de sa requête.
     """
-    cache = _cache()
-    lu = cache.get("arbre")
-    if lu is not None and (time.monotonic() - cache["pose"]) < _TTL_SECONDES:
-        return lu
-
-    #  Imports différés : ce module est importé par `utils/visibility.py`, lui-même
-    #  importé très tôt. Charger la base au moment de l'appel, pas de l'import.
-    try:
-        from sqlmodel import select
-
-        from app.models.perimetre import Perimetre
-
-        with contexte.nouvelle_session() as session:
-            lignes = session.exec(select(Perimetre)).all()
-            #  Le parent est exposé par son CODE et non son id : tout le reste du
-            #  produit raisonne en codes, et un cache qui mélangerait les deux
-            #  obligerait chaque appelant à faire la conversion.
-            code_par_id = {ligne.id: ligne.code.lower() for ligne in lignes}
-            construit = {
-                ligne.code.lower(): Noeud(
-                    code=ligne.code,
-                    libelle=ligne.libelle,
-                    libelle_court=ligne.libelle_court or ligne.libelle,
-                    description=ligne.description or "",
-                    icone=ligne.icone,
-                    parent=code_par_id.get(ligne.parent_id),
-                    batiment_id=ligne.batiment_id,
-                    portee_globale=bool(ligne.portee_globale),
-                    selectionnable=bool(ligne.selectionnable),
-                    hors_copropriete=bool(getattr(ligne, "hors_copropriete", False)),
-                    actif=bool(ligne.actif),
-                    ordre=ligne.ordre or 0,
-                    desserte=valeur(ligne.desserte),
-                    id=ligne.id,
-                )
-                for ligne in lignes
-            }
-    except Exception as exc:  # noqa: BLE001 — base indisponible : arbre vide, jamais en cache
-        #  Table absente ou base indisponible. On ne met **pas** le résultat en
-        #  cache : la table apparaîtra au prochain démarrage, et figer un arbre
-        #  vide pour 30 s masquerait le rétablissement.
-        #
-        #  Conséquence à connaître, et c'est pourquoi ce journal est en `error` :
-        #  un arbre illisible ne permet plus de résoudre un périmètre, donc les
-        #  contenus qui en citent un deviennent invisibles des résidents (le
-        #  conseil syndical et l'administration continuent de tout voir). C'est le
-        #  sens choisi : un contrôle qui ne peut pas s'exécuter ne renvoie pas OK
-        #  (`standards/04`). L'inverse aurait rendu lisible, sur un simple hoquet
-        #  de base, un document réservé à un autre bâtiment.
-        logger.error(
-            "Arbre des périmètres illisible (%s) — les contenus à périmètre "
-            "deviennent invisibles des résidents jusqu'au rétablissement",
-            exc,
-        )
-        return {}
-
-    cache.update(arbre=construit, pose=time.monotonic())
-    return construit
+    return cache_relu.valeur(_CACHE, "arbre", _lire, repli={}, illisible=_illisible)
 
 
 # ── Parcours de l'arbre : les trois primitives ────────────────────────────────

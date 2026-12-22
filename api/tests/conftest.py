@@ -103,6 +103,7 @@ from tests.aides_purge import (  # noqa: E402,F401
     purger_referentiellement,
     vider_patrimoine,
 )
+from tests.aides_boucle import rien_sur_la_boucle  # noqa: E402,F401 — 🔒 toute la suite (#3897)
 
 
 @pytest.fixture()

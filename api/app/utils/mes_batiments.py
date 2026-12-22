@@ -51,24 +51,23 @@ d'accès confronte aux périmètres d'un contenu. Une notion, deux lectures, un 
 
 ## Le cache
 
-Même parti pris que `utils/perimetres.arbre()` : une durée courte, et **aucune
-mise en cache d'un résultat obtenu sur une base indisponible** — figer une liste
-vide masquerait le rétablissement, et une liste vide vaut ici « je ne sais pas ».
+Celui de `utils/cache_relu`, comme l'arbre des périmètres : une durée courte — assez
+pour ne pas interroger la base à chaque élément d'une liste de cinquante actualités —,
+un seul fil qui relit, et **aucun résultat gardé d'une base indisponible** : une liste
+vide vaut ici « je ne sais pas », et l'échec n'est retenu que deux secondes.
 """
 
 from __future__ import annotations
 
 import logging
-import time
 from typing import NamedTuple, Optional
 
-from app import contexte
+from app.utils import cache_relu
 
 logger = logging.getLogger("hostachy.mes_batiments")
 
-#: Assez court pour qu'un lot ajouté se voie vite, assez long pour ne pas
-#: interroger la base à chaque élément d'une liste de cinquante actualités.
-_TTL_SECONDES = 30.0
+#: Le cache de LA copropriété servie, indexé par `user_id` (#1744, spec §4.5).
+_CACHE = "mes_batiments"
 
 
 class _Lu(NamedTuple):
@@ -81,17 +80,52 @@ class _Lu(NamedTuple):
 _RIEN = _Lu(frozenset(), frozenset())
 
 
-def _cache() -> dict[int, tuple[float, _Lu]]:
-    """Le cache de LA copropriété servie, indexé par `user_id` (#1744, spec §4.5)."""
-    return contexte.etat("mes_batiments")
-
-
 def invalider_cache(user_id: Optional[int] = None) -> None:
     """À appeler après une écriture sur `user_lot` ou `lot_perimetre` — ou entièrement."""
-    if user_id is None:
-        _cache().clear()
-    else:
-        _cache().pop(user_id, None)
+    cache_relu.oublier(_CACHE, user_id)
+
+
+def _lire(session, user_id: int) -> _Lu:
+    """Ce que les lots actifs du compte apportent, lus en base."""
+    from sqlmodel import select
+
+    from app.models.perimetre import LotPerimetre, Perimetre, RelationLotPerimetre
+
+    from app.utils.designation_lot import est_annexe
+    from app.utils.lots_rattaches import lots_du_compte
+
+    lots = lots_du_compte(session, user_id)
+    #  🔴 Une ANNEXE — cave ou place — n'apporte pas son bâtiment (#2212,
+    #  spec `lots-et-perimetres.md` §5–6) : on la rejoint par une
+    #  circulation, on n'y vit pas, et le hall, le toit et les actualités
+    #  confidentielles du bâtiment ne la concernent pas. Ce qui la concerne
+    #  — l'ascenseur et l'escalier qui la desservent — passe par ses
+    #  périmètres desservis, ci-dessous.
+    #
+    #  Mesuré en production le 24/10/2026 avant d'écrire cette ligne :
+    #  AUCUN compte ne tenait un bâtiment de ses seules annexes. Elle ne
+    #  retire donc rien à personne ; elle empêche l'import de l'état
+    #  descriptif, qui situe enfin une cave dans SON bâtiment (et non
+    #  celui de son propriétaire), d'ouvrir ce bâtiment en entier.
+    batiments = frozenset(
+        lot.batiment_id for lot in lots if lot.batiment_id is not None and not est_annexe(lot)
+    )
+    desservis = (
+        frozenset(
+            code.lower()
+            for code in session.exec(
+                select(Perimetre.code)
+                .join(LotPerimetre, LotPerimetre.perimetre_id == Perimetre.id)
+                .where(
+                    LotPerimetre.lot_id.in_([lot.id for lot in lots]),  # type: ignore[union-attr]
+                    LotPerimetre.relation == RelationLotPerimetre.desservi_par,
+                )
+            ).all()
+        )
+        if lots
+        else frozenset()
+    )
+    return _Lu(batiments, desservis)
 
 
 def _lu(user) -> _Lu:
@@ -99,54 +133,9 @@ def _lu(user) -> _Lu:
     user_id = getattr(user, "id", None)
     if user_id is None:
         return _RIEN
-    entree = _cache().get(user_id)
-    if entree is not None and (time.monotonic() - entree[0]) < _TTL_SECONDES:
-        return entree[1]
 
-    try:
-        from sqlmodel import select
-
-        from app.models.perimetre import LotPerimetre, Perimetre, RelationLotPerimetre
-
-        from app.utils.designation_lot import est_annexe
-        from app.utils.lots_rattaches import lots_du_compte
-
-        with contexte.nouvelle_session() as session:
-            lots = lots_du_compte(session, user_id)
-            #  🔴 Une ANNEXE — cave ou place — n'apporte pas son bâtiment (#2212,
-            #  spec `lots-et-perimetres.md` §5–6) : on la rejoint par une
-            #  circulation, on n'y vit pas, et le hall, le toit et les actualités
-            #  confidentielles du bâtiment ne la concernent pas. Ce qui la concerne
-            #  — l'ascenseur et l'escalier qui la desservent — passe par ses
-            #  périmètres desservis, ci-dessous.
-            #
-            #  Mesuré en production le 24/10/2026 avant d'écrire cette ligne :
-            #  AUCUN compte ne tenait un bâtiment de ses seules annexes. Elle ne
-            #  retire donc rien à personne ; elle empêche l'import de l'état
-            #  descriptif, qui situe enfin une cave dans SON bâtiment (et non
-            #  celui de son propriétaire), d'ouvrir ce bâtiment en entier.
-            batiments = frozenset(
-                lot.batiment_id
-                for lot in lots
-                if lot.batiment_id is not None and not est_annexe(lot)
-            )
-            desservis = (
-                frozenset(
-                    code.lower()
-                    for code in session.exec(
-                        select(Perimetre.code)
-                        .join(LotPerimetre, LotPerimetre.perimetre_id == Perimetre.id)
-                        .where(
-                            LotPerimetre.lot_id.in_([lot.id for lot in lots]),  # type: ignore[union-attr]
-                            LotPerimetre.relation == RelationLotPerimetre.desservi_par,
-                        )
-                    ).all()
-                )
-                if lots
-                else frozenset()
-            )
-    except Exception as exc:  # noqa: BLE001 — base indisponible : le bâtiment de rattachement seul
-        #  Pas de mise en cache : la base reviendra, et une liste figée à vide
+    def _illisible(exc: Exception) -> None:
+        #  Rien n'est gardé : la base reviendra, et une liste figée à vide
         #  ferait durer la panne au-delà d'elle-même.
         logger.error(
             "Lots de l'utilisateur %s illisibles (%s) — seul son bâtiment de "
@@ -154,11 +143,10 @@ def _lu(user) -> _Lu:
             user_id,
             exc,
         )
-        return _RIEN
 
-    lu = _Lu(batiments, desservis)
-    _cache()[user_id] = (time.monotonic(), lu)
-    return lu
+    return cache_relu.valeur(
+        _CACHE, user_id, lambda session: _lire(session, user_id), repli=_RIEN, illisible=_illisible
+    )
 
 
 def batiments_de_l_utilisateur(user) -> frozenset[int]:
