@@ -25,7 +25,7 @@ la seule qui les décrive. Les filtres « badge » et « à vérifier » ne les 
 compte, rien ne s'en dit, et ils sortent de la liste plutôt que d'y passer pour « sans ».
 
 🔴 Rien ne se relit par ligne : lots, liens, comptes, baux et désignations sont lus une
-fois (🔒 `test_fiches_cs.py` : même nombre de requêtes pour 5 et 40 lignes).
+fois (🔒 `test_fiches_cs_recherche.py` : même nombre de requêtes pour 5 et 40 lignes).
 """
 
 from __future__ import annotations
@@ -56,7 +56,13 @@ from app.utils.lecture_lots import designations
 from app.utils.libelles_lot import libelle_type_lot, nom_du_lot
 from app.utils.lot_des_imports import nom_du_fichier_par_lot
 from app.utils.messages_api import formuler
-from app.utils.noms import cle_de_classement, nom_affiche, nom_du_fichier_affiche
+from app.utils.noms import (
+    cle_de_classement,
+    nom_affiche,
+    nom_du_fichier_affiche,
+    personne_du_fichier,
+    rangs_de_classement,
+)
 from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
 from app.utils.roles_libelles import libelle_statut
 from app.utils.valeurs import valeur
@@ -164,6 +170,20 @@ class _Lecture:
                 personnes.append((nom_du_fichier_affiche(cellule), "propriétaire"))
         return personnes
 
+    def coproprietaire(self, lot: Lot) -> Optional[tuple[tuple, str]]:
+        """`((prénom, nom), nom affiché)` du copropriétaire par lequel le lot se classe : le
+        premier inscrit (par nom), sinon celui du fichier des lots — que `sans_compte` nomme."""
+        inscrits = [
+            self.comptes[i]
+            for i, type_lien in self.liens_du_lot.get(lot.id, {}).items()
+            if type_lien in TYPES_COPROPRIETAIRES
+        ]
+        if inscrits:
+            premier = min(inscrits, key=lambda u: cle_de_classement(u.prenom, u.nom))
+            return (premier.prenom, premier.nom), self.nom(premier)
+        cellule = self.noms_du_fichier.get(lot.id)
+        return (personne_du_fichier(cellule), nom_du_fichier_affiche(cellule)) if cellule else None
+
     def situation(self, lot: Lot) -> str:
         """« Bât. 2 · 3ème étage » — ce qui situe le lot sous son nom."""
         batiment = self.batiments.get(lot.batiment_id)
@@ -176,6 +196,7 @@ class _Lecture:
 
 def _lignes_des_lots(lu: _Lecture, criteres: Criteres) -> list[LigneRecherche]:
     lignes = []
+    coproprietaires: dict[int, tuple[tuple, str]] = {}
     for lot in sorted(lu.lots.values(), key=lambda lot: cle_de_lot(lot.numero)):
         liens = lu.liens_du_lot.get(lot.id, {})
         nb = len(lu.verifications.du_lot(lot.id, lu.alertes.get(lot.id, [])))
@@ -193,6 +214,8 @@ def _lignes_des_lots(lu: _Lecture, criteres: Criteres) -> list[LigneRecherche]:
         comptes = sorted(
             (lu.comptes[i] for i in liens), key=lambda u: cle_de_classement(u.prenom, u.nom)
         )
+        if personne := lu.coproprietaire(lot):
+            coproprietaires[lot.id] = personne
         lignes.append(
             LigneRecherche(
                 type="lot",
@@ -203,6 +226,12 @@ def _lignes_des_lots(lu: _Lecture, criteres: Criteres) -> list[LigneRecherche]:
                 nb_a_verifier=nb,
             )
         )
+    #  Le rang parmi les lots RETENUS : c'est cette liste que l'écran reclasse.
+    rangs = rangs_de_classement({i: personne for i, (personne, _) in coproprietaires.items()})
+    for ligne in lignes:
+        if ligne.id in coproprietaires:
+            ligne.rang_coproprietaire = rangs[ligne.id]
+            ligne.coproprietaire = coproprietaires[ligne.id][1]
     return lignes
 
 

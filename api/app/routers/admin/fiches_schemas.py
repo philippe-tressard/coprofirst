@@ -241,6 +241,13 @@ class LigneRecherche(BaseModel):
     #: la ligne mène à la fiche de son lot, la seule qui la décrive.
     sans_compte: bool = False
     nb_a_verifier: int = 0
+    #: Un lot : le rang de son copropriétaire, par nom puis prénom (`noms.rangs_de_classement`)
+    #: — le premier copropriétaire inscrit, sinon celui du fichier des lots. `None` : aucun
+    #: de connu. L'écran qui reclasse les lots par copropriétaire trie sur ce nombre, sans
+    #: recomposer la règle (le choix des lots d'un nouvel arrivant, #3883).
+    rang_coproprietaire: Optional[int] = None
+    #: Ce copropriétaire tel que `liens` l'écrit — l'écran le nomme en tête du lot.
+    coproprietaire: str = ""
 
 
 class Choix(BaseModel):

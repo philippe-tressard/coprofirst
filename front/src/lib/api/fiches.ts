@@ -177,6 +177,11 @@ export interface LigneRecherche {
 	liens: string[];
 	sans_compte: boolean;
 	nb_a_verifier: number;
+	/** Un lot : le rang de son copropriétaire, par nom puis prénom — `null` sans copropriétaire
+	 *  connu. On trie sur ce nombre, jamais sur le nom (#3883). */
+	rang_coproprietaire: number | null;
+	/** Ce copropriétaire tel que `liens` l'écrit ; vide sans copropriétaire connu. */
+	coproprietaire: string;
 }
 
 export interface ChoixFiltre {
