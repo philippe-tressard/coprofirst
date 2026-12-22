@@ -7,8 +7,8 @@ objets existants partent sans note : aucun commentaire déjà saisi ne devient l
 
 Un AJOUT seul (#1757) : une colonne texte nullable — l'image précédente l'ignore.
 
-Revision ID: 0392
-Revises: 0391
+Revision ID: 0394
+Revises: 0393
 """
 
 import sqlalchemy as sa
@@ -16,8 +16,8 @@ from alembic import op
 
 from app.utils.colonnes_presentes import colonnes_presentes
 
-revision = "0392"
-down_revision = "0391"
+revision = "0394"
+down_revision = "0393"
 branch_labels = None
 depends_on = None
 

@@ -54,6 +54,9 @@ GESTES_SENSIBLES = {
     ("utils/restes_comptes_supprimes.py", "rattraper"): "le rattrapage des identifiants et "
     "des fichiers laissés par les comptes supprimés avant #3805 (#3832) — à blanc ou "
     "appliqué : la seule trace de ce qui a été effacé, et quand",
+    ("utils/effacements.py", "rejouer_effacements"): "le rejeu, sur le nœud qui prend la "
+    "main, des fichiers effacés sur l'autre (#3878) — à blanc ou armé : la seule trace de "
+    "ce qui a été effacé du volume du pair, et quand",
     ("routers/delegations.py", "create_delegation"): "une délégation créée : un "
     "tiers va lire au nom d'un résident",
     ("routers/delegations.py", "accepter_delegation"): "une délégation acceptée — "
@@ -100,6 +103,12 @@ GESTES_SENSIBLES = {
     "inconnue, défi échu ou rejoué, signature fausse — le pendant du mot de passe faux",
     ("routers/auth_passkeys.py", "demander_un_defi_d_enregistrement"): "le mot de passe "
     "redemandé avant d'ajouter une passkey, et faux — quelqu'un tient la session sans le secret",
+    ("auth/passkey_admin.py", "exiger_passkey_a_la_connexion"): "le mot de passe seul présenté "
+    "par un administrateur qui doit entrer par sa passkey (#3775, lot 1b) : refusé",
+    ("auth/passkey_admin.py", "servir_secours"): "le lien de secours servi : toutes les "
+    "passkeys de l'administrateur retirées et ses sessions fermées (#3775, lot 1b)",
+    ("routers/auth_passkeys.py", "demander_le_lien_de_secours"): "le lien de secours demandé "
+    "sur la preuve du mot de passe, envoyé — ou refusé, le mot de passe étant faux (#3775)",
     ("utils/demande_suppression.py", "deposer_demande"): "la suppression de son compte "
     "demandée (#2699), ou refusée sur un mot de passe faux — sur un compte volé, le premier "
     "geste pour effacer ses traces",

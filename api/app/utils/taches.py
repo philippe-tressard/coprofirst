@@ -106,6 +106,10 @@ TACHES_PERMANENTES: dict[str, str] = {
     "(`utils/remontees_bug`) — les dossiers « Bug » n'ouvrent plus de ticket dans le dépôt "
     "des signalements : personne ne les trie ni ne les corrige d'office ; le gestionnaire du "
     "site les reçoit toujours",
+    "effacements_rejoues": "le rejeu des fichiers effacés sur l'autre nœud, une minute "
+    "après le démarrage (#3878, `utils/effacements`) — un fichier effacé sur l'actif revient "
+    "avec le pair à la bascule : l'effacement promis par la politique de confidentialité "
+    "n'est plus tenu que sur un nœud",
     "canari_ia": "le canari nocturne de l'assistant IA (#2369) — plus rien ne prouve que le "
     "modèle qui lit les courriels reçus refuse d'obéir à un courriel piégé, ni que la porte "
     "écarte ce qu'il écrirait ; le contrôle de 06:00 le dit alors INCONNU",

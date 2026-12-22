@@ -12,4 +12,6 @@
 export const REFUS = {
 	/** La connexion d'un compte dont l'adresse n'est pas vérifiée (`routers/auth`). */
 	adresseNonVerifiee: 'veuillez_verifier_votre_adresse_e_mail_consultez_votre',
+	/** Le mot de passe seul d'un administrateur qui entre par sa passkey (`auth/passkey_admin`). */
+	passkeyExigee: 'passkey_exigee_a_la_connexion',
 } as const;

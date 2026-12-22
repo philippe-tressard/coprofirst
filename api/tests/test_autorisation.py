@@ -111,6 +111,11 @@ _PUBLICS_ASSUMES = {
     #  l'appareil, vérifiée dans la route (`auth/passkeys.compte_de_la_passkey`).
     ("routers/auth_passkeys.py", "demander_un_defi_de_connexion"),
     ("routers/auth_passkeys.py", "entrer_par_passkey"),
+    #  Le lien de secours de l'administrateur qui doit présenter sa passkey (#3775, lot 1b) :
+    #  personne n'est connecté — l'appareil est perdu. La demande éprouve le mot de passe,
+    #  comme `login` ; le service éprouve le jeton signé du lien (`auth/passkey_admin`).
+    ("routers/auth_passkeys.py", "demander_le_lien_de_secours"),
+    ("routers/auth_passkeys.py", "servir_le_lien_de_secours"),
     # Liste des bâtiments : alimente le formulaire d'inscription.
     ("routers/auth.py", "list_batiments"),
     #  Le manuel utilisateur en PDF (#651). Public, comme
@@ -231,6 +236,7 @@ _AUTHENTIFIES_PAR_SIGNATURE = {
     ("registre/routeur.py", "renouveler_bail"),
     ("registre/routeur.py", "recevoir_rapport"),
     ("registre/relais.py", "relayer"),
+    ("registre/relais_signalements.py", "relayer"),
 }
 
 _DISPENSES = _PUBLICS_ASSUMES | _AUTHENTIFIES_PAR_CLE | _AUTHENTIFIES_PAR_SIGNATURE

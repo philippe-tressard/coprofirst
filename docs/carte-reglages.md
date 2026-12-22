@@ -346,6 +346,7 @@ Les champs de `Settings` (`api/app/config.py`). Un `.env` qui porte une variable
 |---|---|---|
 | `BACKUP_DIR` | str | `/backups` |
 | `UPLOADS_DIR` | str | `/app/uploads` |
+| `REJEU_EFFACEMENTS` | bool | `False` |
 | `BACKUP_KEEP_VERSIONS` | int | `7` |
 | `CACHE_MANUEL_DIR` | str | `/app/data/cache-manuel-pdf` |
 | `MAINTENANCE_KEY` | str | secret |

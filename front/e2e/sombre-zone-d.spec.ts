@@ -248,6 +248,7 @@ for (const [nom, adresse] of [
 	['le mot de passe oublié', '/auth/mot-de-passe-oublie'],
 	['la réinitialisation', '/auth/reinitialisation-mdp?token=essai'],
 	['la vérification d’adresse', '/auth/verifier-email?token=essai'],
+	['la passkey perdue', '/auth/passkeys-secours?jeton=essai'],
 	['les mentions légales, contenu administré compris', '/mentions-legales'],
 	['la politique de confidentialité', '/politique-de-confidentialite'],
 ]) {

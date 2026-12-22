@@ -10,6 +10,21 @@ export const AUTH: Record<string, string> = {
 	'Connexion…': 'Signing in…',
 	'Se connecter': 'Sign in',
 	'Se connecter avec une passkey': 'Sign in with a passkey',
+	'Un lien vient de partir à votre adresse : il retire les passkeys de votre compte. Il est valable 30 minutes.':
+		'A link has just been sent to your address: it removes the passkeys from your account. It is valid for 30 minutes.',
+	'J’ai perdu l’appareil de ma passkey': 'I lost the device with my passkey',
+	'Enregistrer votre passkey': 'Register your passkey',
+	'Votre compte d’administrateur se connecte avec une passkey : le geste de votre appareil — empreinte, visage ou code. Enregistrez-la maintenant ; elle vous sera demandée à chaque connexion.':
+		'Your administrator account signs in with a passkey: your device’s own gesture — fingerprint, face or code. Register it now; it will be asked for at every sign-in.',
+	'Ce lien n’est plus valable : demandez-en un nouveau depuis la page de connexion.':
+		'This link is no longer valid: request a new one from the sign-in page.',
+	'Passkey perdue': 'Lost passkey',
+	'Les passkeys de votre compte sont retirées, et ses sessions fermées. Connectez-vous avec votre mot de passe : une nouvelle passkey vous sera demandée.':
+		'Your account’s passkeys have been removed and its sessions closed. Sign in with your password: you will be asked for a new passkey.',
+	'Ce bouton retire toutes les passkeys de votre compte d’administrateur et ferme ses sessions ouvertes. Vous enregistrerez ensuite une nouvelle passkey sur l’appareil que vous avez en main.':
+		'This button removes all the passkeys from your administrator account and closes its open sessions. You will then register a new passkey on the device you have in hand.',
+	'Retrait…': 'Removing…',
+	'Retirer mes passkeys': 'Remove my passkeys',
 	'Un nouveau lien a été envoyé si un compte non vérifié existe pour cette adresse.':
 		'A new link has been sent if an unverified account exists for this address.',
 	'Envoi…': 'Sending…',
