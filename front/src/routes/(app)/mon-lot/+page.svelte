@@ -178,7 +178,10 @@
 			try {
 				baux = await lecture;
 			} catch (e) {
+				//  Dit DEUX fois : l'onglet Location l'affiche, et le toast le dit à l'onglet des
+				//  lots, qui montrerait sinon chaque lot « Vacant » sans un mot.
 				bauxErreur = messageErreur(e, $t('Erreur de chargement des baux'));
+				toast('error', bauxErreur);
 			}
 		}
 		bauxLoading = false;

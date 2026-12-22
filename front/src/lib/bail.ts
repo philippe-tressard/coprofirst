@@ -79,6 +79,36 @@ export function coordonnees(champs: ChampsLocataire) {
 	return { locataire_nom, locataire_prenom, locataire_email, locataire_telephone };
 }
 
+/**
+ *  Les AUTRES baux en cours de la même personne que `cible` — ceux qu'une correction de la
+ *  personne doit suivre. Un compte : tous ses baux. Sans compte, le même nom réunit le
+ *  bloc (`locataire_cle`), mais deux homonymes saisis par le conseil ne sont pas une
+ *  personne : seuls suivent les baux dont la saisie était IDENTIQUE (nom, prénom,
+ *  courriel, téléphone) — la règle du foyer (`utils/locataire_du_bail._foyer`).
+ */
+export function bauxDeLaPersonne<
+	B extends ChampsSaisis & { id: number; locataire_cle: string; statut?: string | null },
+>(baux: B[], cible: B): B[] {
+	const saisie = (b: ChampsSaisis) =>
+		[b.locataire_nom, b.locataire_prenom, b.locataire_email, b.locataire_telephone]
+			.map((v) => (v ?? '').trim().toLowerCase())
+			.join('|');
+	return baux.filter(
+		(b) =>
+			b.id !== cible.id &&
+			b.locataire_cle === cible.locataire_cle &&
+			bailEnCours(b) &&
+			(cible.locataire_cle.startsWith('compte:') || saisie(b) === saisie(cible)),
+	);
+}
+
+type ChampsSaisis = Partial<
+	Record<
+		'locataire_nom' | 'locataire_prenom' | 'locataire_email' | 'locataire_telephone',
+		string | null
+	>
+>;
+
 /** Un bail NEUF, vierge. */
 export function bailVierge(): ChampsBailNeuf {
 	return { ...champsLocataire(), date_entree: '' };

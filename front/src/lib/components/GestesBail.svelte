@@ -15,7 +15,7 @@
 	import FormulaireBail from '#lib/components/FormulaireBail.svelte';
 	import { tenter } from '#lib/erreurs.ts';
 	import {
-		bailEnCours,
+		bauxDeLaPersonne,
 		champsLocataire,
 		coordonnees,
 		gestesBail,
@@ -57,11 +57,10 @@
 			});
 			//  Le crayon est celui de la PERSONNE, en tête de son bloc (`parPersonne`) : ses
 			//  autres baux en cours reçoivent le même locataire, sinon corriger un nom
-			//  scinderait le bloc. Le reste (sortie prévue, notes) est propre à chaque bail.
+			//  scinderait le bloc — jamais ceux d'un homonyme (`bauxDeLaPersonne`). Le reste
+			//  (sortie prévue, notes) est propre à chaque bail.
 			const personne = { locataire_id: editLocataireId ?? null, ...coordonnees(editLocataire) };
-			const freres = baux.filter(
-				(b) => b.id !== cible.id && b.locataire_cle === cible.locataire_cle && bailEnCours(b),
-			);
+			const freres = bauxDeLaPersonne(baux, cible);
 			const relus = [updated, ...(await Promise.all(freres.map((b) => corriger(b.id, personne))))];
 			baux = baux.map((b) => {
 				const relu = relus.find((r) => r.id === b.id);

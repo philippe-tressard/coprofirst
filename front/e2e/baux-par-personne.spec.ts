@@ -59,3 +59,32 @@ test('trois baux d’une même personne sans compte font un seul bloc, corrigé 
 	await page.getByRole('button', { name: 'Enregistrer' }).click();
 	await expect.poll(() => corrections.sort()).toEqual([21, 22, 23]);
 });
+
+test('deux homonymes saisis par le conseil : corriger l’un ne touche pas l’autre', async ({
+	page,
+}) => {
+	//  Le même nom fait un bloc (limite assumée : le conseil peut ne saisir qu'un nom), mais
+	//  la correction ne suit que les baux de saisie identique — la règle du foyer.
+	const homonymes = [
+		{ ...BAIL, ...PERSONNE, id: 41, lot_id: 1 },
+		{ ...BAIL, ...PERSONNE, id: 42, lot_id: 3, locataire_telephone: '0611111111' },
+	];
+	await simulerApi(page, (chemin) => {
+		if (chemin === '/api/lots/admin/tous') return LOTS;
+		if (chemin === '/api/bailleur/baux-du-conseil') return homonymes;
+		const corrige = /^\/api\/bailleur\/arrivants\/(\d+)$/.exec(chemin);
+		if (corrige) return homonymes.find((b) => b.id === Number(corrige[1]));
+	});
+	await page.goto('/espace-cs/baux');
+	await attendreHydratation(page);
+
+	const corrections: number[] = [];
+	page.on('request', (r) => {
+		const m = /\/api\/bailleur\/arrivants\/(\d+)$/.exec(new URL(r.url()).pathname);
+		if (r.method() === 'PATCH' && m) corrections.push(Number(m[1]));
+	});
+	await page.getByRole('button', { name: 'Modifier' }).click();
+	await page.getByLabel('Nom', { exact: true }).fill('Modèle');
+	await page.getByRole('button', { name: 'Enregistrer' }).click();
+	await expect.poll(() => corrections).toEqual([41]);
+});
