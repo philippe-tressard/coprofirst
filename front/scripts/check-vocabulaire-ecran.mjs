@@ -47,9 +47,10 @@
  *
  * Usage : npm run lint:vocabulaire-ecran  ·  --selftest pour exercer le contrôle
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 import {
 	incoherencesDeclaration,
@@ -63,6 +64,9 @@ import {
 	MOTS_ANGLAIS,
 	motsAnglaisFautifs,
 } from './lib-mots-anglais.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte', '.ts'];
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = join(RACINE, 'src');
@@ -115,16 +119,6 @@ const EXCEPTIONS = [
 			"pas avec le mot de l'écran (#3643) — c'est un nom de boîte, pas un libellé",
 	},
 ];
-
-function fichiers(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...fichiers(chemin));
-		else if (/\.(svelte|ts)$/.test(nom)) sortie.push(chemin);
-	}
-	return sortie;
-}
 
 if (process.argv.includes('--selftest')) {
 	const { selftestVocabulaire } = await import('./check-vocabulaire-ecran.selftest.mjs');
@@ -195,7 +189,7 @@ const anglais = [];
 const exceptionsAnglaisVues = new Set();
 let fichiersLus = 0;
 
-for (const chemin of fichiers(SOURCE)) {
+for (const chemin of fichiersSources(SOURCE, EXTENSIONS)) {
 	const rel = relative(SOURCE, chemin).split(sep).join('/');
 	if (rel.startsWith('lib/entites/')) continue;
 

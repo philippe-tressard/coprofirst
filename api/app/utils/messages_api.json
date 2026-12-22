@@ -96,6 +96,22 @@
       "fr": "Passkey non reconnue.",
       "en": "Passkey not recognised."
     },
+    "passkey_exigee_a_la_connexion": {
+      "fr": "Ce compte d’administrateur se connecte avec sa passkey : utilisez « Se connecter avec une passkey ».",
+      "en": "This administrator account signs in with its passkey: use “Sign in with a passkey”."
+    },
+    "passkey_a_enregistrer": {
+      "fr": "Votre compte d’administrateur exige une passkey : enregistrez-la pour continuer.",
+      "en": "Your administrator account requires a passkey: register it to continue."
+    },
+    "passkey_derniere_a_garder": {
+      "fr": "Votre compte d’administrateur exige une passkey : ajoutez-en une autre avant de retirer celle-ci.",
+      "en": "Your administrator account requires a passkey: add another one before removing this one."
+    },
+    "lien_de_secours_plus_valable": {
+      "fr": "Ce lien n’est plus valable : demandez-en un nouveau depuis la page de connexion.",
+      "en": "This link is no longer valid: request a new one from the sign-in page."
+    },
     "un_badge_de_prestataire_n_a_ni_lot_ni_porteur": {
       "fr": "Un badge de prestataire n'a ni lot ni porteur",
       "en": "A contractor's access fob has neither a unit nor a holder"
@@ -2089,6 +2105,38 @@
     "llm_grille_sans_grille": {
       "fr": "Grille de {nom} indisponible : ce fournisseur ne publie pas de grille lisible.",
       "en": "{nom} price list unavailable: this provider publishes no readable price list."
+    },
+    "signalement_incomplet_cle_du_dossier_titre_et": {
+      "fr": "Signalement incomplet : clé du dossier, titre et texte.",
+      "en": "Incomplete issue: case key, title and text."
+    },
+    "releve_sans_instant_de_depart": {
+      "fr": "Relève sans instant de départ.",
+      "en": "Collection without a starting time."
+    },
+    "le_depot_des_signalements_n_est_pas_configure": {
+      "fr": "Le dépôt des signalements n'est pas configuré.",
+      "en": "The issue repository is not configured."
+    },
+    "commentaire_vide": {
+      "fr": "Commentaire vide.",
+      "en": "Empty comment."
+    },
+    "ticket_disparu_du_depot": {
+      "fr": "Ticket disparu du dépôt.",
+      "en": "Ticket gone from the repository."
+    },
+    "le_depot_des_signalements_n_a_pas_repondu": {
+      "fr": "Le dépôt des signalements n'a pas répondu.",
+      "en": "The issue repository did not respond."
+    },
+    "ticket_absent": {
+      "fr": "Ticket absent.",
+      "en": "Ticket not found."
+    },
+    "le_bail_n_accorde_pas_la_remontee_des_bugs_a": {
+      "fr": "Le bail n'accorde pas la remontée des bugs à l'éditeur.",
+      "en": "The lease does not grant bug reporting to the publisher."
     }
   },
   "textes": {
@@ -2357,6 +2405,8 @@
     "Espace CS › Reporting › Suivi des dossiers : « Fusionner » des dossiers liés fait proposer par l'assistant le nouveau titre et la nouvelle description du dossier qui absorbe les autres, à relire avant de confirmer. Sont transmis le numéro, la catégorie, le titre, les dates, l'état, la description, le fil daté et le nom des pièces jointes de chaque dossier, chaque personne désignée par son rôle ; jamais un nom, le contenu d'une pièce jointe ni un message interne au conseil. Réservé au conseil syndical et à l'administration.": "Co-owners' council area › Reporting › Case tracking: “Merge” on linked cases has the assistant propose the new title and the new description of the case that absorbs the others, to review before confirming. Sent: the number, category, title, dates, status, description, dated thread and attachment names of each case, each person named by their role; never a name, the content of an attachment or a message internal to the co-owners' council. Reserved for the co-owners' council and the administrator.",
     "Admin › Imports › État descriptif : « Remplir depuis le règlement » fait lire à l'assistant le règlement versé dans Ma résidence › Règlement, et poser dans l'atelier une ligne par lot — nature, bâtiment, porte ou place, niveau, circulation qui le dessert, tantièmes par clé, avec le passage d'où il les tient. Rien ne touche au patrimoine avant « Appliquer » : les contrôles de l'atelier jugent la lecture comme un fichier. Seul le texte du règlement est transmis. Réservé au conseil syndical et à l'administration ; l'appel dure plusieurs minutes.": "Admin › Imports › Schedule of units: “Fill in from the co-ownership rules” has the assistant read the rules filed in My residence › Rules, and set down in the workshop one line per unit — type, block, door or space, level, circulation serving it, co-ownership shares per apportionment key, with the passage it takes them from. Nothing touches the property records before “Apply”: the workshop checks judge the reading like a file. Only the text of the rules is sent. Reserved for the co-owners' council and the administrator; the call takes several minutes.",
     "Ma résidence › Règlement : l'assistant transcrit les résolutions d'un PV d'AG déposé dans la Fiche — d'office pour un PV déposé depuis moins de deux mois, par « Transcrire » pour un plus ancien. Le PV entier est transmis (son fichier s'il est numérisé) ; la transcription, sans nom de personne, n'est lue des questions au règlement qu'une fois relue et validée par l'administration. Délai d'attente d'au moins cinq minutes.": "My residence › Rules: the assistant transcribes the resolutions of general meeting minutes filed in the building record — automatically for minutes filed less than two months ago, through “Transcribe” for older ones. The full minutes are sent (their file if scanned); the transcription, with no person's name, is read by the questions on the rules only once reviewed and approved by the administrator. Waiting time of at least five minutes.",
+    "Description des images d'un dossier Bug": "Describing the images of a Bug case",
+    "Automatique, quand la remontée des bugs à l'éditeur est activée : les images jointes à un dossier Bug, ou à une réponse de son auteur, sont transmises au service pour être décrites en texte — écran, message affiché —, avec pour consigne de n'y recopier ni nom ni coordonnée. Seule cette description part chez l'éditeur ; les images restent dans le dossier. Le modèle choisi doit savoir lire une image.": "Automatic, when bug reports to the publisher are enabled: the images attached to a Bug case, or to a reply from its author, are sent to the service to be described in text — screen, message displayed —, with the instruction not to copy any name or contact details into it. Only this description goes to the publisher; the images stay in the case. The chosen model must be able to read an image.",
     "[nom masqué]": "[name withheld]",
     "Actif": "Active",
     "Suspendu": "Suspended",
@@ -3507,17 +3557,29 @@
       "fr": "En bref",
       "en": "In short"
     },
-    "fiche_cs_sondages_auxquels_la_personne_a_vote": {
-      "fr": "Sondages auxquels la personne a voté",
-      "en": "Polls the person voted in"
+    "fiche_cs_sondages_votes": {
+      "fr": "Sondages votés ({n})",
+      "en": "Polls voted in ({n})"
     },
     "fiche_cs_idees_proposees": {
-      "fr": "Idées proposées",
-      "en": "Ideas submitted"
+      "fr": "Idées proposées ({n})",
+      "en": "Ideas submitted ({n})"
     },
     "fiche_cs_petites_annonces": {
-      "fr": "Petites annonces",
-      "en": "Classified ads"
+      "fr": "Petites annonces ({n})",
+      "en": "Classified ads ({n})"
+    },
+    "fiche_cs_aucun_sondage_vote": {
+      "fr": "Aucun sondage voté.",
+      "en": "No poll voted in."
+    },
+    "fiche_cs_aucune_idee_proposee": {
+      "fr": "Aucune idée proposée.",
+      "en": "No idea submitted."
+    },
+    "fiche_cs_aucune_petite_annonce": {
+      "fr": "Aucune petite annonce.",
+      "en": "No classified ad."
     },
     "fiche_cs_communaute": {
       "fr": "Communauté",
@@ -3530,10 +3592,6 @@
     "fiche_cs_date": {
       "fr": "Date",
       "en": "Date"
-    },
-    "fiche_cs_aucune_participation": {
-      "fr": "Aucune participation.",
-      "en": "No participation."
     },
     "fiche_cs_jamais": {
       "fr": "Jamais",
@@ -3558,6 +3616,10 @@
     "fiche_cs_occupant": {
       "fr": "Occupant",
       "en": "Occupant"
+    },
+    "fiche_cs_coproprietaire": {
+      "fr": "Copropriétaire",
+      "en": "Co-owner"
     },
     "fiche_cs_autres_lots": {
       "fr": "Autres lots",
@@ -3871,8 +3933,8 @@
       "en": "Active access fob that opens a block but not all the fixed accesses of access fobs (set in Admin › Co-owned building › Scopes)."
     },
     "badge_lot_sans_proprietaire": {
-      "fr": "Badge actif sur un lot qui n'a plus de copropriétaire actif : badge à reprendre ?",
-      "en": "Active access fob on a unit that no longer has an active co-owner: access fob to take back?"
+      "fr": "Badge actif sur un lot qui n'a aucun copropriétaire inscrit : lot vendu (badge à reprendre) ou propriétaire pas encore inscrit ?",
+      "en": "Active access fob on a unit with no registered co-owner: unit sold (access fob to take back) or owner not registered yet?"
     },
     "badge_locataire_parti": {
       "fr": "Badge remis au locataire, alors que le lot n'a plus ce locataire (ni lien actif ni bail en cours) : badge à reprendre ?",

@@ -26,10 +26,11 @@
  *
  *  Lancer : node scripts/check-variables-css.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 const EXTENSIONS = ['.svelte', '.css', '.ts', '.js'];
@@ -109,17 +110,8 @@ if (process.argv.includes('--selftest')) {
 	process.exit(ko);
 }
 
-function fichiers(dir, acc = []) {
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) fichiers(chemin, acc);
-		else if (EXTENSIONS.some((e) => nom.endsWith(e))) acc.push(chemin);
-	}
-	return acc;
-}
-
 const sources = Object.fromEntries(
-	fichiers(RACINE).map((chemin) => [
+	fichiersSources(RACINE, EXTENSIONS).map((chemin) => [
 		relative(RACINE, chemin).split(sep).join('/'),
 		readFileSync(chemin, 'utf8'),
 	]),

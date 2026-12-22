@@ -25,25 +25,18 @@
  * plus la source unique, ou s'il n'en extrait aucun libellé, il ÉCHOUE au lieu
  * de conclure au vert (`standards/04-fiabilite-des-controles.md` §2, cas zéro).
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
 import { corpsDesTables, valeursDeclarees } from './lib-lecture-source.mjs';
 import { estCatalogueTraduit } from './lib-catalogue.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte', '.ts'];
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const SOURCE = join('lib', 'taches.ts');
-
-/** Fichiers à analyser : tout le front sauf la source unique elle-même. */
-function fichiers(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...fichiers(chemin));
-		else if (/\.(svelte|ts)$/.test(nom)) sortie.push(chemin);
-	}
-	return sortie;
-}
 
 /** Les libellés que la source unique déclare (`LIBELLE_TACHE`, `LIBELLE_ACTION`). PURE. */
 function libellesDe(source) {
@@ -78,7 +71,7 @@ if (process.argv.includes('--selftest')) {
 	autotestLibellesTaches({ libellesDe, relever });
 }
 
-const tous = fichiers(RACINE);
+const tous = fichiersSources(RACINE, EXTENSIONS);
 if (tous.length === 0) {
 	console.error('✗ check-libelles-taches : aucun fichier analysé — contrôle inopérant.');
 	process.exit(1);

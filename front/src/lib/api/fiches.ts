@@ -56,10 +56,12 @@ export interface CompteFiche {
 	communaute_exclu_jusqu_au: string | null;
 }
 
-/** Un lot de la personne : son lien en clair, et qui l'occupe au titre d'un bail en cours. */
+/** Un lot de la personne : son lien en clair, qui l'occupe au titre d'un bail en cours, et —
+ *  quand elle n'en est pas copropriétaire (locataire, occupant) — à qui il est. */
 export interface LotDeLaPersonne extends MonLot {
 	type_lien_libelle: string;
 	occupant: PersonneLiee | null;
+	coproprietaires: PersonneLiee[];
 }
 
 /** Un bail situé — `BailFiche` : le lot nommé et ses deux parties. */

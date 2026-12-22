@@ -39,10 +39,13 @@
  *
  *  Lancer : node scripts/check-pictogrammes.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { sep } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
-import { estCatalogue } from './lib-source-unique.mjs';
+import { estCatalogue, fichiersSources } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte', '.ts'];
 
 const RACINE = 'src';
 
@@ -140,20 +143,11 @@ if (process.argv.includes('--selftest')) {
 	process.exit(ko);
 }
 
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (/\.(svelte|ts)$/.test(e)) acc.push(p);
-	}
-	return acc;
-}
-
 const losanges = {};
 const punaises = {};
 const sirenes = {};
 const eclairs = {};
-for (const f of fichiers(RACINE)) {
+for (const f of fichiersSources(RACINE, EXTENSIONS)) {
 	const rel = f
 		.split(sep)
 		.join('/')

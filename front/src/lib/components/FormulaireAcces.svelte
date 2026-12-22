@@ -292,14 +292,33 @@
 	{/if}
 
 	{#if sectionPresente(ACCES, etat, 'description')}
+		<!--  Deux textes, deux lecteurs (21/12/2026) : la note pour l'occupant, lue dans
+		      « Mes lots & accès », et le commentaire du conseil, qui reste à lui seul. -->
 		<SectionFormulaire
 			titre={$t('Commentaire')}
-			pour="acces-commentaire"
+			pour="acces-note-occupant"
 			pliable={pliageDe(ACCES, 'description')}
-			valeurModifiee={!!saisie.commentaire.trim()}
-			resume={saisie.commentaire.trim() ? $t('renseigné') : $t('aucun')}
+			valeurModifiee={!!(saisie.commentaire.trim() || saisie.note_occupant.trim())}
+			resume={saisie.commentaire.trim() || saisie.note_occupant.trim()
+				? $t('renseigné')
+				: $t('aucun')}
 		>
 			<div class="field champ-large">
+				<label for="acces-note-occupant">{$t("Note pour l'occupant")}</label>
+				<textarea
+					id="acces-note-occupant"
+					bind:value={saisie.note_occupant}
+					maxlength={COMMENTAIRE_ACCES_MAX}
+					rows="2"
+					placeholder={$t("Ce qu'il ouvre depuis sa reprogrammation, où le rapporter…")}></textarea>
+				<span class="aide">
+					{$t(
+						"Lue dans « Mes lots & accès » par les copropriétaires du lot et, s'il lui est remis, par le locataire. Elle parle du badge : elle reste quand il change de mains.",
+					)}
+				</span>
+			</div>
+			<div class="field champ-large">
+				<label for="acces-commentaire">{$t('Commentaire du conseil')}</label>
 				<textarea
 					id="acces-commentaire"
 					bind:value={saisie.commentaire}

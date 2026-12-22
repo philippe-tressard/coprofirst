@@ -27,6 +27,7 @@ annonces restaient sur le disque, sans ligne qui les cite.
 from __future__ import annotations
 
 import json
+import uuid
 from datetime import datetime
 
 from sqlalchemy import func, insert, select as sa_select
@@ -220,7 +221,10 @@ def test_delier_garde_le_fait_que_l_identifiant_portait(session):
 
 def _fichiers(session, disque) -> tuple[Utilisateur, list[str]]:
     st = stockage()
-    cles = ["avatars/compte.webp", "annonces/velo-1.webp", "annonces/velo-2.webp"]
+    #  Des clés propres à l'appel : un fichier qu'une ligne d'un autre test cite encore
+    #  reste sur le disque (#3832), et c'est la règle.
+    n = uuid.uuid4().hex[:8]
+    cles = [f"avatars/compte-{n}.webp", f"annonces/velo-1-{n}.webp", f"annonces/velo-2-{n}.webp"]
     for cle in cles:
         st.ecrire(cle, b"image")
     compte = _compte(session)

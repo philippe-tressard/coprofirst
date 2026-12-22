@@ -45,6 +45,8 @@ from app.utils.etat_descriptif_ia import CONSIGNE as CONSIGNE_ETAT_DESCRIPTIF
 from app.utils.etat_descriptif_ia import USAGE_LECTURE_ETAT_DESCRIPTIF
 from app.utils.fusion_en_cours_ia import CONSIGNE as CONSIGNE_FUSION_AFFAIRES
 from app.utils.fusion_en_cours_ia import USAGE_FUSION_AFFAIRES
+from app.utils.remontees_bug.captures import CONSIGNE as CONSIGNE_CAPTURES_BUG
+from app.utils.remontees_bug.captures import USAGE as USAGE_CAPTURES_BUG
 from app.utils.reponse_courriel import CONSIGNE as CONSIGNE_REPONSE_COURRIEL
 from app.utils.reponse_courriel import USAGE_REPONSE_COURRIEL
 from app.utils.suivi_affaires.format import CONSIGNE as CONSIGNE_AFFAIRES_EN_COURS
@@ -334,6 +336,24 @@ USAGES: dict[str, Usage] = {
         prompt_defaut=CONSIGNE_TRANSCRIPTION_PV,
         max_jetons_defaut=16_000,
         delai_min_s=300,
+    ),
+    #  21/12/2026 (#3735) : automatique — les images d'un dossier Bug, décrites pour
+    #  l'éditeur avant la remontée ; l'image ne part ni chez l'éditeur ni sur GitHub, seul
+    #  le fournisseur du modèle la voit. Le modèle choisi doit lire les images.
+    USAGE_CAPTURES_BUG: Usage(
+        code=USAGE_CAPTURES_BUG,
+        libelle="Description des images d'un dossier Bug",
+        description=(
+            "Automatique, quand la remontée des bugs à l'éditeur est activée : les images "
+            "jointes à un dossier Bug, ou à une réponse de son auteur, sont transmises au "
+            "service pour être décrites en texte — écran, message affiché —, avec pour "
+            "consigne de n'y recopier ni nom ni coordonnée. Seule cette description part "
+            "chez l'éditeur ; les images restent dans le dossier. Le modèle choisi doit "
+            "savoir lire une image."
+        ),
+        prompt_defaut=CONSIGNE_CAPTURES_BUG,
+        max_jetons_defaut=1_500,
+        geste_manuel=False,
     ),
 }
 

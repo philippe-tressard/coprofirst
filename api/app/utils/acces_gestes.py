@@ -199,6 +199,7 @@ _CHAMPS_MODIFIABLES = (
     "perimetre_cible",
     "exception_cs",
     "commentaire",
+    "note_occupant",
 )
 
 

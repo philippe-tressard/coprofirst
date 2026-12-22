@@ -248,6 +248,8 @@ export const PROFIL: Record<string, string> = {
 	'Une passkey vous connecte par le geste de votre appareil — empreinte, visage ou code — sans saisir votre mot de passe. Elle s’ajoute à votre mot de passe, qui reste valable : rien ne vous oblige à en créer une.':
 		'A passkey signs you in with your device’s own gesture — fingerprint, face or code — without typing your password. It comes on top of your password, which still works: nothing requires you to create one.',
 	'Ajouter une passkey': 'Add a passkey',
+	'Votre compte d’administrateur se connecte avec une passkey. Gardez-en au moins une ; une seconde, sur un autre appareil, vous évite de dépendre d’un seul.':
+		'Your administrator account signs in with a passkey. Keep at least one; a second one, on another device, saves you from relying on a single one.',
 	'Ce navigateur ne propose pas les passkeys à cette adresse : pour en ajouter une, ouvrez le site en HTTPS depuis un navigateur récent.':
 		'This browser does not offer passkeys at this address: to add one, open the site over HTTPS in a recent browser.',
 	'Votre mot de passe est redemandé, puis votre appareil vous propose de créer la passkey. Un courriel vous confirme l’ajout.':

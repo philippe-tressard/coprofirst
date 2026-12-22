@@ -3,8 +3,8 @@
 Spécification : `specs/architecture/notifications-push.md` §4. Une route PUBLIQUE de la
 référence, sous le nom dédié du registre : une réplique lui demande d'avertir UN
 appareil ; le relais juge sur pièces, compose lui-même la charge et la transmet
-(`utils/push/relais.transmettre`). Ses gardes, dans l'ordre — les communes APPELÉES
-dans `registre/gardes`, jamais recopiées (#2953) :
+(`utils/push/relais.transmettre`). Ses gardes, dans l'ordre — toutes APPELÉES
+dans `registre/gardes`, jamais recopiées (#2953, #3734) :
 
 1. **Servie seulement ici** : `routeur.servi_ici` — ailleurs, 404.
 2. **Taille et débit** : `gardes.lire_contrat` (taille, contrat, version),
@@ -27,15 +27,18 @@ l'identifiant de l'installation, la plateforme et le statut — jamais le jeton 
 from __future__ import annotations
 
 import logging
-from collections import deque
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from app.inscription import cles, constat
-from app.inscription.depot import EtatLocal
 from app.registre.contrat import DemandeNotification, ReponseNotification
-from app.registre.gardes import exiger_signature, lire_contrat
+from app.registre.gardes import (
+    bail_admis,
+    exiger_signature,
+    frais_et_unique,
+    lire_contrat,
+    sous_le_plafond,
+)
 from app.registre.routeur import servi_ici
 from app.utils import horloge
 from app.utils.limiter import LIMITE_RELAIS_PUSH, limiter
@@ -53,50 +56,8 @@ FENETRE = timedelta(minutes=5)
 #: dessous (un envoi par appareil) ; au-delà, 429 pour elle seule.
 PLAFOND_PAR_MINUTE = 600
 
-#: Les nonces vus dans la fenêtre, et l'instant de leur passage. État de PROCESSUS
-#: de la plateforme, sans donnée de copropriété (`DU_PROCESSUS`, §4 point 5).
-_nonces: dict[str, datetime] = {}
-#: Les instants des derniers envois, par installation (garde 2).
-_envois: dict[str, deque] = {}
-
-
-def _bail_admis(demande: DemandeNotification, maintenant: datetime) -> None:
-    """Garde 3 : le bail se croit, l'installation est active et le service accordé."""
-    verdict = constat.constater(
-        EtatLocal(identifiant=demande.identifiant, bail=demande.bail.model_dump(mode="json")),
-        maintenant=maintenant,
-        cle_installation=demande.cle_publique,
-        reference=False,
-        essai=False,
-        cles=cles.CLES_REFERENCE,
-        revoquees=cles.REVOQUEES,
-    )
-    if verdict.etat != constat.ACTIVE:
-        raise HTTPException(403, f"Bail non admis : {verdict.raison}.")
-    if SERVICE_PUSH not in (verdict.services or frozenset()):
-        raise HTTPException(403, "Le bail n'accorde pas les notifications sur téléphone.")
-
-
-def _sous_le_plafond(identifiant: str, maintenant: datetime) -> None:
-    """Garde 2, par installation : `PLAFOND_PAR_MINUTE` envois glissants."""
-    passes = _envois.setdefault(identifiant, deque())
-    while passes and maintenant - passes[0] > timedelta(minutes=1):
-        passes.popleft()
-    if len(passes) >= PLAFOND_PAR_MINUTE:
-        raise HTTPException(429, "Trop d'envois de cette installation : réessayer plus tard.")
-    passes.append(maintenant)
-
-
-def _frais_et_unique(demande: DemandeNotification, maintenant: datetime) -> None:
-    """Garde 5 : l'envoi date de moins de `FENETRE`, et son nonce n'a jamais servi."""
-    for nonce, vu_le in list(_nonces.items()):
-        if maintenant - vu_le > FENETRE:
-            _nonces.pop(nonce, None)
-    if abs(maintenant - demande.envoi.emis_le) > FENETRE:
-        raise HTTPException(400, "Envoi hors de la fenêtre de fraîcheur.")
-    if demande.envoi.nonce in _nonces:
-        raise HTTPException(409, "Envoi déjà reçu.")
-    _nonces[demande.envoi.nonce] = maintenant
+#  Les nonces vus et les instants des derniers envois : état de PROCESSUS de la
+#  plateforme, sans donnée de copropriété, tenu par `gardes` (`DU_PROCESSUS`, §4 point 5).
 
 
 @router.post(
@@ -108,10 +69,11 @@ async def relayer(request: Request):
     corps = await request.body()
     demande = lire_contrat(corps, DemandeNotification)
     maintenant = horloge.maintenant()
-    _bail_admis(demande, maintenant)
+    if SERVICE_PUSH not in bail_admis(demande, maintenant):
+        raise HTTPException(403, "Le bail n'accorde pas les notifications sur téléphone.")
     exiger_signature(demande.cle_publique, corps, request)
-    _sous_le_plafond(demande.identifiant, maintenant)
-    _frais_et_unique(demande, maintenant)
+    sous_le_plafond(SERVICE_PUSH, demande.identifiant, maintenant, PLAFOND_PAR_MINUTE)
+    frais_et_unique(SERVICE_PUSH, demande.envoi.emis_le, demande.envoi.nonce, maintenant, FENETRE)
     resultat = relais.transmettre(demande.envoi)
     logger.info(
         "relais push : %s, %s, %s", demande.identifiant, demande.envoi.plateforme, resultat.statut

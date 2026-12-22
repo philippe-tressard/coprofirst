@@ -40,6 +40,15 @@ def test_la_phrase_se_compose_de_la_table_des_durees():
     assert "qui vous identifie" in CONSERVATION_AFFAIRES
 
 
+def test_l_entree_d_avant_reste_reconnue_apres_la_garde():
+    """#3802, retour arrière (#1757) : la garde s'ajoute en puce à part, l'entrée des dossiers
+    garde la rédaction que l'image précédente cherche — elle ne la colle pas deux fois."""
+    from app.seed.contenus_legaux_conservation import ENTREE_DOSSIERS, HORS_LIGNE
+
+    assert CONSERVATION_AFFAIRES == ENTREE_DOSSIERS + HORS_LIGNE
+    assert "mis de côté hors ligne par le responsable du site. Pour faire" in ENTREE_DOSSIERS
+
+
 def test_une_phrase_collee_dans_l_editeur_compte_comme_annoncee(session: Session):
     """Le constat lit le texte, pas le balisage : gras perdu, apostrophes droites, <p>."""
     collee = "<p>Dossiers (pannes, travaux, questions…) : " + CONSERVATION_AFFAIRES.split(

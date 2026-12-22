@@ -50,6 +50,13 @@ export interface AccesPorteur {
 	/** Le lecteur peut-il la confier ou la reprendre ? Le prédicat du geste, SERVI
 	 *  (`auth/appartenance.peut_confier_badge`) : l'écran ne le recompose pas. */
 	peut_confier: boolean;
+	/** Ce que le conseil dit à l'occupant (21/12/2026) — l'AUTRE texte que `commentaire`,
+	 *  qui reste au conseil seul. */
+	note_occupant: string | null;
+	/** La dernière modification par une personne — le conseil, ou le porteur depuis
+	 *  « Mes lots & accès » ; `null` = jamais modifié depuis sa création. Son auteur
+	 *  (`modifie_par_nom`) reste au conseil. */
+	modifie_le: string | null;
 }
 
 /**  La personne SANS compte qui a un badge du lot en main — `PersonneExterieureOut`
@@ -93,9 +100,6 @@ export interface AccesAdmin extends AccesPorteur {
 	/** Le prestataire qui le détient — le ménage, l'ascensoriste : `porteur_nom` le nomme,
 	 *  et le badge n'a ni lot ni porteur (18/12/2026). */
 	prestataire_id: number | null;
-	/** La dernière modification par une personne — le conseil ici, le porteur depuis
-	 *  « Mes lots & accès » ; `null` = jamais modifié depuis sa création. */
-	modifie_le: string | null;
 	/** Qui l'a faite ; `null` = inconnu (avant le 18/12/2026, ou compte supprimé). */
 	modifie_par_nom: string | null;
 	/** Une exception décidée par le conseil : ce que l'objet ouvre s'écarte exprès de la

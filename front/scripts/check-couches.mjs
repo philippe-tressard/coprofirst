@@ -31,25 +31,19 @@
  *
  * Usage : npm run lint:couches   (`--selftest` : son épreuve, #3452)
  */
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte', '.ts', '.js'];
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const MODULE = join(RACINE, 'lib', 'couche.ts');
 //  Les deux couches du site. Si l'une cesse d'appeler le module, elle a
 //  retrouvé sa propre écriture — ou elle a disparu, et la liste doit le dire.
 const APPELANTS_ATTENDUS = ['lib/components/Modale.svelte', 'lib/components/Lightbox.svelte'];
-
-function fichiers(dir) {
-	const sortie = [];
-	for (const nom of readdirSync(dir)) {
-		const chemin = join(dir, nom);
-		if (statSync(chemin).isDirectory()) sortie.push(...fichiers(chemin));
-		else if (/\.(svelte|ts|js)$/.test(nom)) sortie.push(chemin);
-	}
-	return sortie;
-}
 
 const rel = (f) => relative(RACINE, f).split(sep).join('/');
 
@@ -102,7 +96,7 @@ if (!/export function poserCouche\b/.test(readFileSync(MODULE, 'utf8'))) {
 	);
 	process.exit(1);
 }
-const tous = fichiers(RACINE).filter((f) => f !== MODULE);
+const tous = fichiersSources(RACINE, EXTENSIONS).filter((f) => f !== MODULE);
 if (tous.length === 0) {
 	console.error("✗ Cas zéro : aucun fichier analysé — l'arborescence a changé.");
 	process.exit(1);

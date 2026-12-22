@@ -101,7 +101,7 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
 - **Clones** (#1564) : `scripts/ci/clones_python.py` (jscpd épinglé) échoue dans les
   deux sens — un clone ajouté, ou un retiré sans baisser son plafond (`PLAFONDS`, un par
   dossier, lu dans son langage : `api/app`, `api/tests` depuis #3462 — une mise en place
-  recopiée va dans une aide `aides_<domaine>` —, `front/scripts` et `front/e2e` depuis #3450). Sous jscpd,
+  recopiée va dans une aide `aides_<domaine>` —, `front/scripts` et `front/e2e` depuis #3450). La version de jscpd change le compte (5.4.4 en voit plus que 5.4.3 sur le même arbre, #3820) : le plafond est celui de la version épinglée, et une montée de l'outil le recale dans son propre lot, après avoir factorisé ce qu'elle révèle. Sous jscpd,
   `test_copies_de_code_api.py` (#2949) : une phrase de plus de 25 caractères écrite dans deux
   modules de `app/` est une règle recopiée — une constante au module de la notion, sa porte dans
   `MESSAGES` de `test_messages_source_unique.py` —, sinon une homonymie déclarée avec sa raison

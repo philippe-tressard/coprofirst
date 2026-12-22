@@ -140,10 +140,12 @@ class AccesAdminBody(BaseModel):
     exception_cs: Optional[bool] = None
     #: Ce que le conseil note sur l'objet. `None` = ne pas changer ; vide = effacer.
     commentaire: Optional[str] = Field(default=None, max_length=COMMENTAIRE_MAX)
+    #: Ce que le conseil dit à l'occupant (`Vigik.note_occupant`) : même règle.
+    note_occupant: Optional[str] = Field(default=None, max_length=COMMENTAIRE_MAX)
 
 
 def _commentaire(texte: Optional[str]) -> Optional[str]:
-    """Le commentaire à enregistrer — un texte vide l'efface."""
+    """Le commentaire ou la note à enregistrer — un texte vide l'efface."""
     return (texte or "").strip() or None
 
 
@@ -215,6 +217,7 @@ def creer_acces_admin(
         statut=body.statut or StatutAcces.actif,
         exception_cs=bool(body.exception_cs),
         commentaire=_commentaire(body.commentaire),
+        note_occupant=_commentaire(body.note_occupant),
         perimetre_cible=_acces_json(
             session,
             type_acces,
@@ -285,6 +288,8 @@ def modifier_acces_admin(
         objet.exception_cs = body.exception_cs
     if body.commentaire is not None:
         objet.commentaire = _commentaire(body.commentaire)
+    if body.note_occupant is not None:
+        objet.note_occupant = _commentaire(body.note_occupant)
     if body.perimetre_cible is not None:
         objet.perimetre_cible = _acces_json(
             session, type_acces, body.perimetre_cible, None, None, exception=objet.exception_cs

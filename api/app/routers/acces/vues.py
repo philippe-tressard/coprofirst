@@ -40,7 +40,7 @@ from app.models.copropriete import Lot
 from app.models.core import StatutAcces, Utilisateur
 from app.auth.appartenance import peut_confier_badge
 from app.utils.acces_personne_exterieure import PersonneExterieureOut, personnes_des
-from app.utils.batiments import libelle_lot
+from app.utils.libelles_lot import nom_du_lot
 from app.utils.lots_rattaches import lots_du_compte
 from app.utils.noms import nom_affiche
 from app.utils.porteurs_acces import colonne_porteurs
@@ -51,7 +51,7 @@ from app.utils.valeurs import valeur
 from app.utils.perimetres.servi import AvecPerimetreLibelle
 
 
-def libelle_lots(session: Session, type_acces: TypeAcces, objet) -> Optional[str]:
+def libelle_lots(session: Session, type_acces: TypeAcces, objet, langue: str) -> Optional[str]:
     """Le LOT d'un accès — celui de sa NATURE, pas celui qu'on lui a collé.
 
     🔴 Corrigé le 15/09/2026, signalé à l'écran :
@@ -84,9 +84,9 @@ def libelle_lots(session: Session, type_acces: TypeAcces, objet) -> Optional[str
     if objet.lot_id:
         lot = session.get(Lot, objet.lot_id)
         if lot and valeur(lot.type) in type_acces.types_lot:
-            return libelle_lot(lot)
+            return nom_du_lot(lot, langue)
     lots = lots_du_compte(session, objet.user_id)
-    libelles = [libelle_lot(lot) for lot in lots if valeur(lot.type) in type_acces.types_lot]
+    libelles = [nom_du_lot(lot, langue) for lot in lots if valeur(lot.type) in type_acces.types_lot]
     return SEPARATEUR_ELEMENT.join(x for x in libelles if x) or None
 
 
@@ -123,12 +123,19 @@ class AccesPorteur(AvecPerimetreLibelle):
     #: copropriétaires du lot. Un locataire ne la lit jamais : elle exclut la remise au
     #: locataire, et un badge chez lui n'en a pas.
     personne_exterieure: Optional[PersonneExterieureOut] = None
+    #: Ce que le conseil dit à l'occupant (`Vigik.note_occupant`, 21/12/2026) — l'AUTRE
+    #: texte que `commentaire`, qui reste au conseil seul (`AccesAdminOut`).
+    note_occupant: Optional[str] = None
+    #: La dernière modification par une personne — le conseil ou le porteur ; `None` =
+    #: jamais (`acces_gestes`). Servie à l'occupant sans son auteur : `modifie_par_nom`
+    #: reste au conseil. ⚠️ Elle bouge aussi quand le conseil touche son commentaire.
+    modifie_le: Optional[datetime] = None
     #: Le lecteur peut-il confier ce badge à une personne extérieure, ou le reprendre ?
     #: Le prédicat du geste (`auth/appartenance.peut_confier_badge`), lu par l'écran.
     peut_confier: bool = False
 
     @classmethod
-    def champs_communs(cls, session: Session, type_acces: TypeAcces, objet) -> dict:
+    def champs_communs(cls, session: Session, type_acces: TypeAcces, objet, langue: str) -> dict:
         """Les champs que les deux vues partagent, lus une seule fois.
 
         C'est le point d'héritage : une vue enrichie appelle ceci et ajoute les
@@ -143,8 +150,10 @@ class AccesPorteur(AvecPerimetreLibelle):
             "bail_id": objet.bail_id,
             "lot_id": objet.lot_id,
             "perimetre_cible": parse_json_perimetres(objet.perimetre_cible),
-            "lot_libelle": libelle_lots(session, type_acces, objet),
+            "lot_libelle": libelle_lots(session, type_acces, objet, langue),
             "cree_le": objet.cree_le,
+            "note_occupant": objet.note_occupant,
+            "modifie_le": objet.modifie_le,
         }
 
     @classmethod
@@ -156,7 +165,7 @@ class AccesPorteur(AvecPerimetreLibelle):
         personnes = personnes_des(session, objets)
         return [
             cls(
-                **cls.champs_communs(session, type_acces, o),
+                **cls.champs_communs(session, type_acces, o, langue),
                 personne_exterieure=personnes.get(o.id),
                 peut_confier=peut_confier_badge(lecteur, o),
             ).dans_la_langue(langue)
@@ -201,10 +210,9 @@ class AccesAdminOut(AccesPorteur):
     #: le nomme alors, et le badge n'a ni lot ni porteur.
     prestataire_id: Optional[int] = None
     lot_libelle: Optional[str] = None
-    #: La dernière modification par une personne ; `None` = jamais (`acces_gestes`).
-    modifie_le: Optional[datetime] = None
-    #: Qui l'a faite, nommé comme le parc nomme une personne ; `None` = inconnu (une
-    #: modification d'avant le 18/12/2026, ou un compte supprimé depuis).
+    #: Qui a fait la dernière modification (`modifie_le`, commune aux deux vues), nommé
+    #: comme le parc nomme une personne ; `None` = inconnu (une modification d'avant le
+    #: 18/12/2026, ou un compte supprimé depuis).
     modifie_par_nom: Optional[str] = None
     #: Une exception décidée par le conseil (`Vigik.exception_cs`, 18/12/2026).
     exception_cs: bool = False
@@ -241,7 +249,7 @@ def acces_admin_out(
     for o in objets:
         sortie.append(
             AccesAdminOut(
-                **AccesPorteur.champs_communs(session, type_acces, o),
+                **AccesPorteur.champs_communs(session, type_acces, o, langue),
                 porteur_nom=colonne[o.id].nom,
                 porteur_id=o.user_id,
                 porteur_rang=colonne[o.id].rang,
@@ -249,7 +257,6 @@ def acces_admin_out(
                 prestataire_id=o.prestataire_id,
                 personne_exterieure=personnes.get(o.id),
                 peut_confier=bool(lecteur) and peut_confier_badge(lecteur, o),
-                modifie_le=o.modifie_le,
                 modifie_par_nom=auteurs.get(o.modifie_par_id),
                 exception_cs=o.exception_cs,
                 commentaire=o.commentaire,

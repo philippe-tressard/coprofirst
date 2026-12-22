@@ -49,24 +49,53 @@ def _dans_les_pieces_jointes(cle: str | None) -> bool:
     return bool(cle) and cle.split("/", 1)[0] in DOSSIERS_DES_PIECES_JOINTES
 
 
-def cles_citees(session) -> set[str]:
-    """Les clés de fichier que la base cite encore, toutes tables confondues.
+#: Les colonnes qui citent UN fichier : par son adresse (`photo_url` — le compte, la
+#: copropriété, un compteur), ou par sa clé (`fichier_cle`, `pdf_cle`, #1816). Hors de
+#: `COLONNES_DE_FICHIERS`, qui dit aussi qui peut LIRE le fichier
+#: (`visibility/fichiers`) ; ici, seulement qu'il est encore cité (#3832).
+COLONNES_D_UNE_ADRESSE = ("photo_url",)
+COLONNES_D_UNE_CLE = ("fichier_cle", "pdf_cle")
 
-    Lues sur chaque colonne de `COLONNES_DE_FICHIERS` des tables déclarées : une
-    table neuve qui joint des fichiers sous ce nom est couverte d'elle-même.
+
+def citations(session) -> tuple[set[str], int]:
+    """Les clés de fichier que la base cite encore, toutes tables confondues — et le
+    nombre de valeurs ILLISIBLES : non vides, elles parlent de `/uploads/` sans qu'on
+    en lise une clé. Un appelant qui efface sur la foi de cette lecture s'arrête dès
+    qu'il y en a une : ce qu'elle cite, on ne le sait pas.
+
+    Lues sur chaque colonne de `COLONNES_DE_FICHIERS`, `COLONNES_D_UNE_ADRESSE` et
+    `COLONNES_D_UNE_CLE` des tables déclarées : une table neuve qui joint des fichiers
+    sous l'un de ces noms est couverte d'elle-même.
     """
     from sqlalchemy import select
     from sqlmodel import SQLModel
 
-    from app.utils.stockage import cle_de_url
+    from app.utils.stockage import PREFIXE_URL, cle_de_url, cle_valide, CleInvalide
 
     cles: set[str] = set()
+    illisibles = 0
     for table in SQLModel.metadata.tables.values():
-        for nom in COLONNES_DE_FICHIERS:
-            if nom in table.c:
-                for (valeur,) in session.execute(select(table.c[nom])):
-                    cles.update(c for u in parse_photos(valeur) if (c := cle_de_url(u)))
-    return cles
+        for nom in (*COLONNES_DE_FICHIERS, *COLONNES_D_UNE_ADRESSE, *COLONNES_D_UNE_CLE):
+            if nom not in table.c:
+                continue
+            for (valeur,) in session.execute(select(table.c[nom]).where(table.c[nom].isnot(None))):
+                if nom in COLONNES_D_UNE_CLE:
+                    try:
+                        lues = {cle_valide(valeur)} if valeur else set()
+                    except CleInvalide:
+                        lues = set()
+                else:
+                    urls = parse_photos(valeur) if nom in COLONNES_DE_FICHIERS else [valeur]
+                    lues = {c for u in urls if (c := cle_de_url(u))}
+                if not lues and valeur and (nom in COLONNES_D_UNE_CLE or PREFIXE_URL in valeur):
+                    illisibles += 1
+                cles |= lues
+    return cles, illisibles
+
+
+def cles_citees(session) -> set[str]:
+    """Les clés de fichier que la base cite encore, toutes tables confondues (`citations`)."""
+    return citations(session)[0]
 
 
 def photos_internes(urls: list[str]) -> list[str]:

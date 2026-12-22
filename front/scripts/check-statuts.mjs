@@ -59,10 +59,14 @@
  *
  * Auto-test : node scripts/check-statuts.mjs --selftest
  */
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
 import { constanteExportee } from './tables-clients.lecture.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte', '.ts'];
 
 const RACINE = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const SOURCE = join(RACINE, 'lib', 'roles.ts');
@@ -85,16 +89,6 @@ const PREDICATS = [
  */
 const PORTEURS = '(?:\\$?currentUser|user|utilisateur|membre|porteur|personne|profil)';
 const COMPARAISON = new RegExp(`${PORTEURS}\\s*\\??\\.\\s*statut\\s*[=!]==\\s*['"\`]`, 'g');
-
-function fichiers(dossier) {
-	const out = [];
-	for (const entree of readdirSync(dossier)) {
-		const chemin = join(dossier, entree);
-		if (statSync(chemin).isDirectory()) out.push(...fichiers(chemin));
-		else if (/\.(svelte|ts)$/.test(entree)) out.push(chemin);
-	}
-	return out;
-}
 
 //  ── Les chaînes de statut : lues dans `roles.ts`, jamais recopiées ici ───────
 //  Les deux tables se lisent sur l'arbre syntaxique, sans rien exécuter — le lecteur
@@ -202,7 +196,7 @@ if (ecarts.length) {
 
 //  ── Le relevé ───────────────────────────────────────────────────────────────
 const fautifs = [];
-for (const chemin of fichiers(RACINE)) {
+for (const chemin of fichiersSources(RACINE, EXTENSIONS)) {
 	const rel = relative(RACINE, chemin).split(sep).join('/');
 	if (rel === 'lib/roles.ts') continue; // la source a le droit, c'est elle la règle
 	const code = sansCommentaires(readFileSync(chemin, 'utf8'));

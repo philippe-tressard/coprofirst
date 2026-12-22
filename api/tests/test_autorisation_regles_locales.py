@@ -38,8 +38,8 @@ def _fichiers_routers() -> list[pathlib.Path]:
 REFUS_DECLARES = {
     ("registre/gardes.py", "exiger_signature"): "la signature d'une INSTALLATION — pas un "
     "compte ; la porte du registre (#2953)",
-    ("registre/relais.py", "_bail_admis"): "le bail d'une installation, cru par "
-    "`inscription/constat` — pas un compte",
+    ("registre/gardes.py", "bail_admis"): "le bail d'une installation, cru par "
+    "`inscription/constat` — pas un compte ; les deux relais l'appellent (#3734)",
     ("routers/avis.py", "_exiger_gestionnaire"): "appelle `est_gestionnaire_du_site`, le "
     "prédicat de la télémétrie ; n'ajoute que le message",
     ("routers/tickets/messages.py", "_message_de_l_auteur"): "appelle `est_auteur` (auth/deps.py)",

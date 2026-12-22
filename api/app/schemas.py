@@ -60,6 +60,11 @@ class UserRead(NomServi):
     #  Le mot de passe est temporaire (#3019) : le site et les apps mènent au changement
     #  et n'ouvrent rien d'autre — l'API refuse le reste (`auth/mot_de_passe_a_changer`).
     mot_de_passe_a_changer: bool = False
+    #  La passkey de l'administrateur inscrit après le lot 1b (#3775, `auth/passkey_admin`) :
+    #  exigée à chaque connexion ; à enregistrer avant tout autre geste. Servis au TITULAIRE
+    #  (`lecture_utilisateur.construire_user_read`) ; ailleurs, faux.
+    passkey_exigee: bool = False
+    passkey_a_enregistrer: bool = False
     onboarding_complete: bool
     onboarding_etape: int
     photo_url: Optional[str] = None
@@ -283,6 +288,9 @@ class TicketRead(SaisiPourSortie, AssisteIASortie, ChampsIntervenant, AffaireSer
     #  rédacteur. Les trois schémas héritent de la même classe — c'est ce qui
     #  rend la règle vraie partout d'une seule ligne.
     relance_count: int = 0
+    #: Les suites que CE lecteur voit, hors synthèse — le « La suite · n » de la carte
+    #: dépliée, lu sur la carte repliée (gouttière, #3853). `utils/nombre_suites`.
+    nombre_suites: int = 0
     #: Règle du SITE (`utils/archivage`, #515) — l'écran en appliquait une autre.
     archivee: bool = False
     #: ✨ Une synthèse VALIDÉE l'accompagne (#1643) : la carte repliée le dit.
