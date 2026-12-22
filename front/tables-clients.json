@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.46.0",
+  "version": "1.47.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -5909,6 +5909,22 @@
               "route": "/espace-cs/fiches",
               "label": "🗂️ Fiches",
               "descriptif": "La fiche complète d'une personne ou d'un lot : identité, lots, baux, mandats, badges, dossiers, participation — et ce qui reste à vérifier. La recherche combine ses filtres : bâtiment, étage, nature du lot, lien, bail, badge."
+            },
+            {
+              "id": "baux",
+              "route": "/espace-cs/baux",
+              "sous": [
+                {
+                  "id": "actif",
+                  "route": "/espace-cs/baux"
+                },
+                {
+                  "id": "archives",
+                  "route": "/espace-cs/baux/archives"
+                }
+              ],
+              "label": "📋 Baux",
+              "descriptif": "Tous les baux de la résidence, actifs et terminés : enregistrer un nouvel arrivant, corriger un locataire, ses accès, la fin d’un bail."
             },
             {
               "id": "plan-lots",

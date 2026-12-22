@@ -1,0 +1,86 @@
+<!--
+  **Les deux gestes qu'on ouvre sur un bail** : corriger son locataire, gérer ses
+  accès. Écrits une fois pour les deux écrans qui listent des baux (#3918) — Mes
+  lots & accès, où la vue bailleur les ouvre aussi depuis l'onglet des lots, et
+  l'onglet « Baux » de l'Espace CS.
+
+  L'écran hôte ne tient que la DÉSIGNATION (`bailEdite`, `bailAcces`) : la saisie
+  de la correction naît ici, à l'ouverture, et meurt à la fermeture.
+-->
+<script lang="ts">
+	import FormulaireCreation from '#lib/components/FormulaireCreation.svelte';
+	import ChargementDiffere from '#lib/components/ChargementDiffere.svelte';
+	import { tenter } from '#lib/erreurs.ts';
+	import { champsLocataire, gestesBail, nomLocataire } from '#lib/bail.ts';
+	import type { Bail, MonLot } from '#lib/api/index.ts';
+	import { t } from '#lib/i18n/index.ts';
+
+	/**  Les baux affichés — LIÉS : une correction s'y reporte. */
+	export let baux: Bail[] = [];
+	/**  L'Espace CS (routes du conseil) ou Mes lots (routes du bailleur). */
+	export let conseil = false;
+	/**  Les lots de qui regarde : le type d'un lot dit quels accès il admet. */
+	export let lots: MonLot[] = [];
+	export let bailEdite: Bail | null = null;
+	export let bailAcces: Bail | null = null;
+
+	let editLocataire = champsLocataire();
+	let editLocataireId: number | null = null;
+	let edite: number | null = null;
+	//  Préremplie à l'ouverture, une fois par bail : la saisie ne se réécrit pas sous les doigts.
+	$: if (bailEdite && bailEdite.id !== edite) {
+		edite = bailEdite.id;
+		editLocataire = champsLocataire(bailEdite);
+		editLocataireId = bailEdite.locataire_id ?? null;
+	} else if (!bailEdite) edite = null;
+
+	$: typeLot = bailAcces ? (lots.find((l) => l.id === bailAcces?.lot_id)?.type ?? null) : null;
+
+	async function sauvegarderLocataire() {
+		if (!bailEdite) return;
+		const cible = bailEdite;
+		await tenter(async () => {
+			const updated = await gestesBail(conseil).corriger(cible.id, {
+				...editLocataire,
+				date_sortie_prevue: editLocataire.date_sortie_prevue || null,
+				locataire_id: editLocataireId ?? null,
+			});
+			baux = baux.map((b) => (b.id === updated.id ? { ...updated, objets: b.objets } : b));
+			bailEdite = null;
+		}, $t('Informations mises à jour'));
+	}
+</script>
+
+<!--  Enveloppé pour sa `cle` : le formulaire est rendu en bas de page
+      (`FormulaireCreation` le fait venir sous les yeux). -->
+{#if bailEdite}
+	<FormulaireCreation titre={$t('Modifier les informations')} cle={bailEdite.id}>
+		<ChargementDiffere charger={() => import('#lib/components/FormulaireBail.svelte')}>
+			{#snippet contenu(FormulaireBail)}
+				<FormulaireBail
+					edition
+					intitule=""
+					bind:bail={editLocataire}
+					bind:locataireId={editLocataireId}
+					on:annuler={() => (bailEdite = null)}
+					on:enregistrer={sauvegarderLocataire}
+				/>
+			{/snippet}
+		</ChargementDiffere>
+	</FormulaireCreation>
+{/if}
+
+{#if bailAcces}
+	<!--  Le bail fixé ici : le rétrécissement de `{#if}` ne traverse pas le snippet. -->
+	{@const bail = bailAcces}
+	<ChargementDiffere charger={() => import('#lib/components/ModaleAccesBail.svelte')}>
+		{#snippet contenu(ModaleAccesBail)}
+			<ModaleAccesBail
+				bailId={bail.id}
+				titre={$t('Accès — {nom}', { nom: nomLocataire(bail, $t) })}
+				{typeLot}
+				on:fermer={() => (bailAcces = null)}
+			/>
+		{/snippet}
+	</ChargementDiffere>
+{/if}

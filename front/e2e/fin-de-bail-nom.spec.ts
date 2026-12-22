@@ -43,7 +43,7 @@ function reponses(locataire: string) {
 
 /** Ouvre la confirmation de fin du bail ; rend la question du geste. */
 async function ouvrirConfirmation(page: Page) {
-	await page.goto('/mon-lot/location');
+	await page.goto('/espace-cs/baux');
 	await attendreHydratation(page);
 	//  Le bouton qui ouvre le geste porte son mode (`aria-pressed`) : il se trouve sans
 	//  dépendre de son libellé, donc dans les deux langues.

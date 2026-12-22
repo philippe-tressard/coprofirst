@@ -4,7 +4,6 @@
 	import TableauCharges from '#lib/components/TableauCharges.svelte';
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
-	import FormulaireCreation from '#lib/components/FormulaireCreation.svelte';
 	import ChargementDiffere from '#lib/components/ChargementDiffere.svelte';
 	import { onMount } from 'svelte';
 	import { marquerDonneesAffichees } from '#lib/telemetry.ts';
@@ -36,9 +35,10 @@
 	//  ⏱ Les onglets Accès et Location, la correction d'un bail et ses accès
 	//  attendent un geste : chargés à leur affichage (#1844).
 	import BoutonNouveau from '#lib/components/BoutonNouveau.svelte';
-	import { messageErreur, tenter } from '#lib/erreurs.ts';
+	import { messageErreur } from '#lib/erreurs.ts';
 	import { routeOnglet, routeSousOnglet } from '#lib/routes-onglets.ts';
-	import { bailEnCours, champsLocataire, gestesBail, nomLocataire } from '#lib/bail.ts';
+	import { bailEnCours } from '#lib/bail.ts';
+	import GestesBail from '#lib/components/GestesBail.svelte';
 	import LotsBailleur from '#lib/components/LotsBailleur.svelte';
 	import LotsLocataire from '#lib/components/LotsLocataire.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
@@ -70,9 +70,17 @@
 		accesDeclare = false;
 	}
 	$: bailTab = data.sous ?? 'actif';
-	$: peutGererLocation = $isBailleur || $estModerateur || ($isResident && bauxTermines.length > 0);
+	//  🔴 Le bailleur, et l'ancien bailleur qui relit ses baux terminés — ses lots
+	//  seuls, conseil compris (#3918). Les baux de la résidence : Espace CS › Baux.
+	$: peutGererLocation = $isBailleur || ($isResident && bauxTermines.length > 0);
 	$: if (browser && !bauxLoading && mainTab === 'location' && !peutGererLocation) {
-		goto(routeOnglet('mon-lot', 'lots'), { replaceState: true });
+		//  Un ancien lien du conseil vers les baux mène à leur nouvelle adresse.
+		const vers = !$estModerateur
+			? routeOnglet('mon-lot', 'lots')
+			: bailTab === 'archives'
+				? routeSousOnglet('espace-cs', 'baux', 'archives')
+				: routeOnglet('espace-cs', 'baux');
+		goto(vers, { replaceState: true });
 	}
 
 	//  🔴 `Objet` est devenu `ObjetRemis`, dans `#lib/api` (#806) : c'est une
@@ -95,9 +103,6 @@
 		val: String(l.id),
 		label: `${l.batiment_nom ?? '—'} / ${l.libelle_type} - ${l.numero}`,
 	}));
-	$: bailAccesLot = bailAcces
-		? (lots.find((l) => l.id === (bailAcces?.lot_id ?? -1)) ?? null)
-		: null;
 
 	// ── State (gestion locative) ──────────────────────────────────────────────
 	let baux: Bail[] = [];
@@ -109,12 +114,8 @@
 	let showNewBail = false;
 	let newBailLotIds = new Set<number>();
 
-	// Edition locataire
+	//  La correction d'un locataire et ses accès : désignés ici, menés par `GestesBail`.
 	let bailEdite: Bail | null = null;
-	let editLocataire = champsLocataire();
-	let editLocataireId: number | null = null;
-
-	// Gestion des accès (Vigik / TC) par bail
 	let bailAcces: Bail | null = null;
 
 	// ── Derived ────────────────────────────────────────────────────────────────
@@ -151,14 +152,10 @@
 		}
 	}
 
-	/**  Les baux que CE compte gère : les siens (copropriétaire), tous (conseil),
-	 *   aucun sinon. Écrit une fois — le chargement et l'affectation automatique
-	 *   des accès le recopiaient (#779). */
+	/**  Les baux de CE compte : les siens s'il est copropriétaire, aucun sinon — le
+	 *   conseil compris, qui tient ceux de la résidence en Espace CS (#3918). */
 	function lireBaux(): Promise<Bail[]> | null {
-		//  Le conseil d'abord (#3778) : il gère TOUS les baux, ceux sans bailleur compris.
-		if ($estModerateur) return bailApi.bauxDuConseil();
-		if ($isCoproprietaire) return bailApi.mesBaux();
-		return null;
+		return $isCoproprietaire ? bailApi.mesBaux() : null;
 	}
 
 	//  🔴 Ce qui dépend du RÔLE attend que le rôle soit connu (#779, 30/09/2026).
@@ -188,47 +185,17 @@
 		bauxLoading = false;
 	}
 
-	function ouvrirEditionLocataire(bail: Bail) {
-		bailEdite = bail;
-		editLocataireId = bail.locataire_id ?? null;
-		editLocataire = champsLocataire(bail);
-		//  L'état de la recherche — compte associé, résultats, suggestions — vit
-		//  dans `FormulaireBail` : il n'existe que pendant la saisie, et le
-		//  formulaire est monté à l'ouverture, démonté à la fermeture.
-	}
-
-	async function sauvegarderLocataire() {
-		if (!bailEdite) return;
-		const cible = bailEdite;
-		await tenter(async () => {
-			const updated = await gestesBail($estModerateur).corriger(cible.id, {
-				...editLocataire,
-				date_sortie_prevue: editLocataire.date_sortie_prevue || null,
-				locataire_id: editLocataireId ?? null,
-			});
-			baux = baux.map((b) => (b.id === updated.id ? { ...updated, objets: b.objets } : b));
-			bailEdite = null;
-		}, $t('Informations mises à jour'));
-	}
-
-	// ── Gestion accès ─────────────────────────────────────────────────────────
-
-	//  🔴 L'ouverture ne fait plus QUE désigner le bail : le chargement des
-	//  accès, la sélection et les deux gestes sont partis dans
-	//  `ModaleAccesBail` (#779). La page n'en apprend rien — elle n'en avait
-	//  besoin de rien.
-	function ouvrirAccesBail(bail: Bail) {
-		bailAcces = bail;
-	}
+	const ouvrirEditionLocataire = (bail: Bail) => (bailEdite = bail);
+	const ouvrirAccesBail = (bail: Bail) => (bailAcces = bail);
 </script>
 
 <svelte:head><title>{_pc.titre} — {_siteNom}</title></svelte:head>
 
 <EntetePage titre={_pc.titre} descriptif={_pc.descriptif} icone={_pc.icone || 'key-round'}>
-	{#if mainTab === 'location'}
+	{#if mainTab === 'location' && peutGererLocation}
 		<BoutonNouveau
 			ouvert={showNewBail}
-			libelle={$estModerateur ? $t('Nouvel arrivant') : $t('Nouveau bail')}
+			libelle={$t('Nouveau bail')}
 			on:basculer={() => (showNewBail = true)}
 		/>
 	{/if}
@@ -258,7 +225,13 @@
 <!--  🔴 Barre TOUJOURS rendue (#928) : trois onglets pour tout le monde depuis
       que la page porte les accès. ⚠️ `masques` plutôt qu'une condition autour
       d'elle — le « si concerné » porte sur UN onglet, pas sur la rangée. -->
-<BarreOnglets pageId="mon-lot" actif={mainTab} masques={peutGererLocation ? [] : ['location']} />
+<!--  L'onglet refusé n'est masqué qu'une fois les baux lus, et hors de lui : sur
+      son adresse, c'est la page qui choisit où mener (Espace CS pour le conseil). -->
+<BarreOnglets
+	pageId="mon-lot"
+	actif={mainTab}
+	masques={peutGererLocation || bauxLoading || mainTab === 'location' ? [] : ['location']}
+/>
 
 <!-- ── Onglets : Mes badges (Vigik) · Télécommandes de parking ───────── -->
 <!--  🔴 Le contenu vit dans `OngletAcces` (#928) : `routeInterne` sert tous les
@@ -355,7 +328,7 @@
 {/if}
 
 <!-- ── Onglet : Gestion locative ────────────────────────────────────── -->
-{#if mainTab === 'location'}
+{#if mainTab === 'location' && peutGererLocation}
 	<!--  Le contenu vit dans `OngletGestionLocative` (#928) : cette page a reçu les
 	      deux sous-onglets d'accès, et le plafond de modularité a refusé — comme
 	      l'audit de l'issue l'avait annoncé. La coupe suit la frontière que la
@@ -379,41 +352,8 @@
 	</ChargementDiffere>
 {/if}
 
-<!-- ── Correction d'un bail : LE MÊME formulaire, en modale ─────────── -->
-<!--  Enveloppé pour sa `cle` : ce formulaire est rendu 240 lignes sous celui
-      de création, donc en bas de page. Le motif est dans `FormulaireCreation`. -->
-{#if bailEdite}
-	<FormulaireCreation titre={$t('Modifier les informations')} cle={bailEdite.id}>
-		<ChargementDiffere charger={() => import('#lib/components/FormulaireBail.svelte')}>
-			{#snippet contenu(FormulaireBail)}
-				<FormulaireBail
-					edition
-					intitule=""
-					bind:bail={editLocataire}
-					bind:locataireId={editLocataireId}
-					on:annuler={() => (bailEdite = null)}
-					on:enregistrer={sauvegarderLocataire}
-				/>
-			{/snippet}
-		</ChargementDiffere>
-	</FormulaireCreation>
-{/if}
-
-<!-- ── Modal : gestion des accès (Vigik / TC) ───────────────────────── -->
-{#if bailAcces}
-	<!--  Le bail fixé ici : le rétrécissement de `{#if}` ne traverse pas le snippet. -->
-	{@const bail = bailAcces}
-	<ChargementDiffere charger={() => import('#lib/components/ModaleAccesBail.svelte')}>
-		{#snippet contenu(ModaleAccesBail)}
-			<ModaleAccesBail
-				bailId={bail.id}
-				titre={$t('Accès — {nom}', { nom: nomLocataire(bail, $t) })}
-				typeLot={bailAccesLot?.type ?? null}
-				on:fermer={() => (bailAcces = null)}
-			/>
-		{/snippet}
-	</ChargementDiffere>
-{/if}
+<!-- ── Correction d'un bail et ses accès : ouverts aussi depuis la vue bailleur ── -->
+<GestesBail bind:baux bind:bailEdite bind:bailAcces {lots} />
 
 <!-- ── Modal : retour objet ─────────────────────────────────────────── -->
 <!--  🔴 La modale « Retour — … » A DÉMÉNAGÉ dans `InventaireBail` (#806) : elle
