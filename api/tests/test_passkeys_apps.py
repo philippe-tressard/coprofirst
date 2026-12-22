@@ -112,16 +112,22 @@ def test_l_app_android_enregistre_une_passkey_puis_entre_avec(moteur):
     assert "access_token" in visiteur.cookies
 
 
-def test_une_passkey_du_site_entre_aussi_par_l_app_android(moteur):
-    """La même passkey, créée dans le navigateur, se présente depuis l'app : c'est le
-    sens de `get_login_creds` dans `assetlinks.json`."""
+def _entrer_depuis(moteur, origine: str):
+    """Une passkey créée dans le navigateur, présentée depuis `origine` → (visiteur, réponse)."""
     appareil = Appareil(_origine())
     _enregistrer(connecter(_compte(moteur), mot_de_passe=MOT_DE_PASSE), appareil)
     visiteur = _visiteur()
     r = visiteur.post(
         "/auth/passkeys/connexion",
-        json={"reponse": appareil.presenter(_defi_de_connexion(visiteur), origine=ORIGINE_PLAY)},
+        json={"reponse": appareil.presenter(_defi_de_connexion(visiteur), origine=origine)},
     )
+    return visiteur, r
+
+
+def test_une_passkey_du_site_entre_aussi_par_l_app_android(moteur):
+    """La même passkey, créée dans le navigateur, se présente depuis l'app : c'est le
+    sens de `get_login_creds` dans `assetlinks.json`."""
+    _, r = _entrer_depuis(moteur, ORIGINE_PLAY)
     assert r.status_code == 200, r.text
 
 
@@ -136,13 +142,7 @@ def test_une_autre_origine_n_enregistre_rien(moteur, origine):
 
 @pytest.mark.parametrize("origine", ORIGINES_REFUSEES.values(), ids=ORIGINES_REFUSEES.keys())
 def test_une_autre_origine_n_ouvre_aucune_session(moteur, origine):
-    appareil = Appareil(_origine())
-    _enregistrer(connecter(_compte(moteur), mot_de_passe=MOT_DE_PASSE), appareil)
-    visiteur = _visiteur()
-    r = visiteur.post(
-        "/auth/passkeys/connexion",
-        json={"reponse": appareil.presenter(_defi_de_connexion(visiteur), origine=origine)},
-    )
+    visiteur, r = _entrer_depuis(moteur, origine)
     assert r.status_code == 401
     assert r.json()["detail"] == passkeys.NON_RECONNUE
     assert "access_token" not in visiteur.cookies
