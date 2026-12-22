@@ -7,7 +7,9 @@ touche pas ce que les suppressions d'avant ont laissé :
 - un **identifiant orphelin** dans une colonne `DELIEE` — une valeur qui ne désigne
   plus aucun compte, et qu'une sauvegarde restaurée relierait à nouveau à la personne ;
 - un **fichier sans porteur** — une photo de profil (`avatars/`), une photo de petite
-  annonce (`annonces/`) qu'aucune ligne ne cite plus (`photos.citations`).
+  annonce (`annonces/`) qu'aucune ligne ne cite plus (`photos.citations`) ;
+- une **clé sans fichier** — la ligne `fichier_recu` d'un fichier effacé avant #3888, qui
+  garde sa clé en clair, souvent le nom du fichier envoyé (`cles_sans_fichier`).
 
 ## Une commande, pas une migration
 
@@ -39,13 +41,14 @@ from __future__ import annotations
 
 import json
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
-from sqlalchemy import exists, func, select, update
+from sqlalchemy import delete, exists, func, select, update
 from sqlmodel import Session, SQLModel
 
+from app.models.fichiers_recus import FichierRecu
 from app.utils import horloge
-from app.utils.fichiers_sans_porteur import dossier
+from app.utils.fichiers_sans_porteur import dossier, fichiers_du_volume
 from app.utils.journal_securite import journaliser_securite
 from app.utils.photos import citations
 from app.utils.stockage import stockage
@@ -68,23 +71,23 @@ def _orphelins(table: str, colonne: str):
 
 def _fichiers(cles_citees: set[str], maintenant: datetime) -> tuple[list[str], int]:
     """Les clés sans porteur des `DOSSIERS`, et le nombre de fichiers récents épargnés."""
-    racine = stockage().racine
     sans_porteur, recents = [], 0
-    for nom in DOSSIERS:
-        if not (racine / nom).is_dir():
+    for cle, _chemin, ecrit in fichiers_du_volume(stockage().racine, DOSSIERS):
+        if cle in cles_citees:
             continue
-        for chemin in sorted((racine / nom).rglob("*")):
-            if chemin.is_symlink() or not chemin.is_file():
-                continue
-            cle = chemin.relative_to(racine).as_posix()
-            if cle in cles_citees:
-                continue
-            ecrit = datetime.fromtimestamp(chemin.stat().st_mtime, timezone.utc)
-            if maintenant - ecrit.replace(tzinfo=None) < timedelta(hours=AGE_MINIMUM_HEURES):
-                recents += 1
-            else:
-                sans_porteur.append(cle)
+        if maintenant - ecrit < timedelta(hours=AGE_MINIMUM_HEURES):
+            recents += 1
+        else:
+            sans_porteur.append(cle)
     return sans_porteur, recents
+
+
+def _cles_sans_fichier(session: Session, maintenant: datetime) -> list[int]:
+    """Les lignes `fichier_recu` dont le fichier n'est plus sur ce volume — sauf les récentes :
+    un envoi en cours note son auteur avant d'écrire."""
+    st, limite = stockage(), maintenant - timedelta(hours=AGE_MINIMUM_HEURES)
+    lignes = session.execute(select(FichierRecu.id, FichierRecu.cle, FichierRecu.cree_le))
+    return [i for i, cle, cree_le in lignes if cree_le < limite and not st.existe(cle)]
 
 
 def rattraper(
@@ -105,7 +108,11 @@ def rattraper(
         else:
             n = session.execute(select(func.count()).select_from(t).where(orphelin)).scalar_one()
         identifiants[f"{table}.{colonne}"] = n
+    sans_fichier = _cles_sans_fichier(session, maintenant)
+    identifiants_fichier_recu = len(sans_fichier)
     if appliquer:
+        if sans_fichier:
+            session.execute(delete(FichierRecu.__table__).where(FichierRecu.id.in_(sans_fichier)))
         session.commit()
 
     cles_citees, illisibles = citations(session)
@@ -115,6 +122,7 @@ def rattraper(
         "identifiants": identifiants,
         "fichiers": {nom: sum(dossier(c) == nom for c in sans_porteur) for nom in DOSSIERS},
         "fichiers_recents_epargnes": recents,
+        "cles_sans_fichier": identifiants_fichier_recu,
         "valeurs_illisibles": illisibles,
         "fichiers_effaces": 0,
         "fichiers_en_echec": 0,
@@ -134,6 +142,7 @@ def rattraper(
             "restes_comptes_rattrapes",
             detail=(
                 f"{rendu['mode']} : {sum(identifiants.values())} identifiant(s), "
+                f"{identifiants_fichier_recu} clé(s) sans fichier, "
                 f"{len(sans_porteur)} fichier(s) sans porteur, {rendu['fichiers_effaces']} "
                 f"effacé(s), {rendu['fichiers_en_echec']} en échec, {recents} récent(s), "
                 f"{illisibles} illisible(s)"

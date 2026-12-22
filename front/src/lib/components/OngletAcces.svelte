@@ -260,6 +260,7 @@
 			messageVide={$t('Aucun badge enregistré.')}
 			items={vigiks}
 			typeCle="vigik"
+			montrerRemise={!$isLocataire}
 			onSignalerPerdu={(id) => signalerPerdu(id, 'vigik')}
 			onModifie={relireMesBadges}
 		/>
@@ -271,6 +272,7 @@
 			messageVide={$t('Aucune télécommande enregistrée.')}
 			items={telecommandes}
 			typeCle="telecommande"
+			montrerRemise={!$isLocataire}
 			onSignalerPerdu={(id) => signalerPerdu(id, 'tc')}
 			onModifie={relireMesBadges}
 		/>
