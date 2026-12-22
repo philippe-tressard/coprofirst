@@ -41,7 +41,7 @@ from sqlmodel import Session, col, select
 from app.models.core import MessageTicket, Ticket, TicketEvolution, Utilisateur
 from app.models.tickets import StatutTicket
 from app.models.remontees import RemonteeBug, RemonteeMessage
-from app.utils.remontees_bug import captures, contrat, github
+from app.utils.remontees_bug import captures, contrat, github, sortants, transport
 from app.utils.valeurs import valeur
 
 logger = logging.getLogger("hostachy.remontees_bug")
@@ -321,7 +321,7 @@ def _sortants(
     session: Session,
     ligne: RemonteeBug,
     maintenant: datetime,
-    commenter: Callable[[int, str], int],
+    commenter: Callable[[int, sortants.Sortant], int],
     clore: Callable[[int], None],
 ) -> int:
     """Relaie les réponses de l'auteur, puis rappelle ou clôt une question restée sans."""
@@ -334,7 +334,7 @@ def _sortants(
             etat, images = captures.decrire(session, captures.images_de(suite.fichiers_urls))
             numero = commenter(
                 ligne.numero_ticket,
-                contrat.corps_de_reponse(
+                sortants.reponse(
                     texte_brut(suite.contenu or ""),
                     "" if etat == captures.AUCUNE else etat,
                     images,
@@ -356,9 +356,7 @@ def _sortants(
             session.commit()
         question = ligne.question_posee_le
         if question is not None and maintenant >= question + CLOTURE:
-            commenter(
-                ligne.numero_ticket, f"Clos faute de réponse de l'auteur ({CLOTURE.days} jours)."
-            )
+            commenter(ligne.numero_ticket, sortants.cloture_sans_reponse(CLOTURE.days))
             clore(ligne.numero_ticket)
             if ligne.reclassement_propose:
                 proposee = contrat.Entrant(
@@ -384,13 +382,14 @@ def relayer(
     session: Session,
     maintenant: datetime,
     *,
-    lire: Callable[[datetime], list] = github.commentaires_depuis,
-    commenter: Callable[[int, str], int] = github.commenter,
-    clore: Callable[[int], None] = github.clore,
+    lire: Callable[[datetime], list] = transport.lire,
+    commenter: Callable[[int, sortants.Sortant], int] = transport.commenter,
+    clore: Callable[[int], None] = transport.clore,
 ) -> tuple[int, int]:
     """Un passage du relais : rend (messages écrits au dossier, réponses relayées).
 
-    Lève `github.RemonteeImpossible` si GitHub ne répond pas : l'appelant le journalise.
+    Lève `github.RemonteeImpossible` si GitHub, ou le relais d'une réplique, ne répond pas :
+    l'appelant le journalise. Les gestes passent par `transport` (#3734).
     """
     from app.utils.remontees_bug.contrat import CONSERVATION_JOURS
 

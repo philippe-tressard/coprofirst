@@ -186,12 +186,38 @@ d'un clic, dans son dossier — c'est la lecture de SON dossier qui change.
 
 ## 7. Les autres installations (lot 3)
 
-Un **relais** sur la référence, sur le modèle du relais des notifications push
-(`registre/relais.py`, gardes communes de `registre/gardes`) : l'installation envoie le
-signalement signé de la clé de son bail, relève les messages et propositions qui la
-concernent, renvoie les réponses. **Seule la référence détient la clé de l'App.** Le service se
-coche dans le bail ; la révocation passe par le bail. D'ici là, une réplique ne met rien en
-file.
+Un **relais** sur la référence, `POST /plateforme/signalements`
+(`registre/relais_signalements.py`, #3734), sur le modèle du relais des notifications push
+(`registre/relais.py`) : mêmes gardes, appelées dans `registre/gardes` — bail cru et service
+`remontee_bugs` accordé, signature de la clé du bail, plafond par installation, fraîcheur et
+nonce. **Seule la référence détient la clé de l'App.** Le service se coche dans le bail ; la
+révocation passe par le bail (`services.service_actif`). Une installation d'essai, ou une
+réplique sans bail, ne met rien en file (`transport.disponible`).
+
+- **Quatre gestes**, choisis par `remontees_bug/transport.py` sur une réplique — la référence
+  appelle GitHub en processus : ouvrir, relever, commenter, clore. La file et le dialogue les
+  appellent sans savoir quel chemin sert.
+- **Des valeurs typées, jamais un texte de commentaire.** La réplique envoie le `Signalement`
+  et des `Sortant` (`remontees_bug/sortants.py` : réponse de l'auteur, clôture faute de
+  réponse, décision de reclassement) ; la référence COMPOSE ce qu'elle poste par les mêmes
+  fonctions que pour elle-même, et le ticket dit « réplique CF-… ». L'App signe ce qu'elle
+  poste, et ses messages sont de confiance : une réplique ne lui fait jamais écrire une marque
+  `<!-- coprofirst:… -->` ni se faire passer pour la référence.
+- **Le cloisonnement** : la table `signalement_relaye` de la plateforme (migration 0008 de
+  `alembic_plateforme`) range chaque ticket ouvert pour une réplique — numéro, identifiant,
+  clé du dossier. Une installation ne commente ni ne ferme que les siens ; un autre numéro
+  répond **410**, comme un ticket disparu, sans dire s'il existe. La relève ne rend que les
+  messages de ses tickets, au format fermé et d'un auteur de confiance : l'analyse du robot
+  ne quitte pas le dépôt.
+- **Idempotence** : la clé du dossier est unique par installation ; une file qui réessaie
+  retrouve son ticket.
+- **Seul 410 vaut ticket disparu** côté réplique : un 404 vient aussi d'une route absente ou
+  d'un proxy, et un ticket cru disparu emporte sa décision.
+- **Conservation** : les lignes s'oublient un mois après la suppression des tickets du dépôt
+  (`conservation.oublier_signalements`, purge nocturne du registre).
+
+Le texte transite par la référence, opérée par l'éditeur, sans y être gardé : la puce de la
+politique (« transmis à l'éditeur du logiciel CoproFirst ») reste exacte pour une réplique.
 
 ## 8. Conformité
 

@@ -47,8 +47,11 @@ from app.registre.contrat import (
     DemandeBail,
     DemandeInscription,
     DemandeNotification,
+    DemandeSignalement,
+    EnvoiSignalement,
     ReponseInscription,
     ReponseNotification,
+    ReponseSignalement,
 )
 from app.utils import horloge, installation
 
@@ -67,7 +70,15 @@ HOTES_LOCAUX = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
 class RegistreInjoignable(Exception):
-    """La référence n'a pas répondu, ou a refusé : le message dit pourquoi, en clair."""
+    """La référence n'a pas répondu, ou a refusé : le message dit pourquoi, en clair.
+
+    `statut` : le code HTTP du refus, quand il y en a un — le relais des signalements
+    distingue un ticket disparu (404, 410) d'une panne (`remontees_bug/transport.py`).
+    """
+
+    def __init__(self, message: str, statut: Optional[int] = None):
+        super().__init__(message)
+        self.statut = statut
 
 
 def essai_declare() -> bool:
@@ -133,7 +144,9 @@ def _poster(chemin: str, corps: dict) -> dict:
             detail = str(reponse.json().get("detail", ""))[:200]
         except ValueError:
             detail = ""
-        raise RegistreInjoignable(f"le registre a répondu {reponse.status_code} {detail}".strip())
+        raise RegistreInjoignable(
+            f"le registre a répondu {reponse.status_code} {detail}".strip(), reponse.status_code
+        )
     try:
         return reponse.json()
     except ValueError:
@@ -226,16 +239,15 @@ def envoyer_rapport() -> EtatLocal:
     return etat
 
 
-def demander_notification(envoi) -> ReponseNotification:
-    """Demande au relais de la référence d'avertir UN appareil (#2494, #2789) — signée,
-    le bail joint : le relais juge sur pièces (`registre/relais.py`). `envoi` est un
-    `utils/push/envoi.Envoi` ; la charge, c'est le relais qui la compose."""
+def _demander_au_relais(chemin: str, demande_de, reponse_de, envoi):
+    """UN envoi à un relais de la référence — signé, le bail joint : le relais juge sur
+    pièces. Écrit une fois pour les deux relais (notifications, signalements)."""
     _appeler_permis()
     etat = depot.lire()
     if not etat.identifiant or not etat.bail:
-        raise RegistreInjoignable("aucun bail : le relais n'avertit que pour un bail cru")
+        raise RegistreInjoignable("aucun bail : le relais ne sert que pour un bail cru")
     try:
-        demande = DemandeNotification(
+        demande = demande_de(
             version_contrat=VERSION_CONTRAT,
             identifiant=etat.identifiant,
             cle_publique=cle_publique() or "",
@@ -244,11 +256,33 @@ def demander_notification(envoi) -> ReponseNotification:
         )
     except ValueError:  # ValidationError en est une
         raise RegistreInjoignable("bail rangé illisible") from None
-    reponse = _poster("/plateforme/notifications", demande.model_dump(mode="json"))
+    reponse = _poster(chemin, demande.model_dump(mode="json"))
     try:
-        return ReponseNotification.model_validate(reponse)
+        return reponse_de.model_validate(reponse)
     except ValueError:
         raise RegistreInjoignable("réponse du relais illisible") from None
+
+
+def demander_notification(envoi) -> ReponseNotification:
+    """Demande au relais de la référence d'avertir UN appareil (#2494, #2789) — signée,
+    le bail joint : le relais juge sur pièces (`registre/relais.py`). `envoi` est un
+    `utils/push/envoi.Envoi` ; la charge, c'est le relais qui la compose."""
+    return _demander_au_relais(
+        "/plateforme/notifications", DemandeNotification, ReponseNotification, envoi
+    )
+
+
+def peut_relayer() -> bool:
+    """Une réplique inscrite, avec un bail rangé : le relais des signalements la croira."""
+    return _appelle_le_registre() and bool(depot.lire().bail)
+
+
+def demander_signalement(envoi: EnvoiSignalement) -> ReponseSignalement:
+    """Un geste sur le dépôt des signalements, par le relais de la référence (#3734) : il
+    ne sert que les tickets que cette installation a ouverts (`registre/relais_signalements`)."""
+    return _demander_au_relais(
+        "/plateforme/signalements", DemandeSignalement, ReponseSignalement, envoi
+    )
 
 
 def constat_pour_la_mise_a_jour() -> constat.Constat:

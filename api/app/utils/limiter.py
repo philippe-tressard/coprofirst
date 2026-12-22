@@ -174,6 +174,11 @@ LIMITE_INSCRIPTION_INSTALLATION = "5/hour"
 #: relais d'un déluge ; `relais.PLAFOND_PAR_MINUTE` le double par installation.
 LIMITE_RELAIS_PUSH = "600/minute"
 
+#: Le relais des SIGNALEMENTS (`registre/relais_signalements.py`, #3734) : une réplique
+#: relève toutes les dix minutes et ouvre quelques tickets par jour ; chaque geste coûte
+#: un appel à GitHub. `relais_signalements.PLAFOND_PAR_MINUTE` le double par installation.
+LIMITE_RELAIS_SIGNALEMENTS = "60/minute"
+
 #: Une tentative d'**aiguillage** sur l'hôte commun d'une installation commune
 #: (`installation_commune/routeur.py`, #1894) : code postal + nom, ou l'alias d'un
 #: chemin `/<alias>`. Ni secret ni courriel, mais la règle « pas d'énumération »

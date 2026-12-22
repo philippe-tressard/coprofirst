@@ -9,7 +9,8 @@ mène à lui pour qui peut la lire.
 brut, plafonné, dans un bloc de code — ce qui le sépare du cadre, et empêche GitHub d'y
 lire une mention (`@quelqu'un`) qui préviendrait un tiers. Le titre, hors bloc, perd ses `@`.
 
-Le même schéma servira au relais des répliques (lot 3) : un transport de plus, pas une copie.
+Le même schéma sert au relais des répliques (#3734) : la référence compose le ticket d'une
+réplique par ces mêmes fonctions (`registre/relais_signalements`).
 """
 
 from __future__ import annotations

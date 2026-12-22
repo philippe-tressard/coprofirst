@@ -2105,6 +2105,38 @@
     "llm_grille_sans_grille": {
       "fr": "Grille de {nom} indisponible : ce fournisseur ne publie pas de grille lisible.",
       "en": "{nom} price list unavailable: this provider publishes no readable price list."
+    },
+    "signalement_incomplet_cle_du_dossier_titre_et": {
+      "fr": "Signalement incomplet : clé du dossier, titre et texte.",
+      "en": "Incomplete issue: case key, title and text."
+    },
+    "releve_sans_instant_de_depart": {
+      "fr": "Relève sans instant de départ.",
+      "en": "Collection without a starting time."
+    },
+    "le_depot_des_signalements_n_est_pas_configure": {
+      "fr": "Le dépôt des signalements n'est pas configuré.",
+      "en": "The issue repository is not configured."
+    },
+    "commentaire_vide": {
+      "fr": "Commentaire vide.",
+      "en": "Empty comment."
+    },
+    "ticket_disparu_du_depot": {
+      "fr": "Ticket disparu du dépôt.",
+      "en": "Ticket gone from the repository."
+    },
+    "le_depot_des_signalements_n_a_pas_repondu": {
+      "fr": "Le dépôt des signalements n'a pas répondu.",
+      "en": "The issue repository did not respond."
+    },
+    "ticket_absent": {
+      "fr": "Ticket absent.",
+      "en": "Ticket not found."
+    },
+    "le_bail_n_accorde_pas_la_remontee_des_bugs_a": {
+      "fr": "Le bail n'accorde pas la remontée des bugs à l'éditeur.",
+      "en": "The lease does not grant bug reporting to the publisher."
     }
   },
   "textes": {
