@@ -11,6 +11,11 @@
   d'ajout, sa boîte de création, la liste en lignes et le retrait confirmé en rouge. Là
   où le navigateur ne propose pas les passkeys (hors HTTPS, navigateur ancien), l'écran
   le dit et garde la liste : on peut toujours retirer.
+
+  L'administrateur inscrit après le lot 1b (#3775, `passkey_exigee`) se connecte avec sa
+  passkey : l'écran le lui dit, et l'API refuse de retirer sa dernière. Sur l'écran
+  d'enregistrement obligatoire (`exigee`), la boîte d'ajout est ouverte d'emblée, et
+  `apresAjout` mène où l'on allait.
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
@@ -25,6 +30,11 @@
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { creerPasskey, messageAppareil, passkeysDisponibles } from '#lib/passkeys.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import { currentUser } from '#lib/stores/auth.ts';
+
+	/**  L'écran d'enregistrement obligatoire (`/auth/passkey-obligatoire`). */
+	export let exigee = false;
+	export let apresAjout: (() => void | Promise<void>) | undefined = undefined;
 
 	let liste: Passkey[] = [];
 	let chargement = true;
@@ -32,7 +42,7 @@
 	//  Lu au montage : il n'y a pas de fenêtre au rendu du serveur.
 	let disponibles = false;
 
-	let ouvert = false;
+	let ouvert = exigee;
 	//  La saisie se vide d'un bloc à la fermeture : le mot de passe ne reste pas en mémoire.
 	const SAISIE_VIDE = { motDePasse: '', nom: '' };
 	let saisie = { ...SAISIE_VIDE };
@@ -64,6 +74,7 @@
 				$t('« {nom} » est enregistrée : elle vous connecte dès maintenant.', { nom: passkey.nom }),
 			);
 			fermer();
+			await apresAjout?.();
 		} catch (e) {
 			toast('error', messageAppareil(e) ?? messageErreur(e));
 		} finally {
@@ -92,9 +103,17 @@
 
 <ListeRetirable
 	titre={$t('Passkeys')}
-	intro={$t(
-		'Une passkey vous connecte par le geste de votre appareil — empreinte, visage ou code — sans saisir votre mot de passe. Elle s’ajoute à votre mot de passe, qui reste valable : rien ne vous oblige à en créer une.',
-	)}
+	intro={exigee
+		? $t(
+				'Votre compte d’administrateur se connecte avec une passkey : le geste de votre appareil — empreinte, visage ou code. Enregistrez-la maintenant ; elle vous sera demandée à chaque connexion.',
+			)
+		: $currentUser?.passkey_exigee
+			? $t(
+					'Votre compte d’administrateur se connecte avec une passkey. Gardez-en au moins une ; une seconde, sur un autre appareil, vous évite de dépendre d’un seul.',
+				)
+			: $t(
+					'Une passkey vous connecte par le geste de votre appareil — empreinte, visage ou code — sans saisir votre mot de passe. Elle s’ajoute à votre mot de passe, qui reste valable : rien ne vous oblige à en créer une.',
+				)}
 	libelleAjout={$t('Ajouter une passkey')}
 	ajoutOffert={disponibles}
 	bind:ouvert

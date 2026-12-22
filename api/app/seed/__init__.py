@@ -165,6 +165,8 @@ def _compte_technique(nom: str, adresse: str, roles_json: str, mot_de_passe: str
         #  Son mot de passe est écrit au journal : il ne sert qu'à en choisir un autre
         #  (#3019, `auth/mot_de_passe_a_changer`).
         mot_de_passe_a_changer=True,
+        #  Administrateur d'une installation neuve : sa passkey est exigée (#3775).
+        passkey_exigible=True,
     )
 
 

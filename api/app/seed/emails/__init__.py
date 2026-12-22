@@ -83,6 +83,7 @@ def est_desactivable(code: str) -> bool:
 INTENTIONS_PAR_MODELE: dict[str, str] = {
     # On attend un geste du destinataire.
     "reinitialisation_mdp": "action_requise",
+    "passkeys_lien_de_secours": "action_requise",
     "verification_email": "action_requise",
     "compte_en_attente": "action_requise",
     "ticket_bug_admin": "action_requise",

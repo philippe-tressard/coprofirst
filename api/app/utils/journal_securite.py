@@ -156,6 +156,11 @@ _NIVEAUX: dict[str, int] = {
     #  — c'est ce que poserait d'abord qui a pris le compte. Son retrait ferme la fenêtre.
     "passkey_ajoutee": logging.WARNING,
     "passkey_retiree": logging.INFO,
+    #  Le lien de secours d'un administrateur qui doit présenter sa passkey (#3775, lot 1b) :
+    #  demandé, puis servi — il retire TOUTES les passkeys du compte, c'est la porte que
+    #  prendrait qui tient le mot de passe et la boîte aux lettres.
+    "lien_de_secours_envoye": logging.WARNING,
+    "passkeys_retirees_par_lien": logging.WARNING,
     "connexion_leurre": logging.WARNING,
     "cle_maintenance_leurre": logging.WARNING,
     #  Une clé partagée présentée et fausse : compté par l'audit de la nuit (S6).
