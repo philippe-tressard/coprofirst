@@ -236,6 +236,7 @@ _AUTHENTIFIES_PAR_SIGNATURE = {
     ("registre/routeur.py", "renouveler_bail"),
     ("registre/routeur.py", "recevoir_rapport"),
     ("registre/relais.py", "relayer"),
+    ("registre/relais_signalements.py", "relayer"),
 }
 
 _DISPENSES = _PUBLICS_ASSUMES | _AUTHENTIFIES_PAR_CLE | _AUTHENTIFIES_PAR_SIGNATURE

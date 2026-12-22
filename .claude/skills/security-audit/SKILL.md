@@ -398,7 +398,7 @@ refuse la copie.
   `test_televisions.py` (reçu = téléphone moins la retenue, `CHAMPS_D_UNE_PERSONNE`), `test_retenues_appareil.py`,
   `test_television_sondage.py`, `test_jetons_montre.py`, `test_ecrans.py`.
 - **La signature d'une INSTALLATION** (registre, #2953) : ni session ni jeton d'appareil — les
-  envois qu'une installation signe (inscription, bail, rapport, notification relayée) passent
+  envois qu'une installation signe (inscription, bail, rapport, notification ou signalement relayés) passent
   par `registre/gardes` : `lire_contrat` (taille, contrat, version) puis `exiger_signature`, dans
   l'ordre que chaque point spécifie. 🔒 `test_signature_registre_source_unique.py` (appelants de
   `signature.verifier` déclarés, chaque route de `app/registre/` atteint la porte).

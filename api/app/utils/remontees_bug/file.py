@@ -8,8 +8,9 @@
    doit jamais échouer à cause de GitHub.
 2. **Rien ne sort sans accord** : le service `remontee_bugs` est coupé par défaut, relu à
    la mise en file ET à l'envoi. Coupé entre-temps, la ligne attend, sans rien consommer.
-3. **La référence seule** envoie, dans ce lot : une réplique ne détient pas la clé de l'App
-   et passera par le relais de la plateforme (lot 3) — d'ici là, elle ne met rien en file.
+3. **La référence seule détient la clé de l'App** : une réplique envoie par le relais de
+   la plateforme (`transport`, #3734), si son bail accorde le service ; sans bail, ou en
+   essai, elle ne met rien en file.
 4. **Un échec repousse l'essai** (`DELAIS`), et après `ESSAIS_MAX` la ligne est abandonnée
    et le dit au journal ; le gestionnaire du site a reçu le bug par sa cloche dans tous les
    cas. Une App non configurée ne consomme pas d'essai : c'est une attente, pas un échec.
@@ -38,7 +39,7 @@ from app.config import get_settings
 from app.models.core import Ticket, Utilisateur
 from app.models.remontees import RemonteeBug, RemonteeMessage
 from app.utils import horloge, installation
-from app.utils.remontees_bug import captures, dialogue, github
+from app.utils.remontees_bug import captures, dialogue, github, transport
 from app.utils.remontees_bug.contrat import (
     DESCRIPTION_MAX,
     Signalement,
@@ -71,11 +72,16 @@ ESSAIS_MAX = 8
 
 
 def service_ouvert(session: Session) -> bool:
-    """Le service est-il activé ici, et cette installation est-elle la référence ?"""
+    """Le service est-il activé ici — et, sur une réplique, accordé dans son bail ?
+
+    La référence ouvre ses tickets elle-même ; une réplique passe par son relais (#3734),
+    et `service_actif` la coupe tant que le bail ne l'accorde pas. Une installation
+    d'essai n'a pas de chemin (`transport.disponible`) : rien n'y entre en file.
+    """
     from app.utils.config_site import config_site
     from app.utils.services import SERVICE_REMONTEE_BUGS, cle_actif, service_actif
 
-    if not installation.est_reference():
+    if not installation.est_reference() and not transport.disponible():
         return False
     cfg = config_site(session, cle_actif(SERVICE_REMONTEE_BUGS))
     return service_actif(cfg, SERVICE_REMONTEE_BUGS)
@@ -147,8 +153,7 @@ def composer(session: Session, ticket: Ticket, ligne: RemonteeBug) -> Signalemen
         titre=plafonner(ticket.titre or "", 500),
         description=plafonner(texte_brut(ticket.description or ""), DESCRIPTION_MAX),
         residence=nom_site(config_site(session).get("site_nom")),
-        #  Le service ne s'ouvre que sur la référence (`service_ouvert`) ; le rôle d'une
-        #  réplique viendra avec le relais (lot 3).
+        #  Une réplique passe par le relais de la référence (#3734, `transport`).
         installation="référence" if installation.est_reference() else "réplique",
         version=installation.version_logicielle(),
         commit=(reglages.git_hash or "inconnu")[:12],
@@ -173,12 +178,14 @@ def _echec(ligne: RemonteeBug, motif: str, maintenant: datetime) -> None:
 def envoyer_en_attente(
     session: Optional[Session] = None,
     maintenant: Optional[datetime] = None,
-    ouvrir: Callable[[str, str], int] = github.ouvrir_ticket,
+    ouvrir: Optional[Callable[[str, str], int]] = None,
     relais: Optional[dict] = None,
 ) -> int:
     """La tâche permanente : envoie les remontées échues. Rend le nombre de tickets ouverts.
 
     ⚠️ Ne lève jamais : sous le planificateur, une exception tuerait la tâche pour de bon.
+    Sans `ouvrir` (les tests en passent un), le ticket s'ouvre par `transport.ouvrir`, qui
+    reçoit le signalement : une réplique qui réessaie retrouve son ticket (#3734).
     """
     from app import contexte
 
@@ -187,7 +194,7 @@ def envoyer_en_attente(
     maintenant = maintenant or horloge.maintenant()
     ouverts = 0
     try:
-        if not service_ouvert(session) or not github.configuree():
+        if not service_ouvert(session) or not transport.disponible():
             #  Un battement à chaque passage : une tâche muette ne se distingue pas d'une morte.
             logger.info("Remontées de bugs : service coupé ou App non configurée, rien n'est parti")
             return 0
@@ -204,7 +211,11 @@ def envoyer_en_attente(
                 continue
             sig = composer(session, ticket, ligne)
             try:
-                ligne.numero_ticket = ouvrir(titre_du_ticket(sig), corps_du_ticket(sig))
+                ligne.numero_ticket = (
+                    ouvrir(titre_du_ticket(sig), corps_du_ticket(sig))
+                    if ouvrir
+                    else transport.ouvrir(sig)
+                )
             except github.RemonteeImpossible as exc:
                 _echec(ligne, str(exc), maintenant)
             else:
