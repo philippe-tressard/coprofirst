@@ -204,7 +204,7 @@
 		"eslint": "^10.17.0",
 		"eslint-plugin-svelte": "^3.24.1",
 		"globals": "^17.15.0",
-		"jscpd": "5.4.3",
+		"jscpd": "5.4.4",
 		"prettier": "^3.10.3",
 		"prettier-plugin-svelte": "^4.2.0",
 		"svelte": "^5.61.1",
@@ -215,10 +215,10 @@
 		"vite-plugin-pwa": "^2.0.0"
 	},
 	"dependencies": {
-		"@tiptap/core": "^3.35.2",
-		"@tiptap/extension-placeholder": "^3.35.2",
-		"@tiptap/pm": "^3.35.2",
-		"@tiptap/starter-kit": "^3.35.2",
+		"@tiptap/core": "^3.35.3",
+		"@tiptap/extension-placeholder": "^3.35.3",
+		"@tiptap/pm": "^3.35.3",
+		"@tiptap/starter-kit": "^3.35.3",
 		"dompurify": "^3.5.1",
 		"marked": "^18.4.1",
 		"qrcode-generator": "^2.0.4",
