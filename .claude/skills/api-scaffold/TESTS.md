@@ -98,6 +98,16 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   coroutine neuve qui attend et touche la base s'éprouve ainsi — `test_base_hors_boucle.py`,
   ou le fichier de son domaine. Un contrôle qui suit les appels d'une fonction suit aussi
   `run_in_threadpool(f, …)` (`aides_ast.cible_deleguee`).
+- **Aucune requête ne touche la base dans le fil de la boucle** (#3897) :
+  `aides_boucle.rien_sur_la_boucle`, fixture de TOUTE la suite (importée par le conftest),
+  fait échouer le test dont une requête servie a, dans ce fil, pris une connexion, émis
+  une instruction ou consulté une valeur de `cache_relu` — que le cache soit frais ou non,
+  le pool libre ou non : le défaut du 22/12/2026 ne lisait la base qu'une fois toutes les
+  trente secondes. Le message nomme les appels fautifs. Un test qui PROVOQUE la faute (le
+  témoin du garde-fou, les portes elles-mêmes) la reçoit par `fautes_attendues()`, ou
+  joue son geste par `au_fil_de_la_boucle(geste)`. `test_rien_sur_la_boucle.py` (le
+  garde-fou voit le défaut remis, vingt requêtes d'un coup sur le vrai pool),
+  `test_reserve_bornee.py`, `test_cache_relu.py`.
 - **Clones** (#1564) : `scripts/ci/clones_python.py` (jscpd épinglé) échoue dans les
   deux sens — un clone ajouté, ou un retiré sans baisser son plafond (`PLAFONDS`, un par
   dossier, lu dans son langage : `api/app`, `api/tests` depuis #3462 — une mise en place

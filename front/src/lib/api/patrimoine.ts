@@ -13,6 +13,7 @@ import { api, buildQuery, postFormData, BASE } from './client';
 import type { TableauDesCharges } from './charges';
 import type { ConstatPatrimoine } from './etat-descriptif';
 import { uploadExcel, type CompteImportTableur } from './documents';
+import type { SchemaCoupe } from './schema-coupe';
 
 //  ── Ce que le serveur RENVOIE (#1572) ───────────────────────────────────────────
 //
@@ -334,6 +335,8 @@ export const lots = {
 	// Admin — tous les lots
 	//  `LotRead` aussi : `type_lien` y vaut `null`, le lot n'est celui de personne ici.
 	tous: () => api.get<MonLot[]>('/lots/admin/tous'),
+	//  Où se trouve chaque lot, rangé par le serveur (#3855) — conseil et administration.
+	schemaCoupe: () => api.get<SchemaCoupe>('/lots/schema-coupe'),
 	// Admin — import staging
 	uploadImport: (file: File, remplacer = false) =>
 		uploadExcel<ResultatImportLots>('/lots/admin/imports/upload', file, remplacer),

@@ -39,6 +39,7 @@ from urllib.parse import urlsplit
 from sqlmodel import Session
 from fastapi.responses import JSONResponse
 
+from app import boucle
 from app.config import get_settings
 
 if TYPE_CHECKING:
@@ -208,11 +209,16 @@ class ResolutionCopropriete:
         self.app = app
 
     async def __call__(self, scope, receive, send) -> None:
-        if (
-            scope["type"] not in ("http", "websocket")
-            or scope["path"] in ROUTES_PLATEFORME
-            or scope["path"].startswith(PREFIXE_PLATEFORME)
-        ):
+        if scope["type"] not in ("http", "websocket"):
+            await self.app(scope, receive, send)
+            return
+        #  Dès ici, ce qui s'exécute dans le fil de la boucle retient les autres
+        #  requêtes : la base ne s'y lit ni ne s'y attend (`app/boucle`, #3897).
+        with boucle.requete_servie():
+            await self._servir(scope, receive, send)
+
+    async def _servir(self, scope, receive, send) -> None:
+        if scope["path"] in ROUTES_PLATEFORME or scope["path"].startswith(PREFIXE_PLATEFORME):
             await self.app(scope, receive, send)
             return
         from app.installation_commune.declaration import DeclarationInvalide
@@ -241,15 +247,33 @@ class ResolutionCopropriete:
         with dans(copro):
             from fastapi.concurrency import run_in_threadpool
 
-            from app.installation_commune.bases_pretes import INDISPONIBLE, base_prete
+            from app.installation_commune.bases_pretes import INDISPONIBLE
 
             #  Installation commune : une base que `start.sh` n'a pas pu préparer ne
             #  se sert pas — 503 pour CET hôte seul, les autres copropriétés servent
             #  (#2053). Lue dans un fil : la première lecture touche la base.
-            if not await run_in_threadpool(base_prete):
+            if not await run_in_threadpool(_preparer_l_entree):
                 await JSONResponse({"detail": INDISPONIBLE}, status_code=503)(scope, receive, send)
                 return
             await self.app(scope, receive, send)
+
+
+def _preparer_l_entree() -> bool:
+    """Ce qu'une requête trouve prêt à son entrée — joué dans un fil, AVANT qu'elle ne
+    tienne une connexion. Faux : la base de la copropriété n'est pas servable.
+
+    L'arbre des périmètres y est relu s'il a vécu (#3897). Plus tard, le fil qui le
+    relirait tiendrait déjà la connexion de sa requête, et en attendrait une seconde :
+    quinze requêtes dans ce cas, et plus personne ne rend rien.
+    """
+    from app.installation_commune.bases_pretes import base_prete
+
+    if not base_prete():
+        return False
+    from app.utils.perimetres.arbre import arbre
+
+    arbre()
+    return True
 
 
 def coproprietes() -> tuple[Copropriete, ...]:

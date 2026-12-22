@@ -10,6 +10,8 @@
   - Un périmètre DÉRIVÉ se recalcule (« Recalculer les périmètres »), il ne se
     retire pas ; un périmètre POSÉ À LA MAIN survit au recalcul et se retire.
   - Un seul lot déplié à la fois (`#lib/accordeon`).
+  - La porte ou la place se corrige sur la ligne dépliée (#3860) : l'import la
+    réécrit depuis son fichier.
   - Les clés de charges telles que le syndic les appelle : `ReglageDesCles` (#2252).
 -->
 <script lang="ts">
@@ -38,6 +40,7 @@
 	import { contientTousLesMots } from '#lib/texte.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { remplacerParId } from '#lib/utils.ts';
 
 	let lots: MonLot[] = [];
 	let constats: ConstatPatrimoine[] = [];
@@ -52,6 +55,8 @@
 	let ajoutPerimetre = '';
 	let ajoutRelation: string = 'desservi_par';
 	let ajout = false;
+	/** Le lot dont la porte s'enregistre. */
+	let porteEnCours: number | null = null;
 
 	let OPTIONS_RELATION: { val: string; label: string }[];
 	$: OPTIONS_RELATION = [
@@ -91,6 +96,19 @@
 			toast('error', messageErreur(e));
 		} finally {
 			recalcul = false;
+		}
+	}
+
+	async function corrigerPorte(lot: MonLot, saisie: string) {
+		porteEnCours = lot.id;
+		try {
+			const { numero_usage } = await lotsAdmin.corrigerPorte(lot.id, saisie);
+			lots = remplacerParId(lots, { ...lot, numero_usage });
+			toast('success', $t('Porte ou place du lot {numero} enregistrée', { numero: lot.numero }));
+		} catch (e) {
+			toast('error', messageErreur(e));
+		} finally {
+			porteEnCours = null;
 		}
 	}
 
@@ -228,6 +246,22 @@
 							<tr>
 								<td colspan="7">
 									<div class="carte-corps">
+										<div class="field porte">
+											<label for="lot-porte-{l.id}">{$t('Porte ou place')}</label>
+											<input
+												id="lot-porte-{l.id}"
+												type="text"
+												value={l.numero_usage ?? ''}
+												disabled={porteEnCours === l.id}
+												aria-describedby="lot-porte-aide-{l.id}"
+												on:change={(e) => corrigerPorte(l, e.currentTarget.value)}
+											/>
+											<p class="aide" id="lot-porte-aide-{l.id}">
+												{$t(
+													'Enregistrée en quittant le champ. Un prochain import de l’état descriptif la réécrit depuis son fichier : corrigez-le aussi.',
+												)}
+											</p>
+										</div>
 										<ul class="perimetres">
 											{#each l.perimetres as p (p.code + p.relation)}
 												<li>
@@ -307,6 +341,9 @@
 	}
 	.numero-lot {
 		font-weight: 600;
+	}
+	.porte {
+		margin-bottom: 0.75rem;
 	}
 	.perimetres {
 		list-style: none;

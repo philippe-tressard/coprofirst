@@ -350,6 +350,12 @@
 			<OngletFiches />
 		{/snippet}
 	</ChargementDiffere>
+{:else if onglet === 'plan-lots'}
+	<ChargementDiffere charger={() => import('#lib/components/plan-lots/OngletPlanLots.svelte')}>
+		{#snippet contenu(OngletPlanLots)}
+			<OngletPlanLots />
+		{/snippet}
+	</ChargementDiffere>
 {:else if onglet === 'annuaire'}
 	<ChargementDiffere charger={() => import('#lib/components/OngletAnnuaireCS.svelte')}>
 		{#snippet contenu(OngletAnnuaireCS)}

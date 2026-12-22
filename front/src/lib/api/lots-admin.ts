@@ -31,6 +31,11 @@ export const lotsAdmin = {
 		}),
 	retirerPerimetre: (lotId: number, perimetreId: number, relation: RelationLotPerimetre) =>
 		api.delete(`/lots/admin/${lotId}/perimetres/${perimetreId}/${relation}`),
+	/** La porte ou la place d'un lot, corrigée à la main (#3860) ; vide l'efface. */
+	corrigerPorte: (lotId: number, numeroUsage: string) =>
+		api.patch<{ numero_usage: string | null }>(`/lots/admin/${lotId}/porte`, {
+			numero_usage: numeroUsage,
+		}),
 	cles: () => api.get<CleDeChargesReglee[]>('/lots/admin/cles'),
 	reglerCle: (
 		id: number,
