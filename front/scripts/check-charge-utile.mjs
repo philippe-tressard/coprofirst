@@ -42,8 +42,8 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { lanceDirectement } from './lib-autotest.mjs';
 
 const RACINE = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
@@ -265,5 +265,4 @@ function main() {
 //  ⚠️ `process.argv[1]` est `undefined` quand Node est lancé avec `--eval` :
 //  la garde doit le supporter, sinon le module devient inimportable dans le
 //  contexte même où l'on veut l'éprouver.
-const _lance = process.argv[1] ? pathToFileURL(process.argv[1]).href : '';
-if (import.meta.url === _lance) process.exit(main());
+if (lanceDirectement(import.meta.url)) process.exit(main());

@@ -60,6 +60,8 @@ const MON_BADGE: AccesPorteur = {
 	cree_le: '2026-11-02T08:00:00',
 	personne_exterieure: null,
 	peut_confier: true,
+	note_occupant: null,
+	modifie_le: null,
 };
 
 test('Mes lots & accès : le copropriétaire confie le badge du lot à une personne extérieure', async ({

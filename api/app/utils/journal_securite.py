@@ -110,6 +110,12 @@ _NIVEAUX: dict[str, int] = {
     "compte_purge_inactivite": logging.WARNING,
     "compte_purge_epargne": logging.WARNING,
     "compte_purge_fermeture": logging.WARNING,
+    #  Le rattrapage des restes des comptes supprimés avant #3805 (#3832) : à blanc
+    #  ou appliqué, des nombres seulement. Appliqué, il efface — la ligne le date.
+    "restes_comptes_rattrapes": logging.WARNING,
+    #  Le rejeu, sur le nœud qui prend la main, des fichiers effacés sur l'autre (#3878) :
+    #  à blanc tant qu'il n'est pas armé ; armé, il efface — la ligne le date.
+    "effacements_rejoues": logging.WARNING,
     #  Le compte rendu d'un point CS / Syndic validé (#2042) : par le lien d'un
     #  présent (sans compte — le jeton seul l'identifie), par le conseil, ou
     #  d'office au bout de 7 jours. Il rend des textes lisibles à l'affaire.
@@ -150,6 +156,11 @@ _NIVEAUX: dict[str, int] = {
     #  — c'est ce que poserait d'abord qui a pris le compte. Son retrait ferme la fenêtre.
     "passkey_ajoutee": logging.WARNING,
     "passkey_retiree": logging.INFO,
+    #  Le lien de secours d'un administrateur qui doit présenter sa passkey (#3775, lot 1b) :
+    #  demandé, puis servi — il retire TOUTES les passkeys du compte, c'est la porte que
+    #  prendrait qui tient le mot de passe et la boîte aux lettres.
+    "lien_de_secours_envoye": logging.WARNING,
+    "passkeys_retirees_par_lien": logging.WARNING,
     "connexion_leurre": logging.WARNING,
     "cle_maintenance_leurre": logging.WARNING,
     #  Une clé partagée présentée et fausse : compté par l'audit de la nuit (S6).

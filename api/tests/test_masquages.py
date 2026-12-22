@@ -31,10 +31,12 @@ from app.models.tickets import MessageTicket, TicketEvolution
 from app.utils import masquage
 from app.utils.limiter import LIMITE_PREFERENCE
 from tests.aides_base import compte, poser
-from tests.aides_http import client_http
+from tests.aides_http import (
+    client_http,
+    moteur_fixture,  # noqa: F401 — la fixture `moteur`
+)
 from tests.aides_sources import modules_app
-from tests.aides_suivi import affaire_ouverte
-from tests.aides_http import moteur_fixture  # noqa: F401 — la fixture `moteur`
+from tests.aides_suivi import affaire_ouverte, suites_du_voisin_et_d_un_autre
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
 
@@ -129,12 +131,10 @@ def test_les_suites_et_messages_du_masque_quittent_l_affaire_qui_reste(moteur):
     http, _ = client_http(moteur, RoleUtilisateur.propriétaire)
     voisin = _voisin(moteur)
     affaire = affaire_ouverte(moteur, "Fuite au 3e")
-    poser(
+    suites_du_voisin_et_d_un_autre(
         moteur,
-        TicketEvolution(
-            ticket_id=affaire, type="commentaire", contenu="Du voisin", auteur_id=voisin
-        ),
-        TicketEvolution(ticket_id=affaire, type="commentaire", contenu="D'un autre"),
+        affaire,
+        voisin,
         MessageTicket(ticket_id=affaire, contenu="Message du voisin", auteur_id=voisin),
     )
     http.post("/masquages", json={"auteur_id": voisin})

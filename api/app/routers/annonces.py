@@ -29,11 +29,9 @@ from app.models.core import (
     Utilisateur,
 )
 from app.routers.uploads import _save_image
-from app.utils.archivage import (
-    ARCHIVAGE_DELAI_JOURS,
-    est_archivable,
-    seuil_archivage_jours,
-)
+from app.utils.fichiers_sans_porteur import effacer_apres_validation
+from app.utils.photos import parse_photos
+from app.utils.archivage import ARCHIVAGE_DELAI_JOURS, est_archivable, seuil_archivage_jours
 from app.routers.reponses_communaute import (
     enregistrer_routes_reponses,
     reponses_de,
@@ -42,11 +40,7 @@ from app.routers.reponses_communaute import (
 from app.utils.communaute import exiger_acces
 from app.utils.perimetres import parse_json_perimetres, perimetre_defaut_liste
 from app.utils.visibility import adresse_de_contact, annonce_visible
-from app.utils.assiste_ia import (
-    AssisteIACorrection,
-    AssisteIAEntree,
-    marquer as marquer_assiste_ia,
-)
+from app.utils.assiste_ia import AssisteIACorrection, AssisteIAEntree, marquer as marquer_assiste_ia
 from app.utils.recuperer import ou_404, precharger
 from app.utils.noms import nom_affiche
 from app.utils.lecture_pastille.modele import Lecture
@@ -426,6 +420,7 @@ def delete_annonce(
     ).all()
     for r in reps:
         session.delete(r)
+    effacer_apres_validation(session, parse_photos(annonce.photos_json))  # #3832
     session.delete(annonce)
     session.commit()
     return {"ok": True}
@@ -492,7 +487,10 @@ def remove_photo(
     #  L'auteur SEUL — même régime que l'ajout ci-dessus.
     if not est_auteur(annonce, user):
         raise HTTPException(403, "Seul l'auteur peut supprimer ses photos")
-    photos = [p for p in json.loads(annonce.photos_json) if p != url]
+    avant = json.loads(annonce.photos_json)
+    photos = [p for p in avant if p != url]
+    if url in avant:  # jamais un fichier que l'annonce ne portait pas
+        effacer_apres_validation(session, [url])  # #3832 : il restait sur le disque
     annonce.photos_json = json.dumps(photos)
     annonce.mis_a_jour_le = horloge.maintenant()
     session.add(annonce)

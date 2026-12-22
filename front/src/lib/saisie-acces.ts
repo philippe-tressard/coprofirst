@@ -41,6 +41,8 @@ export interface SaisieAcces {
 	ticket_numero: string;
 	exception_cs: boolean;
 	commentaire: string;
+	/** Ce que le conseil dit à l'occupant — lu dans « Mes lots & accès » (21/12/2026). */
+	note_occupant: string;
 }
 
 export function saisieVierge(): SaisieAcces {
@@ -58,6 +60,7 @@ export function saisieVierge(): SaisieAcces {
 		ticket_numero: '',
 		exception_cs: false,
 		commentaire: '',
+		note_occupant: '',
 	};
 }
 
@@ -77,6 +80,7 @@ export function saisieDepuis(a: AccesAdmin & { type: string }): SaisieAcces {
 		ticket_numero: '',
 		exception_cs: a.exception_cs,
 		commentaire: a.commentaire ?? '',
+		note_occupant: a.note_occupant ?? '',
 	};
 }
 
@@ -100,6 +104,7 @@ export function corpsDeSaisie(saisie: SaisieAcces, edition: boolean) {
 		ticket_numero: saisie.ticket_numero.trim() || null,
 		exception_cs: saisie.exception_cs,
 		commentaire: saisie.commentaire.trim(), // vide : efface en correction
+		note_occupant: saisie.note_occupant.trim(), // de même
 	};
 }
 

@@ -187,7 +187,8 @@ le cron utilisateur `auto-deploy.sh` sont versionnés dans `infra/points-entree/
 git fetch origin && git merge --ff-only origin/dev
 ```
 
-`.githooks/pre-commit` refuse un commit en retard sur son upstream ; il s'arme une fois par
+`.githooks/pre-commit` refuse un commit en retard sur `origin/dev` (le script partagé de claude-config,
+`retard-amont.sh`, appelé et jamais recopié, #3877) ; il s'arme une fois par
 clone : `git config core.hooksPath .githooks && git config pull.ff only && git config
 blame.ignoreRevsFile .git-blame-ignore-revs`. Contournement d'urgence : `ALLOW_STALE=1 git
 commit …`. Avant de réécrire un fichier partagé : `git worktree list` (`standards/13` §10).

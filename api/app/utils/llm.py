@@ -394,7 +394,7 @@ async def _appeler(
     try:
         #  C'est ici, et nulle part ailleurs, que le format de message du
         #  fournisseur rencontre les fichiers du métier.
-        joints = tuple(f.bloc_document(j.nom, j.mime, j.donnees_b64) for j in fichiers)
+        joints = tuple(f.bloc_joint(j) for j in fichiers)
         corps = f.avec_effort(
             f.corps(cfg.modele, consigne, message, max_jetons, joints), cfg.effort
         )

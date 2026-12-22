@@ -15,6 +15,9 @@
 # dépôt). Ses commentaires sont ceux d'un `[bot]` : l'éditeur en reçoit l'avis par
 # courriel, et son « OK » ne se confond jamais avec eux.
 #
+# L'agent lit trois clones publics, côte à côte sous `sources/` : le logiciel (API et site)
+# et ses deux apps, iOS et Android — un défaut vu dans une app vient souvent de l'API.
+#
 # L'agent ne reçoit ni le jeton de l'App ni aucun outil qui exécute : le script
 # (`api/scripts/trier_signalement.py` du dépôt public) le lance en lecture seule et ne
 # joue que les gestes que son verdict, rejugé, commande.
@@ -74,10 +77,15 @@ jobs:
           app-id: ${{ vars.TRI_APP_ID }}
           private-key: ${{ secrets.TRI_APP_CLE }}
 
-      - name: Cloner le logiciel (dépôt public, sans jeton)
+      - name: Cloner le logiciel et ses deux apps (dépôts publics, sans jeton)
         env:
           BRANCHE: ${{ inputs.branche || 'main' }}
-        run: git clone --depth 1 --branch "$BRANCHE" https://github.com/philippe-tressard/coprofirst.git logiciel
+        run: |
+          set -euo pipefail
+          base=https://github.com/philippe-tressard
+          git clone --depth 1 --branch "$BRANCHE" "$base/coprofirst.git" sources/coprofirst
+          git clone --depth 1 "$base/coprofirst-ios.git" sources/coprofirst-ios
+          git clone --depth 1 "$base/coprofirst-android.git" sources/coprofirst-android
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
@@ -92,16 +100,16 @@ jobs:
           CLAUDE_CODE: "2.1.322"
         run: |
           set -euo pipefail
-          pip install --quiet -r logiciel/api/requirements.txt
+          pip install --quiet -r sources/coprofirst/api/requirements.txt
           npm install --global --no-fund --no-audit "@anthropic-ai/claude-code@${CLAUDE_CODE}"
 
       - name: Trier
-        working-directory: logiciel/api
+        working-directory: sources/coprofirst/api
         env:
           GH_TOKEN: ${{ steps.jeton.outputs.token }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           DEPOT: ${{ github.repository }}
-          DEPOT_LOGICIEL: ${{ github.workspace }}/logiciel
+          SOURCES: ${{ github.workspace }}/sources
           TRI_MODELE: ${{ vars.TRI_MODELE || 'sonnet' }}
           NUMERO: ${{ inputs.numero || github.event.issue.number || '' }}
           # À blanc tant que l'éditeur n'a pas posé TRI_ACTIF, et sur demande manuelle.

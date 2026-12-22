@@ -9,10 +9,6 @@ fichier, donc la même branche qu'une base PostgreSQL.
 
 from __future__ import annotations
 
-import io
-import re
-import subprocess
-import sys
 import tarfile
 from datetime import datetime
 from pathlib import Path
@@ -24,12 +20,11 @@ from app.config import get_settings
 from app.database import engine
 from app.models.core import HistoriqueSauvegarde, StatutSauvegarde
 from app.utils import backup, horloge
+from tests.aides_sauvegarde import relire_avec_le_code_du_poste
 
 pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3444)
 
 RACINE = Path(__file__).resolve().parents[2]
-#: La relecture vit avec les GESTES de la copie hors site depuis #1896.
-COPIE_HORS_SITE = RACINE / "scripts" / "lib" / "lib-export-hors-site-copie.sh"
 LIB_HORS_SITE = RACINE / "scripts" / "lib" / "lib-export-hors-site.sh"
 
 
@@ -83,15 +78,7 @@ def test_le_poste_relit_l_export_avec_son_propre_code(sauvegarde):
     with tarfile.open(archive) as tar:
         export = sauvegarde / "base-export.tar.gz"
         export.write_bytes(tar.extractfile(backup.NOM_EXPORT_BASE).read())
-    script = COPIE_HORS_SITE.read_text(encoding="utf-8")
-    code = re.search(r"<<'PYTHON'\n(.*?)\nPYTHON\n", script, re.S)
-    assert code, "le code de relecture n'est plus dans lib-export-hors-site-copie.sh"
-    sortie = subprocess.run(
-        [sys.executable, "-", str(export)], input=code.group(1), capture_output=True, text=True
-    )
-    assert sortie.returncode == 0, sortie.stderr
-    lignes = [li.split() for li in io.StringIO(sortie.stdout) if li.strip()]
-    assert lignes, "aucune table relue : le contrôle du poste ne mesurerait rien"
+    lignes = relire_avec_le_code_du_poste(export)
     assert all(lues == annoncees for _t, lues, annoncees in lignes)
 
 

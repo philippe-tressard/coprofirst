@@ -107,6 +107,13 @@ EXIGENCES = [
         ("les réponses que vous y écrivez",),
     ),
     (
+        #  21/12/2026 (#3735) : les images d'un dossier Bug partent à l'assistant du site pour
+        #  être décrites ; seule la description part chez l'éditeur.
+        "la description des images d'un dossier Bug par l'assistant",
+        ("utils/remontees_bug/captures.py", "def decrire"),
+        ("images jointes à un dossier",),
+    ),
+    (
         #  20/12/2026 (#3775) : une passkey ajoutée garde sa clé publique, son nom et la
         #  date de son dernier usage — et la puce dit que l'empreinte reste sur l'appareil.
         "les passkeys ajoutées à un compte",
@@ -247,6 +254,19 @@ EXIGENCES = [
         ("../scripts/trier_signalement.py", "ANTHROPIC_API_KEY"),
         ("anthropic",),
     ),
+    (
+        #  #3804 : un point du conseil garde les coordonnées de ses intervenants extérieurs.
+        "les intervenants extérieurs présents à un point du conseil",
+        ("models/points_conseil.py", "class PresentPoint"),
+        ("intervenants extérieurs",),
+    ),
+    (
+        #  #3806 : le chiffrement se termine chez le relais (Cloudflare Tunnel) ; le gabarit
+        #  demande de dire ce qu'un tel relais voit. Le déclencheur est le `Caddyfile` du dépôt.
+        "un relais qui termine le chiffrement des connexions",
+        ("../../Caddyfile", "TLS géré par Cloudflare"),
+        ("termine le chiffrement",),
+    ),
 ]
 
 #: #3801 : CHAQUE usage de l'assistant (`utils/llm_usages.USAGES`) a sa mention dans la
@@ -261,6 +281,7 @@ MENTIONS_PAR_USAGE = {
     "fusion_affaires": "fusion de dossiers",
     "lecture_etat_descriptif": "lire l'état descriptif",
     "transcription_pv_ag": "transcrire un procès-verbal",
+    "description_captures_bug": "images jointes à un dossier",
 }
 
 #: Les usages qui ne transmettent AUCUNE donnée de personne, et pourquoi (21/12/2026).

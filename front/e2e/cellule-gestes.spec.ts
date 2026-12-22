@@ -28,6 +28,8 @@ const MON_BADGE: AccesPorteur = {
 	cree_le: '2026-11-02T08:00:00',
 	personne_exterieure: null,
 	peut_confier: false,
+	note_occupant: null,
+	modifie_le: null,
 };
 
 const BADGE: AccesAdmin = {
@@ -52,6 +54,7 @@ const BADGE: AccesAdmin = {
 	modifie_par_nom: 'Jean-Baptiste MARTIN-LEROY',
 	exception_cs: false,
 	commentaire: null,
+	note_occupant: null,
 };
 
 /**  Le bas de la cellule et celui de sa ligne, au pixel près : le filet est continu.

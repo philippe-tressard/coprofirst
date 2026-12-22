@@ -87,6 +87,7 @@ from app.routers import lectures, manuel, noms
 from app.routers import langue  # langue de l'interface et glossaire (#3296)
 from app.registre import routeur as registre  # le registre des installations (§4.11)
 from app.registre import relais as relais_push  # le relais des notifications push (#2494)
+from app.registre import relais_signalements  # le relais des signalements (#3734)
 from app.installation_commune import routeur as aiguillage  # l'hôte commun (#1894)
 from app.installation_commune import fichiers as fichiers_commune  # /uploads/* (#2053)
 from app.routers import courriels_affaires
@@ -280,6 +281,9 @@ async def lifespan(app: FastAPI):
     from app.utils.purge_notifications import enregistrer as _purge_notifications
 
     _purge_notifications(scheduler)  # 04:38, les notifications lues de plus d'un an (#2535)
+    from app.utils.effacements import enregistrer as _rejeu_effacements
+
+    _rejeu_effacements(scheduler)  # 60 s après le démarrage : le pair qui prend la main (#3878)
     from app.utils.conservation_application import enregistrer as _conservation_affaires
 
     _conservation_affaires(scheduler)  # 04:45, après la purge des comptes (#2014)
@@ -423,6 +427,7 @@ app.include_router(lectures.router)
 app.include_router(points_conseil_validation.router)
 app.include_router(registre.router)
 app.include_router(relais_push.router)
+app.include_router(relais_signalements.router)
 app.include_router(aiguillage.router)
 app.include_router(fichiers_commune.router)  # 404 hors d'une installation commune
 

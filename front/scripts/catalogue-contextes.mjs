@@ -81,8 +81,7 @@ export const CLES_A_CONTEXTE = {
 			'(glossaire `titre` / `titre_de_rubrique`, décision du 13/12/2026)',
 		fichiers: [
 			'lib/components/FormulaireAnnonceHall.svelte',
-			'lib/components/ConsignesArrivant.svelte',
-			'lib/components/ConsignesArrivantAnglais.svelte',
+			'lib/components/ChampsRubriqueConsigne.svelte',
 		],
 	},
 };

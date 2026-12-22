@@ -10,6 +10,7 @@
 import { urlDeConnexion } from '#lib/redirection.ts';
 import { detailLisible } from '#lib/detail-erreur.ts';
 import { estRefusMotDePasseTemporaire, menerAuChangement } from '#lib/mot-de-passe-temporaire.ts';
+import { estRefusPasskeyAEnregistrer, menerALaPasskey } from '#lib/passkey-obligatoire.ts';
 import { codeHttp, signalerErreur } from '#lib/telemetry.ts';
 import { get } from 'svelte/store';
 import { t as traduction } from '#lib/i18n/index.ts';
@@ -189,6 +190,8 @@ async function echecApi(
 	//  Un mot de passe temporaire ne sert qu'à en changer (#3019) : où que le refus
 	//  arrive, il mène à l'écran du changement.
 	if (res.status === 403 && estRefusMotDePasseTemporaire(detail)) menerAuChangement();
+	//  La passkey de l'administrateur inscrit après le lot 1b (#3775), de même.
+	if (res.status === 403 && estRefusPasskeyAEnregistrer(detail)) menerALaPasskey();
 
 	if (res.status >= 500) {
 		// Erreur serveur : ne pas exposer le détail technique à l'utilisateur

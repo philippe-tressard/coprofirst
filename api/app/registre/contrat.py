@@ -25,11 +25,13 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, NaiveDatetime
 
 from app.utils.push.envoi import Envoi
+from app.utils.remontees_bug.contrat import Signalement
+from app.utils.remontees_bug.sortants import Sortant
 from app.utils.push.transport import Statut
 
 #: La version du contrat que ce code parle. Une installation qui en annonce une
@@ -195,6 +197,73 @@ class ReponseNotification(_Contrat):
     motif: str = Field(default="", description="dire en clair pourquoi rien n'est parti")
 
 
+# ── Le relais des signalements (#3734, `remontee-bugs.md` §7) ─────────────────
+
+#: Les gestes qu'une réplique demande au dépôt privé des signalements, par la référence
+#: qui seule détient la clé de l'App GitHub.
+GestesSignalement = Literal["ouvrir", "relever", "commenter", "clore"]
+
+
+class EnvoiSignalement(_Contrat):
+    """UN geste sur le dépôt privé des signalements (`registre/relais_signalements.py`).
+
+    Des valeurs TYPÉES, jamais un texte de commentaire : la référence compose elle-même ce
+    qu'elle poste (`remontees_bug.contrat`, `remontees_bug.sortants`), et y écrit quelle
+    installation a ouvert le ticket. Le signalement et la réponse de l'auteur portent le
+    texte d'un résident, sans son nom — déclarés `personnel`, exceptions de résident au
+    contrat (🔒 `test_registre_contrat.py`) ; la référence les transmet à GitHub et n'en
+    garde rien.
+    """
+
+    geste: GestesSignalement = Field(description="dire au relais quel geste faire")
+    emis_le: NaiveDatetime = Field(description="refuser un envoi trop ancien ou rejoué")
+    nonce: str = Field(min_length=8, max_length=64, description="refuser un envoi rejoué")
+    signalement: Optional[Signalement] = _personnel(
+        "ouvrir le ticket du dossier « Bug », une fois par dossier", default=None
+    )
+    sortant: Optional[Sortant] = _personnel(
+        "porter au ticket la réponse de l'auteur, une clôture ou une décision", default=None
+    )
+    numero: int = Field(default=0, ge=0, description="désigner un ticket de cette installation")
+    depuis: Optional[NaiveDatetime] = Field(
+        default=None, description="relever les messages de l'éditeur depuis cet instant"
+    )
+
+
+class DemandeSignalement(_Contrat):
+    """Un geste sur le dépôt des signalements, signé, le bail joint : le relais juge sur
+    pièces, comme celui des notifications (`DemandeNotification`)."""
+
+    version_contrat: int = Field(description="lire la demande avec le bon contrat")
+    identifiant: str = Field(description="retrouver le bail de l'installation qui demande")
+    cle_publique: str = Field(
+        description="vérifier la signature, par la clé dont le bail porte l'empreinte"
+    )
+    bail: BailSigne = Field(description="croire le bail sans base : son service, son état")
+    envoi: EnvoiSignalement = Field(description="le geste demandé")
+
+
+class MessageRelaye(_Contrat):
+    """Un message de l'éditeur, au format fermé de `remontees_bug.contrat` : le relais ne
+    rend que ceux-là, et seulement ceux des tickets de l'installation qui relève."""
+
+    id: int = Field(description="ne relayer qu'une fois un même message")
+    numero: int = Field(description="retrouver le dossier du ticket")
+    corps: str = Field(description="lire le message, au format fermé")
+    association: str = Field(description="ne croire que l'éditeur")
+    auteur: str = Field(description="ne croire que l'éditeur ou ses robots")
+
+
+class ReponseSignalement(_Contrat):
+    """Ce que le relais rend — sans rien répéter de la demande."""
+
+    numero: int = Field(default=0, description="ranger le numéro du ticket ouvert")
+    commentaire_id: int = Field(default=0, description="ne relayer qu'une fois une réponse")
+    messages: list[MessageRelaye] = Field(
+        default_factory=list, description="écrire au dossier les messages de l'éditeur"
+    )
+
+
 # ── Le rapport nocturne (R3) — écrit dès R1 : c'est le contrat qu'on accepte ──
 
 
@@ -322,6 +391,10 @@ SCHEMAS = (
     BailSigne,
     DemandeNotification,
     ReponseNotification,
+    EnvoiSignalement,
+    DemandeSignalement,
+    MessageRelaye,
+    ReponseSignalement,
     Identite,
     Hebergement,
     Sauvegarde,

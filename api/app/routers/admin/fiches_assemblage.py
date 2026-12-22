@@ -144,6 +144,44 @@ def _autres_lots(nommeur: Nommeur, lot: Lot, comptes: list[int]) -> dict[int, li
     }
 
 
+def _coproprietaires(nommeur: Nommeur, lot_ids: list[int]) -> dict[int, list[PersonneLiee]]:
+    """À qui sont ces lots : les comptes d'un lien actif de nature copropriétaire, classés par
+    nom ; à défaut, le nom que porte le fichier des lots — sinon il redirait, sous une autre
+    graphie, quelqu'un déjà nommé. Lu en une requête pour tous les lots, et écrit une fois
+    pour les deux fiches."""
+    if not lot_ids:
+        return {}
+    session = nommeur.session
+    lignes = session.exec(
+        select(UserLot, Utilisateur)
+        .join(Utilisateur, Utilisateur.id == UserLot.user_id)
+        .where(UserLot.lot_id.in_(lot_ids), UserLot.actif == True)  # type: ignore[attr-defined]  # noqa: E712
+    ).all()
+    par_lot: dict[int, dict[int, tuple[tuple, PersonneLiee]]] = {}
+    for lien, compte in lignes:
+        type_lien = str(valeur(lien.type_lien))
+        if type_lien not in TYPES_COPROPRIETAIRES or (
+            est_compte_technique(compte) and not nommeur.par_admin
+        ):
+            continue
+        par_lot.setdefault(lien.lot_id, {})[compte.id] = (
+            cle_de_classement(compte.prenom, compte.nom),
+            nommeur.compte(compte.id, type_lien),
+        )
+    resultat = {
+        lot_id: [p for _, p in sorted(comptes.values(), key=lambda x: x[0])]
+        for lot_id, comptes in par_lot.items()
+    }
+    if sans_compte := [lot_id for lot_id in lot_ids if lot_id not in resultat]:
+        fichier = nom_du_fichier_par_lot(session)
+        for lot_id in sans_compte:
+            if cellule := fichier.get(lot_id):
+                resultat[lot_id] = [
+                    nommeur.sans_compte(nom_du_fichier_affiche(cellule), "propriétaire", "fichier")
+                ]
+    return resultat
+
+
 def fiche_personne(
     session: Session, compte: Utilisateur, lecteur: Utilisateur, langue: str
 ) -> FichePersonne:
@@ -154,6 +192,15 @@ def fiche_personne(
     lues = designations(session, [lot for lot, _ in rattachements], lambda _lot: True, langue)
     en_cours = _baux_en_cours(session, [lot.id for lot, _ in rattachements])
     nommeur.precharger(comptes=[b.locataire_id for b in en_cours.values()])
+    #  Un locataire, un occupant : la fiche dit à qui est le lot (copropriétaire seul exclu).
+    proprietaires = _coproprietaires(
+        nommeur,
+        [
+            lot.id
+            for lot, lien in rattachements
+            if str(valeur(lien.type_lien)) not in TYPES_COPROPRIETAIRES
+        ],
+    )
     lots = []
     for lot, lien in rattachements:
         type_lien = str(valeur(lien.type_lien))
@@ -163,6 +210,7 @@ def fiche_personne(
                 **lot_read(lot, lues.get(lot.id), langue=langue).model_dump(),
                 type_lien_libelle=libelle_lien(type_lien, langue),
                 occupant=nommeur.locataire(bail) if bail else None,
+                coproprietaires=[p for p in proprietaires.get(lot.id, []) if p.id != compte.id],
             ).model_copy(update={"type_lien": type_lien})
         )
     baux = session.exec(
@@ -222,7 +270,7 @@ def personnes_du_lot(
     l'application ne connaît que par un bail en cours, ou par le fichier des lots.
 
     Le copropriétaire du FICHIER ne se montre que si aucun compte de copropriétaire n'est
-    lié : sinon il redirait, sous une autre graphie, quelqu'un déjà nommé.
+    lié : la règle de `_coproprietaires`.
     """
     liens = session.exec(
         select(UserLot).where(UserLot.lot_id == lot.id, UserLot.actif == True)  # noqa: E712
@@ -255,8 +303,8 @@ def personnes_du_lot(
         elif locataire.id is not None and locataire.id not in connus:
             connus.add(locataire.id)
             lies.append(locataire)
-    if not a_un_copro and (cellule := nom_du_fichier_par_lot(session).get(lot.id)):
-        lies.append(nommeur.sans_compte(nom_du_fichier_affiche(cellule), "propriétaire", "fichier"))
+    if not a_un_copro:
+        lies += _coproprietaires(nommeur, [lot.id]).get(lot.id, [])
     return lies
 
 

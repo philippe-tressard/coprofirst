@@ -55,6 +55,8 @@ def test_les_usages_sont_declares_et_chacun_a_un_prompt_d_origine():
         "lecture_etat_descriptif",
         #  Dix le 29/10/2026 : la transcription d'un PV d'AG.
         "transcription_pv_ag",
+        #  Onze le 21/12/2026 (#3735) : la description des images d'un dossier Bug.
+        "description_captures_bug",
     }
     for u in USAGES.values():
         assert u.prompt_defaut.strip()

@@ -106,3 +106,17 @@ export function autotest(nom, verdict) {
 	}
 	return { cas, verifier, fin };
 }
+
+/**
+ * Sortie INCONNU normalisée — ni succès ni échec, code 2 (`standards/04` §1).
+ * `quoi` dit ce qui n'a pas été mesuré (« Le relevé » par défaut, « L'audit »…) ; écrite
+ * une fois pour `check-audit` et `lib-svelte-check`, qui la recopiaient (#3820).
+ */
+export function inconnu(raison, detail, quoi = 'Le relevé') {
+	console.error(`\n⚠️  INCONNU — ${raison}`);
+	if (detail) console.error(`   ${String(detail).trim().split('\n').slice(0, 5).join('\n   ')}`);
+	console.error(
+		`   ${quoi} n'a PAS été mesuré : ce n'est ni un succès ni un échec. Relancer le job.\n`,
+	);
+	process.exit(2);
+}

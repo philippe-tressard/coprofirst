@@ -106,6 +106,12 @@ class _ObjetAcces(SQLModel):
     #: 🔒 Lu par le conseil SEUL (`AccesAdminOut`), jamais par le porteur, jamais dans un
     #: constat ni une ligne de journal : un texte libre parle de personnes.
     commentaire: Optional[str] = None
+    #: 🔹 **Ce que le conseil dit à l'OCCUPANT** (demande du 21/12/2026) — l'autre texte,
+    #: écrit pour être lu : servi dans « Mes lots & accès » (`AccesPorteur`) aux
+    #: copropriétaires du lot et au locataire à qui le badge est remis. Elle parle du
+    #: badge, pas de la personne : elle reste quand il change de mains, et le conseil
+    #: la corrige. Jamais dans un constat ni une ligne de journal, comme le commentaire.
+    note_occupant: Optional[str] = None
 
 
 #: Les longueurs d'une personne extérieure — une fonction et un nom, pas un dossier.
