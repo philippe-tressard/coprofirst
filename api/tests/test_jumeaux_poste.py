@@ -70,6 +70,7 @@ def test_le_hook_appelle_le_script_partage_avec_dev_et_main_sans_copie():
     assert copies == [], f"le hook mesure le retard lui-même : {copies}"
 
 
+@pytest.mark.poste
 def test_le_script_partage_et_le_point_0a_jugent_le_retard_par_la_meme_condition():
     if not SCRIPT_PARTAGE.is_file():
         pytest.skip(
