@@ -54,6 +54,9 @@ GESTES_SENSIBLES = {
     ("utils/restes_comptes_supprimes.py", "rattraper"): "le rattrapage des identifiants et "
     "des fichiers laissés par les comptes supprimés avant #3805 (#3832) — à blanc ou "
     "appliqué : la seule trace de ce qui a été effacé, et quand",
+    ("utils/effacements.py", "rejouer_effacements"): "le rejeu, sur le nœud qui prend la "
+    "main, des fichiers effacés sur l'autre (#3878) — à blanc ou armé : la seule trace de "
+    "ce qui a été effacé du volume du pair, et quand",
     ("routers/delegations.py", "create_delegation"): "une délégation créée : un "
     "tiers va lire au nom d'un résident",
     ("routers/delegations.py", "accepter_delegation"): "une délégation acceptée — "

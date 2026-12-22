@@ -24,7 +24,9 @@ envoyé, souvent celui de la personne.
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from datetime import datetime, timezone
+from pathlib import Path
 
 from sqlmodel import Session
 
@@ -48,8 +50,26 @@ def effacer_apres_validation(session: Session, urls: Iterable[str | None]) -> No
 
 
 def dossier(cle: str) -> str:
-    """Ce qu'un journal peut dire d'une clé : son dossier, jamais le nom du fichier."""
-    return cle.split("/", 1)[0]
+    """Ce qu'un journal peut dire d'une clé : son dossier, jamais le nom du fichier — et
+    « (racine) » pour un fichier posé à la racine du volume, dont la clé EST le nom (#3878)."""
+    return cle.split("/", 1)[0] if "/" in cle else "(racine)"
+
+
+def fichiers_du_volume(
+    racine: Path, dossiers: Iterable[str] = ("",)
+) -> Iterator[tuple[str, Path, datetime]]:
+    """Chaque fichier sous `racine` — ou sous ses `dossiers` — : sa clé, son chemin, et sa
+    date d'écriture en UTC naïf, la forme des dates de la base. Un lien symbolique est
+    sauté : il mènerait hors du volume. Le rattrapage de #3832 et le rejeu des
+    effacements (#3878) le parcourent ainsi."""
+    for nom in dossiers:
+        if not (racine / nom).is_dir():
+            continue
+        for chemin in sorted((racine / nom).rglob("*")):
+            if chemin.is_symlink() or not chemin.is_file():
+                continue
+            ecrit = datetime.fromtimestamp(chemin.stat().st_mtime, timezone.utc)
+            yield chemin.relative_to(racine).as_posix(), chemin, ecrit.replace(tzinfo=None)
 
 
 def _effacer(moteur, cles: set[str]) -> None:
@@ -78,4 +98,4 @@ def _effacer(moteur, cles: set[str]) -> None:
             logger.warning("Fichier lâché non effacé (%s/) : %s", dossier(cle), type(exc).__name__)
 
 
-__all__ = ["dossier", "effacer_apres_validation"]
+__all__ = ["dossier", "effacer_apres_validation", "fichiers_du_volume"]

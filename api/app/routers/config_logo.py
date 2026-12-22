@@ -73,7 +73,7 @@ def televerser_logo(
     ecrire_cle(session, cle, nom)
     session.commit()
     if ancien is not None:
-        ancien.unlink(missing_ok=True)
+        stockage().supprimer(f"{DOSSIER}/{ancien.name}")  # noté pour le pair (#3878)
     return {cle: nom}
 
 
@@ -96,5 +96,5 @@ def retirer_logo(
         session.commit()
     for ancien in anciens:
         if ancien is not None:
-            ancien.unlink(missing_ok=True)
+            stockage().supprimer(f"{DOSSIER}/{ancien.name}")  # noté pour le pair (#3878)
     return {c: None for c in cles}
