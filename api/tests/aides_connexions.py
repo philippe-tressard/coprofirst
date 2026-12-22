@@ -9,10 +9,9 @@ portes de la base.
 
 Une seconde connexion se déclare dans `SECONDES_CONNEXIONS`, avec sa raison ; une
 nouvelle fait échouer le test qui l'a provoquée. Le remède est de PASSER la session
-de la requête à la lecture qui en ouvrait une (`utils/config_site.lire_cles`,
-`batiments_du_compte`) : l'entrée disparaît alors de la liste, qui ne fait que
-baisser — `test_secondes_connexions.py` refuse une entrée qui ne nomme plus une
-fonction du dépôt.
+de la route à la lecture qui en ouvrait une : l'entrée sort alors de la liste, qui
+ne fait que baisser — `test_secondes_connexions_declarees.py` refuse une entrée qui
+ne nomme plus une fonction du dépôt.
 """
 
 from __future__ import annotations
@@ -86,15 +85,13 @@ def _surveiller() -> None:
 
     from app import connexions_tenues
 
-    def _prise(_connexion, fiche, mandataire) -> None:
-        #  L'ordre des écouteurs n'est pas garanti : la connexion du moment est peut-être
-        #  déjà au compte de la requête.
-        pool = connexions_tenues.pool_de(mandataire)
-        avant = connexions_tenues.tenues(pool) - (1 if connexions_tenues.deja_comptee(fiche) else 0)
-        if avant >= 1:
+    def _prise(_connexion, _fiche, mandataire) -> None:
+        #  Posé EN TÊTE des écouteurs (`insert=True`) : la connexion du moment n'est pas
+        #  encore au compte de la requête.
+        if connexions_tenues.tenues(connexions_tenues.pool_de(mandataire)) >= 1:
             _VUES.append(" ← ".join(_appels()[:5]))
 
-    event.listen(Pool, "checkout", _prise)
+    event.listen(Pool, "checkout", _prise, insert=True)
     _POSE.append(True)
 
 

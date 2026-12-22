@@ -71,11 +71,6 @@ def pool_de(mandataire):
     return mandataire._pool
 
 
-def deja_comptee(fiche) -> bool:
-    """Cette connexion du pool (`ConnectionRecord`) est-elle déjà au compte d'une requête ?"""
-    return _CLE in fiche.info
-
-
 @event.listens_for(Pool, "checkout")
 def _prise(_connexion, fiche, mandataire) -> None:
     compte = _compte.get()
