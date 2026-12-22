@@ -15,16 +15,15 @@ l'importe. Un cycle ferait dépendre le démarrage de l'ordre des imports.
 """
 
 from datetime import datetime
-from typing import List, Optional
+from typing import ClassVar, List, Optional
 
 from pydantic import computed_field
 
 from app.models.core import StatutTicket
 from app.schemas_communs import ChampsIntervenantEntree, ChoixConciliation, EvolutionLue, ListeJson
-from app.schemas_libelles_langue import LibellesDansLaLangue
 from app.utils.assiste_ia import AssisteIACorrection, AssisteIAEntree
 from app.utils.etat_affaire import libelle_etat
-from app.utils.perimetres.servi import libelle_complet
+from app.utils.perimetres.servi import LieuxServis, Rendu, libelle_complet
 
 
 class ChampsSuiteAffaire(ChampsIntervenantEntree):
@@ -114,7 +113,11 @@ class TicketEvolutionUpdate(AssisteIACorrection, ChampsSuiteAffaire):
     perimetre_cible: Optional[List[str]] = None
 
 
-class TicketEvolutionRead(LibellesDansLaLangue, EvolutionLue):
+class TicketEvolutionRead(LieuxServis, EvolutionLue):
+    LIEUX: ClassVar[dict[str, tuple[str, Rendu]]] = {
+        "perimetre_precise_libelle": ("perimetre_cible", libelle_complet)
+    }
+
     #  Les neuf champs communs viennent d'`EvolutionLue` — seule la clé du
     #  porteur distingue les trois historiques.
     ticket_id: int
@@ -156,7 +159,7 @@ class TicketEvolutionRead(LibellesDansLaLangue, EvolutionLue):
     def perimetre_precise_libelle(self) -> str:
         """« Périmètre précisé : 🔹 Bât. 2 » — le lieu que la Suite déclare, MÊME par
         défaut ; vide quand elle n'en parle pas (#2633)."""
-        return libelle_complet(self.perimetre_cible, self._langue)
+        return self._lieu("perimetre_precise_libelle")
 
     class Config:
         from_attributes = True

@@ -5,6 +5,9 @@ l'atelier d'import (`require_cs_or_admin`). La liste des lots elle-même est
 `GET /lots/admin/tous`, qui rend déjà leur désignation : ce routeur n'en rend pas
 une seconde.
 
+La porte ou la place d'un lot se corrige ici (#3860) ; le reste de sa désignation vient
+de l'acte.
+
 🔴 Pas de création de lot ici : un lot naît d'un acte, il entre par l'import.
 Ni de clé de charges : elle naît de l'état descriptif. Le conseil n'en règle que ce
 que l'acte ne dit pas — appelée ou non par le syndic, son libellé sur l'appel de
@@ -16,7 +19,7 @@ from __future__ import annotations
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
 from app.auth.deps import require_cs_or_admin
@@ -142,6 +145,32 @@ def retirer_un_perimetre(
     from app.utils import mes_batiments
 
     mes_batiments.invalider_cache()
+
+
+class PorteOuPlace(BaseModel):
+    #: « 66 », « 5 & 6 » ; vide → aucune porte ni place connue.
+    numero_usage: str | None = Field(default=None, max_length=20)
+
+
+@router.patch("/admin/{lot_id}/porte", response_model=PorteOuPlace)
+def corriger_la_porte(
+    lot_id: int,
+    body: PorteOuPlace,
+    session: Session = Depends(get_session),
+    _: Utilisateur = Depends(require_cs_or_admin),
+):
+    """La porte ou la place d'un lot, corrigée à la main (#3860) — et rien d'autre.
+
+    Elle n'était écrite que par l'import de l'état descriptif : une place mal saisie
+    (« 86 » pour « 66 ») obligeait à tout réimporter. ⚠️ Un import suivant la réécrit
+    depuis son fichier (`etat_descriptif_application`) : l'écran le dit, et le fichier
+    se corrige aussi.
+    """
+    lot = ou_404(session, Lot, lot_id, "Lot")
+    lot.numero_usage = (body.numero_usage or "").strip() or None
+    session.add(lot)
+    session.commit()
+    return PorteOuPlace(numero_usage=lot.numero_usage)
 
 
 @router.get("/admin/cles", response_model=list[CleRead])

@@ -42,6 +42,7 @@ from app.utils.libelles_lot import (
     nature_ou_type,
     nom_du_lot,
 )
+from app.utils.schema_coupe import SchemaCoupe, schema_en_coupe
 from app.utils.tableau_charges import TableauCharges, tableau_des_charges
 from app.models.core import (
     Lot,
@@ -217,6 +218,20 @@ def tous_les_lots(
     langue = langue_de_la_requete(request)
     lues = designations(session, lots, lambda _lot: True, langue)
     return [lot_read(lot, lues.get(lot.id), langue=langue) for lot in lots]
+
+
+@router.get("/schema-coupe", response_model=SchemaCoupe)
+def schema_coupe(
+    session: Session = Depends(get_session),
+    _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
+):
+    """Où se trouve chaque lot : bâtiments, étages, sous-sols par circulation (#3855).
+
+    Réservé au conseil et à l'administration. La réponse ne porte que la situation des
+    lots, ni personne ni tantième : l'ouvrir à d'autres lecteurs ne demandera que ce droit.
+    """
+    return schema_en_coupe(session, langue_de_la_requete(request))
 
 
 #  🔴 `_lot_rattache` a été SUPPRIMÉE le 19/09/2026 (#1028), pas renommée : sa
