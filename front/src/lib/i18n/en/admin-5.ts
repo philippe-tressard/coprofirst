@@ -19,6 +19,9 @@ export const ADMIN_5: Record<string, string> = {
 	'Périmètre à poser': 'Scope to set',
 	'Périmètres du lot': 'Scopes of the unit',
 	'Périmètres du lot {numero}': 'Scopes of unit {numero}',
+	'Porte ou place du lot {numero} enregistrée': 'Door or space of unit {numero} saved',
+	'Enregistrée en quittant le champ. Un prochain import de l’état descriptif la réécrit depuis son fichier : corrigez-le aussi.':
+		'Saved when you leave the field. A later import of the schedule of units rewrites it from its file: correct the file too.',
 	"Quelques minutes : l'écran se met à jour seul, et vous pouvez le quitter. Le tableau arrivera ici, avec ses contrôles":
 		'A few minutes: the screen updates on its own, and you can leave it. The table will arrive here, with its checks',
 	Rattacher: 'Link',

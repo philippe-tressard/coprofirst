@@ -1,7 +1,8 @@
 /*
  *  **Admin › Copropriété › Lots** (#2216) — constats en tête, un seul lot déplié,
  *  un périmètre dérivé ne se retire pas, un périmètre posé à la main si. Les clés de
- *  charges se règlent comme le syndic les appelle (#2252).
+ *  charges se règlent comme le syndic les appelle (#2252). La porte ou la place se
+ *  corrige sur la ligne dépliée (#3860).
  *  Lots FICTIFS ; l'API simulée rend la forme réelle (`MonLot`, `ConstatPatrimoine`).
  */
 import type { Page } from '@playwright/test';
@@ -90,6 +91,7 @@ async function ouvrir(page: Page) {
 		if (chemin === '/api/lots/admin/constats') return CONSTATS;
 		if (chemin === '/api/lots/admin/cles') return [CLE];
 		if (chemin === '/api/lots/admin/cles/7') return { ...CLE, appelee: false };
+		if (chemin === '/api/lots/admin/2/porte') return { numero_usage: '66' };
 	});
 	await page.goto('/admin?onglet=lots');
 	await attendreHydratation(page);
@@ -129,6 +131,23 @@ test('une clé de charges se règle comme le syndic l’appelle, chaque réglage
 	await champ.fill('CHARGES ESCALIER X');
 	await champ.blur();
 	expect((await libelle).postDataJSON()).toEqual({ libelle_syndic: 'CHARGES ESCALIER X' });
+});
+
+test('la porte ou la place se corrige sur la ligne dépliée, et la ligne la montre', async ({
+	page,
+}) => {
+	await ouvrir(page);
+	await page.getByRole('button', { name: 'Périmètres du lot 902' }).click();
+	const champ = page.getByLabel('Porte ou place', { exact: true });
+	await expect(champ).toHaveValue('5 & 6');
+	const envoi = page.waitForRequest(
+		(r) => r.method() === 'PATCH' && r.url().endsWith('/api/lots/admin/2/porte'),
+	);
+	await champ.fill('66');
+	await champ.blur();
+	expect((await envoi).postDataJSON()).toEqual({ numero_usage: '66' });
+	await expect(page.getByRole('cell', { name: '66', exact: true })).toBeVisible();
+	await expect(page.getByText('Un prochain import de l’état descriptif la réécrit')).toBeVisible();
 });
 
 test('le tableau défile seul : la page ne s’élargit pas, même en texte large (#2437) @mise-en-page', async ({
