@@ -38,7 +38,9 @@ Les télécommandes ont leur constat, bâti sur les mêmes aides :
 
 ## Ce que le badge est devenu
 
-- **lot sans copropriétaire actif** : un lot vendu dont le badge n'a pas été repris ;
+- **lot sans copropriétaire inscrit** : un lot vendu dont le badge n'a pas été repris, OU un
+  lot dont le propriétaire n'a pas encore de compte (seul son locataire est inscrit) — le
+  constat ne sait pas lequel, la phrase dit les deux (« n'a plus » accusait à tort une vente) ;
 - **locataire parti** : un badge remis au locataire, alors que le lot n'a plus ce locataire
   (ni lien actif ni bail en cours) ;
 - **lot très doté** : plus de `SEUIL_BADGES_PAR_LOT` badges actifs sur un lot — à vérifier,
@@ -102,7 +104,8 @@ _ECARTS: dict[str, tuple[str, str]] = {
     ),
     "badge_lot_sans_proprietaire": (
         AVERTISSEMENT,
-        "Badge actif sur un lot qui n'a plus de copropriétaire actif : badge à reprendre ?",
+        "Badge actif sur un lot qui n'a aucun copropriétaire inscrit : lot vendu (badge à "
+        "reprendre) ou propriétaire pas encore inscrit ?",
     ),
     "badge_prestataire_archive": (
         AVERTISSEMENT,

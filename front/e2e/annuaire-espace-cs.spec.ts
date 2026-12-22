@@ -19,7 +19,7 @@
  *  emplacement relayé paraît toujours rempli), l'ordre du syndic et son
  *  interlocuteur principal, et l'en-tête qui envoie la liste entière.
  */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
 import { sectionAnnuaire } from './sections';
 import { nomServi } from './noms-servis';
@@ -84,6 +84,12 @@ const RIEN = {
 //  Ce que l'écran envoie, tel que les assertions le lisent.
 type Envoi = { chemin: string; corps: { membres: { id?: number; nom: string }[] } };
 
+/** Enregistre la section, et attend l'unique envoi qui en part. */
+async function enregistrer(section: Locator, envois: Envoi[]): Promise<void> {
+	await section.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+	await expect.poll(() => envois.length).toBe(1);
+}
+
 async function ouvrir(page: Page, syndic: typeof SYNDIC = SYNDIC): Promise<Envoi[]> {
 	const envois: Envoi[] = [];
 	page.on('request', (r) => {
@@ -131,8 +137,7 @@ test('un nom saisi lie l’inscrit, localise le membre, et c’est ce qui part',
 	await expect(conseil.locator('.localisation-info')).toContainText('Bât. 4 — 1er étage');
 	await expect(conseil.getByText(/Inscrit lié/).first()).toBeVisible();
 
-	await conseil.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-	await expect.poll(() => envois.length).toBe(1);
+	await enregistrer(conseil, envois);
 	expect(envois[0].chemin).toBe('/api/admin/annuaire/cs');
 	const ajoute = envois[0].corps.membres.find((m) => m.nom === 'Bernard');
 	expect(ajoute).toMatchObject({ user_id: 42, batiment_id: 4, batiment_nom: '4', etage: 1 });
@@ -207,8 +212,7 @@ test('l’en-tête du conseil s’enregistre avec la liste entière', async ({ p
 	const conseil = sectionAnnuaire(page, 'Conseil Syndical');
 	await conseil.locator('.header-summary').getByRole('button', { name: 'Modifier' }).click();
 	await conseil.getByLabel('Voté en AG').fill('2026');
-	await conseil.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-	await expect.poll(() => envois.length).toBe(1);
+	await enregistrer(conseil, envois);
 	expect(envois[0].corps).toMatchObject({ ag_annee: 2026 });
 	expect(envois[0].corps.membres).toHaveLength(1);
 	await expect(conseil.locator('.header-summary')).toContainText('AG 2026');
@@ -226,8 +230,7 @@ test('enregistrer sans rien changer renvoie chaque membre avec son identifiant',
 	const envois = await ouvrir(page);
 	const conseil = sectionAnnuaire(page, 'Conseil Syndical');
 	await conseil.locator('.header-summary').getByRole('button', { name: 'Modifier' }).click();
-	await conseil.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-	await expect.poll(() => envois.length).toBe(1);
+	await enregistrer(conseil, envois);
 	expect(envois[0].corps.membres).toHaveLength(1);
 	expect(envois[0].corps.membres[0]).toMatchObject({ id: 31, nom: 'Durand' });
 });

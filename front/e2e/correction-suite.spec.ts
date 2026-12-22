@@ -11,7 +11,7 @@
  *  Ce test tient l'ÉCRAN et ce qu'il ENVOIE : l'état enregistré est la pastille
  *  active, et la pastille choisie part dans le `PATCH`.
  */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { attendreHydratation, deplierEtape, expect, simulerApi, test } from './aides';
 
 const AFFAIRE = {
@@ -86,6 +86,12 @@ async function ouvrirLaCorrection(page: Page, reponse: object = SUITE): Promise<
 	return envois;
 }
 
+/** Choisit la pastille d'état de la correction, puis l'enregistre. */
+async function corrigerEn(formulaire: Locator, etat: RegExp): Promise<void> {
+	await formulaire.getByRole('button', { name: etat }).click();
+	await formulaire.getByRole('button', { name: 'Enregistrer' }).click();
+}
+
 test('la correction montre le Suivi enregistré, et pas la Diffusion', async ({ page }) => {
 	await ouvrirLaCorrection(page);
 	const formulaire = page.getByRole('group', { name: 'Modifier la suite' });
@@ -97,8 +103,7 @@ test('la correction montre le Suivi enregistré, et pas la Diffusion', async ({ 
 test('la pastille choisie part dans la correction', async ({ page }) => {
 	const envois = await ouvrirLaCorrection(page);
 	const formulaire = page.getByRole('group', { name: 'Modifier la suite' });
-	await formulaire.getByRole('button', { name: /Résolu/ }).click();
-	await formulaire.getByRole('button', { name: 'Enregistrer' }).click();
+	await corrigerEn(formulaire, /Résolu/);
 	await expect.poll(() => envois.length).toBe(1);
 	expect(envois[0]).toMatchObject({ type: 'etat', nouveau_statut: 'résolu' });
 	//  Aucun canal : une correction ne renvoie rien.
@@ -109,8 +114,7 @@ test('la pastille choisie part dans la correction', async ({ page }) => {
 test('revenir à l’état d’avant en refait un commentaire', async ({ page }) => {
 	const envois = await ouvrirLaCorrection(page);
 	const formulaire = page.getByRole('group', { name: 'Modifier la suite' });
-	await formulaire.getByRole('button', { name: /Ouvert/ }).click();
-	await formulaire.getByRole('button', { name: 'Enregistrer' }).click();
+	await corrigerEn(formulaire, /Ouvert/);
 	await expect.poll(() => envois.length).toBe(1);
 	expect(envois[0]).toMatchObject({ type: 'commentaire', nouveau_statut: null });
 });
@@ -142,8 +146,7 @@ test('l’affaire qui n’a pas suivi : l’écran le dit et propose l’état',
 		},
 	);
 	const formulaire = page.getByRole('group', { name: 'Modifier la suite' });
-	await formulaire.getByRole('button', { name: /Résolu/ }).click();
-	await formulaire.getByRole('button', { name: 'Enregistrer' }).click();
+	await corrigerEn(formulaire, /Résolu/);
 	const boite = page.getByRole('dialog');
 	await expect(boite).toContainText(libelle);
 	await boite.getByRole('button', { name: 'Passer en « Résolu »' }).click();

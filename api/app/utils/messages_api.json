@@ -96,6 +96,22 @@
       "fr": "Passkey non reconnue.",
       "en": "Passkey not recognised."
     },
+    "passkey_exigee_a_la_connexion": {
+      "fr": "Ce compte d’administrateur se connecte avec sa passkey : utilisez « Se connecter avec une passkey ».",
+      "en": "This administrator account signs in with its passkey: use “Sign in with a passkey”."
+    },
+    "passkey_a_enregistrer": {
+      "fr": "Votre compte d’administrateur exige une passkey : enregistrez-la pour continuer.",
+      "en": "Your administrator account requires a passkey: register it to continue."
+    },
+    "passkey_derniere_a_garder": {
+      "fr": "Votre compte d’administrateur exige une passkey : ajoutez-en une autre avant de retirer celle-ci.",
+      "en": "Your administrator account requires a passkey: add another one before removing this one."
+    },
+    "lien_de_secours_plus_valable": {
+      "fr": "Ce lien n’est plus valable : demandez-en un nouveau depuis la page de connexion.",
+      "en": "This link is no longer valid: request a new one from the sign-in page."
+    },
     "un_badge_de_prestataire_n_a_ni_lot_ni_porteur": {
       "fr": "Un badge de prestataire n'a ni lot ni porteur",
       "en": "A contractor's access fob has neither a unit nor a holder"
@@ -2089,6 +2105,38 @@
     "llm_grille_sans_grille": {
       "fr": "Grille de {nom} indisponible : ce fournisseur ne publie pas de grille lisible.",
       "en": "{nom} price list unavailable: this provider publishes no readable price list."
+    },
+    "signalement_incomplet_cle_du_dossier_titre_et": {
+      "fr": "Signalement incomplet : clé du dossier, titre et texte.",
+      "en": "Incomplete issue: case key, title and text."
+    },
+    "releve_sans_instant_de_depart": {
+      "fr": "Relève sans instant de départ.",
+      "en": "Collection without a starting time."
+    },
+    "le_depot_des_signalements_n_est_pas_configure": {
+      "fr": "Le dépôt des signalements n'est pas configuré.",
+      "en": "The issue repository is not configured."
+    },
+    "commentaire_vide": {
+      "fr": "Commentaire vide.",
+      "en": "Empty comment."
+    },
+    "ticket_disparu_du_depot": {
+      "fr": "Ticket disparu du dépôt.",
+      "en": "Ticket gone from the repository."
+    },
+    "le_depot_des_signalements_n_a_pas_repondu": {
+      "fr": "Le dépôt des signalements n'a pas répondu.",
+      "en": "The issue repository did not respond."
+    },
+    "ticket_absent": {
+      "fr": "Ticket absent.",
+      "en": "Ticket not found."
+    },
+    "le_bail_n_accorde_pas_la_remontee_des_bugs_a": {
+      "fr": "Le bail n'accorde pas la remontée des bugs à l'éditeur.",
+      "en": "The lease does not grant bug reporting to the publisher."
     }
   },
   "textes": {
@@ -3569,6 +3617,10 @@
       "fr": "Occupant",
       "en": "Occupant"
     },
+    "fiche_cs_coproprietaire": {
+      "fr": "Copropriétaire",
+      "en": "Co-owner"
+    },
     "fiche_cs_autres_lots": {
       "fr": "Autres lots",
       "en": "Other units"
@@ -3893,8 +3945,8 @@
       "en": "Active access fob that opens a block but not all the fixed accesses of access fobs (set in Admin › Co-owned building › Scopes)."
     },
     "badge_lot_sans_proprietaire": {
-      "fr": "Badge actif sur un lot qui n'a plus de copropriétaire actif : badge à reprendre ?",
-      "en": "Active access fob on a unit that no longer has an active co-owner: access fob to take back?"
+      "fr": "Badge actif sur un lot qui n'a aucun copropriétaire inscrit : lot vendu (badge à reprendre) ou propriétaire pas encore inscrit ?",
+      "en": "Active access fob on a unit with no registered co-owner: unit sold (access fob to take back) or owner not registered yet?"
     },
     "badge_locataire_parti": {
       "fr": "Badge remis au locataire, alors que le lot n'a plus ce locataire (ni lien actif ni bail en cours) : badge à reprendre ?",

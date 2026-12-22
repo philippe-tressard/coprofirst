@@ -7,16 +7,14 @@
  * `detail.code === MOTIF_MOT_DE_PASSE_A_CHANGER` — sauf lire son profil et changer
  * son mot de passe (`api/app/auth/mot_de_passe_a_changer.py`).
  *
- * L'écran suit le CHAMP : la connexion et le squelette `(app)` mènent à
- * `CHEMIN_MOT_DE_PASSE_TEMPORAIRE`. Le refus, s'il arrive quand même (un onglet
- * resté ouvert, une page montée avant que le compte soit lu), y mène aussi, par le
- * client (`api/client.ts`).
+ * L'écran suit le CHAMP, et le refus y mène aussi : `#lib/passage-oblige`, la forme
+ * commune avec la passkey de l'administrateur (#3775).
  *
  * Le motif est une copie de celui de l'API — front et API ne partagent aucun
  * fichier (#335) : 🔒 `api/tests/test_mot_de_passe_a_changer.py` les compare.
  */
 
-import { cheminCourant, estCibleInterne } from '#lib/redirection.ts';
+import { estRefusDeMotif, menerAuPassage } from '#lib/passage-oblige.ts';
 
 export const MOTIF_MOT_DE_PASSE_A_CHANGER = 'mot_de_passe_a_changer';
 
@@ -24,28 +22,8 @@ export const MOTIF_MOT_DE_PASSE_A_CHANGER = 'mot_de_passe_a_changer';
 export const CHEMIN_MOT_DE_PASSE_TEMPORAIRE = '/auth/mot-de-passe-temporaire';
 
 /** Ce `detail` d'une réponse en erreur est-il le refus du mot de passe temporaire ? */
-export function estRefusMotDePasseTemporaire(detail: unknown): boolean {
-	return (
-		!!detail &&
-		typeof detail === 'object' &&
-		(detail as { code?: unknown }).code === MOTIF_MOT_DE_PASSE_A_CHANGER
-	);
-}
+export const estRefusMotDePasseTemporaire = (detail: unknown): boolean =>
+	estRefusDeMotif(detail, MOTIF_MOT_DE_PASSE_A_CHANGER);
 
-/**
- * Mène au changement, en gardant la destination : le `?next=` de la mire, ou la page
- * demandée. Après lui, on reprend où l'on allait (`destinationApresConnexion`). Une
- * navigation COMPLÈTE : ce que la page quittée avait chargé ne la suit pas.
- */
-export function menerAuChangement(): void {
-	if (typeof window === 'undefined') return;
-	const ici = window.location.pathname;
-	if (ici === CHEMIN_MOT_DE_PASSE_TEMPORAIRE) return;
-	const destination = cheminCourant();
-	const suite = ici.startsWith('/auth/')
-		? window.location.search
-		: estCibleInterne(destination)
-			? `?next=${encodeURIComponent(destination)}`
-			: '';
-	window.location.assign(CHEMIN_MOT_DE_PASSE_TEMPORAIRE + suite);
-}
+/** Mène au changement, en gardant la destination (`#lib/passage-oblige`). */
+export const menerAuChangement = (): void => menerAuPassage(CHEMIN_MOT_DE_PASSE_TEMPORAIRE);

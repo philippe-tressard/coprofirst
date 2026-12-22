@@ -44,10 +44,11 @@
  *
  * Usage :  node scripts/check-seuil-listes-courtes.mjs [--selftest]
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { balisesOuvrantes } from './lib-balises.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const SOURCE = resolve(ICI, '..', 'src');
@@ -137,16 +138,6 @@ export function selectsFautifs(source, tailles, seuil = SEUIL) {
 		}
 	}
 	return fautifs;
-}
-
-function fichiers(dir, ext) {
-	const out = [];
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) out.push(...fichiers(p, ext));
-		else if (p.endsWith(ext)) out.push(p);
-	}
-	return out;
 }
 
 const CAS = [
@@ -320,7 +311,7 @@ function selftest() {
 
 if (process.argv.includes('--selftest')) process.exit(selftest());
 
-const libs = fichiers(join(SOURCE, 'lib'), '.ts').map((p) => readFileSync(p, 'utf8'));
+const libs = fichiersSources(join(SOURCE, 'lib'), ['.ts']).map((p) => readFileSync(p, 'utf8'));
 const tailles = cardinalites(libs);
 if (tailles.size === 0) {
 	//  Cas zéro : sans aucune liste repérée, le contrôle serait vert par cécité.
@@ -332,7 +323,7 @@ const ecarts = [];
 let selectsLus = 0;
 let pastillesLues = 0;
 let pastillesJugees = 0;
-for (const chemin of fichiers(SOURCE, '.svelte')) {
+for (const chemin of fichiersSources(SOURCE, ['.svelte'])) {
 	const src = readFileSync(chemin, 'utf8');
 	for (const n of selectsCourtsDeSaisie(src, tailles)) {
 		ecarts.push(

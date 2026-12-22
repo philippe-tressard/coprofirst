@@ -130,11 +130,16 @@ def test_l_historique_trace_le_lien_et_chaque_liee_porte_le_sien(session):
     ]
 
 
+def _courriel_syndic(session, ticket, cs):
+    """Le contexte du courriel au syndic et son rendu HTML (#3820 : deux tests le recopiaient)."""
+    ctx = contexte_ticket_syndic(ticket, cs, session, pieces_jointes=[])
+    code, _l, sujet, corps, _d = next(m for m in MODELES if m[0] == "ticket_syndic")
+    return ctx, _rendre(session, code, sujet, corps, ctx)
+
+
 def test_le_courriel_rendu_place_les_liees_apres_l_historique(session):
     cs, principale, ancienne, recente, secrete = _monde(session)
-    ctx = contexte_ticket_syndic(principale, cs, session, pieces_jointes=[])
-    code, _l, sujet, corps, _d = next(m for m in MODELES if m[0] == "ticket_syndic")
-    html = _rendre(session, code, sujet, corps, ctx)
+    _ctx, html = _courriel_syndic(session, principale, cs)
 
     assert html.index("Historique") < html.index("Dossiers liés")
     #  Ordre de CRÉATION des affaires, pas du lien : l'ancienne d'abord.
@@ -148,9 +153,7 @@ def test_le_courriel_rendu_place_les_liees_apres_l_historique(session):
 def test_sans_lien_rien_ne_change(session):
     cs = compte(session, prefixe="cs", roles_json="conseil_syndical")
     seule = _affaire(session, cs, "Seule", cree_le=horloge.maintenant())
-    ctx = contexte_ticket_syndic(seule, cs, session, pieces_jointes=[])
-    code, _l, sujet, corps, _d = next(m for m in MODELES if m[0] == "ticket_syndic")
-    html = _rendre(session, code, sujet, corps, ctx)
+    ctx, html = _courriel_syndic(session, seule, cs)
     assert ctx["affaires_liees"] == []
     assert "Dossiers liés" not in html
 

@@ -40,7 +40,7 @@ from sqlmodel import Session, func, select
 from app.config import get_settings
 from app.contexte import nom_d_hote
 from app.registre import baux, canaux, conditions, rapports, signature
-from app.registre.gardes import exiger_signature, lire_contrat
+from app.registre.gardes import exiger_signature, lire_contrat, registre_indisponible
 from app.registre.decisions import consigner
 from app.registre.base import get_session_plateforme, registre_actif
 from app.registre.contrat import (
@@ -217,9 +217,7 @@ def _inscrire_ou_retrouver(
         session.commit()
         session.refresh(inst)
     except SQLAlchemyError as exc:
-        session.rollback()
-        logger.warning("registre : inscription non enregistrée (%s)", type(exc).__name__)
-        raise HTTPException(503, "Le registre est indisponible.") from None
+        raise registre_indisponible(session, exc, "inscription non enregistrée") from None
     return ReponseInscription(identifiant=inst.identifiant, etat=inst.etat.value), neuve
 
 
@@ -272,9 +270,7 @@ def _installation_du_bail(session: Session, demande: DemandeBail):
         session.refresh(inst)
         versions = canaux.versions_disponibles(session)
     except SQLAlchemyError as exc:
-        session.rollback()
-        logger.warning("registre : bail non délivré (%s)", type(exc).__name__)
-        raise HTTPException(503, "Le registre est indisponible.") from None
+        raise registre_indisponible(session, exc, "bail non délivré") from None
     return inst, versions
 
 
@@ -306,6 +302,4 @@ def _ranger_rapport(session: Session, rapport: Rapport, corps: bytes, request: R
         rapports.ranger(session, inst, rapport)
         session.commit()
     except SQLAlchemyError as exc:
-        session.rollback()
-        logger.warning("registre : rapport non rangé (%s)", type(exc).__name__)
-        raise HTTPException(503, "Le registre est indisponible.") from None
+        raise registre_indisponible(session, exc, "rapport non rangé") from None

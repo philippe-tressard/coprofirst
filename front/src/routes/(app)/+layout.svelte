@@ -8,6 +8,7 @@
 	import { setUser, currentUser, marquerAuthResolue } from '#lib/stores/auth.ts';
 	import { urlDeConnexion } from '#lib/redirection.ts';
 	import { menerAuChangement } from '#lib/mot-de-passe-temporaire.ts';
+	import { menerALaPasskey } from '#lib/passkey-obligatoire.ts';
 	import { loadSiteConfig, configStore } from '#lib/stores/pageConfig.ts';
 	import { chargerPerimetres } from '#lib/stores/perimetres.ts';
 	import { chargerEquipements } from '#lib/stores/equipements.ts';
@@ -49,6 +50,11 @@
 		//  ni périmètres ni équipements, que l'API refuserait.
 		if ($currentUser?.mot_de_passe_a_changer) {
 			menerAuChangement();
+			return;
+		}
+		//  La passkey de l'administrateur inscrit après le lot 1b (#3775), de même.
+		if ($currentUser?.passkey_a_enregistrer) {
+			menerALaPasskey();
 			return;
 		}
 		//  L'arborescence des périmètres alimente `perimetreLabel()`. Chargée APRÈS

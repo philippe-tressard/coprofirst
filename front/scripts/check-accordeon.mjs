@@ -16,8 +16,12 @@
  *
  * Usage : npm run lint:accordeon   (`--selftest` : l'épreuve du module et du relevé, #3452)
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative, sep } from 'node:path';
+import { fichiersSources } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte', '.ts'];
 
 // ── Aucun nouvel état d'ouverture en `Set` ─────────────────────────────────
 //
@@ -41,15 +45,8 @@ if (process.argv.includes('--selftest')) {
 
 const echecs = [];
 const racine = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
-function fichiers(dir) {
-	return readdirSync(dir).flatMap((n) => {
-		const p = join(dir, n);
-		if (statSync(p).isDirectory()) return fichiers(p);
-		return /\.(svelte|ts)$/.test(n) ? [p] : [];
-	});
-}
 const vus = new Set();
-const lus = fichiers(racine);
+const lus = fichiersSources(racine, EXTENSIONS);
 for (const f of lus) {
 	const rel = relative(racine, f).split(sep).join('/');
 	for (const nom of setsOuverture(readFileSync(f, 'utf-8'))) {

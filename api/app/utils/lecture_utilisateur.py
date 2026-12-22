@@ -17,6 +17,7 @@ from __future__ import annotations
 from fastapi import Request
 from sqlmodel import Session
 
+from app.auth import passkey_admin
 from app.models.core import Batiment, Utilisateur
 from app.schemas import DelegationAidant, UserRead
 from app.utils.batiments import libelle_batiment
@@ -70,6 +71,11 @@ def construire_user_read(
     #  langue : la phrase de la règle, traduite par le catalogue (#3307).
     if lecture.communaute_motif_refus:
         lecture.communaute_motif_refus = traduire(lecture.communaute_motif_refus, langue)[0]
+    #  La passkey de l'administrateur inscrit après le lot 1b (#3775) : l'écran suit le champ.
+    lecture.passkey_exigee = passkey_admin.passkey_exigee(user)
+    lecture.passkey_a_enregistrer = lecture.passkey_exigee and passkey_admin.passkey_a_enregistrer(
+        session, user
+    )
     #  Le logement, nommé par le serveur pour le site ET l'app iOS (#2500).
     lecture.libelle_logement = (
         libelle_logement(
