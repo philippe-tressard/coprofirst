@@ -247,6 +247,15 @@
 	</ChargementDiffere>
 {/if}
 
+<!--  Les baux de la RÉSIDENCE vivent en Espace CS (#3918) : qui peut les lire y
+      trouve le chemin d'ici — l'administrateur seul compris, qui n'a pas l'Espace
+      CS dans son menu. -->
+{#if $estModerateur && (mainTab === 'lots' || mainTab === 'location')}
+	<a class="vers-baux" href={routeOnglet('espace-cs', 'baux')}>
+		📋 {$t('Tous les baux de la résidence')}
+	</a>
+{/if}
+
 <!-- ── Onglet : Mes lots ────────────────────────────────────────────── -->
 {#if mainTab === 'lots'}
 	<!--  L'échec AVANT le vide : « aucun lot » est une affirmation, et on ne
@@ -368,6 +377,10 @@
 	/*  Le sélecteur de lots est `ChoixPastilles` (#779, 01/10/2026) : `.lot-tabs`
 	    repeignait des pastilles sous un autre nom, et la liste des
 	    caractéristiques (`.details-grid`) est partie avec `CaracteristiquesLot`. */
+	.vers-baux {
+		display: inline-block;
+		margin-bottom: 1rem;
+	}
 	.carte-lot {
 		margin-bottom: 1.5rem;
 	}

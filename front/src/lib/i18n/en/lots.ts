@@ -180,6 +180,7 @@ export const LOTS: Record<string, string> = {
 	Baux: 'Leases',
 	//  Espace CS › Baux (#3918).
 	'📋 Baux': '📋 Leases',
+	'Tous les baux de la résidence': 'All the leases of the residence',
 	'Tous les baux de la résidence, actifs et terminés : enregistrer un nouvel arrivant, corriger un locataire, ses accès, la fin d’un bail.':
 		'All the leases of the residence, current and ended: record a new arrival, correct a tenant, their access, the end of a lease.',
 	'Baux actifs ({n})': 'Active leases ({n})',

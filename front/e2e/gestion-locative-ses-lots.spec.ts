@@ -5,7 +5,8 @@
  *  les baux de la résidence ; ils vivent désormais en Espace CS › Baux. Un membre
  *  du conseil qui loue son lot ne voit donc ici que ses baux, et les gère par les
  *  routes du bailleur ; celui qui ne loue rien n'a pas l'onglet, et un ancien lien
- *  le mène aux baux de la résidence, dans l'Espace CS.
+ *  le mène aux baux de la résidence, dans l'Espace CS ; et quiconque peut les lire —
+ *  l'administrateur seul compris, sans Espace CS au menu — y trouve un lien depuis Mes lots.
  */
 import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
 import { BAIL } from './bail-donnees';
@@ -46,3 +47,24 @@ for (const [depart, arrivee] of [
 		await expect(page.getByRole('button', { name: /Nouvel arrivant/ })).toBeVisible();
 	});
 }
+
+test('l’administrateur seul, sans Espace CS au menu, trouve les baux depuis Mes lots', async ({
+	page,
+}) => {
+	const ADMIN_SEUL = { ...MEMBRE_CS, role: 'admin', roles: ['admin'] };
+	await simulerApi(page, (chemin) => (chemin === '/api/auth/me' ? ADMIN_SEUL : undefined));
+	await page.goto('/mon-lot');
+	await attendreHydratation(page);
+	await page.getByRole('link', { name: /Tous les baux de la résidence/ }).click();
+	await expect(page).toHaveURL(/\/espace-cs\/baux$/);
+	await expect(page.getByRole('button', { name: /Nouvel arrivant/ })).toBeVisible();
+});
+
+test('un copropriétaire hors du conseil n’a pas ce lien', async ({ page }) => {
+	const COPRO = { ...MEMBRE_CS, role: 'propriétaire', roles: ['propriétaire'] };
+	await simulerApi(page, (chemin) => (chemin === '/api/auth/me' ? COPRO : undefined));
+	await page.goto('/mon-lot');
+	await attendreHydratation(page);
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(page.getByRole('link', { name: /Tous les baux de la résidence/ })).toHaveCount(0);
+});
