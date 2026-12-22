@@ -93,6 +93,19 @@ export const PAGES_ROLES: PageDef[] = [
 					"La fiche complète d'une personne ou d'un lot : identité, lots, baux, mandats, badges, dossiers, participation — et ce qui reste à vérifier. La recherche combine ses filtres : bâtiment, étage, nature du lot, lien, bail, badge.",
 			},
 			{
+				//  Né le 22/12/2026 (#3918) : les baux de la résidence quittent Mes lots &
+				//  accès, l'écran de chacun pour SES lots, où le conseil les tenait.
+				id: 'baux',
+				route: '/espace-cs/baux',
+				sous: [
+					{ id: 'actif', route: '/espace-cs/baux' },
+					{ id: 'archives', route: '/espace-cs/baux/archives' },
+				],
+				label: '\u{1F4CB} Baux',
+				descriptif:
+					'Tous les baux de la résidence, actifs et terminés : enregistrer un nouvel arrivant, corriger un locataire, ses accès, la fin d’un bail.',
+			},
+			{
 				//  Né le 21/12/2026 (#3855) : où se trouve un lot. Faute de plans scannés, un
 				//  schéma construit à partir des lots et rangé par le serveur ; chaque case
 				//  mène à la fiche du lot, et la fiche y ramène (`?lot=`).
