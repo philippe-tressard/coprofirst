@@ -21,7 +21,7 @@ from app.config import get_settings
 from app.models.core import Ticket, TicketEvolution
 from app.models.remontees import RemonteeBug
 from app.utils import horloge
-from app.utils.remontees_bug import file, github
+from app.utils.remontees_bug import file, github, sortants
 from tests.aides_base import compte
 
 
@@ -75,6 +75,9 @@ class Faux:
         return self.commentaires
 
     def commenter(self, numero, corps):
+        #  Le dialogue écrit des valeurs typées (`sortants`) : le texte posté s'en compose.
+        if isinstance(corps, sortants.Sortant):
+            corps = sortants.ecrire_sortant(corps)
         self.commentes.append((numero, corps))
         return 900_000 + len(self.commentes)
 
@@ -85,9 +88,8 @@ class Faux:
         return dict(lire=self.lire, commenter=self.commenter, clore=self.clore)
 
 
-@pytest.fixture()
-def suivi(session):
-    """Un dossier Bug, son auteur, et sa remontée envoyée (ticket n° 42)."""
+def dossier_bug(session):
+    """Un dossier Bug et son auteur, sans remontée."""
     auteur = compte(session, prefixe="auteur", nom="Exemple", prenom="Camille")
     ticket = Ticket(
         numero="TK-0007",
@@ -99,6 +101,13 @@ def suivi(session):
     )
     session.add(ticket)
     session.commit()
+    return ticket, auteur
+
+
+@pytest.fixture()
+def suivi(session):
+    """Un dossier Bug, son auteur, et sa remontée envoyée (ticket n° 42)."""
+    ticket, auteur = dossier_bug(session)
     ligne = RemonteeBug(
         ticket_id=ticket.id, statut=file.ENVOYE, numero_ticket=NUMERO, envoye_le=MAINTENANT
     )
