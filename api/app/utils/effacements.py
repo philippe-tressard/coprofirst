@@ -42,9 +42,9 @@ import hashlib
 import logging
 from pathlib import Path
 
-from sqlmodel import Session, select
+from sqlmodel import Session, delete, select
 
-from app.models.fichiers_recus import FichierEfface
+from app.models.fichiers_recus import FichierEfface, FichierRecu
 from app.utils import horloge
 from app.utils.fichiers_sans_porteur import dossier, fichiers_du_volume
 from app.utils.photos import citations
@@ -68,15 +68,20 @@ def empreinte(cle: str) -> str:
 
 
 def noter_effacement(cle: str) -> None:
-    """Note, AVANT l'effacement, que la clé part — dans une transaction à elle.
+    """Note, AVANT l'effacement, que la clé part — dans une transaction à elle —, et retire
+    la ligne `fichier_recu` qui gardait la clé en clair (#3888) : elle porte souvent le nom
+    du fichier envoyé, et ne dit plus rien d'un fichier parti.
 
     Ne lève jamais : l'effacement local se fait quand même, et l'échec se dit — le pair
     gardera ce fichier jusqu'à un rattrapage."""
     from app import contexte
 
     try:
+        from app.utils.stockage import cle_valide
+
         e = empreinte(cle)
         with contexte.nouvelle_session() as s:
+            s.exec(delete(FichierRecu).where(FichierRecu.cle == cle_valide(cle)))
             note = s.exec(select(FichierEfface).where(FichierEfface.empreinte == e)).first()
             note = note or FichierEfface(empreinte=e)
             note.efface_le = horloge.maintenant()

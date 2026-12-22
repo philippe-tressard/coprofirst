@@ -23,7 +23,7 @@ from sqlmodel import delete, select
 
 from app import contexte
 from app.config import get_settings
-from app.models.fichiers_recus import FichierEfface
+from app.models.fichiers_recus import FichierEfface, FichierRecu
 from app.utils import effacements
 from app.utils.effacements import empreinte, rejouer_effacements
 from app.utils.stockage import stockage
@@ -51,6 +51,7 @@ def deux_noeuds(monkeypatch, tmp_path):
     monkeypatch.setattr(get_settings(), "rejeu_effacements", False)
     with contexte.nouvelle_session() as s:
         s.exec(delete(FichierEfface))
+        s.exec(delete(FichierRecu).where(FichierRecu.cle.like("%3878%")))
         s.commit()
         yield s, a, b
 
@@ -154,3 +155,16 @@ def test_un_fichier_a_la_racine_du_volume_ne_laisse_pas_son_nom_au_journal(deux_
     assert not (b / racine).exists()
     assert rendu["fichiers"] == {"(racine)": 1}
     assert "nominatif" not in caplog.text
+
+
+def test_un_fichier_efface_emporte_la_ligne_qui_garde_sa_cle(deux_noeuds):
+    """#3888 : `fichier_recu` gardait la clé en clair d'un fichier effacé — souvent un nom."""
+    s, a, b = deux_noeuds
+    _poser(a, CLE)
+    s.add(FichierRecu(cle=CLE))
+    s.commit()
+
+    stockage().supprimer(CLE)
+
+    s.expire_all()
+    assert not s.exec(select(FichierRecu).where(FichierRecu.cle == CLE)).all()
