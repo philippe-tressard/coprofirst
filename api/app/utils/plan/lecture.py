@@ -25,6 +25,11 @@ from app.utils.plan.sources import SOURCE, Candidats, Situation
 
 Points = list[tuple[float, float]]
 
+#: En dessous, un contour non rattaché est une annexe (abri, local à vélos, transformateur) :
+#: le dessin ne le numérote pas, ses numéros couvriraient les bâtiments. Il reste dans la
+#: liste, et se surligne quand on le choisit.
+SURFACE_NOTABLE = 40.0
+
 
 class ContourPlan(BaseModel):
     id: int
@@ -38,6 +43,10 @@ class ContourPlan(BaseModel):
     centre: tuple[float, float]
     #: L'emprise au sol, en m².
     surface: float
+    #: Son rang, du plus grand au plus petit : « Contour 1 » est le plus grand.
+    rang: int
+    #: Porte son numéro sur le dessin : un bâtiment rattaché, ou assez grand pour en être un.
+    notable: bool
 
 
 class BatimentPlan(BaseModel):
@@ -117,9 +126,20 @@ def lire_plan(session: Session, langue: str) -> PlanResidence:
                 libelle=libelles.get(ligne.batiment_id, ""),
                 points=points,
                 centre=geo.centre(points),
-                surface=round(abs(geo.aire(brut)), 1),
+                surface=surface,
+                rang=rang,
+                notable=bool(ligne.batiment_id) or surface >= SURFACE_NOTABLE,
             )
-            for ligne, points, brut in zip(lignes, cadrees[len(parcelles) :], contours)
+            for rang, (surface, ligne, points) in enumerate(
+                sorted(
+                    (
+                        (round(abs(geo.aire(brut)), 1), ligne, points)
+                        for ligne, points, brut in zip(lignes, cadrees[len(parcelles) :], contours)
+                    ),
+                    key=lambda t: (-t[0], t[1].id),
+                ),
+                start=1,
+            )
         ],
         batiments=liste,
     )

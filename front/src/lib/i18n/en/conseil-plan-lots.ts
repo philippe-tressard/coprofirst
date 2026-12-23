@@ -7,8 +7,8 @@
  */
 export const CONSEIL_PLAN_LOTS: Record<string, string> = {
 	'🏢 Plan des lots': '🏢 Unit map',
-	'Où se trouve chaque lot : les bâtiments étage par étage, les sous-sols niveau par niveau, les places et les caves groupées par l’ascenseur ou l’escalier qui y mène. Un schéma, pas un plan à l’échelle.':
-		'Where each unit is: the blocks floor by floor, the basements level by level, the parking spaces and cellars grouped by the lift or stairs that lead to them. A diagram, not a scale plan.',
+	'Où se trouve chaque lot : les bâtiments étage par étage, les sous-sols niveau par niveau, les places et les caves groupées par l’ascenseur ou l’escalier qui y mène. Au-dessus, le plan à l’échelle des bâtiments, dès que l’administration a situé la résidence.':
+		'Where each unit is: the blocks floor by floor, the basements level by level, the parking spaces and cellars grouped by the lift or stairs that lead to them. Above it, the scale plan of the blocks, once the administration has located the residence.',
 	'lot {n}': 'unit {n}',
 	'{nom}, n° {porte}': '{nom}, no. {porte}',
 	'214, place 12…': '214, space 12…',
@@ -50,7 +50,6 @@ export const CONSEIL_PLAN_LOTS: Record<string, string> = {
 	'↺ quart de tour': '↺ quarter turn',
 	'↻ quart de tour': '↻ quarter turn',
 	'Contour {n} — {surface} m² au sol': 'Outline {n} — {surface} m² of ground',
-	'Aucun bâtiment (annexe, voisin)': 'No block (outbuilding, neighbour)',
 	'La résidence n’est pas encore située. Le service « Plan des lots : contours du cadastre » s’active dans Admin › Services.':
 		'The residence has not been located yet. The “Unit map: land-register outlines” service is turned on in Admin › Services.',
 };

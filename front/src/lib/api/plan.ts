@@ -22,6 +22,10 @@ export interface ContourPlan {
 	centre: [number, number];
 	/** L'emprise au sol, en m². */
 	surface: number;
+	/** Son rang, du plus grand au plus petit : « Contour 1 » est le plus grand. */
+	rang: number;
+	/** Porte son numéro sur le dessin (bâtiment rattaché, ou assez grand) — décidé par l'API. */
+	notable: boolean;
 }
 
 export interface PlanResidence {

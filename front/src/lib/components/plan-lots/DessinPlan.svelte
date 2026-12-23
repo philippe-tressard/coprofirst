@@ -41,6 +41,7 @@
 				class:libre={f.nature === 'libre'}
 				class:candidate={f.nature === 'candidate'}
 				class:choisie={f.nature === 'choisie'}
+				class:surligne={f.surligne}
 				points={f.points.map(([x, y]) => `${x},${y}`).join(' ')}
 				vector-effect="non-scaling-stroke"
 			/>
@@ -104,6 +105,11 @@
 	.forme.libre {
 		fill: var(--color-neutre-fond);
 		stroke: var(--color-neutre-bordure);
+	}
+	.forme.surligne {
+		fill: var(--color-warning-fond);
+		stroke: var(--color-accent);
+		stroke-width: 3;
 	}
 	.libelle {
 		fill: var(--color-text);

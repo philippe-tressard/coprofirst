@@ -58,7 +58,9 @@ PARCELLES = [
 ]
 BATIMENTS = [
     _objet(_rect(-15, 5, -5, 25), cleabs="BATIMENT_ESSAI_1"),
-    _objet(_rect(5, 5, 15, 25), cleabs="BATIMENT_ESSAI_2"),
+    _objet(_rect(5, 5, 15, 20), cleabs="BATIMENT_ESSAI_2"),
+    #  Une annexe (un abri) : dans la parcelle, trop petite pour porter un numéro au dessin.
+    _objet(_rect(15.5, 26, 19, 29), cleabs="ANNEXE_ESSAI"),
     #  Le voisin : deux sommets sur cinq dans la parcelle — il la touche, il n'en est pas.
     _objet([(19, 5), (35, 5), (35, 10), (27, 12), (19, 10)], cleabs="BATIMENT_VOISIN"),
 ]
@@ -150,8 +152,12 @@ def test_la_plus_grande_parcelle_proche_est_proposee(ign):
 
 def test_seuls_les_batiments_de_la_parcelle_sont_gardes(ign):
     situation = asyncio.run(sources.situer("1 rue Inventée", ["00001000AA0001"]))
-    assert [r for r, _ in situation.batiments] == ["BATIMENT_ESSAI_1", "BATIMENT_ESSAI_2"]
-    assert [round(abs(geo.aire(c))) for _, c in situation.batiments] == [200, 200]
+    assert [r for r, _ in situation.batiments] == [
+        "BATIMENT_ESSAI_1",
+        "BATIMENT_ESSAI_2",
+        "ANNEXE_ESSAI",
+    ]
+    assert [round(abs(geo.aire(c))) for _, c in situation.batiments] == [200, 150, 10]
     assert situation.angle == 0.0  # la rue longe le bas de la parcelle
 
 
@@ -200,7 +206,7 @@ def test_situer_rattacher_tourner(ign):
         candidats = reponse.json()
         choisies = [p["idu"] for p in candidats["parcelles"] if p["proposee"]]
         plan = admin.post("/plan/situer", json={"parcelles": choisies}).json()
-        assert plan["situe"] and len(plan["contours"]) == 2 and plan["angle"] == 0.0
+        assert plan["situe"] and len(plan["contours"]) == 3 and plan["angle"] == 0.0
         assert plan["source"].startswith("Sources : IGN")
         assert (plan["largeur"], plan["hauteur"]) == pytest.approx((44.0, 34.0))
 
@@ -213,9 +219,27 @@ def test_situer_rattacher_tourner(ign):
 
         #  Relire la source garde le rattachement du contour de même référence.
         plan = admin.post("/plan/situer", json={"parcelles": choisies}).json()
-        assert [c["batiment_id"] for c in plan["contours"]] == [batiment_id, None]
+        assert [c["batiment_id"] for c in plan["contours"]] == [batiment_id, None, None]
         with Session(moteur) as s:
-            assert len(s.exec(select(PlanBatiment)).all()) == 2
+            assert len(s.exec(select(PlanBatiment)).all()) == 3
+
+
+def test_les_contours_se_rangent_du_plus_grand_au_plus_petit(ign):
+    """Le rang et le numéro du dessin se calculent dans l'API : le site et les apps
+    numérotent de même, et une annexe ne couvre pas les bâtiments de son numéro."""
+    with base_http() as moteur:
+        batiment_id = _residence(moteur, actif=True)
+        admin, _ = client_http(moteur, RoleUtilisateur.admin)
+        plan = admin.post("/plan/situer", json={"parcelles": ["00001000AA0001"]}).json()
+        servis = [(c["reference"], c["rang"], c["notable"]) for c in plan["contours"]]
+        assert servis == [
+            ("BATIMENT_ESSAI_1", 1, True),
+            ("BATIMENT_ESSAI_2", 2, True),
+            ("ANNEXE_ESSAI", 3, False),
+        ]
+        annexe = plan["contours"][2]["id"]
+        plan = admin.put(f"/plan/contours/{annexe}", json={"batiment_id": batiment_id}).json()
+        assert plan["contours"][2]["notable"] is True  # rattachée, elle porte son libellé
 
 
 def test_service_coupe_rien_ne_part(ign, monkeypatch):

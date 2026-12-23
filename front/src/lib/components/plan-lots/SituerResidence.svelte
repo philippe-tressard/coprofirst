@@ -75,7 +75,9 @@
 	}
 
 	$: formesCandidats = formesDesCandidats(candidats, cochees);
-	$: formesPlan = formesDuPlan(plan, true);
+	/** Le contour de la ligne qui a le focus (ou la souris), surligné sur le dessin. */
+	let surligne: number | null = null;
+	$: formesPlan = formesDuPlan(plan, true, surligne);
 </script>
 
 <section class="card config-section">
@@ -182,11 +184,17 @@
 						</button>
 					</div>
 					<ul class="contours">
-						{#each plan.contours as c, i (c.id)}
-							<li class="field">
+						{#each plan.contours as c (c.id)}
+							<li
+								class="field"
+								on:focusin={() => (surligne = c.id)}
+								on:focusout={() => (surligne = null)}
+								on:mouseenter={() => (surligne = c.id)}
+								on:mouseleave={() => (surligne = null)}
+							>
 								<label for="contour-{c.id}">
 									{$t('Contour {n} — {surface} m² au sol', {
-										n: fmtNombre(i + 1),
+										n: fmtNombre(c.rang),
 										surface: fmtNombre(Math.round(c.surface)),
 									})}
 								</label>
@@ -196,7 +204,7 @@
 									disabled={enCours}
 									on:change={(e) => rattacher(c.id, e.currentTarget.value)}
 								>
-									<option value="">{$t('Aucun bâtiment (annexe, voisin)')}</option>
+									<option value="">{$t('Sans bâtiment')}</option>
 									{#each plan.batiments as b (b.id)}
 										<option value={b.id}>{b.libelle}</option>
 									{/each}
@@ -222,6 +230,16 @@
 		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 		gap: 1rem;
 		align-items: start;
+	}
+	/*  La liste des contours est longue (une annexe par abri) : elle défile dans son cadre,
+	    à hauteur du dessin, qui reste à l'écran et montre le contour surligné. Un élément
+	    collant n'y tiendrait pas : `.app-shell` coupe le débordement horizontal. */
+	@media (min-width: 768px) {
+		.contours {
+			max-height: 60vh;
+			overflow-y: auto;
+			padding-right: 0.5rem;
+		}
 	}
 	@media (max-width: 767px) {
 		.deux-colonnes {

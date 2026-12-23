@@ -16,17 +16,24 @@ export interface FormePlan {
 	points: [number, number][];
 	libelle?: string;
 	centre?: [number, number];
+	/** La forme de la ligne choisie dans la liste, mise en avant. */
+	surligne?: boolean;
 }
 
-/** Les parcelles et les contours ; `libres` : aussi les contours sans bâtiment, numérotés. */
-export function formesDuPlan(plan: PlanResidence | null, libres: boolean): FormePlan[] {
+/** Les parcelles et les contours ; `libres` : aussi les contours sans bâtiment. Un contour
+ *  porte son libellé (ou son numéro) s'il est notable — l'API en décide — ou `surligne`. */
+export function formesDuPlan(
+	plan: PlanResidence | null,
+	libres: boolean,
+	surligne: number | null = null,
+): FormePlan[] {
 	if (!plan) return [];
 	const parcelles = plan.parcelles.map((p, i) => ({
 		cle: `p${i}`,
 		nature: 'parcelle' as const,
 		points: p,
 	}));
-	const contours = plan.contours.flatMap((c, i) =>
+	const contours = plan.contours.flatMap((c) =>
 		c.batiment_id || libres
 			? [
 					{
@@ -34,7 +41,8 @@ export function formesDuPlan(plan: PlanResidence | null, libres: boolean): Forme
 						nature: c.batiment_id ? ('batiment' as const) : ('libre' as const),
 						points: c.points,
 						centre: c.centre,
-						libelle: c.libelle || String(i + 1),
+						libelle: c.notable || c.id === surligne ? c.libelle || String(c.rang) : undefined,
+						surligne: c.id === surligne,
 					},
 				]
 			: [],
