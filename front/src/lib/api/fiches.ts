@@ -57,7 +57,7 @@ export interface CompteFiche {
 }
 
 /** Un lot de la personne : son lien en clair, qui l'occupe en location (bail en cours, comptes locataires), et —
- *  quand elle n'en est pas copropriétaire (locataire, occupant) — à qui il est. */
+ *  quand il n'est pas à elle seule — à qui il est, elle comprise. */
 export interface LotDeLaPersonne extends MonLot {
 	type_lien_libelle: string;
 	occupants: PersonneLiee[];
@@ -91,6 +91,8 @@ export interface DelegationFiche extends Delegation {
 /** Un badge ou une télécommande sur la fiche : la vue du conseil, et son type. */
 export interface AccesFiche extends AccesAdmin {
 	type_acces: 'vigik' | 'telecommande';
+	/** Ses porteurs qui ont un compte — vide : `porteur_nom` dit le reste (stock, fichier…). */
+	porteurs: PersonneLiee[];
 	type_libelle: string;
 	statut_libelle: string;
 }
@@ -104,7 +106,7 @@ export interface AffaireFiche {
 	close: boolean;
 	lot_id: number | null;
 	lot_nom: string | null;
-	auteur_nom: string;
+	auteur: PersonneLiee;
 	cree_le: string;
 	/** Quand le dossier s'est clos — `null` tant qu'il est ouvert. */
 	ferme_le: string | null;

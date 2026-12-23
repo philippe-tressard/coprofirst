@@ -108,7 +108,7 @@ def html_fiche_personne(
         return formuler_document(gabarit, langue, **valeurs)
 
     c, p = f.compte, f.participation
-    #  La colonne « Copropriétaire » ne paraît que si un lot de la personne n'est pas le sien.
+    #  La colonne « Copropriétaire » ne paraît que si un lot n'est pas à la personne seule.
     copro = any(lot.coproprietaires for lot in f.lots)
     oui, non = t("Oui"), t("Non")
     exclusion = {
