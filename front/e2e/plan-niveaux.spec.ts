@@ -106,6 +106,7 @@ const caseDe = (id: number) => ({
 	id,
 	numero: `${800 + id}`,
 	numero_usage: `${id}`,
+	nom_courant: null,
 	nature: 'logement',
 	libelle_nature: 'Logement',
 	nom_du_lot: `Logement (lot ${800 + id})`,
