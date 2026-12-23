@@ -174,6 +174,23 @@ test('plusieurs lots : une colonne par lot nommé, le total et ce que finance ch
 	);
 });
 
+test('un nom courant long passe à la ligne : le tableau des charges tient dans sa carte (#3959)', async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1280, height: 900 });
+	const long = 'Local à vélos, poussettes et trottinettes du rez-de-chaussée';
+	await ouvrir(page, PROPRIETAIRE, [
+		lot({ nom_courant: long, nom_du_lot: `${long} (lot 901)` }),
+		{ ...PLACE, nom_courant: long, nom_du_lot: `${long} (lot 902)` },
+	]);
+	const tableau = charges(page).getByRole('table');
+	await expect(tableau.getByRole('columnheader', { name: `${long} (lot 901)` })).toBeVisible();
+	const depasse = await tableau.evaluate(
+		(t) => t.scrollWidth - (t.parentElement as HTMLElement).clientWidth,
+	);
+	expect(depasse).toBeLessThanOrEqual(0);
+});
+
 test('l’écart d’une clé se dit une fois sous le tableau, et seul le syndic fait foi', async ({
 	page,
 }) => {

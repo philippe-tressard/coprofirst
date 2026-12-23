@@ -86,10 +86,13 @@ const CLE: CleDeChargesReglee = {
 	libelle_syndic: null,
 };
 
-async function ouvrir(page: Page) {
+/** Un nom proche du plafond de la route (60 caractères). */
+const NOM_LONG = 'Local à vélos, poussettes et trottinettes du rez-de-chaussée';
+
+async function ouvrir(page: Page, place: MonLot = PLACE) {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/auth/me') return ADMIN;
-		if (chemin === '/api/lots/admin/tous') return [PLACE];
+		if (chemin === '/api/lots/admin/tous') return [place];
 		if (chemin === '/api/lots/admin/constats') return CONSTATS;
 		if (chemin === '/api/lots/admin/cles') return [CLE];
 		if (chemin === '/api/lots/admin/cles/7') return { ...CLE, appelee: false };
@@ -175,7 +178,7 @@ test('le nom courant se saisit à côté de la désignation du règlement, et la
 test('le tableau défile seul : la page ne s’élargit pas, même en texte large (#2437) @mise-en-page', async ({
 	page,
 }) => {
-	await ouvrir(page);
+	await ouvrir(page, { ...PLACE, nom_courant: NOM_LONG, nom_du_lot: `${NOM_LONG} (lot 902)` });
 	await expect(page.getByRole('button', { name: 'Périmètres du lot 902' })).toBeVisible();
 	await elargirLeTexte(page);
 	await attendreSansDefilementHorizontal(page);

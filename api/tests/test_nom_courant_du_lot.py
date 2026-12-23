@@ -31,9 +31,24 @@ def test_le_nom_courant_nomme_le_lot_et_garde_son_numero():
 
 
 def test_un_code_de_classeur_n_est_pas_un_terme_du_reglement():
-    for code in ("PS", "ca", " T2 ", "DIV", "", None):
+    for code in ("PS", "ca", " T2 ", "DIV", "", None, *(n.value for n in NatureLot)):
         assert designation_de(code) is None, code
     assert designation_de(" Remise ") == "Remise"
+
+
+def test_la_lecture_par_l_assistant_ne_pose_pas_sa_categorie_comme_terme_de_l_acte():
+    """L'assistant rend une des cinq natures, pas le mot du règlement."""
+    from app.utils import etat_descriptif_ia as ia
+    from app.utils.etat_descriptif import lire
+
+    lecture = ia.LectureIA.model_validate(
+        {
+            "cles": [{"libelle": "Charges générales", "denominateur": 1000}],
+            "lots": [{"lot": "963", "nature": "divers", "page_source": "p. 1"}],
+        }
+    )
+    lignes = lire(ia.en_tableau(lecture)).lignes
+    assert [(li.nature, designation_de(li.nature)) for li in lignes] == [("divers", None)]
 
 
 def test_un_reimport_met_a_jour_la_designation_et_garde_le_nom_courant(batiments, lots_jetables):

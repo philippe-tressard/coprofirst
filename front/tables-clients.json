@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.55.0",
+  "version": "1.56.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -4761,8 +4761,7 @@
         "Attacher un lot": "Attach a unit",
         "Détacher ce lot": "Detach this unit",
         "Choisir un lot…": "Choose a unit…",
-        "{lot}, n° {numero}": "{lot}, no. {numero}",
-        "{lot}, n° {numero} (déjà dessiné)": "{lot}, no. {numero} (already drawn)",
+        "{lot} (déjà dessiné)": "{lot} (already drawn)",
         "Escalier ou ascenseur": "Stairs or lift",
         "Non précisée": "Not specified",
         "Enregistrer et reporter sur les autres niveaux": "Save and carry over to the other levels",

@@ -188,6 +188,12 @@
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}
+	/*  Un nom courant peut être long (#3959) : l'intitulé d'un lot passe à la ligne, seuls
+	    les nombres restent insécables. */
+	.charges thead .nombre {
+		white-space: normal;
+		overflow-wrap: break-word;
+	}
 	.total {
 		font-weight: 600;
 	}

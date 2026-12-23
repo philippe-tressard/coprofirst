@@ -313,7 +313,7 @@ test.describe('l’éditeur, au bureau', () => {
 
 		await pastille(page, 'Choisir').click();
 		await cliquer(page, 4, 10);
-		await page.getByLabel('Attacher un lot').selectOption({ label: 'Logement 813, n° 13' });
+		await page.getByLabel('Attacher un lot').selectOption({ label: 'Logement 813' });
 
 		const corps = await envoye(page);
 		expect(corps.revision).toBe(4);
