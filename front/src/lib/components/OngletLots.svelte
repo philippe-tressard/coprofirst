@@ -11,7 +11,8 @@
     retire pas ; un périmètre POSÉ À LA MAIN survit au recalcul et se retire.
   - Un seul lot déplié à la fois (`#lib/accordeon`).
   - La porte ou la place se corrige sur la ligne dépliée (#3860) : l'import la
-    réécrit depuis son fichier.
+    réécrit depuis son fichier. Le nom courant s'y saisit aussi (#3959), et un import
+    le garde.
   - Les clés de charges telles que le syndic les appelle : `ReglageDesCles` (#2252).
   - Le plan de la résidence, situé par le cadastre et l'IGN : `SituerResidence` (#3930).
 -->
@@ -59,6 +60,8 @@
 	let ajout = false;
 	/** Le lot dont la porte s'enregistre. */
 	let porteEnCours: number | null = null;
+	/** Le lot dont le nom courant s'enregistre. */
+	let nomEnCours: number | null = null;
 
 	let OPTIONS_RELATION: { val: string; label: string }[];
 	$: OPTIONS_RELATION = [
@@ -114,6 +117,18 @@
 		}
 	}
 
+	async function nommer(lot: MonLot, saisie: string) {
+		nomEnCours = lot.id;
+		try {
+			lots = remplacerParId(lots, { ...lot, ...(await lotsAdmin.nommer(lot.id, saisie)) });
+			toast('success', $t('Nom courant du lot {numero} enregistré', { numero: lot.numero }));
+		} catch (e) {
+			toast('error', messageErreur(e));
+		} finally {
+			nomEnCours = null;
+		}
+	}
+
 	function idDuCode(code: string): number | undefined {
 		return arbre.find((p) => p.code === code)?.id;
 	}
@@ -151,7 +166,9 @@
 		.map(([n, label]) => ({ val: String(n), label }));
 	$: affiches = lots
 		.filter((l) => !nature || l.nature === nature)
-		.filter((l) => contientTousLesMots([l.numero, l.numero_usage, l.batiment_nom], recherche))
+		.filter((l) =>
+			contientTousLesMots([l.numero, l.numero_usage, l.nom_courant, l.batiment_nom], recherche),
+		)
 		.sort((a, b) => a.numero.localeCompare(b.numero, 'fr', { numeric: true }));
 	$: selectionnables = arbre.filter((p) => p.actif && p.selectionnable !== false);
 
@@ -196,8 +213,8 @@
 	<ChampRecherche
 		id="lots-recherche"
 		bind:valeur={recherche}
-		placeholder={$t('N° de lot, porte ou place, bâtiment…')}
-		dans={$t('n° de lot, n° de porte ou de place, et bâtiment')}
+		placeholder={$t('N° de lot, nom courant, porte ou place, bâtiment…')}
+		dans={$t('n° de lot, nom courant, n° de porte ou de place, et bâtiment')}
 	/>
 	{#if natures.length > 1}
 		<ChoixPastilles
@@ -230,7 +247,10 @@
 						<tr>
 							<td class="numero-lot">{l.numero}</td>
 							<td>{l.batiment_nom ?? '—'}</td>
-							<td>{l.libelle_nature}</td>
+							<td>
+								{l.libelle_nature}
+								{#if l.nom_courant}<div class="nom-courant">{l.nom_courant}</div>{/if}
+							</td>
 							<td>{l.numero_usage ?? '—'}</td>
 							<td>{l.etage === null ? '—' : l.etage_libelle}</td>
 							<td>{desservi(l)}</td>
@@ -250,6 +270,30 @@
 							<tr>
 								<td colspan="7">
 									<div class="carte-corps">
+										<div class="field porte">
+											<label for="lot-nom-{l.id}">{$t('Nom courant')}</label>
+											<input
+												id="lot-nom-{l.id}"
+												type="text"
+												maxlength="60"
+												value={l.nom_courant ?? ''}
+												disabled={nomEnCours === l.id}
+												aria-describedby="lot-nom-aide-{l.id}"
+												on:change={(e) => nommer(l, e.currentTarget.value)}
+											/>
+											<p class="aide" id="lot-nom-aide-{l.id}">
+												{$t(
+													'Le nom que les résidents emploient, affiché avec le numéro du lot. Enregistré en quittant le champ ; un import de l’état descriptif le garde.',
+												)}
+											</p>
+											{#if l.designation_reglement}
+												<p class="aide">
+													{$t('Désignation du règlement : {designation}', {
+														designation: l.designation_reglement,
+													})}
+												</p>
+											{/if}
+										</div>
 										<div class="field porte">
 											<label for="lot-porte-{l.id}">{$t('Porte ou place')}</label>
 											<input
@@ -345,6 +389,11 @@
 	}
 	.numero-lot {
 		font-weight: 600;
+	}
+	.nom-courant {
+		font-size: var(--fs-sm);
+		color: var(--color-text-muted);
+		overflow-wrap: anywhere;
 	}
 	.porte {
 		margin-bottom: 0.75rem;

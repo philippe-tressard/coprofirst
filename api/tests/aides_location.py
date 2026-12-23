@@ -9,6 +9,9 @@ from __future__ import annotations
 
 from datetime import date
 
+from sqlmodel import select
+
+from app.models.acces import RemiseAcces
 from app.models.core import Lot, TypeLien, UserLot, Vigik
 
 #  Le jour d'entrée des arrivants saisis par le conseil.
@@ -57,3 +60,20 @@ def vigik_du_lot(session, lot, code: str, **champs) -> Vigik:
     session.commit()
     session.refresh(badge)
     return badge
+
+
+def en_main(session, badge) -> tuple:
+    """Où est ce badge : chez le locataire ?, par quel bail, au nom de quel compte."""
+    session.refresh(badge)
+    return (badge.chez_locataire, badge.bail_id, badge.user_id)
+
+
+def gestes_traces(session, badge) -> list[tuple]:
+    """Ses remises et ses retours, dans l'ordre : le geste, le bail, l'auteur."""
+    type_acces = "vigik" if isinstance(badge, Vigik) else "telecommande"
+    lignes = session.exec(
+        select(RemiseAcces)
+        .where(RemiseAcces.objet_id == badge.id, RemiseAcces.type_acces == type_acces)
+        .order_by(RemiseAcces.id)
+    ).all()
+    return [(r.geste, r.bail_id, r.acteur_id) for r in lignes]

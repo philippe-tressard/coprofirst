@@ -235,7 +235,6 @@ def fiche_personne(
                 **lot_read(lot, lues.get(lot.id), langue=langue).model_dump(),
                 type_lien_libelle=libelle_lien(type_lien, langue),
                 occupants=occupants.get(lot.id, []),
-                occupant=next(iter(occupants.get(lot.id, [])), None),
                 coproprietaires=proprietaires.get(lot.id, []),
             ).model_copy(update={"type_lien": type_lien})
         )

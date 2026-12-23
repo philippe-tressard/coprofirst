@@ -38,6 +38,7 @@ from app.utils.etat_descriptif import (
     controler,
     lettre_de,
     lire,
+    designation_de,
     nature_de,
     niveau_de,
     numero_de_lot,
@@ -242,6 +243,7 @@ def appliquer(session: Session) -> dict:
             continue  # lot d'origine divisé : il reste en historique
         nature = nature_de(ligne.nature)
         lot.nature = nature
+        lot.designation_reglement = designation_de(ligne.nature)
         lot.numero_usage = ligne.numero_usage
         niveau = niveau_de(ligne.niveau)
         if niveau is not None:

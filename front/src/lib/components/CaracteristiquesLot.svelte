@@ -41,7 +41,13 @@
 	/** Le lot tel que `/lots/mes-lots` le rend — sa désignation du règlement. */
 	export let designation: Pick<
 		MonLot,
-		'id' | 'numero_usage' | 'perimetres' | 'quotes_parts' | 'alertes'
+		| 'id'
+		| 'numero_usage'
+		| 'designation_reglement'
+		| 'nom_courant'
+		| 'perimetres'
+		| 'quotes_parts'
+		| 'alertes'
 	> | null = null;
 
 	$: situe = (designation?.perimetres ?? []).filter((p) => p.relation === 'situe_dans');
@@ -65,6 +71,14 @@
 	{#if designation?.numero_usage}
 		<dt>{$t('Porte ou place')}</dt>
 		<dd>{designation.numero_usage}</dd>
+	{/if}
+	{#if designation?.nom_courant}
+		<dt>{$t('Nom courant')}</dt>
+		<dd>{designation.nom_courant}</dd>
+	{/if}
+	{#if designation?.designation_reglement}
+		<dt>{$t('Désignation du règlement')}</dt>
+		<dd>{designation.designation_reglement}</dd>
 	{/if}
 	{#if situe.length}
 		<dt>{$t('Situé dans')}</dt>

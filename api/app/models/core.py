@@ -491,5 +491,5 @@ from app.models.synthese import TentativeSynthese as TentativeSynthese  # noqa: 
 from app.models.reglement import QuestionReglement as QuestionReglement  # noqa: E402
 from app.models.reglement import TexteReglement as TexteReglement  # noqa: E402
 
-#  Le plan des lots : le repère et le contour des bâtiments (#3930) — vu par Alembic ici.
+#  Le plan des lots : repère, bâtiments, niveaux et zones (#3930, #3931) — vus par Alembic ici.
 from app.models.plan import PlanBatiment as PlanBatiment, PlanRepere as PlanRepere  # noqa: E402

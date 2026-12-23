@@ -20,6 +20,7 @@ réciter, et une table créée demain est traitée sans qu'on y pense.
 | Référence | Traitement |
 |---|---|
 | `NOT NULL` (la ligne n'existe pas sans son parent) | la ligne est **supprimée**, et ses propres enfants avec |
+| `NOT NULL`, dans une table de liaison sans `id` (sa clé est la paire de ses références) | ses lignes sont **supprimées** ; elle n'a pas d'enfants, sinon la purge refuse |
 | nullable (la référence est un détail de la ligne) | la référence est mise à **NULL**, la ligne reste |
 
 Ce module n'arbitre donc rien : c'est le **schéma** qui dit ce qui part avec le
@@ -59,6 +60,21 @@ def references_entrantes(nom_table: str):
     return trouvees
 
 
+def _refuser_si_referencee(table) -> None:
+    """Une table sans `id` dont une autre dépend ne se purge pas : ses enfants, que la
+    descente retrouve par l'`id` de leur parent, resteraient orphelins sans un mot."""
+    enfants = sorted(
+        autre.name
+        for autre in SQLModel.metadata.tables.values()
+        if any(fk.column.table is table for fk in autre.foreign_keys)
+    )
+    if enfants:
+        raise RuntimeError(
+            f"purge : {table.name} n'a pas de colonne `id` et {', '.join(enfants)} la "
+            "référence — lui donner un `id`, ou apprendre cette clé à la purge."
+        )
+
+
 def purger(session: Session, nom_table: str, ligne_id: int, _vues=None, _profondeur=0) -> dict:
     """Supprime la ligne et tout ce qui en dépend. Rend le compte par table.
 
@@ -79,7 +95,13 @@ def purger(session: Session, nom_table: str, ligne_id: int, _vues=None, _profond
     comptes: dict[str, int] = {}
 
     for table, colonne, obligatoire in references_entrantes(nom_table):
-        if obligatoire:
+        if obligatoire and "id" not in table.columns:
+            #  Une liaison a pour clé ses références : rien à descendre, ses lignes partent.
+            _refuser_si_referencee(table)
+            res = session.exec(delete(table).where(colonne == ligne_id))
+            if res.rowcount:
+                comptes[table.name] = comptes.get(table.name, 0) + res.rowcount
+        elif obligatoire:
             #  La ligne n'existe pas sans son parent : elle part, et ses propres
             #  enfants avec elle. On descend AVANT de supprimer, sinon les
             #  petits-enfants deviendraient orphelins à leur tour.
