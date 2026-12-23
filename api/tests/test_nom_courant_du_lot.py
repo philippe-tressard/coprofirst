@@ -14,8 +14,8 @@ from app.auth.deps import require_cs_or_admin
 from app.database import engine
 from app.main import app
 from app.models.copropriete import Lot, NatureLot, TypeLot
-from app.utils.etat_descriptif import designation_de
 from app.utils.etat_descriptif_application import appliquer, poser
+from app.utils.etat_descriptif_mentions import designation_de
 from app.utils.libelles_lot import nom_du_lot
 
 

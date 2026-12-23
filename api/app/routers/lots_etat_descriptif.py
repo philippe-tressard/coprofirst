@@ -33,9 +33,7 @@ from app.utils.etat_descriptif import (
     FEUILLE_CLES,
     Cle,
     Ligne,
-    lettre_de,
     lire_descriptions,
-    nature_de,
 )
 from app.utils.etat_descriptif_application import (
     LECTURE_ECHEC,
@@ -48,6 +46,7 @@ from app.utils.etat_descriptif_application import (
     ouvrir_lecture_ia,
     poser,
 )
+from app.utils.etat_descriptif_mentions import lettre_de, nature_de
 from app.utils.etat_descriptif_ia import (
     AUCUN_REGLEMENT,
     USAGE_LECTURE_ETAT_DESCRIPTIF,

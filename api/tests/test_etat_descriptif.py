@@ -15,6 +15,7 @@ from app.models.copropriete import Batiment, Lot, NatureLot, TypeLot
 from app.models.perimetre import LotPerimetre, Perimetre
 from app.utils import constats as C
 from app.utils import etat_descriptif as E
+from app.utils import etat_descriptif_mentions as M
 from tests.aides_purge import purger_referentiellement
 from app.utils.etat_descriptif_application import (
     EtatDescriptifRefuse,
@@ -100,12 +101,12 @@ def test_un_fichier_vide_rend_inconnu_jamais_ok():
 
 
 def test_mentions_de_nature_et_de_niveau():
-    assert E.nature_de("T3") == NatureLot.logement
-    assert E.nature_de("ps") == NatureLot.parking
-    assert E.nature_de("Local commercial") == NatureLot.commerce
-    assert E.nature_de("???") is None
-    assert (E.niveau_de("2SS"), E.niveau_de("RDC"), E.niveau_de("-3")) == (-2, 0, -3)
-    assert E.lettre_de("/") is None and E.lettre_de(" x ") == "X"
+    assert M.nature_de("T3") == NatureLot.logement
+    assert M.nature_de("ps") == NatureLot.parking
+    assert M.nature_de("Local commercial") == NatureLot.commerce
+    assert M.nature_de("???") is None
+    assert (M.niveau_de("2SS"), M.niveau_de("RDC"), M.niveau_de("-3")) == (-2, 0, -3)
+    assert M.lettre_de("/") is None and M.lettre_de(" x ") == "X"
 
 
 # ── Contrôles ────────────────────────────────────────────────────────────────
