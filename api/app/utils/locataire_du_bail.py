@@ -118,6 +118,17 @@ def _cle(bail: LocationBail, nom: str) -> str:
     return f"nom:{cle_de_personne(nom)}" if nom else f"bail:{bail.id}"
 
 
+def saisis_au_nom_de(user: Utilisateur, baux: Iterable[LocationBail]) -> list[LocationBail]:
+    """Parmi ces baux sans compte, ceux dont le nom saisi répond à celui de cette personne."""
+    cles = _user_keys(user.nom or "", user.prenom or "")
+    return [
+        b
+        for b in baux
+        if b.locataire_nom
+        and _matches_user(" ".join(filter(None, (b.locataire_nom, b.locataire_prenom))), cles)
+    ]
+
+
 def baux_saisis_pour(session: Session, user: Utilisateur, lot_ids: list[int]) -> list[LocationBail]:
     """Les baux en cours, sans compte, que le conseil a saisis au nom de ce locataire sur ces lots.
 
@@ -128,19 +139,16 @@ def baux_saisis_pour(session: Session, user: Utilisateur, lot_ids: list[int]) ->
     """
     if not lot_ids:
         return []
-    cles = _user_keys(user.nom or "", user.prenom or "")
-    candidats = [
-        b
-        for b in session.exec(
+    candidats = saisis_au_nom_de(
+        user,
+        session.exec(
             select(LocationBail).where(
                 LocationBail.lot_id.in_(lot_ids),  # type: ignore[union-attr]
                 LocationBail.locataire_id.is_(None),  # type: ignore[union-attr]
                 LocationBail.statut != StatutBail.termine,
             )
-        ).all()
-        if b.locataire_nom
-        and _matches_user(" ".join(filter(None, (b.locataire_nom, b.locataire_prenom))), cles)
-    ]
+        ).all(),
+    )
     foyers = {_foyer(b) for b in candidats}
     return sorted(candidats, key=lambda b: b.id) if len(foyers) == 1 else []
 
@@ -191,6 +199,7 @@ __all__ = [
     "champs_du_locataire",
     "effacer_contact",
     "rattacher_aux_baux_saisis",
+    "saisis_au_nom_de",
     "noms_affiches",
     "rattacher_compte",
 ]

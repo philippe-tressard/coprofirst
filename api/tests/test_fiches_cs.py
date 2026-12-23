@@ -37,6 +37,8 @@ from app.models.core import (
     Utilisateur,
 )
 from app.models.roles import ROLE_OPERATEUR
+from app.routers.admin.fiches_pdf import html_fiche_personne
+from app.routers.admin.fiches_schemas import FichePersonne
 from tests.aides_base import compte
 from tests.aides_fiches_cs import dossier_d_essai, lignes_recherche
 from tests.aides_http import (
@@ -242,6 +244,36 @@ def test_la_fiche_d_un_locataire_dit_a_qui_est_son_lot(moteur):
     ]
     claire = http.get(f"/admin/fiches/personnes/{ids['claire']}").json()["lots"]
     assert all(lot["coproprietaires"] == [] for lot in claire)
+
+
+@pytest.mark.parametrize("actif", [True, False])
+def test_la_fiche_d_une_coproprietaire_nomme_son_conjoint_inscrit(moteur, actif):
+    """Deux comptes copropriétaires du même lot (23/12/2026) : chaque fiche nomme les deux.
+    Un lien coupé ne compte pas — le lot redevient le sien seul, et la fiche se tait."""
+    ids = dossier_d_essai(moteur)
+    with Session(moteur) as s:
+        marc = compte(s, prefixe="marc", prenom="Marc", nom="PERRIN")
+        lien = TypeLien.bailleur
+        s.add(UserLot(user_id=marc.id, lot_id=ids["logement"], type_lien=lien, actif=actif))
+        s.commit()
+        marc_id = marc.id
+    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+    attendus = {ids["claire"], marc_id} if actif else set()
+    for lecture in (ids["claire"], marc_id) if actif else (ids["claire"],):
+        fiche = http.get(f"/admin/fiches/personnes/{lecture}").json()
+        logement = next(lot for lot in fiche["lots"] if lot["id"] == ids["logement"])
+        assert {p["id"] for p in logement["coproprietaires"]} == attendus
+        #  Le badge du lot est aux deux : chacun a son lien, pas un texte pour deux.
+        assert [p["id"] for p in fiche["acces"][0]["porteurs"]] == (
+            [ids["claire"], marc_id] if actif else [ids["claire"]]
+        )
+        for affaire in fiche["affaires"]:
+            assert affaire["auteur"]["id"] == ids["claire"]
+            assert affaire["auteur"]["nom"] == affaire["auteur_nom"]
+        html = html_fiche_personne(
+            FichePersonne.model_validate(fiche), site_nom="R", logo_png=None, langue="fr"
+        )
+        assert ("<th>Copropriétaire</th>" in html) is actif
 
 
 def test_un_bail_sans_bailleur_se_lit_sur_la_fiche_du_lot(moteur):

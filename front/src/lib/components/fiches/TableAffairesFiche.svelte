@@ -13,6 +13,7 @@
 	export let affaires: AffaireFiche[];
 	/** Sur la fiche d'un lot : la colonne « Lot » ne dirait que lui. */
 	export let sansLot = false;
+	import PersonneFiche from './PersonneFiche.svelte';
 	import TableFiche from './TableFiche.svelte';
 </script>
 
@@ -36,7 +37,7 @@
 			</td>
 			<td>{fmtDate(a.cree_le)}</td>
 			<td>{fmtDate(a.ferme_le)}</td>
-			<td>{a.auteur_nom}</td>
+			<td><PersonneFiche personne={a.auteur} /></td>
 		</tr>
 	{/each}
 </TableFiche>

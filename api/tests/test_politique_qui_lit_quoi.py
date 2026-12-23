@@ -49,6 +49,11 @@ ACCES = [
         "l'annonce de votre arrivée",
     ),
     (
+        "le conseil accueille un locataire sans compte, au fil et au groupe s'il le coche",
+        ("routers/bailleur/bienvenue.py", "partager_whatsapp"),
+        "même sans compte (nom et bâtiment seulement), et l'envoyer alors au groupe",
+    ),
+    (
         "le locataire lit l'adresse et le téléphone de son bailleur",
         ("routers/bailleur/acces.py", "bailleur_telephone="),
         "votre locataire lit votre nom, votre adresse électronique et votre téléphone",
@@ -119,7 +124,7 @@ def test_la_politique_ne_reserve_plus_les_donnees_au_conseil():
     """🔴 Le défaut exact : « accessibles uniquement » au conseil et à l'administrateur."""
     assert destinataires.ACCES_ANCIEN not in _politique()
     assert "accessibles uniquement" not in _texte()
-    assert destinataires.QUI_LIT_QUOI in _politique()
+    assert destinataires.QUI_LIT_QUOI_BIENVENUE in _politique()
 
 
 def test_les_puces_neuves_sont_dans_leur_section():
