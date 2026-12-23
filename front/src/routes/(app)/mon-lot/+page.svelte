@@ -11,7 +11,7 @@
 		lots as lotsApi,
 		bailleur as bailApi,
 		type Bail,
-		type BailLocataire,
+		type Location,
 		type MonLot,
 	} from '#lib/api/index.ts';
 	import { toast } from '#lib/components/Toast.svelte';
@@ -88,7 +88,7 @@
 	//  l'identique ici et dans le composant qui le rend.
 
 	// ── State (locataire bail) ────────────────────────────────────────────────
-	let monBailData: BailLocataire | null = null;
+	let locations: Location[] = [];
 
 	// ── State (lots) ──────────────────────────────────────────────────────────
 	let lots: MonLot[] = [];
@@ -168,9 +168,9 @@
 	async function chargerSelonRole() {
 		if ($isLocataire) {
 			try {
-				monBailData = await bailApi.monBail();
+				locations = await bailApi.mesLocations();
 			} catch (e) {
-				//  « Pas de bail » est une réponse `null`, jamais une erreur (#1459).
+				//  « Pas de bail » est une liste vide, jamais une erreur (#1459).
 				toast('error', messageErreur(e, $t('Impossible de charger votre bail')));
 			}
 		}
@@ -286,7 +286,7 @@
 			</div>
 		{:else if $isLocataire}
 			<!-- ── Vue locataire : lot loué via bail, et ses lots en propre ── -->
-			<LotsLocataire bail={monBailData} {lots} onRattache={relireLots} />
+			<LotsLocataire baux={locations} {lots} onRattache={relireLots} />
 		{:else if $isBailleur}
 			<!-- ── Vue bailleur : lots possédés + locataires ── -->
 			<LotsBailleur

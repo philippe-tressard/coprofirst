@@ -405,6 +405,13 @@ _CONSERVATION = (
     "application renewing it.</li>"
     "<li>Leases recorded by a landlord, with the tenant's identity entered in them: kept as "
     "long as the landlord's account exists, and deleted with it.</li>"
+    "<li>Lease history: each action on a lease (creation, correction, end, deletion, items "
+    "and access fobs handed over or returned) is kept with its author and date, as evidence "
+    "in case of a dispute. The name, e-mail address, telephone and notes entered are not "
+    "copied into it. The landlord, the co-owners' council and the tenant of the lease may "
+    "read it. It is deleted three years after the end of the lease or its deletion, or after "
+    "the last action recorded if later; deleting the lease or the landlord's account does not "
+    "erase it earlier. An author's name disappears from it with their account.</li>"
     + CONSERVATION_PERSONNES_EXTERIEURES_EN
     + CONSERVATION_DONNEES_EN
     + "</ul>"

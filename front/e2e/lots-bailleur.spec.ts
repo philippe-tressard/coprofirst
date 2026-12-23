@@ -86,14 +86,19 @@ test('chargement direct : un locataire voit son bail (le rôle est attendu)', as
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/auth/me') return LOCATAIRE;
 		if (chemin === '/api/lots/mes-lots') return [];
-		if (chemin === '/api/bailleur/mon-bail')
-			return {
-				...BAIL,
-				lot_numero: '12',
-				lot_nom: 'Logement 321 (lot 12)',
-				lot_batiment_nom: 'Bât. 2',
-				lot_type: 'appartement',
-			};
+		if (chemin === '/api/bailleur/mes-locations')
+			return [
+				{
+					...BAIL,
+					lot_numero: '12',
+					lot_nom: 'Logement 321 (lot 12)',
+					lot_batiment_nom: 'Bât. 2',
+					lot_type: 'appartement',
+					bailleur_cle: 'compte:7',
+					objets: [],
+					acces: [],
+				},
+			];
 	});
 	await page.goto('/mon-lot');
 	await attendreHydratation(page);

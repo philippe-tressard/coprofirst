@@ -12,18 +12,26 @@ from sqlmodel import Session
 
 from app.auth.deps import get_current_user
 from app.database import get_session
-from app.models.core import Batiment, Lot, StatutBail, Utilisateur
+from app.models.bailleur import LocationBail, StatutBail
+from app.models.core import Batiment, Lot, Utilisateur
 from app.utils import noms
-from app.utils.acces_bail import baux_en_cours_du_locataire, confies
+from app.utils.acces_bail import (
+    baux_du_locataire,
+    baux_en_cours_du_locataire,
+    confies,
+    objets_remis,
+)
 from app.utils.batiments import libelle_batiment_ou
 from app.utils.entree_bail import entree_servie
 from app.utils.etages import etage_label
 from app.utils.langue import langue_de_la_requete
 from app.utils.lecture import lire_objet
 from app.utils.libelles_lot import libelle_type_complet, nom_du_lot
+from app.utils.ordre_baux import ranger_par_personne
 from app.utils.valeurs import valeur
 
 from .acces import AccesOut, _sortie
+from .commun import ObjetRecuOut
 
 router = APIRouter()
 
@@ -90,10 +98,45 @@ def mon_bail(
     request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Locataire inscrit : voir son bail actif et les accès confiés par le bailleur."""
-    langue = langue_de_la_requete(request)
     bail = next(iter(baux_en_cours_du_locataire(session, user.id)), None)
-    if not bail:
-        return None
+    return _servir(session, bail, langue_de_la_requete(request)) if bail else None
+
+
+class LocationOut(BailLocataireOut):
+    """Un bail du locataire, en cours ou terminé, avec ce qui lui a été remis (#3974)."""
+
+    date_sortie_reelle: Optional[date] = None
+    #: Les baux de même clé forment une carte : un bailleur peut louer logement et parking.
+    bailleur_cle: str = ""
+    objets: List[ObjetRecuOut] = []
+
+
+@router.get("/mes-locations", response_model=List[LocationOut])
+def mes_locations(
+    user: Utilisateur = Depends(get_current_user),
+    session: Session = Depends(get_session),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
+):
+    """Locataire : TOUS ses baux — logement, cave, parking —, terminés compris, en lecture.
+
+    `mon-bail` n'en rend qu'un, et les apps publiées le lisent : il ne change pas.
+    """
+    langue = langue_de_la_requete(request)
+    baux = baux_du_locataire(session, user.id)
+    cles = dict.fromkeys((b.id for b in baux), "locataire")
+    return [
+        _servir(session, bail, langue, LocationOut)
+        for bail in ranger_par_personne(session, baux, cles)
+    ]
+
+
+def _servir(
+    session: Session,
+    bail: LocationBail,
+    langue: str,
+    schema: type[BailLocataireOut] = BailLocataireOut,
+) -> BailLocataireOut:
+    """Le bail tel que son locataire le lit."""
     #  Un bail sans bailleur inscrit (#3778) : les champs du bailleur restent vides.
     bailleur = session.get(Utilisateur, bail.bailleur_id) if bail.bailleur_id else None
     bail_lot = session.get(Lot, bail.lot_id)
@@ -103,8 +146,19 @@ def mon_bail(
     acces_list = [
         _sortie(session, {}, cle, o, langue=langue) for cle, o in confies(session, bail.id)
     ]
+    #  Le bail fini, on ne joint plus son bailleur : la minimisation vaut dans les deux sens
+    #  (`locataire_du_bail.effacer_contact`). Son nom reste.
+    joignable = bailleur if bail.statut != StatutBail.termine else None
+    propres = (
+        {
+            "bailleur_cle": f"compte:{bail.bailleur_id}" if bail.bailleur_id else "",
+            "objets": [ObjetRecuOut.model_validate(o) for o in objets_remis(session, bail.id)],
+        }
+        if schema is LocationOut
+        else {}
+    )
     return lire_objet(
-        BailLocataireOut,
+        schema,
         bail,
         lot_numero=bail_lot.numero if bail_lot else None,
         lot_nom=nom_du_lot(bail_lot, langue) if bail_lot else None,
@@ -125,7 +179,8 @@ def mon_bail(
         **entree_servie(bail),
         bailleur_nom=bailleur.nom if bailleur else "",
         bailleur_prenom=bailleur.prenom if bailleur else "",
-        bailleur_email=bailleur.email if bailleur else None,
-        bailleur_telephone=bailleur.telephone if bailleur else None,
+        bailleur_email=joignable.email if joignable else None,
+        bailleur_telephone=joignable.telephone if joignable else None,
         acces=acces_list,
+        **propres,
     )

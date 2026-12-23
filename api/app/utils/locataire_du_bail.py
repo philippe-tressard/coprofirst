@@ -35,7 +35,9 @@ from typing import Iterable, Optional
 from sqlalchemy.orm import object_session
 from sqlmodel import Session, select
 
+from app.models.bailleur import NatureGeste
 from app.models.core import LocationBail, StatutBail, Utilisateur
+from app.utils.historique_bail import tracer
 from app.utils.noms import cle_de_personne, nom_affiche
 from app.utils.rapprochement_noms import _matches_user, _user_keys
 from app.utils.recuperer import precharger
@@ -52,10 +54,14 @@ COORDONNEES_SAISIES = (
 COORDONNEES_DE_CONTACT = ("locataire_email", "locataire_telephone")
 
 
-def rattacher_compte(bail: LocationBail, user_id: Optional[int]) -> None:
+def rattacher_compte(
+    bail: LocationBail, user_id: Optional[int], *, inscription: bool = False
+) -> None:
     """LA porte : ce compte devient le locataire du bail, et ce qui était saisi s'efface.
 
     `user_id` vide ne détache rien ici : un bail sans compte garde ce qu'on y a saisi.
+    `inscription` : c'est la personne qui, en s'inscrivant, rejoint son bail — l'historique
+    le dit (`utils/historique_bail`) ; une correction s'y inscrit, elle, chez qui la fait.
     Ne committe pas.
     """
     if user_id is None or bail.locataire_id == user_id:
@@ -64,6 +70,9 @@ def rattacher_compte(bail: LocationBail, user_id: Optional[int]) -> None:
     for champ in COORDONNEES_SAISIES:
         setattr(bail, champ, None)
     _badges_suivent(bail)
+    session = object_session(bail)
+    if inscription and session is not None and bail.id is not None:
+        tracer(session, bail, NatureGeste.locataire_inscrit, user_id)
 
 
 def detacher_compte(bail: LocationBail) -> None:
@@ -206,7 +215,7 @@ def rattacher_aux_baux_saisis(
 
     baux = baux_saisis_pour(session, user, lot_ids)
     for bail in baux:
-        rattacher_compte(bail, user.id)
+        rattacher_compte(bail, user.id, inscription=True)
         session.add(bail)
     if not baux:
         return []

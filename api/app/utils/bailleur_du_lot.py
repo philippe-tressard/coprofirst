@@ -28,7 +28,9 @@ from typing import Optional
 
 from sqlmodel import Session, select
 
+from app.models.bailleur import NatureGeste
 from app.models.core import LocationBail, StatutBail, UserLot, Utilisateur
+from app.utils.historique_bail import tracer
 from app.utils.journal_securite import journaliser_securite
 from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
 from app.utils.valeurs import valeur
@@ -85,6 +87,7 @@ def adopter_baux_sans_bailleur(session: Session) -> int:
             continue
         bail.bailleur_id = bailleur
         session.add(bail)
+        tracer(session, bail, NatureGeste.bailleur_inscrit, bailleur)
         #  Des IDENTIFIANTS, jamais un nom (`test_journal_securite.py`).
         journaliser_securite("bail_repris", cible_id=bailleur, detail=f"bail {bail.id}")
         repris += 1

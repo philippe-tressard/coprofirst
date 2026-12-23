@@ -74,6 +74,9 @@ TACHES_PERMANENTES: dict[str, str] = {
     "aucun avertissement ni aucune suppression : la durée de conservation annoncée par la "
     "politique de confidentialité redevient fictive",
     "purge_notifications_lues": "la purge nocturne des notifications LUES de plus de douze mois (#2535, `utils/purge_notifications`) — la cloche et la page Notifications regrossissent sans fin, et la durée de conservation annoncée par la politique de confidentialité redevient fictive",
+    "purge_historique_bail": "l'effacement, trois ans après la fin d'un bail, de l'historique "
+    "de ses gestes et de ses badges (#3974) — la durée de conservation annoncée par la "
+    "politique de confidentialité redevient fictive",
     "sante_plateforme": "le contrôle du disque à partir de la deuxième copropriété "
     "(#1814) — un disque plein n'est plus signalé par l'application ; seule "
     "l'infrastructure le voit encore (`check-reliability.sh`) — et celui de la copie "

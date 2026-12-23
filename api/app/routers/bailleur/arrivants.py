@@ -43,6 +43,7 @@ from app.utils import horloge
 from app.utils.acces_bail import adopter_declares
 from app.utils.acces_passation import passer_au_suivant
 from app.utils.bailleur_du_lot import bailleur_du_lot
+from app.utils.historique_bail import tracer_creation
 from app.utils.journal_securite import journaliser_securite
 from app.utils.limiter import LIMITE_RECHERCHE_DE_PERSONNES, limiter
 from app.utils.locataire_du_bail import meme_locataire, rattacher_compte
@@ -157,6 +158,7 @@ def enregistrer_arrivant(
         crees.append(bail)
     session.flush()
     for bail in crees:
+        tracer_creation(session, bail, user.id)
         adopter_declares(session, bail)
         passer_au_suivant(session, rendus.get(bail.lot_id, []), bail, user)
         for ancien in remplaces.get(bail.lot_id, []):
@@ -192,7 +194,7 @@ def corriger_arrivant(
     """Conseil / admin : corriger un bail, qu'il ait un bailleur ou non."""
     bail = ou_404(session, LocationBail, bail_id, "Bail")
     exiger_locataire(session, data.locataire_id, deja=bail.locataire_id)
-    modifier_bail(session, bail, data)
+    modifier_bail(session, bail, data, user)
     session.commit()
     session.refresh(bail)
     return lire_baux(session, [bail], BailArrivantOut)[0]

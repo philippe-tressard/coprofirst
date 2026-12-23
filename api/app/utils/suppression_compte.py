@@ -49,8 +49,10 @@ from app.models.core import (
     UserLot,
     Utilisateur,
 )
+from app.models.bailleur import NatureGeste
 from app.models.communaute import PetiteAnnonce
 from app.utils.acces_bail import objets_remis
+from app.utils.historique_bail import tracer
 from app.utils.fichiers_sans_porteur import effacer_apres_validation
 from app.utils.photos import parse_photos
 from app.utils.purge_referentielle import purger
@@ -253,6 +255,8 @@ def supprimer_compte(session: Session, user_id: int) -> dict[str, int]:
         bail.locataire_id = None
         session.add(bail)
     for bail in session.exec(select(LocationBail).where(LocationBail.bailleur_id == user_id)).all():
+        #  Sans auteur : le bail part avec le compte. Son historique lui survit (#3974).
+        tracer(session, bail, NatureGeste.supprime, None, [{"champ": "compte_bailleur"}])
         for obj in objets_remis(session, bail.id):
             session.delete(obj)
         session.delete(bail)

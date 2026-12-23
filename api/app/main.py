@@ -280,6 +280,9 @@ async def lifespan(app: FastAPI):
         id="purge_comptes_inactifs",
     )
 
+    from app.utils.purge_historique_bail import enregistrer as _purge_historique_bail
+
+    _purge_historique_bail(scheduler)  # 04:44, trois ans après la fin du bail (#3974)
     from app.utils.purge_notifications import enregistrer as _purge_notifications
 
     _purge_notifications(scheduler)  # 04:38, les notifications lues de plus d'un an (#2535)

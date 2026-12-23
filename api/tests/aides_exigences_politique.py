@@ -218,6 +218,12 @@ EXIGENCES = [
         ("notification lue",),
     ),
     (
+        #  #3974 : l'historique des baux annonce sa durée.
+        "la durée de conservation de l'historique des baux, appliquée par sa purge",
+        ("utils/purge_historique_bail.py", "CONSERVATION_ANS"),
+        ("historique des baux", "trois ans après la fin du bail"),
+    ),
+    (
         #  #3803 : les réponses du syndic aux relances, déclarées avec leur durée.
         "la durée de conservation des réponses aux relances, appliquée par leur purge",
         ("utils/conservation_donnees.py", "CONSERVATION_RELANCES_JOURS"),

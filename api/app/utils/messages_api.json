@@ -4186,5 +4186,135 @@
       "fr": "Sans compte",
       "en": "No account"
     }
+  },
+  "baux": {
+    "bail_bail_enregistre": {
+      "fr": "Bail enregistré",
+      "en": "Lease recorded"
+    },
+    "bail_bail_corrige": {
+      "fr": "Bail corrigé",
+      "en": "Lease corrected"
+    },
+    "bail_bail_termine": {
+      "fr": "Bail terminé",
+      "en": "Lease ended"
+    },
+    "bail_bail_supprime": {
+      "fr": "Bail supprimé",
+      "en": "Lease deleted"
+    },
+    "bail_compte_du_locataire_rattache_au_bail": {
+      "fr": "Compte du locataire rattaché au bail",
+      "en": "Tenant's account linked to the lease"
+    },
+    "bail_bail_repris_par_le_coproprietaire_inscrit": {
+      "fr": "Bail repris par le copropriétaire inscrit",
+      "en": "Lease taken over by the registered co-owner"
+    },
+    "bail_objet_remis_au_locataire": {
+      "fr": "{objet} : remis au locataire",
+      "en": "{objet}: handed to the tenant"
+    },
+    "bail_objet_fiche_corrigee": {
+      "fr": "{objet} : fiche corrigée",
+      "en": "{objet}: record corrected"
+    },
+    "bail_objet_rendu": {
+      "fr": "{objet} : rendu",
+      "en": "{objet}: returned"
+    },
+    "bail_objet_declare_perdu": {
+      "fr": "{objet} : déclaré perdu",
+      "en": "{objet}: reported lost"
+    },
+    "bail_objet_retire_de_l_inventaire": {
+      "fr": "{objet} : retiré de l'inventaire",
+      "en": "{objet}: removed from the inventory"
+    },
+    "bail_type_acces_objet_remis_au_locataire": {
+      "fr": "{type_acces} {objet} : remis au locataire",
+      "en": "{type_acces} {objet}: handed to the tenant"
+    },
+    "bail_type_acces_objet_rendu": {
+      "fr": "{type_acces} {objet} : rendu",
+      "en": "{type_acces} {objet}: returned"
+    },
+    "bail_date_d_entree": {
+      "fr": "Date d'entrée",
+      "en": "Move-in date"
+    },
+    "bail_sortie_prevue": {
+      "fr": "Sortie prévue",
+      "en": "Planned move-out"
+    },
+    "bail_date_de_sortie": {
+      "fr": "Date de sortie",
+      "en": "Move-out date"
+    },
+    "bail_locataire": {
+      "fr": "Locataire",
+      "en": "Tenant"
+    },
+    "bail_coordonnees_du_locataire": {
+      "fr": "Coordonnées du locataire",
+      "en": "Tenant's contact details"
+    },
+    "bail_notes": {
+      "fr": "Notes",
+      "en": "Notes"
+    },
+    "bail_type": {
+      "fr": "Type",
+      "en": "Type"
+    },
+    "bail_libelle": {
+      "fr": "Libellé",
+      "en": "Label"
+    },
+    "bail_quantite": {
+      "fr": "Quantité",
+      "en": "Quantity"
+    },
+    "bail_reference": {
+      "fr": "Référence",
+      "en": "Reference"
+    },
+    "bail_remis_le": {
+      "fr": "Remis le",
+      "en": "Handed over on"
+    },
+    "bail_rendu_le": {
+      "fr": "Rendu le",
+      "en": "Returned on"
+    },
+    "bail_avec_le_compte_du_bailleur_supprime": {
+      "fr": "Avec le compte du bailleur, supprimé",
+      "en": "With the landlord's account, deleted"
+    },
+    "bail_cle": {
+      "fr": "Clé",
+      "en": "Key"
+    },
+    "bail_telecommande": {
+      "fr": "Télécommande",
+      "en": "Remote control"
+    },
+    "bail_vigik": {
+      "fr": "Vigik",
+      "en": "Vigik access fob"
+    },
+    "bail_autre": {
+      "fr": "Autre",
+      "en": "Other"
+    },
+    "bail_champ_apres": {
+      "fr": "{champ} : {apres}",
+      "en": "{champ}: {apres}"
+    },
+    "bail_champ_avant_vers_apres": {
+      "fr": "{champ} : {avant} → {apres}",
+      "en": "{champ}: {avant} → {apres}"
+    }
   }
 }

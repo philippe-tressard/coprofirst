@@ -34,6 +34,17 @@ from app.utils.bailleur_du_lot import bailleur_du_lot
 from app.utils.types_acces import TYPES_ACCES
 
 
+def baux_du_locataire(session: Session, locataire_id: int) -> list[LocationBail]:
+    """Tous les baux de ce locataire, terminés compris, le plus récent d'abord (#3974)."""
+    return list(
+        session.exec(
+            select(LocationBail)
+            .where(LocationBail.locataire_id == locataire_id)
+            .order_by(LocationBail.cree_le.desc())  # type: ignore[attr-defined]
+        ).all()
+    )
+
+
 def baux_en_cours_du_locataire(session: Session, locataire_id: int) -> list[LocationBail]:
     """Les baux de ce locataire qui ne sont pas terminés (#3432)."""
     return list(
