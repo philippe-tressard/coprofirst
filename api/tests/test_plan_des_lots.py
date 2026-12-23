@@ -248,6 +248,12 @@ def test_les_contours_se_rangent_du_plus_grand_au_plus_petit(ign):
         annexe = plan["contours"][2]["id"]
         plan = admin.put(f"/plan/contours/{annexe}", json={"batiment_id": batiment_id}).json()
         assert plan["contours"][2]["notable"] is True  # rattachée, elle porte son libellé
+        #  Le cadastre coupe parfois un bâtiment en deux (le corps, la bande des balcons) : son
+        #  nom ne s'écrit qu'une fois, sur le plus grand morceau (#3979).
+        grand = plan["contours"][0]["id"]
+        plan = admin.put(f"/plan/contours/{grand}", json={"batiment_id": batiment_id}).json()
+        assert [c["notable"] for c in plan["contours"]] == [True, True, False]
+        assert plan["contours"][0]["libelle"] == plan["contours"][2]["libelle"] != ""
 
 
 def test_service_coupe_rien_ne_part(ign, monkeypatch):

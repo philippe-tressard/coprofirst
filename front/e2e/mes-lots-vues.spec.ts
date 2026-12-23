@@ -96,18 +96,22 @@ test('le locataire voit l’état de son bail par la table des états', async ({
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/auth/me') return LOCATAIRE;
 		if (chemin === '/api/lots/mes-lots') return [];
-		if (chemin === '/api/bailleur/mon-bail')
-			return {
-				...BAIL,
-				statut: 'en_cours_sortie',
-				lot_numero: '12',
-				lot_nom: 'Logement 321 (lot 12)',
-				lot_batiment_nom: 'Bât. 2',
-				lot_type: 'appartement',
-				lot_etage: 2,
-				//  Servi par l'API (`lot_etage_libelle`, #2633) : l'écran le lit.
-				lot_etage_libelle: '2ème',
-			};
+		if (chemin === '/api/bailleur/mes-locations')
+			return [
+				{
+					...BAIL,
+					acces: [],
+					objets: [],
+					statut: 'en_cours_sortie',
+					lot_numero: '12',
+					lot_nom: 'Logement 321 (lot 12)',
+					lot_batiment_nom: 'Bât. 2',
+					lot_type: 'appartement',
+					lot_etage: 2,
+					//  Servi par l'API (`lot_etage_libelle`, #2633) : l'écran le lit.
+					lot_etage_libelle: '2ème',
+				},
+			];
 	});
 	await page.goto('/mon-lot');
 	await attendreHydratation(page);

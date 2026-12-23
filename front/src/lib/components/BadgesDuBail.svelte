@@ -19,18 +19,23 @@
 	/**  `null` : pas encore lus. */
 	export let acces: AccesBail[] | null;
 	export let echec = false;
-	export let client: ClientAccesBail;
+	/**  `null` avec `modifiable` faux : le locataire lit, il n'agit pas (#3974). */
+	export let client: ClientAccesBail | null = null;
 	/**  Faux : qui regarde lit sans agir (`peutConfier`, arbitrage n° 98). */
 	export let modifiable: boolean;
-	export let onChange: () => Promise<void>;
+	export let onChange: () => Promise<void> = async () => {};
+	/**  Ce que dit la liste vide ; par défaut, celle du lot. */
+	export let vide: string | null = null;
 
 	let enCours = false;
 
 	async function agir(a: AccesBail, geste: 'remettre' | 'rendre') {
+		if (!client) return;
+		const routes = client;
 		enCours = true;
 		await tenter(
 			async () => {
-				await client[geste](bail.id, unSeul(a));
+				await routes[geste](bail.id, unSeul(a));
 				await onChange();
 			},
 			geste === 'remettre'
@@ -47,7 +52,9 @@
 	<div class="badges-bail">
 		<div class="badges-titre">{$t('Vigik et télécommandes')}</div>
 		{#if acces.length === 0}
-			<p class="text-muted-sm">{$t('Aucun Vigik ni télécommande rattaché à ce lot.')}</p>
+			<p class="text-muted-sm">
+				{vide ?? $t('Aucun Vigik ni télécommande rattaché à ce lot.')}
+			</p>
 		{/if}
 		<ul>
 			{#each acces as a (a.type + a.id)}

@@ -20,7 +20,7 @@
 	export let tailleMax: number;
 
 	$: couleurs = teinteDe(teinte);
-	$: texte = tailleLibelle(points, libelle, tailleMax);
+	$: texte = tailleLibelle(points, libelle, centre, tailleMax);
 </script>
 
 <polygon

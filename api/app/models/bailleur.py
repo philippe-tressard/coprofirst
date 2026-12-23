@@ -95,3 +95,49 @@ class RemiseObjet(SQLModel, table=True):
     cree_le: NaiveDatetime = Field(default_factory=horloge.maintenant)
 
     bail: Optional[LocationBail] = Relationship(back_populates="objets")
+
+
+class NatureGeste(str, Enum):
+    """Ce qui a été fait sur un bail (`GesteBail.geste`)."""
+
+    cree = "cree"
+    corrige = "corrige"
+    termine = "termine"
+    supprime = "supprime"
+    locataire_inscrit = "locataire_inscrit"  # son compte est rattaché au bail
+    bailleur_inscrit = "bailleur_inscrit"  # le copropriétaire inscrit reprend le bail
+    objet_remis = "objet_remis"
+    objet_corrige = "objet_corrige"
+    objet_rendu = "objet_rendu"
+    objet_perdu = "objet_perdu"
+    objet_supprime = "objet_supprime"
+
+
+class GesteBail(SQLModel, table=True):
+    """Un geste fait sur un bail ou sur son inventaire — QUI, QUOI, QUAND (#3974).
+
+    L'historique lu en cas de litige. Il survit au bail : `bail_id` et `lot_id` sont des
+    repères, sans clé. `bailleur_id` et `locataire_id` disent à qui le bail était AU
+    MOMENT du geste : c'est ce qui permet de le lire quand le bail n'existe plus.
+    Les badges ont leur propre table (`RemiseAcces`) ; les deux se lisent ensemble.
+
+    ⚠️ Aucun nom, courriel, téléphone ni texte de note : `changements` nomme le champ
+    touché, et n'en garde la valeur que pour une date, un libellé d'objet, sa quantité.
+    Ne s'écrit que par `utils/historique_bail.tracer` ; s'efface par
+    `utils/purge_historique_bail`.
+    """
+
+    __tablename__ = "geste_bail"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    bail_id: int = Field(index=True)
+    lot_id: int = Field(index=True)
+    geste: str = Field(max_length=20)
+    #: Le libellé de l'objet remis, tel qu'il était au geste ; vide pour le bail lui-même.
+    objet: Optional[str] = None
+    #: JSON : `[{"champ", "avant", "apres"}]`.
+    changements: Optional[str] = None
+    acteur_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id", index=True)
+    bailleur_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id", index=True)
+    locataire_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id", index=True)
+    le: NaiveDatetime = Field(default_factory=horloge.maintenant)

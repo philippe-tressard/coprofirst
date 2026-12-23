@@ -44,6 +44,7 @@ from typing import Iterable
 from fastapi import HTTPException
 from sqlmodel import Session, select
 
+from app.auth.appartenance import est_locataire_du_bail
 from app.models.copropriete import Lot
 from app.models.core import LocationBail, StatutBail, Ticket, Utilisateur
 from app.utils import horloge
@@ -91,7 +92,7 @@ def arrivees_anciennes(session: Session, cles: dict[int, str]) -> dict[int, bool
 def accueilli_par_le_conseil(session: Session, user: Utilisateur) -> bool:
     """Le conseil a-t-il déjà accueilli cette personne, à son compte ou à son nom ?"""
     accueillis = _baux_accueillis(session)
-    if any(b.locataire_id == user.id for b in accueillis):
+    if any(est_locataire_du_bail(b, user) for b in accueillis):
         return True
     #  Son bail ne lui est pas encore rattaché. Le rapprochement des noms admet le nom de
     #  famille seul : juste sur les lots d'une personne, il ferait ici d'un parent ou d'un

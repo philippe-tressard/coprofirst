@@ -11,7 +11,7 @@ du module central).
 from datetime import date, datetime
 from typing import List, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from app.auth.appartenance import conseil_decide_des_acces
 from app.utils.bailleur_du_lot import coproprietaires_des_lots
@@ -39,7 +39,9 @@ from app.models.core import (
 # ── Schemas in / out ─────────────────────────────────────────────────────────
 
 
-class ObjetOut(BaseModel):
+class ObjetRecuOut(BaseModel):
+    """Un objet de l'inventaire tel que le LOCATAIRE le lit : sans la note du bailleur (#3974)."""
+
     id: int
     bail_id: int
     type: TypeObjet
@@ -49,11 +51,15 @@ class ObjetOut(BaseModel):
     statut: StatutObjet
     remis_le: Optional[date]
     rendu_le: Optional[date]
-    notes: Optional[str]
     cree_le: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ObjetOut(ObjetRecuOut):
+    """Le même, pour le bailleur et le conseil."""
+
+    notes: Optional[str]
 
 
 class BailOut(BaseModel):

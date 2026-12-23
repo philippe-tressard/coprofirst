@@ -413,7 +413,7 @@ def _auto_match_baux_locataire(user, session: Session) -> int:
     matched = 0
     for bail in baux:
         #  La porte unique : l'inscription fait foi, la saisie s'efface (#3778).
-        rattacher_compte(bail, user.id)
+        rattacher_compte(bail, user.id, inscription=True)
         session.add(bail)
         matched += 1
     return matched

@@ -84,6 +84,23 @@ def exiger_bail_du_bailleur(session: Session, bail_id: int, user: Utilisateur) -
     return bail
 
 
+def est_locataire_du_bail(bail: LocationBail, user: Utilisateur) -> bool:
+    """Ce compte est-il le locataire de ce bail, en cours ou terminé ?"""
+    return bail.locataire_id == user.id
+
+
+def exiger_bail_du_locataire(session: Session, bail_id: int, user: Utilisateur) -> LocationBail:
+    """Le bail, si ce compte en est le locataire — **403** sinon (#3974).
+
+    Terminé compris : l'ancien locataire lit toujours ce qui s'est fait pendant son bail.
+    Ni le conseil ni le bailleur n'entrent par ici : ils ont leur route, et lisent plus.
+    """
+    bail = ou_404(session, LocationBail, bail_id, "Bail")
+    if not est_locataire_du_bail(bail, user):
+        raise HTTPException(status_code=403, detail="Accès interdit")
+    return bail
+
+
 def exiger_lot_du_bailleur(session: Session, lot_id: int, user: Utilisateur) -> Lot:
     """Le lot, si ce compte peut le donner à bail — **403** sinon (#1535).
 

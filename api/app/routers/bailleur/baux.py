@@ -19,10 +19,18 @@ from sqlmodel import Session, select
 from app.auth.adresse_compte import adresse_masquee, compte_par_adresse
 from app.auth.deps import require_cs_or_admin, require_proprietaire
 from app.database import get_session
+from app.models.bailleur import NatureGeste
 from app.models.core import (
     LocationBail,
     StatutBail,
     Utilisateur,
+)
+from app.utils.historique_bail import (
+    changement,
+    etat,
+    tracer,
+    tracer_correction,
+    tracer_creation,
 )
 from app.utils.lecture import lire_objet
 from app.utils.limiter import LIMITE_RECHERCHE_DE_PERSONNES, limiter
@@ -98,6 +106,8 @@ def supprimer_bail(
     bail = ou_404(session, LocationBail, bail_id, "Bail")
     #  Libérer les accès confiés au locataire — la même règle qu'à la fin du bail.
     rendre_au_bailleur(session, bail, acteur_id=user.id)
+    #  L'historique survit au bail (#3974) : ce geste-ci en est la dernière ligne.
+    tracer(session, bail, NatureGeste.supprime, user.id)
     # Supprimer les objets remis
     for obj in objets_remis(session, bail_id):
         session.delete(obj)
@@ -144,13 +154,16 @@ def bailleur_du_bail_cree(session: Session, lot, user: Utilisateur) -> Optional[
     return bailleur_du_lot(session, lot.id)
 
 
-def modifier_bail(session: Session, bail: LocationBail, data: BailUpdate) -> None:
+def modifier_bail(
+    session: Session, bail: LocationBail, data: BailUpdate, acteur: Utilisateur
+) -> None:
     """Corriger un bail — par la porte unique du locataire (`utils/locataire_du_bail`).
 
     Un compte rattaché fait foi : les coordonnées envoyées avec lui sont ignorées.
     Désigner `locataire_id: null` détache le compte, et ce qui est saisi redevient
     le locataire. Ne committe pas.
     """
+    avant = etat(bail)
     champs = data.model_dump(exclude_unset=True)
     if "locataire_id" in champs:
         compte = champs.pop("locataire_id")
@@ -164,6 +177,7 @@ def modifier_bail(session: Session, bail: LocationBail, data: BailUpdate) -> Non
     for k, v in champs.items():
         setattr(bail, k, v)
     rattacher_compte(bail, compte)
+    tracer_correction(session, bail, avant, acteur.id)
     bail.mis_a_jour_le = horloge.maintenant()
     session.add(bail)
 
@@ -187,6 +201,13 @@ def terminer(
     bail.date_sortie_reelle = date_sortie or horloge.aujourd_hui()
     bail.mis_a_jour_le = horloge.maintenant()
     session.add(bail)
+    tracer(
+        session,
+        bail,
+        NatureGeste.termine,
+        acteur.id,
+        [changement("date_sortie_reelle", None, bail.date_sortie_reelle)],
+    )
     ailleurs = [(cle, o) for cle, o in rendus if o.lot_id not in lots_remplaces]
     laisser_a_son_autre_bail(session, ailleurs, bail, acteur)
     return rendus
@@ -273,6 +294,7 @@ def creer_bail_multi(
         created.append(bail)
     session.flush()
     for bail in created:
+        tracer_creation(session, bail, user.id)
         adopter_declares(session, bail)
     session.commit()
     for b in created:
@@ -300,7 +322,7 @@ def update_bail(
 ):
     bail = bail_avec_bailleur(session, bail_id, user)
     exiger_locataire(session, data.locataire_id, deja=bail.locataire_id)
-    modifier_bail(session, bail, data)
+    modifier_bail(session, bail, data, user)
     session.commit()
     session.refresh(bail)
     return lire_baux(session, [bail])[0]

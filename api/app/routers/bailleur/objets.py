@@ -23,6 +23,7 @@ from sqlmodel import Session
 
 from app.auth.deps import require_proprietaire
 from app.database import get_session
+from app.models.bailleur import LocationBail, NatureGeste
 from app.models.core import (
     RemiseObjet,
     StatutObjet,
@@ -31,10 +32,25 @@ from app.models.core import (
 
 from .commun import ObjetCreate, ObjetOut, ObjetUpdate, RetourObjet
 from app.auth.appartenance import exiger_bail_du_bailleur
+from app.utils.historique_bail import changement, differences, etat, tracer
 from app.utils.recuperer import ou_404
 from app.utils.acces_bail import objets_remis
 
 router = APIRouter()
+
+
+def _designation(objet: RemiseObjet) -> str:
+    """« Clé porte palière × 2 » — ce que l'historique garde de l'objet, même supprimé."""
+    return f"{objet.libelle} × {objet.quantite}" if objet.quantite != 1 else objet.libelle
+
+
+def _bail_et_objet(
+    session: Session, bail_id: int, obj_id: int, user: Utilisateur
+) -> tuple[LocationBail, RemiseObjet]:
+    """Le bail de ce bailleur (403 sinon), et l'objet de SON inventaire (404 sinon)."""
+    bail = exiger_bail_du_bailleur(session, bail_id, user)
+    return bail, ou_404(session, RemiseObjet, obj_id, "Objet", sous={"bail_id": bail_id})
+
 
 # ── Routes objets ─────────────────────────────────────────────────────────────
 
@@ -57,7 +73,7 @@ def ajouter_objet(
     user: Utilisateur = Depends(require_proprietaire),
     session: Session = Depends(get_session),
 ):
-    exiger_bail_du_bailleur(session, bail_id, user)
+    bail = exiger_bail_du_bailleur(session, bail_id, user)
     objet = RemiseObjet(
         bail_id=bail_id,
         type=data.type,
@@ -70,6 +86,8 @@ def ajouter_objet(
         cree_le=horloge.maintenant(),
     )
     session.add(objet)
+    remis = [changement("remis_le", None, objet.remis_le)] if objet.remis_le else []
+    tracer(session, bail, NatureGeste.objet_remis, user.id, remis, _designation(objet))
     session.commit()
     session.refresh(objet)
     return objet
@@ -83,10 +101,12 @@ def update_objet(
     user: Utilisateur = Depends(require_proprietaire),
     session: Session = Depends(get_session),
 ):
-    exiger_bail_du_bailleur(session, bail_id, user)
-    objet = ou_404(session, RemiseObjet, obj_id, "Objet", sous={"bail_id": bail_id})
+    bail, objet = _bail_et_objet(session, bail_id, obj_id, user)
+    avant, nom = etat(objet), _designation(objet)
     for k, v in data.model_dump(exclude_unset=True).items():
         setattr(objet, k, v)
+    if dits := differences(avant, etat(objet)):
+        tracer(session, bail, NatureGeste.objet_corrige, user.id, dits, nom)
     session.add(objet)
     session.commit()
     session.refresh(objet)
@@ -101,10 +121,12 @@ def retour_objet(
     user: Utilisateur = Depends(require_proprietaire),
     session: Session = Depends(get_session),
 ):
-    exiger_bail_du_bailleur(session, bail_id, user)
-    objet = ou_404(session, RemiseObjet, obj_id, "Objet", sous={"bail_id": bail_id})
+    bail, objet = _bail_et_objet(session, bail_id, obj_id, user)
     objet.statut = StatutObjet.perdu if data.perdu else StatutObjet.rendu
     objet.rendu_le = data.rendu_le or horloge.aujourd_hui()
+    geste = NatureGeste.objet_perdu if data.perdu else NatureGeste.objet_rendu
+    rendu = [changement("rendu_le", None, objet.rendu_le)]
+    tracer(session, bail, geste, user.id, rendu, _designation(objet))
     session.add(objet)
     session.commit()
     session.refresh(objet)
@@ -118,7 +140,7 @@ def supprimer_objet(
     user: Utilisateur = Depends(require_proprietaire),
     session: Session = Depends(get_session),
 ):
-    exiger_bail_du_bailleur(session, bail_id, user)
-    objet = ou_404(session, RemiseObjet, obj_id, "Objet", sous={"bail_id": bail_id})
+    bail, objet = _bail_et_objet(session, bail_id, obj_id, user)
+    tracer(session, bail, NatureGeste.objet_supprime, user.id, objet=_designation(objet))
     session.delete(objet)
     session.commit()

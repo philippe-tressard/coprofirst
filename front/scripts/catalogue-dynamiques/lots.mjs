@@ -87,6 +87,11 @@ export function declarations({ valeur }) {
 			cles: () => [sections.quand, sections.au_nom_de],
 		},
 		{
+			fichier: 'lib/components/LotsLocataire.svelte',
+			raison: 'le titre des baux terminés du locataire (`TITRE_ARCHIVES`, #lib/archives)',
+			cles: () => [valeur('src/lib/archives.ts', 'TITRE_ARCHIVES', true)],
+		},
+		{
 			fichier: 'lib/components/OngletGestionLocative.svelte',
 			raison: 'le titre du sous-onglet des archives (`TITRE_ARCHIVES`, #lib/archives)',
 			cles: () => [valeur('src/lib/archives.ts', 'TITRE_ARCHIVES', true)],

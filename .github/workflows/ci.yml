@@ -1636,13 +1636,13 @@ jobs:
           # Les écrans que personne n'a ouverts (#1630) : la comparaison de la table
           # des pages aux pages vues, éprouvée sur le module que le site embarque.
           npm run lint:ecrans-non-visites
-          # La mécanique des cartes dépliables (#640) : elle vivait DEUX fois
-          # dans `espace-cs` — membres du CS et du syndic —, avec deux fonctions
-          # de retrait littéralement identiques, et rien ne l'éprouvait. Le
-          # décalage d'index après un retrait est la partie qu'on recopie sans la
-          # relire : une erreur d'un cran ouvre la carte du voisin, et cela ne se
-          # voit qu'en supprimant un membre du MILIEU de la liste.
+          # La mécanique des cartes dépliables (#640) : le décalage d'index après un
+          # retrait ouvrirait la carte du voisin, ce qui ne se voit qu'en supprimant
+          # un membre du MILIEU de la liste (le pourquoi : en-tête du script).
           npm run lint:liste-depliable
+          # Le nom d'une zone du plan des lots (#3979) : l'éditeur contre la table que
+          # `test_plan_geometrie.py` exécute contre l'API.
+          npm run lint:plan-libelles
           # Un seul bloc déplié à la fois, partout (30/09/2026) : l'autotest de
           # `#lib/accordeon` (groupes, correction qui reste ouverte, main rendue à
           # la destruction) et le refus d'un nouvel état d'ouverture en `Set`.

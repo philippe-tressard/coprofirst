@@ -27,7 +27,8 @@ export interface ObjetRemis {
 	statut: string;
 	remis_le: string | null;
 	rendu_le: string | null;
-	notes: string | null;
+	/**  Absente chez le locataire : les notes sont celles du bailleur (#3974). */
+	notes?: string | null;
 	cree_le: string;
 }
 
@@ -183,6 +184,32 @@ export interface BailLocataire {
 	acces: AccesBail[];
 }
 
+/**  Un bail du locataire connecté, en cours ou terminé — `LocationOut` (#3974). */
+export interface Location extends BailLocataire {
+	/**  Le bailleur, servi : les baux de même clé forment une carte. */
+	bailleur_cle: string;
+	date_sortie_reelle: string | null;
+	objets: ObjetRemis[];
+}
+
+/**  Un geste fait sur un bail, en clair — `GesteBailOut` (#3974). */
+export interface GesteBail {
+	texte: string;
+	/**  « Date d'entrée : 01/12/2026 → 15/12/2026 », une par champ touché. */
+	precisions: string[];
+	/**  `null` : personne ne l'a fait à la main (la fin du bail, un compte supprimé). */
+	auteur: string | null;
+	le: string;
+}
+
+/**  Un bail qui n'existe plus, et son historique — `BailSupprimeOut` (#3974). */
+export interface BailSupprime {
+	bail_id: number;
+	lot_nom: string;
+	supprime_le: string;
+	historique: GesteBail[];
+}
+
 export const bailleur = {
 	mesBaux: () => api.get<Bail[]>('/bailleur/mes-baux'),
 	//  🔴 `creerBail` A ÉTÉ RETIRÉE (12/09/2026, #932), avec son endpoint.
@@ -258,5 +285,16 @@ export const bailleur = {
 	historiqueAccesDuLot: (bail_id: number) =>
 		api.get<RemiseAcces[]>(`/bailleur/arrivants/${bail_id}/acces/historique`),
 	mesAccesRecus: () => api.get<AccesBail[]>('/bailleur/mes-acces-recus'),
-	monBail: () => api.get<BailLocataire | null>('/bailleur/mon-bail'),
+	//  `mon-bail` n'en rend qu'un : les apps le lisent, le site lit tous ceux du locataire.
+	mesLocations: () => api.get<Location[]>('/bailleur/mes-locations'),
+	//  L'historique d'un bail (#3974) : le bailleur, le conseil, le locataire du bail —
+	//  chacun sa route, et ce qu'elle lui laisse lire.
+	historiqueBail: (bail_id: number) => api.get<GesteBail[]>(`/bailleur/baux/${bail_id}/historique`),
+	historiqueArrivant: (bail_id: number) =>
+		api.get<GesteBail[]>(`/bailleur/arrivants/${bail_id}/historique`),
+	historiqueLocation: (bail_id: number) =>
+		api.get<GesteBail[]>(`/bailleur/mes-locations/${bail_id}/historique`),
+	bauxSupprimes: () => api.get<BailSupprime[]>('/bailleur/baux-supprimes'),
+	bauxSupprimesDuConseil: () => api.get<BailSupprime[]>('/bailleur/baux-supprimes-du-conseil'),
+	mesLocationsSupprimees: () => api.get<BailSupprime[]>('/bailleur/mes-locations-supprimees'),
 };

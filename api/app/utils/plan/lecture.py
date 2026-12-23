@@ -20,7 +20,7 @@ from app.models.copropriete import Batiment
 from app.models.plan import PlanBatiment, PlanRepere
 from app.utils import horloge
 from app.utils.batiments import libelle_batiment
-from app.utils.plan import geo
+from app.utils.plan import aires, geo
 from app.utils.plan.atelier import recaler_les_niveaux
 from app.utils.plan.sources import SOURCE, Candidats, Situation
 
@@ -46,7 +46,9 @@ class ContourPlan(BaseModel):
     surface: float
     #: Son rang, du plus grand au plus petit : « Contour 1 » est le plus grand.
     rang: int
-    #: Porte son numéro sur le dessin : un bâtiment rattaché, ou assez grand pour en être un.
+    #: Porte son nom ou son numéro sur le dessin : le plus grand contour d'un bâtiment — un
+    #: seul, que le cadastre l'ait coupé en deux ou non (#3979) —, ou un contour sans bâtiment
+    #: assez grand pour en être un.
     notable: bool
 
 
@@ -103,6 +105,15 @@ def lire_plan(session: Session, langue: str) -> PlanResidence:
     formes = [geo.a_l_ecran(f, repere.angle) for f in parcelles + contours]
     cadrees, largeur, hauteur = geo.cadrer(formes)
     libelles = {b.id: b.libelle for b in liste}
+    ranges = sorted(
+        (
+            (round(abs(geo.aire(brut)), 1), ligne, points)
+            for ligne, points, brut in zip(lignes, cadrees[len(parcelles) :], contours)
+        ),
+        key=lambda t: (-t[0], t[1].id),
+    )
+    #  Du plus petit au plus grand : le plus grand contour de chaque bâtiment reste.
+    porte_le_nom = {ligne.batiment_id: ligne.id for _, ligne, _ in reversed(ranges)}
     return PlanResidence(
         situe=True,
         adresse_lue=repere.adresse_lue,
@@ -118,21 +129,14 @@ def lire_plan(session: Session, langue: str) -> PlanResidence:
                 batiment_id=ligne.batiment_id,
                 libelle=libelles.get(ligne.batiment_id, ""),
                 points=points,
-                centre=geo.centre(points),
+                centre=aires.point_interieur(points, libelles.get(ligne.batiment_id, "")),
                 surface=surface,
                 rang=rang,
-                notable=bool(ligne.batiment_id) or surface >= SURFACE_NOTABLE,
+                notable=porte_le_nom[ligne.batiment_id] == ligne.id
+                if ligne.batiment_id
+                else surface >= SURFACE_NOTABLE,
             )
-            for rang, (surface, ligne, points) in enumerate(
-                sorted(
-                    (
-                        (round(abs(geo.aire(brut)), 1), ligne, points)
-                        for ligne, points, brut in zip(lignes, cadrees[len(parcelles) :], contours)
-                    ),
-                    key=lambda t: (-t[0], t[1].id),
-                ),
-                start=1,
-            )
+            for rang, (surface, ligne, points) in enumerate(ranges, start=1)
         ],
         batiments=liste,
     )

@@ -15,6 +15,7 @@ import type { MonLot } from '../src/lib/api/patrimoine';
 import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
 import { chargesSimulees } from './charges-simulees';
 import { attendreLisible, forcerTheme } from './contraste-ecran';
+import { attendreSansDefilementHorizontal } from './defilement';
 
 const PROPRIETAIRE = { ...MEMBRE_CS, role: 'résident', roles: ['résident'] };
 const BAILLEUR = {
@@ -157,6 +158,7 @@ const charges = (page: Page) =>
 test('plusieurs lots : une colonne par lot nommé, le total et ce que finance chaque clé', async ({
 	page,
 }) => {
+	await page.setViewportSize({ width: 1280, height: 900 }); // le tableau croisé : au bureau (#3976)
 	await ouvrir(page, PROPRIETAIRE, [lot({}), PLACE]);
 	const tableau = charges(page).getByRole('table');
 	await expect(tableau.getByRole('columnheader', { name: 'Logement (lot 901)' })).toBeVisible();
@@ -225,6 +227,7 @@ test('la carte d’un lot ne répète plus les chiffres et renvoie à sa colonne
 test('la vue du bailleur porte le même tableau, et ses cartes renvoient à leur colonne', async ({
 	page,
 }) => {
+	await page.setViewportSize({ width: 1280, height: 900 }); // le tableau croisé : au bureau (#3976)
 	await ouvrir(page, BAILLEUR, [lot({}), PLACE]);
 	await expect(
 		charges(page).getByRole('columnheader', { name: 'Place 5 & 6 (lot 902)' }),
@@ -235,30 +238,66 @@ test('la vue du bailleur porte le même tableau, et ses cartes renvoient à leur
 	await expect(carte.getByRole('link', { name: /Voir sa colonne/ })).toBeVisible();
 });
 
-test('sur smartphone, au-delà de deux lots : une clé par bloc, le détail par lot dessous', async ({
+const CAVE = lot({
+	...PLACE,
+	id: 3,
+	numero: '903',
+	type: 'cave',
+	nature: 'cave',
+	numero_usage: null,
+	libelle_type: 'Cave',
+	libelle_type_complet: 'Cave',
+	libelle_nature: 'Cave',
+	nom_du_lot: 'Cave (lot 903)',
+	quotes_parts: PLACE.quotes_parts?.map((q) => ({ ...q, numerateur: 1 })) ?? null,
+});
+
+test('sur smartphone, dès deux lots : une clé par bloc, le détail par lot dessous', async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
-	const cave = lot({
-		...PLACE,
-		id: 3,
-		numero: '903',
-		type: 'cave',
-		nature: 'cave',
-		numero_usage: null,
-		designation_reglement: null,
-		nom_courant: null,
-		libelle_type: 'Cave',
-		libelle_type_complet: 'Cave',
-		libelle_nature: 'Cave',
-		nom_du_lot: 'Cave (lot 903)',
-		quotes_parts: PLACE.quotes_parts?.map((q) => ({ ...q, numerateur: 1 })) ?? null,
-	});
-	await ouvrir(page, PROPRIETAIRE, [lot({}), PLACE, cave]);
+	await ouvrir(page, PROPRIETAIRE, [lot({}), PLACE, CAVE]);
 	await expect(charges(page).getByRole('table')).toBeHidden();
 	const bloc = charges(page).locator('li', { hasText: "Escalier A'" });
 	await expect(bloc).toContainText('L’escalier qui dessert les deux niveaux de sous-sol');
 	await expect(bloc).toContainText('Place 5 & 6 (lot 902) : 6 · Cave (lot 903) : 1');
+});
+
+for (const [combien, lots] of [
+	['un lot', [lot({})]],
+	['deux lots', [lot({}), PLACE]],
+	['trois lots', [lot({}), PLACE, CAVE]],
+] as [string, MonLot[]][])
+	test(`sur smartphone, ${combien} : aucune part hors de la carte (#3976) @mise-en-page`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await ouvrir(page, PROPRIETAIRE, lots);
+		const generales = charges(page).locator('tr, li').filter({ hasText: 'Charges générales' });
+		await expect(generales.filter({ visible: true })).toHaveCount(1);
+		await expect(generales.filter({ visible: true })).toContainText('174 lots y contribuent');
+		await expect
+			.poll(() =>
+				charges(page).evaluate((carte) => {
+					const bord = carte.getBoundingClientRect().right;
+					return [...carte.querySelectorAll('th, td, li *')]
+						.filter((e) => e.getBoundingClientRect().right > bord + 0.5)
+						.map((e) => e.textContent?.trim());
+				}),
+			)
+			.toEqual([]);
+		await attendreSansDefilementHorizontal(page, 'Mes lots');
+	});
+
+test('sur smartphone, « Voir sa colonne » désigne la part du lot dans chaque bloc', async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await ouvrir(page, BAILLEUR, [lot({}), PLACE]);
+	const carte = page.locator('.lot-possede-card', { hasText: '902' });
+	await carte.getByRole('link', { name: /Voir sa colonne/ }).click();
+	const bloc = charges(page).locator('.vue-blocs li', { hasText: 'Charges générales' });
+	await expect(bloc.locator('.surligne')).toHaveText('Place 5 & 6 (lot 902) : 9');
 });
 
 test('aligné sur l’appel de fonds : le libellé du syndic, les clés non appelées repliées', async ({
@@ -295,7 +334,7 @@ test('@sombre — Mes lots : le tableau des charges de plusieurs lots se lit au 
 	page,
 }) => {
 	await ouvrir(page, PROPRIETAIRE, [lot({}), PLACE]);
-	await expect(charges(page).getByRole('table')).toBeVisible();
+	await expect(charges(page)).toBeVisible();
 	await forcerTheme(page, 'sombre');
 	await attendreLisible(page, '#contenu');
 });

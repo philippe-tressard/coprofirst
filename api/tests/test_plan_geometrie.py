@@ -2,12 +2,19 @@
 
 from __future__ import annotations
 
+import json
 import math
+import pathlib
 
 import pytest
 
-from app.utils.plan import aires, geo
+from app.utils.plan import aires
 from tests.aides_plan_niveaux import rect, tourne
+
+#: Des formes inventées, et la place de leur nom : l'éditeur du site exécute les mêmes.
+CAS_LIBELLES = json.loads(
+    (pathlib.Path(__file__).parent / "donnees" / "plan_libelles.json").read_text(encoding="utf-8")
+)["cas"]
 
 
 def test_l_aire_commune_est_exacte_quelle_que_soit_la_forme():
@@ -55,9 +62,26 @@ def test_l_axe_suit_les_murs_et_reste_dans_le_sens_du_plan():
     assert abs(droit[0][1] - droit[1][1]) < 0.1
 
 
-def test_le_libelle_d_un_l_tombe_dedans():
-    ell = [(0, 0), (20, 0), (20, 3), (3, 3), (3, 20), (0, 20)]
-    assert geo.dedans(aires.point_interieur(ell), ell)
+@pytest.mark.parametrize("cas", CAS_LIBELLES, ids=lambda c: c["nom"])
+def test_un_nom_se_pose_ou_il_tient(cas):
+    """La table est aussi celle de l'éditeur (`npm run lint:plan-libelles`) : un nom ne change
+    pas de place quand on enregistre (#3979)."""
+    points = [(x, y) for x, y in cas["points"]]
+    x, y = centre = aires.point_interieur(points, cas["texte"])
+    assert centre == pytest.approx(cas["centre"], abs=0.02)
+    #  Ce que vaut la taille : à elle, la boîte du nom tient dans la zone ; au-delà, elle en sort.
+    taille = aires.taille_du_libelle(points, cas["texte"], centre)
+    lettres = max(2, len(cas["texte"])) * 0.62 / 0.9
+    demi = (lettres / 2, 1 / 1.2)
+    if cas["debout"]:
+        taille, demi = taille * 1.4, demi[::-1]
+
+    def dehors(t: float) -> float:
+        boite = rect(x - t * demi[0], y - t * demi[1], x + t * demi[0], y + t * demi[1])
+        return 4 * t * t * demi[0] * demi[1] - aires.aire_commune([points], [boite])
+
+    assert dehors(taille) == pytest.approx(0, abs=1e-6)
+    assert dehors(taille * 1.1) > 1e-3
 
 
 def test_une_porte_suit_son_mur():

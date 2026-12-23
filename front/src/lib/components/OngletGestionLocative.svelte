@@ -32,9 +32,8 @@
 	import { remplacerParId } from '#lib/utils.ts';
 	import FormulaireBail from '#lib/components/FormulaireBail.svelte';
 	import BadgesDuBail from '#lib/components/BadgesDuBail.svelte';
-	import InventaireBail from '#lib/components/InventaireBail.svelte';
-	import { fmtDateShort } from '#lib/date.ts';
-	import { safeHtml } from '#lib/sanitize.ts';
+	import BauxSupprimes from '#lib/components/BauxSupprimes.svelte';
+	import BlocBail from '#lib/components/BlocBail.svelte';
 	import GesteEnPlace from '#lib/components/GesteEnPlace.svelte';
 	import Onglet from '#lib/components/Onglet.svelte';
 	import { quandAuthResolue } from '#lib/stores/auth.ts';
@@ -44,7 +43,6 @@
 	import {
 		accueillie,
 		champsLocataire,
-		entreeDuBail,
 		gestesBail,
 		lotsACocher,
 		lotsDuConseil,
@@ -66,7 +64,6 @@
 		? routeSousOnglet('espace-cs', 'baux', 'archives')
 		: routeSousOnglet('mon-lot', 'location', 'archives');
 	import { routeSousOnglet } from '#lib/routes-onglets.ts';
-	import BadgeStatutBail from '#lib/components/BadgeStatutBail.svelte';
 	import EntetePersonneBail from '#lib/components/EntetePersonneBail.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { lotSitue } from '#lib/nom-lot.ts';
@@ -114,7 +111,7 @@
 		if (refus) return toast('error', refus);
 		savingBail = true;
 		try {
-			const nouvellesBaux = await gestesBail(conseil).creer({
+			const nouvellesBaux = await routes.creer({
 				lot_ids: [...newBailLotIds],
 				...newBail,
 				locataire_id: newBailLocataireId ?? null,
@@ -148,7 +145,7 @@
 		if (!bailATerminer) return;
 		const cible = bailATerminer;
 		await tenter(async () => {
-			const updated = await gestesBail(conseil).terminer(cible.id, {
+			const updated = await routes.terminer(cible.id, {
 				date_sortie_reelle: dateSortie || null,
 			});
 			baux = remplacerParId(baux, updated);
@@ -181,6 +178,7 @@
 	}
 
 	//  Les badges de chaque bail en cours, en UNE lecture, relus dès que la liste change (#3955).
+	$: routes = gestesBail(conseil);
 	$: client = conseil ? accesDuConseil : accesDuBailleur;
 	const badges = badgesDesBaux();
 	function relireBadges(..._quand: unknown[]) {
@@ -282,128 +280,102 @@
 				<EntetePersonneBail
 					bail={premierBail}
 					{ouvrirEditionLocataire}
-					ouvrirAccesBail={conseil ? null : ouvrirAccesBail}
 					bienvenuePubliee={conseil ? () => (baux = accueillie(baux, group.cle)) : null}
 				/>
 
 				<!-- Détails par bail (lot) -->
 				{#each group.baux as bail (bail.id)}
 					{@const lot = [...lots, ...duConseil.lots].find((l) => l.id === bail.lot_id)}
-					<div class="bloc-bail">
-						<div class="entete-bail">
-							<div class="lot-bail">
-								{#if lot}
-									<span class="lbc-lot-badge">{lotSitue(lot.batiment_nom, lot.nom_du_lot)}</span>
-								{/if}
-								{#if group.baux.length > 1}
-									<BadgeStatutBail statut={bail.statut} compact />
-								{/if}
-							</div>
-							<!--  Les gestes du bail, ensemble à droite : trois enfants d'un
-								      `space-between` posaient « Terminer » au milieu de la ligne. -->
-							<div class="gestes-bail">
-								{#if bail.statut !== 'termine'}
-									{#if conseil}
-										<!--  Le conseil lit les badges du LOT de chaque bail — le Vigik de
-										      l'appartement, la télécommande du parking (#3934). -->
-										<button class="btn btn-xs btn-outline" on:click={() => ouvrirAccesBail(bail)}>
-											🔑 {$t('Accès')}
-										</button>
-									{/if}
-									{#if peutConfier(bail, conseil)}
-										<button
-											class="btn btn-xs btn-outline"
-											on:click={() => affecterAuto(bail)}
-											title={$t('Affecter automatiquement les accès recommandés')}
-										>
-											🪄 {$t('Auto')}
-										</button>
-									{/if}
-									<!--  Le MODE se lit sur le bouton qui l'a ouvert
-									      (`aria-pressed`, `ux-patterns` §13 bis). -->
+					<BlocBail
+						{bail}
+						lieu={lot ? lotSitue(lot.batiment_nom, lot.nom_du_lot) : ''}
+						avecStatut={group.baux.length > 1}
+						modifiable={bail.statut !== 'termine'}
+						historique={routes.historique}
+						onObjets={(objets) => majObjets(bail.id, objets)}
+					>
+						{#snippet gestes()}
+							{#if bail.statut !== 'termine'}
+								<!--  Les badges se gèrent bail par bail, pour le bailleur comme pour le
+								      conseil : le Vigik de l'appartement, la télécommande du parking
+								      (#3934, #3974). -->
+								<button class="btn btn-xs btn-outline" on:click={() => ouvrirAccesBail(bail)}>
+									🔑 {$t('Accès')}
+								</button>
+								{#if peutConfier(bail, conseil)}
 									<button
-										class="btn btn-xs btn-danger"
-										aria-pressed={bailATerminer?.id === bail.id}
-										on:click={() => {
-											bailATerminer = bailATerminer?.id === bail.id ? null : bail;
-											dateSortie = '';
-										}}
+										class="btn btn-xs btn-outline"
+										on:click={() => affecterAuto(bail)}
+										title={$t('Affecter automatiquement les accès recommandés')}
 									>
-										{bailATerminer?.id === bail.id ? $t('Annuler') : $t('Terminer')}
+										🪄 {$t('Auto')}
 									</button>
 								{/if}
-								{#if conseil}
-									<button
-										class="btn btn-xs btn-danger"
-										on:click={() => {
-											void supprimerBail(bail);
-										}}
-									>
-										🗑️ {$t('Supprimer')}
-									</button>
-								{/if}
-							</div>
-						</div>
+								<!--  Le MODE se lit sur le bouton qui l'a ouvert
+								      (`aria-pressed`, `ux-patterns` §13 bis). -->
+								<button
+									class="btn btn-xs btn-danger"
+									aria-pressed={bailATerminer?.id === bail.id}
+									on:click={() => {
+										bailATerminer = bailATerminer?.id === bail.id ? null : bail;
+										dateSortie = '';
+									}}
+								>
+									{bailATerminer?.id === bail.id ? $t('Annuler') : $t('Terminer')}
+								</button>
+							{/if}
+							{#if conseil}
+								<button
+									class="btn btn-xs btn-danger"
+									on:click={() => {
+										void supprimerBail(bail);
+									}}
+								>
+									🗑️ {$t('Supprimer')}
+								</button>
+							{/if}
+						{/snippet}
 
 						<!--  Le geste s'ouvre DANS la carte du bail (#889) : il était en
-							      fenêtre, pour UN champ de date sur un objet de liste. -->
-						{#if bailATerminer?.id === bail.id}
-							<GesteEnPlace
-								danger
-								question={$t('Confirmer la fin du bail de {nom} ?')}
-								gras={{ nom: nomLocataire(bail, $t) }}
-								onAnnuler={() => (bailATerminer = null)}
-								onValider={confirmerTerminer}
-							>
-								<label class="field champ-moyen">
-									{$t('Date de sortie réelle')}
-									<input type="date" bind:value={dateSortie} />
-								</label>
-							</GesteEnPlace>
-						{/if}
-
-						<div class="dates-bail">
-							<span><strong>{$t('Entrée :')}</strong> {entreeDuBail(bail, $t, fmtDateShort)}</span>
-							<span>
-								<strong>{$t('Sortie prévue :')}</strong>
-								{fmtDateShort(bail.date_sortie_prevue)}
-							</span>
-							{#if bail.date_sortie_reelle}
-								<span>
-									<strong>{$t('Sortie réelle :')}</strong>
-									{fmtDateShort(bail.date_sortie_reelle)}
-								</span>
+						      fenêtre, pour UN champ de date sur un objet de liste. -->
+						{#snippet enPlace()}
+							{#if bailATerminer?.id === bail.id}
+								<GesteEnPlace
+									danger
+									question={$t('Confirmer la fin du bail de {nom} ?')}
+									gras={{ nom: nomLocataire(bail, $t) }}
+									onAnnuler={() => (bailATerminer = null)}
+									onValider={confirmerTerminer}
+								>
+									<label class="field champ-moyen">
+										{$t('Date de sortie réelle')}
+										<input type="date" bind:value={dateSortie} />
+									</label>
+								</GesteEnPlace>
 							{/if}
-						</div>
+						{/snippet}
 
-						{#if bail.notes}
-							<div class="rich-content notes-bail">
-								{@html safeHtml(bail.notes)}
-							</div>
-						{/if}
-
-						{#if bail.statut !== 'termine'}
-							<BadgesDuBail
-								{bail}
-								acces={$badges.parBail?.get(bail.id) ?? null}
-								echec={$badges.echec}
-								{client}
-								modifiable={peutConfier(bail, conseil)}
-								onChange={() => badges.relire(client)}
-							/>
-						{/if}
-
-						<InventaireBail
-							bailId={bail.id}
-							objets={bail.objets}
-							modifiable={bail.statut !== 'termine'}
-							on:change={(e) => majObjets(bail.id, e.detail)}
-						/>
-					</div>
+						{#snippet details()}
+							{#if bail.statut !== 'termine'}
+								<BadgesDuBail
+									{bail}
+									acces={$badges.parBail?.get(bail.id) ?? null}
+									echec={$badges.echec}
+									{client}
+									modifiable={peutConfier(bail, conseil)}
+									onChange={() => badges.relire(client)}
+								/>
+							{/if}
+						{/snippet}
+					</BlocBail>
 				{/each}
 			</div>
 		{/each}
 	</EtatListe>
+
+	{#if bailTab === 'archives'}
+		<BauxSupprimes charger={routes.supprimes} />
+	{/if}
 </div>
 
 <style>
@@ -419,42 +391,5 @@
 	.carte-locataire {
 		margin-bottom: 1.5rem;
 		padding: 1.25rem;
-	}
-	.bloc-bail {
-		border-top: 1px solid var(--color-border);
-		padding-top: 1rem;
-		margin-top: 1rem;
-	}
-	.entete-bail {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		margin-bottom: 0.6rem;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-	}
-	.gestes-bail {
-		display: flex;
-		gap: 0.5rem;
-		flex-wrap: wrap;
-	}
-	.lot-bail {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		flex-wrap: wrap;
-	}
-	.dates-bail {
-		display: flex;
-		gap: 2rem;
-		font-size: var(--fs-md);
-		margin-bottom: 0.75rem;
-		flex-wrap: wrap;
-	}
-	.notes-bail {
-		font-size: var(--fs-md);
-		color: var(--color-text-muted);
-		margin-bottom: 0.75rem;
-		font-style: italic;
 	}
 </style>

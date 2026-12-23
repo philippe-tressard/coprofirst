@@ -26,7 +26,7 @@ export const PAS = 0.1;
 export const COTE_MIN = 0.3;
 const PRESQUE = 0.005;
 
-const auCentimetre = (v: number): number => Math.round(v * 100) / 100;
+export const auCentimetre = (v: number): number => Math.round(v * 100) / 100;
 export const surLaGrille = (v: number): number => auCentimetre(Math.round(v / PAS) * PAS);
 
 let derniere = 0;

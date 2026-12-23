@@ -9,8 +9,9 @@
   chaque lot, la phrase de la carte — qui ne nommaient pas les lots.
 
   - Un seul lot : pas de colonne « Total », elle redirait la colonne du lot.
-  - Sur téléphone (moins de 768 px), au-delà de deux lots : une clé par bloc — le total,
-    ce qu'elle finance, puis la part de chaque lot dessous —, sans défilement de côté.
+  - Sur téléphone (moins de 768 px), dès deux lots : une clé par bloc — le total, ce
+    qu'elle finance, puis la part de chaque lot dessous —, sans défilement de côté. À deux
+    lots, le tableau poussait les parts hors de la carte (#3976).
   - L'écart d'une clé (ses parts ne font pas le dénominateur) se dit UNE fois, sous le
     tableau, par la note du serveur : il concerne la copropriété, pas la part du lecteur.
   - La mention sous le tableau dit ce que vaut ce tableau : une lecture du règlement ; ce
@@ -69,7 +70,7 @@
 	<section
 		id="mes-charges"
 		class="card mes-charges"
-		class:en-blocs={tableau.colonnes.length > 2}
+		class:en-blocs={plusieurs}
 		aria-labelledby="titre-mes-charges"
 	>
 		<h2 id="titre-mes-charges" class="section-title">
@@ -129,7 +130,7 @@
 			</table>
 		</div>
 
-		<!--  Sur téléphone, au-delà de deux lots : une clé par bloc (la classe `en-blocs`
+		<!--  Sur téléphone, dès deux lots : une clé par bloc (la classe `en-blocs`
 		      bascule l'affichage, sans second chargement). -->
 		<ul class="vue-blocs">
 			{#each tableau.lignes as l (l.cle)}
@@ -182,6 +183,9 @@
 		font-weight: 500;
 		font-size: var(--fs-base);
 		vertical-align: top;
+		/*  Au téléphone, `normes.css` rend les cellules insécables : la description prenait
+		    toute la carte et poussait la part dehors, même à un seul lot (#3976). */
+		white-space: normal;
 	}
 	.nombre {
 		text-align: right;

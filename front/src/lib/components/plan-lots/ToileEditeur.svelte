@@ -240,7 +240,7 @@
 					points={f.points}
 					teinte={habit.teinte}
 					libelle={habit.libelle}
-					centre={interieurDe(f.points)}
+					centre={interieurDe(f.points, habit.libelle)}
 					seuils={f.portes.map((p) => seuilDe(p, f.points))}
 					tailleMax={cadre[2] / 30}
 					allume={f.cle === choisie || (f.id !== null && montrees.has(f.id))}
