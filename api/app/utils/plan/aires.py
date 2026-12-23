@@ -14,9 +14,9 @@ Deux besoins que `geo` n'a pas :
 from __future__ import annotations
 
 import math
-from typing import Sequence
+from typing import Iterable, Sequence
 
-from app.utils.plan.geo import Point, a_l_ecran, distance_au_segment
+from app.utils.plan.geo import Point, a_l_ecran, dedans, distance_au_segment
 
 Anneaux = Sequence[Sequence[Point]]
 
@@ -146,20 +146,94 @@ def aire_commune(a: Anneaux, b: Anneaux) -> float:
     return total
 
 
-def point_interieur(points: Sequence[Point]) -> Point:
-    """Où poser le libellé d'une zone : au milieu de sa plus grande largeur, là où il tient.
+def point_interieur(points: Sequence[Point], texte: str = "") -> Point:
+    """Où poser le nom d'une zone : là où il s'écrit le plus gros sans en sortir (#3979).
 
-    La moyenne des sommets d'un « L » tombe dehors ; ici, le point est toujours dedans."""
-    ys = sorted({y for _, y in points})
-    meilleur, largeur = points[0], 0.0
-    milieu_h = (ys[0] + ys[-1]) / 2
-    #  Entre deux largeurs égales, la bande la plus proche du milieu de la hauteur.
-    bandes = sorted(((y1 + y2) / 2 for y1, y2 in zip(ys, ys[1:])), key=lambda y: abs(y - milieu_h))
-    for y in bandes:
-        for debut, fin in _intervalles([points], y):
-            if fin - debut > largeur + _EPSILON:
-                meilleur, largeur = ((debut + fin) / 2, y), fin - debut
-    return (round(meilleur[0], 2), round(meilleur[1], 2))
+    La plus grande LARGEUR ne suffit pas : le pied d'un « L » est souvent une bande basse. Entre
+    des places qui se valent à un dixième près, la plus proche du centre de la zone. L'éditeur du
+    site suit la même règle pour une forme pas encore enregistrée (`front/src/lib/plan/trace.ts`)."""
+    masse = _centre_de_masse(points)
+    places = [(taille_du_libelle(points, texte, c), c) for c in _places_possibles(points, masse)]
+    seuil = max((t for t, _ in places), default=0.0) * 0.9
+    if not seuil:
+        return points[0]
+    #  Deux branches jumelles sont à la même distance : la plus haute, puis celle de gauche.
+    x, y = min(
+        (c for t, c in places if t >= seuil),
+        key=lambda c: (round(math.dist(c, masse), 2), round(c[1], 2), c[0]),
+    )
+    return (round(x, 2), round(y, 2))
+
+
+#: Un nom ne passe debout que s'il s'y écrit nettement plus gros.
+_AVANTAGE_DEBOUT = 1.4
+
+
+def taille_du_libelle(points: Sequence[Point], texte: str, centre: Point) -> float:
+    """La taille à laquelle `texte`, centré là, touche le bord de la zone — nulle hors d'elle.
+
+    Couché, ou debout s'il y gagne assez : sa taille y est alors ramenée à celle d'un nom couché."""
+    if not dedans(centre, points):
+        return 0.0
+    #  Pour une taille de 1 : une lettre fait 0,62 de large, et le nom garde un peu d'air autour.
+    longueur, hauteur = max(2, len(texte)) * 0.62 / 0.9, 1 / 0.6
+    couche = _demi_boite_libre(points, centre, longueur / 2, hauteur / 2)
+    debout = _demi_boite_libre(points, centre, hauteur / 2, longueur / 2)
+    return max(couche, debout / _AVANTAGE_DEBOUT)
+
+
+def _demi_boite_libre(points: Sequence[Point], centre: Point, lx: float, ly: float) -> float:
+    """Combien de fois la boîte de demi-côtés `lx`, `ly` grandit avant de toucher un mur."""
+    cx, cy = centre
+    libre = math.inf
+    for (x1, y1), (x2, y2) in _cotes(points):
+        ax, ay = (x1 - cx) / lx, (y1 - cy) / ly
+        dx, dy = (x2 - x1) / lx, (y2 - y1) / ly
+        #  L'écart est convexe le long du mur : son minimum est à un bout ou à une cassure.
+        cassures = ((-ax, dx), (-ay, dy), (ay - ax, dx - dy), (-ax - ay, dx + dy))
+        for t in (0.0, 1.0, *(n / d for n, d in cassures if abs(d) > _EPSILON)):
+            if 0 <= t <= 1:
+                libre = min(libre, max(abs(ax + t * dx), abs(ay + t * dy)))
+    return libre
+
+
+def _places_possibles(points: Sequence[Point], masse: Point) -> set[Point]:
+    """Le centre, et le milieu de chaque traversée entre deux sommets, recentré dans sa pièce."""
+    couches = [[(y, x) for x, y in points]]
+
+    def milieu(anneaux: Anneaux, en: float, contenant: float) -> float:
+        for debut, fin in _intervalles(anneaux, en):
+            if debut <= contenant <= fin:
+                return (debut + fin) / 2
+        return contenant
+
+    places = {masse}
+    for y in _entre_deux(p[1] for p in points):
+        places |= {((a + b) / 2, y) for a, b in _intervalles([points], y)}
+    for x in _entre_deux(p[0] for p in points):
+        places |= {(x, (a + b) / 2) for a, b in _intervalles(couches, x)}
+    for x, y in list(places):
+        for _ in range(2):
+            y = milieu(couches, x, y)
+            places.add((x, y))
+            x = milieu([points], y, x)
+            places.add((x, y))
+    return places
+
+
+def _entre_deux(valeurs: Iterable[float]) -> list[float]:
+    rangees = sorted(set(valeurs))
+    return [(a + b) / 2 for a, b in zip(rangees, rangees[1:])]
+
+
+def _centre_de_masse(points: Sequence[Point]) -> Point:
+    double = sx = sy = 0.0
+    for (x1, y1), (x2, y2) in _cotes(points):
+        croix = x1 * y2 - x2 * y1
+        double += croix
+        sx += (x1 + x2) * croix
+        sy += (y1 + y2) * croix
+    return (sx / (3 * double), sy / (3 * double)) if abs(double) > _EPSILON else points[0]
 
 
 def distance(point: Point, points: Sequence[Point]) -> float:
