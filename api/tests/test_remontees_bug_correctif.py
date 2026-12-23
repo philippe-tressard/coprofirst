@@ -378,6 +378,7 @@ def test_le_correcteur_ecrit_sur_dev_et_le_jeton_du_logiciel_est_borne():
     assert "--branch dev" in _texte(_jobs()["corriger"])
     jeton = next(e for e in _jobs()["proposer"]["steps"] if e.get("id") == "jeton-logiciel")
     assert jeton["with"]["repositories"] == "coprofirst"
+    assert "vars.CORRECTIF_ACTIF == 'true'" in jeton["if"]
     assert {k for k in jeton["with"] if k.startswith("permission-")} == {
         "permission-contents",
         "permission-pull-requests",

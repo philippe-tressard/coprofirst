@@ -375,8 +375,10 @@ jobs:
           private-key: ${{ secrets.TRI_APP_CLE }}
           permission-issues: write
 
+      # Créé seulement quand le robot écrit : un essai à blanc n'exige pas ces droits.
       - name: Jeton de l'App robot (logiciel, contenus et PR)
         id: jeton-logiciel
+        if: vars.CORRECTIF_ACTIF == 'true' && inputs.a_blanc != true
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.TRI_APP_ID }}
