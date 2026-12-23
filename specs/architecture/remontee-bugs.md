@@ -285,9 +285,9 @@ Le robot de tri (#3735) fait lire chaque ticket, réponses comprises, par un mod
 d'Anthropic (`claude -p`), essai à blanc compris : la même puce et l'annexe 3 le disent
 depuis #3799 (`TRI_PAR_L_EDITEUR`), et `aides_exigences_politique.EXIGENCES` exige
 « Anthropic » tant que `api/scripts/trier_signalement.py` porte sa clé — et tant que
-`api/scripts/corriger_signalement.py` appelle le correcteur. La puce dit « pour trier » :
-avant de poser `CORRECTIF_ACTIF`, l'éditeur juge si elle doit dire aussi « et en préparer la
-correction ». Rien de personnel ne part dans le dépôt public (palier 2, barrière 5).
+`api/scripts/corriger_signalement.py` appelle le correcteur. La puce dit
+« pour trier […] et préparer la correction des bugs » depuis la migration 0403 (décision de
+Philippe du 23/12/2026) : servie, elle précède la pose de `CORRECTIF_ACTIF`. Rien de personnel ne part dans le dépôt public (palier 2, barrière 5).
 
 **Conservation** (décision de Philippe du 19/12/2026) : un ticket est **supprimé** du
 dépôt privé `CONSERVATION_JOURS` jours (12 mois) après sa création, ou plus tôt à la

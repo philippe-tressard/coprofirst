@@ -61,9 +61,16 @@ SIGNALEMENTS_EDITEUR_V45 = SIGNALEMENTS_EDITEUR_V43.replace(
 #: `infra/signalements/tri-signalements.yml`) fait lire chaque ticket du dépôt — le texte
 #: transmis et les réponses — par `claude -p`, chez Anthropic, essai à blanc compris. La
 #: phrase suit celle de la finalité ; aucune durée n'est affirmée chez Anthropic.
+#: #3735 : depuis le palier 2, le robot prépare aussi la correction d'un bug réel
+#: (`api/scripts/corriger_signalement.py`) — phrase acceptée par Philippe le 23/12/2026,
+#: posée dans le texte servi par la migration 0403.
 ANCRE_TRI = "pour analyser et corriger le défaut."
+FINALITE_TRI = "Pour trier les signalements reçus, l'éditeur fait lire"
+FINALITE_TRI_ET_CORRECTION = (
+    "Pour trier les signalements reçus et préparer la correction des bugs, l'éditeur fait lire"
+)
 TRI_PAR_L_EDITEUR = (
-    " Pour trier les signalements reçus, l'éditeur fait lire chacun d'eux, réponses "
+    f" {FINALITE_TRI_ET_CORRECTION} chacun d'eux, réponses "
     "comprises, par un modèle de langage d'<strong>Anthropic PBC</strong> (États-Unis), "
     "distinct de l'assistant de rédaction de la copropriété\xa0; Anthropic traite ce texte "
     "selon ses propres conditions."
@@ -105,6 +112,8 @@ __all__ = [
     "ANCRE_IMAGES",
     "ANCRE_TRI",
     "CAPTURES_BUG",
+    "FINALITE_TRI",
+    "FINALITE_TRI_ET_CORRECTION",
     "SIGNALEMENTS_EDITEUR",
     "SIGNALEMENTS_EDITEUR_ANCIEN",
     "SIGNALEMENTS_EDITEUR_V43",
