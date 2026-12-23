@@ -24,7 +24,7 @@ const LOTS = [
 		etage_libelle_complet: '2ème étage',
 		libelle_type_complet: 'Appartement – T3',
 		libelle_nature: 'Logement',
-		nom_du_lot: 'Logement 321 (lot 12)',
+		nom_du_lot: 'Logement 321 (lot\u00a012)',
 	},
 	{
 		id: 2,
@@ -35,7 +35,7 @@ const LOTS = [
 		etage_libelle_complet: 'RDC',
 		libelle_type_complet: 'Local commercial',
 		libelle_nature: 'Local commercial',
-		nom_du_lot: 'Local commercial (lot 40)',
+		nom_du_lot: 'Local commercial (lot\u00a040)',
 	},
 ];
 
@@ -91,7 +91,7 @@ test('chargement direct : un locataire voit son bail (le rôle est attendu)', as
 				{
 					...BAIL,
 					lot_numero: '12',
-					lot_nom: 'Logement 321 (lot 12)',
+					lot_nom: 'Logement 321 (lot\u00a012)',
 					lot_batiment_nom: 'Bât. 2',
 					lot_type: 'appartement',
 					bailleur_cle: 'compte:7',

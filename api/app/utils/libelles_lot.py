@@ -100,9 +100,12 @@ def nom_du_lot(lot, langue: str = LANGUE_PAR_DEFAUT) -> str:
 
     Un lot qui a un nom courant le porte à la place de la nature et de la porte : « Local à
     vélos (lot 12) » (#3959). C'est une saisie de la copropriété : elle ne se traduit pas.
+
+    « lot » et son numéro sont liés par une espace insécable : dans une colonne étroite, la
+    ligne se coupait entre les deux, « Logement 321 (lot » puis « 312) » (#3993).
     """
     numero = str(getattr(lot, "numero", None) or "").strip()
-    acte = f" ({messages_api.texte('lot', langue)} {numero})" if numero else ""
+    acte = f" ({messages_api.texte('lot', langue)}\u00a0{numero})" if numero else ""
     return f"{nom_sans_acte(lot, langue)}{acte}"
 
 

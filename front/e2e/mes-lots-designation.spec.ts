@@ -40,7 +40,7 @@ const PLACE = lot({
 	libelle_type: 'Parking',
 	libelle_type_complet: 'Parking',
 	libelle_nature: 'Parking',
-	nom_du_lot: 'Place 5 & 6 (lot 902)',
+	nom_du_lot: 'Place 5 & 6 (lot\u00a0902)',
 	etage_libelle: 'SS 2',
 	perimetres: [
 		{

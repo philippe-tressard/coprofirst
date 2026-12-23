@@ -38,7 +38,7 @@ export function lot(champs: Partial<MonLot>): MonLot {
 		libelle_type: 'Appartement',
 		libelle_type_complet: 'Appartement – T3',
 		libelle_nature: 'Logement',
-		nom_du_lot: `Logement (lot ${champs.numero ?? '901'})`,
+		nom_du_lot: `Logement (lot\u00a0${champs.numero ?? '901'})`,
 		etage_libelle: '1er',
 		etage_libelle_complet: '1er étage',
 		...champs,

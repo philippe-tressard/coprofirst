@@ -43,7 +43,7 @@ def test_les_filtres_se_cumulent(moteur):
     http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
 
     lots = lignes_recherche(http, objet="lots")
-    assert {"Logement (lot 214)", "Place (lot 450)"} <= {ligne["titre"] for ligne in lots}
+    assert {"Logement (lot\u00a0214)", "Place (lot\u00a0450)"} <= {ligne["titre"] for ligne in lots}
     assert [ligne["id"] for ligne in lignes_recherche(http, objet="lots", bail="true")] == [
         ids["logement"]
     ]
@@ -111,10 +111,10 @@ def test_une_personne_sans_compte_sort_une_fois(moteur):
             if ligne["sans_compte"]  # le compte du lecteur sort aussi
         ]
 
-    tous = ["Logement (lot 301)", "Cave (lot 330)", "Place (lot 460)"]
+    tous = ["Logement (lot\u00a0301)", "Cave (lot\u00a0330)", "Place (lot\u00a0460)"]
     assert resume() == [
-        ("Zoé DELMAS", ids["autre"], ["Logement (lot 120)"]),
-        ("Marcel ROBIN", ids["autre"], ["Logement (lot 120)"]),
+        ("Zoé DELMAS", ids["autre"], ["Logement (lot\u00a0120)"]),
+        ("Marcel ROBIN", ids["autre"], ["Logement (lot\u00a0120)"]),
         ("Odile ZELLER", ids["logement"], tous),
     ]
     #  Retenue par un seul de ses lots : la ligne mène à celui-là, et dit tous les autres.
@@ -136,10 +136,17 @@ def test_un_lot_se_classe_par_son_coproprietaire(moteur):
     lots = {ligne["titre"]: ligne for ligne in lignes_recherche(http, objet="lots")}
     rangs = {titre: ligne["rang_coproprietaire"] for titre, ligne in lots.items()}
     #  LAMBERT (fichier, la place) avant MERCIER (inscrite, bailleresse ou propriétaire).
-    assert rangs["Place (lot 450)"] < rangs["Logement (lot 214)"] == rangs["Cave (lot 412)"]
-    assert lots["Place (lot 450)"]["coproprietaire"] == "Sophie LAMBERT"
-    assert lots["Logement (lot 214)"]["coproprietaire"] == "Claire MERCIER"
-    assert (rangs["Cave (lot 999)"], lots["Cave (lot 999)"]["coproprietaire"]) == (None, "")
+    assert (
+        rangs["Place (lot\u00a0450)"]
+        < rangs["Logement (lot\u00a0214)"]
+        == rangs["Cave (lot\u00a0412)"]
+    )
+    assert lots["Place (lot\u00a0450)"]["coproprietaire"] == "Sophie LAMBERT"
+    assert lots["Logement (lot\u00a0214)"]["coproprietaire"] == "Claire MERCIER"
+    assert (rangs["Cave (lot\u00a0999)"], lots["Cave (lot\u00a0999)"]["coproprietaire"]) == (
+        None,
+        "",
+    )
 
 
 def test_a_verifier_compte_ce_que_la_fiche_liste(moteur):

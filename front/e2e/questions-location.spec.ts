@@ -29,7 +29,7 @@ const lot = (id: number, numero: string, type: string, acces: Record<string, num
 	numero,
 	type,
 	libelle_type: LIBELLES[type],
-	nom_du_lot: `${NOMS[type]} (lot ${numero})`,
+	nom_du_lot: `${NOMS[type]} (lot\u00a0${numero})`,
 	type_appartement: null,
 	etage: null,
 	superficie: null,
@@ -59,14 +59,14 @@ test('trois questions, puis seuls les lots retenus partent', async ({ page }) =>
 	const cave = page.getByRole('radiogroup', { name: /une cave/ });
 	const parking = page.getByRole('radiogroup', { name: /place de parking/ });
 	await expect(appartement, 'la question de l’appartement n’est pas posée').toContainText('Oui');
-	await expect(appartement).toHaveAccessibleName(/Bât\. 4 \/ Logement 21 \(lot 13\)/);
+	await expect(appartement).toHaveAccessibleName(/Bât\. 4 \/ Logement 21 \(lot\s13\)/);
 
 	const enregistrer = page.getByRole('button', { name: 'Enregistrer' });
 	await appartement.getByText('Oui', { exact: true }).click();
 	await cave.getByText('Non', { exact: true }).click();
 	await expect(enregistrer, 'une question reste sans réponse').toBeDisabled();
 	await parking.getByText('Oui', { exact: true }).click();
-	await expect(page.getByRole('checkbox', { name: /Place 50 \(lot 462\)/ })).toBeChecked();
+	await expect(page.getByRole('checkbox', { name: /Place 50 \(lot\s462\)/ })).toBeChecked();
 	await expect(page.getByText('1 télécommande')).toBeVisible();
 
 	const requete = page.waitForRequest(
