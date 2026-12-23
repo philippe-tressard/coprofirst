@@ -24,8 +24,6 @@ function lot(id: number, numero: string, nature: string, porte: string | null): 
 		id,
 		numero,
 		numero_usage: porte,
-		designation_reglement: null,
-		nom_courant: null,
 		nature,
 		libelle_nature: libelle,
 		nom_du_lot: `${nature === 'parking' ? 'Place' : libelle} ${numero}`,
