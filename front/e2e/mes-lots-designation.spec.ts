@@ -87,6 +87,7 @@ async function ouvrir(page: Page, compte: object) {
 test('la place desservie par un autre bâtiment dit sa circulation, sa part et pourquoi', async ({
 	page,
 }) => {
+	await page.setViewportSize({ width: 1280, height: 900 }); // le tableau croisé : au bureau (#3976)
 	await ouvrir(page, RESIDENT);
 	const carte = page.locator('.carte-lot');
 	await expect(carte.getByText('Situé dans')).toBeVisible();
