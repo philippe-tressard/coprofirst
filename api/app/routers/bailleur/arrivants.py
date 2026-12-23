@@ -117,7 +117,7 @@ def enregistrer_arrivant(
     compte = data.locataire_id or _compte_du_courriel(session, data.locataire_email)
     maintenant = horloge.maintenant()
     crees: list[LocationBail] = []
-    #  Par lot : les baux remplacés, et les badges qu'ils ont rendus.
+    #  Par lot : les baux remplacés ; et les badges rendus, au lot qu'ILS ouvrent.
     remplaces: dict[int, list[LocationBail]] = {}
     rendus: dict[int, list[tuple[str, object]]] = {}
     for lot in lots:
@@ -127,7 +127,9 @@ def enregistrer_arrivant(
                 LocationBail.statut.in_([StatutBail.actif, StatutBail.en_cours_sortie]),  # type: ignore[attr-defined]
             )
         ).all():
-            rendus.setdefault(lot.id, []).extend(terminer(session, en_cours, data.date_entree))
+            for cle, objet in terminer(session, en_cours, data.date_entree):
+                #  Un badge remis par le bail d'un lot peut ouvrir un AUTRE lot remplacé ici.
+                rendus.setdefault(objet.lot_id or lot.id, []).append((cle, objet))
             remplaces.setdefault(lot.id, []).append(en_cours)
         bail = LocationBail(
             lot_id=lot.id,
