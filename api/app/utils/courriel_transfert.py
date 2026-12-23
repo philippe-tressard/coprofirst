@@ -25,8 +25,9 @@ ouverte par « *Mail reçu de X le …, transféré par Y* ».
 ## Ce qui ne se double pas
 
 Un message déjà versé dans CETTE affaire est sauté : par son empreinte
-(`MessageVerse`), ou parce que son texte est déjà dans le fil — une copie faite
-à la main avant ce lot n'a pas d'empreinte.
+(`MessageVerse`), parce que son texte est déjà dans le fil — une copie faite
+à la main avant ce lot n'a pas d'empreinte —, ou, une fois mis en forme, parce
+qu'une Suite l'affiche déjà (`courriel_meme_message`, #3988).
 
 ## Ce qui n'entre pas
 
@@ -94,6 +95,7 @@ from app.utils.courriel_ingestion import (
     REFUSE,
     examiner,
 )
+from app.utils.courriel_meme_message import LONGUEUR_COMPARABLE, sans_jumelles
 from app.utils.courriel_numero import affaire_du_numero, aide_au_numero
 from app.utils.courriel_pieces_jointes import joindre_au_transfert
 from app.utils.liens import LIEN_COURRIELS_AFFAIRES, lien_ticket
@@ -120,8 +122,6 @@ _TRANSFERT_NON_RECONNU = (
 )
 #: Ce que dit la notification d'un versement réussi : le geste qui le défait.
 _SI_ERREUR = "Une erreur ? Le transfert s'annule ou se déplace depuis le dossier."
-#: Un message plus court ne se cherche pas dans le fil : « Merci » y est partout.
-LONGUEUR_COMPARABLE = 40
 #: Le début d'un message suffit à le reconnaître ; sa fin (la signature) est
 #: justement ce que l'assistant retire.
 DEBUT_COMPARE = 200
@@ -241,6 +241,9 @@ def verser(
     if creee:
         (premier, mis), prets = prets[0], prets[1:]
         ticket = _creer_affaire(session, qui, premier, mis, titre_du_fil(objet))
+    else:
+        prets, jumelles = sans_jumelles(session, ticket, prets)
+        deja += jumelles
     versement = (
         ouvrir_versement(session, qui, ticket, avant, objet, creee=creee)
         if prets or creee
