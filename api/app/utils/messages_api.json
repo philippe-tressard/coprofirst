@@ -2496,8 +2496,9 @@
     "Sas": "Vestibule",
     "Local technique": "Plant room",
     "Commun": "Shared",
+    "Partie commune": "Common area",
     "Niveau": "Level",
-    "Zone": "Area"
+    "Zone": "Plan area"
   },
   "notifications": {
     "a_traiter_sous_delai_traitement_jours_jours_au_plus": {

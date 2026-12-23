@@ -70,22 +70,14 @@ export interface CandidatsPlan {
 // ── Les niveaux et leurs zones (#3931) — `utils/plan/niveaux.py`, `atelier.py`, `controles.py` ──
 
 export type NatureZone =
-	| 'lot'
-	| 'balcon'
-	| 'terrasse'
-	| 'cage'
-	| 'couloir'
-	| 'hall'
-	| 'rampe'
-	| 'sas'
-	| 'local_technique';
+	'lot' | 'balcon' | 'terrasse' | 'cage' | 'couloir' | 'hall' | 'rampe' | 'sas' | 'local_technique';
 
 export interface NiveauResume {
 	id: number;
 	/** Nul pour un niveau commun à plusieurs bâtiments. */
 	batiment_id: number | null;
 	/** « Bât. 1 (D) », ou « Commun ». */
-	groupe: string;
+	batiment: string;
 	etage: number;
 	libelle: string;
 	/** Les lots placés sur ce niveau. */
@@ -130,6 +122,8 @@ export interface NiveauPlan extends NiveauResume {
 	orientations: OrientationsPlan;
 	/** Le cadre du dessin : `[x, y, largeur, hauteur]`, en mètres. */
 	cadre: [number, number, number, number];
+	/** Les teintes présentes, une fois chacune. */
+	legende: { teinte: string; libelle: string }[];
 	zones: ZonePlan[];
 }
 
@@ -180,7 +174,7 @@ export interface AlertePlan {
 	objets: string[];
 	zones: number[];
 	/** Des pour cent (`ecart_tantiemes`), des mètres (`place_loin`), des m² sinon. */
-	valeur: number | null;
+	mesure: number | null;
 }
 
 export interface ControlesPlan {

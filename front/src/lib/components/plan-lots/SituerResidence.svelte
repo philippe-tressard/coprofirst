@@ -11,9 +11,11 @@
 
   Puis chaque contour se rattache à un bâtiment de la base (une annexe reste sans rattachement),
   et le plan se tourne jusqu'à ce que la rue soit là où on l'attend. Tout se calcule dans l'API ;
-  l'écran trace ce qu'elle sert.
+  l'écran trace ce qu'elle sert. La résidence située, ses niveaux se dessinent dessous
+  (`AtelierNiveaux`, #3931).
 -->
 <script lang="ts">
+	import ChargementDiffere from '#lib/components/ChargementDiffere.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import IconeAction from '#lib/components/IconeAction.svelte';
@@ -232,6 +234,14 @@
 		{/if}
 	</EtatListe>
 </section>
+
+{#if plan?.situe}
+	<ChargementDiffere charger={() => import('./AtelierNiveaux.svelte')}>
+		{#snippet contenu(AtelierNiveaux)}
+			<AtelierNiveaux batiments={plan.batiments} />
+		{/snippet}
+	</ChargementDiffere>
+{/if}
 
 <style>
 	.deux-colonnes {

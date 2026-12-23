@@ -74,7 +74,7 @@ class Alerte(BaseModel):
     #: Les zones à montrer dans l'éditeur.
     zones: list[int] = []
     #: L'écart en pour cent (`ecart_tantiemes`), en mètres (`place_loin`), en m² sinon.
-    valeur: Optional[float] = None
+    mesure: Optional[float] = None
 
 
 class ControlesPlan(BaseModel):
@@ -99,12 +99,12 @@ def controler(session: Session, langue: str) -> ControlesPlan:
     parts = _parts(session)
     alertes: list[Alerte] = _non_places(lots, places, langue)
     for r in resumes:
-        releve = _Releve(f"{r.groupe}, {r.libelle}", niveaux[r.id], zones[r.id], lots_de, langue)
+        releve = _Releve(f"{r.batiment}, {r.libelle}", niveaux[r.id], zones[r.id], lots_de, langue)
         alertes += releve.geometrie()
         alertes += releve.tantiemes(parts, {i for i, n in etages_du_lot.items() if n == 1})
         alertes += releve.dessertes()
     alertes += _colonnes(
-        niveaux, zones, {r.id: f"{r.groupe}, {r.libelle}" for r in resumes}, langue
+        niveaux, zones, {r.id: f"{r.batiment}, {r.libelle}" for r in resumes}, langue
     )
     return ControlesPlan(alertes=alertes, lots_places=len(places), lots_total=len(lots))
 
@@ -160,14 +160,14 @@ class _Releve:
         self.lots = lots
         self.formes: dict[int, Points] = {z.id: polygone(z.contour) for z in zones}
 
-    def _alerte(self, code: Code, zones: list[PlanZone], valeur: Optional[float] = None) -> Alerte:
+    def _alerte(self, code: Code, zones: list[PlanZone], mesure: Optional[float] = None) -> Alerte:
         return Alerte(
             code=code,
             niveau_id=self.niveau.id,
             lieu=self.lieu,
             objets=[self._nom(z) for z in zones],
             zones=[z.id for z in zones],
-            valeur=valeur,
+            mesure=mesure,
         )
 
     def _nom(self, zone: PlanZone) -> str:

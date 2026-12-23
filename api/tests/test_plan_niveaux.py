@@ -196,7 +196,7 @@ def test_un_niveau_nait_au_contour_du_batiment_et_droit(scene):
     (contour,) = niveau["contours"]
     xs, ys = sorted({round(p[0]) for p in contour}), sorted({round(p[1]) for p in contour})
     assert (xs, ys) == ([-10, 10], [-5, 5])
-    assert niveau["libelle"] and niveau["groupe"].startswith("Bât. 1")
+    assert niveau["libelle"] and niveau["batiment"].startswith("Bât. 1")
     assert niveau["zones"] == [] and niveau["revision"] == 1
 
 
@@ -235,6 +235,8 @@ def test_ce_que_l_editeur_envoie_est_ce_qu_il_relit(scene):
     #  Un lot posé sur une partie commune n'a pas d'objet : il n'est pas gardé.
     assert couloir["lots"] == [] and servi["lots"] == [ids["l1"]]
     assert servi["orientations"]["bas"] == "Rue"
+    assert [e["teinte"] for e in servi["legende"]] == ["logement", "balcon", "commune"]
+    assert servi["legende"][0]["libelle"] == "Logement"
 
 
 def test_le_plan_ne_dit_ni_personne_ni_tantieme(scene):
@@ -469,7 +471,7 @@ def test_l_ecart_aux_tantiemes_compte_le_balcon_a_moitie_et_pas_la_terrasse(scen
     _enregistrer(admin, n, zones + [_zone("terrasse", 0, 5, 10, 15, ids["l2"])])
     assert _alertes(admin, "ecart_tantiemes") == []
     _enregistrer(admin, n, zones + [_zone("balcon", 0, 5, 10, 15, ids["l2"])])
-    ecarts = {a["objets"][0]: a["valeur"] for a in _alertes(admin, "ecart_tantiemes")}
+    ecarts = {a["objets"][0]: a["mesure"] for a in _alertes(admin, "ecart_tantiemes")}
     #  100 et 150 m² pour 110 et 100 : −24 % et +26 %.
     assert ecarts == {"Logement 901": -24, "Logement 902": 26}
 
@@ -522,7 +524,7 @@ def test_chevauchement_debord_et_colonne_decalee(scene):
 
     _enregistrer(admin, n1, propres + [_zone("lot", 2, -4.9, 12, 4.9, ids["l2"])])
     (croise,) = _alertes(admin, "chevauchement")
-    assert croise["objets"] == ["Cage", "Logement 902"] and croise["valeur"] == 9.8
+    assert croise["objets"] == ["Cage", "Logement 902"] and croise["mesure"] == 9.8
     (dehors,) = _alertes(admin, "hors_contour")
     assert dehors["objets"] == ["Logement 902"] and dehors["niveau_id"] == n1
 
@@ -564,6 +566,16 @@ def test_l_atelier_propose_d_abord_les_lots_de_l_etage(scene):
     commun = _creer(admin, batiment_id=None, etage=-1)
     lots = admin.get(f"/plan/niveaux/{commun}/atelier").json()["lots"]
     assert {x["id"] for x in lots} == {ids["p1"], ids["p2"]}
+
+
+def test_un_lot_change_de_batiment_reste_detachable(scene):
+    base, admin, _, _, ids = scene
+    n = _creer(admin, batiment_id=ids["bat1"], etage=1)
+    _enregistrer(admin, n, [_zone("lot", -10, -5, 0, 5, ids["l1"])])
+    with Session(base) as s:
+        s.get(Lot, ids["l1"]).batiment_id = ids["bat2"]
+        s.commit()
+    assert ids["l1"] in {x["id"] for x in admin.get(f"/plan/niveaux/{n}/atelier").json()["lots"]}
 
 
 def test_supprimer_un_niveau_ne_touche_aucun_lot(scene):

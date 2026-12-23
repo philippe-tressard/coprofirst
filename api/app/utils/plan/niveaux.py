@@ -14,7 +14,7 @@ from collections import defaultdict
 from typing import Optional
 
 from pydantic import BaseModel
-from sqlmodel import Session, select
+from sqlmodel import Session, or_, select
 
 from app.models.copropriete import Batiment, Lot
 from app.models.perimetre import DessertePerimetre
@@ -22,7 +22,7 @@ from app.models.plan import NatureZone, PlanBatiment, PlanNiveau, PlanZone, Plan
 from app.utils import messages_api
 from app.utils.batiments import libelle_batiment
 from app.utils.etages import etage_label
-from app.utils.libelles_lot import nature_ou_type, nom_du_lot
+from app.utils.libelles_lot import libelle_type_lot, nature_ou_type, nom_du_lot
 from app.utils.perimetres import arbre, perimetre_label_un
 from app.utils.plan import aires, geo
 from app.utils.tri_naturel import cle_naturelle
@@ -61,7 +61,7 @@ class NiveauResume(BaseModel):
     id: int
     batiment_id: Optional[int] = None
     #: « Bât. 1 (D) », ou « Commun » pour un sous-sol d'un seul tenant.
-    groupe: str
+    batiment: str
     etage: int
     #: « 2ème étage », « RDC », « SS 1 ».
     libelle: str
@@ -81,8 +81,8 @@ class LotDeZone(BaseModel):
 class ZonePlan(BaseModel):
     id: int
     nature: NatureZone
-    #: Ce qui la teinte : la nature du lot (`logement`, `commerce`, `cave`, `parking`…), ou
-    #: celle de la partie commune.
+    #: Ce qui la teinte : la nature du lot (`logement`, `commerce`, `cave`, `parking`…), celle
+    #: d'un balcon, d'une terrasse ou d'une cage, sinon `commune` — l'entrée de la légende.
     teinte: str
     #: Ce qu'on écrit dessus : les numéros des lots, ou le nom de la partie commune.
     libelle: str
@@ -97,6 +97,11 @@ class ZonePlan(BaseModel):
     lots: list[LotDeZone]
 
 
+class EntreeLegende(BaseModel):
+    teinte: str
+    libelle: str
+
+
 class NiveauPlan(NiveauResume):
     revision: int
     contours: list[Points]
@@ -104,6 +109,8 @@ class NiveauPlan(NiveauResume):
     #: Le cadre du dessin : `[x, y, largeur, hauteur]`, en mètres. Le même pour tous les
     #: niveaux d'un bâtiment : on passe d'un étage à l'autre sans que rien ne saute.
     cadre: tuple[float, float, float, float]
+    #: Les teintes présentes sur le niveau, une fois chacune : les lots d'abord.
+    legende: list[EntreeLegende]
     zones: list[ZonePlan]
 
 
@@ -224,7 +231,7 @@ def _resume(niveau, batiment, zones, lots, langue: str) -> NiveauResume:
     return NiveauResume(
         id=niveau.id,
         batiment_id=niveau.batiment_id,
-        groupe=libelle_batiment(batiment, langue=langue)
+        batiment=libelle_batiment(batiment, langue=langue)
         if batiment
         else messages_api.texte("Commun", langue),
         etage=niveau.etage,
@@ -260,7 +267,35 @@ def lire_niveau(session: Session, niveau: PlanNiveau, langue: str) -> NiveauPlan
         orientations=Orientations(**json.loads(niveau.orientations or "{}")),
         cadre=_cadre(session, niveau, contours + [z.points for z in servies]),
         zones=servies,
+        legende=_legende([z.teinte for z in servies], langue),
     )
+
+
+#: Les parties communes qui ont leur teinte ; les autres (couloir, hall, sas…) la partagent.
+_TEINTES_PROPRES = (NatureZone.lot, NatureZone.balcon, NatureZone.terrasse, NatureZone.cage)
+_COMMUNE = "commune"
+
+
+def _legende(teintes: list[str], langue: str) -> list[EntreeLegende]:
+    propres = [n.value for n in _TEINTES_PROPRES]
+    presentes = sorted(
+        set(teintes), key=lambda t: (t == _COMMUNE, propres.index(t) + 1 if t in propres else 0, t)
+    )
+    return [EntreeLegende(teinte=t, libelle=_libelle_teinte(t, langue)) for t in presentes]
+
+
+def _libelle_teinte(teinte: str, langue: str) -> str:
+    if teinte == _COMMUNE:
+        return messages_api.texte("Partie commune", langue)
+    if teinte in {n.value for n in _TEINTES_PROPRES}:
+        return libelle_nature_zone(teinte, langue)
+    return libelle_type_lot(teinte, langue)
+
+
+def _teinte(nature: NatureZone, lots: list[Lot]) -> str:
+    if nature == NatureZone.lot and lots:
+        return nature_ou_type(lots[0])
+    return nature.value if nature in _TEINTES_PROPRES else _COMMUNE
 
 
 def _zone(zone: PlanZone, lots: list[Lot], langue: str) -> ZonePlan:
@@ -271,7 +306,7 @@ def _zone(zone: PlanZone, lots: list[Lot], langue: str) -> ZonePlan:
     return ZonePlan(
         id=zone.id,
         nature=nature,
-        teinte=nature_ou_type(lots[0]) if de_lot and lots else nature.value,
+        teinte=_teinte(nature, lots),
         libelle=" · ".join(_numero(lot) for lot in lots)
         if de_lot
         else libelle_nature_zone(nature, langue),
@@ -288,12 +323,13 @@ def _zone(zone: PlanZone, lots: list[Lot], langue: str) -> ZonePlan:
 
 def atelier_du_niveau(session: Session, niveau: PlanNiveau, langue: str) -> AtelierNiveau:
     """Le niveau et ce que l'éditeur propose : les lots à placer, les circulations, les natures."""
-    requete = select(Lot)
-    if niveau.batiment_id is None:
-        #  Un sous-sol commun : tous les lots sous le sol, quel que soit leur bâtiment.
-        requete = requete.where(Lot.etage < 0)
-    else:
-        requete = requete.where(Lot.batiment_id == niveau.batiment_id)
+    #  Un sous-sol commun : tous les lots sous le sol, quel que soit leur bâtiment.
+    chez_lui = (
+        Lot.etage < 0 if niveau.batiment_id is None else Lot.batiment_id == niveau.batiment_id
+    )
+    #  Un lot dessiné ici puis changé de bâtiment reste proposé : on doit pouvoir l'en détacher.
+    ici = select(PlanZoneLot.lot_id).join(PlanZone).where(PlanZone.niveau_id == niveau.id)
+    requete = select(Lot).where(or_(chez_lui, Lot.id.in_(ici)))
     places = set(session.exec(select(PlanZoneLot.lot_id)).all())
     lots = [
         LotAPlacer(

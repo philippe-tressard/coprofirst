@@ -113,7 +113,7 @@ export const PAGES_ROLES: PageDef[] = [
 				route: '/espace-cs/plan-lots',
 				label: '🏢 Plan des lots',
 				descriptif:
-					'Où se trouve chaque lot : les bâtiments étage par étage, les sous-sols niveau par niveau, les places et les caves groupées par l’ascenseur ou l’escalier qui y mène. Au-dessus, le plan à l’échelle des bâtiments, dès que l’administration a situé la résidence.',
+					'Où se trouve chaque lot : le plan à l’échelle de chaque étage dessiné par l’administration, et la coupe — les bâtiments étage par étage, les places et les caves groupées par l’ascenseur ou l’escalier qui y mène.',
 			},
 		],
 	},

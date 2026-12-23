@@ -96,6 +96,9 @@ export function declarations({ lire, valeur }) {
 
 /** Une traduction égale à sa clé, voulue. */
 export const IDENTIQUES = {
+	Rectangle: 'même mot dans les deux langues (un outil de l’éditeur du plan des lots, #3931)',
+	'{batiment}, {niveau}': 'deux valeurs servies, déjà dans la langue de la requête (#3931)',
+	'{largeur} × {hauteur} m': 'des mesures en mètres (#3931)',
 	Activation: 'même mot dans les deux langues (la section d’un usage IA)',
 	Prompt: 'le mot du métier, le même en anglais (la consigne donnée au modèle)',
 	'Fibre, internet': 'mêmes mots dans les deux langues (une icône d’équipement)',
