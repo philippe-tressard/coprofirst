@@ -24,6 +24,7 @@ from app.routers.bailleur.arrivants import terminer_arrivant
 from app.routers.bailleur.baux import supprimer_bail, terminer_bail
 from app.routers.bailleur.commun import BailTerminer
 from app.utils.locataire_du_bail import meme_locataire
+from app.utils.lots_rattaches import lien_compte_lot
 from app.utils.porteurs_acces import porteurs
 from tests.aides_base import compte
 from tests.aides_location import (
@@ -153,18 +154,28 @@ def test_la_meme_personne_ressaisie_garde_tout(
     assert en_main(session, tc) == (True, second.id, qui.get("locataire_id"))
 
 
-def test_la_telecommande_revient_au_bailleur_du_parking(session, location):
-    """Le parking a été vendu : l'ancien propriétaire, bailleur du logement, ne la récupère pas."""
-    du_logement, du_parking, tc = location.tout_louer()
-    acquereur = compte(session, prefixe="acquereur", statut="copropriétaire_bailleur")
-    bail = session.get(LocationBail, du_parking.id)
-    bail.bailleur_id = acquereur.id
-    session.add(bail)
+@pytest.mark.parametrize("connu", [True, False], ids=["bailleur connu", "bailleur inconnu"])
+@pytest.mark.parametrize("fini", ["parking", "logement"])
+def test_un_badge_revient_au_bailleur_du_lot_qu_il_ouvre(session, location, fini, connu):
+    """Le parking a été vendu : quel que soit le bail qui finit, l'ancien propriétaire, bailleur
+    du logement, ne récupère pas la télécommande. Sans bailleur connu, rien ne change."""
+    if fini == "parking":
+        _, bail, tc = location.tout_louer()
+    else:  # le parking n'a pas de bail à lui : la télécommande ne reste pas au locataire
+        bail = location.louer(location.logement, locataire_id=location.ancien.id)
+        tc = location.remettre(bail)
+    lien = lien_compte_lot(session, location.bailleur.id, location.parking.id)
+    lien.actif = False
+    session.add(lien)
     session.commit()
+    attendu = location.bailleur
+    if connu:
+        attendu = compte(session, prefixe="acquereur", statut="copropriétaire_bailleur")
+        rattacher_au_lot(session, attendu, location.parking, TypeLien.propriétaire)
 
-    terminer_arrivant(du_parking.id, BailTerminer(), location.cs, session)
+    terminer_arrivant(bail.id, BailTerminer(), location.cs, session)
 
-    assert en_main(session, tc) == (False, None, acquereur.id)
+    assert en_main(session, tc) == (False, None, attendu.id)
 
 
 def test_supprimer_un_bail_ne_rend_que_les_siens(session, location):

@@ -177,8 +177,6 @@ def rendre_a_la_fin(
             autre = ou_404(session, LocationBail, o.bail_id, "Bail")
             if meme_locataire(session, autre, bail):
                 rendus += rendre_au_bailleur(session, autre, {t.cle: [o.id]}, acteur_id)
-                #  Au bailleur de CE lot : celui du logement a pu vendre le parking.
-                o.user_id = bail.bailleur_id
     session.flush()
     return rendus + rendre_au_bailleur(session, bail)
 
