@@ -41,7 +41,7 @@ from app.models.copropriete import Lot
 from app.models.core import LocationBail, StatutBail, Utilisateur
 from app.utils import horloge
 from app.utils.acces_bail import adopter_declares
-from app.utils.acces_passation import passer_au_suivant
+from app.utils.acces_passation import laisser_a_son_autre_bail, passer_au_suivant
 from app.utils.bailleur_du_lot import bailleur_du_lot
 from app.utils.journal_securite import journaliser_securite
 from app.utils.limiter import LIMITE_RECHERCHE_DE_PERSONNES, limiter
@@ -112,6 +112,7 @@ def enregistrer_arrivant(
 ):
     """Le conseil enregistre le locataire arrivant de ces lots — et termine les baux qu'il remplace."""
     lots = [ou_404(session, Lot, lot_id, "Lot") for lot_id in dict.fromkeys(data.lot_ids)]
+    ids_lots = {lot.id for lot in lots}
     #  Déjà inscrit — choisi, ou à ce courriel : son compte fait foi, la saisie s'efface.
     exiger_locataire(session, data.locataire_id)
     compte = data.locataire_id or _compte_du_courriel(session, data.locataire_email)
@@ -127,9 +128,15 @@ def enregistrer_arrivant(
                 LocationBail.statut.in_([StatutBail.actif, StatutBail.en_cours_sortie]),  # type: ignore[attr-defined]
             )
         ).all():
+            ailleurs = []
             for cle, objet in terminer(session, en_cours, data.date_entree):
-                #  Un badge remis par le bail d'un lot peut ouvrir un AUTRE lot remplacé ici.
-                rendus.setdefault(objet.lot_id or lot.id, []).append((cle, objet))
+                #  Un badge remis par le bail d'un lot peut ouvrir un AUTRE lot, remplacé ici ou non.
+                lot_ouvert = objet.lot_id or lot.id
+                if lot_ouvert in ids_lots:
+                    rendus.setdefault(lot_ouvert, []).append((cle, objet))
+                else:
+                    ailleurs.append((cle, objet))
+            laisser_a_son_autre_bail(session, ailleurs, en_cours, user)
             remplaces.setdefault(lot.id, []).append(en_cours)
         bail = LocationBail(
             lot_id=lot.id,
