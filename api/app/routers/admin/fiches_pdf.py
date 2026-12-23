@@ -152,7 +152,7 @@ def html_fiche_personne(
                             )
                         ),
                         _e(lot.type_lien_libelle),
-                        _personne(lot.occupant, t) if lot.occupant else "",
+                        "<br>".join(_personne(p, t) for p in lot.occupants),
                     ]
                     + (["<br>".join(_personne(p, t) for p in lot.coproprietaires)] if copro else [])
                     for lot in f.lots
