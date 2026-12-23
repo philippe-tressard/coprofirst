@@ -1,5 +1,6 @@
 /*
- *  **Corriger un bail montre sa date d'entrée** (#3956) — au conseil comme au bailleur.
+ *  **Corriger un bail montre sa date d'entrée** (#3956), dans l'écran du conseil.
+ *  Le formulaire est le même chez le bailleur (`GestesBail`).
  *
  *  Connue, elle est préremplie ; inconnue, le champ est là, VIDE : l'API sert alors le jour
  *  de la saisie, qui n'est pas une date d'entrée. Ce qui est montré est ce qui part.
