@@ -49,6 +49,13 @@ l'état `publie`, sans cycle. Les annonces déjà publiées ont été recopiées
 permet de la **voir et de la corriger**. Une annonce sur quelqu'un que
 l'intéressé ne pourrait ni lire ni modifier serait exactement le défaut de
 `project_auteur_toujours_visible`, appliqué à sa propre présentation.
+
+## Le conseil la publie aussi, et peut l'envoyer au groupe (#3935, 23/12/2026)
+
+Le conseil syndical accueille le locataire qu'il a saisi, avec ou sans compte
+(`utils/bienvenue_locataire`) : le même texte, SANS l'étage — la personne ne l'a donné
+que pour l'application. Le groupe WhatsApp n'est jamais servi d'office : c'est une case
+que le conseil coche (arbitrage n° 99), et l'annonce que publie l'arrivant n'y va pas.
 """
 
 from __future__ import annotations
@@ -139,6 +146,13 @@ def corps_annonce(nom_complet: str, nom_batiment: str, etage: int | None, ancien
     )
 
 
+def _annonces():
+    """Les annonces de bienvenue : la catégorie et le début du titre, écrits une fois."""
+    return select(Ticket).where(
+        Ticket.categorie == ACTUALITE, Ticket.titre.like(PREFIXE_TITRE + "%")
+    )
+
+
 def annonce_existante(session: Session, user_id: int) -> Ticket | None:
     """L'annonce déjà publiée pour cette personne, s'il y en a une.
 
@@ -146,13 +160,14 @@ def annonce_existante(session: Session, user_id: int) -> Ticket | None:
     membre du conseil, et un second passage publierait une seconde annonce sans
     que rien ne le dise.
     """
-    return session.exec(
-        select(Ticket).where(
-            Ticket.auteur_id == user_id,
-            Ticket.categorie == ACTUALITE,
-            Ticket.titre.like(PREFIXE_TITRE + "%"),
-        )
-    ).first()
+    return session.exec(_annonces().where(Ticket.auteur_id == user_id)).first()
+
+
+def annonces_d_arrivee(session: Session, comptes: set[int]) -> set[int]:
+    """Parmi ces comptes de LOCATAIRES, ceux qui ont déjà leur annonce — d'une requête."""
+    if not comptes:
+        return set()
+    return {t.auteur_id for t in session.exec(_annonces().where(Ticket.auteur_id.in_(comptes)))}
 
 
 def creer_annonce_arrivee(
@@ -168,16 +183,43 @@ def creer_annonce_arrivee(
     annonce committée au milieu resterait publiée si la suite échouait — un
     voisinage informé d'une arrivée qui n'a pas été enregistrée.
     """
-    if annonce_existante(session, user.id):
-        return None
+    from app.utils.bienvenue_locataire import accueilli_par_le_conseil
 
-    nom_batiment = _nom_batiment(session, user.batiment_id)
+    if annonce_existante(session, user.id) or accueilli_par_le_conseil(session, user):
+        return None
+    return publier(
+        session,
+        #  🔴 L'arrivant est l'auteur de sa propre annonce : c'est ce qui lui
+        #  permet de la voir et de la corriger. Une présentation de soi qu'on ne
+        #  peut ni lire ni modifier serait le défaut de
+        #  `project_auteur_toujours_visible` appliqué à sa propre arrivée.
+        auteur_id=user.id,
+        nom_complet=nom_complet,
+        batiment_id=user.batiment_id,
+        etage=user.etage,
+        ancien=ancien,
+    )
+
+
+def publier(
+    session: Session,
+    *,
+    auteur_id: int,
+    nom_complet: str,
+    batiment_id: int | None,
+    etage: int | None = None,
+    ancien: str = "",
+) -> Ticket:
+    """L'actualité de bienvenue, écrite une fois pour ses deux appelants. Ne committe pas.
+
+    La garde « une seule fois » appartient à l'appelant : l'arrivant se reconnaît à son
+    compte, le locataire que le conseil accueille à sa clé (`bienvenue_locataire`).
+    """
+    nom_batiment = _nom_batiment(session, batiment_id)
     #  Le périmètre suit le bâtiment quand il est connu : une arrivée intéresse
     #  d'abord les voisins de palier. Sans bâtiment, la résidence entière — mieux
     #  vaut une annonce large qu'une annonce que personne ne voit.
-    perimetre_cible = perimetre_cible_json(
-        [f"bat:{user.batiment_id}"] if user.batiment_id else None
-    )
+    perimetre_cible = perimetre_cible_json([f"bat:{batiment_id}"] if batiment_id else None)
 
     from app.routers.tickets.commun import generer_numero
 
@@ -185,23 +227,18 @@ def creer_annonce_arrivee(
         numero=generer_numero(session),
         jeton_courriel=nouveau_jeton(),
         titre=titre_annonce(nom_complet, nom_batiment),
-        description=corps_annonce(nom_complet, nom_batiment, user.etage, ancien),
+        description=corps_annonce(nom_complet, nom_batiment, etage, ancien),
         categorie=ACTUALITE,
         statut=statut_pour(ACTUALITE),
-        batiment_id=user.batiment_id,
+        batiment_id=batiment_id,
         perimetre_cible=perimetre_cible,
         #  `None` = tout le monde : c'est ce que « Tous les résidents » est
         #  devenu sur une affaire (0210).
         public_cible=None,
-        #  🔴 L'arrivant est l'auteur de sa propre annonce : c'est ce qui lui
-        #  permet de la voir et de la corriger. Une présentation de soi qu'on ne
-        #  peut ni lire ni modifier serait le défaut de
-        #  `project_auteur_toujours_visible` appliqué à sa propre arrivée.
-        auteur_id=user.id,
-        #  Jamais sur le groupe WhatsApp ni chez le syndic : une annonce
-        #  nominative n'a pas à quitter l'application, où la lecture est déjà
-        #  restreinte au périmètre. Rien n'est diffusé ici — seul un appel à
-        #  `diffuser_actualite` enverrait, et il n'y en a pas.
+        auteur_id=auteur_id,
+        #  Jamais chez le syndic. Et rien n'est diffusé ICI : le groupe WhatsApp ne
+        #  part que si le conseil l'a coché, par `diffuser_actualite`
+        #  (`routers/bailleur/bienvenue`).
         destinataire_syndic=False,
     )
     session.add(annonce)
