@@ -110,6 +110,33 @@ def test_les_saisies_refusees(session):
     assert _main(session, badge) == (False, None, None)
 
 
+@pytest.mark.parametrize("champs", [{"statut": StatutAcces.perdu}, {"commentaire": "vu"}])
+@pytest.mark.parametrize("nature", ["appartement", "parking"])
+@pytest.mark.parametrize(
+    "compte_du_locataire, chez_lui", [(False, True), (True, True), (True, False)]
+)
+def test_corriger_un_badge_deja_chez_le_locataire(
+    session, champs, nature, compte_du_locataire, chez_lui
+):
+    """L'écran DÉDUIT le bail d'un badge remis avant lui (l'import, la déclaration), et l'envoie
+    à chaque enregistrement : ce n'est ni une remise, ni un transfert à refuser."""
+    cs, lot = conseil(session), lot_neuf(session, "79")
+    lot.type = nature
+    session.add(lot)
+    locataire = _locataire(session, "Deja") if compte_du_locataire else None
+    designe = {"locataire_nom": None, "locataire_id": locataire.id} if locataire else {}
+    bail = arrivant_saisi(session, cs, lot, **designe)
+    porteur = locataire.id if locataire else None
+    badge = _vigik(session, lot, "D-79", chez_locataire=chez_lui, user_id=porteur)
+
+    #  Le corps de `corpsDeSaisie` en correction : lot et bail partent toujours.
+    _patch(session, cs, badge, bail_id=bail.id, lot_id=lot.id, prestataire_id=0, **champs)
+
+    assert _main(session, badge) == (True, bail.id, porteur)
+    assert badge.statut == champs.get("statut", StatutAcces.actif)
+    assert _gestes(session, badge) == []
+
+
 # ── La fin, le remplacement ─────────────────────────────────────────────────
 
 

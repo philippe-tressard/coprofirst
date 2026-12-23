@@ -99,6 +99,18 @@ def reprendre_au_locataire(
         objet.user_id = None
 
 
+def _deja_chez_lui(objet, bail: LocationBail) -> bool:
+    """Le locataire de ce bail a DÉJÀ ce badge de son lot, remis avant que le bail existe ?
+
+    L'import et la déclaration le posent sans bail, à son nom ou à celui de personne.
+    """
+    if objet.bail_id is not None or objet.lot_id != bail.lot_id:
+        return False
+    if objet.user_id is None:
+        return bool(objet.chez_locataire)
+    return objet.user_id == bail.locataire_id
+
+
 def confier_au_locataire(
     session: Session, type_acces: TypeAcces, objet, bail_id: Optional[int], acteur: Utilisateur
 ) -> Optional[LocationBail]:
@@ -112,6 +124,13 @@ def confier_au_locataire(
     exiger_bail_ouvert(bail)
     if objet.lot_id != bail.lot_id:
         raise HTTPException(422, "Ce locataire n'est pas celui du lot du badge")
+    if _deja_chez_lui(objet, bail):
+        #  Rien ne change de main : le bail l'adopte (`acces_bail.adopter_declares`), sans
+        #  remise à tracer ni refus — corriger son statut reste possible, badge perdu compris.
+        objet.chez_locataire, objet.bail_id = True, bail.id
+        objet.user_id = bail.locataire_id
+        session.add(objet)
+        return bail
     nature = valeur(ou_404(session, Lot, bail.lot_id, "Lot").type)
     exiger_transferable(type_acces.cle, objet, bail, nature, nature)
     remettre(session, type_acces.cle, objet, bail, acteur.id)
