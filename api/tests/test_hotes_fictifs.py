@@ -103,6 +103,9 @@ _PAR_RAISON: dict[str, tuple[str, ...]] = {
         "outlook.live.com",
         "outlook.office.com",
         "calendar.yahoo.com",
+        #  Le plan des lots : géocodage, BD TOPO et cadastre de l'IGN (#3930).
+        "data.geopf.fr",
+        "apicarto.ign.fr",
     ),
     "une messagerie que le code reconnaît (authenticité, alertes, hygiène)": (
         "mail.ovh.net",

@@ -13,6 +13,7 @@
   - La porte ou la place se corrige sur la ligne dépliée (#3860) : l'import la
     réécrit depuis son fichier.
   - Les clés de charges telles que le syndic les appelle : `ReglageDesCles` (#2252).
+  - Le plan de la résidence, situé par le cadastre et l'IGN : `SituerResidence` (#3930).
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
@@ -25,6 +26,7 @@
 	import IconeAction from '#lib/components/IconeAction.svelte';
 	import ReglageDesCles from '#lib/components/ReglageDesCles.svelte';
 	import ReglagesListe from '#lib/components/ReglagesListe.svelte';
+	import SituerResidence from '#lib/components/plan-lots/SituerResidence.svelte';
 	import { toast } from '#lib/components/Toast.svelte';
 	import {
 		lots as lotsApi,
@@ -187,6 +189,8 @@
 </section>
 
 <ReglageDesCles />
+
+<SituerResidence />
 
 <ReglagesListe>
 	<ChampRecherche

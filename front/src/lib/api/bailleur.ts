@@ -50,6 +50,12 @@ export interface Bail {
 	/** « Prénom NOM » du locataire — celui de son compte s'il en a un (#3778), sinon
 	 *  celui saisi ; rendu par le serveur, vide s'il manque (#2633). */
 	locataire_nom_affiche: string;
+	/** La PERSONNE du locataire, servie (`utils/locataire_du_bail.champs_du_locataire`) :
+	 *  les baux de même clé forment un bloc — un compte, ou le même nom complet. */
+	locataire_cle: string;
+	/**  Le conseil confie et reprend les badges de ce bail : le lot n'a aucun copropriétaire
+	 *   inscrit (servi aux routes du conseil seulement, #3934). */
+	acces_par_le_conseil?: boolean;
 	locataire_email: string | null;
 	locataire_telephone: string | null;
 	date_entree: string;
@@ -86,6 +92,31 @@ export interface AccesBail {
 	recommande: boolean;
 	motif_non_eligible: string | null;
 	cree_le: string;
+}
+
+/**  Une remise ou un retour d'un badge du bail, et son auteur — `RemiseAccesOut` (#3934). */
+export interface RemiseAcces {
+	type: 'vigik' | 'telecommande';
+	code: string;
+	geste: 'remis' | 'rendu';
+	/**  L'auteur en clair ; `null` pour un retour sans auteur — la fin du bail. */
+	auteur: string | null;
+	le: string;
+}
+
+/**  Les badges d'un bail : les lire, les remettre, les reprendre, en lire l'historique.
+ *   Ceux du bailleur (ses badges), ou ceux du conseil (les badges du lot, #3934) : la
+ *   modale et le geste « Auto » sont écrits une fois, pour les deux. */
+export interface ClientAccesBail {
+	lire: (bailId: number) => Promise<AccesBail[]>;
+	remettre: (bailId: number, data: BadgesChoisis) => Promise<AccesBail[]>;
+	rendre: (bailId: number, data?: BadgesChoisis) => Promise<AccesBail[]>;
+	historique: (bailId: number) => Promise<RemiseAcces[]>;
+}
+
+export interface BadgesChoisis {
+	vigik_ids: number[];
+	tc_ids: number[];
 }
 
 /**  Un compte locataire proposé au bailleur — `LocataireInfo` (`routers/bailleur/baux.py`).
@@ -185,10 +216,21 @@ export const bailleur = {
 		api.get<LocataireTrouve[]>(`/bailleur/search-locataire?q=${encodeURIComponent(q)}`),
 	locatairesSuggeres: () => api.get<LocataireTrouve[]>('/bailleur/locataires-suggeres'),
 	accesBail: (bail_id: number) => api.get<AccesBail[]>(`/bailleur/baux/${bail_id}/acces`),
-	transfererAcces: (bail_id: number, data: { vigik_ids: number[]; tc_ids: number[] }) =>
+	transfererAcces: (bail_id: number, data: BadgesChoisis) =>
 		api.post<AccesBail[]>(`/bailleur/baux/${bail_id}/transferer-acces`, data),
-	recupererAcces: (bail_id: number, data?: { vigik_ids: number[]; tc_ids: number[] }) =>
+	recupererAcces: (bail_id: number, data?: BadgesChoisis) =>
 		api.post<AccesBail[]>(`/bailleur/baux/${bail_id}/recuperer-acces`, data ?? {}),
+	historiqueAcces: (bail_id: number) =>
+		api.get<RemiseAcces[]>(`/bailleur/baux/${bail_id}/acces/historique`),
+	//  Les badges du LOT du bail, que le conseil confie tant que le lot n'a aucun
+	//  copropriétaire inscrit (#3934).
+	accesDuLot: (bail_id: number) => api.get<AccesBail[]>(`/bailleur/arrivants/${bail_id}/acces`),
+	remettreAccesDuLot: (bail_id: number, data: BadgesChoisis) =>
+		api.post<AccesBail[]>(`/bailleur/arrivants/${bail_id}/remettre-acces`, data),
+	rendreAccesDuLot: (bail_id: number, data?: BadgesChoisis) =>
+		api.post<AccesBail[]>(`/bailleur/arrivants/${bail_id}/rendre-acces`, data ?? {}),
+	historiqueAccesDuLot: (bail_id: number) =>
+		api.get<RemiseAcces[]>(`/bailleur/arrivants/${bail_id}/acces/historique`),
 	mesAccesRecus: () => api.get<AccesBail[]>('/bailleur/mes-acces-recus'),
 	monBail: () => api.get<BailLocataire | null>('/bailleur/mon-bail'),
 };

@@ -47,6 +47,7 @@ def test_les_champs_de_la_ligne_sont_TOUS_rendus():
     #  `lecture` (#2633) : la pastille « qui la lit », qui lit l'arbre des périmètres.
     assert set(rendu) == set(CHAMPS_PASTILLES) | {
         "natures",
+        "discret",  # 🐛 un bug s'efface au fil (#3848)
         "echeance",
         "lecture",
         "perimetre_libelle",
@@ -69,6 +70,14 @@ def test_la_nature_suit_la_date_de_l_affaire():
     assert pastilles_affaire(_affaire())["natures"] == ["activite"]
     datee = _affaire(debut=datetime(2026, 11, 9, 14, 30))
     assert pastilles_affaire(datee)["natures"] == ["calendrier"]
+
+
+def test_un_bug_est_DISCRET_au_fil_et_lui_seul():
+    """Un bug s'efface au fil (#3848, arbitrage n° 97) : la règle est servie, le site
+    et les apps la lisent. Toute autre catégorie garde sa carte pleine."""
+    assert pastilles_affaire(_affaire(categorie="bug"))["discret"] is True
+    for categorie in ("panne", "question", "nuisance", "actualite"):
+        assert pastilles_affaire(_affaire(categorie=categorie))["discret"] is False, categorie
 
 
 def test_les_listes_sont_DECODEES_comme_par_l_API():

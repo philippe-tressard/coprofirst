@@ -22,7 +22,7 @@ from sqlmodel import Session, select
 from app.auth.operateur import roles_effectifs
 from app.models.bailleur import LocationBail, StatutBail
 from app.models.copropriete import Batiment, Lot
-from app.models.core import Mandat, RoleUtilisateur, Ticket, UserLot, Utilisateur
+from app.models.core import Mandat, RoleUtilisateur, Ticket, TypeLien, UserLot, Utilisateur
 from app.models.delegations import Delegation
 from app.models.documents import Document
 from app.models.validations import (
@@ -182,6 +182,33 @@ def _coproprietaires(nommeur: Nommeur, lot_ids: list[int]) -> dict[int, list[Per
     return resultat
 
 
+def _occupants(nommeur: Nommeur, lot_ids: list[int]) -> dict[int, list[PersonneLiee]]:
+    """Qui occupe ces lots en location : le locataire du bail en cours, puis les comptes d'un
+    lien « locataire » actif, classés par nom — chacun une fois. Le conjoint du titulaire du
+    bail n'est connu que par son lien (23/12/2026)."""
+    if not lot_ids:
+        return {}
+    baux = _baux_en_cours(nommeur.session, lot_ids)
+    nommeur.precharger(comptes=[b.locataire_id for b in baux.values()])
+    resultat = {lot_id: [nommeur.locataire(bail)] for lot_id, bail in baux.items()}
+    lignes = nommeur.session.exec(
+        select(UserLot.lot_id, Utilisateur)
+        .join(Utilisateur, Utilisateur.id == UserLot.user_id)
+        .where(
+            UserLot.lot_id.in_(lot_ids),  # type: ignore[attr-defined]
+            UserLot.actif == True,  # noqa: E712
+            UserLot.type_lien == TypeLien.locataire,
+        )
+    ).all()
+    for lot_id, compte in sorted(lignes, key=lambda x: cle_de_classement(x[1].prenom, x[1].nom)):
+        if est_compte_technique(compte) and not nommeur.par_admin:
+            continue
+        occupants = resultat.setdefault(lot_id, [])
+        if compte.id not in {p.id for p in occupants}:
+            occupants.append(nommeur.compte(compte.id, "locataire"))
+    return resultat
+
+
 def fiche_personne(
     session: Session, compte: Utilisateur, lecteur: Utilisateur, langue: str
 ) -> FichePersonne:
@@ -190,8 +217,7 @@ def fiche_personne(
     verifications = Verifications(session, langue)
     rattachements = rattachements_du_compte(session, compte.id)
     lues = designations(session, [lot for lot, _ in rattachements], lambda _lot: True, langue)
-    en_cours = _baux_en_cours(session, [lot.id for lot, _ in rattachements])
-    nommeur.precharger(comptes=[b.locataire_id for b in en_cours.values()])
+    occupants = _occupants(nommeur, [lot.id for lot, _ in rattachements])
     #  Un locataire, un occupant : la fiche dit à qui est le lot (copropriétaire seul exclu).
     proprietaires = _coproprietaires(
         nommeur,
@@ -204,12 +230,12 @@ def fiche_personne(
     lots = []
     for lot, lien in rattachements:
         type_lien = str(valeur(lien.type_lien))
-        bail = en_cours.get(lot.id)
         lots.append(
             LotDeLaPersonne(
                 **lot_read(lot, lues.get(lot.id), langue=langue).model_dump(),
                 type_lien_libelle=libelle_lien(type_lien, langue),
-                occupant=nommeur.locataire(bail) if bail else None,
+                occupants=occupants.get(lot.id, []),
+                occupant=next(iter(occupants.get(lot.id, [])), None),
                 coproprietaires=[p for p in proprietaires.get(lot.id, []) if p.id != compte.id],
             ).model_copy(update={"type_lien": type_lien})
         )

@@ -52,6 +52,7 @@ from app.models.synthese import (
 from app.models.tickets import STATUTS_TICKET_CLOS
 from app.utils import horloge
 from app.utils.description_format import ILLISIBLE, ReponseIllisible
+from app.utils.nature_affaire import est_bug
 from app.utils.synthese_affaire.format import (
     USAGE_SYNTHESE_AFFAIRE,
     consigne_complete,
@@ -85,17 +86,23 @@ class Resultat:
 
 
 def peut_etre_produite(ticket: Ticket) -> bool:
-    """Close et non absorbée — la condition commune à la file et au bouton. Une
-    absorbée est couverte par la synthèse de sa principale (#1704).
+    """Close, non absorbée, et pas un bug — la condition commune à la file, au
+    bouton et à la route. Une absorbée est couverte par la synthèse de sa
+    principale (#1704).
 
-    Toute catégorie : arbitré le 21/10/2026, à la place de « uniquement les
-    affaires du carnet » (03/10) — une question close au point CS / Syndic n'avait
-    pas de synthèse, et l'utilisateur l'a lu comme une anomalie. Le carnet, lui,
-    ne range toujours que les siennes (`carnet_entretien.contribue_au_carnet`)."""
+    Toute catégorie SAUF le bug : arbitré le 21/10/2026, à la place de
+    « uniquement les affaires du carnet » (03/10) — une question close au point
+    CS / Syndic n'avait pas de synthèse, et l'utilisateur l'a lu comme une
+    anomalie. Le bug en sort le 21/12/2026 (#3848, arbitrage n° 96) : « ça n'a
+    rien à voir avec les autres types d'affaires » — il parle du site, pas de la
+    résidence. Une demande déjà en file pour un bug s'annule au passage suivant
+    (`_preparer`). Le carnet, lui, ne range toujours que les siennes
+    (`carnet_entretien.contribue_au_carnet`)."""
     return (
         valeur(ticket.statut) in STATUTS_TICKET_CLOS
         and bool(ticket.ferme_le)
         and ticket.fusionnee_dans_id is None
+        and not est_bug(ticket.categorie)
     )
 
 

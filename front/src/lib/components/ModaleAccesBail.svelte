@@ -25,7 +25,8 @@
 	import { statutAccesLabel } from '#lib/types-acces.ts';
 	import { confirmer } from '#lib/confirmation.ts';
 	import { createEventDispatcher, onMount } from 'svelte';
-	import { bailleur as bailApi, type AccesBail } from '#lib/api/index.ts';
+	import type { AccesBail, ClientAccesBail } from '#lib/api/index.ts';
+	import { accesDuBailleur } from '#lib/acces-bail.ts';
 	import { basculerDans } from '#lib/utils.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
@@ -34,6 +35,7 @@
 	import Pastille from '#lib/components/Pastille.svelte';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import HistoriqueAccesBail from '#lib/components/HistoriqueAccesBail.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
 	/** Le bail dont on gère les accès. */
@@ -43,6 +45,12 @@
 	/**  Type du lot du bail, quand il est connu : un parking ou une cave
 	 *   n'accepte pas de Vigik, et l'écran le dit avant qu'on essaie. */
 	export let typeLot: string | null = null;
+	/**  Les routes : celles du bailleur (ses badges), ou celles du conseil (les badges du
+	 *   lot, #3934) — la modale est la même pour les deux. */
+	export let client: ClientAccesBail = accesDuBailleur;
+	/**  Le conseil lit sans agir : un copropriétaire est inscrit sur le lot, il décide
+	 *   seul de ses badges (`acces_par_le_conseil`, servi). */
+	export let lectureSeule = false;
 
 	const dispatch = createEventDispatcher();
 	const fermer = () => dispatch('fermer');
@@ -66,7 +74,7 @@
 
 	onMount(async () => {
 		try {
-			accesListe = await bailApi.accesBail(bailId);
+			accesListe = await client.lire(bailId);
 			preselectionRecommandee();
 		} catch (e) {
 			erreurAcces = messageErreur(e, $t('Impossible de charger les accès'));
@@ -77,7 +85,7 @@
 	});
 
 	function isSelectable(acces: AccesBail): boolean {
-		if (bailId == null) return false;
+		if (bailId == null || lectureSeule) return false;
 		if (!acces.eligible_transfert) return false;
 		if (acces.chez_locataire && acces.bail_id !== bailId) return false;
 		return true;
@@ -135,7 +143,7 @@
 			return;
 		}
 		try {
-			const updated = await bailApi.transfererAcces(bailId, {
+			const updated = await client.remettre(bailId, {
 				vigik_ids: tVigik,
 				tc_ids: tTc,
 			});
@@ -156,7 +164,7 @@
 			return;
 		}
 		try {
-			const updated = await bailApi.recupererAcces(bailId, {
+			const updated = await client.rendre(bailId, {
 				vigik_ids: rVigik,
 				tc_ids: rTc,
 			});
@@ -175,7 +183,7 @@
 		if (!(await confirmer($t('Récupérer tous les accès confiés au locataire pour ce bail ?'))))
 			return;
 		try {
-			const updated = await bailApi.recupererAcces(bailId);
+			const updated = await client.rendre(bailId);
 			reporter(updated);
 			selectionVigik = new Set();
 			selectionTc = new Set();
@@ -219,115 +227,126 @@
 			<!--  L'échec AVANT le vide : « aucun accès » et « je n'ai pas pu lire les
 			      accès » mènent à des décisions opposées. -->
 			<p class="etat-erreur-acces">{erreurAcces}</p>
-		{:else if typeLot === 'parking' || typeLot === 'cave'}
-			<EncartAvertissement>
-				{typeLot === 'parking'
-					? $t('Ce bail concerne un parking.')
-					: $t('Ce bail concerne un cave.')}
-				<PhraseBalisee
-					phrase={$t('{tc} : les Vigik ne sont pas autorisés.')}
-					gras={{ tc: $t('TC uniquement') }}
-				/>
-			</EncartAvertissement>
-		{:else if accesListe.length === 0}
-			<p class="text-muted-base">{$t('Aucun Vigik ni télécommande rattaché à ce lot.')}</p>
 		{:else}
-			<p class="intro-selection">
-				{$t(
-					'Sélection intelligente : utilisez un préréglage puis ajustez manuellement. Les règles de cohérence sont appliquées automatiquement (ex. pas de Vigik pour un bail parking seul).',
-				)}
-			</p>
-			<div class="acces-presets">
-				<!--  Pas de ✨ : la présélection est une RÈGLE (le type du bail), pas
-				      l'assistant — ✨ ne se dit que de l'IA, sur tout le site (`IconeIA`). -->
-				<button class="btn btn-sm" on:click={preselectionRecommandee}>
-					{$t('Présélection recommandée')}
-				</button>
-				<button class="btn btn-sm btn-outline" on:click={clearSelection}>{$t('Effacer')}</button>
-			</div>
-			{#if lotsSourcesAcces.length > 1}
-				<div class="acces-filters">
-					<span class="text-muted-sm">{$t('Filtrer lots source :')}</span>
-					{#each lotsSourcesAcces as ls (ls.id)}
-						<Pastille active={filtreLotsAcces.has(ls.id)} on:click={() => toggleFiltreLot(ls.id)}>
-							{ls.label}
-						</Pastille>
-					{/each}
-				</div>
+			{#if lectureSeule}
+				<EncartAvertissement>
+					{$t('Un copropriétaire est inscrit sur ce lot : il décide seul de ses badges.')}
+				</EncartAvertissement>
 			{/if}
-			<div class="table-wrap">
-				<table class="table table-transfert">
-					<thead>
-						<tr>
-							<th class="col-case"></th>
-							<th>{$t('Lot source')}</th>
-							<th>{$t('Type')}</th>
-							<th>{$t('Code')}</th>
-							<th>{$t('Statut')}</th>
-							<th>{$t('Localisation')}</th>
-							<th>{$t('Info')}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each accesFiltres as acces (acces.type + acces.id)}
+			<!--  Un parking ou une cave : l'avertissement, PUIS les télécommandes du lot — il
+			      remplaçait la liste, et un bail de parking ne pouvait rien recevoir (#3934). -->
+			{#if typeLot === 'parking' || typeLot === 'cave'}
+				<EncartAvertissement>
+					{typeLot === 'parking'
+						? $t('Ce bail concerne un parking.')
+						: $t('Ce bail concerne un cave.')}
+					<PhraseBalisee
+						phrase={$t('{tc} : les Vigik ne sont pas autorisés.')}
+						gras={{ tc: $t('TC uniquement') }}
+					/>
+				</EncartAvertissement>
+			{/if}
+			{#if accesListe.length === 0}
+				<p class="text-muted-base">{$t('Aucun Vigik ni télécommande rattaché à ce lot.')}</p>
+			{:else}
+				<p class="intro-selection">
+					{$t(
+						'Sélection intelligente : utilisez un préréglage puis ajustez manuellement. Les règles de cohérence sont appliquées automatiquement (ex. pas de Vigik pour un bail parking seul).',
+					)}
+				</p>
+				<div class="acces-presets">
+					<!--  Pas de ✨ : la présélection est une RÈGLE (le type du bail), pas
+				      l'assistant — ✨ ne se dit que de l'IA, sur tout le site (`IconeIA`). -->
+					<button class="btn btn-sm" on:click={preselectionRecommandee}>
+						{$t('Présélection recommandée')}
+					</button>
+					<button class="btn btn-sm btn-outline" on:click={clearSelection}>{$t('Effacer')}</button>
+				</div>
+				{#if lotsSourcesAcces.length > 1}
+					<div class="acces-filters">
+						<span class="text-muted-sm">{$t('Filtrer lots source :')}</span>
+						{#each lotsSourcesAcces as ls (ls.id)}
+							<Pastille active={filtreLotsAcces.has(ls.id)} on:click={() => toggleFiltreLot(ls.id)}>
+								{ls.label}
+							</Pastille>
+						{/each}
+					</div>
+				{/if}
+				<div class="table-wrap">
+					<table class="table table-transfert">
+						<thead>
 							<tr>
-								<td>
-									{#if isSelectable(acces)}
-										<input
-											type="checkbox"
-											checked={acces.type === 'vigik'
-												? selectionVigik.has(acces.id)
-												: selectionTc.has(acces.id)}
-											on:change={() => toggleAcces(acces.type, acces.id)}
-										/>
-									{/if}
-								</td>
-								<td>
-									{acces.lot_label ?? '—'}
-									<span class="badge badge-gray type-lot">{acces.lot_libelle_type ?? '—'}</span>
-								</td>
-								<td>{acces.type === 'vigik' ? $t('🏷️ Vigik') : $t('📡 Télécommande')}</td>
-								<td class="texte-code">{acces.code}</td>
-								<td>
-									<!--  🔴 `class:` et non un ternaire INTERPOLÉ (#810) : devant
+								<th class="col-case"></th>
+								<th>{$t('Lot source')}</th>
+								<th>{$t('Type')}</th>
+								<th>{$t('Code')}</th>
+								<th>{$t('Statut')}</th>
+								<th>{$t('Localisation')}</th>
+								<th>{$t('Info')}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each accesFiltres as acces (acces.type + acces.id)}
+								<tr>
+									<td>
+										{#if isSelectable(acces)}
+											<input
+												type="checkbox"
+												checked={acces.type === 'vigik'
+													? selectionVigik.has(acces.id)
+													: selectionTc.has(acces.id)}
+												on:change={() => toggleAcces(acces.type, acces.id)}
+											/>
+										{/if}
+									</td>
+									<td>
+										{acces.lot_label ?? '—'}
+										<span class="badge badge-gray type-lot">{acces.lot_libelle_type ?? '—'}</span>
+									</td>
+									<td>{acces.type === 'vigik' ? $t('🏷️ Vigik') : $t('📡 Télécommande')}</td>
+									<td class="texte-code">{acces.code}</td>
+									<td>
+										<!--  🔴 `class:` et non un ternaire INTERPOLÉ (#810) : devant
 									      `class="badge {…}"`, Svelte cesse de déclarer les sélecteurs
 									      inutilisés pour TOUT le fichier, et `lint:css-orphelin` y devient
 									      aveugle sans le dire. Les deux valeurs sont connues ici. -->
-									<span
-										class="badge"
-										class:badge-green={acces.statut === 'actif'}
-										class:badge-gray={acces.statut !== 'actif'}
-									>
-										{$t(statutAccesLabel(acces.statut))}
-									</span>
-								</td>
-								<td>
-									{#if acces.chez_locataire}
-										<span class="badge badge-yellow">{$t('Chez locataire')}</span>
-									{:else}
-										<span class="badge badge-blue">{$t('Chez bailleur')}</span>
-									{/if}
-								</td>
-								<td>
-									{#if acces.recommande}
-										<span class="badge badge-green">{$t('Recommandé')}</span>
-									{:else if acces.motif_non_eligible}
-										<span class="badge badge-gray" title={acces.motif_non_eligible}>
-											{acces.motif_non_eligible}
+										<span
+											class="badge"
+											class:badge-green={acces.statut === 'actif'}
+											class:badge-gray={acces.statut !== 'actif'}
+										>
+											{$t(statutAccesLabel(acces.statut))}
 										</span>
-									{/if}
-								</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-			{#if accesListe.some((a) => a.chez_locataire)}
-				<button class="btn btn-sm btn-tout" on:click={recupererAcces}>
-					↩ {$t('Tout récupérer')}
-				</button>
+									</td>
+									<td>
+										{#if acces.chez_locataire}
+											<span class="badge badge-yellow">{$t('Chez locataire')}</span>
+										{:else}
+											<span class="badge badge-blue">{$t('Chez bailleur')}</span>
+										{/if}
+									</td>
+									<td>
+										{#if acces.recommande}
+											<span class="badge badge-green">{$t('Recommandé')}</span>
+										{:else if acces.motif_non_eligible}
+											<span class="badge badge-gray" title={acces.motif_non_eligible}>
+												{acces.motif_non_eligible}
+											</span>
+										{/if}
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+				{#if !lectureSeule && accesListe.some((a) => a.chez_locataire)}
+					<button class="btn btn-sm btn-tout" on:click={recupererAcces}>
+						↩ {$t('Tout récupérer')}
+					</button>
+				{/if}
 			{/if}
 		{/if}
+		<HistoriqueAccesBail charger={() => client.historique(bailId)} />
 	</div>
 	<div class="modal-footer">
 		<button class="btn" on:click={fermer}>{$t('Fermer')}</button>

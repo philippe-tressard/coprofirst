@@ -117,6 +117,15 @@ def _cle_sans_casse(texte: Optional[str]) -> str:
     return "".join(c for c in plat if not unicodedata.combining(c))
 
 
+def cle_de_personne(nom_complet: Optional[str]) -> str:
+    """Ce qui fait d'un nom complet UNE personne sans compte (#3921) : le même nom, à la
+    casse et aux accents près. Les fiches du conseil (`fiches_recherche`) et l'écran des
+    baux (`locataire_du_bail.champs_du_locataire`) réunissent ainsi ses lots — une règle,
+    jamais deux : deux définitions de « la même personne » divergeraient au premier
+    homonyme."""
+    return _cle_sans_casse(nom_complet)
+
+
 def cle_de_classement(prenom: Optional[str], nom: Optional[str]) -> tuple:
     """Comment on CLASSE des personnes — le nom de famille, puis le prénom.
 

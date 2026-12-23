@@ -46,6 +46,6 @@ def poser(session: Session, pat: Patrimoine, comptes: dict[str, Utilisateur]) ->
     session.add(bail)
     session.flush()
     badge = session.exec(select(Vigik).where(Vigik.lot_id == lot.id).order_by(Vigik.code)).first()
-    remettre(badge, bail)
+    remettre(session, "vigik", badge, bail, None)
     session.add(badge)
     return bail

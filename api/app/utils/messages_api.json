@@ -2137,6 +2137,46 @@
     "le_bail_n_accorde_pas_la_remontee_des_bugs_a": {
       "fr": "Le bail n'accorde pas la remontée des bugs à l'éditeur.",
       "en": "The lease does not grant bug reporting to the publisher."
+    },
+    "plan_demo_sans_cadastre": {
+      "fr": "La démonstration n'interroge pas le cadastre.",
+      "en": "The demo does not query the land register."
+    },
+    "plan_adresse_copropriete_absente": {
+      "fr": "L'adresse de la copropriété n'est pas renseignée : saisissez-la dans sa fiche.",
+      "en": "The co-owned building's address is not filled in: enter it in its details."
+    },
+    "plan_ign_injoignable": {
+      "fr": "Les services de l'IGN ne répondent pas. Réessayez dans un moment.",
+      "en": "The IGN services are not responding. Try again in a moment."
+    },
+    "plan_adresse_inconnue": {
+      "fr": "La Base adresse nationale ne reconnaît pas l'adresse de la copropriété.",
+      "en": "The national address database does not recognise the co-owned building's address."
+    },
+    "plan_sans_parcelle": {
+      "fr": "Aucune parcelle cadastrale autour de l'adresse.",
+      "en": "No land-register plot around the address."
+    },
+    "plan_sans_batiment": {
+      "fr": "Aucun bâtiment sur les parcelles choisies.",
+      "en": "No block on the chosen plots."
+    },
+    "plan_parcelle_inconnue": {
+      "fr": "Une parcelle choisie n'est plus autour de l'adresse. Relisez les parcelles.",
+      "en": "A chosen plot is no longer around the address. Reload the plots."
+    },
+    "plan_cadastre_coupe": {
+      "fr": "Le plan par le cadastre est coupé : activez-le dans Admin › Services.",
+      "en": "The land-register plan is turned off: turn it on in Admin › Services."
+    },
+    "plan_residence_non_situee": {
+      "fr": "La résidence n'est pas encore située.",
+      "en": "The residence has not been located yet."
+    },
+    "plan_identifiant_parcelle_invalide": {
+      "fr": "Identifiant de parcelle invalide",
+      "en": "Invalid plot identifier"
     }
   },
   "textes": {
@@ -2417,7 +2457,8 @@
     "Expirée": "Expired",
     "Mandataire (gestion)": "Letting agent (management)",
     "En cours de sortie": "Moving out",
-    "Bail terminé": "Lease ended"
+    "Bail terminé": "Lease ended",
+    "Contour": "Outline"
   },
   "notifications": {
     "a_traiter_sous_delai_traitement_jours_jours_au_plus": {

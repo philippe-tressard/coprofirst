@@ -9,7 +9,7 @@ from sqlalchemy.pool import QueuePool
 from sqlalchemy.util import queue as file_d_attente
 from sqlmodel import create_engine, Session, SQLModel
 
-from app import boucle
+from app import boucle, connexions_tenues
 from app.contexte import de_la_configuration
 
 logger = logging.getLogger("hostachy.db")
@@ -53,7 +53,9 @@ class ReserveBornee(QueuePool):
     (`app/boucle`) ; cette classe borne le coût du chemin qu'aucun test n'aurait vu.
     Le démarrage, qui tourne dans ce fil sans rien retenir, garde le délai du pool.
     Un bloc `attente_bornee` donne la même prise, avec un délai court, au fil qui
-    tient déjà une connexion.
+    tient déjà une connexion — et la requête qui demande une SECONDE connexion de ce
+    pool la reçoit d'office (`connexions_tenues.ATTENTE_SECONDE`, #3899) : quinze
+    requêtes qui attendent chacune la seconde ne rendraient jamais la première.
 
     Elle s'appuie sur les rouages de `QueuePool._do_get` : 🔒
     `tests/test_reserve_bornee.py` joue ses trois issues sur un vrai serveur, et tombe
@@ -62,6 +64,9 @@ class ReserveBornee(QueuePool):
 
     def _do_get(self):
         attente = 0.0 if boucle.retient_le_service() else _attente.get()
+        seconde = attente is None and connexions_tenues.tenues(self) >= 1
+        if seconde:
+            attente = connexions_tenues.ATTENTE_SECONDE
         if attente is None:
             return super()._do_get()
         prise = self._prise_sans_attendre()
@@ -77,7 +82,8 @@ class ReserveBornee(QueuePool):
                 f"Les {self.size()} connexions et leurs {self._max_overflow} de débordement "
                 "sont prises : connexion refusée "
                 + (
-                    f"après {attente:.1f} s (attente bornée)"
+                    f"après {attente:.1f} s (attente bornée"
+                    + (", seconde connexion de la requête)" if seconde else ")")
                     if attente > 0
                     else "sans attendre (fil de la boucle)"
                 ),

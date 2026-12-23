@@ -1,12 +1,18 @@
 """Un lot neuf et le lien d'un compte à ce lot — les deux gestes des tests de location.
 
 `test_bail_lot_du_bailleur` et `test_locataire_arrivant` les écrivaient chacun (#3778,
-plafond de clones de `api/tests`) : ils vivent ici, une fois.
+plafond de clones de `api/tests`) : ils vivent ici, une fois. Le conseil et l'arrivant
+qu'il saisit servent aussi `test_acces_par_le_conseil` (#3934).
 """
 
 from __future__ import annotations
 
+from datetime import date
+
 from app.models.core import Lot, TypeLien, UserLot
+
+#  Le jour d'entrée des arrivants saisis par le conseil.
+ARRIVEE = date(2026, 12, 15)
 
 
 def lot_neuf(session, numero: str) -> Lot:
@@ -23,3 +29,22 @@ def rattacher_au_lot(session, user, lot, type_lien: TypeLien, actif: bool = True
     session.add(UserLot(user_id=user.id, lot_id=lot.id, type_lien=type_lien, actif=actif))
     session.commit()
     session.refresh(user)
+
+
+def conseil(session):
+    """Un membre du conseil syndical."""
+    from tests.aides_base import compte
+
+    return compte(session, prefixe="cs", roles_json="conseil_syndical")
+
+
+def arrivant_saisi(session, auteur, lot, **champs):
+    """Le bail d'un nouveau locataire, saisi par `auteur` sur `lot` (« Durand » par défaut)."""
+    from app.routers.bailleur.arrivants import ArrivantCreate, enregistrer_arrivant
+    from tests.conftest import requete_de_test
+
+    data = ArrivantCreate(
+        lot_ids=[lot.id], date_entree=ARRIVEE, **{"locataire_nom": "Durand", **champs}
+    )
+    (servi,) = enregistrer_arrivant(requete_de_test("/bailleur/arrivants"), data, auteur, session)
+    return servi

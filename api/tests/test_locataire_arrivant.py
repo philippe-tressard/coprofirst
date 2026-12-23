@@ -52,10 +52,8 @@ from app.utils.rattachement_locataire import _deja_loue, rattacher_lots_declares
 from app.utils.suppression_compte import supprimer_compte
 from tests.aides_base import compte
 from tests.aides_http import base_http, client_http
-from tests.aides_location import lot_neuf, rattacher_au_lot
+from tests.aides_location import ARRIVEE, arrivant_saisi, conseil, lot_neuf, rattacher_au_lot
 from tests.conftest import requete_de_test
-
-ARRIVEE = date(2026, 12, 15)
 
 
 def _lot(session, numero: str) -> Lot:
@@ -66,16 +64,8 @@ def _rattacher(session, user, lot, type_lien=TypeLien.propriétaire) -> None:
     rattacher_au_lot(session, user, lot, type_lien)
 
 
-def _conseil(session):
-    return compte(session, prefixe="cs", roles_json="conseil_syndical")
-
-
-def _arrivant(session, auteur, lot, **champs):
-    data = ArrivantCreate(
-        lot_ids=[lot.id], date_entree=ARRIVEE, **{"locataire_nom": "Durand", **champs}
-    )
-    (servi,) = enregistrer_arrivant(requete_de_test("/bailleur/arrivants"), data, auteur, session)
-    return servi
+_conseil = conseil
+_arrivant = arrivant_saisi
 
 
 # ── Le bailleur : le seul copropriétaire inscrit, sinon personne ──────────────

@@ -490,3 +490,6 @@ from app.models.synthese import TentativeSynthese as TentativeSynthese  # noqa: 
 #  Le règlement de copropriété et les questions qu'on lui pose — vu par Alembic ici.
 from app.models.reglement import QuestionReglement as QuestionReglement  # noqa: E402
 from app.models.reglement import TexteReglement as TexteReglement  # noqa: E402
+
+#  Le plan des lots : le repère et le contour des bâtiments (#3930) — vu par Alembic ici.
+from app.models.plan import PlanBatiment as PlanBatiment, PlanRepere as PlanRepere  # noqa: E402
