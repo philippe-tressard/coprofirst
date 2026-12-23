@@ -25,6 +25,17 @@
 # Réglages du dépôt privé : variable `TRI_APP_ID`, secrets `TRI_APP_CLE` et
 # `ANTHROPIC_API_KEY`, variable `TRI_ACTIF` — tant qu'elle ne vaut pas `true`, le robot
 # trie À BLANC (il juge, n'écrit rien). Le journal ne porte que des numéros et des cas.
+#
+# PALIER 2 — le correctif d'un bug réel (`api/scripts/corriger_signalement.py`). Cinq jobs,
+# chacun avec ses seuls secrets, qui se passent des fichiers (artefacts d'un jour) :
+#   choisir  — jeton de l'App, lecture du dépôt privé : le bug réel qui attend ;
+#   corriger — la clé Anthropic seule : le correcteur écrit dans une copie de `dev` ;
+#   eprouver — AUCUN secret : le test, avant puis après (du code écrit par un agent) ;
+#   relire   — la clé Anthropic seule, et jamais le ticket : le relecteur ne lit que le diff ;
+#   proposer — les jetons de l'App : la PR vers `dev`, jamais une fusion, et le compte rendu.
+# L'App reçoit pour cela « Contents » et « Pull requests » en écriture sur coprofirst
+# (décision de l'éditeur du 23/12/2026), chaque jeton borné à son dépôt. Variable
+# `CORRECTIF_ACTIF` : sans elle, le correcteur ne passe que sur demande manuelle, à blanc.
 
 name: Tri des signalements
 
@@ -49,6 +60,10 @@ on:
         description: "Branche du logiciel à faire tourner (essai d'un correctif avant sa MEP)"
         type: string
         default: main
+      corriger:
+        description: "Palier 2 : passer aussi le correcteur (à blanc tant que CORRECTIF_ACTIF n'est pas posé)"
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -120,3 +135,298 @@ jobs:
           [ -n "$NUMERO" ] && args+=(--numero "$NUMERO")
           [ "$ECRIRE" = "true" ] && args+=(--ecrire)
           python scripts/trier_signalement.py "${args[@]}"
+
+  # ── Palier 2 : le correctif d'un bug réel (#3735) ──────────────────────────
+  choisir:
+    needs: trier
+    # Jamais sur un évènement que le tri a écarté ; hors lancement manuel, seulement une
+    # fois le correcteur activé par l'éditeur.
+    if: >-
+      needs.trier.result == 'success' &&
+      (vars.CORRECTIF_ACTIF == 'true' || (github.event_name == 'workflow_dispatch' && inputs.corriger))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      numero: ${{ steps.choix.outputs.numero }}
+    steps:
+      - name: Jeton de l'App robot (dépôt privé)
+        id: jeton
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.TRI_APP_ID }}
+          private-key: ${{ secrets.TRI_APP_CLE }}
+          permission-issues: read
+
+      - name: Cloner le robot
+        env:
+          BRANCHE: ${{ inputs.branche || 'main' }}
+        run: git clone --depth 1 --branch "$BRANCHE" https://github.com/philippe-tressard/coprofirst.git robot
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Installer le robot
+        run: pip install --quiet -r robot/api/requirements.txt
+
+      - name: Choisir
+        id: choix
+        working-directory: robot/api
+        env:
+          GH_TOKEN: ${{ steps.jeton.outputs.token }}
+          DEPOT: ${{ github.repository }}
+          NUMERO: ${{ inputs.numero || github.event.issue.number || '' }}
+        run: |
+          set -euo pipefail
+          args=()
+          [ -n "$NUMERO" ] && args+=(--numero "$NUMERO")
+          python scripts/corriger_signalement.py choisir --travail "$RUNNER_TEMP/travail" "${args[@]}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ticket
+          path: |
+            ${{ runner.temp }}/travail/ticket.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  corriger:
+    needs: choisir
+    if: needs.choisir.outputs.numero != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ticket
+          path: ${{ runner.temp }}/travail
+
+      - name: Cloner le robot
+        env:
+          BRANCHE: ${{ inputs.branche || 'main' }}
+        run: git clone --depth 1 --branch "$BRANCHE" https://github.com/philippe-tressard/coprofirst.git robot
+
+      - name: Cloner la branche de travail du logiciel (dépôt public, sans jeton)
+        run: git clone --depth 1 --branch dev https://github.com/philippe-tressard/coprofirst.git sources/coprofirst
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Installer le robot
+        run: pip install --quiet -r robot/api/requirements.txt
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "26"
+
+      - name: Installer l'agent
+        env:
+          CLAUDE_CODE: "2.1.322"
+        run: npm install --global --no-fund --no-audit "@anthropic-ai/claude-code@${CLAUDE_CODE}"
+
+      - name: Corriger
+        working-directory: robot/api
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TRI_MODELE: ${{ vars.TRI_MODELE || 'sonnet' }}
+        run: python scripts/corriger_signalement.py corriger --travail "$RUNNER_TEMP/travail" --clone "$GITHUB_WORKSPACE/sources/coprofirst"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: correctif
+          path: |
+            ${{ runner.temp }}/travail/correctif.json
+            ${{ runner.temp }}/travail/correctif.patch
+          retention-days: 1
+          if-no-files-found: ignore
+
+  eprouver:
+    needs: corriger
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # AUCUN secret ni jeton : ce job exécute un test écrit par un agent.
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:17.12
+        env:
+          POSTGRES_USER: essai
+          POSTGRES_PASSWORD: essai
+          POSTGRES_DB: essai
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U essai" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TESTS_BASE_URL: postgresql+psycopg://essai:essai@localhost:5432/essai
+      SECRET_KEY: "essai-du-correctif-0123456789abcdef"
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: correctif
+          path: ${{ runner.temp }}/travail
+
+      - name: Cloner le robot
+        env:
+          BRANCHE: ${{ inputs.branche || 'main' }}
+        run: git clone --depth 1 --branch "$BRANCHE" https://github.com/philippe-tressard/coprofirst.git robot
+
+      - name: Cloner le logiciel au commit corrigé
+        run: |
+          set -euo pipefail
+          base=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['base'])" "$RUNNER_TEMP/travail/correctif.json")
+          git init -q sources/coprofirst
+          git -C sources/coprofirst fetch -q --depth 1 https://github.com/philippe-tressard/coprofirst.git "$base"
+          git -C sources/coprofirst checkout -q FETCH_HEAD
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Installer le logiciel et ses tests
+        run: |
+          set -euo pipefail
+          bash sources/coprofirst/scripts/ci/bibliotheques-pdf.sh
+          pip install --quiet -r sources/coprofirst/api/requirements-dev.txt
+
+      - name: Éprouver
+        working-directory: robot/api
+        run: python scripts/corriger_signalement.py eprouver --travail "$RUNNER_TEMP/travail" --clone "$GITHUB_WORKSPACE/sources/coprofirst"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: epreuve
+          path: |
+            ${{ runner.temp }}/travail/epreuve.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  relire:
+    needs: eprouver
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Le diff et l'épreuve seulement : jamais l'artefact `ticket`.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: correctif
+          path: ${{ runner.temp }}/travail
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: epreuve
+          path: ${{ runner.temp }}/travail
+
+      - name: Cloner le robot
+        env:
+          BRANCHE: ${{ inputs.branche || 'main' }}
+        run: git clone --depth 1 --branch "$BRANCHE" https://github.com/philippe-tressard/coprofirst.git robot
+
+      - name: Cloner le logiciel au commit corrigé
+        run: |
+          set -euo pipefail
+          base=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['base'])" "$RUNNER_TEMP/travail/correctif.json")
+          git init -q sources/coprofirst
+          git -C sources/coprofirst fetch -q --depth 1 https://github.com/philippe-tressard/coprofirst.git "$base"
+          git -C sources/coprofirst checkout -q FETCH_HEAD
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Installer le robot
+        run: pip install --quiet -r robot/api/requirements.txt
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "26"
+
+      - name: Installer l'agent
+        env:
+          CLAUDE_CODE: "2.1.322"
+        run: npm install --global --no-fund --no-audit "@anthropic-ai/claude-code@${CLAUDE_CODE}"
+
+      - name: Relire
+        working-directory: robot/api
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TRI_MODELE: ${{ vars.TRI_MODELE || 'sonnet' }}
+        run: python scripts/corriger_signalement.py relire --travail "$RUNNER_TEMP/travail" --clone "$GITHUB_WORKSPACE/sources/coprofirst"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: relecture
+          path: |
+            ${{ runner.temp }}/travail/relecture.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  proposer:
+    needs: [choisir, relire]
+    if: "!cancelled() && needs.choisir.outputs.numero != ''"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Jeton de l'App robot (dépôt privé)
+        id: jeton
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.TRI_APP_ID }}
+          private-key: ${{ secrets.TRI_APP_CLE }}
+          permission-issues: write
+
+      - name: Jeton de l'App robot (logiciel, contenus et PR)
+        id: jeton-logiciel
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.TRI_APP_ID }}
+          private-key: ${{ secrets.TRI_APP_CLE }}
+          owner: philippe-tressard
+          repositories: coprofirst
+          permission-contents: write
+          permission-pull-requests: write
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ticket
+          path: ${{ runner.temp }}/travail
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: "{correctif,epreuve,relecture}"
+          merge-multiple: true
+          path: ${{ runner.temp }}/travail
+
+      - name: Cloner le robot
+        env:
+          BRANCHE: ${{ inputs.branche || 'main' }}
+        run: git clone --depth 1 --branch "$BRANCHE" https://github.com/philippe-tressard/coprofirst.git robot
+
+      - name: Cloner le logiciel au commit corrigé
+        run: |
+          set -euo pipefail
+          base=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['base'])" "$RUNNER_TEMP/travail/correctif.json")
+          git init -q sources/coprofirst
+          git -C sources/coprofirst fetch -q --depth 1 https://github.com/philippe-tressard/coprofirst.git "$base"
+          git -C sources/coprofirst checkout -q FETCH_HEAD
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Installer le robot
+        run: pip install --quiet -r robot/api/requirements.txt
+
+      - name: Proposer
+        working-directory: robot/api
+        env:
+          GH_TOKEN: ${{ steps.jeton.outputs.token }}
+          GH_TOKEN_LOGICIEL: ${{ steps.jeton-logiciel.outputs.token }}
+          DEPOT: ${{ github.repository }}
+          # À blanc tant que l'éditeur n'a pas posé CORRECTIF_ACTIF, et sur demande manuelle.
+          ECRIRE: ${{ vars.CORRECTIF_ACTIF == 'true' && inputs.a_blanc != true }}
+        run: |
+          set -euo pipefail
+          args=()
+          [ "$ECRIRE" = "true" ] && args+=(--ecrire)
+          python scripts/corriger_signalement.py proposer --travail "$RUNNER_TEMP/travail" --clone "$GITHUB_WORKSPACE/sources/coprofirst" "${args[@]}"

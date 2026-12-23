@@ -31,11 +31,13 @@ import json
 import os
 import subprocess
 import sys
+from dataclasses import dataclass
 from urllib.parse import quote
 from pathlib import Path
 from typing import Optional
 
 import httpx
+from pydantic import BaseModel
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -52,36 +54,53 @@ CONSIGNE = Path(__file__).resolve().parents[2] / "infra" / "signalements" / "tri
 DELAI_AGENT_S = 600
 
 
-def commande_agent(modele: str) -> list[str]:
-    """PURE. L'agent : lecture seule, sans réglages ni serveurs du dépôt, sortie au schéma.
+@dataclass(frozen=True)
+class Agent:
+    """Un agent du robot : sa consigne, le format fermé de sa sortie, ses outils et son
+    plafond. Le trieur ici ; le correcteur et le relecteur du palier 2
+    (`corriger_signalement.py`) passent par la même commande et la même lecture."""
+
+    consigne: Path
+    verdict: type[BaseModel]
+    schema: dict
+    outils: tuple[str, ...] = tri.OUTILS_AGENT
+    #: Les règles de `--allowedTools` : les outils, éventuellement bornés à un chemin.
+    autorises: tuple[str, ...] = tri.OUTILS_AGENT
+    budget: str = BUDGET_USD
+
+
+TRIEUR = Agent(CONSIGNE, tri.Verdict, tri.schema_du_verdict())
+
+
+def commande_agent(modele: str, agent: Agent = TRIEUR) -> list[str]:
+    """PURE. L'agent : ses seuls outils, sans réglages ni serveurs du dépôt, sortie au schéma.
 
     🔴 Jamais `--bare` (#3735) : il pose `CLAUDE_CODE_SIMPLE`, qui ne laisse que `Read` —
     l'agent du 21/12/2026 n'a pu ni lister ni chercher. `--restricted` ignore déjà les
     réglages du dépôt, `--strict-mcp-config` ses serveurs ; les outils sont accordés par
     `--allowedTools`, seule voie que `dontAsk` laisse passer.
     """
-    outils = ",".join(tri.OUTILS_AGENT)
     return [
         "claude",
         "--restricted",
         "--strict-mcp-config",
         "-p",
         "--tools",
-        outils,
+        ",".join(agent.outils),
         "--allowedTools",
-        outils,
+        ",".join(agent.autorises),
         "--permission-mode",
         "dontAsk",
         "--model",
         modele,
         "--max-budget-usd",
-        BUDGET_USD,
+        agent.budget,
         "--no-session-persistence",
         "--output-format",
         "stream-json",
         "--verbose",
         "--json-schema",
-        json.dumps(tri.schema_du_verdict()),
+        json.dumps(agent.schema),
     ]
 
 
@@ -95,13 +114,15 @@ def environnement_agent() -> dict[str, str]:
     }
 
 
-def juger(donnees: str, sources: str, modele: str) -> tuple[str, Optional[tri.Verdict], str]:
+def juger(
+    donnees: str, sources: str, modele: str, agent: Agent = TRIEUR
+) -> tuple[str, Optional[BaseModel], str]:
     """L'issue du passage de l'agent (`tri.lire_sortie_agent`) et son bilan chiffré — un délai
     dépassé ou un CLI absent rendent `INDISPONIBLE`, comme une erreur de l'API."""
-    invite = f"{CONSIGNE.read_text(encoding='utf-8')}\n\n{donnees}"
+    invite = f"{agent.consigne.read_text(encoding='utf-8')}\n\n{donnees}"
     try:
         r = subprocess.run(  # commande fixe : aucune valeur du signalement n’y entre
-            commande_agent(modele),
+            commande_agent(modele, agent),
             input=invite,
             capture_output=True,
             text=True,
@@ -112,7 +133,8 @@ def juger(donnees: str, sources: str, modele: str) -> tuple[str, Optional[tri.Ve
         )
     except (subprocess.TimeoutExpired, OSError):
         return tri.INDISPONIBLE, None, "délai dépassé ou CLI absent"
-    return (*tri.lire_sortie_agent(r.stdout), tri.bilan_agent(r.stdout))
+    issue, verdict = tri.lire_sortie_agent(r.stdout, agent.verdict, agent.outils)
+    return issue, verdict, tri.bilan_agent(r.stdout)
 
 
 class Depot:
