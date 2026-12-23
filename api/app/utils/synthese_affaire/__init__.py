@@ -1,6 +1,7 @@
 """La **synthèse IA d'une affaire close** (#1643).
 
-Quand une affaire passe en résolu ou annulé, quelle que soit sa catégorie,
+Quand une affaire passe en résolu ou annulé, quelle que soit sa catégorie — sauf
+un bug (#3848),
 une synthèse est produite en différé, déposée dans une nouvelle Suite de
 l'affaire, soumise au conseil pour relecture, puis validée — et alors visible
 des ayants droit et dans le carnet.
@@ -16,7 +17,8 @@ des ayants droit et dans le carnet.
 | `agregats` | les moyennes d'un ENSEMBLE d'affaires closes : bilan du carnet (#1645), fiche prestataire (#1646) |
 
 L'éligibilité est `production.peut_etre_produite` : toute affaire close et non
-absorbée (arbitré le 21/10/2026 ; « du carnet » jusque-là). Le paquet ne nomme
-aucune catégorie (🔒 `test_synthese_eligibilite.py`) ; les moyennes du bilan du
+absorbée (arbitré le 21/10/2026 ; « du carnet » jusque-là), sauf un bug (21/12/2026,
+#3848). Le paquet ne nomme aucune catégorie : il demande `nature_affaire.est_bug`, dans
+`production` seulement (🔒 `test_synthese_eligibilite.py`) ; les moyennes du bilan du
 carnet (`agregats`) gardent la règle du carnet, `contribue_au_carnet`.
 """

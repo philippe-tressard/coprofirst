@@ -1002,6 +1002,7 @@
         "Semaine {semaine} : {n} suites": "Week {semaine}: {n} follow-ups",
         "ACTU.": "NEWS",
         "DOSS.": "CASE",
+        "BUG": "BUG",
         "ANN.": "ADS",
         "ANNU.": "DIR.",
         "CS/SYN.": "MTG",
