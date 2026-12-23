@@ -1,0 +1,66 @@
+<!--
+  **« Où se trouve mon lot »** (#3990) : l'étage d'un de MES lots, le mien en couleur, les autres
+  muets. Rien ne s'affiche pour un lot que personne n'a dessiné — les sous-sols, un bâtiment pas
+  encore saisi — ; un plan qui n'a pas pu se lire, lui, le dit.
+
+  L'appelant lit les niveaux une fois pour l'écran (`plan.mesNiveaux`) et les passe : le composant
+  ne garde rien d'un compte à l'autre.
+-->
+<script lang="ts">
+	import type { NiveauATracer } from '#lib/api/index.ts';
+	import ChargementDiffere from '#lib/components/ChargementDiffere.svelte';
+	import { SEPARATEUR } from '#lib/separateurs.ts';
+	import { t } from '#lib/i18n/index.ts';
+
+	export let lotId: number | null;
+	export let niveaux: NiveauATracer[];
+	/** Non vide : les niveaux n'ont pas pu se lire. */
+	export let erreur = '';
+
+	//  Un duplex est dessiné sur deux étages : les deux se montrent.
+	$: siens = niveaux.filter((n) => lotId !== null && n.lots.includes(lotId));
+	$: allumes = new Set(lotId === null ? [] : [lotId]);
+</script>
+
+{#if erreur}
+	<p class="echec" role="alert">
+		{$t('Le plan de votre étage n’a pas pu être chargé : {erreur}', { erreur })}
+	</p>
+{:else}
+	{#each siens as niveau (niveau.id)}
+		<section aria-label={$t('Où se trouve mon lot')}>
+			<h3>
+				{$t('Où se trouve mon lot')}
+				<span class="lieu">{niveau.batiment}{SEPARATEUR.point}{niveau.libelle}</span>
+			</h3>
+			<ChargementDiffere charger={() => import('./PlanNiveau.svelte')}>
+				{#snippet contenu(PlanNiveau)}
+					<PlanNiveau {niveau} {allumes} fiches={false} />
+				{/snippet}
+			</ChargementDiffere>
+		</section>
+	{/each}
+{/if}
+
+<style>
+	h3 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.2rem 1rem;
+		margin: 0 0 0.6rem;
+		font-size: var(--fs-base);
+		font-weight: 600;
+	}
+	.lieu {
+		font-size: var(--fs-sm);
+		font-weight: 400;
+		color: var(--color-text-muted);
+	}
+	.echec {
+		margin: 0;
+		font-size: var(--fs-sm);
+		color: var(--color-text-muted);
+	}
+</style>

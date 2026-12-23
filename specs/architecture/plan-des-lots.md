@@ -44,8 +44,9 @@ données sont celles de la copropriété). Ce qu'elle a appris vaut pour toutes 
    jamais à l'affichage. Seule l'adresse de la résidence part, et seule la géométrie est
    gardée. Comme tout service, il se désactive par copropriété (D6).
 3. **Le plan montre une situation, jamais une personne.** Ni nom, ni occupant, ni
-   tantième sur le plan, comme le schéma en coupe. Il est réservé au conseil et à
-   l'administration. Un plan qui situe les box fermés et les locaux est une information
+   tantième sur le plan, comme le schéma en coupe. Le plan entier est réservé au conseil et
+   à l'administration ; un résident n'y lit que l'étage de ses propres lots, les autres lots
+   y étant muets (§6). Un plan qui situe les box fermés et les locaux est une information
    sensible : toute ouverture plus large est une décision à part (§7).
 4. **La règle d'affichage se calcule dans l'API.** Le site et l'app dessinent ce qu'elle
    sert : les mêmes zones, les mêmes libellés, la même mise en évidence.
@@ -78,11 +79,11 @@ centaines de points.
   s'enregistre en entier, avec la **révision** lue : si quelqu'un d'autre l'a changé
   entre-temps, l'enregistrement est refusé.
 - **`plan_zone`** : un polygone sur un niveau, de nature **lot**, **balcon ou
-  terrasse**, ou **partie commune** (cage, couloir, hall, rampe, sas, local technique).
+  terrasse**, ou **partie commune** (escalier, ascenseur, couloir, hall, rampe, sas, local technique).
   Une table de liaison la relie aux lots : une zone peut porter deux lots réunis, et un
   lot peut avoir plusieurs zones (le logement et sa terrasse). Elle porte une ou
   plusieurs **portes** (un point sur son bord).
-- **La colonne** : les zones « cage » de niveaux différents qui forment la même cage
+- **La colonne** : les escaliers et les ascenseurs de niveaux différents qui forment la même cage
   partagent un identifiant de colonne. Le contrôle vérifie qu'elles se superposent.
 
 ## 4. Les calculs de l'API
@@ -124,16 +125,30 @@ centaines de points.
 
 L'onglet du plan des lots gagne une vue **Plan** à côté de la vue **Coupe**. Le plan
 montre un niveau à la fois, avec un sélecteur d'étage, une échelle, la mention de la
-source et le lot mis en évidence depuis sa fiche. Les couleurs distinguent les natures
+source et le lot mis en évidence depuis sa fiche. Le dessin abrège l'escalier en « ESC » et
+l'ascenseur en « ASC », que la légende développe. Une **flèche** marque l'entrée du bâtiment,
+à tous ses étages : c'est la porte du hall posée sur la façade, sans autre saisie. Les couleurs distinguent les natures
 de lot et les parties communes. Sur mobile, le plan se déplace et se zoome au doigt.
 La vue est une adresse (`?vue=plan|coupe`) ; un lot demandé que personne n'a dessiné ouvre la
 coupe.
 
+### « Où se trouve mon lot » (#3990)
+
+Dans « Mes lots & accès », la fiche d'un lot montre le plan de son niveau (arbitrage de
+l'auteur, 23/12/2026). Mon lot y est en couleur, avec sa porte et son nom. Les autres lots
+sont gris et **muets** : ni numéro, ni nature, ni porte. Un local technique n'y est pas nommé.
+
+- **Mes lots** : ceux qu'un lien actif rattache au compte, et ceux qu'il loue par un bail en
+  cours. Un locataire voit donc l'étage du lot qu'il loue.
+- **Le masquage se fait dans l'API** (`utils/plan/mes_niveaux.py`, `GET /plan/mes-niveaux`),
+  jamais à l'écran : la réponse se lit dans le navigateur. La route ne reçoit aucun
+  identifiant.
+- Un niveau qui n'est pas dessiné n'affiche rien.
+
 ## 7. Les questions ouvertes
 
-1. **Qui d'autre voit le plan ?** Un copropriétaire pourrait voir son seul lot, situé sur
-   son niveau. Le plan entier, avec les box et les locaux, reste au conseil tant que ce
-   n'est pas tranché.
+1. ~~Qui d'autre voit le plan ?~~ **Tranché le 23/12/2026** : chacun voit l'étage de ses
+   propres lots, voisins muets (§6, #3990). Le plan entier reste au conseil.
 2. **Les apps natives** reprennent la vue Plan après le site.
 3. **L'export** du plan en PDF, par exemple pour un affichage de hall : à décider, avec
    la même règle 3.
@@ -145,4 +160,5 @@ coupe.
 | 1 | le modèle, le repère, « Situer la résidence » (adresse → parcelle → bâtiments) et l'affichage des contours | #3930 |
 | 2 | l'éditeur de zones (`EditeurNiveau`), la lecture d'un niveau par l'API (`utils/plan/niveaux.py`), la vue Plan et les contrôles de cohérence (`utils/plan/controles.py`) ; la résidence de référence est la première saisie, par l'éditeur | #3931 |
 | 3 | l'aide à la saisie : le découpage par les tantièmes, puis la lecture d'une photo | #3932 |
+| 3 bis | « Où se trouve mon lot », dans « Mes lots & accès » | #3990 |
 | 4 | la vue Plan dans les apps | coprofirst-ios#747, coprofirst-android#660 |

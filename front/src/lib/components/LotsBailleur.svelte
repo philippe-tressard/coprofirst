@@ -9,21 +9,26 @@
 -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import type { Bail, MonLot } from '#lib/api/index.ts';
+	import type { Bail, MonLot, NiveauATracer } from '#lib/api/index.ts';
 	import { nomLocataire, parPersonne } from '#lib/bail.ts';
 	import BadgeStatutBail from '#lib/components/BadgeStatutBail.svelte';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
+	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
+	import PlanDuLot from '#lib/components/plan-lots/PlanDuLot.svelte';
 	import DetailReglementLot from '#lib/components/DetailReglementLot.svelte';
 	import TableauCharges from '#lib/components/TableauCharges.svelte';
 	import { designationDuLot } from '#lib/charges-lots.ts';
 	import { fmtDateShort } from '#lib/date.ts';
 	import { fmtNombre } from '#lib/utils.ts';
-	import { lotSitue } from '#lib/nom-lot.ts';
+	import { lotSitue, pastillesDeLots } from '#lib/nom-lot.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 
 	export let lots: MonLot[] = [];
 	export let bauxActifs: Bail[] = [];
+	/** Les étages dessinés de ses lots (`plan.mesNiveaux`, #3990). */
+	export let niveaux: NiveauATracer[] = [];
+	export let erreurPlan = '';
 	/** L'adresse de la gestion locative — la page la compose (`routeSousOnglet`). */
 	export let routeGestion: string;
 	export let onCreerBail: (lotId: number) => void;
@@ -36,6 +41,13 @@
 	}));
 	//  Un locataire par carte, ses baux regroupés (`parPersonne`, la clé servie).
 	$: locatairesMap = parPersonne(bauxActifs);
+	//  Le plan sous la grille : une carte de lot est trop étroite pour qu'on l'y lise.
+	$: situes = lots.filter((l) => niveaux.some((n) => n.lots.includes(l.id)));
+	$: optionsSitues = pastillesDeLots(situes);
+	let situeChoisi = '';
+	$: if (situes.length && !situes.some((l) => String(l.id) === situeChoisi))
+		situeChoisi = String(situes[0].id);
+	$: situe = situes.find((l) => String(l.id) === situeChoisi) ?? null;
 	$: lotsVacants = lots.filter((l) => !bauxActifs.find((b) => b.lot_id === l.id));
 </script>
 
@@ -80,6 +92,20 @@
 		</div>
 	{/each}
 </div>
+
+{#if situes.length || erreurPlan}
+	<div class="card plan-des-lots">
+		{#if situes.length > 1}
+			<ChoixPastilles
+				options={optionsSitues}
+				bind:valeur={situeChoisi}
+				tous={false}
+				libelle={$t('Lot affiché')}
+			/>
+		{/if}
+		<PlanDuLot lotId={situe?.id ?? null} {niveaux} erreur={erreurPlan} />
+	</div>
+{/if}
 
 <!-- Section 2 : Locataires (lots regroupés par locataire) -->
 {#if locatairesMap.length > 0}
@@ -179,6 +205,10 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
 		gap: 0.6rem;
+		margin-bottom: 0.6rem;
+	}
+	.plan-des-lots {
+		max-width: 44rem;
 		margin-bottom: 0.6rem;
 	}
 	.lot-possede-card {

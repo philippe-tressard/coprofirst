@@ -10,9 +10,11 @@
 	import {
 		lots as lotsApi,
 		bailleur as bailApi,
+		plan as planApi,
 		type Bail,
 		type Location,
 		type MonLot,
+		type NiveauATracer,
 	} from '#lib/api/index.ts';
 	import { toast } from '#lib/components/Toast.svelte';
 	import {
@@ -35,13 +37,15 @@
 	//  ⏱ Les onglets Accès et Location, la correction d'un bail et ses accès
 	//  attendent un geste : chargés à leur affichage (#1844).
 	import BoutonNouveau from '#lib/components/BoutonNouveau.svelte';
+	import { essayer } from '#lib/chargement.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { routeOnglet, routeSousOnglet } from '#lib/routes-onglets.ts';
 	import { bauxParEtat } from '#lib/bail.ts';
 	import LotsBailleur from '#lib/components/LotsBailleur.svelte';
 	import LotsLocataire from '#lib/components/LotsLocataire.svelte';
+	import LotEtPlan from '#lib/components/plan-lots/LotEtPlan.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
-	import { lotSitue } from '#lib/nom-lot.ts';
+	import { lotSitue, pastillesDeLots } from '#lib/nom-lot.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	$: _pc = getPageConfig($configStore, 'mon-lot', defautsDePage('mon-lot'), $t);
@@ -95,14 +99,14 @@
 	let loading = true;
 	/**  Non vide = on n'a PAS pu regarder. Distinct de « aucun lot associé ». */
 	let erreurLots = '';
+	/**  Les étages dessinés de mes lots (#3990) ; un échec se dit à la place du plan. */
+	let niveaux: NiveauATracer[] = [];
+	let erreurPlan = '';
 	/**  Le lot choisi, en valeur de pastille (`ChoixPastilles` parle en chaînes). */
 	let lotChoisi = '';
 
 	$: selectedLot = lots.find((l) => String(l.id) === lotChoisi) ?? null;
-	$: optionsLots = lots.map((l) => ({
-		val: String(l.id),
-		label: lotSitue(l.batiment_nom, l.nom_du_lot),
-	}));
+	$: optionsLots = pastillesDeLots(lots);
 
 	// ── State (gestion locative) ──────────────────────────────────────────────
 	let baux: Bail[] = [];
@@ -124,6 +128,7 @@
 
 	// ── Init ───────────────────────────────────────────────────────────────────
 	onMount(async () => {
+		lirePlans();
 		//  ⚠️ PAS `tenter` ici : ce `catch` fait plus que dire l'échec, il le
 		//  MÉMORISE (`erreurLots`) pour que l'écran distingue « aucun lot » de
 		//  « je n'ai pas pu regarder » (#816). `tenter` toaste et rend un booléen —
@@ -143,8 +148,13 @@
 		}
 	});
 
+	async function lirePlans() {
+		[niveaux, erreurPlan] = await essayer(planApi.mesNiveaux(), []);
+	}
+
 	/**  Le locataire vient de dire ce qu'il loue : ses lots ont changé. */
 	async function relireLots() {
+		lirePlans();
 		try {
 			lots = await lotsApi.mesList();
 		} catch (e) {
@@ -286,11 +296,13 @@
 			</div>
 		{:else if $isLocataire}
 			<!-- ── Vue locataire : lot loué via bail, et ses lots en propre ── -->
-			<LotsLocataire baux={locations} {lots} onRattache={relireLots} />
+			<LotsLocataire baux={locations} {lots} {niveaux} {erreurPlan} onRattache={relireLots} />
 		{:else if $isBailleur}
 			<!-- ── Vue bailleur : lots possédés + locataires ── -->
 			<LotsBailleur
 				{lots}
+				{niveaux}
+				{erreurPlan}
 				bauxActifs={bauxActifs.filter((b) => lots.some((l) => l.id === b.lot_id))}
 				routeGestion={ROUTE_BAUX_ACTIFS}
 				onCreerBail={(lotId) => {
@@ -322,19 +334,21 @@
 					<h2 class="carte-lot-titre">
 						{lotSitue(selectedLot.batiment_nom, selectedLot.nom_du_lot)}
 					</h2>
-					<CaracteristiquesLot
-						typeComplet={selectedLot.libelle_type_complet}
-						etageLibelle={selectedLot.etage_libelle}
-						superficie={selectedLot.superficie}
-						designation={selectedLot}
-					>
-						<svelte:fragment slot="avant">
-							<dt>{$t('Lot')}</dt>
-							<dd>{selectedLot.numero}</dd>
-							<dt>{$t('Bâtiment')}</dt>
-							<dd>{selectedLot.batiment_nom ?? '—'}</dd>
-						</svelte:fragment>
-					</CaracteristiquesLot>
+					<LotEtPlan lotId={selectedLot.id} {niveaux} erreur={erreurPlan}>
+						<CaracteristiquesLot
+							typeComplet={selectedLot.libelle_type_complet}
+							etageLibelle={selectedLot.etage_libelle}
+							superficie={selectedLot.superficie}
+							designation={selectedLot}
+						>
+							<svelte:fragment slot="avant">
+								<dt>{$t('Lot')}</dt>
+								<dd>{selectedLot.numero}</dd>
+								<dt>{$t('Bâtiment')}</dt>
+								<dd>{selectedLot.batiment_nom ?? '—'}</dd>
+							</svelte:fragment>
+						</CaracteristiquesLot>
+					</LotEtPlan>
 				</div>
 			{/if}
 		{/if}

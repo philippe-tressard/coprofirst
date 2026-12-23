@@ -20,7 +20,14 @@ from sqlmodel import Session, func, select
 
 from app.models.copropriete import Lot
 from app.models.perimetre import Perimetre
-from app.models.plan import NATURES_DE_LOT, NatureZone, PlanNiveau, PlanRepere, PlanZone
+from app.models.plan import (
+    NATURES_DE_CAGE,
+    NATURES_DE_LOT,
+    NatureZone,
+    PlanNiveau,
+    PlanRepere,
+    PlanZone,
+)
 from app.models.plan import PlanZoneLot
 from app.utils.etages import ETAGE_MAX, ETAGE_MIN
 from app.utils.plan import aires, geo
@@ -80,7 +87,7 @@ class ZoneSaisie(BaseModel):
         """Des lots sur une partie commune, une colonne hors d'une cage : sans objet, donc rien."""
         if self.nature not in NATURES_DE_LOT:
             self.lot_ids = []
-        if self.nature != NatureZone.cage:
+        if self.nature not in NATURES_DE_CAGE:
             self.colonne = None
             self.circulation_perimetre_id = None
         self.lot_ids = list(dict.fromkeys(self.lot_ids))
@@ -281,6 +288,7 @@ def reporter_cage(session: Session, cage: PlanZone) -> int:
             #  Les portes d'une cage déjà posée sont les siennes : un sous-sol n'ouvre pas du
             #  même côté qu'un palier.
             ancienne.contour = contour
+            ancienne.nature = cage.nature
             ancienne.circulation_perimetre_id = cage.circulation_perimetre_id
             session.add(ancienne)
         niveau.revision += 1

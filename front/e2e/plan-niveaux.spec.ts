@@ -73,6 +73,7 @@ function niveau(id: number, etage: number, libelle: string, lots: [number, numbe
 		contours: [rect(0, 0, 24, 12)],
 		orientations: { haut: 'Jardins', droite: '', bas: 'Rue Inventée', gauche: '' },
 		cadre: [-2, -2, 28, 16],
+		entrees: [],
 		legende: [
 			{ teinte: 'logement', libelle: 'Logement' },
 			{ teinte: 'commune', libelle: 'Partie commune' },

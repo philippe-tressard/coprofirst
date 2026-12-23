@@ -5,9 +5,12 @@
   Toucher un lot l'allume et le nomme sous le dessin, avec le lien vers sa fiche : au téléphone,
   un doigt qui déplace le plan ne doit pas quitter l'écran. Le plan ne dit ni une personne, ni
   un tantième, ni une surface : il situe.
+
+  `fiches` à faux — « Mes lots » (#3990) : rien ne se touche, aucune fiche n'est proposée. Les
+  voisins y arrivent déjà muets de l'API (`utils/plan/mes_niveaux`) ; l'écran ne masque rien.
 -->
 <script lang="ts">
-	import type { NiveauPlan, ZonePlan } from '#lib/api/index.ts';
+	import type { NiveauATracer, ZoneATracer } from '#lib/api/index.ts';
 	import { lienDeFiche } from '#lib/fiches.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { boiteDe } from '#lib/plan/formes.ts';
@@ -17,16 +20,19 @@
 	import { zoomDe, zoomer, type Vue } from '#lib/plan/zoom.ts';
 	import { fmtNombre } from '#lib/utils.ts';
 	import BoutonsZoom from './BoutonsZoom.svelte';
+	import FlecheEntree from './FlecheEntree.svelte';
 	import ZoneTracee from './ZoneTracee.svelte';
 
-	export let niveau: NiveauPlan;
+	export let niveau: NiveauATracer;
 	/** Les lots que l'adresse ou la recherche désigne. */
 	export let allumes: Set<number>;
 	/** Le lot à montrer de près (`?lot=`). */
 	export let viser: number | null = null;
+	/** Toucher un lot le nomme et propose sa fiche : l'espace du conseil et l'administration. */
+	export let fiches = true;
 
 	let vue: Vue = niveau.cadre;
-	let choisie: ZonePlan | null = null;
+	let choisie: ZoneATracer | null = null;
 
 	$: cadre = niveau.cadre;
 	$: ouvrir(niveau, viser);
@@ -41,7 +47,7 @@
 	].filter((c) => c.texte);
 
 	/** Un autre niveau s'ouvre en entier ; un lot demandé, d'assez près pour qu'on le lise. */
-	function ouvrir(n: NiveauPlan, lotId: number | null) {
+	function ouvrir(n: NiveauATracer, lotId: number | null) {
 		choisie = (lotId !== null && n.zones.find((z) => z.lots.some((l) => l.id === lotId))) || null;
 		vue = n.cadre;
 		if (!choisie) return;
@@ -50,11 +56,11 @@
 		if (facteur > 1) vue = zoomer(n.cadre, facteur, choisie.centre, n.cadre);
 	}
 
-	const estAllumee = (z: ZonePlan, ids: Set<number>, c: ZonePlan | null) =>
+	const estAllumee = (z: ZoneATracer, ids: Set<number>, c: ZoneATracer | null) =>
 		z.id === c?.id || z.lots.some((l) => ids.has(l.id));
-	const nomDe = (z: ZonePlan) => z.lots.map((l) => l.nom_du_lot).join(', ');
+	const nomDe = (z: ZoneATracer) => z.lots.map((l) => l.nom_du_lot).join(', ');
 
-	function auClavier(e: KeyboardEvent, z: ZonePlan) {
+	function auClavier(e: KeyboardEvent, z: ZoneATracer) {
 		if (e.key !== 'Enter' && e.key !== ' ') return;
 		e.preventDefault();
 		choisie = z;
@@ -78,7 +84,7 @@
 			class:zoome
 			viewBox={vue.join(' ')}
 			style:aspect-ratio="{cadre[2]} / {cadre[3]}"
-			role="group"
+			role={fiches ? 'group' : 'img'}
 			aria-label={$t('Plan : {batiment}, {niveau}', {
 				batiment: niveau.batiment,
 				niveau: niveau.libelle,
@@ -89,7 +95,7 @@
 				<polygon class="contour" points={tracer(c)} vector-effect="non-scaling-stroke" />
 			{/each}
 			{#each niveau.zones as z (z.id)}
-				{#if z.lots.length}
+				{#if fiches && z.lots.length}
 					<g
 						class="lot"
 						role="button"
@@ -117,8 +123,12 @@
 						centre={z.centre}
 						seuils={z.seuils}
 						{tailleMax}
+						allume={estAllumee(z, allumes, choisie)}
 					/>
 				{/if}
+			{/each}
+			{#each niveau.entrees as e, i (i)}
+				<FlecheEntree depuis={e.depuis} vers={e.vers} libelle={e.libelle} taille={tailleMax} />
 			{/each}
 			<g class="echelle" transform="translate({vue[0] + vue[2] * 0.03} {vue[1] + vue[3] * 0.98})">
 				<line x1="0" y1="0" x2={barre} y2="0" vector-effect="non-scaling-stroke" />
@@ -131,15 +141,17 @@
 
 	<div class="sous-le-plan">
 		<BoutonsZoom {vue} {cadre} onVue={(v) => (vue = v)} />
-		<p class="choisi" role="status">
-			{#if choisie}
-				{#each choisie.lots as l (l.id)}
-					<a href={lienDeFiche('lot', l.id)}>{$t('Fiche : {lot}', { lot: l.nom_du_lot })}</a>
-				{/each}
-			{:else}
-				<span class="muted">{$t('Touchez un lot pour le nommer et ouvrir sa fiche.')}</span>
-			{/if}
-		</p>
+		{#if fiches}
+			<p class="choisi" role="status">
+				{#if choisie}
+					{#each choisie.lots as l (l.id)}
+						<a href={lienDeFiche('lot', l.id)}>{$t('Fiche : {lot}', { lot: l.nom_du_lot })}</a>
+					{/each}
+				{:else}
+					<span class="muted">{$t('Touchez un lot pour le nommer et ouvrir sa fiche.')}</span>
+				{/if}
+			</p>
+		{/if}
 	</div>
 
 	<ul class="legende">

@@ -10,3 +10,10 @@
 export function lotSitue(batiment: string | null | undefined, nom: string | null | undefined) {
 	return batiment ? `${batiment} / ${nom ?? '—'}` : (nom ?? '—');
 }
+
+/** Mes lots en pastilles (`ChoixPastilles` parle en chaînes) : la fiche d'un lot, et son plan. */
+export function pastillesDeLots(
+	lots: { id: number; batiment_nom?: string | null; nom_du_lot?: string | null }[],
+) {
+	return lots.map((l) => ({ val: String(l.id), label: lotSitue(l.batiment_nom, l.nom_du_lot) }));
+}

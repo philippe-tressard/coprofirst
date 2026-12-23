@@ -393,4 +393,8 @@ export const LOTS: Record<string, string> = {
 	'Aucun Vigik ni télécommande ne vous a été confié pour ce lot.':
 		'No Vigik access fob or remote control has been handed to you for this unit.',
 	'Lots loués': 'Rented units',
+	//  Où se trouve mon lot (#3990)
+	'Où se trouve mon lot': 'Where my unit is',
+	'Le plan de votre étage n’a pas pu être chargé : {erreur}':
+		'The plan of your floor could not be loaded: {erreur}',
 };
