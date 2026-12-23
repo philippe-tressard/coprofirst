@@ -21,6 +21,7 @@ from app.models.plan import PlanBatiment, PlanRepere
 from app.utils import horloge
 from app.utils.batiments import libelle_batiment
 from app.utils.plan import geo
+from app.utils.plan.atelier import recaler_les_niveaux
 from app.utils.plan.sources import SOURCE, Candidats, Situation
 
 Points = list[tuple[float, float]]
@@ -175,6 +176,12 @@ def enregistrer(session: Session, situation: Situation) -> None:
     plan garde l'angle qu'il lui a donné (celui de la rue ne vaut qu'à la première lecture)."""
     ancien = session.exec(select(PlanRepere)).first()
     angle = ancien.angle if ancien else situation.angle
+    if ancien:
+        #  L'origine suit les parcelles choisies : les niveaux déjà dessinés s'y recalent.
+        nouvelle = (situation.longitude, situation.latitude)
+        recaler_les_niveaux(
+            session, geo.en_metres([(ancien.longitude, ancien.latitude)], nouvelle)[0]
+        )
     anciens = {
         ligne.reference: ligne.batiment_id
         for ligne in session.exec(select(PlanBatiment)).all()

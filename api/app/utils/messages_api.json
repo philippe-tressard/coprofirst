@@ -2162,6 +2162,34 @@
       "fr": "Aucun bâtiment sur les parcelles choisies.",
       "en": "No block on the chosen plots."
     },
+    "plan_commun_sous_sol": {
+      "fr": "Un niveau commun à plusieurs bâtiments est un sous-sol.",
+      "en": "A level shared by several blocks is a basement."
+    },
+    "plan_niveau_deja_dessine": {
+      "fr": "Ce niveau est déjà dessiné.",
+      "en": "This level is already drawn."
+    },
+    "plan_batiment_sans_contour": {
+      "fr": "Rattachez d'abord un contour à ce bâtiment, dans « Plan de la résidence ».",
+      "en": "First attach an outline to this block, under “Residence plan”."
+    },
+    "plan_copie_autre_batiment": {
+      "fr": "Un niveau se copie dans son bâtiment seulement.",
+      "en": "A level can only be copied within its block."
+    },
+    "plan_niveau_depasse": {
+      "fr": "Ce niveau a été modifié entre-temps. Rechargez-le avant d'enregistrer.",
+      "en": "This level has been changed in the meantime. Reload it before saving."
+    },
+    "plan_reference_inconnue": {
+      "fr": "Un lot ou une circulation du plan n'existe plus.",
+      "en": "A unit or an access route on the plan no longer exists."
+    },
+    "plan_cage_seulement": {
+      "fr": "Seule une cage se reporte d'un niveau à l'autre.",
+      "en": "Only a shaft can be carried from one level to another."
+    },
     "plan_parcelle_inconnue": {
       "fr": "Une parcelle choisie n'est plus autour de l'adresse. Relisez les parcelles.",
       "en": "A chosen plot is no longer around the address. Reload the plots."
@@ -2458,7 +2486,18 @@
     "Mandataire (gestion)": "Letting agent (management)",
     "En cours de sortie": "Moving out",
     "Bail terminé": "Lease ended",
-    "Contour": "Outline"
+    "Contour": "Outline",
+    "Balcon": "Balcony",
+    "Terrasse": "Terrace",
+    "Cage": "Shaft",
+    "Couloir": "Corridor",
+    "Hall": "Hall",
+    "Rampe": "Ramp",
+    "Sas": "Vestibule",
+    "Local technique": "Plant room",
+    "Commun": "Shared",
+    "Niveau": "Level",
+    "Zone": "Area"
   },
   "notifications": {
     "a_traiter_sous_delai_traitement_jours_jours_au_plus": {
