@@ -40,7 +40,7 @@ import time
 from collections.abc import Callable, Hashable
 from typing import Any, TypeVar
 
-from app import boucle, contexte
+from app import boucle, connexions_tenues, contexte
 
 T = TypeVar("T")
 
@@ -51,8 +51,9 @@ DUREE_DE_VIE = 30.0
 #: L'âge au-delà duquel une valeur ne se rend plus, même au fil de la boucle (règle 1) :
 #: une décision d'accès ne se prend pas sur une lecture sans âge.
 AGE_MAXIMAL = 300.0
-#: Ce qu'une relecture attend sa connexion (règle 3).
-ATTENTE_DE_LA_CONNEXION = 3.0
+#: Ce qu'une relecture attend sa connexion (règle 3) : celle d'une seconde connexion
+#: de requête, la même notion — un fil qui en tient souvent déjà une (#3899).
+ATTENTE_DE_LA_CONNEXION = connexions_tenues.ATTENTE_SECONDE
 #: Ce qu'un échec fait patienter avant le prochain essai (règle 4).
 REPRISE_APRES_ECHEC = 2.0
 
