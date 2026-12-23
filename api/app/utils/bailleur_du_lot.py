@@ -34,21 +34,37 @@ from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
 from app.utils.valeurs import valeur
 
 
+def coproprietaires_des_lots(session: Session, lot_ids) -> dict[int, set[int]]:
+    """Les copropriétaires inscrits et ouverts de ces lots, lus d'UNE requête.
+
+    Aucun : le conseil décide des badges du bail (`appartenance.conseil_decide_des_acces`,
+    #3934). Un seul : c'est le bailleur. Plusieurs : on ne choisit pas pour eux.
+    """
+    inscrits: dict[int, set[int]] = {lot_id: set() for lot_id in lot_ids}
+    if not inscrits:
+        return inscrits
+    for ul, _compte in session.exec(
+        select(UserLot, Utilisateur)
+        .join(Utilisateur, Utilisateur.id == UserLot.user_id)
+        .where(
+            UserLot.lot_id.in_(list(inscrits)),  # type: ignore[attr-defined]
+            UserLot.actif == True,  # noqa: E712
+            Utilisateur.actif == True,  # noqa: E712
+        )
+    ).all():
+        if valeur(ul.type_lien) in TYPES_COPROPRIETAIRES:
+            inscrits[ul.lot_id].add(ul.user_id)
+    return inscrits
+
+
+def coproprietaires_inscrits(session: Session, lot_id: int) -> set[int]:
+    """Les copropriétaires inscrits et ouverts de ce lot (`coproprietaires_des_lots`)."""
+    return coproprietaires_des_lots(session, [lot_id])[lot_id]
+
+
 def bailleur_du_lot(session: Session, lot_id: int) -> Optional[int]:
     """L'identifiant du SEUL copropriétaire inscrit et ouvert de ce lot, ou `None`."""
-    ids = {
-        ul.user_id
-        for ul, compte in session.exec(
-            select(UserLot, Utilisateur)
-            .join(Utilisateur, Utilisateur.id == UserLot.user_id)
-            .where(
-                UserLot.lot_id == lot_id,
-                UserLot.actif == True,  # noqa: E712
-                Utilisateur.actif == True,  # noqa: E712
-            )
-        ).all()
-        if valeur(ul.type_lien) in TYPES_COPROPRIETAIRES
-    }
+    ids = coproprietaires_inscrits(session, lot_id)
     return next(iter(ids)) if len(ids) == 1 else None
 
 
@@ -75,4 +91,9 @@ def adopter_baux_sans_bailleur(session: Session) -> int:
     return repris
 
 
-__all__ = ["adopter_baux_sans_bailleur", "bailleur_du_lot"]
+__all__ = [
+    "adopter_baux_sans_bailleur",
+    "bailleur_du_lot",
+    "coproprietaires_des_lots",
+    "coproprietaires_inscrits",
+]

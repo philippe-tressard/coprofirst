@@ -14,7 +14,9 @@
 	/**  Le premier bail de la personne : il porte son nom et ses coordonnées. */
 	export let bail: Bail;
 	export let ouvrirEditionLocataire: (bail: Bail) => void;
-	export let ouvrirAccesBail: (bail: Bail) => void;
+	/**  Les accès de la personne : le bailleur les ouvre d'ici ; le conseil, bail par bail
+	 *   (les badges du lot de chacun, #3934) — `null`, et le bouton se tait. */
+	export let ouvrirAccesBail: ((bail: Bail) => void) | null;
 </script>
 
 <!-- En-tête locataire -->
@@ -48,8 +50,9 @@
 		>
 			&#x270F;&#xFE0F;
 		</button>
-		{#if bail.bailleur_id !== null}
-			<button class="btn btn-sm" on:click={() => ouvrirAccesBail(bail)}>
+		{#if ouvrirAccesBail && bail.bailleur_id !== null}
+			{@const ouvrir = ouvrirAccesBail}
+			<button class="btn btn-sm" on:click={() => ouvrir(bail)}>
 				🔑 {$t('Accès')}
 			</button>
 		{/if}

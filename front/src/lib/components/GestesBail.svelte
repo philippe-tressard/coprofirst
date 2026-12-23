@@ -21,7 +21,7 @@
 		gestesBail,
 		nomLocataire,
 	} from '#lib/bail.ts';
-	import type { Bail, MonLot } from '#lib/api/index.ts';
+	import { accesDuBailleur, accesDuConseil, type Bail, type MonLot } from '#lib/api/index.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	/**  Les baux affichés — LIÉS : une correction s'y reporte. */
@@ -95,6 +95,8 @@
 				bailId={bail.id}
 				titre={$t('Accès — {nom}', { nom: nomLocataire(bail, $t) })}
 				{typeLot}
+				client={conseil ? accesDuConseil : accesDuBailleur}
+				lectureSeule={conseil && !bail.acces_par_le_conseil}
 				on:fermer={() => (bailAcces = null)}
 			/>
 		{/snippet}

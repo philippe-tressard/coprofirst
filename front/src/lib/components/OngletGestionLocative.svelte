@@ -38,7 +38,14 @@
 	import Onglet from '#lib/components/Onglet.svelte';
 	import { quandAuthResolue } from '#lib/stores/auth.ts';
 	import { TITRE_ARCHIVES } from '#lib/archives.ts';
-	import { bailleur as bailApi, type Bail, type MonLot, type ObjetRemis } from '#lib/api/index.ts';
+	import {
+		accesDuBailleur,
+		accesDuConseil,
+		bailleur as bailApi,
+		type Bail,
+		type MonLot,
+		type ObjetRemis,
+	} from '#lib/api/index.ts';
 	import {
 		bailVierge,
 		gestesBail,
@@ -176,7 +183,8 @@
 
 	async function affecterAuto(bail: Bail) {
 		try {
-			const accesAll = await bailApi.accesBail(bail.id);
+			const client = conseil ? accesDuConseil : accesDuBailleur;
+			const accesAll = await client.lire(bail.id);
 			const vigikIds: number[] = [];
 			const tcIds: number[] = [];
 			for (const a of accesAll) {
@@ -188,7 +196,7 @@
 				toast('info', $t('Aucun accès à affecter automatiquement'));
 				return;
 			}
-			await bailApi.transfererAcces(bail.id, { vigik_ids: vigikIds, tc_ids: tcIds });
+			await client.remettre(bail.id, { vigik_ids: vigikIds, tc_ids: tcIds });
 			const n = vigikIds.length + tcIds.length;
 			toast(
 				'success',
@@ -265,7 +273,11 @@
 		{#each grouped as group (group.cle)}
 			{@const premierBail = group.bail}
 			<div class="card carte-locataire">
-				<EntetePersonneBail bail={premierBail} {ouvrirEditionLocataire} {ouvrirAccesBail} />
+				<EntetePersonneBail
+					bail={premierBail}
+					{ouvrirEditionLocataire}
+					ouvrirAccesBail={conseil ? null : ouvrirAccesBail}
+				/>
 
 				<!-- Détails par bail (lot) -->
 				{#each group.baux as bail (bail.id)}
@@ -285,7 +297,14 @@
 								      `space-between` posaient « Terminer » au milieu de la ligne. -->
 							<div class="gestes-bail">
 								{#if bail.statut !== 'termine'}
-									{#if bail.bailleur_id !== null}
+									{#if conseil}
+										<!--  Le conseil lit les badges du LOT de chaque bail — le Vigik de
+										      l'appartement, la télécommande du parking (#3934). -->
+										<button class="btn btn-xs btn-outline" on:click={() => ouvrirAccesBail(bail)}>
+											🔑 {$t('Accès')}
+										</button>
+									{/if}
+									{#if conseil ? bail.acces_par_le_conseil : bail.bailleur_id !== null}
 										<button
 											class="btn btn-xs btn-outline"
 											on:click={() => affecterAuto(bail)}

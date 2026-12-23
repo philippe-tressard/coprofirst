@@ -58,30 +58,6 @@ test('le conseil enregistre un arrivant sur un lot loué, qui dit qui il remplac
 	expect(corps.date_entree).toBe('2026-12-01');
 });
 
-test('sans bailleur inscrit, le bail n’offre pas les badges à confier', async ({ page }) => {
-	//  Les badges se confient DEPUIS le bailleur : sans lui, personne n'en porte.
-	await simulerApi(page, (chemin) => {
-		if (chemin === '/api/lots/admin/tous') return LOTS;
-		if (chemin === '/api/bailleur/baux-du-conseil')
-			return [
-				BAIL,
-				{
-					...BAIL,
-					id: 8,
-					lot_id: 2,
-					locataire_id: null,
-					bailleur_id: null,
-					locataire_cle: 'nom:autre',
-				},
-			];
-	});
-	await page.goto('/espace-cs/baux');
-	await attendreHydratation(page);
-	await expect(page.locator('.carte-locataire')).toHaveCount(2);
-	await expect(page.getByRole('button', { name: /Accès/ })).toHaveCount(1);
-	await expect(page.getByRole('button', { name: /Auto/ })).toHaveCount(1);
-});
-
 /** Ce que la recherche des Fiches (vue Lots) dit de chaque lot — le rang est SERVI (#3883). */
 function ligneDeLot(
 	id: number,

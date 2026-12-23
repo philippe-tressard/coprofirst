@@ -62,7 +62,7 @@ def test_confies_rend_les_badges_des_deux_types_avec_leur_cle(session, scene):
     objets = {}
     for i, type_acces in enumerate(TYPES_ACCES.values()):
         o = _badge(session, type_acces, code=f"CONF-{i}", lot=lot_v)
-        remettre(o, bail)
+        remettre(session, type_acces.cle, o, bail, None)
         session.add(o)
         objets[type_acces.cle] = o
     session.commit()
@@ -93,7 +93,7 @@ def test_un_badge_confie_par_un_autre_bail_n_est_pas_compte(session, scene, type
     bail = _bail(session, lot, bailleur, locataire)
     autre = _bail(session, _lot(session, type_acces, numero="99"), bailleur, locataire)
     badge = _badge(session, type_acces, code="AUTRE", lot=lot)
-    remettre(badge, autre)
+    remettre(session, type_acces.cle, badge, autre, None)
     session.add(badge)
     session.commit()
 
@@ -111,7 +111,7 @@ def test_remettre_pose_la_case_le_bail_et_le_detenteur(session, scene, type_acce
     bail = _bail(session, lot, bailleur, locataire)
     badge = _badge(session, type_acces, code="R1", lot=lot, detenteur=bailleur)
 
-    remettre(badge, bail)
+    remettre(session, type_acces.cle, badge, bail, None)
 
     assert badge.chez_locataire is True
     assert badge.bail_id == bail.id
@@ -126,7 +126,7 @@ def test_remettre_a_un_locataire_sans_compte_ne_laisse_pas_le_bailleur_detenteur
     bail = _bail_sans_compte(session, lot, bailleur)
     badge = _badge(session, type_acces, code="R2", lot=lot, detenteur=bailleur)
 
-    remettre(badge, bail)
+    remettre(session, type_acces.cle, badge, bail, None)
 
     assert badge.chez_locataire is True
     assert badge.user_id is None, "le bailleur n'a plus le badge en main"
@@ -143,7 +143,7 @@ def deux_badges_confies(session, scene):
     badges = {}
     for cle, type_acces in TYPES_ACCES.items():
         o = _badge(session, type_acces, code=f"RET-{cle}", lot=lot, detenteur=bailleur)
-        remettre(o, bail)
+        remettre(session, type_acces.cle, o, bail, None)
         session.add(o)
         badges[cle] = o
     session.commit()

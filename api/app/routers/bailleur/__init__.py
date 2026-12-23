@@ -47,7 +47,7 @@ que chacun a un consommateur.
 
 from fastapi import APIRouter
 
-from . import acces, arrivants, baux, objets
+from . import acces, acces_conseil, arrivants, baux, objets
 
 router = APIRouter(prefix="/bailleur", tags=["bailleur"])
 
@@ -57,4 +57,5 @@ router.include_router(acces.router)
 router.include_router(baux.router)
 #  Le locataire arrivant que saisit le conseil (#3778) : ses chemins ne croisent
 #  aucun de ceux de `baux` (`/arrivants…`, `/baux-du-conseil`).
+router.include_router(acces_conseil.router)
 router.include_router(arrivants.router)
