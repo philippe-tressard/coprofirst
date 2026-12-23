@@ -18,8 +18,9 @@ Ce qu'il verrouille : **une purge qui laisserait un orphelin échouerait ici**, 
 """
 
 import pytest
+from sqlalchemy import Column, ForeignKey, Integer, MetaData, Table
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import select
+from sqlmodel import SQLModel, select
 
 from app.models.communaute import PetiteAnnonce
 from app.models.core import Utilisateur
@@ -142,6 +143,54 @@ def test_la_purge_descend_sur_plusieurs_etages(session_fk):
     )
     assert session_fk.exec(select(Lot)).all() != [], "l'autre lot devait rester"
     assert session_fk.exec(select(Utilisateur)).all() != [], "le bailleur devait rester"
+
+
+@pytest.mark.parametrize("cible", ["lot", "plan_zone"])
+def test_une_table_de_liaison_sans_id_part_avec_l_un_de_ses_parents(session_fk, cible):
+    """`plan_zone_lot` a pour clé la paire (zone, lot) : aucune colonne `id` à lire (#3931).
+
+    La purge d'un lot levait `KeyError: 'id'`, même quand la table était vide.
+    """
+    from app.models.copropriete import Lot
+    from app.models.plan import PlanNiveau, PlanZone, PlanZoneLot
+
+    niveau, lots = PlanNiveau(etage=1), [Lot(numero="12"), Lot(numero="13")]
+    session_fk.add_all([niveau, *lots])
+    session_fk.commit()
+    zones = [PlanZone(niveau_id=niveau.id, nature="lot", contour="[]") for _ in range(2)]
+    session_fk.add_all(zones)
+    session_fk.commit()
+    #  Une zone à deux lots, et le premier lot dans une seconde zone.
+    paires = [(zones[0].id, lots[0].id), (zones[0].id, lots[1].id), (zones[1].id, lots[0].id)]
+    session_fk.add_all([PlanZoneLot(zone_id=z, lot_id=lot) for z, lot in paires])
+    session_fk.commit()
+    rang, ligne_id = (1, lots[0].id) if cible == "lot" else (0, zones[0].id)
+
+    comptes = purger(session_fk, cible, ligne_id)
+    session_fk.commit()
+
+    restent = {(x.zone_id, x.lot_id) for x in session_fk.exec(select(PlanZoneLot)).all()}
+    assert restent == {p for p in paires if p[rang] != ligne_id}
+    assert comptes == {"plan_zone_lot": 2, cible: 1}
+    #  L'autre parent survit : seule la liaison dépendait de la ligne purgée.
+    assert len(session_fk.exec(select(PlanZone)).all()) == (2 if cible == "lot" else 1)
+    assert len(session_fk.exec(select(Lot)).all()) == (1 if cible == "lot" else 2)
+
+
+def test_une_liaison_sans_id_que_l_on_reference_est_refusee(session_fk, monkeypatch):
+    """Ses enfants ne se retrouveraient pas par un `id` : la purge le dit, sans rien effacer."""
+    schema = MetaData()
+    Table("parent", schema, Column("id", Integer, primary_key=True))
+    Table(
+        "liaison",
+        schema,
+        Column("parent_id", Integer, ForeignKey("parent.id"), primary_key=True),
+        Column("rang", Integer, primary_key=True),
+    )
+    Table("enfant", schema, Column("liaison_id", Integer, ForeignKey("liaison.parent_id")))
+    monkeypatch.setattr(SQLModel, "metadata", schema)
+    with pytest.raises(RuntimeError, match="liaison.*enfant"):
+        purger(session_fk, "parent", 1)
 
 
 def test_purger_une_ligne_inexistante_ne_fait_rien_et_ne_leve_pas(session_fk):

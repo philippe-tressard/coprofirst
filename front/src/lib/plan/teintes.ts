@@ -1,0 +1,23 @@
+//  Les couleurs des zones du plan (#3931, spec §6) : la nature du lot, ou celle de la partie
+//  commune — `ZonePlan.teinte`, servie, comme la légende qui la nomme. Des jetons, jamais une couleur en dur.
+export interface Teinte {
+	fond: string;
+	trait: string;
+}
+
+const TEINTES: Record<string, Teinte> = {
+	logement: { fond: 'var(--color-primary-light)', trait: 'var(--color-primary)' },
+	appartement: { fond: 'var(--color-primary-light)', trait: 'var(--color-primary)' },
+	commerce: { fond: 'var(--fil-ambre-fond)', trait: 'var(--fil-ambre)' },
+	cave: { fond: 'var(--fil-violet-fond)', trait: 'var(--fil-violet)' },
+	parking: { fond: 'var(--fil-cyan-fond)', trait: 'var(--fil-cyan)' },
+	divers: { fond: 'var(--fil-rose-fond)', trait: 'var(--fil-rose)' },
+	balcon: { fond: 'var(--fil-olive-fond)', trait: 'var(--fil-olive)' },
+	terrasse: { fond: 'var(--fil-vert-fond)', trait: 'var(--fil-vert)' },
+	cage: { fond: 'var(--color-neutre-bordure)', trait: 'var(--color-text-muted)' },
+	//  Une zone de lot encore rattachée à aucun : elle attend, et cela se voit.
+	lot: { fond: 'var(--color-surface)', trait: 'var(--color-warning-texte)' },
+};
+const COMMUNE: Teinte = { fond: 'var(--color-neutre-fond)', trait: 'var(--color-text-muted)' };
+
+export const teinteDe = (teinte: string): Teinte => TEINTES[teinte] ?? COMMUNE;

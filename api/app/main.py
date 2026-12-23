@@ -52,6 +52,7 @@ from app.routers import (
     documents,
     lots,
     plan,
+    plan_niveaux,
     admin,
     notifications,
     appareils,
@@ -366,6 +367,7 @@ intergiciels.installer(app)
 auth_montage.installer(app)  # tout le préfixe `/auth`, passkeys comprises (#3775)
 app.include_router(lots.router)
 app.include_router(plan.router)  # le plan des lots (#3930)
+app.include_router(plan_niveaux.router)  # ses niveaux et leurs zones (#3931)
 app.include_router(tickets.router)
 app.include_router(partage.router)  # 🔗 → courriel (#1357)
 app.include_router(publications.router)

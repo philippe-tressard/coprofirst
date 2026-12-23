@@ -13,7 +13,7 @@ import pytest
 
 from app.models.core import RoleUtilisateur
 from app.routers.admin.inscription import ContactLu, VueInscription
-from app.routers.bailleur.acces import BailLocataireOut
+from app.routers.bailleur.vue_locataire import BailLocataireOut
 from app.routers.bailleur.baux import LocataireInfo
 from app.routers.bailleur.commun import BailOut
 from app.routers.points_conseil_schemas import MembreRead, PresentRead

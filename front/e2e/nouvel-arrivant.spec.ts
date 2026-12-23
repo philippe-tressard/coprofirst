@@ -123,3 +123,14 @@ test('le conseil cherche le lot par son copropriétaire, et ce qu’il a coché 
 	await page.getByLabel('Nom', { exact: true }).fill('Martin');
 	expect((await envoyer(page)).lot_ids.sort()).toEqual([1, 2]);
 });
+
+test('sans date d’entrée, le bail part vide et s’affiche « non renseignée »', async ({ page }) => {
+	await ouvrirNouvelArrivant(page, (chemin) => {
+		if (chemin === '/api/lots/admin/tous') return LOTS;
+		if (chemin === '/api/bailleur/baux-du-conseil') return [{ ...BAIL, date_entree_connue: false }];
+	});
+	await expect(page.getByText('Entrée : non renseignée')).toBeVisible();
+	await page.getByRole('checkbox', { name: /902/ }).check();
+	await page.getByLabel('Nom', { exact: true }).fill('Martin');
+	expect((await envoyer(page)).date_entree).toBeNull();
+});

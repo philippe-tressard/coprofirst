@@ -1,0 +1,317 @@
+"""Le plan des lots, étape 2 : dessiner les niveaux et les lire (#3931).
+
+La scène et ses gestes : `aides_plan_niveaux`.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+
+import pytest
+from sqlmodel import Session, select
+
+from app.models.copropriete import Lot
+from app.models.plan import PlanBatiment, PlanNiveau, PlanZone, PlanZoneLot
+from app.utils.plan import aires, geo
+from app.utils.plan.lecture import enregistrer
+from app.utils.plan.sources import Situation
+from tests.aides_plan_niveaux import (  # noqa: F401 — la fixture `scene`
+    creer_niveau,
+    enregistrer_niveau,
+    fixture_scene_du_plan,
+    rect,
+    un_lot_dessine,
+    zone_saisie,
+)
+
+
+def test_un_niveau_nait_au_contour_du_batiment_et_droit(scene):
+    _, admin, _, _, ids = scene
+    niveau = admin.get(
+        f"/plan/niveaux/{creer_niveau(admin, batiment_id=ids['bat1'], etage=1)}"
+    ).json()
+    (contour,) = niveau["contours"]
+    xs, ys = sorted({round(p[0]) for p in contour}), sorted({round(p[1]) for p in contour})
+    assert (xs, ys) == ([-10, 10], [-5, 5])
+    assert niveau["libelle"] and niveau["batiment"].startswith("Bât. 1")
+    assert niveau["zones"] == [] and niveau["revision"] == 1
+
+
+def test_ce_que_l_editeur_envoie_est_ce_qu_il_relit(scene):
+    """Enregistrer vingt fois sans rien changer ne déplace rien : le repère est celui du niveau."""
+    _, admin, conseil, _, ids = scene
+    n = creer_niveau(admin, batiment_id=ids["bat1"], etage=1)
+    zones = [
+        zone_saisie("lot", -10, -5, -1, 5, ids["l1"], portes=[[-1, 0.33]]),
+        zone_saisie("balcon", -10, 5, -5, 6.5, ids["l1"]),
+        zone_saisie("couloir", -1, -5, 1, 5, ids["l2"]),
+    ]
+    premier = enregistrer_niveau(admin, n, zones, orientations={"bas": " Rue "})
+    for _ in range(20):
+        relu = admin.get(f"/plan/niveaux/{n}").json()
+        suivant = enregistrer_niveau(
+            admin,
+            n,
+            [
+                {
+                    **{c: z[c] for c in ("nature", "points", "portes")},
+                    "lot_ids": [x["id"] for x in z["lots"]],
+                }
+                for z in relu["zones"]
+            ],
+            orientations=relu["orientations"],
+        )
+    assert [z["points"] for z in suivant["zones"]] == [z["points"] for z in premier["zones"]]
+    assert suivant["contours"] == premier["contours"]
+
+    servi = conseil.get(f"/plan/niveaux/{n}").json()
+    lot, balcon, couloir = servi["zones"]
+    assert (lot["libelle"], lot["teinte"]) == ("1", "logement")
+    assert lot["seuils"] == [[[-1, -0.12], [-1, 0.78]]]
+    assert balcon["libelle"] == "Balcon"
+    #  Un lot posé sur une partie commune n'a pas d'objet : il n'est pas gardé.
+    assert couloir["lots"] == [] and servi["lots"] == [ids["l1"]]
+    assert servi["orientations"]["bas"] == "Rue"
+    assert [e["teinte"] for e in servi["legende"]] == ["logement", "balcon", "commune"]
+    assert servi["legende"][0]["libelle"] == "Logement"
+
+
+def test_le_plan_ne_dit_ni_personne_ni_tantieme(scene):
+    _, admin, conseil, _, ids = scene
+    n = un_lot_dessine(admin, ids)
+    (zone,) = conseil.get(f"/plan/niveaux/{n}").json()["zones"]
+    assert set(zone["lots"][0]) == {"id", "nom_du_lot", "numero", "nature"}
+
+
+def test_un_editeur_depasse_est_refuse(scene):
+    _, admin, _, _, ids = scene
+    n = creer_niveau(admin, batiment_id=ids["bat1"], etage=1)
+    lu = admin.get(f"/plan/niveaux/{n}").json()
+    corps = {"revision": lu["revision"], "contours": lu["contours"], "zones": []}
+    assert admin.put(f"/plan/niveaux/{n}", json=corps).status_code == 200
+    refus = admin.put(f"/plan/niveaux/{n}", json=corps)
+    assert refus.status_code == 409 and "entre-temps" in refus.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    "zone",
+    [
+        {"nature": "inconnue", "points": rect(0, 0, 1, 1)},
+        {"nature": "lot", "points": [(0, 0), (1, 1)]},
+        {"nature": "lot", "points": [(0, 0), (1, 1), (2, 2)]},
+        {"nature": "lot", "points": rect(0, 0, 5_000, 1)},
+    ],
+)
+def test_une_forme_impossible_est_refusee(scene, zone):
+    _, admin, _, _, ids = scene
+    n = creer_niveau(admin, batiment_id=ids["bat1"], etage=1)
+    lu = admin.get(f"/plan/niveaux/{n}").json()
+    corps = {"revision": 1, "contours": lu["contours"], "zones": [zone]}
+    assert admin.put(f"/plan/niveaux/{n}", json=corps).status_code == 422
+
+
+def test_un_lot_inconnu_ne_defait_pas_le_dessin(scene):
+    base, admin, _, _, ids = scene
+    n = un_lot_dessine(admin, ids)
+    lu = admin.get(f"/plan/niveaux/{n}").json()
+    corps = {
+        "revision": lu["revision"],
+        "contours": lu["contours"],
+        "zones": [zone_saisie("lot", 0, 0, 1, 1, 999_999)],
+    }
+    assert admin.put(f"/plan/niveaux/{n}", json=corps).status_code == 400
+    corps["zones"] = [zone_saisie("cage", 0, 0, 1, 1, circulation_perimetre_id=999_999)]
+    assert admin.put(f"/plan/niveaux/{n}", json=corps).status_code == 400
+    assert admin.get(f"/plan/niveaux/{n}").json() == lu
+
+
+def test_copier_reprend_le_dessin_sans_les_lots(scene):
+    _, admin, _, _, ids = scene
+    n1 = creer_niveau(admin, batiment_id=ids["bat1"], etage=1)
+    enregistrer_niveau(
+        admin,
+        n1,
+        [
+            zone_saisie("lot", -10, -5, 0, 5, ids["l1"], portes=[[0, 0]]),
+            zone_saisie("hall", 0, -5, 3, 5),
+        ],
+        orientations={"haut": "Parc"},
+    )
+    n2 = creer_niveau(admin, batiment_id=ids["bat1"], etage=2, copier_de=n1)
+    copie = admin.get(f"/plan/niveaux/{n2}").json()
+    modele = admin.get(f"/plan/niveaux/{n1}").json()
+    assert [z["points"] for z in copie["zones"]] == [z["points"] for z in modele["zones"]]
+    assert copie["zones"][0]["portes"] == [[0, 0]] and copie["lots"] == []
+    assert copie["cadre"] == modele["cadre"] and copie["orientations"]["haut"] == "Parc"
+
+
+@pytest.mark.parametrize(
+    ("corps", "code"),
+    [
+        ({"batiment_id": None, "etage": 1}, 400),
+        ({"batiment_id": 999_999, "etage": 1}, 404),
+        ({"batiment_id": "bat1", "etage": 1}, 409),
+        ({"batiment_id": "bat2", "etage": 1, "copier_de": "n"}, 400),
+        ({"batiment_id": "bat1", "etage": 99}, 422),
+    ],
+)
+def test_ce_qui_ne_se_cree_pas(scene, corps, code):
+    _, admin, _, _, ids = scene
+    n = creer_niveau(admin, batiment_id=ids["bat1"], etage=1)
+    valeurs = {**ids, "n": n}
+    r = admin.post("/plan/niveaux", json={c: valeurs.get(v, v) for c, v in corps.items()})
+    assert r.status_code == code, r.text
+
+
+def test_un_batiment_sans_contour_le_dit(scene):
+    base, admin, _, _, ids = scene
+    with Session(base) as s:
+        for ligne in s.exec(select(PlanBatiment)).all():
+            ligne.batiment_id = None
+            s.add(ligne)
+        s.commit()
+    r = admin.post("/plan/niveaux", json={"batiment_id": ids["bat1"], "etage": 1})
+    assert r.status_code == 400 and "contour" in r.json()["detail"]
+
+
+# ── Les colonnes ─────────────────────────────────────────────────────────────
+
+
+def _au_sol(base, zone_id):
+    with Session(base) as s:
+        zone = s.get(PlanZone, zone_id)
+        niveau = s.get(PlanNiveau, zone.niveau_id)
+        return aires.vers_residence(
+            json.loads(zone.contour), (niveau.origine_x, niveau.origine_y), niveau.angle
+        )
+
+
+def test_reporter_une_cage_la_superpose_jusqu_au_sous_sol_commun(scene):
+    base, admin, _, _, ids = scene
+    n1 = creer_niveau(admin, batiment_id=ids["bat1"], etage=1)
+    n2 = creer_niveau(admin, batiment_id=ids["bat1"], etage=2)
+    voisin = creer_niveau(admin, batiment_id=ids["bat2"], etage=1)
+    commun = creer_niveau(admin, batiment_id=None, etage=-1)
+    with Session(base) as s:
+        #  Le sous-sol commun est centré ailleurs : son repère n'est pas celui des étages.
+        assert s.get(PlanNiveau, commun).origine_x != s.get(PlanNiveau, n1).origine_x
+    lu = enregistrer_niveau(
+        admin, n1, [zone_saisie("cage", -9, -4, -6, 1, circulation_perimetre_id=ids["asc1"])]
+    )
+    (cage,) = lu["zones"]
+    r = admin.post(f"/plan/zones/{cage['id']}/reporter")
+    assert r.status_code == 200, r.text
+    assert r.json()["zones"][0]["colonne"] == 1
+
+    for autre in (n2, commun):
+        (posee,) = admin.get(f"/plan/niveaux/{autre}").json()["zones"]
+        assert posee["colonne"] == 1 and posee["circulation_perimetre_id"] == ids["asc1"]
+        for p, q in zip(_au_sol(base, cage["id"]), _au_sol(base, posee["id"])):
+            assert p == pytest.approx(q, abs=0.02)
+    assert admin.get(f"/plan/niveaux/{voisin}").json()["zones"] == []
+
+    #  Un étage neuf la reçoit d'office ; la reporter à nouveau la déplace, sans la doubler.
+    n3 = creer_niveau(admin, batiment_id=ids["bat1"], etage=3)
+    assert len(admin.get(f"/plan/niveaux/{n3}").json()["zones"]) == 1
+    lu = enregistrer_niveau(
+        admin,
+        n1,
+        [zone_saisie("cage", -5, -4, -2, 1, colonne=1, circulation_perimetre_id=ids["asc1"])],
+    )
+    admin.post(f"/plan/zones/{lu['zones'][0]['id']}/reporter")
+    (posee,) = admin.get(f"/plan/niveaux/{n3}").json()["zones"]
+    assert posee["points"] == [[-5, -4], [-2, -4], [-2, 1], [-5, 1]]
+
+
+def test_seule_une_cage_se_reporte(scene):
+    _, admin, _, _, ids = scene
+    n = creer_niveau(admin, batiment_id=ids["bat1"], etage=1)
+    lu = enregistrer_niveau(admin, n, [zone_saisie("couloir", 0, 0, 2, 2)])
+    assert admin.post(f"/plan/zones/{lu['zones'][0]['id']}/reporter").status_code == 400
+
+
+def test_resituer_la_residence_ne_deplace_aucun_niveau(scene):
+    """L'origine suit les parcelles choisies : en cocher une de plus la décale."""
+    base, admin, _, _, ids = scene
+    n = creer_niveau(admin, batiment_id=ids["bat1"], etage=1)
+    lu = enregistrer_niveau(admin, n, [zone_saisie("lot", -10, -5, 0, 5, ids["l1"])])
+    avant = _au_sol(base, lu["zones"][0]["id"])
+    k = math.pi / 180 * geo.RAYON_TERRE
+    #  La même scène, relue depuis une origine 10 m plus à l'est et 20 m plus au nord.
+    with Session(base) as s:
+        enregistrer(
+            s,
+            Situation(
+                adresse_lue="",
+                longitude=1.5 + 10 / (k * math.cos(math.radians(46.5))),
+                latitude=46.5 + 20 / k,
+                angle=0.0,
+                parcelles=[],
+                batiments=[],
+            ),
+        )
+    for (x, y), (x2, y2) in zip(avant, _au_sol(base, lu["zones"][0]["id"])):
+        assert (x2, y2) == pytest.approx((x - 10, y - 20), abs=0.02)
+
+
+# ── Les droits, et ce qui tombe avec quoi ────────────────────────────────────
+
+
+def test_le_conseil_lit_l_administration_dessine(scene):
+    _, admin, conseil, resident, ids = scene
+    n = creer_niveau(admin, batiment_id=ids["bat1"], etage=1)
+    for chemin in ("/plan/niveaux", f"/plan/niveaux/{n}"):
+        assert conseil.get(chemin).status_code == 200
+        assert resident.get(chemin).status_code == 403
+    for chemin in ("/plan/controles", f"/plan/niveaux/{n}/atelier"):
+        assert conseil.get(chemin).status_code == 403
+        assert admin.get(chemin).status_code == 200
+    corps = {"revision": 1, "contours": [rect(0, 0, 1, 1)], "zones": []}
+    assert conseil.put(f"/plan/niveaux/{n}", json=corps).status_code == 403
+    assert conseil.post("/plan/niveaux", json={"etage": -1}).status_code == 403
+    assert conseil.delete(f"/plan/niveaux/{n}").status_code == 403
+
+
+def test_l_atelier_propose_d_abord_les_lots_de_l_etage(scene):
+    _, admin, _, _, ids = scene
+    n = un_lot_dessine(admin, ids)
+    lu = admin.get(f"/plan/niveaux/{n}/atelier").json()
+    assert [(x["id"], x["au_niveau"], x["place"]) for x in lu["lots"]] == [
+        (ids["l2"], True, False),
+        (ids["l1"], True, True),
+        (ids["l3"], False, False),
+    ]
+    assert {c["id"] for c in lu["circulations"]} == {ids["asc1"], ids["asc2"]}
+    assert len(lu["natures"]) == 9
+    commun = creer_niveau(admin, batiment_id=None, etage=-1)
+    lots = admin.get(f"/plan/niveaux/{commun}/atelier").json()["lots"]
+    assert {x["id"] for x in lots} == {ids["p1"], ids["p2"]}
+
+
+def test_un_lot_change_de_batiment_reste_detachable(scene):
+    base, admin, _, _, ids = scene
+    n = un_lot_dessine(admin, ids)
+    with Session(base) as s:
+        s.get(Lot, ids["l1"]).batiment_id = ids["bat2"]
+        s.commit()
+    assert ids["l1"] in {x["id"] for x in admin.get(f"/plan/niveaux/{n}/atelier").json()["lots"]}
+
+
+def test_supprimer_un_niveau_ne_touche_aucun_lot(scene):
+    base, admin, _, _, ids = scene
+    n = un_lot_dessine(admin, ids)
+    assert admin.delete(f"/plan/niveaux/{n}").status_code == 204
+    with Session(base) as s:
+        assert s.exec(select(PlanZone)).all() == [] and s.exec(select(PlanZoneLot)).all() == []
+        assert s.get(Lot, ids["l1"]) is not None
+
+
+def test_supprimer_un_lot_laisse_sa_zone(scene):
+    base, admin, _, _, ids = scene
+    n = un_lot_dessine(admin, ids)
+    with Session(base) as s:
+        s.delete(s.get(Lot, ids["l1"]))
+        s.commit()
+    (zone,) = admin.get(f"/plan/niveaux/{n}").json()["zones"]
+    assert zone["lots"] == [] and zone["libelle"] == ""

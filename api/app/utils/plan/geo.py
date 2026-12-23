@@ -11,6 +11,7 @@ dans l'autre ordre ne rendait rien. `polygone_wfs` est la seule à écrire ce fi
 
 from __future__ import annotations
 
+import json
 import math
 from typing import Iterable, Sequence
 
@@ -58,6 +59,15 @@ def anneau_exterieur(geometrie: object) -> list[Point]:
     return meilleur
 
 
+def points_de(texte: str) -> list:
+    """La liste JSON d'une colonne de géométrie ; vide si elle est illisible."""
+    try:
+        valeur = json.loads(texte or "[]")
+    except ValueError:
+        return []
+    return valeur if isinstance(valeur, list) else []
+
+
 def _points(brut: object) -> list[Point]:
     if not isinstance(brut, list) or len(brut) > MAX_POINTS:
         return []
@@ -86,12 +96,12 @@ def aire(points: Sequence[Point]) -> float:
 
 def centre(points: Sequence[Point]) -> Point:
     """La moyenne des sommets — assez juste pour poser une origine ou un libellé."""
-    sommets = _sans_fermeture(points)
+    sommets = sans_fermeture(points)
     n = len(sommets) or 1
     return (sum(p[0] for p in sommets) / n, sum(p[1] for p in sommets) / n)
 
 
-def _sans_fermeture(points: Sequence[Point]) -> list[Point]:
+def sans_fermeture(points: Sequence[Point]) -> list[Point]:
     pts = list(points)
     return pts[:-1] if len(pts) > 1 and pts[0] == pts[-1] else pts
 
@@ -100,7 +110,7 @@ def dedans(point: Point, polygone: Sequence[Point]) -> bool:
     """Le point est-il dans le polygone ? (lancer de rayon)"""
     x, y = point
     c = False
-    pts = _sans_fermeture(polygone)
+    pts = sans_fermeture(polygone)
     n = len(pts)
     for i in range(n):
         (x1, y1), (x2, y2) = pts[i], pts[(i + 1) % n]
@@ -111,7 +121,7 @@ def dedans(point: Point, polygone: Sequence[Point]) -> bool:
 
 def dans_la_parcelle(contour: Sequence[Point], parcelle: Sequence[Point]) -> bool:
     """Le bâtiment appartient-il à la parcelle, et non à un voisin qui la touche ?"""
-    sommets = _sans_fermeture(contour)
+    sommets = sans_fermeture(contour)
     if not sommets:
         return False
     return sum(dedans(p, parcelle) for p in sommets) >= len(sommets) * PART_DANS_LA_PARCELLE
@@ -138,11 +148,11 @@ def distance_au_polygone(point: Point, polygone: Sequence[Point]) -> float:
     """La distance (mètres) d'un point (lon, lat) au polygone (lon, lat) — 0 s'il est dedans."""
     if dedans(point, polygone):
         return 0.0
-    pts = _sans_fermeture(en_metres(polygone, point))
+    pts = sans_fermeture(en_metres(polygone, point))
     if not pts:
         return math.inf
     return min(
-        _distance_au_segment((0.0, 0.0), pts[i], pts[(i + 1) % len(pts)]) for i in range(len(pts))
+        distance_au_segment((0.0, 0.0), pts[i], pts[(i + 1) % len(pts)]) for i in range(len(pts))
     )
 
 
@@ -160,10 +170,10 @@ def angle_de_la_rue(parcelles_m: Sequence[Sequence[Point]], adresse_m: Point) ->
     plutôt en haut ; le gestionnaire du site tourne d'un quart de tour s'il le faut."""
     meilleur, distance = None, math.inf
     for parcelle in parcelles_m:
-        pts = _sans_fermeture(parcelle)
+        pts = sans_fermeture(parcelle)
         for i in range(len(pts) if len(pts) >= 2 else 0):
             a, b = pts[i], pts[(i + 1) % len(pts)]
-            d = _distance_au_segment(adresse_m, a, b)
+            d = distance_au_segment(adresse_m, a, b)
             if d < distance:
                 meilleur, distance = (a, b), d
     if meilleur is None:
@@ -187,7 +197,7 @@ def normaliser_angle(angle: float) -> float:
     return round(a, 1)
 
 
-def _distance_au_segment(p: Point, a: Point, b: Point) -> float:
+def distance_au_segment(p: Point, a: Point, b: Point) -> float:
     (px, py), (ax, ay), (bx, by) = p, a, b
     dx, dy = bx - ax, by - ay
     longueur2 = dx * dx + dy * dy

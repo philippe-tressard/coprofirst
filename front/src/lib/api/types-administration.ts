@@ -240,7 +240,8 @@ export interface BailSansLocataire {
 	/** « — » quand le bail ne nomme personne. */
 	locataire_nom: string;
 	locataire_email: string | null;
-	date_entree: string;
+	/** `null` : personne ne la connaît (#3956). */
+	date_entree: string | null;
 	categorie: 'compte_probable' | 'sans_compte';
 	/** Les comptes actifs du même NOM — vide pour `sans_compte`. */
 	candidats: { id: number; nom: string; email: string }[];

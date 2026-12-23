@@ -29,16 +29,18 @@ from sqlmodel import Session, select
 from app.auth.appartenance import exiger_acces_du_conseil
 from app.auth.deps import require_cs_or_admin
 from app.database import get_session
-from app.models.core import LocationBail, Utilisateur
+from app.models.core import LocationBail, StatutBail, Utilisateur
 from app.utils.acces_bail import confies
 from app.utils.langue import langue_de_la_requete
 from app.utils.recuperer import ou_404
 from app.utils.types_acces import TYPES_ACCES
 
 from .acces import (
+    AccesDuBailOut,
     AccesOut,
     RemiseAccesOut,
     TransfertAccesIn,
+    badges_par_bail,
     historique_du_bail,
     lister_pour_le_bail,
     remettre_les_choisis,
@@ -61,6 +63,24 @@ def _badges_du_lot(session: Session, bail: LocationBail) -> dict[str, list]:
     for cle, o in confies(session, bail.id):
         candidats[cle].setdefault(o.id, o)
     return {cle: list(par_id.values()) for cle, par_id in candidats.items()}
+
+
+@router.get("/acces-des-baux-du-conseil", response_model=List[AccesDuBailOut])
+def acces_des_baux_du_conseil(
+    user: Utilisateur = Depends(require_cs_or_admin),
+    session: Session = Depends(get_session),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
+):
+    """Conseil / admin : sous chaque bail en cours, les badges de son lot (#3955)."""
+    baux = session.exec(select(LocationBail).where(LocationBail.statut != StatutBail.termine)).all()
+    lots, ids = {b.lot_id for b in baux}, {b.id for b in baux}
+    objets = {
+        t.cle: session.exec(
+            select(t.modele).where(t.modele.lot_id.in_(lots) | t.modele.bail_id.in_(ids))
+        ).all()
+        for t in TYPES_ACCES.values()
+    }
+    return badges_par_bail(session, baux, objets, langue=langue_de_la_requete(request))
 
 
 @router.get("/arrivants/{bail_id}/acces", response_model=List[AccesOut])
@@ -103,7 +123,14 @@ def rendre_acces(
 ):
     """Conseil / admin : les badges du bail reviennent au lot — sans copropriétaire inscrit."""
     bail = exiger_acces_du_conseil(session, bail_id)
-    return rendre_les_choisis(session, bail, data, user, langue=langue_de_la_requete(request))
+    return rendre_les_choisis(
+        session,
+        bail,
+        data,
+        _badges_du_lot(session, bail),
+        user,
+        langue=langue_de_la_requete(request),
+    )
 
 
 @router.get("/arrivants/{bail_id}/acces/historique", response_model=List[RemiseAccesOut])

@@ -32,6 +32,7 @@ import { ADMIN_8 } from './admin-8.ts';
 import { CONSEIL_2 } from './conseil-2.ts';
 import { CONSEIL_FICHES } from './conseil-fiches.ts';
 import { CONSEIL_PLAN_LOTS } from './conseil-plan-lots.ts';
+import { CONSEIL_PLAN_NIVEAUX } from './conseil-plan-niveaux.ts';
 
 export const CATALOGUE_EN: Record<string, string> = {
 	...HABILLAGE,
@@ -63,4 +64,5 @@ export const CATALOGUE_EN: Record<string, string> = {
 	...CONSEIL_2,
 	...CONSEIL_FICHES,
 	...CONSEIL_PLAN_LOTS,
+	...CONSEIL_PLAN_NIVEAUX,
 };

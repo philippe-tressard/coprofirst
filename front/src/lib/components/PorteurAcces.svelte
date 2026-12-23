@@ -1,6 +1,6 @@
 <!--
   **Qui a un badge en main**, tel que le conseil le lit — le nom, puis ce qui le nuance :
-  « Chez le locataire », « Sans compte » (nommé par le fichier des lots : il ne voit pas ce
+  « Chez le locataire » (nommé quand un bail le lui a confié, compte ou non), « Sans compte » (nommé par le fichier des lots : il ne voit pas ce
   badge), « Prestataire » (l'entreprise qui le détient, ni lot ni compte), et la personne
   extérieure à qui le lot l'a confié (#3777).
 
@@ -11,12 +11,14 @@
 <script lang="ts">
 	import MentionPersonneExterieure from '#lib/components/MentionPersonneExterieure.svelte';
 	import type { AccesAdmin } from '#lib/api/index.ts';
+	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	export let acces: Pick<
 		AccesAdmin,
 		| 'porteur_nom'
 		| 'chez_locataire'
+		| 'locataire_nom'
 		| 'porteur_sans_compte'
 		| 'prestataire_id'
 		| 'personne_exterieure'
@@ -25,7 +27,9 @@
 
 <slot>{acces.porteur_nom}</slot>
 {#if acces.chez_locataire}
-	<span class="badge badge-blue pastille">{$t('Chez le locataire')}</span>
+	<span class="badge badge-blue pastille">
+		{$t('Chez le locataire')}{#if acces.locataire_nom}{SEPARATEUR.tiret}{acces.locataire_nom}{/if}
+	</span>
 {/if}
 {#if acces.porteur_sans_compte}
 	<span class="badge badge-gray pastille">{$t('Sans compte')}</span>

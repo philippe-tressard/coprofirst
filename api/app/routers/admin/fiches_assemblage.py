@@ -115,7 +115,7 @@ def _baux_en_cours(session: Session, lot_ids: list[int]) -> dict[int, LocationBa
     baux = session.exec(
         select(LocationBail)
         .where(LocationBail.lot_id.in_(lot_ids), LocationBail.statut != StatutBail.termine)  # type: ignore[attr-defined]
-        .order_by(LocationBail.date_entree)
+        .order_by(LocationBail.date_entree.nulls_first(), LocationBail.id)  # type: ignore[union-attr]
     ).all()
     return {bail.lot_id: bail for bail in baux}
 

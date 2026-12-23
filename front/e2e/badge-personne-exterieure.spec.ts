@@ -142,6 +142,7 @@ const BADGE_CONFIE: AccesAdmin = {
 	porteur_id: null,
 	porteur_rang: 0,
 	porteur_sans_compte: false,
+	locataire_nom: null,
 	prestataire_id: null,
 	modifie_le: '2026-12-20T09:30:00',
 	modifie_par_nom: 'Camille Exemple',

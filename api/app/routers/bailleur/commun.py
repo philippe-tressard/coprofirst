@@ -16,6 +16,8 @@ from pydantic import BaseModel
 from app.auth.appartenance import conseil_decide_des_acces
 from app.utils.bailleur_du_lot import coproprietaires_des_lots
 from app.utils.bienvenue_locataire import bienvenues_publiees
+from app.utils.entree_bail import entree_servie
+from app.utils.ordre_baux import ranger_par_personne
 from app.utils.lecture import lire_objet
 from app.utils.locataire_du_bail import champs_du_locataire
 from app.models.core import (
@@ -64,6 +66,8 @@ class BailOut(BaseModel):
     locataire_email: Optional[str]
     locataire_telephone: Optional[str]
     date_entree: date
+    #: Faux : personne ne connaît la date ; `date_entree` est le jour de la saisie (#3956).
+    date_entree_connue: bool = True
     date_sortie_prevue: Optional[date]
     date_sortie_reelle: Optional[date]
     statut: StatutBail
@@ -103,7 +107,8 @@ class BailArrivantOut(BailOut):
 
 
 def lire_baux(session, baux, schema: type[BailOut] = BailOut) -> list[BailOut]:
-    """Les baux servis, le locataire de chacun lu d'UNE requête (`utils/locataire_du_bail`)."""
+    """Les baux servis, le locataire de chacun lu d'UNE requête (`utils/locataire_du_bail`),
+    rangés par personne, son logement en premier (`utils/ordre_baux`)."""
     baux = list(baux)
     champs = champs_du_locataire(session, baux)
     if issubclass(schema, BailArrivantOut):
@@ -113,7 +118,8 @@ def lire_baux(session, baux, schema: type[BailOut] = BailOut) -> list[BailOut]:
         cles = {id_: c["locataire_cle"] for id_, c in champs.items()}
         for id_, publiee in bienvenues_publiees(session, baux, cles).items():
             champs[id_]["bienvenue_publiee"] = publiee
-    return [lire_objet(schema, b, **champs[b.id]) for b in baux]
+    ranges = ranger_par_personne(session, baux, {i: c["locataire_cle"] for i, c in champs.items()})
+    return [lire_objet(schema, b, **champs[b.id], **entree_servie(b)) for b in ranges]
 
 
 #  🔴 `BailCreate` A ÉTÉ RETIRÉ le 12/09/2026 (#932), avec l'endpoint qu'il
@@ -132,7 +138,7 @@ class BailCreateMulti(BaseModel):
     locataire_prenom: Optional[str] = None
     locataire_email: Optional[str] = None
     locataire_telephone: Optional[str] = None
-    date_entree: date
+    date_entree: Optional[date] = None
     date_sortie_prevue: Optional[date] = None
     notes: Optional[str] = None
 
@@ -143,6 +149,8 @@ class BailUpdate(BaseModel):
     locataire_prenom: Optional[str] = None
     locataire_email: Optional[str] = None
     locataire_telephone: Optional[str] = None
+    #  Se complète ou se corrige après coup (#3956) ; absent du corps, il ne bouge pas.
+    date_entree: Optional[date] = None
     date_sortie_prevue: Optional[date] = None
     notes: Optional[str] = None
 

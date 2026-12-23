@@ -59,14 +59,8 @@
 	import { TYPES_ACCES, type ColonneParc } from '#lib/types-acces.ts';
 	import { onMount } from 'svelte';
 	import ConstatsBadges from '#lib/components/ConstatsBadges.svelte';
-	import {
-		acces as accesApi,
-		admin as adminApi,
-		prestataires as prestatairesApi,
-		type AccesAdmin,
-		type ChoixAcces,
-		type LotPourBadge,
-	} from '#lib/api/index.ts';
+	import { acces as accesApi, type AccesAdmin } from '#lib/api/index.ts';
+	import { chargerPropositions, propositionsVides } from '#lib/propositions-acces.ts';
 	import { corpsDeSaisie, saisieDepuis, saisieVierge } from '#lib/saisie-acces.ts';
 	import { isAdmin } from '#lib/stores/auth.ts';
 	import BoutonNouveau from '#lib/components/BoutonNouveau.svelte';
@@ -104,24 +98,7 @@
 	//  qu'enregistrer un badge était déjà couvert deux fois. Le choix est renversé
 	//  sur demande explicite — le conseil syndical remet des badges en main
 	//  propre, et rien ne le lui permettait.
-	//  Les porteurs proposés au sélecteur. Le CLASSEMENT par porteur ne les lit
-	//  plus : il vient du serveur (`porteur_rang`, #2522).
-	let porteurs: { id: number; affiche: string }[] = [];
-	/**  🔒 Ce que chaque type d'accès a le droit d'ouvrir, par clé de type.
-	 *
-	 *   Demandé le 15/09/2026 : un vigik ouvre la copropriété, un bâtiment ou un
-	 *   portillon ; une télécommande, les portails. La liste vient du SERVEUR,
-	 *   qui la calcule sur l'arborescence administrée — l'écrire ici en ferait
-	 *   une seconde liste, et c'est celle de l'écran qu'on aurait oublié de
-	 *   mettre à jour.
-	 *
-	 *   ⚠️ Elle ne protège rien : la même liste est opposée à la requête sur les
-	 *   deux gestes d'écriture. Ici elle PROPOSE, et c'est tout ce qu'un écran
-	 *   sait faire. */
-	let choixAcces: Record<string, ChoixAcces> = {};
-	let lots: LotPourBadge[] = [];
-	/** Les prestataires du carnet, pour le badge du ménage ou de l'ascensoriste (18/12/2026). */
-	let prestataires: { id: number; nom: string }[] = [];
+	let propositions = propositionsVides();
 	let formOuvert = false;
 	let editId: string | null = null;
 	let enregistrement = false;
@@ -136,7 +113,7 @@
 	}
 
 	function ouvrirEdition(a: AccesAdmin & { type: string }) {
-		saisie = saisieDepuis(a);
+		saisie = saisieDepuis(a, propositions.baux);
 		editId = `${a.type}-${a.id}`;
 		formOuvert = false;
 	}
@@ -200,16 +177,7 @@
 				accesApi.listVigiks(),
 				accesApi.listTelecommandes(),
 			]);
-			//  Les porteurs proposés à la saisie. Chargés ici plutôt qu'à
-			//  l'ouverture du formulaire : une liste qui se remplit après le
-			//  premier rendu ferait clignoter le sélecteur.
-			porteurs = (await adminApi.utilisateurs()).map((u) => ({
-				id: u.id,
-				affiche: u.nom_affiche,
-			}));
-			choixAcces = await accesApi.choixAcces();
-			lots = await accesApi.lotsImports();
-			prestataires = (await prestatairesApi.list()).map((p) => ({ id: p.id, nom: p.nom }));
+			propositions = await chargerPropositions();
 		} catch (e) {
 			erreur = messageErreur(e, $t('Chargement impossible'));
 		} finally {
@@ -374,10 +342,11 @@
 	{#if formOuvert}
 		<FormulaireAcces
 			types={TYPES}
-			{porteurs}
-			{prestataires}
-			{lots}
-			{choixAcces}
+			porteurs={propositions.porteurs}
+			baux={propositions.baux}
+			prestataires={propositions.prestataires}
+			lots={propositions.lots}
+			choixAcces={propositions.choixAcces}
 			bind:saisie
 			{enregistrement}
 			cle="creation"
@@ -416,10 +385,11 @@
 					      carte » (#425). Pas de `cle` non plus : rien n'a bougé. -->
 					<FormulaireAcces
 						types={TYPES}
-						{porteurs}
-						{prestataires}
-						{lots}
-						{choixAcces}
+						porteurs={propositions.porteurs}
+						baux={propositions.baux}
+						prestataires={propositions.prestataires}
+						lots={propositions.lots}
+						choixAcces={propositions.choixAcces}
 						bind:saisie
 						modeEdition
 						{enregistrement}
