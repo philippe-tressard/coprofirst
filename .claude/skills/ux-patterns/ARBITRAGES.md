@@ -472,4 +472,4 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : « rendre cohérent toutes les pages relatives aux plans », « dans CS, l'ordre des étages n'est pas intuitif : de gauche à droite, démarre par le RdC », « même les SS ».
 - **Divergences déclarées** : dans « Mes lots », les voisins sont muets, box compris (#3990) ; la vue Coupe garde le dernier étage en haut, comme un immeuble.
 - **Écarté** : un champ « box » à saisir sur chaque place.
-- **Tenu par** : `api/tests/test_plan_niveaux.py`, `api/tests/test_plan_mes_niveaux.py`, `front/e2e/plan-niveaux.spec.ts`, `front/e2e/plan-mon-lot.spec.ts`.
+- **Tenu par** : `api/tests/test_plan_niveaux.py`, `api/tests/test_plan_mes_niveaux.py`, `front/e2e/plan-niveaux.spec.ts`, `front/e2e/plan-editeur.spec.ts`, `front/e2e/plan-mon-lot.spec.ts`.

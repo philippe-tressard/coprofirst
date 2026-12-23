@@ -134,7 +134,7 @@ La vue est une adresse (`?vue=plan|coupe`) ; un lot demandé que personne n'a de
 coupe.
 
 **Une même lecture partout** (#3992) : « Mes lots & accès », l'Espace CS et l'éditeur de
-l'administration tracent par les mêmes composants (`ZoneTracee`, `PortesAllumees`, `CotesPlan`,
+l'administration tracent par les mêmes composants (`ZoneTracee`, `ReperesPlan`, `CotesPlan`,
 `EchellePlan`, `FlecheEntree`). Le lot en valeur est doré, sa porte en rouge gras ; les côtés
 se nomment autour du dessin ; un texte garde la même taille à l'écran quelle que soit l'étendue
 du plan. Une place de parking dessinée **avec une porte** est un **box fermé**, tracé entre des

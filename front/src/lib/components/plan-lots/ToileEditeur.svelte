@@ -39,9 +39,7 @@
 	import { enMetres, surLeDessin, type Vue } from '#lib/plan/zoom.ts';
 	import { fmtNombre } from '#lib/utils.ts';
 	import CotesPlan from './CotesPlan.svelte';
-	import EchellePlan from './EchellePlan.svelte';
-	import FlecheEntree from './FlecheEntree.svelte';
-	import PortesAllumees from './PortesAllumees.svelte';
+	import ReperesPlan from './ReperesPlan.svelte';
 	import ZoneTracee from './ZoneTracee.svelte';
 
 	export let formes: Forme[];
@@ -272,11 +270,7 @@
 				/>
 			</g>
 		{/each}
-		<PortesAllumees seuils={portesActives} />
-		{#each entrees as e, i (i)}
-			<FlecheEntree depuis={e.depuis} vers={e.vers} libelle={e.libelle} taille={tailleMax} />
-		{/each}
-		<EchellePlan {vue} etendue={cadre[2]} taille={enMetres('echelle', vue, largeur, hauteur)} />
+		<ReperesPlan seuils={portesActives} {entrees} {vue} {cadre} {tailleMax} {largeur} {hauteur} />
 		{#if active && outil === 'choisir'}
 			{#if parSommets}
 				{#each active.points as _, i (i)}

@@ -20,9 +20,7 @@
 	import { enMetres, zoomDe, zoomer, type Vue } from '#lib/plan/zoom.ts';
 	import BoutonsZoom from './BoutonsZoom.svelte';
 	import CotesPlan from './CotesPlan.svelte';
-	import EchellePlan from './EchellePlan.svelte';
-	import FlecheEntree from './FlecheEntree.svelte';
-	import PortesAllumees from './PortesAllumees.svelte';
+	import ReperesPlan from './ReperesPlan.svelte';
 	import ZoneTracee from './ZoneTracee.svelte';
 
 	export let niveau: NiveauATracer;
@@ -83,7 +81,7 @@
 <figure class="niveau">
 	<div class="card cadre">
 		<CotesPlan orientations={niveau.orientations} />
-		<div class="dessin" bind:clientWidth={largeur} bind:clientHeight={hauteur}>
+		<div bind:clientWidth={largeur} bind:clientHeight={hauteur}>
 			<svg
 				class:zoome
 				viewBox={vue.join(' ')}
@@ -115,11 +113,15 @@
 						{@render trace(z)}
 					{/if}
 				{/each}
-				<PortesAllumees seuils={portesAllumees} />
-				{#each niveau.entrees as e, i (i)}
-					<FlecheEntree depuis={e.depuis} vers={e.vers} libelle={e.libelle} taille={tailleMax} />
-				{/each}
-				<EchellePlan {vue} etendue={cadre[2]} taille={enMetres('echelle', vue, largeur, hauteur)} />
+				<ReperesPlan
+					seuils={portesAllumees}
+					entrees={niveau.entrees}
+					{vue}
+					{cadre}
+					{tailleMax}
+					{largeur}
+					{hauteur}
+				/>
 			</svg>
 		</div>
 	</div>
