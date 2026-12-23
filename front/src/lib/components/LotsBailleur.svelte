@@ -18,6 +18,7 @@
 	import { designationDuLot } from '#lib/charges-lots.ts';
 	import { fmtDateShort } from '#lib/date.ts';
 	import { fmtNombre } from '#lib/utils.ts';
+	import { lotSitue } from '#lib/nom-lot.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 
@@ -49,7 +50,7 @@
 	{#each lotsAvecBail as lot (lot.id)}
 		<div class="lot-possede-card card" class:lot-occupe={!!lot.bail} class:lot-vacant={!lot.bail}>
 			<div class="lpc-header">
-				<span class="lbc-lot-badge">{lot.batiment_nom ?? '—'} / {lot.numero}</span>
+				<span class="lbc-lot-badge">{lotSitue(lot.batiment_nom, lot.nom_du_lot)}</span>
 				{#if lot.bail}
 					<span class="badge badge-green etat-lot">{$t('Occupé')}</span>
 				{:else}
@@ -57,7 +58,6 @@
 				{/if}
 			</div>
 			<div class="lpc-details">
-				<span class="badge badge-gray type-lot">{lot.nom_courant ?? lot.libelle_nature}</span>
 				{#if lot.etage !== null}<span class="text-muted-sm">{lot.etage_libelle_complet}</span>{/if}
 				{#if lot.superficie}<span class="text-muted-sm">
 						{$t('{superficie} m²', { superficie: fmtNombre(lot.superficie) })}
@@ -66,7 +66,7 @@
 			<!--  Où est le lot et ce qui le dessert, puis le chemin vers sa colonne du tableau des
 			      charges et ses alertes (#2215, #2251) : écrits une fois, dans
 			      `DetailReglementLot`. -->
-			{#if lot.numero_usage || lot.perimetres?.length}
+			{#if lot.perimetres?.length}
 				<p class="text-muted-sm designation-lot">{designationDuLot(lot, $t)}</p>
 			{/if}
 			<DetailReglementLot {lot} />
@@ -111,8 +111,7 @@
 					{@const lot = lots.find((l) => l.id === bail.lot_id)}
 					{#if lot}
 						<div class="loc-lot-row">
-							<span class="lbc-lot-badge">{lot.batiment_nom ?? '—'} / {lot.numero}</span>
-							<span class="badge badge-gray type-lot">{lot.nom_courant ?? lot.libelle_nature}</span>
+							<span class="lbc-lot-badge">{lotSitue(lot.batiment_nom, lot.nom_du_lot)}</span>
 							<span class="text-muted-sm">
 								{bail.date_entree_connue === false
 									? `${$t('Entrée :')} ${$t('non renseignée')}`
@@ -255,10 +254,6 @@
 	}
 	.etat-lot {
 		font-size: var(--fs-2xs);
-	}
-	.type-lot {
-		font-size: var(--fs-2xs);
-		text-transform: capitalize;
 	}
 	.btn-bail {
 		margin-top: 0.4rem;

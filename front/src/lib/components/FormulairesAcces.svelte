@@ -23,6 +23,7 @@
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
 	import FormulaireCreation from '#lib/components/FormulaireCreation.svelte';
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
+	import { lotSitue } from '#lib/nom-lot.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	/** Les formulaires ouverts — liés à l'en-tête, qui porte les boutons. */
@@ -75,7 +76,7 @@
 						<select bind:value={formLotId} required>
 							<option value="">{$t('— Sélectionner —')}</option>
 							{#each mesLots as lot (lot.id)}
-								<option value={lot.id}>{$t('Lot {numero}', { numero: lot.numero })}</option>
+								<option value={lot.id}>{lotSitue(lot.batiment_nom, lot.nom_du_lot)}</option>
 							{/each}
 						</select>
 					</label>

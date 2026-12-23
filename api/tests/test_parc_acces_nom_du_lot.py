@@ -44,8 +44,8 @@ def _parc(langue: str) -> tuple[dict, set[str]]:
 @pytest.mark.parametrize(
     ("langue", "attendu"),
     [
-        ("fr", {"vigik": "Logement 214", "telecommande": "Place 450"}),
-        ("en", {"vigik": "Dwelling 214", "telecommande": "Space 450"}),
+        ("fr", {"vigik": "Logement (lot 214)", "telecommande": "Place (lot 450)"}),
+        ("en", {"vigik": "Dwelling (unit 214)", "telecommande": "Space (unit 450)"}),
     ],
 )
 def test_le_parc_nomme_le_lot_dans_la_langue_du_lecteur(langue, attendu):

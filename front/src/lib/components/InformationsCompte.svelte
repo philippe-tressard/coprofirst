@@ -15,6 +15,7 @@
 	import { badgesDeRoles, libelleStatut } from '#lib/roles.ts';
 	import { fmtDateShort, fmtDatetimeShort } from '#lib/date.ts';
 	import { fmtNombre } from '#lib/utils.ts';
+	import { lotSitue } from '#lib/nom-lot.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
 
 	/** Les lots du compte (`lots.mesList()`), chargés par la page. */
@@ -35,9 +36,8 @@
 		<dd>
 			{#each lots as lot (lot.id)}
 				<span class="ligne-lot">
-					{#if lot.batiment_nom}{lot.batiment_nom} —
-					{/if}
-					{$t('N° {numero}', { numero: lot.numero })}{SEPARATEUR.point}{lot.libelle_type_complet}
+					{lotSitue(lot.batiment_nom, lot.nom_du_lot)}
+					{#if lot.type_appartement}{SEPARATEUR.point}{lot.type_appartement}{/if}
 					{#if lot.etage != null}{SEPARATEUR.point}{lot.etage_libelle_complet}{/if}
 					{#if lot.superficie}{SEPARATEUR.point}{$t('{superficie} m²', {
 							superficie: fmtNombre(lot.superficie),

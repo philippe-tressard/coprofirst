@@ -46,7 +46,13 @@ from app.auth.appartenance import exiger_acces_du_porteur
 from app.utils.porteurs_acces import acces_de, lot_unique_de_nature, porteurs
 from app.utils.resolution_acces import exiger_code_libre, rattacher
 from app.utils.cloche import sonner
-from app.utils.langue import LANGUE_PAR_DEFAUT, langue_de_la_requete
+from app.utils.langue import (
+    LANGUE_PAR_DEFAUT,
+    LANGUES,
+    langue_de_la_requete,
+    langue_des_envois,
+)
+from app.utils.libelles_lot import nom_du_lot
 
 router = APIRouter()
 
@@ -238,10 +244,14 @@ def creer_commande(
     session.add(cmd)
     session.flush()
 
-    # Numéro affichable du lot — `lot_id` est un identifiant interne, illisible
-    # pour un membre du CS qui reçoit la demande.
+    # Le lot tel qu'il se nomme partout (`nom_du_lot`, #3975) — `lot_id` est un
+    # identifiant interne, illisible pour un membre du CS qui reçoit la demande.
+    # Composé ICI, dans chaque langue : le courriel part après le commit, session close.
     lot = session.get(Lot, body.lot_id)
     lot_numero = lot.numero if lot else str(body.lot_id)
+    noms_du_lot = {
+        langue: nom_du_lot(lot, langue) if lot else str(body.lot_id) for langue in LANGUES
+    }
 
     #  Notifier le CS — par ses RÔLES (`membres_cs_ou_admin`), et non par
     #  `Utilisateur.role`, le rôle principal hérité : un conseiller dont le rôle
@@ -255,7 +265,7 @@ def creer_commande(
             type="vigik",
             #  Composé en français, traduit entier pour son destinataire (`cloche.rediger`, #3392).
             titre=f"Nouvelle demande de {libelle_type_acces(body.type, langue=LANGUE_PAR_DEFAUT)}",
-            corps=f"{nom_affiche(user.prenom, user.nom)} — lot {lot_numero}",
+            corps=f"{nom_affiche(user.prenom, user.nom)} — {noms_du_lot[langue_des_envois(membre)]}",
             lien="/espace-cs",
         )
 
@@ -274,7 +284,10 @@ def creer_commande(
             to_recipients=destinataires_cs,
             context={
                 "type": selon_langue(libelle_type_acces, body.type),
-                "lot": {"numero": lot_numero},
+                "lot": {
+                    "numero": lot_numero,
+                    "nom": selon_langue(lambda langue: noms_du_lot[langue]),
+                },
                 "demandeur": contexte_personne(user),
             },
         )

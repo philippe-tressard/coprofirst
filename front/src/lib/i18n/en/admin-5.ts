@@ -85,7 +85,6 @@ export const ADMIN_5: Record<string, string> = {
 		'The whole database in an engine-independent format, with the number of rows and a fingerprint per table. Verification re-imports it into a throwaway database and compares: nothing is sent, nothing is changed.',
 	'toutes les colonnes du tableau, propriétaire, locataire, lot et statut':
 		'all the table columns, owner, tenant, unit and status',
-	'Type lot': 'Unit type',
 	'Télécharger le gabarit vide': 'Download the empty template',
 	"Téléchargez le gabarit, recopiez-y l'état descriptif du règlement, puis importez-le : rien ne touche au patrimoine avant le geste « Appliquer ».":
 		'Download the template, copy the schedule of units from the co-ownership rules into it, then import it: nothing touches the property records before the “Apply” action.',

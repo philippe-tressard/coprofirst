@@ -26,7 +26,9 @@ function lot(id: number, numero: string, nature: string, porte: string | null): 
 		numero_usage: porte,
 		nature,
 		libelle_nature: libelle,
-		nom_du_lot: `${nature === 'parking' ? 'Place' : libelle} ${numero}`,
+		nom_du_lot:
+			[nature === 'parking' ? 'Place' : libelle, porte].filter(Boolean).join(' ') +
+			` (lot ${numero})`,
 	};
 }
 
@@ -107,7 +109,7 @@ test('le schéma rend les bâtiments, les sous-sols par circulation et les lots 
 	await expect(page.getByText(/Schéma, pas à l’échelle/)).toBeVisible();
 
 	//  La case dit la porte, puis le lot ; elle mène à la fiche du lot.
-	const case12 = page.getByRole('link', { name: /Logement 214/ });
+	const case12 = page.getByRole('link', { name: 'Logement 3 (lot 214)' });
 	await expect(case12).toContainText('3');
 	await expect(case12).toContainText('lot 214');
 	await expect(case12).toHaveAttribute('href', '/espace-cs/fiches?lot=12');

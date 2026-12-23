@@ -440,3 +440,11 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Limite connue** : le conjoint inscrit d'un locataire remplacé garde son lien au lot, à retirer à la main ; un bailleur qui termine lui-même un bail récupère les badges de ce lot, et les remet lui-même au suivant ; sans compte sur les deux baux, « la même personne » est le même nom complet, comme à l'écran des baux — deux homonymes n'en font qu'une, et un logement et un parking aux noms de deux conjoints, ou saisis l'un sans prénom, en font deux : la télécommande remise par le bail du logement se reprend alors à la main.
 - **Écarté** : limiter le geste aux lots sans copropriétaire inscrit ; laisser les badges au bailleur lors d'un remplacement par le conseil.
 - **Tenu par** : `api/tests/test_acces_passation.py`, `api/tests/test_badge_suit_son_lot.py`, `front/e2e/badge-en-main-locataire.spec.ts`.
+
+### n° 103 · en vigueur — Un lot se nomme par sa porte ou sa place, puis son numéro
+23/12/2026 · #3975 · l'utilisateur, sur le format · §2
+- **Décidé** : partout où un lot est nommé — « Place 50 (lot 490) », « Logement 321 (lot 312) » ; porte inconnue, « Cave (lot 417) » ; nom courant (#3959), « Local à vélos (lot 12) ». Porte égale au numéro : les deux se disent. Le nom est SERVI (`nom_du_lot`, `utils/libelles_lot`), dans la langue du lecteur, courriel et cloche compris ; le bâtiment s'y ajoute par `lotSitue` (`#lib/nom-lot`) : « Bât. 1 / Logement 321 (lot 312) ». La vignette de nature du n° 100 disparaît à côté du nom, qui la dit déjà.
+- **Divergences déclarées** : un tableau qui a une colonne par numéro (Admin › Lots, état descriptif) ; la case du plan des lots, où la place manque ; le rapprochement d'un fichier du syndic, qui ne connaît que le numéro de lot (`CorrectionImportLot`).
+- **Pourquoi** : « à chaque fois que tu qualifies un bien, le référencer précisément » — l'écran disait « Bât. 1 / 490 » pour la place marquée 50 au sol.
+- **Écarté** : « Lot : 490 / Réf : 50 » (deux étiquettes à déchiffrer, et le mot du lieu passe après celui de l'acte).
+- **Tenu par** : `npm run lint:nom-lot`, `api/tests/test_nom_du_lot_source_unique.py`, `test_libelles_lot_servis.py`, `test_demande_badge_nomme_le_lot.py`, `front/e2e/lots-bailleur.spec.ts`.

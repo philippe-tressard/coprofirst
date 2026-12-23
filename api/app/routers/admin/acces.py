@@ -234,6 +234,8 @@ def audit_user_lots(
                 "user_statut": valeur(user.statut) if user else "?",
                 "lot_id": ul.lot_id,
                 "lot_numero": lot.numero if lot else "?",
+                #  Le nom du lot, comme partout (#3975) ; le numéro seul reste servi.
+                "lot_nom": nom_du_lot(lot, langue) if lot else "?",
                 "lot_type": valeur(lot.type) if lot else "?",
                 #  Le type en clair (#2562) : l'écran d'audit rendait « appartement ».
                 "lot_libelle_type": libelle_type_lot(lot.type, langue) if lot else SANS_TYPE,

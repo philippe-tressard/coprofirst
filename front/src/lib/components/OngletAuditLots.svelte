@@ -38,9 +38,9 @@
 		if (
 			!(await confirmer(
 				SUPPRESSION(
-					$t("L'association de « {nom} » au lot {lot} ({batiment}).", {
+					$t("L'association de « {nom} » avec {lot} ({batiment}).", {
 						nom: ul.user_nom,
-						lot: ul.lot_numero,
+						lot: ul.lot_nom,
 						batiment: ul.batiment,
 					}),
 				),
@@ -120,7 +120,7 @@
 	})();
 
 	$: filtered = rows.filter((r) =>
-		contientTousLesMots([r.user_nom, r.lot_numero, r.batiment], filtre),
+		contientTousLesMots([r.user_nom, r.lot_nom, r.batiment], filtre),
 	);
 
 	onMount(charger);
@@ -139,7 +139,7 @@
 		id="audit-lots-recherche"
 		bind:valeur={filtre}
 		placeholder={$t('Nom, lot ou bâtiment…')}
-		dans={$t('nom du compte, n° de lot et bâtiment')}
+		dans={$t('nom du compte, porte ou place, n° de lot et bâtiment')}
 	>
 		<span class="compte">
 			{$tn('{n} association', '{n} associations', filtered.length)}{SEPARATEUR.tiret}{$tn(
@@ -176,13 +176,11 @@
 			</div>
 			<table class="table table-lots">
 				<colgroup>
-					<col class="col-25" /><col class="col-20" /><col class="col-20" /><col
-						class="col-20"
-					/><col class="col-15" />
+					<col class="col-40" /><col class="col-20" /><col class="col-25" /><col class="col-15" />
 				</colgroup>
 				<thead>
 					<tr>
-						<th>{$t('Lot')}</th><th>{$t('Type lot')}</th><th>{$t('Bâtiment')}</th><th>
+						<th>{$t('Lot')}</th><th>{$t('Bâtiment')}</th><th>
 							{$t('Lien')}
 						</th><th></th>
 					</tr>
@@ -190,8 +188,7 @@
 				<tbody>
 					{#each g.lots as ul (ul.user_lot_id)}
 						<tr>
-							<td class="texte-code">{ul.lot_numero}</td>
-							<td>{ul.lot_libelle_type}</td>
+							<td class="nom-lot">{ul.lot_nom}</td>
 							<td>{ul.batiment}</td>
 							<td><span class="badge badge-blue">{$t(typeLienAbrege(ul.type_lien))}</span></td>
 							<td class="cellule-action">
@@ -267,6 +264,14 @@
 		table-layout: fixed;
 		width: 100%;
 		margin: 0;
+	}
+	/*  Le nom dit déjà la nature (#3975) : il passe à la ligne au lieu de chevaucher. */
+	.nom-lot {
+		white-space: normal;
+		overflow-wrap: break-word;
+	}
+	.col-40 {
+		width: 40%;
 	}
 	.col-25 {
 		width: 25%;

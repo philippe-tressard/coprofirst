@@ -68,7 +68,7 @@ function ligneDeLot(
 	return {
 		type: 'lot',
 		id,
-		titre: `Logement ${numero}`,
+		titre: `Logement (lot ${numero})`,
 		sous_titre: '',
 		liens,
 		sans_compte: false,

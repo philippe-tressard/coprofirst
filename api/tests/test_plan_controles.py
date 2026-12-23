@@ -33,8 +33,8 @@ def test_les_lots_non_places_se_disent_par_etage(scene):
     _, admin, _, _, ids = scene
     un_lot_dessine(admin, ids)
     objets = {a["lieu"]: a["objets"] for a in _alertes(admin, "lots_non_places")}
-    assert ["Logement 902"] in objets.values() and ["Logement 903"] in objets.values()
-    assert objets["SS 1"] == ["Place 951", "Place 952"]
+    assert ["Logement 2 (lot 902)"] in objets.values() and ["Logement (lot 903)"] in objets.values()
+    assert objets["SS 1"] == ["Place (lot 951)", "Place (lot 952)"]
 
 
 def _parts(base, valeurs, code="generale", denominateur=1000):
@@ -72,7 +72,7 @@ def test_l_ecart_aux_tantiemes_compte_le_balcon_a_moitie_et_pas_la_terrasse(scen
     enregistrer_niveau(admin, n, zones + [zone_saisie("balcon", 0, 5, 10, 15, ids["l2"])])
     ecarts = {a["objets"][0]: a["mesure"] for a in _alertes(admin, "ecart_tantiemes")}
     #  100 et 150 m² pour 110 et 100 : −24 % et +26 %.
-    assert ecarts == {"Logement 901": -24, "Logement 902": 26}
+    assert ecarts == {"Logement 1 (lot 901)": -24, "Logement 2 (lot 902)": 26}
 
 
 def test_deux_lots_reunis_se_comparent_ensemble_et_un_duplex_pas_du_tout(scene):
@@ -89,7 +89,7 @@ def test_deux_lots_reunis_se_comparent_ensemble_et_un_duplex_pas_du_tout(scene):
         ],
     )
     (reunis, seul) = _alertes(admin, "ecart_tantiemes")
-    assert reunis["objets"] == ["Logement 901 + Logement 902"]
+    assert reunis["objets"] == ["Logement 1 (lot 901) + Logement 2 (lot 902)"]
     #  Le lot 903 dessiné aussi au-dessus : ses tantièmes valent pour deux étages.
     enregistrer_niveau(admin, n2, [zone_saisie("lot", 0, -5, 10, 5, ids["l3"])])
     assert _alertes(admin, "ecart_tantiemes") == []
@@ -107,7 +107,10 @@ def test_une_place_plus_proche_d_une_autre_circulation(scene):
     enregistrer_niveau(admin, n, places(ids["p1"], ids["p2"]))
     assert _alertes(admin, "place_loin") == []
     enregistrer_niveau(admin, n, places(ids["p2"], ids["p1"]))
-    assert {a["objets"][0] for a in _alertes(admin, "place_loin")} == {"Place 951", "Place 952"}
+    assert {a["objets"][0] for a in _alertes(admin, "place_loin")} == {
+        "Place (lot 951)",
+        "Place (lot 952)",
+    }
 
 
 def test_chevauchement_debord_et_colonne_decalee(scene):
@@ -126,9 +129,9 @@ def test_chevauchement_debord_et_colonne_decalee(scene):
 
     enregistrer_niveau(admin, n1, propres + [zone_saisie("lot", 2, -4.9, 12, 4.9, ids["l2"])])
     (croise,) = _alertes(admin, "chevauchement")
-    assert croise["objets"] == ["Cage", "Logement 902"] and croise["mesure"] == 9.8
+    assert croise["objets"] == ["Cage", "Logement 2 (lot 902)"] and croise["mesure"] == 9.8
     (dehors,) = _alertes(admin, "hors_contour")
-    assert dehors["objets"] == ["Logement 902"] and dehors["niveau_id"] == n1
+    assert dehors["objets"] == ["Logement 2 (lot 902)"] and dehors["niveau_id"] == n1
 
     enregistrer_niveau(admin, n2, [zone_saisie("cage", 5, -4.9, 8, 4.9, colonne=7)])
     (decalee,) = _alertes(admin, "colonne_decalee")

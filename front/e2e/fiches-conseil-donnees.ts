@@ -51,7 +51,7 @@ const LOGEMENT: MonLot = {
 	libelle_type: 'Appartement',
 	libelle_type_complet: 'Appartement – T2',
 	libelle_nature: 'Logement',
-	nom_du_lot: 'Logement 214',
+	nom_du_lot: 'Logement (lot 214)',
 	etage_libelle: '3ème',
 	etage_libelle_complet: '3ème étage',
 };
@@ -73,7 +73,7 @@ export const BAILLERESSE = personne({
 	lien: 'bailleur',
 	lien_libelle: 'Copropriétaire bailleur',
 	courriel: 'claire.mercier@exemple.test',
-	autres_lots: ['Cave 412'],
+	autres_lots: ['Cave (lot 412)'],
 });
 //  Son conjoint, inscrit lui aussi : copropriétaire du même lot.
 export const CONJOINT_COPRO = personne({
@@ -120,7 +120,7 @@ const BAIL: FicheLot['baux'][number] = {
 	cree_le: '2026-03-01T09:00:00',
 	mis_a_jour_le: '2026-03-01T09:00:00',
 	objets: [],
-	lot_nom: 'Logement 214',
+	lot_nom: 'Logement (lot 214)',
 	statut_libelle: 'En cours',
 	bailleur: BAILLERESSE,
 	locataire: LOCATAIRE,
@@ -136,7 +136,7 @@ const BADGE: FicheLot['acces'][number] = {
 	lot_id: 12,
 	perimetre_cible: ['bat:1'],
 	perimetre_libelle: 'Bât. 1',
-	lot_libelle: 'Logement 214',
+	lot_libelle: 'Logement (lot 214)',
 	cree_le: '2026-01-10T09:00:00',
 	//  Confié par le lot à une personne extérieure (#3777) : la fiche la nomme.
 	personne_exterieure: {
@@ -171,7 +171,7 @@ const AFFAIRE: FicheLot['affaires'][number] = {
 	etat_libelle: 'Ouvert',
 	close: false,
 	lot_id: 12,
-	lot_nom: 'Logement 214',
+	lot_nom: 'Logement (lot 214)',
 	auteur: BAILLERESSE,
 	cree_le: '2026-10-02T08:00:00',
 	ferme_le: null,
@@ -261,7 +261,7 @@ const RECHERCHE: ResultatRecherche = {
 			id: 7,
 			titre: 'Claire MERCIER',
 			sous_titre: 'Copropriétaire bailleur',
-			liens: ['Logement 214', 'Cave 412'],
+			liens: ['Logement (lot 214)', 'Cave (lot 412)'],
 			sans_compte: false,
 			nb_a_verifier: 1,
 
@@ -273,7 +273,7 @@ const RECHERCHE: ResultatRecherche = {
 			id: 12,
 			titre: 'Paul ROUSSEL',
 			sous_titre: 'Sans compte',
-			liens: ['Locataire — Logement 214'],
+			liens: ['Locataire — Logement (lot 214)'],
 			sans_compte: true,
 			nb_a_verifier: 0,
 

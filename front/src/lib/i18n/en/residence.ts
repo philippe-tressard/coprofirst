@@ -14,7 +14,6 @@ export const RESIDENCE: Record<string, string> = {
 	'Désignation du règlement': 'Wording in the co-ownership rules',
 	'Situé dans': 'Located in',
 	'Desservi par': 'Served by',
-	'Porte ou place {numero}': 'Door or space {numero}',
 	'Situé dans {lieux}': 'Located in {lieux}',
 	'Desservi par {lieux}': 'Served by {lieux}',
 	'Voir sa colonne dans le tableau des charges ↑': 'See its column in the service charges table ↑',

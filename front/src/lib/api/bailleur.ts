@@ -154,6 +154,8 @@ export interface BailLocataire {
 	id: number;
 	lot_id: number;
 	lot_numero: string | null;
+	/** « Logement 321 (lot 312) » — le nom du lot, comme partout (`nom_du_lot`, #3975). */
+	lot_nom: string | null;
 	lot_type: string | null;
 	lot_type_appartement: string | null;
 	/** Le type du lot et sa précision en clair — « Appartement – T3 » (#2507). */

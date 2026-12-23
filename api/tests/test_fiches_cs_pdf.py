@@ -59,7 +59,7 @@ def test_le_pdf_echappe_tout_ce_qu_il_recoit(moteur):
 
     lot = FicheLot.model_validate(http.get(f"/admin/fiches/lots/{ids['logement']}").json())
     html = html_fiche_lot(lot, site_nom="R", logo_png=None, langue="fr")
-    assert "Fiche du lot — Logement 214" in html and "Personnes liées" in html
+    assert "Fiche du lot — Logement (lot 214)" in html and "Personnes liées" in html
     assert "<script>" not in html
 
 
