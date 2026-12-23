@@ -32,7 +32,7 @@
 				<li>
 					<span><strong>{a.lieu}</strong> {phraseAlerte(a, $t, $tn)}</span>
 					{#if a.niveau_id !== null}
-						<button class="btn btn-outline btn-sm" on:click={() => onMontrer(a)}>
+						<button class="btn btn-outline btn-sm montrer" on:click={() => onMontrer(a)}>
 							{$t('Montrer sur le plan')}
 						</button>
 					{/if}
@@ -65,5 +65,11 @@
 	}
 	.btn {
 		flex-shrink: 0;
+	}
+	/*  Le plan se dessine au bureau : au téléphone, l'éditeur que ce bouton ouvre n'est pas là. */
+	@media (max-width: 767px) {
+		.montrer {
+			display: none;
+		}
 	}
 </style>

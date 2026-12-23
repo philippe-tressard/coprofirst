@@ -51,7 +51,6 @@ function zone(id: number, points: PointsPlan, reste: Partial<ZonePlan>): ZonePla
 		libelle: (reste.lots ?? []).map((l) => l.numero).join(' · '),
 		centre: [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2],
 		points,
-		surface: (c[0] - a[0]) * (c[1] - a[1]),
 		portes: [],
 		seuils: [],
 		colonne: null,
@@ -380,6 +379,48 @@ test.describe('l’éditeur, au bureau', () => {
 		await expect(page).toHaveURL(/\/annuaire/);
 	});
 
+	test('une cage à peine dessinée s’enregistre, puis se reporte sur les autres niveaux', async ({
+		page,
+	}) => {
+		await ouvrirLEditeur(page);
+		//  Le serveur rend les zones dans l'ordre envoyé, chacune avec son identifiant.
+		const rendu: NiveauPlan = {
+			...ETAGE_1,
+			revision: 5,
+			zones: [
+				...ETAGE_1.zones,
+				zone(77, rect(8, 8, 4, 3), { nature: 'cage', teinte: 'cage', libelle: 'Cage' }),
+			],
+		};
+		const json = (corps: unknown) => ({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify(corps),
+		});
+		await page.route('**/api/plan/niveaux/1', (route) =>
+			route.request().method() === 'PUT' ? route.fulfill(json(rendu)) : route.fallback(),
+		);
+		await page.route('**/api/plan/zones/77/reporter', (route) =>
+			route.fulfill(
+				json({ ...rendu, zones: rendu.zones.map((z) => (z.id === 77 ? { ...z, colonne: 1 } : z)) }),
+			),
+		);
+
+		await pastille(page, 'Rectangle').click();
+		await page.getByLabel('Nature à dessiner').selectOption('cage');
+		await glisser(page, [8, 8], [12, 11]);
+		const report = page.waitForRequest(
+			(r) => r.method() === 'POST' && r.url().endsWith('/api/plan/zones/77/reporter'),
+		);
+		await page
+			.getByRole('button', { name: 'Enregistrer et reporter sur les autres niveaux' })
+			.click();
+		await report;
+		await expect(page.getByText('La cage est posée sur les autres niveaux')).toBeVisible();
+		await expect(page.getByLabel('Nature de la zone')).toHaveValue('cage');
+		await expect(enregistrer(page)).toBeDisabled();
+	});
+
 	test('un contrôle mène à la zone en cause', async ({ page }) => {
 		await simulerApi(page, (chemin) => (chemin === '/api/auth/me' ? ADMIN : reponse(chemin)));
 		await page.goto('/admin?onglet=lots');
@@ -402,5 +443,8 @@ test('au téléphone, l’administration lit les contrôles et ne dessine pas', 
 	await attendreHydratation(page);
 	await expect(page.getByText(/se dessine sur un ordinateur/)).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Nouveau niveau' })).toBeHidden();
-	await expect(page.getByRole('button', { name: /À vérifier/ })).toBeVisible();
+	await page.getByRole('button', { name: /À vérifier/ }).click();
+	await expect(page.getByText(/Logement 812 : dessiné/)).toBeVisible();
+	//  Il ouvrirait un éditeur qui n'est pas montré ici.
+	await expect(page.getByRole('button', { name: 'Montrer sur le plan' })).toBeHidden();
 });

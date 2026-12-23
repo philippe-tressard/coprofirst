@@ -100,7 +100,6 @@ export interface ZonePlan {
 	libelle: string;
 	centre: [number, number];
 	points: PointsPlan;
-	surface: number;
 	portes: PointsPlan;
 	/** Le trait de chaque porte. */
 	seuils: PointsPlan[];

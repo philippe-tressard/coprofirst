@@ -88,7 +88,6 @@ class ZonePlan(BaseModel):
     libelle: str
     centre: tuple[float, float]
     points: Points
-    surface: float
     portes: Points
     #: Le trait de chaque porte, dans l'ordre de `portes`.
     seuils: list[Points]
@@ -312,7 +311,6 @@ def _zone(zone: PlanZone, lots: list[Lot], langue: str) -> ZonePlan:
         else libelle_nature_zone(nature, langue),
         centre=aires.point_interieur(points),
         points=points,
-        surface=round(abs(geo.aire(points)), 1),
         portes=portes,
         seuils=[aires.seuil_de_porte(p, points, LARGEUR_PORTE) for p in portes],
         colonne=zone.colonne,
