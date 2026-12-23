@@ -17,7 +17,8 @@ dépôt privé (`api/scripts/trier_signalement.py`) les joue sous l'identité de
 5. **Un agent indisponible ne consomme rien** : le ticket reste en attente, le passage
    échoue (`INDISPONIBLE`). Seul un verdict reçu mais non conforme part à l'éditeur.
 6. **L'étiquette `signalement-utilisateur` n'est jamais retirée** : la purge la lit (§8).
-7. Ce palier trie et propose ; il ne corrige ni ne déploie (correctif : palier suivant).
+7. Le tri juge et propose ; il ne corrige ni ne déploie : le correctif d'un bug réel est le
+   palier 2 (`correctif`), la fusion et la MEP le palier 3.
 8. **Un agent qui ne peut pas lire n'a pas jugé** (#3735) : ses outils se relisent dans la
    sortie du CLI (`OUTILS_AGENT`). Le 21/12/2026, `--bare` ne lui laissait que `Read` : sans
    Glob ni Grep, il n'a rien trouvé et a reposé une question. Un écart rend `INDISPONIBLE`.
@@ -129,28 +130,35 @@ def donnees_pour_l_agent(titre: str, ticket: Ecrit, commentaires: list[Ecrit]) -
 
 #: Les mots d'un schéma que l'API des sorties structurées refuse ou ignore : retirés de ce
 #: que l'agent reçoit, ils restent dans `Verdict`, qui rejuge tout à la lecture.
-_HORS_API = frozenset({"minLength", "maxLength", "minimum", "exclusiveMinimum", "default", "title"})
+_HORS_API = frozenset(
+    {"minLength", "maxLength", "maxItems", "minimum", "exclusiveMinimum", "default", "title"}
+)
 
 
-def schema_du_verdict() -> dict:
-    """PURE. Le schéma que le CLI impose à la sortie de l'agent (`--json-schema`) : celui de
-    `Verdict`, seule écriture du format, sans ce que l'API refuse (`_HORS_API`)."""
+def schema_ferme(modele: type[BaseModel]) -> dict:
+    """PURE. Le schéma que le CLI impose à la sortie d'un agent (`--json-schema`) : celui de
+    `modele`, seule écriture du format, sans ce que l'API refuse (`_HORS_API`)."""
 
     def epurer(noeud):
         if isinstance(noeud, dict):
             return {k: epurer(v) for k, v in noeud.items() if k not in _HORS_API}
         return [epurer(v) for v in noeud] if isinstance(noeud, list) else noeud
 
-    schema = epurer(Verdict.model_json_schema())
+    return epurer(modele.model_json_schema())
+
+
+def schema_du_verdict() -> dict:
+    """PURE. Le schéma du tri : celui de `Verdict` (`schema_ferme`)."""
+    schema = schema_ferme(Verdict)
     # La catégorie se choisit dans la liste fermée du contrat : l'agent la reçoit.
     schema["properties"]["categorie"]["enum"] = sorted(contrat.CATEGORIES_PROPOSABLES)
     return schema
 
 
-def lire_verdict(brut: str) -> Optional[Verdict]:
-    """PURE. Le verdict (JSON), ou `None` s'il n'est pas conforme."""
+def lire_verdict(brut: str, modele: type[BaseModel] = Verdict) -> Optional[BaseModel]:
+    """PURE. Le verdict (JSON) au format `modele`, ou `None` s'il n'est pas conforme."""
     try:
-        return Verdict.model_validate_json(brut)
+        return modele.model_validate_json(brut)
     except ValueError:
         return None
 
@@ -177,17 +185,20 @@ def _outils_recus(evenements: list[dict]) -> Optional[set[str]]:
     return set(outils) - {OUTIL_DU_SCHEMA} if isinstance(outils, list) else None
 
 
-def lire_sortie_agent(sortie: str) -> tuple[str, Optional[Verdict]]:
+def lire_sortie_agent(
+    sortie: str, modele: type[BaseModel] = Verdict, outils: tuple[str, ...] = OUTILS_AGENT
+) -> tuple[str, Optional[BaseModel]]:
     """PURE. L'issue d'un passage de `claude -p --output-format stream-json --verbose`.
 
     Une sortie illisible, une erreur (clé refusée, API en panne) ou des outils qui ne sont
-    pas exactement `OUTILS_AGENT` rendent `INDISPONIBLE` : rien ne se joue, et le ticket
-    reste en attente. Une réponse menée à son terme dont le verdict n'est pas conforme, ou
-    un passage arrêté par son plafond (budget, tours) — il a coûté, le rejouer coûterait
-    encore —, rendent `NON_CONFORME` : le signalement part à l'éditeur.
+    pas exactement `outils` rendent `INDISPONIBLE` : rien ne se joue, et le ticket
+    reste en attente. Une réponse menée à son terme dont le verdict n'est pas conforme à
+    `modele`, ou un passage arrêté par son plafond (budget, tours) — il a coûté, le rejouer
+    coûterait encore —, rendent `NON_CONFORME` : le signalement part à l'éditeur. Le
+    correcteur et le relecteur du palier 2 (`correctif`) passent par la même lecture.
     """
     evenements = _evenements(sortie)
-    if _outils_recus(evenements) != set(OUTILS_AGENT):
+    if _outils_recus(evenements) != set(outils):
         return INDISPONIBLE, None
     lu = next((e for e in reversed(evenements) if e.get("type") == "result"), None)
     if lu is None:
@@ -197,7 +208,7 @@ def lire_sortie_agent(sortie: str) -> tuple[str, Optional[Verdict]]:
     if lu.get("is_error") is not False:
         return INDISPONIBLE, None
     structure = lu.get("structured_output")
-    verdict = lire_verdict(json.dumps(structure)) if isinstance(structure, dict) else None
+    verdict = lire_verdict(json.dumps(structure), modele) if isinstance(structure, dict) else None
     return (RECU, verdict) if verdict else (NON_CONFORME, None)
 
 
