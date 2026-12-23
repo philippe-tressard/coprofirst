@@ -50,7 +50,7 @@ SECRETS = {
 
 
 def _batiment(session, numero="3") -> Batiment:
-    copro = Copropriete(nom="Copro bienvenue", adresse="1 rue Test")
+    copro = Copropriete(nom="Copro test", adresse="1 rue Test")
     session.add(copro)
     session.commit()
     bat = Batiment(numero=numero, copropriete_id=copro.id)

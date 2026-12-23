@@ -31,6 +31,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { balisesOuvrantes } from './lib-balises.mjs';
 import { neutraliserCommentaires as sansCommentaires } from './lib-commentaires.mjs';
 import { fichiersSources } from './lib-source-unique.mjs';
 
@@ -106,8 +107,14 @@ function relever(sources, relais, chargeAffaireEnvoie) {
 		//
 		//  🔴 Sans cette nuance le contrôle criait sur du légitime — et un contrôle
 		//  qui crie sur du légitime finit désarmé (leçon de C16).
+		//
+		//  `groupeSeul` ne rend que la case du groupe WhatsApp (#3935) : la balise qui le
+		//  porte ne montre pas la case de copie — une AUTRE balise de l'écran, si.
+		const canauxEntiers = balisesOuvrantes(source, 'CanauxNotification').some(
+			({ balise }) => !/\bgroupeSeul\b(?!=\{false\})/.test(balise),
+		);
 		const montreLesCanaux =
-			/\bavecDiffusion\b|<SectionDiffusion|<CanauxNotification/.test(source) &&
+			(canauxEntiers || /\bavecDiffusion\b|<SectionDiffusion/.test(source)) &&
 			!/avecCanaux={false}/.test(source);
 		if (montreLesCanaux && !/bind:auteur\b/.test(source)) {
 			orphelins.push(rel);

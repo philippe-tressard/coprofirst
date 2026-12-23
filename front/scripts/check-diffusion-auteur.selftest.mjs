@@ -58,6 +58,14 @@ export function autotestDiffusionAuteur(relever) {
 	cas('les canaux coupés : permis', VIDE, {
 		'a.svelte': '<ChampsCommuns avecDiffusion avecCanaux={false} />',
 	});
+	cas('le groupe seul, sans case de copie : permis', VIDE, {
+		'a.svelte': '<CanauxNotification groupeSeul bind:whatsapp />',
+	});
+	cas(
+		'le groupe seul, puis les canaux entiers sans lier la case : refusé',
+		{ ...VIDE, orphelins: ['a.svelte'] },
+		{ 'a.svelte': '<CanauxNotification groupeSeul bind:whatsapp />\n<CanauxNotification />' },
+	);
 	cas(
 		'un relais déclaré disparu : signalé',
 		{ ...VIDE, relaisAbsents: ['lib/components/Ancien.svelte'] },
