@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 from app.auth.appartenance import conseil_decide_des_acces
 from app.utils.bailleur_du_lot import coproprietaires_des_lots
+from app.utils.bienvenue_locataire import bienvenues_publiees
 from app.utils.entree_bail import entree_servie
 from app.utils.ordre_baux import ranger_par_personne
 from app.utils.lecture import lire_objet
@@ -100,6 +101,9 @@ class BailArrivantOut(BailOut):
     #: Le conseil confie et reprend les badges de ce bail : le lot n'a aucun
     #: copropriétaire inscrit (`appartenance.conseil_decide_des_acces`, #3934).
     acces_par_le_conseil: bool = False
+    #: Le locataire a déjà son message de bienvenue, du conseil ou le sien : le geste ne
+    #: s'offre plus (`utils/bienvenue_locataire`, #3935).
+    bienvenue_publiee: bool = False
 
 
 def lire_baux(session, baux, schema: type[BailOut] = BailOut) -> list[BailOut]:
@@ -111,6 +115,9 @@ def lire_baux(session, baux, schema: type[BailOut] = BailOut) -> list[BailOut]:
         inscrits = coproprietaires_des_lots(session, {b.lot_id for b in baux})
         for b in baux:
             champs[b.id]["acces_par_le_conseil"] = conseil_decide_des_acces(b, inscrits[b.lot_id])
+        cles = {id_: c["locataire_cle"] for id_, c in champs.items()}
+        for id_, publiee in bienvenues_publiees(session, baux, cles).items():
+            champs[id_]["bienvenue_publiee"] = publiee
     ranges = ranger_par_personne(session, baux, {i: c["locataire_cle"] for i, c in champs.items()})
     return [lire_objet(schema, b, **champs[b.id], **entree_servie(b)) for b in ranges]
 

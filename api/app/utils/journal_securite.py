@@ -78,6 +78,8 @@ _NIVEAUX: dict[str, int] = {
     #  Puis le bail qu'un copropriétaire reprend en se rattachant au lot, et le
     #  locataire inscrit rattaché au bail saisi à son nom : il en reçoit les badges.
     "arrivant_saisi": logging.WARNING,
+    #  Le conseil publie le nom d'un locataire à toute la résidence (#3935).
+    "bienvenue_publiee": logging.WARNING,
     "bail_repris": logging.WARNING,
     "rattachement_bail_saisi": logging.WARNING,
     #  Le cycle de vie d'un compte (#1548) : qui l'a ouvert, fermé, effacé.

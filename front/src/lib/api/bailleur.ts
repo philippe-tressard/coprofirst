@@ -56,6 +56,9 @@ export interface Bail {
 	/**  Le conseil confie et reprend les badges de ce bail : le lot n'a aucun copropriétaire
 	 *   inscrit (servi aux routes du conseil seulement, #3934). */
 	acces_par_le_conseil?: boolean;
+	/**  Le message de bienvenue de cette personne est publié : le geste ne s'offre plus
+	 *   (servi aux routes du conseil seulement, #3935). */
+	bienvenue_publiee?: boolean;
 	locataire_email: string | null;
 	locataire_telephone: string | null;
 	/**  Le jour de la SAISIE quand `date_entree_connue` est faux — `entreeDuBail` le dit. */
@@ -224,6 +227,9 @@ export const bailleur = {
 		api.patch<Bail>(`/bailleur/arrivants/${id}`, data),
 	terminerArrivant: (id: number, data: unknown) =>
 		api.post<Bail>(`/bailleur/arrivants/${id}/terminer`, data),
+	/**  Le message de bienvenue, une fois par personne ; `whatsapp` dit s'il part au groupe. */
+	publierBienvenue: (id: number, data: { partager_whatsapp: boolean }) =>
+		api.post<{ ticket_id: number; whatsapp: boolean }>(`/bailleur/arrivants/${id}/bienvenue`, data),
 	// Recherche locataire & gestion accès
 	searchLocataire: (q: string) =>
 		api.get<LocataireTrouve[]>(`/bailleur/search-locataire?q=${encodeURIComponent(q)}`),
