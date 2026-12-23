@@ -179,26 +179,34 @@ def test_au_remplacement_les_badges_passent_au_nouveau(session):
     assert liens_actifs_de(session, ancien.id) == []
 
 
-@pytest.mark.parametrize("parking_remplace", [False, True], ids=["logement seul", "les deux lots"])
-def test_le_badge_d_un_autre_lot_ne_suit_que_le_bail_de_ce_lot(session, parking_remplace):
+@pytest.mark.parametrize(
+    "cas", ["loue encore le parking", "parking remplacé", "parking à un autre"]
+)
+def test_le_badge_d_un_autre_lot_ne_suit_que_le_bail_de_ce_lot(session, cas):
     """Le bailleur remet par le bail du logement la télécommande du parking, loué à part : elle
-    ne passe pas à qui ne loue que le logement, et suit le bail du parking s'il est remplacé."""
+    ne passe jamais à qui ne loue que le logement. Elle reste à qui loue encore le parking, suit
+    son bail s'il est remplacé avec le logement, et revient au bailleur sinon."""
     cs, logement, parking = conseil(session), lot_neuf(session, "77"), lot_neuf(session, "78")
     ancien = arrivant_saisi(session, cs, logement, locataire_nom="Ancien")
-    arrivant_saisi(session, cs, parking, locataire_nom="Ancien")
+    nom = "Durand" if cas == "parking à un autre" else "Ancien"
+    du_parking = arrivant_saisi(session, cs, parking, locataire_nom=nom)
     badge = vigik_du_lot(session, parking, "R-20", chez_locataire=True, bail_id=ancien.id)
     sans_lot = vigik_du_lot(session, logement, "R-21", chez_locataire=True, bail_id=ancien.id)
     sans_lot.lot_id = None
     session.add(sans_lot)
     session.commit()
 
-    lots = [logement.id, parking.id] if parking_remplace else [logement.id]
+    lots = [logement.id, parking.id] if cas == "parking remplacé" else [logement.id]
     saisie = ArrivantCreate(lot_ids=lots, date_entree=ARRIVEE, locataire_nom="Nouveau")
     baux = enregistrer_arrivant(requete_de_test("/bailleur/arrivants"), saisie, cs, session)
 
     du_lot = {b.lot_id: b.id for b in baux}
-    attendu = (True, du_lot[parking.id], None) if parking_remplace else (False, None, None)
-    assert _main(session, badge) == attendu
+    attendu = {
+        "loue encore le parking": (True, du_parking.id, None),
+        "parking remplacé": (True, du_lot.get(parking.id), None),
+        "parking à un autre": (False, None, None),
+    }
+    assert _main(session, badge) == attendu[cas]
     assert _main(session, sans_lot) == (True, du_lot[logement.id], None)
 
 
