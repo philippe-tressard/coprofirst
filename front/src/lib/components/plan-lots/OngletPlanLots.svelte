@@ -1,22 +1,30 @@
 <!--
-  Espace CS › **Plan des lots** (#3855) : où se trouve chaque lot. Faute de plans scannés,
-  le schéma est construit à partir de ce que la base sait de chaque lot, et RANGÉ par le
-  serveur (`GET /lots/schema-coupe`) : un bâtiment par bloc, du plus haut étage au
-  rez-de-chaussée ; puis les sous-sols, niveau par niveau, les places et les caves groupées
-  par la circulation qui les dessert ; puis les lots que rien ne situe. L'écran ne fait que
-  le rendre.
+  Espace CS › **Plan des lots** (#3855, #3931) : où se trouve chaque lot, en deux vues.
 
-  Ce n'est pas un plan : l'ordre des cases n'est pas leur position sur le palier, et l'écran
-  le dit. Réservé au conseil syndical et à l'administration, comme la fiche d'un lot vers
-  laquelle chaque case mène — c'est la route qui refuse, l'onglet ne fait que ne pas s'offrir.
+  - **Plan** : les niveaux dessinés à l'échelle par l'administration (Admin › Lots) ;
+  - **Coupe** : le schéma construit à partir de ce que la base sait de chaque lot, qui existe
+    toujours. Tant qu'aucun niveau n'est dessiné, c'est la seule vue, sous le contour de la
+    résidence s'il est connu.
 
-  `?lot=34` allume ce lot et l'amène à l'écran : c'est le lien « Voir sur le plan des lots »
-  de sa fiche. La recherche, elle, allume les lots dont le numéro ou la porte répond.
+  La vue est une adresse (`?vue=plan|coupe`). Sans elle : le plan s'il existe — la coupe pour un
+  lot demandé (`?lot=34`, « Voir sur le plan des lots » de sa fiche) que personne n'a dessiné.
+  La recherche allume, dans les deux vues, les lots dont le numéro ou la porte répond.
+
+  Réservé au conseil syndical et à l'administration, comme la fiche d'un lot : c'est la route
+  qui refuse, l'onglet ne fait que ne pas s'offrir.
 -->
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { lots as lotsApi, type CaseLotCoupe, type SchemaCoupe } from '#lib/api/index.ts';
+	import { goto } from '$app/navigation';
+	import {
+		lots as lotsApi,
+		plan as planApi,
+		type CaseLotCoupe,
+		type NiveauResume,
+		type SchemaCoupe,
+	} from '#lib/api/index.ts';
 	import ChampRecherche from '#lib/components/ChampRecherche.svelte';
+	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import ReglagesListe from '#lib/components/ReglagesListe.svelte';
 	import { messageErreur } from '#lib/erreurs.ts';
@@ -24,10 +32,12 @@
 	import { lieu } from '#lib/lieu.svelte.ts';
 	import { contientTousLesMots } from '#lib/texte.ts';
 	import { fmtNombre } from '#lib/utils.ts';
+	import CoupeLots from './CoupeLots.svelte';
+	import PlanNiveaux from './PlanNiveaux.svelte';
 	import PlanResidenceLecture from './PlanResidenceLecture.svelte';
-	import RangeeLots from './RangeeLots.svelte';
 
 	let schema: SchemaCoupe | null = null;
+	let niveaux: NiveauResume[] = [];
 	let chargement = true;
 	let erreur = '';
 	let recherche = '';
@@ -35,14 +45,39 @@
 	$: demande = Number($lieu.url.searchParams.get('lot'));
 	$: lotDemande = Number.isInteger(demande) && demande > 0 ? demande : null;
 
+	$: dessines = new Set(niveaux.flatMap((n) => n.lots));
+	$: vue = vueDe($lieu.url.searchParams.get('vue'), niveaux, dessines, lotDemande);
+
+	//  La pastille suit l'adresse ; un clic sur elle change l'adresse.
+	let choix: string;
+	$: choix = vue;
+	$: choisirVue(choix);
+
 	$: tous = schema ? casesDe(schema) : [];
 	$: trouves = recherche.trim()
 		? tous.filter((l) => contientTousLesMots([l.numero, l.numero_usage, l.nom_du_lot], recherche))
 		: [];
-	$: allumes = new Set<number>([
-		...trouves.map((l) => l.id),
-		...(lotDemande !== null ? [lotDemande] : []),
-	]);
+	$: idsTrouves = new Set(trouves.map((l) => l.id));
+	$: allumes = new Set([...idsTrouves, ...(lotDemande !== null ? [lotDemande] : [])]);
+	$: horsPlan = trouves.filter((l) => !dessines.has(l.id)).length;
+
+	function vueDe(
+		demandee: string | null,
+		n: NiveauResume[],
+		places: Set<number>,
+		lotId: number | null,
+	): 'plan' | 'coupe' {
+		if (!n.length || demandee === 'coupe') return 'coupe';
+		if (demandee === 'plan') return 'plan';
+		return lotId !== null && !places.has(lotId) ? 'coupe' : 'plan';
+	}
+
+	function choisirVue(v: string) {
+		if (v === vue) return;
+		const params = new URLSearchParams($lieu.url.searchParams.toString());
+		params.set('vue', v);
+		goto(`${$lieu.url.pathname}?${params}`, { reset: false, replace: true });
+	}
 
 	function casesDe(s: SchemaCoupe): CaseLotCoupe[] {
 		return [
@@ -59,7 +94,7 @@
 
 	onMount(async () => {
 		try {
-			schema = await lotsApi.schemaCoupe();
+			[schema, niveaux] = await Promise.all([lotsApi.schemaCoupe(), planApi.niveaux()]);
 		} catch (e) {
 			erreur = messageErreur(e, $t('Chargement impossible'));
 		} finally {
@@ -69,9 +104,23 @@
 	});
 </script>
 
-<PlanResidenceLecture />
+{#if !chargement && !niveaux.length}
+	<PlanResidenceLecture />
+{/if}
 
 <ReglagesListe>
+	{#if niveaux.length}
+		<ChoixPastilles
+			options={[
+				{ val: 'plan', label: $t('Plan') },
+				{ val: 'coupe', label: $t('Coupe') },
+			]}
+			bind:valeur={choix}
+			tous={false}
+			libelle={$t('Vue')}
+			libelleDevant
+		/>
+	{/if}
 	<ChampRecherche
 		id="plan-lots-recherche"
 		bind:valeur={recherche}
@@ -80,15 +129,18 @@
 	/>
 </ReglagesListe>
 {#if recherche.trim() && schema}
-	<p class="aide" role="status">
+	<p class="aide trouves" role="status">
 		{$tn('{n} lot trouvé', '{n} lots trouvés', trouves.length, { n: fmtNombre(trouves.length) })}
+		{#if vue === 'plan' && horsPlan}
+			{$tn(
+				'dont {n} pas encore dessiné : il est dans la coupe.',
+				'dont {n} pas encore dessinés : ils sont dans la coupe.',
+				horsPlan,
+				{ n: fmtNombre(horsPlan) },
+			)}
+		{/if}
 	</p>
 {/if}
-<p class="aide">
-	{$t(
-		'Schéma, pas à l’échelle : les cases suivent les numéros, pas leur place sur le palier. Une case ouvre la fiche du lot.',
-	)}
-</p>
 
 <EtatListe
 	{chargement}
@@ -97,51 +149,15 @@
 	titreErreur={$t('Impossible d’afficher le plan des lots')}
 	messageVide={$t('Aucun lot enregistré.')}
 >
-	{#if schema}
-		{#each schema.batiments as batiment (batiment.id)}
-			<section class="card bloc">
-				<h2>{batiment.libelle}</h2>
-				{#each batiment.niveaux as niveau (niveau.etage ?? 'sans-etage')}
-					<RangeeLots
-						intitule={niveau.libelle || $t('Étage non renseigné')}
-						lots={niveau.lots}
-						{allumes}
-					/>
-				{/each}
-			</section>
-		{/each}
-
-		{#each schema.sous_sols as niveau (niveau.etage)}
-			<section class="card bloc">
-				<h2>{niveau.libelle}</h2>
-				{#each niveau.circulations as groupe (groupe.code ?? '')}
-					<RangeeLots
-						intitule={groupe.libelle || $t('Sans circulation')}
-						lots={groupe.lots}
-						{allumes}
-					/>
-				{/each}
-			</section>
-		{/each}
-
-		{#if schema.non_situes.length}
-			<section class="card bloc">
-				<h2>{$t('Non situés')}</h2>
-				<p class="aide">
-					{$t('Bâtiment non renseigné : la fiche du lot dit ce qui manque.')}
-				</p>
-				<RangeeLots lots={schema.non_situes} {allumes} />
-			</section>
-		{/if}
+	{#if vue === 'plan'}
+		<PlanNiveaux {niveaux} allumes={idsTrouves} viser={lotDemande} />
+	{:else if schema}
+		<CoupeLots {schema} {allumes} />
 	{/if}
 </EtatListe>
 
 <style>
-	.bloc {
-		margin-top: 1rem;
-	}
-	.bloc h2 {
-		margin: 0 0 0.25rem;
-		font-size: var(--fs-lg);
+	.trouves {
+		margin-bottom: 0.8rem;
 	}
 </style>

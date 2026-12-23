@@ -67,7 +67,132 @@ export interface CandidatsPlan {
 	parcelles: ParcelleCandidate[];
 }
 
+// ── Les niveaux et leurs zones (#3931) — `utils/plan/niveaux.py`, `atelier.py`, `controles.py` ──
+
+export type NatureZone =
+	'lot' | 'balcon' | 'terrasse' | 'cage' | 'couloir' | 'hall' | 'rampe' | 'sas' | 'local_technique';
+
+export interface NiveauResume {
+	id: number;
+	/** Nul pour un niveau commun à plusieurs bâtiments. */
+	batiment_id: number | null;
+	/** « Bât. 1 (D) », ou « Commun ». */
+	batiment: string;
+	etage: number;
+	libelle: string;
+	/** Les lots placés sur ce niveau. */
+	lots: number[];
+}
+
+export interface LotDeZone {
+	id: number;
+	nom_du_lot: string;
+	/** La porte ou la place, sinon le numéro de l'acte. */
+	numero: string;
+	nature: string;
+}
+
+export interface ZonePlan {
+	id: number;
+	nature: NatureZone;
+	/** Ce qui la teinte : la nature du lot, ou celle de la partie commune. */
+	teinte: string;
+	libelle: string;
+	centre: [number, number];
+	points: PointsPlan;
+	portes: PointsPlan;
+	/** Le trait de chaque porte. */
+	seuils: PointsPlan[];
+	colonne: number | null;
+	circulation_perimetre_id: number | null;
+	lots: LotDeZone[];
+}
+
+export interface OrientationsPlan {
+	haut: string;
+	droite: string;
+	bas: string;
+	gauche: string;
+}
+
+export interface NiveauPlan extends NiveauResume {
+	revision: number;
+	contours: PointsPlan[];
+	orientations: OrientationsPlan;
+	/** Le cadre du dessin : `[x, y, largeur, hauteur]`, en mètres. */
+	cadre: [number, number, number, number];
+	/** Les teintes présentes, une fois chacune. */
+	legende: { teinte: string; libelle: string }[];
+	zones: ZonePlan[];
+}
+
+export interface LotAPlacer extends LotDeZone {
+	/** Le lot est à cet étage dans la base. */
+	au_niveau: boolean;
+	/** Déjà dessiné, sur ce niveau ou un autre. */
+	place: boolean;
+}
+
+export interface AtelierNiveau {
+	niveau: NiveauPlan;
+	lots: LotAPlacer[];
+	circulations: { id: number; libelle: string }[];
+	natures: { code: NatureZone; libelle: string }[];
+}
+
+export interface ZoneSaisie {
+	nature: NatureZone;
+	points: PointsPlan;
+	portes: PointsPlan;
+	colonne: number | null;
+	circulation_perimetre_id: number | null;
+	lot_ids: number[];
+}
+
+export interface NiveauSaisi {
+	/** La révision lue : le serveur refuse (409) si un autre a enregistré depuis. */
+	revision: number;
+	contours: PointsPlan[];
+	orientations: OrientationsPlan;
+	zones: ZoneSaisie[];
+}
+
+export type CodeAlertePlan =
+	| 'lots_non_places'
+	| 'ecart_tantiemes'
+	| 'tantiemes_non_mesures'
+	| 'place_loin'
+	| 'colonne_decalee'
+	| 'chevauchement'
+	| 'hors_contour';
+
+export interface AlertePlan {
+	code: CodeAlertePlan;
+	niveau_id: number | null;
+	lieu: string;
+	objets: string[];
+	zones: number[];
+	/** Des pour cent (`ecart_tantiemes`), des mètres (`place_loin`), des m² sinon. */
+	mesure: number | null;
+}
+
+export interface ControlesPlan {
+	alertes: AlertePlan[];
+	lots_places: number;
+	lots_total: number;
+}
+
 export const plan = {
+	niveaux: () => api.get<NiveauResume[]>('/plan/niveaux'),
+	niveau: (id: number) => api.get<NiveauPlan>(`/plan/niveaux/${id}`),
+	atelier: (id: number) => api.get<AtelierNiveau>(`/plan/niveaux/${id}/atelier`),
+	creerNiveau: (corps: { batiment_id: number | null; etage: number; copier_de: number | null }) =>
+		api.post<NiveauResume>('/plan/niveaux', corps),
+	enregistrerNiveau: (id: number, corps: NiveauSaisi) =>
+		api.put<NiveauPlan>(`/plan/niveaux/${id}`, corps),
+	supprimerNiveau: (id: number) => api.delete<void>(`/plan/niveaux/${id}`),
+	reporterCage: (zoneId: number) => api.post<NiveauPlan>(`/plan/zones/${zoneId}/reporter`),
+	controles: () => api.get<ControlesPlan>('/plan/controles'),
 	lire: () => api.get<PlanResidence>('/plan'),
 	parcelles: () => api.post<CandidatsPlan>('/plan/parcelles'),
 	situer: (parcelles: string[]) => api.post<PlanResidence>('/plan/situer', { parcelles }),

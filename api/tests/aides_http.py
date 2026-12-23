@@ -31,13 +31,14 @@ from tests.aides_base import compte, moteur_de_test
 
 
 @contextmanager
-def base_http():
+def base_http(*, cles_etrangeres: bool = False):
     """Une base en mémoire PARTAGÉE, branchée sur l'application le temps du bloc.
 
-    Rend le moteur. Les surcharges et les plafonds de débit repartent à zéro à la
+    `cles_etrangeres` : la règle de la production, pour qui juge une suppression
+    (`moteur_de_test`). Rend le moteur. Les surcharges et les plafonds de débit repartent à zéro à la
     sortie : un test qui laisserait sa base branchée ferait lire la sienne au suivant.
     """
-    moteur = moteur_de_test()
+    moteur = moteur_de_test(cles_etrangeres=cles_etrangeres)
 
     def _session():
         with Session(moteur) as s:

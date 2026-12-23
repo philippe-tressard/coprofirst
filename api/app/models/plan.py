@@ -1,14 +1,19 @@
-"""Le plan des lots : le repère de la résidence et le contour de ses bâtiments (#3930).
+"""Le plan des lots : le repère de la résidence, ses bâtiments (#3930), ses niveaux et leurs
+zones (#3931).
 
-Première étape du plan à l'échelle (spec `plan-des-lots.md`, D29) : le contour des
-bâtiments se lit dans les données ouvertes à partir de la seule adresse
-(`utils/plan/sources`). La disposition intérieure (niveaux, zones, portes) viendra avec
-l'éditeur (#3931) — ses tables naîtront avec lui, quand leur forme sera connue.
+Spec `plan-des-lots.md`, D29. Le contour des bâtiments se lit dans les données ouvertes à
+partir de la seule adresse (`utils/plan/sources`) ; la disposition intérieure ne s'y trouve
+pas : elle se dessine dans l'éditeur (`utils/plan/niveaux`).
 
 Les géométries sont des listes de points en MÈTRES, dans le repère local de la résidence :
 x vers l'est, y vers le nord, à partir de l'origine. Elles se stockent en texte JSON,
 sans extension géographique : un plan de résidence tient en quelques centaines de points.
 L'angle n'est appliqué qu'à la lecture (`utils/plan/lecture`) : le changer ne réécrit rien.
+
+Un NIVEAU a son propre repère, dans l'axe de ses murs : x vers la droite, y vers le bas, en
+mètres, tel qu'on le dessine. Ce que l'éditeur envoie est ce qui se stocke — aucun aller-retour,
+donc aucune dérive d'arrondi. `origine_x`, `origine_y` et `angle` le replacent dans celui de la
+résidence, pour comparer deux niveaux qui n'ont pas le même (`utils/plan/aires`).
 
 🔴 Ces données sont celles de la copropriété : elles vivent dans sa base, jamais dans le
 dépôt, la seed ni un test (spec, règle 1).
@@ -16,10 +21,11 @@ dépôt, la seed ni un test (spec, règle 1).
 
 from __future__ import annotations
 
+from enum import Enum
 from typing import Optional
 
 from pydantic import NaiveDatetime
-from sqlmodel import Field, SQLModel
+from sqlmodel import Field, SQLModel, UniqueConstraint
 
 
 class PlanRepere(SQLModel, table=True):
@@ -55,3 +61,78 @@ class PlanBatiment(SQLModel, table=True):
     reference: str = ""
     #: Le contour, en mètres (JSON `[[x, y], …]`).
     contour: str = "[]"
+
+
+class NatureZone(str, Enum):
+    """Ce qu'est une zone : un lot, ce qui le prolonge dehors, ou une partie commune."""
+
+    lot = "lot"
+    #: Le balcon compte à moitié dans la surface comparée aux tantièmes, la terrasse à part.
+    balcon = "balcon"
+    terrasse = "terrasse"
+    cage = "cage"
+    couloir = "couloir"
+    hall = "hall"
+    rampe = "rampe"
+    sas = "sas"
+    local_technique = "local_technique"
+
+
+#: Les natures qu'on rattache à des lots ; les autres sont des parties communes.
+NATURES_DE_LOT = (NatureZone.lot, NatureZone.balcon, NatureZone.terrasse)
+
+
+class PlanNiveau(SQLModel, table=True):
+    """Un niveau dessiné : l'étage d'un bâtiment, ou un sous-sol commun à plusieurs."""
+
+    __tablename__ = "plan_niveau"
+    __table_args__ = (
+        UniqueConstraint(
+            "batiment_id", "etage", name="uq_plan_niveau", postgresql_nulls_not_distinct=True
+        ),
+    )
+    id: Optional[int] = Field(default=None, primary_key=True)
+    #: Nul pour un niveau commun à plusieurs bâtiments (un sous-sol d'un seul tenant).
+    batiment_id: Optional[int] = Field(
+        default=None, foreign_key="batiment.id", index=True, ondelete="CASCADE"
+    )
+    etage: int
+    #: Où est le repère du niveau dans celui de la résidence (mètres), et de combien il tourne.
+    origine_x: float = 0.0
+    origine_y: float = 0.0
+    angle: float = 0.0
+    #: Les contours du niveau (JSON `[[[x, y], …], …]`), dans son repère : un étage en retrait
+    #: ou un sous-sol qui déborde n'a pas celui du bâtiment.
+    contours: str = "[]"
+    #: Ce qu'il y a de chaque côté — « Rue », « Parc » (JSON `{haut, droite, bas, gauche}`).
+    orientations: str = "{}"
+    #: Compte les enregistrements : un éditeur ouvert sur une version dépassée est refusé.
+    revision: int = 1
+
+
+class PlanZone(SQLModel, table=True):
+    """Un polygone sur un niveau : un lot, son balcon, une cage, un couloir…"""
+
+    __tablename__ = "plan_zone"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    niveau_id: int = Field(foreign_key="plan_niveau.id", index=True, ondelete="CASCADE")
+    #: Une valeur de `NatureZone`, en texte : l'enregistrement n'en admet pas d'autre.
+    nature: str
+    #: Le polygone (JSON `[[x, y], …]`), dans le repère du niveau.
+    contour: str = "[]"
+    #: Les portes, des points posés sur son bord (JSON `[[x, y], …]`).
+    portes: str = "[]"
+    #: La même cage d'un niveau à l'autre porte le même numéro de colonne.
+    colonne: Optional[int] = Field(default=None, index=True)
+    #: Le nœud des périmètres que cette cage est — l'ascenseur, l'escalier qui dessert des lots.
+    circulation_perimetre_id: Optional[int] = Field(
+        default=None, foreign_key="perimetre.id", index=True, ondelete="SET NULL"
+    )
+
+
+class PlanZoneLot(SQLModel, table=True):
+    """Une zone et ses lots : deux lots réunis font une zone, un lot peut en avoir plusieurs."""
+
+    __tablename__ = "plan_zone_lot"
+    zone_id: int = Field(foreign_key="plan_zone.id", primary_key=True, ondelete="CASCADE")
+    lot_id: int = Field(foreign_key="lot.id", primary_key=True, index=True, ondelete="CASCADE")

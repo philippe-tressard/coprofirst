@@ -29,6 +29,9 @@ FLOTTANTES = {
     ("plan_repere", "longitude"): "des degrés (WGS 84), pas un montant",
     ("plan_repere", "latitude"): "des degrés (WGS 84), pas un montant",
     ("plan_repere", "angle"): "un angle en degrés, pas un montant",
+    ("plan_niveau", "origine_x"): "des mètres, pas un montant",
+    ("plan_niveau", "origine_y"): "des mètres, pas un montant",
+    ("plan_niveau", "angle"): "un angle en degrés, pas un montant",
 }
 
 
