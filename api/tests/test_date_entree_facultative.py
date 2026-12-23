@@ -12,7 +12,7 @@ from datetime import date
 from app import contrat
 from app.models.core import LocationBail, TypeLien
 from app.routers.admin.fiches_lecture import Nommeur, baux_fiche
-from app.routers.bailleur.acces import mon_bail
+from app.routers.bailleur.vue_locataire import mon_bail
 from app.routers.bailleur.arrivants import corriger_arrivant
 from app.routers.bailleur import baux
 from app.routers.bailleur.commun import BailCreateMulti, BailTerminer, BailUpdate

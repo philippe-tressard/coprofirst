@@ -52,6 +52,7 @@ const MON_BADGE: AccesPorteur = {
 	code: 'V-0008',
 	statut: 'actif',
 	chez_locataire: false,
+	locataire_nom: null,
 	bail_id: null,
 	lot_id: 31,
 	perimetre_cible: [],
