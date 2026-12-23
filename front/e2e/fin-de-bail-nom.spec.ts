@@ -27,6 +27,7 @@ function bailDe(locataire: string) {
 		statut: 'actif',
 		locataire_id: 55,
 		locataire_nom_affiche: locataire,
+		locataire_cle: 'compte:55',
 		locataire_email: 'locataire@exemple.test',
 		date_entree: '2026-01-01',
 		objets: [],

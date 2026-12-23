@@ -390,7 +390,7 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Décidé** : la règle du n° 74 vaut toujours, à une exception : une affaire de catégorie Bug, résolue ou annulée, ne reçoit pas de synthèse IA — ni par la file, ni par le bouton du conseil. Une demande déjà en file pour un bug s'annule au passage suivant ; les synthèses de bugs déjà produites sont retirées comme par « Retirer la synthèse » — Suite supprimée, synthèse `annulee`, texte gardé en base (migration 0396, décidé le même jour : « les retirer »).
 - **Pourquoi** : « pour la synthèse quand une affaire est terminée, ne la fais pas pour les affaires de type bug (ça n'a rien à voir avec les autres types d'affaires) » — un bug parle du site, pas de la résidence.
 - **Écarté** : revenir à « les affaires du carnet seulement » (03/10/2026), que le n° 74 avait remplacé pour une bonne raison.
-- **Tenu par** : `test_synthese_eligibilite.py` (`est_bug` lu dans `production` seulement ; un bug clos non produisible), `test_migration_0396_synthese_bugs.py` (le retrait).
+- **Tenu par** : `test_synthese_eligibilite.py` (`est_bug` lu dans `production` seulement ; un bug clos non produisible).
 
 ### n° 97 · en vigueur — Au fil, un bug s'efface : fond neutre, gouttière « BUG » grise
 21/12/2026 · #3848 · l'utilisateur, parmi trois allures · §3
@@ -398,3 +398,12 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : « ces affaires de type bug, pourrais-tu les distinguer plus discrètement dans le fil d'actualité ? » — elles avaient la carte d'un dossier, gouttière orange « DOSS. ».
 - **Écarté** : la ligne compacte (titre et pastilles seuls, sans extrait ni vignette) ; la gouttière seule, carte pleine.
 - **Tenu par** : `front/e2e/bug-discret-fil.spec.ts` (allure, gouttière, contraste clair et sombre), `api/tests/test_flux_pastilles.py`.
+
+### n° 98 · en vigueur — Le conseil confie les badges du lot tant qu'aucun copropriétaire n'y est inscrit
+23/12/2026 · #3934 · l'utilisateur · §15
+- **Décidé** : dans Espace CS › Baux, chaque bail en cours a son bouton « 🔑 Accès », qui ouvre les badges du registre posés sur SON lot — le Vigik de l'appartement, la télécommande du parking —, plus ceux que le bail a déjà reçus d'un autre lot. Le conseil les remet au locataire et les reprend, « 🪄 Auto » compris, tant que le lot n'a aucun copropriétaire inscrit (`acces_par_le_conseil`, servi par `appartenance.conseil_decide_des_acces`) ; dès qu'un copropriétaire y est inscrit, la même fenêtre se lit sans case ni bouton, avec « il décide seul de ses badges ». Chaque remise et chaque retour garde son auteur et sa date (`remise_acces`) — la fin du bail aussi —, lus dans « 📁 Historique des badges », plié, au bas de la fenêtre, chez le conseil comme chez le copropriétaire. Chez le copropriétaire, un bail de parking montre l'avertissement Vigik PUIS ses télécommandes (l'avertissement les cachait).
+- **Limite connue** : un lot à deux copropriétaires inscrits garde son bail sans bailleur ; ni le conseil ni eux n'y confient de badge. Aucun bail en cours ne s'y trouvait le 23/12/2026.
+- **Pourquoi** : « par défaut c'est le CS, mais le copropriétaire est seul maître de ces infos », et « indiquer qui fait quoi pour ne pas perdre l'historique » — `modifie_par_id` ne garde que le dernier geste (n° 92).
+- **Écarté** : un objet libre « Vigik » ou « Télécommande » dans l'inventaire du bail (il ne serait pas le badge du registre, et la fenêtre du locataire ne le verrait pas) ; les badges de tous les lots de la personne (elle se regroupe par nom, homonymes compris) ; le conseil décidant sur un lot à deux copropriétaires inscrits sans bailleur — on ne choisit pas pour eux.
+- **Remplace** : l'e2e « sans bailleur inscrit, le bail n'offre pas les badges à confier » (#3778) ; le bouton « Accès » de l'en-tête de la personne, côté conseil, qui ouvrait les badges du membre du conseil lui-même.
+- **Tenu par** : `api/tests/test_acces_par_le_conseil.py`, `front/e2e/badges-du-lot.spec.ts`.

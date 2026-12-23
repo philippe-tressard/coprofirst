@@ -55,7 +55,14 @@ from fastapi import HTTPException
 from sqlmodel import Session, select
 
 from app.auth.deps import est_auteur, est_moderateur, est_rattache_au_lot
-from app.models.core import LocationBail, Lot, RoleUtilisateur, StatutUtilisateur, Utilisateur
+from app.models.core import (
+    LocationBail,
+    Lot,
+    RoleUtilisateur,
+    StatutBail,
+    StatutUtilisateur,
+    Utilisateur,
+)
 from app.utils.comptes import condition_hors_comptes_techniques
 from app.utils.recuperer import ou_404, present_ou_404
 
@@ -105,6 +112,39 @@ def exiger_lot_du_bailleur(session: Session, lot_id: int, user: Utilisateur) -> 
         journaliser_securite("bail_hors_de_ses_lots", acteur_id=user.id, detail=f"lot={lot_id}")
         raise HTTPException(status_code=403, detail=f"Le lot {lot.numero} n'est pas le vôtre")
     return lot
+
+
+def conseil_decide_des_acces(bail: LocationBail, inscrits_du_lot: set[int]) -> bool:
+    """Le conseil confie et reprend les badges de ce bail — oui tant que le lot n'a
+    AUCUN copropriétaire inscrit (#3934, arbitré le 23/12/2026).
+
+    « Par défaut c'est le conseil, mais le copropriétaire est seul maître » : dès qu'un
+    copropriétaire est inscrit sur le lot, ses badges sont les siens. Un lot à deux
+    copropriétaires inscrits garde son bail sans bailleur (`utils/bailleur_du_lot`) :
+    le conseil n'y décide pas non plus : on ne choisit pas pour eux.
+
+    ⚠️ Limite connue : deux copropriétaires inscrits sans bailleur — ni le conseil ni
+    eux (`exiger_bail_du_bailleur` attend LE bailleur) ne confient ; aucun bail en cours
+    ne s'y trouvait le 23/12/2026. Un bail terminé ne reçoit plus rien.
+
+    `inscrits_du_lot` : `bailleur_du_lot.coproprietaires_des_lots`, lu une fois pour
+    une liste de baux (`commun.lire_baux`).
+    """
+    return bail.statut != StatutBail.termine and bail.bailleur_id is None and not inscrits_du_lot
+
+
+def exiger_acces_du_conseil(session: Session, bail_id: int) -> LocationBail:
+    """Le bail, si le conseil en décide les badges — **403** sinon (`conseil_decide_des_acces`).
+
+    La route prend `require_cs_or_admin` : ce refus-ci ne dit que « le copropriétaire
+    est inscrit, c'est à lui ».
+    """
+    from app.utils.bailleur_du_lot import coproprietaires_inscrits
+
+    bail = ou_404(session, LocationBail, bail_id, "Bail")
+    if not conseil_decide_des_acces(bail, coproprietaires_inscrits(session, bail.lot_id)):
+        raise HTTPException(status_code=403, detail="Accès interdit")
+    return bail
 
 
 def clause_locataire_designable():

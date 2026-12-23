@@ -13,7 +13,6 @@
 	import { bauxParEtat } from '#lib/bail.ts';
 	import { quandAuthResolue } from '#lib/stores/auth.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
-	import { toast } from '#lib/components/Toast.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
 	/**  Le sous-onglet de l'adresse : « actif » ou « archives ». */
@@ -23,6 +22,7 @@
 
 	let baux: Bail[] = [];
 	let bauxLoading = true;
+	let bauxErreur = '';
 	let newBailLotIds = new Set<number>();
 	let bailEdite: Bail | null = null;
 	let bailAcces: Bail | null = null;
@@ -35,7 +35,7 @@
 		try {
 			baux = await lireBaux();
 		} catch (e) {
-			toast('error', messageErreur(e, $t('Erreur de chargement des baux')));
+			bauxErreur = messageErreur(e, $t('Erreur de chargement des baux'));
 		} finally {
 			bauxLoading = false;
 		}
@@ -48,6 +48,7 @@
 	{bauxActifs}
 	{bauxTermines}
 	{bauxLoading}
+	{bauxErreur}
 	{bailTab}
 	bind:showNewBail
 	bind:newBailLotIds

@@ -35,7 +35,7 @@ from app.utils.comptes import est_compte_technique
 from app.utils.constats import AVERTISSEMENT, INFORMATION, Constat, constat
 from app.utils.etat_affaire import affaire_close, libelle_etat
 from app.utils.lecture import lire_objet
-from app.utils.locataire_du_bail import noms_affiches
+from app.utils.locataire_du_bail import champs_du_locataire
 from app.utils.liaisons_comptes import Liaisons
 from app.utils.libelles_fiche import libelle_lien, libelle_statut_acces, libelle_statut_bail
 from app.utils.libelles_lot import nom_du_lot
@@ -126,12 +126,12 @@ def baux_fiche(nommeur: Nommeur, baux: Iterable[LocationBail]) -> list[BailFiche
         comptes=[i for b in baux for i in (b.bailleur_id, b.locataire_id)],
         lots=[b.lot_id for b in baux],
     )
-    noms_locataires = noms_affiches(nommeur.session, baux)
+    locataires = champs_du_locataire(nommeur.session, baux)
     return [
         lire_objet(
             BailFiche,
             b,
-            locataire_nom_affiche=noms_locataires[b.id],
+            **locataires[b.id],
             lot_nom=nommeur.lot(b.lot_id),
             statut_libelle=libelle_statut_bail(b.statut, nommeur.langue),
             bailleur=nommeur.bailleur(b),

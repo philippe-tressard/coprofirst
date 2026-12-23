@@ -92,6 +92,7 @@ def test_le_temoin_le_registre_porte_chaque_cle():
             "decor_fetes_actif",
             "push_actif",
             "remontee_bugs_actif",
+            "plan_cadastre_actif",
         }
     )
 

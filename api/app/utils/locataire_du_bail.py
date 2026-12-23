@@ -35,7 +35,7 @@ from typing import Iterable, Optional
 from sqlmodel import Session, select
 
 from app.models.core import LocationBail, StatutBail, Utilisateur
-from app.utils.noms import nom_affiche
+from app.utils.noms import cle_de_personne, nom_affiche
 from app.utils.rapprochement_noms import _matches_user, _user_keys
 from app.utils.recuperer import precharger
 
@@ -93,6 +93,29 @@ def noms_affiches(session: Session, baux: Iterable[LocationBail]) -> dict[int, s
         else:
             noms[bail.id] = nom_affiche(bail.locataire_prenom, bail.locataire_nom)
     return noms
+
+
+def champs_du_locataire(session: Session, baux: Iterable[LocationBail]) -> dict[int, dict]:
+    """Ce qu'un bail servi dit de son locataire, par bail : son nom et sa clé de PERSONNE.
+
+    `locataire_cle` réunit les baux d'une même personne en un bloc, sur le site comme dans
+    les apps — la règle se calcule ici, jamais chez un client. Un compte est une personne
+    (`compte:<id>`) ; sans compte, le même nom complet l'est (`nom:…`, `cle_de_personne`,
+    la règle des fiches, #3921) : l'arrivant que le conseil saisit sur son appartement, sa
+    cave et son parking a trois baux et un seul bloc. Sans nom, le bail reste seul.
+    """
+    baux = list(baux)
+    noms = noms_affiches(session, baux)
+    return {
+        b.id: {"locataire_nom_affiche": noms[b.id], "locataire_cle": _cle(b, noms[b.id])}
+        for b in baux
+    }
+
+
+def _cle(bail: LocationBail, nom: str) -> str:
+    if bail.locataire_id:
+        return f"compte:{bail.locataire_id}"
+    return f"nom:{cle_de_personne(nom)}" if nom else f"bail:{bail.id}"
 
 
 def baux_saisis_pour(session: Session, user: Utilisateur, lot_ids: list[int]) -> list[LocationBail]:
@@ -165,6 +188,7 @@ __all__ = [
     "COORDONNEES_DE_CONTACT",
     "COORDONNEES_SAISIES",
     "baux_saisis_pour",
+    "champs_du_locataire",
     "effacer_contact",
     "rattacher_aux_baux_saisis",
     "noms_affiches",

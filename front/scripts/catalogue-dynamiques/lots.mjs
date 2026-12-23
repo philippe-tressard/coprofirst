@@ -5,6 +5,7 @@
  */
 /** Une traduction égale à sa clé, voulue : la raison dit pourquoi. */
 export const IDENTIQUES = {
+	'{n} m': 'l’unité de l’échelle du plan des lots (#3930) : le mètre s’écrit pareil',
 	Code: 'le code d’un badge ou d’une télécommande : même mot dans les deux langues',
 	'Code {code}':
 		'le code d’un périmètre ou d’un équipement, en valeur : même mot dans les deux langues',

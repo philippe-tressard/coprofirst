@@ -96,7 +96,7 @@ def supprimer_bail(
     """Admin / CS : supprimer un bail et ses objets associés."""
     bail = ou_404(session, LocationBail, bail_id, "Bail")
     #  Libérer les accès confiés au locataire — la même règle qu'à la fin du bail.
-    rendre_au_bailleur(session, bail)
+    rendre_au_bailleur(session, bail, acteur_id=user.id)
     # Supprimer les objets remis
     for obj in objets_remis(session, bail_id):
         session.delete(obj)

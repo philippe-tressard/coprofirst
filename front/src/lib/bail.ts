@@ -72,6 +72,43 @@ export function champsLocataire(bail?: SourceBail): ChampsLocataire {
 	};
 }
 
+/**  Ce qui dit QUI est le locataire, sans ce qui est propre à un bail (sortie prévue,
+ *   notes) : la correction de la personne, reportée sur ses autres baux. */
+export function coordonnees(champs: ChampsLocataire) {
+	const { locataire_nom, locataire_prenom, locataire_email, locataire_telephone } = champs;
+	return { locataire_nom, locataire_prenom, locataire_email, locataire_telephone };
+}
+
+/**
+ *  Les AUTRES baux en cours de la même personne que `cible` — ceux qu'une correction de la
+ *  personne doit suivre. Un compte : tous ses baux. Sans compte, le même nom réunit le
+ *  bloc (`locataire_cle`), mais deux homonymes saisis par le conseil ne sont pas une
+ *  personne : seuls suivent les baux dont la saisie était IDENTIQUE (nom, prénom,
+ *  courriel, téléphone) — la règle du foyer (`utils/locataire_du_bail._foyer`).
+ */
+export function bauxDeLaPersonne<
+	B extends ChampsSaisis & { id: number; locataire_cle: string; statut?: string | null },
+>(baux: B[], cible: B): B[] {
+	const saisie = (b: ChampsSaisis) =>
+		[b.locataire_nom, b.locataire_prenom, b.locataire_email, b.locataire_telephone]
+			.map((v) => (v ?? '').trim().toLowerCase())
+			.join('|');
+	return baux.filter(
+		(b) =>
+			b.id !== cible.id &&
+			b.locataire_cle === cible.locataire_cle &&
+			bailEnCours(b) &&
+			(cible.locataire_cle.startsWith('compte:') || saisie(b) === saisie(cible)),
+	);
+}
+
+type ChampsSaisis = Partial<
+	Record<
+		'locataire_nom' | 'locataire_prenom' | 'locataire_email' | 'locataire_telephone',
+		string | null
+	>
+>;
+
 /** Un bail NEUF, vierge. */
 export function bailVierge(): ChampsBailNeuf {
 	return { ...champsLocataire(), date_entree: '' };
@@ -144,6 +181,25 @@ export function bauxParEtat<B extends { statut?: string | null }>(
 export function nomLocataire(bail: { locataire_nom_affiche?: string | null }, t: Traduire): string {
 	//  « Prénom NOM » rendu par le serveur (`BailOut.locataire_nom_affiche`, #2633).
 	return bail.locataire_nom_affiche || t('Locataire non renseigné');
+}
+
+/**
+ *  Les baux réunis par PERSONNE, dans l'ordre reçu : un bloc par locataire, ses lots
+ *  dedans. La clé est servie (`locataire_cle`) — un compte, ou le même nom complet :
+ *  l'arrivant saisi sur son appartement, sa cave et son parking est UN bloc. Le site
+ *  réunissait à la main par `locataire_id ?? ext_<bail>`, dans deux écrans, ce qui
+ *  faisait d'un locataire sans compte autant de blocs que de lots.
+ */
+export function parPersonne<B extends { locataire_cle: string }>(
+	baux: B[],
+): { cle: string; bail: B; baux: B[] }[] {
+	const groupes = new Map<string, { cle: string; bail: B; baux: B[] }>();
+	for (const b of baux) {
+		const groupe = groupes.get(b.locataire_cle);
+		if (groupe) groupe.baux.push(b);
+		else groupes.set(b.locataire_cle, { cle: b.locataire_cle, bail: b, baux: [b] });
+	}
+	return [...groupes.values()];
 }
 
 /*  ══════════════════════════════════════════════════════════════════════════

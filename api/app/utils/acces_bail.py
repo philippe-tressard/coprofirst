@@ -28,6 +28,7 @@ from typing import Optional
 
 from sqlmodel import Session, select
 
+from app.models.acces import RemiseAcces
 from app.models.bailleur import LocationBail, RemiseObjet, StatutBail
 from app.utils.types_acces import TYPES_ACCES
 
@@ -63,11 +64,26 @@ def confies(session: Session, bail_id: int) -> list[tuple[str, object]]:
     ]
 
 
-def remettre(objet, bail) -> None:
-    """Le bailleur remet ce badge au locataire du bail."""
+def _tracer(session: Session, cle: str, objet, bail, geste: str, acteur_id) -> None:
+    """Le geste, son auteur et son heure (`RemiseAcces`, #3934) — la seule écriture."""
+    session.add(
+        RemiseAcces(
+            type_acces=cle,
+            objet_id=objet.id,
+            code=objet.code,
+            bail_id=bail.id,
+            geste=geste,
+            acteur_id=acteur_id,
+        )
+    )
+
+
+def remettre(session: Session, cle: str, objet, bail, acteur_id: Optional[int]) -> None:
+    """Remettre ce badge au locataire du bail — le bailleur, ou le conseil (#3934)."""
     objet.chez_locataire = True
     objet.bail_id = bail.id
     objet.user_id = bail.locataire_id
+    _tracer(session, cle, objet, bail, "remis", acteur_id)
 
 
 def adopter_declares(session: Session, bail) -> None:
@@ -97,10 +113,13 @@ def rendre_au_bailleur(
     session: Session,
     bail,
     choix: Optional[dict[str, list[int]]] = None,
+    acteur_id: Optional[int] = None,
 ) -> list[tuple[str, object]]:
     """Les badges du bail reviennent au bailleur — tous, ou ceux de `choix`.
 
     `choix` : `{clé du type: identifiants}` ; un type absent n'en rend aucun.
+    `acteur_id` : qui les reprend ; vide pour la fin ou la suppression du bail — le
+    retour se trace quand même, sinon la remise resterait sans fin (#3934).
     Sans `commit` : l'appelant décide de sa transaction.
     """
     rendus = []
@@ -113,8 +132,20 @@ def rendre_au_bailleur(
             o.bail_id = None
             o.user_id = bail.bailleur_id
             session.add(o)
+            _tracer(session, t.cle, o, bail, "rendu", acteur_id)
             rendus.append((t.cle, o))
     return rendus
 
 
-__all__ = ["adopter_declares", "confies", "remettre", "rendre_au_bailleur"]
+def historique(session: Session, bail_id: int) -> list[RemiseAcces]:
+    """Les remises et retours des badges de ce bail, du plus récent au plus ancien."""
+    return list(
+        session.exec(
+            select(RemiseAcces)
+            .where(RemiseAcces.bail_id == bail_id)
+            .order_by(RemiseAcces.le.desc(), RemiseAcces.id.desc())  # type: ignore[union-attr]
+        ).all()
+    )
+
+
+__all__ = ["adopter_declares", "confies", "historique", "remettre", "rendre_au_bailleur"]
