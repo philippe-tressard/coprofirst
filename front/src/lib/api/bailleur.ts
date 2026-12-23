@@ -58,7 +58,10 @@ export interface Bail {
 	acces_par_le_conseil?: boolean;
 	locataire_email: string | null;
 	locataire_telephone: string | null;
+	/**  Le jour de la SAISIE quand `date_entree_connue` est faux — `entreeDuBail` le dit. */
 	date_entree: string;
+	/**  Faux : personne ne connaît la date d'entrée (#3956). */
+	date_entree_connue: boolean;
 	date_sortie_prevue: string | null;
 	date_sortie_reelle: string | null;
 	statut: string;
@@ -94,6 +97,12 @@ export interface AccesBail {
 	cree_le: string;
 }
 
+/**  Les badges à montrer sous un bail en cours — `AccesDuBailOut` (#3955). */
+export interface AccesDuBail {
+	bail_id: number;
+	acces: AccesBail[];
+}
+
 /**  Une remise ou un retour d'un badge du bail, et son auteur — `RemiseAccesOut` (#3934). */
 export interface RemiseAcces {
 	type: 'vigik' | 'telecommande';
@@ -108,6 +117,8 @@ export interface RemiseAcces {
  *   Ceux du bailleur (ses badges), ou ceux du conseil (les badges du lot, #3934) : la
  *   modale et le geste « Auto » sont écrits une fois, pour les deux. */
 export interface ClientAccesBail {
+	/**  Sous chaque bail en cours, les badges de son lot — une lecture pour tous (#3955). */
+	parBail: () => Promise<AccesDuBail[]>;
 	lire: (bailId: number) => Promise<AccesBail[]>;
 	remettre: (bailId: number, data: BadgesChoisis) => Promise<AccesBail[]>;
 	rendre: (bailId: number, data?: BadgesChoisis) => Promise<AccesBail[]>;
@@ -156,6 +167,8 @@ export interface BailLocataire {
 	bailleur_email: string | null;
 	bailleur_telephone: string | null;
 	date_entree: string;
+	/**  Faux : `date_entree` est le jour de la saisie (#3956). */
+	date_entree_connue: boolean;
 	date_sortie_prevue: string | null;
 	/** La valeur de `StatutBail`. */
 	statut: string;
@@ -215,6 +228,8 @@ export const bailleur = {
 	searchLocataire: (q: string) =>
 		api.get<LocataireTrouve[]>(`/bailleur/search-locataire?q=${encodeURIComponent(q)}`),
 	locatairesSuggeres: () => api.get<LocataireTrouve[]>('/bailleur/locataires-suggeres'),
+	accesDesBaux: () => api.get<AccesDuBail[]>('/bailleur/acces-des-baux'),
+	accesDesBauxDuConseil: () => api.get<AccesDuBail[]>('/bailleur/acces-des-baux-du-conseil'),
 	accesBail: (bail_id: number) => api.get<AccesBail[]>(`/bailleur/baux/${bail_id}/acces`),
 	transfererAcces: (bail_id: number, data: BadgesChoisis) =>
 		api.post<AccesBail[]>(`/bailleur/baux/${bail_id}/transferer-acces`, data),

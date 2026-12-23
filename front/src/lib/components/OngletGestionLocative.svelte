@@ -31,6 +31,7 @@
 <script lang="ts">
 	import { remplacerParId } from '#lib/utils.ts';
 	import FormulaireBail from '#lib/components/FormulaireBail.svelte';
+	import BadgesDuBail from '#lib/components/BadgesDuBail.svelte';
 	import InventaireBail from '#lib/components/InventaireBail.svelte';
 	import { fmtDateShort } from '#lib/date.ts';
 	import { safeHtml } from '#lib/sanitize.ts';
@@ -38,10 +39,11 @@
 	import Onglet from '#lib/components/Onglet.svelte';
 	import { quandAuthResolue } from '#lib/stores/auth.ts';
 	import { TITRE_ARCHIVES } from '#lib/archives.ts';
-	import { accesDuBailleur, accesDuConseil } from '#lib/acces-bail.ts';
+	import { accesDuBailleur, accesDuConseil, badgesDesBaux, peutConfier } from '#lib/acces-bail.ts';
 	import { bailleur as bailApi, type Bail, type MonLot, type ObjetRemis } from '#lib/api/index.ts';
 	import {
-		bailVierge,
+		champsLocataire,
+		entreeDuBail,
 		gestesBail,
 		lotsACocher,
 		lotsDuConseil,
@@ -99,7 +101,7 @@
 	 *   les charge selon le rôle. */
 	export let lireBaux: () => Promise<Bail[]> | null;
 
-	let newBail = bailVierge();
+	let newBail = champsLocataire();
 	let savingBail = false;
 	let newBailLocataireId: number | null = null;
 	let bailATerminer: Bail | null = null;
@@ -114,13 +116,14 @@
 				lot_ids: [...newBailLotIds],
 				...newBail,
 				locataire_id: newBailLocataireId ?? null,
+				date_entree: newBail.date_entree || null,
 				date_sortie_prevue: newBail.date_sortie_prevue || null,
 			});
 			const relus = conseil ? lireBaux() : null; //  le remplacé est terminé
 			baux = relus ? await relus : [...nouvellesBaux, ...baux];
 			showNewBail = false;
 			newBailLotIds = new Set();
-			newBail = bailVierge();
+			newBail = champsLocataire();
 			//  L'état de la RECHERCHE de locataire vit dans `FormulaireBail` : il
 			//  n'a d'existence que pendant la saisie. Le formulaire est démonté par
 			//  `showNewBail = false`, donc il repart vierge — rien à réinitialiser
@@ -175,9 +178,16 @@
 		baux = baux.map((b) => (b.id === bailId ? { ...b, objets } : b));
 	}
 
+	//  Les badges de chaque bail en cours, en UNE lecture, relus dès que la liste change (#3955).
+	$: client = conseil ? accesDuConseil : accesDuBailleur;
+	const badges = badgesDesBaux();
+	function relireBadges(..._quand: unknown[]) {
+		if (bauxActifs.length) void badges.relire(client);
+	}
+	$: if (!bauxLoading) relireBadges(baux);
+
 	async function affecterAuto(bail: Bail) {
 		try {
-			const client = conseil ? accesDuConseil : accesDuBailleur;
 			const accesAll = await client.lire(bail.id);
 			const vigikIds: number[] = [];
 			const tcIds: number[] = [];
@@ -281,7 +291,7 @@
 							<div class="lot-bail">
 								{#if lot}
 									<span class="lbc-lot-badge">{lot.batiment_nom ?? '—'} / {lot.numero}</span>
-									<span class="badge badge-gray type-lot">{lot.libelle_type_complet}</span>
+									<span class="badge badge-gray type-lot">{lot.libelle_nature}</span>
 								{/if}
 								{#if group.baux.length > 1}
 									<BadgeStatutBail statut={bail.statut} compact />
@@ -298,7 +308,7 @@
 											🔑 {$t('Accès')}
 										</button>
 									{/if}
-									{#if conseil ? bail.acces_par_le_conseil : bail.bailleur_id !== null}
+									{#if peutConfier(bail, conseil)}
 										<button
 											class="btn btn-xs btn-outline"
 											on:click={() => affecterAuto(bail)}
@@ -351,7 +361,7 @@
 						{/if}
 
 						<div class="dates-bail">
-							<span><strong>{$t('Entrée :')}</strong> {fmtDateShort(bail.date_entree)}</span>
+							<span><strong>{$t('Entrée :')}</strong> {entreeDuBail(bail, $t, fmtDateShort)}</span>
 							<span>
 								<strong>{$t('Sortie prévue :')}</strong>
 								{fmtDateShort(bail.date_sortie_prevue)}
@@ -368,6 +378,17 @@
 							<div class="rich-content notes-bail">
 								{@html safeHtml(bail.notes)}
 							</div>
+						{/if}
+
+						{#if bail.statut !== 'termine'}
+							<BadgesDuBail
+								bailId={bail.id}
+								acces={$badges.parBail?.get(bail.id) ?? null}
+								echec={$badges.echec}
+								{client}
+								modifiable={peutConfier(bail, conseil)}
+								onChange={() => badges.relire(client)}
+							/>
 						{/if}
 
 						<InventaireBail

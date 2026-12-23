@@ -44,7 +44,7 @@ def arrivant_saisi(session, auteur, lot, **champs):
     from tests.conftest import requete_de_test
 
     data = ArrivantCreate(
-        lot_ids=[lot.id], date_entree=ARRIVEE, **{"locataire_nom": "Durand", **champs}
+        lot_ids=[lot.id], **{"date_entree": ARRIVEE, "locataire_nom": "Durand", **champs}
     )
     (servi,) = enregistrer_arrivant(requete_de_test("/bailleur/arrivants"), data, auteur, session)
     return servi

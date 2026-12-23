@@ -416,6 +416,7 @@ ATTENDU_BAIL = {
     "bailleur_nom_affiche": "Paul BAILLEUR",
     "bailleur_telephone": "0102",
     "date_entree": "2026-01-01",
+    "date_entree_connue": True,
     "date_sortie_prevue": "2027-01-01",
     "statut": "actif",
 }

@@ -24,12 +24,15 @@ from pydantic import BaseModel, computed_field
 from app.auth.appartenance import exiger_bail_du_bailleur
 from app.utils.acces_bail import (
     baux_en_cours_du_locataire,
+    baux_en_cours_du_bailleur,
     confies,
     historique,
+    hors_bail_du_lot,
     remettre,
     rendre_au_bailleur,
 )
 from app.utils.acces_gestes import etat_avant, noter_modifie, noter_si_modifie
+from app.utils.entree_bail import entree_servie
 from app.utils.etages import etage_label
 from app.utils import noms
 from app.utils.lecture import lire_objet
@@ -128,7 +131,9 @@ def _motif_non_transferable(cle: str, o, bail, nature_bail: str, lot_map: dict) 
     """
     if o.statut != StatutAcces.actif:
         return "Accès inactif"
-    if o.chez_locataire and o.bail_id != bail.id:
+    #  « Chez le locataire » SANS bail, sur le lot de ce bail : remis avant que le bail
+    #  existe (l'import, la déclaration du locataire). Il se remet et se reprend ici (#3955).
+    if o.chez_locataire and o.bail_id != bail.id and not hors_bail_du_lot(o, bail):
         return "Déjà affecté à un autre bail"
     if cle == "vigik":
         if nature_bail != "appartement":
@@ -168,8 +173,16 @@ def lister_pour_le_bail(
     Les candidats : ceux du bailleur (`acces_de`), ou ceux du lot pour le conseil
     (`acces_conseil`, #3934) — le reste est écrit une fois, pour les deux.
     """
-    nature_bail = _nature_du_bail(session, bail)
     lot_map = {lot.id: lot for lot in session.exec(select(Lot)).all()}
+    return _lister(session, bail, candidats, lot_map, langue=langue)
+
+
+def _lister(
+    session: Session, bail, candidats: dict[str, list], lot_map: dict, *, langue: str
+) -> List[AccesOut]:
+    """`lister_pour_le_bail`, les lots déjà lus : une liste de baux ne les relit pas."""
+    lot_du_bail = lot_map.get(bail.lot_id)
+    nature_bail = valeur(lot_du_bail.type) if lot_du_bail else ""
     result = []
     for t in TYPES_ACCES.values():
         #  Bail parking/cave : pas de Vigik affiché (télécommandes seulement).
@@ -191,6 +204,40 @@ def lister_pour_le_bail(
                 )
             )
     return result
+
+
+class AccesDuBailOut(BaseModel):
+    """Les badges à montrer sous un bail : ceux de son lot, et ceux qu'il a déjà reçus."""
+
+    bail_id: int
+    acces: List[AccesOut]
+
+
+def badges_par_bail(
+    session: Session, baux: list, objets: dict[str, list], *, langue: str
+) -> List[AccesDuBailOut]:
+    """Pour chaque bail, ceux des `objets` posés sur son lot ou déjà confiés par lui (#3955).
+
+    `objets` : ce que l'appelant a le droit de voir, lu UNE fois pour tous les baux.
+    """
+    lot_map = {lot.id: lot for lot in session.exec(select(Lot)).all()}
+    #  Gardés le temps de la lecture : la session ne retient ses lignes que faiblement.
+    batiments = precharger(
+        session, Batiment, {lot.batiment_id for lot in lot_map.values()} - {None}
+    )
+    servis = []
+    for bail in baux:
+        du_bail = {
+            cle: [o for o in liste if o.lot_id == bail.lot_id or o.bail_id == bail.id]
+            for cle, liste in objets.items()
+        }
+        servis.append(
+            AccesDuBailOut(
+                bail_id=bail.id, acces=_lister(session, bail, du_bail, lot_map, langue=langue)
+            )
+        )
+    del batiments
+    return servis
 
 
 def remettre_les_choisis(
@@ -228,13 +275,30 @@ def remettre_les_choisis(
 
 
 def rendre_les_choisis(
-    session: Session, bail, data: TransfertAccesIn, acteur: Utilisateur, *, langue: str
+    session: Session,
+    bail,
+    data: TransfertAccesIn,
+    candidats: dict[str, list],
+    acteur: Utilisateur,
+    *,
+    langue: str,
 ) -> List[AccesOut]:
-    """Les badges du bail reviennent — ceux que le corps désigne, ou tous ; puis `commit`."""
+    """Les badges du bail reviennent — ceux que le corps désigne, ou tous ; puis `commit`.
+
+    Un badge « chez le locataire » du lot, sans bail, revient aussi s'il est DÉSIGNÉ
+    (#3955) — jamais par « tout » : il n'a pas été confié par ce bail. 🔒 Il doit être
+    parmi les `candidats` : l'identifiant d'un badge d'un autre est ignoré.
+    """
+    lot_map = {lot.id: lot for lot in session.exec(select(Lot)).all()}
     choix = None
     if data.vigik_ids or data.tc_ids:
         choix = {cle: getattr(data, champ) for cle, champ in _CHAMP_IDS.items()}
-    lot_map = {lot.id: lot for lot in session.exec(select(Lot)).all()}
+        for cle, ids in choix.items():
+            for o in candidats.get(cle, []):
+                if o.id in ids and hors_bail_du_lot(o, bail):
+                    o.bail_id = bail.id
+                    session.add(o)
+        session.flush()
     rendus = rendre_au_bailleur(session, bail, choix, acteur.id)
     for _, o in rendus:
         noter_modifie(o, acteur)
@@ -277,6 +341,21 @@ def historique_du_bail(session: Session, bail) -> List[RemiseAccesOut]:
 
 def _candidats_du_bailleur(session: Session, user: Utilisateur) -> dict[str, list]:
     return {t.cle: acces_de(session, t, user.id) for t in TYPES_ACCES.values()}
+
+
+@router.get("/acces-des-baux", response_model=List[AccesDuBailOut])
+def acces_des_baux(
+    user: Utilisateur = Depends(require_proprietaire),
+    session: Session = Depends(get_session),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
+):
+    """Bailleur : sous chacun de ses baux en cours, les badges de son lot (#3955)."""
+    return badges_par_bail(
+        session,
+        baux_en_cours_du_bailleur(session, user.id),
+        _candidats_du_bailleur(session, user),
+        langue=langue_de_la_requete(request),
+    )
 
 
 @router.get("/baux/{bail_id}/acces", response_model=List[AccesOut])
@@ -323,7 +402,10 @@ def recuperer_acces(
     récupérés. Sinon tous les accès du bail le sont (comportement historique).
     """
     bail = exiger_bail_du_bailleur(session, bail_id, user)
-    return rendre_les_choisis(session, bail, data, user, langue=langue_de_la_requete(request))
+    candidats = _candidats_du_bailleur(session, user)
+    return rendre_les_choisis(
+        session, bail, data, candidats, user, langue=langue_de_la_requete(request)
+    )
 
 
 @router.get("/baux/{bail_id}/acces/historique", response_model=List[RemiseAccesOut])
@@ -378,6 +460,8 @@ class BailLocataireOut(BaseModel):
     bailleur_email: Optional[str]
     bailleur_telephone: Optional[str]
     date_entree: date
+    #: Faux : personne ne connaît la date ; `date_entree` est le jour de la saisie (#3956).
+    date_entree_connue: bool = True
     date_sortie_prevue: Optional[date]
     statut: StatutBail
     acces: List[AccesOut] = []
@@ -430,6 +514,7 @@ def mon_bail(
         #  `nom`, et la route levait dès que le lot du bail avait un bâtiment —
         #  le locataire lisait « Impossible de charger votre bail ».
         lot_batiment_nom=libelle_batiment_ou(bail_bat, None, langue=langue),
+        **entree_servie(bail),
         bailleur_nom=bailleur.nom if bailleur else "",
         bailleur_prenom=bailleur.prenom if bailleur else "",
         bailleur_email=bailleur.email if bailleur else None,

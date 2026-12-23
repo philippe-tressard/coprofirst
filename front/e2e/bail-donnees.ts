@@ -28,4 +28,5 @@ export const BAIL = {
 	locataire_cle: 'compte:55',
 	locataire_email: 'paul@exemple.test',
 	date_entree: '2026-01-01',
+	date_entree_connue: true,
 };

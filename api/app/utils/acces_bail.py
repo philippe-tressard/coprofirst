@@ -45,6 +45,33 @@ def baux_en_cours_du_locataire(session: Session, locataire_id: int) -> list[Loca
     )
 
 
+def baux_en_cours_du_bailleur(session: Session, bailleur_id: int) -> list[LocationBail]:
+    """Les baux de ce bailleur qui ne sont pas terminés (#3955)."""
+    return list(
+        session.exec(
+            select(LocationBail).where(
+                LocationBail.bailleur_id == bailleur_id,
+                LocationBail.statut != StatutBail.termine,
+            )
+        ).all()
+    )
+
+
+def hors_bail_du_lot(objet, bail) -> bool:
+    """Ce badge est « chez le locataire » du lot de ce bail en cours, sans qu'un bail l'ait remis ?
+
+    L'import du syndic et la déclaration du locataire (`rattachement_locataire`) le
+    posent ainsi. Il était refusé partout — « déjà affecté à un autre bail » —, donc
+    ni remis ni repris (#3955). Le badge d'un AUTRE lot reste à son locataire.
+    """
+    return bool(
+        objet.chez_locataire
+        and objet.bail_id is None
+        and objet.lot_id == bail.lot_id
+        and bail.statut != StatutBail.termine
+    )
+
+
 def objets_remis(session: Session, bail_id: int) -> list[RemiseObjet]:
     """Les objets que le bailleur a remis au locataire avec CE bail (#3432)."""
     return list(session.exec(select(RemiseObjet).where(RemiseObjet.bail_id == bail_id)).all())
@@ -148,4 +175,12 @@ def historique(session: Session, bail_id: int) -> list[RemiseAcces]:
     )
 
 
-__all__ = ["adopter_declares", "confies", "historique", "remettre", "rendre_au_bailleur"]
+__all__ = [
+    "adopter_declares",
+    "baux_en_cours_du_bailleur",
+    "confies",
+    "historique",
+    "hors_bail_du_lot",
+    "remettre",
+    "rendre_au_bailleur",
+]

@@ -77,7 +77,8 @@ def _coordonnees(p: PersonneLiee) -> str:
 def _baux(baux: list[BailFiche], t: Texte) -> str:
     lignes = []
     for b in baux:
-        periode = f"{_jour(b.date_entree)} → {_jour(b.date_sortie_reelle or b.date_sortie_prevue)}"
+        entree = _jour(b.date_entree) if b.date_entree_connue else "—"
+        periode = f"{entree} → {_jour(b.date_sortie_reelle or b.date_sortie_prevue)}"
         objets = ", ".join(f"{o.quantite} × {_e(o.libelle)}" for o in b.objets)
         details = "<br>".join(
             x for x in (_coordonnees(b.locataire), objets, _e(b.notes) if b.notes else "") if x

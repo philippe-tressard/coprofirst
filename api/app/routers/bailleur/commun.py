@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 from app.auth.appartenance import conseil_decide_des_acces
 from app.utils.bailleur_du_lot import coproprietaires_des_lots
+from app.utils.entree_bail import entree_servie
 from app.utils.lecture import lire_objet
 from app.utils.locataire_du_bail import champs_du_locataire
 from app.models.core import (
@@ -63,6 +64,8 @@ class BailOut(BaseModel):
     locataire_email: Optional[str]
     locataire_telephone: Optional[str]
     date_entree: date
+    #: Faux : personne ne connaît la date ; `date_entree` est le jour de la saisie (#3956).
+    date_entree_connue: bool = True
     date_sortie_prevue: Optional[date]
     date_sortie_reelle: Optional[date]
     statut: StatutBail
@@ -106,7 +109,7 @@ def lire_baux(session, baux, schema: type[BailOut] = BailOut) -> list[BailOut]:
         inscrits = coproprietaires_des_lots(session, {b.lot_id for b in baux})
         for b in baux:
             champs[b.id]["acces_par_le_conseil"] = conseil_decide_des_acces(b, inscrits[b.lot_id])
-    return [lire_objet(schema, b, **champs[b.id]) for b in baux]
+    return [lire_objet(schema, b, **champs[b.id], **entree_servie(b)) for b in baux]
 
 
 #  🔴 `BailCreate` A ÉTÉ RETIRÉ le 12/09/2026 (#932), avec l'endpoint qu'il
@@ -125,7 +128,7 @@ class BailCreateMulti(BaseModel):
     locataire_prenom: Optional[str] = None
     locataire_email: Optional[str] = None
     locataire_telephone: Optional[str] = None
-    date_entree: date
+    date_entree: Optional[date] = None
     date_sortie_prevue: Optional[date] = None
     notes: Optional[str] = None
 
@@ -136,6 +139,8 @@ class BailUpdate(BaseModel):
     locataire_prenom: Optional[str] = None
     locataire_email: Optional[str] = None
     locataire_telephone: Optional[str] = None
+    #  Se complète ou se corrige après coup (#3956) ; absent du corps, il ne bouge pas.
+    date_entree: Optional[date] = None
     date_sortie_prevue: Optional[date] = None
     notes: Optional[str] = None
 

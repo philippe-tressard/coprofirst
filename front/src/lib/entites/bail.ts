@@ -54,7 +54,9 @@ export const BAIL: EntiteDeclaree = {
 		{
 			id: 'quand',
 			objet: 'Date d’entrée · Sortie prévue',
-			requis: true,
+			exceptionPliage:
+				'Facultatif (un locataire en place depuis longtemps, dont personne ne connaît ' +
+				'l’arrivée, #3956), mais la date d’entrée se saisit presque à chaque fois.',
 		},
 		{ id: 'intervenant', sansObjet: SANS_OBJET_BAIL },
 		{

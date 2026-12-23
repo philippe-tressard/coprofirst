@@ -26,7 +26,7 @@
 	import { confirmer } from '#lib/confirmation.ts';
 	import { createEventDispatcher, onMount } from 'svelte';
 	import type { AccesBail, ClientAccesBail } from '#lib/api/index.ts';
-	import { accesDuBailleur } from '#lib/acces-bail.ts';
+	import { accesDuBailleur, seRend } from '#lib/acces-bail.ts';
 	import { basculerDans } from '#lib/utils.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
@@ -87,8 +87,8 @@
 	function isSelectable(acces: AccesBail): boolean {
 		if (bailId == null || lectureSeule) return false;
 		if (!acces.eligible_transfert) return false;
-		if (acces.chez_locataire && acces.bail_id !== bailId) return false;
-		return true;
+		//  « Chez le locataire » sans bail (l'import, sa déclaration) : il se reprend (#3955).
+		return !acces.chez_locataire || seRend(acces, bailId);
 	}
 
 	function clearSelection() {

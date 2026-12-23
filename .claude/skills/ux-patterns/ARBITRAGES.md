@@ -407,3 +407,17 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Écarté** : un objet libre « Vigik » ou « Télécommande » dans l'inventaire du bail (il ne serait pas le badge du registre, et la fenêtre du locataire ne le verrait pas) ; les badges de tous les lots de la personne (elle se regroupe par nom, homonymes compris) ; le conseil décidant sur un lot à deux copropriétaires inscrits sans bailleur — on ne choisit pas pour eux.
 - **Remplace** : l'e2e « sans bailleur inscrit, le bail n'offre pas les badges à confier » (#3778) ; le bouton « Accès » de l'en-tête de la personne, côté conseil, qui ouvrait les badges du membre du conseil lui-même.
 - **Tenu par** : `api/tests/test_acces_par_le_conseil.py`, `front/e2e/badges-du-lot.spec.ts`.
+
+### n° 99 · en vigueur — Les badges se lisent et se déplacent sous leur bail
+23/12/2026 · #3955 · l'utilisateur · §15
+- **Décidé** : sous chaque bail en cours (Espace CS › Baux et Mes lots › Gestion locative), les Vigik et télécommandes du lot, avec où ils sont — « Chez locataire », « Chez bailleur » — et le geste qui les déplace : « Remettre au locataire », « Rendre au bailleur ». Mêmes droits que la fenêtre « 🔑 Accès » (n° 98), qui garde le choix parmi tous les lots et l'historique. Un badge « chez le locataire » que ne porte aucun bail (l'import, la déclaration du locataire) se remet et se rend depuis le bail de SON lot ; « Tout récupérer » ne le prend pas. La vignette d'un lot y dit sa nature — « Logement », comme « Cave » et « Parking » (`libelle_nature`).
+- **Pourquoi** : « affiche les Vigik/TC déjà affectés, et donne la possibilité de les réaffecter au bailleur » ; ces badges hors bail étaient refusés, « Déjà affecté à un autre bail », alors qu'aucun bail ne les tenait.
+- **Écarté** : ouvrir au conseil les lots dont un copropriétaire est inscrit (contre le n° 98) ; le type complet « Appartement – T3 » sur la vignette.
+- **Tenu par** : `api/tests/test_badges_sous_le_bail.py`, `front/e2e/badges-du-lot.spec.ts`.
+
+### n° 100 · en vigueur — La date d'entrée d'un bail est facultative
+23/12/2026 · #3956 · l'utilisateur · §9
+- **Décidé** : ni « Nouveau locataire » ni « Nouveau bail » n'exige la date d'entrée. Vide, elle s'affiche « non renseignée » et se complète au crayon, sur tous les baux de la personne où elle manque. L'API sert alors le jour de la saisie, avec `date_entree_connue` à faux : les apps publiées décodent une date obligatoire.
+- **Pourquoi** : personne ne connaît l'arrivée des anciens locataires, et une date inventée passerait pour vraie.
+- **Écarté** : une date approchée ou conventionnelle ; servir un vide, qui casserait les apps publiées.
+- **Tenu par** : `api/tests/test_date_entree_facultative.py`, `front/e2e/nouvel-arrivant.spec.ts`.

@@ -12,6 +12,7 @@ cette personne, les badges DE ce lot) et ne fait que les rendre.
 from __future__ import annotations
 
 from collections import defaultdict
+from datetime import date
 from typing import Iterable, Optional
 
 from sqlmodel import Session, select
@@ -33,6 +34,7 @@ from app.utils.acces_constats_telecommandes import ecart_de_telecommande, ecarts
 from app.utils.alertes_lot import pour_le_conseil
 from app.utils.comptes import est_compte_technique
 from app.utils.constats import AVERTISSEMENT, INFORMATION, Constat, constat
+from app.utils.entree_bail import entree_servie
 from app.utils.etat_affaire import affaire_close, libelle_etat
 from app.utils.lecture import lire_objet
 from app.utils.locataire_du_bail import champs_du_locataire
@@ -121,7 +123,7 @@ class Nommeur:
 
 def baux_fiche(nommeur: Nommeur, baux: Iterable[LocationBail]) -> list[BailFiche]:
     """Les baux, le plus récent d'abord — le lot et le bailleur nommés."""
-    baux = sorted(baux, key=lambda b: b.date_entree, reverse=True)
+    baux = sorted(baux, key=lambda b: b.date_entree or date.min, reverse=True)
     nommeur.precharger(
         comptes=[i for b in baux for i in (b.bailleur_id, b.locataire_id)],
         lots=[b.lot_id for b in baux],
@@ -132,6 +134,7 @@ def baux_fiche(nommeur: Nommeur, baux: Iterable[LocationBail]) -> list[BailFiche
             BailFiche,
             b,
             **locataires[b.id],
+            **entree_servie(b),
             lot_nom=nommeur.lot(b.lot_id),
             statut_libelle=libelle_statut_bail(b.statut, nommeur.langue),
             bailleur=nommeur.bailleur(b),

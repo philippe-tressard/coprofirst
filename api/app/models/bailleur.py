@@ -61,7 +61,8 @@ class LocationBail(SQLModel, table=True):
     locataire_email: Optional[str] = None
     locataire_telephone: Optional[str] = None
 
-    date_entree: date
+    #  Vide : personne ne la connaît (#3956). Servie par `utils/entree_bail`.
+    date_entree: Optional[date] = None
     date_sortie_prevue: Optional[date] = None
     date_sortie_reelle: Optional[date] = None
     statut: StatutBail = StatutBail.actif
