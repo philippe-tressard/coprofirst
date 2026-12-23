@@ -69,6 +69,14 @@ test('la fiche d’une personne rend ses sections, le locataire sans compte et s
 	await expect(sommaire.getByRole('listitem')).toHaveCount(9);
 	await expect(sommaire).toContainText('À vérifier (1)');
 
+	//  Les deux occupants du logement : le titulaire du bail, puis sa conjointe inscrite.
+	const lots = page.getByRole('region', { name: /Lots et liens/ });
+	await expect(lots).toContainText('Paul ROUSSEL');
+	await expect(lots.getByRole('link', { name: 'Alice PERRIN' })).toHaveAttribute(
+		'href',
+		/personne=9/,
+	);
+
 	//  Le locataire du bail, sans compte : nommé, ses coordonnées du bail, aucune fiche.
 	const baux = page.getByRole('region', { name: /Baux/ });
 	await expect(baux).toContainText('Paul ROUSSEL');

@@ -14,8 +14,15 @@
 	//  diffère ce composant entier, chargé au premier geste.
 	import FormulaireBail from '#lib/components/FormulaireBail.svelte';
 	import { tenter } from '#lib/erreurs.ts';
-	import { champsLocataire, gestesBail, nomLocataire } from '#lib/bail.ts';
+	import {
+		bauxDeLaPersonne,
+		champsLocataire,
+		coordonnees,
+		gestesBail,
+		nomLocataire,
+	} from '#lib/bail.ts';
 	import type { Bail, MonLot } from '#lib/api/index.ts';
+	import { accesDuBailleur, accesDuConseil } from '#lib/acces-bail.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	/**  Les baux affichés — LIÉS : une correction s'y reporte. */
@@ -43,12 +50,23 @@
 		if (!bailEdite) return;
 		const cible = bailEdite;
 		await tenter(async () => {
-			const updated = await gestesBail(conseil).corriger(cible.id, {
+			const corriger = gestesBail(conseil).corriger;
+			const updated = await corriger(cible.id, {
 				...editLocataire,
 				date_sortie_prevue: editLocataire.date_sortie_prevue || null,
 				locataire_id: editLocataireId ?? null,
 			});
-			baux = baux.map((b) => (b.id === updated.id ? { ...updated, objets: b.objets } : b));
+			//  Le crayon est celui de la PERSONNE, en tête de son bloc (`parPersonne`) : ses
+			//  autres baux en cours reçoivent le même locataire, sinon corriger un nom
+			//  scinderait le bloc — jamais ceux d'un homonyme (`bauxDeLaPersonne`). Le reste
+			//  (sortie prévue, notes) est propre à chaque bail.
+			const personne = { locataire_id: editLocataireId ?? null, ...coordonnees(editLocataire) };
+			const freres = bauxDeLaPersonne(baux, cible);
+			const relus = [updated, ...(await Promise.all(freres.map((b) => corriger(b.id, personne))))];
+			baux = baux.map((b) => {
+				const relu = relus.find((r) => r.id === b.id);
+				return relu ? { ...relu, objets: b.objets } : b;
+			});
 			bailEdite = null;
 		}, $t('Informations mises à jour'));
 	}
@@ -78,6 +96,8 @@
 				bailId={bail.id}
 				titre={$t('Accès — {nom}', { nom: nomLocataire(bail, $t) })}
 				{typeLot}
+				client={conseil ? accesDuConseil : accesDuBailleur}
+				lectureSeule={conseil && !bail.acces_par_le_conseil}
 				on:fermer={() => (bailAcces = null)}
 			/>
 		{/snippet}

@@ -45,6 +45,8 @@ from tests.aides_affaire import _compte, _creer, session  # noqa: F401
 
 #: Les colonnes `*_id` sans clé étrangère qui NE désignent PAS un compte.
 PAS_UN_COMPTE: dict[tuple[str, str], str] = {
+    ("remise_acces", "bail_id"): "un bail, simple repère : la trace lui survit (#3934)",
+    ("remise_acces", "objet_id"): "un badge (Vigik ou télécommande, selon `type_acces`)",
     ("annonce_hall", "ticket_id"): "une affaire",
     ("courriel_a_classer", "releve_id"): "une ligne du journal des relèves",
     ("courriel_a_classer", "ticket_id"): "une affaire",

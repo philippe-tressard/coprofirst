@@ -7,12 +7,14 @@
  *    2. une case mène à la fiche du lot, et la fiche ramène au schéma, le lot allumé ;
  *    3. `?lot=` allume ce lot et l'amène à l'écran ;
  *    4. la recherche allume les lots dont le numéro ou la porte répond, et les compte ;
- *    5. rien ne déborde en largeur au téléphone (`@mise-en-page`).
+ *    5. rien ne déborde en largeur au téléphone (`@mise-en-page`) ;
+ *    6. la résidence située, le plan à l'échelle montre les bâtiments rattachés, et eux
+ *       seuls, avec ses sources (#3930).
  *
  *  Les réponses simulées ont le TYPE du client (`#lib/api/schema-coupe`) : un champ que le
  *  serveur ajoute s'ajoute ici (#3446). Les lots sont inventés.
  */
-import type { CaseLotCoupe, SchemaCoupe } from '../src/lib/api';
+import type { CaseLotCoupe, PlanResidence, SchemaCoupe } from '../src/lib/api';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
 import { attendreSansDefilementHorizontal, elargirLeTexte } from './defilement';
 
@@ -135,4 +137,76 @@ test('le schéma tient dans la largeur de l’écran @mise-en-page', async ({ pa
 	await expect(page.getByRole('heading', { name: 'SS 2' })).toBeVisible();
 	await elargirLeTexte(page);
 	await attendreSansDefilementHorizontal(page, 'le plan des lots');
+});
+
+const PLAN_SITUE: PlanResidence = {
+	situe: true,
+	adresse_lue: '1 rue Inventée 00001 Exempleville',
+	angle: 0,
+	lu_le: null,
+	source:
+		'Sources : IGN — BD TOPO®, cadastre (API Carto), Base adresse nationale ; Licence Ouverte 2.0',
+	largeur: 44,
+	hauteur: 34,
+	parcelles: [
+		[
+			[2, 2],
+			[42, 2],
+			[42, 32],
+			[2, 32],
+		],
+	],
+	contours: [
+		{
+			id: 1,
+			reference: 'BATIMENT_ESSAI_1',
+			batiment_id: 1,
+			libelle: 'Bât. 1 (D)',
+			points: [
+				[7, 7],
+				[17, 7],
+				[17, 27],
+				[7, 27],
+			],
+			centre: [12, 17],
+			surface: 200,
+			rang: 1,
+			notable: true,
+		},
+		{
+			id: 2,
+			reference: 'ANNEXE_ESSAI',
+			batiment_id: null,
+			libelle: '',
+			points: [
+				[35, 5],
+				[38, 5],
+				[38, 8],
+				[35, 8],
+			],
+			centre: [36.5, 6.5],
+			surface: 9,
+			rang: 2,
+			notable: false,
+		},
+	],
+	batiments: [{ id: 1, libelle: 'Bât. 1 (D)' }],
+};
+
+test('la résidence située, le plan à l’échelle montre ses bâtiments rattachés et ses sources', async ({
+	page,
+}) => {
+	await simulerApi(page, (chemin) =>
+		chemin === '/api/lots/schema-coupe' ? SCHEMA : chemin === '/api/plan' ? PLAN_SITUE : undefined,
+	);
+	await page.goto('/espace-cs/plan-lots');
+	await attendreHydratation(page);
+
+	const dessin = page.getByRole('img', { name: /à l’échelle/ });
+	await expect(dessin).toBeVisible();
+	await expect(dessin.locator('text', { hasText: 'Bât. 1 (D)' })).toHaveCount(1);
+	//  L'annexe sans bâtiment ne se trace pas pour le conseil : un polygone par bâtiment
+	//  rattaché, plus la parcelle.
+	await expect(dessin.locator('polygon')).toHaveCount(2);
+	await expect(page.getByText(/Sources : IGN/)).toBeVisible();
 });

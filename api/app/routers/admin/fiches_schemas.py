@@ -22,7 +22,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.routers.acces.vues import AccesAdminOut
 from app.routers.bailleur.commun import BailArrivantOut
@@ -90,8 +90,12 @@ class LotDeLaPersonne(LotRead):
     """Un lot de la personne — `type_lien` (hérité) dit son lien, ici en clair aussi."""
 
     type_lien_libelle: str = ""
-    #: Qui l'occupe à ce titre : le locataire du bail en cours, s'il y en a un.
-    occupant: Optional[PersonneLiee] = None
+    #: Qui l'occupe en location : le locataire du bail en cours, puis les comptes liés au lot
+    #: comme locataires (un bail ne porte qu'un nom, le conjoint a son lien). Vide sinon.
+    occupants: list[PersonneLiee] = []
+    #: ⚠️ Remplacé par `occupants` — le premier d'entre eux, le temps du retrait annoncé
+    #: (`contrat/retraits.RETRAITS`).
+    occupant: Optional[PersonneLiee] = Field(default=None, json_schema_extra={"deprecated": True})
     #: Quand la personne n'en est pas copropriétaire (locataire, occupant…) : à qui est ce
     #: lot — ses comptes copropriétaires, sinon le nom du fichier des lots. Vide sinon.
     coproprietaires: list[PersonneLiee] = []

@@ -29,6 +29,7 @@ export const LOTS: Record<string, string> = {
 	'Vous venez de créer un compte sur la plateforme.':
 		'You have just created an account on the platform.',
 	'Nouvel arrivant': 'Newcomer',
+	'Nouveau locataire': 'New tenant',
 	'{arrivant} : vous emménagez réellement dans la résidence (Démarches nouvel arrivant : interphone, BAL, ...)':
 		'{arrivant}: you are actually moving into the residence (newcomer steps: intercom, letterbox, ...)',
 	'Déjà résident': 'Already a resident',
@@ -141,6 +142,14 @@ export const LOTS: Record<string, string> = {
 	'Chez bailleur': 'With landlord',
 	Recommandé: 'Recommended',
 	'Tout récupérer': 'Take all back',
+	'📁 Historique des badges': '📁 Access fob history',
+	'Aucun badge remis ni repris pour ce bail.':
+		'No access fob handed over or taken back for this lease.',
+	'remis au locataire par {auteur}': 'handed to the tenant by {auteur}',
+	'repris par {auteur}': 'taken back by {auteur}',
+	'rendu à la fin du bail': 'returned at the end of the lease',
+	'Un copropriétaire est inscrit sur ce lot : il décide seul de ses badges.':
+		'A co-owner is registered on this unit: they alone decide on its access fobs.',
 	'Récupérer ({n})': 'Take back ({n})',
 	'Transférer ({n})': 'Transfer ({n})',
 	'Sélectionnez un lot': 'Select a unit',

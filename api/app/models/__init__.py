@@ -24,6 +24,8 @@ from app.models.courriel import MessageVerse as MessageVerse
 from app.models.courriel import VersementCourriel as VersementCourriel
 from app.models.courriel import CourrielAClasser as CourrielAClasser
 from app.models.perimetre import LotPerimetre as LotPerimetre
+from app.models.plan import PlanBatiment as PlanBatiment
+from app.models.plan import PlanRepere as PlanRepere
 from app.models.perimetre import Perimetre as Perimetre
 from app.models.equipements import Equipement as Equipement
 from app.models.equipements import EquipementPerimetre as EquipementPerimetre
@@ -46,6 +48,7 @@ from app.models.diagnostics import DiagnosticRapport as DiagnosticRapport
 from app.models.diagnostics import DiagnosticType as DiagnosticType
 from app.models.lot_import import LotImport as LotImport
 from app.models.acces import PersonneExterieure as PersonneExterieure
+from app.models.acces import RemiseAcces as RemiseAcces
 from app.models.bailleur import LocationBail as LocationBail
 from app.models.delegations import Delegation as Delegation
 from app.models.synthese import SyntheseAffaire as SyntheseAffaire

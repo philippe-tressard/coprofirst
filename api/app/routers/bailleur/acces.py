@@ -25,6 +25,7 @@ from app.auth.appartenance import exiger_bail_du_bailleur
 from app.utils.acces_bail import (
     baux_en_cours_du_locataire,
     confies,
+    historique,
     remettre,
     rendre_au_bailleur,
 )
@@ -32,6 +33,7 @@ from app.utils.acces_gestes import etat_avant, noter_modifie, noter_si_modifie
 from app.utils.etages import etage_label
 from app.utils import noms
 from app.utils.lecture import lire_objet
+from app.utils.recuperer import precharger
 from app.utils.libelles_lot import libelle_type_complet, libelle_type_lot
 from app.utils.porteurs_acces import acces_de
 from app.utils.types_acces import TYPES_ACCES
@@ -158,16 +160,14 @@ def mes_acces(
     ]
 
 
-@router.get("/baux/{bail_id}/acces", response_model=List[AccesOut])
-def acces_du_bail(
-    bail_id: int,
-    user: Utilisateur = Depends(require_proprietaire),
-    session: Session = Depends(get_session),
-    request: Request = None,  # injectée par FastAPI ; `None` hors requête
-):
-    """Les badges du bailleur, avec ce qui les rend transférables à CE bail."""
-    langue = langue_de_la_requete(request)
-    bail = exiger_bail_du_bailleur(session, bail_id, user)
+def lister_pour_le_bail(
+    session: Session, bail, candidats: dict[str, list], *, langue: str
+) -> List[AccesOut]:
+    """Les badges candidats, avec ce qui les rend transférables à CE bail.
+
+    Les candidats : ceux du bailleur (`acces_de`), ou ceux du lot pour le conseil
+    (`acces_conseil`, #3934) — le reste est écrit une fois, pour les deux.
+    """
     nature_bail = _nature_du_bail(session, bail)
     lot_map = {lot.id: lot for lot in session.exec(select(Lot)).all()}
     result = []
@@ -175,7 +175,7 @@ def acces_du_bail(
         #  Bail parking/cave : pas de Vigik affiché (télécommandes seulement).
         if t.cle == "vigik" and nature_bail != "appartement":
             continue
-        for o in acces_de(session, t, user.id):
+        for o in candidats.get(t.cle, []):
             motif = _motif_non_transferable(t.cle, o, bail, nature_bail, lot_map)
             recommande = motif is None and not o.chez_locataire and o.lot_id in (None, bail.lot_id)
             result.append(
@@ -193,6 +193,106 @@ def acces_du_bail(
     return result
 
 
+def remettre_les_choisis(
+    session: Session,
+    bail,
+    data: TransfertAccesIn,
+    candidats: dict[str, list],
+    acteur: Utilisateur,
+    *,
+    langue: str,
+) -> List[AccesOut]:
+    """Remettre au locataire ceux des candidats que le corps désigne — puis `commit`."""
+    if bail.statut == StatutBail.termine:
+        raise HTTPException(400, "Bail terminé — impossible de transférer des accès")
+    nature_bail = _nature_du_bail(session, bail)
+    lot_map = {lot.id: lot for lot in session.exec(select(Lot)).all()}
+    updated = []
+    for t in TYPES_ACCES.values():
+        #  🔒 Seuls les CANDIDATS : un identifiant quelconque glissé dans le corps est ignoré.
+        les_siens = {o.id: o for o in candidats.get(t.cle, [])}
+        for oid in getattr(data, _CHAMP_IDS[t.cle]):
+            o = les_siens.get(oid)
+            if o is None:
+                continue
+            motif = _motif_non_transferable(t.cle, o, bail, nature_bail, lot_map)
+            if motif:
+                raise HTTPException(400, motif)
+            etat = etat_avant(o)
+            remettre(session, t.cle, o, bail, acteur.id)
+            noter_si_modifie(o, etat, acteur)
+            session.add(o)
+            updated.append(_sortie(session, lot_map, t.cle, o, langue=langue))
+    session.commit()
+    return updated
+
+
+def rendre_les_choisis(
+    session: Session, bail, data: TransfertAccesIn, acteur: Utilisateur, *, langue: str
+) -> List[AccesOut]:
+    """Les badges du bail reviennent — ceux que le corps désigne, ou tous ; puis `commit`."""
+    choix = None
+    if data.vigik_ids or data.tc_ids:
+        choix = {cle: getattr(data, champ) for cle, champ in _CHAMP_IDS.items()}
+    lot_map = {lot.id: lot for lot in session.exec(select(Lot)).all()}
+    rendus = rendre_au_bailleur(session, bail, choix, acteur.id)
+    for _, o in rendus:
+        noter_modifie(o, acteur)
+    session.commit()
+    return [_sortie(session, lot_map, cle, o, langue=langue) for cle, o in rendus]
+
+
+class RemiseAccesOut(BaseModel):
+    """Une remise ou un retour d'un badge du bail, et son auteur (#3934)."""
+
+    type: str  # vigik | telecommande
+    code: str
+    geste: str  # remis | rendu
+    #: L'auteur en clair (« Ancien résident » si son compte est effacé) ; vide pour un
+    #: retour sans auteur — la fin ou la suppression du bail.
+    auteur: Optional[str] = None
+    le: datetime
+
+
+def historique_du_bail(session: Session, bail) -> List[RemiseAccesOut]:
+    """Les remises et retours des badges de ce bail, le plus récent d'abord."""
+    lignes = historique(session, bail.id)
+    ids = {r.acteur_id for r in lignes if r.acteur_id}
+    acteurs = {u.id: u for u in precharger(session, Utilisateur, ids)}
+    return [
+        RemiseAccesOut(
+            type=r.type_acces,
+            code=r.code,
+            geste=r.geste,
+            auteur=(
+                noms.nom_auteur(acteurs.get(r.acteur_id))
+                if r.acteur_id or r.geste == "remis"
+                else None
+            ),
+            le=r.le,
+        )
+        for r in lignes
+    ]
+
+
+def _candidats_du_bailleur(session: Session, user: Utilisateur) -> dict[str, list]:
+    return {t.cle: acces_de(session, t, user.id) for t in TYPES_ACCES.values()}
+
+
+@router.get("/baux/{bail_id}/acces", response_model=List[AccesOut])
+def acces_du_bail(
+    bail_id: int,
+    user: Utilisateur = Depends(require_proprietaire),
+    session: Session = Depends(get_session),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
+):
+    """Les badges du bailleur, avec ce qui les rend transférables à CE bail."""
+    bail = exiger_bail_du_bailleur(session, bail_id, user)
+    return lister_pour_le_bail(
+        session, bail, _candidats_du_bailleur(session, user), langue=langue_de_la_requete(request)
+    )
+
+
 @router.post("/baux/{bail_id}/transferer-acces", response_model=List[AccesOut])
 def transferer_acces(
     bail_id: int,
@@ -202,31 +302,11 @@ def transferer_acces(
     request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Remettre des badges au locataire du bail — il les a désormais en main."""
-    langue = langue_de_la_requete(request)
     bail = exiger_bail_du_bailleur(session, bail_id, user)
-    if bail.statut == StatutBail.termine:
-        raise HTTPException(400, "Bail terminé — impossible de transférer des accès")
-    nature_bail = _nature_du_bail(session, bail)
-    lot_map = {lot.id: lot for lot in session.exec(select(Lot)).all()}
-    updated = []
-    for t in TYPES_ACCES.values():
-        #  🔒 Seuls les badges dont le bailleur est PORTEUR : un identifiant
-        #  quelconque glissé dans le corps est ignoré, comme avant.
-        les_siens = {o.id: o for o in acces_de(session, t, user.id)}
-        for oid in getattr(data, _CHAMP_IDS[t.cle]):
-            o = les_siens.get(oid)
-            if o is None:
-                continue
-            motif = _motif_non_transferable(t.cle, o, bail, nature_bail, lot_map)
-            if motif:
-                raise HTTPException(400, motif)
-            etat = etat_avant(o)
-            remettre(o, bail)
-            noter_si_modifie(o, etat, user)
-            session.add(o)
-            updated.append(_sortie(session, lot_map, t.cle, o, langue=langue))
-    session.commit()
-    return updated
+    candidats = _candidats_du_bailleur(session, user)
+    return remettre_les_choisis(
+        session, bail, data, candidats, user, langue=langue_de_la_requete(request)
+    )
 
 
 @router.post("/baux/{bail_id}/recuperer-acces", response_model=List[AccesOut])
@@ -242,17 +322,20 @@ def recuperer_acces(
     Si ``data.vigik_ids`` ou ``data.tc_ids`` sont fournis, seuls ces accès sont
     récupérés. Sinon tous les accès du bail le sont (comportement historique).
     """
-    langue = langue_de_la_requete(request)
     bail = exiger_bail_du_bailleur(session, bail_id, user)
-    choix = None
-    if data.vigik_ids or data.tc_ids:
-        choix = {cle: getattr(data, champ) for cle, champ in _CHAMP_IDS.items()}
-    lot_map = {lot.id: lot for lot in session.exec(select(Lot)).all()}
-    rendus = rendre_au_bailleur(session, bail, choix)
-    for _, o in rendus:
-        noter_modifie(o, user)
-    session.commit()
-    return [_sortie(session, lot_map, cle, o, langue=langue) for cle, o in rendus]
+    return rendre_les_choisis(session, bail, data, user, langue=langue_de_la_requete(request))
+
+
+@router.get("/baux/{bail_id}/acces/historique", response_model=List[RemiseAccesOut])
+def historique_des_acces(
+    bail_id: int,
+    user: Utilisateur = Depends(require_proprietaire),
+    session: Session = Depends(get_session),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
+):
+    """Qui a remis ou repris les badges de ce bail, et quand — le conseil compris (#3934)."""
+    bail = exiger_bail_du_bailleur(session, bail_id, user)
+    return historique_du_bail(session, bail)
 
 
 # ── Vue locataire : voir les accès reçus de son bailleur ──────────────────────
