@@ -28,15 +28,9 @@ import type {
 } from '../src/lib/api';
 import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
 import { attendreSansDefilementHorizontal, elargirLeTexte } from './defilement';
+import { rect } from './plan-formes';
 
 const ADMIN = { ...MEMBRE_CS, role: 'admin', roles: ['admin'] };
-
-const rect = (x: number, y: number, l: number, h: number): PointsPlan => [
-	[x, y],
-	[x + l, y],
-	[x + l, y + h],
-	[x, y + h],
-];
 
 function lot(id: number, numero: string) {
 	return { id, numero, nom_du_lot: `Logement (lot ${800 + id})`, nature: 'logement' };

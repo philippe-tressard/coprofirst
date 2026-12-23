@@ -142,7 +142,9 @@ def test_un_locataire_voit_l_etage_de_son_bail_en_cours(scene, statut, attendus)
         )
         s.commit()
         assert not s.exec(select(UserLot).where(UserLot.user_id == ident)).all()
-    assert len(http.get("/plan/mes-niveaux").json()) == attendus
+    recu = http.get("/plan/mes-niveaux")
+    assert recu.status_code == 200, recu.text
+    assert len(recu.json()) == attendus
 
 
 def test_deux_de_mes_lots_sur_le_meme_etage_sont_tous_deux_miens(scene):

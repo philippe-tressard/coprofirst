@@ -11,16 +11,10 @@
  *  Le masquage des voisins se juge sur l'API (`test_plan_mes_niveaux.py`). Formes inventées.
  */
 import type { Page } from '@playwright/test';
-import type { NiveauATracer, PointsPlan, ZoneATracer } from '../src/lib/api';
+import type { NiveauATracer, ZoneATracer } from '../src/lib/api';
 import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
 import { attendreSansDefilementHorizontal } from './defilement';
-
-const rect = (x: number, y: number, l: number, h: number): PointsPlan => [
-	[x, y],
-	[x + l, y],
-	[x + l, y + h],
-	[x, y + h],
-];
+import { rect } from './plan-formes';
 
 const LOTS = [
 	{ id: 11, numero: '811', nom_du_lot: 'Logement 11 (lot 811)', type: 'appartement', etage: 1 },

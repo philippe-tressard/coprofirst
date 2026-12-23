@@ -25,6 +25,7 @@ from app.models.plan import (
 )
 from app.utils import messages_api
 from app.utils.acces_bail import baux_en_cours_du_locataire
+from app.utils.lecture import lire_objet
 from app.utils.libelles_lot import nom_sans_acte
 from app.utils.lots_rattaches import lots_du_compte
 from app.utils.plan import aires
@@ -37,6 +38,7 @@ from app.utils.plan.niveaux import (
     ZonePlan,
     lire_niveau,
 )
+from app.utils.recuperer import precharger
 
 MON_LOT = "mon_lot"
 AUTRE_LOT = "autre_lot"
@@ -76,10 +78,7 @@ def niveaux_de_mes_lots(session: Session, user_id: int, langue: str) -> list[Niv
     niveaux = session.exec(
         select(PlanNiveau).where(PlanNiveau.id.in_(ou)).order_by(PlanNiveau.etage.desc())
     ).all()
-    noms = {
-        lot.id: nom_sans_acte(lot, langue)
-        for lot in session.exec(select(Lot).where(Lot.id.in_(miens))).all()
-    }
+    noms = {lot.id: nom_sans_acte(lot, langue) for lot in precharger(session, Lot, miens)}
     return [_taire(lire_niveau(session, n, langue), noms, langue) for n in niveaux]
 
 
@@ -91,17 +90,10 @@ def _taire(niveau: NiveauPlan, noms: dict[int, str], langue: str) -> NiveauDeMes
         for t, libelle in _LIBELLES.items()
         if t in teintes
     ]
-    return NiveauDeMesLots(
-        id=niveau.id,
-        batiment_id=niveau.batiment_id,
-        batiment=niveau.batiment,
-        etage=niveau.etage,
-        libelle=niveau.libelle,
+    return lire_objet(
+        NiveauDeMesLots,
+        niveau,
         lots=[i for i in niveau.lots if i in noms],
-        contours=niveau.contours,
-        orientations=niveau.orientations,
-        cadre=niveau.cadre,
-        entrees=niveau.entrees,
         legende=legende + [e for e in niveau.legende if e.teinte in teintes],
         zones=zones,
     )

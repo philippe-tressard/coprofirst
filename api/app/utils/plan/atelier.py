@@ -27,8 +27,8 @@ from app.models.plan import (
     PlanNiveau,
     PlanRepere,
     PlanZone,
+    PlanZoneLot,
 )
-from app.models.plan import PlanZoneLot
 from app.utils.etages import ETAGE_MAX, ETAGE_MIN
 from app.utils.plan import aires, geo
 from app.utils.plan.niveaux import (

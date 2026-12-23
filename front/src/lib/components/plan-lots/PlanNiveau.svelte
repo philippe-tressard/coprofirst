@@ -70,6 +70,18 @@
 	}
 </script>
 
+{#snippet trace(z: ZoneATracer)}
+	<ZoneTracee
+		points={z.points}
+		teinte={z.teinte}
+		libelle={z.libelle}
+		centre={z.centre}
+		seuils={z.seuils}
+		{tailleMax}
+		allume={estAllumee(z, allumes, choisie)}
+	/>
+{/snippet}
+
 <figure class="niveau">
 	<div class="card cadre">
 		{#each cotes as c (c.cle)}
@@ -108,26 +120,10 @@
 						on:click={() => (choisie = z)}
 						on:keydown={(e) => auClavier(e, z)}
 					>
-						<ZoneTracee
-							points={z.points}
-							teinte={z.teinte}
-							libelle={z.libelle}
-							centre={z.centre}
-							seuils={z.seuils}
-							{tailleMax}
-							allume={estAllumee(z, allumes, choisie)}
-						/>
+						{@render trace(z)}
 					</g>
 				{:else}
-					<ZoneTracee
-						points={z.points}
-						teinte={z.teinte}
-						libelle={z.libelle}
-						centre={z.centre}
-						seuils={z.seuils}
-						{tailleMax}
-						allume={estAllumee(z, allumes, choisie)}
-					/>
+					{@render trace(z)}
 				{/if}
 			{/each}
 			<!--  Par-dessus toutes les zones : le couloir, tracé après, en couvrait la moitié. -->
@@ -137,7 +133,11 @@
 			{#each niveau.entrees as e, i (i)}
 				<FlecheEntree depuis={e.depuis} vers={e.vers} libelle={e.libelle} taille={tailleMax} />
 			{/each}
-			<g class="echelle" transform="translate({vue[0] + vue[2] * 0.03} {vue[1] + vue[3] * 0.98})">
+			<!--  À une marge du bas qui suit le texte, donc la largeur : un sous-sol tout en long le coupait. -->
+			<g
+				class="echelle"
+				transform="translate({vue[0] + vue[2] * 0.03} {vue[1] + vue[3] - vue[2] * 0.016})"
+			>
 				<line x1="0" y1="0" x2={barre} y2="0" vector-effect="non-scaling-stroke" />
 				<text x={barre + vue[2] * 0.012} y="0" font-size={vue[2] / 42}>
 					{$t('{n} m', { n: fmtNombre(barre) })}
