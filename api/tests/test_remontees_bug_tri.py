@@ -8,8 +8,6 @@ dépôt privé dont la source vit ici.
 
 from __future__ import annotations
 
-import ast
-import importlib
 import json
 import pathlib
 import re
@@ -18,6 +16,7 @@ import pytest
 import yaml
 
 from app.utils.remontees_bug import contrat, tri
+from tests.aides_remontees_bug import appels_print, importer_script
 
 RACINE = pathlib.Path(__file__).resolve().parents[2]
 WORKFLOW = RACINE / "infra" / "signalements" / "tri-signalements.yml"
@@ -27,8 +26,7 @@ SCRIPT = RACINE / "api" / "scripts" / "trier_signalement.py"
 @pytest.fixture
 def script(monkeypatch):
     """Le script du workflow, importé comme un module (il vit hors du paquet `app`)."""
-    monkeypatch.syspath_prepend(str(SCRIPT.parent))
-    return importlib.import_module(SCRIPT.stem)
+    return importer_script(monkeypatch, "trier_signalement")
 
 
 def _verdict(**champs) -> str:
@@ -351,12 +349,7 @@ def test_le_workflow_ne_se_relance_pas_sur_les_gestes_des_apps():
 
 def test_le_journal_ne_porte_aucun_texte_du_signalement():
     """Le journal d'Actions se garde 90 jours : un `print` ne lit ni un titre ni un texte."""
-    source = SCRIPT.read_text(encoding="utf-8")
-    appels = [
-        ast.get_source_segment(source, n)
-        for n in ast.walk(ast.parse(source))
-        if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "print"
-    ]
+    appels = appels_print(SCRIPT)
     assert len(appels) >= 3
     for appel in appels:
         assert not re.search(r"title|body|corps|donnees|analyse|message", appel), appel
