@@ -27,6 +27,8 @@ secrets/
 .active
 # Marque posée sur l'actif par le standby qui redémarre pour son noyau (#1395)
 .redemarrage-noyau
+# Journaux de l'API gardés d'une recréation du conteneur à l'autre, sur les nœuds (#3945)
+/journaux/
 *.bak
 
 # Node / frontend
