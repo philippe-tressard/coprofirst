@@ -123,6 +123,31 @@ def acces_de(session: Session, type_acces, user_id: int) -> list:
     return [o for o in objets if user_id in par_objet[o.id]]
 
 
+def comptes_porteurs(session: Session, objets: Iterable) -> dict[int, list]:
+    """`{id de l'objet: les COMPTES à nommer}`, classés par nom — vide pour le badge d'un
+    prestataire. La colonne du parc et la fiche du conseil nomment par ici.
+
+    Un nom une fois (signalé le 17/12/2026) : deux comptes au même « Prénom NOM » sur un
+    lot — un doublon d'inscription — se lisaient « X, X ». Un conjoint, un parent,
+    autrement nommé, reste.
+    """
+    from app.models.core import Utilisateur
+    from app.utils.noms import cle_de_classement, nom_affiche
+
+    objets = list(objets)
+    par_objet = porteurs_par_acces(session, objets)
+    sortie: dict[int, list] = {}
+    for o in objets:
+        ids = () if o.prestataire_id else par_objet[o.id]
+        comptes = [u for u in (session.get(Utilisateur, uid) for uid in ids) if u]
+        comptes.sort(key=lambda u: cle_de_classement(u.prenom, u.nom))
+        uniques: dict[str, object] = {}
+        for u in comptes:
+            uniques.setdefault(nom_affiche(u.prenom, u.nom), u)
+        sortie[o.id] = list(uniques.values())
+    return sortie
+
+
 def _porteurs_affiches(session: Session, objets: list) -> dict[int, tuple]:
     """`{id: (ce que la colonne affiche, la personne qui la classe, sans compte ?)}`.
 
@@ -143,16 +168,11 @@ def _porteurs_affiches(session: Session, objets: list) -> dict[int, tuple]:
     quand la colonne montrait les porteurs du lot — trié, tout badge sans détenteur
     retombait dans l'ordre des codes (signalé le 16/12/2026).
     """
-    from app.models.core import Utilisateur
     from app.utils.acces_prestataire import noms_des_prestataires
     from app.utils.lot_des_imports import nom_du_fichier_par_lot
-    from app.utils.noms import (
-        cle_de_classement,
-        nom_affiche,
-        nom_du_fichier_affiche,
-    )
+    from app.utils.noms import nom_affiche, nom_du_fichier_affiche
 
-    par_objet = porteurs_par_acces(session, objets)
+    par_objet = comptes_porteurs(session, objets)
     fichier = nom_du_fichier_par_lot(session)
     entreprises = noms_des_prestataires(session, objets)
     lus: dict[int, tuple] = {}
@@ -161,13 +181,8 @@ def _porteurs_affiches(session: Session, objets: list) -> dict[int, tuple]:
             nom = entreprises[o.prestataire_id]
             lus[o.id] = (nom, ("prestataire", nom), False)
             continue
-        comptes = [u for u in (session.get(Utilisateur, uid) for uid in par_objet[o.id]) if u]
-        comptes.sort(key=lambda u: cle_de_classement(u.prenom, u.nom))
-        if comptes:
-            #  Un nom une fois (signalé le 17/12/2026) : deux comptes au même
-            #  « Prénom NOM » sur un lot — un doublon d'inscription — se lisaient
-            #  « X, X ». Un conjoint, un parent, autrement nommé, reste.
-            affiches = list(dict.fromkeys(nom_affiche(u.prenom, u.nom) for u in comptes))
+        if comptes := par_objet[o.id]:
+            affiches = [nom_affiche(u.prenom, u.nom) for u in comptes]
             lus[o.id] = (", ".join(affiches), ("compte", comptes[0].id), False)
         elif o.lot_id and o.lot_id in fichier:
             lus[o.id] = (nom_du_fichier_affiche(fichier[o.lot_id]), ("fichier", o.lot_id), True)

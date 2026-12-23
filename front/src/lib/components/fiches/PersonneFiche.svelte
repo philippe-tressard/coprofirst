@@ -1,14 +1,15 @@
 <!--
   **Une personne qu'une fiche NOMME** (#3780) — son nom, lien vers sa fiche si elle a un
   compte ; « Sans compte » quand on ne la connaît que par un bail ou par le fichier des
-  lots ; ses coordonnées si l'appelant les demande.
+  lots ; ses coordonnées si l'appelant les demande. Sur sa propre fiche, son nom ne renvoie
+  pas à lui-même.
 
   Un compte technique cité par un lot arrive ici sans `id` ni `source` : ni lien, ni
   pastille, ni coordonnées — le serveur ne les sert pas au conseil.
 -->
 <script lang="ts">
 	import type { PersonneLiee } from '#lib/api/index.ts';
-	import { versFiche } from '#lib/fiches.ts';
+	import { ficheDemandee, versFiche } from '#lib/fiches.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import LiensContact from '#lib/components/LiensContact.svelte';
 	import { lieu } from '#lib/lieu.svelte.ts';
@@ -16,9 +17,12 @@
 	export let personne: PersonneLiee;
 	/** Le téléphone et l'adresse, sous le nom. */
 	export let coordonnees = false;
+
+	$: ouverte = ficheDemandee($lieu.url.searchParams);
+	$: ici = ouverte?.type === 'personne' && ouverte.id === personne.id;
 </script>
 
-{#if personne.id}
+{#if personne.id && !ici}
 	<a href={versFiche($lieu.url, 'personne', personne.id)}>{personne.nom}</a>
 {:else}
 	{personne.nom}

@@ -41,7 +41,7 @@ from app.utils.libelles_fiche import libelle_lien, libelle_statut_acces, libelle
 from app.utils.libelles_lot import nom_du_lot
 from app.utils.messages_api import formuler
 from app.utils.noms import nom_affiche, nom_auteur
-from app.utils.porteurs_acces import porteurs_par_acces
+from app.utils.porteurs_acces import comptes_porteurs, porteurs_par_acces
 from app.utils.recuperer import precharger
 from app.utils.types_acces import TELECOMMANDE, VIGIK, TypeAcces, libelle_type_acces
 from app.utils.valeurs import valeur
@@ -160,18 +160,23 @@ def mandats_fiche(nommeur: Nommeur, mandats: Iterable[Mandat]) -> list[MandatFic
     ]
 
 
-def acces_fiche(session: Session, par_type: dict[TypeAcces, list], langue: str) -> list[AccesFiche]:
+def acces_fiche(nommeur: Nommeur, par_type: dict[TypeAcces, list]) -> list[AccesFiche]:
     """Les badges puis les télécommandes, tels que le conseil les voit dans le parc
-    (`AccesAdminOut`, commentaire compris) — chacun avec son type."""
+    (`AccesAdminOut`, commentaire compris) — chacun avec son type et ses porteurs, nommés
+    un par un."""
+    session, langue = nommeur.session, nommeur.langue
     sortie: list[AccesFiche] = []
     for type_acces in TYPES:
-        for vue in acces_admin_out(par_type.get(type_acces, []), session, type_acces, langue):
+        objets = par_type.get(type_acces, [])
+        porteurs = comptes_porteurs(session, objets)
+        for vue in acces_admin_out(objets, session, type_acces, langue):
             sortie.append(
                 AccesFiche(
                     **vue.model_dump(),
                     type_acces=type_acces.cle,
                     type_libelle=libelle_type_acces(type_acces.cle, langue),
                     statut_libelle=libelle_statut_acces(vue.statut, langue),
+                    porteurs=[nommeur.compte(u.id) for u in porteurs[vue.id]],
                 ).dans_la_langue(langue)
             )
     return sortie
@@ -186,6 +191,7 @@ def affaires_fiche(
     lisibles.sort(key=lambda t: t.cree_le, reverse=True)
     lisibles.sort(key=lambda t: affaire_close(t.statut))
     nommeur.precharger(comptes=[t.auteur_id for t in lisibles], lots=[t.lot_id for t in lisibles])
+    auteurs = {t.id: nommeur.compte(t.auteur_id) for t in lisibles}
     return [
         lire_objet(
             AffaireFiche,
@@ -194,7 +200,8 @@ def affaires_fiche(
             etat_libelle=libelle_etat(t.statut, nommeur.langue),
             close=affaire_close(t.statut),
             lot_nom=nommeur.lot(t.lot_id) or None,
-            auteur_nom=nommeur.compte(t.auteur_id).nom,
+            auteur_nom=auteurs[t.id].nom,
+            auteur=auteurs[t.id],
         )
         for t in lisibles
     ]
