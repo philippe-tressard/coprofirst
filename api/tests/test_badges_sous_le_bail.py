@@ -109,8 +109,10 @@ def test_tout_recuperer_reprend_ce_que_l_ecran_montre_chez_ce_locataire(session)
 
 
 @pytest.mark.parametrize("geste", ["fin", "suppression"])
-def test_la_fin_d_un_bail_ne_rend_que_les_badges_de_ce_bail(session, geste):
-    """#3962 élargit « Tout récupérer », pas la fin d'un bail : le badge sans bail reste."""
+def test_le_badge_sans_bail_revient_a_la_fin_du_bail_pas_a_sa_suppression(session, geste):
+    """À la fin, le locataire part : le badge remis avant son bail revient aussi (#3958).
+
+    Supprimer un bail corrige une saisie : seuls ses propres badges reviennent."""
     cs = conseil(session)
     lot = lot_neuf(session, "64")
     bail = arrivant_saisi(session, cs, lot)
@@ -121,7 +123,7 @@ def test_la_fin_d_un_bail_ne_rend_que_les_badges_de_ce_bail(session, geste):
         terminer_arrivant(bail.id, BailTerminer(date_sortie_reelle=date(2027, 1, 1)), cs, session)
     else:
         supprimer_bail(bail.id, cs, session)
-    for badge, chez in ((du_bail, False), (sans_bail, True)):
+    for badge, chez in ((du_bail, False), (sans_bail, geste == "suppression")):
         session.refresh(badge)
         assert (badge.chez_locataire, badge.bail_id) == (chez, None)
 
