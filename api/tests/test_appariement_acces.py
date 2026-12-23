@@ -57,6 +57,14 @@ def test_normalisation(brut, attendu):
     assert _cle_de_nom(brut) == attendu
 
 
+@pytest.mark.parametrize("saisie", ["SOEUR", "soeur", "Sœur", "SŒUR"])
+def test_la_ligature_oe_vaut_les_deux_lettres(saisie):
+    """« œ » et « oe » désignent le même nom, du côté du compte comme du tableur."""
+    assert _cle_de_nom(saisie) == "soeur"
+    assert _matches_user(saisie, _user_keys("sœur", "Jean"))
+    assert _matches_user(saisie, _user_keys("soeur", "Jean"))
+
+
 # ── Découpage des cellules multi-occupants ───────────────────────────────────
 
 
