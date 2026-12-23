@@ -4,6 +4,7 @@
 	import { lieu } from '#lib/lieu.svelte.ts';
 	import type { User } from '#lib/api/types.ts';
 	import EntetePage from '#lib/components/EntetePage.svelte';
+	import BoutonNouveau from '#lib/components/BoutonNouveau.svelte';
 	//  ⏱ L'onglet Annuaire et la boîte de validation attendent un geste :
 	//  chargés à leur affichage (#1844).
 	import { validerCompte } from '#lib/comptes.ts';
@@ -42,8 +43,10 @@
 	//  Elle a d'abord été écrite deux fois dans ce fichier (04/09), puis une fois
 	//  ici et une fois dans la table — qui porte désormais aussi l'URL de chaque
 	//  onglet. Une liste locale rouvrirait la divergence avec l'adresse.
-	export let data: { onglet: string };
+	export let data: { onglet: string; sous: string | null };
 	$: onglet = data.onglet;
+	/**  « + Nouvel arrivant » de l'onglet Baux : l'en-tête l'ouvre (#3918). */
+	let nouvelArrivant = false;
 	/** Vue de reporting demandée par l'URL — c'est `OngletReporting` qui la valide.
 	 *
 	 * 🔴 DÉRIVÉE, et non posée dans `onMount` (18/09/2026). Svelte monte les
@@ -175,7 +178,15 @@
 
 <svelte:head><title>{_pc.titre} · {_siteNom}</title></svelte:head>
 
-<EntetePage titre={_pc.titre} descriptif={_pc.descriptif} icone={_pc.icone || 'shield-half'} />
+<EntetePage titre={_pc.titre} descriptif={_pc.descriptif} icone={_pc.icone || 'shield-half'}>
+	{#if onglet === 'baux'}
+		<BoutonNouveau
+			ouvert={nouvelArrivant}
+			libelle={$t('Nouvel arrivant')}
+			on:basculer={() => (nouvelArrivant = true)}
+		/>
+	{/if}
+</EntetePage>
 
 <ChargementPartiel
 	erreur={erreurReference}
@@ -348,6 +359,18 @@
 	<ChargementDiffere charger={() => import('#lib/components/fiches/OngletFiches.svelte')}>
 		{#snippet contenu(OngletFiches)}
 			<OngletFiches />
+		{/snippet}
+	</ChargementDiffere>
+{:else if onglet === 'baux'}
+	<ChargementDiffere charger={() => import('#lib/components/OngletBauxConseil.svelte')}>
+		{#snippet contenu(OngletBauxConseil)}
+			<OngletBauxConseil bailTab={data.sous ?? 'actif'} bind:showNewBail={nouvelArrivant} />
+		{/snippet}
+	</ChargementDiffere>
+{:else if onglet === 'plan-lots'}
+	<ChargementDiffere charger={() => import('#lib/components/plan-lots/OngletPlanLots.svelte')}>
+		{#snippet contenu(OngletPlanLots)}
+			<OngletPlanLots />
 		{/snippet}
 	</ChargementDiffere>
 {:else if onglet === 'annuaire'}

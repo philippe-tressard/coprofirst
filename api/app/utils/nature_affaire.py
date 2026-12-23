@@ -102,7 +102,7 @@ def est_bug(categorie: Any) -> bool:
 def discret_au_fil(ticket: Any) -> bool:
     """La carte de l'affaire s'efface-t-elle au fil d'activité ? — un bug, oui.
 
-    Demandé le 21/12/2026 (#3848, arbitrage n° 96) : un bug « n'a rien à voir avec
+    Demandé le 21/12/2026 (#3848, arbitrage n° 97) : un bug « n'a rien à voir avec
     les autres types d'affaires » ; au fil, il se distingue « plus discrètement » —
     carte effacée et gouttière « BUG » grise. Servi par `flux.commun.pastilles_affaire`
     (`discret`), que le site et les apps lisent : la règle ne se redérive pas chez eux.

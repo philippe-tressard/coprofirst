@@ -28,14 +28,14 @@ export const MARGE = 20;
 export const PLAFONDS = {
 	//  Le manuel entier : 27 137 mots le 24/11/2026, 15 520 le 25/11/2026,
 	//  3 888 le 26/11/2026 — pour 3 042 le 07/09/2026.
-	total: 3876,
+	total: 3865,
 	//  Les blocs dépliables (« En savoir plus ») : plus aucun depuis le 26/11/2026.
 	blocs: 0,
 	sections: {
 		intro: 94,
 		apropos: 208,
 		express: 466,
-		ecrans: 1212,
+		ecrans: 1200,
 		affaire: 1349,
 		icones: 311,
 		'logiciel-libre': 120,
@@ -45,12 +45,12 @@ export const PLAFONDS = {
 		'/tableau-de-bord': 84,
 		'/residence': 106,
 		'/tickets': 90,
-		'/mon-lot': 114,
+		'/mon-lot': 100,
 		'/annuaire': 29,
 		'/prestataires': 31,
 		'/sondages': 83,
 		'/faq': 23,
-		'/espace-cs': 43,
+		'/espace-cs': 42,
 		'/admin': 23,
 		'/delegations': 58,
 		profil: 62,

@@ -178,6 +178,11 @@ export const LOTS: Record<string, string> = {
 	"Erreur lors de l'affectation automatique": 'Error during automatic assignment',
 	'{batiment} — {type} n°{numero}': '{batiment} — {type} no. {numero}',
 	Baux: 'Leases',
+	//  Espace CS › Baux (#3918).
+	'📋 Baux': '📋 Leases',
+	'Tous les baux de la résidence': 'All the leases of the residence',
+	'Tous les baux de la résidence, actifs et terminés : enregistrer un nouvel arrivant, corriger un locataire, ses accès, la fin d’un bail.':
+		'All the leases of the residence, current and ended: record a new arrival, correct a tenant, their access, the end of a lease.',
 	'Baux actifs ({n})': 'Active leases ({n})',
 	'Aucun bail terminé.': 'No ended lease.',
 	'Affecter automatiquement les accès recommandés': 'Assign the recommended access automatically',
@@ -303,6 +308,9 @@ export const LOTS: Record<string, string> = {
 	'Impossible de relire vos lots': 'Could not reload your units',
 	'Impossible de relire les lots': 'Could not reload the units',
 	'remplace {nom}': 'replaces {nom}',
+	'Dupont, 214, bâtiment 2…': 'Dupont, 214, block 2…',
+	'copropriétaire, personnes liées et lot': 'co-owner, linked people and unit',
+	'La recherche par personne est indisponible': 'Search by person is unavailable',
 	'Renseignez le nom du locataire': "Enter the tenant's name",
 	'Impossible de charger votre bail': 'Could not load your lease',
 	'Erreur de chargement des baux': 'Error loading the leases',

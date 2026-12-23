@@ -22,6 +22,9 @@ passe. Rotation, rejeu, `sid`, jetons d'appareil : tout reste où il était.
 - **La connexion ne reçoit aucune adresse** : l'appareil présente lui-même la passkey du
   site (identifiant résident). La route publique ne dit donc de personne s'il a un
   compte, ni s'il a une passkey.
+- **Les origines admises sont fermées** : `https://<hôte>` (le navigateur, l'app iOS) et
+  l'origine de l'app Android installée par Google Play (`origines_apps`, #3904) — rien
+  d'autre, ni la clé de débogage, ni une origine `android:` arbitraire.
 - **La personne est vérifiée** (`user_verification` exigée) : un appareil déverrouillé
   qui traîne ne suffit pas, il faut le visage, l'empreinte ou le code.
 - **Aucune attestation** : on ne demande pas à l'appareil de prouver sa marque.
@@ -56,6 +59,7 @@ from webauthn.helpers.structs import (
 
 from app import contexte
 from app.auth import passkeys_defis
+from app.auth.origines_apps import ORIGINES_ANDROID
 from app.auth.empreinte_jeton import empreinte
 from app.auth.jetons_rafraichissement import revoquer_sessions
 from app.auth.passkeys_defis import depuis_base64url, en_base64url
@@ -91,6 +95,11 @@ def domaine() -> tuple[str, str]:
     ):
         raise HTTPException(409, INDISPONIBLES)
     return hote, f"{morceaux.scheme}://{morceaux.netloc}"
+
+
+def origines_admises(origine: str) -> list[str]:
+    """Les origines qu'une réponse WebAuthn peut porter : celle du site, et les apps."""
+    return [origine, *ORIGINES_ANDROID]
 
 
 def passkeys_du_compte(session: Session, user: Utilisateur) -> list[Passkey]:
@@ -147,7 +156,7 @@ def enregistrer(session: Session, user: Utilisateur, reponse: dict, nom: str) ->
             credential=reponse,
             expected_challenge=defi,
             expected_rp_id=rp_id,
-            expected_origin=origine,
+            expected_origin=origines_admises(origine),
             require_user_verification=True,
         )
     except (InvalidRegistrationResponse, ValueError, KeyError, TypeError) as erreur:
@@ -212,7 +221,7 @@ def compte_de_la_passkey(session: Session, reponse: dict) -> Utilisateur:
             credential=reponse,
             expected_challenge=defi,
             expected_rp_id=rp_id,
-            expected_origin=origine,
+            expected_origin=origines_admises(origine),
             credential_public_key=depuis_base64url(passkey.cle_publique),
             credential_current_sign_count=passkey.compteur,
             require_user_verification=True,

@@ -12,6 +12,7 @@
  */
 import type { AccesAdmin } from '../src/lib/api/acces';
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { attendreNoteDansLeCadre } from './ligne-note';
 
 const BADGE: AccesAdmin = {
 	id: 7,
@@ -35,6 +36,7 @@ const BADGE: AccesAdmin = {
 	modifie_par_nom: null,
 	exception_cs: false,
 	commentaire: 'Remis en main propre au gardien, à restituer au départ.',
+	note_occupant: null,
 };
 const SANS_COMMENTAIRE: AccesAdmin = { ...BADGE, id: 8, code: 'V-0008', commentaire: '  ' };
 
@@ -50,7 +52,7 @@ test('Badges & TC : le commentaire vit sous son accès, sur toute la largeur', a
 	await expect(table.locator('thead th', { hasText: 'Commentaire' })).toHaveCount(0);
 
 	//  Une seule ligne de commentaire : un commentaire blanc n'en ouvre pas.
-	const commentaire = table.locator('tr.bc-ligne-commentaire');
+	const commentaire = table.locator('tr.ligne-note');
 	await expect(commentaire).toHaveCount(1);
 	await expect(commentaire).toContainText(BADGE.commentaire!);
 
@@ -87,22 +89,5 @@ test('Badges & TC : sur téléphone, le commentaire tient dans le cadre visible'
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/acces/admin/vigiks') return [long];
 	});
-	await page.setViewportSize({ width: 390, height: 844 });
-	await page.goto('/espace-cs/badges');
-	await attendreHydratation(page);
-	const texte = page.locator('.bc-commentaire-texte');
-	await expect(texte).toBeVisible();
-	await expect
-		.poll(() =>
-			texte.evaluate((el) => {
-				const cadre = el.closest('.table-wrap')!.getBoundingClientRect();
-				const boite = el.getBoundingClientRect();
-				const table = el.closest('table')!.getBoundingClientRect();
-				return {
-					tableDefile: table.width > cadre.width,
-					dansLeCadre: boite.left >= cadre.left && boite.right <= cadre.right + 1,
-				};
-			}),
-		)
-		.toEqual({ tableDefile: true, dansLeCadre: true });
+	await attendreNoteDansLeCadre(page, '/espace-cs/badges');
 });

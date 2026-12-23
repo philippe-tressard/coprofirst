@@ -22,6 +22,10 @@ LONGUEUR_MIN_MOT_DE_PASSE = 8
 #: adresse : la même épreuve, le même message (#2949).
 MOT_DE_PASSE_INCORRECT = "Mot de passe actuel incorrect."
 
+#: Le refus d'une adresse et d'un mot de passe qui ne vont pas ensemble — la connexion, la
+#: demande du lien de secours d'une passkey (#3775) : rien ne dit lequel des deux est faux.
+IDENTIFIANTS_INCORRECTS = "Email ou mot de passe incorrect."
+
 
 def verifier_robustesse(password: str) -> None:
     """Vérifie la complexité du mot de passe. Lève HTTPException 400 si les critères ne sont pas satisfaits."""

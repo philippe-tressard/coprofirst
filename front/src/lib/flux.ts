@@ -183,7 +183,7 @@ export function classeFlux(type: string, t: Traduire): ClasseGouttiere | null {
 	return I[type] ? { icone: I[type], abrege: t(A[type]), libelle: t(typeLibelle(type)) } : null;
 }
 /**  🐛 La carte d'une affaire s'EFFACE-t-elle au fil ? — un bug (#3848, arbitrage
- *   n° 96). La règle est SERVIE (`meta.affaire.discret`, `nature_affaire.discret_au_fil`),
+ *   n° 97). La règle est SERVIE (`meta.affaire.discret`, `nature_affaire.discret_au_fil`),
  *   jamais redérivée de la catégorie : les apps la lisent aussi. La carte prend alors
  *   le fond neutre de la carte archivée, et sa gouttière « BUG » en gris
  *   (`TEINTE_DISCRETE`) au lieu de la nature de l'affaire. */

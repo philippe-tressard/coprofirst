@@ -55,6 +55,7 @@ from tests.aides_migrations import sources_des_chaines
 #: | `fusion_affaires` | aucune (20/10/2026, #2083) — né sans semis, comme le précédent : la clé absente retombe sur l'origine (`config_llm`) ; 0363 (16/12/2026, #3643) — « dossier » |
 #: | `lecture_etat_descriptif` | 0315 (25/10/2026, #2251) — né sans semis (#2218) ; la 0315 remplace une valeur enregistrée intacte quand la consigne demande l'« objet » de chaque clé |
 #: | `transcription_pv_ag` | aucune (29/10/2026) — né sans semis, comme `fusion_affaires` : la clé absente retombe sur l'origine (`config_llm`) |
+#: | `description_captures_bug` | aucune (21/12/2026, #3735) — né sans semis, comme `transcription_pv_ag` |
 EMPREINTES_SEMEES = {
     "description": "65ac2b7a7c949814cd5576f837dffffab6401e4bb31ee9af408f17697021a059",
     "synthese_contrat": "35d2cc4c13b269dbfa80bb197fec7ade1b27278dc7152b4c3acbf21b2036f097",
@@ -66,6 +67,7 @@ EMPREINTES_SEMEES = {
     "fusion_affaires": "5bf7a59c6b37391e8c68745c9766e9462769c03096b798139755b5749100679c",
     "lecture_etat_descriptif": "9834ce6fc6cb2977e0ffc396e91302b477893806ada224cbd7229d6008490196",
     "transcription_pv_ag": "7f1a1f87c35ace0c364880b2253bd09b01a5ed1c15c7a94909d92bdde13f7170",
+    "description_captures_bug": "a36468df8da190d1763cd18e75d37b62228d5f8febe5eb73d934ec85f44ab3c2",
 }
 
 #: 🔴 Écart connu, tracé et non corrigé ici.

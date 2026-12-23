@@ -107,6 +107,15 @@ def _option(session, p, a, code, *, inversion=False):
     )
 
 
+def _elargir_confirme(session, cs, p, a):
+    """Clôt `p` en absorbant `a`, l'option « élargir » confirmée pour tous les exposés
+    (#3820 : trois tests recopiaient ces lignes)."""
+    attendus = [x["id"] for x in _option(session, p, a, "elargir")["exposes"]]
+    return _clore(
+        session, cs, p, [a], [ChoixConciliation(affaire_id=a, option="elargir", confirmes=attendus)]
+    )
+
+
 # ── 1. L'invariant tient ────────────────────────────────────────────────────
 
 
@@ -164,10 +173,7 @@ def test_elargir_exige_la_liste_nominative_exacte(deux_batiments):
 def test_elargir_confirme_fusionne_et_ouvre_la_principale_aux_deux(deux_batiments):
     session, cs, r1, r2, p, a, b1, b2 = deux_batiments
     assert not ticket_visible(session.get(Ticket, p), r2)
-    attendus = [x["id"] for x in _option(session, p, a, "elargir")["exposes"]]
-    _clore(
-        session, cs, p, [a], [ChoixConciliation(affaire_id=a, option="elargir", confirmes=attendus)]
-    )
+    _elargir_confirme(session, cs, p, a)
     principale = session.get(Ticket, p)
     assert session.get(Ticket, a).fusionnee_dans_id == p
     assert set(json.loads(principale.perimetre_cible)) == {f"bat:{b1}", f"bat:{b2}"}
@@ -177,10 +183,7 @@ def test_elargir_confirme_fusionne_et_ouvre_la_principale_aux_deux(deux_batiment
 
 def test_elargir_laisse_une_suite_qui_nomme_les_personnes(deux_batiments):
     session, cs, _r1, _r2, p, a, *_ = deux_batiments
-    attendus = [x["id"] for x in _option(session, p, a, "elargir")["exposes"]]
-    _clore(
-        session, cs, p, [a], [ChoixConciliation(affaire_id=a, option="elargir", confirmes=attendus)]
-    )
+    _elargir_confirme(session, cs, p, a)
     suites = [
         e.contenu
         for e in session.exec(select(TicketEvolution).where(TicketEvolution.ticket_id == p)).all()
@@ -192,15 +195,8 @@ def test_elargir_laisse_une_suite_qui_nomme_les_personnes(deux_batiments):
 
 def test_la_conciliation_laisse_une_ligne_de_journal(deux_batiments, caplog):
     session, cs, _r1, _r2, p, a, *_ = deux_batiments
-    attendus = [x["id"] for x in _option(session, p, a, "elargir")["exposes"]]
     with caplog.at_level(logging.INFO, logger="securite"):
-        _clore(
-            session,
-            cs,
-            p,
-            [a],
-            [ChoixConciliation(affaire_id=a, option="elargir", confirmes=attendus)],
-        )
+        _elargir_confirme(session, cs, p, a)
     lignes = [r.getMessage() for r in caplog.records if "fusion_conciliation" in r.getMessage()]
     assert len(lignes) == 1 and f"acteur={cs.id}" in lignes[0] and f"cible={p}" in lignes[0]
     #  Un identifiant, jamais une adresse.

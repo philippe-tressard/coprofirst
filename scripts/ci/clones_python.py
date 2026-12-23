@@ -89,13 +89,29 @@ PLAFOND_CLONES = 4
 #: jour, l'autotest du vocabulaire sorti dans son fichier (#3643) ; 76 le 17/12/2026, la fin de
 #: balise de `check-libelles-soumission` lue par `balisesOuvrantes` (#3452) ; 72 le même jour,
 #: les six règles de `check-geste-edition` et les décisions de `check-etats` sorties en fonctions
-#: (#3452).
+#: (#3452) ; `api/tests` : 35, `front/scripts` : 42 et `front/e2e` : 59 le 21/12/2026 (#3820) —
+#: les ~30 parcours de dossiers recopiés des contrôles passés sur `fichiersSources`, le
+#: relevé INCONNU et le lancement direct mis en commun, les mises en place des tests de
+#: l'API et les relevés d'envois des specs (`e2e/releves.ts`) écrits une fois ; `front/src` :
+#: 62 le même jour, le retrait du corps d'une carte et la marge d'un titre de section
+#: remontés dans `styles/composants.css`.
+#:
+#: 🔴 **La version de jscpd change le compte** (#3820) : 5.4.4 en voit plus que 5.4.3 sur le
+#: MÊME arbre — des blocs de cinq lignes, juste au-dessus du seuil de 50 tokens. Mesuré le
+#: 21/12/2026 sur cet arbre : 5.4.3 → 35 / 42 / 59 / 62 ; 5.4.4 → 35 / 42 / 58 / 64
+#: (`api/tests`, `front/scripts`, `front/e2e`, `front/src`). Le plafond est celui de la version
+#: ÉPINGLÉE ; la montée (#3825) le recale dans son lot. `front/src` garde deux clones que
+#: 5.4.4 est seul à voir, et qui n'en sont pas : le début de deux en-têtes de documentation
+#: qui se ressemblent (`palettes.css`, `palette-sombre.css`) et un bloc de survol / focus avec
+#: son commentaire (`FilAriane`, `ImageUpload`). Les quatre autres que 5.4.4 ajoutait ont
+#: été factorisés (`.carte-corps-aligne`, `.section-title-nu`, `ChampsRubriqueConsigne`, un
+#: seul `<svelte:element>` dans `RaccourcisRapides`).
 PLAFONDS = {
     "api/app": PLAFOND_CLONES,
-    "api/tests": 37,
-    "front/scripts": 72,
-    "front/e2e": 60,
-    "front/src": 63,
+    "api/tests": 35,
+    "front/scripts": 42,
+    "front/e2e": 59,
+    "front/src": 62,
 }
 
 #: Le langage que jscpd lit, par dossier de premier niveau ou par chemin complet.

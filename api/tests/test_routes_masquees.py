@@ -45,6 +45,7 @@ from app.routers.acces import (
     imports_telecommandes,
     imports_vigik,
     parc,
+    parc_export,
     personne_exterieure,
     portes,
     resident,
@@ -68,6 +69,9 @@ ORDRE = [
     #  avant le joker `/admin/{type_cle}` du parc.
     ("portes", portes),
     ("parc", parc),
+    #  L'export du parc (#3903) : `GET /admin/{type_cle}/export.*`, qu'aucun GET du parc
+    #  ne couvre.
+    ("parc_export", parc_export),
 ]
 
 PARAM = re.compile(r"^\{[^}]+\}$")

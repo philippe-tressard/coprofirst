@@ -10,7 +10,7 @@
 	import Badge from '#lib/components/Badge.svelte';
 	import CaracteristiquesLot from '#lib/components/CaracteristiquesLot.svelte';
 	import { fmtDate } from '#lib/date.ts';
-	import type { SectionDeFiche } from '#lib/fiches.ts';
+	import { lienDuPlan, type SectionDeFiche } from '#lib/fiches.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { fmtNombre } from '#lib/utils.ts';
@@ -80,6 +80,7 @@
 		{#if lot.explication}
 			<p class="muted explication">{lot.explication}</p>
 		{/if}
+		<a class="vers-plan" href={lienDuPlan(lot.id)}>🏢 {$t('Voir sur le plan des lots')}</a>
 	</SectionFiche>
 
 	<SectionFiche {sections} code="personnes">
@@ -138,5 +139,11 @@
 	.explication {
 		margin: 0.75rem 0 0;
 		font-size: var(--fs-sm);
+	}
+	.vers-plan {
+		display: inline-block;
+		margin-top: 0.75rem;
+		font-size: var(--fs-sm);
+		color: var(--color-primary);
 	}
 </style>

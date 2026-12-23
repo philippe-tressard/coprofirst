@@ -35,6 +35,7 @@ from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.lecture_pastille.objets import lecture_du_ticket
 from app.utils.perimetres.libelles import perimetre_badge
 from app.utils.nature_affaire import discret_au_fil, natures
+from app.utils.nombre_suites import nombre_de_suites
 from app.utils.photos import parse_photos
 from app.utils.registre_fil import Registre, registre_de
 
@@ -163,6 +164,24 @@ def pastilles_affaire(ticket, langue: str = LANGUE_PAR_DEFAUT) -> dict:
     #  🔹 Le lieu de la ligne, servi comme sur la carte (`perimetre_badge`, #2633).
     rendu["perimetre_libelle"] = perimetre_badge(rendu.get("perimetre_cible") or [], langue)
     return rendu
+
+
+def servir_nombre_de_suites(session: Session, items, lecteur: Utilisateur) -> None:
+    """Le nombre de suites de chaque dossier du fil, posé dans sa ligne (`meta.affaire`).
+
+    Au POINT D'ASSEMBLAGE, en une requête pour tout le fil (#1838) : chaque
+    collecteur qui rend un dossier (`pastilles_affaire`) en hérite, et le
+    huitième aussi. La carte le lit dans sa gouttière (#3853) ; la règle du
+    compte est `utils/nombre_suites`, la même que la liste des dossiers.
+    """
+    lignes = [
+        (i.meta["ticket_id"], i.meta["affaire"])
+        for i in items
+        if isinstance(i.meta.get("affaire"), dict) and i.meta.get("ticket_id") is not None
+    ]
+    suites = nombre_de_suites(session, {t for t, _ in lignes}, lecteur)
+    for ticket_id, affaire in lignes:
+        affaire["nombre_suites"] = suites[ticket_id]
 
 
 def badges_ticket(ticket) -> list[str]:

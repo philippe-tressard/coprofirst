@@ -56,10 +56,12 @@ export interface CompteFiche {
 	communaute_exclu_jusqu_au: string | null;
 }
 
-/** Un lot de la personne : son lien en clair, et qui l'occupe au titre d'un bail en cours. */
+/** Un lot de la personne : son lien en clair, qui l'occupe au titre d'un bail en cours, et —
+ *  quand elle n'en est pas copropriétaire (locataire, occupant) — à qui il est. */
 export interface LotDeLaPersonne extends MonLot {
 	type_lien_libelle: string;
 	occupant: PersonneLiee | null;
+	coproprietaires: PersonneLiee[];
 }
 
 /** Un bail situé — `BailFiche` : le lot nommé et ses deux parties. */
@@ -175,6 +177,11 @@ export interface LigneRecherche {
 	liens: string[];
 	sans_compte: boolean;
 	nb_a_verifier: number;
+	/** Un lot : le rang de son copropriétaire, par nom puis prénom — `null` sans copropriétaire
+	 *  connu. On trie sur ce nombre, jamais sur le nom (#3883). */
+	rang_coproprietaire: number | null;
+	/** Ce copropriétaire tel que `liens` l'écrit ; vide sans copropriétaire connu. */
+	coproprietaire: string;
 }
 
 export interface ChoixFiltre {

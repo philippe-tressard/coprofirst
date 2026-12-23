@@ -50,6 +50,13 @@ export interface AccesPorteur {
 	/** Le lecteur peut-il la confier ou la reprendre ? Le prédicat du geste, SERVI
 	 *  (`auth/appartenance.peut_confier_badge`) : l'écran ne le recompose pas. */
 	peut_confier: boolean;
+	/** Ce que le conseil dit à l'occupant (21/12/2026) — l'AUTRE texte que `commentaire`,
+	 *  qui reste au conseil seul. */
+	note_occupant: string | null;
+	/** La dernière modification par une personne — le conseil, ou le porteur depuis
+	 *  « Mes lots & accès » ; `null` = jamais modifié depuis sa création. Son auteur
+	 *  (`modifie_par_nom`) reste au conseil. */
+	modifie_le: string | null;
 }
 
 /**  La personne SANS compte qui a un badge du lot en main — `PersonneExterieureOut`
@@ -93,9 +100,6 @@ export interface AccesAdmin extends AccesPorteur {
 	/** Le prestataire qui le détient — le ménage, l'ascensoriste : `porteur_nom` le nomme,
 	 *  et le badge n'a ni lot ni porteur (18/12/2026). */
 	prestataire_id: number | null;
-	/** La dernière modification par une personne — le conseil ici, le porteur depuis
-	 *  « Mes lots & accès » ; `null` = jamais modifié depuis sa création. */
-	modifie_le: string | null;
 	/** Qui l'a faite ; `null` = inconnu (avant le 18/12/2026, ou compte supprimé). */
 	modifie_par_nom: string | null;
 	/** Une exception décidée par le conseil : ce que l'objet ouvre s'écarte exprès de la
@@ -339,7 +343,11 @@ export const acces = {
 	//  vigik et une télécommande n'ont ni les mêmes accès possibles, ni le même
 	//  rapport au lot. La fonction reste **une seule**, paramétrée — deux
 	//  fonctions jumelles auraient divergé au premier ajustement d'URL.
-	urlExportParc: (type: string) => `${BASE}/acces/admin/${type}/export.csv`,
+	//
+	//  📊 **Un classeur Excel depuis le 22/12/2026 (#3903)** : un CSV ne type aucune
+	//  colonne, et Excel lisait un code comme `719869E08` en nombre (`7,19869E+08`).
+	//  Le classeur garde le code en texte, et range les lignes par bâtiment puis par nom.
+	urlExportParc: (type: string) => `${BASE}/acces/admin/${type}/export.xlsx`,
 	// CS/Admin — import vigik
 	uploadImportVigik: (file: File, remplacer = false) =>
 		uploadExcel('/acces/admin/imports-vigik/upload', file, remplacer),

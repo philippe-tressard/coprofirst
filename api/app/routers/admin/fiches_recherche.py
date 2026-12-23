@@ -20,19 +20,24 @@ vérifier ») ; le texte tapé, lui, filtre à l'écran la liste reçue, comme p
 ## Les personnes sans compte
 
 Un locataire que seul un bail en cours décrit, un copropriétaire que seul le fichier des
-lots nomme : ils sortent parmi les personnes, et leur ligne mène à la fiche de LEUR lot —
-la seule qui les décrive. Les filtres « badge » et « à vérifier » ne les jugent pas : sans
-compte, rien ne s'en dit, et ils sortent de la liste plutôt que d'y passer pour « sans ».
+lots nomme : ils sortent parmi les personnes, UNE ligne par nom, leurs lots réunis comme
+ceux d'un compte (#3921) — le même nom complet est la même personne, comme au
+rapprochement du fichier (`lot_des_imports.lots_du_nom`, #1338). Ils se classent par nom de
+famille, comme les comptes. Leur ligne mène à la fiche de leur premier lot que les filtres
+retiennent — la seule fiche qui les décrive. Les filtres se posent comme à un compte : un de
+ses lots les réunit tous, et le bail se dit de la personne. « Badge » et « à vérifier » ne
+les jugent pas : sans compte, rien ne s'en dit, et ils sortent de la liste plutôt que d'y
+passer pour « sans ».
 
 🔴 Rien ne se relit par ligne : lots, liens, comptes, baux et désignations sont lus une
-fois (🔒 `test_fiches_cs.py` : même nombre de requêtes pour 5 et 40 lignes).
+fois (🔒 `test_fiches_cs_recherche.py` : même nombre de requêtes pour 5 et 40 lignes).
 """
 
 from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from sqlmodel import Session, select
 
@@ -56,7 +61,13 @@ from app.utils.lecture_lots import designations
 from app.utils.libelles_lot import libelle_type_lot, nom_du_lot
 from app.utils.lot_des_imports import nom_du_fichier_par_lot
 from app.utils.messages_api import formuler
-from app.utils.noms import cle_de_classement, nom_affiche, nom_du_fichier_affiche
+from app.utils.noms import (
+    cle_de_classement,
+    nom_affiche,
+    nom_du_fichier_affiche,
+    personne_du_fichier,
+    rangs_de_classement,
+)
 from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
 from app.utils.roles_libelles import libelle_statut
 from app.utils.valeurs import valeur
@@ -99,6 +110,15 @@ class Criteres:
     def juge_un_compte(self) -> bool:
         """Un filtre qui ne se pose qu'à un compte : une personne sans compte n'y répond pas."""
         return self.badge is not None or self.a_verifier
+
+
+class SansCompte(NamedTuple):
+    """Une personne qu'un lot nomme sans compte."""
+
+    nom: str
+    lien: str
+    #: `(prénom, nom)` par lequel elle se classe (`cle_de_classement`).
+    personne: tuple[Optional[str], Optional[str]]
 
 
 def _nature(lot: Lot) -> str:
@@ -150,19 +170,43 @@ class _Lecture:
     def nom(self, compte: Utilisateur) -> str:
         return nom_affiche(compte.prenom, compte.nom)
 
-    def sans_compte(self, lot: Lot) -> list[tuple[str, str]]:
-        """`(nom, lien)` de ceux que ce lot nomme sans compte : le locataire d'un bail en
-        cours, puis le copropriétaire du fichier si aucun compte copropriétaire n'est lié."""
+    def sans_compte(self, lot: Lot) -> list[SansCompte]:
+        """Ceux que ce lot nomme sans compte : le locataire d'un bail en cours, puis le
+        copropriétaire du fichier si aucun compte copropriétaire n'est lié."""
         personnes = [
-            (nom_affiche(b.locataire_prenom, b.locataire_nom), "locataire")
+            SansCompte(
+                nom_affiche(b.locataire_prenom, b.locataire_nom),
+                "locataire",
+                (b.locataire_prenom, b.locataire_nom),
+            )
             for b in self.baux_du_lot.get(lot.id, [])
             if not b.locataire_id and (b.locataire_nom or b.locataire_prenom)
         ]
         liens = self.liens_du_lot.get(lot.id, {})
         if not any(t in TYPES_COPROPRIETAIRES for t in liens.values()):
             if cellule := self.noms_du_fichier.get(lot.id):
-                personnes.append((nom_du_fichier_affiche(cellule), "propriétaire"))
+                personnes.append(
+                    SansCompte(
+                        nom_du_fichier_affiche(cellule),
+                        "propriétaire",
+                        personne_du_fichier(cellule),
+                    )
+                )
         return personnes
+
+    def coproprietaire(self, lot: Lot) -> Optional[tuple[tuple, str]]:
+        """`((prénom, nom), nom affiché)` du copropriétaire par lequel le lot se classe : le
+        premier inscrit (par nom), sinon celui du fichier des lots — que `sans_compte` nomme."""
+        inscrits = [
+            self.comptes[i]
+            for i, type_lien in self.liens_du_lot.get(lot.id, {}).items()
+            if type_lien in TYPES_COPROPRIETAIRES
+        ]
+        if inscrits:
+            premier = min(inscrits, key=lambda u: cle_de_classement(u.prenom, u.nom))
+            return (premier.prenom, premier.nom), self.nom(premier)
+        cellule = self.noms_du_fichier.get(lot.id)
+        return (personne_du_fichier(cellule), nom_du_fichier_affiche(cellule)) if cellule else None
 
     def situation(self, lot: Lot) -> str:
         """« Bât. 2 · 3ème étage » — ce qui situe le lot sous son nom."""
@@ -176,6 +220,7 @@ class _Lecture:
 
 def _lignes_des_lots(lu: _Lecture, criteres: Criteres) -> list[LigneRecherche]:
     lignes = []
+    coproprietaires: dict[int, tuple[tuple, str]] = {}
     for lot in sorted(lu.lots.values(), key=lambda lot: cle_de_lot(lot.numero)):
         liens = lu.liens_du_lot.get(lot.id, {})
         nb = len(lu.verifications.du_lot(lot.id, lu.alertes.get(lot.id, [])))
@@ -193,16 +238,24 @@ def _lignes_des_lots(lu: _Lecture, criteres: Criteres) -> list[LigneRecherche]:
         comptes = sorted(
             (lu.comptes[i] for i in liens), key=lambda u: cle_de_classement(u.prenom, u.nom)
         )
+        if personne := lu.coproprietaire(lot):
+            coproprietaires[lot.id] = personne
         lignes.append(
             LigneRecherche(
                 type="lot",
                 id=lot.id,
                 titre=nom_du_lot(lot, lu.langue),
                 sous_titre=lu.situation(lot),
-                liens=[lu.nom(u) for u in comptes] + [nom for nom, _ in lu.sans_compte(lot)],
+                liens=[lu.nom(u) for u in comptes] + [p.nom for p in lu.sans_compte(lot)],
                 nb_a_verifier=nb,
             )
         )
+    #  Le rang parmi les lots RETENUS : c'est cette liste que l'écran reclasse.
+    rangs = rangs_de_classement({i: personne for i, (personne, _) in coproprietaires.items()})
+    for ligne in lignes:
+        if ligne.id in coproprietaires:
+            ligne.rang_coproprietaire = rangs[ligne.id]
+            ligne.coproprietaire = coproprietaires[ligne.id][1]
     return lignes
 
 
@@ -250,32 +303,40 @@ def _lignes_des_comptes(lu: _Lecture, criteres: Criteres) -> list[tuple[tuple, L
 
 
 def _lignes_sans_compte(lu: _Lecture, criteres: Criteres) -> list[tuple[tuple, LigneRecherche]]:
-    """Ceux qu'un lot nomme sans compte — leur ligne mène à la fiche de ce lot."""
+    """Ceux qu'un lot nomme sans compte, une ligne par nom — elle mène à la fiche d'un lot."""
     if criteres.juge_un_compte:
         return []
+    #  Le même nom complet, à la casse et aux accents près, est la même personne.
+    par_nom: dict[tuple, list[tuple[Lot, SansCompte]]] = defaultdict(list)
+    for lot in sorted(lu.lots.values(), key=lambda lot: cle_de_lot(lot.numero)):
+        for personne in lu.sans_compte(lot):
+            par_nom[cle_de_classement(None, personne.nom)].append((lot, personne))
     sous_titre = formuler("Sans compte", lu.langue, "patrimoine")
     classees = []
-    for lot in lu.lots.values():
-        if not criteres.du_lot(lot):
+    for nommes in par_nom.values():
+        retenus = [
+            lot
+            for lot, personne in nommes
+            if criteres.du_lot(lot) and criteres.lien in (None, personne.lien)
+        ]
+        a_bail = any(personne.lien == "locataire" for _, personne in nommes)
+        if not retenus or (criteres.bail is not None and a_bail != criteres.bail):
             continue
-        for nom, lien in lu.sans_compte(lot):
-            if criteres.lien not in (None, lien):
-                continue
-            if criteres.bail is not None and (lien == "locataire") != criteres.bail:
-                continue
-            classees.append(
-                (
-                    cle_de_classement(None, nom),
-                    LigneRecherche(
-                        type="lot",
-                        id=lot.id,
-                        titre=nom,
-                        sous_titre=sous_titre,
-                        liens=[nom_du_lot(lot, lu.langue)],
-                        sans_compte=True,
-                    ),
-                )
+        premier = nommes[0][1]
+        lots = list(dict.fromkeys(lot.id for lot, _ in nommes))
+        classees.append(
+            (
+                cle_de_classement(*premier.personne),
+                LigneRecherche(
+                    type="lot",
+                    id=retenus[0].id,
+                    titre=premier.nom,
+                    sous_titre=sous_titre,
+                    liens=[nom_du_lot(lu.lots[i], lu.langue) for i in lots],
+                    sans_compte=True,
+                ),
             )
+        )
     return classees
 
 

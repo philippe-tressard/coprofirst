@@ -27,6 +27,10 @@ liste courte de chaque porte ; le détail, les pièges et les exceptions sont au
 - **Une copropriété** : `app/contexte.py` (`nouvelle_session`, `moteur`, `courante`,
   `etat`) — jamais `engine`, `SessionLocal` ni `settings.database_url|secret_key|…`
   (🔒 `test_contexte_source_unique.py`, `test_etancheite_coproprietes.py`).
+- **Le fil de la boucle ne lit pas la base** (#3897, `app/boucle`) : une valeur gardée en
+  mémoire et relue en base passe par `utils/cache_relu.valeur` — jamais un `contexte.etat`
+  et une session à soi (🔒 `test_cache_relu_source_unique.py`) ; un libellé de lieu servi se
+  déclare dans `LIEUX` (`perimetres/servi.LieuxServis`), qui le calcule à la lecture. Détail §4.
 - **Lire ou 404** : `utils/recuperer.ou_404` ; **lire puis 403** :
   `auth/appartenance.exiger_objet_autorise` ; **rendre** : `Schema.model_validate` ou
   `utils/lecture.lire_objet`.
@@ -341,6 +345,17 @@ Le code de départ : `GABARIT.md`, §4.
   passée hors de `run_in_threadpool`, exceptions dans `SESSION_PASSEE_SANS_REQUETE`) et
   `test_base_hors_boucle.py`, `test_base_hors_boucle_ia.py` (le fait : aucune instruction
   SQL émise dans le fil de la boucle, `aides_boucle`).
+- **Un champ calculé ne lit rien** (#3897) : FastAPI joue une route `def` et la
+  validation de sa réponse dans un fil, puis la SÉRIALISE sur la boucle — un
+  `@computed_field` s'y évalue. Ce qu'il sert se calcule donc à la lecture, dans le fil de
+  la route : un libellé de lieu par `LieuxServis` (`LIEUX`, puis `self._lieu(…)`), tout
+  autre dérivé par `lire_objet(Schema, obj, champ=…)`. Le 22/12/2026, un champ calculé
+  lisait l'arbre des périmètres, cache expiré et les quinze connexions prises : la boucle
+  a attendu trente secondes ce qu'elle seule pouvait faire rendre, et le site a basculé.
+  Trois filets : `cache_relu` ne relit jamais dans ce fil (la dernière valeur, sinon le
+  repli) ; le pool y refuse une connexion plutôt que de l'attendre
+  (`database.ReserveBornee`, `ConnexionRefusee`) ; 🔒 `aides_boucle.rien_sur_la_boucle`
+  fait échouer tout test dont une requête y touche la base (`TESTS.md`).
 - Une règle d'appartenance (« cet objet est-il le mien ? ») va dans
   `auth/appartenance.py`, jamais dans le routeur (#1028).
 
@@ -409,6 +424,8 @@ Chacun porte, en tête de fichier, le pourquoi et la règle arbitrée :
 | dire **qui une réponse dans la discussion d'une affaire prévient** (l'auteur, ceux qui y ont écrit, le conseil si un résident écrit) | `utils/participants_affaire` — lu à l'envoi : qui ne lit plus l'affaire ou a masqué celui qui écrit n'en reçoit rien |
 | un geste **hors de la base** (effacer un fichier, avertir un téléphone) qui ne doit partir **qu'après le `commit`** | `utils/apres_validation` (`retenir`) — un `rollback` l'oublie |
 | supprimer un compte, et classer une colonne qui désigne un compte **sans clé étrangère** | `utils/suppression_compte` (`COMPTES_SANS_CLE`, 🔒 `test_suppression_compte_restes.py`) |
+| un geste qui **lâche un fichier** (le remplacer, le retirer, supprimer l'objet qui le cite) | `utils/fichiers_sans_porteur.effacer_apres_validation` — parti après le `commit`, sauf s'il est encore cité (`photos.citations`) ; 🔒 `test_fichiers_laches.py` (#3832) |
+| **effacer un fichier** du volume `uploads` | `stockage().supprimer`, la seule porte : elle note l'effacement en base (`utils/effacements`) et retire la ligne `fichier_recu` qui gardait la clé (#3888), et le pair le rejoue quand il prend la main — un `unlink` direct laisserait le fichier revenir avec lui ; 🔒 `test_effacements_par_le_stockage.py`, `test_effacements_rejoues.py` (#3878) |
 | prévenir quelqu'un **dans l'application** (la cloche) | `utils/cloche` (`sonner`, `sonner_systeme`) — la porte unique, qui obéit au profil ; jamais une ligne écrite dans la table à la main |
 | savoir **ce qu'est** une affaire (actualité, affaire suivie, catégorie réservée, statut de départ) | `utils/nature_affaire` — dérivé, jamais saisi ; `utils/categories_ticket.libelle_categorie` pour le libellé français d'une catégorie |
 | marquer un texte « Rédigé avec l'assistant IA » | `utils/assiste_ia` (`marquer`) ; les usages de l'assistant (modèle, prompt, plafond) se déclarent dans `utils/llm_usages` |

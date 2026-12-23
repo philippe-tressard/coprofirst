@@ -1,18 +1,14 @@
 #!/bin/sh
-# Refuse un commit si la branche locale est en retard sur son upstream.
+# Refuse un commit posé sur une base en retard sur origin/dev (standards/08 §2), puis les fins de ligne
+# et les marqueurs de conflit.
 #
-# Pourquoi : `origin/dev` et `origin/main` n'avancent quasiment jamais en local.
-# Le flux est local dev -> push -> PR vers main -> *merge côté GitHub* -> puis
-# « Merge branch 'main' into dev », lui aussi côté GitHub. Ces commits de merge
-# ne redescendent que si quelqu'un fait explicitement un `git fetch`. Rien dans
-# le processus ne le faisait : le clone local dérivait donc d'exactement le
-# nombre de PR fusionnées depuis le dernier pull manuel (16 le 26/07/2026, et
-# `main` à 151 commits de retard).
-#
-# Committer sur une base périmée expose à : conflits de version dans
-# `front/package.json`, réintroduction de code déjà corrigé en amont, et surtout
-# divergence de migrations Alembic entre le code et la base (la classe de panne
-# que le point 10 du pré-check MEP existe pour attraper).
+# Le retard n'est PAS mesuré ici : le contrôle a une source unique dans claude-config
+# (skills/nouveau-projet/retard-amont.sh, claude-config#836, coprofirst#3877), appelée, jamais recopiée.
+# Il y est éprouvé par de vrais `git commit`, réalignement post-squash compris (BRANCHE_PRODUCTION).
+# Pourquoi : `origin/dev` n'avance qu'en dehors du clone (PR fusionnée, « Merge branch 'main' into dev »
+# côté GitHub) ; sans `git fetch`, un clone dérive d'autant de PR — 16 le 26/07/2026, `main` à 151 commits
+# de retard : conflits de version, code déjà corrigé réintroduit, migrations Alembic qui divergent. Mesuré
+# sur `@{upstream}`, le contrôle se taisait sur une branche de lot sans amont (claude-config#772).
 #
 # Contournement ponctuel (hors-ligne, urgence) : ALLOW_STALE=1 git commit ...
 
@@ -44,50 +40,13 @@ if [ -z "$ALLOW_MARQUEURS" ] && command -v bash >/dev/null 2>&1; then
     esac
 fi
 
-[ -n "$ALLOW_STALE" ] && exit 0
-
-upstream=$(git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null)
-[ -z "$upstream" ] && exit 0   # branche sans upstream (locale) : rien à vérifier
-
-# Fetch borné dans le temps : hors-ligne, on laisse passer plutôt que bloquer.
-if command -v timeout >/dev/null 2>&1; then
-    timeout 15 git fetch --quiet "$(echo "$upstream" | cut -d/ -f1)" 2>/dev/null
-else
-    git fetch --quiet "$(echo "$upstream" | cut -d/ -f1)" 2>/dev/null
-fi
-
-behind=$(git rev-list --count "HEAD..$upstream" 2>/dev/null || echo 0)
-[ "$behind" -eq 0 ] 2>/dev/null && exit 0
-
-# Être « en retard » de N commits n'est pas la même chose qu'avoir un contenu
-# différent. Les PR étant fusionnées en SQUASH, `main` ne partage aucun commit
-# avec `dev` : après chaque fusion, on RÉALIGNE `dev` sur `main`, ce qui laisse le
-# clone en retard sur `origin/dev` avec un arbre RIGOUREUSEMENT identique.
-# Refuser ce cas ferait passer ALLOW_STALE=1 dans l'habitude — et un garde-fou
-# qu'on contourne par réflexe ne garde plus rien (socle 04 §18). On compare donc
-# les ARBRES, comme le point 0a de precheck-mep.sh, avec lequel ce hook doit
-# rester cohérent : un contenu absent, lui, est toujours refusé.
-# ⚠️ Ne PAS comparer notre arbre à $upstream : dès le premier commit suivant, ils
-# diffèrent légitimement et tout serait refusé. La question est asymétrique —
-# $upstream apporte-t-il quelque chose que nous n'avons pas ? Deux conditions :
-# son contenu est déjà celui de origin/main, et notre HEAD descend de origin/main.
-# Même règle que le point 0a de precheck-mep.sh : les deux doivent rester alignés,
-# sinon l'un autorise ce que l'autre refuse. 🔒 api/tests/test_jumeaux_poste.py (#3469).
-if git diff --quiet "$upstream" origin/main 2>/dev/null    && git merge-base --is-ancestor origin/main HEAD 2>/dev/null; then exit 0; fi
-
-branche=$(git rev-parse --abbrev-ref HEAD)
-cat >&2 <<MSG
-
-✗ Commit refusé : '$branche' est en retard de $behind commit(s) sur $upstream.
-
-  Committer ici créerait une base divergente (versions, migrations Alembic).
-  Resynchronise d'abord :
-
-      git stash push -u          # si tu as du travail en cours
-      git merge --ff-only $upstream
-      git stash pop
-
-  Puis relance ton commit. En dernier recours : ALLOW_STALE=1 git commit ...
-
-MSG
-exit 1
+# ── Retard sur origin/dev ───────────────────────────────────────────────────
+#  Après les contrôles ci-dessus : un marqueur de conflit ou une fin de ligne se refuse même sous
+#  ALLOW_STALE. `dev` est réalignée sur `main` à chaque fusion en squash : BRANCHE_PRODUCTION=main fait
+#  admettre le retard « sans apport » (même arbre que main, et nous en descendons), jamais un contenu
+#  absent. Même règle que le point 0a de precheck-mep.sh : 🔒 api/tests/test_jumeaux_poste.py (#3469).
+BRANCHE_TRAVAIL=dev
+BRANCHE_PRODUCTION=main
+retard_amont="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/nouveau-projet/retard-amont.sh"
+if [ -x "$retard_amont" ]; then "$retard_amont" "$BRANCHE_TRAVAIL" ${BRANCHE_PRODUCTION:-} || exit 1
+else echo "⚠ pre-commit : $retard_amont absent — retard sur l'amont NON mesuré (INCONNU)." >&2; fi

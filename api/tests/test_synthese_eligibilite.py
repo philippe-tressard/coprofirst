@@ -3,7 +3,7 @@
 Arbitré le 03/10/2026 : « uniquement les affaires du carnet sont éligibles » —
 remplacé le 21/10/2026 : **toute affaire close** reçoit sa synthèse (une
 question close au point CS / Syndic n'en avait pas, lu comme une anomalie).
-Sauf un BUG (21/12/2026, #3848, arbitrage n° 95) : « ça n'a rien à voir avec les
+Sauf un BUG (21/12/2026, #3848, arbitrage n° 96) : « ça n'a rien à voir avec les
 autres types d'affaires ». L'exception se demande à `nature_affaire.est_bug`, dans
 `production` seulement — la condition commune à la file, au bouton et à la route.
 Le carnet ne range toujours que les catégories du bâti, et c'est sa règle

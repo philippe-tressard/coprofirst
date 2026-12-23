@@ -11,6 +11,7 @@
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
+import { releverEnvois } from './releves';
 
 const ADMIN = { ...MEMBRE_CS, role: 'admin', roles: ['admin'] };
 
@@ -67,12 +68,7 @@ const AVEC_TRADUCTION = {
 };
 
 async function ouvrir(page: Page, etat: unknown = A_RELIRE): Promise<string[]> {
-	const envois: string[] = [];
-	page.on('request', (r) => {
-		const url = new URL(r.url());
-		if (url.pathname.startsWith('/api/') && r.method() !== 'GET')
-			envois.push(`${r.method()} ${url.pathname}`);
-	});
+	const envois = releverEnvois(page, '/api/', (quoi) => quoi);
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/auth/me') return ADMIN;
 		if (chemin === '/api/config/textes-legaux')

@@ -37,6 +37,10 @@ CONTEXTES = {
         "destinataire": {"prenom": "Prénom", "nom": "Nom"},
         "lien": "https://exemple.test/reinitialiser",
     },
+    "passkeys_lien_de_secours": {
+        "destinataire": {"prenom": "Prénom", "nom": "Nom"},
+        "lien": "https://exemple.test/auth/passkeys-secours?jeton=essai",
+    },
     "verification_email": {
         "prenom": "Prénom",
         "lien": "https://exemple.test/verifier",

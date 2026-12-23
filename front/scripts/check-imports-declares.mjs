@@ -25,9 +25,10 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { join, relative } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
 import { racinesVides } from './lib-source-unique.mjs';
+import { lanceDirectement } from './lib-autotest.mjs';
 
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const DOSSIERS = ['scripts', 'e2e', 'src'];
@@ -200,7 +201,6 @@ function mesurer() {
 	return 0;
 }
 
-const _lance = process.argv[1] ? pathToFileURL(process.argv[1]).href : '';
-if (import.meta.url === _lance) {
+if (lanceDirectement(import.meta.url)) {
 	process.exit(process.argv.includes('--selftest') ? selftest() : mesurer());
 }

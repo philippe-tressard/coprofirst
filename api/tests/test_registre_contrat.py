@@ -52,6 +52,14 @@ PERSONNELS_DE_RESIDENT = {
         "le jeton d'appareil, pseudonyme, que le relais transmet à Apple ou Google et "
         "oublie (notifications-push.md §7, N8) — 18/11/2026, #2789"
     ),
+    ("EnvoiSignalement", "signalement"): (
+        "le dossier « Bug », sans nom, que le relais compose en ticket du dépôt privé des "
+        "signalements et oublie (remontee-bugs.md §7, validée le 19/12/2026) — #3734"
+    ),
+    ("EnvoiSignalement", "sortant"): (
+        "la réponse de l'auteur d'un dossier « Bug », sans nom, que le relais compose en "
+        "commentaire du ticket et oublie (remontee-bugs.md §7) — #3734"
+    ),
 }
 
 
@@ -125,5 +133,6 @@ def test_les_tables_du_registre_ne_sont_pas_celles_de_la_residence():
         "acceptation_conditions",
         "rapport_installation",
         "version_disponible",
+        "signalement_relaye",
     }
     assert not plateforme & set(SQLModel.metadata.tables)

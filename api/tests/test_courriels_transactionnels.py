@@ -41,6 +41,8 @@ TRANSACTIONNELS = {
     "adresse_changement_avis",
     #  Une passkey ajoutée (#3775) : même alerte — un moyen d'entrer posé sur le compte.
     "passkey_ajoutee_avis",
+    #  Le lien de secours des passkeys de l'administrateur (#3775, lot 1b).
+    "passkeys_lien_de_secours",
     "compte_inactif_avertissement",
     #  La suppression de son compte (#2699) : l'accusé prévient le titulaire d'un
     #  compte volé ; le dernier part quand le compte n'existe plus.

@@ -72,6 +72,9 @@ export interface Sondage {
 	assiste_ia: boolean;
 	/** Le badge NEW — `utils/nouveaute.est_nouveau` (#2506). */
 	nouveau: boolean;
+	/** Les barres de la carte (#3829) : `null` tant que la règle de la fiche retient
+	 *  les décomptes (`resultats_sondage_visibles`, #397) ; jamais de réponses libres. */
+	resultats?: OptionSondage[] | null;
 }
 
 /**  Une option sur la FICHE d'un sondage. `nb_votes`, `part` et `reponses_libres`

@@ -93,7 +93,7 @@ def peut_etre_produite(ticket: Ticket) -> bool:
     Toute catégorie SAUF le bug : arbitré le 21/10/2026, à la place de
     « uniquement les affaires du carnet » (03/10) — une question close au point
     CS / Syndic n'avait pas de synthèse, et l'utilisateur l'a lu comme une
-    anomalie. Le bug en sort le 21/12/2026 (#3848, arbitrage n° 95) : « ça n'a
+    anomalie. Le bug en sort le 21/12/2026 (#3848, arbitrage n° 96) : « ça n'a
     rien à voir avec les autres types d'affaires » — il parle du site, pas de la
     résidence. Une demande déjà en file pour un bug s'annule au passage suivant
     (`_preparer`). Le carnet, lui, ne range toujours que les siennes

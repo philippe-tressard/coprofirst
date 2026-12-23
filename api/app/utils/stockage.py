@@ -101,6 +101,11 @@ class StockageDisque:
     """Le volume `uploads` : une racine par copropriété."""
 
     racine: Path
+    #: Noter chaque effacement dans la base, pour que le pair le rejoue (#3878,
+    #: `utils/effacements`). Vrai pour le stockage de la copropriété servie
+    #: (`stockage()`) ; faux pour un stockage posé sur une racine nommée — le rejeu
+    #: lui-même, un test.
+    noter: bool = False
 
     def chemin(self, cle: str) -> Path:
         """Le chemin local d'une clé, borné sous la racine — même à travers un lien."""
@@ -134,7 +139,12 @@ class StockageDisque:
         return self.chemin(cle).read_bytes()
 
     def supprimer(self, cle: str) -> None:
-        self.chemin(cle).unlink(missing_ok=True)
+        chemin = self.chemin(cle)
+        if self.noter:
+            from app.utils.effacements import noter_effacement  # effacements → stockage
+
+            noter_effacement(cle)
+        chemin.unlink(missing_ok=True)
 
     def existe(self, cle: str) -> bool:
         try:
@@ -204,7 +214,7 @@ class StockageDisque:
 
 def stockage() -> StockageDisque:
     """Le stockage de la copropriété servie."""
-    return StockageDisque(contexte.courante().racine_fichiers)
+    return StockageDisque(contexte.courante().racine_fichiers, noter=True)
 
 
 def creer_les_racines() -> None:

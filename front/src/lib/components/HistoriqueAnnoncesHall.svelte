@@ -281,7 +281,7 @@
 
 			{#if ahExpandedId === annonce.id}
 				<!--  Le corps ne replie pas la carte : on y lit, on y sélectionne. -->
-				<div class="carte-corps ah-corps" role="presentation" on:click|stopPropagation>
+				<div class="carte-corps carte-corps-aligne" role="presentation" on:click|stopPropagation>
 					<!--  Le texte de l'affiche, tel qu'il est parti vers le hall (canal collectif) :
 					      il reste en français, quelle que soit la langue de l'écran (#3301). -->
 					<div class="rich-content message-annonce" lang="fr">
@@ -312,10 +312,6 @@
 	    Conteneur, survol, dépliage et gouttière viennent de `CarteListe`
 	    (`normes.css`). */
 
-	/*  Le retrait de l'en-tête (`EnteteCarte`) : le corps s'aligne sur le titre. */
-	.ah-corps {
-		padding: 0 0.7rem 0.75rem;
-	}
 	.ah-card-meta {
 		color: var(--color-text-muted);
 		font-size: var(--fs-sm);

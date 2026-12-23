@@ -12,15 +12,11 @@ Ce que ce fichier tient :
    sans compte, le copropriétaire que seul le fichier des lots nomme, le commentaire du
    conseil sur un badge, la participation détaillée (ce qu'elle a voté ou publié, et le
    lien qui l'ouvre — jamais le sens d'un vote) ;
-5. **« à vérifier »** : la ligne de la recherche compte ce que la fiche liste ;
-6. **la recherche** : les filtres se cumulent, et son nombre de requêtes ne croît pas avec
-   le nombre de lignes ;
+5 et 6. **la recherche** — « à vérifier », les filtres, le classement des lots, le nombre
+   de requêtes : `test_fiches_cs_recherche.py` ;
 7. **le PDF** : `test_fiches_cs_pdf.py` (ce qu'il échappe, sa langue, l'export) et
    `test_fiches_cs_catalogue.py` (ses textes fixes et leur anglais, lus sans base).
 
-⚠️ Limite de la mesure du point 6 : elle fait varier les lots et les comptes à parc de
-badges constant. Les règles d'un badge (`acces_constats._ouverture`) lisent les lots de
-chaque badge — le coût du constat du parc, que la fiche réemploie sans le recopier.
 """
 
 from __future__ import annotations
@@ -42,10 +38,11 @@ from app.models.core import (
 )
 from app.models.roles import ROLE_OPERATEUR
 from tests.aides_base import compte
-from tests.aides_fiches_cs import dossier_d_essai
-from tests.aides_http import base_http, client_http
-from tests.aides_http import moteur_et_batiments_fixture  # noqa: F401 — la fixture `moteur`
-from tests.aides_requetes import compteur, repetees
+from tests.aides_fiches_cs import dossier_d_essai, lignes_recherche
+from tests.aides_http import (
+    client_http,
+    moteur_et_batiments_fixture,  # noqa: F401 — la fixture `moteur`
+)
 
 ROUTES = (
     "/admin/fiches/recherche",
@@ -224,6 +221,29 @@ def test_la_fiche_d_un_lot_nomme_ceux_qui_n_ont_pas_de_compte(moteur):
     ]
 
 
+def test_la_fiche_d_un_locataire_dit_a_qui_est_son_lot(moteur):
+    """Un locataire : la fiche nomme le copropriétaire de chaque lot qu'il occupe — son
+    compte, sinon le fichier des lots. Une copropriétaire ne se le voit pas redire."""
+    ids = dossier_d_essai(moteur)
+    with Session(moteur) as s:
+        paul = compte(s, prefixe="paul", prenom="Paul", nom="ROUSSEL")
+        for lot in ("logement", "place"):
+            s.add(
+                UserLot(user_id=paul.id, lot_id=ids[lot], type_lien=TypeLien.locataire, actif=True)
+            )
+        s.commit()
+        paul_id = paul.id
+    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+
+    lots = http.get(f"/admin/fiches/personnes/{paul_id}").json()["lots"]
+    assert [[(p["nom"], p["id"], p["source"]) for p in lot["coproprietaires"]] for lot in lots] == [
+        [("Claire MERCIER", ids["claire"], None)],
+        [("Sophie LAMBERT", None, "fichier")],
+    ]
+    claire = http.get(f"/admin/fiches/personnes/{ids['claire']}").json()["lots"]
+    assert all(lot["coproprietaires"] == [] for lot in claire)
+
+
 def test_un_bail_sans_bailleur_se_lit_sur_la_fiche_du_lot(moteur):
     """Le locataire arrivant d'un lot sans copropriétaire inscrit (#3778) : son bail n'a pas
     de bailleur. La fiche se lit, et le dit — jamais « Ancien résident »."""
@@ -302,147 +322,10 @@ def test_un_compte_technique_cite_par_un_lot_ne_s_ouvre_pas(moteur):
     bailleur = fiche["baux"][0]["bailleur"]
     assert bailleur["id"] is None and bailleur["courriel"] is None and bailleur["telephone"] is None
     assert courriel not in reponse.text and "06 00 00 00 09" not in reponse.text
-    ligne = next(x for x in _lignes(conseil, objet="lots") if x["id"] == lot_id)
+    ligne = next(x for x in lignes_recherche(conseil, objet="lots") if x["id"] == lot_id)
     assert ligne["liens"] == ["Paul ROUSSEL"]
     #  L'administrateur, lui, le lit.
     admin, _ = client_http(moteur, RoleUtilisateur.admin)
     fiche = admin.get(f"/admin/fiches/lots/{lot_id}").json()
     assert fiche["baux"][0]["bailleur"]["courriel"] == courriel
     assert "Hélène MARTIN" in [p["nom"] for p in fiche["personnes"]]
-
-
-# ── 5 et 6. La recherche ───────────────────────────────────────────────────────
-
-
-def _lignes(http, **filtres) -> list[dict]:
-    reponse = http.get("/admin/fiches/recherche", params=filtres)
-    assert reponse.status_code == 200, reponse.text
-    return reponse.json()["lignes"]
-
-
-def test_les_filtres_se_cumulent(moteur):
-    ids = dossier_d_essai(moteur)
-    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
-
-    lots = _lignes(http, objet="lots")
-    assert {"Logement 214", "Place 450"} <= {ligne["titre"] for ligne in lots}
-    assert [ligne["id"] for ligne in _lignes(http, objet="lots", bail="true")] == [ids["logement"]]
-    assert [
-        ligne["id"] for ligne in _lignes(http, objet="lots", batiment=1, etage=3, lien="bailleur")
-    ] == [ids["logement"]]
-    #  Le même lot, un filtre de trop : il sort.
-    assert _lignes(http, objet="lots", batiment=1, etage=3, lien="locataire") == []
-    assert _lignes(http, objet="lots", batiment=2, bail="true") == []
-    assert [ligne["id"] for ligne in _lignes(http, objet="lots", badge="true")] == [ids["logement"]]
-
-    #  Les personnes : un compte par son lot, et ceux qu'un lot nomme sans compte.
-    au_batiment_1 = _lignes(http, objet="personnes", batiment=1)
-    assert [(ligne["titre"], ligne["type"], ligne["sans_compte"]) for ligne in au_batiment_1] == [
-        ("Claire MERCIER", "personne", False),
-        ("Paul ROUSSEL", "lot", True),
-    ]
-    locataires = _lignes(http, objet="personnes", lien="locataire")
-    assert [(ligne["titre"], ligne["id"]) for ligne in locataires] == [
-        ("Paul ROUSSEL", ids["logement"])
-    ]
-    #  Un filtre qui ne se pose qu'à un compte écarte qui n'en a pas.
-    avec_badge = _lignes(http, objet="personnes", badge="true")
-    assert [ligne["titre"] for ligne in avec_badge] == ["Claire MERCIER"]
-
-
-def test_a_verifier_compte_ce_que_la_fiche_liste(moteur):
-    dossier_d_essai(moteur)
-    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
-    for objet, route in (("lots", "lots"), ("personnes", "personnes")):
-        toutes = _lignes(http, objet=objet)
-        a_verifier = _lignes(http, objet=objet, a_verifier="true")
-        assert a_verifier, "le dossier d'essai ne produit rien à vérifier : mesure muette"
-        assert all(ligne["nb_a_verifier"] > 0 for ligne in a_verifier)
-        for ligne in toutes:
-            if ligne["sans_compte"]:
-                continue
-            fiche = http.get(f"/admin/fiches/{route}/{ligne['id']}").json()
-            assert len(fiche["a_verifier"]) == ligne["nb_a_verifier"], ligne["titre"]
-
-
-def test_une_alerte_de_lot_se_dit_au_conseil_pas_au_proprietaire(moteur):
-    """« Mes lots » dit « il ne vous ouvre… signalez-le au conseil » : la fiche, lue par le
-    conseil, garde le constat et perd l'adresse (`alertes_lot.pour_le_conseil`)."""
-    ids = dossier_d_essai(moteur)
-    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
-    for langue, debut, adresses in (
-        ("fr", "Aucune circulation", (" vous ", "Signalez")),
-        ("en", "No access route", (" for you", "Tell the")),
-    ):
-        fiche = http.get(
-            f"/admin/fiches/personnes/{ids['claire']}", headers={"Accept-Language": langue}
-        ).json()
-        messages = [c["message"] for c in fiche["a_verifier"] if c["code"] == "sans_circulation"]
-        assert messages and all(m.startswith(debut) for m in messages), fiche["a_verifier"]
-        assert not [m for m in messages for mot in adresses if mot in m], messages
-
-
-def test_la_fiche_et_la_liste_des_utilisateurs_disent_les_memes_manques(moteur):
-    """Loti, TC, Vigik, Bail : UNE lecture (`utils/liaisons_comptes`), que la liste des
-    utilisateurs sert en étiquettes et la fiche en constats « à vérifier »."""
-    ids = dossier_d_essai(moteur)
-    with Session(moteur) as s:
-        sans_lot = compte(s, prefixe="ines", prenom="Ines", nom="DUPONT").id
-    http, _ = client_http(moteur, RoleUtilisateur.admin)
-    liste = {u["id"]: u for u in http.get("/admin/utilisateurs").json()}
-    assert liste[ids["claire"]]["has_lots"] and liste[ids["claire"]]["has_bail"]
-    assert liste[ids["claire"]]["has_vigik"] and not liste[sans_lot]["has_lots"]
-    for ident in (ids["claire"], sans_lot):
-        manques = {nom for nom, etat in liste[ident]["etiquettes"].items() if etat == "manque"}
-        fiche = http.get(f"/admin/fiches/personnes/{ident}").json()
-        constats = {c["code"] for c in fiche["a_verifier"] if c["code"].startswith("compte_sans_")}
-        assert constats == {f"compte_sans_{nom}" for nom in manques}
-    assert "loti" in manques, "le compte sans lot ne manque de rien : mesure muette"
-
-
-def test_une_valeur_de_filtre_inconnue_est_refusee(moteur):
-    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
-    assert http.get("/admin/fiches/recherche", params={"objet": "badges"}).status_code == 422
-    assert http.get("/admin/fiches/recherche", params={"lien": "voisin"}).status_code == 422
-
-
-def _requetes(objet: str, n: int) -> list[str]:
-    with base_http() as moteur:
-        http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
-        with Session(moteur) as s:
-            for i in range(n):
-                lot = Lot(numero=str(100 + i), type=TypeLot.appartement, etage=i % 4)
-                s.add(lot)
-                s.flush()
-                u = compte(s, prefixe=f"copro{i}", prenom="Alice", nom=f"MARTIN{i}")
-                s.add(
-                    UserLot(
-                        user_id=u.id, lot_id=lot.id, type_lien=TypeLien.propriétaire, actif=True
-                    )
-                )
-                #  Un bail par lot, son locataire sans compte : les lignes « sans compte »
-                #  et le filtre du bail entrent dans la mesure.
-                s.add(
-                    LocationBail(
-                        lot_id=lot.id,
-                        bailleur_id=u.id,
-                        locataire_prenom="Paul",
-                        locataire_nom=f"ROUSSEL{i}",
-                        date_entree=date(2026, 9, 1),
-                    )
-                )
-            s.commit()
-        with compteur(moteur) as vues:
-            lignes = _lignes(http, objet=objet)
-        assert len(lignes) >= n, "la recherche ne rend pas ce qu'on a peuplé : mesure muette"
-        return vues
-
-
-@pytest.mark.usefixtures("arbre_vide")
-@pytest.mark.parametrize("objet", ["personnes", "lots"])
-def test_la_recherche_ne_lit_rien_par_ligne(objet):
-    peu, beaucoup = _requetes(objet, 5), _requetes(objet, 40)
-    assert len(peu) == len(beaucoup), (
-        f"{len(peu)} requêtes pour 5 lignes, {len(beaucoup)} pour 40 — une lecture se fait "
-        f"ligne par ligne. Les plus répétées, pour 40 :\n{repetees(beaucoup)}"
-    )

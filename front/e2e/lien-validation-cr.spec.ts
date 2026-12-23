@@ -7,6 +7,7 @@
  *  suspend) sont tenues au serveur par `api/tests/test_points_conseil_validation.py`.
  */
 import { attendreHydratation, expect, simulerApi, test } from './aides';
+import { releverEnvois } from './releves';
 import type { CompteRenduParLien } from '../src/lib/api';
 
 const CR: CompteRenduParLien = {
@@ -37,12 +38,7 @@ const CR: CompteRenduParLien = {
 test('le lien montre le compte rendu sans rien valider, puis « Je valide » valide', async ({
 	page,
 }) => {
-	const envois: string[] = [];
-	page.on('request', (r) => {
-		const url = new URL(r.url());
-		if (url.pathname.startsWith('/api/points-conseil') && r.method() !== 'GET')
-			envois.push(`${r.method()} ${url.pathname}`);
-	});
+	const envois = releverEnvois(page, '/api/points-conseil', (quoi) => quoi);
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/points-conseil/lien/abc') return CR;
 		if (chemin === '/api/points-conseil/lien/abc/valider') return { ...CR, deja_valide: true };

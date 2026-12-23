@@ -80,9 +80,12 @@
  *  commentaire Svelte de plusieurs lignes, que l'ancien filtre « la ligne
  *  commence par `//` ou `*` » laissait passer.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte', '.ts'];
 
 const RACINE = 'src';
 const CLIENT = 'src/lib/api';
@@ -137,15 +140,6 @@ const FETCH_LEGITIMES = {
 		'repli de `navigator.sendBeacon` — un envoi `keepalive` au déchargement de ' +
 		'la page, que le client (avec son renouvellement de session sur 401) ne peut pas porter',
 };
-
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (/\.(svelte|ts)$/.test(e)) acc.push(p);
-	}
-	return acc;
-}
 
 /**
  * Ce qu'un fichier écrit de l'API hors du client, ligne par ligne. PURE.
@@ -261,7 +255,7 @@ if (process.argv.includes('--selftest')) process.exit(0);
 
 const ecarts = [];
 const fetchsVus = new Set();
-for (const p of fichiers(RACINE)) {
+for (const p of fichiersSources(RACINE, EXTENSIONS)) {
 	const chemin = p.split('\\').join('/');
 	if (chemin.startsWith(CLIENT + '/') || chemin === CLIENT) continue;
 	for (const t of analyser(readFileSync(p, 'utf8'))) {

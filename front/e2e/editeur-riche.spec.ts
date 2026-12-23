@@ -14,6 +14,7 @@
  */
 import type { Page } from '@playwright/test';
 import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
+import { type Envoi, releverEnvois } from './releves';
 
 const ADMIN = { ...MEMBRE_CS, role: 'admin', roles: ['admin'] };
 const LEGAL = {
@@ -21,15 +22,8 @@ const LEGAL = {
 	politique_confidentialite: '<p>Vos données restent ici.</p>',
 };
 
-type Envoi = { quoi: string; corps: unknown };
-
 async function ouvrir(page: Page, chemin: string): Promise<Envoi[]> {
-	const envois: Envoi[] = [];
-	page.on('request', (r) => {
-		const url = new URL(r.url());
-		if (url.pathname.startsWith('/api/') && r.method() !== 'GET')
-			envois.push({ quoi: `${r.method()} ${url.pathname}`, corps: r.postDataJSON() });
-	});
+	const envois = releverEnvois(page);
 	await simulerApi(page, (api) => {
 		if (api === '/api/auth/me') return ADMIN;
 		if (api === '/api/config/textes-legaux')

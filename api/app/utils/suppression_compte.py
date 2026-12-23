@@ -30,7 +30,6 @@ sait **qui** supprime — l'administrateur nommé, ou personne (la purge).
 from __future__ import annotations
 
 import json
-import logging
 
 from sqlalchemy import or_, update
 from sqlmodel import Session, SQLModel, select
@@ -52,14 +51,11 @@ from app.models.core import (
 )
 from app.models.communaute import PetiteAnnonce
 from app.utils.acces_bail import objets_remis
-from app.utils.apres_validation import retenir
+from app.utils.fichiers_sans_porteur import effacer_apres_validation
 from app.utils.photos import parse_photos
-from app.utils.stockage import cle_de_url, stockage
 from app.utils.purge_referentielle import purger
 from app.utils.telemetrie_compte import effacer_telemetrie
 from app.utils.types_acces import TYPES_ACCES
-
-logger = logging.getLogger(__name__)
 
 #: Ce qu'un compte supprimé LAISSE, sans nom (#1688, #1821 — arbitrages du
 #: 10/10/2026) : la référence est facultative, la purge la délie, l'écran dit
@@ -299,29 +295,14 @@ def _delier_sans_cle(session: Session, user_id: int) -> None:
             session.execute(update(t).where(t.c[colonne] == user_id).values({colonne: None}))
 
 
-#: Dans `session.info` : les clés des fichiers à effacer à la validation.
-_FICHIERS = "fichiers_du_compte_supprime"
-
-
 def _effacer_ses_fichiers(session: Session, user_id: int) -> None:
+    """Relevés avant que `purger` emporte les annonces ; partis après la validation, s'ils
+    ne sont plus cités (`fichiers_sans_porteur`, la règle de tout geste qui lâche un fichier)."""
     compte = session.get(Utilisateur, user_id)
-    urls = [compte.photo_url] if compte and compte.photo_url else []
+    urls = [compte.photo_url] if compte else []
     for annonce in session.exec(select(PetiteAnnonce).where(PetiteAnnonce.auteur_id == user_id)):
         urls += parse_photos(annonce.photos_json)
-    cles = {c for u in urls if (c := cle_de_url(u))}
-    if cles:
-        retenir(session, _FICHIERS, set, _effacer).update(cles)
-
-
-def _effacer(cles: set[str]) -> None:
-    """Après la validation : un fichier qui résiste ne fait pas échouer la suppression,
-    déjà validée — il se journalise, par sa clé seulement."""
-    st = stockage()
-    for cle in sorted(cles):
-        try:
-            st.supprimer(cle)
-        except Exception as exc:  # noqa: BLE001 — le compte est supprimé ; le fichier se signale
-            logger.warning("Fichier %s du compte supprimé non effacé : %s", cle, type(exc).__name__)
+    effacer_apres_validation(session, urls)
 
 
 __all__ = ["supprimer_compte"]

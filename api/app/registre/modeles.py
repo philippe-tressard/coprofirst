@@ -18,7 +18,7 @@ from enum import Enum
 from typing import Optional
 
 from pydantic import NaiveDatetime
-from sqlalchemy import Text
+from sqlalchemy import Text, UniqueConstraint
 from sqlalchemy.orm import registry
 from sqlmodel import Field, SQLModel
 
@@ -160,3 +160,24 @@ class RapportInstallation(TablePlateforme, table=True):
     version_logicielle: Optional[str] = Field(default=None, max_length=40)
     #: le rapport, en JSON — validé contre le contrat avant d'être rangé
     corps: str = Field(sa_type=Text)
+
+
+class SignalementRelaye(TablePlateforme, table=True):
+    """Un ticket du dépôt des signalements ouvert POUR une réplique (#3734, spec §7).
+
+    Le cloisonnement du relais : une réplique ne relève, ne commente ni ne ferme que
+    les tickets qu'elle a ouverts — ceux de cette table à son identifiant. La
+    `reference` (la clé de son dossier) rend l'ouverture idempotente, installation par
+    installation : une file qui réessaie retrouve son ticket au lieu d'en ouvrir un
+    second, et la clé d'une autre installation ne la gêne jamais. Aucune donnée de
+    résident : un numéro, l'identifiant de l'installation, la clé du dossier. Oubliée
+    avec les tickets du dépôt (`conservation.oublier_signalements`).
+    """
+
+    __tablename__ = "signalement_relaye"
+    __table_args__ = (UniqueConstraint("identifiant", "reference"),)
+
+    numero: int = Field(primary_key=True, sa_column_kwargs={"autoincrement": False})
+    identifiant: str = Field(max_length=20, index=True)
+    reference: str = Field(max_length=200)
+    cree_le: NaiveDatetime = Field(default_factory=horloge.maintenant, index=True)

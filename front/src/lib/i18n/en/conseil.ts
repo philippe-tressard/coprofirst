@@ -171,6 +171,15 @@ export const CONSEIL: Record<string, string> = {
 	'Lu par le conseil syndical seul : le porteur ne le voit pas.':
 		"Read by the co-owners' council only: the holder does not see it.",
 	'Exception CS': "Co-owners' council exception",
+	"Note pour l'occupant": 'Note for the occupant',
+	"Ce qu'il ouvre depuis sa reprogrammation, où le rapporter…":
+		'What it opens since it was reprogrammed, where to return it…',
+	"Lue dans « Mes lots & accès » par les copropriétaires du lot et, s'il lui est remis, par le locataire. Elle parle du badge : elle reste quand il change de mains.":
+		'Read in “My units & access” by the co-owners of the unit and, if it is handed over to them, by the tenant. It is about the access fob: it stays when it changes hands.',
+	'Commentaire du conseil': "Comment by the co-owners' council",
+	"Pour l'occupant :": 'For the occupant:',
+	'Note du conseil syndical :': "Note from the co-owners' council:",
+	'Modifié le {date}': 'Modified on {date}',
 	'Écarts entre les télécommandes et leurs accès fixes':
 		'Differences between remote controls and their fixed access',
 	renseigné: 'filled in',

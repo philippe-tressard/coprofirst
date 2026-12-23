@@ -33,7 +33,7 @@ pleine ne reçoit plus d'entrée, une révision s'y écrit à sa place.
 - **Pourquoi** : sur téléphone, le titre partageait sa ligne avec les tags et se réduisait à trois points.
 - **Écarté** : titre, tags, date et icônes sur une seule ligne.
 - **Tenu par** : `EnteteCarte`, `npm run lint:entete-carte`, `e2e/ligne-pastilles.spec.ts`.
-- **Historique** : 18/09 — ordre dicté à l'écran (actions sur la ligne du titre, pastilles en dernier) ; 27/09 — au téléphone la dernière ligne passe à la ligne (l'auteur s'y lisait tronqué) ; 10/10 — « date à droite » cède à la gouttière (n° 19).
+- **Historique** : 18/09 — ordre dicté à l'écran (actions sur la ligne du titre, pastilles en dernier) ; 27/09 — au téléphone la dernière ligne passe à la ligne (l'auteur s'y lisait tronqué) ; 10/10 — « date à droite » cède à la gouttière (n° 19) ; 22/12 — au bureau aussi la dernière ligne passe à la ligne, et le 🔹 trop long coupe son texte (derrière un périmètre de cinq lieux, le n° du dossier sortait de la carte, page Dossiers et fil, pliée et dépliée).
 
 ### n° 5 · révisé — L'ordre des actions : 🔗 d'abord, toutes dans l'en-tête
 18/08/2026 · non retrouvé · l'utilisateur, à l'écran · §3

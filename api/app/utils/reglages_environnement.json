@@ -67,6 +67,7 @@
     "Chemins et sauvegardes": [
       "backup_dir",
       "uploads_dir",
+      "rejeu_effacements",
       "backup_keep_versions",
       "cache_manuel_dir",
       "maintenance_key"

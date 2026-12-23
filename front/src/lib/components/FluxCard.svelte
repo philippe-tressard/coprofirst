@@ -37,6 +37,7 @@
 	import { champDe, relire } from '#lib/utils.ts';
 	import { equipementsStore } from '#lib/stores/equipements.ts';
 	import EcheanceGouttiere from '#lib/components/EcheanceGouttiere.svelte';
+	import SuitesGouttiere from '#lib/components/SuitesGouttiere.svelte';
 	import {
 		badgesDuFlux,
 		classeDuFlux,
@@ -151,6 +152,8 @@
 	      servi par le fil, puis la ou les dates (maquette C, 10/11/2026). -->
 	<svelte:fragment slot="gouttiere">
 		<EcheanceGouttiere echeance={affaire?.echeance} debut={affaire?.debut} fin={affaire?.fin} />
+		<!--  🔄 Le nombre de suites du dossier, servi (maquette B, 21/12/2026, #3853). -->
+		<SuitesGouttiere nombre={affaire?.nombre_suites} />
 	</svelte:fragment>
 	<EnteteCarte titre={item.titre} basculable on:toggle={basculer}>
 		<svelte:fragment slot="titre-suffixe"><BadgeNouveau si={nouveau} /></svelte:fragment>

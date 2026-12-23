@@ -99,6 +99,15 @@ DU_PROCESSUS = {
         "la configuration de la plateforme, lue une fois ; ce qui est propre à une "
         "copropriété en sort par le module contexte (#1744)"
     ),
+    ("requetes_en_cours.py", "_en_cours"): (
+        "les requêtes HTTP en cours DU PROCESSUS, toutes copropriétés : la boucle est "
+        "partagée, et son gel se dit pour elle entière ; rien n'en sort que méthode, "
+        "gabarit et âge (#3900)"
+    ),
+    ("requetes_en_cours.py", "_surveillee"): (
+        "la boucle d'événements du processus, son fil et son battement (#3900)"
+    ),
+    ("requetes_en_cours.py", "_garde"): ("le fil de garde de la boucle, un par processus (#3900)"),
     ("utils/recherche_affaires.py", "_plat()"): (
         "le repli d'UN caractère (accents, casse) : fonction pure d'un caractère"
     ),
@@ -126,13 +135,14 @@ DU_PROCESSUS = {
     ("utils/pdf_rendu.py", "dernier_journal"): (
         "journal technique du dernier rendu PDF, lu par les tests seulement"
     ),
-    ("registre/relais.py", "_nonces"): (
-        "les nonces des envois vus par le relais de la plateforme, cinq minutes "
-        "(notifications-push.md §4) : ni un jeton ni une donnée de copropriété (#2494)"
+    ("registre/gardes.py", "_nonces"): (
+        "les nonces des envois vus par les deux relais de la plateforme, par service, cinq "
+        "minutes (notifications-push.md §4, remontee-bugs.md §7) : ni un jeton ni une donnée "
+        "de copropriété (#2494, #3734)"
     ),
-    ("registre/relais.py", "_envois"): (
-        "les instants des derniers envois au relais, par identifiant d'INSTALLATION "
-        "(le plafond par installation, #2494)"
+    ("registre/gardes.py", "_envois"): (
+        "les instants des derniers envois aux relais, par service puis par identifiant "
+        "d'INSTALLATION (le plafond par installation, #2494, #3734)"
     ),
     ("utils/push/relais.py", "_transports"): (
         "les transports FCM et APNs de la plateforme et leurs jetons d'accès d'une heure "

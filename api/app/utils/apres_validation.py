@@ -1,7 +1,7 @@
 """Ce qui ne se défait pas attend que la transaction soit VALIDÉE — écrit une fois.
 
 Un geste hors de la base — avertir un téléphone (`push/porte`), effacer un fichier
-(`suppression_compte`, #3805) — ne se reprend pas si la transaction qui l'a décidé
+(`fichiers_sans_porteur`, #3805 #3832) — ne se reprend pas si la transaction qui l'a décidé
 est annulée ensuite. Il se RETIENT donc dans la session SQLAlchemy (`session.info`),
 et part au `commit` seulement ; un `rollback` l'oublie.
 

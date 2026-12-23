@@ -1,7 +1,7 @@
 """Les synthèses IA déjà produites pour un bug sont retirées (#3848)
 
 Depuis cette version, un bug clos ne reçoit plus de synthèse
-(`synthese_affaire.production.peut_etre_produite`, arbitrage n° 95). Celles qu'il a
+(`synthese_affaire.production.peut_etre_produite`, arbitrage n° 96). Celles qu'il a
 reçues avant sont retirées, sur la décision de l'utilisateur du 21/12/2026 (« les
 retirer »).
 
@@ -18,16 +18,16 @@ Additive pour la version précédente (#1757) : elle lit `annulee` et un fil san
 Suite, comme après le geste du conseil. Rejouée, elle ne touche plus rien (plus
 aucune synthèse vivante de bug).
 
-Revision ID: 0386
-Revises: 0385
+Revision ID: 0396
+Revises: 0395
 """
 
 from sqlalchemy import text
 
 from alembic import op
 
-revision = "0386"
-down_revision = "0385"
+revision = "0396"
+down_revision = "0395"
 branch_labels = None
 depends_on = None
 

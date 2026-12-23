@@ -34,6 +34,7 @@
 	import ApercuCarte from '#lib/components/ApercuCarte.svelte';
 	import BadgePerimetre from '#lib/components/BadgePerimetre.svelte';
 	import PastilleLecture from '#lib/components/PastilleLecture.svelte';
+	import ResultatsSondage from '#lib/components/ResultatsSondage.svelte';
 	import { currentUser, isAdmin } from '#lib/stores/auth.ts';
 	import { t } from '#lib/i18n/index.ts';
 
@@ -148,6 +149,14 @@
 				{#if s.description && editId !== s.id}
 					<ApercuCarte contenu={s.description} dansLigne />
 				{/if}
+				<!--  Les barres de la FICHE, sur la carte (#3829, maquette A retenue le
+				      21/12/2026) : le même composant, les décomptes servis par la liste
+				      sous la même règle — absents, rien ne se dessine. -->
+				{#if s.resultats && editId !== s.id}
+					<div class="sondage-barres">
+						<ResultatsSondage options={s.resultats} visibles provisoires={!s.cloture} />
+					</div>
+				{/if}
 			</svelte:fragment>
 		</EnteteCarte>
 		<!--  La correction ENTRE comme le corps d'une carte dépliée (`carte-corps`). -->
@@ -164,24 +173,37 @@
 	    (`normes.css`) — le survol y colore le titre et le liseré, ce qui dit
 	    juste ici : toute la carte mène à la fiche. L'en-tête et ses tags :
 	    `EnteteCarte`. L'aperçu : `ApercuCarte`. Ne reste ici que le lien étiré. */
+	/*  `z-index: 1` : l'en-tête (`EnteteCarte`) est positionné lui aussi, et rendu
+	    APRÈS le lien — sans ce rang, il passait dessus et prenait tous les clics :
+	    la carte ne s'ouvrait plus (#3828, `e2e/carte-sondage-ouvre-la-fiche`). */
 	.lien-sondage {
 		position: absolute;
 		inset: 0;
+		z-index: 1;
 		border-radius: inherit;
+	}
+	/*  Toute la carte, gouttière comprise : `.a-gouttiere > :not(.gouttiere)`
+	    (`normes.css`) range chaque enfant dans la seconde colonne, et la date
+	    restait hors du lien (#3828). */
+	:global(.a-gouttiere) > .lien-sondage {
+		grid-column: 1 / -1;
 	}
 	.lien-sondage:focus-visible {
 		outline: 2px solid var(--color-primary);
 		outline-offset: 2px;
 	}
+	.sondage-barres {
+		margin-top: 0.6rem;
+	}
 	.sondage-correction {
 		padding: 0.75rem 1rem 1rem;
 		border-top: 1px solid var(--color-border);
 	}
-	/*  Les gestes au-dessus du lien étiré : sinon il prendrait leurs clics.
-	    `:global` : `.sondage-card` est posée sur le conteneur que `CarteListe`
-	    rend — hors de la portée de ce fichier. */
+	/*  Les gestes au-dessus du lien étiré : sinon il prendrait leurs clics — un rang
+	    de plus que lui (#3828). `:global` : `.sondage-card` est posée sur le
+	    conteneur que `CarteListe` rend — hors de la portée de ce fichier. */
 	:global(.sondage-card button) {
 		position: relative;
-		z-index: 1;
+		z-index: 2;
 	}
 </style>

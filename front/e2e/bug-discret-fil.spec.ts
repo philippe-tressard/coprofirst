@@ -1,5 +1,5 @@
 /**
- *  **Au fil d'activité, un bug s'efface** (#3848, arbitrage n° 96, choisi parmi trois
+ *  **Au fil d'activité, un bug s'efface** (#3848, arbitrage n° 97, choisi parmi trois
  *  allures le 21/12/2026) : « ces affaires de type bug, pourrais-tu les distinguer plus
  *  discrètement dans le fil d'actualité ? ».
  *

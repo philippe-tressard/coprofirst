@@ -13,7 +13,8 @@ le texte d'un utilisateur.
 | `reclassement` | un faux bug proposé dans une catégorie de la copropriété, que l'auteur accepte ou non (#3733) |
 | `tri` | ce que le robot du dépôt privé décide d'un signalement — verdict fermé, gestes permis (#3735) |
 
-Le service `remontee_bugs` est coupé par défaut (« rien ne sort sans accord ») et ne
-part, dans ce lot, que de la RÉFÉRENCE : une réplique passera par le relais de la
-plateforme (lot 3), sans jamais détenir la clé de l'App.
+Le service `remontee_bugs` est coupé par défaut (« rien ne sort sans accord »). La
+RÉFÉRENCE appelle GitHub elle-même ; une réplique, dont le bail accorde le service, passe
+par le relais de la plateforme (`transport`, `sortants`, #3734), sans jamais détenir la
+clé de l'App.
 """

@@ -4,7 +4,8 @@
 - « tous les bâtiments » est un excès, sauf pour un lot du conseil syndical (lu en direct) ;
 - un Vigik actif qui ouvre un bâtiment ouvre aussi les portillons ;
 - un lot sans copropriétaire, un locataire parti, un lot très doté se signalent ;
-- un lot se cite une fois, avec son nombre de badges ; les phrases suivent la langue.
+- un lot se cite une fois, avec son nombre de badges ; les phrases suivent la langue ;
+- la fiche du conseil nomme la porte qui manque, et cite sur une ligne les badges qu'elle vise.
 
 Jamais bloquant. Lots, codes et comptes fictifs.
 """
@@ -19,6 +20,7 @@ from app.models.copropriete import NatureLot
 from app.models.core import RoleUtilisateur
 from app.utils import acces_constats, acces_portes
 from app.utils.constats import AVERTISSEMENT, BLOQUANT, INCONNU, INFORMATION
+from app.utils.perimetres import perimetre_label
 from tests.aides_badges import _compte, _lier, lot_de_nature
 
 L, P = NatureLot.logement, NatureLot.parking
@@ -132,6 +134,22 @@ def test_un_badge_sur_un_lot_sans_copropriétaire_actif_est_a_reprendre(session)
     assert _constats(session)["badge_lot_sans_proprietaire"].lots == ["920 (2 badges)"]
 
 
+def test_un_lot_dont_seul_le_locataire_est_inscrit_ne_se_dit_pas_vendu(session):
+    """Le propriétaire sans compte, son locataire inscrit : le constat ne sait pas si le lot
+    a été vendu, et la phrase le dit — « n'a plus de copropriétaire » accusait une vente qui
+    n'avait pas eu lieu (fiche du conseil, 21/12/2026)."""
+    loue = lot_de_nature(session, "921", L, batiment_id=2)
+    locataire = _compte(session, "Locataire")
+    _lier(session, locataire, loue, type_lien="locataire")
+    _badges(session, loue, '["bat:2"]', chez_locataire=True, user_id=locataire.id)
+    constat = _constats(session)["badge_lot_sans_proprietaire"]
+    assert constat.lots == ["921"]
+    assert "n'a plus" not in constat.message
+    assert "lot vendu" in constat.message and "pas encore inscrit" in constat.message
+    anglais = _constats(session, "en")["badge_lot_sans_proprietaire"].message
+    assert "no longer" not in anglais and "not registered yet" in anglais
+
+
 def test_un_badge_remis_a_un_locataire_parti_est_a_reprendre(session):
     _, logement = _menage(session)
     parti = _compte(session, "Locataire")
@@ -187,3 +205,48 @@ def test_le_constat_se_dit_dans_la_langue_de_la_requete(session):
     assert trouves["badge_manque"].lots == ["911 (2 access fobs)"]
     assert trouves["badge_non_juge"].objets == ["access fob V4"]
     assert trouves["badge_sans_acces"].message.startswith("1 active access fob")
+
+
+# ── La fiche du conseil : la porte nommée, les badges sur une ligne (21/12/2026) ──
+
+
+def _a_verifier(session, lot, langue="fr"):
+    from app.routers.admin.fiches_lecture import Verifications
+
+    return [
+        c for c in Verifications(session, langue).du_lot(lot.id, []) if c.code == "badge_manque"
+    ]
+
+
+def test_la_fiche_nomme_la_porte_du_menage_et_cite_ses_badges_sur_une_ligne(session):
+    _, logement = _menage(session)
+    _badges(session, logement, '["bat:1"]', '["bat:1"]', '["bat:1"]')
+    porte = perimetre_label(["bat:4"], "fr")
+    [ligne] = _a_verifier(session, logement)
+    assert ligne.message == f"Aucun badge du ménage n'ouvre {porte}, la porte du lot 912."
+    assert ligne.lots == ["911"]
+    assert ligne.objets == ["V911-0", "V911-1", "V911-2"]
+    assert ligne.gravite == AVERTISSEMENT
+
+
+def test_la_fiche_dit_la_porte_de_son_propre_lot_pour_le_seul_badge_qui_ne_l_ouvre_pas(session):
+    _, logement = _menage(session)
+    _badges(session, logement, '["bat:1","bat:4"]', '["bat:4"]')
+    porte = perimetre_label(["bat:1"], "fr")
+    [ligne] = _a_verifier(session, logement)
+    assert ligne.message == f"Badge qui n'ouvre pas la porte de son propre lot : {porte}."
+    assert ligne.objets == ["V911-1"]
+
+
+def test_la_fiche_ne_dit_rien_quand_un_badge_du_menage_ouvre_la_porte(session):
+    _, logement = _menage(session)
+    _badges(session, logement, '["bat:1"]', '["bat:1","bat:4"]')
+    assert _a_verifier(session, logement) == []
+
+
+def test_la_fiche_dit_le_manque_dans_la_langue(session):
+    _, logement = _menage(session)
+    _badges(session, logement, '["bat:1"]')
+    [ligne] = _a_verifier(session, logement, "en")
+    porte = perimetre_label(["bat:4"], "en")
+    assert ligne.message == f"No access fob of the household opens {porte}, the door of unit 912."

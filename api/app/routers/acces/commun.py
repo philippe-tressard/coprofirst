@@ -29,7 +29,7 @@ from fastapi import HTTPException
 from sqlmodel import Session, select
 
 from app.models.core import StatutImport, Utilisateur, Lot
-from app.utils.batiments import libelle_lot
+from app.utils.libelles_lot import nom_du_lot
 from app.utils.porteurs_acces import copros_par_lot
 from app.utils.recuperer import ou_404
 from app.utils.resolution_acces import peut_se_rattacher
@@ -53,7 +53,7 @@ def _stats_socle(type_acces, session: Session) -> tuple[list, dict]:
     return lignes, socle
 
 
-def _lister_imports(type_acces, statut, session: Session):
+def _lister_imports(type_acces, statut, session: Session, langue: str):
     modele = type_acces.modele_import
     q = select(modele)
     if statut:
@@ -71,7 +71,7 @@ def _lister_imports(type_acces, statut, session: Session):
             u = session.get(Utilisateur, uid) if uid else None
             d[cle] = {"id": u.id, "nom": u.nom, "prenom": u.prenom} if u else None
         lot = session.get(Lot, item.lot_id) if item.lot_id else None
-        d["lot_label"] = libelle_lot(lot) if lot else None
+        d["lot_label"] = nom_du_lot(lot, langue) if lot else None
         #  Combien de comptes porteront le badge une fois rattaché — « sans
         #  compte » est un cas normal, que l'écran dit plutôt que de le taire.
         d["lot_porteurs"] = len(copros.get(item.lot_id, ())) if lot else None

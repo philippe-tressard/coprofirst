@@ -260,6 +260,7 @@
 			messageVide={$t('Aucun badge enregistré.')}
 			items={vigiks}
 			typeCle="vigik"
+			montrerRemise={!$isLocataire}
 			onSignalerPerdu={(id) => signalerPerdu(id, 'vigik')}
 			onModifie={relireMesBadges}
 		/>
@@ -271,6 +272,7 @@
 			messageVide={$t('Aucune télécommande enregistrée.')}
 			items={telecommandes}
 			typeCle="telecommande"
+			montrerRemise={!$isLocataire}
 			onSignalerPerdu={(id) => signalerPerdu(id, 'tc')}
 			onModifie={relireMesBadges}
 		/>
@@ -300,7 +302,7 @@
 	{#if $isBailleur && mesBaux.length > 0}
 		<section class="section card section-locataires">
 			<div class="section-header">
-				<h2 class="section-title">👥 {$t('Vue par locataire')}</h2>
+				<h2 class="section-title section-title-nu">👥 {$t('Vue par locataire')}</h2>
 			</div>
 			{#if mesBaux.filter(bailEnCours).length === 0}
 				<p class="text-muted-md">{$t('Aucun bail actif.')}</p>
@@ -379,10 +381,6 @@
 	    des deux écrans part nu — c'est ce que `lint:classes-nues` refuse. */
 	.section {
 		margin-bottom: 1.25rem;
-	}
-	/*  Seul `margin: 0` differe : la charte pose `margin-bottom` (#607, 28/08/2026). */
-	.section-title {
-		margin: 0;
 	}
 	/* Vue locataire bailleur */
 	.locataire-acces-row {

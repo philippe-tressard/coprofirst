@@ -42,10 +42,14 @@
  *
  *  Lancer : node scripts/check-message-erreur.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { sep } from 'node:path';
 import { neutraliserCommentaires } from './lib-commentaires.mjs';
 import { autotest } from './lib-autotest.mjs';
+import { fichiersSources } from './lib-source-unique.mjs';
+
+/** Les sources lues (la porte `fichiersSources` écarte les catalogues de traduction). */
+const EXTENSIONS = ['.svelte', '.ts'];
 
 const RACINE = 'src';
 
@@ -89,15 +93,6 @@ const EXCEPTIONS = {
 	//  l'exception pour le classer : rien n'est affiché à personne.
 	'lib/telemetry.ts': 'relevé brut d’une exception pour la télémétrie, jamais affiché',
 };
-
-function fichiers(dir, acc = []) {
-	for (const e of readdirSync(dir)) {
-		const p = join(dir, e);
-		if (statSync(p).isDirectory()) fichiers(p, acc);
-		else if (e.endsWith('.svelte') || e.endsWith('.ts')) acc.push(p);
-	}
-	return acc;
-}
 
 /**  La décision, PURE — combien de copies dans cette source ? */
 export function compterCopies(source) {
@@ -143,7 +138,7 @@ if (process.argv.includes('--selftest')) {
 	fin();
 }
 
-const tous = fichiers(RACINE);
+const tous = fichiersSources(RACINE, EXTENSIONS);
 let total = 0;
 let lus = 0;
 const parFichier = [];

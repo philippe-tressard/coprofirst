@@ -1,6 +1,6 @@
-"""La migration 0386 retire les synthèses IA déjà produites pour un bug (#3848).
+"""La migration 0396 retire les synthèses IA déjà produites pour un bug (#3848).
 
-Test de transition : il se retire après la MEP qui applique la 0386
+Test de transition : il se retire après la MEP qui applique la 0396
 (`test_migrations_livrees_sans_test.py` le rappelle au train suivant).
 """
 
@@ -11,7 +11,7 @@ from sqlalchemy import text
 from tests.aides_base import moteur_de_test
 from tests.aides_migrations import charger_migration, jouer_pas
 
-#: Les tables telles que la 0386 les trouve : seulement les colonnes qu'elle lit.
+#: Les tables telles que la 0396 les trouve : seulement les colonnes qu'elle lit.
 #: Affaires : 1 bug (synthèse validée), 2 bug (demande en file), 3 bug (déjà
 #: annulée), 4 panne (synthèse validée), 5 bug dont la Suite est citée par un message.
 AVANT = (
@@ -50,7 +50,7 @@ def test_les_syntheses_des_bugs_sont_retirees_et_les_autres_restent():
     with moteur.begin() as conn:
         for sql in AVANT:
             conn.execute(text(sql))
-    migration = charger_migration("0386")
+    migration = charger_migration("0396")
 
     jouer_pas(moteur, migration.upgrade)
     jouer_pas(moteur, migration.upgrade)  # rejouée : plus rien de vivant à retirer

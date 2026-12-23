@@ -105,6 +105,37 @@ verdict_association() {     # $1 = code HTTP, $2 = type servi, $3 = identique au
   esac
 }
 
+#  Les passkeys des apps (#3904) : chaque fichier porte sa section — `webcredentials`
+#  (iOS), la relation `get_login_creds` (Android). Sans elle, le système refuse à l'app
+#  la passkey du site, sans erreur visible. L'identité au fichier de sa version le
+#  dit déjà ; ce point le NOMME, et dit la démo restée sur une version d'avant.
+verdict_passkeys() {        # $1 = section servie (oui/non/""), $2 = section dans le fichier de sa version
+  #  PURE.
+  case "${1:-}" in
+    oui) echo OK ;;
+    non) case "${2:-}" in
+           oui) echo FAIL ;;    # sa version la porte, le servi l'a perdue
+           non) echo ECART ;;   # une version d'avant #3904 : elle viendra avec la mise à jour
+           *)   echo INCONNU ;;
+         esac ;;
+    *) echo INCONNU ;;
+  esac
+}
+
+a_les_passkeys() {          # $1 = fichier JSON, $2 = nom → oui, non ou rien (illisible)
+  python3 -c '
+import json, sys
+try:
+    doc = json.load(open(sys.argv[1], encoding="utf-8"))
+    if sys.argv[2] == "assetlinks.json":
+        ok = any("delegate_permission/common.get_login_creds" in d.get("relation", []) for d in doc)
+    else:
+        ok = bool(doc.get("webcredentials", {}).get("apps"))
+    print("oui" if ok else "non")
+except Exception:
+    print("")' "$1" "$2" 2>/dev/null
+}
+
 ref_de_version() {          # $1 = version publiée → le tag qui la porte, ou rien
   [ -n "${1:-}" ] || return 0
   git rev-parse -q --verify "refs/tags/v$1^{commit}" >/dev/null 2>&1 && { echo "v$1"; return; }
@@ -114,9 +145,9 @@ ref_de_version() {          # $1 = version publiée → le tag qui la porte, ou 
     && echo origin/main
 }
 
-sonder_association() {      # $1 = hôte, $2 = ref, $3 = fichier → « code|type|identique »
-  local servi code type identique=""
-  servi=$(mktemp)
+sonder_association() {      # $1 = hôte, $2 = ref, $3 = fichier → « code|type|identique|passkeys servi|passkeys attendu »
+  local servi attendu code type identique="" pk_servi="" pk_attendu=""
+  servi=$(mktemp); attendu=$(mktemp)
   read -r code type < <(curl -s -o "$servi" -w '%{http_code} %{content_type}\n' --max-time 15 \
     "$1/.well-known/$3" 2>/dev/null)
   if [ -n "$2" ] && [ "${code:-}" = 200 ]; then
@@ -128,12 +159,17 @@ try:
 except Exception:
     print("")' "$servi" 2>/dev/null)
   fi
-  rm -f "$servi"
-  echo "${code:-}|${type:-}|${identique:-}"
+  if [ "${code:-}" = 200 ]; then
+    pk_servi=$(a_les_passkeys "$servi" "$3")
+    [ -n "$2" ] && git show "$2:front/static/.well-known/$3" > "$attendu" 2>/dev/null \
+      && pk_attendu=$(a_les_passkeys "$attendu" "$3")
+  fi
+  rm -f "$servi" "$attendu"
+  echo "${code:-}|${type:-}|${identique:-}|${pk_servi:-}|${pk_attendu:-}"
 }
 
 precheck_associations() {
-  local hote numero version ref nom code type identique
+  local hote numero version ref nom code type identique pk_servi pk_attendu
   for hote in "$SITE" "$HOTE_DEMO"; do
     [ "$hote" = "$SITE" ] && numero=P3c || numero=P3d
     version=$(curl -s --max-time 15 "$hote/api/config" 2>/dev/null | python3 -c \
@@ -142,10 +178,13 @@ try: print(json.load(sys.stdin).get("version_logicielle") or "")
 except Exception: print("")' 2>/dev/null)
     ref=$(ref_de_version "$version")
     for nom in "${FICHIERS_ASSOCIATION[@]}"; do
-      IFS='|' read -r code type identique <<< "$(sonder_association "$hote" "$ref" "$nom")"
+      IFS='|' read -r code type identique pk_servi pk_attendu <<< "$(sonder_association "$hote" "$ref" "$nom")"
       rapporter "$numero" "$(verdict_association "$code" "$type" "$identique")" \
                 "Lien d'application : ${nom}" \
                 "${hote#https://} version=${version:-illisible} code=${code:-?} type=${type:-?} identique=${identique:-?}"
+      rapporter "$numero" "$(verdict_passkeys "$pk_servi" "$pk_attendu")" \
+                "Passkeys des apps : ${nom}" \
+                "${hote#https://} section servie=${pk_servi:-?} dans sa version=${pk_attendu:-?}"
     done
   done
 }
@@ -233,6 +272,12 @@ if [ "${1:-}" = "--selftest" ]; then
   t "association sans type JSON"                 FAIL    verdict_association 200 "text/plain" oui
   t "hôte injoignable"                           INCONNU verdict_association 000 "" ""
   t "version de l'hôte illisible"                INCONNU verdict_association 200 "application/json" ""
+  #  #3904 : la section des passkeys des apps, nommée dans le servi.
+  t "passkeys servies"                           OK      verdict_passkeys oui oui
+  t "passkeys perdues, sa version les porte"     FAIL    verdict_passkeys non oui
+  t "version d'avant les passkeys (démo)"        ECART   verdict_passkeys non non
+  t "fichier servi illisible"                    INCONNU verdict_passkeys "" oui
+  t "fichier de sa version introuvable"          INCONNU verdict_passkeys non ""
   if [ "$echecs" -eq 0 ]; then
     echo "✓ verdicts post-MEP : déployé, version servie, liens d'application, et les cas zéro rendent INCONNU."
     exit 0

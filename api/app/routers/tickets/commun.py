@@ -268,7 +268,7 @@ def ticket_read(
 
     `langue` : celle du lecteur, où se disent la pastille « qui la lit » (#3349), l'état,
     la catégorie et les affaires liées (#3389) — une route passe `langue_de_la_requete`."""
-    groupe = groupe or lecture_groupee(session, [ticket])
+    groupe = groupe or lecture_groupee(session, [ticket], lecteur)
     auteur = ou_rien(session, Utilisateur, ticket.auteur_id)
     #  🔴 LE BÂTIMENT DU DEMANDEUR, ET RIEN D'AUTRE (#653, 30/08/2026).
     #
@@ -343,6 +343,7 @@ def ticket_read(
         #  Le délai du site, lu une fois par liste et non une fois par affaire.
         archivee=est_archivable("ticket", ticket, seuil_jours=groupe.seuil_jours),
         relance_count=groupe.relances[ticket.id],
+        nombre_suites=groupe.suites[ticket.id],
         synthese_validee=ticket.id in groupe.syntheses_validees,
         natures=natures(ticket),
         perime_le=perime_le(ticket, "ticket"),

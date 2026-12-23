@@ -9,7 +9,8 @@ mène à lui pour qui peut la lire.
 brut, plafonné, dans un bloc de code — ce qui le sépare du cadre, et empêche GitHub d'y
 lire une mention (`@quelqu'un`) qui préviendrait un tiers. Le titre, hors bloc, perd ses `@`.
 
-Le même schéma servira au relais des répliques (lot 3) : un transport de plus, pas une copie.
+Le même schéma sert au relais des répliques (#3734) : la référence compose le ticket d'une
+réplique par ces mêmes fonctions (`registre/relais_signalements`).
 """
 
 from __future__ import annotations
@@ -58,6 +59,10 @@ class Signalement(BaseModel):
     role_auteur: str = Field(max_length=80)
     cree_le: str = Field(max_length=40)
     pieces_jointes: int = 0
+    #: Ce que le ticket dit des images (`captures.ETATS`), et leur description par
+    #: l'assistant IA du site — jamais les fichiers (#3735, décision du 21/12/2026).
+    etat_images: str = Field(default="", max_length=120)
+    images_decrites: str = Field(default="", max_length=DESCRIPTION_MAX + 40)
 
 
 def plafonner(texte: str, maximum: int) -> str:
@@ -94,11 +99,27 @@ def corps_du_ticket(sig: Signalement) -> str:
         f"**Installation** : {sig.installation} · version {sig.version} · commit {sig.commit}",
         f"**Auteur** : {sig.role_auteur}",
         f"**Créée le** : {sig.cree_le} (UTC)",
-        f"**Pièces jointes** : {sig.pieces_jointes} — non transmises, à lire dans le dossier",
+        f"**Pièces jointes** : {sig.pieces_jointes} — non transmises, à lire dans le dossier"
+        + (f" ; images {sig.etat_images}" if sig.etat_images else ""),
         "",
         *en_bloc(texte),
+        *section_images(sig.images_decrites),
     ]
     return "\n".join(lignes)
+
+
+#: Le titre de la description des images, après le texte de l'utilisateur.
+TITRE_IMAGES = (
+    "**Images décrites par l'assistant IA du site** (les fichiers restent dans le dossier)"
+)
+
+
+def section_images(description: str) -> list[str]:
+    """PURE. La description des images, en bloc averti : un modèle l'a écrite en lisant une
+    image d'utilisateur. Rien si elle est vide."""
+    if not (description or "").strip():
+        return []
+    return ["", TITRE_IMAGES, "", *en_bloc(description.strip())]
 
 
 # ── Le dialogue avec l'auteur, dans son dossier (spec §4, lot 2b) ─────────────
@@ -207,7 +228,9 @@ def ecrire_entrant(entrant: Entrant) -> str:
 ENTETE_REPONSE = "**Réponse de l'auteur, depuis le dossier**"
 
 
-def corps_de_reponse(texte: str) -> str:
-    """PURE. La réponse de l'auteur, relayée au ticket : en bloc, comme sa description."""
+def corps_de_reponse(texte: str, etat_images: str = "", images: str = "") -> str:
+    """PURE. La réponse de l'auteur, relayée au ticket : en bloc, comme sa description, puis
+    l'état de ses images s'il en a joint (`captures.ETATS`) et leur description."""
     texte = plafonner(texte, MESSAGE_MAX)
-    return "\n".join([ENTETE_REPONSE, "", *en_bloc(texte)])
+    etat = [f"**Images jointes** : {etat_images}"] if etat_images else []
+    return "\n".join([ENTETE_REPONSE, "", *en_bloc(texte), *etat, *section_images(images)])

@@ -73,7 +73,7 @@ def test_la_nature_suit_la_date_de_l_affaire():
 
 
 def test_un_bug_est_DISCRET_au_fil_et_lui_seul():
-    """Un bug s'efface au fil (#3848, arbitrage n° 96) : la règle est servie, le site
+    """Un bug s'efface au fil (#3848, arbitrage n° 97) : la règle est servie, le site
     et les apps la lisent. Toute autre catégorie garde sa carte pleine."""
     assert pastilles_affaire(_affaire(categorie="bug"))["discret"] is True
     for categorie in ("panne", "question", "nuisance", "actualite"):

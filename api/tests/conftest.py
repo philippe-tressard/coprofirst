@@ -103,6 +103,7 @@ from tests.aides_purge import (  # noqa: E402,F401
     purger_referentiellement,
     vider_patrimoine,
 )
+from tests.aides_boucle import rien_sur_la_boucle  # noqa: E402,F401 — 🔒 toute la suite (#3897)
 
 
 @pytest.fixture()
@@ -464,6 +465,9 @@ def pytest_collection_modifyitems(config, items):
     for item in items:
         if str(item.path).endswith(".py") and est_un_balayage(str(item.path)):
             item.add_marker(pytest.mark.balayage)
+    from tests.aides_poste import retirer_les_tests_du_poste
+
+    retirer_les_tests_du_poste(config, items, os.environ.get("CI"))
 
 
 def pytest_sessionfinish(session, exitstatus):

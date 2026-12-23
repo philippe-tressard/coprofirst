@@ -81,7 +81,15 @@ Une divergence légitime qui ne se déclare pas est indistinguable d'un oubli
 
 from fastapi import APIRouter
 
-from . import imports_telecommandes, imports_vigik, parc, personne_exterieure, portes, resident
+from . import (
+    imports_telecommandes,
+    imports_vigik,
+    parc,
+    parc_export,
+    personne_exterieure,
+    portes,
+    resident,
+)
 
 router = APIRouter(prefix="/acces", tags=["acces"])
 
@@ -119,3 +127,4 @@ router.include_router(imports_telecommandes.router)
 #  montés AVANT le joker `/admin/{type_cle}` du parc.
 router.include_router(portes.router)
 router.include_router(parc.router)
+router.include_router(parc_export.router)
