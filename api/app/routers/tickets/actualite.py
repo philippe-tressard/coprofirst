@@ -185,6 +185,7 @@ def _partager_sur_le_groupe(
     *,
     commentaire: Optional[str] = None,
     fichiers_urls: Optional[list[str]] = None,
+    page: Optional[str] = None,
 ) -> None:
     from app.utils.diffusion import config_diffusion
 
@@ -196,7 +197,7 @@ def _partager_sur_le_groupe(
     #  L'adresse du site lue dans la configuration du CANAL, comme le partage
     #  d'une affaire suivie (`courriels._partager_sur_le_groupe`).
     site = adresse_du_site()
-    lien = site + lien_ticket(ticket.id)
+    lien = site + (page or lien_ticket(ticket.id))
     titre, contenu, photo = (
         ticket.titre,
         ticket.description or "",
@@ -352,11 +353,16 @@ def diffuser_actualite(
     affiche: bool = False,
     commentaire: Optional[str] = None,
     fichiers_urls: Optional[list[str]] = None,
+    page_whatsapp: Optional[str] = None,
 ) -> None:
     """Fait partir ce que l'auteur a coché — rien du tout si l'actualité est réservée.
 
     Les droits sont ceux de l'APPELANT (une actualité ne se publie et ne se
     diffuse que par le conseil) : ce module ne les redécide pas.
+
+    `page_whatsapp` : la page du site où mène le message du groupe, à la place de la fiche
+    de l'actualité — les consignes, pour un message de bienvenue (#3969). Une Suite garde
+    le lien de son fil.
     """
     if reservee_au_conseil(ticket):
         return
@@ -367,6 +373,7 @@ def diffuser_actualite(
             background_tasks,
             commentaire=commentaire,
             fichiers_urls=fichiers_urls,
+            page=page_whatsapp,
         )
     if syndic or cs or auteur:
         _ecrire_au_syndic_et_au_cs(

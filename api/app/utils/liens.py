@@ -278,6 +278,11 @@ def lien_sondage(sondage_id: int | None = None) -> str:
 #: transfert refusé, un numéro inconnu — y renvoie (05/10/2026).
 LIEN_COURRIELS_AFFAIRES = "/espace-cs/courriels"
 
+#: Les consignes de la copropriété, telles qu'on les ENVOIE hors de l'application
+#: (#3969) : une page du site, qui passe par la connexion puis ouvre la fiche. L'adresse
+#: de la fiche (`courriel_arrivee.FICHE_CONSIGNES`) répond un JSON 401 sans session.
+LIEN_CONSIGNES = "/consignes"
+
 
 def lien_ticket(ticket_id: int, message_id: int | None = None) -> str:
     """URL d'un ticket, éventuellement ancrée sur un message précis.
