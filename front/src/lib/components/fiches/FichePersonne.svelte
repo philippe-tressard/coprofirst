@@ -119,7 +119,9 @@
 					</td>
 					<td>{lot.type_lien_libelle}</td>
 					<td>
-						{#if lot.occupant}<PersonneFiche personne={lot.occupant} />{/if}
+						{#each lot.occupants as occupant, i (occupant.id ?? occupant.nom)}
+							{#if i > 0}<br />{/if}<PersonneFiche personne={occupant} />
+						{/each}
 					</td>
 					{#if avecCopro}
 						<td>

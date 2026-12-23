@@ -24,9 +24,10 @@ from contextlib import contextmanager
 import pytest
 from sqlalchemy import create_engine, exc, text
 
-from app import contexte, database
+from app import connexions_tenues, contexte, database
 from app.database import ConnexionRefusee, ReserveBornee, attente_bornee
 from tests.aides_boucle import au_fil_de_la_boucle
+from tests.aides_connexions import secondes_attendues
 
 #: Un délai de pool que rien ne doit atteindre : l'attendre ferait durer le test, et
 #: lèverait l'erreur de `QueuePool`, pas `ConnexionRefusee`.
@@ -188,3 +189,38 @@ def test_la_reserve_survit_a_la_purge():
         with _tenues(moteur, 2):
             with pytest.raises(ConnexionRefusee):
                 au_fil_de_la_boucle(lambda: _lire(moteur))
+
+
+# ── Une requête qui demande une SECONDE connexion du même pool (#3899) ───────
+
+
+def test_une_seconde_connexion_de_la_requete_n_attend_que_sa_borne(monkeypatch):
+    """🔴 Quinze requêtes qui attendent chacune la seconde ne rendent jamais la première :
+    la requête qui en tient une n'attend pas le délai du pool."""
+    monkeypatch.setattr(connexions_tenues, "ATTENTE_SECONDE", 0.2)
+    with (
+        secondes_attendues(),
+        _reserve() as moteur,
+        connexions_tenues.comptees(),
+        _tenues(moteur, 2),
+    ):
+        debut = time.monotonic()
+        with pytest.raises(ConnexionRefusee, match="seconde connexion de la requête"):
+            _lire(moteur)
+        assert 0.15 <= time.monotonic() - debut < JAMAIS_ATTEINT / 2
+
+
+def test_la_premiere_connexion_de_la_requete_attend_le_delai_du_pool():
+    with _reserve(delai=0.3) as moteur, _tenues(moteur, 2), connexions_tenues.comptees():
+        with pytest.raises(exc.TimeoutError) as refus:
+            _lire(moteur)
+        assert not isinstance(refus.value, ConnexionRefusee)
+
+
+def test_une_connexion_d_un_autre_pool_ne_compte_pas():
+    """Le registre de la plateforme a son pool : y tenir une connexion ne borne rien ici."""
+    with _reserve(delai=0.3) as moteur, _reserve() as autre:
+        with _tenues(moteur, 2), connexions_tenues.comptees(), _tenues(autre, 1):
+            with pytest.raises(exc.TimeoutError) as refus:
+                _lire(moteur)
+            assert not isinstance(refus.value, ConnexionRefusee)

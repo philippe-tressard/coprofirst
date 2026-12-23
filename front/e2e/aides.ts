@@ -214,6 +214,9 @@ const REPONSES_PAR_DEFAUT: Record<string, unknown> = {
 	'/api/telemetry/dashboard': TABLEAU_TELEMETRIE_VIDE,
 	//  `FluxResponse` : `RaccourcisRapides` lit `sante.tickets_ouverts`.
 	'/api/flux': { items: [], sante: {}, delai_recent_jours: 30 },
+	//  `PlanResidence` : Admin › Lots et l'Espace CS lisent le plan de la résidence (#3930) —
+	//  pas encore située, rien ne se trace.
+	'/api/plan': { situe: false, parcelles: [], contours: [], batiments: [] },
 	//  `santeMaintenance` : `TachesPlanifiees` lit `taches`, `anomalies_recentes`
 	//  et la fenêtre qui les borne.
 	'/api/admin/maintenance/sante': {

@@ -60,6 +60,7 @@ SERVICE_CONSERVATION = "conservation_affaires"
 SERVICE_DECOR_FETES = "decor_fetes"
 SERVICE_PUSH = "notifications_push"
 SERVICE_REMONTEE_BUGS = "remontee_bugs"
+SERVICE_PLAN_CADASTRE = "plan_cadastre"
 INFRA_SMTP = "envoi_courriels"
 
 #: La valeur qui dit « activé ». Une seule, pour toutes les clés.
@@ -194,6 +195,23 @@ SERVICES: dict[str, Service] = {
         icone="calendar",
         cle_actif="decor_fetes_actif",
     ),
+    SERVICE_PLAN_CADASTRE: Service(
+        code=SERVICE_PLAN_CADASTRE,
+        libelle="Plan des lots : contours du cadastre",
+        description=(
+            "Sur demande, sous Admin › Lots, l'adresse de la résidence part vers les services "
+            "publics de l'IGN (Base adresse nationale, cadastre, BD TOPO) qui rendent la "
+            "parcelle et le contour des bâtiments. Seule l'adresse part, et seule la géométrie "
+            "est gardée."
+        ),
+        perte=(
+            "Le bouton « Situer la résidence » ne s'offre plus ; le plan déjà enregistré reste "
+            "affiché."
+        ),
+        onglet="lots",
+        icone="pin",
+        cle_actif="plan_cadastre_actif",
+    ),
     SERVICE_PUSH: Service(
         code=SERVICE_PUSH,
         libelle="Notifications sur téléphone (iOS, Android)",
@@ -267,8 +285,12 @@ COURRIELS_DE_SECURITE = frozenset(
 #: suivre les mises à jour ; la conservation des affaires (#2014) est l'obligation
 #: de la copropriété elle-même, que rien de la référence ne porte ; le décor des
 #: jours de fête (#2312) est un ornement de l'écran, qui ne coûte rien et ne sort
-#: rien de l'installation. Tous les autres passent par le bail.
-SERVICES_HORS_BAIL = frozenset({SERVICE_VERIF_VERSION, SERVICE_CONSERVATION, SERVICE_DECOR_FETES})
+#: rien de l'installation ; les contours du cadastre (#3930) se lisent dans les
+#: données ouvertes de l'IGN, sans rien coûter à la référence. Tous les autres passent
+#: par le bail.
+SERVICES_HORS_BAIL = frozenset(
+    {SERVICE_VERIF_VERSION, SERVICE_CONSERVATION, SERVICE_DECOR_FETES, SERVICE_PLAN_CADASTRE}
+)
 
 #: La clé PUBLIQUE que `GET /config` calcule pour le front (#2312) : « le décor des
 #: jours de fête s'affiche-t-il ? ». Jamais lue en base : le front ne voit que

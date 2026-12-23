@@ -10,6 +10,7 @@ découlent, et chacune ne s'écrit qu'ici :
 |---|---|
 | est-ce une actualité ? | `est_actualite` |
 | sous quels filtres paraît-elle ? | `natures` |
+| sa carte s'efface-t-elle au fil ? | `discret_au_fil` |
 | dans quel état naît-elle, ou passe-t-elle en changeant de catégorie ? | `statut_pour` |
 
 ## La règle du filtre, telle que l'utilisateur l'a posée (22 puis 23/09)
@@ -96,6 +97,18 @@ def est_bug(categorie: Any) -> bool:
     être verrouillée ». Ni diffusion, ni conseil syndical, ni mise en avant.
     """
     return valeur(categorie) == CategorieTicket.bug.value
+
+
+def discret_au_fil(ticket: Any) -> bool:
+    """La carte de l'affaire s'efface-t-elle au fil d'activité ? — un bug, oui.
+
+    Demandé le 21/12/2026 (#3848, arbitrage n° 97) : un bug « n'a rien à voir avec
+    les autres types d'affaires » ; au fil, il se distingue « plus discrètement » —
+    carte effacée et gouttière « BUG » grise. Servi par `flux.commun.pastilles_affaire`
+    (`discret`), que le site et les apps lisent : la règle ne se redérive pas chez eux.
+    La liste Dossiers n'est pas concernée (la demande portait sur le fil).
+    """
+    return est_bug(getattr(ticket, "categorie", None))
 
 
 def categorie_reservee(categorie: Any) -> bool:

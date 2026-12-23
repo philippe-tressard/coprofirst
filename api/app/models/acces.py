@@ -154,6 +154,33 @@ class Telecommande(_ObjetAcces, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
 
 
+class RemiseAcces(SQLModel, table=True):
+    """Un badge remis au locataire d'un bail, ou rendu — QUI l'a fait, et quand (#3934).
+
+    `modifie_par_id` ne garde que le dernier geste (arbitré le 17/12/2026) : le conseil
+    remet un Vigik, le copropriétaire inscrit après coup le reprend, et la remise
+    disparaissait. Cette table garde chacun : « pour ne pas perdre l'historique ».
+
+    La ligne pend au BADGE (son type, son identifiant, son code relevé au geste) : un
+    bail supprimé ou un compte effacé ne l'emporte pas. Le bail n'est qu'un repère.
+    `acteur_id` vide : la fin du bail, ou un compte effacé depuis (« Ancien résident »).
+    Elle ne s'écrit que par `utils/acces_bail` (`remettre`, `rendre_au_bailleur`).
+    """
+
+    __tablename__ = "remise_acces"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    #: La clé du type (`utils/types_acces`) : « vigik » ou « telecommande ».
+    type_acces: str = Field(max_length=20)
+    objet_id: int = Field(index=True)
+    code: str
+    #: Le bail du geste — un repère, sans clé : la trace lui survit.
+    bail_id: Optional[int] = Field(default=None, index=True)
+    #: « remis » au locataire, ou « rendu » au lot.
+    geste: str = Field(max_length=10)
+    acteur_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id", index=True)
+    le: NaiveDatetime = Field(default_factory=horloge.maintenant)
+
+
 # ── La garde : un badge qui change de mains délie sa personne extérieure (#3777) ──
 #
 #  Les règles vivent dans `utils/acces_personne_exterieure` ; la garde vit ICI, avec

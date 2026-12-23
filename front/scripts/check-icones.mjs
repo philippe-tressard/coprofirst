@@ -69,6 +69,8 @@ const DESSINS = {
 		'le décor d’une fête : une illustration composée, pas un pictogramme du catalogue',
 	'src/lib/components/DecorFeteMouvement.svelte':
 		'les décors animés des fêtes : des dessins en mouvement, pas des pictogrammes',
+	'src/lib/components/plan-lots/DessinPlan.svelte':
+		'le plan des lots à l’échelle : des polygones en mètres servis par l’API, pas un pictogramme (#3930)',
 	'src/lib/components/Drapeau.svelte':
 		'le drapeau d’une langue : des aplats en couleurs officielles, pas un pictogramme au trait (#3301)',
 };

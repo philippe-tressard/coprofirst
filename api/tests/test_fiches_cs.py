@@ -123,8 +123,8 @@ def test_la_fiche_d_une_personne_reunit_ses_sections(moteur):
     assert fiche["lots"][0]["type_lien"] == "bailleur"
     assert fiche["lots"][0]["type_lien_libelle"] == "Copropriétaire bailleur"
     #  Qui occupe : le locataire du bail en cours — personne dans la cave.
-    assert fiche["lots"][0]["occupant"]["nom"] == "Paul ROUSSEL"
-    assert fiche["lots"][1]["occupant"] is None
+    assert fiche["lots"][0]["occupants"][0]["nom"] == "Paul ROUSSEL"
+    assert fiche["lots"][1]["occupants"] == []
     #  Le locataire sans compte : ses coordonnées sont celles du bail.
     locataire = fiche["baux"][0]["locataire"]
     assert locataire["id"] is None and locataire["source"] == "bail"

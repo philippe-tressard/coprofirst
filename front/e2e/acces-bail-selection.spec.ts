@@ -47,12 +47,12 @@ const CHEZ_MOI = acces('vigik', 1, 'V-CHEZ-MOI', { recommande: true });
 const CHEZ_LUI = acces('vigik', 2, 'V-CHEZ-LUI', { chez_locataire: true, bail_id: 7 });
 const TELECOMMANDE = acces('telecommande', 1, 'T-CHEZ-MOI');
 
-async function ouvrir(page: Page) {
+async function ouvrir(page: Page, lot = LOT, liste = [CHEZ_MOI, CHEZ_LUI, TELECOMMANDE]) {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/auth/me') return BAILLEUR;
-		if (chemin === '/api/lots/mes-lots') return [LOT];
+		if (chemin === '/api/lots/mes-lots') return [lot];
 		if (chemin === '/api/bailleur/mes-baux') return [BAIL];
-		if (chemin === '/api/bailleur/baux/7/acces') return [CHEZ_MOI, CHEZ_LUI, TELECOMMANDE];
+		if (chemin === '/api/bailleur/baux/7/acces') return liste;
 		//  Le serveur rend la télécommande confiée ; le Vigik de même id ne bouge pas.
 		if (chemin === '/api/bailleur/baux/7/transferer-acces')
 			return [{ ...TELECOMMANDE, chez_locataire: true, bail_id: 7 }];
@@ -90,5 +90,15 @@ test('les compteurs suivent chaque case, et le transfert est reporté dans la li
 	await expect(transferer(page)).toHaveCount(0);
 	//  Le Vigik de même identifiant n'a pas été remplacé par la télécommande.
 	await ligne(page, 'V-CHEZ-MOI').getByRole('checkbox').check();
+	await expect(transferer(page)).toHaveText('Transférer (1)');
+});
+
+test('un bail de parking : l’avertissement Vigik, puis ses télécommandes à confier (#3934)', async ({
+	page,
+}) => {
+	//  L'avertissement REMPLAÇAIT la liste : un bail de parking ne pouvait rien recevoir.
+	await ouvrir(page, { ...LOT, type: 'parking', libelle_type_complet: 'Parking' }, [TELECOMMANDE]);
+	await expect(page.getByText('Ce bail concerne un parking.')).toBeVisible();
+	await ligne(page, 'T-CHEZ-MOI').getByRole('checkbox').check();
 	await expect(transferer(page)).toHaveText('Transférer (1)');
 });
