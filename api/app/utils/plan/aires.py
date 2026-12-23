@@ -175,8 +175,8 @@ def taille_du_libelle(points: Sequence[Point], texte: str, centre: Point) -> flo
     Couché, ou debout s'il y gagne assez : sa taille y est alors ramenée à celle d'un nom couché."""
     if not dedans(centre, points):
         return 0.0
-    #  Pour une taille de 1 : une lettre fait 0,62 de large, et le nom garde un peu d'air autour.
-    longueur, hauteur = max(2, len(texte)) * 0.62 / 0.9, 1 / 0.6
+    #  Pour une taille de 1 : une lettre fait 0,72 de large, et le nom garde un peu d'air autour.
+    longueur, hauteur = max(2, len(texte)) * 0.72 / 0.85, 1 / 0.6
     couche = _demi_boite_libre(points, centre, longueur / 2, hauteur / 2)
     debout = _demi_boite_libre(points, centre, hauteur / 2, longueur / 2)
     return max(couche, debout / _AVANTAGE_DEBOUT)

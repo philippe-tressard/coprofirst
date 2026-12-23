@@ -10,7 +10,9 @@
  *       ce qui est à l'écran, avec la révision lue ;
  *    4. un refus du serveur laisse le dessin en place ; quitter sans enregistrer se confirme ;
  *    5. un contrôle mène à la zone en cause ;
- *    6. au téléphone, le plan se lit et ne se dessine pas.
+ *    6. au téléphone, le plan se lit et ne se dessine pas ;
+ *    7. les pages disent la même chose (#3992) : étages de gauche à droite en montant, « ESC » sur
+ *       le dessin, côtés nommés, porte du lot choisi en rouge, box entre des murs.
  *
  *  Formes et numéros inventés ; les réponses simulées ont le type du client (#3446).
  */
@@ -86,7 +88,27 @@ function niveau(id: number, etage: number, libelle: string, lots: [number, numbe
 
 const ETAGE_2 = niveau(2, 2, '2ème étage', [21, 22]);
 const ETAGE_1 = niveau(1, 1, '1er étage', [11, 12]);
-const NIVEAUX: NiveauResume[] = [ETAGE_2, ETAGE_1].map(
+/** Un sous-sol commun aux bâtiments : un box, qui a une porte, et une place ouverte. */
+const SOUS_SOL: NiveauPlan = {
+	...niveau(3, -2, 'SS 2', [31, 32]),
+	batiment_id: null,
+	batiment: 'Commun',
+	legende: [
+		{ teinte: 'box', libelle: 'Box fermé' },
+		{ teinte: 'parking', libelle: 'Place ouverte' },
+	],
+	zones: [
+		zone(31, rect(0, 0, 12, 5), {
+			teinte: 'box',
+			portes: [[6, 5]],
+			seuils: [rect(5, 5, 2, 0).slice(0, 2)],
+			lots: [lot(31, '31')],
+		}),
+		zone(32, rect(12, 0, 12, 5), { teinte: 'parking', lots: [lot(32, '32')] }),
+	],
+};
+//  Comme l'API les range : du plus bas au plus haut, les niveaux communs après.
+const NIVEAUX: NiveauResume[] = [ETAGE_1, ETAGE_2, SOUS_SOL].map(
 	({ id, batiment_id, batiment, etage, libelle, lots }) => ({
 		id,
 		batiment_id,
@@ -151,10 +173,11 @@ const ATELIER: AtelierNiveau = {
 	lots: [11, 12, 13].map((id) => ({ ...lot(id, `${id}`), au_niveau: true, place: id !== 13 })),
 	circulations: [{ id: 5, libelle: 'Bât. 1 › Ascenseur' }],
 	natures: [
-		{ code: 'lot', libelle: 'Lot' },
-		{ code: 'balcon', libelle: 'Balcon' },
-		{ code: 'cage', libelle: 'Cage' },
-		{ code: 'couloir', libelle: 'Couloir' },
+		{ code: 'lot', libelle: 'Lot', sur_le_dessin: 'Lot' },
+		{ code: 'balcon', libelle: 'Balcon', sur_le_dessin: 'Balcon' },
+		{ code: 'escalier', libelle: 'Escalier', sur_le_dessin: 'ESC' },
+		{ code: 'cage', libelle: 'Cage', sur_le_dessin: 'Cage' },
+		{ code: 'couloir', libelle: 'Couloir', sur_le_dessin: 'Couloir' },
 	],
 };
 
@@ -180,6 +203,7 @@ function reponse(chemin: string): unknown {
 		'/api/plan/niveaux': NIVEAUX,
 		'/api/plan/niveaux/1': ETAGE_1,
 		'/api/plan/niveaux/2': ETAGE_2,
+		'/api/plan/niveaux/3': SOUS_SOL,
 		'/api/plan/niveaux/1/atelier': ATELIER,
 		'/api/plan/controles': CONTROLES,
 	}[chemin];
@@ -197,12 +221,18 @@ test('un niveau dessiné s’ouvre en plan ; toucher un lot le nomme et mène à
 	page,
 }) => {
 	await lire(page);
-	await expect(page.getByRole('group', { name: 'Plan : Bât. 1 (D), 2ème étage' })).toBeVisible();
+	//  Le niveau le plus proche du sol s'ouvre, et les étages montent de gauche à droite.
+	const plan = page.getByRole('group', { name: 'Plan : Bât. 1 (D), 1er étage' });
+	await expect(plan).toBeVisible();
+	await expect(
+		page.getByRole('group', { name: 'Étage', exact: true }).getByRole('button'),
+	).toHaveText(['SS 2', '1er étage', '2ème étage']);
 	await expect(pastille(page, 'Plan')).toHaveClass(/active/);
 	await expect(page.getByText('Rue Inventée')).toBeVisible();
 
+	await pastille(page, '2ème étage').click();
+	await expect(page.getByRole('group', { name: 'Plan : Bât. 1 (D), 2ème étage' })).toBeVisible();
 	await pastille(page, '1er étage').click();
-	const plan = page.getByRole('group', { name: 'Plan : Bât. 1 (D), 1er étage' });
 	await plan.getByRole('button', { name: 'Logement (lot 812)' }).click();
 	await expect(page.getByRole('link', { name: 'Fiche : Logement (lot 812)' })).toHaveAttribute(
 		'href',
@@ -235,6 +265,22 @@ test('l’adresse et la recherche ouvrent l’étage du lot, ou la coupe s’il 
 	await page.goto('/espace-cs/plan-lots?lot=13');
 	await attendreHydratation(page);
 	await expect(page.locator('#lot-13')).toHaveAttribute('aria-current', 'location');
+});
+
+test('un sous-sol commun se lit à gauche des étages, et un box y a des murs', async ({ page }) => {
+	await lire(page);
+	await expect(pastille(page, 'Commun')).toHaveCount(0);
+	await pastille(page, 'SS 2').click();
+	await expect(pastille(page, 'Bât. 1 (D)')).toHaveClass(/active/);
+	await expect(page.getByText('Box fermé')).toBeVisible();
+	await expect(page.getByText('Place ouverte')).toBeVisible();
+	const plan = page.getByRole('group', { name: /^Plan : / });
+	const epaisseur = (n: number) =>
+		plan
+			.locator('polygon.zone')
+			.nth(n)
+			.evaluate((z) => parseFloat(getComputedStyle(z).strokeWidth));
+	expect(await epaisseur(0)).toBeGreaterThan(await epaisseur(1));
 });
 
 test('le plan d’un niveau tient dans la largeur de l’écran @mise-en-page', async ({ page }) => {
@@ -327,6 +373,28 @@ test.describe('l’éditeur, au bureau', () => {
 		const portes = corps.zones.flatMap((z) => z.portes);
 		expect(portes).toHaveLength(1);
 		expect(portes[0][1]).toBe(7);
+	});
+
+	test('l’éditeur dessine comme la page qu’on lira', async ({ page }) => {
+		await ouvrirLEditeur(page);
+		await expect(page.getByText('Rue Inventée', { exact: true })).toBeVisible();
+		await expect(toile(page).getByText('10 m', { exact: true })).toBeVisible();
+
+		await pastille(page, 'Rectangle').click();
+		await page.getByLabel('Nature à dessiner').selectOption('escalier');
+		await glisser(page, [8, 8], [12, 11]);
+		await expect(toile(page).getByText('ESC', { exact: true })).toBeVisible();
+		await expect(page.getByRole('group', { name: 'Zones du niveau' })).toContainText('Escalier');
+
+		//  La porte du lot choisi ressort en rouge, par-dessus le couloir ; lâché, elle se range.
+		await pastille(page, 'Choisir').click();
+		await cliquer(page, 4, 2);
+		await pastille(page, 'Porte').click();
+		await cliquer(page, 4, 5);
+		await expect(toile(page).locator('.porte-allumee')).toHaveCount(1);
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('Escape');
+		await expect(toile(page).locator('.porte-allumee')).toHaveCount(0);
 	});
 
 	test('annuler et rétablir, au bouton et au clavier', async ({ page }) => {

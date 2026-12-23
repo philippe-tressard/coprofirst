@@ -71,7 +71,7 @@ def test_un_nom_se_pose_ou_il_tient(cas):
     assert centre == pytest.approx(cas["centre"], abs=0.02)
     #  Ce que vaut la taille : à elle, la boîte du nom tient dans la zone ; au-delà, elle en sort.
     taille = aires.taille_du_libelle(points, cas["texte"], centre)
-    lettres = max(2, len(cas["texte"])) * 0.62 / 0.9
+    lettres = max(2, len(cas["texte"])) * 0.72 / 0.85
     demi = (lettres / 2, 1 / 1.2)
     if cas["debout"]:
         taille, demi = taille * 1.4, demi[::-1]

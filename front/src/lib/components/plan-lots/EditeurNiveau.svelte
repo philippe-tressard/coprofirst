@@ -36,6 +36,7 @@
 	import { annuler, avancer, historiqueDe, retablir } from '#lib/plan/historique.ts';
 	import { outilsDe, type Outil } from '#lib/plan/outils.ts';
 	import { abandonConfirme } from '#lib/plan/quitter.ts';
+	import { teinteDuLot } from '#lib/plan/teintes.ts';
 	import type { Vue } from '#lib/plan/zoom.ts';
 	import BoutonsZoom from './BoutonsZoom.svelte';
 	import PanneauZone from './PanneauZone.svelte';
@@ -72,14 +73,20 @@
 	$: poses = new Set(formes.flatMap((f) => f.lot_ids));
 	$: modifie = signature(formes, orientations) !== reference;
 	$: numeros = new Map(atelier.lots.map((l) => [l.id, l]));
-	$: natures = new Map<string, string>(atelier.natures.map((n) => [n.code, n.libelle]));
+	$: natures = new Map<string, (typeof atelier.natures)[number]>(
+		atelier.natures.map((n) => [n.code, n]),
+	);
 	$: origine = origineDe(formes);
 	$: habiller = (f: Forme) => {
 		const lots = f.lot_ids.flatMap((id) => numeros.get(id) ?? []);
-		const nom = natures.get(f.nature) ?? $t('Contour du niveau');
+		const nature = natures.get(f.nature);
 		return {
-			libelle: f.nature === 'lot' ? lots.map((l) => l.numero).join(' · ') || '?' : nom,
-			teinte: f.nature === 'lot' ? (lots[0]?.nature ?? 'lot') : f.nature,
+			nom: nature?.libelle ?? $t('Contour du niveau'),
+			libelle:
+				f.nature === 'lot'
+					? lots.map((l) => l.numero).join(' · ') || '?'
+					: (nature?.sur_le_dessin ?? ''),
+			teinte: f.nature === 'lot' ? teinteDuLot(lots[0]?.nature, f.portes.length) : f.nature,
 		};
 	};
 	$: cotes = [
@@ -276,6 +283,8 @@
 			{libre}
 			{montrees}
 			{habiller}
+			{orientations}
+			entrees={niveau.entrees}
 			onVue={(v) => (vue = v)}
 			onChoisir={choisir}
 			onChanger={changer}
@@ -347,7 +356,7 @@
 									? $t('Lot {numero}', { numero: habit.libelle })
 									: $t('Lot à attacher')}
 							{:else}
-								{habit.libelle}
+								{habit.nom}
 							{/if}
 						</button>
 					</li>

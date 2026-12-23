@@ -8,9 +8,9 @@
   qui se choisit se choisit dans une liste à côté, accessible au clavier.
 -->
 <script lang="ts">
-	import { t } from '#lib/i18n/index.ts';
 	import type { FormePlan } from '#lib/plan-lots.ts';
-	import { fmtNombre } from '#lib/utils.ts';
+	import { enMetres, type Vue } from '#lib/plan/zoom.ts';
+	import EchellePlan from './EchellePlan.svelte';
 
 	export let largeur: number;
 	export let hauteur: number;
@@ -22,47 +22,48 @@
 	/** Ce que le dessin montre, pour un lecteur d'écran. */
 	export let description: string;
 
-	$: echelle = Math.max(largeur, hauteur) / 60;
-	$: barre = largeur >= 40 ? 20 : 10;
+	$: rayon = Math.max(largeur, hauteur) / 60;
+	/** La place du dessin à l'écran, en pixels. */
+	let large = 0;
+	let haut = 0;
+	$: vue = [0, 0, largeur, hauteur] as Vue;
+	$: taille = enMetres('libelle', vue, large, haut);
 </script>
 
 <figure class="dessin-plan">
-	<svg
-		viewBox="0 0 {largeur} {hauteur}"
-		role="img"
-		aria-label={description}
-		preserveAspectRatio="xMidYMid meet"
-	>
-		{#each formes as f (f.cle)}
-			<polygon
-				class="forme"
-				class:parcelle={f.nature === 'parcelle'}
-				class:batiment={f.nature === 'batiment'}
-				class:libre={f.nature === 'libre'}
-				class:candidate={f.nature === 'candidate'}
-				class:choisie={f.nature === 'choisie'}
-				class:surligne={f.surligne}
-				points={f.points.map(([x, y]) => `${x},${y}`).join(' ')}
-				vector-effect="non-scaling-stroke"
-			/>
-		{/each}
-		{#each formes as f (f.cle)}
-			{#if f.libelle && f.centre}
-				<text class="libelle" x={f.centre[0]} y={f.centre[1]} font-size={echelle * 2.2}>
-					{f.libelle}
-				</text>
+	<div class="card cadre" bind:clientWidth={large} bind:clientHeight={haut}>
+		<svg
+			viewBox="0 0 {largeur} {hauteur}"
+			role="img"
+			aria-label={description}
+			preserveAspectRatio="xMidYMid meet"
+		>
+			{#each formes as f (f.cle)}
+				<polygon
+					class="forme"
+					class:parcelle={f.nature === 'parcelle'}
+					class:batiment={f.nature === 'batiment'}
+					class:libre={f.nature === 'libre'}
+					class:candidate={f.nature === 'candidate'}
+					class:choisie={f.nature === 'choisie'}
+					class:surligne={f.surligne}
+					points={f.points.map(([x, y]) => `${x},${y}`).join(' ')}
+					vector-effect="non-scaling-stroke"
+				/>
+			{/each}
+			{#each formes as f (f.cle)}
+				{#if f.libelle && f.centre}
+					<text class="libelle" x={f.centre[0]} y={f.centre[1]} font-size={taille}>
+						{f.libelle}
+					</text>
+				{/if}
+			{/each}
+			{#if repere}
+				<circle class="repere" cx={repere[0]} cy={repere[1]} r={rayon} />
 			{/if}
-		{/each}
-		{#if repere}
-			<circle class="repere" cx={repere[0]} cy={repere[1]} r={echelle} />
-		{/if}
-		<g class="echelle" transform="translate({echelle * 2} {hauteur - echelle * 2})">
-			<line x1="0" y1="0" x2={barre} y2="0" vector-effect="non-scaling-stroke" />
-			<text x={barre / 2} y={-echelle * 0.8} font-size={echelle * 1.8}>
-				{$t('{n} m', { n: fmtNombre(barre) })}
-			</text>
-		</g>
-	</svg>
+			<EchellePlan {vue} etendue={largeur} taille={enMetres('echelle', vue, large, haut)} />
+		</svg>
+	</div>
 	{#if source}
 		<figcaption class="muted">{source}</figcaption>
 	{/if}
@@ -72,13 +73,15 @@
 	.dessin-plan {
 		margin: 0;
 	}
+	/*  Le cadre des niveaux (`PlanNiveau`) : un plan se reconnaît d'une page à l'autre. */
+	.cadre {
+		padding: 0.6rem;
+		box-shadow: none;
+	}
 	svg {
 		display: block;
 		width: 100%;
 		max-height: 70vh;
-		background: var(--color-surface);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
 	}
 	.forme {
 		stroke-width: 1.5;
@@ -119,14 +122,6 @@
 	}
 	.repere {
 		fill: var(--color-danger);
-	}
-	.echelle line {
-		stroke: var(--color-text);
-		stroke-width: 2;
-	}
-	.echelle text {
-		fill: var(--color-text);
-		text-anchor: middle;
 	}
 	figcaption {
 		margin-top: 0.35rem;

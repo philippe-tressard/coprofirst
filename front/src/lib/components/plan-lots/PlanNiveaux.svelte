@@ -4,7 +4,8 @@
   (`PlanResidenceLecture`, #3930).
 
   Le niveau ouvert est celui du lot demandé (`viser`) ou du premier lot retrouvé (`allumes`) ;
-  sinon le premier de la liste. Changer de recherche rouvre le bon niveau ; choisir un étage à
+  sinon le rez-de-chaussée du premier bâtiment. Les étages se lisent de gauche à droite en
+  montant ; un sous-sol commun est dans la rangée de chaque bâtiment, à gauche (#3992). Changer de recherche rouvre le bon niveau ; choisir un étage à
   la main n'est défait par rien.
 -->
 <script lang="ts">
@@ -26,7 +27,7 @@
 	let lus = new Map<number, NiveauPlan>();
 	let erreur = '';
 
-	$: groupes = [...new Set(niveaux.map((n) => n.batiment))];
+	$: groupes = nomsDesGroupes(niveaux);
 	$: optionsGroupe = [
 		...groupes.map((g) => ({ val: g, label: g })),
 		{ val: RESIDENCE, label: $t('Résidence') },
@@ -36,11 +37,24 @@
 	$: memeEtage(groupe);
 	//  APRÈS les deux lignes qui changent le bâtiment et l'étage : une instruction `$:` ne se
 	//  rejoue pas pour ce qu'une suivante modifie.
-	$: optionsNiveau = niveaux
-		.filter((n) => n.batiment === groupe)
-		.map((n) => ({ val: String(n.id), label: n.libelle }));
+	$: optionsNiveau = niveauxDe(groupe, niveaux).map((n) => ({
+		val: String(n.id),
+		label: n.libelle,
+	}));
 	$: if (choisi) lire(Number(choisi));
 	$: niveau = groupe === RESIDENCE ? null : (lus.get(Number(choisi)) ?? null);
+
+	/** Les bâtiments dessinés ; « Commun » n'en est un que s'il n'y en a pas d'autre. */
+	function nomsDesGroupes(liste: NiveauResume[]): string[] {
+		const propres = liste.filter((n) => n.batiment_id !== null);
+		return [...new Set((propres.length ? propres : liste).map((n) => n.batiment))];
+	}
+
+	/** Les niveaux d'un bâtiment et les sous-sols communs, du plus bas au plus haut. */
+	const niveauxDe = (batiment: string, liste: NiveauResume[]) =>
+		liste
+			.filter((n) => n.batiment === batiment || n.batiment_id === null)
+			.sort((a, b) => a.etage - b.etage);
 
 	function suivre(lotId: number | null, ids: Set<number>) {
 		const porte = (n: NiveauResume) =>
@@ -48,19 +62,25 @@
 		const ouvert = niveaux.find((n) => String(n.id) === choisi);
 		const cible = ouvert && porte(ouvert) ? ouvert : niveaux.find(porte);
 		if (cible) ouvrir(cible);
-		else if (!groupe && niveaux.length) ouvrir(niveaux[0]);
+		else if (!groupe && niveaux.length) ouvrir(departDe(groupes[0]));
 	}
 
-	/** Un autre bâtiment s'ouvre au même étage s'il en a un, sinon à son premier. */
+	/** Par où un bâtiment s'ouvre : son rez-de-chaussée, sinon son niveau le plus proche du sol. */
+	const departDe = (batiment: string) =>
+		niveauxDe(batiment, niveaux).reduce((a, b) => (Math.abs(b.etage) < Math.abs(a.etage) ? b : a));
+
+	/** Un autre bâtiment s'ouvre au même étage s'il en a un, sinon à son rez-de-chaussée. */
 	function memeEtage(batiment: string) {
-		const siens = niveaux.filter((n) => n.batiment === batiment);
-		if (!siens.length || siens.some((n) => String(n.id) === choisi)) return;
+		if (!groupes.includes(batiment)) return;
+		const siens = niveauxDe(batiment, niveaux);
+		if (siens.some((n) => String(n.id) === choisi)) return;
 		const etage = niveaux.find((n) => String(n.id) === choisi)?.etage;
-		choisi = String((siens.find((n) => n.etage === etage) ?? siens[0]).id);
+		choisi = String((siens.find((n) => n.etage === etage) ?? departDe(batiment)).id);
 	}
 
 	function ouvrir(n: NiveauResume) {
-		groupe = n.batiment;
+		if (n.batiment_id !== null) groupe = n.batiment;
+		else if (!groupes.includes(groupe)) groupe = groupes[0];
 		choisi = String(n.id);
 	}
 

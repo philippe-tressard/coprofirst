@@ -66,11 +66,8 @@
 	}
 	.case-lot.allume {
 		border-color: var(--color-accent);
-		background: var(--color-accent);
-		color: var(--color-sur-accent);
-	}
-	.case-lot.allume .detail {
-		color: var(--color-sur-accent);
+		background: var(--color-warning-fond);
+		box-shadow: inset 0 0 0 1px var(--color-accent);
 	}
 	@media (hover: hover) and (pointer: fine) {
 		.case-lot:hover {

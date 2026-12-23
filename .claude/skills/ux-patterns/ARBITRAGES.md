@@ -465,3 +465,11 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Limite connue** : l'historique commence à sa mise en service ; il dit qu'un nom, un contact ou une note a changé, jamais sa valeur ; corriger le nom du locataire, même d'une faute, coupe ce que le locataire lit d'avant, rien ne distinguant une faute d'un changement de personne.
 - **Écarté** : garder l'historique sans fin, ou l'effacer avec le bail ; retirer au conseil ses gestes quand un bailleur est inscrit ; recopier le nom ou les notes dans l'historique.
 - **Tenu par** : `api/tests/test_historique_bail.py`, `front/e2e/historique-bail.spec.ts`.
+
+### n° 106 · en vigueur — Un plan se lit pareil dans « Mes lots », l'Espace CS et l'administration
+23/12/2026 · #3990, #3992 · l'utilisateur · spec `plan-des-lots.md` §6
+- **Décidé** : ESC et ASC sur le dessin, que la légende développe ; le lot en valeur doré, sa porte en rouge gras ; une flèche à l'entrée ; les côtés nommés autour du dessin ; le plan sous le texte, jamais à droite. Les étages se lisent de gauche à droite du plus bas au plus haut, sous-sols compris, et le plan s'ouvre au rez-de-chaussée ; un sous-sol commun est dans la rangée de chaque bâtiment. Une place dessinée avec une porte est un box, tracé entre des murs ; sans porte, une place ouverte. Un nom garde la même taille à l'écran quelle que soit l'étendue du plan.
+- **Pourquoi** : « rendre cohérent toutes les pages relatives aux plans », « dans CS, l'ordre des étages n'est pas intuitif : de gauche à droite, démarre par le RdC », « même les SS ».
+- **Divergences déclarées** : dans « Mes lots », les voisins sont muets, box compris (#3990) ; la vue Coupe garde le dernier étage en haut, comme un immeuble.
+- **Écarté** : un champ « box » à saisir sur chaque place.
+- **Tenu par** : `api/tests/test_plan_niveaux.py`, `api/tests/test_plan_mes_niveaux.py`, `front/e2e/plan-niveaux.spec.ts`, `front/e2e/plan-mon-lot.spec.ts`.
