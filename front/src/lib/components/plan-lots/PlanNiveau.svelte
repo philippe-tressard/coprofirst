@@ -62,7 +62,7 @@
 </script>
 
 <figure class="niveau">
-	<div class="cadre">
+	<div class="card cadre">
 		{#each cotes as c (c.cle)}
 			<span
 				class="cote"
@@ -165,9 +165,7 @@
 	.cadre {
 		position: relative;
 		padding: 1.4rem;
-		background: var(--color-surface);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
+		box-shadow: none;
 	}
 	svg {
 		display: block;

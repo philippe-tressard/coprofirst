@@ -120,7 +120,7 @@ class LotAPlacer(LotDeZone):
     place: bool
 
 
-class Choix(BaseModel):
+class CirculationDuNiveau(BaseModel):
     id: int
     libelle: str
 
@@ -136,25 +136,16 @@ class AtelierNiveau(BaseModel):
     niveau: NiveauPlan
     lots: list[LotAPlacer]
     #: Les ascenseurs et escaliers de l'arbre des périmètres, pour dire laquelle est une cage.
-    circulations: list[Choix]
+    circulations: list[CirculationDuNiveau]
     natures: list[NatureChoix]
 
 
-def points_de(texte: str) -> list:
-    """La liste JSON d'une colonne de géométrie ; vide si elle est illisible."""
-    try:
-        valeur = json.loads(texte or "[]")
-    except ValueError:
-        return []
-    return valeur if isinstance(valeur, list) else []
-
-
 def polygone(texte: str) -> Points:
-    return [(float(x), float(y)) for x, y in points_de(texte)]
+    return [(float(x), float(y)) for x, y in geo.points_de(texte)]
 
 
 def anneaux(texte: str) -> list[Points]:
-    return [[(float(x), float(y)) for x, y in anneau] for anneau in points_de(texte)]
+    return [[(float(x), float(y)) for x, y in anneau] for anneau in geo.points_de(texte)]
 
 
 def libelle_nature_zone(nature: str, langue: str) -> str:
@@ -338,7 +329,7 @@ def atelier_du_niveau(session: Session, niveau: PlanNiveau, langue: str) -> Atel
         for lot in session.exec(requete).all()
     ]
     circulations = [
-        Choix(id=n.id, libelle=perimetre_label_un(n.code, langue))
+        CirculationDuNiveau(id=n.id, libelle=perimetre_label_un(n.code, langue))
         for n in arbre().values()
         if n.id is not None and n.desserte == DessertePerimetre.circulation.value
     ]

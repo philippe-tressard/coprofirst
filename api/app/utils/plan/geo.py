@@ -11,6 +11,7 @@ dans l'autre ordre ne rendait rien. `polygone_wfs` est la seule à écrire ce fi
 
 from __future__ import annotations
 
+import json
 import math
 from typing import Iterable, Sequence
 
@@ -56,6 +57,15 @@ def anneau_exterieur(geometrie: object) -> list[Point]:
         if len(anneau) >= 3 and abs(aire(anneau)) > abs(aire(meilleur) if meilleur else 0):
             meilleur = anneau
     return meilleur
+
+
+def points_de(texte: str) -> list:
+    """La liste JSON d'une colonne de géométrie ; vide si elle est illisible."""
+    try:
+        valeur = json.loads(texte or "[]")
+    except ValueError:
+        return []
+    return valeur if isinstance(valeur, list) else []
 
 
 def _points(brut: object) -> list[Point]:

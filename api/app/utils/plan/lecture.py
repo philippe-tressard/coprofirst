@@ -90,14 +90,6 @@ class CandidatsPlan(BaseModel):
     parcelles: list[ParcelleCandidate]
 
 
-def _points(texte: str) -> list:
-    try:
-        valeur = json.loads(texte or "[]")
-    except ValueError:
-        return []
-    return valeur if isinstance(valeur, list) else []
-
-
 def lire_plan(session: Session, langue: str) -> PlanResidence:
     """Le plan servi : contours tournés, cadrés, libellés dans la langue du lecteur."""
     batiments = session.exec(select(Batiment).order_by(Batiment.numero)).all()
@@ -106,8 +98,8 @@ def lire_plan(session: Session, langue: str) -> PlanResidence:
     if repere is None:
         return PlanResidence(batiments=liste)
     lignes = list(session.exec(select(PlanBatiment).order_by(PlanBatiment.id)).all())
-    parcelles = [[(float(x), float(y)) for x, y in p] for p in _points(repere.parcelles)]
-    contours = [[(float(x), float(y)) for x, y in _points(c.contour)] for c in lignes]
+    parcelles = [[(float(x), float(y)) for x, y in p] for p in geo.points_de(repere.parcelles)]
+    contours = [[(float(x), float(y)) for x, y in geo.points_de(c.contour)] for c in lignes]
     formes = [geo.a_l_ecran(f, repere.angle) for f in parcelles + contours]
     cadrees, largeur, hauteur = geo.cadrer(formes)
     libelles = {b.id: b.libelle for b in liste}

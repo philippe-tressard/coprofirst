@@ -186,6 +186,13 @@ def _enregistrer(admin, niveau_id, zones, **corps):
     return r.json()
 
 
+def _un_lot_dessine(admin, ids) -> int:
+    """Le premier étage du bâtiment 1, où le lot `l1` occupe la moitié gauche."""
+    n = _creer(admin, batiment_id=ids["bat1"], etage=1)
+    _enregistrer(admin, n, [_zone("lot", -10, -5, 0, 5, ids["l1"])])
+    return n
+
+
 def _zone(nature, x1, y1, x2, y2, *lots, **k):
     return {"nature": nature, "points": _rect(x1, y1, x2, y2), "lot_ids": list(lots), **k}
 
@@ -241,8 +248,7 @@ def test_ce_que_l_editeur_envoie_est_ce_qu_il_relit(scene):
 
 def test_le_plan_ne_dit_ni_personne_ni_tantieme(scene):
     _, admin, conseil, _, ids = scene
-    n = _creer(admin, batiment_id=ids["bat1"], etage=1)
-    _enregistrer(admin, n, [_zone("lot", -10, -5, 0, 5, ids["l1"])])
+    n = _un_lot_dessine(admin, ids)
     (zone,) = conseil.get(f"/plan/niveaux/{n}").json()["zones"]
     assert set(zone["lots"][0]) == {"id", "nom_du_lot", "numero", "nature"}
 
@@ -276,8 +282,7 @@ def test_une_forme_impossible_est_refusee(scene, zone):
 
 def test_un_lot_inconnu_ne_defait_pas_le_dessin(scene):
     base, admin, _, _, ids = scene
-    n = _creer(admin, batiment_id=ids["bat1"], etage=1)
-    _enregistrer(admin, n, [_zone("lot", -10, -5, 0, 5, ids["l1"])])
+    n = _un_lot_dessine(admin, ids)
     lu = admin.get(f"/plan/niveaux/{n}").json()
     corps = {
         "revision": lu["revision"],
@@ -434,8 +439,7 @@ def test_rien_a_controler_tant_que_rien_n_est_dessine(scene):
 
 def test_les_lots_non_places_se_disent_par_etage(scene):
     _, admin, _, _, ids = scene
-    n = _creer(admin, batiment_id=ids["bat1"], etage=1)
-    _enregistrer(admin, n, [_zone("lot", -10, -5, 0, 5, ids["l1"])])
+    _un_lot_dessine(admin, ids)
     objets = {a["lieu"]: a["objets"] for a in _alertes(admin, "lots_non_places")}
     assert ["Logement 902"] in objets.values() and ["Logement 903"] in objets.values()
     assert objets["SS 1"] == ["Place 951", "Place 952"]
@@ -553,8 +557,7 @@ def test_le_conseil_lit_l_administration_dessine(scene):
 
 def test_l_atelier_propose_d_abord_les_lots_de_l_etage(scene):
     _, admin, _, _, ids = scene
-    n = _creer(admin, batiment_id=ids["bat1"], etage=1)
-    _enregistrer(admin, n, [_zone("lot", -10, -5, 0, 5, ids["l1"])])
+    n = _un_lot_dessine(admin, ids)
     lu = admin.get(f"/plan/niveaux/{n}/atelier").json()
     assert [(x["id"], x["au_niveau"], x["place"]) for x in lu["lots"]] == [
         (ids["l2"], True, False),
@@ -570,8 +573,7 @@ def test_l_atelier_propose_d_abord_les_lots_de_l_etage(scene):
 
 def test_un_lot_change_de_batiment_reste_detachable(scene):
     base, admin, _, _, ids = scene
-    n = _creer(admin, batiment_id=ids["bat1"], etage=1)
-    _enregistrer(admin, n, [_zone("lot", -10, -5, 0, 5, ids["l1"])])
+    n = _un_lot_dessine(admin, ids)
     with Session(base) as s:
         s.get(Lot, ids["l1"]).batiment_id = ids["bat2"]
         s.commit()
@@ -580,8 +582,7 @@ def test_un_lot_change_de_batiment_reste_detachable(scene):
 
 def test_supprimer_un_niveau_ne_touche_aucun_lot(scene):
     base, admin, _, _, ids = scene
-    n = _creer(admin, batiment_id=ids["bat1"], etage=1)
-    _enregistrer(admin, n, [_zone("lot", -10, -5, 0, 5, ids["l1"])])
+    n = _un_lot_dessine(admin, ids)
     assert admin.delete(f"/plan/niveaux/{n}").status_code == 204
     with Session(base) as s:
         assert s.exec(select(PlanZone)).all() == [] and s.exec(select(PlanZoneLot)).all() == []
@@ -590,8 +591,7 @@ def test_supprimer_un_niveau_ne_touche_aucun_lot(scene):
 
 def test_supprimer_un_lot_laisse_sa_zone(scene):
     base, admin, _, _, ids = scene
-    n = _creer(admin, batiment_id=ids["bat1"], etage=1)
-    _enregistrer(admin, n, [_zone("lot", -10, -5, 0, 5, ids["l1"])])
+    n = _un_lot_dessine(admin, ids)
     with Session(base) as s:
         s.delete(s.get(Lot, ids["l1"]))
         s.commit()

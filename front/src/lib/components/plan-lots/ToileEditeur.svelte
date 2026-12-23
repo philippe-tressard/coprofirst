@@ -215,7 +215,7 @@
 		(e.pointerType === 'touch' && !e.isPrimary);
 </script>
 
-<div class="toile" bind:clientWidth={largeur} bind:clientHeight={hauteur}>
+<div class="card toile" bind:clientWidth={largeur} bind:clientHeight={hauteur}>
 	<!--  Un dessin à la souris : le même travail se fait au clavier dans le panneau, qui liste les
 	      zones et leurs mesures. Le SVG n'est donc pas un arrêt de tabulation. -->
 	<svg
@@ -315,9 +315,8 @@
 	.toile {
 		height: 65vh;
 		min-height: 22rem;
-		background: var(--color-surface);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
+		padding: 0;
+		box-shadow: none;
 	}
 	svg {
 		display: block;
