@@ -76,7 +76,7 @@ test('trois baux d’une même personne sans compte font un seul bloc, corrigé 
 	await expect(cartes).toHaveCount(1);
 	await expect(cartes.first().getByText('Alice EXEMPLE')).toHaveCount(1);
 	for (const numero of ['910', '911', '912'])
-		await expect(cartes.first().getByText(`/ ${numero}`)).toBeVisible();
+		await expect(cartes.first().getByText(`(lot ${numero})`)).toBeVisible();
 
 	await corrigerLeNom(page);
 	await expect.poll(() => corrections.sort()).toEqual([21, 22, 23]);

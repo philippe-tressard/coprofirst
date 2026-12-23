@@ -116,6 +116,7 @@ def test_une_case_nomme_le_lot_sans_personne():
         "id",
         "numero",
         "numero_usage",
+        "nom_courant",
         "nature",
         "libelle_nature",
         "nom_du_lot",
@@ -134,7 +135,7 @@ def test_le_schema_se_dit_dans_la_langue_du_lecteur(batiments):
             s.commit()
     niveau = schema.sous_sols[0]
     case = next(c for g in niveau.circulations for c in g.lots if c.numero == "921")
-    assert case.nom_du_lot == "Space 921"
+    assert case.nom_du_lot == "Space 7 (unit 921)"
     assert niveau.libelle == etage_label(-1, suffixe=True, langue="en")
 
 

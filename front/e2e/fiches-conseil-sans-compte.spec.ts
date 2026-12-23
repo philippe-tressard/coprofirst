@@ -50,7 +50,7 @@ test('la recherche ouvre la fiche d’une personne sans compte, et le retour gar
 	);
 
 	//  Le lot remplace la référence dans l'adresse, et la fiche du lot ramène à la personne.
-	await lots.getByRole('link', { name: 'Logement 214' }).click();
+	await lots.getByRole('link', { name: 'Logement (lot 214)' }).click();
 	await expect(page).toHaveURL(/\?bail=true&lot=12$/);
 	const personnes = page.getByRole('region', { name: /Personnes liées/ });
 	await personnes.getByRole('link', { name: 'Paul ROUSSEL' }).click();

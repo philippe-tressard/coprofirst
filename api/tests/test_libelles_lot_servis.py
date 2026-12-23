@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+import pytest
+
 from sqlmodel import Session
 
 from app.models.charges import CleDeCharges, QuotePartLot
@@ -58,14 +60,36 @@ def test_le_type_complet_porte_la_precision_et_se_tait_sans_elle():
 
 
 def test_un_parking_se_nomme_place_et_la_nature_passe_avant_le_type():
-    """🔴 « Parking 450 » n'est pas ce que dit un résident : « Place 450 »."""
+    """🔴 « Parking 450 » n'est pas ce que dit un résident : « Place (lot 450) »."""
     assert (
-        nom_du_lot(SimpleNamespace(numero="450", nature="parking", type="parking")) == "Place 450"
+        nom_du_lot(SimpleNamespace(numero="450", nature="parking", type="parking"))
+        == "Place (lot 450)"
     )
     assert nom_du_lot(SimpleNamespace(numero="15", nature="logement", type="appartement")) == (
-        "Logement 15"
+        "Logement (lot 15)"
     )
-    assert nom_du_lot(SimpleNamespace(numero="417", nature=None, type="cave")) == "Cave 417"
+    assert nom_du_lot(SimpleNamespace(numero="417", nature=None, type="cave")) == "Cave (lot 417)"
+
+
+@pytest.mark.parametrize(
+    ("champs", "fr", "en"),
+    [
+        #  Ce qu'on lit sur place d'abord, le numéro de l'acte ensuite (#3975).
+        ({"numero_usage": "50"}, "Place 50 (lot 490)", "Space 50 (unit 490)"),
+        ({"numero_usage": "5 & 6"}, "Place 5 & 6 (lot 490)", "Space 5 & 6 (unit 490)"),
+        #  Porte égale au lot : les deux se disent, sinon on ne sait plus lequel on lit.
+        ({"numero_usage": "490"}, "Place 490 (lot 490)", "Space 490 (unit 490)"),
+        #  Inconnue ou vide : elle ne se dit pas, et le lot ne prend pas sa place.
+        ({"numero_usage": None}, "Place (lot 490)", "Space (unit 490)"),
+        ({"numero_usage": "  "}, "Place (lot 490)", "Space (unit 490)"),
+        ({}, "Place (lot 490)", "Space (unit 490)"),
+        #  Le nom courant remplace la nature et la porte (#3959).
+        ({"numero_usage": "50", "nom_courant": "Local"}, "Local (lot 490)", "Local (unit 490)"),
+    ],
+)
+def test_un_lot_se_nomme_par_sa_porte_puis_son_numero(champs, fr, en):
+    lot = SimpleNamespace(numero="490", nature="parking", type="parking", **champs)
+    assert (nom_du_lot(lot), nom_du_lot(lot, "en")) == (fr, en)
 
 
 #  ── tableauDesCharges → `GET /lots/mes-charges` ────────────────────────────
@@ -93,7 +117,10 @@ def test_le_tableau_additionne_mes_parts_par_cle_et_ecarte_les_lots_sans_part():
         id=3, numero="9", nature="logement", type="appartement", quotes_parts=None
     )
     t = tableau_des_charges([logement, cave, loue])
-    assert [(c.lot_id, c.nom) for c in t.colonnes] == [(1, "Logement 15"), (2, "Cave 417")]
+    assert [(c.lot_id, c.nom) for c in t.colonnes] == [
+        (1, "Logement (lot 15)"),
+        (2, "Cave (lot 417)"),
+    ]
     assert [(x.cle, x.total) for x in t.lignes] == [("gen", 205)]
     assert [(p.lot_id, p.numerateur) for p in t.lignes[0].parts] == [(1, 200), (2, 5)]
     #  Prévue au règlement, non appelée : repliée, jamais cachée.
@@ -129,7 +156,7 @@ def test_la_route_sert_le_tableau_de_mes_lots_et_les_libelles():
         "Appartement – T3",
         "2ème",
     )
-    assert lu["nom_du_lot"] == f"{lu['libelle_nature']} 15"
+    assert lu["nom_du_lot"] == "Logement (lot 15)"
     assert charges["colonnes"] == [{"lot_id": lot_id, "nom": lu["nom_du_lot"]}]
     assert [(x["cle"], x["total"], x["denominateur"]) for x in charges["lignes"]] == [
         ("gen", 218, 1000)

@@ -207,14 +207,14 @@ def test_la_fiche_d_un_lot_nomme_ceux_qui_n_ont_pas_de_compte(moteur):
     http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
 
     logement = http.get(f"/admin/fiches/lots/{ids['logement']}").json()
-    assert logement["lot"]["nom_du_lot"] == "Logement 214"
+    assert logement["lot"]["nom_du_lot"] == "Logement (lot 214)"
     assert [(p["nom"], p["lien"], p["source"]) for p in logement["personnes"]] == [
         ("Claire MERCIER", "bailleur", None),
         ("Paul ROUSSEL", "locataire", "bail"),
     ]
     assert logement["personnes"][1]["telephone"] == "06 00 00 00 02"
     #  Ce que la bailleresse possède d'autre : nommé sous elle.
-    assert logement["personnes"][0]["autres_lots"] == ["Cave 412"]
+    assert logement["personnes"][0]["autres_lots"] == ["Cave (lot 412)"]
     assert logement["personnes"][1]["autres_lots"] == []
     assert [a["code"] for a in logement["acces"]] == ["V-0042"]
 

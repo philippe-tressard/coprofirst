@@ -31,7 +31,7 @@ class ColonneDeLot(BaseModel):
     """Une colonne du tableau : un de mes lots qui contribue à au moins une clé."""
 
     lot_id: int
-    #: « Logement 15 », « Cave 417 », « Place 450 » (`libelles_lot.nom_du_lot`).
+    #: « Logement 321 (lot 312) », « Cave (lot 417) » (`libelles_lot.nom_du_lot`).
     nom: str
 
 

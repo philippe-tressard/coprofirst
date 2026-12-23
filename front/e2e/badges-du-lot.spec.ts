@@ -15,7 +15,13 @@ import { lot } from './lot-donnees';
 
 //  L'appartement du bail qui a son copropriétaire, le parking de celui qui n'en a pas.
 const APPARTEMENT = lot({ id: 1, numero: '901' });
-const PARKING = lot({ id: 2, numero: '902', type: 'parking' });
+const PARKING = lot({
+	id: 2,
+	numero: '902',
+	type: 'parking',
+	nature: 'parking',
+	nom_du_lot: 'Place 12 (lot 902)',
+});
 const SANS_COPROPRIETAIRE = {
 	...BAIL,
 	id: 8,
@@ -33,7 +39,7 @@ const TC = {
 	lot_id: 2,
 	lot_type: 'parking',
 	lot_libelle_type: 'Parking',
-	lot_label: 'Bât. A — Lot 902',
+	lot_label: 'Bât. A — Place 12 (lot 902)',
 	statut: 'actif',
 	chez_locataire: false,
 	bail_id: null,
@@ -59,7 +65,7 @@ async function ouvrirBaux(page: Page, parBail: () => unknown = () => []) {
 
 /** Le bouton d'un geste dans la carte du bail de ce lot. */
 const bail = (page: Page, numero: string) =>
-	page.locator('.bloc-bail').filter({ hasText: `/ ${numero}` });
+	page.locator('.bloc-bail').filter({ hasText: `(lot ${numero})` });
 
 test('chaque bail a ses accès ; « Auto » seulement là où le conseil décide', async ({ page }) => {
 	await ouvrirBaux(page);
@@ -107,7 +113,7 @@ test('les badges se lisent sous leur bail ; le lot dit « Logement » ou « Park
 	await ouvrirBaux(page, () => sousLeBail());
 	await expect(bail(page, '901')).toContainText('TC-901');
 	await expect(bail(page, '902')).toContainText('TC-902');
-	await expect(bail(page, '901').locator('.type-lot')).toHaveText('Logement');
+	await expect(bail(page, '901')).toContainText('Bât. 1 / Logement');
 	//  Un copropriétaire est inscrit sur le 901 : le conseil lit, sans bouton.
 	await expect(bail(page, '901').getByRole('button', { name: /^Re(mettre|ndre)/ })).toHaveCount(0);
 });

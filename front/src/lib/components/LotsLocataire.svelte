@@ -25,6 +25,7 @@
 	import { bailleur, type Location, type MonLot } from '#lib/api/index.ts';
 	import { TITRE_ARCHIVES } from '#lib/archives.ts';
 	import { bauxParEtat, parCle } from '#lib/bail.ts';
+	import { lotSitue } from '#lib/nom-lot.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	/** Ses baux (`bailleur.mesLocations()`), terminés compris (#3974). */
@@ -75,7 +76,7 @@
 			{#each groupe.baux as bail (bail.id)}
 				<BlocBail
 					{bail}
-					lieu={`${bail.lot_batiment_nom ?? '—'} / ${bail.lot_numero ?? '—'}`}
+					lieu={lotSitue(bail.lot_batiment_nom, bail.lot_nom)}
 					avecStatut={groupe.baux.length > 1}
 					historique={bailleur.historiqueLocation}
 				>
@@ -128,7 +129,7 @@
 		</div>{/if}
 	{#each section.lots as lot (lot.id)}
 		<div class="card largeur-saisie carte-lot">
-			<h2 class="carte-lot-titre">{lot.batiment_nom ?? '—'} / {lot.numero}</h2>
+			<h2 class="carte-lot-titre">{lotSitue(lot.batiment_nom, lot.nom_du_lot)}</h2>
 			<CaracteristiquesLot
 				typeComplet={lot.libelle_type_complet}
 				etageLibelle={lot.etage_libelle}

@@ -37,6 +37,9 @@ DYNAMIQUES: dict[str, str] = {
     "routers/admin/acces.py:body.motif_refus": "contenu saisi : le motif du refus",
     "routers/admin/comptes.py:body.motif": "contenu saisi : le motif du refus",
     "routers/admin/profils.py:body.motif_refus": "contenu saisi : le motif du refus",
+    "routers/acces/resident.py:f'{nom_affiche(user.prenom, user.nom)} — {noms_du_lot[langue_des_envois(membre)]}'": (
+        "le demandeur, et le nom du lot déjà composé dans la langue du destinataire (#3975)"
+    ),
     "routers/avis.py:avis.titre[:200]": "contenu saisi : le titre de l'avis",
     "routers/documents_publication.py:doc.description": "contenu saisi : la description du document",
     "routers/documents_publication.py:doc.titre": "contenu saisi : le titre du document",
@@ -73,7 +76,9 @@ DYNAMIQUES: dict[str, str] = {
     ),
 }
 
-PLAFOND_DYNAMIQUES = 20
+#: 21 depuis le 23/12/2026 (#3975) : la demande de badge quitte `TROP_COURTS`, où elle restait
+#: en français ; son corps est composé dans la langue du destinataire. Aucune dette ajoutée.
+PLAFOND_DYNAMIQUES = 21
 
 
 @pytest.fixture(scope="module")
@@ -95,7 +100,6 @@ def test_l_extraction_voit_la_cloche(textes):
 #: risquer de traduire un contenu saisi (`test_la_section_est_saine`). Un corps de quelques
 #: mots, dont les valeurs sont des données (un nom, un numéro, un code de badge).
 TROP_COURTS: dict[str, str] = {
-    "{nom_affiche} — lot {lot_numero}": "le demandeur et son lot, des données",
     "{code} — accès : {portee}.": "le code du badge et ses portes, des données",
 }
 

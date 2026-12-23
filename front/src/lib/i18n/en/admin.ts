@@ -181,8 +181,8 @@ export const ADMIN: Record<string, string> = {
 	"L'assistant lit le règlement": 'The assistant is reading the co-ownership rules',
 	"L'assistant lit le règlement versé dans Ma résidence et en tire le tableau des lots, comme un fichier importé. La lecture prend plusieurs minutes et remplace ce qui attend ; rien ne touche au patrimoine avant « Appliquer ».":
 		'The assistant reads the co-ownership rules filed in My residence and draws up the table of units from them, like an imported file. Reading takes several minutes and replaces what is pending; nothing touches the property records before “Apply”.',
-	"L'association de « {nom} » au lot {lot} ({batiment}).":
-		'The association of “{nom}” with unit {lot} ({batiment}).',
+	"L'association de « {nom} » avec {lot} ({batiment}).":
+		'The association of “{nom}” with {lot} ({batiment}).',
 	"L'assurance est un {contrat} : elle se modifie dans {lien}, avec son prestataire, son échéance et son attestation.":
 		'Insurance is a {contrat}: it is edited in {lien}, with its contractor, its expiry date and its certificate.',
 	'La base ne se restaure pas.': 'The database does not restore.',
@@ -267,7 +267,8 @@ export const ADMIN: Record<string, string> = {
 	'Niv.': 'Lvl',
 	Niveau: 'Level',
 	'Nom copropriétaire': 'Co-owner name',
-	'nom du compte, n° de lot et bâtiment': 'account name, unit no. and block',
+	'nom du compte, porte ou place, n° de lot et bâtiment':
+		'account name, door or space, unit no. and block',
 	'Nom, lot ou bâtiment…': 'Name, unit or block…',
 	'Nom, n° de copropriétaire, bâtiment, lot…': 'Name, co-owner no., block, unit…',
 	'Non exportées (absentes des modèles) : {tables}.':

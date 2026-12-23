@@ -32,6 +32,7 @@ import {
 import { SEPARATEUR } from '#lib/separateurs.ts';
 import { toast } from '#lib/components/Toast.svelte';
 import { messageErreur } from '#lib/erreurs.ts';
+import { lotSitue } from '#lib/nom-lot.ts';
 
 /** Ce qui identifie et joint un locataire — commun aux deux gestes. */
 export interface ChampsLocataire {
@@ -305,7 +306,7 @@ export async function lotsDuConseil(t: Traduire): Promise<LotsDuConseil> {
  *  Les lots tels que `FormulaireBail` les attend : un libellé et un état.
  *
  *  Venu d'`OngletGestionLocative` (#3778), qui frôlait le plafond de modularité.
- *  Le libellé lit le type que l'API sert en clair (`libelle_type_complet`, #2507).
+ *  Le libellé lit le nom que l'API sert (`nom_du_lot`, #3975).
  *
  *  `conseil` : le conseil enregistre un locataire ARRIVANT, qui remplace celui en
  *  place — un lot loué n'est donc pas verrouillé, il dit qui sera remplacé.
@@ -328,7 +329,7 @@ export function lotsACocher(
 			conseil && bail
 				? `${SEPARATEUR.tiret}${t('remplace {nom}', { nom: nomLocataire(bail, t) })}`
 				: '';
-		return { id: l.id, libelle: `${lotLabel(l, t)}${remplace}`, occupe: !conseil && !!bail };
+		return { id: l.id, libelle: `${lotLabel(l)}${remplace}`, occupe: !conseil && !!bail };
 	});
 	if (!nommes.length) return coches;
 	const APRES = Number.MAX_SAFE_INTEGER;
@@ -351,16 +352,15 @@ export function lotsACocher(
 		});
 }
 
-function lotLabel(lot: MonLot, t: Traduire): string {
-	const bat = lot.batiment_nom ?? '—';
-	const type = lot.libelle_type_complet;
+function lotLabel(lot: MonLot): string {
 	//  ⚠️ SEPTIÈME écriture du libellé d'étage, et quatrième rendu (« Ét. 2 »).
 	//  Trouvée par `lint:etage-libelle`, pas par une relecture : elle est dans une
 	//  fonction, pas dans un gabarit, et le relevé à la main l'avait sautée.
 	const etiquette = lot.etage_libelle;
 	const etage = etiquette ? ` · ${etiquette}` : '';
+	const taille = lot.type_appartement ? ` · ${lot.type_appartement}` : '';
 	const surface = lot.superficie ? ` · ${lot.superficie} m²` : '';
-	return `${t('{batiment} — {type} n°{numero}', { batiment: bat, type, numero: lot.numero })}${etage}${surface}`;
+	return `${lotSitue(lot.batiment_nom, lot.nom_du_lot)}${taille}${etage}${surface}`;
 }
 
 /**

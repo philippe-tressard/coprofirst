@@ -450,6 +450,14 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Remplace** : « sa ligne mène à la fiche de son premier lot » (#3921).
 - **Tenu par** : `api/tests/test_fiches_cs_sans_compte.py`, `front/e2e/fiches-conseil-sans-compte.spec.ts`.
 
+### n° 104 · en vigueur — Un lot se nomme par sa porte ou sa place, puis son numéro
+23/12/2026 · #3975 · l'utilisateur, sur le format · §2
+- **Décidé** : partout où un lot est nommé — « Place 50 (lot 490) », « Logement 321 (lot 312) » ; porte inconnue, « Cave (lot 417) » ; nom courant (#3959), « Local à vélos (lot 12) ». Porte égale au numéro : les deux se disent. Le nom est SERVI (`nom_du_lot`, `utils/libelles_lot`), dans la langue du lecteur, courriel et cloche compris ; le bâtiment s'y ajoute par `lotSitue` (`#lib/nom-lot`) : « Bât. 1 / Logement 321 (lot 312) ». La vignette de nature du n° 100 disparaît à côté du nom, qui la dit déjà.
+- **Divergences déclarées** : un tableau qui a une colonne par numéro (Admin › Lots, état descriptif) ; la case du plan des lots, où la place manque ; le rapprochement d'un fichier du syndic, qui ne connaît que le numéro de lot (`CorrectionImportLot`).
+- **Pourquoi** : « à chaque fois que tu qualifies un bien, le référencer précisément » — l'écran disait « Bât. 1 / 490 » pour la place marquée 50 au sol.
+- **Écarté** : « Lot : 490 / Réf : 50 » (deux étiquettes à déchiffrer, et le mot du lieu passe après celui de l'acte).
+- **Tenu par** : `npm run lint:nom-lot`, `api/tests/test_nom_du_lot_source_unique.py`, `test_libelles_lot_servis.py`, `test_demande_badge_nomme_le_lot.py`, `front/e2e/lots-bailleur.spec.ts`.
+
 ### n° 105 · en vigueur — Un bail a la même carte pour le conseil, le bailleur et le locataire, et son historique
 23/12/2026 · #3974 · l'utilisateur · §15
 - **Décidé** : Espace CS › Baux, « Gestion locative » du bailleur et « Mes lots » du locataire rendent un bail par le même bloc (`BlocBail`) : lot, dates, badges, inventaire, « 📁 Historique du bail ». Le bailleur a les gestes du conseil sur ses seuls baux, sauf supprimer et accueillir ; « 🔑 Accès » est sur chaque bail, plus sur l'en-tête de la personne, où il n'ouvrait que le premier. Le locataire lit : tous ses baux, terminés compris, sans les notes du bailleur, ni son contact après la fin. Chaque geste garde son auteur et son heure (`geste_bail`), lus avec les badges (`remise_acces`) en une liste. Lecteurs : le bailleur (ses baux), le conseil (tous), le locataire (le sien). Le conseil garde ses gestes sur le bail d'un bailleur inscrit : « Garder, mais tracé » ; les badges restent au bailleur (n° 98). Tout s'efface trois ans après la fin du bail, `remise_acces` comprise ; un bail supprimé se relit aux Archives, « 📁 Baux supprimés ».

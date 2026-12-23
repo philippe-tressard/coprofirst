@@ -41,6 +41,7 @@
 	import LotsBailleur from '#lib/components/LotsBailleur.svelte';
 	import LotsLocataire from '#lib/components/LotsLocataire.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import { lotSitue } from '#lib/nom-lot.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	$: _pc = getPageConfig($configStore, 'mon-lot', defautsDePage('mon-lot'), $t);
@@ -100,7 +101,7 @@
 	$: selectedLot = lots.find((l) => String(l.id) === lotChoisi) ?? null;
 	$: optionsLots = lots.map((l) => ({
 		val: String(l.id),
-		label: `${l.batiment_nom ?? '—'} / ${l.libelle_type} - ${l.numero}`,
+		label: lotSitue(l.batiment_nom, l.nom_du_lot),
 	}));
 
 	// ── State (gestion locative) ──────────────────────────────────────────────
@@ -318,7 +319,9 @@
 
 			{#if selectedLot}
 				<div class="card largeur-saisie carte-lot">
-					<h2 class="carte-lot-titre">{$t('Caractéristiques')}</h2>
+					<h2 class="carte-lot-titre">
+						{lotSitue(selectedLot.batiment_nom, selectedLot.nom_du_lot)}
+					</h2>
 					<CaracteristiquesLot
 						typeComplet={selectedLot.libelle_type_complet}
 						etageLibelle={selectedLot.etage_libelle}

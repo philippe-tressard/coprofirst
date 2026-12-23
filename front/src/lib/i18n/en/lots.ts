@@ -202,7 +202,6 @@ export const LOTS: Record<string, string> = {
 	'{n} accès affecté automatiquement': '{n} access item assigned automatically',
 	'{n} accès affectés automatiquement': '{n} access items assigned automatically',
 	"Erreur lors de l'affectation automatique": 'Error during automatic assignment',
-	'{batiment} — {type} n°{numero}': '{batiment} — {type} no. {numero}',
 	Baux: 'Leases',
 	//  Espace CS › Baux (#3918).
 	'📋 Baux': '📋 Leases',
@@ -224,7 +223,7 @@ export const LOTS: Record<string, string> = {
 	'{n} badges Vigik': '{n} Vigik access fobs',
 	'{n} télécommande': '{n} remote control',
 	'{n} télécommandes': '{n} remote controls',
-	'Résidez-vous dans l’appartement {numero} ?': 'Do you live in flat {numero}?',
+	'Résidez-vous dans ce logement : {lot} ?': 'Do you live in this dwelling: {lot}?',
 	'Résidez-vous dans l’un de ces appartements ?': 'Do you live in one of these flats?',
 	'Votre location comprend-elle une cave ?': 'Does your tenancy include a cellar?',
 	'Votre location comprend-elle une place de parking ?':
@@ -352,7 +351,6 @@ export const LOTS: Record<string, string> = {
 		'If no unit appears, contact the website administrator or {demande}.',
 	'faites une nouvelle demande': 'make a new request',
 	'Lot affiché': 'Unit shown',
-	Caractéristiques: 'Features',
 	'Modifier les informations': 'Edit the details',
 	'Accès — {nom}': 'Access — {nom}',
 	'🏷️ Badge Vigik': '🏷️ Vigik access fob',

@@ -66,6 +66,7 @@
 	import { routeSousOnglet } from '#lib/routes-onglets.ts';
 	import EntetePersonneBail from '#lib/components/EntetePersonneBail.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import { lotSitue } from '#lib/nom-lot.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
 
 	/**  Les baux — LIÉS : la vue bailleur de la page les lit aussi, et chaque
@@ -287,8 +288,7 @@
 					{@const lot = [...lots, ...duConseil.lots].find((l) => l.id === bail.lot_id)}
 					<BlocBail
 						{bail}
-						lieu={lot ? `${lot.batiment_nom ?? '—'} / ${lot.numero}` : ''}
-						nature={lot?.nom_courant ?? lot?.libelle_nature}
+						lieu={lot ? lotSitue(lot.batiment_nom, lot.nom_du_lot) : ''}
 						avecStatut={group.baux.length > 1}
 						modifiable={bail.statut !== 'termine'}
 						historique={routes.historique}

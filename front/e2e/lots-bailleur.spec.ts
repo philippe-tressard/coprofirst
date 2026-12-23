@@ -24,6 +24,7 @@ const LOTS = [
 		etage_libelle_complet: '2ème étage',
 		libelle_type_complet: 'Appartement – T3',
 		libelle_nature: 'Logement',
+		nom_du_lot: 'Logement 321 (lot 12)',
 	},
 	{
 		id: 2,
@@ -34,6 +35,7 @@ const LOTS = [
 		etage_libelle_complet: 'RDC',
 		libelle_type_complet: 'Local commercial',
 		libelle_nature: 'Local commercial',
+		nom_du_lot: 'Local commercial (lot 40)',
 	},
 ];
 
@@ -62,9 +64,12 @@ test('lots possédés, locataire et lots vacants', async ({ page }) => {
 test('le type d’un lot : l’écran lit le libellé que l’API sert', async ({ page }) => {
 	await ouvrir(page);
 	const cartes = page.locator('.lot-possede-card');
-	await expect(cartes.filter({ hasText: '12' })).toContainText('Logement');
+	await expect(cartes.filter({ hasText: '12' })).toContainText('Bât. 2 / Logement 321 (lot 12)');
 	//  `local_commercial` : le code n'est jamais montré, le libellé servi l'est.
-	await expect(cartes.filter({ hasText: '40' })).toContainText('Local commercial');
+	//  Porte inconnue : elle ne se dit pas, et le numéro de lot reste (#3975).
+	await expect(cartes.filter({ hasText: '40' })).toContainText(
+		'Bât. 2 / Local commercial (lot 40)',
+	);
 	await expect(cartes.filter({ hasText: '40' })).not.toContainText('local_commercial');
 });
 
@@ -86,6 +91,7 @@ test('chargement direct : un locataire voit son bail (le rôle est attendu)', as
 				{
 					...BAIL,
 					lot_numero: '12',
+					lot_nom: 'Logement 321 (lot 12)',
 					lot_batiment_nom: 'Bât. 2',
 					lot_type: 'appartement',
 					bailleur_cle: 'compte:7',
@@ -97,4 +103,5 @@ test('chargement direct : un locataire voit son bail (le rôle est attendu)', as
 	await page.goto('/mon-lot');
 	await attendreHydratation(page);
 	await expect(page.getByText('🏠 Lot loué')).toBeVisible();
+	await expect(page.getByText('Bât. 2 / Logement 321 (lot 12)')).toBeVisible();
 });

@@ -46,7 +46,7 @@ def test_la_ligne_porte_le_demandeur_le_lot_et_le_batiment(session):
     #  … et ce qui la rend lisible.
     assert ligne["demandeur_nom"] == "Anne DURAND"
     #  Le nom du lot est celui de la porte commune (#3784) : « Place 12 », plus « Parking 12 ».
-    assert ligne["lot"] == "Place 12"
+    assert ligne["lot"] == "Place (lot 12)"
     assert ligne["batiment"] == "Bât. 4"
 
 

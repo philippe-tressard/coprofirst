@@ -40,7 +40,7 @@ const PLACE = lot({
 	libelle_type: 'Parking',
 	libelle_type_complet: 'Parking',
 	libelle_nature: 'Parking',
-	nom_du_lot: 'Place 902',
+	nom_du_lot: 'Place 5 & 6 (lot 902)',
 	etage_libelle: 'SS 2',
 	perimetres: [
 		{
@@ -93,11 +93,11 @@ test('la place desservie par un autre bâtiment dit sa circulation, sa part et p
 	await page.getByRole('button', { name: /902/ }).click();
 	await expect(carte.getByText('Bât. 3 › Ascenseur, Bât. 3 › Escaliers')).toBeVisible();
 	await expect(carte.getByText('Situé dans')).toHaveCount(0);
-	await expect(carte.getByText('5 & 6')).toBeVisible();
+	await expect(carte.getByRole('heading', { name: 'Place 5 & 6 (lot 902)' })).toBeVisible();
 	//  La part se lit dans le tableau croisé, plus sur la carte (#2251).
 	await expect(carte.getByText(PHRASE)).toHaveCount(0);
 	const charges = page.getByRole('region', { name: 'Mes charges selon le règlement' });
-	await expect(charges.getByRole('columnheader', { name: 'Place 902' })).toBeVisible();
+	await expect(charges.getByRole('columnheader', { name: 'Place 5 & 6 (lot 902)' })).toBeVisible();
 });
 
 test('la carte du bailleur renvoie à sa colonne du tableau des charges', async ({ page }) => {

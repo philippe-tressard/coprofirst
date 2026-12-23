@@ -59,7 +59,7 @@ class BailLocataireOut(BaseModel):
     id: int
     lot_id: int
     lot_numero: Optional[str] = None
-    #: Le lot tel qu'il se nomme partout (`nom_du_lot`, #3975).
+    #: Le lot tel qu'il se nomme partout — « Logement 321 (lot 312) » (`nom_du_lot`, #3975).
     lot_nom: Optional[str] = None
     lot_type: Optional[str] = None
     lot_type_appartement: Optional[str] = None

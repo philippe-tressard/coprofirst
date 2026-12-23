@@ -29,10 +29,12 @@ export function partDuLot(ligne: Pick<LigneDeCle, 'parts'>, lotId: number): numb
  *   des charges ») : le tableau la surligne un instant. */
 export const lotSurligne = writable<number | null>(null);
 
-/** « Porte ou place 5 & 6 · Situé dans Bât. 1 · Desservi par Bât. 3 › Ascenseur » — une ligne.
+/** « Situé dans Bât. 1 · Desservi par Bât. 3 › Ascenseur » — une ligne.
+ *  La porte ou la place est dans le nom du lot, juste au-dessus (#3975) — sauf quand un
+ *  nom courant l'y remplace : « Porte ou place 7 » ouvre alors la ligne.
  *  `t` : la traduction de l'écran (`$t`, #3300). */
 export function designationDuLot(
-	lot: Pick<MonLot, 'numero_usage' | 'perimetres'>,
+	lot: Pick<MonLot, 'nom_courant' | 'numero_usage' | 'perimetres'>,
 	t: Traduire,
 ): string {
 	const lieux = (relation: 'situe_dans' | 'desservi_par') =>
@@ -40,7 +42,9 @@ export function designationDuLot(
 	const situe = lieux('situe_dans');
 	const dessert = lieux('desservi_par');
 	return [
-		lot.numero_usage ? t('Porte ou place {numero}', { numero: lot.numero_usage }) : null,
+		lot.nom_courant && lot.numero_usage
+			? t('Porte ou place {numero}', { numero: lot.numero_usage })
+			: null,
 		situe.length ? t('Situé dans {lieux}', { lieux: situe.join(', ') }) : null,
 		dessert.length ? t('Desservi par {lieux}', { lieux: dessert.join(', ') }) : null,
 	]

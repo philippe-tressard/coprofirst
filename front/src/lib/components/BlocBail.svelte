@@ -27,9 +27,8 @@
 		notes?: string | null;
 		objets: ObjetRemis[];
 	};
-	/**  « Bât. 2 / 12 » — vide tant que le lot n'est pas lu. */
+	/**  « Bât. 1 / Logement 321 (lot 312) » (`lotSitue`) — vide tant que le lot n'est pas lu. */
 	export let lieu = '';
-	export let nature: string | null | undefined = null;
 	/**  L'état du bail, quand l'en-tête de la carte ne suffit pas à le dire. */
 	export let avecStatut = false;
 	export let modifiable = false;
@@ -48,7 +47,6 @@
 	<div class="entete-bail">
 		<div class="lot-bail">
 			{#if lieu}<span class="lbc-lot-badge">{lieu}</span>{/if}
-			{#if nature}<span class="badge badge-gray type-lot">{nature}</span>{/if}
 			{#if avecStatut}<BadgeStatutBail statut={bail.statut} compact />{/if}
 		</div>
 		<!--  Les gestes du bail, ensemble à droite : trois enfants d'un `space-between`
@@ -124,10 +122,6 @@
 		align-items: center;
 		gap: 0.5rem;
 		flex-wrap: wrap;
-	}
-	.type-lot {
-		font-size: var(--fs-2xs);
-		text-transform: capitalize;
 	}
 	.dates-bail {
 		display: flex;

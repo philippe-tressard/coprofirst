@@ -23,6 +23,7 @@
 	import { lots as lotsApi, type LotPropose, type PropositionsLocation } from '#lib/api/index.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { onMount } from 'svelte';
+	import { lotSitue } from '#lib/nom-lot.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
 
 	/** Appelé une fois le locataire rattaché : la page relit ses lots. */
@@ -64,12 +65,6 @@
 	);
 	$: appartements = proposes('appartement');
 
-	/** « Parking 462 », « Appartement 13 (Bât. 4) » : la nature d'abord, un numéro seul ne dit rien. */
-	function libelleLot(l: LotPropose): string {
-		return `${l.libelle_type} ${numeroLot(l)}`;
-	}
-	const numeroLot = (l: LotPropose) => `${l.numero}${l.batiment_nom ? ` (${l.batiment_nom})` : ''}`;
-
 	/** « 2 badges Vigik · 1 télécommande » — ce que le « Oui » remet. */
 	function libelleAcces(l: LotPropose): string {
 		const vigik = l.acces.vigik ?? 0;
@@ -85,7 +80,9 @@
 	function question(n: Nature): string {
 		if (n === 'appartement') {
 			return appartements.length === 1
-				? $t('Résidez-vous dans l’appartement {numero} ?', { numero: numeroLot(appartements[0]) })
+				? $t('Résidez-vous dans ce logement : {lot} ?', {
+						lot: lotSitue(appartements[0].batiment_nom, appartements[0].nom_du_lot),
+					})
 				: $t('Résidez-vous dans l’un de ces appartements ?');
 		}
 		return n === 'cave'
@@ -160,7 +157,10 @@
 				{#if reponses[n] === 'oui'}
 					{#if n === 'appartement' && appartements.length > 1}
 						<ChoixPastilles
-							options={appartements.map((l) => ({ val: String(l.id), label: libelleLot(l) }))}
+							options={appartements.map((l) => ({
+								val: String(l.id),
+								label: lotSitue(l.batiment_nom, l.nom_du_lot),
+							}))}
 							bind:valeur={appartementChoisi}
 							tous={false}
 							radio="location-appartement-choisi"
@@ -174,7 +174,7 @@
 							{#each proposes(n) as l (l.id)}
 								<label class="checkbox-field">
 									<input type="checkbox" bind:checked={coches[l.id]} />
-									<span>{libelleLot(l)}</span>
+									<span>{lotSitue(l.batiment_nom, l.nom_du_lot)}</span>
 									{#if libelleAcces(l)}<span class="acces">{libelleAcces(l)}</span>{/if}
 								</label>
 							{/each}

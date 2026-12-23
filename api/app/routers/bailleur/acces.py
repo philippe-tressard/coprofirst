@@ -36,7 +36,7 @@ from app.utils.acces_gestes import etat_avant, noter_modifie, noter_si_modifie
 from app.utils import noms
 from app.utils.lecture import lire_objet
 from app.utils.recuperer import precharger
-from app.utils.libelles_lot import libelle_type_lot
+from app.utils.libelles_lot import libelle_type_lot, nom_du_lot
 from app.utils.porteurs_acces import acces_de
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
@@ -50,7 +50,7 @@ router = APIRouter()
 def _lot_info(
     lot_map: dict, session: Session, lot_id: Optional[int], *, langue: str
 ) -> tuple[Optional[str], Optional[str]]:
-    """Le type d'un lot et son libellé « Bât. A — Lot 12 ».
+    """Le type d'un lot et son libellé « Bât. A — Place 50 (lot 490) ».
 
     Écrite une fois : chaque endpoint en portait sa copie jusqu'au 09/09/2026.
 
@@ -63,7 +63,7 @@ def _lot_info(
     lot_type = valeur(lot.type)
     bat = session.get(Batiment, lot.batiment_id) if lot.batiment_id else None
     batiment = libelle_batiment_ou(bat, texte("Sans bâtiment", langue), langue=langue)
-    return lot_type, f"{batiment} — {texte('Lot', langue)} {lot.numero}"
+    return lot_type, f"{batiment} — {nom_du_lot(lot, langue)}"
 
 
 # ── Accès (Vigik / Télécommandes) liés à un bail ────────────────────────────

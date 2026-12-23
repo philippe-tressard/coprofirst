@@ -38,7 +38,7 @@ const LOCATAIRE = {
 };
 const location = (champs: object) => ({
 	...BAIL,
-	lot_numero: '12',
+	lot_nom: 'Logement 321 (lot 12)',
 	lot_batiment_nom: 'Bât. 2',
 	lot_type: 'appartement',
 	bailleur_cle: 'compte:7',
@@ -110,10 +110,10 @@ test('le locataire : tous ses baux, groupés par propriétaire, sans aucun geste
 		if (chemin === '/api/bailleur/mes-locations')
 			return [
 				location({ id: 1 }),
-				location({ id: 2, lot_numero: '50', lot_type: 'parking' }),
+				location({ id: 2, lot_nom: 'Place 50 (lot 490)', lot_type: 'parking' }),
 				location({
 					id: 3,
-					lot_numero: '7',
+					lot_nom: 'Cave (lot 7)',
 					statut: 'termine',
 					bailleur_nom_affiche: 'Ancien BAILLEUR',
 				}),
@@ -124,6 +124,7 @@ test('le locataire : tous ses baux, groupés par propriétaire, sans aucun geste
 	await expect(page.locator('.carte-bail')).toHaveCount(1);
 	await expect(page.locator('.carte-bail')).toContainText('Jean BAILLEUR');
 	await expect(page.locator('.bloc-bail')).toHaveCount(2);
+	await expect(page.locator('.bloc-bail').nth(1)).toContainText('Bât. 2 / Place 50 (lot 490)');
 	await expect(
 		page.locator('.bloc-bail').getByRole('button', { name: /Accès|Terminer|Supprimer|Ajouter/ }),
 	).toHaveCount(0);
