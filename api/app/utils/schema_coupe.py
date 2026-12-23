@@ -52,7 +52,9 @@ class CaseLot(BaseModel):
     nature: str
     #: Cette nature en clair — « Logement », « Cave ».
     libelle_nature: str
-    #: « Logement 15 », « Place 450 ».
+    #: Le nom que les résidents emploient ; `nom_du_lot` le porte à la place de la porte.
+    nom_courant: Optional[str] = None
+    #: « Logement 321 (lot 312) », « Place 50 (lot 490) ».
     nom_du_lot: str
 
 
@@ -116,6 +118,7 @@ def _case(lot: Lot, langue: str) -> CaseLot:
         numero_usage=lot.numero_usage or None,
         nature=nature,
         libelle_nature=libelle_type_lot(nature, langue),
+        nom_courant=lot.nom_courant or None,
         nom_du_lot=nom_du_lot(lot, langue),
     )
 

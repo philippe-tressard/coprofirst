@@ -15,7 +15,9 @@ export interface CaseLotCoupe {
 	nature: string;
 	/** Cette nature en clair, servie. */
 	libelle_nature: string;
-	/** « Logement 15 », « Place 450 », servi. */
+	/** Le nom que les résidents emploient ; `nom_du_lot` le porte à la place de la porte. */
+	nom_courant: string | null;
+	/** « Logement 321 (lot 312) », servi. */
 	nom_du_lot: string;
 }
 

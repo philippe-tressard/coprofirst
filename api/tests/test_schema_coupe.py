@@ -116,6 +116,7 @@ def test_une_case_nomme_le_lot_sans_personne():
         "id",
         "numero",
         "numero_usage",
+        "nom_courant",
         "nature",
         "libelle_nature",
         "nom_du_lot",

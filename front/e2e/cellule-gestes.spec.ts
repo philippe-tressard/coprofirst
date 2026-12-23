@@ -88,6 +88,28 @@ test('Badges & TC : la cellule des gestes a la hauteur de sa ligne', async ({ pa
 	await attendreFiletContinu(page.locator('td.bc-gestes').first());
 });
 
+test('Badges & TC : triées par lot, les places suivent leur numéro (#3975)', async ({ page }) => {
+	const places = ['Place 10 (lot 450)', 'Place 50 (lot 490)', 'Place 2 (lot 442)'];
+	await simulerApi(page, (chemin) => {
+		if (chemin === '/api/acces/admin/vigiks')
+			return places.map((lot_libelle, i) => ({
+				...BADGE,
+				id: 20 + i,
+				code: `V-2${i}`,
+				lot_libelle,
+			}));
+	});
+	await page.setViewportSize({ width: 1100, height: 900 });
+	await page.goto('/espace-cs/badges');
+	await attendreHydratation(page);
+	await page.getByRole('columnheader', { name: 'Lot' }).getByRole('button').click();
+	await expect(page.locator('tbody tr').filter({ hasText: /\(lot \d+\)/ })).toContainText([
+		'Place 2 (lot 442)',
+		'Place 10 (lot 450)',
+		'Place 50 (lot 490)',
+	]);
+});
+
 test('Badges & TC : la date « Modifié » dit qui, au toucher comme au clic (18/12/2026)', async ({
 	page,
 }) => {

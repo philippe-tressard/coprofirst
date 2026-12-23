@@ -14,6 +14,11 @@
 	export let allume = false;
 
 	$: repere = lot.numero_usage ?? lot.numero;
+	//  Le nom lu dit déjà la porte, sauf quand un nom courant l'y remplace (#3975).
+	$: nom =
+		lot.nom_courant && lot.numero_usage
+			? $t('{nom}, n° {porte}', { nom: lot.nom_du_lot, porte: lot.numero_usage })
+			: lot.nom_du_lot;
 </script>
 
 <a
@@ -21,8 +26,8 @@
 	class="case-lot"
 	class:allume
 	href={lienDeFiche('lot', lot.id)}
-	aria-label={lot.nom_du_lot}
-	title={lot.nom_du_lot}
+	aria-label={nom}
+	title={nom}
 	aria-current={allume ? 'location' : undefined}
 >
 	<span class="repere">{repere}</span>

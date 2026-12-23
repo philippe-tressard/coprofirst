@@ -66,7 +66,7 @@
 			<!--  Où est le lot et ce qui le dessert, puis le chemin vers sa colonne du tableau des
 			      charges et ses alertes (#2215, #2251) : écrits une fois, dans
 			      `DetailReglementLot`. -->
-			{#if lot.perimetres?.length}
+			{#if lot.perimetres?.length || (lot.nom_courant && lot.numero_usage)}
 				<p class="text-muted-sm designation-lot">{designationDuLot(lot, $t)}</p>
 			{/if}
 			<DetailReglementLot {lot} />

@@ -32,12 +32,18 @@ const LOTS = [
 	annexe(2, '490', 'parking', 'Place 50 (lot 490)'),
 	annexe(3, '417', 'cave', 'Cave (lot 417)'),
 ];
+/** Un nom courant remplace la nature ET la porte dans le nom servi : elle se lit dessous. */
+const LOCAL = {
+	...annexe(4, '12', 'cave', 'Local à vélos (lot 12)'),
+	nom_courant: 'Local à vélos',
+	numero_usage: '7',
+};
 
-async function ouvrir(page: Page, compte: object, adresse: string) {
+async function ouvrir(page: Page, compte: object, adresse: string, lots = LOTS) {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/auth/me') return compte;
-		if (chemin === '/api/lots/mes-lots') return LOTS;
-		if (chemin === '/api/lots/mes-charges') return chargesSimulees(LOTS);
+		if (chemin === '/api/lots/mes-lots') return lots;
+		if (chemin === '/api/lots/mes-charges') return chargesSimulees(lots);
 		if (chemin === '/api/bailleur/mes-baux') return [BAIL];
 		if (chemin === '/api/admin/audit/user-lots')
 			return LOTS.map((l) => ({
@@ -77,6 +83,14 @@ test('« Mes lots » nomme chaque lot, sans défiler en largeur @mise-en-page', 
 	await expect(cartes.filter({ hasText: 'Cave (lot 417)' })).toHaveCount(1);
 	await elargirLeTexte(page);
 	await attendreSansDefilementHorizontal(page, 'Mes lots');
+});
+
+test('un lot au nom courant garde sa porte sur sa carte @mise-en-page', async ({ page }) => {
+	await ouvrir(page, BAILLEUR, '/mon-lot', [...LOTS, LOCAL]);
+	const carte = page.locator('.lot-possede-card').filter({ hasText: 'Local à vélos (lot 12)' });
+	await expect(carte).toContainText('Porte ou place 7');
+	//  Ailleurs la porte est déjà dans le nom : elle ne se dit pas deux fois.
+	await expect(page.getByText(/Porte ou place \d/)).toHaveCount(1);
 });
 
 test('l’audit trouve un lot par sa place comme par son numéro @mise-en-page', async ({ page }) => {

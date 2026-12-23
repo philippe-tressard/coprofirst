@@ -10,6 +10,7 @@ export const RESIDENCE: Record<string, string> = {
 	'Photo mise à jour': 'Photo updated',
 	Superficie: 'Floor area',
 	'Porte ou place': 'Door or space',
+	'Porte ou place {numero}': 'Door or space {numero}',
 	'Nom courant': 'Everyday name',
 	'Désignation du règlement': 'Wording in the co-ownership rules',
 	'Situé dans': 'Located in',

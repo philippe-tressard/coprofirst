@@ -218,7 +218,8 @@
 	}
 
 	/**  La valeur comparée pour une ligne. `localeCompare` avec `sensitivity`
-	 *   pour que « Ébert » se range après « Dupont » et non en fin de liste. */
+	 *   pour que « Ébert » se range après « Dupont » et non en fin de liste, et `numeric`
+	 *   pour que la place 2 passe avant la 10 (#3975). */
 	function cle(a: (typeof toutes)[number]): string {
 		if (triCol === 'type') return a.type ?? '';
 		if (triCol === 'lot') return a.lot_libelle ?? '';
@@ -256,7 +257,7 @@
 				if (enStock(x) !== enStock(y)) return enStock(x) ? 1 : -1;
 				return ordre * (x.porteur_rang - y.porteur_rang);
 			}
-			return ordre * cle(x).localeCompare(cle(y), 'fr', { sensitivity: 'base' });
+			return ordre * cle(x).localeCompare(cle(y), 'fr', { sensitivity: 'base', numeric: true });
 		});
 
 	//  Le libellé d'un type, dans la langue de l'écran (#3301) : la table reste en français.
