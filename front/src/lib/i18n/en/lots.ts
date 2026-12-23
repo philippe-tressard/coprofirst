@@ -30,6 +30,15 @@ export const LOTS: Record<string, string> = {
 		'You have just created an account on the platform.',
 	'Nouvel arrivant': 'Newcomer',
 	'Nouveau locataire': 'New tenant',
+	'Message de bienvenue': 'Welcome message',
+	Publier: 'Publish',
+	"Publier le message de bienvenue de {nom} dans le fil d'actualité ?":
+		"Publish {nom}'s welcome message in the news feed?",
+	"Il annonce son nom et son bâtiment à la résidence, sans courriel, téléphone ni numéro de lot. Il ne se publie qu'une fois.":
+		'It announces their name and block to the residence, without e-mail, telephone or unit number. It can only be published once.',
+	'Message de bienvenue publié': 'Welcome message published',
+	"Message de bienvenue publié. La diffusion WhatsApp est désactivée : rien n'y est parti.":
+		'Welcome message published. WhatsApp sharing is turned off: nothing was sent there.',
 	'{arrivant} : vous emménagez réellement dans la résidence (Démarches nouvel arrivant : interphone, BAL, ...)':
 		'{arrivant}: you are actually moving into the residence (newcomer steps: intercom, letterbox, ...)',
 	'Déjà résident': 'Already a resident',

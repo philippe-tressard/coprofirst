@@ -18,7 +18,7 @@ juriste avant toute copropriété pilote. Notamment :
 Séparé de `contenus_legaux.py`, qui atteint 500 lignes (modularité, rang 1).
 """
 
-from app.seed.contenus_legaux_destinataires import QUI_LIT_QUOI
+from app.seed.contenus_legaux_destinataires import QUI_LIT_QUOI_BIENVENUE
 
 from app.utils.plateforme import NOM_PLATEFORME
 
@@ -74,10 +74,10 @@ RESPONSABLE_TRAITEMENT = (
 )
 
 #: Qui lit quoi (#2917) : la phrase d'origine — « accessibles uniquement » au conseil et
-#: à l'administrateur — était fausse ; `QUI_LIT_QUOI` la remplace.
+#: à l'administrateur — était fausse ; `QUI_LIT_QUOI_BIENVENUE` la remplace.
 DESTINATAIRES = (
     "<h2>4. Destinataires</h2><p>"
-    + QUI_LIT_QUOI
+    + QUI_LIT_QUOI_BIENVENUE
     + " L'opérateur nommé au point 1 et l'hébergeur n'y ont qu'un accès technique, pour la "
     "seule exécution du service. Elles ne "
     "sont ni cédées à des tiers, ni commercialisées, ni utilisées à des fins "
