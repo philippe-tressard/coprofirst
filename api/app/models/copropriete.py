@@ -156,6 +156,12 @@ class Lot(SQLModel, table=True):
     #: niveau n'a pas de colonne à lui : `etage` le porte déjà, sous-sols compris
     #: (`utils/etages.ETAGE_MIN`) — deux colonnes pour un même fait divergeraient.
     nature: Optional[NatureLot] = None
+    #: La mention de l'état descriptif, telle que le fichier importé l'écrit (#3959).
+    #: L'import seul l'écrit ; aucune règle ne la lit, elles lisent la `nature`.
+    designation_reglement: Optional[str] = None
+    #: Le nom que les résidents emploient (« Local à vélos »), saisi par le conseil ;
+    #: un import ne l'efface jamais (#3959).
+    nom_courant: Optional[str] = None
     #: La porte ou la place, ce que le résident dit (« 5 & 6 » pour un double
     #: emplacement) ; `numero` reste le numéro de lot de l'acte.
     numero_usage: Optional[str] = None

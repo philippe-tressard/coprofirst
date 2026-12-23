@@ -84,6 +84,8 @@ Les deux axes restent distincts.
 | etage | integer | Le niveau, sous-sols compris (−2 pour une place au 2ᵉ sous-sol) ; il n'y a pas de colonne `niveau` à part |
 | nature | enum, nullable | `logement` \| `commerce` \| `cave` \| `parking` \| `divers` — l'état descriptif ; vide tant qu'il n'est pas importé, lue par `utils/designation_lot.nature_du_lot` |
 | numero_usage | string, nullable | La porte ou la place (« 5 & 6 ») |
+| designation_reglement | string, nullable | La mention de l'état descriptif telle qu'écrite (« Remise ») ; l'import seul l'écrit, vide pour un code de classeur (« PS ») (#3959) |
+| nom_courant | string, nullable | Le nom que les résidents emploient, saisi par le conseil ; un import le garde, `libelles_lot.nom_du_lot` le montre avec le numéro (#3959) |
 | circulation_perimetre_id | FK Périmètre, nullable | Le nœud (bâtiment) dont la circulation dessert le lot ; nul = accès direct |
 
 ### CléDeCharges · QuotePartLot · LotPérimètre *(la désignation du règlement, #2212)*

@@ -284,8 +284,10 @@ export const ADMIN: Record<string, string> = {
 	'Numéro du nouveau bâtiment': 'Number of the new block',
 	'N° Copro': 'Co-owner no.',
 	'N° de lot, bâtiment, nature, porte ou place…': 'Unit no., block, type, door or space…',
-	'n° de lot, n° de porte ou de place, et bâtiment': 'unit no., door or space no., and block',
-	'N° de lot, porte ou place, bâtiment…': 'Unit no., door or space, block…',
+	'n° de lot, nom courant, n° de porte ou de place, et bâtiment':
+		'unit no., everyday name, door or space no., and block',
+	'N° de lot, nom courant, porte ou place, bâtiment…':
+		'Unit no., everyday name, door or space, block…',
 	'N° de mandat': 'Mandate no.',
 	'N° de police': 'Policy no.',
 	'N° Lot': 'Unit no.',

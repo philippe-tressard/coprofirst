@@ -281,6 +281,19 @@ def nature_de(brut: Optional[str]) -> Optional[NatureLot]:
     return _NATURES.get(normaliser(brut)) if brut else None
 
 
+#: Les CODES d'un classeur : ils disent la nature, jamais le mot de l'acte (#3959).
+_CODES_DE_CLASSEUR = frozenset(
+    {"AP", "ST", "LC", "CA", "PS", "DIV"} | {f"T{n}" for n in range(1, 8)}
+)
+
+
+def designation_de(brut: Optional[str]) -> Optional[str]:
+    """La mention du règlement telle qu'écrite ; `None` pour un code de classeur (« PS »),
+    qu'on ne montre pas comme un terme de l'acte (#3959)."""
+    texte = (brut or "").strip()
+    return None if not texte or normaliser(texte) in _CODES_DE_CLASSEUR else texte
+
+
 def niveau_de(brut: Optional[str]) -> Optional[int]:
     """« RDC », « 2SS », « -2 » → un entier ; `None` si illisible."""
     if not brut:

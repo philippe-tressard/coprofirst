@@ -1,0 +1,85 @@
+"""Un lot garde la désignation du règlement et porte un nom courant (#3959).
+
+Tout est FICTIF : lots 963 et 964, « Local à vélos ».
+"""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+from fastapi.testclient import TestClient
+from sqlmodel import Session
+
+from app.auth.deps import require_cs_or_admin
+from app.database import engine
+from app.main import app
+from app.models.copropriete import Lot, NatureLot, TypeLot
+from app.utils.etat_descriptif import designation_de
+from app.utils.etat_descriptif_application import appliquer, poser
+from app.utils.libelles_lot import nom_du_lot
+
+
+def test_le_nom_courant_nomme_le_lot_et_garde_son_numero():
+    lot = SimpleNamespace(numero="12", nature="divers", type="appartement", nom_courant=None)
+    assert nom_du_lot(lot) == "Divers 12", "sans nom courant, rien ne change"
+    lot.nom_courant = "  "
+    assert nom_du_lot(lot) == "Divers 12"
+    lot.nom_courant = "Local à vélos"
+    assert nom_du_lot(lot) == "Local à vélos (lot 12)"
+    #  Le nom saisi ne se traduit pas ; le mot « lot », si.
+    assert nom_du_lot(lot, "en") == "Local à vélos (unit 12)"
+
+
+def test_un_code_de_classeur_n_est_pas_un_terme_du_reglement():
+    for code in ("PS", "ca", " T2 ", "DIV", "", None):
+        assert designation_de(code) is None, code
+    assert designation_de(" Remise ") == "Remise"
+
+
+def test_un_reimport_met_a_jour_la_designation_et_garde_le_nom_courant(batiments, lots_jetables):
+    with Session(engine) as session:
+        lot = Lot(numero="963", batiment_id=batiments[0], nom_courant="Local à vélos")
+        session.add(lot)
+        session.flush()
+        for mention in ("Remise", "Local"):
+            poser(session, [["lot", "nature"], ["963", mention]])
+            appliquer(session)
+            assert (lot.designation_reglement, lot.nature) == (mention, NatureLot.divers)
+            assert lot.nom_courant == "Local à vélos"
+        session.rollback()
+
+
+def test_le_conseil_nomme_un_lot_et_rien_d_autre(batiments, lots_jetables):
+    with Session(engine) as session:
+        lot = Lot(
+            numero="964",
+            batiment_id=batiments[0],
+            type=TypeLot.appartement,
+            nature=NatureLot.divers,
+            designation_reglement="Remise",
+        )
+        session.add(lot)
+        session.commit()
+        lot_id = lot.id
+    app.dependency_overrides[require_cs_or_admin] = lambda: None
+    try:
+        client = TestClient(app)
+        url = f"/lots/admin/{lot_id}/nom-courant"
+        assert client.patch(url, json={"nom_courant": " Local à vélos "}).json() == {
+            "nom_courant": "Local à vélos",
+            "nom_du_lot": "Local à vélos (lot 964)",
+        }
+        assert client.patch(url, json={"nom_courant": "x" * 61}).status_code == 422
+        assert client.patch("/lots/admin/999999/nom-courant", json={}).status_code == 404
+        assert client.patch(url, json={"nom_courant": " "}).json() == {
+            "nom_courant": None,
+            "nom_du_lot": "Divers 964",
+        }
+    finally:
+        app.dependency_overrides.pop(require_cs_or_admin, None)
+    with Session(engine) as session:
+        assert session.get(Lot, lot_id).designation_reglement == "Remise"
+
+
+def test_un_resident_ne_nomme_pas_un_lot():
+    assert TestClient(app).patch("/lots/admin/1/nom-courant", json={}).status_code == 401

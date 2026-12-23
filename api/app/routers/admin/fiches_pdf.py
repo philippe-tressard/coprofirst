@@ -243,6 +243,7 @@ def html_fiche_lot(
                     (t("Bâtiment"), _e(lot.batiment_nom)),
                     (t("Étage"), _e(lot.etage_libelle_complet)),
                     (t("Porte ou place"), _e(lot.numero_usage)),
+                    (t("Désignation du règlement"), _e(lot.designation_reglement)),
                     (
                         t("Superficie"),
                         t("{surface} m²", surface=f"{lot.superficie:g}".replace(".", ","))

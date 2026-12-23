@@ -293,7 +293,9 @@
 							<div class="lot-bail">
 								{#if lot}
 									<span class="lbc-lot-badge">{lot.batiment_nom ?? '—'} / {lot.numero}</span>
-									<span class="badge badge-gray type-lot">{lot.libelle_nature}</span>
+									<span class="badge badge-gray type-lot">
+										{lot.nom_courant ?? lot.libelle_nature}
+									</span>
 								{/if}
 								{#if group.baux.length > 1}
 									<BadgeStatutBail statut={bail.statut} compact />

@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.54.0",
+  "version": "1.55.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -1516,6 +1516,8 @@
         "Photo mise à jour": "Photo updated",
         "Superficie": "Floor area",
         "Porte ou place": "Door or space",
+        "Nom courant": "Everyday name",
+        "Désignation du règlement": "Wording in the co-ownership rules",
         "Situé dans": "Located in",
         "Desservi par": "Served by",
         "Porte ou place {numero}": "Door or space {numero}",
@@ -3320,8 +3322,8 @@
         "Numéro du nouveau bâtiment": "Number of the new block",
         "N° Copro": "Co-owner no.",
         "N° de lot, bâtiment, nature, porte ou place…": "Unit no., block, type, door or space…",
-        "n° de lot, n° de porte ou de place, et bâtiment": "unit no., door or space no., and block",
-        "N° de lot, porte ou place, bâtiment…": "Unit no., door or space, block…",
+        "n° de lot, nom courant, n° de porte ou de place, et bâtiment": "unit no., everyday name, door or space no., and block",
+        "N° de lot, nom courant, porte ou place, bâtiment…": "Unit no., everyday name, door or space, block…",
         "N° de mandat": "Mandate no.",
         "N° de police": "Policy no.",
         "N° Lot": "Unit no.",
@@ -4003,6 +4005,9 @@
         "Périmètres du lot": "Scopes of the unit",
         "Périmètres du lot {numero}": "Scopes of unit {numero}",
         "Porte ou place du lot {numero} enregistrée": "Door or space of unit {numero} saved",
+        "Nom courant du lot {numero} enregistré": "Everyday name of unit {numero} saved",
+        "Le nom que les résidents emploient, affiché avec le numéro du lot. Enregistré en quittant le champ ; un import de l’état descriptif le garde.": "The name residents use, shown with the unit number. Saved when you leave the field; an import of the schedule of units keeps it.",
+        "Désignation du règlement : {designation}": "Wording in the co-ownership rules: {designation}",
         "Enregistrée en quittant le champ. Un prochain import de l’état descriptif la réécrit depuis son fichier : corrigez-le aussi.": "Saved when you leave the field. A later import of the schedule of units rewrites it from its file: correct the file too.",
         "Quelques minutes : l'écran se met à jour seul, et vous pouvez le quitter. Le tableau arrivera ici, avec ses contrôles": "A few minutes: the screen updates on its own, and you can leave it. The table will arrive here, with its checks",
         "Rattacher": "Link",
