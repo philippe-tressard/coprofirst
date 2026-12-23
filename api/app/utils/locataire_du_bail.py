@@ -137,7 +137,9 @@ def meme_locataire(session: Session, un: LocationBail, autre: LocationBail) -> b
     if un.locataire_id and autre.locataire_id:
         return un.locataire_id == autre.locataire_id
     noms = noms_affiches(session, [un, autre])
-    return cle_de_personne(noms[un.id]) == cle_de_personne(noms[autre.id])
+    cle = cle_de_personne(noms[un.id])
+    #  Deux baux sans nom ne sont pas la même personne : on n'en sait rien (`_cle`).
+    return bool(cle) and cle == cle_de_personne(noms[autre.id])
 
 
 def _cle(bail: LocationBail, nom: str) -> str:

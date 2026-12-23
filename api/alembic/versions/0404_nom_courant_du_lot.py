@@ -5,7 +5,7 @@ un changement d'image (#1757). Aucune reprise : la trace des imports passés por
 du classeur (« PS », « CA »), pas les mots de l'acte.
 
 Revision ID: 0404
-Revises: 0402
+Revises: 0403
 """
 
 import sqlalchemy as sa
@@ -14,7 +14,7 @@ from alembic import op
 from app.utils.colonnes_presentes import colonnes_presentes
 
 revision = "0404"
-down_revision = "0402"
+down_revision = "0403"
 branch_labels = None
 depends_on = None
 

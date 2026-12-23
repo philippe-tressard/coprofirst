@@ -142,8 +142,9 @@ Le responsable du traitement :
    > coordonnée —, et seule elle part (#3735). L'éditeur y est-il un sous-traitant ultérieur, ou un destinataire qui
    > poursuit sa propre finalité ? Et quelle garantie du chapitre V couvre le transfert
    > vers GitHub ? Ces deux réponses conditionnent l'accord écrit de l'article 5.
-   > Pour trier ces signalements, l'éditeur les fait lire, réponses de l'auteur
-   > comprises, par un modèle de langage d'**Anthropic PBC** (États-Unis) (#3799) :
+   > Pour trier ces signalements et préparer la correction des bugs, l'éditeur les fait
+   > lire, réponses de l'auteur comprises, par un modèle de langage d'**Anthropic PBC**
+   > (États-Unis) (#3799, #3735) :
    > la même question vaut pour ce second transfert.
 
 ## Article 5 — Localisation des données et transferts

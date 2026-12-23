@@ -30,6 +30,7 @@ from sqlmodel import Session, select
 
 from app.models.acces import RemiseAcces
 from app.models.bailleur import LocationBail, RemiseObjet, StatutBail
+from app.utils.bailleur_du_lot import bailleur_du_lot
 from app.utils.types_acces import TYPES_ACCES
 
 
@@ -136,6 +137,17 @@ def adopter_declares(session: Session, bail) -> None:
             session.add(o)
 
 
+def _bailleur_du_badge(session: Session, objet, bail) -> Optional[int]:
+    """À qui revient ce badge : au bailleur du lot qu'il OUVRE, pas à celui qui l'avait remis.
+
+    La télécommande d'un parking se remet par le bail du logement ; le parking vendu, elle
+    reviendrait à l'ancien propriétaire (#3968). Sans bailleur connu à ce lot, au bail.
+    """
+    if objet.lot_id in (None, bail.lot_id):
+        return bail.bailleur_id
+    return bailleur_du_lot(session, objet.lot_id) or bail.bailleur_id
+
+
 def rendre_au_bailleur(
     session: Session,
     bail,
@@ -157,7 +169,7 @@ def rendre_au_bailleur(
         for o in session.exec(q).all():
             o.chez_locataire = False
             o.bail_id = None
-            o.user_id = bail.bailleur_id
+            o.user_id = _bailleur_du_badge(session, o, bail)
             session.add(o)
             _tracer(session, t.cle, o, bail, "rendu", acteur_id)
             rendus.append((t.cle, o))

@@ -8212,6 +8212,35 @@
         }
       ]
     },
+    "typesLien": {
+      "source": "front/src/lib/liens-lot.ts#TYPES_LIEN",
+      "valeur": [
+        {
+          "value": "propriétaire",
+          "libelle": "Copropriétaire résident",
+          "abrege": "Propriétaire",
+          "couleur": "var(--color-success)"
+        },
+        {
+          "value": "bailleur",
+          "libelle": "Copropriétaire bailleur",
+          "abrege": "Bailleur",
+          "couleur": "var(--color-import-lie)"
+        },
+        {
+          "value": "locataire",
+          "libelle": "Locataire",
+          "abrege": "Locataire",
+          "couleur": "var(--color-warning-texte)"
+        },
+        {
+          "value": "mandataire",
+          "libelle": "Mandataire (gestion)",
+          "abrege": "Mandataire",
+          "couleur": "var(--color-violet)"
+        }
+      ]
+    },
     "typesObjetBail": {
       "source": "front/src/lib/bail.ts#TYPES_OBJET_BAIL",
       "valeur": [
