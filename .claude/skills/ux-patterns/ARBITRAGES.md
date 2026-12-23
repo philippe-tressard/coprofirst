@@ -390,7 +390,7 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Décidé** : la règle du n° 74 vaut toujours, à une exception : une affaire de catégorie Bug, résolue ou annulée, ne reçoit pas de synthèse IA — ni par la file, ni par le bouton du conseil. Une demande déjà en file pour un bug s'annule au passage suivant ; les synthèses de bugs déjà produites sont retirées comme par « Retirer la synthèse » — Suite supprimée, synthèse `annulee`, texte gardé en base (migration 0396, décidé le même jour : « les retirer »).
 - **Pourquoi** : « pour la synthèse quand une affaire est terminée, ne la fais pas pour les affaires de type bug (ça n'a rien à voir avec les autres types d'affaires) » — un bug parle du site, pas de la résidence.
 - **Écarté** : revenir à « les affaires du carnet seulement » (03/10/2026), que le n° 74 avait remplacé pour une bonne raison.
-- **Tenu par** : `test_synthese_eligibilite.py` (`est_bug` lu dans `production` seulement ; un bug clos non produisible), `test_migration_0396_synthese_bugs.py` (le retrait).
+- **Tenu par** : `test_synthese_eligibilite.py` (`est_bug` lu dans `production` seulement ; un bug clos non produisible).
 
 ### n° 97 · en vigueur — Au fil, un bug s'efface : fond neutre, gouttière « BUG » grise
 21/12/2026 · #3848 · l'utilisateur, parmi trois allures · §3
