@@ -91,6 +91,8 @@ jobs:
         with:
           app-id: ${{ vars.TRI_APP_ID }}
           private-key: ${{ secrets.TRI_APP_CLE }}
+          # L'App peut aussi écrire dans le logiciel (palier 2) : le tri n'en reçoit rien.
+          permission-issues: write
 
       - name: Cloner le logiciel et ses deux apps (dépôts publics, sans jeton)
         env:
