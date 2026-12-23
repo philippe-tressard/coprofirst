@@ -82,6 +82,14 @@ const LOCATAIRE = personne({
 	telephone: '06 00 00 00 01',
 	source: 'bail',
 });
+//  Sa conjointe s'est inscrite : liée au lot, absente du bail, qui ne porte qu'un nom.
+const CONJOINTE = personne({
+	id: 9,
+	nom: 'Alice PERRIN',
+	lien: 'locataire',
+	lien_libelle: 'Locataire',
+	courriel: 'alice.perrin@exemple.test',
+});
 
 const BAIL: FicheLot['baux'][number] = {
 	id: 3,
@@ -196,7 +204,7 @@ export const FICHE_PERSONNE: FichePersonne = {
 		{
 			...LOGEMENT,
 			type_lien_libelle: 'Copropriétaire bailleur',
-			occupant: LOCATAIRE,
+			occupants: [LOCATAIRE, CONJOINTE],
 			coproprietaires: [],
 		},
 	],
