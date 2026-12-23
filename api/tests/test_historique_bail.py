@@ -58,6 +58,8 @@ from tests.aides_location import arrivant_saisi, conseil, lot_neuf, rattacher_au
 from tests.aides_sources import atteint, modules_app
 from tests.conftest import requete_de_test
 
+pytestmark = pytest.mark.avec_base  # lit le dépôt ET exige la base (#3172)
+
 ENTREE = date(2026, 12, 1)
 
 

@@ -23,7 +23,7 @@ from sqlmodel import Session
 
 from app.auth.deps import require_proprietaire
 from app.database import get_session
-from app.models.bailleur import NatureGeste
+from app.models.bailleur import LocationBail, NatureGeste
 from app.models.core import (
     RemiseObjet,
     StatutObjet,
@@ -42,6 +42,14 @@ router = APIRouter()
 def _designation(objet: RemiseObjet) -> str:
     """« Clé porte palière × 2 » — ce que l'historique garde de l'objet, même supprimé."""
     return f"{objet.libelle} × {objet.quantite}" if objet.quantite != 1 else objet.libelle
+
+
+def _bail_et_objet(
+    session: Session, bail_id: int, obj_id: int, user: Utilisateur
+) -> tuple[LocationBail, RemiseObjet]:
+    """Le bail de ce bailleur (403 sinon), et l'objet de SON inventaire (404 sinon)."""
+    bail = exiger_bail_du_bailleur(session, bail_id, user)
+    return bail, ou_404(session, RemiseObjet, obj_id, "Objet", sous={"bail_id": bail_id})
 
 
 # ── Routes objets ─────────────────────────────────────────────────────────────
@@ -93,8 +101,7 @@ def update_objet(
     user: Utilisateur = Depends(require_proprietaire),
     session: Session = Depends(get_session),
 ):
-    bail = exiger_bail_du_bailleur(session, bail_id, user)
-    objet = ou_404(session, RemiseObjet, obj_id, "Objet", sous={"bail_id": bail_id})
+    bail, objet = _bail_et_objet(session, bail_id, obj_id, user)
     avant, nom = etat(objet), _designation(objet)
     for k, v in data.model_dump(exclude_unset=True).items():
         setattr(objet, k, v)
@@ -114,8 +121,7 @@ def retour_objet(
     user: Utilisateur = Depends(require_proprietaire),
     session: Session = Depends(get_session),
 ):
-    bail = exiger_bail_du_bailleur(session, bail_id, user)
-    objet = ou_404(session, RemiseObjet, obj_id, "Objet", sous={"bail_id": bail_id})
+    bail, objet = _bail_et_objet(session, bail_id, obj_id, user)
     objet.statut = StatutObjet.perdu if data.perdu else StatutObjet.rendu
     objet.rendu_le = data.rendu_le or horloge.aujourd_hui()
     geste = NatureGeste.objet_perdu if data.perdu else NatureGeste.objet_rendu
@@ -134,8 +140,7 @@ def supprimer_objet(
     user: Utilisateur = Depends(require_proprietaire),
     session: Session = Depends(get_session),
 ):
-    bail = exiger_bail_du_bailleur(session, bail_id, user)
-    objet = ou_404(session, RemiseObjet, obj_id, "Objet", sous={"bail_id": bail_id})
+    bail, objet = _bail_et_objet(session, bail_id, obj_id, user)
     tracer(session, bail, NatureGeste.objet_supprime, user.id, objet=_designation(objet))
     session.delete(objet)
     session.commit()
