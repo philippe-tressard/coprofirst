@@ -295,9 +295,13 @@ def detacher(session: Session, v: VersementCourriel, qui: Utilisateur) -> Ticket
         assiste=premiere.assiste_ia,
         titre=titre_du_fil(v.objet) or f"Courriel de {v.premier_nom}",
     )
-    for marque in _marques(session, v):
-        if marque.evolution_id == premiere.id:
-            marque.evolution_id = None  # elle décrit l'affaire, comme à la création
+    #  Elle décrit l'affaire, comme à la création — par UNE marque : le message recopié
+    #  autrement en a une seconde (#3988), qu'aucune Suite ne reprendrait plus.
+    for rang, marque in enumerate(m for m in _marques(session, v) if m.evolution_id == premiere.id):
+        if rang:
+            session.delete(marque)
+        else:
+            marque.evolution_id = None
     session.delete(premiere)
     session.flush()
     #  Le reste suit le chemin d'une réaffectation — une seule écriture du
@@ -384,7 +388,8 @@ def _deplacer(session, v, cible: Ticket, suites, marques) -> None:
     """Chaque Suite passe dans la cible — sauf ce que la cible porte déjà,
     reconnu comme au versement : par l'empreinte, ou par le texte reçu."""
     from app.utils.courriel_fil import texte_normalise
-    from app.utils.courriel_transfert import DEBUT_COMPARE, LONGUEUR_COMPARABLE, texte_du_fil
+    from app.utils.courriel_meme_message import LONGUEUR_COMPARABLE
+    from app.utils.courriel_transfert import DEBUT_COMPARE, texte_du_fil
     from app.utils.nature_affaire import est_actualite
 
     deja = set(

@@ -32,6 +32,8 @@ def _cle_de_nom(s: Optional[str]) -> str:
     if not s:
         return ""
     s = s.strip().casefold()
+    # Les ligatures « œ » et « æ » ne se décomposent pas en NFKD : on les écrit en lettres.
+    s = s.replace("œ", "oe").replace("æ", "ae")
     s = "".join(c for c in unicodedata.normalize("NFKD", s) if unicodedata.category(c) != "Mn")
     # Uniformise apostrophes/traits d'union/ponctuation en séparateurs neutres.
     s = re.sub(r"[^0-9a-z]+", " ", s)
