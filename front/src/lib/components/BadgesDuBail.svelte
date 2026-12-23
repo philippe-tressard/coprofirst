@@ -43,9 +43,12 @@
 
 {#if echec}
 	<p class="badges-echec">{$t('Impossible de lire les badges de ce lot.')}</p>
-{:else if acces?.length}
+{:else if acces}
 	<div class="badges-bail">
 		<div class="badges-titre">{$t('Vigik et télécommandes')}</div>
+		{#if acces.length === 0}
+			<p class="text-muted-sm">{$t('Aucun Vigik ni télécommande rattaché à ce lot.')}</p>
+		{/if}
 		<ul>
 			{#each acces as a (a.type + a.id)}
 				<li>

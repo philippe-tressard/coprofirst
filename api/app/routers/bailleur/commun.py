@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from app.auth.appartenance import conseil_decide_des_acces
 from app.utils.bailleur_du_lot import coproprietaires_des_lots
 from app.utils.entree_bail import entree_servie
+from app.utils.ordre_baux import ranger_par_personne
 from app.utils.lecture import lire_objet
 from app.utils.locataire_du_bail import champs_du_locataire
 from app.models.core import (
@@ -102,14 +103,16 @@ class BailArrivantOut(BailOut):
 
 
 def lire_baux(session, baux, schema: type[BailOut] = BailOut) -> list[BailOut]:
-    """Les baux servis, le locataire de chacun lu d'UNE requête (`utils/locataire_du_bail`)."""
+    """Les baux servis, le locataire de chacun lu d'UNE requête (`utils/locataire_du_bail`),
+    rangés par personne, son logement en premier (`utils/ordre_baux`)."""
     baux = list(baux)
     champs = champs_du_locataire(session, baux)
     if issubclass(schema, BailArrivantOut):
         inscrits = coproprietaires_des_lots(session, {b.lot_id for b in baux})
         for b in baux:
             champs[b.id]["acces_par_le_conseil"] = conseil_decide_des_acces(b, inscrits[b.lot_id])
-    return [lire_objet(schema, b, **champs[b.id], **entree_servie(b)) for b in baux]
+    ranges = ranger_par_personne(session, baux, {i: c["locataire_cle"] for i, c in champs.items()})
+    return [lire_objet(schema, b, **champs[b.id], **entree_servie(b)) for b in ranges]
 
 
 #  🔴 `BailCreate` A ÉTÉ RETIRÉ le 12/09/2026 (#932), avec l'endpoint qu'il

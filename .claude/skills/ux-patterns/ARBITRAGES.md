@@ -410,10 +410,10 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 
 ### n° 99 · en vigueur — Les badges se lisent et se déplacent sous leur bail
 23/12/2026 · #3955 · l'utilisateur · §15
-- **Décidé** : sous chaque bail en cours (Espace CS › Baux et Mes lots › Gestion locative), les Vigik et télécommandes du lot, avec où ils sont — « Chez locataire », « Chez bailleur » — et le geste qui les déplace : « Remettre au locataire », « Rendre au bailleur ». Mêmes droits que la fenêtre « 🔑 Accès » (n° 98), qui garde le choix parmi tous les lots et l'historique. Un badge « chez le locataire » que ne porte aucun bail (l'import, la déclaration du locataire) se remet et se rend depuis le bail de SON lot ; « Tout récupérer » ne le prend pas. La vignette d'un lot y dit sa nature — « Logement », comme « Cave » et « Parking » (`libelle_nature`).
+- **Décidé** : sous chaque bail en cours (Espace CS › Baux et Mes lots › Gestion locative), les Vigik et télécommandes du lot, avec où ils sont — « Chez locataire », « Chez bailleur » — et le geste qui les déplace : « Remettre au locataire », « Rendre au bailleur ». Mêmes droits que la fenêtre « 🔑 Accès » (n° 98), qui garde le choix parmi tous les lots et l'historique. Un badge « chez le locataire » que ne porte aucun bail (l'import, la déclaration du locataire) se remet et se rend depuis le bail de SON lot ; « Tout récupérer » ne le prend pas. La vignette d'un lot y dit sa nature — « Logement », comme « Cave » et « Parking » (`libelle_nature`). Les lots d'une personne se rangent logement d'abord, puis caves, puis parkings, par numéro dans chaque nature : l'ordre est SERVI (`utils/ordre_baux`).
 - **Pourquoi** : « affiche les Vigik/TC déjà affectés, et donne la possibilité de les réaffecter au bailleur » ; ces badges hors bail étaient refusés, « Déjà affecté à un autre bail », alors qu'aucun bail ne les tenait.
 - **Écarté** : ouvrir au conseil les lots dont un copropriétaire est inscrit (contre le n° 98) ; le type complet « Appartement – T3 » sur la vignette.
-- **Tenu par** : `api/tests/test_badges_sous_le_bail.py`, `front/e2e/badges-du-lot.spec.ts`.
+- **Tenu par** : `api/tests/test_badges_sous_le_bail.py`, `api/tests/test_ordre_baux.py`, `front/e2e/badges-du-lot.spec.ts`.
 
 ### n° 100 · en vigueur — La date d'entrée d'un bail est facultative
 23/12/2026 · #3956 · l'utilisateur · §9

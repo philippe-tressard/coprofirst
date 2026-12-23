@@ -143,3 +143,13 @@ test('une lecture en échec se dit, elle ne passe pas pour « aucun badge »', a
 	await page.reload();
 	await expect(bail(page, '902')).toContainText('Impossible de lire les badges de ce lot.');
 });
+
+test('un lot sans badge le dit, au lieu de ne rien montrer', async ({ page }) => {
+	await ouvrirBaux(page, () => [
+		{ bail_id: 7, acces: [] },
+		{ bail_id: 8, acces: [TC] },
+	]);
+	const AUCUN = 'Aucun Vigik ni télécommande rattaché à ce lot.';
+	await expect(bail(page, '901')).toContainText(AUCUN);
+	await expect(bail(page, '902')).not.toContainText(AUCUN);
+});
