@@ -4,8 +4,8 @@
   On cherche des PERSONNES ou des LOTS, et les filtres se cumulent (ET) : bâtiment, étage,
   nature du lot, lien, bail en cours, badge, « à vérifier ». Chaque ligne ouvre la fiche
   de la personne ou du lot. Une personne SANS compte (le locataire d'un bail, le
-  copropriétaire que seul le fichier des lots nomme) se trouve aussi : sa ligne mène à la
-  fiche de son lot, la seule qui la décrive.
+  copropriétaire que seul le fichier des lots nomme) se trouve aussi, une fois, ses lots
+  réunis (#3921) : sa ligne mène à la fiche de son premier lot, la seule qui la décrive.
 
   ## L'adresse fait foi
 

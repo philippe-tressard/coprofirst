@@ -1,0 +1,139 @@
+# Plan des lots — situer chaque lot sur un plan à l'échelle, dans toute copropriété
+
+> 🧭 **Cible, en conception** (23/12/2026, arbitrage de l'auteur : D29 de
+> [`multi-coproprietes.md`](multi-coproprietes.md)). Comme cette dernière, ce fichier
+> n'est pas historique : il se tient à jour à chaque arbitrage.
+
+## 1. Le besoin, et ce que la maquette a appris
+
+Le [schéma en coupe](../../api/app/utils/schema_coupe.py) (#3855) dit dans quel
+bâtiment, à quel étage et par quelle circulation se trouve un lot. Il ne dit pas **où**
+sur le palier, ni à quelle place exacte du sous-sol : l'ordre des cases n'est pas leur
+position. La demande est d'aller jusqu'au plan, et de le faire **pour toute copropriété**,
+pas seulement pour la résidence de référence.
+
+Une maquette a été menée sur la résidence de référence (décembre 2026, hors dépôt : ses
+données sont celles de la copropriété). Ce qu'elle a appris vaut pour toutes :
+
+- **Le contour des bâtiments s'obtient sans saisie**, à partir de la seule adresse : la
+  parcelle du cadastre, puis les bâtiments de la BD TOPO de l'IGN, au mètre près. Le
+  contour officiel corrige les croquis : une façade dessinée en marches était un mur droit.
+- **La disposition intérieure ne se trouve dans aucune donnée ouverte.** Il faut la
+  saisir : qui est où, où sont les portes, les couloirs et les cages.
+- **Un premier jet par les tantièmes est bon**, à quelques pour cent près sur un étage
+  courant, **à condition de compter à part les balcons et les terrasses**. C'est un point
+  de départ, jamais une mesure.
+- **Un plan incendie ou un croquis annoté suffit** à poser un sous-sol, même si le plan
+  incendie n'est pas à l'échelle. Les repères de l'occupant (« ce bâtiment commence
+  derrière telle rangée de places ») recalent le tout en quelques échanges.
+- **Les cages d'escalier et d'ascenseur se superposent** d'un niveau à l'autre : c'est le
+  meilleur repère pour caler un sous-sol sous les étages.
+- **Une photo aérienne** montre les terrasses d'un dernier étage en retrait.
+
+## 2. Les règles
+
+1. **Les données d'une copropriété restent dans sa base.** Contours, zones, portes,
+   photos de plans : jamais dans le dépôt, la seed, un ticket ni un test. Le dépôt est
+   public. Les tests emploient des géométries et des numéros fictifs. Chaque copropriété
+   reste un caisson étanche (D3, D4).
+2. **Seules des sources ouvertes servent** : la Base adresse nationale, le cadastre (API
+   Carto de l'IGN), la BD TOPO et l'orthophotographie de l'IGN, sous Licence Ouverte 2.0.
+   La mention de la source figure sur le plan. **Jamais les cartes ni les vues
+   satellites de Google** : leurs conditions interdisent d'en extraire des contours.
+   Les services sont appelés **par l'API, quand le gestionnaire du site le demande**,
+   jamais à l'affichage. Seule l'adresse de la résidence part, et seule la géométrie est
+   gardée. Comme tout service, il se désactive par copropriété (D6).
+3. **Le plan montre une situation, jamais une personne.** Ni nom, ni occupant, ni
+   tantième sur le plan, comme le schéma en coupe. Il est réservé au conseil et à
+   l'administration. Un plan qui situe les box fermés et les locaux est une information
+   sensible : toute ouverture plus large est une décision à part (§7).
+4. **La règle d'affichage se calcule dans l'API.** Le site et l'app dessinent ce qu'elle
+   sert : les mêmes zones, les mêmes libellés, la même mise en évidence.
+5. **Le règlement de copropriété fait foi.** Lots, tantièmes et rattachements restent
+   ceux de la base. Le plan les illustre sans rien créer : il porte la mention « plan
+   indicatif ». Une zone ne change ni un lot ni une charge.
+6. **Un lot non placé reste trouvable.** Le schéma en coupe demeure le repli, et la liste
+   des lots non placés est un contrôle (§4).
+
+## 3. Le modèle
+
+Noms indicatifs, à confirmer au premier lot. Les géométries sont des **listes de points
+en mètres**, dans un repère propre à la résidence, arrondies au centimètre. Il n'y a pas
+d'extension géographique dans PostgreSQL : un plan de résidence tient en quelques
+centaines de points.
+
+- **Le repère de la résidence** : un point d'origine (longitude, latitude) et un angle,
+  choisi pour que la rue principale soit horizontale. Le passage aux coordonnées de l'IGN
+  se fait une fois, à l'import.
+- **`plan_batiment`** : le contour d'un bâtiment de la base, avec sa source (« IGN BD
+  TOPO », identifiant de l'objet, date de lecture). Un bâtiment peut réunir deux objets
+  de l'IGN.
+- **`plan_niveau`** : un niveau, rattaché à un bâtiment, ou à aucun pour un sous-sol
+  commun à plusieurs bâtiments. Il porte son étage (−2 … n) et son propre contour : un
+  étage en retrait ou un sous-sol qui déborde des bâtiments n'a pas le contour du
+  bâtiment. Il porte aussi les libellés d'orientation (la rue, le jardin, le parc).
+- **`plan_zone`** : un polygone sur un niveau, de nature **lot**, **balcon ou
+  terrasse**, ou **partie commune** (cage, couloir, hall, rampe, sas, local technique).
+  Une table de liaison la relie aux lots : une zone peut porter deux lots réunis, et un
+  lot peut avoir plusieurs zones (le logement et sa terrasse). Elle porte une ou
+  plusieurs **portes** (un point sur son bord).
+- **La colonne** : les zones « cage » de niveaux différents qui forment la même cage
+  partagent un identifiant de colonne. Le contrôle vérifie qu'elles se superposent.
+
+## 4. Les calculs de l'API
+
+- **Lire un niveau** : ses zones, le numéro du lot et sa nature (logement, commerce,
+  place ouverte, box, cave), ses portes, ses libellés. Rien de plus que le schéma en coupe.
+- **Les contrôles de cohérence**, dans l'administration. Ce sont des alertes, jamais des
+  refus :
+  - les lots non placés ;
+  - par niveau, l'écart entre la part de surface et la part de tantièmes de chaque lot,
+    balcons comptés à moitié et terrasses à part, avec un seuil indicatif (15 %) ;
+  - une place loin de la circulation qui la dessert dans la base ;
+  - une colonne dont les cages ne se superposent pas ;
+  - deux zones qui se chevauchent, une zone qui sort du contour de son niveau.
+
+## 5. La saisie
+
+1. **Situer la résidence** : à partir de l'adresse de la copropriété, l'API trouve la
+   parcelle et ses bâtiments. Le gestionnaire du site rattache chaque contour à un
+   bâtiment de la base, et peut en réunir deux.
+2. **L'éditeur de zones**, au bureau, sous Admin › Lots :
+   - dessiner et découper des rectangles, aimantés au contour et à une grille de 10 cm ;
+   - copier un étage sur un autre, car les étages courants se ressemblent ;
+   - reporter d'office une cage sur tous les niveaux de sa colonne ;
+   - poser les portes ;
+   - rattacher chaque zone à ses lots.
+
+   Sur mobile, le plan se consulte sans s'éditer.
+3. **L'aide à la saisie** propose, l'humain valide :
+   - un **découpage par les tantièmes** : les lots d'un étage, leur ordre le long du
+     couloir, leurs tantièmes, d'où un premier découpage du contour ;
+   - la **lecture d'une photo** de plan incendie ou de croquis, par l'IA de
+     l'installation (D22). Elle ne retient que la géométrie et les numéros. La photo n'est
+     pas conservée, et un nom de personne écrit dessus n'est jamais repris.
+
+## 6. L'affichage
+
+L'onglet du plan des lots gagne une vue **Plan** à côté de la vue **Coupe**. Le plan
+montre un niveau à la fois, avec un sélecteur d'étage, une échelle, la mention de la
+source et le lot mis en évidence depuis sa fiche. Les couleurs distinguent les natures
+de lot et les parties communes. Sur mobile, le plan se déplace et se zoome au doigt.
+
+## 7. Les questions ouvertes
+
+1. **Qui d'autre voit le plan ?** Un copropriétaire pourrait voir son seul lot, situé sur
+   son niveau. Le plan entier, avec les box et les locaux, reste au conseil tant que ce
+   n'est pas tranché.
+2. **Les apps natives** reprennent la vue Plan après le site.
+3. **L'export** du plan en PDF, par exemple pour un affichage de hall : à décider, avec
+   la même règle 3.
+
+## 8. Les lots
+
+| Étape | Ce qu'elle livre | Ticket |
+|---|---|---|
+| 1 | le modèle, le repère, « Situer la résidence » (adresse → parcelle → bâtiments) et l'affichage des contours | #3930 |
+| 2 | l'éditeur de zones, la lecture d'un niveau par l'API, la vue Plan et les contrôles de cohérence ; la résidence de référence est la première saisie, par l'éditeur | #3931 |
+| 3 | l'aide à la saisie : le découpage par les tantièmes, puis la lecture d'une photo | #3932 |
+| 4 | la vue Plan dans les apps | coprofirst-ios#747, coprofirst-android#660 |

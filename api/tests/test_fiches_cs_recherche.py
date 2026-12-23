@@ -25,6 +25,7 @@ from app.models.core import (
     TypeLien,
     UserLot,
 )
+from tests.aides_badges import _copro_du_fichier
 from tests.aides_base import compte
 from tests.aides_fiches_cs import dossier_d_essai, lignes_recherche
 from tests.aides_http import (
@@ -70,6 +71,57 @@ def test_les_filtres_se_cumulent(moteur):
     #  Un filtre qui ne se pose qu'à un compte écarte qui n'en a pas.
     avec_badge = lignes_recherche(http, objet="personnes", badge="true")
     assert [ligne["titre"] for ligne in avec_badge] == ["Claire MERCIER"]
+
+
+def test_une_personne_sans_compte_sort_une_fois(moteur):
+    """Une ligne par nom, ses lots réunis comme ceux d'un compte, classée par nom de famille
+    (#3921) : le fichier des lots la nommait une fois par lot, rangée à son prénom."""
+    with Session(moteur) as s:
+
+        def lot(numero, nature, batiment):
+            nouveau = Lot(
+                numero=numero, type=TypeLot.appartement, nature=nature, batiment_id=batiment
+            )
+            s.add(nouveau)
+            s.flush()
+            return nouveau
+
+        logement = lot("301", NatureLot.logement, 1)
+        cave = lot("330", NatureLot.cave, 1)
+        place = lot("460", NatureLot.parking, 2)
+        autre = lot("120", NatureLot.logement, 1)
+        s.add(
+            LocationBail(
+                lot_id=autre.id,
+                locataire_prenom="Marcel",
+                locataire_nom="ROBIN",
+                date_entree=date(2026, 9, 1),
+            )
+        )
+        s.commit()
+        _copro_du_fichier(s, "ZELLER Odile", place, logement, cave)
+        _copro_du_fichier(s, "DELMAS Zoé", autre)
+        ids = {"logement": logement.id, "place": place.id, "autre": autre.id}
+    http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
+
+    def resume(**filtres):
+        return [
+            (ligne["titre"], ligne["id"], ligne["liens"])
+            for ligne in lignes_recherche(http, objet="personnes", **filtres)
+            if ligne["sans_compte"]  # le compte du lecteur sort aussi
+        ]
+
+    tous = ["Logement 301", "Cave 330", "Place 460"]
+    assert resume() == [
+        ("Zoé DELMAS", ids["autre"], ["Logement 120"]),
+        ("Marcel ROBIN", ids["autre"], ["Logement 120"]),
+        ("Odile ZELLER", ids["logement"], tous),
+    ]
+    #  Retenue par un seul de ses lots : la ligne mène à celui-là, et dit tous les autres.
+    assert resume(batiment=2) == [("Odile ZELLER", ids["place"], tous)]
+    #  Le bail se dit de la personne, comme pour un compte.
+    assert [titre for titre, *_ in resume(bail="true")] == ["Marcel ROBIN"]
+    assert [titre for titre, *_ in resume(bail="false")] == ["Zoé DELMAS", "Odile ZELLER"]
 
 
 def test_un_lot_se_classe_par_son_coproprietaire(moteur):

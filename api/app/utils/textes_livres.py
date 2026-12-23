@@ -88,10 +88,25 @@ def forme_editeur(puce: str) -> str:
     return f"<li><p>{corps}</p></li>"
 
 
+def selon_forme_servie(texte_servi: str, passage: str) -> str:
+    """Le passage du gabarit sous la forme du texte servi : celle de l'éditeur s'il en
+    porte la marque (`&nbsp;`) — une puce entière par `forme_editeur`, la fin d'une puce
+    en refermant d'abord son paragraphe, le reste en entités. Écrite dans la 0389 et
+    recopiée (sous une forme plus pauvre) par la 0386 ; ici depuis la 0395 (#3878)."""
+    if "&nbsp;" not in texte_servi:
+        return passage
+    if passage.startswith("<li>"):
+        return forme_editeur(passage)
+    if passage.endswith("</li>"):  # la fin d'une puce : son paragraphe se ferme d'abord
+        passage = passage.removesuffix("</li>") + "</p></li>"
+    return passage.replace("\xa0", "&nbsp;")
+
+
 __all__ = [
     "forme_editeur",
     "inserer_apres",
     "lire_texte",
     "remplacer_passage",
     "remplacer_si_intact",
+    "selon_forme_servie",
 ]

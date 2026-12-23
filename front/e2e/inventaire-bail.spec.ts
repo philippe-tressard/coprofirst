@@ -48,7 +48,7 @@ async function ouvrir(page: Page): Promise<Envoi[]> {
 			return [BAIL];
 		if (chemin === '/api/bailleur/baux/7/objets/3') return OBJET;
 	});
-	await page.goto('/mon-lot/location');
+	await page.goto('/espace-cs/baux');
 	await attendreHydratation(page);
 	return envois;
 }
