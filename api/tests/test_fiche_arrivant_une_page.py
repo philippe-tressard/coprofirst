@@ -268,6 +268,15 @@ def test_le_html_reste_servi_par_defaut(moteur):
     assert http.get("/admin/fiche-arrivant?format=docx").status_code == 422
 
 
+@pytest.mark.parametrize("format", ["html", "pdf"])
+def test_un_visiteur_sans_compte_ne_lit_rien_de_la_fiche(moteur, format):
+    """L'adresse `/consignes` part au groupe (#3969) : la fiche nomme des personnes."""
+    http, _ = client_http(moteur, None)
+    reponse = http.get(f"/admin/fiche-arrivant?format={format}")
+    assert reponse.status_code == 401
+    assert set(reponse.json()) == {"detail", "code"}
+
+
 @besoin_weasyprint
 @pytest.mark.parametrize("langue,nom", [("fr", "fiche-arrivant.pdf"), ("en", "welcome-sheet.pdf")])
 def test_la_route_rend_la_fiche_en_pdf(moteur, langue, nom):

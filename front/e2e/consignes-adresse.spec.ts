@@ -6,7 +6,7 @@
  *  qui garde l'adresse.
  */
 import type { Page } from '@playwright/test';
-import { expect, simulerApi, test } from './aides';
+import { attendreHydratation, expect, MEMBRE_CS, simulerApi, test } from './aides';
 
 const FICHE = '/api/admin/fiche-arrivant';
 
@@ -32,16 +32,40 @@ test('connecté, l’adresse des consignes ouvre la fiche', async ({ page }) => 
 	expect(demandes).toEqual([`${FICHE}?format=pdf&langue=fr`]);
 });
 
-test('sans session, elle mène à la connexion, qui y revient, sans demander la fiche', async ({
+test('sans session, le lecteur se connecte puis arrive sur la fiche ; refusé, il n’en voit rien', async ({
 	page,
 }) => {
+	let session = false;
 	await simulerApi(page);
 	const demandes = await suivreLaFiche(page);
+	const refuse = { status: 401, contentType: 'application/json', body: '{}' };
 	await page.route(
-		(url) => url.pathname.startsWith('/api/auth/'),
-		(route) => route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }),
+		(url) => url.pathname.startsWith('/api/auth/') && !session,
+		(route) => route.fulfill(refuse),
 	);
+
 	await page.goto('/consignes');
 	await expect(page).toHaveURL(/\/auth\/connexion\?next=%2Fconsignes$/);
+	await attendreHydratation(page);
+
+	//  Un visiteur sans compte : la connexion est refusée, il reste là.
+	const entrer = page.getByRole('button', { name: 'Se connecter', exact: true });
+	await page.locator('#email').fill('visiteur@exemple.test');
+	await page.locator('input[type="password"]').fill('Un-Secret-2026');
+	const reponse = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/auth/login');
+	await entrer.click();
+	await reponse;
+	await expect(entrer).toBeEnabled();
+	await expect(page).toHaveURL(/\/auth\/connexion\?next=%2Fconsignes$/);
 	expect(demandes).toEqual([]);
+
+	//  Un résident : sa connexion acceptée le ramène à la fiche.
+	session = true;
+	await page.route(
+		(url) => url.pathname === '/api/auth/login',
+		(route) => route.fulfill({ json: MEMBRE_CS }),
+	);
+	await entrer.click();
+	await expect(page.getByRole('heading', { name: 'La fiche' })).toBeVisible();
+	expect(demandes).toEqual([`${FICHE}?format=pdf&langue=fr`]);
 });
