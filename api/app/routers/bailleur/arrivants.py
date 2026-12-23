@@ -10,7 +10,8 @@ qu'il ait un compte ou non, et que le propriétaire en ait un ou non.
 - **Le bailleur** est le seul copropriétaire inscrit du lot, sinon personne
   (`utils/bailleur_du_lot`) ; il reprend le bail en se rattachant au lot.
 - **Le remplacement** : saisir un arrivant sur un lot déjà loué termine le bail en
-  cours à la date d'arrivée — badges rendus —, dans la même transaction. Le
+  cours à la date d'arrivée, dans la même transaction, et les badges que l'ancien locataire
+  avait en main passent au nouveau (#3958, `utils/acces_passation`). Le
   propriétaire ne terminait jamais le bail précédent, et `creer-multi` refusait (409).
 - **L'inscription fait foi** : le compte qui répond au courriel saisi est rattaché tout
   de suite, et la saisie s'efface (`utils/locataire_du_bail`).
@@ -40,10 +41,12 @@ from app.models.copropriete import Lot
 from app.models.core import LocationBail, StatutBail, Utilisateur
 from app.utils import horloge
 from app.utils.acces_bail import adopter_declares
+from app.utils.acces_passation import passer_au_suivant
 from app.utils.bailleur_du_lot import bailleur_du_lot
 from app.utils.journal_securite import journaliser_securite
 from app.utils.limiter import LIMITE_RECHERCHE_DE_PERSONNES, limiter
-from app.utils.locataire_du_bail import rattacher_compte
+from app.utils.locataire_du_bail import meme_locataire, rattacher_compte
+from app.utils.rattachement_locataire import delier_locataire
 from app.utils.recuperer import ou_404
 
 from .baux import exiger_locataire, modifier_bail, terminer
@@ -114,6 +117,9 @@ def enregistrer_arrivant(
     compte = data.locataire_id or _compte_du_courriel(session, data.locataire_email)
     maintenant = horloge.maintenant()
     crees: list[LocationBail] = []
+    #  Par lot : les baux remplacés, et les badges qu'ils ont rendus.
+    remplaces: dict[int, list[LocationBail]] = {}
+    rendus: dict[int, list[tuple[str, object]]] = {}
     for lot in lots:
         for en_cours in session.exec(
             select(LocationBail).where(
@@ -121,7 +127,8 @@ def enregistrer_arrivant(
                 LocationBail.statut.in_([StatutBail.actif, StatutBail.en_cours_sortie]),  # type: ignore[attr-defined]
             )
         ).all():
-            terminer(session, en_cours, data.date_entree)
+            rendus.setdefault(lot.id, []).extend(terminer(session, en_cours, data.date_entree))
+            remplaces.setdefault(lot.id, []).append(en_cours)
         bail = LocationBail(
             lot_id=lot.id,
             bailleur_id=bailleur_du_lot(session, lot.id),
@@ -142,6 +149,12 @@ def enregistrer_arrivant(
     session.flush()
     for bail in crees:
         adopter_declares(session, bail)
+        passer_au_suivant(session, rendus.get(bail.lot_id, []), bail, user)
+        for ancien in remplaces.get(bail.lot_id, []):
+            #  Parti, il n'est plus « locataire du lot » : sinon il resterait porteur des
+            #  badges remis à son successeur (`utils/porteurs_acces`).
+            if ancien.locataire_id and not meme_locataire(session, ancien, bail):
+                delier_locataire(session, ancien.locataire_id, bail.lot_id)
     #  Des IDENTIFIANTS, jamais un nom (`test_journal_securite.py`).
     journaliser_securite(
         "arrivant_saisi",

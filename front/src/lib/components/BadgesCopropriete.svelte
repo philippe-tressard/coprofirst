@@ -62,8 +62,10 @@
 	import {
 		acces as accesApi,
 		admin as adminApi,
+		bailleur as bailApi,
 		prestataires as prestatairesApi,
 		type AccesAdmin,
+		type Bail,
 		type ChoixAcces,
 		type LotPourBadge,
 	} from '#lib/api/index.ts';
@@ -120,6 +122,8 @@
 	 *   sait faire. */
 	let choixAcces: Record<string, ChoixAcces> = {};
 	let lots: LotPourBadge[] = [];
+	/** Les baux : leurs locataires, inscrits ou non, peuvent avoir le badge en main (#3958). */
+	let baux: Bail[] = [];
 	/** Les prestataires du carnet, pour le badge du ménage ou de l'ascensoriste (18/12/2026). */
 	let prestataires: { id: number; nom: string }[] = [];
 	let formOuvert = false;
@@ -136,7 +140,7 @@
 	}
 
 	function ouvrirEdition(a: AccesAdmin & { type: string }) {
-		saisie = saisieDepuis(a);
+		saisie = saisieDepuis(a, baux);
 		editId = `${a.type}-${a.id}`;
 		formOuvert = false;
 	}
@@ -209,6 +213,7 @@
 			}));
 			choixAcces = await accesApi.choixAcces();
 			lots = await accesApi.lotsImports();
+			baux = await bailApi.bauxDuConseil();
 			prestataires = (await prestatairesApi.list()).map((p) => ({ id: p.id, nom: p.nom }));
 		} catch (e) {
 			erreur = messageErreur(e, $t('Chargement impossible'));
@@ -375,6 +380,7 @@
 		<FormulaireAcces
 			types={TYPES}
 			{porteurs}
+			{baux}
 			{prestataires}
 			{lots}
 			{choixAcces}
@@ -417,6 +423,7 @@
 					<FormulaireAcces
 						types={TYPES}
 						{porteurs}
+						{baux}
 						{prestataires}
 						{lots}
 						{choixAcces}

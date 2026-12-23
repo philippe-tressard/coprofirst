@@ -45,7 +45,7 @@ class Source:
 #: ici sort de `DYNAMIQUES` — c'est ce qui en baisse le plafond.
 SOURCES_DES_MOTIFS: dict[str, tuple[Source, ...]] = {
     "auth/cle_maintenance.py:trop_faible": (Source("defaut_du_secret"),),
-    "routers/bailleur/acces.py:motif": (Source("_motif_non_transferable"),),
+    "utils/acces_passation.py:motif": (Source("motif_non_transferable"),),
     "routers/config.py:refus": (
         Source("reglages.refus_d_ecriture"),
         #  `_VALIDATEURS[cle](valeur)` : chaque valeur du dictionnaire.

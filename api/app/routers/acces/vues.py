@@ -37,10 +37,11 @@ from typing import Optional
 from sqlmodel import Session
 
 from app.models.copropriete import Lot
-from app.models.core import StatutAcces, Utilisateur
+from app.models.core import LocationBail, StatutAcces, Utilisateur
 from app.auth.appartenance import peut_confier_badge
 from app.utils.acces_personne_exterieure import PersonneExterieureOut, personnes_des
 from app.utils.libelles_lot import nom_du_lot
+from app.utils.locataire_du_bail import noms_affiches
 from app.utils.lots_rattaches import lots_du_compte
 from app.utils.noms import nom_affiche
 from app.utils.porteurs_acces import colonne_porteurs
@@ -209,6 +210,9 @@ class AccesAdminOut(AccesPorteur):
     #: Le prestataire qui le détient (`acces_prestataire`, 18/12/2026) : `porteur_nom`
     #: le nomme alors, et le badge n'a ni lot ni porteur.
     prestataire_id: Optional[int] = None
+    #: Le locataire à qui un BAIL l'a confié, inscrit ou non (#3958) — « Prénom NOM » ;
+    #: `None` hors d'un bail.
+    locataire_nom: Optional[str] = None
     lot_libelle: Optional[str] = None
     #: Qui a fait la dernière modification (`modifie_le`, commune aux deux vues), nommé
     #: comme le parc nomme une personne ; `None` = inconnu (une modification d'avant le
@@ -242,6 +246,10 @@ def acces_admin_out(
     colonne = colonne_porteurs(session, objets)
     #  Les auteurs des modifications, lus en une fois pour toute la liste (#1838).
     personnes = personnes_des(session, objets)  # lues une fois pour la liste
+    #  Le locataire du bail qui l'a en main, de même.
+    locataires = noms_affiches(
+        session, precharger(session, LocationBail, {o.bail_id for o in objets if o.bail_id})
+    )
     auteurs = {
         u.id: nom_affiche(u.prenom, u.nom)
         for u in precharger(session, Utilisateur, [o.modifie_par_id for o in objets])
@@ -255,6 +263,7 @@ def acces_admin_out(
                 porteur_rang=colonne[o.id].rang,
                 porteur_sans_compte=colonne[o.id].sans_compte,
                 prestataire_id=o.prestataire_id,
+                locataire_nom=locataires.get(o.bail_id) or None,
                 personne_exterieure=personnes.get(o.id),
                 peut_confier=bool(lecteur) and peut_confier_badge(lecteur, o),
                 modifie_par_nom=auteurs.get(o.modifie_par_id),

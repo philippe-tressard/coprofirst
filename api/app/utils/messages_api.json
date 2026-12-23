@@ -132,6 +132,14 @@
       "fr": "Un badge perdu n'est en main de personne",
       "en": "Nobody holds a lost access fob"
     },
+    "le_locataire_du_bail_a_le_badge_en_main_personne_d_autre": {
+      "fr": "Le locataire du bail a le badge en main : personne d'autre",
+      "en": "The tenant under the lease holds the access fob: no one else"
+    },
+    "ce_locataire_n_est_pas_celui_du_lot_du_badge": {
+      "fr": "Ce locataire n'est pas celui du lot du badge",
+      "en": "This tenant is not the tenant of the access fob's unit"
+    },
     "une_personne_exterieure_a_le_badge_en_main_ni_porteur_ni_prestataire": {
       "fr": "Une personne extérieure a le badge en main : ni porteur ni prestataire",
       "en": "An outside person holds the access fob: no holder and no contractor"

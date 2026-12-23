@@ -8,6 +8,8 @@
  */
 
 import type { AccesAdmin, PersonneExterieureSaisie } from '#lib/api/acces.ts';
+import type { Bail } from '#lib/api/bailleur.ts';
+import { bailEnCours } from '#lib/bail.ts';
 import { personneIncomplete, saisieDePersonne } from '#lib/personne-exterieure.ts';
 
 /** Qui détient l'objet : un lot (ou un résident qui l'a en main), une personne
@@ -21,10 +23,20 @@ export const DETENTEURS_ACCES = [
 	{ val: 'prestataire', label: 'Un prestataire' },
 ] as const;
 
+/** Ce qu'un bail dit de son locataire — tout ce que « En main » en lit (#3958). */
+export type BailEnMain = Pick<
+	Bail,
+	'id' | 'lot_id' | 'statut' | 'locataire_id' | 'locataire_nom_affiche'
+>;
+
 export interface SaisieAcces {
 	type: string;
 	code: string;
 	porteur_id: number | null;
+	/** Le bail dont le LOCATAIRE l'a en main, inscrit ou non — exclusif du porteur (#3958). */
+	bail_id: number | null;
+	/** En correction : le badge était chez le locataire — le quitter le lui reprend. */
+	avaitBail: boolean;
 	lot_id: number | null;
 	/** Le prestataire qui le détient — exclusif du lot et du porteur (18/12/2026). */
 	prestataire_id: number | null;
@@ -50,6 +62,8 @@ export function saisieVierge(): SaisieAcces {
 		type: 'vigik',
 		code: '',
 		porteur_id: null,
+		bail_id: null,
+		avaitBail: false,
 		lot_id: null,
 		prestataire_id: null,
 		detenteur: 'lot',
@@ -64,12 +78,65 @@ export function saisieVierge(): SaisieAcces {
 	};
 }
 
+/** Les locataires que « En main » propose : ceux du lot choisi, ou de tous les baux en cours
+ *  sans lot choisi. Celui qui a déjà le badge y reste, même d'un autre lot. */
+export const locatairesProposes = (
+	saisie: Pick<SaisieAcces, 'lot_id' | 'bail_id'>,
+	baux: BailEnMain[],
+) =>
+	baux.filter(
+		(b) =>
+			b.id === saisie.bail_id ||
+			(bailEnCours(b) &&
+				!!b.locataire_nom_affiche &&
+				(!saisie.lot_id || b.lot_id === saisie.lot_id)),
+	);
+
+/** Ce locataire l'a en main ; sans lot choisi, son lot devient celui du badge. */
+export const confierAuLocataire = (saisie: SaisieAcces, bail: BailEnMain): SaisieAcces => ({
+	...saisie,
+	bail_id: bail.id,
+	porteur_id: null,
+	lot_id: saisie.lot_id ?? bail.lot_id,
+});
+
+/** Le lot vient de changer : le locataire de l'ancien lot n'a plus le badge, et un compte
+ *  locataire du nouveau l'a par son bail. */
+export function suivreLeLot(saisie: SaisieAcces, baux: BailEnMain[]): SaisieAcces {
+	const bail = baux.find((b) => b.id === saisie.bail_id);
+	const suivie =
+		bail && saisie.lot_id && bail.lot_id !== saisie.lot_id ? { ...saisie, bail_id: null } : saisie;
+	const sien =
+		suivie.lot_id && suivie.porteur_id
+			? locatairesProposes(suivie, baux).find((b) => b.locataire_id === suivie.porteur_id)
+			: undefined;
+	return sien ? confierAuLocataire(suivie, sien) : suivie;
+}
+
+/** Le bail du locataire qui a déjà ce badge : le sien, ou — remis sans bail (l'import, la
+ *  déclaration) — celui du lot, si le badge n'est pas au nom d'un autre compte. */
+function bailDuBadge(a: AccesAdmin, baux: BailEnMain[]): number | null {
+	if (a.bail_id) return a.bail_id;
+	if (!a.lot_id || (!a.chez_locataire && !a.porteur_id)) return null;
+	const duLot = locatairesProposes({ lot_id: a.lot_id, bail_id: null }, baux);
+	const sien = duLot.find((b) =>
+		a.porteur_id ? b.locataire_id === a.porteur_id : a.chez_locataire,
+	);
+	return sien?.id ?? null;
+}
+
 /** La saisie d'une ligne du parc, pour la corriger. */
-export function saisieDepuis(a: AccesAdmin & { type: string }): SaisieAcces {
+export function saisieDepuis(
+	a: AccesAdmin & { type: string },
+	baux: BailEnMain[] = [],
+): SaisieAcces {
+	const bail_id = bailDuBadge(a, baux);
 	return {
 		type: a.type,
 		code: a.code,
-		porteur_id: a.porteur_id ?? null,
+		porteur_id: bail_id ? null : (a.porteur_id ?? null),
+		bail_id,
+		avaitBail: !!a.bail_id || (!!bail_id && a.chez_locataire),
 		lot_id: a.lot_id ?? null,
 		prestataire_id: a.prestataire_id ?? null,
 		detenteur: a.prestataire_id ? 'prestataire' : a.personne_exterieure ? 'personne' : 'lot',
@@ -92,9 +159,12 @@ export function corpsDeSaisie(saisie: SaisieAcces, edition: boolean) {
 	const delie = edition ? 0 : null;
 	const parPrestataire = saisie.detenteur === 'prestataire';
 	const parPersonne = saisie.detenteur === 'personne';
+	const bail = parPrestataire || parPersonne ? null : saisie.bail_id;
 	return {
 		code: saisie.code.trim(),
-		porteur_id: parPrestataire || parPersonne ? null : saisie.porteur_id,
+		//  « Personne de connu » se dit `0` en correction : vide, le serveur ne changerait rien.
+		porteur_id: parPrestataire || parPersonne || bail ? null : (saisie.porteur_id ?? delie),
+		bail_id: bail ?? (edition && saisie.avaitBail ? 0 : null),
 		personne_exterieure: parPersonne ? saisie.personne : null,
 		sans_personne_exterieure: edition && saisie.avaitPersonne && !parPersonne,
 		lot_id: parPrestataire ? delie : (saisie.lot_id ?? delie),

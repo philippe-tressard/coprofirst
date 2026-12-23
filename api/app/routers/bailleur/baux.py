@@ -40,6 +40,7 @@ from app.utils.locataire_du_bail import (
 )
 from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
 from app.utils.acces_bail import adopter_declares, objets_remis, rendre_au_bailleur
+from app.utils.acces_passation import rendre_a_la_fin
 from app.auth.appartenance import (
     clause_locataire_designable,
     est_locataire_designable,
@@ -167,15 +168,17 @@ def modifier_bail(session: Session, bail: LocationBail, data: BailUpdate) -> Non
     session.add(bail)
 
 
-def terminer(session: Session, bail: LocationBail, date_sortie) -> None:
-    """Terminer un bail : ses badges reviennent au bailleur (`utils/acces_bail`), le courriel
-    et le téléphone du locataire s'effacent, son nom reste (`effacer_contact`). Ne committe pas."""
-    rendre_au_bailleur(session, bail)
+def terminer(session: Session, bail: LocationBail, date_sortie) -> list[tuple[str, object]]:
+    """Terminer un bail : ses badges reviennent au bailleur (`utils/acces_passation`), le courriel
+    et le téléphone du locataire s'effacent, son nom reste (`effacer_contact`). Rend les badges
+    revenus. Ne committe pas."""
+    rendus = rendre_a_la_fin(session, bail)
     effacer_contact(bail)
     bail.statut = StatutBail.termine
     bail.date_sortie_reelle = date_sortie or horloge.aujourd_hui()
     bail.mis_a_jour_le = horloge.maintenant()
     session.add(bail)
+    return rendus
 
 
 def exiger_locataire(

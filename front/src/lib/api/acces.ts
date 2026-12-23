@@ -100,6 +100,8 @@ export interface AccesAdmin extends AccesPorteur {
 	/** Le prestataire qui le détient — le ménage, l'ascensoriste : `porteur_nom` le nomme,
 	 *  et le badge n'a ni lot ni porteur (18/12/2026). */
 	prestataire_id: number | null;
+	/** Le locataire à qui un bail l'a confié, inscrit ou non ; `null` hors d'un bail (#3958). */
+	locataire_nom: string | null;
 	/** Qui l'a faite ; `null` = inconnu (avant le 18/12/2026, ou compte supprimé). */
 	modifie_par_nom: string | null;
 	/** Une exception décidée par le conseil : ce que l'objet ouvre s'écarte exprès de la

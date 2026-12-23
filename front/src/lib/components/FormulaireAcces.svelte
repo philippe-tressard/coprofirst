@@ -31,6 +31,7 @@
 	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import { libelleLotPourBadge, lotsPourBadge, type LotPourBadge } from '#lib/imports-acces.ts';
 	import ChoixPastilles from '#lib/components/ChoixPastilles.svelte';
+	import ChampEnMain from '#lib/components/ChampEnMain.svelte';
 	import ChampsPersonneExterieure from '#lib/components/ChampsPersonneExterieure.svelte';
 	import { ACCES } from '#lib/entites/acces.ts';
 	import { COMMENTAIRE_ACCES_MAX, STATUT_ACCES_OPTIONS } from '#lib/types-acces.ts';
@@ -39,7 +40,12 @@
 	import { acces as apiAcces, type ChoixAcces, type PorteProposee } from '#lib/api/acces.ts';
 	import { perimetreLabelUn } from '#lib/perimetres/index.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
-	import { DETENTEURS_ACCES, saisieIncomplete, type SaisieAcces } from '#lib/saisie-acces.ts';
+	import {
+		DETENTEURS_ACCES,
+		saisieIncomplete,
+		type BailEnMain,
+		type SaisieAcces,
+	} from '#lib/saisie-acces.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	const dispatch = createEventDispatcher<{ annule: void; enregistre: void }>();
@@ -51,6 +57,8 @@
 	export let types: readonly { val: string; label: string }[] = [];
 	/** Les comptes de la copropriété — pour dire qui a l'objet en main. */
 	export let porteurs: { id: number; affiche: string }[] = [];
+	/** Les baux de la résidence : leur locataire peut l'avoir en main, inscrit ou non (#3958). */
+	export let baux: BailEnMain[] = [];
 	/**  Les prestataires du carnet d'entretien (18/12/2026) : le ménage, l'ascensoriste
 	 *   détiennent des badges sans lot ni compte. */
 	export let prestataires: { id: number; nom: string }[] = [];
@@ -414,18 +422,7 @@
 				{#if parPersonne}
 					<ChampsPersonneExterieure bind:personne={saisie.personne} prefixe="acces-personne" />
 				{:else}
-					<label class="field champ-large">
-						{$t('En main')}
-						<select bind:value={saisie.porteur_id}>
-							<option value={null}>{$t('— personne de connu —')}</option>
-							{#each porteurs as p (p.id)}
-								<option value={p.id}>{p.affiche}</option>
-							{/each}
-						</select>
-						<span class="aide">
-							{$t("Qui a l'objet en main, s'il est connu. Il en est prévenu dans l'application.")}
-						</span>
-					</label>
+					<ChampEnMain bind:saisie {porteurs} {baux} {lots} />
 				{/if}
 			{/if}
 		</SectionFormulaire>

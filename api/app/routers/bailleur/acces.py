@@ -1,13 +1,11 @@
 """Les accès (Vigik, télécommandes) qui suivent un bail — et la vue du locataire.
 
 Un bailleur TRANSFÈRE ses badges au locataire pour la durée du bail, puis les
-RÉCUPÈRE à la sortie. `mon-bail` est le pendant côté locataire : ce qu'il voit de
-son propre bail, y compris les accès qui lui ont été confiés.
+RÉCUPÈRE à la sortie. `mon-bail` : ce que le locataire voit de son propre bail.
 
 Depuis #1194 (23/09/2026), les badges d'un bailleur sont ceux dont il est
 PORTEUR — ceux de ses lots (`utils/porteurs_acces`) —, et « remettre » met le
-badge dans la main du locataire du bail (`utils/acces_bail`). Les jumeaux
-vigik/télécommande qui doublaient chaque route sont fondus sur `TYPES_ACCES`.
+badge dans la main du locataire du bail (`utils/acces_bail`).
 """
 
 from datetime import date, datetime
@@ -31,6 +29,11 @@ from app.utils.acces_bail import (
     remettre,
     rendre_au_bailleur,
 )
+from app.utils.acces_passation import (
+    exiger_bail_ouvert,
+    exiger_transferable,
+    motif_non_transferable,
+)
 from app.utils.acces_gestes import etat_avant, noter_modifie, noter_si_modifie
 from app.utils.entree_bail import entree_servie
 from app.utils.etages import etage_label
@@ -53,16 +56,10 @@ def _lot_info(
 ) -> tuple[Optional[str], Optional[str]]:
     """Le type d'un lot et son libellé « Bât. A — Lot 12 ».
 
-    🔴 Cette fonction était écrite DEUX FOIS, à l'identique, dans ce fichier —
-    une fermeture par endpoint (09/09/2026). Deux copies dans le même fichier ne
-    se voient pas : elles sont à cinquante lignes l'une de l'autre, chacune sous
-    son endpoint, et la relecture d'un endpoint ne montre jamais l'autre.
+    Écrite une fois : chaque endpoint en portait sa copie jusqu'au 09/09/2026.
 
     Elles portaient à elles seules deux des onze écritures de « Bât. {numero} »
-    que `utils/batiments` rassemble.
-
-    ⚠️ Le repli « Sans bâtiment » reste ICI : c'est le seul des onze appelants à
-    l'employer, et `libelle_batiment` ne l'impose à personne.
+    que `utils/batiments` rassemble. Le repli « Sans bâtiment » est propre à cet appelant.
     """
     lot = lot_map.get(lot_id) if lot_id else None
     if not lot:
@@ -121,27 +118,10 @@ def _sortie(session: Session, lot_map: dict, cle: str, o, *, langue: str, **extr
     )
 
 
-def _motif_non_transferable(cle: str, o, bail, nature_bail: str, lot_map: dict) -> Optional[str]:
-    """Pourquoi ce badge ne peut pas partir avec ce bail — `None` s'il le peut.
-
-    🔴 Écrite DEUX fois jusqu'au 23/09/2026 (#1194) — la liste et le transfert —,
-    et elles divergeaient : la liste acceptait un Vigik posé sur un lot qui n'est
-    ni un parking ni une cave, que le transfert refusait ensuite. La plus stricte
-    prévaut.
-    """
-    if o.statut != StatutAcces.actif:
-        return "Accès inactif"
-    #  « Chez le locataire » SANS bail, sur le lot de ce bail : remis avant que le bail
-    #  existe (l'import, la déclaration du locataire). Il se remet et se reprend ici (#3955).
-    if o.chez_locataire and o.bail_id != bail.id and not hors_bail_du_lot(o, bail):
-        return "Déjà affecté à un autre bail"
-    if cle == "vigik":
-        if nature_bail != "appartement":
-            return "Vigik non autorisé pour un bail parking/cave"
-        lot = lot_map.get(o.lot_id) if o.lot_id else None
-        if lot is not None and valeur(lot.type) != "appartement":
-            return "Vigik uniquement issu d'un lot appartement"
-    return None
+def _nature_du_lot(o, lot_map: dict) -> Optional[str]:
+    """La nature du lot du badge, lue parmi les lots déjà chargés."""
+    lot = lot_map.get(o.lot_id) if o.lot_id else None
+    return valeur(lot.type) if lot else None
 
 
 def _nature_du_bail(session: Session, bail) -> str:
@@ -189,7 +169,7 @@ def _lister(
         if t.cle == "vigik" and nature_bail != "appartement":
             continue
         for o in candidats.get(t.cle, []):
-            motif = _motif_non_transferable(t.cle, o, bail, nature_bail, lot_map)
+            motif = motif_non_transferable(t.cle, o, bail, nature_bail, _nature_du_lot(o, lot_map))
             recommande = motif is None and not o.chez_locataire and o.lot_id in (None, bail.lot_id)
             result.append(
                 _sortie(
@@ -250,8 +230,7 @@ def remettre_les_choisis(
     langue: str,
 ) -> List[AccesOut]:
     """Remettre au locataire ceux des candidats que le corps désigne — puis `commit`."""
-    if bail.statut == StatutBail.termine:
-        raise HTTPException(400, "Bail terminé — impossible de transférer des accès")
+    exiger_bail_ouvert(bail)
     nature_bail = _nature_du_bail(session, bail)
     lot_map = {lot.id: lot for lot in session.exec(select(Lot)).all()}
     updated = []
@@ -262,9 +241,7 @@ def remettre_les_choisis(
             o = les_siens.get(oid)
             if o is None:
                 continue
-            motif = _motif_non_transferable(t.cle, o, bail, nature_bail, lot_map)
-            if motif:
-                raise HTTPException(400, motif)
+            exiger_transferable(t.cle, o, bail, nature_bail, _nature_du_lot(o, lot_map))
             etat = etat_avant(o)
             remettre(session, t.cle, o, bail, acteur.id)
             noter_si_modifie(o, etat, acteur)
