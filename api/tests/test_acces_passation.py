@@ -17,7 +17,7 @@ from fastapi import HTTPException
 from sqlmodel import select
 
 from app.models.acces import RemiseAcces
-from app.models.core import LocationBail, StatutAcces, TypeLien, Vigik
+from app.models.core import LocationBail, StatutAcces, TypeLien
 from app.routers.acces.parc import (
     AccesAdminBody,
     creer_acces_admin,
@@ -30,16 +30,8 @@ from app.utils.lots_rattaches import liens_actifs_de
 from app.utils.porteurs_acces import porteurs
 from app.utils.types_acces import VIGIK
 from tests.aides_base import compte
-from tests.aides_location import arrivant_saisi, conseil, lot_neuf, rattacher_au_lot
+from tests.aides_location import arrivant_saisi, conseil, lot_neuf, rattacher_au_lot, vigik_du_lot
 from tests.conftest import requete_de_test
-
-
-def _vigik(session, lot, code: str, **champs):
-    badge = Vigik(code=code, lot_id=lot.id, **champs)
-    session.add(badge)
-    session.commit()
-    session.refresh(badge)
-    return badge
 
 
 def _locataire(session, nom: str):
@@ -69,7 +61,7 @@ def test_le_conseil_consigne_un_locataire_sans_compte_puis_le_retire(session):
     """Copropriétaire inscrit : le parc le permet (décidé le 23/12/2026), l'écran Baux non."""
     cs, lot = conseil(session), lot_neuf(session, "71")
     rattacher_au_lot(session, compte(session, prefixe="proprio"), lot, TypeLien.propriétaire)
-    badge = _vigik(session, lot, "P-71")
+    badge = vigik_du_lot(session, lot, "P-71")
     bail = arrivant_saisi(session, cs, lot, locataire_prenom="Odile", locataire_nom="Mercier")
 
     servi = _patch(session, cs, badge, bail_id=bail.id)
@@ -95,7 +87,7 @@ def test_un_badge_cree_en_main_du_locataire(session):
 
 def test_les_saisies_refusees(session):
     cs, lot, autre = conseil(session), lot_neuf(session, "73"), lot_neuf(session, "74")
-    badge = _vigik(session, lot, "P-73")
+    badge = vigik_du_lot(session, lot, "P-73")
     bail, ailleurs = arrivant_saisi(session, cs, lot), arrivant_saisi(session, cs, autre)
     terminer_arrivant(bail.id, BailTerminer(), cs, session)
     for champs, code in (
@@ -127,7 +119,7 @@ def test_corriger_un_badge_deja_chez_le_locataire(
     designe = {"locataire_nom": None, "locataire_id": locataire.id} if locataire else {}
     bail = arrivant_saisi(session, cs, lot, **designe)
     porteur = locataire.id if locataire else None
-    badge = _vigik(session, lot, "D-79", chez_locataire=chez_lui, user_id=porteur)
+    badge = vigik_du_lot(session, lot, "D-79", chez_locataire=chez_lui, user_id=porteur)
 
     #  Le corps de `corpsDeSaisie` en correction : lot et bail partent toujours.
     _patch(session, cs, badge, bail_id=bail.id, lot_id=lot.id, prestataire_id=0, **champs)
@@ -145,16 +137,16 @@ def test_au_remplacement_les_badges_passent_au_nouveau(session):
     ancien, conjoint = _locataire(session, "Ancien"), _locataire(session, "Conjoint")
     rattacher_au_lot(session, ancien, lot, TypeLien.locataire)
     un = arrivant_saisi(session, cs, lot, locataire_nom=None, locataire_id=ancien.id)
-    du_bail = _vigik(session, lot, "R-1")
+    du_bail = vigik_du_lot(session, lot, "R-1")
     _patch(session, cs, du_bail, bail_id=un.id)
-    importe = _vigik(session, lot, "R-2", chez_locataire=True)
-    declare = _vigik(session, lot, "R-3", chez_locataire=True, user_id=ancien.id)
-    d_un_autre = _vigik(session, lot, "R-4", chez_locataire=True, user_id=conjoint.id)
-    perdu = _vigik(
+    importe = vigik_du_lot(session, lot, "R-2", chez_locataire=True)
+    declare = vigik_du_lot(session, lot, "R-3", chez_locataire=True, user_id=ancien.id)
+    d_un_autre = vigik_du_lot(session, lot, "R-4", chez_locataire=True, user_id=conjoint.id)
+    perdu = vigik_du_lot(
         session, lot, "R-5", chez_locataire=True, user_id=ancien.id, statut=StatutAcces.perdu
     )
-    chez_le_bailleur = _vigik(session, lot, "R-6")
-    d_un_autre_lot = _vigik(
+    chez_le_bailleur = vigik_du_lot(session, lot, "R-6")
+    d_un_autre_lot = vigik_du_lot(
         session, lot_neuf(session, "80"), "R-7", chez_locataire=True, user_id=ancien.id
     )
 
@@ -186,7 +178,7 @@ def test_un_bail_ressaisi_pour_la_meme_personne_garde_son_lien(session):
 
 def test_a_la_fin_du_bail_les_badges_d_avant_le_bail_reviennent_aussi(session):
     cs, lot = conseil(session), lot_neuf(session, "77")
-    badge = _vigik(session, lot, "F-77", chez_locataire=True)
+    badge = vigik_du_lot(session, lot, "F-77", chez_locataire=True)
     bail = arrivant_saisi(session, cs, lot)
     terminer_arrivant(bail.id, BailTerminer(), cs, session)
     assert _main(session, badge) == (False, None, None)
@@ -195,7 +187,7 @@ def test_a_la_fin_du_bail_les_badges_d_avant_le_bail_reviennent_aussi(session):
 def test_changer_le_compte_du_bail_change_le_detenteur_de_ses_badges(session):
     cs, lot = conseil(session), lot_neuf(session, "78")
     a, b = _locataire(session, "Alpha"), _locataire(session, "Beta")
-    badge = _vigik(session, lot, "C-78")
+    badge = vigik_du_lot(session, lot, "C-78")
     bail = arrivant_saisi(session, cs, lot, locataire_nom=None, locataire_id=a.id)
     _patch(session, cs, badge, bail_id=bail.id)
     assert _main(session, badge)[2] == a.id

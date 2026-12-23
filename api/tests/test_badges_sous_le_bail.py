@@ -15,7 +15,7 @@ import pytest
 from fastapi import HTTPException
 from sqlalchemy import event
 
-from app.models.core import TypeLien, Vigik
+from app.models.core import TypeLien
 from app.routers.bailleur.acces import (
     TransfertAccesIn,
     acces_des_baux,
@@ -32,15 +32,7 @@ from app.routers.bailleur.arrivants import terminer_arrivant
 from app.routers.bailleur.baux import supprimer_bail
 from app.routers.bailleur.commun import BailTerminer
 from tests.aides_base import compte
-from tests.aides_location import arrivant_saisi, conseil, lot_neuf, rattacher_au_lot
-
-
-def _vigik(session, lot, code: str, **champs):
-    badge = Vigik(code=code, lot_id=lot.id, **champs)
-    session.add(badge)
-    session.commit()
-    session.refresh(badge)
-    return badge
+from tests.aides_location import arrivant_saisi, conseil, lot_neuf, rattacher_au_lot, vigik_du_lot
 
 
 def _bailleur(session, lot):
@@ -57,8 +49,8 @@ def test_chaque_bail_porte_les_badges_de_son_lot(session):
     cs = conseil(session)
     a, b = lot_neuf(session, "51"), lot_neuf(session, "52")
     proprio = _bailleur(session, b)
-    _vigik(session, a, "V-51")
-    _vigik(session, b, "V-52")
+    vigik_du_lot(session, a, "V-51")
+    vigik_du_lot(session, b, "V-52")
     bail_a, bail_b = arrivant_saisi(session, cs, a), arrivant_saisi(session, cs, b)
 
     assert _codes(acces_des_baux_du_conseil(cs, session)) == {
@@ -72,8 +64,8 @@ def test_chaque_bail_porte_les_badges_de_son_lot(session):
 def test_un_badge_chez_le_locataire_sans_bail_se_rend_et_se_remet(session):
     cs = conseil(session)
     lot = lot_neuf(session, "53")
-    rendu = _vigik(session, lot, "V-53", chez_locataire=True)
-    remis = _vigik(session, lot, "V-54", chez_locataire=True)
+    rendu = vigik_du_lot(session, lot, "V-53", chez_locataire=True)
+    remis = vigik_du_lot(session, lot, "V-54", chez_locataire=True)
     bail = arrivant_saisi(session, cs, lot)
     (servi,) = acces_des_baux_du_conseil(cs, session)
     assert all(x.eligible_transfert and x.motif_non_eligible is None for x in servi.acces)
@@ -93,14 +85,14 @@ def test_tout_recuperer_reprend_ce_que_l_ecran_montre_chez_ce_locataire(session)
     proprio = _bailleur(session, un)
     rattacher_au_lot(session, proprio, deux, TypeLien.propriétaire)
     bail, autre = arrivant_saisi(session, cs, un), arrivant_saisi(session, cs, deux)
-    ailleurs = _vigik(session, un, "V-60", chez_locataire=True, bail_id=autre.id)
-    sans_bail_ailleurs = _vigik(session, deux, "V-63", chez_locataire=True)
+    ailleurs = vigik_du_lot(session, un, "V-60", chez_locataire=True, bail_id=autre.id)
+    sans_bail_ailleurs = vigik_du_lot(session, deux, "V-63", chez_locataire=True)
 
     #  Rien à reprendre : la réponse est vide, l'écran ne peut pas dire « récupérés ».
     assert recuperer_acces(bail.id, TransfertAccesIn(), proprio, session) == []
 
-    _vigik(session, un, "V-61", chez_locataire=True, bail_id=bail.id)
-    _vigik(session, un, "V-62", chez_locataire=True)
+    vigik_du_lot(session, un, "V-61", chez_locataire=True, bail_id=bail.id)
+    vigik_du_lot(session, un, "V-62", chez_locataire=True)
     rendus = recuperer_acces(bail.id, TransfertAccesIn(), proprio, session)
     assert {a.code for a in rendus} == {"V-61", "V-62"}
     for badge, tenu_par in ((ailleurs, autre.id), (sans_bail_ailleurs, None)):
@@ -116,8 +108,8 @@ def test_le_badge_sans_bail_revient_a_la_fin_du_bail_pas_a_sa_suppression(sessio
     cs = conseil(session)
     lot = lot_neuf(session, "64")
     bail = arrivant_saisi(session, cs, lot)
-    du_bail = _vigik(session, lot, "V-64", chez_locataire=True, bail_id=bail.id)
-    sans_bail = _vigik(session, lot, "V-65", chez_locataire=True)
+    du_bail = vigik_du_lot(session, lot, "V-64", chez_locataire=True, bail_id=bail.id)
+    sans_bail = vigik_du_lot(session, lot, "V-65", chez_locataire=True)
 
     if geste == "fin":
         terminer_arrivant(bail.id, BailTerminer(date_sortie_reelle=date(2027, 1, 1)), cs, session)
@@ -134,8 +126,8 @@ def test_le_badge_d_un_autre_lot_reste_a_son_locataire(session):
     un, deux, tiers = (lot_neuf(session, n) for n in ("55", "56", "57"))
     proprio = _bailleur(session, un)
     rattacher_au_lot(session, proprio, deux, TypeLien.propriétaire)
-    autre_lot = _vigik(session, deux, "V-56", chez_locataire=True)
-    etranger = _vigik(session, tiers, "V-57", chez_locataire=True)
+    autre_lot = vigik_du_lot(session, deux, "V-56", chez_locataire=True)
+    etranger = vigik_du_lot(session, tiers, "V-57", chez_locataire=True)
     bail = arrivant_saisi(session, cs, un)
 
     motifs = {x.code: x.motif_non_eligible for x in acces_du_bail(bail.id, proprio, session)}
@@ -160,7 +152,7 @@ def test_un_ancien_proprietaire_ne_reprend_pas_le_badge(session):
     cs = conseil(session)
     lot = lot_neuf(session, "59")
     vendeur = _bailleur(session, lot)
-    badge = _vigik(session, lot, "V-59", chez_locataire=True)
+    badge = vigik_du_lot(session, lot, "V-59", chez_locataire=True)
     bail = arrivant_saisi(session, cs, lot)
     for lien in vendeur.user_lots:
         lien.actif = False
@@ -194,7 +186,7 @@ def test_la_lecture_groupee_ne_relit_pas_par_bail(session):
     def ajouter(numeros):
         for n in numeros:
             lot = lot_neuf(session, str(n))
-            _vigik(session, lot, f"V-{n}")
+            vigik_du_lot(session, lot, f"V-{n}")
             arrivant_saisi(session, cs, lot)
 
     ajouter([60])
