@@ -14,9 +14,11 @@ from app.auth.deps import require_cs_or_admin
 from app.database import engine
 from app.main import app
 from app.models.copropriete import Lot, NatureLot, TypeLot
+from app.models.roles import RoleUtilisateur
 from app.utils.etat_descriptif_application import appliquer, poser
 from app.utils.etat_descriptif_mentions import designation_de
 from app.utils.libelles_lot import nom_du_lot
+from tests.aides_http import base_http, client_http
 
 
 def test_le_nom_courant_nomme_le_lot_et_garde_son_numero():
@@ -96,5 +98,18 @@ def test_le_conseil_nomme_un_lot_et_rien_d_autre(batiments, lots_jetables):
         assert session.get(Lot, lot_id).designation_reglement == "Remise"
 
 
-def test_un_resident_ne_nomme_pas_un_lot():
-    assert TestClient(app).patch("/lots/admin/1/nom-courant", json={}).status_code == 401
+def test_un_resident_ne_nomme_pas_un_lot(batiments):
+    """Le refus du RÔLE (403), pas seulement celui de l'anonyme (401)."""
+    refus = {None: 401, RoleUtilisateur.résident: 403, RoleUtilisateur.propriétaire: 403}
+    with base_http() as moteur:
+        with Session(moteur) as session:
+            lot = Lot(numero="964", batiment_id=batiments[0])
+            session.add(lot)
+            session.commit()
+            lot_id = lot.id
+        for role, code in refus.items():
+            http, _ = client_http(moteur, role)
+            reponse = http.patch(f"/lots/admin/{lot_id}/nom-courant", json={"nom_courant": "Vélos"})
+            assert reponse.status_code == code, role
+        with Session(moteur) as session:
+            assert session.get(Lot, lot_id).nom_courant is None

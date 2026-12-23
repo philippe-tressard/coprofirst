@@ -92,7 +92,7 @@ def test_chaque_route_de_l_onglet_exige_le_conseil_ou_l_administration():
     from app.routers.lots_admin import router
 
     routes = [r for r in router.routes if isinstance(r, APIRoute)]
-    assert len(routes) == 7, "une route ajoutée ou retirée : relire ce test"
+    assert len(routes) == 8, "une route ajoutée ou retirée : relire ce test"
     for route in routes:
         assert require_cs_or_admin in {d.call for d in route.dependant.dependencies}, route.path
 
