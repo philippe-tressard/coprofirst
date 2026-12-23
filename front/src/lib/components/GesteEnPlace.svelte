@@ -43,6 +43,8 @@
 	/**  Le geste est-il destructif ? Le pied le dit alors en rouge — c'est la
 	 *   seule variante admise, et elle porte sur le SENS, pas sur l'écran. */
 	export let danger = false;
+	/**  Le libellé du bouton qui valide, quand « Enregistrer » ne dit pas le geste. */
+	export let libelle: string | undefined = undefined;
 
 	export let onAnnuler: () => void = () => {};
 	export let onValider: () => void = () => {};
@@ -59,6 +61,7 @@
 	<PiedFormulaire
 		{enCours}
 		{danger}
+		{libelle}
 		soumission={false}
 		on:annule={onAnnuler}
 		on:enregistre={onValider}

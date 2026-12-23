@@ -41,6 +41,9 @@
 	export let syndic = false;
 	/** Envoyer un e-mail aux membres du conseil syndical */
 	export let cs = false;
+	/**  Le groupe seul : un geste qui n'écrit ni au syndic ni au conseil — le message de
+	 *   bienvenue d'un locataire (#3935). */
+	export let groupeSeul = false;
 	/** Formulaire dense en ligne : police réduite */
 	export let compact = false;
 	/** Infobulle propre au contexte, sinon la formulation générique */
@@ -122,21 +125,25 @@
 		<p class="motif-interdit">{whatsappInterdit}</p>
 	{/if}
 
-	<label class="checkbox-field" title={$t('Le syndic principal recevra un e-mail.')}>
-		<input type="checkbox" bind:checked={syndic} />
-		<span class="ico" aria-hidden="true">✉️</span>
-		<span>{$t('Envoyer au syndic')}</span>
-	</label>
+	{#if !groupeSeul}
+		<label class="checkbox-field" title={$t('Le syndic principal recevra un e-mail.')}>
+			<input type="checkbox" bind:checked={syndic} />
+			<span class="ico" aria-hidden="true">✉️</span>
+			<span>{$t('Envoyer au syndic')}</span>
+		</label>
 
-	<label class="checkbox-field" title={$t('Les membres du conseil syndical recevront un e-mail.')}>
-		<input type="checkbox" bind:checked={cs} />
-		<span class="ico" aria-hidden="true">✉️</span>
-		<span>{$t('Envoyer au Conseil Syndical')}</span>
-	</label>
+		<label
+			class="checkbox-field"
+			title={$t('Les membres du conseil syndical recevront un e-mail.')}
+		>
+			<input type="checkbox" bind:checked={cs} />
+			<span class="ico" aria-hidden="true">✉️</span>
+			<span>{$t('Envoyer au Conseil Syndical')}</span>
+		</label>
 
-	<!--  EN DERNIER : les trois premières disent qui d'AUTRE est prévenu, celle-ci
+		<!--  EN DERNIER : les trois premières disent qui d'AUTRE est prévenu, celle-ci
 	      parle de soi. L'ordre suit le sens, pas l'ordre d'ajout. -->
-	<!--  🔴 CETTE CASE NOMME SON DESTINATAIRE, et c'est le seul libellé qui lève
+		<!--  🔴 CETTE CASE NOMME SON DESTINATAIRE, et c'est le seul libellé qui lève
 	      l'ambiguïté (arbitré à l'écran le 31/08/2026, en trois temps).
 
 	      « M'envoyer une copie », puis « … de ce message » : jugés obscurs.
@@ -152,15 +159,16 @@
 	      ⚠️ Sans nom (objet pas encore créé, auteur supprimé), on retombe sur
 	      « l'auteur » : jamais sur rien. Une case sans destinataire lisible
 	      serait un envoi implicite sous un autre nom. -->
-	<label class="checkbox-field">
-		<input type="checkbox" bind:checked={auteur} />
-		<span class="ico" aria-hidden="true">✉️</span>
-		<span>
-			{nomCopie
-				? $t('Envoyer une copie à {nom}', { nom: nomCopie })
-				: $t("Envoyer une copie à l'auteur")}
-		</span>
-	</label>
+		<label class="checkbox-field">
+			<input type="checkbox" bind:checked={auteur} />
+			<span class="ico" aria-hidden="true">✉️</span>
+			<span>
+				{nomCopie
+					? $t('Envoyer une copie à {nom}', { nom: nomCopie })
+					: $t("Envoyer une copie à l'auteur")}
+			</span>
+		</label>
+	{/if}
 </div>
 
 <style>

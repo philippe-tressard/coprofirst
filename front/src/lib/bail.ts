@@ -202,6 +202,11 @@ export function parPersonne<B extends { locataire_cle: string }>(
 	return [...groupes.values()];
 }
 
+/**  La personne vient d'être accueillie (#3935) : TOUS ses baux le disent, comme en base. */
+export function accueillie<B extends { locataire_cle: string }>(baux: B[], cle: string): B[] {
+	return baux.map((b) => (b.locataire_cle === cle ? { ...b, bienvenue_publiee: true } : b));
+}
+
 /*  ══════════════════════════════════════════════════════════════════════════
     L'INVENTAIRE d'un bail — ce qui est remis au locataire (#2756)
 
