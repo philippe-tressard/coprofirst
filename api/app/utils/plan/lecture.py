@@ -170,8 +170,11 @@ def candidats_a_l_ecran(trouves: Candidats) -> CandidatsPlan:
 
 
 def enregistrer(session: Session, situation: Situation) -> None:
-    """Remplace le repère et les contours. Un contour relu sous la même référence IGN garde
-    son rattachement : relire la source ne défait pas le travail du gestionnaire."""
+    """Remplace le repère et les contours. Relire la source ne défait pas le travail du
+    gestionnaire : un contour relu sous la même référence IGN garde son rattachement, et le
+    plan garde l'angle qu'il lui a donné (celui de la rue ne vaut qu'à la première lecture)."""
+    ancien = session.exec(select(PlanRepere)).first()
+    angle = ancien.angle if ancien else situation.angle
     anciens = {
         ligne.reference: ligne.batiment_id
         for ligne in session.exec(select(PlanBatiment)).all()
@@ -186,7 +189,7 @@ def enregistrer(session: Session, situation: Situation) -> None:
         PlanRepere(
             longitude=situation.longitude,
             latitude=situation.latitude,
-            angle=situation.angle,
+            angle=angle,
             adresse_lue=situation.adresse_lue,
             parcelles=json.dumps(situation.parcelles),
             lu_le=horloge.maintenant(),

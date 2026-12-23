@@ -217,9 +217,17 @@ def test_situer_rattacher_tourner(ign):
         plan = admin.put("/plan/angle", json={"angle": 90}).json()
         assert (plan["largeur"], plan["hauteur"]) == pytest.approx((34.0, 44.0))
 
-        #  Relire la source garde le rattachement du contour de même référence.
+        #  Relire la source garde le rattachement du contour de même référence, et l'angle.
         plan = admin.post("/plan/situer", json={"parcelles": choisies}).json()
         assert [c["batiment_id"] for c in plan["contours"]] == [batiment_id, None, None]
+        assert plan["angle"] == 90.0
+
+        #  Tourner sans fin reste dans les bornes : l'angle servi est ramené.
+        for _ in range(5):
+            reponse = admin.put("/plan/angle", json={"angle": plan["angle"] + 90})
+            assert reponse.status_code == 200, reponse.text
+            plan = reponse.json()
+            assert -180 < plan["angle"] <= 180
         with Session(moteur) as s:
             assert len(s.exec(select(PlanBatiment)).all()) == 3
 

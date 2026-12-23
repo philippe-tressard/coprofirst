@@ -27,7 +27,7 @@ export function formesDuPlan(
 	libres: boolean,
 	surligne: number | null = null,
 ): FormePlan[] {
-	if (!plan) return [];
+	if (!plan?.situe) return [];
 	const parcelles = plan.parcelles.map((p, i) => ({
 		cle: `p${i}`,
 		nature: 'parcelle' as const,

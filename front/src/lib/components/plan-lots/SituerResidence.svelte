@@ -139,14 +139,23 @@
 							})}
 						</label>
 					{/each}
-					<button
-						class="btn btn-primary btn-sm"
-						on:click={lireBatiments}
-						disabled={enCours || cochees.size === 0}
-						aria-busy={enCours}
-					>
-						{$t('Lire les bâtiments')}
-					</button>
+					<div class="gestes">
+						<button
+							class="btn btn-primary btn-sm"
+							on:click={lireBatiments}
+							disabled={enCours || cochees.size === 0}
+							aria-busy={enCours}
+						>
+							{$t('Lire les bâtiments')}
+						</button>
+						<button
+							class="btn btn-outline btn-sm"
+							on:click={() => (candidats = null)}
+							disabled={enCours}
+						>
+							{$t('Annuler')}
+						</button>
+					</div>
 				</fieldset>
 			</div>
 		{:else if plan?.situe}
@@ -255,6 +264,7 @@
 		gap: 0.4rem;
 		align-items: flex-start;
 	}
+	.gestes,
 	.rotation {
 		display: flex;
 		flex-wrap: wrap;
