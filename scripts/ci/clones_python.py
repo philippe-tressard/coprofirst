@@ -94,7 +94,9 @@ PLAFOND_CLONES = 4
 #: relevé INCONNU et le lancement direct mis en commun, les mises en place des tests de
 #: l'API et les relevés d'envois des specs (`e2e/releves.ts`) écrits une fois ; `front/src` :
 #: 62 le même jour, le retrait du corps d'une carte et la marge d'un titre de section
-#: remontés dans `styles/composants.css`.
+#: remontés dans `styles/composants.css`. Le 23/12/2026, la montée à jscpd 5.4.4 (#3915)
+#: recale `front/e2e` à 58 et `front/src` à 64 : sur `front/src`, aucun clone neuf, seulement
+#: les deux faux positifs que 5.4.4 est seul à voir (#3820, ci-dessous).
 #:
 #: 🔴 **La version de jscpd change le compte** (#3820) : 5.4.4 en voit plus que 5.4.3 sur le
 #: MÊME arbre — des blocs de cinq lignes, juste au-dessus du seuil de 50 tokens. Mesuré le
@@ -110,8 +112,8 @@ PLAFONDS = {
     "api/app": PLAFOND_CLONES,
     "api/tests": 35,
     "front/scripts": 42,
-    "front/e2e": 59,
-    "front/src": 62,
+    "front/e2e": 58,
+    "front/src": 64,
 }
 
 #: Le langage que jscpd lit, par dossier de premier niveau ou par chemin complet.
