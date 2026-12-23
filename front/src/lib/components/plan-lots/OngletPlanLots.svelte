@@ -24,6 +24,7 @@
 	import { lieu } from '#lib/lieu.svelte.ts';
 	import { contientTousLesMots } from '#lib/texte.ts';
 	import { fmtNombre } from '#lib/utils.ts';
+	import PlanResidenceLecture from './PlanResidenceLecture.svelte';
 	import RangeeLots from './RangeeLots.svelte';
 
 	let schema: SchemaCoupe | null = null;
@@ -67,6 +68,8 @@
 		if (lotDemande !== null) montrer(lotDemande);
 	});
 </script>
+
+<PlanResidenceLecture />
 
 <ReglagesListe>
 	<ChampRecherche

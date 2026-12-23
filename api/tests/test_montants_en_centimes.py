@@ -26,6 +26,9 @@ FLOTTANTES = {
     ("lot", "superficie"): "une surface en m², pas un montant",
     ("user_lot", "quote_part"): "des millièmes de copropriété, pas un montant",
     ("historique_telemetrie", "duree_secondes"): "une durée, pas un montant",
+    ("plan_repere", "longitude"): "des degrés (WGS 84), pas un montant",
+    ("plan_repere", "latitude"): "des degrés (WGS 84), pas un montant",
+    ("plan_repere", "angle"): "un angle en degrés, pas un montant",
 }
 
 

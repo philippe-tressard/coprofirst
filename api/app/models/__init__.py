@@ -24,6 +24,8 @@ from app.models.courriel import MessageVerse as MessageVerse
 from app.models.courriel import VersementCourriel as VersementCourriel
 from app.models.courriel import CourrielAClasser as CourrielAClasser
 from app.models.perimetre import LotPerimetre as LotPerimetre
+from app.models.plan import PlanBatiment as PlanBatiment
+from app.models.plan import PlanRepere as PlanRepere
 from app.models.perimetre import Perimetre as Perimetre
 from app.models.equipements import Equipement as Equipement
 from app.models.equipements import EquipementPerimetre as EquipementPerimetre
