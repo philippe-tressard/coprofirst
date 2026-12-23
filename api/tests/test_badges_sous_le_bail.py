@@ -9,6 +9,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 from fastapi import HTTPException
 from sqlalchemy import event
@@ -26,6 +28,9 @@ from app.routers.bailleur.acces_conseil import (
     remettre_acces,
     rendre_acces,
 )
+from app.routers.bailleur.arrivants import terminer_arrivant
+from app.routers.bailleur.baux import supprimer_bail
+from app.routers.bailleur.commun import BailTerminer
 from tests.aides_base import compte
 from tests.aides_location import arrivant_saisi, conseil, lot_neuf, rattacher_au_lot
 
@@ -101,6 +106,24 @@ def test_tout_recuperer_reprend_ce_que_l_ecran_montre_chez_ce_locataire(session)
     for badge, tenu_par in ((ailleurs, autre.id), (sans_bail_ailleurs, None)):
         session.refresh(badge)
         assert (badge.chez_locataire, badge.bail_id) == (True, tenu_par)
+
+
+@pytest.mark.parametrize("geste", ["fin", "suppression"])
+def test_la_fin_d_un_bail_ne_rend_que_les_badges_de_ce_bail(session, geste):
+    """#3962 élargit « Tout récupérer », pas la fin d'un bail : le badge sans bail reste."""
+    cs = conseil(session)
+    lot = lot_neuf(session, "64")
+    bail = arrivant_saisi(session, cs, lot)
+    du_bail = _vigik(session, lot, "V-64", chez_locataire=True, bail_id=bail.id)
+    sans_bail = _vigik(session, lot, "V-65", chez_locataire=True)
+
+    if geste == "fin":
+        terminer_arrivant(bail.id, BailTerminer(date_sortie_reelle=date(2027, 1, 1)), cs, session)
+    else:
+        supprimer_bail(bail.id, cs, session)
+    for badge, chez in ((du_bail, False), (sans_bail, True)):
+        session.refresh(badge)
+        assert (badge.chez_locataire, badge.bail_id) == (chez, None)
 
 
 def test_le_badge_d_un_autre_lot_reste_a_son_locataire(session):
