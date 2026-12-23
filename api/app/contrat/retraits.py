@@ -47,7 +47,7 @@ RETRAITS: dict[str, tuple[str, str]] = {
     "GET /ecrans/moi/communaute": ("3.131.0", _ECRAN_DE_HALL),
     "GET /ecrans/moi/communaute/annonces/{annonce_id}/photos/{rang}": ("3.131.0", _ECRAN_DE_HALL),
     "GET /admin/fiches/personnes/{compte_id} → $.lots[].occupant": (
-        "4.24.0",
+        "4.25.0",
         "remplacé par `occupants` : un bail ne porte qu'un nom, un logement loué a parfois "
         "deux occupants",
     ),
