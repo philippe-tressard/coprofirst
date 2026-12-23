@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  lib-precheck-lot.sh — les points du LOT, avant le push : 0a à 0h, 15 et 16
+#  lib-precheck-lot.sh — les points du LOT, avant le push : 0a à 0i, 15 et 16
 #
 #  Extraits de `precheck-mep.sh` le 25/09/2026 (#1282) : le mode `--post-mep`
 #  ne doit PAS les exécuter, et le fichier était à 500 lignes pile — son propre
@@ -251,6 +251,16 @@ case "$L0H" in
   *) V0H=INCONNU; D0H="contrôle non exécuté — lancer avec le venv du rejeu (python du lot)" ;;
 esac
 rapporter 0h "$V0H" "Migrations de texte légal : prise sur le servi" "$D0H"
+
+# 0i — un test rejoue-t-il une migration déjà livrée ? (#3983)
+#      La suite le refuse sur l'AVANT-dernière étiquette : verte ici et sur la PR, elle
+#      rougissait sur `main` dès que le train posait la sienne (v4.30.0, test de la 0403).
+L0I=$(python scripts/poste/verifier_tests_migrations.py --version-main "${V_MAIN:-}" 2>/dev/null | tail -1)
+case "$L0I" in
+  OK\|*|FAIL\|*|INCONNU\|*) V0I=${L0I%%|*}; D0I=${L0I#*|} ;;
+  *) V0I=INCONNU; D0I="contrôle non exécuté — lancer avec le venv du rejeu (python du lot)" ;;
+esac
+rapporter 0i "$V0I" "Aucun test d'une migration déjà livrée" "$D0I"
 
 # 15 — endpoints orphelins (poste de dev, avant le push)
 if [ -d api/tests ]; then

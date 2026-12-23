@@ -22,6 +22,7 @@ Les titres et numéros de section sont ceux de toujours : un renvoi se lit au so
   `jouer_pas`) et se retire au train suivant sa MEP — la migration ne se rejoue plus en
   production. 🔒 `test_migrations_livrees_sans_test.py` refuse un chargement d'une migration que
   l'avant-dernière étiquette `v*` porte ; un appel non résolu se déclare dans `EXCEPTIONS` (#3439).
+  Le point 0i du pré-check joue la même règle sur la dernière, avant de publier (#3983).
 - **Licences tierces** (#1542, #1543) : `scripts/ci/licences_tierces.py` juge chaque
   dépendance de `front/`, `whatsapp-bridge/` et `api/` contre une liste blanche. Une licence
   hors liste = une exception NOMMÉE avec son motif dans `scripts/ci/licences_politique.py`
