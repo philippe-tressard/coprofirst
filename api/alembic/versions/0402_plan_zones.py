@@ -4,16 +4,16 @@ Deuxième étape du plan à l'échelle (spec `plan-des-lots.md`, D29) : la dispo
 que l'éditeur dessine. Trois tables neuves, vides : l'image précédente les ignore, revenir en
 arrière reste un changement d'image (#1757).
 
-Revision ID: 0399
-Revises: 0398
+Revision ID: 0402
+Revises: 0400
 """
 
 import sqlalchemy as sa
 
 from alembic import op
 
-revision = "0399"
-down_revision = "0398"
+revision = "0402"
+down_revision = "0400"
 branch_labels = None
 depends_on = None
 
