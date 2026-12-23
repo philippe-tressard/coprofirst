@@ -19,7 +19,7 @@
 	import { fmtNombre } from '#lib/utils.ts';
 	import CadreFiche from './CadreFiche.svelte';
 	import ChampsFiche from './ChampsFiche.svelte';
-	import PersonneFiche from './PersonneFiche.svelte';
+	import PersonnesFiche from './PersonnesFiche.svelte';
 	import SectionFiche from './SectionFiche.svelte';
 	import TableAccesFiche from './TableAccesFiche.svelte';
 	import TableAffairesFiche from './TableAffairesFiche.svelte';
@@ -31,7 +31,7 @@
 
 	$: c = fiche.compte;
 	$: p = fiche.participation;
-	/** Un locataire, un occupant : à qui est le lot — la colonne ne paraît que pour lui. */
+	/** À qui est le lot : la colonne ne paraît que s'il n'est pas à la personne seule. */
 	$: avecCopro = fiche.lots.some((lot) => lot.coproprietaires.length > 0);
 	let sections: SectionDeFiche[];
 	$: sections = [
@@ -119,15 +119,11 @@
 					</td>
 					<td>{lot.type_lien_libelle}</td>
 					<td>
-						{#each lot.occupants as occupant, i (occupant.id ?? occupant.nom)}
-							{#if i > 0}<br />{/if}<PersonneFiche personne={occupant} />
-						{/each}
+						<PersonnesFiche personnes={lot.occupants} />
 					</td>
 					{#if avecCopro}
 						<td>
-							{#each lot.coproprietaires as copro, i (copro.id ?? copro.nom)}
-								{#if i > 0}<br />{/if}<PersonneFiche personne={copro} />
-							{/each}
+							<PersonnesFiche personnes={lot.coproprietaires} />
 						</td>
 					{/if}
 				</tr>
@@ -172,7 +168,7 @@
 	</SectionFiche>
 
 	<SectionFiche {sections} code="acces">
-		<TableAccesFiche acces={fiche.acces} lecteurDe={c.id} />
+		<TableAccesFiche acces={fiche.acces} />
 	</SectionFiche>
 
 	<SectionFiche {sections} code="dossiers">

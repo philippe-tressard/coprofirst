@@ -15,9 +15,17 @@
  *
  *  Les réponses simulées vivent dans `fiches-conseil-donnees.ts`.
  */
+import type { Page } from '@playwright/test';
+import type { FichePersonne } from '../src/lib/api';
 import { attendreHydratation, expect, MEMBRE_CS, test } from './aides';
 import { attendreSansDefilementHorizontal, elargirLeTexte } from './defilement';
-import { A_VERIFIER, BAILLERESSE, FICHE_PERSONNE, simulerFiches } from './fiches-conseil-donnees';
+import {
+	A_VERIFIER,
+	BAILLERESSE,
+	CONJOINT_COPRO,
+	FICHE_PERSONNE,
+	simulerFiches,
+} from './fiches-conseil-donnees';
 
 test('les filtres se cumulent dans l’adresse, et la ligne ouvre la fiche', async ({ page }) => {
 	const recherches = await simulerFiches(page);
@@ -211,19 +219,48 @@ test('un même écart sur deux lots : deux constats, pas de page d’erreur (#38
 	await expect(aVerifier).toContainText('Lot 316');
 });
 
-test('la fiche d’un locataire nomme le copropriétaire du lot', async ({ page }) => {
+/** La fiche de ce compte, son premier lot ainsi complété — rend la section des lots. */
+async function ouvrirAvecLot(page: Page, id: number, lot: Partial<FichePersonne['lots'][number]>) {
 	await simulerFiches(page);
-	const lot = { ...FICHE_PERSONNE.lots[0], type_lien: 'locataire', coproprietaires: [BAILLERESSE] };
-	const fiche = { ...FICHE_PERSONNE, lots: [lot] };
-	await page.route('**/api/admin/fiches/personnes/9', (route) => route.fulfill({ json: fiche }));
-	await page.goto('/espace-cs/fiches?personne=9');
+	const fiche = { ...FICHE_PERSONNE, lots: [{ ...FICHE_PERSONNE.lots[0], ...lot }] };
+	fiche.acces = fiche.acces.map((a) => ({ ...a, porteurs: [BAILLERESSE, CONJOINT_COPRO] }));
+	await page.route(`**/api/admin/fiches/personnes/${id}`, (route) =>
+		route.fulfill({ json: fiche }),
+	);
+	await page.goto(`/espace-cs/fiches?personne=${id}`);
 	await attendreHydratation(page);
-	const lots = page.getByRole('region', { name: /Lots et liens/ });
+	return page.getByRole('region', { name: /Lots et liens/ });
+}
+
+test('la fiche d’un locataire nomme le copropriétaire du lot', async ({ page }) => {
+	const lots = await ouvrirAvecLot(page, 9, {
+		type_lien: 'locataire',
+		coproprietaires: [BAILLERESSE],
+	});
 	await expect(lots.getByRole('columnheader', { name: 'Copropriétaire' })).toBeVisible();
 	await expect(lots.getByRole('link', { name: 'Claire MERCIER' })).toBeVisible();
+	const dossiers = page.getByRole('region', { name: /Dossiers/ });
+	await expect(dossiers.getByRole('link', { name: 'Claire MERCIER' })).toHaveAttribute(
+		'href',
+		/personne=7/,
+	);
 	await page.goto('/espace-cs/fiches?personne=7'); //  une bailleresse : pas de colonne
 	await expect(page.getByRole('heading', { name: 'Claire MERCIER' })).toBeVisible();
 	await expect(lots.getByRole('columnheader', { name: 'Copropriétaire' })).toHaveCount(0);
+});
+
+test('la fiche d’une copropriétaire mène à celle de son conjoint inscrit', async ({ page }) => {
+	const lots = await ouvrirAvecLot(page, 7, { coproprietaires: [BAILLERESSE, CONJOINT_COPRO] });
+	const badges = page.getByRole('region', { name: /Badges et télécommandes/ });
+	for (const section of [lots, badges]) {
+		await expect(section.getByRole('link', { name: 'Marc PERRIN' })).toHaveAttribute(
+			'href',
+			/personne=11/,
+		);
+		//  Son propre nom, lui, ne renvoie pas à la fiche qu'on lit.
+		await expect(section.getByText('Claire MERCIER')).toBeVisible();
+		await expect(section.getByRole('link', { name: 'Claire MERCIER' })).toHaveCount(0);
+	}
 });
 
 test('la recherche et la fiche tiennent dans la largeur de l’écran @mise-en-page', async ({

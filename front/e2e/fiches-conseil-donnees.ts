@@ -73,6 +73,13 @@ export const BAILLERESSE = personne({
 	courriel: 'claire.mercier@exemple.test',
 	autres_lots: ['Cave 412'],
 });
+//  Son conjoint, inscrit lui aussi : copropriétaire du même lot.
+export const CONJOINT_COPRO = personne({
+	id: 11,
+	nom: 'Marc PERRIN',
+	lien: 'bailleur',
+	lien_libelle: 'Copropriétaire bailleur',
+});
 //  Le locataire n'a pas de compte : le bail est tout ce qu'on en sait.
 const LOCATAIRE = personne({
 	nom: 'Paul ROUSSEL',
@@ -137,6 +144,7 @@ const BADGE: FicheLot['acces'][number] = {
 	},
 	peut_confier: false,
 	porteur_nom: 'Claire MERCIER',
+	porteurs: [BAILLERESSE],
 	porteur_id: 7,
 	porteur_rang: 0,
 	porteur_sans_compte: false,
@@ -160,7 +168,7 @@ const AFFAIRE: FicheLot['affaires'][number] = {
 	close: false,
 	lot_id: 12,
 	lot_nom: 'Logement 214',
-	auteur_nom: 'Claire MERCIER',
+	auteur: BAILLERESSE,
 	cree_le: '2026-10-02T08:00:00',
 	ferme_le: null,
 };

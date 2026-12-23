@@ -39,10 +39,10 @@ from app.utils.bienvenue_locataire import accueillir
 from app.utils.locataire_du_bail import rattacher_compte
 from app.utils.whatsapp_message import construire_message
 from tests.aides_base import compte, moteur_de_test
-from tests.aides_location import arrivant_saisi, conseil, lot_neuf
+from tests.aides_location import ARRIVEE, arrivant_saisi, conseil, lot_neuf
 
 #: Ce que le bail porte et que personne ne doit lire dans le message.
-SECRETS = {
+TUS_PAR_LE_MESSAGE = {
     "locataire_email": "ne-doit-pas-sortir@exemple.test",
     "locataire_telephone": "0600000000",
     "notes": "NOTE-DU-CONSEIL",
@@ -120,6 +120,25 @@ def test_le_message_ne_part_qu_une_fois_par_personne(session):
     assert cave.bienvenue_publiee
     with pytest.raises(HTTPException):
         _publier(session, cave.id, cs)
+
+
+def test_une_entree_inconnue_ne_change_pas_qui_est_accueilli(session):
+    """Sans date d'entrée (#3956) : une personne à deux lots reste une, deux prénoms sous le
+    même nom restent deux — chacun son message."""
+    cs, bat = conseil(session), _batiment(session)
+
+    def saisir(numero, prenom, entree, **champs):
+        lot = _lot(session, numero, **champs)
+        return arrivant_saisi(session, cs, lot, locataire_prenom=prenom, date_entree=entree)
+
+    appart = saisir("B-20", "Alice", ARRIVEE, bat=bat)
+    parking = saisir("B-420", "Alice", None, type_lot=TypeLot.parking)
+    homonyme = saisir("B-21", "Paul", None, bat=bat)
+
+    _publier(session, parking.id, cs)
+    assert _servi(session, cs, appart.id).bienvenue_publiee
+    assert not _servi(session, cs, homonyme.id).bienvenue_publiee
+    _publier(session, homonyme.id, cs)
 
 
 def test_un_membre_du_conseil_accueille_deux_locataires(session):
@@ -248,8 +267,8 @@ def test_un_autre_du_même_nom_garde_sa_propre_annonce(session, prenom, meme_bat
 def test_rien_de_personnel_ne_sort_ni_au_fil_ni_au_groupe(session):
     cs, bat = conseil(session), _batiment(session)
     _allumer_le_groupe(session)
-    lot = _lot(session, "LOT-SECRET-77", bat)
-    bail = arrivant_saisi(session, cs, lot, locataire_prenom="Alice", **SECRETS)
+    lot = _lot(session, "LOT-77-TU", bat)
+    bail = arrivant_saisi(session, cs, lot, locataire_prenom="Alice", **TUS_PAR_LE_MESSAGE)
 
     annonce, rendu, taches = _publier(session, bail.id, cs, whatsapp=True)
 
@@ -263,8 +282,8 @@ def test_rien_de_personnel_ne_sort_ni_au_fil_ni_au_groupe(session):
     assert "Alice" in message and "Bâtiment 3" in message
     #  … et rien d'autre : jugé sur le texte qui part, pas sur l'intention.
     for texte in (annonce.titre + annonce.description, message):
-        for secret in (*SECRETS.values(), lot.numero):
-            assert secret not in texte
+        for tu in (*TUS_PAR_LE_MESSAGE.values(), lot.numero):
+            assert tu not in texte
 
 
 def test_sans_la_case_rien_ne_part_au_groupe(session):
