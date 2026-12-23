@@ -33,6 +33,8 @@ TECHNIQUES: dict[str, str] = {
     "utils/remontees_bug/tri.py:une proposition de copropriété, et elle seule, porte une "
     "catégorie": "verdict d'agent",
     "utils/remontees_bug/tri.py:catégorie hors de la liste fermée": "verdict d'agent",
+    "utils/remontees_bug/correctif.py:un correctif, et lui seul, nomme ses tests": "verdict d'agent",
+    "utils/remontees_bug/correctif.py:un test hors de api/tests/test_*.py": "verdict d'agent",
     #  Un écrit au ticket (#3734) : envoyé par une installation au relais, un programme
     #  sans langue, comme les refus du registre (`gardes`).
     "utils/remontees_bug/sortants.py:état des images inconnu": "écrit d'une installation",
