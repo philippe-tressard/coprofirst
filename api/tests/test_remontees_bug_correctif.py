@@ -8,8 +8,6 @@ signalement, ce qui peut entrer dans le dépôt public, et les secrets de chaque
 
 from __future__ import annotations
 
-import ast
-import importlib
 import inspect
 import json
 import pathlib
@@ -21,6 +19,7 @@ import yaml
 
 from app.utils.remontees_bug import contrat, tri
 from app.utils.remontees_bug import correctif as cf
+from tests.aides_remontees_bug import appels_print, importer_script
 
 RACINE = pathlib.Path(__file__).resolve().parents[2]
 WORKFLOW = RACINE / "infra" / "signalements" / "tri-signalements.yml"
@@ -31,8 +30,7 @@ JOBS_DU_PALIER = ("choisir", "corriger", "eprouver", "relire", "proposer")
 @pytest.fixture
 def script(monkeypatch):
     """Le script du workflow, importé comme un module (il vit hors du paquet `app`)."""
-    monkeypatch.syspath_prepend(str(SCRIPT.parent))
-    return importlib.import_module(SCRIPT.stem)
+    return importer_script(monkeypatch, "corriger_signalement")
 
 
 def _patch(*fichiers: tuple[str, str | None, str | None]) -> str:
@@ -161,7 +159,7 @@ def test_supprimer_renommer_ou_un_binaire_est_sensible():
     [
         ('CLE = "sk-ant-api03-abcdef"', "secret"),
         ('JETON = "ghs_' + "a" * 36 + '"', "secret"),
-        ('courriel = "voisin@orange.fr"', "adresse de courriel"),
+        ('courriel = "voisin@boite.localhost"', "adresse de courriel"),
         ('tel = "06 12 34 56 78"', "téléphone"),
     ],
 )
@@ -322,12 +320,7 @@ def test_le_robot_ne_fusionne_jamais():
 
 
 def test_le_journal_du_correcteur_ne_porte_aucun_texte():
-    source = SCRIPT.read_text(encoding="utf-8")
-    appels = [
-        ast.get_source_segment(source, n)
-        for n in ast.walk(ast.parse(source))
-        if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "print"
-    ]
+    appels = appels_print(SCRIPT)
     assert len(appels) >= 8
     for appel in appels:
         assert not re.search(r"title|body|donnees|signalement\"|resume|remarques|patch\b", appel), (
