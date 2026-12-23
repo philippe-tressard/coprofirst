@@ -135,7 +135,8 @@ coupe.
 ### « Où se trouve mon lot » (#3990)
 
 Dans « Mes lots & accès », la fiche d'un lot montre le plan de son niveau (arbitrage de
-l'auteur, 23/12/2026). Mon lot y est en couleur, avec sa porte et son nom. Les autres lots
+l'auteur, 23/12/2026), sous le texte et sur toute la largeur. Mon lot y est en couleur, avec
+son nom, et sa porte en rouge gras. Les autres lots
 sont gris et **muets** : ni numéro, ni nature, ni porte. Un local technique n'y est pas nommé.
 
 - **Mes lots** : ceux qu'un lien actif rattache au compte, et ceux qu'il loue par un bail en

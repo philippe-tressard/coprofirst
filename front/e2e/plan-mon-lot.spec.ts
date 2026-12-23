@@ -102,6 +102,11 @@ test('la fiche de mon lot montre son étage, le lot en valeur et rien à toucher
 	await expect(dessin).toBeVisible();
 	await expect(dessin.locator('.zone.allume')).toHaveCount(1);
 	await expect(dessin).toContainText('Logement 11');
+	await expect(dessin.locator('.porte-allumee')).toHaveCount(1);
+	//  Le plan est sous le texte de la fiche, jamais à côté.
+	const texte = await page.locator('.carte-lot dl').boundingBox();
+	const cadre = await dessin.boundingBox();
+	expect(cadre!.y).toBeGreaterThan(texte!.y + texte!.height);
 	await expect(dessin).toContainText('Entrée résidence (RDC)');
 	await expect(plan(page)).toContainText('Autres lots');
 	await expect(dessin.locator('[role="button"]')).toHaveCount(0);

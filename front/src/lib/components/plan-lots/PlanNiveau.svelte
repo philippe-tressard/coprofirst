@@ -58,6 +58,9 @@
 
 	const estAllumee = (z: ZoneATracer, ids: Set<number>, c: ZoneATracer | null) =>
 		z.id === c?.id || z.lots.some((l) => ids.has(l.id));
+	$: portesAllumees = niveau.zones
+		.filter((z) => estAllumee(z, allumes, choisie))
+		.flatMap((z) => z.seuils);
 	const nomDe = (z: ZoneATracer) => z.lots.map((l) => l.nom_du_lot).join(', ');
 
 	function auClavier(e: KeyboardEvent, z: ZoneATracer) {
@@ -126,6 +129,10 @@
 						allume={estAllumee(z, allumes, choisie)}
 					/>
 				{/if}
+			{/each}
+			<!--  Par-dessus toutes les zones : le couloir, tracé après, en couvrait la moitié. -->
+			{#each portesAllumees as s, i (i)}
+				<polyline class="porte-allumee" points={tracer(s)} vector-effect="non-scaling-stroke" />
 			{/each}
 			{#each niveau.entrees as e, i (i)}
 				<FlecheEntree depuis={e.depuis} vers={e.vers} libelle={e.libelle} taille={tailleMax} />
@@ -238,6 +245,13 @@
 	.lot:focus-visible :global(.zone) {
 		stroke: var(--color-accent);
 		stroke-width: 5;
+	}
+	/*  La porte du lot en valeur : en rouge gras (demande du 23/12/2026). */
+	.porte-allumee {
+		fill: none;
+		stroke: var(--color-danger);
+		stroke-width: 6;
+		pointer-events: none;
 	}
 	.echelle line {
 		stroke: var(--color-text);

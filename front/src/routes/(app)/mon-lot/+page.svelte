@@ -43,7 +43,7 @@
 	import { bauxParEtat } from '#lib/bail.ts';
 	import LotsBailleur from '#lib/components/LotsBailleur.svelte';
 	import LotsLocataire from '#lib/components/LotsLocataire.svelte';
-	import LotEtPlan from '#lib/components/plan-lots/LotEtPlan.svelte';
+	import PlanDuLot from '#lib/components/plan-lots/PlanDuLot.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { lotSitue, pastillesDeLots } from '#lib/nom-lot.ts';
 	import { t } from '#lib/i18n/index.ts';
@@ -334,21 +334,20 @@
 					<h2 class="carte-lot-titre">
 						{lotSitue(selectedLot.batiment_nom, selectedLot.nom_du_lot)}
 					</h2>
-					<LotEtPlan lotId={selectedLot.id} {niveaux} erreur={erreurPlan}>
-						<CaracteristiquesLot
-							typeComplet={selectedLot.libelle_type_complet}
-							etageLibelle={selectedLot.etage_libelle}
-							superficie={selectedLot.superficie}
-							designation={selectedLot}
-						>
-							<svelte:fragment slot="avant">
-								<dt>{$t('Lot')}</dt>
-								<dd>{selectedLot.numero}</dd>
-								<dt>{$t('Bâtiment')}</dt>
-								<dd>{selectedLot.batiment_nom ?? '—'}</dd>
-							</svelte:fragment>
-						</CaracteristiquesLot>
-					</LotEtPlan>
+					<CaracteristiquesLot
+						typeComplet={selectedLot.libelle_type_complet}
+						etageLibelle={selectedLot.etage_libelle}
+						superficie={selectedLot.superficie}
+						designation={selectedLot}
+					>
+						<svelte:fragment slot="avant">
+							<dt>{$t('Lot')}</dt>
+							<dd>{selectedLot.numero}</dd>
+							<dt>{$t('Bâtiment')}</dt>
+							<dd>{selectedLot.batiment_nom ?? '—'}</dd>
+						</svelte:fragment>
+					</CaracteristiquesLot>
+					<PlanDuLot lotId={selectedLot.id} {niveaux} erreur={erreurPlan} />
 				</div>
 			{/if}
 		{/if}

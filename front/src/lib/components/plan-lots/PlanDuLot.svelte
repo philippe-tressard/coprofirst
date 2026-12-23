@@ -43,6 +43,14 @@
 {/if}
 
 <style>
+	/*  Sous ce qu'on dit du lot, sur toute la largeur de sa carte (arbitrage du 23/12/2026). */
+	section,
+	.echec {
+		margin-top: 1.25rem;
+	}
+	section:first-child {
+		margin-top: 0;
+	}
 	h3 {
 		display: flex;
 		flex-wrap: wrap;
@@ -59,7 +67,7 @@
 		color: var(--color-text-muted);
 	}
 	.echec {
-		margin: 0;
+		margin-bottom: 0;
 		font-size: var(--fs-sm);
 		color: var(--color-text-muted);
 	}

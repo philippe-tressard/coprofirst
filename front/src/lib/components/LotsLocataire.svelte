@@ -16,7 +16,7 @@
 <script lang="ts">
 	import BadgeStatutBail from '#lib/components/BadgeStatutBail.svelte';
 	import CaracteristiquesLot from '#lib/components/CaracteristiquesLot.svelte';
-	import LotEtPlan from '#lib/components/plan-lots/LotEtPlan.svelte';
+	import PlanDuLot from '#lib/components/plan-lots/PlanDuLot.svelte';
 	import BadgesDuBail from '#lib/components/BadgesDuBail.svelte';
 	import BauxSupprimes from '#lib/components/BauxSupprimes.svelte';
 	import BlocBail from '#lib/components/BlocBail.svelte';
@@ -86,17 +86,16 @@
 				>
 					{#snippet details()}
 						<div class="caracteristiques">
-							<LotEtPlan
+							<CaracteristiquesLot
+								typeComplet={bail.lot_libelle_type_complet}
+								etageLibelle={bail.lot_etage_libelle}
+								superficie={bail.lot_superficie}
+							/>
+							<PlanDuLot
 								lotId={bail.statut === 'termine' ? null : bail.lot_id}
 								{niveaux}
 								erreur={bail.statut === 'termine' ? '' : erreurPlan}
-							>
-								<CaracteristiquesLot
-									typeComplet={bail.lot_libelle_type_complet}
-									etageLibelle={bail.lot_etage_libelle}
-									superficie={bail.lot_superficie}
-								/>
-							</LotEtPlan>
+							/>
 						</div>
 						{#if bail.statut !== 'termine'}
 							<BadgesDuBail
@@ -140,14 +139,13 @@
 	{#each section.lots as lot (lot.id)}
 		<div class="card largeur-saisie carte-lot">
 			<h2 class="carte-lot-titre">{lotSitue(lot.batiment_nom, lot.nom_du_lot)}</h2>
-			<LotEtPlan lotId={lot.id} {niveaux} erreur={erreurPlan}>
-				<CaracteristiquesLot
-					typeComplet={lot.libelle_type_complet}
-					etageLibelle={lot.etage_libelle}
-					superficie={lot.superficie}
-					designation={lot}
-				/>
-			</LotEtPlan>
+			<CaracteristiquesLot
+				typeComplet={lot.libelle_type_complet}
+				etageLibelle={lot.etage_libelle}
+				superficie={lot.superficie}
+				designation={lot}
+			/>
+			<PlanDuLot lotId={lot.id} {niveaux} erreur={erreurPlan} />
 		</div>
 	{/each}
 {/each}
