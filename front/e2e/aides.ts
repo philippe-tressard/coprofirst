@@ -273,8 +273,6 @@ const REPONSES_PAR_DEFAUT: Record<string, unknown> = {
 		cave: [],
 		parking: [],
 	},
-	//  `bailleur.monBail()` rend `null` sans bail — une liste vide passerait pour un bail.
-	'/api/bailleur/mon-bail': null,
 	//  `TableauDesCharges` : « Mes lots » lit le tableau de ses charges (#2507) — vide,
 	//  comme pour un compte sans part lisible. Un spec qui en montre un le simule
 	//  par `chargesSimulees`.

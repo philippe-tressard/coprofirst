@@ -1,6 +1,7 @@
 <!--
-  **La vue locataire de « Mes lots »** — le lot loué, son bail et son
-  propriétaire, puis les lots que le locataire possède en propre.
+  **La vue locataire de « Mes lots »** — ses baux, dans la carte de l'Espace CS › Baux
+  (`BlocBail`), en lecture : le lot, les badges confiés, l'inventaire et l'historique ;
+  puis les lots qu'il possède en propre (#3974).
 
   Extraite de `mon-lot/+page.svelte` le 01/10/2026 (#779), en pendant de
   `LotsBailleur` : la page choisit la vue selon le rôle, chaque vue rend la
@@ -15,28 +16,32 @@
 <script lang="ts">
 	import BadgeStatutBail from '#lib/components/BadgeStatutBail.svelte';
 	import CaracteristiquesLot from '#lib/components/CaracteristiquesLot.svelte';
-	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
+	import BadgesDuBail from '#lib/components/BadgesDuBail.svelte';
+	import BauxSupprimes from '#lib/components/BauxSupprimes.svelte';
+	import BlocBail from '#lib/components/BlocBail.svelte';
+	import SectionRepliee from '#lib/components/SectionRepliee.svelte';
 	import TableauCharges from '#lib/components/TableauCharges.svelte';
 	import QuestionsLocation from '#lib/components/QuestionsLocation.svelte';
-	import type { BailLocataire, MonLot } from '#lib/api/index.ts';
-	import { entreeDuBail } from '#lib/bail.ts';
-	import { fmtDateShort } from '#lib/date.ts';
+	import { bailleur, type Location, type MonLot } from '#lib/api/index.ts';
+	import { TITRE_ARCHIVES } from '#lib/archives.ts';
+	import { bauxParEtat, parCle } from '#lib/bail.ts';
 	import { t } from '#lib/i18n/index.ts';
 
-	/** Le bail du locataire (`bailleur.monBail()`), ou `null` s'il n'en a pas. */
-	export let bail: BailLocataire | null = null;
+	/** Ses baux (`bailleur.mesLocations()`), terminés compris (#3974). */
+	export let baux: Location[] = [];
 	/** Ses lots : ceux qu'il LOUE (`type_lien` locataire) et ceux qu'il possède. */
 	export let lots: MonLot[] = [];
 	/** Appelé quand il vient de dire ce qu'il loue : la page relit ses lots. */
 	export let onRattache: () => void = () => {};
 
+	$: ({ actifs: enCours, termines } = bauxParEtat(baux));
 	//  Sans bail, un lot loué se lit sur son lien (04/10/2026) : le locataire
 	//  l'a déclaré lui-même, d'après le fichier des lots (`QuestionsLocation`).
 	$: loues = lots.filter((l) => l.type_lien === 'locataire');
 	//  Une seule carte de lot pour les deux listes ; celle des lots loués se tait
 	//  quand un bail les montre déjà.
 	$: sections = [
-		{ titre: $t('🏠 Lots loués'), lots: bail ? [] : loues, enPropre: false },
+		{ titre: $t('🏠 Lots loués'), lots: enCours.length > 0 ? [] : loues, enPropre: false },
 		{
 			titre: $t('🏢 Lots en propriété'),
 			lots: lots.filter((l) => l.type_lien !== 'locataire'),
@@ -45,46 +50,73 @@
 	].filter((s) => s.lots.length > 0);
 </script>
 
-{#if bail}
-	<div class="lots-section-label">🏠 {$t('Lot loué')}</div>
-	<div class="card largeur-saisie carte-lot">
-		<div class="carte-lot-entete">
-			<span class="lbc-lot-badge">{bail.lot_batiment_nom ?? '—'} / {bail.lot_numero ?? '—'}</span>
-			<BadgeStatutBail statut={bail.statut} compact />
-		</div>
-		<CaracteristiquesLot
-			typeComplet={bail.lot_libelle_type_complet}
-			etageLibelle={bail.lot_etage_libelle}
-			superficie={bail.lot_superficie}
-		>
-			<svelte:fragment slot="avant">
-				<dt>{$t('Bâtiment')}</dt>
-				<dd>{bail.lot_batiment_nom ?? '—'}</dd>
-			</svelte:fragment>
-			<svelte:fragment slot="apres">
-				<dt>{$t('Entrée')}</dt>
-				<dd>{entreeDuBail(bail, $t, fmtDateShort)}</dd>
-				{#if bail.date_sortie_prevue}
-					<dt>{$t('Sortie prévue')}</dt>
-					<dd>{fmtDateShort(bail.date_sortie_prevue)}</dd>
-				{/if}
-			</svelte:fragment>
-		</CaracteristiquesLot>
-		{#if bail.bailleur_nom || bail.bailleur_prenom}
-			<div class="proprietaire">
-				🏢 <PhraseBalisee
-					phrase={$t('Propriétaire : {nom}')}
-					gras={{ nom: bail.bailleur_nom_affiche }}
-				/>
-				{#if bail.bailleur_email}<br />📬
-					<a href="mailto:{bail.bailleur_email}">{bail.bailleur_email}</a>{/if}
-				{#if bail.bailleur_telephone}<br />📞 {bail.bailleur_telephone}{/if}
+<!--  La carte de l'Espace CS › Baux, vue de l'autre côté : là, une personne qui loue et ses
+      lots ; ici, un propriétaire et les lots qu'il loue à ce compte. En lecture. -->
+{#snippet cartes(baux: Location[])}
+	{#each parCle(baux, (b) => b.bailleur_cle) as groupe (groupe.cle)}
+		<div class="card carte-bail">
+			<div class="entete-proprietaire">
+				<div>
+					<div class="nom-proprietaire">
+						{groupe.bail.bailleur_nom_affiche || $t('Propriétaire sans compte')}
+					</div>
+					<div class="text-muted-md">{$t('Votre propriétaire')}</div>
+					{#if groupe.bail.bailleur_email}
+						<div class="text-muted-md">
+							📬 <a href="mailto:{groupe.bail.bailleur_email}">{groupe.bail.bailleur_email}</a>
+						</div>
+					{/if}
+					{#if groupe.bail.bailleur_telephone}
+						<div class="text-muted-md">📞 {groupe.bail.bailleur_telephone}</div>
+					{/if}
+				</div>
+				<BadgeStatutBail statut={groupe.bail.statut} />
 			</div>
-		{/if}
+			{#each groupe.baux as bail (bail.id)}
+				<BlocBail
+					{bail}
+					lieu={`${bail.lot_batiment_nom ?? '—'} / ${bail.lot_numero ?? '—'}`}
+					avecStatut={groupe.baux.length > 1}
+					historique={bailleur.historiqueLocation}
+				>
+					{#snippet details()}
+						<div class="caracteristiques">
+							<CaracteristiquesLot
+								typeComplet={bail.lot_libelle_type_complet}
+								etageLibelle={bail.lot_etage_libelle}
+								superficie={bail.lot_superficie}
+							/>
+						</div>
+						{#if bail.statut !== 'termine'}
+							<BadgesDuBail
+								{bail}
+								acces={bail.acces}
+								modifiable={false}
+								vide={$t('Aucun Vigik ni télécommande ne vous a été confié pour ce lot.')}
+							/>
+						{/if}
+					{/snippet}
+				</BlocBail>
+			{/each}
+		</div>
+	{/each}
+{/snippet}
+
+{#if enCours.length > 0}
+	<div class="lots-section-label">
+		🏠 {enCours.length > 1 ? $t('Lots loués') : $t('Lot loué')}
 	</div>
+	{@render cartes(enCours)}
 {:else if loues.length === 0}
 	<QuestionsLocation {onRattache} />
 {/if}
+
+{#if termines.length > 0}
+	<SectionRepliee titre={$t(TITRE_ARCHIVES)} compte={termines.length}>
+		{@render cartes(termines)}
+	</SectionRepliee>
+{/if}
+<BauxSupprimes charger={bailleur.mesLocationsSupprimees} />
 
 {#each sections as section (section.titre)}
 	<div class="lots-section-label" class:lots-en-propre={section.enPropre}>
@@ -111,12 +143,6 @@
 	.carte-lot {
 		margin-bottom: 1.5rem;
 	}
-	.carte-lot-entete {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		margin-bottom: 0.75rem;
-	}
 	.carte-lot-titre {
 		font-size: var(--fs-xl);
 		font-weight: 600;
@@ -125,12 +151,23 @@
 	.lots-en-propre {
 		margin-top: 1.5rem;
 	}
-	.proprietaire {
-		margin-top: 0.75rem;
-		font-size: var(--fs-md);
-		color: var(--color-text-muted);
+	.carte-bail {
+		max-width: 900px;
+		margin-bottom: 1.5rem;
+		padding: 1.25rem;
 	}
-	.proprietaire a {
-		color: var(--color-primary);
+	.entete-proprietaire {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 0.5rem;
+		overflow-wrap: anywhere;
+	}
+	.nom-proprietaire {
+		font-weight: 700;
+		font-size: var(--fs-xl);
+	}
+	.caracteristiques {
+		margin-bottom: 0.75rem;
 	}
 </style>

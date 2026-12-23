@@ -119,7 +119,6 @@ export const LOTS: Record<string, string> = {
 	'🏢 Lots en propriété': '🏢 Units owned',
 	'Lot loué': 'Rented unit',
 	Entrée: 'Move-in',
-	'Propriétaire : {nom}': 'Landlord: {nom}',
 	Actions: 'Actions',
 	'Signaler perdu': 'Report lost',
 	'Impossible de charger les accès': 'Could not load the access items',
@@ -385,4 +384,15 @@ export const LOTS: Record<string, string> = {
 	'Modifier la personne': 'Edit the person',
 	Confier: 'Hand over',
 	Reprendre: 'Take back',
+	'📁 Historique du bail': '📁 Lease history',
+	'Aucun geste enregistré. Ceux d’avant la mise en service de cet historique n’y figurent pas.':
+		'No action recorded. Actions taken before this history was introduced are not shown.',
+	'📁 Baux supprimés': '📁 Deleted leases',
+	'supprimé le {date}': 'deleted on {date}',
+	'Impossible de lire les baux supprimés': 'Unable to load the deleted leases',
+	'Propriétaire sans compte': 'Owner without an account',
+	'Votre propriétaire': 'Your landlord',
+	'Aucun Vigik ni télécommande ne vous a été confié pour ce lot.':
+		'No Vigik access fob or remote control has been handed to you for this unit.',
+	'Lots loués': 'Rented units',
 };

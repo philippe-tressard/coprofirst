@@ -93,7 +93,8 @@ def _litteral(gabarit: str) -> int:
 #: cloche, traduits à la pose pour le destinataire, l'habillage des courriels et les textes
 #: fixes des documents imprimables (#3298) ; la pastille « qui la lit », que l'API compose
 #: dans la langue du lecteur (`lecture_pastille`, #3349) ; ce que l'API dit du patrimoine
-#: des lots — les constats de l'onglet Lots et la phrase qui explique un lot (#3495).
+#: des lots — les constats de l'onglet Lots et la phrase qui explique un lot (#3495) ; les
+#: gestes de l'historique d'un bail (`historique_bail_phrases`, #3974).
 #: Séparées pour qu'une valeur saisie (le corps d'une notification) ne se reconnaisse que
 #: parmi les phrases de son canal.
 SECTIONS: tuple[str, ...] = (
@@ -103,6 +104,7 @@ SECTIONS: tuple[str, ...] = (
     "documents",
     "lectures",
     "patrimoine",
+    "baux",
 )
 
 

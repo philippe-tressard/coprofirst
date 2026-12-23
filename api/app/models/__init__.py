@@ -52,6 +52,7 @@ from app.models.diagnostics import DiagnosticType as DiagnosticType
 from app.models.lot_import import LotImport as LotImport
 from app.models.acces import PersonneExterieure as PersonneExterieure
 from app.models.acces import RemiseAcces as RemiseAcces
+from app.models.bailleur import GesteBail as GesteBail
 from app.models.bailleur import LocationBail as LocationBail
 from app.models.delegations import Delegation as Delegation
 from app.models.synthese import SyntheseAffaire as SyntheseAffaire

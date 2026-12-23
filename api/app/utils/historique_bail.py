@@ -1,0 +1,274 @@
+"""L'historique d'un bail : qui a fait quoi, et quand (#3974).
+
+## La demande (23/12/2026)
+
+« Il doit y avoir un historique des actions en cas de litige. » Seuls les badges remis ou
+repris gardaient leur auteur (`remise_acces`, #3934) : une date d'entrée corrigée, une clé
+dite perdue, un bail supprimé ne laissaient rien.
+
+## Ce qui s'écrit
+
+`tracer`, la seule écriture : le geste, son auteur, l'heure, et les champs touchés
+(`differences`). **Aucune donnée de la personne** : ni son nom, ni son courriel, ni son
+téléphone, ni une note. `effacer_contact` et la suppression d'un compte les effacent ; un
+historique gardé trois ans les ferait survivre. Une valeur n'est gardée que pour
+`VALEURS_GARDEES` : des dates, le libellé d'un objet, sa quantité, sa référence.
+
+## Ce qui se lit
+
+Décidé par Philippe le 23/12/2026 — les droits vivent dans `auth/appartenance` :
+
+- **le bailleur** : ses baux, supprimés compris ;
+- **le conseil** : tous ;
+- **le locataire** inscrit : son bail à lui (`part_du_locataire`), sans les notes.
+
+Trois ans après la fin du bail, tout s'efface (`utils/purge_historique_bail`).
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from typing import Any, Iterable, Optional
+
+from sqlmodel import Session, select
+
+from app.models.acces import RemiseAcces
+from app.models.bailleur import GesteBail, LocationBail, NatureGeste, RemiseObjet
+from app.utils.valeurs import valeur
+
+#: Les champs d'un bail que sa correction peut toucher, dans l'ordre où on les lit.
+CHAMPS_DU_BAIL = ("date_entree", "date_sortie_prevue", "notes")
+
+#: Ce qui DÉSIGNE le locataire : le changer, c'est peut-être changer de personne.
+IDENTITE = ("locataire_id", "locataire_nom", "locataire_prenom")
+COORDONNEES = ("locataire_email", "locataire_telephone")
+
+CHAMPS_D_UN_OBJET = ("type", "libelle", "quantite", "reference", "remis_le", "notes")
+
+#: Les seuls champs dont la VALEUR entre dans l'historique ; des autres, on dit seulement
+#: qu'ils ont changé.
+VALEURS_GARDEES = {
+    "date_entree",
+    "date_sortie_prevue",
+    "date_sortie_reelle",
+    "type",
+    "libelle",
+    "quantite",
+    "reference",
+    "remis_le",
+    "rendu_le",
+}
+
+#: Ce que le locataire ne lit pas : les notes sont celles du bailleur.
+RESERVES_AU_BAILLEUR = {"notes"}
+
+
+# ── Écrire ───────────────────────────────────────────────────────────────────
+
+
+def _texte(brut: Any) -> Optional[str]:
+    if brut is None or brut == "":
+        return None
+    return brut.isoformat() if isinstance(brut, date) else str(valeur(brut))
+
+
+def etat(objet: LocationBail | RemiseObjet) -> dict[str, Any]:
+    """Les champs suivis de ce bail, ou de cet objet, avant une correction."""
+    champs = (
+        CHAMPS_D_UN_OBJET
+        if isinstance(objet, RemiseObjet)
+        else (*CHAMPS_DU_BAIL, *IDENTITE, *COORDONNEES)
+    )
+    return {c: getattr(objet, c) for c in champs}
+
+
+def differences(avant: dict[str, Any], apres: dict[str, Any]) -> list[dict]:
+    """Ce qui a changé entre deux `etat` : le champ, et sa valeur si elle se garde.
+
+    Le nom, le prénom et le compte se disent d'un mot, « locataire » ; le courriel et le
+    téléphone, « coordonnées » — jamais ce qu'ils contiennent.
+    """
+    touches = [c for c in avant if _texte(avant[c]) != _texte(apres[c])]
+    dits: list[dict] = []
+    for champ in touches:
+        nom = "locataire" if champ in IDENTITE else "coordonnees" if champ in COORDONNEES else champ
+        if any(d["champ"] == nom for d in dits):
+            continue
+        dits.append(changement(nom, avant[champ], apres[champ]))
+    return dits
+
+
+def changement(champ: str, avant: Any, apres: Any) -> dict:
+    if champ not in VALEURS_GARDEES:
+        return {"champ": champ}
+    return {"champ": champ, "avant": _texte(avant), "apres": _texte(apres)}
+
+
+def tracer(
+    session: Session,
+    bail: LocationBail,
+    geste: NatureGeste,
+    acteur_id: Optional[int],
+    changements: Iterable[dict] = (),
+    objet: Optional[str] = None,
+) -> None:
+    """Le geste, son auteur et son heure — la seule écriture. Ne committe pas.
+
+    `acteur_id` vide : personne ne l'a fait à la main (le copropriétaire qui s'inscrit
+    reprend son bail, un compte supprimé emporte le sien). Le bail doit être en base.
+    """
+    dits = list(changements)
+    session.add(
+        GesteBail(
+            bail_id=bail.id,
+            lot_id=bail.lot_id,
+            geste=geste.value,
+            objet=objet,
+            changements=json.dumps(dits, ensure_ascii=False) if dits else None,
+            acteur_id=acteur_id,
+            bailleur_id=bail.bailleur_id,
+            locataire_id=bail.locataire_id,
+        )
+    )
+
+
+def tracer_creation(session: Session, bail: LocationBail, acteur_id: Optional[int]) -> None:
+    """Le bail vient d'être posé, avec sa date d'entrée. Il doit être en base (`flush`)."""
+    entree = [changement("date_entree", None, bail.date_entree)] if bail.date_entree else []
+    tracer(session, bail, NatureGeste.cree, acteur_id, entree)
+
+
+def tracer_correction(
+    session: Session, bail: LocationBail, avant: dict[str, Any], acteur_id: Optional[int]
+) -> None:
+    """Le bail a été corrigé depuis `avant` (`etat`) — rien si rien n'a changé."""
+    dits = differences(avant, etat(bail))
+    if dits:
+        tracer(session, bail, NatureGeste.corrige, acteur_id, dits)
+
+
+# ── Lire ─────────────────────────────────────────────────────────────────────
+
+
+@dataclass
+class Ligne:
+    """Un geste à montrer, qu'il vienne du bail ou de ses badges."""
+
+    geste: str
+    le: datetime
+    acteur_id: Optional[int]
+    objet: Optional[str] = None
+    changements: list[dict] = field(default_factory=list)
+    #: « vigik » ou « telecommande » pour un badge ; vide sinon.
+    type_acces: Optional[str] = None
+
+
+def gestes(session: Session, bail_ids: Iterable[int]) -> dict[int, list[GesteBail]]:
+    """Les gestes de ces baux, par bail, du plus récent au plus ancien — une requête."""
+    ids = set(bail_ids)
+    par_bail: dict[int, list[GesteBail]] = {i: [] for i in ids}
+    for g in session.exec(
+        select(GesteBail)
+        .where(GesteBail.bail_id.in_(ids))  # type: ignore[attr-defined]
+        .order_by(GesteBail.le.desc(), GesteBail.id.desc())  # type: ignore[union-attr,attr-defined]
+    ).all():
+        par_bail[g.bail_id].append(g)
+    return par_bail
+
+
+def remises(session: Session, bail_ids: Iterable[int]) -> dict[int, list[RemiseAcces]]:
+    """Les badges remis et repris de ces baux, par bail — une requête."""
+    ids = set(bail_ids)
+    par_bail: dict[int, list[RemiseAcces]] = {i: [] for i in ids}
+    for r in session.exec(
+        select(RemiseAcces)
+        .where(RemiseAcces.bail_id.in_(ids))  # type: ignore[union-attr]
+        .order_by(RemiseAcces.le.desc(), RemiseAcces.id.desc())  # type: ignore[union-attr,attr-defined]
+    ).all():
+        par_bail[r.bail_id].append(r)
+    return par_bail
+
+
+def lignes(gestes_du_bail: list[GesteBail], badges: list[RemiseAcces]) -> list[Ligne]:
+    """Les deux tables en une liste, du plus récent au plus ancien."""
+    toutes = [
+        Ligne(g.geste, g.le, g.acteur_id, g.objet, json.loads(g.changements or "[]"))
+        for g in gestes_du_bail
+    ] + [
+        Ligne(f"badge_{r.geste}", r.le, r.acteur_id, r.code, type_acces=r.type_acces)
+        for r in badges
+    ]
+    return sorted(toutes, key=lambda ligne: ligne.le, reverse=True)
+
+
+def _change_de_locataire(g: GesteBail) -> bool:
+    return g.geste == NatureGeste.corrige and any(
+        c["champ"] == "locataire" for c in json.loads(g.changements or "[]")
+    )
+
+
+def part_du_locataire(
+    gestes_du_bail: list[GesteBail], badges: list[RemiseAcces], user_id: int
+) -> list[Ligne]:
+    """Ce que le locataire du bail lit de l'historique : son temps à lui, sans les notes.
+
+    Les gestes d'avant son inscription sont les siens (la remise des clés). Mais un même
+    bail peut changer de personne au crayon : on s'arrête à ce changement, badges compris.
+    """
+    miens: list[GesteBail] = []
+    coupe = False
+    for g in gestes_du_bail:
+        if g.locataire_id not in (None, user_id):
+            coupe = True
+            break
+        miens.append(g)
+        if _change_de_locataire(g):
+            coupe = True
+            break
+    if coupe:
+        badges = [r for r in badges if miens and r.le >= miens[-1].le]
+    lues = []
+    for ligne in lignes(miens, badges):
+        visibles = [c for c in ligne.changements if c["champ"] not in RESERVES_AU_BAILLEUR]
+        #  Une correction qui n'a touché que les notes ne se montre pas.
+        if visibles or not ligne.changements:
+            ligne.changements = visibles
+            lues.append(ligne)
+    return lues
+
+
+def baux_supprimes(
+    session: Session,
+    *,
+    bailleur_id: Optional[int] = None,
+    locataire_id: Optional[int] = None,
+) -> list[GesteBail]:
+    """Le geste « supprimé » des baux qui n'existent plus, le plus récent d'abord.
+
+    Sans filtre, tous (le conseil) ; sinon ceux qui étaient à ce bailleur, ou à ce
+    locataire, le jour de la suppression.
+    """
+    q = select(GesteBail).where(GesteBail.geste == NatureGeste.supprime.value)
+    if bailleur_id is not None:
+        q = q.where(GesteBail.bailleur_id == bailleur_id)
+    if locataire_id is not None:
+        q = q.where(GesteBail.locataire_id == locataire_id)
+    return list(session.exec(q.order_by(GesteBail.le.desc())).all())  # type: ignore[attr-defined]
+
+
+__all__ = [
+    "Ligne",
+    "baux_supprimes",
+    "changement",
+    "differences",
+    "etat",
+    "gestes",
+    "lignes",
+    "part_du_locataire",
+    "remises",
+    "tracer",
+    "tracer_correction",
+    "tracer_creation",
+]

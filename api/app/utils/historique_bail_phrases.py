@@ -1,0 +1,104 @@
+"""Les phrases de l'historique d'un bail, dans la langue de qui le lit (#3974).
+
+Composées ici et non dans un écran : le site et les apps disent le même geste du même mot.
+Les phrases vivent au catalogue (`messages_api.json`, section `baux`).
+"""
+
+from __future__ import annotations
+
+from datetime import date
+
+from app.models.bailleur import NatureGeste, TypeObjet
+from app.utils.dates_fr import date_courte
+from app.utils.historique_bail import Ligne
+from app.utils.messages_api import formuler
+from app.utils.types_acces import libelle_type_acces
+
+GESTES: dict[str, str] = {
+    NatureGeste.cree.value: "Bail enregistré",
+    NatureGeste.corrige.value: "Bail corrigé",
+    NatureGeste.termine.value: "Bail terminé",
+    NatureGeste.supprime.value: "Bail supprimé",
+    NatureGeste.locataire_inscrit.value: "Compte du locataire rattaché au bail",
+    NatureGeste.bailleur_inscrit.value: "Bail repris par le copropriétaire inscrit",
+    NatureGeste.objet_remis.value: "{objet} : remis au locataire",
+    NatureGeste.objet_corrige.value: "{objet} : fiche corrigée",
+    NatureGeste.objet_rendu.value: "{objet} : rendu",
+    NatureGeste.objet_perdu.value: "{objet} : déclaré perdu",
+    NatureGeste.objet_supprime.value: "{objet} : retiré de l'inventaire",
+    "badge_remis": "{type_acces} {objet} : remis au locataire",
+    "badge_rendu": "{type_acces} {objet} : rendu",
+}
+
+CHAMPS: dict[str, str] = {
+    "date_entree": "Date d'entrée",
+    "date_sortie_prevue": "Sortie prévue",
+    "date_sortie_reelle": "Date de sortie",
+    "locataire": "Locataire",
+    "coordonnees": "Coordonnées du locataire",
+    "notes": "Notes",
+    "type": "Type",
+    "libelle": "Libellé",
+    "quantite": "Quantité",
+    "reference": "Référence",
+    "remis_le": "Remis le",
+    "rendu_le": "Rendu le",
+    "compte_bailleur": "Avec le compte du bailleur, supprimé",
+}
+
+TYPES_OBJET: dict[str, str] = {
+    TypeObjet.cle.value: "Clé",
+    TypeObjet.telecommande.value: "Télécommande",
+    TypeObjet.vigik.value: "Vigik",
+    TypeObjet.autre.value: "Autre",
+}
+
+
+def _valeur(champ: str, brut: str | None, langue: str) -> str:
+    if brut is None:
+        return "—"
+    if champ == "type":
+        return formuler(TYPES_OBJET.get(brut, brut), langue, "baux")
+    if champ.startswith("date_") or champ.endswith("_le"):
+        return date_courte(date.fromisoformat(brut))
+    return brut
+
+
+def titre(ligne: Ligne, langue: str) -> str:
+    """« Clé porte palière : déclaré perdu », « Bail corrigé »…"""
+    return formuler(
+        GESTES[ligne.geste],
+        langue,
+        "baux",
+        objet=ligne.objet or "—",
+        type_acces=libelle_type_acces(ligne.type_acces, langue) if ligne.type_acces else "",
+    )
+
+
+def precisions(ligne: Ligne, langue: str) -> list[str]:
+    """« Date d'entrée : 01/12/2026 → 15/12/2026 » ; le champ seul quand sa valeur se tait."""
+    dites = []
+    for c in ligne.changements:
+        nom = formuler(CHAMPS[c["champ"]], langue, "baux")
+        if "apres" not in c:
+            dites.append(nom)
+            continue
+        apres = _valeur(c["champ"], c["apres"], langue)
+        if c.get("avant") is None and not ligne.geste.endswith("corrige"):
+            dites.append(formuler("{champ} : {apres}", langue, "baux", champ=nom, apres=apres))
+        else:
+            avant = _valeur(c["champ"], c.get("avant"), langue)
+            dites.append(
+                formuler(
+                    "{champ} : {avant} → {apres}",
+                    langue,
+                    "baux",
+                    champ=nom,
+                    avant=avant,
+                    apres=apres,
+                )
+            )
+    return dites
+
+
+__all__ = ["precisions", "titre"]

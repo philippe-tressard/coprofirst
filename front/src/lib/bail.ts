@@ -193,14 +193,25 @@ export function nomLocataire(bail: { locataire_nom_affiche?: string | null }, t:
  *  réunissait à la main par `locataire_id ?? ext_<bail>`, dans deux écrans, ce qui
  *  faisait d'un locataire sans compte autant de blocs que de lots.
  */
-export function parPersonne<B extends { locataire_cle: string }>(
-	baux: B[],
-): { cle: string; bail: B; baux: B[] }[] {
-	const groupes = new Map<string, { cle: string; bail: B; baux: B[] }>();
+export function parPersonne<B extends { locataire_cle: string }>(baux: B[]): GroupeDeBaux<B>[] {
+	return parCle(baux, (b) => b.locataire_cle);
+}
+
+/**  Des baux réunis en une carte : le premier porte la personne. */
+export interface GroupeDeBaux<B> {
+	cle: string;
+	bail: B;
+	baux: B[];
+}
+
+/**  Les baux de même clé, dans l'ordre servi — par locataire pour qui loue, par bailleur
+ *   pour le locataire (#3974). */
+export function parCle<B>(baux: B[], cle: (bail: B) => string): GroupeDeBaux<B>[] {
+	const groupes = new Map<string, GroupeDeBaux<B>>();
 	for (const b of baux) {
-		const groupe = groupes.get(b.locataire_cle);
+		const groupe = groupes.get(cle(b));
 		if (groupe) groupe.baux.push(b);
-		else groupes.set(b.locataire_cle, { cle: b.locataire_cle, bail: b, baux: [b] });
+		else groupes.set(cle(b), { cle: cle(b), bail: b, baux: [b] });
 	}
 	return [...groupes.values()];
 }
@@ -365,11 +376,15 @@ export function gestesBail(conseil: boolean) {
 				creer: bailApi.enregistrerArrivant,
 				corriger: bailApi.corrigerArrivant,
 				terminer: bailApi.terminerArrivant,
+				historique: bailApi.historiqueArrivant,
+				supprimes: bailApi.bauxSupprimesDuConseil,
 			}
 		: {
 				creer: bailApi.creerBailMulti,
 				corriger: bailApi.updateBail,
 				terminer: bailApi.terminerBail,
+				historique: bailApi.historiqueBail,
+				supprimes: bailApi.bauxSupprimes,
 			};
 }
 

@@ -145,6 +145,19 @@ CONSERVATION_BAUX_FIN = (
 )
 
 
+#: L'historique des gestes faits sur un bail (#3974, arbitré le 23/12/2026) : ce qu'il garde,
+#: qui le lit, et la durée que `utils/purge_historique_bail` applique.
+CONSERVATION_HISTORIQUE_BAUX = (
+    "<li>Historique des baux\xa0: chaque geste fait sur un bail (création, correction, fin, "
+    "suppression, objets et badges remis ou rendus) est conservé avec son auteur et sa date, "
+    "comme preuve en cas de litige. Le nom, l'adresse électronique, le téléphone et les notes "
+    "saisis n'y sont pas recopiés. Le bailleur, le conseil syndical et le locataire du bail "
+    "peuvent le lire. Il est effacé trois ans après la fin du bail, sa suppression ou le "
+    "dernier geste enregistré, même si le bail ou le compte du bailleur est supprimé avant\xa0; "
+    "le nom d'un auteur en disparaît avec son compte.</li>"
+)
+
+
 __all__ = [
     "ANNONCE_ARRIVEE",
     "ANNONCE_ARRIVEE_DU_CONSEIL",
@@ -153,6 +166,7 @@ __all__ = [
     "CONSERVATION_BAUX",
     "CONSERVATION_BAUX_ARRIVANT",
     "CONSERVATION_BAUX_FIN",
+    "CONSERVATION_HISTORIQUE_BAUX",
     "PERSONNES_SANS_COMPTE",
     "PERSONNES_SANS_COMPTE_ARRIVANT",
     "PERSONNES_SANS_COMPTE_POINTS",
