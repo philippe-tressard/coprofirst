@@ -292,15 +292,17 @@ def _zone(zone: PlanZone, lots: list[Lot], langue: str) -> ZonePlan:
     points = polygone(zone.contour)
     portes = polygone(zone.portes)
     nature = NatureZone(zone.nature)
-    de_lot = nature == NatureZone.lot
+    libelle = (
+        " · ".join(_numero(lot) for lot in lots)
+        if nature == NatureZone.lot
+        else libelle_nature_zone(nature, langue)
+    )
     return ZonePlan(
         id=zone.id,
         nature=nature,
         teinte=_teinte(nature, lots),
-        libelle=" · ".join(_numero(lot) for lot in lots)
-        if de_lot
-        else libelle_nature_zone(nature, langue),
-        centre=aires.point_interieur(points),
+        libelle=libelle,
+        centre=aires.point_interieur(points, libelle),
         points=points,
         portes=portes,
         seuils=[aires.seuil_de_porte(p, points, LARGEUR_PORTE) for p in portes],

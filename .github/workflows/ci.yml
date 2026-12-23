@@ -1643,6 +1643,10 @@ jobs:
           # relire : une erreur d'un cran ouvre la carte du voisin, et cela ne se
           # voit qu'en supprimant un membre du MILIEU de la liste.
           npm run lint:liste-depliable
+          # Où se pose le nom d'une zone du plan des lots (#3979) : l'éditeur contre la table
+          # que `test_plan_geometrie.py` exécute contre l'API — le nom ne saute pas à
+          # l'enregistrement.
+          npm run lint:plan-libelles
           # Un seul bloc déplié à la fois, partout (30/09/2026) : l'autotest de
           # `#lib/accordeon` (groupes, correction qui reste ouverte, main rendue à
           # la destruction) et le refus d'un nouvel état d'ouverture en `Set`.

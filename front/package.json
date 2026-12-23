@@ -104,6 +104,7 @@
 		"lint:ecrans-non-visites": "node scripts/check-ecrans-non-visites.mjs --selftest",
 		"lint:prompt-origine": "node scripts/check-prompt-origine.mjs --selftest",
 		"lint:liste-depliable": "node scripts/check-liste-depliable.mjs --selftest",
+		"lint:plan-libelles": "node scripts/check-plan-libelles.mjs --selftest",
 		"lint:accordeon": "node scripts/check-accordeon.mjs --selftest && node scripts/check-accordeon.mjs",
 		"lint:editeur": "node scripts/check-editeur-riche.mjs --selftest && node scripts/check-editeur-riche.mjs",
 		"lint:editeur-unique": "node scripts/check-editeur-unique.mjs --selftest && node scripts/check-editeur-unique.mjs",
