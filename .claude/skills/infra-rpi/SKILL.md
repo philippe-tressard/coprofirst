@@ -226,6 +226,12 @@ cloudflared` tel quel dans une réponse, un ticket ou un journal : masquer d'abo
   vieillissante, puis n'en trouve plus — la santé le dit (« périmée » au-delà de
   7 j + 6 h, `sante_taches`).
 - **`.active` peut disparaître** → le recréer manuellement sur les 2 RPi si absent
+- **Le journal de l'API d'un conteneur recréé** (#3945) : `docker logs` ne voit que le conteneur
+  courant — Docker efface le journal avec le conteneur que chaque MEP, bascule ou failover recrée.
+  La porte du `up` (`demarrer_conteneurs`) en garde une copie compressée, **sans le journal de
+  sécurité** (logger `securite` : la politique servie le dit renouvelé à chaque mise à jour),
+  dans `/opt/5hostachy/journaux/`, 30 jours et 50 Mo par nœud au plus (`lib-journal-conteneur.sh`).
+  Lire : `zcat /opt/5hostachy/journaux/hostachy_api-*.log.gz | grep -A25 hostachy.requetes`
 - **Clé d'hôte du pair non épinglée** (#1598, 02/10/2026) : le SSH inter-nœuds
   (`scripts/lib/lib-ssh-noeuds.sh`, seule source) exige `StrictHostKeyChecking=yes`
   contre `/root/.ssh/known_hosts_bascule`. Fichier absent, vide, ou nœud réinstallé

@@ -800,10 +800,10 @@ jobs:
           # L'attente bornée d'un 200 (#1662) : auto-deploy recrée l'API seule,
           # attend son 200, puis le reste — jamais sans fin.
           bash scripts/lib/lib-sonde.sh             --selftest
-          # Servir sur l'actif (#1997, #1999) : le rôle relu avant CHAQUE
-          # démarrage, la base jamais recréée — le geste d'auto-deploy et de
-          # MaJ-Hostachy.
+          # Servir sur l'actif (#1997, #1999) : le rôle relu avant CHAQUE démarrage, la base
+          # jamais recréée ; le journal de l'API gardé avant chaque `up` (#3945).
           bash scripts/lib/lib-servir.sh            --selftest
+          bash scripts/lib/lib-journal-conteneur.sh --selftest
           bash scripts/exploitation/auto-deploy.sh       --selftest
           bash scripts/exploitation/check-reliability.sh --selftest
           bash scripts/exploitation/alleger-noeud.sh     --selftest
