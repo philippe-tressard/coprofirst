@@ -150,6 +150,10 @@ def lier_locataire(session: Session, user_id: int, lots: list[Lot]) -> dict[str,
             session.add(
                 UserLot(user_id=user_id, lot_id=lot.id, type_lien=TypeLien.locataire, actif=True)
             )
+        elif not existant.actif and valeur(existant.type_lien) == TypeLien.locataire.value:
+            #  Parti puis revenu (`delier_locataire`) : son lien reprend.
+            existant.actif = True
+            session.add(existant)
     #  Ses bâtiments viennent de changer : ce qu'il lit en dépend (`mes_batiments`).
     invalider_cache(user_id)
     remis = {t.cle: 0 for t in TYPES_ACCES.values()}
@@ -161,6 +165,24 @@ def lier_locataire(session: Session, user_id: int, lots: list[Lot]) -> dict[str,
         session.add(objet)
         remis[t.cle] += 1
     return remis
+
+
+def delier_locataire(session: Session, user_id: int, lot_id: int) -> None:
+    """Ce locataire a quitté ce lot : son lien s'éteint (#3958). Sans lien, rien.
+
+    Un lien de copropriétaire n'est pas touché. Ne committe pas.
+    """
+    for lien in session.exec(
+        select(UserLot).where(
+            UserLot.user_id == user_id,
+            UserLot.lot_id == lot_id,
+            UserLot.type_lien == TypeLien.locataire,
+            UserLot.actif == True,  # noqa: E712
+        )
+    ).all():
+        lien.actif = False
+        session.add(lien)
+    invalider_cache(user_id)
 
 
 def rattacher_lots_declares(
@@ -315,6 +337,7 @@ def rendre_acces_declares(session: Session, user_id: int, lot_id: int) -> None:
 __all__ = [
     "NATURES",
     "acces_des_lots",
+    "delier_locataire",
     "lier_locataire",
     "lots_proposes",
     "rattacher_d_office",

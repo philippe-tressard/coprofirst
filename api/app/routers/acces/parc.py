@@ -53,6 +53,11 @@ from app.models.core import (
 from app.models.acces import COMMENTAIRE_MAX
 from app.routers.acces.vues import AccesAdminOut, acces_admin_out
 from app.utils.acces_choix import completer_objet, valider_acces
+from app.utils.acces_passation import (
+    confier_au_locataire,
+    exiger_locataire_seul,
+    reprendre_au_locataire,
+)
 from app.utils.acces_detachement import detacher_acces
 from app.utils.acces_prestataire import corriger_detenteur, exiger_detenteur, verifier_exclusif
 from app.utils.acces_personne_exterieure import (
@@ -108,8 +113,11 @@ class AccesAdminBody(BaseModel):
 
     code: Optional[str] = None
     #: Le copropriétaire pour qui l'accès est enregistré — le « saisi pour » des
-    #: tickets, appliqué à un objet physique.
+    #: tickets, appliqué à un objet physique. `None` = ne pas changer ; `0` = personne de connu.
     porteur_id: Optional[int] = None
+    #: Le bail dont le LOCATAIRE a l'objet en main, inscrit ou non (#3958) — exclusif du
+    #: porteur. `None` = ne pas changer ; `0` = il ne l'a plus.
+    bail_id: Optional[int] = None
     lot_id: Optional[int] = None
     #: Le prestataire qui le détient — le ménage, l'ascensoriste (18/12/2026) : sans lot
     #: ni porteur (`utils/acces_prestataire`). `None` = ne pas changer ; `0` = délier.
@@ -195,6 +203,9 @@ def creer_acces_admin(
     #  l'un ni l'autre, un prestataire (`utils/acces_prestataire`).
     exiger_detenteur(session, body.lot_id, body.porteur_id, body.prestataire_id)
     exiger_seule_main(body.personne_exterieure, body.porteur_id, body.prestataire_id)
+    exiger_locataire_seul(
+        body.bail_id, body.porteur_id, body.prestataire_id, body.personne_exterieure
+    )
     porteur = ou_404(session, Utilisateur, body.porteur_id, "Porteur") if body.porteur_id else None
     exiger_code_libre(session, type_acces, code)
 
@@ -223,6 +234,9 @@ def creer_acces_admin(
     session.add(objet)
     session.flush()
     corriger_personne(session, objet, body.personne_exterieure, sans=False)
+    bail = confier_au_locataire(session, type_acces, objet, body.bail_id, user)
+    if bail and bail.locataire_id:
+        porteur = session.get(Utilisateur, bail.locataire_id)
     journaliser_acces(user, type_acces, objet, None)  # une porte posée laisse sa trace
     synchroniser_import(session, type_acces, objet)  # le parc complète l'import
     session.commit()
@@ -257,6 +271,10 @@ def modifier_acces_admin(
     #  sortir du formulaire : une restriction qui ne vivrait que dans l'écran
     #  laisserait la correction ouverte à ce que la création refuse.
     valider_acces(session, type_acces, body.perimetre_cible)
+    exiger_locataire_seul(
+        body.bail_id, body.porteur_id, body.prestataire_id, body.personne_exterieure
+    )
+    reprendre_au_locataire(session, type_acces, objet, body.bail_id, user)
     #  Avant le lot et le porteur : désigner un prestataire détache l'objet de son lot.
     corriger_detenteur(session, objet, body.lot_id, body.porteur_id, body.prestataire_id)
     exiger_seule_main(body.personne_exterieure, body.porteur_id, body.prestataire_id)
@@ -268,14 +286,16 @@ def modifier_acces_admin(
         exiger_code_libre(session, type_acces, code, sauf_id=objet.id)
         objet.code = code
     if body.porteur_id is not None:
-        ou_404(session, Utilisateur, body.porteur_id, "Porteur")
-        objet.user_id = body.porteur_id
+        if body.porteur_id:
+            ou_404(session, Utilisateur, body.porteur_id, "Porteur")
+        objet.user_id = body.porteur_id or None
     if body.lot_id is not None:
         objet.lot_id = body.lot_id or None
     if body.statut is not None:
         objet.statut = body.statut
     verifier_exclusif(objet)
     corriger_personne(session, objet, body.personne_exterieure, body.sans_personne_exterieure)
+    confier_au_locataire(session, type_acces, objet, body.bail_id, user)
     if body.exception_cs is not None:
         objet.exception_cs = body.exception_cs
     if body.commentaire is not None:

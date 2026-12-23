@@ -57,8 +57,8 @@ données sont celles de la copropriété). Ce qu'elle a appris vaut pour toutes 
 
 ## 3. Le modèle
 
-Noms indicatifs, à confirmer au premier lot. Les géométries sont des **listes de points
-en mètres**, dans un repère propre à la résidence, arrondies au centimètre. Il n'y a pas
+Les géométries sont des **listes de points en mètres**, arrondies au centimètre : dans le
+repère de la résidence pour les bâtiments, dans celui du niveau pour ses zones. Il n'y a pas
 d'extension géographique dans PostgreSQL : un plan de résidence tient en quelques
 centaines de points.
 
@@ -72,6 +72,11 @@ centaines de points.
   commun à plusieurs bâtiments. Il porte son étage (−2 … n) et son propre contour : un
   étage en retrait ou un sous-sol qui déborde des bâtiments n'a pas le contour du
   bâtiment. Il porte aussi les libellés d'orientation (la rue, le jardin, le parc).
+  **Chaque niveau a son repère** (une origine et un angle), aligné sur les plus longs murs :
+  des rectangles droits y restent droits, quel que soit l'angle de la résidence (#3931). Tourner
+  ou situer à nouveau la résidence recale ces repères, sans toucher aux zones. Un niveau
+  s'enregistre en entier, avec la **révision** lue : si quelqu'un d'autre l'a changé
+  entre-temps, l'enregistrement est refusé.
 - **`plan_zone`** : un polygone sur un niveau, de nature **lot**, **balcon ou
   terrasse**, ou **partie commune** (cage, couloir, hall, rampe, sas, local technique).
   Une table de liaison la relie aux lots : une zone peut porter deux lots réunis, et un
@@ -88,7 +93,9 @@ centaines de points.
   refus :
   - les lots non placés ;
   - par niveau, l'écart entre la part de surface et la part de tantièmes de chaque lot,
-    balcons comptés à moitié et terrasses à part, avec un seuil indicatif (15 %) ;
+    balcons comptés à moitié et terrasses à part, avec un seuil indicatif (15 %). Les
+    tantièmes sont ceux de la clé de charges la plus large qui donne une part à **tous** les
+    lots comparés ; sans une telle clé, l'alerte dit que la comparaison n'a pas eu lieu ;
   - une place loin de la circulation qui la dessert dans la base ;
   - une colonne dont les cages ne se superposent pas ;
   - deux zones qui se chevauchent, une zone qui sort du contour de son niveau.
@@ -119,6 +126,8 @@ L'onglet du plan des lots gagne une vue **Plan** à côté de la vue **Coupe**. 
 montre un niveau à la fois, avec un sélecteur d'étage, une échelle, la mention de la
 source et le lot mis en évidence depuis sa fiche. Les couleurs distinguent les natures
 de lot et les parties communes. Sur mobile, le plan se déplace et se zoome au doigt.
+La vue est une adresse (`?vue=plan|coupe`) ; un lot demandé que personne n'a dessiné ouvre la
+coupe.
 
 ## 7. Les questions ouvertes
 
@@ -134,6 +143,6 @@ de lot et les parties communes. Sur mobile, le plan se déplace et se zoome au d
 | Étape | Ce qu'elle livre | Ticket |
 |---|---|---|
 | 1 | le modèle, le repère, « Situer la résidence » (adresse → parcelle → bâtiments) et l'affichage des contours | #3930 |
-| 2 | l'éditeur de zones, la lecture d'un niveau par l'API, la vue Plan et les contrôles de cohérence ; la résidence de référence est la première saisie, par l'éditeur | #3931 |
+| 2 | l'éditeur de zones (`EditeurNiveau`), la lecture d'un niveau par l'API (`utils/plan/niveaux.py`), la vue Plan et les contrôles de cohérence (`utils/plan/controles.py`) ; la résidence de référence est la première saisie, par l'éditeur | #3931 |
 | 3 | l'aide à la saisie : le découpage par les tantièmes, puis la lecture d'une photo | #3932 |
 | 4 | la vue Plan dans les apps | coprofirst-ios#747, coprofirst-android#660 |

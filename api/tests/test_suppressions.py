@@ -103,6 +103,7 @@ SUPPRESSIONS: dict[str, tuple[str, str]] = {
     "/montres/{montre_id}": (TITULAIRE, "sa montre appairée"),
     "/notifications/{notif_id}": (TITULAIRE, "sa notification"),
     "/perimetres/{perimetre_id}": (ADMINISTRATION, "un périmètre du patrimoine"),
+    "/plan/niveaux/{niveau_id}": (ADMINISTRATION, "un niveau du plan des lots et ses zones"),
     "/points-conseil/{point_id}": (CONSEIL, "un point de réunion du conseil, abandonné"),
     "/prestataires/compteurs-config/{cfg_id}": (
         CONSEIL,

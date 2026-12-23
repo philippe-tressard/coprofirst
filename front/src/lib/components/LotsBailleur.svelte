@@ -57,7 +57,7 @@
 				{/if}
 			</div>
 			<div class="lpc-details">
-				<span class="badge badge-gray type-lot">{lot.libelle_type_complet}</span>
+				<span class="badge badge-gray type-lot">{lot.libelle_nature}</span>
 				{#if lot.etage !== null}<span class="text-muted-sm">{lot.etage_libelle_complet}</span>{/if}
 				{#if lot.superficie}<span class="text-muted-sm">
 						{$t('{superficie} m²', { superficie: fmtNombre(lot.superficie) })}
@@ -112,11 +112,13 @@
 					{#if lot}
 						<div class="loc-lot-row">
 							<span class="lbc-lot-badge">{lot.batiment_nom ?? '—'} / {lot.numero}</span>
-							<span class="badge badge-gray type-lot">{lot.libelle_type_complet}</span>
+							<span class="badge badge-gray type-lot">{lot.libelle_nature}</span>
 							<span class="text-muted-sm">
-								{$t('Depuis le {date}', {
-									date: fmtDateShort(bail.date_entree),
-								})}{bail.date_sortie_prevue
+								{bail.date_entree_connue === false
+									? `${$t('Entrée :')} ${$t('non renseignée')}`
+									: $t('Depuis le {date}', {
+											date: fmtDateShort(bail.date_entree),
+										})}{bail.date_sortie_prevue
 									? `${SEPARATEUR.point}${$t('Sortie prévue {date}', { date: fmtDateShort(bail.date_sortie_prevue) })}`
 									: ''}
 							</span>

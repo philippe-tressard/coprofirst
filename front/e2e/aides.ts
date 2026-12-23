@@ -217,6 +217,8 @@ const REPONSES_PAR_DEFAUT: Record<string, unknown> = {
 	//  `PlanResidence` : Admin › Lots et l'Espace CS lisent le plan de la résidence (#3930) —
 	//  pas encore située, rien ne se trace.
 	'/api/plan': { situe: false, parcelles: [], contours: [], batiments: [] },
+	//  `ControlesPlan` : l'atelier des niveaux lit `alertes` et les comptes (#3931).
+	'/api/plan/controles': { alertes: [], lots_places: 0, lots_total: 0 },
 	//  `santeMaintenance` : `TachesPlanifiees` lit `taches`, `anomalies_recentes`
 	//  et la fenêtre qui les borne.
 	'/api/admin/maintenance/sante': {

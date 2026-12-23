@@ -71,7 +71,6 @@
 	import { contientTousLesMots } from '#lib/texte.ts';
 	import SectionDescription from '#lib/components/SectionDescription.svelte';
 	import PiedFormulaire from '#lib/components/PiedFormulaire.svelte';
-	import EtoileRequis from '#lib/components/EtoileRequis.svelte';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
 
@@ -91,10 +90,8 @@
 	 *   l'autre, avec six variables d'état en double (`editRechercheLocataire`,
 	 *   `editLocataireTrouve`…) et trois fonctions de recherche recopiées.
 	 *
-	 *   ⚠️ Un bail existant ne change ni de lot ni de date d'entrée : le premier est
-	 *   sa raison d'être, la seconde un fait passé. Les masquer n'est pas un détail
-	 *   d'affichage — c'est ce qui distingue les deux gestes. */
-	$: avecDateEntree = !edition;
+	 *   ⚠️ Un bail existant ne change pas de lot : c'est sa raison d'être. Sa date
+	 *   d'entrée, elle, se complète ou se corrige (#3956). */
 	/**  Les états du cadre : un bail se CRÉE (boîte dans la page) ou se CORRIGE. */
 	$: etat = (edition ? 'edition' : 'creation') as Etat;
 	/**  Les lots ne se choisissent qu'à la création — la déclaration `BAIL` le dit
@@ -103,18 +100,13 @@
 
 	/** Les lots retenus — lié, pour que la page sache ce qui partira. */
 	export let lotIds: Set<number> = new Set();
-	/**  Les champs du bail, d'un seul tenant : c'est la charge utile de l'envoi.
-	 *
-	 *   ⚠️ `date_entree` est OPTIONNELLE dans le type, et ce n'est pas une facilité :
-	 *   en correction elle n'est pas affichée (`avecDateEntree`), donc l'appelant
-	 *   n'a aucune raison de la porter. L'exiger l'obligerait à inventer une valeur
-	 *   pour un champ que personne ne lit — et cette valeur finirait par partir. */
+	/**  Les champs du bail, d'un seul tenant : c'est la charge utile de l'envoi. */
 	export let bail: {
 		locataire_nom: string;
 		locataire_prenom: string;
 		locataire_email: string;
 		locataire_telephone: string;
-		date_entree?: string;
+		date_entree: string;
 		date_sortie_prevue: string;
 		notes: string;
 	} = {
@@ -158,10 +150,9 @@
 	}
 
 	//  Le formulaire dit lui-même s'il est complet : la page n'a pas à redire la
-	//  règle. À la création, un lot au moins et une date d'entrée — les deux
-	//  astérisques. En correction, ces deux champs n'existent pas : exiger ce qui
-	//  n'est pas affiché rendrait le bouton inerte sans dire pourquoi.
-	$: complet = (!avecLots || lotIds.size > 0) && (!avecDateEntree || !!bail.date_entree);
+	//  règle. À la création, un lot au moins. En correction, ce champ n'existe pas :
+	//  exiger ce qui n'est pas affiché rendrait le bouton inerte sans dire pourquoi.
+	$: complet = !avecLots || lotIds.size > 0;
 </script>
 
 <CadreFormulaire
@@ -179,18 +170,14 @@
 			titre={$t(SECTIONS_LIBELLE.quand)}
 			requis={requisDe(BAIL, 'quand')}
 			pliable={pliageDe(BAIL, 'quand')}
-			rempli={!avecDateEntree || !!bail.date_entree}
+			rempli={!!bail.date_entree}
 			premiere
 		>
 			<div class="form-grid form-grid-2">
-				{#if avecDateEntree}
-					<div class="field">
-						<label for="{uid}-entree">
-							{$t("Date d'entrée")}<EtoileRequis vide={!bail.date_entree} />
-						</label>
-						<input id="{uid}-entree" type="date" bind:value={bail.date_entree} />
-					</div>
-				{/if}
+				<div class="field">
+					<label for="{uid}-entree">{$t("Date d'entrée")}</label>
+					<input id="{uid}-entree" type="date" bind:value={bail.date_entree} />
+				</div>
 				<div class="field">
 					<label for="{uid}-sortie">{$t('Sortie prévue')}</label>
 					<input id="{uid}-sortie" type="date" bind:value={bail.date_sortie_prevue} />
