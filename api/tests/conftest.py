@@ -104,6 +104,7 @@ from tests.aides_purge import (  # noqa: E402,F401
     vider_patrimoine,
 )
 from tests.aides_boucle import rien_sur_la_boucle  # noqa: E402,F401 — 🔒 toute la suite (#3897)
+from tests.aides_connexions import pas_de_seconde_connexion  # noqa: E402,F401 — 🔒 toute la suite (#3899)
 
 
 @pytest.fixture()
