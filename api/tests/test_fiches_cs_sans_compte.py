@@ -94,7 +94,9 @@ def test_la_recherche_mene_a_la_fiche_du_coproprietaire(http, ids):
     assert (fiche["nom_affiche"], fiche["sources"]) == ("Odile ZELLER", ["fichier"])
     assert fiche["liens_libelles"] == ["Copropriétaire"]
     lots = {lot["nom_du_lot"]: lot for lot in fiche["lots"]}
-    assert list(lots) == ["Logement (lot 301)", "Cave (lot 330)", "Place (lot 460)"] == ligne["liens"]
+    assert (
+        list(lots) == ["Logement (lot 301)", "Cave (lot 330)", "Place (lot 460)"] == ligne["liens"]
+    )
     assert {lot["type_lien_libelle"] for lot in lots.values()} == {"Copropriétaire"}
     #  Son lot n'est qu'à elle : la fiche ne le lui redit pas. Son occupant mène à SA fiche.
     assert all(lot["coproprietaires"] == [] for lot in lots.values())
@@ -112,7 +114,11 @@ def test_la_fiche_du_locataire_reunit_ses_baux(http, ids):
     assert [lot["nom_du_lot"] for lot in fiche["lots"]] == ["Logement (lot 301)", "Place (lot 470)"]
     #  Le numéro que porte l'un de ses baux ; le bail quitté reste dans l'historique.
     assert fiche["telephones"] == ["06 00 00 00 02"]
-    assert {b["lot_nom"] for b in fiche["baux"]} == {"Logement (lot 301)", "Place (lot 470)", "Logement (lot 120)"}
+    assert {b["lot_nom"] for b in fiche["baux"]} == {
+        "Logement (lot 301)",
+        "Place (lot 470)",
+        "Logement (lot 120)",
+    }
     #  Seul le badge qui lui est remis est le sien.
     assert [a["code"] for a in fiche["acces"]] == ["V-0002"]
     #  Son nom, sur sa fiche, ne renvoie pas à lui-même ; ses propriétaires sont nommés.
