@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.48.0",
+  "version": "1.49.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -1738,6 +1738,7 @@
         "Ce choix vous appartient : vous êtes la meilleure personne pour savoir si vous venez d'arriver dans la résidence.": "This choice is yours: you are the best person to know whether you have just arrived in the residence.",
         "Vous venez de créer un compte sur la plateforme.": "You have just created an account on the platform.",
         "Nouvel arrivant": "Newcomer",
+        "Nouveau locataire": "New tenant",
         "{arrivant} : vous emménagez réellement dans la résidence (Démarches nouvel arrivant : interphone, BAL, ...)": "{arrivant}: you are actually moving into the residence (newcomer steps: intercom, letterbox, ...)",
         "Déjà résident": "Already a resident",
         "{resident} : vous venez de créer un compte mais vous étiez déjà résident (donc pas de démarche nouvel arrivant)": "{resident}: you have just created an account but you were already a resident (so no newcomer steps)",

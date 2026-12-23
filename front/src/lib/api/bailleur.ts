@@ -50,6 +50,9 @@ export interface Bail {
 	/** « Prénom NOM » du locataire — celui de son compte s'il en a un (#3778), sinon
 	 *  celui saisi ; rendu par le serveur, vide s'il manque (#2633). */
 	locataire_nom_affiche: string;
+	/** La PERSONNE du locataire, servie (`utils/locataire_du_bail.champs_du_locataire`) :
+	 *  les baux de même clé forment un bloc — un compte, ou le même nom complet. */
+	locataire_cle: string;
 	locataire_email: string | null;
 	locataire_telephone: string | null;
 	date_entree: string;

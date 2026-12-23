@@ -27,7 +27,7 @@ test('le conseil qui loue son lot n’y voit que ses baux, et ouvre un « Nouvea
 	await attendreHydratation(page);
 
 	await expect(page.getByRole('button', { name: /Nouveau bail/ })).toBeVisible();
-	await expect(page.getByRole('button', { name: /Nouvel arrivant/ })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /Nouveau locataire/ })).toHaveCount(0);
 	await expect(page).toHaveURL(/\/mon-lot\/location$/);
 	expect(lus).toContain('/api/bailleur/mes-baux');
 	expect(lus).not.toContain('/api/bailleur/baux-du-conseil');
@@ -44,7 +44,7 @@ for (const [depart, arrivee] of [
 		await page.goto(depart);
 		await attendreHydratation(page);
 		await expect(page).toHaveURL(arrivee);
-		await expect(page.getByRole('button', { name: /Nouvel arrivant/ })).toBeVisible();
+		await expect(page.getByRole('button', { name: /Nouveau locataire/ })).toBeVisible();
 	});
 }
 
@@ -57,7 +57,7 @@ test('l’administrateur seul, sans Espace CS au menu, trouve les baux depuis Me
 	await attendreHydratation(page);
 	await page.getByRole('link', { name: /Tous les baux de la résidence/ }).click();
 	await expect(page).toHaveURL(/\/espace-cs\/baux$/);
-	await expect(page.getByRole('button', { name: /Nouvel arrivant/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /Nouveau locataire/ })).toBeVisible();
 });
 
 test('un copropriétaire hors du conseil n’a pas ce lien', async ({ page }) => {

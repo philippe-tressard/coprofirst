@@ -25,6 +25,7 @@ export const BAIL = {
 	locataire_prenom: 'Paul',
 	locataire_nom: 'Durand',
 	locataire_nom_affiche: nomServi({ prenom: 'Paul', nom: 'Durand' }),
+	locataire_cle: 'compte:55',
 	locataire_email: 'paul@exemple.test',
 	date_entree: '2026-01-01',
 };

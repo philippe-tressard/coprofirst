@@ -106,6 +106,7 @@
 	// ── State (gestion locative) ──────────────────────────────────────────────
 	let baux: Bail[] = [];
 	let bauxLoading = true;
+	let bauxErreur = '';
 
 	//  La boîte de création s'ouvre depuis l'EN-TÊTE et depuis la vue bailleur
 	//  (« + Créer un bail » sur un lot vacant) : c'est pourquoi ces deux états
@@ -177,7 +178,10 @@
 			try {
 				baux = await lecture;
 			} catch (e) {
-				toast('error', messageErreur(e, $t('Erreur de chargement des baux')));
+				//  Dit DEUX fois : l'onglet Location l'affiche, et le toast le dit à l'onglet des
+				//  lots, qui montrerait sinon chaque lot « Vacant » sans un mot.
+				bauxErreur = messageErreur(e, $t('Erreur de chargement des baux'));
+				toast('error', bauxErreur);
 			}
 		}
 		bauxLoading = false;
@@ -347,6 +351,7 @@
 				{bauxActifs}
 				{bauxTermines}
 				{bauxLoading}
+				{bauxErreur}
 				{lots}
 				{bailTab}
 				bind:showNewBail
