@@ -38,14 +38,8 @@
 	import Onglet from '#lib/components/Onglet.svelte';
 	import { quandAuthResolue } from '#lib/stores/auth.ts';
 	import { TITRE_ARCHIVES } from '#lib/archives.ts';
-	import {
-		accesDuBailleur,
-		accesDuConseil,
-		bailleur as bailApi,
-		type Bail,
-		type MonLot,
-		type ObjetRemis,
-	} from '#lib/api/index.ts';
+	import { accesDuBailleur, accesDuConseil } from '#lib/acces-bail.ts';
+	import { bailleur as bailApi, type Bail, type MonLot, type ObjetRemis } from '#lib/api/index.ts';
 	import {
 		bailVierge,
 		gestesBail,

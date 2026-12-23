@@ -6,18 +6,15 @@ colonne `modifie_par_id` du badge ne garde que le dernier geste : chaque remise 
 chaque retour s'écrit ici, avec son auteur. Table neuve : l'image précédente l'ignore,
 revenir en arrière reste un changement d'image (#1757).
 
-Revision ID: 0399
+Revision ID: 0396
 Revises: 0395
-
-⚠️ Numéro réservé par la coordination (#3851 prend 0396-0397, le plan des lots 0398) :
-`down_revision` suit la tête de `dev` au moment de la fusion.
 """
 
 import sqlalchemy as sa
 
 from alembic import op
 
-revision = "0399"
+revision = "0396"
 down_revision = "0395"
 branch_labels = None
 depends_on = None

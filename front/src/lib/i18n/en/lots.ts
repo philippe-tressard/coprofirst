@@ -143,7 +143,8 @@ export const LOTS: Record<string, string> = {
 	Recommandé: 'Recommended',
 	'Tout récupérer': 'Take all back',
 	'📁 Historique des badges': '📁 Access fob history',
-	'Aucun badge remis ni repris pour ce bail.': 'No access fob handed over or taken back for this lease.',
+	'Aucun badge remis ni repris pour ce bail.':
+		'No access fob handed over or taken back for this lease.',
 	'remis au locataire par {auteur}': 'handed to the tenant by {auteur}',
 	'repris par {auteur}': 'taken back by {auteur}',
 	'rendu à la fin du bail': 'returned at the end of the lease',

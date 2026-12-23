@@ -38,10 +38,19 @@
 		}
 	}
 
-	$: if (ouvert && lignes === null && !chargement && !erreur) void lire();
+	/**  L'appelant décide de l'ouverture (`surBascule`) : le premier dépliage lit. */
+	function basculer() {
+		ouvert = !ouvert;
+		if (ouvert && lignes === null && !chargement) void lire();
+	}
 </script>
 
-<SectionRepliee titre={$t('📁 Historique des badges')} compte={lignes?.length ?? null} bind:ouvert>
+<SectionRepliee
+	titre={$t('📁 Historique des badges')}
+	compte={lignes?.length ?? null}
+	{ouvert}
+	surBascule={basculer}
+>
 	<EtatListe
 		{chargement}
 		{erreur}

@@ -234,19 +234,3 @@ export const bailleur = {
 	mesAccesRecus: () => api.get<AccesBail[]>('/bailleur/mes-acces-recus'),
 	monBail: () => api.get<BailLocataire | null>('/bailleur/mon-bail'),
 };
-
-/**  Les badges d'un bail vus par son bailleur : les siens, sur tous ses lots. */
-export const accesDuBailleur: ClientAccesBail = {
-	lire: bailleur.accesBail,
-	remettre: bailleur.transfererAcces,
-	rendre: bailleur.recupererAcces,
-	historique: bailleur.historiqueAcces,
-};
-
-/**  Les badges d'un bail vus par le conseil : ceux du lot du bail (#3934). */
-export const accesDuConseil: ClientAccesBail = {
-	lire: bailleur.accesDuLot,
-	remettre: bailleur.remettreAccesDuLot,
-	rendre: bailleur.rendreAccesDuLot,
-	historique: bailleur.historiqueAccesDuLot,
-};

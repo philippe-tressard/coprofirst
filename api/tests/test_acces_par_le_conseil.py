@@ -42,8 +42,10 @@ from app.utils import noms
 from app.utils.bailleur_du_lot import adopter_baux_sans_bailleur
 from app.utils.locataire_du_bail import rattacher_compte
 from tests.aides_base import compte
+from tests.aides_location import arrivant_saisi as _arrivant
+from tests.aides_location import conseil as _conseil
+from tests.aides_location import lot_neuf as _lot
 from tests.aides_location import rattacher_au_lot
-from tests.test_locataire_arrivant import _arrivant, _conseil, _lot
 
 
 def _badge(session, modele, lot, code: str):
@@ -142,7 +144,7 @@ def test_la_fin_et_la_suppression_du_bail_gardent_l_historique(session):
     remettre_acces(bail.id, TransfertAccesIn(vigik_ids=[vigik.id]), cs, session)
 
     terminer_arrivant(bail.id, BailTerminer(date_sortie_reelle=date(2027, 1, 1)), cs, session)
-    rendu, remis = historique_du_lot(bail.id, cs, session)
+    rendu, _remis = historique_du_lot(bail.id, cs, session)
     assert (rendu.geste, rendu.auteur) == ("rendu", None)
     #  Un bail terminé ne reçoit plus rien : le droit servi le dit, la route le refuse.
     assert not _servi(session, cs, bail.id).acces_par_le_conseil

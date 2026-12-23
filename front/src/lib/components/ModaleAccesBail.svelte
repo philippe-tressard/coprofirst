@@ -25,7 +25,8 @@
 	import { statutAccesLabel } from '#lib/types-acces.ts';
 	import { confirmer } from '#lib/confirmation.ts';
 	import { createEventDispatcher, onMount } from 'svelte';
-	import { accesDuBailleur, type AccesBail, type ClientAccesBail } from '#lib/api/index.ts';
+	import type { AccesBail, ClientAccesBail } from '#lib/api/index.ts';
+	import { accesDuBailleur } from '#lib/acces-bail.ts';
 	import { basculerDans } from '#lib/utils.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';

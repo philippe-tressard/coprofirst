@@ -21,7 +21,8 @@
 		gestesBail,
 		nomLocataire,
 	} from '#lib/bail.ts';
-	import { accesDuBailleur, accesDuConseil, type Bail, type MonLot } from '#lib/api/index.ts';
+	import type { Bail, MonLot } from '#lib/api/index.ts';
+	import { accesDuBailleur, accesDuConseil } from '#lib/acces-bail.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	/**  Les baux affichés — LIÉS : une correction s'y reporte. */
