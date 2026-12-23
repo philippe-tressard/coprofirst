@@ -237,7 +237,7 @@ def test_acces_out(session):
 
 
 def test_bail_locataire_out(session):
-    from app.routers.bailleur.acces import mon_bail
+    from app.routers.bailleur.vue_locataire import mon_bail
 
     bailleur, locataire, lot, bail, badge = _bail(session)
     lu = _json(mon_bail(user=locataire, session=session))
@@ -416,6 +416,7 @@ ATTENDU_BAIL = {
     "bailleur_nom_affiche": "Paul BAILLEUR",
     "bailleur_telephone": "0102",
     "date_entree": "2026-01-01",
+    "date_entree_connue": True,
     "date_sortie_prevue": "2027-01-01",
     "statut": "actif",
 }

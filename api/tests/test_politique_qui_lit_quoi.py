@@ -55,7 +55,7 @@ ACCES = [
     ),
     (
         "le locataire lit l'adresse et le téléphone de son bailleur",
-        ("routers/bailleur/acces.py", "bailleur_telephone="),
+        ("routers/bailleur/vue_locataire.py", "bailleur_telephone="),
         "votre locataire lit votre nom, votre adresse électronique et votre téléphone",
     ),
     (

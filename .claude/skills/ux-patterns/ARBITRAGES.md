@@ -416,3 +416,26 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Écarté** : un bouton par bail (trois lots, trois messages) ; le groupe coché d'office (lu par toute la résidence, le bâtiment visé n'y restreint rien) ; l'étage au groupe (la personne ne l'a donné que pour l'application).
 - **Remplace** : « une annonce nominative n'a pas à quitter l'application » (`utils/annonce_arrivee`, #821) — vrai encore pour l'annonce que publie l'arrivant. La politique de confidentialité le dit (migration 0400).
 - **Tenu par** : `api/tests/test_bienvenue_locataire.py`, `front/e2e/bienvenue-locataire.spec.ts`.
+
+### n° 100 · en vigueur — Les badges se lisent et se déplacent sous leur bail
+23/12/2026 · #3955 · l'utilisateur · §15
+- **Décidé** : sous chaque bail en cours (Espace CS › Baux et Mes lots › Gestion locative), les Vigik et télécommandes du lot, avec où ils sont — « Chez locataire », « Chez bailleur » — et le geste qui les déplace : « Remettre au locataire », « Rendre au bailleur ». Mêmes droits que la fenêtre « 🔑 Accès » (n° 98), qui garde le choix parmi tous les lots et l'historique. Un badge « chez le locataire » que ne porte aucun bail (l'import, la déclaration du locataire) se remet et se rend depuis le bail de SON lot, et « Tout récupérer » le prend aussi : le bouton et la route visent le même ensemble, et l'avis dit ce que le serveur a rendu (#3962). La vignette d'un lot y dit sa nature — « Logement », comme « Cave » et « Parking » (`libelle_nature`). Les lots d'une personne se rangent logement d'abord, puis caves, puis parkings, par numéro dans chaque nature : l'ordre est SERVI (`utils/ordre_baux`).
+- **Pourquoi** : « affiche les Vigik/TC déjà affectés, et donne la possibilité de les réaffecter au bailleur » ; ces badges hors bail étaient refusés, « Déjà affecté à un autre bail », alors qu'aucun bail ne les tenait.
+- **Écarté** : ouvrir au conseil les lots dont un copropriétaire est inscrit (contre le n° 98) ; le type complet « Appartement – T3 » sur la vignette.
+- **Tenu par** : `api/tests/test_badges_sous_le_bail.py`, `api/tests/test_ordre_baux.py`, `front/e2e/badges-du-lot.spec.ts`.
+
+### n° 101 · en vigueur — La date d'entrée d'un bail est facultative
+23/12/2026 · #3956 · l'utilisateur · §9
+- **Décidé** : ni « Nouveau locataire » ni « Nouveau bail » n'exige la date d'entrée. Vide, elle s'affiche « non renseignée » et se complète au crayon, sur tous les baux de la personne où elle manque. L'API sert alors le jour de la saisie, avec `date_entree_connue` à faux : les apps publiées décodent une date obligatoire.
+- **Pourquoi** : personne ne connaît l'arrivée des anciens locataires, et une date inventée passerait pour vraie.
+- **Écarté** : une date approchée ou conventionnelle ; servir un vide, qui casserait les apps publiées.
+- **Tenu par** : `api/tests/test_date_entree_facultative.py`, `front/e2e/nouvel-arrivant.spec.ts`.
+
+### n° 102 · en vigueur — « En main » propose le locataire du bail, inscrit ou non
+23/12/2026 · #3958 · l'utilisateur · §15
+- **Décidé** : dans Espace CS › Badges & TC, « En main » propose d'abord les locataires de Baux — ceux du lot choisi, ou de tous les baux en cours sans lot choisi —, puis les comptes. Le conseil y consigne le locataire de TOUT lot, copropriétaire inscrit ou non ; la remise et le retour gardent leur auteur, le copropriétaire les lit et peut les défaire. Le badge porte le bail, qui sait le nom : le parc affiche « Chez le locataire — Nom ». Quand un arrivant remplace un locataire, les badges de l'ancien reviennent puis passent au nouveau, les deux gestes tracés ; un badge perdu ne suit pas. Enregistrer un badge que le locataire avait déjà avant son bail (l'import, la déclaration) le rattache au bail sans écrire de remise : rien n'a changé de main. L'ancien compte perd son lien au lot, sauf si c'est la même personne. À la fin d'un bail, les badges que le locataire avait avant lui (import, déclaration) reviennent aussi, jamais celui d'un autre compte ; supprimer un bail ne rend que les siens.
+- **Pourquoi** : « En main : c'est un locataire, inscrit ou pas ; les locataires non inscrits n'apparaissent pas » ; et « quand un locataire est renouvelé, faire les mises à jour ».
+- **Nuance** : le n° 98 garde sa règle sur l'écran Baux seulement.
+- **Limite connue** : le conjoint inscrit d'un locataire remplacé garde son lien au lot, à retirer à la main ; un bailleur qui termine lui-même un bail récupère les badges, et les remet lui-même au suivant.
+- **Écarté** : limiter le geste aux lots sans copropriétaire inscrit ; laisser les badges au bailleur lors d'un remplacement par le conseil.
+- **Tenu par** : `api/tests/test_acces_passation.py`, `front/e2e/badge-en-main-locataire.spec.ts`.

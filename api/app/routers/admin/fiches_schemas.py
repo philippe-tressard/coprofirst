@@ -96,8 +96,8 @@ class LotDeLaPersonne(LotRead):
     #: ⚠️ Remplacé par `occupants` — le premier d'entre eux, le temps du retrait annoncé
     #: (`contrat/retraits.RETRAITS`).
     occupant: Optional[PersonneLiee] = Field(default=None, json_schema_extra={"deprecated": True})
-    #: Quand la personne n'en est pas copropriétaire (locataire, occupant…) : à qui est ce
-    #: lot — ses comptes copropriétaires, sinon le nom du fichier des lots. Vide sinon.
+    #: À qui est ce lot : ses comptes copropriétaires (la personne comprise, avec son
+    #: conjoint), sinon le nom du fichier des lots. Vide quand il n'est qu'à elle.
     coproprietaires: list[PersonneLiee] = []
 
 
@@ -139,6 +139,9 @@ class AccesFiche(AccesAdminOut):
     type_acces: str
     type_libelle: str = ""
     statut_libelle: str = ""
+    #: Ses porteurs qui ont un compte, un par un — `porteur_nom` les colle en un texte, où
+    #: un lien ne saurait pas vers qui mener. Vide : `porteur_nom` dit le reste.
+    porteurs: list[PersonneLiee] = []
 
 
 class AffaireFiche(BaseModel):
@@ -153,6 +156,8 @@ class AffaireFiche(BaseModel):
     lot_id: Optional[int] = None
     lot_nom: Optional[str] = None
     auteur_nom: str = ""
+    #: Le même, de quoi mener à sa fiche.
+    auteur: PersonneLiee
     cree_le: datetime
     #: Quand le dossier s'est clos — `None` tant qu'il est ouvert.
     ferme_le: Optional[datetime] = None

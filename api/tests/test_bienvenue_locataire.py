@@ -39,7 +39,7 @@ from app.utils.bienvenue_locataire import accueillir
 from app.utils.locataire_du_bail import rattacher_compte
 from app.utils.whatsapp_message import construire_message
 from tests.aides_base import compte, moteur_de_test
-from tests.aides_location import arrivant_saisi, conseil, lot_neuf
+from tests.aides_location import ARRIVEE, arrivant_saisi, conseil, lot_neuf
 
 #: Ce que le bail porte et que personne ne doit lire dans le message.
 TUS_PAR_LE_MESSAGE = {
@@ -120,6 +120,25 @@ def test_le_message_ne_part_qu_une_fois_par_personne(session):
     assert cave.bienvenue_publiee
     with pytest.raises(HTTPException):
         _publier(session, cave.id, cs)
+
+
+def test_une_entree_inconnue_ne_change_pas_qui_est_accueilli(session):
+    """Sans date d'entrée (#3956) : une personne à deux lots reste une, deux prénoms sous le
+    même nom restent deux — chacun son message."""
+    cs, bat = conseil(session), _batiment(session)
+
+    def saisir(numero, prenom, entree, **champs):
+        lot = _lot(session, numero, **champs)
+        return arrivant_saisi(session, cs, lot, locataire_prenom=prenom, date_entree=entree)
+
+    appart = saisir("B-20", "Alice", ARRIVEE, bat=bat)
+    parking = saisir("B-420", "Alice", None, type_lot=TypeLot.parking)
+    homonyme = saisir("B-21", "Paul", None, bat=bat)
+
+    _publier(session, parking.id, cs)
+    assert _servi(session, cs, appart.id).bienvenue_publiee
+    assert not _servi(session, cs, homonyme.id).bienvenue_publiee
+    _publier(session, homonyme.id, cs)
 
 
 def test_un_membre_du_conseil_accueille_deux_locataires(session):

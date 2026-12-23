@@ -5,7 +5,7 @@ que l'éditeur dessine. Trois tables neuves, vides : l'image précédente les ig
 arrière reste un changement d'image (#1757).
 
 Revision ID: 0402
-Revises: 0400
+Revises: 0401
 """
 
 import sqlalchemy as sa
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "0402"
-down_revision = "0400"
+down_revision = "0401"
 branch_labels = None
 depends_on = None
 

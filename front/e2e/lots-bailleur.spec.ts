@@ -23,6 +23,7 @@ const LOTS = [
 		//  L'étage en clair est SERVI (#2633) : l'écran le lit tel quel.
 		etage_libelle_complet: '2ème étage',
 		libelle_type_complet: 'Appartement – T3',
+		libelle_nature: 'Logement',
 	},
 	{
 		id: 2,
@@ -32,6 +33,7 @@ const LOTS = [
 		etage: 0,
 		etage_libelle_complet: 'RDC',
 		libelle_type_complet: 'Local commercial',
+		libelle_nature: 'Local commercial',
 	},
 ];
 
@@ -60,7 +62,7 @@ test('lots possédés, locataire et lots vacants', async ({ page }) => {
 test('le type d’un lot : l’écran lit le libellé que l’API sert', async ({ page }) => {
 	await ouvrir(page);
 	const cartes = page.locator('.lot-possede-card');
-	await expect(cartes.filter({ hasText: '12' })).toContainText('Appartement – T3');
+	await expect(cartes.filter({ hasText: '12' })).toContainText('Logement');
 	//  `local_commercial` : le code n'est jamais montré, le libellé servi l'est.
 	await expect(cartes.filter({ hasText: '40' })).toContainText('Local commercial');
 	await expect(cartes.filter({ hasText: '40' })).not.toContainText('local_commercial');

@@ -34,6 +34,11 @@ export function declarations({ valeur }) {
 				Object.values(valeur('src/lib/bail.ts', 'ETATS_BAIL', true)).map((e) => e.libelle),
 		},
 		{
+			fichier: 'lib/components/BadgesDuBail.svelte',
+			raison: 'l’état d’un badge sous son bail (`statutAccesLabel`, #lib/types-acces)',
+			cles: libellesStatutsAcces,
+		},
+		{
 			fichier: 'lib/components/AccesConnexes.svelte',
 			raison:
 				'le type et le statut d’un accès reçu (`typeAccesLabel`, `statutAccesLabel`, ' +

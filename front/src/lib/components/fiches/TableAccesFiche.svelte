@@ -14,8 +14,7 @@
 	import { statutAccesBadge, statutAccesLabel } from '#lib/types-acces.ts';
 
 	export let acces: AccesFiche[];
-	/** Le compte dont on lit la fiche : son nom ne renvoie pas à lui-même. */
-	export let lecteurDe: number | null = null;
+	import PersonnesFiche from './PersonnesFiche.svelte';
 	import TableFiche from './TableFiche.svelte';
 </script>
 
@@ -42,8 +41,8 @@
 			</td>
 			<td>
 				<PorteurAcces acces={a}>
-					{#if a.porteur_id && a.porteur_id !== lecteurDe}
-						<a href={versFiche($lieu.url, 'personne', a.porteur_id)}>{a.porteur_nom}</a>
+					{#if a.porteurs.length}
+						<PersonnesFiche personnes={a.porteurs} />
 					{:else}
 						{a.porteur_nom}
 					{/if}

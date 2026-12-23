@@ -1,0 +1,190 @@
+"""Un badge passe d'une main à l'autre autour d'un BAIL — le parc, la fin, le remplacement (#3958).
+
+## La demande (23/12/2026)
+
+> « En main : c'est un locataire, inscrit ou pas. Les locataires non inscrits n'apparaissent
+>   pas, faire figurer ceux de Baux. Quand un locataire est renouvelé, faire les mises à jour. »
+
+- **Le parc** (« Badges & TC » de l'Espace CS) consigne le locataire du bail du lot, qu'il ait un
+  compte ou non : le badge porte le BAIL (`bail_id`), qui sait son nom. Décidé le même jour :
+  sur tout lot, copropriétaire inscrit ou non — l'écran Baux garde, lui, l'arbitrage n° 98.
+- **La fin du bail** rend aussi les badges « chez le locataire » du lot qu'aucun bail n'a
+  remis (l'import, la déclaration) : ils restaient au nom du locataire parti.
+- **Le remplacement** (le conseil saisit un arrivant sur un lot loué) passe au nouveau les
+  badges que l'ancien avait en main. Un badge perdu ne suit pas.
+
+Ce module décide QUI et QUAND ; l'écriture et sa trace restent à `utils/acces_bail`
+(`remettre`, `rendre_au_bailleur`) : chaque retour et chaque remise garde son auteur.
+"""
+
+from __future__ import annotations
+
+from typing import Optional
+
+from fastapi import HTTPException
+from sqlmodel import Session, select
+
+from app.models.bailleur import LocationBail, StatutBail
+from app.models.copropriete import Lot
+from app.models.core import StatutAcces, Utilisateur
+from app.utils.acces_bail import hors_bail_du_lot, remettre, rendre_au_bailleur
+from app.utils.acces_gestes import noter_modifie
+from app.utils.recuperer import ou_404
+from app.utils.types_acces import TYPES_ACCES, TypeAcces
+from app.utils.valeurs import valeur
+
+
+def motif_non_transferable(
+    cle: str, o, bail, nature_bail: str, nature_lot: Optional[str]
+) -> Optional[str]:
+    """Pourquoi ce badge ne peut pas partir avec ce bail — `None` s'il le peut.
+
+    `nature_lot` : celle du lot du badge, vide sans lot. 🔴 Écrite DEUX fois jusqu'au
+    23/09/2026 (#1194) — la liste et le transfert —, et elles divergeaient ; le parc la lit
+    aussi depuis #3958.
+    """
+    if o.statut != StatutAcces.actif:
+        return "Accès inactif"
+    #  « Chez le locataire » SANS bail, sur le lot de ce bail : remis avant que le bail
+    #  existe (l'import, la déclaration du locataire). Il se remet et se reprend ici (#3955).
+    if o.chez_locataire and o.bail_id != bail.id and not hors_bail_du_lot(o, bail):
+        return "Déjà affecté à un autre bail"
+    if cle == "vigik":
+        if nature_bail != "appartement":
+            return "Vigik non autorisé pour un bail parking/cave"
+        if nature_lot is not None and nature_lot != "appartement":
+            return "Vigik uniquement issu d'un lot appartement"
+    return None
+
+
+def exiger_transferable(cle: str, o, bail, nature_bail: str, nature_lot: Optional[str]) -> None:
+    """400 si ce badge ne peut pas partir avec ce bail, avec sa raison."""
+    motif = motif_non_transferable(cle, o, bail, nature_bail, nature_lot)
+    if motif:
+        raise HTTPException(400, motif)
+
+
+def exiger_bail_ouvert(bail: LocationBail) -> None:
+    """On ne remet rien au locataire d'un bail terminé — 400."""
+    if bail.statut == StatutBail.termine:
+        raise HTTPException(400, "Bail terminé — impossible de transférer des accès")
+
+
+# ── Le parc : le conseil consigne qui a l'objet en main ─────────────────────
+
+
+def exiger_locataire_seul(
+    bail_id: Optional[int], porteur_id: Optional[int], prestataire_id: Optional[int], personne
+) -> None:
+    """Une saisie qui met le badge en main du locataire ET de quelqu'un d'autre — 422."""
+    if bail_id and (porteur_id or prestataire_id or personne):
+        raise HTTPException(422, "Le locataire du bail a le badge en main : personne d'autre")
+
+
+def reprendre_au_locataire(
+    session: Session, type_acces: TypeAcces, objet, bail_id: Optional[int], acteur: Utilisateur
+) -> None:
+    """Le badge quitte le locataire qui l'a, si la saisie en désigne un autre ou personne (`0`).
+
+    `None` ne change rien. À appeler AVANT le report des autres champs, qui disent ensuite
+    en quelles mains il passe. Ne committe pas.
+    """
+    if bail_id is None or (objet.bail_id and objet.bail_id == bail_id):
+        return
+    if objet.bail_id:
+        bail = ou_404(session, LocationBail, objet.bail_id, "Bail")
+        rendre_au_bailleur(session, bail, {type_acces.cle: [objet.id]}, acteur.id)
+    elif objet.chez_locataire and not bail_id:
+        objet.chez_locataire = False
+        objet.user_id = None
+
+
+def _deja_chez_lui(objet, bail: LocationBail) -> bool:
+    """Le locataire de ce bail a DÉJÀ ce badge de son lot, remis avant que le bail existe ?
+
+    L'import et la déclaration le posent sans bail, à son nom ou à celui de personne.
+    """
+    if objet.bail_id is not None or objet.lot_id != bail.lot_id:
+        return False
+    if objet.user_id is None:
+        return bool(objet.chez_locataire)
+    return objet.user_id == bail.locataire_id
+
+
+def confier_au_locataire(
+    session: Session, type_acces: TypeAcces, objet, bail_id: Optional[int], acteur: Utilisateur
+) -> Optional[LocationBail]:
+    """Le locataire de ce bail a le badge en main, inscrit ou non. Rend son bail, ou `None`.
+
+    À appeler APRÈS le lot et le statut, que les gardes lisent. Ne committe pas.
+    """
+    if not bail_id or objet.bail_id == bail_id:
+        return None
+    bail = ou_404(session, LocationBail, bail_id, "Bail")
+    exiger_bail_ouvert(bail)
+    if objet.lot_id != bail.lot_id:
+        raise HTTPException(422, "Ce locataire n'est pas celui du lot du badge")
+    if _deja_chez_lui(objet, bail):
+        #  Rien ne change de main : le bail l'adopte (`acces_bail.adopter_declares`), sans
+        #  remise à tracer ni refus — corriger son statut reste possible, badge perdu compris.
+        objet.chez_locataire, objet.bail_id = True, bail.id
+        objet.user_id = bail.locataire_id
+        session.add(objet)
+        return bail
+    nature = valeur(ou_404(session, Lot, bail.lot_id, "Lot").type)
+    exiger_transferable(type_acces.cle, objet, bail, nature, nature)
+    remettre(session, type_acces.cle, objet, bail, acteur.id)
+    session.add(objet)
+    return bail
+
+
+# ── La fin d'un bail, et son remplacement ───────────────────────────────────
+
+
+def rendre_a_la_fin(session: Session, bail: LocationBail) -> list[tuple[str, object]]:
+    """Le locataire part : TOUS les badges qu'il avait reviennent, ceux d'avant le bail compris.
+
+    Un badge « chez le locataire » sans bail est le sien s'il est à son nom, ou à celui de
+    personne. Au nom d'un AUTRE compte (le conjoint, un parent), on n'y touche pas.
+    Ne committe pas.
+    """
+    for t in TYPES_ACCES.values():
+        for o in session.exec(
+            select(t.modele).where(
+                t.modele.lot_id == bail.lot_id,
+                t.modele.chez_locataire == True,  # noqa: E712
+                t.modele.bail_id == None,  # noqa: E711
+            )
+        ).all():
+            if o.user_id is None or o.user_id == bail.locataire_id:
+                o.bail_id = bail.id
+                session.add(o)
+    session.flush()
+    return rendre_au_bailleur(session, bail)
+
+
+def passer_au_suivant(
+    session: Session, rendus: list[tuple[str, object]], bail: LocationBail, acteur: Utilisateur
+) -> None:
+    """Les badges que l'ancien locataire avait en main passent au nouveau (décidé le 23/12/2026).
+
+    Un badge perdu n'est chez personne : il ne suit pas. Ne committe pas.
+    """
+    for cle, objet in rendus:
+        if objet.statut == StatutAcces.perdu:
+            continue
+        remettre(session, cle, objet, bail, acteur.id)
+        noter_modifie(objet, acteur)
+        session.add(objet)
+
+
+__all__ = [
+    "confier_au_locataire",
+    "exiger_bail_ouvert",
+    "exiger_locataire_seul",
+    "exiger_transferable",
+    "motif_non_transferable",
+    "passer_au_suivant",
+    "rendre_a_la_fin",
+    "reprendre_au_locataire",
+]
