@@ -103,8 +103,10 @@ def est_du_bati(categorie) -> bool:
 def contribue_au_carnet(ticket) -> bool:
     """L'affaire contribue-t-elle au carnet d'entretien ? — sa catégorie parle du bâti.
 
-    C'est la règle d'éligibilité de la synthèse d'une affaire close (#1643,
-    arbitré : « uniquement les affaires du carnet »). L'équipement n'y entre
+    Ce FUT la règle d'éligibilité de la synthèse d'une affaire close (#1643,
+    « uniquement les affaires du carnet », remplacée le 21/10/2026 par « toute
+    affaire close », puis le 21/12/2026 « sauf un bug ») ; elle ne fait plus que
+    les moyennes du bilan du carnet (`synthese_affaire/agregats`). L'équipement n'y entre
     PAS : le carnet range une affaire sans équipement sous « Sans équipement
     rattaché » (revirement du 24/09/2026) — elle y figure, donc elle est
     éligible. v2.99.0 exigeait l'équipement, comme le disait le ticket, et

@@ -34,7 +34,7 @@ from app.utils.echeance_affaire import echeance
 from app.utils.langue import LANGUE_PAR_DEFAUT
 from app.utils.lecture_pastille.objets import lecture_du_ticket
 from app.utils.perimetres.libelles import perimetre_badge
-from app.utils.nature_affaire import natures
+from app.utils.nature_affaire import discret_au_fil, natures
 from app.utils.nombre_suites import nombre_de_suites
 from app.utils.photos import parse_photos
 from app.utils.registre_fil import Registre, registre_de
@@ -151,6 +151,9 @@ def pastilles_affaire(ticket, langue: str = LANGUE_PAR_DEFAUT) -> dict:
     #  ajoutait une date restait « AFF. » alors que sa carte, aux Affaires, passait
     #  en « CAL. » (4/11/2026). 🔒 `test_flux_pastilles.py`.
     rendu["natures"] = natures(ticket)
+    #  🐛 Un BUG s'efface au fil (#3848) : carte sur fond neutre, gouttière « BUG »
+    #  grise. Servi, pour que le site et les apps ne redérivent pas la catégorie.
+    rendu["discret"] = discret_au_fil(ticket)
     #  ⏳ L'ÉCHÉANCE d'une affaire datée (« J-8 », « Jour J »…) : dérivée en jours
     #  civils de Paris, le fil LIT son libellé (`utils/echeance_affaire`), dit dans
     #  la langue du lecteur (#3389). `None` sans date. 🔒 `test_echeance_affaire.py`.
