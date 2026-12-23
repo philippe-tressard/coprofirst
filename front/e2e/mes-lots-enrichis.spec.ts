@@ -276,13 +276,16 @@ for (const [combien, lots] of [
 		const generales = charges(page).locator('tr, li').filter({ hasText: 'Charges générales' });
 		await expect(generales.filter({ visible: true })).toHaveCount(1);
 		await expect(generales.filter({ visible: true })).toContainText('174 lots y contribuent');
-		const dehors = await charges(page).evaluate((carte) => {
-			const bord = carte.getBoundingClientRect().right;
-			return [...carte.querySelectorAll('th, td, li *')]
-				.filter((e) => e.getBoundingClientRect().right > bord + 0.5)
-				.map((e) => e.textContent?.trim());
-		});
-		expect(dehors).toEqual([]);
+		await expect
+			.poll(() =>
+				charges(page).evaluate((carte) => {
+					const bord = carte.getBoundingClientRect().right;
+					return [...carte.querySelectorAll('th, td, li *')]
+						.filter((e) => e.getBoundingClientRect().right > bord + 0.5)
+						.map((e) => e.textContent?.trim());
+				}),
+			)
+			.toEqual([]);
 		await attendreSansDefilementHorizontal(page, 'Mes lots');
 	});
 
