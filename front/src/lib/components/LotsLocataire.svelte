@@ -21,6 +21,7 @@
 	import type { BailLocataire, MonLot } from '#lib/api/index.ts';
 	import { entreeDuBail } from '#lib/bail.ts';
 	import { fmtDateShort } from '#lib/date.ts';
+	import { lotSitue } from '#lib/nom-lot.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	/** Le bail du locataire (`bailleur.monBail()`), ou `null` s'il n'en a pas. */
@@ -49,7 +50,7 @@
 	<div class="lots-section-label">🏠 {$t('Lot loué')}</div>
 	<div class="card largeur-saisie carte-lot">
 		<div class="carte-lot-entete">
-			<span class="lbc-lot-badge">{bail.lot_batiment_nom ?? '—'} / {bail.lot_numero ?? '—'}</span>
+			<span class="lbc-lot-badge">{lotSitue(bail.lot_batiment_nom, bail.lot_nom)}</span>
 			<BadgeStatutBail statut={bail.statut} compact />
 		</div>
 		<CaracteristiquesLot
@@ -96,7 +97,7 @@
 		</div>{/if}
 	{#each section.lots as lot (lot.id)}
 		<div class="card largeur-saisie carte-lot">
-			<h2 class="carte-lot-titre">{lot.batiment_nom ?? '—'} / {lot.numero}</h2>
+			<h2 class="carte-lot-titre">{lotSitue(lot.batiment_nom, lot.nom_du_lot)}</h2>
 			<CaracteristiquesLot
 				typeComplet={lot.libelle_type_complet}
 				etageLibelle={lot.etage_libelle}

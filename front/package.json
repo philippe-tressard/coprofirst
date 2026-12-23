@@ -1,6 +1,6 @@
 {
 	"name": "hostachy-front",
-	"version": "4.29.0",
+	"version": "4.30.0",
 	"private": true,
 	"imports": {
 		"#lib": "./src/lib/index.js",
@@ -177,7 +177,8 @@
 		"lint:lock": "node scripts/check-lock-coherent.mjs --selftest && node scripts/check-lock-coherent.mjs && node scripts/check-licence-manifestes.mjs --selftest && node scripts/check-licence-manifestes.mjs",
 		"lint:texte": "node scripts/check-texte.mjs --selftest && node scripts/check-texte.mjs",
 		"lint:identite": "node scripts/check-identite-membre.mjs --selftest && node scripts/check-identite-membre.mjs",
-		"lint:nom-proprietaire": "node scripts/check-nom-proprietaire.mjs",
+		"lint:nom-lot": "node scripts/check-nom-lot.mjs --selftest && node scripts/check-nom-lot.mjs",
+		"lint:nom-proprietaire": "node scripts/check-nom-proprietaire.mjs --selftest && node scripts/check-nom-proprietaire.mjs",
 		"lint:pages-surcharge": "node scripts/check-pages-surcharge.mjs --selftest",
 		"lint:catalogue": "node scripts/check-catalogue.mjs --selftest && node scripts/check-catalogue.mjs",
 		"lint:vocabulaire-ecran": "node scripts/check-vocabulaire-ecran.mjs",

@@ -36,7 +36,7 @@ def test_mes_lots_en_francais_ne_changent_pas():
     assert (lu["libelle_type_complet"], lu["libelle_nature"], lu["nom_du_lot"]) == (
         "Appartement – T3",
         "Logement",
-        "Logement 15",
+        "Logement (lot 15)",
     )
     assert (lu["etage_libelle"], lu["etage_libelle_complet"]) == ("2ème", "2ème étage")
 
@@ -44,7 +44,7 @@ def test_mes_lots_en_francais_ne_changent_pas():
 def test_mes_lots_en_anglais():
     lu = _mes_lots("en")
     assert (lu["libelle_type"], lu["libelle_type_complet"]) == ("Flat", "Flat – T3")
-    assert (lu["libelle_nature"], lu["nom_du_lot"]) == ("Dwelling", "Dwelling 15")
+    assert (lu["libelle_nature"], lu["nom_du_lot"]) == ("Dwelling", "Dwelling (unit 15)")
     assert lu["etage_libelle_complet"] == "2nd floor"
 
 
@@ -55,8 +55,8 @@ def test_le_tableau_des_charges_nomme_les_lots_dans_la_langue():
 
     part = QuotePart(cle="gen", libelle="Générales", numerateur=218, denominateur=1000)
     lot = SimpleNamespace(id=1, numero="450", nature="parking", type="parking", quotes_parts=[part])
-    assert tableau_des_charges([lot]).colonnes[0].nom == "Place 450"
-    assert tableau_des_charges([lot], "en").colonnes[0].nom == "Space 450"
+    assert tableau_des_charges([lot]).colonnes[0].nom == "Place (lot 450)"
+    assert tableau_des_charges([lot], "en").colonnes[0].nom == "Space (unit 450)"
 
 
 def test_chaque_nature_et_chaque_nom_se_disent_en_anglais():
@@ -64,6 +64,6 @@ def test_chaque_nature_et_chaque_nom_se_disent_en_anglais():
     for nature in NatureLot:
         assert libelle_type_lot(nature, "en") != libelle_type_lot(nature), nature
     place = SimpleNamespace(numero="450", nature="parking", type="parking")
-    assert nom_du_lot(place) == "Place 450"
-    assert nom_du_lot(place, "en") == "Space 450"
+    assert nom_du_lot(place) == "Place (lot 450)"
+    assert nom_du_lot(place, "en") == "Space (unit 450)"
     assert libelle_type_complet("appartement", "T2", "en") == "Flat – T2"

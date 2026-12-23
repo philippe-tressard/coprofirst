@@ -12,7 +12,7 @@ import type { ConstatPatrimoine } from './etat-descriptif';
 import type { MonLot } from './patrimoine';
 import type { Delegation } from './types-administration';
 
-/** Quelqu'un que la fiche NOMME — `PersonneLiee`. `id` nul : sans compte, aucune fiche à ouvrir. */
+/** Quelqu'un que la fiche NOMME — `PersonneLiee`. `id` nul : sans compte, voir `fiche_sans_compte`. */
 export interface PersonneLiee {
 	id: number | null;
 	nom: string;
@@ -23,7 +23,10 @@ export interface PersonneLiee {
 	telephone: string | null;
 	/** D'où vient ce qu'on en sait quand elle n'a pas de compte : le bail, ou le fichier des lots. */
 	source: 'bail' | 'fichier' | null;
-	/** Sur la fiche d'un lot : les AUTRES lots de ce compte, nommés. */
+	/** La référence de SA fiche quand elle n'a pas de compte — jamais son nom ; nulle sur la
+	 *  fiche même qu'on lit, et pour le locataire d'un bail terminé. */
+	fiche_sans_compte: string | null;
+	/** Sur la fiche d'un lot : les AUTRES lots de cette personne, nommés. */
 	autres_lots: string[];
 }
 
@@ -159,6 +162,24 @@ export interface FichePersonne {
 	a_verifier: ConstatPatrimoine[];
 }
 
+/** Une personne SANS compte : ce que ses baux et le fichier des lots en disent. */
+export interface FicheSansCompte {
+	reference: string;
+	nom_affiche: string;
+	liens_libelles: string[];
+	sources: ('bail' | 'fichier')[];
+	/** Toutes celles de ses baux en cours : deux homonymes partagent la fiche. */
+	courriels: string[];
+	telephones: string[];
+	/** La même personne, ou un homonyme : le nom seul ne le prouve pas. */
+	comptes_du_meme_nom: PersonneLiee[];
+	avertissement: string | null;
+	lots: LotDeLaPersonne[];
+	baux: BailFiche[];
+	acces: AccesFiche[];
+	a_verifier: ConstatPatrimoine[];
+}
+
 export interface FicheLot {
 	lot: MonLot;
 	personnes: PersonneLiee[];
@@ -170,7 +191,7 @@ export interface FicheLot {
 	a_verifier: ConstatPatrimoine[];
 }
 
-/** Une ligne de la recherche. Une personne SANS compte mène à la fiche de son lot. */
+/** Une ligne de la recherche. Une personne SANS compte mène à `fiche_sans_compte`. */
 export interface LigneRecherche {
 	type: 'personne' | 'lot';
 	id: number;
@@ -178,6 +199,7 @@ export interface LigneRecherche {
 	sous_titre: string;
 	liens: string[];
 	sans_compte: boolean;
+	fiche_sans_compte: string | null;
 	nb_a_verifier: number;
 	/** Un lot : le rang de son copropriétaire, par nom puis prénom — `null` sans copropriétaire
 	 *  connu. On trie sur ce nombre, jamais sur le nom (#3883). */
@@ -220,9 +242,12 @@ export const fiches = {
 	rechercher: (criteres: CriteresFiches) =>
 		api.get<ResultatRecherche>(`/admin/fiches/recherche?${requete(criteres)}`),
 	personne: (id: number) => api.get<FichePersonne>(`/admin/fiches/personnes/${id}`),
+	sansCompte: (reference: string) =>
+		api.get<FicheSansCompte>(`/admin/fiches/sans-compte/${reference}`),
 	lot: (id: number) => api.get<FicheLot>(`/admin/fiches/lots/${id}`),
 	//  🔗 Des LIENS, comme l'export du parc (`acces.urlExportParc`) : la réponse est un
 	//  fichier, que le navigateur sait recevoir, cookies de session compris.
 	urlPdfPersonne: (id: number) => `${BASE}/admin/fiches/personnes/${id}/pdf`,
+	urlPdfSansCompte: (reference: string) => `${BASE}/admin/fiches/sans-compte/${reference}/pdf`,
 	urlPdfLot: (id: number) => `${BASE}/admin/fiches/lots/${id}/pdf`,
 };

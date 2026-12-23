@@ -69,6 +69,7 @@
 	import BadgeStatutBail from '#lib/components/BadgeStatutBail.svelte';
 	import EntetePersonneBail from '#lib/components/EntetePersonneBail.svelte';
 	import EtatListe from '#lib/components/EtatListe.svelte';
+	import { lotSitue } from '#lib/nom-lot.ts';
 	import { t, tn } from '#lib/i18n/index.ts';
 
 	/**  Les baux — LIÉS : la vue bailleur de la page les lit aussi, et chaque
@@ -292,10 +293,7 @@
 						<div class="entete-bail">
 							<div class="lot-bail">
 								{#if lot}
-									<span class="lbc-lot-badge">{lot.batiment_nom ?? '—'} / {lot.numero}</span>
-									<span class="badge badge-gray type-lot">
-										{lot.nom_courant ?? lot.libelle_nature}
-									</span>
+									<span class="lbc-lot-badge">{lotSitue(lot.batiment_nom, lot.nom_du_lot)}</span>
 								{/if}
 								{#if group.baux.length > 1}
 									<BadgeStatutBail statut={bail.statut} compact />
@@ -445,10 +443,6 @@
 		align-items: center;
 		gap: 0.5rem;
 		flex-wrap: wrap;
-	}
-	.type-lot {
-		font-size: var(--fs-2xs);
-		text-transform: capitalize;
 	}
 	.dates-bail {
 		display: flex;

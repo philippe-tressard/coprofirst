@@ -15,7 +15,7 @@ from pydantic import BaseModel
 
 from app.auth.appartenance import conseil_decide_des_acces
 from app.utils.bailleur_du_lot import coproprietaires_des_lots
-from app.utils.bienvenue_locataire import bienvenues_publiees
+from app.utils.bienvenue_locataire import arrivees_anciennes, bienvenues_publiees
 from app.utils.entree_bail import entree_servie
 from app.utils.ordre_baux import ranger_par_personne
 from app.utils.lecture import lire_objet
@@ -104,6 +104,9 @@ class BailArrivantOut(BailOut):
     #: Le locataire a déjà son message de bienvenue, du conseil ou le sien : le geste ne
     #: s'offre plus (`utils/bienvenue_locataire`, #3935).
     bienvenue_publiee: bool = False
+    #: Entré depuis deux mois ou plus : ce n'est plus un arrivant, le message de bienvenue
+    #: ne s'offre plus (`utils/bienvenue_locataire.arrivees_anciennes`).
+    arrivee_ancienne: bool = False
 
 
 def lire_baux(session, baux, schema: type[BailOut] = BailOut) -> list[BailOut]:
@@ -118,6 +121,8 @@ def lire_baux(session, baux, schema: type[BailOut] = BailOut) -> list[BailOut]:
         cles = {id_: c["locataire_cle"] for id_, c in champs.items()}
         for id_, publiee in bienvenues_publiees(session, baux, cles).items():
             champs[id_]["bienvenue_publiee"] = publiee
+        for id_, ancienne in arrivees_anciennes(session, cles).items():
+            champs[id_]["arrivee_ancienne"] = ancienne
     ranges = ranger_par_personne(session, baux, {i: c["locataire_cle"] for i, c in champs.items()})
     return [lire_objet(schema, b, **champs[b.id], **entree_servie(b)) for b in ranges]
 

@@ -77,7 +77,7 @@ function lot(champs: Partial<MonLot>): MonLot {
 		libelle_type: 'Appartement',
 		libelle_type_complet: 'Appartement – T3',
 		libelle_nature: 'Logement',
-		nom_du_lot: 'Logement 901',
+		nom_du_lot: 'Logement (lot 901)',
 		etage_libelle: '1er',
 		etage_libelle_complet: '1er étage',
 		alertes: [
@@ -108,7 +108,7 @@ const PLACE = lot({
 	libelle_type: 'Parking',
 	libelle_type_complet: 'Parking',
 	libelle_nature: 'Parking',
-	nom_du_lot: 'Place 902',
+	nom_du_lot: 'Place 5 & 6 (lot 902)',
 	etage_libelle: 'SS 2',
 	quotes_parts: [
 		{
@@ -159,8 +159,8 @@ test('plusieurs lots : une colonne par lot nommé, le total et ce que finance ch
 }) => {
 	await ouvrir(page, PROPRIETAIRE, [lot({}), PLACE]);
 	const tableau = charges(page).getByRole('table');
-	await expect(tableau.getByRole('columnheader', { name: 'Logement 901' })).toBeVisible();
-	await expect(tableau.getByRole('columnheader', { name: 'Place 902' })).toBeVisible();
+	await expect(tableau.getByRole('columnheader', { name: 'Logement (lot 901)' })).toBeVisible();
+	await expect(tableau.getByRole('columnheader', { name: 'Place 5 & 6 (lot 902)' })).toBeVisible();
 	const generales = tableau.getByRole('row', { name: /Charges générales/ });
 	//  91 + 9 = 100 dix-millièmes, au total.
 	await expect(generales).toContainText('100/10 006');
@@ -217,7 +217,7 @@ test('la carte d’un lot ne répète plus les chiffres et renvoie à sa colonne
 	await expect(carte.getByRole('table')).toHaveCount(0);
 	await expect(carte.getByText('À savoir')).toHaveCount(0); // une information, pas une alerte
 	await carte.getByRole('link', { name: /Voir sa colonne dans le tableau des charges/ }).click();
-	await expect(charges(page).getByRole('columnheader', { name: 'Logement 901' })).toHaveClass(
+	await expect(charges(page).getByRole('columnheader', { name: 'Logement (lot 901)' })).toHaveClass(
 		/surligne/,
 	);
 });
@@ -226,9 +226,11 @@ test('la vue du bailleur porte le même tableau, et ses cartes renvoient à leur
 	page,
 }) => {
 	await ouvrir(page, BAILLEUR, [lot({}), PLACE]);
-	await expect(charges(page).getByRole('columnheader', { name: 'Place 902' })).toBeVisible();
+	await expect(
+		charges(page).getByRole('columnheader', { name: 'Place 5 & 6 (lot 902)' }),
+	).toBeVisible();
 	const carte = page.locator('.lot-possede-card', { hasText: '902' });
-	await expect(carte).toContainText('Porte ou place 5 & 6');
+	await expect(carte).toContainText('Place 5 & 6 (lot 902)');
 	await expect(carte.getByRole('table')).toHaveCount(0);
 	await expect(carte.getByRole('link', { name: /Voir sa colonne/ })).toBeVisible();
 });
@@ -249,14 +251,14 @@ test('sur smartphone, au-delà de deux lots : une clé par bloc, le détail par 
 		libelle_type: 'Cave',
 		libelle_type_complet: 'Cave',
 		libelle_nature: 'Cave',
-		nom_du_lot: 'Cave 903',
+		nom_du_lot: 'Cave (lot 903)',
 		quotes_parts: PLACE.quotes_parts?.map((q) => ({ ...q, numerateur: 1 })) ?? null,
 	});
 	await ouvrir(page, PROPRIETAIRE, [lot({}), PLACE, cave]);
 	await expect(charges(page).getByRole('table')).toBeHidden();
 	const bloc = charges(page).locator('li', { hasText: "Escalier A'" });
 	await expect(bloc).toContainText('L’escalier qui dessert les deux niveaux de sous-sol');
-	await expect(bloc).toContainText('Place 902 : 6 · Cave 903 : 1');
+	await expect(bloc).toContainText('Place 5 & 6 (lot 902) : 6 · Cave (lot 903) : 1');
 });
 
 test('aligné sur l’appel de fonds : le libellé du syndic, les clés non appelées repliées', async ({

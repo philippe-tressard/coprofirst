@@ -12,18 +12,17 @@
 	import Badge from '#lib/components/Badge.svelte';
 	import BadgeStatutCompte from '#lib/components/BadgeStatutCompte.svelte';
 	import { fmtDate, fmtDatetime } from '#lib/date.ts';
-	import { versFiche, type SectionDeFiche } from '#lib/fiches.ts';
+	import { sectionsDeLaPersonne, versFiche, type SectionDeFiche } from '#lib/fiches.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { lieu } from '#lib/lieu.svelte.ts';
 	import { SEPARATEUR } from '#lib/separateurs.ts';
 	import { fmtNombre } from '#lib/utils.ts';
 	import CadreFiche from './CadreFiche.svelte';
 	import ChampsFiche from './ChampsFiche.svelte';
-	import PersonnesFiche from './PersonnesFiche.svelte';
 	import SectionFiche from './SectionFiche.svelte';
+	import SectionsLotsEtBaux from './SectionsLotsEtBaux.svelte';
 	import TableAccesFiche from './TableAccesFiche.svelte';
 	import TableAffairesFiche from './TableAffairesFiche.svelte';
-	import TableBauxFiche from './TableBauxFiche.svelte';
 	import TableMandatsFiche from './TableMandatsFiche.svelte';
 	import TableParticipationFiche from './TableParticipationFiche.svelte';
 
@@ -31,13 +30,9 @@
 
 	$: c = fiche.compte;
 	$: p = fiche.participation;
-	/** À qui est le lot : la colonne ne paraît que s'il n'est pas à la personne seule. */
-	$: avecCopro = fiche.lots.some((lot) => lot.coproprietaires.length > 0);
 	let sections: SectionDeFiche[];
 	$: sections = [
-		{ code: 'identite', titre: $t('Identité et contact') },
-		{ code: 'lots', titre: $t('Lots et liens'), compte: fiche.lots.length },
-		{ code: 'baux', titre: $t('Baux'), compte: fiche.baux.length },
+		...sectionsDeLaPersonne(fiche, $t),
 		{
 			code: 'mandats',
 			titre: $t('Mandats et délégations'),
@@ -100,40 +95,7 @@
 		</ChampsFiche>
 	</SectionFiche>
 
-	<SectionFiche {sections} code="lots">
-		<TableFiche vide={fiche.lots.length === 0} messageVide={$t('Aucun lot rattaché.')}>
-			<svelte:fragment slot="entetes">
-				<th>{$t('Lot')}</th>
-				<th>{$t('Nature')}</th>
-				<th>{$t('Situation')}</th>
-				<th>{$t('Lien')}</th>
-				<th>{$t('Occupant')}</th>
-				{#if avecCopro}<th>{$t('Copropriétaire')}</th>{/if}
-			</svelte:fragment>
-			{#each fiche.lots as lot (lot.id)}
-				<tr>
-					<td><a href={versFiche($lieu.url, 'lot', lot.id)}>{lot.nom_du_lot}</a></td>
-					<td>{lot.libelle_type_complet}</td>
-					<td>
-						{[lot.batiment_nom, lot.etage_libelle_complet].filter(Boolean).join(SEPARATEUR.point)}
-					</td>
-					<td>{lot.type_lien_libelle}</td>
-					<td>
-						<PersonnesFiche personnes={lot.occupants} />
-					</td>
-					{#if avecCopro}
-						<td>
-							<PersonnesFiche personnes={lot.coproprietaires} />
-						</td>
-					{/if}
-				</tr>
-			{/each}
-		</TableFiche>
-	</SectionFiche>
-
-	<SectionFiche {sections} code="baux">
-		<TableBauxFiche baux={fiche.baux} />
-	</SectionFiche>
+	<SectionsLotsEtBaux {fiche} {sections} />
 
 	<SectionFiche {sections} code="mandats">
 		<TableMandatsFiche mandats={fiche.mandats} />

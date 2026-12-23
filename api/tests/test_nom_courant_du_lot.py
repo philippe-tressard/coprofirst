@@ -23,9 +23,9 @@ from tests.aides_http import base_http, client_http
 
 def test_le_nom_courant_nomme_le_lot_et_garde_son_numero():
     lot = SimpleNamespace(numero="12", nature="divers", type="appartement", nom_courant=None)
-    assert nom_du_lot(lot) == "Divers 12", "sans nom courant, rien ne change"
+    assert nom_du_lot(lot) == "Divers (lot 12)", "sans nom courant, rien ne change"
     lot.nom_courant = "  "
-    assert nom_du_lot(lot) == "Divers 12"
+    assert nom_du_lot(lot) == "Divers (lot 12)"
     lot.nom_courant = "Local à vélos"
     assert nom_du_lot(lot) == "Local à vélos (lot 12)"
     #  Le nom saisi ne se traduit pas ; le mot « lot », si.
@@ -90,7 +90,7 @@ def test_le_conseil_nomme_un_lot_et_rien_d_autre(batiments, lots_jetables):
         assert client.patch("/lots/admin/999999/nom-courant", json={}).status_code == 404
         assert client.patch(url, json={"nom_courant": " "}).json() == {
             "nom_courant": None,
-            "nom_du_lot": "Divers 964",
+            "nom_du_lot": "Divers (lot 964)",
         }
     finally:
         app.dependency_overrides.pop(require_cs_or_admin, None)

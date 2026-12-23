@@ -36,7 +36,7 @@ class PersonneLiee(BaseModel):
     """Quelqu'un que la fiche NOMME — et, s'il a un compte, vers la fiche de qui elle mène."""
 
     #: `None` : la personne n'a pas de compte (un locataire connu par son bail, un
-    #: copropriétaire nommé par le seul fichier des lots) — aucune fiche à ouvrir.
+    #: copropriétaire nommé par le seul fichier des lots) — voir `fiche_sans_compte`.
     id: Optional[int] = None
     nom: str
     #: Le lien au lot (`TypeLien`), le rôle dans un bail ou un mandat — un CODE, que
@@ -48,7 +48,10 @@ class PersonneLiee(BaseModel):
     telephone: Optional[str] = None
     #: D'où vient ce qu'on en sait quand elle n'a pas de compte : `bail` ou `fichier`.
     source: Optional[str] = None
-    #: Sur la fiche d'un lot : les AUTRES lots de ce compte, nommés (« Cave 412 »).
+    #: La référence de SA fiche quand elle n'a pas de compte (`fiches_annuaire`) — `None` :
+    #: un compte, un bail terminé, ou la fiche même qu'on lit.
+    fiche_sans_compte: Optional[str] = None
+    #: Sur la fiche d'un lot : les AUTRES lots de cette personne, nommés (« Cave 412 »).
     autres_lots: list[str] = []
 
 
@@ -220,6 +223,31 @@ class FichePersonne(BaseModel):
     a_verifier: list[constats.Constat] = []
 
 
+class FicheSansCompte(BaseModel):
+    """Le dossier d'une personne SANS compte : ce que ses baux et le fichier des lots en
+    disent. Les sections qui n'existent que par un compte n'y sont pas."""
+
+    reference: str
+    nom_affiche: str
+    #: À quels titres on la connaît, en clair (« Copropriétaire », « Locataire »).
+    liens_libelles: list[str] = []
+    #: Ce qui la nomme : `bail`, `fichier`, ou les deux.
+    sources: list[str] = []
+    #: TOUTES les coordonnées que portent ses baux en cours — le fichier des lots n'en a pas.
+    #: Deux homonymes partagent la fiche : n'en choisir qu'une attribuerait celle de l'autre.
+    courriels: list[str] = []
+    telephones: list[str] = []
+    #: Les comptes qui portent le même nom : la même personne, ou un homonyme. Le nom seul ne
+    #: le prouve pas, donc la fiche les montre et n'y renvoie pas d'office.
+    comptes_du_meme_nom: list[PersonneLiee] = []
+    #: Ce que le regroupement par le nom ne garantit pas, quand il réunit plusieurs lots.
+    avertissement: str | None = None
+    lots: list[LotDeLaPersonne] = []
+    baux: list[BailFiche] = []
+    acces: list[AccesFiche] = []
+    a_verifier: list[constats.Constat] = []
+
+
 class FicheLot(BaseModel):
     """Le dossier d'un lot, dans l'ordre de ses sections."""
 
@@ -244,8 +272,10 @@ class LigneRecherche(BaseModel):
     #: Les personnes d'un lot (copropriétaire, occupant), les lots d'une personne.
     liens: list[str] = []
     #: Une personne SANS compte (locataire d'un bail, copropriétaire du fichier des lots) :
-    #: la ligne mène à la fiche de son lot, la seule qui la décrive.
+    #: `fiche_sans_compte` est la référence de sa fiche ; `type` et `id` désignent le premier
+    #: de ses lots que les filtres retiennent.
     sans_compte: bool = False
+    fiche_sans_compte: str | None = None
     nb_a_verifier: int = 0
     #: Un lot : le rang de son copropriétaire, par nom puis prénom (`noms.rangs_de_classement`)
     #: — le premier copropriétaire inscrit, sinon celui du fichier des lots. `None` : aucun

@@ -4,7 +4,7 @@ Ce que ce fichier tient :
 
 1. **le droit** : conseil syndical et administrateur, personne d'autre — un résident, un
    opérateur de plateforme sans rôle dans la copropriété et un anonyme sont refusés sur
-   les six routes ;
+   les huit routes ;
 2. **ce que la fiche ne montre jamais** (`CHAMPS_EXCLUS`) : mot de passe, préférences,
    mesure d'audience, appareils — et le SENS d'un vote ;
 3. **un compte technique** répond 404 au conseil, comme un compte absent ;
@@ -52,6 +52,8 @@ ROUTES = (
     "/admin/fiches/personnes/1/pdf",
     "/admin/fiches/lots/1",
     "/admin/fiches/lots/1/pdf",
+    "/admin/fiches/sans-compte/fichier-1",
+    "/admin/fiches/sans-compte/fichier-1/pdf",
 )
 
 #: Ce qu'aucune fiche ne sert, à aucune profondeur — le nom du champ suffit à refuser.
@@ -205,14 +207,14 @@ def test_la_fiche_d_un_lot_nomme_ceux_qui_n_ont_pas_de_compte(moteur):
     http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)
 
     logement = http.get(f"/admin/fiches/lots/{ids['logement']}").json()
-    assert logement["lot"]["nom_du_lot"] == "Logement 214"
+    assert logement["lot"]["nom_du_lot"] == "Logement (lot 214)"
     assert [(p["nom"], p["lien"], p["source"]) for p in logement["personnes"]] == [
         ("Claire MERCIER", "bailleur", None),
         ("Paul ROUSSEL", "locataire", "bail"),
     ]
     assert logement["personnes"][1]["telephone"] == "06 00 00 00 02"
     #  Ce que la bailleresse possède d'autre : nommé sous elle.
-    assert logement["personnes"][0]["autres_lots"] == ["Cave 412"]
+    assert logement["personnes"][0]["autres_lots"] == ["Cave (lot 412)"]
     assert logement["personnes"][1]["autres_lots"] == []
     assert [a["code"] for a in logement["acces"]] == ["V-0042"]
 

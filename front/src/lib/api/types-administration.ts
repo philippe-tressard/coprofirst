@@ -173,7 +173,7 @@ export interface CommandeAccesEnAttente extends CommandeAcces {
 	traite_le: string | null;
 	/** « ? » quand le compte ou le lot a disparu — vaut pour le suivant. */
 	demandeur_nom: string;
-	/** « Place 12 » — le nom du lot, comme partout (`nom_du_lot`, #3784). */
+	/** « Place 50 (lot 490) » — le nom du lot, comme partout (`nom_du_lot`, #3784). */
 	lot: string;
 	/** « Bât. 4 », `null` pour un lot sans bâtiment. */
 	batiment: string | null;
@@ -223,6 +223,7 @@ export interface LienCompteLot {
 	user_statut: string;
 	lot_id: number;
 	lot_numero: string;
+	lot_nom: string; // « Place 50 (lot 490) », servi (`nom_du_lot`, #3975)
 	lot_type: string;
 	/** Le type en clair — « Appartement », « — » sans type ni lot (#2562). */
 	lot_libelle_type: string;

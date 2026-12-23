@@ -9,7 +9,7 @@
  *    3. la fiche d'une personne rend ses neuf sections, le locataire SANS compte tiré du
  *       bail, la personne extérieure qui a un badge en main, et l'export PDF est un lien ;
  *    4. la fiche d'un lot s'ouvre par son adresse directe, et nomme ceux qui n'ont pas de
- *       compte sans leur offrir de fiche ;
+ *       compte (leur fiche : `fiches-conseil-sans-compte.spec.ts`) ;
  *    5. une fiche absente dit son erreur et garde le retour ; un locataire, son copropriétaire ;
  *    6. rien ne déborde en largeur au téléphone (`@mise-en-page`).
  *
@@ -85,12 +85,15 @@ test('la fiche d’une personne rend ses sections, le locataire sans compte et s
 		/personne=9/,
 	);
 
-	//  Le locataire du bail, sans compte : nommé, ses coordonnées du bail, aucune fiche.
+	//  Le locataire du bail, sans compte : nommé, ses coordonnées du bail, et sa fiche (#3972).
 	const baux = page.getByRole('region', { name: /Baux/ });
 	await expect(baux).toContainText('Paul ROUSSEL');
 	await expect(baux).toContainText('Sans compte');
 	await expect(baux.getByRole('link', { name: 'paul.roussel@exemple.test' })).toBeVisible();
-	await expect(baux.getByRole('link', { name: 'Paul ROUSSEL' })).toHaveCount(0);
+	await expect(baux.getByRole('link', { name: 'Paul ROUSSEL' })).toHaveAttribute(
+		'href',
+		/sans-compte=bail-3/,
+	);
 
 	//  La personne extérieure qui a le badge en main, et la note du conseil.
 	const acces = page.getByRole('region', { name: /Badges et télécommandes/ });
@@ -132,10 +135,10 @@ test('la fiche d’une personne rend ses sections, le locataire sans compte et s
 	);
 	await page
 		.getByRole('region', { name: /Lots et liens/ })
-		.getByRole('link', { name: 'Logement 214' })
+		.getByRole('link', { name: 'Logement (lot 214)' })
 		.click();
 	await expect(page).toHaveURL(/\?lot=12$/);
-	await expect(page.getByRole('heading', { name: 'Logement 214' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Logement (lot 214)' })).toBeVisible();
 });
 
 test('la fiche d’un lot s’ouvre par son adresse et nomme ceux qui n’ont pas de compte', async ({
@@ -145,7 +148,7 @@ test('la fiche d’un lot s’ouvre par son adresse et nomme ceux qui n’ont pa
 	await page.goto('/espace-cs/fiches?lot=12');
 	await attendreHydratation(page);
 
-	await expect(page.getByRole('heading', { name: 'Logement 214' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Logement (lot 214)' })).toBeVisible();
 	await expect(
 		page.getByRole('navigation', { name: 'Sommaire de la fiche' }).getByRole('listitem'),
 	).toHaveCount(8);
@@ -162,7 +165,7 @@ test('la fiche d’un lot s’ouvre par son adresse et nomme ceux qui n’ont pa
 		'href',
 		'/espace-cs/fiches?personne=7',
 	);
-	await expect(personnes).toContainText('Cave 412');
+	await expect(personnes).toContainText('Cave (lot 412)');
 	await expect(personnes.getByRole('row', { name: /Paul ROUSSEL/ })).toContainText('Sans compte');
 	await expect(page.getByRole('link', { name: 'Exporter en PDF' })).toHaveAttribute(
 		'href',
