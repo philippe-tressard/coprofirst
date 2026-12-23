@@ -41,6 +41,7 @@
 	import { accesDuBailleur, accesDuConseil } from '#lib/acces-bail.ts';
 	import { bailleur as bailApi, type Bail, type MonLot, type ObjetRemis } from '#lib/api/index.ts';
 	import {
+		accueillie,
 		bailVierge,
 		gestesBail,
 		lotsACocher,
@@ -271,6 +272,7 @@
 					bail={premierBail}
 					{ouvrirEditionLocataire}
 					ouvrirAccesBail={conseil ? null : ouvrirAccesBail}
+					bienvenuePubliee={conseil ? () => (baux = accueillie(baux, group.cle)) : null}
 				/>
 
 				<!-- Détails par bail (lot) -->

@@ -33,7 +33,7 @@ export const PLAFOND = {
 	'FormulaireDocument.svelte': ['libelleTitre'],
 	//  Gardées exprès par `check-pied-formulaire.mjs` (partie D, #822 et #3415) pour le
 	//  jour où un formulaire aura une raison de dire son verbe : un arbitrage à rendre.
-	'PiedFormulaire.svelte': ['libelle', 'libelleAnnuler'],
+	'PiedFormulaire.svelte': ['libelleAnnuler'],
 	//  Va avec `TITRE_HISTORIQUE` (`#lib/archives`, dette de `lint:exports-morts`) : le
 	//  fil n'a plus de titre propre depuis #2017 (rubrique « La suite »), mais #516
 	//  garde les deux titres côte à côte. Un seul arbitrage pour les deux.

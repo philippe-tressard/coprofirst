@@ -111,7 +111,7 @@ PLAFOND_CLONES = 4
 PLAFONDS = {
     "api/app": PLAFOND_CLONES,
     "api/tests": 35,
-    "front/scripts": 42,
+    "front/scripts": 41,
     "front/e2e": 58,
     "front/src": 64,
 }
