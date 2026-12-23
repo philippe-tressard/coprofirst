@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.57.0",
+  "version": "1.58.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -4578,7 +4578,11 @@
         "Clos le": "Closed on",
         "Commandes en attente": "Pending orders",
         "Compte fermé le": "Account closed on",
+        "Compte au même nom": "Account with the same name",
+        "Connu par": "Known from",
         "Copropriétaire": "Co-owner",
+        "Le fichier des lots": "The unit register",
+        "Un bail en cours": "A current lease",
         "Créé le": "Created on",
         "Exclusion définitive": "Permanent exclusion",
         "Fiche établie le {date}": "Record drawn up on {date}",

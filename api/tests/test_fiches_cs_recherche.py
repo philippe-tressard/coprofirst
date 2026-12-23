@@ -68,7 +68,7 @@ def test_les_filtres_se_cumulent(moteur):
     assert [(ligne["titre"], ligne["id"]) for ligne in locataires] == [
         ("Paul ROUSSEL", ids["logement"])
     ]
-    #  Un filtre qui ne se pose qu'à un compte écarte qui n'en a pas.
+    #  Paul, sans compte, n'a aucun badge remis ; le lot de Sophie n'en porte pas (#3972).
     avec_badge = lignes_recherche(http, objet="personnes", badge="true")
     assert [ligne["titre"] for ligne in avec_badge] == ["Claire MERCIER"]
 

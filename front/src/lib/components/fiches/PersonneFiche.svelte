@@ -1,6 +1,6 @@
 <!--
-  **Une personne qu'une fiche NOMME** (#3780) — son nom, lien vers sa fiche si elle a un
-  compte ; « Sans compte » quand on ne la connaît que par un bail ou par le fichier des
+  **Une personne qu'une fiche NOMME** (#3780) — son nom, lien vers sa fiche, qu'elle ait un
+  compte ou non (#3972) ; « Sans compte » quand on ne la connaît que par un bail ou par le fichier des
   lots ; ses coordonnées si l'appelant les demande. Sur sa propre fiche, son nom ne renvoie
   pas à lui-même.
 
@@ -24,6 +24,8 @@
 
 {#if personne.id && !ici}
 	<a href={versFiche($lieu.url, 'personne', personne.id)}>{personne.nom}</a>
+{:else if personne.fiche_sans_compte}
+	<a href={versFiche($lieu.url, 'sans-compte', personne.fiche_sans_compte)}>{personne.nom}</a>
 {:else}
 	{personne.nom}
 {/if}

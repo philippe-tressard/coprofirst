@@ -91,7 +91,9 @@ def test_le_pdf_d_un_locataire_nomme_le_coproprietaire(moteur):
 
 
 @besoin_weasyprint
-@pytest.mark.parametrize("route", ["personnes/{claire}", "lots/{logement}"])
+@pytest.mark.parametrize(
+    "route", ["personnes/{claire}", "lots/{logement}", "sans-compte/fichier-{place}"]
+)
 def test_l_export_rend_un_pdf(moteur, route):
     ids = dossier_d_essai(moteur)
     http, _ = client_http(moteur, RoleUtilisateur.conseil_syndical)

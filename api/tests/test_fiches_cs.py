@@ -4,7 +4,7 @@ Ce que ce fichier tient :
 
 1. **le droit** : conseil syndical et administrateur, personne d'autre — un résident, un
    opérateur de plateforme sans rôle dans la copropriété et un anonyme sont refusés sur
-   les six routes ;
+   les huit routes ;
 2. **ce que la fiche ne montre jamais** (`CHAMPS_EXCLUS`) : mot de passe, préférences,
    mesure d'audience, appareils — et le SENS d'un vote ;
 3. **un compte technique** répond 404 au conseil, comme un compte absent ;
@@ -52,6 +52,8 @@ ROUTES = (
     "/admin/fiches/personnes/1/pdf",
     "/admin/fiches/lots/1",
     "/admin/fiches/lots/1/pdf",
+    "/admin/fiches/sans-compte/fichier-1",
+    "/admin/fiches/sans-compte/fichier-1/pdf",
 )
 
 #: Ce qu'aucune fiche ne sert, à aucune profondeur — le nom du champ suffit à refuser.

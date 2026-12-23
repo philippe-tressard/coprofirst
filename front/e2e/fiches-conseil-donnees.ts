@@ -8,6 +8,7 @@
 import type {
 	FicheLot,
 	FichePersonne,
+	FicheSansCompte,
 	MonLot,
 	PersonneLiee,
 	ResultatRecherche,
@@ -63,6 +64,7 @@ const personne = (p: Partial<PersonneLiee> & { nom: string }): PersonneLiee => (
 	courriel: null,
 	telephone: null,
 	source: null,
+	fiche_sans_compte: null,
 	autres_lots: [],
 	...p,
 });
@@ -90,6 +92,7 @@ const LOCATAIRE = personne({
 	courriel: 'paul.roussel@exemple.test',
 	telephone: '06 00 00 00 01',
 	source: 'bail',
+	fiche_sans_compte: 'bail-3',
 });
 //  Sa conjointe s'est inscrite : liée au lot, absente du bail, qui ne porte qu'un nom.
 const CONJOINTE = personne({
@@ -243,6 +246,40 @@ export const FICHE_PERSONNE: FichePersonne = {
 	a_verifier: [A_VERIFIER],
 };
 
+/** Le copropriétaire que seul le fichier des lots nomme, son logement loué à Paul. */
+const COPRO_DU_FICHIER = personne({
+	nom: 'Odile ZELLER',
+	lien: 'propriétaire',
+	lien_libelle: 'Copropriétaire',
+	source: 'fichier',
+	fiche_sans_compte: 'fichier-12',
+	autres_lots: ['Cave 330'],
+});
+
+/** La fiche de Paul, sans compte : sur elle, son nom ne renvoie pas à lui-même. */
+export const FICHE_SANS_COMPTE: FicheSansCompte = {
+	reference: 'bail-3',
+	nom_affiche: 'Paul ROUSSEL',
+	liens_libelles: ['Locataire'],
+	sources: ['bail'],
+	courriels: ['paul.roussel@exemple.test'],
+	telephones: ['06 00 00 00 01', '06 00 00 00 09'],
+	comptes_du_meme_nom: [personne({ id: 9, nom: 'Paul ROUSSEL' })],
+	avertissement: null,
+	lots: [
+		{
+			...LOGEMENT,
+			type_lien: 'locataire',
+			type_lien_libelle: 'Locataire',
+			occupants: [{ ...LOCATAIRE, fiche_sans_compte: null }],
+			coproprietaires: [COPRO_DU_FICHIER],
+		},
+	],
+	baux: [{ ...BAIL, locataire: { ...LOCATAIRE, fiche_sans_compte: null } }],
+	acces: [],
+	a_verifier: [A_VERIFIER],
+};
+
 const FICHE_LOT: FicheLot = {
 	lot: LOGEMENT,
 	personnes: [BAILLERESSE, LOCATAIRE],
@@ -263,6 +300,7 @@ const RECHERCHE: ResultatRecherche = {
 			sous_titre: 'Copropriétaire bailleur',
 			liens: ['Logement 214', 'Cave 412'],
 			sans_compte: false,
+			fiche_sans_compte: null,
 			nb_a_verifier: 1,
 
 			rang_coproprietaire: null,
@@ -275,6 +313,7 @@ const RECHERCHE: ResultatRecherche = {
 			sous_titre: 'Sans compte',
 			liens: ['Locataire — Logement 214'],
 			sans_compte: true,
+			fiche_sans_compte: 'bail-3',
 			nb_a_verifier: 0,
 
 			rang_coproprietaire: null,
@@ -305,6 +344,7 @@ export async function simulerFiches(
 		}
 		if (chemin === '/api/admin/fiches/personnes/7') return FICHE_PERSONNE;
 		if (chemin === '/api/admin/fiches/lots/12') return FICHE_LOT;
+		if (chemin === '/api/admin/fiches/sans-compte/bail-3') return FICHE_SANS_COMPTE;
 		return undefined;
 	});
 	return recherches;

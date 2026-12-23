@@ -5,7 +5,7 @@
   nature du lot, lien, bail en cours, badge, « à vérifier ». Chaque ligne ouvre la fiche
   de la personne ou du lot. Une personne SANS compte (le locataire d'un bail, le
   copropriétaire que seul le fichier des lots nomme) se trouve aussi, une fois, ses lots
-  réunis (#3921) : sa ligne mène à la fiche de son premier lot, la seule qui la décrive.
+  réunis (#3921) : sa ligne mène à SA fiche (#3972).
 
   ## L'adresse fait foi
 
@@ -185,7 +185,12 @@
 	<ul class="resultats liste-bordee" aria-label={$t('Fiches trouvées')}>
 		{#each lignes as l (`${l.type}-${l.id}-${l.titre}`)}
 			<li>
-				<a class="resultat" href={versFiche($lieu.url, l.type, l.id)}>
+				<a
+					class="resultat"
+					href={l.fiche_sans_compte
+						? versFiche($lieu.url, 'sans-compte', l.fiche_sans_compte)
+						: versFiche($lieu.url, l.type, l.id)}
+				>
 					<span class="titre">
 						{l.titre}
 						{#if l.sans_compte}

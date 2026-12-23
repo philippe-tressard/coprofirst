@@ -61,6 +61,12 @@ def libelle_lien(code, langue: str = LANGUE_PAR_DEFAUT) -> str:
     return _libelle(LIBELLES_LIEN, code, langue)
 
 
+def libelle_lien_du_fichier(langue: str = LANGUE_PAR_DEFAUT) -> str:
+    """Le lien de qui n'est nommé que par le fichier des lots : « Copropriétaire ». Le fichier
+    ne dit pas s'il habite son lot — « résident » se lisait sur un logement loué."""
+    return messages_api.texte("Copropriétaire", langue)
+
+
 def libelle_statut_bail(code, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """« en_cours_sortie » → « En cours de sortie »."""
     return _libelle(LIBELLES_STATUT_BAIL, code, langue)

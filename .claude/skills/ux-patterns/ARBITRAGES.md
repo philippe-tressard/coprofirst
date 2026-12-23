@@ -440,3 +440,12 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Limite connue** : le conjoint inscrit d'un locataire remplacé garde son lien au lot, à retirer à la main ; un bailleur qui termine lui-même un bail récupère les badges de ce lot, et les remet lui-même au suivant ; sans compte sur les deux baux, « la même personne » est le même nom complet, comme à l'écran des baux — deux homonymes n'en font qu'une, et un logement et un parking aux noms de deux conjoints, ou saisis l'un sans prénom, en font deux : la télécommande remise par le bail du logement se reprend alors à la main.
 - **Écarté** : limiter le geste aux lots sans copropriétaire inscrit ; laisser les badges au bailleur lors d'un remplacement par le conseil.
 - **Tenu par** : `api/tests/test_acces_passation.py`, `api/tests/test_badge_suit_son_lot.py`, `front/e2e/badge-en-main-locataire.spec.ts`.
+
+### n° 103 · en vigueur — Une personne sans compte a sa fiche
+23/12/2026 · #3972 · l'utilisateur (la fiche) ; Claude (le reste, à confirmer) · §15
+- **Décidé** : dans Espace CS › Fiches, le copropriétaire que seul le fichier des lots nomme et le locataire que seul un bail décrit ont une fiche — identité et contact, lots et liens, baux, badges et télécommandes, à vérifier —, sans les sections qui n'existent que par un compte. La recherche et chaque nom « Sans compte » y mènent. Son adresse porte une référence (`fichier-34`, `bail-12`), jamais le nom ; elle cesse de répondre quand la personne s'inscrit. Nommé par le seul fichier des lots, on est « Copropriétaire », jamais « résident » : le fichier ne le dit pas. **Décision de Claude** : « Badge » et « à vérifier » jugent aussi ces personnes dans la recherche, comme leur fiche ; #3921 les en écartait.
+- **Pourquoi** : la recherche ouvrait la fiche d'un de ses lots, où « Autres lots » restait vide : on lisait qu'elle n'en avait qu'un.
+- **Limite connue** : deux homonymes sans compte partagent une fiche, comme dans la recherche (#3921) : elle montre toutes leurs coordonnées et le dit dès qu'elle réunit plusieurs lots. Un compte au même nom, lié à un autre lot, est montré et lié (« Compte au même nom »), jamais tenu pour la même personne : le nom ne le prouve pas.
+- **Écarté** : remplir seulement « Autres lots » sur la fiche du lot.
+- **Remplace** : « sa ligne mène à la fiche de son premier lot » (#3921).
+- **Tenu par** : `api/tests/test_fiches_cs_sans_compte.py`, `front/e2e/fiches-conseil-sans-compte.spec.ts`.
