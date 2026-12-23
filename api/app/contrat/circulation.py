@@ -305,6 +305,44 @@ EN_CIRCULATION: tuple[VersionPubliee, ...] = (
             ),
         ),
     ),
+    VersionPubliee(
+        "coprofirst-android",
+        "0.8.365",
+        "v4.5.0",
+        "`contrat/plancher.env` à l'étiquette v0.8.365 de coprofirst-android "
+        "(`PLANCHER=v4.5.0`, contrat 3.16.0, commit 51857933) ; contrôlée pour la piste de "
+        "test fermé du Play Store le 23/12/2026 (#3938). Sa greffe (`AU_DESSUS`, `GREFFES`, "
+        "`CHAMPS` du même fichier) est figée à part",
+        "v0.8.365",
+        "Google Play, test fermé",
+        greffes=(
+            Greffe(
+                "v4.18.0",
+                (
+                    "/tickets/{ticket_id}/reclassement",
+                    "/acces/{type_cle}/{objet_id}/personne-exterieure",
+                    "/bailleur/baux-du-conseil",
+                    "/bailleur/arrivants",
+                    "/bailleur/arrivants/{bail_id}",
+                    "/bailleur/arrivants/{bail_id}/terminer",
+                    "/auth/passkeys/connexion/defi",
+                    "/auth/passkeys/connexion",
+                ),
+                (
+                    "AccesPorteur.personne_exterieure",
+                    "AccesPorteur.peut_confier",
+                    "AccesAdminOut.personne_exterieure",
+                    "AccesAdminOut.peut_confier",
+                    "TicketRead.nombre_suites",
+                    "AccesPorteur.note_occupant",
+                    "AccesPorteur.modifie_le",
+                    "AccesAdminOut.note_occupant",
+                    "UserRead.passkey_a_enregistrer",
+                    "UserRead.passkey_exigee",
+                ),
+            ),
+        ),
+    ),
 )
 
 #: Les versions qui ne circulent plus, et la preuve qui l'établit (voir « Quand une
