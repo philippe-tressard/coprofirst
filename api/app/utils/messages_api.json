@@ -514,6 +514,10 @@
       "fr": "Connexion au serveur impossible : {e}",
       "en": "Could not connect to the server: {e}"
     },
+    "personne_introuvable": {
+      "fr": "Personne introuvable",
+      "en": "Person not found"
+    },
     "contenu_introuvable": {
       "fr": "Contenu introuvable",
       "en": "Content not found"
@@ -2225,6 +2229,10 @@
     "message_de_bienvenue_deja_publie": {
       "fr": "Le message de bienvenue de ce locataire a déjà été publié.",
       "en": "This tenant's welcome message has already been published."
+    },
+    "locataire_plus_nouvel_arrivant": {
+      "fr": "Ce locataire est entré depuis deux mois ou plus : il n'est plus un nouvel arrivant.",
+      "en": "This tenant moved in two months ago or more: they are no longer a new arrival."
     }
   },
   "textes": {
@@ -3371,6 +3379,26 @@
       "fr": "Aucun dossier.",
       "en": "No case."
     },
+    "fiche_cs_connu_par": {
+      "fr": "Connu par",
+      "en": "Known from"
+    },
+    "fiche_cs_un_bail_en_cours": {
+      "fr": "Un bail en cours",
+      "en": "A current lease"
+    },
+    "fiche_cs_le_fichier_des_lots": {
+      "fr": "Le fichier des lots",
+      "en": "The unit register"
+    },
+    "fiche_cs_compte_au_meme_nom": {
+      "fr": "Compte au même nom",
+      "en": "Account with the same name"
+    },
+    "fiche_cs_a_savoir": {
+      "fr": "À savoir",
+      "en": "Good to know"
+    },
     "fiche_cs_oui": {
       "fr": "Oui",
       "en": "Yes"
@@ -4149,6 +4177,10 @@
     "fiche_cs_compte_de_bailleur_ou_de_locataire_sans_bail_enregistre": {
       "fr": "Compte de bailleur ou de locataire, sans bail enregistré.",
       "en": "Landlord or tenant account with no lease recorded."
+    },
+    "fiche_cs_lots_reunis_par_le_nom": {
+      "fr": "Lots réunis par le nom : deux homonymes sans compte partagent cette fiche.",
+      "en": "Units grouped by name: two people with the same name and no account share this record."
     },
     "fiche_cs_sans_compte": {
       "fr": "Sans compte",

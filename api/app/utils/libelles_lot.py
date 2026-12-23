@@ -1,4 +1,4 @@
-"""Le type et le nom d'un lot en clair — « Appartement », « Appartement – T3 », « Place 450 ».
+"""Le type et le nom d'un lot en clair — « Appartement », « Appartement – T3 », « Place 50 (lot 490) ».
 
 ## Pourquoi ici (#2507, 04/11/2026)
 
@@ -70,23 +70,31 @@ def nature_ou_type(lot) -> str:
 
 
 def nom_du_lot(lot, langue: str = LANGUE_PAR_DEFAUT) -> str:
-    """« Logement 15 », « Cave 417 », « Place 450 » — un lot nommé par sa nature et son numéro.
+    """« Place 50 (lot 490) », « Logement 321 (lot 312) », « Cave (lot 417) » (#3975).
+
+    D'abord ce qu'on lit sur place — la nature, puis la porte ou la place (`numero_usage`) —,
+    ensuite le numéro de lot de l'acte, toujours nommé « lot » : « Place 490 » faisait
+    chercher un emplacement 490 à qui se gare au 50. Porte inconnue : elle ne se dit pas,
+    et le numéro de lot ne prend jamais sa place.
 
     « Place » et non « Parking » : c'est ainsi qu'un résident nomme son emplacement.
 
-    Un lot qui a un nom courant le porte, suivi de son numéro d'acte : « Local à vélos
-    (lot 12) » (#3959). C'est une saisie de la copropriété : elle ne se traduit pas.
+    Un lot qui a un nom courant le porte à la place de la nature et de la porte : « Local à
+    vélos (lot 12) » (#3959). C'est une saisie de la copropriété : elle ne se traduit pas.
     """
+    numero = str(getattr(lot, "numero", None) or "").strip()
+    acte = f" ({messages_api.texte('lot', langue)} {numero})" if numero else ""
     courant = (getattr(lot, "nom_courant", None) or "").strip()
     if courant:
-        return f"{courant} ({messages_api.texte('lot', langue)} {getattr(lot, 'numero', '')})"
+        return f"{courant}{acte}"
     nature = nature_ou_type(lot)
     nom = (
         messages_api.texte("Place", langue)
         if nature == "parking"
         else libelle_type_lot(nature, langue)
     )
-    return f"{nom} {getattr(lot, 'numero', '')}".rstrip()
+    porte = (getattr(lot, "numero_usage", None) or "").strip()
+    return f"{nom} {porte}".rstrip() + acte
 
 
 __all__ = [

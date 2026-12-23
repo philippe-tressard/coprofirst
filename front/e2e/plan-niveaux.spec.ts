@@ -39,7 +39,7 @@ const rect = (x: number, y: number, l: number, h: number): PointsPlan => [
 ];
 
 function lot(id: number, numero: string) {
-	return { id, numero, nom_du_lot: `Logement ${800 + id}`, nature: 'logement' };
+	return { id, numero, nom_du_lot: `Logement (lot ${800 + id})`, nature: 'logement' };
 }
 
 function zone(id: number, points: PointsPlan, reste: Partial<ZonePlan>): ZonePlan {
@@ -106,9 +106,10 @@ const caseDe = (id: number) => ({
 	id,
 	numero: `${800 + id}`,
 	numero_usage: `${id}`,
+	nom_courant: null,
 	nature: 'logement',
 	libelle_nature: 'Logement',
-	nom_du_lot: `Logement ${800 + id}`,
+	nom_du_lot: `Logement (lot ${800 + id})`,
 });
 const SCHEMA: SchemaCoupe = {
 	batiments: [
@@ -168,7 +169,7 @@ const CONTROLES: ControlesPlan = {
 			code: 'ecart_tantiemes',
 			niveau_id: 1,
 			lieu: 'Bât. 1 (D), 1er étage',
-			objets: ['Logement 812'],
+			objets: ['Logement (lot 812)'],
 			zones: [12],
 			mesure: 22,
 		},
@@ -207,8 +208,8 @@ test('un niveau dessiné s’ouvre en plan ; toucher un lot le nomme et mène à
 
 	await pastille(page, '1er étage').click();
 	const plan = page.getByRole('group', { name: 'Plan : Bât. 1 (D), 1er étage' });
-	await plan.getByRole('button', { name: 'Logement 812' }).click();
-	await expect(page.getByRole('link', { name: 'Fiche : Logement 812' })).toHaveAttribute(
+	await plan.getByRole('button', { name: 'Logement (lot 812)' }).click();
+	await expect(page.getByRole('link', { name: 'Fiche : Logement (lot 812)' })).toHaveAttribute(
 		'href',
 		'/espace-cs/fiches?lot=12',
 	);
@@ -226,7 +227,7 @@ test('l’adresse et la recherche ouvrent l’étage du lot, ou la coupe s’il 
 }) => {
 	await lire(page, '?lot=12');
 	const plan = page.getByRole('group', { name: 'Plan : Bât. 1 (D), 1er étage' });
-	await expect(plan.getByRole('button', { name: 'Logement 812' })).toHaveAttribute(
+	await expect(plan.getByRole('button', { name: 'Logement (lot 812)' })).toHaveAttribute(
 		'aria-pressed',
 		'true',
 	);
@@ -313,7 +314,7 @@ test.describe('l’éditeur, au bureau', () => {
 
 		await pastille(page, 'Choisir').click();
 		await cliquer(page, 4, 10);
-		await page.getByLabel('Attacher un lot').selectOption({ label: 'Logement 813' });
+		await page.getByLabel('Attacher un lot').selectOption({ label: 'Logement (lot 813)' });
 
 		const corps = await envoye(page);
 		expect(corps.revision).toBe(4);
@@ -427,7 +428,7 @@ test.describe('l’éditeur, au bureau', () => {
 		await attendreHydratation(page);
 		await expect(page.getByText('4 lots placés sur 5.')).toBeVisible();
 		await page.getByRole('button', { name: /À vérifier/ }).click();
-		await expect(page.getByText(/Logement 812 : dessiné 22\s% plus grand/)).toBeVisible();
+		await expect(page.getByText(/Logement \(lot 812\) : dessiné 22\s% plus grand/)).toBeVisible();
 		await page.getByRole('button', { name: 'Montrer sur le plan' }).click();
 		await expect(toile(page)).toBeInViewport();
 		await expect(toile(page).locator('.allume')).toHaveCount(1);
@@ -444,7 +445,7 @@ test('au téléphone, l’administration lit les contrôles et ne dessine pas', 
 	await expect(page.getByText(/se dessine sur un ordinateur/)).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Nouveau niveau' })).toBeHidden();
 	await page.getByRole('button', { name: /À vérifier/ }).click();
-	await expect(page.getByText(/Logement 812 : dessiné/)).toBeVisible();
+	await expect(page.getByText(/Logement \(lot 812\) : dessiné/)).toBeVisible();
 	//  Il ouvrirait un éditeur qui n'est pas montré ici.
 	await expect(page.getByRole('button', { name: 'Montrer sur le plan' })).toBeHidden();
 });

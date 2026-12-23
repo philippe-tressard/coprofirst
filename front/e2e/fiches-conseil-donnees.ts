@@ -8,6 +8,7 @@
 import type {
 	FicheLot,
 	FichePersonne,
+	FicheSansCompte,
 	MonLot,
 	PersonneLiee,
 	ResultatRecherche,
@@ -51,7 +52,7 @@ const LOGEMENT: MonLot = {
 	libelle_type: 'Appartement',
 	libelle_type_complet: 'Appartement – T2',
 	libelle_nature: 'Logement',
-	nom_du_lot: 'Logement 214',
+	nom_du_lot: 'Logement (lot 214)',
 	etage_libelle: '3ème',
 	etage_libelle_complet: '3ème étage',
 };
@@ -63,6 +64,7 @@ const personne = (p: Partial<PersonneLiee> & { nom: string }): PersonneLiee => (
 	courriel: null,
 	telephone: null,
 	source: null,
+	fiche_sans_compte: null,
 	autres_lots: [],
 	...p,
 });
@@ -73,7 +75,7 @@ export const BAILLERESSE = personne({
 	lien: 'bailleur',
 	lien_libelle: 'Copropriétaire bailleur',
 	courriel: 'claire.mercier@exemple.test',
-	autres_lots: ['Cave 412'],
+	autres_lots: ['Cave (lot 412)'],
 });
 //  Son conjoint, inscrit lui aussi : copropriétaire du même lot.
 export const CONJOINT_COPRO = personne({
@@ -90,6 +92,7 @@ const LOCATAIRE = personne({
 	courriel: 'paul.roussel@exemple.test',
 	telephone: '06 00 00 00 01',
 	source: 'bail',
+	fiche_sans_compte: 'bail-3',
 });
 //  Sa conjointe s'est inscrite : liée au lot, absente du bail, qui ne porte qu'un nom.
 const CONJOINTE = personne({
@@ -120,7 +123,7 @@ const BAIL: FicheLot['baux'][number] = {
 	cree_le: '2026-03-01T09:00:00',
 	mis_a_jour_le: '2026-03-01T09:00:00',
 	objets: [],
-	lot_nom: 'Logement 214',
+	lot_nom: 'Logement (lot 214)',
 	statut_libelle: 'En cours',
 	bailleur: BAILLERESSE,
 	locataire: LOCATAIRE,
@@ -136,7 +139,7 @@ const BADGE: FicheLot['acces'][number] = {
 	lot_id: 12,
 	perimetre_cible: ['bat:1'],
 	perimetre_libelle: 'Bât. 1',
-	lot_libelle: 'Logement 214',
+	lot_libelle: 'Logement (lot 214)',
 	cree_le: '2026-01-10T09:00:00',
 	//  Confié par le lot à une personne extérieure (#3777) : la fiche la nomme.
 	personne_exterieure: {
@@ -171,7 +174,7 @@ const AFFAIRE: FicheLot['affaires'][number] = {
 	etat_libelle: 'Ouvert',
 	close: false,
 	lot_id: 12,
-	lot_nom: 'Logement 214',
+	lot_nom: 'Logement (lot 214)',
 	auteur: BAILLERESSE,
 	cree_le: '2026-10-02T08:00:00',
 	ferme_le: null,
@@ -243,6 +246,40 @@ export const FICHE_PERSONNE: FichePersonne = {
 	a_verifier: [A_VERIFIER],
 };
 
+/** Le copropriétaire que seul le fichier des lots nomme, son logement loué à Paul. */
+const COPRO_DU_FICHIER = personne({
+	nom: 'Odile ZELLER',
+	lien: 'propriétaire',
+	lien_libelle: 'Copropriétaire',
+	source: 'fichier',
+	fiche_sans_compte: 'fichier-12',
+	autres_lots: ['Cave (lot 330)'],
+});
+
+/** La fiche de Paul, sans compte : sur elle, son nom ne renvoie pas à lui-même. */
+export const FICHE_SANS_COMPTE: FicheSansCompte = {
+	reference: 'bail-3',
+	nom_affiche: 'Paul ROUSSEL',
+	liens_libelles: ['Locataire'],
+	sources: ['bail'],
+	courriels: ['paul.roussel@exemple.test'],
+	telephones: ['06 00 00 00 01', '06 00 00 00 09'],
+	comptes_du_meme_nom: [personne({ id: 9, nom: 'Paul ROUSSEL' })],
+	avertissement: null,
+	lots: [
+		{
+			...LOGEMENT,
+			type_lien: 'locataire',
+			type_lien_libelle: 'Locataire',
+			occupants: [{ ...LOCATAIRE, fiche_sans_compte: null }],
+			coproprietaires: [COPRO_DU_FICHIER],
+		},
+	],
+	baux: [{ ...BAIL, locataire: { ...LOCATAIRE, fiche_sans_compte: null } }],
+	acces: [],
+	a_verifier: [A_VERIFIER],
+};
+
 const FICHE_LOT: FicheLot = {
 	lot: LOGEMENT,
 	personnes: [BAILLERESSE, LOCATAIRE],
@@ -261,8 +298,9 @@ const RECHERCHE: ResultatRecherche = {
 			id: 7,
 			titre: 'Claire MERCIER',
 			sous_titre: 'Copropriétaire bailleur',
-			liens: ['Logement 214', 'Cave 412'],
+			liens: ['Logement (lot 214)', 'Cave (lot 412)'],
 			sans_compte: false,
+			fiche_sans_compte: null,
 			nb_a_verifier: 1,
 
 			rang_coproprietaire: null,
@@ -273,8 +311,9 @@ const RECHERCHE: ResultatRecherche = {
 			id: 12,
 			titre: 'Paul ROUSSEL',
 			sous_titre: 'Sans compte',
-			liens: ['Locataire — Logement 214'],
+			liens: ['Locataire — Logement (lot 214)'],
 			sans_compte: true,
+			fiche_sans_compte: 'bail-3',
 			nb_a_verifier: 0,
 
 			rang_coproprietaire: null,
@@ -305,6 +344,7 @@ export async function simulerFiches(
 		}
 		if (chemin === '/api/admin/fiches/personnes/7') return FICHE_PERSONNE;
 		if (chemin === '/api/admin/fiches/lots/12') return FICHE_LOT;
+		if (chemin === '/api/admin/fiches/sans-compte/bail-3') return FICHE_SANS_COMPTE;
 		return undefined;
 	});
 	return recherches;

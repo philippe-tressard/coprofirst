@@ -20,7 +20,7 @@ from app.utils.entree_bail import entree_servie
 from app.utils.etages import etage_label
 from app.utils.langue import langue_de_la_requete
 from app.utils.lecture import lire_objet
-from app.utils.libelles_lot import libelle_type_complet
+from app.utils.libelles_lot import libelle_type_complet, nom_du_lot
 from app.utils.valeurs import valeur
 
 from .acces import AccesOut, _sortie
@@ -51,6 +51,8 @@ class BailLocataireOut(BaseModel):
     id: int
     lot_id: int
     lot_numero: Optional[str] = None
+    #: Le lot tel qu'il se nomme partout — « Logement 321 (lot 312) » (`nom_du_lot`, #3975).
+    lot_nom: Optional[str] = None
     lot_type: Optional[str] = None
     lot_type_appartement: Optional[str] = None
     #: Le type du lot et sa précision en clair — « Appartement – T3 » (#2507).
@@ -105,6 +107,7 @@ def mon_bail(
         BailLocataireOut,
         bail,
         lot_numero=bail_lot.numero if bail_lot else None,
+        lot_nom=nom_du_lot(bail_lot, langue) if bail_lot else None,
         lot_type=valeur(bail_lot.type) if bail_lot else None,
         lot_type_appartement=bail_lot.type_appartement if bail_lot else None,
         lot_libelle_type_complet=(

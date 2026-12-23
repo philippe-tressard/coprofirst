@@ -36,6 +36,7 @@
 	import { currentUser } from '#lib/stores/auth.ts';
 	import { ETAGE_MAX, ETAGE_MIN, logementDeReference } from '#lib/utils.ts';
 	import PhraseBalisee from '#lib/components/PhraseBalisee.svelte';
+	import { lotSitue } from '#lib/nom-lot.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	/**  L'étage de CHAQUE logement, par identifiant — donnée de patrimoine. */
@@ -180,14 +181,7 @@
 			{#each logements as lot (lot.id)}
 				<div class="etage-lot">
 					<label for={`p-etage-lot-${lot.id}`}>
-						<!--  Les deux espaces autour du tiret sont INSÉCABLES : écrites en
-						      blanc elles disparaissaient au reformatage, et `&#32;` était
-						      recollée par le navigateur — le libellé rendait « Bât. 4 —N° 15 ».
-						      Une espace insécable ne se réduit ni ne se replie. -->
-						{#if lot.batiment_nom}{lot.batiment_nom}&#160;—&#160;{/if}{$t('N° {numero}', {
-							numero: lot.numero,
-						})}
-						<span class="etage-lot-type">{lot.libelle_type}</span>
+						{lotSitue(lot.batiment_nom, lot.nom_du_lot)}
 					</label>
 					<input
 						id={`p-etage-lot-${lot.id}`}
@@ -221,10 +215,6 @@
 	}
 	.etage-lot label {
 		font-weight: 400;
-		color: var(--color-text-muted);
-	}
-	.etage-lot-type {
-		font-size: var(--fs-sm);
 		color: var(--color-text-muted);
 	}
 	/*  44 px : une cible tactile est une taille PHYSIQUE, celle d'un pouce — elle

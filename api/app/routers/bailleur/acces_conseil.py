@@ -29,7 +29,8 @@ from sqlmodel import Session, select
 from app.auth.appartenance import exiger_acces_du_conseil
 from app.auth.deps import require_cs_or_admin
 from app.database import get_session
-from app.models.core import LocationBail, StatutBail, Utilisateur
+from app.models.core import LocationBail, Utilisateur
+from app.utils.baux_en_cours import baux_en_cours
 from app.utils.acces_bail import confies
 from app.utils.langue import langue_de_la_requete
 from app.utils.recuperer import ou_404
@@ -72,7 +73,7 @@ def acces_des_baux_du_conseil(
     request: Request = None,  # injectée par FastAPI ; `None` hors requête
 ):
     """Conseil / admin : sous chaque bail en cours, les badges de son lot (#3955)."""
-    baux = session.exec(select(LocationBail).where(LocationBail.statut != StatutBail.termine)).all()
+    baux = baux_en_cours(session)
     lots, ids = {b.lot_id for b in baux}, {b.id for b in baux}
     objets = {
         t.cle: session.exec(

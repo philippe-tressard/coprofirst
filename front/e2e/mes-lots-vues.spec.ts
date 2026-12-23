@@ -28,6 +28,7 @@ const LOTS = [
 		superficie: 64,
 		libelle_type: 'Appartement',
 		libelle_type_complet: 'Appartement – T3',
+		nom_du_lot: 'Logement 321 (lot 12)',
 	},
 	{
 		id: 2,
@@ -37,6 +38,7 @@ const LOTS = [
 		etage: 0,
 		libelle_type: 'Local commercial',
 		libelle_type_complet: 'Local commercial',
+		nom_du_lot: 'Local commercial (lot 40)',
 	},
 ];
 
@@ -72,7 +74,7 @@ test('le copropriétaire choisit son lot dans des pastilles, au bon libellé', a
 	await page.goto('/mon-lot');
 	await attendreHydratation(page);
 
-	const commercial = page.getByRole('button', { name: /Local commercial - 40/ });
+	const commercial = page.getByRole('button', { name: 'Bât. 2 / Local commercial (lot 40)' });
 	await expect(commercial).toBeVisible();
 	await expect(page.getByText('Local_commercial')).toHaveCount(0);
 
@@ -99,6 +101,7 @@ test('le locataire voit l’état de son bail par la table des états', async ({
 				...BAIL,
 				statut: 'en_cours_sortie',
 				lot_numero: '12',
+				lot_nom: 'Logement 321 (lot 12)',
 				lot_batiment_nom: 'Bât. 2',
 				lot_type: 'appartement',
 				lot_etage: 2,

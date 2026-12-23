@@ -307,7 +307,6 @@
 									</td>
 									<td>
 										{acces.lot_label ?? '—'}
-										<span class="badge badge-gray type-lot">{acces.lot_libelle_type ?? '—'}</span>
 									</td>
 									<td>{acces.type === 'vigik' ? $t('🏷️ Vigik') : $t('📡 Télécommande')}</td>
 									<td class="texte-code">{acces.code}</td>
@@ -401,9 +400,6 @@
 	}
 	.col-case {
 		width: 2rem;
-	}
-	.type-lot {
-		margin-left: 0.25rem;
 	}
 	.btn-tout {
 		margin-top: 0.75rem;

@@ -17,6 +17,7 @@ oubli.
 
 from __future__ import annotations
 
+from app.routers.admin.fiches_annuaire import BAIL, FICHIER
 from app.routers.admin.fiches_pdf_blocs import (
     Texte,
     _acces,
@@ -27,6 +28,7 @@ from app.routers.admin.fiches_pdf_blocs import (
     _coordonnees,
     _e,
     _jour,
+    _lots,
     _mandats,
     _participation,
     _personne,
@@ -35,6 +37,7 @@ from app.routers.admin.fiches_pdf_blocs import (
 from app.routers.admin.fiches_schemas import (
     FicheLot,
     FichePersonne,
+    FicheSansCompte,
 )
 from app.utils import horloge
 from app.utils.dates_fr import date_courte, datetime_longue_paris
@@ -108,8 +111,6 @@ def html_fiche_personne(
         return formuler_document(gabarit, langue, **valeurs)
 
     c, p = f.compte, f.participation
-    #  La colonne « Copropriétaire » ne paraît que si un lot n'est pas à la personne seule.
-    copro = any(lot.coproprietaires for lot in f.lots)
     oui, non = t("Oui"), t("Non")
     exclusion = {
         "definitif": t("Exclusion définitive"),
@@ -139,26 +140,7 @@ def html_fiche_personne(
         ),
         (
             t("Lots et liens"),
-            _table(
-                [t("Lot"), t("Nature"), t("Situation"), t("Lien"), t("Occupant")]
-                + ([t("Copropriétaire")] if copro else []),
-                [
-                    [
-                        _e(lot.nom_du_lot),
-                        _e(lot.libelle_type_complet),
-                        _e(
-                            " · ".join(
-                                x for x in (lot.batiment_nom, lot.etage_libelle_complet) if x
-                            )
-                        ),
-                        _e(lot.type_lien_libelle),
-                        "<br>".join(_personne(p, t) for p in lot.occupants),
-                    ]
-                    + (["<br>".join(_personne(p, t) for p in lot.coproprietaires)] if copro else [])
-                    for lot in f.lots
-                ],
-                t("Aucun lot rattaché."),
-            ),
+            _lots(f.lots, t),
         ),
         (t("Baux"), _baux(f.baux, t)),
         (
@@ -214,6 +196,48 @@ def html_fiche_personne(
     return _document(
         t("Fiche de {nom}", nom=c.nom_affiche),
         c.statut_libelle,
+        sections,
+        t,
+        site_nom=site_nom,
+        logo_png=logo_png,
+        langue=langue,
+    )
+
+
+def html_fiche_sans_compte(
+    f: FicheSansCompte, *, site_nom: str, logo_png: bytes | None, langue: str
+) -> str:
+    """PURE. Le document HTML de la fiche d'une personne sans compte, dans la langue."""
+
+    def t(gabarit: str, **valeurs: str) -> str:
+        return formuler_document(gabarit, langue, **valeurs)
+
+    connu_par = {BAIL: t("Un bail en cours"), FICHIER: t("Le fichier des lots")}
+    sections = [
+        (
+            t("Identité et contact"),
+            _champs(
+                [
+                    (t("Lien"), _e(", ".join(f.liens_libelles))),
+                    (t("Courriel"), "<br>".join(map(_e, f.courriels))),
+                    (t("Téléphone"), "<br>".join(map(_e, f.telephones))),
+                    (t("Connu par"), "<br>".join(connu_par[s] for s in f.sources)),
+                    (
+                        t("Compte au même nom"),
+                        "<br>".join(_personne(p, t) for p in f.comptes_du_meme_nom),
+                    ),
+                    (t("À savoir"), _e(f.avertissement)),
+                ]
+            ),
+        ),
+        (t("Lots et liens"), _lots(f.lots, t)),
+        (t("Baux"), _baux(f.baux, t)),
+        (t("Badges et télécommandes"), _acces(f.acces, t)),
+        (t("À vérifier"), _constats(f.a_verifier, t)),
+    ]
+    return _document(
+        t("Fiche de {nom}", nom=f.nom_affiche),
+        t("sans compte"),
         sections,
         t,
         site_nom=site_nom,
