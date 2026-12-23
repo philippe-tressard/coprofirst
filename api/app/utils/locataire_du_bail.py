@@ -146,6 +146,17 @@ def _cle(bail: LocationBail, nom: str) -> str:
     return f"nom:{cle_de_personne(nom)}" if nom else f"bail:{bail.id}"
 
 
+def saisis_au_nom_de(user: Utilisateur, baux: Iterable[LocationBail]) -> list[LocationBail]:
+    """Parmi ces baux sans compte, ceux dont le nom saisi répond à celui de cette personne."""
+    cles = _user_keys(user.nom or "", user.prenom or "")
+    return [
+        b
+        for b in baux
+        if b.locataire_nom
+        and _matches_user(" ".join(filter(None, (b.locataire_nom, b.locataire_prenom))), cles)
+    ]
+
+
 def baux_saisis_pour(session: Session, user: Utilisateur, lot_ids: list[int]) -> list[LocationBail]:
     """Les baux en cours, sans compte, que le conseil a saisis au nom de ce locataire sur ces lots.
 
@@ -156,29 +167,27 @@ def baux_saisis_pour(session: Session, user: Utilisateur, lot_ids: list[int]) ->
     """
     if not lot_ids:
         return []
-    cles = _user_keys(user.nom or "", user.prenom or "")
-    candidats = [
-        b
-        for b in session.exec(
+    candidats = saisis_au_nom_de(
+        user,
+        session.exec(
             select(LocationBail).where(
                 LocationBail.lot_id.in_(lot_ids),  # type: ignore[union-attr]
                 LocationBail.locataire_id.is_(None),  # type: ignore[union-attr]
                 LocationBail.statut != StatutBail.termine,
             )
-        ).all()
-        if b.locataire_nom
-        and _matches_user(" ".join(filter(None, (b.locataire_nom, b.locataire_prenom))), cles)
-    ]
-    foyers = {_foyer(b) for b in candidats}
-    return sorted(candidats, key=lambda b: b.id) if len(foyers) == 1 else []
+        ).all(),
+    )
+    #  Une entrée que personne ne connaît (#3956) ne fait pas un second foyer.
+    entrees = {b.date_entree for b in candidats} - {None}
+    un_seul = len({_identite(b) for b in candidats}) == 1 and len(entrees) <= 1
+    return sorted(candidats, key=lambda b: b.id) if un_seul else []
 
 
-def _foyer(bail: LocationBail) -> tuple:
-    """Ce qui fait d'une saisie un même arrivant : son identité saisie et son entrée."""
+def _identite(bail: LocationBail) -> tuple:
+    """L'identité saisie d'un arrivant ; avec son entrée, elle fait un même foyer."""
     return (
         *((v or "").strip().casefold() for v in (bail.locataire_nom, bail.locataire_prenom)),
         (bail.locataire_email or "").strip().casefold(),
-        bail.date_entree,
     )
 
 
@@ -220,6 +229,7 @@ __all__ = [
     "effacer_contact",
     "meme_locataire",
     "rattacher_aux_baux_saisis",
+    "saisis_au_nom_de",
     "noms_affiches",
     "rattacher_compte",
 ]

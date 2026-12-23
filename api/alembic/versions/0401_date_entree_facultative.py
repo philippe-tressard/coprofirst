@@ -4,16 +4,16 @@ Le conseil enregistre aussi des locataires en place depuis longtemps, dont perso
 connaît la date d'arrivée : en inventer une la ferait passer pour vraie. Une colonne qui
 ACCEPTE le vide reste lisible par l'image précédente tant qu'aucun vide n'est saisi.
 
-Revision ID: 0399
-Revises: 0398
+Revision ID: 0401
+Revises: 0400
 """
 
 import sqlalchemy as sa
 
 from alembic import op
 
-revision = "0399"
-down_revision = "0398"
+revision = "0401"
+down_revision = "0400"
 branch_labels = None
 depends_on = None
 

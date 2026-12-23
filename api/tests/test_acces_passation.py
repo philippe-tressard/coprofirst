@@ -154,6 +154,9 @@ def test_au_remplacement_les_badges_passent_au_nouveau(session):
         session, lot, "R-5", chez_locataire=True, user_id=ancien.id, statut=StatutAcces.perdu
     )
     chez_le_bailleur = _vigik(session, lot, "R-6")
+    d_un_autre_lot = _vigik(
+        session, lot_neuf(session, "80"), "R-7", chez_locataire=True, user_id=ancien.id
+    )
 
     deux = arrivant_saisi(session, cs, lot, locataire_nom="Nouveau")
 
@@ -167,6 +170,8 @@ def test_au_remplacement_les_badges_passent_au_nouveau(session):
     assert _main(session, d_un_autre) == (True, None, conjoint.id)
     assert _main(session, perdu) == (False, None, None)
     assert _main(session, chez_le_bailleur) == (False, None, None)
+    assert _main(session, d_un_autre_lot) == (True, None, ancien.id)
+    assert _gestes(session, d_un_autre_lot) == []
     assert liens_actifs_de(session, ancien.id) == []
 
 

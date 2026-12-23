@@ -52,6 +52,22 @@ QUI_LIT_QUOI = (
     "montrés à aucun autre résident."
 )
 
+#: Le message de bienvenue du conseil (#3935, migration 0400) : il annonce un locataire
+#: même sans compte, et le conseil peut l'envoyer au groupe de messagerie. La phrase d'avant
+#: reste dans `QUI_LIT_QUOI`, telle que la 0349 l'a posée : c'est elle que la 0400 remplace.
+ANNONCE_ARRIVEE = (
+    "Ils lisent aussi l'annonce de votre arrivée si elle est publiée (nom, bâtiment, étage "
+    "s'il est renseigné, et le nom de l'occupant précédent), l'annuaire du conseil syndical"
+)
+ANNONCE_ARRIVEE_DU_CONSEIL = (
+    "Ils lisent aussi l'annonce de votre arrivée si elle est publiée (nom, bâtiment, étage "
+    "s'il est renseigné, et le nom de l'occupant précédent). Le conseil syndical peut la "
+    "publier pour un nouveau locataire, même sans compte (nom et bâtiment seulement), et "
+    "l'envoyer alors au groupe de messagerie de la résidence. Ils lisent encore l'annuaire "
+    "du conseil syndical"
+)
+QUI_LIT_QUOI_BIENVENUE = QUI_LIT_QUOI.replace(ANNONCE_ARRIVEE, ANNONCE_ARRIVEE_DU_CONSEIL)
+
 #: Les personnes dont le site garde l'identité SANS qu'elles aient de compte (#2957) :
 #: le locataire saisi par son bailleur (`models/bailleur.LocationBail.locataire_*`), les
 #: membres du syndic (`models/gouvernance.MembreSyndic`) et les contacts des prestataires
@@ -130,6 +146,9 @@ CONSERVATION_BAUX_FIN = (
 
 
 __all__ = [
+    "ANNONCE_ARRIVEE",
+    "ANNONCE_ARRIVEE_DU_CONSEIL",
+    "QUI_LIT_QUOI_BIENVENUE",
     "ACCES_ANCIEN",
     "CONSERVATION_BAUX",
     "CONSERVATION_BAUX_ARRIVANT",

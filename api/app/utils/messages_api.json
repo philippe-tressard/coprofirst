@@ -2185,6 +2185,18 @@
     "plan_identifiant_parcelle_invalide": {
       "fr": "Identifiant de parcelle invalide",
       "en": "Invalid plot identifier"
+    },
+    "bail_termine_message_de_bienvenue": {
+      "fr": "Ce bail est terminé : le message de bienvenue ne se publie plus.",
+      "en": "This lease has ended: the welcome message can no longer be published."
+    },
+    "nom_requis_message_de_bienvenue": {
+      "fr": "Renseignez le nom du locataire avant de publier son message de bienvenue.",
+      "en": "Enter the tenant's name before publishing their welcome message."
+    },
+    "message_de_bienvenue_deja_publie": {
+      "fr": "Le message de bienvenue de ce locataire a déjà été publié.",
+      "en": "This tenant's welcome message has already been published."
     }
   },
   "textes": {

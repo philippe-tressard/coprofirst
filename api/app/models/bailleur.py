@@ -67,6 +67,9 @@ class LocationBail(SQLModel, table=True):
     date_sortie_reelle: Optional[date] = None
     statut: StatutBail = StatutBail.actif
     notes: Optional[str] = None
+    #  Le conseil a publié le message de bienvenue de ce locataire (#3935) : une fois par
+    #  PERSONNE, donc posé sur tous ses baux en cours (`utils/bienvenue_locataire`).
+    bienvenue_le: Optional[NaiveDatetime] = None
 
     cree_le: NaiveDatetime = Field(default_factory=horloge.maintenant)
     mis_a_jour_le: NaiveDatetime = Field(default_factory=horloge.maintenant)

@@ -17,7 +17,7 @@ from app.routers.bailleur.arrivants import corriger_arrivant
 from app.routers.bailleur import baux
 from app.routers.bailleur.commun import BailCreateMulti, BailTerminer, BailUpdate
 from app.utils import horloge
-from app.utils.locataire_du_bail import rattacher_compte
+from app.utils.locataire_du_bail import baux_saisis_pour, rattacher_compte
 from tests.aides_base import compte
 from tests.aides_location import arrivant_saisi, conseil, lot_neuf, rattacher_au_lot
 from tests.conftest import requete_de_test
@@ -62,6 +62,19 @@ def test_les_fiches_rangent_l_entree_inconnue_en_dernier(session):
         (date_connue.id, True),
         (inconnue.id, False),
     ]
+
+
+def test_une_entree_inconnue_ne_separe_pas_les_baux_d_un_meme_arrivant(session):
+    """Son logement daté, sa cave non : à son inscription, les deux baux sont les siens."""
+    cs, lots = conseil(session), [lot_neuf(session, n) for n in ("76", "77", "78")]
+    arrivant_saisi(session, cs, lots[0], date_entree=date(2020, 5, 1))
+    arrivant_saisi(session, cs, lots[1], date_entree=None)
+    locataire = compte(session, prefixe="locataire", nom="Durand")
+    ids = [lot.id for lot in lots]
+    assert [b.lot_id for b in baux_saisis_pour(session, locataire, ids)] == ids[:2]
+    #  Deux dates CONNUES et différentes restent deux foyers.
+    arrivant_saisi(session, cs, lots[2], date_entree=date(2023, 5, 1))
+    assert baux_saisis_pour(session, locataire, ids) == []
 
 
 #  Les sept lectures de bail que décodent les apps publiées, avec une date OBLIGATOIRE.
