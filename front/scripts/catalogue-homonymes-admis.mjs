@@ -35,6 +35,9 @@ export const HOMONYMES_ADMIS = {
 	Block: FORME_COURTE, // ["Bât.","Bâtiment"]
 	'Block {numero}': FORME_COURTE, // ["Bât. {numero}","Bâtiment {numero}"]
 	Case: SYNONYMES, // ["Dossier","Ticket"]
+	//  Le plan (#3990) : la légende développe l'abrégé français, inutile en anglais.
+	Stairs: FORME_COURTE, // ["ESC : escalier","Escalier"]
+	Lift: FORME_COURTE, // ["ASC : ascenseur","Ascenseur"]
 	//  L'explication d'un lot (#3495) : « Ce logement » / « Cette place » contribue.
 	'It contributes to service charges: {parts}.': ACCORD, // ["Elle contribue aux charges {parts}.","Il contribue aux charges {parts}."]
 	'New case': SYNONYMES, // ["Nouveau ticket","Nouveau dossier"] — le fil garde son mot français (#3392)
