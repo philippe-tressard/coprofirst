@@ -9,7 +9,7 @@ Ce que le test tient :
   geste ; accueilli par le conseil puis inscrit, il n'en publie pas une seconde ;
 - **ce qui SORT** : ni courriel, ni téléphone, ni note, ni numéro de lot, ni étage — dans
   l'actualité et dans le texte envoyé au groupe ;
-- **le groupe** : rien sans la case ; diffusion éteinte, rien ne part et la réponse le dit.
+- **le groupe** : son lien mène aux consignes (#3969) ; rien sans la case ; diffusion éteinte, rien ne part et la réponse le dit.
 """
 
 from __future__ import annotations
@@ -35,7 +35,9 @@ from app.routers.admin.arrivants import AccueilArrivantBody, accueil_arrivant_me
 from app.routers.bailleur.arrivants import baux_du_conseil, terminer_arrivant
 from app.routers.bailleur.bienvenue import BienvenueIn, publier_bienvenue
 from app.routers.bailleur.commun import BailTerminer
+from app.routers.tickets.actualite import diffuser_actualite
 from app.utils.bienvenue_locataire import accueillir
+from app.utils.liens import adresse_du_site
 from app.utils.locataire_du_bail import rattacher_compte
 from app.utils.whatsapp_message import construire_message
 from tests.aides_base import compte, moteur_de_test
@@ -264,6 +266,32 @@ def test_un_autre_du_même_nom_garde_sa_propre_annonce(session, prenom, meme_bat
     assert _declarer(session, loc)["annonce_publiee"]
 
 
+def _message_parti(taches) -> str:
+    """Le texte que le groupe reçoit, composé comme le canal le compose."""
+    (envoi,) = taches.tasks
+    titre, contenu, urgente, perimetre, _photo, config, public, confidentiel = envoi.args
+    return construire_message(
+        titre, contenu, urgente, perimetre, config, public, confidentiel, **envoi.kwargs
+    )
+
+
+def test_le_lien_du_groupe_mène_aux_consignes(session):
+    """#3969 : la fiche de l'actualité n'apprend rien de plus que le message. Et la même
+    actualité, diffusée par la porte commune, garde le lien de sa fiche."""
+    cs = conseil(session)
+    _allumer_le_groupe(session)
+    bail = arrivant_saisi(session, cs, _lot(session, "B-13"))
+    annonce, _, taches = _publier(session, bail.id, cs, whatsapp=True)
+    message = _message_parti(taches)
+    assert f"{adresse_du_site()}/consignes?src=whatsapp" in message
+    #  Ni la fiche de l'actualité, ni l'adresse de l'API, qui refuse sans session.
+    assert "/tickets/" not in message and "/api/" not in message
+
+    ordinaire = BackgroundTasks()
+    diffuser_actualite(session, annonce, cs, ordinaire, whatsapp=True)
+    assert f"/tickets/{annonce.id}?src=whatsapp" in _message_parti(ordinaire)
+
+
 def test_rien_de_personnel_ne_sort_ni_au_fil_ni_au_groupe(session):
     cs, bat = conseil(session), _batiment(session)
     _allumer_le_groupe(session)
@@ -273,11 +301,7 @@ def test_rien_de_personnel_ne_sort_ni_au_fil_ni_au_groupe(session):
     annonce, rendu, taches = _publier(session, bail.id, cs, whatsapp=True)
 
     assert rendu.whatsapp
-    (envoi,) = taches.tasks
-    titre, contenu, urgente, perimetre, _photo, config, public, confidentiel = envoi.args
-    message = construire_message(
-        titre, contenu, urgente, perimetre, config, public, confidentiel, **envoi.kwargs
-    )
+    message = _message_parti(taches)
     #  Le message dit bien l'arrivée (le nom, le bâtiment)…
     assert "Alice" in message and "Bâtiment 3" in message
     #  … et rien d'autre : jugé sur le texte qui part, pas sur l'intention.

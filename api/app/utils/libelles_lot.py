@@ -73,7 +73,13 @@ def nom_du_lot(lot, langue: str = LANGUE_PAR_DEFAUT) -> str:
     """« Logement 15 », « Cave 417 », « Place 450 » — un lot nommé par sa nature et son numéro.
 
     « Place » et non « Parking » : c'est ainsi qu'un résident nomme son emplacement.
+
+    Un lot qui a un nom courant le porte, suivi de son numéro d'acte : « Local à vélos
+    (lot 12) » (#3959). C'est une saisie de la copropriété : elle ne se traduit pas.
     """
+    courant = (getattr(lot, "nom_courant", None) or "").strip()
+    if courant:
+        return f"{courant} ({messages_api.texte('lot', langue)} {getattr(lot, 'numero', '')})"
     nature = nature_ou_type(lot)
     nom = (
         messages_api.texte("Place", langue)

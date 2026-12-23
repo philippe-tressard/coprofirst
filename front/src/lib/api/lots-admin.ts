@@ -36,6 +36,12 @@ export const lotsAdmin = {
 		api.patch<{ numero_usage: string | null }>(`/lots/admin/${lotId}/porte`, {
 			numero_usage: numeroUsage,
 		}),
+	/** Le nom que les résidents emploient (#3959) ; vide l'efface. Rend le nom recomposé. */
+	nommer: (lotId: number, nomCourant: string) =>
+		api.patch<{ nom_courant: string | null; nom_du_lot: string }>(
+			`/lots/admin/${lotId}/nom-courant`,
+			{ nom_courant: nomCourant },
+		),
 	cles: () => api.get<CleDeChargesReglee[]>('/lots/admin/cles'),
 	reglerCle: (
 		id: number,

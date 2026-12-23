@@ -2,7 +2,7 @@
  *  **Admin › Copropriété › Lots** (#2216) — constats en tête, un seul lot déplié,
  *  un périmètre dérivé ne se retire pas, un périmètre posé à la main si. Les clés de
  *  charges se règlent comme le syndic les appelle (#2252). La porte ou la place se
- *  corrige sur la ligne dépliée (#3860).
+ *  corrige sur la ligne dépliée (#3860), le nom courant s'y saisit (#3959).
  *  Lots FICTIFS ; l'API simulée rend la forme réelle (`MonLot`, `ConstatPatrimoine`).
  */
 import type { Page } from '@playwright/test';
@@ -28,6 +28,8 @@ const PLACE: MonLot = {
 	type_lien: null,
 	nature: 'parking',
 	numero_usage: '5 & 6',
+	designation_reglement: 'Emplacement',
+	nom_courant: null,
 	circulation: null,
 	perimetres: [
 		{
@@ -84,14 +86,19 @@ const CLE: CleDeChargesReglee = {
 	libelle_syndic: null,
 };
 
-async function ouvrir(page: Page) {
+/** Un nom proche du plafond de la route (60 caractères). */
+const NOM_LONG = 'Local à vélos, poussettes et trottinettes du rez-de-chaussée';
+
+async function ouvrir(page: Page, place: MonLot = PLACE) {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/auth/me') return ADMIN;
-		if (chemin === '/api/lots/admin/tous') return [PLACE];
+		if (chemin === '/api/lots/admin/tous') return [place];
 		if (chemin === '/api/lots/admin/constats') return CONSTATS;
 		if (chemin === '/api/lots/admin/cles') return [CLE];
 		if (chemin === '/api/lots/admin/cles/7') return { ...CLE, appelee: false };
 		if (chemin === '/api/lots/admin/2/porte') return { numero_usage: '66' };
+		if (chemin === '/api/lots/admin/2/nom-courant')
+			return { nom_courant: 'Box des vélos', nom_du_lot: 'Box des vélos (lot 902)' };
 	});
 	await page.goto('/admin?onglet=lots');
 	await attendreHydratation(page);
@@ -150,10 +157,28 @@ test('la porte ou la place se corrige sur la ligne dépliée, et la ligne la mon
 	await expect(page.getByText('Un prochain import de l’état descriptif la réécrit')).toBeVisible();
 });
 
-test('le tableau défile seul : la page ne s’élargit pas, même en texte large (#2437) @mise-en-page', async ({
+test('le nom courant se saisit à côté de la désignation du règlement, et la ligne le montre', async ({
 	page,
 }) => {
 	await ouvrir(page);
+	await page.getByRole('button', { name: 'Périmètres du lot 902' }).click();
+	await expect(page.getByText('Désignation du règlement : Emplacement')).toBeVisible();
+	const envoi = page.waitForRequest(
+		(r) => r.method() === 'PATCH' && r.url().endsWith('/api/lots/admin/2/nom-courant'),
+	);
+	const champ = page.getByLabel('Nom courant', { exact: true });
+	await champ.fill('Box des vélos');
+	await champ.blur();
+	expect((await envoi).postDataJSON()).toEqual({ nom_courant: 'Box des vélos' });
+	await expect(page.getByRole('cell', { name: 'Parking Box des vélos' })).toBeVisible();
+	await page.getByPlaceholder('N° de lot, nom courant').fill('velos');
+	await expect(page.getByRole('cell', { name: '902', exact: true })).toBeVisible();
+});
+
+test('le tableau défile seul : la page ne s’élargit pas, même en texte large (#2437) @mise-en-page', async ({
+	page,
+}) => {
+	await ouvrir(page, { ...PLACE, nom_courant: NOM_LONG, nom_du_lot: `${NOM_LONG} (lot 902)` });
 	await expect(page.getByRole('button', { name: 'Périmètres du lot 902' })).toBeVisible();
 	await elargirLeTexte(page);
 	await attendreSansDefilementHorizontal(page);

@@ -38,7 +38,11 @@ const COPIE = /\/admin\/fiche-arrivant\b|\bficheArrivantUrl\b/;
 process.exit(
 	controler({
 		extensions: ['.svelte', '.ts'],
-		sources: ['src/lib/api/administration.ts'],
+		sources: [
+			'src/lib/api/administration.ts',
+			//  L'adresse à envoyer (#3969) : elle OUVRE la fiche, elle ne la lie pas.
+			'src/routes/(app)/consignes/+page.svelte',
+		],
 		temoin: 'src/lib/components/LienConsignes.svelte',
 		fautes: lignesPortant(COPIE),
 		cas: [

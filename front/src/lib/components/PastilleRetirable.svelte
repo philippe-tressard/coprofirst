@@ -14,8 +14,9 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/index.ts';
 
-	/**  Ce qui se lit d'un coup d'œil, en tête et en gris : « PDF », « TK-12 ». */
-	export let prefixe: string;
+	/**  Ce qui se lit d'un coup d'œil, en tête et en gris : « PDF », « TK-12 ». Sans lui, le nom
+	 *   seul : celui d'un lot porte déjà son numéro (#3959). */
+	export let prefixe: string | undefined = undefined;
 	export let nom: string;
 	export let readonly = false;
 	/**  Le titre de la croix — « Retirer ce document », « Retirer ce lien ». Sans lui,
@@ -24,7 +25,7 @@
 </script>
 
 <span class="pastille-retirable">
-	<span class="pastille-prefixe">{prefixe}</span>
+	{#if prefixe}<span class="pastille-prefixe">{prefixe}</span>{/if}
 	<span class="pastille-nom">{nom}</span>
 	{#if !readonly}
 		<button

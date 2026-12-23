@@ -38,6 +38,7 @@ export const INTERFACE: Record<string, string> = {
 	'Filtrer le fil': 'Filter the thread',
 	'Seulement les avancées': 'Progress only',
 	'Consignes de la copropriété': 'Co-owned building guidelines',
+	'Ouverture des consignes de la copropriété…': 'Opening the co-owned building guidelines…',
 	'Règlement intérieur, tri sélectif, accès, stationnement et contacts utiles':
 		'House rules, recycling, access, parking and useful contacts',
 	'{libelle} — {contenu} (nouvel onglet)': '{libelle} — {contenu} (new tab)',

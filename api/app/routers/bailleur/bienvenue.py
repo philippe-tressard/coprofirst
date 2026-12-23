@@ -16,6 +16,7 @@ from app.routers.tickets.actualite import diffuser_actualite
 from app.utils.bienvenue_locataire import accueillir
 from app.utils.diffusion import config_diffusion
 from app.utils.journal_securite import journaliser_securite
+from app.utils.liens import LIEN_CONSIGNES
 from app.utils.recuperer import ou_404
 
 router = APIRouter()
@@ -49,5 +50,13 @@ def publier_bienvenue(
     session.refresh(annonce)
     au_groupe = data.partager_whatsapp and config_diffusion(session) is not None
     if au_groupe:
-        diffuser_actualite(session, annonce, user, background_tasks, whatsapp=True)
+        #  Le groupe lit déjà tout le message : le lien mène aux consignes qu'il cite (#3969).
+        diffuser_actualite(
+            session,
+            annonce,
+            user,
+            background_tasks,
+            whatsapp=True,
+            page_whatsapp=LIEN_CONSIGNES,
+        )
     return BienvenueOut(ticket_id=annonce.id, whatsapp=au_groupe)

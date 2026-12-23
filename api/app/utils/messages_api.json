@@ -2454,6 +2454,7 @@
     "Commerce": "Commercial unit",
     "Divers": "Miscellaneous",
     "Place": "Space",
+    "lot": "unit",
     "Vente": "For sale",
     "Don": "Giveaway",
     "Recherche": "Wanted",
@@ -3641,6 +3642,10 @@
     "fiche_cs_porte_ou_place": {
       "fr": "Porte ou place",
       "en": "Door or space"
+    },
+    "fiche_cs_designation_reglement": {
+      "fr": "Désignation du règlement",
+      "en": "Wording in the co-ownership rules"
     },
     "fiche_cs_superficie": {
       "fr": "Superficie",

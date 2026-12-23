@@ -36,12 +36,10 @@ from app.utils.etat_descriptif import (
     LotConnu,
     code_de_cle,
     controler,
-    lettre_de,
     lire,
-    nature_de,
-    niveau_de,
     numero_de_lot,
 )
+from app.utils.etat_descriptif_mentions import designation_de, lettre_de, nature_de, niveau_de
 from app.utils.import_xlsx import normaliser
 from app.utils.lecture import lire_objet
 from app.utils.perimetres import perimetre_du_batiment
@@ -242,6 +240,7 @@ def appliquer(session: Session) -> dict:
             continue  # lot d'origine divisé : il reste en historique
         nature = nature_de(ligne.nature)
         lot.nature = nature
+        lot.designation_reglement = designation_de(ligne.nature)
         lot.numero_usage = ligne.numero_usage
         niveau = niveau_de(ligne.niveau)
         if niveau is not None:

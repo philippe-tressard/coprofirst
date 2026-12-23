@@ -20,6 +20,10 @@ export const ADMIN_5: Record<string, string> = {
 	'Périmètres du lot': 'Scopes of the unit',
 	'Périmètres du lot {numero}': 'Scopes of unit {numero}',
 	'Porte ou place du lot {numero} enregistrée': 'Door or space of unit {numero} saved',
+	'Nom courant du lot {numero} enregistré': 'Everyday name of unit {numero} saved',
+	'Le nom que les résidents emploient, affiché avec le numéro du lot. Enregistré en quittant le champ ; un import de l’état descriptif le garde.':
+		'The name residents use, shown with the unit number. Saved when you leave the field; an import of the schedule of units keeps it.',
+	'Désignation du règlement : {designation}': 'Wording in the co-ownership rules: {designation}',
 	'Enregistrée en quittant le champ. Un prochain import de l’état descriptif la réécrit depuis son fichier : corrigez-le aussi.':
 		'Saved when you leave the field. A later import of the schedule of units rewrites it from its file: correct the file too.',
 	"Quelques minutes : l'écran se met à jour seul, et vous pouvez le quitter. Le tableau arrivera ici, avec ses contrôles":
