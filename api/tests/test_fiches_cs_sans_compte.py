@@ -95,12 +95,14 @@ def test_la_recherche_mene_a_la_fiche_du_coproprietaire(http, ids):
     assert fiche["liens_libelles"] == ["Copropriétaire"]
     lots = {lot["nom_du_lot"]: lot for lot in fiche["lots"]}
     assert (
-        list(lots) == ["Logement (lot 301)", "Cave (lot 330)", "Place (lot 460)"] == ligne["liens"]
+        list(lots)
+        == ["Logement (lot\u00a0301)", "Cave (lot\u00a0330)", "Place (lot\u00a0460)"]
+        == ligne["liens"]
     )
     assert {lot["type_lien_libelle"] for lot in lots.values()} == {"Copropriétaire"}
     #  Son lot n'est qu'à elle : la fiche ne le lui redit pas. Son occupant mène à SA fiche.
     assert all(lot["coproprietaires"] == [] for lot in lots.values())
-    [occupant] = lots["Logement (lot 301)"]["occupants"]
+    [occupant] = lots["Logement (lot\u00a0301)"]["occupants"]
     assert occupant["fiche_sans_compte"] == f"bail-{ids['bail_logement']}"
     #  Le bail en cours de son logement, et tout badge de ses lots.
     assert [b["id"] for b in fiche["baux"]] == [ids["bail_logement"]]
@@ -111,13 +113,16 @@ def test_la_fiche_du_locataire_reunit_ses_baux(http, ids):
     #  Chacune de ses références ouvre la même fiche.
     fiche, autre = (_fiche(http, f"bail-{ids[c]}") for c in ("bail_logement", "bail_box"))
     assert {**fiche, "reference": ""} == {**autre, "reference": ""}
-    assert [lot["nom_du_lot"] for lot in fiche["lots"]] == ["Logement (lot 301)", "Place (lot 470)"]
+    assert [lot["nom_du_lot"] for lot in fiche["lots"]] == [
+        "Logement (lot\u00a0301)",
+        "Place (lot\u00a0470)",
+    ]
     #  Le numéro que porte l'un de ses baux ; le bail quitté reste dans l'historique.
     assert fiche["telephones"] == ["06 00 00 00 02"]
     assert {b["lot_nom"] for b in fiche["baux"]} == {
-        "Logement (lot 301)",
-        "Place (lot 470)",
-        "Logement (lot 120)",
+        "Logement (lot\u00a0301)",
+        "Place (lot\u00a0470)",
+        "Logement (lot\u00a0120)",
     }
     #  Seul le badge qui lui est remis est le sien.
     assert [a["code"] for a in fiche["acces"]] == ["V-0002"]
@@ -131,8 +136,8 @@ def test_la_fiche_du_lot_dit_les_autres_lots_et_mene_aux_fiches(http, ids):
         p["nom"]: p for p in http.get(f"/admin/fiches/lots/{ids['logement']}").json()["personnes"]
     }
     odile, marcel = personnes["Odile ZELLER"], personnes["Marcel ROBIN"]
-    assert odile["autres_lots"] == ["Cave (lot 330)", "Place (lot 460)"]
-    assert marcel["autres_lots"] == ["Place (lot 470)"]
+    assert odile["autres_lots"] == ["Cave (lot\u00a0330)", "Place (lot\u00a0460)"]
+    assert marcel["autres_lots"] == ["Place (lot\u00a0470)"]
     assert odile["lien_libelle"] == "Copropriétaire", "le fichier ne dit pas qu'elle y réside"
     assert _fiche(http, odile["fiche_sans_compte"])["nom_affiche"] == "Odile ZELLER"
     assert _fiche(http, marcel["fiche_sans_compte"])["nom_affiche"] == "Marcel ROBIN"
@@ -181,7 +186,10 @@ def test_un_compte_au_meme_nom_est_montre_sans_etre_affirme(moteur, http, ids):
         odile_id = odile.id
     fiche = _fiche(http, f"fichier-{ids['logement']}")
     assert [p["id"] for p in fiche["comptes_du_meme_nom"]] == [odile_id]
-    assert [lot["nom_du_lot"] for lot in fiche["lots"]] == ["Logement (lot 301)", "Place (lot 460)"]
+    assert [lot["nom_du_lot"] for lot in fiche["lots"]] == [
+        "Logement (lot\u00a0301)",
+        "Place (lot\u00a0460)",
+    ]
 
 
 def test_deux_homonymes_gardent_toutes_leurs_coordonnees(moteur, http, ids):
@@ -223,4 +231,4 @@ def test_le_pdf_echappe_et_dit_d_ou_vient_le_nom(http, ids):
     html = html_fiche_sans_compte(fiche, site_nom="R", logo_png=None, langue="fr")
     assert "Fiche de Marcel &lt;ROBIN&gt;" in html and "<ROBIN>" not in html
     assert "Un bail en cours" in html and "Le fichier des lots" not in html
-    assert "Logement (lot 301)" in html and "06 00 00 00 02" in html
+    assert "Logement (lot\u00a0301)" in html and "06 00 00 00 02" in html

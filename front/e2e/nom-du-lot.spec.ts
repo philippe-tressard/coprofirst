@@ -28,13 +28,13 @@ const annexe = (id: number, numero: string, type: string, nom: string) =>
 	});
 
 const LOTS = [
-	lot({ id: 1, numero: '312', numero_usage: '321', nom_du_lot: 'Logement 321 (lot 312)' }),
-	annexe(2, '490', 'parking', 'Place 50 (lot 490)'),
-	annexe(3, '417', 'cave', 'Cave (lot 417)'),
+	lot({ id: 1, numero: '312', numero_usage: '321', nom_du_lot: 'Logement 321 (lot\u00a0312)' }),
+	annexe(2, '490', 'parking', 'Place 50 (lot\u00a0490)'),
+	annexe(3, '417', 'cave', 'Cave (lot\u00a0417)'),
 ];
 /** Un nom courant remplace la nature ET la porte dans le nom servi : elle se lit dessous. */
 const LOCAL = {
-	...annexe(4, '12', 'cave', 'Local à vélos (lot 12)'),
+	...annexe(4, '12', 'cave', 'Local à vélos (lot\u00a012)'),
 	nom_courant: 'Local à vélos',
 	numero_usage: '7',
 };
@@ -96,7 +96,7 @@ test('un lot au nom courant garde sa porte sur sa carte @mise-en-page', async ({
 test('l’audit trouve un lot par sa place comme par son numéro @mise-en-page', async ({ page }) => {
 	const ADMIN = { ...MEMBRE_CS, role: 'admin', roles: ['admin'] };
 	await ouvrir(page, ADMIN, '/admin?onglet=audit_lots');
-	const lignes = page.getByRole('row').filter({ hasText: /\(lot \d+\)/ });
+	const lignes = page.getByRole('row').filter({ hasText: /\(lot\s\d+\)/ });
 	await expect(lignes).toHaveCount(3);
 	//  Le nom ne chevauche pas la colonne voisine : il passe à la ligne au téléphone.
 	const nom = lignes.first().locator('.nom-lot');
@@ -115,7 +115,7 @@ test('le profil nomme les lots, et le logement dont on saisit l’étage @mise-e
 }) => {
 	await ouvrir(page, BAILLEUR, '/profil');
 	await expect(page.locator('.ligne-lot').first()).toHaveText(
-		/Bât\. 1 \/ Logement 321 \(lot 312\)\s+·\sT3/,
+		/Bât\. 1 \/ Logement 321 \(lot\s312\)\s+·\sT3/,
 	);
 	await expect(page.getByLabel('Bât. 1 / Logement 321 (lot 312)')).toBeVisible();
 	await attendreSansDefilementHorizontal(page);

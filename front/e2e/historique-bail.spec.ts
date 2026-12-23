@@ -38,7 +38,7 @@ const LOCATAIRE = {
 };
 const location = (champs: object) => ({
 	...BAIL,
-	lot_nom: 'Logement 321 (lot 12)',
+	lot_nom: 'Logement 321 (lot\u00a012)',
 	lot_batiment_nom: 'Bât. 2',
 	lot_type: 'appartement',
 	bailleur_cle: 'compte:7',
@@ -110,10 +110,10 @@ test('le locataire : tous ses baux, groupés par propriétaire, sans aucun geste
 		if (chemin === '/api/bailleur/mes-locations')
 			return [
 				location({ id: 1 }),
-				location({ id: 2, lot_nom: 'Place 50 (lot 490)', lot_type: 'parking' }),
+				location({ id: 2, lot_nom: 'Place 50 (lot\u00a0490)', lot_type: 'parking' }),
 				location({
 					id: 3,
-					lot_nom: 'Cave (lot 7)',
+					lot_nom: 'Cave (lot\u00a07)',
 					statut: 'termine',
 					bailleur_nom_affiche: 'Ancien BAILLEUR',
 				}),

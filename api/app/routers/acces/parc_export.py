@@ -93,7 +93,9 @@ def lignes_du_parc(session: Session, type_acces: TypeAcces) -> list[list[str]]:
             if fiche.prestataire_id
             else fiche.porteur_nom,
             libelle_batiment(batiment, LANGUE_PAR_DEFAUT),
-            fiche.lot_libelle or "",
+            #  L'insécable du nom servi (#3993) tient une ligne d'écran ; dans un tableur, un
+            #  filtre ou une RECHERCHEV tapés au clavier ne trouveraient plus « (lot 21) ».
+            (fiche.lot_libelle or "").replace("\u00a0", " "),
             #  Le libellé SERVI à l'écran, en français comme les en-têtes (#3528) : vide
             #  pour le périmètre par défaut, que l'écran montre « — ». Recomposé ici, il
             #  écrivait « Copropriété entière » sous un accès sans périmètre (#3916).

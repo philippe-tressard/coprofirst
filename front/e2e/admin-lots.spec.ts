@@ -98,7 +98,7 @@ async function ouvrir(page: Page, place: MonLot = PLACE) {
 		if (chemin === '/api/lots/admin/cles/7') return { ...CLE, appelee: false };
 		if (chemin === '/api/lots/admin/2/porte') return { numero_usage: '66' };
 		if (chemin === '/api/lots/admin/2/nom-courant')
-			return { nom_courant: 'Box des vélos', nom_du_lot: 'Box des vélos (lot 902)' };
+			return { nom_courant: 'Box des vélos', nom_du_lot: 'Box des vélos (lot\u00a0902)' };
 	});
 	await page.goto('/admin?onglet=lots');
 	await attendreHydratation(page);
@@ -178,7 +178,7 @@ test('le nom courant se saisit à côté de la désignation du règlement, et la
 test('le tableau défile seul : la page ne s’élargit pas, même en texte large (#2437) @mise-en-page', async ({
 	page,
 }) => {
-	await ouvrir(page, { ...PLACE, nom_courant: NOM_LONG, nom_du_lot: `${NOM_LONG} (lot 902)` });
+	await ouvrir(page, { ...PLACE, nom_courant: NOM_LONG, nom_du_lot: `${NOM_LONG} (lot\u00a0902)` });
 	await expect(page.getByRole('button', { name: 'Périmètres du lot 902' })).toBeVisible();
 	await elargirLeTexte(page);
 	await attendreSansDefilementHorizontal(page);

@@ -20,7 +20,7 @@ const PARKING = lot({
 	numero: '902',
 	type: 'parking',
 	nature: 'parking',
-	nom_du_lot: 'Place 12 (lot 902)',
+	nom_du_lot: 'Place 12 (lot\u00a0902)',
 });
 const SANS_COPROPRIETAIRE = {
 	...BAIL,
@@ -39,7 +39,7 @@ const TC = {
 	lot_id: 2,
 	lot_type: 'parking',
 	lot_libelle_type: 'Parking',
-	lot_label: 'Bât. A — Place 12 (lot 902)',
+	lot_label: 'Bât. A — Place 12 (lot\u00a0902)',
 	statut: 'actif',
 	chez_locataire: false,
 	bail_id: null,

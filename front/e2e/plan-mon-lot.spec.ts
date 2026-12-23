@@ -17,9 +17,21 @@ import { attendreSansDefilementHorizontal } from './defilement';
 import { rect } from './plan-formes';
 
 const LOTS = [
-	{ id: 11, numero: '811', nom_du_lot: 'Logement 11 (lot 811)', type: 'appartement', etage: 1 },
-	{ id: 12, numero: '812', nom_du_lot: 'Logement 12 (lot 812)', type: 'appartement', etage: 1 },
-	{ id: 40, numero: '840', nom_du_lot: 'Cave (lot 840)', type: 'cave', etage: -1 },
+	{
+		id: 11,
+		numero: '811',
+		nom_du_lot: 'Logement 11 (lot\u00a0811)',
+		type: 'appartement',
+		etage: 1,
+	},
+	{
+		id: 12,
+		numero: '812',
+		nom_du_lot: 'Logement 12 (lot\u00a0812)',
+		type: 'appartement',
+		etage: 1,
+	},
+	{ id: 40, numero: '840', nom_du_lot: 'Cave (lot\u00a0840)', type: 'cave', etage: -1 },
 ].map((l) => ({
 	...l,
 	batiment_nom: 'Bât. 1',

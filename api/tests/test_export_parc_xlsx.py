@@ -121,6 +121,9 @@ def test_rangees_par_batiment_puis_par_nom_puis_par_code():
     batiments = _colonne(feuille, "Bâtiment")
     assert batiments[:3] == ["Bât. 2", "Bât. 2", "Bât. 10"]
     assert not batiments[3], "un badge en stock n'a pas de bâtiment"
+    #  Le nom servi porte une insécable (#3993) ; la cellule, une espace ordinaire : c'est
+    #  elle qu'on tape dans un filtre ou une RECHERCHEV.
+    assert _colonne(feuille, "Lot")[0].endswith("(lot 21)")
 
 
 def test_le_nom_de_famille_range_dans_un_meme_batiment():
