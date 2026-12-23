@@ -8,7 +8,7 @@ que l'administrateur a réécrit ne change pas. Données seules : l'image préc�
 clé (#1757).
 
 Revision ID: 0403
-Revises: 0400
+Revises: 0402
 """
 
 from alembic import op
@@ -17,7 +17,7 @@ from app.seed.contenus_legaux_signalements import FINALITE_TRI, FINALITE_TRI_ET_
 from app.utils.textes_livres import remplacer_passage
 
 revision = "0403"
-down_revision = "0400"
+down_revision = "0402"
 branch_labels = None
 depends_on = None
 
