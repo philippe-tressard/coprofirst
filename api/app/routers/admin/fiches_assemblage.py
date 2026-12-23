@@ -218,15 +218,15 @@ def fiche_personne(
     rattachements = rattachements_du_compte(session, compte.id)
     lues = designations(session, [lot for lot, _ in rattachements], lambda _lot: True, langue)
     occupants = _occupants(nommeur, [lot.id for lot, _ in rattachements])
-    #  Un locataire, un occupant : la fiche dit à qui est le lot (copropriétaire seul exclu).
-    proprietaires = _coproprietaires(
-        nommeur,
-        [
-            lot.id
-            for lot, lien in rattachements
-            if str(valeur(lien.type_lien)) not in TYPES_COPROPRIETAIRES
-        ],
-    )
+    #  À qui est chaque lot — sauf s'il n'est qu'à elle : la fiche ne le lui redit pas. À deux,
+    #  elle les nomme TOUS LES DEUX : le conjoint inscrit n'est connu que par son lien.
+    proprietaires = {
+        lot_id: personnes
+        for lot_id, personnes in _coproprietaires(
+            nommeur, [lot.id for lot, _ in rattachements]
+        ).items()
+        if any(p.id != compte.id for p in personnes)
+    }
     lots = []
     for lot, lien in rattachements:
         type_lien = str(valeur(lien.type_lien))
@@ -236,7 +236,7 @@ def fiche_personne(
                 type_lien_libelle=libelle_lien(type_lien, langue),
                 occupants=occupants.get(lot.id, []),
                 occupant=next(iter(occupants.get(lot.id, [])), None),
-                coproprietaires=[p for p in proprietaires.get(lot.id, []) if p.id != compte.id],
+                coproprietaires=proprietaires.get(lot.id, []),
             ).model_copy(update={"type_lien": type_lien})
         )
     baux = session.exec(
@@ -278,7 +278,7 @@ def fiche_personne(
             )
             for d in delegations
         ],
-        acces=acces_fiche(session, verifications.objets_de(compte.id), langue),
+        acces=acces_fiche(nommeur, verifications.objets_de(compte.id)),
         affaires=affaires_fiche(nommeur, tickets, lecteur),
         participation=participation(session, compte.id),
         commandes=_commandes(nommeur, compte.id),
@@ -350,7 +350,7 @@ def fiche_lot(session: Session, lot: Lot, lecteur: Utilisateur, langue: str) -> 
         personnes=personnes_du_lot(session, nommeur, lot, lecteur),
         baux=baux_fiche(nommeur, baux),
         mandats=mandats_fiche(nommeur, mandats),
-        acces=acces_fiche(session, verifications.objets_du_lot(lot.id), langue),
+        acces=acces_fiche(nommeur, verifications.objets_du_lot(lot.id)),
         affaires=affaires_fiche(nommeur, tickets, lecteur),
         documents=[
             lire_objet(DocumentFiche, d) for d in documents if document_visible(lecteur, d, session)
