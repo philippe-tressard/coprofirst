@@ -29,6 +29,7 @@ from app.models.copropriete import Lot
 from app.models.core import StatutAcces, Utilisateur
 from app.utils.acces_bail import hors_bail_du_lot, remettre, rendre_au_bailleur
 from app.utils.acces_gestes import noter_modifie
+from app.utils.locataire_du_bail import meme_locataire
 from app.utils.recuperer import ou_404
 from app.utils.types_acces import TYPES_ACCES, TypeAcces
 from app.utils.valeurs import valeur
@@ -146,6 +147,7 @@ def rendre_a_la_fin(session: Session, bail: LocationBail) -> list[tuple[str, obj
 
     Un badge « chez le locataire » sans bail est le sien s'il est à son nom, ou à celui de
     personne. Au nom d'un AUTRE compte (le conjoint, un parent), on n'y touche pas.
+    Un bail DÉJÀ terminé ne reprend rien : ce badge est au locataire en place.
     Ne committe pas.
     """
     for t in TYPES_ACCES.values():
@@ -156,11 +158,34 @@ def rendre_a_la_fin(session: Session, bail: LocationBail) -> list[tuple[str, obj
                 t.modele.bail_id == None,  # noqa: E711
             )
         ).all():
-            if o.user_id is None or o.user_id == bail.locataire_id:
+            if hors_bail_du_lot(o, bail) and o.user_id in (None, bail.locataire_id):
                 o.bail_id = bail.id
                 session.add(o)
     session.flush()
     return rendre_au_bailleur(session, bail)
+
+
+def laisser_a_son_autre_bail(
+    session: Session, rendus: list[tuple[str, object]], ancien: LocationBail, acteur: Utilisateur
+) -> None:
+    """Le badge d'un AUTRE lot, remis par ce bail, reste à l'ancien locataire s'il loue encore ce lot.
+
+    La télécommande d'un parking loué à part, remise avec le logement : elle passe à son bail
+    du parking. S'il ne loue pas ce lot, elle est revenue au bailleur. Ne committe pas.
+    """
+    for cle, objet in rendus:
+        if objet.statut == StatutAcces.perdu or objet.lot_id in (None, ancien.lot_id):
+            continue
+        for bail in session.exec(
+            select(LocationBail).where(
+                LocationBail.lot_id == objet.lot_id, LocationBail.statut != StatutBail.termine
+            )
+        ).all():
+            if meme_locataire(session, ancien, bail):
+                remettre(session, cle, objet, bail, acteur.id)
+                noter_modifie(objet, acteur)
+                session.add(objet)
+                break
 
 
 def passer_au_suivant(
@@ -168,10 +193,11 @@ def passer_au_suivant(
 ) -> None:
     """Les badges que l'ancien locataire avait en main passent au nouveau (décidé le 23/12/2026).
 
-    Un badge perdu n'est chez personne : il ne suit pas. Ne committe pas.
+    Un badge perdu n'est chez personne : il ne suit pas. Celui d'un AUTRE lot non plus : le
+    nouveau ne loue pas ce lot (`laisser_a_son_autre_bail`). Ne committe pas.
     """
     for cle, objet in rendus:
-        if objet.statut == StatutAcces.perdu:
+        if objet.statut == StatutAcces.perdu or objet.lot_id not in (None, bail.lot_id):
             continue
         remettre(session, cle, objet, bail, acteur.id)
         noter_modifie(objet, acteur)
@@ -183,6 +209,7 @@ __all__ = [
     "exiger_bail_ouvert",
     "exiger_locataire_seul",
     "exiger_transferable",
+    "laisser_a_son_autre_bail",
     "motif_non_transferable",
     "passer_au_suivant",
     "rendre_a_la_fin",

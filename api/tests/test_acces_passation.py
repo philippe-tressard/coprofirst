@@ -24,13 +24,25 @@ from app.routers.acces.parc import (
     list_vigiks,
     modifier_acces_admin,
 )
-from app.routers.bailleur.arrivants import corriger_arrivant, terminer_arrivant
+from app.routers.bailleur.arrivants import (
+    ArrivantCreate,
+    corriger_arrivant,
+    enregistrer_arrivant,
+    terminer_arrivant,
+)
 from app.routers.bailleur.commun import BailTerminer, BailUpdate
 from app.utils.lots_rattaches import liens_actifs_de
 from app.utils.porteurs_acces import porteurs
 from app.utils.types_acces import VIGIK
 from tests.aides_base import compte
-from tests.aides_location import arrivant_saisi, conseil, lot_neuf, rattacher_au_lot, vigik_du_lot
+from tests.aides_location import (
+    ARRIVEE,
+    arrivant_saisi,
+    conseil,
+    lot_neuf,
+    rattacher_au_lot,
+    vigik_du_lot,
+)
 from tests.conftest import requete_de_test
 
 
@@ -167,6 +179,37 @@ def test_au_remplacement_les_badges_passent_au_nouveau(session):
     assert liens_actifs_de(session, ancien.id) == []
 
 
+@pytest.mark.parametrize(
+    "cas", ["loue encore le parking", "parking remplacé", "parking à un autre"]
+)
+def test_le_badge_d_un_autre_lot_ne_suit_que_le_bail_de_ce_lot(session, cas):
+    """Le bailleur remet par le bail du logement la télécommande du parking, loué à part : elle
+    ne passe jamais à qui ne loue que le logement. Elle reste à qui loue encore le parking, suit
+    son bail s'il est remplacé avec le logement, et revient au bailleur sinon."""
+    cs, logement, parking = conseil(session), lot_neuf(session, "77"), lot_neuf(session, "78")
+    ancien = arrivant_saisi(session, cs, logement, locataire_nom="Ancien")
+    nom = "Durand" if cas == "parking à un autre" else "Ancien"
+    du_parking = arrivant_saisi(session, cs, parking, locataire_nom=nom)
+    badge = vigik_du_lot(session, parking, "R-20", chez_locataire=True, bail_id=ancien.id)
+    sans_lot = vigik_du_lot(session, logement, "R-21", chez_locataire=True, bail_id=ancien.id)
+    sans_lot.lot_id = None
+    session.add(sans_lot)
+    session.commit()
+
+    lots = [logement.id, parking.id] if cas == "parking remplacé" else [logement.id]
+    saisie = ArrivantCreate(lot_ids=lots, date_entree=ARRIVEE, locataire_nom="Nouveau")
+    baux = enregistrer_arrivant(requete_de_test("/bailleur/arrivants"), saisie, cs, session)
+
+    du_lot = {b.lot_id: b.id for b in baux}
+    attendu = {
+        "loue encore le parking": (True, du_parking.id, None),
+        "parking remplacé": (True, du_lot.get(parking.id), None),
+        "parking à un autre": (False, None, None),
+    }
+    assert _main(session, badge) == attendu[cas]
+    assert _main(session, sans_lot) == (True, du_lot[logement.id], None)
+
+
 def test_un_bail_ressaisi_pour_la_meme_personne_garde_son_lien(session):
     cs, lot = conseil(session), lot_neuf(session, "76")
     compte_loc = _locataire(session, "Fidèle")
@@ -182,6 +225,17 @@ def test_a_la_fin_du_bail_les_badges_d_avant_le_bail_reviennent_aussi(session):
     bail = arrivant_saisi(session, cs, lot)
     terminer_arrivant(bail.id, BailTerminer(), cs, session)
     assert _main(session, badge) == (False, None, None)
+
+
+def test_terminer_un_bail_deja_termine_ne_reprend_rien_au_locataire_en_place(session):
+    """Un écran resté ouvert termine une seconde fois le bail d'avant."""
+    cs, lot = conseil(session), lot_neuf(session, "79")
+    un = arrivant_saisi(session, cs, lot, locataire_nom="Ancien")
+    arrivant_saisi(session, cs, lot, locataire_nom="Nouveau")
+    badge = vigik_du_lot(session, lot, "R-22", chez_locataire=True)
+    terminer_arrivant(un.id, BailTerminer(), cs, session)
+    assert _main(session, badge) == (True, None, None)
+    assert _gestes(session, badge) == []
 
 
 def test_changer_le_compte_du_bail_change_le_detenteur_de_ses_badges(session):
