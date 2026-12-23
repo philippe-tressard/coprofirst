@@ -11,13 +11,13 @@ badge dans la main du locataire du bail (`utils/acces_bail`).
 from datetime import datetime
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 from sqlmodel import Session, select
 
 from app.utils.batiments import libelle_batiment_ou
 from app.auth.deps import require_proprietaire
 from app.database import get_session
-from app.models.core import Lot, Batiment, StatutBail, Utilisateur, StatutAcces
+from app.models.core import Lot, Batiment, Utilisateur, StatutAcces
 from pydantic import BaseModel
 from app.auth.appartenance import exiger_bail_du_bailleur
 from app.utils.acces_bail import (
