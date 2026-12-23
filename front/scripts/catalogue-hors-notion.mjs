@@ -43,8 +43,6 @@ export const GLOSSAIRE_HORS_NOTION = {
 		'l’objet d’une annonce (« item »), pas un objet remis (#3368)',
 	"La référence gravée sur l'objet, telle qu'elle s'y lit.":
 		'un accès (badge, télécommande) de l’inventaire, pas un objet remis au locataire (#3368)',
-	"Qui a l'objet en main, s'il est connu. Il en est prévenu dans l'application.":
-		'un accès (badge, télécommande) de l’inventaire, pas un objet remis au locataire (#3368)',
 	"elle ne se déduit jamais de l'ordre.":
 		'une suite ou une consigne (« order »), pas l’ordre d’affichage (#3368)',
 	'plus ancienne que celle qui tourne, c’est un ordre d’y revenir, sûr une version à la fois, les migrations n’étant compatibles qu’avec la précédente.':

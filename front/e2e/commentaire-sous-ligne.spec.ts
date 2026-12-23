@@ -19,6 +19,7 @@ const BADGE: AccesAdmin = {
 	code: 'V-0007',
 	statut: 'actif',
 	chez_locataire: false,
+	locataire_nom: null,
 	bail_id: null,
 	lot_id: 31,
 	perimetre_cible: ['bat:3'],

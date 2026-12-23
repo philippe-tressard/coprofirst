@@ -129,6 +129,7 @@ const BADGE: FicheLot['acces'][number] = {
 	code: 'V-0042',
 	statut: 'actif',
 	chez_locataire: false,
+	locataire_nom: null,
 	bail_id: null,
 	lot_id: 12,
 	perimetre_cible: ['bat:1'],

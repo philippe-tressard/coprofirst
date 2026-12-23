@@ -430,3 +430,12 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : personne ne connaît l'arrivée des anciens locataires, et une date inventée passerait pour vraie.
 - **Écarté** : une date approchée ou conventionnelle ; servir un vide, qui casserait les apps publiées.
 - **Tenu par** : `api/tests/test_date_entree_facultative.py`, `front/e2e/nouvel-arrivant.spec.ts`.
+
+### n° 102 · en vigueur — « En main » propose le locataire du bail, inscrit ou non
+23/12/2026 · #3958 · l'utilisateur · §15
+- **Décidé** : dans Espace CS › Badges & TC, « En main » propose d'abord les locataires de Baux — ceux du lot choisi, ou de tous les baux en cours sans lot choisi —, puis les comptes. Le conseil y consigne le locataire de TOUT lot, copropriétaire inscrit ou non ; la remise et le retour gardent leur auteur, le copropriétaire les lit et peut les défaire. Le badge porte le bail, qui sait le nom : le parc affiche « Chez le locataire — Nom ». Quand un arrivant remplace un locataire, les badges de l'ancien reviennent puis passent au nouveau, les deux gestes tracés ; un badge perdu ne suit pas, et celui d'un autre lot (la télécommande d'un parking loué à part, remise par le bail du logement) reste à l'ancien s'il loue encore ce lot, suit le bail de ce lot s'il est remplacé dans la même saisie, et revient au bailleur sinon. Enregistrer un badge que le locataire avait déjà avant son bail (l'import, la déclaration) le rattache au bail sans écrire de remise : rien n'a changé de main. L'ancien compte perd son lien au lot, sauf si c'est la même personne. À la fin d'un bail, les badges que le locataire avait avant lui (import, déclaration) reviennent aussi, jamais celui d'un autre compte ; supprimer un bail ne rend que les siens.
+- **Pourquoi** : « En main : c'est un locataire, inscrit ou pas ; les locataires non inscrits n'apparaissent pas » ; et « quand un locataire est renouvelé, faire les mises à jour ».
+- **Nuance** : le n° 98 garde sa règle sur l'écran Baux seulement.
+- **Limite connue** : le conjoint inscrit d'un locataire remplacé garde son lien au lot, à retirer à la main ; un bailleur qui termine lui-même un bail récupère les badges, et les remet lui-même au suivant.
+- **Écarté** : limiter le geste aux lots sans copropriétaire inscrit ; laisser les badges au bailleur lors d'un remplacement par le conseil.
+- **Tenu par** : `api/tests/test_acces_passation.py`, `front/e2e/badge-en-main-locataire.spec.ts`.

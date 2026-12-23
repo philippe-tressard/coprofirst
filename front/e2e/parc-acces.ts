@@ -14,11 +14,12 @@ import { attendreHydratation, expect, simulerApi } from './aides';
 export const PORTEUR = { id: 12, nom_affiche: 'Camille Exemple' };
 
 /**  Ouvre Espace CS › Badges & TC, le formulaire de création, saisit `code` et choisit
- *   `PORTEUR`. Rend la liste, remplie au fil de l'eau, des `POST` d'un Vigik. */
+ *   `PORTEUR` (`choix` : sa valeur dans « En main », par son bail s'il est locataire). Rend la liste, remplie au fil de l'eau, des `POST` d'un Vigik. */
 export async function nouvelAccesAvecPorteur(
 	page: Page,
 	code: string,
 	reponses: (chemin: string) => unknown,
+	choix = String(PORTEUR.id),
 ): Promise<Request[]> {
 	const ecritures: Request[] = [];
 	page.on('request', (r) => {
@@ -31,10 +32,7 @@ export async function nouvelAccesAvecPorteur(
 	await attendreHydratation(page);
 	await page.getByRole('button', { name: 'Enregistrer un accès' }).click();
 	await page.locator('#acces-code').fill(code);
-	await page
-		.getByRole('combobox')
-		.filter({ hasText: 'personne de connu' })
-		.selectOption(String(PORTEUR.id));
+	await page.getByRole('combobox').filter({ hasText: 'personne de connu' }).selectOption(choix);
 	return ecritures;
 }
 

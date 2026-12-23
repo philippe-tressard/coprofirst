@@ -32,6 +32,7 @@ from __future__ import annotations
 
 from typing import Iterable, Optional
 
+from sqlalchemy.orm import object_session
 from sqlmodel import Session, select
 
 from app.models.core import LocationBail, StatutBail, Utilisateur
@@ -62,6 +63,7 @@ def rattacher_compte(bail: LocationBail, user_id: Optional[int]) -> None:
     bail.locataire_id = user_id
     for champ in COORDONNEES_SAISIES:
         setattr(bail, champ, None)
+    _badges_suivent(bail)
 
 
 def detacher_compte(bail: LocationBail) -> None:
@@ -70,6 +72,24 @@ def detacher_compte(bail: LocationBail) -> None:
     Ce qu'on saisit ensuite redevient le locataire. Ne committe pas.
     """
     bail.locataire_id = None
+    _badges_suivent(bail)
+
+
+def _badges_suivent(bail: LocationBail) -> None:
+    """Les badges que CE bail a confiés sont en main de son locataire, quel qu'il devienne (#3958).
+
+    Un compte corrigé au crayon laissait les badges au nom de l'ancien ; un locataire qui
+    s'inscrit après la remise n'en était pas le détenteur. Rien à faire pour un bail qui
+    n'est pas encore en base : il n'a rien confié.
+    """
+    from app.utils.acces_bail import confies
+
+    session = object_session(bail)
+    if session is None or bail.id is None:
+        return
+    for _, objet in confies(session, bail.id):
+        objet.user_id = bail.locataire_id
+        session.add(objet)
 
 
 def effacer_contact(bail: LocationBail) -> None:
@@ -110,6 +130,14 @@ def champs_du_locataire(session: Session, baux: Iterable[LocationBail]) -> dict[
         b.id: {"locataire_nom_affiche": noms[b.id], "locataire_cle": _cle(b, noms[b.id])}
         for b in baux
     }
+
+
+def meme_locataire(session: Session, un: LocationBail, autre: LocationBail) -> bool:
+    """Ces deux baux ont-ils la même personne pour locataire — un compte, ou le même nom complet ?"""
+    if un.locataire_id and autre.locataire_id:
+        return un.locataire_id == autre.locataire_id
+    noms = noms_affiches(session, [un, autre])
+    return cle_de_personne(noms[un.id]) == cle_de_personne(noms[autre.id])
 
 
 def _cle(bail: LocationBail, nom: str) -> str:
@@ -199,6 +227,7 @@ __all__ = [
     "baux_saisis_pour",
     "champs_du_locataire",
     "effacer_contact",
+    "meme_locataire",
     "rattacher_aux_baux_saisis",
     "saisis_au_nom_de",
     "noms_affiches",

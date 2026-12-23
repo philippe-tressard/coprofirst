@@ -194,8 +194,9 @@ export const CONSEIL: Record<string, string> = {
 		'The access fob belongs to the unit: all its co-owners hold it, spouse included.',
 	'En main': 'In hand',
 	'— personne de connu —': '— nobody known —',
-	"Qui a l'objet en main, s'il est connu. Il en est prévenu dans l'application.":
-		'Who has the item in hand, if known. They are notified in the app.',
+	"Qui l'a en main, si on le sait. Les locataires viennent de l'onglet Baux, inscrits ou non.":
+		'Who has it in hand, if known. Tenants come from the Leases tab, with or without an account.',
+	'Locataires (Baux)': 'Tenants (Leases)',
 	'Détenu par': 'Held by',
 	'Un lot ou un résident': 'A unit or a resident',
 	'Un prestataire': 'A contractor',
