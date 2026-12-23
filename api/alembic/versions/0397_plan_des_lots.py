@@ -4,16 +4,16 @@ Première étape du plan à l'échelle (spec `plan-des-lots.md`, D29). Deux tabl
 vides : l'image précédente les ignore, revenir en arrière reste un changement d'image
 (#1757). Les niveaux et les zones viendront avec l'éditeur (#3931).
 
-Revision ID: 0396
-Revises: 0395
+Revision ID: 0397
+Revises: 0396
 """
 
 import sqlalchemy as sa
 
 from alembic import op
 
-revision = "0396"
-down_revision = "0395"
+revision = "0397"
+down_revision = "0396"
 branch_labels = None
 depends_on = None
 

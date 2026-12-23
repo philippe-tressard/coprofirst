@@ -39,7 +39,7 @@ from urllib.parse import urlsplit
 from sqlmodel import Session
 from fastapi.responses import JSONResponse
 
-from app import boucle, requetes_en_cours
+from app import boucle, connexions_tenues, requetes_en_cours
 from app.config import get_settings
 
 if TYPE_CHECKING:
@@ -215,7 +215,12 @@ class ResolutionCopropriete:
         #  Dès ici, ce qui s'exécute dans le fil de la boucle retient les autres
         #  requêtes : la base ne s'y lit ni ne s'y attend (`app/boucle`, #3897).
         #  Inscrite le temps d'être servie : une boucle figée se dit sans elle (#3900).
-        with boucle.requete_servie(), requetes_en_cours.suivie(scope, send) as envoyer:
+        #  Ses connexions à la base sont comptées : une seconde se voit (#3899).
+        with (
+            boucle.requete_servie(),
+            connexions_tenues.comptees(),
+            requetes_en_cours.suivie(scope, send) as envoyer,
+        ):
             await self._servir(scope, receive, envoyer)
 
     async def _servir(self, scope, receive, send) -> None:

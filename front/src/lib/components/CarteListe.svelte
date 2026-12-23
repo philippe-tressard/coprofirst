@@ -68,6 +68,9 @@
 	export let urgent = false;
 	/** Rendue aux Archives (ou retirée) : la carte s'efface tant qu'on ne la vise pas. */
 	export let archive = false;
+	/**  S'efface comme une archive sans en être une : un bug au fil (#3848). Même
+	 *   forme (`.attenue`, `normes.css`), autre raison — d'où une prop à part. */
+	export let discret = false;
 	/**  Ce que fait un clic sur la carte REPLIÉE — rien quand elle est dépliée :
 	 *   seul son titre la replie (`EnteteCarte basculable`). Absent, la carte ne
 	 *   se déplie pas. */
@@ -96,7 +99,7 @@
 	class:a-gouttiere={gouttiere}
 	class:expanded
 	class:urgent
-	class:attenue={archive}
+	class:attenue={archive || discret}
 	role="presentation"
 	{...$$restProps}
 	on:click={() => {

@@ -38,7 +38,15 @@
 	import { equipementsStore } from '#lib/stores/equipements.ts';
 	import EcheanceGouttiere from '#lib/components/EcheanceGouttiere.svelte';
 	import SuitesGouttiere from '#lib/components/SuitesGouttiere.svelte';
-	import { badgesDuFlux, classeDuFlux, isNew, typeCouleur, typeLink } from '#lib/flux.ts';
+	import {
+		badgesDuFlux,
+		classeDuFlux,
+		estDiscretAuFil,
+		isNew,
+		TEINTE_DISCRETE,
+		typeCouleur,
+		typeLink,
+	} from '#lib/flux.ts';
 	import { t } from '#lib/i18n/index.ts';
 
 	export let item: FluxItem;
@@ -67,7 +75,9 @@
 		dispatch('toggle', item.id);
 	}
 
-	$: typeColor = typeCouleur(item.type);
+	//  🐛 Un bug s'efface au fil (#3848) : fond neutre, gouttière « BUG » en gris.
+	$: discret = estDiscretAuFil(item);
+	$: typeColor = discret ? TEINTE_DISCRETE : typeCouleur(item.type);
 	$: nouveau = isNew(item);
 	$: lien = typeLink(item);
 	/**
@@ -133,6 +143,7 @@
 	{expanded}
 	urgent={urgente}
 	{archive}
+	{discret}
 	onDeplier={basculer}
 	onApprocher={affaire ? chargerCorpsAffaire : null}
 	style="--nature-fort: {typeColor}"
