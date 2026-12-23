@@ -41,7 +41,7 @@ from app.models.copropriete import Lot
 from app.models.core import LocationBail, StatutBail, Utilisateur
 from app.utils import horloge
 from app.utils.acces_bail import adopter_declares
-from app.utils.acces_passation import laisser_a_son_autre_bail, passer_au_suivant
+from app.utils.acces_passation import passer_au_suivant
 from app.utils.bailleur_du_lot import bailleur_du_lot
 from app.utils.journal_securite import journaliser_securite
 from app.utils.limiter import LIMITE_RECHERCHE_DE_PERSONNES, limiter
@@ -118,9 +118,11 @@ def enregistrer_arrivant(
     compte = data.locataire_id or _compte_du_courriel(session, data.locataire_email)
     maintenant = horloge.maintenant()
     crees: list[LocationBail] = []
-    #  Par lot : les baux remplacés ; et les badges rendus, au lot qu'ILS ouvrent.
+    #  Par lot : les baux remplacés ; et les badges rendus, au lot qu'ILS ouvrent. Ceux qui
+    #  ouvrent un lot absent de cette saisie, par bail remplacé.
     remplaces: dict[int, list[LocationBail]] = {}
     rendus: dict[int, list[tuple[str, object]]] = {}
+    ailleurs: dict[int, list[tuple[str, object]]] = {}
     for lot in lots:
         for en_cours in session.exec(
             select(LocationBail).where(
@@ -128,15 +130,13 @@ def enregistrer_arrivant(
                 LocationBail.statut.in_([StatutBail.actif, StatutBail.en_cours_sortie]),  # type: ignore[attr-defined]
             )
         ).all():
-            ailleurs = []
-            for cle, objet in terminer(session, en_cours, data.date_entree):
-                #  Un badge remis par le bail d'un lot peut ouvrir un AUTRE lot, remplacé ici ou non.
-                lot_ouvert = objet.lot_id or lot.id
-                if lot_ouvert in ids_lots:
-                    rendus.setdefault(lot_ouvert, []).append((cle, objet))
+            for cle, objet in terminer(session, en_cours, data.date_entree, user, ids_lots):
+                #  Un badge remis par le bail d'un lot peut ouvrir un AUTRE lot remplacé ici.
+                ouvert = objet.lot_id or lot.id
+                if ouvert in ids_lots:
+                    rendus.setdefault(ouvert, []).append((cle, objet))
                 else:
-                    ailleurs.append((cle, objet))
-            laisser_a_son_autre_bail(session, ailleurs, en_cours, user)
+                    ailleurs.setdefault(en_cours.id, []).append((cle, objet))
             remplaces.setdefault(lot.id, []).append(en_cours)
         bail = LocationBail(
             lot_id=lot.id,
@@ -160,9 +160,13 @@ def enregistrer_arrivant(
         adopter_declares(session, bail)
         passer_au_suivant(session, rendus.get(bail.lot_id, []), bail, user)
         for ancien in remplaces.get(bail.lot_id, []):
-            #  Parti, il n'est plus « locataire du lot » : sinon il resterait porteur des
-            #  badges remis à son successeur (`utils/porteurs_acces`).
-            if ancien.locataire_id and not meme_locataire(session, ancien, bail):
+            if meme_locataire(session, ancien, bail):
+                #  Ressaisie, la personne n'est pas partie : elle garde aussi le badge d'un
+                #  autre lot, que son ancien bail lui avait remis (#3968).
+                passer_au_suivant(session, ailleurs.get(ancien.id, []), bail, user)
+            elif ancien.locataire_id:
+                #  Parti, il n'est plus « locataire du lot » : sinon il resterait porteur des
+                #  badges remis à son successeur (`utils/porteurs_acces`).
                 delier_locataire(session, ancien.locataire_id, bail.lot_id)
     #  Des IDENTIFIANTS, jamais un nom (`test_journal_securite.py`).
     journaliser_securite(
@@ -203,7 +207,7 @@ def terminer_arrivant(
 ):
     """Conseil / admin : terminer un bail, qu'il ait un bailleur ou non."""
     bail = ou_404(session, LocationBail, bail_id, "Bail")
-    terminer(session, bail, data.date_sortie_reelle)
+    terminer(session, bail, data.date_sortie_reelle, user)
     session.commit()
     session.refresh(bail)
     return lire_baux(session, [bail], BailArrivantOut)[0]

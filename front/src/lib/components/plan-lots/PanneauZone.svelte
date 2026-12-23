@@ -109,7 +109,6 @@
 				<div class="attaches">
 					{#each attaches as l (l.id)}
 						<PastilleRetirable
-							prefixe={l.numero}
 							nom={l.nom_du_lot}
 							aideRetirer={$t('Détacher ce lot')}
 							on:click={() =>
@@ -125,11 +124,8 @@
 						{#each g.lots as l (l.id)}
 							<option value={l.id}>
 								{poses.has(l.id) || l.place
-									? $t('{lot}, n° {numero} (déjà dessiné)', {
-											lot: l.nom_du_lot,
-											numero: l.numero,
-										})
-									: $t('{lot}, n° {numero}', { lot: l.nom_du_lot, numero: l.numero })}
+									? $t('{lot} (déjà dessiné)', { lot: l.nom_du_lot })
+									: l.nom_du_lot}
 							</option>
 						{/each}
 					</optgroup>

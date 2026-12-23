@@ -14,9 +14,7 @@ from __future__ import annotations
 
 import pytest
 from fastapi import HTTPException
-from sqlmodel import select
 
-from app.models.acces import RemiseAcces
 from app.models.core import LocationBail, StatutAcces, TypeLien
 from app.routers.acces.parc import (
     AccesAdminBody,
@@ -39,6 +37,8 @@ from tests.aides_location import (
     ARRIVEE,
     arrivant_saisi,
     conseil,
+    en_main,
+    gestes_traces,
     lot_neuf,
     rattacher_au_lot,
     vigik_du_lot,
@@ -54,18 +54,6 @@ def _patch(session, cs, badge, **champs):
     return modifier_acces_admin(badge.id, AccesAdminBody(**champs), cs, VIGIK, session)
 
 
-def _gestes(session, badge):
-    lignes = session.exec(
-        select(RemiseAcces).where(RemiseAcces.objet_id == badge.id).order_by(RemiseAcces.id)
-    ).all()
-    return [(r.geste, r.bail_id, r.acteur_id) for r in lignes]
-
-
-def _main(session, badge):
-    session.refresh(badge)
-    return (badge.chez_locataire, badge.bail_id, badge.user_id)
-
-
 # ── Le parc ─────────────────────────────────────────────────────────────────
 
 
@@ -79,14 +67,14 @@ def test_le_conseil_consigne_un_locataire_sans_compte_puis_le_retire(session):
     servi = _patch(session, cs, badge, bail_id=bail.id)
     assert (servi.bail_id, servi.locataire_nom) == (bail.id, "Odile MERCIER")
     assert list_vigiks(session, cs)[0].locataire_nom == "Odile MERCIER"
-    assert _main(session, badge) == (True, bail.id, None)
+    assert en_main(session, badge) == (True, bail.id, None)
     #  Enregistrer de nouveau la même chose n'écrit pas une seconde remise.
     _patch(session, cs, badge, bail_id=bail.id, commentaire="vu")
-    assert _gestes(session, badge) == [("remis", bail.id, cs.id)]
+    assert gestes_traces(session, badge) == [("remis", bail.id, cs.id)]
 
     _patch(session, cs, badge, bail_id=0, porteur_id=0)
-    assert _main(session, badge) == (False, None, None)
-    assert _gestes(session, badge)[-1] == ("rendu", bail.id, cs.id)
+    assert en_main(session, badge) == (False, None, None)
+    assert gestes_traces(session, badge)[-1] == ("rendu", bail.id, cs.id)
 
 
 def test_un_badge_cree_en_main_du_locataire(session):
@@ -111,7 +99,7 @@ def test_les_saisies_refusees(session):
             _patch(session, cs, badge, **champs)
         assert refus.value.status_code == code, champs
         session.rollback()
-    assert _main(session, badge) == (False, None, None)
+    assert en_main(session, badge) == (False, None, None)
 
 
 @pytest.mark.parametrize("champs", [{"statut": StatutAcces.perdu}, {"commentaire": "vu"}])
@@ -136,9 +124,9 @@ def test_corriger_un_badge_deja_chez_le_locataire(
     #  Le corps de `corpsDeSaisie` en correction : lot et bail partent toujours.
     _patch(session, cs, badge, bail_id=bail.id, lot_id=lot.id, prestataire_id=0, **champs)
 
-    assert _main(session, badge) == (True, bail.id, porteur)
+    assert en_main(session, badge) == (True, bail.id, porteur)
     assert badge.statut == champs.get("statut", StatutAcces.actif)
-    assert _gestes(session, badge) == []
+    assert gestes_traces(session, badge) == []
 
 
 # ── La fin, le remplacement ─────────────────────────────────────────────────
@@ -165,17 +153,17 @@ def test_au_remplacement_les_badges_passent_au_nouveau(session):
     deux = arrivant_saisi(session, cs, lot, locataire_nom="Nouveau")
 
     for badge in (du_bail, importe, declare):
-        assert _main(session, badge) == (True, deux.id, None), badge.code
-        assert _gestes(session, badge)[-2:] == [
+        assert en_main(session, badge) == (True, deux.id, None), badge.code
+        assert gestes_traces(session, badge)[-2:] == [
             ("rendu", un.id, None),
             ("remis", deux.id, cs.id),
         ]
         assert ancien.id not in porteurs(session, badge)
-    assert _main(session, d_un_autre) == (True, None, conjoint.id)
-    assert _main(session, perdu) == (False, None, None)
-    assert _main(session, chez_le_bailleur) == (False, None, None)
-    assert _main(session, d_un_autre_lot) == (True, None, ancien.id)
-    assert _gestes(session, d_un_autre_lot) == []
+    assert en_main(session, d_un_autre) == (True, None, conjoint.id)
+    assert en_main(session, perdu) == (False, None, None)
+    assert en_main(session, chez_le_bailleur) == (False, None, None)
+    assert en_main(session, d_un_autre_lot) == (True, None, ancien.id)
+    assert gestes_traces(session, d_un_autre_lot) == []
     assert liens_actifs_de(session, ancien.id) == []
 
 
@@ -206,8 +194,8 @@ def test_le_badge_d_un_autre_lot_ne_suit_que_le_bail_de_ce_lot(session, cas):
         "parking remplacé": (True, du_lot.get(parking.id), None),
         "parking à un autre": (False, None, None),
     }
-    assert _main(session, badge) == attendu[cas]
-    assert _main(session, sans_lot) == (True, du_lot[logement.id], None)
+    assert en_main(session, badge) == attendu[cas]
+    assert en_main(session, sans_lot) == (True, du_lot[logement.id], None)
 
 
 def test_un_bail_ressaisi_pour_la_meme_personne_garde_son_lien(session):
@@ -224,7 +212,7 @@ def test_a_la_fin_du_bail_les_badges_d_avant_le_bail_reviennent_aussi(session):
     badge = vigik_du_lot(session, lot, "F-77", chez_locataire=True)
     bail = arrivant_saisi(session, cs, lot)
     terminer_arrivant(bail.id, BailTerminer(), cs, session)
-    assert _main(session, badge) == (False, None, None)
+    assert en_main(session, badge) == (False, None, None)
 
 
 def test_terminer_un_bail_deja_termine_ne_reprend_rien_au_locataire_en_place(session):
@@ -234,8 +222,8 @@ def test_terminer_un_bail_deja_termine_ne_reprend_rien_au_locataire_en_place(ses
     arrivant_saisi(session, cs, lot, locataire_nom="Nouveau")
     badge = vigik_du_lot(session, lot, "R-22", chez_locataire=True)
     terminer_arrivant(un.id, BailTerminer(), cs, session)
-    assert _main(session, badge) == (True, None, None)
-    assert _gestes(session, badge) == []
+    assert en_main(session, badge) == (True, None, None)
+    assert gestes_traces(session, badge) == []
 
 
 def test_changer_le_compte_du_bail_change_le_detenteur_de_ses_badges(session):
@@ -244,8 +232,8 @@ def test_changer_le_compte_du_bail_change_le_detenteur_de_ses_badges(session):
     badge = vigik_du_lot(session, lot, "C-78")
     bail = arrivant_saisi(session, cs, lot, locataire_nom=None, locataire_id=a.id)
     _patch(session, cs, badge, bail_id=bail.id)
-    assert _main(session, badge)[2] == a.id
+    assert en_main(session, badge)[2] == a.id
     requete = requete_de_test("/bailleur/arrivants")
     corriger_arrivant(requete, bail.id, BailUpdate(locataire_id=b.id), cs, session)
-    assert _main(session, badge)[2] == b.id
+    assert en_main(session, badge)[2] == b.id
     assert session.get(LocationBail, bail.id).locataire_id == b.id

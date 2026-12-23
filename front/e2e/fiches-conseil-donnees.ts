@@ -27,6 +27,8 @@ const LOGEMENT: MonLot = {
 	type_lien: 'bailleur',
 	nature: 'logement',
 	numero_usage: '32',
+	designation_reglement: null,
+	nom_courant: null,
 	circulation: null,
 	perimetres: [],
 	quotes_parts: [

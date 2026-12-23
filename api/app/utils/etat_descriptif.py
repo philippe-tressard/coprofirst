@@ -45,7 +45,8 @@ from pydantic import BaseModel
 
 from app.models.copropriete import NatureLot
 from app.utils.constats import AVERTISSEMENT, BLOQUANT, INCONNU, Constat, constat
-from app.utils.import_xlsx import etage_de_lot, normaliser
+from app.utils.etat_descriptif_mentions import lettre_de, nature_de
+from app.utils.import_xlsx import normaliser
 
 #: En-tête normalisé (`normaliser`) → champ de la ligne. Plusieurs en-têtes par
 #: champ : l'acte dit « desserte », l'usage dit « circulation ».
@@ -80,20 +81,6 @@ EN_TETES_FIXES = (
 
 #: Une colonne de clé : « <libellé> /<dénominateur> ».
 _EN_TETE_CLE = re.compile(r"^(?P<libelle>.+?)\s*/\s*(?P<denominateur>\d+)\s*$")
-
-#: Mention de nature → `NatureLot`. Les abréviations sont celles des classeurs du
-#: syndic (`import_xlsx.TYPE_*`) ; les mots, ceux d'un état descriptif.
-_NATURES: dict[str, NatureLot] = {
-    **{m: NatureLot.logement for m in ("LOGEMENT", "APPARTEMENT", "AP", "ST", "STUDIO")},
-    **{f"T{n}": NatureLot.logement for n in range(1, 8)},
-    **{m: NatureLot.commerce for m in ("COMMERCE", "LC", "BOUTIQUE", "LOCAL COMMERCIAL")},
-    **{m: NatureLot.cave for m in ("CAVE", "CA")},
-    **{m: NatureLot.parking for m in ("PARKING", "PS", "PLACE", "EMPLACEMENT", "BOX")},
-    **{m: NatureLot.divers for m in ("DIVERS", "DIV", "LOCAL", "REMISE")},
-}
-
-#: Ce qu'une cellule de circulation écrit pour dire « accès direct ».
-_ACCES_DIRECT = {"", "/", "-", "AUCUNE", "DIRECT", "ACCES DIRECT"}
 
 #: Ce que la lecture du règlement par l'assistant ajoute à la source d'une ligne
 #: qu'elle n'a pas lue avec certitude (#2218) — un constat « À savoir » la relève.
@@ -275,29 +262,6 @@ def lire(rows: list, descriptions: Optional[dict[str, str]] = None) -> Lecture:
         avec_circulation="circulation" in champs.values(),
         erreurs=erreurs,
     )
-
-
-def nature_de(brut: Optional[str]) -> Optional[NatureLot]:
-    return _NATURES.get(normaliser(brut)) if brut else None
-
-
-def niveau_de(brut: Optional[str]) -> Optional[int]:
-    """« RDC », « 2SS », « -2 » → un entier ; `None` si illisible."""
-    if not brut:
-        return None
-    mention = etage_de_lot(brut)
-    if mention is not None:
-        return mention
-    try:
-        return int(brut)
-    except ValueError:
-        return None
-
-
-def lettre_de(brut: Optional[str]) -> Optional[str]:
-    """La lettre d'un bâtiment telle qu'on la compare — `None` pour un accès direct."""
-    texte = normaliser(brut)
-    return None if texte in _ACCES_DIRECT else texte
 
 
 @dataclass(frozen=True)

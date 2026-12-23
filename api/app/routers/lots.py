@@ -95,6 +95,10 @@ class LotRead(Designation):
     nature: Optional[str] = None
     #: La porte ou la place (« 5 & 6 »), ce que le résident dit.
     numero_usage: Optional[str] = None
+    #: La mention du règlement, telle que l'état descriptif importé l'écrit (#3959).
+    designation_reglement: Optional[str] = None
+    #: Le nom que les résidents emploient ; `nom_du_lot` le porte déjà (#3959).
+    nom_courant: Optional[str] = None
     #  ── Les libellés SERVIS (#2507) : le site et l'app iOS les lisent, aucun ne
     #  les compose (`standards/09` §8, règle 1 ; règles dans `utils/libelles_lot`).
     #: Le type en clair — « Appartement », « Local commercial ».

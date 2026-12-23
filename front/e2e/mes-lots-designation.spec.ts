@@ -35,6 +35,8 @@ const PLACE = lot({
 	est_logement_de_reference: false,
 	nature: 'parking',
 	numero_usage: '5 & 6',
+	designation_reglement: null,
+	nom_courant: null,
 	libelle_type: 'Parking',
 	libelle_type_complet: 'Parking',
 	libelle_nature: 'Parking',

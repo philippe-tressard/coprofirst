@@ -378,6 +378,21 @@ def test_le_correcteur_ecrit_sur_dev_et_le_jeton_du_logiciel_est_borne():
     }
 
 
+def test_chaque_jeton_de_l_app_dit_ses_droits():
+    """Sans `permission-…`, un jeton reçoit TOUS les droits de l'App : élargie pour le
+    correctif, elle aurait donné au tri l'écriture des contenus et des PR."""
+    droits = {
+        (nom, etape["id"]): {k: v for k, v in etape["with"].items() if k.startswith("permission-")}
+        for nom, job in _jobs().items()
+        for etape in job["steps"]
+        if "create-github-app-token" in etape.get("uses", "")
+    }
+    assert droits.pop(("proposer", "jeton-logiciel")), "le jeton du logiciel a son propre test"
+    assert {nom for nom, _ in droits} == {"trier", "choisir", "proposer"}
+    for jeton, permis in droits.items():
+        assert set(permis) == {"permission-issues"}, jeton
+
+
 def test_le_correcteur_est_a_blanc_tant_que_l_editeur_n_a_rien_active():
     choisir = _jobs()["choisir"]["if"]
     assert "needs.trier.result == 'success'" in choisir

@@ -5,7 +5,7 @@ l'atelier d'import (`require_cs_or_admin`). La liste des lots elle-même est
 `GET /lots/admin/tous`, qui rend déjà leur désignation : ce routeur n'en rend pas
 une seconde.
 
-La porte ou la place d'un lot se corrige ici (#3860) ; le reste de sa désignation vient
+La porte ou la place d'un lot se corrige ici (#3860), son nom courant s'y saisit (#3959) ; le reste de sa désignation vient
 de l'acte.
 
 🔴 Pas de création de lot ici : un lot naît d'un acte, il entre par l'import.
@@ -31,6 +31,7 @@ from app.models.perimetre import LotPerimetre, Perimetre, RelationLotPerimetre
 from app.utils.constats import Constat
 from app.utils.constats_lots import constater, relever
 from app.utils.langue import langue_de_la_requete
+from app.utils.libelles_lot import nom_du_lot
 from app.utils.perimetres.lots import rederiver
 from app.utils.recuperer import ou_404, present_ou_404
 
@@ -171,6 +172,35 @@ def corriger_la_porte(
     session.add(lot)
     session.commit()
     return PorteOuPlace(numero_usage=lot.numero_usage)
+
+
+class NomCourant(BaseModel):
+    #: « Local à vélos » ; vide → le lot reprend sa nature et son numéro.
+    nom_courant: str | None = Field(default=None, max_length=60)
+
+
+class LotNomme(NomCourant):
+    #: Le nom recomposé (`libelles_lot.nom_du_lot`) : l'écran le montre sans le refaire.
+    nom_du_lot: str
+
+
+@router.patch("/admin/{lot_id}/nom-courant", response_model=LotNomme)
+def nommer_le_lot(
+    lot_id: int,
+    body: NomCourant,
+    session: Session = Depends(get_session),
+    _: Utilisateur = Depends(require_cs_or_admin),
+    request: Request = None,  # injectée par FastAPI ; `None` hors requête
+):
+    """Le nom que les résidents emploient (#3959) — et rien d'autre : la désignation du
+    règlement vient de l'acte, un import suivant garde ce nom."""
+    lot = ou_404(session, Lot, lot_id, "Lot")
+    lot.nom_courant = (body.nom_courant or "").strip() or None
+    session.add(lot)
+    session.commit()
+    return LotNomme(
+        nom_courant=lot.nom_courant, nom_du_lot=nom_du_lot(lot, langue_de_la_requete(request))
+    )
 
 
 @router.get("/admin/cles", response_model=list[CleRead])

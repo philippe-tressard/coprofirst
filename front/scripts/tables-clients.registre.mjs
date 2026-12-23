@@ -229,6 +229,11 @@ export const TABLES = {
 		quoi: "le libellé et la pastille de l'état d'un bail",
 		lecteur: 'scripts/generateurs/acces_prestataires.py',
 	},
+	typesLien: {
+		source: 'src/lib/liens-lot.ts#TYPES_LIEN',
+		quoi: "les liens d'un compte à un lot (copropriétaire résident, bailleur, locataire, mandataire), dans l'ordre de la liste déroulante, avec libellé, abrégé et teinte de la pastille (#3951)",
+		lecteur: 'scripts/generateurs/espace_cs.py',
+	},
 	typesObjetBail: {
 		source: 'src/lib/bail.ts#TYPES_OBJET_BAIL',
 		quoi: "les types d'un objet remis au locataire (clé, télécommande…), dans l'ordre, avec libellé (#2756)",

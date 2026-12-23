@@ -224,6 +224,10 @@ export interface MonLot {
 	nature: string | null;
 	/** La porte ou la place, ce que le résident dit (« 5 & 6 »). */
 	numero_usage: string | null;
+	/** La mention du règlement, telle que l'état descriptif l'écrit (#3959). */
+	designation_reglement: string | null;
+	/** Le nom que les résidents emploient ; `nom_du_lot` le porte déjà (#3959). */
+	nom_courant: string | null;
 	/** Le nœud qui DESSERT le lot — `null` pour un accès direct. */
 	circulation: PerimetreDuLot | null;
 	/** Les périmètres qui le concernent : situé dans, desservi par. */

@@ -19,6 +19,8 @@ export function lot(champs: Partial<MonLot>): MonLot {
 		type_lien: 'propriétaire',
 		nature: 'logement',
 		numero_usage: null,
+		designation_reglement: null,
+		nom_courant: null,
 		circulation: null,
 		perimetres: [
 			{ code: 'bat:1', libelle: 'Bât. 1', relation: 'situe_dans', derive: true },

@@ -40,6 +40,8 @@ function lot(champs: Partial<MonLot>): MonLot {
 		type_lien: 'propriétaire',
 		nature: 'logement',
 		numero_usage: null,
+		designation_reglement: null,
+		nom_courant: null,
 		circulation: null,
 		perimetres: [{ code: 'bat:1', libelle: 'Bât. 1', relation: 'situe_dans', derive: true }],
 		quotes_parts: [
@@ -101,6 +103,8 @@ const PLACE = lot({
 	est_logement_de_reference: false,
 	nature: 'parking',
 	numero_usage: '5 & 6',
+	designation_reglement: null,
+	nom_courant: null,
 	libelle_type: 'Parking',
 	libelle_type_complet: 'Parking',
 	libelle_nature: 'Parking',
@@ -170,6 +174,23 @@ test('plusieurs lots : une colonne par lot nommé, le total et ce que finance ch
 	);
 });
 
+test('un nom courant long passe à la ligne : le tableau des charges tient dans sa carte (#3959)', async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1280, height: 900 });
+	const long = 'Local à vélos, poussettes et trottinettes du rez-de-chaussée';
+	await ouvrir(page, PROPRIETAIRE, [
+		lot({ nom_courant: long, nom_du_lot: `${long} (lot 901)` }),
+		{ ...PLACE, nom_courant: long, nom_du_lot: `${long} (lot 902)` },
+	]);
+	const tableau = charges(page).getByRole('table');
+	await expect(tableau.getByRole('columnheader', { name: `${long} (lot 901)` })).toBeVisible();
+	const depasse = await tableau.evaluate(
+		(t) => t.scrollWidth - (t.parentElement as HTMLElement).clientWidth,
+	);
+	expect(depasse).toBeLessThanOrEqual(0);
+});
+
 test('l’écart d’une clé se dit une fois sous le tableau, et seul le syndic fait foi', async ({
 	page,
 }) => {
@@ -223,6 +244,8 @@ test('sur smartphone, au-delà de deux lots : une clé par bloc, le détail par 
 		type: 'cave',
 		nature: 'cave',
 		numero_usage: null,
+		designation_reglement: null,
+		nom_courant: null,
 		libelle_type: 'Cave',
 		libelle_type_complet: 'Cave',
 		libelle_nature: 'Cave',

@@ -92,6 +92,14 @@ def test_tous_les_liens_emis_par_l_api_existent_cote_front():
     )
 
 
+@pytest.mark.skipif(not _ROUTES.is_dir(), reason="front/ absent de ce checkout")
+def test_la_page_des_consignes_envoyee_au_groupe_existe():
+    """`LIEN_CONSIGNES` part hors de l'application, sans passer par un `lien=` (#3969)."""
+    from app.utils.liens import LIEN_CONSIGNES
+
+    assert _page_existe(LIEN_CONSIGNES)
+
+
 def _liens_des_modeles_email() -> dict[str, list[str]]:
     """{lien: [modèles qui l'écrivent]} pour les `href="{{ app.url }}/…"`.
 

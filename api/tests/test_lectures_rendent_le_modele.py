@@ -373,6 +373,8 @@ ATTENDU_LOT = {
     #  les lit (`None`, jamais une liste vide trompeuse).
     "nature": "logement",
     "numero_usage": None,
+    "designation_reglement": None,
+    "nom_courant": None,
     "circulation": None,
     "perimetres": [],
     "quotes_parts": None,
