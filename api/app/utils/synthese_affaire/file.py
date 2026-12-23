@@ -52,7 +52,8 @@ def inscrire_si_eligible(
     *,
     statut_avant: object,
 ) -> Optional[SyntheseAffaire]:
-    """Inscrit une demande si l'affaire du carnet vient d'être close. N'écrit
+    """Inscrit une demande si l'affaire vient d'être close et peut recevoir sa
+    synthèse (`peut_etre_produite` : ni absorbée, ni un bug). N'écrit
     que dans la session de l'appelant, qui valide.
 
     L'équipement n'y entre plus (v2.99.2) : il ne décide pas de l'éligibilité,

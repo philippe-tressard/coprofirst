@@ -222,7 +222,7 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : « adopte l'ordre suivant des sections (mémorise-le) » — c'était déjà l'ordre rendu (#2042), jamais écrit comme une décision.
 - **Tenu par** : `e2e/fil-rubriques-affaire.spec.ts` (mêmes titres, même ordre au fil et dans la liste) — aucun contrôle ne fige l'ordre lui-même.
 
-### n° 74 · en vigueur — Toute affaire close reçoit sa synthèse, quelle que soit sa catégorie
+### n° 74 · remplacé par n° 96 — Toute affaire close reçoit sa synthèse, quelle que soit sa catégorie
 21/10/2026 · non retrouvé · l'utilisateur, sur recommandation · §3
 - **Décidé** : une affaire résolue ou annulée — à sa carte, par une Suite ou à la validation d'un point CS / Syndic — reçoit sa synthèse IA une demi-heure plus tard, toutes catégories ; seule l'annexe vide d'un point, annulée d'office, n'en reçoit pas. Le carnet ne range toujours que les catégories du bâti. Les affaires closes par un point déjà validé ont été rattrapées (migration 0306).
 - **Pourquoi** : une question et une nuisance closes au point du 19/10/2026 n'ont pas eu de synthèse, et l'utilisateur l'a lu comme une anomalie : « la clôture d'une affaire doit lancer le traitement IA de synthèse ». Remplace « uniquement les affaires du carnet sont éligibles » (03/10/2026, #1643).
@@ -384,3 +384,17 @@ vers un numéro absent, et un `lint:*` ou un fichier de test de « Tenu par » q
 - **Pourquoi** : « faire apparaître le nombre de suites sans avoir à ouvrir un dossier ». Sur trois étages (icône, nombre, mot), la pastille grandissait la carte basse : constatée à l'écran, elle passe sur une ligne.
 - **Écarté** : A, une pastille « 4 suites » dans la dernière ligne (lue en dernier, mêlée aux autres) ; C, une bulle au bout du titre et « +2 nouvelles » (un suivi de lecture par personne, à chiffrer) ; D, la ligne « La suite · 4 · dernière le… » sous l'aperçu (une ligne de plus par carte) ; E, le compte accolé à « + Ajouter une suite » (contre le n° 83, deux formes selon le droit de répondre).
 - **Tenu par** : `api/tests/test_nombre_suites.py` (fiche, liste et fil égaux au fil ouvert, masquage compris), `test_requetes_listes_affaires.py` (une requête pour toute la liste), `front/e2e/suites-gouttiere.spec.ts`.
+
+### n° 96 · en vigueur — Toute affaire close reçoit sa synthèse, sauf un bug
+21/12/2026 · #3848 · l'utilisateur · §3
+- **Décidé** : la règle du n° 74 vaut toujours, à une exception : une affaire de catégorie Bug, résolue ou annulée, ne reçoit pas de synthèse IA — ni par la file, ni par le bouton du conseil. Une demande déjà en file pour un bug s'annule au passage suivant ; les synthèses de bugs déjà produites sont retirées comme par « Retirer la synthèse » — Suite supprimée, synthèse `annulee`, texte gardé en base (migration 0396, décidé le même jour : « les retirer »).
+- **Pourquoi** : « pour la synthèse quand une affaire est terminée, ne la fais pas pour les affaires de type bug (ça n'a rien à voir avec les autres types d'affaires) » — un bug parle du site, pas de la résidence.
+- **Écarté** : revenir à « les affaires du carnet seulement » (03/10/2026), que le n° 74 avait remplacé pour une bonne raison.
+- **Tenu par** : `test_synthese_eligibilite.py` (`est_bug` lu dans `production` seulement ; un bug clos non produisible), `test_migration_0396_synthese_bugs.py` (le retrait).
+
+### n° 97 · en vigueur — Au fil, un bug s'efface : fond neutre, gouttière « BUG » grise
+21/12/2026 · #3848 · l'utilisateur, parmi trois allures · §3
+- **Décidé** : au fil d'activité (et à ses Archives), la carte d'une affaire Bug prend la forme de la carte archivée — fond neutre sans ombre, pleine au survol et dépliée (`CarteListe discret`, même classe `.attenue`) — et sa gouttière dit 🐛 « BUG » en gris (`--color-text-muted`) au lieu de la nature de l'affaire. La règle est servie (`meta.affaire.discret`, `nature_affaire.discret_au_fil`) : le site et les apps la lisent, aucun ne relit la catégorie. Le contenu de la carte ne change pas. Divergence déclarée (`standards/11` §14) : la liste Dossiers garde la carte pleine d'un bug, la demande portait sur le fil.
+- **Pourquoi** : « ces affaires de type bug, pourrais-tu les distinguer plus discrètement dans le fil d'actualité ? » — elles avaient la carte d'un dossier, gouttière orange « DOSS. ».
+- **Écarté** : la ligne compacte (titre et pastilles seuls, sans extrait ni vignette) ; la gouttière seule, carte pleine.
+- **Tenu par** : `front/e2e/bug-discret-fil.spec.ts` (allure, gouttière, contraste clair et sombre), `api/tests/test_flux_pastilles.py`.

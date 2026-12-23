@@ -186,6 +186,7 @@ export const SYNTHESE: Record<string, string> = {
 	//  Les abrégés de la gouttière : même largeur que le français, la bande est étroite.
 	'ACTU.': 'NEWS',
 	'DOSS.': 'CASE',
+	BUG: 'BUG',
 	'ANN.': 'ADS',
 	'ANNU.': 'DIR.',
 	'CS/SYN.': 'MTG',

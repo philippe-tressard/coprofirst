@@ -102,5 +102,6 @@ export const IDENTIQUES = {
 	Information: 'même mot dans les deux langues (la gravité la plus faible d’un constat)',
 	Bug: 'même mot dans les deux langues (une catégorie d’affaire)',
 	'DOC.': 'même abrégé dans les deux langues (la rubrique Document du fil)',
+	BUG: 'même abrégé dans les deux langues (la gouttière d’un bug au fil, #3848)',
 	'CAL.': 'même abrégé dans les deux langues (la nature Calendrier, « Calendar »)',
 };
