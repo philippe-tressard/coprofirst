@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "1.54.0",
+  "version": "1.55.0",
   "tables": {
     "attributsAdmis": {
       "source": "front/src/lib/sanitize.ts#ALLOWED_ATTR",
@@ -8205,6 +8205,35 @@
         {
           "val": "recherche",
           "label": "🔍 Recherche"
+        }
+      ]
+    },
+    "typesLien": {
+      "source": "front/src/lib/liens-lot.ts#TYPES_LIEN",
+      "valeur": [
+        {
+          "value": "propriétaire",
+          "libelle": "Copropriétaire résident",
+          "abrege": "Propriétaire",
+          "couleur": "var(--color-success)"
+        },
+        {
+          "value": "bailleur",
+          "libelle": "Copropriétaire bailleur",
+          "abrege": "Bailleur",
+          "couleur": "var(--color-import-lie)"
+        },
+        {
+          "value": "locataire",
+          "libelle": "Locataire",
+          "abrege": "Locataire",
+          "couleur": "var(--color-warning-texte)"
+        },
+        {
+          "value": "mandataire",
+          "libelle": "Mandataire (gestion)",
+          "abrege": "Mandataire",
+          "couleur": "var(--color-violet)"
         }
       ]
     },
