@@ -73,14 +73,34 @@ def test_un_badge_chez_le_locataire_sans_bail_se_rend_et_se_remet(session):
     (servi,) = acces_des_baux_du_conseil(cs, session)
     assert all(x.eligible_transfert and x.motif_non_eligible is None for x in servi.acces)
 
-    #  « Tout récupérer » ne rend que ce que CE bail a confié.
-    assert rendre_acces(bail.id, TransfertAccesIn(), cs, session) == []
     rendre_acces(bail.id, TransfertAccesIn(vigik_ids=[rendu.id]), cs, session)
     remettre_acces(bail.id, TransfertAccesIn(vigik_ids=[remis.id]), cs, session)
     session.refresh(rendu)
     session.refresh(remis)
     assert (rendu.chez_locataire, rendu.bail_id) == (False, None)
     assert (remis.chez_locataire, remis.bail_id) == (True, bail.id)
+
+
+def test_tout_recuperer_reprend_ce_que_l_ecran_montre_chez_ce_locataire(session):
+    """#3962 : le badge du bail et celui du lot sans bail ; jamais celui d'un autre bail."""
+    cs = conseil(session)
+    un, deux = lot_neuf(session, "61"), lot_neuf(session, "62")
+    proprio = _bailleur(session, un)
+    rattacher_au_lot(session, proprio, deux, TypeLien.propriétaire)
+    bail, autre = arrivant_saisi(session, cs, un), arrivant_saisi(session, cs, deux)
+    ailleurs = _vigik(session, un, "V-60", chez_locataire=True, bail_id=autre.id)
+    sans_bail_ailleurs = _vigik(session, deux, "V-63", chez_locataire=True)
+
+    #  Rien à reprendre : la réponse est vide, l'écran ne peut pas dire « récupérés ».
+    assert recuperer_acces(bail.id, TransfertAccesIn(), proprio, session) == []
+
+    _vigik(session, un, "V-61", chez_locataire=True, bail_id=bail.id)
+    _vigik(session, un, "V-62", chez_locataire=True)
+    rendus = recuperer_acces(bail.id, TransfertAccesIn(), proprio, session)
+    assert {a.code for a in rendus} == {"V-61", "V-62"}
+    for badge, tenu_par in ((ailleurs, autre.id), (sans_bail_ailleurs, None)):
+        session.refresh(badge)
+        assert (badge.chez_locataire, badge.bail_id) == (True, tenu_par)
 
 
 def test_le_badge_d_un_autre_lot_reste_a_son_locataire(session):

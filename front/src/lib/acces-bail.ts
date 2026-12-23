@@ -41,10 +41,18 @@ export function peutConfier(bail: Bail, conseil: boolean): boolean {
 	return conseil ? !!bail.acces_par_le_conseil : bail.bailleur_id !== null;
 }
 
-/**  Ce badge est-il en main du locataire par CE bail, ou « chez le locataire » du lot sans
- *   qu'un bail l'ait remis (l'import, la déclaration du locataire, #3955) ? Il se rend. */
-export function seRend(acces: AccesBail, bailId: number): boolean {
-	return acces.chez_locataire && (acces.bail_id === null || acces.bail_id === bailId);
+/**  Ce qu'il faut d'un bail pour juger de ses badges. */
+export type BailDesBadges = Pick<Bail, 'id' | 'lot_id'>;
+
+/**  Ce badge est-il en main du locataire par CE bail, ou « chez le locataire » de SON lot sans
+ *   qu'un bail l'ait remis (l'import, la déclaration du locataire, #3955) ? Il se rend, seul
+ *   ou par « Tout récupérer » : c'est l'ensemble que la route reprend (#3962). */
+export function seRend(
+	acces: { chez_locataire: boolean; bail_id: number | null; lot_id: number | null },
+	bail: BailDesBadges,
+): boolean {
+	if (!acces.chez_locataire) return false;
+	return acces.bail_id === null ? acces.lot_id === bail.lot_id : acces.bail_id === bail.id;
 }
 
 /**  Ce badge peut-il partir avec ce bail ? Le serveur le dit ; celui que le bail a déjà

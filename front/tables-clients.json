@@ -1829,6 +1829,7 @@
         "Erreur lors du transfert": "Error during the transfer",
         "Sélectionnez au moins un accès à récupérer": "Select at least one access item to take back",
         "Accès récupérés": "Access taken back",
+        "Aucun accès à récupérer pour ce bail": "No access items to take back for this lease",
         "Récupérer tous les accès confiés au locataire pour ce bail ?": "Take back all the access entrusted to the tenant for this lease?",
         "Lot #{id}": "Unit #{id}",
         "Ce bail concerne un parking.": "This lease is for a parking space.",

@@ -258,20 +258,21 @@ def rendre_les_choisis(
 ) -> List[AccesOut]:
     """Les badges du bail reviennent — ceux que le corps désigne, ou tous ; puis `commit`.
 
-    Un badge « chez le locataire » du lot, sans bail, revient aussi s'il est DÉSIGNÉ
-    (#3955) — jamais par « tout » : il n'a pas été confié par ce bail. 🔒 Il doit être
-    parmi les `candidats` : l'identifiant d'un badge d'un autre est ignoré.
+    Un badge « chez le locataire » du lot, sans bail, revient aussi (#3955), désigné ou
+    par « tout » : l'écran le montre chez ce locataire (#3962, `seRend` côté front).
+    🔒 Il doit être parmi les `candidats` : l'identifiant d'un badge d'un autre est
+    ignoré.
     """
     lot_map = {lot.id: lot for lot in session.exec(select(Lot)).all()}
     choix = None
     if data.vigik_ids or data.tc_ids:
         choix = {cle: getattr(data, champ) for cle, champ in _CHAMP_IDS.items()}
-        for cle, ids in choix.items():
-            for o in candidats.get(cle, []):
-                if o.id in ids and hors_bail_du_lot(o, bail):
-                    o.bail_id = bail.id
-                    session.add(o)
-        session.flush()
+    for cle, objets in candidats.items():
+        for o in objets:
+            if hors_bail_du_lot(o, bail) and (choix is None or o.id in choix[cle]):
+                o.bail_id = bail.id
+                session.add(o)
+    session.flush()
     rendus = rendre_au_bailleur(session, bail, choix, acteur.id)
     for _, o in rendus:
         noter_modifie(o, acteur)

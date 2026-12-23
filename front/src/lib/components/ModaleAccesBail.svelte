@@ -13,7 +13,7 @@
   Deuxième extraction du même patron, après `InventaireBail` (#806).
 
   🔴 **L'interface est volontairement PLUS ÉTROITE que l'objet.** Le composant
-  reçoit `bailId`, `titre` et `typeLot`, pas un `Bail` — dupliquer l'interface
+  reçoit `bail` (son identifiant et son lot), `titre` et `typeLot`, pas un `Bail` — dupliquer l'interface
   `Bail` dans deux fichiers aurait recréé, au nom du découpage, exactement la
   duplication que le découpage doit retirer. Il n'a besoin que de ces trois
   choses ; il ne demande que ces trois choses.
@@ -26,7 +26,7 @@
 	import { confirmer } from '#lib/confirmation.ts';
 	import { createEventDispatcher, onMount } from 'svelte';
 	import type { AccesBail, ClientAccesBail } from '#lib/api/index.ts';
-	import { accesDuBailleur, seRend } from '#lib/acces-bail.ts';
+	import { accesDuBailleur, seRend, type BailDesBadges } from '#lib/acces-bail.ts';
 	import { basculerDans } from '#lib/utils.ts';
 	import { messageErreur } from '#lib/erreurs.ts';
 	import { toast } from '#lib/components/Toast.svelte';
@@ -39,7 +39,7 @@
 	import { t } from '#lib/i18n/index.ts';
 
 	/** Le bail dont on gère les accès. */
-	export let bailId: number;
+	export let bail: BailDesBadges;
 	/** Titre de la modale — la page sait nommer le locataire, pas nous. */
 	export let titre: string;
 	/**  Type du lot du bail, quand il est connu : un parking ou une cave
@@ -74,7 +74,7 @@
 
 	onMount(async () => {
 		try {
-			accesListe = await client.lire(bailId);
+			accesListe = await client.lire(bail.id);
 			preselectionRecommandee();
 		} catch (e) {
 			erreurAcces = messageErreur(e, $t('Impossible de charger les accès'));
@@ -85,10 +85,10 @@
 	});
 
 	function isSelectable(acces: AccesBail): boolean {
-		if (bailId == null || lectureSeule) return false;
+		if (lectureSeule) return false;
 		if (!acces.eligible_transfert) return false;
 		//  « Chez le locataire » sans bail (l'import, sa déclaration) : il se reprend (#3955).
-		return !acces.chez_locataire || seRend(acces, bailId);
+		return !acces.chez_locataire || seRend(acces, bail);
 	}
 
 	function clearSelection() {
@@ -135,6 +135,12 @@
 		);
 	}
 
+	/** L'avis suit ce que le serveur a RENDU, jamais ce qu'on lui a demandé (#3962). */
+	function direRecuperes(rendus: AccesBail[]) {
+		if (rendus.length > 0) toast('success', $t('Accès récupérés'));
+		else toast('warning', $t('Aucun accès à récupérer pour ce bail'));
+	}
+
 	async function transfererAcces() {
 		const tVigik = retenus(selectionVigik, 'vigik', false, accesListe);
 		const tTc = retenus(selectionTc, 'telecommande', false, accesListe);
@@ -143,7 +149,7 @@
 			return;
 		}
 		try {
-			const updated = await client.remettre(bailId, {
+			const updated = await client.remettre(bail.id, {
 				vigik_ids: tVigik,
 				tc_ids: tTc,
 			});
@@ -164,7 +170,7 @@
 			return;
 		}
 		try {
-			const updated = await client.rendre(bailId, {
+			const updated = await client.rendre(bail.id, {
 				vigik_ids: rVigik,
 				tc_ids: rTc,
 			});
@@ -173,7 +179,7 @@
 			for (const id of rTc) selectionTc.delete(id);
 			selectionVigik = new Set(selectionVigik);
 			selectionTc = new Set(selectionTc);
-			toast('success', $t('Accès récupérés'));
+			direRecuperes(updated);
 		} catch (e) {
 			toast('error', messageErreur(e));
 		}
@@ -183,11 +189,11 @@
 		if (!(await confirmer($t('Récupérer tous les accès confiés au locataire pour ce bail ?'))))
 			return;
 		try {
-			const updated = await client.rendre(bailId);
+			const updated = await client.rendre(bail.id);
 			reporter(updated);
 			selectionVigik = new Set();
 			selectionTc = new Set();
-			toast('success', $t('Accès récupérés'));
+			direRecuperes(updated);
 		} catch (e) {
 			toast('error', messageErreur(e));
 		}
@@ -339,14 +345,14 @@
 						</tbody>
 					</table>
 				</div>
-				{#if !lectureSeule && accesListe.some((a) => a.chez_locataire)}
+				{#if !lectureSeule && accesListe.some((a) => seRend(a, bail))}
 					<button class="btn btn-sm btn-tout" on:click={recupererAcces}>
 						↩ {$t('Tout récupérer')}
 					</button>
 				{/if}
 			{/if}
 		{/if}
-		<HistoriqueAccesBail charger={() => client.historique(bailId)} />
+		<HistoriqueAccesBail charger={() => client.historique(bail.id)} />
 	</div>
 	<div class="modal-footer">
 		<button class="btn" on:click={fermer}>{$t('Fermer')}</button>

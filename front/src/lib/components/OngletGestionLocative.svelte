@@ -384,7 +384,7 @@
 
 						{#if bail.statut !== 'termine'}
 							<BadgesDuBail
-								bailId={bail.id}
+								{bail}
 								acces={$badges.parBail?.get(bail.id) ?? null}
 								echec={$badges.echec}
 								{client}

@@ -57,6 +57,7 @@
 	import MesAcces from '#lib/components/MesAcces.svelte';
 	import AccesConnexes from '#lib/components/AccesConnexes.svelte';
 	import { bailEnCours, nomLocataire } from '#lib/bail.ts';
+	import { seRend } from '#lib/acces-bail.ts';
 	import EtatListe from '#lib/components/EtatListe.svelte';
 	import { t, tn } from '#lib/i18n/index.ts';
 
@@ -206,8 +207,7 @@
 			else groupMap.get(key)!.baux.push(bail);
 		}
 		for (const group of groupMap.values()) {
-			const bailIds = new Set(group.baux.map((b) => b.id));
-			group.items = all.filter((a) => a.bail_id != null && bailIds.has(a.bail_id));
+			group.items = all.filter((a) => group.baux.some((b) => seRend(a, b)));
 		}
 		return [...groupMap.values()];
 	})();
@@ -219,6 +219,8 @@
 			async () => {
 				const updates = await Promise.all(bailIds.map((id) => bailApi.recupererAcces(id)));
 				const ids = new Set(updates.flat().map((u) => `${u.type}:${u.id}`));
+				//  Rien n'est revenu : « Accès récupérés » serait faux (#3962).
+				if (ids.size === 0) throw new Error('aucun badge repris');
 				vigiks = vigiks.map((v) =>
 					ids.has(`vigik:${v.id}`) ? { ...v, chez_locataire: false, bail_id: null } : v,
 				);

@@ -99,7 +99,7 @@
 	<ChargementDiffere charger={() => import('#lib/components/ModaleAccesBail.svelte')}>
 		{#snippet contenu(ModaleAccesBail)}
 			<ModaleAccesBail
-				bailId={bail.id}
+				{bail}
 				titre={$t('Accès — {nom}', { nom: nomLocataire(bail, $t) })}
 				{typeLot}
 				client={conseil ? accesDuConseil : accesDuBailleur}
