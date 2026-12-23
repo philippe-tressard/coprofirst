@@ -223,8 +223,7 @@ export interface LienCompteLot {
 	user_statut: string;
 	lot_id: number;
 	lot_numero: string;
-	/** « Place 50 (lot 490) » — le nom du lot, comme partout (`nom_du_lot`, #3975). */
-	lot_nom: string;
+	lot_nom: string; // « Place 50 (lot 490) », servi (`nom_du_lot`, #3975)
 	lot_type: string;
 	/** Le type en clair — « Appartement », « — » sans type ni lot (#2562). */
 	lot_libelle_type: string;

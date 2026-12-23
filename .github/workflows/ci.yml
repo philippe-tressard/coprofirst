@@ -2792,26 +2792,16 @@ jobs:
       # Le contrôle lit les types porteurs dans `types.ts` (ceux qui héritent de
       # `PorteSaisiPourLu`) : une liste recopiée ici aurait divergé au premier
       # type ajouté, et c'est le type ajouté qui n'aurait eu aucun garde-fou.
+      # Il s'éprouve lui-même d'abord (`--selftest`, dans le script npm), comme le suivant.
       - name: Un objet « Saisi pour » affiche son propriétaire, pas son auteur
         working-directory: front
         run: npm run lint:nom-proprietaire
-
-      # Les épreuves du contrôle lui-même : un motif trop étroit, une exception
-      # qui survit à son objet, un commentaire pris pour du code — trois façons
-      # d'être vert à tort, toutes déjà vues ici.
-      - name: Le contrôle du propriétaire s'éprouve lui-même
-        working-directory: front
-        run: node scripts/check-nom-proprietaire.mjs --selftest
 
       # Un lot se nomme par le nom SERVI — « Place 50 (lot 490) » —, jamais depuis son
       # numéro d'acte : sept écrans disaient « 490 » pour la place marquée 50 (#3975).
       - name: Un lot se nomme par le nom servi, jamais depuis son numéro
         working-directory: front
         run: npm run lint:nom-lot
-
-      - name: Le contrôle du nom d'un lot s'éprouve lui-même
-        working-directory: front
-        run: node scripts/check-nom-lot.mjs --selftest
 
       # Une surcharge de page ABSENTE doit retomber sur `pages.ts`, jamais
       # effacer. Trois entrées de « Descriptif pages » s'affichaient sans nom :
