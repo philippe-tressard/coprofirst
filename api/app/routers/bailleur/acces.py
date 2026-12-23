@@ -1,8 +1,7 @@
-"""Les accès (Vigik, télécommandes) qui suivent un bail — et la vue du locataire.
+"""Les accès (Vigik, télécommandes) qui suivent un bail, côté bailleur.
 
 Un bailleur TRANSFÈRE ses badges au locataire pour la durée du bail, puis les
-RÉCUPÈRE à la sortie. `mon-bail` est le pendant côté locataire : ce qu'il voit de
-son propre bail, y compris les accès qui lui ont été confiés.
+RÉCUPÈRE à la sortie. Le pendant côté locataire est dans `vue_locataire`.
 
 Depuis #1194 (23/09/2026), les badges d'un bailleur sont ceux dont il est
 PORTEUR — ceux de ses lots (`utils/porteurs_acces`) —, et « remettre » met le
@@ -10,34 +9,30 @@ badge dans la main du locataire du bail (`utils/acces_bail`). Les jumeaux
 vigik/télécommande qui doublaient chaque route sont fondus sur `TYPES_ACCES`.
 """
 
-from datetime import date, datetime
+from datetime import datetime
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlmodel import Session, select
 
 from app.utils.batiments import libelle_batiment_ou
-from app.auth.deps import get_current_user, require_proprietaire
+from app.auth.deps import require_proprietaire
 from app.database import get_session
 from app.models.core import Lot, Batiment, StatutBail, Utilisateur, StatutAcces
-from pydantic import BaseModel, computed_field
+from pydantic import BaseModel
 from app.auth.appartenance import exiger_bail_du_bailleur
 from app.utils.acces_bail import (
-    baux_en_cours_du_locataire,
     baux_en_cours_du_bailleur,
-    confies,
     historique,
     hors_bail_du_lot,
     remettre,
     rendre_au_bailleur,
 )
 from app.utils.acces_gestes import etat_avant, noter_modifie, noter_si_modifie
-from app.utils.entree_bail import entree_servie
-from app.utils.etages import etage_label
 from app.utils import noms
 from app.utils.lecture import lire_objet
 from app.utils.recuperer import precharger
-from app.utils.libelles_lot import libelle_type_complet, libelle_type_lot
+from app.utils.libelles_lot import libelle_type_lot
 from app.utils.porteurs_acces import acces_de
 from app.utils.types_acces import TYPES_ACCES
 from app.utils.valeurs import valeur
@@ -421,103 +416,3 @@ def historique_des_acces(
 
 
 # ── Vue locataire : voir les accès reçus de son bailleur ──────────────────────
-
-
-@router.get("/mes-acces-recus", response_model=List[AccesOut])
-def mes_acces_recus(
-    user: Utilisateur = Depends(get_current_user),
-    session: Session = Depends(get_session),
-    request: Request = None,  # injectée par FastAPI ; `None` hors requête
-):
-    """Locataire : voir les Vigik/TC qui lui ont été confiés par son bailleur."""
-    langue = langue_de_la_requete(request)
-    baux = baux_en_cours_du_locataire(session, user.id)
-    return [
-        _sortie(session, {}, cle, o, langue=langue)
-        for b in baux
-        for cle, o in confies(session, b.id)
-    ]
-
-
-# ── Vue locataire : son bail actif ────────────────────────────────────────────
-
-
-class BailLocataireOut(BaseModel):
-    id: int
-    lot_id: int
-    lot_numero: Optional[str] = None
-    lot_type: Optional[str] = None
-    lot_type_appartement: Optional[str] = None
-    #: Le type du lot et sa précision en clair — « Appartement – T3 » (#2507).
-    lot_libelle_type_complet: Optional[str] = None
-    lot_etage: Optional[int] = None
-    #: L'étage en clair — « RDC », « 2ème », « SS 1 » ; vide sans étage (#2633).
-    lot_etage_libelle: str = ""
-    lot_superficie: Optional[float] = None
-    lot_batiment_nom: Optional[str] = None
-    bailleur_nom: str
-    bailleur_prenom: str
-    bailleur_email: Optional[str]
-    bailleur_telephone: Optional[str]
-    date_entree: date
-    #: Faux : personne ne connaît la date ; `date_entree` est le jour de la saisie (#3956).
-    date_entree_connue: bool = True
-    date_sortie_prevue: Optional[date]
-    statut: StatutBail
-    acces: List[AccesOut] = []
-
-    class Config:
-        from_attributes = True
-
-    @computed_field  # type: ignore[prop-decorator]
-    @property
-    def bailleur_nom_affiche(self) -> str:
-        """« Prénom NOM » du bailleur (`utils/noms.nom_affiche`), servi au locataire (#2633)."""
-        return noms.nom_affiche(self.bailleur_prenom, self.bailleur_nom)
-
-
-@router.get("/mon-bail", response_model=Optional[BailLocataireOut])
-def mon_bail(
-    user: Utilisateur = Depends(get_current_user),
-    session: Session = Depends(get_session),
-    request: Request = None,  # injectée par FastAPI ; `None` hors requête
-):
-    """Locataire inscrit : voir son bail actif et les accès confiés par le bailleur."""
-    langue = langue_de_la_requete(request)
-    bail = next(iter(baux_en_cours_du_locataire(session, user.id)), None)
-    if not bail:
-        return None
-    #  Un bail sans bailleur inscrit (#3778) : les champs du bailleur restent vides.
-    bailleur = session.get(Utilisateur, bail.bailleur_id) if bail.bailleur_id else None
-    bail_lot = session.get(Lot, bail.lot_id)
-    bail_bat = (
-        session.get(Batiment, bail_lot.batiment_id) if (bail_lot and bail_lot.batiment_id) else None
-    )
-    acces_list = [
-        _sortie(session, {}, cle, o, langue=langue) for cle, o in confies(session, bail.id)
-    ]
-    return lire_objet(
-        BailLocataireOut,
-        bail,
-        lot_numero=bail_lot.numero if bail_lot else None,
-        lot_type=valeur(bail_lot.type) if bail_lot else None,
-        lot_type_appartement=bail_lot.type_appartement if bail_lot else None,
-        lot_libelle_type_complet=(
-            libelle_type_complet(bail_lot.type, bail_lot.type_appartement, langue)
-            if bail_lot
-            else None
-        ),
-        lot_etage=bail_lot.etage if bail_lot else None,
-        lot_etage_libelle=etage_label(bail_lot.etage, langue=langue) if bail_lot else "",
-        lot_superficie=bail_lot.superficie if bail_lot else None,
-        #  🔴 `bail_bat.nom` jusqu'au 02/10/2026 (#1563) : `Batiment` n'a pas de
-        #  `nom`, et la route levait dès que le lot du bail avait un bâtiment —
-        #  le locataire lisait « Impossible de charger votre bail ».
-        lot_batiment_nom=libelle_batiment_ou(bail_bat, None, langue=langue),
-        **entree_servie(bail),
-        bailleur_nom=bailleur.nom if bailleur else "",
-        bailleur_prenom=bailleur.prenom if bailleur else "",
-        bailleur_email=bailleur.email if bailleur else None,
-        bailleur_telephone=bailleur.telephone if bailleur else None,
-        acces=acces_list,
-    )

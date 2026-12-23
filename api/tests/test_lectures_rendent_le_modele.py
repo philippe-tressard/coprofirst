@@ -237,7 +237,7 @@ def test_acces_out(session):
 
 
 def test_bail_locataire_out(session):
-    from app.routers.bailleur.acces import mon_bail
+    from app.routers.bailleur.vue_locataire import mon_bail
 
     bailleur, locataire, lot, bail, badge = _bail(session)
     lu = _json(mon_bail(user=locataire, session=session))
