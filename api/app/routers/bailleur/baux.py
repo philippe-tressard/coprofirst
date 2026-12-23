@@ -9,7 +9,7 @@ réponse, libres de diverger au premier champ ajouté.
 """
 
 import re
-from typing import List, Optional
+from typing import Collection, List, Optional
 
 from app.utils import horloge
 
@@ -40,7 +40,7 @@ from app.utils.locataire_du_bail import (
 )
 from app.utils.resolution_lots import TYPES_COPROPRIETAIRES
 from app.utils.acces_bail import adopter_declares, objets_remis, rendre_au_bailleur
-from app.utils.acces_passation import rendre_a_la_fin
+from app.utils.acces_passation import laisser_a_son_autre_bail, rendre_a_la_fin
 from app.auth.appartenance import (
     clause_locataire_designable,
     est_locataire_designable,
@@ -168,16 +168,27 @@ def modifier_bail(session: Session, bail: LocationBail, data: BailUpdate) -> Non
     session.add(bail)
 
 
-def terminer(session: Session, bail: LocationBail, date_sortie) -> list[tuple[str, object]]:
+def terminer(
+    session: Session,
+    bail: LocationBail,
+    date_sortie,
+    acteur: Utilisateur,
+    lots_remplaces: Collection[int] = (),
+) -> list[tuple[str, object]]:
     """Terminer un bail : ses badges reviennent au bailleur (`utils/acces_passation`), le courriel
     et le téléphone du locataire s'effacent, son nom reste (`effacer_contact`). Rend les badges
-    revenus. Ne committe pas."""
-    rendus = rendre_a_la_fin(session, bail)
+    revenus. Ne committe pas.
+
+    Le badge d'un AUTRE lot, que ce locataire loue encore, lui reste (#3968) — sauf si ce lot
+    est de `lots_remplaces`, loués à un autre dans la même saisie : il suivra leur bail."""
+    rendus = rendre_a_la_fin(session, bail, acteur.id)
     effacer_contact(bail)
     bail.statut = StatutBail.termine
     bail.date_sortie_reelle = date_sortie or horloge.aujourd_hui()
     bail.mis_a_jour_le = horloge.maintenant()
     session.add(bail)
+    ailleurs = [(cle, o) for cle, o in rendus if o.lot_id not in lots_remplaces]
+    laisser_a_son_autre_bail(session, ailleurs, bail, acteur)
     return rendus
 
 
@@ -303,7 +314,7 @@ def terminer_bail(
     session: Session = Depends(get_session),
 ):
     bail = bail_avec_bailleur(session, bail_id, user)
-    terminer(session, bail, data.date_sortie_reelle)
+    terminer(session, bail, data.date_sortie_reelle, user)
     session.commit()
     session.refresh(bail)
     return lire_baux(session, [bail])[0]

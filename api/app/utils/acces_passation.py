@@ -10,6 +10,9 @@
   sur tout lot, copropriétaire inscrit ou non — l'écran Baux garde, lui, l'arbitrage n° 98.
 - **La fin du bail** rend aussi les badges « chez le locataire » du lot qu'aucun bail n'a
   remis (l'import, la déclaration) : ils restaient au nom du locataire parti.
+- **Le badge d'un lot suit le bail de CE lot** (#3968), quel que soit le bail par lequel la
+  personne l'a reçu : la télécommande du parking, remise avec le logement, part avec le parking
+  et reste si seul le logement est quitté.
 - **Le remplacement** (le conseil saisit un arrivant sur un lot loué) passe au nouveau les
   badges que l'ancien avait en main. Un badge perdu ne suit pas.
 
@@ -142,27 +145,40 @@ def confier_au_locataire(
 # ── La fin d'un bail, et son remplacement ───────────────────────────────────
 
 
-def rendre_a_la_fin(session: Session, bail: LocationBail) -> list[tuple[str, object]]:
+def rendre_a_la_fin(
+    session: Session, bail: LocationBail, acteur_id: int
+) -> list[tuple[str, object]]:
     """Le locataire part : TOUS les badges qu'il avait reviennent, ceux d'avant le bail compris.
 
     Un badge « chez le locataire » sans bail est le sien s'il est à son nom, ou à celui de
     personne. Au nom d'un AUTRE compte (le conjoint, un parent), on n'y touche pas.
+    Celui qu'il tient d'un autre de SES baux (la télécommande du parking, remise avec le
+    logement) revient aussi, au nom de `acteur_id` : ce bail-là continue, son historique doit
+    dire qui l'a repris (#3968). Le bail d'une AUTRE personne garde ce qu'il a confié.
     Un bail DÉJÀ terminé ne reprend rien : ce badge est au locataire en place.
     Ne committe pas.
     """
+    if bail.statut == StatutBail.termine:
+        return rendre_au_bailleur(session, bail)
+    rendus = []
     for t in TYPES_ACCES.values():
         for o in session.exec(
             select(t.modele).where(
                 t.modele.lot_id == bail.lot_id,
                 t.modele.chez_locataire == True,  # noqa: E712
-                t.modele.bail_id == None,  # noqa: E711
+                t.modele.bail_id.is_distinct_from(bail.id),  # type: ignore[union-attr]
             )
         ).all():
-            if hors_bail_du_lot(o, bail) and o.user_id in (None, bail.locataire_id):
-                o.bail_id = bail.id
-                session.add(o)
+            if hors_bail_du_lot(o, bail):
+                if o.user_id in (None, bail.locataire_id):
+                    o.bail_id = bail.id
+                    session.add(o)
+                continue
+            autre = ou_404(session, LocationBail, o.bail_id, "Bail")
+            if meme_locataire(session, autre, bail):
+                rendus += rendre_au_bailleur(session, autre, {t.cle: [o.id]}, acteur_id)
     session.flush()
-    return rendre_au_bailleur(session, bail)
+    return rendus + rendre_au_bailleur(session, bail)
 
 
 def laisser_a_son_autre_bail(
