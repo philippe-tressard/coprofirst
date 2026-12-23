@@ -182,6 +182,7 @@ _Aucun écart connu entre un écran et sa route._
 | `decor_fetes_actif` | texte | — | non |
 | `imap_enabled` | texte | — | non |
 | `llm_actif` | texte | — | non |
+| `plan_cadastre_actif` | texte | — | non |
 | `push_actif` | texte | — | non |
 | `remontee_bugs_actif` | texte | — | non |
 | `verification_version_active` | texte | — | non |
