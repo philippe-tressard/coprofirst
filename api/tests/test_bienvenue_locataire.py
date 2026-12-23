@@ -42,7 +42,7 @@ from tests.aides_base import compte, moteur_de_test
 from tests.aides_location import arrivant_saisi, conseil, lot_neuf
 
 #: Ce que le bail porte et que personne ne doit lire dans le message.
-SECRETS = {
+TUS_PAR_LE_MESSAGE = {
     "locataire_email": "ne-doit-pas-sortir@exemple.test",
     "locataire_telephone": "0600000000",
     "notes": "NOTE-DU-CONSEIL",
@@ -248,8 +248,8 @@ def test_un_autre_du_même_nom_garde_sa_propre_annonce(session, prenom, meme_bat
 def test_rien_de_personnel_ne_sort_ni_au_fil_ni_au_groupe(session):
     cs, bat = conseil(session), _batiment(session)
     _allumer_le_groupe(session)
-    lot = _lot(session, "LOT-SECRET-77", bat)
-    bail = arrivant_saisi(session, cs, lot, locataire_prenom="Alice", **SECRETS)
+    lot = _lot(session, "LOT-77-TU", bat)
+    bail = arrivant_saisi(session, cs, lot, locataire_prenom="Alice", **TUS_PAR_LE_MESSAGE)
 
     annonce, rendu, taches = _publier(session, bail.id, cs, whatsapp=True)
 
@@ -263,8 +263,8 @@ def test_rien_de_personnel_ne_sort_ni_au_fil_ni_au_groupe(session):
     assert "Alice" in message and "Bâtiment 3" in message
     #  … et rien d'autre : jugé sur le texte qui part, pas sur l'intention.
     for texte in (annonce.titre + annonce.description, message):
-        for secret in (*SECRETS.values(), lot.numero):
-            assert secret not in texte
+        for tu in (*TUS_PAR_LE_MESSAGE.values(), lot.numero):
+            assert tu not in texte
 
 
 def test_sans_la_case_rien_ne_part_au_groupe(session):
