@@ -255,6 +255,13 @@ EXIGENCES = [
         ("anthropic",),
     ),
     (
+        #  #3735, palier 2 : le correcteur et le relecteur passent par la même commande, chez
+        #  Anthropic ; leur script la porte, la mention reste exigée tant qu'il existe.
+        "la correction des signalements par le robot de l'éditeur, chez Anthropic",
+        ("../scripts/corriger_signalement.py", "robot.juger"),
+        ("anthropic",),
+    ),
+    (
         #  #3804 : un point du conseil garde les coordonnées de ses intervenants extérieurs.
         "les intervenants extérieurs présents à un point du conseil",
         ("models/points_conseil.py", "class PresentPoint"),

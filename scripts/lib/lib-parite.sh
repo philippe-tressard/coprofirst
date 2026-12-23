@@ -214,6 +214,8 @@ construire_images() {
 # module, avec sa décision et son self-test.
 # shellcheck source=lib-images-ci.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib-images-ci.sh"
+# shellcheck source=lib-journal-conteneur.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib-journal-conteneur.sh"   # garder_journaux_avant_up (#3945)
 
 # ── Démarrer les conteneurs : UNE porte, elle aussi (#1697) ──────────────────
 #
@@ -228,8 +230,12 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib-images-ci.sh"
 # commit illisible rend le front « dev » comme avant, il n'empêche pas le site de
 # revenir. Les arguments passent à `docker compose up -d` (un service, par ex.).
 # 🔒 api/tests/test_construction_images_porte_unique.py
+#
+# Le journal de l'API est GARDÉ avant chaque `up` (#3945) : Docker l'efface avec le
+# conteneur qu'un `up` recrée. Sans échec possible — `lib-journal-conteneur.sh`.
 demarrer_conteneurs() {
     exporter_git_hash 2>/dev/null || true
+    garder_journaux_avant_up
     docker compose up -d "$@"
 }
 

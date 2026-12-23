@@ -8,7 +8,10 @@ ne part : `httpx.MockTransport` répond à la place de GitHub.
 
 from __future__ import annotations
 
+import ast
 import base64
+import importlib
+import pathlib
 
 import httpx
 import pytest
@@ -122,3 +125,24 @@ def suites(session, ticket):
         .where(TicketEvolution.ticket_id == ticket.id)
         .order_by(TicketEvolution.id)
     ).all()
+
+
+#: Les scripts du robot de tri (`api/scripts/`), lancés par le workflow du dépôt privé.
+SCRIPTS_DU_ROBOT = pathlib.Path(__file__).resolve().parents[1] / "scripts"
+
+
+def importer_script(monkeypatch, nom: str):
+    """Un script du robot, importé comme un module : il vit hors du paquet `app`."""
+    monkeypatch.syspath_prepend(str(SCRIPTS_DU_ROBOT))
+    return importlib.import_module(nom)
+
+
+def appels_print(chemin: pathlib.Path) -> list[str]:
+    """Le texte de chaque `print` d'un script du robot : le journal d'Actions se garde
+    90 jours, et aucun ne doit lire un texte du signalement ou d'un agent."""
+    source = chemin.read_text(encoding="utf-8")
+    return [
+        ast.get_source_segment(source, n)
+        for n in ast.walk(ast.parse(source))
+        if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "print"
+    ]

@@ -157,6 +157,54 @@ le bilan de l'agent : outils, appels, tours, refus, coût (`tri.bilan_agent`). L
 workflow fait tourner `main` ; un lancement manuel peut nommer une branche, pour éprouver un
 correctif du robot avant sa MEP.
 
+### Le correctif d'un bug réel — palier 2 (`remontees_bug/correctif.py`, `api/scripts/corriger_signalement.py`)
+
+Un ticket que le tri a jugé `bug réel` passe à un **correcteur** : un second appel de
+`claude -p`, qui lit le signalement et écrit le correctif et son test dans une copie de
+`dev` — Read, Grep, Glob, Edit et Write bornés à sa copie, rien qui exécute. Le palier
+s'arrête à une **PR vers `dev`** : le robot ne fusionne pas et ne lance aucune MEP (palier 3).
+
+**Cinq jobs, chacun avec ses seuls secrets** (workflow du dépôt privé) : `choisir` (jeton de
+l'App, lecture du dépôt privé), `corriger` (la clé Anthropic seule), `eprouver` (aucun secret :
+il exécute un test écrit par un agent), `relire` (la clé Anthropic seule, jamais le ticket),
+`proposer` (jetons de l'App). Ils se passent leurs fichiers par des artefacts d'un jour.
+
+**Les barrières, dans le code** :
+1. **La preuve se mesure** : pytest joue le test du correcteur sur le code d'avant (il doit
+   rendre 1, un échec d'assertion — une collecte cassée ne prouve rien), puis sur le code
+   d'après (0). Seul un module `api/tests/test_*.py` se prouve ici ; un défaut du site seul ou
+   d'une app attend l'éditeur.
+2. **La classe se calcule sur le diff** (`classer`), jamais sur ce qu'en dit l'agent :
+   limité, important (les critères du « correctif limité » ci-dessus ; « aucun élément visible
+   retiré » se lit, faute de mieux, comme « aucune ligne d'écran `.svelte` retirée »), ou
+   sensible — authentification, droits, secrets, workflows, infrastructure, le robot lui-même,
+   un fichier supprimé, renommé ou binaire, tout chemin hors `api/` et `front/`. **Un
+   correctif sensible n'est jamais poussé** : il reste à l'éditeur.
+3. **Le diff se calcule en Python**, jamais par `git` dans la copie du correcteur : il a pu y
+   écrire une configuration git qui exécuterait une commande.
+4. **Un relecteur relit le diff sans voir le signalement** (`Relecture`) : son job ne reçoit ni
+   le ticket ni le résumé du correcteur, et le refus l'emporte.
+5. **Rien du ticket n'entre dans le dépôt public, sauf son numéro** : branche
+   (`robot/signalement-N`), commit, titre et corps de la PR sont des gabarits ; le diff est
+   refusé s'il porte un motif de secret, une adresse réelle, un téléphone, ou un mot du
+   signalement que le code ne connaissait pas (`contenu_suspect` — un nom recopié dans un
+   test). La PR survit à la purge des tickets : elle ne porte rien à purger.
+
+Le résumé du correcteur et les remarques du relecteur restent dans le ticket, en bloc averti.
+Le ticket reçoit `correctif proposé` (avec le lien de la PR) ou `correctif laissé à l'éditeur`
+(avec ses raisons, en phrases fixes) : un seul passage par ticket. Un agent indisponible ne
+consomme pas le ticket : le job échoue, ce qui avertit l'éditeur.
+
+**Identité** (décision de Philippe du 23/12/2026) : l'App de tri reçoit aussi « Contents » et
+« Pull requests » en écriture sur `coprofirst` ; chaque jeton est borné à son dépôt et à ses
+droits (`permission-*`). `dev` n'est pas protégée : seul le code du robot pousse, et jamais
+ailleurs que sur `robot/…` ; l'agent ne voit aucun jeton. La CI de la PR jouera le test du
+correcteur avec le jeton `issues: write` de l'alerte d'échec : risque accepté par Philippe le
+même jour, rien ne fusionnant sans lui.
+
+**Activation** : variable `CORRECTIF_ACTIF` du dépôt privé — sans elle, le correcteur ne passe
+que sur un lancement manuel (`corriger`), à blanc : il juge, rien n'est poussé ni écrit.
+
 ## 6. Le reclassement d'un problème de copropriété (`remontees_bug/reclassement.py`, #3733)
 
 Contraire au motif de #821 (pas de reclassement automatique) **et** au périmètre d'un dossier
@@ -236,7 +284,10 @@ contrat de sous-traitance modèle (`docs/contrat-sous-traitance-modele.md`), la 
 Le robot de tri (#3735) fait lire chaque ticket, réponses comprises, par un modèle
 d'Anthropic (`claude -p`), essai à blanc compris : la même puce et l'annexe 3 le disent
 depuis #3799 (`TRI_PAR_L_EDITEUR`), et `aides_exigences_politique.EXIGENCES` exige
-« Anthropic » tant que `api/scripts/trier_signalement.py` porte sa clé.
+« Anthropic » tant que `api/scripts/trier_signalement.py` porte sa clé — et tant que
+`api/scripts/corriger_signalement.py` appelle le correcteur. La puce dit « pour trier » :
+avant de poser `CORRECTIF_ACTIF`, l'éditeur juge si elle doit dire aussi « et en préparer la
+correction ». Rien de personnel ne part dans le dépôt public (palier 2, barrière 5).
 
 **Conservation** (décision de Philippe du 19/12/2026) : un ticket est **supprimé** du
 dépôt privé `CONSERVATION_JOURS` jours (12 mois) après sa création, ou plus tôt à la
@@ -260,7 +311,7 @@ au contrat modèle.
 | 2b | Messages et questions dans le dossier |
 | 2c | Reclassement d'un clic (front, contrat, apps iOS et Android) |
 | 3 | Relais des répliques, service dans le bail |
-| 4 | Robot de tri (workflow du dépôt privé) : tri, correctif, relecture, courriels, MEP — par paliers |
+| 4 | Robot de tri (workflow du dépôt privé) : tri (palier 1), correctif et relecture jusqu'à la PR vers `dev` (palier 2), fusion, courriels et MEP (palier 3) |
 | 5 | Politique de confidentialité, registre des traitements, manuel |
 
 ## 10. Mise en service (référence)
