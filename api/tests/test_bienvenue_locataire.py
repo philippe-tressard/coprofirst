@@ -215,14 +215,15 @@ def test_l_annonce_du_locataire_éteint_le_geste_du_conseil(session):
         _publier(session, bail.id, cs)
 
 
+@pytest.mark.parametrize("prenom", [None, "Alice"])
 @pytest.mark.parametrize("rattache", [True, False])
-def test_accueilli_par_le_conseil_puis_inscrit_une_seule_annonce(session, rattache):
+def test_accueilli_par_le_conseil_puis_inscrit_une_seule_annonce(session, rattache, prenom):
     """Que son bail lui soit déjà rattaché quand il déclare son arrivée, ou pas encore."""
-    cs = conseil(session)
-    #  Saisi SANS prénom : c'est la règle du rattachement qui le reconnaît.
-    bail = arrivant_saisi(session, cs, _lot(session, "B-7"))
+    cs, bat = conseil(session), _batiment(session)
+    #  Avec prénom : le nom complet le reconnaît. Sans : son nom et son bâtiment.
+    bail = arrivant_saisi(session, cs, _lot(session, "B-7", bat), locataire_prenom=prenom)
     _publier(session, bail.id, cs)
-    loc = _inscrit(session)
+    loc = _inscrit(session, batiment_id=bat.id)
     if rattache:
         objet = session.get(LocationBail, bail.id)
         rattacher_compte(objet, loc.id)
@@ -231,6 +232,17 @@ def test_accueilli_par_le_conseil_puis_inscrit_une_seule_annonce(session, rattac
 
     assert not _declarer(session, loc)["annonce_publiee"]
     assert len(_annonces(session, "Durand") + _annonces(session, "DURAND")) == 1
+
+
+@pytest.mark.parametrize("prenom,meme_batiment", [("Paul", True), (None, False)])
+def test_un_autre_du_même_nom_garde_sa_propre_annonce(session, prenom, meme_batiment):
+    """Un parent accueilli dans l'immeuble, ou un homonyme d'un autre bâtiment : le nom de
+    famille seul ne fait pas la personne, et l'annonce du nouvel inscrit se publie."""
+    cs, bat, autre = conseil(session), _batiment(session), _batiment(session, "4")
+    bail = arrivant_saisi(session, cs, _lot(session, "B-12", bat), locataire_prenom=prenom)
+    _publier(session, bail.id, cs)
+    loc = _inscrit(session, batiment_id=(bat if meme_batiment else autre).id)
+    assert _declarer(session, loc)["annonce_publiee"]
 
 
 def test_rien_de_personnel_ne_sort_ni_au_fil_ni_au_groupe(session):

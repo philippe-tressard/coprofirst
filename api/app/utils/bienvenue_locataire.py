@@ -17,7 +17,8 @@ chemins mènent au même message, et chacun voit les deux autres :
 - le locataire a déjà publié sa propre annonce (`annonce_arrivee.annonce_existante`) ;
 - le locataire s'inscrit APRÈS l'accueil du conseil : sa déclaration d'arrivée ne publie
   pas de seconde annonce (`accueilli_par_le_conseil`), que son bail lui soit déjà rattaché
-  ou non — d'où la recherche par son nom aussi.
+  ou non — d'où la recherche par son nom complet aussi (et, si le conseil n'a pas saisi de
+  prénom, par son nom de famille dans le même bâtiment).
 
 Limites déclarées : deux homonymes sans compte sont une seule personne, comme à l'écran ;
 supprimer le bail efface la mémoire de l'envoi.
@@ -41,6 +42,8 @@ from app.utils import horloge
 from app.utils.annonce_arrivee import annonces_d_arrivee, publier
 from app.utils.designation_lot import est_annexe
 from app.utils.locataire_du_bail import champs_du_locataire, saisis_au_nom_de
+from app.utils.mes_batiments import batiments_de_l_utilisateur
+from app.utils.noms import cle_de_personne, nom_affiche
 from app.utils.recuperer import precharger
 
 
@@ -67,11 +70,22 @@ def accueilli_par_le_conseil(session: Session, user: Utilisateur) -> bool:
     accueillis = _baux_accueillis(session)
     if any(b.locataire_id == user.id for b in accueillis):
         return True
-    #  Son bail ne lui est pas encore rattaché : la règle qui le rattachera répond.
+    #  Son bail ne lui est pas encore rattaché. Le rapprochement des noms admet le nom de
+    #  famille seul : juste sur les lots d'une personne, il ferait ici d'un parent ou d'un
+    #  homonyme la personne accueillie, et son annonce se tairait sans un mot. Il faut donc
+    #  le même nom complet — ou, si le bail ne dit pas de prénom, le même bâtiment aussi.
     sans_compte = [
         b for b in accueillis if b.locataire_id is None and b.statut != StatutBail.termine
     ]
-    return bool(saisis_au_nom_de(user, sans_compte))
+    nom = cle_de_personne(nom_affiche(user.prenom, user.nom))
+    if any(
+        cle_de_personne(nom_affiche(b.locataire_prenom, b.locataire_nom)) == nom
+        for b in sans_compte
+    ):
+        return True
+    sans_prenom = saisis_au_nom_de(user, [b for b in sans_compte if not b.locataire_prenom])
+    lots = precharger(session, Lot, {b.lot_id for b in sans_prenom})
+    return bool({lot.batiment_id for lot in lots} & batiments_de_l_utilisateur(user))
 
 
 def _batiment(session: Session, baux: list[LocationBail]) -> int | None:
