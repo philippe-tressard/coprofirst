@@ -135,6 +135,38 @@ def test_le_logement_quitte_laisse_la_telecommande_du_parking_encore_loue(sessio
     assert vigik.chez_locataire is (par == "remplacement")
 
 
+@pytest.mark.parametrize("avec_compte", [True, False], ids=["inscrit", "sans compte"])
+@pytest.mark.parametrize("parking_loue_a_un_autre", [False, True])
+def test_la_meme_personne_ressaisie_garde_tout(
+    session, location, avec_compte, parking_loue_a_un_autre
+):
+    """Un renouvellement : personne n'est parti. La télécommande d'un parking qui n'a pas de bail
+    à elle suit son nouveau bail du logement, au lieu de revenir au bailleur."""
+    qui = {"locataire_id": location.ancien.id} if avec_compte else {"locataire_nom": "Mercier"}
+    premier = location.louer(location.logement, **qui)
+    if parking_loue_a_un_autre:
+        location.louer(location.parking, locataire_nom="Voisin")
+    tc = location.remettre(premier)
+
+    second = location.louer(location.logement, **qui)
+
+    assert en_main(session, tc) == (True, second.id, qui.get("locataire_id"))
+
+
+def test_la_telecommande_revient_au_bailleur_du_parking(session, location):
+    """Le parking a été vendu : l'ancien propriétaire, bailleur du logement, ne la récupère pas."""
+    du_logement, du_parking, tc = location.tout_louer()
+    acquereur = compte(session, prefixe="acquereur", statut="copropriétaire_bailleur")
+    bail = session.get(LocationBail, du_parking.id)
+    bail.bailleur_id = acquereur.id
+    session.add(bail)
+    session.commit()
+
+    terminer_arrivant(du_parking.id, BailTerminer(), location.cs, session)
+
+    assert en_main(session, tc) == (False, None, acquereur.id)
+
+
 def test_supprimer_un_bail_ne_rend_que_les_siens(session, location):
     """Un bail saisi par erreur : sa suppression ne déplace pas la télécommande de l'autre."""
     du_logement, du_parking, tc = location.tout_louer()

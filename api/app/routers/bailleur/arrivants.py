@@ -118,9 +118,11 @@ def enregistrer_arrivant(
     compte = data.locataire_id or _compte_du_courriel(session, data.locataire_email)
     maintenant = horloge.maintenant()
     crees: list[LocationBail] = []
-    #  Par lot : les baux remplacés ; et les badges rendus, au lot qu'ILS ouvrent.
+    #  Par lot : les baux remplacés ; et les badges rendus, au lot qu'ILS ouvrent. Ceux qui
+    #  ouvrent un lot absent de cette saisie, par bail remplacé.
     remplaces: dict[int, list[LocationBail]] = {}
     rendus: dict[int, list[tuple[str, object]]] = {}
+    ailleurs: dict[int, list[tuple[str, object]]] = {}
     for lot in lots:
         for en_cours in session.exec(
             select(LocationBail).where(
@@ -130,7 +132,11 @@ def enregistrer_arrivant(
         ).all():
             for cle, objet in terminer(session, en_cours, data.date_entree, user, ids_lots):
                 #  Un badge remis par le bail d'un lot peut ouvrir un AUTRE lot remplacé ici.
-                rendus.setdefault(objet.lot_id or lot.id, []).append((cle, objet))
+                ouvert = objet.lot_id or lot.id
+                if ouvert in ids_lots:
+                    rendus.setdefault(ouvert, []).append((cle, objet))
+                else:
+                    ailleurs.setdefault(en_cours.id, []).append((cle, objet))
             remplaces.setdefault(lot.id, []).append(en_cours)
         bail = LocationBail(
             lot_id=lot.id,
@@ -154,9 +160,13 @@ def enregistrer_arrivant(
         adopter_declares(session, bail)
         passer_au_suivant(session, rendus.get(bail.lot_id, []), bail, user)
         for ancien in remplaces.get(bail.lot_id, []):
-            #  Parti, il n'est plus « locataire du lot » : sinon il resterait porteur des
-            #  badges remis à son successeur (`utils/porteurs_acces`).
-            if ancien.locataire_id and not meme_locataire(session, ancien, bail):
+            if meme_locataire(session, ancien, bail):
+                #  Ressaisie, la personne n'est pas partie : elle garde aussi le badge d'un
+                #  autre lot, que son ancien bail lui avait remis (#3968).
+                passer_au_suivant(session, ailleurs.get(ancien.id, []), bail, user)
+            elif ancien.locataire_id:
+                #  Parti, il n'est plus « locataire du lot » : sinon il resterait porteur des
+                #  badges remis à son successeur (`utils/porteurs_acces`).
                 delier_locataire(session, ancien.locataire_id, bail.lot_id)
     #  Des IDENTIFIANTS, jamais un nom (`test_journal_securite.py`).
     journaliser_securite(

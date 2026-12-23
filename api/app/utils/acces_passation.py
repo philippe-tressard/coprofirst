@@ -177,6 +177,8 @@ def rendre_a_la_fin(
             autre = ou_404(session, LocationBail, o.bail_id, "Bail")
             if meme_locataire(session, autre, bail):
                 rendus += rendre_au_bailleur(session, autre, {t.cle: [o.id]}, acteur_id)
+                #  Au bailleur de CE lot : celui du logement a pu vendre le parking.
+                o.user_id = bail.bailleur_id
     session.flush()
     return rendus + rendre_au_bailleur(session, bail)
 
@@ -209,11 +211,12 @@ def passer_au_suivant(
 ) -> None:
     """Les badges que l'ancien locataire avait en main passent au nouveau (décidé le 23/12/2026).
 
-    Un badge perdu n'est chez personne : il ne suit pas. Celui d'un AUTRE lot non plus : le
-    nouveau ne loue pas ce lot (`laisser_a_son_autre_bail`). Ne committe pas.
+    Un badge perdu n'est chez personne : il ne suit pas. Celui que `laisser_a_son_autre_bail`
+    vient de laisser à son locataire non plus. L'appelant ne donne que les badges qui doivent
+    suivre ce bail : ceux de son lot, ou tous si c'est la même personne. Ne committe pas.
     """
     for cle, objet in rendus:
-        if objet.statut == StatutAcces.perdu or objet.lot_id not in (None, bail.lot_id):
+        if objet.statut == StatutAcces.perdu or objet.chez_locataire:
             continue
         remettre(session, cle, objet, bail, acteur.id)
         noter_modifie(objet, acteur)
