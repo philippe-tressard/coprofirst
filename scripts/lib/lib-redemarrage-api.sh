@@ -69,8 +69,10 @@ decide_redemarrage_api() {
 #  $1 le nom de l'actif (que son `.active` doit porter) · $2 attente du verrou (s)
 #  · $3 délai d'arrêt (s). Dernière ligne : `redemarree <journal>`,
 #  `refus:<raison>` ou `echec:<raison> <journal>`.
-#  Le journal gardé est lisible du seul compte des nœuds (umask 077) : il porte
-#  des identifiants de comptes.
+#  Le journal gardé est lisible du seul compte des nœuds (umask 077), et il passe
+#  par `filtrer_journal` (lib-journal-conteneur.sh, #3945) : le journal de sécurité
+#  n'y entre pas — il survivrait à une mise à jour, ce que la politique servie exclut.
+#  Module illisible : le journal reste vide plutôt que d'entrer sans filtre.
 redemarrer_api_sh() {
     printf '%s\n' \
         "umask 077; cd /opt/5hostachy || { echo refus:dépôt absent; exit 0; }" \
@@ -85,7 +87,7 @@ redemarrer_api_sh() {
         "exec 8>>.auto-deploy.lock" \
         "command -v flock >/dev/null 2>&1 && ! flock -w ${2:-20} 8 && { echo 'refus:déploiement en cours'; exit 0; }" \
         "j=/tmp/hostachy-api-figee-\$(date +%Y%m%d-%H%M%S).log" \
-        "docker logs --timestamps --tail 400 hostachy_api > \"\$j\" 2>&1" \
+        "docker logs --timestamps --tail 400 hostachy_api 2>&1 | { . scripts/lib/lib-journal-conteneur.sh 2>/dev/null && filtrer_journal || cat >/dev/null; } > \"\$j\"" \
         "docker compose restart -t ${3:-$REDEMARRAGE_ARRET_S} api >/dev/null 2>&1 || { echo \"echec:redémarrage refusé \$j\"; exit 0; }" \
         "echo \"redemarree \$j\""
 }

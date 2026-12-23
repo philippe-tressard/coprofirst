@@ -50,9 +50,12 @@ ENVIRONNEMENTS = {
 }
 PORTEE = ENVIRONNEMENTS["production"][0]
 
-#: Les modules du DÉPÔT que les tests chargent par leur chemin (`scripts/ci/*.py`,
-#: posés sur `sys.path`) : ils ne viennent d'aucune distribution.
-MODULES_DU_DEPOT = frozenset(p.stem for p in (RACINE.parent / "scripts").rglob("*.py"))
+#: Les modules du DÉPÔT chargés par leur chemin (`scripts/ci/*.py`, posés sur `sys.path`
+#: par les tests ; un script de `api/scripts/` qui en importe un voisin, comme le
+#: correcteur du robot de tri) : ils ne viennent d'aucune distribution.
+MODULES_DU_DEPOT = frozenset(
+    p.stem for d in (RACINE.parent / "scripts", RACINE / "scripts") for p in d.rglob("*.py")
+)
 
 
 def _normaliser(nom: str) -> str:
