@@ -16,6 +16,8 @@ Ce qui n'y entre pas par règle :
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from sqlalchemy import or_
 from sqlmodel import Session, select
 
@@ -31,6 +33,7 @@ from app.models.validations import (
     StatutCommande,
     StatutDemandeProfil,
 )
+from app.routers.admin.fiches_annuaire import FICHIER, Annuaire, reference_du_fichier
 from app.routers.admin.fiches_lecture import (
     Nommeur,
     Verifications,
@@ -59,7 +62,10 @@ from app.utils.comptes import est_compte_technique
 from app.utils.etages import etage_label
 from app.utils.lecture import lire_objet
 from app.utils.lecture_lots import designations
-from app.utils.libelles_fiche import libelle_lien, libelle_statut_delegation
+from app.utils.libelles_fiche import (
+    libelle_lien,
+    libelle_statut_delegation,
+)
 from app.utils.libelles_lot import nom_du_lot
 from app.utils.lot_des_imports import nom_du_fichier_par_lot
 from app.utils.lots_rattaches import rattachements_du_compte
@@ -177,7 +183,12 @@ def _coproprietaires(nommeur: Nommeur, lot_ids: list[int]) -> dict[int, list[Per
         for lot_id in sans_compte:
             if cellule := fichier.get(lot_id):
                 resultat[lot_id] = [
-                    nommeur.sans_compte(nom_du_fichier_affiche(cellule), "propriétaire", "fichier")
+                    nommeur.sans_compte(
+                        nom_du_fichier_affiche(cellule),
+                        "propriétaire",
+                        FICHIER,
+                        reference_du_fichier(lot_id),
+                    )
                 ]
     return resultat
 
@@ -209,6 +220,34 @@ def _occupants(nommeur: Nommeur, lot_ids: list[int]) -> dict[int, list[PersonneL
     return resultat
 
 
+def lots_de_la_personne(
+    nommeur: Nommeur,
+    liens: list[tuple[Lot, str, str]],
+    lues: dict,
+    est_elle: Callable[[PersonneLiee], bool],
+) -> list[LotDeLaPersonne]:
+    """Les lots d'une personne — `(lot, code du lien, le même en clair)` —, chacun avec qui
+    l'occupe et à qui il est : une écriture pour la personne inscrite et la sans-compte."""
+    langue, ids = nommeur.langue, [lot.id for lot, *_ in liens]
+    occupants = _occupants(nommeur, ids)
+    #  À qui est chaque lot — sauf s'il n'est qu'à elle : la fiche ne le lui redit pas. À deux,
+    #  elle les nomme TOUS LES DEUX : le conjoint inscrit n'est connu que par son lien.
+    proprietaires = {
+        lot_id: personnes
+        for lot_id, personnes in _coproprietaires(nommeur, ids).items()
+        if not all(est_elle(p) for p in personnes)
+    }
+    return [
+        LotDeLaPersonne(
+            **lot_read(lot, lues.get(lot.id), langue=langue).model_dump(),
+            type_lien_libelle=libelle,
+            occupants=occupants.get(lot.id, []),
+            coproprietaires=proprietaires.get(lot.id, []),
+        ).model_copy(update={"type_lien": type_lien})
+        for lot, type_lien, libelle in liens
+    ]
+
+
 def fiche_personne(
     session: Session, compte: Utilisateur, lecteur: Utilisateur, langue: str
 ) -> FichePersonne:
@@ -217,27 +256,13 @@ def fiche_personne(
     verifications = Verifications(session, langue)
     rattachements = rattachements_du_compte(session, compte.id)
     lues = designations(session, [lot for lot, _ in rattachements], lambda _lot: True, langue)
-    occupants = _occupants(nommeur, [lot.id for lot, _ in rattachements])
-    #  À qui est chaque lot — sauf s'il n'est qu'à elle : la fiche ne le lui redit pas. À deux,
-    #  elle les nomme TOUS LES DEUX : le conjoint inscrit n'est connu que par son lien.
-    proprietaires = {
-        lot_id: personnes
-        for lot_id, personnes in _coproprietaires(
-            nommeur, [lot.id for lot, _ in rattachements]
-        ).items()
-        if any(p.id != compte.id for p in personnes)
-    }
-    lots = []
-    for lot, lien in rattachements:
-        type_lien = str(valeur(lien.type_lien))
-        lots.append(
-            LotDeLaPersonne(
-                **lot_read(lot, lues.get(lot.id), langue=langue).model_dump(),
-                type_lien_libelle=libelle_lien(type_lien, langue),
-                occupants=occupants.get(lot.id, []),
-                coproprietaires=proprietaires.get(lot.id, []),
-            ).model_copy(update={"type_lien": type_lien})
-        )
+    liens = [(lot, str(valeur(lien.type_lien))) for lot, lien in rattachements]
+    lots = lots_de_la_personne(
+        nommeur,
+        [(lot, type_lien, libelle_lien(type_lien, langue)) for lot, type_lien in liens],
+        lues,
+        lambda p: p.id == compte.id,
+    )
     baux = session.exec(
         select(LocationBail).where(
             or_(LocationBail.locataire_id == compte.id, LocationBail.bailleur_id == compte.id)
@@ -316,6 +341,7 @@ def personnes_du_lot(
     lies = [personne for _, personne in sorted(personnes, key=lambda p: p[0])]
     autres = _autres_lots(nommeur, lot, [p.id for p in lies if p.id])
     lies = [p.model_copy(update={"autres_lots": autres.get(p.id, [])}) for p in lies]
+    inscrits = len(lies)
     connus = {p.id for p in lies}
     for bail in session.exec(
         select(LocationBail).where(
@@ -330,6 +356,15 @@ def personnes_du_lot(
             lies.append(locataire)
     if not a_un_copro:
         lies += _coproprietaires(nommeur, [lot.id]).get(lot.id, [])
+    if any(p.fiche_sans_compte for p in lies[inscrits:]):
+        annuaire = Annuaire.lire(session, par_admin)
+        for p in lies[inscrits:]:
+            if p.fiche_sans_compte:
+                p.autres_lots = [
+                    nom_du_lot(autre, nommeur.langue)
+                    for autre in annuaire.lots_du_nom(p.nom)
+                    if autre.id != lot.id
+                ]
     return lies
 
 

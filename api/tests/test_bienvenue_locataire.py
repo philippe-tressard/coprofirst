@@ -5,6 +5,7 @@ Ce que le test tient :
 - **une fois par personne** : le second envoi est refusé (409), depuis n'importe lequel de
   ses baux, celui d'un lot ajouté ensuite compris ; un même membre du conseil accueille
   pourtant deux locataires ;
+- **plus après deux mois** : le geste se retire, sur la plus ancienne entrée connue ;
 - **les trois chemins se voient** : l'annonce que le locataire a publiée lui-même éteint le
   geste ; accueilli par le conseil puis inscrit, il n'en publie pas une seconde ;
 - **ce qui SORT** : ni courriel, ni téléphone, ni note, ni numéro de lot, ni étage — dans
@@ -16,6 +17,7 @@ from __future__ import annotations
 
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 
 import pytest
 from fastapi import BackgroundTasks, HTTPException
@@ -36,6 +38,7 @@ from app.routers.bailleur.arrivants import baux_du_conseil, terminer_arrivant
 from app.routers.bailleur.bienvenue import BienvenueIn, publier_bienvenue
 from app.routers.bailleur.commun import BailTerminer
 from app.routers.tickets.actualite import diffuser_actualite
+from app.utils import horloge
 from app.utils.bienvenue_locataire import accueillir
 from app.utils.liens import adresse_du_site
 from app.utils.locataire_du_bail import rattacher_compte
@@ -49,6 +52,12 @@ TUS_PAR_LE_MESSAGE = {
     "locataire_telephone": "0600000000",
     "notes": "NOTE-DU-CONSEIL",
 }
+
+
+@pytest.fixture(autouse=True)
+def _au_jour_de_la_demande(monkeypatch):
+    """Le jour est FIXÉ : `ARRIVEE` deviendrait ancienne le 15/02/2027, et la suite rouge."""
+    monkeypatch.setattr(horloge, "aujourd_hui", lambda: date(2026, 12, 23))
 
 
 def _batiment(session, numero="3") -> Batiment:
@@ -141,6 +150,43 @@ def test_une_entree_inconnue_ne_change_pas_qui_est_accueilli(session):
     assert _servi(session, cs, appart.id).bienvenue_publiee
     assert not _servi(session, cs, homonyme.id).bienvenue_publiee
     _publier(session, homonyme.id, cs)
+
+
+@pytest.mark.parametrize(
+    "entree,ancienne",
+    [
+        (date(2026, 10, 24), False),  # deux mois demain
+        (date(2026, 10, 23), True),  # deux mois jour pour jour
+        (date(2020, 1, 1), True),
+        (None, False),  # inconnue (#3956) : le jour de la saisie n'en est pas une
+    ],
+)
+def test_le_geste_se_retire_deux_mois_apres_l_entree(session, entree, ancienne):
+    cs = conseil(session)
+    bail = arrivant_saisi(session, cs, _lot(session, "B-30"), date_entree=entree)
+    assert _servi(session, cs, bail.id).arrivee_ancienne is ancienne
+    #  Le serveur juge de même : une app publiée peut encore montrer le bouton.
+    if ancienne:
+        with pytest.raises(HTTPException) as refus:
+            _publier(session, bail.id, cs)
+        assert refus.value.status_code == 409
+    else:
+        _publier(session, bail.id, cs)
+
+
+def test_un_lot_ajoute_ensuite_ne_rouvre_pas_le_geste(session):
+    """La plus ancienne entrée de la PERSONNE compte ; un autre locataire n'en hérite pas."""
+    cs = conseil(session)
+
+    def saisir(numero, prenom, entree):
+        lot = _lot(session, numero)
+        return arrivant_saisi(session, cs, lot, locataire_prenom=prenom, date_entree=entree)
+
+    saisir("B-31", "Alice", date(2020, 1, 1))
+    parking = saisir("B-431", "Alice", ARRIVEE)
+    autre = saisir("B-32", "Paul", ARRIVEE)
+    assert _servi(session, cs, parking.id).arrivee_ancienne
+    assert not _servi(session, cs, autre.id).arrivee_ancienne
 
 
 def test_un_membre_du_conseil_accueille_deux_locataires(session):

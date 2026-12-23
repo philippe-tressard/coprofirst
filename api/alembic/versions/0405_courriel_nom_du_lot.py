@@ -23,16 +23,13 @@ REMPLACEMENTS_CORPS: list[tuple[str, str, str]] = [
 ]
 
 
-def _remplacer(sens: int) -> None:
-    conn = op.get_bind()
-    for code, *textes in REMPLACEMENTS_CORPS:
-        avant, apres = textes[::sens]
-        remplacer_passage(conn, "modele_email", {"code": code}, "corps_html", avant, apres)
-
-
 def upgrade() -> None:
-    _remplacer(1)
+    conn = op.get_bind()
+    for code, ancien, nouveau in REMPLACEMENTS_CORPS:
+        remplacer_passage(conn, "modele_email", {"code": code}, "corps_html", ancien, nouveau)
 
 
 def downgrade() -> None:
-    _remplacer(-1)
+    conn = op.get_bind()
+    for code, ancien, nouveau in REMPLACEMENTS_CORPS:
+        remplacer_passage(conn, "modele_email", {"code": code}, "corps_html", nouveau, ancien)

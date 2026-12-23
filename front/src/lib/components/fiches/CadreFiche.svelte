@@ -20,7 +20,7 @@
 	import SectionFiche from './SectionFiche.svelte';
 
 	export let type: TypeFiche;
-	export let id: number;
+	export let id: number | string;
 	export let titre: string;
 	/** Ce qui situe la fiche sous son titre — « Bât. 1 · 3ème étage ». */
 	export let sousTitre = '';

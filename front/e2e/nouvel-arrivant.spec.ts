@@ -72,6 +72,7 @@ function ligneDeLot(
 		sous_titre: '',
 		liens,
 		sans_compte: false,
+		fiche_sans_compte: null,
 		nb_a_verifier: 0,
 		rang_coproprietaire: rang,
 		coproprietaire: rang === null ? '' : liens[liens.length - 1],

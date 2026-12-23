@@ -20,6 +20,7 @@ from app.routers.admin.fiches_schemas import (
     AccesFiche,
     AffaireFiche,
     BailFiche,
+    LotDeLaPersonne,
     MandatFiche,
     Participation,
     PersonneLiee,
@@ -72,6 +73,28 @@ def _personne(p: PersonneLiee, t: Texte) -> str:
 
 def _coordonnees(p: PersonneLiee) -> str:
     return "<br>".join(_e(v) for v in (p.courriel, p.telephone) if v)
+
+
+def _lots(lots: list[LotDeLaPersonne], t: Texte) -> str:
+    """Les lots d'une personne, inscrite ou non."""
+    #  La colonne « Copropriétaire » ne paraît que si un lot n'est pas à la personne seule.
+    copro = any(lot.coproprietaires for lot in lots)
+    return _table(
+        [t("Lot"), t("Nature"), t("Situation"), t("Lien"), t("Occupant")]
+        + ([t("Copropriétaire")] if copro else []),
+        [
+            [
+                _e(lot.nom_du_lot),
+                _e(lot.libelle_type_complet),
+                _e(" · ".join(x for x in (lot.batiment_nom, lot.etage_libelle_complet) if x)),
+                _e(lot.type_lien_libelle),
+                "<br>".join(_personne(p, t) for p in lot.occupants),
+            ]
+            + (["<br>".join(_personne(p, t) for p in lot.coproprietaires)] if copro else [])
+            for lot in lots
+        ],
+        t("Aucun lot rattaché."),
+    )
 
 
 def _baux(baux: list[BailFiche], t: Texte) -> str:

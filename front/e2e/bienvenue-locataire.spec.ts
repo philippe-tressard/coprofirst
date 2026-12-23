@@ -12,13 +12,21 @@ import { lot } from './lot-donnees';
 
 const LOGEMENT = { ...BAIL, bienvenue_publiee: false };
 const PARKING = { ...LOGEMENT, id: 8, lot_id: 2 };
+//  Entrée il y a deux mois ou plus — le serveur le dit : elle n'est plus une arrivante.
+const ANCIENNE = {
+	...LOGEMENT,
+	id: 10,
+	lot_id: 4,
+	locataire_cle: 'nom:ancienne',
+	arrivee_ancienne: true,
+};
 const DEJA = { ...BAIL, id: 9, lot_id: 3, locataire_cle: 'nom:autre', bienvenue_publiee: true };
 
 async function ouvrir(page: Page, whatsappParti: boolean) {
 	await simulerApi(page, (chemin) => {
 		if (chemin === '/api/lots/admin/tous')
-			return [1, 2, 3].map((id) => lot({ id, numero: `90${id}` }));
-		if (chemin === '/api/bailleur/baux-du-conseil') return [LOGEMENT, PARKING, DEJA];
+			return [1, 2, 3, 4].map((id) => lot({ id, numero: `90${id}` }));
+		if (chemin === '/api/bailleur/baux-du-conseil') return [LOGEMENT, PARKING, DEJA, ANCIENNE];
 		if (chemin === '/api/bailleur/arrivants/7/bienvenue')
 			return { ticket_id: 12, whatsapp: whatsappParti };
 	});
@@ -39,8 +47,9 @@ async function publier(page: Page) {
 
 test('un bouton par personne, WhatsApp décoché, et le bouton disparaît', async ({ page }) => {
 	await ouvrir(page, false);
-	//  Deux blocs : celui aux deux lots a UN bouton, la personne déjà accueillie aucun.
-	await expect(page.locator('.carte-locataire')).toHaveCount(2);
+	//  Trois blocs : celui aux deux lots a UN bouton ; la personne déjà accueillie et celle
+	//  installée depuis deux mois n'en ont aucun.
+	await expect(page.locator('.carte-locataire')).toHaveCount(3);
 	await expect(bouton(page)).toHaveCount(1);
 
 	await bouton(page).click();

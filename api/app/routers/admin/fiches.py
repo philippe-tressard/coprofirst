@@ -1,7 +1,7 @@
 """Les fiches du conseil syndical : tout ce que l'application sait d'une personne ou d'un
 lot, sur une page, et la recherche qui y mène (#3780).
 
-Quatre lectures et deux exports, tous réservés au conseil syndical et à l'administrateur
+Quatre lectures et trois exports, tous réservés au conseil syndical et à l'administrateur
 (`require_cs_or_admin`, arbitré le 20/12/2026) — l'opérateur de la plateforme sans rôle
 dans la copropriété n'ouvre aucune fiche. Aucune écriture : la fiche LIT, chaque donnée se
 corrige sur son écran.
@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Path, Request, Response
 from sqlmodel import Session, select
 
 from app.auth.deps import require_cs_or_admin
@@ -24,9 +24,16 @@ from app.database import get_session
 from app.models.copropriete import Lot
 from app.models.core import RoleUtilisateur, TypeLien, Utilisateur
 from app.routers.admin import fiches_pdf
+from app.routers.admin.fiches_annuaire import MOTIF_REFERENCE
 from app.routers.admin.fiches_assemblage import fiche_lot, fiche_personne
 from app.routers.admin.fiches_recherche import LOTS, PERSONNES, Criteres, rechercher
-from app.routers.admin.fiches_schemas import FicheLot, FichePersonne, ResultatRecherche
+from app.routers.admin.fiches_sans_compte import fiche_sans_compte
+from app.routers.admin.fiches_schemas import (
+    FicheLot,
+    FichePersonne,
+    FicheSansCompte,
+    ResultatRecherche,
+)
 from app.utils import horloge
 from app.utils.comptes import condition_hors_comptes_techniques
 from app.utils.config_site import config_site
@@ -35,7 +42,7 @@ from app.utils.langue import langue_de_la_requete, langue_des_envois
 from app.utils.liens import adresse_du_site, nom_site
 from app.utils.logo import logo_televerse_png
 from app.utils.palettes import CLE_PALETTE
-from app.utils.recuperer import ou_404
+from app.utils.recuperer import ou_404, present_ou_404
 
 router = APIRouter(prefix="/fiches", tags=["fiches-conseil"])
 
@@ -129,6 +136,47 @@ def exporter_fiche_personne(
         site_url=adresse_du_site(),
     )
     return _pdf(session, html, f"fiche-personne-{compte_id}")
+
+
+def _sans_compte(
+    session: Session, reference: str, lecteur: Utilisateur, langue: str
+) -> FicheSansCompte:
+    return present_ou_404(
+        fiche_sans_compte(session, reference, lecteur, langue), "Personne introuvable"
+    )
+
+
+@router.get(
+    "/sans-compte/{reference}",
+    response_model=FicheSansCompte,
+    summary="La fiche d'une personne sans compte (CS/Admin)",
+)
+def lire_fiche_sans_compte(
+    request: Request,
+    reference: str = Path(pattern=MOTIF_REFERENCE),
+    session: Session = Depends(get_session),
+    user: Utilisateur = Depends(require_cs_or_admin),
+):
+    return _sans_compte(session, reference, user, langue_de_la_requete(request))
+
+
+@router.get(
+    "/sans-compte/{reference}/pdf",
+    summary="La fiche d'une personne sans compte en PDF (CS/Admin)",
+)
+def exporter_fiche_sans_compte(
+    reference: str = Path(pattern=MOTIF_REFERENCE),
+    session: Session = Depends(get_session),
+    user: Utilisateur = Depends(require_cs_or_admin),
+):
+    langue = langue_des_envois(user)
+    html = fiches_pdf.html_fiche_sans_compte(
+        _sans_compte(session, reference, user, langue),
+        site_nom=nom_site(config_site(session).get("site_nom")),
+        logo_png=logo_televerse_png(session),
+        langue=langue,
+    )
+    return _pdf(session, html, f"fiche-sans-compte-{reference}")
 
 
 @router.get("/lots/{lot_id}", response_model=FicheLot, summary="La fiche d'un lot (CS/Admin)")

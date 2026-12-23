@@ -22,6 +22,7 @@ from app.models.bailleur import LocationBail
 from app.models.copropriete import Lot
 from app.models.core import Mandat, RoleUtilisateur, Ticket, Utilisateur
 from app.routers.acces.vues import acces_admin_out
+from app.routers.admin.fiches_annuaire import BAIL, FICHIER, Mention, reference_du_bail
 from app.routers.admin.fiches_schemas import (
     AccesFiche,
     AffaireFiche,
@@ -39,10 +40,15 @@ from app.utils.etat_affaire import affaire_close, libelle_etat
 from app.utils.lecture import lire_objet
 from app.utils.locataire_du_bail import champs_du_locataire
 from app.utils.liaisons_comptes import Liaisons
-from app.utils.libelles_fiche import libelle_lien, libelle_statut_acces, libelle_statut_bail
+from app.utils.libelles_fiche import (
+    libelle_lien,
+    libelle_lien_du_fichier,
+    libelle_statut_acces,
+    libelle_statut_bail,
+)
 from app.utils.libelles_lot import nom_du_lot
 from app.utils.messages_api import formuler
-from app.utils.noms import nom_affiche, nom_auteur
+from app.utils.noms import cle_de_personne, nom_affiche, nom_auteur
 from app.utils.porteurs_acces import comptes_porteurs, porteurs_par_acces
 from app.utils.recuperer import precharger
 from app.utils.types_acces import TELECOMMANDE, VIGIK, TypeAcces, libelle_type_acces
@@ -56,8 +62,11 @@ TYPES = (VIGIK, TELECOMMANDE)
 class Nommeur:
     """Nomme les comptes et les lots qu'une fiche cite — chacun lu UNE fois."""
 
-    def __init__(self, session: Session, langue: str, lecteur: Utilisateur):
+    def __init__(self, session: Session, langue: str, lecteur: Utilisateur, soi: str = ""):
         self.session = session
+        #: La personne sans compte dont on lit la fiche (`cle_de_personne`) : son nom n'y
+        #: renvoie pas à lui-même.
+        self.soi = soi
         self.langue = langue
         #: Un compte technique ne s'OUVRE que pour l'administrateur (#1985) : cité par un
         #: bail, un mandat ou une délégation, il garde son nom, sans fiche ni coordonnées.
@@ -84,14 +93,26 @@ class Nommeur:
         )
 
     def sans_compte(
-        self, nom: str, lien: Optional[str], source: Optional[str] = None, **coordonnees
+        self,
+        nom: str,
+        lien: Optional[str],
+        source: Optional[str] = None,
+        fiche: Optional[str] = None,
+        **coordonnees,
     ):
-        """Quelqu'un que la fiche nomme sans compte — `source` dit d'où vient son nom."""
+        """Quelqu'un que la fiche nomme sans compte — `source` dit d'où vient son nom, `fiche`
+        la référence de la sienne (`fiches_annuaire`)."""
+        du_fichier = source == FICHIER
         return PersonneLiee(
             nom=nom,
             lien=lien,
-            lien_libelle=libelle_lien(lien, self.langue),
+            lien_libelle=(
+                libelle_lien_du_fichier(self.langue)
+                if du_fichier
+                else libelle_lien(lien, self.langue)
+            ),
             source=source,
+            fiche_sans_compte=None if cle_de_personne(nom) == self.soi else fiche,
             **coordonnees,
         )
 
@@ -111,7 +132,8 @@ class Nommeur:
         return self.sans_compte(
             nom_affiche(bail.locataire_prenom, bail.locataire_nom),
             "locataire",
-            "bail",
+            BAIL,
+            reference_du_bail(bail),
             courriel=bail.locataire_email,
             telephone=bail.locataire_telephone,
         )
@@ -268,6 +290,32 @@ class Verifications:
     def objets_de(self, user_id: int) -> dict[TypeAcces, list]:
         """Ceux dont cette personne est PORTEUSE (`utils/porteurs_acces`), perdus compris."""
         return self._par_type(self._du_porteur.get(user_id, []))
+
+    def _du_sans_compte(self, mentions: Iterable[Mention]) -> list[tuple[TypeAcces, object]]:
+        """Ce que porte une personne sans compte, par la règle des comptes
+        (`porteurs_acces`) : copropriétaire, tout badge de son lot ; locataire, ceux qui lui
+        sont remis."""
+        proprietaire: dict[int, bool] = {}
+        for m in mentions:
+            proprietaire[m.lot.id] = proprietaire.get(m.lot.id, False) or m.source == FICHIER
+        return [
+            (type_acces, objet)
+            for lot_id, sien in proprietaire.items()
+            for type_acces, objet in self._du_lot.get(lot_id, [])
+            if sien or objet.chez_locataire
+        ]
+
+    def objets_du_sans_compte(self, mentions: Iterable[Mention]) -> dict[TypeAcces, list]:
+        return self._par_type(self._du_sans_compte(mentions))
+
+    def du_sans_compte(
+        self, mentions: list[Mention], alertes_par_lot: dict[int, list[Constat]]
+    ) -> list[Constat]:
+        """Ce qui reste à vérifier pour elle : ses badges, puis ses lots."""
+        trouves = self._des_objets(self._du_sans_compte(mentions))
+        for lot_id in dict.fromkeys(m.lot.id for m in mentions):
+            trouves += self._du_lot_seul(lot_id, alertes_par_lot.get(lot_id, []))
+        return trouves
 
     def _des_objets(self, paires: list[tuple[TypeAcces, object]]) -> list[Constat]:
         """Un écart par ligne : même code, même phrase, même lot — les codes des objets
