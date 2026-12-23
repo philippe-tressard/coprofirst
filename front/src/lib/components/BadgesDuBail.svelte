@@ -9,13 +9,13 @@
 -->
 <script lang="ts">
 	import type { AccesBail, ClientAccesBail } from '#lib/api/index.ts';
-	import { seRemet, seRend, unSeul } from '#lib/acces-bail.ts';
+	import { seRemet, seRend, unSeul, type BailDesBadges } from '#lib/acces-bail.ts';
 	import Badge from '#lib/components/Badge.svelte';
 	import { tenter } from '#lib/erreurs.ts';
 	import { statutAccesBadge, statutAccesLabel } from '#lib/types-acces.ts';
 	import { t } from '#lib/i18n/index.ts';
 
-	export let bailId: number;
+	export let bail: BailDesBadges;
 	/**  `null` : pas encore lus. */
 	export let acces: AccesBail[] | null;
 	export let echec = false;
@@ -30,7 +30,7 @@
 		enCours = true;
 		await tenter(
 			async () => {
-				await client[geste](bailId, unSeul(a));
+				await client[geste](bail.id, unSeul(a));
 				await onChange();
 			},
 			geste === 'remettre'
@@ -66,7 +66,7 @@
 					{/if}
 					{#if modifiable}
 						<span class="badges-gestes">
-							{#if seRemet(a, bailId)}
+							{#if seRemet(a, bail.id)}
 								<button
 									type="button"
 									class="btn btn-xs btn-outline"
@@ -77,7 +77,7 @@
 									{$t('Remettre au locataire')}
 								</button>
 							{/if}
-							{#if seRend(a, bailId)}
+							{#if seRend(a, bail)}
 								<button
 									type="button"
 									class="btn btn-xs btn-outline"
