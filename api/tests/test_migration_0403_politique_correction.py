@@ -1,4 +1,4 @@
-"""La migration 0400 dit, dans le texte servi, le message de bienvenue du conseil (#3935).
+"""La migration 0403 dit, dans le texte servi, la correction préparée par le robot (#3735).
 
 Jouée sur la politique d'AVANT, sous ses deux formes — le gabarit, et celle de l'éditeur
 d'Admin › Pages légales (`&nbsp;`) — : le texte d'après est celui du gabarit, une seconde
@@ -16,7 +16,7 @@ from app.seed.contenus_legaux import DEFAULT_LEGAL
 from tests.aides_base import moteur_de_test
 from tests.aides_migrations import charger_migration, jouer_pas
 
-M = charger_migration("0400")
+M = charger_migration("0403")
 CLE = "politique_confidentialite"
 
 
@@ -40,7 +40,7 @@ def _lire(moteur) -> str:
 @pytest.mark.parametrize("forme", [str, _editeur], ids=["gabarit", "editeur"])
 def test_la_phrase_se_pose_une_fois_et_se_defait(forme):
     apres = forme(DEFAULT_LEGAL[CLE])
-    avant = apres.replace(M.ANNONCE_ARRIVEE_DU_CONSEIL, M.ANNONCE_ARRIVEE)
+    avant = apres.replace(M.FINALITE_TRI_ET_CORRECTION, M.FINALITE_TRI)
     assert avant != apres
     moteur = _servie(avant)
     jouer_pas(moteur, M.upgrade)

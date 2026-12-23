@@ -7,8 +7,8 @@
  */
 export const CONSEIL_PLAN_LOTS: Record<string, string> = {
 	'🏢 Plan des lots': '🏢 Unit map',
-	'Où se trouve chaque lot : les bâtiments étage par étage, les sous-sols niveau par niveau, les places et les caves groupées par l’ascenseur ou l’escalier qui y mène. Au-dessus, le plan à l’échelle des bâtiments, dès que l’administration a situé la résidence.':
-		'Where each unit is: the blocks floor by floor, the basements level by level, the parking spaces and cellars grouped by the lift or stairs that lead to them. Above it, the scale plan of the blocks, once the administration has located the residence.',
+	'Où se trouve chaque lot : le plan à l’échelle de chaque étage dessiné par l’administration, et la coupe — les bâtiments étage par étage, les places et les caves groupées par l’ascenseur ou l’escalier qui y mène.':
+		'Where each unit is: the scale plan of each floor drawn by the administration, and the section — the blocks floor by floor, the parking spaces and cellars grouped by the lift or stairs that lead to them.',
 	'lot {n}': 'unit {n}',
 	'{nom}, n° {porte}': '{nom}, no. {porte}',
 	'214, place 12…': '214, space 12…',

@@ -21,6 +21,7 @@ from app.models.plan import PlanBatiment, PlanRepere
 from app.utils import horloge
 from app.utils.batiments import libelle_batiment
 from app.utils.plan import geo
+from app.utils.plan.atelier import recaler_les_niveaux
 from app.utils.plan.sources import SOURCE, Candidats, Situation
 
 Points = list[tuple[float, float]]
@@ -89,14 +90,6 @@ class CandidatsPlan(BaseModel):
     parcelles: list[ParcelleCandidate]
 
 
-def _points(texte: str) -> list:
-    try:
-        valeur = json.loads(texte or "[]")
-    except ValueError:
-        return []
-    return valeur if isinstance(valeur, list) else []
-
-
 def lire_plan(session: Session, langue: str) -> PlanResidence:
     """Le plan servi : contours tournés, cadrés, libellés dans la langue du lecteur."""
     batiments = session.exec(select(Batiment).order_by(Batiment.numero)).all()
@@ -105,8 +98,8 @@ def lire_plan(session: Session, langue: str) -> PlanResidence:
     if repere is None:
         return PlanResidence(batiments=liste)
     lignes = list(session.exec(select(PlanBatiment).order_by(PlanBatiment.id)).all())
-    parcelles = [[(float(x), float(y)) for x, y in p] for p in _points(repere.parcelles)]
-    contours = [[(float(x), float(y)) for x, y in _points(c.contour)] for c in lignes]
+    parcelles = [[(float(x), float(y)) for x, y in p] for p in geo.points_de(repere.parcelles)]
+    contours = [[(float(x), float(y)) for x, y in geo.points_de(c.contour)] for c in lignes]
     formes = [geo.a_l_ecran(f, repere.angle) for f in parcelles + contours]
     cadrees, largeur, hauteur = geo.cadrer(formes)
     libelles = {b.id: b.libelle for b in liste}
@@ -175,6 +168,12 @@ def enregistrer(session: Session, situation: Situation) -> None:
     plan garde l'angle qu'il lui a donné (celui de la rue ne vaut qu'à la première lecture)."""
     ancien = session.exec(select(PlanRepere)).first()
     angle = ancien.angle if ancien else situation.angle
+    if ancien:
+        #  L'origine suit les parcelles choisies : les niveaux déjà dessinés s'y recalent.
+        nouvelle = (situation.longitude, situation.latitude)
+        recaler_les_niveaux(
+            session, geo.en_metres([(ancien.longitude, ancien.latitude)], nouvelle)[0]
+        )
     anciens = {
         ligne.reference: ligne.batiment_id
         for ligne in session.exec(select(PlanBatiment)).all()

@@ -1,0 +1,46 @@
+//  Le cadre visible d'un plan (#3931) — PUR. Une vue est un `viewBox` : `[x, y, largeur,
+//  hauteur]`, en mètres. La vue de lecture et l'éditeur zooment par les mêmes règles.
+export type Vue = [number, number, number, number];
+
+/** Au-delà, un trait de porte remplit l'écran. */
+export const ZOOM_MAX = 12;
+
+export const zoomDe = (vue: Vue, cadre: Vue): number => cadre[2] / vue[2];
+
+const borner = (v: number, min: number, max: number): number =>
+	max < min ? (min + max) / 2 : Math.min(max, Math.max(min, v));
+
+/** La vue ne sort pas du cadre : on ne perd jamais le plan de vue. */
+export function contenir([x, y, l, h]: Vue, cadre: Vue): Vue {
+	return [
+		borner(x, cadre[0], cadre[0] + cadre[2] - l),
+		borner(y, cadre[1], cadre[1] + cadre[3] - h),
+		l,
+		h,
+	];
+}
+
+/** Agrandit de `facteur` autour d'un point, qui reste sous le doigt. */
+export function zoomer(vue: Vue, facteur: number, [px, py]: [number, number], cadre: Vue): Vue {
+	const vise = borner(zoomDe(vue, cadre) * facteur, 1, ZOOM_MAX);
+	const l = cadre[2] / vise;
+	const k = l / vue[2];
+	return contenir([px - (px - vue[0]) * k, py - (py - vue[1]) * k, l, cadre[3] / vise], cadre);
+}
+
+export const deplacer = ([x, y, l, h]: Vue, dx: number, dy: number, cadre: Vue): Vue =>
+	contenir([x + dx, y + dy, l, h], cadre);
+
+export const centreDe = ([x, y, l, h]: Vue): [number, number] => [x + l / 2, y + h / 2];
+
+/** Le point du dessin sous le pointeur, et combien un mètre fait de pixels. */
+export function surLeDessin(
+	svg: SVGSVGElement,
+	clientX: number,
+	clientY: number,
+): { point: [number, number]; echelle: number } {
+	const m = svg.getScreenCTM();
+	if (!m) return { point: [0, 0], echelle: 1 };
+	const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
+	return { point: [p.x, p.y], echelle: m.a };
+}
