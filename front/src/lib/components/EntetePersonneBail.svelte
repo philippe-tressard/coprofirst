@@ -24,7 +24,12 @@
 
 	let accueil = false;
 	//  Une fois par personne, et pas sans nom : ce que le serveur refuserait ne s'offre pas.
-	$: aAccueillir = !!bienvenuePubliee && !bail.bienvenue_publiee && !!bail.locataire_nom_affiche;
+	//  Ni à qui est entré depuis deux mois ou plus (`arrivee_ancienne`, servi).
+	$: aAccueillir =
+		!!bienvenuePubliee &&
+		!bail.bienvenue_publiee &&
+		!bail.arrivee_ancienne &&
+		!!bail.locataire_nom_affiche;
 </script>
 
 <!-- En-tête locataire -->

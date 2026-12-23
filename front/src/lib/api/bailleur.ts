@@ -59,6 +59,9 @@ export interface Bail {
 	/**  Le message de bienvenue de cette personne est publié : le geste ne s'offre plus
 	 *   (servi aux routes du conseil seulement, #3935). */
 	bienvenue_publiee?: boolean;
+	/**  Entré depuis deux mois ou plus : le message de bienvenue ne s'offre plus (servi aux
+	 *   routes du conseil seulement). */
+	arrivee_ancienne?: boolean;
 	locataire_email: string | null;
 	locataire_telephone: string | null;
 	/**  Le jour de la SAISIE quand `date_entree_connue` est faux — `entreeDuBail` le dit. */

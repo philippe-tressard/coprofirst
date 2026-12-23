@@ -2229,6 +2229,10 @@
     "message_de_bienvenue_deja_publie": {
       "fr": "Le message de bienvenue de ce locataire a déjà été publié.",
       "en": "This tenant's welcome message has already been published."
+    },
+    "locataire_plus_nouvel_arrivant": {
+      "fr": "Ce locataire est entré depuis deux mois ou plus : il n'est plus un nouvel arrivant.",
+      "en": "This tenant moved in two months ago or more: they are no longer a new arrival."
     }
   },
   "textes": {

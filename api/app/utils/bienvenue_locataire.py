@@ -23,6 +23,14 @@ chemins mènent au même message, et chacun voit les deux autres :
 Limites déclarées : deux homonymes sans compte sont une seule personne, comme à l'écran ;
 supprimer le bail efface la mémoire de l'envoi.
 
+## Plus après deux mois
+
+Entrée depuis deux mois ou plus, une personne n'est plus une arrivante : le geste ne s'offre
+plus (`arrivees_anciennes`, #3973, demandé le 23/12/2026). C'est la plus ancienne de ses entrées
+CONNUES qui compte, tous baux confondus — un parking ajouté ensuite ne rouvre rien. Une
+entrée que personne ne connaît (#3956) ne retire pas le geste. Le serveur refuse aussi
+l'envoi : une app publiée peut encore montrer le bouton.
+
 ## L'auteur
 
 Le locataire s'il a un compte — il lit et corrige sa propre présentation, comme pour
@@ -41,10 +49,14 @@ from app.models.core import LocationBail, StatutBail, Ticket, Utilisateur
 from app.utils import horloge
 from app.utils.annonce_arrivee import annonces_d_arrivee, publier
 from app.utils.designation_lot import est_annexe
+from app.utils.echeance_contrat import ajouter_mois
 from app.utils.locataire_du_bail import champs_du_locataire, saisis_au_nom_de
 from app.utils.mes_batiments import batiments_de_l_utilisateur
 from app.utils.noms import cle_de_personne, nom_affiche
 from app.utils.recuperer import precharger
+
+#: Au-delà, le locataire n'est plus un nouvel arrivant.
+MOIS_D_ACCUEIL = 2
 
 
 def _baux_accueillis(session: Session) -> list[LocationBail]:
@@ -63,6 +75,17 @@ def bienvenues_publiees(
     accueillies = {c["locataire_cle"] for c in champs.values()}
     annonces = annonces_d_arrivee(session, {b.locataire_id for b in baux if b.locataire_id})
     return {b.id: cles[b.id] in accueillies or b.locataire_id in annonces for b in baux}
+
+
+def arrivees_anciennes(session: Session, cles: dict[int, str]) -> dict[int, bool]:
+    """Par bail : sa personne est-elle entrée depuis `MOIS_D_ACCUEIL` mois ou plus ?"""
+    aujourd_hui = horloge.aujourd_hui()
+    dates = session.exec(
+        select(LocationBail).where(LocationBail.date_entree.is_not(None))  # type: ignore[union-attr]
+    ).all()
+    anciens = [b for b in dates if ajouter_mois(b.date_entree, MOIS_D_ACCUEIL) <= aujourd_hui]
+    installees = {c["locataire_cle"] for c in champs_du_locataire(session, anciens).values()}
+    return {bail_id: cle in installees for bail_id, cle in cles.items()}
 
 
 def accueilli_par_le_conseil(session: Session, user: Utilisateur) -> bool:
@@ -118,6 +141,11 @@ def accueillir(session: Session, bail: LocationBail, membre: Utilisateur) -> Tic
         )
     if bienvenues_publiees(session, [bail], {bail.id: cle})[bail.id]:
         raise HTTPException(409, "Le message de bienvenue de ce locataire a déjà été publié.")
+    if arrivees_anciennes(session, {bail.id: cle})[bail.id]:
+        raise HTTPException(
+            409,
+            "Ce locataire est entré depuis deux mois ou plus : il n'est plus un nouvel arrivant.",
+        )
     siens = [b for b in en_cours if champs[b.id]["locataire_cle"] == cle]
     annonce = publier(
         session,
@@ -133,4 +161,4 @@ def accueillir(session: Session, bail: LocationBail, membre: Utilisateur) -> Tic
     return annonce
 
 
-__all__ = ["accueilli_par_le_conseil", "accueillir", "bienvenues_publiees"]
+__all__ = ["accueilli_par_le_conseil", "accueillir", "arrivees_anciennes", "bienvenues_publiees"]
